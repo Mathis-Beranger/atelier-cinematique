@@ -201,7 +201,7 @@ function kit(R, live) {
 // Les robots y sont DÉJÀ déformés aux cotes de l'atelier : un nœud par segment (seg0…seg6), en mm, Z vers le haut, dans le repère du groupe de l'atelier à q = 0.
 // Lecture synchrone, sans GLTFLoader : le fichier ne contient que des maillages indexés (positions float32, normales int8 normalisées).
 const GLB = { nodes: null, mats: [], dim: new Map(), aoK: { value: 1.3 } };
-const GLB_CARTER = new Set(['jaune_fanuc', 'noir_moteur', 'caoutchouc', 'noir_mat', 'gris_fonte', 'noir_marquage']);       // carters des FANUC : en verre dans l'écorché
+const GLB_CARTER = new Set(['jaune_fanuc', 'noir_moteur', 'caoutchouc', 'noir_mat', 'gris_fonte', 'noir_marquage', 'vis_acier']);       // carters des FANUC : en verre dans l'écorché
 // Occlusion ambiante précalculée (attribut « ao », 0 = creux fermé, 1 = rien autour ; outils/modeles/faire_atelier_glb.py) : elle éteint la lumière
 // indirecte (ciel, reflets de la halle) dans les creux et aux jonctions des segments, et un peu la lumière directe. GLB.aoK règle sa force.
 function glbAO(m) {
@@ -220,14 +220,26 @@ function glbAO(m) {
 }
 // Marquage peint (matériau « decal|texte|couleur|largeur x hauteur ») : texte blanc sur fond transparent, teinté par la couleur du matériau.
 // La texture a les proportions du rectangle du marquage (ses coordonnées de texture couvrent ce rectangle) ; bords transparents.
+// « @plaque:<robot> » : la case de ce robot dans la texture des plaques constructeur ; « @danger » : le triangle « attention » (10_halle.js).
 function glbDecal(mat, name) {
   const [, text, hex, dims] = name.split('|'), [w, h] = (dims || '150x33').split('x').map(Number), H = 160, W = Math.round(H * w / h);
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  if (text[0] === '@') {
+    const m = 3;                                       // marge transparente : les grandes faces de CAO débordent du rectangle et répètent le bord
+    if (text === '@danger') x.drawImage(signTex('warn').image, m, m, W - 2 * m, H - 2 * m);
+    else { const i = PLATE_I[text.split(':')[1]] || 0; x.drawImage(plateTex().image, (i % 2) * 512, Math.floor(i / 2) * 256, 512, 256, m, m, W - 2 * m, H - 2 * m); }
+    glbDecalMat(mat, c, hex);
+    if (text !== '@danger') Object.assign(mat, { metalness: 0.45, roughness: 0.34 });
+    return;
+  }
   const logo = text === 'FANUC', fam = logo ? '"Arial Black","Segoe UI Black",Arial,sans-serif' : '"Segoe UI",Arial,sans-serif', wt = logo ? 900 : 700;
   let fs = H * (logo ? 0.86 : 0.74); x.font = `${wt} ${fs}px ${fam}`; const tw = x.measureText(text).width; fs = Math.min(fs, fs * W * 0.94 / tw);
   x.font = `${wt} ${fs}px ${fam}`; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
   if (logo) { x.save(); x.translate(W / 2, H / 2 + fs * 0.04); x.transform(1, 0, -0.06, 1, 0, 0); x.fillText(text, 0, 0); x.restore(); }   // logotype : capitales grasses, à peine penchées
   else x.fillText(text, W / 2, H / 2 + fs * 0.05);
+  glbDecalMat(mat, c, hex);
+}
+function glbDecalMat(mat, c, hex) {
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = (T.caps && T.caps.maxAniso) || 1; t.encoding = THREE.sRGBEncoding;   // v vers le bas : convention glTF
   Object.assign(mat, { map: t, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.2 });
   mat.color.copy(col(hex || '#111111')); mat.userData.carter = true;
@@ -262,7 +274,7 @@ function glbInit() {
     return new THREE.BufferAttribute(new A(bin, o, a.count * n), n);
   };
   GLB.mats = J.materials.map(m => {
-    const p = m.pbrMetallicRoughness || {}, c = p.baseColorFactor || [1, 1, 1, 1], cc = (m.extensions || {}).KHR_materials_clearcoat, name = m.name.split('#')[0];
+    const p = m.pbrMetallicRoughness || {}, c = p.baseColorFactor || [1, 1, 1, 1], cc = (m.extensions || {}).KHR_materials_clearcoat, name = m.name.replace(/#\d+$/, '');   // suffixe de doublon seul : les décalques portent une couleur « #rrggbb »
     const mat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(c[0], c[1], c[2]), metalness: p.metallicFactor ?? 1, roughness: p.roughnessFactor ?? 1,
       clearcoat: cc ? cc.clearcoatFactor || 0 : 0, clearcoatRoughness: cc ? cc.clearcoatRoughnessFactor || 0 : 0 });       // couleurs glTF : déjà linéaires
     mat.name = name; mat.userData.glb = true; mat.userData.carter = name.endsWith('|carter') || GLB_CARTER.has(name);
@@ -371,6 +383,9 @@ function buildScara(M, K) {
   const sem = [[-200, -125], [-200, 125], [110, -125], [110, 125]];
   addFi(root, 'rehausse', at(slab(sem.map(c => [...c, 16]), 20, M.dark, 5), 0, 0, 10), box(196, 150, Hr - 40, M.dark, -45, 0, 20 + (Hr - 40) / 2), at(slab([[-150, -62, 18], [-150, 62, 18], [55, -62, 18], [55, 62, 18]], 20, M.dark, 5), 0, 0, Hr - 10));
   bolts(root, sem, 20, M.metal, 10, 7);
+  if (K.live) {                                                            // plaque constructeur et triangle « attention » sur les faces du fût
+    addFi(root, 'rehausse', at(decalV(72, 36, M.plate, plateUV('scara'), 0, -1), -62, -75.4, 130), at(decalV(30, 30, M.warn, null, 0, -1), 14, -75.4, 130));
+  }
   P(0, root);
   axe(K, M, 0, root, { pos: [0, 0, H - 12], dir: [0, 0, -1], rg: 46, lg: 20, rm: 36, lm: 84, rad: 95, bs: 54 });
   K.joint(0, root, { pos: [0, 0, H + 60], axis: [0, 0, 1], d0: [1, 0, 0], r: 150, lab: [-70, -110, H + 90] });

@@ -20,6 +20,8 @@ Réalisme (2026-12-07) :
     et déclarée comme attribut glTF « _AO » (BYTE normalisé, même vue) : le fichier ne grossit pas ;
   - marquages (« FANUC », « SR-3iA ») : copies des triangles de la peinture sous un rectangle, décollées de 0,25 mm,
     avec des coordonnées de texture projetées ; matériau « decal|<texte>|<couleur> », dont l'atelier dessine la texture ;
+  - visserie (2026-12-08) : une tête à six pans creux noyée dans chaque lamage vide des carters du LR Mate (visserie.py) ;
+  - plaques signalétiques et triangles de danger (2026-12-08) : décalques « @plaque:<robot> » et « @danger », dessinés par l'atelier ;
   - « FANUC Robot LR Mate » sur l'avant-bras : c'est le lettrage EN RELIEF du modèle CAO (0,2 mm), peint en noir (lettrage()).
   Il faut trimesh et embreex pour l'occlusion et les décalques : ils sont dans outils/.venv (voir le README) ; sans eux, le GLB
   sort sans occlusion ni décalques (le lettrage peint reste).
@@ -31,6 +33,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
 from glbio import charger, accesseur, Ecrivain
+from visserie import poser_vis
 
 ICI = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))           # racine du projet
 SRC = os.path.join(ICI, 'glb_realiste')
@@ -526,7 +529,9 @@ def principal():
     P6 = {'seg2': (0, 0, 330), 'seg3': (0, 0, 630), 'seg4': (135, 0, 630), 'seg5': (300, 0, 630), 'seg6': (300, 0, 630)}
     PS = {'seg1': (0, 0, 392), 'seg2': (250, 0, 422), 'seg4': (450, 0, 300)}
     P3 = {'seg2': (170, 0, 0), 'seg3': (300, 0, 0)}
-    r6 = avec_occlusion(sg(lrmate()), 90, places=P6, sol=0.0)
+    brut6 = sg(lrmate())
+    print(f"  visserie du LR Mate : {poser_vis(brut6, ('jaune_fanuc',))} vis")      # avant l'occlusion : les têtes l'ont aussi
+    r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0)
     scara = avec_occlusion(sg(sr3ia_scara()), 90, places=PS, sol=(216.0, -150, 55, -62, 62))
     r3 = avec_occlusion(sg(sr3ia_3r()), 70, places=P3, sol=0.0)
     # Marquages : « FANUC » le long du bras du LR Mate (de bas en haut) et sur les flancs du capot du bras 2 des SR-3iA ; désignations
@@ -544,6 +549,12 @@ def principal():
         marquage(scara, 'seg2', (105, s * 400, 120), (0, -s, 0), (0, 0, 1), 150, 33, 'FANUC')
         marquage(scara, 'seg1', (150, s * 400, 15), (0, -s, 0), (0, 0, 1), 52, 12, 'SR-3iA')
         marquage(r3, 'seg2', (79, s * 400, 234), (0, -s, 0), (0, 0, 1), 112, 25, 'FANUC')
+    # Plaques signalétiques et triangles « attention » : mêmes lancers de rayon, la texture est dessinée par l'atelier (glbDecal)
+    if embree:
+        marquage(r6, 'seg0', (-12, 400, 92), (0, -1, 0), (0, 0, 1), 56, 28, '@plaque:r6', '#ffffff', decol=0.35)
+        marquage(r6, 'seg1', (-14, -400, 280), (0, 1, 0), (0, 0, 1), 34, 30, '@danger', '#ffffff')
+        marquage(r3, 'seg0', (-45, -400, 52), (0, 1, 0), (0, 0, 1), 22, 11, '@plaque:r3', '#ffffff', decol=0.35)
+        marquage(r3, 'seg0', (-45, -400, 80), (0, 1, 0), (0, 0, 1), 20, 18, '@danger', '#ffffff')
     organes = [(k, avec_occlusion(organe(k), {'servo': 16, 'hd': 9, 'rv': 14, 'vis': 12}[k], Lmin=4, seuil=0.15)) for k in ORGANES]
     for _, groupes in organes:
         for prims in groupes.values():
