@@ -2151,6 +2151,23 @@ function prgLabels(R) {
   const P = progOf(R), cl = R.prgCur >= 0 ? P.slice(R.prgCur).find(L => L.p) : K.pts[K.pts.length - 1], few = K.n <= 12;
   K.pool.forEach((k, i) => { k.L.off = !few && K.pts[i] !== cl; });
 }
+// Lois d'animation des ateliers, réglées sur l'horloge (T.dt). (Bloc testé seul : outils/test_anim_ateliers.py.)
+// @anim-ateliers
+const SOUFFLET = { h: 13, course: 3, t: 0.12 };      // ventouse : hauteur du soufflet, écrasement à la saisie (mm), durée (s)
+const BROCHE = { w: 22, monte: 0.15, desc: 0.35 };   // visseuse : 3,5 tr/s (plus vite, l'embout six pans semblerait tourner à l'envers)
+const ARC = { monte: 0.06, desc: 0.14 };             // torche : amorçage et extinction de l'arc (s)
+const OUTIL_S = 1.5;                                 // commande au pupitre : durée pendant laquelle l'outil tourne ou scintille (s)
+const VIS_S = 0.8, ALERTE_S = 3;                     // serrage d'une vis ; clignotement d'une alarme avant de rester fixe (s)
+// Valeur de 0 à 1 qui rejoint but à pente constante : montée en `monte` secondes, descente en `desc`
+const rampe = (v, but, dt, monte, desc) => { const pas = dt / (but > v ? monte : desc); return Math.abs(but - v) <= pas ? but : v + Math.sign(but - v) * pas; };
+const lisse = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * u * (10 - 15 * u + 6 * u * u);
+// Durée pour qu'une pièce lâchée rejoigne son appui, distant de d mm
+const poseDuree = d => Math.min(0.6, Math.max(0.12, 3 * Math.sqrt(d / 9810)));
+// Vérin de la ventouse des bras plans : lèvre à LIFT au repos, à `bas` à mi-course (u de 0 à 1)
+const verinZ = (u, bas) => LIFT - (LIFT - bas) * (u > 0 && u < 1 ? Math.sin(Math.PI * u) : 0);
+// Hauteur d'une pièce (appui z, hauteur h) pendant la course : prise, elle attend le contact puis suit ; dépose, elle descend puis reste
+const pieceVerin = (u, prise, z, h) => (u < 0.5) === prise ? z : verinZ(u, z + h) - h;
+// @fin-anim-ateliers
 // À chaque image : outil monté, vérin de la ventouse, pièces (tenues : elles suivent l'outil ; lâchées : elles tombent sur leur appui), cordon de colle au pupitre
 // Collision : le robot rougit (pulsation), un marqueur rouge au point de contact
 function hitFx(R, H) {
