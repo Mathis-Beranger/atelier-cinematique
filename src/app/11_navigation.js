@@ -92,9 +92,20 @@ function selfTestRun() {
 }
 // Ateliers : pour chacun, le programme exemple est joué sur une horloge simulée (pas de 20 ms, collisions vérifiées à chaque pas), puis les objectifs sont relus.
 // L'état de l'élève (programmes, ateliers réussis, postures, atelier ouvert) est sauvegardé avant et remis après.
-function selfTestWorkshops(out) {
+// Sauvegarde l'état de l'élève ; rend la fonction qui le remet en place
+function selfTestEtat() {
   const S = { cur: cur.id, done: JSON.stringify(WK_DONE), prgOpen, R: ROBOTS.map(R => ({ R, q: R.q.slice(), mode: R.mode, target: R.target && R.target.slice(), cfg: R.cfg && { ...R.cfg }, wk: R.wk ? WORKS[R.id].indexOf(R.wk.def) : -1, progs: R.progs, ptN: R.ptN, prgMsg: R.prgMsg, hit: R.hitStop })) };
   let ls = null; try { ls = localStorage.getItem('atelier2-wk'); } catch (e) {}
+  return () => {
+    playing = null;
+    S.R.forEach(s => { const R = s.R; R.progs = s.progs; R.ptN = s.ptN; R.prgMsg = s.prgMsg; R.hitStop = s.hit; if (R.wk) wkClose(R); if (s.wk >= 0) wkOpen(R, s.wk); R.q = s.q; R.mode = s.mode; R.target = s.target; R.cfg = s.cfg; R.err = null; R.prgVer = (R.prgVer || 0) + 1; });
+    Object.keys(WK_DONE).forEach(k => delete WK_DONE[k]); Object.assign(WK_DONE, JSON.parse(S.done)); prgOpen = S.prgOpen;
+    try { if (ls === null) localStorage.removeItem('atelier2-wk'); else localStorage.setItem('atelier2-wk', ls); } catch (e) {}
+    selectRobot(S.cur); buildPanel(cur); refresh();
+  };
+}
+function selfTestWorkshops(out) {
+  const remettre = selfTestEtat();
   try {
     for (const R of ROBOTS) {
       selectRobot(R.id); R.progs = JSON.parse(JSON.stringify(R.progs || {})); R.ptN = { ...(R.ptN || {}) };
@@ -112,17 +123,55 @@ function selfTestWorkshops(out) {
       });
       if (R.wk) wkClose(R);
     }
-  } finally {
-    playing = null;
-    S.R.forEach(s => { const R = s.R; R.progs = s.progs; R.ptN = s.ptN; R.prgMsg = s.prgMsg; R.hitStop = s.hit; if (R.wk) wkClose(R); if (s.wk >= 0) wkOpen(R, s.wk); R.q = s.q; R.mode = s.mode; R.target = s.target; R.cfg = s.cfg; R.err = null; R.prgVer = (R.prgVer || 0) + 1; });
-    Object.keys(WK_DONE).forEach(k => delete WK_DONE[k]); Object.assign(WK_DONE, JSON.parse(S.done)); prgOpen = S.prgOpen;
-    try { if (ls === null) localStorage.removeItem('atelier2-wk'); else localStorage.setItem('atelier2-wk', ls); } catch (e) {}
-    selectRobot(S.cur); buildPanel(cur); refresh();
-  }
+  } finally { remettre(); }
+}
+// Animations : sans attendre en temps réel, des images de T.dt millisecondes sont simulées par la vraie synchronisation de la scène (syncScene).
+// En mouvement réduit (réglage du système), posture et pince sautent directement à la consigne : c'est alors ce qui est attendu.
+function selfTestImage(ms) { T.dt = ms; syncScene(); }
+// Robot affiché, hors atelier et hors trajectoire, posé sur sa posture d'origine
+function selfTestPret(id) {
+  selectRobot(id); const R = cur; if (R.wk) wkClose(R); playing = null; R.mode = 'joint'; R.err = null; R.q = R.q0.slice(); R.qv = null; R.grip = R.gripV = 0; R.gripFx = null;
+  selfTestImage(16); return R;
+}
+function selfTestAnim(out) {
+  const essai = (groupe, nom, f) => {
+    let r; try { r = f(); } catch (e) { r = [false, e.message]; }
+    out.push({ groupe: 'Animations · ' + groupe, nom, ok: !!r[0], detail: r[1] || '' });
+  };
+  if (!T.ok) return essai('Scène', 'Tests d’animation', () => [false, 'pas de WebGL : scène absente']);
+  const remettre = selfTestEtat(), dt0 = T.dt;
+  try {
+    ROBOTS.forEach(({ id, name }) => essai(name, 'Suivi de posture : arrivée exacte, sans saut ni dépassement', () => {
+      const R = selfTestPret(id), de = R.q.slice(), direct = CALM.matches || !!R.poseErr;      // le Delta n'affiche que des postures contrôlées : R.q tel quel
+      const but = R.q.map((v, i) => { const J = R.joints[i], d = (J.max - J.min) * (R.poseErr ? 0.03 : 0.25); return v + d <= J.max ? v + d : v - d; });
+      R.q = but.slice();
+      let n = 0, nan = 0, dehors = 0, vite = 0, exact = false;
+      while (!exact && n < 800) {
+        const avant = R.qv.slice(); selfTestImage(16); n++;
+        R.qv.forEach((x, i) => {
+          if (!Number.isFinite(x)) nan++;
+          if (x < Math.min(de[i], but[i]) - 1e-9 || x > Math.max(de[i], but[i]) + 1e-9) dehors++;
+          vite = Math.max(vite, Math.abs(x - avant[i]) / (R.vmax[i] * 0.016));
+        });
+        exact = R.qv.every((x, i) => x === but[i]);
+      }
+      const doux = direct ? n === 1 : n >= 10 && vite <= 1;
+      return [exact && !nan && !dehors && doux, n + ' images' + (direct ? ' (affichage direct)' : ', pas max ' + (vite * 100).toFixed(0) + ' % de vmax') + (nan ? ', NaN' : '') + (dehors ? ', dépassement' : '') + (exact ? '' : ', consigne non atteinte')];
+    }));
+    ROBOTS.filter(R => R.body.grip).forEach(({ id, name }) => essai(name, 'Pince : course progressive, finie en 0,25 s', () => {
+      const R = selfTestPret(id), mesures = [1, 0].map(but => {
+        R.grip = but; let t = 0, milieu = 0;
+        while (R.gripV !== but && t < 1000) { selfTestImage(10); t += 10; if (R.gripV > 0.05 && R.gripV < 0.95) milieu++; }
+        return { t, milieu, fin: R.gripV === but };
+      });
+      return [mesures.every(m => m.fin && (CALM.matches ? m.t <= 10 : m.t >= 240 && m.t <= 270 && m.milieu >= 8)), 'fermeture ' + mesures[0].t + ' ms, ouverture ' + mesures[1].t + ' ms'];
+    }));
+  } finally { T.dt = dt0; remettre(); }
 }
 function selfTest() {
   let res; const t0 = performance.now(); try { res = selfTestRun(); } catch (e) { res = { out: [{ groupe: 'Tests', nom: 'Exécution des tests', ok: false, detail: e.message }], ms: 0 }; }
   try { selfTestWorkshops(res.out); } catch (e) { res.out.push({ groupe: 'Ateliers', nom: 'Exécution des tests d’ateliers', ok: false, detail: e.message }); }
+  try { selfTestAnim(res.out); } catch (e) { res.out.push({ groupe: 'Animations', nom: 'Exécution des tests d’animation', ok: false, detail: e.message }); }
   res.ms = performance.now() - t0;
   const { out, ms } = res, ko = out.filter(o => !o.ok), nb = out.length - ko.length;
   window.__test = { reussis: nb, total: out.length, ms: Math.round(ms), echecs: ko, resultats: out };
