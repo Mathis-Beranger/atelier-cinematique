@@ -7,6 +7,7 @@ function selectRobot(id) {
   if (cur && cur.hitOn) hitFx(cur, null);
   if (playing) { playing.t0 = -1e9; stepPlay(performance.now()); }
   cur = byId[id]; hot = null; hoverCfg = null; JOG.dir = null; JOG.info = null; NULLRUN = null;
+  cur.qv = null; cur.gripV = cur.grip;                       // on arrive sur la posture actuelle : pas de reste d'un mouvement quitté en route
   document.querySelectorAll('[data-robot]').forEach(t => t.setAttribute('aria-selected', t.dataset.robot === id));
   setView(cur); buildPanel(cur); refresh();
   try { localStorage.setItem('atelier2-tab', id); } catch (e) {}

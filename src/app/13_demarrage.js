@@ -1,10 +1,10 @@
 // Au repos, 30 images/s au lieu de 60 : la carte graphique (et les ventilateurs d'un portable) soufflent. « Au repos » = aucune action depuis 2 s,
-// aucune trajectoire, aucun labo, et ni le robot ni la caméra n'ont bougé. Les animations d'ambiance sont réglées sur l'horloge : même vitesse.
+// aucune trajectoire, aucun mouvement lissé ni course de pince (T.busy), aucun labo, et ni le robot ni la caméra n'ont bougé. Les animations d'ambiance sont réglées sur l'horloge : même vitesse.
 const REPOS = { t: 0, sig: '' };
 ['pointerdown', 'pointermove', 'wheel', 'keydown', 'input', 'click'].forEach(ev => window.addEventListener(ev, () => { REPOS.t = performance.now(); }, { capture: true, passive: true }));
 function auRepos(now) {
   const I = INSP.on, c = I ? INSP.camera : T.camera;
-  const occupe = I ? PHYS.on || INSP.anim || INSP.exTo || INSP.peelTo || INSP.cam : playing || (T.cam && T.cam.on) || T.op || (!T.qDone && T.quality === 'auto');
+  const occupe = I ? PHYS.on || INSP.anim || INSP.exTo || INSP.peelTo || INSP.cam : playing || T.busy || (T.cam && T.cam.on) || T.op || (!T.qDone && T.quality === 'auto');
   let sig = I ? 'i' : cur.id + cur.q.map(v => v.toFixed(3));
   if (I && INSP.qc) sig += INSP.qc.map(v => v.toFixed(3));
   if (c) sig += c.position.x.toFixed(1) + ',' + c.position.y.toFixed(1) + ',' + c.position.z.toFixed(1) + ',' + c.quaternion.x.toFixed(4) + ',' + c.quaternion.w.toFixed(4) + ',' + c.fov.toFixed(1);

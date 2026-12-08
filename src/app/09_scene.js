@@ -2227,8 +2227,8 @@ const SYNC = {
 function syncScene() {
   const R = cur, K = R.kit, op = R.mode === 'op';
   // Le robot rejoint sa consigne en douceur : un changement de posture se voit comme un mouvement, pas comme un saut
-  if (!R.qv || playing || R.poseErr) R.qv = R.q.slice();       // robot qui contrôle les contacts (Delta) : jamais de posture intermédiaire affichée, seulement celles qui ont été contrôlées
-  else { const k = 1 - Math.exp(-T.dt / 70); R.qv = R.qv.map((v, i) => Math.abs(R.q[i] - v) < 0.02 ? R.q[i] : v + (R.q[i] - v) * k); }
+  // Trajectoire en cours, mouvement réduit, Delta (poseErr) : R.q tel quel. Sinon départ et arrivée doux, vitesse et accélération bornées (suivre, 02_etat.js)
+  const dt = T.dt > 0 ? T.dt / 1000 : 0; T.busy = suivre(R, dt, CALM.matches || !!playing);
   const F = fkSafe(R, R.qv), tip = F.tip;                      // si le MGD échoue, on garde la dernière pose valide (jamais le cas pour les trois premiers robots)
   ROBOTS.forEach(o => o.g3.visible = o === R);
   R.body.set(R.qv);
@@ -2256,7 +2256,10 @@ function syncScene() {
   if (ecorche) K.motors.forEach(m => { const v = R.qv[m.i] * m.k * m.sgn; m.gear.rotation.y = v; m.rotor.rotation.y = v * 8; });
   if (ecorche) K.spin.forEach(s => { s.o.rotation.z = s.f ? s.f(R.qv) : R.qv[s.i] * DEG * s.k; });            // rotors des organes réels (servomoteurs, générateur d'onde)
   K.badges.forEach(b => { b.anchor.getWorldPosition(b.sp.position); _cam.copy(T.camera.position).sub(b.sp.position).normalize(); b.sp.position.addScaledVector(_cam, b.rad); });
-  if (R.body.grip) { R.gripV += (R.grip - R.gripV) * kf; if (Math.abs(R.grip - R.gripV) < 0.004) R.gripV = R.grip; R.body.grip(R.gripV); R.ghost.grip(R.gripV); }
+  if (R.body.grip) {                                           // pendant un programme, la course de la pince suit l'horloge du cycle (prgTick) ; sinon elle avance ici
+    if (!(playing && playing.prog && playing.R === R) && pinceSuivre(R, dt, CALM.matches)) T.busy = true;
+    R.body.grip(R.gripV); R.ghost.grip(R.gripV);
+  }
   // Décor placé entre la caméra et le robot : il passe en transparence
   const C = T.camera.position, zc = R.view.target[2];
   R.decor.forEach(it => {

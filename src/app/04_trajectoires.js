@@ -35,7 +35,7 @@ function stepPlay(now) {
   if (tr.via && tr.law.starts) { let i = 0; while (i + 1 < tr.law.starts.length && tr.law.starts[i + 1] <= t) i++; R.seg = i; }     // l'onglet Vitesse suit le segment en cours
   if (P.prog) prgTick(R, P, lo);
   if (p >= 1) {
-    R.q = tr.qs[nn].slice(); tr.progress = nn; tr.tNow = tr.law.T; playing = null;
+    R.q = tr.qs[nn].slice(); R.qv = null; tr.progress = nn; tr.tNow = tr.law.T; playing = null;      // qv = null : la fin d'une trajectoire n'est pas lissée
     if (P.prog) prgTick(R, P, S.length - 1);
     if (R.mode === 'op') { R.target = fkSafe(R, R.q).op.slice(); R.cfg = R.detectCfg(R.q); R.err = null; }
     const key = tr.kind + ':' + tr.law.prof; R.played = R.played || {}; R.played[key] = (R.played[key] || 0) + 1;     // pour les leçons
