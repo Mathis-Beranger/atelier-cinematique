@@ -2176,8 +2176,9 @@ function syncWk(R, F, kf) {
   T.bead.visible = !!W && !!TRACE[tk];
   syncPrgMarks(R); prgLabels(R);
   if (!W) { R.gripW = 0; return; }
-  const q = R.qv || R.q, hi = W.objs.findIndex(o => o.held);
-  if (hi >= 0 && tk === 'grip') { const o = W.objs[hi], H = HAND[R.id], Tp = toolPose(R, q), P = heldPose(R, o, q); if (Tp) { const cl = M3.v(M3.tr(P.R), [Tp.R[H.axis], Tp.R[3 + H.axis], Tp.R[6 + H.axis]]); R.gripW = o.shape === 'box' ? Math.abs(cl[0]) * o.sx + Math.abs(cl[1]) * o.sy : 2 * o.r; } } else R.gripW = 0;
+  const q = R.qv || R.q, hi = W.objs.findIndex(o => o.held), G = playing && playing.R === R && playing.pince;
+  const prise = hi >= 0 ? W.objs[hi] : G && G.e.rel ? { ...W.objs[G.e.obj], held: true, rel: G.e.rel } : null;     // pièce tenue, ou sur laquelle les doigts se ferment
+  if (prise && tk === 'grip') { const o = prise, H = HAND[R.id], Tp = toolPose(R, q), P = heldPose(R, o, q); if (Tp) { const cl = M3.v(M3.tr(P.R), [Tp.R[H.axis], Tp.R[3 + H.axis], Tp.R[6 + H.axis]]); R.gripW = o.shape === 'box' ? Math.abs(cl[0]) * o.sx + Math.abs(cl[1]) * o.sy : 2 * o.r; } } else if (tk !== 'grip' || !(R.gripV > 0)) R.gripW = 0;      // en s'ouvrant, les doigts repartent de la largeur de la pièce
   const gl = wkAnim(R, W, F, q);                              // convoyeurs, presse, tour : ce qui bouge pendant le cycle (gl : produits qui arrivent sur la bande)
   W.objs.forEach((o, i) => {
     let P;
@@ -2212,8 +2213,8 @@ const SYNC = {
     T.piece.mesh.visible = !R.wk; if (R.wk) return;
     const tip = F.tip;
     const pc = T.piece, g = R.gripV;
-    if (!pc.held && g > 0.85 && pc.prev <= 0.85 && Math.hypot(tip[0] - pc.x, tip[1] - pc.y) < 13 && Math.abs(tip[2] - pc.z - GRASP) < 15) pc.held = true;
-    if (pc.held && g < 0.5) pc.held = false;
+    if (!pc.held && g >= 1 && pc.prev < 1 && Math.hypot(tip[0] - pc.x, tip[1] - pc.y) < 13 && Math.abs(tip[2] - pc.z - GRASP) < 15) pc.held = true;
+    if (pc.held && g <= 0) pc.held = false;                    // prise et dépose : seulement en fin de course
     pc.prev = g;
     if (pc.held) { pc.x = tip[0]; pc.y = tip[1]; pc.z = tip[2] - GRASP; }
     else { const rz = restZ(pc.x, pc.y); pc.z = Math.abs(rz - pc.z) < 0.5 ? rz : pc.z + (rz - pc.z) * Math.min(1, kf * 2); }

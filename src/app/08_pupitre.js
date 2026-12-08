@@ -114,25 +114,39 @@ function runProg(R) {
   const others = Object.keys(PROFILES).filter(p => p !== profile).map(p => [p, progLaw(R, c.steps, p).T]);
   R.prgBad = -1; R.prgWhy = []; R.prgMsg = null; R.gripMsg = null; R.hitStop = null;
   play(R, makeTrace(R, qs, 'P', 'Programme', law, others, c.fail ? { t: 1, msg: c.fail.msg, li: c.fail.li, hit: c.fail.hit, p: c.fail.p } : null));
-  Object.assign(playing, { prog: true, ev: 0, si: 0 });
+  Object.assign(playing, { prog: true, ev: 0, si: -1, pince: null });      // si = −1 : une action en première ligne part à t = 0
 }
 // Pendant la lecture : actions de l'outil à leur instant, cordon de colle (dense : un point par échantillon de la loi horaire, quelle que soit la cadence d'affichage)
 function prgTick(R, P, upto) {
   const L = P.trace.law, S = L.samples, E = L.events, glue = !!R.wk && !!TRACE[toolOf(R)];
   for (let j = P.si + 1; j <= upto; j++) {
     const s = S[j];
-    while (P.ev < E.length && E[P.ev].t <= s.t + 1e-9) { const e = E[P.ev++]; if (glue && R.grip && !e.grip && e.q) beadAdd(R, R.fk(e.q).tip, e.q); prgEvent(R, e); }   // ouvert puis fermé sur place : une goutte
+    prgPince(R, P, s.t);                                       // course finie à cet instant : prise ou dépose, avant l'action suivante
+    while (P.ev < E.length && E[P.ev].t <= s.t + 1e-9) { const e = E[P.ev++]; if (glue && R.grip && !e.grip && e.q) beadAdd(R, R.fk(e.q).tip, e.q); prgEvent(R, e, P); }   // ouvert puis fermé sur place : une goutte
     if (glue && R.grip) beadAdd(R, R.fk(s.q).tip, s.q);
   }
   if (upto > P.si) P.si = upto;
   R.prgCur = S[P.si].li;
+  prgPince(R, P, P.trace.tNow);
 }
-function prgEvent(R, e) {
+function prgEvent(R, e, P) {
+  const de = R.gripV;
   R.grip = e.grip; R.dip = performance.now();
+  if (e.why) R.prgWhy.push(`Ligne ${e.li + 1} (${lineText(R, progOf(R)[e.li] || { k: e.k })}) : ${e.why}`);
+  if (toolOf(R) === 'grip') P.pince = { e, de }; else prgEffect(R, e);
+}
+// Pince : sa course (GRIP_T à l'écran, ralenti compris) se joue pendant l'action ; la pièce n'est prise ou lâchée qu'à la FIN de l'action
+// (TOOLS.grip.dwell ≥ GRIP_T), robot encore immobile. t : instant du cycle (Infinity : terminer tout de suite, arrêt d'urgence).
+function prgPince(R, P, t) {
+  const G = P.pince; if (!G) return;
+  if (t >= G.e.t + TOOLS.grip.dwell - 1e-9) { R.gripV = R.grip; P.pince = null; prgEffect(R, G.e); return; }
+  R.gripV = CALM.matches ? R.grip : pinceLoi(G.de, R.grip, (t - G.e.t) * P.dur / 1000 / P.trace.law.T / GRIP_T);
+}
+// Effet d'une action sur l'atelier : vis serrée, pièce prise ou lâchée
+function prgEffect(R, e) {
   const W = R.wk;
   if (W && e.screw !== undefined) screwDo(W, e.screw);
   if (W && e.obj !== undefined) { const o = W.objs[e.obj]; if (e.rel) Object.assign(o, { held: true, rel: e.rel, holder: null }); else if (e.rest) wkDrop(R, o, e.rest); }
-  if (e.why) R.prgWhy.push(`Ligne ${e.li + 1} (${lineText(R, progOf(R)[e.li] || { k: e.k })}) : ${e.why}`);
 }
 function prgDone(R, tr) {
   const L = tr.law, P = progOf(R), f = tr.fail, n = P.length;

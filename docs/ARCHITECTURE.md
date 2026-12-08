@@ -64,6 +64,20 @@ Poly Haven, ambientCG, Gazebo Fuel  ──telechargement/──▶  ressources/ 
 src/ + glb_atelier/ + glb_decor/  ──construire.py──▶  atelier_autonome.html
 ```
 
+## Mouvement affiché
+
+La consigne `R.q` (calculs, courbes, tests) est distincte de la posture dessinée `R.qv`.
+
+- **Trajectoires et programmes** : `R.qv = R.q`, la loi horaire (`timeLaw`) fait le mouvement.
+- **Réglage direct** (curseurs, poignée, télécommande, saut à un point) : `suivre` (`src/app/02_etat.js`) rejoint la consigne
+  axe par axe, comme un second ordre à amortissement critique, à 80 % au plus de `vmax` et `amax`, sans dépassement.
+- **Saut direct** : mouvement réduit demandé au système, changement de robot, et Delta (seules des postures dont les contacts
+  ont été contrôlés sont dessinées).
+- **Pince** : course de 0,25 s en loi de degré 5. Dans un programme elle suit l'horloge du cycle, et la pièce n'est prise ou
+  lâchée qu'à la fin de l'action (0,3 s), avant que le robot reparte.
+
+`outils/test_mouvement.py` exécute ce bloc seul avec Node (ignoré si Node est absent).
+
 ## Vérification
 
 `outils/verifier.py` construit le fichier, l'ouvre dans Chromium (Playwright) avec `?debug&test` et lit la console :
