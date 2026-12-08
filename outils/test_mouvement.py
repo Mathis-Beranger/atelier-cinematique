@@ -1,7 +1,7 @@
 """Suiveur de la posture affichée et course de la pince (src/app/02_etat.js), exécutés seuls avec Node.
 
 Le bloc compris entre les marques « @mouvement » et « @fin-mouvement » est extrait du source et évalué tel quel.
-Ignoré si Node n'est pas installé.
+Node est requis : son absence fait échouer les tests (pas d'omission silencieuse).
 """
 import json, os, re, shutil, subprocess, unittest
 
@@ -17,9 +17,9 @@ const joue = (n, dt, calme = false) => { const t = []; for (let i = 0; i < n; i+
 """
 
 
-@unittest.skipUnless(NODE, 'Node absent')
 class Base(unittest.TestCase):
     def js(self, code):
+        self.assertIsNotNone(NODE, 'Node introuvable : il est requis pour ces tests')
         with open(SOURCE, encoding='utf-8') as f:
             bloc = re.search(r'// @mouvement\n(.*?)// @fin-mouvement', f.read(), re.S).group(1)
         r = subprocess.run([NODE, '-'], input=bloc + PREAMBULE + code, capture_output=True, text=True, encoding='utf-8')
