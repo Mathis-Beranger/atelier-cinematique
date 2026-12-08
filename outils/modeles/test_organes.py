@@ -64,5 +64,41 @@ class Engrenements(unittest.TestCase):
         self.assertLess(r[np.abs(t - math.pi / 2) < 0.06].max(), sommet_couronne)       # petit axe : dégagées
 
 
+def pieces(f, *a, coupe=False):
+    """{nom de nœud: maillage en mm, repère du groupe parent} d'un organe construit en mémoire."""
+    A = ip.Asm(coupe); f(A, *a)
+    return {n: A.sc.geometry[A.sc.graph[n][1]] for n in A.sc.graph.nodes_geometry}
+
+
+class Roulements(unittest.TestCase):
+    ri, ro, z0, w = 7, 16, -11, 9
+
+    @classmethod
+    def setUpClass(cls):
+        cls.p = pieces(lambda A: ip.roulement(A, 'r', 'racine', cls.ri, cls.ro, cls.z0, cls.w))
+        B = cls.p['r_billes'].vertices.reshape(-1, 162, 3)                  # une icosphère de 162 sommets par bille
+        cls.centres = B.mean(1); cls.rb = float(np.linalg.norm(B[0] - cls.centres[0], axis=1).mean())
+
+    def test_bagues_a_gorge_la_bille_s_y_loge_sans_penetrer(self):
+        rm = (self.ri + self.ro) / 2; zc = self.z0 + self.w / 2
+        for nom in ('r_bague_ext', 'r_bague_int'):
+            V = self.p[nom].vertices
+            d = np.hypot(np.hypot(V[:, 0], V[:, 1]) - rm, V[:, 2] - zc)          # distance au cercle des centres (plan méridien)
+            self.assertGreater(d.min(), self.rb, nom)
+            self.assertLess(d.min(), 1.1 * self.rb, f'{nom} : pas de gorge au contact des billes')
+
+    def test_les_billes_depassent_des_epaulements(self):
+        rm = (self.ri + self.ro) / 2
+        self.assertGreater(np.hypot(*self.p['r_bague_ext'].vertices[:, :2].T).min(), rm + 0.4 * self.rb)
+        self.assertLess(np.hypot(*self.p['r_bague_int'].vertices[:, :2].T).max(), rm - 0.4 * self.rb)
+
+    def test_cage_entre_les_billes_dans_la_largeur(self):
+        V = self.p['r_cage'].vertices
+        d = np.min([np.linalg.norm(V - c, axis=1) for c in self.centres], axis=0)
+        self.assertGreater(d.min(), 0.98 * self.rb)
+        self.assertGreaterEqual(V[:, 2].min(), self.z0); self.assertLessEqual(V[:, 2].max(), self.z0 + self.w)
+        self.assertGreaterEqual(len(self.centres), 6)
+
+
 if __name__ == '__main__':
     unittest.main()

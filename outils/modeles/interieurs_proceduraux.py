@@ -24,7 +24,8 @@ MAT = {
     'courroie': ('#22262B', 0.0, 0.8, 1), 'carbone': ('#1C1F23', 0.3, 0.35, 1), 'ressort': ('#9AA2AA', 0.9, 0.3, 1),
     'graisse': ('#C9B15A', 0.0, 0.6, 1), 'plastique': ('#E4E1DA', 0.0, 0.6, 1), 'orange': ('#D9621A', 0.2, 0.5, 1),
     'peinture_noire': ('#1E2125', 0.1, 0.48, 1), 'alu_brut': ('#B9BEC4', 0.8, 0.34, 1), 'caoutchouc': ('#1A1B1D', 0.0, 0.7, 1),
-    'del': ('#E9D3B0', 0.0, 0.25, 1), 'polyamide': ('#C8BE9C', 0.0, 0.55, 1),      # lentille de la DEL du codeur ; cage et croisillon d'Oldham en polymère
+    'acier_rectifie': ('#D3D8DE', 1.0, 0.16, 1), 'cuivre_emaille': ('#A4562A', 0.85, 0.22, 1), 'acier_phosphate': ('#6B7480', 0.75, 0.46, 1),
+    'del': ('#E9D3B0', 0.0, 0.25, 1),'polyamide': ('#C8BE9C', 0.0, 0.55, 1),      # lentille de la DEL du codeur ; cage et croisillon d'Oldham en polymère
 }
 
 def material(k):
@@ -159,11 +160,22 @@ def billes(rm, rb, z, n, ell=None):
     return trimesh.util.concatenate(out)
 
 def roulement(A, nom, parent, ri, ro, z0, w, coupe=True, role='roulement à billes'):
-    t = (ro - ri) * 0.22; rb = (ro - ri) * 0.25
-    A.add(A.tube(ro - t, ro, z0, z0 + w, coupe, 64), 'acier', nom + '_bague_ext', parent, role=role + ' (bague extérieure)')
-    A.add(A.tube(ri, ri + t, z0, z0 + w, False, 64), 'acier', nom + '_bague_int', parent, role=role + ' (bague intérieure)')
-    nb = max(6, int(TAU * (ri + ro) / 2 / (2.3 * rb)))
-    A.add(billes((ri + ro) / 2, rb, z0 + w / 2, nb), 'acier', nom + '_billes', parent, role=role + ' (billes)')
+    rb = (ro - ri) * 0.25; rm = (ri + ro) / 2; zc = z0 + w / 2
+    # Bagues à gorge de roulement : épaulements à 0,55 rb du cercle des centres, gorge à 1,04 rb (la bille y est à moitié logée)
+    rg, ep, c = 1.04 * rb, 0.55 * rb, min(0.35, 0.08 * (ro - ri))               # c : chanfrein des arêtes extérieures
+    a0 = math.acos(ep / rg)
+    gorge = lambda s: [(rm + s * rg * math.cos(a), zc + rg * math.sin(a)) for a in np.linspace(-a0, a0, 11)]
+    ext_ = [(ro, z0 + c), (ro, z0 + w - c), (ro - c, z0 + w), (rm + ep, z0 + w)] + gorge(1)[::-1] + [(rm + ep, z0), (ro - c, z0)]
+    int_ = [(ri, z0 + w - c), (ri, z0 + c), (ri + c, z0), (rm - ep, z0)] + gorge(-1) + [(rm - ep, z0 + w), (ri + c, z0 + w)]
+    A.add(A.rev(ext_, coupe, 64), 'acier_rectifie', nom + '_bague_ext', parent, role=role + ' (bague extérieure)')
+    A.add(A.rev(int_, False, 64), 'acier_rectifie', nom + '_bague_int', parent, role=role + ' (bague intérieure)')
+    nb = max(6, int(TAU * rm / (2.7 * rb)))
+    A.add(billes(rm, rb, zc, nb), 'acier', nom + '_billes', parent, role=role + ' (billes)')
+    # Cage à encliquetage en polyamide : un talon d'un côté, des griffes entre les billes
+    trous = unary_union([Point(rm * math.cos(k * TAU / nb), rm * math.sin(k * TAU / nb)).buffer(1.12 * rb, resolution=6) for k in range(nb)])
+    bande = ring(rm - 0.3 * rb, rm + 0.3 * rb)
+    cage = [A.ext(bande.difference(trous), zc - 0.35 * rb, 1.45 * rb), A.ext(bande, zc + 1.1 * rb, 0.3 * rb)]
+    A.add(trimesh.util.concatenate(cage), 'polyamide', nom + '_cage', parent, role=role + ' (cage : tient l’écart entre les billes)')
 
 def helice(r, pas, z0, z1, rf, n_par_tour=48):
     tours = (z1 - z0) / pas; n = int(tours * n_par_tour) + 2
