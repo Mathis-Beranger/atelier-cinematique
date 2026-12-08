@@ -2249,7 +2249,10 @@ function syncOutil(R, W, tip, dt) {
   if (!W.spark) return;
   const f = vibre ? 0.86 + 0.14 * Math.sin(R.arcT * 53) * Math.sin(R.arcT * 31) : 0.9, k = R.arc * f;
   W.spark.visible = k > 0.01; if (!W.spark.visible) return;
-  W.spark.position.set(tip[0], tip[1], tip[2]); W.spark.userData.halo.scale.setScalar(34 * k); W.spark.userData.halo.material.opacity = 0.7 * k;
+  W.spark.position.set(tip[0], tip[1], tip[2]);
+  // le halo est avancé vers la caméra : centré dans l'angle des deux tôles, elles le couperaient presque entièrement
+  const oeil = T.oeilArc || (T.oeilArc = new THREE.Vector3()); W.spark.updateWorldMatrix(true, false); W.spark.worldToLocal(oeil.copy(T.camera.position));
+  W.spark.userData.halo.position.copy(oeil.setLength(30)); W.spark.userData.halo.scale.setScalar(40 * k); W.spark.userData.halo.material.opacity = 0.7 * k;
   T.arc.position.set(tip[0], tip[1] - 30, tip[2] + 30); T.arc.intensity = 1.8 * k;
 }
 // Vis serrées (elles descendent en tournant) et colonne lumineuse : vert en cycle, orange en attente, rouge à l'arrêt d'urgence ou sur collision
