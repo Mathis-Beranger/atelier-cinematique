@@ -57,7 +57,8 @@ class AtelierGlb(unittest.TestCase):
             n = next(j['nodes'][c] for c in racine['children'] if j['nodes'][c]['name'] == seg)
             p = next(p for p in j['meshes'][n['mesh']]['primitives'] if j['materials'][p['material']]['name'] == 'acier')
             P = accesseur(j, b, p['attributes']['POSITION'])
-            ao = accesseur(j, b, p['attributes']['_AO']).ravel() / 127
+            vue = j['bufferViews'][j['accessors'][p['attributes']['_AO']]['bufferView']]      # 4e octet des normales (int8)
+            ao = np.frombuffer(b, np.int8, 4 * len(P), vue.get('byteOffset', 0))[3::4] / 127
             tige = np.hypot(P[:, 0], P[:, 1]) < rmax
             with self.subTest(robot):
                 self.assertGreater(tige.sum(), 500)
