@@ -1,4 +1,4 @@
-# Construit l'atelier depuis src/, le vérifie (MGD ↔ modèle 3D, 67 tests intégrés, console) puis le publie sur GitHub Pages.
+# Construit l'atelier depuis src/, le vérifie (MGD ↔ modèle 3D, 108 tests intégrés, console) puis le publie sur GitHub Pages.
 name: Vérifier et publier
 
 on:
