@@ -4,7 +4,7 @@
 // Un programme par contexte : le travail libre ('libre') et chaque atelier ont le leur. R.prgVer change à chaque modification (liste et repères 3D à refaire).
 let prgOpen = false;
 const PRG_MAX = 80;
-ROBOTS.forEach(R => Object.assign(R, { progs: {}, ptN: {}, tab: 'wk', wk: null, wkState: {}, wkRan: null, gripMsg: null, prgMsg: null, prgCur: -1, prgBad: -1, prgVer: 0, prgWhy: [], dip: 0, gripW: 0 }));
+ROBOTS.forEach(R => Object.assign(R, { progs: {}, ptN: {}, tab: 'wk', wk: null, wkState: {}, wkRan: null, gripMsg: null, gripFx: null, prgMsg: null, prgCur: -1, prgBad: -1, prgVer: 0, prgWhy: [], dip: 0, gripW: 0 }));
 R2.tool0 = R3.tool0 = 'pen'; SCARA.tool0 = R6.tool0 = 'grip'; DELTA.tool0 = null;
 [R2, R3, R6, DELTA].forEach(R => { R.grip = 0; R.gripV = 0; });
 const WK_DONE = (() => { try { return JSON.parse(localStorage.getItem('atelier2-wk')) || {}; } catch (e) { return {}; } })();
@@ -95,11 +95,25 @@ function screwFind(R, W, q, done) {
 }
 function screwDo(W, i) { W.scr.push(i); W.scrT[i] = performance.now(); }
 function gripCmd(R, on) {
-  R.grip = on ? 1 : 0; R.dip = performance.now(); R.gripMsg = null;
+  R.grip = on ? 1 : 0; R.dip = performance.now(); R.gripMsg = null; R.gripFx = null;
   const W = R.wk, tk = toolOf(R); if (!W || TRACE[tk]) return;
   if (tk === 'screw') { if (on) { const f = screwFind(R, W, R.q, W.scr); if (f.i >= 0) screwDo(W, f.i); else R.gripMsg = `Rien à visser : ${f.why}`; } return; }
-  if (on) { const g = graspFind(R, W, W.objs, R.q); if (g.i >= 0) Object.assign(W.objs[g.i], { held: true, rel: g.rel, holder: null }); else R.gripMsg = `Rien de saisi : ${g.why}`; }
+  if (tk !== 'grip') { gripEffect(R, on); return; }
+  // Pince : la pièce n'est prise ou lâchée qu'à la fin de la course (gripFin) ; « rien de saisi » se dit tout de suite
+  const g = on ? graspFind(R, W, W.objs, R.q) : null;
+  if (g && g.i < 0 && !W.objs.some(o => o.held)) R.gripMsg = `Rien de saisi : ${g.why}`;
+  R.gripFx = { on: !!on, i: g ? g.i : -1, rel: g && g.i >= 0 ? g.rel : null };
+}
+// Prise ou dépose au pupitre, avec la posture de consigne au moment de l'effet
+function gripEffect(R, on) {
+  const W = R.wk; if (!W) return;
+  if (on) { if (W.objs.some(o => o.held)) return; const g = graspFind(R, W, W.objs, R.q); if (g.i >= 0) Object.assign(W.objs[g.i], { held: true, rel: g.rel, holder: null }); else R.gripMsg = `Rien de saisi : ${g.why}`; }
   else { const i = W.objs.findIndex(o => o.held); if (i >= 0) wkDrop(R, W.objs[i], restOf(R, W, W.objs, i, heldPose(R, W.objs[i], R.q))); }
+}
+// Fin de la course de la pince commandée au pupitre (appelée à chaque image, hors programme) : l'effet en attente s'applique
+function gripFin(R) {
+  const F = R.gripFx; if (!F || R.gripV !== R.grip || F.on !== !!R.grip) return;
+  R.gripFx = null; gripEffect(R, F.on); refresh();
 }
 // Pièce lâchée : elle part de là où elle était tenue (o.vz, hauteur affichée) et tombe sur son appui
 function wkDrop(R, o, rest) { const z = heldPose(R, o, R.qv || R.q).p[2]; Object.assign(o, rest, { held: false, rel: null }); o.vz = Math.max(z, o.z); }
@@ -112,7 +126,7 @@ function runProg(R) {
   R.prgChrono = { key: pkey(R) + ':' + R.prgVer, T: law.T, d, bad: c.fail ? c.fail.li : -1, prof: profile };
   c.steps.forEach(s => { if (s.qs) for (let j = 1; j < s.qs.length; j++) qs.push(s.qs[j]); });
   const others = Object.keys(PROFILES).filter(p => p !== profile).map(p => [p, progLaw(R, c.steps, p).T]);
-  R.prgBad = -1; R.prgWhy = []; R.prgMsg = null; R.gripMsg = null; R.hitStop = null;
+  R.prgBad = -1; R.prgWhy = []; R.prgMsg = null; R.gripMsg = null; R.gripFx = null; R.hitStop = null;
   play(R, makeTrace(R, qs, 'P', 'Programme', law, others, c.fail ? { t: 1, msg: c.fail.msg, li: c.fail.li, hit: c.fail.hit, p: c.fail.p } : null));
   Object.assign(playing, { prog: true, ev: 0, si: -1, pince: null });      // si = −1 : une action en première ligne part à t = 0
 }
@@ -163,7 +177,7 @@ function prgDone(R, tr) {
 const wkFresh = def => ({ def, objs: def.objs.map(o => ({ ...o, held: false, rel: null })), bead: [], scr: [], scrT: [], ran: null, done: false, help: false, seenGoals: false });
 function wkLeave(R) {
   if (playing && playing.R === R) { playing.t0 = -1e9; stepPlay(performance.now()); }
-  JOG.dir = null; NULLRUN = null; R.traces = []; R.A = R.B = null; R.msg = null; R.prgMsg = null; R.gripMsg = null; R.prgCur = -1; R.prgBad = -1;
+  JOG.dir = null; NULLRUN = null; R.traces = []; R.A = R.B = null; R.msg = null; R.prgMsg = null; R.gripMsg = null; R.gripFx = null; R.prgCur = -1; R.prgBad = -1;
   if (T.ok) { rebuildTraces(R); clearInk(); }
 }
 function wkOpen(R, i) {

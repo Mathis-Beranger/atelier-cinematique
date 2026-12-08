@@ -2177,7 +2177,7 @@ function syncWk(R, F, kf) {
   syncPrgMarks(R); prgLabels(R);
   if (!W) { R.gripW = 0; return; }
   const q = R.qv || R.q, hi = W.objs.findIndex(o => o.held), G = playing && playing.R === R && playing.pince;
-  const prise = hi >= 0 ? W.objs[hi] : G && G.e.rel ? { ...W.objs[G.e.obj], held: true, rel: G.e.rel } : null;     // pièce tenue, ou sur laquelle les doigts se ferment
+  const prise = hi >= 0 ? W.objs[hi] : G && G.e.rel ? { ...W.objs[G.e.obj], held: true, rel: G.e.rel } : !G && R.gripFx && R.gripFx.rel ? { ...W.objs[R.gripFx.i], held: true, rel: R.gripFx.rel } : null;     // pièce tenue, ou sur laquelle les doigts se ferment (programme ou pupitre)
   if (prise && tk === 'grip') { const o = prise, H = HAND[R.id], Tp = toolPose(R, q), P = heldPose(R, o, q); if (Tp) { const cl = M3.v(M3.tr(P.R), [Tp.R[H.axis], Tp.R[3 + H.axis], Tp.R[6 + H.axis]]); R.gripW = o.shape === 'box' ? Math.abs(cl[0]) * o.sx + Math.abs(cl[1]) * o.sy : 2 * o.r; } } else if (tk !== 'grip' || !(R.gripV > 0)) R.gripW = 0;      // en s'ouvrant, les doigts repartent de la largeur de la pièce
   const gl = wkAnim(R, W, F, q);                              // convoyeurs, presse, tour : ce qui bouge pendant le cycle (gl : produits qui arrivent sur la bande)
   W.objs.forEach((o, i) => {
@@ -2258,7 +2258,7 @@ function syncScene() {
   if (ecorche) K.spin.forEach(s => { s.o.rotation.z = s.f ? s.f(R.qv) : R.qv[s.i] * DEG * s.k; });            // rotors des organes réels (servomoteurs, générateur d'onde)
   K.badges.forEach(b => { b.anchor.getWorldPosition(b.sp.position); _cam.copy(T.camera.position).sub(b.sp.position).normalize(); b.sp.position.addScaledVector(_cam, b.rad); });
   if (R.body.grip) {                                           // pendant un programme, la course de la pince suit l'horloge du cycle (prgTick) ; sinon elle avance ici
-    if (!(playing && playing.prog && playing.R === R) && pinceSuivre(R, dt, CALM.matches)) T.busy = true;
+    if (!(playing && playing.prog && playing.R === R)) { if (pinceSuivre(R, dt, CALM.matches)) T.busy = true; gripFin(R); }
     R.body.grip(R.gripV); R.ghost.grip(R.gripV);
   }
   // Décor placé entre la caméra et le robot : il passe en transparence
