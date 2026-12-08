@@ -50,6 +50,41 @@ function checkRobots(avecDecor) {
 let theme = 'light'; try { const t = localStorage.getItem('atelier2-theme'); theme = t === 'dark' || t === 'light' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) {}
 document.documentElement.dataset.theme = theme;
 const CALM = matchMedia('(prefers-reduced-motion: reduce)');
+// Mouvement AFFICHÉ hors trajectoire : R.qv (et sa vitesse R.qvd) rejoint la consigne R.q ; R.q, le MGD et les tests ne sont jamais touchés.
+// Par axe : second ordre à amortissement critique, vitesse bornée à SUIVI.v × vmax et accélération à SUIVI.a × amax. Loin du but, la vitesse
+// visée suit la parabole de freinage √(2·aFrein·e) : arrivée sans dépassement, puis accrochage exact. (Bloc testé seul : outils/test_mouvement.py.)
+// @mouvement
+const SUIVI = { v: 0.8, a: 0.8, frein: 0.5, w: 18, h: 0.004 };     // fractions de vmax / amax ; part de l'accélération au freinage ; pulsation (1/s) ; sous-pas (s)
+const GRIP_T = 0.25;                                              // course de la pince, ouverte ↔ fermée (s) : ordre de grandeur d'une pince pneumatique
+// Une image de dt secondes. Rend vrai tant que l'affichage n'a pas rejoint la consigne. Saut direct : mouvement réduit (calme), posture
+// effacée (R.qv = null), robot qui contrôle ses contacts (R.poseErr, le Delta : seules les postures contrôlées sont affichées).
+function suivre(R, dt, calme) {
+  if (calme || R.poseErr || !R.qv || !R.qvd || !R.qv.every(Number.isFinite)) { R.qv = R.q.slice(); R.qvd = R.q.map(() => 0); return false; }
+  const n = dt > 0 ? Math.ceil(Math.min(dt, 0.1) / SUIVI.h) : 0, h = n ? Math.min(dt, 0.1) / n : 0; let bouge = false;
+  R.q.forEach((but, i) => {
+    const vm = R.vmax[i] * SUIVI.v, am = R.amax[i] * SUIVI.a, J = R.joints[i]; let x = R.qv[i], v = R.qvd[i];
+    for (let k = 0; k < n && (x !== but || v); k++) {
+      const e = but - x, d = Math.abs(e), vise = Math.sign(e) * Math.min(vm, SUIVI.w * d / 2, Math.sqrt(2 * SUIVI.frein * am * d));
+      v = clamp(v + clamp(2 * SUIVI.w * (vise - v), -am, am) * h, -vm, vm); x += v * h;
+      const reste = but - x;
+      if (Math.abs(v) <= am * h / 4 && (Math.abs(reste) <= am * h * h / 4 || reste * e < 0)) { x = but; v = 0; }      // accrochage assez fin pour ne pas être un à-coup
+      const c = clamp(x, Math.min(J.min, but), Math.max(J.max, but)); if (c !== x) { x = c; v = 0; }      // consigne inversée en plein élan : jamais au-delà d'une butée
+    }
+    R.qv[i] = x; R.qvd[i] = v; if (x !== but || v) bouge = true;
+  });
+  return bouge;
+}
+// Loi de la course : degré 5 (vitesse et accélération nulles aux deux bouts), u de 0 à 1
+const pinceLoi = (de, a, u) => u >= 1 - 1e-9 ? a : u <= 0 ? de : de + (a - de) * u * u * u * (10 - 15 * u + 6 * u * u);
+// Pince hors programme : R.gripV va vers R.grip en GRIP_T. Une valeur imposée ailleurs (atelier ouvert, remis) relance la course depuis elle.
+function pinceSuivre(R, dt, calme) {
+  if (calme || R.gripV === R.grip) { R.gripV = R.grip; R.gripA = null; return false; }
+  let A = R.gripA; if (!A || A.a !== R.grip || A.v !== R.gripV) A = R.gripA = { de: R.gripV, a: R.grip, t: 0, v: R.gripV };
+  if (dt > 0) A.t += Math.min(dt, 0.1);
+  R.gripV = A.v = pinceLoi(A.de, A.a, A.t / GRIP_T);
+  return R.gripV !== R.grip;
+}
+// @fin-mouvement
 const LEVELS = [['decouverte', 'Sans formules'], ['lycee', 'Avec formules'], ['sup', 'Approfondi']];
 let level = 'lycee'; try { const l = localStorage.getItem('atelier2-level'); if (LEVELS.some(x => x[0] === l)) level = l; } catch (e) {}
 function fr(v, d = 1) { if (Math.abs(v) < Math.pow(10, -d) / 2) v = 0; return v.toFixed(d).replace('.', ',').replace('-', '−'); }
