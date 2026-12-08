@@ -199,12 +199,18 @@ ORGANES = {
     'rv': ('reducteur_rv_entier.glb', {}, ('boitier', 'bride_boitier'),
            ('billes', 'aiguille', 'rouleau', 'broche', 'disque', 'vilebrequin', 'came', 'roue_1er', 'pignon', 'arbre_entree', 'colonne', 'bague', '_cage'), {}),
     # SCARA, axes 3 et 4 : écrous, poulies, courroies et moteurs ; la tige est celle du SR-3iA
-    'vis': ('scara_vis_a_billes_cannelee_entier.glb', {'vis': ('scara_j3j4_ecrou_vis',), 'cannelure': ('scara_j3j4_ecrou_cannelure',)}, (),
+    'vis': ('scara_vis_a_billes_cannelee_entier.glb', {'vis': ('scara_j3j4_ecrou_vis',), 'cannelure': ('scara_j3j4_ecrou_cannelure',),
+                                                      'mot3': ('scara_j3j4_poulie_moteur_3',), 'mot4': ('scara_j3j4_poulie_moteur_4',)}, (),
             ('^tige', '^gorge', '^cannelure', 'billes', '_joint', '_cage', 'recirculation'), {}),
 }
 # L'occlusion des organes est calculée organe monté : au fond d'un réducteur, elle éteint presque toute la lumière (les aciers n'ont que
 # des reflets, donc ils deviennent noirs), et elle reste cuite quand l'inspecteur écarte les pièces. On la ramène entre AO_ORGANE et 1.
 AO_ORGANE = 0.8
+# Groupes qui tournent autour d'un axe décalé de celui de l'organe : leurs sommets sont écrits par rapport à cet axe (l'atelier pose le
+# groupe à cette place et fait tourner chaque maille sur elle-même).
+# La tige de la vis et sa gorge sont celles du modèle du SCARA : l'inspecteur ne les montre pas (INSP_SKIP), elles ne sont pas embarquées
+ABSENTES = {'vis': ('tige', 'gorge_helicoidale', 'cannelure', 'cannelure_2', 'cannelure_3')}
+PIVOTS = {'vis': {'mot3': (92, -26, 0), 'mot4': (92, 26, 0)}}
 
 
 def organe(cle):
@@ -215,10 +221,13 @@ def organe(cle):
     src = lire(os.path.join(SRC, 'interieurs/proceduraux', f))
     out = {}
     for nom, d in src.items():
+        if nom in ABSENTES.get(cle, ()):
+            continue
         groupe = next((g for g, par in mobiles.items() if any(t in d['parents'] for t in par)), None)             or next((g for g, pre in apart.items() if nom.startswith(pre)), 'fixe')
         if any(nom.startswith(r[1:]) if r.startswith('^') else r in nom for r in retire):
             groupe = 'detail' if groupe in ('fixe', 'bornier') else 'detail_' + groupe
         for pos, nor, ix, mat in d['prims']:
+            pos = pos - np.array(PIVOTS.get(cle, {}).get(groupe, (0, 0, 0)), float)
             m = dict(mat)
             if any(nom == c or nom.startswith(c + '_') for c in carter):
                 m['name'] = m.get('name', 'mat') + '|carter'
@@ -566,7 +575,7 @@ def principal():
         marquage(r6, 'seg1', (-14, -400, 280), (0, 1, 0), (0, 0, 1), 34, 30, '@danger', '#ffffff')
         marquage(r3, 'seg0', (-45, -400, 52), (0, 1, 0), (0, 0, 1), 22, 11, '@plaque:r3', '#ffffff', decol=0.35)
         marquage(r3, 'seg0', (-45, -400, 80), (0, 1, 0), (0, 0, 1), 20, 18, '@danger', '#ffffff')
-    organes = [(k, avec_occlusion(organe(k), {'servo': 16, 'hd': 9, 'rv': 14, 'vis': 12}[k], Lmin=4, seuil=0.15)) for k in ORGANES]
+    organes = [(k, avec_occlusion(organe(k), {'servo': 16, 'hd': 9, 'rv': 14, 'vis': 12}[k], places=PIVOTS.get(k), Lmin=4, seuil=0.15)) for k in ORGANES]
     for _, groupes in organes:
         for prims in groupes.values():
             for p in prims:

@@ -156,7 +156,8 @@ def billes(rm, rb, z, n, ell=None):
             x, y = ell[0] * math.cos(t), ell[1] * math.sin(t)
         else:
             x, y = rm * math.cos(t), rm * math.sin(t)
-        b = trimesh.creation.icosphere(2, rb); b.apply_translation([x, y, z]); out.append(b)   # 2 subdivisions : facettes < 32°, sphère lisse et soudée
+        b = trimesh.creation.icosphere(2, rb) if rb > 2.1 else trimesh.creation.uv_sphere(rb, count=[8, 8])   # petites billes allégées
+        b.apply_translation([x, y, z]); out.append(b)                         # facettes < 32° dans les deux cas : sphère lisse et soudée
     return trimesh.util.concatenate(out)
 
 def roulement(A, nom, parent, ri, ro, z0, w, coupe=True, role='roulement à billes'):
@@ -204,18 +205,18 @@ def bobinage_dents(A, g, rf=0.52):
                 if not enleve(p):
                     droits.append(trimesh.creation.cylinder(rf, 70, sections=6).apply_translation([p[0], p[1], 49]))
     A.add(trimesh.util.concatenate(droits), 'cuivre_emaille', 'bobinage', g, role='bobinage triphasé concentré : une bobine par dent, deux côtés de bobine par encoche')
-    section = Point(0, 0).buffer(rf, quad_segs=2)
+    section = Polygon([(rf * math.cos(k * TAU / 6), rf * math.sin(k * TAU / 6)) for k in range(6)])
     for z0, s in ((14, -1), (84, 1)):
         tetes = []
         for k in range(12):                                                   # dent entre l'encoche k et la suivante
             for r in rayons:
                 for t, h in zip(ecarts, (2.0, 4.4)):                          # la spire extérieure passe au-dessus de l'intérieure
-                    u = np.linspace(0, 1, 9)
+                    u = np.linspace(0, 1, 7)
                     a, b = point(r, t, k * TAU / 12), point(r, -t, (k + 1) * TAU / 12)
                     ra, aa, ab = math.hypot(*a), math.atan2(a[1], a[0]), math.atan2(b[1], b[0])
                     da = (ab - aa) % TAU
                     xy = np.array([[ra * math.cos(aa + da * x), ra * math.sin(aa + da * x)] for x in u])
-                    if not enleve(xy[4]) and not enleve(xy[0]) and not enleve(xy[-1]):
+                    if not enleve(xy[3]) and not enleve(xy[0]) and not enleve(xy[-1]):
                         z = z0 + s * (0.25 + h * np.minimum(1.0, 1.9 * np.sin(math.pi * u)))
                         tetes.append(trimesh.creation.sweep_polygon(section, np.column_stack([xy, z])))
         A.add(trimesh.util.concatenate(tetes), 'cuivre_emaille', 'tete_bobines', g, role='têtes de bobines (courtes : chaque bobine entoure une seule dent)')
@@ -238,10 +239,11 @@ def servomoteur(A, parent='racine', T=None, nom='servo'):
     # de bobines courtes qui ne font que contourner leur dent (pas de chignon continu comme sur un bobinage réparti).
     tour = lambda p, a: affinity.rotate(p, a, origin=(0, 0))
     enc = [tour(box(20.2, -2.9, 27.8, 2.9).union(box(18.9, -0.9, 20.3, 0.9)), k * 30) for k in range(12)]
-    # Feuilletage : 20 paquets de tôles, séparés par une gorge en retrait (les tôles réelles, de 0,35 mm, seraient invisibles)
-    tole = ring(19, 31.5).difference(unary_union(enc))
-    joint = tole.buffer(-0.35, resolution=2)
-    paquets = [A.ext(tole, 14 + 3.5 * i, 3.2 if i < 19 else 3.5, True) for i in range(20)] + [A.ext(joint, 17.2 + 3.5 * i, 0.3, True) for i in range(19)]
+    # Feuilletage : 16 paquets de tôles, séparés par une gorge en retrait (les tôles réelles, de 0,35 mm, seraient invisibles)
+    tole = disc(31.5, 64).difference(disc(19, 48)).difference(unary_union(enc)).simplify(0.03)
+    joint = tole.buffer(-0.35, join_style='mitre')
+    h = 70 / 16
+    paquets = [A.ext(tole, 14 + h * i, h - 0.35 if i < 15 else h, True) for i in range(16)] + [A.ext(joint, 14 + h * i - 0.35, 0.35, True) for i in range(1, 16)]
     A.add(trimesh.util.concatenate(paquets), 'toles', 'stator', g, role='stator : paquet de tôles feuilletées (12 dents, encoches semi-fermées)')
     bobinage_dents(A, g)
     secteur =lambda r0, r1, a0, a1: Polygon([(r * math.cos(math.radians(a)), r * math.sin(math.radians(a))) for r, a in
@@ -457,8 +459,8 @@ def courroie(c1, r1, c2, r2, pas):
 
     c1, c2 = np.array(c1, float), np.array(c2, float)
     dos, crans = [], []
-    for i in range(n * 12):
-        s = i * p / 12
+    for i in range(n * 8):
+        s = i * p / 8
         q, nq = point(s)
         cran = min(1.0, max(0.0, (0.3 - abs((s / p) % 1.0 - 0.5)) / 0.12))   # 0 : fond ; 1 : sommet du cran (au milieu du pas)
         dos.append(q + 2.0 * nq); crans.append(q + (0.75 - 1.3 * cran) * nq)

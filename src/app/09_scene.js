@@ -488,7 +488,13 @@ function buildScara(M, K) {
   if (K.live) {
     const vis = at(new THREE.Group(), R.L2, 0, -15); vis.rotation.z = Math.PI; ecorcheSeul(K, 2, j2).add(vis);
     glbPiece(K, M, 'vis', 'fixe', vis); const ev = glbPiece(K, M, 'vis', 'vis', vis), ec = glbPiece(K, M, 'vis', 'cannelure', vis);
-    K.spin.push({ o: ec, f: q => q[3] * DEG }, { o: ev, f: q => (q[3] + q[2] * 360 / 16) * DEG });
+    const aEc = q => q[3] * DEG, aEv = q => (q[3] + q[2] * 360 / 16) * DEG;
+    K.spin.push({ o: ec, f: aEc }, { o: ev, f: aEv });
+    // Poulies motrices (16 dents pour 40) : 2,5 fois l'angle de leur écrou. Chaque maille, centrée sur son axe, tourne sur elle-même.
+    [['mot3', -26, aEv], ['mot4', 26, aEc]].forEach(([nom, y, f]) => {
+      const h = at(new THREE.Group(), 92, y, 0); h.userData.pivot = h.position; vis.add(h);
+      glbPiece(K, M, 'vis', nom, h).traverse(m => { if (m.isMesh) K.spin.push({ o: m, f: q => 2.5 * f(q) }); });
+    });
     if (K.insp) { glbPiece(K, M, 'vis', 'detail', vis); glbPiece(K, M, 'vis', 'detail_vis', ev); glbPiece(K, M, 'vis', 'detail_cannelure', ec); vis.userData.orgInst = { key: 'vis', i: 2 }; }
   }
   K.badge(2, j2, [R.L2 - 92, 26, 92], 60, 36); K.badge(3, j2, [R.L2 - 92, -26, 116], 60, 36);

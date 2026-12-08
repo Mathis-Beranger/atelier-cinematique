@@ -215,6 +215,7 @@ function inspExplodeSetup(R, body) {
   INSP.units.forEach(u => {
     if (!u.org || !u.base) return; const X = INSP_EXP[u.org.key]; if (!X) return;
     let v = X[u.base]; const m = u.meshes[0], b = m.geometry.boundingBox, c = b.getCenter(V3());
+    const piv = m.parent.parent && m.parent.parent.userData.pivot; if (piv) c.add(piv);       // maille centrée sur son propre axe (poulies motrices)
     if (v === 'z') v = [c.z < 17 ? -0.95 : 0.95, 0.12];
     if (!v) return;
     const dir = V3(0, 0, v[0] * X.u), rr = Math.hypot(c.x, c.y);
