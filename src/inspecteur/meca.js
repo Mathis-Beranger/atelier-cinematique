@@ -69,7 +69,7 @@ function mecaSetup() {
 }
 // Flexspline : sa denture est une ellipse (grand axe porté par le générateur d'onde) dont la matière avance lentement (sortie).
 // Géométrie propre (positions et normales en flottants) ; on garde, pour chaque sommet, le rayon « au repos » et l'angle de départ.
-function mecaFlex(m) {
+function mecaFlex(m, liste = MECA.geo) {              // liste : géométries à libérer au prochain robot inspecté
   const s = m.geometry, a0 = s.drawRange.start, n = s.drawRange.count, I = s.index.array, P = s.attributes.position, N = s.attributes.normal;
   const g = new THREE.BufferGeometry(); g.setIndex(s.index); for (const k in s.attributes) g.setAttribute(k, s.attributes[k]);
   const pa = new Float32Array(P.array.length); pa.set(P.array); g.setAttribute('position', new THREE.BufferAttribute(pa, 3));
@@ -83,7 +83,7 @@ function mecaFlex(m) {
     const v = ix[j] * 3, x = pa[v], y = pa[v + 1], t = Math.atan2(y, x);
     t0[j] = t; ru[j] = Math.hypot(x, y) - d * Math.cos(2 * t); nr[j] = Math.hypot(na[v], na[v + 1]); nt[j] = Math.atan2(na[v + 1], na[v]) - t;
   }
-  m.geometry = g; MECA.geo.push(g); return { ix, ru, t0, nr, nt, last: null };
+  m.geometry = g; liste.push(g); return { ix, ru, t0, nr, nt, last: null };
 }
 function mecaDeform(F, g, out, inn) {
   if (F.last && F.last[0] === out && F.last[1] === inn) return; F.last = [out, inn];

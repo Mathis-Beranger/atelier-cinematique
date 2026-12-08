@@ -135,7 +135,7 @@ function poseMark(R, i) {
 }
 // Accessoires d'un axe : anneau lumineux, secteur d'angle tracé sur le robot, étiquette de valeur
 function kit(R, live) {
-  const K = { live, rings: [], arcs: [], labs: [], arrows: [], motors: [], spin: [], badges: [], triads: [], wrist: null,
+  const K = { id: R.id, live, courroies: [], rings: [], arcs: [], labs: [], arrows: [], motors: [], spin: [], badges: [], triads: [], wrist: null,
     ring: (i, M) => live ? (K.rings[i] || (K.rings[i] = new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0 }))) : M.shell,
     joint(i, parent, o) {
       if (!live) return;
@@ -367,19 +367,108 @@ const ecoPoignetK = (v5, v6) => Math.max(1, Math.min(ECO.k, Math.floor((ECO.tour
 const ecoVisK = (v3, v4) => Math.min(360 / ECO.pas, (ECO.tour * ECO.img / ECO.vis - v4) / v3);
 const ecoVis = (d3, q4, kv) => ({ cannelure: q4, vis: q4 + kv * d3, mot4: ECO.vis * q4, mot3: ECO.vis * (q4 + kv * d3) });
 // @fin-ecorche
-// Organe (servo, hd, rv) : son axe (z local, sortie vers +z) orienté selon dir, échelle s, posé en pos. Le rotor tourne avec l'axe i dans l'écorché.
-// s : un nombre, ou [rayon, rayon, longueur] dans le repère de l'organe. bornier: false retire le boîtier de connexion du servomoteur.
+// Maillages d'un groupe d'organe, un par pièce (tampons partagés, seule la plage d'indices change) : [{ m, base: nom sans son numéro }]
+function ecoPieces(mod, grp, parent, garder) {
+  const out = [];
+  ((glbInit()[mod] || {})[grp] || []).forEach(e => (e.pieces || []).forEach(([nom, a, n]) => {
+    const base = nom.replace(/_\d+$/, ''); if (garder && !garder(base)) return;
+    const m = new THREE.Mesh(geo(`piece|${e.g.uuid}|${a}`, () => {
+      const g = new THREE.BufferGeometry(), P = e.g.attributes.position, I = e.g.index.array, b = new THREE.Box3(), v = new THREE.Vector3();
+      g.setIndex(e.g.index); for (const k in e.g.attributes) g.setAttribute(k, e.g.attributes[k]); g.setDrawRange(a, n);
+      for (let i = a; i < a + n; i++) b.expandByPoint(v.fromBufferAttribute(P, I[i]));
+      g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); return g;
+    }), e.m);
+    parent.add(m); out.push({ m, base });
+  }));
+  return out;
+}
+// Axe de l'articulation i dans le repère du robot, à la posture zéro
+const ecoAxe = (id, i) => id === 'delta' ? V3(-DELTA_U[i][1], DELTA_U[i][0], 0) : V3(...{ x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }[id === 'r6' ? 'zyyxyx'[i] : 'z']);
+// Pièces mobiles d'un organe de l'atelier. s : sens de l'axe de l'organe par rapport à l'axe articulaire (+1 s'ils sont perpendiculaires : renvoi d'angle).
+// Harmonic Drive : générateur d'onde en sens inverse de la sortie. RV (Delta) : même sens. Axe 6 du 6 axes : train du poignet (ecoPoignet).
+function ecoOrgane(K, key, i, g, inner, rot) {
+  const z = V3(0, 0, 1).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion())).dot(ecoAxe(K.id, i)), s = Math.abs(z) > 0.5 ? Math.sign(z) : 1;
+  const V = DYN[K.id].vmax, rv = K.id === 'delta', poignet = K.id === 'r6' && i === 5, k = poignet ? ecoPoignetK(V[4], V[5]) : ecoRapport(V[i]);
+  const entree = poignet ? q => s * ecoPoignet(q[4], q[5], k)[key === 'servo' ? 'moteur' : 'sortie'] * DEG : q => s * (rv ? k : -k) * q[i] * DEG, sortie = q => s * q[i] * DEG;
+  if (key === 'servo') K.spin.push({ nom: 'servo.rotor', o: rot, f: entree });
+  else if (key === 'hd') {
+    K.spin.push({ nom: 'hd.onde', o: rot, f: entree });
+    ecoPieces('hd', 'fixe', inner).forEach(({ m, base }) => {
+      const c = MECA_KIND.hd[base]; if (!c) return;
+      if (c === 'flex') {                                  // denture elliptique : géométrie propre créée à la première image d'écorché, puis déformée sur place
+        let F = null; K.spin.push({ nom: 'hd.flexspline', o: m, maj: q => { if (!F) F = mecaFlex(m, []); mecaDeform(F, m.geometry, sortie(q), entree(q)); } });
+      } else K.spin.push({ nom: c === 'out' ? 'hd.sortie' : 'hd.rouleaux', o: m, f: c === 'out' ? sortie : q => sortie(q) / 2 });
+    });
+  } else {
+    const RV = MECA.rv, roue = q => s * ecoRV(q[i], k).roue * DEG, K_rv = MECA_KIND.rv;
+    const pieces = ecoPieces('rv', 'fixe', inner).concat(ecoPieces('rv', 'detail', ecorcheSeul(K, i, inner), b => ['in', 'out', 'crank', 'disc'].includes(K_rv[b])));
+    pieces.forEach(({ m, base }) => {
+      const c = K_rv[base], p = m.geometry.boundingBox.getCenter(V3());
+      if (c === 'in') K.spin.push({ nom: 'rv.entree', o: m, f: entree });
+      else if (c === 'out') K.spin.push({ nom: 'rv.sortie', o: m, f: sortie });
+      else if (c === 'crank') {                            // tourne sur son vilebrequin (3 à 120°, rayon rc), qui orbite avec la sortie
+        const t = Math.round(Math.atan2(p.y, p.x) / (2 * Math.PI / 3)) * 2 * Math.PI / 3, cx = RV.rc * Math.cos(t), cy = RV.rc * Math.sin(t);
+        K.spin.push({ nom: base === 'roue_1er_etage' ? 'rv.roue' : 'rv.vilebrequin', o: m, maj: q => {
+          const o = sortie(q), a = o + roue(q), co = Math.cos(o), so = Math.sin(o), ca = Math.cos(a), sa = Math.sin(a);
+          m.rotation.z = a; m.position.set(co * cx - so * cy - (ca * cx - sa * cy), so * cx + co * cy - (sa * cx + ca * cy), 0);
+        } });
+      } else if (c === 'disc') {                           // disques déphasés de 180° : orbite d'excentricité e, rotation avec la sortie
+        const e = (p.z < 17 ? 1 : -1) * RV.e;
+        K.spin.push({ nom: 'rv.disque', o: m, maj: q => {
+          const o = sortie(q), f = roue(q), tx = e * (Math.cos(f) - 1), ty = e * Math.sin(f);
+          m.rotation.z = o; m.position.set(Math.cos(o) * tx - Math.sin(o) * ty, Math.sin(o) * tx + Math.cos(o) * ty, 0);
+        } });
+      }
+    });
+  }
+}
+// Courroie qui défile : repères posés le long du tracé de deux poulies (c1, r1) → (c2, r2), avancés de avance(q) mm dans le sens direct. Une seule maille
+// instanciée, seules ses matrices changent. o : { n repères, e : écart au primitif (+ dehors), lg, ep, large, mat, plan(u, v) → point, axe : travers }
+function courroieVive(K, parent, c1, r1, c2, r2, o, avance) {
+  const C = Math.hypot(c2[0] - c1[0], c2[1] - c1[1]), b = Math.atan2(c2[1] - c1[1], c2[0] - c1[0]), g = Math.acos((r1 - r2) / C), a1 = r1 * (2 * Math.PI - 2 * g), brin = C * Math.sin(g), L = a1 + 2 * brin + r2 * 2 * g;
+  const bout = (c, r, t) => [c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)];
+  const point = s => {                                     // [u, v, angle de la normale sortante]
+    if (s < a1) { const t = b + g + s / r1; return [...bout(c1, r1, t), t]; }
+    if ((s -= a1) < brin || s >= brin + r2 * 2 * g) {
+      const retour = s >= brin, t = retour ? b + g : b - g, f = retour ? (s - brin - r2 * 2 * g) / brin : s / brin, A = retour ? bout(c2, r2, t) : bout(c1, r1, t), B = retour ? bout(c1, r1, t) : bout(c2, r2, t);
+      return [A[0] + f * (B[0] - A[0]), A[1] + f * (B[1] - A[1]), t];
+    }
+    const t = b - g + (s - brin) / r2; return [...bout(c2, r2, t), t];
+  };
+  // repères du dos (o.repere) : assez espacés pour avancer d'au plus un quart d'espacement par image à vitesse maximale (avance est linéaire en q)
+  const V = DYN[K.id].vmax, pire = V.reduce((t, v, i) => t + Math.abs(avance(V.map((x, j) => i === j ? v / ECO.img : 0))), 0), n = o.repere ? Math.max(1, Math.floor(L / (4 * pire))) : o.n;
+  const marques = new THREE.InstancedMesh(geo('eco-marque', () => new THREE.BoxGeometry(1, 1, 1)), o.mat, n), m4 = new THREE.Matrix4(), X = V3(), Y = V3(), Z = V3(...o.axe);
+  marques.frustumCulled = false; parent.add(fi(marques, 'courroie'));
+  const maj = q => {
+    const d = avance(q);
+    for (let k = 0; k < n; k++) {
+      const [u, v, t] = point(((d + k * L / n) % L + L) % L), nu = Math.cos(t), nv = Math.sin(t);
+      X.copy(o.plan(-nv, nu)).multiplyScalar(o.lg); Y.copy(o.plan(nu, nv)).multiplyScalar(o.ep);
+      m4.makeBasis(X, Y, Z).scale(V3(1, 1, o.large)).setPosition(o.plan(u + o.e * nu, v + o.e * nv).add(o.origine)); marques.setMatrixAt(k, m4);
+    }
+    marques.instanceMatrix.needsUpdate = true;
+  };
+  maj([0, 0, 0, 0, 0, 0]); K.courroies.push({ marques, avance, L, repere: !!o.repere, rayon: (r1 + o.e) / r1 }); K.spin.push({ maj });
+}
+// Écorché vivant : tout ce qui tourne suit la posture affichée (appelé par syncScene seulement quand l'écorché est actif)
+function ecorcheAnime(K, q) { K.spin.forEach(s => { if (s.maj) s.maj(q); else s.o.rotation[s.axe || 'z'] = s.f ? s.f(q) : q[s.i] * DEG * s.k; }); }
+// Organe (servo, hd, rv) : son axe (z local, sortie vers +z) orienté selon dir, échelle s, posé en pos. Dans l'écorché, ses pièces suivent l'axe i
+// (ou o.eco, pour un organe que l'inspecteur n'anime pas avec la règle simple). s : un nombre, ou [rayon, rayon, longueur] dans le repère de l'organe.
+// bornier: false retire le boîtier de connexion du servomoteur.
 function organ(K, M, key, parent, o) {
   const g = at(new THREE.Group(), ...o.pos), inner = new THREE.Group(); Array.isArray(o.s) ? inner.scale.set(...o.s) : inner.scale.setScalar(o.s || 1); g.add(inner);
   g.quaternion.setFromUnitVectors(V3(0, 0, 1), V3(...o.dir)); parent.add(g);
-  glbPiece(K, M, key, 'fixe', inner); if (o.bornier !== false) glbPiece(K, M, key, 'bornier', inner);
+  const i = o.eco ?? o.i, vif = K.live && !K.insp && i !== undefined;
+  if (!(vif && key !== 'servo')) glbPiece(K, M, key, 'fixe', inner);       // en vie, les réducteurs sont découpés pièce par pièce (ecoOrgane)
+  if (o.bornier !== false) glbPiece(K, M, key, 'bornier', inner);
   const rot = glbPiece(K, M, key, 'tourne', inner);
   if (K.insp) { glbPiece(K, M, key, 'detail', inner); glbPiece(K, M, key, 'detail_tourne', rot); g.userData.orgInst = { key, i: o.i }; }     // inspecteur : toutes les pièces
-  if (K.live && o.i !== undefined) K.spin.push({ i: o.i, o: rot, k: (o.k || 8) * (o.sgn || 1) });
+  if (vif) ecoOrgane(K, key, i, g, inner, rot);
+  else if (K.insp && o.i !== undefined) K.spin.push({ i: o.i, o: rot, k: (o.k || 8) * (o.sgn || 1) });
   return g;
 }
 // Groupe montré seulement dans l'écorché (les carters des FANUC sont opaques ailleurs) : il passe par K.motors, que applyLook allume et éteint
-const ecorcheSeul = (K, i, parent) => { const h = new THREE.Group(); h.visible = false; parent.add(h); K.motors.push({ i, grp: h, gear: new THREE.Object3D(), rotor: new THREE.Object3D(), sgn: 1, k: 0 }); return h; };
+const ecorcheSeul = (K, i, parent) => { const h = new THREE.Group(); h.visible = false; parent.add(h); K.motors.push({ i, grp: h }); return h; };
 // Axe d'un FANUC : pastille du numéro d'axe et, dans l'écorché, l'actionneur réel. En pos, le Harmonic Drive (sa sortie tournée vers −dir, côté segment mené),
 // puis le servomoteur AC derrière lui le long de dir, son arbre dans le générateur d'onde. rg, lg : rayon et épaisseur du réducteur ; rm, lm : rayon et longueur
 // du moteur (les organes sont mis à ces cotes, qui logent dans le carter ; le bornier du moteur est retiré, il en sortirait).
@@ -506,12 +595,16 @@ function buildScara(M, K) {
   if (K.live) {
     const vis = at(new THREE.Group(), R.L2, 0, -15); vis.rotation.z = Math.PI; ecorcheSeul(K, 2, j2).add(vis);
     glbPiece(K, M, 'vis', 'fixe', vis); const ev = glbPiece(K, M, 'vis', 'vis', vis), ec = glbPiece(K, M, 'vis', 'cannelure', vis);
-    const aEc = q => q[3] * DEG, aEv = q => (q[3] + q[2] * 360 / 16) * DEG;
-    K.spin.push({ o: ec, f: aEc }, { o: ev, f: aEv });
+    // Dans l'atelier, la montée est ralentie (ecoVisK : 0,6° par mm au lieu de 22,5) ; l'inspecteur garde le vrai pas de 16 mm
+    const kv = K.insp ? 360 / ECO.pas : ecoVisK(DYN.scara.vmax[2], DYN.scara.vmax[3]), V = q => ecoVis(q[2], q[3], kv);
+    const aEc = q => V(q).cannelure * DEG, aEv = q => V(q).vis * DEG;
+    K.spin.push({ nom: 'vis.cannelure', o: ec, f: aEc }, { nom: 'vis.ecrou', o: ev, f: aEv });
     // Poulies motrices (16 dents pour 40) : 2,5 fois l'angle de leur écrou. Chaque maille, centrée sur son axe, tourne sur elle-même.
-    [['mot3', -26, aEv], ['mot4', 26, aEc]].forEach(([nom, y, f]) => {
+    [['mot3', -26, aEv, 64], ['mot4', 26, aEc, 88]].forEach(([nom, y, f, z]) => {
       const h = at(new THREE.Group(), 92, y, 0); h.userData.pivot = h.position; vis.add(h);
-      glbPiece(K, M, 'vis', nom, h).traverse(m => { if (m.isMesh) K.spin.push({ o: m, f: q => 2.5 * f(q) }); });
+      glbPiece(K, M, 'vis', nom, h).traverse(m => { if (m.isMesh) K.spin.push({ nom: 'vis.' + nom, o: m, f: q => ECO.vis * f(q) }); });
+      // repères imprimés sur le dos de la courroie (à 2 mm du primitif), entraînés par la poulie de 40 dents (primitif 24)
+      if (!K.insp) courroieVive(K, vis, [0, 0], 24, [92, y], 9.6, { repere: true, e: 2.2, lg: 2.4, ep: 0.5, large: 7, mat: M.gaineG, axe: [0, 0, 1], origine: V3(0, 0, z + 5), plan: (u, v) => V3(u, v, 0) }, q => 24 * f(q));
     });
     if (K.insp) { glbPiece(K, M, 'vis', 'detail', vis); glbPiece(K, M, 'vis', 'detail_vis', ev); glbPiece(K, M, 'vis', 'detail_cannelure', ec); vis.userData.orgInst = { key: 'vis', i: 2 }; }
   }
@@ -581,8 +674,10 @@ function ecorche6R(K, M, P) {
   courroie6(K, M, J4, M.gaine);
   J4.add(fi(C('x', 4, 44, M.metal, 120, 0, 0, 0.8), 'arbre_j6'));
   // Renvoi conique : pignon de l'arbre 6, roue libre sur l'axe 5, pignon de sortie dans l'axe de la bride ; sommets des trois cônes au centre W du poignet
-  const cone = (k, ra, rb, h, n, x, y, g, couche) => { const m = new THREE.Mesh(geo(k, () => inspGearG(ra, rb, h, n, 1.3)), M.metal); if (couche) m.rotation.z = -Math.PI / 2; m.position.set(x, y, 0); g.add(fi(m, 'renvoi_conique')); };
-  cone('insp-pin', 11.6, 7.7, 8.1, 13, P.b - 24.3, 0, J4, true); cone('insp-roue', 16.2, 24.3, 3.9, 28, P.b, 7.7, J4, false); cone('insp-pout', 7.7, 11.6, 8.1, 13, 16.2, 0, J5, true);
+  const km = ecoPoignetK(DYN.r6.vmax[4], DYN.r6.vmax[5]);
+  const cone = (nom, k, ra, rb, h, n, x, y, g, couche) => { const m = new THREE.Mesh(geo(k, () => inspGearG(ra, rb, h, n, 1.3)), M.metal); if (couche) { m.rotation.order = 'ZYX'; m.rotation.z = -Math.PI / 2; } m.position.set(x, y, 0); g.add(fi(m, 'renvoi_conique'));
+    K.spin.push({ nom: 'conique.' + nom, o: m, axe: 'y', f: q => ecoPoignet(q[4], q[5], km)[nom === 'pignon' ? 'arbre' : nom] * DEG }); };       // chacun tourne sur son propre axe (y local)
+  cone('pignon', 'insp-pin', 11.6, 7.7, 8.1, ECO.zc, P.b - 24.3, 0, J4, true); cone('roue', 'insp-roue', 16.2, 24.3, 3.9, ECO.zr, P.b, 7.7, J4, false); cone('sortie', 'insp-pout', 7.7, 11.6, 8.1, ECO.zc, 16.2, 0, J5, true);
   return helice;
 }
 // 6 axes : FANUC LR Mate 200iD, ramené aux cotes de l'atelier par outils/modeles/faire_atelier_glb.py (bras 300, avant-bras 300 ; épaule et coude sans décalage ;
@@ -657,7 +752,7 @@ function buildDelta(M, K) {
     // Moteur et réducteur sous l'oreille, d'un seul côté du bras (côté +tᵢ) ; l'arc de l'angle est de l'autre côté (−tᵢ)
     // Réducteur RV (sortie vers le bras, côté −tᵢ) puis servomoteur AC, sous l'oreille du carter ; dans l'écorché, leurs carters passent en verre
     const mo = S.motor, sR = mo.rg / 82, sM = mo.rm / 42, yM = mo.y0 + mo.lg - 1;                           // mêmes cotes que l'enveloppe vérifiée (deltaPiecesCtx)
-    organ(K, M, 'rv', piv, { s: sR, pos: [0, mo.y0 + 37 * sR, 0], dir: [0, -1, 0] });
+    organ(K, M, 'rv', piv, { s: sR, pos: [0, mo.y0 + 37 * sR, 0], dir: [0, -1, 0], eco: i });
     organ(K, M, 'servo', piv, { s: sM, pos: [0, yM + 12 * sM, 0], dir: [0, 1, 0], i, k: 8 });
     ringAt(K, M, i, piv, 'y', mo.rg + 1.5, [0, mo.y0 + mo.lg / 2, 0], 5); K.badge(i, piv, [0, yM + mo.lm / 2, 0], 40, 40);
     // Bras : moyeu, longeron effilé de longueur La, barre de coude selon tᵢ avec une rotule à chaque bout
@@ -2375,8 +2470,7 @@ function syncScene() {
   });
   const kf = CALM.matches ? 1 : 1 - Math.exp(-T.dt / 110);
   K.arrows.forEach((a, i) => { if (!a) return; a.o += ((i === lit ? 1 : 0) - a.o) * kf; a.g.visible = a.o > 0.02; a.mat.opacity = a.o * 0.95; if (a.rot) a.g.rotation.z = (R.qv[i] + 5) * DEG; });
-  if (ecorche) K.motors.forEach(m => { const v = R.qv[m.i] * m.k * m.sgn; m.gear.rotation.y = v; m.rotor.rotation.y = v * 8; });
-  if (ecorche) K.spin.forEach(s => { s.o.rotation.z = s.f ? s.f(R.qv) : R.qv[s.i] * DEG * s.k; });            // rotors des organes réels (servomoteurs, générateur d'onde)
+  if (ecorche) ecorcheAnime(K, R.qv);            // rotors, réducteurs, courroies et renvoi conique : rien n'est calculé hors écorché
   K.badges.forEach(b => { b.anchor.getWorldPosition(b.sp.position); _cam.copy(T.camera.position).sub(b.sp.position).normalize(); b.sp.position.addScaledVector(_cam, b.rad); });
   if (R.body.grip) {                                           // pendant un programme, la course de la pince suit l'horloge du cycle (prgTick) ; sinon elle avance ici
     if (!(playing && playing.prog && playing.R === R)) { if (pinceSuivre(R, dt, CALM.matches)) T.busy = true; gripFin(R); }
