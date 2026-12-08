@@ -100,5 +100,38 @@ class Roulements(unittest.TestCase):
         self.assertGreaterEqual(len(self.centres), 6)
 
 
+class Stator(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.p = pieces(ip.servomoteur)
+
+    def test_toles_empilees_dans_la_meme_enveloppe(self):
+        V = self.p['stator'].vertices
+        self.assertGreaterEqual(len(np.unique(V[:, 2].round(2))), 30, 'pas de feuilletage visible')
+        self.assertAlmostEqual(V[:, 2].min(), 14, delta=0.01); self.assertAlmostEqual(V[:, 2].max(), 84, delta=0.01)
+        self.assertAlmostEqual(np.hypot(V[:, 0], V[:, 1]).max(), 31.5, delta=0.01)
+
+    def test_fils_ronds_dans_les_encoches(self):
+        V = self.p['bobinage'].vertices
+        r, a = np.hypot(V[:, 0], V[:, 1]), np.arctan2(V[:, 1], V[:, 0])
+        e = (a + math.pi / 12) % (math.pi / 6) - math.pi / 12                     # écart à l'axe de l'encoche la plus proche
+        self.assertLess(np.abs(r * np.sin(e)).max(), 2.9); self.assertGreater((r * np.cos(e)).min(), 20.2)
+        self.assertLess((r * np.cos(e)).max(), 27.8)
+        self.assertGreaterEqual(len(V), 288 * 12, 'moins de 12 fils par dent')
+
+    def test_tetes_de_bobines_dans_leur_ancienne_enveloppe(self):
+        noms = [n for n in self.p if n.startswith('tete_bobines')]
+        self.assertEqual(len(noms), 2)
+        for n, (z0, z1) in zip(sorted(noms), ((8.5, 14.3), (83.7, 89.5))):
+            V = self.p[n].vertices
+            self.assertGreaterEqual(V[:, 2].min(), z0); self.assertLessEqual(V[:, 2].max(), z1)
+            self.assertLess(np.hypot(V[:, 0], V[:, 1]).max(), 28.4)
+
+    def test_ecorche_sans_fil_dans_le_quart_enleve(self):
+        p = pieces(ip.servomoteur, coupe=True)
+        V = p['bobinage'].vertices
+        self.assertEqual(int(((V[:, 0] > 1) & (V[:, 1] < -1)).sum()), 0)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -190,6 +190,36 @@ def helice(r, pas, z0, z1, rf, n_par_tour=48):
 def carre_arrondi(demi, r):
     return box(-demi + r, -demi + r, demi - r, demi - r).buffer(r, resolution=12)
 
+def bobinage_dents(A, g, rf=0.52):
+    """Fils de cuivre émaillé des 12 bobines : dans chaque encoche, 2 × 6 fils par côté de bobine ; aux deux bouts, les mêmes fils
+    contournent leur dent (bobinage concentré). Écorché : les fils du quart enlevé sont omis."""
+    rayons = np.linspace(21.2, 26.8, 6); ecarts = (0.9, 2.0)                  # place radiale et écart à l'axe de l'encoche (mm)
+    point = lambda r, t, enc: np.array([r * math.cos(enc) - t * math.sin(enc), r * math.sin(enc) + t * math.cos(enc)])
+    enleve = lambda p: A.cut and p[0] > -rf and p[1] < rf
+    droits = []
+    for k in range(12):
+        for r in rayons:
+            for t in (-2.0, -0.9, 0.9, 2.0):
+                p = point(r, t, k * TAU / 12)
+                if not enleve(p):
+                    droits.append(trimesh.creation.cylinder(rf, 70, sections=6).apply_translation([p[0], p[1], 49]))
+    A.add(trimesh.util.concatenate(droits), 'cuivre_emaille', 'bobinage', g, role='bobinage triphasé concentré : une bobine par dent, deux côtés de bobine par encoche')
+    section = Point(0, 0).buffer(rf, quad_segs=2)
+    for z0, s in ((14, -1), (84, 1)):
+        tetes = []
+        for k in range(12):                                                   # dent entre l'encoche k et la suivante
+            for r in rayons:
+                for t, h in zip(ecarts, (2.0, 4.4)):                          # la spire extérieure passe au-dessus de l'intérieure
+                    u = np.linspace(0, 1, 9)
+                    a, b = point(r, t, k * TAU / 12), point(r, -t, (k + 1) * TAU / 12)
+                    ra, aa, ab = math.hypot(*a), math.atan2(a[1], a[0]), math.atan2(b[1], b[0])
+                    da = (ab - aa) % TAU
+                    xy = np.array([[ra * math.cos(aa + da * x), ra * math.sin(aa + da * x)] for x in u])
+                    if not enleve(xy[4]) and not enleve(xy[0]) and not enleve(xy[-1]):
+                        z = z0 + s * (0.25 + h * np.minimum(1.0, 1.9 * np.sin(math.pi * u)))
+                        tetes.append(trimesh.creation.sweep_polygon(section, np.column_stack([xy, z])))
+        A.add(trimesh.util.concatenate(tetes), 'cuivre_emaille', 'tete_bobines', g, role='têtes de bobines (courtes : chaque bobine entoure une seule dent)')
+
 def servomoteur(A, parent='racine', T=None, nom='servo'):
     g = A.groupe(nom, parent, T, 'servomoteur AC (fixe)')
     rot_ = A.groupe(nom + '_rotor', g, role='rotor : tourne à la vitesse moteur (rapport × réducteur)')
@@ -208,15 +238,14 @@ def servomoteur(A, parent='racine', T=None, nom='servo'):
     # de bobines courtes qui ne font que contourner leur dent (pas de chignon continu comme sur un bobinage réparti).
     tour = lambda p, a: affinity.rotate(p, a, origin=(0, 0))
     enc = [tour(box(20.2, -2.9, 27.8, 2.9).union(box(18.9, -0.9, 20.3, 0.9)), k * 30) for k in range(12)]
-    A.add(A.ext(ring(19, 31.5).difference(unary_union(enc)), 14, 70, True), 'toles', 'stator', g, role='stator : paquet de tôles feuilletées (12 dents, encoches semi-fermées)')
-    cotes = [tour(box(20.6, s * 0.3, 27.4, s * 2.6), k * 30) for k in range(12) for s in (-1, 1)]
-    A.add(A.ext(unary_union(cotes), 14, 70, True), 'cuivre', 'bobinage', g, role='bobinage triphasé concentré : une bobine par dent, deux côtés de bobine par encoche')
-    secteur = lambda r0, r1, a0, a1: Polygon([(r * math.cos(math.radians(a)), r * math.sin(math.radians(a))) for r, a in
+    # Feuilletage : 20 paquets de tôles, séparés par une gorge en retrait (les tôles réelles, de 0,35 mm, seraient invisibles)
+    tole = ring(19, 31.5).difference(unary_union(enc))
+    joint = tole.buffer(-0.35, resolution=2)
+    paquets = [A.ext(tole, 14 + 3.5 * i, 3.2 if i < 19 else 3.5, True) for i in range(20)] + [A.ext(joint, 17.2 + 3.5 * i, 0.3, True) for i in range(19)]
+    A.add(trimesh.util.concatenate(paquets), 'toles', 'stator', g, role='stator : paquet de tôles feuilletées (12 dents, encoches semi-fermées)')
+    bobinage_dents(A, g)
+    secteur =lambda r0, r1, a0, a1: Polygon([(r * math.cos(math.radians(a)), r * math.sin(math.radians(a))) for r, a in
                                                [(r0, a) for a in np.linspace(a0, a1, 10)] + [(r1, a) for a in np.linspace(a1, a0, 10)]])
-    for zc, zb in ((10, 8.6), (84, 88)):                              # 12 têtes par côté : chacune va d'une encoche à la suivante par-dessus sa dent
-        tetes = [A.ext(secteur(20.6, 27.4, k * 30 + 1.2, k * 30 + 28.8), zc, 4, True) for k in range(12)]            # corps de la tête (4 mm)
-        tetes += [A.ext(secteur(21.4, 26.6, k * 30 + 2.6, k * 30 + 27.4), zb, 1.4, True) for k in range(12)]       # dessus en retrait (fils arrondis)
-        A.add(trimesh.util.concatenate([t for t in tetes if t is not None]), 'cuivre', 'tete_bobines', g, role='têtes de bobines (courtes : chaque bobine entoure une seule dent)')
     # Rotor : arbre, culasse, 8 aimants néodyme N/S
     A.add(A.rev([(0, -48), (6, -48), (6, -14), (7, -14), (7, 118), (0, 118)], False, 48), 'acier', 'arbre', rot_, role='arbre moteur')
     A.add(A.tube(7, 15, 16, 82), 'acier_sombre', 'culasse_rotor', rot_, role='culasse du rotor')
