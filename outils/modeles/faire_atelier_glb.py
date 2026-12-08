@@ -378,6 +378,16 @@ def avec_occlusion(groupes, portee, places=None, sol=None, Lmin=None, seuil=0.1)
     return out
 
 
+def plancher_ao(groupes, seg, rmax, matiere='acier', plancher=0.82):
+    """Relève l'occlusion des sommets d'une matière à moins de rmax de l'axe z : la gorge hélicoïdale de la tige du SR-3iA
+    n'a que des reflets (acier), son occlusion cuite la faisait lire comme un filet peint en noir."""
+    for p in groupes[seg]:
+        if p[3].get('name') == matiere and len(p) > 4 and 'ao' in p[4]:
+            près = np.hypot(p[0][:, 0], p[0][:, 1]) < rmax
+            p[4]['ao'] = np.where(près, plancher + (1 - plancher) * p[4]['ao'], p[4]['ao'])
+    return groupes
+
+
 # ----- marquages -----
 def marquage(groupes, seg, origine, direction, haut, largeur, hauteur, texte, couleur='#111111', peinture=('jaune_fanuc',),
              profondeur=25, decol=0.25):
@@ -534,6 +544,7 @@ def principal():
     r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0)
     scara = avec_occlusion(sg(sr3ia_scara()), 90, places=PS, sol=(216.0, -150, 55, -62, 62))
     r3 = avec_occlusion(sg(sr3ia_3r()), 70, places=P3, sol=0.0)
+    plancher_ao(scara, 'seg4', 11.0); plancher_ao(r3, 'seg3', 8.3)                # tige : rayon 10,8 (échelle 0,75 sur le 3R)
     # Marquages : « FANUC » le long du bras du LR Mate (de bas en haut) et sur les flancs du capot du bras 2 des SR-3iA ; désignations
     try:
         import trimesh  # noqa: F401

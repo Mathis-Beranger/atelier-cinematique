@@ -49,6 +49,20 @@ class AtelierGlb(unittest.TestCase):
             with self.subTest(robot=robot, texte=texte):
                 self.assertTrue(any(m.startswith(f'decal|{texte}|') for m in self.noms(robot, seg)))
 
+    def test_gorge_de_la_tige_pas_noire(self):
+        # non-régression : l'occlusion cuite noircissait la gorge de la vis à billes (filets « peints » en noir)
+        j, b = self.j, self.b
+        for robot, seg, rmax in (('scara', 'seg4', 11.0), ('r3', 'seg3', 8.3)):
+            racine = next(n for n in (j['nodes'][i] for i in j['scenes'][0]['nodes']) if n['name'] == robot)
+            n = next(j['nodes'][c] for c in racine['children'] if j['nodes'][c]['name'] == seg)
+            p = next(p for p in j['meshes'][n['mesh']]['primitives'] if j['materials'][p['material']]['name'] == 'acier')
+            P = accesseur(j, b, p['attributes']['POSITION'])
+            ao = accesseur(j, b, p['attributes']['_AO']).ravel() / 127
+            tige = np.hypot(P[:, 0], P[:, 1]) < rmax
+            with self.subTest(robot):
+                self.assertGreater(tige.sum(), 500)
+                self.assertGreaterEqual(float(ao[tige].min()), 0.8)
+
     def test_taille(self):
         self.assertLess(os.path.getsize(GLB), 13.5e6)       # HTML ≈ 33 Mo, plafond 36 Mo
 
