@@ -82,6 +82,27 @@ class Geometrie(unittest.TestCase):
         self.assertEqual({k: v['triangles'] for k, v in r['racines'].items()}, {'r6': 12, 'hd': 12})
 
 
+class Conformite(unittest.TestCase):
+    """Non-régression : ycb_025-mug.glb (NaN dans son JSON) passait pour sain alors que les navigateurs le refusent."""
+
+    def setUp(self):
+        self.d = tempfile.TemporaryDirectory()
+        self.f = os.path.join(self.d.name, 'm.glb')
+
+    def tearDown(self):
+        self.d.cleanup()
+
+    def test_SignaleUnJsonNonConforme_QuandIlContientNaN(self):
+        r = A.analyser(ecrire_glb(self.f, [(CUBE_P, CUBE_F, None, None, 4)], extra={'extras': {'max': [float('nan')]}}))
+        self.assertIn('NaN', r['alerte'])
+        self.assertEqual(r['triangles'], 12)                           # les mesures restent disponibles
+
+    def test_AucuneAlerte_QuandJsonConforme(self):
+        # le mot « NaN » dans un nom n'est pas une valeur : pas d'alerte
+        r = A.analyser(ecrire_glb(self.f, [(CUBE_P, CUBE_F, None, None, 4)], noeuds=[{'mesh': 0, 'name': 'NaN'}]))
+        self.assertNotIn('alerte', r)
+
+
 class Matieres(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.TemporaryDirectory()

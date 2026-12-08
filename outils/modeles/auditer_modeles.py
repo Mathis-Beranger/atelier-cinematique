@@ -17,7 +17,7 @@ from glbio import charger
 
 ICI = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))           # racine du projet
 DOSSIERS = ('glb', 'glb_realiste', 'glb_atelier')
-VERSION = 1                                                          # à augmenter quand une mesure change : tout est refait
+VERSION = 2                                                          # à augmenter quand une mesure change : tout est refait
 DEBUT, FIN = '<!-- annexe:debut (écrite par outils/modeles/auditer_modeles.py) -->', '<!-- annexe:fin -->'
 
 _DT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
@@ -69,6 +69,16 @@ def instances(j):
             out.append((racine, n['mesh'], W))
         pile += [(c, W, racine) for c in n.get('children', [])]
     return out
+
+
+def hors_norme(chemin):
+    """Constantes NaN / Infinity dans le JSON du GLB : Python les accepte, JSON.parse (donc les navigateurs) les refuse."""
+    vues = []
+    with open(chemin, 'rb') as h:
+        n = struct.unpack('<I', h.read(16)[12:])[0]
+        h.read(4)
+        json.loads(h.read(n), parse_constant=lambda c: vues.append(c) or 0)
+    return sorted(set(vues))
 
 
 # ----- mesures -----
@@ -224,6 +234,9 @@ def analyser(chemin, par_racine=False, unite=None):
              dims=[round(float(v), 4) for v in dims], unite=nom_u, dims_m=[round(float(v) * f, 3) for v in dims],
              extensions=j.get('extensionsUsed', []))
     r.update(matieres(j, b))
+    faux = hors_norme(chemin)
+    if faux:
+        r['alerte'] = f"JSON non conforme ({', '.join(faux)}) : refusé par les navigateurs"
     if par_racine:
         r['racines'] = {k: resume(v) for k, v in tot.items()}
     return r
@@ -362,6 +375,9 @@ def annexe(res):
         L.append(f"| `{k}` | {len(v)} | {len(v) - len(ok)} | {_k(tri)} | {compte('couleur')} | {compte('normale')} | {compte('rugosite_metal')} | "
                  f"{sum(1 for e in ok if e['normales'] == 'aucune')} |")
     L.append('')
+    alertes = [f"- `{r}` : {e['alerte']}" for r, e in res.items() if 'alerte' in e]
+    if alertes:
+        L += ['### Fichiers en défaut', ''] + alertes + ['']
     for k, v in fam.items():
         L += [f'### `{k}`', '', '| Fichier | Mo | Tri. | Som. | Nœuds | Mat. | Normales | UV | Textures | Métal / rugosité | Dimensions (m) | Tri./m² | Vives % | Non liss. % | Licence |',
               '|---|' + '---|' * 14]
@@ -403,6 +419,9 @@ def principal():
     err = {k: v['erreur'] for k, v in res.items() if 'erreur' in v}
     print(f"\n{len(res)} fichiers GLB, {n} analysés cette fois, {len(err)} illisibles, "
           f"{sum(v.get('triangles', 0) for v in res.values())} triangles au total")
+    for k, v in res.items():
+        if 'alerte' in v:
+            print(f"  ALERTE {k} : {v['alerte']}")
     for k, v in err.items():
         print(f'  ILLISIBLE {k} : {v}')
     print(f"licence inconnue : {sum(v['licence'] == '?' for v in res.values())}")
