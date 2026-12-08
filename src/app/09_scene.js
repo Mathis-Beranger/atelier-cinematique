@@ -461,7 +461,7 @@ function build2R(M, K) {
   K.bone(j1, [0, 0, zb1], [R.L1, 0, zb1], T.skC1); K.sym(j1, [R.L1, 0, z1 + 24], [0, 0, 1]); K.dim(j1, [R.L1 / 2, 0, zb1], 'L<sub>1</sub> · 200 mm', 'c1');
   K.bone(j2, [0, 0, zb1], [0, 0, zb2]); K.bone(j2, [0, 0, zb2], [R.L2, 0, zb2], T.skC2); K.bone(j2, [R.L2, 0, zb2], [R.L2, 0, 0]); K.dim(j2, [R.L2 / 2, 0, zb2], 'L<sub>2</sub> · 150 mm', 'c2');
   const boucle = K.live && !K.insp ? cablage2R(M, root, j1, j2, Hp, z1, z2, s1, s2) : null; let bq = null;
-  return { root, tcp, tool: tools.set, cupZ: tools.cupZ, set(q) { j1.rotation.z = q[0] * DEG; j2.rotation.z = q[1] * DEG; if (boucle && q[0] !== bq) boucle(bq = q[0]); } };
+  return { root, tcp, tool: tools.set, cupZ: tools.cupZ, souffle: tools.souffle, set(q) { j1.rotation.z = q[0] * DEG; j2.rotation.z = q[1] * DEG; if (boucle && q[0] !== bq) boucle(bq = q[0]); } };
 }
 // SCARA : FANUC SR-3iA (bras 1 allongé de 200 à 250 mm par outils/modeles/faire_atelier_glb.py) sur une rehausse en acier de 216 mm.
 // Sa bride tombe 66 mm au-dessus du point piloté : la pince (ou la visseuse) de l'atelier s'y fixe. La tige cannelée coulisse (d3) et tourne (q4).
@@ -674,7 +674,7 @@ function buildDelta(M, K) {
   addFi(plat, 'plateforme', slab(earsP, 2 * S.plate.half, M.shell, S.plate.bev), at(cyl('z', S.plate.hubR, S.plate.hubH, M.accent, { f: S.plate.hubF }), 0, 0, S.plate.hubZ));
   const tcp = new THREE.Object3D(); tcp.name = 'tcp'; plat.add(tcp);
   // Ventouse des ateliers : 40 mm sous le centre de la plateforme (le point piloté reste le centre P de la plaque)
-  const cupG = new THREE.Group(); cupG.add(pxVentouseDelta(K.live, M, 40)); cupG.visible = false; plat.add(fi(cupG, 'ventouse'));
+  const ventouse = pxVentouseDelta(K.live, M, 40), cupG = new THREE.Group(); cupG.add(ventouse); cupG.visible = false; plat.add(fi(cupG, 'ventouse'));
   // Les six tiges : un cylindre unitaire (hauteur 1, rayon 5,5) étiré à la longueur de la tige et posé entre ses deux extrémités.
   for (let k = 0; k < 6; k++) { const r = new THREE.Mesh(rodG, M.carbon || M.dark); root.add(fi(r, 'tige_carbone')); rods.push(r); }          // tubes de carbone pultrudé
   // Rotules et ressorts (modèle vivant seulement) : à chaque bout de tige, une coupelle qui coiffe la bille côté tige ; entre les deux tiges
@@ -750,7 +750,7 @@ function buildDelta(M, K) {
   const _a = V3(), _b = V3(), _d = V3(), _m = V3();
   const place = (m, a, b) => { _d.subVectors(b, a); const len = _d.length(); m.position.addVectors(a, b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(yAx, _d.divideScalar(len)); m.scale.set(1, len, 1); };
   return {
-    root, tcp, rods, plat, pivs, swings, ears, tab, tool: k => { cupG.visible = k === 'cup'; if (vide) vide.visible = videP.visible = k === 'cup'; },                         // exposés pour les tests de la scène (tests/delta-scene.js) : tiges, plateforme, pivots des moteurs, bras (qu'on peut tourner sans passer par le MGD), cercles du carter et de la patte
+    root, tcp, rods, plat, pivs, swings, ears, tab, souffle: ventouse.userData.ecrase, tool: k => { cupG.visible = k === 'cup'; if (vide) vide.visible = videP.visible = k === 'cup'; },                         // exposés pour les tests de la scène (tests/delta-scene.js) : tiges, plateforme, pivots des moteurs, bras (qu'on peut tourner sans passer par le MGD), cercles du carter et de la patte
     // Place tout à partir de q. Si le MGD échoue (pose impossible, ce qui n'arrive pas dans les butées livrées), on garde la dernière pose valide.
     set(q) {
       const F = R.fk(q); if (F.err) return;
@@ -831,7 +831,7 @@ function build3R(M, K) {
   K.bone(j1, [0, 0, zA], [R.L1, 0, zA], T.skC1); K.sym(j1, [R.L1, 0, zB], [0, 0, 1]); K.dim(j1, [R.L1 / 2, 0, zA], `L<sub>1</sub> · ${R.L1} mm`, 'c1');
   K.bone(j2, [0, 0, zA], [0, 0, zB]); K.bone(j2, [0, 0, zB], [R.L2, 0, zB], T.skC2); K.sym(j2, [R.L2, 0, zf + 50], [0, 0, 1]); K.dim(j2, [R.L2 / 2, 0, zB], `L<sub>2</sub> · ${R.L2} mm`, 'c2');
   K.bone(j3, [0, 0, zB], [0, 0, zf - 4]); K.bone(j3, [0, 0, zf - 4], [R.L3, 0, zf - 4]); K.bone(j3, [R.L3, 0, zf - 4], [R.L3, 0, 0]); K.dim(j3, [R.L3 / 2, 0, zf - 4], `L<sub>3</sub> · ${R.L3} mm`);
-  return { root, tcp, tool: tools.set, cupZ: tools.cupZ, set(q) { j1.rotation.z = q[0] * DEG; j2.rotation.z = q[1] * DEG; j3.rotation.z = q[2] * DEG; } };
+  return { root, tcp, tool: tools.set, cupZ: tools.cupZ, souffle: tools.souffle, set(q) { j1.rotation.z = q[0] * DEG; j2.rotation.z = q[1] * DEG; j3.rotation.z = q[2] * DEG; } };
 }
 const BUILD = { r2: build2R, r3: build3R, scara: buildScara, r6: build6R, delta: buildDelta };
 
@@ -2168,6 +2168,47 @@ const verinZ = (u, bas) => LIFT - (LIFT - bas) * (u > 0 && u < 1 ? Math.sin(Math
 // Hauteur d'une pièce (appui z, hauteur h) pendant la course : prise, elle attend le contact puis suit ; dépose, elle descend puis reste
 const pieceVerin = (u, prise, z, h) => (u < 0.5) === prise ? z : verinZ(u, z + h) - h;
 // @fin-anim-ateliers
+// Pièces d'un atelier, posées à l'écran. L'état (o.held, o.x…) change d'un coup à la prise et à la dépose ; l'image, elle, repart de la dernière
+// pose affichée (o.vu) et rejoint la nouvelle : aucun saut. Ventouse des bras plans : la pièce suit la course du vérin (R.dip).
+const _posePiece = { m: null, q: null };
+function syncPieces(R, W, q, gl, dt) {
+  const calme = CALM.matches, tk = toolOf(R), plan = !!R.floorTool && tk === 'cup', u = R.dip === null ? 1 : Math.max(0, R.dip) / R.dipD;
+  const M = _posePiece.m || (_posePiece.m = new THREE.Matrix4()), Q = _posePiece.q || (_posePiece.q = new THREE.Quaternion());
+  const contact = tk === 'cup' && W.objs.some(o => o.held) && !(plan && u < 0.5), v0 = R.vide;
+  R.vide = calme ? +contact : rampe(R.vide, +contact, dt, SOUFFLET.t, SOUFFLET.t);
+  if (R.vide !== v0) T.busy = true;
+  const ecrase = SOUFFLET.course * lisse(R.vide); let bas = 10;
+  W.objs.forEach((o, i) => {
+    const g = W.meshes[i];
+    let P = o.held ? heldPose(R, o, q) : objPose(o);
+    const dx = gl && !o.held && gl.set.has(i) ? gl.dx : 0, dy = dx || !gl || o.held || !gl.set.has(i) ? 0 : gl.dy;
+    P = { R: P.R, p: [P.p[0] + dx, P.p[1] + dy, P.p[2] + (o.held ? ecrase : 0)] };
+    if (o.vu && o.vu.held !== !!o.held) {                       // prise ou dépose depuis l'image précédente
+      if (calme) o.fx = null;
+      else if (plan && R.dip !== null) o.fx = { verin: true, t: -1, z: o.held ? o.vu.p[2] : o.z, de: o.held ? 0 : o.vu.p[2] - (LIFT - o.h) };
+      else { const d = o.vu.p.map((v, k) => v - P.p[k]); o.fx = { t: -1, d, q: o.vu.q.clone(), dur: o.held ? SOUFFLET.t : poseDuree(Math.hypot(...d)) }; }
+    }
+    const f = o.fx;
+    if (f) {
+      f.t = f.t < 0 ? 0 : f.t + dt; T.busy = true;
+      if (f.verin) {
+        if (R.dip === null) o.fx = null;
+        else { P.p[2] = pieceVerin(u, !!o.held, f.z, o.h) + (o.held ? ecrase : u < 0.5 ? f.de * (1 - lisse(f.t / Math.min(SOUFFLET.t, R.dipD / 2))) : 0); bas = f.z + o.h; }
+      } else {
+        const k = 1 - lisse(f.t / f.dur); P.p = P.p.map((v, j) => v + f.d[j] * k);
+        if (k <= 0) o.fx = null;
+      }
+    }
+    setPose(g, P);
+    if (f && !f.verin && o.fx) {                                // rotation : de l'orientation affichée à celle visée (une pièce tenue de travers se redresse)
+      M.copy(g.matrix); Q.setFromRotationMatrix(M).slerp(f.q, 1 - lisse(f.t / f.dur)); g.matrix.makeRotationFromQuaternion(Q).setPosition(P.p[0], P.p[1], P.p[2]);
+    }
+    const V = o.vu || (o.vu = { p: [0, 0, 0], q: new THREE.Quaternion(), held: false });
+    V.p[0] = P.p[0]; V.p[1] = P.p[1]; V.p[2] = P.p[2]; V.q.setFromRotationMatrix(g.matrix); V.held = !!o.held;
+  });
+  if (R.body.souffle) R.body.souffle(ecrase);
+  if (R.body.cupZ) R.body.cupZ(calme ? LIFT : verinZ(u, bas));
+}
 // À chaque image : outil monté, vérin de la ventouse, pièces (tenues : elles suivent l'outil ; lâchées : elles tombent sur leur appui), cordon de colle au pupitre
 // Collision : le robot rougit (pulsation), un marqueur rouge au point de contact
 function hitFx(R, H) {
@@ -2189,20 +2230,17 @@ function syncWk(R, F, kf) {
   const W = R.wk, tk = toolOf(R);
   hitFx(R, W ? R.hitStop || R.hit : null);
   if (R.body.tool && R.body.toolK !== tk) { R.body.tool(tk); if (R.ghost.tool) R.ghost.tool(tk); R.body.toolK = tk; }
-  if (R.body.cupZ) { const d = R.dip ? (performance.now() - R.dip) / 320 : 1, b = d >= 0 && d < 1 ? Math.sin(Math.PI * d) : 0; R.body.cupZ(LIFT - (LIFT - 10) * b); }
+  const dt = Math.min(0.1, T.dt / 1000) || 0;                  // horloge des animations (s)
+  R.cmdT += dt;
+  if (R.dip !== null) { R.dip = R.dip < 0 ? 0 : R.dip + dt; if (R.dip >= R.dipD || CALM.matches) R.dip = null; else T.busy = true; }
   T.bead.visible = !!W && !!TRACE[tk];
   syncPrgMarks(R); prgLabels(R);
-  if (!W) { R.gripW = 0; return; }
+  if (!W) { R.gripW = 0; R.vide = 0; if (R.body.souffle) R.body.souffle(0); if (R.body.cupZ) R.body.cupZ(verinZ(R.dip === null ? 1 : R.dip / R.dipD, 10)); return; }
   const q = R.qv || R.q, hi = W.objs.findIndex(o => o.held), G = playing && playing.R === R && playing.pince;
   const prise = hi >= 0 ? W.objs[hi] : G && G.e.rel ? { ...W.objs[G.e.obj], held: true, rel: G.e.rel } : !G && R.gripFx && R.gripFx.rel ? { ...W.objs[R.gripFx.i], held: true, rel: R.gripFx.rel } : null;     // pièce tenue, ou sur laquelle les doigts se ferment (programme ou pupitre)
   if (prise && tk === 'grip') { const o = prise, H = HAND[R.id], Tp = toolPose(R, q), P = heldPose(R, o, q); if (Tp) { const cl = M3.v(M3.tr(P.R), [Tp.R[H.axis], Tp.R[3 + H.axis], Tp.R[6 + H.axis]]); R.gripW = o.shape === 'box' ? Math.abs(cl[0]) * o.sx + Math.abs(cl[1]) * o.sy : 2 * o.r; } } else if (tk !== 'grip' || !(R.gripV > 0)) R.gripW = 0;      // en s'ouvrant, les doigts repartent de la largeur de la pièce
   const gl = wkAnim(R, W, F, q);                              // convoyeurs, presse, tour : ce qui bouge pendant le cycle (gl : produits qui arrivent sur la bande)
-  W.objs.forEach((o, i) => {
-    let P;
-    if (o.held) { P = heldPose(R, o, q); o.vz = P.p[2]; }
-    else { P = objPose(o); if (o.vz !== undefined && o.vz > P.p[2] + 0.3) { o.vz += (P.p[2] - o.vz) * Math.min(1, kf * 2.4); P = { R: P.R, p: [P.p[0], P.p[1], o.vz] }; } else o.vz = undefined; }
-    setPose(W.meshes[i], gl && !o.held && gl.set.has(i) ? { R: P.R, p: [P.p[0] + gl.dx, P.p[1] + gl.dy, P.p[2]] } : P);
-  });
+  syncPieces(R, W, q, gl, dt);
   if (TRACE[tk] && R.grip && !playing) beadAdd(R, F.tip, q);
   if (W.scrM) W.scrM.forEach((g, i) => { const t0 = W.scrT[i], u = W.scr.includes(i) ? (t0 ? clamp((performance.now() - t0) / 800, 0, 1) : 1) : 0; g.position.z = W.def.screwZ - 4 - 8 * u; g.rotation.z = u * Math.PI * 6; });
   if (W.tower) { const H = R.hitStop || R.hit, st = H || R.estop ? 0 : playing ? 2 : 1, t = performance.now(); W.tower.forEach((m, i) => { m.emissiveIntensity = i !== st ? 0.04 : i === 0 ? 1.1 + 0.7 * Math.sin(t / 110) : 1.3; }); }
@@ -2214,7 +2252,7 @@ function planarTools(M, x, pen, parent, live = true, zh = 200) {
   const g = at(new THREE.Group(), x, 0, 0); parent.add(g);
   const PT = pxOutilsPlans(live, M, zh), cup = PT.cup, noz = { glue: PT.glue, paste: PT.paste, spray: PT.spray };
   Object.values(noz).forEach(n => { g.add(fi(n, 'buse_colle')); n.visible = false; }); g.add(fi(cup, 'ventouse')); cup.visible = false;
-  return { set(k) { pen.visible = !k || k === 'pen'; Object.keys(noz).forEach(n => { noz[n].visible = n === k; }); cup.visible = k === 'cup'; }, cupZ(z) { cup.position.z = z; } };
+  return { set(k) { pen.visible = !k || k === 'pen'; Object.keys(noz).forEach(n => { noz[n].visible = n === k; }); cup.visible = k === 'cup'; }, cupZ(z) { cup.position.z = z; }, souffle: cup.userData.ecrase };
 }
 const SYNC = {
   r2(R, F) {

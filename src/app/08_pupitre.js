@@ -4,7 +4,7 @@
 // Un programme par contexte : le travail libre ('libre') et chaque atelier ont le leur. R.prgVer change à chaque modification (liste et repères 3D à refaire).
 let prgOpen = false;
 const PRG_MAX = 80;
-ROBOTS.forEach(R => Object.assign(R, { progs: {}, ptN: {}, tab: 'wk', wk: null, wkState: {}, wkRan: null, gripMsg: null, gripFx: null, prgMsg: null, prgCur: -1, prgBad: -1, prgVer: 0, prgWhy: [], dip: 0, gripW: 0 }));
+ROBOTS.forEach(R => Object.assign(R, { progs: {}, ptN: {}, tab: 'wk', wk: null, wkState: {}, wkRan: null, gripMsg: null, gripFx: null, prgMsg: null, prgCur: -1, prgBad: -1, prgVer: 0, prgWhy: [], dip: null, dipD: 0.32, cmdT: 9, vide: 0, broche: 0, arc: 0, arcT: 0, hitT: 0, gripW: 0 }));
 R2.tool0 = R3.tool0 = 'pen'; SCARA.tool0 = R6.tool0 = 'grip'; DELTA.tool0 = null;
 [R2, R3, R6, DELTA].forEach(R => { R.grip = 0; R.gripV = 0; });
 const WK_DONE = (() => { try { return JSON.parse(localStorage.getItem('atelier2-wk')) || {}; } catch (e) { return {}; } })();
@@ -93,9 +93,11 @@ function screwFind(R, W, q, done) {
   if (done.includes(k)) return { i: -1, why: `la vis ${k + 1} est déjà serrée.` };
   return { i: k };
 }
-function screwDo(W, i) { W.scr.push(i); W.scrT[i] = performance.now(); }
+function screwDo(W, i) { W.scr.push(i); W.scrT[i] = -1; }         // scrT : temps de serrage écoulé (s), −1 : pas encore affiché
+// Une commande d'outil vient de partir : course du vérin (duree, s) et marche de l'outil, comptées par syncWk (−1 : première image)
+function outilCmd(R, duree = 0.32) { R.dip = -1; R.dipD = duree; R.cmdT = 0; }
 function gripCmd(R, on) {
-  R.grip = on ? 1 : 0; R.dip = performance.now(); R.gripMsg = null; R.gripFx = null;
+  R.grip = on ? 1 : 0; outilCmd(R); R.gripMsg = null; R.gripFx = null;
   const W = R.wk, tk = toolOf(R); if (!W || TRACE[tk]) return;
   if (tk === 'screw') { if (on) { const f = screwFind(R, W, R.q, W.scr); if (f.i >= 0) screwDo(W, f.i); else R.gripMsg = `Rien à visser : ${f.why}`; } return; }
   if (tk !== 'grip') { gripEffect(R, on); return; }
@@ -115,8 +117,8 @@ function gripFin(R) {
   const F = R.gripFx; if (!F || R.gripV !== R.grip || F.on !== !!R.grip) return;
   R.gripFx = null; gripEffect(R, F.on); refresh();
 }
-// Pièce lâchée : elle part de là où elle était tenue (o.vz, hauteur affichée) et tombe sur son appui
-function wkDrop(R, o, rest) { const z = heldPose(R, o, R.qv || R.q).p[2]; Object.assign(o, rest, { held: false, rel: null }); o.vz = Math.max(z, o.z); }
+// Pièce lâchée : l'état passe tout de suite à son appui ; l'affichage (syncPieces) la fait rejoindre depuis là où elle était tenue
+function wkDrop(R, o, rest) { Object.assign(o, rest, { held: false, rel: null }); }
 function runProg(R) {
   if (R.estop) { R.prgMsg = { bad: true, text: '<b>Arrêt d’urgence enclenché</b> : réarme-le en cliquant sur le bouton rouge du pupitre.' }; refresh(); return; }
   const P = progOf(R);
@@ -145,7 +147,7 @@ function prgTick(R, P, upto) {
 }
 function prgEvent(R, e, P) {
   const de = R.gripV;
-  R.grip = e.grip; R.dip = performance.now();
+  R.grip = e.grip; outilCmd(R, Math.min(0.32, TOOLS.cup.dwell * P.dur / 1000 / P.trace.law.T));     // le vérin est remonté avant que le bras reparte
   if (e.why) R.prgWhy.push(`Ligne ${e.li + 1} (${lineText(R, progOf(R)[e.li] || { k: e.k })}) : ${e.why}`);
   if (toolOf(R) === 'grip') P.pince = { e, de }; else prgEffect(R, e);
 }
