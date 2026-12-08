@@ -78,7 +78,7 @@ CONTROLES = {
         const apres = I.pas(30); return { n, v, depart, fin: s[s.length - 1], qc: INSP.qc, qj: INSP.qj, apres: apres[apres.length - 1] }; })()""",
     'jog': """(() => { I.ouvre('r6'); const x0 = INSP.q0[0]; INSP.qj[0] = x0 + 60; const t = [x0, ...I.pas(260).map(q => q[0])];
         return { x0, cible: x0 + 60, t }; })()""",
-    'jog_pendant_anim': """(() => { I.ouvre('r6'); inspAnimSet(true); const t = I.pas(120).map(q => q[0]); const el = document.createElement('input');
+    'jog_pendant_anim': """(() => { I.ouvre('r6'); inspAnimSet(true); const t = I.pas(120).map(q => q[0]); 
         inspJogCurseur(0, 90); const s = I.pas(400).map(q => q[0]); return { anim: INSP.anim, t: t.concat(s), fin: s[s.length - 1] }; })()""",
     # axe linéaire du SCARA parti d'une butée : il va et vient sans la dépasser, robot entier puis ensemble ouvert
     'butees': """(() => { const out = {}; for (const [nom, d3] of [['basse', 0], ['haute', 250]]) { for (const foc of [false, true]) { I.ouvre('scara');
@@ -89,7 +89,10 @@ CONTROLES = {
     'ensemble': """(() => { I.ouvre('r6'); inspFocus(INSP.meca.find(o => o.key === 'hd' && o.i === 0).oi); inspAnimSet(true); I.pas(400); inspAnimSet(false); I.pas(60);
         const a = INSP.qm[0]; inspJogCurseur(0, INSP.qj[0] + 5); const t = I.pas(1).map(q => q[0]); I.pas(200); const b = INSP.qm[0]; inspFocus(null);
         return { a, premier: t[0], b, qc: INSP.qc[0], q0: INSP.q0[0], robot: INSP.body.root.children.length > 0 }; })()""",
-    'calme': """(() => { const m = CALM.matches; I.ouvre('r6'); return { m }; })()""",
+    # ensemble ouvert, refermé, puis autre robot, l'animation restant en marche : chaque reprise part de la posture en cours
+    'bascule': """(() => { I.ouvre('r6'); inspAnimSet(true); I.pas(100); const a = INSP.qm.slice(); inspFocus(INSP.meca.find(o => o.key === 'hd' && o.i === 1).oi);
+        const ecart = q => Math.max(...q.map((v, i) => Math.abs(v - a[i]))), entree = ecart(I.pas(1)[0]); I.pas(100); inspFocus(null); const sortie = ecart(INSP.qc);
+        I.pas(2); inspBuild(byId.scara); const t = I.pas(60); return { entree, sortie, anim: INSP.anim, axes: t[59].length, bouge: Math.abs(t[59][0] - t[0][0]) }; })()""",
     # labo ouvert puis fermé pendant l'animation, puis inspecteur fermé : plus rien ne tourne
     'fermeture': """(() => { I.ouvre('r6'); inspAnimSet(true); I.pas(90); const a = INSP.qm.slice();
         physOpen('hd', inspPhysCtx(null)); inspFrame(performance.now() + 5000); physClose(); inspStepMouvement(1 / 60);
@@ -98,6 +101,10 @@ CONTROLES = {
         const etat = { saut, anim: INSP.anim, an: !!INSP.an, exTo: !!INSP.exTo, peelTo: !!INSP.peelTo, cam: !!INSP.cam, ecart: Math.max(...INSP.qc.map((v, i) => Math.abs(v - INSP.qj[i]))), bouton: $('inspAnim').getAttribute('aria-pressed'), phys: PHYS.on };
         T.busy = false; T.qDone = true; auRepos(1e7); etat.repos = auRepos(1e7 + 3000);
         inspOpen(byId.r6); const b = INSP.qc.slice(); I.pas(60); etat.reouvert = Math.max(...INSP.qc.map((v, i) => Math.abs(v - b[i]))); return etat; })()""",
+    'calme': """(() => { I.ouvre('r6'); const out = { calme: CALM.matches }; INSP.qj[0] = 70; out.jog = I.pas(1)[0][0];
+        inspAnimSet(true); I.pas(30); inspAnimSet(false); I.pas(1); out.arret = !INSP.an;
+        const t = performance.now(); INSP.exTo = { from: 0, to: 1, t0: t, dur: 2000 }; INSP.cam = null; inspFrameTo(inspB1(), 1); inspFrame(t + 20);
+        out.eclate = INSP.ex; out.fini = !INSP.exTo && !INSP.cam; return out; })()""",
 }
 
 PILOTE = r"""
@@ -114,6 +121,8 @@ with sync_playwright() as p:
     pg.evaluate('() => {' + data['prepare'] + '}')
     out = {}
     for nom, js in data['controles'].items():
+        if nom == 'calme':
+            pg.emulate_media(reduced_motion='reduce')
         try:
             out[nom] = pg.evaluate(js)
         except Exception as e:
@@ -264,6 +273,18 @@ class InspecteurScene(unittest.TestCase):
         self.assertEqual(v['ecart'], 0)
         self.assertTrue(v['repos'], 'auRepos doit revenir à 30 images/s')
         self.assertEqual(v['reouvert'], 0)
+
+    def test_EnsemblePuisRobot_AnimationEnMarche_SansSaut(self):
+        v = self.val('bascule')
+        self.assertLess(v['entree'], 0.5)
+        self.assertLess(v['sortie'], 1e-9, 'le robot ne bouge pas pendant que seul l’ensemble tourne')
+        self.assertTrue(v['anim'])
+        self.assertEqual(v['axes'], 4)
+        self.assertGreater(v['bouge'], 0)
+
+    def test_MouvementReduit_SansRampeNiTransition(self):
+        v = self.val('calme')
+        self.assertEqual((v['calme'], v['jog'], v['arret'], v['eclate'], v['fini']), (True, 70, True, 1, True))
 
 
 if __name__ == '__main__':

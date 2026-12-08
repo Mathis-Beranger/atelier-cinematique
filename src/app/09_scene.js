@@ -658,9 +658,9 @@ function faisceau6R(M, P, m, G) {
   const H = { rho: 66, f0: 229 * DEG, z0: 150, z1: 198, r: 8.5, n: 28, m: 10 }, hA = [H.rho * Math.cos(H.f0), H.rho * Math.sin(H.f0)], S1 = G(0, P.j1), S2 = G(1, P.j2), S3 = G(2, P.j3), J4 = G(4, P.j4);
   run(R0, [[-128, 0, 98], [-95, -30, 80], [-50, -60, 108], [hA[0], hA[1], H.z0, 0.4]], [[-150, -24, 100], [-150, 24, 100], [-150, -24, 64], [-150, 24, 64]]);
   run(S1, [[hA[0], hA[1], H.z1, 0.4], [-58, -14, 246], [-46, 34, 292], [-22, 56, 318], [0, 56, P.D1, 0.4]]);
-  run(S2, [[0, 56, 0, 0.4], [-22, 60, 26], [-40, 58, 100], [-40, 55, 200], [-24, 57, 272], [0, 54, P.A2, 0.4]]);
+  run(S2, [[0, 56, 0, 0.4], [-22, 62, 26], [-30, 68, 100], [-32, 84, 170], [-24, 84, 240], [0, 54, P.A2, 0.4]]);      // en haut, dans le flasque +y du bras
   run(S3, [[0, 54, 0, 0.4], [12, 42, 30], [50, 28, 40], [76, 10, 18], [91, 0, 0, 0.4]]);
-  run(J4, [[91 - P.a, 0, 0, 0.4], [-24, 10, 26], [0, 18, 44], [24, 16, 48], [44, 10, 46]]);
+  run(J4, [[91 - P.a, 0, 0, 0.4], [-24, 10, 24], [0, 18, 34], [24, 16, 37], [44, 10, 36]]);      // sous la tôle de l'avant-bras (z = 50)
   serre(R0, [hA[0], hA[1], H.z0]); serre(S1, [hA[0], hA[1], H.z1]); serre(S1, [0, 56, P.D1]); serre(S2, [0, 54, P.A2]); serre(S3, [91, 0, 0]);
   // Gaine en hélice de l'axe 1 : tube à n × m facettes dont les sommets sont recalculés quand q1 change. Angle f = f0 + q1·s(t), s adouci (tangente verticale
   // aux deux serre-câbles) ; section portée par la direction radiale N1 et par T × N1 (la tangente T n'a pas de composante radiale : rayon constant).

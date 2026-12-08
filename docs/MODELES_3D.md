@@ -268,7 +268,7 @@ Captures : `captures/2026-12-07_ouvrir-ensemble/`. Sources : `src/inspecteur/` (
   suivant le porte-satellites, disques en orbite de 1,3 mm (déphasés de 180°). Le rotor du moteur suit l’entrée du réducteur de son axe.
   Le sens de la sortie est mesuré sur le modèle (on tourne l’axe de 1° et on regarde quel segment tourne par rapport à l’organe).
   L’axe 5 du LR Mate (moteur et réducteur couchés dans l’avant-bras) est traité comme un renvoi d’angle.
-- **Axes** (bouton du bas) : un curseur par axe, le robot suit à 25 °/s au plus pour que l’œil suive les engrenages ; dans un ensemble
+- **Axes** (bouton du bas) : un curseur par axe, le robot suit en rampe, à 25 °/s au plus, pour que l’œil suive les engrenages ; dans un ensemble
   ouvert, seul son axe, et le robot ne bouge pas. **Animer** : le robot bouge autour de sa pose ; dans un ensemble ouvert, il tourne sans fin.
 - **Comprendre la physique** (`phys.js`, premier labo : le servomoteur synchrone à aimants) : coupe animée aux cotes du modèle
   (12 dents, 8 aimants), phases U, V, W en couleur, ⊙ / ⊗ selon le sens du courant, dents teintées nord / sud par le courant (le
@@ -394,7 +394,7 @@ avant en haut, après en bas). Aucun modèle tiers nouveau : tout est procédura
   et trois cartons en matière photo, ruban adhésif et étiquette d’expédition dessinée sur un canevas (pas de marque).
 - **Écorché du 6 axes** (`ecorche6R`, appelé en fin de `build6R` quand le modèle est vivant et hors inspecteur) : panneau de
   raccordement, boîte à 4 piles C, butée de l’axe 1, faisceau et tuyaux d’air du socle à l’avant-bras, moteur de l’axe 6,
-  courroie, arbre et renvoi conique. Mêmes pièces que l’inspecteur (`inspExtras6R`) ; cinq matières opaques ajoutées à `T.M`
+  courroie, arbre et renvoi conique. Mêmes pièces et mêmes tracés que l’inspecteur (`faisceau6R`, `poignet6R`) ; cinq matières opaques ajoutées à `T.M`
   (`gaine`, `gaineG`, `tuyau`, `pile`, `laiton`), hors de `SOFT` pour ne pas passer en verre. Le faisceau reste continu quand
   le robot bouge : passage sur l’axe des articulations 2, 3, 4 dans un serre-câble à rotule, gaine en hélice autour de l’axe 1
   (tube dont les sommets sont recalculés par `set(q)`). Captures : `pl_av_ec6.png`, `pl_ap_ec6.png`, `pl_cmp_ec6_zoom.png`,
