@@ -20,6 +20,17 @@ CONTROLES = {
         return [m.name, bord, plein / (W * H)]; }))()""",
     # non-régression : le nom « decal|texte|#couleur|LxH » était coupé au « # » de la couleur (couleur et dimensions perdues)
     'noms_decals': "(() => GLB.mats.filter(m => m.name.startsWith('decal|')).map(m => [m.name, m.color.r, m.map.image.width / m.map.image.height]))()",
+    # micro-défauts : écart de luminance de l'image rendue, grain coupé puis remis (GRAIN_K), robot par robot, cadré de près
+    'grain': """(async () => { tourShow(-1); const gl = T.renderer.getContext(), out = {};
+        for (const id of ['r6', 'scara', 'r3', 'r2', 'delta']) {
+          selectRobot(id); await new Promise(r => setTimeout(r, 900));
+          const px = k => { GRAIN_K.value = k; T.renderer.render(T.scene, T.camera); const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, d = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, d); return d; };
+          const a = px(0), b = px(1); let n = 0, s = 0;
+          for (let i = 0; i < a.length; i += 4) { const e = Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); if (e > 1) { n++; s += e / 3; } }
+          out[id] = [n, n ? s / n : 0];
+        }
+        return out; })()""",
+    'grain_matieres': "(() => [GLB.mats.filter(m => m.name === 'jaune_fanuc').every(m => m.userData.grain && GLB.dim.get(m).userData.grain), ['shell', 'dark', 'alu'].every(k => T.M[k].userData.grain && T.MD[k].userData.grain), !T.M.glass.userData.grain])()",
 }
 
 PILOTE = r"""
@@ -85,6 +96,15 @@ class Scene(unittest.TestCase):
                 self.assertAlmostEqual(ratio, l / h, delta=0.03)
                 if champs[1].startswith('@'):
                     self.assertAlmostEqual(rouge, 1.0, places=3)       # texture en couleurs : teinte blanche
+
+    def test_grain_visible_mais_discret(self):
+        for robot, (pixels, ecart) in self.val('grain').items():
+            with self.subTest(robot):
+                self.assertGreater(pixels, 500)                    # on le voit
+                self.assertLess(ecart, 9)                          # sobre : quelques niveaux sur 255
+
+    def test_grain_sur_les_peintures(self):
+        self.assertEqual(self.val('grain_matieres'), [True, True, True])
 
 
 if __name__ == '__main__':

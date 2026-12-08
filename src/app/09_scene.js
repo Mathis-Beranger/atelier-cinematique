@@ -216,8 +216,53 @@ function glbAO(m) {
         reflectedLight.indirectSpecular *= computeSpecularOcclusion( dNVo, o, material.specularRoughness );
         reflectedLight.directDiffuse *= mix( 1.0, o, 0.45 ); reflectedLight.directSpecular *= mix( 1.0, o, 0.3 ); }`);
   };
-  m.customProgramCacheKey = () => 'glb-ao';
+  m.userData.cle = 'glb-ao'; m.customProgramCacheKey = () => 'glb-ao';
 }
+// Micro-défauts (2026-12-08) : aucune pièce n'a de coordonnées de texture, le bruit est donc projeté en 3D dans le repère de la pièce (mm) et
+// tourne avec elle. Trois effets très faibles : nuance de teinte et de brillance sur quelques centimètres, grain de rugosité, et « peau d'orange »
+// du vernis (relief de quelques microns, éteint quand il devient plus fin qu'un pixel pour ne pas scintiller). GRAIN_K règle le tout.
+// g : { c : teinte, r : rugosité, h : relief (mm), p : période du relief (mm), e : étirement par axe (métal brossé) }
+const GRAIN_K = { value: 1 };
+const GRAIN = {
+  peinture: { c: 0.07, r: 0.11, h: 0.022, p: 3.2, e: [1, 1, 1] },
+  fonte: { c: 0.1, r: 0.16, h: 0.05, p: 2.2, e: [1, 1, 1] },
+  brosse: { c: 0.05, r: 0.2, h: 0.006, p: 1.6, e: [0.04, 1, 1] },
+};
+function grainer(m, type) {
+  if (T.renderer && !T.renderer.capabilities.isWebGL2) return;                // dérivées d'écran : WebGL 2
+  const g = GRAIN[type], avant = m.onBeforeCompile, cle = m.userData.cle = (m.userData.cle || '') + '|grain';
+  m.userData.grain = type;
+  m.onBeforeCompile = (sh, r) => {
+    if (avant) avant.call(m, sh, r);
+    Object.assign(sh.uniforms, { grainK: GRAIN_K, grainA: { value: new THREE.Vector4(g.c, g.r, g.h, g.p) }, grainE: { value: new THREE.Vector3(...g.e) } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGrain;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGrain = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vGrain; uniform float grainK; uniform vec4 grainA; uniform vec3 grainE;
+      float grH(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+      float grN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(grH(i), grH(i + vec3(1,0,0)), f.x), mix(grH(i + vec3(0,1,0)), grH(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(grH(i + vec3(0,0,1)), grH(i + vec3(1,0,1)), f.x), mix(grH(i + vec3(0,1,1)), grH(i + vec3(1,1,1)), f.x), f.y), f.z); }
+      vec3 grPerturbe(vec3 n, float h) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), a = cross(sy, n), b = cross(n, sx);
+        float det = dot(sx, a); return normalize(abs(det) * n - sign(det) * (dFdx(h) * a + dFdy(h) * b)); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 grP = vGrain * grainE;
+      float grLent = grN(grP / 47.0) * 0.65 + grN(grP / 13.0 + 7.3) * 0.35 - 0.5;
+      float grNet = 1.0 - smoothstep(0.25, 0.8, length(fwidth(grP)) / grainA.w);
+      diffuseColor.rgb *= 1.0 + grainK * grainA.x * grLent;`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      roughnessFactor = clamp(roughnessFactor + grainK * grainA.y * (grLent + grNet * (grN(grP / 1.3) - 0.5)), 0.04, 1.0);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      float grRelief = grainK * grainA.z * grNet * grN(grP / grainA.w);
+      normal = grPerturbe(normal, grRelief);`)
+      .replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
+      #ifdef CLEARCOAT
+        clearcoatNormal = grPerturbe(clearcoatNormal, grRelief * 0.8);
+      #endif`);
+  };
+  m.customProgramCacheKey = () => cle;
+}
+// Matières des modèles réalistes qui portent des micro-défauts
+const GLB_GRAIN = { jaune_fanuc: 'peinture', noir_marquage: 'peinture', noir_moteur: 'peinture', noir_mat: 'peinture', gris_fonte: 'fonte' };
 // Marquage peint (matériau « decal|texte|couleur|largeur x hauteur ») : texte blanc sur fond transparent, teinté par la couleur du matériau.
 // La texture a les proportions du rectangle du marquage (ses coordonnées de texture couvrent ce rectangle) ; bords transparents.
 // « @plaque:<robot> » : la case de ce robot dans la texture des plaques constructeur ; « @danger » : le triangle « attention » (10_halle.js).
@@ -282,6 +327,7 @@ function glbInit() {
     glbFinish(mat);
     if (c[3] < 1) { mat.userData.o0 = c[3]; mat.transparent = true; mat.opacity = c[3]; mat.depthWrite = false; }
     const d = mat.clone(); d.userData = Object.assign({}, mat.userData); GLB.dim.set(mat, d); glbAO(mat); glbAO(d);   // double atténué : projecteur des leçons
+    if (GLB_GRAIN[name]) { grainer(mat, GLB_GRAIN[name]); grainer(d, GLB_GRAIN[name]); }
     return mat;
   });
   J.scenes[0].nodes.forEach(r => {
@@ -1140,6 +1186,8 @@ function init3D() {
   Object.assign(M, { gaine: phys('#2B2F35', 0.6, 0, 0.15), gaineG: phys('#6A727C', 0.55, 0, 0.1), tuyau: phys('#2E6FD6', 0.32, 0, 0.6), pile: phys('#24324D', 0.42, 0.1, 0.5), laiton: phys('#C9A452', 0.32, 1, 0) });
   // Doubles atténués (projecteur des leçons) : mêmes clés que M
   const MD = Object.fromEntries(Object.keys(M).map(k => [k, M[k].clone()])); Object.keys(M).forEach(k => { MD[k].userData.o0 = M[k].userData.o0; });
+  // Micro-défauts des carters et des pièces usinées dessinés en code (2R, Delta, rehausse du SCARA, équerre du 3R)
+  [['shell', 'peinture'], ['dark', 'peinture'], ['accent', 'fonte'], ['alu', 'brosse']].forEach(([k, t]) => { grainer(M[k], t); grainer(MD[k], t); });
   T.inner = { motor: new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.2 }), gear: new THREE.MeshStandardMaterial({ color: col('#E6EAEF'), roughness: 0.35, metalness: 0.75 }) };
   T.rangeMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
   T.stopMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.75, toneMapped: false });
