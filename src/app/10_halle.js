@@ -381,44 +381,49 @@ function opStep(now) {
 }
 
 // ---------- Ateliers : machines qui bougent pendant le cycle ----------
-// Convoyeurs : ils tournent pendant le programme. Au lancement, la bande amène les produits à leur poste (ils glissent avec elle), puis s'arrête tant qu'un produit
-// attend au poste de prise (cellule photoélectrique) ; vide, elle tourne en continu. Presse : le coulisseau descend sur le flan posé, bras sorti (rideau lumineux).
+// Convoyeurs : à l'ouverture de l'atelier (et quand on remet les pièces), la bande amène les produits à leur poste (ils glissent avec elle), puis s'arrête tant
+// qu'un produit attend au poste de prise (cellule photoélectrique) ; vide, elle tourne en continu pendant le programme. Presse : le coulisseau descend sur le flan posé, bras sorti (rideau lumineux).
 // Tour : porte fermée et broche en rotation quand la pièce brute est serrée et le bras sorti ; la porte se rouvre à la fin de l'usinage ou si le bras revient.
+// Arrêt d'urgence : tout se fige (la broche finit de tourner). Mouvement réduit : pas de défilement ni de course, les états changent d'un coup.
 function wkAnim(R, W, F, q) {
   const A = W.g && W.g.userData; if (!A || !(A.belts || A.press || A.lathe)) return null;
-  const now = performance.now(), dt = Math.min(0.1, T.dt / 1000), run = !!(playing && playing.R === R && playing.prog); let gl = null;
+  const dt = Math.min(0.1, T.dt / 1000) || 0, calme = CALM.matches, arret = !!R.estop, dtm = arret ? 0 : dt, run = !!(playing && playing.R === R && playing.prog); let gl = null;
   if (A.belts) {
-    if (run && A.runT0 !== playing.t0) { A.runT0 = playing.t0; const L = playing.trace.law, ev = (L.events || []).find(e => e.grip), tg = ev ? ev.t / L.T * playing.dur : Infinity; A.glide = { t0: now, dur: Math.max(200, Math.min(900, 0.7 * tg)) }; A.belts.forEach(B => { B.ge = 0; }); }
-    if (!run) A.glide = null;
+    if (A.arrivee !== W.objs) { A.arrivee = W.objs; A.glide = calme ? null : { t: 0, dur: 0.9 }; A.belts.forEach(B => { B.ge = 0; }); }      // pièces neuves : elles arrivent
+    const p = A.glide ? Math.min(1, A.glide.t / A.glide.dur) : 1;
     A.belts.forEach(B => {
       const on = []; W.objs.forEach((o, i) => { if (!o.held && Math.abs(o.z - B.zt) < 1 && o.x > B.x0 && o.x < B.x1 && o.y > B.y0 && o.y < B.y1) on.push(i); });
       let ds = 0;
       if (A.glide && on.length) {
         const D = Math.min(150, ...on.map(i => B.along ? W.objs[i].x - B.x0 - 40 : W.objs[i].y - B.y0 - 30));
-        if (D > 30) { const p = Math.min(1, (now - A.glide.t0) / A.glide.dur), e = 1 - Math.pow(1 - p, 3), off = -D * (1 - e); ds = D * e - B.ge; B.ge = D * e; if (p < 1) gl = { dx: B.along ? off : 0, dy: B.along ? 0 : off, set: new Set(on) }; }
+        if (D > 30) { const e = 1 - Math.pow(1 - p, 3), off = -D * (1 - e); ds = D * e - B.ge; B.ge = D * e; if (p < 1) gl = { dx: B.along ? off : 0, dy: B.along ? 0 : off, set: new Set(on) }; }
       }
-      B.v += ((run && !on.length ? 1 : 0) - B.v) * Math.min(1, dt * 4); ds += B.v * 160 * dt; B.s += ds;
-      B.tex.offset.x = -((B.s / 160) % 1); B.rolls.forEach(m => { if (B.along) m.rotation.y = B.s / 12; else m.rotation.x = B.s / 12; });
+      B.v = arret || calme ? 0 : rampe(B.v, run && !on.length ? 1 : 0, dt, 0.4, 0.4); ds += B.v * 160 * dt; B.s += ds;
+      if (ds) T.busy = true;
+      B.tex.offset.x = -((B.s / 160) % 1); B.rolls.forEach(m => { const a = B.s / m.userData.r; if (B.along) m.rotation.y = a; else m.rotation.x = -a; });
     });
+    if (A.glide) { if (p >= 1) A.glide = null; else if (!arret) { A.glide.t += dt; T.busy = true; } }
   }
   if (A.press) {
     const P = A.press, b = W.objs.find(o => o.kind === 'blank'), onDie = !!b && !b.held && b.z === 12 && Math.hypot(b.x - PRESS.die[0], b.y - PRESS.die[1]) < 30;
     const clear = armSegs(R, q).every(s => segRect(s.a[0], s.a[1], s.b[0], s.b[1], [236, 424, -64, 174]) > s.r + 4), key = onDie ? b.x.toFixed(1) + ',' + b.y.toFixed(1) : null;
     if (!onDie) P.key = null;
-    if (!P.ph && onDie && clear && key !== P.key) { P.ph = 1; P.t = 0; P.key = key; }
-    if (P.ph) { P.t += dt; if (!clear) P.ph = 3; }
+    if (A.rideau) A.rideau.color.copy(A.rideau.emissive.copy(clear ? T.colLibre || (T.colLibre = col('#3BE37A')) : T.colBad));
+    if (!P.ph && onDie && clear && key !== P.key && !arret && !calme) { P.ph = 1; P.t = 0; P.key = key; }
+    if (P.ph && !arret) { P.t += dt; if (!clear) P.ph = 3; T.busy = true; }
     if (P.ph === 1) { P.u = Math.min(1, (P.t / 0.55) ** 2); if (P.t >= 0.55) { P.ph = 2; P.t = 0; } }
     else if (P.ph === 2) { P.u = 1; if (P.t >= 0.25) P.ph = 3; }
-    else if (P.ph === 3) { P.u = Math.max(0, P.u - dt / 0.6); if (!P.u) P.ph = 0; }
+    else if (P.ph === 3) { P.u = Math.max(0, P.u - dtm / 0.6); if (!P.u) P.ph = 0; }
     P.ram.position.z = -P.travel * P.u; P.rod.position.z = P.top - P.travel * P.u; P.rod.scale.z = 410 - P.rod.position.z;
   }
   if (A.lathe) {
     const L = A.lathe, fin = W.objs[0], raw = W.objs[1], Tp = toolPose(R, q), Fr = R.frames(q);
     const out = !!Tp && Tp.p[1] < 320 && Fr.wr[1] < 300 && Fr.el[1] < 300 && !W.objs.some(o => o.held), ready = raw.holder === 'le mandrin' && fin.holder !== 'le mandrin';
     if (!ready) L.done = false;
-    const close = ready && out && !L.done; L.s = clamp(L.s + (close ? dt : -dt) / 0.9, 0, 1); L.t = close && L.s >= 1 ? L.t + dt : 0;
-    const cut = L.t > 0.25 && L.t < 3.6; if (L.t >= 3.6) L.done = true;
-    L.w += ((cut ? 1 : 0) - L.w) * Math.min(1, dt * 2.2); L.spin.rotation.y += L.w * dt * 42;
+    const close = ready && out && !L.done, s0 = L.s; L.s = arret ? L.s : calme ? +close : rampe(L.s, +close, dt, 0.9, 0.9); L.t = close && L.s >= 1 ? L.t + dtm : 0;
+    const cut = !arret && L.t > 0.25 && L.t < 3.6; if (L.t >= 3.6) L.done = true;
+    L.w = calme ? 0 : rampe(L.w, +cut, dt, 0.8, 1.2); L.spin.rotation.y += L.w * dt * 24;          // 24 rad/s : au-delà, le mandrin à trois mors semblerait reculer
+    if (L.s !== s0 || L.w > 0 || (!arret && L.t > 0 && L.t < 3.6)) T.busy = true;
     L.door.position.x = 246 * L.s * L.s * (3 - 2 * L.s); L.lamp.emissiveIntensity = cut ? 1.6 : 0.05;
   }
   return gl;

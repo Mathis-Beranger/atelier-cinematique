@@ -64,10 +64,12 @@ function pxDoseur(A, x, y, o = {}) {
 }
 // Barrière immatérielle : deux colonnes jaunes (émetteur, récepteur) face à face, fenêtre optique, voyants
 function pxBarriere(A, pa, pb, h) {
+  const leds = ['#F5A524', '#3BE37A'].map(c => pxLed(c, 1.1));                      // émetteur, récepteur
   [pa, pb].forEach((p, k) => { const s = k ? -1 : 1;
     A(pxBox(12, 14, h, pxm('paintY'), p[0], p[1], h / 2, 2.5)); A(pxBox(5, 1.2, h - 30, pxm('hole'), p[0], p[1] + s * 6.6, h / 2, 0.3), false);
     A(pxBox(16, 18, 6, pxm('abs'), p[0], p[1], 3, 1.5)); A(pxBox(13, 15, 5, pxm('abs'), p[0], p[1], h + 1, 1.5));
-    A(pxBox(0.8, 3, 3, pxLed(k ? '#3BE37A' : '#F5A524', 1.1), p[0] - 6.2, p[1], h - 10, 0.3), false); });
+    A(pxBox(0.8, 3, 3, leds[k], p[0] - 6.2, p[1], h - 10, 0.3), false); });
+  return leds[1];
 }
 // Écran d'un pupitre de machine (texture émissive)
 function pxEcran(key, w, h, draw) { const t = pxTex(key, w, h, draw), m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.25 }); m.emissive = col('#FFFFFF'); m.emissiveMap = t; m.emissiveIntensity = 0.6; return m; }
@@ -106,7 +108,7 @@ POSTES.presse = function (c, g) {
   pxOmbres(ram);
   const rod = at(cyl('z', 13, 1, pxm('chrome'), { f: 0.3 }), 330, 52, 272); rod.scale.z = 138; rod.castShadow = true; g.add(rod);
   g.userData.press = { ram, rod, top: 272, travel: 218, u: 0, ph: 0, t: 0, key: null };
-  pxBarriere(A, [231, -73], [231, 183], 200); c.seg([231, -68, 150], [231, 178, 150]);
+  g.userData.rideau = pxBarriere(A, [231, -73], [231, 183], 200); c.seg([231, -68, 150], [231, 178, 150]);
   // Magasin de flans : semelle, quatre guides ; bac de sortie
   A(pxPl([80, 160, 230, 290, 0, 20], pxm('aluD'), { r: 4, b: 1 })); [[84, 234], [156, 234], [84, 286], [156, 286]].forEach(([x, y]) => A(at(pxRev([[2.4, 20], [2.4, 40, 1]], pxm('chrome'), { f: 0.3, seg: 12 }), x, y, 0)));
   c.tag(120, 302, 22, 'flans'); pxBac(A, 0, 120, -310, -190, 14, 3, 'paintG'); c.tag(60, -322, 16, 'sortie'); c.tag(330, 178, 424, 'presse');

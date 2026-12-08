@@ -1987,10 +1987,11 @@ function wkCtx(R, g) {
         add(at(cyl(ax, 6, 3, lens, { f: 0.6 }), ...A(a, b0 - 8), zt + 30)); rb(5, 5, 2, led, a + 7, b0 - 17, zt + 43, false);
         rb(30, 3, 30, refl, a, b1 + 4, zt + 25); rb(30, 8, 4, slot, a, b1 + 4, zt + 8);
       }
-      if (rollers) for (let u = (along ? x0 : y0) + 25; u < (along ? x1 : y1) - 10; u += 50) { const m = along ? at(cyl('y', 9, y1 - y0, roll, { c: 1, f: 1 }), u, (y0 + y1) / 2, zt - 4) : at(cyl('x', 9, x1 - x0, roll, { c: 1, f: 1 }), (x0 + x1) / 2, u, zt - 4); B.rolls.push(add(m, false)); }
+      if (rollers) for (let u = (along ? x0 : y0) + 25; u < (along ? x1 : y1) - 10; u += 50) { const m = along ? at(cyl('y', 9, y1 - y0, roll, { c: 1, f: 1 }), u, (y0 + y1) / 2, zt - 4) : at(cyl('x', 9, x1 - x0, roll, { c: 1, f: 1 }), (x0 + x1) / 2, u, zt - 4); m.userData.r = 9; B.rolls.push(add(m, false)); }
       // Tambours aux deux bouts (la bande s'y enroule), motoréducteur, guides latéraux
       const drum = wkMat(COL.steel, { r: 0.35, m: 0.85 }), mot = wkMat('#2F5D9A', { r: 0.45, m: 0.4 }), gd = wkMat('#E0E3E7', { r: 0.4, m: 0.5 }), wd = along ? y1 - y0 : x1 - x0;
       [along ? x0 : y0, along ? x1 : y1].forEach(u => B.rolls.push(add(along ? at(cyl('y', 16, wd, roll, { c: 1, f: 2 }), u, (y0 + y1) / 2, zt - 16) : at(cyl('x', 16, wd, roll, { c: 1, f: 2 }), (x0 + x1) / 2, u, zt - 16), false)));
+      B.rolls.forEach(m => { m.userData.r = m.userData.r || 16; });
       wkGearMotor(add, along, x1, y1, zt, mot);
       if (along) { bx(x0, x1, y0 + 2, y0 + 6, zt + 6, zt + 20, gd, false); bx(x0, x1, y1 - 6, y1 - 2, zt + 6, zt + 20, gd, false); }
       else { bx(x0 + 2, x0 + 6, y0, y1, zt + 6, zt + 20, gd, false); bx(x1 - 6, x1 - 2, y0, y1, zt + 6, zt + 20, gd, false); }
