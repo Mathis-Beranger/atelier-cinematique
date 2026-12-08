@@ -76,6 +76,40 @@ class Geometrie(unittest.TestCase):
         r = A.analyser(ecrire_glb(self.f, [(CUBE_P, CUBE_F, None, None, 1)]))
         self.assertEqual((r['triangles'], r['primitives_non_triangles'], r['dims']), (0, 1, [0.0, 0.0, 0.0]))
 
+    def test_CompteEtOrienteLaBande_QuandMode5(self):
+        P = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 2, 0]], np.float32)
+        r = A.analyser(ecrire_glb(self.f, [(P, None, None, None, 5)]))
+        # 3 triangles coplanaires : si l'ordre des triangles impairs n'était pas inversé, leurs normales s'opposeraient
+        self.assertEqual((r['triangles'], r['primitives_non_triangles'], r['aretes_vives_pct']), (3, 0, 0.0))
+        self.assertAlmostEqual(r['surface'], 1.5, places=5)
+
+    def test_CompteLaBandeIndexee_QuandMode5AvecIndices(self):
+        r = A.analyser(ecrire_glb(self.f, [(CUBE_P, np.array([0, 1, 2, 3, 6, 7], np.uint16), None, None, 5)]))
+        self.assertEqual(r['triangles'], 4)
+
+    def test_CompteEtOrienteLEventail_QuandMode6(self):
+        P = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [-1, 1, 0]], np.float32)
+        r = A.analyser(ecrire_glb(self.f, [(P, None, None, None, 6)]))
+        self.assertEqual((r['triangles'], r['aretes_vives_pct']), (3, 0.0))
+        self.assertAlmostEqual(r['surface'], 1.5, places=5)
+
+    def test_AucunTriangle_QuandBandeOuEventailDeDeuxSommets(self):
+        for mode in (5, 6):
+            with self.subTest(mode=mode):
+                r = A.analyser(ecrire_glb(self.f, [(CUBE_P[:2], None, None, None, mode)]))
+                self.assertEqual(r['triangles'], 0)
+
+    def test_LeveUneErreur_QuandCycleIndirectDeNoeuds(self):
+        noeuds = [{'children': [1]}, {'mesh': 0, 'children': [0]}]
+        with self.assertRaisesRegex(ValueError, 'cyclique'):
+            A.analyser(ecrire_glb(self.f, [(CUBE_P, CUBE_F, None, None, 4)], noeuds=noeuds, racines=[0]))
+
+    def test_CompteDeuxFois_QuandEnfantPartageSansCycle(self):
+        # deux parents pour un même nœud : hors norme glTF mais pas un cycle, mesuré comme deux instances
+        noeuds = [{'children': [2]}, {'children': [2]}, {'mesh': 0}]
+        r = A.analyser(ecrire_glb(self.f, [(CUBE_P, CUBE_F, None, None, 4)], noeuds=noeuds, racines=[0, 1]))
+        self.assertEqual(r['triangles'], 24)
+
     def test_DetailleParRacine_QuandPlusieursModeles(self):
         noeuds = [{'name': 'r6', 'children': [1]}, {'mesh': 0}, {'name': 'hd', 'mesh': 0}]
         r = A.analyser(ecrire_glb(self.f, [(CUBE_P, CUBE_F, None, None, 4)], noeuds=noeuds, racines=[0, 2]), par_racine=True)

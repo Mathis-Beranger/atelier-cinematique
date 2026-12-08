@@ -17,7 +17,7 @@ from glbio import charger
 
 ICI = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))           # racine du projet
 DOSSIERS = ('glb', 'glb_realiste', 'glb_atelier')
-VERSION = 2                                                          # à augmenter quand une mesure change : tout est refait
+VERSION = 3                                                          # à augmenter quand une mesure change : tout est refait
 DEBUT, FIN = '<!-- annexe:debut (écrite par outils/modeles/auditer_modeles.py) -->', '<!-- annexe:fin -->'
 
 _DT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
@@ -63,17 +63,22 @@ def matrice(n):
 
 
 def instances(j):
-    """[(nom de la racine, index de maillage, matrice monde)] de la scène."""
+    """[(nom de la racine, index de maillage, matrice monde)] de la scène. Un nœud qui est son propre ancêtre (cycle,
+    interdit par glTF) lève ValueError au lieu de faire tourner le parcours sans fin."""
     noeuds = j.get('nodes', [])
     scenes = j.get('scenes') or [{'nodes': list(range(len(noeuds)))}]
-    out, pile = [], [(r, np.eye(4), noeuds[r].get('name', f'n{r}')) for r in scenes[j.get('scene', 0)].get('nodes', [])]
+    out, pile = [], [(r, np.eye(4), noeuds[r].get('name', f'n{r}'), frozenset())
+                     for r in scenes[j.get('scene', 0)].get('nodes', [])]
     while pile:
-        i, P, racine = pile.pop()
+        i, P, racine, ancetres = pile.pop()
+        if i in ancetres:
+            raise ValueError(f'nœud {i} parmi ses propres ancêtres : hiérarchie cyclique')
         n = noeuds[i]
         W = P @ matrice(n)
         if 'mesh' in n:
             out.append((racine, n['mesh'], W))
-        pile += [(c, W, racine) for c in n.get('children', [])]
+        ancetres = ancetres | {i}
+        pile += [(c, W, racine, ancetres) for c in n.get('children', [])]
     return out
 
 
@@ -119,6 +124,18 @@ def aretes(P, F, N):
         seuil = np.cos(np.radians(3))                              # 3° : au-delà du bruit des normales sur int8
         dur = courbe & (((u[a[h1]] * u[a[h2]]).sum(1) < seuil) | ((u[b[h1]] * u[b[h2]]).sum(1) < seuil))
     return np.array([len(h1), int((ang >= 59.9).sum()), int(courbe.sum()), int(dur.sum())], np.int64)
+
+
+def triangles(idx, mode):
+    """Liste de triangles (n, 3) d'une primitive glTF : 4 liste, 5 bande, 6 éventail. Dans une bande, un triangle sur
+    deux est retourné pour garder la même orientation que ses voisins (spécification glTF 2.0, § 3.7.2.1)."""
+    k = np.arange(max(len(idx) - 2, 0))
+    if mode == 5:
+        impair = (k % 2).astype(bool)
+        return np.stack([idx[np.where(impair, k + 1, k)], idx[np.where(impair, k, k + 1)], idx[k + 2]], 1)
+    if mode == 6:
+        return np.stack([np.full(len(k), idx[0] if len(idx) else 0), idx[k + 1], idx[k + 2]], 1)
+    return idx[:len(idx) // 3 * 3].reshape(-1, 3)
 
 
 def pct(n, d):
@@ -194,14 +211,15 @@ def analyser(chemin, par_racine=False, unite=None):
     for racine, im, W in instances(j):
         n_inst += 1
         for k, p in enumerate(j['meshes'][im]['primitives']):
-            if p.get('mode', 4) != 4:
+            mode = p.get('mode', 4)
+            if mode not in (4, 5, 6):                                # points et lignes
                 lignes += 1
                 continue
             att = p['attributes']
             if (im, k) not in cache:
                 P = accesseur(j, b, att['POSITION']).astype(float)
                 F = accesseur(j, b, p['indices']).astype(np.int64).ravel() if 'indices' in p else np.arange(len(P))
-                F = F[:len(F) // 3 * 3].reshape(-1, 3)
+                F = triangles(F, mode)
                 N = accesseur(j, b, att['NORMAL']).astype(float) if 'NORMAL' in att else None
                 if not np.isfinite(P).all():
                     raise ValueError('positions non finies (NaN ou infini)')
