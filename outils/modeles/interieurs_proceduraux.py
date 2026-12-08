@@ -18,13 +18,13 @@ TAU = 2 * math.pi
 MAT = {
     'alu':      ('#A7AFB8', 0.75, 0.40, 1), 'alu_noir': ('#34393F', 0.55, 0.45, 1), 'fonte': ('#5E646B', 0.6, 0.6, 1),
     'acier':    ('#C3C8CE', 0.95, 0.25, 1), 'acier_sombre': ('#7C838B', 0.9, 0.35, 1), 'bleui': ('#3D4F66', 0.85, 0.35, 1),
-    'cuivre':   ('#B8733A', 0.95, 0.30, 1), 'toles': ('#4D545C', 0.7, 0.5, 1), 'aimant_n': ('#B5524A', 0.6, 0.4, 1),
+    'cuivre':   ('#B8733A', 0.95, 0.30, 1), 'toles': ('#7A838D', 0.6, 0.45, 1), 'aimant_n': ('#B5524A', 0.6, 0.4, 1),
     'aimant_s': ('#4A6FA8', 0.6, 0.4, 1), 'friction': ('#54483C', 0.0, 0.92, 1), 'pcb': ('#2E7D4F', 0.1, 0.6, 1),
     'puce': ('#1E2226', 0.2, 0.5, 1), 'verre': ('#BFD8EA', 0.1, 0.05, 0.45), 'laiton': ('#C9A24A', 0.9, 0.3, 1),
     'courroie': ('#22262B', 0.0, 0.8, 1), 'carbone': ('#1C1F23', 0.3, 0.35, 1), 'ressort': ('#9AA2AA', 0.9, 0.3, 1),
     'graisse': ('#C9B15A', 0.0, 0.6, 1), 'plastique': ('#E4E1DA', 0.0, 0.6, 1), 'orange': ('#D9621A', 0.2, 0.5, 1),
     'peinture_noire': ('#1E2125', 0.1, 0.48, 1), 'alu_brut': ('#B9BEC4', 0.8, 0.34, 1), 'caoutchouc': ('#1A1B1D', 0.0, 0.7, 1),
-    'acier_rectifie': ('#D3D8DE', 1.0, 0.16, 1), 'cuivre_emaille': ('#A4562A', 0.85, 0.22, 1), 'acier_phosphate': ('#6B7480', 0.75, 0.46, 1),
+    'acier_rectifie': ('#D3D8DE', 1.0, 0.16, 1), 'cuivre_emaille': ('#D07A3C', 0.75, 0.28, 1), 'acier_phosphate': ('#8A939E', 0.65, 0.45, 1),
     'del': ('#E9D3B0', 0.0, 0.25, 1),'polyamide': ('#C8BE9C', 0.0, 0.55, 1),      # lentille de la DEL du codeur ; cage et croisillon d'Oldham en polymère
 }
 
@@ -341,7 +341,7 @@ def harmonic(A, parent='racine', T=None, nom='hd', Zc=62, m=0.8):
     A.add(A.ext(ell(ap + 0.5, bp + 0.5).difference(ell(ap - 0.5, bp - 0.5)).difference(alveoles), 3.3, 3.4), 'polyamide', 'roulement_souple_cage', wg, role='roulement souple : cage (tient l’écart entre les billes)')
     ac, bc = a - 0.9 - 2 * rb - 0.8, b - 0.9 - 2 * rb - 0.8             # la came, sous la bague intérieure de 0,8 mm
     A.add(A.ext(ell(ac + 0.8, bc + 0.8).difference(ell(ac, bc)), 1.5, 7), 'acier', 'roulement_souple_bague', wg, role='roulement souple : bague intérieure mince (frettée sur la came)')
-    A.add(A.ext(ell(ac, bc).difference(disc(9.4)).difference(box(-2.2, -12.6, 2.2, 12.6)), 1.5, 7), 'acier_sombre', 'came_elliptique', wg, role='came elliptique du générateur d’onde (deux rainures pour le croisillon d’Oldham)')
+    A.add(A.ext(ell(ac, bc).difference(disc(9.4)).difference(box(-2.2, -12.6, 2.2, 12.6)), 1.5, 7), 'acier_phosphate', 'came_elliptique', wg, role='came elliptique du générateur d’onde (deux rainures pour le croisillon d’Oldham)')
     croisillon = ring(6.3, 9.2).union(box(-2, -12.4, 2, 12.4).difference(disc(6.3))).difference(box(-8.4, -1.7, 8.4, 1.7))
     A.add(A.ext(croisillon, 2, 4.6), 'polyamide', 'oldham', wg, role='accouplement d’Oldham : croisillon flottant entre le moyeu et la came')
     moyeu = [A.tube(4, 6.1, -6, 7, False, 48), A.ext(box(-8.2, -1.55, 8.2, 1.55).difference(disc(5)), 2, 4.6)]
@@ -403,11 +403,11 @@ def rv(A, parent='racine', T=None, nom='rv', Np=40, R=60.0, rp=3.0, e=1.3):
         roue = affinity.translate(roues[k], -rcrank * math.cos(t), -rcrank * math.sin(t))
         A.add(A.ext(roue.difference(disc(5)), -12, 7),'acier', 'roue_1er_etage', vg, role=f'roue de {Zp} dents (1er étage)')
     # Porte-satellites (sortie) : deux plateaux reliés par 3 colonnes qui traversent les disques
-    A.add(A.ext(disc(R - 4).difference(unary_union([Point(rcrank * math.cos(k * TAU / 3), rcrank * math.sin(k * TAU / 3)).buffer(5.5) for k in range(3)] + [disc(12)])), -3, 6, False), 'bleui', 'plateau_avant', so, role='porte-satellites : plateau côté entrée')
-    A.add(A.ext(disc(R - 4).difference(unary_union([Point(rcrank * math.cos(k * TAU / 3), rcrank * math.sin(k * TAU / 3)).buffer(5.5) for k in range(3)] + [disc(10)])), 29, 8, True), 'bleui', 'plateau_sortie', so, role='porte-satellites : plateau de sortie (on y fixe le bras)')
+    A.add(A.ext(disc(R - 4).difference(unary_union([Point(rcrank * math.cos(k * TAU / 3), rcrank * math.sin(k * TAU / 3)).buffer(5.5) for k in range(3)] + [disc(12)])), -3, 6, False), 'acier_phosphate', 'plateau_avant', so, role='porte-satellites : plateau côté entrée')
+    A.add(A.ext(disc(R - 4).difference(unary_union([Point(rcrank * math.cos(k * TAU / 3), rcrank * math.sin(k * TAU / 3)).buffer(5.5) for k in range(3)] + [disc(10)])), 29, 8, True), 'acier_phosphate', 'plateau_sortie', so, role='porte-satellites : plateau de sortie (on y fixe le bras)')
     for k in range(3):
         t = k * TAU / 3 + TAU / 6
-        A.add(trimesh.creation.cylinder(9.5, 26, sections=32).apply_translation([rcrank * math.cos(t), rcrank * math.sin(t), 16]), 'bleui', 'colonne', so, role='colonne du porte-satellites')
+        A.add(trimesh.creation.cylinder(9.5, 26, sections=32).apply_translation([rcrank * math.cos(t), rcrank * math.sin(t), 16]), 'acier_phosphate', 'colonne', so, role='colonne du porte-satellites')
     roulement(A, 'roulement_principal_avant', bo, R - 5, R + 1.5, -3, 6, True, 'roulement principal à contact oblique')
     roulement(A, 'roulement_principal_arriere', bo, R - 5, R + 1.5, 30, 6, True, 'roulement principal à contact oblique')
     # Entrée : arbre et pignon soleil
