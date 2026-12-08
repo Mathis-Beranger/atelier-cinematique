@@ -384,7 +384,7 @@ def rv(A, parent='racine', T=None, nom='rv', Np=40, R=60.0, rp=3.0, e=1.3):
     A.add(A.ext(ring(R + 8, R + 22), 12, 8, True), 'fonte', 'bride_boitier', bo, role='bride de fixation du boîtier')
     for k in range(Np):
         t = k * TAU / Np
-        A.add(trimesh.creation.cylinder(rp, 30, sections=16).apply_translation([R * math.cos(t), R * math.sin(t), 17]), 'acier', 'broche', bo, role=f'broches ({Np}) : dents de la couronne')
+        A.add(A.rev([(0, 2), (rp - 0.6, 2), (rp, 2.6), (rp, 31.4), (rp - 0.6, 32), (0, 32)], False, 16).apply_translation([R * math.cos(t), R * math.sin(t), 0]), 'acier_rectifie', 'broche', bo, role=f'broches ({Np}) : dents de la couronne')
     # Disques cycloïdaux : Np − 1 lobes, décalés de +e et −e
     cyc = cycloide(Np, R, rp, e)
     for i, (z0, s) in enumerate(((4, 1), (18, -1))):
@@ -573,7 +573,14 @@ def articulation_cobot(A, parent='racine', nom='cobot'):
     # Harmonic Drive à l'avant et sortie
     harmonic(A, g, tr([0, 0, -30]) @ rot(math.pi, [1, 0, 0]) @ tr([0, 0, -14]), nom + '_hd', Zc=82, m=0.7)
     s = A.groupe(nom + '_sortie', g, role='bride de sortie (vitesse divisée par le rapport du Harmonic Drive)')
-    A.add(A.tube(9, 40, -52, -44, True), 'alu', 'bride_sortie', s, role='bride de sortie')
+    A.add(A.tube(9, 40, -68, -60, True), 'alu', 'bride_sortie', s, role='bride de sortie')
+    # Capteur de couple à rayons : moyeu vissé à la sortie du réducteur, jante vissée à la bride ; les quatre rayons fléchissent sous le
+    # couple et des jauges de contrainte collées sur leur face mesurent cette flexion (pont de Wheatstone)
+    rayons = [affinity.rotate(box(17, -2.6, 33, 2.6), k * 90 + 45, origin=(0, 0)) for k in range(4)]
+    A.add(A.ext(unary_union([ring(9, 18), ring(32, 40)] + rayons), -60, 5, True), 'acier_rectifie', 'capteur_couple_flexion', s, role='capteur de couple : corps d’épreuve (moyeu, quatre rayons, jante)')
+    for k in range(4):
+        jauge = affinity.rotate(box(22, -1.8, 28, 1.8), k * 90 + 45, origin=(0, 0))
+        A.add(A.ext(jauge, -55, 0.25), 'laiton', 'capteur_couple_jauge', s, role='capteur de couple : jauge de contrainte collée sur un rayon')
     A.add(A.tube(30, 31, -43, -42.2), 'verre', 'codeur_sortie_anneau', s, role='codeur de sortie (absolu, mesure la position réelle après le réducteur)')
     A.add(A.ext(box(30, -4, 38, 4), -42, 4), 'puce', 'codeur_sortie_tete', g, role='codeur de sortie : tête de lecture')
     roulement(A, 'roulement_rouleaux_croises', g, 33, 40.5, -44, 8, True, 'roulement à rouleaux croisés (porte les efforts du bras)')

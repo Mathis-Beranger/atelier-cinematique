@@ -23,6 +23,32 @@ function inspGearG(r1, r2, h, n, depth) {
   }
   const ng = g.toNonIndexed(); ng.computeVertexNormals(); return ng;
 }
+// Courroie crantée de l'axe 6 (repère de l'avant-bras, plan y-z) : poulie de 16 dents sur le moteur, de 24 dents sur l'arbre, courroie à
+// crans de même pas. Les deux poulies tournent avec l'axe 6 : la motrice à la vitesse du rotor, l'autre à 16/24 de celle-ci.
+function courroie6G() {
+  const r1 = 9.6, r2 = 6.4, C = 28, g = Math.acos((r1 - r2) / C), a1 = r1 * (2 * Math.PI - 2 * g), brin = C * Math.sin(g), a2 = r2 * 2 * g;
+  const L = a1 + a2 + 2 * brin, n = Math.round(L / (2 * Math.PI * r1 / 24)), pas = L / n;
+  const u = t => [Math.cos(t), Math.sin(t)], arc = (cy, r, t) => [[cy + r * Math.cos(t), r * Math.sin(t)], u(t)];
+  const droit = (cA, rA, cB, rB, t, f) => [[cA + rA * Math.cos(t) + f * (cB + rB * Math.cos(t) - cA - rA * Math.cos(t)), (rA + f * (rB - rA)) * Math.sin(t)], u(t)];
+  const point = s => s < a1 ? arc(0, r1, g + s / r1) : s < a1 + brin ? droit(0, r1, C, r2, -g, (s - a1) / brin)
+    : s < a1 + brin + a2 ? arc(C, r2, -g + (s - a1 - brin) / r2) : droit(C, r2, 0, r1, g, (s - a1 - brin - a2) / brin);
+  const dos = [], crans = [];
+  for (let i = 0; i < n * 8; i++) {
+    const [[y, z], [ny, nz]] = point(i * pas / 8), c = Math.min(1, Math.max(0, (0.3 - Math.abs((i / 8) % 1 - 0.5)) / 0.12)), h = 0.15 - 0.95 * c;
+    dos.push(new THREE.Vector2(y + 1.3 * ny, z + 1.3 * nz)); crans.push(new THREE.Vector2(y + h * ny, z + h * nz));
+  }
+  const forme = new THREE.Shape(dos); forme.holes.push(new THREE.Path(crans));
+  return new THREE.ExtrudeGeometry(forme, { depth: 5, bevelEnabled: false }).applyMatrix4(new THREE.Matrix4().makeBasis(V3(0, 1, 0), V3(0, 0, 1), V3(1, 0, 0))).translate(105.5, 0, 0);
+}
+function courroie6(K, M, J4, matiere) {
+  const k = K.insp ? 30 : 8;                                       // même rapport visuel que le rotor du servomoteur de l'axe 6
+  [[16, 6.4, 28, 1], [24, 9.6, 0, 16 / 24]].forEach(([n, r, y, i]) => {
+    const m = new THREE.Mesh(geo('courroie6-p' + n, () => inspGearG(r, r, 8, n, 1.2).rotateX(Math.PI / 2)), M.alu);      // axe de la poulie : z local
+    m.rotation.y = Math.PI / 2; m.position.set(104, y, 0); J4.add(fi(m, 'poulie_crantee'));
+    K.spin.push({ o: m, f: q => -k * i * q[5] * DEG });
+  });
+  J4.add(fi(new THREE.Mesh(geo('courroie6', courroie6G), matiere), 'courroie'));
+}
 function inspExtras6R(K, M, P) {
   const xm = INSP.xm || (INSP.xm = {}), mk = (k, c, r, m, cc = 0) => xm[k] || (xm[k] = new THREE.MeshPhysicalMaterial({ color: col(c), roughness: r, metalness: m, clearcoat: cc, envMap: T.envR, envMapIntensity: 0.85 }));
   const gris = mk('gris', '#5B626B', 0.55, 0, 0.1), bleu = mk('bleu', '#2E6FD6', 0.32, 0, 0.6), laiton = mk('laiton', '#C9A452', 0.32, 1), pile = mk('pile', '#24324D', 0.42, 0.1, 0.5), plast = mk('plast', '#3A3F46', 0.62, 0, 0.1);
@@ -48,11 +74,7 @@ function inspExtras6R(K, M, P) {
   run(P.j4, [[-15, 26, 44], [10, 20, 46], [42, 10, 50]]);
   // Poignet : moteur de l'axe 6 à côté de celui de l'axe 5, courroie, arbre, renvoi conique jusqu'à la bride
   organ(K, M, 'servo', P.j4, { s: [0.27, 0.27, 0.22], pos: [92, 28, 0], dir: [-1, 0, 0], i: 5, bornier: false });
-  const g16 = geo('insp-p16', () => inspGearG(6.4, 6.4, 8, 16, 1.2)), g24 = geo('insp-p24', () => inspGearG(9.6, 9.6, 8, 24, 1.2));
-  [[g16, 28], [g24, 0]].forEach(([g, y]) => { const m = new THREE.Mesh(g, M.alu); m.rotation.z = -Math.PI / 2; m.position.set(104, y, 0); P.j4.add(fi(m, 'poulie_crantee')); });
-  { const pts = [], c = [[28, 7.6, -Math.PI / 2], [0, 10.8, Math.PI / 2]];                // courroie : demi-tour autour de chaque poulie (plan x = 108)
-    c.forEach(([y0, r, f0]) => { for (let k = 0; k <= 16; k++) { const f = f0 + Math.PI * k / 16; pts.push(V3(108, y0 + r * Math.cos(f), r * Math.sin(f))); } });
-    P.j4.add(fi(new THREE.Mesh(geo('insp-belt6', () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 96, 1.3, 6, true)), M.rubber), 'courroie')); }
+  courroie6(K, M, P.j4, M.rubber);
   P.j4.add(fi(C('x', 4, 44, M.metal, 120, 0, 0, 0.8), 'arbre_j6'));
   // Renvoi conique : les trois cônes primitifs ont leur sommet au centre du poignet W ; dents de 18 à 27 mm de W le long de la génératrice
   const cone = (k, ra, rb, h, n) => geo(k, () => inspGearG(ra, rb, h, n, 1.3));

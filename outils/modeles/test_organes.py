@@ -174,5 +174,32 @@ class Courroies(unittest.TestCase):
         self.assertEqual(n, int(n))
 
 
+class BrochesEtCapteurDeCouple(unittest.TestCase):
+    def test_broches_chanfreinees_aux_deux_bouts(self):
+        p = pieces(ip.rv)
+        V = p['broche'].vertices                                              # broche 1 : sur le cercle de 60 mm, à l'angle 0
+        d = np.hypot(V[:, 0] - 60, V[:, 1])
+        self.assertAlmostEqual(d.max(), 3.0, delta=0.01)
+        self.assertAlmostEqual(np.ptp(V[:, 2]), 30, delta=0.01)
+        bouts = np.isclose(V[:, 2], V[:, 2].max()) | np.isclose(V[:, 2], V[:, 2].min())
+        self.assertLess(d[bouts].max(), 2.7, 'arête vive au bout de la broche')
+
+    def test_capteur_de_couple_a_rayons_et_jauges(self):
+        p = pieces(ip.articulation_cobot)
+        self.assertIn('capteur_couple_flexion', p)
+        jauges = [n for n in p if n.startswith('capteur_couple_jauge')]
+        self.assertEqual(len(jauges), 4)
+        V = p['capteur_couple_flexion'].vertices
+        r = np.hypot(V[:, 0], V[:, 1])
+        self.assertAlmostEqual(r.max(), 40, delta=0.1); self.assertAlmostEqual(r.min(), 9, delta=0.1)
+        # après la sortie du réducteur harmonique (ses vis descendent à z = −54,4), avant la bride du cobot
+        self.assertLessEqual(V[:, 2].max(), -54.4)
+        self.assertGreaterEqual(V[:, 2].min(), p['bride_sortie_2'].vertices[:, 2].max() - 0.01)
+        for n in jauges:
+            J = p[n].vertices
+            self.assertGreaterEqual(J[:, 2].min(), V[:, 2].max() - 0.01)
+            self.assertTrue((np.hypot(J[:, 0], J[:, 1]) < 30).all())
+
+
 if __name__ == '__main__':
     unittest.main()

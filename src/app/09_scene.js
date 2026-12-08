@@ -560,9 +560,7 @@ function ecorche6R(K, M, P) {
   };
   helice(0); R0.add(fi(hv.mesh, 'faisceau'));
   organ(K, M, 'servo', J4, { s: [0.27, 0.27, 0.22], pos: [92, 28, 0], dir: [-1, 0, 0], i: 5, bornier: false });
-  [[16, 6.4, 28], [24, 9.6, 0]].forEach(([n, r, y]) => { const m = new THREE.Mesh(geo('insp-p' + n, () => inspGearG(r, r, 8, n, 1.2)), M.alu); m.rotation.z = -Math.PI / 2; m.position.set(104, y, 0); J4.add(fi(m, 'poulie_crantee')); });
-  { const pts = []; [[28, 7.6, -Math.PI / 2], [0, 10.8, Math.PI / 2]].forEach(([y0, r, f0]) => { for (let k = 0; k <= 16; k++) { const f = f0 + Math.PI * k / 16; pts.push(V3(108, y0 + r * Math.cos(f), r * Math.sin(f))); } });   // courroie : demi-tour autour de chaque poulie
-    J4.add(fi(new THREE.Mesh(geo('insp-belt6', () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 96, 1.3, 6, true)), M.gaine), 'courroie')); }
+  courroie6(K, M, J4, M.gaine);
   J4.add(fi(C('x', 4, 44, M.metal, 120, 0, 0, 0.8), 'arbre_j6'));
   // Renvoi conique : pignon de l'arbre 6, roue libre sur l'axe 5, pignon de sortie dans l'axe de la bride ; sommets des trois cônes au centre W du poignet
   const cone = (k, ra, rb, h, n, x, y, g, couche) => { const m = new THREE.Mesh(geo(k, () => inspGearG(ra, rb, h, n, 1.3)), M.metal); if (couche) m.rotation.z = -Math.PI / 2; m.position.set(x, y, 0); g.add(fi(m, 'renvoi_conique')); };
