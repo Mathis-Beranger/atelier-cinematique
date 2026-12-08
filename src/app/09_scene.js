@@ -386,6 +386,48 @@ function platAlu(L, r, t, mat) {
     return new THREE.ExtrudeGeometry(sh, { depth: t - 2.4, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 1.2, bevelSegments: 2, curveSegments: 24 }).translate(0, 0, 1.2);
   }), mat);
 }
+// Butée d'un axe plan : un plot (côté fixe, à 180° de la position zéro) et un doigt (côté mené, à 0°), tous deux à la distance rho de l'axe.
+// Leur rayon est calculé pour qu'ils se touchent à lim (la butée mécanique, un peu au-delà de la limite logicielle) : 2·rho·sin((180° − lim) / 2) = somme des rayons.
+function butee(M, nom, rho, lim, parent, x, y, z0, z1, ang) {
+  const r = rho * Math.sin((180 - lim) / 2 * DEG), m = at(cyl('z', r, z1 - z0, M.rubber, { f: 1.2 }), x + rho * Math.cos(ang), y + rho * Math.sin(ang), z0);
+  m.name = nom; m.userData.r = r; parent.add(fi(m, 'butee'));
+}
+// Câblage et butées du 2R (modèle vivant) : chaque moteur a son câble jusqu'au boîtier de la semelle. Celui du moteur 2 longe le dessous du plat 1,
+// puis fait une boucle autour de l'axe 1 jusqu'à un passage de la platine : la boucle est réécrite quand θ1 change (fonction rendue).
+function cablage2R(M, root, j1, j2, Hp, z1, z2, s1, s2) {
+  const R = R2, L = R.joints;
+  butee(M, 'butee1', 40, L[0].max + 4, root, 0, 0, Hp + 10, z1 - 5, Math.PI); butee(M, 'doigt1', 40, L[0].max + 4, j1, 0, 0, Hp + 15, z1, 0);
+  butee(M, 'butee2', 32, L[1].max + 4, j1, R.L1, 0, z1 + 12, z2 - 4, Math.PI); butee(M, 'doigt2', 32, L[1].max + 4, j2, 0, 0, z1 + 16, z2, 0);
+  const gaine = (p, pts, r = 3.5) => p.add(fi(tube(pts, r, M.cable, 40), 'cable'));
+  const prise = (p, x, y, z, axe, r, h) => p.add(fi(at(cyl(axe, r, h, M.metal, { c: 1, f: 1 }), x, y, z), 'presse_etoupe'));
+  // Boîtier de raccordement sur la semelle, câble vers la baie
+  root.add(fi(at(box(28, 52, 22, M.dark), -82, 22, 23), 'cable'));
+  prise(root, -82, 49, 23, 'y', 5, 6); prise(root, -97, 22, 23, 'x', 7, 7); prise(root, -82, 14, 35, 'z', 5, 5);
+  gaine(root, [[-98, 22, 23], [-116, 22, 20], [-136, 28, 7], [-175, 46, 5], [-250, 60, 5]], 5);
+  const y1 = 66 * s1, h1 = Hp - 102 * s1;                                         // sortie du bornier du moteur 1
+  prise(root, 0, y1, h1, 'y', 5, 6);
+  gaine(root, [[0, y1 + 2, h1], [-6, y1 + 16, h1 - 6], [-30, 76, 50], [-60, 68, 26], [-82, 52, 23]]);
+  gaine(root, [[-62, 0, Hp + 11], [-62, 0, Hp - 24], [-70, 4, 100], [-80, 12, 52], [-82, 14, 36]]);   // sous la platine, depuis le passage
+  prise(root, -62, 0, Hp + 11, 'z', 5.5, 4);
+  const y2 = 66 * s2, h2 = z1 - 102 * s2, zc = z1 - 3.6;                          // sortie du bornier du moteur 2, hauteur du câble sous le plat 1
+  prise(j1, R.L1, y2, h2, 'y', 4.5, 5);
+  gaine(j1, [[R.L1, y2 + 2, h2], [R.L1 - 4, y2 + 14, h2 + 8], [R.L1 - 14, y2 + 8, zc - 12], [R.L1 - 40, 12, zc], [110, 0, zc], [55, 0, zc]]);
+  [62, 125].forEach(x => j1.add(fi(box(7, 12, 5, M.metal, x, 0, z1 - 2.6), 'cable')));
+  // Boucle : angle de 180° (passage de la platine) à θ1 (serre-câble du bras), toujours du même côté ; le mou la gonfle quand l'arc est court
+  const n = 48, m = 8, boucle = tuyauVif(n, m, 3.5, M.cable), z0 = Hp + 13.6;
+  const point = (q, t) => { const f = Math.PI + (q * DEG - Math.PI) * t, court = 1 - Math.abs(q * DEG - Math.PI) / (2 * Math.PI), rho = 62 - 7 * t + 16 * court * Math.sin(Math.PI * t), u = Math.min(1, t * 2.2), e = u * u * (3 - 2 * u);
+    return V3(rho * Math.cos(f), rho * Math.sin(f), z0 + (zc - z0) * e); };
+  const maj = q => {
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, c = point(q, t), T3 = point(q, Math.min(1, t + 1e-4)).sub(point(q, Math.max(0, t - 1e-4))).normalize();
+      const a = V3(0, 0, 1).cross(T3).normalize(), b = T3.clone().cross(a);                  // N1 horizontal (la boucle n'est jamais verticale), N2 = T × N1
+      boucle.anneau(i, c.x, c.y, c.z, a.x, a.y, a.z, b.x, b.y, b.z);
+    }
+    boucle.fin();
+  };
+  boucle.mesh.name = 'cable_axe1'; boucle.mesh.userData.m = m; root.add(fi(boucle.mesh, 'cable'));
+  return maj;
+}
 // 2R : bras de labo à entraînement direct. Platine sur quatre colonnettes ; à chaque axe, un servomoteur AC suspendu sous le plat et un Harmonic Drive dessus ;
 // deux plats d'aluminium de L1 et L2 ; porte-stylo à ressort dont la pointe touche z = 0. Dans l'écorché, les carters des servomoteurs passent en verre (rotor, aimants, bobinage).
 function build2R(M, K) {
@@ -418,7 +460,8 @@ function build2R(M, K) {
   K.bone(root, [0, 0, 0], [0, 0, zb1]); K.sym(root, [0, 0, z1 - 14], [0, 0, 1]);
   K.bone(j1, [0, 0, zb1], [R.L1, 0, zb1], T.skC1); K.sym(j1, [R.L1, 0, z1 + 24], [0, 0, 1]); K.dim(j1, [R.L1 / 2, 0, zb1], 'L<sub>1</sub> · 200 mm', 'c1');
   K.bone(j2, [0, 0, zb1], [0, 0, zb2]); K.bone(j2, [0, 0, zb2], [R.L2, 0, zb2], T.skC2); K.bone(j2, [R.L2, 0, zb2], [R.L2, 0, 0]); K.dim(j2, [R.L2 / 2, 0, zb2], 'L<sub>2</sub> · 150 mm', 'c2');
-  return { root, tcp, tool: tools.set, cupZ: tools.cupZ, set(q) { j1.rotation.z = q[0] * DEG; j2.rotation.z = q[1] * DEG; } };
+  const boucle = K.live && !K.insp ? cablage2R(M, root, j1, j2, Hp, z1, z2, s1, s2) : null; let bq = null;
+  return { root, tcp, tool: tools.set, cupZ: tools.cupZ, set(q) { j1.rotation.z = q[0] * DEG; j2.rotation.z = q[1] * DEG; if (boucle && q[0] !== bq) boucle(bq = q[0]); } };
 }
 // SCARA : FANUC SR-3iA (bras 1 allongé de 200 à 250 mm par outils/modeles/faire_atelier_glb.py) sur une rehausse en acier de 216 mm.
 // Sa bride tombe 66 mm au-dessus du point piloté : la pince (ou la visseuse) de l'atelier s'y fixe. La tige cannelée coulisse (d3) et tourne (q4).

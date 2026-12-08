@@ -31,6 +31,18 @@ CONTROLES = {
         }
         return out; })()""",
     'grain_matieres': "(() => [GLB.mats.filter(m => m.name === 'jaune_fanuc').every(m => m.userData.grain && GLB.dim.get(m).userData.grain), ['shell', 'dark', 'alu'].every(k => T.M[k].userData.grain && T.MD[k].userData.grain), !T.M.glass.userData.grain])()",
+    # 2R : butées mécaniques qui touchent 4° au-delà des limites logicielles (curseurs), câble du moteur 2 qui suit l'axe 1 sans traverser le réducteur
+    'butees_2r': """(() => { const g = R2.body.root, v = new THREE.Vector3(), w = new THREE.Vector3(), out = [];
+        for (const [i, k] of [[0, 1], [1, 2]]) { const a = g.getObjectByName('butee' + k), b = g.getObjectByName('doigt' + k), L = R2.joints[i];
+          for (const [q, cas] of [[L.min - 4, 'contact'], [L.max + 4, 'contact'], [L.min, 'limite'], [L.max, 'limite'], [0, 'libre']]) { const p = [0, 0]; p[i] = q; R2.body.set(p); g.updateMatrixWorld(true);
+            a.getWorldPosition(v); b.getWorldPosition(w); out.push([k, q, cas, Math.hypot(v.x - w.x, v.y - w.y) - a.userData.r - b.userData.r]); } }
+        R2.body.set(R2.q); return out; })()""",
+    'cable_2r': """(() => { const g = R2.body.root, c = g.getObjectByName('cable_axe1'), p = c.geometry.attributes.position.array, out = [];
+        for (const q1 of [-170, -90, 0, 90, 170]) { R2.body.set([q1, 0]); let rmin = 1e9, zmin = 1e9, zmax = -1e9;
+          for (let i = 0; i < p.length; i += 3) { rmin = Math.min(rmin, Math.hypot(p[i], p[i + 1])); zmin = Math.min(zmin, p[i + 2]); zmax = Math.max(zmax, p[i + 2]); }
+          const n = p.length / 3, m = c.userData.m; let bx = 0, by = 0; for (let j = n - m; j < n; j++) { bx += p[3 * j] / m; by += p[3 * j + 1] / m; }
+          out.push([q1, rmin, zmin, zmax, Math.hypot(bx - 55 * Math.cos(q1 * DEG), by - 55 * Math.sin(q1 * DEG))]); }
+        R2.body.set(R2.q); return out; })()""",
 }
 
 PILOTE = r"""
@@ -105,6 +117,22 @@ class Scene(unittest.TestCase):
 
     def test_grain_sur_les_peintures(self):
         self.assertEqual(self.val('grain_matieres'), [True, True, True])
+
+    def test_butees_2r_touchent_aux_limites(self):
+        for axe, q, cas, jeu in self.val('butees_2r'):
+            with self.subTest(axe=axe, q=q):
+                if cas == 'contact':
+                    self.assertAlmostEqual(jeu, 0, delta=0.3)
+                else:
+                    self.assertGreater(jeu, 1 if cas == 'limite' else 5)
+
+    def test_cable_2r_suit_l_axe_1(self):
+        for q1, rmin, zmin, zmax, bout in self.val('cable_2r'):
+            with self.subTest(q1=q1):
+                self.assertGreater(rmin, 40)                       # passe au large du réducteur et de la butée
+                self.assertGreater(zmin, 179.5)                    # au-dessus de la platine
+                self.assertLess(zmax, 208)                         # sous le plat 1
+                self.assertLess(bout, 0.5)                         # son bout reste sur le serre-câble du bras
 
 
 if __name__ == '__main__':
