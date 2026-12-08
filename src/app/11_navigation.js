@@ -133,6 +133,12 @@ function selfTestPret(id) {
   selectRobot(id); const R = cur; if (R.wk) wkClose(R); playing = null; R.mode = 'joint'; R.err = null; R.q = R.q0.slice(); R.qv = null; R.grip = R.gripV = 0; R.gripFx = null;
   selfTestImage(16); return R;
 }
+// Joue le programme exemple de l'atelier ouvert, une image toutes les 20 ms simulées ; voir(k) est appelé après chaque image
+function selfTestCycle(R, voir) {
+  wkDemo(R); R.hitStop = null; selfTestImage(20); runProg(R); let c = playing ? playing.t0 : 0, k = 0;
+  while (playing && playing.R === R && k < 20000) { c += 20; stepPlay(c); selfTestImage(20); voir(++k); }
+  return k;
+}
 function selfTestAnim(out) {
   const essai = (groupe, nom, f) => {
     let r; try { r = f(); } catch (e) { r = [false, e.message]; }
@@ -166,6 +172,52 @@ function selfTestAnim(out) {
       });
       return [mesures.every(m => m.fin && (CALM.matches ? m.t <= 10 : m.t >= 240 && m.t <= 270 && m.milieu >= 8)), 'fermeture ' + mesures[0].t + ' ms, ouverture ' + mesures[1].t + ' ms'];
     }));
+    for (const { id } of ROBOTS) WORKS[id].forEach((def, i) => {
+      if (!def.objs.length) return;
+      essai('Pièces saisies', def.title, () => {
+        const R = selfTestPret(id); wkOpen(R, i);
+        const ou = m => { const e = m.matrix.elements; return [e[12], e[13], e[14]]; };
+        let avant = null, tenu = null, prises = 0, deposes = 0, saut = 0, chute = 0;
+        const depuis = [];                                          // images écoulées depuis la dépose de chaque pièce
+        selfTestCycle(R, () => {
+          const P = R.wk.meshes.map(ou), H = R.wk.objs.map(o => !!o.held);
+          if (avant) H.forEach((h, n) => {
+            const d = dist(P[n], avant[n]);
+            if (h !== tenu[n]) { if (h) prises++; else deposes++; saut = Math.max(saut, d); depuis[n] = h ? 99 : 0; }
+            else if (!h && depuis[n]++ < 8) chute = Math.max(chute, d);
+          });
+          avant = P; tenu = H;
+        });
+        return [prises > 0 && deposes > 0 && saut <= 1 && chute <= 25, prises + ' prises, ' + deposes + ' déposes, saut max ' + saut.toFixed(2) + ' mm, puis ' + chute.toFixed(1) + ' mm par image au plus'];
+      });
+    });
+    [['r6', 'palette'], ['delta', 'chocolats']].forEach(([id, wk]) => essai(byId[id].name, 'Cycle d’atelier : nombre de géométries stable', () => {
+      const R = selfTestPret(id); wkOpen(R, WORKS[id].findIndex(d => d.id === wk));
+      const compte = () => { selfTestCycle(R, k => { if (k % 60 === 0) T.renderer.render(T.scene, T.camera); }); T.renderer.render(T.scene, T.camera); return T.renderer.info.memory.geometries; };
+      compte();                                                     // premier cycle : tout ce qui se crée à la demande
+      const a = compte(), b = compte();
+      return [a > 0 && a === b, a + ' puis ' + b + ' géométries en mémoire'];
+    }));
+    // Écorché : deux roues en prise tournent dans le rapport inverse de leurs nombres de dents (renvoi conique 13 / 28 / 13, premier étage du RV 34 / 30)
+    const roues = (id, noms, bouge) => {
+      ecorche = true; const R = selfTestPret(id), lire = () => noms.map(n => R.kit.spin.filter(s => s.nom === n).map(s => s.o.rotation[s.axe || 'z']));
+      const a = lire(); bouge(R); R.qv = null; selfTestImage(16); const b = lire();
+      return b.map((l, i) => l.map((v, j) => v - a[i][j]));
+    };
+    const ec0 = ecorche;
+    try {
+      essai('Écorché', 'Renvoi conique : rapport inverse des dents', () => {
+        const [p, r, s] = roues('r6', ['conique.pignon', 'conique.roue', 'conique.sortie'], R => { R.q = R.q.map((v, i) => i === 5 ? v + 10 : v); }).map(l => Math.abs(l[0]));
+        return [p > 0.01 && Math.abs(13 * p - 28 * r) < 1e-9 && Math.abs(28 * r - 13 * s) < 1e-9, 'pignon ' + (p / DEG).toFixed(2) + '°, roue ' + (r / DEG).toFixed(2) + '°, sortie ' + (s / DEG).toFixed(2) + '°'];
+      });
+      essai('Écorché', 'Réducteur RV : soleil et roues du premier étage en prise', () => {
+        const [e, s, r] = roues('delta', ['rv.entree', 'rv.sortie', 'rv.roue'], R => { R.q = R.q.map(v => v + 4); });
+        // trois réducteurs, plusieurs mailles par organe : à chaque roue, le soleil et le porte-satellites du même réducteur
+        const du = (l, k) => l[k * l.length / 3], parRed = r.length / 3;
+        const ok = parRed >= 1 && e.length % 3 === 0 && s.length % 3 === 0 && r.every((v, j) => { const k = Math.floor(j / parRed), soleil = du(e, k) - du(s, k), roue = v - du(s, k); return Math.abs(soleil) > 0.01 && Math.abs(30 * roue + 34 * soleil) < 1e-9; });
+        return [ok, r.length + ' roues sur 3 réducteurs'];
+      });
+    } finally { ecorche = ec0; selfTestImage(16); }
   } finally { T.dt = dt0; remettre(); }
 }
 function selfTest() {
