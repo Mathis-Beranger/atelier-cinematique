@@ -193,7 +193,7 @@ function selfTestAnim(out) {
     });
     [['r6', 'palette'], ['delta', 'chocolats']].forEach(([id, wk]) => essai(byId[id].name, 'Cycle d’atelier : nombre de géométries stable', () => {
       const R = selfTestPret(id); wkOpen(R, WORKS[id].findIndex(d => d.id === wk));
-      const compte = () => { selfTestCycle(R, k => { if (k % 60 === 0) T.renderer.render(T.scene, T.camera); }); T.renderer.render(T.scene, T.camera); return T.renderer.info.memory.geometries; };
+      const compte = () => { selfTestCycle(R, k => { if (k % 120 === 0) T.renderer.render(T.scene, T.camera); }); T.renderer.render(T.scene, T.camera); return T.renderer.info.memory.geometries; };
       compte();                                                     // premier cycle : tout ce qui se crée à la demande
       const a = compte(), b = compte();
       return [a > 0 && a === b, a + ' puis ' + b + ' géométries en mémoire'];
@@ -234,7 +234,7 @@ function selfTestLabos(out) {
       const L = PHYS_LABS[id], S0 = L.S; let essais = 0, ou = 'ouverture', faux = '';
       erreurs.length = 0;
       try {
-        const images = () => { for (let k = 0; k < 3; k++) L.frame(0.016, performance.now()); const v = $('physB').querySelector('.pm-val'); if (!faux && /NaN|undefined|Infinity/.test(v ? v.textContent : '')) faux = ou + ' : valeur invalide affichée'; };
+        const images = () => { for (let k = 0; k < 2; k++) L.frame(0.016, performance.now()); const v = $('physB').querySelector('.pm-val'); if (!faux && /NaN|undefined|Infinity/.test(v ? v.textContent : '')) faux = ou + ' : valeur invalide affichée'; };
         physOpen(id, inspPhysCtx(null)); if (!PHYS.on || PHYS.lab !== L) throw new Error('le labo ne s’ouvre pas');
         images();
         const n = $('physB').querySelectorAll('.pm-pre button[data-p]').length;
@@ -251,8 +251,11 @@ function selfTestLabos(out) {
 function selfTest() {
   let res; const t0 = performance.now(); try { res = selfTestRun(); } catch (e) { res = { out: [{ groupe: 'Tests', nom: 'Exécution des tests', ok: false, detail: e.message }], ms: 0 }; }
   try { selfTestWorkshops(res.out); } catch (e) { res.out.push({ groupe: 'Ateliers', nom: 'Exécution des tests d’ateliers', ok: false, detail: e.message }); }
+  const rendu = T.ok && { px: T.renderer.getPixelRatio(), ombres: T.renderer.shadowMap.autoUpdate };      // on teste des états, pas des pixels : rendu allégé (utile sans GPU)
+  if (rendu) { T.renderer.setPixelRatio(0.25); T.renderer.shadowMap.autoUpdate = false; }
   try { selfTestAnim(res.out); } catch (e) { res.out.push({ groupe: 'Animations', nom: 'Exécution des tests d’animation', ok: false, detail: e.message }); }
   try { selfTestLabos(res.out); } catch (e) { res.out.push({ groupe: 'Labos de physique', nom: 'Exécution des tests des labos', ok: false, detail: e.message }); }
+  if (rendu) { T.renderer.setPixelRatio(rendu.px); T.renderer.shadowMap.autoUpdate = rendu.ombres; T.renderer.shadowMap.needsUpdate = true; }
   res.ms = performance.now() - t0;
   const { out, ms } = res, ko = out.filter(o => !o.ok), nb = out.length - ko.length;
   window.__test = { reussis: nb, total: out.length, ms: Math.round(ms), echecs: ko, resultats: out };

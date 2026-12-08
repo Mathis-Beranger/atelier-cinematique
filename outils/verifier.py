@@ -50,7 +50,7 @@ with sync_playwright() as p:
             ou = f" ({loc.get('url', '').rsplit('/', 1)[-1]}:{loc.get('lineNumber', 0) + 1})" if loc.get('url') else ''
             (msgs if m.text.startswith('Tests intégrés') else errs).append(situer(m.type + ' : ' + m.text[:600] + ou))
     pg.on('console', console)
-    pg.goto(url)
+    pg.goto(url, timeout=600000 if LOGICIEL else 120000)      # les tests intégrés tournent pendant le chargement de la page
     for _ in range(1200 if LOGICIEL else 240):  # jusqu'à 10 min en rendu logiciel, 2 min sinon
         if any('Tests intégrés' in t for t in msgs + errs):
             break
