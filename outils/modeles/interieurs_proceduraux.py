@@ -95,6 +95,47 @@ def denture(N, m, ext=True, deform=0.0, phase=0.0, k=18, haut=None):
         pts.append((r * math.cos(t), r * math.sin(t)))
     return Polygon(pts)
 
+def developpante(N, m, add=1.0, ded=1.25, phase=0.0, deform=0.0, jeu=0.06, alpha=math.radians(20), nf=6):
+    """Contour d'une roue à profil en développante de cercle (N dents, module m, angle de pression 20°), une dent centrée sur « phase ».
+    add, ded : saillie et creux en modules ; jeu : amincissement de la dent au primitif (mm) ; deform : flexion elliptique.
+    Sous le cercle de base le flanc est radial. Pour une couronne intérieure, ce contour est celui du trou (ses dents sont les creux
+    de la couronne) : add et ded s'échangent et jeu est négatif."""
+    if N < 8:
+        raise ValueError(f'denture : au moins 8 dents (reçu {N})')
+    rp = m * N / 2; rb = rp * math.cos(alpha); ra, rf = rp + add * m, rp - ded * m
+    demi_p = (math.pi * m / 2 - jeu) / 2 / rp
+    inv = lambda a: math.tan(a) - a
+    pas = TAU / N
+    demi = lambda r: min(0.48 * pas, max(0.0, demi_p + inv(alpha) - inv(math.acos(min(1.0, rb / max(r, rb))))))
+    rayons = [rf] + list(np.linspace(max(rb, rf + 1e-3), ra, nf))
+    pts = []
+    for i in range(N):
+        c = phase + i * pas
+        flanc = [(r, demi(r)) for r in rayons]
+        pts += [(r, c - d) for r, d in flanc]
+        pts += [(ra, c + a) for a in np.linspace(-demi(ra), demi(ra), 4)[1:-1]]
+        pts += [(r, c + d) for r, d in flanc[::-1]]
+        pts += [(rf, a) for a in np.linspace(c + demi(rf), c + pas - demi(rf), 4)[1:-1]]
+    return Polygon([((r + deform * math.cos(2 * t)) * math.cos(t), (r + deform * math.cos(2 * t)) * math.sin(t)) for r, t in pts])
+
+def hd_dentures(Zc, m):
+    """(trou denté de la couronne, contour du flexspline ovalisé, 2 dents de moins) : engrènement aux deux bouts du grand axe.
+    Dents courtes, comme sur un vrai réducteur harmonique : à 45° de la came, les sommets passent l'un sur l'autre sans se toucher."""
+    a = math.radians(28)                                              # angle de pression ouvert : pas d'interférence de flanc
+    return (developpante(Zc, m, add=0.75, ded=0.45, jeu=-0.25, alpha=a),
+            developpante(Zc - 2, m, add=0.55, ded=0.7, deform=m, jeu=0.25, alpha=a))
+
+def rv_engrenage(Zs=34, Zp=30, m=1.0):
+    """(pignon soleil, [3 roues]) du 1er étage du RV, à leur place : chaque roue a son calage pour tomber dans la denture du pignon."""
+    ps = math.pi / Zs; entraxe = m * (Zs + Zp) / 2
+    roues = []
+    for k in range(3):
+        a = k * TAU / 3
+        fs = ((a - ps) * Zs / TAU) % 1.0                                  # place du point primitif dans le pas du pignon
+        pp = a + math.pi - (0.5 - fs) * TAU / Zp                          # son complément dans le pas de la roue
+        roues.append(affinity.translate(developpante(Zp, m, phase=pp), entraxe * math.cos(a), entraxe * math.sin(a)))
+    return developpante(Zs, m, phase=ps), roues
+
 def cycloide(Np, R, rp, e, n=2400):
     """Profil d'un disque cycloïdal (Np - 1 lobes) roulant dans Np broches de rayon rp sur le cercle R, excentricité e."""
     pts = []
@@ -236,12 +277,12 @@ def harmonic(A, parent='racine', T=None, nom='hd', Zc=62, m=0.8):
     fs = A.groupe(nom + '_flexspline', g, role=f'flexspline : sortie, tourne de −1/{Zf // (Zc - Zf)} du générateur')
     wg = A.groupe(nom + '_generateur_onde', g, role='générateur d’onde : entrée (arbre moteur)')
     rpc = m * Zc / 2
-    A.add(A.ext(ring(0, rpc + 9).difference(denture(Zc, m, ext=False)).difference(unary_union(
+    A.add(A.ext(ring(0, rpc + 9).difference(hd_dentures(Zc, m)[0]).difference(unary_union(
         [Point((rpc + 5.5) * math.cos(k * TAU / 8 + 0.2), (rpc + 5.5) * math.sin(k * TAU / 8 + 0.2)).buffer(1.6) for k in range(8)])), 0, 10, True),
         'acier', 'couronne_dentee', cs, role=f'couronne : {Zc} dents intérieures')
     # Flexspline : couronne de dents déformée en ellipse, jupe mince, diaphragme et moyeu de sortie
     rpf = m * Zf / 2; ri = rpf - 2.2 * m
-    A.add(A.ext(denture(Zf, m, True, d).difference(Polygon([((ri + d * math.cos(2 * t)) * math.cos(t), (ri + d * math.cos(2 * t)) * math.sin(t)) for t in np.linspace(0, TAU, 360, endpoint=False)])), 0.5, 9), 'acier', 'flexspline_dents', fs, role=f'flexspline : {Zf} dents, en prise sur le grand axe de l’ellipse')
+    A.add(A.ext(hd_dentures(Zc, m)[1].difference(Polygon([((ri + d * math.cos(2 * t)) * math.cos(t), (ri + d * math.cos(2 * t)) * math.sin(t)) for t in np.linspace(0, TAU, 360, endpoint=False)])), 0.5, 9), 'acier', 'flexspline_dents', fs, role=f'flexspline : {Zf} dents, en prise sur le grand axe de l’ellipse')
     A.add(A.rev([(ri - 0.1, 9.5), (ri + 0.6, 9.5), (ri + 0.6, 30), (ri + 0.6, 31), (9, 31), (9, 33), (8, 33), (8, 29.5), (ri - 0.1, 29.5)], True), 'acier', 'flexspline_jupe', fs, role='flexspline : jupe mince et diaphragme (se déforme)')
     A.add(A.tube(5, 12, 29.5, 38, True), 'acier_sombre', 'moyeu_sortie', fs, role='moyeu de sortie')
     # Générateur d'onde : came elliptique, roulement souple (bague mince + billes), moyeu d'entrée
@@ -294,6 +335,7 @@ def rv(A, parent='racine', T=None, nom='rv', Np=40, R=60.0, rp=3.0, e=1.3):
     so = A.groupe(nom + '_sortie', g, role='porte-satellites : sortie')
     en = A.groupe(nom + '_entree', g, role='pignon d’entrée : arbre moteur')
     Zs, Zp = 34, 30; rcrank = (Zs + Zp) / 2                  # 1er étage : soleil 34 dents, 3 roues de 30 dents, module 1
+    pignon, roues = rv_engrenage(Zs, Zp)
     # Boîtier : couronne à rainures, broches
     A.add(A.ext(ring(R + 1.2, R + 17).union(ring(R + 1.2, R + 17)).difference(unary_union([Point(R * math.cos(k * TAU / Np), R * math.sin(k * TAU / Np)).buffer(rp) for k in range(Np)])), 2, 30, True), 'fonte', 'boitier', bo, role=f'boîtier : {Np} rainures de broches')
     A.add(A.ext(ring(R + 8, R + 22), 12, 8, True), 'fonte', 'bride_boitier', bo, role='bride de fixation du boîtier')
@@ -315,7 +357,8 @@ def rv(A, parent='racine', T=None, nom='rv', Np=40, R=60.0, rp=3.0, e=1.3):
         for z0, s in ((4, 1), (18, -1)):
             A.add(trimesh.creation.cylinder(8, 10, sections=40).apply_translation([s * e, 0, z0 + 5]), 'acier_sombre', 'came_excentrique', vg, role='came excentrée')
             A.add(A.tube(8, 9.2, z0 + 0.5, z0 + 9.5, False, 40).apply_translation([s * e, 0, 0]), 'laiton', 'aiguilles', vg, role='roulement à aiguilles')
-        A.add(A.ext(denture(Zp, 1.0, True, phase=0).difference(disc(5)), -12, 7), 'acier', 'roue_1er_etage', vg, role=f'roue de {Zp} dents (1er étage)')
+        roue = affinity.translate(roues[k], -rcrank * math.cos(t), -rcrank * math.sin(t))
+        A.add(A.ext(roue.difference(disc(5)), -12, 7),'acier', 'roue_1er_etage', vg, role=f'roue de {Zp} dents (1er étage)')
     # Porte-satellites (sortie) : deux plateaux reliés par 3 colonnes qui traversent les disques
     A.add(A.ext(disc(R - 4).difference(unary_union([Point(rcrank * math.cos(k * TAU / 3), rcrank * math.sin(k * TAU / 3)).buffer(5.5) for k in range(3)] + [disc(12)])), -3, 6, False), 'bleui', 'plateau_avant', so, role='porte-satellites : plateau côté entrée')
     A.add(A.ext(disc(R - 4).difference(unary_union([Point(rcrank * math.cos(k * TAU / 3), rcrank * math.sin(k * TAU / 3)).buffer(5.5) for k in range(3)] + [disc(10)])), 29, 8, True), 'bleui', 'plateau_sortie', so, role='porte-satellites : plateau de sortie (on y fixe le bras)')
@@ -326,7 +369,7 @@ def rv(A, parent='racine', T=None, nom='rv', Np=40, R=60.0, rp=3.0, e=1.3):
     roulement(A, 'roulement_principal_arriere', bo, R - 5, R + 1.5, 30, 6, True, 'roulement principal à contact oblique')
     # Entrée : arbre et pignon soleil
     A.add(A.rev([(0, -60), (6, -60), (6, -4), (0, -4)], False, 32), 'acier', 'arbre_entree', en, role='arbre d’entrée (moteur)')
-    A.add(A.ext(denture(Zs, 1.0, True, phase=math.pi / Zs).difference(disc(6)), -12, 7), 'acier', 'pignon_entree', en, role=f'pignon soleil {Zs} dents')
+    A.add(A.ext(pignon.difference(disc(6)), -12, 7), 'acier', 'pignon_entree', en, role=f'pignon soleil {Zs} dents')
     r1 = Zp / Zs; ratio = 1 + r1 * Np                       # RV : i = 1 + (Zp/Zs)·Np  (boîtier fixe, sortie sur le porte-satellites)
     A.info.setdefault('rapports', {})[nom] = {'entree': nom + '_entree', 'sortie': nom + '_sortie', 'fixe': nom + '_boitier', 'rapport': round(ratio, 2),
         'premier_etage': round(r1, 3), 'excentricite_mm': e, 'broches': Np, 'lobes': Np - 1,
