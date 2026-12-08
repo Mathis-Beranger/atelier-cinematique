@@ -410,7 +410,7 @@ function wkAnim(R, W, F, q) {
     if (!onDie) P.key = null;
     if (A.rideau) A.rideau.color.copy(A.rideau.emissive.copy(clear ? T.colLibre || (T.colLibre = col('#3BE37A')) : T.colBad));
     if (!P.ph && onDie && clear && key !== P.key && !arret && !calme) { P.ph = 1; P.t = 0; P.key = key; }
-    if (P.ph && !arret) { P.t += dt; if (!clear) P.ph = 3; T.busy = true; }
+    if (P.ph && !arret) { P.t += dt; if (!clear) { if (P.ph === 1) P.key = null; P.ph = 3; } T.busy = true; }       // interrompue avant d'avoir frappé : elle recommencera
     if (P.ph === 1) { P.u = Math.min(1, (P.t / 0.55) ** 2); if (P.t >= 0.55) { P.ph = 2; P.t = 0; } }
     else if (P.ph === 2) { P.u = 1; if (P.t >= 0.25) P.ph = 3; }
     else if (P.ph === 3) { P.u = Math.max(0, P.u - dtm / 0.6); if (!P.u) P.ph = 0; }

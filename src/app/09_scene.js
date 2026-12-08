@@ -2230,7 +2230,7 @@ function syncPieces(R, W, q, gl, dt) {
     P = { R: P.R, p: [P.p[0] + dx, P.p[1] + dy, P.p[2] + (o.held ? ecrase : 0)] };
     if (o.vu && o.vu.held !== !!o.held) {                       // prise ou dépose depuis l'image précédente
       if (calme) o.fx = null;
-      else if (plan && R.dip !== null) o.fx = { verin: true, t: -1, z: o.held ? o.vu.p[2] : o.z, de: o.held ? 0 : o.vu.p[2] - (LIFT - o.h) };
+      else if (plan && R.dip !== null) o.fx = { verin: true, t: -1, z: o.held ? o.vu.p[2] : o.z, de: o.held ? 0 : o.vu.p[2] - (LIFT - o.h), d: [o.vu.p[0] - P.p[0], o.vu.p[1] - P.p[1]] };
       else { const d = o.vu.p.map((v, k) => v - P.p[k]); o.fx = { t: -1, d, q: o.vu.q.clone(), dur: o.held ? SOUFFLET.t : poseDuree(Math.hypot(...d)) }; }
     }
     const f = o.fx;
@@ -2238,7 +2238,11 @@ function syncPieces(R, W, q, gl, dt) {
       f.t = f.t < 0 ? 0 : f.t + dt; T.busy = true;
       if (f.verin) {
         if (R.dip === null) o.fx = null;
-        else { P.p[2] = pieceVerin(u, !!o.held, f.z, o.h) + (o.held ? ecrase : u < 0.5 ? f.de * (1 - lisse(f.t / Math.min(SOUFFLET.t, R.dipD / 2))) : 0); bas = f.z + o.h; }
+        else {                                                   // à plat : l'écart restant (bras arrivé dans cette même image) se résorbe ; en hauteur : la course
+          const k = 1 - lisse(f.t / Math.min(SOUFFLET.t, R.dipD / 2));
+          P.p[0] += f.d[0] * k; P.p[1] += f.d[1] * k;
+          P.p[2] = pieceVerin(u, !!o.held, f.z, o.h) + (o.held ? ecrase : u < 0.5 ? f.de * k : 0); bas = f.z + o.h;
+        }
       } else {
         const k = 1 - lisse(f.t / f.dur); P.p = P.p.map((v, j) => v + f.d[j] * k);
         if (k <= 0) o.fx = null;
