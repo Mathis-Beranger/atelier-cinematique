@@ -143,7 +143,7 @@ function inspBuild(R) {
   INSP.q0 = (R.q0 || R.joints.map(() => 0)).slice(); body.set(INSP.q0);
   INSP.scene.add(body.root); body.root.updateMatrixWorld(true);
   Object.assign(INSP, { R, K, body, root: body.root, units: [], meshes: [], sel: null, hov: null, hidden: new Set(), ghost: new Set(), exE: [], foc: null, focBack: null, meca: null,
-    qc: INSP.q0.slice(), qj: INSP.q0.slice(), qm: INSP.q0.slice() });
+    qc: INSP.q0.slice(), qj: INSP.q0.slice(), qm: INSP.q0.slice(), qd: INSP.q0.map(() => 0), off: INSP.q0.map(() => 0), an: null });
   // Une « unité » = ce qu'on choisit d'un clic : une pièce d'organe (un aimant), une pièce étiquetée d'un montage (une pince), ou un matériau d'un segment de robot
   const U = new Map(), vis = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
   body.root.traverse(o => {
@@ -348,8 +348,8 @@ function inspDom() {
   $('inspLab').addEventListener('click', () => { INSP.labs = $('inspLab').getAttribute('aria-pressed') !== 'true'; inspLabels(); });
   $('inspAnim').addEventListener('click', () => inspAnimSet(!INSP.anim));
   $('inspJogB').addEventListener('click', () => { INSP.jog = !INSP.jog; inspJogUi(); });
-  $('inspJog').addEventListener('input', e => { const r = e.target.closest('input[data-i]'); if (!r) return; const v = +r.value; inspAnimSet(false); INSP.qj[+r.dataset.i] = v; inspJogOut(); });
-  $('inspJog').addEventListener('click', e => { if (e.target.closest('[data-j="repos"]')) { inspAnimSet(false); INSP.qj = INSP.q0.slice(); inspJogUi(); } });
+  $('inspJog').addEventListener('input', e => { const r = e.target.closest('input[data-i]'); if (!r) return; const v = +r.value; inspJogCurseur(+r.dataset.i, v); inspJogOut(); });
+  $('inspJog').addEventListener('click', e => { if (e.target.closest('[data-j="repos"]')) { inspJogCurseur(null); inspJogUi(); } });
   $('inspReset').addEventListener('click', inspReset);
   $('inspQ').addEventListener('input', inspTree);
   // Arbre : clic sur une ligne (choisir), sur l'œil (masquer), sur le demi-disque (fantôme), sur le chevron (déplier)
@@ -729,20 +729,69 @@ function inspSpin(q) {
 // Mettre le robot dans la pose q (degrés ou mm) ; ensemble ouvert : le robot ne bouge pas, seuls les mécanismes de l'ensemble suivent q
 function inspDrive(q) { INSP.qm = q; if (!INSP.foc) inspPose(INSP.ex, q); inspSpin(q); }
 function inspAnimLabel() { $('inspAnim').textContent = INSP.anim ? '❚❚ Arrêter' : INSP.foc ? '▶ Faire tourner' : '▶ Animer le robot'; }
-function inspAnimSet(on) {
-  if (INSP.anim === on) return; INSP.anim = on; $('inspAnim').setAttribute('aria-pressed', on); inspAnimLabel(); INSP.t0 = performance.now();
-  if (!on && !INSP.foc && INSP.qa) { INSP.qc = INSP.qa.slice(); INSP.qj = INSP.qa.slice(); inspJogOut(); }      // le robot s'arrête où il est
-  INSP.qa = null;
+// ----- Mouvement : « Animer » et curseurs partent et s'arrêtent en rampe (mouvement réduit : sans rampe) -----
+// rampe : durée de mise en régime ou d'arrêt de l'animation (s) ; a, amm : amplitude du va-et-vient (°, mm) ; tour : ensemble ouvert (°/s) ;
+// v, vmm : vitesse des curseurs (°/s, mm/s) ; montee : durée pour l'atteindre (s)
+const ANIM = { rampe: 0.45, pulsation: 0.7, a: 16, amm: 22, tour: 9, v: 25, vmm: 60, montee: 0.25 };
+// Régime de l'animation, de 0 (arrêtée) à 1 : il fait avancer son temps, qui ralentit donc jusqu'à l'arrêt sur la trajectoire en cours
+const animRegime = (k, marche, dt, calme) => calme ? +marche : clamp(k + (marche ? dt : -dt) / ANIM.rampe, 0, 1);
+// Va-et-vient de l'axe J parti de v : le centre glisse assez loin des butées pour que l'oscillation y tienne
+function animOnde(v, J, tau, phase) {
+  const a = Math.min(mecaPrism(J) ? ANIM.amm : ANIM.a, (J.max - J.min) / 2), s = ss(0, 1.5, tau), c = v + (clamp(v, J.min + a, J.max - a) - v) * s;
+  return c + a * s * Math.sin(ANIM.pulsation * tau + phase);
 }
+// Posture au temps tau : robot entier, ou ensemble ouvert (son axe tourne sans fin, un axe linéaire va et vient ; la vis tourne aussi sa tige)
+function animPosture(base, joints, tau, org) {
+  if (!org) return base.map((v, i) => animOnde(v, joints[i], tau, 1.3 * i));
+  const q = base.slice(), i = org.i;
+  if (i !== undefined) q[i] = mecaPrism(joints[i]) ? animOnde(base[i], joints[i], tau, 0) : base[i] + ANIM.tour * tau;
+  if (org.key === 'vis' && q.length > 3) q[3] = base[3] + ANIM.tour * tau;
+  return q;
+}
+// Posture montrée : celle du robot ; ensemble ouvert, plus le tour que ses mécanismes ont fait seuls (INSP.off)
+const inspPosture = () => INSP.qc.map((v, i) => v + (INSP.foc ? INSP.off[i] : 0));
+// Fin de l'animation : la posture atteinte devient la posture courante. Ensemble ouvert : le robot n'a pas bougé, on garde le tour des mécanismes
+// (sauf l'axe linéaire, resté entre ses butées). elan : un curseur l'interrompt en pleine course, la vitesse est reprise puis freinée.
+function inspAnimFin(elan) {
+  const A = INSP.an; INSP.an = null; if (!A || !A.q) return;
+  A.q.forEach((v, i) => {
+    if (!INSP.foc || mecaPrism(INSP.R.joints[i])) { INSP.qc[i] = INSP.qj[i] = v; INSP.off[i] = 0; } else INSP.off[i] = v - INSP.qc[i];
+    INSP.qd[i] = elan && !INSP.foc ? A.vit[i] : 0;
+  });
+  inspJogOut();
+}
+// Une image de dt secondes : l'animation (ou son ralentissement), sinon les curseurs
+function inspStepMouvement(dt) {
+  if (INSP.anim && !INSP.an) { INSP.an = { k: 0, tau: 0, base: inspPosture(), q: null }; INSP.qj = INSP.qc.slice(); INSP.qd.fill(0); }
+  const A = INSP.an, J = INSP.R.joints;
+  if (A) {
+    const k0 = A.k; A.k = animRegime(k0, INSP.anim, dt, CALM.matches); A.tau += dt * (k0 + A.k) / 2;
+    const q = animPosture(A.base, J, A.tau, INSP.foc && INSP.foc.org), av = A.q || A.base;
+    A.vit = q.map((v, i) => dt > 0 ? (v - av[i]) / dt : 0); A.q = q; inspDrive(q);
+    if (!INSP.anim && A.k === 0) inspAnimFin();
+    return;
+  }
+  // Curseurs : le suiveur borné de l'atelier (suivre, 02_etat.js), qui accélère, freine et arrive sans dépasser
+  const vmax = J.map(j => (mecaPrism(j) ? ANIM.vmm : ANIM.v) / SUIVI.v), S = { joints: J, vmax, amax: vmax.map(v => v * SUIVI.v / SUIVI.a / ANIM.montee), q: INSP.qj, qv: INSP.qc, qvd: INSP.qd };
+  const av = INSP.qc.join(); suivre(S, dt, CALM.matches); INSP.qc = S.qv; INSP.qd = S.qvd;
+  if (INSP.qc.join() !== av) inspDrive(inspPosture());
+}
+function inspAnimSet(on) {
+  if (INSP.anim === on) return; INSP.anim = on; $('inspAnim').setAttribute('aria-pressed', on); inspAnimLabel();      // l'arrêt se fait en rampe (inspStepMouvement)
+}
+// Curseur d'axe (v : consigne) : l'animation s'interrompt, le robot enchaîne sur sa lancée
+function inspJogCurseur(i, v) { inspAnimSet(false); inspAnimFin(true); if (i === null) INSP.qj = INSP.q0.slice(); else INSP.qj[i] = v; }
 // ----- Ouvrir un ensemble : l'organe seul, ses sous-ensembles, son éclaté à lui, son carter translucide -----
 function inspFocus(org) {
   const now = performance.now();
+  if (!org && !INSP.foc) return;
+  inspAnimFin(); INSP.off.fill(0); INSP.qd.fill(0); INSP.qj = INSP.qc.slice();
   if (org) {
     const units = INSP.units.filter(u => u.org === org), set = new Set(units), rest = { id: 'autres', t: 'Autres pièces', cat: 'struct', units: [] };
     const G = (INSP_SUBS[org.key] || []).map(s => Object.assign({}, s, { units: [] }));
     units.forEach(u => (G.find(s => s.re.test(u.base || '')) || rest).units.push(u));
     if (!INSP.foc) INSP.focBack = { ex: INSP.ex, peel: INSP.peelBack ?? INSP.peel, cut: INSP.cut, cutP: INSP.cutP, cutFlip: INSP.cutFlip };
-    INSP.peelBack = undefined; INSP.exTo = null; INSP.sel = null; INSP.qa = null;
+    INSP.peelBack = undefined; INSP.exTo = null; INSP.sel = null;
     INSP.exE.forEach(e => { e.foc = e.st === 2 && set.has(e.obj.userData.unit); });
     // Vue 3/4 de l'ensemble : un moteur (long) de biais, presque perpendiculaire à son axe, l'éclaté s'étale le long de l'axe ;
     // un réducteur (plat) à 50° de son axe, côté entrée (z négatif de l'organe) : on voit les dentures et l'empilement de l'éclaté
@@ -754,20 +803,19 @@ function inspFocus(org) {
     inspSetEx(0); INSP.cut = ''; inspCutUi(); inspCutSync();
     INSP.peelTo = { from: INSP.peel, to: INSP_FOC_PEEL, t0: now, dur: 700 };
   } else {
-    if (!INSP.foc) return;
     const B = INSP.focBack || { ex: 0, peel: 0.5, cut: '', cutP: 0.5, cutFlip: false };
     INSP.foc = null; INSP.sel = null; INSP.exE.forEach(e => { e.foc = false; });
     inspDrive(INSP.qc); inspSetEx(B.ex);
     Object.assign(INSP, { cut: B.cut, cutP: B.cutP, cutFlip: B.cutFlip }); $('inspCutP').value = Math.round(B.cutP * 100); inspCutUi(); inspCutSync();
     INSP.peelTo = { from: INSP.peel, to: B.peel, t0: now, dur: 700 };
   }
-  INSP.t0 = now; inspDrive(INSP.qc);
+  inspDrive(inspPosture());
   INSP.gopen.clear(); $('inspQ').value = '';                                  // blocs repliés à chaque ouverture
   inspMats(); inspTree(); inspFiche(); inspLabels(); inspJogUi();
   if (org) inspView('iso', true); else inspFrameTo(INSP.ex > 0.3 ? INSP.box1 : INSP.box0, 0.86);
   $('inspNext').scrollTop = 0; $('inspFiche').scrollTop = 0;
 }
-// ----- Bouger les axes à la main : un curseur par axe (ensemble ouvert : son axe seulement) ; le robot suit à 25 °/s au plus -----
+// ----- Bouger les axes à la main : un curseur par axe (ensemble ouvert : son axe seulement) ; le robot suit en rampe, à 25 °/s au plus -----
 function inspJogUi() {
   const P = $('inspJog'); if (!P || !INSP.R) return;
   $('inspJogB').setAttribute('aria-pressed', !!INSP.jog); P.hidden = !INSP.jog; if (!INSP.jog) return;
@@ -797,6 +845,10 @@ function inspOpen(R = cur) {
 function inspClose() {
   if (!INSP.on) return;
   if (PHYS.on) physClose();
+  // Rien ne reste en route : animation close, curseurs posés, éclaté et pelure à leur but, caméra libre
+  inspAnimSet(false); inspAnimFin(); INSP.qj = INSP.qc.slice(); INSP.qd.fill(0); INSP.cam = null;
+  if (INSP.exTo) { inspSetEx(INSP.exTo.to); INSP.exTo = null; }
+  if (INSP.peelTo) { INSP.peel = INSP.peelTo.to; INSP.peelTo = null; inspPeelSync(); }
   inspMenu(false); INSP.on = false; INSP.el.hidden = true; document.documentElement.classList.remove('insp-on');
   const cv = T.renderer.domElement; cv.style.pointerEvents = ''; INSP.home.prepend(cv); resize3D();
   const b = $('inspbtn'); if (b) b.focus({ preventScroll: true });
@@ -806,24 +858,13 @@ function inspFrame(now) {
   if (PHYS.on !== INSP.physSeen) { INSP.physSeen = PHYS.on; inspSteps(); }  // labo ouvert ou fermé, d'où qu'on l'ait fait
   if (PHYS.on) { physFrame(now); INSP.tq = now; return; }                 // labo de physique ouvert : il couvre la vue 3D, qui attend
   const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  if (INSP.exTo) { const a = INSP.exTo, t = clamp((now - a.t0) / a.dur, 0, 1); inspSetEx(a.from + (a.to - a.from) * ease(t)); if (t >= 1) INSP.exTo = null; }
-  if (INSP.peelTo) { const a = INSP.peelTo, t = clamp((now - a.t0) / a.dur, 0, 1); if (t > 0) { INSP.peel = a.from + (a.to - a.from) * ease(t); inspPeelSync(); } if (t >= 1) INSP.peelTo = null; }
+  // Éclaté, pelure et caméra : loi cubique ; mouvement réduit : droit au but, au moment prévu
+  const part = a => CALM.matches ? +(now >= a.t0) : clamp((now - a.t0) / a.dur, 0, 1);
+  if (INSP.exTo) { const a = INSP.exTo, t = part(a); inspSetEx(a.from + (a.to - a.from) * ease(t)); if (t >= 1) INSP.exTo = null; }
+  if (INSP.peelTo) { const a = INSP.peelTo, t = part(a); if (t > 0) { INSP.peel = a.from + (a.to - a.from) * ease(t); inspPeelSync(); } if (t >= 1) INSP.peelTo = null; }
   const dt = Math.min(0.05, (now - (INSP.tq || now)) / 1000); INSP.tq = now;
-  if (INSP.anim && INSP.foc) {
-    // Ensemble ouvert : son axe tourne sans fin à 9 °/s (démarrage doux) ; un axe linéaire va et vient
-    const t = (now - INSP.t0) / 1000, F = INSP.foc, i = F.org.i, q = INSP.qc.slice(), a = 9 * (t < 1.5 ? t * t / 3 : t - 0.75);
-    if (i !== undefined) q[i] += mecaPrism(INSP.R.joints[i]) ? 22 * Math.sin(t * 0.7) * Math.min(1, t / 1.5) : a;
-    if (F.org.key === 'vis' && q.length > 3) q[3] += a;
-    inspDrive(q);
-  } else if (INSP.anim) {
-    const t = (now - INSP.t0) / 1000, q = INSP.qc.map((v, i) => { const J = INSP.R.joints[i]; const a = mecaPrism(J) ? 22 : 16; return clamp(v + a * Math.sin(t * 0.7 + i * 1.3) * Math.min(1, t / 1.5), J.min, J.max); });
-    INSP.qa = q; inspDrive(q);
-  } else {
-    let mv = false; const qc = INSP.qc;
-    for (let i = 0; i < qc.length; i++) { const d = INSP.qj[i] - qc[i]; if (Math.abs(d) > 1e-9) { const m = (mecaPrism(INSP.R.joints[i]) ? 60 : 25) * dt; qc[i] += clamp(d, -m, m); mv = true; } }
-    if (mv) inspDrive(qc.slice());
-  }
-  if (INSP.cam) { const a = INSP.cam, t = clamp((now - a.t0) / a.dur, 0, 1), k = ease(t); INSP.camera.position.lerpVectors(a.p0, a.p1, k); INSP.controls.target.lerpVectors(a.c0, a.c1, k); if (t >= 1) INSP.cam = null; }
+  inspStepMouvement(dt);
+  if (INSP.cam) { const a = INSP.cam, t = part(a), k = ease(t); INSP.camera.position.lerpVectors(a.p0, a.p1, k); INSP.controls.target.lerpVectors(a.c0, a.c1, k); if (t >= 1) INSP.cam = null; }
   INSP.controls.update();
   // Pièce choisie : elle pulse doucement ; survol : nom au bout du pointeur
   const pulse = 0.3 + 0.14 * Math.sin(now / 260);

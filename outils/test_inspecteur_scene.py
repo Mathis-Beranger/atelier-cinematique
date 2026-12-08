@@ -1,0 +1,270 @@
+"""Inspecteur dans Chromium : faisceau continu du 6 axes, mécanismes au bon rapport et dans le bon sens, rampes, retour à l'atelier.
+
+La boucle d'affichage est gelée (T.fcap) : le temps n'avance que par les pas demandés ici, les mesures sont rejouables.
+Comme test_ecorche_scene.py, le navigateur est piloté par le Python du système (Playwright n'est pas dans outils/.venv).
+"""
+import json, os, shutil, subprocess, unittest
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+RACINE = os.path.dirname(ICI)
+PY = ['py', '-3.12'] if shutil.which('py') else ['python3']
+
+PREPARE = r"""
+tourShow(-1); T.fcap = 1e15;
+const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
+window.I = {
+  ouvre(id) { if (INSP.on) inspClose(); INSP.R = null; inspOpen(byId[id]); INSP.peelTo = null; },
+  // Faisceau : bouts (monde) de chaque élément, lus dans la géométrie réelle ; deux éléments se touchent si deux bouts sont à moins de tol mm
+  composantes(tol = 12) {
+    INSP.root.updateMatrixWorld(true);
+    const E = [];
+    INSP.root.traverse(o => {
+      if (!o.isMesh || !['faisceau', 'tuyau_air'].includes(o.userData.fi)) return;
+      const P = o.geometry.attributes.position, centre = (a, n) => { const c = V(); for (let k = 0; k < n; k++) c.add(V().fromBufferAttribute(P, a + k)); return c.divideScalar(n).applyMatrix4(o.matrixWorld); };
+      if (o.geometry.type === 'SphereGeometry') return E.push([o.getWorldPosition(V())]);
+      const p = o.geometry.parameters, m = o.userData.m || p.radialSegments + 1, n = o.userData.m ? m : m - 1;
+      E.push([centre(0, n), centre(P.count - m, n)]);
+    });
+    const père = E.map((e, i) => i), racine = i => père[i] === i ? i : (père[i] = racine(père[i]));
+    E.forEach((a, i) => E.forEach((b, j) => { if (j > i && a.some(x => b.some(y => x.distanceTo(y) < tol))) père[racine(i)] = racine(j); }));
+    return [E.length, new Set(E.map((e, i) => racine(i))).size];
+  },
+  pose(q, ex = 0) { INSP.ex = ex; INSP.qm = q; inspPose(ex, q); inspSpin(q); },
+  // rotation (vecteur monde, degrés) d'un objet par rapport à son parent depuis la pose de repos : angle sur l'axe local, porté par cet axe
+  vec(o, axe = 'z') { const a = new THREE.Vector3(axe === 'x' ? 1 : 0, axe === 'y' ? 1 : 0, axe === 'z' ? 1 : 0); if (o.rotation.order === 'ZYX' && axe === 'y') a.applyAxisAngle(new THREE.Vector3(0, 0, 1), o.rotation.z);
+    if (o.rotation.order === 'XYZ' && axe === 'z') a.applyEuler(new THREE.Euler(o.rotation.x, o.rotation.y, 0));
+    return a.applyQuaternion(o.parent.getWorldQuaternion(Q())).multiplyScalar(o.rotation[axe] / DEG).toArray(); },
+  piece: (O, base) => INSP.units.filter(u => u.org === O.oi && u.base === base).map(u => u.meshes[0]),
+  spin: nom => INSP.K.spin.find(s => s.nom === nom),
+  pas(n, dt = 1 / 60) { const t = []; for (let i = 0; i < n; i++) { inspStepMouvement(dt); t.push(INSP.qm.slice()); } return t; },
+};
+"""
+
+CONTROLES = {
+    'faisceau': """(() => { I.ouvre('r6'); const q0 = INSP.q0, out = { repos: I.composantes() };
+      for (const [nom, q] of Object.entries({ q1p: [170, 15, 5, 0, 55, 0], q1m: [-170, 15, 5, 0, 55, 0], q2: [0, 100, -60, 0, 0, 0], q3: [0, -60, -200, 0, 40, 0], q456: [40, 30, -30, 180, -110, 300] })) { I.pose(q); out[nom] = I.composantes(); }
+      for (let k = 1; k <= 8; k++) { I.pose(q0.map((v, i) => v + 16 * Math.sin(k * 0.9 + i * 1.3))); out['anim' + k] = I.composantes(); }
+      for (const ex of [0.2, 0.5, 1]) { I.pose([60, 30, -20, 90, 40, 0], ex); out['eclate' + ex] = I.composantes(); }
+      I.pose(q0); out.remonte = I.composantes(); return out; })()""",
+    # chaque articulation seule, de 1 (degré ou mm) : rapport et sens de chaque réducteur, accouplement des moteurs
+    'reducteurs': """(() => { const out = []; for (const id of ['r2', 'r3', 'scara', 'r6', 'delta']) { I.ouvre(id);
+        const segs = i => { const l = []; INSP.root.traverse(o => { if (o.userData.seg === i + 1 && !o.isMesh) l.push(o); }); return l; };
+        INSP.meca.filter(O => O.key === 'hd' || O.key === 'rv').forEach(O => {
+          const flasque = I.piece(O, O.key === 'hd' ? 'bride_sortie' : 'plateau_sortie')[0], objs = [O.g, flasque, ...segs(O.i)];
+          I.pose(INSP.q0); const av = objs.map(o => o.getWorldQuaternion(new THREE.Quaternion()));
+          const q = INSP.q0.slice(); q[O.i] += 1; I.pose(q);
+          const d = objs.map((o, k) => { const r = o.getWorldQuaternion(new THREE.Quaternion()).multiply(av[k].invert()); if (r.w < 0) r.set(-r.x, -r.y, -r.z, -r.w); return [r.x, r.y, r.z].map(v => 2 * v / DEG); });
+          const entree = O.key === 'hd' ? O.rot : I.piece(O, 'arbre_entree')[0], enfant = d.slice(2).sort((a, b) => Math.hypot(...b) - Math.hypot(...a))[0];
+          const S = INSP.meca.find(S => S.key === 'servo' && S.pair === O);
+          out.push({ id, axe: O.i, cle: O.key, renvoi: O.renvoi, monture: d[0], flasque: d[1], enfant, entree: I.vec(entree), moteur: S && S.rot ? I.vec(S.rot) : null, train: !!(S && S.oi.train) });
+        }); } return out; })()""",
+    'roulements': """(() => { const out = []; for (const id of ['r6', 'scara', 'delta']) { I.ouvre(id); const q = INSP.q0.map(v => v + 3); I.pose(q);
+        INSP.meca.filter(O => O.key === 'servo').forEach(O => out.push({ id, axe: O.i, rotor: O.rot.rotation.z, billes: I.piece(O, 'roulement_avant_billes')[0].rotation.z, bague: I.piece(O, 'roulement_avant_bague_int')[0].rotation.z }));
+        INSP.meca.filter(O => O.key === 'vis').forEach(O => out.push({ id, vis: true, rotor: I.spin('vis.ecrou').o.rotation.z, billes: I.piece(O, 'roulement_ecrou_vis_billes')[0].rotation.z, bague: I.piece(O, 'roulement_ecrou_vis_bague_int')[0].rotation.z })); } return out; })()""",
+    'train6': """(() => { I.ouvre('r6'); const q = INSP.q0.slice(); q[5] += 2; I.pose(q);
+        const lire = () => { const O = INSP.meca.find(o => o.key === 'hd' && o.i === 5), S = INSP.meca.find(o => o.key === 'servo' && o.i === 5);
+          return { onde: I.vec(O.rot), moteur: I.vec(S.rot), motrice: I.vec(I.spin('courroie6.motrice').o), menee: I.vec(I.spin('courroie6.menee').o),
+            pignon: I.spin('conique.pignon') && I.vec(I.spin('conique.pignon').o, 'y'), sortie: I.spin('conique.sortie') && I.vec(I.spin('conique.sortie').o, 'y'), roue: I.spin('conique.roue') && I.spin('conique.roue').o.rotation.y / DEG }; };
+        const a6 = lire(); const q5 = INSP.q0.slice(); q5[4] += 2; I.pose(q5); const a5 = lire();
+        const c = INSP.K.courroies.map(c => { const m = new THREE.Matrix4(); c.marques.getMatrixAt(0, m); return m.elements[13]; }); I.pose(INSP.q0.map((v, i) => i === 5 ? v + 1 : v));
+        return { a6, a5, courroies: INSP.K.courroies.length, bouge: INSP.K.courroies.some((c0, k) => { const m = new THREE.Matrix4(); c0.marques.getMatrixAt(0, m); return Math.abs(m.elements[13] - c[k]) > 1e-3; }) }; })()""",
+    'vis': """(() => { I.ouvre('scara'); const q = [0, 0, 100, 30]; I.pose(q); const a = n => I.spin('vis.' + n).o.rotation.z / DEG;
+        return { cannelure: a('cannelure'), ecrou: a('ecrou') }; })()""",
+    # arrêt progressif : vitesse (norme) à chaque image après « Arrêter »
+    'arret': """(() => { I.ouvre('r6'); inspAnimSet(true); const t = I.pas(150); inspAnimSet(false); let n = 0; const s = [t[t.length - 1]];
+        while (INSP.an && n < 120) { inspStepMouvement(1 / 60); s.push(INSP.qm.slice()); n++; }
+        const v = s.slice(1).map((q, k) => Math.max(...q.map((x, i) => Math.abs(x - s[k][i]) * 60)));
+        const depart = t.slice(1, 12).map((q, k) => Math.max(...q.map((x, i) => Math.abs(x - t[k][i]) * 60)));
+        const apres = I.pas(30); return { n, v, depart, fin: s[s.length - 1], qc: INSP.qc, qj: INSP.qj, apres: apres[apres.length - 1] }; })()""",
+    'jog': """(() => { I.ouvre('r6'); const x0 = INSP.q0[0]; INSP.qj[0] = x0 + 60; const t = [x0, ...I.pas(260).map(q => q[0])];
+        return { x0, cible: x0 + 60, t }; })()""",
+    'jog_pendant_anim': """(() => { I.ouvre('r6'); inspAnimSet(true); const t = I.pas(120).map(q => q[0]); const el = document.createElement('input');
+        inspJogCurseur(0, 90); const s = I.pas(400).map(q => q[0]); return { anim: INSP.anim, t: t.concat(s), fin: s[s.length - 1] }; })()""",
+    # axe linéaire du SCARA parti d'une butée : il va et vient sans la dépasser, robot entier puis ensemble ouvert
+    'butees': """(() => { const out = {}; for (const [nom, d3] of [['basse', 0], ['haute', 250]]) { for (const foc of [false, true]) { I.ouvre('scara');
+        INSP.qc[2] = INSP.qj[2] = d3; I.pose(INSP.qc.slice()); if (foc) inspFocus(INSP.units.find(u => u.org && u.org.key === 'vis').org);
+        inspAnimSet(true); const t = I.pas(900, 1 / 30).map(q => q[2]); inspAnimSet(false); I.pas(60);
+        out[nom + (foc ? '_ensemble' : '')] = { min: Math.min(...t), max: Math.max(...t), saut: Math.max(...t.slice(1).map((v, k) => Math.abs(v - t[k]))) }; } } return out; })()""",
+    # ensemble ouvert : après l'arrêt puis un coup de curseur, le mécanisme repart d'où il était (pas de retour en arrière brutal)
+    'ensemble': """(() => { I.ouvre('r6'); inspFocus(INSP.meca.find(o => o.key === 'hd' && o.i === 0).oi); inspAnimSet(true); I.pas(400); inspAnimSet(false); I.pas(60);
+        const a = INSP.qm[0]; inspJogCurseur(0, INSP.qj[0] + 5); const t = I.pas(1).map(q => q[0]); I.pas(200); const b = INSP.qm[0]; inspFocus(null);
+        return { a, premier: t[0], b, qc: INSP.qc[0], q0: INSP.q0[0], robot: INSP.body.root.children.length > 0 }; })()""",
+    'calme': """(() => { const m = CALM.matches; I.ouvre('r6'); return { m }; })()""",
+    # labo ouvert puis fermé pendant l'animation, puis inspecteur fermé : plus rien ne tourne
+    'fermeture': """(() => { I.ouvre('r6'); inspAnimSet(true); I.pas(90); const a = INSP.qm.slice();
+        physOpen('hd', inspPhysCtx(null)); inspFrame(performance.now() + 5000); physClose(); inspStepMouvement(1 / 60);
+        const saut = Math.max(...INSP.qm.map((v, i) => Math.abs(v - a[i])));
+        INSP.exTo = { from: 0, to: 1, t0: performance.now(), dur: 2000 }; inspClose();
+        const etat = { saut, anim: INSP.anim, an: !!INSP.an, exTo: !!INSP.exTo, peelTo: !!INSP.peelTo, cam: !!INSP.cam, ecart: Math.max(...INSP.qc.map((v, i) => Math.abs(v - INSP.qj[i]))), bouton: $('inspAnim').getAttribute('aria-pressed'), phys: PHYS.on };
+        T.busy = false; T.qDone = true; auRepos(1e7); etat.repos = auRepos(1e7 + 3000);
+        inspOpen(byId.r6); const b = INSP.qc.slice(); I.pas(60); etat.reouvert = Math.max(...INSP.qc.map((v, i) => Math.abs(v - b[i]))); return etat; })()""",
+}
+
+PILOTE = r"""
+import json, sys
+from playwright.sync_api import sync_playwright
+data = json.loads(sys.stdin.read())
+with sync_playwright() as p:
+    b = p.chromium.launch(headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] if sys.platform == 'win32' else [])
+    pg = b.new_page(viewport={'width': 1200, 'height': 800})
+    erreurs = []
+    pg.on('pageerror', lambda e: erreurs.append(str(e)))
+    pg.on('console', lambda m: erreurs.append(m.text[:300]) if m.type == 'error' else None)
+    pg.goto(sys.argv[1]); pg.wait_for_function('() => typeof T !== "undefined" && T.ok', timeout=60000)
+    pg.evaluate('() => {' + data['prepare'] + '}')
+    out = {}
+    for nom, js in data['controles'].items():
+        try:
+            out[nom] = pg.evaluate(js)
+        except Exception as e:
+            out[nom] = {'erreur': str(e)[:600]}
+    out['erreurs_console'] = erreurs
+    b.close()
+print('@@' + json.dumps(out))
+"""
+
+
+def norme(v):
+    return sum(x * x for x in v) ** 0.5
+
+
+class InspecteurScene(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if subprocess.run(PY + ['-c', 'import playwright'], capture_output=True).returncode:
+            raise unittest.SkipTest('pas de Playwright sur ce poste')
+        subprocess.run(PY + [os.path.join(RACINE, 'outils', 'construire.py')], check=True, capture_output=True)
+        url = 'file:///' + os.path.join(RACINE, 'atelier_autonome.html').replace(os.sep, '/').lstrip('/')
+        r = subprocess.run(PY + ['-X', 'utf8', '-c', PILOTE, url], input=json.dumps({'prepare': PREPARE, 'controles': CONTROLES}),
+                           capture_output=True, text=True, encoding='utf-8', timeout=300)
+        ligne = next((l for l in r.stdout.splitlines() if l.startswith('@@')), None)
+        if ligne is None:
+            raise AssertionError('pas de résultat du navigateur :\n' + r.stdout[-2000:] + r.stderr[-2000:])
+        cls.out = json.loads(ligne[2:])
+
+    def val(self, nom):
+        v = self.out[nom]
+        if isinstance(v, dict) and 'erreur' in v:
+            self.fail(v['erreur'])
+        return v
+
+    def memes(self, a, b, tol=1e-6, msg=None):
+        self.assertLess(norme([x - y for x, y in zip(a, b)]), tol, msg or (a, b))
+
+    def test_AucuneErreurConsole(self):
+        self.assertEqual(self.out['erreurs_console'], [])
+
+    def test_Faisceau_UneSeulePieceDansToutesLesPoses(self):
+        v = self.val('faisceau')
+        coupes = {pose: c for pose, (n, c) in v.items() if c != 1}
+        self.assertEqual(coupes, {}, 'nombre de morceaux disjoints par pose')
+        self.assertGreater(v['repos'][0], 20)
+
+    def test_Reducteurs_SensDeLaSortieEtRapport(self):
+        v = self.val('reducteurs')
+        self.assertEqual(len(v), 2 + 3 + 2 + 6 + 3)
+        for r in v:
+            nom = (r['id'], r['axe'], r['cle'])
+            n = 30 if r['cle'] == 'hd' else 1 + 30 / 34 * 40
+            self.assertAlmostEqual(norme(r['entree']), n, 4, nom)
+            if r['renvoi']:
+                continue
+            # la bride de sortie et la monture : l'une suit le segment mené, l'autre reste immobile
+            fixe, mobile = sorted((r['monture'], r['flasque']), key=norme)
+            self.assertLess(norme(fixe), 1e-3, nom)
+            self.memes(mobile, r['enfant'], 2e-3, (nom, mobile, r['enfant']))
+            # entrée : sens inverse de la sortie (harmonique), même sens (RV), par rapport à la monture
+            sortie = [f - m for f, m in zip(r['flasque'], r['monture'])]
+            signe = -1 if r['cle'] == 'hd' else 1
+            self.memes(r['entree'], [signe * n * x / norme(sortie) for x in sortie], 0.05, (nom, r['entree'], sortie))
+
+    def test_Moteurs_MemeArbreQueLEntreeDuReducteur(self):
+        for r in self.val('reducteurs'):
+            nom = (r['id'], r['axe'])
+            self.assertIsNotNone(r['moteur'], nom)
+            if not r['train']:
+                self.memes(r['moteur'], r['entree'], 1e-6, (nom, r['moteur'], r['entree']))
+
+    def test_Roulements_BagueSuitLArbreEtBillesAMiVitesse(self):
+        v = self.val('roulements')
+        self.assertEqual(len(v), 6 + 2 + 1 + 3)
+        for r in v:
+            self.assertNotEqual(r['rotor'], 0, r)
+            self.assertAlmostEqual(r['bague'], r['rotor'], 9, r)
+            self.assertAlmostEqual(r['billes'], r['rotor'] / 2, 9, r)
+
+    def test_Axe6_TrainCompletEnPrise(self):
+        v = self.val('train6')
+        for nom, a in (('axe 6', v['a6']), ('axe 5', v['a5'])):
+            for p in ('pignon', 'sortie', 'roue'):
+                self.assertIsNotNone(a[p], (nom, p, 'fixe'))
+            self.memes(a['moteur'], a['motrice'], 1e-6, (nom, 'moteur / poulie motrice', a))
+            self.memes(a['menee'], [x * 16 / 24 for x in a['motrice']], 1e-6, (nom, 'courroie 16/24', a))
+            self.memes(a['pignon'], a['menee'], 1e-6, (nom, 'même arbre', a))
+        # axe 6 seul : le pignon de sortie est sur l'entrée du réducteur, au rapport 30 ; le moteur tourne 45 fois plus que l'articulation
+        self.memes(v['a6']['sortie'], v['a6']['onde'], 1e-6)
+        self.assertAlmostEqual(norme(v['a6']['moteur']), 90, 6)
+        # axe 5 seul : la bride reste immobile sur le poignet, le moteur 6 compense
+        self.assertAlmostEqual(norme(v['a5']['sortie']), 0, 6)
+        self.assertGreater(norme(v['a5']['moteur']), 1)
+        self.assertEqual(v['courroies'], 2)
+        self.assertTrue(v['bouge'])
+
+    def test_VisScara_EcrouxAuPasDe16mm(self):
+        v = self.val('vis')
+        self.assertAlmostEqual(v['cannelure'], 30, 9)
+        self.assertAlmostEqual(v['ecrou'], 30 + 100 * 360 / 16, 6)
+
+    def test_ArretAnimation_RalentitEnMoinsDe600ms(self):
+        v = self.val('arret')
+        self.assertTrue(10 <= v['n'] <= 36, v['n'])
+        self.assertGreater(v['v'][0], 1)
+        self.assertLess(v['v'][-1], v['v'][0] / 8)
+        self.assertTrue(all(b <= a * 1.02 + 0.05 for a, b in zip(v['v'], v['v'][1:])), v['v'])
+        self.assertLess(v['depart'][0], 0.5)
+        self.memes(v['qc'], v['fin'], 1e-9)
+        self.memes(v['qj'], v['fin'], 1e-9)
+        self.memes(v['apres'], v['fin'], 1e-9)
+
+    def test_Jog_AccelereEtFreine(self):
+        v = self.val('jog')
+        t = v['t']
+        vit = [(b - a) * 60 for a, b in zip(t, t[1:])]
+        self.assertAlmostEqual(t[-1], v['cible'], 9)
+        self.assertLessEqual(max(t), v['cible'] + 1e-9)
+        self.assertLess(vit[0], 3)
+        self.assertLessEqual(max(vit), 25 + 1e-6)
+        self.assertGreater(max(vit), 24)
+        self.assertLess(max(abs(b - a) for a, b in zip(vit, vit[1:])) * 60, 100 * 1.05)
+
+    def test_CurseurPendantAnimation_SansSaut(self):
+        v = self.val('jog_pendant_anim')
+        self.assertFalse(v['anim'])
+        self.assertAlmostEqual(v['fin'], 90, 9)
+        self.assertLess(max(abs(b - a) for a, b in zip(v['t'], v['t'][1:])), 25 / 60 + 1e-6)
+
+    def test_AxeLineaire_VaEtVientDansSesButees(self):
+        for nom, r in self.val('butees').items():
+            self.assertGreaterEqual(r['min'], -1e-9, (nom, r))
+            self.assertLessEqual(r['max'], 250 + 1e-9, (nom, r))
+            self.assertGreater(r['max'] - r['min'], 30, (nom, r))
+            self.assertLess(r['saut'], 60 / 30, (nom, r))      # jamais plus vite que le curseur de l'axe linéaire (60 mm/s)
+
+    def test_EnsembleOuvert_ArretPuisCurseurSansSaut(self):
+        v = self.val('ensemble')
+        self.assertGreater(v['a'] - v['q0'], 20)
+        self.assertLess(abs(v['premier'] - v['a']), 0.1)
+        self.assertAlmostEqual(v['b'] - v['a'], 5, 6)
+        self.assertLess(abs(v['qc'] - v['q0'] - 5), 1e-6)
+
+    def test_LaboPuisFermeture_AucuneAnimationRestante(self):
+        v = self.val('fermeture')
+        self.assertLess(v['saut'], 0.5, 'reprise après le labo')
+        self.assertEqual((v['anim'], v['an'], v['exTo'], v['peelTo'], v['cam'], v['phys'], v['bouton']), (False, False, False, False, False, False, 'false'))
+        self.assertEqual(v['ecart'], 0)
+        self.assertTrue(v['repos'], 'auRepos doit revenir à 30 images/s')
+        self.assertEqual(v['reouvert'], 0)
+
+
+if __name__ == '__main__':
+    unittest.main()
