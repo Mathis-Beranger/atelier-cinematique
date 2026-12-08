@@ -511,14 +511,14 @@ function buildScara(M, K) {
   const tcp = new THREE.Object3D(); tcp.name = 'tcp'; j4.add(tcp);
   // Visseuse (atelier « Vissage ») : moteur, mandrin, embout ; la pointe de l'embout est le point piloté
   const drv = new THREE.Group(); drv.visible = false; j4.add(fi(drv, 'visseuse'));
-  drv.add(pxVisseuse(K.live, M, 58));
+  const visseuse = pxVisseuse(K.live, M, 58); drv.add(visseuse);
   K.triad(j1, 110); K.triad(j2, 100);
   K.joint(3, j3, { pos: [0, 0, 82], axis: [0, 0, 1], d0: [1, 0, 0], r: 78, lab: [80, -60, 40] });
   K.bone(root, [0, 0, 0], [0, 0, H]); K.sym(root, [0, 0, H - 30], [0, 0, 1]);
   K.bone(j1, [0, 0, 0], [R.L1, 0, 0], T.skC1); K.sym(j1, [R.L1, 0, J2Z], [0, 0, 1]); K.dim(j1, [R.L1 / 2, 0, 0], 'L<sub>1</sub> · 250 mm', 'c1');
   K.bone(j2, [0, 0, 0], [R.L2, 0, 0], T.skC2); K.sym(j2, [R.L2, 0, 0], [0, 0, 1], true); K.dim(j2, [R.L2 / 2, 0, 0], 'L<sub>2</sub> · 200 mm', 'c2');
   K.bone(j3, [0, 0, 470], [0, 0, 0]); K.sym(j3, [0, 0, 90], [0, 0, 1]);
-  return { root, tcp, grip, tool(k) { PG.g.visible = k !== 'screw'; drv.visible = k === 'screw'; }, set(q) {
+  return { root, tcp, grip, broche: visseuse.userData.rotor, tool(k) { PG.g.visible = k !== 'screw'; drv.visible = k === 'screw'; }, set(q) {
     j1.rotation.z = q[0] * DEG; j2.rotation.z = q[1] * DEG; j3.position.z = R.Z0 - (H + J2Z) - q[2]; j4.rotation.z = q[3] * DEG;
   } };
 }
@@ -2095,9 +2095,53 @@ function wkScene(R) {
     W.meshes = W.objs.map(o => { const m = posteObj(o) || wkObjMesh(o); W.g.add(m); return m; });
     cellDecor(R, W);
     if (W.def.screws) { const sm = wkMat(COL.steel, { r: 0.3, m: 0.85 }), hg = geo('screwHead', () => new THREE.CylinderGeometry(5.5, 5.5, 4, 6).rotateX(Math.PI / 2).translate(0, 0, 2)); W.scrM = W.def.screws.map(p => { const g = new THREE.Group(); g.add(new THREE.Mesh(hg, sm), at(cyl('z', 2.4, 8, sm, { f: 0.5 }), 0, 0, -8)); g.position.set(p[0], p[1], W.def.screwZ - 4); W.g.add(g); return g; }); }
-    if (W.def.tool === 'torch') { W.spark = new THREE.Mesh(new THREE.SphereGeometry(5, 12, 8), new THREE.MeshBasicMaterial({ color: col('#FFF1B8'), toneMapped: false })); W.spark.visible = false; W.spark.renderOrder = 8; W.g.add(W.spark); }
+    if (W.def.tool === 'torch') { W.spark = arcLueur(); W.g.add(W.spark); }
   }
   decorUpgrade(); beadReload(R);
+}
+// Lueur de l'arc de soudage : un cœur blanc bleuté de 2 mm et un halo additif très doux (pas d'aplat)
+function arcLueur() {
+  if (!T.arcTex) { const [c, x] = mkCanvas(128, 128), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.12, 'rgba(215,232,255,0.75)'); g.addColorStop(0.4, 'rgba(130,170,255,0.18)'); g.addColorStop(1, 'rgba(90,130,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128); T.arcTex = new THREE.CanvasTexture(c); }
+  const L = new THREE.Group(), coeur = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 8), new THREE.MeshBasicMaterial({ color: col('#F2F7FF'), toneMapped: false })),
+    halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.arcTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }));
+  coeur.renderOrder = halo.renderOrder = 8; L.add(coeur, halo); L.visible = false; L.userData.halo = halo; return L;
+}
+// Outil actif : visseuse (montée et descente en vitesse), arc de la torche. L'outil ne tourne et ne scintille que pendant un programme ou juste
+// après une commande ; laissé en marche au pupitre, l'arc reste allumé, fixe, et l'atelier peut se mettre au repos.
+function syncOutil(R, W, tip, dt) {
+  const tk = toolOf(R), calme = CALM.matches, marche = !!R.grip && !R.estop, actif = marche && ((!!playing && playing.R === R) || R.cmdT < OUTIL_S);
+  R.broche = calme ? 0 : rampe(R.broche, +(tk === 'screw' && actif), dt, BROCHE.monte, BROCHE.desc);
+  if (R.body.broche && R.broche > 0) { R.body.broche.rotation.z -= R.broche * BROCHE.w * dt; T.busy = true; }       // sens de vissage (pas à droite)
+  const but = +(tk === 'torch' && marche), a0 = R.arc;
+  R.arc = calme ? but : rampe(R.arc, but, dt, ARC.monte, ARC.desc);
+  const vibre = actif && !calme && R.arc > 0;
+  if (vibre) R.arcT += dt;
+  if (vibre || R.arc !== a0) T.busy = true;
+  if (!W.spark) return;
+  const f = vibre ? 0.86 + 0.14 * Math.sin(R.arcT * 53) * Math.sin(R.arcT * 31) : 0.9, k = R.arc * f;
+  W.spark.visible = k > 0.01; if (!W.spark.visible) return;
+  W.spark.position.set(tip[0], tip[1], tip[2]); W.spark.userData.halo.scale.setScalar(34 * k); W.spark.userData.halo.material.opacity = 0.7 * k;
+  T.arc.position.set(tip[0], tip[1] - 30, tip[2] + 30); T.arc.intensity = 1.8 * k;
+}
+// Vis serrées (elles descendent en tournant) et colonne lumineuse : vert en cycle, orange en attente, rouge à l'arrêt d'urgence ou sur collision
+function syncCellule(R, W, dt) {
+  const calme = CALM.matches;
+  if (W.scrM) W.scrM.forEach((g, i) => {
+    let u = 0, t = W.scrT[i];
+    if (W.scr.includes(i)) {
+      if (t !== undefined && t < VIS_S && !calme && !R.estop) { t = W.scrT[i] = t < 0 ? 0 : Math.min(VIS_S, t + dt); T.busy = true; }
+      u = calme || t === undefined ? 1 : clamp(t / VIS_S, 0, 1);
+    }
+    g.position.z = W.def.screwZ - 4 - 8 * u; g.rotation.z = -u * Math.PI * 6;
+  });
+  if (!W.tower) return;
+  const st = R.hitStop || R.hit || R.estop ? 0 : playing && playing.R === R ? 2 : 1;
+  if (W.towerSt !== st) { W.towerSt = st; W.towerT = 0; } else W.towerT += dt;
+  const clignote = st === 0 && !calme && W.towerT < ALERTE_S;      // l'alarme clignote puis reste fixe
+  if (clignote) T.busy = true;
+  W.tower.forEach((m, i) => { m.emissiveIntensity = i !== st ? 0.04 : clignote ? 1.1 + 0.7 * Math.sin(W.towerT * 9) : 1.3; });
 }
 // Cordon de colle : une perle (sphère aplatie) tous les 2 mm, dans un seul InstancedMesh
 const _bm = { m: null };
@@ -2211,27 +2255,28 @@ function syncPieces(R, W, q, gl, dt) {
 }
 // À chaque image : outil monté, vérin de la ventouse, pièces (tenues : elles suivent l'outil ; lâchées : elles tombent sur leur appui), cordon de colle au pupitre
 // Collision : le robot rougit (pulsation), un marqueur rouge au point de contact
-function hitFx(R, H) {
+function hitFx(R, H, dt) {
   const on = !!H;
   if (on !== !!R.hitOn) {
     R.hitOn = on;
     if (!R.hitMats) { const S = new Set(); R.body.root.traverse(o => { if (o.isMesh && o.material && o.material.emissive) S.add(o.material); }); R.hitMats = [...S]; }
     R.hitMats.forEach(m => { if (on) { m.userData.e0 = m.emissive.clone(); m.userData.i0 = m.emissiveIntensity; } else if (m.userData.e0) { m.emissive.copy(m.userData.e0); m.emissiveIntensity = m.userData.i0; } });
   }
-  const t = performance.now();
-  if (on) { const k = 0.5 + 0.3 * Math.sin(t / 110); R.hitMats.forEach(m => { m.emissive.copy(T.colBad); m.emissiveIntensity = k; }); }
+  const pulse = on && !CALM.matches && R.hitT < ALERTE_S, onde = pulse ? Math.sin(R.hitT * 9) : 0;
+  R.hitT = on ? R.hitT + dt : 0; if (pulse) T.busy = true;
+  if (on) { const k = 0.5 + 0.3 * onde; R.hitMats.forEach(m => { m.emissive.copy(T.colBad); m.emissiveIntensity = k; }); }
   if (on && H.p && !R.hitM) {
     const mb = new THREE.MeshBasicMaterial({ color: T.colBad, toneMapped: false, depthTest: false, transparent: true, opacity: 0.9 });
     R.hitM = new THREE.Group(); R.hitM.add(new THREE.Mesh(new THREE.SphereGeometry(8, 16, 12), mb), new THREE.Mesh(new THREE.TorusGeometry(20, 2.4, 8, 40), mb)); R.hitM.children.forEach(c => { c.renderOrder = 9; }); R.g3.add(R.hitM);
   }
-  if (R.hitM) { R.hitM.visible = on && !!H.p; if (R.hitM.visible) { R.hitM.position.set(H.p[0], H.p[1], H.p[2]); const k = 1 + 0.3 * Math.sin(t / 110); R.hitM.scale.set(k, k, k); R.hitM.children[1].lookAt(T.camera.position); } }
+  if (R.hitM) { R.hitM.visible = on && !!H.p; if (R.hitM.visible) { R.hitM.position.set(H.p[0], H.p[1], H.p[2]); const k = 1 + 0.3 * onde; R.hitM.scale.set(k, k, k); R.hitM.children[1].lookAt(T.camera.position); } }
 }
 function syncWk(R, F, kf) {
   const W = R.wk, tk = toolOf(R);
-  hitFx(R, W ? R.hitStop || R.hit : null);
   if (R.body.tool && R.body.toolK !== tk) { R.body.tool(tk); if (R.ghost.tool) R.ghost.tool(tk); R.body.toolK = tk; }
   const dt = Math.min(0.1, T.dt / 1000) || 0;                  // horloge des animations (s)
   R.cmdT += dt;
+  hitFx(R, W ? R.hitStop || R.hit : null, dt);
   if (R.dip !== null) { R.dip = R.dip < 0 ? 0 : R.dip + dt; if (R.dip >= R.dipD || CALM.matches) R.dip = null; else T.busy = true; }
   T.bead.visible = !!W && !!TRACE[tk];
   syncPrgMarks(R); prgLabels(R);
@@ -2242,9 +2287,7 @@ function syncWk(R, F, kf) {
   const gl = wkAnim(R, W, F, q);                              // convoyeurs, presse, tour : ce qui bouge pendant le cycle (gl : produits qui arrivent sur la bande)
   syncPieces(R, W, q, gl, dt);
   if (TRACE[tk] && R.grip && !playing) beadAdd(R, F.tip, q);
-  if (W.scrM) W.scrM.forEach((g, i) => { const t0 = W.scrT[i], u = W.scr.includes(i) ? (t0 ? clamp((performance.now() - t0) / 800, 0, 1) : 1) : 0; g.position.z = W.def.screwZ - 4 - 8 * u; g.rotation.z = u * Math.PI * 6; });
-  if (W.tower) { const H = R.hitStop || R.hit, st = H || R.estop ? 0 : playing ? 2 : 1, t = performance.now(); W.tower.forEach((m, i) => { m.emissiveIntensity = i !== st ? 0.04 : i === 0 ? 1.1 + 0.7 * Math.sin(t / 110) : 1.3; }); }
-  if (W.spark) { W.spark.visible = !!R.grip; if (R.grip) { W.spark.position.set(F.tip[0], F.tip[1], F.tip[2]); const k = 0.6 + Math.random() * 0.9; W.spark.scale.set(k, k, k); T.arc.position.set(F.tip[0], F.tip[1] - 30, F.tip[2] + 30); T.arc.intensity = 1.4 + Math.random() * 1.6; } }
+  syncCellule(R, W, dt); syncOutil(R, W, F.tip, dt);
   if (W.def.reach) { const A = showWS ? wkReach(R) : null; if (A && W.rgKey !== A.key) reachRings(R, W, A); if (W.rg) W.rg.visible = !!A; }
 }
 // Outils interchangeables des bras plans : stylo (d'origine), buse de colle, ventouse au bout d'un vérin. Rend set(k) et cupZ(z) (hauteur du vérin).

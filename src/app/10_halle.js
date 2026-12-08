@@ -274,7 +274,7 @@ function stationMats() {
   if (T.stM) return T.stM;
   const s = (c, r = 0.6, m = 0.1, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: col(c), roughness: r, metalness: m }, o));
   return T.stM = { body: photoUp(s('#CDD1CE', 0.55, 0.15), 'usure', { nomap: true }), dark: photoUp(s('#33383F', 0.6, 0.3), 'usure', { nomap: true }), black: s('#16181B', 0.9, 0), red: s('#D3242B', 0.35, 0, { emissive: col('#5A0A0C'), emissiveIntensity: 0.25 }), yellow: s('#F2C200', 0.45),
-    green: s('#14A35F', 0.35), white: s('#ECEEF0', 0.4), alu: s('#C3C9CF', 0.35, 0.8), keys: new THREE.MeshStandardMaterial({ map: keysTex(), roughness: 0.6 }),
+    green: s('#14A35F', 0.35, 0.1, { emissive: col('#14A35F'), emissiveIntensity: 0 }), white: s('#ECEEF0', 0.4, 0.1, { emissive: col('#ECEEF0'), emissiveIntensity: 0 }), alu: s('#C3C9CF', 0.35, 0.8), keys: new THREE.MeshStandardMaterial({ map: keysTex(), roughness: 0.6 }),
     screen: new THREE.MeshBasicMaterial({ map: T.hmi.tex, toneMapped: false }), pend: new THREE.MeshBasicMaterial({ map: pendantTex(), toneMapped: false }),
     poly: new THREE.MeshStandardMaterial({ color: col('#DCE7EE'), roughness: 0.06, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }),
     line: s('#E8B500', 0.6, 0, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), robot: new THREE.MeshStandardMaterial({ map: signTex('robot'), roughness: 0.5 }), stripe: decorStripe() };
@@ -321,6 +321,8 @@ function hmiInit() { const [c, x] = mkCanvas(640, 400); T.hmi = { c, x, tex: can
 function hmiSync(R) {
   const S = T.hmi; if (!S) return;
   const W = R.wk, H = R.hitStop || R.hit, st = R.estop ? 'stop' : H ? 'bad' : playing && playing.R === R ? 'run' : 'idle', P = progOf(R);
+  // Voyants du pupitre : vert en cycle, blanc « prêt » ; le champignon rouge s'éclaire à l'arrêt d'urgence
+  if (T.stM) { T.stM.green.emissiveIntensity = st === 'run' ? 1.3 : 0; T.stM.white.emissiveIntensity = st === 'idle' ? 0.35 : 0; T.stM.red.emissiveIntensity = R.estop ? 1.4 : 0.25; }
   const key = [R.id, W ? W.def.id : '-', st, R.prgCur, R.prgVer, P.length, R.wkRan ? R.wkRan.T : '', R.law.vJ, R.law.vL].join('|'); if (key === S.key) return; S.key = key;
   const x = S.x, w = 640, F = 'Inter, system-ui, sans-serif', fit = (t, mw) => { if (x.measureText(t).width <= mw) return t; while (t.length > 1 && x.measureText(t + '…').width > mw) t = t.slice(0, -1); return t + '…'; };
   x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#0D1115'; x.fillRect(0, 0, w, 400); x.fillStyle = '#1B222A'; x.fillRect(0, 0, w, 48);

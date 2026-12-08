@@ -150,8 +150,9 @@ function pxVisseuse(live, M, H) {
   g.add(pxRev([[13.2, 24], [14, 25], [14, 29], [13, 29.4], [13, 30.6], [14, 31], [14, 34], [13, 34.4], [13, 35.6], [14, 36], [14, 39], [13, 39.4], [13, 40.6], [14, 41], [14, 52], [12, H - 4]], mat('aluD'), { f: 0.25 }));
   g.add(pxRev([[14.6, 21.2], [14.6, 24]], mat('paintO'), { f: 0.3 }));
   g.add(pxRev([[6.2, 9.5], [7, 11], [10, 15], [10.6, 21.2]], mat('steelS'), { f: 0.4 }));
-  g.add(pxRev([[3.4, 5.5], [4.6, 6.2], [4.6, 9.5]], mat('steel'), { f: 0.2, seg: 24 }));
-  g.add(at(new THREE.Mesh(geo('pxbit', () => { const p = [new THREE.Vector2(0, 0), new THREE.Vector2(0.9, 0), new THREE.Vector2(1.9, 1.6), new THREE.Vector2(1.9, 6), new THREE.Vector2(0, 6)]; return new THREE.LatheGeometry(p, 6).rotateX(Math.PI / 2); }), mat('oxide')), 0, 0, 0));
+  const rotor = new THREE.Group(); g.add(rotor); g.userData.rotor = rotor;                                   // ce qui tourne : porte-embout et embout
+  rotor.add(pxRev([[3.4, 5.5], [4.6, 6.2], [4.6, 9.5]], mat('steel'), { f: 0.2, seg: 24 }), pxBox(1.4, 2.6, 2.8, mat('oxide'), 4.4, 0, 7.8, 0.3));   // plat d'entraînement : la rotation se voit
+  rotor.add(at(new THREE.Mesh(geo('pxbit', () => { const p = [new THREE.Vector2(0, 0), new THREE.Vector2(0.9, 0), new THREE.Vector2(1.9, 1.6), new THREE.Vector2(1.9, 6), new THREE.Vector2(0, 6)]; return new THREE.LatheGeometry(p, 6).rotateX(Math.PI / 2); }), mat('oxide')), 0, 0, 0));
   for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; g.add(pxVis(1.9, [15.5 * Math.cos(a), 15.5 * Math.sin(a), H - 4.2], [0, 0, -1])); }
   if (live) {   // presse-étoupe et câble moteur, voyant d'état
     g.add(at(pxDir(pxRev([[4.2, 0], [4.2, 4], [3.2, 5], [3.2, 8]], mat('abs'), { f: 0.3, seg: 16 }), [0, 1, 0]), 0, 13.4, 47), pxTuyau([[0, 21, 47], [0, 27, 49], [0, 29, 58], [0, 24, H + 14]], 2.4, mat('puN')));
