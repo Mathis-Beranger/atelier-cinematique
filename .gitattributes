@@ -1,0 +1,12 @@
+# Tout le texte en LF (outils/construire.py refuse les CRLF dans src/)
+* text=auto eol=lf
+
+# Données binaires embarquées dans l'atelier
+*.glb binary
+*.bin binary
+*.png binary
+*.jpg binary
+*.webp binary
+
+# Bibliothèques et polices tierces : pas de diff, pas comptées dans les langages du dépôt
+src/vendor/** -diff linguist-vendored

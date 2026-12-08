@@ -1,0 +1,92 @@
+# Écorché réaliste : analyse, modèles et sources
+
+> Rangé dans `docs/` le 2026-12-07. Tous les chemins cités ici partent de la racine du dossier (`E:\fichier 3D robot\`).
+
+État au 2026-12-06. Complète `MODELES_3D.md` (modèles extérieurs). Tout se voit dans `annexes/galerie.html`, onglet « interieurs ».
+
+## 1. Ce que fait l’écorché aujourd’hui dans `atelier_autonome.html`
+
+Bouton `ecbtn` : les matériaux d’habillage (`SOFT` : shell, dark, accent…) passent à 30 % d’opacité et, dans chaque carter d’axe (`motorCap`, 18 en tout), trois primitives apparaissent (`K.motor`, l. 5441) :
+un disque à 56 crans (le « réducteur », il tourne avec l’axe), un cylindre (le « moteur ») et deux pales croisées (le « rotor », 8 fois plus vite).
+C’est juste comme principe (moteur rapide → réducteur → axe lent), mais ce n’est pas la vraie construction : il manque le stator bobiné, les aimants, le frein, le codeur, les roulements et la vraie géométrie des réducteurs.
+
+## 2. Comment sont faits les vrais robots (ce que l’écorché devrait montrer)
+
+| Robot de l’atelier | Construction réelle | Modèle prêt ici |
+|---|---|---|
+| **6 axes, axes 1 à 3** (forts couples) | Servomoteur AC à aimants, frein à manque de courant, codeur absolu multitour sur pile, puis **réducteur RV** (cycloïdal à deux étages : pignon → 3 roues sur 3 vilebrequins → 2 disques cycloïdaux décalés de 180° dans une couronne à broches ; une broche de plus que de lobes ; roulement principal intégré). Les gros robots ont un **équilibreur** (hydropneumatique chez KUKA, entre colonne et bras) sur l’axe 2. | `servomoteur_ac` + `reducteur_rv` (faits ici) ; vrai CAO : `actionneur_cycloidal_geez0x1` |
+| **Petit 6 axes** (LR Mate 200iD, celui de l’atelier) | *Ajout du 2026-12-07 (`PHYSIQUE.md`, § 4.1).* Pas de RV : le manuel prescrit la même graisse « Harmonic grease 4B No.2 » pour les réducteurs des **six** axes, ce sont six réducteurs harmoniques. Les moteurs des axes 5 et 6 sont **dans** l’avant-bras, après l’axe 4. La ligne du dessus vaut pour les robots moyens et gros (10 kg de charge et plus). | `servomoteur_ac` + `harmonic_drive` sur les six axes (l’écorché du 6 axes est déjà fait ainsi) |
+| **6 axes, axes 4 à 6** (poignet) | Moteurs logés à l’arrière de l’avant-bras (déjà le cas pour l’axe 4 dans l’atelier) ; le mouvement va au poignet par **arbres creux concentriques et pignons coniques**, avec de petits réducteurs (souvent Harmonic Drive, rapport de l’ordre de 100) ; les trois axes se coupent au centre W. Tout est creux pour passer les câbles. | `harmonic_drive` (fait ici), `bras_alto_harmonic_drive` (vrais CSF-8 et CSF-11) ; **à faire** : renvoi conique et arbres concentriques |
+| **SCARA, axes 1 et 2** | Moteur dans le socle (axe 1) et dans le bras 1 (axe 2), réducteur à chaque axe. | `articulation_cobot` ou `servomoteur_ac` + `harmonic_drive` |
+| **SCARA, axes 3 et 4** | **Vis à billes cannelée** : une seule tige avec une gorge hélicoïdale et des cannelures ; l’écrou de vis la fait monter et descendre, l’écrou de cannelure la fait tourner ; deux moteurs côte à côte dans le bras 2, chacun avec sa **courroie crantée**. Pour tourner sans monter, il faut tourner les deux écrous ensemble. | `scara_vis_a_billes_cannelee` (fait ici) |
+| **Delta** | Trois moteurs et réducteurs dans le carter fixe en haut ; bras d’épaule légers ; avant-bras en **parallélogramme de tiges carbone** sur **rotules** (coupelles tenues sur les billes par des ressorts, à vérifier sur photo d’IRB 360) ; souvent un 4e axe : **arbre télescopique cannelé à deux cardans** depuis le carter jusqu’à la plateforme. | `delta_rotules_et_axe4` (fait ici) ; réducteur : `actionneur_planetaire_opentorque` |
+| **Plan 2R / 3R** (bras pédagogiques) | Pas d’équivalent industriel exact ; un vrai bras de ce genre utilise une **articulation intégrée** de cobot : moteur couple sans carcasse sur arbre creux, frein, codeur moteur, Harmonic Drive, roulement à rouleaux croisés, codeur de sortie (double codeur), électronique dans le bras. | `articulation_cobot` (fait ici) |
+| Cobots (UR, CRX…) | Même articulation intégrée à chaque axe : moteurs logés directement dans les articulations, réducteur Harmonic Drive, double codeur, frein de sécurité. | `articulation_cobot` |
+
+## 3. Modèles d’intérieur disponibles (`glb/interieurs/`)
+
+**Faits ici** (`proceduraux/`, générés par `outils/modeles/interieurs_proceduraux.py`, cotes et rapports réalistes, 0,3 à 0,8 Mo chacun). Chacun existe en `_entier` et en `_ecorche` (carters et stator ouverts d’un quart, face à la vue par défaut ; les pièces mobiles restent entières), avec un `.json` qui nomme les groupes à animer et donne le rapport :
+
+| Fichier | Contenu | Groupes animables |
+|---|---|---|
+| `servomoteur_ac` | corps carré peint (redessiné le 2026-12-07 : avant, carter rond à ailettes), bride carrée alu à 4 trous, capot codeur, connecteurs coudés, plaque signalétique, stator feuilleté à 12 encoches, bobinage et têtes de bobines en cuivre, rotor à 8 aimants N/S, 2 roulements à billes, frein (électroaimant, bobine, armature, ressorts, disque de friction), codeur (disque de verre à pistes, tête, carte, pile multitour), bornier | `servo_rotor` |
+| `harmonic_drive` | couronne 62 dents intérieures, flexspline 60 dents en ellipse (jupe mince, diaphragme, moyeu), générateur d’onde (came elliptique, roulement souple à billes) ; rapport 30 | `hd_generateur_onde` (entrée), `hd_flexspline` (sortie) |
+| `reducteur_rv` | boîtier et 40 broches, 2 disques cycloïdaux à 39 lobes (profil exact calculé), 3 vilebrequins (cames ±e, aiguilles, roues de 30 dents), pignon soleil 34 dents, porte-satellites (2 plateaux, 3 colonnes), 2 roulements principaux ; rapport 1 + 30/34 × 40 ≈ 36,3 | `rv_entree`, `rv_vilebrequin_1..3`, `rv_disque_1..2`, `rv_sortie` |
+| `scara_vis_a_billes_cannelee` | tige avec gorge hélicoïdale et 3 cannelures, écrou de vis (billes), écrou de cannelure, 2 roulements, 2 poulies 40 dents, 2 moteurs à poulie 16 dents, 2 courroies crantées | `scara_j3j4_tige`, `_ecrou_vis`, `_ecrou_cannelure` |
+| `delta_rotules_et_axe4` | paire de tiges carbone, coupelles sur billes, barre du coude, ressorts de rappel ; arbre télescopique (tube, barre cannelée) entre deux cardans | `delta_cardan_1..2` |
+| `articulation_cobot` | carter, moteur couple sans carcasse (18 encoches, 10 aimants), arbre creux, tube central de passage des câbles, frein, codeur moteur, carte variateur, Harmonic Drive 82/80 dents, bride de sortie, codeur de sortie, roulement à rouleaux croisés | `cobot_rotor`, `cobot_hd_*`, `cobot_sortie` |
+
+**Détails ajoutés le 2026-12-07 (soir)**, d’après `PHYSIQUE.md` § 6.3 (cotes dans le repère de chaque organe, en mm ; les pièces de détail ne sont chargées que par l’inspecteur, l’écorché de l’atelier garde les groupes `fixe` et `tourne`) :
+
+| Organe | Ce qui a changé | Pièces nouvelles (nom de base → fiche) |
+|---|---|---|
+| `servomoteur_ac`, stator | 12 encoches **semi-fermées** (isthme de 1,8 mm), bobinage **concentré** : deux côtés de bobine par encoche, 12 têtes de bobines courtes par côté (une par dent) au lieu d’un anneau de cuivre | `tete_bobines` |
+| `servomoteur_ac`, frein | culasse en acier à deux pôles avec 6 puits de ressort, bobine annulaire, armature à 3 encoches guidée par 3 colonnettes, **moyeu cannelé** (18 cannelures) sur l’arbre, disque porte-garnitures et ses **deux garnitures**, 6 ressorts | `frein_colonnette`, `frein_moyeu`, `frein_garniture` |
+| `servomoteur_ac`, codeur | moyeu, disque de verre, piste incrémentale de 120 traits et 4 pistes en code Gray, **DEL et lentille** d’un côté du disque, **réticule à 5 fentes** et photodiodes de l’autre, tête de lecture en étrier | `codeur_moyeu`, `codeur_del`, `codeur_reticule`, `codeur_photodiodes` |
+| `harmonic_drive` | **cage** en polyamide du roulement souple (peigne à 22 alvéoles), bague intérieure mince, came elliptique alésée à deux rainures, **accouplement d’Oldham** (croisillon) entre le moyeu d’entrée à deux tenons et la came | `roulement_souple_cage` → `hd_cage`, `oldham` → `hd_oldham` |
+| `scara_vis_a_billes_cannelee` | écrou de vis : 2 **joints racleurs** et le **tube de recirculation** des billes ; écrou de cannelure : 2 joints et 3 rangées de 9 billes. Tige, pas et poulies inchangés | `ecrou_vis_joint`, `ecrou_cannelure_joint` → `joint_racleur` ; `ecrou_vis_recirculation` → `vis_recirculation` ; `ecrou_cannelure_billes` → `cannelure_billes` |
+
+Les fiches sont dans `src/inspecteur/fiches.js`, le rattachement des pièces aux fiches et leur place dans la vue éclatée en fin de `src/inspecteur/meca.js` (`Object.assign(INSP_PIECE…)`, `Object.assign(INSP_EXP.servo…)`).
+L’occlusion ambiante des organes est calculée organe monté : leurs pièces internes sortaient presque noires dans l’inspecteur. `faire_atelier_glb.py` la remonte maintenant par un plancher (`AO_ORGANE = 0.8` : ao ← 0,8 + 0,2 × ao) pour les organes seulement.
+
+**Vrais CAO libres** (convertis du STEP avec `outils/modeles/step2glb.py`, une pièce = un nœud nommé ; versions lourdes d’origine dans `complet/`) :
+
+| Fichier | Ce qu’on y voit | Licence |
+|---|---|---|
+| `bras_alto_harmonic_drive` (179 k triangles ; complet 905 k) | bras 6 axes complet avec 3 Harmonic Drive CSF-8 et 2 CSF-11, moteurs, visserie | MIT, [ALTO](https://github.com/liaochikon/ALTO-3D-Printed-6-Axis-Robotic-Arm) |
+| `actionneur_cycloidal_geez0x1` (239 k ; complet 1,25 M) | actionneur moteur + réducteur cycloïdal : bobinage cuivre, 36 roulements à billes, capteur magnétique AS5048A, ventilateurs | MIT, [geez0x1/2022-cycloidal-drive](https://github.com/geez0x1/2022-cycloidal-drive) |
+| `actionneur_planetaire_opentorque` (89 k) | soleil, 3 satellites, porte-satellites, roulement à rouleaux croisés, aimant de codeur | CC-BY-SA-4.0, [OpenTorque](https://github.com/G-Levine/OpenTorque-Actuator) |
+| `harmonic_drive_hd17_robrotics` (46 k) | les 8 pièces d’un Harmonic Drive (flexspline, couronnes, générateur d’onde, cage) ; **non assemblées** (chacune à sa propre origine) : jeu de pièces de référence | CC-BY-SA-4.0, [robrotics/hd20](https://github.com/robrotics/hd20) |
+
+**Sur Sketchfab, avec ton jeton** (ajoutés à `outils/telechargement/telecharger_sketchfab.py`, dossier `interieurs`) : réducteur cycloïdal, réducteur planétaire 12:1, servomoteur Allen-Bradley MPL (extérieur seulement), moteur sans balais, vis à billes à recirculation, deux cardans dont un animé. Sketchfab a très peu de vrais écorchés de robots libres.
+
+Écartés : Dummy-Robot (CAO complète avec Harmonic Drive, mais **aucune licence** : pas de redistribution) ; SCARA de jjrobots (téléchargement désactivé) ; Thor (CC-BY-SA, mais pièces STEP non assemblées, à reprendre plus tard si besoin) ; reBot DevArm (CERN-OHL-W, assemblage de 35 Mo dont les moteurs sont des boîtes fermées).
+
+## 4. Ce qui manque encore (à modéliser ensuite)
+
+1. **Renvoi d’angle du poignet 6 axes** : arbres creux concentriques et pignons coniques des axes 5 et 6. *Fait en partie le 2026-12-07 (inspecteur seulement)* : moteur de l’axe 6, courroie, arbre et renvoi conique, en schéma type.
+2. **Équilibreur de l’axe 2** (vérin à ressort ou hydropneumatique) : seulement pour un gros 6 axes ; inutile à la taille du 6 axes de l’atelier.
+3. **Outils** : pince à deux doigts (vérin et crémaillère, ou moteur et vis), ventouse avec éjecteur à effet Venturi, visseuse (moteur, embrayage, embout), torche de soudage (tube contact, buse gaz, gaine du fil), buse de colle (piston, clapet).
+4. **Harnais de câbles** qui traverse les arbres creux. *Fait le 2026-12-07 dans l’inspecteur du LR Mate* : faisceau, tuyaux d’air, panneau arrière, boîte à piles.
+5. **Delta** (`PHYSIQUE.md` § 4.3). *Fait le 2026-12-07 dans `buildDelta` (`src/app/09_scene.js`)* : capot peint au-dessus du bâti (plan de joint, trappe de visite vissée, anneaux de levage), trois presse-étoupes pour les câbles des moteurs et un pour le câble de la baie, **carte de mesure** des codeurs avec sa pile sous le capot (visible dans l’écorché et l’inspecteur), colliers d’accroche des ressorts sur les tiges. *Ajout du 2026-12-08* : kit de vide montré avec la ventouse des ateliers (bloc éjecteur sous le bâti : corps, silencieux, deux électrovannes, vacuostat ; tuyau de vide jusqu’au moyeu de la plateforme, qui suit le mouvement). Reste à faire : arbre télescopique à cardans de l’axe 4 (le Delta de l’atelier n’a que 3 axes : il ne servirait qu’à l’inspecteur).
+6. **Toujours absents** : capteur de couple à rayons sur `articulation_cobot` (l’organe n’est pas embarqué dans l’atelier), tige creuse du SCARA (la tige du modèle n’est jamais affichée : celle de l’atelier la remplace). Le roulement à rouleaux croisés en sortie de l’harmonique, lui, est fait (`rouleaux_croises_*`, 2026-12-07).
+7. **Écorché du 6 axes dans l’atelier.** *Fait le 2026-12-08 (`ecorche6R`, `src/app/09_scene.js`)* : l’écorché de l’atelier montre maintenant ce que l’inspecteur montrait seul : panneau de raccordement, boîte à 4 piles C, butée de l’axe 1, faisceau (puissance, codeurs) et deux tuyaux d’air du socle à l’avant-bras, moteur de l’axe 6 dans l’avant-bras à côté de celui de l’axe 5, courroie crantée, arbre et renvoi conique jusqu’à la bride (schéma type). Mêmes pièces, mêmes cotes et mêmes fiches que `inspExtras6R` (`src/inspecteur/extras.js`) ; groupes `ecorcheSeul`, matières opaques `gaine`, `gaineG`, `tuyau`, `pile`, `laiton` ajoutées à `T.M`. Seul le tracé du faisceau diffère, parce que dans l’atelier le robot bouge : il change de segment **sur l’axe** des articulations 2, 3 et 4, dans un serre-câble à rotule (les deux tronçons restent bout à bout à tout angle), et autour de l’axe 1, occupé par son actionneur, une gaine souple monte **en hélice** du socle à l’épaule et s’enroule quand l’axe tourne (géométrie recalculée par `set(q)` quand q1 change). Dans l’inspecteur, les tronçons de `inspExtras6R` ne se rejoignent qu’à la posture zéro : à reprendre de la même façon si on veut un faisceau continu pendant « Animer le robot ».
+
+## 5. Branchement dans l’atelier (proposé, pas fait)
+
+*Mise à jour 2026-12-07* : les organes sont branchés (écorché, le 2026-12-06) et l’inspecteur « Ouvrir le robot » montre chacune de leurs pièces avec sa fiche : voir `README.md`, section « Ouvrir le robot ».
+
+- Charger les GLB (GLTFLoader r128) ; dans `K.motor`, remplacer les trois primitives par l’organe du type d’axe : `articulation_cobot` (2R, 3R), `servomoteur_ac` + `harmonic_drive` (SCARA 1 et 2, 6 axes 4 à 6), `servomoteur_ac` + `reducteur_rv` (6 axes 1 à 3), `scara_vis_a_billes_cannelee` (SCARA 3 et 4), `servomoteur_ac` + `actionneur_planetaire_opentorque` (Delta). Mise à l’échelle : `rg`, `lg`, `rm`, `lm` de `motorCap` donnent rayon et longueur.
+- Animation à partir des `.json` : rotor = q × rapport ; Harmonic Drive : générateur à q × 30, flexspline à q ; RV : entrée à q × 36,3, vilebrequins à q × 36,3 × 34/30 (sens inverse), translation des disques sur un cercle de rayon e ; SCARA : écrou de vis et de cannelure selon q3 et q4 ; les écorchés `_ecorche` remplacent la transparence à 30 % pour les carters.
+- Poids : environ 4 Mo pour les six organes faits ici, ou 2,5 Mo si on n’embarque que les versions écorchées.
+
+## Sources
+
+Documentation et brevets consultés :
+- Articulations de cobot (moteur sans carcasse, Harmonic Drive, frein, double codeur, arbre creux) : [EP4048487B1](https://patentimages.storage.googleapis.com/fe/7f/d3/6fce9650ab32ab/EP4048487B1.pdf), [US 12,246,445](https://patents.google.com/patent/US12246445), [US 12,138,784](https://patentsgazette.uspto.gov/week46/OG/html/1528-2/US12138784-20241112.html), [catalogue Honpine](https://pdf.directindustry.com/pdf/suzhou-honpine-precision-industry-co-ltd/collaborative-robot-harmonic-joint-module/4614476-1128603.html), [Kollmorgen et Universal Robots](https://kollmorgen.com/sites/default/files/2024-11/Kollmorgen%20Motors%20Drive%20the%20Lightweight%20Helpers%20of%20Universal%20Robots_RevB_en.pdf), [manuel de maintenance UR](https://www.universal-robots.com/manuals/EN/PDF/Shared/service-manual_ur-series/Service_Manual_UR-Series_en.pdf).
+- Réducteur RV : [Nabtesco, principe des réducteurs cycloïdaux](https://www.nabtesco.de/en/service/faq/technologies/functional-principle-of-cycloidal-gears), [Nabtesco, série RV](https://www.nabtesco.de/en/products/series/rv), [brevet réducteur à broches pour robot](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/10767733), [écart technique RV / Harmonic](https://zanerobotics.substack.com/p/the-technical-gap-in-chinese-robot).
+- Poignets 6 axes : [WO1997049529A1](https://patents.google.com/patent/WO1997049529A1/en), [EP0648583B1](https://data.epo.org/gpi/EP0648583B1), [US 4068536](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4068536), [module de poignet à Harmonic Drive](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4579016), [US5178031A](https://patents.google.com/patent/US5178031).
+- Équilibreur KUKA : [spécification KR QUANTEC prime](https://www.scribd.com/document/620524113/Spez-KR-QUANTEC-Prime-En) (copie tierce).
+- SCARA : [entraînement de SCARA](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/9399288), [vis à billes cannelée](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11660743), [mécanisme linéaire de SCARA](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12479086).
+- Delta : [ABB IRB 360](https://www.abb.com/global/en/areas/robotics/products/robots/delta-robots/irb-360), [manuel Clemson, robots Delta](https://opentextbooks.clemson.edu/me8930/chapter/delta-robots-and-their-applications-to-manufacturing/), [engineering.com](https://www.engineering.com/story/the-what-why-and-how-of-delta-robots), [Wikipédia](https://en.wikipedia.org/wiki/Delta_robot).
+- Servomoteurs et codeurs : [Oriental Motor, référence technique](https://www.orientalmotor.com/products/pdfs/2018-2019/technical-reference/Technical_Reference_Servo_Motors.pdf), [codeur absolu à pile (brevet)](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11342818).

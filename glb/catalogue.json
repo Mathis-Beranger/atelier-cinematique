@@ -1,0 +1,3220 @@
+[
+ {
+  "fichier": "cellule/capteurs/ati_axia80-m20.glb",
+  "categorie": "cellule/capteurs",
+  "nom": "ati_axia80-m20",
+  "mo": 0.05,
+  "triangles": 2752,
+  "dims_m": [
+   0.091,
+   0.082,
+   0.025
+  ],
+  "noeuds": 2,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "cellule/capteurs/onrobot_hex-e-qc.glb",
+  "categorie": "cellule/capteurs",
+  "nom": "onrobot_hex-e-qc",
+  "mo": 0.93,
+  "triangles": 4756,
+  "dims_m": [
+   0.083,
+   0.102,
+   0.051
+  ],
+  "noeuds": 3,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "cellule/capteurs/robotiq_ft-300-s.glb",
+  "categorie": "cellule/capteurs",
+  "nom": "robotiq_ft-300-s",
+  "mo": 1.05,
+  "triangles": 58058,
+  "dims_m": [
+   0.075,
+   0.075,
+   0.035
+  ],
+  "noeuds": 1,
+  "licence": "BSD-3-Clause",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "cellule/manutention/ckd_rckl-ur.glb",
+  "categorie": "cellule/manutention",
+  "nom": "ckd_rckl-ur",
+  "mo": 0.3,
+  "triangles": 5088,
+  "dims_m": [
+   0.089,
+   0.087,
+   0.119
+  ],
+  "noeuds": 9,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "cellule/manutention/ckd_rhlf-ur.glb",
+  "categorie": "cellule/manutention",
+  "nom": "ckd_rhlf-ur",
+  "mo": 0.37,
+  "triangles": 3912,
+  "dims_m": [
+   0.151,
+   0.079,
+   0.111
+  ],
+  "noeuds": 7,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "cellule/manutention/ckd_rlsh-ur.glb",
+  "categorie": "cellule/manutention",
+  "nom": "ckd_rlsh-ur",
+  "mo": 0.37,
+  "triangles": 3912,
+  "dims_m": [
+   0.096,
+   0.077,
+   0.148
+  ],
+  "noeuds": 7,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "cellule/manutention/ewellix_liftkit-ur.glb",
+  "categorie": "cellule/manutention",
+  "nom": "ewellix_liftkit-ur",
+  "mo": 0.25,
+  "triangles": 2020,
+  "dims_m": [
+   0.251,
+   0.251,
+   0.905
+  ],
+  "noeuds": 8,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "cellule/manutention/hitachi_industrial_products_racrew.glb",
+  "categorie": "cellule/manutention",
+  "nom": "hitachi_industrial_products_racrew",
+  "mo": 1.1,
+  "triangles": 3540,
+  "dims_m": [
+   0.991,
+   0.918,
+   0.366
+  ],
+  "noeuds": 11,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "cellule/manutention/kuka_kmp-3000p.glb",
+  "categorie": "cellule/manutention",
+  "nom": "kuka_kmp-3000p",
+  "mo": 1.1,
+  "triangles": 7144,
+  "dims_m": [
+   2.2,
+   1.2,
+   0.37
+  ],
+  "noeuds": 31,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "cellule/manutention/mobile_industrial_robots_mir250.glb",
+  "categorie": "cellule/manutention",
+  "nom": "mobile_industrial_robots_mir250",
+  "mo": 3.07,
+  "triangles": 22368,
+  "dims_m": [
+   0.8,
+   0.58,
+   0.3
+  ],
+  "noeuds": 30,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "cellule/manutention/nic_autotec_ak-r-fks05.glb",
+  "categorie": "cellule/manutention",
+  "nom": "nic_autotec_ak-r-fks05",
+  "mo": 0.6,
+  "triangles": 4384,
+  "dims_m": [
+   0.616,
+   0.701,
+   0.8
+  ],
+  "noeuds": 6,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "cellule/manutention/nic_autotec_ak-r-fkt10.glb",
+  "categorie": "cellule/manutention",
+  "nom": "nic_autotec_ak-r-fkt10",
+  "mo": 1.25,
+  "triangles": 5808,
+  "dims_m": [
+   0.89,
+   0.841,
+   0.853
+  ],
+  "noeuds": 6,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "cellule/manutention/sus_zfm-f401.glb",
+  "categorie": "cellule/manutention",
+  "nom": "sus_zfm-f401",
+  "mo": 1.22,
+  "triangles": 4696,
+  "dims_m": [
+   1.128,
+   0.977,
+   0.878
+  ],
+  "noeuds": 7,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "cellule/manutention/toyota_material_handling_sae160.glb",
+  "categorie": "cellule/manutention",
+  "nom": "toyota_material_handling_sae160",
+  "mo": 2.3,
+  "triangles": 32748,
+  "dims_m": [
+   2.328,
+   0.93,
+   2.969
+  ],
+  "noeuds": 39,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "cellule/securite/hokuyo_ust-10lx.glb",
+  "categorie": "cellule/securite",
+  "nom": "hokuyo_ust-10lx",
+  "mo": 0.03,
+  "triangles": 1328,
+  "dims_m": [
+   0.059,
+   0.05,
+   0.07
+  ],
+  "noeuds": 2,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "cellule/securite/pilz_psen-sc-m-5-5.glb",
+  "categorie": "cellule/securite",
+  "nom": "pilz_psen-sc-m-5-5",
+  "mo": 3.78,
+  "triangles": 61376,
+  "dims_m": [
+   0.113,
+   0.12,
+   0.153
+  ],
+  "noeuds": 1,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "cellule/securite/sick_lms111.glb",
+  "categorie": "cellule/securite",
+  "nom": "sick_lms111",
+  "mo": 0.03,
+  "triangles": 1336,
+  "dims_m": [
+   0.117,
+   0.105,
+   0.152
+  ],
+  "noeuds": 1,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "cellule/vision/mech_mind_pro-m.glb",
+  "categorie": "cellule/vision",
+  "nom": "mech_mind_pro-m",
+  "mo": 0.01,
+  "triangles": 408,
+  "dims_m": [
+   0.062,
+   0.353,
+   0.1
+  ],
+  "noeuds": 5,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "cellule/vision/photoneo_phoxi-m.glb",
+  "categorie": "cellule/vision",
+  "nom": "photoneo_phoxi-m",
+  "mo": 1.35,
+  "triangles": 74984,
+  "dims_m": [
+   0.416,
+   0.068,
+   0.077
+  ],
+  "noeuds": 1,
+  "licence": "MIT + CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "cellule/vision/robotiq_wrist-camera.glb",
+  "categorie": "cellule/vision",
+  "nom": "robotiq_wrist-camera",
+  "mo": 0.98,
+  "triangles": 3228,
+  "dims_m": [
+   0.076,
+   0.088,
+   0.024
+  ],
+  "noeuds": 4,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "interieurs/actionneur_cycloidal_geez0x1.glb",
+  "categorie": "interieurs",
+  "nom": "actionneur_cycloidal_geez0x1",
+  "mo": 2.34,
+  "triangles": 239454,
+  "dims_m": [
+   0.123,
+   0.069,
+   0.123
+  ],
+  "noeuds": 673,
+  "source": "github.com/geez0x1/2022-cycloidal-drive",
+  "licence": "MIT"
+ },
+ {
+  "fichier": "interieurs/actionneur_planetaire_opentorque.glb",
+  "categorie": "interieurs",
+  "nom": "actionneur_planetaire_opentorque",
+  "mo": 0.99,
+  "triangles": 88924,
+  "dims_m": [
+   0.11,
+   0.095,
+   0.11
+  ],
+  "noeuds": 19,
+  "source": "github.com/G-Levine/OpenTorque-Actuator",
+  "licence": "CC-BY-SA-4.0"
+ },
+ {
+  "fichier": "interieurs/bras_alto_harmonic_drive.glb",
+  "categorie": "interieurs",
+  "nom": "bras_alto_harmonic_drive",
+  "mo": 0.81,
+  "triangles": 179186,
+  "dims_m": [
+   0.181,
+   0.471,
+   0.486
+  ],
+  "noeuds": 131,
+  "source": "github.com/liaochikon/ALTO-3D-Printed-6-Axis-Robotic-Arm",
+  "licence": "MIT"
+ },
+ {
+  "fichier": "interieurs/complet/actionneur_cycloidal_geez0x1.glb",
+  "categorie": "interieurs/complet",
+  "nom": "actionneur_cycloidal_geez0x1",
+  "mo": 13.4,
+  "triangles": 1253124,
+  "dims_m": [
+   0.123,
+   0.068,
+   0.123
+  ],
+  "noeuds": 673,
+  "source": "github.com/geez0x1/2022-cycloidal-drive",
+  "licence": "MIT"
+ },
+ {
+  "fichier": "interieurs/complet/bras_alto_harmonic_drive.glb",
+  "categorie": "interieurs/complet",
+  "nom": "bras_alto_harmonic_drive",
+  "mo": 3.08,
+  "triangles": 904904,
+  "dims_m": [
+   0.18,
+   0.471,
+   0.485
+  ],
+  "noeuds": 131,
+  "source": "github.com/liaochikon/ALTO-3D-Printed-6-Axis-Robotic-Arm",
+  "licence": "MIT"
+ },
+ {
+  "fichier": "interieurs/harmonic_drive_hd17_robrotics.glb",
+  "categorie": "interieurs",
+  "nom": "harmonic_drive_hd17_robrotics",
+  "mo": 0.83,
+  "triangles": 45609,
+  "dims_m": [
+   0.054,
+   0.029,
+   0.054
+  ],
+  "noeuds": 8,
+  "source": "github.com/robrotics/hd20",
+  "licence": "CC-BY-SA-4.0"
+ },
+ {
+  "fichier": "interieurs/proceduraux/articulation_cobot_ecorche.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "articulation_cobot_ecorche",
+  "mo": 0.6,
+  "triangles": 38634,
+  "dims_m": [
+   0.092,
+   0.16,
+   0.092
+  ],
+  "noeuds": 43,
+  "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "articulation_cobot.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux/articulation_cobot_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "articulation_cobot_entier",
+  "mo": 0.65,
+  "triangles": 43208,
+  "dims_m": [
+   0.092,
+   0.16,
+   0.092
+  ],
+  "noeuds": 43,
+  "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "articulation_cobot.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux/delta_rotules_et_axe4_ecorche.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "delta_rotules_et_axe4_ecorche",
+  "mo": 0.46,
+  "triangles": 37216,
+  "dims_m": [
+   0.155,
+   0.206,
+   0.075
+  ],
+  "noeuds": 27,
+  "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "delta_rotules_et_axe4.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux/delta_rotules_et_axe4_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "delta_rotules_et_axe4_entier",
+  "mo": 0.46,
+  "triangles": 37216,
+  "dims_m": [
+   0.155,
+   0.206,
+   0.075
+  ],
+  "noeuds": 27,
+  "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "delta_rotules_et_axe4.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux/harmonic_drive_ecorche.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "harmonic_drive_ecorche",
+  "mo": 0.49,
+  "triangles": 28842,
+  "dims_m": [
+   0.068,
+   0.044,
+   0.068
+  ],
+  "noeuds": 15,
+  "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "harmonic_drive.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux/harmonic_drive_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "harmonic_drive_entier",
+  "mo": 0.53,
+  "triangles": 32112,
+  "dims_m": [
+   0.068,
+   0.044,
+   0.068
+  ],
+  "noeuds": 15,
+  "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "harmonic_drive.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux/reducteur_rv_ecorche.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "reducteur_rv_ecorche",
+  "mo": 1.34,
+  "triangles": 110688,
+  "dims_m": [
+   0.164,
+   0.097,
+   0.164
+  ],
+  "noeuds": 75,
+  "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "reducteur_rv.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux/reducteur_rv_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "reducteur_rv_entier",
+  "mo": 1.36,
+  "triangles": 112616,
+  "dims_m": [
+   0.164,
+   0.097,
+   0.164
+  ],
+  "noeuds": 75,
+  "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "reducteur_rv.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux/scara_vis_a_billes_cannelee_ecorche.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "scara_vis_a_billes_cannelee_ecorche",
+  "mo": 1.09,
+  "triangles": 64504,
+  "dims_m": [
+   0.136,
+   0.33,
+   0.086
+  ],
+  "noeuds": 24,
+  "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "scara_vis_a_billes_cannelee.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux/scara_vis_a_billes_cannelee_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "scara_vis_a_billes_cannelee_entier",
+  "mo": 1.09,
+  "triangles": 65312,
+  "dims_m": [
+   0.136,
+   0.33,
+   0.086
+  ],
+  "noeuds": 24,
+  "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "scara_vis_a_billes_cannelee.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux/servomoteur_ac_ecorche.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "servomoteur_ac_ecorche",
+  "mo": 0.4,
+  "triangles": 34216,
+  "dims_m": [
+   0.084,
+   0.179,
+   0.109
+  ],
+  "noeuds": 54,
+  "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "servomoteur_ac.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux/servomoteur_ac_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "servomoteur_ac_entier",
+  "mo": 0.44,
+  "triangles": 38936,
+  "dims_m": [
+   0.084,
+   0.179,
+   0.109
+  ],
+  "noeuds": 55,
+  "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "servomoteur_ac.json"
+ },
+ {
+  "fichier": "outils/broches/ati_rcv-250.glb",
+  "categorie": "outils/broches",
+  "nom": "ati_rcv-250",
+  "mo": 0.33,
+  "triangles": 3860,
+  "dims_m": [
+   0.225,
+   0.104,
+   0.083
+  ],
+  "noeuds": 5,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/broches/botrail_spindle-emsf3060.glb",
+  "categorie": "outils/broches",
+  "nom": "botrail_spindle-emsf3060",
+  "mo": 0.39,
+  "triangles": 4608,
+  "dims_m": [
+   0.046,
+   0.194,
+   0.046
+  ],
+  "noeuds": 3,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/changeurs/ati_9005-50-6091.glb",
+  "categorie": "outils/changeurs",
+  "nom": "ati_9005-50-6091",
+  "mo": 0.46,
+  "triangles": 5474,
+  "dims_m": [
+   0.14,
+   0.038,
+   0.013
+  ],
+  "noeuds": 1,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/changeurs/botrail_tool-changer-a1-master.glb",
+  "categorie": "outils/changeurs",
+  "nom": "botrail_tool-changer-a1-master",
+  "mo": 0.08,
+  "triangles": 4368,
+  "dims_m": [
+   0.063,
+   0.073,
+   0.028
+  ],
+  "noeuds": 1,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/changeurs/botrail_tool-changer-a1-tool.glb",
+  "categorie": "outils/changeurs",
+  "nom": "botrail_tool-changer-a1-tool",
+  "mo": 0.04,
+  "triangles": 2192,
+  "dims_m": [
+   0.071,
+   0.063,
+   0.026
+  ],
+  "noeuds": 1,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/changeurs/kosmek_swr0070-master.glb",
+  "categorie": "outils/changeurs",
+  "nom": "kosmek_swr0070-master",
+  "mo": 0.55,
+  "triangles": 4636,
+  "dims_m": [
+   0.049,
+   0.05,
+   0.042
+  ],
+  "noeuds": 2,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/changeurs/kosmek_swr0070-tool.glb",
+  "categorie": "outils/changeurs",
+  "nom": "kosmek_swr0070-tool",
+  "mo": 0.55,
+  "triangles": 4636,
+  "dims_m": [
+   0.049,
+   0.05,
+   0.021
+  ],
+  "noeuds": 2,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/changeurs/onrobot_109498.glb",
+  "categorie": "outils/changeurs",
+  "nom": "onrobot_109498",
+  "mo": 0.45,
+  "triangles": 3108,
+  "dims_m": [
+   0.082,
+   0.016,
+   0.071
+  ],
+  "noeuds": 2,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/changeurs/robotiq_gripper-coupling.glb",
+  "categorie": "outils/changeurs",
+  "nom": "robotiq_gripper-coupling",
+  "mo": 0.27,
+  "triangles": 3212,
+  "dims_m": [
+   0.075,
+   0.075,
+   0.014
+  ],
+  "noeuds": 1,
+  "licence": "BSD-3-Clause",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/pinces/abb_servo.glb",
+  "categorie": "outils/pinces",
+  "nom": "abb_servo",
+  "mo": 0.55,
+  "triangles": 15804,
+  "dims_m": [
+   0.083,
+   0.069,
+   0.136
+  ],
+  "noeuds": 8,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/pinces/franka_franka-hand.glb",
+  "categorie": "outils/pinces",
+  "nom": "franka_franka-hand",
+  "mo": 0.53,
+  "triangles": 8326,
+  "dims_m": [
+   0.063,
+   0.205,
+   0.138
+  ],
+  "noeuds": 3,
+  "licence": "Apache-2.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/pinces/onrobot_2fg7.glb",
+  "categorie": "outils/pinces",
+  "nom": "onrobot_2fg7",
+  "mo": 0.84,
+  "triangles": 5088,
+  "dims_m": [
+   0.09,
+   0.074,
+   0.145
+  ],
+  "noeuds": 8,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/pinces/onrobot_3fg15.glb",
+  "categorie": "outils/pinces",
+  "nom": "onrobot_3fg15",
+  "mo": 0.23,
+  "triangles": 4464,
+  "dims_m": [
+   0.143,
+   0.13,
+   0.157
+  ],
+  "noeuds": 12,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/pinces/onrobot_rg2.glb",
+  "categorie": "outils/pinces",
+  "nom": "onrobot_rg2",
+  "mo": 0.47,
+  "triangles": 15404,
+  "dims_m": [
+   0.15,
+   0.181,
+   0.071
+  ],
+  "noeuds": 20,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/pinces/onrobot_rg6.glb",
+  "categorie": "outils/pinces",
+  "nom": "onrobot_rg6",
+  "mo": 0.47,
+  "triangles": 15500,
+  "dims_m": [
+   0.212,
+   0.071,
+   0.216
+  ],
+  "noeuds": 20,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/pinces/robotiq_2f-140.glb",
+  "categorie": "outils/pinces",
+  "nom": "robotiq_2f-140",
+  "mo": 2.17,
+  "triangles": 30386,
+  "dims_m": [
+   0.075,
+   0.212,
+   0.202
+  ],
+  "noeuds": 11,
+  "licence": "BSD-3-Clause",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/pinces/robotiq_2f-85.glb",
+  "categorie": "outils/pinces",
+  "nom": "robotiq_2f-85",
+  "mo": 8.89,
+  "triangles": 159466,
+  "dims_m": [
+   0.075,
+   0.152,
+   0.155
+  ],
+  "noeuds": 12,
+  "licence": "BSD-2-Clause + CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/pinces/robotiq_3-finger.glb",
+  "categorie": "outils/pinces",
+  "nom": "robotiq_3-finger",
+  "mo": 1.04,
+  "triangles": 22675,
+  "dims_m": [
+   0.221,
+   0.217,
+   0.13
+  ],
+  "noeuds": 13,
+  "licence": "BSD-3-Clause",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/pinces/robotiq_hand-e.glb",
+  "categorie": "outils/pinces",
+  "nom": "robotiq_hand-e",
+  "mo": 0.84,
+  "triangles": 8376,
+  "dims_m": [
+   0.075,
+   0.146,
+   0.075
+  ],
+  "noeuds": 7,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/pinces/schunk_mpg-plus-25.glb",
+  "categorie": "outils/pinces",
+  "nom": "schunk_mpg-plus-25",
+  "mo": 0.41,
+  "triangles": 4704,
+  "dims_m": [
+   0.026,
+   0.027,
+   0.019
+  ],
+  "noeuds": 4,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/pinces/smc_jmhz2-16d-x7400b.glb",
+  "categorie": "outils/pinces",
+  "nom": "smc_jmhz2-16d-x7400b",
+  "mo": 1.57,
+  "triangles": 7992,
+  "dims_m": [
+   0.085,
+   0.072,
+   0.135
+  ],
+  "noeuds": 8,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/pinces/smc_mhz2-20d.glb",
+  "categorie": "outils/pinces",
+  "nom": "smc_mhz2-20d",
+  "mo": 0.42,
+  "triangles": 4680,
+  "dims_m": [
+   0.05,
+   0.085,
+   0.031
+  ],
+  "noeuds": 6,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/pinces/zimmer_hrc-03-116787.glb",
+  "categorie": "outils/pinces",
+  "nom": "zimmer_hrc-03-116787",
+  "mo": 0.74,
+  "triangles": 6420,
+  "dims_m": [
+   0.102,
+   0.07,
+   0.135
+  ],
+  "noeuds": 7,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/soudage/botrail_weld-gun-c1.glb",
+  "categorie": "outils/soudage",
+  "nom": "botrail_weld-gun-c1",
+  "mo": 0.08,
+  "triangles": 4132,
+  "dims_m": [
+   0.788,
+   0.66,
+   0.3
+  ],
+  "noeuds": 2,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/soudage/botrail_weld-gun-x1.glb",
+  "categorie": "outils/soudage",
+  "nom": "botrail_weld-gun-x1",
+  "mo": 2.06,
+  "triangles": 26756,
+  "dims_m": [
+   1.161,
+   0.302,
+   0.532
+  ],
+  "noeuds": 67,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/soudage/daihen_bt350rd-30d-tmcu01.glb",
+  "categorie": "outils/soudage",
+  "nom": "daihen_bt350rd-30d-tmcu01",
+  "mo": 1.77,
+  "triangles": 5608,
+  "dims_m": [
+   0.276,
+   0.335,
+   0.182
+  ],
+  "noeuds": 6,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/soudage/nimak_95-020-516-p3u.glb",
+  "categorie": "outils/soudage",
+  "nom": "nimak_95-020-516-p3u",
+  "mo": 7.46,
+  "triangles": 95686,
+  "dims_m": [
+   0.648,
+   0.191,
+   1.362
+  ],
+  "noeuds": 101,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/ventouses/botrail_vacuum-gripper-ecbpi.glb",
+  "categorie": "outils/ventouses",
+  "nom": "botrail_vacuum-gripper-ecbpi",
+  "mo": 1.48,
+  "triangles": 22152,
+  "dims_m": [
+   0.141,
+   0.118,
+   0.135
+  ],
+  "noeuds": 28,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/ventouses/onrobot_vgc10.glb",
+  "categorie": "outils/ventouses",
+  "nom": "onrobot_vgc10",
+  "mo": 0.54,
+  "triangles": 9532,
+  "dims_m": [
+   0.1,
+   0.113,
+   0.1
+  ],
+  "noeuds": 11,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/ventouses/piab_picobot.glb",
+  "categorie": "outils/ventouses",
+  "nom": "piab_picobot",
+  "mo": 0.97,
+  "triangles": 7560,
+  "dims_m": [
+   0.201,
+   0.134,
+   0.093
+  ],
+  "noeuds": 7,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/ventouses/robotiq_epick.glb",
+  "categorie": "outils/ventouses",
+  "nom": "robotiq_epick",
+  "mo": 0.5,
+  "triangles": 3952,
+  "dims_m": [
+   0.083,
+   0.134,
+   0.075
+  ],
+  "noeuds": 5,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/ventouses/robotiq_powerpick-10.glb",
+  "categorie": "outils/ventouses",
+  "nom": "robotiq_powerpick-10",
+  "mo": 1.05,
+  "triangles": 11220,
+  "dims_m": [
+   0.345,
+   0.158,
+   0.228
+  ],
+  "noeuds": 11,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/ventouses/robotiq_powerpick10-vacuum-unit.glb",
+  "categorie": "outils/ventouses",
+  "nom": "robotiq_powerpick10-vacuum-unit",
+  "mo": 0.38,
+  "triangles": 2372,
+  "dims_m": [
+   0.22,
+   0.352,
+   0.182
+  ],
+  "noeuds": 3,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/ventouses/schmalz_pfyn-6-esd.glb",
+  "categorie": "outils/ventouses",
+  "nom": "schmalz_pfyn-6-esd",
+  "mo": 0.07,
+  "triangles": 1304,
+  "dims_m": [
+   0.008,
+   0.012,
+   0.009
+  ],
+  "noeuds": 2,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/ventouses/schmalz_scpmc-05.glb",
+  "categorie": "outils/ventouses",
+  "nom": "schmalz_scpmc-05",
+  "mo": 0.93,
+  "triangles": 5064,
+  "dims_m": [
+   0.094,
+   0.012,
+   0.074
+  ],
+  "noeuds": 3,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/ventouses/smc_zp3-t10umn-a5.glb",
+  "categorie": "outils/ventouses",
+  "nom": "smc_zp3-t10umn-a5",
+  "mo": 0.25,
+  "triangles": 3592,
+  "dims_m": [
+   0.011,
+   0.012,
+   0.012
+  ],
+  "noeuds": 2,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/visseuses/botrail_sd5-340.glb",
+  "categorie": "outils/visseuses",
+  "nom": "botrail_sd5-340",
+  "mo": 0.01,
+  "triangles": 384,
+  "dims_m": [
+   0.086,
+   0.311,
+   0.086
+  ],
+  "noeuds": 3,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/visseuses/onrobot_103961-a50.glb",
+  "categorie": "outils/visseuses",
+  "nom": "onrobot_103961-a50",
+  "mo": 0.86,
+  "triangles": 6396,
+  "dims_m": [
+   0.341,
+   0.086,
+   0.114
+  ],
+  "noeuds": 6,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/visseuses/onrobot_103961.glb",
+  "categorie": "outils/visseuses",
+  "nom": "onrobot_103961",
+  "mo": 0.85,
+  "triangles": 6204,
+  "dims_m": [
+   0.308,
+   0.114,
+   0.086
+  ],
+  "noeuds": 5,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "outils/visseuses/onrobot_109301.glb",
+  "categorie": "outils/visseuses",
+  "nom": "onrobot_109301",
+  "mo": 0.01,
+  "triangles": 192,
+  "dims_m": [
+   0.012,
+   0.012,
+   0.05
+  ],
+  "noeuds": 1,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "pieces/ycb_003-cracker-box.glb",
+  "categorie": "pieces",
+  "nom": "ycb_003-cracker-box",
+  "mo": 1.37,
+  "triangles": 16384,
+  "dims_m": [
+   0.072,
+   0.213,
+   0.164
+  ],
+  "noeuds": 1,
+  "licence": "CC-BY-4.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "pieces/ycb_004-sugar-box.glb",
+  "categorie": "pieces",
+  "nom": "ycb_004-sugar-box",
+  "mo": 1.61,
+  "triangles": 16384,
+  "dims_m": [
+   0.049,
+   0.094,
+   0.176
+  ],
+  "noeuds": 1,
+  "licence": "CC-BY-4.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "pieces/ycb_005-tomato-soup-can.glb",
+  "categorie": "pieces",
+  "nom": "ycb_005-tomato-soup-can",
+  "mo": 1.42,
+  "triangles": 16384,
+  "dims_m": [
+   0.068,
+   0.068,
+   0.102
+  ],
+  "noeuds": 1,
+  "licence": "CC-BY-4.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "pieces/ycb_006-mustard-bottle.glb",
+  "categorie": "pieces",
+  "nom": "ycb_006-mustard-bottle",
+  "mo": 1.39,
+  "triangles": 16384,
+  "dims_m": [
+   0.097,
+   0.067,
+   0.191
+  ],
+  "noeuds": 1,
+  "licence": "CC-BY-4.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "pieces/ycb_010-potted-meat-can.glb",
+  "categorie": "pieces",
+  "nom": "ycb_010-potted-meat-can",
+  "mo": 1.28,
+  "triangles": 16384,
+  "dims_m": [
+   0.102,
+   0.06,
+   0.084
+  ],
+  "noeuds": 1,
+  "licence": "CC-BY-4.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "pieces/ycb_025-mug.glb",
+  "categorie": "pieces",
+  "nom": "ycb_025-mug",
+  "mo": 1.16,
+  "triangles": 16384,
+  "dims_m": [
+   0.117,
+   0.093,
+   0.081
+  ],
+  "noeuds": 1,
+  "licence": "CC-BY-4.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "pieces/ycb_035-power-drill.glb",
+  "categorie": "pieces",
+  "nom": "ycb_035-power-drill",
+  "mo": 1.03,
+  "triangles": 16384,
+  "dims_m": [
+   0.184,
+   0.057,
+   0.188
+  ],
+  "noeuds": 1,
+  "licence": "CC-BY-4.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "pieces/ycb_036-wood-block.glb",
+  "categorie": "pieces",
+  "nom": "ycb_036-wood-block",
+  "mo": 1.37,
+  "triangles": 16384,
+  "dims_m": [
+   0.104,
+   0.206,
+   0.103
+  ],
+  "noeuds": 1,
+  "licence": "CC-BY-4.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "pieces/ycb_061-foam-brick.glb",
+  "categorie": "pieces",
+  "nom": "ycb_061-foam-brick",
+  "mo": 0.92,
+  "triangles": 16384,
+  "dims_m": [
+   0.053,
+   0.051,
+   0.078
+  ],
+  "noeuds": 1,
+  "licence": "CC-BY-4.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "postes/convoyeurs/ats_horizon10-curve90.glb",
+  "categorie": "postes/convoyeurs",
+  "nom": "ats_horizon10-curve90",
+  "mo": 0.58,
+  "triangles": 8212,
+  "dims_m": [
+   0.609,
+   0.183,
+   0.609
+  ],
+  "noeuds": 17,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "postes/convoyeurs/ats_horizon10-shuttle.glb",
+  "categorie": "postes/convoyeurs",
+  "nom": "ats_horizon10-shuttle",
+  "mo": 0.13,
+  "triangles": 1924,
+  "dims_m": [
+   0.152,
+   0.095,
+   0.102
+  ],
+  "noeuds": 7,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "postes/convoyeurs/ats_horizon10-straight1000.glb",
+  "categorie": "postes/convoyeurs",
+  "nom": "ats_horizon10-straight1000",
+  "mo": 0.2,
+  "triangles": 3548,
+  "dims_m": [
+   0.081,
+   0.183,
+   1.0
+  ],
+  "noeuds": 13,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "postes/palettisation/mobile_industrial_robots_eu-pallet-lift-1350.glb",
+  "categorie": "postes/palettisation",
+  "nom": "mobile_industrial_robots_eu-pallet-lift-1350",
+  "mo": 0.26,
+  "triangles": 1440,
+  "dims_m": [
+   1.371,
+   0.157,
+   0.853
+  ],
+  "noeuds": 5,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "postes/palettisation/robotiq_ax10.glb",
+  "categorie": "postes/palettisation",
+  "nom": "robotiq_ax10",
+  "mo": 0.37,
+  "triangles": 4272,
+  "dims_m": [
+   0.809,
+   2.334,
+   1.37
+  ],
+  "noeuds": 9,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "postes/peinture/botrail_biw-sedan.glb",
+  "categorie": "postes/peinture",
+  "nom": "botrail_biw-sedan",
+  "mo": 2.01,
+  "triangles": 23892,
+  "dims_m": [
+   4.1,
+   1.265,
+   1.777
+  ],
+  "noeuds": 1,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "postes/presse/ube_machinery_ub850is2-reference.glb",
+  "categorie": "postes/presse",
+  "nom": "ube_machinery_ub850is2-reference",
+  "mo": 2.04,
+  "triangles": 11056,
+  "dims_m": [
+   9.059,
+   4.135,
+   2.854
+  ],
+  "noeuds": 34,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "postes/soudage/daihen_cm-7403-r2.glb",
+  "categorie": "postes/soudage",
+  "nom": "daihen_cm-7403-r2",
+  "mo": 7.24,
+  "triangles": 84392,
+  "dims_m": [
+   0.254,
+   0.611,
+   0.393
+  ],
+  "noeuds": 9,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "postes/soudage/daihen_cm-7403.glb",
+  "categorie": "postes/soudage",
+  "nom": "daihen_cm-7403",
+  "mo": 7.24,
+  "triangles": 84392,
+  "dims_m": [
+   0.254,
+   0.393,
+   0.611
+  ],
+  "noeuds": 9,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "postes/soudage/daihen_wb-p352l-r2.glb",
+  "categorie": "postes/soudage",
+  "nom": "daihen_wb-p352l-r2",
+  "mo": 4.82,
+  "triangles": 44640,
+  "dims_m": [
+   0.395,
+   0.71,
+   0.646
+  ],
+  "noeuds": 10,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "postes/soudage/daihen_wb-p352l.glb",
+  "categorie": "postes/soudage",
+  "nom": "daihen_wb-p352l",
+  "mo": 4.82,
+  "triangles": 44640,
+  "dims_m": [
+   0.395,
+   0.646,
+   0.71
+  ],
+  "noeuds": 10,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "postes/soudage/yaskawa_motopos-d500.glb",
+  "categorie": "postes/soudage",
+  "nom": "yaskawa_motopos-d500",
+  "mo": 0.31,
+  "triangles": 17117,
+  "dims_m": [
+   0.5,
+   0.545,
+   0.935
+  ],
+  "noeuds": 3,
+  "licence": "BSD-3-Clause",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "postes/supports/misumi_rusa8-5050.glb",
+  "categorie": "postes/supports",
+  "nom": "misumi_rusa8-5050",
+  "mo": 0.23,
+  "triangles": 2060,
+  "dims_m": [
+   0.501,
+   0.134,
+   0.401
+  ],
+  "noeuds": 5,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "postes/supports/swivellink_rb-ped-24-cb200.glb",
+  "categorie": "postes/supports",
+  "nom": "swivellink_rb-ped-24-cb200",
+  "mo": 0.07,
+  "triangles": 780,
+  "dims_m": [
+   0.302,
+   0.61,
+   0.302
+  ],
+  "noeuds": 1,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "postes/usinage/haas_vf-2-reference.glb",
+  "categorie": "postes/usinage",
+  "nom": "haas_vf-2-reference",
+  "mo": 2.51,
+  "triangles": 9004,
+  "dims_m": [
+   2.616,
+   2.724,
+   2.081
+  ],
+  "noeuds": 48,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog"
+ },
+ {
+  "fichier": "robots_articules/4axes_palettiseur/fanuc_m410ic-185.glb",
+  "categorie": "robots_articules/4axes_palettiseur",
+  "nom": "fanuc_m410ic-185",
+  "mo": 0.88,
+  "triangles": 34992,
+  "dims_m": [
+   2.867,
+   2.693,
+   1.105
+  ],
+  "noeuds": 11,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog (URDF reconstruit en chaîne)",
+  "articulations": "fanuc_m410ic-185.joints.json"
+ },
+ {
+  "fichier": "robots_articules/6axes/abb_crb15000-5-95.glb",
+  "categorie": "robots_articules/6axes",
+  "nom": "abb_crb15000-5-95",
+  "mo": 2.53,
+  "triangles": 52539,
+  "dims_m": [
+   0.696,
+   0.952,
+   0.29
+  ],
+  "noeuds": 7,
+  "licence": "Apache-2.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog (URDF reconstruit en chaîne)",
+  "articulations": "abb_crb15000-5-95.joints.json"
+ },
+ {
+  "fichier": "robots_articules/6axes/abb_irb6700-235-265.glb",
+  "categorie": "robots_articules/6axes",
+  "nom": "abb_irb6700-235-265",
+  "mo": 2.95,
+  "triangles": 61203,
+  "dims_m": [
+   2.463,
+   2.3,
+   0.816
+  ],
+  "noeuds": 9,
+  "licence": "Apache-2.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog (URDF reconstruit en chaîne)",
+  "articulations": "abb_irb6700-235-265.joints.json"
+ },
+ {
+  "fichier": "robots_articules/6axes/fanuc_crx10ia.glb",
+  "categorie": "robots_articules/6axes",
+  "nom": "fanuc_crx10ia",
+  "mo": 4.18,
+  "triangles": 86738,
+  "dims_m": [
+   0.802,
+   0.855,
+   0.393
+  ],
+  "noeuds": 21,
+  "licence": "Apache-2.0 + BSD-3-Clause",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog (URDF reconstruit en chaîne)",
+  "articulations": "fanuc_crx10ia.joints.json"
+ },
+ {
+  "fichier": "robots_articules/6axes/fanuc_lrmate200id.glb",
+  "categorie": "robots_articules/6axes",
+  "nom": "fanuc_lrmate200id",
+  "mo": 1.89,
+  "triangles": 82234,
+  "dims_m": [
+   0.61,
+   0.759,
+   0.235
+  ],
+  "noeuds": 7,
+  "licence": "Apache-2.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog (URDF reconstruit en chaîne)",
+  "articulations": "fanuc_lrmate200id.joints.json"
+ },
+ {
+  "fichier": "robots_articules/6axes/fanuc_m20id-25.glb",
+  "categorie": "robots_articules/6axes",
+  "nom": "fanuc_m20id-25",
+  "mo": 2.79,
+  "triangles": 122323,
+  "dims_m": [
+   1.515,
+   1.598,
+   0.509
+  ],
+  "noeuds": 7,
+  "licence": "Apache-2.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog (URDF reconstruit en chaîne)",
+  "articulations": "fanuc_m20id-25.joints.json"
+ },
+ {
+  "fichier": "robots_articules/6axes/fanuc_m710id-50m.glb",
+  "categorie": "robots_articules/6axes",
+  "nom": "fanuc_m710id-50m",
+  "mo": 1.61,
+  "triangles": 72589,
+  "dims_m": [
+   1.958,
+   2.013,
+   0.643
+  ],
+  "noeuds": 7,
+  "licence": "Apache-2.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog (URDF reconstruit en chaîne)",
+  "articulations": "fanuc_m710id-50m.joints.json"
+ },
+ {
+  "fichier": "robots_articules/6axes/fanuc_r2000ic-165f.glb",
+  "categorie": "robots_articules/6axes",
+  "nom": "fanuc_r2000ic-165f",
+  "mo": 1.63,
+  "triangles": 69594,
+  "dims_m": [
+   2.475,
+   2.113,
+   0.746
+  ],
+  "noeuds": 7,
+  "licence": "Apache-2.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog (URDF reconstruit en chaîne)",
+  "articulations": "fanuc_r2000ic-165f.joints.json"
+ },
+ {
+  "fichier": "robots_articules/6axes/franka_fr3.glb",
+  "categorie": "robots_articules/6axes",
+  "nom": "franka_fr3",
+  "mo": 4.74,
+  "triangles": 232298,
+  "dims_m": [
+   0.323,
+   1.115,
+   0.259
+  ],
+  "noeuds": 8,
+  "licence": "Apache-2.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog (URDF reconstruit en chaîne)",
+  "articulations": "franka_fr3.joints.json"
+ },
+ {
+  "fichier": "robots_articules/6axes/kawasaki_bx250l-b001.glb",
+  "categorie": "robots_articules/6axes",
+  "nom": "kawasaki_bx250l-b001",
+  "mo": 1.97,
+  "triangles": 44096,
+  "dims_m": [
+   0.75,
+   2.275,
+   2.592
+  ],
+  "noeuds": 50,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog (URDF reconstruit en chaîne)",
+  "articulations": "kawasaki_bx250l-b001.joints.json"
+ },
+ {
+  "fichier": "robots_articules/6axes/kuka_kr210-l150.glb",
+  "categorie": "robots_articules/6axes",
+  "nom": "kuka_kr210-l150",
+  "mo": 1.59,
+  "triangles": 34004,
+  "dims_m": [
+   2.581,
+   2.247,
+   0.86
+  ],
+  "noeuds": 7,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog (URDF reconstruit en chaîne)",
+  "articulations": "kuka_kr210-l150.joints.json"
+ },
+ {
+  "fichier": "robots_articules/6axes/kuka_kr6-r900-2.glb",
+  "categorie": "robots_articules/6axes",
+  "nom": "kuka_kr6-r900-2",
+  "mo": 1.47,
+  "triangles": 38838,
+  "dims_m": [
+   1.373,
+   0.49,
+   0.269
+  ],
+  "noeuds": 7,
+  "licence": "Apache-2.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog (URDF reconstruit en chaîne)",
+  "articulations": "kuka_kr6-r900-2.joints.json"
+ },
+ {
+  "fichier": "robots_articules/6axes/mitsubishi_electric_rv-5as-d.glb",
+  "categorie": "robots_articules/6axes",
+  "nom": "mitsubishi_electric_rv-5as-d",
+  "mo": 21.2,
+  "triangles": 441478,
+  "dims_m": [
+   0.297,
+   1.289,
+   0.317
+  ],
+  "noeuds": 7,
+  "licence": "Apache-2.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog (URDF reconstruit en chaîne)",
+  "articulations": "mitsubishi_electric_rv-5as-d.joints.json"
+ },
+ {
+  "fichier": "robots_articules/6axes/universal_robots_ur20.glb",
+  "categorie": "robots_articules/6axes",
+  "nom": "universal_robots_ur20",
+  "mo": 0.26,
+  "triangles": 7448,
+  "dims_m": [
+   1.763,
+   0.325,
+   0.465
+  ],
+  "noeuds": 7,
+  "licence": "CC0-1.0 + BSD-3-Clause",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog (URDF reconstruit en chaîne)",
+  "articulations": "universal_robots_ur20.joints.json"
+ },
+ {
+  "fichier": "robots_articules/6axes/universal_robots_ur5e.glb",
+  "categorie": "robots_articules/6axes",
+  "nom": "universal_robots_ur5e",
+  "mo": 5.51,
+  "triangles": 121789,
+  "dims_m": [
+   0.932,
+   0.234,
+   0.308
+  ],
+  "noeuds": 7,
+  "licence": "BSD-3-Clause",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog (URDF reconstruit en chaîne)",
+  "articulations": "universal_robots_ur5e.joints.json"
+ },
+ {
+  "fichier": "robots_articules/6axes/yaskawa_gp180-120.glb",
+  "categorie": "robots_articules/6axes",
+  "nom": "yaskawa_gp180-120",
+  "mo": 4.07,
+  "triangles": 84671,
+  "dims_m": [
+   2.625,
+   2.253,
+   0.637
+  ],
+  "noeuds": 7,
+  "licence": "BSD-3-Clause",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog (URDF reconstruit en chaîne)",
+  "articulations": "yaskawa_gp180-120.joints.json"
+ },
+ {
+  "fichier": "robots_articules/double_bras/abb_irb14000-05-05.glb",
+  "categorie": "robots_articules/double_bras",
+  "nom": "abb_irb14000-05-05",
+  "mo": 0.77,
+  "triangles": 54096,
+  "dims_m": [
+   0.956,
+   0.734,
+   0.486
+  ],
+  "noeuds": 15,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog (URDF reconstruit en chaîne)",
+  "articulations": "abb_irb14000-05-05.joints.json"
+ },
+ {
+  "fichier": "robots_articules/scara/fanuc_sr-3ia.glb",
+  "categorie": "robots_articules/scara",
+  "nom": "fanuc_sr-3ia",
+  "mo": 0.64,
+  "triangles": 30648,
+  "dims_m": [
+   0.612,
+   0.558,
+   0.14
+  ],
+  "noeuds": 5,
+  "licence": "CC0-1.0",
+  "source": "huggingface.co/datasets/botrail/botrail-catalog (URDF reconstruit en chaîne)",
+  "articulations": "fanuc_sr-3ia.joints.json"
+ },
+ {
+  "fichier": "robots_urdf/6axes/abb_irb120.glb",
+  "categorie": "robots_urdf/6axes",
+  "nom": "abb_irb120",
+  "mo": 1.93,
+  "triangles": 40020,
+  "dims_m": [
+   0.585,
+   0.7,
+   0.219
+  ],
+  "noeuds": 7,
+  "source": "github.com/Daniella1/urdf_files_dataset",
+  "licence": "MIT",
+  "articulations": "abb_irb120.joints.json"
+ },
+ {
+  "fichier": "robots_urdf/6axes/abb_irb2400.glb",
+  "categorie": "robots_urdf/6axes",
+  "nom": "abb_irb2400",
+  "mo": 0.31,
+  "triangles": 12640,
+  "dims_m": [
+   1.414,
+   1.565,
+   0.833
+  ],
+  "noeuds": 7,
+  "source": "github.com/Daniella1/urdf_files_dataset",
+  "licence": "MIT",
+  "articulations": "abb_irb2400.joints.json"
+ },
+ {
+  "fichier": "robots_urdf/6axes/meca500.glb",
+  "categorie": "robots_urdf/6axes",
+  "nom": "meca500",
+  "mo": 2.37,
+  "triangles": 57737,
+  "dims_m": [
+   0.276,
+   0.331,
+   0.101
+  ],
+  "noeuds": 7,
+  "source": "github.com/Daniella1/urdf_files_dataset",
+  "licence": "MIT",
+  "articulations": "meca500.joints.json"
+ },
+ {
+  "fichier": "robots_urdf/6axes/puma560.glb",
+  "categorie": "robots_urdf/6axes",
+  "nom": "puma560",
+  "mo": 0.4,
+  "triangles": 8116,
+  "dims_m": [
+   0.735,
+   0.824,
+   0.524
+  ],
+  "noeuds": 7,
+  "source": "github.com/Daniella1/urdf_files_dataset",
+  "licence": "MIT",
+  "articulations": "puma560.joints.json"
+ },
+ {
+  "fichier": "robots_urdf/6axes/staubli_rx160.glb",
+  "categorie": "robots_urdf/6axes",
+  "nom": "staubli_rx160",
+  "mo": 2.04,
+  "triangles": 42366,
+  "dims_m": [
+   0.56,
+   2.109,
+   0.542
+  ],
+  "noeuds": 7,
+  "source": "github.com/Daniella1/urdf_files_dataset",
+  "licence": "MIT",
+  "articulations": "staubli_rx160.joints.json"
+ },
+ {
+  "fichier": "robots_urdf/7axes_redondant/motoman_sia10d.glb",
+  "categorie": "robots_urdf/7axes_redondant",
+  "nom": "motoman_sia10d",
+  "mo": 0.48,
+  "triangles": 9904,
+  "dims_m": [
+   0.238,
+   1.235,
+   0.225
+  ],
+  "noeuds": 8,
+  "source": "github.com/Daniella1/urdf_files_dataset",
+  "licence": "MIT",
+  "articulations": "motoman_sia10d.joints.json"
+ },
+ {
+  "fichier": "robots_urdf/delta/delta_autoroboculture.glb",
+  "categorie": "robots_urdf/delta",
+  "nom": "delta_autoroboculture",
+  "mo": 0.26,
+  "triangles": 14408,
+  "dims_m": [
+   0.525,
+   0.571,
+   0.472
+  ],
+  "noeuds": 18,
+  "source": "github.com/AutoRoboCulture/delta-robot-simulation-gazebo",
+  "licence": "MIT",
+  "articulations": "delta_autoroboculture.joints.json"
+ },
+ {
+  "fichier": "robots_urdf/delta/delta_korbinian1.glb",
+  "categorie": "robots_urdf/delta",
+  "nom": "delta_korbinian1",
+  "mo": 6.77,
+  "triangles": 171286,
+  "dims_m": [
+   1.106,
+   0.81,
+   1.356
+  ],
+  "noeuds": 19,
+  "source": "github.com/Korbinian1/delta_robot_ros2",
+  "licence": "MIT",
+  "articulations": "delta_korbinian1.joints.json"
+ },
+ {
+  "fichier": "sketchfab/6axes/abb_irb120_plateforme.glb",
+  "categorie": "sketchfab/6axes",
+  "nom": "abb_irb120_plateforme",
+  "mo": 3.8,
+  "triangles": 82680,
+  "dims_m": [
+   0.635,
+   1.444,
+   0.698
+  ],
+  "noeuds": 69,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/6axes/basic_robot_arm.glb",
+  "categorie": "sketchfab/6axes",
+  "nom": "basic_robot_arm",
+  "mo": 2.23,
+  "triangles": 13888,
+  "dims_m": [
+   782.392,
+   1180.692,
+   629.19
+  ],
+  "noeuds": 1,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/6axes/black_honey_robotic_arm.glb",
+  "categorie": "sketchfab/6axes",
+  "nom": "black_honey_robotic_arm",
+  "mo": 10.13,
+  "triangles": 72957,
+  "dims_m": [
+   0.962,
+   1.018,
+   1.439
+  ],
+  "noeuds": 64,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/6axes/kuka_manipulateur.glb",
+  "categorie": "sketchfab/6axes",
+  "nom": "kuka_manipulateur",
+  "mo": 3.82,
+  "triangles": 18940,
+  "dims_m": [
+   9.417,
+   4.103,
+   9.417
+  ],
+  "noeuds": 9,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/6axes/robotic_manipulator.glb",
+  "categorie": "sketchfab/6axes",
+  "nom": "robotic_manipulator",
+  "mo": 1.93,
+  "triangles": 37857,
+  "dims_m": [
+   3.489,
+   9.624,
+   10.142
+  ],
+  "noeuds": 38,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/armoire/armoire_bleue_scan.glb",
+  "categorie": "sketchfab/armoire",
+  "nom": "armoire_bleue_scan",
+  "mo": 16.51,
+  "triangles": 328508,
+  "dims_m": [
+   1.425,
+   1.272,
+   0.647
+  ],
+  "noeuds": 4,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/armoire/armoire_electrique_pbr.glb",
+  "categorie": "sketchfab/armoire",
+  "nom": "armoire_electrique_pbr",
+  "mo": 1.77,
+  "triangles": 124,
+  "dims_m": [
+   45.0,
+   61.488,
+   16.537
+  ],
+  "noeuds": 1,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/armoire/arret_urgence.glb",
+  "categorie": "sketchfab/armoire",
+  "nom": "arret_urgence",
+  "mo": 1.46,
+  "triangles": 9652,
+  "dims_m": [
+   200.0,
+   185.464,
+   200.0
+  ],
+  "noeuds": 4,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/armoire/composants_electroniques.glb",
+  "categorie": "sketchfab/armoire",
+  "nom": "composants_electroniques",
+  "mo": 1.45,
+  "triangles": 27925,
+  "dims_m": [
+   0.054,
+   0.035,
+   0.081
+  ],
+  "noeuds": 46,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/armoire/disjoncteur_triphase.glb",
+  "categorie": "sketchfab/armoire",
+  "nom": "disjoncteur_triphase",
+  "mo": 4.22,
+  "triangles": 69823,
+  "dims_m": [
+   1500.0,
+   2000.0,
+   829.961
+  ],
+  "noeuds": 14,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/armoire/pupitre_abb_flexpendant.glb",
+  "categorie": "sketchfab/armoire",
+  "nom": "pupitre_abb_flexpendant",
+  "mo": 13.81,
+  "triangles": 470812,
+  "dims_m": [
+   0.275,
+   0.202,
+   0.121
+  ],
+  "noeuds": 11,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/atelier/accessoires_usine_hd.glb",
+  "categorie": "sketchfab/atelier",
+  "nom": "accessoires_usine_hd",
+  "mo": 25.33,
+  "triangles": 7768,
+  "dims_m": [
+   7.969,
+   2.403,
+   7.969
+  ],
+  "noeuds": 13,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/atelier/baladeuse_industrielle.glb",
+  "categorie": "sketchfab/atelier",
+  "nom": "baladeuse_industrielle",
+  "mo": 6.66,
+  "triangles": 18984,
+  "dims_m": [
+   71.566,
+   110.56,
+   158.064
+  ],
+  "noeuds": 2,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/atelier/cartons_lot_2.glb",
+  "categorie": "sketchfab/atelier",
+  "nom": "cartons_lot_2",
+  "mo": 2.78,
+  "triangles": 1188,
+  "dims_m": [
+   1.446,
+   0.85,
+   0.943
+  ],
+  "noeuds": 11,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/atelier/cartons_usages.glb",
+  "categorie": "sketchfab/atelier",
+  "nom": "cartons_usages",
+  "mo": 6.1,
+  "triangles": 3329,
+  "dims_m": [
+   3.676,
+   1.783,
+   4.217
+  ],
+  "noeuds": 2,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/atelier/chariot_elevateur.glb",
+  "categorie": "sketchfab/atelier",
+  "nom": "chariot_elevateur",
+  "mo": 8.01,
+  "triangles": 172897,
+  "dims_m": [
+   14.909,
+   14.406,
+   17.963
+  ],
+  "noeuds": 2,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/atelier/chariot_elevateur_leger.glb",
+  "categorie": "sketchfab/atelier",
+  "nom": "chariot_elevateur_leger",
+  "mo": 7.27,
+  "triangles": 9627,
+  "dims_m": [
+   156.02,
+   267.814,
+   425.758
+  ],
+  "noeuds": 3,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/atelier/cones_de_signalisation.glb",
+  "categorie": "sketchfab/atelier",
+  "nom": "cones_de_signalisation",
+  "mo": 5.02,
+  "triangles": 18966,
+  "dims_m": [
+   2.379,
+   1.651,
+   3.292
+  ],
+  "noeuds": 32,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/atelier/convoyeur_caoutchouc.glb",
+  "categorie": "sketchfab/atelier",
+  "nom": "convoyeur_caoutchouc",
+  "mo": 3.08,
+  "triangles": 9195,
+  "dims_m": [
+   0.942,
+   0.749,
+   2.0
+  ],
+  "noeuds": 5,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/atelier/etabli_2.glb",
+  "categorie": "sketchfab/atelier",
+  "nom": "etabli_2",
+  "mo": 18.14,
+  "triangles": 56460,
+  "dims_m": [
+   1.522,
+   2.585,
+   2.108
+  ],
+  "noeuds": 65,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/atelier/etabli_ancien.glb",
+  "categorie": "sketchfab/atelier",
+  "nom": "etabli_ancien",
+  "mo": 23.89,
+  "triangles": 24886,
+  "dims_m": [
+   0.699,
+   2.137,
+   2.492
+  ],
+  "noeuds": 88,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/atelier/etagere_atelier.glb",
+  "categorie": "sketchfab/atelier",
+  "nom": "etagere_atelier",
+  "mo": 5.24,
+  "triangles": 25168,
+  "dims_m": [
+   3.587,
+   1.882,
+   0.642
+  ],
+  "noeuds": 2,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/atelier/fraiseuse.glb",
+  "categorie": "sketchfab/atelier",
+  "nom": "fraiseuse",
+  "mo": 5.86,
+  "triangles": 123430,
+  "dims_m": [
+   4451.25,
+   4452.894,
+   4430.86
+  ],
+  "noeuds": 14,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/atelier/plafond_industriel_modulaire.glb",
+  "categorie": "sketchfab/atelier",
+  "nom": "plafond_industriel_modulaire",
+  "mo": 21.86,
+  "triangles": 225853,
+  "dims_m": [
+   14157.368,
+   14163.486,
+   14166.789
+  ],
+  "noeuds": 1036,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/atelier/transpalette.glb",
+  "categorie": "sketchfab/atelier",
+  "nom": "transpalette",
+  "mo": 3.75,
+  "triangles": 4528,
+  "dims_m": [
+   473.074,
+   348.89,
+   171.031
+  ],
+  "noeuds": 1,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/cellules/cellule_assemblage_solaire_abb.glb",
+  "categorie": "sketchfab/cellules",
+  "nom": "cellule_assemblage_solaire_abb",
+  "mo": 20.64,
+  "triangles": 560478,
+  "dims_m": [
+   8.0,
+   1.821,
+   3.0
+  ],
+  "noeuds": 293,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/cellules/cellule_chargement_abb.glb",
+  "categorie": "sketchfab/cellules",
+  "nom": "cellule_chargement_abb",
+  "mo": 14.18,
+  "triangles": 369531,
+  "dims_m": [
+   11.0,
+   3.512,
+   7.0
+  ],
+  "noeuds": 240,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/cellules/cellule_cobot_palettisation.glb",
+  "categorie": "sketchfab/cellules",
+  "nom": "cellule_cobot_palettisation",
+  "mo": 17.3,
+  "triangles": 207477,
+  "dims_m": [
+   6.18,
+   2.412,
+   6.18
+  ],
+  "noeuds": 128,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/cellules/cellule_soudage_abb.glb",
+  "categorie": "sketchfab/cellules",
+  "nom": "cellule_soudage_abb",
+  "mo": 35.39,
+  "triangles": 1088863,
+  "dims_m": [
+   6.6,
+   2.358,
+   4.5
+  ],
+  "noeuds": 181,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/cellules/cellule_soudage_echappement_abb.glb",
+  "categorie": "sketchfab/cellules",
+  "nom": "cellule_soudage_echappement_abb",
+  "mo": 39.01,
+  "triangles": 1181944,
+  "dims_m": [
+   8.0,
+   2.591,
+   5.0
+  ],
+  "noeuds": 181,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/cellules/ligne_delta_et_6axes_abb.glb",
+  "categorie": "sketchfab/cellules",
+  "nom": "ligne_delta_et_6axes_abb",
+  "mo": 8.13,
+  "triangles": 229148,
+  "dims_m": [
+   6.846,
+   2.049,
+   5.311
+  ],
+  "noeuds": 189,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/centrifugeuse/centrifugeuse_diybio.glb",
+  "categorie": "sketchfab/centrifugeuse",
+  "nom": "centrifugeuse_diybio",
+  "mo": 2.34,
+  "triangles": 37668,
+  "dims_m": [
+   12.12,
+   4.909,
+   7.826
+  ],
+  "noeuds": 706,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/centrifugeuse/pipette.glb",
+  "categorie": "sketchfab/centrifugeuse",
+  "nom": "pipette",
+  "mo": 0.56,
+  "triangles": 19168,
+  "dims_m": [
+   15.521,
+   67.704,
+   4.716
+  ],
+  "noeuds": 5,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/centrifugeuse/portoir_tubes.glb",
+  "categorie": "sketchfab/centrifugeuse",
+  "nom": "portoir_tubes",
+  "mo": 3.13,
+  "triangles": 1358,
+  "dims_m": [
+   2.044,
+   1.682,
+   0.5
+  ],
+  "noeuds": 5,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/centrifugeuse/tubes_essai.glb",
+  "categorie": "sketchfab/centrifugeuse",
+  "nom": "tubes_essai",
+  "mo": 0.49,
+  "triangles": 7678,
+  "dims_m": [
+   26.952,
+   24.75,
+   18.29
+  ],
+  "noeuds": 1,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/centrifugeuse/verrerie_labo.glb",
+  "categorie": "sketchfab/centrifugeuse",
+  "nom": "verrerie_labo",
+  "mo": 0.45,
+  "triangles": 11787,
+  "dims_m": [
+   763.447,
+   545.764,
+   763.447
+  ],
+  "noeuds": 30,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/chocolats/tablette_chocolat.glb",
+  "categorie": "sketchfab/chocolats",
+  "nom": "tablette_chocolat",
+  "mo": 1.26,
+  "triangles": 1304,
+  "dims_m": [
+   6.581,
+   0.24,
+   2.803
+  ],
+  "noeuds": 1,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/circuit/carte_microcontroleur.glb",
+  "categorie": "sketchfab/circuit",
+  "nom": "carte_microcontroleur",
+  "mo": 2.89,
+  "triangles": 14292,
+  "dims_m": [
+   0.021,
+   0.004,
+   0.052
+  ],
+  "noeuds": 2,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/circuit/carte_relais_pcb.glb",
+  "categorie": "sketchfab/circuit",
+  "nom": "carte_relais_pcb",
+  "mo": 0.46,
+  "triangles": 4132,
+  "dims_m": [
+   3622.047,
+   62.992,
+   1574.803
+  ],
+  "noeuds": 5,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/circuit/station_fer_a_souder.glb",
+  "categorie": "sketchfab/circuit",
+  "nom": "station_fer_a_souder",
+  "mo": 4.36,
+  "triangles": 43748,
+  "dims_m": [
+   36.992,
+   19.427,
+   33.039
+  ],
+  "noeuds": 4,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/circuit/station_fer_a_souder_2.glb",
+  "categorie": "sketchfab/circuit",
+  "nom": "station_fer_a_souder_2",
+  "mo": 5.85,
+  "triangles": 14127,
+  "dims_m": [
+   0.209,
+   0.244,
+   0.195
+  ],
+  "noeuds": 16,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/convoyeurs/convoyeur_caoutchouc.glb",
+  "categorie": "sketchfab/convoyeurs",
+  "nom": "convoyeur_caoutchouc",
+  "mo": 3.08,
+  "triangles": 9195,
+  "dims_m": [
+   0.942,
+   0.749,
+   2.0
+  ],
+  "noeuds": 5,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/convoyeurs/convoyeur_et_cartons.glb",
+  "categorie": "sketchfab/convoyeurs",
+  "nom": "convoyeur_et_cartons",
+  "mo": 40.19,
+  "triangles": 12704,
+  "dims_m": [
+   3746.879,
+   3171.824,
+   14460.548
+  ],
+  "noeuds": 20,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/etabli/etabli.glb",
+  "categorie": "sketchfab/etabli",
+  "nom": "etabli",
+  "mo": 3.84,
+  "triangles": 14878,
+  "dims_m": [
+   372.071,
+   175.034,
+   72.784
+  ],
+  "noeuds": 4,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/interieurs/cardan.glb",
+  "categorie": "sketchfab/interieurs",
+  "nom": "cardan",
+  "mo": 1.48,
+  "triangles": 30544,
+  "dims_m": [
+   1.643,
+   1.307,
+   1.059
+  ],
+  "noeuds": 15,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/interieurs/cardan_anime.glb",
+  "categorie": "sketchfab/interieurs",
+  "nom": "cardan_anime",
+  "mo": 10.79,
+  "triangles": 198480,
+  "dims_m": [
+   0.084,
+   0.05,
+   0.05
+  ],
+  "noeuds": 80,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/interieurs/cardan_articule.glb",
+  "categorie": "sketchfab/interieurs",
+  "nom": "cardan_articule",
+  "mo": 14.06,
+  "triangles": 212192,
+  "dims_m": [
+   23.431,
+   10.03,
+   9.787
+  ],
+  "noeuds": 5,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/interieurs/differentiel_conique.glb",
+  "categorie": "sketchfab/interieurs",
+  "nom": "differentiel_conique",
+  "mo": 1.9,
+  "triangles": 40656,
+  "dims_m": [
+   0.899,
+   0.534,
+   0.391
+  ],
+  "noeuds": 9,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/interieurs/engrenage_hypoide.glb",
+  "categorie": "sketchfab/interieurs",
+  "nom": "engrenage_hypoide",
+  "mo": 2.52,
+  "triangles": 76442,
+  "dims_m": [
+   1.103,
+   0.458,
+   0.857
+  ],
+  "noeuds": 4,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/interieurs/moteur_asynchrone.glb",
+  "categorie": "sketchfab/interieurs",
+  "nom": "moteur_asynchrone",
+  "mo": 1.35,
+  "triangles": 44728,
+  "dims_m": [
+   22.9,
+   30.2,
+   39.247
+  ],
+  "noeuds": 4,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/interieurs/moteur_sans_balais_detail.glb",
+  "categorie": "sketchfab/interieurs",
+  "nom": "moteur_sans_balais_detail",
+  "mo": 5.74,
+  "triangles": 121546,
+  "dims_m": [
+   0.89,
+   1.193,
+   1.859
+  ],
+  "noeuds": 28,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/interieurs/reducteur_anime.glb",
+  "categorie": "sketchfab/interieurs",
+  "nom": "reducteur_anime",
+  "mo": 9.59,
+  "triangles": 49316,
+  "dims_m": [
+   243.209,
+   271.516,
+   386.733
+  ],
+  "noeuds": 16,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/interieurs/reducteur_conique_cao.glb",
+  "categorie": "sketchfab/interieurs",
+  "nom": "reducteur_conique_cao",
+  "mo": 20.96,
+  "triangles": 607340,
+  "dims_m": [
+   0.134,
+   0.108,
+   0.185
+  ],
+  "noeuds": 93,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/interieurs/reducteur_harmonique_lsg.glb",
+  "categorie": "sketchfab/interieurs",
+  "nom": "reducteur_harmonique_lsg",
+  "mo": 4.42,
+  "triangles": 149249,
+  "dims_m": [
+   41.0,
+   93.0,
+   93.0
+  ],
+  "noeuds": 2,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/interieurs/reducteur_planetaire_anime.glb",
+  "categorie": "sketchfab/interieurs",
+  "nom": "reducteur_planetaire_anime",
+  "mo": 1.71,
+  "triangles": 33305,
+  "dims_m": [
+   125.477,
+   181.188,
+   184.107
+  ],
+  "noeuds": 7,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/interieurs/reducteur_planetaire_cao.glb",
+  "categorie": "sketchfab/interieurs",
+  "nom": "reducteur_planetaire_cao",
+  "mo": 10.96,
+  "triangles": 382906,
+  "dims_m": [
+   0.185,
+   0.21,
+   0.194
+  ],
+  "noeuds": 142,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/interieurs/reducteur_roue_et_vis.glb",
+  "categorie": "sketchfab/interieurs",
+  "nom": "reducteur_roue_et_vis",
+  "mo": 10.47,
+  "triangles": 239884,
+  "dims_m": [
+   0.144,
+   0.17,
+   0.16
+  ],
+  "noeuds": 46,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/interieurs/renvoi_conique_mecanisme.glb",
+  "categorie": "sketchfab/interieurs",
+  "nom": "renvoi_conique_mecanisme",
+  "mo": 3.35,
+  "triangles": 73834,
+  "dims_m": [
+   0.322,
+   0.157,
+   0.15
+  ],
+  "noeuds": 47,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/interieurs/rotor_moteur_asynchrone.glb",
+  "categorie": "sketchfab/interieurs",
+  "nom": "rotor_moteur_asynchrone",
+  "mo": 6.22,
+  "triangles": 138004,
+  "dims_m": [
+   0.52,
+   0.178,
+   0.178
+  ],
+  "noeuds": 5,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/interieurs/roulement_608zz.glb",
+  "categorie": "sketchfab/interieurs",
+  "nom": "roulement_608zz",
+  "mo": 1.18,
+  "triangles": 29904,
+  "dims_m": [
+   1.656,
+   2.273,
+   2.248
+  ],
+  "noeuds": 2,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/interieurs/scara_usine_cao.glb",
+  "categorie": "sketchfab/interieurs",
+  "nom": "scara_usine_cao",
+  "mo": 21.41,
+  "triangles": 802389,
+  "dims_m": [
+   345.306,
+   360.838,
+   150.773
+  ],
+  "noeuds": 8,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/interieurs/vis_a_billes_6mm.glb",
+  "categorie": "sketchfab/interieurs",
+  "nom": "vis_a_billes_6mm",
+  "mo": 4.55,
+  "triangles": 169606,
+  "dims_m": [
+   0.03,
+   0.096,
+   0.017
+  ],
+  "noeuds": 2,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/mecanique/chaine_porte_cables.glb",
+  "categorie": "sketchfab/mecanique",
+  "nom": "chaine_porte_cables",
+  "mo": 1.23,
+  "triangles": 36208,
+  "dims_m": [
+   184.617,
+   48.443,
+   61.764
+  ],
+  "noeuds": 1,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/mecanique/presse_etoupe_pg9.glb",
+  "categorie": "sketchfab/mecanique",
+  "nom": "presse_etoupe_pg9",
+  "mo": 0.04,
+  "triangles": 900,
+  "dims_m": [
+   18.8,
+   34.1,
+   20.996
+  ],
+  "noeuds": 1,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/mecanique/rail_lineaire_mgn12.glb",
+  "categorie": "sketchfab/mecanique",
+  "nom": "rail_lineaire_mgn12",
+  "mo": 0.76,
+  "triangles": 16948,
+  "dims_m": [
+   27.0,
+   10.0,
+   46.0
+  ],
+  "noeuds": 1,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/palettisation/cartons_lot.glb",
+  "categorie": "sketchfab/palettisation",
+  "nom": "cartons_lot",
+  "mo": 2.69,
+  "triangles": 110,
+  "dims_m": [
+   1.543,
+   0.71,
+   1.097
+  ],
+  "noeuds": 1,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/palettisation/palette_bois.glb",
+  "categorie": "sketchfab/palettisation",
+  "nom": "palette_bois",
+  "mo": 3.69,
+  "triangles": 304,
+  "dims_m": [
+   100.79,
+   14.405,
+   122.053
+  ],
+  "noeuds": 20,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/peinture/pistolet_peinture.glb",
+  "categorie": "sketchfab/peinture",
+  "nom": "pistolet_peinture",
+  "mo": 4.5,
+  "triangles": 25296,
+  "dims_m": [
+   30.633,
+   23.199,
+   7.322
+  ],
+  "noeuds": 5,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/pinces/pince_mecanisme.glb",
+  "categorie": "sketchfab/pinces",
+  "nom": "pince_mecanisme",
+  "mo": 0.28,
+  "triangles": 4148,
+  "dims_m": [
+   0.079,
+   0.027,
+   0.175
+  ],
+  "noeuds": 14,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/pinces/pince_robot_cao.glb",
+  "categorie": "sketchfab/pinces",
+  "nom": "pince_robot_cao",
+  "mo": 18.87,
+  "triangles": 360536,
+  "dims_m": [
+   0.962,
+   1.049,
+   0.96
+  ],
+  "noeuds": 5,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/pneumatique/compresseur.glb",
+  "categorie": "sketchfab/pneumatique",
+  "nom": "compresseur",
+  "mo": 4.49,
+  "triangles": 18212,
+  "dims_m": [
+   43.428,
+   66.91,
+   75.718
+  ],
+  "noeuds": 6,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/pneumatique/distributeur_5_2.glb",
+  "categorie": "sketchfab/pneumatique",
+  "nom": "distributeur_5_2",
+  "mo": 1.01,
+  "triangles": 25414,
+  "dims_m": [
+   0.055,
+   0.019,
+   0.107
+  ],
+  "noeuds": 33,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/presse/poste_presse_hydraulique.glb",
+  "categorie": "sketchfab/presse",
+  "nom": "poste_presse_hydraulique",
+  "mo": 0.72,
+  "triangles": 9739,
+  "dims_m": [
+   425.159,
+   592.94,
+   358.0
+  ],
+  "noeuds": 1,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/presse/presse_electro_hydraulique.glb",
+  "categorie": "sketchfab/presse",
+  "nom": "presse_electro_hydraulique",
+  "mo": 3.42,
+  "triangles": 87382,
+  "dims_m": [
+   7.295,
+   7.887,
+   3.266
+  ],
+  "noeuds": 12,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/presse/presse_hydraulique.glb",
+  "categorie": "sketchfab/presse",
+  "nom": "presse_hydraulique",
+  "mo": 5.43,
+  "triangles": 25230,
+  "dims_m": [
+   1.7,
+   1.791,
+   0.755
+  ],
+  "noeuds": 7,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/soudure/bras_soudage.glb",
+  "categorie": "sketchfab/soudure",
+  "nom": "bras_soudage",
+  "mo": 1.02,
+  "triangles": 30583,
+  "dims_m": [
+   2.435,
+   5.668,
+   3.95
+  ],
+  "noeuds": 2,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/soudure/kit_soudage_atelier.glb",
+  "categorie": "sketchfab/soudure",
+  "nom": "kit_soudage_atelier",
+  "mo": 21.06,
+  "triangles": 53476,
+  "dims_m": [
+   4.792,
+   5.81,
+   9.926
+  ],
+  "noeuds": 102,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/soudure/poste_soudage_mig.glb",
+  "categorie": "sketchfab/soudure",
+  "nom": "poste_soudage_mig",
+  "mo": 4.72,
+  "triangles": 5891,
+  "dims_m": [
+   1.757,
+   1.308,
+   0.935
+  ],
+  "noeuds": 1,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/soudure/table_soudage.glb",
+  "categorie": "sketchfab/soudure",
+  "nom": "table_soudage",
+  "mo": 3.89,
+  "triangles": 3490,
+  "dims_m": [
+   2.0,
+   1.05,
+   0.808
+  ],
+  "noeuds": 1,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/tour/machine_cn_decoupe_laser.glb",
+  "categorie": "sketchfab/tour",
+  "nom": "machine_cn_decoupe_laser",
+  "mo": 10.2,
+  "triangles": 236878,
+  "dims_m": [
+   9749.439,
+   2994.237,
+   3394.496
+  ],
+  "noeuds": 324,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/tour/machine_cn_fraisage.glb",
+  "categorie": "sketchfab/tour",
+  "nom": "machine_cn_fraisage",
+  "mo": 25.72,
+  "triangles": 564247,
+  "dims_m": [
+   6726.521,
+   2562.355,
+   4678.74
+  ],
+  "noeuds": 436,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/tour/pupitre_commande_numerique.glb",
+  "categorie": "sketchfab/tour",
+  "nom": "pupitre_commande_numerique",
+  "mo": 1.08,
+  "triangles": 2835,
+  "dims_m": [
+   469.91,
+   55.121,
+   358.265
+  ],
+  "noeuds": 1,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/tour/tour_etabli.glb",
+  "categorie": "sketchfab/tour",
+  "nom": "tour_etabli",
+  "mo": 4.06,
+  "triangles": 7407,
+  "dims_m": [
+   2.0,
+   0.755,
+   0.842
+  ],
+  "noeuds": 1,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ },
+ {
+  "fichier": "sketchfab/tour/tour_etabli_anime.glb",
+  "categorie": "sketchfab/tour",
+  "nom": "tour_etabli_anime",
+  "mo": 3.34,
+  "triangles": 23657,
+  "dims_m": [
+   2.792,
+   1.054,
+   1.175
+  ],
+  "noeuds": 14,
+  "source": "sketchfab.com (voir CREDITS.md)",
+  "licence": "CC-BY-4.0"
+ }
+]

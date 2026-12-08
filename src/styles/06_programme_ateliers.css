@@ -1,0 +1,31 @@
+/* ===== Programme de points (pupitre) et ateliers industriels (carte de gauche) ===== */
+.ms-tabs{align-self:stretch} .ms-tabs button small{display:inline;font-weight:600;opacity:.65;margin-left:4px}
+.lesson.min > .ms-tabs{display:flex}
+.wk-list{display:flex;flex-direction:column;gap:8px}
+.wk-card{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px}
+.wk-card:hover{border-color:var(--ink)} .wk-card small{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+.wk-card b{font-size:15px} .wk-card span{font-size:13px;color:var(--mute)} .wk-card i.ok{font-style:normal;color:var(--ok-ink)}
+.wk-real{font-size:13.5px;padding:8px 12px;border-radius:12px;background:var(--soft)}
+.wk-real summary{cursor:pointer;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.wk-real p{margin-top:4px!important}
+.wk-goals{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px;font-size:13.5px}
+.wk-goals li::before{content:"○ ";color:var(--mute);font-weight:700} .wk-goals li.ok::before{content:"✓ ";color:var(--ok-ink)}
+.wk-goals li.ok{color:var(--ok-ink)} .wk-goals li b{color:var(--ink)}
+.ms-live .bad{color:var(--bad-ink)} .wk-live{flex:none}
+.prg{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px;max-height:250px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px}
+.prg li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:6px;padding:3px 6px;border-radius:8px;font-size:13px}
+.prg li.empty{display:block;color:var(--mute);padding:8px}
+.prg li .n{color:var(--mute);font-variant-numeric:tabular-nums;text-align:right;font-size:12px}
+.prg li .c{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prg li .c b.q{color:var(--q)} .prg li .c b.x{color:var(--x-ink)}
+.prg li .c small{display:block;font-family:Inter,system-ui,sans-serif;font-size:11px;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+.prg li.cur{background:var(--x-soft)} .prg li.bad{background:rgba(229,72,77,.1)} .prg li.bad .n{color:var(--bad-ink);font-weight:700}
+.prg .pw{display:flex;gap:2px} .prg .pw button{border:0;background:none;border-radius:6px;width:24px;height:24px;color:var(--mute);font-size:14px}
+.prg .pw button:hover:not(:disabled){background:var(--track);color:var(--ink)} .prg .pw button:disabled{opacity:.4;cursor:default}
+.prg-add{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;color:var(--mute);font-weight:600}
+.prg-add .btn{padding:5px 10px;font-size:13px}
+.prg-run{display:flex;align-items:center;gap:10px;margin-top:8px} .prg-run .btn{flex:1}
+#prgmsg{font-size:13px;margin:6px 0 0} #prgmsg.bad{color:var(--bad-ink)} #prgmsg:empty{display:none}
+.gripmsg{font-size:12.5px;color:var(--bad-ink);margin:-4px 0 0}
+.lab.wk{background:var(--soft);color:var(--mute);font-size:11.5px;padding:1px 7px}
+.lab.pmk{background:var(--card);color:var(--ink);border:1.5px solid var(--ink);font-size:11px;padding:0 6px}

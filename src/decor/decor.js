@@ -1,0 +1,235 @@
+// Usine réelle (2026-12-07) : lumière et reflets d'un vrai entrepôt (HDRI), fond photographié projeté sur le sol, matières photo PBR
+// (béton, carton ondulé, bois de palette, aluminium brossé, caoutchouc, tôle larmée), modèles d'atelier (Poly Haven CC0, Gazebo Fuel).
+// Données : glb_decor/decor.bin (outils/modeles/faire_decor.py), en base64 dans window.DECOR_ATELIER (bloc <script id="decor-atelier">).
+// Tout arrive en asynchrone après init3D (fetch d'une URL data:, DecompressionStream, createImageBitmap) : la scène s'affiche d'abord
+// avec ses textures dessinées, puis passe à la lumière et aux matières photo. Sans le pack, ou sur un navigateur trop ancien, rien ne change.
+// Réglages → Décor : « Usine réelle » (fond photo, murs de la halle masqués) ou « Studio clair » (la halle dessinée, le brouillard) ;
+// la lumière HDRI et les matières photo restent dans les deux. ?decor=studio force le studio.
+const DECOR = { ok: false, photo: true, head: null, mats: {}, wait: [], props: [], models: {}, uC: { value: null }, uK: { value: 1 } };
+{ try { const s = localStorage.getItem('atelier2-decor'); if (s) DECOR.photo = s === 'photo'; } catch (e) {}
+  const u = new URLSearchParams(location.search).get('decor'); if (u) DECOR.photo = u !== 'studio'; }
+// Réglages de la lumière, à l'œil sur captures (usine réelle) ; le studio garde ceux d'init3D
+const DECOR_LUM = { hemi: 0.08, key: 0.95, rim: 0.1, fill: 0.06, expo: 0.92, robots: 1.0, fond: 0.96, fondSombre: 0.42 };
+
+// En-tête du pack (JSON), lu de façon synchrone : les tailles des carreaux servent dès la construction des ateliers
+function decorHead() {
+  if (DECOR.head !== null) return DECOR.head;
+  DECOR.head = false; const b = window.DECOR_ATELIER; if (!b) return false;
+  try {
+    const u8 = s => { const r = atob(s), a = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; };
+    const h = u8(b.slice(0, 12)); if (String.fromCharCode(h[0], h[1], h[2], h[3]) !== 'DCR1') return false;
+    const n = new DataView(h.buffer).getUint32(4, true), a = u8(b.slice(0, Math.ceil((8 + n) / 3) * 4));
+    DECOR.head = JSON.parse(new TextDecoder().decode(a.subarray(8, 8 + n))); DECOR.base = 8 + n;
+  } catch (e) { DECOR.head = false; }
+  return DECOR.head;
+}
+const photoTile = k => ((decorHead() || {}).matieres || {})[k]?.taille || 1000;
+
+// ---------- Matières photo répétables ----------
+// Un MeshStandardMaterial ordinaire tout de suite (avec la texture dessinée d'avant si on la donne), ses cartes photo arrivent avec le pack.
+// userData.tile : taille d'un carreau (mm), lue par rbox → uvWorld ; grain : fil du bois / brossage le long du plus grand côté.
+const PHOTO_OF = { wood: 'bois', kraft: 'carton', brushed: 'alu' };
+function photoMat(kind, o = {}) {
+  const m = new THREE.MeshStandardMaterial({ color: col(o.c || '#FFFFFF'), roughness: o.r ?? 1, metalness: o.m ?? 0, map: o.map || null });
+  Object.assign(m.userData, { photo: kind, tile: o.tile || photoTile(kind), grain: !!o.grain });
+  if (DECOR.ok) photoApply(m); else DECOR.wait.push(m);
+  return m;
+}
+// Une matière existante (couleur, transparence, thème jour / nuit gardés) reçoit les cartes photo de kind.
+// nomap : relief et rugosité seulement (peinture thermolaquée, stratifié : « usure » n'a pas de carte de couleur).
+function photoUp(m, kind, o = {}) {
+  Object.assign(m.userData, { photo: kind, tile: o.tile || photoTile(kind), grain: !!o.grain, nomap: !!o.nomap });
+  if (o.c) m.color.copy(col(o.c)); if (o.r !== undefined) m.roughness = o.r; if (o.m !== undefined) m.metalness = o.m;
+  if (DECOR.ok) photoApply(m); else DECOR.wait.push(m);
+  return m;
+}
+function photoApply(m) {
+  const S = DECOR.mats[m.userData.photo]; if (!S) return;
+  if (!m.userData.nomap) m.map = S.map || null; m.normalMap = S.normal || null; m.roughnessMap = S.arm || null; m.aoMap = S.arm || null; m.aoMapIntensity = 0.85;
+  if (S.metal) m.metalnessMap = S.arm;
+  m.needsUpdate = true;
+}
+// Coordonnées de texture « au mètre » : chaque face prend la texture à sa vraie taille (carreau de tile mm), selon l'axe de sa normale.
+// off décale la texture d'une pièce à l'autre (deux planches ne montrent pas les mêmes nœuds). uv2 = uv (occlusion).
+function uvWorld(g, tile, grain, off = 0) {
+  const p = g.attributes.position.array, n = g.attributes.normal.array, N = p.length / 3, uv = new Float32Array(N * 2);
+  g.computeBoundingBox(); const B = g.boundingBox, L = [B.max.x - B.min.x, B.max.y - B.min.y, B.max.z - B.min.z], o = (off * 0.000731) % 1;
+  for (let i = 0; i < N; i++) {
+    const ax = Math.abs(n[3 * i]), ay = Math.abs(n[3 * i + 1]), az = Math.abs(n[3 * i + 2]);
+    let a, b; if (az >= ax && az >= ay) { a = 0; b = 1; } else if (ax >= ay) { a = 1; b = 2; } else { a = 0; b = 2; }
+    if (grain && L[b] > L[a]) [a, b] = [b, a];
+    uv[2 * i] = p[3 * i + a] / tile + o; uv[2 * i + 1] = p[3 * i + b] / tile + o * 1.7;
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('uv2', g.attributes.uv);
+  return g;
+}
+
+// ---------- Lecture du pack ----------
+const decorInflate = async u8 => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+async function decorLoad() {
+  const J = decorHead(); if (!J || !T.ok || typeof DecompressionStream === 'undefined' || typeof createImageBitmap === 'undefined') return;
+  const buf = await (await fetch('data:application/octet-stream;base64,' + window.DECOR_ATELIER)).arrayBuffer();
+  const view = i => new Uint8Array(buf, DECOR.base + J.vues[i][0], J.vues[i][1]), aniso = Math.min(8, (T.caps && T.caps.maxAniso) || 1);
+  const bmp = {}, image = i => bmp[i] || (bmp[i] = createImageBitmap(new Blob([view(J.images[i].vue)], { type: J.images[i].mime }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+  const tex = async (i, srgb, o = {}) => {
+    if (i === undefined || i === null) return null;
+    const t = new THREE.Texture(await image(i)); t.flipY = false; t.encoding = srgb ? THREE.sRGBEncoding : THREE.LinearEncoding;
+    t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.anisotropy = o.aniso ?? aniso;
+    if (o.nomip) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
+    t.needsUpdate = true; return t;
+  };
+  // Lumière : HDRI déjà tournée pour Z en haut (plans R, G, B, E) → PMREM
+  { const E = J.env, raw = await decorInflate(view(E.vue)), n = E.w * E.h, d = new Uint8Array(n * 4);
+    for (let i = 0; i < n; i++) { d[4 * i] = raw[i]; d[4 * i + 1] = raw[n + i]; d[4 * i + 2] = raw[2 * n + i]; d[4 * i + 3] = raw[3 * n + i]; }
+    const t = new THREE.DataTexture(d, E.w, E.h, THREE.RGBAFormat, THREE.UnsignedByteType); Object.assign(t, { encoding: THREE.RGBEEncoding, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, generateMipmaps: false, flipY: false }); t.needsUpdate = true;
+    const pm = new THREE.PMREMGenerator(T.renderer); pm.compileEquirectangularShader(); DECOR.env = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose(); }
+  // Matières répétables, grain des ateliers, fond
+  await Promise.all(Object.entries(J.matieres).map(async ([k, e]) => { DECOR.mats[k] = { map: await tex(e.map, true), normal: await tex(e.normal), arm: await tex(e.arm), metal: !!e.metal, taille: e.taille }; }));
+  if (J.grain !== undefined) { const g = wkGrain(); g.image = await image(J.grain); g.flipY = false; g.needsUpdate = true; }
+  DECOR.fondTex = await tex(J.fond.image, false, { clamp: false, nomip: true, aniso: 1 }); DECOR.fond = J.fond;
+  // Modèles : un groupe de maillages par modèle (géométries et matières partagées entre les exemplaires)
+  await Promise.all(Object.entries(J.modeles).map(async ([nom, M]) => {
+    const mats = await Promise.all(M.mats.map(async e => {
+      const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(e.c[0], e.c[1], e.c[2]), roughness: e.r, metalness: e.m });   // couleurs glTF : déjà linéaires
+      m.map = await tex(e.map, true); m.normalMap = await tex(e.normal);
+      const arm = await tex(e.arm); if (arm && e.mrOk) { m.roughnessMap = arm; m.metalnessMap = arm; }
+      if (e.ao !== undefined) m.aoMap = await tex(e.ao); else if (arm && e.aoOk) m.aoMap = arm;
+      if (e.alphaTest) m.alphaTest = e.alphaTest; if (e.blend) { m.transparent = true; m.depthWrite = false; } if (e.double) m.side = THREE.DoubleSide;
+      if (e.c[3] < 1) { m.transparent = true; m.opacity = e.c[3]; }
+      return m;
+    }));
+    const parts = await Promise.all(M.prims.map(async p => {
+      const d = await decorInflate(view(p.vue)), b = d.buffer, nv = p.nv, pad = x => (x + 3) & ~3; let o = 0;
+      const qp = new Int16Array(b, o, nv * 3); o += pad(nv * 6); const qn = new Int8Array(b, o, nv * 3); o += pad(nv * 3);
+      const qu = new Uint16Array(b, o, nv * 2); o += nv * 4; const qi = p.i32 ? new Uint32Array(b, o, p.ni) : new Uint16Array(b, o, p.ni);
+      const pos = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
+      for (let i = 0; i < nv * 3; i++) { const a = i % 3; pos[i] = p.c[a] + qp[i] / 32767 * p.h[a]; }
+      for (let i = 0; i < nv * 2; i++) { const a = i & 1; uv[i] = p.u0[a] + qu[i] / 65535 * p.su[a]; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(qn, 3, true));
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('uv2', g.attributes.uv); g.setIndex(new THREE.BufferAttribute(qi, 1)); g.computeBoundingSphere();
+      return { g, m: mats[p.mat] };
+    }));
+    DECOR.models[nom] = { parts, dim: M.dim };
+  }));
+  DECOR.ok = true;
+  DECOR.wait.forEach(photoApply); DECOR.wait = [];
+  decorEnv(); decorFond(); decorProps(); decorUpgrade(); decorMode();
+  if (typeof postesReady === 'function') postesReady();      // modèles réels attendus par les postes (src/postes/stations.js)
+}
+
+// ---------- Lumière : la HDRI de l'entrepôt pour tout (décor par scene.environment, robots par leur envMap) ----------
+function decorEnv() {
+  const e = DECOR.env; if (!e) return;
+  T.scene.environment = e;
+  const mats = [...GLB.mats, ...GLB.mats.map(m => GLB.dim.get(m)), ...Object.values(T.M || {}), ...Object.values(T.MD || {})];
+  mats.forEach(m => { if (!m || !('envMap' in m)) return; m.envMap = e; if (m.userData.envK === undefined) m.userData.envK = m.envMapIntensity ?? 1; m.envMapIntensity = m.userData.envK * DECOR_LUM.robots; m.needsUpdate = true; });
+  T.envR = e;
+}
+
+// ---------- Fond : la photo de l'entrepôt sur un dôme dont le bas est aplati en sol (projection depuis le point de prise de vue) ----------
+const DECOR_GLSL = `
+	vec3 decorFond( vec3 w ) {
+		vec3 d = normalize( w - fC ); float az = atan( d.y, d.x ) + fLacet, el = asin( clamp( d.z, -1.0, 1.0 ) );
+		return texture2D( fMap, vec2( fract( 0.5 - az * 0.15915494 ), 0.5 + el * 0.31830989 ) ).rgb * fK;
+	}`;
+function decorUniforms() { return { fMap: { value: DECOR.fondTex }, fC: DECOR.uC, fK: DECOR.uK, fLacet: { value: DECOR.fond.lacet } }; }
+function decorFond() {
+  const F = DECOR.fond, h = F.hauteur, R = F.rayon, g = new THREE.SphereGeometry(R, 128, 64).rotateX(Math.PI / 2), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) if (p.getZ(i) < -h) p.setZ(i, -h - 4);                     // sous l'horizon de l'appareil : le sol de l'entrepôt, à plat
+  DECOR.uC.value = new THREE.Vector3(0, 0, h);
+  const m = new THREE.ShaderMaterial({ uniforms: decorUniforms(), side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: 'varying vec3 vW;\nvoid main() { vec4 w = modelMatrix * vec4( position, 1.0 ); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'uniform sampler2D fMap; uniform vec3 fC; uniform float fK, fLacet; varying vec3 vW;' + DECOR_GLSL + '\nvoid main() { gl_FragColor = vec4( decorFond( vW ), 1.0 ); }' });
+  const dome = at(new THREE.Mesh(g, m), 0, 0, h); dome.frustumCulled = false; dome.renderOrder = -10; T.hall.add(dome); DECOR.dome = dome;
+  // Sol en béton photo autour des cellules, qui se fond dans le sol de la photo entre 3,2 et 7,5 m du robot
+  const sm = photoMat('beton', { c: '#E9E7E3' }), sol = new THREE.Mesh(uvWorld(new THREE.CircleGeometry(R * 0.6, 96), photoTile('beton')), sm);
+  sm.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, decorUniforms(), { fR: { value: new THREE.Vector2(3200, 7500) } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFw;').replace('#include <project_vertex>', '#include <project_vertex>\n\tvFw = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFw; uniform sampler2D fMap; uniform vec3 fC; uniform float fK, fLacet; uniform vec2 fR;' + DECOR_GLSL)
+      .replace('#include <encodings_fragment>', '#include <encodings_fragment>\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, decorFond( vFw ), smoothstep( fR.x, fR.y, length( vFw.xy - fC.xy ) ) );');
+  };
+  sm.customProgramCacheKey = () => 'decor-sol';
+  sol.receiveShadow = true; sol.position.z = -0.6; T.hall.add(sol); DECOR.sol = sol;
+  (T.surf = T.surf || []).push({ m: sm, day: sm.color.clone(), night: col('#6A6C70') });
+}
+
+// ---------- Accessoires d'atelier autour des cellules (repère de la halle : robot à l'origine, sol en z = 0) ----------
+// Les vues par défaut regardent depuis (+x, −y) : le fond est vers (−x, +y). Rien à moins de 2 m de l'origine (cellules, pupitres, armoires).
+// [modèle, x, y, rotation autour de Z (°), z]
+const DECOR_PLACES = [
+  ['rack_palettes', -3400, 1300, 90], ['palette', -3330, 1300, 90, 158], ['carton', -3450, 900, 0, 303], ['carton', -3420, 1350, 90, 303], ['carton', -3380, 1800, 10, 303],
+  ['etagere', -700, 3500, 180], ['bac', -1250, 3480, 180, 0], ['etagere_etroite', 900, 3500, 180],
+  ['chariot_elevateur', -2500, 2850, -128], ['fut_bleu', -3500, 3300, 0], ['fut_bleu', -3050, 3420, 40], ['fut', -3550, 2800, 0],
+  ['palette', 2300, 3000, 5], ['palette', 2300, 3000, 2, 145], ['carton', 2150, 2850, 0, 290], ['carton', 2520, 2870, 90, 290], ['carton', 2200, 3230, 0, 290], ['carton', 2330, 3050, 180, 632],
+  ['transpalette', 1550, 2600, 20], ['diable', 3100, 2550, -30],
+  ['servante', 2450, 1500, -90], ['chariot_outils', -2700, -500, 90], ['multimetre', -2700, -850, 80, 965], ['cle', -2640, -380, 20, 965], ['tournevis', -2760, -250, 95, 965],
+  ['pince', -2620, -140, -60, 965], ['burette', -2720, 120, 0, 965], ['visseuse', -2650, 0, 75, 965], ['metre', -2780, 300, 30, 965],
+  ['armoire_elec', -1900, 3450, 180], ['coffret', -3460, -1700, 90], ['rack_use', -3350, -2600, 90], ['poste_soudure', -2300, -1850, 50],
+  ['extincteur', -1500, -2300, 30], ['panneau_sol', 3000, 600, -60], ['chariot', 300, -3300, 0],
+];
+function contactTex() {
+  if (DECOR.ctex) return DECOR.ctex;
+  const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  x.filter = 'blur(14px)'; x.fillStyle = 'rgba(16,18,20,0.62)'; x.fillRect(26, 26, S - 52, S - 52);
+  const t = new THREE.CanvasTexture(c); return DECOR.ctex = t;
+}
+function decorProps() {
+  const G = new THREE.Group(); T.hall.add(G); DECOR.propsG = G;
+  const cm = new THREE.MeshBasicMaterial({ map: contactTex(), transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  DECOR_PLACES.forEach(([nom, x, y, rz, z = 0]) => {
+    const M = DECOR.models[nom]; if (!M) return;
+    const g = new THREE.Group(); M.parts.forEach(({ g: geo, m }) => { const me = new THREE.Mesh(geo, m); me.castShadow = me.receiveShadow = true; g.add(me); });
+    if (!z) { const [a, b] = M.dim, s = at(new THREE.Mesh(new THREE.PlaneGeometry(a * 1.5 + 160, b * 1.5 + 160), cm), 0, 0, 0.9); s.renderOrder = 1; g.add(s); }   // ombre de contact
+    g.position.set(x, y, z); g.rotation.z = rz * DEG; G.add(g); g.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(g); box.translate(V3(0, 0, -T.hall.position.z));   // boîte dans le repère de la halle
+    DECOR.props.push({ g, box });
+  });
+}
+// Maillages à matière photo construits sans coordonnées « au mètre » (plateaux extrudés, boîtes du décor, pupitres…) : on les leur donne
+// (copie de la géométrie : celles du cache restent intactes). Appelé à l'arrivée du pack et à chaque atelier construit (wkScene).
+function decorUpgrade() {
+  if (!DECOR.ok) return;
+  T.scene.traverse(o => {
+    if (!o.isMesh || o.userData.uvw) return;
+    const m = o.material; if (!m || Array.isArray(m) || !m.userData.photo) return;
+    o.userData.uvw = true;
+    if (!o.geometry.attributes.uv2 && o.geometry.attributes.normal) o.geometry = uvWorld(o.geometry.clone(), m.userData.tile, m.userData.grain, o.position.x + 0.37 * o.position.y + 0.61 * o.position.z);
+  });
+}
+
+// ---------- Usine réelle / studio clair ----------
+function decorMode() {
+  if (!T.ok) return;
+  const ph = DECOR.ok && DECOR.photo, L0 = T.decorL0, H = T.hallG;
+  if (DECOR.dome) DECOR.dome.visible = ph; if (DECOR.sol) DECOR.sol.visible = ph;
+  if (H && H.floor) H.floor.visible = !ph; if (T.horizon) T.horizon.visible = !ph;
+  T.scene.fog = ph ? null : L0.fog;
+  T.hemi.intensity = ph ? DECOR_LUM.hemi : L0.hemi; T.key.intensity = ph ? DECOR_LUM.key : L0.key;
+  T.rim.intensity = ph ? DECOR_LUM.rim : L0.rim; T.fill.intensity = ph ? DECOR_LUM.fill : L0.fill;
+  T.renderer.toneMappingExposure = ph ? DECOR_LUM.expo : L0.expo;
+  if (DECOR.ink !== ph) { DECOR.ink = ph; ROBOTS.forEach(R => { if (R.gridMat.map) R.gridMat.map.dispose(); R.gridMat.map = gridTexture(CELL[R.id]); R.gridMat.needsUpdate = true; }); }
+  decorTheme();
+  const b = document.getElementById('decorbtn'); if (b) { b.setAttribute('aria-pressed', DECOR.photo ? 'true' : 'false'); b.textContent = DECOR.photo ? 'Usine réelle' : 'Studio clair'; }
+}
+// Encre du quadrillage : sur l'inox, le béton ou le stratifié photo, celle du studio (22 % d'opacité) ne se lit plus
+function decorInk() { return DECOR.ok && DECOR.photo ? (theme === 'dark' ? 'rgba(255,255,255,.45)' : 'rgba(16,18,21,.55)') : tok('--grid'); }
+function decorTheme() { DECOR.uK.value = theme === 'dark' ? DECOR_LUM.fondSombre : DECOR_LUM.fond; }
+// À chaque image (hallVis) : murs de la halle masqués devant la photo, centre de projection du fond, accessoires entre la caméra et le robot masqués
+const _dc = new THREE.Vector3(), _dt = new THREE.Vector3();
+function decorVis() {
+  if (!DECOR.ok) return;
+  const H = T.hallG, z = T.hall.position.z;
+  if (DECOR.photo && H) { H.walls.forEach(w => { w.g.visible = false; }); H.ceil.visible = false; }
+  if (DECOR.uC.value) DECOR.uC.value.set(0, 0, z + DECOR.fond.hauteur);
+  _dc.copy(T.camera.position); _dc.z -= z; _dt.copy(T.controls.target); _dt.z -= z;
+  DECOR.props.forEach(p => { p.g.visible = !(p.box.containsPoint(_dc) || segBox(_dc, _dt.x, _dt.y, _dt.z, p.box)); });
+}
+function decorStart() {
+  if (!T.ok) return;
+  T.decorL0 = { hemi: T.hemi.intensity, key: T.key.intensity, rim: T.rim.intensity, fill: T.fill.intensity, expo: T.renderer.toneMappingExposure, fog: T.scene.fog };
+  const b = document.getElementById('decorbtn');
+  if (b) b.addEventListener('click', () => { DECOR.photo = !DECOR.photo; try { localStorage.setItem('atelier2-decor', DECOR.photo ? 'photo' : 'studio'); } catch (e) {} decorMode(); });
+  if (!decorHead()) { if (b) b.disabled = true; return; }
+  decorLoad().catch(e => console.error('Décor réaliste illisible', e));
+}

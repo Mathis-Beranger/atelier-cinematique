@@ -1,0 +1,100 @@
+# Atelier cinématique
+
+**Un atelier interactif pour comprendre et programmer les robots industriels, en 3D, dans le navigateur.**
+
+Cinq robots, du bras plan à deux axes au robot Delta, posés dans une vraie cellule d'usine. On règle les moteurs et on voit
+l'outil bouger, ou on donne la pose de l'outil et le robot calcule ses angles. On programme des trajectoires point par point
+sur quinze postes industriels, puis on ouvre le robot pour voir ses moteurs, ses réducteurs et la physique qui les fait
+tourner.
+
+**[▶ Ouvrir la démo](https://mathis-beranger.github.io/atelier-cinematique/)** · ou
+[télécharger `atelier_autonome.html`](https://github.com/Mathis-Beranger/atelier-cinematique/releases/latest/download/atelier_autonome.html)
+et l'ouvrir en double-clic : un seul fichier, sans installation ni connexion.
+
+![Le robot 6 axes sur le poste de palettisation : ateliers à gauche, pupitre à droite, télécommande et programme en bas](docs/images/01_atelier_6axes.jpg)
+
+## Ce qu'on peut y faire
+
+**Comprendre la cinématique.** Pour chaque robot (plan 2R, plan 3R redondant, SCARA 4 axes, 6 axes à poignet rotulé, Delta
+parallèle à 3 bras), l'atelier montre en direct le **modèle géométrique direct** (angles → pose de l'outil) et le **modèle
+géométrique inverse** (pose → angles, avec toutes ses solutions : coude haut ou bas, épaule, poignet retourné). Les leçons
+suivent le même rythme : prédire, essayer, retenir. Les calculs à la main sont vérifiés.
+
+**Piloter comme à l'usine.** Télécommande en repère articulaire, base, outil ou utilisateur, au clavier ou à la manette. On
+peut aussi piloter en vitesse : q̇ = J⁺·Ẋ, avec les moindres carrés amortis près des singularités et le mouvement interne
+du bras redondant. Les trajectoires MoveJ et MoveL suivent un profil trapèze ou triangle, avec tous les axes synchronisés.
+
+**Programmer quinze postes réels.** Palettisation, chargement d'un tour CN, soudure d'angle, mise en boîte de chocolats, tri
+qualité par caméra, report de composants CMS, dépose de colle, peinture, vissage, chargement d'une centrifugeuse… On apprend
+les points, on enchaîne les actions de l'outil, et on mesure le temps de cycle.
+
+| | |
+|---|---|
+| ![Robot 6 axes au chargement d'un tour à commande numérique](docs/images/02_chargement_tour.jpg) | ![Robot Delta sur une ligne de mise en boîte de chocolats](docs/images/03_delta_chocolats.jpg) |
+
+**Voir à l'intérieur.** Le mode Écorché rend les carters transparents et montre le servomoteur et le réducteur de chaque axe.
+« Ouvrir le robot » démonte le FANUC LR Mate pièce par pièce : vue éclatée, pelure, coupes, et une fiche pour chacune des
+462 pièces.
+
+| | |
+|---|---|
+| ![Mode écorché : les moteurs et réducteurs visibles à travers les carters](docs/images/04_ecorche.jpg) | ![Inspecteur : le robot ouvert, ses ensembles repérés](docs/images/05_inspecteur.jpg) |
+
+**Comprendre la physique des organes et du robot entier.** Dix-neuf labos interactifs, chacun avec son modèle 3D, son schéma, ses
+courbes en direct et ses essais tout prêts. Organes : servomoteur synchrone, réducteur harmonique, réducteur cycloïdal RV, frein
+à manque de courant, codeur optique, vis à billes cannelée, variateur à MLI, asservissement en cascade, préhension par le vide,
+courroie crantée, roulement à rouleaux croisés, capteur de couple et détection de collision, pince, renvoi conique du poignet.
+Robot entier : répétabilité contre exactitude (ISO 9283), dynamique du bras 2R, ellipses de vitesse et de force, frottement et
+défaut d'inversion, dérive de la pseudo-inverse sur le bras redondant. Les valeurs viennent de catalogues et d'articles relevés
+dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annoncé comme ordre de grandeur dans le labo.
+
+![Labo du réducteur harmonique : modèle 3D en coupe, onde de déformation, hystérésis et erreur cinématique](docs/images/07_labo_harmonic_drive.jpg)
+
+## Réalisation
+
+- **Un fichier autonome de 33 Mo.** Le code (13 400 lignes de JavaScript, 900 de CSS, sans framework), three.js, les polices,
+  les modèles des robots et l'usine photographiée sont embarqués. Le fichier fonctionne hors ligne, sur un poste de salle de
+  classe.
+- **Des sources lisibles, un fichier construit.** Le code vit dans `src/`, découpé par sujet. Un script Python de 75 lignes,
+  sans dépendance, l'assemble à l'octet près ([architecture](docs/ARCHITECTURE.md)).
+- **Une cinématique vérifiée.** Sur 500 postures aléatoires par robot, le point piloté calculé par le MGD et l'outil du modèle
+  3D coïncident à 10⁻¹³ mm près. Pour le Delta, chaque contrainte mécanique est contrôlée (tiges, rotules, plateforme). Les
+  67 tests intégrés incluent l'exécution des 15 programmes d'atelier. Ils tournent à chaque envoi (GitHub Actions).
+- **Des modèles réels, aux cotes des leçons.** Les FANUC LR Mate 200iD et SR-3iA viennent de modèles CAO libres. Une chaîne
+  Python (numpy, trimesh, Embree) les étire pour tomber exactement sur les longueurs des leçons. La déformation est affine par
+  morceaux, ce qui garde les moyeux ronds, et les normales sont recalculées. La chaîne précalcule aussi l'occlusion ambiante
+  par lancer de rayons et peint les marquages.
+- **Un rendu soigné et sobre.** Éclairage par image d'un vrai entrepôt, matières PBR photographiées, traque des surfaces
+  confondues par un détecteur automatique, 1 à 4 ms par image, 30 images/s au repos pour épargner le portable.
+- **Une interface pensée pour la classe.** Thème clair et sombre, mode projection pour le vidéoprojecteur, vue opérateur
+  derrière la barrière, visite guidée au premier lancement.
+
+## Démarrer
+
+```bash
+python outils/construire.py          # src/ → atelier_autonome.html (Python 3.12, rien à installer)
+# puis ouvrir atelier_autonome.html dans un navigateur
+
+pip install playwright && python -m playwright install chromium
+python outils/verifier.py            # construit, puis contrôle MGD, 67 tests et console : OK / ÉCHEC
+```
+
+Paramètres utiles : `?inspecter=r6` ouvre directement l'inspecteur, `?debug&test` lance les contrôles dans la console.
+
+## Organisation
+
+```
+src/            sources de l'atelier : page.html (gabarit), app/, styles/, postes/, decor/, inspecteur/, vendor/
+glb_atelier/    modèles des robots embarqués        glb_decor/   usine réelle embarquée
+outils/         construire.py, verifier.py, carte.py ; captures/ ; modeles/ (chaîne 3D) ; telechargement/
+docs/           architecture, chaîne des modèles 3D, intérieurs des robots, ressources, physique et sources
+annexes/        galerie et bancs de rendu (demandent la bibliothèque locale de modèles, non publiée)
+```
+
+## Crédits
+
+Modèles, textures, polices et bibliothèques tierces : voir [`CREDITS.md`](CREDITS.md). Code sous licence [MIT](LICENSE).
+FANUC et les autres marques citées appartiennent à leurs propriétaires. Ce projet pédagogique n'est pas affilié à ces
+entreprises.
+
+Conçu et développé par **Mathis Beranger**.

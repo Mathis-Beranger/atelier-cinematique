@@ -1,0 +1,564 @@
+"""Modèles réalistes de l'atelier : glb_realiste/ → glb_atelier/atelier_modeles.glb (+ .b64.txt pour l'inclure dans le HTML).
+
+Chaque robot choisi est déformé pour tomber EXACTEMENT sur les cotes de l'atelier (les leçons, le MGD et le MGI ne changent pas) :
+  - SCARA  : FANUC SR-3iA, bras 1 allongé 200 → 250, posé sur une rehausse de 216 mm (bride à 66 mm au-dessus du point piloté) ;
+  - 3R     : FANUC SR-3iA à l'échelle 0,75, bras 150 → 170 et 150 → 130, axe 4 = θ3 (l'équerre et le stylo sont dessinés dans l'atelier) ;
+  - 6 axes : FANUC LR Mate 200iD, bras 330 → 300, avant-bras 335 → 300, décalages d'épaule (50) et de coude (35) ramenés sur l'axe
+             par cisaillement progressif, nez du poignet raccourci (bride à 48,5 mm du centre W, comme la bride de l'atelier).
+  - organes (servomoteur, Harmonic Drive, réducteur RV) pour le 2R et le Delta « de labo », sans les pièces invisibles les plus lourdes.
+
+Les étirements gardent les moyeux ronds : seule la partie entre deux moyeux s'allonge ou se raccourcit (application affine par morceaux).
+Les normales suivent la déformation (inverse transposée du jacobien, calculé par différences finies).
+
+Repère de sortie : celui de l'atelier, Z vers le haut, en mm. Un nœud par robot (r6, scara, r3), un enfant par segment (seg0…seg6) dont les sommets
+sont exprimés dans le repère du groupe correspondant de l'atelier à q = 0. Organes : nœud par organe, enfants « fixe » et « tourne ».
+Normales en int8 normalisés (KHR_mesh_quantization) : 4 octets au lieu de 12.
+
+Réalisme (2026-12-07) :
+  - occlusion ambiante précalculée par sommet (lancer de rayons Embree, 160 rayons par sommet, portée limitée) : elle assombrit
+    les creux, les jonctions entre segments, le pied du robot. Rangée dans le 4e octet des normales (qui servait de bourrage)
+    et déclarée comme attribut glTF « _AO » (BYTE normalisé, même vue) : le fichier ne grossit pas ;
+  - marquages (« FANUC », « SR-3iA ») : copies des triangles de la peinture sous un rectangle, décollées de 0,25 mm,
+    avec des coordonnées de texture projetées ; matériau « decal|<texte>|<couleur> », dont l'atelier dessine la texture ;
+  - « FANUC Robot LR Mate » sur l'avant-bras : c'est le lettrage EN RELIEF du modèle CAO (0,2 mm), peint en noir (lettrage()).
+  Il faut trimesh et embreex pour l'occlusion et les décalques : ils sont dans outils/.venv (voir le README) ; sans eux, le GLB
+  sort sans occlusion ni décalques (le lettrage peint reste).
+
+Usage : outils/.venv/Scripts/python.exe outils/modeles/faire_atelier_glb.py      (≈ 1 min)
+"""
+import base64, json, os, sys
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(__file__))
+from glbio import charger, accesseur, Ecrivain
+
+ICI = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))           # racine du projet
+SRC = os.path.join(ICI, 'glb_realiste')
+OUT = os.path.join(ICI, 'glb_atelier')
+
+
+def mat_noeud(n):
+    if 'matrix' in n:
+        return np.array(n['matrix'], float).reshape(4, 4).T
+    M = np.eye(4)
+    x, y, z, w = n.get('rotation', [0, 0, 0, 1])
+    R = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                  [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                  [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+    M[:3, :3] = R * np.array(n.get('scale', [1, 1, 1]))
+    M[:3, 3] = n.get('translation', [0, 0, 0])
+    return M
+
+
+# glTF (Y vers le haut, m) → atelier (Z vers le haut, mm)
+Y2Z = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)
+
+
+def lire(chemin):
+    """Rend {nom de nœud: [(positions mm Z-haut, normales, indices, matériau glTF dict)]} pour les maillages, en coordonnées monde."""
+    j, b = charger(chemin)
+    out = {}
+
+    def walk(i, P, parents):
+        n = j['nodes'][i]
+        W = P @ mat_noeud(n)
+        nom = n.get('name', f'n{i}')
+        if 'mesh' in n:
+            L = []
+            Nm = np.linalg.inv(W[:3, :3]).T
+            for p in j['meshes'][n['mesh']]['primitives']:
+                v = accesseur(j, b, p['attributes']['POSITION']).astype(float)
+                nn = accesseur(j, b, p['attributes']['NORMAL']).astype(float)
+                ix = accesseur(j, b, p['indices']).astype(np.int64) if 'indices' in p else np.arange(len(v))
+                w = (W[:3, :3] @ v.T).T + W[:3, 3]
+                wn = (Nm @ nn.T).T
+                pos = 1000 * (Y2Z @ w.T).T
+                nor = (Y2Z @ wn.T).T
+                nor /= np.linalg.norm(nor, axis=1, keepdims=True) + 1e-12
+                L.append((pos, nor, ix, j['materials'][p.get('material', 0)]))
+            out[nom] = {'prims': L, 'parents': parents}
+        for c in n.get('children', []):
+            walk(c, W, parents + [nom])
+
+    for r in j['scenes'][0]['nodes']:
+        walk(r, np.eye(4), [])
+    return out
+
+
+# ----- déformations -----
+def ss(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def pl(x, src, dst):
+    """Affine par morceaux entre les points src → dst, pente 1 au-delà des bouts (les moyeux ne sont que translatés)."""
+    x = np.asarray(x, float)
+    y = np.interp(x, src, dst)
+    y = np.where(x < src[0], x - src[0] + dst[0], y)
+    return np.where(x > src[-1], x - src[-1] + dst[-1], y)
+
+
+def deformer(pos, nor, f):
+    """Applique f (N×3 → N×3) aux positions ; normales par l'inverse transposée du jacobien (différences finies)."""
+    p2 = f(pos)
+    e = 0.01
+    J = np.stack([(f(pos + e * np.eye(3)[k]) - p2) / e for k in range(3)], axis=2)   # J[:, i, k] = ∂f_i/∂x_k
+    n2 = np.linalg.solve(np.transpose(J, (0, 2, 1)), nor[..., None])[..., 0]
+    n2 /= np.linalg.norm(n2, axis=1, keepdims=True) + 1e-12
+    return p2, n2
+
+
+def champ(fx=None, fy=None, fz=None):
+    """Déformation composante par composante : chaque fonction reçoit (x, y, z) et rend la nouvelle coordonnée."""
+    def f(P):
+        x, y, z = P[:, 0], P[:, 1], P[:, 2]
+        return np.c_[fx(x, y, z) if fx else x, fy(x, y, z) if fy else y, fz(x, y, z) if fz else z]
+    return f
+
+
+# ----- un robot -----
+def robot(chemin, plan, echelle=1.0):
+    """plan : {lien: (segment, origine du lien dans le monde FANUC à q=0 (mm), f(local) → local atelier)}"""
+    src = lire(chemin)
+    segs = {}
+    for lien, (seg, org, f) in plan.items():
+        nom = lien + '__visual0'
+        if nom not in src:
+            raise SystemExit(f'{chemin} : pas de nœud {nom}')
+        for pos, nor, ix, mat in src[nom]['prims']:
+            loc = pos * echelle - np.asarray(org, float)
+            p2, n2 = deformer(loc, nor, f) if f else (loc, nor)
+            segs.setdefault(seg, []).append((p2, n2, ix, mat))
+    return segs
+
+
+def lrmate():
+    # Repères des groupes de l'atelier à q = 0 (build6R) : j1 (0,0,0) ; j2 (0,0,330) ; j3 (0,0,630) ; j4 (135,0,630) ; j5 = j6 (300,0,630)
+    # Le LR Mate à q = 0 : J2 en (50,0,330), J3 en (50,0,660), J4 en (50,0,695), J5 en (385,0,695), bride à 80 mm de J5.
+    cw = lambda u: np.where(u < 20, u, 20 + (u - 20) * (48.5 - 20) / (80 - 20))          # nez du poignet : 20…80 → 20…48,5
+    plan = {
+        'base_link': (0, (0, 0, 0), None),
+        # tourelle : le haut (moyeu de J2, à x = 50) glisse progressivement de −50 pour que l'axe 2 coupe l'axe 1
+        'J1_link': (1, (0, 0, 0), champ(fx=lambda x, y, z: x - 50 * ss(175, 262, z))),
+        # bras : 330 → 300 entre les moyeux
+        'J2_link': (2, (50, 0, 330), champ(fz=lambda x, y, z: pl(z, [75, 255], [75, 225]))),
+        # coude : l'avant (vers l'avant-bras) descend de 35 mm pour que l'axe 4 passe par l'axe 3 ; l'arrière (moteur de J4) ne bouge pas
+        'J3_link': (3, (50, 0, 660), champ(fz=lambda x, y, z: z - 35 * ss(5, 86, x))),
+        # avant-bras : 335 → 300 entre les moyeux, puis nez du poignet ; repère de j4 à 135 mm du coude
+        'J4_link': (4, (50, 0, 695), champ(fx=lambda x, y, z: 300 + cw(pl(x, [110, 290], [110, 255]) - 300) - 135)),
+        'J5_link': (5, (385, 0, 695), champ(fx=lambda x, y, z: cw(x))),
+        'J6_link': (6, (385, 0, 695), champ(fx=lambda x, y, z: cw(x))),
+    }
+    return robot(os.path.join(SRC, 'robots_articules/6axes/fanuc_lrmate200id.glb'), plan)
+
+
+SR = os.path.join(SRC, 'robots_articules/scara/fanuc_sr-3ia.glb')
+
+
+def sr3ia_scara():
+    # Rehausse de 216 mm : la bride (tool0, à 150 mm sur le SR-3iA) tombe à Z0 + 66 = 366 mm, au-dessus de la pince de l'atelier.
+    # Groupes de l'atelier : j1 (0,0,392) ; j2 (250,0,422) ; j3 = j4 au point piloté (450,0,300) à q = 0.
+    p = 216
+    plan = {
+        'base_link': (0, (0, 0, -p), None),
+        'J1_link': (1, (0, 0, 176), champ(fx=lambda x, y, z: pl(x, [64, 142], [64, 192]))),     # bras 1 : 200 → 250
+        'J2_link': (2, (200, 0, 206), None),
+        'J3_link': (4, (400, 0, 150 - 66), None),                                               # tige cannelée : tourne avec q4, coulisse avec d3
+        'J4_link': (4, (400, 0, 150 - 66), None),
+    }
+    return robot(SR, plan)
+
+
+def sr3ia_3r():
+    # Échelle 0,75 ; bras 150 → 170 et 150 → 130 ; la bride (tool0) est figée à 70 mm au-dessus de la feuille.
+    # Groupes de l'atelier : j1 (0,0,0) ; j2 (170,0,0) ; j3 (300,0,0) ; le stylo est à 80 mm de l'axe de j3.
+    s, zf = 0.75, 70
+    plan = {
+        'base_link': (0, (0, 0, 0), None),
+        'J1_link': (1, (0, 0, 0), champ(fx=lambda x, y, z: pl(x, [48, 102], [48, 122]))),
+        'J2_link': (2, (150, 0, 0), champ(fx=lambda x, y, z: pl(x, [48, 102], [48, 82]))),
+        'J3_link': (3, (300, 0, 150 * s - zf), None),
+        'J4_link': (3, (300, 0, 150 * s - zf), None),
+    }
+    return robot(SR, plan, s)
+
+
+# ----- organes -----
+ORGANES = {
+    # clé : (fichier, groupes mobiles {groupe : nœuds parents}, nœuds de carter (en verre dans l'écorché), nœuds retirés, groupes à part {groupe : préfixes})
+    # « retirés » : sous-chaîne du nom, ou ^préfixe. Tout le reste va dans le groupe « fixe ».
+    'servo': ('servomoteur_ac_entier.glb', {'tourne': ('servo_rotor',)}, ('carter', 'bride', 'flasque_arriere', 'capot_codeur', 'plaque'),
+              ('billes', 'frein_ressort', 'frein_colonnette', 'frein_garniture', 'frein_moyeu', 'codeur_puce', 'codeur_piste', 'codeur_moyeu', 'codeur_del',
+               'codeur_reticule', 'codeur_photodiodes', 'pile_multitour'),
+              {'bornier': ('bornier', 'connecteur')}),                     # bornier à part : les FANUC le laissent (il sortirait du carter)
+    'hd': ('harmonic_drive_entier.glb', {'tourne': ('hd_generateur_onde',)}, (), ('billes', 'cage', 'oldham'), {}),
+    'rv': ('reducteur_rv_entier.glb', {}, ('boitier', 'bride_boitier'),
+           ('billes', 'aiguille', 'rouleau', 'broche', 'disque', 'vilebrequin', 'came', 'roue_1er', 'pignon', 'arbre_entree', 'colonne', 'bague'), {}),
+    # SCARA, axes 3 et 4 : écrous, poulies, courroies et moteurs ; la tige est celle du SR-3iA
+    'vis': ('scara_vis_a_billes_cannelee_entier.glb', {'vis': ('scara_j3j4_ecrou_vis',), 'cannelure': ('scara_j3j4_ecrou_cannelure',)}, (),
+            ('^tige', '^gorge', '^cannelure', 'billes', '_joint', 'recirculation'), {}),
+}
+# L'occlusion des organes est calculée organe monté : au fond d'un réducteur, elle éteint presque toute la lumière (les aciers n'ont que
+# des reflets, donc ils deviennent noirs), et elle reste cuite quand l'inspecteur écarte les pièces. On la ramène entre AO_ORGANE et 1.
+AO_ORGANE = 0.8
+
+
+def organe(cle):
+    """Groupes d'un organe. Les pièces « retirées » de l'écorché de l'atelier (billes, ressorts, puces…) vont dans les groupes
+    « detail » (fixes) et « detail_<mobile> » (qui tournent avec le groupe mobile) : l'atelier ne les charge pas, l'inspecteur si.
+    Chaque prim porte le nom de sa pièce ({'piece': nom}) : l'écriture en garde les bornes (extras « pieces » de la primitive)."""
+    f, mobiles, carter, retire, apart = ORGANES[cle]
+    src = lire(os.path.join(SRC, 'interieurs/proceduraux', f))
+    out = {}
+    for nom, d in src.items():
+        groupe = next((g for g, par in mobiles.items() if any(t in d['parents'] for t in par)), None)             or next((g for g, pre in apart.items() if nom.startswith(pre)), 'fixe')
+        if any(nom.startswith(r[1:]) if r.startswith('^') else r in nom for r in retire):
+            groupe = 'detail' if groupe in ('fixe', 'bornier') else 'detail_' + groupe
+        for pos, nor, ix, mat in d['prims']:
+            m = dict(mat)
+            if any(nom == c or nom.startswith(c + '_') for c in carter):
+                m['name'] = m.get('name', 'mat') + '|carter'
+            out.setdefault(groupe, []).append((pos, nor, ix, m, {'piece': nom}))
+    return out
+
+
+def roles_organe(cle):
+    """{pièce: rôle} et {groupe: rôle} écrits par interieurs_proceduraux.py (fiches de l'inspecteur)."""
+    j = os.path.join(ICI, 'glb', 'interieurs', 'proceduraux', ORGANES[cle][0].replace('_entier.glb', '.json'))       # écrit à côté des GLB d'origine (pas dans glb_realiste)
+    if not os.path.exists(j):
+        return {}
+    d = json.load(open(j, encoding='utf-8'))
+    return {'pieces': d.get('pieces', {}), 'groupes': d.get('groupes', {})}
+
+
+# ----- occlusion ambiante -----
+def _intersecteur(P, F):
+    import trimesh
+    from trimesh.ray.ray_pyembree import RayMeshIntersector
+    return RayMeshIntersector(trimesh.Trimesh(P, F, process=False))
+
+
+def _directions(K):
+    """K directions de l'hémisphère z > 0, pondérées en cosinus (spirale de Fibonacci projetée : méthode de Malley)."""
+    k = np.arange(K) + 0.5
+    r, phi = np.sqrt(k / K), k * np.pi * (3 - np.sqrt(5))
+    return r, phi, np.sqrt(np.maximum(0, 1 - r * r))
+
+
+class Occlusion:
+    """Occlusion ambiante par lancer de rayons sur une scène fixe (triangles en coordonnées monde, plus un sol éventuel).
+    Un rayon touché à la distance d occulte de 1 − (d / portée)² (0 au-delà) ; directions pondérées en cosinus autour de la normale."""
+
+    def __init__(self, P, F, portee, sol=None, K=160):
+        if sol is not None:                                        # sol : z (grand carré) ou (z, x0, x1, y0, y1) (rectangle : platine, rehausse)
+            if np.isscalar(sol):
+                c, L = P.mean(0), 4 * np.ptp(P[:, :2], axis=0).max() + 1000
+                sol = (sol, c[0] - L, c[0] + L, c[1] - L, c[1] + L)
+            zs, x0, x1, y0, y1 = sol
+            Q = np.array([[x0, y0, zs], [x1, y0, zs], [x1, y1, zs], [x0, y1, zs]])
+            F = np.concatenate([F, np.array([[0, 1, 2], [0, 2, 3]]) + len(P)]); P = np.concatenate([P, Q])
+        self.inter = _intersecteur(P, F)
+        self.portee, self.eps, self.K = portee, portee * 0.004, K
+        self.r, self.phi, self.z = _directions(K)
+
+    def __call__(self, X, Nn):
+        K, ao = self.K, np.ones(len(X))
+        a = np.where(np.abs(Nn[:, :1]) < 0.9, [[1.0, 0, 0]], [[0, 1.0, 0]])
+        T1 = np.cross(Nn, a); T1 /= np.linalg.norm(T1, axis=1, keepdims=True) + 1e-12
+        T2 = np.cross(Nn, T1)
+        lot = max(1, 1_500_000 // K)
+        for s in range(0, len(X), lot):
+            e = slice(s, min(len(X), s + lot)); n = e.stop - e.start
+            # même jeu de directions pour tous les points (pas de tirage aléatoire) : deux sommets voisins de normales proches
+            # voient presque les mêmes rayons, l'occlusion varie donc continûment (pas de grain ni de stries sur les faces longues)
+            cx, cy = np.broadcast_to(self.r * np.cos(self.phi), (n, K)), np.broadcast_to(self.r * np.sin(self.phi), (n, K))
+            D = (cx[..., None] * T1[e][:, None] + cy[..., None] * T2[e][:, None] + self.z[None, :, None] * Nn[e][:, None]).reshape(-1, 3)
+            O = np.repeat(X[e] + self.eps * Nn[e], K, axis=0)
+            _, idx_ray, loc = self.inter.intersects_id(O, D, multiple_hits=False, return_locations=True)
+            occ = np.zeros(len(O))
+            if len(idx_ray):
+                d = np.linalg.norm(loc - O[idx_ray], axis=1)
+                occ[idx_ray] = np.clip(1 - (d / self.portee) ** 2, 0, 1)
+            ao[e] = 1 - occ.reshape(n, K).mean(1)
+        return ao
+
+
+def raffiner(P, N, F, A, f_ao, Lmin, seuil, tours=6):
+    """Raffinement adaptatif : une arête plus longue que Lmin est coupée en son milieu si l'occlusion mesurée au milieu s'écarte de plus
+    de seuil de la moyenne de ses bouts (sinon l'interpolation entre sommets suffit). Les arêtes coupées sont partagées par leurs deux
+    triangles, qui sont redécoupés selon le nombre d'arêtes coupées (1 → 2, 2 → 3, 3 → 4 triangles) : maillage conforme, forme inchangée."""
+    F = F.reshape(-1, 3).astype(np.int64)
+    for _ in range(tours):
+        nv = len(P)
+        e = np.stack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], 1)
+        k = np.sort(e, axis=2); cle = k[..., 0] * nv + k[..., 1]
+        uk, inv = np.unique(cle.ravel(), return_inverse=True); inv = inv.ravel()
+        a, b = uk // nv, uk % nv
+        c = np.nonzero(np.linalg.norm(P[a] - P[b], axis=1) > Lmin)[0]
+        if not len(c):
+            break
+        mid = (P[a[c]] + P[b[c]]) / 2; nm = N[a[c]] + N[b[c]]; nm /= np.linalg.norm(nm, axis=1, keepdims=True) + 1e-12
+        aom = f_ao(mid, nm)
+        ok = np.abs(aom - (A[a[c]] + A[b[c]]) / 2) > seuil
+        if not ok.any():
+            break
+        coupe = c[ok]
+        nouv = -np.ones(len(uk), np.int64); nouv[coupe] = nv + np.arange(len(coupe))
+        P = np.concatenate([P, mid[ok]]); N = np.concatenate([N, nm[ok]]); A = np.concatenate([A, aom[ok]])
+        M = nouv[inv].reshape(-1, 3)                               # M[f, k] : milieu de l'arête (k, k+1) du triangle f, ou −1
+        ns = (M >= 0).sum(1)
+        out = [F[ns == 0]]
+        for n_ in (1, 2):
+            s_ = ns == n_
+            if not s_.any():
+                continue
+            f_, m_ = F[s_], M[s_]; i = np.arange(len(f_))
+            kk = np.argmax(m_ >= 0, 1) if n_ == 1 else np.argmin(m_ >= 0, 1)   # 1 : l'arête coupée ; 2 : l'arête intacte
+            v0, v1, v2 = f_[i, kk], f_[i, (kk + 1) % 3], f_[i, (kk + 2) % 3]
+            if n_ == 1:
+                m = m_[i, kk]
+                out += [np.c_[v0, m, v2], np.c_[m, v1, v2]]
+            else:
+                m12, m20 = m_[i, (kk + 1) % 3], m_[i, (kk + 2) % 3]
+                out.append(np.c_[m12, v2, m20])
+                d1 = np.linalg.norm(P[v0] - P[m12], axis=1) <= np.linalg.norm(P[v1] - P[m20], axis=1)   # quadrilatère : la plus courte diagonale
+                out += [np.c_[v0, v1, m12][d1], np.c_[v0, m12, m20][d1], np.c_[v0, v1, m20][~d1], np.c_[v1, m12, m20][~d1]]
+        s3 = ns == 3
+        if s3.any():
+            (v0, v1, v2), m = F[s3].T, M[s3]
+            out += [np.c_[v0, m[:, 0], m[:, 2]], np.c_[m[:, 0], v1, m[:, 1]], np.c_[m[:, 2], m[:, 1], v2], np.c_[m[:, 0], m[:, 1], m[:, 2]]]
+        F = np.concatenate(out)
+    return P, N, F.reshape(-1), A
+
+
+def lisser(A, F, fois=1):
+    """Moyenne avec les voisins (enlève le grain du tirage ; ne franchit pas les arêtes vives, où les sommets sont dédoublés)."""
+    F = F.reshape(-1, 3)
+    for _ in range(fois):
+        acc, cnt = A.copy(), np.ones(len(A))
+        for a_, b_ in ((0, 1), (1, 2), (2, 0), (1, 0), (2, 1), (0, 2)):
+            np.add.at(acc, F[:, a_], A[F[:, b_]]); np.add.at(cnt, F[:, a_], 1)
+        A = acc / cnt
+    return A
+
+
+def avec_occlusion(groupes, portee, places=None, sol=None, Lmin=None, seuil=0.1):
+    """groupes : {nom: [prims]} d'un même modèle (calculés ensemble) ; rend la même structure, chaque prim raffinée et avec {'ao': …}.
+    places : {nom: (x, y, z)} origine de chaque groupe dans le repère du robot à q = 0 (les segments sont stockés dans le repère
+    de leur propre groupe : il faut les remettre à leur place pour que chacun voie ses voisins)."""
+    try:
+        import trimesh  # noqa: F401
+        from trimesh.ray.ray_pyembree import RayMeshIntersector  # noqa: F401
+    except Exception as ex:                                        # pas d'Embree : pas d'occlusion (le GLB reste valable)
+        print('  (occlusion ambiante non calculée :', ex, ')')
+        return groupes
+    places = {g: np.asarray(v, float) for g, v in (places or {}).items()}
+    off = lambda g: places.get(g, np.zeros(3))
+    Pw, Fw, o = [], [], 0
+    for g, L in groupes.items():
+        for p in L:
+            Pw.append(p[0] + off(g)); Fw.append(p[2].reshape(-1, 3) + o); o += len(p[0])
+    occ = Occlusion(np.concatenate(Pw), np.concatenate(Fw), portee, sol=sol)
+    Lmin = Lmin or portee / 20
+    out, n0, n1 = {}, 0, 0
+    for g, L in groupes.items():
+        out[g] = []
+        for p in L:
+            P, N, F = p[0].astype(float), p[1].astype(float), p[2]
+            A = occ(P + off(g), N)
+            P2, N2, F2, A2 = raffiner(P, N, F, A, lambda X, Nn, g=g: occ(X + off(g), Nn), Lmin, seuil)
+            ex = dict(p[4]) if len(p) > 4 else {}
+            ex['ao'] = lisser(A2, F2, 2)
+            out[g].append((P2, N2, F2, p[3], ex)); n0 += len(P); n1 += len(P2)
+    print(f'    {n0} -> {n1} sommets')
+    return out
+
+
+# ----- marquages -----
+def marquage(groupes, seg, origine, direction, haut, largeur, hauteur, texte, couleur='#111111', peinture=('jaune_fanuc',),
+             profondeur=25, decol=0.25):
+    """Ajoute à groupes[seg] une prim « decal » : les triangles de peinture vus depuis origine le long de direction, dans un rectangle
+    largeur × hauteur (mm) centré sur le point touché, « haut » donnant le sens du texte. Coordonnées de texture : u le long de la
+    largeur (gauche → droite vu depuis origine), v vers le haut."""
+    d = np.asarray(direction, float); d /= np.linalg.norm(d)
+    h = np.asarray(haut, float); h -= d * (h @ d); h /= np.linalg.norm(h)
+    dr = np.cross(d, h)                                           # vers la droite pour un observateur qui regarde le long de d
+    prims = [p for p in groupes[seg] if p[3].get('name') in peinture]
+    P = np.concatenate([p[0] for p in prims]); F, o = [], 0
+    for p in prims:
+        F.append(p[2].reshape(-1, 3) + o); o += len(p[0])
+    inter = _intersecteur(P, np.concatenate(F))
+    loc, _, _ = inter.intersects_location(np.asarray([origine], float), d[None], multiple_hits=False)
+    if not len(loc):
+        raise SystemExit(f'marquage {texte} : le rayon ne touche pas {seg}')
+    c = loc[0]
+    for k, p in enumerate(groupes[seg]):
+        if p[3].get('name') not in peinture:
+            continue
+        pos, nor, ix = p[0], p[1], p[2].reshape(-1, 3)
+        q = pos - c
+        u, v, w = q @ dr, q @ h, q @ d
+        # triangles qui chevauchent le rectangle (les grandes faces planes de CAO le débordent : hors du rectangle, la texture est
+        # transparente), tournés vers l'observateur, tous leurs sommets près de la surface touchée
+        U, V = u[ix], v[ix]
+        a_, b_, c_ = pos[ix[:, 0]], pos[ix[:, 1]], pos[ix[:, 2]]
+        fn = np.cross(b_ - a_, c_ - a_); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-12
+        tri = ((U.max(1) > -largeur / 2) & (U.min(1) < largeur / 2) & (V.max(1) > -hauteur / 2) & (V.min(1) < hauteur / 2)
+               & (np.abs(w[ix]) < profondeur).all(1) & (fn @ -d > 0.25))
+        if not tri.any():
+            continue
+        sel = ix[tri]; garde = np.unique(sel); renum = -np.ones(len(pos), np.int64); renum[garde] = np.arange(len(garde))
+        ex = p[4] if len(p) > 4 else {}
+        uv = np.c_[u[garde] / largeur + 0.5, 0.5 - v[garde] / hauteur].astype(np.float32)   # v vers le bas de l'image (convention glTF)
+        nex = {'uv': uv}
+        if 'ao' in ex:
+            nex['ao'] = ex['ao'][garde]
+        mat = {'name': f'decal|{texte}|{couleur}|{largeur:g}x{hauteur:g}', 'pbrMetallicRoughness': {'baseColorFactor': [1, 1, 1, 1], 'metallicFactor': 0.0,
+               'roughnessFactor': 0.42}}
+        groupes[seg].append((pos[garde] + decol * nor[garde], nor[garde], renum[sel].reshape(-1), mat, nex))
+    return groupes
+
+
+
+def lettrage(groupes, seg, cote, x0, x1, z0, z1, peinture=('jaune_fanuc',), nom='noir_marquage', relief=0.08):
+    """Peint en noir le lettrage EN RELIEF que porte le maillage CAO (« FANUC Robot LR Mate » sur les flancs de l'avant-bras du
+    LR Mate 200iD, 0,2 mm de haut) : les triangles de la bande x0..x1 × z0..z1 du flanc cote (signe de y) qui touchent le dessus
+    des lettres (|y| maximal de la bande, à relief près) passent dans une prim de matière nom. Lettres nettes, sans texture."""
+    out = []
+    for p in groupes[seg]:
+        if p[3].get('name') not in peinture:
+            out.append(p); continue
+        pos, nor, ix = p[0], p[1], p[2].reshape(-1, 3)
+        cen = pos[ix].mean(1)
+        bande = (cen[:, 0] > x0) & (cen[:, 0] < x1) & (cen[:, 2] > z0) & (cen[:, 2] < z1) & (cen[:, 1] * cote > 0)
+        if not bande.any():
+            out.append(p); continue
+        Y = pos[:, 1] * cote
+        haut = Y[ix[bande]].max()
+        tri = bande & (Y[ix].max(1) > haut - relief)
+        ex = p[4] if len(p) > 4 else {}
+        out.append((pos, nor, ix[~tri].reshape(-1), p[3], ex))
+        sel = ix[tri]; garde = np.unique(sel); renum = -np.ones(len(pos), np.int64); renum[garde] = np.arange(len(garde))
+        nex = {'ao': ex['ao'][garde]} if 'ao' in ex else {}
+        mat = {'name': nom, 'pbrMetallicRoughness': {'baseColorFactor': [0.012, 0.012, 0.013, 1], 'metallicFactor': 0.0, 'roughnessFactor': 0.4}}
+        out.append((pos[garde], nor[garde], renum[sel].reshape(-1), mat, nex))
+        print(f'  lettrage {seg} côté {cote:+d} : {int(tri.sum())} triangles (dessus des lettres |y| = {haut:.2f})')
+    groupes[seg] = out
+    return groupes
+
+
+# ----- écriture -----
+def ecrire(modeles, chemin):
+    j = {'asset': {'version': '2.0', 'generator': 'faire_atelier_glb.py'}, 'extensionsUsed': ['KHR_mesh_quantization', 'KHR_materials_clearcoat'],
+         'extensionsRequired': ['KHR_mesh_quantization'], 'scenes': [{'nodes': []}], 'scene': 0, 'nodes': [], 'meshes': [], 'materials': []}
+    E = Ecrivain(j)
+    mats = {}
+
+    def materiau(m):
+        cle = m.get('name', '?')
+        if cle in mats:
+            if json.dumps(j['materials'][mats[cle]], sort_keys=True) != json.dumps(dict(m, name=cle), sort_keys=True):
+                cle = cle + '#' + str(len(mats))
+            else:
+                return mats[cle]
+        mm = {k: v for k, v in m.items() if k in ('name', 'pbrMetallicRoughness', 'extensions', 'alphaMode', 'doubleSided', 'emissiveFactor')}
+        mm['name'] = cle
+        mats[cle] = len(j['materials']); j['materials'].append(mm)
+        return mats[cle]
+
+    stats = {}
+    for nom_modele, enfants in modeles:
+        racine = {'name': nom_modele, 'children': []}
+        j['nodes'].append(racine); ir = len(j['nodes']) - 1; j['scenes'][0]['nodes'].append(ir)
+        for nom_enf, prims in enfants.items():
+            par_mat = {}
+            for t in prims:
+                pos, nor, ix, mat = t[:4]
+                par_mat.setdefault(materiau(mat), []).append((pos, nor, ix, t[4] if len(t) > 4 else {}))
+            primitives = []
+            for im, L in par_mat.items():
+                P, N, I, A, UV, o, pieces, oi = [], [], [], [], [], 0, [], 0
+                for pos, nor, ix, ex in L:
+                    P.append(pos); N.append(nor); I.append(ix + o); o += len(pos)
+                    A.append(ex.get('ao', np.ones(len(pos)))); UV.append(ex.get('uv'))
+                    if ex.get('piece'):                                   # bornes de la pièce dans les indices (inspecteur)
+                        if pieces and pieces[-1][0] == ex['piece'] and pieces[-1][1] + pieces[-1][2] == oi:
+                            pieces[-1][2] += len(ix)
+                        else:
+                            pieces.append([ex['piece'], oi, len(ix)])
+                    oi += len(ix)
+                P = np.concatenate(P).astype(np.float32); N = np.concatenate(N); I = np.concatenate(I); A = np.concatenate(A)
+                Nq = np.clip(np.round(N * 127), -127, 127).astype(np.int8)
+                Aq = np.clip(np.round(A * 127), 0, 127).astype(np.int8)
+                Nq = np.c_[Nq, Aq]                                              # 4e octet : occlusion ambiante (0…127)
+                I = I.astype(np.uint16 if len(P) < 65536 else np.uint32)
+                ip = E.ajouter(P, 34962, minmax=True)
+                # normales : vue à pas de 4 octets, accesseur VEC3 int8 normalisé ; occlusion : même vue, décalage 3, SCALAR int8 normalisé
+                in_ = E.ajouter(Nq.reshape(-1).view(np.uint8), 34962)
+                bvn = j['accessors'][in_]['bufferView']
+                j['bufferViews'][bvn]['byteStride'] = 4
+                j['accessors'][in_].update({'componentType': 5120, 'type': 'VEC3', 'count': len(P), 'normalized': True})
+                j['accessors'].append({'bufferView': bvn, 'byteOffset': 3, 'componentType': 5120, 'type': 'SCALAR', 'count': len(P), 'normalized': True})
+                attrs = {'POSITION': ip, 'NORMAL': in_, '_AO': len(j['accessors']) - 1}
+                if all(u is not None for u in UV):
+                    attrs['TEXCOORD_0'] = E.ajouter(np.concatenate(UV).astype(np.float32), 34962)
+                ii = E.ajouter(I, 34963)
+                primitives.append({'attributes': attrs, 'indices': ii, 'material': im})
+                if pieces:
+                    primitives[-1]['extras'] = {'pieces': pieces}
+                stats[nom_modele] = stats.get(nom_modele, 0) + len(P)
+            j['meshes'].append({'name': f'{nom_modele}/{nom_enf}', 'primitives': primitives})
+            j['nodes'].append({'name': nom_enf, 'mesh': len(j['meshes']) - 1})
+            racine['children'].append(len(j['nodes']) - 1)
+        if nom_modele in ORGANES:
+            racine['extras'] = {'roles': roles_organe(nom_modele)}
+    E.ecrire(chemin)
+    return stats
+
+
+def principal():
+    os.makedirs(OUT, exist_ok=True)
+    sg = lambda d: {f'seg{k}': v for k, v in sorted(d.items())}
+    # Occlusion calculée sur tout le robot à q = 0 (les segments voisins comptent), avec le sol ou la platine sous l'embase.
+    print('occlusion ambiante...')
+    # origines des groupes de l'atelier à q = 0 (build6R, buildScara, build3R)
+    P6 = {'seg2': (0, 0, 330), 'seg3': (0, 0, 630), 'seg4': (135, 0, 630), 'seg5': (300, 0, 630), 'seg6': (300, 0, 630)}
+    PS = {'seg1': (0, 0, 392), 'seg2': (250, 0, 422), 'seg4': (450, 0, 300)}
+    P3 = {'seg2': (170, 0, 0), 'seg3': (300, 0, 0)}
+    r6 = avec_occlusion(sg(lrmate()), 90, places=P6, sol=0.0)
+    scara = avec_occlusion(sg(sr3ia_scara()), 90, places=PS, sol=(216.0, -150, 55, -62, 62))
+    r3 = avec_occlusion(sg(sr3ia_3r()), 70, places=P3, sol=0.0)
+    # Marquages : « FANUC » le long du bras du LR Mate (de bas en haut) et sur les flancs du capot du bras 2 des SR-3iA ; désignations
+    try:
+        import trimesh  # noqa: F401
+        from trimesh.ray.ray_pyembree import RayMeshIntersector  # noqa: F401
+        embree = True
+    except Exception:                                              # les décalques visent la peinture par lancer de rayon
+        embree = False; print('  (décalques « FANUC » et « SR-3iA » non posés : il faut trimesh et embreex)')
+    for s in (-1, 1):
+        lettrage(r6, 'seg4', s, 3, 141, -6.5, 6.5)                  # « FANUC Robot LR Mate » : relief du modèle CAO, peint
+        if not embree:
+            continue
+        marquage(r6, 'seg2', (-12, s * 400, 195), (0, -s, 0), (s, 0, 0), 150, 33, 'FANUC')
+        marquage(scara, 'seg2', (105, s * 400, 120), (0, -s, 0), (0, 0, 1), 150, 33, 'FANUC')
+        marquage(scara, 'seg1', (150, s * 400, 15), (0, -s, 0), (0, 0, 1), 52, 12, 'SR-3iA')
+        marquage(r3, 'seg2', (79, s * 400, 234), (0, -s, 0), (0, 0, 1), 112, 25, 'FANUC')
+    organes = [(k, avec_occlusion(organe(k), {'servo': 16, 'hd': 9, 'rv': 14, 'vis': 12}[k], Lmin=4, seuil=0.15)) for k in ORGANES]
+    for _, groupes in organes:
+        for prims in groupes.values():
+            for p in prims:
+                if len(p) > 4 and 'ao' in p[4]:
+                    p[4]['ao'] = AO_ORGANE + (1 - AO_ORGANE) * p[4]['ao']
+    modeles = [('r6', r6), ('scara', scara), ('r3', r3)] + organes
+    chemin = os.path.join(OUT, 'atelier_modeles.glb')
+    stats = ecrire(modeles, chemin)
+    brut = open(chemin, 'rb').read()
+    open(chemin.replace('.glb', '.b64.txt'), 'w', encoding='ascii').write(base64.b64encode(brut).decode('ascii'))
+    for k, v in stats.items():
+        print(f'  {k:6s} {v:7d} sommets')
+    print(f'{chemin} : {len(brut) / 1e6:.2f} Mo ({len(brut) * 4 / 3 / 1e6:.2f} Mo en base64)')
+
+
+if __name__ == '__main__':
+    principal()

@@ -1,0 +1,2327 @@
+// =====================================================================
+// 6. Scène 3D
+// =====================================================================
+const T = { ok: false, labels: [], frm: [], occ: null, triM: [], badgeTex: [] };
+// Géométries partagées : le robot et son fantôme (et les pièces répétées) réutilisent les mêmes tampons
+// Pendant la reconstruction d'un modèle (rebuildBody), geoScope reçoit les géométries qui n'existent pas déjà dans le cache : elles appartiennent à CE modèle et sont libérées avec lui
+// (changer Rb ou La ferait sinon grossir le cache à chaque pas de curseur). Hors reconstruction, geoScope vaut null et geo() se comporte exactement comme avant.
+const GEO = new Map();
+let geoScope = null, labelSink = null;                                    // labelSink : liste où label() range les étiquettes créées pendant une construction, pour pouvoir les retirer
+const geo = (key, make) => {
+  let g = GEO.get(key); if (g) return g;
+  if (geoScope) { g = geoScope.get(key); if (!g) geoScope.set(key, g = make()); return g; }
+  GEO.set(key, g = make()); return g;
+};
+const col = c => new THREE.Color(c).convertSRGBToLinear();
+const at = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); return o; };
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const fi = (o, k) => { o.userData.fi = k; return o; };                       // nom de fiche d'une pièce (inspecteur)
+const addFi = (p, k, ...o) => { o.forEach(x => p.add(fi(x, k))); };
+function orient(g, axis, h, c) {
+  if (axis === 'x') g.rotateZ(-Math.PI / 2); else if (axis === 'z') g.rotateX(Math.PI / 2);
+  if (!c) { const t = h / 2; g.translate(axis === 'x' ? t : 0, axis === 'y' ? t : 0, axis === 'z' ? t : 0); }
+  return g;
+}
+// Cylindre à arêtes arrondies, le long de l'axe donné (posé sur son origine, ou centré avec c)
+function cyl(axis, r, h, mat, o = {}) {
+  const f = Math.min(o.f ?? Math.min(r, h) * 0.2, r * 0.95, h / 2 - 0.01);
+  return new THREE.Mesh(geo(`c|${axis}|${r}|${h}|${f}|${o.c ? 1 : 0}`, () => {
+    const p = [new THREE.Vector2(0, -h / 2), new THREE.Vector2(r - f, -h / 2)];
+    for (let i = 1; i <= 6; i++) { const a = -Math.PI / 2 + i / 6 * Math.PI / 2; p.push(new THREE.Vector2(r - f + f * Math.cos(a), -h / 2 + f + f * Math.sin(a))); }
+    for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI / 2; p.push(new THREE.Vector2(r - f + f * Math.cos(a), h / 2 - f + f * Math.sin(a))); }
+    p.push(new THREE.Vector2(0, h / 2));
+    return orient(new THREE.LatheGeometry(p, r < 12 ? 20 : 48), axis, h, o.c);
+  }), mat);
+}
+// Solide de révolution le long d'un axe, pour les segments qui s'affinent : profil [[rayon, cote], …]
+function turn(axis, prof, mat) {
+  return new THREE.Mesh(geo(`t|${axis}|${prof}`, () => {
+    const p = [new THREE.Vector2(0, prof[0][1])].concat(prof.map(([r, y]) => new THREE.Vector2(r, y)), [new THREE.Vector2(0, prof[prof.length - 1][1])]);
+    const g = new THREE.LatheGeometry(p, 48); if (axis === 'x') g.rotateZ(-Math.PI / 2); else if (axis === 'z') g.rotateX(Math.PI / 2); return g;
+  }), mat);
+}
+// Tuyau souple (gaine du 6 axes, tuyau de vide du Delta) : tube de n tronçons à m facettes, sans cache, dont les sommets sont réécrits quand le robot bouge.
+// anneau(i, centre, N1, N2) pose l'anneau i ; N1 et N2 sont unitaires, perpendiculaires à la tangente T, avec N2 = T × N1 (faces tournées vers l'extérieur).
+function tuyauVif(n, m, r, mat) {
+  const g = new THREE.BufferGeometry(), p = new Float32Array((n + 1) * m * 3), nn = new Float32Array(p.length), ix = [], cs = [];
+  for (let j = 0; j < m; j++) cs.push(Math.cos(j / m * 2 * Math.PI), Math.sin(j / m * 2 * Math.PI));
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + (j + 1) % m; ix.push(a, b, a + m, b, b + m, a + m); }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setIndex(ix);
+  const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false;                    // sa boîte change à chaque pose : jamais écarté du rendu
+  return { mesh, n,
+    anneau(i, cx, cy, cz, ax, ay, az, bx, by, bz) {
+      for (let j = 0; j < m; j++) { const c = cs[2 * j], s = cs[2 * j + 1], x = c * ax + s * bx, y = c * ay + s * by, z = c * az + s * bz, o = (i * m + j) * 3;
+        nn[o] = x; nn[o + 1] = y; nn[o + 2] = z; p[o] = cx + r * x; p[o + 1] = cy + r * y; p[o + 2] = cz + r * z; } },
+    fin() { g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; } };
+}
+// Gaine de câbles (fixe) passant par des points, ressort hélicoïdal, vis à tête hexagonale
+function tube(pts, r, mat, seg = 28) { return new THREE.Mesh(geo(`g|${pts}|${r}`, () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p)), false, 'centripetal'), seg, r, 8, false)), mat); }
+function helix(r, h, turns, wire, mat) {
+  return new THREE.Mesh(geo(`h|${r}|${h}|${turns}|${wire}`, () => { const c = new THREE.Curve(); c.getPoint = t => V3(r * Math.cos(t * turns * 2 * Math.PI), r * Math.sin(t * turns * 2 * Math.PI), h * t); return new THREE.TubeGeometry(c, turns * 14, wire, 6, false); }), mat);
+}
+function bolts(parent, pts, z, mat, r = 8, h = 6) { const g = geo(`b|${r}|${h}`, () => new THREE.CylinderGeometry(r, r, h, 6).rotateX(Math.PI / 2)); pts.forEach(([x, y]) => parent.add(fi(at(new THREE.Mesh(g, mat), x, y, z + h / 2), 'vis_fixation'))); }
+function box(lx, ly, lz, mat, x = 0, y = 0, z = 0) { return at(new THREE.Mesh(new THREE.BoxGeometry(lx, ly, lz), mat), x, y, z); }
+function hull2(pts) {
+  pts = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (const p of pts.slice().reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+// Carter : enveloppe de cercles [cx, cy, r] dans le plan XY, extrudée sur l'épaisseur t (centrée en z), bords adoucis
+function slab(circles, t, mat, bev = 8, xz = false) {
+  return new THREE.Mesh(geo(`s|${circles}|${t}|${bev}|${xz}`, () => {
+    const pts = [];
+    circles.forEach(([cx, cy, r]) => { for (let i = 0; i < 56; i++) { const a = i / 56 * Math.PI * 2; pts.push([cx + (r - bev) * Math.cos(a), cy + (r - bev) * Math.sin(a)]); } });
+    const g = new THREE.ExtrudeGeometry(new THREE.Shape(hull2(pts).map(p => new THREE.Vector2(p[0], p[1]))), { depth: t - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 4, curveSegments: 12 });
+    g.translate(0, 0, -(t - 2 * bev) / 2);
+    if (xz) g.rotateX(Math.PI / 2);
+    return g;
+  }), mat);
+}
+// Même carter, mais dressé dans le plan vertical XZ : cercles [cx, cz, r], épaisseur le long de y
+const slabXZ = (circles, t, mat, bev = 8) => slab(circles, t, mat, bev, true);
+// Trièdre x rouge, y vert, z bleu. xray : visible à travers les carters (repères d'articulation du niveau « Approfondi »)
+function triad(len, r, xray) {
+  const g = new THREE.Group(), k = xray ? 1 : 0;
+  const set = T.triM[k] || (T.triM[k] = ['#E5484D', '#2EA866', '#3B7BF0'].map(c => new THREE.MeshBasicMaterial({ color: col(c), toneMapped: false, depthTest: !xray, transparent: !!xray })));
+  const sg = geo('tri-s', () => new THREE.CylinderGeometry(1, 1, 0.8, 10).translate(0, 0.4, 0)), hg = geo('tri-h', () => new THREE.ConeGeometry(2.6, 0.2, 14).translate(0, 0.9, 0));
+  [[1, 0, 0], [0, 1, 0], [0, 0, 1]].forEach((d, i) => {
+    const a = new THREE.Group();
+    [sg, hg].forEach(gm => { const m = new THREE.Mesh(gm, set[i]); m.scale.set(r, len, r); if (xray) m.renderOrder = 18; a.add(m); });
+    a.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(...d)); g.add(a);
+  });
+  return g;
+}
+// Pastille « numéro d'axe » : un décalque rond, toujours tourné vers la caméra pour rester lisible
+function badgeTex(n) {
+  if (T.badgeTex[n]) return T.badgeTex[n];
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 64, 62, 0, 7); x.fill(); x.fillStyle = tok('--q'); x.beginPath(); x.arc(64, 64, 53, 0, 7); x.fill();
+  x.fillStyle = '#fff'; x.font = '700 78px Inter, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n), 64, 70);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return (T.badgeTex[n] = t);
+}
+// Tige du SCARA : rainure hélicoïdale (vis à billes) et cannelures droites, en texture répétée
+// Carbone pultrudé : stries fines et irrégulières dans le sens des fibres (u = tour de la tige, v = longueur)
+function carbonTex() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 8; const x = c.getContext('2d');
+  x.fillStyle = '#141518'; x.fillRect(0, 0, 512, 8);
+  let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 900; i++) { const u = rnd() * 512, l = 22 + rnd() * 34; x.fillStyle = `rgba(${l},${l + 2},${l + 6},${0.35 + rnd() * 0.5})`; x.fillRect(u, 0, 0.6 + rnd() * 1.4, 8); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
+}
+function screwTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 64, 64);
+  x.strokeStyle = '#8f98a3'; x.lineWidth = 2; [8, 40].forEach(u => { x.beginPath(); x.moveTo(u, 0); x.lineTo(u, 64); x.stroke(); });
+  x.strokeStyle = '#3a4048'; x.lineWidth = 9; [-64, 0, 64].forEach(o => { x.beginPath(); x.moveTo(o, 0); x.lineTo(o + 64, 64); x.stroke(); });
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 15); t.encoding = THREE.sRGBEncoding; t.anisotropy = T.qs ? T.qs.screwAniso : 8; return t;
+}
+// vis, cx, cy, w, h, mk : état de placement (visible, centre écran, taille mesurée, clé de cette mesure), renseigné par placeLabels.
+// Les étiquettes de repère (classe « frm ») sont insérées AVANT toutes les autres dans le DOM : à recouvrement égal, elles passent dessous (filet de sécurité de placeLabels).
+function label(cls, html, obj, rid) {
+  const el = document.createElement('div'); el.className = 'lab ' + cls; el.innerHTML = html;
+  const L = { el, obj, rid, html, vis: false, cx: 0, cy: 0, w: 0, h: 0, mk: -1, frm: cls === 'frm' }, box = $('labels');
+  if (L.frm) { box.insertBefore(el, box.firstChild); T.frm.push(L); } else box.appendChild(el);
+  T.labels.push(L); if (labelSink) labelSink.push(L); return L;
+}
+// Repère d'un point de trajectoire (sphère grise + étiquette A, B, C…), créé à la demande : le i-ième point a toujours le même nom
+function poseMark(R, i) {
+  if (!R.mks[i]) {
+    const m = new THREE.Mesh(geo('pmk', () => new THREE.SphereGeometry(9, 16, 12)), R.mkMat || (R.mkMat = new THREE.MeshBasicMaterial({ color: 0x8c96a3, toneMapped: false })));
+    m.visible = false; R.g3.add(m); R.mks[i] = m; label('mk', posName(i), m, R.id);
+  }
+  return R.mks[i];
+}
+// Accessoires d'un axe : anneau lumineux, secteur d'angle tracé sur le robot, étiquette de valeur
+function kit(R, live) {
+  const K = { live, rings: [], arcs: [], labs: [], arrows: [], motors: [], spin: [], badges: [], triads: [], wrist: null,
+    ring: (i, M) => live ? (K.rings[i] || (K.rings[i] = new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0 }))) : M.shell,
+    joint(i, parent, o) {
+      if (!live) return;
+      const am = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthTest: false, toneMapped: false }), order = g => { g.children.forEach(m => { m.renderOrder = 19; }); g.visible = false; };
+      if (o.axis) {
+        const e3 = V3(...o.axis), e1 = V3(...o.d0), e2 = e3.clone().cross(e1), g = at(new THREE.Group(), ...o.pos), J = R.joints[i];
+        g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(e1, e2, e3));
+        const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+        const mesh = new THREE.Mesh(new THREE.CircleGeometry(o.r, 8, 0, 0.01), mat), lm = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.8, toneMapped: false });
+        const zero = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(0, 0, 0), V3(o.r * 1.12, 0, 0)]), lm);
+        // Toute la plage autorisée en gris clair, avec un trait à chaque butée ; la valeur actuelle se dessine par-dessus
+        const span = Math.min(360, J.max - J.min) * DEG, range = new THREE.Mesh(new THREE.RingGeometry(o.r * 0.84, o.r, 64, 1, J.min * DEG, span), T.rangeMat);
+        range.renderOrder = 1; mesh.renderOrder = 2; g.add(range, mesh, zero);
+        if (span < 6.28) g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([J.min, J.max].flatMap(v => [V3(0, 0, 0), V3(o.r * 1.07 * Math.cos(v * DEG), o.r * 1.07 * Math.sin(v * DEG), 0)])), T.stopMat));
+        // Flèche courbe : sens positif de l'axe (règle de la main droite), affichée en fondu sur l'axe survolé
+        const ar = new THREE.Group(), rr = o.r * 1.14, tb = Math.max(2.4, o.r * 0.028), ang = 0.85, a2 = ang + tb * 3 / rr;
+        const hd = at(new THREE.Mesh(new THREE.ConeGeometry(tb * 3, tb * 8, 14), am), rr * Math.cos(a2), rr * Math.sin(a2), 0); hd.rotation.z = a2;
+        ar.add(new THREE.Mesh(new THREE.TorusGeometry(rr, tb, 8, 24, ang), am), hd); order(ar); g.add(ar);
+        parent.add(g); K.arcs[i] = { g, mesh, mat, lm, r: o.r, last: null }; K.arrows[i] = { g: ar, mat: am, o: 0, rot: true };
+      } else if (o.prism) {
+        // Axe prismatique : une flèche droite, dans le sens où la coordonnée augmente
+        const ar = at(new THREE.Group(), ...o.prism.pos), L = o.prism.len; ar.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(...o.prism.dir));
+        ar.add(at(new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.5, L, 10), am), 0, L / 2, 0), at(new THREE.Mesh(new THREE.ConeGeometry(10, 26, 14), am), 0, L + 12, 0)); order(ar);
+        (o.prism.parent || parent).add(ar); K.arrows[i] = { g: ar, mat: am, o: 0 };
+      }
+      const anchor = at(new THREE.Object3D(), ...o.lab); (o.labParent || parent).add(anchor);
+      K.labs[i] = label('q', '', anchor, R.id);
+    },
+    // Squelette (mode Schéma) : segments, symboles d'articulation avec leur axe, cotes
+    sk: [],
+    bone(parent, a, b, mat = T.skBone) {
+      if (!live) return;
+      const A = V3(...a), d = V3(...b).sub(A), len = d.length(), m = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, len, 10), mat);
+      m.position.copy(A).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize());
+      [m, at(new THREE.Mesh(new THREE.SphereGeometry(8, 14, 10), mat), ...b)].forEach(o => { o.renderOrder = 15; o.visible = false; parent.add(o); K.sk.push(o); });
+    },
+    sym(parent, pos, axis, prism) {
+      if (!live) return;
+      const g = at(new THREE.Group(), ...pos); g.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(...axis));
+      const m = new THREE.Mesh(prism ? new THREE.BoxGeometry(30, 60, 30) : new THREE.CylinderGeometry(17, 17, 48, 24), T.skJoint); m.renderOrder = 16;
+      const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(0, -125, 0), V3(0, 125, 0)]), T.skAxis); l.computeLineDistances(); l.renderOrder = 16;
+      g.add(m, l); g.visible = false; parent.add(g); K.sk.push(g);
+    },
+    dim(parent, pos, html, cls = '') { if (!live) return; const o = at(new THREE.Object3D(), ...pos); parent.add(o); label('dim ' + cls, html, o, R.id).sk = true; },
+    badge(i, parent, pos, rad, size = 44) {
+      if (!live) return;
+      const anchor = at(new THREE.Object3D(), ...pos); parent.add(anchor);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: badgeTex(i + 1), alphaTest: 0.5, toneMapped: false })); sp.scale.set(size, size, 1); sp.renderOrder = 3;
+      R.g3.add(sp); K.badges.push({ anchor, sp, rad });
+    },
+    triad(parent, len = 70, pos = [0, 0, 0]) { if (!live) return; const t = at(triad(len, 2.4, true), ...pos); t.visible = false; parent.add(t); K.triads.push(t); },
+    // Centre du poignet W du 6 axes : le point où se croisent les axes 4, 5 et 6
+    wristMark(parent) {
+      if (!live) return;
+      const m = new THREE.Mesh(new THREE.SphereGeometry(27, 28, 20), T.wMat); m.renderOrder = 17; m.visible = false; parent.add(m); K.wrist = m;
+      label('goal', 'W · centre du poignet', m, R.id).dy = 44;
+    } };
+  return K;
+}
+// ---------- Modèles réalistes (2026-12-06) ----------
+// glb_atelier/atelier_modeles.glb, fait par outils/modeles/faire_atelier_glb.py et embarqué en base64 (bloc <script id="glb-atelier">) :
+// FANUC LR Mate 200iD (6 axes), FANUC SR-3iA (SCARA, et 3R à l'échelle 0,75), servomoteur AC, Harmonic Drive et réducteur RV (2R et Delta de labo).
+// Les robots y sont DÉJÀ déformés aux cotes de l'atelier : un nœud par segment (seg0…seg6), en mm, Z vers le haut, dans le repère du groupe de l'atelier à q = 0.
+// Lecture synchrone, sans GLTFLoader : le fichier ne contient que des maillages indexés (positions float32, normales int8 normalisées).
+const GLB = { nodes: null, mats: [], dim: new Map(), aoK: { value: 1.3 } };
+const GLB_CARTER = new Set(['jaune_fanuc', 'noir_moteur', 'caoutchouc', 'noir_mat', 'gris_fonte', 'noir_marquage']);       // carters des FANUC : en verre dans l'écorché
+// Occlusion ambiante précalculée (attribut « ao », 0 = creux fermé, 1 = rien autour ; outils/modeles/faire_atelier_glb.py) : elle éteint la lumière
+// indirecte (ciel, reflets de la halle) dans les creux et aux jonctions des segments, et un peu la lumière directe. GLB.aoK règle sa force.
+function glbAO(m) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.aoK = GLB.aoK;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float ao;\nvarying float vAO;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAO = ao;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAO;\nuniform float aoK;')
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+      { float o = mix( 1.0, clamp( vAO, 0.0, 1.0 ), aoK * smoothstep( 0.2, 1.0, opacity ) ), dNVo = saturate( dot( geometry.normal, geometry.viewDir ) );
+        reflectedLight.indirectDiffuse *= o;
+        reflectedLight.indirectSpecular *= computeSpecularOcclusion( dNVo, o, material.specularRoughness );
+        reflectedLight.directDiffuse *= mix( 1.0, o, 0.45 ); reflectedLight.directSpecular *= mix( 1.0, o, 0.3 ); }`);
+  };
+  m.customProgramCacheKey = () => 'glb-ao';
+}
+// Marquage peint (matériau « decal|texte|couleur|largeur x hauteur ») : texte blanc sur fond transparent, teinté par la couleur du matériau.
+// La texture a les proportions du rectangle du marquage (ses coordonnées de texture couvrent ce rectangle) ; bords transparents.
+function glbDecal(mat, name) {
+  const [, text, hex, dims] = name.split('|'), [w, h] = (dims || '150x33').split('x').map(Number), H = 160, W = Math.round(H * w / h);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const logo = text === 'FANUC', fam = logo ? '"Arial Black","Segoe UI Black",Arial,sans-serif' : '"Segoe UI",Arial,sans-serif', wt = logo ? 900 : 700;
+  let fs = H * (logo ? 0.86 : 0.74); x.font = `${wt} ${fs}px ${fam}`; const tw = x.measureText(text).width; fs = Math.min(fs, fs * W * 0.94 / tw);
+  x.font = `${wt} ${fs}px ${fam}`; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (logo) { x.save(); x.translate(W / 2, H / 2 + fs * 0.04); x.transform(1, 0, -0.06, 1, 0, 0); x.fillText(text, 0, 0); x.restore(); }   // logotype : capitales grasses, à peine penchées
+  else x.fillText(text, W / 2, H / 2 + fs * 0.05);
+  const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = (T.caps && T.caps.maxAniso) || 1; t.encoding = THREE.sRGBEncoding;   // v vers le bas : convention glTF
+  Object.assign(mat, { map: t, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.2 });
+  mat.color.copy(col(hex || '#111111')); mat.userData.carter = true;
+}
+// Finition des matières des modèles réalistes (peinture des FANUC, aciers, caoutchouc) : réglée à l'œil sur des captures (voir README)
+const GLB_FINI = {
+  jaune_fanuc: { c: '#F2B400', r: 0.4, cc: 0.45, ccr: 0.12, env: 0.75 },             // jaune FANUC : vernis assez tendu, reflets de la halle modérés
+  noir_marquage: { c: '#151617', r: 0.42, cc: 0.45, ccr: 0.12 },                    // lettrage en relief du LR Mate, peint en noir sous le même vernis
+};
+function glbFinish(mat) {
+  const f = GLB_FINI[mat.name]; if (!f) return;
+  if (f.c) mat.color.copy(col(f.c));
+  if (f.r !== undefined) mat.roughness = f.r; if (f.m !== undefined) mat.metalness = f.m;
+  if (f.cc !== undefined) mat.clearcoat = f.cc; if (f.ccr !== undefined) mat.clearcoatRoughness = f.ccr;
+  if (f.env !== undefined) mat.envMapIntensity = f.env;
+}
+function glbInit() {
+  if (GLB.nodes) return GLB.nodes;
+  GLB.nodes = {};
+  const b64 = window.GLB_ATELIER; if (!b64) return GLB.nodes;
+  const raw = atob(b64), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i);
+  const bin = u8.buffer, jl = new DataView(bin).getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 20, jl))), b0 = 20 + jl + 8;
+  // Normales et occlusion partagent une vue entrelacée de 4 octets (nx, ny, nz, ao) : un seul tampon WebGL pour les deux attributs
+  const ib = new Map(), NC = { SCALAR: 1, VEC2: 2, VEC3: 3 };
+  const acc = i => {
+    const a = J.accessors[i], v = J.bufferViews[a.bufferView], n = NC[a.type];
+    if (a.componentType === 5120) {
+      if (!ib.has(a.bufferView)) ib.set(a.bufferView, new THREE.InterleavedBuffer(new Int8Array(bin, b0 + (v.byteOffset || 0), a.count * 4), 4));
+      return new THREE.InterleavedBufferAttribute(ib.get(a.bufferView), n, a.byteOffset || 0, true);
+    }
+    const o = b0 + (v.byteOffset || 0) + (a.byteOffset || 0), A = { 5126: Float32Array, 5123: Uint16Array, 5125: Uint32Array }[a.componentType];
+    return new THREE.BufferAttribute(new A(bin, o, a.count * n), n);
+  };
+  GLB.mats = J.materials.map(m => {
+    const p = m.pbrMetallicRoughness || {}, c = p.baseColorFactor || [1, 1, 1, 1], cc = (m.extensions || {}).KHR_materials_clearcoat, name = m.name.split('#')[0];
+    const mat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(c[0], c[1], c[2]), metalness: p.metallicFactor ?? 1, roughness: p.roughnessFactor ?? 1,
+      clearcoat: cc ? cc.clearcoatFactor || 0 : 0, clearcoatRoughness: cc ? cc.clearcoatRoughnessFactor || 0 : 0 });       // couleurs glTF : déjà linéaires
+    mat.name = name; mat.userData.glb = true; mat.userData.carter = name.endsWith('|carter') || GLB_CARTER.has(name);
+    if (name.startsWith('decal|')) glbDecal(mat, name);                                                     // marquage peint (« FANUC », désignation)
+    glbFinish(mat);
+    if (c[3] < 1) { mat.userData.o0 = c[3]; mat.transparent = true; mat.opacity = c[3]; mat.depthWrite = false; }
+    const d = mat.clone(); d.userData = Object.assign({}, mat.userData); GLB.dim.set(mat, d); glbAO(mat); glbAO(d);   // double atténué : projecteur des leçons
+    return mat;
+  });
+  J.scenes[0].nodes.forEach(r => {
+    const N = J.nodes[r], o = GLB.nodes[N.name] = {};
+    if (N.extras && N.extras.roles) (GLB.roles || (GLB.roles = {}))[N.name] = N.extras.roles;        // rôle de chaque pièce des organes (fiches de l'inspecteur)
+    (N.children || []).forEach(c => { const n = J.nodes[c]; o[n.name] = J.meshes[n.mesh].primitives.map(p => {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', acc(p.attributes.POSITION)); g.setAttribute('normal', acc(p.attributes.NORMAL)); g.setIndex(acc(p.indices));
+      g.setAttribute('ao', p.attributes._AO !== undefined ? acc(p.attributes._AO) : new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1), 1));
+      if (p.attributes.TEXCOORD_0 !== undefined) g.setAttribute('uv', acc(p.attributes.TEXCOORD_0));
+      g.computeBoundingSphere(); GEO.set(`glb|${N.name}|${n.name}|${p.material}`, g);                         // dans le cache : jamais libérées par releaseBody
+      return { g, m: GLB.mats[p.material], pieces: p.extras && p.extras.pieces };
+    }); });
+  });
+  return GLB.nodes;
+}
+// Une pièce d'un modèle (géométries et matériaux partagés) ; le fantôme (kit non « vivant ») prend le matériau du fantôme
+function glbPiece(K, M, mod, nom, parent) {
+  const g = new THREE.Group(), L = (glbInit()[mod] || {})[nom] || [];
+  if (K.insp) L.forEach(e => inspPieces(e, mod, nom, g)); else L.forEach(({ g: geom, m }) => g.add(new THREE.Mesh(geom, K.live ? m : M.shell)));      // inspecteur : une maille par pièce
+  if (parent) parent.add(g); return g;
+}
+// Organe (servo, hd, rv) : son axe (z local, sortie vers +z) orienté selon dir, échelle s, posé en pos. Le rotor tourne avec l'axe i dans l'écorché.
+// s : un nombre, ou [rayon, rayon, longueur] dans le repère de l'organe. bornier: false retire le boîtier de connexion du servomoteur.
+function organ(K, M, key, parent, o) {
+  const g = at(new THREE.Group(), ...o.pos), inner = new THREE.Group(); Array.isArray(o.s) ? inner.scale.set(...o.s) : inner.scale.setScalar(o.s || 1); g.add(inner);
+  g.quaternion.setFromUnitVectors(V3(0, 0, 1), V3(...o.dir)); parent.add(g);
+  glbPiece(K, M, key, 'fixe', inner); if (o.bornier !== false) glbPiece(K, M, key, 'bornier', inner);
+  const rot = glbPiece(K, M, key, 'tourne', inner);
+  if (K.insp) { glbPiece(K, M, key, 'detail', inner); glbPiece(K, M, key, 'detail_tourne', rot); g.userData.orgInst = { key, i: o.i }; }     // inspecteur : toutes les pièces
+  if (K.live && o.i !== undefined) K.spin.push({ i: o.i, o: rot, k: (o.k || 8) * (o.sgn || 1) });
+  return g;
+}
+// Groupe montré seulement dans l'écorché (les carters des FANUC sont opaques ailleurs) : il passe par K.motors, que applyLook allume et éteint
+const ecorcheSeul = (K, i, parent) => { const h = new THREE.Group(); h.visible = false; parent.add(h); K.motors.push({ i, grp: h, gear: new THREE.Object3D(), rotor: new THREE.Object3D(), sgn: 1, k: 0 }); return h; };
+// Axe d'un FANUC : pastille du numéro d'axe et, dans l'écorché, l'actionneur réel. En pos, le Harmonic Drive (sa sortie tournée vers −dir, côté segment mené),
+// puis le servomoteur AC derrière lui le long de dir, son arbre dans le générateur d'onde. rg, lg : rayon et épaisseur du réducteur ; rm, lm : rayon et longueur
+// du moteur (les organes sont mis à ces cotes, qui logent dans le carter ; le bornier du moteur est retiré, il en sortirait).
+function axe(K, M, i, parent, o) {
+  const g = at(new THREE.Group(), ...o.pos); g.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(...o.dir)); parent.add(g);
+  K.badge(i, g, [0, o.lg + o.lm * 0.5, 0], o.rad ?? Math.hypot(o.rm, o.lm * 0.5) + 6, o.bs);
+  if (!K.live) return g;
+  const h = ecorcheSeul(K, i, g), sh = (o.rg - 3) / 34, ah = o.lg / 44, sr = (o.rm - 3) / 42, am = o.lm / 144, k = 8 * (o.sgn ?? 1);
+  organ(K, M, 'hd', h, { s: [sh, sh, ah], pos: [0, 38 * ah, 0], dir: [0, -1, 0], i, k: -k });          // le générateur d'onde tourne avec l'arbre moteur
+  organ(K, M, 'servo', h, { s: [sr, sr, am], pos: [0, o.lg + 12 * am, 0], dir: [0, 1, 0], i, k, bornier: false });
+  return g;
+}
+// Anneau lumineux d'un axe (il s'allume quand on survole l'axe) : cylindre mince centré, d'axe 'x', 'y' ou 'z'
+const ringAt = (K, M, i, parent, axis, r, pos, h = 4) => {                 // bande ouverte (sans fonds) : rien ne se voit à travers les carters en verre de l'écorché
+  const m = at(new THREE.Mesh(geo(`ring|${axis}|${r}|${h}`, () => orient(new THREE.CylinderGeometry(r, r, h, 64, 1, true), axis, h, true)), K.ring(i, M)), ...pos); parent.add(m); return m;
+};
+// Plat d'aluminium « stade » d'entraxe L, rayon r, épaisseur t, posé sur z = 0, avec trous d'allègement
+function platAlu(L, r, t, mat) {
+  return new THREE.Mesh(geo(`plat|${L}|${r}|${t}`, () => {
+    const sh = new THREE.Shape(); sh.absarc(0, 0, r, Math.PI / 2, 3 * Math.PI / 2, false); sh.absarc(L, 0, r, -Math.PI / 2, Math.PI / 2, false);
+    if (L > 4 * r) { const n = Math.floor((L - 2.4 * r) / (2.2 * r)); for (let i = 0; i < n; i++) { const h = new THREE.Path(); h.absarc(r * 1.6 + (L - 3.2 * r) * (i + 0.5) / n, 0, r * 0.45, 0, Math.PI * 2, true); sh.holes.push(h); } }
+    return new THREE.ExtrudeGeometry(sh, { depth: t - 2.4, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 1.2, bevelSegments: 2, curveSegments: 24 }).translate(0, 0, 1.2);
+  }), mat);
+}
+// 2R : bras de labo à entraînement direct. Platine sur quatre colonnettes ; à chaque axe, un servomoteur AC suspendu sous le plat et un Harmonic Drive dessus ;
+// deux plats d'aluminium de L1 et L2 ; porte-stylo à ressort dont la pointe touche z = 0. Dans l'écorché, les carters des servomoteurs passent en verre (rotor, aimants, bobinage).
+function build2R(M, K) {
+  const R = R2, root = new THREE.Group(), Hp = 170, s1 = 0.72, s2 = 0.61, corners = [[-70, -70], [70, -70], [-70, 70], [70, 70]]; root.userData.seg = 0;
+  const z1 = Hp + 10 + 38 * s1, z2 = z1 + 12 + 38 * s2;                 // dessus du réducteur 1 (sous le plat 1), dessus du réducteur 2 (sous le plat 2)
+  pxSocle2R(root, M, Hp, corners);
+  bolts(root, [[-88, -88], [88, -88], [-88, 88], [88, 88]], 12, M.metal, 6, 4); bolts(root, corners, Hp + 10, M.metal, 5, 3);
+  organ(K, M, 'servo', root, { s: s1, pos: [0, 0, Hp - 12 * s1], dir: [0, 0, -1], i: 0 });          // bride contre la platine, corps vers le bas, arbre vers le haut
+  organ(K, M, 'hd', root, { s: s1, pos: [0, 0, Hp + 10], dir: [0, 0, 1], i: 0, k: -8 });
+  ringAt(K, M, 0, root, 'z', 34 * s1 + 2, [0, 0, Hp + 10 + 5 * s1]);
+  K.badge(0, root, [0, 0, Hp - 55], 44, 34);
+  K.joint(0, root, { pos: [0, 0, z1 + 18], axis: [0, 0, 1], d0: [1, 0, 0], r: 96, lab: [-30, -80, z1 + 40] });
+  const j1 = new THREE.Group(); j1.userData.seg = 1; root.add(j1);
+  j1.add(fi(at(platAlu(R.L1, 30, 12, M.alu), 0, 0, z1), 'plat_alu'));
+  organ(K, M, 'servo', j1, { s: s2, pos: [R.L1, 0, z1 - 12 * s2], dir: [0, 0, -1], i: 1 });
+  organ(K, M, 'hd', j1, { s: s2, pos: [R.L1, 0, z1 + 12], dir: [0, 0, 1], i: 1, k: -8 });
+  ringAt(K, M, 1, j1, 'z', 34 * s2 + 2, [R.L1, 0, z1 + 12 + 5 * s2]);
+  K.badge(1, j1, [R.L1, 0, z1 - 50], 36, 30);
+  K.joint(1, j1, { pos: [R.L1, 0, z2 + 16], axis: [0, 0, 1], d0: [1, 0, 0], r: 82, lab: [R.L1, -70, z2 + 36] });
+  const j2 = at(new THREE.Group(), R.L1, 0, 0); j2.userData.seg = 2; j1.add(j2);
+  j2.add(fi(at(platAlu(R.L2, 24, 10, M.alu), 0, 0, z2), 'plat_alu'));
+  // Porte-stylo à ressort sous le bout du plat 2 : la pointe orange est l'outil, elle écrit sur la feuille
+  addFi(j2, 'porte_stylo', at(cyl('z', 15, 30, M.dark, { f: 3 }), R.L2, 0, z2 - 30), at(cyl('z', 6, z2 - 46, M.alu, { f: 1 }), R.L2, 0, 22), at(cyl('z', 10, 5, M.metal, { f: 1.5 }), R.L2, 0, 62));
+  j2.add(fi(at(helix(9, z2 - 30 - 67, 9, 1.4, M.metal), R.L2, 0, 67), 'porte_stylo'));
+  const pen = at(new THREE.Mesh(geo('pen', () => new THREE.ConeGeometry(6, 22, 20).rotateX(-Math.PI / 2)), M.tool), R.L2, 0, 11); j2.add(fi(pen, 'stylo'));
+  const tools = planarTools(M, R.L2, pen, j2, K.live, z2 - 30);                     // ateliers : buse de colle ou ventouse à vérin à la place du stylo
+  const tcp = at(new THREE.Object3D(), R.L2, 0, 0); tcp.name = 'tcp'; j2.add(tcp);
+  K.triad(j1, 80); K.triad(j2, 64);
+  const zb1 = z1 + 6, zb2 = z2 + 5;
+  K.bone(root, [0, 0, 0], [0, 0, zb1]); K.sym(root, [0, 0, z1 - 14], [0, 0, 1]);
+  K.bone(j1, [0, 0, zb1], [R.L1, 0, zb1], T.skC1); K.sym(j1, [R.L1, 0, z1 + 24], [0, 0, 1]); K.dim(j1, [R.L1 / 2, 0, zb1], 'L<sub>1</sub> · 200 mm', 'c1');
+  K.bone(j2, [0, 0, zb1], [0, 0, zb2]); K.bone(j2, [0, 0, zb2], [R.L2, 0, zb2], T.skC2); K.bone(j2, [R.L2, 0, zb2], [R.L2, 0, 0]); K.dim(j2, [R.L2 / 2, 0, zb2], 'L<sub>2</sub> · 150 mm', 'c2');
+  return { root, tcp, tool: tools.set, cupZ: tools.cupZ, set(q) { j1.rotation.z = q[0] * DEG; j2.rotation.z = q[1] * DEG; } };
+}
+// SCARA : FANUC SR-3iA (bras 1 allongé de 200 à 250 mm par outils/modeles/faire_atelier_glb.py) sur une rehausse en acier de 216 mm.
+// Sa bride tombe 66 mm au-dessus du point piloté : la pince (ou la visseuse) de l'atelier s'y fixe. La tige cannelée coulisse (d3) et tourne (q4).
+function buildScara(M, K) {
+  const R = SCARA, root = new THREE.Group(), H = 392, J2Z = 30, Hr = 216; root.userData.seg = 0;
+  const P = (k, g) => glbPiece(K, M, 'scara', 'seg' + k, g);
+  // Rehausse : semelle vissée à l'établi, fût, platine sous l'embase du robot
+  const sem = [[-200, -125], [-200, 125], [110, -125], [110, 125]];
+  addFi(root, 'rehausse', at(slab(sem.map(c => [...c, 16]), 20, M.dark, 5), 0, 0, 10), box(196, 150, Hr - 40, M.dark, -45, 0, 20 + (Hr - 40) / 2), at(slab([[-150, -62, 18], [-150, 62, 18], [55, -62, 18], [55, 62, 18]], 20, M.dark, 5), 0, 0, Hr - 10));
+  bolts(root, sem, 20, M.metal, 10, 7);
+  P(0, root);
+  axe(K, M, 0, root, { pos: [0, 0, H - 12], dir: [0, 0, -1], rg: 46, lg: 20, rm: 36, lm: 84, rad: 95, bs: 54 });
+  K.joint(0, root, { pos: [0, 0, H + 60], axis: [0, 0, 1], d0: [1, 0, 0], r: 150, lab: [-70, -110, H + 90] });
+  const j1 = at(new THREE.Group(), 0, 0, H); j1.userData.seg = 1; root.add(j1); P(1, j1);
+  ringAt(K, M, 0, j1, 'z', 66, [0, 0, -8]);
+  axe(K, M, 1, j1, { pos: [R.L1, 0, -10], dir: [0, 0, 1], rg: 40, lg: 16, rm: 30, lm: 60, rad: 80, bs: 50 });
+  const j2 = at(new THREE.Group(), R.L1, 0, J2Z); j2.userData.seg = 2; j1.add(j2); P(2, j2);
+  ringAt(K, M, 1, j2, 'z', 64, [0, 0, -10]);
+  // Axes 3 et 4 : vis à billes cannelée autour de la tige (écorché). Le moteur 3 tourne l'écrou de vis par courroie : la tige monte ou descend.
+  // Le moteur 4 tourne l'écrou de cannelure : la tige tourne. Pour tourner sans monter, l'écrou de vis suit : son angle vaut q4 + 360° × d3 / pas (16 mm).
+  if (K.live) {
+    const vis = at(new THREE.Group(), R.L2, 0, -15); vis.rotation.z = Math.PI; ecorcheSeul(K, 2, j2).add(vis);
+    glbPiece(K, M, 'vis', 'fixe', vis); const ev = glbPiece(K, M, 'vis', 'vis', vis), ec = glbPiece(K, M, 'vis', 'cannelure', vis);
+    K.spin.push({ o: ec, f: q => q[3] * DEG }, { o: ev, f: q => (q[3] + q[2] * 360 / 16) * DEG });
+    if (K.insp) { glbPiece(K, M, 'vis', 'detail', vis); glbPiece(K, M, 'vis', 'detail_vis', ev); glbPiece(K, M, 'vis', 'detail_cannelure', ec); vis.userData.orgInst = { key: 'vis', i: 2 }; }
+  }
+  K.badge(2, j2, [R.L2 - 92, 26, 92], 60, 36); K.badge(3, j2, [R.L2 - 92, -26, 116], 60, 36);
+  K.joint(1, j1, { pos: [R.L1, 0, J2Z + 200], axis: [0, 0, 1], d0: [1, 0, 0], r: 125, lab: [R.L1, -110, J2Z + 230] });
+  // Axe 3 : la tige coulisse. Axe 4 : elle tourne sur elle-même et emporte la pince.
+  const j3 = at(new THREE.Group(), R.L2, 0, 0); j3.userData.seg = 3; j2.add(j3);
+  ringAt(K, M, 2, j2, 'z', 24, [R.L2, 0, -20]);
+  K.joint(2, j3, { lab: [0, 0, 520], prism: { parent: j2, pos: [R.L2 + 52, 0, -40], dir: [0, 0, -1], len: 70 } });
+  const j4 = new THREE.Group(); j4.userData.seg = 4; j3.add(j4); P(4, j4);
+  j4.add(at(cyl('z', 23, 4, K.ring(3, M), { c: 1, f: 1 }), 0, 0, 64.3), fi(at(cyl('z', 20, 8, M.metal, { f: 2 }), 0, 0, 58), 'scara_bride_outil'));
+  // Pince à deux doigts : le point piloté est entre les bouts des doigts
+  const PG = pxGripper(K.live, M, { H: 58, ad: 4, adR: 22, bodyW: 70, bodyD: 30, bodyH: 22, jawH: 6, jawW: 13, ft: 9, fingD: 20, padT: 2, padH: 24, depth: 14 }), fingers = PG.fingers; j4.add(PG.g);
+  const grip = v => { const w = R.gripW > 0 ? R.gripW / 2 + 6.5 : 17.5, x = 26 - (26 - w) * v; fingers[0].position.x = x; fingers[1].position.x = -x; }; grip(0);   // les patins se referment sur la pièce tenue
+  const tcp = new THREE.Object3D(); tcp.name = 'tcp'; j4.add(tcp);
+  // Visseuse (atelier « Vissage ») : moteur, mandrin, embout ; la pointe de l'embout est le point piloté
+  const drv = new THREE.Group(); drv.visible = false; j4.add(fi(drv, 'visseuse'));
+  drv.add(pxVisseuse(K.live, M, 58));
+  K.triad(j1, 110); K.triad(j2, 100);
+  K.joint(3, j3, { pos: [0, 0, 82], axis: [0, 0, 1], d0: [1, 0, 0], r: 78, lab: [80, -60, 40] });
+  K.bone(root, [0, 0, 0], [0, 0, H]); K.sym(root, [0, 0, H - 30], [0, 0, 1]);
+  K.bone(j1, [0, 0, 0], [R.L1, 0, 0], T.skC1); K.sym(j1, [R.L1, 0, J2Z], [0, 0, 1]); K.dim(j1, [R.L1 / 2, 0, 0], 'L<sub>1</sub> · 250 mm', 'c1');
+  K.bone(j2, [0, 0, 0], [R.L2, 0, 0], T.skC2); K.sym(j2, [R.L2, 0, 0], [0, 0, 1], true); K.dim(j2, [R.L2 / 2, 0, 0], 'L<sub>2</sub> · 200 mm', 'c2');
+  K.bone(j3, [0, 0, 470], [0, 0, 0]); K.sym(j3, [0, 0, 90], [0, 0, 1]);
+  return { root, tcp, grip, tool(k) { PG.g.visible = k !== 'screw'; drv.visible = k === 'screw'; }, set(q) {
+    j1.rotation.z = q[0] * DEG; j2.rotation.z = q[1] * DEG; j3.position.z = R.Z0 - (H + J2Z) - q[2]; j4.rotation.z = q[3] * DEG;
+  } };
+}
+// Écorché du 6 axes (atelier, 2026-12-08) : ce que le manuel du LR Mate 200iD (B-83494EN) place dans le robot en plus des actionneurs. Socle : panneau de
+// raccordement, boîte à 4 piles C des codeurs, butée de l'axe 1. Du socle à l'avant-bras : faisceau (puissance en noir, codeurs en gris) et deux tuyaux d'air,
+// un tronçon par segment avec sa boucle de mou à chaque axe. Avant-bras : moteur de l'axe 6 à côté de celui de l'axe 5, courroie crantée, arbre et renvoi
+// conique jusqu'à la bride (schéma type : FANUC ne publie pas le plan du poignet). Mêmes tracés, mêmes cotes et mêmes fiches que l'inspecteur (inspExtras6R,
+// src/inspecteur/extras.js). Tout est dans des groupes ecorcheSeul, en matières opaques, pour rester lisible derrière les carters en verre.
+function ecorche6R(K, M, P) {
+  const C = (axis, r, h, mat, x, y, z, f = 1) => at(cyl(axis, r, h, mat, { f }), x, y, z), G = (i, p) => ecorcheSeul(K, i, p);
+  const R0 = G(0, P.root), J4 = G(4, P.j4), J5 = G(5, P.j5);
+  R0.add(fi(box(5, 96, 74, M.gaine, -147.5, 0, 88), 'panneau_r6'));
+  [-24, 24].forEach(y => { addFi(R0, 'connecteur_robot', C('x', 13, 20, M.gaine, -160, y, 100, 2), C('x', 14.5, 3, M.metal, -151.5, y, 100, 0.6)); addFi(R0, 'raccord_air', C('x', 5, 13, M.laiton, -156.5, y, 64, 0.8), C('x', 7.5, 5, M.laiton, -152.5, y, 64, 0.4)); });
+  addFi(R0, 'boite_piles', box(56, 116, 4, M.gaineG, -85, 0, 106), box(56, 4, 30, M.gaineG, -85, -58, 121), box(56, 4, 30, M.gaineG, -85, 58, 121), box(4, 116, 30, M.gaineG, -113, 0, 121));
+  [-40.5, -13.5, 13.5, 40.5].forEach(y => addFi(R0, 'pile_c', C('x', 12.8, 48, M.pile, -85, y, 122, 1.5), C('x', 4, 2, M.metal, -60, y, 122, 0.5)));
+  R0.add(fi(box(16, 12, 10, M.metal, 56, -60, 174), 'butee'));
+  // Faisceau, un tronçon par segment (points [x, y, z, resserrement]). À la différence de l'inspecteur, le robot bouge : le faisceau change de segment SUR
+  // l'axe de l'articulation (axes 2, 3 et 4), dans un serre-câble à rotule, et les deux tronçons y restent bout à bout quel que soit l'angle. L'axe 1 est
+  // occupé par son actionneur : une gaine souple monte en hélice autour de lui, du socle à l'épaule, et s'enroule quand l'axe tourne (helice, ci-dessous).
+  const LIG = [[-6, 0, 5, M.gaine, 'faisceau'], [6, 0, 3.8, M.gaineG, 'faisceau'], [-3, 8, 2.6, M.tuyau, 'tuyau_air'], [4, 8, 2.6, M.tuyau, 'tuyau_air']];
+  const run = (g, pts, lead) => LIG.forEach(([dy, dz, r, mat, k], i) => { const q = pts.map(([x, y, z, s = 1]) => [x, y + dy * s, z + dz * s]); if (lead) q.unshift(lead[i]); g.add(fi(tube(q, r, mat, 40), k)); });
+  const serre = (g, p) => g.add(fi(at(new THREE.Mesh(geo('r6-serre', () => new THREE.SphereGeometry(11.5, 20, 14)), M.gaineG), ...p), 'faisceau'));
+  const H = { rho: 66, f0: 229 * DEG, z0: 150, z1: 198, r: 8.5, n: 28, m: 10 }, hA = [H.rho * Math.cos(H.f0), H.rho * Math.sin(H.f0)], S1 = G(0, P.j1), S2 = G(1, P.j2), S3 = G(2, P.j3);
+  run(R0, [[-128, 0, 98], [-95, -30, 80], [-50, -60, 108], [hA[0], hA[1], H.z0, 0.4]], [[-150, -24, 100], [-150, 24, 100], [-150, -24, 64], [-150, 24, 64]]);
+  run(S1, [[hA[0], hA[1], H.z1, 0.4], [-58, -14, 246], [-46, 34, 292], [-22, 56, 318], [0, 56, P.D1, 0.4]]);
+  run(S2, [[0, 56, 0, 0.4], [-22, 60, 26], [-40, 58, 100], [-40, 55, 200], [-24, 57, 272], [0, 54, P.A2, 0.4]]);
+  run(S3, [[0, 54, 0, 0.4], [12, 42, 30], [50, 28, 40], [76, 10, 18], [91, 0, 0, 0.4]]);
+  run(J4, [[91 - P.a, 0, 0, 0.4], [-24, 10, 26], [0, 18, 44], [24, 16, 48], [44, 10, 46]]);
+  serre(R0, [hA[0], hA[1], H.z0]); serre(S1, [hA[0], hA[1], H.z1]); serre(S1, [0, 56, P.D1]); serre(S2, [0, 54, P.A2]); serre(S3, [91, 0, 0]);
+  // Gaine en hélice de l'axe 1 : tube à n × m facettes dont les sommets sont recalculés quand q1 change. Angle f = f0 + q1·s(t), s adouci (tangente verticale
+  // aux deux serre-câbles) ; section portée par la direction radiale N1 et par T × N1 (la tangente T n'a pas de composante radiale : rayon constant).
+  const hv = tuyauVif(H.n, H.m, H.r, M.gaine), helice = q1 => {
+    const th = q1 * DEG, dz = H.z1 - H.z0;
+    for (let i = 0; i <= H.n; i++) {
+      const t = i / H.n, f = H.f0 + th * t * t * (3 - 2 * t), w = H.rho * th * 6 * t * (1 - t), c = Math.cos(f), s = Math.sin(f), tl = Math.hypot(w, dz), tf = w / tl, tz = dz / tl;   // T = tf·e_f + tz·e_z
+      hv.anneau(i, H.rho * c, H.rho * s, H.z0 + dz * t, c, s, 0, -tz * s, tz * c, -tf);                                                                                 // N1 = (c, s, 0), N2 = T × N1
+    }
+    hv.fin();
+  };
+  helice(0); R0.add(fi(hv.mesh, 'faisceau'));
+  organ(K, M, 'servo', J4, { s: [0.27, 0.27, 0.22], pos: [92, 28, 0], dir: [-1, 0, 0], i: 5, bornier: false });
+  [[16, 6.4, 28], [24, 9.6, 0]].forEach(([n, r, y]) => { const m = new THREE.Mesh(geo('insp-p' + n, () => inspGearG(r, r, 8, n, 1.2)), M.alu); m.rotation.z = -Math.PI / 2; m.position.set(104, y, 0); J4.add(fi(m, 'poulie_crantee')); });
+  { const pts = []; [[28, 7.6, -Math.PI / 2], [0, 10.8, Math.PI / 2]].forEach(([y0, r, f0]) => { for (let k = 0; k <= 16; k++) { const f = f0 + Math.PI * k / 16; pts.push(V3(108, y0 + r * Math.cos(f), r * Math.sin(f))); } });   // courroie : demi-tour autour de chaque poulie
+    J4.add(fi(new THREE.Mesh(geo('insp-belt6', () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 96, 1.3, 6, true)), M.gaine), 'courroie')); }
+  J4.add(fi(C('x', 4, 44, M.metal, 120, 0, 0, 0.8), 'arbre_j6'));
+  // Renvoi conique : pignon de l'arbre 6, roue libre sur l'axe 5, pignon de sortie dans l'axe de la bride ; sommets des trois cônes au centre W du poignet
+  const cone = (k, ra, rb, h, n, x, y, g, couche) => { const m = new THREE.Mesh(geo(k, () => inspGearG(ra, rb, h, n, 1.3)), M.metal); if (couche) m.rotation.z = -Math.PI / 2; m.position.set(x, y, 0); g.add(fi(m, 'renvoi_conique')); };
+  cone('insp-pin', 11.6, 7.7, 8.1, 13, P.b - 24.3, 0, J4, true); cone('insp-roue', 16.2, 24.3, 3.9, 28, P.b, 7.7, J4, false); cone('insp-pout', 7.7, 11.6, 8.1, 13, 16.2, 0, J5, true);
+  return helice;
+}
+// 6 axes : FANUC LR Mate 200iD, ramené aux cotes de l'atelier par outils/modeles/faire_atelier_glb.py (bras 300, avant-bras 300 ; épaule et coude sans décalage ;
+// bride à 48,5 mm du centre W du poignet, où se fixe la pince de l'atelier). Groupes et repères inchangés : MGD, MGI et leçons ne bougent pas.
+function build6R(M, K) {
+  const R = R6, root = new THREE.Group(), a = 0.45 * R.A3, b = 0.55 * R.A3, D1 = R.D1, A2 = R.A2; root.userData.seg = 0;
+  const P = (k, g) => glbPiece(K, M, 'r6', 'seg' + k, g);
+  P(0, root); ringAt(K, M, 0, root, 'z', 86, [0, 0, 168]);
+  axe(K, M, 0, root, { pos: [0, 0, 160], dir: [0, 0, -1], rg: 42, lg: 18, rm: 30, lm: 66, rad: 120 });
+  K.joint(0, root, { pos: [0, 0, 24], axis: [0, 0, 1], d0: [1, 0, 0], r: 230, lab: [120, -120, 60] });
+  const j1 = new THREE.Group(); j1.userData.seg = 1; root.add(j1); P(1, j1);
+  ringAt(K, M, 1, j1, 'y', 60, [0, -118, D1]);
+  axe(K, M, 1, j1, { pos: [0, -40, D1], dir: [0, -1, 0], rg: 46, lg: 18, rm: 32, lm: 52, sgn: -1, rad: 100 });
+  K.joint(1, j1, { pos: [0, -140, D1], axis: [0, 1, 0], d0: [0, 0, 1], r: 150, lab: [0, -170, D1 - 40] });
+  const j2 = at(new THREE.Group(), 0, 0, D1); j2.userData.seg = 2; j1.add(j2); P(2, j2);
+  ringAt(K, M, 2, j2, 'y', 48, [0, -76, A2]);
+  axe(K, M, 2, j2, { pos: [0, -30, A2], dir: [0, -1, 0], rg: 38, lg: 14, rm: 27, lm: 40, sgn: -1, rad: 80 });
+  K.joint(2, j2, { pos: [0, -100, A2], axis: [0, 1, 0], d0: [1, 0, 0], r: 125, lab: [-60, -130, A2 + 60] });
+  const j3 = at(new THREE.Group(), 0, 0, A2); j3.userData.seg = 3; j2.add(j3); P(3, j3);
+  axe(K, M, 3, j3, { pos: [-14, 0, 35], dir: [-1, 0, 0], rg: 26, lg: 12, rm: 22, lm: 40, sgn: -1, rad: 70 });
+  K.joint(3, j3, { pos: [a, 0, 0], axis: [1, 0, 0], d0: [0, 0, 1], r: 92, lab: [a, 0, 110] });
+  const j4 = at(new THREE.Group(), a, 0, 0); j4.userData.seg = 4; j3.add(j4); P(4, j4);
+  ringAt(K, M, 3, j4, 'x', 52, [-44, 0, 0]);
+  axe(K, M, 4, j4, { pos: [20, 0, 0], dir: [1, 0, 0], rg: 22, lg: 10, rm: 18, lm: 40, rad: 70, bs: 36 });
+  K.joint(4, j4, { pos: [b, -72, 0], axis: [0, 1, 0], d0: [1, 0, 0], r: 100, lab: [b, -105, -70] });
+  // Poignet : son centre W est l'origine de j5. L'axe 6 fait tourner la bride.
+  const j5 = at(new THREE.Group(), b, 0, 0); j5.userData.seg = 5; j4.add(j5); P(5, j5);
+  ringAt(K, M, 4, j5, 'y', 34, [0, -38, 0]);
+  const m6 = at(new THREE.Group(), 2, 0, 0); m6.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(1, 0, 0)); j5.add(m6);
+  if (K.live) organ(K, M, 'hd', ecorcheSeul(K, 5, m6), { s: [0.5, 0.5, 0.26], pos: [0, 30, 0], dir: [0, 1, 0], i: 5, k: -8 }); K.badge(5, j5, [26, 0, 0], 46, 36); K.wristMark(j5);
+  const j6 = new THREE.Group(); j6.userData.seg = 6; j5.add(j6); P(6, j6);
+  // Plateau adaptateur sur la bride, puis pince à deux doigts : le point piloté est entre les bouts des doigts
+  j6.add(at(cyl('x', 22, 4, K.ring(5, M), { c: 1, f: 1 }), 44, 0, 0), fi(at(cyl('x', 30, 4.5, M.alu, { f: 1.2 }), 48.5, 0, 0), 'plateau_adaptateur'));
+  for (let k = 0; k < 4; k++) { const t = k * Math.PI / 2 + Math.PI / 4; j6.add(fi(at(cyl('x', 3, 1.2, M.metal, { f: 0.4 }), 53, 22 * Math.cos(t), 22 * Math.sin(t)), 'vis_fixation')); }
+  // Paume large et deux doigts qui coulissent (ouverture 77 mm) : ils se referment jusqu'à toucher la pièce tenue (R.gripW, sa largeur entre les doigts)
+  const hand = new THREE.Group(), toolM = () => new THREE.Matrix4().makeBasis(V3(0, 1, 0), V3(0, 0, -1), V3(-1, 0, 0)).setPosition(R.D6, 0, 0); j6.add(hand); hand.matrixAutoUpdate = false; hand.matrix.copy(toolM());
+  const PG = pxGripper(K.live, M, { H: R.D6 - 53, bodyW: 104, bodyD: 26, bodyH: 12, jawH: 5, jawW: 14, ft: 8, fingD: 22, padT: 1.6, padH: 18, depth: 11 }); hand.add(PG.g);
+  const fing = PG.fingers.map((f, k) => ({ f, s: k ? -1 : 1 }));
+  // Torche de soudage (atelier « Soudure d'angle ») : corps, col, buse en cuivre, tube contact ; la pointe du fil est le point piloté
+  const torch = new THREE.Group(); torch.visible = false; j6.add(fi(torch, 'torche'));
+  const cu = new THREE.MeshStandardMaterial({ color: col('#B87333'), roughness: 0.35, metalness: 0.9 });
+  { const tg = pxTorche(K.live, M, R.D6 - 53); tg.matrixAutoUpdate = false; tg.matrix.copy(toolM()); torch.add(tg); }
+  const grip = v => { const w = R.gripW > 0 ? R.gripW / 2 + 5.6 : 12; fing.forEach(({ f, s }) => { f.position.x = s * (44 - (44 - w) * v); }); }; grip(0);
+  const tcp = at(new THREE.Object3D(), R.D6, 0, 0); tcp.name = 'tcp'; j6.add(tcp);
+  [j1, j2, j3, j4, j5].forEach(g => K.triad(g, 90));
+  K.joint(5, j5, { pos: [56, 0, 0], axis: [1, 0, 0], d0: [0, 0, 1], r: 70, lab: [R.D6 + 30, 60, 60] });
+  K.bone(root, [0, 0, 0], [0, 0, D1]); K.sym(root, [0, 0, 150], [0, 0, 1]); K.sym(j1, [0, 0, D1], [0, 1, 0]);
+  K.bone(j2, [0, 0, 0], [0, 0, A2]); K.sym(j2, [0, 0, A2], [0, 1, 0]); K.dim(j2, [0, 0, A2 / 2], 'bras · 300 mm');
+  K.bone(j3, [0, 0, 0], [a, 0, 0]); K.sym(j3, [a * 0.55, 0, 0], [1, 0, 0]);
+  K.bone(j4, [0, 0, 0], [b, 0, 0]); K.sym(j4, [b, 0, 0], [0, 1, 0]); K.dim(j4, [b * 0.45, 0, 0], 'avant-bras · 300 mm');
+  K.bone(j6, [0, 0, 0], [R.D6, 0, 0]); K.sym(j5, [42, 0, 0], [1, 0, 0]);
+  const helice = K.live && !K.insp ? ecorche6R(K, M, { root, j1, j2, j3, j4, j5, a, b, D1, A2 }) : null; let hq = 0;      // l'inspecteur pose les siens (inspExtras6R)
+  return { root, tcp, grip, tool(k) { hand.visible = k !== 'torch'; torch.visible = k === 'torch'; }, set(q) { j1.rotation.z = q[0] * DEG; j2.rotation.y = q[1] * DEG; j3.rotation.y = q[2] * DEG; j4.rotation.x = q[3] * DEG; j5.rotation.y = q[4] * DEG; j6.rotation.x = q[5] * DEG;
+    if (helice && q[0] !== hq) helice(hq = q[0]); } };                                       // gaine en hélice de l'axe 1 (écorché)
+}
+// Delta : trois bras identiques à 120°, un carter fixe suspendu à un portique, une seule plateforme mobile.
+// Chaque avant-bras est un parallélogramme : deux tiges de longueur Lb, écartées de DELTA_W le long de tᵢ, entre une barre au coude et une barre sur la plateforme.
+// Les extrémités des tiges sont calculées à partir des positions mathématiques (Eᵢ, P), jamais déduites d'une chaîne de groupes : le dessin montre donc
+// exactement |Pᵢ − Eᵢ| = Lb, et les deux tiges d'un bras restent parallèles. La plateforme ne tourne jamais : son groupe n'a pas de rotation.
+// Repère de chaque bras (le « pivot ») : x = uᵢ vers l'extérieur, y = tᵢ (axe du moteur), z = Z monde. Une rotation positive autour de y envoie x vers −z :
+// θ > 0 fait donc descendre le bras, comme dans DELTA.fk. Les longueurs (Rb, Rp, La, Lb) sont lues dans DELTA À LA CONSTRUCTION : quand l'étudiant change un paramètre, le modèle est reconstruit (rebuildBody).
+function buildDelta(M, K) {
+  const R = DELTA, S = DELTA_SITE, root = new THREE.Group(), hw = DELTA_W / 2, ballR = S.ballR; root.userData.seg = 0;
+  const up = V3(0, 0, 1), yAx = V3(0, 1, 0), bas = new THREE.Matrix4();
+  const ball = geo('delta-ball', () => new THREE.SphereGeometry(ballR, 20, 14)), rodG = geo('delta-rod', () => new THREE.CylinderGeometry(S.rodR, S.rodR, 1, 14));
+  const ears = deltaEars(R.Rb), earsP = [], pivs = [], swings = [], elbows = [], ballsE = [], ballsP = [], rods = [];      // oreilles du carter : mêmes cercles que ceux que DELTA.paramErrors vérifie
+  const plat = new THREE.Group(); plat.userData.seg = 0; root.add(plat);        // plateforme : jamais tournée, seulement placée en P
+  for (let i = 0; i < 3; i++) {
+    const ux = DELTA_U[i][0], uy = DELTA_U[i][1], tx = -uy, ty = ux, bx = R.Rb * ux, by = R.Rb * uy;
+    const piv = at(new THREE.Group(), bx, by, 0); piv.userData.seg = i + 1;
+    piv.quaternion.setFromRotationMatrix(bas.makeBasis(V3(ux, uy, 0), V3(tx, ty, 0), up)); root.add(piv); pivs.push(piv);
+    // Moteur et réducteur sous l'oreille, d'un seul côté du bras (côté +tᵢ) ; l'arc de l'angle est de l'autre côté (−tᵢ)
+    // Réducteur RV (sortie vers le bras, côté −tᵢ) puis servomoteur AC, sous l'oreille du carter ; dans l'écorché, leurs carters passent en verre
+    const mo = S.motor, sR = mo.rg / 82, sM = mo.rm / 42, yM = mo.y0 + mo.lg - 1;                           // mêmes cotes que l'enveloppe vérifiée (deltaPiecesCtx)
+    organ(K, M, 'rv', piv, { s: sR, pos: [0, mo.y0 + 37 * sR, 0], dir: [0, -1, 0] });
+    organ(K, M, 'servo', piv, { s: sM, pos: [0, yM + 12 * sM, 0], dir: [0, 1, 0], i, k: 8 });
+    ringAt(K, M, i, piv, 'y', mo.rg + 1.5, [0, mo.y0 + mo.lg / 2, 0], 5); K.badge(i, piv, [0, yM + mo.lm / 2, 0], 40, 40);
+    // Bras : moyeu, longeron effilé de longueur La, barre de coude selon tᵢ avec une rotule à chaque bout
+    const sw = new THREE.Group(); sw.userData.seg = i + 1; piv.add(sw); swings.push(sw);
+    sw.add(fi(cyl('y', S.hub.r, S.hub.h, M.accent, { c: 1, f: S.hub.f }), 'delta_moyeu'), fi(slabXZ([[0, 0, S.arm.r0], [R.La, 0, S.arm.r1]], S.arm.t, M.alu, S.arm.bev), 'delta_bras'), fi(at(cyl('y', S.bar.r, S.bar.len, M.alu, { c: 1, f: 2 }), R.La, 0, 0), 'delta_barre'));
+    const el = at(new THREE.Object3D(), R.La, 0, 0); sw.add(el); elbows.push(el);                // le coude Eᵢ lui-même
+    [-1, 1].forEach(s => { const b = at(new THREE.Mesh(ball, M.metal), R.La, s * hw, 0); sw.add(fi(b, 'rotule')); ballsE.push(b); });
+    // Plateforme : barre d'attache selon tᵢ à Rp de l'axe, une rotule à chaque bout (les attaches Pᵢ ± (w/2)·tᵢ)
+    const att = new THREE.Group(); att.rotation.z = Math.atan2(uy, ux); plat.add(att);          // son axe y local est tᵢ
+    att.add(fi(at(cyl('y', S.plate.barR, DELTA_W + 4, M.alu, { c: 1, f: 2 }), R.Rp, 0, 0), 'delta_barre'));
+    [-1, 1].forEach(s => { const b = at(new THREE.Mesh(ball, M.metal), R.Rp, s * hw, 0); att.add(fi(b, 'rotule')); ballsP.push(b); earsP.push([R.Rp * ux + s * hw * tx, R.Rp * uy + s * hw * ty, S.platR]); });
+    // Repères d'articulation : arc de θᵢ, étiquette de valeur, trièdre du bras (niveau « Approfondi »)
+    K.joint(i, root, { pos: [bx - 46 * tx, by - 46 * ty, 0], axis: [tx, ty, 0], d0: [ux, uy, 0], r: 150, lab: [bx - 46 * tx + 170 * ux, by - 46 * ty + 170 * uy, 55] });
+    K.triad(sw, 70);
+    // Schéma : rayon de la base, axe du moteur, bras (vert), rayon de la plateforme
+    K.bone(root, [0, 0, 0], [bx, by, 0]); K.sym(piv, [0, 0, 0], [0, 1, 0]); K.bone(sw, [0, 0, 0], [R.La, 0, 0], T.skC1); K.bone(plat, [0, 0, 0], [R.Rp * ux, R.Rp * uy, 0]);
+    [-hw, hw].forEach(y => { K.bone(sw, [R.La, 0, 0], [R.La, y, 0], T.skC1); K.bone(att, [R.Rp, 0, 0], [R.Rp, y, 0], T.skC2); });      // barres du coude et de la plateforme
+  }
+  // Carter : triangle arrondi dans le plan des moteurs (z de 40 à 80), avec une patte vers −X (porte-à-faux) qui rejoint la poutre basse du portique
+  const tab = DELTA_SITE.carter.tab;
+  addFi(root, 'delta_carter', at(slab(ears, 40, M.shell, 8), 0, 0, 60), at(slab(tab, 40, M.shell, 8), 0, 0, 60));
+  bolts(root, ears.map(e => [e[0], e[1]]), 80, M.metal, 8, 5);
+  // Capot (2026-12-07) : comme sur un Delta industriel, un capot peint coiffe le dessus du bâti (z de 80 à 138). Il abrite le boîtier de jonction et la
+  // carte de mesure des codeurs ; les câbles des moteurs y entrent par trois presse-étoupes, le câble de la baie en sort à l'arrière. Plan de joint sombre,
+  // trappe de visite vissée, anneaux de levage. Il reste au-dessus du plan des oreilles : aucun volume contrôlé par DELTA.paramErrors ne change.
+  const capC = ears.map(e => [e[0] * 0.55, e[1] * 0.55, 60]), capZ = 138, capExt = (dx, dy) => Math.max(...capC.map(c => c[0] * dx + c[1] * dy + c[2]));   // portée du capot dans une direction
+  addFi(root, 'delta_capot', at(slab(capC, 88, M.shell, 18), 0, 0, capZ - 44), at(slab(capC.map(c => [c[0], c[1], c[2] + 2.5]), 7, M.dark, 2), 0, 0, 83.5),
+    at(cyl('z', 52, 5, M.accent, { f: 1.5 }), 0, 0, capZ), ...capC.map(c => at(new THREE.Mesh(geo('delta-oeil', () => new THREE.TorusGeometry(8, 2.6, 8, 20).rotateX(Math.PI / 2)), M.metal), c[0] * 1.12, c[1] * 1.12, capZ + 7)),
+    ...capC.map(c => at(cyl('z', 5, 5, M.metal, { f: 1 }), c[0] * 1.12, c[1] * 1.12, capZ - 1)));
+  bolts(root, [0, 1, 2, 3, 4, 5].map(k => [44 * Math.cos(k * Math.PI / 3 + 0.5), 44 * Math.sin(k * Math.PI / 3 + 0.5)]), capZ + 5, M.metal, 3.2, 2.4);
+  // Plateforme : plaque mince à six lobes (un par rotule), moyeu dessus. Rien ne dépasse dessous : le point piloté est le centre P de la plaque.
+  addFi(plat, 'plateforme', slab(earsP, 2 * S.plate.half, M.shell, S.plate.bev), at(cyl('z', S.plate.hubR, S.plate.hubH, M.accent, { f: S.plate.hubF }), 0, 0, S.plate.hubZ));
+  const tcp = new THREE.Object3D(); tcp.name = 'tcp'; plat.add(tcp);
+  // Ventouse des ateliers : 40 mm sous le centre de la plateforme (le point piloté reste le centre P de la plaque)
+  const cupG = new THREE.Group(); cupG.add(pxVentouseDelta(K.live, M, 40)); cupG.visible = false; plat.add(fi(cupG, 'ventouse'));
+  // Les six tiges : un cylindre unitaire (hauteur 1, rayon 5,5) étiré à la longueur de la tige et posé entre ses deux extrémités.
+  for (let k = 0; k < 6; k++) { const r = new THREE.Mesh(rodG, M.carbon || M.dark); root.add(fi(r, 'tige_carbone')); rods.push(r); }          // tubes de carbone pultrudé
+  // Rotules et ressorts (modèle vivant seulement) : à chaque bout de tige, une coupelle qui coiffe la bille côté tige ; entre les deux tiges
+  // d'un avant-bras, près de chaque bout, un ressort de traction qui plaque les coupelles sur les billes (comme sur les Delta industriels).
+  // Ils suivent les tiges (set) ; leur axe est tᵢ, comme le segment qui joint deux points homologues des deux tiges parallèles.
+  const cups = [], springs = [], cols = [], cupH = ballR * 1.3, springD = ballR * 3.4;
+  if (K.live) {
+    const cupG = geo('delta-cup', () => new THREE.CylinderGeometry(ballR * 0.72, ballR * 1.1, cupH, 24, 1)), sprG = geo('delta-spring', () => {
+      const n = 15, L = DELTA_W, pts = []; for (let k = 0; k <= n * 24; k++) { const t = k / (n * 24), a = t * n * Math.PI * 2; pts.push(V3(-L / 2 + L * t, 2.6 * Math.cos(a), 2.6 * Math.sin(a))); }
+      return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 24, 0.65, 6, false);
+    });
+    for (let k = 0; k < 12; k++) { const c = new THREE.Mesh(cupG, M.alu); c.castShadow = true; root.add(fi(c, 'coupelle')); cups.push(c); }
+    // Colliers d'accroche des ressorts : un sur chaque tige, à la hauteur de chaque ressort (les crochets du ressort s'y prennent)
+    const colG = geo('delta-collier', () => new THREE.CylinderGeometry(S.rodR + 2.6, S.rodR + 2.6, 9, 18));
+    for (let k = 0; k < 12; k++) { const c = new THREE.Mesh(colG, M.accent); root.add(fi(c, 'ressort_traction')); cols.push(c); }
+    for (let i = 0; i < 3; i++) for (let e = 0; e < 2; e++) {
+      const sp = new THREE.Mesh(sprG, M.metal); sp.quaternion.setFromUnitVectors(V3(1, 0, 0), V3(-DELTA_U[i][1], DELTA_U[i][0], 0)); root.add(fi(sp, 'ressort_traction')); springs.push(sp);
+    }
+  }
+  // Schéma, avant-bras : les deux tiges de chaque parallélogramme en rose, recalculées à chaque pose comme les tiges réelles
+  const fb = K.live ? rods.map(() => { const m = new THREE.Mesh(geo('delta-sk', () => new THREE.CylinderGeometry(3.5, 3.5, 1, 10)), T.skC2); m.renderOrder = 15; m.visible = false; root.add(m); K.sk.push(m); return m; }) : [];
+  K.dim(root, [R.Rb / 2, 0, 0], `R<sub>b</sub> · ${R.Rb} mm`); K.dim(swings[0], [R.La / 2, 0, 0], `L<sub>a</sub> · ${R.La} mm`, 'c1'); K.dim(plat, [R.Rp / 2 * DELTA_U[1][0], R.Rp / 2 * DELTA_U[1][1], 0], `R<sub>p</sub> · ${R.Rp} mm`);
+  if (K.live) K.dim(fb[0], [0, 0, 0], `L<sub>b</sub> · ${R.Lb} mm`, 'c2');
+  if (K.live) {
+    // Plaque constructeur sur le chant du carter tourné vers les vues, bandes de danger le long de la patte, triangles sur les bras ; câbles des moteurs vers un boîtier, puis vers le portique
+    const e0 = ears[0], e2 = ears[2], mx = (e0[0] + e2[0]) / 2, my = (e0[1] + e2[1]) / 2, el = Math.hypot(e2[0] - e0[0], e2[1] - e0[1]);
+    let nx = (e2[1] - e0[1]) / el, ny = -(e2[0] - e0[0]) / el; if (nx * mx + ny * my < 0) { nx = -nx; ny = -ny; }
+    root.add(at(decalV(44, 22, M.plate, plateUV('delta'), nx, ny), mx + nx * (e0[2] + 0.5), my + ny * (e0[2] + 0.5), 60));
+    [1, -1].forEach(s => root.add(at(decalV(440, 20, M.stripe, [0, 0, 10, 20 / 44], 0, s), -405, s * 55.4, 60)));
+    swings.forEach(sw => [1, -1].forEach(s => sw.add(at(decalV(24, 24, M.warn, null, 0, s), R.La * 0.42, s * (S.arm.t / 2 + 0.4), 0))));
+    // Sous le capot : boîtier de jonction, et carte de mesure des codeurs avec sa pile (visibles dans l'écorché, quand le capot passe en verre)
+    const J = [-40, 0, 80]; root.add(fi(at(box(80, 70, 34, M.dark), J[0], J[1], J[2] + 17), 'boitier_jonction'));
+    const sous = ecorcheSeul(K, 0, root), pcb = T.pcbM || (T.pcbM = new THREE.MeshStandardMaterial({ color: col('#2E7D4F'), roughness: 0.55, metalness: 0.05 }));
+    addFi(sous, 'carte_mesure', box(72, 58, 2, pcb, 52, 0, 88), box(18, 18, 3, M.dark, 40, -12, 90.5), box(26, 9, 8, M.dark, 66, 20, 93), box(10, 14, 2.4, M.dark, 62, -14, 90.2),
+      at(cyl('x', 7, 26, M.accent, { f: 1.5 }), 28, 18, 96), ...[[20, -25], [84, -25], [20, 25], [84, 25]].map(([x, y]) => at(cyl('z', 2.2, 8, M.metal, { f: 0.5 }), x, y, 80)));
+    // Presse-étoupe : écrou hexagonal contre la paroi du capot, corps moleté, le câble le traverse (axe y local = sortie du capot)
+    const gland = (p, d, r) => { const g = at(new THREE.Group(), ...p); g.quaternion.setFromUnitVectors(yAx, V3(...d).normalize());
+      g.add(at(new THREE.Mesh(geo(`pe-ecrou|${r}`, () => new THREE.CylinderGeometry(r + 4.5, r + 4.5, 5, 6)), M.metal), 0, 1.5, 0), at(cyl('y', r + 2.2, 11, M.accent, { f: 1.5 }), 0, 3, 0)); root.add(fi(g, 'presse_etoupe')); };
+    for (let i = 0; i < 3; i++) {
+      const ux = DELTA_U[i][0], uy = DELTA_U[i][1], tx = -uy, ty = ux, Q = (u, t, z) => [u * ux + t * tx, u * uy + t * ty, z];        // repère du bras : u radial, t le long de l'axe du moteur
+      const cu = capC[i][0] * ux + capC[i][1] * uy, ct = capC[i][0] * tx + capC[i][1] * ty, du = 200 - cu, dt = 124 - ct, dn = Math.hypot(du, dt), su = cu + 60 * du / dn, st = ct + 60 * dt / dn;   // point du capot face au connecteur du moteur
+      root.add(tube([Q(200, 100, 0), Q(200, 122, 16), Q(200, 124, 62), Q(194, 118, 94), Q(su + 22 * du / dn, st + 22 * dt / dn, 108), Q(su, st, 108), Q(su - 16 * du / dn, st - 16 * dt / dn, 105)], 5, M.cable, 28));
+      gland(Q(su, st, 108), [du * ux + dt * tx, du * uy + dt * ty, 0], 5);
+    }
+    const nb = V3(capC[2][1] - capC[1][1], capC[1][0] - capC[2][0], 0).normalize(), xb = (capC[1][0] * nb.x + capC[1][1] * nb.y + 60) / nb.x;   // paroi arrière du capot sur l'axe y = 0 (normale nb, vers −X)
+    root.add(tube([[-70, 0, 104], [xb + 6, 0, 104], [xb - 34, 0, 103], [-230, 0, 94], [-420, 0, 91], [-626, 0, 94], [-648, 0, 150], [-652, 0, 246]], 9, M.cable, 32));
+    gland([xb, 0, 104], [nb.x, nb.y, 0], 9);
+  }
+  // Kit de vide (2026-12-08), montré avec la ventouse des ateliers, comme le kit en option des Delta industriels : bloc éjecteur vissé sous le bâti (corps,
+  // silencieux en bronze fritté, deux électrovannes, vacuostat, arrivée d'air comprimé) et tuyau de vide qui descend au centre jusqu'au raccord du moyeu de
+  // la plateforme. Le tuyau est une courbe de Bézier à tangentes verticales aux deux bouts, réécrite par set() : il suit la plateforme partout.
+  let vide = null, videP = null, tv = null, majVide = null; const V0 = [-34, 0, 4], vz = S.plate.hubZ + S.plate.hubH + 7;
+  if (K.live && !K.insp) {
+    vide = new THREE.Group(); vide.visible = false; root.add(fi(vide, 'ventouse')); videP = new THREE.Group(); videP.visible = false; plat.add(fi(videP, 'ventouse'));
+    vide.add(box(66, 34, 24, M.alu, -52, 0, 28), at(cyl('x', 7.5, 24, M.laiton, { f: 2.5 }), -109, 0, 28), at(cyl('x', 9, 4, M.metal, { f: 0.8 }), -88, 0, 28),
+      box(24, 13, 20, M.dark, -66, 23.5, 28), box(24, 13, 20, M.dark, -38, 23.5, 28), box(8, 5, 8, M.metal, -66, 32, 28), box(8, 5, 8, M.metal, -38, 32, 28),
+      box(20, 10, 18, M.dark, -52, -22, 28), at(cyl('z', 5.4, 12, M.metal, { f: 1 }), V0[0], V0[1], V0[2]), at(cyl('y', 4.6, 9, M.metal, { f: 1 }), -72, -26, 28),
+      tube([[-72, -24, 28], [-72, -40, 29], [-76, -48, 36], [-78, -50, 46]], 3.2, M.gaine, 16));
+    videP.add(at(cyl('z', 5.4, 10, M.metal, { f: 1 }), 0, 0, S.plate.hubZ + S.plate.hubH));
+    tv = tuyauVif(36, 8, 3.2, M.gaine); vide.add(tv.mesh);
+    majVide = P => {
+      const dx = P[0] - V0[0], dy = P[1] - V0[1], dz = P[2] + vz - V0[2], L = 0.38 * Math.hypot(dx, dy, dz);                      // points de contrôle : V0, V0 − L·z, bout + L·z, bout
+      for (let i = 0; i <= tv.n; i++) {
+        const t = i / tv.n, u = 1 - t, b1 = 3 * u * u * t, b2 = 3 * u * t * t, b3 = t * t * t, k = b2 + b3, dk = 6 * u * t;
+        let tx = dk * dx, ty = dk * dy, tz = -3 * u * (u - 2 * t) * L + 3 * t * (2 * u - t) * (dz + L) + 3 * t * t * dz; const tl = Math.hypot(tx, ty, tz); tx /= tl; ty /= tl; tz /= tl;
+        const nl = Math.hypot(tx, tz), ax = tz / nl, az = -tx / nl;                                                                // N1 = y × T (le tuyau n'est jamais horizontal le long de y)
+        tv.anneau(i, V0[0] + k * dx, V0[1] + k * dy, V0[2] - b1 * L + b2 * (dz + L) + b3 * dz, ax, 0, az, ty * az, tz * ax - tx * az, -ty * ax);   // N2 = T × N1
+      }
+      tv.fin();
+    };
+  }
+  // Vecteurs de travail, créés une fois : set() tourne à chaque image
+  const _a = V3(), _b = V3(), _d = V3(), _m = V3();
+  const place = (m, a, b) => { _d.subVectors(b, a); const len = _d.length(); m.position.addVectors(a, b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(yAx, _d.divideScalar(len)); m.scale.set(1, len, 1); };
+  return {
+    root, tcp, rods, plat, pivs, swings, ears, tab, tool: k => { cupG.visible = k === 'cup'; if (vide) vide.visible = videP.visible = k === 'cup'; },                         // exposés pour les tests de la scène (tests/delta-scene.js) : tiges, plateforme, pivots des moteurs, bras (qu'on peut tourner sans passer par le MGD), cercles du carter et de la patte
+    // Place tout à partir de q. Si le MGD échoue (pose impossible, ce qui n'arrive pas dans les butées livrées), on garde la dernière pose valide.
+    set(q) {
+      const F = R.fk(q); if (F.err) return;
+      const P = F.tip;
+      for (let i = 0; i < 3; i++) {
+        const th = q[i] * DEG, rr = R.Rb + R.La * Math.cos(th), ux = DELTA_U[i][0], uy = DELTA_U[i][1], tx = -uy, ty = ux;
+        swings[i].rotation.y = th;
+        const ex = rr * ux, ey = rr * uy, ez = -R.La * Math.sin(th), px = P[0] + R.Rp * ux, py = P[1] + R.Rp * uy;
+        for (let k = 0; k < 2; k++) {
+          const s = (2 * k - 1) * hw; _a.set(ex + s * tx, ey + s * ty, ez); _b.set(px + s * tx, py + s * ty, P[2]);
+          place(rods[2 * i + k], _a, _b); if (fb.length) place(fb[2 * i + k], _a, _b);
+          if (cups.length) { _d.subVectors(_b, _a).normalize(); [[_a, 1], [_b, -1]].forEach(([p, sg], e) => { const c = cups[4 * i + 2 * k + e]; c.position.copy(p).addScaledVector(_d, sg * cupH * 0.42); c.quaternion.setFromUnitVectors(yAx, _m.copy(_d).multiplyScalar(sg)); const o = cols[4 * i + 2 * k + e]; o.position.copy(p).addScaledVector(_d, sg * springD); o.quaternion.copy(c.quaternion); }); }     // bout étroit vers la tige, bout large sur la bille
+        }
+        if (springs.length) {                                       // milieu des deux tiges, à springD de chaque bout
+          _a.set(ex, ey, ez); _b.set(px, py, P[2]); _d.subVectors(_b, _a).normalize();
+          springs[2 * i].position.copy(_a).addScaledVector(_d, springD); springs[2 * i + 1].position.copy(_b).addScaledVector(_d, -springD);
+        }
+      }
+      plat.position.set(P[0], P[1], P[2]);
+      if (vide && vide.visible) majVide(P);
+    },
+    // Contrôle ?debug : lit la scène (matrices monde, à jour) et la compare à des positions recalculées d'après les formules. Rend des écarts nommés.
+    check(q) {
+      const P = R.fk(q).tip, A = V3(), B = V3(), C = V3(), D = V3(), mx = { tiges: 0, longueur: 0, parallelisme: 0, coudes: 0, rotules: 0, plateforme: 0 };
+      const add = (k, v) => { mx[k] = Number.isFinite(v) ? Math.max(mx[k], v) : Infinity; };
+      for (let i = 0; i < 3; i++) {
+        const th = q[i] * DEG, rr = R.Rb + R.La * Math.cos(th), ux = DELTA_U[i][0], uy = DELTA_U[i][1], tx = -uy, ty = ux, ez = -R.La * Math.sin(th), dir = [];
+        add('coudes', elbows[i].getWorldPosition(C).distanceTo(D.set(rr * ux, rr * uy, ez)));
+        for (let k = 0; k < 2; k++) {
+          const s = (2 * k - 1) * hw, rod = rods[2 * i + k];
+          rod.localToWorld(A.set(0, -0.5, 0)); rod.localToWorld(B.set(0, 0.5, 0));
+          add('tiges', A.distanceTo(D.set(rr * ux + s * tx, rr * uy + s * ty, ez))); add('tiges', B.distanceTo(D.set(P[0] + R.Rp * ux + s * tx, P[1] + R.Rp * uy + s * ty, P[2])));
+          add('longueur', Math.abs(A.distanceTo(B) - R.Lb));
+          dir.push(B.clone().sub(A).normalize());
+          add('rotules', ballsE[2 * i + k].getWorldPosition(C).distanceTo(A)); add('rotules', ballsP[2 * i + k].getWorldPosition(C).distanceTo(B));
+        }
+        add('parallelisme', dir[0].cross(dir[1]).length());
+      }
+      const e = plat.matrixWorld.elements; for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) add('plateforme', Math.abs(e[4 * c + r] - (r === c ? 1 : 0)));
+      return [
+        { id: 'tiges', label: 'extrémités des 6 tiges ↔ Eᵢ ± (w/2)·tᵢ et Pᵢ ± (w/2)·tᵢ', v: mx.tiges, unit: 'mm' },
+        { id: 'longueur', label: 'longueur de chaque tige ↔ Lb', v: mx.longueur, unit: 'mm' },
+        { id: 'parallelisme', label: 'parallélisme des deux tiges d’un bras (|d₁ × d₂|)', v: mx.parallelisme, unit: '' },
+        { id: 'coudes', label: 'coudes (nœuds du bras) ↔ Eᵢ', v: mx.coudes, unit: 'mm' },
+        { id: 'rotules', label: 'rotules (nœuds) ↔ bouts des tiges', v: mx.rotules, unit: 'mm' },
+        { id: 'plateforme', label: 'plateforme horizontale (rotation monde ↔ identité)', v: mx.plateforme, unit: '' },
+      ];
+    },
+  };
+}
+// 3R : FANUC SR-3iA à l'échelle 0,75, bras ramenés à L1 = 170 et L2 = 130 (outils/modeles/faire_atelier_glb.py). θ3 est l'axe 4 du SCARA (la tige tourne) ;
+// une équerre de L3 = 80 mm sous la bride déporte le stylo de l'axe : c'est ce décalage qui fait du SCARA un 3R plan. La tige est figée en hauteur.
+function build3R(M, K) {
+  const R = R3, root = new THREE.Group(), zf = 70; root.userData.seg = 0;
+  const P = (k, g) => glbPiece(K, M, 'r3', 'seg' + k, g);
+  P(0, root);
+  axe(K, M, 0, root, { pos: [0, 0, 114], dir: [0, 0, -1], rg: 34, lg: 13, rm: 26, lm: 56, rad: 75, bs: 34 });
+  K.joint(0, root, { pos: [0, 0, 300], axis: [0, 0, 1], d0: [1, 0, 0], r: 96, lab: [-30, -80, 320] });
+  const j1 = new THREE.Group(); j1.userData.seg = 1; root.add(j1); P(1, j1);
+  ringAt(K, M, 0, j1, 'z', 50, [0, 0, 126]);
+  axe(K, M, 1, j1, { pos: [R.L1, 0, 140], dir: [0, 0, 1], rg: 30, lg: 12, rm: 22, lm: 44, rad: 60, bs: 30 });
+  const j2 = at(new THREE.Group(), R.L1, 0, 0); j2.userData.seg = 2; j1.add(j2); P(2, j2);
+  ringAt(K, M, 1, j2, 'z', 48, [0, 0, 146]);
+  axe(K, M, 2, j2, { pos: [R.L2 - 52, 0, 175], dir: [0, 0, 1], rg: 16, lg: 7, rm: 13, lm: 32, rad: 50, bs: 26 });
+  K.joint(1, j1, { pos: [R.L1, 0, 330], axis: [0, 0, 1], d0: [1, 0, 0], r: 82, lab: [R.L1, -70, 350] });
+  const j3 = at(new THREE.Group(), R.L2, 0, 0); j3.userData.seg = 3; j2.add(j3); P(3, j3);
+  ringAt(K, M, 2, j3, 'z', 18, [0, 0, zf + 32]);
+  K.joint(2, j2, { pos: [R.L2, 0, zf + 6], axis: [0, 0, 1], d0: [1, 0, 0], r: 60, lab: [R.L2 + 10, -58, zf + 30] });
+  // Équerre d'aluminium sous la bride, porte-stylo au bout (à L3 de l'axe), stylo dont la pointe touche la feuille
+  addFi(j3, 'equerre', box(R.L3 + 36, 24, 8, M.alu, R.L3 / 2 + 2, 0, zf - 4), at(cyl('z', 14, 6, M.alu, { f: 1.5 }), 0, 0, zf - 8));
+  addFi(j3, 'porte_stylo', at(cyl('z', 13, 16, M.dark, { f: 3 }), R.L3, 0, zf - 24), at(cyl('z', 6, zf - 44, M.alu, { f: 1 }), R.L3, 0, 22), at(cyl('z', 9, 4, M.metal, { f: 1.2 }), R.L3, 0, 30));
+  const pen = at(new THREE.Mesh(geo('pen', () => new THREE.ConeGeometry(6, 22, 20).rotateX(-Math.PI / 2)), M.tool), R.L3, 0, 11); j3.add(fi(pen, 'stylo'));
+  const tools = planarTools(M, R.L3, pen, j3, K.live, zf - 24);
+  const tcp = at(new THREE.Object3D(), R.L3, 0, 0); tcp.name = 'tcp'; j3.add(tcp);
+  K.triad(j1, 80); K.triad(j2, 64); K.triad(j3, 50);
+  const zA = 140, zB = 160;
+  K.bone(root, [0, 0, 0], [0, 0, zA]); K.sym(root, [0, 0, zA - 20], [0, 0, 1]);
+  K.bone(j1, [0, 0, zA], [R.L1, 0, zA], T.skC1); K.sym(j1, [R.L1, 0, zB], [0, 0, 1]); K.dim(j1, [R.L1 / 2, 0, zA], `L<sub>1</sub> · ${R.L1} mm`, 'c1');
+  K.bone(j2, [0, 0, zA], [0, 0, zB]); K.bone(j2, [0, 0, zB], [R.L2, 0, zB], T.skC2); K.sym(j2, [R.L2, 0, zf + 50], [0, 0, 1]); K.dim(j2, [R.L2 / 2, 0, zB], `L<sub>2</sub> · ${R.L2} mm`, 'c2');
+  K.bone(j3, [0, 0, zB], [0, 0, zf - 4]); K.bone(j3, [0, 0, zf - 4], [R.L3, 0, zf - 4]); K.bone(j3, [R.L3, 0, zf - 4], [R.L3, 0, 0]); K.dim(j3, [R.L3 / 2, 0, zf - 4], `L<sub>3</sub> · ${R.L3} mm`);
+  return { root, tcp, tool: tools.set, cupZ: tools.cupZ, set(q) { j1.rotation.z = q[0] * DEG; j2.rotation.z = q[1] * DEG; j3.rotation.z = q[2] * DEG; } };
+}
+const BUILD = { r2: build2R, r3: build3R, scara: buildScara, r6: build6R, delta: buildDelta };
+
+// Repères base et outil (ISO 9787), communs à tous les robots. Longueur des flèches (mm) et rayon, par robot ; défaut pour un robot sans entrée.
+// Base : à l'origine du modèle géométrique, c'est-à-dire là où fk mesure X, Y, Z (surface de fixation, Z vers le robot, X vers l'avant).
+// Outil : attaché au nœud « tcp » du modèle, il suit donc le point piloté ET son orientation sans aucun calcul par image.
+const FRAME_SIZE = { r2: { base: 120, tool: 60, r: 2.4 }, r3: { base: 120, tool: 50, r: 2.4 }, scara: { base: 140, tool: 75, r: 3 }, r6: { base: 160, tool: 85, r: 3 }, delta: { base: 180, tool: 80, r: 3 } }, FRAME_DEFAULT = { base: 140, tool: 75, r: 3 };
+function addFrames(R) {
+  const sz = FRAME_SIZE[R.id] || FRAME_DEFAULT, tcp = R.body.root.getObjectByName('tcp');
+  if (!tcp) throw new Error(`Robot « ${R.id} » : le modèle 3D n'a pas de nœud « tcp » (repère outil impossible).`);
+  // xray : les flèches restent visibles à travers les carters (l'origine de la base est enfouie dans le socle, la pointe du 2R sous la feuille)
+  // Étiquette « Base » / « Outil » : premier choix au bout de l'axe X (base) ou Y (outil), car sous la pointe de l'outil se trouvent déjà les repères « Z 210 » des traits de rappel.
+  // Si une autre étiquette occupe la place, placeFrameLabels essaie le bout des deux autres axes puis des décalages en pixels, et masque l'étiquette s'il n'y a aucune place libre.
+  const mk = (len, nom, premier) => {
+    const t = triad(len, sz.r, true);
+    const bouts = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(ax => { const a = at(new THREE.Object3D(), ...ax.map(v => v * len * 1.1)); t.add(a); return a; });
+    const L = label('frm', nom, bouts[premier], R.id);
+    L.org = t; L.ends = bouts; L.ord = [premier, ...[0, 1, 2].filter(i => i !== premier)];
+    L.sx = new Float64Array(3); L.sy = new Float64Array(3); L.ok = [false, false, false]; L.ox = 0; L.oy = 0; L.ci = 0; L.lx = NaN; L.ly = NaN;
+    return t;
+  };
+  R.frameBase = mk(sz.base, 'Base', 0); R.g3.add(R.frameBase);
+  // Orientation locale du repère outil dans le nœud tcp : le nœud est rigide avec l'outil, cette rotation est donc constante.
+  // On la déduit une fois, à la posture de départ, de toolR ; le contrôle ?debug la vérifie ensuite sur 500 postures.
+  const wq = new THREE.Quaternion(), tq = new THREE.Quaternion(), m4 = new THREE.Matrix4(), r = R.toolR(R.q0);
+  R.body.set(R.q0); R.g3.updateMatrixWorld(true); tcp.getWorldQuaternion(wq);
+  m4.set(r[0], r[1], r[2], 0, r[3], r[4], r[5], 0, r[6], r[7], r[8], 0, 0, 0, 0, 1); tq.setFromRotationMatrix(m4);
+  R.frameTool = mk(sz.tool, 'Outil', 1); R.frameTool.quaternion.copy(wq.invert().multiply(tq)); tcp.add(R.frameTool);
+}
+
+// Quadrillage de 100 mm et axes X / Y gradués, pour lire la position de l'outil d'un coup d'œil.
+// 2R : imprimé sur la feuille de la table à dessin. SCARA : sur le plateau de l'établi. 6 axes : sur le sol, avec le marquage de portée.
+// Delta : sur la table de travail, 1 000 mm sous le plan des moteurs. z : hauteur du quadrillage dans le repère base (0 si absente) ; blob : null = pas d'ombre de contact (robot suspendu).
+const CELL = { r2: { S: 840, ax: 372, tk: 300, paper: true, blob: [0, 330] }, r3: { S: 840, ax: 372, tk: 300, paper: true, blob: [0, 330] }, scara: { S: 1100, ax: 488, tk: 400, fade: 0.88, blob: [-40, 560] }, r6: { S: 2400, ax: 880, tk: 800, fade: 0.72, ring: 690, blob: [0, 520] },
+  delta: { S: 1200, ax: 520, tk: 500, fade: 0.92, z: DELTA_SITE.tableZ, blob: null } };
+function gridTexture(o) {
+  const N = 2048, S = o.S, k = N / S, h = S / 2, lim = Math.floor(h / 100) * 100, u = Math.max(0.36, S / 2400), w = o.paper ? 2 : 1, c = document.createElement('canvas'); c.width = c.height = N;
+  const x = c.getContext('2d'), P = (wx, wy) => [N / 2 + wx * k, N / 2 - wy * k];
+  if (o.paper) { x.fillStyle = '#F1F0EA'; x.fillRect(0, 0, N, N); }
+  x.strokeStyle = o.paper ? '#5E6873' : decorInk();
+  for (let v = -lim; v <= lim; v += 100) {
+    x.globalAlpha = o.paper ? 0.8 : v % 500 === 0 ? 0.9 : 0.4; x.lineWidth = 1.5 * w; x.beginPath();
+    x.moveTo(...P(v, -lim)); x.lineTo(...P(v, lim)); x.moveTo(...P(-lim, v)); x.lineTo(...P(lim, v)); x.stroke();
+  }
+  x.globalAlpha = 1;
+  if (o.ring) {                                               // bande jaune / noire au rayon de portée maximale
+    const n = 96, rm = (o.ring + 20) * k; x.lineWidth = 40 * k;
+    for (let i = 0; i < n; i++) { x.strokeStyle = i % 2 ? '#1B1E22' : '#F2C230'; x.beginPath(); x.arc(N / 2, N / 2, rm, i / n * Math.PI * 2, (i + 1) / n * Math.PI * 2 + 0.002); x.stroke(); }
+  }
+  x.textBaseline = 'middle';
+  [['X', '#E5484D', 1, 0], ['Y', '#2EA866', 0, 1]].forEach(([t, col, ux, uy]) => {
+    x.strokeStyle = x.fillStyle = col; x.lineWidth = 4 * w; x.lineCap = 'round';
+    x.beginPath(); x.moveTo(...P(0, 0)); x.lineTo(...P(ux * o.ax, uy * o.ax)); x.stroke();
+    const [hx, hy] = P(ux * (o.ax + 25 * u), uy * (o.ax + 25 * u)); x.beginPath();
+    if (ux) { x.moveTo(hx, hy); x.lineTo(hx - 24 * w, hy - 12 * w); x.lineTo(hx - 24 * w, hy + 12 * w); } else { x.moveTo(hx, hy); x.lineTo(hx - 12 * w, hy + 24 * w); x.lineTo(hx + 12 * w, hy + 24 * w); }
+    x.fill();
+    x.textAlign = 'center'; x.font = `700 ${34 * w}px Inter, system-ui, sans-serif`;
+    if (ux) x.fillText(t, P(o.ax + 25 * u, 0)[0] + 26 * w, P(0, 0)[1]); else x.fillText(t, P(0, 0)[0] + 30 * w, P(0, o.ax + 25 * u)[1] + 4);
+    x.font = `600 ${22 * w}px Inter, system-ui, sans-serif`;
+    for (let v = 100; v <= o.tk; v += 100) {
+      const [px, py] = P(ux * v, uy * v), tk = 8 * w; x.lineWidth = 3 * w; x.beginPath();
+      if (ux) { x.moveTo(px, py - tk); x.lineTo(px, py + tk); x.stroke(); x.textAlign = 'center'; x.fillText(String(v), px, py + 26 * w); }
+      else { x.moveTo(px - tk, py); x.lineTo(px + tk, py); x.stroke(); x.textAlign = 'right'; x.fillText(String(v), px - 16 * w, py); }
+    }
+  });
+  if (o.fade) {
+    x.globalCompositeOperation = 'destination-in';
+    const g = x.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2); g.addColorStop(0, '#000'); g.addColorStop(o.fade, '#000'); g.addColorStop(1, 'transparent'); x.fillStyle = g; x.fillRect(0, 0, N, N);
+  }
+  const t = new THREE.CanvasTexture(c); t.anisotropy = T.qs ? T.qs.aniso : 16; if (o.paper) t.encoding = THREE.sRGBEncoding; return t;
+}
+// Ombre de contact : une tache douce sous le pied du robot
+function blobTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0, 'rgba(20,23,26,.5)'); g.addColorStop(0.45, 'rgba(20,23,26,.28)'); g.addColorStop(1, 'rgba(20,23,26,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
+}
+// ---------- Cellules : une situation de travail autour de chaque robot ----------
+const TRAY = [300, 200], PAD = [300, -200], BELT = { x0: 60, x1: 700, y: -400, w: 92, z: 60 }, PIECE_H = 60, GRASP = 40;   // GRASP : hauteur de prise au-dessus du pied de la pièce
+// Hauteur de la surface de l'établi du SCARA sous un point : bac, zone de dépose, convoyeur ou plateau
+function restZ(x, y) {
+  if (Math.abs(x - TRAY[0]) < 105 && Math.abs(y - TRAY[1]) < 55) return 40;
+  if (Math.abs(x - PAD[0]) < 60 && Math.abs(y - PAD[1]) < 60) return 10;
+  if (x > BELT.x0 && x < BELT.x1 && Math.abs(y - BELT.y) < BELT.w / 2) return BELT.z;
+  return 0;
+}
+// Décor propre à chaque robot, appelé par buildEnv : ENV[id](ctx). Un robot sans entrée est refusé, jamais remplacé par le décor d’un autre.
+const ENV = {
+  r3(ctx) { ENV.r2(ctx); },                                          // le 3R écrit sur la même table à dessin que le 2R
+  r2({ R, dm, grp, put, surf, legs, rect }) {
+    // Table à dessin : la feuille porte le quadrillage, le trait d'encre se dessine dessus
+    const wood = photoUp(surf(dm('#B9AF9C', false, 0.72), '#5C554A'), 'usure', { nomap: true }), dark = photoUp(dm('#3B4047', false, 0.6, 0.3), 'usure', { nomap: true });
+    put(grp(at(slab(rect(-500, -470, 620, 470, 46), 36, wood, 5), 0, 0, -18), ...legs([[-440, -410], [560, -410], [-440, 410], [560, 410]], 52, 700, -36, dark)));
+    put(grp(...[[-405, -405], [405, -405], [-405, 405], [405, 405]].map(([x, y]) => at(cyl('z', 11, 4, dark, { f: 1.5 }), x, y, 0.4))));
+    R.floorZ = -736;
+  },
+  scara({ R, dm, grp, put, surf, legs, rect }) {
+    // Établi : bac de pièces, zone de dépose, petit convoyeur
+    const top = photoUp(surf(dm('#AEB4BA', false, 0.62), '#4B515A'), 'usure', { nomap: true }), frame = photoUp(dm('#2C3036', false, 0.6, 0.3), 'usure', { nomap: true });
+    put(grp(at(slab(rect(-570, -640, 790, 640, 44), 40, top, 5), 0, 0, -20), ...legs([[-510, -580], [730, -580], [-510, 580], [730, 580]], 60, 760, -40, frame)));
+    const gray = dm('#B6BCC5', true, 0.6, 0.2), rim = dm('#2C3036', true, 0.6, 0.3), part = dm('#EEF0F3', true, 0.4, 0.3);
+    put(grp(box(210, 110, 40, gray, TRAY[0], TRAY[1], 20), box(214, 4, 10, rim, TRAY[0], TRAY[1] - 55, 43), box(214, 4, 10, rim, TRAY[0], TRAY[1] + 55, 43), box(4, 110, 10, rim, TRAY[0] - 105, TRAY[1], 43), box(4, 110, 10, rim, TRAY[0] + 105, TRAY[1], 43),
+      ...[-58, 58].map(d => at(cyl('z', 11, PIECE_H, part, { f: 2 }), TRAY[0] + d, TRAY[1], 40))), true).userData.prop = true;
+    const pad = dm('#C5CAD2', true, 0.6, 0.2), mark = dm('#2C3036', true, 0.7);
+    put(grp(box(120, 120, 10, pad, PAD[0], PAD[1], 5), at(new THREE.Mesh(new THREE.RingGeometry(28, 34, 48), mark), PAD[0], PAD[1], 10.4)), true).userData.prop = true;
+    const belt = dm('#23272C', true, 0.95), steel = dm('#C9CFD6', true, 0.38, 0.85), foot = dm('#2C3036', true, 0.6, 0.3), L = BELT.x1 - BELT.x0, xc = (BELT.x0 + BELT.x1) / 2;
+    put(grp(box(L, BELT.w, 10, belt, xc, BELT.y, BELT.z - 5), box(L, 8, 44, steel, xc, BELT.y - BELT.w / 2 - 4, BELT.z - 20), box(L, 8, 44, steel, xc, BELT.y + BELT.w / 2 + 4, BELT.z - 20),
+      at(cyl('y', 26, BELT.w, steel, { c: 1, f: 2 }), BELT.x0, BELT.y, BELT.z - 27), at(cyl('y', 26, BELT.w, steel, { c: 1, f: 2 }), BELT.x1, BELT.y, BELT.z - 27),
+      box(18, BELT.w + 15, 30, foot, BELT.x0 + 70, BELT.y, 15), box(18, BELT.w + 15, 30, foot, BELT.x1 - 70, BELT.y, 15)), true).userData.prop = true;
+    R.floorZ = -800;
+  },
+  r6({ R, dm, grp, put, surf, legs, rect }) {
+    // Cellule : sol, palette, barrière basse sur l'arrière et sur un côté (jamais devant les vues prédéfinies)
+    put(grp(at(slab(rect(-1310, -1310, 1310, 1310, 60), 24, surf(photoUp(dm('#E2E4E7', false, 0.92), 'beton', { r: 1 }), '#3B4048'), 4), 0, 0, -12)));
+    // Demi-palette en bois (semelles, 9 dés, traverses, 5 planches clouées) et trois cartons fermés au ruban adhésif, avec leur étiquette d'expédition
+    const wood = photoUp(dm('#DDD3C0', true, 0.9), 'bois', { grain: true }), woodD = photoUp(dm('#BDB29E', true, 0.92), 'bois', { grain: true }), carton = photoUp(dm('#DDD6C8', true, 0.9), 'carton');
+    const tape = dm('#C3A374', true, 0.34), nail = dm('#8E949B', true, 0.45, 0.9), etiq = T.etiqM || (T.etiqM = new THREE.MeshStandardMaterial({ roughness: 0.7, transparent: true, map: (() => {
+      const c = document.createElement('canvas'); c.width = 192; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#F4F2EC'; x.fillRect(0, 0, 192, 128); x.fillStyle = '#1D2024';
+      x.fillRect(10, 10, 172, 3); x.fillRect(10, 70, 172, 2); [[12, 22, 84, 7], [12, 36, 60, 5], [12, 47, 72, 5], [12, 58, 44, 5], [118, 20, 64, 42]].forEach((r, k) => { x.globalAlpha = k < 4 ? 0.75 : 1; x.fillRect(...r); });
+      x.fillStyle = '#F4F2EC'; x.fillRect(122, 24, 56, 34); x.fillStyle = '#1D2024'; x.font = '700 30px sans-serif'; x.textAlign = 'center'; x.fillText('6R', 150, 52);
+      for (let i = 0, u = 12; u < 180; i++) { const w = 1 + (i * 7 % 4); x.fillRect(u, 80, w, 36); u += w + 1 + (i * 5 % 3); }                    // code à barres
+      const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; })() }));
+    etiq.userData.o0 = 1;
+    // Un carton : caisse à arêtes douces, ruban sur la fente du dessus qui retombe sur les deux petits côtés, étiquette collée sur une face
+    const colis = (lx, ly, lz, x, y, z, rz, face = 1) => { const g = at(grp(rbox(lx, ly, lz, carton, 0, 0, lz / 2, 2.5), box(lx + 0.8, 48, 0.8, tape, 0, 0, lz), box(0.8, 48, 46, tape, -lx / 2, 0, lz - 23), box(0.8, 48, 46, tape, lx / 2, 0, lz - 23)), x, y, z); const e = at(new THREE.Mesh(new THREE.PlaneGeometry(74, 49), etiq), lx * 0.14, -face * (ly / 2 + 0.35), lz * 0.56); e.rotation.set(Math.PI / 2, face > 0 ? 0 : Math.PI, 0); g.add(e); g.rotation.z = rz; return g; };
+    const pal = grp(...[-152, 0, 152].map(y => rbox(480, 56, 10, wood, 0, y, 5, 1.2)), ...[-212, 0, 212].flatMap(x => [-152, 0, 152].map(y => rbox(56, 56, 26, woodD, x, y, 23, 1.2))),
+      ...[-212, 0, 212].map(x => rbox(56, 360, 9, wood, x, 0, 40.5, 1.2)), ...[[-152, 56], [-80, 44], [0, 56], [80, 44], [152, 56]].map(([y, w]) => rbox(480, w, 10, wood, 0, y, 50, 1.2)),
+      ...[-212, 0, 212].flatMap(x => [-152, -80, 0, 80, 152].flatMap(y => [-9, 9].map(d => at(cyl('z', 1.6, 0.5, nail, { f: 0.1 }), x + d, y + d * 0.6, 55)))),
+      colis(210, 170, 150, -112, -62, 55, 0.04), colis(180, 160, 110, 124, 72, 55, -0.06), colis(150, 120, 78, -108, -58, 205, 0.3, -1));
+    pal.position.set(430, 390, 0); pal.rotation.z = 0.35; put(pal, true).userData.prop = true;
+    const panel = (x0, y0, x1, y1) => {
+      const post = dm('#2C3036', true, 0.6, 0.3), rail = dm('#C9CFD6', true, 0.4, 0.8), mesh = dm('#9AA3AE', true, 0.6, 0.2, 0.3), L = Math.hypot(x1 - x0, y1 - y0);
+      const g = grp(at(cyl('z', 14, 460, post, { f: 4 }), -L / 2, 0, 0), at(cyl('z', 14, 460, post, { f: 4 }), L / 2, 0, 0), box(L, 16, 16, rail, 0, 0, 432), box(L, 16, 16, rail, 0, 0, 110), box(L - 28, 3, 306, mesh, 0, 0, 271));
+      g.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); g.rotation.z = Math.atan2(y1 - y0, x1 - x0); put(g, true);
+    };
+    for (let k = 0; k < 3; k++) { panel(-950, -550 + k * 500, -950, -50 + k * 500); panel(-950 + k * 500, 950, -450 + k * 500, 950); }
+    // Goulotte de sol jaune et noire : les câbles du robot vers l'armoire, le long de la cellule
+    const sd = decorStripe(), duct = (x0, y0, x1, y1) => { const L = Math.hypot(x1 - x0, y1 - y0), g = grp(box(L, 150, 20, dm('#3A3F46', false, 0.7, 0.2), 0, 0, 10), at(new THREE.Mesh(uvScale(new THREE.PlaneGeometry(L, 150), L / 90, 150 / 90), sd), 0, 0, 20.3)); g.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); g.rotation.z = Math.atan2(y1 - y0, x1 - x0); put(g); };
+    duct(-140, 140, -695, 140); duct(-620, 215, -620, 1255); duct(-695, 1180, -1080, 1180);
+    R.floorZ = null;
+  },
+  delta({ R, dm, grp, put, surf, legs, rect }) {
+    // Cellule du Delta : il travaille suspendu, à un bâti OUVERT SUR L'AVANT (comme le décor du 6 axes, rien devant les vues prédéfinies).
+    // Deux montants à l'arrière (x = −700), une poutre en haut et une poutre basse entre eux ; la poutre basse reçoit la patte du carter (porte-à-faux de 550 mm).
+    // Face (caméra à +X), Côté (−Y), Dessus et Iso (+X, −Y) ne voient donc jamais le bâti entre elles et le robot : tests/delta-scene.js le vérifie.
+    // Sous le robot, une table dont le plateau est à z = −1000 : la plateforme descend au plus à −937 (butées), moins 6 mm d'épaisseur.
+    // Les montants sont à 700 mm de l'axe, plus loin que tout ce que la plateforme atteint dans les butées (|x| ≤ 566, |y| ≤ 534, rayon de plaque 63).
+    const top = photoUp(surf(dm('#E4E7EA', false, 1, 1), '#4B515A'), 'alu', { grain: true }), frame = photoUp(dm('#2C3036', false, 0.6, 0.3), 'usure', { nomap: true }), ZT = CELL.delta.z, FLOOR = DELTA_SITE.floorZ;
+    put(grp(at(slab(rect(-620, -620, 620, 620, 46), 40, top, 5), 0, 0, ZT - 20), ...legs([[-560, -560], [560, -560], [-560, 560], [560, 560]], 60, ZT - 40 - FLOOR, ZT - 40, frame)));
+    // Un matériau par pièce : chacune passe en transparence seule si elle se trouve entre la caméra et le robot (vue libre à la souris)
+    const alu = () => photoUp(dm('#8B939E', true, 0.5, 0.6), 'alu', { grain: true, c: '#C3C8CE', r: 1, m: 1 });
+    // Chaque pièce est un objet de décor distinct (sa boîte englobante est donc exacte : tests/delta-scene.js s'en sert)
+    // Les quatre pièces du portique viennent de DELTA_SITE.boxes (montant, montant, poutre haute, poutre basse : z de 40 à 100, comme la patte du carter) : ce sont les mêmes boîtes
+    // que celles dont DELTA.paramErrors garde ses distances
+    put(grp(...[-640, 640].map(y => box(150, 150, 14, frame, -700, y, FLOOR + 7))));
+    DELTA_SITE.boxes.forEach(b => put(box(b[1] - b[0], b[3] - b[2], b[5] - b[4], alu(), (b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2), true));
+    [-640, 640].forEach(y => put(at(new THREE.Mesh(uvScale(new THREE.BoxGeometry(76, 76, 300), 76 / 70, 300 / 70), decorStripe()), -700, y, FLOOR + 164)));   // pieds du portique : protections jaunes et noires
+    pxPortique(put, grp, FLOOR);
+    R.floorZ = FLOOR;
+  },
+};
+function buildEnv(R) {
+  const env = new THREE.Group(), items = [], c = CELL[R.id], fn = ENV[R.id];
+  if (!fn) throw new Error(`Pas de décor pour le robot « ${R.id} » : ajoute ENV.${R.id}.`);
+  // Matériau de décor. fade : l'objet peut passer en transparence quand il se trouve entre la caméra et le robot.
+  const dm = (hex, fade, r = 0.85, m = 0, o = 1) => { const mt = new THREE.MeshStandardMaterial({ color: col(hex), roughness: r, metalness: m, transparent: !!fade, opacity: o }); mt.userData.o0 = o; return mt; };
+  const grp = (...ch) => { const g = new THREE.Group(); g.add(...ch); return g; };
+  const put = (g, fade) => {
+    env.add(g); g.updateMatrixWorld(true);
+    const mats = []; g.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = o.material.userData.o0 === 1; if (!mats.includes(o.material)) mats.push(o.material); } });
+    if (fade) items.push({ box: new THREE.Box3().setFromObject(g), mats, o: 1, last: 1 });
+    return g;
+  };
+  // Grandes surfaces (sol, plateaux) : une teinte de jour et une teinte de nuit, appliquées par applyTheme
+  const surf = (m, night) => { (T.surf = T.surf || []).push({ m, day: m.color.clone(), night: col(night) }); return m; };
+  const legs = (pts, s, hgt, z0, mat) => pts.map(([x, y]) => box(s, s, hgt, mat, x, y, z0 - hgt / 2));
+  const rect = (x0, y0, x1, y1, r) => [[x0 + r, y0 + r, r], [x1 - r, y0 + r, r], [x0 + r, y1 - r, r], [x1 - r, y1 - r, r]];
+  R.gridMat = c.paper ? new THREE.MeshStandardMaterial({ color: col('#CDCDC9'), roughness: 1, metalness: 0, envMapIntensity: 0.4 }) : new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false });
+  R.gridZ = c.z || 0;                                         // hauteur du quadrillage dans le repère base (0 pour les robots posés sur leur plan)
+  const sheet = at(new THREE.Mesh(new THREE.PlaneGeometry(c.S, c.S), R.gridMat), 0, 0, R.gridZ + 0.4); sheet.receiveShadow = !!c.paper; env.add(sheet);
+  if (c.blob) env.add(at(new THREE.Mesh(new THREE.PlaneGeometry(c.blob[1], c.blob[1]), T.blobMat), c.blob[0], 0, R.gridZ + 0.7));
+  fn({ R, dm, grp, put, surf, legs, rect });
+  return { group: env, items };
+}
+// Le segment caméra → point passe-t-il dans la boîte ? (sans allocation : appelé à chaque image)
+function segBox(C, px, py, pz, b) {
+  let t0 = 0, t1 = 1;
+  for (let i = 0; i < 3; i++) {
+    const c = i ? i === 1 ? C.y : C.z : C.x, d = (i ? i === 1 ? py : pz : px) - c, lo = i ? i === 1 ? b.min.y : b.min.z : b.min.x, hi = i ? i === 1 ? b.max.y : b.max.z : b.max.x;
+    if (Math.abs(d) < 1e-9) { if (c < lo || c > hi) return false; continue; }
+    const a = (lo - c) / d, e = (hi - c) / d; t0 = Math.max(t0, Math.min(a, e)); t1 = Math.min(t1, Math.max(a, e));
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+// ---------- Vues prédéfinies : Face, Côté, Dessus, Iso ----------
+const VIEW_KEYS = ['face', 'cote', 'dessus', 'iso'], VIEW_DIR = { face: [1, 0, 0.16], cote: [0, -1, 0.16] };
+function viewPose(R, name) {
+  const t = R.view.target, d = Math.hypot(...R.view.pos.map((v, i) => v - t[i]));
+  if (name === 'dessus') return R.view.dessus || { pos: [t[0], t[1] - d * 0.002, d * 1.5], target: [t[0], t[1], 0] };      // vue de dessus propre au robot si elle existe (Delta : 1,5 d dépasserait la distance maximale de la caméra)
+  const v = VIEW_DIR[name]; if (!v) return { pos: R.view.pos, target: t };
+  const n = Math.hypot(...v); return { pos: t.map((c, i) => c + v[i] / n * d), target: t };
+}
+// Transition d'environ 600 ms (instantanée si l'utilisateur a demandé moins d'animations)
+function goView(name, instant) {
+  if (!T.ok) return;
+  if (name === 'operateur') return opEnter();
+  if (T.op) opExit();
+  const P = typeof name === 'string' ? viewPose(cur, name) : name, A = T.cam;
+  A.p1.set(...P.pos); A.t1.set(...P.target); A.p0.copy(T.camera.position); A.t0.copy(T.controls.target);
+  if (instant || CALM.matches) { T.camera.position.copy(A.p1); T.controls.target.copy(A.t1); T.controls.update(); A.on = false; return; }
+  A.on = true; A.start = performance.now();
+}
+function stepView(now) {
+  const A = T.cam, p = Math.min(1, (now - A.start) / 600), e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+  T.controls.target.lerpVectors(A.t0, A.t1, e);
+  A.a.subVectors(A.p0, A.t0); A.b.subVectors(A.p1, A.t1);
+  const len = lerp(A.a.length(), A.b.length(), e);
+  A.a.normalize().lerp(A.b.normalize(), e); if (A.a.lengthSq() < 1e-6) A.a.copy(A.b); A.a.normalize().multiplyScalar(len);
+  T.camera.position.copy(T.controls.target).add(A.a);
+  if (p >= 1) A.on = false;
+}
+function ringSprite() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.strokeStyle = '#fff'; x.lineWidth = 6; x.beginPath(); x.arc(64, 64, 52, 0, Math.PI * 2); x.stroke();
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 64, 20, 0, Math.PI * 2); x.fill();
+  const m = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true, toneMapped: false }); const s = new THREE.Sprite(m); s.renderOrder = 20; return s;
+}
+// Netteté : la scène est calculée en 2 pixels par pixel d'écran (suréchantillonnage), même sur un écran ordinaire.
+// Si la machine ne suit pas (voir frame), on revient à la résolution de l'écran.
+// Qualité : « auto » = rendu « haute », avec un seul repli automatique (voir frame) vers « moyenne ».
+// Un choix explicite (select, mémorisé) ou ?qualite=… (session seulement) désactive ce repli.
+const QUALITY_KEYS = QUALITY_LEVELS.map(q => q.key);
+T.quality = 'auto'; T.qForced = false;
+{ const u = new URLSearchParams(location.search).get('qualite');
+  if (QUALITY_KEYS.includes(u) && u !== 'auto') { T.quality = u; T.qForced = true; }
+  else { try { const s = localStorage.getItem('atelier2-quality'); if (QUALITY_KEYS.includes(s)) T.quality = s; } catch (e) {} } }
+const qualityLevel = () => T.quality !== 'auto' ? T.quality : (T.lowQ ? 'moyenne' : 'haute');
+function qualityNow() {
+  const l = qualityLevel(), s = qualitySettings(l, window.devicePixelRatio || 1, $('stage').clientWidth || window.innerWidth, T.caps, $('stage').clientHeight);
+  s.level = l; s.screwAniso = l === 'ultra' ? s.aniso : Math.min(s.aniso, 8);   // la vis a toujours eu la moitié de l'anisotropie du quadrillage
+  return s;
+}
+const pxRatio = () => T.qs ? T.qs.pixelRatio : 2;
+// Applique le niveau courant : résolution, carte d'ombres, anisotropie. Appelé aussi par le repli automatique.
+function applyQuality() {
+  if (!T.ok) return;
+  const s = qualityNow(), old = T.qs; T.qs = s;
+  const sh = T.key.shadow;
+  if (sh.mapSize.x !== s.shadowSize) { sh.mapSize.set(s.shadowSize, s.shadowSize); if (sh.map) { sh.map.dispose(); sh.map = null; } }   // r128 recrée la carte au prochain rendu
+  if (!old || old.aniso !== s.aniso) ROBOTS.forEach(R => { if (R.gridMat.map) { R.gridMat.map.anisotropy = s.aniso; R.gridMat.map.needsUpdate = true; } });
+  if (T.screwTex && (!old || old.screwAniso !== s.screwAniso)) { T.screwTex.anisotropy = s.screwAniso; T.screwTex.needsUpdate = true; }
+  resize3D();
+  const sel = $('quality'); if (sel) { sel.value = T.quality; sel.options[0].textContent = T.quality === 'auto' && T.lowQ ? 'Auto (allégé)' : 'Auto'; }
+}
+function setQuality(level) {
+  if (!QUALITY_KEYS.includes(level)) return;
+  T.quality = level; T.qForced = false;
+  try { localStorage.setItem('atelier2-quality', level); } catch (e) {}
+  applyQuality();
+}
+// Assemble le modèle 3D d'un robot (corps, repères base et outil, pièces du projecteur, fantôme) et le range dans R.
+// scoped = vrai pour une reconstruction (rebuildBody) : les géométries nouvelles (hors cache GEO) et les étiquettes créées pendant la construction sont notées dans R.own,
+// pour être libérées avec ce modèle. Au démarrage, scoped est faux : les géométries entrent dans le cache comme toujours.
+function assembleBody(R, scoped) {
+  const M = T.M, MD = T.MD, G = T.G, keyOf = new Map(Object.keys(M).map(k => [M[k], k]));
+  labelSink = []; geoScope = scoped ? new Map() : null;
+  try {
+    R.kit = kit(R, true); R.body = BUILD[R.id](M, R.kit); R.g3.add(R.body.root); addFrames(R);
+    R.parts = [];                                           // pièces du robot, avec leur segment : sert au projecteur des leçons
+    R.body.root.traverse(o => {
+      if (!o.isMesh) return;
+      const k = keyOf.get(o.material);
+      const m1 = k ? MD[k] : GLB.dim.get(o.material);           // pièces des modèles réalistes : leur double atténué
+      if (m1) { let p = o; while (p && p.userData.seg === undefined) p = p.parent; R.parts.push({ o, m0: o.material, m1, seg: p ? p.userData.seg : 0 }); }
+      if (!o.material.isMeshBasicMaterial && k !== 'glass') { o.castShadow = !o.userData.decal; o.receiveShadow = true; }
+    });
+    R.ghost = BUILD[R.id](G, kit(R, false)); R.ghost.root.visible = false; R.g3.add(R.ghost.root);
+  } finally { R.own = { labels: labelSink, geos: geoScope }; labelSink = geoScope = null; }
+}
+// Matériaux partagés entre robots (ou avec les contrôles) : une reconstruction n'y touche jamais
+function sharedMaterials() {
+  return new Set([...Object.values(T.M), ...Object.values(T.MD), T.ghostMat, T.skBone, T.skJoint, T.skC1, T.skC2, T.skAxis, T.rangeMat, T.stopMat, T.wMat, T.inner.motor, T.inner.gear, ...(T.triM[0] || []), ...(T.triM[1] || []), ...GLB.mats, ...GLB.dim.values()]);
+}
+// Libère l'ancien modèle d'un robot : le retire de la scène, retire ses étiquettes (DOM, T.labels, T.frm) et fait dispose() de tout ce qui lui appartient.
+// Ne touche jamais aux géométries du cache GEO (partagées) ni aux matériaux partagés (sharedMaterials).
+function releaseBody(R, old) {
+  R.g3.remove(old.body.root, old.ghost.root, old.frameBase);
+  old.kit.badges.forEach(b => { R.g3.remove(b.sp); b.sp.material.dispose(); });          // pastilles de numéro d'axe : sprites posés hors du modèle
+  for (const L of old.own.labels) {
+    L.el.remove();
+    const i = T.labels.indexOf(L); if (i >= 0) T.labels.splice(i, 1);
+    const j = T.frm.indexOf(L); if (j >= 0) T.frm.splice(j, 1);
+  }
+  const cache = new Set(GEO.values()), shared = sharedMaterials(), done = new Set();
+  const free = (x, cond) => { if (x && !done.has(x) && cond(x)) { done.add(x); x.dispose(); } };
+  const freeObj = o => {
+    free(o.geometry, g => !cache.has(g));
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) free(m, m => !shared.has(m));
+  };
+  [old.body.root, old.ghost.root, old.frameBase].forEach(r => r.traverse(freeObj));
+  old.kit.rings.forEach(m => free(m, m => !shared.has(m)));
+  if (old.own.geos) old.own.geos.forEach(g => free(g, () => true));
+}
+// Reconstruit le modèle 3D du robot avec ses dimensions actuelles (R.Rb…) : appelé quand l'étudiant change un paramètre (applyParams).
+// Le nouveau modèle est construit AVANT de libérer l'ancien : si la construction échouait, la scène ne serait pas laissée vide.
+function rebuildBody(R) {
+  if (!T.ok) return;
+  const old = { body: R.body, ghost: R.ghost, kit: R.kit, frameBase: R.frameBase, own: R.own };
+  assembleBody(R, true);
+  releaseBody(R, old);
+  themeKit(R); T.look = -1; R.spot = undefined;             // couleurs du thème sur le nouveau kit, aspect (Schéma, Écorché) et projecteur réappliqués à la prochaine image
+  R.body.set(R.q); R.g3.updateMatrixWorld(true);
+}
+// Reflets des robots : la même halle que scene.environment, mais avec ses sources en HDR (rampes LED du plafond, fenêtres hautes, tache de soleil)
+// et des murs plus sombres. Ce sont les reflets nets de ces sources sur la peinture vernie et sur l'acier qui donnent le rendu « photo ».
+// Le décor garde l'environnement de la halle ; seules les matières des robots (GLB.mats et leurs doubles, T.M, T.MD) prennent celui-ci.
+function robotEnv(o = {}) {
+  if (!T.renderer) return;
+  try {
+    const pm = new THREE.PMREMGenerator(T.renderer), es = new THREE.Scene(), bm = (k, c = [1, 1, 1]) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0] * k, c[1] * k, c[2] * k), side: THREE.DoubleSide });
+    es.add(new THREE.Mesh(new THREE.BoxGeometry(20, 20, 20), bm(o.murs ?? 0.14, [0.95, 0.97, 1])));
+    es.add(at(new THREE.Mesh(new THREE.BoxGeometry(19.6, 19.6, 0.2), bm(o.sol ?? 0.07, [1, 0.97, 0.92])), 0, 0, -9.7));                     // sol : renvoie un peu de lumière chaude vers le dessous
+    es.add(at(new THREE.Mesh(new THREE.BoxGeometry(19.6, 19.6, 0.2), bm(o.plafond ?? 0.2)), 0, 0, 9.8));
+    [-5.5, 0, 5.5].forEach(y => es.add(at(new THREE.Mesh(new THREE.BoxGeometry(15, 1.1, 0.2), bm(o.rampes ?? 10, [1, 0.98, 0.95])), 0, y, 9.6)));   // rampes LED
+    es.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.2, 15, 2.6), bm(o.fenetres ?? 2.4, [0.86, 0.92, 1])), -9.7, 0, 4.6));                   // fenêtres hautes (jour froid)
+    es.add(at(new THREE.Mesh(new THREE.BoxGeometry(15, 0.2, 2.6), bm(o.fenetres ?? 2.4, [0.86, 0.92, 1])), 0, 9.7, 4.6));
+    es.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.2, 7, 6), bm(o.soleil ?? 1.2, [1, 0.95, 0.86])), 9.6, -3, 1.5));                           // tache de soleil sur un mur
+    es.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.2, 4, 3), bm(o.boite ?? 3.5, [1, 0.97, 0.93])), 9.6, 4, 4));                               // grand panneau lumineux côté vues
+    const t = pm.fromScene(es, o.flou ?? 0.02).texture; pm.dispose();
+    if (T.envR) T.envR.dispose(); T.envR = t;
+  } catch (e) { return; }
+  const k = o.intensite ?? 0.85, mats = [...GLB.mats, ...GLB.mats.map(m => GLB.dim.get(m)), ...Object.values(T.M || {}), ...Object.values(T.MD || {})];
+  mats.forEach(m => { if (!m || !('envMap' in m)) return; m.envMap = T.envR; if (m.userData.envK === undefined) m.userData.envK = m.envMapIntensity ?? 1; m.envMapIntensity = m.userData.envK * k; m.needsUpdate = true; });
+}
+function themeKit(R) { R.kit.arcs.forEach(a => { a.mat.color.copy(T.colQ); a.lm.color.copy(T.colQ); }); R.kit.arrows.forEach(a => { if (a) a.mat.color.copy(T.colQ); }); }
+function init3D() {
+  const host = $('stage'), fail = t => host.insertAdjacentHTML('beforeend', `<div class="nogl">${t}</div>`);
+  if (!window.THREE) return fail('La bibliothèque 3D n’a pas pu démarrer. Recharge la page.');
+  let renderer; try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { return fail('WebGL n’est pas disponible sur ce navigateur.'); }
+  T.caps = { maxTex: renderer.capabilities.maxTextureSize, maxAniso: renderer.capabilities.getMaxAnisotropy() }; T.qs = qualityNow();
+  renderer.setPixelRatio(pxRatio()); renderer.setClearColor(0, 0);
+  renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; softShadows(renderer.capabilities.isWebGL2);
+  host.prepend(renderer.domElement);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 20, 40000); camera.up.set(0, 0, 1);
+  bindHandle(renderer.domElement);                         // avant OrbitControls : la poignée a la priorité sur la rotation de la vue
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, minDistance: 400, maxDistance: 6000, maxPolarAngle: Math.PI * 0.495 });
+  // Reflets : une halle simplifiée (murs gris, sol plus sombre, rampes lumineuses au plafond, bandeaux vitrés), rendue une fois en carte d'environnement (Z vers le haut)
+  try {
+    const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(), bm = c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide });
+    es.add(new THREE.Mesh(new THREE.BoxGeometry(20, 20, 20), bm(0x8c939c)));
+    [[0, 0, -9.7, 19.6, 19.6, 0.2, 0x5f646b], [0, 0, 9.8, 19.6, 19.6, 0.2, 0xc3c8ce], ...[-5.5, 0, 5.5].map(y => [0, y, 9.6, 15, 1.1, 0.2, 0xffffff]), [-9.7, 0, 4.6, 0.2, 15, 2.6, 0xe4edf8], [0, 9.7, 4.6, 15, 0.2, 2.6, 0xe4edf8], [9.6, -3, 1.5, 0.2, 7, 6, 0xf4efe8]]
+      .forEach(([x, y, z, a, b, c, k]) => es.add(at(new THREE.Mesh(new THREE.BoxGeometry(a, b, c), bm(k)), x, y, z)));
+    scene.environment = pm.fromScene(es, 0.04).texture; pm.dispose();
+  } catch (e) {}
+  T.renderer = renderer;
+  // Lumière de plafond : les rampes LED de la halle. La clé, presque verticale, porte des ombres douces (softShadows) ; ciel diffus, jour froid des fenêtres hautes, débouchage.
+  // Sa position et sa caméra d'ombre suivent la cellule du robot affiché (hallPlace).
+  T.hemi = new THREE.HemisphereLight(0xfbf6ee, 0x7a6f60, 0.55); scene.add(T.hemi);
+  const key = new THREE.DirectionalLight(0xfff8ef, 1.2); key.castShadow = true; T.key = key; key.shadow.mapSize.set(T.qs.shadowSize, T.qs.shadowSize);
+  key.shadow.bias = -0.00025; key.shadow.normalBias = 0.8; key.shadow.radius = SOFT_K; scene.add(key, key.target);
+  const rim = new THREE.DirectionalLight(0xdbe7ff, 0.34); rim.position.set(-1600, 1400, 1300); scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xfff4e6, 0.22); fill.position.set(-500, -1200, 600); scene.add(fill); T.rim = rim; T.fill = fill;
+  T.arc = new THREE.PointLight(0xcfe0ff, 0, 1100, 2); scene.add(T.arc);                    // arc de soudage : allumé seulement quand la torche soude
+  T.blobMat = new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, toneMapped: false });
+  T.cam = { on: false, start: 0, p0: V3(), p1: V3(), t0: V3(), t1: V3(), a: V3(), b: V3() };
+  ['pointerdown', 'wheel'].forEach(ev => renderer.domElement.addEventListener(ev, () => { T.cam.on = false; }, { passive: true }));
+  // Vue opérateur : glisser tourne la tête (l'opérateur reste à sa place), la molette règle le champ de vision
+  { const cv = renderer.domElement;
+    cv.addEventListener('pointerdown', e => { if (!T.op || e.button !== 0) return; T.op.drag = { x: e.clientX, y: e.clientY, yaw: T.op.yaw, pitch: T.op.pitch }; T.op.t0 = -1e9; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { const O = T.op, d = O && O.drag; if (!d) return; const k = T.camera.fov * DEG / Math.max(1, T.h); O.yaw = clamp(d.yaw + (e.clientX - d.x) * k, O.yaw0 - 1.2, O.yaw0 + 1.2); O.pitch = clamp(d.pitch + (e.clientY - d.y) * k, -1.3, 0.45); });
+    ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { if (T.op) T.op.drag = null; }));
+    cv.addEventListener('wheel', e => { if (!T.op) return; e.preventDefault(); T.op.fov = clamp(T.op.fov + Math.sign(e.deltaY) * 3, 20, 64); }, { passive: false }); }
+  // Tablette : pincer pour zoomer en vue opérateur. Un clic bref sur l'arrêt d'urgence du pupitre l'enclenche (ou le réarme).
+  { const cv = renderer.domElement, pts = new Map(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let pinch = null, down = null;
+    cv.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); down = { x: e.clientX, y: e.clientY, t: performance.now() };
+      if (T.op && pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, fov: T.op.fov }; T.op.drag = null; } });
+    cv.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pinch && T.op && pts.size === 2) { const [a, b] = [...pts.values()]; T.op.fov = clamp(pinch.fov * pinch.d / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1), 20, 64); T.op.drag = null; } });
+    const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+      if (!down || e.type !== 'pointerup' || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || performance.now() - down.t > 500 || !T.ok || !cur.station) return;
+      const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, T.camera);
+      if (ray.intersectObject(cur.station.estop, false).length) estopToggle(cur); };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); }
+  const phys = (c, r, m, cc) => new THREE.MeshPhysicalMaterial({ color: col(c), roughness: r, metalness: m, clearcoat: cc, clearcoatRoughness: 0.25 });
+  // Matériaux du robot : carter satiné, graphite, acier poli, outil orange, réducteur gris, caoutchouc mat, aluminium brossé, verre, vis rainurée
+  const M = { shell: phys('#E4E7EB', 0.4, 0, 0.7), dark: phys('#1B1E22', 0.5, 0.25, 0.25), metal: phys('#C9CFD6', 0.3, 1, 0), tool: phys('#F0641E', 0.38, 0.05, 0.6),
+    accent: phys('#A4ABB5', 0.5, 0.4, 0.2), rubber: phys('#141618', 0.95, 0, 0), alu: phys('#D3D8DE', 0.5, 0.92, 0), glass: phys('#DDE8F0', 0.08, 0, 1), screw: phys('#DCE0E5', 0.34, 0.9, 0) };
+  // Carbone pultrudé (tiges du Delta) : noir très vernis, fibres dans le sens de la tige (texture : stries le long de v, donc sans étirement)
+  M.carbon = new THREE.MeshPhysicalMaterial({ color: col('#FFFFFF'), map: carbonTex(), roughness: 0.34, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.06 });
+  M.glass.userData.o0 = 0.28; M.screw.map = T.screwTex = screwTexture();
+  // Autocollants (bandes de danger, triangle « attention »), plaques constructeur, câbles : mêmes clés que les autres matériaux (fantôme, projecteur, Schéma, Écorché)
+  const po = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+  Object.assign(M, { stripe: new THREE.MeshStandardMaterial(Object.assign({ map: stripeTex(), roughness: 0.5, metalness: 0 }, po)), warn: new THREE.MeshStandardMaterial(Object.assign({ map: signTex('warn'), roughness: 0.45, metalness: 0, alphaTest: 0.5 }, po)),
+    plate: new THREE.MeshStandardMaterial(Object.assign({ map: plateTex(), roughness: 0.32, metalness: 0.55 }, po)), cable: phys('#24272B', 0.62, 0, 0.15) });
+  // Intérieur du 6 axes dans l'écorché (ecorche6R) : gaine des câbles, tuyau d'air, pile, laiton. Hors de SOFT (applyLook), donc opaques derrière les carters en verre
+  Object.assign(M, { gaine: phys('#2B2F35', 0.6, 0, 0.15), gaineG: phys('#6A727C', 0.55, 0, 0.1), tuyau: phys('#2E6FD6', 0.32, 0, 0.6), pile: phys('#24324D', 0.42, 0.1, 0.5), laiton: phys('#C9A452', 0.32, 1, 0) });
+  // Doubles atténués (projecteur des leçons) : mêmes clés que M
+  const MD = Object.fromEntries(Object.keys(M).map(k => [k, M[k].clone()])); Object.keys(M).forEach(k => { MD[k].userData.o0 = M[k].userData.o0; });
+  T.inner = { motor: new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.2 }), gear: new THREE.MeshStandardMaterial({ color: col('#E6EAEF'), roughness: 0.35, metalness: 0.75 }) };
+  T.rangeMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+  T.stopMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.75, toneMapped: false });
+  T.wMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.42, depthTest: false, toneMapped: false });
+  const xr = () => new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, toneMapped: false });
+  T.skBone = xr(); T.skJoint = xr(); T.skC1 = xr(); T.skC2 = xr();
+  // Termes des équations dessinés au sol (vert = segment 1, rose = segment 2) et ellipse de manipulabilité
+  T.cMat = [new THREE.MeshBasicMaterial({ toneMapped: false }), new THREE.MeshBasicMaterial({ toneMapped: false })];
+  T.cz = [0, 1, 2, 3].map(i => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), T.cMat[i % 2]); m.visible = false; scene.add(m); return m; });
+  T.ellMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+  T.ell = new THREE.Mesh(new THREE.CircleGeometry(1, 64), T.ellMat); T.ell.visible = false; scene.add(T.ell); T.skAxis = new THREE.LineDashedMaterial({ dashSize: 10, gapSize: 8, depthTest: false, transparent: true, toneMapped: false });
+  const gm = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.2, depthWrite: false, roughness: 0.6, metalness: 0 }), G = Object.fromEntries(Object.keys(M).map(k => [k, gm]));   // fantôme : exactement les clés de M
+  Object.assign(T, { renderer, scene, camera, controls, M, MD, G, ghostMat: gm, ok: true }); _cam = new THREE.Vector3();
+  try { glbInit(); } catch (e) { console.error('Modèles réalistes illisibles', e); }
+  robotEnv();
+  ROBOTS.forEach(R => {
+    R.g3 = new THREE.Group(); R.g3.visible = false; scene.add(R.g3);
+    assembleBody(R, false);
+    const env = buildEnv(R); R.g3.add(env.group); R.decor = env.items; R.env = env.group;
+    R.trGroup = new THREE.Group(); R.g3.add(R.trGroup);
+    R.mks = []; poseMark(R, 0); poseMark(R, 1);
+  });
+  checkRobots(true);                                        // les décors ont fixé floorZ : on vérifie le contrat complet
+  // Halle commune (posée sous le robot affiché), poste opérateur de chaque robot : pupitre, écran, arrêt d'urgence, barrière
+  T.hallG = buildHall(); T.hall = T.hallG.g; scene.add(T.hall); hmiInit();
+  { const gm = new THREE.MeshStandardMaterial({ color: col('#E6DCC9'), roughness: 1, metalness: 0 }), gd = at(new THREE.Mesh(new THREE.CircleGeometry(40000, 72), gm), 0, 0, -3); gd.receiveShadow = true; T.hall.add(gd); T.horizon = gd; (T.surf = T.surf || []).push({ m: gm, day: gm.color.clone(), night: col('#2B2F35') }); }   // sol prolongé jusqu'à l'horizon
+  scene.fog = new THREE.Fog(0xefe9df, 7000, 26000);
+  ROBOTS.forEach(R => { R.station = buildStation(R); });
+  // Pièce à saisir du SCARA : posée dans le bac, elle suit la pince quand celle-ci se referme dessus
+  {
+    const m = new THREE.Group(), body = cyl('z', 11, PIECE_H, new THREE.MeshStandardMaterial({ color: col('#EEF0F3'), roughness: 0.4, metalness: 0.3 }), { f: 2 }), tag = at(new THREE.Object3D(), 0, 0, PIECE_H + 6);
+    body.castShadow = true; T.pieceBand = new THREE.MeshBasicMaterial({ toneMapped: false });
+    m.add(body, at(cyl('z', 11.7, 8, T.pieceBand, { c: 1, f: 1 }), 0, 0, 14), tag); SCARA.g3.add(m);
+    T.piece = { mesh: m, x: TRAY[0], y: TRAY[1], z: 40, held: false, prev: 0 }; label('goal', 'pièce', tag, 'scara').dy = 16;
+  }
+  // Poignée de l'outil (orange), cible des leçons (violette), trait d'encre du 2R, lien vers une cible hors de portée
+  T.hMat = new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, toneMapped: false });
+  T.handle = new THREE.Group(); const hs = new THREE.Mesh(new THREE.SphereGeometry(11, 20, 14), T.hMat); hs.renderOrder = 21; T.hRing = ringSprite(); T.hRing.scale.set(70, 70, 1); T.handle.add(hs, T.hRing); scene.add(T.handle);
+  T.toolLab = label('x', 'outil', T.handle, null);
+  T.goalMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, toneMapped: false });
+  T.goal = new THREE.Group(); T.goalBall = new THREE.Mesh(new THREE.SphereGeometry(16, 24, 16), T.goalMat); T.goalRing = at(new THREE.Mesh(new THREE.TorusGeometry(34, 2.5, 8, 48), T.goalMat), 0, 0, 1);
+  T.goalLine = new THREE.Mesh(orient(new THREE.CylinderGeometry(1.5, 1.5, 1, 8), 'z', 1, false), T.goalMat); T.goal.add(T.goalBall, T.goalRing, T.goalLine); scene.add(T.goal);
+  T.goalLab = label('goal', 'cible', T.goalBall, null);
+  T.missMat = new THREE.LineDashedMaterial({ dashSize: 14, gapSize: 10, toneMapped: false });
+  T.miss = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(0, 0, 0), V3(1, 0, 0)]), T.missMat); T.miss.frustumCulled = false; scene.add(T.miss);
+  // Traits de rappel : de l'outil au sol, puis vers les axes X et Y, avec les valeurs lues au pied
+  T.pjMat = new THREE.LineDashedMaterial({ dashSize: 8, gapSize: 7, transparent: true, opacity: 0.9, toneMapped: false });
+  T.pj = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 6 }, () => V3())), T.pjMat); T.pj.frustumCulled = false; scene.add(T.pj);
+  T.pjL = [0, 1, 2].map(() => { const o = new THREE.Object3D(); scene.add(o); const L = label('pj', '', o, null); L.sk = true; return L; });   // cotes : seulement en mode Schéma
+  T.inkPos = new Float32Array(3 * 3000); T.inkN = 0;
+  T.inkGeo = new THREE.BufferGeometry(); T.inkGeo.setAttribute('position', new THREE.BufferAttribute(T.inkPos, 3)); T.inkGeo.setDrawRange(0, 0);
+  T.inkMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.75, toneMapped: false }); T.ink = new THREE.Line(T.inkGeo, T.inkMat); T.ink.frustumCulled = false; scene.add(T.ink);
+  // Frontière de l’espace de travail : un arc qui pulse là où l'outil s'en approche
+  T.pulseMat = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, toneMapped: false });
+  T.pulse = new THREE.Group(); T.pulseArc = new THREE.Mesh(new THREE.TorusGeometry(1, 0.013, 6, 28, 0.5), T.pulseMat); T.pulseArc.renderOrder = 12; T.pulse.add(T.pulseArc); T.pulse.visible = false; scene.add(T.pulse);
+  T.pm = new THREE.Matrix4(); T.pa = V3(); T.pb = V3(); T.pc = V3();
+  // Pilotage en vitesse : vitesse commandée de l'outil (orange) et vitesse obtenue (encre), au bout de l'outil
+  T.jogA = [0, 1].map(() => { const a = new THREE.ArrowHelper(V3(1, 0, 0), V3(), 100, 0xffffff, 22, 13); a.traverse(o => { if (o.material) Object.assign(o.material, { depthTest: false, transparent: true, toneMapped: false }); o.renderOrder = 22; }); a.visible = false; scene.add(a); return a; });
+  T.trMat = { J: new THREE.MeshBasicMaterial({ toneMapped: false }), L: new THREE.MeshBasicMaterial({ toneMapped: false }), C: new THREE.MeshBasicMaterial({ toneMapped: false }), P: new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.75 }), bad: new THREE.MeshBasicMaterial({ toneMapped: false }) };
+  // Programme : billes des points et pointillé qui les relie ; ateliers : marques violettes des places à remplir ; cordon de colle
+  T.prgMat = new THREE.MeshBasicMaterial({ toneMapped: false }); T.prgLine = new THREE.LineDashedMaterial({ dashSize: 10, gapSize: 7, transparent: true, opacity: 0.8, toneMapped: false });
+  T.wkLine = new THREE.LineBasicMaterial({ toneMapped: false }); T.wkLineD = new THREE.LineDashedMaterial({ dashSize: 9, gapSize: 6, toneMapped: false });
+  T.beadMax = 5000; T.bead = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 6), new THREE.MeshStandardMaterial({ color: col('#E8A93A'), roughness: 0.3, metalness: 0 }), T.beadMax); T.bead.count = 0; T.bead.frustumCulled = false; T.bead.visible = false; scene.add(T.bead);
+  applyTheme(); new ResizeObserver(resize3D).observe(host); resize3D();
+  decorStart();                                             // usine réelle : lumière HDRI, fond photo, matières photo (asynchrone)
+}
+function applyTheme() {
+  if (!T.ok) return;
+  const q = col(tok('--q')), x = col(tok('--x')), bad = col(tok('--bad'));
+  T.colQ = q; T.colX = x; T.colBad = bad;
+  ROBOTS.forEach(R => { if (R.gridMat.map) R.gridMat.map.dispose(); R.gridMat.map = gridTexture(CELL[R.id]); R.gridMat.needsUpdate = true; });
+  (T.surf || []).forEach(s => s.m.color.copy(theme === 'dark' ? s.night : s.day));
+  T.pieceBand.color.copy(col(tok('--goal')));
+  T.goalMat.color.copy(col(tok('--goal'))); T.inkMat.color.copy(x); T.missMat.color.copy(bad); T.pjMat.color.copy(x);
+  T.skBone.color.copy(col(tok('--ink'))); T.skJoint.color.copy(q); T.skAxis.color.copy(q);
+  const c1 = col(tok('--c1')), c2 = col(tok('--c2')); T.skC1.color.copy(c1); T.skC2.color.copy(c2); T.cMat[0].color.copy(c1); T.cMat[1].color.copy(c2); T.ellMat.color.copy(x);
+  T.trMat.J.color.copy(q); T.trMat.L.color.copy(x); T.trMat.C.color.copy(x); T.trMat.P.color.copy(col(tok('--mute'))); T.trMat.bad.color.copy(bad); T.ghostMat.color.copy(q);
+  T.prgMat.color.copy(col(tok('--ink'))); T.prgLine.color.copy(col(tok('--ink'))); T.wkLine.color.copy(col(tok('--goal'))); T.wkLineD.color.copy(col(tok('--goal')));
+  T.inner.motor.color.copy(q); T.pulseMat.color.copy(x); T.wMat.color.copy(col(tok('--goal'))); T.rangeMat.color.copy(col(tok('--mute'))); T.stopMat.color.copy(col(tok('--mute')));
+  ROBOTS.forEach(R => { themeKit(R); if (R.ws) R.ws.userData.recolor(); });
+  T.jogA[0].setColor(x); T.jogA[1].setColor(col(tok('--ink')));
+  if (T.scene && T.scene.fog) T.scene.fog.color.copy(col(tok('--bg')));
+  if (T.decorL0 && T.decorL0.fog) T.decorL0.fog.color.copy(col(tok('--bg'))); decorTheme();
+}
+function resize3D() {
+  if (!T.ok) return;
+  const host = $('stage'), w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
+  T.qs.pixelRatio = qualityNow().pixelRatio;   // « ultra » dépend de la largeur de la scène
+  if (T.renderer.getPixelRatio() !== pxRatio()) T.renderer.setPixelRatio(pxRatio());
+  T.renderer.setSize(w, h, false); T.camera.aspect = w / h;
+  T.camera.clearViewOffset();   // la scène a sa propre zone, rien ne la recouvre : le robot reste centré
+  T.camera.updateProjectionMatrix(); T.w = w; T.h = h;
+}
+function rebuildTraces(R) {
+  if (!T.ok) return;
+  R.trGroup.children.forEach(c => c.geometry.dispose()); R.trGroup.clear();
+  for (const t of R.traces) {
+    t.mesh = t.failMesh = null;
+    if (t.len > 1 && t.pts.length > 1) { t.segs = t.pts.length - 1; t.mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(t.pts.map(p => V3(p[0], p[1], p[2] + (R.floorTool ? 2 : 0))), false, 'centripetal'), t.segs, t.kind === 'P' ? 2 : 3.5, 8, false), T.trMat[t.kind]); R.trGroup.add(t.mesh); }
+    if (t.fail) { t.failMesh = at(new THREE.Mesh(new THREE.SphereGeometry(13, 16, 12), T.trMat.bad), ...t.pts[t.pts.length - 1]); R.trGroup.add(t.failMesh); }
+  }
+}
+function clearInk() { if (T.ok) { T.inkN = 0; T.inkGeo.setDrawRange(0, 0); } }
+// ---------- Espace de travail ----------
+// 2R : feuille colorée par |det J|. SCARA : volume extrudé sur la course de d₃.
+// 6 axes et Delta : volumes « en verre » (presque transparents de face, plus denses sur la silhouette), lignes de niveau, coupes nettes et cotées.
+const WS_NOTE = {
+  r2: 'Trait plein : bras tendu. Pointillé : limite d’un bras replié à fond, que la butée de θ₂ empêche d’atteindre.',
+  r3: 'Couleur : part des orientations φ du dernier segment possibles en ce point, butées comprises. Pointillé : zone de dextérité, où le stylo peut arriver sous tous les angles.',
+  scara: 'Le volume est l’espace de travail du plan (q₁, q₂), étirée sur la course de d₃. Trait plein : bras tendu ; pointillé : bras replié sans butée. Le trou central et la part manquante à l’arrière viennent des butées.',
+  r6: 'Chaque point est une pose tirée au hasard, les 6 angles dans leurs butées, placée par le MGD. Pointillé : la portée à hauteur d’épaule. Curseur Z : coupe horizontale.',
+  delta: 'Un point tous les 15 mm, testé un par un : MGI des trois bras, butées, puis contacts entre pièces (tous les 30 mm). Le haut est limité par la butée basse et les collisions, le bas s’arrondit quand les avant-bras se tendent.',
+};
+function gridContours(grid, nx, ny, thr = 0.5) {
+  const val = (i, j) => (i >= 0 && j >= 0 && i < nx && j < ny) ? grid[j * nx + i] : 0, segs = [];
+  const tt = (u, v) => Math.min(1, Math.max(0, (thr - u) / ((v - u) || 1e-9)));
+  const tbl = { 1: [['L', 'T']], 2: [['T', 'R']], 3: [['L', 'R']], 4: [['R', 'B']], 5: [['L', 'T'], ['R', 'B']], 6: [['T', 'B']], 7: [['L', 'B']], 8: [['B', 'L']], 9: [['B', 'T']], 10: [['T', 'R'], ['B', 'L']], 11: [['B', 'R']], 12: [['R', 'L']], 13: [['R', 'T']], 14: [['T', 'L']] };
+  for (let j = -1; j < ny; j++) for (let i = -1; i < nx; i++) {
+    const A = val(i, j), B = val(i + 1, j), C = val(i + 1, j + 1), D = val(i, j + 1), k = (A > thr) | (B > thr) << 1 | (C > thr) << 2 | (D > thr) << 3;
+    if (k === 0 || k === 15) continue;
+    const P = { T: [i + tt(A, B), j], R: [i + 1, j + tt(B, C)], B: [i + tt(D, C), j + 1], L: [i, j + tt(A, D)] };
+    tbl[k].forEach(([u, v]) => segs.push([P[u], P[v]]));
+  }
+  const key = p => p[0].toFixed(4) + ',' + p[1].toFixed(4), adj = new Map();
+  segs.forEach((sg, n) => sg.forEach(p => { const k = key(p); if (!adj.has(k)) adj.set(k, []); adj.get(k).push(n); }));
+  const used = new Uint8Array(segs.length), loops = [];
+  for (let n0 = 0; n0 < segs.length; n0++) {
+    if (used[n0]) continue;
+    used[n0] = 1; const loop = [segs[n0][0], segs[n0][1]]; let cp = segs[n0][1];
+    for (;;) { const nxt = (adj.get(key(cp)) || []).find(m => !used[m]); if (nxt === undefined) break; used[nxt] = 1; const sg = segs[nxt]; cp = key(sg[0]) === key(cp) ? sg[1] : sg[0]; loop.push(cp); }
+    loop.pop(); if (loop.length > 8) loops.push(loop);
+  }
+  return loops;
+}
+function blurGrid(g, nx, ny, passes = 2) {
+  let srcG = Float32Array.from(g);
+  for (let p = 0; p < passes; p++) {
+    const dstG = new Float32Array(nx * ny);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let sm = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const x = i + di, y = j + dj; if (x >= 0 && y >= 0 && x < nx && y < ny) sm += srcG[y * nx + x]; } dstG[j * nx + i] = sm / 9; }
+    srcG = dstG;
+  }
+  return srcG;
+}
+function chaikin(pts, it = 2) { for (let k = 0; k < it; k++) { const out = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; out.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } pts = out; } return pts; }
+const loopArea = pts => pts.reduce((sm, p, i) => { const q = pts[(i + 1) % pts.length]; return sm + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+// Flou 3×3×3 (moyenne) d'un champ sur une grille nx×ny×nz, en trois passes séparées (x, puis y, puis z)
+function blur3(f, nx, ny, nz) {
+  const st = [1, nx, nx * ny], dims = [nx, ny, nz]; let a = f;
+  for (let ax = 0; ax < 3; ax++) {
+    const b = new Float32Array(a.length), s = st[ax], n = dims[ax];
+    for (let k = 0, p = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, p++) {
+      const c = ax === 0 ? i : ax === 1 ? j : k; let sm = a[p], w = 1;
+      if (c > 0) { sm += a[p - s]; w++; } if (c < n - 1) { sm += a[p + s]; w++; }
+      b[p] = sm / w;
+    }
+    a = b;
+  }
+  return a;
+}
+// Surface d'un champ scalaire (« surface nets ») : un sommet par cube que l'isosurface traverse (moyenne des points de passage sur ses arêtes),
+// un quadrilatère par arête de la grille qui traverse la surface, orienté vers l'extérieur. X, Y, Z : indice (éventuellement fractionnaire) → mm.
+function wsNets(f, nx, ny, nz, iso, X, Y, Z) {
+  const id = (i, j, k) => i + nx * (j + ny * k), cx = nx - 1, cy = ny - 1, cid = (i, j, k) => i + cx * (j + cy * k);
+  const vmap = new Int32Array(cx * cy * (nz - 1)).fill(-1), pos = [], idx = [], v = new Float32Array(8);
+  const CO = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]], ED = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++) {
+    let m = 0; for (let c = 0; c < 8; c++) { v[c] = f[id(i + CO[c][0], j + CO[c][1], k + CO[c][2])]; if (v[c] > iso) m |= 1 << c; }
+    if (m === 0 || m === 255) continue;
+    let sx = 0, sy = 0, sz = 0, s = 0;
+    for (const [a, b] of ED) {
+      if ((v[a] > iso) === (v[b] > iso)) continue;
+      const t = (iso - v[a]) / (v[b] - v[a]), A = CO[a], B = CO[b];
+      sx += A[0] + t * (B[0] - A[0]); sy += A[1] + t * (B[1] - A[1]); sz += A[2] + t * (B[2] - A[2]); s++;
+    }
+    vmap[cid(i, j, k)] = pos.length / 3; pos.push(X(i + sx / s), Y(j + sy / s), Z(k + sz / s));
+  }
+  const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d); };
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {          // arêtes selon x
+    const in0 = f[id(i, j, k)] > iso; if (in0 === (f[id(i + 1, j, k)] > iso)) continue;
+    quad(vmap[cid(i, j - 1, k - 1)], vmap[cid(i, j, k - 1)], vmap[cid(i, j, k)], vmap[cid(i, j - 1, k)], !in0);
+  }
+  for (let k = 1; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {          // arêtes selon y
+    const in0 = f[id(i, j, k)] > iso; if (in0 === (f[id(i, j + 1, k)] > iso)) continue;
+    quad(vmap[cid(i - 1, j, k - 1)], vmap[cid(i - 1, j, k)], vmap[cid(i, j, k)], vmap[cid(i, j, k - 1)], !in0);
+  }
+  for (let k = 0; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {          // arêtes selon z
+    const in0 = f[id(i, j, k)] > iso; if (in0 === (f[id(i, j, k + 1)] > iso)) continue;
+    quad(vmap[cid(i - 1, j - 1, k)], vmap[cid(i, j - 1, k)], vmap[cid(i, j, k)], vmap[cid(i - 1, j, k)], !in0);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  // Lissage de Taubin (6 passes, alternativement +0,5 et −0,53) : efface les marches de la grille sans rétrécir le volume
+  const P = g.attributes.position.array, n = P.length / 3, nb = Array.from({ length: n }, () => new Set());
+  for (let t = 0; t < idx.length; t += 3) for (let e = 0; e < 3; e++) { const a = idx[t + e], b = idx[t + (e + 1) % 3]; nb[a].add(b); nb[b].add(a); }
+  for (let r = 0; r < 6; r++) {
+    const Q = Float32Array.from(P), f = r & 1 ? -0.53 : 0.5;
+    for (let w = 0; w < n; w++) { const c = nb[w].size; if (!c) continue; let sx = 0, sy = 0, sz = 0; for (const u of nb[w]) { sx += Q[3 * u]; sy += Q[3 * u + 1]; sz += Q[3 * u + 2]; } P[3 * w] += f * (sx / c - Q[3 * w]); P[3 * w + 1] += f * (sy / c - Q[3 * w + 1]); P[3 * w + 2] += f * (sz / c - Q[3 * w + 2]); }
+  }
+  g.computeVertexNormals(); return g;
+}
+// Valeurs d'une grille prolongées hors du masque M (moyenne des voisins déjà connus, passes successives) : une ligne de niveau ne longe alors plus le bord de la zone
+function wsExtend(K, M, nx, ny, passes = 6) {
+  let v = Float32Array.from(K), m = Uint8Array.from(M);
+  for (let p = 0; p < passes; p++) {
+    const v2 = Float32Array.from(v), m2 = Uint8Array.from(m);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const n = i + nx * j; if (m[n]) continue; let s = 0, w = 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const x = i + di, y = j + dj; if (x >= 0 && y >= 0 && x < nx && y < ny && m[x + nx * y]) { s += v[x + nx * y]; w++; } }
+      if (w) { v2[n] = s / w; m2[n] = 1; }
+    }
+    v = v2; m = m2;
+  }
+  return v;
+}
+// Couleur d'un matériau de la zone, lue dans le thème : 'x' (orange, l'outil), 'bad' (rouge), 'ink' (encre)
+// Point rond (bord adouci) pour les nuages de points de l'espace de travail : une seule texture, partagée
+let _wsDot = null;
+function wsDot() {
+  if (_wsDot) return _wsDot;
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 31);
+  gr.addColorStop(0, '#fff'); gr.addColorStop(0.7, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  return _wsDot = new THREE.CanvasTexture(c);
+}
+const wsPts = (tint, o, size, key) => tint(new THREE.PointsMaterial({ size, map: wsDot(), alphaTest: 0.35, transparent: true, opacity: o, depthWrite: false, toneMapped: false }), key);
+function wsPaint(m, key) { const c = key === 'bad' ? T.colBad : key === 'ink' ? col(tok('--ink')) : T.colX; (m.uniforms ? m.uniforms.color.value : m.color).copy(c); }
+// Verre : presque transparent de face, plus dense sur la silhouette (effet de Fresnel). On lit la forme d'un volume sans qu'il cache le robot.
+// base : opacité de face ; rim : opacité ajoutée sur la silhouette ; uniforms.fade : fondu d'apparition (0 à 1).
+function wsGlass(base, rim, pw = 2.2) {
+  return new THREE.ShaderMaterial({
+    uniforms: { color: { value: new THREE.Color() }, base: { value: base }, rim: { value: rim }, pw: { value: pw }, fade: { value: 1 } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 color; uniform float base, rim, pw, fade; varying vec3 vN; varying vec3 vV; void main() { vec3 n = normalize(vN); float f = 1.0 - abs(dot(n, normalize(vV))); gl_FragColor = linearToOutputTexel(vec4(color * (0.9 + 0.1 * abs(n.y)), (base + rim * pow(f, pw)) * fade)); }',
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  });
+}
+// Traits regroupés en un seul objet : add(a, b) ajoute le segment [a, b], poly(points, fermé) une ligne brisée ; mesh(ordre) rend l'objet à poser dans la scène
+function wsSegs(mat) {
+  const p = [];
+  return { mat, add(a, b) { p.push(a[0], a[1], a[2], b[0], b[1], b[2]); },
+    poly(pts, closed) { for (let i = 0; i + 1 < pts.length + (closed ? 1 : 0); i++) this.add(pts[i], pts[(i + 1) % pts.length]); },
+    mesh(ro = 5) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const m = new THREE.LineSegments(g, mat); if (mat.isLineDashedMaterial) m.computeLineDistances(); m.renderOrder = ro; m.frustumCulled = false; return m; } };
+}
+// Arc de cercle d'axe Z, de rayon r à la hauteur z, de a0 à a1 (degrés), un point tous les 3° au plus
+function wsArc(r, z, a0, a1) { const n = Math.max(2, Math.ceil((a1 - a0) / 3)), pts = []; for (let k = 0; k <= n; k++) { const a = (a0 + (a1 - a0) * k / n) * DEG; pts.push([r * Math.cos(a), r * Math.sin(a), z]); } return pts; }
+// Rayons où des contours (r, z) coupent l'horizontale z, triés : entre le 1er et le 2e, le 3e et le 4e…, on est dans la zone
+function wsCross(loops, z) { const rs = []; for (const l of loops) for (let i = 0; i < l.length; i++) { const p = l[i], q = l[(i + 1) % l.length]; if ((p[1] <= z) !== (q[1] <= z)) rs.push(p[0] + (q[0] - p[0]) * (z - p[1]) / (q[1] - p[1])); } return rs.sort((a, b) => a - b); }
+// Contours → formes pleines avec leurs trous : un contour contenu dans un nombre impair d'autres est un trou du plus petit d'entre eux. map : [r, z] → [x, y] de la forme.
+function wsShapes(loops, map) {
+  const inside = (p, l) => { let c = false; for (let i = 0, j = l.length - 1; i < l.length; j = i++) { const a = l[i], b = l[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const vec = l => l.map(p => new THREE.Vector2(...map(p))), sorted = loops.slice().sort((a, b) => Math.abs(loopArea(b)) - Math.abs(loopArea(a))), shapes = [];
+  sorted.forEach((l, k) => {
+    const hosts = sorted.slice(0, k).filter(o => inside(l[0], o));
+    if (hosts.length % 2) { const h = shapes.find(s => s.l === hosts[hosts.length - 1]); if (h) h.s.holes.push(new THREE.Path(vec(l))); }
+    else shapes.push({ l, s: new THREE.Shape(vec(l)) });
+  });
+  return shapes.map(s => s.s);
+}
+// Fondu d'un groupe de matériaux : opacité de départ × c
+function wsFade(mats, c) { mats.forEach(m => { if (m.userData.o0 === undefined) m.userData.o0 = m.opacity; m.opacity = m.userData.o0 * c; }); }
+// Cercles limites d'un bras plan, tracés et cotés à la hauteur z : r = L1 + L2 (bras tendu) et r = |L1 − L2| (bras replié, limite théorique sans butée)
+function wsRings(R, z, tint, tag) {
+  const rings = new THREE.Group(), rOut = R.L1 + R.L2, rIn = Math.abs(R.L1 - R.L2);
+  const circle = (r, dashed) => {
+    const pts = []; for (let k = 0; k <= 128; k++) pts.push(V3(r * Math.cos(k / 64 * Math.PI), r * Math.sin(k / 64 * Math.PI), z));
+    const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), tint(dashed ? new THREE.LineDashedMaterial({ dashSize: 9, gapSize: 7, toneMapped: false }) : new THREE.LineBasicMaterial({ toneMapped: false })));
+    if (dashed) l.computeLineDistances(); rings.add(l);
+  };
+  const lab = (r, ang, html) => { const o = at(new THREE.Object3D(), r * Math.cos(ang), r * Math.sin(ang), z); rings.add(o); tag(html, o); };
+  circle(rOut); circle(rIn, true);
+  lab(rOut, 2.15, `r = L<sub>1</sub> + L<sub>2</sub> = ${rOut} mm`); lab(rIn, -0.6, `r = |L<sub>1</sub> − L<sub>2</sub>| = ${rIn} mm`);
+  return rings;
+}
+// Bras plan (2R) : feuille colorée par |det J| = L1·L2·|sin q2|, pâle près des singularités.
+// Elle est construite dans l'espace des angles (q1 en colonnes, q2 en lignes) : pendant le balayage, on voit l'arc décrit
+// par q2 (le second segment tourne seul), puis cet arc entraîné autour de la base par q1. La forme vient de là.
+function wsSheet(R, tint, tag) {
+  const J1 = R.joints[0], J2 = R.joints[1], n1 = 136, n2 = 100, nv = (n1 + 1) * (n2 + 1), pos = new Float32Array(nv * 3), colr = new Float32Array(nv * 3), idx = [], gen = [];
+  const lo = col('#FBEADF'), cc = new THREE.Color();
+  for (let i = 0; i <= n1; i++) for (let j = 0; j <= n2; j++) {
+    const a = (J1.min + (J1.max - J1.min) * i / n1) * DEG, q2 = (J2.min + (J2.max - J2.min) * j / n2) * DEG, k = (i * (n2 + 1) + j) * 3;
+    const x = R.L1 * Math.cos(a) + R.L2 * Math.cos(a + q2), y = R.L1 * Math.sin(a) + R.L2 * Math.sin(a + q2);
+    pos[k] = x; pos[k + 1] = y; cc.copy(lo).lerp(T.colX, Math.abs(Math.sin(q2))); colr[k] = cc.r; colr[k + 1] = cc.g; colr[k + 2] = cc.b;
+    if (i === 0) gen.push(V3(x, y, 0.8));
+  }
+  for (let i = 0; i < n1; i++) for (let j = 0; j < n2; j++) { const a = i * (n2 + 1) + j, b = a + n2 + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(colr, 3)); g.setIndex(idx);
+  // Pochoir : un pixel n'est peint qu'une fois, même là où les postures « coude droit » et « coude gauche » se recouvrent
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.68, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+    stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+  const grp = new THREE.Group(), sheet = new THREE.Mesh(g, mat), line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(gen), tint(new THREE.LineBasicMaterial({ toneMapped: false })));
+  sheet.renderOrder = 4; line.renderOrder = 5;
+  const rings = wsRings(R, 1, tint, tag);
+  grp.add(sheet, line, rings);
+  return { grp, sweep(a, b, done) {
+    line.visible = !done; line.geometry.setDrawRange(0, 1 + Math.floor(a * n2)); line.rotation.z = b * (J1.max - J1.min) * DEG;
+    g.setDrawRange(0, Math.floor(b * n1) * n2 * 6); rings.visible = done;
+  } };
+}
+// Frontière d'un bras plan (2R, SCARA) : rayon (bras tendu, ou replié au maximum des butées) dont l'outil approche à moins de 20 mm, et placement de l'arc ; 0 sinon
+function wsNearPlanar(R, F) {
+  const tip = F.tip, r = Math.hypot(tip[0], tip[1]), fold = Math.max(Math.abs(R.joints[1].min), Math.abs(R.joints[1].max)) * DEG, rOut = R.L1 + R.L2, rIn = Math.sqrt(R.L1 * R.L1 + R.L2 * R.L2 + 2 * R.L1 * R.L2 * Math.cos(fold));
+  const rb = rOut - r < 20 ? rOut : r - rIn < 20 ? rIn : 0;
+  if (rb) { T.pulse.quaternion.identity(); T.pulse.position.set(0, 0, R.floorTool ? 1.6 : tip[2]); T.pulseArc.rotation.z = Math.atan2(tip[1], tip[0]) - 0.25; }
+  return rb;
+}
+// Espace de travail de chaque robot, appelée par buildWS : WS[id](R, g, outils). Elle remplit le groupe g et fixe g.userData.sweep (balayage),
+// et facultativement section / inCut / zone (plan de coupe), near(F) (frontière qui pulse : renvoie le rayon, ou 0),
+// work(ms) (calcul découpé en tranches, appelé à chaque image jusqu'à done), repaint (après un changement de thème) et dispose (textures).
+// Outils : ph (phase du balayage), tint (matériau → couleur du thème), vol, edge, flat, line, glass (matériaux), tag (cote HTML). Un robot sans entrée n'a pas de zone.
+const WS = {
+  r2(R, g, { ph, tint, tag }) {
+    const U = g.userData;
+    const S = wsSheet(R, tint, tag); S.grp.position.z = 0.9; g.add(S.grp);
+    U.sweep = p => S.sweep(ph(p, 0, 0.3), ph(p, 0.3, 1), p >= 1);
+    U.near = F => wsNearPlanar(R, F);
+  },
+  // 3R : en chaque point de la feuille, quelle part des orientations φ du dernier segment est possible (butées comprises) ?
+  // Pâle : le stylo n'y arrive que sous quelques angles. Orange vif : sous tous les angles (zone de dextérité). Calcul : 72 valeurs de φ × 2 coudes, MGI fermé.
+  r3(R, g, { ph, line, tag }) {
+    const U = g.userData, cell = 6, h = R.L1 + R.L2 + R.L3 + 12, nx = Math.ceil(2 * h / cell) + 1, NPHI = 72, F = new Float32Array(nx * nx), X = i => -h + i * cell;
+    for (let j = 0; j < nx; j++) for (let i = 0; i < nx; i++) {
+      const x = X(i), y = X(j); if (Math.hypot(x, y) > R.L1 + R.L2 + R.L3 + 1) continue;
+      let c = 0; for (let k = 0; k < NPHI; k++) if (R.ikPhi(x, y, k * 360 / NPHI - 180, 1) || R.ikPhi(x, y, k * 360 / NPHI - 180, -1)) c++;
+      F[i + nx * j] = c / NPHI;
+    }
+    const data = new Uint8Array(nx * nx * 4), tex = new THREE.DataTexture(data, nx, nx, THREE.RGBAFormat); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.encoding = THREE.sRGBEncoding;
+    const rgb = v => { const c = new THREE.Color(tok(v)); return [c.r * 255, c.g * 255, c.b * 255]; };
+    const paint = () => {
+      const hi = rgb('--x'), card = rgb('--card'), lo = card.map((v, k) => v + (hi[k] - v) * 0.12);
+      for (let p = 0; p < nx * nx; p++) { const f = F[p], o = 4 * p, t = Math.pow(f, 0.8); for (let k = 0; k < 3; k++) data[o + k] = lo[k] + (hi[k] - lo[k]) * t; data[o + 3] = f > 0 ? 175 : 0; }
+      tex.needsUpdate = true;
+    };
+    paint();
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(nx * cell, nx * cell), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    sheet.position.z = 0.8; sheet.renderOrder = 4; g.add(sheet);
+    const toW = ([gi, gj]) => [X(0) + gi * cell, X(0) + gj * cell, 1.2], eR = wsSegs(line(0.9)), eD = wsSegs(line(0.9, 'ink', [9, 7]));
+    gridContours(blurGrid(F.map(v => v > 0 ? 1 : 0), nx, nx, 1), nx, nx).forEach(l => eR.poly(chaikin(l, 2).map(toW), true));
+    gridContours(blurGrid(F.map(v => v > 0.999 ? 1 : 0), nx, nx, 1), nx, nx).forEach(l => eD.poly(chaikin(l, 2).map(toW), true));
+    const lines = new THREE.Group(); lines.add(eR.mesh(5), eD.mesh(5)); g.add(lines);
+    const rOut = R.L1 + R.L2 + R.L3, o1 = at(new THREE.Object3D(), rOut * Math.cos(2.2), rOut * Math.sin(2.2), 1.2); lines.add(o1);
+    tag(`r = L<sub>1</sub> + L<sub>2</sub> + L<sub>3</sub> = ${rOut} mm`, o1);
+    U.repaint = paint; U.dispose = () => tex.dispose();
+    U.sweep = p => { const c = ph(p, 0, 1); sheet.material.opacity = c; sheet.visible = c > 0; wsFade([eR.mat, eD.mat], c); lines.visible = p >= 0.3; };
+  },
+  scara(R, g, { ph, vol, edge, tint, tag }) {
+    const U = g.userData;
+    // Le volume : l’espace de travail du plan (q1, q2), étirée sur la course de d3. Les cercles limites et leurs cotes sont posés sur sa face du haut.
+    const zLo = R.Z0 - R.joints[2].max, zHi = R.Z0 - R.joints[2].min, volG = at(new THREE.Group(), 0, 0, zLo); g.add(volG);
+    const cell = 6, x0 = -480, nx = 161, ny = 161, grid = new Uint8Array(nx * ny);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const X = x0 + i * cell, Y = x0 + j * cell; if (Math.hypot(X, Y) > R.L1 + R.L2 + 1) continue;
+      if (solveIK(R, [X, Y, 200, 0], { arm: 1 }, [0, 0, 100, 0]).q || solveIK(R, [X, Y, 200, 0], { arm: -1 }, [0, 0, 100, 0]).q) grid[j * nx + i] = 1;
+    }
+    const loops = gridContours(blurGrid(grid, nx, ny, 1), nx, ny).map(l => chaikin(l, 1).map(([gx, gy]) => [x0 + gx * cell, x0 + gy * cell]));
+    if (loops.length) {
+      loops.sort((p, q) => Math.abs(loopArea(q)) - Math.abs(loopArea(p)));
+      const shape = new THREE.Shape(loops[0].map(p => new THREE.Vector2(p[0], p[1])));
+      loops.slice(1).forEach(l => shape.holes.push(new THREE.Path(l.map(p => new THREE.Vector2(p[0], p[1])))));
+      volG.add(new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: zHi - zLo, bevelEnabled: false, curveSegments: 1 }), vol(0.09)));
+      loops.forEach(l => [0, zHi - zLo].forEach(z => volG.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(l.map(p => V3(p[0], p[1], z))), edge(0.6)))));
+    }
+    const rings = wsRings(R, zHi - zLo + 1, tint, tag); volG.add(rings);
+    U.sweep = p => { const c = ph(p, 0, 1); volG.visible = c > 0; volG.scale.z = Math.max(0.001, c); rings.visible = p >= 1; };
+    U.near = F => wsNearPlanar(R, F);
+  },
+  r6(R, g, { ph, tint, flat, line, glass, tag }) {
+    const U = g.userData;
+    // 1) Centre du poignet dans le plan vertical du bras, devant (F) et derrière (B) l'axe 1
+    const cell = 10, nr = 80, nz = 120, rc = Math.round(R.D6 / cell), Fw = new Uint8Array(nr * nz), Bw = new Uint8Array(nr * nz), J1 = R.joints[0], J2 = R.joints[1], J3 = R.joints[2];
+    for (let a2 = J2.min; a2 <= J2.max; a2 += 0.5) for (let a3 = J3.min; a3 <= J3.max; a3 += 0.5) {
+      const q2 = a2 * DEG, q3 = a3 * DEG, r = R.A2 * Math.sin(q2) + R.A3 * Math.cos(q2 + q3), z = R.D1 + R.A2 * Math.cos(q2) - R.A3 * Math.sin(q2 + q3), i = Math.round(Math.abs(r) / cell), j = Math.round(z / cell);
+      if (i < nr && j >= 0 && j < nz) (r >= 0 ? Fw : Bw)[j * nr + i] = 1;
+    }
+    // 2) Outil = poignet + D6 dans une direction quelconque. Atteignable : un poignet à moins de D6. Dextérité : tous.
+    const disk = []; for (let dj = -rc; dj <= rc; dj++) for (let di = -rc; di <= rc; di++) if (di * di + dj * dj <= rc * rc) disk.push([di, dj]);
+    const body = (i, j) => i * cell < 105 && j * cell < R.D1 + 60;
+    const side = (own, other) => {
+      const reach = new Uint8Array(nr * nz), dext = new Uint8Array(nr * nz);
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nr; i++) {
+        if (body(i, j)) continue;
+        let any = false, all = true;
+        for (const [di, dj] of disk) { const ii = i + di, jj = j + dj, sg = ii >= 0 ? own : other, k = Math.abs(ii), w = k < nr && jj >= 0 && jj < nz ? sg[jj * nr + k] : 0; if (w) any = true; else all = false; if (any && !all) break; }
+        if (any) reach[j * nr + i] = 1; if (all) dext[j * nr + i] = 1;
+      }
+      return { reach, dext };
+    };
+    const SF = side(Fw, Bw), SB = side(Bw, Fw), or = (p, q) => p.map((v, k) => v | q[k]), rU = or(SF.reach, SB.reach), dU = or(SF.dext, SB.dext);
+    // Contours lissés (8 passes d'une moyenne 1-2-1, les points posés sur l'axe y restent) : sans cela, les marches de la grille de 10 mm font onduler le verre
+    const smooth = l => { for (let k = 0; k < 8; k++) l = l.map((p, i) => { if (p[0] <= 0) return p; const a = l[(i + l.length - 1) % l.length], b = l[(i + 1) % l.length]; return [Math.max(0, (a[0] + 2 * p[0] + b[0]) / 4), (a[1] + 2 * p[1] + b[1]) / 4]; }); return l; };
+    const toLoops = (grid, blur) => gridContours(blurGrid(grid, nr, nz, blur), nr, nz).map(l => smooth(chaikin(l, 1).map(([gi, gj]) => [Math.max(0, gi * cell), Math.max(0, gj * cell)])));
+    const Ul = toLoops(rU, 2), LF = toLoops(SF.reach, 2), LB = toLoops(SB.reach, 2), DU = toLoops(dU, 1), DF = toLoops(SF.dext, 1), DB = toLoops(SB.dext, 1);
+    // 3) Secteurs d'azimut [contours atteignables, contours de dextérité, début, fin (°)] : devant seulement, derrière seulement, ou les deux, selon les butées de l'axe 1
+    const lim = 180 - J1.max, sectors = [[Ul, DU, lim, J1.max], [Ul, DU, J1.min, -lim], [LF, DF, -lim, lim], [LB, DB, J1.max, 360 + J1.min]].filter(s => s[3] - s[2] > 0.01);
+    // 4) Nuage de points (méthode de Monte-Carlo) : des poses tirées au hasard, les 6 angles dans leurs butées ; le MGD place l'outil.
+    //    Le nuage dessine le volume sans aucune surface calculée. Points clairs : atteignable ; points denses : zone de dextérité.
+    const zoneOf = (x, y, z) => { const i = Math.round(Math.hypot(x, y) / cell), j = Math.round(z / cell); return i < nr && j >= 0 && j < nz ? (dU[j * nr + i] ? 2 : rU[j * nr + i] ? 1 : 0) : 0; };
+    const pa = [], pd = [], q = R.joints.map(() => 0);
+    for (let n = 0; n < 40000; n++) {
+      R.joints.forEach((J, k) => { q[k] = J.min + Math.random() * (J.max - J.min); });
+      const F = R.fk(q); if (!F || F.err) continue; const t = F.tip, z = zoneOf(t[0], t[1], t[2]); if (z) (z === 2 ? pd : pa).push(t[0], t[1], t[2]);
+    }
+    const cloud = (arr, mat) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); const p = new THREE.Points(geo, mat); p.frustumCulled = false; p.renderOrder = 4; g.add(p); return p; };
+    const cA = cloud(pa, wsPts(tint, 0.5, 10)), cD = cloud(pd, wsPts(tint, 1, 11)), nA = pa.length / 3, nD = pd.length / 3;
+    const cutG = new THREE.Group();
+    // Cotes : portée à hauteur d'épaule (A2 + A3 + D6), hauteur maximale (D1 + A2 + A3 + D6)
+    const pts = LF.flat(), dim = wsSegs(line(0.7, 'ink', [8, 6])), rev = wsSegs(line(0.55, 'x', [10, 8]));
+    if (pts.length) {
+      const zMax = Math.max(...pts.map(p => p[1])), near = pts.filter(p => Math.abs(p[1] - R.D1) < 40), rMax = near.length ? Math.max(...near.map(p => p[0])) : 0;
+      dim.add([0, 0, R.D1], [rMax, 0, R.D1]); [0, rMax].forEach(r => dim.add([r, 0, R.D1 - 18], [r, 0, R.D1 + 18]));
+      const o1 = at(new THREE.Object3D(), rMax * 0.55, 0, R.D1), o2 = at(new THREE.Object3D(), 0, 0, zMax); cutG.add(o1, o2);
+      sectors.forEach(([, , a0, a1]) => rev.poly(wsArc(rMax, R.D1, a0, a1)));   // cercle de portée à hauteur d'épaule : la coupe tourne sur lui
+      tag(`portée A<sub>2</sub> + A<sub>3</sub> + D<sub>6</sub> = ${R.A2 + R.A3 + R.D6} mm`, o1); tag(`Z max = D<sub>1</sub> + A<sub>2</sub> + A<sub>3</sub> + D<sub>6</sub> = ${frInt(R.D1 + R.A2 + R.A3 + R.D6)} mm`, o2);
+    }
+    cutG.add(dim.mesh(7)); g.add(cutG); U.cut = cutG; const revM = rev.mesh(5); g.add(revM);
+    // 7) Coupe horizontale réglable : à la hauteur Z, une couronne par secteur et par intervalle de rayon (clair = atteignable, dense = dextérité), contours nets
+    const secG = new THREE.Group(), secDyn = new THREE.Group(), sR = flat(0.06), sD = flat(0.14), oR = line(0.85), oD = line(1);
+    const plate = new THREE.Mesh(new THREE.CircleGeometry(780, 96), flat(0.025)), rim = wsSegs(line(0.3)); rim.poly(wsArc(780, 0, 0, 360)); plate.renderOrder = 5;
+    secG.add(plate, rim.mesh(5), secDyn); g.add(secG);
+    U.section = z => {
+      secDyn.children.forEach(o => o.geometry.dispose()); secDyn.clear();
+      const SR = wsSegs(oR), SD = wsSegs(oD); let n = 0;
+      sectors.forEach(([Rl, Dl, a0, a1]) => [[Rl, sR, SR, 0.3], [Dl, sD, SD, 0.9]].forEach(([L, fm, S, dz]) => {
+        const rs = wsCross(L, z);
+        for (let k = 0; k + 1 < rs.length; k += 2) {
+          const r0 = rs[k], r1 = rs[k + 1], m = new THREE.Mesh(new THREE.RingGeometry(Math.max(0.5, r0), r1, Math.max(4, Math.ceil((a1 - a0) / 3)), 1, a0 * DEG, (a1 - a0) * DEG), fm);
+          m.position.z = dz; m.renderOrder = 6; secDyn.add(m); n++;
+          S.poly(wsArc(r1, dz, a0, a1)); if (r0 > 2) S.poly(wsArc(r0, dz, a0, a1));
+        }
+      }));
+      secDyn.add(SR.mesh(7), SD.mesh(7)); secG.position.z = z; U.secN = n;
+    };
+    U.inCut = () => U.secN > 0;
+    // 8) Apparition : les poses s'ajoutent une à une (le nuage se densifie), puis les cotes ; la coupe horizontale à la fin
+    const late = [dim.mat, rev.mat];
+    U.sweep = p => { const c = ph(p, 0, 0.8); cA.geometry.setDrawRange(0, Math.floor(c * nA)); cD.geometry.setDrawRange(0, Math.floor(c * nD)); cutG.visible = revM.visible = p > 0.5; wsFade(late, ph(p, 0.5, 1)); secG.visible = p >= 1; };
+    // Où est ce point ? 0 = hors d'atteinte, 1 = atteignable seulement, 2 = zone de dextérité
+    U.zone = zoneOf;
+    // La limite touchée est celle du centre du poignet, à A2 + A3 de l'épaule (bras tendu)
+    U.near = F => {
+      const w = F.wr, rr = Math.hypot(w[0], w[1]), dz = w[2] - R.D1;
+      if (R.A2 + R.A3 - Math.hypot(rr, dz) < 20 && rr > 1) {
+        T.pa.set(w[0] / rr, w[1] / rr, 0); T.pb.set(0, 0, 1); T.pc.crossVectors(T.pa, T.pb);
+        T.pulse.quaternion.setFromRotationMatrix(T.pm.makeBasis(T.pa, T.pb, T.pc)); T.pulse.position.set(0, 0, R.D1); T.pulseArc.rotation.z = Math.atan2(dz, rr) - 0.25;
+        return R.A2 + R.A3;
+      }
+      return 0;
+    };
+  },
+  // Delta : pas de forme fermée simple, on teste chaque point d'une grille de 15 mm. Le calcul est découpé en tranches (work) et se voit :
+  // un plan de balayage descend couche par couche, et chaque couche de 60 mm laisse sa ligne de niveau. À la fin, le volume en verre (surface nets),
+  // la part rognée par les collisions (rouge), le cylindre utile, et la coupe horizontale colorée par l'indice de conditionnement.
+  delta(R, g, { ph, tint, flat, line, glass, tag }) {
+    const U = g.userData, Rb = R.Rb, Rp = R.Rp, La = R.La, Lb = R.Lb, qMin = R.joints[0].min, qMax = R.joints[0].max, cell = 15, pad = 2;
+    // Grille : la boîte des curseurs X, Y, Z (opsBox), élargie de deux mailles pour que la surface se referme. Nœud (i, j, k) en (X(i), Y(j), Z(k)).
+    const b0 = R.ops.map(o => o.min - pad * cell), [nx, ny, nz] = R.ops.map((o, a) => Math.ceil((o.max + pad * cell - b0[a]) / cell) + 1), N = nx * ny * nz;
+    const X = i => b0[0] + i * cell, Y = j => b0[1] + j * cell, Z = k => b0[2] + k * cell, id = (i, j, k) => i + nx * (j + ny * k), qq = [0, 0, 0];
+    // Le point (x, y, z) est-il atteignable ? MGI de chaque bras (forme fermée, comme ikSteps), butées, puis MGD de contrôle (bonne branche) :
+    // la règle de solveIK, sans les contacts. Range les angles dans qq.
+    const reach = (x, y, z) => {
+      if (z >= 0) return false;
+      for (let i = 0; i < 3; i++) {
+        const u = DELTA_U[i], e = x * u[0] + y * u[1] + Rp - Rb, tau = -x * u[1] + y * u[0], a = -2 * La * e, b = 2 * La * z, c = Lb * Lb - La * La - (e * e + tau * tau + z * z), rr = Math.hypot(a, b);
+        if (!(rr > 0) || c < -rr || c > rr) return false;
+        const th = wrap180((Math.atan2(b, a) + Math.acos(c / rr)) / DEG); if (th < qMin - 1e-6 || th > qMax + 1e-6) return false; qq[i] = th;
+      }
+      const F = R.fk(qq); return !F.err && Math.abs(F.op[0] - x) + Math.abs(F.op[1] - y) + Math.abs(F.op[2] - z) < 1e-3;
+    };
+    // ok : MGI + butées ; hit : contacts, un nœud sur deux dans chaque direction (0 = pas calculé, 1 = posture saine, 2 = deux pièces se touchent)
+    const ok = new Uint8Array(N), cnx = (nx >> 1) + 1, cny = (ny >> 1) + 1, hit = new Uint8Array(cnx * cny * ((nz >> 1) + 1)), cid = (i, j, k) => (i >> 1) + cnx * ((j >> 1) + cny * (k >> 1));
+    // Contact au nœud (i, j, k) : vote des nœuds pairs voisins où il a été calculé
+    const contact = (i, j, k) => {
+      let s = 0, w = 0;
+      for (let c = k - (k & 1); c <= k + (k & 1); c += 2) for (let b = j - (j & 1); b <= j + (j & 1); b += 2) for (let a = i - (i & 1); a <= i + (i & 1); a += 2) {
+        if (a >= nx || b >= ny || c >= nz) continue; const h = hit[cid(a, b, c)]; if (h) { w++; if (h === 2) s++; }
+      }
+      return s * 2 > w;
+    };
+    const cylM = line(0.8, 'ink', [14, 10]), fCyl = flat(0.07, 'ink');
+    // Nuage : un point par nœud testé (décalé au hasard dans sa maille, pour ne pas dessiner une grille), orange s'il est accessible, rouge s'il y a collision
+    const cloud = mat => { const a = new Float32Array(N * 3), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(a, 3)); geo.setDrawRange(0, 0); const p = new THREE.Points(geo, mat); p.frustumCulled = false; p.renderOrder = 4; g.add(p); return { a, geo, n: 0 }; };
+    const cA = cloud(wsPts(tint, 0.75, 10)), cC = cloud(wsPts(tint, 0.9, 10, 'bad')), jit = () => (Math.random() - 0.5) * cell;
+    const pushPt = (C, x, y, z) => { const o = 3 * C.n++; C.a[o] = x + jit(); C.a[o + 1] = y + jit(); C.a[o + 2] = z + jit(); };
+    const flush = () => [cA, cC].forEach(C => { C.geo.attributes.position.needsUpdate = true; C.geo.setDrawRange(0, C.n); });
+    // Plan de balayage (le cadre de la grille) : il descend, et chaque couche calculée laisse ses points
+    const scan = wsSegs(line(0.9));
+    scan.poly([[X(0), Y(0), 0], [X(nx - 1), Y(0), 0], [X(nx - 1), Y(ny - 1), 0], [X(0), Y(ny - 1), 0]], true); const scanM = scan.mesh(8); g.add(scanM);
+    const toW = z => ([gi, gj]) => [X(0) + gi * cell, Y(0) + gj * cell, z];
+    const layer = k => { if (k < 0 || k >= nz) return; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (ok[id(i, j, k)]) pushPt(contact(i, j, k) ? cC : cA, X(i), Y(j), Z(k)); };
+    const cylG = new THREE.Group(); cylG.visible = false; g.add(cylG);
+    U.progress = 0; U.done = false;
+    function* job() {
+      for (let k = nz - 1; k >= 0; k--) {                                    // du haut (près des moteurs) vers le bas
+        const z = Z(k); scanM.position.z = z; U.progress = (nz - 1 - k) / nz;
+        for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (reach(X(i), Y(j), z)) ok[id(i, j, k)] = 1;
+        if (!(k & 1)) for (let j = 0; j < ny; j += 2) for (let i = 0; i < nx; i += 2) if (ok[id(i, j, k)]) { reach(X(i), Y(j), z); hit[cid(i, j, k)] = R.poseErr(qq.slice()) ? 2 : 1; yield; }
+        if (!(k & 1)) { layer(k + 1); layer(k); flush(); }               // couche impaire : ses contacts se votent avec la couche paire du dessous
+        yield;
+      }
+      scanM.visible = false; U.progress = 1;
+      // Volume accessible (MGI + butées, sans collision), pour le cylindre utile
+      const fa = new Float32Array(N);
+      for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const n = id(i, j, k); if (ok[n] && !contact(i, j, k)) fa[n] = 1; }
+      yield;
+      // Cylindre utile : le plus grand cylindre d'axe Z (volume π·r²·h) tout entier dans la zone accessible. rIn[k] = rayon du plus grand disque centré, couche k.
+      const rIn = new Float32Array(nz);
+      for (let k = 0; k < nz; k++) { let m = Infinity; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (!fa[id(i, j, k)]) { const r = Math.hypot(X(i), Y(j)); if (r < m) m = r; } rIn[k] = Math.max(0, m - cell / 2); }
+      let best = null;
+      for (let h = 3; h <= nz; h++) for (let k0 = 0; k0 + h <= nz; k0++) { let r = Infinity; for (let k = k0; k < k0 + h; k++) r = Math.min(r, rIn[k]); const H = (h - 1) * cell, v = r * r * H; if (r > 0 && (!best || v > best.v)) best = { v, r: Math.floor(r / 5) * 5, z0: Z(k0), z1: Z(k0 + h - 1) }; }
+      if (best && best.r > 0) {
+        const { r, z0, z1 } = best, S = wsSegs(cylM); [z0, z1].forEach(z => S.poly(wsArc(r, z, 0, 360)));
+        for (let a = 0; a < 360; a += 45) { const c = r * Math.cos(a * DEG), s = r * Math.sin(a * DEG); S.add([c, s, z0], [c, s, z1]); }
+        const o = at(new THREE.Object3D(), r * Math.cos(60 * DEG), r * Math.sin(60 * DEG), z1); cylG.add(S.mesh(6), o);       // cote à droite de l'écran dans les vues Face et Iso
+        const cy = new THREE.Mesh(new THREE.CylinderGeometry(r, r, z1 - z0, 72, 1, true).rotateX(Math.PI / 2), fCyl); cy.position.z = (z0 + z1) / 2; cy.renderOrder = 4; cylG.add(cy);
+        U.cyl = { d: 2 * r, h: z1 - z0 }; tag(`cylindre utile Ø ${frInt(2 * r)} × ${frInt(z1 - z0)} mm`, o, 'ink').dy = 16;
+      }
+      U.done = true; U.t0 = null; U.cutZ = null;                              // le balayage repart (fondu du verre) et la coupe se calcule
+    }
+    const it = job();
+    U.work = ms => { const t0 = performance.now(); while (performance.now() - t0 < ms) if (it.next().done) { U.work = null; return; } };
+    // Coupe horizontale réglable : indice de conditionnement (voir DELTA.condSteps) dans la zone accessible, collisions en rouge, lignes d'indice 0,2 · 0,4 · 0,6
+    const data = new Uint8Array(nx * ny * 4), tex = new THREE.DataTexture(data, nx, ny, THREE.RGBAFormat); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.encoding = THREE.sRGBEncoding;
+    const secG = new THREE.Group(), secDyn = new THREE.Group(), heat = new THREE.Mesh(new THREE.PlaneGeometry(nx * cell, ny * cell), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    heat.position.set(X(0) + (nx - 1) * cell / 2, Y(0) + (ny - 1) * cell / 2, 0); heat.renderOrder = 6; secG.add(heat, secDyn); secG.visible = false; g.add(secG);
+    const oA = line(1), oC = line(0.9, 'bad'), oK = line(0.4, 'ink'), rgb = v => { const c = new THREE.Color(tok(v)); return [c.r * 255, c.g * 255, c.b * 255]; };
+    U.section = z => {
+      secDyn.children.forEach(o => o.geometry.dispose()); secDyn.clear(); U.secN = 0;
+      if (!U.done) { secG.visible = false; return; }
+      const k = clamp(Math.round((z - b0[2]) / cell), 0, nz - 1), hi = rgb('--x'), card = rgb('--card'), bad = rgb('--bad'), lo = card.map((v, c) => v + (hi[c] - v) * 0.14);
+      const K = new Float32Array(nx * ny), A = new Float32Array(nx * ny), C = new Float32Array(nx * ny);
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        const p = i + nx * j, o = 4 * p; let c = lo, a = 0;
+        if (reach(X(i), Y(j), z)) {
+          if (contact(i, j, k)) { c = bad; a = 110; C[p] = 1; }
+          else { const v = R.condIndex(qq), t = clamp(v, 0, 1); K[p] = v; A[p] = 1; U.secN++; c = lo.map((c0, m) => c0 + (hi[m] - c0) * t); a = 150; }
+        }
+        data[o] = c[0]; data[o + 1] = c[1]; data[o + 2] = c[2]; data[o + 3] = a;
+      }
+      tex.needsUpdate = true;
+      const SA = wsSegs(oA), SC = wsSegs(oC), SK = wsSegs(oK), w = toW(0.8), Kx = wsExtend(K, A, nx, ny);
+      gridContours(blurGrid(A, nx, ny, 1), nx, ny).forEach(l => SA.poly(chaikin(l, 1).map(w), true));
+      gridContours(blurGrid(C, nx, ny, 1), nx, ny).forEach(l => SC.poly(chaikin(l, 1).map(w), true));
+      [0.2, 0.4, 0.6].forEach(th => gridContours(Kx, nx, ny, th).forEach(l => {
+        const pl = chaikin(l, 1);
+        for (let m = 0; m < pl.length; m++) { const a = pl[m], b = pl[(m + 1) % pl.length], mi = clamp(Math.round((a[0] + b[0]) / 2), 0, nx - 1), mj = clamp(Math.round((a[1] + b[1]) / 2), 0, ny - 1); if (A[mi + nx * mj]) SK.add(w(a), w(b)); }
+      }));
+      secDyn.add(SA.mesh(8), SC.mesh(8), SK.mesh(7)); secG.position.z = z; secG.visible = U.p >= 1;
+    };
+    U.inCut = () => !U.done || U.secN > 0;
+    U.repaint = () => { U.cutZ = null; };
+    U.dispose = () => tex.dispose();
+    U.sweep = p => { const c = U.done ? ph(p, 0, 1) : 0; wsFade([cylM, fCyl], c); cylG.visible = c > 0; secG.visible = U.done && p >= 1 && U.secN > 0; };
+  },
+};
+function buildWS(R) {
+  const g = new THREE.Group(), U = g.userData, reg = U.reg = [], labels = U.labels = [];
+  const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, ph = (p, a, b) => ease(clamp((p - a) / (b - a), 0, 1));
+  const tint = (m, key = 'x') => { reg.push([m, key]); wsPaint(m, key); return m; };
+  const vol = (o = 0.11) => tint(new THREE.MeshStandardMaterial({ transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, roughness: 0.7, metalness: 0 }));
+  const edge = (o = 0.85) => tint(new THREE.LineBasicMaterial({ transparent: true, opacity: o, toneMapped: false }));
+  const flat = (o, key) => tint(new THREE.MeshBasicMaterial({ transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }), key);
+  const line = (o, key, dash) => tint(dash ? new THREE.LineDashedMaterial({ transparent: true, opacity: o, dashSize: dash[0], gapSize: dash[1], depthWrite: false, toneMapped: false }) : new THREE.LineBasicMaterial({ transparent: true, opacity: o, depthWrite: false, toneMapped: false }), key);
+  const glass = (base, rim, key, pw) => tint(wsGlass(base, rim, pw), key);
+  const tag = (html, obj, cls) => { const L = label('ws' + (cls ? ' ' + cls : ''), html, obj, R.id); L.ws = true; labels.push(L); return L; };
+  U.recolor = () => { reg.forEach(([m, k]) => wsPaint(m, k)); if (U.repaint) U.repaint(); };
+  const zone = WS[R.id];
+  if (zone) zone(R, g, { ph, tint, vol, edge, flat, line, glass, tag });
+  else { console.error(`Pas de espace de travail pour le robot « ${R.id} » : ajoute WS.${R.id}.`); U.sweep = () => {}; }
+  R.ws = g; R.g3.add(g);
+}
+// Libère la zone d'un robot (ses dimensions ont changé) : elle sera recalculée au prochain affichage
+function releaseWS(R) {
+  const g = R.ws; if (!g) return;
+  R.g3.remove(g); R.ws = null;
+  g.userData.labels.forEach(L => { L.el.remove(); const i = T.labels.indexOf(L); if (i >= 0) T.labels.splice(i, 1); });
+  const done = new Set(); g.traverse(o => [o.geometry].concat(o.material || []).forEach(x => { if (x && !done.has(x)) { done.add(x); x.dispose(); } }));
+  if (g.userData.dispose) g.userData.dispose();
+}
+// Espace de travail, image par image : calcul en tranches (Delta), balayage d'environ 1,5 s à l'affichage, plan de coupe, frontière qui pulse à moins de 20 mm
+function syncWS(R, F) {
+  if (showWS && !R.ws && WS[R.id]) buildWS(R);
+  ROBOTS.forEach(o => { if (o.ws) o.ws.visible = showWS && o === R; });
+  T.pulse.visible = false;
+  if (!showWS || !R.ws) { if (R.ws) R.ws.userData.t0 = null; return; }
+  const U = R.ws.userData;
+  if (U.work) { const before = Math.floor(U.progress * 10); U.work(clamp(T.dt * 0.6, 12, 40));      // une tranche de calcul par image, plus grosse si l'image est lente
+    if (!U.work || Math.floor(U.progress * 10) !== before) refresh(); }
+  if (U.t0 == null) { U.t0 = T.last; U.p = -1; }
+  const p = CALM.matches ? 1 : Math.min(1, (T.last - U.t0) / 1500);
+  if (p !== U.p) { U.p = p; U.sweep(p); }
+  if (U.section && U.cutZ !== R.cut) { U.cutZ = R.cut; U.section(R.cut); U.sweep(p); refresh(); }
+  if (U.cut) U.cut.rotation.z = R.qv[0] * DEG;
+  if (p < 1) return;
+  const rb = U.near ? U.near(F) : 0;
+  if (rb) { T.pulse.visible = true; T.pulse.scale.setScalar(rb); T.pulseMat.opacity = CALM.matches ? 0.85 : 0.6 + 0.35 * Math.sin(T.last / 150); }
+}
+// Légende de l’espace de travail, affichée dans un coin de la scène
+// WS_LEGEND[id](R, cut) : texte de la légende propre à chaque robot ; cut = ligne du plan de coupe (vide si le robot n'en a pas)
+const wsLegendPlanar = (R, cut) => `<b>Espace de travail</b><div class="grad" role="img" aria-label="Dégradé du pâle à l’orange"></div><div class="gl"><span>difficile à bouger</span><span>facile à bouger</span></div>`
+  + `<p>${level === 'decouverte' ? 'Pâle : près d’une singularité, l’outil avance mal dans certaines directions.' : 'Couleur = |det J| = L₁·L₂·|sin θ₂| : pâle près des singularités (bras tendu ou replié).'}</p><p>${WS_NOTE[R.id]}</p>${cut}`;
+const WS_LEGEND = {
+  r2: wsLegendPlanar,
+  r3: () => `<b>Espace de travail</b><div class="grad kap" role="img" aria-label="Dégradé du pâle à l’orange"></div><div class="gl"><span>une seule orientation</span><span>toutes</span></div><p>${WS_NOTE.r3}</p>`,
+  scara: (R, cut) => `<b>Espace de travail</b><div class="sw"><i></i><span><b>Volume</b> : tout ce que la pince peut toucher</span></div><p>${WS_NOTE.scara}</p>${cut}`,
+  r6: (R, cut) => `<b>Espace de travail</b><div class="sw pt"><i></i><span><b>Atteignable</b> : l’outil peut y aller, mais pas dans toutes les orientations</span></div><div class="sw pt dx"><i></i><span><b>Dextérité</b> : toutes les orientations sont possibles</span></div>`
+    + `<p>${WS_NOTE.r6}</p>${cut}`,
+  delta: (R, cut) => {
+    const U = R.ws && R.ws.userData, simple = level === 'decouverte';
+    if (!U || !U.done) { const pc = U ? Math.round(U.progress * 100) : 0; return `<b>Espace de travail</b><p>Calcul couche par couche : en chaque point, le MGI des trois bras, puis les contacts entre pièces.</p><div class="prog" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pc}%"></i></div><p class="cutline">${pc} %</p>`; }
+    return `<b>Espace de travail</b><div class="sw pt"><i></i><span><b>Accessible</b> : ${simple ? 'la plateforme peut y aller' : 'le MGI a une solution dans les butées, sans collision'}</span></div>`
+      + `<div class="sw pt bad"><i></i><span><b>Collision</b> (points rouges) : ${simple ? 'le calcul dit oui, mais deux pièces se toucheraient' : 'le MGI répond, mais deux pièces se touchent (souvent une tige contre un bras)'}</span></div>`
+      + (U.cyl ? `<div class="sw cyl"><i></i><span><b>Cylindre utile</b> Ø ${frInt(U.cyl.d)} × ${frInt(U.cyl.h)} mm : la forme simple qu’annoncent les fiches des constructeurs</span></div>` : '')
+      + `<div class="grad kap" role="img" aria-label="Dégradé du pâle à l’orange"></div><div class="gl"><span>${simple ? 'difficile à bouger' : 'indice 0 : singulier'}</span><span>${simple ? 'facile à bouger' : '1 : isotrope'}</span></div>`
+      + `<p>${simple ? 'Sur la coupe : plus c’est orange, plus la plateforme bouge facilement dans toutes les directions.' : 'Sur la coupe : indice de conditionnement de J (celui de « Le calcul »), lignes à 0,2 · 0,4 · 0,6. Pâle : près d’une singularité.'}</p><p>${WS_NOTE.delta}</p>${cut}`;
+  },
+};
+function wsLegend(R) {
+  const cut = R.cut === undefined ? '' : `<p class="cutline">Coupe horizontale à <b>Z = ${frInt(R.cut)} mm</b>${R.ws && R.ws.userData.inCut && !R.ws.userData.inCut(R.cut) ? ' : aucun point atteignable à cette hauteur' : ''}</p>`;
+  const lg = WS_LEGEND[R.id];
+  return (lg ? lg(R, cut) : '<b>Espace de travail</b><p>Pas d’espace de travail calculé pour ce robot.</p>') + (R.wk ? wkReachHTML(R) : '');
+}
+// Crochets de scène propres à un robot, appelés à chaque image par syncScene : SYNC[id](R, F, kf) ; F = fk de la posture affichée, kf = lissage de l'image.
+// ---------- Ateliers industriels : décor, pièces, cordon de colle, points du programme ----------
+// Le décor d'un atelier est construit à sa première ouverture, dans un groupe du robot ; les accessoires du décor ordinaire (bac du SCARA, palette du 6 axes) sont masqués pendant l'atelier.
+// Textures des ateliers, dessinées sur un canvas une seule fois : bois, carton kraft, métal brossé, circuit imprimé, biscuits, étiquette de colis
+const WK_TEX = {};
+function wkTex(kind) {
+  if (WK_TEX[kind]) return WK_TEX[kind];
+  const c = document.createElement('canvas'), x = c.getContext('2d'), r = Math.random, S = kind === 'pcb' ? 512 : 256; c.width = S; c.height = kind === 'label' ? 160 : S; const W = c.width, H = c.height;
+  const speck = (n, a, dark) => { for (let i = 0; i < n; i++) { x.fillStyle = dark ? `rgba(60,40,20,${a * (0.5 + r())})` : `rgba(255,250,240,${a * (0.5 + r())})`; x.fillRect(r() * W, r() * H, 1 + r() * 1.5, 1); } };
+  if (kind === 'wood') {
+    x.fillStyle = '#D8C49C'; x.fillRect(0, 0, W, H);
+    for (let i = 0; i < 70; i++) { const y0 = r() * H, a = 2 + r() * 5, f = 0.01 + r() * 0.02, ph = r() * 6; x.strokeStyle = `rgba(${110 + r() * 30 | 0},${76 + r() * 20 | 0},44,${0.08 + r() * 0.22})`; x.lineWidth = 0.6 + r() * 1.8; x.beginPath(); for (let u = 0; u <= W; u += 8) { const y = y0 + a * Math.sin(u * f + ph); u ? x.lineTo(u, y) : x.moveTo(u, y); } x.stroke(); }
+    for (let k = 0; k < 2; k++) { const cx = r() * W, cy = r() * H, g = x.createRadialGradient(cx, cy, 0, cx, cy, 9); g.addColorStop(0, 'rgba(90,60,30,0.8)'); g.addColorStop(1, 'rgba(90,60,30,0)'); x.fillStyle = g; x.beginPath(); x.ellipse(cx, cy, 14, 6, 0, 0, Math.PI * 2); x.fill(); }
+    speck(1500, 0.06, true);
+  } else if (kind === 'kraft') { x.fillStyle = '#C9A473'; x.fillRect(0, 0, W, H); speck(6000, 0.1, true); speck(3000, 0.08, false); for (let i = 0; i < 300; i++) { x.strokeStyle = 'rgba(110,80,45,0.12)'; x.lineWidth = 0.7; const a = r() * W, b = r() * H; x.beginPath(); x.moveTo(a, b); x.lineTo(a + (r() - 0.5) * 12, b + (r() - 0.5) * 4); x.stroke(); } }
+  else if (kind === 'brushed') { x.fillStyle = '#C3CAD2'; x.fillRect(0, 0, W, H); for (let i = 0; i < 600; i++) { const v = 150 + r() * 90 | 0; x.strokeStyle = `rgba(${v},${v + 4},${v + 10},${0.08 + r() * 0.12})`; x.lineWidth = 0.5 + r() * 1.2; const y = r() * H; x.beginPath(); x.moveTo(0, y); x.lineTo(W, y + (r() - 0.5) * 2); x.stroke(); } }
+  else if (kind === 'pcb') {
+    x.fillStyle = '#1D6843'; x.fillRect(0, 0, W, H); speck(4000, 0.05, true);
+    x.lineCap = 'round'; for (let i = 0; i < 46; i++) { x.strokeStyle = r() < 0.5 ? '#2B8656' : '#26794D'; x.lineWidth = 2 + r() * 3; let px = r() * W, py = r() * H; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 3; k++) { const L = 20 + r() * 90, d = (r() * 4 | 0) * Math.PI / 4; px += L * Math.cos(d); py += L * Math.sin(d); x.lineTo(px, py); } x.stroke(); x.fillStyle = '#C9A04A'; x.beginPath(); x.arc(px, py, 4, 0, Math.PI * 2); x.fill(); x.fillStyle = '#123B27'; x.beginPath(); x.arc(px, py, 1.6, 0, Math.PI * 2); x.fill(); }
+    x.strokeStyle = '#E6ECE8'; x.fillStyle = '#E6ECE8'; x.lineWidth = 1.5; x.font = '11px monospace';
+    ['R12', 'C4', 'U1', 'R7', 'C11', 'D2', 'J1', 'Q3', 'R3', 'C8'].forEach(t => { const a = 20 + r() * (W - 80), b = 20 + r() * (H - 50); x.strokeRect(a, b, 26 + r() * 30, 14 + r() * 10); x.fillText(t, a, b - 3); });
+  } else if (kind === 'biscuit' || kind === 'burnt') {
+    const b = kind === 'burnt', g = x.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, W * 0.7); g.addColorStop(0, b ? '#6E4526' : '#E6C383'); g.addColorStop(1, b ? '#2E1B0E' : '#C08B47'); x.fillStyle = g; x.fillRect(0, 0, W, H); speck(2500, 0.08, true);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const px = W * (0.2 + 0.2 * i), py = H * (0.2 + 0.2 * j); x.fillStyle = b ? '#1A0F08' : '#9C6A33'; x.beginPath(); x.arc(px, py, 5, 0, Math.PI * 2); x.fill(); }
+    if (b) for (let k = 0; k < 5; k++) { const px = r() * W, py = r() * H, gg = x.createRadialGradient(px, py, 0, px, py, 40); gg.addColorStop(0, 'rgba(10,6,3,0.75)'); gg.addColorStop(1, 'rgba(10,6,3,0)'); x.fillStyle = gg; x.fillRect(0, 0, W, H); }
+  } else if (kind === 'label') {
+    x.fillStyle = '#FBFAF6'; x.fillRect(0, 0, W, H); x.fillStyle = '#1E2126'; x.fillRect(0, 0, W, 34); x.fillStyle = '#FBFAF6'; x.font = 'bold 20px sans-serif'; x.fillText('LOT 24-118', 12, 24);
+    x.fillStyle = '#4A5058'; for (let k = 0; k < 3; k++) x.fillRect(12, 46 + k * 14, 120 + r() * 90, 6);
+    x.fillStyle = '#111'; for (let u = 14; u < W - 14;) { const w = 1 + (r() * 4 | 0); if (r() > 0.35) x.fillRect(u, 96, w, 50); u += w + 1; }
+  }
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.wkKind = kind; return WK_TEX[kind] = t;
+}
+// ATELIERS-REALISME : grain de surface (rugosité qui varie un peu : peinture, tôle, plastique), arêtes arrondies des boîtes
+function wkGrain() {
+  if (T.wkGrain) return T.wkGrain;
+  const [c, x] = mkCanvas(256, 256), im = x.createImageData(256, 256);
+  for (let i = 0; i < 256 * 256; i++) { const v = 212 + Math.random() * 43 | 0; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
+  x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return T.wkGrain = t;
+}
+const wkMat = (hex, o = {}) => o.map && PHOTO_OF[o.map.wkKind] && !o.op ? photoMat(PHOTO_OF[o.map.wkKind], { c: hex, map: o.map, grain: o.map.wkKind !== 'kraft', m: o.map.wkKind === 'brushed' ? 1 : 0 }) : new THREE.MeshStandardMaterial({ color: col(hex), map: o.map || null, roughness: o.r ?? 0.7, metalness: o.m ?? 0.1, transparent: !!o.op, opacity: o.op ?? 1, depthWrite: !o.op, roughnessMap: o.op ? null : wkGrain() });
+// Boîte aux arêtes arrondies de rayon r : boîte subdivisée (k pas dans chaque arrondi) dont chaque sommet est ramené sur la surface arrondie ; groupes et UV de BoxGeometry gardés
+function rboxGeo(lx, ly, lz, r) {
+  return geo(`rb|${lx}|${ly}|${lz}|${r}`, () => {
+    if (r < 0.4) return new THREE.BoxGeometry(lx, ly, lz);
+    const k = 2, n = 2 * k + 1, g = new THREE.BoxGeometry(lx, ly, lz, n, n, n), p = g.attributes.position, nm = g.attributes.normal, P = p.array, N = nm.array, H = [lx / 2, ly / 2, lz / 2], t = [0, 0, 0], c = [0, 0, 0];
+    for (let i = 0; i < p.count; i++) {
+      let L = 0;
+      for (let a = 0; a < 3; a++) {
+        const h = H[a], v = P[i * 3 + a], j = Math.round((v / (2 * h) + 0.5) * n);
+        t[a] = j <= k ? -h + r * j / k : h - r * (n - j) / k; c[a] = Math.min(h - r, Math.max(-h + r, t[a])); L += (t[a] - c[a]) ** 2;
+      }
+      L = Math.sqrt(L) || 1;
+      for (let a = 0; a < 3; a++) { const d = (t[a] - c[a]) / L; P[i * 3 + a] = c[a] + d * r; N[i * 3 + a] = d; }
+    }
+    return g;
+  });
+}
+const rbox = (lx, ly, lz, mat, x = 0, y = 0, z = 0, rmax = 4) => {
+  let g = rboxGeo(lx, ly, lz, Math.min(rmax, 0.18 * Math.min(lx, ly, lz)));
+  if (mat && mat.userData && mat.userData.tile) g = uvWorld(g.clone(), mat.userData.tile, mat.userData.grain, x + 0.37 * y + 0.61 * z);   // matière photo : texture à sa vraie taille
+  return at(new THREE.Mesh(g, mat), x, y, z);
+};
+function wkGearMotor(add, along, x1, y1, zt, mot) {
+  const A = (a, b) => along ? [a, b] : [b, a], ax = along ? 'y' : 'x', fan = wkMat('#2B2F35', { r: 0.6, m: 0.4 }), z = zt - 16, a = along ? x1 : y1, b = along ? y1 : x1;
+  const rb = (la, lb, lz, m, a, b, z) => add(rbox(...(along ? [la, lb] : [lb, la]), lz, m, ...A(a, b), z));
+  rb(52, 34, 60, mot, a, b + 25, z - 4); add(at(cyl(ax, 15, 8, wkMat(COL.steel, { r: 0.3, m: 0.9 }), { f: 1 }), ...A(a, b), z));
+  add(at(cyl(ax, 22, 56, mot, { f: 3 }), ...A(a, b + 42), z)); for (let k = 0; k < 5; k++) add(at(cyl(ax, 24.5, 2.4, mot, { f: 0.6 }), ...A(a, b + 47 + k * 10), z));
+  add(at(cyl(ax, 23, 14, fan, { f: 3 }), ...A(a, b + 98), z)); rb(30, 26, 16, mot, a, b + 70, z + 28);
+}
+function wkCtx(R, g) {
+  const add = (m, sh = true) => { m.castShadow = sh; m.receiveShadow = true; g.add(m); return m; };
+  const bx = (x0, x1, y0, y1, z0, z1, mat, sh) => add(rbox(x1 - x0, y1 - y0, z1 - z0, mat, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), sh);
+  const dark = wkMat('#23262B', { r: 0.95 }), goalL = T.wkLine;
+  const loop = (pts, z, dashed) => { const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts.map(p => V3(p[0], p[1], z))), dashed ? T.wkLineD : goalL); l.computeLineDistances(); l.renderOrder = 3; g.add(l); return l; };
+  return {
+    slab(x0, x1, y0, y1, z0, z1, hex) { bx(x0, x1, y0, y1, z0, z1, typeof hex === 'string' ? wkMat(hex) : hex); },
+    tslab(x0, x1, y0, y1, z0, z1, kind, o = {}) { bx(x0, x1, y0, y1, z0, z1, wkMat(o.tint || '#FFFFFF', { map: wkTex(kind), r: o.r ?? 0.7, m: o.m ?? 0.1 })); },
+    bin(x0, x1, y0, y1, zTop, zFloor, hex, z0 = 0) { const m = wkMat(hex, { r: 0.55 }), t = 10; bx(x0, x1, y0, y1, z0, zFloor, wkMat('#DADDE1', { r: 0.8 })); bx(x0, x1, y0, y0 + t, zFloor, zTop, m); bx(x0, x1, y1 - t, y1, zFloor, zTop, m); bx(x0, x0 + t, y0 + t, y1 - t, zFloor, zTop, m); bx(x1 - t, x1, y0 + t, y1 - t, zFloor, zTop, m); },
+    pocket(cx, cy, z, hl, hw, yaw) {
+      const sh = new THREE.Shape([[-hl - 3, -hw - 3], [hl + 3, -hw - 3], [hl + 3, hw + 3], [-hl - 3, hw + 3]].map(p => new THREE.Vector2(...p))); sh.holes.push(new THREE.Path([[-hl, -hw], [-hl, hw], [hl, hw], [hl, -hw]].map(p => new THREE.Vector2(...p))));
+      const m = at(new THREE.Mesh(new THREE.ShapeGeometry(sh), dark), cx, cy, z + 1.2); m.rotation.z = yaw * DEG; m.receiveShadow = true; g.add(m);
+    },
+    hole(x, y, z, r, hex) { const m = at(new THREE.Mesh(new THREE.CircleGeometry(r, 36), hex ? wkMat(hex, { r: 0.9 }) : dark), x, y, z + 1.2); m.receiveShadow = true; g.add(m); },
+    mark(x, y, z, hx, hy, dashed) { loop([[x - hx, y - hy], [x + hx, y - hy], [x + hx, y + hy], [x - hx, y + hy]], z + 2.5, dashed); },
+    outline(pts, z) { loop(pts, z + 2, true); },
+    tag(x, y, z, html) { const o = at(new THREE.Object3D(), x, y, z); g.add(o); label('wk', html, o, R.id).deep = true; },
+    // Table d'atelier : plateau de 22 mm, quatre pieds, deux traverses
+    table(x0, x1, y0, y1, zt, hex = '#9AA2AB', z0 = 0) {
+      const top = wkMat(hex, { r: 0.5, m: 0.35 }), leg = wkMat(COL.frame, { r: 0.6, m: 0.3 }), t = 22, l = 34, zs = z0 + (zt - t - z0) * 0.22;
+      bx(x0, x1, y0, y1, zt - t, zt, top);
+      const zf = zt - t - z0 > 160 ? 26 : 0, foot = wkMat('#1E2126', { r: 0.9 }), rod = wkMat(COL.steel, { r: 0.3, m: 0.9 });
+      [[x0 + 12, y0 + 12], [x1 - 12 - l, y0 + 12], [x0 + 12, y1 - 12 - l], [x1 - 12 - l, y1 - 12 - l]].forEach(([x, y]) => {
+        bx(x, x + l, y, y + l, z0 + zf, zt - t, leg);
+        if (zf) { add(at(cyl('z', 24, 8, foot, { f: 2 }), x + l / 2, y + l / 2, z0)); add(at(cyl('z', 7, zf - 8, rod, { f: 0.5 }), x + l / 2, y + l / 2, z0 + 8)); add(at(cyl('z', 11, 5, rod, { f: 0.8, n: 6 }), x + l / 2, y + l / 2, z0 + zf - 9)); }
+      });
+      bx(x0 + 12, x1 - 12, y0 + 22, y0 + 36, zs, zs + 22, leg); bx(x0 + 12, x1 - 12, y1 - 36, y1 - 22, zs, zs + 22, leg);
+    },
+    disc(x, y, z0, z1, r, hex, metal) { add(at(cyl('z', r, z1 - z0, wkMat(hex, metal ? { r: 0.3, m: 0.85 } : { r: 0.6 }), { f: Math.min(3, (z1 - z0) / 4) }), x, y, z0)); },
+    screen(x0, x1, y0, y1, z0, z1, hex) { const m = bx(x0, x1, y0, y1, z0, z1, wkMat(hex, { r: 0.4, op: 0.3 }), false); m.renderOrder = 2; },
+    seg(a, b) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(...a), V3(...b)]), T.wkLineD); l.computeLineDistances(); l.renderOrder = 3; g.add(l); },
+    // Convoyeur : bande sombre, deux longerons, rouleaux aux extrémités, pieds (z0 : sol ou table sous le convoyeur)
+    belt(x0, x1, y0, y1, zt, rollers, z0 = 0) {
+      const along = x1 - x0 > y1 - y0, steel = wkMat(COL.steel, { r: 0.4, m: 0.8 }), frame = wkMat(COL.frame, { r: 0.6, m: 0.3 }), bt = beltTexFor(along, x1 - x0, y1 - y0), belt = wkMat('#FFFFFF', { map: bt, r: 0.92 });
+      const roll = wkMat('#FFFFFF', { map: T.rollTex || (T.rollTex = rollTex()), r: 0.38, m: 0.8 }), B = { tex: bt, along, x0, x1, y0, y1, zt, rolls: [], v: 0, s: 0, ge: 0 }; (g.userData.belts = g.userData.belts || []).push(B);
+      bx(x0, x1, y0, y1, zt - 8, zt, belt);
+      if (along) { bx(x0, x1, y0 - 8, y0, zt - 40, zt + 6, steel); bx(x0, x1, y1, y1 + 8, zt - 40, zt + 6, steel); } else { bx(x0 - 8, x0, y0, y1, zt - 40, zt + 6, steel); bx(x1, x1 + 8, y0, y1, zt - 40, zt + 6, steel); }
+      const L = along ? x1 - x0 : y1 - y0, hz = zt - 40 - z0, alu = wkMat('#FFFFFF', { map: wkTex('brushed'), r: 0.34, m: 0.75 }), slot = wkMat('#2A2E34', { r: 0.8, m: 0.3 }), foot = wkMat('#1E2126', { r: 0.9 }), rod = wkMat(COL.steel, { r: 0.3, m: 0.9 });
+      const A = (a, b) => along ? [a, b] : [b, a], ax = along ? 'y' : 'x', b0 = along ? y0 : x0, b1 = along ? y1 : x1;
+      const rb = (la, lb, lz, m, a, b, z, sh = true) => add(rbox(...(along ? [la, lb] : [lb, la]), lz, m, ...A(a, b), z), sh);
+      if (hz > 90) {                                                                   // vrai piètement : montants de 30 × 30 de chaque côté, traverse basse, vérins de réglage
+        const n = Math.max(1, Math.round(L / 650));
+        for (let k = 0; k <= n; k++) {
+          const a = lerp((along ? x0 : y0) + 45, (along ? x1 : y1) - 45, k / n);
+          [b0 - 23, b1 + 23].forEach(b => {
+            rb(30, 30, hz - 26, alu, a, b, z0 + 26 + (hz - 26) / 2); rb(31, 4, hz - 60, slot, a, b + (b < b0 ? -14 : 14), z0 + 26 + (hz - 26) / 2, false);
+            add(at(cyl('z', 22, 8, foot, { f: 2 }), ...A(a, b), z0)); add(at(cyl('z', 6, 18, rod, { f: 0.5 }), ...A(a, b), z0 + 8));
+            rb(30, 16, 30, alu, a, b + (b < b0 ? 12 : -12), zt - 55);                    // équerre de fixation sous le longeron
+          });
+          rb(30, b1 - b0 + 46, 30, alu, a, (b0 + b1) / 2, z0 + 26 + hz * 0.22);
+        }
+      } else {                                                                          // convoyeur posé sur une table : semelles basses
+        const n = Math.max(2, Math.round(L / 260));
+        for (let k = 0; k <= n; k++) { const u = lerp(along ? x0 + 30 : y0 + 30, along ? x1 - 30 : y1 - 30, k / n); if (along) bx(u - 12, u + 12, y0 - 8, y1 + 8, z0, zt - 40, frame); else bx(x0 - 8, x1 + 8, u - 12, u + 12, z0, zt - 40, frame); }
+      }
+      // rainure en T sur la face extérieure de chaque longeron
+      if (along) { bx(x0 + 4, x1 - 4, y0 - 9, y0 - 7, zt - 24, zt - 14, slot, false); bx(x0 + 4, x1 - 4, y1 + 7, y1 + 9, zt - 24, zt - 14, slot, false); }
+      else { bx(x0 - 9, x0 - 7, y0 + 4, y1 - 4, zt - 24, zt - 14, slot, false); bx(x1 + 7, x1 + 9, y0 + 4, y1 - 4, zt - 24, zt - 14, slot, false); }
+      { // cellule photoélectrique (sur le longeron côté b0, près du tambour moteur) et son réflecteur en face : elle voit passer chaque pièce
+        const a = (along ? x1 : y1) - 70, cell = wkMat('#E8B500', { r: 0.45 }), lens = wkMat('#14181D', { r: 0.08, m: 0.2 }), refl = wkMat('#C8262C', { r: 0.25, m: 0.1 }), led = wkMat('#3BE37A'); led.emissive = col('#3BE37A'); led.emissiveIntensity = 0.9;
+        rb(26, 18, 36, cell, a, b0 - 17, zt + 24); rb(26, 10, 4, slot, a, b0 - 13, zt + 4);
+        add(at(cyl(ax, 6, 3, lens, { f: 0.6 }), ...A(a, b0 - 8), zt + 30)); rb(5, 5, 2, led, a + 7, b0 - 17, zt + 43, false);
+        rb(30, 3, 30, refl, a, b1 + 4, zt + 25); rb(30, 8, 4, slot, a, b1 + 4, zt + 8);
+      }
+      if (rollers) for (let u = (along ? x0 : y0) + 25; u < (along ? x1 : y1) - 10; u += 50) { const m = along ? at(cyl('y', 9, y1 - y0, roll, { c: 1, f: 1 }), u, (y0 + y1) / 2, zt - 4) : at(cyl('x', 9, x1 - x0, roll, { c: 1, f: 1 }), (x0 + x1) / 2, u, zt - 4); B.rolls.push(add(m, false)); }
+      // Tambours aux deux bouts (la bande s'y enroule), motoréducteur, guides latéraux
+      const drum = wkMat(COL.steel, { r: 0.35, m: 0.85 }), mot = wkMat('#2F5D9A', { r: 0.45, m: 0.4 }), gd = wkMat('#E0E3E7', { r: 0.4, m: 0.5 }), wd = along ? y1 - y0 : x1 - x0;
+      [along ? x0 : y0, along ? x1 : y1].forEach(u => B.rolls.push(add(along ? at(cyl('y', 16, wd, roll, { c: 1, f: 2 }), u, (y0 + y1) / 2, zt - 16) : at(cyl('x', 16, wd, roll, { c: 1, f: 2 }), (x0 + x1) / 2, u, zt - 16), false)));
+      wkGearMotor(add, along, x1, y1, zt, mot);
+      if (along) { bx(x0, x1, y0 + 2, y0 + 6, zt + 6, zt + 20, gd, false); bx(x0, x1, y1 - 6, y1 - 2, zt + 6, zt + 20, gd, false); }
+      else { bx(x0 + 2, x0 + 6, y0, y1, zt + 6, zt + 20, gd, false); bx(x1 - 6, x1 - 2, y0, y1, zt + 6, zt + 20, gd, false); }
+    },
+    // Presse : chapeau sur les quatre montants, vérin, coulisseau et poinçon guidés entre les montants (ils descendent sur le flan : voir wkAnim)
+    press() {
+      const head = wkMat('#D9621A', { r: 0.5, m: 0.2 }), cylm = wkMat('#3A3F46', { r: 0.5, m: 0.45 }), chrome = wkMat('#E6EAEE', { r: 0.16, m: 1 }), plat = wkMat('#5B636D', { r: 0.5, m: 0.5 }), punch = wkMat(COL.steel, { r: 0.3, m: 0.85 });
+      bx(240, 420, -60, 170, 372, 410, head); add(at(cyl('z', 36, 56, cylm, { f: 4 }), 330, 52, 410));
+      const ram = new THREE.Group(); g.add(ram);
+      [box(164, 128, 26, plat, 330, 52.5, 259), box(72, 92, 14, punch, 290, 40, 239)].forEach(m => { m.castShadow = m.receiveShadow = true; ram.add(m); });
+      const rod = add(at(cyl('z', 13, 1, chrome, { f: 0.3 }), 330, 52, 272)); rod.scale.z = 138;
+      g.userData.press = { ram, rod, top: 272, travel: 218, u: 0, ph: 0, t: 0, key: null };
+    },
+    // Palette en bois : trois semelles, des plots, un plancher de planches (dessus à zt)
+    pallet(x0, x1, y0, y1, zt, z0 = 0) {
+      const w = wkMat('#C9C2B5', { map: wkTex('wood'), r: 0.85 }), d = wkMat('#ADA392', { map: wkTex('wood'), r: 0.9 }), h = zt - z0, Z = f => z0 + h * f;
+      [y0 + 15, (y0 + y1) / 2, y1 - 15].forEach(y => bx(x0, x1, y - 15, y + 15, z0, Z(0.14), w));
+      [x0 + 15, (x0 + x1) / 2, x1 - 15].forEach(x => [y0 + 15, (y0 + y1) / 2, y1 - 15].forEach(y => bx(x - 15, x + 15, y - 15, y + 15, Z(0.14), Z(0.72), d)));
+      [x0 + 15, (x0 + x1) / 2, x1 - 15].forEach(x => bx(x - 15, x + 15, y0, y1, Z(0.72), Z(0.86), w));
+      [[0, 22], [0.25, 15], [0.5, 22], [0.75, 15], [1, 22]].forEach(([f, hw]) => { const y = lerp(y0 + 22, y1 - 22, f); bx(x0, x1, y - hw, y + hw, Z(0.86), zt, w); });
+    },
+    // Tour CN : bâti et bac à copeaux, tôlerie (les boîtes de collision), côté droit et toit vitrés pour voir dedans, porte coulissante ouverte, poupée, mandrin, tourelle, pupitre
+    lathe(obst) {
+      const glass = wkMat('#A9BCCD', { r: 0.1, m: 0.2, op: 0.2 }), sheet = wkMat('#E4E7EB', { r: 0.45, m: 0.25 }), dark = wkMat('#3A3F46', { r: 0.6, m: 0.4 }), frame = wkMat('#5B636D', { r: 0.5, m: 0.4 }), chuck = wkMat(COL.steel, { r: 0.35, m: 0.85 });
+      bx(-170, 170, 320, 640, 0, 150, dark); bx(-130, 130, 350, 570, 150, 156, wkMat('#1E2126', { r: 0.9 }));
+      obst.forEach(o => { const b = o.b; if (o.name === 'le mandrin') return; const see = (b[0] >= 100 && b[3] - b[2] > 200) || /toit/.test(o.name), m = bx(b[0], b[1], b[2], b[3], Math.max(b[4], 150), b[5], see ? glass : sheet, false); if (see) m.renderOrder = 2; });
+      bx(130, 152, 330, 348, 150, 540, sheet); bx(130, 152, 582, 600, 150, 540, sheet); bx(130, 152, 330, 600, 150, 176, sheet); bx(-152, 152, 330, 600, 540, 556, frame);
+      bx(-170, 170, 600, 640, 150, 610, sheet); bx(-150, 150, 326, 332, 500, 540, wkMat('#2F5D9A', { r: 0.45, m: 0.3 }));
+      const door = new THREE.Group(), spin = at(new THREE.Group(), 0, 0, 330), into = (grp, m, sh = true) => { m.castShadow = sh; m.receiveShadow = true; grp.add(m); return m; }; g.add(door, spin);
+      into(door, box(188, 14, 376, sheet, -246, 311, 348)); into(door, box(128, 2, 200, glass, -246, 303, 370), false).renderOrder = 2; into(door, box(12, 8, 50, frame, -194, 300, 375));
+      bx(-90, 90, 548, 600, 220, 440, sheet); add(at(cyl('y', 70, 40, frame, { c: 1, f: 4 }), 0, 585, 330)); into(spin, at(cyl('y', 52, 45, chuck, { c: 1, f: 3 }), 0, 547, 0));
+      [0, 120, 240].forEach(a => into(spin, at(box(14, 18, 26, wkMat(COL.dark, { m: 0.5 })), 34 * Math.cos(a * DEG), 520, 34 * Math.sin(a * DEG))));
+      add(at(cyl('y', 26, 30, frame, { c: 1, f: 3 }), 96, 450, 250)); [0, 72, 144, 216, 288].forEach(a => add(at(box(8, 12, 22, chuck), 96 + 30 * Math.cos(a * DEG), 438, 250 + 30 * Math.sin(a * DEG))));
+      bx(160, 232, 296, 330, 250, 480, dark); bx(166, 226, 293, 296, 390, 466, wkMat('#3FA9F5', { r: 0.3 })); const lamp = wkMat('#12A06A'); lamp.emissive = col('#12A06A'); lamp.emissiveIntensity = 0.05; bx(172, 186, 293, 296, 300, 314, lamp); g.userData.lathe = { door, spin, lamp, s: 0, t: 0, done: false, w: 0 }; bx(204, 218, 293, 296, 300, 314, wkMat('#E5484D'));
+    },
+  };
+}
+function wkObjMesh(o) {
+  const g = new THREE.Group(), mat = wkMat(o.color, { r: o.metal ? 0.32 : 0.62, m: o.metal ? 0.85 : 0.05 });
+  if (o.shape === 'box') {
+    const kr = o.color === COL.carton, top = o.tex ? wkMat('#FFFFFF', { map: wkTex(o.tex), r: 0.8 }) : null;
+    g.add(rbox(o.sx, o.sy, o.h, kr ? wkMat('#FFFFFF', { map: wkTex('kraft'), r: 0.85 }) : top ? [mat, mat, mat, mat, top, mat] : mat, 0, 0, o.h / 2, 2.5));
+    if (kr) { const tp = wkMat('#B4925E', { r: 0.35 }); g.add(box(o.sx + 0.6, 16, 1, tp, 0, 0, o.h + 0.3), box(0.6, 16, o.h * 0.35, tp, o.sx / 2 + 0.3, 0, o.h * 0.825), box(0.6, 16, o.h * 0.35, tp, -o.sx / 2 - 0.3, 0, o.h * 0.825), box(o.sx * 0.55, 0.6, o.h * 0.42, wkMat('#FFFFFF', { map: wkTex('label'), r: 0.6 }), -o.sx * 0.12, -o.sy / 2 - 0.3, o.h * 0.42)); }
+    if (o.band) g.add(box(o.sx + 0.6, o.sy + 0.6, o.h * 0.2, wkMat(o.band, { r: 0.4 }), 0, 0, o.h * 0.62));
+  }
+  else if (o.dome) { const b = o.h * 0.55; g.add(cyl('z', o.r, b, mat, { f: 1 })); const d = new THREE.Mesh(geo('dome', () => new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2)), mat); d.scale.set(o.r, o.r, o.h - b); d.position.z = b; g.add(d); }
+  else { g.add(cyl('z', o.r, o.h, mat, { f: Math.min(2, o.h / 4) })); if (o.metal) g.add(at(cyl('z', o.r * 0.55, 1, wkMat('#7D858F', { r: 0.3, m: 0.9 }), { f: 0.3 }), 0, 0, o.h)); }
+  if (o.leads) [-1, 1].forEach(k => g.add(box(3.2, o.sy + 0.4, o.h + 0.4, wkMat('#D5DAE0', { r: 0.3, m: 0.9 }), k * (o.sx / 2 - 1.4), 0, o.h / 2)));   // composant CMS : deux électrodes
+  if (o.cap) g.add(at(cyl('z', o.r + 0.8, 9, wkMat(o.cap, { r: 0.5 }), { f: 1.5 }), 0, 0, o.h - 9));                                                   // tube : bouchon de couleur
+  g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+  g.matrixAutoUpdate = false; return g;
+}
+const setPose = (g, P) => { const r = P.R, p = P.p; g.matrix.set(r[0], r[1], r[2], p[0], r[3], r[4], r[5], p[1], r[6], r[7], r[8], p[2], 0, 0, 0, 1); g.matrixWorldNeedsUpdate = true; };
+// Montre le décor de l'atelier ouvert (et lui seul), masque les accessoires du décor ordinaire
+// Cellule : grillage de protection et armoire de commande derrière le robot, colonne lumineuse (vert : programme en cours ; orange : à l'arrêt ; rouge : collision)
+const WK_CELL = { scara: { x0: -480, x1: 760, y0: -560, y1: 600, h: 760, z: 0, poly: true }, r6: { x0: -800, x1: 1150, y0: -820, y1: 960, h: 1500, z: 0 }, delta: { x0: -520, x1: 560, y0: -560, y1: 520, h: 1500, z: -1000, poly: true } };
+function fenceTex() {
+  if (T.fenceTex) return T.fenceTex;
+  // Grillage soudé des cellules (type X-Guard) : fils verticaux tous les 20 mm, horizontaux tous les 100 mm, 3 à 4 mm ; un carreau = 200 × 200 mm (carte d'opacité)
+  const S = 512, k = S / 200, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'); x.fillStyle = '#fff';
+  for (let u = 0; u < 200; u += 20) x.fillRect(u * k, 0, 3.2 * k, S);
+  for (let v = 0; v < 200; v += 100) x.fillRect(0, v * k, S, 4 * k);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return T.fenceTex = t;
+}
+function cellDecor(R, W) {
+  const g = W.g, c = wkCtx(R, g), C = WK_CELL[R.id], sc = C ? 1 : 0.45;
+  const tw = W.tower = ['#E5484D', '#F5A524', '#12A06A'].map(h => new THREE.MeshStandardMaterial({ color: col(h), emissive: col(h), emissiveIntensity: 0.04, roughness: 0.4 }));
+  const tower = (x, y, z) => pxColonne(g, tw, x, y, z, sc);
+  if (!C) {   // bras plans : cadre de table en profilé aluminium, colonne lumineuse dans un coin
+    const al = photoMat('alu', { c: '#D3D7DC', grain: true, m: 1 }), b = [-170, 470, -410, 410], w = 24;
+    c.slab(b[0], b[1], b[2], b[2] + w, 0, 22, al); c.slab(b[0], b[1], b[3] - w, b[3], 0, 22, al); c.slab(b[0], b[0] + w, b[2] + w, b[3] - w, 0, 22, al); c.slab(b[1] - w, b[1], b[2] + w, b[3] - w, 0, 22, al);
+    tower(b[0] + 40, b[3] - 40, 22); return;
+  }
+  const { x0, x1, y0, y1, h, z, poly } = C, post = poly ? photoMat('alu', { c: '#D3D7DC', grain: true, m: 1 }) : '#E8B500', P = poly ? 30 : 40, ph = poly ? h - 60 : h - 180, pz = poly ? 30 : 150;
+  const fence = (ax, a0, a1, w0) => {   // ax 'x' : le long de x, à y = w0 ; 'y' : le long de y, à x = w0
+    const n = Math.max(1, Math.ceil((a1 - a0) / 1200)), st = (a1 - a0) / n;
+    for (let k = 0; k <= n; k++) { const u = a0 + k * st, [px, py] = ax === 'x' ? [u, w0] : [w0, u]; c.slab(px - P / 2 - 22, px + P / 2 + 22, py - P / 2 - 22, py + P / 2 + 22, z, z + 8, post); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([i, j]) => c.disc(px + i * (P / 2 + 11), py + j * (P / 2 + 11), z + 8, z + 13, 5.5, '#8C949E', true)); if (ax === 'x') c.slab(u - P / 2, u + P / 2, w0 - P / 2, w0 + P / 2, z, z + h, post); else c.slab(w0 - P / 2, w0 + P / 2, u - P / 2, u + P / 2, z, z + h, post); }
+    for (let k = 0; k < n; k++) {
+      const u = a0 + (k + 0.5) * st;
+      if (poly) { if (ax === 'x') { c.screen(u - st / 2 + P / 2, u + st / 2 - P / 2, w0 - 3, w0 + 3, z + pz, z + pz + ph, '#C3D3E2'); c.slab(u - st / 2, u + st / 2, w0 - 15, w0 + 15, z + h - 30, z + h, post); } else { c.screen(w0 - 3, w0 + 3, u - st / 2 + P / 2, u + st / 2 - P / 2, z + pz, z + pz + ph, '#C3D3E2'); c.slab(w0 - 15, w0 + 15, u - st / 2, u + st / 2, z + h - 30, z + h, post); } continue; }
+      const t = fenceTex().clone(); t.needsUpdate = true; t.repeat.set((st - P) / 200, ph / 200);
+      const pg = new THREE.PlaneGeometry(st - P, ph).rotateX(Math.PI / 2); if (ax === 'y') pg.rotateZ(Math.PI / 2);
+      const me = new THREE.Mesh(pg, new THREE.MeshStandardMaterial({ color: col('#24272C'), alphaMap: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.42, metalness: 0.6 }));
+      if (ax === 'x') { me.position.set(u, w0, z + pz + ph / 2); c.slab(u - st / 2, u + st / 2, w0 - 12, w0 + 12, z + h - 30, z + h, post); } else { me.position.set(w0, u, z + pz + ph / 2); c.slab(w0 - 12, w0 + 12, u - st / 2, u + st / 2, z + h - 30, z + h, post); }
+      g.add(me);
+    }
+  };
+  fence('y', y0, y1, x0); fence('x', x0, x1, y1);
+  c.slab(x0 + 60, x0 + 110, y0, y1 - 60, z, z + 1.5, '#F2C200'); c.slab(x0 + 60, x1, y1 - 110, y1 - 60, z, z + 1.5, '#F2C200');   // marquage au sol
+  const a0 = x0 - 700, b0 = y1 + 70, ch = Math.min(1250, h * 0.85);   // armoire au-delà du bout de la cellule : elle ne masque pas le robot depuis le pupitre
+  pxArmoire(g, a0, b0, Math.min(z, hallZ(R)), z, ch);
+  tower(a0 + 360, b0 + 150, z + ch);
+}
+function wkScene(R) {
+  if (!T.ok) return;
+  const W = R.wk;
+  R.env.children.forEach(c => { if (c.userData.prop) c.visible = !W; });
+  Object.values(R.wkState).forEach(S => { if (S.g) S.g.visible = S === W; });
+  if (W && !W.g) {
+    W.g = new THREE.Group(); R.g3.add(W.g);
+    (POSTES[W.def.id] || W.def.build).call(W.def, wkCtx(R, W.g), W.g, R);
+    W.meshes = W.objs.map(o => { const m = posteObj(o) || wkObjMesh(o); W.g.add(m); return m; });
+    cellDecor(R, W);
+    if (W.def.screws) { const sm = wkMat(COL.steel, { r: 0.3, m: 0.85 }), hg = geo('screwHead', () => new THREE.CylinderGeometry(5.5, 5.5, 4, 6).rotateX(Math.PI / 2).translate(0, 0, 2)); W.scrM = W.def.screws.map(p => { const g = new THREE.Group(); g.add(new THREE.Mesh(hg, sm), at(cyl('z', 2.4, 8, sm, { f: 0.5 }), 0, 0, -8)); g.position.set(p[0], p[1], W.def.screwZ - 4); W.g.add(g); return g; }); }
+    if (W.def.tool === 'torch') { W.spark = new THREE.Mesh(new THREE.SphereGeometry(5, 12, 8), new THREE.MeshBasicMaterial({ color: col('#FFF1B8'), toneMapped: false })); W.spark.visible = false; W.spark.renderOrder = 8; W.g.add(W.spark); }
+  }
+  decorUpgrade(); beadReload(R);
+}
+// Cordon de colle : une perle (sphère aplatie) tous les 2 mm, dans un seul InstancedMesh
+const _bm = { m: null };
+function beadSet(i, p) { const m = _bm.m || (_bm.m = new THREE.Matrix4()), k = T.beadSc || [4.2, 4.2, 2]; m.makeScale(k[0], k[1], k[2]).setPosition(p[0], p[1], p.length > 2 ? p[2] : (T.beadZ ?? 3.2)); T.bead.setMatrixAt(i, m); }
+function beadReload(R) { if (!T.ok) return; const W = R.wk, B = W ? W.bead : [], D = W ? W.def : {}; T.beadOwner = W; T.beadSc = D.beadSc || [4.2, 4.2, 2]; T.beadZ = D.beadZ ?? 3.2; T.bead.material.color.copy(col(D.beadCol || '#E8A93A')); for (let i = 0; i < Math.min(B.length, T.beadMax); i++) beadSet(i, B[i]); T.bead.count = Math.min(B.length, T.beadMax); T.bead.instanceMatrix.needsUpdate = true; }
+function beadAdd(R, tip, q) {
+  const W = R.wk; if (!W) return; const B = W.bead, l = B[B.length - 1], d3 = !!W.def.bead3;
+  if (l && Math.hypot(tip[0] - l[0], tip[1] - l[1], d3 ? tip[2] - l[2] : 0) < 2) return;
+  const e = [tip[0], tip[1]]; if (d3) { const Rt = R.toolR(q || R.qv || R.q); e.push(tip[2], Rt[2], Rt[5], Rt[8]); }   // soudure : position 3D et axe Z de la torche
+  B.push(e);
+  if (T.ok && T.beadOwner === W && B.length <= T.beadMax) { beadSet(B.length - 1, e); T.bead.count = B.length; T.bead.instanceMatrix.needsUpdate = true; }
+}
+// Espace de travail dans un atelier : chaque poste (pose de l'outil qu'il demande) est-il atteignable, butées comprises, dans au moins une configuration ?
+function reachOK(R, op) {
+  for (const c of [R.detectCfg(R.q), ...allCfgs(R)]) { let r = null; try { r = solveIK(R, op, op.length > R.ops.length ? { ...c, strict: true } : c, R.q); } catch (e) { r = null; } if (r && r.q && !r.err) return true; }
+  return false;
+}
+function wkReach(R) {
+  const W = R.wk, D = W && W.def; if (!D || !D.reach) return null;
+  const key = R.getParams ? JSON.stringify(R.getParams()) : '-';
+  if (W.reachA && W.reachA.key === key) return W.reachA;
+  return W.reachA = { key, groups: D.reach.map(([name, ops]) => ({ name, pts: ops.map(op => ({ op, ok: reachOK(R, op) })) })) };
+}
+function wkReachHTML(R) {
+  const A = wkReach(R); if (!A) return '';
+  const all = A.groups.every(g => g.pts.every(p => p.ok));
+  return `<div class="rch-box"><b>Postes de l’atelier</b>${A.groups.map(g => { const n = g.pts.filter(p => p.ok).length, ok = n === g.pts.length; return `<div class="rch ${ok ? 'ok' : 'bad'}"><i>${ok ? '✓' : '✗'}</i><span>${g.name}</span><b>${n}/${g.pts.length}</b></div>`; }).join('')}<p>${all ? 'Anneaux verts : tous les postes sont dans l’espace de travail, avec l’orientation d’outil qu’ils demandent.' : 'Anneau rouge : ce poste est hors de l’espace de travail, aucun programme ne l’atteindra.'}</p></div>`;
+}
+// Anneaux posés sur chaque poste de l'atelier, verts s'il est atteignable, rouges sinon (visibles avec l’espace de travail)
+function reachRings(R, W, A) {
+  if (!T.ok) return;
+  if (W.rg) { W.g.remove(W.rg); } W.rg = new THREE.Group(); W.g.add(W.rg); W.rgKey = A.key;
+  const mk = ok => new THREE.MeshBasicMaterial({ color: ok ? col(tok('--ok')) : T.colBad, toneMapped: false, depthTest: false, transparent: true, opacity: 0.95 });
+  T.rchM = T.rchM || [mk(false), mk(true)];
+  const g = geo('rch', () => new THREE.TorusGeometry(11, 1.8, 8, 32));
+  A.groups.forEach(G => G.pts.forEach(p => { const o = p.op, z = R.floorTool ? 3 : R.id === 'delta' ? o[2] - HAND.delta.len : o[2]; const m = at(new THREE.Mesh(g, T.rchM[p.ok ? 1 : 0]), o[0], o[1], z); m.renderOrder = 7; W.rg.add(m); }));
+}
+// Points du programme : une bille et une étiquette par point, reliées dans l'ordre par un pointillé (la « chaîne » que le robot suit)
+function syncPrgMarks(R) {
+  const P = progOf(R), key = pkey(R) + '|' + R.prgVer; if (R.pmkKey === key) return; R.pmkKey = key;
+  if (!R.pmk) { R.pmk = { g: new THREE.Group(), pool: [], line: new THREE.Line(new THREE.BufferGeometry(), T.prgLine) }; R.pmk.line.frustumCulled = false; R.pmk.g.add(R.pmk.line); R.g3.add(R.pmk.g); }
+  const pts = P.filter(L => L.p), lift = R.floorTool ? 4 : 0, K = R.pmk;
+  while (K.pool.length < pts.length) { const m = new THREE.Mesh(geo('pmk', () => new THREE.SphereGeometry(6.5, 14, 10)), T.prgMat); m.renderOrder = 6; K.g.add(m); const L = label('pmk', '', m, R.id); L.dy = 16; K.pool.push({ m, L }); }
+  K.pool.forEach((k, i) => { const L = pts[i]; k.m.visible = !!L; if (!L) return; k.m.position.set(L.p.tip[0], L.p.tip[1], L.p.tip[2] + lift); const h = L.p.name; if (k.L.html !== h) { k.L.html = h; k.L.el.textContent = h; } });
+  K.line.geometry.dispose(); K.line.geometry = new THREE.BufferGeometry().setFromPoints(pts.map(L => V3(L.p.tip[0], L.p.tip[1], L.p.tip[2] + lift))); K.line.computeLineDistances(); K.line.visible = pts.length > 1;
+  K.n = pts.length; K.pts = pts;
+}
+// Plus de 12 points : seule l'étiquette du point visé par la ligne en cours (ou du dernier point ajouté) reste, sinon elles se recouvrent
+function prgLabels(R) {
+  const K = R.pmk; if (!K || !K.pts) return;
+  const P = progOf(R), cl = R.prgCur >= 0 ? P.slice(R.prgCur).find(L => L.p) : K.pts[K.pts.length - 1], few = K.n <= 12;
+  K.pool.forEach((k, i) => { k.L.off = !few && K.pts[i] !== cl; });
+}
+// À chaque image : outil monté, vérin de la ventouse, pièces (tenues : elles suivent l'outil ; lâchées : elles tombent sur leur appui), cordon de colle au pupitre
+// Collision : le robot rougit (pulsation), un marqueur rouge au point de contact
+function hitFx(R, H) {
+  const on = !!H;
+  if (on !== !!R.hitOn) {
+    R.hitOn = on;
+    if (!R.hitMats) { const S = new Set(); R.body.root.traverse(o => { if (o.isMesh && o.material && o.material.emissive) S.add(o.material); }); R.hitMats = [...S]; }
+    R.hitMats.forEach(m => { if (on) { m.userData.e0 = m.emissive.clone(); m.userData.i0 = m.emissiveIntensity; } else if (m.userData.e0) { m.emissive.copy(m.userData.e0); m.emissiveIntensity = m.userData.i0; } });
+  }
+  const t = performance.now();
+  if (on) { const k = 0.5 + 0.3 * Math.sin(t / 110); R.hitMats.forEach(m => { m.emissive.copy(T.colBad); m.emissiveIntensity = k; }); }
+  if (on && H.p && !R.hitM) {
+    const mb = new THREE.MeshBasicMaterial({ color: T.colBad, toneMapped: false, depthTest: false, transparent: true, opacity: 0.9 });
+    R.hitM = new THREE.Group(); R.hitM.add(new THREE.Mesh(new THREE.SphereGeometry(8, 16, 12), mb), new THREE.Mesh(new THREE.TorusGeometry(20, 2.4, 8, 40), mb)); R.hitM.children.forEach(c => { c.renderOrder = 9; }); R.g3.add(R.hitM);
+  }
+  if (R.hitM) { R.hitM.visible = on && !!H.p; if (R.hitM.visible) { R.hitM.position.set(H.p[0], H.p[1], H.p[2]); const k = 1 + 0.3 * Math.sin(t / 110); R.hitM.scale.set(k, k, k); R.hitM.children[1].lookAt(T.camera.position); } }
+}
+function syncWk(R, F, kf) {
+  const W = R.wk, tk = toolOf(R);
+  hitFx(R, W ? R.hitStop || R.hit : null);
+  if (R.body.tool && R.body.toolK !== tk) { R.body.tool(tk); if (R.ghost.tool) R.ghost.tool(tk); R.body.toolK = tk; }
+  if (R.body.cupZ) { const d = R.dip ? (performance.now() - R.dip) / 320 : 1, b = d >= 0 && d < 1 ? Math.sin(Math.PI * d) : 0; R.body.cupZ(LIFT - (LIFT - 10) * b); }
+  T.bead.visible = !!W && !!TRACE[tk];
+  syncPrgMarks(R); prgLabels(R);
+  if (!W) { R.gripW = 0; return; }
+  const q = R.qv || R.q, hi = W.objs.findIndex(o => o.held);
+  if (hi >= 0 && tk === 'grip') { const o = W.objs[hi], H = HAND[R.id], Tp = toolPose(R, q), P = heldPose(R, o, q); if (Tp) { const cl = M3.v(M3.tr(P.R), [Tp.R[H.axis], Tp.R[3 + H.axis], Tp.R[6 + H.axis]]); R.gripW = o.shape === 'box' ? Math.abs(cl[0]) * o.sx + Math.abs(cl[1]) * o.sy : 2 * o.r; } } else R.gripW = 0;
+  const gl = wkAnim(R, W, F, q);                              // convoyeurs, presse, tour : ce qui bouge pendant le cycle (gl : produits qui arrivent sur la bande)
+  W.objs.forEach((o, i) => {
+    let P;
+    if (o.held) { P = heldPose(R, o, q); o.vz = P.p[2]; }
+    else { P = objPose(o); if (o.vz !== undefined && o.vz > P.p[2] + 0.3) { o.vz += (P.p[2] - o.vz) * Math.min(1, kf * 2.4); P = { R: P.R, p: [P.p[0], P.p[1], o.vz] }; } else o.vz = undefined; }
+    setPose(W.meshes[i], gl && !o.held && gl.set.has(i) ? { R: P.R, p: [P.p[0] + gl.dx, P.p[1] + gl.dy, P.p[2]] } : P);
+  });
+  if (TRACE[tk] && R.grip && !playing) beadAdd(R, F.tip, q);
+  if (W.scrM) W.scrM.forEach((g, i) => { const t0 = W.scrT[i], u = W.scr.includes(i) ? (t0 ? clamp((performance.now() - t0) / 800, 0, 1) : 1) : 0; g.position.z = W.def.screwZ - 4 - 8 * u; g.rotation.z = u * Math.PI * 6; });
+  if (W.tower) { const H = R.hitStop || R.hit, st = H || R.estop ? 0 : playing ? 2 : 1, t = performance.now(); W.tower.forEach((m, i) => { m.emissiveIntensity = i !== st ? 0.04 : i === 0 ? 1.1 + 0.7 * Math.sin(t / 110) : 1.3; }); }
+  if (W.spark) { W.spark.visible = !!R.grip; if (R.grip) { W.spark.position.set(F.tip[0], F.tip[1], F.tip[2]); const k = 0.6 + Math.random() * 0.9; W.spark.scale.set(k, k, k); T.arc.position.set(F.tip[0], F.tip[1] - 30, F.tip[2] + 30); T.arc.intensity = 1.4 + Math.random() * 1.6; } }
+  if (W.def.reach) { const A = showWS ? wkReach(R) : null; if (A && W.rgKey !== A.key) reachRings(R, W, A); if (W.rg) W.rg.visible = !!A; }
+}
+// Outils interchangeables des bras plans : stylo (d'origine), buse de colle, ventouse au bout d'un vérin. Rend set(k) et cupZ(z) (hauteur du vérin).
+function planarTools(M, x, pen, parent, live = true, zh = 200) {
+  const g = at(new THREE.Group(), x, 0, 0); parent.add(g);
+  const PT = pxOutilsPlans(live, M, zh), cup = PT.cup, noz = { glue: PT.glue, paste: PT.paste, spray: PT.spray };
+  Object.values(noz).forEach(n => { g.add(fi(n, 'buse_colle')); n.visible = false; }); g.add(fi(cup, 'ventouse')); cup.visible = false;
+  return { set(k) { pen.visible = !k || k === 'pen'; Object.keys(noz).forEach(n => { noz[n].visible = n === k; }); cup.visible = k === 'cup'; }, cupZ(z) { cup.position.z = z; } };
+}
+const SYNC = {
+  r2(R, F) {
+    if (toolOf(R) !== 'pen') return;                           // buse de colle ou ventouse : pas d'encre (la colle a son propre cordon)
+    // Le stylo du 2R laisse une trace sur la table (le 3R aussi : chacun son dessin, la feuille est effacée quand on passe de l'un à l'autre)
+    if (T.inkOwner !== R.id) { clearInk(); T.inkOwner = R.id; }
+    const tip = F.tip; T.ink.visible = true;
+    const n = T.inkN, P = T.inkPos; if (!n || Math.hypot(P[n*3-3] - tip[0], P[n*3-2] - tip[1]) > 1.5) { if (n === 3000) { P.copyWithin(0, 3); T.inkN--; } P.set([tip[0], tip[1], 1.2], T.inkN * 3); T.inkN++; T.inkGeo.attributes.position.needsUpdate = true; T.inkGeo.setDrawRange(0, T.inkN); }
+  },
+  r3(R, F) { SYNC.r2(R, F); },
+  scara(R, F, kf) {
+    // Pièce du SCARA : la pince qui se ferme dessus la soulève, la pince qui s'ouvre la repose (pas pendant un atelier : il a ses propres pièces)
+    T.piece.mesh.visible = !R.wk; if (R.wk) return;
+    const tip = F.tip;
+    const pc = T.piece, g = R.gripV;
+    if (!pc.held && g > 0.85 && pc.prev <= 0.85 && Math.hypot(tip[0] - pc.x, tip[1] - pc.y) < 13 && Math.abs(tip[2] - pc.z - GRASP) < 15) pc.held = true;
+    if (pc.held && g < 0.5) pc.held = false;
+    pc.prev = g;
+    if (pc.held) { pc.x = tip[0]; pc.y = tip[1]; pc.z = tip[2] - GRASP; }
+    else { const rz = restZ(pc.x, pc.y); pc.z = Math.abs(rz - pc.z) < 0.5 ? rz : pc.z + (rz - pc.z) * Math.min(1, kf * 2); }
+    pc.mesh.position.set(pc.x, pc.y, pc.z);
+  },
+  r6(R) {
+    // Repère W du poignet : visible en Schéma et pendant les leçons qui le citent
+    const K = R.kit, st = MS[R.id]; if (K.wrist) K.wrist.visible = schema || (!st.done && (st.i === 1 || st.i === 4));
+  },
+};
+function syncScene() {
+  const R = cur, K = R.kit, op = R.mode === 'op';
+  // Le robot rejoint sa consigne en douceur : un changement de posture se voit comme un mouvement, pas comme un saut
+  if (!R.qv || playing || R.poseErr) R.qv = R.q.slice();       // robot qui contrôle les contacts (Delta) : jamais de posture intermédiaire affichée, seulement celles qui ont été contrôlées
+  else { const k = 1 - Math.exp(-T.dt / 70); R.qv = R.qv.map((v, i) => Math.abs(R.q[i] - v) < 0.02 ? R.q[i] : v + (R.q[i] - v) * k); }
+  const F = fkSafe(R, R.qv), tip = F.tip;                      // si le MGD échoue, on garde la dernière pose valide (jamais le cas pour les trois premiers robots)
+  ROBOTS.forEach(o => o.g3.visible = o === R);
+  R.body.set(R.qv);
+  R.g3.updateMatrixWorld();
+  // Projecteur : quand la leçon en cours vise des segments précis, le reste du robot s'atténue
+  const ms = MISSIONS[R.id][MS[R.id].i], spot = ms && ms.focus && !MS[R.id].done && !schema && R.tab !== 'wk' ? ms.focus : null;
+  if (R.spot !== spot) { R.spot = spot; R.parts.forEach(p => { p.o.material = !spot || spot.includes(p.seg) ? p.m0 : p.m1; }); }
+  const look = (schema ? 1 : 0) + (ecorche ? 2 : 0) + (level === 'sup' ? 4 : 0);
+  if (T.look !== look) { T.look = look; applyLook(); }
+  const P = T.pj.geometry.attributes.position, gz = R.gridZ, z0 = 1.6 + gz;      // gz : hauteur du quadrillage (0 sauf Delta)
+  [[tip[0], tip[1], tip[2]], [tip[0], tip[1], z0], [tip[0], tip[1], z0], [tip[0], 0, z0], [tip[0], tip[1], z0], [0, tip[1], z0]].forEach((p, i) => P.setXYZ(i, p[0], p[1], p[2]));
+  P.needsUpdate = true; T.pj.computeLineDistances(); T.pj.visible = schema;
+  T.pjL[0].obj.position.set(tip[0], 0, gz); T.pjL[1].obj.position.set(0, tip[1], gz); T.pjL[2].obj.position.set(tip[0], tip[1], (tip[2] + gz) / 2); T.pjL[2].obj.visible = !R.floorTool && tip[2] - gz > 70;
+  T.pjL.forEach((L, i) => { if (i === 2 && R.floorTool) return; const h = `${R.ops[i].label} ${fr(tip[i], 0)}`; if (L.html !== h) { L.html = h; L.el.textContent = h; } });
+  const lit = !op && !playing ? hot : null;
+  K.rings.forEach((m, i) => { m.color.copy(T.colQ); m.emissive.copy(T.colQ); m.emissiveIntensity = i === lit ? 2.2 : 0.7; });
+  K.arcs.forEach((a, i) => {
+    if (!a) return;
+    const J = R.joints[i], f = (R.qv[i] - J.min) / (J.max - J.min), near = f < 0.05 || f > 0.95;      // à moins de 5 % d'une butée : rouge
+    a.g.visible = !op; a.mat.opacity = i === lit || near ? 0.5 : 0.24; a.mat.color.copy(near ? T.colBad : T.colQ);
+    const d = Math.round(R.qv[i] * 2) / 2; if (d !== a.last) { a.last = d; a.mesh.geometry.dispose(); a.mesh.geometry = new THREE.CircleGeometry(a.r, 48, 0, (d || 0.01) * DEG); }
+  });
+  const kf = CALM.matches ? 1 : 1 - Math.exp(-T.dt / 110);
+  K.arrows.forEach((a, i) => { if (!a) return; a.o += ((i === lit ? 1 : 0) - a.o) * kf; a.g.visible = a.o > 0.02; a.mat.opacity = a.o * 0.95; if (a.rot) a.g.rotation.z = (R.qv[i] + 5) * DEG; });
+  if (ecorche) K.motors.forEach(m => { const v = R.qv[m.i] * m.k * m.sgn; m.gear.rotation.y = v; m.rotor.rotation.y = v * 8; });
+  if (ecorche) K.spin.forEach(s => { s.o.rotation.z = s.f ? s.f(R.qv) : R.qv[s.i] * DEG * s.k; });            // rotors des organes réels (servomoteurs, générateur d'onde)
+  K.badges.forEach(b => { b.anchor.getWorldPosition(b.sp.position); _cam.copy(T.camera.position).sub(b.sp.position).normalize(); b.sp.position.addScaledVector(_cam, b.rad); });
+  if (R.body.grip) { R.gripV += (R.grip - R.gripV) * kf; if (Math.abs(R.grip - R.gripV) < 0.004) R.gripV = R.grip; R.body.grip(R.gripV); R.ghost.grip(R.gripV); }
+  // Décor placé entre la caméra et le robot : il passe en transparence
+  const C = T.camera.position, zc = R.view.target[2];
+  R.decor.forEach(it => {
+    const hide = !T.op && (segBox(C, 0, 0, zc, it.box) || segBox(C, tip[0], tip[1], tip[2], it.box) || segBox(C, tip[0] / 2, tip[1] / 2, (tip[2] + zc) / 2, it.box));   // vue opérateur : la barrière reste opaque
+    it.o += ((hide ? 0.14 : 1) - it.o) * kf;
+    if (Math.abs(it.o - it.last) > 0.004) { it.last = it.o; it.mats.forEach(m => { m.opacity = it.o * m.userData.o0; m.depthWrite = it.o > 0.9; }); }
+  });
+  if (T.hallFor !== R) hallPlace(R);
+  hallVis(); hmiSync(R); T.arc.intensity = 0;
+  if (R.station && R.station.guard) R.station.guard.visible = !(R.wk && STATION[R.id].wkHide);
+  if (R.station) R.station.estop.position.z = R.estop ? 31 : 38;          // champignon enfoncé tant que l'arrêt d'urgence est enclenché
+  R.ghost.root.visible = !!R.ghostQ; if (R.ghostQ) R.ghost.set(R.ghostQ);
+  syncWS(R, F);
+  // Bras plans : chaque terme L·cos, L·sin de l'équation est un trait de couleur sur les axes du sol (quand « Le calcul » est ouvert)
+  const planar = !!R.planar, terms = planar && calcOpen && !op && level !== 'decouverte';
+  T.cz.forEach(m => { m.visible = terms; });
+  if (planar) {
+    const a = R.qv[0] * DEG, b = (R.qv[0] + R.qv[1]) * DEG, ex = R.L1 * Math.cos(a), ey = R.L1 * Math.sin(a);
+    if (terms) [[0, 0, ex, 0], [ex, 0, tip[0], 0], [0, 0, 0, ey], [0, ey, 0, tip[1]]].forEach(([x0, y0, x1, y1], i) => { const m = T.cz[i]; m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 3 + (i % 2)); m.scale.set(Math.max(Math.abs(x1 - x0), 9), Math.max(Math.abs(y1 - y0), 9), 2); });
+    T.ell.visible = calcOpen && level === 'sup';
+    if (T.ell.visible) {
+      const { L1, L2 } = R, J = [[-L1 * Math.sin(a) - L2 * Math.sin(b), -L2 * Math.sin(b)], [L1 * Math.cos(a) + L2 * Math.cos(b), L2 * Math.cos(b)]];
+      const M00 = J[0][0] ** 2 + J[0][1] ** 2, M01 = J[0][0] * J[1][0] + J[0][1] * J[1][1], M11 = J[1][0] ** 2 + J[1][1] ** 2, tr = M00 + M11, disc = Math.sqrt(Math.max(0, tr * tr / 4 - (M00 * M11 - M01 * M01)));
+      const l1 = tr / 2 + disc, l2 = Math.max(0, tr / 2 - disc);
+      T.ell.position.set(tip[0], tip[1], tip[2] + 4); T.ell.rotation.z = Math.atan2(l1 - M00, M01 || 1e-9); T.ell.scale.set(Math.max(2, Math.sqrt(l1) * 0.25), Math.max(2, Math.sqrt(l2) * 0.25), 1);
+    }
+  } else T.ell.visible = false;
+  const hp = op ? [R.target[0], R.target[1], R.floorTool ? 0 : R.target[2]] : tip, bad = op && !!R.err;
+  T.handle.position.set(...hp); T.hMat.color.copy(bad ? T.colBad : T.colX); T.hRing.material.color.copy(bad ? T.colBad : T.colX); T.hRing.material.opacity = op ? 0.95 : 0.55;
+  T.miss.visible = bad; if (bad) { T.miss.geometry.setFromPoints([V3(...tip), V3(...hp)]); T.miss.computeLineDistances(); }
+  const JI = R.jog && JOG.dir && JOG.info && performance.now() - JOG.info.t < 250 ? JOG.info : null;
+  T.jogA.forEach((a, k) => { const v = JI && (k ? JI.xr : JI.xd), len = v ? Math.hypot(v[0], v[1]) : 0; a.visible = len > 1; if (a.visible) { a.position.set(tip[0], tip[1], (R.floorTool ? 0 : tip[2]) + 8 + 2 * k); a.setDirection(V3(v[0] / len, v[1] / len, 0)); a.setLength(Math.max(30, len * 0.9), 22, 13); } });
+  const goal = msTarget(R); T.goal.visible = !!goal;
+  if (goal) {
+    const real = R.goalRing;                                  // SCARA : la cible est un objet réel (pièce ou zone de dépose), un anneau suffit
+    T.goalBall.position.set(...goal); T.goalBall.visible = T.goalLine.visible = !real; T.goalRing.position.set(goal[0], goal[1], (real ? restZ(goal[0], goal[1]) : 0) + 1.5);
+    T.goalLine.position.set(goal[0], goal[1], 0); T.goalLine.scale.z = Math.max(1, goal[2]);
+  }
+  for (let i = 0, n = Math.max(R.poses.length, R.mks.length); i < n; i++) { const P = R.poses[i], m = P ? poseMark(R, i) : R.mks[i]; m.visible = !!P; if (P) m.position.set(...P.tip); }
+  for (const t of R.traces) { if (t.mesh) { const i = Math.min(t.cum.length - 1, Math.floor(t.progress)); t.mesh.geometry.setDrawRange(0, Math.floor(t.cum[i] / (t.len || 1) * t.segs) * 8 * 6); } if (t.failMesh) t.failMesh.visible = !(playing && playing.trace === t); }
+  // Ce qui est propre à un robot (trace du stylo, pièce, repère du poignet) : son crochet SYNC, s'il en a un
+  T.ink.visible = false;
+  const sy = SYNC[R.id]; if (sy) sy(R, F, kf);
+  syncWk(R, F, kf);                                            // atelier : outil, pièces, cordon de colle, points du programme
+}
+// Aspect du robot : normal, Schéma (tout en transparence, squelette visible) ou Écorché (carters en transparence, moteurs visibles)
+function applyLook() {
+  const SOFT = { shell: 1, dark: 1, accent: 1, rubber: 1, glass: 1, stripe: 1, warn: 1, plate: 1, cable: 1 }, set = (m, o, dw) => {
+    // translucide : un cheveu derrière, pour les pièces emboîtées (pas de stries) ; décalques et plaques gardent leur avance (po0)
+    const p = m.userData.po0 || (m.userData.po0 = [m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits]), v = !p[0] && o < 1;
+    m.transparent = o < 1; m.opacity = o; m.depthWrite = dw; m.polygonOffset = p[0] || v; m.polygonOffsetFactor = v ? 4 : p[1]; m.polygonOffsetUnits = v ? 200 : p[2]; m.needsUpdate = true;
+  };
+  for (const k in T.M) { const o = (T.M[k].userData.o0 || 1) * (schema ? 0.16 : ecorche && SOFT[k] ? 0.3 : 1); set(T.M[k], o, o >= 1); set(T.MD[k], Math.min(o, 0.5), !schema && !ecorche); }
+  GLB.mats.forEach(m => { const o = (m.userData.o0 || 1) * (schema ? 0.16 : ecorche && m.userData.carter ? 0.3 : 1); set(m, o, o >= 1); set(GLB.dim.get(m), Math.min(o, 0.5), !schema && !ecorche); });
+  ROBOTS.forEach(o => {
+    o.kit.sk.forEach(n => { n.visible = schema; }); o.kit.rings.forEach(m => set(m, schema ? 0.22 : 1, !schema));
+    o.kit.motors.forEach(m => { m.grp.visible = ecorche && !schema; }); o.kit.triads.forEach(t => { t.visible = level === 'sup'; });
+  });
+}
+let _cam = null;
+function updateLabels(R) {
+  if (!T.ok) return;
+  R.kit.labs.forEach((L, i) => { const J = R.joints[i], v = J.unit === '°' ? fr(R.q[i], 0) + '°' : fr(R.q[i], 0) + ' mm', on = (hot === i && R.mode === 'joint') || padHot(i), full = LBL !== 'essentielles' || on, h = full ? `<i>${sub(J.label)}</i>${v}` : v; L.qi = i; if (L.html !== h) { L.html = h; L.el.innerHTML = h; } L.el.classList.toggle('hot', on); L.el.classList.toggle('cmp', !full); });
+  const bad = R.mode === 'op' && !!R.err, t = bad ? 'hors de portée' : T.dragged ? 'outil' : 'outil · glisse-moi'; if (T.toolLab.html !== t) { T.toolLab.html = t; T.toolLab.el.textContent = t; } T.toolLab.el.classList.toggle('bad', bad);
+}
+const _v = { p: null };
+function placeLabels() {
+  const v = _v.p || (_v.p = new THREE.Vector3());
+  for (const L of T.labels) {
+    if (L.frm) continue;                                    // les étiquettes de repère sont placées après toutes les autres (placeFrameLabels)
+    let vis = !L.off && labShow(L) && (!L.rid || L.rid === cur.id) && (!L.sk || schema) && L.obj.visible !== false && (L.obj.parent ? L.obj.parent.visible !== false : true);
+    if (vis && L.ws) { vis = showWS; for (let o = L.obj.parent; vis && o; o = o.parent) vis = o.visible; }
+    else if (vis && L.deep) for (let o = L.obj.parent; vis && o; o = o.parent) vis = o.visible;           // étiquettes d'un atelier : visibles seulement si son décor l'est      // cotes de l’espace de travail
+    if (vis) { L.obj.getWorldPosition(v).project(T.camera); vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && !labCovered((v.x + 1) / 2 * T.w, (1 - v.y) / 2 * T.h); }
+    L.vis = vis;
+    L.el.style.display = vis ? '' : 'none';
+    if (vis) {
+      const dy = L === T.toolLab || L === T.goalLab ? -34 : -(L.dy || 0), px = (v.x + 1) / 2 * T.w, py = (1 - v.y) / 2 * T.h + dy;
+      L.cx = px; L.cy = py;                                 // centre écran, pour que placeFrameLabels sache où sont les autres étiquettes
+      L.el.style.transform = `translate(-50%,-50%) translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
+    }
+  }
+  // L'étiquette de l'outil (et celle de la cible) ne recouvre jamais celle d'un angle : on la décale verticalement jusqu'à une place libre
+  const box = L => { if (L._tk !== L.el.textContent) { L._tk = L.el.textContent; L._w = L.el.offsetWidth; L._h = L.el.offsetHeight; } return [L.cx - L._w / 2, L.cy - L._h / 2, L.cx + L._w / 2, L.cy + L._h / 2]; };
+  [T.toolLab, T.goalLab].forEach(M => {
+    if (!M || !M.vis) return;
+    const others = T.labels.filter(L => L !== M && L.vis && !L.frm).map(box), b0 = box(M), y0 = M.cy;
+    const hit = d => others.some(o => b0[0] < o[2] + 4 && b0[2] > o[0] - 4 && b0[1] + d < o[3] + 3 && b0[3] + d > o[1] - 3);
+    const d = [0, -16, -32, -48, 16, 32, 48, -64].find(x => !hit(x)) || 0;
+    if (d) { M.cy = y0 + d; M.el.style.transform = `translate(-50%,-50%) translate(${M.cx.toFixed(1)}px,${M.cy.toFixed(1)}px)`; }
+  });
+  if (T.frm.length) placeFrameLabels(v);
+  labFade();
+}
+// Étiquettes de repère (« Base », « Outil ») : elles ne doivent jamais en recouvrir une autre, même partiellement.
+// On ne déplace donc que celles-là. Candidats, dans l'ordre : le bout de l'axe préféré, puis ceux des deux autres axes, chacun
+// avec des décalages en pixels qui s'éloignent de l'origine du trièdre à l'écran (éventail de 5 directions, à 16 puis 34 px).
+// Le premier candidat sans intersection l'emporte ; on garde le candidat courant tant qu'il reste libre (pas de saut d'une image à l'autre).
+// Sans place libre, l'étiquette est masquée pour cette image : le trièdre, lui, reste.
+// Coût par image : 2 étiquettes de repère × 33 candidats × ~20 étiquettes visibles ≈ 1 300 tests de rectangles au pire, quelques dizaines en général.
+const FAN_C = [1, 0.7071, 0.7071, 0, 0], FAN_S = [0, 0.7071, -0.7071, 1, -1];     // directions 0°, +45°, −45°, +90°, −90° autour de la direction « vers l'extérieur »
+const FRM_OFF = 11, FRM_CAND = 33, FRM_R1 = 16, FRM_R2 = 34, FRM_PAD = 3, _fc = { x: 0, y: 0 };
+// Position écran du candidat ci de L dans _fc ; faux si le bout d'axe est derrière la caméra ou si le rectangle sortirait de la scène.
+function frmCand(L, ci) {
+  const a = L.ord[(ci / FRM_OFF) | 0], oi = ci % FRM_OFF;
+  if (!L.ok[a]) return false;
+  let x = L.sx[a], y = L.sy[a];
+  if (oi > 0) {
+    const k = (oi - 1) % 5, r = oi <= 5 ? FRM_R1 : FRM_R2; let ux = x - L.ox, uy = y - L.oy; const n = Math.hypot(ux, uy);
+    if (n < 1) { ux = 0; uy = -1; } else { ux /= n; uy /= n; }
+    x += r * (ux * FAN_C[k] - uy * FAN_S[k]); y += r * (ux * FAN_S[k] + uy * FAN_C[k]);
+  }
+  _fc.x = x; _fc.y = y;
+  const hw = L.w / 2 + FRM_PAD, hh = L.h / 2 + FRM_PAD;
+  return x - hw >= 0 && x + hw <= T.w && y - hh >= 0 && y + hh <= T.h;
+}
+function frmFree(L, n) {
+  const o = T.occ, hw = L.w / 2 + FRM_PAD, hh = L.h / 2 + FRM_PAD, x = _fc.x, y = _fc.y;
+  for (let i = 0; i < n; i++) if (x + hw > o[4*i] && x - hw < o[4*i + 2] && y + hh > o[4*i + 1] && y - hh < o[4*i + 3]) return false;
+  return true;
+}
+function placeFrameLabels(v) {
+  // 1. visibilité et projection des bouts d'axes (les écritures de style d'abord, les lectures de taille ensuite : une seule mise en page)
+  for (const L of T.frm) {
+    let vis = L.rid === cur.id && LBL !== 'aucune';
+    for (let o = L.obj; vis && o; o = o.parent) vis = o.visible !== false;
+    if (vis) {
+      L.org.getWorldPosition(v).project(T.camera); L.ox = (v.x + 1) / 2 * T.w; L.oy = (1 - v.y) / 2 * T.h;
+      let any = false;
+      for (let a = 0; a < 3; a++) { L.ends[a].getWorldPosition(v).project(T.camera); L.ok[a] = v.z < 1; L.sx[a] = (v.x + 1) / 2 * T.w; L.sy[a] = (1 - v.y) / 2 * T.h; any = any || L.ok[a]; }
+      vis = any;
+    }
+    L.vis = vis; L.el.style.display = vis ? '' : 'none';
+  }
+  // 2. taille des étiquettes affichées : relue seulement quand le texte change de longueur (celui des étiquettes de repère ne change jamais)
+  for (const L of T.labels) if (L.vis && L.mk !== L.html.length) { L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; L.mk = L.html.length; }
+  // 3. rectangles occupés par les étiquettes ordinaires (tampon réutilisé, agrandi seulement si de nouvelles étiquettes sont apparues)
+  if (!T.occ || T.occ.length < 4 * T.labels.length) T.occ = new Float64Array(4 * T.labels.length);
+  const o = T.occ; let n = 0;
+  for (const L of T.labels) if (L.vis && !L.frm) { o[4*n] = L.cx - L.w / 2; o[4*n + 1] = L.cy - L.h / 2; o[4*n + 2] = L.cx + L.w / 2; o[4*n + 3] = L.cy + L.h / 2; n++; }
+  // 4. placement des étiquettes de repère, l'une après l'autre (la première posée devient un obstacle pour la suivante)
+  for (const L of T.frm) {
+    if (!L.vis) continue;
+    let ci = L.ci;
+    if (!(frmCand(L, ci) && frmFree(L, n))) {
+      ci = -1;
+      for (let c = 0; c < FRM_CAND; c++) if (frmCand(L, c) && frmFree(L, n)) { ci = c; break; }
+      L.ci = ci < 0 ? 0 : ci;                               // sans place, on repart du premier choix à l'image suivante
+    }
+    if (ci < 0) { L.vis = false; L.el.style.display = 'none'; continue; }
+    frmCand(L, ci);                                         // remet _fc sur le candidat retenu
+    if (_fc.x !== L.lx || _fc.y !== L.ly) { L.lx = _fc.x; L.ly = _fc.y; L.el.style.transform = `translate(-50%,-50%) translate(${_fc.x.toFixed(1)}px,${_fc.y.toFixed(1)}px)`; }
+    L.cx = _fc.x; L.cy = _fc.y;
+    o[4*n] = L.cx - L.w / 2; o[4*n + 1] = L.cy - L.h / 2; o[4*n + 2] = L.cx + L.w / 2; o[4*n + 3] = L.cy + L.h / 2; n++;
+  }
+}
+// Poignée : on attrape l'outil et on le déplace. Sur la table pour le 2R, dans le plan face à la caméra pour les autres.
+function bindHandle(cv) {
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(), hit = new THREE.Vector3(), tmp = new THREE.Vector3();
+  let drag = false;
+  const near = e => { const r = cv.getBoundingClientRect(); tmp.copy(T.handle.position).project(T.camera); return Math.hypot((tmp.x + 1) / 2 * r.width - (e.clientX - r.left), (1 - tmp.y) / 2 * r.height - (e.clientY - r.top)) < 30; };
+  const move = e => {
+    const R = cur, r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, T.camera);
+    if (!ray.ray.intersectPlane(plane, hit)) return;
+    [hit.x, hit.y, hit.z].slice(0, R.floorTool ? 2 : 3).forEach((v, i) => { R.target[i] = Math.round(clamp(v, R.ops[i].min, R.ops[i].max)); });
+    solveCurrent(R); R.msg = null; refresh();
+  };
+  cv.addEventListener('pointerdown', e => {
+    if (!T.ok || playing || e.button !== 0 || !near(e)) return;
+    e.stopImmediatePropagation(); e.preventDefault(); drag = true; T.dragged = true; padMark(cur); T.controls.enabled = false; cv.setPointerCapture(e.pointerId);
+    setMode(cur, 'op');
+    if (cur.floorTool) plane.set(new THREE.Vector3(0, 0, 1), 0); else plane.setFromNormalAndCoplanarPoint(T.camera.getWorldDirection(tmp).clone(), T.handle.position);
+    refresh();
+  });
+  cv.addEventListener('pointermove', e => { if (!T.ok) return; if (drag) move(e); else cv.style.cursor = !playing && near(e) ? 'grab' : ''; });
+  const stop = () => { if (drag) { drag = false; T.controls.enabled = !T.op; } };
+  cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', stop);
+}

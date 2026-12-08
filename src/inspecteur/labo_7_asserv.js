@@ -1,0 +1,111 @@
+// ===== Labo : asservissement d'un axe (boucles imbriquées, articulation souple) =====
+// Modèle à deux masses, tout ramené côté articulation : moteur (inertie Jm·N²) — ressort du réducteur (raideur K, amortissement faible) — bras
+// (inertie Jl, qui dépend de la charge). Commande en cascade comme dans une baie : position (gain Kp, anticipation de vitesse en option) →
+// vitesse (PI réglé pour une inertie nominale de 1 kg·m²) → couple (boucle de courant : retard de 0,5 ms, saturation). Le codeur est sur le moteur.
+// Consignes : loi polynomiale de degré 5 (la loi en S de l'atelier), accélération constante (trapèze), ou échelon. Ordres de grandeur d'un axe de petit robot.
+const AS = { Jm: 0.5, Jl0: 0.2, r: 0.4, A: 30 * DEG, Tp: 1.2, Tmax: 60, ti: 5e-4, L: 500, W: 1.6, Jn: 1.0 };
+function asRef(S, t) {
+  const u = ((t % (2 * AS.Tp)) + 2 * AS.Tp) % (2 * AS.Tp), back = u >= AS.Tp, tau = clamp((back ? u - AS.Tp : u) / S.Tm, 0, 1); let s, v;
+  if (S.law === 'ech') { s = 1; v = 0; } else if (S.law === 'trap') { s = tau < 0.5 ? 2 * tau * tau : 1 - 2 * (1 - tau) * (1 - tau); v = tau < 0.5 ? 4 * tau : 4 * (1 - tau); if (tau >= 1) v = 0; }
+  else { s = tau * tau * tau * (10 - 15 * tau + 6 * tau * tau); v = 30 * tau * tau * (1 - tau) * (1 - tau); }
+  return { th: AS.A * (back ? 1 - s : s), w: AS.A * v / S.Tm * (back ? -1 : 1) };
+}
+physMake('asserv', {
+  nav: 'Asservissement de l’axe', t: 'Comment un axe suit sa consigne', s: 'Boucles position, vitesse, courant · résonance du réducteur',
+  btn: 'La consigne du MGI, le moteur qui la suit, le bras qui vibre au bout du réducteur, le couple qui sature : régler les gains',
+  keys: ['codeur_carte', 'boitier_jonction'], slow: 2, slows: [1, 2, 5, 20],
+  init: () => ({ Kp: 40, fv: 30, Ks: 10, m: 2, Tm: 0.5, law: 's5', ff: 'oui', H: physHist(AS.W) }),
+  sliders: [
+    { k: 'Kp', t: 'Gain de position <b>Kp</b>', min: 5, max: 200, step: 1, f: v => v + ' s⁻¹' },
+    { k: 'fv', t: 'Boucle de vitesse', min: 5, max: 150, step: 1, f: v => v + ' Hz' },
+    { k: 'Ks', t: 'Raideur du réducteur <b>K</b>', min: 2, max: 60, step: 1, f: v => v + ' kN·m/rad' },
+    { k: 'm', t: 'Charge au bout du bras', min: 0, max: 10, step: 0.5, f: v => fr(v, 1) + ' kg' },
+    { k: 'Tm', t: 'Durée du mouvement', min: 0.1, max: 1, step: 0.02, f: v => fr(v, 2) + ' s' },
+  ],
+  modes: [{ k: 'law', t: 'Consigne', o: [['s5', 'Loi en S'], ['trap', 'Trapèze'], ['ech', 'Échelon']] }, { k: 'ff', t: 'Anticipation de vitesse', o: [['oui', 'Oui'], ['non', 'Non']] }],
+  acts: [['Pousser le bras', S => { S.kick = 0.03; }]],
+  tog: [['x20', 'Écarts grossis × 20'], ['sch', 'Schéma des boucles']],
+  pre: [['Bien réglé', { Kp: 40, fv: 30, Ks: 10, m: 2, Tm: 0.5, law: 's5', ff: 'oui' }], ['Sans anticipation : il traîne', { Kp: 40, fv: 30, Ks: 10, m: 2, Tm: 0.5, law: 's5', ff: 'non' }], ['Boucle de vitesse trop nerveuse', { Kp: 40, fv: 120, Ks: 10, m: 2, Tm: 0.5, law: 's5', ff: 'oui' }],
+    ['Gain de position trop fort', { Kp: 190, fv: 25, Ks: 10, m: 2, Tm: 0.5, law: 's5', ff: 'oui' }], ['Réducteur souple, charge lourde', { Kp: 40, fv: 30, Ks: 3, m: 10, Tm: 0.5, law: 's5', ff: 'oui' }], ['Consigne en échelon', { Kp: 40, fv: 30, Ks: 10, m: 2, Tm: 0.5, law: 'ech', ff: 'oui' }],
+    ['Trapèze : à-coups d’accélération', { Kp: 40, fv: 30, Ks: 10, m: 2, Tm: 0.3, law: 'trap', ff: 'oui' }], ['Trop vite : le couple sature', { Kp: 40, fv: 30, Ks: 10, m: 6, Tm: 0.14, law: 's5', ff: 'oui' }]],
+  leg: [[null, '- - consigne'], [LB.in, 'moteur (ce que voit le codeur)'], [LB.out, 'bras (après le réducteur)']],
+  reset(S) { S.t = 0; S.tm = 0; S.wm = 0; S.tl = 0; S.wl = 0; S.T = 0; S.xi = 0; S.tp = -1; S.kick = 0; S.H.clear(); },
+  step(S, dt) {
+    const h = 1e-4, n = Math.max(1, Math.round(dt / h)), K = S.Ks * 1000, Jl = AS.Jl0 + S.m * AS.r * AS.r, D = 0.06 * Math.sqrt(K * AS.Jm * Jl / (AS.Jm + Jl)), Kv = 2 * Math.PI * S.fv * AS.Jn, Ti = 4 / (2 * Math.PI * S.fv);
+    for (let i = 0; i < n; i++) {
+      const R = asRef(S, S.t), ev = S.Kp * (R.th - S.tm) + (S.ff === 'oui' ? R.w : 0) - S.wm, Tu = Kv * (ev + S.xi / Ti), Tc = clamp(Tu, -AS.Tmax, AS.Tmax);
+      if (Tu === Tc) S.xi += ev * h;
+      S.T += (Tc - S.T) * h / AS.ti;
+      const Ts = K * (S.tm - S.tl) + D * (S.wm - S.wl), Td = S.kick > 0 ? 25 : 0; if (S.kick > 0) S.kick -= h;
+      S.wm += (S.T - Ts) / AS.Jm * h; S.wl += (Ts - Td) / Jl * h; S.tm += S.wm * h; S.tl += S.wl * h; S.t += h;
+      if (!(Math.abs(S.tl) < 50)) { this.reset(S); return; }
+      if (S.t - S.tp >= 2e-3) { S.tp = S.t; S.H.push(S.t, [R.th / DEG, S.tm / DEG, S.tl / DEG, (R.th - S.tm) * AS.L, (R.th - S.tl) * AS.L, S.T]); }
+    }
+  },
+  calc(S) {
+    const K = S.Ks * 1000, Jl = AS.Jl0 + S.m * AS.r * AS.r, R = asRef(S, S.t || 0), H = S.H.v, n = H.length; let em = 0, tm = 0, zc = 0;
+    for (let i = Math.max(0, n - 300); i < n; i++) { em = Math.max(em, Math.abs(H[i][4])); tm = Math.max(tm, Math.abs(H[i][5])); if (i > 1 && (H[i][5] - H[i - 1][5]) * (H[i - 1][5] - H[i - 2][5]) < 0 && Math.abs(H[i][5] - H[i - 1][5]) > 0.3) zc++; }
+    return { Jl, R, fr: Math.sqrt(K * (1 / AS.Jm + 1 / Jl)) / (2 * Math.PI), fa: Math.sqrt(K / Jl) / (2 * Math.PI), em, tm, osc: zc > 40, sat: tm >= AS.Tmax * 0.995, eb: (R.th - S.tl) * AS.L, ec: (R.th - S.tm) * AS.L };
+  },
+  scene(x, w, h, S, K, C) {
+    const sch = S.show.sch, hh = sch ? h * 0.62 : h, La = Math.min(w * 0.62, hh * 1.05), ox = w * 0.16, oy = hh * 0.62, g = S.show.x20 ? 20 : 1, [st, ed, dk] = lbSteel(C), ink = C.dark ? '#fff' : '#14171A', a0 = -AS.A / 2;
+    const ar = K.R.th, am = ar + (S.tm - ar) * g, al = ar + (S.tl - ar) * g, tip = a => [ox + La * Math.cos(a + a0), oy - La * Math.sin(a + a0)];
+    // Secteur balayé, consigne (pointillé), moteur (trait orange), bras (bleu)
+    x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); x.arc(ox, oy, La, -(AS.A + a0), -a0); x.stroke();
+    [[0, '0°'], [AS.A, '30°']].forEach(([a, t]) => { const q = tip(a); physTxt(x, t, q[0] + 16, q[1], C.mute, C, 11, 'left'); });
+    { const q = tip(ar); x.setLineDash([6, 5]); x.strokeStyle = ink; x.globalAlpha = 0.6; x.lineWidth = 2; x.beginPath(); x.moveTo(ox, oy); x.lineTo(q[0], q[1]); x.stroke(); x.setLineDash([]); x.globalAlpha = 1; }
+    { const q = tip(al), nx = -(q[1] - oy) / La, ny = (q[0] - ox) / La, wd = 13; x.beginPath(); x.moveTo(ox + nx * wd, oy + ny * wd); x.lineTo(q[0] + nx * wd * 0.6, q[1] + ny * wd * 0.6); x.lineTo(q[0] - nx * wd * 0.6, q[1] - ny * wd * 0.6); x.lineTo(ox - nx * wd, oy - ny * wd); x.closePath(); x.fillStyle = LB.out; x.globalAlpha = 0.9; x.fill(); x.globalAlpha = 1;
+      if (S.m > 0) { x.beginPath(); x.arc(q[0], q[1], 8 + S.m * 2.2, 0, 2 * Math.PI); x.fillStyle = C.dark ? '#6C7783' : '#8A95A1'; x.fill(); x.strokeStyle = ed; x.stroke(); physTxt(x, fr(S.m, 1) + ' kg', q[0], q[1] - 16 - S.m * 2.2, C.mute, C, 11); } }
+    { const q = tip(am); x.strokeStyle = LB.in; x.lineWidth = 3; x.beginPath(); x.moveTo(ox, oy); x.lineTo(ox + (q[0] - ox) * 0.55, oy + (q[1] - oy) * 0.55); x.stroke(); }
+    // Articulation : rotor du moteur (orange) et ressort spiral du réducteur
+    x.beginPath(); x.arc(ox, oy, 30, 0, 2 * Math.PI); x.fillStyle = st; x.fill(); x.strokeStyle = ed; x.lineWidth = 1; x.stroke();
+    x.strokeStyle = dk; x.lineWidth = 2; x.beginPath(); for (let i = 0; i <= 60; i++) { const f = i / 60, a = am + a0 + f * (4 * Math.PI + (al - am)), r = 8 + f * 18; i ? x.lineTo(ox + r * Math.cos(a), oy - r * Math.sin(a)) : x.moveTo(ox + r * Math.cos(a), oy - r * Math.sin(a)); } x.stroke();
+    x.beginPath(); x.arc(ox, oy, 8, 0, 2 * Math.PI); x.fillStyle = LB.in; x.fill();
+    if (K.sat) physTxt(x, 'couple au maximum', ox, oy + 48, LB.bad, C, 12, 'center', 800);
+    physTxt(x, `écart en bout de bras : ${fr(K.eb, 2)} mm`, w - 14, 18, Math.abs(K.eb) > 1 ? LB.bad : ink, C, 13, 'right', 700);
+    physTxt(x, `vu par le codeur : ${fr(K.ec, 2)} mm`, w - 14, 36, LB.in, C, 12, 'right', 600);
+    if (g > 1) physTxt(x, 'écarts grossis 20 fois', w - 14, 53, C.mute, C, 11, 'right');
+    // Schéma des boucles
+    if (sch) { const y = h * 0.82, bw = w / 8.2, bh = 34, B = (i, t, s, col) => { const bx = w * 0.035 + i * bw * 1.14; x.fillStyle = C.card; x.strokeStyle = col || C.mute; x.lineWidth = 1.6; x.beginPath(); x.roundRect ? x.roundRect(bx, y - bh / 2, bw, bh, 8) : x.rect(bx, y - bh / 2, bw, bh); x.fill(); x.stroke();
+        physTxt(x, t, bx + bw / 2, y - 6, col || ink, C, 11.5, 'center', 700); physTxt(x, s, bx + bw / 2, y + 8, C.mute, C, 10); if (i) physArrow(x, bx - bw * 0.14, y, bx - 1, y, C.mute, 1.6, 6); return bx; };
+      B(0, 'consigne', 'MGI, loi en S'); const b1 = B(1, 'position', 'Kp = ' + S.Kp), b2 = B(2, 'vitesse', S.fv + ' Hz'); B(3, 'courant', 'MLI'); const b4 = B(4, 'moteur', 'couple', LB.in); B(5, 'réducteur', 'ressort K'); B(6, 'bras', fr(K.Jl, 2) + ' kg·m²', LB.out);
+      const yb = y + bh / 2 + 16; x.strokeStyle = LB.in; x.lineWidth = 1.6; x.beginPath(); x.moveTo(b4 + bw / 2, y + bh / 2); x.lineTo(b4 + bw / 2, yb); x.lineTo(b1 + bw / 2, yb); x.stroke(); physArrow(x, b1 + bw / 2, yb, b1 + bw / 2, y + bh / 2 + 1, LB.in, 1.6, 6); physArrow(x, b2 + bw / 2, yb, b2 + bw / 2, y + bh / 2 + 1, LB.in, 1.6, 6);
+      physTxt(x, 'codeur : angle et vitesse du moteur', (b1 + b4 + bw) / 2, yb + 11, LB.in, C, 10.5);
+      physTxt(x, 'rien ne mesure le bras', w - 10, yb - 4, C.mute, C, 10.5, 'right'); }
+  },
+  graphs(S, K, C) {
+    const H = S.H, W = AS.W, ey = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].find(v => v >= K.em * 1.1) || 100;
+    return [
+      { t: 'Angle de l’axe', u: '°', y0: -5, y1: 35, x0: -W, x1: 0, xf: physTime('s'), s: [{ c: C.mute, n: 'consigne', dash: [5, 4], pts: H.pts(0, S.t) }, { c: LB.in, n: 'moteur', thin: true, pts: H.pts(1, S.t) }, { c: LB.out, n: 'bras', lw: 2.5, pts: H.pts(2, S.t) }] },
+      { t: 'Écart à la consigne, en bout de bras', u: 'mm', y: ey, x0: -W, x1: 0, xf: physTime('s'), s: [{ c: LB.in, n: 'vu par le codeur', thin: true, pts: H.pts(3, S.t) }, { c: LB.out, n: 'bras réel', lw: 2.5, pts: H.pts(4, S.t) }] },
+      { t: 'Couple demandé au moteur (ramené à l’axe)', u: 'N·m', y: 80, x0: -W, x1: 0, xf: physTime('s'), s: [{ c: C.ink, n: 'proportionnel au courant', lw: 2.5, pts: H.pts(5, S.t) }], lim: [AS.Tmax, -AS.Tmax], limT: 'couple maximal' },
+    ];
+  },
+  vals: (S, K) => [['Résonance moteur-ressort-bras', fr(K.fr, 0) + ' Hz'], ['Antirésonance (bras seul sur le ressort)', fr(K.fa, 0) + ' Hz'], ['Inertie du bras / inertie du moteur', fr(K.Jl / AS.Jm, 1)], ['Écart maximal du bras (1,6 s)', fr(K.em, 2) + ' mm', K.em > 2],
+    ['Écart en ce moment', fr(K.eb, 2) + ' mm'], ['Couple maximal (1,6 s)', frInt(K.tm) + ' N·m', K.sat]],
+  notes: (S, K) => (K.osc ? `<p class="pm-warn">Le couple change de sens des dizaines de fois par seconde : la boucle excite la résonance (${fr(K.fr, 0)} Hz). Sur un vrai robot, cela s’entend (grognement) et use le réducteur. Baisse la boucle de vitesse.</p>` : '')
+    + (K.sat ? '<p class="pm-warn">Le couple plafonne : le moteur ne peut pas suivre cette accélération. La consigne est trop rapide pour cette charge.</p>' : '')
+    + (S.ff === 'non' && !K.osc ? `<p class="pm-note">Sans anticipation, l’axe ne se déplace que s’il a du retard : écart ≈ vitesse / Kp. À 60 °/s et Kp = ${S.Kp}, cela fait ${fr(60 / S.Kp, 1)}° de traînage.</p>` : ''),
+  text: {
+    voir: () => `<p>Un axe de robot vu de dessus, qui va et vient entre 0° et 30°. Trois choses sont superposées :</p>
+      <ul><li>en <b>pointillé</b>, la consigne : l’angle que demande le MGI à chaque instant ;</li>
+      <li>en <b>orange</b>, le moteur (ramené à l’angle de l’axe) : c’est lui que mesure le codeur, c’est lui que la baie asservit ;</li>
+      <li>en <b>bleu</b>, le bras, relié au moteur par le réducteur, qui se comporte comme un <b>ressort</b> (la spirale).</li></ul>
+      <p>Les écarts sont minuscules : coche « Écarts grossis » pour les voir. Le graphe du milieu les donne en millimètres au bout d’un bras de 500 mm.</p>
+      <p>Le point important : la baie peut annuler presque parfaitement l’écart du <b>moteur</b> (courbe orange), sans rien savoir du <b>bras</b> (courbe bleue), qui oscille au bout de son ressort. Essaie « Réducteur souple, charge lourde », puis « Pousser le bras ».</p>
+      <p>Compare aussi les trois consignes : la loi en S démarre et s’arrête en douceur ; le trapèze change d’accélération d’un coup ; l’échelon demande l’impossible.</p>`,
+    lois: (S, K) => `<h4>Trois boucles l’une dans l’autre</h4><p><b>Position</b> : vitesse voulue = Kp · (consigne − angle) + anticipation. <b>Vitesse</b> : couple voulu = correcteur proportionnel et intégral sur l’écart de vitesse. <b>Courant</b> : le variateur donne ce couple en moins d’une milliseconde. Chaque boucle est 4 à 10 fois plus rapide que celle qui l’entoure.</p>
+      <h4>Erreur de traînage</h4><p>Sans anticipation, il faut un écart pour avancer : écart = vitesse / Kp. L’anticipation ajoute directement la vitesse de la consigne (que la baie connaît, puisqu’elle a calculé la trajectoire) : l’écart ne sert plus qu’à corriger les imprévus.</p>
+      <h4>Deux masses et un ressort</h4><p>J<sub>m</sub> · N² = ${fr(AS.Jm, 1)} kg·m² (moteur vu de l’axe), J<sub>bras</sub> = ${fr(K.Jl, 2)} kg·m², K = ${S.Ks} 000 N·m/rad.</p>
+      <p>Antirésonance : f<sub>a</sub> = (1/2π) · √(K / J<sub>bras</sub>) = <b>${fr(K.fa, 0)} Hz</b>. À cette fréquence, le bras oscille alors que le moteur ne bouge presque pas : le codeur ne voit rien.</p>
+      <p>Résonance : f<sub>r</sub> = (1/2π) · √(K · (1/J<sub>m</sub>N² + 1/J<sub>bras</sub>)) = <b>${fr(K.fr, 0)} Hz</b>. Si la boucle de vitesse est encore active à cette fréquence, elle l’entretient : l’axe vibre.</p>
+      <h4>La règle de réglage</h4><p>La bande passante de la boucle de vitesse doit rester nettement sous l’antirésonance ; le gain de position, 4 à 5 fois plus bas encore. Un réducteur plus raide ou un bras plus léger repoussent la limite : c’est la mécanique qui fixe la rapidité du robot.</p>
+      <h4>La consigne compte autant que les gains</h4><p>Une loi en S (polynôme de degré 5) a une accélération continue : elle contient peu de hautes fréquences et n’excite pas le ressort. Un trapèze de vitesse fait des sauts d’accélération, donc des sauts de couple : le bras sonne à chaque saut.</p>
+      <p class="pm-note">Ordres de grandeur d’un axe de petit robot ; modèle à deux masses, sans gravité ni frottement sec.</p>`,
+    robot: (S, K, c) => `<p>C’est ce que fait la baie ${c.robot ? 'de ' + c.robot.replace(/^le /, 'ce ') : ''} pour chaque axe, plusieurs milliers de fois par seconde. Dans l’atelier, les consignes viennent de MoveJ et MoveL : le MGI donne les angles, la loi de temps (la même loi en S qu’ici) les étale dans la durée.</p>
+      <h4>Pourquoi la charge se déclare</h4><p>L’inertie du bras change avec la charge et avec la posture (bras tendu ou replié). Les baies demandent la masse et le centre de gravité de l’outil pour adapter gains et anticipations ; mal déclarés, le robot vibre ou déclenche un défaut de collision.</p>
+      <h4>Anticipation de couple</h4><p>Les robots vont plus loin que ce labo : un modèle dynamique complet calcule à l’avance le couple de chaque axe (inertie, gravité, effets des autres axes). Les boucles n’ont plus qu’à corriger l’erreur du modèle.</p>
+      <h4>Précision de trajectoire</h4><p>Répétabilité à l’arrêt : ± 0,01 à 0,05 mm. En mouvement rapide, l’écart à la trajectoire atteint plusieurs dixièmes de millimètre : c’est ce que montre le graphe du milieu. D’où les vitesses réduites pour le collage ou le soudage.</p>
+      <h4>Détecter un choc</h4><p>« Pousser le bras » : l’axe revient, et le couple fait un pic que le modèle n’attendait pas. C’est ainsi qu’un robot sans capteur d’effort détecte une collision : couple mesuré (courant) moins couple prévu.</p>`,
+  },
+});

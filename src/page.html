@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="fr">
+<!-- Fichier construit par outils/construire.py à partir de src/ : ne pas l'éditer, modifier les sources. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atelier cinématique · robots industriels en 3D</title>
+<meta name="description" content="Atelier pédagogique de cinématique des robots industriels (2R, 3R, SCARA, 6 axes, Delta) : MGD et MGI, trajectoires, programmation par points, 15 postes industriels et robots ouverts pièce par pièce, en 3D dans le navigateur.">
+<meta name="author" content="Mathis Beranger">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2317191c'/%3E%3Cpath d='M14 50h22' stroke='%236b7280' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M22 48 30 26' stroke='%232563eb' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M30 26 48 20' stroke='%23ea580c' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='30' cy='26' r='4.5' fill='%23fff'/%3E%3Ccircle cx='22' cy='48' r='4.5' fill='%23fff'/%3E%3Ccircle cx='48' cy='20' r='3.5' fill='%23ea580c'/%3E%3C/svg%3E">
+<style>/* Polices embarquées (Inter, STIX Two Text ; latin, latin étendu, grec) */
+<!-- @inclure vendor/polices.css -->
+</style>
+<style>
+<!-- @inclure styles/01_base.css -->
+
+<!-- @inclure styles/02_finitions.css -->
+
+<!-- @inclure styles/03_theme_sombre.css -->
+
+<!-- @inclure styles/04_ecorche_pince.css -->
+<!-- @inclure styles/05_pilotage_vitesse.css -->
+<!-- @inclure styles/06_programme_ateliers.css -->
+<!-- @inclure styles/07_etabli.css -->
+<!-- @inclure styles/08_pupitre_onglets.css -->
+<!-- @inclure styles/09_allegement.css -->
+
+<!-- @inclure styles/10_etiquettes_telecommande.css -->
+
+<!-- @inclure styles/11_mise_en_page.css -->
+/* INSPECTEUR (début) */
+<!-- @inclure inspecteur/insp.css -->
+/* INSPECTEUR (fin) */
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Atelier cinématique<small><i class="d q"></i>angles des moteurs<i class="d x"></i>pose de l’outil</small></h1>
+  <nav class="robots" role="tablist" aria-label="Choix du robot">
+    <button type="button" role="tab" data-robot="r2" aria-selected="true" title="Plan 2R · 2 axes"><b>2R</b><small id="prog-r2"></small><i><u id="bar-r2"></u></i></button>
+    <button type="button" role="tab" data-robot="r3" aria-selected="false" title="Plan 3R · 3 axes · redondant"><b>3R</b><small id="prog-r3"></small><i><u id="bar-r3"></u></i></button>
+    <button type="button" role="tab" data-robot="scara" aria-selected="false" title="SCARA · 4 axes"><b>SCARA</b><small id="prog-scara"></small><i><u id="bar-scara"></u></i></button>
+    <button type="button" role="tab" data-robot="r6" aria-selected="false" title="6 axes · poignet rotulé"><b>6 axes</b><small id="prog-r6"></small><i><u id="bar-r6"></u></i></button>
+    <button type="button" role="tab" data-robot="delta" aria-selected="false" title="Delta · 3 bras · robot parallèle"><b>Delta</b><small id="prog-delta"></small><i><u id="bar-delta"></u></i></button>
+  </nav>
+  <div class="tools">
+    <div class="views seg" role="group" aria-label="Vues prédéfinies (touches 1 à 5)">
+        <button type="button" data-view="face" title="Vue de face (touche 1)">Face</button><button type="button" data-view="cote" title="Vue de côté (touche 2)">Côté</button><button type="button" data-view="dessus" title="Vue de dessus (touche 3)">Dessus</button><button type="button" data-view="iso" title="Vue en perspective (touche 4)">Iso</button><button type="button" data-view="operateur" id="opbtn" aria-pressed="false" title="Vue de l’opérateur : debout au pupitre, derrière la barrière (touche 5)">Opérateur</button><i class="sep" aria-hidden="true"></i><button type="button" id="recenter">Recentrer</button>
+      </div>
+    <details class="settings" id="dispmenu"><summary class="ghostbtn">Affichage</summary><div class="settings-pop card disp-pop scene-tools" role="group" aria-label="Façons de regarder le robot">
+        <button type="button" id="skbtn" aria-pressed="false" title="Squelette, axes des moteurs et cotes de l’outil">Schéma</button><button type="button" id="ecbtn" aria-pressed="false" title="Carters transparents : on voit le moteur et le réducteur de chaque axe">Écorché</button><button type="button" id="wsbtn" aria-pressed="false" title="Tout ce que l’outil peut atteindre">Espace de travail</button><button type="button" id="lblbtn" title="Étiquettes sur la scène : essentielles (angles en bref, repères, points de trajectoire), toutes, ou aucune. Les valeurs restent dans le cadran en bas à gauche.">Étiquettes : essentielles</button>
+      </div></details>
+    <button type="button" class="ghostbtn inspbtn" id="inspbtn" title="Vue éclatée, pelure et coupe du robot affiché : toutes ses pièces, chacune avec sa fiche">Ouvrir le robot</button>
+    <button type="button" class="ghostbtn" id="projbtn" aria-pressed="false" title="Replie tous les panneaux et grossit les valeurs, pour le vidéoprojecteur ou le tableau">Projection</button>
+    <button type="button" class="ghostbtn" id="keepbtn">À retenir</button>
+    <details class="settings" id="settings"><summary class="ghostbtn">Réglages</summary>
+      <div class="settings-pop card">
+        <label class="set-row"><span>Qualité du rendu</span><select id="quality" title="Qualité du rendu 3D : Auto s’adapte à ta machine, Ultra 4K vise 3840 pixels de large quand la machine le permet">
+          <option value="auto">Auto</option><option value="basse">Basse</option><option value="moyenne">Moyenne</option><option value="haute">Haute</option><option value="ultra">Ultra 4K</option></select></label>
+        <div class="set-row"><span>Décor</span><button type="button" class="chip" id="decorbtn" aria-pressed="true" title="Usine réelle : lumière, reflets et fond photographiés dans un vrai entrepôt. Studio clair : la halle dessinée, fond uni">Usine réelle</button></div>
+        <p class="set-credit">Décor : photo, lumière et matières <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> et <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a> (CC0) ; chariot élévateur, rack, palette et transpalette : OpenRobotics, <a href="https://app.gazebosim.org/OpenRobotics" target="_blank" rel="noopener">Gazebo Fuel</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>).</p>
+        <p class="set-credit">Robots : FANUC LR Mate 200iD (maillages <a href="https://github.com/ros-industrial/fanuc" target="_blank" rel="noopener">ROS-Industrial</a>, Apache 2.0) et SR-3iA (catalogue botrail, CC0), étirés aux cotes de l’atelier ; organes internes modélisés pour l’atelier. <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> r128 (MIT) ; polices Inter, STIX Two et Atkinson Hyperlegible (OFL). Les marques citées appartiennent à leurs propriétaires.</p>
+        <p class="set-credit">Conçu et développé par Mathis Beranger. Code sous licence MIT.</p>
+        <div class="set-row"><span>Thème</span><button type="button" class="chip" id="themebtn" aria-pressed="false" title="Basculer entre le mode clair et le mode sombre">Mode sombre</button></div>
+      </div>
+    </details>
+  </div>
+</header>
+
+<aside class="side card" id="side" aria-label="Ateliers industriels">
+  <div class="side-h"><span>Ateliers industriels</span><span id="prog-all"></span><button type="button" class="cmin" data-cmin="side" aria-label="Replier ou déplier la carte de l’atelier" title="Replier ou déplier">–</button></div>
+  
+  <section class="lesson" id="mission" aria-label="Atelier"></section>
+</aside>
+
+<div class="center">
+  <div id="stage"><div id="labels"></div><div class="dbg" id="dbg" hidden></div>
+    <div id="alerts" aria-live="polite"></div><div class="hud card" id="hud" aria-label="Valeurs en direct : angles des axes et pose de l’outil"></div><section class="pad card" id="pad" aria-label="Télécommande du robot"></section>
+    <div class="ophint" id="ophint" hidden><b>Vue opérateur</b> · glisse pour tourner la tête, molette ou pincement pour zoomer · bouton rouge du pupitre : arrêt d’urgence · Échap pour revenir</div>
+    <div class="wsleg card" id="wsleg" aria-live="polite" hidden></div>
+  </div>
+  <section class="drawer card" id="drawer" aria-label="Trajectoire et programme"></section>
+</div>
+
+<aside class="panel card" id="panel" aria-label="Pupitre de commande"></aside>
+<dialog class="keep card" id="keep" aria-labelledby="keep-t">
+  <div class="keep-h"><h2 id="keep-t">À retenir</h2><form method="dialog"><button class="ghostbtn" style="box-shadow:none;background:var(--track)">Fermer</button></form></div>
+  <div class="keep-grid">
+    <article><h4>Espace articulaire <span class="tag">q</span></h4><p>L’ensemble des postures : un point = une valeur par axe (q₁ … qₙ). Ses bords sont les butées.</p></article>
+    <article><h4>Espace opérationnel <span class="tag">X</span></h4><p>L’ensemble des poses de l’outil : position, plus orientation si le robot la règle. 2 coordonnées pour le 2R, 4 pour le SCARA, 6 pour le 6 axes.</p></article>
+    <article><h4>MGD <span class="tag">X = f(q)</span></h4><p>Des angles vers la pose de l’outil. Une seule réponse, toujours.</p></article>
+    <article><h4>MGI <span class="tag">X → q</span></h4><p>De la pose vers les angles. Plusieurs réponses (2 pour le 2R, jusqu’à 8 pour le 6 axes), ou aucune hors de portée.</p></article>
+    <article><h4>Singularité <span class="tag">det J = 0</span></h4><p>Posture où le robot perd une direction de mouvement, par exemple bras tendu.</p></article>
+    <article><h4>MoveJ / MoveL</h4><p>MoveJ : les angles vont tout droit, l’outil fait une courbe. MoveL : l’outil va tout droit, les angles font des courbes.</p></article>
+    <article><h4>Espace de travail</h4><p>L’ensemble des points que l’outil peut atteindre. En dehors, le MGI n’a aucune solution. Sur son bord extérieur le bras est tendu ; son bord intérieur vient du bras replié jusqu’en butée.</p></article>
+    <article><h4>Configurations</h4><p>Les postures qui donnent la même pose : coude droit ou gauche, épaule avant ou arrière, poignet normal ou retourné.</p></article>
+    <article><h4>Poignet rotulé <span class="tag">6 axes</span></h4><p>Les axes 4, 5, 6 se croisent en un point. Les axes 1 à 3 placent ce point, les axes 4 à 6 orientent l’outil.</p></article>
+    <article><h4>Axe prismatique <span class="tag">SCARA</span></h4><p>Un axe qui coulisse au lieu de tourner. Sa coordonnée est une longueur (mm), pas un angle.</p></article>
+    <article><h4>Redondance <span class="tag">n &gt; m</span></h4><p>Plus d’axes (n) que de coordonnées à régler (m) : le MGI a alors une infinité de solutions. Le <b>Plan 3R</b> l’est (3 axes pour x, y) : son bras peut bouger sans que la pointe bouge (espace nul de J).</p></article>
+    <article><h4>Pilotage en vitesse <span class="tag">q̇ = J⁻¹·Ẋ</span></h4><p>Près d’une singularité, J⁻¹ explose : les moteurs saturent. Les moindres carrés amortis, J♯ = Jᵀ(JJᵀ + λ²I)⁻¹, bornent les vitesses au prix d’un petit écart.</p></article>
+    <article><h4>Programme <span class="tag">MoveJ · MoveL</span></h4><p>Une suite de points appris et d’actions de l’outil, jouée dans l’ordre. Approche en MoveJ dans le vide, prise et dépose en MoveL ; chaque arrêt sur un point coûte du temps de cycle.</p></article>
+    <article><h4>Prise et dépose</h4><p>Approche au-dessus, descente en ligne droite, prise, dégagement, transfert, descente, dépose, dégagement. La pièce tenue suit la position <b>et</b> l’orientation de l’outil.</p></article>
+    <article><h4>Profil de vitesse <span class="tag">D<sub>lim</sub> = V<sub>max</sub>²/A</span></h4><p>Trapèze : le plus rapide, mais l’accélération saute. Si D &gt; D<sub>lim</sub>, l’outil atteint V<sub>max</sub> ; sinon le trapèze devient un triangle. Triangle : accélération puis freinage, sans palier ; si D &gt; D<sub>lim</sub>, l’accélération est réduite à V<sub>max</sub>²/D pour ne pas dépasser V<sub>max</sub>, donc il est plus long que le trapèze. Tous les axes partent et arrivent ensemble.</p></article>
+    <article><h4>Repères base et outil <span class="tag">ISO 9787</span></h4><p>Le repère base est fixe : origine au pied du robot, sur sa surface de fixation, Z vers le robot, X vers l’avant de l’espace de travail ; X, Y, Z se lisent dedans. Le repère outil suit le point piloté, et son Z sort de l’outil (vers la pièce). <b>2R</b> : Z descend vers la feuille, X suit l’avant-bras. <b>SCARA</b> : Z descend vers l’établi, X est tourné de φ. <b>6 axes</b> : Z prolonge la pince, et Rx, Ry, Rz décrivent ce repère dans le repère base. <b>Delta</b> : exception assumée. Il est suspendu à son portique ; on suit la convention des articles sur le Delta (Clavel) : repère base au centre des trois moteurs, Z vers le haut, donc la plateforme travaille à Z négatif. La lecture stricte de l’ISO mettrait Z vers le bas, vers le robot. Z de l’outil descend vers la table.</p></article>
+    <article><h4>Angles Rx, Ry, Rz <span class="tag">6 axes</span></h4><p>L’orientation de l’outil : trois rotations successives, Rz autour de Z, puis Ry autour de Y, puis Rx autour de X (angles d’Euler Z-Y-X).</p></article>
+  </div>
+</dialog>
+<div class="tour card" id="tour" role="dialog" aria-label="Visite guidée" hidden></div>
+
+<script>/* three.js r128 (MIT), embarqué */
+<!-- @inclure vendor/three.r128.min.js -->
+
+</script>
+<script>/* OrbitControls r128 (MIT), embarqué */
+<!-- @inclure vendor/OrbitControls.r128.js -->
+
+</script>
+<script id="glb-atelier">/* Modèles réalistes des robots : glb_atelier/atelier_modeles.glb (outils/modeles/faire_atelier_glb.py), en base64. Inséré par outils/construire.py (gabarit src/page.html) */
+<!-- @base64 GLB_ATELIER glb_atelier/atelier_modeles.glb -->
+</script>
+<script id="decor-atelier">/* Usine réelle : glb_decor/decor.bin (outils/modeles/faire_decor.py), en base64. Inséré par outils/construire.py (gabarit src/page.html) */
+<!-- @base64 DECOR_ATELIER glb_decor/decor.bin -->
+</script>
+<script>
+<!-- @inclure app/01_cinematique.js -->
+
+<!-- @inclure app/02_etat.js -->
+
+<!-- @inclure app/03_panneau.js -->
+
+<!-- @inclure app/04_trajectoires.js -->
+
+<!-- @inclure app/05_programme.js -->
+<!-- @inclure app/06_pilotage_vitesse.js -->
+
+<!-- @inclure app/07_lecons.js -->
+
+<!-- @inclure app/08_pupitre.js -->
+<!-- @inclure app/09_scene.js -->
+
+<!-- @inclure app/10_halle.js -->
+
+<!-- @inclure app/11_navigation.js -->
+<!-- @inclure app/12_telecommande.js -->
+// ===== POSTES (début) : postes et outils réalistes. Sources : src/postes/ =====
+<!-- @inclure postes/postes.js -->
+<!-- @inclure postes/stations.js -->
+<!-- @inclure postes/cellule.js -->
+// ===== POSTES (fin) =====
+// ===== DÉCOR (début) : usine réelle. Source : src/decor/decor.js =====
+<!-- @inclure decor/decor.js -->
+// ===== DÉCOR (fin) =====
+// ===== INSPECTEUR (début) : ouvrir le robot =====
+<!-- @inclure inspecteur/fiches.js -->
+
+<!-- @inclure inspecteur/insp.js -->
+
+<!-- @inclure inspecteur/meca.js -->
+
+<!-- @inclure inspecteur/phys.js -->
+
+<!-- @inclure inspecteur/phys3d.js -->
+
+<!-- @inclure inspecteur/labos.js -->
+
+<!-- @inclure inspecteur/labos3d.js -->
+
+<!-- @inclure inspecteur/labo_1_hd.js -->
+
+<!-- @inclure inspecteur/labo_1_hd_3d.js -->
+
+<!-- @inclure inspecteur/labo_2_rv.js -->
+
+<!-- @inclure inspecteur/labo_2_rv_3d.js -->
+
+<!-- @inclure inspecteur/labo_3_frein.js -->
+
+<!-- @inclure inspecteur/labo_3_frein_3d.js -->
+
+<!-- @inclure inspecteur/labo_4_codeur.js -->
+
+<!-- @inclure inspecteur/labo_4_codeur_3d.js -->
+
+<!-- @inclure inspecteur/labo_5_vis.js -->
+
+<!-- @inclure inspecteur/labo_5_vis_3d.js -->
+
+<!-- @inclure inspecteur/labo_6_variateur.js -->
+
+<!-- @inclure inspecteur/labo_6_variateur_3d.js -->
+
+<!-- @inclure inspecteur/labo_7_asserv.js -->
+
+<!-- @inclure inspecteur/labo_7_asserv_3d.js -->
+
+<!-- @inclure inspecteur/labo_8_ventouse.js -->
+
+<!-- @inclure inspecteur/labo_8_ventouse_3d.js -->
+
+<!-- @inclure inspecteur/labo_9_courroie.js -->
+
+<!-- @inclure inspecteur/labo_9_courroie_3d.js -->
+
+<!-- @inclure inspecteur/labo_10_croise.js -->
+
+<!-- @inclure inspecteur/labo_10_croise_3d.js -->
+
+<!-- @inclure inspecteur/labo_11_couple.js -->
+
+<!-- @inclure inspecteur/labo_11_couple_3d.js -->
+
+<!-- @inclure inspecteur/labo_12_pince.js -->
+
+<!-- @inclure inspecteur/labo_12_pince_3d.js -->
+
+<!-- @inclure inspecteur/labo_13_conique.js -->
+
+<!-- @inclure inspecteur/labo_13_conique_3d.js -->
+
+<!-- @inclure inspecteur/labo_14_repet.js -->
+
+<!-- @inclure inspecteur/labo_14_repet_3d.js -->
+
+<!-- @inclure inspecteur/labo_15_dyn2r.js -->
+
+<!-- @inclure inspecteur/labo_15_dyn2r_3d.js -->
+
+<!-- @inclure inspecteur/labo_16_ellipses.js -->
+
+<!-- @inclure inspecteur/labo_16_ellipses_3d.js -->
+
+<!-- @inclure inspecteur/labo_17_frottement.js -->
+
+<!-- @inclure inspecteur/labo_17_frottement_3d.js -->
+
+<!-- @inclure inspecteur/labo_18_derive.js -->
+
+<!-- @inclure inspecteur/labo_18_derive_3d.js -->
+
+<!-- @inclure inspecteur/extras.js -->
+// ===== INSPECTEUR (fin) =====
+<!-- @inclure app/13_demarrage.js -->
+</script>
+</body>
+</html>

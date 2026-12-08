@@ -1,0 +1,102 @@
+# Architecture
+
+## Principe
+
+L'atelier est livré comme **un seul fichier HTML autonome** (`atelier_autonome.html`, ~33 Mo) : il s'ouvre en double-clic, sans
+serveur ni connexion, sur n'importe quel ordinateur de salle de classe. Tout y est embarqué : bibliothèque 3D, polices, modèles
+des robots, décor photographié.
+
+Ce fichier n'est jamais édité à la main. Il est **construit** à partir de sources lisibles :
+
+```
+src/                                   outils/construire.py                 atelier_autonome.html
+  page.html  (gabarit)          ──────────────────────────────▶  (un fichier, tout embarqué)
+  styles/ app/ postes/ decor/          + glb_atelier/atelier_modeles.glb
+  inspecteur/ vendor/                  + glb_decor/decor.bin   (en base64)
+```
+
+`construire.py` n'utilise que la bibliothèque standard de Python. La construction prend 0,2 s. Elle est **déterministe** :
+mêmes sources, même fichier à l'octet près (`--controle` le vérifie).
+
+## Le gabarit `src/page.html`
+
+Le HTML de la page (en-tête, panneaux, dialogues) et deux directives, chacune seule sur sa ligne :
+
+| Directive | Remplacée par |
+|---|---|
+| `<!-- @inclure app/09_scene.js -->` | le fichier `src/app/09_scene.js`, tel quel |
+| `<!-- @base64 GLB_ATELIER glb_atelier/atelier_modeles.glb -->` | `window.GLB_ATELIER = '<base64>';` |
+
+Tous les fichiers JS de l'application sont inclus **dans un même `<script>`** : une seule portée globale, en mode strict
+(`'use strict'` en tête de `app/01_cinematique.js`). Une constante ou une fonction déclarée dans un fichier est visible dans
+les suivants. L'ordre d'inclusion est celui du gabarit, et il compte : une constante (`const`) doit être déclarée avant d'être
+lue au chargement.
+
+## Les sources
+
+| Dossier | Contenu |
+|---|---|
+| `src/app/` | le cœur, dans l'ordre d'exécution : `01_cinematique` (MGD, MGI, jacobiennes des 5 robots, lois horaires), `02_etat`, `03_panneau` (pupitre « tu règles / le robot calcule »), `04_trajectoires` (MoveJ, MoveL), `05_programme` (programmes de points, outils, **les 15 ateliers `WORKS`**), `06_pilotage_vitesse` (q̇ = J⁺·Ẋ, moindres carrés amortis, espace nul du 3R), `07_lecons` (`MISSIONS`), `08_pupitre`, `09_scene` (scène 3D, construction des robots, organes de l'écorché, zone atteignable), `10_halle`, `11_navigation` (vues, thème, **tests intégrés `selfTest`**, contrôle `debugTCP`), `12_telecommande` (pavé, poignées 3D, repères), `13_demarrage` (boucle de rendu, visite guidée) |
+| `src/styles/` | la feuille de style, par chapitres (jetons de couleur, thème sombre, établi, pupitre, télécommande…) |
+| `src/postes/` | postes de travail, outils et pièces des ateliers, modélisés en code (`POSTES[id]`, `posteObj`) |
+| `src/decor/` | l'usine réelle : lecture du pack `DCR1`, éclairage par image, matières photographiées (`DECOR_LUM`) |
+| `src/inspecteur/` | « Ouvrir le robot » : vue éclatée, pelure, coupes, fiches de 462 pièces (`fiches.js`), mécanismes animés (`meca.js`), labo du servomoteur (`phys.js`, `phys3d.js`) et 18 autres labos de physique : 8 d'organes, puis courroie, rouleaux croisés, capteur de couple, pince, renvoi conique, répétabilité, dynamique du 2R, ellipses, frottement, dérive de la pseudo-inverse (`labos.js` + un `labo_N_nom.js` et son modèle 3D `labo_N_nom_3d.js` chacun) |
+| `src/vendor/` | three.js r128, OrbitControls, polices en base64 : tiers, jamais modifiés |
+
+## Données embarquées
+
+| Fichier | Fabriqué par | Contenu |
+|---|---|---|
+| `glb_atelier/atelier_modeles.glb` (11 Mo) | `outils/modeles/faire_atelier_glb.py` | FANUC LR Mate 200iD et SR-3iA étirés aux cotes des leçons, organes internes ; normales en int8, occlusion ambiante dans le 4ᵉ octet |
+| `glb_decor/decor.bin` (10,6 Mo) | `outils/modeles/faire_decor.py` | pack `DCR1` : HDRI, fond photographié, 7 matières, 32 modèles d'atelier ; sommaire lisible dans `decor.json` |
+
+Les cotes de l'atelier sont fixées par les leçons et la cinématique : **ce sont les modèles qu'on déforme**, jamais les cotes.
+`faire_atelier_glb.py` allonge chaque segment par une application affine par morceaux qui garde les moyeux ronds, et transforme
+les normales par l'inverse transposée de la jacobienne.
+
+Chaîne complète, des modèles libres jusqu'à l'atelier :
+
+```
+Hugging Face (botrail), GitHub (URDF)   ──telechargement/──▶  glb/            (bibliothèque locale, non versionnée)
+glb/  ──modeles/realiser_glb.py──▶  glb_realiste/  ──modeles/faire_atelier_glb.py──▶  glb_atelier/atelier_modeles.glb
+modeles/interieurs_proceduraux.py  ──▶  glb/interieurs/proceduraux/   (servomoteur, réducteurs, vis à billes, rotules)
+Poly Haven, ambientCG, Gazebo Fuel  ──telechargement/──▶  ressources/  ──modeles/faire_decor.py──▶  glb_decor/decor.bin
+src/ + glb_atelier/ + glb_decor/  ──construire.py──▶  atelier_autonome.html
+```
+
+## Vérification
+
+`outils/verifier.py` construit le fichier, l'ouvre dans Chromium (Playwright) avec `?debug&test` et lit la console :
+
+- **`?debug`** : 500 postures aléatoires par robot. Le point piloté calculé par le MGD est comparé à la position du nœud outil
+  dans la scène 3D. Écart attendu : ~1e-13 mm, l'erreur d'arrondi des flottants. Pour le Delta, on contrôle aussi chaque
+  contrainte mécanique (longueur et parallélisme des tiges, rotules, plateforme horizontale), à moins de 1e-12 mm.
+- **`?test`** : 67 tests intégrés (`selfTest`). Pour chaque robot : MGD puis MGI sur 2 000 postures aléatoires (même pose de
+  l'outil, et même posture si on garde la configuration d'origine), refus hors de portée, repère outil orthonormé, MoveJ sous
+  les vitesses et accélérations maximales. Aussi : déterminant de la jacobienne du 2R, conversions d'orientation (Rz-Ry-Rx,
+  quaternions), lois de mouvement (trapèze, triangle), et l'exécution complète des 15 programmes exemples des ateliers.
+- **Console** : aucune erreur ni aucun avertissement. Les messages qui citent une ligne du HTML sont ramenés à leur source
+  (`src/…:ligne`).
+
+L'intégration continue (`.github/workflows/publier.yml`) lance la même vérification en rendu logiciel (`--logiciel`) à chaque
+envoi, puis publie la page sur GitHub Pages.
+
+Les tests ne jugent pas l'image. Les captures (`outils/captures/`) servent à regarder le rendu : modes normal, Schéma, Écorché,
+thème sombre, inspecteur, labos.
+
+## Paramètres d'URL
+
+| Paramètre | Effet |
+|---|---|
+| `?debug` | contrôle nœud outil ↔ MGD (console) |
+| `?test` | tests intégrés (console) |
+| `?inspecter=r6` | ouvre directement l'inspecteur sur un robot (`r2`, `r3`, `scara`, `r6`, `delta`) |
+| `?decor=studio` | halle dessinée au lieu de l'usine photographiée |
+| `#r6` | robot affiché au démarrage |
+
+## Performances
+
+Mesurées sur RTX 4080 SUPER, en 1600×900 avec un rendu ×2 : 1 à 4 ms par image. L'affichage passe à 30 images/s au repos
+(rien ne bouge depuis 2 s) au lieu de 60. Démarrage en ~1,9 s la première fois, surtout pour compiler les shaders, puis ~0,9 s.
+Les surfaces confondues (z-fighting) ont été traquées par un détecteur : chaque vue est rendue trois fois avec un plan proche
+légèrement différent, et on compare les pixels.

@@ -1,0 +1,62 @@
+// ----- Réducteur harmonique : modèle 3D (mêmes cotes que le schéma, rayon de la couronne = 1, axe z, dentures vers l'observateur) -----
+// La flexspline est une cloche : jante dentée déformée par la came, paroi mince dont l'ovalisation s'éteint vers le fond, fond rigide = bride de sortie.
+// Ses sommets sont recalculés à chaque image (même loi que le schéma : rayon + w·cos 2(φ − θ), angle − w / 2r0 · sin 2(φ − θ)).
+PHYS_LABS.hd.m3 = {
+  R: 1.12, tgt: [0, 0, -0.12], view: '3d', cut: 'quart', zc: 0.13, cuts: [['quart', 'Quart enlevé'], ['mid', 'Coupé dans les dents'], ['non', 'Entier']],
+  dir: { quart: [2.3, 1.7, 3.0], mid: [0.5, 0.45, 3.8], non: [1.5, 1.1, 3.4] },
+  build(G) {
+    const sc = G.sc, w0 = 0.022, r0 = 0.752, ht = 0.024, zt = 0.26, zb = -0.62, pf = 2 * Math.PI / HD.Zf, steel = { metalness: 0.75, roughness: 0.34 };
+    const gear = (n, r1, r2, a0) => { const P = [], p = 2 * Math.PI / n; for (let i = 0; i < n; i++) [[0, r1], [0.18, r2], [0.5, r2], [0.68, r1]].forEach(([f, r]) => P.push(new THREE.Vector2(r * Math.cos(a0 + (i + f) * p), r * Math.sin(a0 + (i + f) * p)))); return P; };
+    const circ = (r, n = 120) => { const P = []; for (let i = 0; i < n; i++) P.push(new THREE.Vector2(r * Math.cos(i / n * 2 * Math.PI), r * Math.sin(i / n * 2 * Math.PI))); return P; };
+    // Couronne fixe : 62 dents intérieures, 8 trous de fixation, un repère
+    const cs = l3Disc(1); cs.holes.push(new THREE.Path(gear(HD.Zc, 0.803, 0.777, Math.PI / 2 - 0.34 * 2 * Math.PI / HD.Zc)));
+    for (let k = 0; k < 8; k++) { const h = new THREE.Path(); h.absarc(0.91 * Math.cos(k * Math.PI / 4 + 0.39), 0.91 * Math.sin(k * Math.PI / 4 + 0.39), 0.024, 0, 2 * Math.PI, true); cs.holes.push(h); }
+    l3Mesh(l3Extr(cs, 0, zt, 48), l3Mat('#B4BBC4', steel), sc);
+    l3Mesh(new THREE.BoxGeometry(0.03, 0.13, 0.012), l3Plain('#14171A'), sc, 0, 0.9, zt + 0.006);
+    // Flexspline : jante dentée (60 dents), paroi mince, fond rigide et bride de sortie
+    const fx = G.flex = new THREE.Group(); sc.add(fx); const mf = l3Mat(LB.out, { metalness: 0.45, roughness: 0.42 }); G.def = [];
+    const jante = new THREE.Shape(gear(HD.Zf, r0, r0 + ht, Math.PI / 2)); jante.holes.push(new THREE.Path(circ(r0 - 0.03)));
+    const paroi = new THREE.Shape(circ(r0)); paroi.holes.push(new THREE.Path(circ(r0 - 0.03)));
+    [[jante, 0, zt - 0.004, 1], [paroi, zb, 0, 10]].forEach(([sh, z0, z1, st]) => {
+      const g = l3Extr(sh, z0, z1, 12, st), p = g.attributes.position.array, n = p.length / 3, B = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { const x = p[3 * i], y = p[3 * i + 1], z = p[3 * i + 2]; B[3 * i] = Math.hypot(x, y); B[3 * i + 1] = Math.atan2(y, x); B[3 * i + 2] = clamp((z - zb) / -zb, 0, 1); }
+      G.def.push({ g, B }); l3Mesh(g, mf, fx);
+    });
+    l3Mesh(l3Lathe([[0.2, zb - 0.045], [r0, zb - 0.045], [r0, zb], [0.36, zb], [0.36, zb + 0.07], [0.2, zb + 0.07]], 96), mf, fx);
+    l3Mesh(new THREE.BoxGeometry(0.035, 0.2, 0.014), l3Plain('#FFFFFF'), fx, 0, 0.56, zb - 0.052);          // repère de la sortie, au dos
+    G.dent = l3Mesh(new THREE.BoxGeometry(0.05, 0.036, zt + 0.012), l3Glow(LB.f, 0.5), sc, 0, 0, zt / 2);  // dent suivie
+    // Générateur d'onde : came elliptique, 22 billes, moyeu et arbre d'entrée
+    const wg = G.wg = new THREE.Group(); sc.add(wg);
+    const cam = new THREE.Shape(); for (let i = 0; i < 160; i++) { const a = i / 160 * 2 * Math.PI, r = 0.642 + w0 * Math.cos(2 * a); i ? cam.lineTo(r * Math.cos(a), r * Math.sin(a)) : cam.moveTo(r * Math.cos(a), r * Math.sin(a)); }
+    cam.closePath(); const hc = new THREE.Path(); hc.absarc(0, 0, 0.17, 0, 2 * Math.PI, true); cam.holes.push(hc);
+    l3Mesh(l3Extr(cam, 0.03, 0.23, 8), l3Mat(LB.in, { metalness: 0.4, roughness: 0.45 }), wg);
+    l3Mesh(l3Cyl(0.172, -0.1, 0.62, 48), l3Mat('#C9CED4', { metalness: 0.85, roughness: 0.28 }), wg);
+    l3Mesh(new THREE.BoxGeometry(0.05, 0.035, 0.22), l3Mat('#7E8690', steel), wg, 0, 0.18, 0.48);
+    l3Mesh(new THREE.BoxGeometry(1.18, 0.012, 0.006), l3Plain('#FFFFFF', { transparent: true, opacity: 0.8 }), wg, 0, 0, 0.234);   // grand axe de la came
+    const bm = l3Mat('#E3E6EA', { metalness: 0.9, roughness: 0.2 }), bg = new THREE.SphereGeometry(0.036, 20, 14);
+    G.balls = []; for (let i = 0; i < 22; i++) G.balls.push(l3Mesh(bg, bm, sc, 0, 0, 0.13));
+    // Zones d'engrènement, aux deux bouts du grand axe ; sens de rotation de l'entrée et de la sortie
+    G.zone = new THREE.Group(); wg.add(G.zone); const zm = new THREE.MeshBasicMaterial({ color: LB.f, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false });
+    [0, Math.PI].forEach(o => { const m = l3Mesh(new THREE.RingGeometry(0.745, 0.83, 24, 1, -0.3, 0.6), zm, G.zone, 0, 0, zt + 0.004); m.rotation.z = o; });
+    G.aIn = pm3Curl(l3Glow('#FFFFFF', 0.35), 0.4, 0.02); G.aIn.position.z = 0.3; G.aIn.rotation.z = 0.5; G.aIn.userData.set(1.5); sc.add(G.aIn);
+    G.aOut = pm3Curl(l3Glow(LB.out, 0.3), 1.09, 0.02); G.aOut.position.z = zt; G.aOut.rotation.z = 2.2; G.aOut.userData.set(0.32); sc.add(G.aOut);
+  },
+  update(G, S, K) {
+    const w0 = 0.022, r0 = 0.752, thw = S.th, thf = -S.th / HD.N + (K.tw + K.ek) * AMIN * 40, be = thw - thf;
+    G.wg.rotation.z = thw; G.flex.rotation.z = thf;
+    G.def.forEach(({ g, B }) => { const p = g.attributes.position.array;
+      for (let i = 0, n = B.length; i < n; i += 3) { const w = w0 * B[i + 2], d = 2 * (B[i + 1] - be), r = B[i] + w * Math.cos(d), a = B[i + 1] - w / (2 * r0) * Math.sin(d); p[i] = r * Math.cos(a); p[i + 1] = r * Math.sin(a); }
+      g.attributes.position.needsUpdate = true; });
+    const def = (r, a) => { const d = 2 * (a - thw), q = a - w0 / (2 * r0) * Math.sin(d), rr = r + w0 * Math.cos(d); return [rr * Math.cos(q), rr * Math.sin(q), q]; };
+    G.balls.forEach((b, i) => { const q = def(0.682, thw * 0.46 + i * 2 * Math.PI / 22); b.position.x = q[0]; b.position.y = q[1]; });
+    G.dent.visible = !!S.show.dent; { const q = def(r0 + 0.012, thf + 0.35 * 2 * Math.PI / HD.Zf + Math.PI / 2); G.dent.position.x = q[0]; G.dent.position.y = q[1]; G.dent.rotation.z = q[2] + Math.PI / 2; }
+    G.zone.visible = !!S.show.zone;
+    G.aIn.visible = G.aOut.visible = !!S.n; G.aIn.scale.y = S.n < 0 ? -1 : 1; G.aOut.scale.y = S.n < 0 ? 1 : -1;
+  },
+  noms(S) {
+    const q = S.cut === 'quart';
+    return [['Couronne fixe · 62 dents', V3(-0.93, 0.25, 0.26)], ['Flexspline · 60 dents', V3(q ? 0.01 : -0.6, q ? 0.765 : -0.46, q ? 0.13 : 0.26)], ['Paroi mince de la cloche', V3(q ? 0.74 : -0.74, 0, -0.33)],
+      ['Came elliptique (entrée)', V3(-0.3, -0.42, 0.23)], ['Billes du roulement souple', V3(0.682 * Math.cos(4.1), 0.682 * Math.sin(4.1), 0.16)], ['Arbre d’entrée (moteur)', V3(0, -0.17, 0.5)],
+      ['Fond de la cloche : sortie ÷ 30', V3(q ? 0.45 : -0.4, q ? 0.0 : -0.62, -0.64)]];
+  },
+};

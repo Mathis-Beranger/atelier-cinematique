@@ -1,0 +1,12 @@
+# Construire l'atelier (outils/construire.py, outils/carte.py) : Python 3.12 standard, rien à installer.
+
+# Vérifier et capturer (outils/verifier.py, outils/captures/) :
+playwright==1.63.0          # puis : python -m playwright install chromium
+
+# Refaire les modèles 3D (outils/modeles/) : dans outils/.venv
+numpy==1.26.4
+trimesh==5.2.2
+embreex==4.4.0.post1        # occlusion ambiante et décalques (lancer de rayons)
+shapely==2.2.0
+mapbox_earcut==2.1.0
+pillow==12.1.1              # faire_decor.py (matières, fond photo)

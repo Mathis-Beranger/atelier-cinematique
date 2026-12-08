@@ -1,0 +1,833 @@
+// ----- Pièce → fiche -----
+// Pièces des organes (nom de la pièce sans son numéro), puis segments des robots (modèle, segment, matériau), puis pièces étiquetées des montages (userData.fi)
+const INSP_PIECE = {
+  carter: 'servo_carter', bride: 'servo_bride', bride_epaulement: 'servo_bride', centrage: 'servo_bride', flasque_arriere: 'servo_flasque', capot_codeur: 'servo_capot', capot_codeur_dessus: 'servo_capot',
+  plaque: 'servo_plaque', stator: 'stator', bobinage: 'bobinage', tete_bobines: 'bobinage', arbre: 'arbre_moteur', culasse_rotor: 'culasse_rotor', aimant: 'aimant',
+  frein_electroaimant: 'frein_electroaimant', frein_bobine: 'frein_electroaimant', frein_armature: 'frein_armature', frein_disque: 'frein_disque', frein_ressort: 'frein_ressort',
+  codeur_disque: 'codeur_disque', codeur_piste: 'codeur_disque', codeur_tete: 'codeur_tete', codeur_carte: 'codeur_carte', codeur_puce: 'codeur_carte', pile_multitour: 'pile_multitour',
+  bornier: 'bornier', connecteur: 'connecteur',
+  couronne_dentee: 'hd_couronne', flexspline_dents: 'hd_flexspline', flexspline_jupe: 'hd_flexspline', came_elliptique: 'hd_came', roulement_souple_bague: 'hd_roulement_souple', roulement_souple_billes: 'hd_roulement_souple',
+  moyeu_entree: 'hd_moyeu_entree', entretoise: 'hd_entretoise', bride_sortie: 'hd_sortie', moyeu_sortie: 'hd_sortie', joint_levre: 'joint_levre', vis_bride: 'vis_bride',
+  boitier: 'rv_boitier', bride_boitier: 'rv_boitier', broche: 'rv_broche', disque_cycloidal: 'rv_disque', vilebrequin_arbre: 'rv_vilebrequin', came_excentrique: 'rv_came', aiguilles: 'rv_aiguilles',
+  roue_1er_etage: 'rv_roue', pignon_entree: 'rv_pignon', arbre_entree: 'rv_pignon', plateau_avant: 'rv_porte_satellites', plateau_sortie: 'rv_porte_satellites', colonne: 'rv_porte_satellites',
+  ecrou_vis: 'vis_ecrou', billes_vis: 'vis_billes', ecrou_cannelure: 'cannelure_ecrou', poulie_vis: 'poulie_crantee', poulie_cannelure: 'poulie_crantee', poulie_moteur: 'poulie_crantee',
+  courroie_crantee: 'courroie', moteur_corps: 'vis_moteur', moteur_bride: 'vis_moteur',
+};
+const inspPieceKey = b => INSP_PIECE[b] || (/^roulement_principal/.test(b) ? 'rv_roulement_principal' : /^roulement_ecrou/.test(b) ? 'roulement_ecrou' : /^rouleaux_croises/.test(b) ? 'rouleaux_croises' : /^roulement_/.test(b) ? 'roulement_billes' : 'piece');
+const INSP_SEG = {
+  r6: ['r6_embase', 'r6_tourelle', 'r6_bras', 'r6_coude', { _: 'r6_avant_bras', acier: 'r6_prises' }, { _: 'r6_poignet', acier: 'r6_bride' }, 'r6_bride'],
+  scara: [{ _: 'scara_embase', caoutchouc: 'gaine_cables', acier: 'scara_socle', noir_mat: 'scara_panneau', gris_fonte: 'scara_panneau' },
+          { _: 'scara_bras1', caoutchouc: 'gaine_cables', acier: 'scara_capot_j1', noir_mat: 'scara_capot_j1', gris_fonte: 'scara_carter_j2' },
+          { _: 'scara_bras2', acier: 'scara_capot_bras2', noir_mat: 'scara_capot_bras2' }, null, { _: 'scara_tige', noir_moteur: 'scara_bride_outil' }],
+};
+INSP_SEG.r3 = [INSP_SEG.scara[0], INSP_SEG.scara[1], INSP_SEG.scara[2], INSP_SEG.scara[4]];
+const INSP_ORG = { servo: 'servomoteur', hd: 'réducteur harmonique', rv: 'réducteur RV', vis: 'vis à billes cannelée' };
+const INSP_SKIP = new Set(['vis|tige', 'vis|gorge_helicoidale', 'vis|cannelure']);       // la tige du SCARA est déjà celle du modèle du robot
+// Couche de la pelure : 0 carénage du robot, 1 carters des actionneurs, 2 mécanismes
+const INSP_L1 = new Set(['servo_carter', 'servo_bride', 'servo_flasque', 'servo_capot', 'servo_plaque', 'bornier', 'connecteur', 'rv_boitier', 'hd_couronne', 'hd_entretoise']);
+// Vue éclatée, 3e temps : déplacement de chaque pièce dans son organe, [axial, radial] en unités u de l'organe (axe z local de l'organe)
+const INSP_EXP = {
+  servo: { u: 42, centrage: [-3.3], bride: [-3], bride_epaulement: [-3], roulement_avant_bague_ext: [-2.25], roulement_avant_bague_int: [-2.35], roulement_avant_billes: [-2.3],
+    arbre: [-1.75], culasse_rotor: [-1.75], aimant: [-1.75, 0.38], plaque: [0, 0.3], frein_electroaimant: [0.6], frein_bobine: [0.6], frein_ressort: [0.95], frein_armature: [1.3], frein_disque: [1.65],
+    flasque_arriere: [2], roulement_arriere_bague_ext: [2.35], roulement_arriere_bague_int: [2.45], roulement_arriere_billes: [2.4], codeur_disque: [2.8], codeur_piste: [2.8], codeur_tete: [3.15],
+    codeur_carte: [3.5], codeur_puce: [3.58], pile_multitour: [3.95], capot_codeur: [4.4], capot_codeur_dessus: [4.6], bornier: [0, 1.2], connecteur: [0, 1.7] },
+  hd: { u: 12, moyeu_entree: [-2.7], came_elliptique: [-2.1], roulement_souple_bague: [-1.55], roulement_souple_billes: [-1.55], couronne_dentee: [-0.75], entretoise: [0.25],
+    rouleaux_croises_bague_ext: [0.9], rouleaux_croises_rouleaux: [1.35, 0.3], rouleaux_croises_bague_int: [1.8], joint_levre: [2.2], bride_sortie: [2.6], moyeu_sortie: [3], vis_bride: [3.45] },
+  rv: { u: 20, arbre_entree: [-3.2], pignon_entree: [-3.2], roue_1er_etage: [-2.4, 0.15], vilebrequin_arbre: [-1.7, 0.1], plateau_avant: [-1.3], roulement_principal_avant_bague_ext: [-0.9],
+    roulement_principal_avant_bague_int: [-0.9], roulement_principal_avant_billes: [-0.9], disque_cycloidal: 'z', came_excentrique: 'z', aiguilles: 'z',
+    roulement_principal_arriere_bague_ext: [1], roulement_principal_arriere_bague_int: [1], roulement_principal_arriere_billes: [1], plateau_sortie: [1.45], broche: [0, 0.2] },
+  vis: { u: 22, ecrou_vis: [-1.7], billes_vis: [-1.7, 0.15], roulement_ecrou_vis_bague_ext: [-0.95], roulement_ecrou_vis_bague_int: [-1.05], roulement_ecrou_vis_billes: [-1],
+    poulie_vis: [-0.35], poulie_cannelure: [0.35], roulement_ecrou_cannelure_bague_ext: [0.95], roulement_ecrou_cannelure_bague_int: [1.05], roulement_ecrou_cannelure_billes: [1],
+    ecrou_cannelure: [1.7], moteur_corps: [0, 1.3], moteur_bride: [0, 1.3], poulie_moteur: [0, 1.3], courroie_crantee: [0, 0.6] },
+};
+// Vue éclatée, 1er temps : chaque segment glisse le long de son axe, hors de l'actionneur qui le porte (direction dans le repère du parent, distance en mm)
+const INSP_SEGX = {
+  r2: { 1: [[0, 0, 1], 120], 2: [[0, 0, 1], 110] },
+  r3: { 1: [[0, 0, 1], 110], 2: [[0, 0, 1], 120], 3: [[0, 0, -1], 130] },
+  scara: { 1: [[0, 0, 1], 150], 2: [[0, 0, 1], 150], 3: [[0, 0, -1], 170] },
+  r6: { 1: [[0, 0, 1], 160], 2: [[0, 1, 0], 190], 3: [[0, 1, 0], 150], 4: [[1, 0, 0], 130], 5: [[1, 0, 0], 95], 6: [[1, 0, 0], 70] },
+};
+const INSP_NAME = { r2: 'Bras plan 2R de labo', r3: 'Plan 3R', scara: 'FANUC SR-3iA', r6: 'FANUC LR Mate 200iD', delta: 'Delta de labo' };
+const INSP_SEGNAME = {
+  r6: ['embase', 'tourelle (axe 1)', 'bras (axe 2)', 'coude (axe 3)', 'avant-bras (axe 4)', 'poignet (axe 5)', 'bride (axe 6)'],
+  scara: ['socle et colonne', 'bras 1 (axe 1)', 'bras 2 (axe 2)', 'tige (axe 3)', 'tige (axe 4)'], r3: ['socle', 'bras 1', 'bras 2', 'tige et équerre'], r2: ['bâti', 'segment 1', 'segment 2'],
+  delta: ['bâti et plateforme', 'bras 1', 'bras 2', 'bras 3'],
+};
+const INSP_RING = new THREE.MeshBasicMaterial({ visible: false });
+
+const INSP = { on: false, sub: new Map(), vars: new Map(), U: { cutP: { value: new THREE.Vector4(0, 0, 1, 1e7) } }, ex: 0, exTo: null, peel: 0, peelTo: null, cut: '', cutP: 0.5, cutFlip: false, hidden: new Set(), ghost: new Set(),
+  sel: null, hov: null, labs: null, anim: false, t0: 0, open: new Set(['act']), foc: null, gopen: new Set(), jog: false,
+  tab: 'r', tabOf: '', nomen: false, physSeen: false };                       // labs null : repères A, B… à l'étape 1 seulement, tant qu'on n'a pas touché « Noms »
+const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+// Pièces d'un organe : une maille par pièce, qui partage les sommets de la primitive et n'en dessine que les triangles de la pièce (drawRange).
+function inspPieces(e, mod, grp, parent) {
+  if (!e.pieces) { const m = new THREE.Mesh(e.g, e.m); m.userData.ip = { mod, grp }; parent.add(m); return; }
+  e.pieces.forEach(([nom, a, n]) => {
+    if (INSP_SKIP.has(mod + '|' + nom.replace(/_\d+$/, ''))) return;
+    const m = new THREE.Mesh(inspSub(e.g, a, n), e.m); m.userData.ip = { mod, grp, piece: nom }; parent.add(m);
+  });
+}
+function inspSub(g, a, n) {
+  const key = g.uuid + '|' + a; let s = INSP.sub.get(key); if (s) return s;
+  s = new THREE.BufferGeometry(); s.setIndex(g.index); for (const k in g.attributes) s.setAttribute(k, g.attributes[k]); s.setDrawRange(a, n);
+  const P = g.attributes.position, I = g.index.array, b = new THREE.Box3(), v = new THREE.Vector3();
+  for (let i = a; i < a + n; i++) { v.fromBufferAttribute(P, I[i]); b.expandByPoint(v); }
+  s.boundingBox = b; s.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); INSP.sub.set(key, s); return s;
+}
+// Kit d'inspection : modèle « vivant » (organes, rotors) sans aucun repère, étiquette ni anneau lumineux
+function inspKit(R) {
+  const K = kit(R, true), no = () => {};
+  Object.assign(K, { insp: true, joint: no, bone: no, sym: no, dim: no, badge: no, triad: no, wristMark: no, ring: () => INSP_RING });
+  return K;
+}
+
+// ----- Matériaux de l'inspecteur : un jeu de variantes par matériau d'origine -----
+// L0, L1, L2 : couches de la pelure (opacité réglée par le curseur) ; S : pièce choisie ; H : pièce survolée ; G : fantôme.
+// Tous coupés par le plan de coupe ; côté intérieur d'une pièce coupée (face arrière), une section hachurée de la couleur de la pièce.
+function inspVar(base, kind) {
+  let V = INSP.vars.get(base); if (!V) INSP.vars.set(base, V = {});
+  if (V[kind]) return V[kind];
+  // Opacité d'origine, pas celle du moment : « Schéma » et « Écorché » (applyLook) rendent translucides les matériaux de l'atelier
+  const atelier = !!base.userData.glb || Object.values(T.M).includes(base);
+  const m = base.clone(), glb = !!base.userData.glb, o0 = base.userData.o0 ?? (!atelier && base.transparent ? base.opacity : 1), decal = !!(base.map && base.transparent) || /^decal\|/.test(base.name || '');
+  const hollow = kind.endsWith('h');                                       // carter de robot : creux dans la réalité (le modèle CAO est plein)
+  const po0 = base.userData.po0 || [base.polygonOffset, base.polygonOffsetFactor, base.polygonOffsetUnits];
+  m.userData = { ibase: base, kind, o0, glb, decal, po0 }; m.side = THREE.DoubleSide; m.clippingPlanes = [INSP.plane]; m.clipShadows = false;
+  if ('emissive' in m) {
+    if (kind === 'S') { m.emissive = new THREE.Color(0xff6a10); m.emissiveIntensity = 0.5; }
+    if (kind === 'H') { m.emissive = new THREE.Color(0x3b8bff); m.emissiveIntensity = 0.45; }
+  }
+  if (kind === 'G') { m.transparent = true; m.opacity = 0.1; m.depthWrite = false; }
+  const c = (base.color || new THREE.Color(1, 1, 1)).clone().convertLinearToSRGB();
+  m.userData.cap = { value: 0 }; m.userData.capCol = { value: new THREE.Vector3(c.r, c.g, c.b) };
+  m.onBeforeCompile = sh => {
+    sh.uniforms.capOn = m.userData.cap; sh.uniforms.capCol = m.userData.capCol; sh.uniforms.cutP = INSP.U.cutP;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvWP = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+    let fs = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float capOn;\nuniform vec3 capCol;\nuniform vec4 cutP;\nvarying vec3 vWP;');
+    if (glb) {
+      sh.uniforms.aoK = GLB.aoK;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float ao;\nvarying float vAO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAO = ao;');
+      fs = fs.replace('#include <common>', '#include <common>\nvarying float vAO;\nuniform float aoK;').replace('#include <aomap_fragment>', `#include <aomap_fragment>
+        { float o = mix( 1.0, clamp( vAO, 0.0, 1.0 ), aoK * smoothstep( 0.2, 1.0, opacity ) ), dNVo = saturate( dot( geometry.normal, geometry.viewDir ) );
+          reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= computeSpecularOcclusion( dNVo, o, material.specularRoughness );
+          reflectedLight.directDiffuse *= mix( 1.0, o, 0.45 ); reflectedLight.directSpecular *= mix( 1.0, o, 0.3 ); }`);
+    }
+    // Section : face arrière vue à travers la coupe → aplat clair de la couleur de la pièce, hachures à 45° (comme sur un plan de coupe)
+    sh.fragmentShader = fs.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      if ( capOn > 0.5 && !gl_FrontFacing ) { float h = step( 0.62, fract( ( gl_FragCoord.x + gl_FragCoord.y ) / 7.0 ) );
+        vec3 b = mix( capCol, vec3( 1.0 ), 0.18 ), sec = mix( b, b * 0.5, h );
+        ${hollow ? `float d = dot( cutP.xyz, vWP ) + cutP.w, g = dot( gl_FragColor.rgb, vec3( 0.3, 0.59, 0.11 ) );
+        vec3 inside = mix( vec3( g ) * vec3( 1.0, 0.97, 0.92 ), gl_FragColor.rgb, 0.25 ) * 0.78;
+        gl_FragColor = vec4( d < 3.2 ? sec : inside, 1.0 ); }` : 'gl_FragColor = vec4( sec, 1.0 ); }'}
+      #if defined( INSP_SEC ) && __VERSION__ >= 300
+      gl_FragDepth = gl_FragCoord.z - ( capOn > 0.5 && !gl_FrontFacing${hollow ? ' && dot( cutP.xyz, vWP ) + cutP.w < 3.2' : ''} ? 2e-6 : 0.0 );   // la section devant la pièce collée derrière elle
+      #endif`);
+  };
+  m.customProgramCacheKey = () => 'insp' + (glb ? '-ao' : '') + (hollow ? '-h' : '');
+  V[kind] = m; return m;
+}
+
+// ----- Construction du robot inspecté -----
+function inspBuild(R) {
+  if (INSP.root) { INSP.scene.remove(INSP.root); INSP.root = null; }
+  const K = inspKit(R), body = BUILD[R.id](T.M, K);
+  K.motors.forEach(m => { m.grp.visible = true; });
+  // Organes ajoutés (faisceau, piles, panneau, poignet…) : dans le repère de chaque segment
+  const SG = []; body.root.traverse(o => { const k = o.userData.seg; if (k !== undefined && !SG[k]) SG[k] = o; });
+  if (R.id === 'r6') inspExtras6R(K, T.M, { root: SG[0], j1: SG[1], j2: SG[2], j3: SG[3], j4: SG[4], j5: SG[5], j6: SG[6], b: 0.55 * R.A3 });
+  if ((R.id === 'scara' || R.id === 'r3') && typeof inspExtrasScara === 'function') inspExtrasScara(K, T.M, SG, R);
+  const rings = []; body.root.traverse(o => { if (o.isMesh && o.material === INSP_RING) rings.push(o); }); rings.forEach(o => o.parent.remove(o));
+  if (body.tool) body.tool(R.id === 'delta' ? 'cup' : undefined);
+  INSP.q0 = (R.q0 || R.joints.map(() => 0)).slice(); body.set(INSP.q0);
+  INSP.scene.add(body.root); body.root.updateMatrixWorld(true);
+  Object.assign(INSP, { R, K, body, root: body.root, units: [], meshes: [], sel: null, hov: null, hidden: new Set(), ghost: new Set(), exE: [], foc: null, focBack: null, meca: null,
+    qc: INSP.q0.slice(), qj: INSP.q0.slice(), qm: INSP.q0.slice() });
+  // Une « unité » = ce qu'on choisit d'un clic : une pièce d'organe (un aimant), une pièce étiquetée d'un montage (une pince), ou un matériau d'un segment de robot
+  const U = new Map(), vis = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  body.root.traverse(o => {
+    if (!o.isMesh || !vis(o) || !o.material || o.material.isMeshBasicMaterial || o.material.isLineBasicMaterial) return;
+    let seg = 0, org = null, fi = null, fiObj = null;
+    for (let p = o; p; p = p.parent) {
+      if (fi === null && p.userData.fi) { fi = p.userData.fi; fiObj = p; }
+      if (!org && p.userData.orgInst) { org = p.userData.orgInst; org.uid = org.uid || p.uuid; }
+      if (p.userData.seg !== undefined) { seg = p.userData.seg; break; }
+    }
+    const ip = o.userData.ip || {}, mn = (o.material.name || '').split('#')[0];
+    let key, uid, base = null;
+    if (org && ip.piece) { base = ip.piece.replace(/_\d+$/, ''); key = inspPieceKey(base); uid = o.uuid; }
+    else if (ip.mod && /^seg\d$/.test(ip.grp || '')) {
+      const k = +ip.grp.slice(3), S = (INSP_SEG[ip.mod] || [])[k];
+      key = /^decal\||^noir_marquage/.test(mn) ? 'marquage' : !S ? 'piece' : typeof S === 'string' ? S : S[mn] || S._;
+      uid = ip.mod + '|' + k + '|' + key;
+    } else if (fi) { key = fi; uid = fiObj.uuid; }
+    else if (o.userData.decal) { key = 'marquage'; uid = 'decal|' + seg; }
+    else if (o.material === T.M.cable) { key = 'cable'; uid = 'cable|' + seg; }
+    else { key = 'piece'; uid = o.uuid; }
+    if (!FICHES[key]) key = 'piece';
+    let u = U.get(uid);
+    if (!u) {
+      const F = FICHES[key], layer = org ? (INSP_L1.has(key) ? 1 : 2) : F.cat === 'struct' ? 0 : 2;
+      u = { id: U.size, key, base, piece: ip.piece || null, seg, org, cat: F.cat, layer, meshes: [], box: new THREE.Box3(), hollow: layer === 0 && !!ip.mod && /^seg/.test(ip.grp || '') }; U.set(uid, u);
+    }
+    if (org && org.i === undefined && seg) org.i = seg - 1;                 // Delta : le réducteur RV n'a pas de numéro d'axe, son bras le donne
+    u.meshes.push(o); o.userData.unit = u; o.userData.m0 = o.material;
+    o.castShadow = o.receiveShadow = false;
+  });
+  INSP.units = [...U.values()]; INSP.meshes = INSP.units.flatMap(u => u.meshes);
+  // Noms des pièces répétées dans un même organe (aimant 3 / 8)
+  const rep = new Map(); INSP.units.forEach(u => { if (!u.org || !u.base) return; const k = u.org.uid + '|' + u.base; if (!rep.has(k)) rep.set(k, []); rep.get(k).push(u); });
+  rep.forEach(L => { if (L.length > 1) L.forEach((u, i) => { u.nth = [i + 1, L.length]; }); });
+  inspExplodeSetup(R, body);
+  mecaSetup();                                                              // engrenages, cames, disques : ce qui tourne quand l'axe bouge (meca.js)
+  INSP.box0 = inspBox(INSP.units); inspPose(1); INSP.box1 = inspBox(INSP.units); inspPose(INSP.ex);
+  // Sol : ombre de contact douce sous le robot
+  if (INSP.blob) INSP.scene.remove(INSP.blob);
+  const c = INSP.box0.getCenter(V3()), sz = INSP.box0.getSize(V3()), r = Math.max(sz.x, sz.y) * 0.75 + 120;
+  INSP.blob = at(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), T.blobMat), c.x, c.y, INSP.box0.min.z - 1); INSP.blob.scale.set(r * 2, r * 2, 1); INSP.blob.renderOrder = -1; INSP.scene.add(INSP.blob);
+  inspMats(); inspTree(); inspFiche(); inspCount(); inspJogUi();
+}
+// Repère et taille d'une unité, dans le monde (pose et éclatement du moment)
+function inspBox(units, out = new THREE.Box3()) {
+  out.makeEmpty(); const b = new THREE.Box3();
+  units.forEach(u => u.meshes.forEach(m => { const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); out.union(b.copy(g.boundingBox).applyMatrix4(m.matrixWorld)); }));
+  return out;
+}
+// Vue éclatée : trois temps qui se chevauchent. A : les segments glissent le long de leur axe ; B : moteurs et réducteurs sortent de leur logement ;
+// C : chaque organe s'ouvre, ses pièces s'écartent le long de son axe (et les pièces satellites vers l'extérieur).
+function inspExplodeSetup(R, body) {
+  const E = INSP.exE, add = (obj, dir, dist, st) => { if (dist) E.push({ obj, dir: dir.clone().normalize(), dist, st, base: obj.position.clone() }); };
+  if (R.id === 'delta') {
+    body.pivs.forEach((p, i) => add(p, V3(DELTA_U[i][0], DELTA_U[i][1], 0), 150, 0));
+    body.swings.forEach(s => add(s, V3(0, -1, 0), 55, 0));
+    add(body.plat, V3(0, 0, -1), 230, 0);
+    body.root.children.forEach(o => { const f = o.userData.fi; if (f === 'tige_carbone' || f === 'coupelle' || f === 'ressort_traction') add(o, V3(0, 0, -1), 115, 0); });
+  } else {
+    const T6 = INSP_SEGX[R.id] || {};
+    body.root.traverse(o => { const s = o.userData.seg; if (o !== body.root && o.isGroup && s && T6[s] && o.parent && o.parent.userData.seg !== s) add(o, V3(...T6[s][0]), T6[s][1], 0); });
+  }
+  body.root.traverse(o => {
+    const oi = o.userData.orgInst; if (!oi) return;
+    const inner = o.children[0], sz = inner ? inner.scale.z : 1, L = { servo: 150 * 0.72, hd: 44 * 1.15, rv: 97 * 0.55 }[oi.key];
+    if (L) add(o, V3(0, 0, 1).applyQuaternion(o.quaternion), L * sz * (R.id === 'r2' ? 0.6 : 1), 1);
+  });
+  INSP.units.forEach(u => {
+    if (!u.org || !u.base) return; const X = INSP_EXP[u.org.key]; if (!X) return;
+    let v = X[u.base]; const m = u.meshes[0], b = m.geometry.boundingBox, c = b.getCenter(V3());
+    if (v === 'z') v = [c.z < 17 ? -0.95 : 0.95, 0.12];
+    if (!v) return;
+    const dir = V3(0, 0, v[0] * X.u), rr = Math.hypot(c.x, c.y);
+    if (v[1] && rr > 2) dir.add(V3(c.x / rr * v[1] * X.u, c.y / rr * v[1] * X.u, 0));
+    const d = dir.length(); if (d > 0.01) add(m, dir, d, 2);
+  });
+  E.forEach(e => { e.o0 = e.obj.position.clone(); });
+}
+function inspW(e) { const x = INSP.exNow ?? INSP.ex; return [ss(0, 0.42, x), ss(0.28, 0.72, x), ss(0.55, 1, x)]; }
+// Part de l'éclaté pour un objet : les trois temps du robot ; dans un ensemble ouvert, seules ses pièces s'écartent, sur toute la course du curseur
+function inspExW(e, w) { return INSP.foc ? (e.foc ? 1.6 * ss(0, 1, INSP.exNow ?? INSP.ex) : 0) : w[e.st]; }      // seul, l'ensemble s'écarte plus
+// Pose : on remet chaque objet à sa place, on rejoue la pose des articulations (le Delta replace tiges et plateforme), puis on ajoute les écarts de l'éclaté
+// et le mouvement des mécanismes (meca.js : leurs pièces partent de la place que leur donne l'éclaté)
+function inspPose(x, q) {
+  INSP.exNow = x; const w = inspW();
+  INSP.exE.forEach(e => e.obj.position.copy(e.base));
+  if (q) { INSP.body.set(q); INSP.exE.forEach(e => e.base.copy(e.obj.position)); }
+  INSP.exE.forEach(e => e.obj.position.addScaledVector(e.dir, e.dist * inspExW(e, w)));
+  mecaApply(INSP.qm || INSP.q0);
+  INSP.root.updateMatrixWorld(true); INSP.exNow = null;
+}
+// Boîtes de référence (coupe, vues) : le robot, ou l'ensemble ouvert
+const inspB0 = () => INSP.foc ? INSP.foc.b0 : INSP.box0, inspB1 = () => INSP.foc ? INSP.foc.b1 : INSP.box1;
+
+// ----- État des matériaux (pelure, fantôme, choix, survol, coupe) -----
+function inspLayerOp(l) { const p = INSP.peel * 2; return l === 0 ? 1 - 0.9 * ss(0, 1, p) : l === 1 ? 1 - 0.9 * ss(1, 2, p) : 1; }
+function inspMats() {
+  const S = INSP.sel, sel = S ? new Set(S.units) : null, foc = S && S.focus, po = S && !foc && S.unit && S.unit.org;
+  INSP.units.forEach(u => {
+    const L = 'L' + u.layer + (u.hollow ? 'h' : ''), hid = INSP.hidden.has(u) || !!INSP.foc && !INSP.foc.set.has(u);
+    const kind = sel && sel.has(u) ? (foc ? L : 'S') : INSP.hov === u ? 'H' : INSP.ghost.has(u) || foc || po && (u.org !== po || u.layer === 1) ? 'G' : L;
+    u.meshes.forEach(m => { m.visible = !hid; m.material = inspVar(m.userData.m0, kind); });
+  });
+  inspMatParams();
+}
+function inspMatParams() {
+  const ops = [0, 1, 2].map(inspLayerOp), cut = !!INSP.cut;
+  INSP.vars.forEach(V => Object.values(V).forEach(m => {
+    const u = m.userData, k = u.kind;
+    let op = k === 'G' ? 0.1 : k[0] === 'L' ? u.o0 * ops[+k[1]] : u.o0;
+    if (k === 'S' || k === 'H') op = Math.max(op, 0.92);
+    const tr = op < 0.999;
+    if (m.transparent !== tr || m.depthWrite === tr) { m.transparent = tr; m.depthWrite = !tr; m.needsUpdate = true; }
+    // Pièces emboîtées (stator dans le carter, roulement dans la bride) : surfaces confondues. La surface translucide passe un cheveu derrière,
+    // sinon elle scintille en stries sur la pièce qu'elle recouvre.
+    // Deux pièces opaques aux faces confondues (organes emboîtés, faces d'une coupe) se départagent toujours de la même façon :
+    // les matières colorées (aimants, cuivre, carte, isolants) devant, puis le métal clair (arbre, pièces usinées) devant le sombre (carters).
+    // Seulement pour un ensemble ouvert (vu de près) : sur le robot entier, ces décalages valent des millimètres et créeraient d'autres conflits.
+    const p = u.po0, c = u.capCol.value, vif = Math.max(c.x, c.y, c.z) - Math.min(c.x, c.y, c.z) > 0.18, v = INSP.foc ? 1.5 : 1;
+    const r = INSP.foc && !tr && !vif ? 1 + Math.round(20 * (1 - (c.x + c.y + c.z) / 3)) : 0;
+    m.polygonOffset = p[0] || tr || r > 0; m.polygonOffsetFactor = p[0] ? p[1] : tr ? 4 * v : r * 0.2; m.polygonOffsetUnits = p[0] ? p[2] : tr ? 200 * v : r * 8;      // p[0] : décalque, il garde son avance
+    m.opacity = op; u.cap.value = cut && !tr && !u.decal ? 1 : 0;
+    // Ensemble ouvert et coupé : le shader écrit la profondeur pour avancer la section (variante INSP_SEC) ; polygonOffset reste actif.
+    const sec = !!cut && !!INSP.foc;
+    if (sec !== ('INSP_SEC' in m.defines)) { if (sec) m.defines.INSP_SEC = ''; else delete m.defines.INSP_SEC; m.needsUpdate = true; }
+  }));
+  // Plaque signalétique : une tôle nue. Sur un carter vitré elle ferait un carré gris qui flotte : on l'efface avec lui.
+  INSP.units.forEach(u => { if (u.base !== 'plaque') return; const off = INSP.hidden.has(u) || !!INSP.foc && !INSP.foc.set.has(u); u.meshes.forEach(m => { m.visible = !off && !(m.material.transparent && m.material.opacity < 0.5); }); });
+}
+// Plan de coupe : X, Y ou Z ; la moitié tournée vers la caméra disparaît (⇄ garde l'autre)
+function inspCutSync() {
+  const P = INSP.plane, b = inspB0();
+  if (!INSP.cut) { P.set(V3(0, 0, 1), 1e7); }
+  else {
+    const ax = { x: 0, y: 1, z: 2 }[INSP.cut], n = V3(0, 0, 0), lo = b.min.getComponent(ax) - 2, hi = b.max.getComponent(ax) + 2, x = lo + (hi - lo) * INSP.cutP;
+    n.setComponent(ax, INSP.cutFlip ? 1 : -1); P.set(n, INSP.cutFlip ? -x : x);
+  }
+  INSP.U.cutP.value.set(P.normal.x, P.normal.y, P.normal.z, P.constant);
+  inspMatParams();
+}
+
+// ----- Interface -----
+const INSP_ICON = {
+  eye: '<svg viewBox="0 0 20 20" width="16" height="16"><path d="M1.5 10S4.8 4 10 4s8.5 6 8.5 6-3.3 6-8.5 6-8.5-6-8.5-6Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="10" r="2.6" fill="currentColor"/></svg>',
+  ghost: '<svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3a7 7 0 0 1 0 14Z" fill="currentColor" opacity=".55"/></svg>',
+};
+function inspDom() {
+  if (INSP.el) return;
+  const el = document.createElement('div'); el.id = 'insp'; el.className = 'insp'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Inspecteur : ouvrir le robot');
+  el.innerHTML = `<div class="insp-gl" id="inspGl"></div><div class="insp-labs" id="inspLabs"></div><div class="insp-tip" id="inspTip" hidden></div>
+  <header class="insp-top"><b>Ouvrir le robot</b><nav class="insp-steps" id="inspSteps" aria-label="Étapes"></nav></header>
+  <div class="insp-robots" id="inspRobots" role="tablist" aria-label="Robot inspecté" hidden></div>
+  <div class="insp-vues">
+    <div class="seg ic-seg" id="inspViews"><button type="button" data-v="iso">3/4</button><button type="button" data-v="face">Face</button><button type="button" data-v="cote">Côté</button><button type="button" data-v="dessus">Dessus</button></div>
+    <button type="button" class="chip" id="inspLab" aria-pressed="false" title="Nommer les pièces">Noms</button><button type="button" class="chip" id="inspJogB" aria-pressed="false" title="Un curseur par axe : rotors, engrenages et cames tournent au rapport des réducteurs">Axes</button><button type="button" class="chip" id="inspReset" title="Tout remonter et tout réafficher">Remonter</button>
+  </div>
+  <aside class="insp-pan" aria-label="Fiche et pièces">
+    <div class="ip-top"><span class="ip-cat" id="inspCat"></span><button type="button" class="ip-x" id="inspClose" title="Revenir à l’atelier (Échap)">Fermer ✕</button></div>
+    <div class="ip-fiche" id="inspFiche" aria-live="polite"></div>
+    <div class="ip-next" id="inspNext"><div id="inspNextH"></div><input type="search" id="inspQ" placeholder="Chercher une pièce : aimant, frein, codeur…" autocomplete="off"><div id="inspTree"></div></div>
+    <div class="ip-foot" id="inspFoot"></div>
+    <div id="inspHold" hidden><span class="if-meta"><span id="inspName"></span><span id="inspCount"></span></span></div>
+  </aside>
+  <footer class="insp-ctl">
+    <div class="ic"><div class="ic-h"><label for="inspEx">Éclater</label><button type="button" class="chip ic-play" id="inspExPlay">Démonter</button><output id="inspExV">0 %</output></div><input type="range" id="inspEx" min="0" max="100" value="0"></div>
+    <div class="ic"><div class="ic-h"><label for="inspPeel">Pelure</label><output id="inspPeelV">complet</output></div><input type="range" id="inspPeel" min="0" max="100" value="0"></div>
+    <div class="ic"><div class="ic-h"><label>Coupe</label></div><div class="seg ic-seg" id="inspCut"><button type="button" data-cut="" aria-pressed="true">Non</button><button type="button" data-cut="x">X</button><button type="button" data-cut="y">Y</button><button type="button" data-cut="z">Z</button></div>
+      <div class="ic-cut" id="inspCutRow" hidden><input type="range" id="inspCutP" min="0" max="100" value="50" aria-label="Position du plan de coupe"><button type="button" class="chip" id="inspCutF" title="Garder l’autre moitié">⇄</button></div></div>
+    <button type="button" class="ic-go" id="inspAnim" aria-pressed="false" title="Rotors, engrenages et cames tournent au rapport des réducteurs">▶ Animer le robot</button>
+  </footer>
+  <div class="insp-jog" id="inspJog" hidden aria-label="Bouger les axes"></div>`;
+  document.body.appendChild(el); INSP.el = el; INSP.meta = el.querySelector('.if-meta');
+  $('inspRobots').innerHTML = ROBOTS.map(R => `<button type="button" role="tab" data-r="${R.id}">${INSP_NAME[R.id] || R.name}</button>`).join('');
+  $('inspRobots').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (!b) return; inspMenu(false);
+    if (b.dataset.r !== INSP.R.id) { INSP.nomen = false; INSP.gopen.clear(); $('inspQ').value = ''; inspBuild(byId[b.dataset.r]); inspRobotsSync(); inspCutSync(); inspLabels(); inspView('iso', false); } });
+  // Fil des étapes : revenir en arrière, changer de robot (étape 1), ouvrir le labo (étape 4)
+  $('inspSteps').addEventListener('click', e => {
+    const b = e.target.closest('button[data-step]'); if (!b || b.disabled) return;
+    const n = +b.dataset.step, now = inspStep();
+    if (n === 1) { if (now === 1) inspMenu($('inspRobots').hidden); else if (INSP.foc) inspFocus(null); else inspSelect(null); }
+    else if (n === 2) { if (INSP.foc) inspSelect(null); else if (INSP.sel) { const o = inspFicheOrg(); if (o) inspFocus(o); } }
+    else if (n === 4) { const l = inspFicheLab(); if (l) physOpen(l.id, inspPhysCtx(inspFicheOrg())); }
+  });
+  el.addEventListener('pointerdown', e => { if (!$('inspRobots').hidden && !e.target.closest('#inspRobots,[data-step="1"]')) inspMenu(false); }, true);
+  $('inspClose').addEventListener('click', inspClose);
+  const ex = $('inspEx'); ex.addEventListener('input', () => { INSP.exTo = null; inspSetEx(ex.value / 100); });
+  $('inspExPlay').addEventListener('click', () => { const to = INSP.ex < 0.5 ? 1 : 0; INSP.exTo = { from: INSP.ex, to, t0: performance.now(), dur: INSP.foc ? 2000 : 2600 }; inspFrameTo(to ? inspB1() : inspB0(), INSP.foc ? 1 : 0.86); });
+  $('inspPeel').addEventListener('input', e => { INSP.peelTo = null; INSP.peel = e.target.value / 100; inspPeelSync(); });
+  $('inspCut').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; INSP.cut = b.dataset.cut;
+    if (INSP.cut) { const ax = { x: 0, y: 1, z: 2 }[INSP.cut], c = inspB0().getCenter(V3()); INSP.cutFlip = INSP.camera.position.getComponent(ax) < c.getComponent(ax); INSP.cutP = 0.5; $('inspCutP').value = 50; }
+    inspCutUi(); inspCutSync(); });
+  $('inspCutP').addEventListener('input', e => { INSP.cutP = e.target.value / 100; inspCutSync(); });
+  $('inspCutF').addEventListener('click', () => { INSP.cutFlip = !INSP.cutFlip; inspCutSync(); });
+  $('inspViews').addEventListener('click', e => { const b = e.target.closest('button'); if (b) inspView(b.dataset.v, true); });
+  $('inspLab').addEventListener('click', () => { INSP.labs = $('inspLab').getAttribute('aria-pressed') !== 'true'; inspLabels(); });
+  $('inspAnim').addEventListener('click', () => inspAnimSet(!INSP.anim));
+  $('inspJogB').addEventListener('click', () => { INSP.jog = !INSP.jog; inspJogUi(); });
+  $('inspJog').addEventListener('input', e => { const r = e.target.closest('input[data-i]'); if (!r) return; const v = +r.value; inspAnimSet(false); INSP.qj[+r.dataset.i] = v; inspJogOut(); });
+  $('inspJog').addEventListener('click', e => { if (e.target.closest('[data-j="repos"]')) { inspAnimSet(false); INSP.qj = INSP.q0.slice(); inspJogUi(); } });
+  $('inspReset').addEventListener('click', inspReset);
+  $('inspQ').addEventListener('input', inspTree);
+  // Arbre : clic sur une ligne (choisir), sur l'œil (masquer), sur le demi-disque (fantôme), sur le chevron (déplier)
+  $('inspTree').addEventListener('click', e => {
+    const row = e.target.closest('[data-k]'); if (!row) return;
+    if (row.dataset.k === 'back') { inspFocus(null); return; }
+    if (row.dataset.k === 'f:') { inspSelect(null); return; }
+    const units = inspRowUnits(row.dataset.k), act = e.target.closest('button');
+    if (row.dataset.k.startsWith('g:') && !(act && (act.dataset.a === 'eye' || act.dataset.a === 'gh'))) {
+      const k = INSP.foc.org.key + '|' + row.dataset.k;
+      if (act && act.dataset.a === 'tw') { INSP.gopen.has(k) ? INSP.gopen.delete(k) : INSP.gopen.add(k); inspTree(); return; }
+      inspSelect(units, null, true, null, INSP.foc.subs[+row.dataset.k.slice(2)]); return;
+    }
+    if (act && act.dataset.a === 'tw') { const k = row.dataset.k; INSP.open.has(k) ? INSP.open.delete(k) : INSP.open.add(k); inspTree(); return; }
+    if (act && (act.dataset.a === 'eye' || act.dataset.a === 'gh')) {
+      const S = act.dataset.a === 'eye' ? INSP.hidden : INSP.ghost, all = units.every(u => S.has(u)); units.forEach(u => all ? S.delete(u) : S.add(u));
+      if (S === INSP.hidden && !all && INSP.sel) INSP.sel.units = INSP.sel.units.filter(u => !S.has(u));
+      inspMats(); inspTree(); inspFiche(); return;
+    }
+    if (row.dataset.k.startsWith('c:')) { const k = row.dataset.k; INSP.open.has(k) ? INSP.open.delete(k) : INSP.open.add(k); inspTree(); return; }
+    inspSelect(units, row.dataset.k.startsWith('u:') ? units[0] : null, true);
+  });
+  // Panneau (fiche, cartes d'ensembles, pied) : tout ce qui porte data-do
+  el.querySelector('.insp-pan').addEventListener('click', e => {
+    const b = e.target.closest('[data-do]'); if (!b) return; const S = INSP.sel, d = b.dataset.do;
+    if (d === 'close') inspSelect(null);
+    else if (d === 'unfoc') inspFocus(null);
+    else if (d.startsWith('foc:')) { const u = INSP.units.find(v => v.org && v.org.uid === d.slice(4)); if (u) inspFocus(u.org); }
+    else if (d.startsWith('phys:')) physOpen(d.slice(5), inspPhysCtx(inspFicheOrg()));
+    else if (d.startsWith('tab:')) { INSP.tab = d.slice(4); inspFiche(); }
+    else if (d === 'nomen') { INSP.nomen = !INSP.nomen; $('inspQ').value = ''; inspTree(); inspFiche(); $('inspNext').scrollTop = 0; }
+    else if (d === 'iso' && S) { const keep = new Set(S.units); INSP.units.forEach(u => keep.has(u) ? INSP.ghost.delete(u) : INSP.ghost.add(u)); inspMats(); inspTree(); inspFiche(); }
+    else if (d === 'hide' && S) { S.units.forEach(u => INSP.hidden.add(u)); inspSelect(null); inspMats(); inspTree(); }
+    else if (d === 'all') { INSP.ghost.clear(); INSP.hidden.clear(); inspMats(); inspTree(); inspFiche(); }
+    else if (d === 'zoom' && S) inspFrameTo(inspBox(S.units), 1.9);
+  });
+  // Choix à la souris : un clic bref (pas un glisser de la vue) ; survol : nom de la pièce sous le pointeur
+  const gl = $('inspGl'); let down = null;
+  gl.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; INSP.cam = null; });
+  gl.addEventListener('pointerup', e => { if (!down || e.button !== 0 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5 || performance.now() - down.t > 450) return; down = null;
+    const u = inspPick(e); if (!u) inspSelect(null); else if (INSP.sel && INSP.sel.units.length === 1 && INSP.sel.units[0] === u) inspFrameTo(inspBox([u]), 2.2); else inspSelect([u], u, false); });
+  gl.addEventListener('pointermove', e => { INSP.ptr = { x: e.clientX, y: e.clientY }; });
+  gl.addEventListener('pointerleave', () => { INSP.ptr = null; });
+  gl.addEventListener('dblclick', e => { const u = inspPick(e); if (u) inspFrameTo(inspBox([u]), 2.2); });
+  $('inspLabs').addEventListener('click', e => { const l = e.target.closest('[data-u]'); if (!l) return; const u = INSP.units[+l.dataset.u];
+    if (l.dataset.foc) inspFocus(u.org); else inspSelect([u], u, true); });      // repère A, B… : comme sa carte, il ouvre l'ensemble
+  window.addEventListener('keydown', e => {
+    if (!INSP.on) return;
+    if (e.key === 'Escape') { e.preventDefault(); if (!$('inspRobots').hidden) inspMenu(false); else if (PHYS.on) physClose(); else if (INSP.sel) inspSelect(null); else if (INSP.foc) inspFocus(null); else inspClose(); }
+    e.stopImmediatePropagation();                                             // l'atelier, dessous, ne reçoit plus le clavier
+  }, true);
+  window.addEventListener('resize', () => { if (INSP.on) inspResize(); });
+  // Scène propre : lumière de studio, mêmes reflets que l'atelier
+  const sc = INSP.scene = new THREE.Scene(); sc.environment = T.scene.environment;
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x8d8a84, 0.62));
+  const key = new THREE.DirectionalLight(0xfff6ea, 1.25); key.position.set(900, -1400, 2200); sc.add(key);
+  const rim = new THREE.DirectionalLight(0xdfe9ff, 0.55); rim.position.set(-1500, 1300, 900); sc.add(rim);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.25); fill.position.set(-600, -1600, -300); sc.add(fill);
+  INSP.camera = new THREE.PerspectiveCamera(30, 1, 5, 40000); INSP.camera.up.set(0, 0, 1);
+  INSP.controls = new THREE.OrbitControls(INSP.camera, gl);
+  Object.assign(INSP.controls, { enableDamping: true, dampingFactor: 0.09, screenSpacePanning: true, minDistance: 60, maxDistance: 9000, rotateSpeed: 0.8 });
+  INSP.plane = new THREE.Plane(V3(0, 0, 1), 1e7); T.renderer.localClippingEnabled = true;
+  INSP.ray = new THREE.Raycaster();
+}
+function inspRobotsSync() { $('inspRobots').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.r === INSP.R.id)); $('inspName').textContent = INSP_NAME[INSP.R.id] || INSP.R.name; }
+function inspCount() { const n = INSP.units.length, nc = new Set(INSP.units.map(u => u.key)).size; $('inspCount').textContent = `${n} pièces, ${nc} sortes`; }
+function inspCutUi() {
+  $('inspCut').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cut === INSP.cut));
+  const row = $('inspCutRow'), off = !INSP.cut;
+  if (row.hidden !== off) { row.hidden = off; if (INSP.on && !PHYS.on) inspResize(); }      // la barre d'outils change de hauteur
+}
+// Menu des robots, sous l'étape 1
+function inspMenu(open) {
+  const M = $('inspRobots'), b = $('inspSteps').querySelector('[data-step="1"]');
+  M.hidden = !open; if (b) b.setAttribute('aria-expanded', open);
+  if (open && b) { const r = b.getBoundingClientRect(); M.style.left = Math.max(12, Math.min(r.left, innerWidth - M.offsetWidth - 12)) + 'px'; M.style.top = (r.bottom + 14) + 'px'; }
+}
+// ----- Le parcours en 4 étapes : robot → ensemble → pièce → physique. L'étape se déduit de l'état, elle n'est pas mémorisée -----
+const inspCap = s => s[0].toUpperCase() + s.slice(1);
+// Une pièce : une unité choisie, ou dans un ensemble ouvert toutes les pièces d'une même sorte (les 8 aimants)
+function inspStep() {
+  const S = INSP.sel;
+  if (PHYS.on) return 4;
+  if (S && !S.sub && (S.unit || INSP.foc && S.fiche && !S.fiche.startsWith('org_'))) return 3;
+  return INSP.foc ? 2 : 1;
+}
+// Le labo de physique qui va avec la fiche affichée
+function inspFicheLab() {
+  const S = INSP.sel, Fo = INSP.foc, org = inspFicheOrg();
+  const key = S ? S.fiche || S.units[0].key : Fo ? 'org_' + Fo.org.key : null;
+  const L = S && S.sub ? (S.sub.phys ? PHYS_LABS[S.sub.phys === true ? org.key : S.sub.phys] : null) : key ? physLab(org && org.key, key) : null;
+  return L ? { L, id: L.id || org.key } : null;
+}
+function inspSteps() {
+  const nav = $('inspSteps'), R = INSP.R; if (!nav || !R) return;
+  const now = inspStep(), S = INSP.sel, Fo = INSP.foc, lab = inspFicheLab();
+  const steps = [
+    { t: INSP_NAME[R.id] || R.name, done: now > 1, go: true },
+    { t: Fo ? inspCap(INSP_ORG[Fo.org.key]) + (Fo.org.i !== undefined ? ' · axe ' + (Fo.org.i + 1) : '') : 'Un ensemble', done: now > 2 && !!Fo, go: Fo ? !!S : now === 3 && !!inspFicheOrg() },
+    { t: now >= 3 && S ? (FICHES[S.fiche || S.units[0].key] || FICHES.piece).t : 'Une pièce', done: now > 3 && !!S, go: false },
+    { t: 'Sa physique', done: false, go: !!lab, lab: !!lab },
+  ];
+  nav.innerHTML = steps.map((s, i) => {
+    const st = i + 1 === now ? 'cur' : s.done ? 'done' : s.lab ? 'lab' : 'next';
+    return (i ? `<i class="ist-l${steps[i - 1].done ? ' on' : ''}"></i>` : '') +
+      `<button type="button" class="ist ist-${st}" data-step="${i + 1}" title="${s.t}"${s.go ? '' : ' disabled'}${st === 'cur' ? ' aria-current="step"' : ''}><b>${st === 'done' ? '✓' : i + 1}</b><span>${s.t}</span>${i ? '' : '<em>▼</em>'}</button>`;
+  }).join('');
+  inspAnimLabel();
+}
+// Les ensembles ouvrables du robot : un par sorte d'organe, le servomoteur d'abord (celui de l'axe 2, le mieux visible), chacun sa lettre
+function inspStarts() {
+  const by = new Map();
+  [...new Set(INSP.units.map(u => u.org).filter(Boolean))].sort((a, b) => (a.i ?? 99) - (b.i ?? 99)).forEach(o => { if (!by.has(o.key)) by.set(o.key, []); by.get(o.key).push(o); });
+  return [...by.entries()].sort((a, b) => (b[0] === 'servo') - (a[0] === 'servo') || (a[1][0].i ?? 99) - (b[1][0].i ?? 99))
+    .map(([key, L], n) => ({ key, org: key === 'servo' && L.find(o => o.i === 1) || L[0], l: String.fromCharCode(65 + n) }));
+}
+// Ce qui entoure l'arbre : la carte « Ouvrir … », le titre de la suite, la recherche, puis le pied (physique, retour, nomenclature)
+const inspDe = k => INSP_ORG_DE[k].replace(/^le /, 'du ').replace(/^la /, 'de la '), inspA = k => INSP_ORG_DE[k].replace(/^le /, 'au ').replace(/^la /, 'à la ');
+function inspNext() {
+  const S = INSP.sel, Fo = INSP.foc, step = inspStep(), org = inspFicheOrg(), lab = inspFicheLab();
+  const head = (t, d) => `<div class="ip-h"><b>${t}</b>${d ? `<span>${d}</span>` : ''}</div>`;
+  let h = '';
+  if (!Fo && S && org) h += `<button type="button" class="it-start it-open" data-do="foc:${org.uid}" style="--c:${INSP_CAT.act.c}"><span><b>Ouvrir ${INSP_ORG_DE[org.key]}</b><small>Le voir seul, le démonter, le faire tourner</small></span><em>→</em></button>`;
+  if (Fo && step === 3) h += head('Autres pièces ' + inspDe(Fo.org.key), Fo.units.length + ' pièces');
+  else if (Fo) h += head('Étape 3 · choisis une pièce', Fo.units.length + ' pièces · ›&nbsp;déplie un bloc');
+  else if (INSP.nomen) h += head('Toute la nomenclature', INSP.units.length + ' pièces');
+  else h += head('Étape 2 · ouvre un ensemble', 'ou clique-le sur le robot');
+  $('inspNextH').innerHTML = h;
+  $('inspQ').hidden = !(Fo ? step !== 3 : INSP.nomen);
+  let f = '';
+  if (lab) f += `<button type="button" class="ip-phys" data-do="phys:${lab.id}" title="${lab.L.btn}"><span><b>Étape 4 · Comprendre sa physique</b><small>${lab.L.btn}</small></span><em>→</em></button>`;
+  if (Fo && step === 3) f += `<button type="button" class="ip-back" data-do="close">← Revenir ${inspA(Fo.org.key)}</button>`;
+  else if (Fo) f += '<button type="button" class="ip-back" data-do="unfoc">← Revenir au robot entier</button>';
+  else if (S) f += '<button type="button" class="ip-back" data-do="close">← Revenir au robot entier</button>';
+  if (!Fo) f += `<button type="button" class="ip-link" data-do="nomen">${INSP.nomen ? '‹ Les ensembles' : 'Toute la nomenclature par famille ›'}</button>`;
+  $('inspFoot').innerHTML = f;
+}
+function inspSetEx(x) {
+  INSP.ex = clamp(x, 0, 1); $('inspEx').value = Math.round(INSP.ex * 100); $('inspExV').textContent = Math.round(INSP.ex * 100) + ' %';
+  $('inspExPlay').textContent = INSP.ex < 0.5 ? 'Démonter' : 'Remonter';
+  inspPose(INSP.ex);
+}
+function inspPeelSync() {
+  $('inspPeel').value = Math.round(INSP.peel * 100);
+  $('inspPeelV').textContent = INSP.peel < 0.12 ? 'complet' : INSP.peel < 0.62 ? 'sans carénage' : 'mécanismes seuls';
+  inspMatParams();
+}
+function inspReset() {
+  INSP.hidden.clear(); INSP.ghost.clear(); INSP.cut = ''; inspCutUi(); inspCutSync(); INSP.peelTo = { from: INSP.peel, to: INSP.foc ? INSP_FOC_PEEL : 0, t0: performance.now(), dur: 700 };
+  INSP.exTo = { from: INSP.ex, to: 0, t0: performance.now(), dur: 1400 }; inspSelect(null); inspMats(); inspTree(); inspView('iso', true);
+}
+// Arbre : 5 catégories → sortes de pièces → exemplaires
+function inspUnitName(u) {
+  const F = FICHES[u.key], ax = u.org && u.org.i !== undefined ? u.org.i : u.seg ? u.seg - 1 : null, R = INSP.R;
+  const parts = [];
+  if (u.org) parts.push((ax !== null ? 'axe ' + (ax + 1) + ' · ' : '') + INSP_ORG[u.org.key]);
+  else if (INSP_SEGNAME[R.id]) parts.push(INSP_SEGNAME[R.id][u.seg] || '');
+  if (u.nth) parts.push(u.nth[0] + ' / ' + u.nth[1]);
+  return { t: F.t, ctx: parts.filter(Boolean).join(' · ') };
+}
+function inspRowUnits(k) {
+  const pool = INSP.foc ? INSP.foc.units : INSP.units;
+  if (k.startsWith('c:')) return pool.filter(u => u.cat === k.slice(2));
+  if (k.startsWith('t:')) { const [key, g] = k.slice(2).split('@'); return (g !== undefined && INSP.foc ? INSP.foc.subs[+g].units : pool).filter(u => u.key === key); }
+  if (k.startsWith('g:')) return INSP.foc ? INSP.foc.subs[+k.slice(2)].units : [];
+  if (k.startsWith('u:')) return [INSP.units[+k.slice(2)]];
+  return [];
+}
+function inspTree() {
+  const compact = !!INSP.foc && inspStep() === 3, search = INSP.foc ? !compact : INSP.nomen;
+  const q = search ? fold($('inspQ').value.trim()) : '', sel = INSP.sel ? new Set(INSP.sel.units) : new Set(), H = INSP.hidden, G = INSP.ghost;
+  const st = L => L.every(u => H.has(u)) ? ' off' : L.some(u => H.has(u)) ? ' mid' : '', sg = L => L.every(u => G.has(u)) ? ' on' : L.some(u => G.has(u)) ? ' mid' : '';
+  const btns = L => `<button type="button" data-a="eye" class="it-b${st(L)}" title="Masquer / afficher">${INSP_ICON.eye}</button><button type="button" data-a="gh" class="it-b${sg(L)}" title="Fantôme (transparent)">${INSP_ICON.ghost}</button>`;
+  const tw = (n, open) => n > 1 ? `<button type="button" data-a="tw" class="it-tw" aria-expanded="${!!open}" aria-label="Déplier">›</button>` : '<b class="it-tw"></b>';
+  let h = '';
+  // Ensemble ouvert : ses sous-ensembles (stator, rotor, frein…) en blocs, repliés ; un bloc déplié montre ses pièces. Pièce choisie : liste compacte.
+  if (INSP.foc) {
+    const F = INSP.foc, o = F.org, cur = INSP.sel && INSP.sel.sub;
+    F.subs.forEach((G, gi) => {
+      const types = new Map(); G.units.forEach(u => { if (!types.has(u.key)) types.set(u.key, []); types.get(u.key).push(u); });
+      const tl = [...types.entries()].filter(([k]) => !q || fold(G.t + ' ' + FICHES[k].t + ' ' + k).includes(q)); if (q && !tl.length) return;
+      const open = !!q || INSP.gopen.has(o.key + '|g:' + gi), C = INSP_CAT[G.cat] || INSP_CAT.struct;
+      let kids = '';
+      if (open) tl.forEach(([k, TL]) => {
+        const on = TL.some(u => sel.has(u)) && !cur, op = INSP.open.has('t:' + k + '@' + gi);
+        kids += `<div class="it-row it-typ${on ? ' sel' : ''}" data-k="t:${k}@${gi}"><span>${FICHES[k].t}</span>${btns(TL)}<em>${TL.length > 1 ? '× ' + TL.length : ''}</em>${tw(TL.length, op)}</div>`;
+        if (op && TL.length > 1) TL.slice(0, 80).forEach(u => { const n = inspUnitName(u); kids += `<div class="it-row it-ins${sel.has(u) && !cur ? ' sel' : ''}" data-k="u:${u.id}"><span>${u.nth ? u.nth[0] + ' / ' + u.nth[1] : n.t}</span>${btns([u])}<em></em><b class="it-tw"></b></div>`; });
+      });
+      h += `<div class="it-bloc${open ? ' open' : ''}" style="--c:${C.c}"><div class="it-row it-sub${cur === G ? ' sel' : ''}" data-k="g:${gi}"><i></i><span>${G.t}</span>${btns(G.units)}<em>${G.units.length}</em><button type="button" data-a="tw" class="it-tw" aria-expanded="${open}" aria-label="Déplier">›</button></div>${open ? `<div class="it-kids">${kids}</div>` : ''}</div>`;
+    });
+    $('inspTree').innerHTML = h ? `<div class="it-blocs${compact ? ' list' : ''}">${h}</div>` : '<p class="it-none">Aucune pièce ne correspond.</p>'; return;
+  }
+  // Robot entier : une carte par ensemble ouvrable ; la nomenclature par famille à la demande
+  if (!INSP.nomen) {
+    const court = s => s.length <= 60 ? s : s.slice(0, s.lastIndexOf(' ', 58)) + '…';
+    $('inspTree').innerHTML = `<div class="it-starts">${inspStarts().map(s => { const F = FICHES['org_' + s.key];
+      return `<button type="button" class="it-start" data-do="foc:${s.org.uid}" style="--c:${INSP_CAT[F.cat].c}"><i>${s.l}</i><span><b>${F.t}</b><small>${court(F.r)}</small></span><em>→</em></button>`; }).join('')}</div>`;
+    return;
+  }
+  Object.entries(INSP_CAT).forEach(([c, C]) => {
+    const L = INSP.units.filter(u => u.cat === c); if (!L.length) return;
+    const types = new Map(); L.forEach(u => { if (!types.has(u.key)) types.set(u.key, []); types.get(u.key).push(u); });
+    const tl = [...types.entries()].filter(([k]) => !q || fold(FICHES[k].t + ' ' + (FICHES[k].s || '') + ' ' + k).includes(q));
+    if (q && !tl.length) return;
+    const open = q || INSP.open.has('c:' + c);
+    h += `<div class="it-row it-cat" data-k="c:${c}" style="--c:${C.c}"><button type="button" data-a="tw" class="it-tw" aria-expanded="${!!open}">›</button><i></i><span>${C.t}</span><em>${L.length}</em>${btns(L)}</div>`;
+    if (!open) return;
+    tl.sort((a, b) => FICHES[a[0]].t.localeCompare(FICHES[b[0]].t, 'fr')).forEach(([k, TL]) => {
+      const on = TL.some(u => sel.has(u)), op = INSP.open.has('t:' + k);
+      h += `<div class="it-row it-typ${on ? ' sel' : ''}" data-k="t:${k}">${TL.length > 1 ? `<button type="button" data-a="tw" class="it-tw" aria-expanded="${op}">›</button>` : '<b class="it-tw"></b>'}<span>${FICHES[k].t}</span><em>${TL.length > 1 ? '× ' + TL.length : ''}</em>${btns(TL)}</div>`;
+      if (op && TL.length > 1) TL.slice(0, 80).forEach(u => { const n = inspUnitName(u); h += `<div class="it-row it-ins${sel.has(u) ? ' sel' : ''}" data-k="u:${u.id}"><b class="it-tw"></b><span>${n.ctx || n.t}</span><em></em>${btns([u])}</div>`; });
+    });
+  });
+  $('inspTree').innerHTML = h || '<p class="it-none">Aucune pièce ne correspond.</p>';
+}
+// Fiche : la pièce choisie (ou le robot entier), son chemin dans l'assemblage, à quoi elle sert, comment elle marche, ses chiffres
+// L'organe dont parle la fiche : l'ensemble ouvert, sinon celui de la sélection (une pièce d'organe, ou tout un organe)
+function inspFicheOrg() {
+  if (INSP.foc) return INSP.foc.org; const S = INSP.sel; if (!S) return null;
+  const u = S.unit || S.units[0]; return u && u.org && S.units.every(v => v.org === u.org) ? u.org : null;
+}
+// Ce que le labo de physique doit savoir du robot : l'axe, le réducteur accouplé et son rapport
+function inspPhysCtx(org) {
+  const R = INSP.R, n = INSP_NAME[R.id] || R.name, x = { robot: 'le ' + (/^[A-Z]{2}/.test(n) ? n : n[0].toLowerCase() + n.slice(1)) };      // « le FANUC… », « le bras plan 2R… »
+  if (!org) return x;
+  if (org.i !== undefined) x.axe = org.i + 1;
+  const O = INSP.meca && INSP.meca.find(o => o.oi === org), P = O && (O.pair || (O.on ? O : null));
+  if (P) { x.N = P.key === 'hd' ? MECA.hd.N : MECA.rv.N; x.red = P.key === 'hd' ? 'réducteur harmonique' : 'réducteur RV'; }
+  return x;
+}
+const INSP_FOC_PEEL = 0.8;                                                   // ensemble ouvert : son carter devient translucide
+const INSP_ORG_DE = { servo: 'le servomoteur', hd: 'le réducteur harmonique', rv: 'le réducteur RV', vis: 'la vis à billes cannelée' };
+const INSP_TABS = [['r', 'Rôle'], ['c', 'Fonctionnement'], ['m', 'Matériaux'], ['n', 'Chiffres'], ['k', 'Cinématique'], ['e', 'Entretien']];
+const INSP_TYPE = { r2: 'Robot plan 2 axes', r3: 'Robot plan 3 axes', scara: 'SCARA 4 axes', r6: 'Robot 6 axes', delta: 'Robot parallèle' };
+function inspFiche() {
+  const S = INSP.sel, R = INSP.R, box = $('inspFiche'), Fo = INSP.foc, step = inspStep();
+  const key = S ? S.fiche || S.units[0].key : Fo ? 'org_' + Fo.org.key : 'robot_' + R.id;
+  const F = S && S.sub ? { t: S.sub.t, cat: S.sub.cat, s: S.sub.units.length + ' pièces', r: S.sub.r, c: S.sub.c } : FICHES[key] || FICHES.piece, C = INSP_CAT[F.cat] || INSP_CAT.struct;
+  const u = S && (S.unit || S.units[0]), axe = o => o && o.i !== undefined ? ' · axe ' + (o.i + 1) : '';
+  let sub = F.s || '';
+  if (S) {
+    if (S.sub) sub = S.units.length + ' pièces';
+    else if (S.unit) {
+      const n = inspUnitName(u), role = u.org && u.piece && GLB.roles && GLB.roles[u.org.key] && GLB.roles[u.org.key].pieces[u.base], r = role && fold(role) !== fold(F.t) ? role : '';
+      // Ensemble ouvert : l'en-tête dit déjà où l'on est, le sous-titre dit ce qu'est la pièce
+      sub = Fo ? [F.s || r, u.nth ? u.nth[0] + ' / ' + u.nth[1] : ''].filter(Boolean).join(' · ') : [n.ctx, r].filter(Boolean).join(' — ') || sub;
+    } else sub = [S.units.length > 1 ? S.units.length + ' pièces' : '', F.s].filter(Boolean).join(' · ');
+  } else if (!Fo) { sub = sub.replace(/^Robot 6 axes · /, ''); sub = sub && sub !== INSP_TYPE[R.id] ? inspCap(sub) : ''; }
+  // En-tête du panneau : l'étape, et où l'on se trouve
+  let where = S ? 'Sélection' : INSP_TYPE[R.id] || R.name;
+  if (step === 3) {
+    const G = u.org && (Fo ? Fo.subs.find(g => g.units.includes(u)) : (INSP_SUBS[u.org.key] || []).find(g => g.re.test(u.base || '')));
+    where = 'Pièce · ' + (G ? G.t : u.org ? INSP_ORG[u.org.key] : (INSP_SEGNAME[R.id] || [])[u.seg] || C.t);
+  } else if (Fo) where = 'Ensemble' + axe(Fo.org);
+  $('inspCat').innerHTML = `<i style="background:${C.c}"></i><span>Étape ${Math.min(step, 3)} · ${where}</span>`;
+  // Un seul texte à la fois, par onglet
+  const val = { r: F.r, c: F.c, m: F.m, n: F.n && F.n.length > 3 ? F.n : null, k: F.k, e: F.e };
+  if (!S && Fo) { const mi = mecaInfo(Fo.org); if (mi) val.c = (val.c ? val.c + '</p><h4>En mouvement</h4><p>' : '') + mi.txt; }
+  const tabs = INSP_TABS.filter(([k]) => val[k]), of = [R.id, Fo && Fo.org.uid, S && (S.sub ? 'g' + S.sub.id : S.unit ? 'u' + S.unit.id : key)].join('|');
+  if (INSP.tabOf !== of) { INSP.tabOf = of; INSP.tab = 'r'; }
+  const tab = tabs.some(t => t[0] === INSP.tab) ? INSP.tab : tabs.length ? tabs[0][0] : '';
+  const body = tab === 'n' ? `<table>${F.n.map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join('')}</table>` : tab ? `<p>${val[tab]}</p>` : '';
+  const tiles = !tabs.length || tab === tabs[0][0] ? (F.n || []).slice(0, 3) : [];
+  const chips = (step === 3 ? '<button type="button" class="chip" data-do="zoom">Voir de près</button><button type="button" class="chip" data-do="iso">Isoler</button><button type="button" class="chip" data-do="hide">Masquer</button>' : '')
+    + (INSP.ghost.size || INSP.hidden.size ? '<button type="button" class="chip" data-do="all">Tout réafficher</button>' : '');
+  $('inspHold').appendChild(INSP.meta);                                      // le compte des pièces survit à la réécriture de la fiche
+  box.innerHTML = `<h3>${F.t}</h3><p class="if-sub">${sub}</p>
+    ${tabs.length ? `<div class="if-tabs${tabs.length > 5 ? ' tight six' : tabs.length > 4 ? ' tight' : ''}" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" data-do="tab:${k}" aria-selected="${k === tab}">${t}</button>`).join('')}</div>` : ''}
+    ${body ? `<div class="if-body">${body}</div>` : ''}
+    ${tiles.length ? `<div class="if-tiles">${tiles.map(([a, b]) => `<div><span>${a}</span><b${String(b).length > 22 ? ' class="long"' : ''}>${b}</b></div>`).join('')}</div>` : ''}
+    ${chips ? `<div class="if-act">${chips}</div>` : ''}`;
+  if (!S && !Fo) { const p = box.querySelector('.if-sub'); if (sub) p.append(' · '); p.appendChild(INSP.meta); }
+  inspNext(); inspSteps();
+}
+function inspSelect(units, unit, fly, fiche, subG) {
+  if (!units || !units.length) INSP.sel = null;
+  else {
+    const ks = new Set(units.map(u => u.key));
+    INSP.sel = { units, unit: unit || (units.length === 1 ? units[0] : null), fiche: subG ? null : fiche || (ks.size === 1 ? units[0].key : null), sub: subG || null };
+    if (subG) INSP.sel.unit = null;
+    INSP.sel.focus = ks.size > 1 || !!subG;                                   // un ensemble (organe, segment, sous-ensemble) : on ne montre que lui
+    units.forEach(u => INSP.hidden.delete(u));
+  }
+  // Un organe choisi : ses carters s'effacent aussi (pelure au maximum) ; on retrouve la pelure d'avant en le quittant (pas en mode ensemble : sa pelure est à lui)
+  const org = !INSP.foc && INSP.sel && INSP.sel.focus && (INSP.sel.fiche || '').startsWith('org_');
+  if (org && INSP.peelBack === undefined) { INSP.peelBack = INSP.peel; INSP.peelTo = { from: INSP.peel, to: 1, t0: performance.now(), dur: 600 }; }
+  else if (!org && !INSP.foc && INSP.peelBack !== undefined) { INSP.peelTo = { from: INSP.peel, to: INSP.peelBack, t0: performance.now(), dur: 600 }; INSP.peelBack = undefined; }
+  // Pièce d'un ensemble ouvert : son bloc se déplie
+  if (INSP.foc && inspStep() === 3) { const gi = INSP.foc.subs.findIndex(G => G.units.includes(INSP.sel.units[0])); if (gi >= 0) INSP.gopen.add(INSP.foc.org.key + '|g:' + gi); }
+  inspMats(); inspTree(); inspFiche(); inspLabels();
+  if (INSP.sel && fly) { const b = inspBox(INSP.sel.units), r = b.getSize(V3()).length() / 2; inspFrameTo(b, INSP.sel.units.length > 1 ? 1.45 : Math.max(2.2, 60 / Math.max(r, 1))); }
+  // La ligne choisie reste en vue : on ne fait défiler que la liste du panneau (scrollIntoView ferait aussi glisser la page)
+  const row = $('inspTree').querySelector('.sel'), sc = $('inspNext');
+  if (row) { const a = row.getBoundingClientRect(), c = sc.getBoundingClientRect(); if (a.top < c.top) sc.scrollTop -= c.top - a.top; else if (a.bottom > c.bottom) sc.scrollTop += a.bottom - c.bottom; }
+}
+// Pièce sous le pointeur : on ignore les pièces masquées, fantômes ou retirées par la coupe
+function inspPick(e) {
+  const r = $('inspGl').getBoundingClientRect(), n = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  INSP.ray.setFromCamera(n, INSP.camera);
+  const hits = INSP.ray.intersectObjects(INSP.meshes.filter(m => m.visible && m.material.opacity > 0.35), false);
+  for (const h of hits) { if (INSP.cut && INSP.plane.distanceToPoint(h.point) < 0) continue; return h.object.userData.unit; }
+  return null;
+}
+// Caméra : vol doux vers une boîte (centre et distance), en gardant la direction de vue
+function inspFrameTo(box, k = 1.35, dir) {
+  if (box.isEmpty()) return;
+  const c = box.getCenter(V3()), r = Math.max(box.getSize(V3()).length() / 2, 25), cam = INSP.camera, d = inspDist(r * k);
+  const v = dir ? dir.clone().normalize() : cam.position.clone().sub(INSP.controls.target).normalize();
+  INSP.cam = { t0: performance.now(), dur: 750, p0: cam.position.clone(), p1: c.clone().addScaledVector(v, d), c0: INSP.controls.target.clone(), c1: c };
+}
+const INSP_VIEW = { iso: [1, -1.15, 0.75], face: [0.02, -1, 0.16], cote: [1, 0.02, 0.16], dessus: [0.01, -0.02, 1] };
+function inspView(v, fly) {
+  const b = INSP.ex > 0.3 ? inspB1() : inspB0(), dir = INSP.foc && v === 'iso' ? INSP.foc.dir.clone() : V3(...INSP_VIEW[v]), k = INSP.foc ? 1 : 0.86;
+  if (fly) return inspFrameTo(b, k, dir);
+  const c = b.getCenter(V3()), r = b.getSize(V3()).length() / 2, d = inspDist(r * k);
+  INSP.controls.target.copy(c); INSP.camera.position.copy(c).addScaledVector(dir.normalize(), d); INSP.cam = null; INSP.controls.update();
+}
+// Noms des pièces : pastilles posées sur les pièces (celles de l'organe choisi, sinon les organes et les segments), sans chevauchement
+function inspLabels() {
+  const box = $('inspLabs'); box.innerHTML = ''; INSP.lab = [];
+  const step1 = !INSP.foc && !INSP.sel, auto = INSP.labs === null, on = auto ? step1 : INSP.labs;
+  $('inspLab').setAttribute('aria-pressed', on);
+  if (!on) return;
+  const S = INSP.sel, pick = [], starts = step1 ? inspStarts() : [];            // étape 1 : les organes portent la lettre de leur carte
+  const O = S && S.unit && S.unit.org || !S && INSP.foc && INSP.foc.org;
+  if (auto) starts.forEach(s => pick.push({ org: s.org, units: INSP.units.filter(v => v.org === s.org) }));
+  else if (O) INSP.units.filter(u => u.org === O).forEach(u => { if (!pick.some(p => p.key === u.key)) pick.push(u); });
+  else if (S && S.units.length > 1 && S.units[0].org && S.units.every(u => u.org === S.units[0].org)) S.units.forEach(u => { if (!pick.some(p => p.key === u.key)) pick.push(u); });
+  else {
+    const seen = new Set();
+    INSP.units.forEach(u => { const k = u.org ? 'o' + u.org.uid : 's' + u.seg + u.key; if (seen.has(k) || u.key === 'marquage' || u.key === 'vis_fixation') return; seen.add(k); pick.push(u.org ? { org: u.org, units: INSP.units.filter(v => v.org === u.org) } : u); });
+  }
+  pick.slice(0, 48).forEach(p => {
+    const el = document.createElement('div'), isO = !!p.units && !p.key;
+    el.className = 'insp-lab'; el.dataset.u = isO ? p.units[0].id : p.id;
+    el.textContent = isO ? INSP_ORG[p.org.key] + (p.org.i !== undefined ? ' ' + (p.org.i + 1) : '') : FICHES[p.key].t;
+    if (!isO) el.style.setProperty('--c', INSP_CAT[p.cat].c); else el.style.setProperty('--c', INSP_CAT.act.c);
+    const s = isO && starts.find(x => x.key === p.org.key);
+    if (s) { el.classList.add('let'); el.dataset.foc = p.org.uid; el.innerHTML = `<i>${s.l}</i>${inspCap(INSP_ORG[p.org.key])}${p.org.i !== undefined ? ' · axe ' + (p.org.i + 1) : ''}`; }
+    box.appendChild(el); INSP.lab.push({ el, units: isO ? p.units : [p], w: 0, pri: !s ? 2 : s.org === p.org ? 0 : 1 });
+  });
+}
+function inspLabelsPlace() {
+  if (!INSP.lab || !INSP.lab.length) return;
+  const w = INSP.w, h = INSP.h, rects = [], v = V3(), b = new THREE.Box3();
+  INSP.lab.map(L => { inspBox(L.units, b); b.getCenter(v); const d = v.distanceTo(INSP.camera.position); v.project(INSP.camera); return { L, x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h, z: v.z, d }; })
+    .sort((a, c) => a.L.pri - c.L.pri || a.d - c.d).forEach(o => {
+      const el = o.L.el; if (!o.L.w) { o.L.w = el.offsetWidth; o.L.h = el.offsetHeight; }
+      const r = { x0: o.x - o.L.w / 2, x1: o.x + o.L.w / 2, y0: o.y - o.L.h - 10, y1: o.y - 6 };
+      const ok = o.z < 1 && o.L.units.some(u => !INSP.hidden.has(u)) && !rects.some(q => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0);
+      el.style.display = ok ? '' : 'none'; if (!ok) return; rects.push(r);
+      el.style.transform = `translate(${Math.round(r.x0)}px,${Math.round(r.y0)}px)`;
+    });
+}
+// La zone libre est à gauche du panneau, entre la barre des étapes et la barre d'outils : le centre de la vue y est décalé (setViewOffset).
+// Écran étroit : le panneau passe en bas.
+function inspResize() {
+  const gl = $('inspGl'), w = gl.clientWidth, h = gl.clientHeight; if (!w || !h) return;
+  T.renderer.setSize(w, h, false); INSP.camera.aspect = w / h; INSP.w = w; INSP.h = h;
+  const pr = INSP.el.querySelector('.insp-pan').getBoundingClientRect(), cr = INSP.el.querySelector('.insp-ctl').getBoundingClientRect(), side = pr.left > w / 4;
+  const x0 = 0, x1 = side ? pr.left - 8 : w, y0 = 88, y1 = Math.min(h, cr.top - 6);
+  INSP.free = { w: Math.max(200, x1 - x0), h: Math.max(200, y1 - y0) };
+  INSP.camera.setViewOffset(w, h, -((x0 + x1) / 2 - w / 2), -((y0 + y1) / 2 - h / 2), w, h); INSP.camera.updateProjectionMatrix();
+  $('inspJog').style.bottom = h - cr.top + 14 + 'px';                         // le panneau des axes reste au-dessus des outils
+}
+// Distance de caméra qui fait tenir une sphère de rayon r dans la zone libre (le plus étroit des deux champs de vision)
+function inspDist(r) {
+  const t = Math.tan(INSP.camera.fov * DEG / 2), f = INSP.free || { w: INSP.w, h: INSP.h }, k = Math.min(1, f.h / INSP.h, (f.w / INSP.h) * 1);
+  return r / Math.sin(Math.atan(t * k));
+}
+// Rotors et écrous : les mécanismes de meca.js (réducteurs et moteurs accouplés) ; les autres, angle moteur = angle de l'axe × 30, dans le sens du réducteur
+function inspSpin(q) {
+  INSP.qm = q;
+  INSP.K.spin.forEach(s => { if (s.meca) return; if (s.f) s.o.rotation.z = s.f(q); else if (s.i !== undefined) s.o.rotation.z = (q[s.i] - INSP.q0[s.i]) * 30 * Math.sign(s.k || 1) * DEG; });
+  mecaApply(q);
+}
+// Mettre le robot dans la pose q (degrés ou mm) ; ensemble ouvert : le robot ne bouge pas, seuls les mécanismes de l'ensemble suivent q
+function inspDrive(q) { INSP.qm = q; if (!INSP.foc) inspPose(INSP.ex, q); inspSpin(q); }
+function inspAnimLabel() { $('inspAnim').textContent = INSP.anim ? '❚❚ Arrêter' : INSP.foc ? '▶ Faire tourner' : '▶ Animer le robot'; }
+function inspAnimSet(on) {
+  if (INSP.anim === on) return; INSP.anim = on; $('inspAnim').setAttribute('aria-pressed', on); inspAnimLabel(); INSP.t0 = performance.now();
+  if (!on && !INSP.foc && INSP.qa) { INSP.qc = INSP.qa.slice(); INSP.qj = INSP.qa.slice(); inspJogOut(); }      // le robot s'arrête où il est
+  INSP.qa = null;
+}
+// ----- Ouvrir un ensemble : l'organe seul, ses sous-ensembles, son éclaté à lui, son carter translucide -----
+function inspFocus(org) {
+  const now = performance.now();
+  if (org) {
+    const units = INSP.units.filter(u => u.org === org), set = new Set(units), rest = { id: 'autres', t: 'Autres pièces', cat: 'struct', units: [] };
+    const G = (INSP_SUBS[org.key] || []).map(s => Object.assign({}, s, { units: [] }));
+    units.forEach(u => (G.find(s => s.re.test(u.base || '')) || rest).units.push(u));
+    if (!INSP.foc) INSP.focBack = { ex: INSP.ex, peel: INSP.peelBack ?? INSP.peel, cut: INSP.cut, cutP: INSP.cutP, cutFlip: INSP.cutFlip };
+    INSP.peelBack = undefined; INSP.exTo = null; INSP.sel = null; INSP.qa = null;
+    INSP.exE.forEach(e => { e.foc = e.st === 2 && set.has(e.obj.userData.unit); });
+    // Vue 3/4 de l'ensemble : un moteur (long) de biais, presque perpendiculaire à son axe, l'éclaté s'étale le long de l'axe ;
+    // un réducteur (plat) à 50° de son axe, côté entrée (z négatif de l'organe) : on voit les dentures et l'empilement de l'éclaté
+    const O = INSP.meca && INSP.meca.find(o => o.oi === org), iso = V3(...INSP_VIEW.iso).normalize(), dir = iso.clone();
+    if (O && (org.key === 'hd' || org.key === 'rv')) { const p = iso.clone().addScaledVector(O.z, -iso.dot(O.z)).normalize(); dir.copy(p).multiplyScalar(0.85).addScaledVector(O.z, -1).normalize(); }
+    else if (O) dir.addScaledVector(O.z, -0.8 * iso.dot(O.z)).normalize();
+    INSP.foc = { org, units, set, subs: [...G, rest].filter(s => s.units.length), dir };
+    inspPose(0); INSP.foc.b0 = inspBox(units); inspPose(1); INSP.foc.b1 = inspBox(units);
+    inspSetEx(0); INSP.cut = ''; inspCutUi(); inspCutSync();
+    INSP.peelTo = { from: INSP.peel, to: INSP_FOC_PEEL, t0: now, dur: 700 };
+  } else {
+    if (!INSP.foc) return;
+    const B = INSP.focBack || { ex: 0, peel: 0.5, cut: '', cutP: 0.5, cutFlip: false };
+    INSP.foc = null; INSP.sel = null; INSP.exE.forEach(e => { e.foc = false; });
+    inspDrive(INSP.qc); inspSetEx(B.ex);
+    Object.assign(INSP, { cut: B.cut, cutP: B.cutP, cutFlip: B.cutFlip }); $('inspCutP').value = Math.round(B.cutP * 100); inspCutUi(); inspCutSync();
+    INSP.peelTo = { from: INSP.peel, to: B.peel, t0: now, dur: 700 };
+  }
+  INSP.t0 = now; inspDrive(INSP.qc);
+  INSP.gopen.clear(); $('inspQ').value = '';                                  // blocs repliés à chaque ouverture
+  inspMats(); inspTree(); inspFiche(); inspLabels(); inspJogUi();
+  if (org) inspView('iso', true); else inspFrameTo(INSP.ex > 0.3 ? INSP.box1 : INSP.box0, 0.86);
+  $('inspNext').scrollTop = 0; $('inspFiche').scrollTop = 0;
+}
+// ----- Bouger les axes à la main : un curseur par axe (ensemble ouvert : son axe seulement) ; le robot suit à 25 °/s au plus -----
+function inspJogUi() {
+  const P = $('inspJog'); if (!P || !INSP.R) return;
+  $('inspJogB').setAttribute('aria-pressed', !!INSP.jog); P.hidden = !INSP.jog; if (!INSP.jog) return;
+  const F = INSP.foc, only = F && F.org.i !== undefined ? F.org.i : null;
+  const rows = INSP.R.joints.map((J, i) => only !== null && i !== only && !(F.org.key === 'vis' && i === 3) ? '' :
+    `<label class="ij-r"><span>Axe ${i + 1}</span><input type="range" data-i="${i}" min="${J.min}" max="${J.max}" step="0.5" value="${INSP.qj[i]}" aria-label="Axe ${i + 1}"><output data-o="${i}"></output></label>`).join('');
+  P.innerHTML = `<div class="ij-h"><b>${F ? 'Faire tourner ' + INSP_ORG_DE[F.org.key] : 'Bouger les axes'}</b><button type="button" class="chip" data-j="repos">Repos</button></div>${rows}
+    <p class="ij-n">${F ? 'Le robot reste immobile : seul cet ensemble tourne, au rapport du modèle.' : 'Rotors, engrenages et cames suivent, au rapport des réducteurs du modèle.'} Vitesse limitée à 25 °/s pour que l’œil suive.</p>`;
+  inspJogOut();
+}
+function inspJogOut() {
+  const P = $('inspJog'); if (!P || P.hidden) return;
+  P.querySelectorAll('input[data-i]').forEach(r => { const v = INSP.qj[+r.dataset.i]; if (+r.value !== v) r.value = v; });
+  P.querySelectorAll('output[data-o]').forEach(o => { const i = +o.dataset.o; o.textContent = fr(INSP.qj[i], 0) + (mecaPrism(INSP.R.joints[i]) ? ' mm' : '°'); });
+}
+function inspOpen(R = cur) {
+  if (!T.ok) return;
+  inspDom();
+  const cv = T.renderer.domElement; INSP.home = cv.parentNode; $('inspGl').appendChild(cv); cv.style.pointerEvents = 'none';
+  INSP.el.hidden = false; INSP.on = true; document.documentElement.classList.add('insp-on'); inspResize();
+  if (!INSP.R || INSP.R.id !== R.id || !INSP.root) { INSP.ex = 0; INSP.peel = 0; inspBuild(R); }
+  inspRobotsSync(); inspCutUi(); inspSetEx(INSP.ex); inspPeelSync(); inspCutSync(); inspSteps(); inspLabels(); inspResize(); inspView('iso', false);
+  // Ouverture : le robot entier un instant, puis le carénage s'efface (on voit ses moteurs)
+  if (INSP.peel < 0.05) INSP.peelTo = { from: 0, to: 0.5, t0: performance.now() + 700, dur: 1300 };
+  $('inspClose').focus({ preventScroll: true });
+}
+function inspClose() {
+  if (!INSP.on) return;
+  if (PHYS.on) physClose();
+  inspMenu(false); INSP.on = false; INSP.el.hidden = true; document.documentElement.classList.remove('insp-on');
+  const cv = T.renderer.domElement; cv.style.pointerEvents = ''; INSP.home.prepend(cv); resize3D();
+  const b = $('inspbtn'); if (b) b.focus({ preventScroll: true });
+}
+function inspFrame(now) {
+  if (!INSP.root) return;
+  if (PHYS.on !== INSP.physSeen) { INSP.physSeen = PHYS.on; inspSteps(); }  // labo ouvert ou fermé, d'où qu'on l'ait fait
+  if (PHYS.on) { physFrame(now); INSP.tq = now; return; }                 // labo de physique ouvert : il couvre la vue 3D, qui attend
+  const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  if (INSP.exTo) { const a = INSP.exTo, t = clamp((now - a.t0) / a.dur, 0, 1); inspSetEx(a.from + (a.to - a.from) * ease(t)); if (t >= 1) INSP.exTo = null; }
+  if (INSP.peelTo) { const a = INSP.peelTo, t = clamp((now - a.t0) / a.dur, 0, 1); if (t > 0) { INSP.peel = a.from + (a.to - a.from) * ease(t); inspPeelSync(); } if (t >= 1) INSP.peelTo = null; }
+  const dt = Math.min(0.05, (now - (INSP.tq || now)) / 1000); INSP.tq = now;
+  if (INSP.anim && INSP.foc) {
+    // Ensemble ouvert : son axe tourne sans fin à 9 °/s (démarrage doux) ; un axe linéaire va et vient
+    const t = (now - INSP.t0) / 1000, F = INSP.foc, i = F.org.i, q = INSP.qc.slice(), a = 9 * (t < 1.5 ? t * t / 3 : t - 0.75);
+    if (i !== undefined) q[i] += mecaPrism(INSP.R.joints[i]) ? 22 * Math.sin(t * 0.7) * Math.min(1, t / 1.5) : a;
+    if (F.org.key === 'vis' && q.length > 3) q[3] += a;
+    inspDrive(q);
+  } else if (INSP.anim) {
+    const t = (now - INSP.t0) / 1000, q = INSP.qc.map((v, i) => { const J = INSP.R.joints[i]; const a = mecaPrism(J) ? 22 : 16; return clamp(v + a * Math.sin(t * 0.7 + i * 1.3) * Math.min(1, t / 1.5), J.min, J.max); });
+    INSP.qa = q; inspDrive(q);
+  } else {
+    let mv = false; const qc = INSP.qc;
+    for (let i = 0; i < qc.length; i++) { const d = INSP.qj[i] - qc[i]; if (Math.abs(d) > 1e-9) { const m = (mecaPrism(INSP.R.joints[i]) ? 60 : 25) * dt; qc[i] += clamp(d, -m, m); mv = true; } }
+    if (mv) inspDrive(qc.slice());
+  }
+  if (INSP.cam) { const a = INSP.cam, t = clamp((now - a.t0) / a.dur, 0, 1), k = ease(t); INSP.camera.position.lerpVectors(a.p0, a.p1, k); INSP.controls.target.lerpVectors(a.c0, a.c1, k); if (t >= 1) INSP.cam = null; }
+  INSP.controls.update();
+  // Pièce choisie : elle pulse doucement ; survol : nom au bout du pointeur
+  const pulse = 0.3 + 0.14 * Math.sin(now / 260);
+  INSP.vars.forEach(V => { if (V.S) V.S.emissiveIntensity = pulse; });
+  if (INSP.ptr && !INSP.cam && now - (INSP.tHov || 0) > 40) {
+    INSP.tHov = now; const u = inspPick({ clientX: INSP.ptr.x, clientY: INSP.ptr.y }), tip = $('inspTip');
+    if (u !== INSP.hov) { INSP.hov = u; inspMats(); }
+    if (u) { const n = inspUnitName(u); tip.innerHTML = `<b>${n.t}</b>${n.ctx ? `<span>${n.ctx}</span>` : ''}`; tip.hidden = false; tip.style.transform = `translate(${INSP.ptr.x + 16}px,${INSP.ptr.y + 14}px)`; $('inspGl').style.cursor = 'pointer'; }
+    else { tip.hidden = true; $('inspGl').style.cursor = ''; }
+  } else if (!INSP.ptr && INSP.hov) { INSP.hov = null; $('inspTip').hidden = true; inspMats(); }
+  T.renderer.render(INSP.scene, INSP.camera);
+  inspLabelsPlace();
+}

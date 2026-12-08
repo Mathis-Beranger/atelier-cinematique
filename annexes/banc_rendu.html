@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Banc de rendu · studio</title>
+<style>
+html,body{margin:0;height:100%;font:14px system-ui,sans-serif;color:#1B1F23}
+#scene{position:fixed;inset:0;background:radial-gradient(120% 95% at 50% 30%,#F7F7F5 0%,#E4E3DF 58%,#CFCDC7 100%)}
+#scene.sombre{background:radial-gradient(120% 95% at 50% 30%,#4A4D52 0%,#2B2D31 60%,#1A1B1E 100%)}
+canvas{display:block;width:100%;height:100%}
+#info{position:fixed;left:12px;top:10px;background:rgba(255,255,255,.85);padding:6px 10px;border-radius:8px}
+</style>
+</head>
+<body>
+<div id="scene"><canvas id="c"></canvas></div>
+<div id="info">Usage : servir la racine du projet (<code>python -m http.server</code>), puis <code>annexes/banc_rendu.html?glb=../glb_realiste/…glb&amp;fond=sombre</code></div>
+<script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+<script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://unpkg.com/three@0.128.0/examples/js/shaders/HorizontalBlurShader.js"></script>
+<script src="https://unpkg.com/three@0.128.0/examples/js/shaders/VerticalBlurShader.js"></script>
+<script src="studio.js"></script>
+<script>
+const P = new URLSearchParams(location.search);
+if (P.get('fond') === 'sombre') document.getElementById('scene').classList.add('sombre');
+const cv = document.getElementById('c');
+const R = STUDIO.reglerRendu(new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }));
+R.setPixelRatio(Math.min(2, devicePixelRatio)); R.setClearColor(0, 0);
+R.toneMappingExposure = +(P.get('expo') || 1);
+const env = STUDIO.environnement(R, JSON.parse(P.get('env') || '{}'));
+const cam = new THREE.PerspectiveCamera(28, 1, 0.01, 50);
+const ctl = new THREE.OrbitControls(cam, cv); ctl.enableDamping = true;
+let sc = null;
+new THREE.GLTFLoader().load(P.get('glb') || '../glb_realiste/robots_articules/6axes/kuka_kr6-r900-2.glb', g => {
+  const m = g.scene; m.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()), r = b.getSize(new THREE.Vector3()).length() / 2;
+  m.position.x -= c.x; m.position.z -= c.z; m.position.y -= b.min.y;
+  sc = STUDIO.plateau(env, Object.assign({ span: r * 1.1, sol: r * 1.2 }, JSON.parse(P.get('plateau') || '{}')));
+  sc.add(STUDIO.preparer(m, { reflets: +(P.get('reflets') || 1) }));
+  const az = +(P.get('az') || 40) * Math.PI / 180, el = +(P.get('el') || 22) * Math.PI / 180, d = r / Math.sin(14 * Math.PI / 180);
+  const tgt = new THREE.Vector3(0, (b.max.y - b.min.y) * 0.45, 0);
+  cam.position.set(Math.sin(az) * Math.cos(el) * d, tgt.y + Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d);
+  ctl.target.copy(tgt); ctl.update();
+  document.body.dataset.pret = '1';
+});
+function boucle() {
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * R.getPixelRatio())) { R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  if (sc) { ctl.update(); sc.userData.ombreContact.maj(R); R.render(sc, cam); }
+  requestAnimationFrame(boucle);
+}
+boucle();
+</script>
+</body>
+</html>

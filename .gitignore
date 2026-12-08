@@ -1,0 +1,25 @@
+# Construit par outils/construire.py à partir de src/
+/atelier_autonome.html
+/_site/
+*.tmp
+
+# Bibliothèque locale de modèles et de ressources (plusieurs Go) : scripts de téléchargement dans outils/telechargement/.
+# Seules leurs notices sont versionnées.
+/glb/*
+!/glb/LISEZMOI.md
+!/glb/catalogue.json
+/glb_realiste/
+/sources/*
+!/sources/LISEZMOI.md
+/ressources/
+/glb_atelier/*.b64.txt
+/annexes/propositions/donnees.js
+
+# Archives locales : captures de vérification, sauvegardes
+/captures/
+/sauvegarde/
+
+# Python
+__pycache__/
+*.pyc
+/outils/.venv/

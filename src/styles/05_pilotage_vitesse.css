@@ -1,0 +1,44 @@
+/* ===== Mouvement interne (3R), pilotage en vitesse, profils de vitesse ===== */
+.blk.red{gap:8px}
+.redh{display:flex;align-items:baseline;gap:8px;font-size:13.5px} .redh small{font-size:12px;color:var(--mute)}
+.redbar{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mute)} .redbar .btn{padding:6px 12px;flex:none} .redbar b{color:var(--ink)}
+#redmsg{margin:0} #redmsg.bad{color:var(--bad-ink);font-weight:600}
+.jog{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}
+.jogpad{display:grid;grid-template-columns:repeat(3,34px);grid-auto-rows:32px;gap:4px}
+.jk{border:1px solid var(--line);background:var(--card);border-radius:10px;font-size:16px;font-weight:700;color:var(--x-ink);touch-action:none;user-select:none;-webkit-user-select:none}
+.jograd{display:grid;grid-template-columns:1fr 1fr;gap:6px} .jk.wide{height:30px;font-size:12.5px;font-weight:600;border-radius:99px;padding:0 8px;color:var(--ink)}
+.jk:hover:not(:disabled){background:var(--x-soft)} .jk.on{background:var(--x);color:#fff;border-color:var(--x)} .jk:disabled{opacity:.45;cursor:default}
+.jc{display:grid;place-items:center;font-weight:700;color:var(--mute);font-size:13px}
+.jogbars{display:flex;flex-direction:column;gap:7px;font-size:12px;padding-top:4px}
+.jb{display:grid;grid-template-columns:22px minmax(0,1fr) 50px;align-items:center;gap:6px}
+.jb span{font-weight:600} .jb em{font-style:normal;text-align:right;color:var(--mute);font-weight:600;font-variant-numeric:tabular-nums}
+.jb i{position:relative;height:8px;border-radius:8px;background:var(--track);overflow:hidden}
+.jb i b{position:absolute;left:0;top:0;bottom:0;background:var(--q);border-radius:8px;transition:width .08s}
+.jb i u{position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--ink);opacity:.55}
+.jb.over i b{background:var(--bad)} .jb.over em{color:var(--bad-ink)}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer}
+.prof{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--mute);font-weight:600} .prof .seg{flex:1}
+#jogv-o,#jlam-o,#phi-o{font-size:13.5px;white-space:nowrap}
+.chart figcaption small{font-weight:500;color:var(--mute)}
+/* ===== Loi de vitesse (pupitre) ===== */
+.lrow{grid-template-columns:40px minmax(0,1fr) 108px} .lrow .nb input{width:60px}
+.lawg{display:flex;align-items:baseline;gap:8px;font-size:12px;color:var(--mute)} .lawg b{font-size:13px} .lawg.q b{color:var(--q)} .lawg.x b{color:var(--x-ink)}
+.fold > .lawg{margin-top:14px} .fold > .lrow,.fold > .lawend{margin-top:6px} .lawend{display:flex;justify-content:flex-end}
+.lawcalc{display:flex;flex-direction:column;gap:3px;background:var(--soft);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.45;font-variant-numeric:tabular-nums}
+.lawcalc p{margin:0} .lawcalc b{white-space:nowrap} .lawcalc .vd{font-weight:600} .lawcalc .warn,.lawcalc .bad{color:var(--bad-ink)} .lawcalc .hint{color:var(--mute)}
+.lawchs{display:flex;flex-direction:column;gap:8px} .lawchs[hidden]{display:none}
+.lawch{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:9px 10px 4px}
+.lawch figcaption{font-size:12.5px;font-weight:700;justify-content:space-between}
+.lawch canvas{display:block;width:100%;height:150px}
+.lawdemo{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;font-size:12.5px;color:var(--mute);font-weight:600}
+.lawdemo[hidden]{display:none}
+.lawdemo label{display:flex;align-items:baseline;gap:4px;color:var(--ink)}
+.lawdemo input{width:62px;padding:1px 0;border:0;border-bottom:1.5px dashed var(--line2);background:none;font:inherit;font-size:14px;font-weight:700;color:inherit;text-align:right}
+.lawdemo input:focus{outline:0;border-bottom:1.5px solid var(--ink)}
+.lawdemo small{flex-basis:100%;font-size:11.5px;font-weight:500}
+.lawT{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;padding:9px 12px 10px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.lawT .lt-l{flex-basis:100%;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.lawT b{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums}
+.lawT em{font-style:normal;font-size:13px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--card);font-variant-numeric:tabular-nums}
+.lawT em.good{color:var(--ok-ink)} .lawT em.bad{color:var(--bad-ink)}
+.lawT small{flex-basis:100%;font-size:12px;font-weight:500;color:var(--mute);font-variant-numeric:tabular-nums}
