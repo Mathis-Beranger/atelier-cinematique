@@ -47,12 +47,13 @@ function tuyauVif(n, m, r, mat) {
   for (let j = 0; j < m; j++) cs.push(Math.cos(j / m * 2 * Math.PI), Math.sin(j / m * 2 * Math.PI));
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + (j + 1) % m; ix.push(a, b, a + m, b, b + m, a + m); }
   g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setIndex(ix);
-  const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false;                    // sa boîte change à chaque pose : jamais écarté du rendu
+  const mesh = new THREE.Mesh(g, mat); mesh.userData.m = m; mesh.frustumCulled = false;                    // sa boîte change à chaque pose : jamais écarté du rendu
   return { mesh, n,
     anneau(i, cx, cy, cz, ax, ay, az, bx, by, bz) {
       for (let j = 0; j < m; j++) { const c = cs[2 * j], s = cs[2 * j + 1], x = c * ax + s * bx, y = c * ay + s * by, z = c * az + s * bz, o = (i * m + j) * 3;
         nn[o] = x; nn[o + 1] = y; nn[o + 2] = z; p[o] = cx + r * x; p[o + 1] = cy + r * y; p[o + 2] = cz + r * z; } },
-    fin() { g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; } };
+    fin() { g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true;
+      if (g.boundingBox) g.computeBoundingBox(); if (g.boundingSphere) g.computeBoundingSphere(); } };      // inspecteur : coupe, pointage, cadrage
 }
 // Gaine de câbles (fixe) passant par des points, ressort hélicoïdal, vis à tête hexagonale
 function tube(pts, r, mat, seg = 28) { return new THREE.Mesh(geo(`g|${pts}|${r}`, () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p)), false, 'centripetal'), seg, r, 8, false)), mat); }
@@ -436,7 +437,7 @@ function courroieVive(K, parent, c1, r1, c2, r2, o, avance) {
     const t = b - g + (s - brin) / r2; return [...bout(c2, r2, t), t];
   };
   // repères du dos (o.repere) : assez espacés pour avancer d'au plus un quart d'espacement par image à vitesse maximale (avance est linéaire en q)
-  const V = DYN[K.id].vmax, pire = V.reduce((t, v, i) => t + Math.abs(avance(V.map((x, j) => i === j ? v / ECO.img : 0))), 0), n = o.repere ? Math.max(1, Math.floor(L / (4 * pire))) : o.n;
+  const V = DYN[K.id].vmax, nul = avance(V.map(() => 0)), pire = V.reduce((t, v, i) => t + Math.abs(avance(V.map((x, j) => i === j ? v / ECO.img : 0)) - nul), 0), n = o.repere ? Math.max(1, Math.floor(L / (4 * pire))) : o.n;
   const marques = new THREE.InstancedMesh(geo('eco-marque', () => new THREE.BoxGeometry(1, 1, 1)), o.mat, n), m4 = new THREE.Matrix4(), X = V3(), Y = V3(), Z = V3(...o.axe).multiplyScalar(o.large);
   marques.frustumCulled = false; parent.add(fi(marques, 'courroie'));
   const maj = q => {
@@ -532,7 +533,7 @@ function cablage2R(M, root, j1, j2, Hp, z1, z2, s1, s2) {
     }
     boucle.fin();
   };
-  boucle.mesh.name = 'cable_axe1'; boucle.mesh.userData.m = m; root.add(fi(boucle.mesh, 'cable'));
+  boucle.mesh.name = 'cable_axe1'; root.add(fi(boucle.mesh, 'cable'));
   return maj;
 }
 // 2R : bras de labo à entraînement direct. Platine sur quatre colonnettes ; à chaque axe, un servomoteur AC suspendu sous le plat et un Harmonic Drive dessus ;
@@ -636,23 +637,25 @@ function buildScara(M, K) {
 // Écorché du 6 axes (atelier, 2026-12-08) : ce que le manuel du LR Mate 200iD (B-83494EN) place dans le robot en plus des actionneurs. Socle : panneau de
 // raccordement, boîte à 4 piles C des codeurs, butée de l'axe 1. Du socle à l'avant-bras : faisceau (puissance en noir, codeurs en gris) et deux tuyaux d'air,
 // un tronçon par segment avec sa boucle de mou à chaque axe. Avant-bras : moteur de l'axe 6 à côté de celui de l'axe 5, courroie crantée, arbre et renvoi
-// conique jusqu'à la bride (schéma type : FANUC ne publie pas le plan du poignet). Mêmes tracés, mêmes cotes et mêmes fiches que l'inspecteur (inspExtras6R,
-// src/inspecteur/extras.js). Tout est dans des groupes ecorcheSeul, en matières opaques, pour rester lisible derrière les carters en verre.
-function ecorche6R(K, M, P) {
-  const C = (axis, r, h, mat, x, y, z, f = 1) => at(cyl(axis, r, h, mat, { f }), x, y, z), G = (i, p) => ecorcheSeul(K, i, p);
-  const R0 = G(0, P.root), J4 = G(4, P.j4), J5 = G(5, P.j5);
-  R0.add(fi(box(5, 96, 74, M.gaine, -147.5, 0, 88), 'panneau_r6'));
-  [-24, 24].forEach(y => { addFi(R0, 'connecteur_robot', C('x', 13, 20, M.gaine, -160, y, 100, 2), C('x', 14.5, 3, M.metal, -151.5, y, 100, 0.6)); addFi(R0, 'raccord_air', C('x', 5, 13, M.laiton, -156.5, y, 64, 0.8), C('x', 7.5, 5, M.laiton, -152.5, y, 64, 0.4)); });
-  addFi(R0, 'boite_piles', box(56, 116, 4, M.gaineG, -85, 0, 106), box(56, 4, 30, M.gaineG, -85, -58, 121), box(56, 4, 30, M.gaineG, -85, 58, 121), box(4, 116, 30, M.gaineG, -113, 0, 121));
-  [-40.5, -13.5, 13.5, 40.5].forEach(y => addFi(R0, 'pile_c', C('x', 12.8, 48, M.pile, -85, y, 122, 1.5), C('x', 4, 2, M.metal, -60, y, 122, 0.5)));
+// conique jusqu'à la bride (schéma type : FANUC ne publie pas le plan du poignet). L'atelier (ecorche6R) et l'inspecteur (inspExtras6R) partagent ces
+// tracés ; ils ne diffèrent que par les matières m et le groupe d'accueil G(axe, segment).
+// Le faisceau change de segment SUR l'axe de l'articulation (axes 2, 3 et 4), dans un serre-câble à rotule : les deux tronçons y restent bout à bout quel que
+// soit l'angle. L'axe 1 est occupé par son actionneur : une gaine souple monte en hélice autour de lui, du socle à l'épaule, et s'enroule quand l'axe tourne.
+// Rend helice(q1, levee) (levee : hauteur dont la tourelle est soulevée, vue éclatée) et les trois liens [accueil, segment suivant, point côté accueil, point
+// côté suivant], confondus robot assemblé.
+function faisceau6R(M, P, m, G) {
+  const C = (axis, r, h, mat, x, y, z, f = 1) => at(cyl(axis, r, h, mat, { f }), x, y, z);
+  const R0 = G(0, P.root);
+  R0.add(fi(box(5, 96, 74, m.panneau, -147.5, 0, 88), 'panneau_r6'));
+  [-24, 24].forEach(y => { addFi(R0, 'connecteur_robot', C('x', 13, 20, m.panneau, -160, y, 100, 2), C('x', 14.5, 3, M.metal, -151.5, y, 100, 0.6)); addFi(R0, 'raccord_air', C('x', 5, 13, m.laiton, -156.5, y, 64, 0.8), C('x', 7.5, 5, m.laiton, -152.5, y, 64, 0.4)); });
+  addFi(R0, 'boite_piles', box(56, 116, 4, m.boite, -85, 0, 106), box(56, 4, 30, m.boite, -85, -58, 121), box(56, 4, 30, m.boite, -85, 58, 121), box(4, 116, 30, m.boite, -113, 0, 121));
+  [-40.5, -13.5, 13.5, 40.5].forEach(y => addFi(R0, 'pile_c', C('x', 12.8, 48, m.pile, -85, y, 122, 1.5), C('x', 4, 2, M.metal, -60, y, 122, 0.5)));
   R0.add(fi(box(16, 12, 10, M.metal, 56, -60, 174), 'butee'));
-  // Faisceau, un tronçon par segment (points [x, y, z, resserrement]). À la différence de l'inspecteur, le robot bouge : le faisceau change de segment SUR
-  // l'axe de l'articulation (axes 2, 3 et 4), dans un serre-câble à rotule, et les deux tronçons y restent bout à bout quel que soit l'angle. L'axe 1 est
-  // occupé par son actionneur : une gaine souple monte en hélice autour de lui, du socle à l'épaule, et s'enroule quand l'axe tourne (helice, ci-dessous).
-  const LIG = [[-6, 0, 5, M.gaine, 'faisceau'], [6, 0, 3.8, M.gaineG, 'faisceau'], [-3, 8, 2.6, M.tuyau, 'tuyau_air'], [4, 8, 2.6, M.tuyau, 'tuyau_air']];
+  // Un tronçon par segment (points [x, y, z, resserrement])
+  const LIG = [[-6, 0, 5, m.noir, 'faisceau'], [6, 0, 3.8, m.gris, 'faisceau'], [-3, 8, 2.6, m.air, 'tuyau_air'], [4, 8, 2.6, m.air, 'tuyau_air']];
   const run = (g, pts, lead) => LIG.forEach(([dy, dz, r, mat, k], i) => { const q = pts.map(([x, y, z, s = 1]) => [x, y + dy * s, z + dz * s]); if (lead) q.unshift(lead[i]); g.add(fi(tube(q, r, mat, 40), k)); });
-  const serre = (g, p) => g.add(fi(at(new THREE.Mesh(geo('r6-serre', () => new THREE.SphereGeometry(11.5, 20, 14)), M.gaineG), ...p), 'faisceau'));
-  const H = { rho: 66, f0: 229 * DEG, z0: 150, z1: 198, r: 8.5, n: 28, m: 10 }, hA = [H.rho * Math.cos(H.f0), H.rho * Math.sin(H.f0)], S1 = G(0, P.j1), S2 = G(1, P.j2), S3 = G(2, P.j3);
+  const serre = (g, p) => g.add(fi(at(new THREE.Mesh(geo('r6-serre', () => new THREE.SphereGeometry(11.5, 20, 14)), m.boite), ...p), 'faisceau'));
+  const H = { rho: 66, f0: 229 * DEG, z0: 150, z1: 198, r: 8.5, n: 28, m: 10 }, hA = [H.rho * Math.cos(H.f0), H.rho * Math.sin(H.f0)], S1 = G(0, P.j1), S2 = G(1, P.j2), S3 = G(2, P.j3), J4 = G(4, P.j4);
   run(R0, [[-128, 0, 98], [-95, -30, 80], [-50, -60, 108], [hA[0], hA[1], H.z0, 0.4]], [[-150, -24, 100], [-150, 24, 100], [-150, -24, 64], [-150, 24, 64]]);
   run(S1, [[hA[0], hA[1], H.z1, 0.4], [-58, -14, 246], [-46, 34, 292], [-22, 56, 318], [0, 56, P.D1, 0.4]]);
   run(S2, [[0, 56, 0, 0.4], [-22, 60, 26], [-40, 58, 100], [-40, 55, 200], [-24, 57, 272], [0, 54, P.A2, 0.4]]);
@@ -661,8 +664,8 @@ function ecorche6R(K, M, P) {
   serre(R0, [hA[0], hA[1], H.z0]); serre(S1, [hA[0], hA[1], H.z1]); serre(S1, [0, 56, P.D1]); serre(S2, [0, 54, P.A2]); serre(S3, [91, 0, 0]);
   // Gaine en hélice de l'axe 1 : tube à n × m facettes dont les sommets sont recalculés quand q1 change. Angle f = f0 + q1·s(t), s adouci (tangente verticale
   // aux deux serre-câbles) ; section portée par la direction radiale N1 et par T × N1 (la tangente T n'a pas de composante radiale : rayon constant).
-  const hv = tuyauVif(H.n, H.m, H.r, M.gaine), helice = q1 => {
-    const th = q1 * DEG, dz = H.z1 - H.z0;
+  const hv = tuyauVif(H.n, H.m, H.r, m.noir), helice = (q1, levee = 0) => {
+    const th = q1 * DEG, dz = H.z1 - H.z0 + levee;
     for (let i = 0; i <= H.n; i++) {
       const t = i / H.n, f = H.f0 + th * t * t * (3 - 2 * t), w = H.rho * th * 6 * t * (1 - t), c = Math.cos(f), s = Math.sin(f), tl = Math.hypot(w, dz), tf = w / tl, tz = dz / tl;   // T = tf·e_f + tz·e_z
       hv.anneau(i, H.rho * c, H.rho * s, H.z0 + dz * t, c, s, 0, -tz * s, tz * c, -tf);                                                                                 // N1 = (c, s, 0), N2 = T × N1
@@ -670,15 +673,25 @@ function ecorche6R(K, M, P) {
     hv.fin();
   };
   helice(0); R0.add(fi(hv.mesh, 'faisceau'));
-  organ(K, M, 'servo', J4, { s: [0.27, 0.27, 0.22], pos: [92, 28, 0], dir: [-1, 0, 0], i: 5, bornier: false });
-  courroie6(K, M, J4, M.gaine);
-  J4.add(fi(C('x', 4, 44, M.metal, 120, 0, 0, 0.8), 'arbre_j6'));
-  // Renvoi conique : pignon de l'arbre 6, roue libre sur l'axe 5, pignon de sortie dans l'axe de la bride ; sommets des trois cônes au centre W du poignet
-  const km = ecoPoignetK(DYN.r6.vmax[4], DYN.r6.vmax[5]);
-  const cone = (nom, k, ra, rb, h, n, x, y, g, couche) => { const m = new THREE.Mesh(geo(k, () => inspGearG(ra, rb, h, n, 1.3)), M.metal); if (couche) { m.rotation.order = 'ZYX'; m.rotation.z = -Math.PI / 2; } m.position.set(x, y, 0); g.add(fi(m, 'renvoi_conique'));
-    K.spin.push({ nom: 'conique.' + nom, o: m, axe: 'y', f: q => ecoPoignet(q[4], q[5], km)[nom === 'pignon' ? 'arbre' : nom] * DEG }); };       // chacun tourne sur son propre axe (y local)
-  cone('pignon', 'insp-pin', 11.6, 7.7, 8.1, ECO.zc, P.b - 24.3, 0, J4, true); cone('roue', 'insp-roue', 16.2, 24.3, 3.9, ECO.zr, P.b, 7.7, J4, false); cone('sortie', 'insp-pout', 7.7, 11.6, 8.1, ECO.zc, 16.2, 0, J5, true);
-  return helice;
+  return { helice, J4, liens: [[S1, P.j2, [0, 56, P.D1], [0, 56, 0]], [S2, P.j3, [0, 54, P.A2], [0, 54, 0]], [S3, P.j4, [91, 0, 0], [91 - P.a, 0, 0]]] };
+}
+// Poignet commun : moteur de l'axe 6, courroie crantée, arbre, renvoi conique. train(q) : angles du train (ecoPoignet), rendu par courroie6.
+// Renvoi conique : pignon de l'arbre 6, roue libre sur l'axe 5, pignon de sortie dans l'axe de la bride ; sommets des trois cônes au centre W du poignet.
+function poignet6R(K, M, b, J4, J5, courroie) {
+  const servo = organ(K, M, 'servo', J4, { s: [0.27, 0.27, 0.22], pos: [92, 28, 0], dir: [-1, 0, 0], i: 5, bornier: false });
+  const train = courroie6(K, M, J4, courroie);
+  J4.add(fi(at(cyl('x', 4, 44, M.metal, { f: 0.8 }), 120, 0, 0), 'arbre_j6'));
+  const cone = (nom, k, ra, rb, h, n, x, y, g, couche) => { const c = new THREE.Mesh(geo(k, () => inspGearG(ra, rb, h, n, 1.3)), M.metal); if (couche) { c.rotation.order = 'ZYX'; c.rotation.z = -Math.PI / 2; } c.position.set(x, y, 0); g.add(fi(c, 'renvoi_conique'));
+    K.spin.push({ nom: 'conique.' + nom, o: c, axe: 'y', f: q => train(q)[nom === 'pignon' ? 'arbre' : nom] * DEG }); };       // chacun tourne sur son propre axe (y local)
+  cone('pignon', 'insp-pin', 11.6, 7.7, 8.1, ECO.zc, b - 24.3, 0, J4, true); cone('roue', 'insp-roue', 16.2, 24.3, 3.9, ECO.zr, b, 7.7, J4, false); cone('sortie', 'insp-pout', 7.7, 11.6, 8.1, ECO.zc, 16.2, 0, J5, true);
+  return { servo, train };
+}
+// Écorché du 6 axes de l'atelier : tout est dans des groupes ecorcheSeul, en matières opaques, pour rester lisible derrière les carters en verre. Rend la gaine en hélice.
+function ecorche6R(K, M, P) {
+  const m = { panneau: M.gaine, boite: M.gaineG, noir: M.gaine, gris: M.gaineG, air: M.tuyau, laiton: M.laiton, pile: M.pile };
+  const F = faisceau6R(M, P, m, (i, p) => ecorcheSeul(K, i, p));
+  poignet6R(K, M, P.b, F.J4, ecorcheSeul(K, 5, P.j5), M.gaine);
+  return F.helice;
 }
 // 6 axes : FANUC LR Mate 200iD, ramené aux cotes de l'atelier par outils/modeles/faire_atelier_glb.py (bras 300, avant-bras 300 ; épaule et coude sans décalage ;
 // bride à 48,5 mm du centre W du poignet, où se fixe la pince de l'atelier). Groupes et repères inchangés : MGD, MGI et leçons ne bougent pas.

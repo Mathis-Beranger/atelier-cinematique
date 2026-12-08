@@ -11,6 +11,8 @@ const MECA_KIND = {
   rv: { arbre_entree: 'in', pignon_entree: 'in', plateau_avant: 'out', plateau_sortie: 'out', colonne: 'out', roulement_principal_avant_bague_int: 'out', roulement_principal_arriere_bague_int: 'out',
     roulement_principal_avant_billes: 'half', roulement_principal_arriere_billes: 'half', roulement_principal_avant_cage: 'half', roulement_principal_arriere_cage: 'half', vilebrequin_arbre: 'crank', came_excentrique: 'crank', aiguilles: 'crank', roue_1er_etage: 'crank', disque_cycloidal: 'disc' },
 };
+// Roulements : la bague intérieure suit l'arbre (ou l'écrou), les billes et leur cage tournent à la moitié de sa vitesse
+const mecaRoul = b => !/^roulement_(avant|arriere|ecrou_vis|ecrou_cannelure)_/.test(b) ? 0 : /_bague_int$/.test(b) ? 1 : /_(billes|cage)$/.test(b) ? 0.5 : 0;
 const mecaPrism = J => J.R === false || J.unit === 'mm';
 
 function mecaSetup() {
@@ -58,8 +60,16 @@ function mecaSetup() {
       O.items.push(it);
     });
   });
+  // Roulements des servomoteurs et de la vis : l'arbre qui les entraîne (rotor, ou écrou du même nom)
+  const arbre = nom => (INSP.K.spin.find(s => s.nom === nom) || {}).o;
+  L.filter(O => O.key === 'servo' || O.key === 'vis').forEach(O => (byOrg.get(O.oi) || []).forEach(u => {
+    const k = mecaRoul(u.base), a = O.key === 'servo' ? O.rot : arbre(/ecrou_vis/.test(u.base) ? 'vis.ecrou' : 'vis.cannelure');
+    if (k && a) O.items.push({ m: u.meshes[0], k, a });
+  }));
+  // Moteur de l'axe 6 du 6 axes : courroie et renvoi conique le relient au réducteur (extras.js l'anime), l'accouplement ne sert qu'à sa fiche
+  L.filter(O => O.key === 'servo' && O.oi.train).forEach(O => { O.pair = red.find(P => P.on && P.i === O.i); });
   // Servomoteurs : accouplés au réducteur du même axe, sur le même arbre (axes parallèles, le plus proche)
-  L.filter(O => O.key === 'servo').forEach(O => {
+  L.filter(O => O.key === 'servo' && !O.oi.train).forEach(O => {
     let best = null, bd = Infinity;
     red.forEach(P => { if (!P.on || P.i !== O.i) return; const dz = O.z.dot(P.z); if (Math.abs(dz) < 0.95) return; const d = O.c.distanceTo(P.c); if (d < bd) { bd = d; best = P; O.dz = Math.sign(dz); } });
     if (best) { O.pair = best; O.on = true; }
@@ -104,7 +114,7 @@ const _mb = new THREE.Vector3();
 function mecaApply(q) {
   if (!INSP.meca) return; const q0 = INSP.q0, RV = MECA.rv;
   INSP.meca.forEach(O => {
-    if (!O.on || O.key === 'servo') return;
+    if (!O.on || O.key === 'servo' || O.key === 'vis') return;
     const out = O.s * (q[O.i] - q0[O.i]) * DEG, inn = O.key === 'hd' ? -MECA.hd.N * out : RV.N * out, phi = -RV.Np * out;
     O.tin = inn; O.tout = out; if (O.rot) O.rot.rotation.z = inn;
     O.items.forEach(it => {
@@ -123,12 +133,14 @@ function mecaApply(q) {
     });
   });
   INSP.meca.forEach(O => { if (O.key === 'servo' && O.on && O.rot) O.rot.rotation.z = O.pair.tin * O.dz; });
+  INSP.meca.forEach(O => { if (O.key === 'servo' || O.key === 'vis') O.items.forEach(it => { it.m.rotation.z = it.k * it.a.rotation.z; }); });
 }
 // Vitesses lisibles à l'écran pour la fiche d'un organe : rapport du modèle et sens
 function mecaInfo(org) {
   const O = INSP.meca && INSP.meca.find(o => o.oi === org); if (!O) return null;
   if (O.key === 'hd') return { N: MECA.hd.N, txt: `Rapport du modèle : ${MECA.hd.N} (couronne 62 dents, flexspline 60). La sortie tourne en sens inverse du générateur d’onde.` };
   if (O.key === 'rv') return { N: MECA.rv.N, txt: `Rapport du modèle : ${fr(MECA.rv.N, 1)} (1 + 30/34 × 40). Les vilebrequins tournent ${MECA.rv.Np} fois plus vite que la sortie, les disques orbitent de ${fr(MECA.rv.e, 1)} mm.` };
+  if (O.key === 'servo' && O.oi.train) { const N = MECA.hd.N / ECO.poulies; return { N, txt: `Relié au réducteur harmonique de l’axe 6 par une courroie crantée 16/24 et un renvoi conique : il tourne ${fr(N, 0)} fois plus vite que l’articulation, et tourne aussi quand l’axe 5 bouge.` }; }
   if (O.key === 'servo' && O.pair) return { N: O.pair.key === 'hd' ? MECA.hd.N : MECA.rv.N, txt: `Accouplé au ${O.pair.key === 'hd' ? 'réducteur harmonique' : 'réducteur RV'} de l’axe ${O.i + 1} : il tourne ${O.pair.key === 'hd' ? MECA.hd.N : fr(MECA.rv.N, 1)} fois plus vite que l’articulation.` };
   return null;
 }

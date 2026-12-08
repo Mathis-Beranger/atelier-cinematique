@@ -136,7 +136,7 @@ function inspBuild(R) {
   K.motors.forEach(m => { m.grp.visible = true; });
   // Organes ajoutés (faisceau, piles, panneau, poignet…) : dans le repère de chaque segment
   const SG = []; body.root.traverse(o => { const k = o.userData.seg; if (k !== undefined && !SG[k]) SG[k] = o; });
-  if (R.id === 'r6') inspExtras6R(K, T.M, { root: SG[0], j1: SG[1], j2: SG[2], j3: SG[3], j4: SG[4], j5: SG[5], j6: SG[6], b: 0.55 * R.A3 });
+  INSP.lier = R.id !== 'r6' ? null : inspExtras6R(K, T.M, { root: SG[0], j1: SG[1], j2: SG[2], j3: SG[3], j4: SG[4], j5: SG[5], a: 0.45 * R.A3, b: 0.55 * R.A3, D1: R.D1, A2: R.A2 });
   if ((R.id === 'scara' || R.id === 'r3') && typeof inspExtrasScara === 'function') inspExtrasScara(K, T.M, SG, R);
   const rings = []; body.root.traverse(o => { if (o.isMesh && o.material === INSP_RING) rings.push(o); }); rings.forEach(o => o.parent.remove(o));
   if (body.tool) body.tool(R.id === 'delta' ? 'cup' : undefined);
@@ -181,6 +181,7 @@ function inspBuild(R) {
   rep.forEach(L => { if (L.length > 1) L.forEach((u, i) => { u.nth = [i + 1, L.length]; }); });
   inspExplodeSetup(R, body);
   mecaSetup();                                                              // engrenages, cames, disques : ce qui tourne quand l'axe bouge (meca.js)
+  inspSpin(INSP.q0);
   INSP.box0 = inspBox(INSP.units); inspPose(1); INSP.box1 = inspBox(INSP.units); inspPose(INSP.ex);
   // Sol : ombre de contact douce sous le robot
   if (INSP.blob) INSP.scene.remove(INSP.blob);
@@ -191,7 +192,10 @@ function inspBuild(R) {
 // Repère et taille d'une unité, dans le monde (pose et éclatement du moment)
 function inspBox(units, out = new THREE.Box3()) {
   out.makeEmpty(); const b = new THREE.Box3();
-  units.forEach(u => u.meshes.forEach(m => { const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); out.union(b.copy(g.boundingBox).applyMatrix4(m.matrixWorld)); }));
+  const mi = new THREE.Matrix4();
+  units.forEach(u => u.meshes.forEach(m => { const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox();
+    if (!m.isInstancedMesh) { out.union(b.copy(g.boundingBox).applyMatrix4(m.matrixWorld)); return; }              // crans de courroie : un volume par instance
+    for (let k = 0; k < m.count; k++) { m.getMatrixAt(k, mi); out.union(b.copy(g.boundingBox).applyMatrix4(mi.premultiply(m.matrixWorld))); } }));
   return out;
 }
 // Vue éclatée : trois temps qui se chevauchent. A : les segments glissent le long de leur axe ; B : moteurs et réducteurs sortent de leur logement ;
@@ -235,6 +239,7 @@ function inspPose(x, q) {
   if (q) { INSP.body.set(q); INSP.exE.forEach(e => e.base.copy(e.obj.position)); }
   INSP.exE.forEach(e => e.obj.position.addScaledVector(e.dir, e.dist * inspExW(e, w)));
   mecaApply(INSP.qm || INSP.q0);
+  if (INSP.lier) INSP.lier();                                               // faisceau : suit les axes et l'éclaté
   INSP.root.updateMatrixWorld(true); INSP.exNow = null;
 }
 // Boîtes de référence (coupe, vues) : le robot, ou l'ensemble ouvert
@@ -718,7 +723,7 @@ function inspDist(r) {
 // Rotors et écrous : les mécanismes de meca.js (réducteurs et moteurs accouplés) ; les autres, angle moteur = angle de l'axe × 30, dans le sens du réducteur
 function inspSpin(q) {
   INSP.qm = q;
-  INSP.K.spin.forEach(s => { if (s.meca) return; if (s.f) s.o.rotation.z = s.f(q); else if (s.i !== undefined) s.o.rotation.z = (q[s.i] - INSP.q0[s.i]) * 30 * Math.sign(s.k || 1) * DEG; });
+  INSP.K.spin.forEach(s => { if (s.meca) return; if (s.maj) s.maj(q); else if (s.f) s.o.rotation[s.axe || 'z'] = s.f(q); else if (s.i !== undefined) s.o.rotation.z = (q[s.i] - INSP.q0[s.i]) * 30 * Math.sign(s.k || 1) * DEG; });
   mecaApply(q);
 }
 // Mettre le robot dans la pose q (degrés ou mm) ; ensemble ouvert : le robot ne bouge pas, seuls les mécanismes de l'ensemble suivent q
