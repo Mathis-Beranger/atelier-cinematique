@@ -34,7 +34,7 @@ les points, on enchaîne les actions de l'outil, et on mesure le temps de cycle.
 
 **Voir à l'intérieur.** Le mode Écorché rend les carters transparents et montre le servomoteur et le réducteur de chaque axe.
 « Ouvrir le robot » démonte le FANUC LR Mate pièce par pièce : vue éclatée, pelure, coupes, et une fiche pour chacune des
-462 pièces.
+534 pièces.
 
 | | |
 |---|---|
