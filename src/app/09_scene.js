@@ -349,6 +349,24 @@ function glbPiece(K, M, mod, nom, parent) {
   if (K.insp) L.forEach(e => inspPieces(e, mod, nom, g)); else L.forEach(({ g: geom, m }) => g.add(new THREE.Mesh(geom, K.live ? m : M.shell)));      // inspecteur : une maille par pièce
   if (parent) parent.add(g); return g;
 }
+// ---------- Écorché vivant : lois d'engrènement (angles en degrés) ----------
+// Les vrais rapports (Harmonic Drive ≈ 100, RV ≈ 120) donneraient plusieurs tours par image : la roue semblerait reculer ou s'arrêter. Les rapports
+// affichés sont donc plafonnés pour qu'à la vitesse maximale de DYN, et à 30 images/s, rien ne tourne de plus d'un quart de tour par image
+// (docs/INTERIEURS.md). Entre pièces en prise, en revanche, les rapports des dents sont exacts.
+// @ecorche
+const ECO = { img: 30, tour: 90, k: 8, zs: 34, zp: 30, zc: 13, zr: 28, poulies: 16 / 24, vis: 2.5, pas: 16 };
+const ecoRapport = vmax => Math.max(1, Math.min(ECO.k, Math.floor(ECO.tour * ECO.img / vmax)));      // moteur / articulation
+// RV : entrée et sortie de même sens ; « roue » = roue du 1er étage dans le repère du porte-satellites (soleil 34 dents, roue 30)
+const ecoRV = (q, k) => ({ entree: k * q, sortie: q, roue: -(ECO.zs / ECO.zp) * (k - 1) * q });
+// Poignet du 6 axes : moteur 6 → courroie 16/24 → arbre et pignon 13 dents → roue 28 dents folle sur l'axe 5 → pignon de sortie 13 dents (porté par
+// le poignet), qui entraîne le générateur d'onde. Quand l'axe 5 tourne seul, la roue roule : le moteur 6 doit tourner pour que la bride reste posée.
+const ecoPoignet = (q5, q6, km) => { const sortie = -ECO.poulies * km * q6, arbre = ECO.zr / ECO.zc * q5 - sortie;
+  return { moteur: arbre / ECO.poulies, arbre, roue: q5 - ECO.zc / ECO.zr * sortie, sortie }; };
+const ecoPoignetK = (v5, v6) => Math.max(1, Math.min(ECO.k, Math.floor((ECO.tour * ECO.img - ECO.zr / ECO.zc / ECO.poulies * v5) / v6)));
+// Vis à billes cannelée du SCARA : l'écrou de cannelure tourne comme la tige (1:1), l'écrou de vis ajoute la montée (kv degrés par mm), poulies 16 → 40
+const ecoVisK = (v3, v4) => Math.min(360 / ECO.pas, (ECO.tour * ECO.img / ECO.vis - v4) / v3);
+const ecoVis = (d3, q4, kv) => ({ cannelure: q4, vis: q4 + kv * d3, mot4: ECO.vis * q4, mot3: ECO.vis * (q4 + kv * d3) });
+// @fin-ecorche
 // Organe (servo, hd, rv) : son axe (z local, sortie vers +z) orienté selon dir, échelle s, posé en pos. Le rotor tourne avec l'axe i dans l'écorché.
 // s : un nombre, ou [rayon, rayon, longueur] dans le repère de l'organe. bornier: false retire le boîtier de connexion du servomoteur.
 function organ(K, M, key, parent, o) {
