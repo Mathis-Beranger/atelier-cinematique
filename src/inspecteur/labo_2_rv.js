@@ -11,7 +11,7 @@ function rvForces(al, T) {
   const { Np, R, e } = RV, cx = e * Math.cos(al), cy = e * Math.sin(al), px = Np * cx, py = Np * cy, L = [], U = []; let sum = 0, lmax = 1e-9;
   for (let i = 0; i < Np; i++) { const a = i * 2 * Math.PI / Np, bx = R * Math.cos(a), by = R * Math.sin(a), d = Math.hypot(px - bx, py - by), ux = (px - bx) / d, uy = (py - by) / d, m = ((bx - cx) * uy - (by - cy) * ux) / 1000;
     const l = m * Math.sign(T) > 0 ? Math.abs(m) : 0; L.push(l); U.push([ux, uy]); sum += l * l; if (l > lmax) lmax = l; }
-  const Fm = Math.abs(T) / 2 / (sum / lmax); return { F: L.map(l => Fm * l / lmax), U, Fm, P: [px, py], n: L.filter(l => l > lmax * 0.05).length };
+  const Fm = sum ? Math.abs(T) / 2 / (sum / lmax) : 0; return { F: L.map(l => Fm * l / lmax), U, Fm, P: [px, py], n: L.filter(l => l > lmax * 0.05).length };
 }
 const rvTw = T => T / RV.K + RV.lm * Math.tanh(T / 5);                 // torsion en minutes d'angle : raideur + jeu perdu (lost motion)
 physMake('rv', {
