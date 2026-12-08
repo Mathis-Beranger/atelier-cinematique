@@ -8,7 +8,8 @@ _NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 
 
 def charger(chemin):
-    b = open(chemin, 'rb').read()
+    with open(chemin, 'rb') as f:
+        b = f.read()
     assert b[:4] == b'glTF', chemin
     n = struct.unpack('<I', b[12:16])[0]
     j = json.loads(b[20:20 + n])

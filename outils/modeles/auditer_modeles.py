@@ -25,6 +25,12 @@ _NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 
 
 # ----- lecture -----
+def texte(f):
+    """Contenu d'un fichier texte UTF-8, fichier refermé aussitôt."""
+    with open(f, encoding='utf-8') as h:
+        return h.read()
+
+
 def accesseur(j, b, i):
     """Comme glbio.accesseur, plus les entiers signés et normalisés (KHR_mesh_quantization des modèles d'atelier)."""
     a = j['accessors'][i]
@@ -249,7 +255,7 @@ class Licences:
     def __init__(self, racine):
         self.racine = racine
         try:
-            L = json.load(open(os.path.join(racine, 'glb', 'catalogue.json'), encoding='utf-8'))
+            L = json.loads(texte(os.path.join(racine, 'glb', 'catalogue.json')))
         except (OSError, ValueError):
             L = []
         self.catalogue = {'glb/' + e['fichier']: e['licence'] for e in L if e.get('licence') not in (None, '', '?')}
@@ -270,7 +276,7 @@ class Licences:
             return self.catalogue[rel]
         f = os.path.join(self.racine, dossier, '_licences', nom[:-4] + '.licenses.json')
         if os.path.exists(f):
-            spdx = collections.Counter(re.findall(r'"spdx"\s*:\s*"([^"]+)"', open(f, encoding='utf-8').read()))
+            spdx = collections.Counter(re.findall(r'"spdx"\s*:\s*"([^"]+)"', texte(f)))
             if spdx:
                 return ' + '.join(k for k, _ in spdx.most_common())
         return '?'
@@ -279,7 +285,7 @@ class Licences:
         f = os.path.join(self.racine, dossier, 'CREDITS.md')
         if not os.path.exists(f):
             return None
-        for ligne in open(f, encoding='utf-8'):
+        for ligne in texte(f).splitlines():
             if f'**{nom}**' in ligne:
                 m = re.search(r' par (.+?) \(https?://.*?licence ([^,]+?)(?:,|\.\s|$)', ligne)
                 return f'{m.group(2).strip()} ({m.group(1).strip()})' if m else None
@@ -302,7 +308,7 @@ def sauver(chemin, fichiers):
 def auditer(racine, sortie, refaire=False, journal=None):
     """Rend ({chemin: mesures ou {'erreur': …}}, nombre de fichiers (ré)analysés)."""
     try:
-        d = json.load(open(sortie, encoding='utf-8'))
+        d = json.loads(texte(sortie))
         vieux = d['fichiers'] if d.get('version') == VERSION and not refaire else {}
     except (OSError, ValueError, KeyError):
         vieux = {}
@@ -402,7 +408,7 @@ def annexe(res):
 
 
 def ecrire_annexe(res, doc):
-    t = open(doc, encoding='utf-8').read() if os.path.exists(doc) else f'# Audit des modèles 3D\n\n{DEBUT}\n{FIN}\n'
+    t = texte(doc) if os.path.exists(doc) else f'# Audit des modèles 3D\n\n{DEBUT}\n{FIN}\n'
     if DEBUT not in t or FIN not in t:
         raise SystemExit(f'{doc} : repères de l’annexe introuvables, rien n’est écrit')
     avant, reste = t.split(DEBUT, 1)
