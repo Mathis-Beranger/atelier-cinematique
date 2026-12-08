@@ -13,11 +13,12 @@ def _souder(P):
     return inv.ravel()
 
 
-def lamages(P, F, rmin=2.0, rmax=8.0, prof_min=1.0, prof_max=14.0):
-    """Rend [{'centre', 'normale', 'rayon', 'profondeur'}] pour chaque fond de lamage du maillage (mm)."""
+def _faces_planes(P, F):
+    """Faces planes d'un maillage : (points soudés, G, normales, aires, [(triangles, bord, normale)]).
+    bord : [(arête en points soudés, triangle voisin hors de la face ou None)]."""
     F = np.asarray(F, np.int64).reshape(-1, 3)
     if not len(F):
-        return []
+        return None, None, None, None, []
     W = _souder(P)
     G = W[F]                                                     # triangles en points soudés
     pos = np.zeros((W.max() + 1, 3)); pos[W] = P
@@ -51,9 +52,9 @@ def lamages(P, F, rmin=2.0, rmax=8.0, prof_min=1.0, prof_max=14.0):
     for t, r in enumerate(plaque):
         membres.setdefault(r, []).append(t)
 
-    out = []
+    faces = []
     for r, tris in membres.items():
-        if len(tris) < 6 or len(tris) > 400:
+        if len(tris) > 400:
             continue
         bord = []                                                # (arête, triangle voisin)
         for t in tris:
@@ -61,10 +62,19 @@ def lamages(P, F, rmin=2.0, rmax=8.0, prof_min=1.0, prof_max=14.0):
                 autres = [u for u in aretes[ie[3 * t + k]] if plaque[u] != r]
                 if autres or len(aretes[ie[3 * t + k]]) == 1:
                     bord.append((E[3 * t + k], autres[0] if autres else None))
-        if len(bord) < 8:
+        n = (fn[tris] * aire[tris, None]).sum(0); n /= np.linalg.norm(n) + 1e-30
+        faces.append((tris, bord, n))
+    return pos, G, fn, aire, faces
+
+
+def lamages(P, F, rmin=2.0, rmax=8.0, prof_min=1.0, prof_max=14.0):
+    """Rend [{'centre', 'normale', 'rayon', 'profondeur'}] pour chaque fond de lamage du maillage (mm)."""
+    pos, G, _, aire, faces = _faces_planes(P, F)
+    out = []
+    for tris, bord, n in faces:
+        if len(tris) < 6 or len(bord) < 8:
             continue
         pts = np.unique(np.concatenate([e for e, _ in bord]))
-        n = (fn[tris] * aire[tris, None]).sum(0); n /= np.linalg.norm(n) + 1e-30
         q = pos[pts]
         c = (q.min(0) + q.max(0)) / 2                            # centre de la boîte : exact pour un contour régulier
         d = np.linalg.norm(q - c, axis=1)
@@ -97,6 +107,39 @@ def lamages(P, F, rmin=2.0, rmax=8.0, prof_min=1.0, prof_max=14.0):
             continue
         out.append({'centre': c, 'normale': n, 'rayon': float(R), 'profondeur': prof})
     return out
+
+
+def encoches(P, F, axe=1, aire_min=48.0, aire_max=80.0, rmax=6.8):
+    """Fonds des encoches des capots du LR Mate : petite face plane en D, perpendiculaire à l'axe `axe`, bordée par une
+    paroi (souvent un congé) qui remonte. Rend la même structure que lamages() ; la tête tient dans la partie plate."""
+    pos, G, _, aire, faces = _faces_planes(P, F)
+    out = []
+    for tris, bord, n in faces:
+        S = aire[tris].sum() if tris else 0
+        if abs(n[axe]) < 0.999 or not aire_min <= S <= aire_max or not bord:
+            continue
+        pts = np.unique(np.concatenate([e for e, _ in bord]))
+        q = pos[pts]
+        milieu = (q.min(0) + q.max(0)) / 2
+        if np.linalg.norm(q - milieu, axis=1).max() > rmax:
+            continue
+        hauts = [(pos[G[u]] - milieu) @ n for _, u in bord if u is not None]
+        if not hauts or np.mean([h.max() > 0.02 and h.min() > -0.05 for h in hauts]) < 0.7:
+            continue
+        g = G[tris]
+        c = (pos[g].mean(1) * aire[tris, None]).sum(0) / S          # barycentre de la face
+        d = min(_distance_segment(c, pos[e[0]], pos[e[1]]) for e, _ in bord)
+        if d < 2.0:                                                 # trop étroite (ou annulaire) pour une tête
+            continue
+        r = min(0.8 * d, 3.6)
+        out.append({'centre': c, 'normale': n, 'rayon': float(r / 0.78), 'profondeur': float(0.8 * r / 0.85)})   # tête basse : reste sous le bord
+    return out
+
+
+def _distance_segment(p, a, b):
+    u = b - a
+    t = np.clip((p - a) @ u / (u @ u + 1e-30), 0, 1)
+    return float(np.linalg.norm(p - a - t * u))
 
 
 def tete_chc(centre, normale, r, h, n=18):
@@ -150,8 +193,9 @@ def tete_chc(centre, normale, r, h, n=18):
     return np.asarray(P) + np.asarray(centre, float), np.asarray(N, float), np.asarray(I, np.int64)
 
 
-def poser_vis(groupes, peinture, **kw):
-    """Ajoute à chaque groupe une primitive « vis_acier » : une tête dans chacun de ses lamages. Rend le nombre de vis."""
+def poser_vis(groupes, peinture, axe_encoches=None, **kw):
+    """Ajoute à chaque groupe une primitive « vis_acier » : une tête dans chacun de ses lamages, et dans chacune de ses
+    encoches perpendiculaires à l'axe axe_encoches s'il est donné. Rend le nombre de vis."""
     total = 0
     for seg, prims in groupes.items():
         pp = [p for p in prims if p[3].get('name') in peinture]
@@ -162,7 +206,13 @@ def poser_vis(groupes, peinture, **kw):
         for p in pp:
             F.append(np.asarray(p[2]).reshape(-1, 3) + o); o += len(p[0])
         vP, vN, vI, o = [], [], [], 0
-        for L in lamages(P, np.concatenate(F), **kw):
+        F = np.concatenate(F)
+        logements = lamages(P, F, **kw)
+        if axe_encoches is not None:
+            for E in encoches(P, F, axe_encoches):
+                if all(np.linalg.norm(E['centre'] - L['centre']) > E['rayon'] + L['rayon'] for L in logements):
+                    logements.append(E)
+        for L in logements:
             r = 0.78 * L['rayon']
             h = min(0.85 * L['profondeur'], 1.2 * r)
             p, n, i = tete_chc(L['centre'] + 0.02 * L['normale'], L['normale'], r, h)

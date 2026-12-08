@@ -84,6 +84,42 @@ class Lamages(unittest.TestCase):
         self.assertEqual(len(V.lamages(P, F)), 2)
 
 
+def encoche(aplati=3.0, R=5.0, h=3.0, centre=(0, 0, 0)):
+    """Fond en D (cercle tronqué à y = -aplati) entouré d'une paroi qui remonte : encoche d'un capot."""
+    a = np.arange(24) * 2 * np.pi / 24
+    c = np.c_[R * np.cos(a), np.maximum(R * np.sin(a), -aplati), np.zeros(24)]
+    P = np.concatenate([[[0, 0, 0]], c])
+    fond = (P, np.array([[0, 1 + i, 1 + (i + 1) % 24] for i in range(24)]))
+    P, F = assembler(fond, bande(c, c * [1.15, 1.15, 1] + [0, 0, h]))
+    return P + np.asarray(centre, float), F
+
+
+class Encoches(unittest.TestCase):
+    def test_fond_en_d_detecte(self):
+        L = V.encoches(*encoche(centre=(3, 4, 5)), axe=2)
+        self.assertEqual(len(L), 1)
+        np.testing.assert_allclose(L[0]['normale'], [0, 0, 1], atol=1e-6)
+        self.assertAlmostEqual(L[0]['centre'][2], 5.0, places=6)
+        self.assertLess(np.linalg.norm(L[0]['centre'][:2] - [3, 4]), 1.0)
+        self.assertLess(0.78 * L[0]['rayon'], 3.0)                 # la tête tient dans la partie plate (aplati = 3)
+
+    def test_autre_axe_ignore(self):
+        self.assertEqual(V.encoches(*encoche(), axe=1), [])
+
+    def test_trop_grande_ou_trop_petite(self):
+        self.assertEqual(V.encoches(*encoche(R=12, aplati=8), axe=2), [])
+        self.assertEqual(V.encoches(*encoche(R=3, aplati=2), axe=2), [])
+
+    def test_bossage_refuse(self):
+        self.assertEqual(V.encoches(*encoche(h=-3.0), axe=2), [])
+
+    def test_vis_posee_dans_l_encoche(self):
+        P, F = encoche()
+        g = {'seg1': [(P, np.tile([0.0, 0, 1], (len(P), 1)), F.reshape(-1), {'name': 'jaune_fanuc'})]}
+        self.assertEqual(V.poser_vis(g, ('jaune_fanuc',), axe_encoches=2), 1)
+        self.assertLessEqual(g['seg1'][-1][0][:, 2].max(), 3.0)       # sous le bord de l'encoche
+
+
 class Tete(unittest.TestCase):
     def setUp(self):
         self.c, self.n = np.array([5.0, 6, 7]), np.array([1.0, 0, 0])

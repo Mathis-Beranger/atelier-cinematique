@@ -530,7 +530,7 @@ def principal():
     PS = {'seg1': (0, 0, 392), 'seg2': (250, 0, 422), 'seg4': (450, 0, 300)}
     P3 = {'seg2': (170, 0, 0), 'seg3': (300, 0, 0)}
     brut6 = sg(lrmate())
-    print(f"  visserie du LR Mate : {poser_vis(brut6, ('jaune_fanuc',))} vis")      # avant l'occlusion : les têtes l'ont aussi
+    print(f"  visserie du LR Mate : {poser_vis(brut6, ('jaune_fanuc',), axe_encoches=1)} vis")      # avant l'occlusion : les têtes l'ont aussi
     r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0)
     scara = avec_occlusion(sg(sr3ia_scara()), 90, places=PS, sol=(216.0, -150, 55, -62, 62))
     r3 = avec_occlusion(sg(sr3ia_3r()), 70, places=P3, sol=0.0)
