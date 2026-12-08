@@ -53,7 +53,7 @@ function courroie6(K, M, J4, matiere) {
   // primitif : 9,6 (24 dents, axe de l'arbre) puis 6,4 (16 dents, moteur à y = 28), plan y-z de l'avant-bras ; la courroie avance de r × angle de la motrice
   const avance = q => 6.4 * moteur(q) * DEG, o = { axe: [1, 0, 0], origine: V3(108, 0, 0), plan: (u, v) => V3(0, u, v) };
   courroieVive(K, J4, [0, 0], 9.6, [28, 0], 6.4, { ...o, n: 40, e: -0.3, lg: 1.2, ep: 1, large: 5, mat: matiere }, avance);       // crans (pas 2,5 mm)
-  courroieVive(K, J4, [0, 0], 9.6, [28, 0], 6.4, { ...o, repere: true, e: 1.45, lg: 2, ep: 0.4, large: 4, mat: M.gaineG }, avance);     // repères du dos
+  courroieVive(K, J4, [0, 0], 9.6, [28, 0], 6.4, { ...o, repere: true, e: 1.1, lg: 2.4, ep: 0.8, large: 5.6, mat: M.alu }, avance);     // repères du dos
 }
 function inspExtras6R(K, M, P) {
   const xm = INSP.xm || (INSP.xm = {}), mk = (k, c, r, m, cc = 0) => xm[k] || (xm[k] = new THREE.MeshPhysicalMaterial({ color: col(c), roughness: r, metalness: m, clearcoat: cc, envMap: T.envR, envMapIntensity: 0.85 }));

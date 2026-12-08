@@ -32,7 +32,7 @@ les points, on enchaîne les actions de l'outil, et on mesure le temps de cycle.
 |---|---|
 | ![Robot 6 axes au chargement d'un tour à commande numérique](docs/images/02_chargement_tour.jpg) | ![Robot Delta sur une ligne de mise en boîte de chocolats](docs/images/03_delta_chocolats.jpg) |
 
-**Voir à l'intérieur.** Le mode Écorché rend les carters transparents et montre le servomoteur et le réducteur de chaque axe.
+**Voir à l'intérieur.** Le mode Écorché rend les carters transparents et montre le servomoteur et le réducteur de chaque axe. Ils tournent avec le robot : rotors, réducteurs, courroies, renvoi conique (rapports affichés ralentis pour rester lisibles).
 « Ouvrir le robot » démonte le FANUC LR Mate pièce par pièce : vue éclatée, pelure, coupes, et une fiche pour chacune des
 534 pièces.
 

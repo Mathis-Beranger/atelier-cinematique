@@ -80,6 +80,42 @@ L’occlusion ambiante des organes est calculée organe monté : leurs pièces i
 - Animation à partir des `.json` : rotor = q × rapport ; Harmonic Drive : générateur à q × 30, flexspline à q ; RV : entrée à q × 36,3, vilebrequins à q × 36,3 × 34/30 (sens inverse), translation des disques sur un cercle de rayon e ; SCARA : écrou de vis et de cannelure selon q3 et q4 ; les écorchés `_ecorche` remplacent la transparence à 30 % pour les carters.
 - Poids : environ 4 Mo pour les six organes faits ici, ou 2,5 Mo si on n’embarque que les versions écorchées.
 
+## 5 bis. Écorché vivant de l’atelier : rapports affichés (2026-12-08)
+
+En écorché, rotors, réducteurs, courroies, vis et renvoi conique suivent la posture affichée (`ecorcheAnime`, `ecoOrgane`,
+`courroieVive`, `src/app/09_scene.js`). Hors écorché, rien n’est calculé.
+
+**Les rapports affichés ne sont pas les vrais.** Un Harmonic Drive de robot réduit d’environ 100 (CSF : 30 à 160), un RV-E
+d’environ 120 (RV-20E : 57 à 161), voir `docs/PHYSIQUE.md` (§ 1.3 et tableaux de catalogue). À 400 °/s, un rotor au rapport
+100 ferait 1,85 tour par image à 60 images/s : à l’écran il semblerait reculer ou s’arrêter. Le rapport affiché est donc
+plafonné pour qu’à la vitesse maximale de `DYN` et à **30 images/s**, rien ne tourne de plus d’un quart de tour par image :
+`k = min(8, ⌊2700 / vmax⌋)`.
+
+| Axe | Rapport affiché (moteur / articulation) |
+|---|---|
+| 2R, 3R ; SCARA axe 1 ; 6 axes 1 à 5 | 8 |
+| SCARA axe 2 (450 °/s) | 6 |
+| Delta, RV (500 °/s) | 5 |
+| 6 axes, axe 6 | moteur 4, générateur d’onde 8/3 (courroie 16/24) |
+| SCARA, vis à billes (800 mm/s) | 0,6 ° par mm au lieu de 22,5 (pas de 16 mm) ; cannelure 1:1 ; poulies 2,5 |
+
+Entre pièces en prise, les rapports des dents sont exacts :
+
+- Harmonic Drive : générateur d’onde en sens inverse de la sortie ; la flexspline (sortie) tourne comme l’articulation, sa
+  denture se déforme avec l’ellipse.
+- RV (Delta) : entrée dans le sens de la sortie ; dans le repère du porte-satellites, roue / pignon soleil = −34/30. Les
+  vilebrequins orbitent avec la sortie, les disques orbitent et tournent. Le premier étage et les disques, jusque-là réservés
+  à l’inspecteur, sont chargés dans l’écorché. Avec un rapport affiché différent du vrai, les disques ne roulent pas
+  exactement sur les broches (les broches ne sont pas affichées).
+- Poignet du 6 axes : courroie 16/24, couples coniques 13/28 puis 28/13. La roue est folle sur l’axe 5 : quand l’axe 5 tourne
+  seul, le moteur 6 tourne aussi pour que la bride reste posée (compensation du couplage 5-6).
+- Courroies (axe 6, SCARA) : repères sur le dos, d’autant plus espacés que la courroie va vite (au plus un quart d’espacement
+  par image). Les crans de l’axe 6 (pas 2,5 mm) défilent avec les poulies.
+
+Limites : le critère porte sur la rotation. Les dentures fines et les crans de courroie (période de quelques degrés ou
+millimètres) peuvent encore scintiller près de la vitesse maximale. Au-dessous de 30 images/s, ou si le curseur du Delta (non
+lissé) est tiré plus vite que `vmax`, le quart de tour peut être dépassé. L’inspecteur garde ses propres lois (rapport 30).
+
 ## Sources
 
 Documentation et brevets consultés :

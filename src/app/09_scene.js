@@ -437,14 +437,14 @@ function courroieVive(K, parent, c1, r1, c2, r2, o, avance) {
   };
   // repères du dos (o.repere) : assez espacés pour avancer d'au plus un quart d'espacement par image à vitesse maximale (avance est linéaire en q)
   const V = DYN[K.id].vmax, pire = V.reduce((t, v, i) => t + Math.abs(avance(V.map((x, j) => i === j ? v / ECO.img : 0))), 0), n = o.repere ? Math.max(1, Math.floor(L / (4 * pire))) : o.n;
-  const marques = new THREE.InstancedMesh(geo('eco-marque', () => new THREE.BoxGeometry(1, 1, 1)), o.mat, n), m4 = new THREE.Matrix4(), X = V3(), Y = V3(), Z = V3(...o.axe);
+  const marques = new THREE.InstancedMesh(geo('eco-marque', () => new THREE.BoxGeometry(1, 1, 1)), o.mat, n), m4 = new THREE.Matrix4(), X = V3(), Y = V3(), Z = V3(...o.axe).multiplyScalar(o.large);
   marques.frustumCulled = false; parent.add(fi(marques, 'courroie'));
   const maj = q => {
     const d = avance(q);
     for (let k = 0; k < n; k++) {
       const [u, v, t] = point(((d + k * L / n) % L + L) % L), nu = Math.cos(t), nv = Math.sin(t);
       X.copy(o.plan(-nv, nu)).multiplyScalar(o.lg); Y.copy(o.plan(nu, nv)).multiplyScalar(o.ep);
-      m4.makeBasis(X, Y, Z).scale(V3(1, 1, o.large)).setPosition(o.plan(u + o.e * nu, v + o.e * nv).add(o.origine)); marques.setMatrixAt(k, m4);
+      m4.makeBasis(X, Y, Z).setPosition(o.plan(u + o.e * nu, v + o.e * nv).add(o.origine)); marques.setMatrixAt(k, m4);
     }
     marques.instanceMatrix.needsUpdate = true;
   };
@@ -604,7 +604,7 @@ function buildScara(M, K) {
       const h = at(new THREE.Group(), 92, y, 0); h.userData.pivot = h.position; vis.add(h);
       glbPiece(K, M, 'vis', nom, h).traverse(m => { if (m.isMesh) K.spin.push({ nom: 'vis.' + nom, o: m, f: q => ECO.vis * f(q) }); });
       // repères imprimés sur le dos de la courroie (à 2 mm du primitif), entraînés par la poulie de 40 dents (primitif 24)
-      if (!K.insp) courroieVive(K, vis, [0, 0], 24, [92, y], 9.6, { repere: true, e: 2.2, lg: 2.4, ep: 0.5, large: 7, mat: M.gaineG, axe: [0, 0, 1], origine: V3(0, 0, z + 5), plan: (u, v) => V3(u, v, 0) }, q => 24 * f(q));
+      if (!K.insp) courroieVive(K, vis, [0, 0], 24, [92, y], 9.6, { repere: true, e: 2, lg: 6, ep: 1.6, large: 9, mat: M.alu, axe: [0, 0, 1], origine: V3(0, 0, z + 5), plan: (u, v) => V3(u, v, 0) }, q => 24 * f(q));
     });
     if (K.insp) { glbPiece(K, M, 'vis', 'detail', vis); glbPiece(K, M, 'vis', 'detail_vis', ev); glbPiece(K, M, 'vis', 'detail_cannelure', ec); vis.userData.orgInst = { key: 'vis', i: 2 }; }
   }
