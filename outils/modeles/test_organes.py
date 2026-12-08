@@ -133,5 +133,46 @@ class Stator(unittest.TestCase):
         self.assertEqual(int(((V[:, 0] > 1) & (V[:, 1] < -1)).sum()), 0)
 
 
+class Courroies(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        A = ip.Asm(False); ip.vis_cannelee(A)
+        cls.A, cls.graphe = A, A.sc.graph
+
+    def monde(self, noeud):
+        """Sommets (mm, repère de l'organe) d'un nœud."""
+        T, g = self.graphe[noeud]
+        racine = self.graphe['racine'][0]
+        V = self.A.sc.geometry[g].vertices
+        M = np.linalg.inv(racine) @ T
+        return V @ M[:3, :3].T + M[:3, 3]
+
+    def test_poulies_motrices_dans_leur_propre_noeud(self):
+        parents = self.graphe.transforms.parents
+        self.assertEqual({parents['poulie_moteur'], parents['poulie_moteur_2']}, {'scara_j3j4_poulie_moteur_3', 'scara_j3j4_poulie_moteur_4'})
+
+    def test_courroie_crantee_sans_penetrer_les_poulies_au_repos(self):
+        for courroie, poulies in (('courroie_crantee', ('poulie_vis', 'poulie_moteur')), ('courroie_crantee_2', ('poulie_cannelure', 'poulie_moteur_2'))):
+            V = self.monde(courroie)
+            plan = V[np.isclose(V[:, 2], V[:, 2].min(), atol=0.01)][:, :2]
+            for centre, rp, n in (((0.0, 0.0), 24.0, 40), ((92.0, -26.0 if courroie == 'courroie_crantee' else 26.0), 9.6, 16)):
+                d = np.hypot(*(plan - centre).T)
+                enroule = d[d < rp + 1.0]
+                self.assertGreater(enroule.max() - enroule.min(), 1.0, f'{courroie} : pas de crans sur la poulie de {n} dents')
+                self.assertGreater(enroule.min(), rp - 0.75, f'{courroie} : un cran descend sous le fond de gorge')
+
+    def test_poulies_a_joues(self):
+        for noeud, rp in (('poulie_vis', 24.0), ('poulie_cannelure', 24.0)):
+            V = self.monde(noeud)
+            self.assertAlmostEqual(np.hypot(V[:, 0], V[:, 1]).max(), rp + 2.4, delta=0.05)
+            self.assertAlmostEqual(np.ptp(V[:, 2]), 10, delta=0.01)
+
+    def test_meme_pas_sur_les_quatre_poulies(self):
+        self.assertAlmostEqual(TAU * 24 / 40, TAU * 9.6 / 16)
+        pas, n = ip.courroie_pas((0, 0), 24, (92, 26), 9.6, TAU * 24 / 40)
+        self.assertLess(abs(pas / (TAU * 24 / 40) - 1), 0.01)
+        self.assertEqual(n, int(n))
+
+
 if __name__ == '__main__':
     unittest.main()

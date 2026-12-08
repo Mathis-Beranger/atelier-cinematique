@@ -420,13 +420,52 @@ def rv(A, parent='racine', T=None, nom='rv', Np=40, R=60.0, rp=3.0, e=1.3):
 # =====================================================================================
 # 4) Vis à billes cannelée du SCARA (axes 3 et 4) : une seule tige, écrou de vis (monte/descend) et écrou de
 #    cannelure (tourne), chacun entraîné par son moteur et sa courroie crantée.
-def poulie(N, rp, z0, h, alesage):
-    """Poulie crantée (dents basses, type HTD) de rayon primitif rp."""
-    return denture(N, 2 * rp / N, True, haut=0.6).difference(disc(alesage)), z0, h
+def poulie(A, N, rp, z0, h, alesage, phase):
+    """Poulie crantée (dents basses, type HTD) de rayon primitif rp, une dent centrée sur « phase », avec ses deux joues."""
+    dents = A.ext(denture(N, 2 * rp / N, True, phase=phase, haut=0.6).difference(disc(alesage)), z0 + 0.9, h - 1.8)
+    joues = [A.ext(ring(alesage, rp + 2.4), z, 0.9) for z in (z0, z0 + h - 0.9)]
+    return trimesh.util.concatenate([dents] + joues)
 
-def courroie(c1, r1, c2, r2, ep=1.8):
-    hull = unary_union([Point(*c1).buffer(r1 + ep), Point(*c2).buffer(r2 + ep)]).convex_hull
-    return hull.difference(unary_union([Point(*c1).buffer(r1 + 0.2), Point(*c2).buffer(r2 + 0.2)]).convex_hull)
+def courroie_pas(c1, r1, c2, r2, pas):
+    """(pas ajusté, nombre de dents) d'une courroie fermée autour de deux poulies : la longueur primitive compte un nombre entier de pas."""
+    C = math.dist(c1, c2); g = math.acos((r1 - r2) / C)
+    L = 2 * C * math.sin(g) + r1 * (TAU - 2 * g) + r2 * 2 * g
+    n = round(L / pas)
+    return L / n, n
+
+def courroie(c1, r1, c2, r2, pas):
+    """Courroie crantée (contour 2D) et calage des deux poulies. Crans trapézoïdaux de 1,3 mm sur la face intérieure, dos à 2 mm du
+    primitif. Rend (polygone, angle d'une gorge de la poulie 1, angle d'une gorge de la poulie 2)."""
+    C = math.dist(c1, c2); g = math.acos((r1 - r2) / C); b = math.atan2(c2[1] - c1[1], c2[0] - c1[0])
+    p, n = courroie_pas(c1, r1, c2, r2, pas)
+    a1, brin, a2 = r1 * (TAU - 2 * g), C * math.sin(g), r2 * 2 * g           # arc 1, brin droit, arc 2, brin droit
+    u = lambda a: np.array([math.cos(a), math.sin(a)])
+
+    def point(s):                                                            # (point primitif, normale sortante), sens direct
+        if s < a1:
+            t = b + g + s / r1
+            return c1 + r1 * u(t), u(t)
+        s -= a1
+        if s < brin:
+            return c1 + r1 * u(b - g) + (c2 + r2 * u(b - g) - c1 - r1 * u(b - g)) * s / brin, u(b - g)
+        s -= brin
+        if s < a2:
+            t = b - g + s / r2
+            return c2 + r2 * u(t), u(t)
+        s -= a2
+        return c2 + r2 * u(b + g) + (c1 + r1 * u(b + g) - c2 - r2 * u(b + g)) * s / brin, u(b + g)
+
+    c1, c2 = np.array(c1, float), np.array(c2, float)
+    dos, crans = [], []
+    for i in range(n * 12):
+        s = i * p / 12
+        q, nq = point(s)
+        cran = min(1.0, max(0.0, (0.3 - abs((s / p) % 1.0 - 0.5)) / 0.12))   # 0 : fond ; 1 : sommet du cran (au milieu du pas)
+        dos.append(q + 2.0 * nq); crans.append(q + (0.75 - 1.3 * cran) * nq)
+    s2 = a1 + brin
+    gorge1 = b + g + 0.5 * p / r1
+    gorge2 = b - g + ((math.ceil(s2 / p - 0.5) + 0.5) * p - s2) / r2
+    return Polygon(dos).difference(Polygon(crans)), gorge1, gorge2
 
 def vis_cannelee(A, parent='racine', T=None, nom='scara_j3j4'):
     g = A.groupe(nom, parent, T, 'vis à billes cannelée (SCARA axes 3 et 4)')
@@ -439,9 +478,12 @@ def vis_cannelee(A, parent='racine', T=None, nom='scara_j3j4'):
         A.add(trimesh.creation.box([2.2, 2.2, 325]).apply_translation([9.6 * math.cos(k * TAU / 3 + 0.5), 9.6 * math.sin(k * TAU / 3 + 0.5), 5]), 'acier_sombre', 'cannelure', tige, role='cannelures à billes (empêchent la tige de tourner dans l’écrou de cannelure)')
     A.add(A.rev([(10.4, 20), (18, 20), (18, 56), (27, 56), (27, 62), (10.4, 62)], True), 'acier_sombre', 'ecrou_vis', ev, role='écrou de vis à billes (billes recirculées)')
     A.add(billes(10.9, 1.2, 38, 22), 'acier', 'billes_vis', ev, role='billes de la vis')
-    p, z0, h = poulie(40, 24, 64, 10, 11); A.add(A.ext(p, z0, h), 'alu', 'poulie_vis', ev, role='poulie crantée 40 dents')
+    pas = TAU * 24 / 40                                                       # même pas sur les poulies de 40 et de 16 dents
+    courroies = [courroie((0, 0), 24, (92, cy), 9.6, pas) for cy in (-26, 26)]
+    phase = lambda gorge, N: gorge - math.pi / N                              # une dent de poulie à un demi-pas d'une gorge
+    A.add(poulie(A, 40, 24, 64, 10, 11, phase(courroies[0][1], 40)), 'alu', 'poulie_vis', ev, role='poulie crantée 40 dents')
     A.add(A.rev([(10.4, 100), (17, 100), (17, 134), (26, 134), (26, 140), (10.4, 140)], True), 'acier_sombre', 'ecrou_cannelure', ec, role='écrou de cannelure à billes')
-    p, z0, h = poulie(40, 24, 88, 10, 11); A.add(A.ext(p, z0, h), 'alu', 'poulie_cannelure', ec, role='poulie crantée 40 dents')
+    A.add(poulie(A, 40, 24, 88, 10, 11, phase(courroies[1][1], 40)), 'alu', 'poulie_cannelure', ec, role='poulie crantée 40 dents')
     # Détails des deux écrous (2026-12-07, docs/PHYSIQUE.md § 3.6, THK BNS) : joints racleurs aux deux bouts, tube de recirculation
     # des billes sur l'écrou de vis, trois rangées de billes dans l'écrou de cannelure (en face des trois cannelures de la tige).
     for z in (18.4, 62):
@@ -461,8 +503,9 @@ def vis_cannelee(A, parent='racine', T=None, nom='scara_j3j4'):
         mg = A.groupe(f'{nom}_moteur_{n}', g, tr([c[0], c[1], 0]), role=f'moteur de l’axe {n}')
         A.add(A.rev([(0, z + 12), (15, z + 12), (15, z + 70), (12, z + 74), (0, z + 74)], False, 48), 'alu_noir', 'moteur_corps', mg, role=f'servomoteur de l’axe {n}')
         A.add(A.ext(box(-17, -17, 17, 17).difference(disc(4)), z + 10, 3), 'alu', 'moteur_bride', mg, role='bride du moteur')
-        p, z0, h = poulie(16, 9.6, z, 10, 3); A.add(A.ext(p, z0, h), 'alu', 'poulie_moteur', mg, role='poulie motrice 16 dents')
-        A.add(A.ext(courroie((0, 0), 24, c, 9.6), z + 1, 8), 'courroie', 'courroie_crantee', g, role=f'courroie crantée de l’axe {n} (rapport 40/16 = 2,5)')
+        pm = A.groupe(f'{nom}_poulie_moteur_{n}', mg, role=f'poulie motrice de l’axe {n} : tourne 2,5 fois plus vite que l’écrou')
+        A.add(poulie(A, 16, 9.6, z, 10, 3, phase(courroies[k][2], 16)), 'alu', 'poulie_moteur', pm, role='poulie motrice 16 dents')
+        A.add(A.ext(courroies[k][0], z + 1, 8), 'courroie','courroie_crantee', g, role=f'courroie crantée de l’axe {n} (rapport 40/16 = 2,5)')
     A.info.setdefault('rapports', {})[nom] = {'poulies': '16 → 40 dents (2,5)', 'pas_vis_mm': 16,
         'animation': 'axe 4 seul : tourner l’écrou de cannelure ET l’écrou de vis du même angle (sinon la tige monte) ; axe 3 : tourner l’écrou de vis seul ; z = pas × tours relatifs'}
     return g

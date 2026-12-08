@@ -193,14 +193,14 @@ ORGANES = {
     # « retirés » : sous-chaîne du nom, ou ^préfixe. Tout le reste va dans le groupe « fixe ».
     'servo': ('servomoteur_ac_entier.glb', {'tourne': ('servo_rotor',)}, ('carter', 'bride', 'flasque_arriere', 'capot_codeur', 'plaque'),
               ('billes', 'frein_ressort', 'frein_colonnette', 'frein_garniture', 'frein_moyeu', 'codeur_puce', 'codeur_piste', 'codeur_moyeu', 'codeur_del',
-               'codeur_reticule', 'codeur_photodiodes', 'pile_multitour'),
+               'codeur_reticule', 'codeur_photodiodes', 'pile_multitour', '_cage'),
               {'bornier': ('bornier', 'connecteur')}),                     # bornier à part : les FANUC le laissent (il sortirait du carter)
     'hd': ('harmonic_drive_entier.glb', {'tourne': ('hd_generateur_onde',)}, (), ('billes', 'cage', 'oldham'), {}),
     'rv': ('reducteur_rv_entier.glb', {}, ('boitier', 'bride_boitier'),
-           ('billes', 'aiguille', 'rouleau', 'broche', 'disque', 'vilebrequin', 'came', 'roue_1er', 'pignon', 'arbre_entree', 'colonne', 'bague'), {}),
+           ('billes', 'aiguille', 'rouleau', 'broche', 'disque', 'vilebrequin', 'came', 'roue_1er', 'pignon', 'arbre_entree', 'colonne', 'bague', '_cage'), {}),
     # SCARA, axes 3 et 4 : écrous, poulies, courroies et moteurs ; la tige est celle du SR-3iA
     'vis': ('scara_vis_a_billes_cannelee_entier.glb', {'vis': ('scara_j3j4_ecrou_vis',), 'cannelure': ('scara_j3j4_ecrou_cannelure',)}, (),
-            ('^tige', '^gorge', '^cannelure', 'billes', '_joint', 'recirculation'), {}),
+            ('^tige', '^gorge', '^cannelure', 'billes', '_joint', '_cage', 'recirculation'), {}),
 }
 # L'occlusion des organes est calculée organe monté : au fond d'un réducteur, elle éteint presque toute la lumière (les aciers n'ont que
 # des reflets, donc ils deviennent noirs), et elle reste cuite quand l'inspecteur écarte les pièces. On la ramène entre AO_ORGANE et 1.

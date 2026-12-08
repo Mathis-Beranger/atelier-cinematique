@@ -9,7 +9,7 @@ MECA.rv.N = 1 + MECA.rv.Zp / MECA.rv.Zs * MECA.rv.Np;
 const MECA_KIND = {
   hd: { flexspline_dents: 'flex', flexspline_jupe: 'out', moyeu_sortie: 'out', bride_sortie: 'out', vis_bride: 'out', rouleaux_croises_bague_int: 'out', rouleaux_croises_rouleaux: 'half' },
   rv: { arbre_entree: 'in', pignon_entree: 'in', plateau_avant: 'out', plateau_sortie: 'out', colonne: 'out', roulement_principal_avant_bague_int: 'out', roulement_principal_arriere_bague_int: 'out',
-    roulement_principal_avant_billes: 'half', roulement_principal_arriere_billes: 'half', vilebrequin_arbre: 'crank', came_excentrique: 'crank', aiguilles: 'crank', roue_1er_etage: 'crank', disque_cycloidal: 'disc' },
+    roulement_principal_avant_billes: 'half', roulement_principal_arriere_billes: 'half', roulement_principal_avant_cage: 'half', roulement_principal_arriere_cage: 'half', vilebrequin_arbre: 'crank', came_excentrique: 'crank', aiguilles: 'crank', roue_1er_etage: 'crank', disque_cycloidal: 'disc' },
 };
 const mecaPrism = J => J.R === false || J.unit === 'mm';
 
@@ -139,5 +139,7 @@ Object.assign(INSP_PIECE, { frein_colonnette: 'frein_colonnette', frein_moyeu: '
   codeur_reticule: 'codeur_reticule', codeur_photodiodes: 'codeur_photodiodes', oldham: 'hd_oldham', roulement_souple_cage: 'hd_cage',
   ecrou_vis_joint: 'joint_racleur', ecrou_cannelure_joint: 'joint_racleur', ecrou_vis_recirculation: 'vis_recirculation', ecrou_cannelure_billes: 'cannelure_billes' });
 Object.assign(INSP_EXP.servo, { frein_colonnette: [1.12], frein_moyeu: [1.5], frein_garniture: [1.65], codeur_tete: [2.48], codeur_del: [2.6], codeur_moyeu: [2.8], codeur_reticule: [3.05], codeur_photodiodes: [3.3] });
+// Cages des roulements (2026-12-08) : elles suivent leurs billes dans la vue éclatée
+Object.entries(INSP_EXP).forEach(([, X]) => Object.keys(X).forEach(k => { if (/^roulement_.*_billes$/.test(k) && !/souple/.test(k)) X[k.replace(/billes$/, 'cage')] = X[k]; }));
 Object.assign(INSP_EXP.hd, { oldham: [-2.4], roulement_souple_cage: [-1.55] });
 Object.assign(INSP_EXP.vis, { ecrou_vis_joint: [-1.7], ecrou_vis_recirculation: [-1.7, 0.2], ecrou_cannelure_joint: [1.7], ecrou_cannelure_billes: [1.7, 0.15] });
