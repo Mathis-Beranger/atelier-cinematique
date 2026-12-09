@@ -301,7 +301,8 @@ const GRAIN = {
 const orgFam = k => (ORG[k] || {}).f || k, orgNoeud = k => (ORG[k] || {}).n || k;     // famille ; nœud du GLB (un alias de taille partage celui d'un organe)
 // Organes du site seul (registre : « qualites »: ["site"]) : le fichier autonome n'a pas leur modèle et prend leur repli, un alias de taille (nœud d'un
 // organe qu'il embarque, à l'échelle uniforme s ; cotes z, r, appui, L, eu du nœud mises à l'échelle) ; fiches, éclaté et animation : ceux du nœud.
-if (DONNEES.livraison !== 'site') Object.keys(ORG).forEach(k => { const r = ORG[k].repli; if (r) ORG[k] = Object.assign({}, ORG[r.n], r, { f: ORG[k].f }); });
+// Sans repli (site : 1), l'organe est retiré : l'axe garde son organe type (axe(), o.fha).
+if (DONNEES.livraison !== 'site') Object.keys(ORG).forEach(k => { const r = ORG[k].repli; if (r) ORG[k] = Object.assign({}, ORG[r.n], r, { f: ORG[k].f }); else if (ORG[k].site) delete ORG[k]; });
 const ORG_GRAIN = { acier: 'tourne', acier_sombre: 'tourne', alu: 'tourne', acier_rectifie: 'rectifie', fonte: 'fonte', alu_brut: 'brut' }, ORG_NOEUDS = new Set(['servo', 'hd', 'rv', 'vis']);   // familles
 function grainer(m, type) {
   if (T.renderer && !T.renderer.capabilities.isWebGL2) return;                // dérivées d'écran : WebGL 2
@@ -517,6 +518,7 @@ function ecoOrgane(K, key, i, g, inner, rot) {
   const V = DYN[K.id].vmax, rv = K.id === 'delta', poignet = K.id === 'r6' && i === 5, k = poignet ? ecoPoignetK(V[4], V[5]) : ecoRapport(V[i]);
   const entree = poignet ? q => s * ecoPoignet(q[4], q[5], k)[fam === 'servo' ? 'moteur' : 'sortie'] * DEG : q => s * (rv ? k : -k) * q[i] * DEG, sortie = q => s * q[i] * DEG;
   if (fam === 'servo') K.spin.push({ nom: 'servo.rotor', o: rot, f: entree });
+  else if (fam === 'fha') K.spin.push({ nom: 'fha.sortie', o: rot, f: sortie });       // actionneur creux : sa bride de sortie suit le segment mené
   else if (fam === 'hd') {
     // générateur d'onde : came, bague intérieure et moyeu tournent avec l'entrée ; la bague extérieure du roulement souple, frettée dans la flexspline,
     // prend l'ellipse mais sa matière suit la sortie (anneau souple, meca.js)
@@ -595,13 +597,13 @@ function organ(K, M, key, parent, o) {
   if (c) { inner.scale.set(c.r, c.r, c.z); inner.position.z = c.dz; ech.add(inner); }
   g.quaternion.setFromUnitVectors(V3(0, 0, 1), V3(...o.dir)); if (o.roll) g.rotateZ(o.roll * DEG); parent.add(g);
   const i = o.eco ?? o.i, vif = K.live && !K.insp && i !== undefined;
-  if (!(vif && fam !== 'servo')) glbPiece(K, M, key, 'fixe', inner);       // en vie, les réducteurs sont découpés pièce par pièce (ecoOrgane)
+  if (!(vif && fam !== 'servo' && fam !== 'fha')) glbPiece(K, M, key, 'fixe', inner);       // en vie, les réducteurs sont découpés pièce par pièce (ecoOrgane)
   if (o.bornier !== false) glbPiece(K, M, key, 'bornier', inner);
   const rot = vif && fam === 'hd' ? new THREE.Group() : glbPiece(K, M, key, 'tourne', inner);      // en vie, ecoOrgane le remplit pièce par pièce
   if (!rot.parent) inner.add(rot);
   // inspecteur : toutes les pièces ; key : la famille (fiches, éclaté, sous-ensembles, animation), mod : le modèle (rôles, cotes, rapport)
   if (K.insp) { glbPiece(K, M, key, 'detail', inner); glbPiece(K, M, key, 'detail_tourne', rot); g.userData.orgInst = { key: fam, mod: key, i: o.i }; }
-  if (vif) ecoOrgane(K, key, i, g, inner, rot);
+  if (vif || (K.insp && fam === 'fha' && o.i !== undefined)) ecoOrgane(K, key, i, g, inner, rot);      // inspecteur : la sortie d'un actionneur creux suit l'axe
   else if (K.insp && o.i !== undefined) K.spin.push({ i: o.i, o: rot, k: (o.k || 8) * (o.sgn || 1) });
   return g;
 }
@@ -613,10 +615,13 @@ const ecorcheSeul = (K, i, parent) => { const h = new THREE.Group(); h.visible =
 // Tailles réelles (o.red, o.mot : clés de ORG, échelle 1) : le réducteur a sa face de sortie (fin de ORG[red].z) au plan de joint, décalée de o.yr
 // le long de dir ; le moteur a sa face de montage (ORG[mot].appui) à o.ym (par défaut : contre le dos du réducteur) ; o.roll tourne le moteur sur son axe
 // (degrés : connecteurs vers l'intérieur du carter). o.ym seul : le réducteur est posé contre la bride, devant le moteur.
+// o.fha : actionneur creux (moteur, réducteur, codeur et roulement de sortie en un bloc, site seul), face de sortie à o.yf du plan de joint ; hors du site,
+// l'organe est retiré de ORG et l'axe garde l'organe type.
 function axe(K, M, i, parent, o) {
   const g = at(new THREE.Group(), ...o.pos); g.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(...o.dir)); parent.add(g);
   K.badge(i, g, [0, o.lg + o.lm * 0.5, 0], o.rad ?? Math.hypot(o.rm, o.lm * 0.5) + 6, o.bs);
   if (!K.live) return g;
+  if (o.fha && ORG[o.fha]) { organ(K, M, o.fha, ecorcheSeul(K, i, g), { pos: [0, (o.yf ?? 0) + ORG[o.fha].z[1], 0], dir: [0, -1, 0], i, roll: o.roll }); return g; }
   const k = 8 * (o.sgn ?? 1);
   if (o.red || o.mot) {
     const h = ecorcheSeul(K, i, g), R = o.red && ORG[o.red], yr = o.yr ?? (R && o.ym !== undefined ? o.ym - R.z[1] + R.z[0] : 0), dos = R ? yr + R.z[1] - R.z[0] : yr;
@@ -1145,11 +1150,12 @@ function build3R(M, K) {
   const R = R3, root = new THREE.Group(), zf = 70; root.userData.seg = 0;
   const P = (k, g) => glbPiece(K, M, 'r3', 'seg' + k, g);
   P(0, root);
-  axe(K, M, 0, root, { pos: [0, 0, 114], dir: [0, 0, -1], rg: 34, lg: 13, rm: 26, lm: 56, rad: 75, bs: 34 });
+  // Site : actionneurs creux Harmonic Drive FHA-11C-50 (axe 1) et FHA-8C-50 (axe 2), les câbles passent par leur arbre creux ; axe 3 : organe type
+  axe(K, M, 0, root, { pos: [0, 0, 114], dir: [0, 0, -1], rg: 34, lg: 13, rm: 26, lm: 56, rad: 75, bs: 34, fha: 'fha11' });
   K.joint(0, root, { pos: [0, 0, 300], axis: [0, 0, 1], d0: [1, 0, 0], r: 96, lab: [-30, -80, 320] });
   const j1 = new THREE.Group(); j1.userData.seg = 1; root.add(j1); P(1, j1);
   ringAt(K, M, 0, j1, 'z', 50, [0, 0, 126]);
-  axe(K, M, 1, j1, { pos: [R.L1, 0, 140], dir: [0, 0, 1], rg: 30, lg: 12, rm: 22, lm: 44, rad: 60, bs: 30 });
+  axe(K, M, 1, j1, { pos: [R.L1, 0, 140], dir: [0, 0, 1], rg: 30, lg: 12, rm: 22, lm: 44, rad: 60, bs: 30, fha: 'fha8' });
   const j2 = at(new THREE.Group(), R.L1, 0, 0); j2.userData.seg = 2; j1.add(j2); P(2, j2);
   ringAt(K, M, 1, j2, 'z', 48, [0, 0, 146]);
   axe(K, M, 2, j2, { pos: [R.L2 - 52, 0, 175], dir: [0, 0, 1], rg: 16, lg: 7, rm: 13, lm: 32, rad: 50, bs: 26 });

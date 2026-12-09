@@ -541,3 +541,5 @@ py -3.12 outils/verifier.py                                                     
   `hd8`, repli CSF-20-30-2UH × 0,55 / 0,43 / 0,32), vis BNS 2020 du SR-3iA (`vis2020`, repli : l'ancienne `vis` à l'échelle 1).
   À l'inverse, `"qualites": ["autonome"]` garde un organe hors du site quand il n'y sert que de repli (l'ancienne `vis`) ; le test
   l'exclut de la comparaison et vérifie qu'il est dans le fichier autonome.
+  `--site-seul aucun` : organe du site seul **sans repli** (actionneurs creux FHA-11C / FHA-8C du 3R, famille `fha`, que le fichier
+  autonome n'a pas) ; la table `ORG` le marque `site: 1`, `09_scene.js` le retire hors du site et l'axe garde son organe type.

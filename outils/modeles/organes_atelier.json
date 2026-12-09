@@ -2460,6 +2460,190 @@
     "n": "vis",
     "s": 1.0
    }
+  },
+  "fha11": {
+   "fichier": "actionneur_harmonic_fha11c_entier.glb",
+   "famille": "fha",
+   "fiche": "outils/modeles/specs/actionneur_harmonic_fha11c.json",
+   "mobiles": {
+    "tourne": [
+     "fha_sortie"
+    ]
+   },
+   "carters": [],
+   "retires": [
+    "^cables"
+   ],
+   "apart": {},
+   "ao": {
+    "autonome": [
+     6.0,
+     3.0
+    ],
+    "site": [
+     6.0,
+     2.0
+    ]
+   },
+   "niveau": "interieur",
+   "js": {
+    "ref": "FHA-11C-50-US200",
+    "z": [
+     -42.5,
+     13.5
+    ],
+    "r": 57.66,
+    "eu": 8.0,
+    "L": 44.8,
+    "fi": {
+     "carter": "fha_carter",
+     "capot_codeur": "fha_carter",
+     "centrage": "fha_carter",
+     "roulement_bague_ext": "roulement_rouleaux_croises",
+     "roulement_rouleaux": "roulement_rouleaux_croises",
+     "sortie": "fha_sortie",
+     "boite_cables": "fha_carter",
+     "presse_etoupe": "fha_carter",
+     "cables": "fha_carter"
+    },
+    "ex": {
+     "carter": [
+      -1.0
+     ],
+     "capot_codeur": [
+      -2.0
+     ],
+     "centrage": [
+      0.0
+     ],
+     "roulement_bague_ext": [
+      1.0
+     ],
+     "roulement_rouleaux": [
+      1.5
+     ],
+     "sortie": [
+      2.0
+     ],
+     "boite_cables": [
+      -1.0
+     ],
+     "presse_etoupe": [
+      -1.0
+     ],
+     "cables": [
+      -1.0
+     ]
+    },
+    "subs": [
+     {
+      "id": "fha",
+      "t": "Actionneur creux",
+      "cat": "act",
+      "r": "Moteur, réducteur harmonique (50:1) et codeur dans un même boîtier, creux au centre (φ8) pour passer des câbles ; la bride de sortie tourne sur un roulement à rouleaux croisés.",
+      "re": "^(carter|capot_codeur|centrage|roulement_bague_ext|roulement_rouleaux|sortie|boite_cables|presse_etoupe|cables)$"
+     }
+    ],
+    "appui": 0.0
+   },
+   "qualites": [
+    "site"
+   ],
+   "retires_plus": [
+    "^cables"
+   ]
+  },
+  "fha8": {
+   "fichier": "actionneur_harmonic_fha8c_entier.glb",
+   "famille": "fha",
+   "fiche": "outils/modeles/specs/actionneur_harmonic_fha8c.json",
+   "mobiles": {
+    "tourne": [
+     "fha_sortie"
+    ]
+   },
+   "carters": [],
+   "retires": [
+    "^cables"
+   ],
+   "apart": {},
+   "ao": {
+    "autonome": [
+     6.0,
+     3.0
+    ],
+    "site": [
+     6.0,
+     2.0
+    ]
+   },
+   "niveau": "interieur",
+   "js": {
+    "ref": "FHA-8C-50-US200",
+    "z": [
+     -35.5,
+     13.0
+    ],
+    "r": 54.35,
+    "eu": 8.0,
+    "L": 38.8,
+    "fi": {
+     "carter": "fha_carter",
+     "capot_codeur": "fha_carter",
+     "centrage": "fha_carter",
+     "roulement_bague_ext": "roulement_rouleaux_croises",
+     "roulement_rouleaux": "roulement_rouleaux_croises",
+     "sortie": "fha_sortie",
+     "boite_cables": "fha_carter",
+     "presse_etoupe": "fha_carter",
+     "cables": "fha_carter"
+    },
+    "ex": {
+     "carter": [
+      -1.0
+     ],
+     "capot_codeur": [
+      -2.0
+     ],
+     "centrage": [
+      0.0
+     ],
+     "roulement_bague_ext": [
+      1.0
+     ],
+     "roulement_rouleaux": [
+      1.5
+     ],
+     "sortie": [
+      2.0
+     ],
+     "boite_cables": [
+      -1.0
+     ],
+     "presse_etoupe": [
+      -1.0
+     ],
+     "cables": [
+      -1.0
+     ]
+    },
+    "subs": [
+     {
+      "id": "fha",
+      "t": "Actionneur creux",
+      "cat": "act",
+      "r": "Moteur, réducteur harmonique (50:1) et codeur dans un même boîtier, creux au centre (φ6,2) pour passer des câbles ; la bride de sortie tourne sur un roulement à rouleaux croisés.",
+      "re": "^(carter|capot_codeur|centrage|roulement_bague_ext|roulement_rouleaux|sortie|boite_cables|presse_etoupe|cables)$"
+     }
+    ],
+    "appui": 0.0
+   },
+   "qualites": [
+    "site"
+   ],
+   "retires_plus": [
+    "^cables"
+   ]
   }
  },
  "note_alias": "alias : tailles posées en attendant leur composant réel, sans nœud propre dans le GLB (n : nœud partagé ; s : échelle uniforme). integrer_composant.py --cle <alias> remplace l'alias par le composant livré.",

@@ -9,7 +9,7 @@
 // Anneaux souples (flexspline, bague extérieure du roulement souple, peigne) : fibre neutre inextensible de rayon rn (mecaOnde), mêmes rayons que
 // RN dans reducteur_harmonique.py. Roulement souple : 24 billes de Dw = 4 mm sur le rayon rb ; leur peigne tourne à la vitesse de cage (mecaCage).
 // Une entrée par famille (le modèle type) ; un modèle de taille réelle (clé de ORG, 09_scene.js) a la sienne s'il diffère : mecaP la choisit.
-const MECA = { hd: { N: 30, d: 0.8, zc: 62, zf: 60, cone: [3, 18, 16.5, 19.5], rn: { flexspline_dents: 22.772, flexspline_graisse: 22.772, flexspline_jupe: 22.75, roulement_souple_bague_ext: 21.89, roulement_souple_cage: 19.85, roulement_souple_cage_graisse: 19.85 },
+const MECA = { fha: { N: 50 }, hd: { N: 30, d: 0.8, zc: 62, zf: 60, cone: [3, 18, 16.5, 19.5], rn: { flexspline_dents: 22.772, flexspline_graisse: 22.772, flexspline_jupe: 22.75, roulement_souple_bague_ext: 21.89, roulement_souple_cage: 19.85, roulement_souple_cage_graisse: 19.85 },
   rb: 19.84, Dw: 4, nb: 24 }, rv: { Np: 40, Zs: 34, Zp: 30, e: 1.3, rc: 32 } };
 MECA.rv.N = 1 + MECA.rv.Zp / MECA.rv.Zs * MECA.rv.Np;
 // Paramètres d'un modèle : ceux de sa famille, complétés par ce que sa fiche donne (ORG[k].meca : rapport, rayons des anneaux souples…)

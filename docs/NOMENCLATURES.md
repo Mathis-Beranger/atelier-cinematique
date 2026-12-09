@@ -273,10 +273,10 @@ Le 3R reprend le SR-3iA à l'échelle 0,75 (bras de 170 et 130). Enveloppes actu
 
 | Axe | Proposition | Loge ? | État dans l'atelier |
 |---|---|---|---|
-| J1 | FHA-11C-50 (□60 × 56) à la place du couple réducteur + moteur (69 de long disponibles) | longueur : oui ; demi-côté 30 ≤ 31 (les coins, à 42, sortent du cylindre) | présent mais faux (aplati × 2,3) |
-| J2 | FHA-8C-50 (□50 × 48,5 ; 56 disponibles) | oui en longueur ; demi-côté 25 ≤ 27 | présent mais faux (× 2,2) |
+| J1 | FHA-11C-50 (□60 × 56) à la place du couple réducteur + moteur (69 de long disponibles) | longueur : oui ; demi-côté 30 ≤ 31 (les coins, à 42, sortent du cylindre) | site : FHA-11C-50 posé (2026-12-09), face de sortie au plan de joint, dans le socle (rayon libre mesuré 49,4 : coins et boîte des câbles logent) ; fichier autonome : organe type aplati × 2,3 |
+| J2 | FHA-8C-50 (□50 × 48,5 ; 56 disponibles) | oui en longueur ; demi-côté 25 ≤ 27 | site : FHA-8C-50 posé (2026-12-09), rayon libre mesuré ≥ 41,5 ; fichier autonome : organe type × 2,2 |
 | J3 | CSF-5-30-2XH-F (φ26,5 × 20,5) + micro-moteur (référence à trouver) | réducteur : + 0,25 en rayon, + 13,5 en longueur | présent mais faux (× 1,8) |
-| Tous | Faisceau dans l'arbre creux des FHA (φ6,2 pour le FHA-8C) | — | absent : aucun câble dans le 3R |
+| Tous | Faisceau dans l'arbre creux des FHA (φ6,2 pour le FHA-8C) | — | absent : aucun câble dans le 3R (les FHA ont leur départ de câbles, coupé) |
 
 ## 6. Introuvable ou non publié
 

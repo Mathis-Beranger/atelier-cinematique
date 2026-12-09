@@ -252,6 +252,15 @@ Ce sont des **organes du site seul** (registre : `"qualites": ["site"]`) : chacu
 - L'arbre du β0.2iS (φ8) dépasse l'alésage maxi du pignon P16 de catalogue (7,95) : la poulie motrice réelle est propre à FANUC
   (dit dans la fiche « Poulies crantées » de l'inspecteur).
 
+### 3R : actionneurs creux FHA-C mini (2026-12-09)
+
+- Nouvelle famille d'organes `fha` (moteur, réducteur harmonique, codeur et roulement de sortie en un bloc) : groupe fixe et
+  bride de sortie (`tourne`), qui suit l'axe à 1:1 (`ecoOrgane`, `fha.sortie`) ; intérieur non publié, montré plein (fiches).
+- Axe 1 : FHA-11C-50 (`fha11`, □60 × 56), axe 2 : FHA-8C-50 (`fha8`, □50 × 48,5), face de sortie au plan de joint (`axe(…, { fha })`).
+  Places mesurées (`places_libres.json`) : rayon libre 49,4 au socle, ≥ 41,5 au bras 1 : coins (42,4 et 35,4) et boîte des câbles logent.
+- Organes du site seul **sans repli** (`--site-seul aucun`, table `ORG` : `site: 1`) : le fichier autonome n'a pas de bloc de cette
+  famille ; il retire l'organe et l'axe garde son organe type. Axe 3 : organe type (le CSF-5 n'est pas livré).
+
 ## Sources
 
 Documentation et brevets consultés :

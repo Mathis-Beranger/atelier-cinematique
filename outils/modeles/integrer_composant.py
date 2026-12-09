@@ -11,7 +11,8 @@ Ce script :
   4. avec --chaine : realiser_glb.py <cle> (et <cle>_site), puis faire_atelier_glb.py pour les deux qualités.
 Organe du site seul (--site-seul <nœud>:<échelle>) : chaque organe propre coûte ≈ 2 Mo au fichier autonome (géométrie et atlas cuits), dont
 le GLB est plafonné. Le registre le marque « qualites »: ["site"] avec un « repli » : le fichier autonome ne l'embarque pas et pose à sa place
-le nœud d'un organe qu'il a déjà, à l'échelle uniforme (alias de taille) ; le site reçoit le modèle réel.
+le nœud d'un organe qu'il a déjà, à l'échelle uniforme (alias de taille) ; le site reçoit le modèle réel. --site-seul aucun : sans repli, le
+fichier autonome garde l'organe type de l'axe (table ORG : site = 1 ; 09_scene.js retire l'organe hors du site).
 Sans argument de fiche (--js) : réécrit seulement src/app/09_organes.js depuis le registre.
 
 Les champs posés à la main dans le registre (js : appui, roll, L, eu, note ; retires_plus : pièces laissées à l'inspecteur) sont gardés d'une
@@ -33,7 +34,7 @@ REGISTRE = os.path.join(ICI, 'organes_atelier.json')
 ORG_JS = os.path.join(RACINE, 'src', 'app', '09_organes.js')
 COMPOSANTS = {'autonome': os.path.join(RACINE, 'glb', 'interieurs', 'composants'), 'site': os.path.join(RACINE, 'glb', 'interieurs', 'composants_site')}
 PROCEDURAUX = {'autonome': os.path.join(RACINE, 'glb', 'interieurs', 'proceduraux'), 'site': os.path.join(RACINE, 'glb', 'interieurs', 'proceduraux_site')}
-FAMILLES = ('servo', 'hd', 'rv', 'vis')
+FAMILLES = ('servo', 'hd', 'rv', 'vis', 'fha')
 MANUELS = ('appui', 'roll', 'L', 'eu', 'note', 'poulies')
 QUALITES = ('autonome', 'site')
 # Course de sortie hors du robot dans la vue éclatée, en longueurs de l'organe (insp.js : servo 150 × 0,72, hd 44 × 1,15, rv 97 × 0,55)
@@ -44,7 +45,7 @@ ENTETE = """// Organes de l'écorché et de l'inspecteur : un nœud du GLB par m
 //   f : famille ; ref : référence du fabricant ; z : [début, fin] le long de l'axe du modèle (mm) ; r : rayon hors tout ; appui : z de la face de montage
 //   (axe()) ; eu : unité de la vue éclatée (mm) ; L : course de sortie hors du robot (mm) ; meca : rapport et paramètres de l'animation (MECA de la famille
 //   complété) ; kind : genre d'animation par pièce (MECA_KIND) ; fi : fiche de chaque pièce ; ex : éclaté par pièce ; fiches : FICHES propres ;
-//   subs : sous-ensembles (INSP_SUBS) ; l1 : fiches de carter (INSP_L1) ; cx : points de branchement du faisceau (moteurs). Alias (taille d'attente d'un composant pas encore livré) : n, nœud du GLB
+//   subs : sous-ensembles (INSP_SUBS) ; l1 : fiches de carter (INSP_L1) ; cx : points de branchement du faisceau (moteurs). repli : nœud et cotes que prend le fichier autonome (organe du site seul) ; site : organe du site seul sans repli. Alias (taille d'attente d'un composant pas encore livré) : n, nœud du GLB
 //   partagé ; s, échelle uniforme.
 """
 
@@ -91,6 +92,8 @@ def texte_js(R):
         d = dict({'f': e['famille']}, **({'n': e['n']} if 'n' in e else {}), **e.get('js', {}))
         if e.get('repli'):                                                # site seul : le fichier autonome prend le repli (09_scene.js)
             d['repli'] = repli_js(R, e)
+        elif 'autonome' not in e.get('qualites', QUALITES):              # site seul sans repli : retiré hors du site (09_scene.js)
+            d['site'] = 1
         L.append(f'  {k}: ' + json.dumps(d, ensure_ascii=False, separators=(', ', ': ')) + ',')
     L.append('};')
     return '\n'.join(L) + '\n'
@@ -269,8 +272,12 @@ def principal(a):
     if '--appui' in a:
         e['js']['appui'] = float(opt('--appui'))
     if '--site-seul' in a:                                                # le fichier autonome se replie sur un alias de taille
-        n, s = opt('--site-seul').split(':')
-        e['qualites'], e['repli'] = ['site'], {'n': n, 's': float(s)}
+        v = opt('--site-seul')
+        if v == 'aucun':                                                  # sans repli : le fichier autonome garde l'organe type de l'axe
+            e['qualites'] = ['site']; e.pop('repli', None)
+        else:
+            n, s = v.split(':')
+            e['qualites'], e['repli'] = ['site'], {'n': n, 's': float(s)}
     R['organes'][cle] = e
     R.get('alias', {}).pop(cle, None)
     ecrire_registre(R)

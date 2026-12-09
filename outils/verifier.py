@@ -146,7 +146,7 @@ def a_la_demande(base):
         verdict(not (interieur & set(lus)), f'départ : aucun des {len(interieur)} fichiers du niveau « interieur » n’est lu')
         inc = [r for r, i in pg.evaluate(DEMANDE_JS['robots']) if i]
         # le 6 axes et le SCARA ont des organes du site seul (βiS □40, CSF-14 / 11 / 8, niveau « interieur ») ; la vis du SCARA, les RV du Delta
-        verdict(set(inc) == {'scara', 'r6', 'delta'}, f'départ : robots en attente des organes internes : {", ".join(inc) or "aucun"} (attendu : scara, r6, delta)')
+        verdict(set(inc) == {'scara', 'r6', 'delta', 'r3'}, f'départ : robots en attente des organes internes : {", ".join(inc) or "aucun"} (attendu : scara, r6, delta, r3)')
         pg.evaluate("() => { selectRobot('scara'); document.getElementById('ecbtn').click(); }")
         pg.wait_for_function('() => DON.pret.interieur && !ROBOTS.some(R => R.incomplet)', timeout=600000 if LOGICIEL else 60000)
         pg.wait_for_timeout(800)

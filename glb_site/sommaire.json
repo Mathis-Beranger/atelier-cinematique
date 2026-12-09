@@ -290,6 +290,46 @@
     "vis2020/mot3",
     "vis2020/mot4"
    ]
+  },
+  {
+   "chemin": "organes/fha11_normales.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/fha11_occlusion.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/fha11.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "fha11/fixe",
+    "fha11/detail",
+    "fha11/tourne"
+   ]
+  },
+  {
+   "chemin": "organes/fha8_normales.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/fha8_occlusion.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/fha8.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "fha8/fixe",
+    "fha8/detail",
+    "fha8/tourne"
+   ]
   }
  ]
 }
