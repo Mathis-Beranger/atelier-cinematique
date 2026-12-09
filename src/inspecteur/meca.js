@@ -1,13 +1,14 @@
 // ----- Mécanismes vivants : ce qui tourne dans chaque organe quand l'axe bouge (inspecteur) -----
-// Rapports du modèle (outils/modeles/interieurs_proceduraux.py) :
+// Rapports des modèles (outils/modeles/interieurs_proceduraux.py ; Harmonic Drive : outils/modeles/blender/reducteur_harmonique.py) :
 //   Harmonic Drive : couronne Zc = 62 dents, flexspline Zf = 60 → N = Zf / (Zc − Zf) = 30, la sortie tourne en sens inverse du générateur d'onde ;
 //   RV : soleil Zs = 34, roues Zp = 30, Np = 40 broches → i = 1 + Zp/Zs · Np ≈ 36,3, sortie dans le sens de l'entrée.
 // La sortie d'un réducteur est vissée au segment qu'il entraîne : son sens est mesuré sur le modèle (on tourne l'axe de 1° et on regarde
 // quel segment tourne par rapport à l'organe). Le rotor du servomoteur est accouplé à l'entrée du réducteur du même axe.
-const MECA = { hd: { N: 30, d: 0.8 }, rv: { Np: 40, Zs: 34, Zp: 30, e: 1.3, rc: 32 } };
+// Jupe de la flexspline (cone) : flexion entière au bord denté (z = 3 mm), nulle au fond vissé à la bride (z = 18 mm), linéaire entre les deux.
+const MECA = { hd: { N: 30, d: 0.8, cone: [3, 18] }, rv: { Np: 40, Zs: 34, Zp: 30, e: 1.3, rc: 32 } };
 MECA.rv.N = 1 + MECA.rv.Zp / MECA.rv.Zs * MECA.rv.Np;
 const MECA_KIND = {
-  hd: { flexspline_dents: 'flex', flexspline_jupe: 'out', moyeu_sortie: 'out', bride_sortie: 'out', vis_bride: 'out', rouleaux_croises_bague_int: 'out', rouleaux_croises_rouleaux: 'half' },
+  hd: { flexspline_dents: 'flex', flexspline_jupe: 'cone', bride_sortie: 'out', vis_bride: 'out', joint_torique_sortie: 'out', rouleaux_croises_bague_int: 'out', rouleaux_croises_rouleaux: 'half' },
   rv: { arbre_entree: 'in', pignon_entree: 'in', plateau_avant: 'out', plateau_sortie: 'out', colonne: 'out', roulement_principal_avant_bague_int: 'out', roulement_principal_arriere_bague_int: 'out',
     roulement_principal_avant_billes: 'half', roulement_principal_arriere_billes: 'half', roulement_principal_avant_cage: 'half', roulement_principal_arriere_cage: 'half', vilebrequin_arbre: 'crank', came_excentrique: 'crank', aiguilles: 'crank', roue_1er_etage: 'crank', disque_cycloidal: 'disc' },
 };
@@ -56,7 +57,7 @@ function mecaSetup() {
         const a = Math.round(Math.atan2(c.y, c.x) / (2 * Math.PI / 3)) * (2 * Math.PI / 3); it.c = [MECA.rv.rc * Math.cos(a), MECA.rv.rc * Math.sin(a)];
       }
       if (k === 'disc') it.sd = c.z < 17 ? 1 : -1;                                     // disque 1 décalé de +e, disque 2 de −e
-      if (k === 'flex') it.f = mecaFlex(m);
+      if (k === 'flex' || k === 'cone') it.f = mecaFlex(m, MECA.geo, k);
       O.items.push(it);
     });
   });
@@ -78,8 +79,9 @@ function mecaSetup() {
   INSP.K.spin.forEach(s => { s.meca = L.some(O => O.on && O.rot === s.o); });
 }
 // Flexspline : sa denture est une ellipse (grand axe porté par le générateur d'onde) dont la matière avance lentement (sortie).
-// Géométrie propre (positions et normales en flottants) ; on garde, pour chaque sommet, le rayon « au repos » et l'angle de départ.
-function mecaFlex(m, liste = MECA.geo) {              // liste : géométries à libérer au prochain robot inspecté
+// Géométrie propre (positions et normales en flottants) ; on garde, pour chaque sommet, le rayon « au repos », l'angle de départ et la part w
+// de la flexion qu'il reçoit (1 sur la denture ; sur la jupe, de 1 au bord denté à 0 au fond : elle se déforme en cône).
+function mecaFlex(m, liste = MECA.geo, k = 'flex') {              // liste : géométries à libérer au prochain robot inspecté
   const s = m.geometry, a0 = s.drawRange.start, n = s.drawRange.count, I = s.index.array, P = s.attributes.position, N = s.attributes.normal;
   const g = new THREE.BufferGeometry(); g.setIndex(s.index); for (const k in s.attributes) g.setAttribute(k, s.attributes[k]);
   const pa = new Float32Array(P.array.length); pa.set(P.array); g.setAttribute('position', new THREE.BufferAttribute(pa, 3));
@@ -88,18 +90,20 @@ function mecaFlex(m, liste = MECA.geo) {              // liste : géométries à
   g.setAttribute('normal', new THREE.BufferAttribute(na, 3));
   g.setDrawRange(a0, n); g.boundingBox = s.boundingBox.clone(); g.boundingSphere = s.boundingSphere.clone();
   const seen = new Set(); for (let k = a0; k < a0 + n; k++) seen.add(I[k]);
-  const ix = Int32Array.from(seen), M = ix.length, ru = new Float32Array(M), t0 = new Float32Array(M), nr = new Float32Array(M), nt = new Float32Array(M), d = MECA.hd.d;
+  const ix = Int32Array.from(seen), M = ix.length, ru = new Float32Array(M), t0 = new Float32Array(M), nr = new Float32Array(M), nt = new Float32Array(M), w = new Float32Array(M), d = MECA.hd.d;
+  const [zt, zd] = MECA.hd.cone;
   for (let j = 0; j < M; j++) {
     const v = ix[j] * 3, x = pa[v], y = pa[v + 1], t = Math.atan2(y, x);
-    t0[j] = t; ru[j] = Math.hypot(x, y) - d * Math.cos(2 * t); nr[j] = Math.hypot(na[v], na[v + 1]); nt[j] = Math.atan2(na[v + 1], na[v]) - t;
+    w[j] = k === 'cone' ? Math.min(1, Math.max(0, (zd - pa[v + 2]) / (zd - zt))) : 1;
+    t0[j] = t; ru[j] = Math.hypot(x, y) - d * w[j] * Math.cos(2 * t); nr[j] = Math.hypot(na[v], na[v + 1]); nt[j] = Math.atan2(na[v + 1], na[v]) - t;
   }
-  m.geometry = g; liste.push(g); return { ix, ru, t0, nr, nt, last: null };
+  m.geometry = g; liste.push(g); return { ix, ru, t0, nr, nt, w, last: null };
 }
 function mecaDeform(F, g, out, inn) {
   if (F.last && F.last[0] === out && F.last[1] === inn) return; F.last = [out, inn];
   const pa = g.attributes.position.array, na = g.attributes.normal.array, d = MECA.hd.d;
   for (let j = 0; j < F.ix.length; j++) {
-    const v = F.ix[j] * 3, t = F.t0[j] + out, r = F.ru[j] + d * Math.cos(2 * (t - inn)), tn = t + F.nt[j];
+    const v = F.ix[j] * 3, t = F.t0[j] + out, r = F.ru[j] + d * F.w[j] * Math.cos(2 * (t - inn)), tn = t + F.nt[j];
     pa[v] = r * Math.cos(t); pa[v + 1] = r * Math.sin(t); na[v] = F.nr[j] * Math.cos(tn); na[v + 1] = F.nr[j] * Math.sin(tn);
   }
   g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
@@ -122,7 +126,7 @@ function mecaApply(q) {
       if (it.k === 'out') m.rotation.z = out;
       else if (it.k === 'half') m.rotation.z = out / 2;
       else if (it.k === 'in') m.rotation.z = inn;
-      else if (it.k === 'flex') mecaDeform(it.f, m.geometry, out, inn);
+      else if (it.k === 'flex' || it.k === 'cone') mecaDeform(it.f, m.geometry, out, inn);
       else if (it.k === 'crank') {                                                     // tourne de φ sur son axe, et orbite avec le porte-satellites
         const a = out + phi, [cx, cy] = it.c, co = Math.cos(out), so = Math.sin(out), ca = Math.cos(a), sa = Math.sin(a);
         m.rotation.z = a; mecaBase(it, _mb); m.position.set(_mb.x + co * cx - so * cy - (ca * cx - sa * cy), _mb.y + so * cx + co * cy - (sa * cx + ca * cy), _mb.z);
@@ -153,5 +157,4 @@ Object.assign(INSP_PIECE, { frein_colonnette: 'frein_colonnette', frein_moyeu: '
 Object.assign(INSP_EXP.servo, { frein_colonnette: [1.12], frein_moyeu: [1.5], frein_garniture: [1.65], codeur_tete: [2.48], codeur_del: [2.6], codeur_moyeu: [2.8], codeur_reticule: [3.05], codeur_photodiodes: [3.3] });
 // Cages des roulements (2026-12-08) : elles suivent leurs billes dans la vue éclatée
 Object.entries(INSP_EXP).forEach(([, X]) => Object.keys(X).forEach(k => { if (/^roulement_.*_billes$/.test(k) && !/souple/.test(k)) X[k.replace(/billes$/, 'cage')] = X[k]; }));
-Object.assign(INSP_EXP.hd, { oldham: [-2.4], roulement_souple_cage: [-1.55] });
 Object.assign(INSP_EXP.vis, { ecrou_vis_joint: [-1.7], ecrou_vis_recirculation: [-1.7, 0.2], ecrou_cannelure_joint: [1.7], ecrou_cannelure_billes: [1.7, 0.15] });

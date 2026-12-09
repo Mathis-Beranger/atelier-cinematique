@@ -393,14 +393,14 @@
   "fichier": "interieurs/proceduraux/articulation_cobot_ecorche.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "articulation_cobot_ecorche",
-  "mo": 0.6,
-  "triangles": 38634,
+  "mo": 1.08,
+  "triangles": 67026,
   "dims_m": [
    0.092,
-   0.16,
+   0.174,
    0.092
   ],
-  "noeuds": 43,
+  "noeuds": 60,
   "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
   "licence": "libre (fait pour toi)",
   "infos": "articulation_cobot.json"
@@ -409,14 +409,14 @@
   "fichier": "interieurs/proceduraux/articulation_cobot_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "articulation_cobot_entier",
-  "mo": 0.65,
-  "triangles": 43208,
+  "mo": 1.14,
+  "triangles": 73684,
   "dims_m": [
    0.092,
-   0.16,
+   0.174,
    0.092
   ],
-  "noeuds": 43,
+  "noeuds": 60,
   "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
   "licence": "libre (fait pour toi)",
   "infos": "articulation_cobot.json"
@@ -457,14 +457,14 @@
   "fichier": "interieurs/proceduraux/harmonic_drive_ecorche.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "harmonic_drive_ecorche",
-  "mo": 0.49,
-  "triangles": 28842,
+  "mo": 0.51,
+  "triangles": 29766,
   "dims_m": [
    0.068,
    0.044,
    0.068
   ],
-  "noeuds": 15,
+  "noeuds": 18,
   "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
   "licence": "libre (fait pour toi)",
   "infos": "harmonic_drive.json"
@@ -473,30 +473,46 @@
   "fichier": "interieurs/proceduraux/harmonic_drive_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "harmonic_drive_entier",
-  "mo": 0.53,
-  "triangles": 32112,
+  "mo": 0.56,
+  "triangles": 33036,
   "dims_m": [
    0.068,
    0.044,
    0.068
   ],
-  "noeuds": 15,
+  "noeuds": 18,
   "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
   "licence": "libre (fait pour toi)",
   "infos": "harmonic_drive.json"
  },
  {
+  "fichier": "interieurs/proceduraux/reducteur_harmonique_csf20_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "reducteur_harmonique_csf20_entier",
+  "mo": 2.82,
+  "triangles": 102978,
+  "dims_m": [
+   0.093,
+   0.046,
+   0.093
+  ],
+  "noeuds": 21,
+  "source": "modélisé ici dans Blender : outils/modeles/blender/reducteur_harmonique.py (cotes du catalogue Harmonic Drive CSF-2UH)",
+  "licence": "libre (fait pour toi)",
+  "infos": "reducteur_harmonique_csf20.json"
+ },
+ {
   "fichier": "interieurs/proceduraux/reducteur_rv_ecorche.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_rv_ecorche",
-  "mo": 1.34,
-  "triangles": 110688,
+  "mo": 1.23,
+  "triangles": 95484,
   "dims_m": [
    0.164,
    0.097,
    0.164
   ],
-  "noeuds": 75,
+  "noeuds": 77,
   "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
   "licence": "libre (fait pour toi)",
   "infos": "reducteur_rv.json"
@@ -505,14 +521,14 @@
   "fichier": "interieurs/proceduraux/reducteur_rv_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_rv_entier",
-  "mo": 1.36,
-  "triangles": 112616,
+  "mo": 1.25,
+  "triangles": 98192,
   "dims_m": [
    0.164,
    0.097,
    0.164
   ],
-  "noeuds": 75,
+  "noeuds": 77,
   "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
   "licence": "libre (fait pour toi)",
   "infos": "reducteur_rv.json"
@@ -521,14 +537,14 @@
   "fichier": "interieurs/proceduraux/scara_vis_a_billes_cannelee_ecorche.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "scara_vis_a_billes_cannelee_ecorche",
-  "mo": 1.09,
-  "triangles": 64504,
+  "mo": 1.41,
+  "triangles": 81952,
   "dims_m": [
    0.136,
    0.33,
    0.086
   ],
-  "noeuds": 24,
+  "noeuds": 32,
   "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
   "licence": "libre (fait pour toi)",
   "infos": "scara_vis_a_billes_cannelee.json"
@@ -537,14 +553,14 @@
   "fichier": "interieurs/proceduraux/scara_vis_a_billes_cannelee_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "scara_vis_a_billes_cannelee_entier",
-  "mo": 1.09,
-  "triangles": 65312,
+  "mo": 1.41,
+  "triangles": 84292,
   "dims_m": [
    0.136,
    0.33,
    0.086
   ],
-  "noeuds": 24,
+  "noeuds": 32,
   "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
   "licence": "libre (fait pour toi)",
   "infos": "scara_vis_a_billes_cannelee.json"
@@ -553,14 +569,14 @@
   "fichier": "interieurs/proceduraux/servomoteur_ac_ecorche.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "servomoteur_ac_ecorche",
-  "mo": 0.4,
-  "triangles": 34216,
+  "mo": 1.52,
+  "triangles": 101880,
   "dims_m": [
    0.084,
    0.179,
    0.109
   ],
-  "noeuds": 54,
+  "noeuds": 64,
   "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
   "licence": "libre (fait pour toi)",
   "infos": "servomoteur_ac.json"
@@ -569,14 +585,14 @@
   "fichier": "interieurs/proceduraux/servomoteur_ac_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "servomoteur_ac_entier",
-  "mo": 0.44,
-  "triangles": 38936,
+  "mo": 1.73,
+  "triangles": 121196,
   "dims_m": [
    0.084,
    0.179,
    0.109
   ],
-  "noeuds": 55,
+  "noeuds": 66,
   "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
   "licence": "libre (fait pour toi)",
   "infos": "servomoteur_ac.json"

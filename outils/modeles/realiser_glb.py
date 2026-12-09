@@ -82,7 +82,7 @@ LIVREES = {
     'autorobo': dict(src='robots_urdf/delta/delta_autoroboculture.glb', segments={'*': 'pla_gris'}),
 }
 # Organes de l'écorché (déjà peints par interieurs_proceduraux.py) : seulement la géométrie
-for _k, _f in {'servo': 'servomoteur_ac_entier', 'hd': 'harmonic_drive_entier', 'vis': 'scara_vis_a_billes_cannelee_entier',
+for _k, _f in {'servo': 'servomoteur_ac_entier', 'hd': 'reducteur_harmonique_csf20_entier', 'vis': 'scara_vis_a_billes_cannelee_entier',
                'rv': 'reducteur_rv_entier'}.items():
     LIVREES[_k] = dict(src=f'interieurs/proceduraux/{_f}.glb', garder=True, segments={})
 UR_LIENS = {'base_link_inertia': 'base', 'shoulder_link': 'shoulder', 'upper_arm_link': 'upperarm', 'forearm_link': 'forearm',

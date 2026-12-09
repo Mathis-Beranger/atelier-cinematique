@@ -109,9 +109,12 @@ class Scene(unittest.TestCase):
 
     def test_CinqRobots_RotorEtReducteurNommes(self):
         noms = self.val('noms')
+        # réducteur harmonique CSF-20 (Blender) : la bride et la bague intérieure du roulement de sortie tournent avec la sortie ;
+        # la denture et la jupe de la flexspline se déforment (hd.flexspline) ; visserie et joints ne vont qu'à l'inspecteur
         for robot, n in (('r2', 2), ('r3', 3), ('scara', 2), ('r6', 6)):
-            self.assertEqual(noms[robot].count('hd.sortie'), 5 * n, robot)
-            for nom in ('servo.rotor', 'hd.onde', 'hd.flexspline'):
+            self.assertEqual(noms[robot].count('hd.sortie'), 2 * n, robot)
+            self.assertEqual(noms[robot].count('hd.flexspline'), 2 * n, robot)
+            for nom in ('servo.rotor', 'hd.onde'):
                 self.assertEqual(noms[robot].count(nom), n, (robot, nom))
         self.assertEqual(noms['delta'].count('servo.rotor'), 3)
         for nom, n in (('rv.entree', 6), ('rv.roue', 3), ('rv.disque', 6), ('rv.sortie', None)):

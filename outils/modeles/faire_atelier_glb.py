@@ -199,7 +199,10 @@ ORGANES = {
               ('billes', 'frein_ressort', 'frein_colonnette', 'frein_garniture', 'frein_moyeu', 'codeur_puce', 'codeur_piste', 'codeur_moyeu', 'codeur_del',
                'codeur_reticule', 'codeur_photodiodes', 'pile_multitour', '_cage'),
               {'bornier': ('bornier', 'connecteur')}),                     # bornier à part : les FANUC le laissent (il sortirait du carter)
-    'hd': ('harmonic_drive_entier.glb', {'tourne': ('hd_generateur_onde',)}, (), ('billes', 'cage', 'oldham'), {}),
+    # réducteur harmonique CSF-20-30-2UH modélisé dans Blender (outils/modeles/blender/reducteur_harmonique.py) : visserie, joints
+    # toriques, rondelle et circlip ne vont qu'à l'inspecteur
+    'hd': ('reducteur_harmonique_csf20_entier.glb', {'tourne': ('hd_generateur_onde',)}, (),
+           ('billes', 'cage', 'oldham', 'circlip', 'rondelle', 'joint_torique', 'vis_'), {}),
     'rv': ('reducteur_rv_entier.glb', {}, ('boitier', 'bride_boitier'),
            ('billes', 'aiguille', 'rouleau', 'broche', 'disque', 'vilebrequin', 'came', 'roue_1er', 'pignon', 'arbre_entree', 'colonne', 'bague', '_cage'), {}),
     # SCARA, axes 3 et 4 : écrous, poulies, courroies et moteurs ; la tige est celle du SR-3iA
@@ -357,6 +360,19 @@ def lisser(A, F, fois=1):
             np.add.at(acc, F[:, a_], A[F[:, b_]]); np.add.at(cnt, F[:, a_], 1)
         A = acc / cnt
     return A
+
+
+def tranches(L, n=65535):
+    """Coupe une liste de prims [(pos, …)] en paquets de n sommets au plus, sans couper une prim (une pièce reste entière)."""
+    t, o = [], 0
+    for e in L:
+        if t and o + len(e[0]) > n:
+            yield t
+            t, o = [], 0
+        t.append(e)
+        o += len(e[0])
+    if t:
+        yield t
 
 
 def avec_occlusion(groupes, portee, places=None, sol=None, Lmin=None, seuil=0.1):
@@ -517,7 +533,8 @@ def ecrire(modeles, chemin, cartes=None):
                 pos, nor, ix, mat = t[:4]
                 par_mat.setdefault(materiau(mat), []).append((pos, nor, ix, t[4] if len(t) > 4 else {}))
             primitives = []
-            for im, L in par_mat.items():
+            # une matière trop lourde est coupée, entre deux pièces, en primitives de moins de 65 536 sommets : indices uint16
+            for im, L in [(im, t) for im, L0 in par_mat.items() for t in tranches(L0)]:
                 P, N, I, A, UV, o, pieces, oi = [], [], [], [], [], 0, [], 0
                 cuit = 'normalTexture' in j['materials'][im]
                 for pos, nor, ix, ex in L:
@@ -600,7 +617,9 @@ def principal():
         marquage(r6, 'seg1', (-14, -400, 280), (0, 1, 0), (0, 0, 1), 34, 30, '@danger', '#ffffff')
         marquage(r3, 'seg0', (-45, -400, 52), (0, 1, 0), (0, 0, 1), 22, 11, '@plaque:r3', '#ffffff', decol=0.35)
         marquage(r3, 'seg0', (-45, -400, 80), (0, 1, 0), (0, 0, 1), 20, 18, '@danger', '#ffffff')
-    organes = [(k, avec_occlusion(organe(k), {'servo': 16, 'hd': 9, 'rv': 14, 'vis': 12}[k], places=PIVOTS.get(k), Lmin=4, seuil=0.15)) for k in ORGANES]
+    # le réducteur harmonique, modélisé dans Blender, est déjà fin : ses arêtes ne sont recoupées qu'au-delà de 12 mm
+    organes = [(k, avec_occlusion(organe(k), {'servo': 16, 'hd': 9, 'rv': 14, 'vis': 12}[k], places=PIVOTS.get(k), Lmin={'hd': 12}.get(k, 4),
+                                  seuil=0.15)) for k in ORGANES]
     # Cartes de détail cuites dans Blender (cuisson.py) : arêtes arrondies et occlusion fine. L'occlusion des sommets, pas encore
     # relevée pour les organes, y sert de visibilité (les faces cachées prennent moins de place dans l'atlas).
     cartes = {}

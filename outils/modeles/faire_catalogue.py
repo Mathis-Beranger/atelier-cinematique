@@ -40,7 +40,9 @@ for f in sorted(glob.glob(os.path.join(GLB, '**', '*.glb'), recursive=True)):
         INT = {'bras_alto_harmonic_drive': ('github.com/liaochikon/ALTO-3D-Printed-6-Axis-Robotic-Arm', 'MIT'),
                'actionneur_cycloidal_geez0x1': ('github.com/geez0x1/2022-cycloidal-drive', 'MIT'),
                'actionneur_planetaire_opentorque': ('github.com/G-Levine/OpenTorque-Actuator', 'CC-BY-SA-4.0'),
-               'harmonic_drive_hd17_robrotics': ('github.com/robrotics/hd20', 'CC-BY-SA-4.0')}
+               'harmonic_drive_hd17_robrotics': ('github.com/robrotics/hd20', 'CC-BY-SA-4.0'),
+               'reducteur_harmonique_csf20_entier': ('modélisé ici dans Blender : outils/modeles/blender/reducteur_harmonique.py '
+                                                     '(cotes du catalogue Harmonic Drive CSF-2UH)', 'libre (fait pour toi)')}
         e['source'], e['licence'] = INT.get(nom, ('modélisé ici : outils/modeles/interieurs_proceduraux.py', 'libre (fait pour toi)'))
         j = os.path.join(os.path.dirname(f), re.sub(r'_(entier|ecorche)$', '', nom) + '.json')
         if os.path.exists(j):

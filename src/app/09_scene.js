@@ -385,11 +385,11 @@ function glbInit() {
   J.scenes[0].nodes.forEach(r => {
     const N = J.nodes[r], o = GLB.nodes[N.name] = {};
     if (N.extras && N.extras.roles) (GLB.roles || (GLB.roles = {}))[N.name] = N.extras.roles;        // rôle de chaque pièce des organes (fiches de l'inspecteur)
-    (N.children || []).forEach(c => { const n = J.nodes[c]; o[n.name] = J.meshes[n.mesh].primitives.map(p => {
+    (N.children || []).forEach(c => { const n = J.nodes[c]; o[n.name] = J.meshes[n.mesh].primitives.map((p, k) => {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', acc(p.attributes.POSITION)); g.setAttribute('normal', acc(p.attributes.NORMAL)); g.setIndex(acc(p.indices));
       g.setAttribute('ao', p.attributes._AO !== undefined ? acc(p.attributes._AO) : new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1), 1));
       if (p.attributes.TEXCOORD_0 !== undefined) g.setAttribute('uv', acc(p.attributes.TEXCOORD_0));
-      g.computeBoundingSphere(); GEO.set(`glb|${N.name}|${n.name}|${p.material}`, g);                         // dans le cache : jamais libérées par releaseBody
+      g.computeBoundingSphere(); GEO.set(`glb|${N.name}|${n.name}|${p.material}|${k}`, g);      // dans le cache : jamais libérées par releaseBody (k : une matière peut avoir plusieurs primitives)
       return { g, m: GLB.mats[p.material], pieces: p.extras && p.extras.pieces };
     }); });
   });
@@ -447,8 +447,8 @@ function ecoOrgane(K, key, i, g, inner, rot) {
     K.spin.push({ nom: 'hd.onde', o: rot, f: entree });
     ecoPieces('hd', 'fixe', inner).forEach(({ m, base }) => {
       const c = MECA_KIND.hd[base]; if (!c) return;
-      if (c === 'flex') {                                  // denture elliptique : géométrie propre créée à la première image d'écorché, puis déformée sur place
-        let F = null; K.spin.push({ nom: 'hd.flexspline', o: m, maj: q => { if (!F) F = mecaFlex(m, []); mecaDeform(F, m.geometry, sortie(q), entree(q)); } });
+      if (c === 'flex' || c === 'cone') {                  // denture elliptique, jupe conique : géométrie propre créée à la première image d'écorché, puis déformée sur place
+        let F = null; K.spin.push({ nom: 'hd.flexspline', o: m, maj: q => { if (!F) F = mecaFlex(m, [], c); mecaDeform(F, m.geometry, sortie(q), entree(q)); } });
       } else K.spin.push({ nom: c === 'out' ? 'hd.sortie' : 'hd.rouleaux', o: m, f: c === 'out' ? sortie : q => sortie(q) / 2 });
     });
   } else {
@@ -507,8 +507,14 @@ function ecorcheAnime(K, q) { K.spin.forEach(s => { if (s.maj) s.maj(q); else s.
 // Organe (servo, hd, rv) : son axe (z local, sortie vers +z) orienté selon dir, échelle s, posé en pos. Dans l'écorché, ses pièces suivent l'axe i
 // (ou o.eco, pour un organe que l'inspecteur n'anime pas avec la règle simple). s : un nombre, ou [rayon, rayon, longueur] dans le repère de l'organe.
 // bornier: false retire le boîtier de connexion du servomoteur.
+// Cadre : le modèle d'un organe est ramené dans l'enveloppe pour laquelle les appels de organ() sont réglés. Harmonic Drive : r 34, z de −6 à 38 ;
+// le CSF-20-30-2UH modélisé d'après le catalogue fait r 46,5 (collerette φ93), z de −15 (moyeu d'entrée) à 30,5 (face de sortie). Ses sommets restent
+// en millimètres réels : la flexion de la flexspline (meca.js, MECA.hd.d) s'y applique telle quelle.
+const ORG_CADRE = { hd: { r: 34 / 46.5, z: 44 / 45.5, dz: -6 + 15 * 44 / 45.5 } };
 function organ(K, M, key, parent, o) {
-  const g = at(new THREE.Group(), ...o.pos), inner = new THREE.Group(); Array.isArray(o.s) ? inner.scale.set(...o.s) : inner.scale.setScalar(o.s || 1); g.add(inner);
+  const g = at(new THREE.Group(), ...o.pos), ech = new THREE.Group(); Array.isArray(o.s) ? ech.scale.set(...o.s) : ech.scale.setScalar(o.s || 1); g.add(ech);
+  const c = ORG_CADRE[key], inner = c ? new THREE.Group() : ech;
+  if (c) { inner.scale.set(c.r, c.r, c.z); inner.position.z = c.dz; ech.add(inner); }
   g.quaternion.setFromUnitVectors(V3(0, 0, 1), V3(...o.dir)); parent.add(g);
   const i = o.eco ?? o.i, vif = K.live && !K.insp && i !== undefined;
   if (!(vif && key !== 'servo')) glbPiece(K, M, key, 'fixe', inner);       // en vie, les réducteurs sont découpés pièce par pièce (ecoOrgane)

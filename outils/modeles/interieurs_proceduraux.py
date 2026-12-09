@@ -26,6 +26,7 @@ MAT = {
     'peinture_noire': ('#1E2125', 0.1, 0.48, 1), 'alu_brut': ('#B9BEC4', 0.8, 0.34, 1), 'caoutchouc': ('#1A1B1D', 0.0, 0.7, 1),
     'acier_rectifie': ('#D3D8DE', 1.0, 0.16, 1), 'cuivre_emaille': ('#D07A3C', 0.75, 0.28, 1), 'acier_phosphate': ('#8A939E', 0.65, 0.45, 1),
     'del': ('#E9D3B0', 0.0, 0.25, 1),'polyamide': ('#C8BE9C', 0.0, 0.55, 1),      # lentille de la DEL du codeur ; cage et croisillon d'Oldham en polymère
+    'acier_brunit': ('#34373B', 0.85, 0.38, 1),                                      # vis ISO 4762 à l'oxyde noir (brunissage)
 }
 
 def material(k):

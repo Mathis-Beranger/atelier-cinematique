@@ -72,6 +72,7 @@ Hugging Face (botrail), GitHub (URDF)   ──telechargement/──▶  glb/    
 glb/  ──modeles/realiser_glb.py──▶  glb_realiste/  ──modeles/faire_atelier_glb.py──▶  glb_atelier/atelier_modeles.glb
                                                         └─ modeles/cuisson.py ──▶ Blender (cuisson_blender.py) : atlas cuits, cache glb_realiste/_cuisson/
 modeles/interieurs_proceduraux.py  ──▶  glb/interieurs/proceduraux/   (servomoteur, réducteurs, vis à billes, rotules)
+modeles/faire_organes_blender.py   ──▶  glb/interieurs/proceduraux/   (Blender, cotes des catalogues : réducteur harmonique CSF-20)
 Poly Haven, ambientCG, Gazebo Fuel  ──telechargement/──▶  ressources/  ──modeles/faire_decor.py──▶  glb_decor/decor.bin
 src/ + glb_atelier/ + glb_decor/  ──construire.py──▶  atelier_autonome.html
 ```

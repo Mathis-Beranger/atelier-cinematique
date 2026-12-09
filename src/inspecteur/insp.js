@@ -7,7 +7,8 @@ const INSP_PIECE = {
   codeur_disque: 'codeur_disque', codeur_piste: 'codeur_disque', codeur_tete: 'codeur_tete', codeur_carte: 'codeur_carte', codeur_puce: 'codeur_carte', pile_multitour: 'pile_multitour',
   bornier: 'bornier', connecteur: 'connecteur',
   couronne_dentee: 'hd_couronne', flexspline_dents: 'hd_flexspline', flexspline_jupe: 'hd_flexspline', came_elliptique: 'hd_came', roulement_souple_bague: 'hd_roulement_souple', roulement_souple_billes: 'hd_roulement_souple',
-  moyeu_entree: 'hd_moyeu_entree', entretoise: 'hd_entretoise', bride_sortie: 'hd_sortie', moyeu_sortie: 'hd_sortie', joint_levre: 'joint_levre', vis_bride: 'vis_bride',
+  moyeu_entree: 'hd_moyeu_entree', bride_sortie: 'hd_sortie', joint_levre: 'joint_levre', vis_bride: 'vis_bride', joint_torique_entree: 'joint_torique',
+  joint_torique_sortie: 'joint_torique', vis_bague_ext: 'hd_vis_bague', rondelle_frottement: 'hd_rondelle', circlip: 'hd_circlip',
   boitier: 'rv_boitier', bride_boitier: 'rv_boitier', broche: 'rv_broche', disque_cycloidal: 'rv_disque', vilebrequin_arbre: 'rv_vilebrequin', came_excentrique: 'rv_came', aiguilles: 'rv_aiguilles',
   roue_1er_etage: 'rv_roue', pignon_entree: 'rv_pignon', arbre_entree: 'rv_pignon', plateau_avant: 'rv_porte_satellites', plateau_sortie: 'rv_porte_satellites', colonne: 'rv_porte_satellites',
   ecrou_vis: 'vis_ecrou', billes_vis: 'vis_billes', ecrou_cannelure: 'cannelure_ecrou', poulie_vis: 'poulie_crantee', poulie_cannelure: 'poulie_crantee', poulie_moteur: 'poulie_crantee',
@@ -24,15 +25,19 @@ INSP_SEG.r3 = [INSP_SEG.scara[0], INSP_SEG.scara[1], INSP_SEG.scara[2], INSP_SEG
 const INSP_ORG = { servo: 'servomoteur', hd: 'réducteur harmonique', rv: 'réducteur RV', vis: 'vis à billes cannelée' };
 const INSP_SKIP = new Set(['vis|tige', 'vis|gorge_helicoidale', 'vis|cannelure']);       // la tige du SCARA est déjà celle du modèle du robot
 // Couche de la pelure : 0 carénage du robot, 1 carters des actionneurs, 2 mécanismes
-const INSP_L1 = new Set(['servo_carter', 'servo_bride', 'servo_flasque', 'servo_capot', 'servo_plaque', 'bornier', 'connecteur', 'rv_boitier', 'hd_couronne', 'hd_entretoise']);
+const INSP_L1 = new Set(['servo_carter', 'servo_bride', 'servo_flasque', 'servo_capot', 'servo_plaque', 'bornier', 'connecteur', 'rv_boitier', 'hd_couronne']);
 // Vue éclatée, 3e temps : déplacement de chaque pièce dans son organe, [axial, radial] en unités u de l'organe (axe z local de l'organe)
 const INSP_EXP = {
   servo: { u: 42, centrage: [-3.3], bride: [-3], bride_epaulement: [-3], roulement_avant_bague_ext: [-2.25], roulement_avant_bague_int: [-2.35], roulement_avant_billes: [-2.3],
     arbre: [-1.75], culasse_rotor: [-1.75], aimant: [-1.75, 0.38], plaque: [0, 0.3], frein_electroaimant: [0.6], frein_bobine: [0.6], frein_ressort: [0.95], frein_armature: [1.3], frein_disque: [1.65],
     flasque_arriere: [2], roulement_arriere_bague_ext: [2.35], roulement_arriere_bague_int: [2.45], roulement_arriere_billes: [2.4], codeur_disque: [2.8], codeur_piste: [2.8], codeur_tete: [3.15],
     codeur_carte: [3.5], codeur_puce: [3.58], pile_multitour: [3.95], capot_codeur: [4.4], capot_codeur_dessus: [4.6], bornier: [0, 1.2], connecteur: [0, 1.7] },
-  hd: { u: 12, moyeu_entree: [-2.7], came_elliptique: [-2.1], roulement_souple_bague: [-1.55], roulement_souple_billes: [-1.55], couronne_dentee: [-0.75], entretoise: [0.25],
-    rouleaux_croises_bague_ext: [0.9], rouleaux_croises_rouleaux: [1.35, 0.3], rouleaux_croises_bague_int: [1.8], joint_levre: [2.2], bride_sortie: [2.6], moyeu_sortie: [3], vis_bride: [3.45] },
+  // Harmonic Drive : le générateur d'onde sort par l'entrée (moyeu, circlip, rondelle, came, roulement, peigne, croisillon), la flexspline par la sortie
+  // (hors du carter), puis la bride et le roulement à rouleaux croisés au-dessus d'elle
+  hd: { u: 12, moyeu_entree: [-4.4], circlip: [-3.3], rondelle_frottement: [-3], came_elliptique: [-2.6], roulement_souple_bague: [-2.2], roulement_souple_billes: [-2.2],
+    roulement_souple_cage: [-1.9], oldham: [-1.5], joint_torique_entree: [-0.5], rouleaux_croises_bague_ext: [0.5], vis_bague_ext: [1.4], joint_levre: [2],
+    flexspline_dents: [3.4], flexspline_jupe: [3.4], vis_bride: [3.4], bride_sortie: [5.2], rouleaux_croises_bague_int: [5.2], rouleaux_croises_rouleaux: [5.2, 0.2],
+    joint_torique_sortie: [5.9] },
   rv: { u: 20, arbre_entree: [-3.2], pignon_entree: [-3.2], roue_1er_etage: [-2.4, 0.15], vilebrequin_arbre: [-1.7, 0.1], plateau_avant: [-1.3], roulement_principal_avant_bague_ext: [-0.9],
     roulement_principal_avant_bague_int: [-0.9], roulement_principal_avant_billes: [-0.9], disque_cycloidal: 'z', came_excentrique: 'z', aiguilles: 'z',
     roulement_principal_arriere_bague_ext: [1], roulement_principal_arriere_bague_int: [1], roulement_principal_arriere_billes: [1], plateau_sortie: [1.45], broche: [0, 0.2] },

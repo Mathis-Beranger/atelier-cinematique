@@ -360,6 +360,7 @@ Dans `modeles/` :
 - `step2glb.py` : STEP (assemblage) → GLB, une pièce par nœud (il faut `cadquery-ocp`).
 - `alleger_glb.py` : décimation pièce par pièce.
 - `faire_atelier_glb.py` : modèles de l’atelier aux cotes (voir plus haut) ; `construire.py` les embarque.
+- `faire_organes_blender.py` (+ `blender/`) : organes modélisés dans Blender d'après les catalogues (réducteur harmonique CSF-20).
 - `interieurs_proceduraux.py` : génère les 6 organes internes (servomoteur, Harmonic Drive, RV, vis à billes cannelée, rotules et 4e axe Delta, articulation de cobot).
 
 ## Postes, outils et pièces réalistes (2026-12-07)
@@ -413,3 +414,31 @@ avant en haut, après en bas). Aucun modèle tiers nouveau : tout est procédura
   (`anneau(i, centre, N1, N2)`, puis `fin()`), pour ce qui se déforme avec le robot : gaine en hélice de l’axe 1 du 6 axes,
   tuyau de vide du Delta. Géométrie hors cache, libérée par `releaseBody` à la reconstruction du Delta.
 - Essais abandonnés (compresseur et tour d’établi Sketchfab dans le décor) : `docs/RESSOURCES.md`, « Essais d’intégration ».
+
+## Organes modélisés dans Blender d'après les catalogues (2026-12-09)
+
+Pilote : le **réducteur harmonique**. Les organes de `interieurs_proceduraux.py` (trimesh) avaient des cotes plausibles mais inventées ;
+celui-ci reprend une unité réelle, la **CSF-20-30-2UH**, aux cotes des catalogues Harmonic Drive (sources : `docs/INTERIEURS.md`).
+
+```
+outils/.venv/Scripts/python.exe outils/modeles/faire_organes_blender.py hd [--apercu captures/<date>_<sujet>]
+py -3.12 outils/modeles/realiser_glb.py hd
+outils/.venv/Scripts/python.exe outils/modeles/faire_atelier_glb.py
+```
+
+- `faire_organes_blender.py` lance Blender sans fenêtre et écrit `glb/interieurs/proceduraux/<nom>_entier.glb` et `<nom>.json`
+  (rôles des pièces, rapports), comme `interieurs_proceduraux.py` : la suite de la chaîne ne change pas. Matières : la table `MAT`
+  de `interieurs_proceduraux.py` (ajout : `acier_brunit`, vis à l'oxyde noir).
+- `blender/meca_blender.py` : bibliothèque de pièces mécaniques (révolution d'un profil, prisme à couches et chanfreins, perçages et
+  unions par booléen exact, denture en développante arrondie par Chaikin, ovalisation r + d cos 2θ, vis ISO 4762, export).
+- `blender/reducteur_harmonique.py` : le modèle ; toutes les cotes en tête, chacune avec son tableau, et la liste de ce que le
+  catalogue ne donne pas (déduit).
+- `blender/apercu.py` : rendus Cycles de contrôle (studio à dégradé et sol) : côté sortie, côté entrée, éclaté pièce par pièce,
+  écorché, coupe de face comme la fig. 128-1, coupe transversale à mi-denture (l'onde entière, les dents en prise au grand axe,
+  dégagées au petit axe). Les plans de coupe sont décalés de 0,013 mm : posés sur des sommets, ils font échouer le booléen exact.
+- Convention : pièces en mm, axe z, sous un nœud `racine` qui porte l'échelle (mm → m) et le passage en Y-haut ; `meca.js` fait
+  tourner et déforme les pièces dans leur repère (flexspline : `flex` ; jupe : `cone`, flexion de 1 au bord denté à 0 au fond).
+- Atelier : `organ()` (`09_scene.js`) ramène le modèle dans l'enveloppe d'avant (r 34, z −6 à 38) par un groupe d'échelle
+  (`ORG_CADRE`), sans toucher aux appels ; les sommets restent en mm réels.
+- Inspecteur : nouvelles fiches (joint torique, vis de la bague extérieure, rondelle, circlip), éclaté refait (le générateur sort
+  par l'entrée, la flexspline par la sortie, la bride et le roulement au-dessus).
