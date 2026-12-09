@@ -64,7 +64,9 @@ def vf(f, M=None):
         cs = [mb.oriente(contour(c), ccw=(i == 0)) for i, c in enumerate(f['contours'])]
         couches = [(c['z'], mb.chanfrein_radial(c['chanfrein']['c'], c['chanfrein']['rin'], c['chanfrein']['rout'],
                                                 c['chanfrein']['vers_axe']) if c['chanfrein'] else None) for c in f['couches']]
-        V, F = mb.prisme(cs, couches)
+        V, F, essai, juste = mb.prisme_verifie(cs, couches)
+        if essai or not juste:                      # bouchon retriangulé sur le contour tourné (ou faux : le contrôle le dira)
+            print(f'[composant] bouchon du prisme : essai {essai}, ' + ('juste' if juste else 'FAUX'))
     elif f['type'] == 'maillage':                   # maillage calculé par la fiche (hélice) : sommets et faces tels quels
         V, F = np.asarray(f['V'], float), [tuple(q) for q in f['F']]
     else:

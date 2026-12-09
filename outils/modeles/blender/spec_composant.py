@@ -269,6 +269,19 @@ def _tr(x, y, z):
     return M
 
 
+def onde_place(r, t, a, rn=None):
+    """Place (x, y, β) du point (r, t) d'un anneau ovalisé d'une amplitude radiale a au grand axe (θ = 0, axe x). Avec rn :
+    anneau à fibre neutre inextensible de rayon rn, même loi que meca_blender.anneau_souple et meca.js (w = a cos 2θ,
+    v = −(a/2) sin 2θ, section tournée de β = (3a / 2rn) sin 2θ) ; sans rn : déplacement radial seul (pièce rigide ovale)."""
+    c2, s2 = math.cos(2 * t), math.sin(2 * t)
+    if rn is None:
+        R = r + a * c2
+        return R * math.cos(t), R * math.sin(t), 0.0
+    b = 1.5 * a / rn * s2
+    R, s = r + a * c2, -0.5 * a * s2 + (r - rn) * b
+    return R * math.cos(t) - s * math.sin(t), R * math.sin(t) + s * math.cos(t), b
+
+
 def appliquer(M, V):
     V = np.asarray(V, float)
     if M is None:
@@ -995,8 +1008,9 @@ class Fiche:
     def _f_motif(self, d, ou):
         """Copies d'une forme sur un cercle : nombre, rayon, depart (°), pas (°, 360/nombre par défaut), z, dz (montée en z d'une
         copie à la suivante : copies sur une hélice, billes d'une vis), tourner (la copie tourne avec sa place, vrai par défaut),
-        variantes (transformations appliquées à tour de rôle avant la mise en place)."""
-        self._cles(d, {'forme', 'nombre', 'rayon', 'depart', 'pas', 'z', 'dz', 'tourner', 'variantes'}, ou, ('forme', 'nombre'))
+        variantes (transformations appliquées à tour de rôle avant la mise en place), onde {d, rn} (places prises sur l'anneau
+        ovalisé d'amplitude d, onde_place : billes du roulement souple d'un générateur d'onde, qui restent rondes)."""
+        self._cles(d, {'forme', 'nombre', 'rayon', 'depart', 'pas', 'z', 'dz', 'tourner', 'variantes', 'onde'}, ou, ('forme', 'nombre'))
         f = self.forme(d['forme'], ou + '.forme')
         n = int(round(self.v(d['nombre'], ou + '.nombre')))
         if n < 1:
@@ -1007,10 +1021,20 @@ class Fiche:
         z = self.v(d.get('z', 0), ou + '.z')
         dz = self.v(d.get('dz', 0), ou + '.dz')
         var = [self._transfo(v, f'{ou}.variantes[{i}]') for i, v in enumerate(d.get('variantes', []))] or [np.eye(4)]
+        onde = d.get('onde')
+        if onde is not None:
+            self._cles(onde, {'d', 'rn'}, ou + '.onde', ('d',))
+            o_d = self.v(onde['d'], ou + '.onde.d')
+            o_rn = self.v(onde['rn'], ou + '.onde.rn') if 'rn' in onde else None
+            if o_rn is not None and o_rn <= 0:
+                raise ErreurFiche(f'{ou}.onde : rn > 0')
         out = []
         for k in range(n):
             a = a0 + k * pas
-            if d.get('tourner', True):
+            if onde is not None:
+                x, y, b = onde_place(R, a, o_d, o_rn)
+                M = _tr(x, y, z + k * dz) @ _rot('z', a + b if d.get('tourner', True) else 0) @ var[k % len(var)]
+            elif d.get('tourner', True):
                 M = _rot('z', a) @ _tr(R, 0, z + k * dz) @ var[k % len(var)]
             else:
                 M = _tr(R * math.cos(a), R * math.sin(a), z + k * dz) @ var[k % len(var)]

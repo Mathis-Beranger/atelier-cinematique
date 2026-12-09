@@ -131,6 +131,59 @@ def prisme(contours, couches):
     return np.array(V), F
 
 
+# Angles (radians) des essais de bouchon_verifie : le contour est tourné avant la triangulation, les indices restent les mêmes
+ESSAIS_BOUCHON = (0.0, 0.3713, 1.1197, 2.0371, 2.9113, 4.4021)
+
+
+def bouchon_verifie(contours):
+    """Triangulation d'un bouchon (indices dans la concaténation des contours : extérieur, puis trous), vérifiée : chaque arête
+    des contours dans un seul triangle, chaque arête intérieure dans deux, n + 2 (trous) − 2 triangles. tessellate_polygon
+    (remplissage par balayage) se trompe parfois sur un contour très fin (denture de 5 000 points : un triangle posé deux fois sur
+    une arête de pied) ; on refait alors l'essai sur le contour tourné. Rend (triangles, n° de l'essai, juste)."""
+    nb = [len(c) for c in contours]
+    attendu = sum(nb) + 2 * (len(contours) - 1) - 2
+    bord, o = set(), 0
+    for m in nb:
+        bord |= {(min(o + i, o + (i + 1) % m), max(o + i, o + (i + 1) % m)) for i in range(m)}
+        o += m
+    tri = None
+    for k, a in enumerate(ESSAIS_BOUCHON):
+        ca, sa = math.cos(a), math.sin(a)
+        tri = geometry.tessellate_polygon([[Vector((x * ca - y * sa, x * sa + y * ca, 0.0)) for x, y in c] for c in contours])
+        if len(tri) != attendu:
+            continue
+        E = {}
+        for t in tri:
+            for u, v in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+                e = (min(u, v), max(u, v))
+                E[e] = E.get(e, 0) + 1
+        if all(E.get(e) == 1 for e in bord) and all(c == 2 for e, c in E.items() if e not in bord):
+            return tri, k, True
+    return tri, len(ESSAIS_BOUCHON) - 1, False
+
+
+def prisme_verifie(contours, couches):
+    """prisme() dont les bouchons sont triangulés par bouchon_verifie. Rend (V, F, essai, juste)."""
+    nb = [len(c) for c in contours]
+    tri, essai, juste = bouchon_verifie(contours)
+    V, F, base = [], [], []
+    for z, f in couches:
+        cs = f(contours) if f else contours
+        base.append(len(V))
+        for c in cs:
+            V += [(x, y, z) for x, y in c]
+    F += [tuple(base[0] + i for i in t[::-1]) for t in tri]
+    F += [tuple(base[-1] + i for i in t) for t in tri]
+    for L in range(len(couches) - 1):
+        o0, o1, d = base[L], base[L + 1], 0
+        for m in nb:
+            for i in range(m):
+                i2 = (i + 1) % m
+                F.append((o0 + d + i, o0 + d + i2, o1 + d + i2, o1 + d + i))
+            d += m
+    return np.array(V), F, essai, juste
+
+
 def cylindre(r, z0, z1, n=32, x=0.0, y=0.0):
     V, F = revolution([(0, z0), (r, z0), (r, z1), (0, z1)], n)
     V[:, 0] += x

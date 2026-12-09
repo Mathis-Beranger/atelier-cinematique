@@ -148,6 +148,22 @@ class Formes(unittest.TestCase):
         z = [sc.appliquer(x['M'], [[0, 0, 0]])[0][2] for x in m['formes']]
         self.assertTrue(np.allclose(z, [0, 1, 2, 3, 4]))
 
+    def test_motif_sur_onde(self):
+        """Billes du roulement souple : centres sur l'anneau ovalisé (fibre neutre rn = rayon des billes), comme meca.js."""
+        m = self.f.forme({'motif': {'forme': {'sphere': {'r': 1}}, 'nombre': 4, 'rayon': 20, 'onde': {'d': 0.8, 'rn': 20}}}, 'm')
+        C = np.array([sc.appliquer(x['M'], [[0, 0, 0]])[0] for x in m['formes']])
+        self.assertTrue(np.allclose(C[:, :2], [[20.8, 0], [0, 19.2], [-20.8, 0], [0, -19.2]], atol=1e-9))
+        m = self.f.forme({'motif': {'forme': {'sphere': {'r': 1}}, 'nombre': 1, 'rayon': 20, 'depart': 45, 'onde': {'d': 0.8, 'rn': 20}}}, 'm')
+        x, y, _ = sc.appliquer(m['formes'][0]['M'], [[0, 0, 0]])[0]
+        c = math.sqrt(0.5)
+        self.assertAlmostEqual(x, 20 * c + 0.4 * c)          # au petit rayon moyen, la matière a glissé de −d/2 le long de l'anneau
+        self.assertAlmostEqual(y, 20 * c - 0.4 * c)
+        m = self.f.forme({'motif': {'forme': {'sphere': {'r': 1}}, 'nombre': 2, 'rayon': 10, 'onde': {'d': 1}}}, 'm')
+        C = np.array([sc.appliquer(x['M'], [[0, 0, 0]])[0] for x in m['formes']])
+        self.assertTrue(np.allclose(C[:, :2], [[11, 0], [-11, 0]]))          # sans rn : radial seul
+        with self.assertRaises(sc.ErreurFiche):
+            self.f.forme({'motif': {'forme': {'sphere': {'r': 1}}, 'nombre': 2, 'rayon': 10, 'onde': {'d': 1, 'rn': 0}}}, 'm')
+
 
 class Exemplaires(unittest.TestCase):
     @staticmethod

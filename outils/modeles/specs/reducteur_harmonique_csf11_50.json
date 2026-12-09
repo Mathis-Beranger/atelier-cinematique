@@ -1,0 +1,2567 @@
+{
+ "format": "fiche-composant/1",
+ "identite": {
+  "cle": "hd11",
+  "nom": "reducteur_harmonique_csf11_50",
+  "titre": "Réducteur harmonique CSF-11-50-2A-GR (jeu de composants)",
+  "fabricant": "Harmonic Drive",
+  "reference": "CSF-11-50-2A-GR",
+  "type": "réducteur à onde de déformation, jeu de composants à flexspline en gobelet",
+  "demande": "Jeux de composants CSF d'après le catalogue Harmonic Drive (plan des fiches, n° 3 à 6) : LR Mate 200iD J4 (docs/NOMENCLATURES.md)"
+ },
+ "sources": [
+  {
+   "id": "HDC",
+   "titre": "CSG/CSF Component Sets : Operating Principle (p. 3), Lubrication (p. 16, tableaux 016-4 à 016-6), Rating Table (tableaux 038-2, 039-1), Outline Dimensions (fig. 040-1, 040-3 ; tableau 041-1, p. 41), Lubrication (fig. 048-1, 048-2, tableau 048-1, p. 48 ; tableau 049-1, p. 49)",
+   "editeur": "Harmonic Drive LLC",
+   "nature": "fabricant",
+   "pages": "catalogue CSG-CSF Component",
+   "url": "https://www.harmonicdrive.net/_hd/content/documents/CSG-CSF_Component.pdf",
+   "consulte": "2026-12-09"
+  },
+  {
+   "id": "BR",
+   "titre": "Brevet US 7 694 607 B2 (S. Ishikawa, N. Takizawa, 2010), denture « S » : éq. 5 et 6, flexion normale κ = 1 (prolonge le brevet US 4 823 638 A, S. Ishikawa, 1989 : têtes homothétiques de rapport ½)",
+   "editeur": "Harmonic Drive Systems",
+   "nature": "brevet",
+   "url": "https://patents.google.com/patent/US7694607B2",
+   "consulte": "2026-12-09"
+  }
+ ],
+ "cotes": {
+  "taille": {
+   "valeur": 11,
+   "unite": "-",
+   "source": "HDC",
+   "ou": "désignation CSF-11-50-2A-GR : taille 11"
+  },
+  "N": {
+   "valeur": 50,
+   "unite": "-",
+   "deduite": "rapport retenu : 30 pour la taille 20 (celui du modèle de l'atelier), 50 pour les petites tailles (le plus courant aux poignets ; FANUC ne publie pas les rapports du LR Mate)"
+  },
+  "A": {
+   "valeur": 40,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : φA h6, diamètre extérieur de la couronne"
+  },
+  "B": {
+   "valeur": 25.8,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : B, longueur hors tout"
+  },
+  "C1": {
+   "valeur": 14.5,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : C1, de la face A au bout du moyeu de la flexspline"
+  },
+  "C2": {
+   "valeur": 11.3,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : C2, de la face A au bout du moyeu du générateur d'onde"
+  },
+  "D": {
+   "valeur": 2,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : D, saillie du moyeu de la flexspline au-delà de son fond"
+  },
+  "F": {
+   "valeur": 5,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : F, de la face A à la face de la couronne côté générateur"
+  },
+  "H1": {
+   "valeur": 16,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : H1, longueur du générateur d'onde"
+  },
+  "J": {
+   "valeur": 17.8,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : φJ, moyeu de la flexspline"
+  },
+  "K": {
+   "valeur": 6,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : φK H6, alésage du moyeu de la flexspline"
+  },
+  "n_M": {
+   "valeur": 8,
+   "unite": "-",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : L, nombre de trous φM de la couronne"
+  },
+  "M": {
+   "valeur": 2.9,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : φM, trous de fixation de la couronne"
+  },
+  "Q": {
+   "valeur": 35,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : Q, cercle des trous φM"
+  },
+  "M_Nc": {
+   "valeur": 2.5,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : Nc = M2,5, 2 trous taraudés de la couronne (extraction)"
+  },
+  "O": {
+   "valeur": 3,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : O, longueur taraudée des trous Nc depuis la face A"
+  },
+  "U1": {
+   "valeur": 11,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : φU1, moyeu du générateur d'onde"
+  },
+  "V": {
+   "valeur": 5,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : φV H7, alésage standard du générateur d'onde"
+  },
+  "D_a": {
+   "valeur": 30,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : φa, dégagement minimal du logement autour de la flexspline"
+  },
+  "L_b": {
+   "valeur": 14,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : b, profondeur minimale du logement côté flexspline"
+  },
+  "L_c": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 048-1, p. 48, taille 11 : c, dégagement minimal côté générateur d'onde"
+  },
+  "d1": {
+   "valeur": 0.4,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : d1, chanfreins de la couronne"
+  },
+  "d2": {
+   "valeur": 0.3,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : d2, chanfreins de l'alésage du générateur d'onde"
+  },
+  "d3": {
+   "valeur": 0.3,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : d3, chanfreins de l'alésage de la flexspline"
+  },
+  "masse": {
+   "valeur": 0.05,
+   "unite": "kg",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : Mass"
+  },
+  "T_r": {
+   "valeur": 3.5,
+   "unite": "N·m",
+   "source": "HDC",
+   "ou": "tableau 038-2, taille 11, rapport 50 : Rated Torque at 2000 rpm"
+  },
+  "T_rp": {
+   "valeur": 8.3,
+   "unite": "N·m",
+   "source": "HDC",
+   "ou": "tableau 038-2, taille 11, rapport 50 : Limit for Repeated Peak Torque"
+  },
+  "T_av": {
+   "valeur": 5.5,
+   "unite": "N·m",
+   "source": "HDC",
+   "ou": "tableau 038-2, taille 11, rapport 50 : Limit for Average Torque"
+  },
+  "T_mp": {
+   "valeur": 17,
+   "unite": "N·m",
+   "source": "HDC",
+   "ou": "tableau 038-2, taille 11, rapport 50 : Limit for Momentary Peak Torque"
+  },
+  "N_max": {
+   "valeur": 8500,
+   "unite": "tr/min",
+   "source": "HDC",
+   "ou": "tableau 038-2, taille 11, rapport 50 : Maximum Input Speed, graisse"
+  },
+  "N_moy": {
+   "valeur": 3500,
+   "unite": "tr/min",
+   "source": "HDC",
+   "ou": "tableau 038-2, taille 11, rapport 50 : Limit for Average Input Speed, graisse"
+  },
+  "I_in": {
+   "valeur": 1.2e-06,
+   "unite": "kg·m²",
+   "source": "HDC",
+   "ou": "tableau 038-2, taille 11, rapport 50 : Moment of Inertia I (côté entrée)"
+  },
+  "q_gr": {
+   "valeur": 2.9,
+   "unite": "g",
+   "source": "HDC",
+   "ou": "tableau 049-1, p. 49, taille 11 : quantité de graisse, montage horizontal"
+  },
+  "dZ": {
+   "valeur": 2,
+   "unite": "-",
+   "source": "HDC",
+   "ou": "p. 3, « Operating Principle » : la flexspline a deux dents de moins que la couronne"
+  },
+  "Zf": {
+   "expr": "2 * N",
+   "unite": "-",
+   "deduite": "rapport N = Zf / (Zc − Zf) avec Zc − Zf = 2 : Zf = 2 N"
+  },
+  "Zc": {
+   "expr": "Zf + dZ",
+   "unite": "-",
+   "deduite": "deux dents de plus que la flexspline (p. 3)"
+  },
+  "k_e": {
+   "expr": "taille / 20",
+   "unite": "-",
+   "deduite": "facteur de similitude des pièces intérieures non publiées : taille / 20 (modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py))"
+  },
+  "d_p": {
+   "expr": "2.4 * taille",
+   "unite": "mm",
+   "deduite": "diamètre primitif de la flexspline non publié : 48 mm pour la taille 20 (module 0,8 × 60 dents, modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py)) ; la taille Harmonic Drive suit le diamètre primitif, d'où 2,4 × taille"
+  },
+  "m": {
+   "expr": "d_p / Zf",
+   "unite": "mm",
+   "deduite": "module : diamètre primitif / nombre de dents de la flexspline"
+  },
+  "kappa": {
+   "valeur": 1,
+   "unite": "-",
+   "source": "BR",
+   "ou": "éq. 5 et 6 : coefficient de flexion κ = 1 (flexion normale de la denture S)"
+  },
+  "d_f": {
+   "expr": "kappa * m * dZ / 2",
+   "unite": "mm",
+   "deduite": "flexion radiale au grand axe : κ m (Zc − Zf) / 2, fibre neutre ovalisée de κ m n"
+  },
+  "fond": {
+   "valeur": 0.12,
+   "unite": "-",
+   "deduite": "jeu au fond des creux, en modules (modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py) ; non publié)"
+  },
+  "relief": {
+   "valeur": 0.08,
+   "unite": "-",
+   "deduite": "dépouille de tête, en modules : air entre sommets au petit axe (modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py))"
+  },
+  "jeu_d": {
+   "expr": "0.3125 * m",
+   "unite": "mm",
+   "deduite": "amincissement des dents au primitif : 0,25 mm pour le module 0,8 (modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py)), proportionnel au module"
+  },
+  "niv_gr": {
+   "valeur": 0.3,
+   "unite": "-",
+   "deduite": "hauteur de graisse au fond des creux, en modules : « remplir la denture » (fig. 048-2), épaisseur non publiée"
+  },
+  "rp_f": {
+   "expr": "m * Zf / 2",
+   "unite": "mm",
+   "deduite": "rayon primitif de la flexspline"
+  },
+  "rp_c": {
+   "expr": "m * Zc / 2",
+   "unite": "mm",
+   "deduite": "rayon primitif de la couronne"
+  },
+  "r_fs_tete": {
+   "expr": "rp_f + m * (1 - relief)",
+   "unite": "mm",
+   "deduite": "sommet des dents de la flexspline (denture_s.rayons)"
+  },
+  "r_fs_pied": {
+   "expr": "rp_f - m * (1 + fond)",
+   "unite": "mm",
+   "deduite": "fond des creux de la flexspline (denture_s.rayons)"
+  },
+  "r_cs_tete": {
+   "expr": "rp_c - m * (1 - relief)",
+   "unite": "mm",
+   "deduite": "sommet des dents de la couronne (denture_s.rayons)"
+  },
+  "r_cs_pied": {
+   "expr": "rp_c + m * (1 + fond)",
+   "unite": "mm",
+   "deduite": "fond des creux de la couronne (denture_s.rayons)"
+  },
+  "ch_s": {
+   "expr": "0.3 * k_e",
+   "unite": "mm",
+   "deduite": "chanfreins des dentures ; non publié : 0,3 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
+  "ch": {
+   "expr": "0.5 * k_e",
+   "unite": "mm",
+   "deduite": "petits chanfreins des pièces du générateur d'onde ; non publié : 0,5 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
+  "a_nc": {
+   "valeur": 67.5,
+   "unite": "deg",
+   "deduite": "trous Nc entre deux trous φM, au milieu le plus proche de 75° (vue de face de la fig. 040-1)"
+  },
+  "e_rim": {
+   "expr": "0.66 * k_e",
+   "unite": "mm",
+   "deduite": "paroi sous le pied des dents de la flexspline ; non publié : 0,66 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
+  "r_fsi": {
+   "expr": "r_fs_pied - e_rim",
+   "unite": "mm",
+   "deduite": "intérieur de la couronne de dents de la flexspline"
+  },
+  "e_j": {
+   "expr": "0.5 * k_e",
+   "unite": "mm",
+   "deduite": "paroi de la jupe de la flexspline (brevets : ≈ 0,01 D) ; non publié : 0,5 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
+  "r_jo": {
+   "expr": "r_fs_pied - 0.104 * k_e",
+   "unite": "mm",
+   "deduite": "extérieur de la jupe, juste sous le pied des dents (23,0 au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py))"
+  },
+  "r_ji": {
+   "expr": "r_jo - e_j",
+   "unite": "mm",
+   "deduite": "intérieur de la jupe"
+  },
+  "r_ep": {
+   "expr": "r_fs_pied + 0.2 * k_e",
+   "unite": "mm",
+   "deduite": "épaulement au bout de la denture (23,3 au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py))"
+  },
+  "z_ep": {
+   "expr": "E + 0.6 * k_e",
+   "unite": "mm",
+   "deduite": "fin de l'épaulement de la denture"
+  },
+  "R_co": {
+   "expr": "2.5 * k_e",
+   "unite": "mm",
+   "deduite": "congé extérieur entre la jupe et le fond ; non publié : 2,5 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
+  "R_ci": {
+   "expr": "2 * k_e",
+   "unite": "mm",
+   "deduite": "congé intérieur entre la jupe et le fond ; non publié : 2 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
+  "z_fd": {
+   "expr": "C1 - D",
+   "unite": "mm",
+   "deduite": "face extérieure du fond de la flexspline (C1 − D)"
+  },
+  "e_fd": {
+   "expr": "0.6 * k_e",
+   "unite": "mm",
+   "deduite": "épaisseur du fond de la flexspline (brevets : ≈ 0,008 à 0,015 D) ; non publié : 0,6 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
+  "z_fdi": {
+   "expr": "z_fd - e_fd",
+   "unite": "mm",
+   "deduite": "face intérieure du fond"
+  },
+  "z_hi": {
+   "expr": "z_fd - 5 * k_e",
+   "unite": "mm",
+   "deduite": "le moyeu de la flexspline entre dans le gobelet jusqu'à 13,5 (modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py)), à l'échelle"
+  },
+  "z_hb": {
+   "expr": "z_fd - 2.5 * k_e",
+   "unite": "mm",
+   "deduite": "pied du raccord entre le moyeu et le fond"
+  },
+  "z_hc": {
+   "expr": "z_fd - 1.7 * k_e",
+   "unite": "mm",
+   "deduite": "raccord conique du moyeu au fond (le fond s'épaissit vers le moyeu)"
+  },
+  "r_hc": {
+   "expr": "r_hi + 1.2 * k_e",
+   "unite": "mm",
+   "deduite": "raccord conique du moyeu au fond"
+  },
+  "r_fo0": {
+   "expr": "r_jo - R_co",
+   "unite": "mm",
+   "deduite": "centre du congé extérieur"
+  },
+  "z_fo0": {
+   "expr": "z_fd - R_co",
+   "unite": "mm",
+   "deduite": "centre du congé extérieur"
+  },
+  "r_fi0": {
+   "expr": "r_ji - R_ci",
+   "unite": "mm",
+   "deduite": "centre du congé intérieur"
+  },
+  "z_fi0": {
+   "expr": "z_fdi - R_ci",
+   "unite": "mm",
+   "deduite": "centre du congé intérieur"
+  },
+  "z_cone": {
+   "expr": "z_fd - 0.5 * k_e",
+   "unite": "mm",
+   "deduite": "la flexion de la jupe s'annule au fond (meca.js : MECA.hd.cone)"
+  },
+  "r_c0": {
+   "expr": "J / 2 + 0.5 * k_e",
+   "unite": "mm",
+   "deduite": "le moyeu, rigide, ne reçoit rien de la flexion"
+  },
+  "r_c1": {
+   "expr": "J / 2 + 3.5 * k_e",
+   "unite": "mm",
+   "deduite": "au-delà, le fond suit la jupe"
+  },
+  "rn_dents": {
+   "expr": "(r_fsi + r_fs_pied) / 2",
+   "unite": "mm",
+   "deduite": "fibre neutre de la couronne de dents (anneau inextensible)"
+  },
+  "rn_jupe": {
+   "expr": "(r_jo + r_ji) / 2",
+   "unite": "mm",
+   "deduite": "fibre neutre de la jupe"
+  },
+  "z_fs0": {
+   "expr": "G - F",
+   "unite": "mm",
+   "deduite": "bout ouvert de la flexspline : G en retrait de la face de la couronne"
+  },
+  "L_rs": {
+   "expr": "7.6 * k_e",
+   "unite": "mm",
+   "deduite": "largeur du roulement souple et de la came, sous la denture ; non publié : 7,6 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
+  "z_b0": {
+   "expr": "z_fs0 + 0.6 * k_e",
+   "unite": "mm",
+   "deduite": "face du roulement souple côté entrée, en retrait du bout de la flexspline"
+  },
+  "z_b1": {
+   "expr": "z_b0 + L_rs",
+   "unite": "mm",
+   "deduite": "face du roulement souple côté sortie"
+  },
+  "ZB": {
+   "expr": "(z_b0 + z_b1) / 2",
+   "unite": "mm",
+   "deduite": "plan des billes du roulement souple"
+  },
+  "RB": {
+   "expr": "r_fsi - 2.6 * k_e",
+   "unite": "mm",
+   "deduite": "cercle des billes (19,84 au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py))"
+  },
+  "Dw": {
+   "expr": "4 * k_e",
+   "unite": "mm",
+   "deduite": "billes du roulement souple ; non publié : 4 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
+  "nb": {
+   "valeur": 24,
+   "unite": "-",
+   "deduite": "nombre de billes du roulement souple (modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py) ; non publié)"
+  },
+  "j_gb": {
+   "expr": "0.08 * k_e",
+   "unite": "mm",
+   "deduite": "jeu des billes dans leurs gorges ; non publié : 0,08 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
+  "r_g": {
+   "expr": "Dw / 2 + j_gb",
+   "unite": "mm",
+   "deduite": "rayon des gorges"
+  },
+  "a_g": {
+   "expr": "degrees(acos(1.5 * k_e / r_g))",
+   "unite": "deg",
+   "deduite": "bord des gorges, là où elles coupent les bagues (épaulement de 1,5 k)"
+  },
+  "r_be_i": {
+   "expr": "RB + 1.5 * k_e",
+   "unite": "mm",
+   "deduite": "intérieur de la bague extérieure mince du roulement souple"
+  },
+  "rn_be": {
+   "expr": "(r_be_i + r_fsi) / 2",
+   "unite": "mm",
+   "deduite": "fibre neutre de la bague extérieure, frettée dans la flexspline"
+  },
+  "r_bi_o": {
+   "expr": "RB - 1.5 * k_e",
+   "unite": "mm",
+   "deduite": "extérieur de la bague intérieure du roulement souple"
+  },
+  "r_bi_i": {
+   "expr": "RB - 2.6 * k_e",
+   "unite": "mm",
+   "deduite": "intérieur de la bague intérieure = profil de la came"
+  },
+  "r_cg0": {
+   "expr": "RB - 1.24 * k_e",
+   "unite": "mm",
+   "deduite": "peigne : rayon intérieur"
+  },
+  "r_cg1": {
+   "expr": "RB + 1.26 * k_e",
+   "unite": "mm",
+   "deduite": "peigne : rayon extérieur"
+  },
+  "rn_cage": {
+   "expr": "(r_cg0 + r_cg1) / 2",
+   "unite": "mm",
+   "deduite": "le peigne suit les billes : fibre neutre au cercle des billes"
+  },
+  "e_cg": {
+   "expr": "0.7 * k_e",
+   "unite": "mm",
+   "deduite": "épaisseur de l'anneau du peigne ; non publié : 0,7 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
+  "z_cg0": {
+   "expr": "ZB + 3 * k_e",
+   "unite": "mm",
+   "deduite": "anneau du peigne, côté sortie des billes (fig. 040-3 : séparateur (1))"
+  },
+  "w_dg": {
+   "expr": "0.5 * k_e",
+   "unite": "mm",
+   "deduite": "demi-largeur des doigts du peigne ; non publié : 0,5 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
+  "x_dg0": {
+   "expr": "RB - 1.14 * k_e",
+   "unite": "mm",
+   "deduite": "doigts du peigne : rayon intérieur"
+  },
+  "x_dg1": {
+   "expr": "RB + 1.16 * k_e",
+   "unite": "mm",
+   "deduite": "doigts du peigne : rayon extérieur"
+  },
+  "z_dg0": {
+   "expr": "ZB - 2 * k_e",
+   "unite": "mm",
+   "deduite": "bout des doigts, au niveau du bas des billes"
+  },
+  "z_ga": {
+   "expr": "ZB - 2.6 * k_e",
+   "unite": "mm",
+   "deduite": "amas de graisse entre les billes, sous le bout des doigts"
+  },
+  "r_ga": {
+   "expr": "1 * k_e",
+   "unite": "mm",
+   "deduite": "amas de graisse entre deux billes (fig. 048-2 : « pack with grease ») ; non publié : 1 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
+  "ga_r": {
+   "valeur": 1.05,
+   "unite": "-",
+   "deduite": "amas aplati : rayon relatif radial"
+  },
+  "ga_t": {
+   "valeur": 0.8,
+   "unite": "-",
+   "deduite": "amas aplati : rayon relatif tangentiel"
+  },
+  "ga_z": {
+   "valeur": 0.55,
+   "unite": "-",
+   "deduite": "amas aplati : rayon relatif axial"
+  },
+  "r_pl_i": {
+   "expr": "U1 / 2 + 0.5 * k_e",
+   "unite": "mm",
+   "deduite": "alésage de la came : jeu radial de l'accouplement d'Oldham autour du moyeu"
+  },
+  "r_rc": {
+   "expr": "r_bi_i - 3.74 * k_e",
+   "unite": "mm",
+   "deduite": "la came ovale ne s'ovalise qu'au-delà de ce rayon (pièce rigide)"
+  },
+  "x_fe0": {
+   "expr": "r_pl_i + 0.6 * k_e",
+   "unite": "mm",
+   "deduite": "rainures de la came pour les tenons du croisillon"
+  },
+  "x_fe1": {
+   "expr": "r_pl_i + 4.6 * k_e",
+   "unite": "mm",
+   "deduite": "rainures de la came"
+  },
+  "y_fe": {
+   "expr": "2.1 * k_e",
+   "unite": "mm",
+   "deduite": "demi-largeur des rainures de la came ; non publié : 2,1 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
+  "z_fe0": {
+   "expr": "z_b1 - 2.1 * k_e",
+   "unite": "mm",
+   "deduite": "fond des rainures de la came"
+  },
+  "z_o0": {
+   "expr": "z_b1 + 0.2 * k_e",
+   "unite": "mm",
+   "deduite": "croisillon d'Oldham : face côté came"
+  },
+  "z_o1": {
+   "expr": "z_o0 + 3.9 * k_e",
+   "unite": "mm",
+   "deduite": "croisillon d'Oldham : face côté moyeu"
+  },
+  "r_o": {
+   "expr": "r_bi_i - 0.3 * k_e",
+   "unite": "mm",
+   "deduite": "croisillon et collerette du moyeu : presque jusqu'au bord de la came (fig. 040-3, pièces (4) et (7))"
+  },
+  "x_to0": {
+   "expr": "r_pl_i + 0.8 * k_e",
+   "unite": "mm",
+   "deduite": "tenons du croisillon (dans les rainures de la came)"
+  },
+  "x_to1": {
+   "expr": "r_pl_i + 4.4 * k_e",
+   "unite": "mm",
+   "deduite": "tenons du croisillon"
+  },
+  "y_to": {
+   "expr": "1.9 * k_e",
+   "unite": "mm",
+   "deduite": "demi-largeur des tenons du croisillon ; non publié : 1,9 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
+  "z_to0": {
+   "expr": "z_b1 - 1.9 * k_e",
+   "unite": "mm",
+   "deduite": "bout des tenons du croisillon"
+  },
+  "x_rm": {
+   "expr": "2.2 * k_e",
+   "unite": "mm",
+   "deduite": "demi-largeur des rainures du croisillon (tenons du moyeu) ; non publié : 2,2 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
+  "y_rm0": {
+   "expr": "U1 / 2 - 0.1 * k_e",
+   "unite": "mm",
+   "deduite": "rainures du croisillon"
+  },
+  "y_rm1": {
+   "expr": "U1 / 2 + 3.3 * k_e",
+   "unite": "mm",
+   "deduite": "rainures du croisillon"
+  },
+  "x_tm": {
+   "expr": "2 * k_e",
+   "unite": "mm",
+   "deduite": "demi-largeur des tenons du moyeu ; non publié : 2 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
+  "y_tm0": {
+   "expr": "U1 / 2 - 0.3 * k_e",
+   "unite": "mm",
+   "deduite": "tenons du moyeu"
+  },
+  "y_tm1": {
+   "expr": "U1 / 2 + 2.9 * k_e",
+   "unite": "mm",
+   "deduite": "tenons du moyeu"
+  },
+  "z_tm0": {
+   "expr": "z_b1 + 0.6 * k_e",
+   "unite": "mm",
+   "deduite": "bout des tenons du moyeu, dans le croisillon"
+  },
+  "z_fl0": {
+   "expr": "z_o1 + 0.2 * k_e",
+   "unite": "mm",
+   "deduite": "collerette du moyeu, derrière le croisillon"
+  },
+  "z_top": {
+   "expr": "H1 - C2",
+   "unite": "mm",
+   "deduite": "bout du moyeu côté flexspline : H1 depuis son bout côté entrée (C2)"
+  },
+  "t_fl": {
+   "expr": "z_top - z_fl0",
+   "unite": "mm",
+   "deduite": "épaisseur de la collerette du moyeu"
+  },
+  "r_gc": {
+   "expr": "U1 / 2 - 0.4 * k_e",
+   "unite": "mm",
+   "deduite": "gorge du circlip sur le moyeu"
+  },
+  "z_gc0": {
+   "expr": "z_b0 - 1.35 * k_e",
+   "unite": "mm",
+   "deduite": "gorge du circlip"
+  },
+  "z_gc1": {
+   "expr": "z_b0 - 0.6 * k_e",
+   "unite": "mm",
+   "deduite": "gorge du circlip"
+  },
+  "r_rd0": {
+   "expr": "U1 / 2 + 0.1 * k_e",
+   "unite": "mm",
+   "deduite": "rondelle de frottement (5)"
+  },
+  "r_rd1": {
+   "expr": "U1 / 2 + 3.3 * k_e",
+   "unite": "mm",
+   "deduite": "rondelle de frottement (5)"
+  },
+  "z_rd0": {
+   "expr": "z_b0 - 0.6 * k_e",
+   "unite": "mm",
+   "deduite": "rondelle de frottement contre la came"
+  },
+  "z_rd1": {
+   "expr": "z_b0 - 0.05 * k_e",
+   "unite": "mm",
+   "deduite": "rondelle de frottement"
+  },
+  "r_cl0": {
+   "expr": "U1 / 2 - 0.35 * k_e",
+   "unite": "mm",
+   "deduite": "circlip (6) : rayon intérieur, dans la gorge"
+  },
+  "r_cl1": {
+   "expr": "U1 / 2 + 1.9 * k_e",
+   "unite": "mm",
+   "deduite": "circlip : rayon extérieur"
+  },
+  "z_cl0": {
+   "expr": "z_b0 - 1.3 * k_e",
+   "unite": "mm",
+   "deduite": "circlip : face côté entrée"
+  },
+  "z_cl1": {
+   "expr": "z_b0 - 0.65 * k_e",
+   "unite": "mm",
+   "deduite": "circlip : face contre la rondelle"
+  },
+  "a_cl": {
+   "valeur": 18,
+   "unite": "deg",
+   "deduite": "demi-ouverture du circlip (anneau ouvert de DIN 471)"
+  },
+  "a_or": {
+   "valeur": 22,
+   "unite": "deg",
+   "deduite": "oreilles du circlip, de part et d'autre de l'ouverture"
+  },
+  "r_or": {
+   "expr": "U1 / 2 + 2.25 * k_e",
+   "unite": "mm",
+   "deduite": "oreilles du circlip"
+  },
+  "R_or": {
+   "expr": "1.25 * k_e",
+   "unite": "mm",
+   "deduite": "oreilles du circlip ; non publié : 1,25 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
+  "R_ot": {
+   "expr": "0.55 * k_e",
+   "unite": "mm",
+   "deduite": "trous des oreilles (pince à circlips) ; non publié : 0,55 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
+  "rho_acier": {
+   "valeur": 7.85,
+   "unite": "g/cm³",
+   "deduite": "masse volumique de l'acier (couronne, flexspline, générateur d'onde)"
+  },
+  "rho_pa": {
+   "valeur": 1.14,
+   "unite": "g/cm³",
+   "deduite": "masse volumique du polyamide 66 du peigne"
+  },
+  "rho_gr": {
+   "valeur": 0.9,
+   "unite": "g/cm³",
+   "deduite": "masse volumique d'une graisse au savon de lithium"
+  },
+  "J_calc": {
+   "expr": "rho_acier * 1e-12 * (pi / 2 * (L_rs * (r_bi_i ** 4 - r_pl_i ** 4) + L_rs * (r_bi_o ** 4 - r_bi_i ** 4) + H1 * ((U1 / 2) ** 4 - (V / 2) ** 4) + t_fl * (r_o ** 4 - (U1 / 2) ** 4) + (z_o1 - z_o0) * (r_o ** 4 - r_pl_i ** 4)) + nb * pi / 6 * Dw ** 3 * RB ** 2 * (0.5 * (1 - Dw / (2 * RB))) ** 2)",
+   "unite": "kg·m²",
+   "deduite": "inertie recalculée du générateur d'onde : came, bague intérieure, moyeu, collerette, croisillon (anneaux d'acier) et billes, qui tournent avec le peigne à 0,5 (1 − Dw / 2RB) fois la vitesse de la came"
+  },
+  "E": {
+   "valeur": 2,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : E, saillie du centrage φI au-delà de la face A"
+  },
+  "I": {
+   "valeur": 31,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : φI h6, centrage de la couronne (rapports > 30)"
+  },
+  "Y": {
+   "valeur": 0.2,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : Y, chanfrein du centrage φI"
+  },
+  "G": {
+   "valeur": 0.1,
+   "unite": "mm",
+   "deduite": "G non publié pour cette taille (« — ») : 0,1 comme le CSF-20"
+  },
+  "P_Nc": {
+   "valeur": 2.9,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : φP, lamage des trous Nc côté générateur d'onde"
+  },
+  "n_S": {
+   "valeur": 6,
+   "unite": "-",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : R, nombre de trous φS du moyeu de la flexspline"
+  },
+  "S": {
+   "valeur": 3.4,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : φS, trous du moyeu de la flexspline"
+  },
+  "T1": {
+   "valeur": 12,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : T1, cercle des trous φS"
+  },
+  "r_hi": {
+   "expr": "max(J / 2 - k_e, T1 / 2 + S / 2 + 0.6 * k_e)",
+   "unite": "mm",
+   "deduite": "moyeu de la flexspline dans le gobelet : autour des trous φS, au plus J/2 − k (15 au modèle CSF-20)"
+  },
+  "e_vp": {
+   "valeur": 3,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : e, des vis de pression au bout du moyeu du générateur d'onde"
+  },
+  "M_vp": {
+   "valeur": 3,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : f = M3 × 4, 2 vis de pression (pas de clavette : « No key on WG hub for sizes 8, 11, 14 and 17 », fig. 040-1)"
+  }
+ },
+ "coherence": [
+  {
+   "titre": "Longueur hors tout B = C1 + C2 (tableau 041-1)",
+   "a": "C1 + C2",
+   "b": "B",
+   "tol": 0.001
+  },
+  {
+   "titre": "Rapport : Zf / (Zc − Zf) = N",
+   "a": "Zf / (Zc - Zf)",
+   "b": "N",
+   "tol": 1e-06
+  },
+  {
+   "titre": "Inertie recalculée du générateur d'onde contre Moment of Inertia du catalogue",
+   "a": "J_calc",
+   "b": "I_in",
+   "tol": 0.3,
+   "relative": true
+  },
+  {
+   "titre": "La flexspline ovalisée reste dans le dégagement minimal φa du logement",
+   "a": "r_ep + d_f",
+   "b": "D_a / 2",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "La jupe ovalisée passe sous les sommets des dents de la couronne",
+   "a": "r_jo + d_f",
+   "b": "r_cs_tete",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Les trous φM de la couronne laissent de la matière au-dessus de la denture",
+   "a": "Q / 2 - M / 2",
+   "b": "r_cs_pied",
+   "tol": 0,
+   "comparaison": "superieur"
+  },
+  {
+   "titre": "Le fond de la flexspline tient dans la profondeur b du logement (tableau 041-1)",
+   "a": "z_fd",
+   "b": "L_b",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Les trous Nc sont taraudés sur O, dans la largeur F de la couronne",
+   "a": "O",
+   "b": "F",
+   "tol": 0.001,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Le générateur d'onde reste sous le moyeu de la flexspline",
+   "a": "z_top",
+   "b": "z_hi",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Le roulement souple est sous la denture de la flexspline",
+   "a": "z_b1",
+   "b": "E",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "La collerette du moyeu a de l'épaisseur derrière le croisillon",
+   "a": "t_fl",
+   "b": 0,
+   "tol": 0,
+   "comparaison": "superieur"
+  },
+  {
+   "titre": "Les billes ne se touchent pas",
+   "a": "nb * Dw",
+   "b": "2 * pi * RB - nb * 2 * w_dg",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Le circlip dépasse moins de c au-delà de la couronne (dégagement du logement, tableau 048-1)",
+   "a": "-F - z_cl0",
+   "b": "L_c",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Les trous φS restent dans le moyeu de la flexspline",
+   "a": "T1 / 2 - S / 2",
+   "b": "K / 2",
+   "tol": 0,
+   "comparaison": "superieur"
+  }
+ ],
+ "groupes": [
+  {
+   "nom": "hd",
+   "parent": null,
+   "role": "réducteur harmonique CSF-11-50-2A-GR"
+  },
+  {
+   "nom": "hd_couronne",
+   "parent": "hd",
+   "role": "couronne rigide (circular spline) : fixe, vissée au bras"
+  },
+  {
+   "nom": "hd_flexspline",
+   "parent": "hd",
+   "role": "flexspline : sortie, tourne de −1/N du générateur d’onde"
+  },
+  {
+   "nom": "hd_generateur_onde",
+   "parent": "hd",
+   "role": "générateur d’onde : entrée (arbre moteur)"
+  }
+ ],
+ "pieces": [
+  {
+   "nom": "couronne_dentee",
+   "groupe": "hd_couronne",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "acier allié trempé (matière des trois pièces non publiée dans le catalogue)"
+   },
+   "role": "couronne rigide : {Zc} dents intérieures, φ{A} × {F + E}, vissée au bras par {n_M} vis dans les trous φ{M} (fixe)",
+   "animation": "fixe",
+   "eclate": [
+    0
+   ],
+   "fiche": "hd_couronne",
+   "carter": true,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "cercle": {
+         "r": "A / 2"
+        }
+       },
+       {
+        "denture_s": {
+         "N": "Zc",
+         "m": "m",
+         "cote": "int",
+         "jeu": "jeu_d",
+         "fond": "fond",
+         "relief": "relief"
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "-F",
+        "chanfrein_radial": {
+         "c": "ch_s",
+         "rin": "r_cs_tete",
+         "rout": "r_cs_pied",
+         "vers_axe": false
+        }
+       },
+       {
+        "z": "-F + ch_s"
+       },
+       {
+        "z": "E - ch_s"
+       },
+       {
+        "z": "E",
+        "chanfrein_radial": {
+         "c": "ch_s",
+         "rin": "r_cs_tete",
+         "rout": "r_cs_pied",
+         "vers_axe": false
+        }
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "revolution": {
+        "profil": [
+         [
+          "I / 2",
+          0
+         ],
+         [
+          "A / 2 - d1",
+          0
+         ],
+         [
+          "A / 2 + 1",
+          "-d1 - 1"
+         ],
+         [
+          "A / 2 + 2",
+          "-d1 - 1"
+         ],
+         [
+          "A / 2 + 2",
+          "E + 1"
+         ],
+         [
+          "I / 2 - Y - 1",
+          "E + 1"
+         ],
+         [
+          "I / 2",
+          "E - Y"
+         ]
+        ]
+       }
+      },
+      {
+       "revolution": {
+        "profil": [
+         [
+          "A / 2 - d1",
+          "-F"
+         ],
+         [
+          "A / 2 + 1",
+          "-F + d1 + 1"
+         ],
+         [
+          "A / 2 + 2",
+          "-F + d1 + 1"
+         ],
+         [
+          "A / 2 + 2",
+          "-F - 1"
+         ],
+         [
+          "A / 2 - d1",
+          "-F - 1"
+         ]
+        ]
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "M",
+          "z": [
+           "-F",
+           0
+          ]
+         }
+        },
+        "nombre": "n_M",
+        "rayon": "Q / 2",
+        "tourner": false
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "taraudage": {
+          "M": "M_Nc",
+          "z": [
+           "-F",
+           0
+          ]
+         }
+        },
+        "nombre": 2,
+        "rayon": "Q / 2",
+        "depart": "a_nc",
+        "pas": 180,
+        "tourner": false
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "P_Nc",
+          "z": [
+           "-F",
+           "-O"
+          ],
+          "fond": "conique_haut"
+         }
+        },
+        "nombre": 2,
+        "rayon": "Q / 2",
+        "depart": "a_nc",
+        "pas": 180,
+        "tourner": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "graisse_couronne",
+   "groupe": "hd_couronne",
+   "matiere": "graisse",
+   "matiere_source": {
+    "source": "HDC",
+    "ou": "fig. 048-2, p. 48 : « Fill toothbed with grease » ; Harmonic Grease SK-2, graisse standard (tableau 016-6 (rapports 50 et plus)), « Green » (tableau 016-4)"
+   },
+   "role": "graisse SK-2 au fond des creux de la couronne (« remplir la denture », fig. 048-2)",
+   "animation": "fixe",
+   "eclate": [
+    0
+   ],
+   "fiche": "hd_graisse",
+   "construction": [
+    {
+     "graisse_denture": {
+      "N": "Zc",
+      "m": "m",
+      "cote": "int",
+      "niveau": "niv_gr",
+      "z": [
+       "-F + ch_s",
+       "E - ch_s"
+      ],
+      "jeu": "jeu_d",
+      "fond": "fond"
+     }
+    }
+   ]
+  },
+  {
+   "nom": "flexspline_dents",
+   "groupe": "hd_flexspline",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "acier allié trempé (matière des trois pièces non publiée dans le catalogue)"
+   },
+   "role": "flexspline : {Zf} dents de module {m}, en prise aux deux bouts du grand axe de l’ellipse",
+   "animation": "flex",
+   "eclate": [
+    3.4
+   ],
+   "fiche": "hd_flexspline",
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "denture_s": {
+         "N": "Zf",
+         "m": "m",
+         "cote": "ext",
+         "jeu": "jeu_d",
+         "fond": "fond",
+         "relief": "relief"
+        }
+       },
+       {
+        "cercle": {
+         "r": "r_fsi"
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_fs0",
+        "chanfrein_radial": {
+         "c": "ch_s",
+         "rin": "r_fs_pied",
+         "rout": "r_fs_tete",
+         "vers_axe": true
+        }
+       },
+       {
+        "z": "z_fs0 + ch_s"
+       },
+       {
+        "z": "E - ch_s"
+       },
+       {
+        "z": "E",
+        "chanfrein_radial": {
+         "c": "ch_s",
+         "rin": "r_fs_pied",
+         "rout": "r_fs_tete",
+         "vers_axe": true
+        }
+       }
+      ]
+     }
+    },
+    {
+     "deformer": {
+      "d": "d_f",
+      "rn": "rn_dents"
+     }
+    }
+   ]
+  },
+  {
+   "nom": "flexspline_graisse",
+   "groupe": "hd_flexspline",
+   "matiere": "graisse",
+   "matiere_source": {
+    "source": "HDC",
+    "ou": "fig. 048-2, p. 48 : « Fill toothbed with grease » ; Harmonic Grease SK-2, graisse standard (tableau 016-6 (rapports 50 et plus)), « Green » (tableau 016-4)"
+   },
+   "role": "graisse SK-2 au fond des creux de la flexspline (« remplir la denture », fig. 048-2)",
+   "animation": "flex",
+   "eclate": [
+    3.4
+   ],
+   "fiche": "hd_graisse",
+   "construction": [
+    {
+     "graisse_denture": {
+      "N": "Zf",
+      "m": "m",
+      "cote": "ext",
+      "niveau": "niv_gr",
+      "z": [
+       "z_fs0 + ch_s",
+       "E - ch_s"
+      ],
+      "jeu": "jeu_d",
+      "fond": "fond"
+     }
+    },
+    {
+     "deformer": {
+      "d": "d_f",
+      "rn": "rn_dents"
+     }
+    }
+   ]
+  },
+  {
+   "nom": "flexspline_jupe",
+   "groupe": "hd_flexspline",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "acier allié trempé (matière des trois pièces non publiée dans le catalogue)"
+   },
+   "role": "flexspline : jupe mince et fond, qui se déforment (conicité) ; moyeu de sortie φ{J}, {n_S} trous φ{S}",
+   "animation": "cone",
+   "eclate": [
+    3.4
+   ],
+   "fiche": "hd_flexspline",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_fsi",
+        "E"
+       ],
+       [
+        "r_ep",
+        "E"
+       ],
+       [
+        "r_jo",
+        "z_ep"
+       ],
+       {
+        "arc": {
+         "centre": [
+          "r_fo0",
+          "z_fo0"
+         ],
+         "rayon": "R_co",
+         "de": 0,
+         "a": 90
+        }
+       },
+       [
+        "J / 2 + ch_s",
+        "z_fd"
+       ],
+       [
+        "J / 2",
+        "z_fd + ch_s"
+       ],
+       [
+        "J / 2",
+        "C1",
+        {
+         "chanfrein": "d3"
+        }
+       ],
+       [
+        "K / 2",
+        "C1",
+        {
+         "chanfrein": "d3"
+        }
+       ],
+       [
+        "K / 2",
+        "z_hi",
+        {
+         "chanfrein": "d3"
+        }
+       ],
+       [
+        "r_hi",
+        "z_hi",
+        {
+         "chanfrein": "ch_s"
+        }
+       ],
+       [
+        "r_hi",
+        "z_hb"
+       ],
+       [
+        "r_hc",
+        "z_hc"
+       ],
+       {
+        "arc": {
+         "centre": [
+          "r_fi0",
+          "z_fi0"
+         ],
+         "rayon": "R_ci",
+         "de": 90,
+         "a": 0
+        }
+       },
+       [
+        "r_ji",
+        "z_ep"
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "S",
+          "z": [
+           "z_hi - 1",
+           "C1 + 1"
+          ]
+         }
+        },
+        "nombre": "n_S",
+        "rayon": "T1 / 2",
+        "tourner": false
+       }
+      }
+     ]
+    },
+    {
+     "deformer": {
+      "d": "d_f",
+      "poids_z": [
+       "E",
+       "z_cone"
+      ],
+      "rmin": "r_c0",
+      "rmax": "r_c1",
+      "rn": "rn_jupe"
+     }
+    }
+   ]
+  },
+  {
+   "nom": "roulement_souple_bague_ext",
+   "groupe": "hd_generateur_onde",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "acier à roulement rectifié (roulement souple du générateur d'onde, fig. 040-3 (2))"
+   },
+   "role": "roulement souple : bague extérieure mince, frettée dans la flexspline (prend l’ellipse, tourne avec la flexspline)",
+   "animation": "ring",
+   "eclate": [
+    -2.2
+   ],
+   "fiche": "hd_roulement_souple",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_be_i",
+        "z_b0",
+        {
+         "chanfrein": "ch_s"
+        }
+       ],
+       [
+        "r_fsi",
+        "z_b0",
+        {
+         "chanfrein": "ch_s"
+        }
+       ],
+       [
+        "r_fsi",
+        "z_b1",
+        {
+         "chanfrein": "ch_s"
+        }
+       ],
+       [
+        "r_be_i",
+        "z_b1",
+        {
+         "chanfrein": "ch_s"
+        }
+       ],
+       {
+        "arc": {
+         "centre": [
+          "RB",
+          "ZB"
+         ],
+         "rayon": "r_g",
+         "de": "a_g",
+         "a": "-a_g"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "deformer": {
+      "d": "d_f",
+      "rn": "rn_be"
+     }
+    }
+   ]
+  },
+  {
+   "nom": "roulement_souple_bague_int",
+   "groupe": "hd_generateur_onde",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "acier à roulement rectifié (roulement souple du générateur d'onde, fig. 040-3 (2))"
+   },
+   "role": "roulement souple : bague intérieure mince, frettée sur la came (tourne avec l’entrée)",
+   "animation": "fixe",
+   "eclate": [
+    -2.2
+   ],
+   "fiche": "hd_roulement_souple",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_bi_i",
+        "z_b0",
+        {
+         "chanfrein": "ch_s"
+        }
+       ],
+       [
+        "r_bi_o",
+        "z_b0",
+        {
+         "chanfrein": "ch_s"
+        }
+       ],
+       {
+        "arc": {
+         "centre": [
+          "RB",
+          "ZB"
+         ],
+         "rayon": "r_g",
+         "de": "180 + a_g",
+         "a": "180 - a_g"
+        }
+       },
+       [
+        "r_bi_o",
+        "z_b1",
+        {
+         "chanfrein": "ch_s"
+        }
+       ],
+       [
+        "r_bi_i",
+        "z_b1",
+        {
+         "chanfrein": "ch_s"
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "deformer": {
+      "d": "d_f"
+     }
+    }
+   ]
+  },
+  {
+   "nom": "roulement_souple_billes",
+   "groupe": "hd_generateur_onde",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "acier à roulement rectifié (roulement souple du générateur d'onde, fig. 040-3 (2))"
+   },
+   "role": "roulement souple : {nb} billes φ{Dw} (avec le peigne, elles tournent à un peu moins de la moitié de la vitesse de la came)",
+   "animation": "balls",
+   "eclate": [
+    -2.2
+   ],
+   "fiche": "hd_roulement_souple",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "sphere": {
+        "r": "Dw / 2"
+       }
+      },
+      "nombre": "nb",
+      "rayon": "RB",
+      "z": "ZB",
+      "onde": {
+       "d": "d_f",
+       "rn": "RB"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "nom": "roulement_souple_cage",
+   "groupe": "hd_generateur_onde",
+   "matiere": "polyamide",
+   "matiere_source": {
+    "deduite": "séparateur de billes en peigne (fig. 040-3 (1)) : polyamide, matière non publiée"
+   },
+   "role": "séparateur de billes en peigne (côté sortie des billes)",
+   "animation": "cage",
+   "eclate": [
+    -1.9
+   ],
+   "fiche": "hd_cage",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_cg0",
+        "z_cg0"
+       ],
+       [
+        "r_cg1",
+        "z_cg0"
+       ],
+       [
+        "r_cg1",
+        "z_cg0 + e_cg"
+       ],
+       [
+        "r_cg0",
+        "z_cg0 + e_cg"
+       ]
+      ]
+     }
+    },
+    {
+     "unir": [
+      {
+       "motif": {
+        "forme": {
+         "boite": {
+          "x": [
+           "x_dg0",
+           "x_dg1"
+          ],
+          "y": [
+           "-w_dg",
+           "w_dg"
+          ],
+          "z": [
+           "z_dg0",
+           "z_cg0 + e_cg / 2"
+          ]
+         }
+        },
+        "nombre": "nb",
+        "depart": "180 / nb"
+       }
+      }
+     ]
+    },
+    {
+     "deformer": {
+      "d": "d_f",
+      "rn": "rn_cage"
+     }
+    }
+   ]
+  },
+  {
+   "nom": "roulement_souple_cage_graisse",
+   "groupe": "hd_generateur_onde",
+   "matiere": "graisse",
+   "matiere_source": {
+    "source": "HDC",
+    "ou": "fig. 048-2, p. 48 : « Pack with grease while slowly rotating bearing » (SK-2)"
+   },
+   "role": "graisse SK-2 bourrée entre les billes du roulement souple (fig. 048-2)",
+   "animation": "cage",
+   "eclate": [
+    -2.2
+   ],
+   "fiche": "hd_graisse",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "transformer": {
+        "forme": {
+         "sphere": {
+          "r": "r_ga"
+         }
+        },
+        "echelle": [
+         "ga_r",
+         "ga_t",
+         "ga_z"
+        ]
+       }
+      },
+      "nombre": "nb",
+      "rayon": "RB",
+      "z": "z_ga",
+      "depart": "180 / nb"
+     }
+    },
+    {
+     "deformer": {
+      "d": "d_f",
+      "rn": "rn_cage"
+     }
+    }
+   ]
+  },
+  {
+   "nom": "came_elliptique",
+   "groupe": "hd_generateur_onde",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "acier allié trempé (matière des trois pièces non publiée dans le catalogue)"
+   },
+   "role": "came elliptique (plug, fig. 040-3 (3)) : ovalise le roulement souple ; deux rainures pour le croisillon d’Oldham",
+   "animation": "fixe",
+   "eclate": [
+    -2.6
+   ],
+   "fiche": "hd_came",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_pl_i",
+        "z_b0",
+        {
+         "chanfrein": "ch_s"
+        }
+       ],
+       [
+        "r_bi_i",
+        "z_b0",
+        {
+         "chanfrein": "ch_s"
+        }
+       ],
+       [
+        "r_bi_i",
+        "z_b1",
+        {
+         "chanfrein": "ch_s"
+        }
+       ],
+       [
+        "r_pl_i",
+        "z_b1",
+        {
+         "chanfrein": "ch_s"
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "boite": {
+        "x": [
+         "x_fe0",
+         "x_fe1"
+        ],
+        "y": [
+         "-y_fe",
+         "y_fe"
+        ],
+        "z": [
+         "z_fe0",
+         "z_b1 + 1"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-x_fe1",
+         "-x_fe0"
+        ],
+        "y": [
+         "-y_fe",
+         "y_fe"
+        ],
+        "z": [
+         "z_fe0",
+         "z_b1 + 1"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "deformer": {
+      "d": "d_f",
+      "rmin": "r_rc",
+      "rmax": "r_bi_i"
+     }
+    }
+   ]
+  },
+  {
+   "nom": "oldham",
+   "groupe": "hd_generateur_onde",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "croisillon (insert, fig. 040-3 (4)) en acier : matière non publiée ; l'inertie publiée du générateur d'onde demande des pièces d'acier"
+   },
+   "role": "accouplement d’Oldham : croisillon (insert) entre le moyeu et la came, rattrape le défaut d’alignement",
+   "animation": "fixe",
+   "eclate": [
+    -1.5
+   ],
+   "fiche": "hd_oldham",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_pl_i",
+        "z_o0",
+        {
+         "chanfrein": "ch_s"
+        }
+       ],
+       [
+        "r_o",
+        "z_o0",
+        {
+         "chanfrein": "ch_s"
+        }
+       ],
+       [
+        "r_o",
+        "z_o1",
+        {
+         "chanfrein": "ch_s"
+        }
+       ],
+       [
+        "r_pl_i",
+        "z_o1",
+        {
+         "chanfrein": "ch_s"
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "unir": [
+      {
+       "boite": {
+        "x": [
+         "x_to0",
+         "x_to1"
+        ],
+        "y": [
+         "-y_to",
+         "y_to"
+        ],
+        "z": [
+         "z_to0",
+         "z_o0 + ch"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-x_to1",
+         "-x_to0"
+        ],
+        "y": [
+         "-y_to",
+         "y_to"
+        ],
+        "z": [
+         "z_to0",
+         "z_o0 + ch"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "boite": {
+        "x": [
+         "-x_rm",
+         "x_rm"
+        ],
+        "y": [
+         "y_rm0",
+         "y_rm1"
+        ],
+        "z": [
+         "z_o0 - 1",
+         "z_o1 + 1"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-x_rm",
+         "x_rm"
+        ],
+        "y": [
+         "-y_rm1",
+         "-y_rm0"
+        ],
+        "z": [
+         "z_o0 - 1",
+         "z_o1 + 1"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "moyeu_entree",
+   "groupe": "hd_generateur_onde",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "acier allié trempé (matière des trois pièces non publiée dans le catalogue)"
+   },
+   "role": "moyeu du générateur d’onde (fig. 040-3 (7)) φ{U1}, alésage φ{V} H7 serré par 2 vis de pression M{M_vp} ; ses deux tenons entraînent le croisillon",
+   "animation": "fixe",
+   "eclate": [
+    -4.4
+   ],
+   "fiche": "hd_moyeu_entree",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "V / 2",
+        "-C2",
+        {
+         "chanfrein": "d2"
+        }
+       ],
+       [
+        "U1 / 2",
+        "-C2",
+        {
+         "chanfrein": "ch"
+        }
+       ],
+       [
+        "U1 / 2",
+        "z_gc0"
+       ],
+       [
+        "r_gc",
+        "z_gc0"
+       ],
+       [
+        "r_gc",
+        "z_gc1"
+       ],
+       [
+        "U1 / 2",
+        "z_gc1"
+       ],
+       [
+        "U1 / 2",
+        "z_fl0"
+       ],
+       [
+        "r_o",
+        "z_fl0",
+        {
+         "chanfrein": "ch_s"
+        }
+       ],
+       [
+        "r_o",
+        "z_top",
+        {
+         "chanfrein": "ch"
+        }
+       ],
+       [
+        "V / 2",
+        "z_top",
+        {
+         "chanfrein": "d2"
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "unir": [
+      {
+       "boite": {
+        "x": [
+         "-x_tm",
+         "x_tm"
+        ],
+        "y": [
+         "y_tm0",
+         "y_tm1"
+        ],
+        "z": [
+         "z_tm0",
+         "z_fl0 + ch"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-x_tm",
+         "x_tm"
+        ],
+        "y": [
+         "-y_tm1",
+         "-y_tm0"
+        ],
+        "z": [
+         "z_tm0",
+         "z_fl0 + ch"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "transformer": {
+        "forme": {
+         "taraudage": {
+          "M": "M_vp",
+          "z": [
+           "V / 2 - 1",
+           "U1 / 2 + 1"
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "-C2 + e_vp"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "taraudage": {
+          "M": "M_vp",
+          "z": [
+           "V / 2 - 1",
+           "U1 / 2 + 1"
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "-C2 + e_vp"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "rondelle_frottement",
+   "groupe": "hd_generateur_onde",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "acier allié trempé (matière des trois pièces non publiée dans le catalogue)"
+   },
+   "role": "rondelle de frottement (rub washer, fig. 040-3 (5)) : tient la came en place sans la freiner",
+   "animation": "fixe",
+   "eclate": [
+    -3
+   ],
+   "fiche": "hd_rondelle",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_rd0",
+        "z_rd0"
+       ],
+       [
+        "r_rd1",
+        "z_rd0"
+       ],
+       [
+        "r_rd1",
+        "z_rd1"
+       ],
+       [
+        "r_rd0",
+        "z_rd1"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "circlip",
+   "groupe": "hd_generateur_onde",
+   "matiere": "acier_brunit",
+   "matiere_source": {
+    "deduite": "anneau élastique pour arbre (snap ring, fig. 040-3 (6)) en acier à ressort bruni"
+   },
+   "role": "circlip (snap ring) : arrête la rondelle et la came sur le moyeu",
+   "animation": "fixe",
+   "eclate": [
+    -3.3
+   ],
+   "fiche": "hd_circlip",
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         [
+          "r_cl1 * cos(radians(a_cl))",
+          "r_cl1 * sin(radians(a_cl))"
+         ],
+         {
+          "arc": {
+           "centre": [
+            0,
+            0
+           ],
+           "rayon": "r_cl1",
+           "de": "a_cl",
+           "a": "360 - a_cl"
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            0,
+            0
+           ],
+           "rayon": "r_cl0",
+           "de": "360 - a_cl",
+           "a": "a_cl"
+          }
+         },
+         [
+          "r_cl0 * cos(radians(a_cl))",
+          "r_cl0 * sin(radians(a_cl))"
+         ]
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_cl0"
+       },
+       {
+        "z": "z_cl1"
+       }
+      ]
+     }
+    },
+    {
+     "unir": [
+      {
+       "motif": {
+        "forme": {
+         "cylindre": {
+          "r": "R_or",
+          "z": [
+           "z_cl0",
+           "z_cl1"
+          ]
+         }
+        },
+        "nombre": 2,
+        "rayon": "r_or",
+        "depart": "-a_or",
+        "pas": "2 * a_or",
+        "tourner": false
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "cylindre": {
+          "r": "R_ot",
+          "z": [
+           "z_cl0 - 1",
+           "z_cl1 + 1"
+          ]
+         }
+        },
+        "nombre": 2,
+        "rayon": "r_or",
+        "depart": "-a_or",
+        "pas": "2 * a_or",
+        "tourner": false
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "rapports": {
+  "hd": {
+   "entree": "hd_generateur_onde",
+   "sortie": "hd_flexspline",
+   "fixe": "hd_couronne",
+   "rapport": 50,
+   "sens": "inverse"
+  }
+ },
+ "integration": {
+  "titre": "réducteur harmonique",
+  "titre_de": "le réducteur harmonique",
+  "u": 6.6,
+  "ao": 12,
+  "lmin": 3,
+  "tourne": [
+   "hd_generateur_onde",
+   "hd_flexspline"
+  ],
+  "enveloppe": {
+   "r": "A / 2",
+   "z": [
+    "-C2",
+    "C1"
+   ]
+  },
+  "appui": 0,
+  "meca": {
+   "d": "d_f",
+   "zc": "Zc",
+   "zf": "Zf",
+   "cone": [
+    "E",
+    "z_cone",
+    "r_c0",
+    "r_c1"
+   ],
+   "rb": "RB",
+   "Dw": "Dw",
+   "nb": "nb"
+  }
+ },
+ "fiches": {
+  "org_hd11": {
+   "t": "Réducteur harmonique CSF-11-50-2A-GR",
+   "cat": "act",
+   "s": "Harmonic Drive · jeu de composants CSF taille 11",
+   "r": "Jeu de composants : couronne rigide, flexspline en gobelet et générateur d’onde à accouplement d’Oldham, montés directement dans le bras (sans carter ni roulement de sortie).",
+   "n": [
+    [
+     "Rapport",
+     "{N}"
+    ],
+    [
+     "Couple nominal (2000 tr/min)",
+     "{T_r} N·m"
+    ],
+    [
+     "Pic répété",
+     "{T_rp} N·m"
+    ],
+    [
+     "Pic momentané",
+     "{T_mp} N·m"
+    ],
+    [
+     "Couple moyen admissible",
+     "{T_av} N·m"
+    ],
+    [
+     "Vitesse d’entrée maximale",
+     "{N_max} tr/min"
+    ],
+    [
+     "Vitesse d’entrée moyenne",
+     "{N_moy} tr/min"
+    ],
+    [
+     "Inertie (entrée)",
+     "{I_in * 10000} kg·cm²"
+    ],
+    [
+     "Masse",
+     "{masse} kg"
+    ],
+    [
+     "Graisse",
+     "Harmonic Grease SK-2, {q_gr} g"
+    ]
+   ],
+   "k": "Rapport et taille déduits des enveloppes des axes (docs/NOMENCLATURES.md) : FANUC ne les publie pas."
+  }
+ },
+ "sous_ensembles": [
+  {
+   "id": "onde",
+   "t": "Générateur d’onde (entrée)",
+   "cat": "act",
+   "pieces": [
+    "roulement_souple_bague_ext",
+    "roulement_souple_bague_int",
+    "roulement_souple_billes",
+    "roulement_souple_cage",
+    "roulement_souple_cage_graisse",
+    "came_elliptique",
+    "oldham",
+    "moyeu_entree",
+    "rondelle_frottement",
+    "circlip"
+   ],
+   "r": "Came elliptique entourée d’un roulement à billes souple, entraînée par le moyeu à travers un croisillon d’Oldham."
+  },
+  {
+   "id": "flex",
+   "t": "Flexspline (sortie)",
+   "cat": "act",
+   "pieces": [
+    "flexspline_dents",
+    "flexspline_graisse",
+    "flexspline_jupe"
+   ],
+   "r": "Gobelet d’acier mince, {Zf} dents : deux de moins que la couronne ; il recule d’une dent par demi-tour de la came."
+  },
+  {
+   "id": "couronne",
+   "t": "Couronne (fixe)",
+   "cat": "act",
+   "pieces": [
+    "couronne_dentee",
+    "graisse_couronne"
+   ],
+   "r": "Bague rigide de {Zc} dents intérieures, vissée au bras par {n_M} vis."
+  }
+ ],
+ "apercu": {
+  "facteur_eclate": 1.0,
+  "gros_plans": [
+   {
+    "z": "ZB",
+    "vues": [
+     {
+      "nom": "onde",
+      "cible": [
+       0,
+       0,
+       "ZB"
+      ],
+      "azimut": -90,
+      "elevation": 72,
+      "distance": 0.116,
+      "focale": 85
+     },
+     {
+      "nom": "engrenement",
+      "cible": [
+       "rp_f",
+       0,
+       "ZB"
+      ],
+      "azimut": -150,
+      "elevation": 62,
+      "distance": 0.025,
+      "focale": 100
+     },
+     {
+      "nom": "petit_axe",
+      "cible": [
+       0,
+       "rp_f",
+       "ZB"
+      ],
+      "azimut": -60,
+      "elevation": 62,
+      "distance": 0.025,
+      "focale": 100
+     }
+    ]
+   }
+  ],
+  "coupes": [
+   {
+    "boite": [
+     -400,
+     -400,
+     400,
+     -0.013,
+     -400,
+     400
+    ],
+    "vues": [
+     {
+      "nom": "coupe_detail",
+      "cible": [
+       0,
+       0,
+       "(C1 - C2) / 2"
+      ],
+      "azimut": -90,
+      "elevation": 3,
+      "distance": 0.11,
+      "focale": 85
+     }
+    ]
+   }
+  ]
+ },
+ "controle": {
+  "tolerance": 0.05,
+  "boite": {
+   "rayon_max": "A / 2",
+   "z_min": "-C2",
+   "z_max": "C1"
+  },
+  "mesures": [
+   {
+    "piece": "couronne_dentee",
+    "rayon_max": "A / 2",
+    "z_min": "-F",
+    "z_max": "E"
+   },
+   {
+    "piece": "flexspline_jupe",
+    "z_max": "C1"
+   },
+   {
+    "piece": "moyeu_entree",
+    "z_min": "-C2",
+    "z_max": "z_top"
+   },
+   {
+    "piece": "roulement_souple_billes",
+    "composantes": "nb"
+   },
+   {
+    "piece": "flexspline_dents",
+    "composantes": 1
+   }
+  ],
+  "masse": {
+   "attendu": "masse",
+   "tol": 0.35,
+   "exclure": [
+    "graisse_couronne",
+    "flexspline_graisse",
+    "roulement_souple_cage_graisse"
+   ],
+   "note": "les jeux de composants sont livrés huilés, sans graisse (p. 16) : la graisse est hors de la masse publiée. Tolérance large : l'intérieur n'est pas publié, il suit le modèle CSF-20 à l'échelle ; les tailles 11 et 14 sont plus légères que la similitude (masse / A³ : 7,2 à 7,8 contre 8,2 × 10⁻⁷ kg/mm³ pour la taille 20), l'écart est donné dans le rapport, pas comblé par des évidements inventés",
+   "masses_volumiques": {
+    "acier": "rho_acier",
+    "acier_rectifie": "rho_acier",
+    "acier_brunit": "rho_acier",
+    "polyamide": "rho_pa",
+    "graisse": "rho_gr"
+   }
+  },
+  "contacts_serres": [
+   [
+    "roulement_souple_bague_ext",
+    "flexspline_dents"
+   ],
+   [
+    "roulement_souple_bague_int",
+    "came_elliptique"
+   ],
+   [
+    "graisse_couronne",
+    "couronne_dentee"
+   ],
+   [
+    "flexspline_graisse",
+    "flexspline_dents"
+   ],
+   [
+    "flexspline_graisse",
+    "couronne_dentee"
+   ],
+   [
+    "graisse_couronne",
+    "flexspline_dents"
+   ]
+  ]
+ },
+ "budget": {
+  "corde": 0.02,
+  "triangles": 200000,
+  "piece": 50000,
+  "site": {
+   "triangles": 800000,
+   "piece": 200000
+  }
+ }
+}
