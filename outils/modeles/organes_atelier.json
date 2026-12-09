@@ -492,7 +492,27 @@
      "servo_flasque",
      "servo_plaque"
     ],
-    "appui": 0.0
+    "appui": 0.0,
+    "cx": [
+     [
+      0.0,
+      37.6,
+      75.5,
+      63.8
+     ],
+     [
+      0.0,
+      37.7,
+      106.0,
+      81.0
+     ],
+     [
+      0.0,
+      38.2,
+      14.0,
+      64.4
+     ]
+    ]
    }
   },
   "servo60": {
@@ -796,7 +816,21 @@
      "servo_flasque",
      "servo_plaque"
     ],
-    "appui": 0.0
+    "appui": 0.0,
+    "cx": [
+     [
+      0.0,
+      37.6,
+      34.5,
+      63.8
+     ],
+     [
+      0.0,
+      37.7,
+      65.0,
+      81.0
+     ]
+    ]
    }
   },
   "servo40": {
@@ -819,7 +853,9 @@
     "connecteur",
     "connecteur_codeur"
    ],
-   "retires": [],
+   "retires": [
+    "^cable_"
+   ],
    "apart": {},
    "ao": {
     "autonome": [
@@ -832,6 +868,16 @@
     ]
    },
    "niveau": "interieur",
+   "qualites": [
+    "site"
+   ],
+   "repli": {
+    "n": "servo60",
+    "s": 0.6667
+   },
+   "retires_plus": [
+    "^cable_"
+   ],
    "js": {
     "ref": "β0.2/5000iS (A06B-0111-B□0□)",
     "z": [
@@ -1098,14 +1144,21 @@
      "servo_carter",
      "servo_flasque"
     ],
-    "appui": 0.0
-   },
-   "qualites": [
-    "site"
-   ],
-   "repli": {
-    "n": "servo60",
-    "s": 0.6667
+    "appui": 0.0,
+    "cx": [
+     [
+      0.0,
+      31.0,
+      31.2,
+      51.0
+     ],
+     [
+      0.0,
+      31.0,
+      50.9,
+      51.0
+     ]
+    ]
    }
   },
   "servo40f": {
@@ -1129,7 +1182,9 @@
     "connecteur",
     "connecteur_codeur"
    ],
-   "retires": [],
+   "retires": [
+    "^cable_"
+   ],
    "apart": {},
    "ao": {
     "autonome": [
@@ -1142,6 +1197,16 @@
     ]
    },
    "niveau": "interieur",
+   "qualites": [
+    "site"
+   ],
+   "repli": {
+    "n": "servo60f",
+    "s": 0.6667
+   },
+   "retires_plus": [
+    "^cable_"
+   ],
    "js": {
     "ref": "β0.3/5000iS avec frein (A06B-0112-B□0□)",
     "z": [
@@ -1456,14 +1521,21 @@
      "servo_carter",
      "servo_flasque"
     ],
-    "appui": 0.0
-   },
-   "qualites": [
-    "site"
-   ],
-   "repli": {
-    "n": "servo60f",
-    "s": 0.6667
+    "appui": 0.0,
+    "cx": [
+     [
+      0.0,
+      31.0,
+      43.8,
+      51.0
+     ],
+     [
+      0.0,
+      31.0,
+      100.4,
+      51.0
+     ]
+    ]
    }
   },
   "hd14": {

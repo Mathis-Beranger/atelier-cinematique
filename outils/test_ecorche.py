@@ -73,7 +73,7 @@ class Lois(unittest.TestCase):
         self.assertLessEqual(max(abs(v) for v in r.values()), 90 + 1e-9)
 
     def test_Vis_AxeLent_PasReelConserve(self):
-        self.assertEqual(self.js('ecoVisK(1, 1)'), 360 / 16)
+        self.assertEqual(self.js('ecoVisK(1, 1)'), 360 / 20)      # pas de la BNS 2020 (ECO.pas)
 
 
 if __name__ == '__main__':

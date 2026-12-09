@@ -106,7 +106,7 @@ plafonné pour qu’à la vitesse maximale de `DYN` et à **30 images/s**, rien 
 | SCARA axe 2 (450 °/s) | 6 |
 | Delta, RV (500 °/s) | 5 |
 | 6 axes, axe 6 | moteur 4, générateur d’onde 8/3 (courroie 16/24) |
-| SCARA, vis à billes (800 mm/s) | 0,6 ° par mm au lieu de 22,5 (pas de 16 mm) ; cannelure 1:1 ; poulies 2,5 |
+| SCARA, vis à billes (800 mm/s) | 0,6 ° par mm au lieu de 18 (pas de 20 mm, THK BNS 2020) ; cannelure 1:1 ; poulies 2,5 |
 
 Entre pièces en prise, les rapports des dents sont exacts :
 
@@ -233,6 +233,10 @@ Ce sont des **organes du site seul** (registre : `"qualites": ["site"]`) : chacu
   place mesurée (r ≥ 29,5 sur 30 mm) le loge ; le côté +y garde la roue folle du renvoi de l'axe 6.
 - **Compromis gardé** : le moteur J4 et son réducteur sont sur l'axe 4 de la CAO, 35 au-dessus de l'axe 4 de l'atelier (l'arrière du
   carter J3 n'a pas été abaissé avec l'avant-bras) ; la sortie du CSF-11 n'est donc pas coaxiale à l'avant-bras de l'atelier.
+- **Faisceau branché** (`brancher6R`, `src/app/09_scene.js`) : chaque moteur du 6 axes reçoit ses câbles, des embases (βiS □60) ou des
+  presse-étoupes (□40) jusqu'au tronçon du faisceau qui longe le même segment. Points de branchement relevés sur les GLB par
+  `integrer_composant.py` (`cx` de la table `ORG`) ; les moteurs J3 à J6 sont tournés sur leur axe pour présenter leurs connecteurs au
+  faisceau. Les amorces de câble des □40 (20 mm, radiales) sortiraient de l'avant-bras : l'inspecteur seul les montre. Tracé déduit.
 - Rapport : les jeux CSF-14, 11 et 8 livrés sont au rapport 50 (fiches) ; la déduction de 30 pour J6 (`NOMENCLATURES.md` § 2.2) n'a
   pas encore son modèle (même pièces, seules les dentures changent).
 

@@ -44,7 +44,7 @@ ENTETE = """// Organes de l'écorché et de l'inspecteur : un nœud du GLB par m
 //   f : famille ; ref : référence du fabricant ; z : [début, fin] le long de l'axe du modèle (mm) ; r : rayon hors tout ; appui : z de la face de montage
 //   (axe()) ; eu : unité de la vue éclatée (mm) ; L : course de sortie hors du robot (mm) ; meca : rapport et paramètres de l'animation (MECA de la famille
 //   complété) ; kind : genre d'animation par pièce (MECA_KIND) ; fi : fiche de chaque pièce ; ex : éclaté par pièce ; fiches : FICHES propres ;
-//   subs : sous-ensembles (INSP_SUBS) ; l1 : fiches de carter (INSP_L1). Alias (taille d'attente d'un composant pas encore livré) : n, nœud du GLB
+//   subs : sous-ensembles (INSP_SUBS) ; l1 : fiches de carter (INSP_L1) ; cx : points de branchement du faisceau (moteurs). Alias (taille d'attente d'un composant pas encore livré) : n, nœud du GLB
 //   partagé ; s, échelle uniforme.
 """
 
@@ -77,6 +77,8 @@ def repli_js(R, e):
     for a in ('appui', 'L', 'eu'):
         if a in j:
             d[a] = round(s * j[a], 2)
+    if 'cx' in j:
+        d['cx'] = [[round(s * x, 1) for x in p] for p in j['cx']]
     return d
 
 
@@ -128,6 +130,39 @@ def encombrement(glb, absentes=()):
     return [round(float(P[:, 2].min()), 2), round(float(P[:, 2].max()), 2)], round(float(np.hypot(P[:, 0], P[:, 1]).max()), 2)
 
 
+def branchements(glb):
+    """Points où le faisceau du robot se branche sur un moteur (mm, repère de l'organe) : face extérieure des embases ou des presse-étoupes
+    (connecteur*), puis bout de la fiche engagée ou de l'amorce de câble (fiche_*, cable_* : l'inspecteur seul les montre) ; le câble part vers
+    +y (côté des connecteurs des βiS)."""
+    from glbio import charger, accesseur
+    from faire_atelier_glb import mat_noeud, Y2Z
+    j, b = charger(glb)
+    B = {}
+
+    def walk(i, W):
+        n = j['nodes'][i]
+        W = W @ mat_noeud(n)
+        nom = n.get('name', '')
+        if 'mesh' in n and nom.split('_')[0] in ('cable', 'connecteur', 'fiche'):
+            P = np.concatenate([1000 * (Y2Z @ ((W[:3, :3] @ accesseur(j, b, p['attributes']['POSITION']).astype(float).T).T + W[:3, 3]).T).T
+                                for p in j['meshes'][n['mesh']]['primitives']])
+            B[nom] = (P.min(0), P.max(0))
+        for c in n.get('children', []):
+            walk(c, W)
+
+    for r in j['scenes'][0]['nodes']:
+        walk(r, np.eye(4))
+    pt = lambda lo, hi: [round(float((lo[0] + hi[0]) / 2), 1), round(float(hi[1]), 1), round(float((lo[2] + hi[2]) / 2), 1)]
+    L = []
+    for k, (lo, hi) in sorted(B.items()):
+        if not k.startswith('connecteur'):
+            continue
+        p = pt(lo, hi)                                    # embase ou presse-étoupe ; bout de la fiche engagée ou de l'amorce de câble (inspecteur)
+        f = [h[1] for kf, (l2, h) in B.items() if kf.startswith(('fiche_', 'cable_')) and l2[2] < hi[2] and h[2] > lo[2]]
+        L.append(p + ([round(float(max(f)), 1)] if f else []))
+    return L
+
+
 def entree(fiche, cle, famille, niveau, glb, ancien):
     I, P = fiche.integration, fiche.pieces
     mobiles = I.get('mobiles') or ({'tourne': I['tourne']} if I.get('tourne') else {})
@@ -176,6 +211,8 @@ def entree(fiche, cle, famille, niveau, glb, ancien):
         js['l1'] = l1
     if I.get('appui') is not None:
         js['appui'] = float(I['appui'])                                   # face de montage donnée par la fiche
+    if famille == 'servo':
+        js['cx'] = branchements(glb)                                      # où le faisceau du robot se branche (faisceau6R)
     if 'n' not in ancien:                                                 # un alias (taille d'attente) ne transmet rien
         for k in MANUELS:                                                 # posés à la main : gardés
             if k in ancien.get('js', {}) and not (k == 'appui' and 'appui' in js):

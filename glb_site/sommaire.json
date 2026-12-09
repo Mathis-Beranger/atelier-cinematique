@@ -210,6 +210,7 @@
    "genre": "glb",
    "groupes": [
     "servo40/fixe",
+    "servo40/detail",
     "servo40/tourne"
    ]
   },
@@ -229,6 +230,7 @@
    "genre": "glb",
    "groupes": [
     "servo40f/fixe",
+    "servo40f/detail",
     "servo40f/tourne"
    ]
   },

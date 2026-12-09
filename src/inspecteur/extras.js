@@ -79,6 +79,7 @@ function inspExtras6R(K, M, P) {
   lier();
   // Poignet : le moteur 6 attaque le réducteur par la courroie et le renvoi conique, il n'est pas dans son axe : meca.js ne l'accouple pas directement (train)
   const { servo, train } = poignet6R(K, M, P.b, P.j4, P.j5, M.rubber);
+  brancher6R(K, m, P, (i, p) => p);
   servo.userData.orgInst.train = true;
   const rotor = K.spin.find(s => s.i === 5 && servo.getObjectById(s.o.id));
   rotor.f = q => -train(q).moteur * DEG;                                       // l'axe du moteur pointe vers −x

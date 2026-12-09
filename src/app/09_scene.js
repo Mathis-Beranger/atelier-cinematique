@@ -624,6 +624,7 @@ function axe(K, M, i, parent, o) {
     if (o.mot) {
       const Mo = ORG[o.mot], mo = organ(K, M, o.mot, h, { pos: [0, (o.ym ?? dos) - Mo.appui, 0], dir: [0, 1, 0], i, k, bornier: o.bornier, roll: o.roll });
       if (o.train && mo.userData.orgInst) mo.userData.orgInst.train = true;       // moteur hors de l'axe du réducteur (renvoi) : meca.js ne l'accouple pas
+      moteurNote(K, i, o.mot, mo);
     }
     return g;
   }
@@ -632,6 +633,8 @@ function axe(K, M, i, parent, o) {
   organ(K, M, 'servo', h, { s: [sr, sr, am], pos: [0, o.lg + 12 * am, 0], dir: [0, 1, 0], i, k, bornier: false });
   return g;
 }
+// Moteurs posés pendant la construction d'un robot (K.mot, remis à zéro par build6R) : le faisceau s'y branche (brancher6R)
+const moteurNote = (K, i, mod, g) => { (K.mot || (K.mot = [])).push({ i, mod, g }); return g; };
 // Anneau lumineux d'un axe (il s'allume quand on survole l'axe) : cylindre mince centré, d'axe 'x', 'y' ou 'z'
 const ringAt = (K, M, i, parent, axis, r, pos, h = 4) => {                 // bande ouverte (sans fonds) : rien ne se voit à travers les carters en verre de l'écorché
   const m = at(new THREE.Mesh(geo(`ring|${axis}|${r}|${h}`, () => orient(new THREE.CylinderGeometry(r, r, h, 64, 1, true), axis, h, true)), K.ring(i, M)), ...pos); parent.add(m); return m;
@@ -832,7 +835,7 @@ function faisceau6R(M, P, m, G) {
 // conique 1:1 (16 dents, sommets des cônes sur l'axe 5) la roue posée sur l'axe 5, qui entraîne le générateur d'onde du CSF-8 de l'axe 5, côté −y du
 // poignet (sortie à y = −44 ; posé par build6R).
 function poignet6R(K, M, b, J4, J5, courroie) {
-  const servo = organ(K, M, 'servo40f', J4, { pos: [82, 22, 0], dir: [-1, 0, 0], i: 5 });
+  const servo = moteurNote(K, 5, 'servo40f', organ(K, M, 'servo40f', J4, { pos: [82, 22, 0], dir: [-1, 0, 0], i: 5, roll: -90 }));
   const k5 = K.insp ? mecaP('hd8').N : ecoRapport(DYN.r6.vmax[4]);        // au rythme du générateur d'onde de l'axe 5
   J4.add(fi(at(cyl('x', 4, 48, M.metal, { f: 0.8 }), 131, -22, 0), 'arbre_j5'));
   const p5 = new THREE.Mesh(geo('j5-conique', () => inspGearG(10, 5.6, 4.4, 16, 1.1)), M.metal), r5 = new THREE.Mesh(geo('j5-conique', () => inspGearG(10, 5.6, 4.4, 16, 1.1)), M.metal);
@@ -850,7 +853,7 @@ function poignet6R(K, M, b, J4, J5, courroie) {
 // au pas de 3 mm (rapport 1), plan de la courroie à y = −48, juste derrière l'entrée du réducteur. Moteur : FANUC β0.3iS avec frein (□40 × 109, déduit).
 function courroieJ3(K, M, j2, A2) {
   const h = ecorcheSeul(K, 2, j2), yb = -48, zm = A2 - 190, r = 9.55, n = 20, Mo = ORG.servo40f;
-  organ(K, M, 'servo40f', h, { pos: [0, yb + 8 - Mo.appui, zm], dir: [0, 1, 0], i: 2, k: -8 });
+  moteurNote(K, 2, 'servo40f', organ(K, M, 'servo40f', h, { pos: [0, yb + 8 - Mo.appui, zm], dir: [0, 1, 0], i: 2, k: -8, roll: 90 }));
   const k = K.insp ? 8 : ecoRapport(DYN.r6.vmax[2]), angle = q => -k * q[2] * DEG;            // poulies et courroie au rythme de l'entrée
   [zm, A2].forEach((z, j) => {
     const m = new THREE.Mesh(geo('j3-poulie', () => inspGearG(r, r, 10, n, 1.2).rotateX(Math.PI / 2)), M.alu);        // axe de la poulie : y
@@ -873,17 +876,35 @@ function courroieG(r1, r2, C, w) {
   const forme = new THREE.Shape(dos); forme.holes.push(new THREE.Path(crans));
   return new THREE.ExtrudeGeometry(forme, { depth: w, bevelEnabled: false }).applyMatrix4(new THREE.Matrix4().makeBasis(V3(0, 0, 1), V3(1, 0, 0), V3(0, 1, 0))).translate(0, -w / 2, 0);
 }
+// Câbles des moteurs du 6 axes : de chaque point de branchement du moteur (ORG[mod].cx : bout des amorces des βiS □40, embases des □60, repère
+// de l'organe : embases des □60, presse-étoupes des □40 ; dans l'inspecteur, bout de la fiche engagée ou de l'amorce) jusqu'au tronçon du faisceau qui longe le même segment (CIBLE, repère du segment). Les connecteurs sont du côté +y du moteur : le
+// câble en part sur 6 mm, puis rejoint le faisceau ; les moteurs J3 à J6 sont tournés sur leur axe (roll) pour présenter leurs connecteurs au faisceau. Tracé déduit ([FANUC-LR] ne publie que les entrées et sorties du faisceau, fig. 5.1).
+function brancher6R(K, m, P, G) {
+  const CIBLE = [[P.root, [-50, -60, 108]], [P.j1, [-58, -14, 246]], [P.j2, [-30, 68, 100]], [P.j3, [12, 42, 30]], [P.j4, [-24, 10, 24]], [P.j4, [-24, 10, 24]]];
+  const A = new THREE.Matrix4();
+  (K.mot || []).forEach(({ i, mod, g }) => {
+    const [seg, c] = CIBLE[i], cx = (ORG[mod] || {}).cx; if (!cx) return;
+    seg.updateWorldMatrix(true, false); g.updateWorldMatrix(true, false);
+    A.copy(seg.matrixWorld).invert().multiply(g.matrixWorld);                  // repère de l'organe (cotes déjà à son échelle) → repère du segment
+    const grp = G(i, seg);
+    cx.forEach((p, k) => {
+      const y0 = K.insp && p[3] ? p[3] : p[1], a = V3(p[0], y0, p[2]).applyMatrix4(A), b = V3(p[0], y0 + 6, p[2]).applyMatrix4(A), t = V3(c[0], c[1] + 4 * k, c[2]), mi = b.clone().lerp(t, 0.45);
+      grp.add(fi(tube([a, b, mi, t].map(v => v.toArray()), 2.4, m.noir, 24), 'cable'));
+    });
+  });
+}
 // Écorché du 6 axes de l'atelier : tout est dans des groupes ecorcheSeul, en matières opaques, pour rester lisible derrière les carters en verre. Rend la gaine en hélice.
 function ecorche6R(K, M, P) {
   const m = { panneau: M.gaine, boite: M.gaineG, noir: M.gaine, gris: M.gaineG, air: M.tuyau, laiton: M.laiton, pile: M.pile };
   const F = faisceau6R(M, P, m, (i, p) => ecorcheSeul(K, i, p));
   poignet6R(K, M, P.b, F.J4, ecorcheSeul(K, 5, P.j5), M.gaine);
+  brancher6R(K, m, P, (i, p) => ecorcheSeul(K, i, p));
   return F.helice;
 }
 // 6 axes : FANUC LR Mate 200iD, ramené aux cotes de l'atelier par outils/modeles/faire_atelier_glb.py (bras 300, avant-bras 300 ; épaule et coude sans décalage ;
 // bride à 48,5 mm du centre W du poignet, où se fixe la pince de l'atelier). Groupes et repères inchangés : MGD, MGI et leçons ne bougent pas.
 function build6R(M, K) {
-  const R = R6, root = new THREE.Group(), a = 0.45 * R.A3, b = 0.55 * R.A3, D1 = R.D1, A2 = R.A2; root.userData.seg = 0;
+  const R = R6, root = new THREE.Group(), a = 0.45 * R.A3, b = 0.55 * R.A3, D1 = R.D1, A2 = R.A2; root.userData.seg = 0; K.mot = [];
   const P = (k, g) => glbPiece(K, M, 'r6', 'seg' + k, g);
   P(0, root); ringAt(K, M, 0, root, 'z', 86, [0, 0, 168]);
   axe(K, M, 0, root, { pos: [0, 0, 160], dir: [0, 0, -1], rg: 42, lg: 18, rm: 30, lm: 66, rad: 120, red: 'hd20', mot: 'servo60f', yr: -8 });          // socle : 165 libres sous le plan de joint
@@ -898,11 +919,11 @@ function build6R(M, K) {
   if (K.live) courroieJ3(K, M, j2, A2);
   K.joint(2, j2, { pos: [0, -100, A2], axis: [0, 1, 0], d0: [1, 0, 0], r: 125, lab: [-60, -130, A2 + 60] });
   const j3 = at(new THREE.Group(), 0, 0, A2); j3.userData.seg = 3; j2.add(j3); P(3, j3);
-  axe(K, M, 3, j3, { pos: [-14, 0, 35], dir: [-1, 0, 0], rg: 26, lg: 12, rm: 22, lm: 40, sgn: -1, rad: 70, red: 'hd11', mot: 'servo40f', ym: -70 });   // CSF-11 devant la bride
+  axe(K, M, 3, j3, { pos: [-14, 0, 35], dir: [-1, 0, 0], rg: 26, lg: 12, rm: 22, lm: 40, sgn: -1, rad: 70, red: 'hd11', mot: 'servo40f', ym: -70, roll: 180 });   // CSF-11 devant la bride
   K.joint(3, j3, { pos: [a, 0, 0], axis: [1, 0, 0], d0: [0, 0, 1], r: 92, lab: [a, 0, 110] });
   const j4 = at(new THREE.Group(), a, 0, 0); j4.userData.seg = 4; j3.add(j4); P(4, j4);
   ringAt(K, M, 3, j4, 'x', 52, [-44, 0, 0]);
-  axe(K, M, 4, j4, { pos: [82, -22, 0], dir: [-1, 0, 0], rg: 22, lg: 10, rm: 18, lm: 40, rad: 70, bs: 36, mot: 'servo40f', ym: 0, train: true });   // renvoi : poignet6R
+  axe(K, M, 4, j4, { pos: [82, -22, 0], dir: [-1, 0, 0], rg: 22, lg: 10, rm: 18, lm: 40, rad: 70, bs: 36, mot: 'servo40f', ym: 0, train: true, roll: -90 });   // renvoi : poignet6R
   if (K.live) organ(K, M, 'hd8', ecorcheSeul(K, 4, j4), { pos: [b, -44 + ORG.hd8.z[1], 0], dir: [0, -1, 0], i: 4, k: -8 });     // CSF-8 sur l'axe 5, côté −y
   K.joint(4, j4, { pos: [b, -72, 0], axis: [0, 1, 0], d0: [1, 0, 0], r: 100, lab: [b, -105, -70] });
   // Poignet : son centre W est l'origine de j5. L'axe 6 fait tourner la bride.
