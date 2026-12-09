@@ -28,7 +28,7 @@ def source_fiche(j):
     if not c:
         return None
     fiche = FICHES.get(c.get('nom'), 'outils/modeles/specs/')
-    return (f"modélisé ici dans Blender d'après la documentation {c.get('fabricant')} ({c.get('reference')}) : fiche {fiche}, "
+    return (f"modélisé ici dans Blender d'après la documentation {c.get('fabricant')}, {c.get('reference')} : fiche {fiche}, "
             'outils/modeles/faire_composant.py', 'libre (fait pour toi)')
 
 

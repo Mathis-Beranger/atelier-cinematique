@@ -317,6 +317,18 @@ class Chaine(Temp):
         self.assertIn('CC0', str(L.de('glb_realiste/pieces/a.glb')))
         self.assertEqual(L.de('glb/outils/b.glb'), '?')
 
+    def test_licence_d_un_organe_fait_depuis_sa_fiche(self):
+        r = self.arbre()
+        (r / 'outils/modeles/specs').mkdir(parents=True)
+        (r / 'outils/modeles/specs/moteur_x.json').write_text(
+            json.dumps({'identite': {'nom': 'moteur_x', 'fabricant': 'FANUC'}}), encoding='utf-8')
+        L = am.Licences(str(r))
+        for rel in ('glb/interieurs/proceduraux/moteur_x_entier.glb', 'glb_realiste/interieurs/proceduraux_site/moteur_x_entier.glb'):
+            self.assertIn('fait pour toi', L.de(rel))
+            self.assertIn('moteur_x.json', L.de(rel))
+        self.assertEqual(L.de('glb/interieurs/proceduraux/autre_entier.glb'), '?')
+        self.assertEqual(L.de('glb/pieces/moteur_x_entier.glb'), '?')
+
     def test_illisible_liste_sans_arreter(self):
         r = self.arbre()
         (r / 'glb/pieces/0_casse.glb').write_bytes(b'rien')

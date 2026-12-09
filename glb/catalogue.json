@@ -598,6 +598,38 @@
   "infos": "servomoteur_ac.json"
  },
  {
+  "fichier": "interieurs/proceduraux/servomoteur_fanuc_b04is_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "servomoteur_fanuc_b04is_entier",
+  "mo": 1.04,
+  "triangles": 37804,
+  "dims_m": [
+   0.06,
+   0.1,
+   0.111
+  ],
+  "noeuds": 48,
+  "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.4/5000iS (A06B-0114-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b04is.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "servomoteur_fanuc_b04is.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux/servomoteur_fanuc_b05is_frein_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "servomoteur_fanuc_b05is_frein_entier",
+  "mo": 1.39,
+  "triangles": 49742,
+  "dims_m": [
+   0.06,
+   0.141,
+   0.111
+  ],
+  "noeuds": 60,
+  "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.5/5000iS avec frein (A06B-0115-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b05is_frein.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "servomoteur_fanuc_b05is_frein.json"
+ },
+ {
   "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf20_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "reducteur_harmonique_csf20_entier",
@@ -612,6 +644,38 @@
   "source": "modélisé ici dans Blender : outils/modeles/blender/reducteur_harmonique.py (cotes du catalogue Harmonic Drive CSF-2UH)",
   "licence": "libre (fait pour toi)",
   "infos": "reducteur_harmonique_csf20.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux_site/servomoteur_fanuc_b04is_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "servomoteur_fanuc_b04is_entier",
+  "mo": 2.37,
+  "triangles": 98296,
+  "dims_m": [
+   0.06,
+   0.1,
+   0.111
+  ],
+  "noeuds": 48,
+  "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.4/5000iS (A06B-0114-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b04is.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "servomoteur_fanuc_b04is.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux_site/servomoteur_fanuc_b05is_frein_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "servomoteur_fanuc_b05is_frein_entier",
+  "mo": 3.28,
+  "triangles": 129194,
+  "dims_m": [
+   0.06,
+   0.141,
+   0.111
+  ],
+  "noeuds": 60,
+  "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.5/5000iS avec frein (A06B-0115-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b05is_frein.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "servomoteur_fanuc_b05is_frein.json"
  },
  {
   "fichier": "outils/broches/ati_rcv-250.glb",

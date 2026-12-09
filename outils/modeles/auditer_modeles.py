@@ -277,6 +277,13 @@ class Licences:
         except (OSError, ValueError):
             L = []
         self.catalogue = {'glb/' + e['fichier']: e['licence'] for e in L if e.get('licence') not in (None, '', '?')}
+        self.fiches = {}                                            # organes construits depuis une fiche de composant : nom -> fiche
+        for f in glob.glob(os.path.join(racine, 'outils', 'modeles', 'specs', '*.json')):
+            try:
+                ident = json.loads(texte(f))['identite']
+                self.fiches[ident['nom']] = f"{ident.get('fabricant', '?')}, fiche outils/modeles/specs/{os.path.basename(f)}"
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
 
     def de(self, rel):
         if rel.startswith('glb_atelier/'):
@@ -292,6 +299,9 @@ class Licences:
             return credit
         if rel in self.catalogue:
             return self.catalogue[rel]
+        m = re.match(r'glb/interieurs/proceduraux(?:_site)?/(.+?)(?:_entier|_ecorche)?\.glb$', rel)
+        if m and m.group(1) in self.fiches:                         # construit par faire_composant.py d'après la doc du fabricant
+            return f'libre (fait pour toi, d\'après la documentation {self.fiches[m.group(1)]})'
         f = os.path.join(self.racine, dossier, '_licences', nom[:-4] + '.licenses.json')
         if os.path.exists(f):
             spdx = collections.Counter(re.findall(r'"spdx"\s*:\s*"([^"]+)"', texte(f)))
