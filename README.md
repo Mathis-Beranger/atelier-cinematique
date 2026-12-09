@@ -59,7 +59,7 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
   sans dépendance, l'assemble à l'octet près ([architecture](docs/ARCHITECTURE.md)).
 - **Une cinématique vérifiée.** Sur 500 postures aléatoires par robot, le point piloté calculé par le MGD et l'outil du modèle
   3D coïncident à 10⁻¹³ mm près. Pour le Delta, chaque contrainte mécanique est contrôlée (tiges, rotules, plateforme). Les
-  108 tests intégrés incluent l'exécution des 15 programmes d'atelier et le contrôle des animations. Ils tournent à chaque envoi (GitHub Actions).
+  109 tests intégrés incluent l'exécution des 15 programmes d'atelier et le contrôle des animations. Ils tournent à chaque envoi (GitHub Actions).
 - **Des modèles réels, aux cotes des leçons.** Les FANUC LR Mate 200iD et SR-3iA viennent de modèles CAO libres. Une chaîne
   Python (numpy, trimesh, Embree) les étire pour tomber exactement sur les longueurs des leçons. La déformation est affine par
   morceaux, ce qui garde les moyeux ronds, et les normales sont recalculées. La chaîne précalcule aussi l'occlusion ambiante
@@ -68,7 +68,8 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
   confondues par un détecteur automatique, 1 à 4 ms par image, 30 images/s au repos pour épargner le portable.
 - **Une interface pensée pour la classe.** Thème clair et sombre, mode projection pour le vidéoprojecteur, vue opérateur
   derrière la barrière, guide en quatre étapes au premier lancement, essais en un clic (singularité, butée, hors de portée,
-  MoveJ contre MoveL) et jauge de singularité en direct.
+  MoveJ contre MoveL), jauge de singularité en direct, comparatif chiffré MoveJ / MoveL (durée, longueur du chemin) et
+  recherche au clavier (Ctrl + K) vers les robots, les 15 ateliers, les 19 labos, les notions et les commandes.
 
 ## Démarrer
 
@@ -77,7 +78,7 @@ python outils/construire.py          # src/ → atelier_autonome.html (Python 3.
 # puis ouvrir atelier_autonome.html dans un navigateur
 
 pip install playwright && python -m playwright install chromium
-python outils/verifier.py            # construit, puis contrôle MGD, 108 tests et console : OK / ÉCHEC
+python outils/verifier.py            # construit, puis contrôle MGD, 109 tests et console : OK / ÉCHEC
 ```
 
 Paramètres utiles : `?inspecter=r6` ouvre directement l'inspecteur, `?debug&test` lance les contrôles dans la console.

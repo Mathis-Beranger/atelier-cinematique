@@ -22,7 +22,7 @@ const bdJ = (R, sp, i) => sp === 'q' ? R.joints[i] : sp === 'x' ? R.ops[i] : PHI
 // Construit les cartes quand le robot change (pas à chaque changement de mode : on ne détruit pas un curseur qu'on tient)
 function bandBuild(R) {
   const key = [R.id, R.joints.length, R.ops.length, R.cycle ? 1 : 0].join('|');
-  if (BD.key === key) return; BD.key = key; bdJogStop(); BD.next = []; essaiCur = null; BD.es = ''; BD.sg = '';
+  if (BD.key === key) return; BD.key = key; bdJogStop(); BD.next = []; essaiCur = null; BD.es = ''; BD.sg = ''; BD.cmp = null;
   const n = Math.max(R.joints.length, R.ops.length + (R.redundant ? 1 : 0)), dense = n >= 4;
   document.body.dataset.rows = n;
   const cq = $('bc-q'), cx = $('bc-x'), ct = $('bc-tr'), cf = R.cfgDefs;
@@ -39,6 +39,7 @@ function bandBuild(R) {
     <div class="tr-ab">${['A', 'B'].map((nm, k) => `<div class="tr-p"><i>${nm}</i><span><b id="tr-${k}"></b><button type="button" class="link" data-take="${k}" title="Le point ${nm} prend la pose actuelle du robot">prendre la pose actuelle</button></span></div>`).join('')}</div>
     <div class="tr-go"><button type="button" id="trJ" title="Les moteurs vont tout droit de A à B, chacun à son rythme, et arrivent ensemble">▶ MoveJ</button><button type="button" id="trL" title="L’outil va en ligne droite de A à B">▶ MoveL</button><button type="button" id="trC" title="MoveJ, puis MoveL : les deux traces restent pour comparer">▶ Comparer les deux</button></div>
     <div class="tr-leg" id="tr-leg"><span class="q"><i></i><b>MoveJ</b> les angles vont tout droit, l’outil fait une courbe</span><span class="x"><i></i><b>MoveL</b> l’outil va tout droit, les angles font des courbes</span></div>
+    <div class="tr-cmp" id="tr-cmp" hidden></div>
     <div class="tr-run" id="tr-run" hidden><div class="tr-bar"><i id="tr-bi"></i></div><div class="tr-st"><span id="tr-s1"></span><span id="tr-s2"></span></div></div>
     <p class="tr-msg" id="tr-msg" aria-live="polite"></p>`;
   const n2 = R.joints.length; $('sleg-q').textContent = n2 === 2 ? 'moteurs 1 et 2' : `moteurs 1 à ${n2}`;
@@ -255,6 +256,17 @@ function poseTxt(R, p) {
   if (R.joints.length <= 3) return R.joints.map((J, i) => `${sub(J.label)} ${J.unit === '°' ? fr(p.q[i], 0) + '°' : frInt(p.q[i]) + ' mm'}`).join(' · ');
   return ['x', 'y', 'z'].map((n, i) => `${n} ${frInt(p.tip[i])}`).join(' · ') + ' mm';
 }
+// Comparatif de la carte Trajectoire : une ligne par mouvement déjà joué (barre = durée, à la même échelle), puis qui gagne sur quoi
+function trCmp(R) {
+  const ts = ['J', 'L'].map(k => R.traces.find(t => t.kind === k)).filter(Boolean); if (!ts.length) return '';
+  const Tm = Math.max(...ts.map(t => t.law.T), 1e-6);
+  let h = ts.map(t => { const f = t.fail, w = (f ? clamp(f.t, 0.04, 1) : 1) * t.law.T / Tm * 100; return `<div class="tr-c ${t.kind === 'J' ? 'q' : 'x'}${f ? ' bad' : ''}" title="${t.kind === 'J' ? 'MoveJ : les angles vont tout droit, l’outil fait une courbe' : 'MoveL : l’outil va tout droit, les angles font des courbes'}"><b>${t.label}</b><span class="bar"><i style="width:${w.toFixed(1)}%"></i></span><span class="v">${f ? `interrompu à ${Math.round(f.t * 100)} %` : `<b>${fr(t.law.T, 2)} s</b> · ${frInt(t.len)} mm`}</span></div>`; }).join('');
+  if (ts.length === 2 && !ts[0].fail && !ts[1].fail) {
+    const dT = ts[0].law.T - ts[1].law.T, dL = ts[0].len - ts[1].len;
+    h += `<p class="tr-v">${Math.abs(dT) < 0.005 ? 'Même durée' : `<b>${dT < 0 ? 'MoveJ' : 'MoveL'}</b> arrive ${fr(Math.abs(dT), 2)} s plus tôt`} · ${Math.abs(dL) < 0.5 ? 'même longueur de chemin' : `<b>${dL < 0 ? 'MoveJ' : 'MoveL'}</b> fait ${frInt(Math.abs(dL))} mm de chemin en moins`}</p>`;
+  }
+  return h;
+}
 function bandSync(R) {
   bandBuild(R); abDefaut(R);
   const wk = R.id + (R.wk ? R.wk.def.id : ''); if (BD.wk !== wk) { BD.wk = wk; essaiCur = null; BD.next = []; BD.es = ''; }      // atelier ouvert ou fermé : plus d'essai en cours
@@ -277,7 +289,9 @@ function bandSync(R) {
   // Carte trajectoire
   [0, 1].forEach(k => { const p = R.poses[k], b = $('tr-' + k), h = p ? poseTxt(R, p) : 'pas encore posé'; if (b.innerHTML !== h) b.innerHTML = h; b.classList.toggle('no', !p); });
   const P = playing && playing.R === R ? playing : null, tr = P && P.trace, run = !!tr && !P.prog;
-  $('tr-run').hidden = !run; $('tr-leg').hidden = run;
+  const cmp = run ? '' : trCmp(R), ce = $('tr-cmp');
+  if (BD.cmp !== cmp) { BD.cmp = cmp; ce.innerHTML = cmp; ce.classList.toggle('deux', cmp.includes('tr-v')); }
+  ce.hidden = !cmp; $('tr-run').hidden = !run; $('tr-leg').hidden = run || !!cmp;
   if (run) {
     const pr = clamp((performance.now() - P.t0) / P.dur, 0, 1), to = R.poses[Math.min(R.poses.length - 1, (R.seg || 0) + 1)], c = tr.kind === 'J' ? 'var(--q)' : 'var(--x)';
     const bi = $('tr-bi'); bi.style.width = (pr * 100).toFixed(1) + '%'; bi.style.background = c;
@@ -367,4 +381,18 @@ function bandSync(R) {
     refresh();
   });
   $('keepbtn').addEventListener('click', () => { $('settings').open = false; });
+  // Pastille des robots : elle glisse sous l'onglet choisi (posée sans animation la première fois)
+  const nav = document.querySelector('.top .robots'), th = $('rthumb');
+  const thumb = () => {
+    const b = nav.querySelector('[aria-selected="true"]'); if (!b || !b.offsetWidth) return;
+    th.style.width = b.offsetWidth + 'px'; th.style.height = b.offsetHeight + 'px'; th.style.transform = `translate(${b.offsetLeft}px,${b.offsetTop}px)`;
+    if (!nav.classList.contains('glisse')) { nav.classList.add('glisse'); requestAnimationFrame(() => th.classList.add('on')); }
+  };
+  new MutationObserver(thumb).observe(nav, { attributes: true, subtree: true, attributeFilter: ['aria-selected'] });
+  // Lignes d'une carte qui dépassent : la dernière visible s'estompe tant qu'il en reste dessous
+  const more = () => qsa('#band .bc-rows').forEach(el => el.classList.toggle('more', el.scrollHeight - el.clientHeight - el.scrollTop > 4));
+  band.addEventListener('scroll', more, true);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { thumb(); more(); }); ro.observe(band); ro.observe($('bc-x')); qsa('.top .robots button').forEach(b => ro.observe(b)); }
+  new MutationObserver(more).observe(band, { childList: true, subtree: true });
+  window.addEventListener('resize', () => { thumb(); more(); }); thumb();
 }

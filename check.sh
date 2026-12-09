@@ -2,7 +2,7 @@
 # Vérification en une seule commande (Git Bash sous Windows, ou bash sous Linux).
 #   ./check.sh            suite complète : tests Python des outils (outils/**/test_*.py, y compris la relecture de
 #                         tous les GLB de la bibliothèque), puis outils/verifier.py (reconstruit le HTML, lance
-#                         ?debug&test dans Chromium : 108 tests, écart nœud outil / MGD, erreurs console)
+#                         ?debug&test dans Chromium : 109 tests, écart nœud outil / MGD, erreurs console)
 #   ./check.sh <filtre>   seulement les tests Python dont le nom contient <filtre> (unittest -k), sans le navigateur
 # Code de sortie : 0 si tout passe, 1 sinon.
 set -u

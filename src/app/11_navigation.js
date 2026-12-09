@@ -256,6 +256,7 @@ function selfTest() {
   try { selfTestAnim(res.out); } catch (e) { res.out.push({ groupe: 'Animations', nom: 'Exécution des tests d’animation', ok: false, detail: e.message }); }
   try { selfTestLabos(res.out); } catch (e) { res.out.push({ groupe: 'Labos de physique', nom: 'Exécution des tests des labos', ok: false, detail: e.message }); }
   if (rendu) { T.renderer.setPixelRatio(rendu.px); T.renderer.shadowMap.autoUpdate = rendu.ombres; T.renderer.shadowMap.needsUpdate = true; }
+  try { selfTestFind(res.out); } catch (e) { res.out.push({ groupe: 'Recherche', nom: 'Exécution du test de la recherche', ok: false, detail: e.message }); }
   res.ms = performance.now() - t0;
   const { out, ms } = res, ko = out.filter(o => !o.ok), nb = out.length - ko.length;
   window.__test = { reussis: nb, total: out.length, ms: Math.round(ms), echecs: ko, resultats: out };

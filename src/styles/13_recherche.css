@@ -1,0 +1,86 @@
+/* Recherche (Ctrl + K) et finitions de l'écran : pastille glissante des robots, appui des boutons, cartes du 6 axes sans ligne coupée, comparatif MoveJ / MoveL */
+/* Bouton de la barre du haut */
+.findbtn{display:inline-flex;align-items:center;gap:8px}
+.findbtn svg{flex:none;opacity:.7}
+.findbtn kbd,.find kbd{font:inherit;font-size:11px;font-weight:600;line-height:1;color:var(--mute);padding:4px 6px;border-radius:6px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap}
+@media (max-width:1360px){ .findbtn span,.findbtn kbd{display:none} .findbtn{padding:10px 12px} }
+/* Palette */
+dialog.find{border:0;padding:0;margin:11vh auto auto;width:min(640px,calc(100vw - 24px));max-height:78vh;border-radius:20px;background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(20,23,26,.08),0 40px 80px -30px rgba(20,23,26,.55);overflow:hidden}
+dialog.find[open]{display:flex;flex-direction:column;animation:fd-in .16s cubic-bezier(.22,1,.36,1)}
+dialog.find::backdrop{background:rgba(20,23,26,.32);backdrop-filter:blur(2px)}
+@keyframes fd-in{from{opacity:0;transform:translateY(-6px) scale(.985)}}
+.fd-top{display:flex;align-items:center;gap:12px;padding:15px 18px;border-bottom:1px solid var(--line);flex:none}
+.fd-top svg{flex:none;color:var(--mute)}
+.fd-top input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:17px;font-weight:500;color:var(--ink);padding:0}
+.fd-top input::placeholder{color:var(--mute);opacity:.75}
+.fd-tabs{display:flex;gap:2px;padding:4px;margin:12px 14px 4px;border-radius:99px;background:var(--soft);align-self:flex-start;max-width:calc(100% - 28px);overflow-x:auto;scrollbar-width:none;flex:none}
+.fd-tabs button{flex:none;border:0;background:none;border-radius:99px;padding:5px 11px;font-size:13px;font-weight:600;color:var(--mute);display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.fd-tabs button i{font-style:normal;font-weight:500;font-size:11.5px;opacity:.75;font-variant-numeric:tabular-nums}
+.fd-tabs button:hover:not(:disabled){color:var(--ink)}
+.fd-tabs button[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(20,23,26,.1),0 4px 10px -6px rgba(20,23,26,.3)}
+.fd-tabs button:disabled{opacity:.4;cursor:default}
+.fd-list{flex:1;min-height:120px;overflow-y:auto;padding:2px 8px 8px;scrollbar-width:thin;overscroll-behavior:contain}
+.fd-g{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:10px 10px 4px;font-size:12px;font-weight:600;color:var(--mute)}
+.fd-g button{border:0;background:none;padding:0;font-size:12px;color:var(--mute);text-decoration:underline}
+.fd-g button:hover{color:var(--ink)}
+.fd-it{display:flex;align-items:center;gap:12px;padding:7px 10px;border-radius:12px;cursor:pointer;min-width:0;scroll-margin:34px 0 8px}
+.fd-it[aria-selected="true"]{background:var(--soft)}
+.fd-ic{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rail);color:var(--ink)}
+.fd-ic.robot{color:var(--q)} .fd-ic.essai{color:var(--x-ink)} .fd-ic.labo{color:var(--goal)} .fd-ic.atelier{color:var(--ok-ink)}
+.fd-tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.fd-tx b{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fd-tx small{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fd-tx mark{background:var(--hl);color:inherit;border-radius:3px}
+.fd-tag{flex:none;font-style:normal;font-size:12px;font-weight:600;color:var(--mute);padding:3px 9px;border-radius:99px;background:var(--track);white-space:nowrap}
+.fd-tag.ok{color:var(--ok-ink);background:color-mix(in srgb,var(--ok) 13%,transparent)}
+.fd-it > kbd{flex:none;visibility:hidden}
+.fd-it[aria-selected="true"] > kbd{visibility:visible}
+.fd-no{display:flex;flex-direction:column;align-items:center;gap:4px;padding:34px 16px 30px;text-align:center;color:var(--mute);font-size:13.5px}
+.fd-no b{color:var(--ink);font-size:15px} .fd-no p{margin:8px 0 0;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.fd-foot{flex:none;display:flex;gap:18px;padding:10px 18px;border-top:1px solid var(--line);background:var(--soft);font-size:12px;color:var(--mute)}
+.fd-foot span{display:flex;align-items:center;gap:5px} .fd-foot kbd{background:var(--card)}
+@media (max-width:560px){ .fd-foot{display:none} dialog.find{margin-top:8px;max-height:calc(100vh - 16px)} }
+/* « À retenir » : la notion choisie dans la recherche reste surlignée un instant */
+.keep-grid article{transition:background .3s,box-shadow .3s;border-radius:0 0 8px 8px}
+.keep-grid article.hit{background:var(--hl);box-shadow:0 0 0 8px var(--hl)}
+/* Robots : une seule pastille, qui glisse d'un onglet à l'autre */
+.top .robots{position:relative}
+.top .robots button{position:relative;z-index:1;transition:color .2s}
+.rthumb{position:absolute;left:0;top:0;border-radius:99px;background:var(--ink);pointer-events:none}
+.rthumb.on{transition:transform .3s cubic-bezier(.22,1,.36,1),width .3s cubic-bezier(.22,1,.36,1)}
+.top .robots.glisse button[aria-selected="true"]{background:none}
+/* Un appui se voit : le bouton s'enfonce un peu */
+.ghostbtn,.essais button,.tr-go button,.scol-t button,.wk-see,.wk-prg,.chip{transition:transform .1s,background .12s,border-color .12s,opacity .12s}
+.ghostbtn:active,.essais button:active,.tr-go button:active,.scol-t button:active,.wk-see:active,.wk-prg:active,.chip:active{transform:scale(.97)}
+.essais button:hover{background:var(--soft)} .essais button[aria-pressed="true"]:hover{background:var(--ink)}
+/* 6 axes : six lignes entières dans chaque carte ; s'il en reste sous le bord (écran étroit), la dernière s'estompe */
+body[data-rows="6"]{--bandh:336px}
+body[data-rows="6"] .bcard{gap:7px;padding-top:12px;padding-bottom:12px}
+body[data-rows="6"] .bc-h .k{width:30px;height:30px;font-size:15px;border-radius:10px}
+body[data-rows="6"] .bcard.dense .bc-rows{gap:4px}
+body[data-rows="6"] .bcard.dense .dk{padding:2px 10px}
+body[data-rows="6"] .bcard.dense .dk .jb{width:32px;height:31px;font-size:17px}
+body[data-rows="6"] .bcard.dense .dk input[type=range]{height:22px}
+body[data-rows="6"] .bcard.dense .dk .vv input{font-size:18px}
+body[data-rows="6"] .bc-cfg2{flex-wrap:nowrap;gap:10px;white-space:nowrap;font-size:12px}
+body[data-rows="6"] .bc-cfg2 span{gap:3px} body[data-rows="6"] .bc-cfg2 .chip{padding:2px 8px;font-size:12px}
+@media (max-width:1500px){
+  body[data-rows="6"] .bc-cfg2{flex-wrap:wrap;gap:3px 10px}
+  body[data-rows="6"] .bcard.x .bc-h small{display:none}
+  body[data-rows="6"] .bcard.x .bc-h .k{width:24px;height:24px;font-size:13px;border-radius:8px}
+  body[data-rows="6"] .bcard.x.dense .bc-rows,body[data-rows="4"] .bcard.x.dense .bc-rows{gap:3px}
+  body[data-rows="6"] .bcard.x.dense .dk .jb{height:29px}
+  body[data-rows="6"] .bcard.x.dense .dk input[type=range]{height:20px}
+}
+.bc-rows.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 30px),transparent);mask-image:linear-gradient(#000 calc(100% - 30px),transparent)}
+/* Trajectoire : après un mouvement, les deux façons d'aller de A à B côte à côte (durée en barre, chemin en mm) */
+.tr-cmp{display:flex;flex-direction:column;gap:6px;flex:none}
+.tr-c{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:10px;font-size:13px}
+.tr-c > b{font-weight:700} .tr-c.q{--c:var(--q)} .tr-c.q > b{color:var(--q)} .tr-c.x{--c:var(--x)} .tr-c.x > b{color:var(--x-ink)}
+.tr-c .bar{height:8px;border-radius:9px;background:var(--track);overflow:hidden}
+.tr-c .bar i{display:block;height:100%;border-radius:9px;background:var(--c);transition:width .5s cubic-bezier(.22,1,.36,1)}
+.tr-c .v{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap} .tr-c .v b{color:var(--ink);font-weight:700}
+.tr-c.bad .v{color:var(--bad-ink)} .tr-c.bad .bar i{background:var(--bad)}
+.tr-v{margin:0;font-size:12.5px;color:var(--mute);line-height:1.4} .tr-v b{color:var(--ink)}
+body:not([data-rows="6"]) .tr-cmp.deux ~ .tr-msg{display:none}
+@media (prefers-reduced-motion:reduce){ dialog.find[open]{animation:none} }

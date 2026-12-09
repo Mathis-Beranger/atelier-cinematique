@@ -30,6 +30,7 @@
 
 <!-- @inclure styles/11_mise_en_page.css -->
 <!-- @inclure styles/12_ecran.css -->
+<!-- @inclure styles/13_recherche.css -->
 /* INSPECTEUR (début) */
 <!-- @inclure inspecteur/insp.css -->
 /* INSPECTEUR (fin) */
@@ -38,7 +39,7 @@
 <body>
 <header class="top">
   <h1>Atelier cinématique<small><i class="d q"></i>angles des moteurs<i class="d x"></i>pose de l’outil</small></h1>
-  <nav class="robots" role="tablist" aria-label="Choix du robot">
+  <nav class="robots" role="tablist" aria-label="Choix du robot"><span class="rthumb" id="rthumb" aria-hidden="true"></span>
     <button type="button" role="tab" data-robot="r2" aria-selected="true" title="Plan 2R · 2 axes"><b>2R</b><small id="prog-r2"></small><i><u id="bar-r2"></u></i></button>
     <button type="button" role="tab" data-robot="r3" aria-selected="false" title="Plan 3R · 3 axes · redondant"><b>3R</b><small id="prog-r3"></small><i><u id="bar-r3"></u></i></button>
     <button type="button" role="tab" data-robot="scara" aria-selected="false" title="SCARA · 4 axes"><b>SCARA</b><small id="prog-scara"></small><i><u id="bar-scara"></u></i></button>
@@ -46,6 +47,7 @@
     <button type="button" role="tab" data-robot="delta" aria-selected="false" title="Delta · 3 bras · robot parallèle"><b>Delta</b><small id="prog-delta"></small><i><u id="bar-delta"></u></i></button>
   </nav>
   <div class="tools">
+    <button type="button" class="ghostbtn findbtn" id="findbtn" aria-haspopup="dialog" title="Rechercher un robot, un atelier, un labo, une notion ou une commande (Ctrl + K, ou /)"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5L14 14"/></svg><span>Rechercher</span><kbd>Ctrl K</kbd></button>
     <button type="button" class="ghostbtn" id="wkbtn" aria-expanded="false" aria-controls="side" title="Les trois postes industriels du robot affiché : des pièces, un outil, un objectif">Ateliers <span class="num" id="prog-all"></span></button>
     <button type="button" class="ghostbtn inspbtn" id="inspbtn" title="Vue éclatée, pelure et coupe du robot affiché : toutes ses pièces, chacune avec sa fiche">Ouvrir le robot</button>
     <details class="settings" id="settings"><summary class="ghostbtn">Plus <span aria-hidden="true">▾</span></summary>
@@ -111,6 +113,12 @@
 </aside>
 <section class="drawer card" id="drawer" aria-label="Programme du poste" hidden></section>
 <aside class="panel card" id="panel" aria-label="Pupitre complet" hidden></aside>
+<dialog class="find" id="find" aria-label="Rechercher dans l’atelier">
+  <div class="fd-top"><svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5L14 14"/></svg><input type="text" id="fd-q" role="combobox" aria-expanded="true" aria-controls="fd-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Un robot, un atelier, un organe, une notion…" aria-label="Rechercher"><kbd>Échap</kbd></div>
+  <div class="fd-tabs" id="fd-tabs" role="tablist" aria-label="Catégories"></div>
+  <div class="fd-list" id="fd-list" role="listbox" aria-label="Résultats"></div>
+  <div class="fd-foot" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd>choisir</span><span><kbd>Entrée</kbd>ouvrir</span><span><kbd>Tab</kbd>catégorie suivante</span></div>
+</dialog>
 <dialog class="keep card" id="keep" aria-labelledby="keep-t">
   <div class="keep-h"><h2 id="keep-t">À retenir</h2><form method="dialog"><button class="ghostbtn" style="box-shadow:none;background:var(--track)">Fermer</button></form></div>
   <div class="keep-grid">
@@ -171,6 +179,7 @@
 <!-- @inclure app/12_telecommande.js -->
 <!-- @inclure app/13_ecran.js -->
 <!-- @inclure app/13_ecran_3d.js -->
+<!-- @inclure app/13_recherche.js -->
 // ===== POSTES (début) : postes et outils réalistes. Sources : src/postes/ =====
 <!-- @inclure postes/postes.js -->
 <!-- @inclure postes/stations.js -->
