@@ -1,5 +1,6 @@
-# Construit par outils/construire.py à partir de src/
+# Construit par outils/construire.py à partir de src/ : fichier autonome, site (--site : dist/)
 /atelier_autonome.html
+/dist/
 /_site/
 *.tmp
 

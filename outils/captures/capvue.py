@@ -1,6 +1,7 @@
 """Captures de la scène 3D, interface masquée (ou non), pour juger le réalisme à l'œil.
 
-py -3.12 outils/captures/capvue.py [--ui] [--sombre] sortie prefixe plan [plan ...]
+py -3.12 outils/captures/capvue.py [--ui] [--sombre] [--site] sortie prefixe plan [plan ...]
+  --site : le site (dist/, servi en local) au lieu du fichier autonome
 
 plan = robot[:atelier][:vue][:js]
   robot   r2 | r3 | scara | r6 | delta
@@ -14,6 +15,7 @@ Exemple : py -3.12 outils/captures/capvue.py captures/2026-12-07_x avant r6:0 r6
 import sys, os
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 from playwright.sync_api import sync_playwright
+from ouvrir import adresse, attendre
 
 args = sys.argv[1:]
 ui = '--ui' in args; sombre = '--sombre' in args
@@ -21,7 +23,7 @@ args = [a for a in args if not a.startswith('--')]
 out, pre, plans = args[0], args[1], args[2:]
 os.makedirs(out, exist_ok=True)
 racine = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-url = 'file:///' + os.path.join(racine, 'atelier_autonome.html').replace(os.sep, '/')
+url = adresse(site='--site' in sys.argv)
 CACHE = """
 header.top, aside, #drawer, #hud, #pad, #labels, #alerts, .band, #stage > .views, #scol, .guide, .sleg, .tour, .coach, .toast, [class*="tour"] { display: none !important; }
 #stage { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; z-index: 1; margin: 0 !important; border-radius: 0 !important; }
@@ -33,7 +35,7 @@ with sync_playwright() as p:
     errs = []
     pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
     pg.on('console', lambda m: errs.append(m.type + ': ' + m.text[:300]) if m.type in ('error', 'warning') else None)
-    pg.goto(url); pg.wait_for_timeout(6000)
+    pg.goto(url); attendre(pg); pg.wait_for_timeout(6000)
     if not ui:
         pg.add_style_tag(content=CACHE)
         pg.evaluate("() => window.dispatchEvent(new Event('resize'))")

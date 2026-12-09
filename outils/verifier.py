@@ -1,46 +1,50 @@
-"""Vérification automatique de atelier_autonome.html : ?debug (nœud outil ↔ MGD) + ?test (tests intégrés) + erreurs console.
+"""Vérification automatique des deux livraisons de l'atelier : ?debug (nœud outil ↔ MGD) + ?test (tests intégrés) + erreurs console.
 
-    py -3.12 outils/verifier.py                 # reconstruit atelier_autonome.html depuis src/, puis le vérifie
-    py -3.12 outils/verifier.py autre.html      # vérifie une autre copie telle quelle (ex. une sauvegarde, pour comparer)
+    py -3.12 outils/verifier.py                 # construit et vérifie le fichier autonome (file://) puis le site (dist/, servi en HTTP local)
+    py -3.12 outils/verifier.py --autonome      # seulement le fichier autonome
+    py -3.12 outils/verifier.py --site          # seulement le site
+    py -3.12 outils/verifier.py autre.html      # vérifie une autre copie du fichier autonome telle quelle (ex. une sauvegarde)
     py -3.12 outils/verifier.py --logiciel      # sans carte graphique (rendu logiciel, plus lent) : intégration continue
 
+Site : construit dans dist/ (outils/construire.py --site), servi par un petit serveur HTTP lancé ici (fetch ne marche pas en file://).
+Mêmes contrôles que le fichier autonome, plus le chargement à la demande : au départ, seuls les fichiers du niveau « atelier » sont lus ;
+l'écorché lit le niveau « interieur » et reconstruit les robots qui l'attendaient (vis du SCARA, réducteurs RV du Delta) ; l'inspecteur
+montre alors les pièces de détail. Le fichier autonome doit rester sous 50 Mo.
 Les erreurs de la console sont ramenées à leur fichier source (src/…:ligne) quand elles citent une ligne du HTML.
 Code de sortie 0 = tout est bon. Ne remplace pas les captures (outils/captures/) : il faut toujours REGARDER le rendu.
 """
-import sys, os, re
+import sys, os, re, subprocess
 from playwright.sync_api import sync_playwright
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 import carte
+from serveur_local import servir
 sys.stdout.reconfigure(encoding='utf-8')
+RACINE = os.path.dirname(ICI)
 LOGICIEL = '--logiciel' in sys.argv
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-if ARGS:
-    html, source = ARGS[0], False
-else:
-    import subprocess
-    if subprocess.call([sys.executable, os.path.join(ICI, 'construire.py')]) != 0:
-        sys.exit('RÉSULTAT : ÉCHEC (construction impossible)')
-    html, source = os.path.join(ICI, '..', 'atelier_autonome.html'), True
-url = 'file:///' + os.path.abspath(html).replace(os.sep, '/') + '?debug&test'
+AUTONOME_MAX = 50e6
+DIST = os.path.join(RACINE, 'dist')
 
 
-def situer(t):
+def situer(t, source):
     """Ajoute l'emplacement dans src/ aux numéros de ligne du HTML cités dans un message (seulement pour le HTML construit)."""
     if not source: return t
     vus = []
-    for m in re.finditer(r'atelier_autonome\.html:(\d+)', t):
+    for m in re.finditer(r'(?:atelier_autonome|index)\.html:(\d+)', t):
         loc = carte.ligne_html(int(m.group(1)))
         if loc not in vus: vus.append(loc)
     return t + ('  [' + ' ; '.join(vus[:3]) + ']' if vus else '')
 
-msgs, errs = [], []
-with sync_playwright() as p:
-    b = p.chromium.launch(headless=True, args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] if LOGICIEL
-                          else ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
-    pg = b.new_page(viewport={'width': 1400, 'height': 900})
-    pg.on('pageerror', lambda e: errs.append(situer('pageerror : ' + str(e)[:300] + ' ' + (getattr(e, 'stack', '') or '')[:400])))
+
+def navigateur(p):
+    return p.chromium.launch(headless=True, args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] if LOGICIEL
+                             else ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
+
+
+def ecouter(pg, msgs, errs, source):
+    pg.on('pageerror', lambda e: errs.append(situer('pageerror : ' + str(e)[:300] + ' ' + (getattr(e, 'stack', '') or '')[:400], source)))
 
     def console(m):
         if m.type == 'log':
@@ -48,47 +52,148 @@ with sync_playwright() as p:
         elif m.type in ('error', 'warning'):
             loc = m.location or {}
             ou = f" ({loc.get('url', '').rsplit('/', 1)[-1]}:{loc.get('lineNumber', 0) + 1})" if loc.get('url') else ''
-            (msgs if m.text.startswith('Tests intégrés') else errs).append(situer(m.type + ' : ' + m.text[:600] + ou))
+            (msgs if m.text.startswith('Tests intégrés') else errs).append(situer(m.type + ' : ' + m.text[:600] + ou, source))
     pg.on('console', console)
-    pg.goto(url, timeout=600000 if LOGICIEL else 120000)      # les tests intégrés tournent pendant le chargement de la page
-    for _ in range(1200 if LOGICIEL else 240):  # jusqu'à 10 min en rendu logiciel, 2 min sinon
-        if any('Tests intégrés' in t for t in msgs + errs):
-            break
-        pg.wait_for_timeout(500)
-    pg.wait_for_timeout(1000)
-    b.close()
 
-ok = True
-print('— ?debug —')
-pire = 0.0
-for t in msgs:
-    if t.startswith('TCP ') or 'écart max' in t or 'ignorées' in t:
-        print('  ' + t[:220])
-        m = re.search(r'écart max ([0-9.eE+-]+)', t)
-        if m and t.startswith('TCP '):
-            pire = max(pire, float(m.group(1)))
-if pire > 1e-9:
-    ok = False
-    print(f'  ✗ écart nœud outil ↔ MGD trop grand : {pire:.2e} mm (attendu ≈ 1e-13)')
-print('— ?test —')
-res = [t for t in msgs + errs if 'Tests intégrés' in t]
-if not res:
-    ok = False
-    print('  ✗ pas de résultat des tests (page plantée ou trop lente ?)')
-for t in res:
-    print('  ' + t)
-    m = re.search(r'(\d+) / (\d+) réussis', t)
-    if not m or m.group(1) != m.group(2):
+
+def filtrer(errs):
+    errs = [e for e in errs if 'Tests intégrés' not in e]
+    if LOGICIEL:                                # rendu logiciel : avertissements de performance de WebGL (lectures de pixels…), sans gravité
+        errs = [e for e in errs if not (e.startswith('warning : ') and '[.WebGL-' in e)]
+    return errs
+
+
+def tests(url, source):
+    """?debug&test sur une page : rend True si tout est bon (et affiche le détail)."""
+    msgs, errs = [], []
+    with sync_playwright() as p:
+        b = navigateur(p)
+        pg = b.new_page(viewport={'width': 1400, 'height': 900})
+        ecouter(pg, msgs, errs, source)
+        pg.goto(url, timeout=600000 if LOGICIEL else 120000)      # les tests intégrés tournent pendant le chargement de la page
+        for _ in range(1200 if LOGICIEL else 240):  # jusqu'à 10 min en rendu logiciel, 2 min sinon
+            if any('Tests intégrés' in t for t in msgs + errs):
+                break
+            pg.wait_for_timeout(500)
+        pg.wait_for_timeout(1000)
+        b.close()
+    ok = True
+    print('— ?debug —')
+    pire = 0.0
+    for t in msgs:
+        if t.startswith('TCP ') or 'écart max' in t or 'ignorées' in t:
+            print('  ' + t[:220])
+            m = re.search(r'écart max ([0-9.eE+-]+)', t)
+            if m and t.startswith('TCP '):
+                pire = max(pire, float(m.group(1)))
+    if pire > 1e-9:
         ok = False
-errs = [e for e in errs if 'Tests intégrés' not in e]
-if LOGICIEL:                                    # rendu logiciel : avertissements de performance de WebGL (lectures de pixels…), sans gravité
-    errs = [e for e in errs if not (e.startswith('warning : ') and '[.WebGL-' in e)]
-print('— console —')
-for e in errs[:15]:
-    print('  ' + e)
-if errs:
-    ok = False
-else:
-    print('  aucune erreur')
-print('RÉSULTAT :', 'OK' if ok else 'ÉCHEC')
-sys.exit(0 if ok else 1)
+        print(f'  ✗ écart nœud outil ↔ MGD trop grand : {pire:.2e} mm (attendu ≈ 1e-13)')
+    print('— ?test —')
+    res = [t for t in msgs + errs if 'Tests intégrés' in t]
+    if not res:
+        ok = False
+        print('  ✗ pas de résultat des tests (page plantée ou trop lente ?)')
+    for t in res:
+        print('  ' + t)
+        m = re.search(r'(\d+) / (\d+) réussis', t)
+        if not m or m.group(1) != m.group(2):
+            ok = False
+    errs = filtrer(errs)
+    print('— console —')
+    for e in errs[:15]:
+        print('  ' + e)
+    if errs:
+        ok = False
+    else:
+        print('  aucune erreur')
+    return ok
+
+
+# Chargement à la demande (site) : ce que la page a lu au départ, puis après l'écorché, puis dans l'inspecteur
+DEMANDE_JS = {
+    'niveaux': """() => { const N = {}; Object.entries(DONNEES.fichiers).forEach(([k, f]) => { if (f.url) (N[f.niveau] = N[f.niveau] || []).push(f.url); }); return N; }""",
+    'robots': """() => ROBOTS.map(R => [R.id, !!R.incomplet])""",
+    'ecorche': """() => { const s = (id, n) => byId[id].kit.spin.some(x => x.nom === n);
+        return { pret: !!DON.pret.interieur, incomplets: ROBOTS.filter(R => R.incomplet).map(R => R.id), vis: s('scara', 'vis.ecrou'),
+                 rv: s('delta', 'rv.disque'), charge: document.getElementById('charge').hidden }; }""",
+    'inspecteur': """() => ({ on: INSP.on, billes: INSP.units.some(u => u.org && u.org.key === 'hd' && /billes/.test(u.base || '')),
+        pieces: INSP.units.length })""",
+}
+
+
+def a_la_demande(base):
+    """Site seulement : niveaux lus au départ, à l'ouverture de l'écorché, puis de l'inspecteur. Rend True si tout est bon."""
+    msgs, errs, lus = [], [], []
+    ok = True
+
+    def verdict(c, texte):
+        nonlocal ok
+        print(('  ' if c else '  ✗ ') + texte)
+        ok = ok and bool(c)
+    print('— chargement à la demande —')
+    with sync_playwright() as p:
+        b = navigateur(p)
+        pg = b.new_page(viewport={'width': 1400, 'height': 900})
+        ecouter(pg, msgs, errs, True)
+        pg.on('request', lambda r: lus.append(r.url[len(base):]) if r.url.startswith(base) else None)
+        pg.goto(base + 'index.html', timeout=600000 if LOGICIEL else 120000)
+        pg.wait_for_function('() => window.atelierPret === true', timeout=600000 if LOGICIEL else 120000)
+        pg.wait_for_timeout(1500)
+        N = pg.evaluate(DEMANDE_JS['niveaux'])
+        atelier, interieur = set(N.get('atelier', [])), set(N.get('interieur', []))
+        verdict(atelier <= set(lus), f'départ : les {len(atelier)} fichiers du niveau « atelier » sont lus')
+        verdict(not (interieur & set(lus)), f'départ : aucun des {len(interieur)} fichiers du niveau « interieur » n’est lu')
+        inc = [r for r, i in pg.evaluate(DEMANDE_JS['robots']) if i]
+        verdict(set(inc) == {'scara', 'delta'}, f'départ : robots en attente des organes internes : {", ".join(inc) or "aucun"} (attendu : scara, delta)')
+        pg.evaluate("() => { selectRobot('scara'); document.getElementById('ecbtn').click(); }")
+        pg.wait_for_function('() => DON.pret.interieur && !ROBOTS.some(R => R.incomplet)', timeout=600000 if LOGICIEL else 60000)
+        pg.wait_for_timeout(800)
+        E = pg.evaluate(DEMANDE_JS['ecorche'])
+        verdict(interieur <= set(lus), 'écorché : le niveau « interieur » est lu')
+        verdict(not E['incomplets'] and E['vis'] and E['rv'], 'écorché : SCARA et Delta reconstruits avec la vis à billes et les réducteurs RV')
+        verdict(E['charge'], 'écorché : la pastille de chargement est retirée')
+        pg.evaluate("() => { document.getElementById('ecbtn').click(); inspOpen(byId.r6); }")
+        pg.wait_for_function('() => INSP.on', timeout=60000)
+        pg.wait_for_timeout(1500)
+        I = pg.evaluate(DEMANDE_JS['inspecteur'])
+        verdict(I['on'] and I['billes'], f'inspecteur du 6 axes : {I["pieces"]} pièces, billes du roulement souple du réducteur harmonique')
+        pg.evaluate('() => inspClose()')
+        pg.wait_for_timeout(500)
+        b.close()
+    errs = filtrer(errs)
+    for e in errs[:15]:
+        print('  ✗ ' + e)
+    return ok and not errs
+
+
+def main():
+    seul_autonome, seul_site = '--autonome' in sys.argv, '--site' in sys.argv
+    ok = True
+    if ARGS:                                                     # une copie donnée telle quelle
+        html = ARGS[0]
+        print(f'== fichier autonome (copie) : {html}')
+        ok = tests('file:///' + os.path.abspath(html).replace(os.sep, '/') + '?debug&test', False)
+    else:
+        if not seul_site:
+            if subprocess.call([sys.executable, os.path.join(ICI, 'construire.py')]) != 0:
+                sys.exit('RÉSULTAT : ÉCHEC (construction impossible)')
+            html = os.path.join(RACINE, 'atelier_autonome.html')
+            print('== fichier autonome (file://)')
+            taille = os.path.getsize(html)
+            if taille > AUTONOME_MAX:
+                ok = False; print(f'  ✗ {taille / 1e6:.2f} Mo : au-delà de {AUTONOME_MAX / 1e6:.0f} Mo')
+            ok = tests('file:///' + os.path.abspath(html).replace(os.sep, '/') + '?debug&test', True) and ok
+        if not seul_autonome:
+            if subprocess.call([sys.executable, os.path.join(ICI, 'construire.py'), '--site', DIST]) != 0:
+                sys.exit('RÉSULTAT : ÉCHEC (construction du site impossible)')
+            with servir(DIST) as base:
+                print(f'== site ({base}, dossier dist/)')
+                ok = tests(base + 'index.html?debug&test', True) and ok
+                ok = a_la_demande(base) and ok
+    print('RÉSULTAT :', 'OK' if ok else 'ÉCHEC')
+    return 0 if ok else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
