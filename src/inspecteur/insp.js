@@ -102,18 +102,12 @@ function inspVar(base, kind) {
   if (kind === 'G') { m.transparent = true; m.opacity = 0.1; m.depthWrite = false; }
   const c = (base.color || new THREE.Color(1, 1, 1)).clone().convertLinearToSRGB();
   m.userData.cap = { value: 0 }; m.userData.capCol = { value: new THREE.Vector3(c.r, c.g, c.b) };
+  const us = glb && GLB_US.get(base);                                        // usure cuite (masques) : la même que dans l'atelier
   m.onBeforeCompile = sh => {
+    if (glb) glbAOInject(sh, us);
     sh.uniforms.capOn = m.userData.cap; sh.uniforms.capCol = m.userData.capCol; sh.uniforms.cutP = INSP.U.cutP;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvWP = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-    let fs = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float capOn;\nuniform vec3 capCol;\nuniform vec4 cutP;\nvarying vec3 vWP;');
-    if (glb) {
-      sh.uniforms.aoK = GLB.aoK;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float ao;\nvarying float vAO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAO = ao;');
-      fs = fs.replace('#include <common>', '#include <common>\nvarying float vAO;\nuniform float aoK;').replace('#include <aomap_fragment>', `#include <aomap_fragment>
-        { float o = mix( 1.0, clamp( vAO, 0.0, 1.0 ), aoK * smoothstep( 0.2, 1.0, opacity ) ), dNVo = saturate( dot( geometry.normal, geometry.viewDir ) );
-          reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= computeSpecularOcclusion( dNVo, o, material.specularRoughness );
-          reflectedLight.directDiffuse *= mix( 1.0, o, 0.45 ); reflectedLight.directSpecular *= mix( 1.0, o, 0.3 ); }`);
-    }
+    const fs = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float capOn;\nuniform vec3 capCol;\nuniform vec4 cutP;\nvarying vec3 vWP;');
     // Section : face arrière vue à travers la coupe → aplat clair de la couleur de la pièce, hachures à 45° (comme sur un plan de coupe)
     sh.fragmentShader = fs.replace('#include <dithering_fragment>', `#include <dithering_fragment>
       if ( capOn > 0.5 && !gl_FrontFacing ) { float h = step( 0.62, fract( ( gl_FragCoord.x + gl_FragCoord.y ) / 7.0 ) );
@@ -125,7 +119,9 @@ function inspVar(base, kind) {
       gl_FragDepth = gl_FragCoord.z - ( capOn > 0.5 && !gl_FrontFacing${hollow ? ' && dot( cutP.xyz, vWP ) + cutP.w < 3.2' : ''} ? 2e-6 : 0.0 );   // la section devant la pièce collée derrière elle
       #endif`);
   };
-  m.customProgramCacheKey = () => 'insp' + (glb ? '-ao' : '') + (hollow ? '-h' : '');
+  const cle = 'insp' + (glb ? '-ao' : '') + (us ? '-us' : '') + (hollow ? '-h' : '');
+  m.userData.cle = cle; m.customProgramCacheKey = () => cle;
+  if (base.userData.grain) grainer(m, base.userData.grain);               // grain et peau d'orange, comme dans l'atelier
   V[kind] = m; return m;
 }
 
@@ -402,8 +398,8 @@ function inspDom() {
     e.stopImmediatePropagation();                                             // l'atelier, dessous, ne reçoit plus le clavier
   }, true);
   window.addEventListener('resize', () => { if (INSP.on) inspResize(); });
-  // Scène propre : lumière de studio, mêmes reflets que l'atelier
-  const sc = INSP.scene = new THREE.Scene(); sc.environment = T.scene.environment;
+  // Scène propre : lumière de studio et reflets de studio (inspStudio), échangés avec ceux de l'atelier à l'ouverture (inspEnv)
+  const sc = INSP.scene = new THREE.Scene(); sc.environment = inspStudio() || T.scene.environment;
   sc.add(new THREE.HemisphereLight(0xffffff, 0x8d8a84, 0.62));
   const key = new THREE.DirectionalLight(0xfff6ea, 1.25); key.position.set(900, -1400, 2200); sc.add(key);
   const rim = new THREE.DirectionalLight(0xdfe9ff, 0.55); rim.position.set(-1500, 1300, 900); sc.add(rim);
@@ -413,6 +409,38 @@ function inspDom() {
   Object.assign(INSP.controls, { enableDamping: true, dampingFactor: 0.09, screenSpacePanning: true, minDistance: 60, maxDistance: 9000, rotateSpeed: 0.8 });
   INSP.plane = new THREE.Plane(V3(0, 0, 1), 1e7); T.renderer.localClippingEnabled = true;
   INSP.ray = new THREE.Raycaster();
+}
+// Reflets de studio de photo produit (Z vers le haut) : murs sombres, car le métal ne se lit comme du métal que s'il reflète des zones
+// sombres à côté des sources ; sol clair et chaud comme le fond de l'inspecteur ; grandes boîtes à lumière devant (la vue 3/4 regarde
+// depuis +x, −y), bande de plafond, deux bandes de contre-jour derrière qui détourent les arêtes.
+function inspStudio() {
+  if (INSP.env || !T.renderer) return INSP.env;
+  try {
+    const pm = new THREE.PMREMGenerator(T.renderer), es = new THREE.Scene(), bm = (k, c = [1, 1, 1]) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0] * k, c[1] * k, c[2] * k), side: THREE.DoubleSide });
+    es.add(new THREE.Mesh(new THREE.BoxGeometry(20, 20, 20), bm(0.13, [0.97, 0.98, 1])));
+    const plan = (w, h, x, y, z, k, c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), bm(k, c)); m.position.set(x, y, z); m.up.set(0, 0, 1); m.lookAt(0, 0, 0); es.add(m); };
+    plan(19.6, 19.6, 0, 0, -9.7, 0.5, [1, 0.96, 0.9]);         // sol
+    plan(6, 4.5, -2, -7.6, 6.2, 6, [1, 0.97, 0.93]);           // boîte principale : devant, à gauche, haute
+    plan(4, 5, 8, -3.5, 3, 1.5, [0.93, 0.97, 1]);              // remplissage : à droite, froid
+    plan(11, 2.2, 0, 1, 9.6, 3.2);                             // bande de plafond
+    plan(1.2, 7, -7, 6.5, 2.5, 5, [0.92, 0.96, 1]);            // contre-jour
+    plan(1.2, 7, 6.5, 7, 2.5, 5, [0.92, 0.96, 1]);
+    plan(5, 2, 1, -9.5, -3, 0.9);                              // réflecteur bas, devant : éclaire le dessous des pièces
+    INSP.env = pm.fromScene(es, 0.02).texture; pm.dispose();
+  } catch (e) { INSP.env = null; }
+  return INSP.env;
+}
+// À l'ouverture, les matières qui portent leurs propres reflets (robots, organes : halle ou photo du décor) prennent ceux du studio ;
+// à la fermeture, chacune retrouve les siens.
+function inspEnv(on) {
+  const e = inspStudio(); if (!e) return;
+  if (on) {
+    if (INSP.envWas) return;
+    INSP.envWas = new Map();
+    const mats = new Set([...GLB.mats, ...GLB.mats.map(m => GLB.dim.get(m)), ...Object.values(T.M || {}), ...Object.values(T.MD || {})]);
+    INSP.vars.forEach(V => Object.values(V).forEach(m => mats.add(m)));
+    mats.forEach(m => { if (m && m.envMap && m.envMap !== e) { INSP.envWas.set(m, m.envMap); m.envMap = e; } });
+  } else if (INSP.envWas) { INSP.envWas.forEach((w, m) => { m.envMap = w; }); INSP.envWas = null; }
 }
 function inspRobotsSync() { $('inspRobots').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.r === INSP.R.id)); $('inspName').textContent = INSP_NAME[INSP.R.id] || INSP.R.name; }
 function inspCount() { const n = INSP.units.length, nc = new Set(INSP.units.map(u => u.key)).size; $('inspCount').textContent = `${n} pièces, ${nc} sortes`; }
@@ -837,6 +865,7 @@ function inspOpen(R = cur) {
   const cv = T.renderer.domElement; INSP.home = cv.parentNode; $('inspGl').appendChild(cv); cv.style.pointerEvents = 'none';
   INSP.el.hidden = false; INSP.on = true; document.documentElement.classList.add('insp-on'); inspResize();
   if (!INSP.R || INSP.R.id !== R.id || !INSP.root) { INSP.ex = 0; INSP.peel = 0; inspBuild(R); }
+  inspEnv(true);
   inspRobotsSync(); inspCutUi(); inspSetEx(INSP.ex); inspPeelSync(); inspCutSync(); inspSteps(); inspLabels(); inspResize(); inspView('iso', false);
   // Ouverture : le robot entier un instant, puis le carénage s'efface (on voit ses moteurs)
   if (INSP.peel < 0.05) INSP.peelTo = { from: 0, to: 0.5, t0: performance.now() + 700, dur: 1300 };
@@ -849,7 +878,7 @@ function inspClose() {
   inspAnimSet(false); inspAnimFin(); INSP.qj = INSP.qc.slice(); INSP.qd.fill(0); INSP.cam = null;
   if (INSP.exTo) { inspSetEx(INSP.exTo.to); INSP.exTo = null; }
   if (INSP.peelTo) { INSP.peel = INSP.peelTo.to; INSP.peelTo = null; inspPeelSync(); }
-  inspMenu(false); INSP.on = false; INSP.el.hidden = true; document.documentElement.classList.remove('insp-on');
+  inspMenu(false); INSP.on = false; INSP.el.hidden = true; document.documentElement.classList.remove('insp-on'); inspEnv(false);
   const cv = T.renderer.domElement; cv.style.pointerEvents = ''; INSP.home.prepend(cv); resize3D();
   const b = $('inspbtn'); if (b) b.focus({ preventScroll: true });
 }

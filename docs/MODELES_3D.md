@@ -146,6 +146,11 @@ py -3.12 outils/construire.py
 - `outils/.venv` : Python 3.12 avec numpy 1.26.4, trimesh 5.2.2, embreex 4.4.0.post1, shapely 2.2.0, mapbox_earcut 2.1.0 (131 Mo). Pour le refaire :
   `py -3.12 -m venv outils/.venv` puis `outils/.venv/Scripts/python.exe -m pip install numpy==1.26.4 trimesh==5.2.2 embreex==4.4.0.post1 shapely==2.2.0 mapbox_earcut==2.1.0`.
   Sans Embree, `faire_atelier_glb.py` sort le GLB sans occlusion ni décalques (le lettrage peint reste).
+- Cartes cuites : `faire_atelier_glb.py` appelle Blender 4.5 LTS (version portable de blender.org, dans
+  `%LOCALAPPDATA%/Programs/Blender/blender-4.5.*/`, ou variable `BLENDER`, ou `blender` dans le PATH) par `outils/modeles/cuisson.py`.
+  Première fois : 5 à 10 min (7 modèles, OptiX sur la RTX) ; ensuite le cache `glb_realiste/_cuisson/<modèle>_<empreinte>/`
+  (non versionné) rend la chaîne aussi rapide qu'avant. L'empreinte couvre le maillage, les réglages et le script Blender.
+  Sans Blender, le GLB sort sans cartes (l'atelier les ignore). Tests : `outils/modeles/test_cuisson.py`.
 - Sauvegardes d’avant : `sauvegarde/atelier_autonome_avant-realisme_2026-12-07.html` et `sauvegarde/avant-realisme_2026-12-07/`
   (GLB de l’atelier, scripts, GLB des organes).
 - Pas fait : textures de surface (grain de la peinture, usure), câbles du poignet du LR Mate.

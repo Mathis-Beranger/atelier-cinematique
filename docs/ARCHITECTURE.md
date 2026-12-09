@@ -47,18 +47,30 @@ lue au chargement.
 
 | Fichier | Fabriqué par | Contenu |
 |---|---|---|
-| `glb_atelier/atelier_modeles.glb` (11 Mo) | `outils/modeles/faire_atelier_glb.py` | FANUC LR Mate 200iD et SR-3iA étirés aux cotes des leçons, organes internes ; normales en int8, occlusion ambiante dans le 4ᵉ octet |
+| `glb_atelier/atelier_modeles.glb` (23 Mo) | `outils/modeles/faire_atelier_glb.py` + `cuisson.py` (Blender) | FANUC LR Mate 200iD et SR-3iA étirés aux cotes des leçons, organes internes ; normales en int8, occlusion ambiante des sommets dans le 4ᵉ octet ; par modèle, un atlas cuit (carte de normales des arêtes arrondies, occlusion fine) en WebP, coordonnées en uint16 |
 | `glb_decor/decor.bin` (10,6 Mo) | `outils/modeles/faire_decor.py` | pack `DCR1` : HDRI, fond photographié, 7 matières, 32 modèles d'atelier ; sommaire lisible dans `decor.json` |
 
 Les cotes de l'atelier sont fixées par les leçons et la cinématique : **ce sont les modèles qu'on déforme**, jamais les cotes.
 `faire_atelier_glb.py` allonge chaque segment par une application affine par morceaux qui garde les moyeux ronds, et transforme
 les normales par l'inverse transposée de la jacobienne.
 
+Cartes cuites (`cuisson.py`, `cuisson_blender.py`, Blender 4.5 en ligne de commande, Cycles sur la carte graphique) : chaque
+modèle est déplié en un atlas (projection par angle, îlots peu visibles réduits, rangement serré), puis deux cartes y sont
+cuites. La carte de normales vient du nœud Biseau : les arêtes vives prennent un filet de lumière comme un chanfrein de
+1,1 mm (robots) ou 0,3 mm (organes). Elle est rangée en pente (x/z, y/z) dans un WebP sans perte, sans tangentes : three.js
+construit le repère par dérivées d'écran. L'occlusion fine porte à 15 mm (robots) ou 3 mm (organes) ; elle est cuite pour
+chaque unité rigide seule (segment d'un robot, pièce d'un organe), parce qu'une ombre portée par un voisin serait fausse dès
+qu'il bouge ou que l'inspecteur éclate l'organe. Dans l'atelier, `glbAOInject` (`09_scene.js`) en tire l'usure : peinture
+éclaircie et plus mate sur les arêtes saillantes, poussière dans les creux, profils par famille de matière (`USURE`, réglage
+global `USURE_K`). L'inspecteur éclaire les organes par un studio (`inspStudio` : boîtes à lumière, PMREM), posé à l'ouverture
+et retiré à la fermeture (`inspEnv`).
+
 Chaîne complète, des modèles libres jusqu'à l'atelier :
 
 ```
 Hugging Face (botrail), GitHub (URDF)   ──telechargement/──▶  glb/            (bibliothèque locale, non versionnée)
 glb/  ──modeles/realiser_glb.py──▶  glb_realiste/  ──modeles/faire_atelier_glb.py──▶  glb_atelier/atelier_modeles.glb
+                                                        └─ modeles/cuisson.py ──▶ Blender (cuisson_blender.py) : atlas cuits, cache glb_realiste/_cuisson/
 modeles/interieurs_proceduraux.py  ──▶  glb/interieurs/proceduraux/   (servomoteur, réducteurs, vis à billes, rotules)
 Poly Haven, ambientCG, Gazebo Fuel  ──telechargement/──▶  ressources/  ──modeles/faire_decor.py──▶  glb_decor/decor.bin
 src/ + glb_atelier/ + glb_decor/  ──construire.py──▶  atelier_autonome.html

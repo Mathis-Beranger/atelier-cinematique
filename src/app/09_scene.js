@@ -205,19 +205,61 @@ const GLB = { nodes: null, mats: [], dim: new Map(), aoK: { value: 1.3 } };
 const GLB_CARTER = new Set(['jaune_fanuc', 'noir_moteur', 'caoutchouc', 'noir_mat', 'gris_fonte', 'noir_marquage', 'vis_acier']);       // carters des FANUC : en verre dans l'écorché
 // Occlusion ambiante précalculée (attribut « ao », 0 = creux fermé, 1 = rien autour ; outils/modeles/faire_atelier_glb.py) : elle éteint la lumière
 // indirecte (ciel, reflets de la halle) dans les creux et aux jonctions des segments, et un peu la lumière directe. GLB.aoK règle sa force.
+// Usure (2026-12-09) : cartes cuites dans Blender (outils/modeles/cuisson.py), un atlas par modèle. La carte de normales arrondit les
+// arêtes vives (chacune prend un filet de lumière, comme un vrai chanfrein) ; elle code la pente (x / z, y / z), que three.js renormalise.
+// La carte d'occlusion fine assombrit les creux. Des deux on tire les arêtes saillantes (forte pente, rien autour) et les creux (occlusion) :
+// sur les arêtes, la peinture s'amincit (plus claire, plus mate) et le métal se polit ; dans les creux se déposent la poussière (peinture,
+// caoutchouc) ou une crasse grasse (métal). USURE_K règle le tout (0 : sorti d'usine).
+const USURE_K = { value: 1 };
+// a : éclaircissement des arêtes, ar : rugosité ajoutée sur les arêtes, c : dépôt dans les creux, cr : rugosité ajoutée dans les creux,
+// p : couleur du dépôt (linéaire), o : force de l'occlusion fine
+const USURE = {
+  peinture: { a: 0.16, ar: 0.12, c: 0.32, cr: 0.3, p: [0.2, 0.185, 0.165], o: 0.8 },
+  metal: { a: 0, ar: -0.1, c: 0.45, cr: 0.25, p: [0.02, 0.018, 0.016], o: 0.9 },
+  souple: { a: 0.08, ar: 0.05, c: 0.25, cr: 0.1, p: [0.16, 0.15, 0.14], o: 0.7 },
+};
+const usureDe = name => name === 'verre' ? null : /^(acier|alu(?!_noir)|vis_acier|ressort|laiton|cuivre|fonte|toles|aimant)/.test(name) ? 'metal'
+  : /^(caoutchouc|courroie|friction|polyamide|pcb|puce|del)/.test(name) ? 'souple' : 'peinture';
+const GLB_US = new WeakMap();            // matière → { t : carte d'occlusion fine, a, b : réglages de USURE } (hors de userData, que clone() recopie en JSON)
+// Occlusion (attribut « ao ») et usure (masques cuits) dans un nuanceur physique : partagé par l'atelier (glbAO) et l'inspecteur (inspVar)
+function glbAOInject(sh, us) {
+  sh.uniforms.aoK = GLB.aoK;
+  if (us) Object.assign(sh.uniforms, { usM: { value: us.t }, usA: { value: us.a }, usB: { value: us.b }, usK: USURE_K });
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float ao;\nvarying float vAO;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAO = ao;');
+  let f = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAO;\nuniform float aoK;'
+    + (us ? '\nuniform sampler2D usM; uniform vec4 usA; uniform vec4 usB; uniform float usK;' : ''));
+  if (us) f = f.replace('#include <color_fragment>', `#include <color_fragment>
+    float usO = texture2D( usM, vUv ).r, usCr = usK * smoothstep( 0.92, 0.45, usO ), usAr = 0.0;
+    #ifdef USE_NORMALMAP
+      usAr = usK * smoothstep( 0.1, 0.55, length( texture2D( normalMap, vUv ).xy * 2.0 - 1.0 ) ) * smoothstep( 0.82, 0.97, usO );
+    #endif
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) * 1.25 + 0.05, clamp( usA.x * usAr, 0.0, 1.0 ) );
+    diffuseColor.rgb = mix( diffuseColor.rgb, usB.rgb, clamp( usA.z * usCr, 0.0, 1.0 ) );`)
+    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+    roughnessFactor = clamp( roughnessFactor + usA.y * usAr + usA.w * usCr, 0.04, 1.0 );`);
+  sh.fragmentShader = f.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+    { float o = mix( 1.0, clamp( vAO, 0.0, 1.0 ), aoK * smoothstep( 0.2, 1.0, opacity ) )${us ? ' * mix( 1.0, usO, usB.w )' : ''}, dNVo = saturate( dot( geometry.normal, geometry.viewDir ) );
+      reflectedLight.indirectDiffuse *= o;
+      reflectedLight.indirectSpecular *= computeSpecularOcclusion( dNVo, o, material.specularRoughness );
+      reflectedLight.directDiffuse *= mix( 1.0, o, 0.45 ); reflectedLight.directSpecular *= mix( 1.0, o, 0.3 ); }`);
+}
 function glbAO(m) {
-  m.onBeforeCompile = sh => {
-    sh.uniforms.aoK = GLB.aoK;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float ao;\nvarying float vAO;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAO = ao;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAO;\nuniform float aoK;')
-      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
-      { float o = mix( 1.0, clamp( vAO, 0.0, 1.0 ), aoK * smoothstep( 0.2, 1.0, opacity ) ), dNVo = saturate( dot( geometry.normal, geometry.viewDir ) );
-        reflectedLight.indirectDiffuse *= o;
-        reflectedLight.indirectSpecular *= computeSpecularOcclusion( dNVo, o, material.specularRoughness );
-        reflectedLight.directDiffuse *= mix( 1.0, o, 0.45 ); reflectedLight.directSpecular *= mix( 1.0, o, 0.3 ); }`);
-  };
-  m.userData.cle = 'glb-ao'; m.customProgramCacheKey = () => 'glb-ao';
+  const us = GLB_US.get(m), cle = us ? 'glb-ao-us' : 'glb-ao';
+  m.onBeforeCompile = sh => glbAOInject(sh, us);
+  m.userData.cle = cle; m.customProgramCacheKey = () => cle;
+}
+// Texture d'une image du GLB (WebP), décodée en asynchrone comme le décor ; en attendant, un pixel neutre (couleur css « neutre »)
+const GLB_TEX = new Map();
+function glbTex(J, bin, b0, i, neutre) {
+  if (GLB_TEX.has(i)) return GLB_TEX.get(i);
+  const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d'); x.fillStyle = neutre; x.fillRect(0, 0, 1, 1);
+  const t = new THREE.Texture(c); Object.assign(t, { flipY: false, encoding: THREE.LinearEncoding, anisotropy: (T.caps && T.caps.maxAniso) || 1, needsUpdate: true });
+  const tx = J.textures[i], src = tx.extensions && tx.extensions.EXT_texture_webp ? tx.extensions.EXT_texture_webp.source : tx.source, im = J.images[src], v = J.bufferViews[im.bufferView];
+  if (typeof createImageBitmap !== 'undefined')
+    createImageBitmap(new Blob([new Uint8Array(bin, b0 + (v.byteOffset || 0), v.byteLength)], { type: im.mimeType }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
+      .then(b => { t.image = b; t.needsUpdate = true; }, e => console.warn('Carte de détail illisible :', e));
+  GLB_TEX.set(i, t); return t;
 }
 // Micro-défauts (2026-12-08) : aucune pièce n'a de coordonnées de texture, le bruit est donc projeté en 3D dans le repère de la pièce (mm) et
 // tourne avec elle. Trois effets très faibles : nuance de teinte et de brillance sur quelques centimètres, grain de rugosité, et « peau d'orange »
@@ -317,7 +359,7 @@ function glbInit() {
       return new THREE.InterleavedBufferAttribute(ib.get(a.bufferView), n, a.byteOffset || 0, true);
     }
     const o = b0 + (v.byteOffset || 0) + (a.byteOffset || 0), A = { 5126: Float32Array, 5123: Uint16Array, 5125: Uint32Array }[a.componentType];
-    return new THREE.BufferAttribute(new A(bin, o, a.count * n), n);
+    return new THREE.BufferAttribute(new A(bin, o, a.count * n), n, !!a.normalized);       // coordonnées de l'atlas : uint16 normalisés
   };
   GLB.mats = J.materials.map(m => {
     const p = m.pbrMetallicRoughness || {}, c = p.baseColorFactor || [1, 1, 1, 1], cc = (m.extensions || {}).KHR_materials_clearcoat, name = m.name.replace(/#\d+$/, '');   // suffixe de doublon seul : les décalques portent une couleur « #rrggbb »
@@ -326,8 +368,17 @@ function glbInit() {
     mat.name = name; mat.userData.glb = true; mat.userData.carter = name.endsWith('|carter') || GLB_CARTER.has(name);
     if (name.startsWith('decal|')) glbDecal(mat, name);                                                     // marquage peint (« FANUC », désignation)
     glbFinish(mat);
+    // cartes cuites : arêtes arrondies (aussi sous le vernis) et occlusion fine. Repère tangent par dérivées d'écran ; v vers le bas
+    // (convention glTF) : la pente en y change de signe, comme dans GLTFLoader.
+    if (m.normalTexture) {
+      mat.normalMap = glbTex(J, bin, b0, m.normalTexture.index, '#8080ff'); mat.normalScale.set(1, -1);
+      if (mat.clearcoat > 0) { mat.clearcoatNormalMap = mat.normalMap; mat.clearcoatNormalScale.set(1, -1); }
+    }
+    const u = m.occlusionTexture && USURE[usureDe(name)];
+    if (u) GLB_US.set(mat, { t: glbTex(J, bin, b0, m.occlusionTexture.index, '#ffffff'), a: new THREE.Vector4(u.a, u.ar, u.c, u.cr), b: new THREE.Vector4(...u.p, u.o) });
     if (c[3] < 1) { mat.userData.o0 = c[3]; mat.transparent = true; mat.opacity = c[3]; mat.depthWrite = false; }
-    const d = mat.clone(); d.userData = Object.assign({}, mat.userData); GLB.dim.set(mat, d); glbAO(mat); glbAO(d);   // double atténué : projecteur des leçons
+    const d = mat.clone(); d.userData = Object.assign({}, mat.userData); GLB.dim.set(mat, d); if (u) GLB_US.set(d, GLB_US.get(mat));
+    glbAO(mat); glbAO(d);                                                                                     // double atténué : projecteur des leçons
     if (GLB_GRAIN[name]) { grainer(mat, GLB_GRAIN[name]); grainer(d, GLB_GRAIN[name]); }
     return mat;
   });

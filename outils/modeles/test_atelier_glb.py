@@ -55,7 +55,7 @@ class AtelierGlb(unittest.TestCase):
         for robot, seg, rmax in (('scara', 'seg4', 11.0), ('r3', 'seg3', 8.3)):
             racine = next(n for n in (j['nodes'][i] for i in j['scenes'][0]['nodes']) if n['name'] == robot)
             n = next(j['nodes'][c] for c in racine['children'] if j['nodes'][c]['name'] == seg)
-            p = next(p for p in j['meshes'][n['mesh']]['primitives'] if j['materials'][p['material']]['name'] == 'acier')
+            p = next(p for p in j['meshes'][n['mesh']]['primitives'] if j['materials'][p['material']]['name'].split('#')[0] == 'acier')
             P = accesseur(j, b, p['attributes']['POSITION'])
             vue = j['bufferViews'][j['accessors'][p['attributes']['_AO']]['bufferView']]      # 4e octet des normales (int8)
             ao = np.frombuffer(b, np.int8, 4 * len(P), vue.get('byteOffset', 0))[3::4] / 127
@@ -65,7 +65,7 @@ class AtelierGlb(unittest.TestCase):
                 self.assertGreaterEqual(float(ao[tige].min()), 0.8)
 
     def test_taille(self):
-        self.assertLess(os.path.getsize(GLB), 13.5e6)       # HTML ≈ 33 Mo, plafond 36 Mo
+        self.assertLess(os.path.getsize(GLB), 24.5e6)       # cartes cuites ≈ 5,6 Mo + coordonnées : HTML ≈ 48 Mo, plafond 50 Mo
 
 
 if __name__ == '__main__':

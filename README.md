@@ -63,7 +63,9 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
 - **Des modèles réels, aux cotes des leçons.** Les FANUC LR Mate 200iD et SR-3iA viennent de modèles CAO libres. Une chaîne
   Python (numpy, trimesh, Embree) les étire pour tomber exactement sur les longueurs des leçons. La déformation est affine par
   morceaux, ce qui garde les moyeux ronds, et les normales sont recalculées. La chaîne précalcule aussi l'occlusion ambiante
-  par lancer de rayons et peint les marquages.
+  par lancer de rayons et peint les marquages. Blender (Cycles, en ligne de commande) déplie chaque modèle et y cuit deux cartes :
+  les arêtes arrondies comme de vrais chanfreins, et l'occlusion fine des creux. L'atelier en tire aussi l'usure des arêtes
+  et la poussière des creux.
 - **Un rendu soigné et sobre.** Éclairage par image d'un vrai entrepôt, matières PBR photographiées, traque des surfaces
   confondues par un détecteur automatique, 1 à 4 ms par image, 30 images/s au repos pour épargner le portable.
 - **Une interface pensée pour la classe.** Scène 3D en plein écran sous des panneaux en verre translucide, thème clair et sombre, mode projection pour le vidéoprojecteur, vue opérateur

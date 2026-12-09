@@ -42,7 +42,7 @@ Apache-2.0 (notice à reprendre). **CC BY-SA : à éviter** (partage à l'identi
 
 | Embarqué (mesuré) | Meilleur candidat | Écart : géométrie, matières, détails | Licence du candidat | Verdict |
 |---|---|---|---|---|
-| `r6` : LR Mate 200iD étiré, 99 k tri, occlusion cuite, marquages | `fanuc_lrmate200id` (le même, 82 k, sans normales) ; `mitsubishi_electric_rv-5as-d` (441 k, sans normales ni matière) ; `abb_irb120_plateforme` (83 k, câbles visibles, 7 matières, sans texture) | Embarqué : formes CAO justes, vernis bon. Manquent : tuyaux d'air et câble de l'outil, vis dans les lamages, plaque signalétique, étiquettes, grain | Apache-2.0 ; Apache-2.0 ; CC BY 4.0 (tojek_vfx) | Garder. L'IRB 120 : réf. pour le cheminement des tuyaux d'outil |
+| `r6` : LR Mate 200iD étiré, 105 k tri, occlusion cuite, marquages | `fanuc_lrmate200id` (le même, 82 k, sans normales) ; `mitsubishi_electric_rv-5as-d` (441 k, sans normales ni matière) ; `abb_irb120_plateforme` (83 k, câbles visibles, 7 matières, sans texture) | Embarqué : formes CAO justes, vernis bon. Manquent : tuyaux d'air et câble de l'outil, vis dans les lamages, plaque signalétique, étiquettes, grain | Apache-2.0 ; Apache-2.0 ; CC BY 4.0 (tojek_vfx) | Garder. L'IRB 120 : réf. pour le cheminement des tuyaux d'outil |
 | `scara` : SR-3iA étiré, 75 k | `fanuc_sr-3ia` (le même, 31 k) ; `scara_usine_cao` (sans matière, tout blanc) | Gaine annelée et capot présents. Les gorges de la tige se lisent comme des filets noirs peints ; rehausse noire lisse ; vis hexagonales très simples ; pas de plaque signalétique visible | CC0 ; CC BY 4.0 | Garder, reprendre la tige et la rehausse |
 | `r3` : SR-3iA à 0,75, 77 k | idem | Mêmes écarts ; équerre et porte-stylo dessinés en primitives | CC0 | Garder |
 | `r2` : bras de labo, plats et colonnettes en code | aucun | Plats lisses sans visserie ; **aucun câble vers les deux moteurs** ; pas de butée | projet | Procédural |
@@ -54,10 +54,10 @@ Hors des cinq familles : cobots, palettiseur 4 axes (`fanuc_m410ic-185`, CC0) et
 
 | Embarqué (mesuré, nœud d'atelier) | Meilleur candidat | Écart | Licence du candidat | Verdict |
 |---|---|---|---|---|
-| `servo` 92 k, 57 pièces, 18 matières | `moteur_sans_balais_detail` (122 k, câbles) ; `moteur_asynchrone` (extérieur) | Le nôtre est plus complet (frein, codeur). Manquent : fils de sortie du bobinage vers le bornier, vis des flasques, roulements à cage lisibles ; stator et rotor très sombres dans l'inspecteur | CC BY 4.0 (Belzar Sirus) | Procédural |
-| `hd` 76 k, 18 pièces | `harmonic_drive_hd17_robrotics` (46 k, non assemblé) ; `reducteur_harmonique_lsg` (149 k, 1 matière) | Le nôtre est meilleur et animable. Manquent : chanfreins, têtes de vis à six pans, congés de la coupelle | CC BY-SA 4.0 (à éviter) ; CC BY 4.0 (Defy) | Procédural |
-| `rv` 170 k | `actionneur_cycloidal_geez0x1` (239 k, bobinage, 36 roulements) | Même principe, pas un RV. Manquent chez nous : visserie, joints à lèvre | MIT | Réf. de visserie |
-| `vis` 116 k (SCARA) | `vis_a_billes_6mm` (170 k, sans matière) | Le nôtre est plus complet. Manquent : tige creuse, dents de courroie plus franches | CC BY 4.0 (tvaisberg) | Procédural |
+| `servo` 152 k, 57 pièces, 18 matières | `moteur_sans_balais_detail` (122 k, câbles) ; `moteur_asynchrone` (extérieur) | Le nôtre est plus complet (frein, codeur). Manquent : fils de sortie du bobinage vers le bornier, vis des flasques, roulements à cage lisibles ; stator et rotor très sombres dans l'inspecteur | CC BY 4.0 (Belzar Sirus) | Procédural |
+| `hd` 73 k, 18 pièces | `harmonic_drive_hd17_robrotics` (46 k, non assemblé) ; `reducteur_harmonique_lsg` (149 k, 1 matière) | Le nôtre est meilleur et animable. Manquent : chanfreins, têtes de vis à six pans, congés de la coupelle | CC BY-SA 4.0 (à éviter) ; CC BY 4.0 (Defy) | Procédural |
+| `rv` 135 k | `actionneur_cycloidal_geez0x1` (239 k, bobinage, 36 roulements) | Même principe, pas un RV. Manquent chez nous : visserie, joints à lèvre | MIT | Réf. de visserie |
+| `vis` 119 k (SCARA) | `vis_a_billes_6mm` (170 k, sans matière) | Le nôtre est plus complet. Manquent : tige creuse, dents de courroie plus franches | CC BY 4.0 (tvaisberg) | Procédural |
 | Renvoi conique : schéma dans le code | `reducteur_conique_cao` (607 k, coupe CAO, 14 matières) | **Plus gros écart de détail** : pignons, roulements, circlips, vis, hachures de coupe | CC BY 4.0 (T-FLEX CAD) | Niveau à viser ; embarquable seulement après allègement |
 | Articulation de cobot (générée, non embarquée) | `actionneur_planetaire_opentorque` (89 k) | Capteur de couple absent du nôtre | CC BY-SA 4.0 (à éviter) | Procédural |
 | Roulements, chaîne, presse-étoupe, rail : primitives | `roulement_608zz` (30 k), `chaine_porte_cables` (36 k), `presse_etoupe_pg9` (900), `rail_lineaire_mgn12` (17 k) | Formes justes, sans texture | CC BY 4.0 | Presse-étoupe et maillons : plus simples à regénérer qu'à créditer |
@@ -165,15 +165,15 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 | Famille | Fichiers | Illisibles | Triangles (médiane) | Avec texture couleur | Avec normal map | Avec rugosité | Sans normales |
 |---|---|---|---|---|---|---|---|
 | `glb/cellule` | 20 | 0 | 4,5 k | 0 | 0 | 0 | 7 |
-| `glb/interieurs` | 18 | 0 | 71 k | 0 | 0 | 0 | 18 |
+| `glb/interieurs` | 18 | 0 | 87 k | 0 | 0 | 0 | 18 |
 | `glb/outils` | 40 | 0 | 5,3 k | 1 | 0 | 1 | 4 |
 | `glb/pieces` | 9 | 0 | 16 k | 9 | 0 | 0 | 0 |
 | `glb/postes` | 15 | 0 | 9,0 k | 0 | 0 | 0 | 1 |
 | `glb/robots_articules` | 18 | 0 | 65 k | 0 | 0 | 0 | 18 |
 | `glb/robots_urdf` | 8 | 0 | 27 k | 0 | 0 | 0 | 8 |
 | `glb/sketchfab` | 84 | 0 | 30 k | 58 | 39 | 37 | 0 |
-| `glb_atelier` | 1 | 0 | 705 k | 0 | 0 | 0 | 0 |
-| `glb_realiste` | 14 | 0 | 51 k | 0 | 0 | 0 | 0 |
+| `glb_atelier` | 1 | 0 | 736 k | 0 | 1 | 0 | 0 |
+| `glb_realiste` | 14 | 0 | 60 k | 0 | 0 | 0 | 0 |
 
 ### Fichiers en défaut
 
@@ -214,18 +214,18 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 | `complet/actionneur_cycloidal_geez0x1.glb` | 13.4 | 1253 k | 626 k | 673 | 11 | aucune | aucune | — | 0.35 / 0.5 | 0.123 × 0.068 × 0.123 | 4237 k | 9 | 100 | MIT |
 | `complet/bras_alto_harmonic_drive.glb` | 3.08 | 905 k | 452 k | 131 | 7 | aucune | aucune | — | 0.35 / 0.5 | 0.18 × 0.471 × 0.485 | 1193 k | 15.4 | 100 | MIT |
 | `harmonic_drive_hd17_robrotics.glb` | 0.83 | 46 k | 23 k | 8 | 3 | aucune | aucune | — | 0.35 / 0.5 | 0.054 × 0.029 × 0.054 | 1347 k | 19.9 | 100 | CC-BY-SA-4.0 |
-| `proceduraux/articulation_cobot_ecorche.glb` | 1.1 | 71 k | 36 k | 53 | 15 | aucune | aucune | — | 0-0.95 / 0.05-0.92 | 0.092 × 0.16 × 0.092 | 268 k | 19.1 | 100 | libre (fait pour toi) |
-| `proceduraux/articulation_cobot_entier.glb` | 1.16 | 76 k | 38 k | 53 | 15 | aucune | aucune | — | 0-0.95 / 0.05-0.92 | 0.092 × 0.16 × 0.092 | 240 k | 20 | 100 | libre (fait pour toi) |
+| `proceduraux/articulation_cobot_ecorche.glb` | 1.08 | 67 k | 34 k | 60 | 18 | aucune | aucune | — | 0-1 / 0.05-0.92 | 0.092 × 0.174 × 0.092 | 245 k | 23.1 | 100 | libre (fait pour toi) |
+| `proceduraux/articulation_cobot_entier.glb` | 1.14 | 74 k | 37 k | 60 | 18 | aucune | aucune | — | 0-1 / 0.05-0.92 | 0.092 × 0.174 × 0.092 | 224 k | 23.6 | 100 | libre (fait pour toi) |
 | `proceduraux/delta_rotules_et_axe4_ecorche.glb` | 0.46 | 37 k | 19 k | 27 | 6 | aucune | aucune | — | 0-0.95 / 0.25-0.6 | 0.155 × 0.206 × 0.075 | 1227 k | 2.4 | 100 | libre (fait pour toi) |
 | `proceduraux/delta_rotules_et_axe4_entier.glb` | 0.46 | 37 k | 19 k | 27 | 6 | aucune | aucune | — | 0-0.95 / 0.25-0.6 | 0.155 × 0.206 × 0.075 | 1227 k | 2.4 | 100 | libre (fait pour toi) |
-| `proceduraux/harmonic_drive_ecorche.glb` | 0.56 | 33 k | 16 k | 18 | 5 | aucune | aucune | — | 0-0.95 / 0.25-0.7 | 0.068 × 0.044 × 0.068 | 682 k | 26.4 | 100 | libre (fait pour toi) |
-| `proceduraux/harmonic_drive_entier.glb` | 0.61 | 36 k | 18 k | 18 | 5 | aucune | aucune | — | 0-0.95 / 0.25-0.7 | 0.068 × 0.044 × 0.068 | 623 k | 26.9 | 100 | libre (fait pour toi) |
-| `proceduraux/reducteur_rv_ecorche.glb` | 1.34 | 111 k | 56 k | 75 | 5 | aucune | aucune | — | 0.6-0.95 / 0.25-0.6 | 0.164 × 0.097 × 0.164 | 498 k | 14.7 | 100 | libre (fait pour toi) |
-| `proceduraux/reducteur_rv_entier.glb` | 1.36 | 113 k | 57 k | 75 | 5 | aucune | aucune | — | 0.6-0.95 / 0.25-0.6 | 0.164 × 0.097 × 0.164 | 461 k | 15 | 100 | libre (fait pour toi) |
-| `proceduraux/scara_vis_a_billes_cannelee_ecorche.glb` | 1.17 | 70 k | 35 k | 30 | 6 | aucune | aucune | — | 0-0.95 / 0.25-0.8 | 0.136 × 0.33 × 0.086 | 572 k | 8.6 | 100 | libre (fait pour toi) |
-| `proceduraux/scara_vis_a_billes_cannelee_entier.glb` | 1.18 | 71 k | 36 k | 30 | 6 | aucune | aucune | — | 0-0.95 / 0.25-0.8 | 0.136 × 0.33 × 0.086 | 554 k | 9.1 | 100 | libre (fait pour toi) |
-| `proceduraux/servomoteur_ac_ecorche.glb` | 0.82 | 58 k | 29 k | 62 | 18 | aucune | aucune | — | 0-0.95 / 0.05-0.92 | 0.084 × 0.179 × 0.109 | 243 k | 22.2 | 100 | libre (fait pour toi) |
-| `proceduraux/servomoteur_ac_entier.glb` | 0.88 | 64 k | 33 k | 64 | 18 | aucune | aucune | — | 0-0.95 / 0.05-0.92 | 0.084 × 0.179 × 0.109 | 221 k | 21.9 | 100 | libre (fait pour toi) |
+| `proceduraux/harmonic_drive_ecorche.glb` | 0.51 | 30 k | 15 k | 18 | 6 | aucune | aucune | — | 0-0.95 / 0.25-0.7 | 0.068 × 0.044 × 0.068 | 640 k | 29.8 | 100 | libre (fait pour toi) |
+| `proceduraux/harmonic_drive_entier.glb` | 0.56 | 33 k | 17 k | 18 | 6 | aucune | aucune | — | 0-0.95 / 0.25-0.7 | 0.068 × 0.044 × 0.068 | 590 k | 30.1 | 100 | libre (fait pour toi) |
+| `proceduraux/reducteur_rv_ecorche.glb` | 1.23 | 95 k | 48 k | 77 | 7 | aucune | aucune | — | 0-1 / 0.16-0.6 | 0.164 × 0.097 × 0.164 | 420 k | 19.2 | 100 | libre (fait pour toi) |
+| `proceduraux/reducteur_rv_entier.glb` | 1.25 | 98 k | 50 k | 77 | 7 | aucune | aucune | — | 0-1 / 0.16-0.6 | 0.164 × 0.097 × 0.164 | 393 k | 19.2 | 100 | libre (fait pour toi) |
+| `proceduraux/scara_vis_a_billes_cannelee_ecorche.glb` | 1.41 | 82 k | 41 k | 32 | 8 | aucune | aucune | — | 0-1 / 0.16-0.8 | 0.136 × 0.33 × 0.086 | 568 k | 14 | 100 | libre (fait pour toi) |
+| `proceduraux/scara_vis_a_billes_cannelee_entier.glb` | 1.41 | 84 k | 42 k | 32 | 8 | aucune | aucune | — | 0-1 / 0.16-0.8 | 0.136 × 0.33 × 0.086 | 557 k | 14.1 | 100 | libre (fait pour toi) |
+| `proceduraux/servomoteur_ac_ecorche.glb` | 1.52 | 102 k | 52 k | 64 | 21 | aucune | aucune | — | 0-1 / 0.05-0.92 | 0.084 × 0.179 × 0.109 | 316 k | 27 | 100 | libre (fait pour toi) |
+| `proceduraux/servomoteur_ac_entier.glb` | 1.73 | 121 k | 62 k | 66 | 21 | aucune | aucune | — | 0-1 / 0.05-0.92 | 0.084 × 0.179 × 0.109 | 300 k | 27.3 | 100 | libre (fait pour toi) |
 
 ### `glb/outils`
 
@@ -435,19 +435,19 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 
 | Fichier | Mo | Tri. | Som. | Nœuds | Mat. | Normales | UV | Textures | Métal / rugosité | Dimensions (m) | Tri./m² | Vives % | Non liss. % | Licence |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `atelier_modeles.glb` | 11.92 | 705 k | 470 k | 31 | 122 | toutes | partielles | — | 0-0.95 / 0.05-0.92 +vernis | repères locaux | 228 k | 7.9 | 2.6 | Apache-2.0 (LR Mate) + CC0-1.0 (SR-3iA) + organes du projet : voir CREDITS.md |
+| `atelier_modeles.glb` | 23.33 | 736 k | 635 k | 33 | 68 | toutes | toutes | N61 O61 ≤2048 | 0-1 / 0.05-0.92 +vernis | repères locaux | 229 k | 11.5 | 10.8 | Apache-2.0 (LR Mate) + CC0-1.0 (SR-3iA) + organes du projet : voir CREDITS.md |
 
 Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 
 | Modèle | Tri. | Som. | Tri./m² | Vives % | Non liss. % |
 |---|---|---|---|---|---|
-| `hd` | 76 k | 55 k | 1321 k | 12.7 | 0 |
-| `r3` | 77 k | 43 k | 154 k | 2.3 | 2.7 |
-| `r6` | 99 k | 74 k | 106 k | 5.5 | 7.1 |
-| `rv` | 170 k | 112 k | 696 k | 9.9 | 0 |
-| `scara` | 75 k | 42 k | 80 k | 2.3 | 2.7 |
-| `servo` | 92 k | 69 k | 318 k | 15.3 | 0.2 |
-| `vis` | 116 k | 75 k | 896 k | 5.6 | 3.9 |
+| `hd` | 73 k | 57 k | 1297 k | 14.2 | 11.9 |
+| `r3` | 77 k | 48 k | 152 k | 2.3 | 2.7 |
+| `r6` | 105 k | 92 k | 110 k | 5.9 | 7 |
+| `rv` | 135 k | 133 k | 541 k | 14.1 | 23.2 |
+| `scara` | 75 k | 46 k | 80 k | 2.3 | 2.7 |
+| `servo` | 152 k | 154 k | 378 k | 21.9 | 1 |
+| `vis` | 119 k | 104 k | 1072 k | 10.1 | 25.3 |
 
 ### `glb_realiste`
 
@@ -456,10 +456,10 @@ Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 | `_controle/fanuc_lrmate200id.glb` | 2.44 | 82 k | 60 k | 7 | 15 | toutes | aucune | — | 0 / 0.6 | 0.61 × 0.759 × 0.235 | 86 k | 7.5 | 7.1 | Apache-2.0 |
 | `_controle/fanuc_sr-3ia.glb` | 0.86 | 31 k | 20 k | 5 | 13 | toutes | aucune | — | 0 / 0.6 | 0.612 × 0.558 × 0.14 | 35 k | 6 | 2.9 | CC0-1.0 |
 | `_controle/kuka_kr6-r900-2.glb` | 1.37 | 39 k | 37 k | 7 | 7 | toutes | aucune | — | 0 / 0.6 | 1.373 × 0.49 × 0.269 | 26 k | 16.6 | 12.3 | Apache-2.0 |
-| `interieurs/proceduraux/harmonic_drive_entier.glb` | 1.25 | 36 k | 34 k | 18 | 5 | toutes | aucune | — | 0-0.95 / 0.25-0.7 | 0.068 × 0.044 × 0.068 | 623 k | 26.9 | 0 | libre (fait pour toi) |
-| `interieurs/proceduraux/reducteur_rv_entier.glb` | 3.4 | 113 k | 83 k | 75 | 5 | toutes | aucune | — | 0.6-0.95 / 0.25-0.6 | 0.164 × 0.097 × 0.164 | 461 k | 15 | 0 | libre (fait pour toi) |
-| `interieurs/proceduraux/scara_vis_a_billes_cannelee_entier.glb` | 2.13 | 71 k | 52 k | 30 | 6 | toutes | aucune | — | 0-0.95 / 0.25-0.8 | 0.136 × 0.33 × 0.086 | 554 k | 9.1 | 4 | libre (fait pour toi) |
-| `interieurs/proceduraux/servomoteur_ac_entier.glb` | 2.14 | 64 k | 55 k | 64 | 18 | toutes | aucune | — | 0-0.95 / 0.05-0.92 | 0.084 × 0.179 × 0.109 | 221 k | 21.9 | 0.2 | libre (fait pour toi) |
+| `interieurs/proceduraux/harmonic_drive_entier.glb` | 1.23 | 33 k | 34 k | 18 | 6 | toutes | aucune | — | 0-0.95 / 0.25-0.7 | 0.068 × 0.044 × 0.068 | 590 k | 30.1 | 17.5 | libre (fait pour toi) |
+| `interieurs/proceduraux/reducteur_rv_entier.glb` | 3.62 | 98 k | 99 k | 77 | 7 | toutes | aucune | — | 0-1 / 0.16-0.6 | 0.164 × 0.097 × 0.164 | 393 k | 19.2 | 24.6 | libre (fait pour toi) |
+| `interieurs/proceduraux/scara_vis_a_billes_cannelee_entier.glb` | 2.89 | 84 k | 77 k | 32 | 8 | toutes | aucune | — | 0-1 / 0.16-0.8 | 0.136 × 0.33 × 0.086 | 557 k | 14.1 | 13.5 | libre (fait pour toi) |
+| `interieurs/proceduraux/servomoteur_ac_entier.glb` | 4.59 | 121 k | 129 k | 66 | 21 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.084 × 0.179 × 0.109 | 300 k | 27.3 | 0.9 | libre (fait pour toi) |
 | `robots_articules/6axes/fanuc_lrmate200id.glb` | 2.43 | 82 k | 60 k | 7 | 3 | toutes | aucune | — | 0-0.85 / 0.22-0.48 +vernis | 0.61 × 0.759 × 0.235 | 86 k | 7.5 | 7.1 | Apache-2.0 |
 | `robots_articules/6axes/kuka_kr6-r900-2.glb` | 1.36 | 39 k | 37 k | 7 | 4 | toutes | aucune | — | 0-0.85 / 0.22-0.5 +vernis | 1.373 × 0.49 × 0.269 | 26 k | 16.6 | 12.3 | Apache-2.0 |
 | `robots_articules/6axes/universal_robots_ur5e.glb` | 4.12 | 122 k | 110 k | 7 | 4 | toutes | aucune | — | 0-0.55 / 0.33-0.6 +vernis | 0.932 × 0.234 × 0.308 | 187 k | 6.4 | 13.3 | BSD-3-Clause |

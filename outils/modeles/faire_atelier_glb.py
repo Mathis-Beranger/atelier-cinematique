@@ -25,8 +25,11 @@ Réalisme (2026-12-07) :
   - « FANUC Robot LR Mate » sur l'avant-bras : c'est le lettrage EN RELIEF du modèle CAO (0,2 mm), peint en noir (lettrage()).
   Il faut trimesh et embreex pour l'occlusion et les décalques : ils sont dans outils/.venv (voir le README) ; sans eux, le GLB
   sort sans occlusion ni décalques (le lettrage peint reste).
+  - cartes de détail (2026-12-09, cuisson.py + cuisson_blender.py) : Blender déplie chaque modèle dans un atlas et y cuit une carte
+    de normales qui arrondit les arêtes vives et une carte de masques (occlusion fine, arêtes saillantes, creux) ; l'atelier en tire
+    l'usure des arêtes et la poussière des creux. Sans Blender, le GLB sort sans ces cartes.
 
-Usage : outils/.venv/Scripts/python.exe outils/modeles/faire_atelier_glb.py      (≈ 1 min)
+Usage : outils/.venv/Scripts/python.exe outils/modeles/faire_atelier_glb.py      (≈ 1 min ; 5 à 10 min la première fois : cuisson)
 """
 import base64, json, os, sys
 import numpy as np
@@ -34,6 +37,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(__file__))
 from glbio import charger, accesseur, Ecrivain
 from visserie import poser_vis
+from cuisson import cuire
 
 ICI = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))           # racine du projet
 SRC = os.path.join(ICI, 'glb_realiste')
@@ -389,11 +393,13 @@ def avec_occlusion(groupes, portee, places=None, sol=None, Lmin=None, seuil=0.1)
 
 def plancher_ao(groupes, seg, rmax, matiere='acier', plancher=0.82):
     """Relève l'occlusion des sommets d'une matière à moins de rmax de l'axe z : la gorge hélicoïdale de la tige du SR-3iA
-    n'a que des reflets (acier), son occlusion cuite la faisait lire comme un filet peint en noir."""
+    n'a que des reflets (acier), son occlusion cuite la faisait lire comme un filet peint en noir. Le même plancher vaut pour
+    l'occlusion fine cuite dans Blender (extras « plancher_ao »)."""
     for p in groupes[seg]:
         if p[3].get('name') == matiere and len(p) > 4 and 'ao' in p[4]:
             près = np.hypot(p[0][:, 0], p[0][:, 1]) < rmax
             p[4]['ao'] = np.where(près, plancher + (1 - plancher) * p[4]['ao'], p[4]['ao'])
+            p[4]['plancher_ao'] = np.where(près, plancher, 0.0)
     return groupes
 
 
@@ -471,20 +477,32 @@ def lettrage(groupes, seg, cote, x0, x1, z0, z1, peinture=('jaune_fanuc',), nom=
 
 
 # ----- écriture -----
-def ecrire(modeles, chemin):
-    j = {'asset': {'version': '2.0', 'generator': 'faire_atelier_glb.py'}, 'extensionsUsed': ['KHR_mesh_quantization', 'KHR_materials_clearcoat'],
+def ecrire(modeles, chemin, cartes=None):
+    """cartes : {modèle: {'normales': WebP, 'occlusion': WebP}} (cuisson.py) ; les matières des prims cuites (clé « _cuisson ») les
+    reçoivent en normalTexture (arêtes arrondies, pente x / z et y / z) et occlusionTexture (occlusion fine, niveaux de gris)."""
+    j = {'asset': {'version': '2.0', 'generator': 'faire_atelier_glb.py'},
+         'extensionsUsed': ['KHR_mesh_quantization', 'KHR_materials_clearcoat'] + (['EXT_texture_webp'] if cartes else []),
          'extensionsRequired': ['KHR_mesh_quantization'], 'scenes': [{'nodes': []}], 'scene': 0, 'nodes': [], 'meshes': [], 'materials': []}
     E = Ecrivain(j)
-    mats = {}
+    mats, tex = {}, {}
+
+    def texture(modele, carte):
+        if (modele, carte) not in tex:
+            j.setdefault('images', []).append({'bufferView': E.ajouter_octets(cartes[modele][carte]), 'mimeType': 'image/webp'})
+            j.setdefault('textures', []).append({'extensions': {'EXT_texture_webp': {'source': len(j['images']) - 1}}})
+            tex[(modele, carte)] = len(j['textures']) - 1
+        return tex[(modele, carte)]
 
     def materiau(m):
-        cle = m.get('name', '?')
-        if cle in mats:
-            if json.dumps(j['materials'][mats[cle]], sort_keys=True) != json.dumps(dict(m, name=cle), sort_keys=True):
-                cle = cle + '#' + str(len(mats))
-            else:
-                return mats[cle]
         mm = {k: v for k, v in m.items() if k in ('name', 'pbrMetallicRoughness', 'extensions', 'alphaMode', 'doubleSided', 'emissiveFactor')}
+        if m.get('_cuisson') and cartes and m['_cuisson'] in cartes:
+            mm['normalTexture'] = {'index': texture(m['_cuisson'], 'normales')}
+            mm['occlusionTexture'] = {'index': texture(m['_cuisson'], 'occlusion')}
+        nom, cle, k = m.get('name', '?'), m.get('name', '?'), 0
+        while cle in mats:                                   # même nom : même matière si tout le reste est égal, sinon un suffixe « #n »
+            if json.dumps(j['materials'][mats[cle]], sort_keys=True) == json.dumps(dict(mm, name=cle), sort_keys=True):
+                return mats[cle]
+            k += 1; cle = f'{nom}#{k}'
         mm['name'] = cle
         mats[cle] = len(j['materials']); j['materials'].append(mm)
         return mats[cle]
@@ -501,6 +519,7 @@ def ecrire(modeles, chemin):
             primitives = []
             for im, L in par_mat.items():
                 P, N, I, A, UV, o, pieces, oi = [], [], [], [], [], 0, [], 0
+                cuit = 'normalTexture' in j['materials'][im]
                 for pos, nor, ix, ex in L:
                     P.append(pos); N.append(nor); I.append(ix + o); o += len(pos)
                     A.append(ex.get('ao', np.ones(len(pos)))); UV.append(ex.get('uv'))
@@ -524,7 +543,13 @@ def ecrire(modeles, chemin):
                 j['accessors'].append({'bufferView': bvn, 'byteOffset': 3, 'componentType': 5120, 'type': 'SCALAR', 'count': len(P), 'normalized': True})
                 attrs = {'POSITION': ip, 'NORMAL': in_, '_AO': len(j['accessors']) - 1}
                 if all(u is not None for u in UV):
-                    attrs['TEXCOORD_0'] = E.ajouter(np.concatenate(UV).astype(np.float32), 34962)
+                    U = np.concatenate(UV).astype(np.float32)
+                    if cuit and U.min() >= 0 and U.max() <= 1:
+                        # atlas cuit : uint16 normalisés (KHR_mesh_quantization), 1/65535 ≈ 0,03 pixel d'un atlas de 2048
+                        attrs['TEXCOORD_0'] = E.ajouter(np.round(U * 65535).astype(np.uint16), 34962)
+                        j['accessors'][attrs['TEXCOORD_0']]['normalized'] = True
+                    else:                                                     # décalques : coordonnées hors de [0, 1]
+                        attrs['TEXCOORD_0'] = E.ajouter(U, 34962)
                 ii = E.ajouter(I, 34963)
                 primitives.append({'attributes': attrs, 'indices': ii, 'material': im})
                 if pieces:
@@ -576,14 +601,26 @@ def principal():
         marquage(r3, 'seg0', (-45, -400, 52), (0, 1, 0), (0, 0, 1), 22, 11, '@plaque:r3', '#ffffff', decol=0.35)
         marquage(r3, 'seg0', (-45, -400, 80), (0, 1, 0), (0, 0, 1), 20, 18, '@danger', '#ffffff')
     organes = [(k, avec_occlusion(organe(k), {'servo': 16, 'hd': 9, 'rv': 14, 'vis': 12}[k], places=PIVOTS.get(k), Lmin=4, seuil=0.15)) for k in ORGANES]
-    for _, groupes in organes:
-        for prims in groupes.values():
+    # Cartes de détail cuites dans Blender (cuisson.py) : arêtes arrondies et occlusion fine. L'occlusion des sommets, pas encore
+    # relevée pour les organes, y sert de visibilité (les faces cachées prennent moins de place dans l'atlas).
+    cartes = {}
+    a_cuire = [('r6', r6, 'robot', P6, 0.0), ('scara', scara, 'robot', PS, (216.0, -150, 55, -62, 62)), ('r3', r3, 'robot', P3, 0.0)]
+    a_cuire += [(k, g, 'organe', PIVOTS.get(k), None) for k, g in organes]
+    cuits = {}
+    for nom, groupes, famille, places, sol in a_cuire:
+        cuits[nom], c = cuire(nom, groupes, famille, places=places, sol=sol)
+        if c:
+            cartes[nom] = c
+    for k, _ in organes:
+        for prims in cuits[k].values():
             for p in prims:
                 if len(p) > 4 and 'ao' in p[4]:
                     p[4]['ao'] = AO_ORGANE + (1 - AO_ORGANE) * p[4]['ao']
-    modeles = [('r6', r6), ('scara', scara), ('r3', r3)] + organes
+    modeles = [(k, cuits[k]) for k in ('r6', 'scara', 'r3')] + [(k, cuits[k]) for k, _ in organes]
     chemin = os.path.join(OUT, 'atelier_modeles.glb')
-    stats = ecrire(modeles, chemin)
+    stats = ecrire(modeles, chemin, cartes)
+    for k, c in cartes.items():
+        print(f'  cartes {k:6s} : normales {len(c["normales"]) / 1e6:.2f} Mo, occlusion {len(c["occlusion"]) / 1e6:.2f} Mo')
     brut = open(chemin, 'rb').read()
     open(chemin.replace('.glb', '.b64.txt'), 'w', encoding='ascii').write(base64.b64encode(brut).decode('ascii'))
     for k, v in stats.items():

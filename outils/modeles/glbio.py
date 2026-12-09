@@ -65,6 +65,14 @@ class Ecrivain:
         self.j['accessors'].append(acc)
         return len(self.j['accessors']) - 1
 
+    def ajouter_octets(self, donnees):
+        """Octets bruts (une image) : rend l'index de la vue, sans accessor."""
+        while self.taille % 4:
+            self.morceaux.append(b'\0'); self.taille += 1
+        self.j['bufferViews'].append({'buffer': 0, 'byteOffset': self.taille, 'byteLength': len(donnees)})
+        self.morceaux.append(donnees); self.taille += len(donnees)
+        return len(self.j['bufferViews']) - 1
+
     def ecrire(self, chemin):
         binaire = b''.join(self.morceaux)
         while len(binaire) % 4:
