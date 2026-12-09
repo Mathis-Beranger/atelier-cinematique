@@ -231,17 +231,17 @@ function inspExplodeSetup(R, body) {
   }
   body.root.traverse(o => {
     const oi = o.userData.orgInst; if (!oi) return;
-    const inner = o.children[0], sz = inner ? inner.scale.z : 1, L = { servo: 150 * 0.72, hd: 44 * 1.15, rv: 97 * 0.55 }[oi.key];
-    if (L) add(o, V3(0, 0, 1).applyQuaternion(o.quaternion), L * sz * (R.id === 'r2' ? 0.6 : 1), 1);
+    const inner = o.children[0], sz = inner ? inner.scale.z : 1, L = { servo: 150 * 0.72, hd: 44 * 1.15, rv: 97 * 0.55 }[oi.key] * sz, Lm = (ORG[oi.mod] || {}).L || L;   // taille réelle : sa course (ORG)
+    if (Lm) add(o, V3(0, 0, 1).applyQuaternion(o.quaternion), Lm * (R.id === 'r2' ? 0.6 : 1), 1);
   });
   INSP.units.forEach(u => {
     if (!u.org || !u.base) return; const X = INSP_EXP[u.org.key]; if (!X) return;
-    let v = X[u.base]; const m = u.meshes[0], b = m.geometry.boundingBox, c = b.getCenter(V3());
+    let v = X[u.base]; const m = u.meshes[0], b = m.geometry.boundingBox, c = b.getCenter(V3()), xu = X.u * ((ORG[u.org.mod] || {}).u || 1);       // modèle plus petit : écarts à son échelle
     const piv = m.parent.parent && m.parent.parent.userData.pivot; if (piv) c.add(piv);       // maille centrée sur son propre axe (poulies motrices)
     if (v === 'z') v = [c.z < 17 ? -0.95 : 0.95, 0.12];
     if (!v) return;
-    const dir = V3(0, 0, v[0] * X.u), rr = Math.hypot(c.x, c.y);
-    if (v[1] && rr > 2) dir.add(V3(c.x / rr * v[1] * X.u, c.y / rr * v[1] * X.u, 0));
+    const dir = V3(0, 0, v[0] * xu), rr = Math.hypot(c.x, c.y);
+    if (v[1] && rr > 2) dir.add(V3(c.x / rr * v[1] * xu, c.y / rr * v[1] * xu, 0));
     const d = dir.length(); if (d > 0.01) add(m, dir, d, 2);
   });
   E.forEach(e => { e.o0 = e.obj.position.clone(); });
@@ -632,7 +632,7 @@ function inspPhysCtx(org) {
   if (!org) return x;
   if (org.i !== undefined) x.axe = org.i + 1;
   const O = INSP.meca && INSP.meca.find(o => o.oi === org), P = O && (O.pair || (O.on ? O : null));
-  if (P) { x.N = P.key === 'hd' ? MECA.hd.N : MECA.rv.N; x.red = P.key === 'hd' ? 'réducteur harmonique' : 'réducteur RV'; }
+  if (P) { x.N = P.P.N; x.red = P.key === 'hd' ? 'réducteur harmonique' : 'réducteur RV'; }
   return x;
 }
 const INSP_FOC_PEEL = 0.8;                                                   // ensemble ouvert : son carter devient translucide
@@ -648,7 +648,7 @@ function inspFiche() {
   if (S) {
     if (S.sub) sub = S.units.length + ' pièces';
     else if (S.unit) {
-      const n = inspUnitName(u), role = u.org && u.piece && GLB.roles && GLB.roles[u.org.key] && GLB.roles[u.org.key].pieces[u.base], r = role && fold(role) !== fold(F.t) ? role : '';
+      const n = inspUnitName(u), role = u.org && u.piece && GLB.roles && GLB.roles[u.org.mod || u.org.key] && GLB.roles[u.org.mod || u.org.key].pieces[u.base], r = role && fold(role) !== fold(F.t) ? role : '';
       // Ensemble ouvert : l'en-tête dit déjà où l'on est, le sous-titre dit ce qu'est la pièce
       sub = Fo ? [F.s || r, u.nth ? u.nth[0] + ' / ' + u.nth[1] : ''].filter(Boolean).join(' · ') : [n.ctx, r].filter(Boolean).join(' — ') || sub;
     } else sub = [S.units.length > 1 ? S.units.length + ' pièces' : '', F.s].filter(Boolean).join(' · ');

@@ -296,7 +296,14 @@ const GRAIN = {
 };
 // Finition des matières des organes (servomoteur, réducteurs, vis) : leurs pièces de révolution sont tournées ou rectifiées, les carters
 // de fonderie restent bruts. Seulement pour les matières propres aux organes (les robots ont aussi un « acier », sans repère d'axe).
-const ORG_GRAIN = { acier: 'tourne', acier_sombre: 'tourne', alu: 'tourne', acier_rectifie: 'rectifie', fonte: 'fonte', alu_brut: 'brut' }, ORG_NOEUDS = new Set(['servo', 'hd', 'rv', 'vis']);
+// Organes de l'écorché et de l'inspecteur : un nœud du GLB par modèle (une taille réelle, échelle 1), rangé dans une famille. La famille choisit
+// l'animation (ecoOrgane, mecaSetup), les fiches des pièces (INSP_PIECE), la vue éclatée (INSP_EXP) et les sous-ensembles (INSP_SUBS) ; le modèle
+// donne ses cotes. f : famille ; z : [début, fin] du modèle le long de son axe (mm, repère du modèle) ; appui : cote z de sa face de montage (axe()) ;
+// u : taille par rapport au modèle type de la famille (vue éclatée) ; L : course de sortie hors du robot dans la vue éclatée (mm).
+// Les tailles réelles s'ajoutent ici (outils/modeles/integrer_composant.py) ; servo, hd, rv, vis : les organes types d'avant, étirés par axe().
+const ORG = { servo: { f: 'servo' }, hd: { f: 'hd' }, rv: { f: 'rv' }, vis: { f: 'vis' } };
+const orgFam = k => (ORG[k] || {}).f || k;
+const ORG_GRAIN = { acier: 'tourne', acier_sombre: 'tourne', alu: 'tourne', acier_rectifie: 'rectifie', fonte: 'fonte', alu_brut: 'brut' }, ORG_NOEUDS = new Set(['servo', 'hd', 'rv', 'vis']);   // familles
 function grainer(m, type) {
   if (T.renderer && !T.renderer.capabilities.isWebGL2) return;                // dérivées d'écran : WebGL 2
   const g = GRAIN[type], avant = m.onBeforeCompile, cle = m.userData.cle = (m.userData.cle || '') + '|grain' + (g.tour ? '-tour' : ''), def = g.tour ? '#define GR_TOUR\n' : '';
@@ -459,7 +466,7 @@ function glbLire(bin, nom, base) {
   });
   // état de surface (ORG_GRAIN) : seulement les matières des organes que ne partage aucun autre modèle du fichier
   const parNoeud = k => new Set(Object.values(noeuds[k] || {}).flatMap(L => L.map(e => e.m))), organes = new Set(), autres = new Set();
-  Object.keys(noeuds).forEach(k => parNoeud(k).forEach(m => (ORG_NOEUDS.has(k) ? organes : autres).add(m)));
+  Object.keys(noeuds).forEach(k => parNoeud(k).forEach(m => (ORG_NOEUDS.has(orgFam(k)) ? organes : autres).add(m)));
   organes.forEach(m => { const t = ORG_GRAIN[m.name.replace(/\|carter$/, '')]; if (t && !autres.has(m) && !m.userData.grain) { grainer(m, t); grainer(GLB.dim.get(m), t); } });
 }
 // Une pièce d'un modèle (géométries et matériaux partagés) ; le fantôme (kit non « vivant ») prend le matériau du fantôme
@@ -507,24 +514,25 @@ const ecoAxe = (id, i) => id === 'delta' ? V3(-DELTA_U[i][1], DELTA_U[i][0], 0) 
 // Harmonic Drive : générateur d'onde en sens inverse de la sortie. RV (Delta) : même sens. Axe 6 du 6 axes : train du poignet (ecoPoignet).
 function ecoOrgane(K, key, i, g, inner, rot) {
   const z = V3(0, 0, 1).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion())).dot(ecoAxe(K.id, i)), s = Math.abs(z) > 0.5 ? Math.sign(z) : 1;
+  const fam = orgFam(key), P = mecaP(key), KD = mecaKind(key);
   const V = DYN[K.id].vmax, rv = K.id === 'delta', poignet = K.id === 'r6' && i === 5, k = poignet ? ecoPoignetK(V[4], V[5]) : ecoRapport(V[i]);
-  const entree = poignet ? q => s * ecoPoignet(q[4], q[5], k)[key === 'servo' ? 'moteur' : 'sortie'] * DEG : q => s * (rv ? k : -k) * q[i] * DEG, sortie = q => s * q[i] * DEG;
-  if (key === 'servo') K.spin.push({ nom: 'servo.rotor', o: rot, f: entree });
-  else if (key === 'hd') {
+  const entree = poignet ? q => s * ecoPoignet(q[4], q[5], k)[fam === 'servo' ? 'moteur' : 'sortie'] * DEG : q => s * (rv ? k : -k) * q[i] * DEG, sortie = q => s * q[i] * DEG;
+  if (fam === 'servo') K.spin.push({ nom: 'servo.rotor', o: rot, f: entree });
+  else if (fam === 'hd') {
     // générateur d'onde : came, bague intérieure et moyeu tournent avec l'entrée ; la bague extérieure du roulement souple, frettée dans la flexspline,
     // prend l'ellipse mais sa matière suit la sortie (anneau souple, meca.js)
-    ecoPieces('hd', 'tourne', rot, b => MECA_KIND.hd[b] !== 'ring');
+    ecoPieces(key, 'tourne', rot, b => KD[b] !== 'ring');
     K.spin.push({ nom: 'hd.onde', o: rot, f: entree });
-    const souple = (m, c, base, nom) => { let F = null; K.spin.push({ nom, o: m, maj: q => { if (!F) F = mecaFlex(m, [], c, MECA.hd.rn[base]); mecaDeform(F, m.geometry, sortie(q), entree(q)); } }); };
-    ecoPieces('hd', 'tourne', inner, b => MECA_KIND.hd[b] === 'ring').forEach(({ m, base }) => souple(m, 'ring', base, 'hd.bague_souple'));
-    ecoPieces('hd', 'fixe', inner).forEach(({ m, base }) => {
-      const c = MECA_KIND.hd[base]; if (!c) return;
+    const souple = (m, c, base, nom) => { let F = null; K.spin.push({ nom, o: m, maj: q => { if (!F) F = mecaFlex(m, [], c, P.rn[base], P); mecaDeform(F, m.geometry, sortie(q), entree(q)); } }); };
+    ecoPieces(key, 'tourne', inner, b => KD[b] === 'ring').forEach(({ m, base }) => souple(m, 'ring', base, 'hd.bague_souple'));
+    ecoPieces(key, 'fixe', inner).forEach(({ m, base }) => {
+      const c = KD[base]; if (!c) return;
       if (c === 'flex' || c === 'cone') souple(m, c, base, 'hd.flexspline');      // denture elliptique, jupe conique : géométrie propre créée à la première image d'écorché, puis déformée sur place
       else K.spin.push({ nom: c === 'out' ? 'hd.sortie' : 'hd.rouleaux', o: m, f: c === 'out' ? sortie : q => sortie(q) / 2 });
     });
   } else {
-    const RV = MECA.rv, roue = q => s * ecoRV(q[i], k).roue * DEG, K_rv = MECA_KIND.rv;
-    const pieces = ecoPieces('rv', 'fixe', inner).concat(ecoPieces('rv', 'detail', ecorcheSeul(K, i, inner), b => ['in', 'out', 'crank', 'disc'].includes(K_rv[b])));
+    const RV = P, roue = q => s * ecoRV(q[i], k).roue * DEG, K_rv = KD;
+    const pieces = ecoPieces(key, 'fixe', inner).concat(ecoPieces(key, 'detail', ecorcheSeul(K, i, inner), b => ['in', 'out', 'crank', 'disc'].includes(K_rv[b])));
     pieces.forEach(({ m, base }) => {
       const c = K_rv[base], p = m.geometry.boundingBox.getCenter(V3());
       if (c === 'in') K.spin.push({ nom: 'rv.entree', o: m, f: entree });
@@ -584,15 +592,16 @@ function ecorcheAnime(K, q) { K.spin.forEach(s => { if (s.maj) s.maj(q); else s.
 const ORG_CADRE = { hd: { r: 34 / 46.5, z: 44 / 45.5, dz: -6 + 15 * 44 / 45.5 } };
 function organ(K, M, key, parent, o) {
   const g = at(new THREE.Group(), ...o.pos), ech = new THREE.Group(); Array.isArray(o.s) ? ech.scale.set(...o.s) : ech.scale.setScalar(o.s || 1); g.add(ech);
-  const c = ORG_CADRE[key], inner = c ? new THREE.Group() : ech;
+  const c = ORG_CADRE[key], inner = c ? new THREE.Group() : ech, fam = orgFam(key);
   if (c) { inner.scale.set(c.r, c.r, c.z); inner.position.z = c.dz; ech.add(inner); }
-  g.quaternion.setFromUnitVectors(V3(0, 0, 1), V3(...o.dir)); parent.add(g);
+  g.quaternion.setFromUnitVectors(V3(0, 0, 1), V3(...o.dir)); if (o.roll) g.rotateZ(o.roll * DEG); parent.add(g);
   const i = o.eco ?? o.i, vif = K.live && !K.insp && i !== undefined;
-  if (!(vif && key !== 'servo')) glbPiece(K, M, key, 'fixe', inner);       // en vie, les réducteurs sont découpés pièce par pièce (ecoOrgane)
+  if (!(vif && fam !== 'servo')) glbPiece(K, M, key, 'fixe', inner);       // en vie, les réducteurs sont découpés pièce par pièce (ecoOrgane)
   if (o.bornier !== false) glbPiece(K, M, key, 'bornier', inner);
-  const rot = vif && key === 'hd' ? new THREE.Group() : glbPiece(K, M, key, 'tourne', inner);      // en vie, ecoOrgane le remplit pièce par pièce
+  const rot = vif && fam === 'hd' ? new THREE.Group() : glbPiece(K, M, key, 'tourne', inner);      // en vie, ecoOrgane le remplit pièce par pièce
   if (!rot.parent) inner.add(rot);
-  if (K.insp) { glbPiece(K, M, key, 'detail', inner); glbPiece(K, M, key, 'detail_tourne', rot); g.userData.orgInst = { key, i: o.i }; }     // inspecteur : toutes les pièces
+  // inspecteur : toutes les pièces ; key : la famille (fiches, éclaté, sous-ensembles, animation), mod : le modèle (rôles, cotes, rapport)
+  if (K.insp) { glbPiece(K, M, key, 'detail', inner); glbPiece(K, M, key, 'detail_tourne', rot); g.userData.orgInst = { key: fam, mod: key, i: o.i }; }
   if (vif) ecoOrgane(K, key, i, g, inner, rot);
   else if (K.insp && o.i !== undefined) K.spin.push({ i: o.i, o: rot, k: (o.k || 8) * (o.sgn || 1) });
   return g;
@@ -602,11 +611,21 @@ const ecorcheSeul = (K, i, parent) => { const h = new THREE.Group(); h.visible =
 // Axe d'un FANUC : pastille du numéro d'axe et, dans l'écorché, l'actionneur réel. En pos, le Harmonic Drive (sa sortie tournée vers −dir, côté segment mené),
 // puis le servomoteur AC derrière lui le long de dir, son arbre dans le générateur d'onde. rg, lg : rayon et épaisseur du réducteur ; rm, lm : rayon et longueur
 // du moteur (les organes sont mis à ces cotes, qui logent dans le carter ; le bornier du moteur est retiré, il en sortirait).
+// Tailles réelles (o.red, o.mot : clés de ORG, échelle 1) : le réducteur a sa face de sortie (fin de ORG[red].z) au plan de joint, décalée de o.yr
+// le long de dir ; le moteur a sa face de montage (ORG[mot].appui) à o.ym (par défaut : contre le dos du réducteur) ; o.roll tourne le moteur sur son axe
+// (degrés : connecteurs vers l'intérieur du carter).
 function axe(K, M, i, parent, o) {
   const g = at(new THREE.Group(), ...o.pos); g.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(...o.dir)); parent.add(g);
   K.badge(i, g, [0, o.lg + o.lm * 0.5, 0], o.rad ?? Math.hypot(o.rm, o.lm * 0.5) + 6, o.bs);
   if (!K.live) return g;
-  const h = ecorcheSeul(K, i, g), sh = (o.rg - 3) / 34, ah = o.lg / 44, sr = (o.rm - 3) / 42, am = o.lm / 144, k = 8 * (o.sgn ?? 1);
+  const k = 8 * (o.sgn ?? 1);
+  if (o.red || o.mot) {
+    const h = ecorcheSeul(K, i, g), R = o.red && ORG[o.red], yr = o.yr ?? 0, dos = R ? yr + R.z[1] - R.z[0] : yr;
+    if (R) organ(K, M, o.red, h, { pos: [0, yr + R.z[1], 0], dir: [0, -1, 0], i, k: -k });
+    if (o.mot) { const Mo = ORG[o.mot]; organ(K, M, o.mot, h, { pos: [0, (o.ym ?? dos) - Mo.appui, 0], dir: [0, 1, 0], i, k, bornier: o.bornier, roll: o.roll }); }
+    return g;
+  }
+  const h = ecorcheSeul(K, i, g), sh = (o.rg - 3) / 34, ah = o.lg / 44, sr = (o.rm - 3) / 42, am = o.lm / 144;
   organ(K, M, 'hd', h, { s: [sh, sh, ah], pos: [0, 38 * ah, 0], dir: [0, -1, 0], i, k: -k });          // le générateur d'onde tourne avec l'arbre moteur
   organ(K, M, 'servo', h, { s: [sr, sr, am], pos: [0, o.lg + 12 * am, 0], dir: [0, 1, 0], i, k, bornier: false });
   return g;
