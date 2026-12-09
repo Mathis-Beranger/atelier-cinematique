@@ -1,0 +1,321 @@
+# Nomenclatures réelles des robots de l'atelier
+
+Ce document dresse, robot par robot, la liste de ce qui se trouve **réellement** dans le bras : moteurs, réducteurs, freins,
+codeurs, transmissions, faisceau, connecteurs, air, graissage, butées, couvercles. Chaque ligne indique où se trouve le composant,
+sa référence (ou la taille de catalogue retenue), ses cotes clés, sa source, et son état dans l'atelier. Il prépare la
+remodélisation des organes dans Blender d'après les fiches des fabricants (`docs/MODELISER_UN_COMPOSANT.md`).
+
+Conventions :
+
+- **Sources** entre crochets, détaillées au § 7. Les pages sont les pages imprimées du document ; la page du PDF est donnée
+  quand elle diffère beaucoup.
+- **déduit** : le fait n'est pas publié. La justification suit (calcul, figure, recoupement). Une déduction n'est jamais
+  présentée comme une donnée du fabricant.
+- **État dans l'atelier** : *absent* ; *présent mais faux* (avec ce qui est faux) ; *présent et juste*.
+- Cotes en mm, sauf mention contraire. Les « enveloppes » sont celles que `axe()` et `organ()` (`src/app/09_scene.js`) donnent
+  aux organes : réducteur de rayon `rg − 3` et de longueur `lg`, moteur de demi-largeur `rm − 3` et de longueur `lm`.
+
+## 1. Constat commun : un seul organe déformé à chaque axe
+
+Tous les axes des robots articulés (6 axes, SCARA, 3R) reçoivent le **même** réducteur (le CSF-20-30-2UH, φ 93 × 45,5 [HD-CSF-U]
+tab. 129-1) et le **même** servomoteur générique (bride carrée de 84, corps de 69, environ 145 de long centrage compris), mis à l'échelle de l'enveloppe
+par trois facteurs indépendants. Le rapport longueur / diamètre du réducteur réel vaut 0,49. Celui qu'affiche l'atelier :
+
+| Robot | Axe | Enveloppe du réducteur (r × long.) | L / D affiché | Aplatissement |
+|---|---|---|---|---|
+| 6 axes | J1 | 39 × 18 | 0,23 | × 2,1 |
+| 6 axes | J2 | 43 × 18 | 0,21 | × 2,3 |
+| 6 axes | J3 | 35 × 14 | 0,20 | × 2,4 |
+| 6 axes | J4 | 23 × 12 | 0,26 | × 1,9 |
+| 6 axes | J5 | 19 × 10 | 0,26 | × 1,9 |
+| 6 axes | J6 | 17 × 11,4 | 0,34 | × 1,5 |
+| SCARA | J1 | 43 × 20 | 0,23 | × 2,1 |
+| SCARA | J2 | 37 × 16 | 0,22 | × 2,3 |
+| 3R | J1 | 31 × 13 | 0,21 | × 2,3 |
+| 3R | J2 | 27 × 12 | 0,22 | × 2,2 |
+| 3R | J3 | 13 × 7 | 0,27 | × 1,8 |
+
+**Conséquence.** Aucun réducteur harmonique du commerce ne tient dans ces longueurs. Le plus court relevé, le jeu de composants
+CSF-8, mesure 22,1 de long (tab. 041-1 [HD-CSF-C]) ; les enveloppes du 6 axes font de 10 à 18. Les enveloppes sont plus
+minces que la place réellement disponible dans les carters : le socle du LR Mate fait 190 de large, le robot 235, et le
+carter de J3 a un rayon arrière de 75 ([FANUC-LR] fig. 3.2 (a), p. 21). Il faut donc **remesurer la place libre dans les
+carters** et poser des organes à leurs vraies cotes, plutôt que d'écraser des organes génériques. Les tableaux « taille qui
+loge » ci-dessous indiquent, axe par axe, de combien chaque organe réel dépasse l'enveloppe actuelle.
+
+## 2. Six axes : FANUC LR Mate 200iD
+
+L'atelier utilise la CAO extérieure du LR Mate 200iD, ramenée à ses cotes : bras de 330 à 300, avant-bras de 335 à 300,
+décalages ramenés sur l'axe, bride à 48,5 du centre du poignet (`outils/modeles/faire_atelier_glb.py`, `lrmate()`).
+
+### 2.1 Disposition publiée
+
+D'après [FANUC-LR] fig. 3.1 (a), p. 14 (configuration de l'unité mécanique) :
+
+- moteur J1 vertical, dans le socle J1 ;
+- moteur J2 coaxial à l'axe J2, dans la base J2 (la tourelle) ;
+- moteur J3 au **milieu du bras J2**, à environ 190 sous l'axe J3 (mesuré sur la figure). Il entraîne donc l'axe J3 par une
+  transmission (déduit : courroie). Le manuel mentionne des « axes à courroie » au tab. 9.1, p. 91 ;
+- moteur J4 dans le carter J3, sur l'axe 4, à l'arrière ;
+- moteurs J5 et J6 côte à côte, dans le bras J3 (l'avant-bras) ;
+- l'unité de poignet, dont le plan n'est pas publié ;
+- des couvercles ovales vissés sur la base J2, le bras J2 et le bras J3.
+
+Cotes extérieures publiées ([FANUC-LR] fig. 3.2 (a), p. 21) :
+
+- 330 de hauteur de J2 au-dessus de la base, 50 de décalage J1-J2 ;
+- 330 de bras, 35 de décalage au coude, 335 d'avant-bras, 80 jusqu'à la bride ;
+- 190 de socle, 235 / 227 de largeur ;
+- rayon arrière du carter J3 R75, zone d'interférence arrière de 352.
+
+Caractéristiques ([FANUC-LR] tab. 3.1, p. 17) :
+
+- vitesses : J1 450 °/s, J2 380, J3 520, J4 550, J5 545, J6 1 000 °/s ;
+- moments admissibles au poignet : J4 et J5 16,6 N·m, J6 9,4 N·m ;
+- 25 kg, IP67.
+
+### 2.2 Nomenclature
+
+| Où | Quoi | Fabricant / référence ou taille | Cotes clés | Source | État dans l'atelier |
+|---|---|---|---|---|---|
+| Socle J1 | Moteur J1 | FANUC βiS ; **déduit** β0.3/5000iS avec frein (bride de 40) ou β0.4iS (bride de 60) | □40 : centrage φ30 h7, arbre φ8 × 25, 109 de long avec frein ; □60 : centrage φ50 h7, 101,5 de long avec frein | [FANUC-BIS] fig. 3 (b), (e) ; série non publiée par [FANUC-LR] (« servomoteur AC », tab. 3.1) | présent mais faux : servomoteur générique étiré, sans connecteur |
+| Base J2 | Moteur J2 | FANUC βiS ; **déduit** β0.5iS ou β1iS avec frein (□60) : couple statique de J2 estimé à 80 N·m avec la charge de 7 kg, soit 1,6 N·m au moteur avec un rapport 50 | □60, 116 (β0.5) ou 145 (β1) de long avec frein | [FANUC-BIS] fig. 3 (e) ; déduit | présent mais faux |
+| Bras J2, au milieu | Moteur J3 et transmission vers l'axe J3 | βiS □40 ou □60 (déduit) ; courroie crantée (déduit) | moteur à environ 190 sous l'axe J3 | [FANUC-LR] fig. 3.1 (a) ; tab. 9.1 | présent mais faux : réducteur et moteur dessinés sur l'axe J3 ; pas de courroie |
+| Carter J3, arrière | Moteur J4 | βiS □40, **déduit** β0.3iS avec frein : 16,6 N·m / 50 = 0,33 N·m (Ts du β0.3 : 0,32 N·m) | □40 × 109 | [FANUC-LR] tab. 3.1 ; [FANUC-BIS] | présent mais faux (aplati) |
+| Avant-bras | Moteurs J5 et J6, côte à côte | βiS □40, **déduit** β0.3iS avec frein (J6 : 9,4 N·m / 30 = 0,31 N·m) | □40 × 109 ; connecteurs sur fils d'environ 300 | [FANUC-LR] fig. 3.1 (a), tab. 3.1 ; [FANUC-BIS] fig. 3 (b) | présent mais faux : moteur J5 dans l'axe de l'avant-bras, comme son réducteur ; moteur J6 au quart d'échelle |
+| J1 à J6 | Réducteurs | Harmonic Drive, **déduit fort** : la graisse prescrite est « Harmonic grease 4B No.2 », spéc. A98L-0040-0230 | quantités : J1 et J2 2,7 g (3 ml), J3 à J6 1,8 g (2 ml), tous les 4 ans | [FANUC-LR] § 7.3.2, tab. 7.3.2 (a), p. 67 | présent mais faux : un CSF-20 aplati 1,5 à 2,4 fois |
+| J1 à J5 | Rapport des réducteurs | **déduit** : 50. La vitesse maximale des βiS est de 5 000 tr/min, donc le rapport total vaut au plus 5 000 / (vitesse de l'axe) : 67 (J1), 79 (J2), 58 (J3), 55 (J4), 55 (J5) ; 50 est le rapport du catalogue juste en dessous | — | [FANUC-LR] tab. 3.1 ; [FANUC-BIS] (« β0.2/5000iS »…) | absent (l'atelier ne nomme pas de rapport par axe) |
+| J6 | Rapport du réducteur | **déduit** : 30 (1 000 °/s = 167 tr/min, 5 000 / 167 = 30). Il faut un CSF : la série CSD commence à 50 | — | idem ; [HD-CSD] p. 212 | absent |
+| J1 à J6 | Tailles des réducteurs | **déduit faible** : deux tailles (J1 = J2, et J3 à J6), d'après les quantités de graisse ; tailles de catalogue au § 2.3 | — | [FANUC-LR] tab. 7.3.2 (a) | présent mais faux |
+| Chaque moteur | Frein à manque de courant | intégré au moteur (βiS « avec frein ») ; un frein sur **chaque** axe | longueur du moteur + 26 à 36 | [FANUC-LR] § 7.1, p. 58 (« Brakes for each axis ») et consignes de sécurité, PDF p. 17 (« all axis brakes are applied ») ; [FANUC-BIS] fig. 3 (b), (e) | présent mais faux (échelle) |
+| Chaque moteur | Codeur absolu (« Pulsecoder ») | intégré au moteur βiS | — | [FANUC-LR] § 8.1, p. 71 | présent mais faux (échelle) |
+| Socle, panneau arrière | Piles de sauvegarde des codeurs | 4 piles C (LR14) dans une boîte du socle ; en option, pile externe D A98L-0031-0005 | — | [FANUC-LR] § 7.3.1 | présent et juste (`faisceau6R` : boîte à 4 piles C) |
+| Socle, arrière | Panneau de connecteurs | câble robot ; entrées d'air Rc1/4 AIR1 et AIR2 ; connecteur relais du câble de pile ; selon le type de câble (types 1 à 8, A05B-1142-H301…) : caméra, capteur d'effort, Ethernet, axe additionnel | — | [FANUC-LR] fig. 5.1 (c) | présent mais faux : panneau à deux connecteurs et deux raccords, sans les variantes |
+| Socle → avant-bras | Faisceau (puissance, codeurs) et deux tuyaux d'air | trajet interne non publié | — | [FANUC-LR] fig. 5.1 (b), (c) (entrées et sorties seules) | présent mais faux : tracé déduit (`faisceau6R`) ; ni connecteurs aux moteurs ni colliers |
+| Avant-bras | Électrovannes intégrées (option) | SMC, spéc. FANUC A97L-0218-0130#D1, #D2, #D3 : 1 à 3 distributeurs doubles bistables, ou à 3 positions | échappement sur le côté du bras J2 | [FANUC-LR] § 5.1, tab. 5.1 (a) | absent |
+| Avant-bras, dessus | Sorties d'air et connecteur d'outil | sorties M5 RO1 à RO6, AIR1 M5 ; connecteur d'outil (EE) Hirose RM15WTPZ-12P(71) (droit), RM15WTLP-12P(71) ou RM15WTLP-20P (coudés), bride JR13WCC ; Ethernet Harting 2103 881 1405 | — | [FANUC-LR] fig. 5.1 (b), tab. 5.3 (c) | absent |
+| J2 à J6 | Bouchons de graissage | M4 × 6, spéc. A97L-0318-0410#040606EN, 5 par robot | — | [FANUC-LR] fig. 7.3.2, p. 68 | absent |
+| J1 (panneau du socle) | Bouchon de graissage | M8 × 10, spéc. A97L-0318-0410#081010S | — | [FANUC-LR] fig. 7.3.2 | absent |
+| J1, J3 | Butées mécaniques | butée J3 A290-7142-X427 | — | [FANUC-LR] fig. 3.3 (a), p. 23 | butée J1 présente (`faisceau6R`) ; butée J3 absente |
+| Chaque axe | Repères de calage (« witness marks ») | un repère de position zéro par axe | — | [FANUC-LR] § 8.1, p. 71 | absent |
+| Base J2, bras J2, bras J3 | Couvercles vissés | couvercles ovales ; références, vis et joints non relevés | — | [FANUC-LR] fig. 3.1 (a) | absent : carters en verre, sans couvercle |
+| Poignet | Transmission J5 / J6 (courroies, renvois coniques) | **non publiée** | — | — | présent mais faux : schéma type (`poignet6R` : courroie 16 / 24, couples coniques 13 / 28) |
+
+### 2.3 Taille de catalogue qui loge dans les enveloppes actuelles
+
+Réducteurs : jeux de composants CSF (φA × B, [HD-CSF-C] tab. 041-1) et ensembles plats CSD-2UH ([HD-CSD] tab. 212-1).
+Moteurs : FANUC βiS ([FANUC-BIS] fig. 3). Le dépassement est donné dans le sens de l'axe, sauf mention contraire.
+
+| Axe | Enveloppe réd. | Réducteur qui loge en diamètre | Dépassement en longueur | Enveloppe moteur | Moteur retenu | Dépassement |
+|---|---|---|---|---|---|---|
+| J1 | 39 × 18 | CSF-20 composant φ70 × 33,5 (ou CSD-20-2UH φ70 × 29,7) | + 15,5 (+ 11,7) | 27 × 66 | β0.3iS avec frein, □40 × 109 | + 43 en longueur |
+| J2 | 43 × 18 | CSF-20 composant (même taille que J1, d'après la graisse) ; CSD-25-2UH φ85 × 37,1 si la taille est libre | + 15,5 (+ 19,1) | 29 × 52 | β0.5iS avec frein, □60 × 116 | + 1 en largeur, + 64 en longueur |
+| J3 | 35 × 14 | CSF-14 composant φ50 × 28,5 ; CSD-17-2UH φ62 × 26,5 | + 14,5 (+ 12,5) | 24 × 40 | moteur déporté (courroie) : l'enveloppe est à déplacer au milieu du bras J2 | — |
+| J4 | 23 × 12 | CSF-11 composant φ40 × 25,8 | + 13,8 | 19 × 40 | β0.3iS avec frein, □40 × 109 | + 1 en largeur, + 69 |
+| J5 | 19 × 10 | CSF-8 composant φ30 × 22,1 | + 12,1 | 15 × 40 | idem | + 5 en largeur, + 69 |
+| J6 | 17 × 11,4 | CSF-8 composant φ30 × 22,1 | + 10,7 | ≈ 11 × 32 | idem | + 9 en largeur |
+
+Les tailles de J3 à J6 (CSF-14, 11, 8, 8) contredisent la déduction tirée de la graisse (une seule taille pour J3 à J6). C'est
+la place disponible dans le poignet réel qui tranchera, une fois les carters remesurés. Une série plate de composants (CSD-2A)
+logerait mieux en longueur, mais son catalogue n'a pas été retrouvé (§ 6).
+
+## 3. SCARA : FANUC SR-3iA
+
+L'atelier utilise la CAO extérieure du SR-3iA. Le bras 1 y est allongé de 200 à 250, sur une rehausse de 216 (`sr3ia_scara()`).
+Cette CAO contient déjà la gaine annelée extérieure et le capot (`docs/AUDIT_MODELES_3D.md`).
+
+### 3.1 Disposition publiée
+
+D'après [FANUC-SR] fig. 3.1 (a), p. 20 :
+
+- moteur J1 vertical, en haut du socle, coaxial à l'axe J1 ;
+- moteur J2 au coude, coaxial à l'axe J2 ;
+- moteurs J3 et J4 dans le bras J2, côte à côte ;
+- sous le moteur J3, une **unité de frein de l'axe J3** distincte ;
+- vis à billes cannelée J3 / J4 ;
+- gaine annelée en arc, avec ressorts de protection à ses bouts, de l'arrière du socle au panneau du dessus du bras J2.
+
+Le moteur J3 est monté sur une plaque, l'« unité J3 », tenue par 3 vis. En les desserrant, on libère la courroie de la poulie de
+l'écrou de vis ; la tension se règle en faisant coulisser cette plaque ([FANUC-SR] p. s-3 et s-4, fig. 3 (a) à (c) ; contrôle de
+tension au § 7.1.2). L'entraxe de cette courroie vaut environ 100 (déduit : mesuré sur la fig. 3 (b)).
+
+Cotes extérieures ([FANUC-SR] fig. 3.2 (a), p. 26) :
+
+- bras 1 : 200 ; bras 2 : 200 ;
+- socle : 140 de large (70 + 70), 132 en arrière de l'axe J1 ;
+- largeur du bras 2 : 125 ; rayon R120,3 ;
+- hauteur : 558.
+
+Caractéristiques ([FANUC-SR] tab. 3.1, p. 22) :
+
+- débattements et vitesses : J1 ± 142° (720 °/s), J2 ± 145° (780 °/s), J3 200 de course (1 800 mm/s), J4 ± 720° (3 000 °/s) ;
+- charge 3 kg ; masse 19 kg ; IP20.
+
+### 3.2 Nomenclature
+
+| Où | Quoi | Fabricant / référence ou taille | Cotes clés | Source | État dans l'atelier |
+|---|---|---|---|---|---|
+| Socle, haut | Moteur J1 | βiS ; **déduit** β0.4/5000iS sans frein (□60) : le seul frein publié est celui de J3 | □60, centrage φ50 h7, 4 trous φ5,5 sur φ70, 75 de long | [FANUC-SR] fig. 3.1 (a) ; [FANUC-BIS] fig. 3 (d) | présent mais faux (aplati, générique) |
+| Coude | Moteur J2 | **déduit** β0.2/5000iS sans frein (□40) | □40 × 59,5 | idem ; [FANUC-BIS] fig. 3 (a) | présent mais faux |
+| J1, J2 | Réducteurs | Harmonic Drive, **déduit fort** (même graisse A98L-0040-0230 que les réducteurs du LR Mate) ; 4 g (5 ml) par axe tous les 1,5 an, par deux bouchons M4 × 6 A97L-0218-0417#040606 sur le dessus du bras J1 | — | [FANUC-SR] § 7.3.2 | présent mais faux (aplati × 2,1 et × 2,3) |
+| J1, J2 | Rapport | **déduit** : 30. 720 °/s = 120 tr/min, 5 000 / 120 = 42 ; 780 °/s = 130 tr/min, 5 000 / 130 = 38. 30 est le rapport du catalogue juste en dessous, ce qui impose la série CSF ou CSG (pas la CSD) | — | [FANUC-SR] tab. 3.1 ; [HD-CSF-C] | absent |
+| Bras J2 | Moteur J3, sur sa plaque coulissante | βiS (taille non publiée) | 3 vis de plaque | [FANUC-SR] p. s-4, fig. 3 (b) | présent mais faux : moteur `mot3` sans plaque ni réglage de tension |
+| Bras J2, sous le moteur J3 | Unité de frein de l'axe J3 | frein séparé ; bouton de desserrage sur le bras | — | [FANUC-SR] fig. 3.1 (a) ; p. s-3, fig. 3 (a) | absent |
+| Bras J2 | Courroie J3 (moteur → écrou de vis) | profil et nombre de dents non publiés | entraxe ≈ 100 (déduit) | [FANUC-SR] p. s-4 ; § 7.1.2 | présent mais faux : poulies 16 / 40 dents, sans tendeur |
+| Bras J2 | Moteur J4 et courroie J4 (→ écrou de cannelure) | non publiés | — | [FANUC-SR] fig. 3.1 (a) | présent mais faux (`mot4`) |
+| J4 | Rapport | **déduit** : au plus 10 (3 000 °/s = 500 tr/min, 5 000 / 500 = 10). Ce ne peut donc être qu'une réduction par poulies, sans réducteur harmonique | — | [FANUC-SR] tab. 3.1 | juste (poulies seules) |
+| Bout du bras J2 | Vis à billes cannelée | **déduit** THK BNS 2020 : la tige mesure φ20 h7 et son alésage φ14 ([FANUC-SR] fig. 4.1 (a), p. 43), soit exactement le d = 20 / db = 14 de la BNS 2020 | pas 20 ; écrou de vis D 62, bride 78, L 54 ; écrou de cannelure D 56, bride 72, L 63 | [FANUC-SR] fig. 4.1 (a) ; [THK-BNS] A15-306 | présent mais faux : tige de 20 juste, pas de 16 au lieu de 20 |
+| Vis | Contradiction de vitesse | à 1 800 mm/s, un pas de 20 demande 5 400 tr/min à l'écrou ; la limite DN 70 000 de la BNS 2020 donne environ 3 400 tr/min. Le pas réel est donc plus long, ou la vitesse publiée est atteinte en combinant les deux écrous (non publié) | — | [THK-BNS] ; déduit | — |
+| Vis | Graisse | A98L-0040-0329, au pinceau, tous les 6 mois | — | [FANUC-SR] § 7.3.3 | — |
+| Socle, panneau arrière | Boîtier à piles | 4 piles C LR14, A98L-0031-0027 ; couvercle, couvercle du boîtier, tige d'extraction | — | [FANUC-SR] § 7.3.1 | absent |
+| Socle → bras J2 | Gaine annelée extérieure en arc, ressorts de protection | — | — | [FANUC-SR] fig. 3.1 (a), 3.2 (a) | présent et juste (CAO du fabricant) |
+| Intérieur | Faisceau vers les moteurs (puissance, codeurs) et connecteurs | non publiés | — | — | absent : aucun câble dans le SCARA |
+| Dos du socle | Connecteurs circulaires, bride de câble, borne de terre | — | — | [FANUC-SR] § 7.2.3 | à vérifier sur la CAO |
+| Bras J2 | Électrovannes (option) | SMC, spéc. FANUC A97L-0218-0147#D2 ou -0153#D2 (2 distributeurs doubles) ; air de 0,49 à 0,69 MPa | — | [FANUC-SR] § 5.1 | absent |
+| Bras J2 | Connecteur d'outil (EE) | Hirose RM15WTPZ-12P(76) droit ou RM15WTLP-12P coudé, bride JR13WCC ; bouchons A97L-0118-0757#21 ; entrées et sorties RI × 4 / RO × 4 ; air φ6 × 1, φ4 × 2 | — | [FANUC-SR] tab. 5.2 (a) ; tab. 3.1 | absent |
+| Bras J2 | Capot | A290-7116-X402 ; 4 vis de capot A290-7116-X409 par en dessous (2,0 N·m) ; 4 vis M4 × 8 A97L-0218-0504 dessus (0,8 N·m) | — | [FANUC-SR] fig. 7.3.3 (a), p. 80 | présent (CAO) mais sans vis ni épaisseur |
+| J1 | Butée mécanique | goupille élastique A6-PS-8X30S | — | [FANUC-SR] § 7.2.4 | absent |
+| J3 | Butées mécaniques haute et basse | — | — | [FANUC-SR] § 7.2.4 | absent |
+| Chaque axe | Repères de calage | — | — | [FANUC-SR] § 8.3, fig. 8.3 (a) | absent |
+
+### 3.3 Taille de catalogue qui loge
+
+| Axe | Enveloppe réd. | Réducteur qui loge | Dépassement | Enveloppe moteur | Moteur retenu | Dépassement |
+|---|---|---|---|---|---|---|
+| J1 | 43 × 20 | CSF-20 composant φ70 × 33,5 (rapport 30) ; CSF-25 φ85 × 37 | + 13,5 (+ 17) | 33 × 84 | β0.4iS sans frein, □60 × 75 | loge |
+| J2 | 37 × 16 | CSF-20 composant φ70 × 33,5 (même graisse que J1) ; CSF-17 φ60 × 32,5 | + 17,5 (+ 16,5) | 27 × 60 | β0.2iS sans frein, □40 × 59,5 | loge |
+
+## 4. Delta : ABB IRB 360 FlexPicker
+
+Le Delta de l'atelier a ses propres cotes (`DELTA` : Rb 200, Rp 50, La 300, Lb 650). Il a 3 axes, comme la version « 3D » de
+l'IRB 360, qui n'a pas de réducteur d'axe 4 ([ABB-MAN] § 3.5.2). On reprend ici la construction et la nomenclature de l'IRB 360,
+pas ses dimensions.
+
+### 4.1 Disposition publiée
+
+D'après [ABB-MAN] § 2.2, p. 44 : bras supérieurs des axes 1 à 3, moteur de l'axe 4, carte de mesure (SMB), arbre télescopique de
+l'axe 4, bras parallèles, plateforme mobile, kit de vide en option. Chaque axe 1 à 3 porte un **bloc réducteur + moteur** monté
+d'une seule pièce (« gearbox unit », § 4.3.10, fig. p. 195).
+
+Matières ([ABB-MAN] p. 254) :
+
+- carters de moteur et arbre télescopique : aluminium ;
+- bras supérieurs et barres : fibre de carbone ;
+- carters de réducteur et socle : fonte, ou fonte à graphite sphéroïdal ;
+- freins et moteurs : aimants néodyme ;
+- réducteurs : huile et graisse ;
+- couvercle de transmission et câbles : plastique et caoutchouc.
+
+Fixation ([ABB-PS] § 1.3.3, p. 21 à 23) : 3 appuis à 120° sur un rayon de 350, enveloppe extérieure de 3 × R398, vis M12
+serrées à 70 N·m.
+
+### 4.2 Nomenclature
+
+| Où | Quoi | Fabricant / référence ou taille | Cotes clés | Source | État dans l'atelier |
+|---|---|---|---|---|---|
+| Socle, axes 1 à 3 | Bloc réducteur + moteur | ABB ; type et rapport du réducteur **non publiés** (manuel de lubrification 3HAC042927-001 réservé aux clients) | 16 kg le bloc ; 4 vis M10 × 30 et rondelles 16,5 × 20 × 2 (33 N·m) | [ABB-MAN] § 4.3.10, p. 194 à 197 | présent mais faux : réducteur RV et servomoteur séparés, à l'échelle uniforme (proportions gardées, taille non sourcée) |
+| Chaque bloc | Connecteurs du moteur | R3.MP1 à 3 (puissance), R3.FB1 à 3 (codeurs) ; schéma 3HAC028647-009 | — | [ABB-MAN] § 4.3.10 | absent (le câble entre dans le capot par un presse-étoupe) |
+| Chaque réducteur | Huile et bouchon | huile ; vidange une seule fois, après 30 000 h ; bouchon serré à 3 N·m au Loctite 243 (certains robots en ont deux) | — | [ABB-MAN] § 3.5.2, p. 133-134 | absent |
+| Chaque bras | Fixation du bras supérieur | 6 vis M6 × 40 par bras ; bride tenue par 2 vis M6 × 20 avec bague d'étanchéité | — | [ABB-MAN] § 3.5.2, p. 134 | absent |
+| Socle | Couvercle de transmission et joints | — | — | [ABB-MAN] § 3.5.2 | absent |
+| Moteurs | Freins et bouton de desserrage | unité interne de desserrage des freins | — | [ABB-MAN] § 2.4.6 ; p. 254 | présent mais faux (frein du servomoteur générique) |
+| Socle (centre) | Moteur et réducteur de l'axe 4 | bloc fixé par 3 vis M6 × 25 et rondelles 6,4 × 12 × 1,6 ; bague d'étanchéité à lèvre | — | [ABB-MAN] § 4.3.11, p. 198-200 | absent (Delta à 3 axes) |
+| Axe 4 | Arbre télescopique, 2 cardans | aluminium ; cardan 3HAC046664-001 (remplace 3HAC028132-001) ; vis pointeau ; graisseur à bille DIN 3402 | — | [ABB-MAN] § 3.3.1 à 3.3.3, p. 103 ; historique des révisions | absent de l'atelier ; un modèle procédural existe (`delta_details`, non utilisé) |
+| Socle | Carte de mesure (SMB) et sa pile | DSQC 633A, ou RMU101 3HAC044168-001 (pile à 3 contacts, plus durable) | — | [ABB-MAN] § 3.4.1, p. 124-125 | présent mais faux : carte et pile de forme libre |
+| Socle | Couvercle du socle | joint torique creux ; 12 vis à collerette M6 × 20, rondelles plastique et joints caoutchouc | — | [ABB-MAN] § 4.3.1, p. 165 | présent mais faux : capot sans vis ni joint |
+| Bras supérieurs | Bras | fibre de carbone | — | [ABB-MAN] p. 254 | présent mais faux (matière alu) |
+| Bras parallèles | Tubes, billes, bagues de palier | tubes en carbone ; bagues de palier 3HAC028087-001 (blanches, sans entretien) ou 3HAC2091-1 | — | [ABB-MAN] p. 254 ; « Replacement of bearing rings », p. 179 | présent (coupelles sur billes), forme non sourcée |
+| Bras parallèles | Ensembles à ressorts (crochet + ressort) | contrôle toutes les 500 h, à graisser s'ils grincent | — | [ABB-MAN] § 3.3.9, p. 117-118 | présent (ressorts et colliers), forme non sourcée |
+| Plateforme | Kit de vide (option 218-9) | 7 bar d'alimentation, vide de 0,75 bar | — | [ABB-MAN] § 2.5.3 ; [ABB-360] | présent |
+
+## 5. 2R et 3R : constructions proposées
+
+Ces deux robots sont pédagogiques et n'ont pas de modèle réel. On propose des articulations du commerce, choisies pour loger
+sans déformation dans la place qu'offre l'atelier. Toutes les tailles ci-dessous sont des **choix**, avec leurs cotes publiées.
+
+### 5.1 Catalogues utilisés
+
+- **Actionneurs FHA-C mini** (réducteur harmonique + moteur plat, arbre creux pour les câbles), [HD-FHA] § 1-5, p. 9-10 :
+
+| Modèle | Cotes | Masse (codeur incrémental) | Couple maxi (rapport 50) |
+|---|---|---|---|
+| FHA-8C | □50 ; centrage φ49 h7 ; sortie φ33,5 h7 ; arbre creux φ6,2 ; 48,5 de long ; 4 trous φ3,4 sur φ58 ; 6 × M3 × 5 sur φ25,5 | 0,40 kg | 3,3 N·m |
+| FHA-11C | □60 ; φ59 h7 ; 56 de long ; 4 trous φ4,5 sur φ70 ; 6 × M4 sur φ33 | 0,62 kg | 8,3 N·m |
+| FHA-14C | □75 ; φ74 h7 ; 66 de long ; 4 trous φ5,5 sur φ88 ; 6 × M5 sur φ44 | 1,2 kg | 18 N·m |
+
+  Les trois tailles ont un connecteur moteur AMP 350715-1 et un connecteur codeur Hirose HR25-9TP-16P, sur des câbles de 300
+  et 260.
+- **Ensembles CSF-2XH-F mini** ([HD-MINI] tab. 183-1, p. 183) : CSF-5 φ26,5 × 20,5 (25 g) ; CSF-8 φ40 × 31 (100 g) ;
+  CSF-11 φ54 × 38,3 (150 g) ; CSF-14 φ68 × 45 (295 g).
+- **Moteurs FANUC βiS □40** ([FANUC-BIS] fig. 3 (a), (b)) : β0.2iS 59,5 de long (95 avec frein), β0.3iS 73,5 (109).
+
+### 5.2 2R
+
+Enveloppes actuelles, à l'échelle uniforme :
+
+- axe 1 : réducteur r 24,5 × 31,7, moteur de demi-largeur 24,8 × 75 ;
+- axe 2 : réducteur r 20,7 × 26,8, moteur 21 × 63.
+
+| Axe | Proposition | Loge ? | État dans l'atelier |
+|---|---|---|---|
+| 1 | CSF-8-50-2XH-F (φ40 × 31) + β0.2iS sans frein (□40 × 59,5) | oui, sans dépassement | présent mais faux : CSF-20 et servomoteur générique réduits à 0,72 (proportions gardées, cotes non sourcées) |
+| 2 | CSF-8-50-2XH-F + β0.2iS | réducteur + 4,2 en longueur ; moteur loge | idem (échelle 0,61) |
+| Variante | FHA-8C-50 aux deux axes : un seul bloc, arbre creux pour les câbles de `cablage2R` | axe 1 : oui ; axe 2 : + 4 en largeur | — |
+
+À vérifier : l'alésage d'entrée du CSF-8-2XH-F face à l'arbre φ8 du β0.2iS ([HD-MINI]).
+
+### 5.3 3R
+
+Le 3R reprend le SR-3iA à l'échelle 0,75 (bras de 170 et 130). Enveloppes actuelles :
+
+- J1 : réducteur 31 × 13, moteur 23 × 56 ;
+- J2 : 27 × 12 et 19 × 44 ;
+- J3 : 13 × 7 et 10 × 32.
+
+| Axe | Proposition | Loge ? | État dans l'atelier |
+|---|---|---|---|
+| J1 | FHA-11C-50 (□60 × 56) à la place du couple réducteur + moteur (69 de long disponibles) | longueur : oui ; demi-côté 30 ≤ 31 (les coins, à 42, sortent du cylindre) | présent mais faux (aplati × 2,3) |
+| J2 | FHA-8C-50 (□50 × 48,5 ; 56 disponibles) | oui en longueur ; demi-côté 25 ≤ 27 | présent mais faux (× 2,2) |
+| J3 | CSF-5-30-2XH-F (φ26,5 × 20,5) + micro-moteur (référence à trouver) | réducteur : + 0,25 en rayon, + 13,5 en longueur | présent mais faux (× 1,8) |
+| Tous | Faisceau dans l'arbre creux des FHA (φ6,2 pour le FHA-8C) | — | absent : aucun câble dans le 3R |
+
+## 6. Introuvable ou non publié
+
+1. **Références des moteurs et réducteurs FANUC** du LR Mate 200iD et du SR-3iA. Elles sont dans les manuels de maintenance
+   (liste des pièces), par exemple B-83495EN pour le LR Mate, qui ne sont pas en accès libre chez FANUC. Les tailles du présent
+   document sont déduites (vitesses, couples, graisse).
+2. **Plan du poignet du LR Mate** (transmission de J5 et de J6 : courroies, renvois, roulements).
+3. **Trajet interne du faisceau** et connecteurs internes, sur le LR Mate et le SR-3iA. Seules les entrées et sorties sont
+   publiées.
+4. **Matière, épaisseur de paroi, nervures et joints des carters FANUC.** Les manuels d'opérateur ne donnent que le contour
+   coté. Pour l'IRB 360, les matières sont publiées (§ 4.1), pas les épaisseurs.
+5. **Type, taille et rapport des réducteurs de l'IRB 360**, et ses moteurs (manuel de lubrification 3HAC042927-001 et
+   catalogue de pièces réservés).
+6. **Catalogue des composants plats CSD-2A** de Harmonic Drive. Les téléchargements essayés sur harmonicdrive.de ont renvoyé
+   des pages HTML. Cette série logerait mieux dans les enveloppes courtes du 6 axes.
+7. **Vis à billes du SR-3iA** : pas réel et référence (§ 3.2, contradiction de vitesse). **Courroies du SR-3iA** : profil,
+   largeur, nombre de dents, tension.
+8. **Références des couvercles du LR Mate**, de leurs vis et de leurs joints.
+9. **Micro-moteur du J3 du 3R** : aucune fiche relevée ici sous □40.
+10. **Couples nominaux des CSF-8 à CSF-14** : non relevés dans ce travail ; ils sont dans [HD-CSF-C] et [HD-MINI].
+
+## 7. Sources
+
+| Clé | Document | Numéro, édition | URL |
+|---|---|---|---|
+| [FANUC-LR] | FANUC, *LR Mate 200iD Mechanical unit Operator's manual* (copie Haas Automation) ; page du PDF = page imprimée + 32 à + 35 | B-83494EN/06 | https://HaasCNC.com/content/dam/haascnc/en/service/reference/fanuc-manuals/Fanuc%20Robot%20LR%20Mate%20200iD%20Operators%20Manual.pdf |
+| [FANUC-LR-CAT] | FANUC, catalogue LR Mate 200iD series | LRMateiD(E)-07c | https://www.fanuc.co.jp/en/product/catalog/pdf/robot/LRMateiD(E)-07c.pdf |
+| [FANUC-SR] | FANUC, *SR-3iA, SR-6iA Mechanical unit Operator's manual* (copie Reshape Automation) ; page du PDF = page imprimée + 12 | B-84024EN/08 (2018) | https://res.cloudinary.com/reshape-prod/image/upload/v1708108293/products/documents/zvbkt3kufeeaujufimth.pdf |
+| [FANUC-SR-CAT] | FANUC, catalogue SCARA | RSCARA(E)-10 | https://www.fanuc.co.jp/en/product/catalog/pdf/robot/RSCARA(E)-10.pdf |
+| [FANUC-BIS] | FANUC, *AC servo motor βiS series Descriptions* (document remis par FANUC à ses clients ; pas de copie chez un distributeur) | B-65302EN/01 | — |
+| [HD-CSF-U] | Harmonic Drive LLC, *CSG/CSF Gear Units* | — | https://www.harmonicdrive.net/_hd/content/documents1/CSG-CSF_GearUnits.pdf |
+| [HD-CSF-C] | Harmonic Drive LLC, *CSG/CSF Component Sets* | — | https://www.harmonicdrive.net/_hd/content/documents/CSG-CSF_Component.pdf |
+| [HD-CSD] | Harmonic Drive LLC, *CSD Gear Units* | — | https://www.harmonicdrive.net/_hd/content/documents1/CSD_GearUnits.pdf |
+| [HD-MINI] | Harmonic Drive LLC, *CSF Mini Gear Units* | — | https://www.harmonicdrive.net/_hd/content/documents/CSF-Mini_GearUnits.pdf |
+| [HD-FHA] | Harmonic Drive LLC, *FHA-C mini series AC servo actuator* | — | https://www.harmonicdrive.net/_hd/content/documents1/FHA_MINI.pdf |
+| [THK-BNS] | THK, catalogue général, « BNS Heavy Load Type » | A15-306 (515-1E) | https://tech.thk.com/en/products/pdfs/en_a15_306.pdf |
+| [ABB-MAN] | ABB, *Product manual IRB 360* (copie Carolina Motion Controls) | 3HAC030005-001 rév. AD | https://carolinamotioncontrols.com/content/abb-robotics/IRB-360/ABB-IRB-360-Manual.pdf |
+| [ABB-PS] | ABB, *Product specification IRB 360* (copie Université de Liège) | 3HAC029963-001 rév. Z | https://matheo.ulg.ac.be/bitstream/2268.2/19593/46/3HAC029963%20PS%20IRB%20360%20on%20IRC5-en.pdf |
+| [ABB-360] | ABB, fiche IRB 360 FlexPicker | 2022-08-29 | https://library.e.abb.com/public/f03878770fef4c2c93757953373aed9b/IRB%20360_datasheet_20220829.pdf |
+
+Les références FANUC du type A97L-…, A98L-…, A290-… sont les numéros de spécification que donne le fabricant dans ses
+manuels. Les manuels hébergés par des distributeurs sont des documents du fabricant, identifiés par leur numéro.
