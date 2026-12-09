@@ -192,9 +192,24 @@ class Validation(unittest.TestCase):
 
     def test_sources(self):
         self.assertIn('nature « forum » refusée', self.mod(lambda d: d['sources'][0].update(nature='forum')))
-        self.assertIn('url) ou fichier', self.mod(lambda d: d['sources'][0].pop('url')))
+        self.assertIn('url), fichier ou numéro de document', self.mod(lambda d: d['sources'][0].pop('url')))
         self.assertIn('http(s)', self.mod(lambda d: d['sources'][0].update(url='ftp://x')))
         self.assertIn('liste non vide', self.mod(lambda d: d.update(sources=[])))
+
+    def test_source_par_numero_de_document(self):
+        # manuel remis par le fabricant à ses clients : cité par son numéro, sans adresse
+        def sans_url(d):
+            d['sources'][0].pop('url')
+            d['sources'][0]['document'] = 'B-65302EN/01'
+        self.assertEqual(self.mod(sans_url), '')
+        def article(d):
+            sans_url(d)
+            d['sources'][0]['nature'] = 'article'
+        self.assertIn('réservé à une source de nature « fabricant »', self.mod(article))
+        def vide(d):
+            sans_url(d)
+            d['sources'][0]['document'] = ' '
+        self.assertIn('numéro de document du fabricant attendu', self.mod(vide))
 
     def test_matiere(self):
         self.assertIn('inconnue de MAT', self.mod(lambda d: d['pieces'][0].update(matiere='titane_dore')))

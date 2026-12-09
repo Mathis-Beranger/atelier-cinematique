@@ -4,7 +4,8 @@ plan numérique que depuis_spec.py construit dans Blender.
 Pur Python (avec numpy) : le module se charge aussi bien dans Blender que dans outils/.venv (tests, contrôles, extraits
 d'intégration). Le format est décrit dans docs/MODELISER_UN_COMPOSANT.md ; en bref, une fiche JSON porte :
   identite   : clé, nom de fichier, titre, fabricant, référence, type, demande d'origine ;
-  sources    : documents (fabricant, article, brevet, norme) avec leur adresse ;
+  sources    : documents (fabricant, article, brevet, norme) avec leur adresse, leur fichier ou, pour un manuel que le
+               fabricant remet à ses clients sans le publier, son numéro de document (« document ») ;
   cotes      : {nom: {valeur | expr, unite, source + ou | deduite}} : toute grandeur a sa source ou sa justification ;
   groupes    : arbre des groupes (nœuds vides) et leur rôle ;
   pieces     : nom, groupe, matière (clé de MAT), rôle, animation (genre MECA_KIND), éclaté, fiche, et la construction :
@@ -406,7 +407,8 @@ class Fiche:
             raise ErreurFiche('sources : liste non vide attendue (documents du fabricant, articles, brevets, normes)')
         for i, s in enumerate(L):
             ou = f'sources[{i}]'
-            self._cles(s, {'id', 'titre', 'editeur', 'nature', 'url', 'fichier', 'consulte', 'pages'}, ou, ('id', 'titre', 'editeur', 'nature'))
+            self._cles(s, {'id', 'titre', 'editeur', 'nature', 'url', 'fichier', 'document', 'consulte', 'pages'}, ou,
+                       ('id', 'titre', 'editeur', 'nature'))
             sid = s.get('id')
             if not sid or sid in self.sources:
                 self._err(ou, f'identifiant absent ou en double : {sid!r}')
@@ -414,8 +416,15 @@ class Fiche:
                 self._err(ou, f'nature « {s.get("nature")} » refusée : seulement {", ".join(NATURES)} (pas de photos, forums, sites grand public)')
             if 'url' in s and not str(s['url']).startswith(('https://', 'http://')):
                 self._err(ou, 'adresse http(s) attendue')
-            if 'url' not in s and 'fichier' not in s:
-                self._err(ou, 'adresse (url) ou fichier attendu : la source doit pouvoir être retrouvée')
+            if 'document' in s:
+                # manuel remis par le fabricant à ses clients : cité par son numéro, sans lien vers une copie tierce
+                if s.get('nature') != 'fabricant':
+                    self._err(ou, 'numéro de document (document) réservé à une source de nature « fabricant »')
+                if not isinstance(s['document'], str) or len(s['document'].strip()) < 4:
+                    self._err(ou, 'numéro de document du fabricant attendu (texte, 4 caractères au moins)')
+            if 'url' not in s and 'fichier' not in s and 'document' not in s:
+                self._err(ou, 'adresse (url), fichier ou numéro de document du fabricant attendu : la source doit pouvoir '
+                              'être retrouvée')
             self.sources[sid] = s
 
     def _source_ou_deduite(self, d, ou, quoi='cote'):

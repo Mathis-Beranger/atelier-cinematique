@@ -23,10 +23,8 @@ SOURCES = [
     {'id': F1, 'titre': 'FANUC AC Servo Motor βiS series, Descriptions : II-3 Outline drawings (fig. 3(a) à 3(i), p. 124 à 132), '
                         'II-2.2 Data sheet (p. 113 à 117), II-2.1 Common specifications (p. 110, roulement avant), I-6.1 Brake '
                         'specifications (p. 98), I-2.1.3 (p. 11, capot du codeur)',
-     'editeur': 'FANUC', 'nature': 'fabricant', 'pages': 'B-65302EN/01',
-     'url': 'https://cnchelp.ru/uploads/product_files/12529_65fc4b8de9683.pdf', 'consulte': CONSULTE,
-     'note': 'manuel du fabricant (numéro B-65302EN/01) ; copie consultée chez un service de réparation de CN, pages vérifiées '
-             '(en-têtes FANUC, numéro du document)'},
+     'editeur': 'FANUC', 'nature': 'fabricant', 'document': 'B-65302EN/01', 'consulte': CONSULTE,
+     'note': 'manuel remis par FANUC à ses clients (pas de copie publique sur le site du fabricant) : cité par son numéro'},
     {'id': N1, 'titre': 'Extra Small Ball Bearings and Miniature Ball Bearings, CAT. No. E126h, tableau des roulements métriques '
                         '(série 60, 69), p. 19 du PDF',
      'editeur': 'NSK', 'nature': 'fabricant', 'url': 'https://www.nsk.com/common/data/ctrgPdf/bearings/e126h.pdf', 'consulte': CONSULTE},

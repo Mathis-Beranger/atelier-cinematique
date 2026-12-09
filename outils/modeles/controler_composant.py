@@ -457,7 +457,8 @@ def rapport_md(fiche, res, glb, construction=None):
     L.append('## Cotes et sources')
     L.append('')
     for s in fiche.sources.values():
-        L.append(f'- **[{s["id"]}]** {s["editeur"]}, « {s["titre"]} » ({s["nature"]})' + (f', {s["url"]}' if 'url' in s else '')
+        L.append(f'- **[{s["id"]}]** {s["editeur"]}, « {s["titre"]} » ({s["nature"]})'
+                 + (f', document {s["document"]}' if 'document' in s else '') + (f', {s["url"]}' if 'url' in s else '')
                  + (f', fichier `{s["fichier"]}`' if 'fichier' in s else '') + (f', consulté le {s["consulte"]}' if 'consulte' in s else ''))
     L.append('')
     L.append('| Cote | Valeur | Unité | Origine |')

@@ -30,6 +30,8 @@ Pour toute forme, cote, matière, couleur ou finition, on ne s'appuie que sur :
 Pas de photos glanées, de forums, de sites grand public ni d'images générées. La fiche l'impose :
 
 - chaque source a une **nature** (`fabricant`, `article`, `brevet` ou `norme`) et une adresse ou un fichier pour la retrouver ;
+  un manuel que le fabricant remet à ses clients sans le publier se cite par son seul numéro (`document`), jamais par un lien
+  vers une copie hébergée ailleurs ;
 - chaque cote cite sa source **et l'endroit** (page, tableau, colonne, figure) ;
 - une valeur qu'aucun document ne donne est marquée **`deduite`**, avec sa justification (le raisonnement, le calcul, la figure
   sur laquelle on s'appuie) ; elle n'est jamais inventée en silence ;
@@ -106,6 +108,9 @@ libres, puissances démesurées : refusés. Rien n'est exécuté.
 
 - `cle` : la clé de l'organe dans l'atelier, un identifiant JavaScript.
 - `nom` : le nom des fichiers, en minuscules, chiffres et `_`.
+- une source se retrouve par `url`, `fichier` ou `document` (au moins un) ; `document` est le numéro du document d'un
+  fabricant (`"document": "B-65302EN/01"`, nature `fabricant` seulement) : pour un manuel remis aux clients, sans copie
+  publique chez le fabricant. Pas de lien vers la copie d'un tiers.
 
 ### 4.3 Cotes
 
