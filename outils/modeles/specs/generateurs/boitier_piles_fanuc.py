@@ -1,0 +1,489 @@
+"""Boîtier à 4 piles C (LR14) du socle du SR-3iA : piles de sauvegarde des codeurs (spécification FANUC A98L-0031-0027).
+
+FANUC dessine ce boîtier sans cote (B-84024EN/08, § 7.3.1, p. 75, fig. 7.3.1 (a) : « Battery case », « Case cap », les quatre
+piles et la tige qu'on tire pour les sortir). La figure est vectorielle : les tracés sont relevés en points (PyMuPDF), puis mis
+à l'échelle par le diamètre des piles, coté par le fabricant des piles (Panasonic, fiche LR14XWA, conforme ANSI et CEI) :
+27,36 pt pour 26,2 mm, soit k = 0,958 mm/pt. Recoupement : la tête des deux vis CHC des coins, tracée à 7,38 pt, fait alors
+7,07 mm, celle d'une M4 (ISO 4762 : 7). Les épaisseurs, invisibles sur cette vue de face, viennent du boîtier de piles externe
+de la même famille, coté lui (fig. 7.3.1 (d), p. 77, pour 4 piles D) : bride + capuchon 106 − 92 = 14 mm. Ce qui n'est sur
+aucune figure (contacts, fond, hauteur des rebords) est déduit et dit.
+
+Repère : axe du boîtier = z, face arrière de la bride (appui sur le panneau du socle) en z = 0, capuchon vers +z, corps et piles
+dans le socle vers −z ; x horizontal, y vers le haut de la figure.
+
+Usage : py -3.12 outils/modeles/specs/generateurs/boitier_piles_fanuc.py
+"""
+import json
+import os
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+SORTIE = os.path.join(os.path.dirname(ICI), 'boitier_piles_4c_fanuc.json')
+CONSULTE = '2026-12-09'
+
+S1, P1, P2 = 'S1', 'P1', 'P2'
+SOURCES = [
+    {'id': S1, 'titre': 'FANUC Robot SR-3iA, SR-6iA Mechanical unit Operator’s manual : § 7.3.1 « Replacing the batteries », '
+                        'p. 75 (fig. 7.3.1 (a), piles intégrées : « Battery case », « Case cap », tige d’extraction, '
+                        'A98L-0031-0027, 4 piles C LR14), p. 76 (fig. 7.3.1 (b), version salle blanche), p. 77 (fig. 7.3.1 (c) '
+                        'et (d), boîtier externe de 4 piles D coté : 103, 106, 92, 78, 40 ; vis M3 des bornes)',
+     'editeur': 'FANUC', 'nature': 'fabricant', 'document': 'B-84024EN/08', 'consulte': CONSULTE,
+     'note': 'manuel remis par FANUC à ses clients : cité par son numéro'},
+    {'id': P1, 'titre': 'Panasonic Industrial, fiche technique « C (LR14XWA) », Alkaline-Zinc/Manganese Dioxide, p. 1 (« Industry '
+                        'Standard Dimensions », conformes ANSI et CEI ; masse et volume typiques)',
+     'editeur': 'Panasonic', 'nature': 'fabricant',
+     'url': 'https://api.pim.na.industrial.panasonic.com/file_stream/main/fileversion/3679', 'consulte': CONSULTE},
+    {'id': P2, 'titre': 'Panasonic Industrial, fiche technique « D (LR20XWA) », p. 1 (« Industry Standard Dimensions »)',
+     'editeur': 'Panasonic', 'nature': 'fabricant',
+     'url': 'https://api.pim.na.industrial.panasonic.com/file_stream/main/fileversion/3681', 'consulte': CONSULTE},
+]
+FA = 'p. 75, fig. 7.3.1 (a) : '
+FD = 'p. 77, fig. 7.3.1 (d) (boîtier externe, 4 piles D) : '
+PT = ('relevée sur le tracé vectoriel de la fig. 7.3.1 (a) de B-84024EN/08 (p. 75, page 87 du PDF ; PyMuPDF, en points ; '
+      'centre du boîtier (185,65 ; 682,53) pt, du capuchon (394,39 ; 682,56) pt) : ')
+SCAN = ('mesurée sur la vue de côté de la fig. 7.3.1 (d) (scan, 3,42 px/mm à 500 dpi d’après les cotes 103 et 92) : ')
+PAN = 'p. 1, « Industry Standard Dimensions », ligne '
+
+
+def s(v, u, ou, src=S1):
+    return {('expr' if isinstance(v, str) else 'valeur'): v, 'unite': u, 'source': src, 'ou': ou}
+
+
+def d(v, u, j):
+    return {('expr' if isinstance(v, str) else 'valeur'): v, 'unite': u, 'deduite': j}
+
+
+def pt(v, j):
+    return d(v, '-', PT + j)
+
+
+def mm(nom_pt):
+    return f'{nom_pt} * k'
+
+
+def cotes():
+    return {
+        # ----- FANUC -----
+        'n_piles': s(4, '-', FA + '« 1.5V -Volt C LR14 Alkaline Batteries 4 pcs », spécification A98L-0031-0027'),
+        'L_D': s(106, 'mm', FD + 'vue de côté, longueur hors tout (le scan a perdu le chiffre des centaines : « 06 » ; 106 à '
+                 'l’échelle de la vue, 362 px pour 3,42 px/mm)'),
+        'P_D': s(92, 'mm', FD + 'vue de côté, du dos de la bride au fond du boîtier'),
+        'A_D': s(103, 'mm', FD + 'vues A, côté de la bride et du capuchon'),
+        'C_D': s(78, 'mm', FD + 'vue de côté et vue C, corps du boîtier'),
+        'e_b_D': d(7.9, 'mm', SCAN + 'bride du boîtier, 27 px'),
+        'H_c_D': d(6.4, 'mm', SCAN + 'capuchon devant la bride, 22 px'),
+        # ----- piles (Panasonic) -----
+        'OD': s(26.2, 'mm', PAN + 'OD Max (diamètre des piles C)', P1),
+        'OD_min': s(24.9, 'mm', PAN + 'OD Min', P1),
+        'A14': s(50, 'mm', PAN + 'A Max (hauteur hors tout, téton compris)', P1),
+        'B14': s(48.5, 'mm', PAN + 'B Min (hauteur minimale)', P1),
+        'C14': s(13, 'mm', PAN + 'C Min (diamètre du plat de la borne négative)', P1),
+        'E14': s(0.9, 'mm', PAN + 'E Max (retrait de la borne négative)', P1),
+        'F14': s(7.5, 'mm', PAN + 'F Max (diamètre du téton positif)', P1),
+        'G14': s(1.5, 'mm', PAN + 'G Min (saillie du téton positif)', P1),
+        'm_pile': s(70, 'g', 'p. 1, « Specifications », Typical Weight : 70 grams', P1),
+        'V_pile': s(26900, 'mm³', 'p. 1, « Specifications », Typical Volume : 26,9 cm³', P1),
+        'OD20': s('1.346 * 25.4', 'mm', PAN + 'OD Max (diamètre des piles D : 1,346 in)', P2),
+        'A20': s('2.421 * 25.4', 'mm', PAN + 'A Max (hauteur des piles D : 2,421 in)', P2),
+        # ----- échelle de la fig. 7.3.1 (a) -----
+        'd_pile_pt': pt(27.36, 'cercle extérieur de chaque pile (quatre cercles de 27,36 pt, au pas de 27,36 pt)'),
+        'k': d('OD / d_pile_pt', '-', 'échelle de la fig. 7.3.1 (a) en mm par point : le cercle des piles C est leur diamètre '
+               'maximal (26,2, fiche Panasonic) ; la figure n’est pas cotée, elle est supposée à l’échelle (recoupé par la tête '
+               'des vis M4, voir « coherence ») ; FANUC n’en garantit pas l’échelle (la fig. 7.3.1 (c) dessine le boîtier D '
+               '1,22 fois plus large que haut quand la fig. (d) le cote carré) : incertitude de l’ordre de 10 %'),
+        'd_tete_pt': pt(7.38, 'tête des deux vis à six pans creux des coins (haut gauche, bas droit) : cercle de 7,38 pt, six pans '
+                        'de 3,72 pt'),
+        'dk_M4': d(7, 'mm', 'tête d’une vis CHC M4 : dk = 7 (ISO 4762, table de vis_iso4762 dans spec_composant.py)'),
+        # bride et logement du boîtier
+        'W_pt': pt(103.92, 'contour extérieur du boîtier, x 133,69 … 237,61'),
+        'H_pt': pt(89.22, 'contour extérieur, y 637,92 … 727,14'),
+        'r_b_pt': pt(6.21, 'arcs des coins du contour (6,24 × 6,18 pt)'),
+        'ch_b_pt': pt(1.86, 'second trait du contour, à 1,86 pt du premier (chanfrein de l’arête)'),
+        'a_r_pt': pt(83.16, 'premier cadre carré (x 144,07 … 227,23), coins de 5,28 pt'),
+        'r_r_pt': pt(5.28, 'coins du premier cadre (arcs de 10,56 pt)'),
+        'a_r2_pt': pt(79.26, 'second cadre (x 146,11 … 225,25 ; y 642,84 … 722,22)'),
+        'a_p3_pt': pt(71.82, 'troisième cadre (x 149,77 … 221,53)'),
+        'a_p_pt': pt(68.07, 'logement des piles (x 151,63 … 219,67 ; y 648,48 … 716,58), coins de 3 pt'),
+        'r_p_pt': pt(3, 'coins du logement'),
+        'r_c_pt': pt(8.97, 'grands arrondis du couvercle intérieur (arcs de 17,94 pt), côtés sur ceux du logement'),
+        'x_t_pt': pt(46.38, 'trous des coins à ± 46,38 pt en x'),
+        'y_t_pt': pt(39.03, 'trous des coins à ± 39,03 pt en y'),
+        'd_t_pt': pt(5.16, 'trous nus des coins haut droit et bas gauche (cercle de 5,16 pt)'),
+        'd_lam_pt': pt(8.7, 'cercle de 8,70 pt autour des têtes de vis (8,64 pt sur le capuchon) : puits du capuchon, à cheval '
+                       'sur la diagonale de l’oreille (le trait de la diagonale s’y interrompt)'),
+        'x_o_pt': pt(45.75, 'trous des oreilles latérales à ± 45,75 pt (centre des têtes fendues du capuchon au même endroit)'),
+        'd_o_pt': pt(4.98, 'oreilles : cercles de 4,98 et 3,96 pt (taraudage)'),
+        # capuchon
+        'y_band_pt': pt(29.73, 'capuchon : traits horizontaux à ± 29,73 pt (bord du dessus plat)'),
+        'x_ear_pt': pt(37.14, 'capuchon : diagonales à 45° des oreilles d’angle, du bord haut (x = ± 37,14 pt) au bord latéral '
+                       '(y = ± 29,76 pt)'),
+        'y_n_pt': pt(24.33, 'capuchon : échancrures latérales, ± 24,33 pt au bord'),
+        'x_n_pt': pt(15.66, 'capuchon : fond des échancrures à 15,66 pt du bord'),
+        'y_na_pt': pt(7.86, 'capuchon : fond des échancrures, ± 7,86 pt'),
+        'x_c_pt': pt(2.16, 'capuchon : les échancrures partent du second trait du contour, à 2,16 pt du bord'),
+        'd_vc_pt': pt(14.1, 'têtes fendues du capuchon : demi-cercles de 14,1 pt coupés par le bord'),
+        'f_vc_pt': pt(1.26, 'fente des têtes, 1,26 pt, verticale'),
+        'l_rain_pt': pt(48.24, 'rainure horizontale du dessus du capuchon, x 370,33 … 418,57'),
+        'w_rain_pt': pt(1.26, 'largeur de la rainure (y 681,90 … 683,16)'),
+        # couvercle intérieur et tige
+        'e_t_pt': pt(8.67, 'tige : losange extérieur de 17,34 pt (x 177,01 … 194,35)'),
+        'e_i_pt': pt(6.21, 'tige : losange intérieur de 12,42 pt (dessus)'),
+        'f_t_pt': pt(1.86, 'tige : méplats des pointes (2,46 pt sur les côtés, 1,26 pt en haut et en bas ; moyenne)'),
+        'd_l_pt': pt(3.72, 'couvercle : trois petits trous (cercles de 3,72 et 3,06 pt)'),
+        'y_l1_pt': pt(14.91, 'couvercle : trou du haut, au-dessus du centre'),
+        'x_l2_pt': pt(17.62, 'couvercle : trous du bas, à ± 17,62 pt'),
+        'y_l2_pt': pt(30.93, 'couvercle : trous du bas, 30,93 pt sous le centre'),
+        # ----- cotes en mm (échelle k) -----
+        'W_b': d(mm('W_pt'), 'mm', 'largeur de la bride : contour × k'),
+        'H_b': d(mm('H_pt'), 'mm', 'hauteur de la bride : contour × k'),
+        'r_b': d(mm('r_b_pt'), 'mm', 'rayon des coins de la bride'),
+        'ch_b': d(mm('ch_b_pt'), 'mm', 'chanfrein de l’arête de la bride'),
+        'a_r': d(mm('a_r_pt'), 'mm', 'rebord du logement (côté extérieur) : premier cadre ; le corps du boîtier, caché dans le socle, '
+                 'est pris au même carré'),
+        'r_r': d(mm('r_r_pt'), 'mm', 'coins du rebord'),
+        'a_r2': d(mm('a_r2_pt'), 'mm', 'dessus du rebord, après son chanfrein extérieur (second cadre)'),
+        'a_p3': d(mm('a_p3_pt'), 'mm', 'entrée chanfreinée du logement (troisième cadre)'),
+        'a_p': d(mm('a_p_pt'), 'mm', 'logement des piles'),
+        'r_p': d(mm('r_p_pt'), 'mm', 'coins du logement'),
+        'r_c': d(mm('r_c_pt'), 'mm', 'coins du couvercle intérieur'),
+        'x_t': d(mm('x_t_pt'), 'mm', 'trous des coins, en x'),
+        'y_t': d(mm('y_t_pt'), 'mm', 'trous des coins, en y'),
+        'd_t': d(mm('d_t_pt'), 'mm', 'trous des coins (passage M4 : 4,94, la série large d’ISO 273 donne 4,8)'),
+        'd_lam': d(mm('d_lam_pt'), 'mm', 'trous du capuchon autour des têtes de vis'),
+        'x_o': d(mm('x_o_pt'), 'mm', 'axes des vis du capuchon (oreilles latérales)'),
+        'd_o': d(mm('d_o_pt'), 'mm', 'oreilles : cercle extérieur du taraudage (4,77 tracé, M4 retenu)'),
+        'y_band': d(mm('y_band_pt'), 'mm', 'bord du dessus plat du capuchon'),
+        'x_ear': d(mm('x_ear_pt'), 'mm', 'oreilles d’angle du capuchon'),
+        'y_n': d(mm('y_n_pt'), 'mm', 'échancrures du capuchon, au bord'),
+        'x_n': d(mm('x_n_pt'), 'mm', 'profondeur des échancrures'),
+        'y_na': d(mm('y_na_pt'), 'mm', 'fond des échancrures'),
+        'x_c': d(mm('x_c_pt'), 'mm', 'départ des échancrures'),
+        'd_vc': d(mm('d_vc_pt'), 'mm', 'tête des vis du capuchon'),
+        'f_vc': d(mm('f_vc_pt'), 'mm', 'fente des vis du capuchon'),
+        'l_rain': d(mm('l_rain_pt'), 'mm', 'rainure du capuchon'),
+        'w_rain': d(mm('w_rain_pt'), 'mm', 'largeur de la rainure'),
+        'e_t': d(mm('e_t_pt'), 'mm', 'demi-diagonale de la tige'),
+        'e_i': d(mm('e_i_pt'), 'mm', 'demi-diagonale du dessus de la tige'),
+        'f_t': d(mm('f_t_pt'), 'mm', 'méplats de la tige'),
+        'd_l': d(mm('d_l_pt'), 'mm', 'trous du couvercle'),
+        'y_l1': d(mm('y_l1_pt'), 'mm', 'trou du haut du couvercle'),
+        'x_l2': d(mm('x_l2_pt'), 'mm', 'trous du bas du couvercle'),
+        'y_l2': d(mm('y_l2_pt'), 'mm', 'trous du bas du couvercle'),
+        # ----- épaisseurs et jeux (aucune figure ne les montre) -----
+        'e_b': d('e_b_D', 'mm', 'épaisseur de la bride : celle du boîtier externe de la même famille (fig. 7.3.1 (d), 7,9)'),
+        'H_c': d('L_D - P_D - e_b_D', 'mm', 'hauteur du capuchon : bride + capuchon = 106 − 92 = 14 sur le boîtier externe '
+                 '(fig. 7.3.1 (d)), moins la bride'),
+        'h_r': d(1.5, 'mm', 'hauteur du rebord au-dessus de la bride (non dessinée) : il entre sous le capuchon'),
+        't_e': d(3, 'mm', 'épaisseur des oreilles du capuchon et fond des échancrures (non dessinés)'),
+        'h_bord': d(3.5, 'mm', 'hauteur du capuchon à ses bords haut et bas : bandes en pente de la fig. 7.3.1 (a) (traits à '
+                    '± y_band), pente non cotée'),
+        'p_rain': d(0.6, 'mm', 'profondeur de la rainure (non cotée)'),
+        'jeu_cap': d(0.3, 'mm', 'jeu entre le capuchon et le rebord, la tige'),
+        'e_c': d(2, 'mm', 'épaisseur du couvercle intérieur (« lid of battery box », non coté)'),
+        'jeu_l': d(0.2, 'mm', 'jeu du couvercle dans le logement (ses côtés sont sur ceux du logement dans la figure)'),
+        'jeu_c': d(0.5, 'mm', 'jeu entre le couvercle et le dessus des piles'),
+        'j_p': d(2, 'mm', 'écart entre piles voisines : la figure les dessine à part ; il faut au moins 1,8 pour que la tige '
+                 'losange (faces à 6,5 mm de l’axe) passe entre elles (voir « coherence »)'),
+        'h_t': d(4, 'mm', 'saillie de la tige au-dessus du couvercle, pour la tirer (non cotée)'),
+        'ch_t': d(1.5, 'mm', 'hauteur du chanfrein de la tête de la tige (losange intérieur de la figure)'),
+        'j_t': d(0.3, 'mm', 'jeu de la tige dans le couvercle'),
+        'e_pt': d(1.5, 'mm', 'plateau d’extraction sous les piles : « on sort les piles en tirant la tige » (p. 75) ; la tige '
+                  'porte donc les piles par dessous ; forme non publiée'),
+        'jeu_pl': d(1, 'mm', 'jeu du plateau dans le logement'),
+        'jeu_f': d(0.4, 'mm', 'jeu sous le plateau'),
+        'e_f': d(3, 'mm', 'épaisseur du fond du boîtier (non publiée)'),
+        'ch_pile': d(0.8, 'mm', 'épaulement des piles (arrondi du godet, non coté par Panasonic)'),
+        'r_tet': d(0.3, 'mm', 'arrondi du téton positif'),
+        'L_f': d(12, 'mm', 'longueur des vis CHC M4 des coins : bride (7,9) et 4 de filet dans le panneau du socle (non publiée)'),
+        'M_f': d(4, 'mm', 'vis des coins : M4 (tête de 7,07 mm à l’échelle de la figure ; FANUC emploie des vis M4 pour ce '
+                 'boîtier, fig. 7.3.1 (b) et (d))'),
+        'k_vc': d(3, 'mm', 'hauteur des têtes fendues du capuchon (non cotée)'),
+        'M_vc': d(4, 'mm', 'vis du capuchon : M4, taraudées dans les oreilles du boîtier (cercles de 4,77 et 3,79 mm)'),
+        'p_vc': d(1.2, 'mm', 'profondeur de la fente des vis du capuchon'),
+        'd_pvc': d(4.5, 'mm', 'passage des vis du capuchon (ISO 273, série moyenne, M4)'),
+        # bornier (par analogie avec le boîtier D, fig. 7.3.1 (d), vue B)
+        'x_bo': d(17.4, 'mm', FD + 'vue B, deux borniers à ± 17,4 de l’axe (44 px à 2,52 px/mm) : repris pour le boîtier C, de '
+                  'la même famille (le dos du boîtier C n’est pas dessiné)'),
+        'y_bo': d(16.6, 'mm', FD + 'vue B, borniers 16,6 sous l’axe'),
+        'l_bo': d(24.6, 'mm', FD + 'vue B, longueur d’un bornier (62 px)'),
+        'w_bo': d(8.7, 'mm', FD + 'vue B, largeur d’un bornier (22 px)'),
+        'h_bo': d(6, 'mm', 'saillie des borniers sous le fond (non cotée)'),
+        'p_bo': d(7.9, 'mm', FD + 'vue B, trois vis M3 par bornier au pas de 20 px'),
+        'n_bo': s(6, '-', FD + '« PAN HEAD SCREW WITH WASHER (M3, 6 pcs) (use for connecting terminals to the electrode) »'),
+        'dk_m3': d(5.6, 'mm', 'tête cylindrique bombée M3 avec rondelle (ISO 7045 : dk 5,6)'),
+        'r_m3': d(0.8, 'mm', 'arrondi du dessus des têtes M3 (tête bombée, ISO 7045)'),
+        'k_m3': d(2.4, 'mm', 'hauteur de tête M3 (ISO 7045 : k 2,4)'),
+        # empilement en z
+        'z_ct': d('e_b - e_c - jeu_c', 'mm', 'dessus des piles : sous le couvercle, lui-même affleurant la bride'),
+        'z_pl': d('z_ct - A14', 'mm', 'dessous des piles = dessus du plateau'),
+        'z_f': d('z_pl - e_pt - jeu_f', 'mm', 'fond du logement'),
+        'P_c': d('e_f - z_f', 'mm', 'profondeur du corps sous la bride'),
+        'z_top': d('e_b + H_c', 'mm', 'dessus du capuchon'),
+        'p_c': d('OD + j_p', 'mm', 'pas des piles (carré de 2 × 2)'),
+        # masses
+        'rho_pile': d('m_pile / V_pile * 1000', 'g/cm³', 'masse volumique moyenne d’une pile : masse / volume typiques (Panasonic)'),
+    }
+
+
+def rrect(w, h, r):
+    """Rectangle w × h centré, coins arrondis de r."""
+    return {'polygone': [[f'-({w}) / 2', f'-({h}) / 2', {'conge': r}], [f'({w}) / 2', f'-({h}) / 2', {'conge': r}],
+                         [f'({w}) / 2', f'({h}) / 2', {'conge': r}], [f'-({w}) / 2', f'({h}) / 2', {'conge': r}]]}
+
+
+def losange(e, f):
+    """Losange de demi-diagonale e (pointes sur x et y), pointes coupées par des méplats de f."""
+    return {'polygone': [[e, f'-({f}) / 2'], [e, f'({f}) / 2'], [f'({f}) / 2', e], [f'-({f}) / 2', e],
+                         [f'-({e})', f'({f}) / 2'], [f'-({e})', f'-({f}) / 2'], [f'-({f}) / 2', f'-({e})'],
+                         [f'({f}) / 2', f'-({e})']]}
+
+
+def echelle(s, rout):
+    """Couche réduite (s < 1) ou agrandie (s > 1) autour de l'axe : chanfrein des contours centrés."""
+    return {'c': f'({rout}) * (1 - ({s}))', 'rin': 0, 'rout': rout}
+
+
+def place(forme, x, y, z=0):
+    return {'transformer': {'forme': forme, 'translation': [x, y, z]}}
+
+
+def pieces():
+    R_b = 'hypot(W_b / 2, H_b / 2)'
+    R_r = 'a_r / sqrt(2)'
+    R_p = 'a_p / sqrt(2)'
+    boitier = [
+        {'prisme': {'contours': [rrect('W_b', 'H_b', 'r_b')],
+                    'couches': [{'z': 0}, {'z': 'e_b - ch_b'},
+                                {'z': 'e_b', 'chanfrein_radial': echelle('1 - ch_b / (W_b / 2)', R_b)}]}},
+        {'unir': [{'prisme': {'contours': [rrect('a_r', 'a_r', 'r_r')],
+                              'couches': [{'z': '-P_c'}, {'z': 'e_b + h_r - (a_r - a_r2) / 2'},
+                                          {'z': 'e_b + h_r', 'chanfrein_radial': echelle('a_r2 / a_r', R_r)}]}}]},
+        {'percer': [{'prisme': {'contours': [rrect('a_p', 'a_p', 'r_p')],
+                                'couches': [{'z': 'z_f'}, {'z': 'e_b + h_r - (a_p3 - a_p) / 2'},
+                                            {'z': 'e_b + h_r + 1',
+                                             'chanfrein_radial': echelle('(a_p3 + 2) / a_p', R_p)}]}},
+                    {'trou': {'d': 'd_t', 'z': [0, 'e_b'], 'centre': ['-x_t', 'y_t']}},
+                    {'trou': {'d': 'd_t', 'z': [0, 'e_b'], 'centre': ['x_t', 'y_t']}},
+                    {'trou': {'d': 'd_t', 'z': [0, 'e_b'], 'centre': ['-x_t', '-y_t']}},
+                    {'trou': {'d': 'd_t', 'z': [0, 'e_b'], 'centre': ['x_t', '-y_t']}},
+                    {'taraudage': {'M': 'M_vc', 'z': [0, 'e_b'], 'centre': ['-x_o', 0]}},
+                    {'taraudage': {'M': 'M_vc', 'z': [0, 'e_b'], 'centre': ['x_o', 0]}}]},
+    ]
+
+    # capuchon : un bloc au contour de la bride, creusé et taillé
+    def coin(sx, sy):
+        # oreille d'angle : triangle au-delà de la diagonale à 45° (du bord haut en x_ear au bord latéral en y_band)
+        return {'prisme': {'contours': [{'polygone': [[f'{sx} * (x_ear - 1)', f'{sy} * (H_b / 2 + 1)'],
+                                                      [f'{sx} * (W_b / 2 + 1)', f'{sy} * (H_b / 2 + 1)'],
+                                                      [f'{sx} * (W_b / 2 + 1)', f'{sy} * (y_band - 1)']]}],
+                           'couches': [{'z': 'e_b + t_e'}, {'z': 'z_top + 1'}]}}
+
+    def echancrure(sx):
+        # échancrure latérale : trapèze du bord (± y_n, prolongé) au fond (± y_na, à x_n du bord)
+        pente = '(y_n - y_na) / (x_n - x_c)'
+        y_ext = f'y_na + {pente} * (x_n + 1)'
+        return {'prisme': {'contours': [{'polygone': [[f'{sx} * (W_b / 2 + 1)', f'-({y_ext})'],
+                                                      [f'{sx} * (W_b / 2 - x_n)', '-y_na'],
+                                                      [f'{sx} * (W_b / 2 - x_n)', 'y_na'],
+                                                      [f'{sx} * (W_b / 2 + 1)', y_ext]]}],
+                           'couches': [{'z': 'e_b + t_e'}, {'z': 'z_top + 1'}]}}
+
+    def pente(sy):
+        # bande en pente du bord haut (sy = 1) ou bas (sy = −1) : de (y_band, z_top) à (H_b / 2, e_b + h_bord), prolongée de 1
+        dz = '(z_top - e_b - h_bord) / (H_b / 2 - y_band)'
+        return {'prisme': {'axe': 'x',
+                           'contours': [{'polygone': [[f'{sy} * y_band', 'z_top'],
+                                                      [f'{sy} * (H_b / 2 + 1)', f'e_b + h_bord - {dz}'],
+                                                      [f'{sy} * (H_b / 2 + 1)', 'z_top + 1'],
+                                                      [f'{sy} * y_band', 'z_top + 1']]}],
+                           'couches': [{'z': '-W_b / 2 - 1'}, {'z': 'W_b / 2 + 1'}]}}
+
+    capuchon = [
+        {'prisme': {'contours': [rrect('W_b', 'H_b', 'r_b')], 'couches': [{'z': 'e_b'}, {'z': 'z_top'}]}},
+        {'percer': [pente(1), pente(-1), coin(-1, 1), coin(1, 1), coin(-1, -1), coin(1, -1), echancrure(-1), echancrure(1),
+                    {'prisme': {'contours': [{'entoure': {'cercles': [['-(l_rain - w_rain) / 2', 0, 'w_rain / 2'],
+                                                                      ['(l_rain - w_rain) / 2', 0, 'w_rain / 2']]}}],
+                                'couches': [{'z': 'z_top - p_rain'}, {'z': 'z_top + 1'}]}},
+                    {'prisme': {'contours': [rrect('a_r + 2 * jeu_cap', 'a_r + 2 * jeu_cap', 'r_r + jeu_cap')],
+                                'couches': [{'z': 'e_b - 1'}, {'z': 'e_b + h_r + jeu_cap'}]}},
+                    {'prisme': {'contours': [losange('e_t + 2 * jeu_cap', 'f_t + 2 * jeu_cap')],
+                                'couches': [{'z': 'e_b - 1'}, {'z': 'e_b + h_t + jeu_cap'}]}},
+                    {'trou': {'d': 'd_lam', 'z': ['e_b', 'z_top'], 'centre': ['-x_t', 'y_t']}},
+                    {'trou': {'d': 'd_lam', 'z': ['e_b', 'z_top'], 'centre': ['x_t', '-y_t']}},
+                    {'trou': {'d': 'd_lam', 'z': ['e_b + t_e', 'z_top'], 'centre': ['x_t', 'y_t']}},
+                    {'trou': {'d': 'd_lam', 'z': ['e_b + t_e', 'z_top'], 'centre': ['-x_t', '-y_t']}},
+                    {'trou': {'d': 'd_t', 'z': ['e_b', 'e_b + t_e'], 'centre': ['x_t', 'y_t']}},
+                    {'trou': {'d': 'd_t', 'z': ['e_b', 'e_b + t_e'], 'centre': ['-x_t', '-y_t']}},
+                    {'trou': {'d': 'd_pvc', 'z': ['e_b', 'e_b + t_e'], 'centre': ['-x_o', 0]}},
+                    {'trou': {'d': 'd_pvc', 'z': ['e_b', 'e_b + t_e'], 'centre': ['x_o', 0]}}]},
+    ]
+
+    couvercle = [
+        {'prisme': {'contours': [rrect('a_p - 2 * jeu_l', 'a_p - 2 * jeu_l', 'r_c')],
+                    'couches': [{'z': 'e_b - e_c'}, {'z': 'e_b'}]}},
+        {'percer': [{'prisme': {'contours': [losange('e_t + j_t', 'f_t + j_t')], 'couches': [{'z': 'e_b - e_c - 1'}, {'z': 'e_b + 1'}]}},
+                    {'trou': {'d': 'd_l', 'z': ['e_b - e_c', 'e_b'], 'centre': [0, 'y_l1']}},
+                    {'trou': {'d': 'd_l', 'z': ['e_b - e_c', 'e_b'], 'centre': ['-x_l2', '-y_l2']}},
+                    {'trou': {'d': 'd_l', 'z': ['e_b - e_c', 'e_b'], 'centre': ['x_l2', '-y_l2']}}]},
+    ]
+
+    tige = [{'prisme': {'contours': [losange('e_t', 'f_t')],
+                        'couches': [{'z': 'z_pl'}, {'z': 'e_b + h_t - ch_t'},
+                                    {'z': 'e_b + h_t', 'chanfrein_radial': echelle('e_i / e_t', 'hypot(e_t, f_t / 2)')}]}}]
+
+    plateau = [{'prisme': {'contours': [rrect('a_p - 2 * jeu_pl', 'a_p - 2 * jeu_pl', 'r_p')],
+                           'couches': [{'z': 'z_pl - e_pt'}, {'z': 'z_pl'}]}}]
+
+    # une pile C, borne négative en z = 0, téton en z = A14
+    pile = {'revolution': {'profil': [[0, 'E14'], ['C14 / 2', 'E14'], ['C14 / 2 + E14', 0], ['OD / 2', 0, {'conge': 'ch_pile'}],
+                                      ['OD / 2', 'A14 - G14', {'conge': 'ch_pile'}], ['F14 / 2', 'A14 - G14'],
+                                      ['F14 / 2', 'A14', {'conge': 'r_tet'}], [0, 'A14']]}}
+    haut = {'transformer': {'forme': pile, 'translation': [0, 0, 0]}}
+    bas = {'transformer': {'forme': pile, 'rotation': [{'axe': 'x', 'angle': 180}], 'translation': [0, 0, 0]}}
+
+    def pile_en(f, x, y, z):
+        g = json.loads(json.dumps(f))
+        g['transformer']['translation'] = [x, y, z]
+        return g
+
+    piles = [{'fusion': [pile_en(haut, '-p_c / 2', 'p_c / 2', 'z_pl'), pile_en(haut, 'p_c / 2', '-p_c / 2', 'z_pl'),
+                         pile_en(bas, 'p_c / 2', 'p_c / 2', 'z_ct'), pile_en(bas, '-p_c / 2', '-p_c / 2', 'z_ct')]}]
+
+    # vis fendues du capuchon (tête coupée par le bord, comme sur la figure)
+    vis_c = {'revolution': {'profil': [[0, 1], ['M_vc / 2', 1, {'chanfrein': 0.5}], ['M_vc / 2', 'e_b + t_e'],
+                                       ['d_vc / 2', 'e_b + t_e'], ['d_vc / 2', 'e_b + t_e + k_vc', {'chanfrein': 0.5}],
+                                       [0, 'e_b + t_e + k_vc']]}}
+    fente = {'boite': {'x': ['-f_vc / 2', 'f_vc / 2'], 'y': ['-d_vc / 2 - 1', 'd_vc / 2 + 1'],
+                       'z': ['e_b + t_e + k_vc - p_vc', 'e_b + t_e + k_vc + 1']}}
+    vis_capuchon = [
+        {'fusion': [place(vis_c, '-x_o', 0), place(vis_c, 'x_o', 0)]},
+        {'percer': [place(fente, '-x_o', 0), place(fente, 'x_o', 0),
+                    {'boite': {'x': ['-W_b / 2 - d_vc', '-W_b / 2'], 'y': ['-d_vc', 'd_vc'], 'z': [0, 'z_top + 1']}},
+                    {'boite': {'x': ['W_b / 2', 'W_b / 2 + d_vc'], 'y': ['-d_vc', 'd_vc'], 'z': [0, 'z_top + 1']}}]},
+    ]
+
+    vis_fixation = [{'vis_iso4762': {'d': 'M_f', 'L': 'L_f', 'z_appui': 'e_b', 'sens': -1,
+                                     'centres': [['-x_t', 'y_t'], ['x_t', '-y_t']]}}]
+
+    def bloc(sx):
+        return {'boite': {'x': [f'{sx} * x_bo - l_bo / 2', f'{sx} * x_bo + l_bo / 2'], 'y': ['-y_bo - w_bo / 2', '-y_bo + w_bo / 2'],
+                          'z': ['-P_c - h_bo', '-P_c']}}
+    bornier = [{'fusion': [bloc(-1), bloc(1)]}]
+
+    tete = {'revolution': {'profil': [[0, '-P_c - h_bo - k_m3'], ['dk_m3 / 2', '-P_c - h_bo - k_m3', {'conge': 'r_m3'}],
+                                      ['dk_m3 / 2', '-P_c - h_bo'], [0, '-P_c - h_bo']]}}
+    vis_b = []
+    for sx in (-1, 1):
+        for i in (-1, 0, 1):
+            vis_b.append(place(tete, f'{sx} * x_bo + {i} * p_bo', '-y_bo'))
+    vis_bornier = [{'fusion': vis_b}]
+
+    def P(nom, grp, mat, msrc, role, ecl, fiche, cons, carter=False):
+        return {'nom': nom, 'groupe': grp, 'matiere': mat, 'matiere_source': {'deduite': msrc}, 'role': role, 'animation': 'fixe',
+                'eclate': [ecl], 'fiche': fiche, 'carter': carter, 'construction': cons}
+
+    PL = 'matière non publiée par FANUC : boîtier isolant moulé (il porte les bornes des piles, fig. 7.3.1 (d))'
+    return [
+        P('boitier', 'piles4c', 'plastique', PL,
+          'boîtier (« Battery case ») : bride {W_b} × {H_b} vissée sur le panneau du socle, logement de {a_p} pour les {n_piles} '
+          'piles', 0, 'boite_piles', boitier, carter=True),
+        P('capuchon', 'piles4c', 'plastique', PL,
+          'capuchon (« Case cap ») : on le retire pour changer les piles (fig. 7.3.1 (a)) ; un coup de maillet en plastique sur '
+          'le côté s’il colle', 8.5, 'boite_piles', capuchon, carter=True),
+        P('vis_capuchon', 'piles4c', 'acier', 'vis en acier (finition non publiée)',
+          'deux vis à tête fendue M{M_vc} qui tiennent le capuchon, dans les échancrures des côtés', 9.5, 'boite_piles', vis_capuchon),
+        P('vis_fixation', 'piles4c', 'acier_phosphate', 'vis CHC en acier noirci (ISO 4762, finition non publiée)',
+          'deux vis CHC M{M_f} en diagonale : fixent le boîtier au socle (les deux autres trous des coins restent nus sur la '
+          'figure)', 1.5, 'boite_piles', vis_fixation),
+        P('couvercle_boitier', 'piles4c_piles', 'plastique', PL,
+          'couvercle du logement (« lid of battery box ») : on desserre sa vis et on le soulève (p. 75)', 6.5, 'boite_piles',
+          couvercle),
+        P('tige_extraction', 'piles4c_piles', 'polyamide', 'matière non publiée : pièce plastique',
+          'tige au centre du logement : « on sort les piles en tirant cette tige » (fig. 7.3.1 (a))', 5, 'boite_piles', tige),
+        P('plateau_extraction', 'piles4c_piles', 'polyamide', 'matière non publiée : pièce plastique',
+          'plateau sous les piles, porté par la tige (déduit : la tige ne peut sortir les piles qu’en les portant)', 5,
+          'boite_piles', plateau),
+        P('piles', 'piles4c_piles', 'acier', 'godet en acier des piles alcalines (enveloppe métallique ; la fiche Panasonic ne '
+                                               'précise pas la matière)',
+          '{n_piles} piles alcalines C (LR14), 1,5 V, en série : φ{OD} × {A14}, {m_pile} g chacune ; à changer tous les ans, '
+          'robot SOUS TENSION', 5.5, 'pile_c', piles),
+        P('bornier', 'piles4c', 'polyamide', 'matière non publiée : borniers isolants',
+          'deux borniers au dos du boîtier, où se branche le câble des piles (par analogie avec le boîtier externe, fig. 7.3.1 (d))',
+          -1.5, 'boite_piles', bornier),
+        P('vis_bornier', 'piles4c', 'acier', 'vis M3 à rondelle (finition non publiée)',
+          '{n_bo} vis M3 à tête cylindrique et rondelle des bornes (fig. 7.3.1 (d) : « pan head screw with washer, M3, 6 pcs »)',
+          -1.5, 'boite_piles', vis_bornier),
+    ]
+
+
+def fiche():
+    C = cotes()
+    pcs = pieces()
+    autres = [p['nom'] for p in pcs if p['nom'] != 'piles']
+    return {
+        'format': 'fiche-composant/1',
+        'identite': {'cle': 'piles4c', 'nom': 'boitier_piles_4c_fanuc',
+                     'titre': 'Boîtier à 4 piles C du SR-3iA (piles de sauvegarde des codeurs, A98L-0031-0027)',
+                     'fabricant': 'FANUC', 'reference': 'A98L-0031-0027 (4 × LR14) ; boîtier B-84024EN fig. 7.3.1 (a)',
+                     'type': 'boîtier de piles de sauvegarde, capuchon vissé, tige d’extraction',
+                     'demande': 'Plan des fiches, n° 14 : boîtier à 4 piles C LR14 (A98L-0031-0027) : couvercle, couvercle du '
+                                'boîtier, tige d’extraction ([FANUC-SR] § 7.3.1).'},
+        'sources': SOURCES,
+        'cotes': C,
+        'coherence': [
+            {'titre': 'Échelle de la fig. 7.3.1 (a) recoupée : tête des vis des coins (7,38 pt × k) contre une CHC M4 (ISO 4762)',
+             'a': 'd_tete_pt * k', 'b': 'dk_M4', 'tol': 0.03, 'relative': True},
+            {'titre': 'Volume typique Panasonic = cylindre enveloppe φOD × A (26,9 cm³)', 'a': 'pi / 4 * OD ** 2 * A14',
+             'b': 'V_pile', 'tol': 0.01, 'relative': True},
+            {'titre': 'Fig. 7.3.1 (d) : bride + capuchon mesurés sur le scan contre 106 − 92 cotés', 'a': 'e_b_D + H_c_D',
+             'b': 'L_D - P_D', 'tol': 0.5},
+            {'titre': 'Fig. 7.3.1 (d) : les 4 piles D (2 × φ34,2) logent dans le corps de 78', 'a': '2 * OD20', 'b': 'C_D', 'tol': 0,
+             'comparaison': 'inferieur'},
+            {'titre': 'Les 4 piles C logent dans le logement, plateau compris', 'a': 'p_c + OD', 'b': 'a_p - 2 * jeu_pl', 'tol': 0,
+             'comparaison': 'inferieur'},
+            {'titre': 'La tige losange passe entre les piles (face du losange contre le flanc des piles, sur la diagonale)',
+             'a': '(e_t + f_t / 2) / sqrt(2)', 'b': 'p_c / sqrt(2) - OD / 2', 'tol': 0, 'comparaison': 'inferieur'},
+            {'titre': 'La pointe du losange ne touche pas les piles', 'a': 'OD / 2', 'b': 'hypot(p_c / 2 - e_t, p_c / 2)', 'tol': 0,
+             'comparaison': 'inferieur'},
+            {'titre': 'Le capuchon couvre la tige', 'a': 'e_b + h_t + jeu_cap', 'b': 'z_top - p_rain', 'tol': 0,
+             'comparaison': 'inferieur'},
+            {'titre': 'Les têtes fendues logent dans les échancrures', 'a': 'd_vc / 2', 'b': 'y_na', 'tol': 0,
+             'comparaison': 'inferieur'},
+            {'titre': 'Têtes M4 dans les trous du capuchon', 'a': 'dk_M4', 'b': 'd_lam', 'tol': 0, 'comparaison': 'inferieur'}],
+        'groupes': [{'nom': 'piles4c', 'parent': None, 'role': 'boîtier, capuchon, vis et borniers : fixes sur le socle'},
+                    {'nom': 'piles4c_piles', 'parent': 'piles4c', 'role': 'couvercle, tige, plateau et piles : ce qu’on sort pour '
+                                                                          'changer les piles'}],
+        'pieces': pcs,
+        'rapports': {},
+        'integration': {'titre': 'boîtier à piles', 'titre_de': 'le boîtier à piles', 'u': 10, 'ao': 6, 'lmin': 3, 'appui': 0},
+        'fiches': {},
+        'sous_ensembles': [{'id': 'piles4c', 't': 'Boîtier à piles', 'cat': 'energie',
+                            'pieces': [p['nom'] for p in pcs],
+                            'r': 'Quatre piles C de 1,5 V en série gardent la position des codeurs quand le robot est hors tension. '
+                                 'On les change tous les ans, robot sous tension : capuchon, couvercle, puis on tire la tige.'}],
+        'apercu': {'facteur_eclate': 1.0,
+                   'coupes': [{'boite': [-400, -400, 400, -0.013, -400, 400],
+                               'vues': [{'nom': 'coupe_tige', 'cible': [0, 0, -15], 'azimut': -90, 'elevation': 12,
+                                         'distance': 0.2, 'focale': 50}]},
+                              {'boite': [-400, -400, 400, 'p_c / 2', -400, 400],
+                               'vues': [{'nom': 'coupe_piles', 'cible': [0, 'p_c / 2', -15], 'azimut': -60, 'elevation': 20,
+                                         'distance': 0.2, 'focale': 50}]}]},
+        'controle': {'tolerance': 0.05, 'contacts_serres': [['vis_capuchon', 'boitier']],
+                     'boite': {'x_min': '-W_b / 2', 'x_max': 'W_b / 2', 'y_min': '-H_b / 2', 'y_max': 'H_b / 2',
+                               'z_min': '-P_c - h_bo - k_m3', 'z_max': 'z_top'},
+                     'mesures': [{'piece': 'piles', 'composantes': 'n_piles', 'z_min': 'z_pl', 'z_max': 'z_ct'},
+                                 {'piece': 'vis_bornier', 'composantes': 'n_bo'},
+                                 {'piece': 'vis_fixation', 'composantes': 2},
+                                 {'piece': 'capuchon', 'z_min': 'e_b', 'z_max': 'z_top'},
+                                 {'piece': 'tige_extraction', 'z_max': 'e_b + h_t'}],
+                     'masse': {'attendu': 'n_piles * m_pile / 1000', 'tol': 0.05, 'exclure': autres,
+                               'masses_volumiques': {'acier': 'rho_pile'}}},
+        'budget': {'corde': 0.02, 'triangles': 40000, 'piece': 20000},
+    }
+
+
+if __name__ == '__main__':
+    F = fiche()
+    with open(SORTIE, 'w', encoding='utf-8', newline='\n') as h:
+        json.dump(F, h, ensure_ascii=False, indent=1)
+        h.write('\n')
+    print(SORTIE, len(F['cotes']), 'cotes')

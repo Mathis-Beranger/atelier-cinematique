@@ -175,6 +175,29 @@ def _purger():
             bpy.data.meshes.remove(m)
 
 
+def _materiaux_uniques(ob):
+    """Une case par matériau. meca_blender._booleen recopie les matériaux de l'ancien maillage dans le nouveau, qui les a
+    déjà : le nombre de cases double à chaque booléen (32 768 au quinzième), et Blender s'arrête au seizième (« Calloc array
+    aborted due to integer overflow … in newmatar »). Les indices des faces sont ramenés sur les cases gardées."""
+    me = ob.data
+    mats = list(me.materials)
+    uniques = []
+    for m in mats:
+        if m not in uniques:
+            uniques.append(m)
+    if len(uniques) == len(mats):
+        return
+    idx = np.zeros(len(me.polygons), dtype=np.int32)
+    me.polygons.foreach_get('material_index', idx)
+    vers = np.array([uniques.index(m) for m in mats], dtype=np.int32)
+    idx = vers[np.clip(idx, 0, len(mats) - 1)]
+    me.materials.clear()
+    for m in uniques:
+        me.materials.append(m)
+    me.polygons.foreach_set('material_index', idx)
+    me.update()
+
+
 def booleen(ob, formes, op, solveur, journal, quoi=''):
     """Perçage (op 'percer') ou union ('unir') vérifié, avec reprises : voir ESSAIS."""
     return booleen_vf(ob, [vf(f) for f in formes], op, solveur, journal, quoi)
@@ -191,7 +214,8 @@ def booleen_vf(ob, outils, op, solveur, journal, quoi=''):
             ob.data = sauve.copy()
         ok_outils = [_decale(t, dxy, dang) for t in outils] if (dxy or dang) else outils
         mb._booleen(ob, ok_outils, 'DIFFERENCE' if op == 'percer' else 'UNION', s)
-        nettoyer(ob)                                # sommets isolés laissés par le solveur : ni des restes, ni des défauts
+        _materiaux_uniques(ob)
+        nettoyer(ob)                               # sommets isolés laissés par le solveur : ni des restes, ni des défauts
         V1, nm = volume(ob), non_manifold(ob)
         effet = (V1 < V0 - eps) if op == 'percer' else (V1 > V0 + eps)
         restes = restes_dans(ob, ok_outils) if op == 'percer' else 0
