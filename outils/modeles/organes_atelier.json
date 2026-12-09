@@ -184,6 +184,19 @@
      "bride": "servo_bride",
      "centrage": "servo_bride",
      "joint_arbre": "joint_levre",
+     "carter": "servo_carter",
+     "frein_carter": "servo_carter",
+     "flasque_arriere": "servo_flasque",
+     "capot_codeur": "servo_capot",
+     "capot_codeur_dessus": "servo_capot",
+     "plaque": "servo_plaque",
+     "vis_capot": "servo_vis_capot",
+     "connecteur": "connecteur",
+     "connecteur_codeur": "connecteur",
+     "connecteur_frein": "connecteur",
+     "fiche_puissance": "servo_fiche",
+     "fiche_codeur": "servo_fiche",
+     "fiche_frein": "servo_fiche",
      "roulement_avant_bague_ext": "roulement_billes",
      "roulement_avant_bague_int": "roulement_billes",
      "roulement_avant_billes": "roulement_billes",
@@ -192,13 +205,6 @@
      "roulement_arriere_bague_int": "roulement_billes",
      "roulement_arriere_billes": "roulement_billes",
      "roulement_arriere_cage": "roulement_billes",
-     "carter": "servo_carter",
-     "frein_carter": "servo_carter",
-     "flasque_arriere": "servo_flasque",
-     "capot_codeur": "servo_capot",
-     "capot_codeur_dessus": "servo_capot",
-     "plaque": "servo_plaque",
-     "vis_capot": "servo_vis_capot",
      "stator": "stator",
      "bobinage": "bobinage",
      "tete_bobines": "bobinage",
@@ -222,13 +228,7 @@
      "codeur_reticule": "codeur_reticule",
      "codeur_photodiodes": "codeur_photodiodes",
      "codeur_carte": "codeur_carte",
-     "codeur_puce": "codeur_carte",
-     "connecteur": "connecteur",
-     "connecteur_codeur": "connecteur",
-     "connecteur_frein": "connecteur",
-     "fiche_puissance": "servo_fiche",
-     "fiche_codeur": "servo_fiche",
-     "fiche_frein": "servo_fiche"
+     "codeur_puce": "codeur_carte"
     },
     "ex": {
      "bride": [
@@ -239,6 +239,53 @@
      ],
      "joint_arbre": [
       -2.3
+     ],
+     "carter": [
+      0.0,
+      1.0
+     ],
+     "frein_carter": [
+      -0.5,
+      1.0
+     ],
+     "flasque_arriere": [
+      1.9
+     ],
+     "capot_codeur": [
+      3.2
+     ],
+     "capot_codeur_dessus": [
+      3.6
+     ],
+     "plaque": [
+      3.8
+     ],
+     "vis_capot": [
+      4.4
+     ],
+     "connecteur": [
+      0.0,
+      1.7
+     ],
+     "connecteur_codeur": [
+      3.2,
+      1.7
+     ],
+     "connecteur_frein": [
+      0.0,
+      1.7
+     ],
+     "fiche_puissance": [
+      0.0,
+      2.6
+     ],
+     "fiche_codeur": [
+      0.0,
+      2.6
+     ],
+     "fiche_frein": [
+      0.0,
+      2.6
      ],
      "roulement_avant_bague_ext": [
       -1.2
@@ -263,29 +310,6 @@
      ],
      "roulement_arriere_cage": [
       2.2
-     ],
-     "carter": [
-      0.0,
-      1.0
-     ],
-     "frein_carter": [
-      -0.5,
-      1.0
-     ],
-     "flasque_arriere": [
-      1.9
-     ],
-     "capot_codeur": [
-      3.2
-     ],
-     "capot_codeur_dessus": [
-      3.6
-     ],
-     "plaque": [
-      3.8
-     ],
-     "vis_capot": [
-      4.4
      ],
      "stator": [
       0.0,
@@ -362,30 +386,6 @@
      ],
      "codeur_puce": [
       3.45
-     ],
-     "connecteur": [
-      0.0,
-      1.7
-     ],
-     "connecteur_codeur": [
-      3.2,
-      1.7
-     ],
-     "connecteur_frein": [
-      0.0,
-      1.7
-     ],
-     "fiche_puissance": [
-      0.0,
-      2.6
-     ],
-     "fiche_codeur": [
-      0.0,
-      2.6
-     ],
-     "fiche_frein": [
-      0.0,
-      2.6
      ]
     },
     "fiches": {
@@ -459,7 +459,7 @@
       "id": "paliers",
       "t": "Paliers",
       "cat": "struct",
-      "r": "Roulement avant 6902 (référence FANUC), roulement arrière 606.",
+      "r": "Roulement avant 6902 (référence FANUC), roulement arrière 606 (déduit).",
       "re": "^(roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage)$"
      },
      {
@@ -546,6 +546,16 @@
      "bride": "servo_bride",
      "centrage": "servo_bride",
      "joint_arbre": "joint_levre",
+     "carter": "servo_carter",
+     "flasque_arriere": "servo_flasque",
+     "capot_codeur": "servo_capot",
+     "capot_codeur_dessus": "servo_capot",
+     "plaque": "servo_plaque",
+     "vis_capot": "servo_vis_capot",
+     "connecteur": "connecteur",
+     "connecteur_codeur": "connecteur",
+     "fiche_puissance": "servo_fiche",
+     "fiche_codeur": "servo_fiche",
      "roulement_avant_bague_ext": "roulement_billes",
      "roulement_avant_bague_int": "roulement_billes",
      "roulement_avant_billes": "roulement_billes",
@@ -554,12 +564,6 @@
      "roulement_arriere_bague_int": "roulement_billes",
      "roulement_arriere_billes": "roulement_billes",
      "roulement_arriere_cage": "roulement_billes",
-     "carter": "servo_carter",
-     "flasque_arriere": "servo_flasque",
-     "capot_codeur": "servo_capot",
-     "capot_codeur_dessus": "servo_capot",
-     "plaque": "servo_plaque",
-     "vis_capot": "servo_vis_capot",
      "stator": "stator",
      "bobinage": "bobinage",
      "tete_bobines": "bobinage",
@@ -575,11 +579,7 @@
      "codeur_reticule": "codeur_reticule",
      "codeur_photodiodes": "codeur_photodiodes",
      "codeur_carte": "codeur_carte",
-     "codeur_puce": "codeur_carte",
-     "connecteur": "connecteur",
-     "connecteur_codeur": "connecteur",
-     "fiche_puissance": "servo_fiche",
-     "fiche_codeur": "servo_fiche"
+     "codeur_puce": "codeur_carte"
     },
     "ex": {
      "bride": [
@@ -590,6 +590,41 @@
      ],
      "joint_arbre": [
       -2.3
+     ],
+     "carter": [
+      0.0,
+      1.0
+     ],
+     "flasque_arriere": [
+      1.9
+     ],
+     "capot_codeur": [
+      3.2
+     ],
+     "capot_codeur_dessus": [
+      3.6
+     ],
+     "plaque": [
+      3.8
+     ],
+     "vis_capot": [
+      4.4
+     ],
+     "connecteur": [
+      0.0,
+      1.7
+     ],
+     "connecteur_codeur": [
+      3.2,
+      1.7
+     ],
+     "fiche_puissance": [
+      0.0,
+      2.6
+     ],
+     "fiche_codeur": [
+      0.0,
+      2.6
      ],
      "roulement_avant_bague_ext": [
       -1.2
@@ -614,25 +649,6 @@
      ],
      "roulement_arriere_cage": [
       2.2
-     ],
-     "carter": [
-      0.0,
-      1.0
-     ],
-     "flasque_arriere": [
-      1.9
-     ],
-     "capot_codeur": [
-      3.2
-     ],
-     "capot_codeur_dessus": [
-      3.6
-     ],
-     "plaque": [
-      3.8
-     ],
-     "vis_capot": [
-      4.4
      ],
      "stator": [
       0.0,
@@ -685,22 +701,6 @@
      ],
      "codeur_puce": [
       3.45
-     ],
-     "connecteur": [
-      0.0,
-      1.7
-     ],
-     "connecteur_codeur": [
-      3.2,
-      1.7
-     ],
-     "fiche_puissance": [
-      0.0,
-      2.6
-     ],
-     "fiche_codeur": [
-      0.0,
-      2.6
      ]
     },
     "fiches": {
@@ -770,7 +770,7 @@
       "id": "paliers",
       "t": "Paliers",
       "cat": "struct",
-      "r": "Roulement avant 6902 (référence FANUC), roulement arrière 606.",
+      "r": "Roulement avant 6902 (référence FANUC), roulement arrière 606 (déduit).",
       "re": "^(roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage)$"
      },
      {
