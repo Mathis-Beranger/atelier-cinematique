@@ -15,8 +15,10 @@ fiche JSON (outils/modeles/specs/)  --faire_composant.py-->  Blender 4.5 (blende
      +--blender/spec_extraits.py-->  <nom>_integration.md (extraits pour la chaîne et l'inspecteur : non appliqués)
 ```
 
-Sortie par défaut : `glb/interieurs/composants/` (hors de la chaîne de l'atelier). Le modèle n'entre dans l'atelier qu'à l'étape
-d'intégration, à la main (§ 6).
+Sortie par défaut : `glb/interieurs/composants/` (hors de la chaîne de l'atelier). Ce dossier est un brouillon, refait à chaque
+essai : l'audit des modèles (`auditer_modeles.py`) et le catalogue (`faire_catalogue.py`) l'ignorent. Le modèle n'entre dans
+l'atelier qu'à l'étape d'intégration, à la main (§ 6) ; une fois dans `glb/interieurs/proceduraux/`, il est audité comme les
+autres organes et le catalogue le crédite d'après le bloc `composant` de son JSON (« modélisé ici d'après la documentation … »).
 
 ## 1. La règle des sources
 
@@ -140,9 +142,17 @@ Un écart hors tolérance fait échouer le contrôle.
 - **Groupes** : le premier est la racine de l'organe ; un parent est déclaré avant ses enfants ; le nom `racine` est réservé à
   l'export.
 - **Noms des pièces** : uniques, et ils ne finissent pas par `_<chiffres>` (l'atelier y lit un numéro d'exemplaire).
-- **`matiere`** : une clé de `MAT` (`interieurs_proceduraux.py`) ; une matière inconnue est refusée.
+- **`exemplaires`** : copies de la pièce construite, posées ailleurs : `[{groupe, rotation, translation, echelle}]`. Elles sont
+  nommées `<nom>_2`, `<nom>_3`… comme l'atelier les lit (`cannelure_2`, `moteur_corps_2` dans le groupe du moteur 4), gardent la
+  matière, le rôle, la fiche et l'éclaté de la pièce, et sont contrôlées comme des pièces. Une copie tournée d'une pièce découpée
+  par une hélice n'est juste que si la rotation respecte la symétrie de l'hélice : découper les copies par des outils droits.
+- **`matiere`** : une clé de `MAT` (`interieurs_proceduraux.py`) ; une matière inconnue est refusée. La matière `graisse`
+  exige une source (`matiere_source.source`, document du fabricant : manuel de lubrification) : sa quantité et ses emplacements
+  ne se déduisent pas.
 - **`role`**, textes des fiches : `{expression}` est remplacé par sa valeur, avec la virgule décimale (`φ{D2}` → `φ8`).
-- **`animation`** : un genre de `MECA_KIND` (`meca.js`) : `fixe`, `out`, `in`, `half`, `flex`, `cone`, `crank` ou `disc`.
+- **`animation`** : un genre de `MECA_KIND`, lu dans `src/inspecteur/meca.js` à chaque chargement (`genres_meca()`), plus
+  `fixe` : aujourd'hui `balls`, `cage`, `cone`, `crank`, `disc`, `flex`, `half`, `in`, `out`, `ring`. Si la lecture échoue, une
+  liste de repli sert, et le test `Genres.test_lus_dans_meca_js` échoue pour le signaler.
 - **`eclate`** : `[axial]` ou `[axial, radial]` en unités `u` de l'organe, comme `INSP_EXP` (`insp.js`).
 - **`fiche`** : la fiche de l'inspecteur (`INSP_PIECE`).
 - **`carter`** : couche 1 de la pelure (`INSP_L1`).
@@ -157,16 +167,18 @@ Formes :
 | Forme | Clés | Remarque |
 |---|---|---|
 | `revolution` | `profil` (points `[r, z]`), `segments` (`auto`), `depart` (°) | profil fermé dans le demi-plan r ≥ 0, orienté tout seul |
-| `prisme` | `contours` (le premier est l'extérieur, les suivants des trous), `couches` [`{z, chanfrein_radial}`], `axe` x, y ou z | contours : `cercle` {r, n, ovale, centre}, `polygone` (points), `rectangle` {x, y}, `developpante` {N, m, phase, add, ded, jeu, alpha, deform} |
+| `prisme` | `contours` (le premier est l'extérieur, les suivants des trous), `couches` [`{z, chanfrein_radial}`], `axe` x, y ou z | contours : `cercle` {r, n, ovale, centre}, `polygone` (points), `rectangle` {x, y}, `developpante` {N, m, phase, add, ded, jeu, alpha, deform}, `denture_s` {N, m, cote, jeu, fond, relief, k, phase}, `entoure` {cercles [[x, y, r]…], n} |
 | `cylindre` | `r`, `z` [a, b], `centre` | |
 | `boite` | `x`, `y`, `z` ([a, b] chacun) | |
 | `hexagone` | `s` (sur plats), `z`, `centre`, `angle` | |
 | `sphere`, `tore` | `r`, `centre` · `R`, `r`, `z` | |
+| `helice` | `r`, `pas` (mm par tour, négatif : à gauche), `z` [a, b], `r_section`, `depart` (°), `segments` (par tour), `segments_section` | tube le long d'une hélice, en triangles : gorge de vis à billes (avec `percer`), ressort |
+| `graisse_denture` | `N`, `m`, `cote`, `niveau` (modules), `z` [a, b], `jeu`, `fond`, `k`, `phase`, `na` | graisse au fond des creux d'une denture S (`denture_s.graisse`), un prisme par creux |
 | `trou` | `d`, `z` [faces traversées], `centre`, `chanfrein_bas`, `chanfrein_haut`, `fond` (`debouchant`, `conique_bas`, `conique_haut`) | outil de perçage : dépasse les faces de 0,05 mm, pointe à 118° |
 | `taraudage` | `M`, `z`, `centre`, `fond` | perçage d − p (pas gros ISO 261), fraisé au diamètre nominal |
 | `lamage` | `d`, `D`, `profondeur`, `z`, `cote` (`haut` ou `bas`), `centre`, `chanfrein` | trou de vis CHC lamé |
-| `motif` | `forme`, `nombre`, `rayon`, `depart`, `pas`, `z`, `tourner` (vrai par défaut), `variantes` | copies sur un cercle ; `variantes` : transformations appliquées à tour de rôle (rouleaux croisés à ±45°) |
-| `transformer` | `forme`, `rotation` [{axe, angle}], `translation` [x, y, z] | rotations dans l'ordre, puis la translation |
+| `motif` | `forme`, `nombre`, `rayon`, `depart`, `pas`, `z`, `dz`, `tourner` (vrai par défaut), `variantes` | copies sur un cercle ; `dz` : montée d'une copie à la suivante (billes sur une hélice) ; `variantes` : transformations appliquées à tour de rôle (rouleaux croisés à ±45°) |
+| `transformer` | `forme`, `echelle` [sx, sy, sz], `rotation` [{axe, angle}], `translation` [x, y, z] | échelle d'abord (facteurs > 0 : amas de graisse en ellipsoïde), rotations dans l'ordre, puis la translation |
 | `fusion` | liste de formes | une seule pièce, plusieurs corps |
 
 La première opération peut aussi être `vis_iso4762` : vis CHC d'après la table ISO 4762, avec les clés `d`, `L`, `z_appui`,
@@ -181,18 +193,26 @@ Points d'un profil ou d'un polygone :
 
 Un contour qui se recoupe, ou d'aire nulle, est refusé.
 
+Contours apportés par le réducteur harmonique et la vis à billes :
+
+- `denture_s` : profil « S » de Harmonic Drive Systems (`blender/denture_s.py`, brevets US 4 823 638 et US 7 694 607), `cote`
+  `ext` (dents de la flexspline) ou `int` (creux de la couronne) ; `phase` en radians, comme `developpante`.
+- `entoure` : enveloppe convexe de cercles, dans le sens direct : une courroie autour de ses poulies se décrit par deux
+  `entoure` (dos et face intérieure) dans un `prisme`.
+
 Opérations :
 
 | Opération | Clés | Remarque |
 |---|---|---|
-| `percer` | liste de formes | différence booléenne ; option `solveur` (`EXACT` par défaut, `MANIFOLD`, `FLOAT`) |
+| `percer` | liste de formes | différence booléenne, un outil après l'autre ; option `solveur` (`EXACT` par défaut, `MANIFOLD`, `FAST`) |
 | `unir` | liste de formes | union booléenne |
-| `deformer` | `d`, `rmin` et `rmax`, `poids_z` | ovalisation en cos 2θ (générateur d'ondes, flexspline) |
+| `deformer` | `d`, `rmin` et `rmax`, `poids_z`, `rn` | ovalisation en cos 2θ (générateur d'ondes, flexspline) ; avec `rn`, anneau à fibre neutre inextensible de rayon `rn` (`meca_blender.anneau_souple`) : les sommets glissent le long de la fibre, comme dans `meca.js` |
 | `lisser` | `angle` | normales lissées sous cet angle |
 
 Chaque booléen est vérifié : volume changé, arêtes non manifold, sommets restés dans l'outil. En cas de raté, il est repris
-avec l'outil décalé de quelques millièmes de mm et tourné, puis avec les solveurs MANIFOLD et FLOAT. Le journal garde chaque
-essai.
+avec l'outil décalé de quelques millièmes de mm et tourné, puis avec les solveurs MANIFOLD et FAST. Le journal garde chaque
+essai. Les outils d'une même opération passent un par un : deux outils qui se recoupent (gorge hélicoïdale et cannelures),
+fusionnés en un seul maillage, se recouperaient eux-mêmes, ce que le solveur EXACT ne traite pas.
 
 ### 4.7 Rapports, intégration, fiches de l'inspecteur
 
@@ -201,7 +221,13 @@ essai.
   - `titre` et `titre_de` : nom de l'organe, avec son article (`INSP_ORG`, `INSP_ORG_DE`) ;
   - `u` : unité de l'éclaté ;
   - `ao` et `lmin` : portée d'occlusion et longueur minimale des arêtes, dans `faire_atelier_glb.py` ;
-  - `tourne` : groupes mobiles ;
+  - `tourne` : groupes mobiles (raccourci de `mobiles: {"tourne": [...]}`) ;
+  - `mobiles` : `{nom dans l'atelier: [groupes de la fiche]}`, pour un organe à plusieurs mouvements (vis à billes : `vis`,
+    `cannelure`, `mot3`, `mot4`) ;
+  - `pivots` : `{nom: [x, y, z]}`, axe d'un groupe mobile décalé de celui de l'organe (`PIVOTS`) ;
+  - `absentes` : pièces que la scène prend ailleurs, absentes du GLB de l'atelier (`ABSENTES`) ;
+  - `meca` : paramètres de l'animation lus par `meca.js` (`d`, `cone`, `rb`, `Dw`, `nb`…), nombres ou listes. `N` et `sens`
+    viennent des `rapports`, `rn` des `deformer` qui en ont un : ne pas les écrire ici ;
   - `enveloppe` {r, z} : place de l'organe dans un robot, pour `ORG_CADRE`.
 - `fiches` : les fiches de l'inspecteur, au format de `FICHES` (`t cat s r c m n k e`), où `cat` vaut `struct`, `act`,
   `energie`, `intel` ou `capteur`.
@@ -246,9 +272,14 @@ Le rapport reprend aussi la liste des sources et le tableau de toutes les cotes 
 `<nom>_integration.md` donne, d'après la fiche :
 
 - les étapes ;
-- les lignes à coller dans `realiser_glb.py` (`LIVREES`) et `faire_atelier_glb.py` (`ORGANES`, portée d'occlusion) ;
-- les tables de l'atelier : `ORG_CADRE`, `MECA_KIND`, `MECA`, `INSP_PIECE`, `INSP_ORG`, `INSP_ORG_DE`, `INSP_L1`, `INSP_EXP`,
-  `FICHES` et `INSP_SUBS`.
+- les lignes à coller dans `realiser_glb.py` (`LIVREES`) et `faire_atelier_glb.py` : `ORGANES` (avec tous les groupes
+  mobiles ; si la clé existe déjà, la ligne à remplacer), `ao_organes` de chaque profil de `QUALITE`, `ABSENTES`, `PIVOTS` ;
+- les tables de l'atelier : `ORG_CADRE`, `MECA_KIND`, `MECA` (rapport, paramètres de `integration.meca`, `rn` des anneaux
+  souples), `ORG_NOEUDS` (état de surface, `09_scene.js`), `INSP_PIECE`, `INSP_ORG`, `INSP_ORG_DE`, `INSP_L1`, `INSP_EXP`,
+  `FICHES` et `INSP_SUBS` ;
+- l'état de surface : pour chaque matière de la fiche, sa finition dans `ORG_GRAIN` (`tourne`, `rectifie`, `fonte`, `brut`…), et
+  la liste des matières qui n'en ont pas (rendues lisses : normal pour le caoutchouc, une courroie, la graisse ; à ajouter pour
+  un métal usiné).
 
 Il liste aussi, avec fichier et ligne, les endroits du code qui choisissent leur comportement selon la clé de l'organe (`hd`,
 `rv`…). Ceux-là demandent d'écrire du code, pas seulement une ligne de table.
@@ -277,8 +308,14 @@ Surveiller le budget : `glb_atelier/atelier_modeles.glb` doit rester sous 24,5 M
 - **Pièces en plusieurs corps** (rouleaux, cales) : une seule pièce, donc une seule entrée dans l'inspecteur ; `composantes`
   dans `controle.mesures` vérifie le nombre.
 - **Éclaté** : le signe de `eclate` donne le sens. Une pièce logée côté +z (joint supérieur) part vers +z.
-- **Vue de dessous** : la face inférieure paraît très sombre dans la vue « entrée ». Cela vient de l'éclairage du studio commun,
-  pas du modèle.
+- **Vue de dessous** : sans lumière, la face inférieure polie reflétait le bas sombre du studio. `apercu.rendre(...,
+  reflecteur_bas=True)` (par défaut) pose un réflecteur hors champ, dans la direction du reflet, pour la seule vue « entrée ».
+- **Pistes d'une vis à billes** : la tige est creusée par une `helice` de rayon `rg + e` ; la pièce « gorge » est la pellicule
+  entre `rg` et `rg + e`, gardée dans la tige (`percer` par un anneau r > d/2). Les billes (rayon Dw/2 < rg) n'y touchent pas.
+  Les trois outils d'une `helice` (tige, gorge, écrou) partent de la même phase : `depart = 360 (z0 − z_ref) / pas`.
+- **Polygones des copies** : une copie tournée de 120° ne retombe sur les facettes d'un outil que si le nombre de segments est
+  un multiple de 3 (et de 4 pour un décalage de 90°) : sinon de petites interférences apparaissent entre la copie et la pièce
+  découpée par l'outil.
 - **Fins de ligne** : les fiches et les scripts sont en LF.
 
 ## 8. Exemple : roulement à rouleaux croisés THK RU66UU
@@ -316,3 +353,31 @@ Les jeux, chanfreins, logements de joints et cales sont déduits de la même fa�
 - Construction en 1 s ; 54 s avec les aperçus.
 - Les coupes montrent la gorge en V à 90° partagée entre les deux bagues, le rouleau à 45°, le taraudage M4, le lamage, le trou
   de graissage qui débouche au fond de la gorge et les joints dans leurs logements.
+
+## 9. Exemple : vis à billes cannelée THK BNS 2020A (preuve de couverture)
+
+`outils/modeles/specs/vis_a_billes_cannelee_thk_bns2020a.json` réécrit la vis à billes cannelée du SCARA
+(`interieurs_proceduraux.py`, `vis_cannelee`) d'après le catalogue THK, **avec les mêmes noms de pièces et de groupes**
+(`scara_vis_a_billes_cannelee`, groupes `scara_j3j4_*`, `cannelure_2`, `moteur_corps_2`… en exemplaires). Elle n'est pas
+intégrée à l'atelier : elle montre que la fiche couvre un organe à deux écrous, deux roulements à bride, deux moteurs et deux
+courroies.
+
+Sources : THK, *Ball Screw General Catalog* 515-1E, « BNS-A Compact Type », p. A15-304 et A15-305 (tableaux et coupes cotées) ;
+514-2E, p. A15-282 (même tableau, note sur la tige creuse). Les 53 cotes du catalogue : tige φ20 creuse φ14, pas 20, dp 20,75,
+dc 17,5 ; écrou de vis L1 48, φD 56, bride φ72 × 6, B4 21, B5 11, portée φ43,5, lamage φ39 × 2,5, 4 × M5 sur φ31, 6 × φ4,5 sur
+φ64 ; écrou de cannelure L2 63, φ56, bride φ72 × 6, B6 21, B7 12, φ43,5, φ35, 6 × M5 × 8 sur φ36 ; charges, couples, masses.
+
+Cohérences recoupées : masse linéique de la tige creuse (1,26 contre 1,21 kg/m, les gorges en enlèvent un peu) et son inertie
+(9,37 × 10⁻⁸ kg·m²/mm, exacte) : la tige du BNS est bien creuse ; fond de gorge dp/2 − 0,52 Dw = 8,72 contre dc/2 = 8,75.
+
+Valeurs déduites (74, chacune justifiée dans la fiche) : la bille (1/8 in, la plus proche de dp − dc), la gorge en ogive
+(0,52 Dw), le nombre de tours chargés et de rangées de cannelure, le canal de retour des billes (le catalogue ne décrit pas le
+circuit), les roulements supports (billes, épaisseurs des bagues), les joints ; et tout ce qui vient de l'atelier, pour que le
+modèle puisse remplacer l'actuel : plans des poulies (z 64 et 88), axes des moteurs (`PIVOTS`), poulies 40 et 16 dents
+(`ECO.vis` = 2,5), moteurs, longueur de la tige.
+
+Écart à signaler : le pas du BNS 2020A est de 20 mm ; l'atelier anime un pas de 16 mm (`ECO.pas`). Le BNS 1616A a un pas de 16
+mais une tige de φ16.
+
+Résultat : voir `glb/interieurs/composants/scara_vis_a_billes_cannelee_controle.md` (comparaison pièce par pièce avec le
+modèle actuel, `--comparer`) et les aperçus `captures/2026-12-09_composant_vis_bns/`.
