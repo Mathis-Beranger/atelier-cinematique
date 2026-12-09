@@ -12,7 +12,7 @@ const INSP_PIECE = {
   joint_torique_sortie: 'joint_torique', vis_bague_ext: 'hd_vis_bague', rondelle_frottement: 'hd_rondelle', circlip: 'hd_circlip',
   boitier: 'rv_boitier', bride_boitier: 'rv_boitier', broche: 'rv_broche', disque_cycloidal: 'rv_disque', vilebrequin_arbre: 'rv_vilebrequin', came_excentrique: 'rv_came', aiguilles: 'rv_aiguilles',
   roue_1er_etage: 'rv_roue', pignon_entree: 'rv_pignon', arbre_entree: 'rv_pignon', plateau_avant: 'rv_porte_satellites', plateau_sortie: 'rv_porte_satellites', colonne: 'rv_porte_satellites',
-  ecrou_vis: 'vis_ecrou', billes_vis: 'vis_billes', ecrou_cannelure: 'cannelure_ecrou', poulie_vis: 'poulie_crantee', poulie_cannelure: 'poulie_crantee', poulie_moteur: 'poulie_crantee',
+  ecrou_vis: 'vis_ecrou', billes_vis: 'vis_billes', ecrou_cannelure: 'cannelure_ecrou', poulie_vis: 'poulie_crantee', poulie_cannelure: 'poulie_crantee', poulie_moteur: 'poulie_crantee', poulie_moteur_flasques: 'poulie_crantee',
   courroie_crantee: 'courroie', moteur_corps: 'vis_moteur', moteur_bride: 'vis_moteur',
 };
 const inspPieceKey = (b, mod) => (ORG[mod] && ORG[mod].fi && ORG[mod].fi[b]) || INSP_PIECE[b] || (/^roulement_principal/.test(b) ? 'rv_roulement_principal' : /^roulement_ecrou/.test(b) ? 'roulement_ecrou' : /^rouleaux_croises/.test(b) ? 'rouleaux_croises' : /^roulement_/.test(b) ? 'roulement_billes' : 'piece');
@@ -53,7 +53,7 @@ const INSP_EXP = {
     roulement_principal_arriere_bague_ext: [1], roulement_principal_arriere_bague_int: [1], roulement_principal_arriere_billes: [1], plateau_sortie: [1.45], broche: [0, 0.2] },
   vis: { u: 22, ecrou_vis: [-1.7], billes_vis: [-1.7, 0.15], roulement_ecrou_vis_bague_ext: [-0.95], roulement_ecrou_vis_bague_int: [-1.05], roulement_ecrou_vis_billes: [-1],
     poulie_vis: [-0.35], poulie_cannelure: [0.35], roulement_ecrou_cannelure_bague_ext: [0.95], roulement_ecrou_cannelure_bague_int: [1.05], roulement_ecrou_cannelure_billes: [1],
-    ecrou_cannelure: [1.7], moteur_corps: [0, 1.3], moteur_bride: [0, 1.3], poulie_moteur: [0, 1.3], courroie_crantee: [0, 0.6] },
+    ecrou_cannelure: [1.7], moteur_corps: [0, 1.3], moteur_bride: [0, 1.3], poulie_moteur: [0, 1.3], poulie_moteur_flasques: [0, 1.3], courroie_crantee: [0, 0.6] },
 };
 // Vue éclatée, 1er temps : chaque segment glisse le long de son axe, hors de l'actionneur qui le porte (direction dans le repère du parent, distance en mm)
 const INSP_SEGX = {

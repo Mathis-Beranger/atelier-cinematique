@@ -69,7 +69,14 @@ class Registre(unittest.TestCase):
             if 'qualites' not in e:
                 continue
             with self.subTest(organe=k):
+                if e['qualites'] == ['autonome']:                         # du fichier autonome seul : le repli d'un organe du site seul
+                    self.assertTrue(any(f.get('repli', {}).get('n') == k for f in self.R['organes'].values()), k)
+                    continue
                 self.assertEqual(e['qualites'], ['site'])
+                if 'repli' not in e:                                      # sans repli : retiré hors du site, l'axe garde son organe type
+                    self.assertIn(f'  {k}: {{"f": "{e["famille"]}"', I.texte_js(self.R))
+                    self.assertIn('"site": 1', next(l for l in I.texte_js(self.R).splitlines() if l.startswith(f'  {k}: ')))
+                    continue
                 n, s = e['repli']['n'], e['repli']['s']
                 N = self.R['organes'].get(n) or self.R['alias'][n]             # organe du fichier autonome, ou alias à l'échelle 1 (hd20)
                 r = I.repli_js(self.R, e)
@@ -77,7 +84,8 @@ class Registre(unittest.TestCase):
                 self.assertIn('autonome', self.R['organes'][r['n']].get('qualites', I.QUALITES))
                 self.assertEqual(N['famille'], e['famille'])
                 self.assertTrue(0 < s < 2)
-                self.assertEqual(r['z'], [round(s * x, 2) for x in N['js']['z']])
+                if 'z' in N.get('js', {}):                                # la vis n'a pas d'encombrement le long d'un axe
+                    self.assertEqual(r['z'], [round(s * x, 2) for x in N['js']['z']])
                 if e['famille'] == 'servo':
                     self.assertTrue(r['z'][0] <= r['appui'] < r['z'][1])
         R = {'organes': {'a': {'famille': 'servo', 'fichier': 'a_entier.glb', 'js': {'z': [-25.0, 116.0], 'r': 81.19, 'appui': 0.0, 'L': 101.5, 'eu': 10.0}},

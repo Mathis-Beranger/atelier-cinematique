@@ -74,9 +74,10 @@ class AtelierGlb(unittest.TestCase):
 SITE = os.path.join(RACINE, 'glb_site')
 DECOR = os.path.join(RACINE, 'glb_decor', 'decor.bin')
 SITE_FICHIER_MAX = 25e6          # un fichier du site (GitHub avertit à 50 Mo, refuse à 100 Mo)
-SITE_MODELES_MAX = 75e6          # tous les modèles du site (glb_site/, versionné) ; le décor (10,6 Mo) en plus. Relevé de 60 à 75 Mo
+SITE_MODELES_MAX = 85e6          # tous les modèles du site (glb_site/, versionné) ; le décor (10,6 Mo) en plus. Relevé de 60 à 75 Mo
                                  # (2026-12-09) pour les organes du site seul (βiS □40, CSF-14 / 11 / 8 : ≈ 4 à 6 Mo chacun, niveau
-                                 # « interieur », lus à la première ouverture de l'écorché) ; le départ (SITE_DEPART_MAX) ne bouge pas
+                                 # « interieur », lus à la première ouverture de l'écorché), puis à 85 Mo pour la vis BNS 2020 (9,8 Mo)
+                                 # et les FHA du 3R ; le départ (SITE_DEPART_MAX) ne bouge pas
 SITE_DEPART_MAX = 40e6           # niveau « atelier » + décor : ce que le site lit avant d'être utilisable
 
 
@@ -116,7 +117,10 @@ class SiteGlb(unittest.TestCase):
         # Mêmes modèles et mêmes groupes, sauf les organes du site seul (registre : « qualites »: ["site"]) : le fichier autonome, plafonné,
         # ne les embarque pas et pose à leur place leur repli, le nœud d'un organe qu'il a déjà (alias de taille, src/app/09_scene.js).
         j, _ = charger(GLB)
-        autonome = sorted(f'{m}/{j["nodes"][c]["name"]}' for m, r in racines(j).items() for c in r['children'])
+        # et sauf les organes du fichier autonome seul (« qualites »: ["autonome"]) : un repli que le site n'emploie pas (ancienne vis du SCARA)
+        aut = {k for k, e in F.REG.items() if 'site' not in e.get('qualites', F.QUALITES)}
+        self.assertTrue(aut <= set(racines(j)), aut)
+        autonome = sorted(f'{m}/{j["nodes"][c]["name"]}' for m, r in racines(j).items() if m not in aut for c in r['children'])
         site = sorted(g for f in self.F if f['genre'] == 'glb' for g in f['groupes'])
         seuls = {k for k, e in F.REG.items() if 'autonome' not in e.get('qualites', F.QUALITES)}
         self.assertEqual([g for g in site if g.split('/')[0] not in seuls], autonome)     # chaque groupe une seule fois, aucun ne manque

@@ -538,4 +538,6 @@ py -3.12 outils/verifier.py                                                     
   que le fichier autonome : `test_atelier_glb.SiteGlb.test_memes_modeles_et_groupes_que_le_fichier_autonome` le permet pour ces
   organes seulement (et vérifie que leur repli est dans le fichier autonome). Organes du site seul (2026-12-09) : βiS □40 (`servo40`
   β0.2iS, repli β0.4iS × 2/3 ; `servo40f` β0.3iS avec frein, repli β0.5iS avec frein × 2/3), CSF-14 / 11 / 8 (`hd14`, `hd11`,
-  `hd8`, repli CSF-20-30-2UH × 0,55 / 0,43 / 0,32).
+  `hd8`, repli CSF-20-30-2UH × 0,55 / 0,43 / 0,32), vis BNS 2020 du SR-3iA (`vis2020`, repli : l'ancienne `vis` à l'échelle 1).
+  À l'inverse, `"qualites": ["autonome"]` garde un organe hors du site quand il n'y sert que de repli (l'ancienne `vis`) ; le test
+  l'exclut de la comparaison et vérifie qu'il est dans le fichier autonome.

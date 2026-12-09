@@ -129,7 +129,17 @@
     ]
    },
    "niveau": "interieur",
-   "js": {}
+   "js": {
+    "poulies": [
+     92,
+     24,
+     9.6,
+     10
+    ]
+   },
+   "qualites": [
+    "autonome"
+   ]
   },
   "servo60f": {
    "fichier": "servomoteur_fanuc_b05is_frein_entier.glb",
@@ -2190,6 +2200,265 @@
    "repli": {
     "n": "hd20",
     "s": 0.32
+   }
+  },
+  "vis2020": {
+   "fichier": "scara_vis_a_billes_cannelee_bns2020_entier.glb",
+   "famille": "vis",
+   "fiche": "outils/modeles/specs/vis_a_billes_cannelee_thk_bns2020.json",
+   "mobiles": {
+    "vis": [
+     "scara_j3j4_ecrou_vis"
+    ],
+    "cannelure": [
+     "scara_j3j4_ecrou_cannelure"
+    ],
+    "mot3": [
+     "scara_j3j4_poulie_moteur_3"
+    ],
+    "mot4": [
+     "scara_j3j4_poulie_moteur_4"
+    ]
+   },
+   "carters": [],
+   "retires": [
+    "^tige",
+    "^gorge_helicoidale",
+    "^cannelure",
+    "^billes_vis",
+    "^ecrou_vis_joint",
+    "^ecrou_vis_recirculation",
+    "^ecrou_cannelure_joint",
+    "^ecrou_cannelure_billes",
+    "^roulement_ecrou_vis_billes",
+    "^roulement_ecrou_vis_cage",
+    "^roulement_ecrou_cannelure_billes",
+    "^roulement_ecrou_cannelure_cage"
+   ],
+   "apart": {},
+   "ao": {
+    "autonome": [
+     12.0,
+     4.0
+    ],
+    "site": [
+     12.0,
+     2.0
+    ]
+   },
+   "niveau": "interieur",
+   "absentes": [
+    "tige",
+    "gorge_helicoidale",
+    "cannelure",
+    "cannelure_2",
+    "cannelure_3"
+   ],
+   "pivots": {
+    "mot3": [
+     102.568,
+     -26.0,
+     0.0
+    ],
+    "mot4": [
+     102.568,
+     26.0,
+     0.0
+    ]
+   },
+   "js": {
+    "ref": "BNS2020",
+    "z": [
+     10.0,
+     165.97
+    ],
+    "r": 127.07,
+    "eu": 22.0,
+    "L": 124.8,
+    "meca": {
+     "N": 2.5
+    },
+    "fi": {
+     "ecrou_vis": "vis_ecrou",
+     "billes_vis": "vis_billes",
+     "poulie_vis": "poulie_crantee",
+     "ecrou_cannelure": "cannelure_ecrou",
+     "poulie_cannelure": "poulie_crantee",
+     "moteur_corps": "vis_moteur",
+     "moteur_bride": "vis_moteur",
+     "poulie_moteur": "poulie_crantee",
+     "poulie_moteur_flasques": "poulie_crantee",
+     "courroie_crantee": "courroie"
+    },
+    "ex": {
+     "ecrou_vis": [
+      -1.7
+     ],
+     "billes_vis": [
+      -1.7,
+      0.15
+     ],
+     "poulie_vis": [
+      -0.35
+     ],
+     "ecrou_cannelure": [
+      1.7
+     ],
+     "poulie_cannelure": [
+      0.35
+     ],
+     "roulement_ecrou_vis_bague_ext": [
+      -0.95
+     ],
+     "roulement_ecrou_vis_bague_int": [
+      -1.05
+     ],
+     "roulement_ecrou_vis_billes": [
+      -1.0
+     ],
+     "roulement_ecrou_cannelure_bague_ext": [
+      0.95
+     ],
+     "roulement_ecrou_cannelure_bague_int": [
+      1.05
+     ],
+     "roulement_ecrou_cannelure_billes": [
+      1.0
+     ],
+     "moteur_corps": [
+      0.0,
+      1.3
+     ],
+     "moteur_bride": [
+      0.0,
+      1.3
+     ],
+     "poulie_moteur": [
+      0.0,
+      1.3
+     ],
+     "poulie_moteur_flasques": [
+      0.0,
+      1.3
+     ],
+     "courroie_crantee": [
+      0.0,
+      0.6
+     ]
+    },
+    "fiches": {
+     "vis_ecrou": {
+      "t": "Écrou de vis à billes",
+      "cat": "act",
+      "s": "THK BNS 2020 · écrou tournant",
+      "r": "Tourné par sa poulie, il fait monter ou descendre la tige de 20 mm par tour : ses billes roulent dans la gorge hélicoïdale et reviennent par un canal de la paroi.",
+      "c": "Le roulement support est monté sur l’écrou lui-même : la bride de sa bague extérieure se visse au bras du robot, l’écrou tourne dedans.",
+      "m": "Acier, gorges rectifiées.",
+      "k": "Le pas de la BNS 2020 est de 20 mm ; l’atelier anime aujourd’hui un pas de 16 mm (ECO.pas). À 1 800 mm/s, il faudrait 5 400 tr/min à l’écrou, plus que les 3370 tr/min admis : la vitesse publiée du SR-3iA vient sans doute des deux écrous tournés ensemble (non publié).",
+      "n": [
+       [
+        "Tige",
+        "φ20, creuse φ14"
+       ],
+       [
+        "Pas",
+        "20 mm"
+       ],
+       [
+        "Charge dynamique Ca",
+        "6,1 kN"
+       ],
+       [
+        "Charge statique C0a",
+        "12,3 kN"
+       ],
+       [
+        "Longueur de l’écrou",
+        "54 mm"
+       ],
+       [
+        "Bride",
+        "φ78, 6 trous φ4,5 sur φ70"
+       ],
+       [
+        "Vitesse admissible",
+        "3370 tr/min"
+       ]
+      ]
+     },
+     "cannelure_ecrou": {
+      "t": "Écrou de cannelure à billes",
+      "cat": "act",
+      "s": "THK BNS 2020 · écrou tournant",
+      "r": "Ses 3 rangées de billes roulent dans les cannelures droites de la tige : il la fait tourner sans l’empêcher de coulisser.",
+      "c": "Tourner les deux écrous ensemble fait tourner la tige sans la faire monter ; tourner l’écrou de vis seul la fait monter.",
+      "n": [
+       [
+        "Couple dynamique CT",
+        "56,8 N·m"
+       ],
+       [
+        "Couple statique C0T",
+        "55,8 N·m"
+       ],
+       [
+        "Charge dynamique C",
+        "10,2 kN"
+       ],
+       [
+        "Moment statique admissible MA",
+        "118 N·m"
+       ],
+       [
+        "Longueur de l’écrou",
+        "63 mm"
+       ],
+       [
+        "Bride",
+        "φ72, 6 trous φ4,5 sur φ64"
+       ]
+      ]
+     }
+    },
+    "subs": [
+     {
+      "id": "vis",
+      "t": "Vis à billes (montée, descente)",
+      "cat": "act",
+      "phys": true,
+      "r": "Un écrou à billes que la courroie fait tourner : la tige, qui ne peut pas tourner seule, monte ou descend d’un pas (20 mm) par tour.",
+      "re": "^(ecrou_vis|billes_vis|ecrou_vis_recirculation|ecrou_vis_joint|poulie_vis|roulement_ecrou_vis_bague_ext|roulement_ecrou_vis_bague_int|roulement_ecrou_vis_billes|roulement_ecrou_vis_cage)$"
+     },
+     {
+      "id": "cannelure",
+      "t": "Cannelure (rotation)",
+      "cat": "act",
+      "phys": true,
+      "r": "Un écrou cannelé fait tourner la tige sans l’empêcher de coulisser : c’est l’axe 4, la rotation de l’outil.",
+      "re": "^(ecrou_cannelure|ecrou_cannelure_billes|ecrou_cannelure_joint|poulie_cannelure|roulement_ecrou_cannelure_bague_ext|roulement_ecrou_cannelure_bague_int|roulement_ecrou_cannelure_billes|roulement_ecrou_cannelure_cage)$"
+     },
+     {
+      "id": "moteurs",
+      "t": "Moteurs et courroies",
+      "cat": "act",
+      "phys": "courroie",
+      "r": "Deux moteurs entraînent les deux écrous par des courroies crantées : tourner les deux ensemble fait tourner l’outil sans le faire monter.",
+      "re": "^(moteur_corps|moteur_bride|poulie_moteur|poulie_moteur_flasques|courroie_crantee)$"
+     }
+    ],
+    "poulies": [
+     102.568,
+     31.826,
+     12.738,
+     13.97
+    ]
+   },
+   "qualites": [
+    "site"
+   ],
+   "repli": {
+    "n": "vis",
+    "s": 1.0
    }
   }
  },

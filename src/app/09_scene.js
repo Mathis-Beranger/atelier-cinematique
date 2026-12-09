@@ -747,20 +747,23 @@ function buildScara(M, K) {
   // Axes 3 et 4 : vis à billes cannelée autour de la tige (écorché). Le moteur 3 tourne l'écrou de vis par courroie : la tige monte ou descend.
   // Le moteur 4 tourne l'écrou de cannelure : la tige tourne. Pour tourner sans monter, l'écrou de vis suit : son angle vaut q4 + 360° × d3 / pas (20 mm, THK BNS 2020).
   if (K.live) {
+    // Site : THK BNS 2020 et courroies Gates GT3 5M (organe vis2020) ; fichier autonome : son repli, l'ancien modèle (ORG.vis). poulies : x des
+    // moteurs, rayons primitifs des poulies de 40 et de 16 dents, largeur des poulies (mm)
+    const VIS = 'vis2020', [xm, rp, rm, bp] = ORG[VIS].poulies;
     const vis = at(new THREE.Group(), R.L2, 0, -15); vis.rotation.z = Math.PI; ecorcheSeul(K, 2, j2).add(vis);
-    glbPiece(K, M, 'vis', 'fixe', vis); const ev = glbPiece(K, M, 'vis', 'vis', vis), ec = glbPiece(K, M, 'vis', 'cannelure', vis);
+    glbPiece(K, M, VIS, 'fixe', vis); const ev = glbPiece(K, M, VIS, 'vis', vis), ec = glbPiece(K, M, VIS, 'cannelure', vis);
     // Dans l'atelier, la montée est ralentie (ecoVisK : moins de 1° par mm au lieu de 18) ; l'inspecteur garde le vrai pas de 20 mm
     const kv = K.insp ? 360 / ECO.pas : ecoVisK(DYN.scara.vmax[2], DYN.scara.vmax[3]), V = q => ecoVis(q[2], q[3], kv);
     const aEc = q => V(q).cannelure * DEG, aEv = q => V(q).vis * DEG;
     K.spin.push({ nom: 'vis.cannelure', o: ec, f: aEc }, { nom: 'vis.ecrou', o: ev, f: aEv });
     // Poulies motrices (16 dents pour 40) : 2,5 fois l'angle de leur écrou. Chaque maille, centrée sur son axe, tourne sur elle-même.
     [['mot3', -26, aEv, 64], ['mot4', 26, aEc, 88]].forEach(([nom, y, f, z]) => {
-      const h = at(new THREE.Group(), 92, y, 0); h.userData.pivot = h.position; vis.add(h);
-      glbPiece(K, M, 'vis', nom, h).traverse(m => { if (m.isMesh) K.spin.push({ nom: 'vis.' + nom, o: m, f: q => ECO.vis * f(q) }); });
-      // repères imprimés sur le dos de la courroie (à 2 mm du primitif), entraînés par la poulie de 40 dents (primitif 24)
-      if (!K.insp) courroieVive(K, vis, [0, 0], 24, [92, y], 9.6, { repere: true, e: 2, lg: 6, ep: 1.6, large: 9, mat: M.alu, axe: [0, 0, 1], origine: V3(0, 0, z + 5), plan: (u, v) => V3(u, v, 0) }, q => 24 * f(q));
+      const h = at(new THREE.Group(), xm, y, 0); h.userData.pivot = h.position; vis.add(h);
+      glbPiece(K, M, VIS, nom, h).traverse(m => { if (m.isMesh) K.spin.push({ nom: 'vis.' + nom, o: m, f: q => ECO.vis * f(q) }); });
+      // repères imprimés sur le dos de la courroie (à 2 mm du primitif), entraînés par la poulie de 40 dents
+      if (!K.insp) courroieVive(K, vis, [0, 0], rp, [xm, y], rm, { repere: true, e: 2, lg: 6, ep: 1.6, large: 9, mat: M.alu, axe: [0, 0, 1], origine: V3(0, 0, z + bp / 2), plan: (u, v) => V3(u, v, 0) }, q => rp * f(q));
     });
-    if (K.insp) { glbPiece(K, M, 'vis', 'detail', vis); glbPiece(K, M, 'vis', 'detail_vis', ev); glbPiece(K, M, 'vis', 'detail_cannelure', ec); vis.userData.orgInst = { key: 'vis', i: 2 }; }
+    if (K.insp) { glbPiece(K, M, VIS, 'detail', vis); glbPiece(K, M, VIS, 'detail_vis', ev); glbPiece(K, M, VIS, 'detail_cannelure', ec); vis.userData.orgInst = { key: 'vis', mod: VIS, i: 2 }; }
   }
   K.badge(2, j2, [R.L2 - 92, 26, 92], 60, 36); K.badge(3, j2, [R.L2 - 92, -26, 116], 60, 36);
   K.joint(1, j1, { pos: [R.L1, 0, J2Z + 200], axis: [0, 0, 1], d0: [1, 0, 0], r: 125, lab: [R.L1, -110, J2Z + 230] });

@@ -142,31 +142,6 @@
    ]
   },
   {
-   "chemin": "organes/vis_normales.webp",
-   "niveau": "interieur",
-   "genre": "image"
-  },
-  {
-   "chemin": "organes/vis_occlusion.webp",
-   "niveau": "interieur",
-   "genre": "image"
-  },
-  {
-   "chemin": "organes/vis.glb",
-   "niveau": "interieur",
-   "genre": "glb",
-   "groupes": [
-    "vis/vis",
-    "vis/detail_vis",
-    "vis/cannelure",
-    "vis/detail_cannelure",
-    "vis/fixe",
-    "vis/detail",
-    "vis/mot3",
-    "vis/mot4"
-   ]
-  },
-  {
    "chemin": "organes/servo60f_interieur.glb",
    "niveau": "interieur",
    "genre": "glb",
@@ -289,6 +264,31 @@
    "groupes": [
     "hd8/fixe",
     "hd8/tourne"
+   ]
+  },
+  {
+   "chemin": "organes/vis2020_normales.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/vis2020_occlusion.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/vis2020.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "vis2020/fixe",
+    "vis2020/detail",
+    "vis2020/cannelure",
+    "vis2020/detail_cannelure",
+    "vis2020/detail_vis",
+    "vis2020/vis",
+    "vis2020/mot3",
+    "vis2020/mot4"
    ]
   }
  ]

@@ -34,7 +34,7 @@ ORG_JS = os.path.join(RACINE, 'src', 'app', '09_organes.js')
 COMPOSANTS = {'autonome': os.path.join(RACINE, 'glb', 'interieurs', 'composants'), 'site': os.path.join(RACINE, 'glb', 'interieurs', 'composants_site')}
 PROCEDURAUX = {'autonome': os.path.join(RACINE, 'glb', 'interieurs', 'proceduraux'), 'site': os.path.join(RACINE, 'glb', 'interieurs', 'proceduraux_site')}
 FAMILLES = ('servo', 'hd', 'rv', 'vis')
-MANUELS = ('appui', 'roll', 'L', 'eu', 'note')
+MANUELS = ('appui', 'roll', 'L', 'eu', 'note', 'poulies')
 QUALITES = ('autonome', 'site')
 # Course de sortie hors du robot dans la vue éclatée, en longueurs de l'organe (insp.js : servo 150 × 0,72, hd 44 × 1,15, rv 97 × 0,55)
 SORTIE = {'servo': 0.72, 'hd': 1.15, 'rv': 0.55}
@@ -73,8 +73,10 @@ def repli_js(R, e):
     if N['famille'] != e['famille']:
         raise SystemExit(f'repli de « {e["fichier"]} » : {n} n\'est pas de la famille {e["famille"]}')
     j = N.get('js', {})
-    d = {'n': n, 's': s, 'z': [round(s * x, 2) for x in j['z']], 'r': round(s * j['r'], 2)}
-    for a in ('appui', 'L', 'eu'):
+    d = {'n': n, 's': s}
+    if 'z' in j:
+        d['z'] = [round(s * x, 2) for x in j['z']]
+    for a in ('r', 'appui', 'L', 'eu'):
         if a in j:
             d[a] = round(s * j[a], 2)
     if 'cx' in j:

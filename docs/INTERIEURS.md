@@ -240,6 +240,18 @@ Ce sont des **organes du site seul** (registre : `"qualites": ["site"]`) : chacu
 - Rapport : les jeux CSF-14, 11 et 8 livrés sont au rapport 50 (fiches) ; la déduction de 30 pour J6 (`NOMENCLATURES.md` § 2.2) n'a
   pas encore son modèle (même pièces, seules les dentures changent).
 
+### SCARA : vis BNS 2020 et courroies GT3 (2026-12-09)
+
+- Organe du site seul `vis2020` (fiche `vis_a_billes_cannelee_thk_bns2020.json`) : écrous de vis et de cannelure THK BNS 2020
+  (φ62 / φ56, brides φ78 / φ72), pas de 20 animé (`ECO.pas`), poulies Gates P40 et P16-5MGT de 13,97 de large, courroies
+  355-5MGT-09 (71 dents). Les moteurs passent à x = 102,57 (entraxe de la courroie de catalogue, au lieu de 92) : la scène lit
+  l'entraxe, les rayons primitifs (31,83 et 12,74) et la largeur des poulies dans `ORG[clé].poulies`.
+- Fichier autonome : l'ancien modèle `vis` (repli à l'échelle 1, marqué `"qualites": ["autonome"]` : le site ne l'embarque plus).
+- Livrés, non posés : la plaque du moteur J3 (fiche 9) remonterait le moteur de 6 mm, que la fiche de la vis doit porter
+  (z_br = b_p + 6) ; le frein Kendrion de l'axe J3 (fiche 10) va « sous le moteur J3 » ([FANUC-SR] fig. 3.1 (a)), place non cotée.
+- L'arbre du β0.2iS (φ8) dépasse l'alésage maxi du pignon P16 de catalogue (7,95) : la poulie motrice réelle est propre à FANUC
+  (dit dans la fiche « Poulies crantées » de l'inspecteur).
+
 ## Sources
 
 Documentation et brevets consultés :
