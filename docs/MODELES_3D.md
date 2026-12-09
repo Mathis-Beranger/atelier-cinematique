@@ -347,10 +347,13 @@ n'ont pas pu être ouverts : aucune valeur n'est donnée comme celle d'une réf�
 
 ## Outils (`outils/`)
 
-- `construire.py` : `src/` → `atelier_autonome.html` ; `carte.py` : plan de `src/`, définitions, ligne du HTML → source ;
-  `verifier.py` : construit puis ouvre `?debug&test` dans Chromium (écart MGD, 67 tests, console) ; OK / ÉCHEC en 10 s.
+- `construire.py` : `src/` → `atelier_autonome.html`, ou le site (`--site` → `dist/`) ; `carte.py` : plan de `src/`, définitions,
+  ligne du HTML → source ; `verifier.py` : construit puis ouvre `?debug&test` dans Chromium, pour le fichier autonome puis pour le
+  site (servi par `serveur_local.py`), plus le chargement à la demande du site ; OK / ÉCHEC.
 - `modeles/faire_decor.py` (+ `hdr.py`, lecture des HDRI) : HDRI, matières et modèles de `ressources/` → `glb_decor/` ; `construire.py` l’embarque, le code est `src/decor/decor.js`.
 - `captures/capvue.py` : captures plein cadre de l’atelier (robot, atelier, vue, js), avec GPU ; `cap.py`, `capwk.py`, `capoutil.py` : inspecteur, ateliers, outils.
+  Le site au lieu du fichier autonome : `--site` (`capvue`, `capoutil`) ou `site` à la place du HTML (`cap`, `capwk`) ;
+  `cote_a_cote.py` : planche de deux captures de même cadrage, avec `--zoom` sur un détail.
 Dans `modeles/` :
 - `urdf2glb.py` : URDF → GLB articulé + `.joints.json` (il faut `trimesh`, `pycollada`, et `xacro` pour les `.xacro`).
 - `zup_vers_yup.py` : redresse un GLB Z-haut, sans perte.
@@ -447,3 +450,64 @@ outils/.venv/Scripts/python.exe outils/modeles/faire_atelier_glb.py
   (`ORG_CADRE`), sans toucher aux appels ; les sommets restent en mm réels.
 - Inspecteur : nouvelles fiches (joint torique, vis de la bague extérieure, rondelle, circlip), éclaté refait (le générateur sort
   par l'entrée, la flexspline par la sortie, la bride et le roulement au-dessus).
+
+## Deux livraisons : fichier autonome et site (2026-12-09)
+
+Le fichier autonome était à 49,4 Mo pour une limite de 50 : plus de place pour des modèles plus fins. Décision de Mathis : deux
+livraisons construites depuis le même `src/`.
+
+| | Fichier autonome | Site |
+|---|---|---|
+| Construire | `py -3.12 outils/construire.py` | `py -3.12 outils/construire.py --site` (→ `dist/`) |
+| Ouvrir | double-clic sur `atelier_autonome.html` | `py -3.12 outils/serveur_local.py` puis http://127.0.0.1:8000/index.html (ou GitHub Pages) |
+| Modèles | `glb_atelier/atelier_modeles.glb`, un GLB embarqué en base64 | `glb_site/` : un GLB par modèle et par niveau, cartes cuites à part, lus par `fetch` |
+| Qualité | allégée (budget : HTML < 50 Mo) | organes plus fins, atlas deux fois plus fins ; robots identiques |
+| Chargement | tout au départ | niveau « atelier » au départ (écran de chargement), niveau « interieur » à la demande |
+
+**Une seule couche d'accès aux données** (`src/app/09_donnees.js`), asynchrone dans les deux cas. `construire.py` remplace la
+directive `<!-- @donnees -->` de `src/page.html` par le sommaire `window.DONNEES` (fichiers, niveau, octets, groupes de modèles
+qu'ils contiennent, en-tête du pack du décor) et, dans le fichier autonome seulement, les octets en base64 (`window.DONNEES_B64`,
+lus par `fetch` d'une URL `data:`). Le démarrage (`14_demarrage.js`, `demarrer`) attend le niveau « atelier », puis construit la
+scène ; `window.atelierPret` dit que la page est prête (tests, captures). `glbInit` lit les GLB arrivés un par un (`glbLire` :
+une matière par contenu, même d'un fichier à l'autre ; cartes embarquées ou désignées par leur `uri`).
+
+**Niveaux du site** (`niveau_site` dans `faire_atelier_glb.py`) : « atelier » = les trois robots et les groupes `fixe`, `tourne`,
+`bornier` du servomoteur, du réducteur harmonique et du RV (le 2R et le Delta les montrent hors écorché) ; « interieur » = la vis à
+billes du SCARA (l'écorché seul la montre) et les groupes `detail*` (billes, cages, visserie… : inspecteur, et l'écorché du Delta pour
+le RV). Le niveau « interieur » est lu à la première ouverture de l'écorché (`syncScene`) ou de l'inspecteur (`inspOpen`, qui attend ;
+`inspOpen(R, apres)` rappelle `apres` une fois ouvert). Pendant la construction, `glbGroupe` note qu'un groupe promis par un fichier pas
+encore lu manque (`R.incomplet`) ; à l'arrivée du niveau, `donneesInterieur` reconstruit ces robots (`rebuildBody`). Sous `?test`, tout
+est lu au départ (les tests parcourent l'écorché et l'inspecteur).
+
+**Deux qualités dans la chaîne** :
+
+```
+# fichier autonome (inchangé)
+outils/.venv/Scripts/python.exe outils/modeles/faire_organes_blender.py hd
+py -3.12 outils/modeles/realiser_glb.py hd
+outils/.venv/Scripts/python.exe outils/modeles/faire_atelier_glb.py
+# site
+outils/.venv/Scripts/python.exe outils/modeles/faire_organes_blender.py hd --site       # finesse 2 → glb/interieurs/proceduraux_site/
+py -3.12 outils/modeles/realiser_glb.py hd_site
+outils/.venv/Scripts/python.exe outils/modeles/faire_atelier_glb.py --qualite site     # → glb_site/ + sommaire.json
+py -3.12 outils/verifier.py                                                           # les deux livraisons
+```
+
+- `faire_atelier_glb.py` : table `QUALITES` (dossiers des organes, du préféré au repli ; portée et `Lmin` de l'occlusion des sommets
+  des organes ; familles de cuisson). Le site retombe sur les organes du fichier autonome tant qu'ils n'ont pas de version fine.
+  `ecrire(…, externes=…)` désigne les cartes par leur chemin au lieu de les embarquer ; `ecrire_site` écrit `robots/<robot>.glb`,
+  `organes/<organe>.glb`, `organes/<organe>_interieur.glb`, `<modèle>_normales.webp`, `<modèle>_occlusion.webp` et
+  `sommaire.json`, ne réécrit que les fichiers dont le contenu change et retire ceux que le sommaire ne liste plus.
+- `cuisson.py` : famille `organe_site` (texel 0,06 mm, atlas jusqu'à 4096 px, au lieu de 0,12 mm et 2048 px).
+- `faire_organes_blender.py` + `blender/reducteur_harmonique.py` : finesse (`--finesse`, `--site`), voir `docs/INTERIEURS.md`.
+- Budget du site, gardé par `test_atelier_glb.py` (`SiteGlb`) : aucun fichier au-delà de 25 Mo, modèles en tout sous 60 Mo, niveau
+  « atelier » et décor sous 40 Mo ; le test vérifie aussi que chaque groupe du fichier autonome est dans un seul fichier du site, au
+  bon niveau, et que le réducteur harmonique y est plus fin. `construire.py --site` refuse un fichier de plus de 50 Mo.
+- Poids (2026-12-09) : `glb_site/` 33,0 Mo en 24 fichiers (le plus gros : `organes/hd.glb`, 4,8 Mo), dont 22,3 Mo au niveau
+  « atelier » et 10,6 Mo au niveau « interieur » ; `dist/` 46,5 Mo (`index.html` 2,95 Mo, décor 10,6 Mo). Le site lit 36 Mo avant la
+  première image, le fichier autonome en pèse 49,5. Réducteur harmonique : 6,5 Mo de géométrie au lieu de 2,75 ; robots identiques
+  au fichier autonome (mêmes maillages, mêmes cartes cuites).
+- Versionnement : `glb_site/` est versionné comme `glb_atelier/` (l'intégration continue ne lance pas Blender) ; un modèle refait ne
+  réécrit que ses fichiers. `dist/` est construit, pas versionné.
+- Intégration continue : `verifier.py --logiciel` vérifie les deux livraisons, `dist/` part sur GitHub Pages, le fichier autonome
+  reste en artefact (`atelier_autonome`).

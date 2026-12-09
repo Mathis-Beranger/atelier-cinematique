@@ -1,0 +1,180 @@
+{
+ "format": "atelier-site/1",
+ "note": "écrit par outils/modeles/faire_atelier_glb.py --qualite site ; lu par outils/construire.py --site",
+ "fichiers": [
+  {
+   "chemin": "robots/r6_normales.webp",
+   "niveau": "atelier",
+   "genre": "image"
+  },
+  {
+   "chemin": "robots/r6_occlusion.webp",
+   "niveau": "atelier",
+   "genre": "image"
+  },
+  {
+   "chemin": "robots/r6.glb",
+   "niveau": "atelier",
+   "genre": "glb",
+   "groupes": [
+    "r6/seg0",
+    "r6/seg1",
+    "r6/seg2",
+    "r6/seg3",
+    "r6/seg4",
+    "r6/seg5",
+    "r6/seg6"
+   ]
+  },
+  {
+   "chemin": "robots/scara_normales.webp",
+   "niveau": "atelier",
+   "genre": "image"
+  },
+  {
+   "chemin": "robots/scara_occlusion.webp",
+   "niveau": "atelier",
+   "genre": "image"
+  },
+  {
+   "chemin": "robots/scara.glb",
+   "niveau": "atelier",
+   "genre": "glb",
+   "groupes": [
+    "scara/seg0",
+    "scara/seg1",
+    "scara/seg2",
+    "scara/seg4"
+   ]
+  },
+  {
+   "chemin": "robots/r3_normales.webp",
+   "niveau": "atelier",
+   "genre": "image"
+  },
+  {
+   "chemin": "robots/r3_occlusion.webp",
+   "niveau": "atelier",
+   "genre": "image"
+  },
+  {
+   "chemin": "robots/r3.glb",
+   "niveau": "atelier",
+   "genre": "glb",
+   "groupes": [
+    "r3/seg0",
+    "r3/seg1",
+    "r3/seg2",
+    "r3/seg3"
+   ]
+  },
+  {
+   "chemin": "organes/servo_normales.webp",
+   "niveau": "atelier",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/servo_occlusion.webp",
+   "niveau": "atelier",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/servo.glb",
+   "niveau": "atelier",
+   "genre": "glb",
+   "groupes": [
+    "servo/tourne",
+    "servo/fixe",
+    "servo/bornier"
+   ]
+  },
+  {
+   "chemin": "organes/hd_normales.webp",
+   "niveau": "atelier",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/hd_occlusion.webp",
+   "niveau": "atelier",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/hd.glb",
+   "niveau": "atelier",
+   "genre": "glb",
+   "groupes": [
+    "hd/fixe",
+    "hd/tourne"
+   ]
+  },
+  {
+   "chemin": "organes/rv_normales.webp",
+   "niveau": "atelier",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/rv_occlusion.webp",
+   "niveau": "atelier",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/rv.glb",
+   "niveau": "atelier",
+   "genre": "glb",
+   "groupes": [
+    "rv/fixe"
+   ]
+  },
+  {
+   "chemin": "organes/servo_interieur.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "servo/detail_tourne",
+    "servo/detail"
+   ]
+  },
+  {
+   "chemin": "organes/hd_interieur.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "hd/detail",
+    "hd/detail_tourne"
+   ]
+  },
+  {
+   "chemin": "organes/rv_interieur.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "rv/detail"
+   ]
+  },
+  {
+   "chemin": "organes/vis_normales.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/vis_occlusion.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/vis.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "vis/vis",
+    "vis/detail_vis",
+    "vis/cannelure",
+    "vis/detail_cannelure",
+    "vis/fixe",
+    "vis/detail",
+    "vis/mot3",
+    "vis/mot4"
+   ]
+  }
+ ]
+}

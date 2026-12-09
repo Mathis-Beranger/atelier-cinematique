@@ -1,6 +1,7 @@
-"""Contenu du GLB embarqué (glb_atelier/atelier_modeles.glb) : visserie, plaques, cotes des segments, taille.
+"""Contenu du GLB embarqué (glb_atelier/atelier_modeles.glb) : visserie, plaques, cotes des segments, taille. Site (glb_site/) :
+budget, sommaire, niveaux de chargement, cartes à part, organes plus fins que dans le fichier autonome.
 
-À relancer après outils/modeles/faire_atelier_glb.py.
+À relancer après outils/modeles/faire_atelier_glb.py (et --qualite site).
 """
 import os, sys, unittest
 import numpy as np
@@ -66,6 +67,84 @@ class AtelierGlb(unittest.TestCase):
 
     def test_taille(self):
         self.assertLess(os.path.getsize(GLB), 24.5e6)       # cartes cuites ≈ 5,6 Mo + coordonnées : HTML ≈ 48 Mo, plafond 50 Mo
+
+
+# ---------- Site (faire_atelier_glb.py --qualite site → glb_site/, lu par construire.py --site) ----------
+SITE = os.path.join(RACINE, 'glb_site')
+DECOR = os.path.join(RACINE, 'glb_decor', 'decor.bin')
+SITE_FICHIER_MAX = 25e6          # un fichier du site (GitHub avertit à 50 Mo, refuse à 100 Mo)
+SITE_MODELES_MAX = 60e6          # tous les modèles du site (glb_site/, versionné) ; le décor (10,6 Mo) en plus
+SITE_DEPART_MAX = 40e6           # niveau « atelier » + décor : ce que le site lit avant d'être utilisable
+
+
+def racines(j):
+    return {j['nodes'][i]['name']: j['nodes'][i] for i in j['scenes'][0]['nodes']}
+
+
+def triangles(j, nom):
+    r = racines(j)[nom]
+    return sum(j['accessors'][p['indices']]['count'] // 3 for c in r['children'] for p in j['meshes'][j['nodes'][c]['mesh']]['primitives'])
+
+
+@unittest.skipUnless(os.path.isfile(os.path.join(SITE, 'sommaire.json')), 'glb_site/ absent : faire_atelier_glb.py --qualite site')
+class SiteGlb(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import json
+        with open(os.path.join(SITE, 'sommaire.json'), encoding='utf-8') as f:
+            cls.S = json.load(f)
+        cls.F = cls.S['fichiers']
+        cls.taille = {f['chemin']: os.path.getsize(os.path.join(SITE, *f['chemin'].split('/'))) for f in cls.F}
+        cls.glb = {f['chemin']: charger(os.path.join(SITE, *f['chemin'].split('/'))) for f in cls.F if f['genre'] == 'glb'}
+
+    def test_budget(self):
+        for c, t in self.taille.items():
+            self.assertLess(t, SITE_FICHIER_MAX, c)
+        self.assertLess(sum(self.taille.values()), SITE_MODELES_MAX)
+        depart = sum(t for f in self.F for c, t in [(f['chemin'], self.taille[f['chemin']])] if f['niveau'] == 'atelier')
+        self.assertLess(depart + os.path.getsize(DECOR), SITE_DEPART_MAX)
+
+    def test_listes_presents_et_seuls(self):
+        sur_disque = {os.path.relpath(os.path.join(r, f), SITE).replace(os.sep, '/') for r, _, fs in os.walk(SITE) for f in fs}
+        self.assertEqual(sur_disque - {'sommaire.json'}, set(self.taille))
+        self.assertTrue(all(f['niveau'] in ('atelier', 'interieur') and f['genre'] in ('glb', 'image') for f in self.F))
+
+    def test_memes_modeles_et_groupes_que_le_fichier_autonome(self):
+        j, _ = charger(GLB)
+        autonome = sorted(f'{m}/{j["nodes"][c]["name"]}' for m, r in racines(j).items() for c in r['children'])
+        site = sorted(g for f in self.F if f['genre'] == 'glb' for g in f['groupes'])
+        self.assertEqual(site, autonome)                            # chaque groupe une seule fois, aucun ne manque
+        for c, (js, _) in self.glb.items():                          # le sommaire dit vrai
+            f = next(f for f in self.F if f['chemin'] == c)
+            self.assertEqual(sorted(f'{m}/{js["nodes"][k]["name"]}' for m, r in racines(js).items() for k in r['children']), sorted(f['groupes']))
+
+    def test_niveaux(self):
+        niv = {g: f['niveau'] for f in self.F if f['genre'] == 'glb' for g in f['groupes']}
+        for g, n in niv.items():
+            m, grp = g.split('/')
+            attendu = 'interieur' if m == 'vis' or grp.startswith('detail') else 'atelier'
+            self.assertEqual(n, attendu, g)
+        for m in ('servo/fixe', 'hd/fixe', 'rv/fixe', 'r6/seg0', 'scara/seg0', 'r3/seg0'):
+            self.assertEqual(niv[m], 'atelier', m)
+
+    def test_cartes_a_part_et_au_niveau_de_leur_premier_lecteur(self):
+        images = {f['chemin']: f['niveau'] for f in self.F if f['genre'] == 'image'}
+        for c, (js, _) in self.glb.items():
+            dossier, niveau = c.rsplit('/', 1)[0], next(f['niveau'] for f in self.F if f['chemin'] == c)
+            for im in js.get('images', []):
+                self.assertNotIn('bufferView', im, c)
+                self.assertIn(dossier + '/' + im['uri'], images, c)
+                self.assertLessEqual(('atelier', 'interieur').index(images[dossier + '/' + im['uri']]), ('atelier', 'interieur').index(niveau), c)
+
+    def test_organes_plus_fins_robots_identiques(self):
+        j, _ = charger(GLB)
+        par_modele = {}
+        for c, (js, _) in self.glb.items():
+            for m in racines(js):
+                par_modele[m] = par_modele.get(m, 0) + triangles(js, m)
+        for r in ('r6', 'scara', 'r3'):
+            self.assertEqual(par_modele[r], triangles(j, r), r)
+        self.assertGreater(par_modele['hd'], 1.5 * triangles(j, 'hd'))     # réducteur harmonique : finesse 2 (faire_organes_blender.py --site)
 
 
 if __name__ == '__main__':

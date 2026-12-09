@@ -29,7 +29,16 @@ Réalisme (2026-12-07) :
     de normales qui arrondit les arêtes vives et une carte de masques (occlusion fine, arêtes saillantes, creux) ; l'atelier en tire
     l'usure des arêtes et la poussière des creux. Sans Blender, le GLB sort sans ces cartes.
 
-Usage : outils/.venv/Scripts/python.exe outils/modeles/faire_atelier_glb.py      (≈ 1 min ; 5 à 10 min la première fois : cuisson)
+Deux qualités (2026-12-09), mêmes modèles, mêmes cotes :
+  - « autonome » (par défaut) : glb_atelier/atelier_modeles.glb, un seul GLB embarqué en base64 dans atelier_autonome.html ; budget
+    serré (le fichier autonome reste sous 50 Mo) ;
+  - « site » (--qualite site) : glb_site/, un GLB par modèle et par niveau (robots/<robot>.glb ; organes/<organe>.glb pour ce que
+    l'atelier montre, organes/<organe>_interieur.glb pour ce que seuls l'écorché et l'inspecteur montrent), les cartes cuites à part
+    en WebP (partagées par les deux fichiers d'un organe), et glb_site/sommaire.json, que lit outils/construire.py --site. Organes
+    plus fins (glb/interieurs/proceduraux_site/ s'il existe : faire_organes_blender.py --site, puis realiser_glb.py), atlas cuits
+    plus fins (cuisson.py, familles « *_site »). Les robots y sont ceux du fichier autonome.
+
+Usage : outils/.venv/Scripts/python.exe outils/modeles/faire_atelier_glb.py [--qualite site]     (≈ 1 min ; 5 à 10 min la première fois : cuisson)
 """
 import base64, json, os, sys
 import numpy as np
@@ -42,6 +51,28 @@ from cuisson import cuire
 ICI = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))           # racine du projet
 SRC = os.path.join(ICI, 'glb_realiste')
 OUT = os.path.join(ICI, 'glb_atelier')
+OUT_SITE = os.path.join(ICI, 'glb_site')
+
+# Réglages par qualité. organes : dossiers des organes, du préféré au repli (sous glb_realiste/ pour les GLB, glb/ pour les rôles) ;
+# ao_organes : {organe: (portée de l'occlusion des sommets, Lmin du raffinement)} ; cuisson : familles de cuisson.REGLAGES.
+QUALITES = {
+    'autonome': dict(organes=('interieurs/proceduraux',), ao_organes={'servo': (16, 4), 'hd': (9, 12), 'rv': (14, 4), 'vis': (12, 4)},
+                     cuisson={'robot': 'robot', 'organe': 'organe'}),
+    'site': dict(organes=('interieurs/proceduraux_site', 'interieurs/proceduraux'),
+                 ao_organes={'servo': (16, 4), 'hd': (9, 6), 'rv': (14, 4), 'vis': (12, 4)},
+                 cuisson={'robot': 'robot', 'organe': 'organe_site'}),
+}
+QUALITE = QUALITES['autonome']
+ROBOTS = ('r6', 'scara', 'r3')
+
+
+def niveau_site(modele, groupe):
+    """Niveau de chargement du site : « atelier » (lu avant la première image : robots, et organes visibles du 2R et du Delta) ou
+    « interieur » (lu à la première ouverture de l'écorché ou de l'inspecteur : la vis du SCARA, que l'écorché seul montre, et les
+    pièces de détail des organes)."""
+    if modele in ROBOTS:
+        return 'atelier'
+    return 'interieur' if modele == 'vis' or groupe.startswith('detail') else 'atelier'
 
 
 def mat_noeud(n):
@@ -225,7 +256,7 @@ def organe(cle):
     « detail » (fixes) et « detail_<mobile> » (qui tournent avec le groupe mobile) : l'atelier ne les charge pas, l'inspecteur si.
     Chaque prim porte le nom de sa pièce ({'piece': nom}) : l'écriture en garde les bornes (extras « pieces » de la primitive)."""
     f, mobiles, carter, retire, apart = ORGANES[cle]
-    src = lire(os.path.join(SRC, 'interieurs/proceduraux', f))
+    src = lire(source_organe(f))
     out = {}
     for nom, d in src.items():
         if nom in ABSENTES.get(cle, ()):
@@ -242,9 +273,19 @@ def organe(cle):
     return out
 
 
+def source_organe(f, racine=SRC):
+    """Le GLB d'un organe dans la qualité choisie : le premier dossier de QUALITE['organes'] qui l'a (le site retombe sur les organes
+    du fichier autonome tant qu'ils n'ont pas de version plus fine)."""
+    for d in QUALITE['organes']:
+        p = os.path.join(racine, *d.split('/'), f)
+        if os.path.exists(p):
+            return p
+    return os.path.join(racine, *QUALITE['organes'][-1].split('/'), f)
+
+
 def roles_organe(cle):
     """{pièce: rôle} et {groupe: rôle} écrits par interieurs_proceduraux.py (fiches de l'inspecteur)."""
-    j = os.path.join(ICI, 'glb', 'interieurs', 'proceduraux', ORGANES[cle][0].replace('_entier.glb', '.json'))       # écrit à côté des GLB d'origine (pas dans glb_realiste)
+    j = source_organe(ORGANES[cle][0].replace('_entier.glb', '.json'), os.path.join(ICI, 'glb'))       # écrit à côté des GLB d'origine (pas dans glb_realiste)
     if not os.path.exists(j):
         return {}
     d = json.load(open(j, encoding='utf-8'))
@@ -493,9 +534,10 @@ def lettrage(groupes, seg, cote, x0, x1, z0, z1, peinture=('jaune_fanuc',), nom=
 
 
 # ----- écriture -----
-def ecrire(modeles, chemin, cartes=None):
+def ecrire(modeles, chemin, cartes=None, externes=None):
     """cartes : {modèle: {'normales': WebP, 'occlusion': WebP}} (cuisson.py) ; les matières des prims cuites (clé « _cuisson ») les
-    reçoivent en normalTexture (arêtes arrondies, pente x / z et y / z) et occlusionTexture (occlusion fine, niveaux de gris)."""
+    reçoivent en normalTexture (arêtes arrondies, pente x / z et y / z) et occlusionTexture (occlusion fine, niveaux de gris).
+    externes : {modèle: {carte: uri}} : ces images ne sont pas dans le GLB, il les désigne par leur chemin relatif (site)."""
     j = {'asset': {'version': '2.0', 'generator': 'faire_atelier_glb.py'},
          'extensionsUsed': ['KHR_mesh_quantization', 'KHR_materials_clearcoat'] + (['EXT_texture_webp'] if cartes else []),
          'extensionsRequired': ['KHR_mesh_quantization'], 'scenes': [{'nodes': []}], 'scene': 0, 'nodes': [], 'meshes': [], 'materials': []}
@@ -504,7 +546,10 @@ def ecrire(modeles, chemin, cartes=None):
 
     def texture(modele, carte):
         if (modele, carte) not in tex:
-            j.setdefault('images', []).append({'bufferView': E.ajouter_octets(cartes[modele][carte]), 'mimeType': 'image/webp'})
+            if externes and modele in externes:
+                j.setdefault('images', []).append({'uri': externes[modele][carte], 'mimeType': 'image/webp'})
+            else:
+                j.setdefault('images', []).append({'bufferView': E.ajouter_octets(cartes[modele][carte]), 'mimeType': 'image/webp'})
             j.setdefault('textures', []).append({'extensions': {'EXT_texture_webp': {'source': len(j['images']) - 1}}})
             tex[(modele, carte)] = len(j['textures']) - 1
         return tex[(modele, carte)]
@@ -581,7 +626,10 @@ def ecrire(modeles, chemin, cartes=None):
     return stats
 
 
-def principal():
+def principal(qualite='autonome'):
+    global QUALITE
+    QUALITE, site = QUALITES[qualite], qualite == 'site'
+    print(f'qualité « {qualite} »')
     os.makedirs(OUT, exist_ok=True)
     sg = lambda d: {f'seg{k}': v for k, v in sorted(d.items())}
     # Occlusion calculée sur tout le robot à q = 0 (les segments voisins comptent), avec le sol ou la platine sous l'embase.
@@ -617,14 +665,16 @@ def principal():
         marquage(r6, 'seg1', (-14, -400, 280), (0, 1, 0), (0, 0, 1), 34, 30, '@danger', '#ffffff')
         marquage(r3, 'seg0', (-45, -400, 52), (0, 1, 0), (0, 0, 1), 22, 11, '@plaque:r3', '#ffffff', decol=0.35)
         marquage(r3, 'seg0', (-45, -400, 80), (0, 1, 0), (0, 0, 1), 20, 18, '@danger', '#ffffff')
-    # le réducteur harmonique, modélisé dans Blender, est déjà fin : ses arêtes ne sont recoupées qu'au-delà de 12 mm
-    organes = [(k, avec_occlusion(organe(k), {'servo': 16, 'hd': 9, 'rv': 14, 'vis': 12}[k], places=PIVOTS.get(k), Lmin={'hd': 12}.get(k, 4),
+    # occlusion des sommets des organes : portée et longueur d'arête au-delà de laquelle on recoupe (QUALITES) ; le réducteur harmonique,
+    # modélisé dans Blender, est déjà fin : dans le fichier autonome, ses arêtes ne sont recoupées qu'au-delà de 12 mm
+    organes = [(k, avec_occlusion(organe(k), QUALITE['ao_organes'][k][0], places=PIVOTS.get(k), Lmin=QUALITE['ao_organes'][k][1],
                                   seuil=0.15)) for k in ORGANES]
     # Cartes de détail cuites dans Blender (cuisson.py) : arêtes arrondies et occlusion fine. L'occlusion des sommets, pas encore
     # relevée pour les organes, y sert de visibilité (les faces cachées prennent moins de place dans l'atlas).
     cartes = {}
-    a_cuire = [('r6', r6, 'robot', P6, 0.0), ('scara', scara, 'robot', PS, (216.0, -150, 55, -62, 62)), ('r3', r3, 'robot', P3, 0.0)]
-    a_cuire += [(k, g, 'organe', PIVOTS.get(k), None) for k, g in organes]
+    fr, fo = QUALITE['cuisson']['robot'], QUALITE['cuisson']['organe']
+    a_cuire = [('r6', r6, fr, P6, 0.0), ('scara', scara, fr, PS, (216.0, -150, 55, -62, 62)), ('r3', r3, fr, P3, 0.0)]
+    a_cuire += [(k, g, fo, PIVOTS.get(k), None) for k, g in organes]
     cuits = {}
     for nom, groupes, famille, places, sol in a_cuire:
         cuits[nom], c = cuire(nom, groupes, famille, places=places, sol=sol)
@@ -635,11 +685,14 @@ def principal():
             for p in prims:
                 if len(p) > 4 and 'ao' in p[4]:
                     p[4]['ao'] = AO_ORGANE + (1 - AO_ORGANE) * p[4]['ao']
-    modeles = [(k, cuits[k]) for k in ('r6', 'scara', 'r3')] + [(k, cuits[k]) for k, _ in organes]
-    chemin = os.path.join(OUT, 'atelier_modeles.glb')
-    stats = ecrire(modeles, chemin, cartes)
+    modeles = [(k, cuits[k]) for k in ROBOTS] + [(k, cuits[k]) for k, _ in organes]
     for k, c in cartes.items():
         print(f'  cartes {k:6s} : normales {len(c["normales"]) / 1e6:.2f} Mo, occlusion {len(c["occlusion"]) / 1e6:.2f} Mo')
+    if site:
+        ecrire_site(modeles, cartes)
+        return
+    chemin = os.path.join(OUT, 'atelier_modeles.glb')
+    stats = ecrire(modeles, chemin, cartes)
     brut = open(chemin, 'rb').read()
     open(chemin.replace('.glb', '.b64.txt'), 'w', encoding='ascii').write(base64.b64encode(brut).decode('ascii'))
     for k, v in stats.items():
@@ -647,5 +700,58 @@ def principal():
     print(f'{chemin} : {len(brut) / 1e6:.2f} Mo ({len(brut) * 4 / 3 / 1e6:.2f} Mo en base64)')
 
 
+def ecrire_site(modeles, cartes, dossier=OUT_SITE):
+    """glb_site/ : par modèle, un GLB par niveau (niveau_site) et ses deux cartes en WebP à part ; sommaire.json pour construire.py.
+    Chaque fichier n'est réécrit que si son contenu change (un modèle refait ne touche pas aux autres) ; les fichiers que le
+    sommaire ne liste plus sont retirés."""
+    os.makedirs(dossier, exist_ok=True)
+    fichiers, ecrits = [], []
+
+    def poser(chemin, octets):
+        p = os.path.join(dossier, *chemin.split('/'))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        if not (os.path.exists(p) and open(p, 'rb').read() == octets):
+            open(p, 'wb').write(octets); ecrits.append(chemin)
+
+    for k, groupes in modeles:
+        sous = 'robots' if k in ROBOTS else 'organes'
+        par_niveau = {}
+        for g, prims in groupes.items():
+            par_niveau.setdefault(niveau_site(k, g), {})[g] = prims
+        ordre = [n for n in ('atelier', 'interieur') if n in par_niveau]
+        externes = None
+        if k in cartes:
+            externes = {k: {c: f'{k}_{c}.webp' for c in ('normales', 'occlusion')}}
+            for c in ('normales', 'occlusion'):
+                poser(f'{sous}/{k}_{c}.webp', cartes[k][c])
+                fichiers.append({'chemin': f'{sous}/{k}_{c}.webp', 'niveau': ordre[0], 'genre': 'image'})
+        for n in ordre:
+            nom = f'{sous}/{k}.glb' if n == ordre[0] else f'{sous}/{k}_{n}.glb'
+            tmp = os.path.join(dossier, '_tmp.glb')
+            ecrire([(k, par_niveau[n])], tmp, cartes, externes)
+            octets = open(tmp, 'rb').read(); os.remove(tmp)
+            poser(nom, octets)
+            fichiers.append({'chemin': nom, 'niveau': n, 'genre': 'glb', 'groupes': [f'{k}/{g}' for g in par_niveau[n]]})
+    fichiers.sort(key=lambda f: ('atelier', 'interieur').index(f['niveau']))                    # tri stable : l'ordre des modèles reste
+    voulus = {os.path.normcase(os.path.join(dossier, *f['chemin'].split('/'))) for f in fichiers}
+    for r, _, fs in os.walk(dossier):
+        for f in fs:
+            p = os.path.join(r, f)
+            if f != 'sommaire.json' and os.path.normcase(p) not in voulus:
+                os.remove(p); print('  retiré :', os.path.relpath(p, dossier))
+    S = {'format': 'atelier-site/1', 'note': 'écrit par outils/modeles/faire_atelier_glb.py --qualite site ; lu par outils/construire.py --site',
+         'fichiers': fichiers}
+    poser('sommaire.json', (json.dumps(S, ensure_ascii=False, indent=1) + '\n').encode('utf-8'))
+    total = 0
+    for f in fichiers:
+        t = os.path.getsize(os.path.join(dossier, *f['chemin'].split('/'))); total += t
+        print(f'  {f["chemin"]:34s} {f["niveau"]:9s} {t / 1e6:6.2f} Mo')
+    print(f'{dossier} : {len(fichiers)} fichiers, {total / 1e6:.2f} Mo ; réécrits : {", ".join(ecrits) or "aucun"}')
+
+
 if __name__ == '__main__':
-    principal()
+    a = sys.argv[1:]
+    q = a[a.index('--qualite') + 1] if '--qualite' in a else 'autonome'
+    if q not in QUALITES:
+        raise SystemExit(f'qualité inconnue : {q} (autonome ou site)')
+    principal(q)

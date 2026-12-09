@@ -35,6 +35,8 @@ COMMUN = dict(angle=66, marge_ilots=0.003, marge_px=8, ech_biseau=16, ech_ao=16,
 REGLAGES = {
     'robot': dict(COMMUN, texel=0.55, res_max=2048, rayon_normales=1.1, portee_ao=15.0, par_piece=False),
     'organe': dict(COMMUN, texel=0.12, res_max=2048, rayon_normales=0.3, portee_ao=3.0, par_piece=True),
+    # qualité « site » (faire_atelier_glb.py --qualite site) : atlas deux fois plus fin, pour les gros plans de l'inspecteur
+    'organe_site': dict(COMMUN, texel=0.06, res_max=4096, rayon_normales=0.3, portee_ao=3.0, par_piece=True),
 }
 
 
