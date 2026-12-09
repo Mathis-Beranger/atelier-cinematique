@@ -1,0 +1,238 @@
+{
+ "format": "fiche-composant/1",
+ "identite": {
+  "cle": "ru66",
+  "nom": "roulement_rouleaux_croises_thk_ru66",
+  "titre": "Roulement à rouleaux croisés THK RU66UU",
+  "fabricant": "THK",
+  "reference": "RU66UUCC0",
+  "type": "roulement à rouleaux croisés, bagues intérieure et extérieure monobloc avec trous de fixation, joints des deux côtés",
+  "demande": "Modéliser un roulement à rouleaux croisés THK de la série RU (palier de sortie d'une articulation de robot)."
+ },
+ "sources": [
+  {"id": "T1", "titre": "Cross-Roller Ring, General Catalog 515-1E, Model RU (Integrated Inner/Outer Ring Type), p. A18-22 et A18-23",
+   "editeur": "THK", "nature": "fabricant", "url": "https://tech.thk.com/en/products/pdf/en_a18_022.pdf", "consulte": "2026-12-09"},
+  {"id": "T2", "titre": "Cross-Roller Ring, General Catalog 515-1E, Features of the Cross-Roller Ring, p. A18-2 et A18-3",
+   "editeur": "THK", "nature": "fabricant", "url": "https://tech.thk.com/en/products/pdf/en_a18_002.pdf", "consulte": "2026-12-09"},
+  {"id": "T3", "titre": "Cross-Roller Ring, General Catalog 515-1E, Types of Cross-Roller Ring, p. A18-5",
+   "editeur": "THK", "nature": "fabricant", "url": "https://tech.thk.com/en/products/pdf/en_a18_005.pdf", "consulte": "2026-12-09"},
+  {"id": "A1", "titre": "How to Calculate Dynamic and Static Load Ratings (Power Transmission Engineering, février 2015), équation (3), d'après ISO 76:2006",
+   "editeur": "N. Parker", "nature": "article", "url": "https://ik.imagekit.io/agmamedia/issues/0215/loadratings.pdf", "consulte": "2026-12-09"}
+ ],
+ "cotes": {
+  "d":    {"valeur": 35,   "unite": "mm", "source": "T1", "ou": "p. A18-22, tableau, ligne RU 66, colonne d (diamètre intérieur)"},
+  "D":    {"valeur": 95,   "unite": "mm", "source": "T1", "ou": "p. A18-22, ligne RU 66, colonne D (diamètre extérieur)"},
+  "dp":   {"valeur": 66,   "unite": "mm", "source": "T1", "ou": "p. A18-22, ligne RU 66, colonne dp (diamètre du cercle primitif des rouleaux)"},
+  "B":    {"valeur": 15,   "unite": "mm", "source": "T1", "ou": "p. A18-22, ligne RU 66, colonne B (largeur des deux bagues)"},
+  "d1":   {"valeur": 3.1,  "unite": "mm", "source": "T1", "ou": "p. A18-22, ligne RU 66, colonne d1 ; figure : « 2-ød1 lubrication hole », radial, à mi-largeur de la bague extérieure"},
+  "rmin": {"valeur": 0.6,  "unite": "mm", "source": "T1", "ou": "p. A18-22, ligne RU 66, colonne r min (arrondi des arêtes des bagues, figure)"},
+  "ds":   {"valeur": 59,   "unite": "mm", "source": "T1", "ou": "p. A18-22, ligne RU 66, colonne ds max (épaulement côté arbre)"},
+  "Dh":   {"valeur": 74,   "unite": "mm", "source": "T1", "ou": "p. A18-22, ligne RU 66, colonne Dh min (épaulement côté logement)"},
+  "C":    {"valeur": 17.5, "unite": "kN", "source": "T1", "ou": "p. A18-22, ligne RU 66, colonne C (charge dynamique de base, radiale)"},
+  "C0":   {"valeur": 22.3, "unite": "kN", "source": "T1", "ou": "p. A18-22, ligne RU 66, colonne C0 (charge statique de base, radiale)"},
+  "masse": {"valeur": 0.62, "unite": "kg", "source": "T1", "ou": "p. A18-22, ligne RU 66, colonne Mass"},
+  "PCD1": {"valeur": 45,   "unite": "mm", "source": "T1", "ou": "p. A18-23, Mounting hole related, Inner ring, PCD1 (ligne RU 66)"},
+  "n1":   {"valeur": 8,    "unite": "-",  "source": "T1", "ou": "p. A18-23, Inner ring, « 8-M4 through »"},
+  "M1":   {"valeur": 4,    "unite": "mm", "source": "T1", "ou": "p. A18-23, Inner ring, « 8-M4 through » (taraudages débouchants)"},
+  "PCD2": {"valeur": 83,   "unite": "mm", "source": "T1", "ou": "p. A18-23, Outer ring, PCD2 (ligne RU 66)"},
+  "n2":   {"valeur": 8,    "unite": "-",  "source": "T1", "ou": "p. A18-23, Outer ring, « 8-ø4.5 drilled through, ø8 counterbore depth 4.4 »"},
+  "d2":   {"valeur": 4.5,  "unite": "mm", "source": "T1", "ou": "p. A18-23, Outer ring, ø4.5 drilled through"},
+  "D2":   {"valeur": 8,    "unite": "mm", "source": "T1", "ou": "p. A18-23, Outer ring, ø8 counterbore"},
+  "h2":   {"valeur": 4.4,  "unite": "mm", "source": "T1", "ou": "p. A18-23, Outer ring, counterbore depth 4.4"},
+  "angle_v": {"valeur": 90, "unite": "deg", "source": "T2", "ou": "p. A18-2, Structure and Features : rouleaux cylindriques dans une gorge en V à 90°, chacun perpendiculaire à son voisin, séparés par une cale (spacer retainer)"},
+
+  "rc":   {"expr": "dp / 2", "unite": "mm", "source": "T1", "ou": "rayon du cercle primitif dp / 2"},
+  "zc":   {"expr": "B / 2", "unite": "mm", "deduite": "rouleaux à mi-largeur : coupes symétriques des figures A18-22 et A18-23 (faces des deux bagues affleurantes, largeur B commune)"},
+  "Dw":   {"valeur": 5, "unite": "mm", "deduite": "diamètre des rouleaux, non publié : l'enveloppe des rouleaux (diagonale Dw √2 de la gorge) tient entre les épaulements ds et Dh (dp − Dw √2 = 58,9 contre ds = 59 ; dp + Dw √2 = 73,1 contre Dh = 74), et C0 recalculé par l'équation (3) de A1 avec Dw = 5 retrouve la valeur du catalogue à 4 % près (voir « coherence »)"},
+  "Lw":   {"valeur": 4.9, "unite": "mm", "deduite": "longueur des rouleaux un peu inférieure à leur diamètre : les bouts ne frottent pas sur les flancs de la piste qu'ils regardent (rouleaux croisés dans une gorge carrée)"},
+  "ch_r": {"valeur": 0.3, "unite": "mm", "deduite": "chanfrein des bouts des rouleaux, ordre de grandeur des rouleaux de 5 mm ; il fixe la longueur utile Lwe de l'équation (3) de A1"},
+  "Z":    {"valeur": 34, "unite": "-", "deduite": "nombre de rouleaux non publié : rouleaux et cales alternent sur le cercle primitif (A18-2), π dp / (Dw + cale de 1,1 mm) = 34 ; nombre pair (orientations alternées) ; C0 recalculé avec Z = 34 à 4 % du catalogue"},
+  "a_rouleau": {"expr": "angle_v / 2", "unite": "deg", "deduite": "axes des rouleaux à ±45° du plan de la bague : bissectrice de la gorge en V à 90° (A18-2)"},
+  "hv":   {"expr": "Dw / sqrt(2)", "unite": "mm", "deduite": "demi-diagonale de la gorge en V à 90° qui loge un rouleau de diamètre Dw (flancs à Dw / 2 de son axe)"},
+  "g":    {"valeur": 0.5, "unite": "mm", "deduite": "demi-interstice radial entre les deux bagues, de la gorge aux faces : la séparation tombe sur le cercle primitif (gorge en V partagée entre les bagues), loin des épaulements ds et Dh"},
+  "c_ar": {"valeur": 0.3, "unite": "mm", "deduite": "petit chanfrein des arêtes de l'interstice (casse-arête), non coté"},
+  "w_j":  {"valeur": 1.6, "unite": "mm", "deduite": "largeur radiale du logement du joint (modèle RU…UU, joints des deux côtés, figure A18-23) : tient entre l'interstice et Dh / 2"},
+  "p_j":  {"valeur": 1.2, "unite": "mm", "deduite": "profondeur du logement du joint depuis la face (joint mince, figure A18-23)"},
+  "e_j":  {"valeur": 0.15, "unite": "mm", "deduite": "retrait du joint sous la face de la bague (il ne touche pas la pièce serrée)"},
+  "l_j":  {"valeur": 0.3, "unite": "mm", "deduite": "chanfrein et hauteur de la lèvre du joint qui frotte sur la bague intérieure"},
+  "t_s":  {"valeur": 0.8, "unite": "mm", "deduite": "épaisseur des cales (spacer retainers, A18-2) : jeu tangentiel entre rouleaux voisins au cercle primitif dp sin(π / Z) − Dw = 1,09 mm"},
+  "m_s":  {"valeur": 0.5, "unite": "mm", "deduite": "retrait des cales par rapport à la gorge (elles ne portent pas sur les pistes)"},
+  "c_lub": {"valeur": 0.3, "unite": "mm", "deduite": "chanfrein d'entrée du trou de graissage, non coté"},
+  "a_int": {"valeur": 0, "unite": "deg", "deduite": "angle de départ des trous de la bague intérieure (repère du modèle)"},
+  "a_ext": {"expr": "180 / n2", "unite": "deg", "deduite": "trous de la bague extérieure décalés d'un demi-pas de ceux de la bague intérieure, comme sur la vue du modèle RU de la p. A18-5"},
+  "a_lub": {"valeur": 0, "unite": "deg", "deduite": "trous de graissage entre deux lamages de la bague extérieure (angle non coté)"},
+  "Lwe":  {"expr": "Lw - 2 * ch_r", "unite": "mm", "deduite": "longueur utile du rouleau (Lwe de A1) : longueur moins les deux chanfreins"},
+  "C0_eq3": {"expr": "44 * (1 - Dw * cos(radians(a_rouleau)) / dp) * Z * Lwe * Dw * cos(radians(a_rouleau)) / 1000", "unite": "kN",
+             "deduite": "charge statique de base recalculée par l'équation (3) de A1 (ISO 76) : C0r = 44 (1 − Dwe cos α / Dpw) i Z Lwe Dwe cos α, i = 1 rangée, α = 45°"},
+  "jeu_t": {"expr": "dp * sin(pi / Z) - Dw", "unite": "mm", "deduite": "jeu tangentiel entre deux rouleaux voisins, au cercle primitif"},
+  "rho_acier": {"valeur": 7.85, "unite": "g/cm³", "deduite": "masse volumique d'un acier à roulement (bagues et rouleaux), sert seulement au contrôle de la masse"},
+  "rho_pa": {"valeur": 1.14, "unite": "g/cm³", "deduite": "masse volumique d'un polyamide (cales), contrôle de la masse seulement"},
+  "rho_nbr": {"valeur": 1.2, "unite": "g/cm³", "deduite": "masse volumique d'un caoutchouc nitrile (joints), contrôle de la masse seulement"}
+ },
+ "coherence": [
+  {"titre": "C0 recalculé (A1, éq. 3) contre C0 du catalogue (T1)", "a": "C0_eq3", "b": "C0", "tol": 0.06, "relative": true},
+  {"titre": "Enveloppe des rouleaux côté arbre : dp − Dw √2 contre ds max (T1)", "a": "dp - Dw * sqrt(2)", "b": "ds", "tol": 0.5},
+  {"titre": "Enveloppe des rouleaux côté logement : dp + Dw √2 ≤ Dh min (T1)", "a": "dp + Dw * sqrt(2)", "b": "Dh", "tol": 0, "comparaison": "inferieur"},
+  {"titre": "Place de la cale entre deux rouleaux au cercle primitif", "a": "t_s", "b": "jeu_t", "tol": 0, "comparaison": "inferieur"},
+  {"titre": "Logement du joint sous l'épaulement du logement (Dh / 2)", "a": "rc + g + w_j", "b": "Dh / 2", "tol": 0, "comparaison": "inferieur"},
+  {"titre": "Lamages de la bague extérieure au-delà de l'épaulement Dh", "a": "PCD2 / 2 - D2 / 2", "b": "Dh / 2", "tol": 0, "comparaison": "superieur"}
+ ],
+ "groupes": [
+  {"nom": "ru66", "parent": null, "role": "roulement à rouleaux croisés THK RU66UU : un seul roulement reprend les efforts radiaux, axiaux et le moment de renversement"},
+  {"nom": "ru66_bague_ext", "parent": "ru66", "role": "bague extérieure et joints : fixes (vissés au logement par 8 vis M4 en lamage)"},
+  {"nom": "ru66_bague_int", "parent": "ru66", "role": "bague intérieure : tourne avec la pièce menée (8 trous taraudés M4)"},
+  {"nom": "ru66_rouleaux", "parent": "ru66", "role": "rouleaux croisés et cales : roulent entre les deux bagues, à la moitié de la vitesse de la bague qui tourne"}
+ ],
+ "pieces": [
+  {"nom": "bague_exterieure", "groupe": "ru66_bague_ext", "matiere": "acier_rectifie",
+   "matiere_source": {"deduite": "acier à roulement à pistes rectifiées (précision de rotation P5 à P2 du catalogue, tableau 4, p. A18-12) ; teinte de l'acier nu de MAT"},
+   "role": "bague extérieure φ{D} × {B} : demi-gorge en V à 90°, {n2} trous φ{d2} lamés φ{D2} × {h2} sur φ{PCD2}, 2 trous de graissage φ{d1}",
+   "animation": "fixe", "eclate": [-1.2], "fiche": "ru_bague_ext", "carter": true,
+   "construction": [
+    {"revolution": {"profil": [
+      ["D / 2", 0, {"conge": "rmin"}],
+      ["D / 2", "B", {"conge": "rmin"}],
+      ["rc + g + w_j", "B", {"chanfrein": "c_ar"}],
+      ["rc + g + w_j", "B - p_j"],
+      ["rc + g", "B - p_j"],
+      ["rc + g", "zc + hv - g"],
+      ["rc + hv", "zc"],
+      ["rc + g", "zc - hv + g"],
+      ["rc + g", "p_j"],
+      ["rc + g + w_j", "p_j"],
+      ["rc + g + w_j", 0, {"chanfrein": "c_ar"}]
+     ]}},
+    {"percer": [
+      {"motif": {"forme": {"lamage": {"d": "d2", "D": "D2", "profondeur": "h2", "z": [0, "B"], "cote": "haut"}},
+                 "nombre": "n2", "rayon": "PCD2 / 2", "depart": "a_ext", "tourner": false}},
+      {"motif": {"forme": {"transformer": {"forme": {"trou": {"d": "d1", "z": ["rc", "D / 2"], "chanfrein_haut": "c_lub"}},
+                                           "rotation": [{"axe": "y", "angle": 90}], "translation": [0, 0, "zc"]}},
+                 "nombre": 2, "depart": "a_lub"}}
+    ]}
+   ]},
+  {"nom": "bague_interieure", "groupe": "ru66_bague_int", "matiere": "acier_rectifie",
+   "matiere_source": {"deduite": "acier à roulement à pistes rectifiées, comme la bague extérieure"},
+   "role": "bague intérieure φ{d} : demi-gorge en V à 90°, {n1} taraudages M{M1} débouchants sur φ{PCD1}",
+   "animation": "out", "eclate": [1.2], "fiche": "ru_bague_int",
+   "construction": [
+    {"revolution": {"profil": [
+      ["d / 2", 0, {"conge": "rmin"}],
+      ["rc - g", 0, {"chanfrein": "c_ar"}],
+      ["rc - g", "zc - hv + g"],
+      ["rc - hv", "zc"],
+      ["rc - g", "zc + hv - g"],
+      ["rc - g", "B", {"chanfrein": "c_ar"}],
+      ["d / 2", "B", {"conge": "rmin"}]
+     ]}},
+    {"percer": [
+      {"motif": {"forme": {"taraudage": {"M": "M1", "z": [0, "B"]}}, "nombre": "n1", "rayon": "PCD1 / 2", "depart": "a_int", "tourner": false}}
+    ]}
+   ]},
+  {"nom": "rouleaux", "groupe": "ru66_rouleaux", "matiere": "acier_rectifie",
+   "matiere_source": {"deduite": "rouleaux en acier à roulement rectifié (pas de matière donnée par le catalogue)"},
+   "role": "{Z} rouleaux φ{Dw} × {Lw}, axes à ±{a_rouleau}° alternés : chacun porte la charge dans un sens",
+   "animation": "half", "eclate": [0, 0.25], "fiche": "ru_rouleaux",
+   "construction": [
+    {"motif": {"forme": {"revolution": {"profil": [
+                  [0, "-Lw / 2"], ["Dw / 2", "-Lw / 2", {"chanfrein": "ch_r"}], ["Dw / 2", "Lw / 2", {"chanfrein": "ch_r"}], [0, "Lw / 2"]]}},
+               "nombre": "Z", "rayon": "rc", "z": "zc",
+               "variantes": [{"rotation": [{"axe": "y", "angle": "a_rouleau"}]}, {"rotation": [{"axe": "y", "angle": "-a_rouleau"}]}]}}
+   ]},
+  {"nom": "cales", "groupe": "ru66_rouleaux", "matiere": "polyamide",
+   "matiere_source": {"deduite": "cales (spacer retainers, A18-2) : matière non précisée ; polymère, elles évitent le frottement entre rouleaux voisins"},
+   "role": "{Z} cales entre les rouleaux : les empêchent de se mettre en travers (skewing, A18-2)",
+   "animation": "half", "eclate": [0, 0.25], "fiche": "ru_cale",
+   "construction": [
+    {"motif": {"forme": {"prisme": {"axe": "y",
+                  "contours": [{"polygone": [["rc - hv + m_s", "zc"], ["rc", "zc - hv + m_s"], ["rc + hv - m_s", "zc"], ["rc", "zc + hv - m_s"]]}],
+                  "couches": [{"z": "-t_s / 2"}, {"z": "t_s / 2"}]}},
+               "nombre": "Z", "depart": "180 / Z"}}
+   ]},
+  {"nom": "joint_haut", "groupe": "ru66_bague_ext", "matiere": "caoutchouc",
+   "matiere_source": {"deduite": "joint d'étanchéité (modèle RU…UU, A18-23) : élastomère, matière non précisée"},
+   "role": "joint côté lamages : garde la graisse, arrête la poussière ; sa lèvre frotte sur la bague intérieure",
+   "animation": "fixe", "eclate": [2.4], "fiche": "ru_joint",
+   "construction": [
+    {"revolution": {"profil": [
+      ["rc + g + w_j", "B - p_j"], ["rc + g + w_j", "B - e_j"], ["rc - g + l_j", "B - e_j"], ["rc - g", "B - e_j - l_j"],
+      ["rc - g", "B - e_j - 2 * l_j"], ["rc + g", "B - p_j"]]}}
+   ]},
+  {"nom": "joint_bas", "groupe": "ru66_bague_ext", "matiere": "caoutchouc",
+   "matiere_source": {"deduite": "joint d'étanchéité, identique au joint du côté lamages"},
+   "role": "joint côté opposé aux lamages",
+   "animation": "fixe", "eclate": [-2.4], "fiche": "ru_joint",
+   "construction": [
+    {"revolution": {"profil": [
+      ["rc + g + w_j", "p_j"], ["rc + g", "p_j"], ["rc - g", "e_j + 2 * l_j"], ["rc - g", "e_j + l_j"], ["rc - g + l_j", "e_j"],
+      ["rc + g + w_j", "e_j"]]}}
+   ]}
+ ],
+ "rapports": {
+  "ru66": {"entree": "ru66_bague_int", "sortie": "ru66_bague_int", "fixe": "ru66_bague_ext", "rapport": 1, "sens": "meme"}
+ },
+ "integration": {
+  "titre": "roulement à rouleaux croisés",
+  "titre_de": "le roulement à rouleaux croisés",
+  "u": 10,
+  "ao": 9,
+  "lmin": 12,
+  "tourne": ["ru66_bague_int"]
+ },
+ "fiches": {
+  "ru_bague_ext": {"t": "Bague extérieure", "cat": "struct", "s": "THK RU66 · bague monobloc",
+   "r": "Elle porte la moitié de la gorge en V et se visse au logement : {n2} vis M4 dans des lamages φ{D2} sur φ{PCD2}, sans bride ni couvercle.",
+   "c": "Les bagues du modèle RU sont d’une seule pièce chacune (integrated inner/outer ring type) : le montage n’a presque pas d’effet sur la précision de rotation.",
+   "m": "Acier à roulement, pistes rectifiées.",
+   "n": [["Diamètre extérieur", "{D} mm"], ["Largeur", "{B} mm"], ["Fixation", "{n2} × φ{d2}, lamage φ{D2} × {h2}"], ["Épaulement du logement", "Dh ≥ {Dh} mm"]]},
+  "ru_bague_int": {"t": "Bague intérieure", "cat": "act", "s": "THK RU66",
+   "r": "L’autre moitié de la gorge ; elle tourne avec la pièce menée, vissée par {n1} taraudages M{M1} débouchants sur φ{PCD1}.",
+   "c": "Le modèle RU peut tourner par la bague intérieure ou par la bague extérieure.",
+   "n": [["Alésage", "{d} mm"], ["Fixation", "{n1} × M{M1} sur φ{PCD1}"], ["Épaulement de l’arbre", "ds ≤ {ds} mm"]]},
+  "ru_rouleaux": {"t": "Rouleaux croisés", "cat": "act", "s": "Palier de sortie",
+   "r": "Des rouleaux cylindriques dans une gorge en V à 90°, chacun perpendiculaire à son voisin : un seul roulement reprend les charges radiales, axiales et le moment.",
+   "c": "Un rouleau sur deux porte dans un sens : ceux d’axe à +45° reprennent la poussée d’un côté, ceux à −45° celle de l’autre. Sa rigidité vaut trois à quatre fois celle de deux roulements à billes à contact oblique (A18-3).",
+   "n": [["Cercle primitif", "{dp} mm"], ["Charge dynamique C", "{C} kN"], ["Charge statique C0", "{C0} kN"], ["Moment statique admissible", "C0 dp / 2 = {C0 * dp / 2000} kN·m"]],
+   "k": "C’est ce roulement qui tient le segment suivant : son jeu devient du jeu en bout de bras."},
+  "ru_cale": {"t": "Cale entre rouleaux", "cat": "act", "s": "Spacer retainer",
+   "r": "Une cale entre deux rouleaux voisins les garde à leur place : ils ne se mettent pas en travers et ne frottent pas l’un contre l’autre.",
+   "c": "Sans elle, deux rouleaux croisés se touchent en sens contraires (leurs surfaces défilent dans des directions opposées) : le couple de rotation monte."},
+  "ru_joint": {"t": "Joint", "cat": "struct", "s": "Modèle RU…UU",
+   "r": "Un joint de chaque côté garde la graisse dans la gorge et arrête la poussière.",
+   "c": "Il tient dans la bague extérieure ; sa lèvre frotte sur la bague intérieure. Le couple de démarrage du catalogue ne compte pas ce frottement."}
+ },
+ "sous_ensembles": [
+  {"id": "bagues", "t": "Bagues", "cat": "struct", "pieces": ["bague_exterieure", "bague_interieure"],
+   "r": "Deux bagues monobloc, l’une fixe, l’autre qui tourne, chacune avec ses trous de fixation."},
+  {"id": "rouleaux", "t": "Rouleaux et cales", "cat": "act", "pieces": ["rouleaux", "cales"],
+   "r": "{Z} rouleaux croisés à ±45°, séparés par des cales.", "c": "Ils roulent à environ la moitié de la vitesse de la bague qui tourne."},
+  {"id": "joints", "t": "Joints", "cat": "struct", "pieces": ["joint_haut", "joint_bas"], "r": "Étanchéité des deux faces (UU)."}
+ ],
+ "apercu": {
+  "facteur_eclate": 2.0,
+  "coupes": [
+   {"boite": [-400, -400, 400, -0.013, -400, 400], "vues": [
+     {"nom": "coupe_section", "cible": ["(d / 2 + D / 2) / 2", 0, "zc"], "azimut": -90, "elevation": 2, "distance": 0.12, "focale": 100},
+     {"nom": "coupe_gorge", "cible": ["rc", 0, "zc"], "azimut": -90, "elevation": 2, "distance": 0.05, "focale": 100}
+   ]}
+  ],
+  "gros_plans": [
+   {"z": "zc", "vues": [
+     {"nom": "rouleaux", "cible": [0, 0, "zc"], "azimut": -90, "elevation": 72, "distance": 0.23, "focale": 85},
+     {"nom": "rouleaux_gros_plan", "cible": ["rc", 0, "zc"], "azimut": -150, "elevation": 55, "distance": 0.06, "focale": 100}
+   ]}
+  ]
+ },
+ "controle": {
+  "tolerance": 0.02,
+  "boite": {"rayon_max": "D / 2", "rayon_min": "d / 2", "z_min": 0, "z_max": "B"},
+  "mesures": [
+   {"piece": "bague_exterieure", "rayon_max": "D / 2", "z_min": 0, "z_max": "B"},
+   {"piece": "bague_interieure", "rayon_min": "d / 2", "z_min": 0, "z_max": "B"},
+   {"piece": "rouleaux", "composantes": "Z"},
+   {"piece": "cales", "composantes": "Z"}
+  ],
+  "masse": {"attendu": "masse", "tol": 0.08,
+            "masses_volumiques": {"acier_rectifie": "rho_acier", "polyamide": "rho_pa", "caoutchouc": "rho_nbr"}}
+ },
+ "budget": {"corde": 0.02, "triangles": 60000, "piece": 20000}
+}
