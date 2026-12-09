@@ -2,8 +2,9 @@
 // Cinématique du modèle 3D : angle de l'écrou de vis = q4 + 2π·z / p, angle de l'écrou de cannelure = q4, courroies 16 → 40 dents (× 2,5).
 // Vis : couple pour monter T = F·(d/2)·tan(λ + ρ), pour retenir T = F·(d/2)·tan(λ − ρ), tan λ = p / (π·d), tan ρ = μ ; rendement direct
 // tan λ / tan(λ + ρ), inverse tan(λ − ρ) / tan λ (irréversible si λ < ρ). La cannelure reprend le couple de réaction de la vis.
-// Mouvement : loi polynomiale de degré 5 (la « loi en S » de l'atelier). Diamètre 20 mm, moteurs de 0,2 N·m/A : ordres de grandeur.
-const VB = { d: 0.02, belt: 2.5, Kt: 0.2, m0: 0.4, Jn: 4e-5, Jm: 1e-5, z0: 40, A: 120, eb: 0.97 };
+// Mouvement : loi polynomiale de degré 5 (la « loi en S » de l'atelier). Vis THK BNS 2020 : tige Ø 20, pas 20, diamètre primitif d 20,75 mm
+// (catalogue THK) ; moteurs de 0,2 N·m/A : ordre de grandeur.
+const VB = { d: 0.02075, belt: 2.5, Kt: 0.2, m0: 0.4, Jn: 4e-5, Jm: 1e-5, z0: 40, A: 120, eb: 0.97 };
 const vbS = v => { const t = clamp(v, 0, 1); return [t * t * t * (10 - 15 * t + 6 * t * t), 30 * t * t * (1 - t) * (1 - t), 60 * t * (1 - t) * (1 - 2 * t)]; };
 function vbKin(S, t) {
   const u = ((t / S.Tc) % 1 + 1) % 1, D = 0.4 * S.Tc, [s, s1, s2] = u < 0.4 ? vbS(u / 0.4) : u < 0.5 ? [1, 0, 0] : u < 0.9 ? vbS((u - 0.5) / 0.4).map((v, i) => i ? -v : 1 - v) : [0, 0, 0];
@@ -22,7 +23,7 @@ physMake('vis', {
   org: 'vis', nav: 'Vis à billes cannelée', t: 'Comment la tige du SCARA monte et tourne', s: 'Vis à billes et cannelure · couplage des axes 3 et 4 · rendement',
   btn: 'Les deux écrous et leurs courroies, le couplage entre monter et tourner, le rendement de la vis, les courants des deux moteurs',
   keys: ['org_vis', 'vis_ecrou', 'vis_billes', 'cannelure_ecrou', 'roulement_ecrou', 'vis_moteur', 'scara_tige'], slow: 2, slows: [1, 2, 5, 20],
-  init: () => ({ m: 2, p: 16, mu: 0.005, Tc: 1.6, mv: 'z', t: 0 }),
+  init: () => ({ m: 2, p: 20, mu: 0.005, Tc: 1.6, mv: 'z', t: 0 }),
   sliders: [
     { k: 'm', t: 'Masse portée <b>m</b>', min: 0, max: 6, step: 0.1, f: v => fr(v, 1) + ' kg' },
     { k: 'Tc', t: 'Durée du cycle', min: 0.5, max: 4, step: 0.1, f: v => fr(v, 1) + ' s' },
@@ -31,8 +32,8 @@ physMake('vis', {
   ],
   modes: [{ k: 'mv', t: 'Mouvement', o: [['z', 'Monter, descendre'], ['r', 'Tourner l’outil'], ['zr', 'Les deux']] }],
   tog: [['f', 'Forces'], ['noms', 'Noms']],
-  pre: [['Monter et descendre', { m: 2, p: 16, mu: 0.005, Tc: 1.6, mv: 'z' }], ['Tourner sans monter : les deux écrous tournent', { m: 2, p: 16, mu: 0.005, Tc: 1.6, mv: 'r' }], ['Prise et dépose', { m: 2, p: 16, mu: 0.005, Tc: 1.2, mv: 'zr' }],
-    ['Cadence élevée', { m: 2, p: 16, mu: 0.005, Tc: 0.5, mv: 'z' }], ['Charge de 6 kg', { m: 6, p: 16, mu: 0.005, Tc: 1.6, mv: 'z' }], ['Vis à frottement (μ = 0,15)', { m: 2, p: 16, mu: 0.15, Tc: 1.6, mv: 'z' }], ['Petit pas : autobloquante', { m: 2, p: 5, mu: 0.15, Tc: 2.5, mv: 'z' }]],
+  pre: [['Monter et descendre', { m: 2, p: 20, mu: 0.005, Tc: 1.6, mv: 'z' }], ['Tourner sans monter : les deux écrous tournent', { m: 2, p: 20, mu: 0.005, Tc: 1.6, mv: 'r' }], ['Prise et dépose', { m: 2, p: 20, mu: 0.005, Tc: 1.2, mv: 'zr' }],
+    ['Cadence élevée', { m: 2, p: 20, mu: 0.005, Tc: 0.5, mv: 'z' }], ['Charge de 6 kg', { m: 6, p: 20, mu: 0.005, Tc: 1.6, mv: 'z' }], ['Vis à frottement (μ = 0,15)', { m: 2, p: 20, mu: 0.15, Tc: 1.6, mv: 'z' }], ['Petit pas : autobloquante', { m: 2, p: 5, mu: 0.15, Tc: 2.5, mv: 'z' }]],
   leg: [[LB.in, 'écrou de vis · moteur 3'], [LB.vio, 'écrou de cannelure · moteur 4'], [LB.f, 'forces'], [null, 'rayures : ce qui tourne']],
   step(S, dt) { S.t += dt; },
   calc(S) { const K = vbDyn(S, S.t), [e1, e2] = vbEta(S.p, S.mu); return Object.assign(K, { e1, e2, rev: e2 > 0 }); },
@@ -90,12 +91,12 @@ physMake('vis', {
       <p>Les rayures blanches montrent ce qui tourne. Essaie « Tourner sans monter » : les <b>deux</b> écrous tournent. Les barres de couleur dans les moteurs montrent leur courant.</p>
       <p><b>Graphes</b> : en haut les vitesses des deux écrous, en bas les courants. Remarque que le moteur 3 consomme même à l’arrêt : il porte le poids. Au milieu, le rendement de la vis selon son pas : glisse « Frottement » de 0,005 (billes) à 0,15 (filet qui frotte).</p>`,
     lois: (S, K) => `<h4>Couplage des deux axes</h4><p>Angle de l’écrou de cannelure = q₄. Angle de l’écrou de vis = q₄ + 2π · z / p. La montée ne dépend que de la <b>différence</b> des deux écrous : z = p · (θ<sub>vis</sub> − θ<sub>cannelure</sub>) / 2π. Les moteurs tournent 2,5 fois plus vite que les écrous (poulies de 16 et 40 dents).</p>
-      <h4>La vis est un plan incliné enroulé</h4><p>Angle d’hélice : tan λ = p / (π · d) = ${S.p} / (π × 20), soit λ = ${fr(K.lam / DEG, 1)}°. Frottement : tan ρ = μ, soit ρ = ${fr(K.rho / DEG, 2)}°.</p>
+      <h4>La vis est un plan incliné enroulé</h4><p>Angle d’hélice : tan λ = p / (π · d), d étant le diamètre primitif (centre des billes) : ${S.p} / (π × 20,75), soit λ = ${fr(K.lam / DEG, 1)}°. Frottement : tan ρ = μ, soit ρ = ${fr(K.rho / DEG, 2)}°.</p>
       <p>Couple pour monter : T = F · (d/2) · tan(λ + ρ). Sans frottement, T = F · p / 2π : un pas plus grand demande plus de couple, mais donne plus de vitesse.</p>
       <h4>Rendement</h4><p>Pour monter : η = tan λ / tan(λ + ρ) = <b>${frInt(K.e1 * 100)} %</b>. Quand c’est la charge qui entraîne : η′ = tan(λ − ρ) / tan λ = <b>${frInt(K.e2 * 100)} %</b>. Si λ &lt; ρ, η′ tombe à zéro : la vis est autobloquante, et η est alors inférieur à 50 %.</p>
       <h4>Pourquoi des billes</h4><p>Le roulement remplace le glissement : μ passe d’environ 0,1 à 0,2 (acier sur bronze) à moins de 0,01. Rendement supérieur à 90 %, presque pas d’usure, et pas de jeu si l’écrou est précontraint. Le revers : la vis est réversible, il faut un frein sur le moteur 3.</p>
       <h4>Effort dans la vis</h4><p>F = (m + m<sub>tige</sub>) · (g + a) = <b>${frInt(K.F)} N</b> en ce moment. La cannelure, elle, reprend le couple de réaction de la vis : c’est pour cela que le moteur 4 consomme un peu quand la tige monte sans tourner.</p>
-      <p class="pm-note">Tige de 20 mm de diamètre, moteurs de 0,2 N·m par ampère : ordres de grandeur d’un petit SCARA, pas la fiche d’une référence précise.</p>`,
+      <p class="pm-note">Vis THK BNS 2020 (tige de 20 mm, pas de 20 mm, diamètre primitif 20,75 mm, catalogue THK) ; moteurs de 0,2 N·m par ampère : ordre de grandeur d’un petit SCARA.</p>`,
     robot: (S, K, c) => `<p>C’est le montage des axes 3 et 4 de presque tous les SCARA${c.robot && /SR-3/.test(c.robot) ? ', dont ' + c.robot : ''} : il met les deux moteurs dans le bras, pas au bout de la tige. La masse en mouvement vertical se réduit à la tige et à l’outil.</p>
       <h4>Dans l’atelier</h4><p>La baie fait le découplage à ta place : tu commandes d₃ et q₄ séparément, elle calcule les deux angles d’écrou. Le MGD du SCARA (z = Z₀ − d₃, φ = θ₁ + θ₂ + θ₄) ne voit jamais ce couplage.</p>
       <h4>Cadence</h4><p>Un cycle de prise et dépose type (25 mm de montée, 300 mm de trajet, 25 mm de descente, et retour) se fait en moins d’une demi-seconde. L’accélération verticale dépasse alors g : regarde le courant du moteur 3 avec « Cadence élevée ».</p>

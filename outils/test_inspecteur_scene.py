@@ -250,10 +250,10 @@ class InspecteurScene(unittest.TestCase):
         self.assertEqual(v['courroies'], 3)                    # axe 6 : crans et repères ; axe 3 : crans (moteur dans le bras J2)
         self.assertTrue(v['bouge'])
 
-    def test_VisScara_EcrouxAuPasDe16mm(self):
-        v = self.val('vis')
+    def test_VisScara_EcrouxAuPasDe20mm(self):
+        v = self.val('vis')                                     # THK BNS 2020 : pas de 20 mm
         self.assertAlmostEqual(v['cannelure'], 30, 9)
-        self.assertAlmostEqual(v['ecrou'], 30 + 100 * 360 / 16, 6)
+        self.assertAlmostEqual(v['ecrou'], 30 + 100 * 360 / 20, 6)
 
     def test_ArretAnimation_RalentitEnMoinsDe600ms(self):
         v = self.val('arret')

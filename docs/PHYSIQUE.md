@@ -170,13 +170,13 @@ et de phase, 6 pistes absolues Gray ou binaire lues par des cellules légèremen
 ### 1.6 Labo « Vis à billes cannelée » (`src/inspecteur/labo_5_vis.js`)
 
 Modèle : plan incliné enroulé, T = F·(d/2)·tan(λ ± ρ), rendements direct et inverse, couplage z = p·(θ_vis − θ_cannelure)/2π,
-loi de degré 5. `VB = { d: 0.02, belt: 2.5, Kt: 0.2, m0: 0.4 }`, pas par défaut 16 mm (l. 6, 25).
+loi de degré 5. `VB = { d: 0.02075, belt: 2.5, Kt: 0.2, m0: 0.4 }`, pas par défaut 20 mm (l. 6, 25) : THK BNS 2020 depuis le 2026-12-09 (avant : d 0,02, pas 16).
 
 | Ce que le code affirme | Ce que disent les sources | Verdict | Correction proposée |
 |---|---|---|---|
 | Couplage : écrou de vis = q₄ + 2π·z/p ; z ne dépend que de la différence (`:2`, `:92`) | Principe des vis à billes cannelées à écrous tournants (THK BNS) [THK] | juste | — |
 | T = F·(d/2)·tan(λ + ρ), η = tan λ / tan(λ + ρ), η′ = tan(λ − ρ)/tan λ, autoblocage si λ < ρ (`:3-4`, `:93-95`) | Formules classiques de la vis ; d est le diamètre **primitif** (centre à centre des billes) [THK : colonne dp] | juste | Remplacer « d » par « diamètre primitif d_p ». |
-| Tige de 20 mm, pas de 16 mm (`:5-6`, `:93`) | THK BNS : **1616** (Ø 16, pas 16, d_p 16,65 mm, C_a 3,9 kN, 4 200 tr/min), **2020** (Ø 20, pas 20, d_p 20,75 mm, C_a 6,1 kN, 3 370 tr/min), 2525… : le pas vaut le diamètre. Tiges **creuses** (Ø intérieur 11 et 14 mm). Version compacte BNS-V : 5 000 et 4 810 tr/min [THK] | acceptable | Prendre une vraie référence : `d: 0.01665`, pas 16 (BNS 1616, SCARA de 3 kg) ; borner le curseur du pas aux valeurs réelles 16, 20, 25. |
+| Tige de 20 mm, pas de 16 mm (`:5-6`, `:93`) | THK BNS : **1616** (Ø 16, pas 16, d_p 16,65 mm, C_a 3,9 kN, 4 200 tr/min), **2020** (Ø 20, pas 20, d_p 20,75 mm, C_a 6,1 kN, 3 370 tr/min), 2525… : le pas vaut le diamètre. Tiges **creuses** (Ø intérieur 11 et 14 mm). Version compacte BNS-V : 5 000 et 4 810 tr/min [THK] | corrigé (2026-12-09) | Pris : **BNS 2020** (tige Ø 20, pas 20, `d: 0.02075`), la vis du modèle (`ECO.pas` 20, `labo_5_vis.js`, fiches). La réduction de l'axe 3 (16 → 40) reste à reprendre (ligne suivante). |
 | Poulies 16 → 40 dents (× 2,5) sur les deux axes (`:2`, `:6`, `:92`) | SR-3iA : J3 à **1 800 mm/s**, J4 à **3 000 °/s** [FANUC-SR]. Avec un pas de 16 mm, 1 800 mm/s demande 6 750 tr/min à l’écrou, et 16 900 tr/min au moteur avec une réduction de 2,5 : impossible [déduit]. | faux (pour un SR-3iA) | Réduction de l’axe 3 proche de 1 (par exemple 24 → 30 dents) et pas d’au moins 20 mm [déduit, hypothèse] ; l’axe 4, lui, est réduit d’environ 12 (500 tr/min à la tige pour 6 000 au moteur) : courroie à deux étages ou petit réducteur [hypothèse]. Voir § 4.2. |
 | μ ≈ 0,005 pour des billes ; « de 0,1 à 0,2 pour acier sur bronze » ; rendement > 90 % (`:25`, `:96`) | Ordres de grandeur des catalogues de vis à billes (μ de 0,003 à 0,01) [nv] | juste | — |
 | « Le moteur 3 consomme même à l’arrêt : il porte le poids » ; « il faut un frein sur le moteur 3 » (`:91`, `:96`) | Vis réversible : exact | juste | — |

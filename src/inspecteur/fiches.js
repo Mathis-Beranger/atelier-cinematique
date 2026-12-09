@@ -64,9 +64,9 @@ const FICHES = {
     e: 'Grande longévité ; on contrôle la graisse et le jeu angulaire en sortie.' },
   org_vis: { t: 'Vis à billes cannelée', cat: 'act', s: 'Axes 3 et 4 du SCARA',
     r: 'Une seule tige qui fait deux choses : monter et descendre (vis à billes) et tourner sur elle-même (cannelure à billes).',
-    c: 'Deux écrous tournent autour de la tige, chacun mené par son moteur et une courroie crantée. Tourner l’écrou de vis seul : la tige monte ou descend (pas 16 mm). Tourner l’écrou de cannelure : la tige tourne, mais il faut tourner l’écrou de vis du même angle, sinon elle monte aussi. Les axes 3 et 4 sont couplés.',
-    n: [['Pas de la vis', '16 mm'], ['Courroies', '16 → 40 dents (× 2,5)']],
-    k: 'Couplage mécanique : angle de l’écrou de vis = q4 + 360° × d3 / 16. La commande le compense, pour qu’on pilote d3 et q4 séparément.',
+    c: 'Deux écrous tournent autour de la tige, chacun mené par son moteur et une courroie crantée. Tourner l’écrou de vis seul : la tige monte ou descend (pas 20 mm). Tourner l’écrou de cannelure : la tige tourne, mais il faut tourner l’écrou de vis du même angle, sinon elle monte aussi. Les axes 3 et 4 sont couplés.',
+    n: [['Vis', 'THK BNS 2020 : tige Ø 20, pas 20 mm'], ['Courroies', '16 → 40 dents (× 2,5)']],
+    k: 'Couplage mécanique : angle de l’écrou de vis = q4 + 360° × d3 / 20. La commande le compense, pour qu’on pilote d3 et q4 séparément.',
     e: 'Graisser la tige ; contrôler la tension des courroies.' },
   // ---------- Servomoteur ----------
   servo_carter: { t: 'Carter du moteur', cat: 'act', r: 'Enveloppe porteuse : il tient le stator, porte les flasques et les roulements, et évacue la chaleur.', c: 'Le stator y est emmanché serré : la chaleur des bobinages traverse le métal et part par la surface. Section carrée et peinture sombre aident à rayonner.', m: 'Aluminium ou acier, peinture époxy.', e: 'Un moteur trop chaud (surcharge, cycle trop dense) déclenche une alarme de surchauffe.' },
@@ -245,7 +245,7 @@ const INSP_SUBS = {
   ],
   vis: [
     { id: 'vis', t: 'Vis à billes (montée, descente)', cat: 'act', phys: true, re: /^(ecrou_vis|billes_vis|roulement_ecrou_vis|poulie_vis)/,
-      r: 'Un écrou à billes que la courroie fait tourner : la vis, qui ne peut pas tourner seule, monte ou descend d’un pas (16 mm) par tour.' },
+      r: 'Un écrou à billes que la courroie fait tourner : la vis, qui ne peut pas tourner seule, monte ou descend d’un pas (20 mm) par tour.' },
     { id: 'cannelure', t: 'Cannelure (rotation)', cat: 'act', phys: true, re: /^(ecrou_cannelure|roulement_ecrou_cannelure|poulie_cannelure)/,
       r: 'Un écrou cannelé fait tourner la tige sans l’empêcher de coulisser : c’est l’axe 4, la rotation de l’outil.' },
     { id: 'moteurs', t: 'Moteurs et courroies', cat: 'act', phys: 'courroie', re: /^(moteur_|poulie_moteur|courroie)/,

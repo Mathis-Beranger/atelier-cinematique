@@ -479,7 +479,7 @@ function glbPiece(K, M, mod, nom, parent) {
 // affichés sont donc plafonnés pour qu'à la vitesse maximale de DYN, et à 30 images/s, rien ne tourne de plus d'un quart de tour par image
 // (docs/INTERIEURS.md). Entre pièces en prise, en revanche, les rapports des dents sont exacts.
 // @ecorche
-const ECO = { img: 30, tour: 90, k: 8, zs: 34, zp: 30, zc: 13, zr: 28, poulies: 16 / 24, vis: 2.5, pas: 16 };
+const ECO = { img: 30, tour: 90, k: 8, zs: 34, zp: 30, zc: 13, zr: 28, poulies: 16 / 24, vis: 2.5, pas: 20 };      // pas : THK BNS 2020
 const ecoRapport = vmax => Math.max(1, Math.min(ECO.k, Math.floor(ECO.tour * ECO.img / vmax)));      // moteur / articulation
 // RV : entrée et sortie de même sens ; « roue » = roue du 1er étage dans le repère du porte-satellites (soleil 34 dents, roue 30)
 const ecoRV = (q, k) => ({ entree: k * q, sortie: q, roue: -(ECO.zs / ECO.zp) * (k - 1) * q });
@@ -742,11 +742,11 @@ function buildScara(M, K) {
   const j2 = at(new THREE.Group(), R.L1, 0, J2Z); j2.userData.seg = 2; j1.add(j2); P(2, j2);
   ringAt(K, M, 1, j2, 'z', 64, [0, 0, -10]);
   // Axes 3 et 4 : vis à billes cannelée autour de la tige (écorché). Le moteur 3 tourne l'écrou de vis par courroie : la tige monte ou descend.
-  // Le moteur 4 tourne l'écrou de cannelure : la tige tourne. Pour tourner sans monter, l'écrou de vis suit : son angle vaut q4 + 360° × d3 / pas (16 mm).
+  // Le moteur 4 tourne l'écrou de cannelure : la tige tourne. Pour tourner sans monter, l'écrou de vis suit : son angle vaut q4 + 360° × d3 / pas (20 mm, THK BNS 2020).
   if (K.live) {
     const vis = at(new THREE.Group(), R.L2, 0, -15); vis.rotation.z = Math.PI; ecorcheSeul(K, 2, j2).add(vis);
     glbPiece(K, M, 'vis', 'fixe', vis); const ev = glbPiece(K, M, 'vis', 'vis', vis), ec = glbPiece(K, M, 'vis', 'cannelure', vis);
-    // Dans l'atelier, la montée est ralentie (ecoVisK : 0,6° par mm au lieu de 22,5) ; l'inspecteur garde le vrai pas de 16 mm
+    // Dans l'atelier, la montée est ralentie (ecoVisK : moins de 1° par mm au lieu de 18) ; l'inspecteur garde le vrai pas de 20 mm
     const kv = K.insp ? 360 / ECO.pas : ecoVisK(DYN.scara.vmax[2], DYN.scara.vmax[3]), V = q => ecoVis(q[2], q[3], kv);
     const aEc = q => V(q).cannelure * DEG, aEv = q => V(q).vis * DEG;
     K.spin.push({ nom: 'vis.cannelure', o: ec, f: aEc }, { nom: 'vis.ecrou', o: ev, f: aEv });
