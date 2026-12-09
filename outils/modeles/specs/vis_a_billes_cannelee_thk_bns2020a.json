@@ -1,0 +1,2715 @@
+{
+ "format": "fiche-composant/1",
+ "identite": {
+  "cle": "vis",
+  "nom": "scara_vis_a_billes_cannelee",
+  "titre": "Vis à billes cannelée THK BNS 2020A (SCARA, axes 3 et 4)",
+  "fabricant": "THK",
+  "reference": "BNS2020A",
+  "type": "vis à billes cannelée à écrous tournants (Ball Screw/Spline, BNS-A compact, sans précharge) : un écrou de vis et un écrou de cannelure, chacun avec son roulement support à bride, sur une tige creuse",
+  "demande": "Preuve de couverture : réécrire en fiche la vis à billes cannelée du SCARA d’après le catalogue THK de la série BNS, avec les noms de pièces et de groupes du modèle actuel (scara_vis_a_billes_cannelee)."
+ },
+ "sources": [
+  {
+   "id": "T1",
+   "titre": "Ball Screw, General Catalog 515-1E, « BNS-A Compact Type: Linear-Rotary Motion, No Preload », p. A15-304 et A15-305 (tableaux et plans cotés)",
+   "editeur": "THK",
+   "nature": "fabricant",
+   "url": "https://tech.thk.com/en/products/pdfs/en_a15_304.pdf",
+   "consulte": "2026-12-09"
+  },
+  {
+   "id": "T2",
+   "titre": "Ball Screw, General Catalog 514-2E, « BNS-A Compact Type », p. A15-282 (même tableau ; note : tige creuse K, alésage db, tige pleine sur demande)",
+   "editeur": "THK",
+   "nature": "fabricant",
+   "url": "https://tech.thk.com/en/products/pdfs/en_a15_282.pdf",
+   "consulte": "2026-12-09"
+  }
+ ],
+ "cotes": {
+  "d": {
+   "valeur": 20,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball screw unit », ligne BNS 2020A, colonne d (screw shaft outer diameter)"
+  },
+  "db": {
+   "valeur": 14,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball screw unit », ligne BNS 2020A, colonne db (screw shaft inner diameter) ; note du tableau : tige creuse K, alésage db"
+  },
+  "Ph": {
+   "valeur": 20,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball screw unit », ligne BNS 2020A, colonne Ph (lead)"
+  },
+  "Ca": {
+   "valeur": 6.1,
+   "unite": "kN",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball screw unit », ligne BNS 2020A, colonne Ca (basic load rating, dynamic)"
+  },
+  "C0a": {
+   "valeur": 12.3,
+   "unite": "kN",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball screw unit », ligne BNS 2020A, colonne C0a (basic load rating, static)"
+  },
+  "dp": {
+   "valeur": 20.75,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball screw unit », ligne BNS 2020A, colonne dp (ball center-to-center diameter)"
+  },
+  "dc": {
+   "valeur": 17.5,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball screw unit », ligne BNS 2020A, colonne dc (thread minor diameter)"
+  },
+  "D": {
+   "valeur": 56,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball screw unit », ligne BNS 2020A, colonne D g6 (outer diameter) ; p. A15-305, coupe « Ball screw unit (Models BNS 0812A to 4040A) » : φD, bague du roulement support"
+  },
+  "D1": {
+   "valeur": 72,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball screw unit », ligne BNS 2020A, colonne D1 (flange diameter)"
+  },
+  "L1": {
+   "valeur": 48,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball screw unit », ligne BNS 2020A, colonne L1 (overall length)"
+  },
+  "D3": {
+   "valeur": 43.5,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball screw unit », ligne BNS 2020A, colonne D3 h7 ; p. A15-305, coupe « Ball screw unit (Models BNS 0812A to 4040A) » : φD3, portée de l’écrou côté poulie"
+  },
+  "D4": {
+   "valeur": 39,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball screw unit », ligne BNS 2020A, colonne D4 H7 (tolérance d’alésage) ; p. A15-305, coupe « Ball screw unit (Models BNS 0812A to 4040A) » : φD4 au bout de l’écrou : lu comme le lamage de centrage de la poulie"
+  },
+  "BE": {
+   "valeur": 39,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball screw unit » (suite), ligne BNS 2020A, colonne BE ; p. A15-305, coupe « Ball screw unit (Models BNS 0812A to 4040A) » : φBE, corps de l’écrou au-delà du roulement"
+  },
+  "H": {
+   "valeur": 6,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball screw unit » (suite), ligne BNS 2020A, colonne H ; p. A15-305, coupe « Ball screw unit (Models BNS 0812A to 4040A) » : épaisseur de la bride"
+  },
+  "B4": {
+   "valeur": 21,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball screw unit » (suite), ligne BNS 2020A, colonne B4 ; p. A15-305, coupe « Ball screw unit (Models BNS 0812A to 4040A) » : de la face de la bride côté poulie au bout de la bague du roulement"
+  },
+  "B5": {
+   "valeur": 11,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball screw unit » (suite), ligne BNS 2020A, colonne B5 ; p. A15-305, coupe « Ball screw unit (Models BNS 0812A to 4040A) » : de la face d’extrémité de l’écrou à la bride"
+  },
+  "Te": {
+   "valeur": 2.5,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball screw unit » (suite), ligne BNS 2020A, colonne Te ; p. A15-305, coupe « Ball screw unit (Models BNS 0812A to 4040A) » : au bout de l’écrou : lu comme la profondeur du lamage φD4"
+  },
+  "P1": {
+   "valeur": 64,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball screw unit » (suite), ligne BNS 2020A, colonne P1 ; vue de face : 6-φd1 à 60° sur P1 (bride)"
+  },
+  "P2": {
+   "valeur": 31,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball screw unit » (suite), ligne BNS 2020A, colonne P2 ; vue de face : 4-S à 90° sur P2 (face d’extrémité)"
+  },
+  "S": {
+   "valeur": 5,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball screw unit » (suite), ligne BNS 2020A, colonne S (M5)"
+  },
+  "t": {
+   "valeur": 16.5,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball screw unit » (suite), ligne BNS 2020A, colonne t ; p. A15-305, coupe « Ball screw unit (Models BNS 0812A to 4040A) » : lu comme la profondeur des taraudages S"
+  },
+  "d1": {
+   "valeur": 4.5,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball screw unit » (suite), ligne BNS 2020A, colonne d1 (trous de la bride)"
+  },
+  "n_S": {
+   "valeur": 4,
+   "unite": "-",
+   "source": "T1",
+   "ou": "p. A15-304, vue de face « Ball screw unit (Models BNS 1616A to 4040A) » : 4-S (90° equidistant)"
+  },
+  "n_d1": {
+   "valeur": 6,
+   "unite": "-",
+   "source": "T1",
+   "ou": "p. A15-304, vue de face « Ball screw unit (Models BNS 1616A to 4040A) » : 6-φd1 (60° equidistant)"
+  },
+  "Ca_r": {
+   "valeur": 9.7,
+   "unite": "kN",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball screw unit » (suite), ligne BNS 2020A, colonne Ca du roulement support (support bearing basic load rating)"
+  },
+  "C0a_r": {
+   "valeur": 13.4,
+   "unite": "kN",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball screw unit » (suite), ligne BNS 2020A, colonne C0a du roulement support"
+  },
+  "J_lin": {
+   "valeur": 9.37e-08,
+   "unite": "kg·m²/mm",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball screw unit » (suite), ligne BNS 2020A, colonne screw shaft inertial moment"
+  },
+  "m_lin": {
+   "valeur": 1.21,
+   "unite": "kg/m",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball screw unit » (suite), ligne BNS 2020A, colonne shaft mass"
+  },
+  "m_ev": {
+   "valeur": 0.54,
+   "unite": "kg",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball screw unit » (suite), ligne BNS 2020A, colonne nut mass"
+  },
+  "n_adm": {
+   "valeur": 3370,
+   "unite": "tr/min",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball screw unit » (suite), ligne BNS 2020A, colonne permissible rotational speed"
+  },
+  "C": {
+   "valeur": 10.2,
+   "unite": "kN",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball spline », ligne BNS 2020A, colonne C (basic load rating, dynamic)"
+  },
+  "C0": {
+   "valeur": 17.8,
+   "unite": "kN",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball spline », ligne BNS 2020A, colonne C0 (basic load rating, static)"
+  },
+  "MA": {
+   "valeur": 290,
+   "unite": "N·m",
+   "source": "T2",
+   "ou": "p. A15-282, tableau « Ball spline », ligne BNS 2020A, colonne MA (static permissible moment)"
+  },
+  "CT": {
+   "valeur": 56.8,
+   "unite": "N·m",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball spline », ligne BNS 2020A, colonne CT (basic torque rating, dynamic)"
+  },
+  "C0T": {
+   "valeur": 55.8,
+   "unite": "N·m",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball spline », ligne BNS 2020A, colonne C0T (basic torque rating, static)"
+  },
+  "D7": {
+   "valeur": 56,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball spline », ligne BNS 2020A, colonne D7 g6 ; p. A15-305, coupe « Ball spline (Models BNS 1616A to 4040A) » : φD7, bague du roulement support"
+  },
+  "D5": {
+   "valeur": 72,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball spline », ligne BNS 2020A, colonne D5 (flange diameter)"
+  },
+  "L2": {
+   "valeur": 63,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball spline », ligne BNS 2020A, colonne L2 (overall length)"
+  },
+  "D6": {
+   "valeur": 43.5,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball spline », ligne BNS 2020A, colonne D6 h7 ; p. A15-305, coupe « Ball spline (Models BNS 1616A to 4040A) » : φD6, portée côté poulie"
+  },
+  "BE1": {
+   "valeur": 35,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-304, tableau « Ball spline », ligne BNS 2020A, colonne BE1 ; p. A15-305, coupe « Ball spline (Models BNS 1616A to 4040A) » : φBE1, corps de l’écrou au-delà du roulement"
+  },
+  "H1": {
+   "valeur": 6,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball spline » (suite), ligne BNS 2020A, colonne H1 ; p. A15-305, coupe « Ball spline (Models BNS 1616A to 4040A) » : épaisseur de la bride"
+  },
+  "B6": {
+   "valeur": 21,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball spline » (suite), ligne BNS 2020A, colonne B6 ; p. A15-305, coupe « Ball spline (Models BNS 1616A to 4040A) » : bride et bague du roulement"
+  },
+  "B7": {
+   "valeur": 12,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball spline » (suite), ligne BNS 2020A, colonne B7 ; p. A15-305, coupe « Ball spline (Models BNS 1616A to 4040A) » : de la bride à la face d’extrémité côté poulie"
+  },
+  "P3": {
+   "valeur": 64,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball spline » (suite), ligne BNS 2020A, colonne P3 ; vue de face : 6-φds1 à 60° sur P3 (bride)"
+  },
+  "P4": {
+   "valeur": 36,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball spline » (suite), ligne BNS 2020A, colonne P4 ; vue de face : 6-S1×t1 à 60° sur P4 (face d’extrémité)"
+  },
+  "S1": {
+   "valeur": 5,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball spline » (suite), ligne BNS 2020A, colonne S1×t1 (M5 × 8)"
+  },
+  "t1": {
+   "valeur": 8,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball spline » (suite), ligne BNS 2020A, colonne S1×t1 (M5 × 8)"
+  },
+  "ds1": {
+   "valeur": 4.5,
+   "unite": "mm",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball spline » (suite), ligne BNS 2020A, colonne ds1 (trous de la bride)"
+  },
+  "n_S1": {
+   "valeur": 6,
+   "unite": "-",
+   "source": "T1",
+   "ou": "p. A15-305, vue de face « Ball spline (Models BNS 1616A to 4040A) » : 6-S1×t1 (60° equidistant)"
+  },
+  "n_ds1": {
+   "valeur": 6,
+   "unite": "-",
+   "source": "T1",
+   "ou": "p. A15-305, vue de face « Ball spline (Models BNS 1616A to 4040A) » : 6-φds1 (60° equidistant)"
+  },
+  "C_r": {
+   "valeur": 7.4,
+   "unite": "kN",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball spline » (suite), ligne BNS 2020A, colonne C du roulement support"
+  },
+  "C0_r": {
+   "valeur": 7.8,
+   "unite": "kN",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball spline » (suite), ligne BNS 2020A, colonne C0 du roulement support"
+  },
+  "m_ec": {
+   "valeur": 0.51,
+   "unite": "kg",
+   "source": "T1",
+   "ou": "p. A15-305, tableau « Ball spline » (suite), ligne BNS 2020A, colonne nut mass"
+  },
+  "rho": {
+   "valeur": 7.85,
+   "unite": "g/cm³",
+   "deduite": "masse volumique des aciers de construction (valeur d’usage) : sert seulement à recouper la masse et l’inertie de la tige données par THK"
+  },
+  "Dw": {
+   "valeur": 3.175,
+   "unite": "mm",
+   "deduite": "le catalogue ne donne pas la bille : 1/8 in (3,175 mm), la dimension normalisée la plus proche de dp − dc = 3,25 mm"
+  },
+  "f_g": {
+   "valeur": 0.52,
+   "unite": "-",
+   "deduite": "rayon de gorge en ogive = 0,52 Dw, conformité usuelle des vis à billes : le fond de gorge retombe alors sur dc (voir la cohérence)"
+  },
+  "rg": {
+   "expr": "f_g * Dw",
+   "unite": "mm",
+   "deduite": "rayon de la gorge (vis, écrous, cannelures)"
+  },
+  "e_g": {
+   "valeur": 0.3,
+   "unite": "mm",
+   "deduite": "épaisseur des pièces « gorge_helicoidale » et « cannelure » : la piste rectifiée, rendue en acier sombre, n’est pas une pièce séparée dans la réalité"
+  },
+  "k_b": {
+   "valeur": 1.04,
+   "unite": "-",
+   "deduite": "pas des billes = 1,04 Dw : jeu entre billes voisines"
+  },
+  "tours_v": {
+   "valeur": 1.75,
+   "unite": "-",
+   "deduite": "le catalogue ne donne ni le nombre de tours ni le nombre de circuits de l’écrou BNS : 1,75 tour chargé tient entre les deux joints"
+  },
+  "n_bpt": {
+   "expr": "floor(sqrt((pi * dp) ** 2 + Ph ** 2) / (k_b * Dw))",
+   "unite": "-",
+   "deduite": "billes par tour sur l’hélice primitive (longueur d’un tour / pas des billes)"
+  },
+  "n_bv": {
+   "expr": "floor(tours_v * n_bpt)",
+   "unite": "-",
+   "deduite": "billes chargées de l’écrou de vis"
+  },
+  "n_rang": {
+   "valeur": 3,
+   "unite": "-",
+   "deduite": "nombre de rangées de la cannelure non publié pour le BNS : trois, comme le modèle de l’atelier (pièces cannelure, cannelure_2, cannelure_3)"
+  },
+  "n_bs": {
+   "expr": "floor((L2 - 2 * e_j - 2 * Dw) / (k_b * Dw))",
+   "unite": "-",
+   "deduite": "billes chargées par rangée : remplissent l’écrou de cannelure entre ses joints"
+  },
+  "j_al": {
+   "valeur": 0.2,
+   "unite": "mm",
+   "deduite": "jeu radial entre l’alésage des écrous et la tige (non coté)"
+  },
+  "r_al": {
+   "expr": "d / 2 + j_al",
+   "unite": "mm",
+   "deduite": "rayon de l’alésage des écrous"
+  },
+  "e_j": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "épaisseur des joints racleurs (non cotée ; le catalogue les dessine dans les écrous, aux deux bouts)"
+  },
+  "j_j": {
+   "valeur": 0.05,
+   "unite": "mm",
+   "deduite": "jeu de la lèvre des joints sur la tige"
+  },
+  "r_j": {
+   "valeur": 12.6,
+   "unite": "mm",
+   "deduite": "rayon extérieur des joints : sous les taraudages S de la face d’extrémité (voir la cohérence)"
+  },
+  "a_S": {
+   "valeur": 45,
+   "unite": "deg",
+   "deduite": "angle des taraudages S : le plan ne le fixe pas ; entre eux, le canal de retour des billes (angle 0)"
+  },
+  "a_S1": {
+   "valeur": 30,
+   "unite": "deg",
+   "deduite": "angle des taraudages S1 : le plan ne le fixe pas ; entre les cannelures (90°, 210°, 330°)"
+  },
+  "e_out": {
+   "valeur": 5,
+   "unite": "mm",
+   "deduite": "épaisseur de l’outil qui retire des pistes ce qui dépasse de la tige (outil de construction, pas une cote de la pièce)"
+  },
+  "r_ret": {
+   "expr": "P2 / 2",
+   "unite": "mm",
+   "deduite": "retour des billes de l’écrou de vis : le catalogue ne décrit pas le circuit ; canal axial dans la paroi (écrou à embouts), sur le cercle P2, entre deux taraudages"
+  },
+  "r_rt": {
+   "expr": "Dw / 2 + 0.6",
+   "unite": "mm",
+   "deduite": "rayon extérieur du tube de retour"
+  },
+  "r_rti": {
+   "expr": "Dw / 2 + 0.1",
+   "unite": "mm",
+   "deduite": "rayon intérieur du tube de retour (passage des billes)"
+  },
+  "Dw_r": {
+   "valeur": 3.969,
+   "unite": "mm",
+   "deduite": "billes des roulements supports non publiées : 5/32 in, qui remplit l’espace entre les bagues"
+  },
+  "e_bi": {
+   "valeur": 2.5,
+   "unite": "mm",
+   "deduite": "épaisseur de la bague intérieure du roulement de vis (sur φBE)"
+  },
+  "e_be": {
+   "valeur": 2.5,
+   "unite": "mm",
+   "deduite": "épaisseur de la bague extérieure (sous φD)"
+  },
+  "r_bi": {
+   "expr": "BE / 2 + e_bi",
+   "unite": "mm",
+   "deduite": "rayon extérieur des bagues intérieures (même roulement pour les deux écrous : D = D7, D1 = D5)"
+  },
+  "r_cr": {
+   "expr": "(r_bi + D / 2 - e_be) / 2",
+   "unite": "mm",
+   "deduite": "rayon du cercle des billes des roulements"
+  },
+  "k_c": {
+   "valeur": 1.25,
+   "unite": "-",
+   "deduite": "pas des billes des roulements = 1,25 Dw : place de la cage"
+  },
+  "n_br": {
+   "expr": "floor(2 * pi * r_cr / (k_c * Dw_r))",
+   "unite": "-",
+   "deduite": "billes par rangée des roulements supports"
+  },
+  "dz_r": {
+   "valeur": 3.5,
+   "unite": "mm",
+   "deduite": "demi-écart des deux rangées (vis : charge axiale Ca, C0a dans les deux sens, d’où deux rangées à contact oblique)"
+  },
+  "e_cg": {
+   "valeur": 0.8,
+   "unite": "mm",
+   "deduite": "épaisseur de la cage"
+  },
+  "j_cg": {
+   "valeur": 0.15,
+   "unite": "mm",
+   "deduite": "jeu des alvéoles de la cage autour des billes"
+  },
+  "z_p3": {
+   "valeur": 64,
+   "unite": "mm",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : plan de la poulie de l’axe 3"
+  },
+  "z_p4": {
+   "valeur": 88,
+   "unite": "mm",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : plan de la poulie de l’axe 4"
+  },
+  "x_m": {
+   "valeur": 92,
+   "unite": "mm",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : axe des moteurs (PIVOTS : mot3 (92, −26), mot4 (92, 26))"
+  },
+  "y_m": {
+   "valeur": 26,
+   "unite": "mm",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : axe des moteurs (PIVOTS)"
+  },
+  "N_p": {
+   "valeur": 40,
+   "unite": "-",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : poulie menée, 40 dents (hors catalogue THK)"
+  },
+  "N_m": {
+   "valeur": 16,
+   "unite": "-",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : poulie motrice, 16 dents"
+  },
+  "i_vis": {
+   "valeur": 2.5,
+   "unite": "-",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : ECO.vis de src/app/09_scene.js, rapport des poulies"
+  },
+  "r_p": {
+   "valeur": 24,
+   "unite": "mm",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : rayon primitif de la poulie menée"
+  },
+  "m_p": {
+   "expr": "2 * r_p / N_p",
+   "unite": "mm",
+   "deduite": "module des poulies : même pas sur les deux (dents approchées par une développante, la courroie lisse ne les montre pas)"
+  },
+  "b_p": {
+   "valeur": 10,
+   "unite": "mm",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : largeur des poulies"
+  },
+  "b_c": {
+   "valeur": 8,
+   "unite": "mm",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : largeur des courroies"
+  },
+  "e_c": {
+   "valeur": 1.6,
+   "unite": "mm",
+   "deduite": "épaisseur de la courroie (dents non modélisées)"
+  },
+  "j_p": {
+   "valeur": 0.05,
+   "unite": "mm",
+   "deduite": "jeu entre le sommet des dents des poulies et la courroie lisse"
+  },
+  "r_bp": {
+   "valeur": 12.7,
+   "unite": "mm",
+   "deduite": "alésage des poulies menées : au-dessus des joints (r_j) et sous les trous de fixation"
+  },
+  "d_tp": {
+   "valeur": 5.5,
+   "unite": "mm",
+   "deduite": "trous de passage des vis M5 des poulies (série moyenne)"
+  },
+  "r_am": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "alésage de la poulie motrice (arbre du moteur non modélisé)"
+  },
+  "z_t0": {
+   "valeur": -160,
+   "unite": "mm",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : bas de la tige"
+  },
+  "z_t1": {
+   "valeur": 170,
+   "unite": "mm",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : haut de la tige (longueur 330 mm, code « +330L »)"
+  },
+  "z_g0": {
+   "valeur": -155,
+   "unite": "mm",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : début des gorges (5 mm avant le bout de la tige)"
+  },
+  "z_g1": {
+   "valeur": 165,
+   "unite": "mm",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : fin des gorges"
+  },
+  "c_t": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "chanfrein des bouts de la tige"
+  },
+  "r_mot": {
+   "valeur": 15,
+   "unite": "mm",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : servomoteur : rayon du corps"
+  },
+  "h_mot": {
+   "valeur": 62,
+   "unite": "mm",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : servomoteur : longueur du corps"
+  },
+  "c_mot": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : servomoteur : chanfrein du capot"
+  },
+  "a_br": {
+   "valeur": 17,
+   "unite": "mm",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : servomoteur : demi-côté de la bride carrée"
+  },
+  "z_br": {
+   "valeur": 10,
+   "unite": "mm",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : servomoteur : bride au-dessus du plan de la poulie"
+  },
+  "e_br": {
+   "valeur": 2,
+   "unite": "mm",
+   "deduite": "épaisseur de la bride du moteur (son corps commence au-dessus)"
+  },
+  "r_ab": {
+   "valeur": 4,
+   "unite": "mm",
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : servomoteur : passage de l’arbre dans la bride"
+  },
+  "z_ev1": {
+   "expr": "z_p3",
+   "unite": "mm",
+   "deduite": "face d’extrémité de l’écrou de vis contre la poulie de l’axe 3"
+  },
+  "z_ev0": {
+   "expr": "z_ev1 - L1",
+   "unite": "mm",
+   "deduite": "autre bout de l’écrou de vis"
+  },
+  "z_fv1": {
+   "expr": "z_ev1 - B5",
+   "unite": "mm",
+   "deduite": "face de la bride côté poulie"
+  },
+  "z_fv0": {
+   "expr": "z_fv1 - H",
+   "unite": "mm",
+   "deduite": "autre face de la bride"
+  },
+  "z_rv0": {
+   "expr": "z_fv1 - B4",
+   "unite": "mm",
+   "deduite": "bout de la bague du roulement de vis"
+  },
+  "z_rv": {
+   "expr": "(z_rv0 + z_fv1) / 2",
+   "unite": "mm",
+   "deduite": "milieu du roulement de vis"
+  },
+  "z_ec0": {
+   "expr": "z_p4 + b_p",
+   "unite": "mm",
+   "deduite": "face d’extrémité de l’écrou de cannelure contre la poulie de l’axe 4"
+  },
+  "z_ec1": {
+   "expr": "z_ec0 + L2",
+   "unite": "mm",
+   "deduite": "autre bout de l’écrou de cannelure"
+  },
+  "z_fc0": {
+   "expr": "z_ec0 + B7",
+   "unite": "mm",
+   "deduite": "face de la bride côté poulie"
+  },
+  "z_fc1": {
+   "expr": "z_fc0 + H1",
+   "unite": "mm",
+   "deduite": "autre face de la bride"
+  },
+  "z_rc1": {
+   "expr": "z_fc0 + B6",
+   "unite": "mm",
+   "deduite": "bout de la bague du roulement de cannelure"
+  },
+  "z_rc": {
+   "expr": "(z_fc0 + z_rc1) / 2",
+   "unite": "mm",
+   "deduite": "milieu du roulement de cannelure"
+  },
+  "z_b0": {
+   "expr": "z_ev0 + e_j + Dw",
+   "unite": "mm",
+   "deduite": "première bille de l’écrou de vis, au-dessus du joint"
+  },
+  "z_cb0": {
+   "expr": "z_ec0 + e_j + Dw",
+   "unite": "mm",
+   "deduite": "première bille de chaque rangée de la cannelure"
+  }
+ },
+ "coherence": [
+  {
+   "titre": "Masse linéique de la tige creuse ρ π (d² − db²) / 4 contre la masse du catalogue (les gorges en enlèvent un peu)",
+   "a": "rho * pi * (d ** 2 - db ** 2) / 4 / 1000",
+   "b": "m_lin",
+   "tol": 0.06,
+   "relative": true
+  },
+  {
+   "titre": "Inertie de la tige par mm ρ π (d⁴ − db⁴) / 32 contre le catalogue : la tige est bien creuse",
+   "a": "rho * pi * (d ** 4 - db ** 4) / 32 * 1e-12",
+   "b": "J_lin",
+   "tol": 0.03,
+   "relative": true
+  },
+  {
+   "titre": "Fond de gorge dp / 2 − rg contre dc / 2 (diamètre à fond de filet du catalogue)",
+   "a": "dp / 2 - rg",
+   "b": "dc / 2",
+   "tol": 0.05
+  },
+  {
+   "titre": "Bille déduite contre dp − dc",
+   "a": "Dw",
+   "b": "dp - dc",
+   "tol": 0.1
+  },
+  {
+   "titre": "Rapport des poulies contre ECO.vis de l’atelier",
+   "a": "N_p / N_m",
+   "b": "i_vis",
+   "tol": 0
+  },
+  {
+   "titre": "Joints sous les taraudages S de la face d’extrémité",
+   "a": "r_j",
+   "b": "P2 / 2 - S / 2",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Billes de la vis entre les deux joints de l’écrou",
+   "a": "z_b0 + (n_bv - 1) * Ph / n_bpt + Dw / 2",
+   "b": "z_ev1 - Te - e_j",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Billes de la cannelure avant le joint du haut",
+   "a": "z_cb0 + (n_bs - 1) * k_b * Dw + Dw / 2",
+   "b": "z_ec1 - e_j",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Trous de passage des poulies dans le pied des dents",
+   "a": "P4 / 2 + d_tp / 2",
+   "b": "r_p - m_p - m_p / 4",
+   "tol": 0,
+   "comparaison": "inferieur"
+  }
+ ],
+ "groupes": [
+  {
+   "nom": "scara_j3j4",
+   "parent": null,
+   "role": "vis à billes cannelée THK BNS 2020A (SCARA axes 3 et 4)"
+  },
+  {
+   "nom": "scara_j3j4_tige",
+   "parent": "scara_j3j4",
+   "role": "tige : monte et descend (axe 3), tourne (axe 4)"
+  },
+  {
+   "nom": "scara_j3j4_ecrou_vis",
+   "parent": "scara_j3j4",
+   "role": "écrou de vis à billes : tourné par le moteur 3 (mouvement vertical)"
+  },
+  {
+   "nom": "scara_j3j4_ecrou_cannelure",
+   "parent": "scara_j3j4",
+   "role": "écrou de cannelure : tourné par le moteur 4 (rotation de la tige)"
+  },
+  {
+   "nom": "scara_j3j4_moteur_3",
+   "parent": "scara_j3j4",
+   "role": "moteur de l’axe 3"
+  },
+  {
+   "nom": "scara_j3j4_poulie_moteur_3",
+   "parent": "scara_j3j4_moteur_3",
+   "role": "poulie motrice de l’axe 3 : tourne {i_vis} fois plus vite que l’écrou"
+  },
+  {
+   "nom": "scara_j3j4_moteur_4",
+   "parent": "scara_j3j4",
+   "role": "moteur de l’axe 4"
+  },
+  {
+   "nom": "scara_j3j4_poulie_moteur_4",
+   "parent": "scara_j3j4_moteur_4",
+   "role": "poulie motrice de l’axe 4 : tourne {i_vis} fois plus vite que l’écrou"
+  }
+ ],
+ "pieces": [
+  {
+   "nom": "tige",
+   "groupe": "scara_j3j4_tige",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "source": "T1",
+    "ou": "p. A15-304 : code « BNS2020A +500L C5 », classe de précision C5 (vis rectifiée) ; teinte de l’acier nu de MAT"
+   },
+   "role": "tige creuse φ{d} / φ{db} de la vis à billes cannelée BNS 2020A, rectifiée",
+   "animation": "fixe",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "db / 2",
+        "z_t0"
+       ],
+       [
+        "d / 2",
+        "z_t0",
+        {
+         "chanfrein": "c_t"
+        }
+       ],
+       [
+        "d / 2",
+        "z_t1",
+        {
+         "chanfrein": "c_t"
+        }
+       ],
+       [
+        "db / 2",
+        "z_t1"
+       ]
+      ],
+      "segments": 96
+     }
+    },
+    {
+     "percer": [
+      {
+       "helice": {
+        "r": "dp / 2",
+        "pas": "Ph",
+        "z": [
+         "z_g0",
+         "z_g1"
+        ],
+        "r_section": "rg + e_g",
+        "depart": "360 * ((z_g0) - z_g0) / Ph",
+        "segments": 40,
+        "segments_section": 12
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "cylindre": {
+          "r": "rg + e_g",
+          "z": [
+           "z_g0",
+           "z_g1"
+          ],
+          "segments": 24
+         }
+        },
+        "nombre": "n_rang",
+        "rayon": "dp / 2",
+        "depart": 90
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "gorge_helicoidale",
+   "groupe": "scara_j3j4_tige",
+   "matiere": "acier_sombre",
+   "matiere_source": {
+    "deduite": "piste rectifiée rendue plus sombre que la tige, comme le modèle de l’atelier"
+   },
+   "role": "gorge hélicoïdale de la vis à billes (pas {Ph} mm)",
+   "animation": "fixe",
+   "construction": [
+    {
+     "helice": {
+      "r": "dp / 2",
+      "pas": "Ph",
+      "z": [
+       "z_g0",
+       "z_g1"
+      ],
+      "r_section": "rg + e_g",
+      "depart": "360 * ((z_g0) - z_g0) / Ph",
+      "segments": 40,
+      "segments_section": 12
+     }
+    },
+    {
+     "percer": [
+      {
+       "helice": {
+        "r": "dp / 2",
+        "pas": "Ph",
+        "z": [
+         "z_g0 - 2",
+         "z_g1 + 2"
+        ],
+        "r_section": "rg",
+        "depart": "360 * ((z_g0 - 2) - z_g0) / Ph",
+        "segments": 40,
+        "segments_section": 12
+       }
+      },
+      {
+       "revolution": {
+        "profil": [
+         [
+          "d / 2",
+          "z_t0 - e_out"
+         ],
+         [
+          "d / 2 + e_out",
+          "z_t0 - e_out"
+         ],
+         [
+          "d / 2 + e_out",
+          "z_t1 + e_out"
+         ],
+         [
+          "d / 2",
+          "z_t1 + e_out"
+         ]
+        ],
+        "segments": 96
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "cylindre": {
+          "r": "rg + e_g",
+          "z": [
+           "z_g0 - 2",
+           "z_g1 + 2"
+          ],
+          "segments": 24
+         }
+        },
+        "nombre": "n_rang",
+        "rayon": "dp / 2",
+        "depart": 90
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "cannelure",
+   "groupe": "scara_j3j4_tige",
+   "matiere": "acier_sombre",
+   "matiere_source": {
+    "deduite": "piste rectifiée rendue plus sombre que la tige, comme le modèle de l’atelier"
+   },
+   "role": "cannelure à billes de la tige ({n_rang} rangées) : empêche la tige de tourner dans l’écrou de cannelure",
+   "animation": "fixe",
+   "construction": [
+    {
+     "cylindre": {
+      "r": "rg + e_g",
+      "z": [
+       "z_g0",
+       "z_g1"
+      ],
+      "centre": [
+       0,
+       "dp / 2"
+      ],
+      "segments": 24
+     }
+    },
+    {
+     "percer": [
+      {
+       "cylindre": {
+        "r": "rg",
+        "z": [
+         "z_g0 - 2",
+         "z_g1 + 2"
+        ],
+        "centre": [
+         0,
+         "dp / 2"
+        ],
+        "segments": 24
+       }
+      },
+      {
+       "revolution": {
+        "profil": [
+         [
+          "d / 2",
+          "z_t0 - e_out"
+         ],
+         [
+          "d / 2 + e_out",
+          "z_t0 - e_out"
+         ],
+         [
+          "d / 2 + e_out",
+          "z_t1 + e_out"
+         ],
+         [
+          "d / 2",
+          "z_t1 + e_out"
+         ]
+        ],
+        "segments": 96
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true,
+   "exemplaires": [
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": "360 / n_rang"
+      }
+     ]
+    },
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": "2 * 360 / n_rang"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "ecrou_vis",
+   "groupe": "scara_j3j4_ecrou_vis",
+   "matiere": "acier_sombre",
+   "matiere_source": {
+    "deduite": "THK ne donne pas la finition des écrous : acier sombre, comme le modèle actuel de l’atelier (comparaison)"
+   },
+   "role": "écrou de vis à billes BNS 2020A : L1 = {L1} mm, tourné par la poulie ; son roulement support est intégré",
+   "animation": "fixe",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_al",
+        "z_ev0"
+       ],
+       [
+        "BE / 2",
+        "z_ev0"
+       ],
+       [
+        "BE / 2",
+        "z_fv1"
+       ],
+       [
+        "D3 / 2",
+        "z_fv1"
+       ],
+       [
+        "D3 / 2",
+        "z_ev1"
+       ],
+       [
+        "D4 / 2",
+        "z_ev1"
+       ],
+       [
+        "D4 / 2",
+        "z_ev1 - Te"
+       ],
+       [
+        "r_al",
+        "z_ev1 - Te"
+       ]
+      ],
+      "segments": 96
+     }
+    },
+    {
+     "percer": [
+      {
+       "helice": {
+        "r": "dp / 2",
+        "pas": "Ph",
+        "z": [
+         "z_ev0 - 2",
+         "z_ev1 + 2"
+        ],
+        "r_section": "rg",
+        "depart": "360 * ((z_ev0 - 2) - z_g0) / Ph",
+        "segments": 40,
+        "segments_section": 12
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_j",
+        "z": [
+         "z_ev0 - 1",
+         "z_ev0 + e_j"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_j",
+        "z": [
+         "z_ev1 - Te - e_j",
+         "z_ev1 - Te + 1"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_rt",
+        "z": [
+         "z_ev0 - 1",
+         "z_b0 + tours_v * Ph"
+        ],
+        "centre": [
+         "r_ret",
+         0
+        ],
+        "segments": 20
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "taraudage": {
+          "M": "S",
+          "z": [
+           "z_ev1 - Te - t",
+           "z_ev1 - Te"
+          ]
+         }
+        },
+        "nombre": "n_S",
+        "rayon": "P2 / 2",
+        "depart": "a_S",
+        "tourner": false
+       }
+      }
+     ]
+    }
+   ],
+   "eclate": [
+    -1.7
+   ],
+   "fiche": "vis_ecrou"
+  },
+  {
+   "nom": "billes_vis",
+   "groupe": "scara_j3j4_ecrou_vis",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "billes d’acier"
+   },
+   "role": "billes de la vis : {n_bv} billes de {Dw} mm sur l’hélice primitive φ{dp}",
+   "animation": "fixe",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "sphere": {
+        "r": "Dw / 2",
+        "segments": 16
+       }
+      },
+      "nombre": "n_bv",
+      "rayon": "dp / 2",
+      "pas": "360 / n_bpt",
+      "dz": "Ph / n_bpt",
+      "z": "z_b0",
+      "depart": "360 * (z_b0 - z_g0) / Ph"
+     }
+    }
+   ],
+   "eclate": [
+    -1.7,
+    0.15
+   ],
+   "fiche": "vis_billes",
+   "detail": true
+  },
+  {
+   "nom": "poulie_vis",
+   "groupe": "scara_j3j4_ecrou_vis",
+   "matiere": "alu",
+   "matiere_source": {
+    "deduite": "poulies de courroie crantée en aluminium (hors catalogue THK, reprises de l’atelier)"
+   },
+   "role": "poulie crantée {N_p} dents de l’axe 3, centrée dans le lamage φ{D4} et vissée sur la face de l’écrou (4 vis M{S})",
+   "animation": "fixe",
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "developpante": {
+         "N": "N_p",
+         "m": "m_p"
+        }
+       },
+       {
+        "cercle": {
+         "r": "r_bp"
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_p3"
+       },
+       {
+        "z": "z_p3 + b_p"
+       }
+      ]
+     }
+    },
+    {
+     "unir": [
+      {
+       "revolution": {
+        "profil": [
+         [
+          "r_bp",
+          "z_p3 - Te"
+         ],
+         [
+          "D4 / 2",
+          "z_p3 - Te"
+         ],
+         [
+          "D4 / 2",
+          "z_p3 + 1"
+         ],
+         [
+          "r_bp",
+          "z_p3 + 1"
+         ]
+        ],
+        "segments": 96
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "d_tp",
+          "z": [
+           "z_p3 - Te",
+           "z_p3 + b_p"
+          ]
+         }
+        },
+        "nombre": "n_S",
+        "rayon": "P2 / 2",
+        "depart": "a_S",
+        "tourner": false
+       }
+      }
+     ]
+    }
+   ],
+   "eclate": [
+    -0.35
+   ],
+   "fiche": "poulie_crantee"
+  },
+  {
+   "nom": "ecrou_vis_joint",
+   "groupe": "scara_j3j4_ecrou_vis",
+   "matiere": "caoutchouc",
+   "matiere_source": {
+    "deduite": "joints racleurs en élastomère (matière non précisée par THK)"
+   },
+   "role": "joint racleur de l’écrou de vis (garde la graisse, chasse la poussière)",
+   "animation": "fixe",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "d / 2 + j_j",
+        "z_ev0"
+       ],
+       [
+        "r_j",
+        "z_ev0"
+       ],
+       [
+        "r_j",
+        "z_ev0 + e_j"
+       ],
+       [
+        "d / 2 + j_j",
+        "z_ev0 + e_j"
+       ]
+      ],
+      "segments": 96
+     }
+    }
+   ],
+   "detail": true,
+   "exemplaires": [
+    {
+     "translation": [
+      0,
+      0,
+      "z_ev1 - Te - e_j - z_ev0"
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "ecrou_vis_recirculation",
+   "groupe": "scara_j3j4_ecrou_vis",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "tube d’acier"
+   },
+   "role": "canal de retour des billes dans la paroi de l’écrou, débouchant sur la face d’extrémité [déduit : le catalogue ne décrit pas le circuit]",
+   "animation": "fixe",
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "revolution": {
+        "profil": [
+         [
+          "r_rti",
+          "z_ev0"
+         ],
+         [
+          "r_rt",
+          "z_ev0"
+         ],
+         [
+          "r_rt",
+          "z_b0 + tours_v * Ph"
+         ],
+         [
+          "r_rti",
+          "z_b0 + tours_v * Ph"
+         ]
+        ],
+        "segments": 20
+       }
+      },
+      "translation": [
+       "r_ret",
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "ecrou_cannelure",
+   "groupe": "scara_j3j4_ecrou_cannelure",
+   "matiere": "acier_sombre",
+   "matiere_source": {
+    "deduite": "THK ne donne pas la finition des écrous : acier sombre, comme le modèle actuel de l’atelier (comparaison)"
+   },
+   "role": "écrou de cannelure à billes BNS 2020A : L2 = {L2} mm, fait tourner la tige sans l’empêcher de coulisser",
+   "animation": "fixe",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_al",
+        "z_ec0"
+       ],
+       [
+        "D6 / 2",
+        "z_ec0"
+       ],
+       [
+        "D6 / 2",
+        "z_fc0"
+       ],
+       [
+        "BE1 / 2",
+        "z_fc0"
+       ],
+       [
+        "BE1 / 2",
+        "z_ec1"
+       ],
+       [
+        "r_al",
+        "z_ec1"
+       ]
+      ],
+      "segments": 96
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "cylindre": {
+          "r": "rg",
+          "z": [
+           "z_ec0 - 2",
+           "z_ec1 + 2"
+          ],
+          "segments": 24
+         }
+        },
+        "nombre": "n_rang",
+        "rayon": "dp / 2",
+        "depart": 90
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_j",
+        "z": [
+         "z_ec0 - 1",
+         "z_ec0 + e_j"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_j",
+        "z": [
+         "z_ec1 - e_j",
+         "z_ec1 + 1"
+        ]
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "taraudage": {
+          "M": "S1",
+          "z": [
+           "z_ec0",
+           "z_ec0 + t1"
+          ]
+         }
+        },
+        "nombre": "n_S1",
+        "rayon": "P4 / 2",
+        "depart": "a_S1",
+        "tourner": false
+       }
+      }
+     ]
+    }
+   ],
+   "eclate": [
+    1.7
+   ],
+   "fiche": "cannelure_ecrou"
+  },
+  {
+   "nom": "poulie_cannelure",
+   "groupe": "scara_j3j4_ecrou_cannelure",
+   "matiere": "alu",
+   "matiere_source": {
+    "deduite": "poulies de courroie crantée en aluminium (hors catalogue THK, reprises de l’atelier)"
+   },
+   "role": "poulie crantée {N_p} dents de l’axe 4, vissée sur la face de l’écrou de cannelure (6 vis M{S1})",
+   "animation": "fixe",
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "developpante": {
+         "N": "N_p",
+         "m": "m_p"
+        }
+       },
+       {
+        "cercle": {
+         "r": "r_bp"
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_p4"
+       },
+       {
+        "z": "z_p4 + b_p"
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "d_tp",
+          "z": [
+           "z_p4",
+           "z_p4 + b_p"
+          ]
+         }
+        },
+        "nombre": "n_S1",
+        "rayon": "P4 / 2",
+        "depart": "a_S1",
+        "tourner": false
+       }
+      }
+     ]
+    }
+   ],
+   "eclate": [
+    0.35
+   ],
+   "fiche": "poulie_crantee"
+  },
+  {
+   "nom": "ecrou_cannelure_joint",
+   "groupe": "scara_j3j4_ecrou_cannelure",
+   "matiere": "caoutchouc",
+   "matiere_source": {
+    "deduite": "joints racleurs en élastomère (matière non précisée par THK)"
+   },
+   "role": "joint racleur de l’écrou de cannelure",
+   "animation": "fixe",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "d / 2 + j_j",
+        "z_ec0"
+       ],
+       [
+        "r_j",
+        "z_ec0"
+       ],
+       [
+        "r_j",
+        "z_ec0 + e_j"
+       ],
+       [
+        "d / 2 + j_j",
+        "z_ec0 + e_j"
+       ]
+      ],
+      "segments": 96
+     }
+    }
+   ],
+   "detail": true,
+   "exemplaires": [
+    {
+     "translation": [
+      0,
+      0,
+      "L2 - e_j"
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "ecrou_cannelure_billes",
+   "groupe": "scara_j3j4_ecrou_cannelure",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "billes d’acier"
+   },
+   "role": "billes de la cannelure : {n_rang} rangées de {n_bs}, une par cannelure de la tige",
+   "animation": "fixe",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "motif": {
+        "forme": {
+         "sphere": {
+          "r": "Dw / 2",
+          "segments": 16
+         }
+        },
+        "nombre": "n_bs",
+        "rayon": "dp / 2",
+        "pas": 0,
+        "dz": "k_b * Dw",
+        "z": "z_cb0",
+        "depart": 90
+       }
+      },
+      "nombre": "n_rang",
+      "rayon": 0
+     }
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "roulement_ecrou_vis_bague_ext",
+   "groupe": "scara_j3j4",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "source": "T1",
+    "ou": "p. A15-305 : bride φD1 du roulement support ; acier à roulement rectifié [teinte de MAT]"
+   },
+   "role": "roulement support de l’écrou de vis (Ca {Ca_r} kN, C0a {C0a_r} kN) : bague extérieure et bride (fixée au carter par 6 vis)",
+   "animation": "fixe",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "D / 2 - e_be",
+        "z_rv0"
+       ],
+       [
+        "D / 2",
+        "z_rv0"
+       ],
+       [
+        "D / 2",
+        "z_fv0"
+       ],
+       [
+        "D1 / 2",
+        "z_fv0"
+       ],
+       [
+        "D1 / 2",
+        "z_fv1"
+       ],
+       [
+        "D / 2 - e_be",
+        "z_fv1"
+       ]
+      ],
+      "segments": 128
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "d1",
+          "z": [
+           "z_fv0",
+           "z_fv1"
+          ]
+         }
+        },
+        "nombre": "n_d1",
+        "rayon": "P1 / 2",
+        "tourner": false
+       }
+      },
+      {
+       "tore": {
+        "R": "r_cr",
+        "r": "f_g * Dw_r",
+        "z": "z_rv - dz_r",
+        "segments": 96,
+        "segments_section": 12
+       }
+      },
+      {
+       "tore": {
+        "R": "r_cr",
+        "r": "f_g * Dw_r",
+        "z": "z_rv + dz_r",
+        "segments": 96,
+        "segments_section": 12
+       }
+      }
+     ]
+    }
+   ],
+   "eclate": [
+    -0.95
+   ]
+  },
+  {
+   "nom": "roulement_ecrou_vis_bague_int",
+   "groupe": "scara_j3j4",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "acier à roulement à pistes rectifiées (non précisé par THK pour le roulement support)"
+   },
+   "role": "roulement support de l’écrou de vis (Ca {Ca_r} kN, C0a {C0a_r} kN) : bague intérieure, tourne avec l’écrou",
+   "animation": "fixe",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "BE / 2",
+        "z_rv0"
+       ],
+       [
+        "r_bi",
+        "z_rv0"
+       ],
+       [
+        "r_bi",
+        "z_fv1"
+       ],
+       [
+        "BE / 2",
+        "z_fv1"
+       ]
+      ],
+      "segments": 128
+     }
+    },
+    {
+     "percer": [
+      {
+       "tore": {
+        "R": "r_cr",
+        "r": "f_g * Dw_r",
+        "z": "z_rv - dz_r",
+        "segments": 96,
+        "segments_section": 12
+       }
+      },
+      {
+       "tore": {
+        "R": "r_cr",
+        "r": "f_g * Dw_r",
+        "z": "z_rv + dz_r",
+        "segments": 96,
+        "segments_section": 12
+       }
+      }
+     ]
+    }
+   ],
+   "eclate": [
+    -1.05
+   ]
+  },
+  {
+   "nom": "roulement_ecrou_vis_billes",
+   "groupe": "scara_j3j4",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "billes d’acier"
+   },
+   "role": "roulement support de l’écrou de vis (Ca {Ca_r} kN, C0a {C0a_r} kN) : deux rangées de {n_br} billes",
+   "animation": "fixe",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "motif": {
+        "forme": {
+         "sphere": {
+          "r": "Dw_r / 2",
+          "segments": 16
+         }
+        },
+        "nombre": "n_br",
+        "rayon": "r_cr"
+       }
+      },
+      "nombre": 2,
+      "rayon": 0,
+      "z": "z_rv - dz_r",
+      "dz": "2 * dz_r",
+      "pas": "180 / n_br"
+     }
+    }
+   ],
+   "eclate": [
+    -1
+   ],
+   "detail": true
+  },
+  {
+   "nom": "roulement_ecrou_vis_cage",
+   "groupe": "scara_j3j4",
+   "matiere": "polyamide",
+   "matiere_source": {
+    "deduite": "cage moulée, comme les roulements de l’atelier"
+   },
+   "role": "roulement support de l’écrou de vis (Ca {Ca_r} kN, C0a {C0a_r} kN) : cage",
+   "animation": "fixe",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_cr - e_cg / 2",
+        "z_rv - dz_r - Dw_r"
+       ],
+       [
+        "r_cr + e_cg / 2",
+        "z_rv - dz_r - Dw_r"
+       ],
+       [
+        "r_cr + e_cg / 2",
+        "z_rv + dz_r + Dw_r"
+       ],
+       [
+        "r_cr - e_cg / 2",
+        "z_rv + dz_r + Dw_r"
+       ]
+      ],
+      "segments": 128
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "motif": {
+          "forme": {
+           "sphere": {
+            "r": "Dw_r / 2 + j_cg",
+            "segments": 16
+           }
+          },
+          "nombre": "n_br",
+          "rayon": "r_cr"
+         }
+        },
+        "nombre": 2,
+        "rayon": 0,
+        "z": "z_rv - dz_r",
+        "dz": "2 * dz_r",
+        "pas": "180 / n_br"
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "roulement_ecrou_cannelure_bague_ext",
+   "groupe": "scara_j3j4",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "source": "T1",
+    "ou": "p. A15-305 : bride φD5 du roulement support ; acier à roulement rectifié [teinte de MAT]"
+   },
+   "role": "roulement support de l’écrou de cannelure (C {C_r} kN, C0 {C0_r} kN) : bague extérieure et bride (fixée au carter par 6 vis)",
+   "animation": "fixe",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "D7 / 2 - e_be",
+        "z_fc0"
+       ],
+       [
+        "D5 / 2",
+        "z_fc0"
+       ],
+       [
+        "D5 / 2",
+        "z_fc1"
+       ],
+       [
+        "D7 / 2",
+        "z_fc1"
+       ],
+       [
+        "D7 / 2",
+        "z_rc1"
+       ],
+       [
+        "D7 / 2 - e_be",
+        "z_rc1"
+       ]
+      ],
+      "segments": 128
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "ds1",
+          "z": [
+           "z_fc0",
+           "z_fc1"
+          ]
+         }
+        },
+        "nombre": "n_ds1",
+        "rayon": "P3 / 2",
+        "tourner": false
+       }
+      },
+      {
+       "tore": {
+        "R": "r_cr",
+        "r": "f_g * Dw_r",
+        "z": "z_rc - dz_r",
+        "segments": 96,
+        "segments_section": 12
+       }
+      },
+      {
+       "tore": {
+        "R": "r_cr",
+        "r": "f_g * Dw_r",
+        "z": "z_rc + dz_r",
+        "segments": 96,
+        "segments_section": 12
+       }
+      }
+     ]
+    }
+   ],
+   "eclate": [
+    0.95
+   ]
+  },
+  {
+   "nom": "roulement_ecrou_cannelure_bague_int",
+   "groupe": "scara_j3j4",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "acier à roulement à pistes rectifiées (non précisé par THK pour le roulement support)"
+   },
+   "role": "roulement support de l’écrou de cannelure (C {C_r} kN, C0 {C0_r} kN) : bague intérieure, tourne avec l’écrou",
+   "animation": "fixe",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "BE1 / 2",
+        "z_fc0"
+       ],
+       [
+        "r_bi",
+        "z_fc0"
+       ],
+       [
+        "r_bi",
+        "z_rc1"
+       ],
+       [
+        "BE1 / 2",
+        "z_rc1"
+       ]
+      ],
+      "segments": 128
+     }
+    },
+    {
+     "percer": [
+      {
+       "tore": {
+        "R": "r_cr",
+        "r": "f_g * Dw_r",
+        "z": "z_rc - dz_r",
+        "segments": 96,
+        "segments_section": 12
+       }
+      },
+      {
+       "tore": {
+        "R": "r_cr",
+        "r": "f_g * Dw_r",
+        "z": "z_rc + dz_r",
+        "segments": 96,
+        "segments_section": 12
+       }
+      }
+     ]
+    }
+   ],
+   "eclate": [
+    1.05
+   ]
+  },
+  {
+   "nom": "roulement_ecrou_cannelure_billes",
+   "groupe": "scara_j3j4",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "billes d’acier"
+   },
+   "role": "roulement support de l’écrou de cannelure (C {C_r} kN, C0 {C0_r} kN) : deux rangées de {n_br} billes",
+   "animation": "fixe",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "motif": {
+        "forme": {
+         "sphere": {
+          "r": "Dw_r / 2",
+          "segments": 16
+         }
+        },
+        "nombre": "n_br",
+        "rayon": "r_cr"
+       }
+      },
+      "nombre": 2,
+      "rayon": 0,
+      "z": "z_rc - dz_r",
+      "dz": "2 * dz_r",
+      "pas": "180 / n_br"
+     }
+    }
+   ],
+   "eclate": [
+    1
+   ],
+   "detail": true
+  },
+  {
+   "nom": "roulement_ecrou_cannelure_cage",
+   "groupe": "scara_j3j4",
+   "matiere": "polyamide",
+   "matiere_source": {
+    "deduite": "cage moulée, comme les roulements de l’atelier"
+   },
+   "role": "roulement support de l’écrou de cannelure (C {C_r} kN, C0 {C0_r} kN) : cage",
+   "animation": "fixe",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_cr - e_cg / 2",
+        "z_rc - dz_r - Dw_r"
+       ],
+       [
+        "r_cr + e_cg / 2",
+        "z_rc - dz_r - Dw_r"
+       ],
+       [
+        "r_cr + e_cg / 2",
+        "z_rc + dz_r + Dw_r"
+       ],
+       [
+        "r_cr - e_cg / 2",
+        "z_rc + dz_r + Dw_r"
+       ]
+      ],
+      "segments": 128
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "motif": {
+          "forme": {
+           "sphere": {
+            "r": "Dw_r / 2 + j_cg",
+            "segments": 16
+           }
+          },
+          "nombre": "n_br",
+          "rayon": "r_cr"
+         }
+        },
+        "nombre": 2,
+        "rayon": 0,
+        "z": "z_rc - dz_r",
+        "dz": "2 * dz_r",
+        "pas": "180 / n_br"
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "moteur_corps",
+   "groupe": "scara_j3j4_moteur_3",
+   "matiere": "alu_noir",
+   "matiere_source": {
+    "deduite": "servomoteur repris de l’atelier : corps anodisé noir, bride en aluminium"
+   },
+   "role": "servomoteur de l’axe 3 (repris de l’atelier)",
+   "animation": "fixe",
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "z_p3 + z_br + e_br"
+         ],
+         [
+          "r_mot",
+          "z_p3 + z_br + e_br"
+         ],
+         [
+          "r_mot",
+          "z_p3 + z_br + e_br + h_mot - c_mot"
+         ],
+         [
+          "r_mot - c_mot",
+          "z_p3 + z_br + e_br + h_mot"
+         ],
+         [
+          0,
+          "z_p3 + z_br + e_br + h_mot"
+         ]
+        ],
+        "segments": 48
+       }
+      },
+      "translation": [
+       "x_m",
+       "-y_m",
+       0
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    0,
+    1.3
+   ],
+   "fiche": "vis_moteur",
+   "exemplaires": [
+    {
+     "groupe": "scara_j3j4_moteur_4",
+     "translation": [
+      0,
+      "2 * y_m",
+      "z_p4 - z_p3"
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "moteur_bride",
+   "groupe": "scara_j3j4_moteur_3",
+   "matiere": "alu",
+   "matiere_source": {
+    "deduite": "servomoteur repris de l’atelier : corps anodisé noir, bride en aluminium"
+   },
+   "role": "bride du moteur",
+   "animation": "fixe",
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "rectangle": {
+         "x": [
+          "x_m - a_br",
+          "x_m + a_br"
+         ],
+         "y": [
+          "-y_m - a_br",
+          "-y_m + a_br"
+         ]
+        }
+       },
+       {
+        "cercle": {
+         "r": "r_ab",
+         "centre": [
+          "x_m",
+          "-y_m"
+         ]
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_p3 + z_br"
+       },
+       {
+        "z": "z_p3 + z_br + e_br"
+       }
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    0,
+    1.3
+   ],
+   "fiche": "vis_moteur",
+   "exemplaires": [
+    {
+     "groupe": "scara_j3j4_moteur_4",
+     "translation": [
+      0,
+      "2 * y_m",
+      "z_p4 - z_p3"
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "poulie_moteur",
+   "groupe": "scara_j3j4_poulie_moteur_3",
+   "matiere": "alu",
+   "matiere_source": {
+    "deduite": "poulies de courroie crantée en aluminium (hors catalogue THK, reprises de l’atelier)"
+   },
+   "role": "poulie motrice {N_m} dents : tourne {i_vis} fois plus vite que l’écrou",
+   "animation": "fixe",
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "prisme": {
+        "contours": [
+         {
+          "developpante": {
+           "N": "N_m",
+           "m": "m_p"
+          }
+         },
+         {
+          "cercle": {
+           "r": "r_am"
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "z_p3"
+         },
+         {
+          "z": "z_p3 + b_p"
+         }
+        ]
+       }
+      },
+      "translation": [
+       "x_m",
+       "-y_m",
+       0
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    0,
+    1.3
+   ],
+   "fiche": "poulie_crantee",
+   "exemplaires": [
+    {
+     "groupe": "scara_j3j4_poulie_moteur_4",
+     "translation": [
+      0,
+      "2 * y_m",
+      "z_p4 - z_p3"
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "courroie_crantee",
+   "groupe": "scara_j3j4",
+   "matiere": "courroie",
+   "matiere_source": {
+    "deduite": "courroie crantée de l’atelier"
+   },
+   "role": "courroie crantée de l’axe 3 (rapport {N_p}/{N_m} = {i_vis})",
+   "animation": "fixe",
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "entoure": {
+         "cercles": [
+          [
+           0,
+           0,
+           "r_p + m_p + j_p + e_c"
+          ],
+          [
+           "x_m",
+           "-y_m",
+           "N_m * m_p / 2 + m_p + j_p + e_c"
+          ]
+         ]
+        }
+       },
+       {
+        "entoure": {
+         "cercles": [
+          [
+           0,
+           0,
+           "r_p + m_p + j_p"
+          ],
+          [
+           "x_m",
+           "-y_m",
+           "N_m * m_p / 2 + m_p + j_p"
+          ]
+         ]
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_p3 + (b_p - b_c) / 2"
+       },
+       {
+        "z": "z_p3 + (b_p + b_c) / 2"
+       }
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    0,
+    0.6
+   ],
+   "fiche": "courroie",
+   "exemplaires": [
+    {
+     "rotation": [
+      {
+       "axe": "x",
+       "angle": 180
+      }
+     ],
+     "translation": [
+      0,
+      0,
+      "z_p3 + z_p4 + b_p"
+     ]
+    }
+   ]
+  }
+ ],
+ "rapports": {
+  "vis": {
+   "entree": "scara_j3j4_poulie_moteur_3",
+   "sortie": "scara_j3j4_ecrou_vis",
+   "fixe": "scara_j3j4",
+   "rapport": "N_p / N_m",
+   "sens": "meme"
+  },
+  "vis_axe4": {
+   "entree": "scara_j3j4_poulie_moteur_4",
+   "sortie": "scara_j3j4_ecrou_cannelure",
+   "fixe": "scara_j3j4",
+   "rapport": "N_p / N_m",
+   "sens": "meme"
+  }
+ },
+ "integration": {
+  "titre": "vis à billes cannelée",
+  "titre_de": "la vis à billes cannelée",
+  "u": 22,
+  "ao": 12,
+  "lmin": 4,
+  "mobiles": {
+   "vis": [
+    "scara_j3j4_ecrou_vis"
+   ],
+   "cannelure": [
+    "scara_j3j4_ecrou_cannelure"
+   ],
+   "mot3": [
+    "scara_j3j4_poulie_moteur_3"
+   ],
+   "mot4": [
+    "scara_j3j4_poulie_moteur_4"
+   ]
+  },
+  "pivots": {
+   "mot3": [
+    "x_m",
+    "-y_m",
+    0
+   ],
+   "mot4": [
+    "x_m",
+    "y_m",
+    0
+   ]
+  },
+  "absentes": [
+   "tige",
+   "gorge_helicoidale",
+   "cannelure",
+   "cannelure_2",
+   "cannelure_3"
+  ]
+ },
+ "fiches": {
+  "vis_ecrou": {
+   "t": "Écrou de vis à billes",
+   "cat": "act",
+   "s": "THK BNS 2020A · écrou tournant",
+   "r": "Tourné par sa poulie, il fait monter ou descendre la tige de {Ph} mm par tour : ses billes roulent dans la gorge hélicoïdale et reviennent par un canal de la paroi.",
+   "c": "Le roulement support est monté sur l’écrou lui-même : la bride de sa bague extérieure se visse au bras du robot, l’écrou tourne dedans.",
+   "m": "Acier, gorges rectifiées.",
+   "n": [
+    [
+     "Tige",
+     "φ{d}, creuse φ{db}"
+    ],
+    [
+     "Pas",
+     "{Ph} mm"
+    ],
+    [
+     "Charge dynamique Ca",
+     "{Ca} kN"
+    ],
+    [
+     "Charge statique C0a",
+     "{C0a} kN"
+    ],
+    [
+     "Longueur de l’écrou",
+     "{L1} mm"
+    ],
+    [
+     "Bride",
+     "φ{D1}, 6 trous φ{d1} sur φ{P1}"
+    ],
+    [
+     "Vitesse admissible",
+     "{n_adm} tr/min"
+    ]
+   ],
+   "k": "Le pas du BNS 2020A est de {Ph} mm ; l’atelier anime aujourd’hui un pas de 16 mm (ECO.pas)."
+  },
+  "cannelure_ecrou": {
+   "t": "Écrou de cannelure à billes",
+   "cat": "act",
+   "s": "THK BNS 2020A · écrou tournant",
+   "r": "Ses {n_rang} rangées de billes roulent dans les cannelures droites de la tige : il la fait tourner sans l’empêcher de coulisser.",
+   "c": "Tourner les deux écrous ensemble fait tourner la tige sans la faire monter ; tourner l’écrou de vis seul la fait monter.",
+   "n": [
+    [
+     "Couple dynamique CT",
+     "{CT} N·m"
+    ],
+    [
+     "Couple statique C0T",
+     "{C0T} N·m"
+    ],
+    [
+     "Charge dynamique C",
+     "{C} kN"
+    ],
+    [
+     "Moment statique admissible MA",
+     "{MA} N·m"
+    ],
+    [
+     "Longueur de l’écrou",
+     "{L2} mm"
+    ],
+    [
+     "Bride",
+     "φ{D5}, 6 trous φ{ds1} sur φ{P3}"
+    ]
+   ]
+  }
+ },
+ "sous_ensembles": [
+  {
+   "id": "vis",
+   "t": "Vis à billes (montée, descente)",
+   "cat": "act",
+   "phys": true,
+   "pieces": [
+    "ecrou_vis",
+    "billes_vis",
+    "ecrou_vis_recirculation",
+    "ecrou_vis_joint",
+    "poulie_vis",
+    "roulement_ecrou_vis_bague_ext",
+    "roulement_ecrou_vis_bague_int",
+    "roulement_ecrou_vis_billes",
+    "roulement_ecrou_vis_cage"
+   ],
+   "r": "Un écrou à billes que la courroie fait tourner : la tige, qui ne peut pas tourner seule, monte ou descend d’un pas ({Ph} mm) par tour."
+  },
+  {
+   "id": "cannelure",
+   "t": "Cannelure (rotation)",
+   "cat": "act",
+   "phys": true,
+   "pieces": [
+    "ecrou_cannelure",
+    "ecrou_cannelure_billes",
+    "ecrou_cannelure_joint",
+    "poulie_cannelure",
+    "roulement_ecrou_cannelure_bague_ext",
+    "roulement_ecrou_cannelure_bague_int",
+    "roulement_ecrou_cannelure_billes",
+    "roulement_ecrou_cannelure_cage"
+   ],
+   "r": "Un écrou cannelé fait tourner la tige sans l’empêcher de coulisser : c’est l’axe 4, la rotation de l’outil."
+  },
+  {
+   "id": "moteurs",
+   "t": "Moteurs et courroies",
+   "cat": "act",
+   "phys": "courroie",
+   "pieces": [
+    "moteur_corps",
+    "moteur_bride",
+    "poulie_moteur",
+    "courroie_crantee"
+   ],
+   "r": "Deux moteurs entraînent les deux écrous par des courroies crantées : tourner les deux ensemble fait tourner l’outil sans le faire monter."
+  }
+ ],
+ "apercu": {
+  "facteur_eclate": 1.0,
+  "coupes": [
+   {
+    "boite": [
+     -400,
+     -400,
+     400,
+     -0.013,
+     -400,
+     400
+    ],
+    "vues": [
+     {
+      "nom": "coupe_ecrou_vis",
+      "cible": [
+       0,
+       0,
+       "z_rv"
+      ],
+      "azimut": -90,
+      "elevation": 2,
+      "distance": 0.2,
+      "focale": 85
+     },
+     {
+      "nom": "coupe_ecrou_cannelure",
+      "cible": [
+       0,
+       0,
+       "z_rc"
+      ],
+      "azimut": -90,
+      "elevation": 2,
+      "distance": 0.22,
+      "focale": 85
+     },
+     {
+      "nom": "coupe_billes",
+      "cible": [
+       "dp / 2",
+       0,
+       "z_ev0 + L1 / 2"
+      ],
+      "azimut": -90,
+      "elevation": 2,
+      "distance": 0.07,
+      "focale": 100
+     }
+    ]
+   }
+  ],
+  "gros_plans": [
+   {
+    "z": "z_rv",
+    "vues": [
+     {
+      "nom": "roulement_vis",
+      "cible": [
+       0,
+       0,
+       "z_rv"
+      ],
+      "azimut": -90,
+      "elevation": 70,
+      "distance": 0.22,
+      "focale": 85
+     }
+    ]
+   }
+  ]
+ },
+ "controle": {
+  "tolerance": 0.05,
+  "boite": {
+   "z_min": "z_t0",
+   "z_max": "z_t1",
+   "x_max": "x_m + a_br"
+  },
+  "mesures": [
+   {
+    "piece": "tige",
+    "rayon_max": "d / 2",
+    "rayon_min": "db / 2",
+    "z_min": "z_t0",
+    "z_max": "z_t1"
+   },
+   {
+    "piece": "ecrou_vis",
+    "rayon_max": "D3 / 2",
+    "z_min": "z_ev0",
+    "z_max": "z_ev1"
+   },
+   {
+    "piece": "ecrou_cannelure",
+    "rayon_max": "D6 / 2",
+    "z_min": "z_ec0",
+    "z_max": "z_ec1"
+   },
+   {
+    "piece": "roulement_ecrou_vis_bague_ext",
+    "rayon_max": "D1 / 2",
+    "z_min": "z_rv0",
+    "z_max": "z_fv1"
+   },
+   {
+    "piece": "roulement_ecrou_cannelure_bague_ext",
+    "rayon_max": "D5 / 2",
+    "z_min": "z_fc0",
+    "z_max": "z_rc1"
+   },
+   {
+    "piece": "billes_vis",
+    "composantes": "n_bv"
+   },
+   {
+    "piece": "ecrou_cannelure_billes",
+    "composantes": "n_rang * n_bs"
+   },
+   {
+    "piece": "roulement_ecrou_vis_billes",
+    "composantes": "2 * n_br"
+   }
+  ]
+ },
+ "budget": {
+  "corde": 0.02,
+  "triangles": 260000,
+  "piece": 60000
+ }
+}
