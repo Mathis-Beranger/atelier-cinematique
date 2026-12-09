@@ -67,6 +67,11 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
   les arêtes arrondies comme de vrais chanfreins, et l'occlusion fine des creux. L'atelier en tire aussi l'usure des arêtes
   et la poussière des creux. Le réducteur harmonique est modélisé dans Blender, par script, aux cotes du catalogue Harmonic
   Drive (unité CSF-20-30-2UH) : 21 pièces, denture en développante, flexspline ovalisée et jupe conique animées.
+- **Modéliser un composant d'après sa documentation.** Une fiche JSON (`outils/modeles/specs/`) cite pour chaque cote le
+  document du fabricant, ou marque la valeur comme déduite avec sa justification. `outils/modeles/faire_composant.py` en tire
+  le modèle Blender, le contrôle (cotes mesurées, pièces fermées, interférences, masse, budget de triangles), rend les aperçus
+  Cycles et prépare les extraits d'intégration. Exemple : roulement à rouleaux croisés THK RU66UU. Procédure :
+  [`docs/MODELISER_UN_COMPOSANT.md`](docs/MODELISER_UN_COMPOSANT.md).
 - **Un rendu soigné et sobre.** Éclairage par image d'un vrai entrepôt, matières PBR photographiées, traque des surfaces
   confondues par un détecteur automatique, 1 à 4 ms par image, 30 images/s au repos pour épargner le portable.
 - **Une interface pensée pour la classe.** Scène 3D en plein écran sous des panneaux en verre translucide, thème clair et sombre, mode projection pour le vidéoprojecteur, vue opérateur

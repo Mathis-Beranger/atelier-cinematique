@@ -73,9 +73,25 @@ glb/  ──modeles/realiser_glb.py──▶  glb_realiste/  ──modeles/faire
                                                         └─ modeles/cuisson.py ──▶ Blender (cuisson_blender.py) : atlas cuits, cache glb_realiste/_cuisson/
 modeles/interieurs_proceduraux.py  ──▶  glb/interieurs/proceduraux/   (servomoteur, réducteurs, vis à billes, rotules)
 modeles/faire_organes_blender.py   ──▶  glb/interieurs/proceduraux/   (Blender, cotes des catalogues : réducteur harmonique CSF-20)
+modeles/specs/<nom>.json  ──modeles/faire_composant.py──▶  glb/interieurs/composants/   (Blender ; + _controle.md, _integration.md)
 Poly Haven, ambientCG, Gazebo Fuel  ──telechargement/──▶  ressources/  ──modeles/faire_decor.py──▶  glb_decor/decor.bin
 src/ + glb_atelier/ + glb_decor/  ──construire.py──▶  atelier_autonome.html
 ```
+
+### Composants depuis une fiche
+
+Procédure complète : `docs/MODELISER_UN_COMPOSANT.md`.
+
+- `outils/modeles/specs/*.json` : les fiches (format `fiche-composant/1`) : identité, sources, cotes sourcées ou déduites,
+  recoupements, pièces et leur construction, groupes, animation, éclaté, aperçus, contrôles, budget.
+- `blender/spec_composant.py` : lecture, validation, évaluateur d'expressions sûr (arbre `ast`) ; tourne dans Blender et dans
+  le venv.
+- `blender/depuis_spec.py` : constructeur générique dans Blender (s'appuie sur `meca_blender` et `apercu`) : GLB, JSON des
+  rôles, journal de construction.
+- `blender/spec_extraits.py` : extraits d'intégration pour l'atelier, avec repères fichier:ligne.
+- `faire_composant.py` : lanceur ; `controler_composant.py` : contrôles sans Blender (lancer de rayons).
+- Sortie : `glb/interieurs/composants/` ; un modèle ne rejoint `glb/interieurs/proceduraux/` qu'à son intégration
+  (`--sortie`).
 
 ## Mouvement affiché
 
