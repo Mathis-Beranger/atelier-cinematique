@@ -486,6 +486,38 @@
   "infos": "harmonic_drive.json"
  },
  {
+  "fichier": "interieurs/proceduraux/reducteur_harmonique_csf11_50_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "reducteur_harmonique_csf11_50_entier",
+  "mo": 2.09,
+  "triangles": 77732,
+  "dims_m": [
+   0.04,
+   0.026,
+   0.04
+  ],
+  "noeuds": 15,
+  "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive, CSF-11-50-2A-GR : fiche outils/modeles/specs/reducteur_harmonique_csf11_50.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "reducteur_harmonique_csf11_50.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux/reducteur_harmonique_csf14_50_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "reducteur_harmonique_csf14_50_entier",
+  "mo": 2.14,
+  "triangles": 81146,
+  "dims_m": [
+   0.05,
+   0.029,
+   0.05
+  ],
+  "noeuds": 15,
+  "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive, CSF-14-50-2A-GR : fiche outils/modeles/specs/reducteur_harmonique_csf14_50.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "reducteur_harmonique_csf14_50.json"
+ },
+ {
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf20_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf20_entier",
@@ -500,6 +532,22 @@
   "source": "modélisé ici dans Blender : outils/modeles/blender/reducteur_harmonique.py (cotes du catalogue Harmonic Drive CSF-2UH)",
   "licence": "libre (fait pour toi)",
   "infos": "reducteur_harmonique_csf20.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux/reducteur_harmonique_csf8_50_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "reducteur_harmonique_csf8_50_entier",
+  "mo": 1.99,
+  "triangles": 72392,
+  "dims_m": [
+   0.03,
+   0.022,
+   0.03
+  ],
+  "noeuds": 15,
+  "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive, CSF-8-50-2A-GR : fiche outils/modeles/specs/reducteur_harmonique_csf8_50.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "reducteur_harmonique_csf8_50.json"
  },
  {
   "fichier": "interieurs/proceduraux/reducteur_rv_ecorche.glb",
@@ -598,6 +646,38 @@
   "infos": "servomoteur_ac.json"
  },
  {
+  "fichier": "interieurs/proceduraux/servomoteur_fanuc_b02is_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "servomoteur_fanuc_b02is_entier",
+  "mo": 0.97,
+  "triangles": 34592,
+  "dims_m": [
+   0.04,
+   0.085,
+   0.071
+  ],
+  "noeuds": 49,
+  "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.2/5000iS (A06B-0111-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b02is.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "servomoteur_fanuc_b02is.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux/servomoteur_fanuc_b03is_frein_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "servomoteur_fanuc_b03is_frein_entier",
+  "mo": 1.28,
+  "triangles": 45310,
+  "dims_m": [
+   0.04,
+   0.134,
+   0.071
+  ],
+  "noeuds": 59,
+  "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.3/5000iS avec frein (A06B-0112-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b03is_frein.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "servomoteur_fanuc_b03is_frein.json"
+ },
+ {
   "fichier": "interieurs/proceduraux/servomoteur_fanuc_b04is_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "servomoteur_fanuc_b04is_entier",
@@ -630,6 +710,38 @@
   "infos": "servomoteur_fanuc_b05is_frein.json"
  },
  {
+  "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf11_50_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "reducteur_harmonique_csf11_50_entier",
+  "mo": 4.37,
+  "triangles": 177804,
+  "dims_m": [
+   0.04,
+   0.026,
+   0.04
+  ],
+  "noeuds": 15,
+  "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive, CSF-11-50-2A-GR : fiche outils/modeles/specs/reducteur_harmonique_csf11_50.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "reducteur_harmonique_csf11_50.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf14_50_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "reducteur_harmonique_csf14_50_entier",
+  "mo": 4.69,
+  "triangles": 193988,
+  "dims_m": [
+   0.05,
+   0.029,
+   0.05
+  ],
+  "noeuds": 15,
+  "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive, CSF-14-50-2A-GR : fiche outils/modeles/specs/reducteur_harmonique_csf14_50.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "reducteur_harmonique_csf14_50.json"
+ },
+ {
   "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf20_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "reducteur_harmonique_csf20_entier",
@@ -644,6 +756,54 @@
   "source": "modélisé ici dans Blender : outils/modeles/blender/reducteur_harmonique.py (cotes du catalogue Harmonic Drive CSF-2UH)",
   "licence": "libre (fait pour toi)",
   "infos": "reducteur_harmonique_csf20.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf8_50_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "reducteur_harmonique_csf8_50_entier",
+  "mo": 4.11,
+  "triangles": 163662,
+  "dims_m": [
+   0.03,
+   0.022,
+   0.03
+  ],
+  "noeuds": 15,
+  "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive, CSF-8-50-2A-GR : fiche outils/modeles/specs/reducteur_harmonique_csf8_50.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "reducteur_harmonique_csf8_50.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux_site/servomoteur_fanuc_b02is_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "servomoteur_fanuc_b02is_entier",
+  "mo": 2.1,
+  "triangles": 84252,
+  "dims_m": [
+   0.04,
+   0.085,
+   0.071
+  ],
+  "noeuds": 49,
+  "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.2/5000iS (A06B-0111-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b02is.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "servomoteur_fanuc_b02is.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux_site/servomoteur_fanuc_b03is_frein_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "servomoteur_fanuc_b03is_frein_entier",
+  "mo": 2.97,
+  "triangles": 113202,
+  "dims_m": [
+   0.04,
+   0.134,
+   0.071
+  ],
+  "noeuds": 59,
+  "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.3/5000iS avec frein (A06B-0112-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b03is_frein.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "servomoteur_fanuc_b03is_frein.json"
  },
  {
   "fichier": "interieurs/proceduraux_site/servomoteur_fanuc_b04is_entier.glb",
