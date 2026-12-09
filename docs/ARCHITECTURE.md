@@ -103,6 +103,11 @@ src/ + glb_atelier/ + glb_decor/  ──construire.py──▶  atelier_autonome
 - `src/app/09_organes.js` : table `ORG` (clé de taille → famille `hd` / `servo` / `rv` / `vis`, modèle, rôles), **générée**
   par `integrer_composant.py`, à ne pas modifier à la main. `axe(…, { red, mot, yr, ym, roll })` pose réducteur et moteur à
   l'échelle 1 ; `meca.js` anime par famille (`mecaP`, `mecaKind`, rapports par axe `MECA_RAPPORT`).
+- `integrer_composant.py <fiche> --cle k --famille servo|hd|rv|vis|fha [--site-seul <nœud>:<échelle> | --site-seul aucun]` :
+  un organe trop lourd pour le fichier autonome est « site seul » ; le fichier autonome se replie sur un autre organe mis à
+  l'échelle (ou garde l'organe type avec `aucun`). Les qualités `["site"]` et `["autonome"]` se lisent dans
+  `organes_atelier.json`. Champs de `ORG` : `repli`, `site`, `cx` (points de branchement du faisceau, relevés sur le GLB,
+  utilisés par `brancher6R`), `poulies` (vis du SCARA).
 
 ### Composants depuis une fiche
 
