@@ -1330,7 +1330,7 @@ function init3D() {
   // Vue opérateur : glisser tourne la tête (l'opérateur reste à sa place), la molette règle le champ de vision
   { const cv = renderer.domElement;
     cv.addEventListener('pointerdown', e => { if (!T.op || e.button !== 0) return; T.op.drag = { x: e.clientX, y: e.clientY, yaw: T.op.yaw, pitch: T.op.pitch }; T.op.t0 = -1e9; cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener('pointermove', e => { const O = T.op, d = O && O.drag; if (!d) return; const k = T.camera.fov * DEG / Math.max(1, T.h); O.yaw = clamp(d.yaw + (e.clientX - d.x) * k, O.yaw0 - 1.2, O.yaw0 + 1.2); O.pitch = clamp(d.pitch + (e.clientY - d.y) * k, -1.3, 0.45); });
+    cv.addEventListener('pointermove', e => { const O = T.op, d = O && O.drag; if (!d) return; const k = T.camera.fov * DEG / Math.max(1, T.vh || T.h); O.yaw = clamp(d.yaw + (e.clientX - d.x) * k, O.yaw0 - 1.2, O.yaw0 + 1.2); O.pitch = clamp(d.pitch + (e.clientY - d.y) * k, -1.3, 0.45); });
     ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { if (T.op) T.op.drag = null; }));
     cv.addEventListener('wheel', e => { if (!T.op) return; e.preventDefault(); T.op.fov = clamp(T.op.fov + Math.sign(e.deltaY) * 3, 20, 64); }, { passive: false }); }
   // Tablette : pincer pour zoomer en vue opérateur. Un clic bref sur l'arrêt d'urgence du pupitre l'enclenche (ou le réarme).
@@ -1451,8 +1451,11 @@ function resize3D() {
   T.qs.pixelRatio = qualityNow().pixelRatio;   // « ultra » dépend de la largeur de la scène
   if (T.renderer.getPixelRatio() !== pxRatio()) T.renderer.setPixelRatio(pxRatio());
   T.renderer.setSize(w, h, false); T.camera.aspect = w / h;
-  const d = Math.round((T.offR || 0) / 2);      // colonne de droite (essais) posée sur la scène : le robot se centre dans ce qui reste
-  if (d > 0 && w > 4 * d) T.camera.setViewOffset(w + 2 * d, h, 2 * d, 0, w, h); else T.camera.clearViewOffset();
+  // La scène remplit la fenêtre, sous la barre du haut (inT), les cartes du bas (inB) et la colonne de droite (offR). La caméra cadre la zone
+  // libre : son champ couvre fw × fh, et la fenêtre de rendu déborde autour (décalage négatif). T.vh : hauteur que couvre l'angle de champ.
+  const iT = T.inT || 0, iB = T.inB || 0, iR = T.offR || 0, fw = w - iR, fh = h - iT - iB;
+  if ((iT || iB || iR) && fw > 240 && fh > 140) { T.camera.setViewOffset(fw, fh, 0, -iT, w, h); T.vh = fh; } else { T.camera.clearViewOffset(); T.vh = h; }
+  if (T.controls) T.controls.panSpeed = h / T.vh;       // OrbitControls compte en hauteur de canevas : le glisser reste sous le pointeur
   T.camera.updateProjectionMatrix(); T.w = w; T.h = h;
 }
 function rebuildTraces(R) {

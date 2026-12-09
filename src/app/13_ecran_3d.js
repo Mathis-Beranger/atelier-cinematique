@@ -122,7 +122,7 @@ function fbVelocity(R, tip, dt, now) {
   if (!show) return;
   const cam = T.camera, y = _fbY.a || (_fbY.a = V3(0, 1, 0)), dv = _fbY.b || (_fbY.b = V3()), pa = _fbY.c || (_fbY.c = V3()), pb = _fbY.d || (_fbY.d = V3());
   const z0 = tip[2] + (R.floorTool ? 4 : 0), d = FB.vd;
-  pa.set(tip[0], tip[1], z0); const px = 2 * pa.distanceTo(cam.position) * Math.tan(cam.fov * DEG / 2) / (T.h || 1);      // mm par pixel à la hauteur de l'outil
+  pa.set(tip[0], tip[1], z0); const px = 2 * pa.distanceTo(cam.position) * Math.tan(cam.fov * DEG / 2) / (T.vh || T.h || 1);      // mm par pixel à la hauteur de l'outil
   const Lp = clamp(FB.vs * FB_V.k, FB_V.lo, FB_V.hi), L = Lp * px, hl = 13 * px, hr = 6 * px, r = 2 * px;
   dv.set(d[0], d[1], d[2]); FB.vArrow.position.copy(pa); FB.vArrow.quaternion.setFromUnitVectors(y, dv);
   FB.vShaft.scale.set(r, Math.max(px, L - hl), r); FB.vShaft.position.set(0, (L - hl) / 2, 0); FB.vHead.scale.set(hr, hl, hr); FB.vHead.position.set(0, L - hl / 2, 0);

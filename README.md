@@ -66,7 +66,7 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
   par lancer de rayons et peint les marquages.
 - **Un rendu soigné et sobre.** Éclairage par image d'un vrai entrepôt, matières PBR photographiées, traque des surfaces
   confondues par un détecteur automatique, 1 à 4 ms par image, 30 images/s au repos pour épargner le portable.
-- **Une interface pensée pour la classe.** Thème clair et sombre, mode projection pour le vidéoprojecteur, vue opérateur
+- **Une interface pensée pour la classe.** Scène 3D en plein écran sous des panneaux en verre translucide, thème clair et sombre, mode projection pour le vidéoprojecteur, vue opérateur
   derrière la barrière, guide en quatre étapes au premier lancement, essais en un clic (singularité, butée, hors de portée,
   MoveJ contre MoveL), jauge de singularité en direct, comparatif chiffré MoveJ / MoveL (durée, longueur du chemin) et
   recherche au clavier (Ctrl + K) vers les robots, les 15 ateliers, les 19 labos, les notions et les commandes.

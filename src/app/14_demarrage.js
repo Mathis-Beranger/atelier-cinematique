@@ -55,10 +55,11 @@ if (new URLSearchParams(location.search).has('test')) selfTest();
   const stage = $('stage'), band = $('band'), scol = $('scol');
   const hs = () => {
     document.body.style.setProperty('--bandm', band.offsetHeight + 'px');
-    const offR = scol.offsetWidth && panel.hidden ? scol.offsetWidth + 14 : 0;
-    if (T.offR !== offR) { T.offR = offR; resize3D(); }
+    const offR = scol.offsetWidth && panel.hidden ? scol.offsetWidth + 16 : 0, top = document.querySelector('header.top');
+    const inT = top.offsetHeight ? Math.round(top.getBoundingClientRect().bottom) + 12 : 0, inB = band.offsetHeight ? band.offsetHeight + 28 : 0;
+    if (T.offR !== offR || T.inT !== inT || T.inB !== inB) { T.offR = offR; T.inT = inT; T.inB = inB; resize3D(); }
     const sb = stage.getBoundingClientRect();
-    T.covers = [stage.querySelector('.views'), $('guide'), $('sleg'), $('hud'), $('pad'), $('side'), drawer, panel, ...scol.children].filter(e => e && !e.hidden && e.offsetWidth).map(e => { const b = e.getBoundingClientRect(); return [b.left - sb.left, b.top - sb.top, b.right - sb.left, b.bottom - sb.top]; });
+    T.covers = [stage.querySelector('.views'), $('guide'), $('sleg'), $('hud'), $('pad'), $('side'), drawer, panel, ...scol.children, ...band.children, ...top.children].filter(e => e && !e.hidden && e.offsetWidth).map(e => { const b = e.getBoundingClientRect(); return [b.left - sb.left, b.top - sb.top, b.right - sb.left, b.bottom - sb.top]; });
   };
   if (window.ResizeObserver) { const ro = new ResizeObserver(() => { hs(); resize3D(); }); [stage, band, scol, $('pad'), $('hud'), $('side'), drawer, panel, $('guide')].forEach(e => ro.observe(e)); }
   window.addEventListener('resize', hs); window.layoutSync = hs;

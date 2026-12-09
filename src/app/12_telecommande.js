@@ -276,7 +276,7 @@ function gizmoSync() {
   const tcp = tcpNode(R); if (!tcp) { GZ.g.visible = false; return; }
   tcp.getWorldPosition(GZ.g.position);
   const F = padF(R); GZ.m4.makeBasis(V3(...F[0]), V3(...F[1]), V3(...F[2])); GZ.g.quaternion.setFromRotationMatrix(GZ.m4);
-  const d = T.camera.position.distanceTo(GZ.g.position); GZ.g.scale.setScalar(2 * d * Math.tan(T.camera.fov * DEG / 2) / Math.max(200, T.h) * 0.95);
+  const d = T.camera.position.distanceTo(GZ.g.position); GZ.g.scale.setScalar(2 * d * Math.tan(T.camera.fov * DEG / 2) / Math.max(200, T.vh || T.h) * 0.95);
   const two = pdIs2D(R), rots = pdRots(R);
   GZ.arrows.forEach((a, i) => { a.visible = !(two && i === 2); });
   GZ.rings.forEach((r, i) => { r.visible = !!rots[i]; });
