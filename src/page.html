@@ -33,6 +33,7 @@
 <!-- @inclure styles/13_recherche.css -->
 <!-- @inclure styles/14_design.css -->
 <!-- @inclure styles/15_verre.css -->
+<!-- @inclure styles/16_chargement.css -->
 /* INSPECTEUR (début) */
 <!-- @inclure inspecteur/insp.css -->
 /* INSPECTEUR (fin) */
@@ -114,6 +115,7 @@
   <section class="lesson" id="mission" aria-label="Atelier"></section>
 </aside>
 <section class="drawer card" id="drawer" aria-label="Programme du poste" hidden></section>
+<div class="charge" id="charge" role="status" aria-live="polite" hidden><span id="charge-t">Chargement</span><i class="charge-b" aria-hidden="true"><u id="charge-u"></u></i><small id="charge-n"></small></div>
 <aside class="panel card" id="panel" aria-label="Pupitre complet" hidden></aside>
 <dialog class="find" id="find" aria-label="Rechercher dans l’atelier">
   <div class="fd-top"><svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5L14 14"/></svg><input type="text" id="fd-q" role="combobox" aria-expanded="true" aria-controls="fd-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Un robot, un atelier, un organe, une notion…" aria-label="Rechercher"><kbd>Échap</kbd></div>
@@ -152,11 +154,8 @@
 <!-- @inclure vendor/OrbitControls.r128.js -->
 
 </script>
-<script id="glb-atelier">/* Modèles réalistes des robots : glb_atelier/atelier_modeles.glb (outils/modeles/faire_atelier_glb.py), en base64. Inséré par outils/construire.py (gabarit src/page.html) */
-<!-- @base64 GLB_ATELIER glb_atelier/atelier_modeles.glb -->
-</script>
-<script id="decor-atelier">/* Usine réelle : glb_decor/decor.bin (outils/modeles/faire_decor.py), en base64. Inséré par outils/construire.py (gabarit src/page.html) */
-<!-- @base64 DECOR_ATELIER glb_decor/decor.bin -->
+<script id="donnees">/* Données binaires (modèles 3D des robots et des organes, usine réelle) : sommaire window.DONNEES et, dans le fichier autonome, octets en base64 (window.DONNEES_B64) ; dans le site, fichiers à côté de la page. Écrit par outils/construire.py (gabarit src/page.html), lu par src/app/09_donnees.js */
+<!-- @donnees -->
 </script>
 <script>
 <!-- @inclure app/01_cinematique.js -->
@@ -173,6 +172,8 @@
 <!-- @inclure app/07_lecons.js -->
 
 <!-- @inclure app/08_pupitre.js -->
+<!-- @inclure app/09_donnees.js -->
+
 <!-- @inclure app/09_scene.js -->
 
 <!-- @inclure app/10_halle.js -->

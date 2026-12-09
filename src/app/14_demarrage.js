@@ -36,33 +36,39 @@ function frame(now) {
   if (T.fovTo !== undefined && Math.abs(T.camera.fov - T.fovTo) > 0.02) { T.camera.fov += (T.fovTo - T.camera.fov) * (CALM.matches ? 1 : Math.min(1, T.dt / 90)); T.camera.updateProjectionMatrix(); }
   syncScene(); gizmoSync(); T.renderer.render(T.scene, T.camera); placeLabels();
 }
-init3D();
-if (T.ok) applyQuality(); else $("quality").disabled = true;   // sans WebGL le choix est sans effet . Synchronise le <select> (et le libellé « Auto (allégé) »)
-{ let start = 'r2'; const h = location.hash.slice(1); if (byId[h]) start = h; else { try { const s = localStorage.getItem('atelier2-tab'); if (byId[s]) start = s; } catch (e) {} } selectRobot(start); }
-if (new URLSearchParams(location.search).has('debug')) debugTCP();
-if (new URLSearchParams(location.search).has('test')) selfTest();
-{ const p = new URLSearchParams(location.search); if (p.has('inspecter')) inspOpen(byId[p.get('inspecter')] || cur); }     // ?inspecter=r6 : ouvre l'inspecteur
-{ const b = $('inspbtn'); if (b) b.addEventListener('click', () => inspOpen(cur)); }
-// Guide en quatre étapes à la première ouverture (13_ecran.js) ; « Passer » ou la dernière étape le ferme pour de bon (mémorisé dans le navigateur)
-{ let seen = false; try { seen = !!localStorage.getItem('atelier2-guide') || !!localStorage.getItem('atelier2-tour'); } catch (e) {} if (!seen) guideStart(); }
-// Mode Projection (gardé au rechargement) et mise en page : hauteur du bandeau (--bandm), largeur de la colonne de droite (la caméra se décale d'autant),
-// rectangles des pastilles posées sur la scène (T.covers : les étiquettes 3D dont l'ancre est dessous ne s'affichent pas)
-(() => {
-  let C = {}; try { C = JSON.parse(localStorage.getItem('atelier2-cards') || '{}') || {}; } catch (e) {}
-  const save = () => { try { localStorage.setItem('atelier2-cards', JSON.stringify(C)); } catch (e) {} };
-  const apply = () => { document.body.classList.toggle('proj', !!C.proj); $('projbtn').setAttribute('aria-pressed', !!C.proj); if (window.layoutSync) layoutSync(); };
-  $('projbtn').addEventListener('click', () => { C.proj = !C.proj; apply(); save(); updateLabels(cur); });
-  const stage = $('stage'), band = $('band'), scol = $('scol');
-  const hs = () => {
-    document.body.style.setProperty('--bandm', band.offsetHeight + 'px');
-    const offR = scol.offsetWidth && panel.hidden ? scol.offsetWidth + 16 : 0, top = document.querySelector('header.top');
-    const inT = top.offsetHeight ? Math.round(top.getBoundingClientRect().bottom) + 12 : 0, inB = band.offsetHeight ? band.offsetHeight + 28 : 0;
-    if (T.offR !== offR || T.inT !== inT || T.inB !== inB) { T.offR = offR; T.inT = inT; T.inB = inB; resize3D(); }
-    const sb = stage.getBoundingClientRect();
-    T.covers = [stage.querySelector('.views'), $('guide'), $('sleg'), $('hud'), $('pad'), $('side'), drawer, panel, ...scol.children, ...band.children, ...top.children].filter(e => e && !e.hidden && e.offsetWidth).map(e => { const b = e.getBoundingClientRect(); return [b.left - sb.left, b.top - sb.top, b.right - sb.left, b.bottom - sb.top]; });
-  };
-  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { hs(); resize3D(); }); [stage, band, scol, $('pad'), $('hud'), $('side'), drawer, panel, $('guide')].forEach(e => ro.observe(e)); }
-  window.addEventListener('resize', hs); window.layoutSync = hs;
-  apply(); hs();
-})();
-requestAnimationFrame(frame);
+// Démarrage : la couche de données (09_donnees.js) lit d'abord le niveau « atelier » des modèles (fichier autonome : embarqué, quelques
+// millisecondes ; site : téléchargé, sous un écran de chargement), puis la scène est construite. atelierPret : page prête (tests, captures).
+function demarrer() {
+  init3D();
+  if (T.ok) applyQuality(); else $("quality").disabled = true;   // sans WebGL le choix est sans effet . Synchronise le <select> (et le libellé « Auto (allégé) »)
+  { let start = 'r2'; const h = location.hash.slice(1); if (byId[h]) start = h; else { try { const s = localStorage.getItem('atelier2-tab'); if (byId[s]) start = s; } catch (e) {} } selectRobot(start); }
+  if (new URLSearchParams(location.search).has('debug')) debugTCP();
+  if (new URLSearchParams(location.search).has('test')) selfTest();
+  { const p = new URLSearchParams(location.search); if (p.has('inspecter')) inspOpen(byId[p.get('inspecter')] || cur); }     // ?inspecter=r6 : ouvre l'inspecteur
+  { const b = $('inspbtn'); if (b) b.addEventListener('click', () => inspOpen(cur)); }
+  // Guide en quatre étapes à la première ouverture (13_ecran.js) ; « Passer » ou la dernière étape le ferme pour de bon (mémorisé dans le navigateur)
+  { let seen = false; try { seen = !!localStorage.getItem('atelier2-guide') || !!localStorage.getItem('atelier2-tour'); } catch (e) {} if (!seen) guideStart(); }
+  // Mode Projection (gardé au rechargement) et mise en page : hauteur du bandeau (--bandm), largeur de la colonne de droite (la caméra se décale d'autant),
+  // rectangles des pastilles posées sur la scène (T.covers : les étiquettes 3D dont l'ancre est dessous ne s'affichent pas)
+  (() => {
+    let C = {}; try { C = JSON.parse(localStorage.getItem('atelier2-cards') || '{}') || {}; } catch (e) {}
+    const save = () => { try { localStorage.setItem('atelier2-cards', JSON.stringify(C)); } catch (e) {} };
+    const apply = () => { document.body.classList.toggle('proj', !!C.proj); $('projbtn').setAttribute('aria-pressed', !!C.proj); if (window.layoutSync) layoutSync(); };
+    $('projbtn').addEventListener('click', () => { C.proj = !C.proj; apply(); save(); updateLabels(cur); });
+    const stage = $('stage'), band = $('band'), scol = $('scol');
+    const hs = () => {
+      document.body.style.setProperty('--bandm', band.offsetHeight + 'px');
+      const offR = scol.offsetWidth && panel.hidden ? scol.offsetWidth + 16 : 0, top = document.querySelector('header.top');
+      const inT = top.offsetHeight ? Math.round(top.getBoundingClientRect().bottom) + 12 : 0, inB = band.offsetHeight ? band.offsetHeight + 28 : 0;
+      if (T.offR !== offR || T.inT !== inT || T.inB !== inB) { T.offR = offR; T.inT = inT; T.inB = inB; resize3D(); }
+      const sb = stage.getBoundingClientRect();
+      T.covers = [stage.querySelector('.views'), $('guide'), $('sleg'), $('hud'), $('pad'), $('side'), drawer, panel, ...scol.children, ...band.children, ...top.children].filter(e => e && !e.hidden && e.offsetWidth).map(e => { const b = e.getBoundingClientRect(); return [b.left - sb.left, b.top - sb.top, b.right - sb.left, b.bottom - sb.top]; });
+    };
+    if (window.ResizeObserver) { const ro = new ResizeObserver(() => { hs(); resize3D(); }); [stage, band, scol, $('pad'), $('hud'), $('side'), drawer, panel, $('guide')].forEach(e => ro.observe(e)); }
+    window.addEventListener('resize', hs); window.layoutSync = hs;
+    apply(); hs();
+  })();
+  requestAnimationFrame(frame);
+  window.atelierPret = true;
+}
+donneesDemarrer().then(demarrer, e => { console.error('Données illisibles', e); demarrer(); });

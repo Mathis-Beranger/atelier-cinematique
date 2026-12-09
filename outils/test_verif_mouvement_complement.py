@@ -54,7 +54,7 @@ def scenarios(html):
             pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
             pg.on('console', lambda m: m.type == 'error' and errs.append(m.text[:300]))
             pg.goto('file:///' + html.replace(os.sep, '/'))
-            pg.wait_for_function('() => typeof T !== "undefined" && typeof selectRobot === "function"')
+            pg.wait_for_function("() => window.atelierPret === true")
             pg.evaluate(OUTILS)
             pg.evaluate(OUTILS2)
             pg.evaluate('() => { try { tourShow(-1); } catch (e) {} V.pas(5); }')

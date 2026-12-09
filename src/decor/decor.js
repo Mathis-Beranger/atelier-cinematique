@@ -1,7 +1,8 @@
 // Usine réelle (2026-12-07) : lumière et reflets d'un vrai entrepôt (HDRI), fond photographié projeté sur le sol, matières photo PBR
 // (béton, carton ondulé, bois de palette, aluminium brossé, caoutchouc, tôle larmée), modèles d'atelier (Poly Haven CC0, Gazebo Fuel).
-// Données : glb_decor/decor.bin (outils/modeles/faire_decor.py), en base64 dans window.DECOR_ATELIER (bloc <script id="decor-atelier">).
-// Tout arrive en asynchrone après init3D (fetch d'une URL data:, DecompressionStream, createImageBitmap) : la scène s'affiche d'abord
+// Données : glb_decor/decor.bin (outils/modeles/faire_decor.py), lu par la couche de données (09_donnees.js) : embarqué en base64 dans le
+// fichier autonome, à côté de la page dans le site ; son en-tête est recopié dans le sommaire (DONNEES.decor), lu dès la construction.
+// Tout arrive en asynchrone après init3D (fetch, DecompressionStream, createImageBitmap) : la scène s'affiche d'abord
 // avec ses textures dessinées, puis passe à la lumière et aux matières photo. Sans le pack, ou sur un navigateur trop ancien, rien ne change.
 // Réglages → Décor : « Usine réelle » (fond photo, murs de la halle masqués) ou « Studio clair » (la halle dessinée, le brouillard) ;
 // la lumière HDRI et les matières photo restent dans les deux. ?decor=studio force le studio.
@@ -11,16 +12,10 @@ const DECOR = { ok: false, photo: true, head: null, mats: {}, wait: [], props: [
 // Réglages de la lumière, à l'œil sur captures (usine réelle) ; le studio garde ceux d'init3D
 const DECOR_LUM = { hemi: 0.08, key: 0.95, rim: 0.1, fill: 0.06, expo: 0.92, robots: 1.0, fond: 0.96, fondSombre: 0.42 };
 
-// En-tête du pack (JSON), lu de façon synchrone : les tailles des carreaux servent dès la construction des ateliers
+// En-tête du pack (JSON), lu de façon synchrone dans le sommaire des données : les tailles des carreaux servent dès la construction des ateliers
 function decorHead() {
   if (DECOR.head !== null) return DECOR.head;
-  DECOR.head = false; const b = window.DECOR_ATELIER; if (!b) return false;
-  try {
-    const u8 = s => { const r = atob(s), a = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; };
-    const h = u8(b.slice(0, 12)); if (String.fromCharCode(h[0], h[1], h[2], h[3]) !== 'DCR1') return false;
-    const n = new DataView(h.buffer).getUint32(4, true), a = u8(b.slice(0, Math.ceil((8 + n) / 3) * 4));
-    DECOR.head = JSON.parse(new TextDecoder().decode(a.subarray(8, 8 + n))); DECOR.base = 8 + n;
-  } catch (e) { DECOR.head = false; }
+  const d = DONNEES.decor; DECOR.head = d && d.entete && DONNEES.fichiers[d.fichier] ? d.entete : false; DECOR.base = d ? d.base : 0;
   return DECOR.head;
 }
 const photoTile = k => ((decorHead() || {}).matieres || {})[k]?.taille || 1000;
@@ -68,7 +63,7 @@ function uvWorld(g, tile, grain, off = 0) {
 const decorInflate = async u8 => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
 async function decorLoad() {
   const J = decorHead(); if (!J || !T.ok || typeof DecompressionStream === 'undefined' || typeof createImageBitmap === 'undefined') return;
-  const buf = await (await fetch('data:application/octet-stream;base64,' + window.DECOR_ATELIER)).arrayBuffer();
+  const buf = await donnee(DONNEES.decor.fichier);
   const view = i => new Uint8Array(buf, DECOR.base + J.vues[i][0], J.vues[i][1]), aniso = Math.min(8, (T.caps && T.caps.maxAniso) || 1);
   const bmp = {}, image = i => bmp[i] || (bmp[i] = createImageBitmap(new Blob([view(J.images[i].vue)], { type: J.images[i].mime }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
   const tex = async (i, srgb, o = {}) => {

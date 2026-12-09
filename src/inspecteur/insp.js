@@ -888,6 +888,7 @@ function inspJogOut() {
 }
 function inspOpen(R = cur) {
   if (!T.ok) return;
+  if (!DON.pret.interieur && donNoms('interieur').length) { donneesInterieur(() => { if (!INSP.on) inspOpen(R); }); return; }     // site : organes internes lus à la première ouverture
   inspDom();
   const cv = T.renderer.domElement; INSP.home = cv.parentNode; $('inspGl').appendChild(cv); cv.style.pointerEvents = 'none';
   INSP.el.hidden = false; INSP.on = true; document.documentElement.classList.add('insp-on'); inspResize();

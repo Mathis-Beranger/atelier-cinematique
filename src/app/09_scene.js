@@ -197,11 +197,14 @@ function kit(R, live) {
   return K;
 }
 // ---------- Modèles réalistes (2026-12-06) ----------
-// glb_atelier/atelier_modeles.glb, fait par outils/modeles/faire_atelier_glb.py et embarqué en base64 (bloc <script id="glb-atelier">) :
+// Modèles faits par outils/modeles/faire_atelier_glb.py : glb_atelier/atelier_modeles.glb (fichier autonome, un seul GLB embarqué) ou
+// glb_site/ (site : un GLB par modèle et par niveau, cartes cuites à part), lus par la couche de données (09_donnees.js) :
 // FANUC LR Mate 200iD (6 axes), FANUC SR-3iA (SCARA, et 3R à l'échelle 0,75), servomoteur AC, Harmonic Drive et réducteur RV (2R et Delta de labo).
 // Les robots y sont DÉJÀ déformés aux cotes de l'atelier : un nœud par segment (seg0…seg6), en mm, Z vers le haut, dans le repère du groupe de l'atelier à q = 0.
-// Lecture synchrone, sans GLTFLoader : le fichier ne contient que des maillages indexés (positions float32, normales int8 normalisées).
-const GLB = { nodes: null, mats: [], dim: new Map(), aoK: { value: 1.3 } };
+// Lecture sans GLTFLoader : les fichiers ne contiennent que des maillages indexés (positions float32, normales int8 normalisées).
+// nodes : { modèle : { groupe : [{ g, m, pieces }] } }, complété fichier par fichier ; manque : un groupe promis par un fichier pas encore lu
+// a été demandé pendant la construction en cours (assembleBody le note : R.incomplet).
+const GLB = { nodes: null, mats: [], dim: new Map(), aoK: { value: 1.3 }, matCle: new Map(), manque: false };
 const GLB_CARTER = new Set(['jaune_fanuc', 'noir_moteur', 'caoutchouc', 'noir_mat', 'gris_fonte', 'noir_marquage', 'vis_acier']);       // carters des FANUC : en verre dans l'écorché
 // Occlusion ambiante précalculée (attribut « ao », 0 = creux fermé, 1 = rien autour ; outils/modeles/faire_atelier_glb.py) : elle éteint la lumière
 // indirecte (ciel, reflets de la halle) dans les creux et aux jonctions des segments, et un peu la lumière directe. GLB.aoK règle sa force.
@@ -249,17 +252,27 @@ function glbAO(m) {
   m.onBeforeCompile = sh => glbAOInject(sh, us);
   m.userData.cle = cle; m.customProgramCacheKey = () => cle;
 }
-// Texture d'une image du GLB (WebP), décodée en asynchrone comme le décor ; en attendant, un pixel neutre (couleur css « neutre »)
+// Texture d'une image du GLB (WebP), décodée en asynchrone comme le décor ; en attendant, un pixel neutre (couleur css « neutre »).
+// L'image est dans le GLB (bufferView : fichier autonome) ou à côté (uri : site, partagée par les fichiers d'un même modèle ; ses octets
+// ont été lus avec le niveau, sinon on va les chercher). Clé : l'URL de l'image, ou le fichier et l'indice de la texture.
 const GLB_TEX = new Map();
-function glbTex(J, bin, b0, i, neutre) {
-  if (GLB_TEX.has(i)) return GLB_TEX.get(i);
+function glbTexCle(S, i) {
+  const tx = S.J.textures[i], src = tx.extensions && tx.extensions.EXT_texture_webp ? tx.extensions.EXT_texture_webp.source : tx.source, im = S.J.images[src];
+  return { im, cle: im.uri ? new URL(im.uri, S.base).href : S.nom + '#' + i };
+}
+function glbTex(S, i, neutre) {
+  const { im, cle } = glbTexCle(S, i);
+  if (GLB_TEX.has(cle)) return GLB_TEX.get(cle);
   const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d'); x.fillStyle = neutre; x.fillRect(0, 0, 1, 1);
   const t = new THREE.Texture(c); Object.assign(t, { flipY: false, encoding: THREE.LinearEncoding, anisotropy: (T.caps && T.caps.maxAniso) || 1, needsUpdate: true });
-  const tx = J.textures[i], src = tx.extensions && tx.extensions.EXT_texture_webp ? tx.extensions.EXT_texture_webp.source : tx.source, im = J.images[src], v = J.bufferViews[im.bufferView];
-  if (typeof createImageBitmap !== 'undefined')
-    createImageBitmap(new Blob([new Uint8Array(bin, b0 + (v.byteOffset || 0), v.byteLength)], { type: im.mimeType }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
-      .then(b => { t.image = b; t.needsUpdate = true; }, e => console.warn('Carte de détail illisible :', e));
-  GLB_TEX.set(i, t); return t;
+  if (typeof createImageBitmap !== 'undefined') {
+    const v = im.bufferView !== undefined ? S.J.bufferViews[im.bufferView] : null;
+    const octets = v ? Promise.resolve(new Uint8Array(S.bin, S.b0 + (v.byteOffset || 0), v.byteLength))
+      : DON.images.has(cle) ? Promise.resolve(DON.images.get(cle)) : fetch(cle).then(r => { if (!r.ok) throw new Error(cle + ' : HTTP ' + r.status); return r.arrayBuffer(); });
+    octets.then(o => createImageBitmap(new Blob([o], { type: im.mimeType || 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
+      .then(b => { t.image = b; t.needsUpdate = true; DON.images.delete(cle); }, e => console.warn('Carte de détail illisible :', e));
+  }
+  GLB_TEX.set(cle, t); return t;
 }
 // Micro-défauts (2026-12-08) : aucune pièce n'a de coordonnées de texture, le bruit est donc projeté en 3D dans le repère de la pièce (mm) et
 // tourne avec elle. Trois effets très faibles : nuance de teinte et de brillance sur quelques centimètres, grain de rugosité, et « peau d'orange »
@@ -380,12 +393,22 @@ function glbFinish(mat) {
   if (f.cc !== undefined) mat.clearcoat = f.cc; if (f.ccr !== undefined) mat.clearcoatRoughness = f.ccr;
   if (f.env !== undefined) mat.envMapIntensity = f.env;
 }
+// Lit les GLB arrivés (DON.tampons, couche de données) et rend les modèles connus. Appelé par init3D, puis par chaque pièce demandée.
 function glbInit() {
-  if (GLB.nodes) return GLB.nodes;
-  GLB.nodes = {};
-  const b64 = window.GLB_ATELIER; if (!b64) return GLB.nodes;
-  const raw = atob(b64), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i);
-  const bin = u8.buffer, jl = new DataView(bin).getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 20, jl))), b0 = 20 + jl + 8;
+  if (!GLB.nodes) GLB.nodes = {};
+  while (DON.tampons.length) { const t = DON.tampons.shift(); glbLire(t.b, t.nom, t.f.url ? donUrl(t.nom) : location.href); }
+  return GLB.nodes;
+}
+// Groupe d'un modèle (« hd », « detail ») ; s'il manque mais qu'un fichier pas encore lu le promet, la construction en cours le note
+function glbGroupe(mod, grp) {
+  const L = (glbInit()[mod] || {})[grp];
+  if (!L && donAttendu(mod + '/' + grp)) GLB.manque = true;
+  return L || [];
+}
+// Un GLB : matières (une seule par contenu, d'un fichier à l'autre : le site coupe un organe en deux fichiers qui partagent son atlas),
+// géométries dans le cache GEO, nœuds rangés par modèle et par groupe. base : URL d'où résoudre les images à part.
+function glbLire(bin, nom, base) {
+  const jl = new DataView(bin).getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 20, jl))), b0 = 20 + jl + 8, S = { J, bin, b0, nom, base };
   // Normales et occlusion partagent une vue entrelacée de 4 octets (nx, ny, nz, ao) : un seul tampon WebGL pour les deux attributs
   const ib = new Map(), NC = { SCALAR: 1, VEC2: 2, VEC3: 3 };
   const acc = i => {
@@ -397,7 +420,9 @@ function glbInit() {
     const o = b0 + (v.byteOffset || 0) + (a.byteOffset || 0), A = { 5126: Float32Array, 5123: Uint16Array, 5125: Uint32Array }[a.componentType];
     return new THREE.BufferAttribute(new A(bin, o, a.count * n), n, !!a.normalized);       // coordonnées de l'atlas : uint16 normalisés
   };
-  GLB.mats = J.materials.map(m => {
+  const mats = J.materials.map(m => {
+    const cle = JSON.stringify(m, (k, v) => (k === 'normalTexture' || k === 'occlusionTexture') && v ? glbTexCle(S, v.index).cle : v);
+    if (GLB.matCle.has(cle)) return GLB.matCle.get(cle);
     const p = m.pbrMetallicRoughness || {}, c = p.baseColorFactor || [1, 1, 1, 1], cc = (m.extensions || {}).KHR_materials_clearcoat, name = m.name.replace(/#\d+$/, '');   // suffixe de doublon seul : les décalques portent une couleur « #rrggbb »
     const mat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(c[0], c[1], c[2]), metalness: p.metallicFactor ?? 1, roughness: p.roughnessFactor ?? 1,
       clearcoat: cc ? cc.clearcoatFactor || 0 : 0, clearcoatRoughness: cc ? cc.clearcoatRoughnessFactor || 0 : 0 });       // couleurs glTF : déjà linéaires
@@ -407,36 +432,39 @@ function glbInit() {
     // cartes cuites : arêtes arrondies (aussi sous le vernis) et occlusion fine. Repère tangent par dérivées d'écran ; v vers le bas
     // (convention glTF) : la pente en y change de signe, comme dans GLTFLoader.
     if (m.normalTexture) {
-      mat.normalMap = glbTex(J, bin, b0, m.normalTexture.index, '#8080ff'); mat.normalScale.set(1, -1);
+      mat.normalMap = glbTex(S, m.normalTexture.index, '#8080ff'); mat.normalScale.set(1, -1);
       if (mat.clearcoat > 0) { mat.clearcoatNormalMap = mat.normalMap; mat.clearcoatNormalScale.set(1, -1); }
     }
     const u = m.occlusionTexture && USURE[usureDe(name)];
-    if (u) GLB_US.set(mat, { t: glbTex(J, bin, b0, m.occlusionTexture.index, '#ffffff'), a: new THREE.Vector4(u.a, u.ar, u.c, u.cr), b: new THREE.Vector4(...u.p, u.o) });
+    if (u) GLB_US.set(mat, { t: glbTex(S, m.occlusionTexture.index, '#ffffff'), a: new THREE.Vector4(u.a, u.ar, u.c, u.cr), b: new THREE.Vector4(...u.p, u.o) });
     if (c[3] < 1) { mat.userData.o0 = c[3]; mat.transparent = true; mat.opacity = c[3]; mat.depthWrite = false; }
     const d = mat.clone(); d.userData = Object.assign({}, mat.userData); GLB.dim.set(mat, d); if (u) GLB_US.set(d, GLB_US.get(mat));
     glbAO(mat); glbAO(d);                                                                                     // double atténué : projecteur des leçons
     if (GLB_GRAIN[name]) { grainer(mat, GLB_GRAIN[name]); grainer(d, GLB_GRAIN[name]); }
+    GLB.matCle.set(cle, mat); GLB.mats.push(mat);
+    if (T.envR) { robotEnvMat(mat); robotEnvMat(d); }                                                         // arrivée tardive (site, à la demande) : reflets des robots
     return mat;
   });
+  const noeuds = {};
   J.scenes[0].nodes.forEach(r => {
-    const N = J.nodes[r], o = GLB.nodes[N.name] = {};
+    const N = J.nodes[r], o = GLB.nodes[N.name] || (GLB.nodes[N.name] = {}); noeuds[N.name] = {};
     if (N.extras && N.extras.roles) (GLB.roles || (GLB.roles = {}))[N.name] = N.extras.roles;        // rôle de chaque pièce des organes (fiches de l'inspecteur)
-    (N.children || []).forEach(c => { const n = J.nodes[c]; o[n.name] = J.meshes[n.mesh].primitives.map((p, k) => {
+    (N.children || []).forEach(c => { const n = J.nodes[c]; o[n.name] = noeuds[N.name][n.name] = J.meshes[n.mesh].primitives.map((p, k) => {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', acc(p.attributes.POSITION)); g.setAttribute('normal', acc(p.attributes.NORMAL)); g.setIndex(acc(p.indices));
       g.setAttribute('ao', p.attributes._AO !== undefined ? acc(p.attributes._AO) : new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1), 1));
       if (p.attributes.TEXCOORD_0 !== undefined) g.setAttribute('uv', acc(p.attributes.TEXCOORD_0));
       g.computeBoundingSphere(); GEO.set(`glb|${N.name}|${n.name}|${p.material}|${k}`, g);      // dans le cache : jamais libérées par releaseBody (k : une matière peut avoir plusieurs primitives)
-      return { g, m: GLB.mats[p.material], pieces: p.extras && p.extras.pieces };
+      return { g, m: mats[p.material], pieces: p.extras && p.extras.pieces };
     }); });
   });
-  const parNoeud = k => new Set(Object.values(GLB.nodes[k] || {}).flatMap(L => L.map(e => e.m))), organes = new Set(), autres = new Set();
-  Object.keys(GLB.nodes).forEach(k => parNoeud(k).forEach(m => (ORG_NOEUDS.has(k) ? organes : autres).add(m)));
+  // état de surface (ORG_GRAIN) : seulement les matières des organes que ne partage aucun autre modèle du fichier
+  const parNoeud = k => new Set(Object.values(noeuds[k] || {}).flatMap(L => L.map(e => e.m))), organes = new Set(), autres = new Set();
+  Object.keys(noeuds).forEach(k => parNoeud(k).forEach(m => (ORG_NOEUDS.has(k) ? organes : autres).add(m)));
   organes.forEach(m => { const t = ORG_GRAIN[m.name.replace(/\|carter$/, '')]; if (t && !autres.has(m) && !m.userData.grain) { grainer(m, t); grainer(GLB.dim.get(m), t); } });
-  return GLB.nodes;
 }
 // Une pièce d'un modèle (géométries et matériaux partagés) ; le fantôme (kit non « vivant ») prend le matériau du fantôme
 function glbPiece(K, M, mod, nom, parent) {
-  const g = new THREE.Group(), L = (glbInit()[mod] || {})[nom] || [];
+  const g = new THREE.Group(), L = glbGroupe(mod, nom);
   if (K.insp) L.forEach(e => inspPieces(e, mod, nom, g)); else L.forEach(({ g: geom, m }) => g.add(new THREE.Mesh(geom, K.live ? m : M.shell)));      // inspecteur : une maille par pièce
   if (parent) parent.add(g); return g;
 }
@@ -461,7 +489,7 @@ const ecoVis = (d3, q4, kv) => ({ cannelure: q4, vis: q4 + kv * d3, mot4: ECO.vi
 // Maillages d'un groupe d'organe, un par pièce (tampons partagés, seule la plage d'indices change) : [{ m, base: nom sans son numéro }]
 function ecoPieces(mod, grp, parent, garder) {
   const out = [];
-  ((glbInit()[mod] || {})[grp] || []).forEach(e => (e.pieces || []).forEach(([nom, a, n]) => {
+  glbGroupe(mod, grp).forEach(e => (e.pieces || []).forEach(([nom, a, n]) => {
     const base = nom.replace(/_\d+$/, ''); if (garder && !garder(base)) return;
     const m = new THREE.Mesh(geo(`piece|${e.g.uuid}|${a}`, () => {
       const g = new THREE.BufferGeometry(), P = e.g.attributes.position, I = e.g.index.array, b = new THREE.Box3(), v = new THREE.Vector3();
@@ -1325,9 +1353,10 @@ function setQuality(level) {
 // pour être libérées avec ce modèle. Au démarrage, scoped est faux : les géométries entrent dans le cache comme toujours.
 function assembleBody(R, scoped) {
   const M = T.M, MD = T.MD, G = T.G, keyOf = new Map(Object.keys(M).map(k => [M[k], k]));
-  labelSink = []; geoScope = scoped ? new Map() : null;
+  labelSink = []; geoScope = scoped ? new Map() : null; GLB.manque = false;
   try {
     R.kit = kit(R, true); R.body = BUILD[R.id](M, R.kit); R.g3.add(R.body.root); addFrames(R);
+    R.incomplet = GLB.manque;                               // site : des organes internes pas encore lus (donneesInterieur reconstruira)
     R.parts = [];                                           // pièces du robot, avec leur segment : sert au projecteur des leçons
     R.body.root.traverse(o => {
       if (!o.isMesh) return;
@@ -1391,9 +1420,10 @@ function robotEnv(o = {}) {
     const t = pm.fromScene(es, o.flou ?? 0.02).texture; pm.dispose();
     if (T.envR) T.envR.dispose(); T.envR = t;
   } catch (e) { return; }
-  const k = o.intensite ?? 0.85, mats = [...GLB.mats, ...GLB.mats.map(m => GLB.dim.get(m)), ...Object.values(T.M || {}), ...Object.values(T.MD || {})];
-  mats.forEach(m => { if (!m || !('envMap' in m)) return; m.envMap = T.envR; if (m.userData.envK === undefined) m.userData.envK = m.envMapIntensity ?? 1; m.envMapIntensity = m.userData.envK * k; m.needsUpdate = true; });
+  const k = T.envRK = o.intensite ?? 0.85, mats = [...GLB.mats, ...GLB.mats.map(m => GLB.dim.get(m)), ...Object.values(T.M || {}), ...Object.values(T.MD || {})];
+  mats.forEach(m => robotEnvMat(m, k));
 }
+function robotEnvMat(m, k = T.envRK) { if (!m || !('envMap' in m)) return; m.envMap = T.envR; if (m.userData.envK === undefined) m.userData.envK = m.envMapIntensity ?? 1; m.envMapIntensity = m.userData.envK * k; m.needsUpdate = true; }
 function themeKit(R) { R.kit.arcs.forEach(a => { a.mat.color.copy(T.colQ); a.lm.color.copy(T.colQ); }); R.kit.arrows.forEach(a => { if (a) a.mat.color.copy(T.colQ); }); }
 function init3D() {
   const host = $('stage'), fail = t => host.insertAdjacentHTML('beforeend', `<div class="nogl">${t}</div>`);
@@ -2575,7 +2605,7 @@ function syncScene() {
   const ms = MISSIONS[R.id][MS[R.id].i], spot = ms && ms.focus && !MS[R.id].done && !schema && R.tab !== 'wk' ? ms.focus : null;
   if (R.spot !== spot) { R.spot = spot; R.parts.forEach(p => { p.o.material = !spot || spot.includes(p.seg) ? p.m0 : p.m1; }); }
   const look = (schema ? 1 : 0) + (ecorche ? 2 : 0) + (level === 'sup' ? 4 : 0);
-  if (T.look !== look) { T.look = look; applyLook(); }
+  if (T.look !== look) { T.look = look; applyLook(); if (ecorche && !DON.pret.interieur) donneesInterieur(); }     // site : organes internes lus à la première ouverture de l'écorché
   const P = T.pj.geometry.attributes.position, gz = R.gridZ, z0 = 1.6 + gz;      // gz : hauteur du quadrillage (0 sauf Delta)
   [[tip[0], tip[1], tip[2]], [tip[0], tip[1], z0], [tip[0], tip[1], z0], [tip[0], 0, z0], [tip[0], tip[1], z0], [0, tip[1], z0]].forEach((p, i) => P.setXYZ(i, p[0], p[1], p[2]));
   P.needsUpdate = true; T.pj.computeLineDistances(); T.pj.visible = schema;
