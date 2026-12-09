@@ -19,11 +19,19 @@ class Discret(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class Serveur(http.server.ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], ConnectionError):      # le navigateur a fermé la connexion (page quittée) : sans gravité
+            super().handle_error(request, client_address)
+
+
 @contextlib.contextmanager
 def servir(dossier, port=0):
     if not os.path.isfile(os.path.join(dossier, 'index.html')):
         raise SystemExit(f'{dossier}/index.html introuvable : py -3.12 outils/construire.py --site')
-    srv = http.server.ThreadingHTTPServer(('127.0.0.1', port), functools.partial(Discret, directory=dossier))
+    srv = Serveur(('127.0.0.1', port), functools.partial(Discret, directory=dossier))
     fil = threading.Thread(target=srv.serve_forever, daemon=True)
     fil.start()
     try:
