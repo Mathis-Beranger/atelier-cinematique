@@ -81,14 +81,26 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
   MoveJ contre MoveL), jauge de singularité en direct, comparatif chiffré MoveJ / MoveL (durée, longueur du chemin) et
   recherche au clavier (Ctrl + K) vers les robots, les 15 ateliers, les 19 labos, les notions et les commandes.
 
+## Deux versions
+
+- **En ligne** (GitHub Pages) : le site, avec les modèles en pleine qualité ; les organes internes ne sont chargés qu'à la
+  première ouverture de l'écorché ou de l'inspecteur.
+- **Hors ligne** : `atelier_autonome.html`, un seul fichier (moins de 50 Mo, modèles allégés) qui s'ouvre en double-clic, sans
+  serveur ni connexion.
+
+Les deux sont construites depuis les mêmes sources (`src/`) et vérifiées par les mêmes contrôles.
+
 ## Démarrer
 
 ```bash
 python outils/construire.py          # src/ → atelier_autonome.html (Python 3.12, rien à installer)
 # puis ouvrir atelier_autonome.html dans un navigateur
 
+python outils/construire.py --site   # src/ → dist/ (page + modèles en pleine qualité)
+python outils/serveur_local.py       # puis http://127.0.0.1:8000/index.html
+
 pip install playwright && python -m playwright install chromium
-python outils/verifier.py            # construit, puis contrôle MGD, 109 tests et console : OK / ÉCHEC
+python outils/verifier.py            # construit les deux versions, contrôle MGD, 109 tests et console : OK / ÉCHEC
 ```
 
 Paramètres utiles : `?inspecter=r6` ouvre directement l'inspecteur, `?debug&test` lance les contrôles dans la console.

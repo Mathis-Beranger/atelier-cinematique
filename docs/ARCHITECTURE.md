@@ -43,6 +43,19 @@ lue au chargement.
 | `src/inspecteur/` | « Ouvrir le robot » : vue éclatée, pelure, coupes, fiches de 462 pièces (`fiches.js`), mécanismes animés (`meca.js`), labo du servomoteur (`phys.js`, `phys3d.js`) et 18 autres labos de physique : 8 d'organes, puis courroie, rouleaux croisés, capteur de couple, pince, renvoi conique, répétabilité, dynamique du 2R, ellipses, frottement, dérive de la pseudo-inverse (`labos.js` + un `labo_N_nom.js` et son modèle 3D `labo_N_nom_3d.js` chacun ; gabarit commun : le modèle 3D et le schéma en vedette, leurs commandes et les essais en un clic dessous, trois courbes, les valeurs et le texte à droite) |
 | `src/vendor/` | three.js r128, OrbitControls, polices en base64 : tiers, jamais modifiés |
 
+## Données et livraisons
+
+Deux livraisons sortent des mêmes sources : le fichier autonome (`atelier_autonome.html`, modèles allégés embarqués en
+base64, ≤ 50 Mo) et le site (`construire.py --site` → `dist/` : `index.html`, `modeles/`, `decor/`, publié sur GitHub Pages).
+`construire.py` remplace `<!-- @donnees -->` par `window.DONNEES` (fichiers, niveau, octets, groupes, en-tête du pack du
+décor) et, dans le fichier autonome, par `window.DONNEES_B64`. `src/app/09_donnees.js` lit les deux de la même façon
+(promesses) ; `glbInit` lit les GLB arrivés un par un (`glbLire` : matières partagées par contenu, cartes par `bufferView` ou
+`uri`) ; `glbGroupe` note un groupe promis mais pas encore lu (`R.incomplet`, reconstruit par `rebuildBody`). Le site a deux
+niveaux : « atelier » (robots, groupes `fixe`, `tourne`, `bornier` des organes) au départ, « interieur » (groupes `detail*`,
+vis du SCARA) à la première ouverture de l'écorché ou de l'inspecteur. Le démarrage est asynchrone (`donneesDemarrer`, puis
+`demarrer`, puis `window.atelierPret`). Les modèles du site viennent de `faire_atelier_glb.py --qualite site` → `glb_site/`
+(un fichier par modèle et par niveau, `sommaire.json`, budget gardé par `test_atelier_glb.py`, classe `SiteGlb`).
+
 ## Données embarquées
 
 | Fichier | Fabriqué par | Contenu |
