@@ -85,6 +85,9 @@ LIVREES = {
 for _k, _f in {'servo': 'servomoteur_ac_entier', 'hd': 'reducteur_harmonique_csf20_entier', 'vis': 'scara_vis_a_billes_cannelee_entier',
                'rv': 'reducteur_rv_entier'}.items():
     LIVREES[_k] = dict(src=f'interieurs/proceduraux/{_f}.glb', garder=True, segments={})
+    # qualité « site » (faire_organes_blender.py --site) : version plus fine, lue par faire_atelier_glb.py --qualite site
+    if os.path.isfile(os.path.join(SRC, 'interieurs', 'proceduraux_site', _f + '.glb')):
+        LIVREES[_k + '_site'] = dict(src=f'interieurs/proceduraux_site/{_f}.glb', garder=True, segments={})
 UR_LIENS = {'base_link_inertia': 'base', 'shoulder_link': 'shoulder', 'upper_arm_link': 'upperarm', 'forearm_link': 'forearm',
             'wrist_1_link': 'wrist1', 'wrist_2_link': 'wrist2', 'wrist_3_link': 'wrist3'}
 

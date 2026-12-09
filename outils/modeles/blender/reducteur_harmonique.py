@@ -2,7 +2,7 @@
 unité CSF-20-30-2UH (jeu de composants CSF-20, rapport 30, monté dans son carter à roulement à rouleaux croisés).
 
 Lancé par outils/modeles/faire_organes_blender.py :
-    blender -b --factory-startup -P reducteur_harmonique.py -- <matieres.json> <sortie.glb> <roles.json> [<dossier d'aperçus>]
+    blender -b --factory-startup -P reducteur_harmonique.py -- <matieres.json> <sortie.glb> <roles.json> [<dossier d'aperçus> [<finesse>]]
 
 Sources (cotes en mm) :
   [C] catalogue « Component Sets CSG/CSF, Engineering Data » (harmonicdrive.net) : fig. 040-1 (coupe), fig. 040-3 (générateur
@@ -47,6 +47,9 @@ import meca_blender as mb  # noqa: E402
 argv = sys.argv[sys.argv.index('--') + 1:]
 MATIERES, SORTIE, ROLES = argv[:3]
 APERCU = argv[3] if len(argv) > 3 and argv[3] else None
+# Finesse (2026-12-09) : multiplie les segments des révolutions et des cercles, les points des arcs et des flancs de dents. 1 : fichier
+# autonome (96 segments sur la collerette φ93 : écart de corde ≈ 0,02 mm) ; 2 : site (≈ 0,006 mm). faire_organes_blender.py --finesse.
+FIN = float(argv[4]) if len(argv) > 4 and argv[4] else 1.0
 TAU = 2 * math.pi
 
 # ----- cotes -----
@@ -94,12 +97,17 @@ def piece(nom, VF, mat, parent, role):
     return ob
 
 
+def n_(k):
+    """Nombre de segments à la finesse FIN (inchangé à 1)."""
+    return k if FIN == 1 else max(3, int(round(k * FIN)))
+
+
 def rev(profil, n=96):
-    return mb.revolution(profil, n)
+    return mb.revolution(profil, n_(n))
 
 
 def arc(cx, cz, r, a0, a1, k=10):
-    return [(cx + r * math.cos(a), cz + r * math.sin(a)) for a in np.linspace(a0, a1, k)]
+    return [(cx + r * math.cos(a), cz + r * math.sin(a)) for a in np.linspace(a0, a1, n_(k))]
 
 
 def boite(x0, x1, y0, y1, z0, z1):
@@ -120,7 +128,7 @@ def taraudage(r, z_fond, z_face, x, y, sens=1, n=24):
         p = [(0, z_fond - 0.6 * r), (r, z_fond), (r, z_face - e), (r + e, z_face + 0.01), (r + e, z_face + 1), (0, z_face + 1)]
     else:
         p = [(0, z_face - 1), (r + e, z_face - 1), (r + e, z_face - 0.01), (r, z_face + e), (r, z_fond), (0, z_fond + 0.6 * r)]
-    V, F = mb.revolution(p, n)
+    V, F = mb.revolution(p, n_(n))
     V[:, 0] += x
     V[:, 1] += y
     return V, F
@@ -133,7 +141,7 @@ def vis_chc(nom, d_, L, z_appui, sens, positions, parent, role, mat='acier_bruni
     rk, r = dk / 2, d_ / 2
     c = 0.08 * dk
     p = [(0, -k), (rk - c, -k), (rk, -k + c), (rk, -0.2), (rk - 0.2, 0), (r, 0), (r, L - 0.4 * r), (r - 0.4 * r, L), (0, L)]
-    V, F = mb.revolution(p, 12 if d_ < 4 else 20)
+    V, F = mb.revolution(p, n_(12 if d_ < 4 else 20))
     t = mb.hexagone(s, -k - 0.1, -k + 0.6 * k)
     parts = []
     for (x, y) in positions:
@@ -154,9 +162,9 @@ def vis_chc(nom, d_, L, z_appui, sens, positions, parent, role, mat='acier_bruni
 
 # =====================================================================================================================
 # 1) Couronne rigide intégrée au carter (fixe) [U] : collerette φ93 × 10, col φ73, centrage d'entrée φ56, denture intérieure
-dents_cs = mb.oriente(ds.profil(Zc, m, 'int', jeu=JEU, fond=FOND, relief=RELIEF), ccw=False)
+dents_cs = mb.oriente(ds.profil(Zc, m, 'int', jeu=JEU, fond=FOND, relief=RELIEF, k=n_(7)), ccw=False)
 r_tete_cs, r_pied_cs = ds.rayons(Zc, m, 'int', fond=FOND, relief=RELIEF)
-anneau = mb.prisme([mb.cercle(26.5, 186), dents_cs],
+anneau = mb.prisme([mb.cercle(26.5, n_(186)), dents_cs],
                    [(Z_DENTS[0], mb.chanfrein_radial(0.3, r_tete_cs, r_pied_cs, vers_axe=False)), (Z_DENTS[0] + 0.3, None),
                     (Z_DENTS[1] - 0.3, None), (Z_DENTS[1], mb.chanfrein_radial(0.3, r_tete_cs, r_pied_cs, vers_axe=False))])
 corps = rev([(26.2, -8.5), (27.6, -8.5), (28.0, -8.1), (28.0, Z_ENTREE), (46.0, Z_ENTREE), (46.5, -7.0), (46.5, 2.0), (46.0, 2.5),
@@ -164,26 +172,26 @@ corps = rev([(26.2, -8.5), (27.6, -8.5), (28.0, -8.1), (28.0, Z_ENTREE), (46.0, 
              (26.2, -7.7)], 96)
 couronne = piece('couronne_dentee', corps, 'acier', cs, f'couronne rigide : {Zc} dents intérieures, carter à collerette φ93 (fixe)')
 mb.unir(couronne, anneau)
-trous = [mb.cylindre(2.75, -8, 3, 24, 41 * math.cos(a), 41 * math.sin(a)) for a in np.arange(6) * TAU / 6 + TAU / 12]
+trous = [mb.cylindre(2.75, -8, 3, n_(24), 41 * math.cos(a), 41 * math.sin(a)) for a in np.arange(6) * TAU / 6 + TAU / 12]
 trous += [taraudage(1.25, -1.0, 7.5, 32.5 * math.cos(a), 32.5 * math.sin(a), n=14) for a in np.arange(12) * TAU / 12 + TAU / 24]
 trous += [rev([(33.8, Z_ENTREE - 0.1), (35.8, Z_ENTREE - 0.1), (35.8, Z_ENTREE + 1.3), (33.8, Z_ENTREE + 1.3)], 96)]
 mb.percer(couronne, *trous)
 piece('graisse_couronne', mb.fusion(*[mb.prisme([mb.oriente(P, ccw=True)], [(Z_DENTS[0] + 0.25, None), (Z_DENTS[1] - 0.25, None)])
-                                       for P in ds.graisse(Zc, m, 'int', GRAISSE, jeu=JEU, fond=FOND)]), 'graisse', cs,
+                                       for P in ds.graisse(Zc, m, 'int', GRAISSE, jeu=JEU, fond=FOND, k=n_(7))]), 'graisse', cs,
       'graisse SK-1A au fond des creux de la couronne (« remplir la denture », fig. 048-2)')
 piece('joint_torique_entree', rev(arc(34.8, Z_ENTREE + 0.95, 0.95, 0, TAU, 10)[:-1], 96), 'caoutchouc', cs,
       'joint torique côté moteur (i : S67) : étanchéité du carter')
 
 # 2) Flexspline (sortie) : couronne de 60 dents ovalisée, jupe mince, fond et moyeu [C]
 r_tete_fs, r_pied_fs = ds.rayons(Zf, m, 'ext', fond=FOND, relief=RELIEF)
-dents_fs = mb.oriente(ds.profil(Zf, m, 'ext', jeu=JEU, fond=FOND, relief=RELIEF), ccw=True)
+dents_fs = mb.oriente(ds.profil(Zf, m, 'ext', jeu=JEU, fond=FOND, relief=RELIEF, k=n_(7)), ccw=True)
 ch = mb.chanfrein_radial(0.3, r_pied_fs, r_tete_fs, vers_axe=True)
-fsd = piece('flexspline_dents', mb.prisme([dents_fs, mb.oriente(mb.cercle(R_INT_FS, 180), ccw=False)],
+fsd = piece('flexspline_dents', mb.prisme([dents_fs, mb.oriente(mb.cercle(R_INT_FS, n_(180)), ccw=False)],
                                           [(Z_FS[0], ch), (Z_FS[0] + 0.3, None), (Z_FS[1] - 0.3, None), (Z_FS[1], ch)]),
             'acier', fs, f'flexspline : {Zf} dents, en prise aux deux bouts du grand axe de l’ellipse')
 mb.deformer(fsd, d, rn=RN['flexspline_dents'])
 fsg = piece('flexspline_graisse', mb.fusion(*[mb.prisme([mb.oriente(P, ccw=True)], [(Z_FS[0] + 0.25, None), (Z_FS[1] - 0.25, None)])
-                                              for P in ds.graisse(Zf, m, 'ext', GRAISSE, jeu=JEU, fond=FOND)]), 'graisse', fs,
+                                              for P in ds.graisse(Zf, m, 'ext', GRAISSE, jeu=JEU, fond=FOND, k=n_(7))]), 'graisse', fs,
             'graisse SK-1A au fond des creux de la flexspline (« remplir la denture », fig. 048-2)')
 mb.deformer(fsg, d, rn=RN['flexspline_graisse'])
 zs = [3.6, 16.0]                          # conicité linéaire en z : une paroi droite reste droite, inutile de la recouper
@@ -195,7 +203,7 @@ jupe = ([(R_INT_FS, 3.0), (23.3, 3.0), (23.0, 3.6)] + [(23.0, z) for z in zs[1:]
         + arc(20.5, 15.9, 2.0, math.pi / 2, 0, 6) + [(22.5, z) for z in zs[::-1] if z < 15.85])
 fsj = piece('flexspline_jupe', rev(jupe, 128), 'acier', fs,
             'flexspline : jupe mince et fond, se déforment (conicité) ; moyeu de sortie φ32 percé de 8 trous φ5,5')
-mb.percer(fsj, *[mb.cylindre(2.75, 13.0, 22.0, 24, 12 * math.cos(a), 12 * math.sin(a)) for a in np.arange(8) * TAU / 8])
+mb.percer(fsj, *[mb.cylindre(2.75, 13.0, 22.0, n_(24), 12 * math.cos(a), 12 * math.sin(a)) for a in np.arange(8) * TAU / 8])
 # flexion entière au bord denté, nulle au fond (z = 18) ; le moyeu du fond (r < 16,5), rigide, n'en reçoit rien (même loi : meca.js, MECA.hd.cone)
 mb.deformer(fsj, d, poids=lambda r, z: np.clip((18.0 - z) / (18.0 - Z_FS[1]), 0, 1) * np.clip((r - 16.5) / 3.0, 0, 1),
             rn=RN['flexspline_jupe'])
@@ -220,13 +228,13 @@ bext = piece('rouleaux_croises_bague_ext', rev([(27.4, 7.5), (35.6, 7.5), (36.0,
                                                 (28.4, ZRC + (RC + g - 28.4)), (RC + g, ZRC), (28.4, ZRC - (RC + g - 28.4)),
                                                 (28.4, 19.9), (27.0, 18.5), (27.0, 7.9)], 120), 'acier_rectifie', cs,
              'roulement à rouleaux croisés : bague extérieure φ72, vissée sur le carter (fixe)')
-mb.percer(bext, *[mb.fusion(mb.cylindre(1.7, 7.0, 30.0, 20, 32.5 * math.cos(a), 32.5 * math.sin(a)),
-                            mb.cylindre(2.8, 26.2, 30.0, 24, 32.5 * math.cos(a), 32.5 * math.sin(a)))
+mb.percer(bext, *[mb.fusion(mb.cylindre(1.7, 7.0, 30.0, n_(20), 32.5 * math.cos(a), 32.5 * math.sin(a)),
+                            mb.cylindre(2.8, 26.2, 30.0, n_(24), 32.5 * math.cos(a), 32.5 * math.sin(a)))
                   for a in np.arange(12) * TAU / 12 + TAU / 24])
 rl = []
 for k in range(NROUL):
     t = k * TAU / NROUL
-    V, F = mb.revolution([(0, -1.7), (RROUL - 0.25, -1.7), (RROUL, -1.45), (RROUL, 1.45), (RROUL - 0.25, 1.7), (0, 1.7)], 12)
+    V, F = mb.revolution([(0, -1.7), (RROUL - 0.25, -1.7), (RROUL, -1.45), (RROUL, 1.45), (RROUL - 0.25, 1.7), (0, 1.7)], n_(12))
     a = math.radians(45 if k % 2 else -45)        # axes alternés à ±45° dans le plan (rayon, z) : les rouleaux se croisent
     x, z = V[:, 0] * math.cos(a) + V[:, 2] * math.sin(a), -V[:, 0] * math.sin(a) + V[:, 2] * math.cos(a)
     W = np.c_[x + RC, V[:, 1], z + ZRC]
@@ -255,7 +263,7 @@ bi = piece('roulement_souple_bague_int', rev([(17.54, z0), (18.04, z0), (18.34, 
                                                 (17.24, z0 + 0.3)], 120), 'acier_rectifie', go,
            'roulement souple : bague intérieure mince, frettée sur la came (tourne avec l’entrée)')
 # billes : chacune reste ronde, son centre suit l'ellipse comme un point du peigne au rayon RB (fibre neutre : pas de rotation β)
-boule = mb.revolution(arc(0, 0, RBILLE, -math.pi / 2, math.pi / 2, 10), 18)
+boule = mb.revolution(arc(0, 0, RBILLE, -math.pi / 2, math.pi / 2, 10), n_(18))
 billes = []
 for k in range(NBILLES):
     t = k * TAU / NBILLES
@@ -278,7 +286,7 @@ mb.percer(came, boite(11.6, 15.6, -2.1, 2.1, -1.3, 1.0), boite(-15.6, -11.6, -2.
 # l'entrée, simplement ovales
 # graisse bourrée dans le roulement (fig. 048-2 : « pack with grease ») : un amas entre deux billes, côté entrée (le peigne est côté
 # sortie) ; il suit le peigne
-amas = mb.revolution(arc(0, 0, 1.0, -math.pi / 2, math.pi / 2, 6), 10)
+amas = mb.revolution(arc(0, 0, 1.0, -math.pi / 2, math.pi / 2, 6), n_(10))
 graisse_r = []
 for k in range(NBILLES):
     V = amas[0].copy() * [1.05, 0.8, 0.55]
@@ -305,12 +313,12 @@ mb.unir(moyeu, boite(-2.0, 2.0, 10.2, 13.4, 1.4, Z_GO[1]), boite(-2.0, 2.0, -13.
 mb.percer(moyeu, boite(5.0, 7.8, -2.0, 2.0, Z_GO[0] - 1, Z_GO[1] + 1))
 piece('rondelle_frottement', rev([(10.6, -7.4), (13.8, -7.4), (13.8, -6.85), (10.6, -6.85)], 96), 'acier', go,
       'rondelle de frottement : tient la came en place sans la freiner')
-ext = [(12.4 * math.cos(a), 12.4 * math.sin(a)) for a in np.linspace(math.radians(18), math.radians(342), 60)]
-inn = [(10.15 * math.cos(a), 10.15 * math.sin(a)) for a in np.linspace(math.radians(342), math.radians(18), 60)]
+ext = [(12.4 * math.cos(a), 12.4 * math.sin(a)) for a in np.linspace(math.radians(18), math.radians(342), n_(60))]
+inn = [(10.15 * math.cos(a), 10.15 * math.sin(a)) for a in np.linspace(math.radians(342), math.radians(18), n_(60))]
 clip = piece('circlip', mb.prisme([np.array(ext + inn)], [(-8.1, None), (-7.45, None)]), 'acier_brunit', go,
              'circlip (anneau élastique pour arbre) : arrête la rondelle et la came sur le moyeu')
-mb.unir(clip, *[mb.cylindre(1.25, -8.1, -7.45, 20, 12.75 * math.cos(a), 12.75 * math.sin(a)) for a in (math.radians(22), -math.radians(22))])
-mb.percer(clip, *[mb.cylindre(0.55, -8.3, -7.2, 12, 12.75 * math.cos(a), 12.75 * math.sin(a)) for a in (math.radians(22), -math.radians(22))])
+mb.unir(clip, *[mb.cylindre(1.25, -8.1, -7.45, n_(20), 12.75 * math.cos(a), 12.75 * math.sin(a)) for a in (math.radians(22), -math.radians(22))])
+mb.percer(clip, *[mb.cylindre(0.55, -8.3, -7.2, n_(12), 12.75 * math.cos(a), 12.75 * math.sin(a)) for a in (math.radians(22), -math.radians(22))])
 
 # ----- export -----
 mb.exporter(SORTIE, racine)

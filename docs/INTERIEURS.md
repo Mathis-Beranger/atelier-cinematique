@@ -37,6 +37,14 @@ C’est juste comme principe (moteur rapide → réducteur → axe lent), mais c
 | `delta_rotules_et_axe4` | paire de tiges carbone, coupelles sur billes, barre du coude, ressorts de rappel ; arbre télescopique (tube, barre cannelée) entre deux cardans | `delta_cardan_1..2` |
 | `articulation_cobot` | carter, moteur couple sans carcasse (18 encoches, 10 aimants), arbre creux, tube central de passage des câbles, frein, codeur moteur, carte variateur, Harmonic Drive 82/80 dents, bride de sortie, codeur de sortie, roulement à rouleaux croisés | `cobot_rotor`, `cobot_hd_*`, `cobot_sortie` |
 
+**Deux finesses** (2026-12-09) : le fichier autonome et le site (`docs/MODELES_3D.md`, « Deux livraisons ») partent des mêmes
+scripts. `faire_organes_blender.py hd` écrit la finesse 1 dans `proceduraux/` (96 segments sur la collerette φ93 : écart de corde
+≈ 0,02 mm ; 7 points par demi-flanc de dent) ; `faire_organes_blender.py hd --site` écrit la finesse 2 dans `proceduraux_site/`
+(≈ 0,006 mm, 14 points par demi-flanc, billes et rouleaux deux fois plus fins), que `realiser_glb.py` (`hd_site`) et
+`faire_atelier_glb.py --qualite site` préfèrent. Dans `reducteur_harmonique.py`, chaque nombre de segments passe par `n_()` : à la
+finesse 1, le GLB sort à l'octet près comme avant. Les organes de `interieurs_proceduraux.py` (servomoteur, RV, vis) n'ont qu'une
+finesse : le site les reprend tels quels, avec des cartes cuites deux fois plus fines.
+
 **Détails ajoutés le 2026-12-07 (soir)**, d’après `PHYSIQUE.md` § 6.3 (cotes dans le repère de chaque organe, en mm ; les pièces de détail ne sont chargées que par l’inspecteur, l’écorché de l’atelier garde les groupes `fixe` et `tourne`) :
 
 | Organe | Ce qui a changé | Pièces nouvelles (nom de base → fiche) |
