@@ -390,6 +390,38 @@
   "licence": "CC-BY-SA-4.0"
  },
  {
+  "fichier": "interieurs/proceduraux/actionneur_harmonic_fha11c_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "actionneur_harmonic_fha11c_entier",
+  "mo": 0.41,
+  "triangles": 13440,
+  "dims_m": [
+   0.072,
+   0.056,
+   0.075
+  ],
+  "noeuds": 9,
+  "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive LLC, FHA-11C-50-US200 : fiche outils/modeles/specs/actionneur_harmonic_fha11c.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "actionneur_harmonic_fha11c.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux/actionneur_harmonic_fha8c_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "actionneur_harmonic_fha8c_entier",
+  "mo": 0.36,
+  "triangles": 11596,
+  "dims_m": [
+   0.067,
+   0.049,
+   0.065
+  ],
+  "noeuds": 9,
+  "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive LLC, FHA-8C-50-US200 : fiche outils/modeles/specs/actionneur_harmonic_fha8c.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "actionneur_harmonic_fha8c.json"
+ },
+ {
   "fichier": "interieurs/proceduraux/articulation_cobot_ecorche.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "articulation_cobot_ecorche",
@@ -582,6 +614,22 @@
   "infos": "reducteur_rv.json"
  },
  {
+  "fichier": "interieurs/proceduraux/scara_vis_a_billes_cannelee_bns2020_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "scara_vis_a_billes_cannelee_bns2020_entier",
+  "mo": 4.81,
+  "triangles": 178010,
+  "dims_m": [
+   0.159,
+   0.33,
+   0.086
+  ],
+  "noeuds": 34,
+  "source": "modélisé ici dans Blender d'après la documentation THK, BNS2020 : fiche outils/modeles/specs/vis_a_billes_cannelee_thk_bns2020.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "scara_vis_a_billes_cannelee_bns2020.json"
+ },
+ {
   "fichier": "interieurs/proceduraux/scara_vis_a_billes_cannelee_ecorche.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "scara_vis_a_billes_cannelee_ecorche",
@@ -710,6 +758,38 @@
   "infos": "servomoteur_fanuc_b05is_frein.json"
  },
  {
+  "fichier": "interieurs/proceduraux_site/actionneur_harmonic_fha11c_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "actionneur_harmonic_fha11c_entier",
+  "mo": 0.81,
+  "triangles": 26504,
+  "dims_m": [
+   0.072,
+   0.056,
+   0.075
+  ],
+  "noeuds": 9,
+  "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive LLC, FHA-11C-50-US200 : fiche outils/modeles/specs/actionneur_harmonic_fha11c.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "actionneur_harmonic_fha11c.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux_site/actionneur_harmonic_fha8c_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "actionneur_harmonic_fha8c_entier",
+  "mo": 0.69,
+  "triangles": 22652,
+  "dims_m": [
+   0.067,
+   0.049,
+   0.065
+  ],
+  "noeuds": 9,
+  "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive LLC, FHA-8C-50-US200 : fiche outils/modeles/specs/actionneur_harmonic_fha8c.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "actionneur_harmonic_fha8c.json"
+ },
+ {
   "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf11_50_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "reducteur_harmonique_csf11_50_entier",
@@ -772,6 +852,22 @@
   "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive, CSF-8-50-2A-GR : fiche outils/modeles/specs/reducteur_harmonique_csf8_50.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "reducteur_harmonique_csf8_50.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux_site/scara_vis_a_billes_cannelee_bns2020_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "scara_vis_a_billes_cannelee_bns2020_entier",
+  "mo": 12.26,
+  "triangles": 503474,
+  "dims_m": [
+   0.159,
+   0.33,
+   0.086
+  ],
+  "noeuds": 34,
+  "source": "modélisé ici dans Blender d'après la documentation THK, BNS2020 : fiche outils/modeles/specs/vis_a_billes_cannelee_thk_bns2020.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "scara_vis_a_billes_cannelee_bns2020.json"
  },
  {
   "fichier": "interieurs/proceduraux_site/servomoteur_fanuc_b02is_entier.glb",
