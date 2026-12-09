@@ -80,6 +80,7 @@ class Evaluateur(unittest.TestCase):
     def test_nombre_fr(self):
         self.assertEqual(sc.nombre_fr(3.50), '3,5')
         self.assertEqual(sc.nombre_fr(95.0), '95')
+        self.assertEqual(sc.nombre_fr(40.3, 0), '40')
         self.assertEqual(sc.nombre_fr(-2.25), '−2,25')
         self.assertEqual(sc.nombre_fr(-0.0001), '0')
         self.assertEqual(sc.nombre_fr(0.0000185, 4, significatifs=True), '0,0000185')   # inertie en kg·m²

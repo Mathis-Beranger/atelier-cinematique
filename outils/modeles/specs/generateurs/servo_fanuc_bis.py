@@ -48,16 +48,17 @@ def d(v, u, pourquoi):
 # ---------------------------------------------------------------------------------------------------------------------------
 # Variantes (bride de 60 : fig. 3(d) sans frein p. 127, fig. 3(e) avec frein p. 128)
 V60 = {
-    'b04is': dict(modele='β0.4/5000iS', spec='A06B-0114-B□0□', frein=False, A=75, B=65, C=34.5, Af=101.5, masse=0.8, Jm=0.00001,
+    'b04is': dict(bride=60, modele='β0.4/5000iS', spec='A06B-0114-B□0□', frein=False, A=75, B=65, C=34.5, Af=101.5, masse=0.8, Jm=0.00001,
                   p_ds=115, Ts=0.4, Tmax=1, Pr=0.13, Kt=0.112, cle='servo60',
                   robots='SR-3iA J1 (déduit : β0.4iS sans frein, docs/NOMENCLATURES.md § 3.2)'),
-    'b05is_frein': dict(modele='β0.5/5000iS', spec='A06B-0115-B□0□', frein=True, A=116, B=106, C=75.5, Asf=89.5, masse=1.4,
+    'b05is_frein': dict(bride=60, modele='β0.5/5000iS', spec='A06B-0115-B□0□', frein=True, A=116, B=106, C=75.5, Asf=89.5, masse=1.4,
                         Jm=0.000027, p_ds=116, Ts=0.65, Tmax=2.5, Pr=0.2, Kt=0.223, cle='servo60f',
                         robots='LR Mate 200iD J2 (et J1) (déduit : β0.5iS avec frein, docs/NOMENCLATURES.md § 2.2)'),
 }
 
 
-def cotes_60(v):
+def ext_60(v):
+    """Cotes propres à la bride □60 : plans fig. 3(d), 3(e), 3(i), roulements 6902 / 606, frein à l'avant."""
     fig = 'fig. 3(e) « with brake », p. 128' if v['frein'] else 'fig. 3(d), p. 127'
     C = {
         # ----- extérieur (plan coté) -----
@@ -86,18 +87,11 @@ def cotes_60(v):
         'D_fpw': s(17.8, 'mm', 'fig. 3(i), p. 132 : φ17,8 de la fiche de puissance'),
         'R_fcod': s(81, 'mm', 'fig. 3(i), p. 132 : « Max. 81 », fiche du codeur depuis l\'axe'),
         'D_fcod': s(18.8, 'mm', 'fig. 3(i), p. 132 : φ18,8 de la fiche du codeur'),
-        # ----- fiches techniques -----
-        'masse': s(v['masse'], 'kg', f'Data sheet {v["spec"]}, p. {v["p_ds"]} : Weight' + (' (with Brake)' if v['frein'] else '')),
-        'Jm': s(v['Jm'], 'kg·m²', f'Data sheet {v["spec"]}, p. {v["p_ds"]} : Rotor Inertia' + (' (with Brake)' if v['frein'] else '')),
-        'J04': s(0.00001, 'kg·m²', 'Data sheet A06B-0114, p. 115 : Rotor Inertia du β0.4/5000iS'),
-        'J05': s(0.000018, 'kg·m²', 'Data sheet A06B-0115, p. 116 : Rotor Inertia du β0.5/5000iS'),
-        'A04': s(75, 'mm', 'fig. 3(d), p. 127, tableau : A du β0.4iS'),
-        'A05': s(89.5, 'mm', 'fig. 3(d), p. 127, tableau : A du β0.5iS'),
-        'B05': s(79.5, 'mm', 'fig. 3(d), p. 127, tableau : B du β0.5iS'),
-        'Ts': s(v['Ts'], 'N·m', f'Data sheet p. {v["p_ds"]} : Stall Torque'),
-        'Tmax': s(v['Tmax'], 'N·m', f'Data sheet p. {v["p_ds"]} : Maximum Torque'),
-        'Kt': s(v['Kt'], '-', f'Data sheet p. {v["p_ds"]} : Torque constant (N·m/A eff.)'),
-        'N_max': s(5000, 'tr/min', f'Data sheet p. {v["p_ds"]} : Maximum Speed'),
+        'J_p': s(0.00001, 'kg·m²', 'Data sheet A06B-0114, p. 115 : Rotor Inertia du β0.4/5000iS'),
+        'J_g': s(0.000018, 'kg·m²', 'Data sheet A06B-0115, p. 116 : Rotor Inertia du β0.5/5000iS'),
+        'A_p': s(75, 'mm', 'fig. 3(d), p. 127, tableau : A du β0.4iS'),
+        'A_g': s(89.5, 'mm', 'fig. 3(d), p. 127, tableau : A du β0.5iS'),
+        'B_g': s(79.5, 'mm', 'fig. 3(d), p. 127, tableau : B du β0.5iS'),
         'F_rad': s(196, 'N', 'II-2.1, p. 110 : charge radiale admissible des β0.4 à β1iS'),
         # ----- roulements (référence du roulement avant publiée par FANUC) -----
         'd_ra': s(15, 'mm', 'roulement avant 6902 (FANUC II-2.1, p. 110, « Front bearing (reference) ») : alésage 15', N2),
@@ -118,6 +112,71 @@ def cotes_60(v):
                             'de l\'axe de la vis) sans laisser de lame de 0,2 mm sur les plats'),
         'R_al': d(27, 'mm', 'alésage du carter = diamètre extérieur du stator : 3 de paroi sur les plats, 2,5 au droit des dégagements (35 − 5,5 − 27)'),
         'D_ep': d(15, 'mm', 'saillie de 0,5 autour de l\'arbre mesurée sur la vue de côté (fig. 3(d)) : φ15 ; c\'est la face du joint à lèvre'),
+        # ----- déduites : connecteurs et capot -----
+        'L_pw': d(24, 'mm', 'longueur transversale de l\'embase de puissance : proportions de la face dessinée en « pin arrangement of '
+                            'power connector » (fig. 3(d)), 15,8 de large'),
+        'r_pw': d(3, 'mm', 'arrondi des bouts de l\'embase de puissance (figure « pin arrangement »)'),
+        'l_bc': d(19, 'mm', 'longueur de l\'embase du codeur le long de l\'axe (vue de côté)'),
+        'e_bc': d(1.5, 'mm', 'épaisseur de l\'embase du codeur'),
+        'x_vc': d(16.4, 'mm', 'vis du capot (4 vis M3 à tête hexagonale, p. 11) : position mesurée sur la vue arrière, ±16,4'),
+        'y_vc': d(25.2, 'mm', 'vis du capot : ±25,2 (vue arrière)'),
+        'M_vc': s(3, 'mm', 'I-2.1.3, p. 11 : « Four hexagon head bolts M3 »'),
+        's_vc': d(5.5, 'mm', 'cote sur plats d\'une tête hexagonale M3 (ISO 4017)'),
+        'k_vc': d(2, 'mm', 'hauteur de tête M3 (ISO 4017)'),
+        'L_vc': d(35, 'mm', 'longueur des vis du capot : traversent le capot (29,5) et prennent 7,7 dans le carter'),
+        'p_lam': d(2.5, 'mm', 'profondeur des lamages des têtes de vis du capot'),
+        'D_lam': d(7, 'mm', 'diamètre des lamages (6,35 sur angles de la tête + jeu)'),
+        'L_pl': d(44, 'mm', 'cartouche FANUC de la vue arrière : 44 de long, mesuré'),
+        'l_pl': d(10.3, 'mm', 'cartouche FANUC : 10,3 de large, mesuré'),
+        'y_pl': d(-8, 'mm', 'cartouche FANUC : axe à 8 de l\'axe du moteur, du côté opposé aux connecteurs (vue arrière)'),
+        'e_pl': d(0.3, 'mm', 'cartouche encastré de 0,3'),
+        'r_pl': d(2, 'mm', 'arrondi du cartouche'),
+        # fiches de câble (droites, fig. 3(i)) : silhouettes mesurées sur la figure
+        'k_f': d(0.6, '-', 'part de la longueur d\'une fiche au plein diamètre (corps), le reste étant le serre-câble (fig. 3(i))'),
+        'r_scl': d(5.5, 'mm', 'rayon du serre-câble des fiches (fig. 3(i))'),
+        'k_n': d(0.32, '-', 'part de la fiche du codeur occupée par l\'écrou d\'accouplement moleté (fig. 3(i))'),
+        'r_fcb': d(6.5, 'mm', 'rayon du corps de la fiche du codeur, derrière l\'écrou (fig. 3(i))'),
+        'w_fen': d(10, 'mm', 'fenêtre de passage des fils sous une embase (dans la paroi)'),
+        'h_fen': d(7, 'mm', 'hauteur de la fenêtre de passage des fils'),
+        'r_env': s('r_coin', 'mm', 'enveloppe radiale : cercle des coins abattus'),
+        'r_mfi': d('d_ra / 2', 'mm', 'alésage du moyeu du frein : le frein est à l\'avant, sur la portée du roulement avant'),
+        'z_st1': d('A - L_arr', 'mm', 'fin du carter du stator : début du capot du codeur'),
+        'z_fl': d('z_st1', 'mm', 'face arrière du flasque (logé dans le carter) : celle du carter'),
+        'z_cap': d('z_st1', 'mm', 'le capot du codeur commence derrière le carter du stator'),
+        'R_ci': d('R_al', 'mm', 'rayon intérieur du capot du codeur : celui de l\'alésage du carter'),
+    }
+    if v['frein']:
+        C.update({
+            'A_sf': s(v['Asf'], 'mm', f'fig. 3(d), p. 127, tableau : A du {v["modele"]} sans frein'),
+            'L_frein': s('A - A_sf', 'mm', 'A avec frein (fig. 3(e)) − A sans frein (fig. 3(d)) : le frein ajoute 26,5 pour les trois modèles'),
+            'z_cfr': s(14, 'mm', 'fig. 3(e), p. 128 : axe du connecteur du frein à 14 de la face d\'appui'),
+            'R_cfr': s(38.2, 'mm', 'fig. 3(e) : 38,2 de l\'axe à la face du connecteur du frein'),
+            'W_cfr': s(15.8, 'mm', 'fig. 3(e) : largeur 15,8 du connecteur du frein'),
+            'R_ffr': s(64.4, 'mm', 'fig. 3(i), p. 132 : fiche du frein à 64,4 de l\'axe'),
+            'T_fr': s(0.65, 'N·m', 'I-6.1, p. 98 : Brake torque des β0.4iS et β0.5iS'),
+            'J_fr': s(0.000009, 'kg·m²', 'I-6.1, p. 98 : Inertia increase'),
+            'm_fr': s(0.4, 'kg', 'I-6.1, p. 98 : Weight increase (approx.)'),
+            'P_fr': s(12, '-', 'I-6.1, p. 98 : 12 W sous 24 V c.c., 0,5 A'),
+            'z_st0': d('e_b + L_frein', 'mm', 'le frein occupe la tranche [e_b, e_b + L_frein] derrière la bride (connecteur du frein à 14)'),
+            'k_lip': d('e_b + e_lip', 'mm', 'face de la lèvre du carter du frein (contre-face des garnitures)'),
+            'z_fr0': d('e_b', 'mm', 'le carter du frein commence derrière la bride'),
+            'z_fr1': d('z_st0', 'mm', 'et finit où commence le carter du stator'),
+        })
+    else:
+        C['z_st0'] = d('e_b', 'mm', 'sans frein, le carter du stator commence derrière la bride')
+    return C
+
+
+def cotes(v):
+    """Cotes communes aux βiS ; celles de la bride viennent de ext_60 / ext_40 (appliquées en dernier)."""
+    C = {
+        # ----- fiches techniques -----
+        'masse': s(v['masse'], 'kg', f'Data sheet {v["spec"]}, p. {v["p_ds"]} : Weight' + (' (with Brake)' if v['frein'] else '')),
+        'Jm': s(v['Jm'], 'kg·m²', f'Data sheet {v["spec"]}, p. {v["p_ds"]} : Rotor Inertia' + (' (with Brake)' if v['frein'] else '')),
+        'Ts': s(v['Ts'], 'N·m', f'Data sheet p. {v["p_ds"]} : Stall Torque'),
+        'Tmax': s(v['Tmax'], 'N·m', f'Data sheet p. {v["p_ds"]} : Maximum Torque'),
+        'Kt': s(v['Kt'], '-', f'Data sheet p. {v["p_ds"]} : Torque constant (N·m/A eff.)'),
+        'N_max': s(5000, 'tr/min', f'Data sheet p. {v["p_ds"]} : Maximum Speed'),
         'e_sh': d(0.5, 'mm', 'épaulement de la bride devant le roulement avant'),
         'e_moy': d(2.5, 'mm', 'paroi des logements de roulement (bride, flasque)'),
         'e_fl': d(4, 'mm', 'épaisseur du flasque arrière'),
@@ -127,7 +186,7 @@ def cotes_60(v):
         'eps_o': d(0.5, 'mm', 'dépassement des outils de perçage dans l\'alésage (booléens sûrs)'),
         # ----- déduites : moteur -----
         'rho_rot': d(7.6, 'g/cm³', 'masse volumique moyenne du rotor (arbre et culasse en acier 7,85, aimants NdFeB 7,5)'),
-        'dJdL': s('(J05 - J04) / (A05 - A04)', 'kg·m²/mm', 'inertie ajoutée par mm de longueur entre le β0.4iS et le β0.5iS (p. 115-116 et '
+        'dJdL': s('(J_g - J_p) / (A_g - A_p)', 'kg·m²/mm', 'inertie ajoutée par mm de longueur entre le β0.4iS et le β0.5iS (p. 115-116 et '
                                                           'fig. 3(d)) : seul le paquet de tôles et le rotor s\'allongent'),
         'r_rot': d('1000 * sqrt(sqrt(2 * dJdL / (pi * rho_rot)))', 'mm',
                    'rayon du rotor tiré de l\'inertie par mm : J/L = ½ π ρ r⁴ (cylindre plein) donne r = 14,7'),
@@ -173,32 +232,6 @@ def cotes_60(v):
         'h_cm': d(5.5, 'mm', 'hauteur du moyeu du disque'),
         'e_pcb': d(1.6, 'mm', 'épaisseur de la carte (circuit imprimé courant)'),
         'r_pcb': d(25, 'mm', 'rayon de la carte du codeur'),
-        # ----- déduites : connecteurs et capot -----
-        'L_pw': d(24, 'mm', 'longueur transversale de l\'embase de puissance : proportions de la face dessinée en « pin arrangement of '
-                            'power connector » (fig. 3(d)), 15,8 de large'),
-        'r_pw': d(3, 'mm', 'arrondi des bouts de l\'embase de puissance (figure « pin arrangement »)'),
-        'l_bc': d(19, 'mm', 'longueur de l\'embase du codeur le long de l\'axe (vue de côté)'),
-        'e_bc': d(1.5, 'mm', 'épaisseur de l\'embase du codeur'),
-        'x_vc': d(16.4, 'mm', 'vis du capot (4 vis M3 à tête hexagonale, p. 11) : position mesurée sur la vue arrière, ±16,4'),
-        'y_vc': d(25.2, 'mm', 'vis du capot : ±25,2 (vue arrière)'),
-        'M_vc': s(3, 'mm', 'I-2.1.3, p. 11 : « Four hexagon head bolts M3 »'),
-        's_vc': d(5.5, 'mm', 'cote sur plats d\'une tête hexagonale M3 (ISO 4017)'),
-        'k_vc': d(2, 'mm', 'hauteur de tête M3 (ISO 4017)'),
-        'L_vc': d(35, 'mm', 'longueur des vis du capot : traversent le capot (29,5) et prennent 7,7 dans le carter'),
-        'p_lam': d(2.5, 'mm', 'profondeur des lamages des têtes de vis du capot'),
-        'D_lam': d(7, 'mm', 'diamètre des lamages (6,35 sur angles de la tête + jeu)'),
-        'L_pl': d(44, 'mm', 'cartouche FANUC de la vue arrière : 44 de long, mesuré'),
-        'l_pl': d(10.3, 'mm', 'cartouche FANUC : 10,3 de large, mesuré'),
-        'y_pl': d(-8, 'mm', 'cartouche FANUC : axe à 8 de l\'axe du moteur, du côté opposé aux connecteurs (vue arrière)'),
-        'e_pl': d(0.3, 'mm', 'cartouche encastré de 0,3'),
-        'r_pl': d(2, 'mm', 'arrondi du cartouche'),
-        # fiches de câble (droites, fig. 3(i)) : silhouettes mesurées sur la figure
-        'k_f': d(0.6, '-', 'part de la longueur d\'une fiche au plein diamètre (corps), le reste étant le serre-câble (fig. 3(i))'),
-        'r_scl': d(5.5, 'mm', 'rayon du serre-câble des fiches (fig. 3(i))'),
-        'k_n': d(0.32, '-', 'part de la fiche du codeur occupée par l\'écrou d\'accouplement moleté (fig. 3(i))'),
-        'r_fcb': d(6.5, 'mm', 'rayon du corps de la fiche du codeur, derrière l\'écrou (fig. 3(i))'),
-        'w_fen': d(10, 'mm', 'fenêtre de passage des fils sous une embase (dans la paroi)'),
-        'h_fen': d(7, 'mm', 'hauteur de la fenêtre de passage des fils'),
         # roulements : gorges
         'k_g': d(0.52, '-', 'rayon de gorge des roulements rigides : 0,52 Dw (valeur usuelle des chemins de roulement)'),
         'k_ep': d(0.32, '-', 'hauteur des épaulements : 0,32 Dw sous le centre de la bille'),
@@ -220,17 +253,6 @@ def cotes_60(v):
     }
     if v['frein']:
         C.update({
-            'A_sf': s(v['Asf'], 'mm', f'fig. 3(d), p. 127, tableau : A du {v["modele"]} sans frein'),
-            'L_frein': s('A - A_sf', 'mm', 'A avec frein (fig. 3(e)) − A sans frein (fig. 3(d)) : le frein ajoute 26,5 pour les trois modèles'),
-            'z_cfr': s(14, 'mm', 'fig. 3(e), p. 128 : axe du connecteur du frein à 14 de la face d\'appui'),
-            'R_cfr': s(38.2, 'mm', 'fig. 3(e) : 38,2 de l\'axe à la face du connecteur du frein'),
-            'W_cfr': s(15.8, 'mm', 'fig. 3(e) : largeur 15,8 du connecteur du frein'),
-            'R_ffr': s(64.4, 'mm', 'fig. 3(i), p. 132 : fiche du frein à 64,4 de l\'axe'),
-            'T_fr': s(0.65, 'N·m', 'I-6.1, p. 98 : Brake torque des β0.4iS et β0.5iS'),
-            'J_fr': s(0.000009, 'kg·m²', 'I-6.1, p. 98 : Inertia increase'),
-            'm_fr': s(0.4, 'kg', 'I-6.1, p. 98 : Weight increase (approx.)'),
-            'P_fr': s(12, '-', 'I-6.1, p. 98 : 12 W sous 24 V c.c., 0,5 A'),
-            'z_st0': d('e_b + L_frein', 'mm', 'le frein occupe la tranche [e_b, e_b + L_frein] derrière la bride (connecteur du frein à 14)'),
             'r_lip': d(17.5, 'mm', 'alésage de la lèvre du carter du frein (face d\'appui des garnitures)'),
             'e_lip': d(2.5, 'mm', 'épaisseur de la lèvre du carter du frein'),
             'r_dq': d(23, 'mm', 'rayon du disque du frein : 23, sous les colonnettes ; recoupé par l\'inertie publiée du frein (cohérence)'),
@@ -258,21 +280,17 @@ def cotes_60(v):
             'r_col': d(25, 'mm', 'cercle des colonnettes, au-delà du disque'),
             'd_col': d(3, 'mm', 'diamètre des colonnettes'),
             'w_dk': d(0.3, 'mm', 'jeu radial du disque sous les colonnettes'),
-            'k_lip': d('e_b + e_lip', 'mm', 'face de la lèvre contre laquelle les ressorts serrent le disque'),
         })
-    else:
-        C['z_st0'] = d('e_b', 'mm', 'sans frein, le carter du stator commence derrière la bride')
     # positions communes
     C.update({
-        'z_st1': d('A - L_arr', 'mm', 'fin du carter du stator : début du capot du codeur'),
         'z_bav': d('e_sh + B_ra + e_sh', 'mm', 'fond du logement du roulement avant (bossage de la bride)'),
         'z_av': d('max(z_bav, z_st0) + j_ax', 'mm', 'première cote libre pour les têtes de bobines avant'),
-        'z_ar': d('z_st1 - e_fl - j_ax', 'mm', 'dernière cote libre avant le flasque arrière'),
+        'z_ar': d('z_fl - e_fl - j_ax', 'mm', 'dernière cote libre avant le flasque arrière'),
         'z_fer0': d('(z_av + z_ar - L_fer) / 2', 'mm', 'paquet de tôles centré entre les paliers'),
         'z_fer1': d('z_fer0 + L_fer', 'mm', 'fin du paquet de tôles'),
-        'z_rr0': d('z_st1 + h_bfl - B_rr', 'mm', 'face avant du roulement arrière'),
-        'z_ae': d('z_st1 + h_bfl + h_cm + e_sh', 'mm', 'bout de l\'arbre, sous le moyeu du disque du codeur'),
-        'z_cd': d('z_st1 + h_bfl + e_sh + h_cm - t_cd', 'mm', 'face avant du disque du codeur'),
+        'z_rr0': d('z_fl + h_bfl - B_rr', 'mm', 'face avant du roulement arrière'),
+        'z_ae': d('z_cap + h_bfl + h_cm + e_sh', 'mm', 'bout de l\'arbre, sous le moyeu du disque du codeur'),
+        'z_cd': d('z_cap + h_bfl + e_sh + h_cm - t_cd', 'mm', 'face avant du disque du codeur'),
         'z_pcb': d('z_cd + t_cd + h_tc', 'mm', 'face avant de la carte du codeur (sur l\'étrier de la tête)'),
         'h_tc': d(4.5, 'mm', 'hauteur de l\'étrier de la tête au-dessus du disque'),
         'r_shr': d('D_rr / 2 - e_sh - e_sh', 'mm', 'épaulement du logement du roulement arrière (1 sous l\'alésage)'),
@@ -282,9 +300,10 @@ def cotes_60(v):
         'z_sar': d('z_fer1 + h_tb', 'mm', 'l\'arbre passe de φd_ra à φ2 r_sar après les têtes de bobines arrière'),
         'J_calc': d('pi / 2 * rho_rot * (r_rot / 1000) ** 2 * (r_rot / 1000) ** 2 * L_fer + dJa * (L_arb - L_fer) + J_disq', 'kg·m²',
                     'inertie recalculée pièce par pièce : rotor, arbre hors rotor, disque du codeur'),
-        'J_cyl': d('pi / 2 * rho_rot * (r_rot / 1000) ** 2 * (r_rot / 1000) ** 2 * (A05 - A04)', 'kg·m²',
+        'J_cyl': d('pi / 2 * rho_rot * (r_rot / 1000) ** 2 * (r_rot / 1000) ** 2 * (A_g - A_p)', 'kg·m²',
                    'inertie de 14,5 mm de rotor (allongement du β0.4iS au β0.5iS)'),
     })
+    C.update(EXT[v['bride']](v))
     return C
 
 
@@ -367,7 +386,8 @@ def fiche_cable(nom, zc, R0, R1, D, role, codeur=False):
                                               'translation': [0, R0, zc]}}]}
 
 
-def pieces_60(v):
+def exterieur_60(v):
+    """Bride, carters, capot du codeur, connecteurs de la bride □60."""
     fr = v['frein']
     P = []
     # ----- bride, centrage, joint -----
@@ -394,11 +414,6 @@ def pieces_60(v):
               'role': 'joint à lèvre φ{D_ep} sur l\'arbre φ{d_a} : étanchéité IP65', 'animation': 'fixe', 'eclate': [-2.3], 'fiche': 'joint_levre',
               'construction': [{'revolution': {'profil': [['d_a / 2', '-L_c - e_ep'], ['D_ep / 2', '-L_c - e_ep', {'chanfrein': 'ch_r'}],
                                                           ['D_ep / 2', 0], ['d_a / 2 + e_sh', 0], ['d_a / 2', '-e_sh']]}}]})
-    # ----- roulements -----
-    P += bague('roulement_avant', 'servo', 'd_ra', 'D_ra', 'B_ra', 'Z_ra', 'Dw_ra', 'e_sh', 'roulement_billes', 'roulement_billes')
-    P += bague('roulement_arriere', 'servo', 'd_rr', 'D_rr', 'B_rr', 'Z_rr', 'Dw_rr', 'z_rr0', 'roulement_billes', 'roulement_billes')
-    for p in P[-8:]:
-        p['eclate'] = [-1.2] if p['nom'].startswith('roulement_avant') else [2.2]
     # ----- carter(s) -----
     P.append({'nom': 'carter', 'groupe': 'servo', 'matiere': 'peinture_noire',
               'matiere_source': {'deduite': 'carter en aluminium peint (teinte non publiée : noir, choix de rendu) ; dégagements des coins '
@@ -417,25 +432,25 @@ def pieces_60(v):
                   'matiere_source': {'deduite': 'carter du frein en aluminium peint, comme le carter du stator'},
                   'role': 'carter du frein (tranche de {L_frein} derrière la bride, fig. 3(e)) : sa lèvre est la contre-face des garnitures',
                   'animation': 'fixe', 'eclate': [-0.5, 1.0], 'fiche': 'servo_carter', 'carter': True,
-                  'construction': [corps('e_b', 'z_st0'),
-                                   {'percer': [{'revolution': {'profil': [[0, 'e_b - eps_o'], ['r_lip', 'e_b - eps_o'], ['r_lip', 'k_lip'], ['R_al', 'k_lip'],
-                                                                          ['R_al', 'z_st0 + eps_o'], [0, 'z_st0 + eps_o']]}},
-                                               poches('e_b', 'z_st0'), fenetre('z_cfr')]}]})
+                  'construction': [corps('z_fr0', 'z_fr1'),
+                                   {'percer': [{'revolution': {'profil': [[0, 'z_fr0 - eps_o'], ['r_lip', 'z_fr0 - eps_o'], ['r_lip', 'k_lip'], ['R_al', 'k_lip'],
+                                                                          ['R_al', 'z_fr1 + eps_o'], [0, 'z_fr1 + eps_o']]}},
+                                               poches('z_fr0', 'z_fr1'), fenetre('z_cfr')]}]})
     P.append({'nom': 'flasque_arriere', 'groupe': 'servo', 'matiere': 'alu',
               'matiere_source': {'deduite': 'flasque en aluminium coulé'},
               'role': 'flasque arrière : ferme le carter et porte le roulement arrière 606', 'animation': 'fixe', 'eclate': [1.9], 'fiche': 'servo_flasque',
               'carter': True,
-              'construction': [{'revolution': {'profil': [['r_shr', 'z_st1 - e_fl'], ['R_al', 'z_st1 - e_fl'], ['R_al', 'z_st1'],
-                                                          ['D_rr / 2 + e_moy', 'z_st1'], ['D_rr / 2 + e_moy', 'z_st1 + h_bfl'], ['D_rr / 2', 'z_st1 + h_bfl'],
+              'construction': [{'revolution': {'profil': [['r_shr', 'z_fl - e_fl'], ['R_al', 'z_fl - e_fl'], ['R_al', 'z_fl'],
+                                                          ['D_rr / 2 + e_moy', 'z_fl'], ['D_rr / 2 + e_moy', 'z_fl + h_bfl'], ['D_rr / 2', 'z_fl + h_bfl'],
                                                           ['D_rr / 2', 'z_rr0'], ['r_shr', 'z_rr0']]}}]})
     vis_pos = (('x_vc', 'y_vc'), ('-x_vc', 'y_vc'), ('-x_vc', '-y_vc'), ('x_vc', '-y_vc'))
     P.append({'nom': 'capot_codeur', 'groupe': 'servo', 'matiere': 'puce',
               'matiere_source': {'source': F1, 'ou': 'I-2.1.3, p. 11 : « Pulsecoder cover », plastique (PBT+PC)-GF(30)FR(17) ; teinte noire déduite'},
               'role': 'capot du codeur (plastique PBT+PC chargé de verre), tenu par 4 vis M3', 'animation': 'fixe', 'eclate': [3.2],
               'fiche': 'servo_capot', 'carter': True,
-              'construction': [corps('z_st1', 'A - e_cap'),
-                               {'percer': [{'cylindre': {'r': 'R_al', 'z': ['z_st1 - eps_o', 'A - e_cap + eps_o']}}, poches('z_st1', 'A - e_cap')]
-                                + [{'trou': {'d': 'M_vc + 2 * ch_r + ch_r', 'z': ['z_st1', 'A - e_cap'], 'centre': [x, y]}} for x, y in vis_pos]}]})
+              'construction': [corps('z_cap', 'A - e_cap'),
+                               {'percer': [{'cylindre': {'r': 'R_ci', 'z': ['z_cap - eps_o', 'A - e_cap + eps_o']}}, poches('z_cap', 'A - e_cap')]
+                                + [{'trou': {'d': 'M_vc + 2 * ch_r + ch_r', 'z': ['z_cap', 'A - e_cap'], 'centre': [x, y]}} for x, y in vis_pos]}]})
     P.append({'nom': 'capot_codeur_dessus', 'groupe': 'servo', 'matiere': 'puce',
               'matiere_source': {'source': F1, 'ou': 'I-2.1.3, p. 11 : capot du codeur en plastique ; teinte noire déduite'},
               'role': 'fond du capot du codeur : cartouche FANUC, lamages des 4 vis M3', 'animation': 'fixe', 'eclate': [3.6],
@@ -465,6 +480,34 @@ def pieces_60(v):
                                            {'cylindre': {'r': '(M_vc - e_sh) / 2', 'z': ['A - p_lam - L_vc', 'A - p_lam'], 'centre': ['x_vc', 'y_vc']}}]}],
               'exemplaires': [{'translation': ['-2 * x_vc', 0, 0]}, {'translation': ['-2 * x_vc', '-2 * y_vc', 0]},
                               {'translation': [0, '-2 * y_vc', 0]}]})
+    # ----- connecteurs et fiches -----
+    P.append(embase_rect('connecteur', 'C', 'R_pw', 'W_pw', 'embase du connecteur de puissance (U, V, W, terre ; fig. 3(d))', 'connecteur'))
+    P.append({'nom': 'connecteur_codeur', 'groupe': 'servo', 'matiere': 'puce',
+              'matiere_source': {'deduite': 'embase du connecteur du codeur en thermoplastique noir (JN2, JAE : I-4)'},
+              'role': 'embase du connecteur du codeur φ{D_cod} (liaison série vers le variateur)', 'animation': 'fixe', 'eclate': [3.2, 1.7],
+              'fiche': 'connecteur', 'carter': True,
+              'construction': [{'fusion': [
+                  {'boite': {'x': ['-T_cod / 2', 'T_cod / 2'], 'y': ['c_b / 2', 'c_b / 2 + e_bc'], 'z': ['B - l_bc / 2', 'B + l_bc / 2']}},
+                  {'transformer': {'forme': {'cylindre': {'r': 'D_cod / 2', 'z': ['c_b / 2 + e_bc', 'R_cod']}}, 'rotation': [{'axe': 'x', 'angle': -90}],
+                                   'translation': [0, 0, 'B']}}]}]})
+    if fr:
+        P.append(embase_rect('connecteur_frein', 'z_cfr', 'R_cfr', 'W_cfr', 'embase du connecteur du frein (24 V c.c. ; fig. 3(e))', 'connecteur'))
+    P.append(fiche_cable('fiche_puissance', 'C', 'R_pw', 'R_fpw', 'D_fpw', 'fiche de câble de puissance engagée (droite, fig. 3(i))'))
+    P.append(fiche_cable('fiche_codeur', 'B', 'R_cod', 'R_fcod', 'D_fcod', 'fiche de câble du codeur engagée (écrou moleté, fig. 3(i))', True))
+    if fr:
+        P.append(fiche_cable('fiche_frein', 'z_cfr', 'R_cfr', 'R_ffr', 'D_fpw', 'fiche de câble du frein engagée (fig. 3(i))'))
+    return P
+
+
+def interieur(v):
+    """Paliers, moteur, frein et codeur : communs aux deux brides (positions par les cotes)."""
+    fr = v['frein']
+    P = []
+    # ----- roulements -----
+    P += bague('roulement_avant', 'servo', 'd_ra', 'D_ra', 'B_ra', 'Z_ra', 'Dw_ra', 'e_sh', 'roulement_billes', 'roulement_billes')
+    P += bague('roulement_arriere', 'servo', 'd_rr', 'D_rr', 'B_rr', 'Z_rr', 'Dw_rr', 'z_rr0', 'roulement_billes', 'roulement_billes')
+    for p in P[-8:]:
+        p['eclate'] = [-1.2] if p['nom'].startswith('roulement_avant') else [2.2]
     # ----- stator -----
     tau = 'tau_e'
     flanc = lambda t, sg: [f'({t}) * cos(radians({tau})) + w_d / 2 * sin(radians({tau}))',
@@ -522,8 +565,8 @@ def pieces_60(v):
         P += [
             {'nom': 'frein_moyeu', 'groupe': 'servo_rotor', 'matiere': 'acier', 'matiere_source': {'deduite': 'moyeu cannelé en acier'},
              'role': 'frein : moyeu cannelé, claveté sur l\'arbre', 'animation': 'fixe', 'eclate': [-0.9], 'fiche': 'frein_moyeu',
-             'construction': [{'revolution': {'profil': [['d_ra / 2', 'k_lip - e_sh'], ['r_moy', 'k_lip - e_sh'], ['r_moy', 'k_lip - e_sh + L_moy'],
-                                                         ['d_ra / 2', 'k_lip - e_sh + L_moy']]}}]},
+             'construction': [{'revolution': {'profil': [['r_mfi', 'k_lip - e_sh'], ['r_moy', 'k_lip - e_sh'], ['r_moy', 'k_lip - e_sh + L_moy'],
+                                                         ['r_mfi', 'k_lip - e_sh + L_moy']]}}]},
             {'nom': 'frein_disque', 'groupe': 'servo_rotor', 'matiere': 'acier', 'matiere_source': {'deduite': 'disque porte-garnitures en acier'},
              'role': 'frein : disque porte-garnitures φ{2 * r_dq} (coulisse sur le moyeu cannelé)', 'animation': 'fixe', 'eclate': [-1.0],
              'fiche': 'frein_disque',
@@ -574,13 +617,13 @@ def pieces_60(v):
                                          'nombre': 'n_res', 'rayon': 'r_res', 'tourner': False}}]},
         ]
     # ----- codeur -----
-    zh = 'z_st1 + h_bfl + e_sh'
+    zh = 'z_cap + h_bfl + e_sh'
     P += [
         {'nom': 'codeur_embase', 'groupe': 'servo', 'matiere': 'alu', 'matiere_source': {'deduite': 'embase du codeur en aluminium (porte la tête et la carte)'},
          'role': 'codeur : embase, vissée sur le flasque arrière (porte l\'étrier de la tête et la carte)', 'animation': 'fixe', 'eclate': [2.6],
          'fiche': 'codeur_tete',
-         'construction': [{'revolution': {'profil': [['D_rr / 2 + e_moy + e_sh', 'z_st1'], ['R_al', 'z_st1'], ['R_al', 'z_st1 + h_bfl + e_sh'],
-                                                     ['D_rr / 2 + e_moy + e_sh', 'z_st1 + h_bfl + e_sh']]}}]},
+         'construction': [{'revolution': {'profil': [['D_rr / 2 + e_moy + e_sh', 'z_cap'], ['R_ci', 'z_cap'], ['R_ci', 'z_cap + h_bfl + e_sh'],
+                                                     ['D_rr / 2 + e_moy + e_sh', 'z_cap + h_bfl + e_sh']]}}]},
         {'nom': 'codeur_moyeu', 'groupe': 'servo_rotor', 'matiere': 'alu', 'matiere_source': {'deduite': 'moyeu en aluminium'},
          'role': 'codeur : moyeu du disque (centré sur l\'arbre)', 'animation': 'fixe', 'eclate': [2.5], 'fiche': 'codeur_disque',
          'construction': [{'revolution': {'profil': [['d_rr / 2', zh], ['r_cm', zh], ['r_cm', 'z_cd + t_cd'], ['d_rr / 2', 'z_cd + t_cd']]}}]},
@@ -621,43 +664,393 @@ def pieces_60(v):
              {'boite': {'x': ['r_cm + e_sh', 'r_cd / 2'], 'y': ['-r_cd / 2', '-r_cm'], 'z': ['z_pcb + e_pcb', 'z_pcb + e_pcb + e_bc / 2']}},
              {'boite': {'x': ['-r_cm', 'r_cm'], 'y': ['r_cm + e_sh', 'r_cd / 2 + e_sh'], 'z': ['z_pcb + e_pcb', 'z_pcb + e_pcb + e_bc']}}]}]},
     ]
-    # ----- connecteurs et fiches -----
-    P.append(embase_rect('connecteur', 'C', 'R_pw', 'W_pw', 'embase du connecteur de puissance (U, V, W, terre ; fig. 3(d))', 'connecteur'))
-    P.append({'nom': 'connecteur_codeur', 'groupe': 'servo', 'matiere': 'puce',
-              'matiere_source': {'deduite': 'embase du connecteur du codeur en thermoplastique noir (JN2, JAE : I-4)'},
-              'role': 'embase du connecteur du codeur φ{D_cod} (liaison série vers le variateur)', 'animation': 'fixe', 'eclate': [3.2, 1.7],
-              'fiche': 'connecteur', 'carter': True,
-              'construction': [{'fusion': [
-                  {'boite': {'x': ['-T_cod / 2', 'T_cod / 2'], 'y': ['c_b / 2', 'c_b / 2 + e_bc'], 'z': ['B - l_bc / 2', 'B + l_bc / 2']}},
-                  {'transformer': {'forme': {'cylindre': {'r': 'D_cod / 2', 'z': ['c_b / 2 + e_bc', 'R_cod']}}, 'rotation': [{'axe': 'x', 'angle': -90}],
-                                   'translation': [0, 0, 'B']}}]}]})
-    if fr:
-        P.append(embase_rect('connecteur_frein', 'z_cfr', 'R_cfr', 'W_cfr', 'embase du connecteur du frein (24 V c.c. ; fig. 3(e))', 'connecteur'))
-    P.append(fiche_cable('fiche_puissance', 'C', 'R_pw', 'R_fpw', 'D_fpw', 'fiche de câble de puissance engagée (droite, fig. 3(i))'))
-    P.append(fiche_cable('fiche_codeur', 'B', 'R_cod', 'R_fcod', 'D_fcod', 'fiche de câble du codeur engagée (écrou moleté, fig. 3(i))', True))
-    if fr:
-        P.append(fiche_cable('fiche_frein', 'z_cfr', 'R_cfr', 'R_ffr', 'D_fpw', 'fiche de câble du frein engagée (fig. 3(i))'))
     return P
 
 
-def fiche_60(nom, v):
+# ===========================================================================================================================
+# Bride □40 : fig. 3(a) (sans frein, p. 124) et 3(b) (avec frein, p. 125). Corps carré en trois tranches (bride, carter du stator,
+# flasque arrière), capot du codeur rond, câbles volants sortant de deux presse-étoupes ; le frein se loge à l'ARRIÈRE, entre le
+# flasque et le codeur (le presse-étoupe de puissance reste à la même place, le codeur recule de 35,5).
+V40 = {
+    'b02is': dict(bride=40, modele='β0.2/5000iS', spec='A06B-0111-B□0□', frein=False, A=59.5, masse=0.33, Jm=0.0000019, p_ds=113,
+                  Ts=0.16, Tmax=0.48, Kt=0.191, cle='servo40', robots='petits axes sans frein (déduit, docs/NOMENCLATURES.md)'),
+    'b03is_frein': dict(bride=40, modele='β0.3/5000iS', spec='A06B-0112-B□0□', frein=True, A=109, Asf=73.5, masse=0.66, Jm=0.0000054,
+                        p_ds=114, Ts=0.32, Tmax=0.96, Kt=0.38, cle='servo40f',
+                        robots='axes du poignet avec frein (déduit, docs/NOMENCLATURES.md)'),
+}
+MES40 = 'mesuré à l\'échelle sur la fig. 3(a) (□40 = 205 px à 200 ppp)'
+
+
+def ext_40(v):
+    """Cotes propres à la bride □40 : plans fig. 3(a), 3(b), roulements 699 (référence FANUC) et 695 (déduit)."""
     fr = v['frein']
-    pieces = pieces_60(v)
-    noms = [p['nom'] for p in pieces]
+    fig = 'fig. 3(b) « with brake », p. 125' if fr else 'fig. 3(a), p. 124'
+    C = {
+        'c_b': s(40, 'mm', f'{fig}, vue de face : bride carrée □40'),
+        'r_cr': d(2, 'mm', f'arrondi des arêtes du corps carré : 2,3 ± 0,3, {MES40}, vue arrière'),
+        'r_env': d('c_b / 2 * sqrt(2)', 'mm', 'enveloppe radiale : demi-diagonale du carré'),
+        'n_t': s(2, '-', f'{fig} : « 2-φ4.5 ON φ46 D.B.C. »'),
+        'd_t': s(4.5, 'mm', f'{fig} : trous φ4,5'),
+        'P_t': s(46, 'mm', f'{fig} : cercle des trous φ46'),
+        'a_t': s(45, 'deg', f'{fig}, vue de face : trous à 45°'),
+        'D_c': s(30, 'mm', f'{fig} : centrage φ30 (0 / −0,021)'),
+        'L_c': s(2.5, 'mm', f'{fig}, vue de côté : saillie du centrage, 2,5'),
+        'D_col': s(20, 'mm', f'{fig}, vue de côté : collet φ20 devant le centrage'),
+        'L_col': s(7, 'mm', f'{fig}, vue de côté : le collet finit à 7 de la face d\'appui'),
+        'd_a': s(8, 'mm', f'{fig} : arbre φ8 (0 / −0,009)'),
+        'L_a': s(25, 'mm', f'{fig} : longueur de l\'arbre depuis la face d\'appui, 25'),
+        'A': s(v['A'], 'mm', f'{fig}, tableau : A du {v["modele"]} (de la face d\'appui à l\'arrière)'),
+        'A_p': s(59.5, 'mm', 'fig. 3(a), p. 124, tableau : A du β0.2iS'),
+        'A_g': s(73.5, 'mm', 'fig. 3(a), p. 124, tableau : A du β0.3iS'),
+        'J_p': s(0.0000019, 'kg·m²', 'Data sheet A06B-0111, p. 113 : Rotor Inertia du β0.2/5000iS'),
+        'J_g': s(0.0000034, 'kg·m²', 'Data sheet A06B-0112, p. 114 : Rotor Inertia du β0.3/5000iS'),
+        'F_rad': s(63, 'N', 'II-2.1, p. 110 : charge radiale admissible des β0.2 et β0.3iS'),
+        'L_pe': s(75 if fr else 39, 'mm', f'{fig}, vue de côté : « {75 if fr else 39} », de l\'arrière au bas du presse-étoupe de puissance'),
+        's_pe': s(11, 'mm', 'fig. 3(a), vue de face : saillie 11 des presse-étoupes au-delà du carré'),
+        # roulements : 699 à l'avant (référence publiée par FANUC), 695 à l'arrière (déduit)
+        'd_ra': s(9, 'mm', 'tableau p. 19, ligne 699 : d = 9 (roulement avant des β0.2 / β0.3iS : 699, FANUC II-2.1 p. 110)', N1),
+        'D_ra': s(20, 'mm', 'tableau p. 19, ligne 699 : D = 20', N1),
+        'B_ra': s(6, 'mm', 'tableau p. 19, ligne 699 : B = 6', N1),
+        'Z_ra': d(10, '-', 'nombre de billes du 699 non publié dans le tableau : pas de 1,35 Dw sur le cercle primitif φ14,5 → 10'),
+        'Dw_ra': d(3.175, 'mm', 'bille du 699 non publiée : 0,3 (D − d) = 3,3 → 1/8 in, la bille normalisée la plus proche'),
+        'd_rr': s(5, 'mm', 'tableau p. 19, ligne 695 : d = 5 (roulement arrière non publié par FANUC : 695 déduit, le plus petit de la '
+                           'série 69 qui porte l\'arbre φ5 du codeur)', N1),
+        'D_rr': s(13, 'mm', 'tableau p. 19, ligne 695 : D = 13', N1),
+        'B_rr': s(4, 'mm', 'tableau p. 19, ligne 695 : B = 4', N1),
+        'Z_rr': d(7, '-', 'nombre de billes du 695 non publié : pas de 1,35 Dw sur le cercle primitif φ9 → 7'),
+        'Dw_rr': d(2.381, 'mm', 'bille du 695 non publiée : 0,3 (D − d) = 2,4 → 3/32 in'),
+        # enveloppe (mesures à l'échelle)
+        'e_b': d(7.4, 'mm', f'trait de joint de la bride : 7,6 ({MES40}) et 7,2 (fig. 3(b)) ; moyenne'),
+        'L_bell': d(10.1, 'mm', f'longueur du flasque arrière carré entre ses deux traits de joint (30,2 et 40,3), {MES40}'),
+        'L_cap': d(19.5, 'mm', f'longueur du capot rond du codeur : 19,2 ({MES40}) et 19,8 (fig. 3(b)) ; moyenne'),
+        'R_cap': d(19.5, 'mm', f'capot du codeur φ39 (le cercle de la vue arrière touche presque le carré), {MES40}'),
+        'e_cpw': d(1.5, 'mm', 'paroi du capot en plastique'),
+        'R_ci': d('R_cap - e_cpw', 'mm', 'rayon intérieur du capot du codeur'),
+        'e_lev': d(1, 'mm', 'semelle carrée du capot, sous les vis (vue arrière : vis hors du cercle du capot)'),
+        'A_mot': (s('A_sf', 'mm', 'longueur sans frein (fig. 3(a)) : fin du moteur ; le frein s\'ajoute derrière (fig. 3(b))') if fr
+                  else s('A', 'mm', 'pas de frein : le moteur va jusqu\'au capot du codeur')),
+        'z_fl': d('A_mot - L_cap', 'mm', 'face arrière du flasque (fin du corps carré du moteur) : 40 pour le β0.2iS'),
+        'z_st1': d('z_fl - L_bell', 'mm', 'joint entre carter du stator et flasque arrière'),
+        'z_cap': d('A - L_cap', 'mm', 'début du capot rond du codeur'),
+        'z_st0': d('e_b', 'mm', 'le carter du stator commence derrière la bride'),
+        'R_al': d(17.5, 'mm', 'alésage du carter = diamètre extérieur du stator : 2,5 de paroi sur les plats'),
+        'D_ep': d(14, 'mm', 'joint à lèvre logé dans le collet φ20 (vue de face : cercle φ14 autour de l\'arbre)'),
+        'h_jt': d(3, 'mm', 'largeur du joint à lèvre'),
+        'r_epc': d(15.2, 'mm', 'épaulement du carter où bute la culasse du stator'),
+        'r_sar': d(3.2, 'mm', 'épaulement de l\'arbre devant le 695 (sous la gorge de la bague intérieure, 3,7)'),
+        'e_moy': d(2, 'mm', 'paroi des logements de roulement'),
+        'r_mfi': d('d_rr / 2', 'mm', 'alésage du moyeu du frein : le frein est à l\'arrière, sur l\'arbre φ5 du roulement arrière'),
+        'p_cb': d(3.3, 'mm', f'lamages des coins : têtes de vis entre 37,0 et 40,3 ({MES40}), fond à 36,8 sur la fig. 3(b)'),
+        'r_pm': d(4.5, 'mm', 'dégagement des vis de fixation (M4, tête φ7) : 7,5 du bord mesuré sur la fig. 3(b) donne 3,8, mais un rayon '
+                            'entre 3,74 et 4,46 laisse une lame sur les plats ; 4,5 retenu : le dégagement emporte l\'arête du coin (8,2 du bord)'),
+        'r_pt': d(3.1, 'mm', 'dégagement des vis d\'assemblage (tête φ5,5) : 6,8 du bord sur la fig. 3(b)'),
+        'M_vt': d(3, 'mm', 'vis d\'assemblage à six pans creux (vue arrière de la fig. 3(a)) : M3, d\'après leur dégagement'),
+        'p_tvt': d(5, 'mm', 'longueur taraudée des vis d\'assemblage dans la bride'),
+        'L_vt': d('z_fl - p_cb - e_b + p_tvt', 'mm', 'longueur des vis d\'assemblage : du fond du lamage à 5 dans la bride'),
+        'd_pvt': d(3.4, 'mm', 'passage des vis M3 (ISO 273, série moyenne)'),
+        'x_vc': d(10.9, 'mm', f'vis cruciformes du capot (vue arrière) : ±10,9, {MES40}'),
+        'y_vc': d(17.8, 'mm', f'vis du capot : ±17,8, {MES40}'),
+        'M_vc': d(2, 'mm', 'vis du capot : tête φ3,3 mesurée → M2'),
+        'dk_vc': d(3.8, 'mm', 'tête cylindrique bombée M2 (ISO 7045 : dk = 3,8)'),
+        'k_vc': d(1.3, 'mm', 'ISO 7045, M2 : k = 1,3'),
+        'L_vc': d(5, 'mm', 'longueur des vis du capot'),
+        'W_pe': d(21.2, 'mm', f'largeur du bloc des presse-étoupes (vue arrière), {MES40}'),
+        'h_eb': d(17.6, 'mm', 'hauteur du presse-étoupe du codeur le long de l\'axe : 17,6 mesuré sur la fig. 3(b)'),
+        'h_pb': (d(19.6, 'mm', 'hauteur du presse-étoupe de puissance et du frein : 19,6 mesuré sur la fig. 3(b)') if fr
+                 else d('L_pe - h_eb', 'mm', 'sans frein les deux presse-étoupes forment un seul bloc (fig. 3(a))')),
+        'z_pg0': d('A - L_pe', 'mm', 'bas du presse-étoupe de puissance'),
+        'ch_pe': d(3, 'mm', 'pan coupé du nez des presse-étoupes (vue de côté)'),
+        'y_pe': d('sqrt(R_cap ** 2 - (W_pe / 2) ** 2)', 'mm', 'pied du presse-étoupe du codeur sur le capot rond'),
+        'd_cab': d(6.4, 'mm', f'diamètre des câbles : 6,2 à 6,6, {MES40}'),
+        'L_cab': d(20, 'mm', 'amorce de câble dessinée (les câbles font environ 300 mm, fig. 3(a), et finissent par des connecteurs AMP)'),
+        # stator et codeur à l'échelle du □40
+        'e_aim': d(2, 'mm', 'épaisseur des aimants en tuiles'),
+        'w_d': d(3, 'mm', 'largeur des dents'),
+        'b_o': d(1.2, 'mm', 'ouverture d\'encoche'),
+        'h_bec': d(0.5, 'mm', 'épaisseur du bec de dent'),
+        'h_chf': d(0.6, 'mm', 'pente du bec vers le flanc'),
+        'e_cul_st': d(2.6, 'mm', 'épaisseur de la culasse du stator'),
+        'e_bob': d(1.2, 'mm', 'épaisseur d\'une bobine de chaque côté de la dent'),
+        'j_b': d(0.12, 'mm', 'isolant entre bobine et tôles'),
+        'h_tb': d(3, 'mm', 'saillie des têtes de bobines'),
+        'r_tb': d(0.8, 'mm', 'arrondi des têtes de bobines'),
+        'r_cd': d(13, 'mm', 'rayon du disque du codeur (sous le capot φ39)'),
+        'r_cm': d(4.5, 'mm', 'rayon du moyeu du disque'),
+        'h_cm': d(5, 'mm', 'hauteur du moyeu du disque'),
+        'r_pcb': d(16.5, 'mm', 'rayon de la carte du codeur'),
+        'w_pst': d(3.5, 'mm', 'largeur radiale des pistes et de la tête'),
+        'h_fen': d(6, 'mm', 'largeur de la tête de lecture'),
+        'e_bc': d(1.2, 'mm', 'épaisseur de la DEL et des photodiodes'),
+        'h_tc': d(4, 'mm', 'hauteur de l\'étrier de la tête au-dessus du disque'),
+    }
+    if fr:
+        C.update({
+            'A_sf': s(v['Asf'], 'mm', f'fig. 3(a), p. 124, tableau : A du {v["modele"]} sans frein'),
+            'L_frein': s('A - A_sf', 'mm', 'A avec frein (fig. 3(b)) − A sans frein (fig. 3(a)) : 35,5 pour les deux modèles'),
+            'T_fr': s(0.32, 'N·m', 'I-6.1, p. 98 : Brake torque des β0.2iS et β0.3iS'),
+            'J_fr': s(0.000002, 'kg·m²', 'I-6.1, p. 98 : Inertia increase'),
+            'm_fr': s(0.2, 'kg', 'I-6.1, p. 98 : Weight increase (approx.)'),
+            'P_fr': s(7, '-', 'I-6.1, p. 98 : 7 W sous 24 V c.c., 0,3 A'),
+            'z_fr0': d('z_fl', 'mm', 'le carter du frein prolonge le corps carré derrière le flasque'),
+            'z_fr1': d('z_cap', 'mm', 'jusqu\'au capot du codeur'),
+            'k_lip': d('z_fl + h_bfl + e_lip', 'mm', 'contre-face des garnitures, derrière le logement du roulement arrière'),
+            'r_lip': d(9, 'mm', 'alésage de la lèvre (au-dessus du logement du 695, 8,5)'),
+            'r_dq': d(14.6, 'mm', 'rayon du disque du frein, sous les colonnettes'),
+            'r_dqi': d(5.3, 'mm', 'alésage cannelé du disque'),
+            't_dq': d(3.4, 'mm', 'épaisseur du disque : celle qui redonne, avec garnitures et moyeu, l\'inertie ajoutée publiée '
+                                 '(2 × 10⁻⁶ kg·m², p. 98)'),
+            't_gar': d(0.5, 'mm', 'épaisseur des garnitures'),
+            'r_moy': d(5, 'mm', 'rayon du moyeu cannelé'),
+            'L_moy': d(4, 'mm', 'longueur du moyeu'),
+            'r_arm': d(8, 'mm', 'alésage de l\'armature'),
+            't_arm': d(2.5, 'mm', 'épaisseur de l\'armature'),
+            'L_ea': d(11, 'mm', 'longueur de la culasse de l\'électroaimant'),
+            'r_eai': d(6, 'mm', 'alésage de la culasse de l\'électroaimant'),
+            'r_bi': d(10.5, 'mm', 'rayon intérieur de la gorge de la bobine'),
+            'r_bo': d(14, 'mm', 'rayon extérieur de la gorge de la bobine'),
+            'p_bob': d(7, 'mm', 'profondeur de la gorge de la bobine'),
+            'r_res': d(8.25, 'mm', 'cercle des ressorts, dans le pôle intérieur'),
+            'R_res': d(1, 'mm', 'rayon moyen d\'un ressort'),
+            'f_res': d(0.3, 'mm', 'rayon du fil des ressorts'),
+            'pas_res': d(1, 'mm', 'pas des ressorts'),
+            'p_res': d(5, 'mm', 'profondeur des puits des ressorts'),
+            'r_col': d(16, 'mm', 'cercle des colonnettes, au-delà du disque'),
+            'd_col': d(2, 'mm', 'diamètre des colonnettes'),
+        })
+    return C
+
+
+def carre():
+    h = 'c_b / 2'
+    return {'polygone': [[h, f'-{h}', {'conge': 'r_cr'}], [h, h, {'conge': 'r_cr'}], [f'-{h}', h, {'conge': 'r_cr'}],
+                         [f'-{h}', f'-{h}', {'conge': 'r_cr'}]]}
+
+
+def corps40(z0, z1):
+    return {'prisme': {'contours': [carre()], 'couches': [{'z': z0}, {'z': z1}]}}
+
+
+def coins40(forme_m, forme_t):
+    """Une forme aux deux trous de fixation (45°, 225°), une autre aux deux vis d'assemblage (135°, 315°)."""
+    return [{'motif': {'forme': forme_m, 'nombre': 'n_t', 'rayon': 'P_t / 2', 'depart': 'a_t', 'tourner': False}},
+            {'motif': {'forme': forme_t, 'nombre': 'n_t', 'rayon': 'P_t / 2', 'depart': '90 + a_t', 'tourner': False}}]
+
+
+def poches40(z0, z1):
+    return coins40({'cylindre': {'r': 'r_pm', 'z': [f'{z0} - eps_o', f'{z1} + eps_o']}},
+                   {'cylindre': {'r': 'r_pt', 'z': [f'{z0} - eps_o', f'{z1} + eps_o']}})
+
+
+def trous40(z0, z1):
+    return coins40({'trou': {'d': 'd_t', 'z': [z0, z1]}}, {'trou': {'d': 'd_pvt', 'z': [z0, z1]}})
+
+
+def encoches40(z0, z1):
+    """Encoches du capot rond autour des têtes des vis (vue arrière de la fig. 3(a) : arcs autour des vis)."""
+    return [{'cylindre': {'r': 'dk_vc / 2 + e_sh', 'z': [f'{z0} - eps_o', f'{z1} + eps_o'], 'centre': [x, y]}}
+            for x, y in (('x_vc', 'y_vc'), ('-x_vc', 'y_vc'), ('-x_vc', '-y_vc'), ('x_vc', '-y_vc'))]
+
+
+def gland(nom, z0, z1, y0, role):
+    """Presse-étoupe (bloc à nez coupé) sur la face +y : contour dans le plan (y, z), épaisseur W_pe le long de x."""
+    return {'nom': nom, 'groupe': 'servo', 'matiere': 'puce',
+            'matiere_source': {'deduite': 'presse-étoupe en thermoplastique noir (fig. 3(a), 3(b) : câbles sortant du moteur)'},
+            'role': role, 'animation': 'fixe', 'eclate': [0, 1.7], 'fiche': 'connecteur', 'carter': True,
+            'construction': [{'prisme': {'axe': 'x', 'contours': [{'polygone': [
+                [y0, z0], ['c_b / 2 + s_pe', z0], ['c_b / 2 + s_pe', f'{z1} - ch_pe'], ['c_b / 2 + s_pe - ch_pe', z1], [y0, z1]]}],
+                'couches': [{'z': '-W_pe / 2'}, {'z': 'W_pe / 2'}]}}]}
+
+
+def cable(nom, zc, role):
+    return {'nom': nom, 'groupe': 'servo', 'matiere': 'caoutchouc',
+            'matiere_source': {'deduite': 'gaine de câble en élastomère noir'},
+            'role': role, 'animation': 'fixe', 'eclate': [0, 2.6], 'fiche': 'cable',
+            'construction': [{'transformer': {'forme': {'cylindre': {'r': 'd_cab / 2', 'z': ['c_b / 2 + s_pe', 'c_b / 2 + s_pe + L_cab']}},
+                                              'rotation': [{'axe': 'x', 'angle': -90}], 'translation': [0, 0, zc]}}]}
+
+
+def exterieur_40(v):
+    """Bride, corps carré, carter du frein (à l'arrière), capot rond du codeur, presse-étoupes et câbles de la bride □40."""
+    fr = v['frein']
+    peint = {'deduite': 'aluminium peint (teinte non publiée par B-65302EN : noir, choix de rendu)'}
+    P = [
+        {'nom': 'bride', 'groupe': 'servo', 'matiere': 'peinture_noire', 'matiere_source': peint,
+         'role': 'bride carrée □{c_b} : {n_t} trous φ{d_t} sur φ{P_t} ; porte le roulement avant 699', 'animation': 'fixe',
+         'eclate': [-1.6], 'fiche': 'servo_bride', 'carter': True,
+         'construction': [corps40(0, 'e_b'),
+                          {'percer': [{'revolution': {'profil': [[0, '-eps_o'], ['r_sh', '-eps_o'], ['r_sh', 'e_sh'], ['D_ra / 2', 'e_sh'],
+                                                                 ['D_ra / 2', 'e_b + eps_o'], [0, 'e_b + eps_o']]}}]
+                           + coins40({'trou': {'d': 'd_t', 'z': [0, 'e_b']}},
+                                     {'taraudage': {'M': 'M_vt', 'z': ['e_b - p_tvt - e_sh', 'e_b']}})}]},
+        {'nom': 'centrage', 'groupe': 'servo', 'matiere': 'alu', 'matiere_source': {'deduite': 'centrage usiné, aluminium nu'},
+         'role': 'centrage φ{D_c} × {L_c} : aligne l\'arbre sur le réducteur', 'animation': 'fixe', 'eclate': [-1.9], 'fiche': 'servo_bride',
+         'carter': True,
+         'construction': [{'revolution': {'profil': [['D_col / 2', '-L_c'], ['D_c / 2', '-L_c', {'chanfrein': 'ch_r'}], ['D_c / 2', 0],
+                                                     ['D_col / 2', 0]]}}]},
+        {'nom': 'bride_epaulement', 'groupe': 'servo', 'matiere': 'alu', 'matiere_source': {'deduite': 'collet usiné, aluminium nu'},
+         'role': 'collet φ{D_col} devant le centrage : loge le joint à lèvre', 'animation': 'fixe', 'eclate': [-2.1], 'fiche': 'servo_bride',
+         'carter': True,
+         'construction': [{'revolution': {'profil': [['D_ep / 2', '-L_col'], ['D_col / 2', '-L_col', {'chanfrein': 'ch_r'}], ['D_col / 2', 0],
+                                                     ['D_ep / 2', 0]]}}]},
+        {'nom': 'joint_arbre', 'groupe': 'servo', 'matiere': 'caoutchouc',
+         'matiere_source': {'deduite': 'joint à lèvre en élastomère (IP65, II-2.1 p. 110), affleurant au collet'},
+         'role': 'joint à lèvre φ{D_ep} sur l\'arbre φ{d_a} : étanchéité IP65', 'animation': 'fixe', 'eclate': [-2.3], 'fiche': 'joint_levre',
+         'construction': [{'revolution': {'profil': [['d_a / 2', '-L_col'], ['D_ep / 2', '-L_col'], ['D_ep / 2', '-L_col + h_jt'],
+                                                     ['d_a / 2 + e_sh', '-L_col + h_jt'], ['d_a / 2', '-L_col + h_jt - e_sh']]}}]},
+        {'nom': 'carter', 'groupe': 'servo', 'matiere': 'peinture_noire', 'matiere_source': peint,
+         'role': 'carter carré du stator □{c_b} : le stator y est emmanché', 'animation': 'fixe', 'eclate': [0, 1.0], 'fiche': 'servo_carter',
+         'carter': True,
+         'construction': [corps40('e_b', 'z_st1'),
+                          {'percer': [{'revolution': {'profil': [[0, 'e_b - eps_o'], ['r_epc', 'e_b - eps_o'], ['r_epc', 'z_fer0'],
+                                                                 ['R_al', 'z_fer0'], ['R_al', 'z_st1 + eps_o'], [0, 'z_st1 + eps_o']]}}]
+                           + trous40('e_b', 'z_st1')}]},
+        {'nom': 'flasque_arriere', 'groupe': 'servo', 'matiere': 'peinture_noire', 'matiere_source': peint,
+         'role': 'flasque arrière carré : ferme le moteur, porte le roulement 695 ; têtes des vis dans ses lamages', 'animation': 'fixe',
+         'eclate': [1.9], 'fiche': 'servo_flasque', 'carter': True,
+         'construction': [corps40('z_st1', 'z_fl'),
+                          {'unir': [{'revolution': {'profil': [['D_rr / 2', 'z_fl - e_sh'], ['D_rr / 2 + e_moy', 'z_fl - e_sh'],
+                                                               ['D_rr / 2 + e_moy', 'z_fl + h_bfl'], ['D_rr / 2', 'z_fl + h_bfl']]}}]},
+                          {'percer': [{'revolution': {'profil': [[0, 'z_st1 - eps_o'], ['R_al', 'z_st1 - eps_o'], ['R_al', 'z_fl - e_fl'],
+                                                                 ['r_shr', 'z_fl - e_fl'], ['r_shr', 'z_rr0'], ['D_rr / 2', 'z_rr0'],
+                                                                 ['D_rr / 2', 'z_fl + h_bfl + eps_o'], [0, 'z_fl + h_bfl + eps_o']]}}]
+                           + trous40('z_st1', 'z_fl - p_cb') + poches40('z_fl - p_cb', 'z_fl')}]},
+        {'nom': 'vis_tirant', 'groupe': 'servo', 'matiere': 'acier_brunit',
+         'matiere_source': {'deduite': 'vis CHC en acier à l\'oxyde noir (ISO 4762)'},
+         'role': 'vis d\'assemblage M{M_vt} : serrent flasque, carter et bride (têtes dans les lamages des coins)', 'animation': 'fixe',
+         'eclate': [2.4], 'fiche': 'servo_vis_tirant',
+         'construction': [{'vis_iso4762': {'d': 'M_vt', 'L': 'L_vt', 'z_appui': 'z_fl - p_cb', 'sens': -1,
+                                           'cercle': {'nombre': 'n_t', 'rayon': 'P_t / 2', 'depart': '90 + a_t'}}}]},
+    ]
+    if fr:
+        P.append({'nom': 'frein_carter', 'groupe': 'servo', 'matiere': 'peinture_noire', 'matiere_source': peint,
+                  'role': 'carter carré du frein (tranche de {L_frein} derrière le moteur, fig. 3(b)) : coins dégagés pour les vis',
+                  'animation': 'fixe', 'eclate': [1.0, 1.0], 'fiche': 'servo_carter', 'carter': True,
+                  'construction': [corps40('z_fr0', 'z_fr1'),
+                                   {'percer': [{'revolution': {'profil': [[0, 'z_fr0 - eps_o'], ['r_lip', 'z_fr0 - eps_o'], ['r_lip', 'k_lip'],
+                                                                          ['R_al', 'k_lip'], ['R_al', 'z_fr1 + eps_o'], [0, 'z_fr1 + eps_o']]}}]
+                                    + poches40('z_fr0', 'z_fr1')}]})
+    P += [
+        {'nom': 'capot_codeur', 'groupe': 'servo', 'matiere': 'puce',
+         'matiere_source': {'deduite': 'capot du codeur en plastique noir (comme celui des βiS □60, I-2.1.3 p. 11)'},
+         'role': 'capot rond du codeur φ{2 * R_cap}, sur une semelle carrée tenue par 4 vis M{M_vc}', 'animation': 'fixe', 'eclate': [3.2],
+         'fiche': 'servo_capot', 'carter': True,
+         'construction': [corps40('z_cap', 'z_cap + e_lev'),
+                          {'unir': [{'revolution': {'profil': [['R_ci', 'z_cap + e_sh'], ['R_cap', 'z_cap + e_sh'], ['R_cap', 'A - e_cap'],
+                                                               ['R_ci', 'A - e_cap']]}}]},
+                          {'percer': [{'cylindre': {'r': 'R_ci', 'z': ['z_cap - eps_o', 'A - e_cap + eps_o']}}] + poches40('z_cap', 'z_cap + e_lev')
+                           + encoches40('z_cap + e_lev', 'A - e_cap')
+                           + [{'trou': {'d': 'M_vc + ch_r', 'z': ['z_cap', 'z_cap + e_lev'], 'centre': [x, y]}}
+                              for x, y in (('x_vc', 'y_vc'), ('-x_vc', 'y_vc'), ('-x_vc', '-y_vc'), ('x_vc', '-y_vc'))]}]},
+        {'nom': 'capot_codeur_dessus', 'groupe': 'servo', 'matiere': 'puce',
+         'matiere_source': {'deduite': 'fond du capot du codeur, plastique noir'},
+         'role': 'fond du capot du codeur', 'animation': 'fixe', 'eclate': [3.6], 'fiche': 'servo_capot', 'carter': True,
+         'construction': [{'prisme': {'contours': [{'cercle': {'r': 'R_cap'}}], 'couches': [{'z': 'A - e_cap'}, {'z': 'A'}]}},
+                          {'percer': encoches40('A - e_cap', 'A')}]},
+        {'nom': 'vis_capot', 'groupe': 'servo', 'matiere': 'acier_brunit',
+         'matiere_source': {'deduite': 'vis cruciformes à tête cylindrique bombée (vue arrière), acier à l\'oxyde noir'},
+         'role': 'vis M{M_vc} du capot du codeur (4, vue arrière)', 'animation': 'fixe', 'eclate': [4.4], 'fiche': 'servo_vis_capot',
+         'construction': [{'fusion': [{'cylindre': {'r': 'dk_vc / 2', 'z': ['z_cap + e_lev', 'z_cap + e_lev + k_vc'], 'centre': ['x_vc', 'y_vc']}},
+                                      {'cylindre': {'r': '(M_vc - e_sh) / 2', 'z': ['z_cap + e_lev - L_vc', 'z_cap + e_lev'],
+                                                    'centre': ['x_vc', 'y_vc']}}]}],
+         'exemplaires': [{'translation': ['-2 * x_vc', 0, 0]}, {'translation': ['-2 * x_vc', '-2 * y_vc', 0]},
+                         {'translation': [0, '-2 * y_vc', 0]}]},
+        gland('connecteur', 'z_pg0', 'z_pg0 + h_pb', 'c_b / 2',
+              'presse-étoupe du câble de puissance (U, V, W, terre' + (', frein' if fr else '') + ') : câble volant, fiche AMP D-3200M'),
+        gland('connecteur_codeur', 'max(A - h_eb, z_cap + e_lev + k_vc)', 'A', 'y_pe', 'presse-étoupe du câble du codeur : câble volant, fiche AMP D-2100D'),
+        cable('cable_puissance', 'z_pg0 + h_pb / 2', 'câble de puissance' + (' et du frein' if fr else '') + ' (amorce ; environ 300 mm)'),
+        cable('cable_codeur', 'A - h_eb / 2', 'câble du codeur (amorce ; environ 300 mm)'),
+    ]
+    # le presse-étoupe du codeur épouse le capot rond
+    P[-3]['construction'].append({'percer': [{'cylindre': {'r': 'R_cap', 'z': ['A - h_eb - eps_o', 'A + eps_o']}}]})
+    # les vis du capot prennent dans la pièce qui finit au capot : flasque arrière, ou carter du frein
+    porte = next(x for x in P if x['nom'] == ('frein_carter' if fr else 'flasque_arriere'))
+    porte['construction'][-1]['percer'] += [{'taraudage': {'M': 'M_vc', 'z': ['z_cap + e_lev - L_vc - e_sh', 'z_cap'], 'centre': [x, y]}}
+                                            for x, y in (('x_vc', 'y_vc'), ('-x_vc', 'y_vc'), ('-x_vc', '-y_vc'), ('x_vc', '-y_vc'))]
+    return P
+
+
+def famille_60(v):
+    fr = v['frein']
+    return {
+        'coherence': [
+            {'titre': 'Le carter garde de la paroi au droit des dégagements des coins', 'a': 'R_al + r_p', 'b': 'P_t / 2 - e_sh', 'tol': 0,
+             'comparaison': 'inferieur'},
+            {'titre': 'Le connecteur de puissance est sur le carter du stator', 'a': 'C + W_pw / 2', 'b': 'z_st1', 'tol': 0, 'comparaison': 'inferieur'},
+            {'titre': 'Le connecteur du codeur est sur le capot du codeur', 'a': 'B - l_bc / 2', 'b': 'z_st1', 'tol': 0, 'comparaison': 'superieur'},
+            {'titre': 'Connecteur du codeur à la même distance de l\'arrière que sur le β0.5iS (capot du codeur commun, fig. 3(d))',
+             'a': 'A - B', 'b': 'A_g - B_g', 'tol': 0.001},
+        ] + ([{'titre': 'Le connecteur du frein est sur le carter du frein', 'a': 'z_cfr - W_cfr / 2', 'b': 'e_b', 'tol': 0,
+               'comparaison': 'superieur'}] if fr else []),
+        'fiches': {
+            'servo_vis_capot': {'t': 'Vis du capot du codeur', 'cat': 'struct', 's': 'M3 à tête hexagonale',
+                                'r': 'Quatre vis M3 tiennent le capot en plastique du codeur sur le carter (manuel FANUC, p. 11).'},
+            'servo_fiche': {'t': 'Fiche de câble', 'cat': 'energie', 's': 'Type droit',
+                            'r': 'La fiche du câble du robot, engagée sur l’embase du moteur : puissance (U, V, W, terre), codeur (liaison série) ou frein (24 V).',
+                            'c': 'Le plan FANUC des moteurs « engagés » donne l’encombrement des fiches : jusqu’à 81 mm de l’axe pour la fiche du codeur.'},
+        },
+        'mesures': [{'piece': 'joint_arbre', 'z_min': '-L_c - e_ep'}, {'piece': 'connecteur', 'y_max': 'R_pw'},
+                    {'piece': 'connecteur_codeur', 'y_max': 'R_cod'}, {'piece': 'fiche_puissance', 'y_max': 'R_fpw'},
+                    {'piece': 'fiche_codeur', 'y_max': 'R_fcod'}]
+                   + ([{'piece': 'connecteur_frein', 'y_max': 'R_cfr'}, {'piece': 'fiche_frein', 'y_max': 'R_ffr'}] if fr else []),
+        'y_max': 'R_fcod', 'serres': [['vis_capot', 'carter']], 'frein_ou': ', frein de maintien à l’avant.',
+        'roul_av': '6902 (15 × 28 × 7)', 'dist': 0.24,
+    }
+
+
+def famille_40(v):
+    fr = v['frein']
+    return {
+        'coherence': [
+            {'titre': 'Les dégagements des coins gardent de la paroi autour de l\'alésage', 'a': 'R_al + e_sh', 'b': 'P_t / 2 - r_pm', 'tol': 0,
+             'comparaison': 'inferieur'},
+            {'titre': 'Les têtes des vis du capot tiennent sur la semelle carrée', 'a': 'y_vc + dk_vc / 2', 'b': 'c_b / 2', 'tol': 0,
+             'comparaison': 'inferieur'},
+            {'titre': 'Le presse-étoupe de puissance est sur le corps carré (fig. 3(a), 3(b) : même place avec ou sans frein)',
+             'a': 'z_pg0', 'b': 'e_b', 'tol': 0, 'comparaison': 'superieur'},
+            {'titre': 'Le presse-étoupe du codeur est sur le capot rond', 'a': 'A - h_eb', 'b': 'z_cap + e_lev', 'tol': 0, 'comparaison': 'superieur'},
+            {'titre': 'La vis d\'assemblage prend dans la bride', 'a': 'z_fl - p_cb - L_vt', 'b': 'e_b - p_tvt', 'tol': 0.001},
+        ],
+        'fiches': {
+            'servo_vis_capot': {'t': 'Vis du capot du codeur', 'cat': 'struct', 's': 'M2 cruciformes',
+                                'r': 'Quatre petites vis tiennent la semelle du capot rond du codeur sur le corps carré.'},
+            'servo_vis_tirant': {'t': 'Vis d’assemblage', 'cat': 'struct', 's': 'M3 à six pans creux',
+                                 'r': 'Deux vis traversent le flasque arrière et le carter et se vissent dans la bride : elles serrent le moteur.',
+                                 'c': 'Leurs têtes sont au fond des lamages des coins ; les deux autres coins portent les trous de fixation.'},
+        },
+        'mesures': [{'piece': 'joint_arbre', 'z_min': '-L_col'}, {'piece': 'bride_epaulement', 'rayon_max': 'D_col / 2', 'z_min': '-L_col'},
+                    {'piece': 'connecteur', 'y_max': 'c_b / 2 + s_pe'}, {'piece': 'cable_codeur', 'y_max': 'c_b / 2 + s_pe + L_cab'},
+                    {'piece': 'capot_codeur', 'z_min': 'z_cap'}, {'piece': 'vis_tirant', 'composantes': 'n_t'}],
+        'y_max': 'c_b / 2 + s_pe + L_cab',
+        'serres': [['vis_tirant', 'bride']],
+        'frein_ou': ', frein de maintien à l’arrière, entre le moteur et le codeur.', 'roul_av': '699 (9 × 20 × 6)', 'dist': 0.17,
+    }
+
+
+EXT = {60: ext_60, 40: ext_40}
+EXTERIEUR = {60: exterieur_60, 40: exterieur_40}
+FAMILLE = {60: famille_60, 40: famille_40}
+
+
+def pieces(v):
+    return EXTERIEUR[v['bride']](v) + interieur(v)
+
+
+def fiche(nom, v):
+    fr, bride = v['frein'], v['bride']
+    F = FAMILLE[bride](v)
+    lp = pieces(v)
+    noms = [p['nom'] for p in lp]
     coh = [
         {'titre': 'Inertie recalculée (rotor r_rot × L_fer + arbre) contre Rotor Inertia du catalogue (sans frein)', 'a': 'J_calc',
          'b': 'J_sans_frein', 'tol': 0.12, 'relative': True},
         {'titre': 'Le stator et ses têtes de bobines tiennent entre les paliers', 'a': 'L_fer + 2 * h_tb', 'b': 'z_ar - z_av', 'tol': 0,
-         'comparaison': 'inferieur'},
-        {'titre': 'Le carter garde de la paroi au droit des dégagements des coins', 'a': 'R_al + r_p', 'b': 'P_t / 2 - e_sh', 'tol': 0,
          'comparaison': 'inferieur'},
         {'titre': 'Les deux bobines d\'une encoche ne se touchent pas (au dos des becs)',
          'a': 'x_b0 * sin(radians(tau_e)) - (w_d / 2 + e_bob) * cos(radians(tau_e))', 'b': 0, 'tol': 0, 'comparaison': 'superieur'},
         {'titre': 'L\'épaulement du carter passe au-dessus des têtes de bobines', 'a': 'sqrt(x_b1 ** 2 + (w_d / 2 + e_bob) ** 2)', 'b': 'r_epc',
          'tol': 0, 'comparaison': 'inferieur'},
         {'titre': 'L\'épaulement du carter appuie sur la culasse du stator', 'a': 'r_epc', 'b': 'r_fond', 'tol': 0, 'comparaison': 'superieur'},
-        {'titre': 'Le connecteur de puissance est sur le carter du stator', 'a': 'C + W_pw / 2', 'b': 'z_st1', 'tol': 0, 'comparaison': 'inferieur'},
-        {'titre': 'Le connecteur du codeur est sur le capot du codeur', 'a': 'B - l_bc / 2', 'b': 'z_st1', 'tol': 0, 'comparaison': 'superieur'},
+        {'titre': 'L\'étrier de la tête du codeur repose sur l\'embase', 'a': 'z_cd - h_tc', 'b': 'z_cap + h_bfl + e_sh', 'tol': 0.001},
         {'titre': 'Couple de pointe / constante de couple : courant de pointe plausible (≤ 20 A crête du variateur, data sheet)',
          'a': 'Tmax / Kt * sqrt(2)', 'b': 20, 'tol': 0, 'comparaison': 'inferieur'},
     ]
@@ -665,47 +1058,40 @@ def fiche_60(nom, v):
         coh += [
             {'titre': 'Inertie du disque, des garnitures et du moyeu du frein contre « Inertia increase » (p. 98)',
              'a': 'pi / 2 * (rho_acier * ((r_dq / 1000) ** 4 - (r_dqi / 1000) ** 4) * t_dq + rho_frot * 2 * ((r_dq / 1000) ** 4 - '
-                  '((r_lip + e_sh) / 1000) ** 4) * t_gar + rho_acier * ((r_moy / 1000) ** 4 - (d_ra / 2000) ** 4) * L_moy)',
+                  '((r_lip + e_sh) / 1000) ** 4) * t_gar + rho_acier * ((r_moy / 1000) ** 4 - (r_mfi / 1000) ** 4) * L_moy)',
              'b': 'J_fr', 'tol': 0.3, 'relative': True},
-            {'titre': 'Rotor Inertia avec frein − sans frein (data sheets p. 115-116) = Inertia increase du frein (p. 98)',
-             'a': 'Jm - J05', 'b': 'J_fr', 'tol': 0.000000001},
-            {'titre': 'Le frein tient dans sa tranche (fig. 3(e))', 'a': 'k_lip + 2 * t_gar + t_dq + t_arm + e_air + L_ea', 'b': 'z_st0', 'tol': 0,
+            {'titre': 'Rotor Inertia avec frein − sans frein (data sheets) = Inertia increase du frein (p. 98)',
+             'a': 'Jm - J_g', 'b': 'J_fr', 'tol': 0.000000001},
+            {'titre': 'Le frein tient dans sa tranche', 'a': 'k_lip + 2 * t_gar + t_dq + t_arm + e_air + L_ea', 'b': 'z_fr1', 'tol': 0,
              'comparaison': 'inferieur'},
             {'titre': 'Le disque du frein passe sous les colonnettes', 'a': 'r_dq + w_dk', 'b': 'r_col - d_col / 2', 'tol': 0, 'comparaison': 'inferieur'},
-            {'titre': 'Le connecteur du frein est sur le carter du frein', 'a': 'z_cfr - W_cfr / 2', 'b': 'e_b', 'tol': 0, 'comparaison': 'superieur'},
         ]
     coh += [
-        {'titre': 'Connecteur du codeur à la même distance de l\'arrière que sur le β0.5iS (capot du codeur commun, fig. 3(d))',
-         'a': 'A - B', 'b': 'A05 - B05', 'tol': 0.001},
-        {'titre': 'Rotor de rayon r_rot × 14,5 mm contre l\'écart d\'inertie publié entre β0.4iS et β0.5iS', 'a': 'J_cyl', 'b': 'J05 - J04',
+        {'titre': 'Rotor de rayon r_rot sur l\'allongement A_g − A_p contre l\'écart d\'inertie publié entre les deux tailles', 'a': 'J_cyl', 'b': 'J_g - J_p',
          'tol': 0.001, 'relative': True},
-    ]
+    ] + F['coherence']
     rotor = ['arbre', 'culasse_rotor', 'aimant', 'codeur_moyeu', 'codeur_disque', 'codeur_piste'] + (['frein_moyeu', 'frein_disque', 'frein_garniture'] if fr else [])
-    titre = f'Servomoteur FANUC {v["modele"]}' + (' avec frein' if fr else '') + ' (bride □60)'
+    titre = f'Servomoteur FANUC {v["modele"]}' + (' avec frein' if fr else '') + f' (bride □{bride})'
     fiche = {
         'format': 'fiche-composant/1',
         'identite': {'cle': v['cle'], 'nom': nom, 'titre': titre, 'fabricant': 'FANUC', 'reference': v['modele'] + (' avec frein' if fr else '') + f' ({v["spec"]})',
                      'type': 'servomoteur synchrone à aimants permanents, codeur absolu intégré' + (', frein de maintien à manque de courant' if fr else ''),
                      'demande': 'Remodéliser les servomoteurs des robots d\'après la documentation FANUC (plan des fiches, n° 1) : ' + v['robots']},
         'sources': SOURCES,
-        'cotes': cotes_60(v),
+        'cotes': cotes(v),
         'coherence': coh,
         'groupes': [{'nom': 'servo', 'parent': None, 'role': titre + ' (fixe)'},
                     {'nom': 'servo_rotor', 'parent': 'servo', 'role': 'rotor : tourne à la vitesse du moteur (rapport du réducteur)'}],
-        'pieces': pieces,
+        'pieces': lp,
         'integration': {'titre': 'servomoteur', 'titre_de': 'le servomoteur', 'u': 10, 'ao': 16, 'lmin': 4, 'tourne': ['servo_rotor'],
-                        'enveloppe': {'r': 'r_coin', 'z': ['-L_a', 'A']}, 'appui': 0},
+                        'enveloppe': {'r': 'r_env', 'z': ['-L_a', 'A']}, 'appui': 0},
         'fiches': {
-            'servo_vis_capot': {'t': 'Vis du capot du codeur', 'cat': 'struct', 's': 'M3 à tête hexagonale',
-                                'r': 'Quatre vis M3 tiennent le capot en plastique du codeur sur le carter (manuel FANUC, p. 11).'},
-            'servo_fiche': {'t': 'Fiche de câble', 'cat': 'energie', 's': 'Type droit',
-                            'r': 'La fiche du câble du robot, engagée sur l’embase du moteur : puissance (U, V, W, terre), codeur (liaison série) ou frein (24 V).',
-                            'c': 'Le plan FANUC des moteurs « engagés » donne l’encombrement des fiches : jusqu’à 81 mm de l’axe pour la fiche du codeur.'},
+            **F['fiches'],
             'org_' + v['cle']: {'t': titre, 'cat': 'act', 's': v['modele'],
                                 'r': 'Moteur synchrone à aimants permanents, bride carrée de 60 mm, codeur absolu intégré'
-                                     + (', frein de maintien à l’avant.' if fr else '.'),
+                                     + (F['frein_ou'] if fr else '.'),
                                 'n': [['Couple à l’arrêt', '{Ts} N·m'], ['Couple maximal', '{Tmax} N·m'], ['Vitesse maximale', '{N_max} tr/min'],
-                                      ['Inertie du rotor', '{Jm * 10000} kg·cm²'], ['Masse', '{masse} kg'], ['Roulement avant', '6902 (15 × 28 × 7)']]
+                                      ['Inertie du rotor', '{Jm * 10000} kg·cm²'], ['Masse', '{masse} kg'], ['Roulement avant', F['roul_av']]]
                                      + ([['Frein', '{T_fr} N·m, 24 V, {P_fr} W']] if fr else []),
                                 'k': 'Référence de la taille déduite des vitesses et des couples des axes (docs/NOMENCLATURES.md) : FANUC ne la publie pas pour le robot.'},
         },
@@ -722,7 +1108,7 @@ def fiche_60(nom, v):
              'r': 'Codeur absolu sous le capot arrière en plastique.'},
             {'id': 'carter', 't': 'Carter et connectique', 'cat': 'struct',
              'pieces': [n for n in noms if n in ('bride', 'centrage', 'joint_arbre', 'carter', 'frein_carter', 'flasque_arriere', 'capot_codeur',
-                                                   'capot_codeur_dessus', 'plaque', 'vis_capot') or n.startswith(('connecteur', 'fiche_'))],
+                                                   'capot_codeur_dessus', 'plaque', 'vis_capot', 'vis_tirant') or n.startswith(('connecteur', 'fiche_', 'cable_'))],
              'r': 'Bride, carter, capot du codeur ; embases et fiches des câbles.'},
         ],
         'apercu': {
@@ -736,29 +1122,23 @@ def fiche_60(nom, v):
                     {'nom': 'codeur_coupe', 'cible': [0, 0, 'z_cd'], 'azimut': -60, 'elevation': 55, 'distance': 0.16, 'focale': 85}]},
             ],
             'coupes': [{'boite': [-400, -400, 400, -0.013, -400, 400], 'vues': [
-                {'nom': 'coupe_detail', 'cible': [0, 0, 'A / 2'], 'azimut': -90, 'elevation': 3, 'distance': 0.24, 'focale': 85}]}],
+                {'nom': 'coupe_detail', 'cible': [0, 0, 'A / 2'], 'azimut': -90, 'elevation': 3, 'distance': F['dist'], 'focale': 85}]}],
         },
         'controle': {
             'tolerance': 0.05,
-            'boite': {'x_min': '-c_b / 2', 'x_max': 'c_b / 2', 'y_min': '-c_b / 2', 'y_max': 'R_fcod', 'z_min': '-L_a', 'z_max': 'A'},
+            'boite': {'x_min': '-c_b / 2', 'x_max': 'c_b / 2', 'y_min': '-c_b / 2', 'y_max': F['y_max'], 'z_min': '-L_a', 'z_max': 'A'},
             'mesures': [
                 {'piece': 'bride', 'x_max': 'c_b / 2', 'y_min': '-c_b / 2', 'z_min': 0},
                 {'piece': 'centrage', 'rayon_max': 'D_c / 2', 'z_min': '-L_c'},
-                {'piece': 'joint_arbre', 'z_min': '-L_c - e_ep'},
                 {'piece': 'arbre', 'z_min': '-L_a', 'rayon_min': 0},
                 {'piece': 'capot_codeur_dessus', 'z_max': 'A'},
-                {'piece': 'connecteur', 'y_max': 'R_pw'},
-                {'piece': 'connecteur_codeur', 'y_max': 'R_cod'},
-                {'piece': 'fiche_puissance', 'y_max': 'R_fpw'},
-                {'piece': 'fiche_codeur', 'y_max': 'R_fcod'},
                 {'piece': 'stator', 'composantes': 1, 'rayon_max': 'R_al'},
                 {'piece': 'bobinage', 'composantes': '2 * Z_enc'},
                 {'piece': 'tete_bobines', 'composantes': 'Z_enc'},
                 {'piece': 'roulement_avant_billes', 'composantes': 'Z_ra'},
-            ] + ([{'piece': 'connecteur_frein', 'y_max': 'R_cfr'}, {'piece': 'fiche_frein', 'y_max': 'R_ffr'},
-                  {'piece': 'frein_ressort', 'composantes': 'n_res'}] if fr else []),
-            'masse': {'attendu': 'masse', 'tol': 0.3, 'exclure': [n for n in noms if n.startswith('fiche_')],
-                      'note': 'tolérance large : l\'inertie publiée borne la partie active à 18 mm (β0.4iS), le reste de la masse publiée est '
+            ] + F['mesures'] + ([{'piece': 'frein_ressort', 'composantes': 'n_res'}] if fr else []),
+            'masse': {'attendu': 'masse', 'tol': 0.3, 'exclure': [n for n in noms if n.startswith(('fiche_', 'cable_'))],
+                      'note': 'tolérance large : l\'inertie publiée borne la longueur de la partie active (L_fer), le reste de la masse publiée est '
                               'dans des pièces que le plan ne montre pas (matières du carter et du codeur, imprégnation des bobinages) ; '
                               'l\'écart est donné dans le rapport, pas comblé par des pièces inventées',
                       'masses_volumiques': {'peinture_noire': 'rho_alu', 'alu': 'rho_alu', 'alu_brut': 'rho_alu', 'acier': 'rho_acier',
@@ -766,7 +1146,7 @@ def fiche_60(nom, v):
                                             'ressort': 'rho_acier', 'toles': 'rho_toles', 'cuivre_emaille': 'rho_cu', 'aimant_n': 'rho_aim',
                                             'aimant_s': 'rho_aim', 'puce': 'rho_pbt', 'plastique': 'rho_pbt', 'pcb': 'rho_pcb', 'verre': 'rho_verre',
                                             'del': 'rho_pbt', 'friction': 'rho_frot', 'caoutchouc': 'rho_cao'}},
-            'contacts_serres': [['stator', 'carter'], ['vis_capot', 'carter']],
+            'contacts_serres': [['stator', 'carter']] + F['serres'],
         },
         'budget': {'corde': 0.02, 'triangles': 140000, 'piece': 30000, 'site': {'triangles': 520000, 'piece': 110000}},
     }
@@ -782,5 +1162,5 @@ def ecrire(nom, data):
 
 
 if __name__ == '__main__':
-    for k, v in V60.items():
-        ecrire(f'servomoteur_fanuc_{k}', fiche_60(f'servomoteur_fanuc_{k}', v))
+    for k, v in {**V60, **V40}.items():
+        ecrire(f'servomoteur_fanuc_{k}', fiche(f'servomoteur_fanuc_{k}', v))

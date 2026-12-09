@@ -178,7 +178,8 @@ def nombre_fr(v, dec=3, significatifs=False):
     3 chiffres significatifs (0,0000185) au lieu de s'arrondir à 0."""
     if significatifs and v and abs(v) < 0.5 * 10 ** -dec:
         dec = min(15, 2 - math.floor(math.log10(abs(v))))
-    s = f'{v:.{dec}f}'.rstrip('0').rstrip('.')
+    s = f'{v:.{dec}f}'
+    s = s.rstrip('0').rstrip('.') if '.' in s else s   # 40 reste 40 (dec = 0)
     return ('−' + s[1:] if s.startswith('-') else s).replace('.', ',') if s not in ('-0', '') else '0'
 
 
