@@ -64,6 +64,10 @@ QUALITES = {
 }
 QUALITE = QUALITES['autonome']
 ROBOTS = ('r6', 'scara', 'r3')
+# Origines des groupes de l'atelier à q = 0 (build6R, buildScara, build3R de src/app/09_scene.js) ; segment absent : origine (0, 0, 0)
+PLACES = {'r6': {'seg2': (0, 0, 330), 'seg3': (0, 0, 630), 'seg4': (135, 0, 630), 'seg5': (300, 0, 630), 'seg6': (300, 0, 630)},
+          'scara': {'seg1': (0, 0, 392), 'seg2': (250, 0, 422), 'seg4': (450, 0, 300)},
+          'r3': {'seg2': (170, 0, 0), 'seg3': (300, 0, 0)}}
 
 
 def niveau_site(modele, groupe):
@@ -634,10 +638,7 @@ def principal(qualite='autonome'):
     sg = lambda d: {f'seg{k}': v for k, v in sorted(d.items())}
     # Occlusion calculée sur tout le robot à q = 0 (les segments voisins comptent), avec le sol ou la platine sous l'embase.
     print('occlusion ambiante...')
-    # origines des groupes de l'atelier à q = 0 (build6R, buildScara, build3R)
-    P6 = {'seg2': (0, 0, 330), 'seg3': (0, 0, 630), 'seg4': (135, 0, 630), 'seg5': (300, 0, 630), 'seg6': (300, 0, 630)}
-    PS = {'seg1': (0, 0, 392), 'seg2': (250, 0, 422), 'seg4': (450, 0, 300)}
-    P3 = {'seg2': (170, 0, 0), 'seg3': (300, 0, 0)}
+    P6, PS, P3 = PLACES['r6'], PLACES['scara'], PLACES['r3']
     brut6 = sg(lrmate())
     print(f"  visserie du LR Mate : {poser_vis(brut6, ('jaune_fanuc',), axe_encoches=1)} vis")      # avant l'occlusion : les têtes l'ont aussi
     r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0)

@@ -153,6 +153,38 @@ shafts and housings*](https://www.jtekt.co.jp/products/bearing/en/support/bearin
 [MINEBEA] Minebea, brevet [US 8 757 886 B2](https://patents.google.com/patent/US8757886B2/en) (T. Yamamoto, H. Komiyama),
 *Rolling bearing* : chemin superfini, faces et alésage rectifiés.
 
+## 6. Place libre dans les carters (2026-12-09)
+
+Relevé par `outils/modeles/mesurer_places.py` (lancer de rayons Embree dans le GLB de l'atelier, robots à q = 0) ; données
+complètes, axe par axe, dans `outils/modeles/places_libres.json` (profil du rayon libre tous les millimètres, 8 secteurs de 45°
+pour les moteurs à bride carrée, cloisons). La CAO est faite de solides fermés qui se chevauchent sans être fusionnés (socle du
+SR-3iA : trois boîtes emboîtées) : un rayon ne s'arrête qu'en sortant de leur réunion. Les carters de la CAO n'ont pas
+d'épaisseur : une paroi réelle se retranche du rayon. Abscisse t : depuis le point de l'appel de `axe()` (`src/app/09_scene.js`),
+le long de sa direction (le moteur est du côté des t positifs).
+
+| Robot, ligne | Enveloppes d'avant (`axe()`), réd. / moteur | Rayon libre sur 35 mm | sur 75 mm | sur 110 mm | Ce qui loge (cotes : `NOMENCLATURES.md`) |
+|---|---|---|---|---|---|
+| LR Mate, J1 | 39 × 18 / 27 × 66 | 92 | 90 | 88 (t 35 à 145) | CSF-20 φ70 × 33,5 + βiS □60 (coins à 42) |
+| LR Mate, J2 | 43 × 18 / 29 × 52 | 65 | 65 | 64,5 (t −79 à 31) ; 55 sur 160 | CSF-20 + βiS □60 × 116 |
+| LR Mate, J3 (coude) | 35 × 14 / 24 × 40 | 51 | 51 | 51 | CSF-14 φ50 × 28,5 (ou CSF-20) |
+| LR Mate, moteur J3 (bras J2, 190 sous l'axe 3) | — | 36 | 31,7 | 31,7 (y de 68 à −42) | βiS □40 × 109 (coins à 28,3) |
+| LR Mate, J4 (arrière du carter J3) | 23 × 12 / 19 × 40 | 49,8 | 39,8 | 27,1 | CSF-11 φ40 + βiS □40 (coins à 28,3 : par les secteurs) |
+| LR Mate, avant-bras (axe x) | — | 46,5 | 46,5 | 27,6 | deux βiS □40 côte à côte (moteurs J5 et J6) sur 75 mm à pleine largeur |
+| LR Mate, J5 (axe y du poignet) | (couché dans l'avant-bras) | 24,8 | — | — | CSF-8 φ30 × 22,1 (29,5 sur 25 mm) |
+| LR Mate, J6 (nez du poignet) | 17 × 11,4 | 28,5 | 17,2 | — | CSF-8 φ30 × 22,1 (28,5 sur 50 mm) |
+| SR-3iA, J1 | 43 × 20 / 33 × 84 | 65,9 | 65,9 | 62,4 | CSF-20 + βiS □60 × 75 |
+| SR-3iA, J2 | 37 × 16 / 27 × 60 | 62,4 | 60,5 | 52,3 | CSF-20 + βiS □40 × 59,5 |
+| SR-3iA, vis J3 / J4 | — | 52 | 52 | 28,2 | BNS 2020 : écrous φ62 / φ56, brides φ78 / φ72 |
+| SR-3iA, moteurs J3 et J4 (bras J2) | — | 32,9 | 32,9 | — | βiS □40 (coins à 28,3) |
+| 3R, J1 | 31 × 13 / 23 × 56 | 49,4 | 49,4 | 47 | FHA-11C □60 × 56 (coins à 42,4) |
+| 3R, J2 | 27 × 12 / 19 × 44 | 46,8 | 45,4 | 40,4 | FHA-8C □50 × 48,5 (coins à 35,4) |
+| 3R, J3 (bras 2) | 13 × 7 / 10 × 32 | 43,7 | 43,7 | — | CSF-5 φ26,5 + micro-moteur, ou FHA-8C |
+
+Conclusion : les enveloppes de `axe()` étaient 1,5 à 2,5 fois plus minces que la place réelle. Tous les organes de catalogue de
+`NOMENCLATURES.md` logent à leur vraie taille, sans déformation, sauf le moteur J4 du LR Mate avec frein (109 mm : 27,1 de rayon
+libre sur 110 mm pour des coins à 28,3 ; à poser par les secteurs, côtés de la bride face aux parois). Le 2R et le Delta n'ont pas
+de carter de CAO : leurs places sont celles du code (`build2R`, `DELTA_SITE.motor`).
+
 ## Sources
 
 Documentation et brevets consultés :
