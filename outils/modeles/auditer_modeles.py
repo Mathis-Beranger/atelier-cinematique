@@ -314,7 +314,7 @@ class Licences:
 # Dossier d'essai de faire_composant.py : composants construits depuis leur fiche (outils/modeles/specs/), pas encore intégrés. Ils
 # sont refaits à chaque essai et leur contrôle est écrit à côté (<nom>_controle.md) ; les auditer ferait changer l'annexe versionnée à
 # chaque essai local. Intégré (faire_composant.py --sortie glb/interieurs/proceduraux), un composant est audité comme les autres organes.
-HORS_AUDIT = ('glb/interieurs/composants/',)
+HORS_AUDIT = ('glb/interieurs/composants/', 'glb/interieurs/composants_site/')       # finesse 1 et 2 (site)
 
 
 def lister(racine):

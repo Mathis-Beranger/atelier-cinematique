@@ -34,6 +34,11 @@ FORMAT = 'fiche-composant/1'
 TAU = 2 * math.pi
 DEBORD = 0.05            # mm : un outil de perçage dépasse les faces qu'il traverse (faces confondues : booléen incertain)
 CORDE = 0.02             # mm : écart de corde des révolutions par défaut (segments ajustés au rayon)
+# Finesse : 1 = fichier autonome (écart de corde CORDE ≈ 0,02 mm), 2 = site (segments doublés : écart de corde divisé par 4,
+# ≈ 0,005 mm), comme n_() de blender/reducteur_harmonique.py. Les nombres de segments écrits dans la fiche sont multipliés par
+# la finesse ; un cercle de moins de N_FORME côtés est une forme voulue (carré, hexagone) et reste tel quel.
+FINESSES = (1, 2)
+N_FORME = 12
 
 NATURES = ('fabricant', 'article', 'brevet', 'norme')
 # Genres d'animation : les valeurs de MECA_KIND dans src/inspecteur/meca.js (lues à chaque import : la liste suit l'atelier), plus
@@ -280,8 +285,9 @@ class Fiche:
     """Fiche lue, validée et résolue. erreurs : liste de textes (fiche refusée s'il y en a) ; avertissements : à relire.
     Après résolution : cotes {nom: valeur}, pieces [dict avec ops numériques], groupes, rapports, etc."""
 
-    def __init__(self, data, matieres=None, chemin=None):
+    def __init__(self, data, matieres=None, chemin=None, finesse=1):
         self.data, self.chemin = data, chemin
+        self.finesse = int(finesse)
         self.matieres = set(matieres) if matieres is not None else None
         self.erreurs, self.avertissements = [], []
         self.cotes, self.cotes_info = {}, {}
@@ -301,7 +307,13 @@ class Fiche:
         if data.get('format') != FORMAT:
             self.erreurs.append(f'format : « {FORMAT} » attendu, lu « {data.get("format")} »')
         self.budget = data.get('budget', {}) or {}
+        if self.finesse not in FINESSES:
+            self.erreurs.append(f'finesse : {self.finesse} lue, {" ou ".join(map(str, FINESSES))} attendue')
+            self.finesse = 1
         self.corde = self._reglage(self.budget.get('corde', CORDE), 'budget.corde')
+        site = self.budget.get('site') or {}
+        if self.finesse > 1:            # site : corde propre (budget.site.corde) ou corde ÷ finesse² (segments × finesse)
+            self.corde = self._reglage(site['corde'], 'budget.site.corde') if 'corde' in site else self.corde / self.finesse ** 2
         for etape in (self._identite, self._sources, self._cotes, self._groupes, self._pieces, self._rapports, self._coherence,
                       self._fiches, self._sous_ensembles, self._integration, self._apercu, self._controle, self._budget):
             try:
@@ -602,7 +614,7 @@ class Fiche:
         if sens not in (1, -1):
             raise ErreurFiche(f'{ou} : sens +1 (tige vers +z) ou −1')
         return {'op': 'vis_iso4762', 'd': dn, 'L': self.v(d['L'], ou + '.L'), 'z_appui': self.v(d['z_appui'], ou + '.z_appui'),
-                'sens': sens, 'centres': self._centres(d, ou), 'segments': int(d.get('segments', 12 if dn < 4 else 20))}
+                'sens': sens, 'centres': self._centres(d, ou), 'segments': self._n(d.get('segments', 12 if dn < 4 else 20))}
 
     def _centres(self, d, ou):
         if 'cercle' in d:
@@ -632,11 +644,15 @@ class Fiche:
                               f'trou, taraudage, lamage, motif, transformer, fusion, graisse_denture)')
         return meth(f[k], f'{ou}.{k}')
 
+    def _n(self, n):
+        """Nombre de segments écrit dans la fiche, à la finesse demandée (inchangé à 1)."""
+        return int(n) * self.finesse
+
     def _segments(self, d, rmax, ou):
         s = d.get('segments', 'auto')
         if s == 'auto':
             return segments_auto(rmax, self.corde)
-        n = int(evaluer(s, {}))
+        n = self._n(evaluer(s, {}))
         if n < 3:
             raise ErreurFiche(f'{ou} : au moins 3 segments')
         return n
@@ -656,14 +672,14 @@ class Fiche:
                 c = (self.v(a['centre'][0], o), self.v(a['centre'][1], o))
                 R = self.v(a['rayon'], o + '.rayon')
                 a0, a1 = math.radians(self.v(a['de'], o + '.de')), math.radians(self.v(a['a'], o + '.a'))
-                k = int(a['pas']) if 'pas' in a else max(2, math.ceil(abs(a1 - a0) / (2 * math.acos(max(-1.0, 1 - corde / R)))) + 1)
+                k = self._n(a['pas']) if 'pas' in a else max(2, math.ceil(abs(a1 - a0) / (2 * math.acos(max(-1.0, 1 - corde / R)))) + 1)
                 brut += [(q, None) for q in _arc(c, R, a0, a1, k)]
             elif isinstance(p, list) and len(p) in (2, 3):
                 q = (self.v(p[0], o), self.v(p[1], o))
                 opts = None
                 if len(p) == 3:
                     self._cles(p[2], {'chanfrein', 'conge', 'pas'}, o)
-                    opts = {k: (self.v(x, o + '.' + k) if k != 'pas' else int(x)) for k, x in p[2].items() if k not in _IGNORES}
+                    opts = {k: (self.v(x, o + '.' + k) if k != 'pas' else self._n(x)) for k, x in p[2].items() if k not in _IGNORES}
                     if ('chanfrein' in opts) == ('conge' in opts):
                         raise ErreurFiche(f'{o} : « chanfrein » ou « conge »')
                 brut.append((q, opts))
@@ -717,7 +733,7 @@ class Fiche:
         if k == 'cercle':
             self._cles(d, {'r', 'n', 'ovale', 'centre'}, ou + '.cercle', ('r',))
             r = self.v(d['r'], ou + '.cercle.r')
-            n = int(d['n']) if 'n' in d else segments_auto(r, self.corde)
+            n = (int(d['n']) if int(d['n']) < N_FORME else self._n(d['n'])) if 'n' in d else segments_auto(r, self.corde)
             cx, cy = (self.v(d['centre'][0], ou), self.v(d['centre'][1], ou)) if 'centre' in d else (0.0, 0.0)
             ov = self.v(d.get('ovale', 0), ou + '.cercle.ovale')
             t = np.arange(n) * TAU / n
@@ -736,7 +752,7 @@ class Fiche:
             for a, defaut in (('phase', 0), ('add', 1.0), ('ded', 1.25), ('jeu', 0), ('deform', 0)):
                 r[a] = self.v(d.get(a, defaut), f'{ou}.{a}') if a in d else float(defaut)
             r['alpha'] = math.radians(self.v(d['alpha'], ou + '.alpha')) if 'alpha' in d else math.radians(20)
-            r['nf'], r['adoucir'] = int(d.get('nf', 4)), int(d.get('adoucir', 1))
+            r['nf'], r['adoucir'] = self._n(d.get('nf', 4)), int(d.get('adoucir', 1))
             if r['N'] < 8:
                 raise ErreurFiche(f'{ou} : au moins 8 dents')
             return r
@@ -751,7 +767,7 @@ class Fiche:
             C = [[self.v(x, ou + '.entoure.cercles') for x in c] for c in C]
             if any(c[2] <= 0 for c in C):
                 raise ErreurFiche(f'{ou}.entoure : rayons > 0')
-            return {'type': 'points', 'points': entourer(C, int(d['n']) if 'n' in d else None, self.corde).tolist()}
+            return {'type': 'points', 'points': entourer(C, self._n(d['n']) if 'n' in d else None, self.corde).tolist()}
         raise ErreurFiche(f'{ou} : contour « {k} » inconnu')
 
     def _denture_s(self, d, ou, en_plus=frozenset()):
@@ -764,8 +780,7 @@ class Fiche:
         if N < 8 or m <= 0:
             raise ErreurFiche(f'{ou} : au moins 8 dents, module > 0')
         kw = {a: self.v(d[a], f'{ou}.{a}') for a in ({'jeu', 'fond', 'phase'} | set(en_plus)) if a in d}
-        if 'k' in d:
-            kw['k'] = int(d['k'])
+        kw['k'] = self._n(d.get('k', 7))            # points par flanc (denture_s.profil, k = 7 par défaut)
         return N, m, d['cote'], kw
 
     def _f_prisme(self, d, ou):
@@ -840,8 +855,8 @@ class Fiche:
         z0, z1 = (self.v(x, ou + '.z') for x in d['z'])
         if not (r > rs > 0) or pas == 0 or z1 <= z0:
             raise ErreurFiche(f'{ou} : r > r_section > 0, pas non nul, z[0] < z[1]')
-        n = int(d.get('segments', segments_auto(r + rs, self.corde)))
-        k = int(d.get('segments_section', max(8, segments_auto(rs, self.corde, 2, 8))))
+        n = self._n(d['segments']) if 'segments' in d else segments_auto(r + rs, self.corde)
+        k = self._n(d['segments_section']) if 'segments_section' in d else max(8, segments_auto(rs, self.corde, 2, 8))
         V, F = helice(r, pas, z0, z1, rs, n, k, math.radians(self.v(d.get('depart', 0), ou + '.depart')))
         return {'type': 'maillage', 'V': V.tolist(), 'F': F, 'M': None}
 
@@ -866,7 +881,7 @@ class Fiche:
         z = self.v(d.get('z', 0), ou + '.z')
         if r >= R:
             raise ErreurFiche(f'{ou} : r < R attendu')
-        k = int(d.get('segments_section', max(8, segments_auto(r, self.corde, 2, 8))))
+        k = self._n(d['segments_section']) if 'segments_section' in d else max(8, segments_auto(r, self.corde, 2, 8))
         prof = [(R + r * math.cos(a), z + r * math.sin(a)) for a in np.arange(k) * TAU / k]
         return {'type': 'revolution', 'profil': prof, 'segments': self._segments(d, R + r, ou), 'depart': 0.0, 'M': None}
 
@@ -1197,14 +1212,25 @@ class Fiche:
 
     def _budget(self):
         b = self.budget
-        self._cles(b, {'corde', 'triangles', 'piece', 'pieces'}, 'budget')
+        self._cles(b, {'corde', 'triangles', 'piece', 'pieces', 'site'}, 'budget')
+        site = b.get('site') or {}
+        self._cles(site, {'corde', 'triangles', 'piece', 'pieces'}, 'budget.site')
+        # finesse 2 (site) : budget.site, sinon le budget du fichier autonome × 4 (segments doublés dans les deux sens)
+        f2 = self.finesse ** 2
         self.budget_total = int(b.get('triangles', 150000))
         self.budget_piece = int(b.get('piece', 40000))
         self.budget_pieces = {}
+        for cle, src in (('budget', b), ('budget.site', site)):
+            for n in (src.get('pieces') or {}):
+                if n not in self.noms_pieces:
+                    self._err(cle + '.pieces', f'pièce « {n} » inconnue')
         for n, x in (b.get('pieces') or {}).items():
-            if n not in self.noms_pieces:
-                self._err('budget.pieces', f'pièce « {n} » inconnue')
             self.budget_pieces[n] = int(x)
+        if self.finesse > 1:
+            self.budget_total = int(site['triangles']) if 'triangles' in site else self.budget_total * f2
+            self.budget_piece = int(site['piece']) if 'piece' in site else self.budget_piece * f2
+            self.budget_pieces = {n: x * f2 for n, x in self.budget_pieces.items()}
+            self.budget_pieces.update({n: int(x) for n, x in (site.get('pieces') or {}).items()})
 
     # ----- accès -----
     def budget_de(self, nom):
@@ -1308,13 +1334,14 @@ def lire_json(chemin):
         return json.load(f)
 
 
-def charger(chemin, matieres=None, strict=True):
-    """Fiche lue et validée ; ErreurFiche (toutes les erreurs) si elle est refusée et strict."""
+def charger(chemin, matieres=None, strict=True, finesse=1):
+    """Fiche lue et validée, résolue à la finesse demandée (1 : fichier autonome, 2 : site) ; ErreurFiche (toutes les erreurs)
+    si elle est refusée et strict."""
     try:
         data = lire_json(chemin)
     except (OSError, json.JSONDecodeError) as e:
         raise ErreurFiche(f'{chemin} : illisible ({e})')
-    f = Fiche(data, matieres, chemin)
+    f = Fiche(data, matieres, chemin, finesse)
     if f.erreurs and strict:
         raise ErreurFiche(f'{chemin} : fiche refusée ({len(f.erreurs)} erreur(s))\n  - ' + '\n  - '.join(f.erreurs))
     return f

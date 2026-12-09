@@ -2,7 +2,11 @@
 docs/MODELISER_UN_COMPOSANT.md), avec la bibliothèque meca_blender.py, et l'exporte comme les organes de l'atelier.
 
 Lancé par outils/modeles/faire_composant.py :
-    blender -b --factory-startup -P depuis_spec.py -- <fiche.json> <matieres.json> <sortie.glb> <roles.json> <rapport.json> [<aperçus>]
+    blender -b --factory-startup -P depuis_spec.py -- <fiche.json> <matieres.json> <sortie.glb> <roles.json> <rapport.json> [<aperçus>
+            [<finesse>]]
+
+Finesse : 1 (par défaut) = fichier autonome, écart de corde de la fiche (≈ 0,02 mm) ; 2 = site, segments doublés (≈ 0,005 mm),
+comme n_() de reducteur_harmonique.py (voir spec_composant.FINESSES).
 
 Sorties :
   - <sortie.glb> : pièces en mm, axe z (sortie vers +z), rangées sous leurs groupes, sous le nœud « racine » (échelle 0,001,
@@ -14,7 +18,7 @@ Sorties :
 Booléens vérifiés : le solveur EXACT échoue parfois sans le dire (plan de coupe sur des sommets, faces confondues). Après chaque
 perçage ou union, on contrôle que la pièce reste fermée (arêtes à deux faces), que son volume a changé dans le bon sens et,
 pour un perçage, qu'aucun sommet n'est resté dans un outil ; sinon on recommence avec les outils décalés de quelques
-millièmes de mm et tournés de quelques centièmes de degré, puis avec les solveurs MANIFOLD et FLOAT.
+millièmes de mm et tournés de quelques centièmes de degré, puis avec les solveurs MANIFOLD et FAST.
 """
 import json
 import math
@@ -294,8 +298,9 @@ def principal():
     argv = sys.argv[sys.argv.index('--') + 1:]
     chemin, matieres, sortie, roles, rapport_json = argv[:5]
     apercu_dir = argv[5] if len(argv) > 5 and argv[5] else None
+    finesse = int(argv[6]) if len(argv) > 6 and argv[6] else 1
     table = json.load(open(matieres, encoding='utf-8'))
-    fiche = sc.charger(chemin, matieres=table.keys())
+    fiche = sc.charger(chemin, matieres=table.keys(), finesse=finesse)
     t0 = time.time()
     mb.scene_vide()
     mb.matieres(table)
@@ -304,7 +309,8 @@ def principal():
     parents = {}
     for g in fiche.groupes:
         parents[g['nom']] = mb.groupe(g['nom'], parents[g['parent']] if g['parent'] else racine)
-    rapport = {'fiche': os.path.abspath(chemin), 'blender': bpy.app.version_string, 'pieces': {}}
+    rapport = {'fiche': os.path.abspath(chemin), 'blender': bpy.app.version_string, 'finesse': fiche.finesse, 'corde_mm': fiche.corde,
+               'pieces': {}}
     for p in fiche.pieces:
         ob = construire(fiche, p, parents, rapport)
         poser_exemplaires(p, ob, parents, rapport)
@@ -317,7 +323,8 @@ def principal():
                'animation': {p['nom']: p['animation'] for p in fiche.pieces if p['animation'] != 'fixe'},
                'rapports': fiche.rapports}, open(roles, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     json.dump(rapport, open(rapport_json, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    print(f'[composant] exporté : {sortie}, {rapport["triangles"]} triangles, {rapport["duree_s"]} s')
+    print(f'[composant] exporté : {sortie}, {rapport["triangles"]} triangles, {rapport["duree_s"]} s (finesse {fiche.finesse}, '
+          f'corde {fiche.corde:.4f} mm)')
     if apercu_dir:
         import apercu
         P = np.concatenate([sommets(o) for o in mb.SC.objects if o.type == 'MESH'])

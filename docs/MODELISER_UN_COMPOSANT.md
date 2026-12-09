@@ -61,12 +61,17 @@ des rouleaux, non publié, est recoupé par l'équation de la charge statique de
 ## 3. Commandes
 
 ```
-outils/.venv/Scripts/python.exe outils/modeles/faire_composant.py <fiche.json> [--valider] [--apercu <dossier>] [--sortie <dossier>] [--comparer <autre.glb>]
+outils/.venv/Scripts/python.exe outils/modeles/faire_composant.py <fiche.json> [--valider] [--finesse 1|2|tout] [--apercu <dossier>] [--sortie <dossier>] [--comparer <autre.glb>]
 outils/.venv/Scripts/python.exe outils/modeles/controler_composant.py <fiche.json> <composant_entier.glb> [--rapport <construction.json>] [--sortie <controle.md>] [--comparer <autre.glb>]
 outils/.venv/Scripts/python.exe -B -m unittest discover -s outils/modeles -p "test_composant*.py"
 ```
 
 - `--valider` : validation seule, sans Blender.
+- `--finesse` : `1` (par défaut) pour le fichier autonome, écart de corde de la fiche (≈ 0,02 mm), sortie
+  `glb/interieurs/composants/` ; `2` pour le site, segments doublés (≈ 0,005 mm), sortie `glb/interieurs/composants_site/` ;
+  `tout` : les deux, l'une après l'autre (aperçus et extraits à la finesse 1). Comme `n_()` de `blender/reducteur_harmonique.py` :
+  les nombres de segments écrits dans la fiche (`segments`, `segments_section`, `n` des cercles, `pas` des arcs, `nf`, `k`) sont
+  multipliés par la finesse, sauf un cercle de moins de 12 côtés (carré, hexagone : une forme voulue).
 - `--apercu` : rendus Cycles dans ce dossier.
 - `--sortie` : dossier du GLB et des rapports. Pour l'intégration : `glb/interieurs/proceduraux`.
 - `--comparer` : pièces de même nom dans un autre GLB (boîtes, triangles, volumes), par exemple un modèle fait à la main.
@@ -247,7 +252,7 @@ fusionnés en un seul maillage, se recouperaient eux-mêmes, ce que le solveur E
   - `masse` : masse attendue, tolérance relative et masse volumique par matière ;
   - `contacts_serres` : paires de pièces qui ont le droit de se recouvrir (frettage).
 - `budget` : `corde` (écart de corde des révolutions, 0,02 mm par défaut), `triangles` (total), `piece` (par pièce), `pieces`
-  (exceptions par pièce).
+  (exceptions par pièce) ; `site` : les mêmes clés pour la finesse 2 (par défaut : corde ÷ 4 et budgets × 4).
 
 ## 5. Les contrôles
 

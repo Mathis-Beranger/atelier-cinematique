@@ -35,7 +35,7 @@ def source_fiche(j):
 out = []
 for f in sorted(glob.glob(os.path.join(GLB, '**', '*.glb'), recursive=True)):
     rel = os.path.relpath(f, GLB).replace('\\', '/')
-    if rel.startswith('interieurs/composants/'):           # essais de faire_composant.py, hors bibliothèque (voir auditer_modeles.HORS_AUDIT)
+    if rel.startswith(('interieurs/composants/', 'interieurs/composants_site/')):   # essais de faire_composant.py (2 finesses), hors bibliothèque (voir auditer_modeles.HORS_AUDIT)
         continue
     nom = os.path.basename(f)[:-4]
     sc = trimesh.load(f, force='scene')

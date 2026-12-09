@@ -100,7 +100,7 @@ def _coupe(pieces, x0, y0, x1, y1, z0=-400, z1=400):
         c = None
         # le booléen exact échoue parfois sans le dire (sommets en coïncidence) : on contrôle qu'aucun sommet ne reste dans la boîte,
         # sinon on recommence avec la boîte décalée de quelques centièmes, puis avec l'autre solveur
-        for j, solveur in ((0, 'EXACT'), (0.019, 'EXACT'), (0.047, 'EXACT'), (0.023, 'MANIFOLD'), (0.023, 'FLOAT')):
+        for j, solveur in ((0, 'EXACT'), (0.019, 'EXACT'), (0.047, 'EXACT'), (0.023, 'MANIFOLD'), (0.023, 'FAST')):
             if c:
                 bpy.data.objects.remove(c, do_unlink=True)
             c = o.copy()

@@ -1,7 +1,7 @@
 """Automatisation : d'une fiche de composant (relevée dans la documentation du fabricant) à son modèle 3D contrôlé.
 
     outils/.venv/Scripts/python.exe outils/modeles/faire_composant.py outils/modeles/specs/<fiche>.json
-            [--apercu <dossier>] [--sortie <dossier>] [--valider] [--comparer <autre.glb>]
+            [--finesse 1|2|tout] [--apercu <dossier>] [--sortie <dossier>] [--valider] [--comparer <autre.glb>]
 
 Étapes :
   1. lit et valide la fiche (spec_composant.py) : cotes sourcées ou déduites, expressions sûres, matières de MAT, pièces, groupes ;
@@ -11,6 +11,9 @@
   3. contrôle le GLB (controler_composant.py) et écrit <nom>_controle.md ;
   4. écrit les extraits d'intégration <nom>_integration.md (lignes à coller dans la chaîne et le code de l'atelier).
 Sortie par défaut : glb/interieurs/composants/ (hors de la chaîne de l'atelier). --valider s'arrête après l'étape 1.
+Finesse : 1 (par défaut) = fichier autonome, écart de corde de la fiche (≈ 0,02 mm), sortie glb/interieurs/composants/ ;
+2 = site, segments doublés (≈ 0,005 mm), budget « budget.site » de la fiche, sortie glb/interieurs/composants_site/ ;
+« tout » : les deux, l'une après l'autre (aperçus et extraits à la finesse 1 seulement).
 Code de sortie : 0 si la fiche est valide et les contrôles passent, 1 sinon.
 """
 import argparse
@@ -30,15 +33,17 @@ import spec_composant as sc  # noqa: E402
 import spec_extraits  # noqa: E402
 
 SORTIE = os.path.join(RACINE, 'glb', 'interieurs', 'composants')
+SORTIE_SITE = os.path.join(RACINE, 'glb', 'interieurs', 'composants_site')
+SORTIES = {1: SORTIE, 2: SORTIE_SITE}
 
 
-def lancer_blender(fiche_json, mats, glb, roles, rapport, apercu):
+def lancer_blender(fiche_json, mats, glb, roles, rapport, apercu, finesse=1):
     from cuisson import blender
     exe = blender()
     if not exe:
         raise SystemExit('Blender introuvable (variable BLENDER, ou %LOCALAPPDATA%/Programs/Blender/blender-4.5.*/)')
     r = subprocess.run([exe, '-b', '--factory-startup', '-P', os.path.join(ICI, 'blender', 'depuis_spec.py'), '--', fiche_json, mats,
-                        glb, roles, rapport, apercu or ''], capture_output=True, text=True, encoding='utf-8', errors='replace')
+                        glb, roles, rapport, apercu or '', str(finesse)], capture_output=True, text=True, encoding='utf-8', errors='replace')
     lignes = (r.stdout + r.stderr).splitlines()
     for l in lignes:
         if l.startswith(('[composant]', '[apercu]')) or 'Error' in l or 'Traceback' in l:
@@ -48,10 +53,11 @@ def lancer_blender(fiche_json, mats, glb, roles, rapport, apercu):
         raise SystemExit('Blender a échoué')
 
 
-def faire(chemin, sortie=SORTIE, apercu=None, valider=False, comparer=None):
+def faire(chemin, sortie=None, apercu=None, valider=False, comparer=None, finesse=1, extraits=True):
     MAT = cc.table_matieres()
-    fiche = sc.charger(chemin, MAT, strict=False)
-    print(f'fiche : {fiche.identite.get("titre", chemin)}')
+    fiche = sc.charger(chemin, MAT, strict=False, finesse=finesse)
+    sortie = sortie or SORTIES[fiche.finesse]
+    print(f'fiche : {fiche.identite.get("titre", chemin)} (finesse {fiche.finesse}, corde {fiche.corde:.4f} mm)')
     for e in fiche.erreurs:
         print('  ERREUR', e)
     for a in fiche.avertissements:
@@ -72,7 +78,7 @@ def faire(chemin, sortie=SORTIE, apercu=None, valider=False, comparer=None):
         mats = os.path.join(t, 'matieres.json')
         with open(mats, 'w', encoding='utf-8') as f:
             json.dump(MAT, f)
-        lancer_blender(os.path.abspath(chemin), mats, glb, roles, rapport, os.path.abspath(apercu) if apercu else None)
+        lancer_blender(os.path.abspath(chemin), mats, glb, roles, rapport, os.path.abspath(apercu) if apercu else None, fiche.finesse)
     print(f'  Blender : {time.time() - t0:.0f} s')
     cons = None
     if os.path.exists(rapport):
@@ -86,13 +92,14 @@ def faire(chemin, sortie=SORTIE, apercu=None, valider=False, comparer=None):
     with open(ctl, 'w', encoding='utf-8', newline='\n') as f:
         f.write(md)
     integ = os.path.join(sortie, fiche.nom + '_integration.md')
-    with open(integ, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(spec_extraits.extraits(fiche, res.get('boite'), RACINE, os.path.join(RACINE, 'glb_atelier', 'atelier_modeles.glb')))
+    if extraits:
+        with open(integ, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(spec_extraits.extraits(fiche, res.get('boite'), RACINE, os.path.join(RACINE, 'glb_atelier', 'atelier_modeles.glb')))
     for cat, sujet, st, det in res['resultats']:
         if st != cc.OK:
             print(f'  {st:9} {cat} · {sujet} : {det}')
     print(f'contrôle : {"OK" if res["verdict"] else "ÉCHEC"} ({res.get("triangles", 0)} triangles)')
-    print(f'  {glb}\n  {ctl}\n  {integ}' + (f'\n  aperçus : {apercu}' if apercu else ''))
+    print(f'  {glb}\n  {ctl}' + (f'\n  {integ}' if extraits else '') + (f'\n  aperçus : {apercu}' if apercu else ''))
     return 0 if res['verdict'] else 1
 
 
@@ -101,12 +108,21 @@ def principal(argv=None):
         sys.stdout.reconfigure(errors='replace')
     ap = argparse.ArgumentParser(description='Modèle 3D d’un composant depuis sa fiche (cotes du fabricant).')
     ap.add_argument('fiche', help='fiche JSON (outils/modeles/specs/…)')
-    ap.add_argument('--sortie', default=SORTIE, help='dossier de sortie (défaut : glb/interieurs/composants)')
+    ap.add_argument('--sortie', help='dossier de sortie (défaut : glb/interieurs/composants, ou composants_site à la finesse 2)')
+    ap.add_argument('--finesse', default='1', choices=('1', '2', 'tout'),
+                    help='1 : fichier autonome (corde ≈ 0,02 mm) ; 2 : site (≈ 0,005 mm) ; tout : les deux')
     ap.add_argument('--apercu', help='dossier des aperçus Cycles (captures/<date>_<sujet>)')
     ap.add_argument('--valider', action='store_true', help='valider la fiche seulement')
     ap.add_argument('--comparer', help='GLB de référence : comparer les pièces de même nom')
     a = ap.parse_args(argv)
-    return faire(a.fiche, os.path.abspath(a.sortie), a.apercu, a.valider, a.comparer)
+    sortie = os.path.abspath(a.sortie) if a.sortie else None
+    if a.finesse != 'tout':
+        return faire(a.fiche, sortie, a.apercu, a.valider, a.comparer, int(a.finesse))
+    if a.sortie:
+        raise SystemExit('--finesse tout : pas de --sortie (chaque finesse a son dossier)')
+    codes = [faire(a.fiche, None, a.apercu, a.valider, a.comparer, 1),
+             faire(a.fiche, None, None, a.valider, None, 2, extraits=False)]
+    return max(codes)
 
 
 if __name__ == '__main__':
