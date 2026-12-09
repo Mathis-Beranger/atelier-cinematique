@@ -121,6 +121,30 @@ Limites : le critère porte sur la rotation. Les dentures fines et les crans de 
 millimètres) peuvent encore scintiller près de la vitesse maximale. Au-dessous de 30 images/s, ou si le curseur du Delta (non
 lissé) est tiré plus vite que `vmax`, le quart de tour peut être dépassé. L’inspecteur garde ses propres lois (rapport 30).
 
+## 5 ter. État de surface des organes (2026-12-09)
+
+Sans texture ni octet de plus : le nuanceur des micro-défauts (`grainer`, `src/app/09_scene.js`) reçoit trois finitions, posées
+sur les seules matières des organes (`ORG_GRAIN` ; les robots ont aussi un « acier », sans repère d’axe). Les marques sont tracées
+dans le repère de l’organe (mm, axe z), le long du profil de révolution : anneaux sur une face plane, cercles autour d’un
+cylindre ; elles s’éteignent sur les faces qui ne sont pas de révolution autour de cet axe (fraisages, flancs de dents, trous).
+
+| Finition | Matières | Valeur réelle | Rendu |
+|---|---|---|---|
+| tournage de finition | `acier`, `acier_sombre`, `alu` (couronne et flexspline, moyeux, arbres, écrous, poulies) | avance f = 0,15 mm, bec r_ε = 0,8 mm : R_a = 0,70 µm (tableau des plaquettes standard, valeur théorique) [SANDVIK] ; profondeur du sillon R_t = f² / 8 r_ε ≈ 3,5 µm (géométrie du bec, déduite) | sillon de pas 0,15 mm dessiné quand il couvre au moins trois pixels (gros plans de l’inspecteur), sinon un peu de rugosité ; bandes de brillance de 0,27 et 0,9 mm (période déduite, réglée à l’œil) ; rugosité 0,25 |
+| rectification | `acier_rectifie` (bagues, rouleaux, billes, chemins) | portées rectifiées 0,03 < R_a ≤ 0,6 µm, chemins superfinis R_a ≤ 0,03 µm [MINEBEA] ; portées d’arbre R_a 0,8 µm, de logement 1,6 µm (petits roulements) [JTEKT] | marques invisibles à l’œil : bandes plus fines (0,16 et 0,5 mm) et plus faibles ; rugosité 0,16, la plus basse des aciers |
+| brut de fonderie | `fonte` (boîtier du RV), `alu_brut` (bride et flasque du servomoteur) | non usiné | grain isotrope, mat (rugosité 0,34 à 0,6) |
+
+La correspondance entre R_a et le paramètre de rugosité du rendu (GGX) n’est donnée par aucune de ces sources : elle est
+déduite (classement seulement : superfini < rectifié < tourné < brut). Limite : sur une pièce déformée (flexspline, bague du
+roulement souple), le motif est calculé sur la forme déformée ; sur la face d’extrémité de la denture, les anneaux glissent
+donc de quelques dixièmes de millimètre pendant l’animation.
+
+Sources : [SANDVIK] Sandvik Coromant, [*How to achieve good component quality in turning*](https://www.sandvik.coromant.com/en-us/knowledge/general-turning/how-to-achieve-good-component-quality-in-turning)
+(tableaux R_a selon l’avance et le rayon de bec ; page lue le 2026-12-09) ; [JTEKT] JTEKT (Koyo), [*Accuracy and roughness of
+shafts and housings*](https://www.jtekt.co.jp/products/bearing/en/support/bearing-knowledge/14-1000.html), tableau 14-1 ;
+[MINEBEA] Minebea, brevet [US 8 757 886 B2](https://patents.google.com/patent/US8757886B2/en) (T. Yamamoto, H. Komiyama),
+*Rolling bearing* : chemin superfini, faces et alésage rectifiés.
+
 ## Sources
 
 Documentation et brevets consultés :

@@ -265,22 +265,39 @@ function glbTex(J, bin, b0, i, neutre) {
 // tourne avec elle. Trois effets très faibles : nuance de teinte et de brillance sur quelques centimètres, grain de rugosité, et « peau d'orange »
 // du vernis (relief de quelques microns, éteint quand il devient plus fin qu'un pixel pour ne pas scintiller). GRAIN_K règle le tout.
 // g : { c : teinte, r : rugosité, h : relief (mm), p : période du relief (mm), e : étirement par axe (métal brossé) }
+// État de surface des organes (2026-12-09), « tour » : pièces tournées ou rectifiées autour de l'axe z de l'organe. Les marques suivent
+// le profil de révolution (anneaux sur une face plane, cercles autour d'un cylindre) ; abscisse u = r·n_z − z·n_r le long du profil.
+// Deux effets : des bandes concentriques de brillance (variations d'avance et d'usure de l'outil, sur quelques dixièmes de mm), et le
+// sillon de l'avance f (p) laissé par le bec de rayon r_ε, de profondeur R_t = f² / 8 r_ε (h), dessiné quand il couvre deux pixels et
+// remplacé, plus loin, par un peu de rugosité. Ailleurs (faces fraisées, flancs de dents, trous excentrés) le motif s'éteint.
+// Tournage de finition : f = 0,15 mm, r_ε = 0,8 mm, R_a ≈ 0,7 µm (Sandvik Coromant) ; rectification : R_a ≈ 0,3 µm, marques de grain
+// invisibles à l'œil, seules les bandes subsistent, plus fines et plus faibles. Sources : docs/INTERIEURS.md, « État de surface ».
 const GRAIN_K = { value: 1 };
 const GRAIN = {
   peinture: { c: 0.07, r: 0.11, h: 0.022, p: 3.2, e: [1, 1, 1] },
   fonte: { c: 0.1, r: 0.16, h: 0.05, p: 2.2, e: [1, 1, 1] },
   brosse: { c: 0.05, r: 0.2, h: 0.006, p: 1.6, e: [0.04, 1, 1] },
+  tourne: { c: 0.06, r: 0.09, h: 0.0035, p: 0.15, e: [0.9, 0.27, 1], tour: true },        // e : périodes des bandes (mm)
+  rectifie: { c: 0.03, r: 0.05, h: 0, p: 0.05, e: [0.5, 0.16, 1], tour: true },
+  brut: { c: 0.04, r: 0.08, h: 0.012, p: 1.0, e: [1, 1, 1] },                              // alliage moulé sous pression, non usiné
 };
+// Finition des matières des organes (servomoteur, réducteurs, vis) : leurs pièces de révolution sont tournées ou rectifiées, les carters
+// de fonderie restent bruts. Seulement pour les matières propres aux organes (les robots ont aussi un « acier », sans repère d'axe).
+const ORG_GRAIN = { acier: 'tourne', acier_sombre: 'tourne', alu: 'tourne', acier_rectifie: 'rectifie', fonte: 'fonte', alu_brut: 'brut' }, ORG_NOEUDS = new Set(['servo', 'hd', 'rv', 'vis']);
 function grainer(m, type) {
   if (T.renderer && !T.renderer.capabilities.isWebGL2) return;                // dérivées d'écran : WebGL 2
-  const g = GRAIN[type], avant = m.onBeforeCompile, cle = m.userData.cle = (m.userData.cle || '') + '|grain';
+  const g = GRAIN[type], avant = m.onBeforeCompile, cle = m.userData.cle = (m.userData.cle || '') + '|grain' + (g.tour ? '-tour' : ''), def = g.tour ? '#define GR_TOUR\n' : '';
   m.userData.grain = type;
   m.onBeforeCompile = (sh, r) => {
     if (avant) avant.call(m, sh, r);
     Object.assign(sh.uniforms, { grainK: GRAIN_K, grainA: { value: new THREE.Vector4(g.c, g.r, g.h, g.p) }, grainE: { value: new THREE.Vector3(...g.e) } });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGrain;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGrain = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+    sh.vertexShader = def + sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGrain;\n#ifdef GR_TOUR\nvarying vec3 vGrainN;\n#endif')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGrain = position;\n#ifdef GR_TOUR\nvGrainN = normal;\n#endif');
+    sh.fragmentShader = def + sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vGrain; uniform float grainK; uniform vec4 grainA; uniform vec3 grainE;
+      #ifdef GR_TOUR
+        varying vec3 vGrainN;
+      #endif
       float grH(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
       float grN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(mix(grH(i), grH(i + vec3(1,0,0)), f.x), mix(grH(i + vec3(0,1,0)), grH(i + vec3(1,1,0)), f.x), f.y),
@@ -288,14 +305,33 @@ function grainer(m, type) {
       vec3 grPerturbe(vec3 n, float h) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), a = cross(sy, n), b = cross(n, sx);
         float det = dot(sx, a); return normalize(abs(det) * n - sign(det) * (dFdx(h) * a + dFdy(h) * b)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      vec3 grP = vGrain * grainE;
-      float grLent = grN(grP / 47.0) * 0.65 + grN(grP / 13.0 + 7.3) * 0.35 - 0.5;
-      float grNet = 1.0 - smoothstep(0.25, 0.8, length(fwidth(grP)) / grainA.w);
+      #ifdef GR_TOUR
+        float grR = max(length(vGrain.xy), 1e-3); vec3 grNo = normalize(vGrainN);
+        // normale ramenée dans le plan méridien (les facettes d'un cylindre la font pencher de quelques degrés : u resterait lié à θ)
+        vec2 grM = normalize(vec2(dot(grNo.xy, vGrain.xy) / grR, grNo.z) + 1e-6);
+        float grU = grR * grM.y - vGrain.z * grM.x, grDu = fwidth(grU);                                    // abscisse le long du profil (mm)
+        float grRev = 1.0 - smoothstep(0.2, 0.45, abs(grNo.y * vGrain.x - grNo.x * vGrain.y) / grR);     // normale dans un plan méridien
+        float grLent = grRev * ((grN(vec3(grU / grainE.x, 0.5, 0.5)) - 0.5) * 0.6 * (1.0 - smoothstep(0.2, 0.6, grDu / grainE.x))
+                              + (grN(vec3(grU / grainE.y, 7.5, 1.5)) - 0.5) * 0.4 * (1.0 - smoothstep(0.2, 0.6, grDu / grainE.y)));
+        float grNet = grRev * (1.0 - smoothstep(0.15, 0.45, grDu / grainA.w));
+      #else
+        vec3 grP = vGrain * grainE;
+        float grLent = grN(grP / 47.0) * 0.65 + grN(grP / 13.0 + 7.3) * 0.35 - 0.5;
+        float grNet = 1.0 - smoothstep(0.25, 0.8, length(fwidth(grP)) / grainA.w);
+      #endif
       diffuseColor.rgb *= 1.0 + grainK * grainA.x * grLent;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-      roughnessFactor = clamp(roughnessFactor + grainK * grainA.y * (grLent + grNet * (grN(grP / 1.3) - 0.5)), 0.04, 1.0);`)
+      #ifdef GR_TOUR
+        roughnessFactor = clamp(roughnessFactor + grainK * grainA.y * (grLent + 0.3 * (grRev - grNet)), 0.04, 1.0);   // sillons trop fins : rugosité
+      #else
+        roughnessFactor = clamp(roughnessFactor + grainK * grainA.y * (grLent + grNet * (grN(grP / 1.3) - 0.5)), 0.04, 1.0);
+      #endif`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      float grRelief = grainK * grainA.z * grNet * grN(grP / grainA.w);
+      #ifdef GR_TOUR
+        float grF = fract(grU / grainA.w) * 2.0 - 1.0, grRelief = grainK * grainA.z * grNet * grF * grF;          // sillon parabolique du bec
+      #else
+        float grRelief = grainK * grainA.z * grNet * grN(grP / grainA.w);
+      #endif
       normal = grPerturbe(normal, grRelief);`)
       .replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
       #ifdef CLEARCOAT
@@ -393,6 +429,9 @@ function glbInit() {
       return { g, m: GLB.mats[p.material], pieces: p.extras && p.extras.pieces };
     }); });
   });
+  const parNoeud = k => new Set(Object.values(GLB.nodes[k] || {}).flatMap(L => L.map(e => e.m))), organes = new Set(), autres = new Set();
+  Object.keys(GLB.nodes).forEach(k => parNoeud(k).forEach(m => (ORG_NOEUDS.has(k) ? organes : autres).add(m)));
+  organes.forEach(m => { const t = ORG_GRAIN[m.name.replace(/\|carter$/, '')]; if (t && !autres.has(m) && !m.userData.grain) { grainer(m, t); grainer(GLB.dim.get(m), t); } });
   return GLB.nodes;
 }
 // Une pièce d'un modèle (géométries et matériaux partagés) ; le fantôme (kit non « vivant ») prend le matériau du fantôme
