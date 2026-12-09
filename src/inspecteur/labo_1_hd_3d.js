@@ -44,11 +44,14 @@ PHYS_LABS.hd.m3 = {
   update(G, S, K) {
     const w0 = 0.022, r0 = 0.752, thw = S.th, thf = -S.th / HD.N + (K.tw + K.ek) * AMIN * 40, be = thw - thf;
     G.wg.rotation.z = thw; G.flex.rotation.z = thf;
+    // anneau inextensible (fibre neutre de rayon r0) : même loi que l'inspecteur (meca.js, mecaOnde), dents inclinées de β
     G.def.forEach(({ g, B }) => { const p = g.attributes.position.array;
-      for (let i = 0, n = B.length; i < n; i += 3) { const w = w0 * B[i + 2], d = 2 * (B[i + 1] - be), r = B[i] + w * Math.cos(d), a = B[i + 1] - w / (2 * r0) * Math.sin(d); p[i] = r * Math.cos(a); p[i + 1] = r * Math.sin(a); }
+      for (let i = 0, n = B.length; i < n; i += 3) { const [w, s] = mecaOnde(w0 * B[i + 2], r0, B[i], B[i + 1] - be), r = B[i] + w, a = B[i + 1] + s / r; p[i] = r * Math.cos(a); p[i + 1] = r * Math.sin(a); }
       g.attributes.position.needsUpdate = true; });
-    const def = (r, a) => { const d = 2 * (a - thw), q = a - w0 / (2 * r0) * Math.sin(d), rr = r + w0 * Math.cos(d); return [rr * Math.cos(q), rr * Math.sin(q), q]; };
-    G.balls.forEach((b, i) => { const q = def(0.682, thw * 0.46 + i * 2 * Math.PI / 22); b.position.x = q[0]; b.position.y = q[1]; });
+    const def = (r, a, rn = r0) => { const [w, s, b] = mecaOnde(w0, rn, r, a - thw), rr = r + w, q = a + s / rr; return [rr * Math.cos(q), rr * Math.sin(q), q + b]; };
+    // billes : vitesse de cage (moyenne des vitesses des bagues pondérée par les diamètres de contact, billes φ0,072 sur φ1,364 ; meca.js, mecaCage)
+    const g = 0.072 / 1.364, cage = 0.5 * ((1 - g) * thw + (1 + g) * thf);
+    G.balls.forEach((b, i) => { const q = def(0.682, cage + i * 2 * Math.PI / 22, 0.682); b.position.x = q[0]; b.position.y = q[1]; });
     G.dent.visible = !!S.show.dent; { const q = def(r0 + 0.012, thf + 0.35 * 2 * Math.PI / HD.Zf + Math.PI / 2); G.dent.position.x = q[0]; G.dent.position.y = q[1]; G.dent.rotation.z = q[2] + Math.PI / 2; }
     G.zone.visible = !!S.show.zone;
     G.aIn.visible = G.aOut.visible = !!S.n; G.aIn.scale.y = S.n < 0 ? -1 : 1; G.aOut.scale.y = S.n < 0 ? 1 : -1;

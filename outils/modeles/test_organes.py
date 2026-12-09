@@ -201,5 +201,35 @@ class BrochesEtCapteurDeCouple(unittest.TestCase):
             self.assertTrue((np.hypot(J[:, 0], J[:, 1]) < 30).all())
 
 
+class HarmoniqueBlenderEtAtelier(unittest.TestCase):
+    """Le réducteur harmonique est posé déformé dans Blender (reducteur_harmonique.py) et rejoué par l'atelier (meca.js, MECA.hd) :
+    l'atelier retrouve la place au repos de chaque sommet avec les mêmes constantes (fibres neutres, billes)."""
+
+    def constantes(self):
+        import ast
+        src = (Path(__file__).resolve().parent / 'blender' / 'reducteur_harmonique.py').read_text(encoding='utf-8')
+        ns, voulues = {}, {'R_INT_FS', 'RN', 'RB', 'RBILLE', 'NBILLES', 'm', 'Zc', 'Zf', 'ZB'}
+        for n in ast.parse(src).body:
+            if isinstance(n, ast.Assign):
+                noms = {e.id for t in n.targets for e in (t.elts if isinstance(t, ast.Tuple) else [t]) if isinstance(e, ast.Name)}
+                if noms & voulues:
+                    exec(compile(ast.Module([n], []), 'reducteur_harmonique.py', 'exec'), ns)
+        js = (Path(__file__).resolve().parents[2] / 'src' / 'inspecteur' / 'meca.js').read_text(encoding='utf-8')
+        return ns, js
+
+    def test_memes_fibres_neutres_et_memes_billes(self):
+        import re
+        ns, js = self.constantes()
+        rn = dict(re.findall(r'(\w+): ([\d.]+)', re.search(r'rn: \{([^}]*)\}', js).group(1)))
+        self.assertEqual(set(rn), set(ns['RN']))
+        for k, v in ns['RN'].items():
+            self.assertAlmostEqual(float(rn[k]), v, places=6, msg=k)
+        hd = re.search(r'rb: ([\d.]+), Dw: ([\d.]+), nb: (\d+)', js)
+        self.assertAlmostEqual(float(hd.group(1)), ns['RB'], places=6)
+        self.assertAlmostEqual(float(hd.group(2)), 2 * ns['RBILLE'], places=6)
+        self.assertEqual(int(hd.group(3)), ns['NBILLES'])
+        self.assertIn(f"N: {ns['Zf'] // (ns['Zc'] - ns['Zf'])}, d: {ns['m'] * (ns['Zc'] - ns['Zf']) / 2}", js)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -3,7 +3,7 @@
 La boucle d'affichage est gelée (T.fcap) : le temps n'avance que par les pas demandés ici, les mesures sont rejouables.
 Comme test_ecorche_scene.py, le navigateur est piloté par le Python du système (Playwright n'est pas dans outils/.venv).
 """
-import json, os, shutil, subprocess, unittest
+import json, math, os, shutil, subprocess, unittest
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
@@ -61,6 +61,19 @@ CONTROLES = {
     'roulements': """(() => { const out = []; for (const id of ['r6', 'scara', 'delta']) { I.ouvre(id); const q = INSP.q0.map(v => v + 3); I.pose(q);
         INSP.meca.filter(O => O.key === 'servo').forEach(O => out.push({ id, axe: O.i, rotor: O.rot.rotation.z, billes: I.piece(O, 'roulement_avant_billes')[0].rotation.z, bague: I.piece(O, 'roulement_avant_bague_int')[0].rotation.z }));
         INSP.meca.filter(O => O.key === 'vis').forEach(O => out.push({ id, vis: true, rotor: I.spin('vis.ecrou').o.rotation.z, billes: I.piece(O, 'roulement_ecrou_vis_billes')[0].rotation.z, bague: I.piece(O, 'roulement_ecrou_vis_bague_int')[0].rotation.z })); } return out; })()""",
+    # réducteur harmonique de l'axe 2 du 6 axes, axe tourné de 1° : billes, peigne et bague extérieure du roulement souple, loi de l'anneau
+    'souple': """(() => { I.ouvre('r6'); const O = INSP.meca.find(o => o.key === 'hd' && o.i === 1), it = k => O.items.find(t => t.k === k);
+        const centres = () => { const F = it('balls').f, P = it('balls').m.geometry.attributes.position.array, S = Array.from({ length: F.rho.length }, () => [0, 0, 0]);
+          F.ix.forEach((i, j) => { const s = S[F.kb[j]]; s[0] += P[i * 3]; s[1] += P[i * 3 + 1]; s[2]++; }); return S.map(([x, y, c]) => [x / c, y / c]); };
+        I.pose(INSP.q0); const a = centres(); const q = INSP.q0.slice(); q[1] += 1; I.pose(q); const b = centres();
+        const inn = O.tin, out = O.tout, tz = O.rot.rotation.z, ang = (p, r) => Math.atan2(p[1], p[0]) + r;
+        const dA = b.map((p, k) => { const d = ang(p, tz) - ang(a[k], 0); return Math.atan2(Math.sin(d), Math.cos(d)); });
+        const rayon = b.map(p => [Math.hypot(...p), ang(p, tz)]);
+        // fibre neutre de la flexspline : allongement local avec la loi de l'anneau inextensible (mecaOnde) et avec l'ancienne loi purement radiale
+        const rn = MECA.hd.rn.flexspline_dents, d = MECA.hd.d, h = 1e-4, pt = t => { const [w, s] = mecaOnde(d, rn, rn, t); return [(rn + w) * Math.cos(t) - s * Math.sin(t), (rn + w) * Math.sin(t) + s * Math.cos(t)]; };
+        const rad = t => [(rn + d * Math.cos(2 * t)) * Math.cos(t), (rn + d * Math.cos(2 * t)) * Math.sin(t)], ds = (f, t) => { const A = f(t), B = f(t + h); return Math.hypot(B[0] - A[0], B[1] - A[1]) / (rn * h) - 1; };
+        let eps = 0, epsR = 0; for (let k = 0; k < 720; k++) { const t = k * Math.PI / 360; eps = Math.max(eps, Math.abs(ds(pt, t))); epsR = Math.max(epsR, Math.abs(ds(rad, t))); }
+        return { inn, out, cage: mecaCage(inn, out), dA, rayon, ring: it('ring').f.last, cageF: it('cage').f.last, balls: it('balls').f.last, eps, epsR, rb: MECA.hd.rb, d }; })()""",
     'train6': """(() => { I.ouvre('r6'); const q = INSP.q0.slice(); q[5] += 2; I.pose(q);
         const lire = () => { const O = INSP.meca.find(o => o.key === 'hd' && o.i === 5), S = INSP.meca.find(o => o.key === 'servo' && o.i === 5);
           return { onde: I.vec(O.rot), moteur: I.vec(S.rot), motrice: I.vec(I.spin('courroie6.motrice').o), menee: I.vec(I.spin('courroie6.menee').o),
@@ -201,6 +214,24 @@ class InspecteurScene(unittest.TestCase):
             self.assertNotEqual(r['rotor'], 0, r)
             self.assertAlmostEqual(r['bague'], r['rotor'], 9, r)
             self.assertAlmostEqual(r['billes'], r['rotor'] / 2, 9, r)
+
+    def test_Harmonique_RoulementSoupleEtAnneauInextensible(self):
+        v = self.val('souple')
+        inn, out, cage = v['inn'], v['out'], v['cage']
+        self.assertAlmostEqual(inn, -30 * out, 9)
+        # vitesse de cage : ½[(1 − γ)·entrée + (1 + γ)·sortie], γ = Dw / dm = 4 / 39,68 : 0,43 fois l'entrée
+        self.assertAlmostEqual(cage / inn, 0.5 * (1 - 4 / 39.68) - 0.5 * (1 + 4 / 39.68) / 30, 6)
+        # les billes ont avancé, en moyenne, de l'angle du peigne ; chaque centre est sur l'ellipse
+        self.assertAlmostEqual(sum(v['dA']) / len(v['dA']), cage, 3)
+        for r, t in v['rayon']:
+            self.assertAlmostEqual(r, v['rb'] + v['d'] * math.cos(2 * (t - inn)), delta=0.05)
+        # repère des pièces portées par le générateur d'onde (tourné de l'entrée) : matière et grand axe
+        for nom, mat in (('ring', out), ('cageF', cage), ('balls', cage)):
+            self.assertAlmostEqual(v[nom][0], mat - inn, 9, nom)
+            self.assertAlmostEqual(v[nom][1], 0, 9, nom)
+        # fibre neutre : allongée de ± 3,5 % par l'ancienne loi radiale, de moins de 0,3 % par celle de l'anneau inextensible (2e ordre)
+        self.assertGreater(v['epsR'], 0.03)
+        self.assertLess(v['eps'], 0.003)
 
     def test_Axe6_TrainCompletEnPrise(self):
         v = self.val('train6')

@@ -436,7 +436,7 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 
 | Fichier | Mo | Tri. | Som. | Nœuds | Mat. | Normales | UV | Textures | Métal / rugosité | Dimensions (m) | Tri./m² | Vives % | Non liss. % | Licence |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `atelier_modeles.glb` | 24.21 | 769 k | 681 k | 34 | 67 | toutes | toutes | N60 O60 ≤2048 | 0-1 / 0.05-0.92 +vernis | repères locaux | 238 k | 10.9 | 9.8 | Apache-2.0 (LR Mate) + CC0-1.0 (SR-3iA) + organes du projet : voir CREDITS.md |
+| `atelier_modeles.glb` | 24.23 | 769 k | 681 k | 34 | 67 | toutes | toutes | N60 O60 ≤2048 | 0-1 / 0.05-0.92 +vernis | repères locaux | 238 k | 10.9 | 9.8 | Apache-2.0 (LR Mate) + CC0-1.0 (SR-3iA) + organes du projet : voir CREDITS.md |
 
 Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 
@@ -458,7 +458,7 @@ Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 | `_controle/fanuc_sr-3ia.glb` | 0.86 | 31 k | 20 k | 5 | 13 | toutes | aucune | — | 0 / 0.6 | 0.612 × 0.558 × 0.14 | 35 k | 6 | 2.9 | CC0-1.0 |
 | `_controle/kuka_kr6-r900-2.glb` | 1.37 | 39 k | 37 k | 7 | 7 | toutes | aucune | — | 0 / 0.6 | 1.373 × 0.49 × 0.269 | 26 k | 16.6 | 12.3 | Apache-2.0 |
 | `interieurs/proceduraux/harmonic_drive_entier.glb` | 1.23 | 33 k | 34 k | 18 | 6 | toutes | aucune | — | 0-0.95 / 0.25-0.7 | 0.068 × 0.044 × 0.068 | 590 k | 30.1 | 17.5 | libre (fait pour toi) |
-| `interieurs/proceduraux/reducteur_harmonique_csf20_entier.glb` | 3.48 | 103 k | 93 k | 21 | 5 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.093 × 0.046 × 0.093 | 1207 k | 9.1 | 4.5 | libre (fait pour toi) |
+| `interieurs/proceduraux/reducteur_harmonique_csf20_entier.glb` | 3.47 | 103 k | 93 k | 21 | 5 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.093 × 0.046 × 0.093 | 1207 k | 9.1 | 4.5 | libre (fait pour toi) |
 | `interieurs/proceduraux/reducteur_rv_entier.glb` | 3.62 | 98 k | 99 k | 77 | 7 | toutes | aucune | — | 0-1 / 0.16-0.6 | 0.164 × 0.097 × 0.164 | 393 k | 19.2 | 24.6 | libre (fait pour toi) |
 | `interieurs/proceduraux/scara_vis_a_billes_cannelee_entier.glb` | 2.89 | 84 k | 77 k | 32 | 8 | toutes | aucune | — | 0-1 / 0.16-0.8 | 0.136 × 0.33 × 0.086 | 557 k | 14.1 | 13.5 | libre (fait pour toi) |
 | `interieurs/proceduraux/servomoteur_ac_entier.glb` | 4.59 | 121 k | 129 k | 66 | 21 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.084 × 0.179 × 0.109 | 300 k | 27.3 | 0.9 | libre (fait pour toi) |

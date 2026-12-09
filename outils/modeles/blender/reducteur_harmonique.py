@@ -22,6 +22,10 @@ Ce que la documentation ne donne pas, déduit et signalé comme tel :
   - parois de la flexspline : jupe 0,5 mm, couronne 1 mm sous les dents, fond 0,6 mm épaissi au pied du moyeu (ordres de
     grandeur des brevets Harmonic Drive : paroi ≈ 0,006 à 0,01 D, fond ≈ 0,008 à 0,015 D, pied du fond ≥ 3 fois le fond) ;
   - roulement du générateur (24 billes de 4 mm), rouleaux croisés (42 rouleaux de 3,6 mm), joint à lèvre, vis ISO 4762.
+Déformation (modèle posé au repos, grand axe sur x) : la flexspline, la bague extérieure du roulement souple et le peigne sont des
+anneaux à fibre neutre inextensible (meca_blender.anneau_souple : w = d cos 2θ, v = −(d/2) sin 2θ, sections tournées de
+β = (3d / 2rn) sin 2θ) ; c'est la loi d'où le brevet Harmonic Drive Systems US 7 694 607 tire la trajectoire des dents en crémaillère
+(x = ½mn(η − κ sin η), y = κmn(1 − cos η), η = 2θ, ici κ = 1). La came et la bague intérieure, rigides, sont simplement ovales.
 Repère : axe z, entrée (moteur) vers −z, sortie vers +z ; grand axe de l'ellipse sur x, comme l'atelier (meca.js : MECA.hd).
 """
 import json
@@ -52,6 +56,12 @@ R_INT_FS = 22.44                          # intérieur de la couronne de dents (
 ZB, RB, RBILLE, NBILLES = -3.0, 19.84, 2.0, 24     # billes du roulement souple
 RC, ZRC, RROUL, NROUL = 27.2, 21.7, 1.8, 42        # rouleaux croisés
 A28 = math.radians(28)
+# Anneaux souples (fibre neutre inextensible, mb.anneau_souple) : rayon de la fibre neutre, au milieu de la paroi. Mêmes valeurs dans
+# src/inspecteur/meca.js (MECA.hd.rn), qui rejoue la déformation pendant l'animation (outils/modeles/test_organes.py les compare).
+RN = {'flexspline_dents': (R_INT_FS + 23.44) / 2,           # couronne de dents : paroi de 22,44 au pied des dents (23,44)
+      'flexspline_jupe': (22.5 + 23.0) / 2,                 # jupe de 0,5 mm
+      'roulement_souple_bague_ext': (21.34 + R_INT_FS) / 2,  # bague extérieure du roulement souple, frettée dans la flexspline
+      'roulement_souple_cage': (18.6 + 21.1) / 2}           # peigne : il suit les billes
 
 mb.scene_vide()
 mb.matieres(json.load(open(MATIERES, encoding='utf-8')))
@@ -157,7 +167,7 @@ ch = mb.chanfrein_radial(0.3, r_pied_fs, r_tete_fs, vers_axe=True)
 fsd = piece('flexspline_dents', mb.prisme([dents_fs, mb.oriente(mb.cercle(R_INT_FS, 180), ccw=False)],
                                           [(Z_FS[0], ch), (Z_FS[0] + 0.3, None), (Z_FS[1] - 0.3, None), (Z_FS[1], ch)]),
             'acier', fs, f'flexspline : {Zf} dents, en prise aux deux bouts du grand axe de l’ellipse')
-mb.deformer(fsd, d)
+mb.deformer(fsd, d, rn=RN['flexspline_dents'])
 zs = [3.6, 16.0]                          # conicité linéaire en z : une paroi droite reste droite, inutile de la recouper
 jupe = ([(R_INT_FS, 3.0), (23.3, 3.0), (23.0, 3.6)] + [(23.0, z) for z in zs[1:]]
         + arc(20.5, 16.0, 2.5, 0, math.pi / 2, 6)[1:] + [(16.4, Z_FOND), (16.0, Z_FOND + 0.4), (16.0, Z_MOYEU - 0.5),
@@ -168,7 +178,9 @@ jupe = ([(R_INT_FS, 3.0), (23.3, 3.0), (23.0, 3.6)] + [(23.0, z) for z in zs[1:]
 fsj = piece('flexspline_jupe', rev(jupe, 128), 'acier', fs,
             'flexspline : jupe mince et fond, se déforment (conicité) ; moyeu de sortie φ32 percé de 8 trous φ5,5')
 mb.percer(fsj, *[mb.cylindre(2.75, 13.0, 22.0, 24, 12 * math.cos(a), 12 * math.sin(a)) for a in np.arange(8) * TAU / 8])
-mb.deformer(fsj, d, poids=lambda r, z: np.clip((18.0 - z) / (18.0 - Z_FS[1]), 0, 1))
+# flexion entière au bord denté, nulle au fond (z = 18) ; le moyeu du fond (r < 16,5), rigide, n'en reçoit rien (même loi : meca.js, MECA.hd.cone)
+mb.deformer(fsj, d, poids=lambda r, z: np.clip((18.0 - z) / (18.0 - Z_FS[1]), 0, 1) * np.clip((r - 16.5) / 3.0, 0, 1),
+            rn=RN['flexspline_jupe'])
 
 # 3) Bride de sortie, roulement à rouleaux croisés, joint à lèvre (tournent avec la sortie, bague extérieure fixe) [U]
 bride = piece('bride_sortie', rev([(7.0, Z_MOYEU), (7.0, Z_SORTIE - 0.6), (7.6, Z_SORTIE), (22.4, Z_SORTIE), (22.9, Z_SORTIE - 0.5),
@@ -213,25 +225,28 @@ vis_chc('vis_bague_ext', 3, 25.7, 26.2, -1, [(32.5 * math.cos(a), 32.5 * math.si
 # 4) Générateur d'onde (entrée) [C] fig. 040-3 : roulement souple, came, croisillon d'Oldham, rondelle, circlip, moyeu
 z0, z1 = -6.8, 0.8
 h = math.sqrt((RBILLE + 0.08) ** 2 - 1.5 ** 2)
-be = piece('roulement_souple_bague', rev([(21.64, z0), (22.14, z0), (R_INT_FS, z0 + 0.3), (R_INT_FS, z1 - 0.3), (22.14, z1),
-                                          (21.64, z1), (21.34, z1 - 0.3), (21.34, ZB + h)]
-                                         + arc(RB, ZB, RBILLE + 0.08, math.asin(h / (RBILLE + 0.08)), -math.asin(h / (RBILLE + 0.08)), 9)[1:-1]
-                                         + [(21.34, ZB - h), (21.34, z0 + 0.3)], 120), 'acier_rectifie', go,
-           'roulement souple : bague extérieure mince (suit l’ellipse)')
-bi = piece('roulement_souple_bague_2', rev([(17.54, z0), (18.04, z0), (18.34, z0 + 0.3), (18.34, ZB - h)]
-                                           + arc(RB, ZB, RBILLE + 0.08, math.pi + math.asin(h / (RBILLE + 0.08)),
-                                                 math.pi - math.asin(h / (RBILLE + 0.08)), 9)[1:-1]
-                                           + [(18.34, ZB + h), (18.34, z1 - 0.3), (18.04, z1), (17.54, z1), (17.24, z1 - 0.3),
-                                              (17.24, z0 + 0.3)], 120), 'acier_rectifie', go,
-           'roulement souple : bague intérieure mince (frettée sur la came)')
+be = piece('roulement_souple_bague_ext', rev([(21.64, z0), (22.14, z0), (R_INT_FS, z0 + 0.3), (R_INT_FS, z1 - 0.3), (22.14, z1),
+                                              (21.64, z1), (21.34, z1 - 0.3), (21.34, ZB + h)]
+                                             + arc(RB, ZB, RBILLE + 0.08, math.asin(h / (RBILLE + 0.08)), -math.asin(h / (RBILLE + 0.08)), 9)[1:-1]
+                                             + [(21.34, ZB - h), (21.34, z0 + 0.3)], 120), 'acier_rectifie', go,
+           'roulement souple : bague extérieure mince, frettée dans la flexspline (prend l’ellipse, tourne avec la flexspline)')
+bi = piece('roulement_souple_bague_int', rev([(17.54, z0), (18.04, z0), (18.34, z0 + 0.3), (18.34, ZB - h)]
+                                             + arc(RB, ZB, RBILLE + 0.08, math.pi + math.asin(h / (RBILLE + 0.08)),
+                                                   math.pi - math.asin(h / (RBILLE + 0.08)), 9)[1:-1]
+                                             + [(18.34, ZB + h), (18.34, z1 - 0.3), (18.04, z1), (17.54, z1), (17.24, z1 - 0.3),
+                                                (17.24, z0 + 0.3)], 120), 'acier_rectifie', go,
+           'roulement souple : bague intérieure mince, frettée sur la came (tourne avec l’entrée)')
+# billes : chacune reste ronde, son centre suit l'ellipse comme un point du peigne au rayon RB (fibre neutre : pas de rotation β)
 boule = mb.revolution(arc(0, 0, RBILLE, -math.pi / 2, math.pi / 2, 10), 18)
 billes = []
 for k in range(NBILLES):
     t = k * TAU / NBILLES
+    cx, cy, _ = mb.anneau_souple(RB, t, d, RB)
     V = boule[0].copy()
-    V += [RB * math.cos(t), RB * math.sin(t), ZB]
+    V += [cx, cy, ZB]
     billes.append((V, boule[1]))
-bl = piece('roulement_souple_billes', mb.fusion(*billes), 'acier_rectifie', go, f'roulement souple : {NBILLES} billes φ4')
+bl = piece('roulement_souple_billes', mb.fusion(*billes), 'acier_rectifie', go,
+           f'roulement souple : {NBILLES} billes φ4 (avec le peigne, elles tournent à 0,43 fois la vitesse de la came)')
 pas = TAU / NBILLES
 doigts = [tourne(boite(18.7, 21.0, -0.5, 0.5, -5.0, 0.2), (k + 0.5) * pas) for k in range(NBILLES)]
 cage = piece('roulement_souple_cage', rev([(18.6, 0.0), (21.1, 0.0), (21.1, 0.7), (18.6, 0.7)], 120), 'polyamide', go,
@@ -241,11 +256,12 @@ came = piece('came_elliptique', rev([(11.3, z0), (16.94, z0), (17.24, z0 + 0.3),
                                      (11.0, z1 - 0.3), (11.0, z0 + 0.3)], 144), 'acier', go,
              'came elliptique (plug) : ovalise le roulement souple ; deux rainures pour le croisillon d’Oldham')
 mb.percer(came, boite(11.6, 15.6, -2.1, 2.1, -1.3, 1.0), boite(-15.6, -11.6, -2.1, 2.1, -1.3, 1.0))
-for o, lim in ((be, None), (bi, None), (bl, None), (cage, None), (came, (13.5, 17.24))):
-    if lim:
-        mb.deformer(o, d, rmin=lim[0], rmax=lim[1])
-    else:
-        mb.deformer(o, d)
+# bague extérieure et peigne : anneaux souples (la matière glisse le long de l'ellipse) ; bague intérieure et came : solidaires de
+# l'entrée, simplement ovales
+mb.deformer(be, d, rn=RN['roulement_souple_bague_ext'])
+mb.deformer(cage, d, rn=RN['roulement_souple_cage'])
+mb.deformer(bi, d)
+mb.deformer(came, d, rmin=13.5, rmax=17.24)
 old = piece('oldham', rev([(11.3, 1.0), (15.2, 1.0), (15.5, 1.3), (15.5, 4.6), (15.2, 4.9), (11.3, 4.9), (11.0, 4.6), (11.0, 1.3)], 96),
             'polyamide', go, 'accouplement d’Oldham : croisillon (insert) entre le moyeu et la came, rattrape le défaut d’alignement')
 mb.unir(old, boite(11.8, 15.4, -1.9, 1.9, -1.1, 1.2), boite(-15.4, -11.8, -1.9, 1.9, -1.1, 1.2))
@@ -277,7 +293,7 @@ if APERCU:
     import apercu
     # éclaté le long de l'axe (mm) : générateur d'onde vers l'entrée, flexspline puis bride et roulement vers la sortie
     apercu.rendre(APERCU, 'hd', {'moyeu_entree': -106, 'circlip': -86, 'rondelle_frottement': -76, 'came_elliptique': -58,
-                                 'roulement_souple_bague': -58, 'roulement_souple_bague_2': -58, 'roulement_souple_billes': -58,
+                                 'roulement_souple_bague_ext': -58, 'roulement_souple_bague_int': -58, 'roulement_souple_billes': -58,
                                  'roulement_souple_cage': -47, 'oldham': -33, 'vis_bague_ext': 14, 'flexspline_dents': 46,
                                  'flexspline_jupe': 46, 'vis_bride': 46, 'bride_sortie': 82, 'rouleaux_croises_bague_int': 82,
                                  'rouleaux_croises_rouleaux': 82, 'joint_torique_sortie': 92}, z_bas=-15.0,

@@ -444,12 +444,16 @@ function ecoOrgane(K, key, i, g, inner, rot) {
   const entree = poignet ? q => s * ecoPoignet(q[4], q[5], k)[key === 'servo' ? 'moteur' : 'sortie'] * DEG : q => s * (rv ? k : -k) * q[i] * DEG, sortie = q => s * q[i] * DEG;
   if (key === 'servo') K.spin.push({ nom: 'servo.rotor', o: rot, f: entree });
   else if (key === 'hd') {
+    // générateur d'onde : came, bague intérieure et moyeu tournent avec l'entrée ; la bague extérieure du roulement souple, frettée dans la flexspline,
+    // prend l'ellipse mais sa matière suit la sortie (anneau souple, meca.js)
+    ecoPieces('hd', 'tourne', rot, b => MECA_KIND.hd[b] !== 'ring');
     K.spin.push({ nom: 'hd.onde', o: rot, f: entree });
+    const souple = (m, c, base, nom) => { let F = null; K.spin.push({ nom, o: m, maj: q => { if (!F) F = mecaFlex(m, [], c, MECA.hd.rn[base]); mecaDeform(F, m.geometry, sortie(q), entree(q)); } }); };
+    ecoPieces('hd', 'tourne', inner, b => MECA_KIND.hd[b] === 'ring').forEach(({ m, base }) => souple(m, 'ring', base, 'hd.bague_souple'));
     ecoPieces('hd', 'fixe', inner).forEach(({ m, base }) => {
       const c = MECA_KIND.hd[base]; if (!c) return;
-      if (c === 'flex' || c === 'cone') {                  // denture elliptique, jupe conique : géométrie propre créée à la première image d'écorché, puis déformée sur place
-        let F = null; K.spin.push({ nom: 'hd.flexspline', o: m, maj: q => { if (!F) F = mecaFlex(m, [], c); mecaDeform(F, m.geometry, sortie(q), entree(q)); } });
-      } else K.spin.push({ nom: c === 'out' ? 'hd.sortie' : 'hd.rouleaux', o: m, f: c === 'out' ? sortie : q => sortie(q) / 2 });
+      if (c === 'flex' || c === 'cone') souple(m, c, base, 'hd.flexspline');      // denture elliptique, jupe conique : géométrie propre créée à la première image d'écorché, puis déformée sur place
+      else K.spin.push({ nom: c === 'out' ? 'hd.sortie' : 'hd.rouleaux', o: m, f: c === 'out' ? sortie : q => sortie(q) / 2 });
     });
   } else {
     const RV = MECA.rv, roue = q => s * ecoRV(q[i], k).roue * DEG, K_rv = MECA_KIND.rv;
@@ -519,7 +523,8 @@ function organ(K, M, key, parent, o) {
   const i = o.eco ?? o.i, vif = K.live && !K.insp && i !== undefined;
   if (!(vif && key !== 'servo')) glbPiece(K, M, key, 'fixe', inner);       // en vie, les réducteurs sont découpés pièce par pièce (ecoOrgane)
   if (o.bornier !== false) glbPiece(K, M, key, 'bornier', inner);
-  const rot = glbPiece(K, M, key, 'tourne', inner);
+  const rot = vif && key === 'hd' ? new THREE.Group() : glbPiece(K, M, key, 'tourne', inner);      // en vie, ecoOrgane le remplit pièce par pièce
+  if (!rot.parent) inner.add(rot);
   if (K.insp) { glbPiece(K, M, key, 'detail', inner); glbPiece(K, M, key, 'detail_tourne', rot); g.userData.orgInst = { key, i: o.i }; }     // inspecteur : toutes les pièces
   if (vif) ecoOrgane(K, key, i, g, inner, rot);
   else if (K.insp && o.i !== undefined) K.spin.push({ i: o.i, o: rot, k: (o.k || 8) * (o.sgn || 1) });

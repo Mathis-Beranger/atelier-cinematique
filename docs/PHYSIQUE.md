@@ -522,6 +522,32 @@ opposées ; à chaque tour d’entrée, la flexspline recule de 2 dents.
 
 Voir aussi le tableau du § 1.2 (taille 17 complète). Profil de dent « S » : jusqu’à 30 % des dents en prise [HD].
 
+**Cinématique interne (animation de l’inspecteur et de l’écorché, 2026-12-09).** Lois codées dans `src/inspecteur/meca.js`
+(`mecaOnde`, `mecaCage`), rejouées sur le modèle Blender posé déformé (`outils/modeles/blender/meca_blender.py`, `anneau_souple`) :
+
+- rapports : θ_wg = (N + 1)·θ_cs − N·θ_fs ; couronne fixe : θ_fs = −θ_wg / N, N = 30 ; après un demi-tour du générateur d’onde,
+  une dent de la flexspline a reculé d’une dent sur la couronne [TUTTLE] éq. (1.1) p. 20 et fig. 1.3 p. 17 (lues sur l’image)
+- flexspline = anneau à fibre neutre **inextensible** (rayon r_n, au milieu de la paroi), ovalisé de w₀ = κ·m·n au grand axe
+  (ici κ = 1, m = 0,8, n = (Z_c − Z_f)/2 = 1 : w₀ = 0,8 mm). Point de la fibre à l’angle φ du grand axe :
+  déplacement radial w = w₀·cos 2φ, tangentiel v = −(w₀/2)·sin 2φ (dv/dφ = −w : longueur conservée). En crémaillère, la
+  trajectoire d’une dent par rapport à la couronne vaut alors x = ½·m·n·(η − κ·sin η), y = κ·m·n·(1 − cos η) avec η = 2φ, ce qui
+  est exactement la « moving route » du brevet [HDS-607] (éq. 1) ; avec un déplacement purement radial (atelier jusqu’au
+  2026-12-09), la fibre neutre s’allongeait localement de ± w₀/r_n = ± 3,5 %. Contrôlé : allongement maximal < 0,3 % (second
+  ordre) avec la loi inextensible (`outils/test_inspecteur_scene.py`, « souple »)
+- chaque dent est un solide porté par la fibre neutre et reste normale à celle-ci [DONG] (résumé) : elle tourne de
+  β = (v − dw/dφ)/r_n = (3·w₀ / 2·r_n)·sin 2φ (± 3° ici à 45° du grand axe) ; un point de la dent à ρ − r_n de la fibre se déplace
+  de v + (ρ − r_n)·β le long de l’anneau [déduit : section droite de Kirchhoff-Love]
+- jupe : la flexion décroît linéairement du bord denté (z = 3 mm) au fond (z = 18 mm), le moyeu du fond (r < 16,5 mm) reste
+  rigide [déduit ; conicité de la jupe : forme générale du gobelet, catalogue HD fig. 040-1]
+- roulement souple : la bague intérieure, frettée sur la came, tourne avec l’entrée ; la bague extérieure, frettée dans la
+  flexspline, prend l’ellipse mais sa matière tourne avec la flexspline (même loi d’anneau inextensible) ; le peigne et les
+  billes roulent sans glisser entre les deux : ω_cage = ½·[ω_i·(1 − γ) + ω_e·(1 + γ)], γ = D_w·cos α / d_m. Avec une seule bague
+  tournante, ω_cage = ½·(1 − γ)·ω (bague intérieure) [SKF-671] ; la forme générale est la superposition des deux cas (roulement
+  pur aux deux contacts) [déduit ; Harris & Kotzalas, *Rolling Bearing Analysis* [nv]]. Ici D_w = 4 mm, d_m = 39,68 mm,
+  α = 0 : ω_cage = 0,4496·ω_wg + 0,5504·ω_fs = **0,431·ω_wg**. Chaque bille reste ronde, son centre suit l’ellipse.
+- écorché de l’atelier : le générateur d’onde y tourne au rapport affiché, plafonné à 8 (§ 5 bis de `docs/INTERIEURS.md`) ; les
+  dents n’y sont donc pas en phase avec la couronne (invisible à cette échelle). L’inspecteur, lui, anime au rapport exact 30.
+
 **Défauts réels.** Souplesse (c’est le ressort principal de l’axe) ; hystérésis de 1 à 3′ ; erreur cinématique de 1 à 1,5′ ;
 rendement de 65 à 80 %, plus bas à froid et à faible couple ; cliquet sur choc ; usure du roulement souple ; migration de graisse.
 
@@ -1713,6 +1739,9 @@ extraits renvoyés par le moteur de recherche ont été lus, la page elle-même 
 | Clé | Document | URL | Lu comment | A servi à établir |
 |---|---|---|---|---|
 | [HD] | Harmonic Drive LLC, catalogue *CSF & CSG Component Sets and Housed Units* | https://www.harmonicdrive.net/_hd/content/documents/csf-csg.pdf | PDF | Couples, cliquet, flambage, durée de vie, raideurs, hystérésis, couples de démarrage et de réversibilité, jeu d’Oldham, dimensions, roulement croisé, graisse 4B No.2 |
+| [HDS-607] | Harmonic Drive Systems Inc., brevet US 7 694 607 B2 (S. Ishikawa, N. Takizawa), *Wave gear drive with continuous meshing, high ratcheting torque tooth profile*, 2010 ; et US 4 823 638 A (S. Ishikawa), *Tooth profile of spline of strain wave gearing*, 1989 | https://patents.google.com/patent/US7694607B2/en · https://patents.google.com/patent/US4823638A/en | Pages (2026-12-09) | Trajectoire d’une dent en crémaillère x = ½mn(η − κ sin η), y = κmn(1 − cos η), flexion κmn de la fibre neutre au grand axe ; profils « S » : homothétie de rapport λ (½ dans US 4 823 638) de la trajectoire, flanc de la flexspline par rotation de 180° |
+| [SKF-671] | SKF Aerospace France, brevet US 9 464 671 B2 (Y. Hebrard) | https://patents.google.com/patent/US9464671B2/en | Page (2026-12-09) | FTF = ½(1 − D_w/d_m·cos α), une seule bague tournante, roulement sans glissement |
+| [DONG] | H. Dong, K.-L. Ting, D. Wang, *Kinematic fundamentals of planar harmonic drives*, ASME J. Mech. Des. 133 (2011) 011007 | https://doi.org/10.1115/1.4003140 | Extraits (résumé) | La dent de la flexspline est un solide dont le mouvement est fixé par le générateur d’onde et le rapport |
 | [NAB] | Nabtesco, pages RDP-20E et série RV-E | https://www.nabtesco.de/en/product/rdp-20e · https://precision.nabtesco.com/en/products/detail/RV-E | Pages | Valeurs du RV-20E, rapports 57 à 161 |
 | [NAB-C] | Nabtesco, pages RV-27C et série RV-C | https://www.nabtesco.de/en/product/rv-27c · https://precision.nabtesco.com/en/products/detail/RV-C | Pages | Rapports 27 à 37,3 de la série à arbre creux, valeurs du RV-27C |
 | [NAB-P] | Nabtesco, principe des réducteurs cycloïdaux | https://www.nabtesco.de/en/service/faq/technologies/functional-principle-of-cycloidal-gears | Page | Deux étages, disques à 180°, part des lobes en contact, surcharge de 500 % |
@@ -1781,7 +1810,7 @@ reconnaissance de caractères puis contrôlé sur l’image des pages citées) :
 
 | Clé | Document | URL | Lu comment | A servi à établir |
 |---|---|---|---|---|
-| [TUTTLE] | T. D. Tuttle, *Understanding and modeling the behavior of a harmonic drive gear transmission*, MIT AI-TR-1365, mai 1992 (322 pages) | https://dspace.mit.edu/handle/1721.1/6803 (fichier : https://dspace.mit.edu/server/api/core/bitstreams/f6088fc4-3e5a-43ab-8260-78bf1b01f896/content) | PDF numérisé, OCR ; tableaux 2.1, 2.9 et 2.12 contrôlés sur l’image ; § 2.4, 2.5, 3.3 lus | Couples de démarrage mesurés contre catalogue, variation avec l’angle et la température, modèle de frottement « constant + cubique + périodique » |
+| [TUTTLE] | T. D. Tuttle, *Understanding and modeling the behavior of a harmonic drive gear transmission*, MIT AI-TR-1365, mai 1992 (322 pages) | https://dspace.mit.edu/handle/1721.1/6803 (fichier : https://dspace.mit.edu/server/api/core/bitstreams/f6088fc4-3e5a-43ab-8260-78bf1b01f896/content) | PDF numérisé, OCR ; tableaux 2.1, 2.9 et 2.12 contrôlés sur l’image ; § 2.4, 2.5, 3.3 lus ; § 1.1 et 1.1.3.1 (p. 14 à 20, éq. 1.1, fig. 1.3) lus sur l’image le 2026-12-09 (copie de web.archive.org, le serveur du MIT refusant) | Rapports et sens (éq. 1.1), recul d’une dent par demi-tour (fig. 1.3) ; couples de démarrage mesurés contre catalogue, variation avec l’angle et la température, modèle de frottement « constant + cubique + périodique » |
 | [BITT] | A. Carvalho Bittencourt, S. Gunnarsson, « Static friction in a robot joint: modeling and identification of load and temperature effects », rapport LiTH-ISY-R-3038, Université de Linköping, 2011 (paru dans *ASME J. Dynamic Systems, Measurement, and Control* 134(5), 2012) | https://www.diva-portal.org/smash/get/diva2:650876/fulltext01.pdf | PDF, § 2 et 3, tableaux 1 à 3, fig. 3 | Courbe de Stribeck mesurée sur l’axe 2 d’un ABB IRB 6620 : F_c, F_s, F_v, vitesse de Stribeck, exposant ; effets de la charge et de la température |
 | [ISK19] | M. Iskandar, S. Wolf, « Dynamic friction model with thermal and load dependency: modeling, compensation, and external force estimation », IEEE ICRA 2019 (DLR) ; et S. Wolf, M. Iskandar, ICRA 2018 | https://elib.dlr.de/128180/2/Dynamic%20friction%20model.pdf · https://elib.dlr.de/120472/1/dynamic_friction_model.pdf | PDF, § II, IV, tableau I (lu en partie : coefficients de polynômes en température, non convertis) | Modèle de Stribeck appliqué à un Harmonic Drive CSD 25 (rapport 80, 75 N·m) ; chute du frottement avec la température |
 | [ARMSTRONG] | B. Armstrong, O. Khatib, J. Burdick, « The explicit dynamic model and inertial parameters of the PUMA 560 arm », IEEE ICRA 1986, p. 510-518 | https://authors.library.caltech.edu/records/rmwaa-ysc96/files/01087644.pdf (dépôt de Caltech) | PDF, tableaux 4 à 7 lus sur l’image (p. 513-514) | Masses, centres de gravité, inerties des segments, inerties des moteurs ramenées à l’articulation, rapports de réduction, couples maximaux et de décollement d’un robot réel |

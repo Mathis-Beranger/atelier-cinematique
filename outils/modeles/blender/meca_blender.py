@@ -185,8 +185,22 @@ def unir(ob, *outils):
     return _booleen(ob, outils, 'UNION')
 
 
-def deformer(ob, d, rmin=0.0, rmax=None, poids=None):
-    """Ovalisation du générateur d'onde : r -> r + d cos 2θ (grand axe sur x), comme l'atelier (meca.js). poids(r, z) en option."""
+def anneau_souple(r, t, a, rn):
+    """Anneau mince à fibre neutre inextensible (rayon rn), ovalisé d'une amplitude radiale a au grand axe (θ = 0) : position (x, y)
+    du point de matière au repos (r, t). Fibre neutre : w = a cos 2θ (radial), v = −(a/2) sin 2θ (tangentiel : sa longueur ne
+    change pas, dv/dθ = −w) ; la section reste normale à la fibre et tourne de β = (v − dw/dθ) / rn = (3a / 2rn) sin 2θ.
+    Un point à la distance r − rn de la fibre : radial r + w, tangentiel v + (r − rn) β. Même loi que l'atelier (meca.js, mecaOnde).
+    Rend (x, y, β)."""
+    c2, s2 = np.cos(2 * t), np.sin(2 * t)
+    b = 1.5 * a / rn * s2
+    R, s = r + a * c2, -0.5 * a * s2 + (r - rn) * b
+    return R * np.cos(t) - s * np.sin(t), R * np.sin(t) + s * np.cos(t), b
+
+
+def deformer(ob, d, rmin=0.0, rmax=None, poids=None, rn=None):
+    """Ovalisation du générateur d'onde : r -> r + d cos 2θ (grand axe sur x), comme l'atelier (meca.js). poids(r, z) en option.
+    rn (rayon de la fibre neutre) : anneau inextensible (anneau_souple), la matière glisse aussi le long de l'anneau et les sections
+    tournent ; sans rn, déplacement purement radial (pièce rigide ovale : came, bague frettée sur la came)."""
     me = ob.data
     P = np.empty(len(me.vertices) * 3)
     me.vertices.foreach_get('co', P)
@@ -196,8 +210,11 @@ def deformer(ob, d, rmin=0.0, rmax=None, poids=None):
     w = np.ones(len(P)) if poids is None else poids(r, P[:, 2])
     if rmax is not None:
         w = w * np.clip((r - rmin) / max(rmax - rmin, 1e-9), 0, 1)
-    r2 = r + d * w * np.cos(2 * t)
-    P[:, 0], P[:, 1] = r2 * np.cos(t), r2 * np.sin(t)
+    if rn is None:
+        r2 = r + d * w * np.cos(2 * t)
+        P[:, 0], P[:, 1] = r2 * np.cos(t), r2 * np.sin(t)
+    else:
+        P[:, 0], P[:, 1], _ = anneau_souple(r, t, d * w, rn)
     me.vertices.foreach_set('co', P.ravel())
     me.update()
 
