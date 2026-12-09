@@ -47,7 +47,7 @@ function findItems() {
   ROBOTS.forEach(r => add('robot', nom(r), document.querySelector(`.robots [data-robot="${r.id}"]`).title, r === cur ? 'affiché' : '', r.name + ' robot', () => selectRobot(r.id)));
   ESSAIS[cur.id].forEach((E, i) => add('essai', E.n, E.s, nom(cur), 'essai', () => essaiGo(i)));
   [cur, ...ROBOTS.filter(r => r !== cur)].forEach(r => WORKS[r.id].forEach((d, i) => add('atelier', d.title, d.sector, nom(r), (d.short || '') + ' atelier poste', () => { if (cur !== r) selectRobot(r.id); wkOpen(r, i); sideShow(true); })));
-  Object.keys(PHYS_LABS).forEach(id => { const P = PHYS_LABS[id]; add('labo', P.nav || P.t, P.s || P.t, '', (P.t || '') + ' labo physique', () => { if (!INSP.on) inspOpen(cur); physOpen(id, inspPhysCtx(null)); }); });
+  Object.keys(PHYS_LABS).forEach(id => { const P = PHYS_LABS[id]; add('labo', P.nav || P.t, P.s || P.t, '', (P.t || '') + ' labo physique', () => { const go = () => physOpen(id, inspPhysCtx(null)); if (INSP.on) go(); else inspOpen(cur, go); }); });
   qsa('#keep article').forEach(a => {
     const h = a.querySelector('h4'), tg = h.querySelector('.tag');
     add('notion', h.firstChild.textContent.trim(), a.querySelector('p').textContent, tg ? tg.innerHTML : '', 'définition', () => { $('keep').showModal(); a.scrollIntoView({ block: 'center' }); a.classList.add('hit'); setTimeout(() => a.classList.remove('hit'), 2600); });

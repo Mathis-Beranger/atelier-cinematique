@@ -886,9 +886,10 @@ function inspJogOut() {
   P.querySelectorAll('input[data-i]').forEach(r => { const v = INSP.qj[+r.dataset.i]; if (+r.value !== v) r.value = v; });
   P.querySelectorAll('output[data-o]').forEach(o => { const i = +o.dataset.o; o.textContent = fr(INSP.qj[i], 0) + (mecaPrism(INSP.R.joints[i]) ? ' mm' : '°'); });
 }
-function inspOpen(R = cur) {
+// apres : rappelé une fois l'inspecteur ouvert (site : les organes internes sont lus à la première ouverture, l'ouverture attend)
+function inspOpen(R = cur, apres) {
   if (!T.ok) return;
-  if (!DON.pret.interieur && donNoms('interieur').length) { donneesInterieur(() => { if (!INSP.on) inspOpen(R); }); return; }     // site : organes internes lus à la première ouverture
+  if (!DON.pret.interieur && donNoms('interieur').length) { donneesInterieur(() => { if (!INSP.on) inspOpen(R); if (apres && INSP.on) apres(); }); return; }
   inspDom();
   const cv = T.renderer.domElement; INSP.home = cv.parentNode; $('inspGl').appendChild(cv); cv.style.pointerEvents = 'none';
   INSP.el.hidden = false; INSP.on = true; document.documentElement.classList.add('insp-on'); inspResize();
@@ -898,6 +899,7 @@ function inspOpen(R = cur) {
   // Ouverture : le robot entier un instant, puis le carénage s'efface (on voit ses moteurs)
   if (INSP.peel < 0.05) INSP.peelTo = { from: 0, to: 0.5, t0: performance.now() + 700, dur: 1300 };
   $('inspClose').focus({ preventScroll: true });
+  if (apres) apres();
 }
 function inspClose() {
   if (!INSP.on) return;
