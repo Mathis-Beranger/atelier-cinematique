@@ -1,0 +1,1041 @@
+{
+ "format": "fiche-composant/1",
+ "identite": {
+  "cle": "plaque_j3",
+  "nom": "plaque_moteur_j3_sr3ia",
+  "titre": "Plaque du moteur J3 du SR-3iA (« J3 unit », tension de la courroie)",
+  "fabricant": "FANUC",
+  "reference": "J3 unit (B-84024EN, fig. 3 (b))",
+  "type": "plaque support de moteur coulissante, réglage de la tension de courroie",
+  "demande": "Plan des fiches, n° 9 : plaque coulissante du moteur J3, 3 vis, réglage de tension ([FANUC-SR] p. s-4, fig. 3 (b), (c))."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "titre": "FANUC Robot SR-3iA, SR-6iA Mechanical unit Operator’s manual : p. s-3 et s-4 (§ 3, fig. 3 (a) et 3 (b), « Bolt position to be loosened », « J3 unit »), p. 26 (fig. 3.2 (a), encombrement : bras J2 de 125 de large)",
+   "editeur": "FANUC",
+   "nature": "fabricant",
+   "document": "B-84024EN/08",
+   "consulte": "2026-12-09",
+   "note": "manuel remis par FANUC à ses clients : cité par son numéro"
+  },
+  {
+   "id": "F1",
+   "titre": "FANUC AC Servo Motor βiS series, Descriptions : II-3 Outline drawings, fig. 3(a) (β0.2/5000iS, β0.3/5000iS), p. 124",
+   "editeur": "FANUC",
+   "nature": "fabricant",
+   "document": "B-65302EN/01",
+   "consulte": "2026-12-09",
+   "note": "manuel remis par FANUC à ses clients : cité par son numéro"
+  }
+ ],
+ "cotes": {
+  "b_bras": {
+   "valeur": 125,
+   "unite": "mm",
+   "source": "S1",
+   "ou": "p. 26, fig. 3.2 (a) : largeur du bras J2, échelle de la mesure de la fig. 3 (b)"
+  },
+  "n_desserre": {
+   "valeur": 3,
+   "unite": "-",
+   "source": "S1",
+   "ou": "p. s-4, fig. 3 (b) : « Bolts to be loosened » : trois vis cerclées"
+  },
+  "n_vis": {
+   "valeur": 6,
+   "unite": "-",
+   "source": "S1",
+   "ou": "p. s-4, fig. 3 (b) : six têtes de vis sur la plaque (trois cerclées, trois autres)"
+  },
+  "c_b": {
+   "valeur": 40,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(a), p. 124, vue de face : bride carrée □40 (le carré hachuré de la fig. 3 (b) mesure 44 × 41 mm)"
+  },
+  "D_c": {
+   "valeur": 30,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(a), p. 124 : centrage φ30 (0 / −0,021)"
+  },
+  "L_c": {
+   "valeur": 2.5,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(a), p. 124, vue de côté : saillie du centrage"
+  },
+  "P_t": {
+   "valeur": 46,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(a), p. 124 : « 2-φ4.5 ON φ46 D.B.C. »"
+  },
+  "a_t": {
+   "valeur": 45,
+   "unite": "deg",
+   "source": "F1",
+   "ou": "fig. 3(a), p. 124, vue de face : trous à 45°"
+  },
+  "d_t": {
+   "valeur": 4.5,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(a), p. 124 : trous φ4,5 de la bride (vis M4)"
+  },
+  "D_col": {
+   "valeur": 20,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(a), p. 124 : collet φ20 devant le centrage"
+  },
+  "x_g": {
+   "valeur": -53,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : bord gauche (côté vis) à 212 px de l’axe du moteur"
+  },
+  "x_d": {
+   "valeur": 34,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : bord droit du corps de la plaque à 135 px"
+  },
+  "x_o": {
+   "valeur": 53,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : bout de l’oreille à 213 px"
+  },
+  "y_h": {
+   "valeur": 23,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : bord haut à 92 px"
+  },
+  "y_b": {
+   "valeur": -24.5,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : bord bas à 98 px"
+  },
+  "y_oh": {
+   "valeur": 19.5,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : oreille, bord haut à 79 px"
+  },
+  "y_ob": {
+   "valeur": -19,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : oreille, bord bas à 76 px"
+  },
+  "ch_pl": {
+   "valeur": 2.5,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : pans coupés des coins (10 px)"
+  },
+  "M_v": {
+   "valeur": 5,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : têtes de 34 px, soit φ8,5 : celles des vis CHC M5 (ISO 4762, dk = 8,5)"
+  },
+  "x_A": {
+   "valeur": -43.75,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : vis A (cerclée), en haut à gauche : (−175, +72) px"
+  },
+  "y_A": {
+   "valeur": 18,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : vis A"
+  },
+  "x_B": {
+   "valeur": -43.75,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : vis B, en bas à gauche : (−175, −40) px"
+  },
+  "y_B": {
+   "valeur": -10,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : vis B"
+  },
+  "x_C": {
+   "valeur": 27.75,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : vis C, à droite du moteur : (111, +67) px"
+  },
+  "y_C": {
+   "valeur": 16.75,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : vis C"
+  },
+  "x_D": {
+   "valeur": 27.75,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : vis D : (111, −68) px"
+  },
+  "y_D": {
+   "valeur": -17,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : vis D"
+  },
+  "x_E": {
+   "valeur": 43.75,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : vis E (cerclée), dans l’oreille : (175, +49) px"
+  },
+  "y_E": {
+   "valeur": 12.25,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : vis E"
+  },
+  "y_F": {
+   "valeur": -12.5,
+   "unite": "mm",
+   "deduite": "mesurée sur la fig. 3 (b) de B-84024EN, p. s-4 (vue de dessus non cotée), à l’échelle de la largeur du bras J2 (125 mm, fig. 3.2 (a), p. 26 ; 500 px pour 125 mm, soit 4 px/mm ; axe du moteur au centre du carré hachuré) : vis F (cerclée), dans l’oreille : (175, −50) px"
+  },
+  "e_pl": {
+   "valeur": 6,
+   "unite": "mm",
+   "deduite": "épaisseur de la plaque (non publiée) : 1,2 d de filet pour les vis M4 du moteur, plaque en aluminium"
+  },
+  "c_fente": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "course de réglage de la tension de chaque côté (non publiée) : les vis A, E, F passent dans des lumières allongées le long du bras, sens où la plaque glisse (« J3 unit », p. s-3 et s-4)"
+  },
+  "d_pass": {
+   "valeur": 5.5,
+   "unite": "mm",
+   "deduite": "passage des vis M5 (ISO 273, série moyenne)"
+  },
+  "jeu_c": {
+   "valeur": 0.05,
+   "unite": "mm",
+   "deduite": "alésage de centrage du moteur : φ30 H7, rendu avec un jeu de 0,05"
+  },
+  "L_v": {
+   "valeur": 16,
+   "unite": "mm",
+   "deduite": "longueur des vis M5 : la plaque (6) et 10 de filet dans le bras (non publiée)"
+  },
+  "dk": {
+   "valeur": 8.5,
+   "unite": "mm",
+   "deduite": "tête des vis CHC M5 (ISO 4762 : dk 8,5, k 5, s 4)"
+  },
+  "k_v": {
+   "valeur": 5,
+   "unite": "mm",
+   "deduite": "hauteur de tête des vis CHC M5 (ISO 4762)"
+  },
+  "s_v": {
+   "valeur": 4,
+   "unite": "mm",
+   "deduite": "six pans creux des vis CHC M5 (ISO 4762)"
+  },
+  "t_s": {
+   "valeur": 2.5,
+   "unite": "mm",
+   "deduite": "profondeur du six pans creux (ISO 4762, t min 2,5)"
+  },
+  "M_t": {
+   "valeur": 4,
+   "unite": "mm",
+   "deduite": "vis du moteur : M4, celles qui passent dans les trous φ4,5 de la bride (fig. 3(a) de B-65302EN), taraudées dans la plaque"
+  },
+  "ch_v": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "chanfreins des vis CHC (ISO 4762 : arêtes cassées, non cotées)"
+  },
+  "rho_alu": {
+   "valeur": 2.7,
+   "unite": "g/cm³",
+   "deduite": "masse volumique de l’aluminium"
+  },
+  "rho_acier": {
+   "valeur": 7.85,
+   "unite": "g/cm³",
+   "deduite": "masse volumique de l’acier"
+  }
+ },
+ "coherence": [
+  {
+   "titre": "Le carré du moteur tient dans la plaque",
+   "a": "c_b / 2",
+   "b": "min(y_h, -y_b, x_d)",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Les têtes des vis A, C, D ne recouvrent pas la bride □40 du moteur",
+   "a": "c_b / 2 + dk / 2",
+   "b": "min(abs(x_A), abs(x_C))",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Lumières dans l’oreille",
+   "a": "x_E + c_fente + d_pass / 2",
+   "b": "x_o",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Six vis comptées sur la figure",
+   "a": "n_vis",
+   "b": "2 * n_desserre",
+   "tol": 0
+  }
+ ],
+ "groupes": [
+  {
+   "nom": "plaque_j3",
+   "parent": null,
+   "role": "plaque du moteur J3 et ses vis : fixes"
+  }
+ ],
+ "pieces": [
+  {
+   "nom": "plaque",
+   "groupe": "plaque_j3",
+   "matiere": "alu",
+   "matiere_source": {
+    "deduite": "plaque en aluminium (matière non publiée ; la fig. 3 (b) la montre nue, comme les pièces usinées du bras)"
+   },
+   "role": "plaque du moteur J3 (« J3 unit ») : porte le moteur □{c_b} et coulisse sur {n_desserre} vis pour tendre la courroie",
+   "animation": "fixe",
+   "eclate": [
+    -0.6
+   ],
+   "fiche": "servo_bride",
+   "carter": false,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         [
+          "x_g + ch_pl",
+          "y_b"
+         ],
+         [
+          "x_d",
+          "y_b"
+         ],
+         [
+          "x_d",
+          "y_ob"
+         ],
+         [
+          "x_o - ch_pl",
+          "y_ob"
+         ],
+         [
+          "x_o",
+          "y_ob + ch_pl"
+         ],
+         [
+          "x_o",
+          "y_oh - ch_pl"
+         ],
+         [
+          "x_o - ch_pl",
+          "y_oh"
+         ],
+         [
+          "x_d",
+          "y_oh"
+         ],
+         [
+          "x_d",
+          "y_h"
+         ],
+         [
+          "x_g",
+          "y_h"
+         ],
+         [
+          "x_g",
+          "y_b + ch_pl"
+         ]
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "-e_pl"
+       },
+       {
+        "z": 0
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "cylindre": {
+        "r": "D_c / 2 + jeu_c",
+        "z": [
+         "-e_pl - 1",
+         1
+        ]
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "taraudage": {
+          "M": "M_t",
+          "z": [
+           "-e_pl",
+           0
+          ]
+         }
+        },
+        "nombre": 2,
+        "rayon": "P_t / 2",
+        "depart": "a_t",
+        "pas": 180,
+        "tourner": false
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "entoure": {
+           "cercles": [
+            [
+             "x_A - c_fente",
+             "y_A",
+             "d_pass / 2"
+            ],
+            [
+             "x_A + c_fente",
+             "y_A",
+             "d_pass / 2"
+            ]
+           ]
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "-e_pl - 1"
+         },
+         {
+          "z": 1
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "entoure": {
+           "cercles": [
+            [
+             "x_E - c_fente",
+             "y_E",
+             "d_pass / 2"
+            ],
+            [
+             "x_E + c_fente",
+             "y_E",
+             "d_pass / 2"
+            ]
+           ]
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "-e_pl - 1"
+         },
+         {
+          "z": 1
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "entoure": {
+           "cercles": [
+            [
+             "x_E - c_fente",
+             "y_F",
+             "d_pass / 2"
+            ],
+            [
+             "x_E + c_fente",
+             "y_F",
+             "d_pass / 2"
+            ]
+           ]
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "-e_pl - 1"
+         },
+         {
+          "z": 1
+         }
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_pass",
+        "z": [
+         "-e_pl",
+         0
+        ],
+        "centre": [
+         "x_B",
+         "y_B"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_pass",
+        "z": [
+         "-e_pl",
+         0
+        ],
+        "centre": [
+         "x_C",
+         "y_C"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_pass",
+        "z": [
+         "-e_pl",
+         0
+        ],
+        "centre": [
+         "x_D",
+         "y_D"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "vis_reglage",
+   "groupe": "plaque_j3",
+   "matiere": "acier_phosphate",
+   "matiere_source": {
+    "deduite": "vis CHC en acier noirci (ISO 4762, classe 12.9 : finition non publiée)"
+   },
+   "role": "{n_desserre} vis CHC M5 dans des lumières : à desserrer pour libérer ou tendre la courroie (fig. 3 (b))",
+   "animation": "fixe",
+   "eclate": [
+    0,
+    1.0
+   ],
+   "fiche": "servo_vis_tirant",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "-e_pl - L_v + 2"
+           ],
+           [
+            "M_v / 2",
+            "-e_pl - L_v + 2",
+            {
+             "chanfrein": "ch_v"
+            }
+           ],
+           [
+            "M_v / 2",
+            0
+           ],
+           [
+            "dk / 2",
+            0,
+            {
+             "chanfrein": "ch_v"
+            }
+           ],
+           [
+            "dk / 2",
+            "k_v",
+            {
+             "chanfrein": "ch_v"
+            }
+           ],
+           [
+            0,
+            "k_v"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "x_A",
+         "y_A",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "-e_pl - L_v + 2"
+           ],
+           [
+            "M_v / 2",
+            "-e_pl - L_v + 2",
+            {
+             "chanfrein": "ch_v"
+            }
+           ],
+           [
+            "M_v / 2",
+            0
+           ],
+           [
+            "dk / 2",
+            0,
+            {
+             "chanfrein": "ch_v"
+            }
+           ],
+           [
+            "dk / 2",
+            "k_v",
+            {
+             "chanfrein": "ch_v"
+            }
+           ],
+           [
+            0,
+            "k_v"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "x_E",
+         "y_E",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "-e_pl - L_v + 2"
+           ],
+           [
+            "M_v / 2",
+            "-e_pl - L_v + 2",
+            {
+             "chanfrein": "ch_v"
+            }
+           ],
+           [
+            "M_v / 2",
+            0
+           ],
+           [
+            "dk / 2",
+            0,
+            {
+             "chanfrein": "ch_v"
+            }
+           ],
+           [
+            "dk / 2",
+            "k_v",
+            {
+             "chanfrein": "ch_v"
+            }
+           ],
+           [
+            0,
+            "k_v"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "x_E",
+         "y_F",
+         0
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "transformer": {
+        "forme": {
+         "hexagone": {
+          "s": "s_v",
+          "z": [
+           "k_v - t_s",
+           "k_v + 1"
+          ]
+         }
+        },
+        "translation": [
+         "x_A",
+         "y_A",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "hexagone": {
+          "s": "s_v",
+          "z": [
+           "k_v - t_s",
+           "k_v + 1"
+          ]
+         }
+        },
+        "translation": [
+         "x_E",
+         "y_E",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "hexagone": {
+          "s": "s_v",
+          "z": [
+           "k_v - t_s",
+           "k_v + 1"
+          ]
+         }
+        },
+        "translation": [
+         "x_E",
+         "y_F",
+         0
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "vis_fixes",
+   "groupe": "plaque_j3",
+   "matiere": "acier_phosphate",
+   "matiere_source": {
+    "deduite": "vis CHC en acier noirci (ISO 4762, classe 12.9 : finition non publiée)"
+   },
+   "role": "trois autres vis CHC M5 de la plaque, qu’on ne desserre pas pour la tension (rôle non publié)",
+   "animation": "fixe",
+   "eclate": [
+    0,
+    1.0
+   ],
+   "fiche": "servo_vis_tirant",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "-e_pl - L_v + 2"
+           ],
+           [
+            "M_v / 2",
+            "-e_pl - L_v + 2",
+            {
+             "chanfrein": "ch_v"
+            }
+           ],
+           [
+            "M_v / 2",
+            0
+           ],
+           [
+            "dk / 2",
+            0,
+            {
+             "chanfrein": "ch_v"
+            }
+           ],
+           [
+            "dk / 2",
+            "k_v",
+            {
+             "chanfrein": "ch_v"
+            }
+           ],
+           [
+            0,
+            "k_v"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "x_B",
+         "y_B",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "-e_pl - L_v + 2"
+           ],
+           [
+            "M_v / 2",
+            "-e_pl - L_v + 2",
+            {
+             "chanfrein": "ch_v"
+            }
+           ],
+           [
+            "M_v / 2",
+            0
+           ],
+           [
+            "dk / 2",
+            0,
+            {
+             "chanfrein": "ch_v"
+            }
+           ],
+           [
+            "dk / 2",
+            "k_v",
+            {
+             "chanfrein": "ch_v"
+            }
+           ],
+           [
+            0,
+            "k_v"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "x_C",
+         "y_C",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "-e_pl - L_v + 2"
+           ],
+           [
+            "M_v / 2",
+            "-e_pl - L_v + 2",
+            {
+             "chanfrein": "ch_v"
+            }
+           ],
+           [
+            "M_v / 2",
+            0
+           ],
+           [
+            "dk / 2",
+            0,
+            {
+             "chanfrein": "ch_v"
+            }
+           ],
+           [
+            "dk / 2",
+            "k_v",
+            {
+             "chanfrein": "ch_v"
+            }
+           ],
+           [
+            0,
+            "k_v"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "x_D",
+         "y_D",
+         0
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "transformer": {
+        "forme": {
+         "hexagone": {
+          "s": "s_v",
+          "z": [
+           "k_v - t_s",
+           "k_v + 1"
+          ]
+         }
+        },
+        "translation": [
+         "x_B",
+         "y_B",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "hexagone": {
+          "s": "s_v",
+          "z": [
+           "k_v - t_s",
+           "k_v + 1"
+          ]
+         }
+        },
+        "translation": [
+         "x_C",
+         "y_C",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "hexagone": {
+          "s": "s_v",
+          "z": [
+           "k_v - t_s",
+           "k_v + 1"
+          ]
+         }
+        },
+        "translation": [
+         "x_D",
+         "y_D",
+         0
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "rapports": {},
+ "integration": {
+  "titre": "plaque du moteur J3",
+  "titre_de": "la plaque du moteur J3",
+  "u": 8,
+  "ao": 6,
+  "lmin": 3,
+  "appui": 0
+ },
+ "fiches": {},
+ "sous_ensembles": [
+  {
+   "id": "plaque_j3",
+   "t": "Plaque du moteur J3",
+   "cat": "struct",
+   "pieces": [
+    "plaque",
+    "vis_reglage",
+    "vis_fixes"
+   ],
+   "r": "Le moteur J3 est vissé sur cette plaque. On desserre {n_desserre} vis, on fait glisser la plaque pour tendre la courroie, puis on resserre."
+  }
+ ],
+ "apercu": {
+  "facteur_eclate": 1.5
+ },
+ "controle": {
+  "tolerance": 0.05,
+  "boite": {
+   "x_min": "x_g",
+   "x_max": "x_o",
+   "y_min": "y_b",
+   "y_max": "y_h",
+   "z_min": "-e_pl - L_v + 2",
+   "z_max": "k_v"
+  },
+  "mesures": [
+   {
+    "piece": "vis_reglage",
+    "composantes": "n_desserre"
+   },
+   {
+    "piece": "vis_fixes",
+    "composantes": "n_vis - n_desserre"
+   },
+   {
+    "piece": "plaque",
+    "z_min": "-e_pl",
+    "z_max": 0
+   }
+  ]
+ },
+ "budget": {
+  "corde": 0.02,
+  "triangles": 30000,
+  "piece": 15000
+ }
+}
