@@ -272,7 +272,7 @@ const msCount = R => MS[R.id].i + (MS[R.id].done ? 1 : 0);
 function progUI() {
   let n = 0, t = 0;
   ROBOTS.forEach(o => { const c = wkCount(o), l = WORKS[o.id].length, el = $('prog-' + o.id), b = $('bar-' + o.id); n += c; t += l; if (el) el.textContent = `${c}/${l}`; if (b) b.style.width = (l ? c / l * 100 : 0) + '%'; });
-  const a = $('prog-all'); if (a) a.textContent = `${n} sur ${t} ateliers`;
+  const a = $('prog-all'); if (a) a.textContent = `${n}/${t}`;
 }
 // Les trois temps d'une leçon : pronostic (ou calcul), essai, idée à retenir. On n'affiche que l'étape en cours.
 function msStepNow(m, st) { if (st.done) return 'À retenir'; if (m.ask && st.pick === null) return 'Pronostic'; if (m.num && !st.numOk) return 'Calcul'; return 'Essai'; }

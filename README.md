@@ -67,7 +67,8 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
 - **Un rendu soigné et sobre.** Éclairage par image d'un vrai entrepôt, matières PBR photographiées, traque des surfaces
   confondues par un détecteur automatique, 1 à 4 ms par image, 30 images/s au repos pour épargner le portable.
 - **Une interface pensée pour la classe.** Thème clair et sombre, mode projection pour le vidéoprojecteur, vue opérateur
-  derrière la barrière, visite guidée au premier lancement.
+  derrière la barrière, guide en quatre étapes au premier lancement, essais en un clic (singularité, butée, hors de portée,
+  MoveJ contre MoveL) et jauge de singularité en direct.
 
 ## Démarrer
 

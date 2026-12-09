@@ -1,0 +1,67 @@
+// Au repos, 30 images/s au lieu de 60 : la carte graphique (et les ventilateurs d'un portable) soufflent. « Au repos » = aucune action depuis 2 s,
+// aucune trajectoire, aucun mouvement lissé ni course de pince (T.busy), aucun labo, et ni le robot ni la caméra n'ont bougé. Les animations d'ambiance sont réglées sur l'horloge : même vitesse.
+const REPOS = { t: 0, sig: '' };
+['pointerdown', 'pointermove', 'wheel', 'keydown', 'input', 'click'].forEach(ev => window.addEventListener(ev, () => { REPOS.t = performance.now(); }, { capture: true, passive: true }));
+function auRepos(now) {
+  const I = INSP.on, c = I ? INSP.camera : T.camera;
+  const occupe = I ? PHYS.on || INSP.anim || INSP.an || INSP.exTo || INSP.peelTo || INSP.cam : playing || T.busy || (T.cam && T.cam.on) || T.op || (!T.qDone && T.quality === 'auto');
+  let sig = I ? 'i' : cur.id + cur.q.map(v => v.toFixed(3));
+  if (I && INSP.qc) sig += INSP.qc.map(v => v.toFixed(3));
+  if (c) sig += c.position.x.toFixed(1) + ',' + c.position.y.toFixed(1) + ',' + c.position.z.toFixed(1) + ',' + c.quaternion.x.toFixed(4) + ',' + c.quaternion.w.toFixed(4) + ',' + c.fov.toFixed(1);
+  if (occupe || sig !== REPOS.sig) { REPOS.sig = sig; REPOS.t = now; }
+  return now - REPOS.t > 2000;
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (now - (T.fcap || 0) < (auRepos(now) ? 29 : 12)) return; T.fcap = now;
+  if (INSP.on) { inspFrame(now); return; }                // inspecteur ouvert : l'atelier est en pause dessous
+  if (playing) stepPlay(now);
+  if (now - (T.lastRec || 0) > 33) {
+    T.lastRec = now; const R = cur, pr = R.rec[R.rec.length - 1], q = R.q.slice();
+    R.rec.push({ t: now, q, qd: pr && now > pr.t ? q.map((v, i) => (v - pr.q[i]) * 1000 / (now - pr.t)) : q.map(() => 0), x: fkSafe(R, R.q).op.slice() });
+    while (R.rec.length && now - R.rec[0].t > 10200) R.rec.shift();
+    if (curvesOpen && chartMode === 'live') drawCharts();
+  }
+  if (!T.ok) return;
+  const raw = now - (T.last || now);
+  T.dt = Math.min(100, raw); T.last = now;
+  stepMotion(Math.min(50, raw) / 1000);                    // pilotage en vitesse, mouvement interne
+  padStep(Math.min(50, raw) / 1000);                       // télécommande : pavé, clavier, manette
+  bdTick(now);                                             // cartes du bandeau : mouvements enchaînés (essais, MoveJ puis MoveL)
+  // Mesure de fluidité, une seule fois : 90 images après 2 s. Sous 25 images/s, on allège le rendu.
+  // Uniquement en mode Auto : un choix explicite de qualité désactive ce repli.
+  if (!T.qDone && T.quality === 'auto' && now > 2000 && raw > 0 && raw < 250) { T.qSum = (T.qSum || 0) + raw; T.qN = (T.qN || 0) + 1; if (T.qN >= 90) { T.qDone = true; if (T.qSum / T.qN > 40) { T.lowQ = true; applyQuality(); } } }
+  if (T.dbgQ) dbgQuality(now, raw);
+  if (T.op) opStep(now); else { if (T.cam.on) stepView(now); T.controls.update(); }
+  if (T.fovTo !== undefined && Math.abs(T.camera.fov - T.fovTo) > 0.02) { T.camera.fov += (T.fovTo - T.camera.fov) * (CALM.matches ? 1 : Math.min(1, T.dt / 90)); T.camera.updateProjectionMatrix(); }
+  syncScene(); gizmoSync(); T.renderer.render(T.scene, T.camera); placeLabels();
+}
+init3D();
+if (T.ok) applyQuality(); else $("quality").disabled = true;   // sans WebGL le choix est sans effet . Synchronise le <select> (et le libellé « Auto (allégé) »)
+{ let start = 'r2'; const h = location.hash.slice(1); if (byId[h]) start = h; else { try { const s = localStorage.getItem('atelier2-tab'); if (byId[s]) start = s; } catch (e) {} } selectRobot(start); }
+if (new URLSearchParams(location.search).has('debug')) debugTCP();
+if (new URLSearchParams(location.search).has('test')) selfTest();
+{ const p = new URLSearchParams(location.search); if (p.has('inspecter')) inspOpen(byId[p.get('inspecter')] || cur); }     // ?inspecter=r6 : ouvre l'inspecteur
+{ const b = $('inspbtn'); if (b) b.addEventListener('click', () => inspOpen(cur)); }
+// Guide en quatre étapes à la première ouverture (13_ecran.js) ; « Passer » ou la dernière étape le ferme pour de bon (mémorisé dans le navigateur)
+{ let seen = false; try { seen = !!localStorage.getItem('atelier2-guide') || !!localStorage.getItem('atelier2-tour'); } catch (e) {} if (!seen) guideStart(); }
+// Mode Projection (gardé au rechargement) et mise en page : hauteur du bandeau (--bandm), largeur de la colonne de droite (la caméra se décale d'autant),
+// rectangles des pastilles posées sur la scène (T.covers : les étiquettes 3D dont l'ancre est dessous ne s'affichent pas)
+(() => {
+  let C = {}; try { C = JSON.parse(localStorage.getItem('atelier2-cards') || '{}') || {}; } catch (e) {}
+  const save = () => { try { localStorage.setItem('atelier2-cards', JSON.stringify(C)); } catch (e) {} };
+  const apply = () => { document.body.classList.toggle('proj', !!C.proj); $('projbtn').setAttribute('aria-pressed', !!C.proj); if (window.layoutSync) layoutSync(); };
+  $('projbtn').addEventListener('click', () => { C.proj = !C.proj; apply(); save(); updateLabels(cur); });
+  const stage = $('stage'), band = $('band'), scol = $('scol');
+  const hs = () => {
+    document.body.style.setProperty('--bandm', band.offsetHeight + 'px');
+    const offR = scol.offsetWidth && panel.hidden ? scol.offsetWidth + 14 : 0;
+    if (T.offR !== offR) { T.offR = offR; resize3D(); }
+    const sb = stage.getBoundingClientRect();
+    T.covers = [stage.querySelector('.views'), $('guide'), $('sleg'), $('hud'), $('pad'), $('side'), drawer, panel, ...scol.children].filter(e => e && !e.hidden && e.offsetWidth).map(e => { const b = e.getBoundingClientRect(); return [b.left - sb.left, b.top - sb.top, b.right - sb.left, b.bottom - sb.top]; });
+  };
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { hs(); resize3D(); }); [stage, band, scol, $('pad'), $('hud'), $('side'), drawer, panel, $('guide')].forEach(e => ro.observe(e)); }
+  window.addEventListener('resize', hs); window.layoutSync = hs;
+  apply(); hs();
+})();
+requestAnimationFrame(frame);

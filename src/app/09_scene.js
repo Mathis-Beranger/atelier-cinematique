@@ -1451,7 +1451,8 @@ function resize3D() {
   T.qs.pixelRatio = qualityNow().pixelRatio;   // « ultra » dépend de la largeur de la scène
   if (T.renderer.getPixelRatio() !== pxRatio()) T.renderer.setPixelRatio(pxRatio());
   T.renderer.setSize(w, h, false); T.camera.aspect = w / h;
-  T.camera.clearViewOffset();   // la scène a sa propre zone, rien ne la recouvre : le robot reste centré
+  const d = Math.round((T.offR || 0) / 2);      // colonne de droite (essais) posée sur la scène : le robot se centre dans ce qui reste
+  if (d > 0 && w > 4 * d) T.camera.setViewOffset(w + 2 * d, h, 2 * d, 0, w, h); else T.camera.clearViewOffset();
   T.camera.updateProjectionMatrix(); T.w = w; T.h = h;
 }
 function rebuildTraces(R) {
@@ -2511,7 +2512,7 @@ function syncScene() {
   if (planar) {
     const a = R.qv[0] * DEG, b = (R.qv[0] + R.qv[1]) * DEG, ex = R.L1 * Math.cos(a), ey = R.L1 * Math.sin(a);
     if (terms) [[0, 0, ex, 0], [ex, 0, tip[0], 0], [0, 0, 0, ey], [0, ey, 0, tip[1]]].forEach(([x0, y0, x1, y1], i) => { const m = T.cz[i]; m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 3 + (i % 2)); m.scale.set(Math.max(Math.abs(x1 - x0), 9), Math.max(Math.abs(y1 - y0), 9), 2); });
-    T.ell.visible = calcOpen && level === 'sup';
+    T.ell.visible = ellOn || (calcOpen && level === 'sup');
     if (T.ell.visible) {
       const { L1, L2 } = R, J = [[-L1 * Math.sin(a) - L2 * Math.sin(b), -L2 * Math.sin(b)], [L1 * Math.cos(a) + L2 * Math.cos(b), L2 * Math.cos(b)]];
       const M00 = J[0][0] ** 2 + J[0][1] ** 2, M01 = J[0][0] * J[1][0] + J[0][1] * J[1][1], M11 = J[1][0] ** 2 + J[1][1] ** 2, tr = M00 + M11, disc = Math.sqrt(Math.max(0, tr * tr / 4 - (M00 * M11 - M01 * M01)));

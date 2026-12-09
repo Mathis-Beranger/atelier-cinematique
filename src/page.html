@@ -29,6 +29,7 @@
 <!-- @inclure styles/10_etiquettes_telecommande.css -->
 
 <!-- @inclure styles/11_mise_en_page.css -->
+<!-- @inclure styles/12_ecran.css -->
 /* INSPECTEUR (début) */
 <!-- @inclure inspecteur/insp.css -->
 /* INSPECTEUR (fin) */
@@ -45,45 +46,71 @@
     <button type="button" role="tab" data-robot="delta" aria-selected="false" title="Delta · 3 bras · robot parallèle"><b>Delta</b><small id="prog-delta"></small><i><u id="bar-delta"></u></i></button>
   </nav>
   <div class="tools">
-    <div class="views seg" role="group" aria-label="Vues prédéfinies (touches 1 à 5)">
-        <button type="button" data-view="face" title="Vue de face (touche 1)">Face</button><button type="button" data-view="cote" title="Vue de côté (touche 2)">Côté</button><button type="button" data-view="dessus" title="Vue de dessus (touche 3)">Dessus</button><button type="button" data-view="iso" title="Vue en perspective (touche 4)">Iso</button><button type="button" data-view="operateur" id="opbtn" aria-pressed="false" title="Vue de l’opérateur : debout au pupitre, derrière la barrière (touche 5)">Opérateur</button><i class="sep" aria-hidden="true"></i><button type="button" id="recenter">Recentrer</button>
-      </div>
-    <details class="settings" id="dispmenu"><summary class="ghostbtn">Affichage</summary><div class="settings-pop card disp-pop scene-tools" role="group" aria-label="Façons de regarder le robot">
-        <button type="button" id="skbtn" aria-pressed="false" title="Squelette, axes des moteurs et cotes de l’outil">Schéma</button><button type="button" id="ecbtn" aria-pressed="false" title="Carters transparents : on voit le moteur et le réducteur de chaque axe">Écorché</button><button type="button" id="wsbtn" aria-pressed="false" title="Tout ce que l’outil peut atteindre">Espace de travail</button><button type="button" id="lblbtn" title="Étiquettes sur la scène : essentielles (angles en bref, repères, points de trajectoire), toutes, ou aucune. Les valeurs restent dans le cadran en bas à gauche.">Étiquettes : essentielles</button>
-      </div></details>
+    <button type="button" class="ghostbtn" id="wkbtn" aria-expanded="false" aria-controls="side" title="Les trois postes industriels du robot affiché : des pièces, un outil, un objectif">Ateliers <span class="num" id="prog-all"></span></button>
     <button type="button" class="ghostbtn inspbtn" id="inspbtn" title="Vue éclatée, pelure et coupe du robot affiché : toutes ses pièces, chacune avec sa fiche">Ouvrir le robot</button>
-    <button type="button" class="ghostbtn" id="projbtn" aria-pressed="false" title="Replie tous les panneaux et grossit les valeurs, pour le vidéoprojecteur ou le tableau">Projection</button>
-    <button type="button" class="ghostbtn" id="keepbtn">À retenir</button>
-    <details class="settings" id="settings"><summary class="ghostbtn">Réglages</summary>
-      <div class="settings-pop card">
-        <label class="set-row"><span>Qualité du rendu</span><select id="quality" title="Qualité du rendu 3D : Auto s’adapte à ta machine, Ultra 4K vise 3840 pixels de large quand la machine le permet">
+    <details class="settings" id="settings"><summary class="ghostbtn">Plus <span aria-hidden="true">▾</span></summary>
+      <div class="settings-pop card plus-pop" role="group" aria-label="Affichage, outils et réglages">
+        <div class="mg-g"><span class="mi-h">Affichage</span>
+          <button type="button" class="mi" data-act="ws" title="Tout ce que l’outil peut atteindre">Espace de travail<i class="ck"></i></button>
+          <button type="button" class="mi" data-act="ell" title="Les vitesses que l’outil peut prendre quand chaque moteur tourne au plus à 1 rad/s : ellipse de J·Jᵀ">Ellipse de vitesse<i class="ck"></i></button>
+          <button type="button" class="mi" id="skbtn" aria-pressed="false" title="Squelette, axes des moteurs et cotes de l’outil">Schéma<i class="ck"></i></button>
+          <button type="button" class="mi" id="ecbtn" aria-pressed="false" title="Carters transparents : on voit le moteur et le réducteur de chaque axe">Écorché<i class="ck"></i></button>
+          <button type="button" class="mi" id="lblbtn" title="Étiquettes sur la scène : essentielles (angles en bref, repères, points de trajectoire), toutes, ou aucune">Étiquettes : essentielles</button>
+          <button type="button" class="mi" id="projbtn" aria-pressed="false" title="Cache le guide et grossit les valeurs, pour le vidéoprojecteur ou le tableau">Projection<i class="ck"></i></button>
+          <button type="button" class="mi" data-view="operateur" id="opbtn" aria-pressed="false" title="Vue de l’opérateur : debout au pupitre, derrière la barrière (touche 5)">Vue de l’opérateur<i class="ck"></i></button>
+        </div>
+        <div class="mg-g"><span class="mi-h">Outils</span>
+          <button type="button" class="mi" data-act="panel" title="Le pupitre complet : le calcul en direct, les courbes, la loi de vitesse, le pilotage en vitesse, les dimensions du robot">Pupitre complet<i class="ck"></i></button>
+          <button type="button" class="mi" data-act="pad" title="Pavé de commande, repères base, outil et utilisateur, poignées 3D, manette">Télécommande avancée<i class="ck"></i></button>
+          <button type="button" class="mi" id="keepbtn">À retenir</button>
+          <button type="button" class="mi" data-act="guide">Revoir le guide</button>
+          <button type="button" class="mi" data-act="reset" title="Posture de départ, points A et B d’origine, traces effacées">Réinitialiser le robot</button>
+        </div>
+        <div class="mg-g"><span class="mi-h">Réglages</span>
+          <button type="button" class="mi" id="themebtn" aria-pressed="false" title="Basculer entre le mode clair et le mode sombre">Mode sombre<i class="ck"></i></button>
+          <label class="set-row"><span>Qualité du rendu</span><select id="quality" title="Qualité du rendu 3D : Auto s’adapte à ta machine, Ultra 4K vise 3840 pixels de large quand la machine le permet">
           <option value="auto">Auto</option><option value="basse">Basse</option><option value="moyenne">Moyenne</option><option value="haute">Haute</option><option value="ultra">Ultra 4K</option></select></label>
-        <div class="set-row"><span>Décor</span><button type="button" class="chip" id="decorbtn" aria-pressed="true" title="Usine réelle : lumière, reflets et fond photographiés dans un vrai entrepôt. Studio clair : la halle dessinée, fond uni">Usine réelle</button></div>
+          <div class="set-row"><span>Décor</span><button type="button" class="chip" id="decorbtn" aria-pressed="true" title="Usine réelle : lumière, reflets et fond photographiés dans un vrai entrepôt. Studio clair : la halle dessinée, fond uni">Usine réelle</button></div>
+          <details class="mi-cred"><summary>Crédits</summary>
         <p class="set-credit">Décor : photo, lumière et matières <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> et <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a> (CC0) ; chariot élévateur, rack, palette et transpalette : OpenRobotics, <a href="https://app.gazebosim.org/OpenRobotics" target="_blank" rel="noopener">Gazebo Fuel</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>).</p>
         <p class="set-credit">Robots : FANUC LR Mate 200iD (maillages <a href="https://github.com/ros-industrial/fanuc" target="_blank" rel="noopener">ROS-Industrial</a>, Apache 2.0) et SR-3iA (catalogue botrail, CC0), étirés aux cotes de l’atelier ; organes internes modélisés pour l’atelier. <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> r128 (MIT) ; polices Inter, STIX Two et Atkinson Hyperlegible (OFL). Les marques citées appartiennent à leurs propriétaires.</p>
         <p class="set-credit">Conçu et développé par Mathis Beranger. Code sous licence MIT.</p>
-        <div class="set-row"><span>Thème</span><button type="button" class="chip" id="themebtn" aria-pressed="false" title="Basculer entre le mode clair et le mode sombre">Mode sombre</button></div>
+          </details>
+        </div>
       </div>
     </details>
   </div>
 </header>
 
-<aside class="side card" id="side" aria-label="Ateliers industriels">
-  <div class="side-h"><span>Ateliers industriels</span><span id="prog-all"></span><button type="button" class="cmin" data-cmin="side" aria-label="Replier ou déplier la carte de l’atelier" title="Replier ou déplier">–</button></div>
-  
-  <section class="lesson" id="mission" aria-label="Atelier"></section>
-</aside>
-
 <div class="center">
   <div id="stage"><div id="labels"></div><div class="dbg" id="dbg" hidden></div>
-    <div id="alerts" aria-live="polite"></div><div class="hud card" id="hud" aria-label="Valeurs en direct : angles des axes et pose de l’outil"></div><section class="pad card" id="pad" aria-label="Télécommande du robot"></section>
+    <div class="views seg" role="group" aria-label="Vues prédéfinies (touches 1 à 5)"><button type="button" data-view="face" title="Vue de face (touche 1)">Face</button><button type="button" data-view="cote" title="Vue de côté (touche 2)">Côté</button><button type="button" data-view="dessus" title="Vue de dessus (touche 3)">Dessus</button><button type="button" data-view="iso" title="Vue en perspective (touche 4)">Iso</button><i class="sep" aria-hidden="true"></i><button type="button" id="recenter">Recentrer</button></div>
+    <div class="guide" id="guide" role="status" aria-live="polite" hidden></div>
+    <div class="scol" id="scol" aria-label="Affichage et essais">
+      <div class="scol-t"><button type="button" id="wsbtn" aria-pressed="false" title="Tout ce que l’outil peut atteindre">Espace de travail</button><button type="button" id="ellbtn" aria-pressed="false" title="Les vitesses que l’outil peut prendre quand chaque moteur tourne au plus à 1 rad/s : ellipse de J·Jᵀ">Ellipse de vitesse</button></div>
+      <div class="sgauge" id="sgauge" aria-live="polite"></div>
+      <div class="ess-h">Essais en un clic</div>
+      <div class="essais" id="essais" role="group" aria-label="Essais en un clic"></div>
+    </div>
+    <div id="alerts" aria-live="polite"></div>
+    <div class="sleg" id="sleg"><span><i class="o"></i>glisse l’outil</span><span><i class="q"></i><b id="sleg-q">moteurs</b></span><span><i class="ab"></i>A et B se déplacent aussi</span><button type="button" class="link" id="trclear">Effacer la trace</button></div>
+    <div class="hud card" id="hud" aria-label="Valeurs en direct : angles des axes et pose de l’outil"></div><section class="pad card" id="pad" aria-label="Télécommande du robot"></section>
     <div class="ophint" id="ophint" hidden><b>Vue opérateur</b> · glisse pour tourner la tête, molette ou pincement pour zoomer · bouton rouge du pupitre : arrêt d’urgence · Échap pour revenir</div>
     <div class="wsleg card" id="wsleg" aria-live="polite" hidden></div>
   </div>
-  <section class="drawer card" id="drawer" aria-label="Trajectoire et programme"></section>
 </div>
 
-<aside class="panel card" id="panel" aria-label="Pupitre de commande"></aside>
+<section class="band" id="band" aria-label="Commandes du robot">
+  <section class="bcard q" id="bc-q" aria-label="Les moteurs"></section>
+  <section class="bcard x" id="bc-x" aria-label="L’outil"></section>
+  <section class="bcard tr" id="bc-tr" aria-label="Trajectoire A vers B"></section>
+</section>
+
+<aside class="side card" id="side" aria-label="Ateliers industriels" hidden>
+  <section class="lesson" id="mission" aria-label="Atelier"></section>
+</aside>
+<section class="drawer card" id="drawer" aria-label="Programme du poste" hidden></section>
+<aside class="panel card" id="panel" aria-label="Pupitre complet" hidden></aside>
 <dialog class="keep card" id="keep" aria-labelledby="keep-t">
   <div class="keep-h"><h2 id="keep-t">À retenir</h2><form method="dialog"><button class="ghostbtn" style="box-shadow:none;background:var(--track)">Fermer</button></form></div>
   <div class="keep-grid">
@@ -106,7 +133,6 @@
     <article><h4>Angles Rx, Ry, Rz <span class="tag">6 axes</span></h4><p>L’orientation de l’outil : trois rotations successives, Rz autour de Z, puis Ry autour de Y, puis Rx autour de X (angles d’Euler Z-Y-X).</p></article>
   </div>
 </dialog>
-<div class="tour card" id="tour" role="dialog" aria-label="Visite guidée" hidden></div>
 
 <script>/* three.js r128 (MIT), embarqué */
 <!-- @inclure vendor/three.r128.min.js -->
@@ -143,6 +169,7 @@
 
 <!-- @inclure app/11_navigation.js -->
 <!-- @inclure app/12_telecommande.js -->
+<!-- @inclure app/13_ecran.js -->
 // ===== POSTES (début) : postes et outils réalistes. Sources : src/postes/ =====
 <!-- @inclure postes/postes.js -->
 <!-- @inclure postes/stations.js -->
@@ -240,7 +267,7 @@
 
 <!-- @inclure inspecteur/extras.js -->
 // ===== INSPECTEUR (fin) =====
-<!-- @inclure app/13_demarrage.js -->
+<!-- @inclure app/14_demarrage.js -->
 </script>
 </body>
 </html>

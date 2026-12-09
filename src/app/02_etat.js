@@ -32,10 +32,11 @@ ROBOTS.forEach(R => {
   Object.defineProperty(R, 'B', { configurable: true, get() { return this.poses.length > 1 ? this.poses[segOf(this) + 1] : null; }, set: clr });
 });
 function syncPts(R, busy) {
-  const P = R.poses, s = segOf(R), bt = $('setP'), lb = `+ Poser ${posName(P.length)}`;
+  const P = R.poses, s = segOf(R), bt = $('setP'), lb = `+ Poser ${posName(P.length)}`, box = $('dwpts');
+  if (!bt || !box) return;                                         // écran à cartes : A et B sont dans la carte Trajectoire
   if (bt.textContent !== lb) bt.textContent = lb;
   const h = P.length ? `<span>Points</span>${P.map((p, i) => `${i ? `<i class="arr${P.length > 2 && i - 1 === s ? ' on' : ''}" aria-hidden="true">→</i>` : ''}<span class="pt"><button type="button" data-ptgo="${i}" title="Placer le robot sur ${p.name}">${p.name}</button><button type="button" data-ptdel="${i}" title="Supprimer ${p.name}" aria-label="Supprimer le point ${p.name}">×</button></span>`).join('')}` : '';
-  const box = $('dwpts'); if (box._h !== h) { box._h = h; box.innerHTML = h; }
+  if (box._h !== h) { box._h = h; box.innerHTML = h; }
   box.querySelectorAll('button').forEach(b => { b.disabled = busy; });
 }
 let cur = R2, playing = null, hot = null, hoverCfg = null, showWS = false, calcOpen = false, schema = false, ecorche = false, curvesOpen = false, qpOpen = false, chartMode = 'live', qpDrag = false;

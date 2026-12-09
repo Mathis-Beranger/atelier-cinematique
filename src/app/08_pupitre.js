@@ -2,7 +2,7 @@
 // 4 quater. Programme (pupitre) et ateliers industriels (carte de gauche)
 // =====================================================================
 // Un programme par contexte : le travail libre ('libre') et chaque atelier ont le leur. R.prgVer change à chaque modification (liste et repères 3D à refaire).
-let prgOpen = false;
+let prgOpen = false, prgShow = false;      // prgOpen : lignes du programme dépliées ; prgShow : programme affiché sur la scène
 const PRG_MAX = 80;
 ROBOTS.forEach(R => Object.assign(R, { progs: {}, ptN: {}, tab: 'wk', wk: null, wkState: {}, wkRan: null, gripMsg: null, gripFx: null, prgMsg: null, prgCur: -1, prgBad: -1, prgVer: 0, prgWhy: [], dip: null, dipD: 0.32, cmdT: 9, vide: 0, broche: 0, arc: 0, arcT: 0, hitT: 0, gripW: 0 }));
 R2.tool0 = R3.tool0 = 'pen'; SCARA.tool0 = R6.tool0 = 'grip'; DELTA.tool0 = null;
@@ -28,18 +28,13 @@ function prgCoords(R, p) {
 }
 const drawerHTML = R => {
   const t = actsOf(R);
-  return `<div class="dw-row"><b class="dw-t">Trajectoire</b>
-    <div class="dw-btns"><button type="button" class="btn" id="setP" title="Enregistre la pose actuelle comme point suivant. Autant de points que tu veux : MoveJ et MoveL les enchaînent dans l’ordre, avec arrêt à chacun.">+ Poser A</button><button type="button" class="btn q" id="runJ">▶ MoveJ</button><button type="button" class="btn x" id="runL">▶ MoveL</button>${R.cycle ? '<button type="button" class="btn x" id="runC">▶ Cycle 25-305-25</button>' : ''}<button type="button" class="link" id="clear">Effacer</button></div>
-    <div class="prof"><span>Profil</span><div class="seg mini" role="group" aria-label="Profil de vitesse, pour la trajectoire et le programme"><button type="button" data-prof="trap" title="Accélération, palier à Vmax, freinage">Trapèze</button><button type="button" data-prof="tri" title="Accélération puis freinage, sans palier">Triangle</button></div><button type="button" class="link" id="lawgo" title="Régler la vitesse et l’accélération, voir la charge des moteurs et les courbes x(t), v(t), a(t)">Vitesse</button></div></div>
-  <div class="dw-pts" id="dwpts" aria-label="Points posés"></div>
-  <p id="trajmsg" aria-live="polite"></p>
-  <div class="dw-row dw-prg"><b class="dw-t">Programme</b><span class="dw-sum" id="prgsum"></span><button type="button" class="btn x" id="prgrun">▶ Exécuter</button><button type="button" class="dw-tog" id="prgtog" aria-controls="prgbox" aria-expanded="${prgOpen}" title="Ouvrir ou fermer le programme">${prgOpen ? '▼' : '▲'}</button></div>
+  return `<div class="dw-row dw-prg"><b class="dw-t">Programme</b><span class="dw-sum" id="prgsum"></span><button type="button" class="btn x" id="prgrun">▶ Exécuter</button><button type="button" class="dw-tog" id="prgtog" aria-controls="prgbox" aria-expanded="${prgOpen}" title="Déplier ou replier les lignes du programme">${prgOpen ? '▼' : '▲'}</button><button type="button" class="cmin" id="prgx" aria-label="Fermer le programme" title="Fermer">×</button></div>
   <p id="prgmsg" aria-live="polite"></p>
   <div class="dw-body" id="prgbox">
     <div class="chrono" id="chrono" aria-label="Chronogramme du dernier cycle"></div>
     <ol class="prg" id="prglist" aria-label="Lignes du programme"></ol>
     <div class="prg-add" role="group" aria-label="Ajouter une ligne à la fin"><span>Ajouter</span><button type="button" class="btn q" data-add="J" title="Enregistre la pose actuelle comme un nouveau point, atteint par MoveJ">+ MoveJ</button><button type="button" class="btn x" data-add="L" title="Enregistre la pose actuelle comme un nouveau point, atteint par MoveL">+ MoveL</button>${t ? `<button type="button" class="btn" data-add="G">+ ${t.on}</button><button type="button" class="btn" data-add="O">+ ${t.off}</button>` : ''}<button type="button" class="link" id="prgclr">Tout effacer</button></div>
-    <p class="foldnote">Place le robot, puis « + MoveJ » ou « + MoveL » : la pose actuelle devient un nouveau point, ajouté à la fin. Le robot les enchaîne dans l’ordre, en s’arrêtant à chacun. MoveJ pour les grands déplacements dans le vide, MoveL pour approcher et quitter une pièce en ligne droite. ⤳ place le robot sur un point, ↻ le remplace par la pose actuelle. Le profil de vitesse est celui choisi plus haut, le même que pour la trajectoire A → B. Le chronogramme montre le dernier cycle : une case par ligne, large comme sa durée.</p>
+    <p class="foldnote">Place le robot, puis « + MoveJ » ou « + MoveL » : la pose actuelle devient un nouveau point, ajouté à la fin. Le robot les enchaîne dans l’ordre, en s’arrêtant à chacun. MoveJ pour les grands déplacements dans le vide, MoveL pour approcher et quitter une pièce en ligne droite. ⤳ place le robot sur un point, ↻ le remplace par la pose actuelle. Le profil de vitesse (Trapèze ou Triangle) se règle dans Plus › Pupitre complet › Vitesse, le même que pour la trajectoire A → B. Le chronogramme montre le dernier cycle : une case par ligne, large comme sa durée.</p>
   </div>`;
 };
 // Chronogramme du dernier cycle exécuté (calculé au lancement, oublié dès que le programme change)
@@ -188,7 +183,7 @@ function wkOpen(R, i) {
   let W = R.wkState[def.id]; const fresh = !W; if (fresh) W = R.wkState[def.id] = wkFresh(def);
   R.wk = W; R.grip = W.objs.some(o => o.held) ? 1 : 0; R.gripV = R.grip; R.wkRan = W.ran;
   if (fresh) { R.q = (def.q0 || R.q0).slice(); R.err = null; if (R.mode === 'op') { R.target = fkSafe(R, R.q).op.slice(); R.cfg = R.detectCfg(R.q); } }
-  prgOpen = true; R.prgVer++; wkScene(R); buildPanel(R); if (T.op) opEnter(); else if (def.view) goView(def.view);
+  prgOpen = true; prgShow = true; R.prgVer++; wkScene(R); buildPanel(R); if (T.op) opEnter(); else if (def.view) goView(def.view);
 }
 function wkClose(R) {
   if (!R.wk) return;
@@ -216,20 +211,23 @@ const wkCount = R => (WK_DONE[R.id] || []).filter(id => WORKS[R.id].some(d => d.
 const tabsHTML = R => '';
 const tabsHTML_old = R => `<div class="ms-tabs seg mini" role="tablist" aria-label="Leçons ou ateliers"><button type="button" role="tab" data-tab="ms" aria-selected="${R.tab === 'ms'}">Leçons <small>${msCount(R)}/${MISSIONS[R.id].length}</small></button><button type="button" role="tab" data-tab="wk" aria-selected="${R.tab === 'wk'}">Ateliers industriels <small>${wkCount(R)}/${WORKS[R.id].length}</small></button></div>`;
 function wkHTML(R, goals) {
-  const W = R.wk, list = WORKS[R.id], done = WK_DONE[R.id] || [];
-  if (!W) { const nd = list.filter(d => done.includes(d.id)).length;
-    return `<div class="ms-head"><span>Ateliers · ${R.name}</span><span class="wk-cnt num">${nd} / ${list.length} réussis</span></div><h2>De vrais postes de travail</h2>
-    <div class="wk-list">${list.map((d, i) => { const ok = done.includes(d.id); return `<button type="button" class="wk-card${ok ? ' done' : ''}" data-wk="${i}"><i class="wk-n" aria-hidden="true">${ok ? '✓' : i + 1}</i><span class="wk-c"><small>${d.sector}${ok ? ' · <em>réussi</em>' : ''}</small><b>${d.title}</b><span>${d.short}</span></span><i class="wk-go" aria-hidden="true">›</i></button>`; }).join('')}</div>`; }
+  const W = R.wk, list = WORKS[R.id], done = WK_DONE[R.id] || [], nd = list.filter(d => done.includes(d.id)).length;
+  const head = `<div class="wk-h"><span>Ateliers · ${R.name}</span><span class="num">${nd} / ${list.length} réussis</span><button type="button" class="cmin" id="wk-x" aria-label="Fermer les ateliers" title="Fermer">×</button></div>`;
+  if (!W) return head + `<div class="wk-list">${list.map((d, i) => { const ok = done.includes(d.id); return `<button type="button" class="wk-card${ok ? ' done' : ''}" data-wk="${i}"><i class="wk-n" aria-hidden="true">${ok ? '✓' : i + 1}</i><span class="wk-c"><small>${d.sector}${ok ? ' · <em>réussi</em>' : ''}</small><b>${d.title}</b><span>${d.short}</span></span><i class="wk-go" aria-hidden="true">›</i></button>`; }).join('')}</div>
+    <p class="wk-free"><button type="button" class="link" id="wk-prg" title="Le programme de points, sans poste : MoveJ, MoveL, actions de l’outil, chronogramme">Programmer sans poste</button></p>`;
   const d = W.def;
   W.goalsH = wkGoalsHTML(W, goals);
-  let h = `<div class="ms-head wk-top"><button type="button" class="wk-back" id="wk-back"><span aria-hidden="true">‹</span> Tous les ateliers</button><button type="button" class="wk-reset" id="wk-reset" title="Remet les pièces et le robot à leur place de départ"><span aria-hidden="true">↺</span> Remettre les pièces</button></div>
-    <div class="wk-tb"><small>${d.sector}${W.done ? ' <span class="wk-badge">✓ Réussi</span>' : ''}</small><h2>${d.title}</h2></div>
-    <p class="ms-task">${d.task}</p><div class="wk-obj" id="wk-goals">${W.goalsH}</div>
+  let h = head + `<div class="wk-sheet"><button type="button" class="wk-back" id="wk-back">← Tous les ateliers</button>
+    <small>${d.sector}${W.done ? ' <span class="wk-badge">✓ Réussi</span>' : ''}</small><h2>${d.title}</h2>
+    <div class="wk-mis"><b>Ta mission</b>${d.task}</div>
+    <p class="wk-realt">${d.real}</p>
+    ${d.idea ? `<div class="wk-idea"><b>L’idée clé</b>${d.idea}</div><button type="button" class="wk-see" id="wk-see" title="Deux points du programme exemple, joués sur le robot">▶ Voir l’idée sur le robot</button>` : ''}
+    <div class="wk-poste"><div class="wk-poste-h"><span>Le poste</span><button type="button" class="wk-prg" id="wk-prgtog" aria-pressed="${prgShow}" title="Afficher ou cacher le programme du poste, sur la scène">Programme du poste</button></div>
+    <div class="wk-obj" id="wk-goals">${W.goalsH}</div>
     <p class="ms-live wk-live" id="ms-live" aria-live="off"></p>`;
   if (W.done) h += `<div class="ms-learn"><strong>À retenir</strong>${d.learn}</div>`;
   else if (W.help) h += `<p class="ms-hint"><b>Indice</b> · ${d.hint}</p>`;
-  return h + `<div class="wk-foot">${W.help || W.done ? '' : '<button type="button" class="ms-help" id="wk-help">Indice</button>'}<button type="button" class="ms-help" id="wk-demo" title="Remet les pièces en place et charge un programme qui réussit l’atelier">Programme exemple</button></div>
-    <details class="wk-real"${W.realOpen ? ' open' : ''}><summary>Dans l’industrie</summary><p>${d.real}</p></details>`;
+  return h + `<div class="wk-foot">${W.help || W.done ? '' : '<button type="button" class="ms-help" id="wk-help">Indice</button>'}<button type="button" class="ms-help" id="wk-demo" title="Remet les pièces en place et charge un programme qui réussit l’atelier">Programme exemple</button><button type="button" class="ms-help" id="wk-reset" title="Remet les pièces et le robot à leur place de départ">↺ Remettre les pièces</button></div></div></div>`;
 }
 // Objectifs de l'atelier : compteur, barre, liste, puis le dernier temps de cycle mesuré (programme exécuté)
 function wkGoalsHTML(W, goals) {
@@ -261,6 +259,5 @@ $('mission').addEventListener('click', e => {
   if (b.id === 'wk-back') { wkClose(R); refresh(); return; }
   if (b.id === 'wk-help') { R.wk.help = true; refresh(); return; }
   if (b.id === 'wk-reset') { wkReset(R); refresh(); return; }
-  if (b.id === 'wk-demo') { wkDemo(R); refresh(); }
+  if (b.id === 'wk-demo') { wkDemo(R); prgShow = true; refresh(); }
 });
-$('mission').addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('wk-real') && cur.wk) cur.wk.realOpen = e.target.open; }, true);

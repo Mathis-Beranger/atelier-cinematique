@@ -39,7 +39,7 @@ function buildPanel(R) {
   const tab = (k, t, s) => `<button type="button" role="tab" data-ptab="${k}" id="ptab-${k}" aria-selected="${ptab === k}" aria-controls="pane-${k}"><b>${t}</b><small>${s}</small>${k === 'vit' ? '<i class="pdot" id="pdot" title="Un moteur ne suit pas la consigne"></i>' : ''}</button>`;
   const pane = (k, html) => `<div class="pane" data-pane="${k}" id="pane-${k}" role="tabpanel" aria-labelledby="ptab-${k}" ${ptab === k ? '' : 'hidden'}>${html}</div>`;
   panel.innerHTML = `
-  <div class="phead"><nav class="ptabs" role="tablist" aria-label="Sections du pupitre">${tab('pilot', 'Piloter', 'angles, outil')}${tab('vit', 'Vitesse', 'V<sub>max</sub>, A')}${tab('ana', 'Analyser', 'calcul, courbes')}${R.params ? tab('rob', 'Robot', 'dimensions') : ''}</nav><button type="button" class="cmin" data-cmin="panel" aria-label="Replier ou déplier le pupitre" title="Replier ou déplier">–</button></div>
+  <div class="phead"><nav class="ptabs" role="tablist" aria-label="Sections du pupitre">${tab('pilot', 'Piloter', 'angles, outil')}${tab('vit', 'Vitesse', 'V<sub>max</sub>, A')}${tab('ana', 'Analyser', 'calcul, courbes')}${R.params ? tab('rob', 'Robot', 'dimensions') : ''}</nav><button type="button" class="cmin" data-cmin="panel" aria-label="Fermer le pupitre complet" title="Fermer">×</button></div>
   <div class="pbody" id="pbody">
   ${pane('pilot', `
   <div class="mode" role="group" aria-label="Espace piloté">
@@ -256,10 +256,10 @@ function refresh() {
   if (calcOpen && ptab === 'ana') { $('calc').innerHTML = eqContent(R); qa('[data-level]').forEach(b => b.setAttribute('aria-pressed', b.dataset.level === level)); }
   if (qpOpen && ptab === 'ana' && hasQP(R) && $('cvC')) drawC();
   if (curvesOpen && ptab === 'ana') { $('cv-live').setAttribute('aria-pressed', chartMode === 'live'); $('cv-cmp').setAttribute('aria-pressed', chartMode === 'compare'); drawCharts(); }
-  ['setP', 'runJ', 'runL', 'clear'].forEach(id => $(id).disabled = busy);
+  ['setP', 'runJ', 'runL', 'clear'].forEach(id => { const e = $(id); if (e) e.disabled = busy; });
   syncToolUI(R);
   syncPts(R, busy);
-  $('trajmsg').innerHTML = R.msg ? R.msg.text : ''; $('trajmsg').classList.toggle('bad', !!(R.msg && R.msg.bad));
+  const tm = $('trajmsg'); if (tm) { tm.innerHTML = R.msg ? R.msg.text : ''; tm.classList.toggle('bad', !!(R.msg && R.msg.bad)); }
   const pills = [], W0 = R.wk;
   if (R.hitStop && R.hitStop.q.some((v, k) => Math.abs(v - R.q[k]) > 1e-6)) R.hitStop = null;
   if (!playing) { R.hit = null; if (W0 && !R.hitStop) { const m = collideAt(R, W0, W0.objs, R.q, W0.objs.findIndex(o => o.held)); if (m) R.hit = { msg: m, p: HIT_P && HIT_P.slice() }; } }
@@ -267,14 +267,16 @@ function refresh() {
   if (HH) pills.push(`<div class="pill bad"><b>Collision.</b> ${HH.msg}${R.hitStop ? ' Le robot s’est arrêté juste avant le choc.' : ''}</div>`);
   if (op && R.err) pills.push(`<div class="pill bad"><b>Pose inatteignable.</b> ${R.err}</div>`);
   else if (R.err) pills.push(`<div class="pill bad"><b>Posture refusée :</b> ${R.err.replace(/^Posture (impossible|dégénérée) : /, '')} Les angles gardent leur dernière valeur possible.</div>`);   // MGD en échec (Delta) : refus d'un réglage d'angle
-  R.sing(R.q).forEach(s => pills.push(`<div class="pill warn">${s}</div>`));
+  if (!op && !R.err && !playing) { const k = R.joints.findIndex((J, i) => J.R && (R.q[i] <= J.min + 1e-6 || R.q[i] >= J.max - 1e-6)); if (k >= 0) pills.push(`<div class="pill bad"><b>Butée de ${sub(R.joints[k].label)}</b> : cet axe ne peut pas tourner plus loin.</div>`); }
+  if (R.msg && R.msg.bad && !playing) pills.push(`<div class="pill bad">${R.msg.text}</div>`);
+  if (!pills.length) R.sing(R.q).forEach(s => pills.push(`<div class="pill warn">${s}</div>`));      // une alerte rouge passe avant la singularité
   const lg = $('wsleg'); lg.hidden = !showWS;
   if (showWS) { const h = wsLegend(R); if (T.legend !== h) { T.legend = h; lg.innerHTML = h; } }
   const cb = $('cutbox');
   if (cb) { cb.hidden = !showWS; const el = $('cutz'); if (+el.min !== (R.cutMin || 0)) el.min = R.cutMin || 0; if (+el.max !== R.cutMax) el.max = R.cutMax; if (+el.value !== R.cut) el.value = R.cut; $('cutz-o').textContent = frInt(R.cut) + ' mm'; el.style.setProperty('--lo', '0%'); el.style.setProperty('--hi', (R.cut - el.min) / (el.max - el.min) * 100 + '%'); el.style.setProperty('--z', '0%'); }
   $('alerts').innerHTML = pills.join('');
   syncMotionUI(R); syncParamUI(R); syncPrgUI(R); syncLawUI(R);
-  updateGhost(R); updateMission(); updateLabels(R); padSync(R);
+  updateGhost(R); updateMission(); updateLabels(R); padSync(R); bandSync(R);
 }
 
 // Le calcul détaillé, mis à jour à chaque mouvement. Trois niveaux : sans formules, avec formules, approfondi.

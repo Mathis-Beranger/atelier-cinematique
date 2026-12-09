@@ -300,7 +300,8 @@ function weldStats(W) {
 }
 const WORKS = {
   r2: [
-    { id: 'colle', tool: 'glue', title: 'Dépose d’un cordon de colle', sector: 'Emballage · électronique · automobile', view: 'dessus',
+    { id: 'colle', ideaK: 'L', idea: 'Un suivi de contour se programme en MoveL : l’outil va tout droit d’un coin au suivant.',
+      tool: 'glue', title: 'Dépose d’un cordon de colle', sector: 'Emballage · électronique · automobile', view: 'dessus',
       short: 'La buse suit un contour : colle ouverte du début à la fin, et nulle part ailleurs.',
       real: 'Coller un capot de téléphone, poser un joint de mastic sur une portière, sceller une barquette : la buse suit un contour pendant que la colle coule. On programme le contour point par point en <b>MoveL</b>, parce que c’est le chemin de la buse qui compte, pas celui des moteurs. La colle s’ouvre et se coupe par une sortie de l’automate (« Colle ON / OFF »). La quantité déposée dépend de la vitesse de la buse : là où elle ralentit, le cordon s’épaissit.',
       task: 'Dépose un cordon de colle sur tout le contour violet, sans en mettre ailleurs : quatre coins, quatre MoveL, la colle ouverte seulement sur le contour.',
@@ -311,7 +312,8 @@ const WORKS = {
       goals(R, W) { const s = glueStats(W); return [{ ok: s.cov >= 0.97, t: `Contour couvert : <b>${Math.round(s.cov * 100)} %</b> (97 % au moins)` }, { ok: s.n > 0 && s.off <= Math.max(2, 0.02 * s.n), t: `Colle hors du contour : <b>${s.off}</b> point${s.off > 1 ? 's' : ''}` }, { ok: !R.grip, t: 'Colle coupée à la fin' }]; },
       live(R, W) { return R.grip ? 'La colle coule : chaque déplacement de la buse laisse un cordon.' : 'Colle coupée : la buse se déplace sans rien déposer.'; },
       demo(R) { const D = demoKit(R); D.J(GLUE_C[0]); D.G(); GLUE_C.slice(1).concat([GLUE_C[0]]).forEach(p => D.L(p)); D.O(); D.J([200, 180]); return D; } },
-    { id: 'presse', tool: 'cup', title: 'Chargement d’une presse', sector: 'Automobile · emboutissage', view: 'dessus', q0: [25, 70],
+    { id: 'presse', ideaK: 'both', idea: 'Entre les montants, l’outil doit aller droit (MoveL) ; dans le vide, le MoveJ suffit. Compare les deux chemins.',
+      tool: 'cup', title: 'Chargement d’une presse', sector: 'Automobile · emboutissage', view: 'dessus', q0: [25, 70],
       short: 'Sortir la pièce emboutie, poser un flan neuf : le bras passe entre les montants de la presse.',
       real: 'Dans une ligne d’emboutissage, des robots chargent et déchargent les presses qui donnent leur forme aux tôles de carrosserie. Pendant que le coulisseau est en haut, le robot entre entre les montants, retire la pièce emboutie, pose un flan neuf bien centré sur la matrice, puis ressort avant que la presse redescende. Un rideau lumineux arrête la presse si quelque chose reste dans la zone.',
       task: 'Mets la pièce emboutie dans le bac de sortie, puis pose le flan neuf sur la matrice, à 3 mm près, sans toucher les montants de la presse.',
@@ -333,7 +335,8 @@ const WORKS = {
       },
       live(R, W) { const m = collideAt(R, W, W.objs, R.q, W.objs.findIndex(o => o.held)); return m ? `<b class="bad">${m}</b>` : `Coude <b>${R.q[1] >= 0 ? 'droit' : 'gauche'}</b> · le bras ne touche pas la presse.`; },
       demo(R) { const D = demoKit(R), G = { elbow: -1 }; D.J([60, 250], G); D.J([200, 40], G); D.J(PRESS.die, G); D.G(); D.J([200, 40], G); D.J([60, -250], G); D.O(); D.J([200, 40], G); D.J([120, 260], G); D.G(); D.J([200, 40], G); D.J(PRESS.die, G); D.O(); D.J([200, 40], G); D.J([200, 180], G); return D; } },
-    { id: 'pate', tool: 'paste', title: 'Pâte à braser sur un circuit imprimé', sector: 'Électronique · cartes et composants', view: 'dessus', beadCol: '#A3ABB5', beadSc: [5, 5, 1.6],
+    { id: 'pate', ideaK: 'J', idea: 'Tâche point à point : le chemin entre deux plots n’a pas d’importance, le MoveJ suffit.',
+      tool: 'paste', title: 'Pâte à braser sur un circuit imprimé', sector: 'Électronique · cartes et composants', view: 'dessus', beadCol: '#A3ABB5', beadSc: [5, 5, 1.6],
       short: 'Une goutte de pâte sur chacun des six plots de cuivre, et nulle part ailleurs.',
       real: 'Avant de poser les composants d’une carte électronique, on dépose de la <b>pâte à braser</b> (étain et flux) sur chaque plot de cuivre. Sur les petites séries et les retouches, un robot distributeur (<i>dispensing</i>) le fait goutte par goutte. Seule l’arrivée sur le plot compte, pas le chemin entre deux plots : c’est une tâche <b>point à point</b>. L’ordre des plots fixe alors le temps de cycle.',
       task: 'Dépose une goutte de pâte sur chacun des six plots de cuivre, sans en mettre ailleurs.',
@@ -346,7 +349,8 @@ const WORKS = {
       demo(R) { const D = demoKit(R); [0, 1, 2, 5, 4, 3].forEach(i => { D.J(PADS[i]); D.G(); D.O(); }); D.J([200, 180]); return D; } },
   ],
   r3: [
-    { id: 'montage', tool: 'cup', title: 'Mise en montage orientée', sector: 'Usinage · soudage · assemblage', view: 'dessus',
+    { id: 'montage', ideaK: 'L', idea: 'Trois axes pour trois coordonnées (x, y et l’angle φ) : le 3R règle la pose complète de l’outil, pas seulement sa pointe.',
+      tool: 'cup', title: 'Mise en montage orientée', sector: 'Usinage · soudage · assemblage', view: 'dessus',
       short: 'Chaque barrette entre dans un logement incliné : il faut x, y ET l’angle φ.',
       real: 'Poser une pièce dans un montage d’usinage ou de soudage, insérer un composant dans un logement orienté : il faut la position <b>et</b> l’orientation dans le plan (x, y, φ). Trois coordonnées pour trois axes : pour cette tâche, le 3R n’est plus redondant. Les robots d’assemblage SCARA ont justement trois axes dans le plan, deux pour la position et un pour l’orientation de la pince.',
       task: 'Pose les trois barrettes dans les trois logements du montage, chacune à son angle (90°, 45°, −30°).',
@@ -365,7 +369,8 @@ const WORKS = {
         W.objs.forEach((o, i) => { const s = this.slots[i], c = pick(o, s); if (!c) return; D.J([o.x, o.y, c[0]], { elbow: c[1], strict: true }); D.G(); D.J([s[0], s[1], c[2]], { elbow: c[3], strict: true }); D.O(); });
         D.J([120, 200, 60], { elbow: 1, strict: true }); return D;
       } },
-    { id: 'poteau', tool: 'cup', title: 'Prendre derrière un poteau', sector: 'Chargement de machine · cellule encombrée', view: 'dessus', q0: [120, -60, -40],
+    { id: 'poteau', ideaK: 'J', idea: 'Redondance : pour une même pointe, le 3R a une infinité de postures. On choisit celle dont le bras passe à côté du poteau.',
+      tool: 'cup', title: 'Prendre derrière un poteau', sector: 'Chargement de machine · cellule encombrée', view: 'dessus', q0: [120, -60, -40],
       short: 'La posture choisie par défaut heurte le poteau : la redondance permet de le contourner.',
       real: 'Charger une machine dont la porte est étroite, travailler entre des montants ou à côté d’un opérateur : le bras doit contourner des obstacles. Un bras <b>redondant</b> a une infinité de postures pour une même position de l’outil : on choisit celle qui évite l’obstacle. En recherche, c’est l’évitement d’obstacles dans l’espace nul de la jacobienne (Maciejewski et Klein, 1985) ; c’est aussi pour cela que les bras collaboratifs à 7 axes existent.',
       task: 'Prends la pastille derrière le poteau et pose-la dans le bac de sortie, sans que le bras touche le poteau.',
@@ -378,7 +383,8 @@ const WORKS = {
       goals(R, W) { const o = W.objs[0]; return [{ ok: !o.held && inRect(o, [10, 110, -300, -200]), t: 'Pastille dans le bac de sortie' }, { ok: !!(R.wkRan && R.wkRan.ok), t: 'Programme exécuté sans toucher le poteau' }]; },
       live(R, W) { const m = collideAt(R, W, W.objs, R.q, W.objs.findIndex(o => o.held)); return m ? `<b class="bad">${m}</b>` : 'Le bras ne touche pas le poteau.'; },
       demo(R, W) { return planarPick(R, W, [[0, 60, -250, -40, -120, { b: [[185, 53, -5, 1]] }]], { elbow: 1 }); } },
-    { id: 'peinture', tool: 'spray', title: 'Peinture d’un capot', sector: 'Automobile · peinture', view: 'dessus', beadCol: '#C8343C', beadSc: [15, 15, 0.5], beadZ: 4.6,
+    { id: 'peinture', ideaK: 'L', idea: 'Des passes parallèles en MoveL, à vitesse constante : l’épaisseur de peinture dépend de la vitesse du pistolet.',
+      tool: 'spray', title: 'Peinture d’un capot', sector: 'Automobile · peinture', view: 'dessus', beadCol: '#C8343C', beadSc: [15, 15, 0.5], beadZ: 4.6,
       short: 'Des passes parallèles qui se recouvrent, pistolet ouvert seulement au-dessus de la pièce.',
       real: 'En carrosserie, les robots de peinture balaient chaque panneau par <b>passes parallèles</b>, avec un recouvrement d’environ la moitié de la largeur du jet. Le pistolet s’ouvre juste avant le bord et se ferme juste après : la peinture coûte cher et l’excédent salit la cabine. La vitesse doit rester <b>constante</b>, sinon l’épaisseur varie. Beaucoup de robots de peinture ont 7 axes : la redondance leur permet de passer par les ouvertures de la caisse.',
       task: 'Peins tout le capot (le rectangle bleu-gris, en apprêt) en passes parallèles, sans peindre à côté. Le jet fait 30 mm de large.',
@@ -395,7 +401,8 @@ const WORKS = {
       demo(R) { const D = demoKit(R), c = { elbow: 1, strict: true }; D.J([180, -56, 0], c); D.G(); [-56, -28, 0, 28, 56].forEach((y, k) => { const a = k % 2 ? 360 : 180, b = k % 2 ? 180 : 360; if (k) D.L([a, y, 0], c); D.L([b, y, 0], c); }); D.O(); D.J([120, 200, 60], c); return D; } },
   ],
   scara: [
-    { id: 'vissage', tool: 'screw', title: 'Vissage d’un couvercle en croix', sector: 'Automobile · électronique · assemblage', view: { pos: [1015, -790, 935], target: [300, -200, 80] }, screws: SCREWS, screwZ: 56,
+    { id: 'vissage', ideaK: 'both', idea: 'Le SCARA est raide à la verticale : la visseuse descend en ligne droite (MoveL), les sauts d’une vis à l’autre se font en MoveJ.',
+      tool: 'screw', title: 'Vissage d’un couvercle en croix', sector: 'Automobile · électronique · assemblage', view: { pos: [1015, -790, 935], target: [300, -200, 80] }, screws: SCREWS, screwZ: 56,
       short: 'Quatre vis, une visseuse : on serre en croix et on passe au-dessus du bossage.',
       real: 'Le vissage automatique est l’un des premiers métiers du SCARA : un distributeur présente les vis, la visseuse descend dans l’axe, serre au couple, puis remonte. Pour qu’un couvercle se plaque à plat sur son joint, on serre <b>en croix</b> : deux vis opposées d’abord, puis les deux autres. Serrer d’abord deux vis voisines soulève le coin opposé et pince le joint.',
       task: 'Serre les quatre vis du couvercle, en croix, sans heurter le bossage du milieu.',
@@ -416,7 +423,8 @@ const WORKS = {
       },
       live(R) { return `Visseuse ${R.grip ? '<b>en rotation</b>' : 'arrêtée'} · Z = <b>${frInt(R.fk(R.q).op[2])} mm</b> (Z = 56 : sur la tête de vis).`; },
       demo(R) { const D = demoKit(R), cfg = { arm: 1 }; [0, 2, 1, 3].forEach(i => { const p = SCREWS[i]; D.J([p[0], p[1], 130, 0], cfg); D.L([p[0], p[1], 56, 0], cfg); D.G(); D.O(); D.L([p[0], p[1], 130, 0], cfg); }); D.J([200, 0, 200, 0], cfg); return D; } },
-    { id: 'etui', tool: 'grip', title: 'Mise en plateau depuis le convoyeur', sector: 'Cosmétique · pharmacie · agroalimentaire', view: { pos: [945, -880, 935], target: [230, -100, 180] },
+    { id: 'etui', ideaK: 'J', idea: 'Le quatrième axe tourne l’outil autour de la verticale : on règle x, y, z et l’angle du bloc pour le poser dans le bon sens.',
+      tool: 'grip', title: 'Mise en plateau depuis le convoyeur', sector: 'Cosmétique · pharmacie · agroalimentaire', view: { pos: [945, -880, 935], target: [230, -100, 180] },
       short: 'Les blocs arrivent en long sur le convoyeur : il faut les tourner de 90° pour les ranger.',
       real: 'Mise en étui, encaissage, chargement de plateaux : les produits arrivent sur un convoyeur, souvent repérés par une caméra, et le SCARA les dépose rangés et orientés dans leur emballage. Le quatrième axe, q₄, tourne la pince : c’est lui qui donne l’orientation φ de l’outil, sans changer sa position.',
       task: 'Range les trois blocs du convoyeur dans les trois alvéoles du plateau. Les alvéoles sont en travers : chaque bloc doit tourner de 90°.',
@@ -434,7 +442,8 @@ const WORKS = {
         W.objs.forEach((o, i) => { const x = this.cells[i]; D.J([o.x, o.y, 150, 90], cfg); D.L([o.x, o.y, 68, 90], cfg); D.G(); D.L([o.x, o.y, 150, 90], cfg); D.J([x, 130, 150, 180], cfg); D.L([x, 130, 53, 180], cfg); D.O(); D.L([x, 130, 150, 180], cfg); });
         D.J([200, 0, 200, 0], cfg); return D;
       } },
-    { id: 'centri', tool: 'grip', title: 'Chargement d’une centrifugeuse', sector: 'Laboratoire · analyses médicales', view: { pos: [1015, -790, 935], target: [290, 0, 110] },
+    { id: 'centri', ideaK: 'L', idea: 'Les tubes se posent face à face pour équilibrer le rotor, et chaque prise ou dépose se fait à la verticale, en MoveL.',
+      tool: 'grip', title: 'Chargement d’une centrifugeuse', sector: 'Laboratoire · analyses médicales', view: { pos: [1015, -790, 935], target: [290, 0, 110] },
       short: 'Quatre tubes du portoir au rotor : un rotor mal équilibré ne démarre pas.',
       real: 'Dans un laboratoire d’analyses, des robots (souvent des SCARA) passent les tubes de prélèvement d’un portoir à l’autre : décapsulage, centrifugation, rangement. Une centrifugeuse tourne à plusieurs milliers de tours par minute : si les tubes ne sont pas répartis symétriquement, le rotor vibre et la machine refuse de démarrer. Le robot doit donc choisir les bons godets, pas seulement les atteindre.',
       task: 'Mets les quatre tubes du portoir dans le rotor de la centrifugeuse, en le laissant équilibré.',
@@ -463,7 +472,8 @@ const WORKS = {
       } },
   ],
   r6: [
-    { id: 'palette', tool: 'grip', title: 'Palettisation de cartons', sector: 'Logistique · agroalimentaire · boissons', view: { pos: [1750, -1650, 1350], target: [260, -40, 280] },
+    { id: 'palette', ideaK: 'both', idea: 'Un plan de palettisation est une grille de points : MoveJ pour s’en approcher, MoveL pour descendre poser le carton à plat.',
+      tool: 'grip', title: 'Palettisation de cartons', sector: 'Logistique · agroalimentaire · boissons', view: { pos: [1750, -1650, 1350], target: [260, -40, 280] },
       short: 'Quatre cartons du convoyeur, rangés à plat sur la palette selon un plan de palettisation.',
       real: 'En fin de ligne, un robot empile les colis sur une palette selon un <b>plan de palettisation</b>. Les robots palettiseurs ont souvent 4 axes, la pince restant horizontale ; un 6 axes sert quand il faut aussi incliner ou retourner la charge. Ici, à l’échelle de ce petit robot : des cartons de 70 mm et une palette de 180 mm.',
       task: 'Range les quatre cartons du convoyeur sur la palette, en carré 2 × 2, sur les quatre marques.',
@@ -481,7 +491,8 @@ const WORKS = {
         W.objs.forEach((o, i) => { const s = this.spots[i]; D.J(up(o.x, o.y, 430)); D.L(up(o.x, o.y, 330)); D.G(); D.L(up(o.x, o.y, 450)); D.J(up(s[0], s[1], 300)); D.L(up(s[0], s[1], 170)); D.O(); D.L(up(s[0], s[1], 300)); });
         D.J(up(300, 0, 450)); return D;
       } },
-    { id: 'tour', tool: 'grip', title: 'Chargement d’un tour', sector: 'Usinage · machine-outil', view: { pos: [1900, -700, 1400], target: [150, 100, 300] },
+    { id: 'tour', ideaK: 'L', idea: 'L’orientation compte autant que la position : le 6 axes couche la pièce dans l’axe du mandrin, puis l’y engage en ligne droite.',
+      tool: 'grip', title: 'Chargement d’un tour', sector: 'Usinage · machine-outil', view: { pos: [1900, -700, 1400], target: [150, 100, 300] },
       short: 'Sortir la pièce usinée, coucher la pièce brute pour l’engager dans le mandrin horizontal.',
       real: 'Le chargement de machines-outils (<i>machine tending</i>) est l’un des premiers emplois des robots : le robot sort la pièce usinée, met une pièce brute dans le mandrin, puis s’écarte pour que la porte se ferme. Sur un tour, la broche est horizontale : la pièce, debout sur la table, doit être <b>couchée</b> pour entrer dans le mandrin. Seul le poignet (axes 4, 5, 6) permet ce changement d’orientation. Beaucoup de cellules ont une pince double, pour décharger et charger sans aller-retour.',
       task: 'Sors la pièce usinée du mandrin et pose-la sur la marque de la table. Puis engage la pièce brute dans le mandrin, et ressors le bras de la machine.',
@@ -506,7 +517,8 @@ const WORKS = {
         D.J(V(360, -300, 420)); D.L(V(360, -300, 280)); D.G(); D.L(V(360, -300, 420)); D.J(H(0, 250, 330)); D.L(H(0, 490, 330)); D.O(); D.L(H(0, 250, 330)); D.J(V(300, -100, 450));
         return D;
       } },
-    { id: 'soudure', tool: 'torch', title: 'Soudure d’angle d’une équerre', sector: 'Automobile · construction métallique', view: { pos: [1550, -1200, 1050], target: [430, 0, 240] }, bead3: true, beadCol: '#7C858F', beadSc: [4.2, 4.2, 4.2],
+    { id: 'soudure', ideaK: 'L', idea: 'Une soudure se fait en MoveL : la torche garde son angle de 45° et avance droit, à vitesse régulière.',
+      tool: 'torch', title: 'Soudure d’angle d’une équerre', sector: 'Automobile · construction métallique', view: { pos: [1550, -1200, 1050], target: [430, 0, 240] }, bead3: true, beadCol: '#7C858F', beadSc: [4.2, 4.2, 4.2],
       short: 'Deux cordons de part et d’autre d’une tôle : torche à 45°, en ligne droite, d’un bout à l’autre.',
       real: 'La soudure à l’arc (MIG / MAG) est l’un des premiers métiers des robots 6 axes, dans l’automobile et la construction métallique. La torche suit le joint en ligne droite, à vitesse constante, avec un <b>angle de travail</b> imposé : 45° entre les deux tôles pour une soudure d’angle. La position ET l’orientation sont fixées tout le long du chemin : il faut 6 axes. Les cellules réelles ajoutent souvent un positionneur qui tourne la pièce pour souder à plat.',
       task: 'Soude les deux cordons d’angle, de chaque côté de la tôle verticale, sur toute leur longueur, la torche à 45° entre les deux tôles.',
@@ -536,7 +548,8 @@ const WORKS = {
       } },
   ],
   delta: [
-    { id: 'chocolats', tool: 'cup', title: 'Mise en boîte de chocolats', sector: 'Agroalimentaire · confiserie', view: { pos: [1250, -1350, -250], target: [0, 0, -840] },
+    { id: 'chocolats', ideaK: 'L', idea: 'Le Delta est fait pour la cadence : des allers-retours courts, en ligne droite, avec une plateforme qui reste toujours horizontale.',
+      tool: 'cup', title: 'Mise en boîte de chocolats', sector: 'Agroalimentaire · confiserie', view: { pos: [1250, -1350, -250], target: [0, 0, -840] },
       short: 'Du convoyeur aux alvéoles de la boîte : quatre prises, quatre déposes, le plus vite possible.',
       real: 'Les robots Delta, inventés par Reymond Clavel à l’EPFL dans les années 1980, font le <i>picking</i> rapide : chocolats, biscuits, médicaments sous blister. Les trois moteurs sont fixes, en haut : les bras sont très légers, d’où des accélérations de plusieurs g et des cadences de plus de cent prises par minute. En vrai, une caméra repère les produits sur un convoyeur qui ne s’arrête pas.',
       task: 'Mets les quatre chocolats du convoyeur dans les quatre alvéoles de la boîte. Puis regarde ton temps de cycle.',
@@ -555,7 +568,8 @@ const WORKS = {
         W.objs.forEach((o, i) => { const p = this.cells[i]; D.J([o.x, o.y, -748]); D.L([o.x, o.y, -788]); D.G(); D.L([o.x, o.y, -748]); D.J([p[0], p[1], -760]); D.L([p[0], p[1], -800]); D.O(); D.L([p[0], p[1], -760]); });
         return D;
       } },
-    { id: 'qualite', tool: 'cup', title: 'Tri qualité : retirer les biscuits brûlés', sector: 'Agroalimentaire · contrôle qualité', view: { pos: [1250, -1350, -250], target: [0, -40, -850] },
+    { id: 'qualite', ideaK: 'J', idea: 'Chaque biscuit brûlé est un point isolé : seule l’arrivée compte, alors le chemin le plus rapide (MoveJ) suffit entre deux cibles.',
+      tool: 'cup', title: 'Tri qualité : retirer les biscuits brûlés', sector: 'Agroalimentaire · contrôle qualité', view: { pos: [1250, -1350, -250], target: [0, -40, -850] },
       short: 'Tu joues la caméra : repère les biscuits brûlés et retire-les sans toucher aux autres.',
       real: 'Contrôle qualité en ligne : une caméra juge chaque produit et le robot retire ceux qui sont défectueux (brûlés, cassés, mal formés), sans toucher aux bons. La caméra donne au robot la position de chaque produit à retirer, dans le repère du robot : c’est l’<b>étalonnage caméra-robot</b> qui rend cela possible. Ici, c’est toi la caméra.',
       task: 'Retire les deux biscuits brûlés (foncés) et jette-les dans le bac de rebut. Les quatre bons doivent rester à leur place.',
@@ -573,7 +587,8 @@ const WORKS = {
         W.objs.forEach(o => { if (o.kind !== 'brûlé') return; D.J([o.x, o.y, -750]); D.L([o.x, o.y, -790]); D.G(); D.L([o.x, o.y, -750]); D.J([190, -170, -760]); D.O(); });
         D.J([0, 0, -700]); return D;
       } },
-    { id: 'cms', tool: 'cup', title: 'Report de composants sur une carte', sector: 'Électronique · composants montés en surface', view: { pos: [1250, -1350, -250], target: [20, 0, -850] },
+    { id: 'cms', ideaK: 'L', idea: 'La précision se joue à l’arrivée : on approche au-dessus de l’empreinte, puis on descend en ligne droite pour poser le composant à plat.',
+      tool: 'cup', title: 'Report de composants sur une carte', sector: 'Électronique · composants montés en surface', view: { pos: [1250, -1350, -250], target: [20, 0, -850] },
       short: 'Quatre composants du plateau vers leurs empreintes, à 1,5 mm près.',
       real: 'Pour monter des composants en surface (CMS), des machines de <i>pick and place</i> prennent chaque composant par une buse à vide et le posent sur sa pâte à braser, à quelques centièmes de millimètre près. Les Delta font ce travail quand il faut aller très vite sur de petites pièces. Ce Delta n’a que 3 axes : il ne tourne pas les pièces. Les composants doivent donc arriver déjà orientés, ou il faut un 4ᵉ axe de rotation, comme sur les Delta de conditionnement.',
       task: 'Pose les quatre composants du plateau sur les quatre empreintes de la carte, à 1,5 mm près.',

@@ -16,7 +16,7 @@ os.makedirs(out, exist_ok=True)
 racine = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 url = 'file:///' + os.path.join(racine, 'atelier_autonome.html').replace(os.sep, '/')
 CACHE = """
-header.top, aside, #drawer, #hud, #pad, #labels, #alerts, .tour, .coach, .toast, [class*="tour"] { display: none !important; }
+header.top, aside, #drawer, #hud, #pad, #labels, #alerts, .band, #stage > .views, #scol, .guide, .sleg, .tour, .coach, .toast, [class*="tour"] { display: none !important; }
 #stage { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; z-index: 1; margin: 0 !important; border-radius: 0 !important; }
 body { overflow: hidden !important; }
 """
