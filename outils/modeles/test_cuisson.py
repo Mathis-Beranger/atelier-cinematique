@@ -63,7 +63,7 @@ class CartesDansLeGlb(unittest.TestCase):
             yield from self.j['meshes'][self.j['nodes'][c]['mesh']]['primitives']
 
     def test_robots_et_organes_ont_leurs_cartes(self):
-        for modele in ('r6', 'scara', 'r3', 'servo', 'hd', 'rv', 'vis'):
+        for modele in ('r6', 'scara', 'r3', 'servo60f', 'servo60', 'hd', 'rv', 'vis'):
             cuites = 0
             for p in self.prims(modele):
                 m = self.j['materials'][p['material']]

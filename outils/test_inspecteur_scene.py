@@ -247,7 +247,7 @@ class InspecteurScene(unittest.TestCase):
         # axe 5 seul : la bride reste immobile sur le poignet, le moteur 6 compense
         self.assertAlmostEqual(norme(v['a5']['sortie']), 0, 6)
         self.assertGreater(norme(v['a5']['moteur']), 1)
-        self.assertEqual(v['courroies'], 2)
+        self.assertEqual(v['courroies'], 3)                    # axe 6 : crans et repères ; axe 3 : crans (moteur dans le bras J2)
         self.assertTrue(v['bouge'])
 
     def test_VisScara_EcrouxAuPasDe16mm(self):

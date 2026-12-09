@@ -190,7 +190,7 @@ class Scene(unittest.TestCase):
 
     def test_Courroies_DefilentAvecLeursPoulies(self):
         listes = self.val('courroies')
-        self.assertEqual([len(x) for x in listes], [2, 2])     # axe 6 : crans et repères ; SCARA : deux courroies
+        self.assertEqual([len(x) for x in listes], [3, 2])     # 6 axes : crans et repères de l'axe 6, crans de l'axe 3 ; SCARA : deux courroies
         for robot in listes:
             for c in robot:
                 if c['attendu'] > 1e-9:
