@@ -1,0 +1,1060 @@
+{
+ "format": "fiche-composant/1",
+ "identite": {
+  "cle": "frein_j3",
+  "nom": "frein_j3_sr3ia",
+  "titre": "Frein de l’axe J3 du SR-3iA : frein à ressorts Kendrion Servo Line taille 04 (moyeu à clavette)",
+  "fabricant": "Kendrion",
+  "reference": "Servo Line 04, type 101, moyeu 1.0",
+  "type": "frein électromagnétique à ressorts, serré sans courant (frein de maintien avec arrêt d’urgence)",
+  "demande": "Plan des fiches, n° 10 : unité de frein séparée de l’axe J3 (FANUC B-84024EN fig. 3.1 (a)), intérieur : frein à ressorts ; marque non publiée : frein de catalogue de la bonne taille."
+ },
+ "sources": [
+  {
+   "id": "K1",
+   "titre": "Servo Line, spring-applied brakes : p. 7 (moyeux types 100 et 101), p. 8 (« Technical details », tableau des couples, puissances, temps et masses), p. 9 (« Dimensions », tableau et coupes des types 100 et 101)",
+   "editeur": "Kendrion",
+   "nature": "fabricant",
+   "url": "https://www.kendrion.com/fileadmin/user_upload/Downloads/Brochures_and_Flyers/Industrial_Brakes/202406_kendrion_ib_broschu__re_servo_line_englisch_low.pdf",
+   "consulte": "2026-12-09"
+  },
+  {
+   "id": "S1",
+   "titre": "FANUC Robot SR-3iA, SR-6iA Mechanical unit Operator’s manual : p. 20 (fig. 3.1 (a), « Brake unit for J3-axis »), p. 22 (tab. 3.1 : charge maximale 3 kg), p. s-3 (fig. 3 (a), bouton de desserrage du frein J3)",
+   "editeur": "FANUC",
+   "nature": "fabricant",
+   "document": "B-84024EN/08",
+   "consulte": "2026-12-09",
+   "note": "manuel remis par FANUC à ses clients : cité par son numéro"
+  }
+ ],
+ "cotes": {
+  "D1": {
+   "valeur": 44,
+   "unite": "mm",
+   "source": "K1",
+   "ou": "p. 9, tableau « Dimensions », ligne 04, colonne Ø D1 (diamètre extérieur)"
+  },
+  "D2": {
+   "valeur": 11.5,
+   "unite": "mm",
+   "source": "K1",
+   "ou": "p. 9, tableau « Dimensions », ligne 04, colonne Ø D2 (alésage de l’électroaimant)"
+  },
+  "D3min": {
+   "valeur": 6.5,
+   "unite": "mm",
+   "source": "K1",
+   "ou": "p. 9, tableau « Dimensions », ligne 04, colonne Ø D3, type 101 (clavette), Min."
+  },
+  "D3max": {
+   "valeur": 8,
+   "unite": "mm",
+   "source": "K1",
+   "ou": "p. 9, tableau « Dimensions », ligne 04, colonne Ø D3, type 101 (clavette), Max. (8 H7)"
+  },
+  "D4": {
+   "valeur": 40,
+   "unite": "mm",
+   "source": "K1",
+   "ou": "p. 9, tableau « Dimensions », ligne 04, colonne Ø D4 (cercle des taraudages G1, coupe p. 9)"
+  },
+  "D5": {
+   "valeur": 39.5,
+   "unite": "mm",
+   "source": "K1",
+   "ou": "p. 9, tableau « Dimensions », ligne 04, colonne Ø D5"
+  },
+  "d6": {
+   "valeur": 2.8,
+   "unite": "mm",
+   "source": "K1",
+   "ou": "p. 9, tableau « Dimensions », ligne 04, colonne Ø D6 (2 × 2,8 : trous de la vue de face)"
+  },
+  "n6": {
+   "valeur": 2,
+   "unite": "-",
+   "source": "K1",
+   "ou": "p. 9, tableau « Dimensions », ligne 04, colonne Ø D6 : « 2 x 2.8 »"
+  },
+  "M_g": {
+   "valeur": 3,
+   "unite": "mm",
+   "source": "K1",
+   "ou": "p. 9, tableau « Dimensions », ligne 04, colonne G1 : « 2 x M3 »"
+  },
+  "n_g": {
+   "valeur": 2,
+   "unite": "-",
+   "source": "K1",
+   "ou": "p. 9, tableau « Dimensions », ligne 04, colonne G1 : 2 taraudages"
+  },
+  "alpha": {
+   "valeur": 68,
+   "unite": "deg",
+   "source": "K1",
+   "ou": "p. 9, tableau « Dimensions », ligne 04, colonne α"
+  },
+  "L1": {
+   "valeur": 36.6,
+   "unite": "mm",
+   "source": "K1",
+   "ou": "p. 9, tableau « Dimensions », ligne 04, colonne L1, type 1.0 (moyeu long)"
+  },
+  "L2": {
+   "valeur": 30,
+   "unite": "mm",
+   "source": "K1",
+   "ou": "p. 9, tableau « Dimensions », ligne 04, colonne L2"
+  },
+  "SN": {
+   "valeur": 0.08,
+   "unite": "mm",
+   "source": "K1",
+   "ou": "p. 9, tableau « Dimensions », ligne 04, colonne SN (entrefer nominal, ± 0,02)"
+  },
+  "M4min": {
+   "valeur": 1.3,
+   "unite": "N·m",
+   "source": "K1",
+   "ou": "p. 8, tableau « Technical details », ligne 04, colonne M4min (couple statique minimal garanti)"
+  },
+  "M4N": {
+   "valeur": 1.7,
+   "unite": "N·m",
+   "source": "K1",
+   "ou": "p. 8, tableau « Technical details », ligne 04, colonne M4N (couple nominal)"
+  },
+  "PN": {
+   "valeur": 8.5,
+   "unite": "-",
+   "source": "K1",
+   "ou": "p. 8, tableau « Technical details », ligne 04, colonne PN (puissance de la bobine, W)"
+  },
+  "masse": {
+   "valeur": 0.25,
+   "unite": "kg",
+   "source": "K1",
+   "ou": "p. 8, tableau « Technical details », ligne 04, colonne m (masse maximale, moyeu compris)"
+  },
+  "m_ch": {
+   "valeur": 3,
+   "unite": "kg",
+   "source": "S1",
+   "ou": "p. 22, tab. 3.1 : charge maximale du SR-3iA"
+  },
+  "Ph": {
+   "valeur": 20,
+   "unite": "mm",
+   "deduite": "pas de la vis BNS 2020 (THK 515-1E, p. A15-306 ; fiche vis_a_billes_cannelee_thk_bns2020) : la vis tient la charge de l’axe 3"
+  },
+  "m_tige": {
+   "valeur": 0.4,
+   "unite": "kg",
+   "deduite": "tige de la vis BNS 2020 : 1,21 kg/m (THK, p. A15-307) × 0,33 m"
+  },
+  "i_vis": {
+   "valeur": 2.5,
+   "unite": "-",
+   "deduite": "rapport des poulies de l’axe 3 (ECO.vis de l’atelier, 40 / 16) : le frein est sur l’axe du moteur (fig. 3.1 (a) : sous le moteur J3)"
+  },
+  "g0": {
+   "valeur": 9.81,
+   "unite": "-",
+   "deduite": "accélération de la pesanteur (m/s²)"
+  },
+  "T_tenue": {
+   "expr": "(m_ch + m_tige) * g0 * Ph / 1000 / (2 * pi) / i_vis",
+   "unite": "N·m",
+   "deduite": "couple que la charge maximale et la tige exercent sur l’axe du moteur par la vis (rendement 1 : cas le plus défavorable pour un frein)"
+  },
+  "d_arbre": {
+   "valeur": 8,
+   "unite": "mm",
+   "deduite": "arbre φ8 du servomoteur β0.2iS ou β0.3iS (FANUC B-65302EN/01, fig. 3(a)) : le moteur J3 est un βiS bride 40 (plaque_moteur_j3_sr3ia : carré hachuré de 44 × 41 mm)"
+  },
+  "z_s": {
+   "expr": "0.663 * L2",
+   "unite": "mm",
+   "deduite": "mesurée sur la coupe « Brake type 100 » de la p. 9 (dessin générique, non coté ; L2 y fait 205 px) : électroaimant de 136 px sur 205"
+  },
+  "e_a": {
+   "expr": "0.13 * L2",
+   "unite": "mm",
+   "deduite": "mesurée sur la coupe « Brake type 100 » de la p. 9 (dessin générique, non coté ; L2 y fait 205 px) : armature de 27 px"
+  },
+  "j_r": {
+   "valeur": 0.1,
+   "unite": "mm",
+   "deduite": "jeu de fonctionnement de part et d’autre du disque garni, frein desserré (non publié)"
+  },
+  "e_r": {
+   "expr": "0.12 * L2",
+   "unite": "mm",
+   "deduite": "mesurée sur la coupe « Brake type 100 » de la p. 9 (dessin générique, non coté ; L2 y fait 205 px) : disque garni de 25 px"
+  },
+  "e_gar": {
+   "valeur": 0.8,
+   "unite": "mm",
+   "deduite": "épaisseur de chaque garniture (non publiée) : un cinquième du disque garni environ"
+  },
+  "R_r": {
+   "expr": "r_col - M_col / 2 - 1",
+   "unite": "mm",
+   "deduite": "mesurée sur la coupe « Brake type 100 » de la p. 9 (dessin générique, non coté ; L2 y fait 205 px) : le disque garni s’arrête sous le diamètre extérieur ; ici sous les colonnettes, à 1 mm de leur tige"
+  },
+  "r_hub": {
+   "expr": "0.39 * D1 / 2",
+   "unite": "mm",
+   "deduite": "mesurée sur la coupe « Brake type 100 » de la p. 9 (dessin générique, non coté ; L2 y fait 205 px) : moyeu de 170 px pour un diamètre extérieur de 435 px"
+  },
+  "z_hub": {
+   "expr": "z_s + SN + e_a / 2",
+   "unite": "mm",
+   "deduite": "mesurée sur la coupe « Brake type 100 » de la p. 9 (dessin générique, non coté ; L2 y fait 205 px) : le moyeu commence dans l’alésage de l’armature"
+  },
+  "w_p": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "épaisseur des pôles intérieur et extérieur de l’électroaimant (non publiée)"
+  },
+  "r_b0": {
+   "expr": "D2 / 2 + w_p",
+   "unite": "mm",
+   "deduite": "bobine : contre le pôle intérieur"
+  },
+  "r_b1": {
+   "expr": "0.64 * D1 / 2",
+   "unite": "mm",
+   "deduite": "bobine : rayon extérieur, la couronne des ressorts au-delà (non publiée)"
+  },
+  "h_b": {
+   "expr": "0.6 * z_s",
+   "unite": "mm",
+   "deduite": "profondeur de la gorge de la bobine, ouverte côté armature (non publiée)"
+  },
+  "r_res": {
+   "expr": "(r_b1 + D1 / 2 - w_p) / 2",
+   "unite": "mm",
+   "deduite": "cercle des ressorts : entre la bobine et le pôle extérieur"
+  },
+  "d_res": {
+   "valeur": 3.2,
+   "unite": "mm",
+   "deduite": "diamètre des ressorts de pression (non publié)"
+  },
+  "n_res": {
+   "valeur": 6,
+   "unite": "-",
+   "deduite": "nombre de ressorts (non publié) : six, répartis pour presser l’armature uniformément"
+  },
+  "h_res": {
+   "valeur": 8,
+   "unite": "mm",
+   "deduite": "profondeur des logements des ressorts (non publiée)"
+  },
+  "d_spire": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "fil des ressorts (non publié)"
+  },
+  "b_cl": {
+   "valeur": 2,
+   "unite": "mm",
+   "deduite": "largeur de clavette DIN 6885-1 pour un arbre de 6 à 8 (p. 9, note 3 : clavette selon DIN 6885-1)"
+  },
+  "t_cl": {
+   "valeur": 1,
+   "unite": "mm",
+   "deduite": "profondeur de la rainure dans le moyeu, DIN 6885-1, arbre de 6 à 8 (t2 = 1,0)"
+  },
+  "h_g": {
+   "valeur": 5,
+   "unite": "mm",
+   "deduite": "profondeur des taraudages G1 (non publiée)"
+  },
+  "r_col": {
+   "expr": "D5 / 2",
+   "unite": "mm",
+   "deduite": "colonnettes du flasque sur Ø D5, dans les trous Ø D6 (lecture de la vue de face de la p. 9)"
+  },
+  "ch_f": {
+   "valeur": 0.4,
+   "unite": "mm",
+   "deduite": "chanfreins des arêtes extérieures (non cotés)"
+  },
+  "j_b": {
+   "valeur": 0.2,
+   "unite": "mm",
+   "deduite": "jeu entre la bobine et sa gorge, et autour des ressorts dans leurs logements (non publié)"
+  },
+  "a_res": {
+   "valeur": 30,
+   "unite": "deg",
+   "deduite": "ressorts décalés de 30° des taraudages G1 et des colonnettes (vue de face de la p. 9 : rien sur les mêmes rayons)"
+  },
+  "M_col": {
+   "valeur": 2.5,
+   "unite": "mm",
+   "deduite": "colonnettes M2,5 : les plus grosses vis qui passent dans les trous Ø D6 de 2,8"
+  },
+  "r_tc": {
+   "valeur": 2.2,
+   "unite": "mm",
+   "deduite": "rayon de la tête des colonnettes (non publié)"
+  },
+  "h_tc": {
+   "valeur": 1.5,
+   "unite": "mm",
+   "deduite": "hauteur de la tête des colonnettes (non publiée)"
+  },
+  "p_sp": {
+   "valeur": 1.1,
+   "unite": "mm",
+   "deduite": "pas des spires des ressorts (non publié)"
+  },
+  "j_d": {
+   "valeur": 0.05,
+   "unite": "mm",
+   "deduite": "jeu du disque garni sur le moyeu (il y coulisse)"
+  },
+  "k_gar": {
+   "valeur": 0.6,
+   "unite": "-",
+   "deduite": "garnitures de 0,6 R_r à R_r (couronne de friction, non publiée)"
+  },
+  "rho_acier": {
+   "valeur": 7.85,
+   "unite": "g/cm³",
+   "deduite": "masse volumique de l’acier"
+  },
+  "rho_cu": {
+   "valeur": 8.9,
+   "unite": "g/cm³",
+   "deduite": "masse volumique du cuivre (bobine)"
+  },
+  "rho_fr": {
+   "valeur": 2.0,
+   "unite": "g/cm³",
+   "deduite": "masse volumique d’une garniture organique (non publiée)"
+  },
+  "z_a0": {
+   "expr": "z_s + SN",
+   "unite": "mm",
+   "deduite": "face de l’armature : à l’entrefer SN de l’électroaimant (frein serré, garnitures pressées)"
+  },
+  "z_r0": {
+   "expr": "z_a0 + e_a + j_r",
+   "unite": "mm",
+   "deduite": "disque garni : après l’armature et le jeu"
+  },
+  "z_f0": {
+   "expr": "z_r0 + e_r + j_r",
+   "unite": "mm",
+   "deduite": "flasque : après le disque garni et le jeu"
+  }
+ },
+ "coherence": [
+  {
+   "titre": "Couple minimal garanti au moins dix fois le couple de tenue de l’axe 3",
+   "a": "M4min",
+   "b": "10 * T_tenue",
+   "tol": 0,
+   "comparaison": "superieur"
+  },
+  {
+   "titre": "Arbre φ8 du βiS dans la plage d’alésage du moyeu à clavette (type 101)",
+   "a": "d_arbre",
+   "b": "D3max",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Arbre au-dessus de l’alésage minimal",
+   "a": "d_arbre",
+   "b": "D3min",
+   "tol": 0,
+   "comparaison": "superieur"
+  },
+  {
+   "titre": "Empilement électroaimant + entrefer + armature + disque + jeux sous L2",
+   "a": "z_f0",
+   "b": "L2 - 1",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Taraudages G1 dans la paroi extérieure",
+   "a": "D4 / 2 + M_g / 2",
+   "b": "D1 / 2",
+   "tol": 0,
+   "comparaison": "inferieur"
+  }
+ ],
+ "groupes": [
+  {
+   "nom": "frein",
+   "parent": null,
+   "role": "électroaimant, ressorts, armature, flasque : fixes"
+  },
+  {
+   "nom": "frein_rotor",
+   "parent": "frein",
+   "role": "moyeu et disque garni : tournent avec l’arbre du moteur"
+  }
+ ],
+ "pieces": [
+  {
+   "nom": "frein_electroaimant",
+   "groupe": "frein",
+   "matiere": "acier_sombre",
+   "matiere_source": {
+    "deduite": "corps magnétique en acier doux (matière non publiée)"
+   },
+   "role": "électroaimant φ{D1} : bobine dans une gorge, {n_res} ressorts qui poussent l’armature ; fixé par {n_g} taraudages M{M_g} sur φ{D4}",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "frein_electroaimant",
+   "carter": true,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "D2 / 2",
+        0
+       ],
+       [
+        "D1 / 2",
+        0,
+        {
+         "chanfrein": "ch_f"
+        }
+       ],
+       [
+        "D1 / 2",
+        "z_s"
+       ],
+       [
+        "D2 / 2",
+        "z_s"
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "revolution": {
+        "profil": [
+         [
+          "r_b0",
+          "z_s - h_b"
+         ],
+         [
+          "r_b1",
+          "z_s - h_b"
+         ],
+         [
+          "r_b1",
+          "z_s + 1"
+         ],
+         [
+          "r_b0",
+          "z_s + 1"
+         ]
+        ]
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "d_res + 2 * j_b",
+          "z": [
+           "z_s - h_res",
+           "z_s"
+          ],
+          "fond": "conique_bas"
+         }
+        },
+        "nombre": "n_res",
+        "rayon": "r_res",
+        "depart": "a_res",
+        "tourner": false
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "taraudage": {
+          "M": "M_g",
+          "z": [
+           0,
+           "h_g"
+          ]
+         }
+        },
+        "nombre": "n_g",
+        "rayon": "D4 / 2",
+        "depart": 90,
+        "tourner": false
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "taraudage": {
+          "M": "M_col",
+          "z": [
+           "z_s - h_g",
+           "z_s"
+          ]
+         }
+        },
+        "nombre": "n6",
+        "rayon": "r_col",
+        "depart": 0,
+        "tourner": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "frein_bobine",
+   "groupe": "frein",
+   "matiere": "cuivre_emaille",
+   "matiere_source": {
+    "deduite": "bobine de fil de cuivre émaillé (classe thermique F, p. 8)"
+   },
+   "role": "bobine de l’électroaimant ({PN} W sous 24 V) : sous tension, elle attire l’armature et libère le disque",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "frein_electroaimant",
+   "carter": false,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_b0 + j_b",
+        "z_s - h_b + j_b"
+       ],
+       [
+        "r_b1 - j_b",
+        "z_s - h_b + j_b"
+       ],
+       [
+        "r_b1 - j_b",
+        "z_s - 0.5"
+       ],
+       [
+        "r_b0 + j_b",
+        "z_s - 0.5"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "frein_ressort",
+   "groupe": "frein",
+   "matiere": "ressort",
+   "matiere_source": {
+    "deduite": "ressorts de pression en acier à ressort (non publiés)"
+   },
+   "role": "{n_res} ressorts de pression : sans courant, ils serrent le disque garni entre l’armature et le flasque",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "frein_ressort",
+   "carter": false,
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "helice": {
+        "r": "d_res / 2 - d_spire / 2",
+        "pas": "p_sp",
+        "z": [
+         "z_s - h_res + d_spire",
+         "z_a0 - d_spire / 2"
+        ],
+        "r_section": "d_spire / 2",
+        "segments": 12,
+        "segments_section": 6
+       }
+      },
+      "nombre": "n_res",
+      "rayon": "r_res",
+      "depart": "a_res",
+      "tourner": false
+     }
+    }
+   ]
+  },
+  {
+   "nom": "frein_armature",
+   "groupe": "frein",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "armature en acier doux rectifié (non publiée)"
+   },
+   "role": "armature : poussée par les ressorts contre le disque garni, attirée par l’électroaimant à travers l’entrefer de {SN} mm",
+   "animation": "fixe",
+   "eclate": [
+    0.4
+   ],
+   "fiche": "frein_armature",
+   "carter": false,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_hub + 0.5",
+        "z_a0"
+       ],
+       [
+        "D1 / 2",
+        "z_a0"
+       ],
+       [
+        "D1 / 2",
+        "z_a0 + e_a"
+       ],
+       [
+        "r_hub + 0.5",
+        "z_a0 + e_a"
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "d6",
+          "z": [
+           "z_a0",
+           "z_a0 + e_a"
+          ]
+         }
+        },
+        "nombre": "n6",
+        "rayon": "r_col",
+        "depart": 0,
+        "tourner": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "frein_disque",
+   "groupe": "frein_rotor",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "porte-garnitures en acier (non publié)"
+   },
+   "role": "disque du frein : glisse sur le moyeu et porte une garniture sur chaque face",
+   "animation": "fixe",
+   "eclate": [
+    0.8
+   ],
+   "fiche": "frein_disque",
+   "carter": false,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_hub + j_d",
+        "z_r0 + e_gar"
+       ],
+       [
+        "R_r",
+        "z_r0 + e_gar"
+       ],
+       [
+        "R_r",
+        "z_r0 + e_r - e_gar"
+       ],
+       [
+        "r_hub + j_d",
+        "z_r0 + e_r - e_gar"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "frein_garniture",
+   "groupe": "frein_rotor",
+   "matiere": "friction",
+   "matiere_source": {
+    "deduite": "garnitures organiques de friction (rodées en usine, p. 8, note 1)"
+   },
+   "role": "deux garnitures de friction : le couple de {M4N} N·m vient de leur serrage par les ressorts",
+   "animation": "fixe",
+   "eclate": [
+    0.8
+   ],
+   "fiche": "frein_garniture",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "revolution": {
+        "profil": [
+         [
+          "k_gar * R_r",
+          "z_r0"
+         ],
+         [
+          "R_r",
+          "z_r0"
+         ],
+         [
+          "R_r",
+          "z_r0 + e_gar"
+         ],
+         [
+          "k_gar * R_r",
+          "z_r0 + e_gar"
+         ]
+        ]
+       }
+      },
+      {
+       "revolution": {
+        "profil": [
+         [
+          "k_gar * R_r",
+          "z_r0 + e_r - e_gar"
+         ],
+         [
+          "R_r",
+          "z_r0 + e_r - e_gar"
+         ],
+         [
+          "R_r",
+          "z_r0 + e_r"
+         ],
+         [
+          "k_gar * R_r",
+          "z_r0 + e_r"
+         ]
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "frein_moyeu",
+   "groupe": "frein_rotor",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "moyeu en acier (non publié)"
+   },
+   "role": "moyeu à clavette (type 101, long) : alésage φ{d_arbre} H7 sur l’arbre du moteur, entraîne le disque garni",
+   "animation": "fixe",
+   "eclate": [
+    1.2
+   ],
+   "fiche": "frein_moyeu",
+   "carter": false,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "d_arbre / 2",
+        "z_hub"
+       ],
+       [
+        "r_hub",
+        "z_hub"
+       ],
+       [
+        "r_hub",
+        "L1",
+        {
+         "chanfrein": "ch_f"
+        }
+       ],
+       [
+        "d_arbre / 2",
+        "L1",
+        {
+         "chanfrein": "ch_f"
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "boite": {
+        "x": [
+         "-b_cl / 2",
+         "b_cl / 2"
+        ],
+        "y": [
+         0,
+         "d_arbre / 2 + t_cl"
+        ],
+        "z": [
+         "z_hub - 1",
+         "L1 + 1"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "frein_flasque",
+   "groupe": "frein",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "flasque d’appui en acier (non publié)"
+   },
+   "role": "flasque : la face contre laquelle les ressorts serrent le disque garni ; tenu par {n6} colonnettes",
+   "animation": "fixe",
+   "eclate": [
+    1.0
+   ],
+   "fiche": "frein_colonnette",
+   "carter": true,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_hub + 1",
+        "z_f0"
+       ],
+       [
+        "D1 / 2",
+        "z_f0"
+       ],
+       [
+        "D1 / 2",
+        "L2",
+        {
+         "chanfrein": "ch_f"
+        }
+       ],
+       [
+        "r_hub + 1",
+        "L2"
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "d6",
+          "z": [
+           "z_f0",
+           "L2"
+          ]
+         }
+        },
+        "nombre": "n6",
+        "rayon": "r_col",
+        "depart": 0,
+        "tourner": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "frein_colonnette",
+   "groupe": "frein",
+   "matiere": "acier_phosphate",
+   "matiere_source": {
+    "deduite": "vis-colonnettes en acier noirci (non publiées)"
+   },
+   "role": "{n6} vis-colonnettes : tiennent le flasque à distance de l’électroaimant (réglage de l’entrefer)",
+   "animation": "fixe",
+   "eclate": [
+    1.0
+   ],
+   "fiche": "frein_colonnette",
+   "carter": false,
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "z_s - h_g + 0.5"
+         ],
+         [
+          "M_col / 2",
+          "z_s - h_g + 0.5"
+         ],
+         [
+          "M_col / 2",
+          "L2"
+         ],
+         [
+          "r_tc",
+          "L2"
+         ],
+         [
+          "r_tc",
+          "L2 + h_tc"
+         ],
+         [
+          0,
+          "L2 + h_tc"
+         ]
+        ]
+       }
+      },
+      "nombre": "n6",
+      "rayon": "r_col",
+      "depart": 0,
+      "tourner": false
+     }
+    }
+   ]
+  }
+ ],
+ "rapports": {},
+ "integration": {
+  "titre": "frein de l’axe 3",
+  "titre_de": "le frein de l’axe 3",
+  "u": 8,
+  "ao": 6,
+  "lmin": 3,
+  "tourne": [
+   "frein_rotor"
+  ],
+  "appui": 0
+ },
+ "fiches": {},
+ "sous_ensembles": [
+  {
+   "id": "frein",
+   "t": "Frein à ressorts",
+   "cat": "act",
+   "pieces": [
+    "frein_electroaimant",
+    "frein_bobine",
+    "frein_ressort",
+    "frein_armature",
+    "frein_disque",
+    "frein_garniture",
+    "frein_moyeu",
+    "frein_flasque",
+    "frein_colonnette"
+   ],
+   "r": "Sans courant, {n_res} ressorts serrent le disque garni : l’axe 3 tient sa charge. Sous tension, la bobine attire l’armature et libère le disque."
+  }
+ ],
+ "apercu": {
+  "facteur_eclate": 2.0,
+  "coupes": [
+   {
+    "boite": [
+     -400,
+     -400,
+     400,
+     -0.013,
+     -400,
+     400
+    ],
+    "vues": [
+     {
+      "nom": "coupe_frein",
+      "cible": [
+       "D1 / 4",
+       0,
+       "L2 / 2"
+      ],
+      "azimut": -90,
+      "elevation": 2,
+      "distance": 0.09,
+      "focale": 85
+     }
+    ]
+   }
+  ]
+ },
+ "controle": {
+  "tolerance": 0.05,
+  "contacts_serres": [
+   [
+    "frein_colonnette",
+    "frein_electroaimant"
+   ]
+  ],
+  "boite": {
+   "rayon_max": "D1 / 2",
+   "z_min": 0,
+   "z_max": "L1"
+  },
+  "mesures": [
+   {
+    "piece": "frein_ressort",
+    "composantes": "n_res"
+   },
+   {
+    "piece": "frein_moyeu",
+    "z_max": "L1",
+    "rayon_min": "d_arbre / 2"
+   },
+   {
+    "piece": "frein_garniture",
+    "composantes": 2
+   }
+  ],
+  "masse": {
+   "attendu": "masse",
+   "tol": 0.3,
+   "masses_volumiques": {
+    "acier": "rho_acier",
+    "acier_sombre": "rho_acier",
+    "acier_rectifie": "rho_acier",
+    "acier_phosphate": "rho_acier",
+    "ressort": "rho_acier",
+    "cuivre_emaille": "rho_cu",
+    "friction": "rho_fr"
+   }
+  }
+ },
+ "budget": {
+  "corde": 0.02,
+  "triangles": 60000,
+  "piece": 30000
+ }
+}
