@@ -297,6 +297,16 @@ class Chaine(Temp):
     def test_lister_dossier_vide(self):
         self.assertEqual(list(am.lister(str(self.t))), [])
 
+    def test_lister_sans_les_essais_de_composants(self):
+        r = self.arbre()
+        for d in ('composants', 'proceduraux'):
+            (r / 'glb/interieurs' / d).mkdir(parents=True)
+        glb_cube(r / 'glb/interieurs/composants/essai_entier.glb')
+        glb_cube(r / 'glb/interieurs/proceduraux/organe_entier.glb')
+        L = am.lister(str(r))
+        self.assertNotIn('glb/interieurs/composants/essai_entier.glb', L)
+        self.assertIn('glb/interieurs/proceduraux/organe_entier.glb', L)
+
     def test_licences_catalogue_dossier_licences_et_heritage(self):
         r = self.arbre()
         (r / 'glb/catalogue.json').write_text(json.dumps([{'fichier': 'pieces/a.glb', 'licence': 'CC0-1.0'}]), encoding='utf-8')
@@ -405,8 +415,10 @@ def compter(chemin):
 
 
 def tous_les_glb():
-    return sorted(p.relative_to(RACINE).as_posix() for d in ('glb', 'glb_realiste', 'glb_atelier')
-                  for p in (RACINE / d).rglob('*') if p.suffix.lower() == '.glb')
+    # glb/interieurs/composants/ : essais de faire_composant.py, hors de la bibliothèque tant qu'ils ne sont pas intégrés
+    return sorted(r for r in (p.relative_to(RACINE).as_posix() for d in ('glb', 'glb_realiste', 'glb_atelier')
+                              for p in (RACINE / d).rglob('*') if p.suffix.lower() == '.glb')
+                  if not r.startswith('glb/interieurs/composants/'))
 
 
 # Exécute le script comme un utilisateur, en notant chaque fichier ouvert.

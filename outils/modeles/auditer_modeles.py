@@ -311,9 +311,16 @@ class Licences:
 
 
 # ----- parcours -----
+# Dossier d'essai de faire_composant.py : composants construits depuis leur fiche (outils/modeles/specs/), pas encore intégrés. Ils
+# sont refaits à chaque essai et leur contrôle est écrit à côté (<nom>_controle.md) ; les auditer ferait changer l'annexe versionnée à
+# chaque essai local. Intégré (faire_composant.py --sortie glb/interieurs/proceduraux), un composant est audité comme les autres organes.
+HORS_AUDIT = ('glb/interieurs/composants/',)
+
+
 def lister(racine):
-    return sorted(os.path.relpath(f, racine).replace('\\', '/')
-                  for d in DOSSIERS for f in glob.glob(os.path.join(racine, d, '**', '*.glb'), recursive=True))
+    return sorted(r for r in (os.path.relpath(f, racine).replace('\\', '/')
+                              for d in DOSSIERS for f in glob.glob(os.path.join(racine, d, '**', '*.glb'), recursive=True))
+                  if not r.startswith(HORS_AUDIT))
 
 
 def sauver(chemin, fichiers):

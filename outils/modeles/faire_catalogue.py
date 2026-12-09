@@ -10,9 +10,33 @@ URDF_SRC = {
     'delta_autoroboculture': ('github.com/AutoRoboCulture/delta-robot-simulation-gazebo', 'MIT'),
     'scara_tzf230201': ('github.com/tzf230201/scara_arm', 'MIT'),
 }
+# Fiches de composants (outils/modeles/specs/) : un organe construit par faire_composant.py cite son fabricant et sa fiche
+FICHES = {}
+for _f in glob.glob(os.path.join(ICI, 'outils', 'modeles', 'specs', '*.json')):
+    try:
+        FICHES[json.load(open(_f, encoding='utf-8'))['identite']['nom']] = 'outils/modeles/specs/' + os.path.basename(_f)
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+
+
+def source_fiche(j):
+    """Source d'un organe construit depuis sa fiche (bloc « composant » du JSON des rôles), sinon None."""
+    try:
+        c = json.load(open(j, encoding='utf-8')).get('composant')
+    except (OSError, ValueError):
+        return None
+    if not c:
+        return None
+    fiche = FICHES.get(c.get('nom'), 'outils/modeles/specs/')
+    return (f"modélisé ici dans Blender d'après la documentation {c.get('fabricant')} ({c.get('reference')}) : fiche {fiche}, "
+            'outils/modeles/faire_composant.py', 'libre (fait pour toi)')
+
+
 out = []
 for f in sorted(glob.glob(os.path.join(GLB, '**', '*.glb'), recursive=True)):
     rel = os.path.relpath(f, GLB).replace('\\', '/')
+    if rel.startswith('interieurs/composants/'):           # essais de faire_composant.py, hors bibliothèque (voir auditer_modeles.HORS_AUDIT)
+        continue
     nom = os.path.basename(f)[:-4]
     sc = trimesh.load(f, force='scene')
     lo, hi = sc.bounds
@@ -47,6 +71,7 @@ for f in sorted(glob.glob(os.path.join(GLB, '**', '*.glb'), recursive=True)):
         j = os.path.join(os.path.dirname(f), re.sub(r'_(entier|ecorche)$', '', nom) + '.json')
         if os.path.exists(j):
             e['infos'] = os.path.basename(j)
+            e['source'], e['licence'] = source_fiche(j) or (e['source'], e['licence'])
     elif rel.startswith('robots_urdf/'):
         src = URDF_SRC.get(nom, ('github.com/Daniella1/urdf_files_dataset', 'MIT'))
         e['source'], e['licence'] = src
@@ -55,5 +80,5 @@ for f in sorted(glob.glob(os.path.join(GLB, '**', '*.glb'), recursive=True)):
         e['source'], e['licence'] = 'sketchfab.com (voir CREDITS.md)', 'CC-BY-4.0'
     out.append(e)
     print(f"{rel:70} {e['mo']:6} Mo {e['triangles']:>8} tri  {e['dims_m']}")
-json.dump(out, open(os.path.join(GLB, 'catalogue.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+json.dump(out, open(os.path.join(GLB, 'catalogue.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
 print(len(out), 'modèles')

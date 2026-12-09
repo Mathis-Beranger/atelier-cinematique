@@ -489,14 +489,14 @@
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf20_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf20_entier",
-  "mo": 2.82,
-  "triangles": 102978,
+  "mo": 2.84,
+  "triangles": 102602,
   "dims_m": [
    0.093,
    0.046,
    0.093
   ],
-  "noeuds": 21,
+  "noeuds": 24,
   "source": "modélisé ici dans Blender : outils/modeles/blender/reducteur_harmonique.py (cotes du catalogue Harmonic Drive CSF-2UH)",
   "licence": "libre (fait pour toi)",
   "infos": "reducteur_harmonique_csf20.json"
@@ -596,6 +596,22 @@
   "source": "modélisé ici : outils/modeles/interieurs_proceduraux.py",
   "licence": "libre (fait pour toi)",
   "infos": "servomoteur_ac.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf20_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "reducteur_harmonique_csf20_entier",
+  "mo": 6.23,
+  "triangles": 251356,
+  "dims_m": [
+   0.093,
+   0.046,
+   0.093
+  ],
+  "noeuds": 24,
+  "source": "modélisé ici dans Blender : outils/modeles/blender/reducteur_harmonique.py (cotes du catalogue Harmonic Drive CSF-2UH)",
+  "licence": "libre (fait pour toi)",
+  "infos": "reducteur_harmonique_csf20.json"
  },
  {
   "fichier": "outils/broches/ati_rcv-250.glb",
