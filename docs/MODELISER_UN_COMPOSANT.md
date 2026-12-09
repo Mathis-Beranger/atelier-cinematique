@@ -391,3 +391,13 @@ mais une tige de φ16.
 
 Résultat : voir `glb/interieurs/composants/scara_vis_a_billes_cannelee_controle.md` (comparaison pièce par pièce avec le
 modèle actuel, `--comparer`) et les aperçus `captures/2026-12-09_composant_vis_bns/`.
+
+### La vraie vis du SR-3iA : BNS 2020 « Heavy Load »
+
+`specs/vis_a_billes_cannelee_thk_bns2020.json` est écrite par `specs/generateurs/vis_bns2020.py` à partir de la fiche BNS 2020A :
+même tige (φ20 creuse φ14, pas 20, celle de la fig. 4.1 (a) du manuel FANUC du SR-3iA), mêmes gorges, poulies, moteurs et cotes
+de l'atelier ; les écrous et leurs roulements prennent le tableau du type « Heavy Load » (THK 515-1E, p. A15-306 et A15-307).
+Écrou de vis L1 54, φD 62, bride φ78 × 6, B4 34, portée φ50, 6 × φ4,5 sur φ70 ; écrou de cannelure L2 63, φ56, bride φ72, B6 48.
+Le roulement de l'écrou de vis a ses propres cotes (billes 1/4 in déduites, Ca 26,8 kN) ; φBE et φBE1, absents de ce tableau,
+sont repris de la BNS 2020A. Une cohérence garde l'écart de vitesse : 1 800 mm/s sur un pas de 20 demandent 5 400 tr/min,
+plus que les 3 370 tr/min admis.
