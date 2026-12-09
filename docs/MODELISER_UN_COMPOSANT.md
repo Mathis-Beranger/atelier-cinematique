@@ -178,7 +178,7 @@ Formes :
 | Forme | Clés | Remarque |
 |---|---|---|
 | `revolution` | `profil` (points `[r, z]`), `segments` (`auto`), `depart` (°) | profil fermé dans le demi-plan r ≥ 0, orienté tout seul |
-| `prisme` | `contours` (le premier est l'extérieur, les suivants des trous), `couches` [`{z, chanfrein_radial}`], `axe` x, y ou z | contours : `cercle` {r, n, ovale, centre}, `polygone` (points), `rectangle` {x, y}, `developpante` {N, m, phase, add, ded, jeu, alpha, deform}, `denture_s` {N, m, cote, jeu, fond, relief, k, phase}, `entoure` {cercles [[x, y, r]…], n}. Bouchons triangulés puis vérifiés (`meca_blender.bouchon_verifie` : refaits sur le contour tourné si une denture très fine trompe la triangulation) |
+| `prisme` | `contours` (le premier est l'extérieur, les suivants des trous), `couches` [`{z, chanfrein_radial}`], `axe` x, y ou z | contours : `cercle` {r, n, ovale, centre}, `polygone` (points), `rectangle` {x, y}, `developpante` {N, m, phase, add, ded, jeu, alpha, deform}, `denture_s` {N, m, cote, jeu, fond, relief, k, phase}, `entoure` {cercles [[x, y, r]…], n}, `crantee` (courroie et pignons crantés, ci-dessous). Bouchons triangulés puis vérifiés (`meca_blender.bouchon_verifie` : refaits sur le contour tourné si une denture très fine trompe la triangulation) |
 | `cylindre` | `r`, `z` [a, b], `centre` | |
 | `boite` | `x`, `y`, `z` ([a, b] chacun) | |
 | `hexagone` | `s` (sur plats), `z`, `centre`, `angle` | |
@@ -210,6 +210,13 @@ Contours apportés par le réducteur harmonique et la vis à billes :
   `ext` (dents de la flexspline) ou `int` (creux de la couronne) ; `phase` en radians, comme `developpante`.
 - `entoure` : enveloppe convexe de cercles, dans le sens direct : une courroie autour de ses poulies se décrit par deux
   `entoure` (dos et face intérieure) dans un `prisme`.
+- `crantee` {`cercles` [[x, y, R primitif]…], `dents`, `profil`, `decalage`, `angle`, `pas`, `poulie`} : courroie crantée
+  ou pignon de courroie. `profil` est une période de la denture, de u = −pas/2 à +pas/2 le long de la ligne primitive (h = 0
+  aux deux bouts, h > 0 vers l'intérieur de la boucle ; congés et chanfreins admis), posée `dents` fois le long de la ligne
+  primitive à `decalage` sous elle (l'écart primitif du catalogue), une dent centrée à l'angle `angle` (°) du cercle 0, qui doit
+  être sur l'arc enroulé. Courroie : face intérieure (dents) ; le dos est un `entoure` ; le pas réel (longueur primitive /
+  dents) est contrôlé contre `pas` à 1 % près. `poulie` = i : pourtour du pignon i seul, ses creux calés sur les dents de la
+  courroie posées sur son arc (même `profil` agrandi du jeu, pour le creux). Exemple : `specs/generateurs/courroie_gt3_5m.py`.
 - `motif` avec `onde` {`d`, `rn`} : les copies prennent leur place sur l'anneau ovalisé d'amplitude `d` (fibre neutre de rayon
   `rn`, comme `deformer`) sans se déformer : les billes du roulement souple d'un générateur d'onde restent rondes.
 

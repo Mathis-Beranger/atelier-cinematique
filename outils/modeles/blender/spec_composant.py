@@ -757,7 +757,7 @@ class Fiche:
     def _contour(self, c, ou):
         if not isinstance(c, dict) or len([k for k in c if k not in _IGNORES]) != 1:
             raise ErreurFiche(f'{ou} : contour attendu ({{"cercle"}}, {{"polygone"}}, {{"rectangle"}}, {{"developpante"}}, '
-                              f'{{"denture_s"}}, {{"entoure"}})')
+                              f'{{"denture_s"}}, {{"entoure"}}, {{"crantee"}})')
         k = [x for x in c if x not in _IGNORES][0]
         d = c[k]
         if k == 'cercle':
@@ -798,7 +798,52 @@ class Fiche:
             if any(c[2] <= 0 for c in C):
                 raise ErreurFiche(f'{ou}.entoure : rayons > 0')
             return {'type': 'points', 'points': entourer(C, self._n(d['n']) if 'n' in d else None, self.corde).tolist()}
+        if k == 'crantee':
+            return {'type': 'points', 'points': self._crantee(d, ou + '.crantee').tolist()}
         raise ErreurFiche(f'{ou} : contour « {k} » inconnu')
+
+    def _crantee(self, d, ou):
+        """Poulie ou courroie crantée : {cercles [[x, y, R primitif]…] (sens direct), dents, profil [[u, h]…] (une période, de
+        u = −pas/2 à +pas/2, h = 0 aux deux bouts, h > 0 vers l'intérieur), decalage (ligne primitive → fond plat), angle (°),
+        pas (nominal), poulie (indice du cercle : creux de cette poulie, calés sur les dents de la courroie)}."""
+        self._cles(d, {'cercles', 'dents', 'profil', 'decalage', 'angle', 'pas', 'poulie'}, ou, ('cercles', 'dents', 'profil'))
+        C = d['cercles']
+        if not (isinstance(C, list) and C and all(isinstance(c, list) and len(c) == 3 for c in C)):
+            raise ErreurFiche(f'{ou} : cercles [[x, y, R], …] attendus')
+        C = [[self.v(x, ou + '.cercles') for x in c] for c in C]
+        if any(c[2] <= 0 for c in C):
+            raise ErreurFiche(f'{ou} : rayons primitifs > 0')
+        Z = int(round(self.v(d['dents'], ou + '.dents')))
+        prof = d['profil']
+        if not (isinstance(prof, list) and len(prof) >= 3):
+            raise ErreurFiche(f'{ou}.profil : au moins trois points [u, h]')
+        u0, u1 = self.v(prof[0][0], ou + '.profil'), self.v(prof[-1][0], ou + '.profil')
+        if not u1 > u0:
+            raise ErreurFiche(f'{ou}.profil : u croissant attendu, de −pas/2 à +pas/2')
+        # contour fermé par une semelle sous h = 0 (congés et chanfreins de trace), puis semelle retirée
+        # semelle de 1 mm sous le fond plat (expressions du profil reprises)
+        P = np.array(self.trace(list(prof) + [[prof[-1][0], -1], [prof[0][0], -1]], ou + '.profil'))
+        if aire(P.tolist()) < 0:
+            P = P[::-1]
+        i0 = int(np.argmin(np.hypot(P[:, 0] - u0, P[:, 1])))
+        P = np.roll(P, -i0, axis=0)
+        if P[1, 1] < -1e-9:
+            P = np.roll(P[::-1], 1, axis=0)
+        i1 = int(np.argmin(np.hypot(P[:, 0] - u1, P[:, 1])))
+        P = P[:i1 + 1]
+        if P[:, 1].min() < -1e-9:
+            raise ErreurFiche(f'{ou}.profil : h ≥ 0 attendu (h > 0 vers l’intérieur de la boucle)')
+        try:
+            Q = cranter(C, Z, P, self.v(d.get('decalage', 0), ou + '.decalage'),
+                        math.radians(self.v(d.get('angle', 0), ou + '.angle')),
+                        self.v(d['pas'], ou + '.pas') if 'pas' in d else None,
+                        int(self.v(d['poulie'], ou + '.poulie')) if 'poulie' in d else None, self.corde)
+        except ValueError as x:
+            raise ErreurFiche(f'{ou} : {x}')
+        X = recoupements(Q)
+        if X:
+            raise ErreurFiche(f'{ou} : le contour se recoupe (côtés {X[0][0]} et {X[0][1]}) : décalage ou dents trop grands')
+        return Q
 
     def _denture_s(self, d, ou, en_plus=frozenset()):
         """Paramètres communs de denture_s.profil / denture_s.graisse : N, m, cote, puis jeu, fond, k, phase (radians, comme
@@ -1375,6 +1420,125 @@ def entourer(cercles, n=None, corde=CORDE):
         return h
     bas, haut = demi(P), demi(P[::-1])
     return np.array(bas[:-1] + haut[:-1])
+
+
+def chemin_courroie(cercles):
+    """Ligne primitive d'une courroie autour de cercles [(x, y, R)] pris dans l'ordre, sens direct (chaque cercle sur
+    l'enveloppe) : liste de morceaux ('arc', s0, longueur, (cx, cy, R, θ0)) et ('droite', s0, longueur, (A, u, m)), où m est la
+    normale extérieure du brin ; et la longueur totale. Un seul cercle : la poulie seule (un arc de 2π)."""
+    n = len(cercles)
+    if n == 1:
+        cx, cy, R = cercles[0]
+        return [('arc', 0.0, TAU * R, (cx, cy, R, 0.0))], TAU * R
+    psi = []                                    # angle de la normale extérieure du brin i -> i + 1
+    for i in range(n):
+        (x0, y0, r0), (x1, y1, r1) = cercles[i], cercles[(i + 1) % n]
+        D = math.hypot(x1 - x0, y1 - y0)
+        if D <= abs(r0 - r1):
+            raise ValueError(f'cercles {i} et {(i + 1) % n} : l’un contient l’autre')
+        psi.append(math.atan2(y1 - y0, x1 - x0) - math.pi / 2 + math.asin((r0 - r1) / D))
+    M, s = [], 0.0
+    for i in range(n):
+        cx, cy, R = cercles[i]
+        a_in, a_out = psi[i - 1], psi[i]
+        da = (a_out - a_in) % TAU
+        M.append(('arc', s, R * da, (cx, cy, R, a_in)))
+        s += R * da
+        m = np.array([math.cos(a_out), math.sin(a_out)])
+        x1, y1, r1 = cercles[(i + 1) % n]
+        A, B = np.array([cx, cy]) + R * m, np.array([x1, y1]) + r1 * m
+        L = float(np.linalg.norm(B - A))
+        M.append(('droite', s, L, (A, (B - A) / L, m)))
+        s += L
+    return M, s
+
+
+def _sur_chemin(M, L, s):
+    """Point de la ligne primitive à l'abscisse s, et normale vers l'intérieur de la boucle."""
+    s %= L
+    for genre, s0, l, p in M:
+        if s0 <= s <= s0 + l + 1e-12:
+            if genre == 'arc':
+                cx, cy, R, a0 = p
+                a = a0 + (s - s0) / R
+                c = np.array([math.cos(a), math.sin(a)])
+                return np.array([cx, cy]) + R * c, -c
+            A, u, m = p
+            return A + (s - s0) * u, -m
+    return _sur_chemin(M, L, 0.0)
+
+
+def cranter(cercles, Z, profil, decalage=0.0, angle=0.0, pas=None, poulie=None, corde=CORDE):
+    """Contour d'une courroie crantée (face intérieure, dents vers les poulies) ou d'une poulie crantée (creux) : la période
+    `profil` [(u, h)] (u le long de la ligne primitive, de −p/2 à +p/2 ; h vers l'intérieur, compté depuis le fond plat, lui-même
+    à `decalage` sous la ligne primitive) est posée Z fois le long de la ligne primitive, une dent centrée à l'angle `angle` du
+    cercle 0. Courroie : p = longueur primitive / Z (contrôlé contre `pas` à 1 % près). `poulie` = i : contour de la poulie i
+    seule, N = 2π R / p creux, calés sur les dents de la courroie posées sur cet arc."""
+    profil = np.asarray(profil, float)
+    M, L = chemin_courroie(cercles)
+    p = L / Z
+    if pas is not None and abs(p - pas) > 0.01 * pas:
+        raise ValueError(f'longueur primitive {L:.3f} / {Z} dents = pas de {p:.4f} au lieu de {pas:g} : entraxe ou dents à revoir')
+    # abscisse de la dent de référence : angle `angle` sur l'arc du cercle 0
+    genre, s0, l, (cx, cy, R, a0) = M[0]
+    da = (angle - a0) % TAU
+    if len(cercles) > 1 and R * da > l + 1e-9:
+        raise ValueError(f'angle {math.degrees(angle):.1f}° hors de l’arc enroulé du cercle 0 '
+                         f'({math.degrees(a0):.1f}° à {math.degrees(a0 + l / R):.1f}°)')
+    s_ref = s0 + R * da
+    if poulie is not None:
+        if not 0 <= poulie < len(cercles):
+            raise ValueError(f'poulie {poulie} : indice de cercle inconnu')
+        k = [i for i, m in enumerate(M) if m[0] == 'arc'][poulie]
+        genre, s0, l, (cx, cy, R, a0) = M[k]
+        N = int(round(TAU * R / p))
+        if abs(TAU * R / N - p) > 0.01 * p:
+            raise ValueError(f'poulie {poulie} : 2π R / p = {TAU * R / p:.3f} creux, pas entier')
+        j = round((s0 + l / 2 - s_ref) / p)     # dent de la courroie au milieu de cet arc (l'écart de pas s'y partage)
+        a = a0 + (s_ref + j * p - s0) / R
+        return cranter([[cx, cy, R]], N, profil, decalage, a, None, None, corde)
+    # période rééchelonnée au pas réel ; segments du profil recoupés pour suivre les arcs (écart de corde)
+    u = profil[:, 0] - (profil[0, 0] + profil[-1, 0]) / 2
+    u = u * p / (profil[-1, 0] - profil[0, 0])
+    Rmin = min(c[2] for c in cercles) - decalage - profil[:, 1].max()
+    if Rmin <= 0:
+        raise ValueError('décalage et profondeur plus grands que le plus petit rayon primitif')
+    ds = math.sqrt(8 * Rmin * corde)
+    U, H = [u[0]], [profil[0, 1]]
+    for i in range(1, len(u)):
+        k = max(1, math.ceil(abs(u[i] - u[i - 1]) / ds))
+        for t in range(1, k + 1):
+            U.append(u[i - 1] + (u[i] - u[i - 1]) * t / k)
+            H.append(profil[i - 1, 1] + (profil[i, 1] - profil[i - 1, 1]) * t / k)
+    U, H = np.array(U[:-1]), np.array(H[:-1])     # le dernier point est le premier de la période suivante
+    Q = []
+    for j in range(Z):
+        for uj, hj in zip(U, H):
+            P, nrm = _sur_chemin(M, L, s_ref + j * p + uj)
+            Q.append(P + nrm * (decalage + hj))
+    return np.array(Q)
+
+
+def recoupements(Q):
+    """auto_intersections, vectorisé (contours de plusieurs milliers de points : courroies crantées)."""
+    Q = np.asarray(Q, float)
+    A, B = Q, np.roll(Q, -1, axis=0)
+    n, out = len(Q), []
+
+    def orient(p, q, r):
+        return (q[..., 0] - p[..., 0]) * (r[..., 1] - p[..., 1]) - (q[..., 1] - p[..., 1]) * (r[..., 0] - p[..., 0])
+    for i in range(n - 2):
+        j = np.arange(i + 2, n if i else n - 1)
+        if not len(j):
+            continue
+        c, d = A[j], B[j]
+        o1, o2 = orient(A[i], B[i], c), orient(A[i], B[i], d)
+        o3, o4 = orient(c, d, A[i]), orient(c, d, B[i])
+        k = np.nonzero((o1 * o2 < 0) & (o3 * o4 < 0))[0]
+        out += [(i, int(j[x])) for x in k]
+        if out:
+            break
+    return out
 
 
 def lire_json(chemin):

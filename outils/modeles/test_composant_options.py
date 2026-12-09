@@ -138,6 +138,37 @@ class Formes(unittest.TestCase):
         with self.assertRaises(sc.ErreurFiche):
             self.f._contour({'entoure': {'cercles': [[0, 0, 24]]}}, 'c')
 
+    def test_crantee(self):
+        # courroie GT 5 mm sur pignons de 40 et 16 dents (Gates 355-5MGT) : dents posées le long de la ligne primitive
+        D, d, ht, pld = 2.506 * 25.4, 1.003 * 25.4, 1.93, 0.5715
+        K = 355 - 1.57 * (D + d)
+        C = (K + math.sqrt(K * K - 2 * (D - d) ** 2)) / 4
+        cer = [[0, 0, D / 2], [C, 0, d / 2]]
+        dent = [[-2.5, 0], [-1.95, 0, {'conge': 0.3}], [-1.48, ht, {'conge': 0.6}], [1.48, ht, {'conge': 0.6}],
+                [1.95, 0, {'conge': 0.3}], [2.5, 0]]
+        M, L = sc.chemin_courroie(cer)
+        self.assertAlmostEqual(L / 71, 5, delta=0.005)                             # formule 2 de Gates : 71 dents au pas de 5
+        P = np.asarray(self.f._contour({'crantee': {'cercles': cer, 'dents': 71, 'profil': dent, 'decalage': pld, 'angle': 180,
+                                                    'pas': 5}}, 'c')['points'])
+        r = np.hypot(P[:, 0], P[:, 1])
+        gauche = P[:, 0] < -10                                                     # arc enroulé sur le grand pignon
+        self.assertAlmostEqual(r[gauche].max(), D / 2 - pld, delta=1e-6)          # fond plat de la courroie
+        self.assertAlmostEqual(r[gauche].min(), D / 2 - pld - ht, delta=1e-6)     # sommet des dents
+        self.assertEqual(sc.recoupements(P), [])
+        # pignon 1 : 16 creux calés sur les dents de la courroie (chaque sommet de dent tombe au fond d'un creux)
+        Q = np.asarray(self.f._contour({'crantee': {'cercles': cer, 'dents': 71, 'profil': dent, 'decalage': pld, 'angle': 180,
+                                                    'poulie': 1}}, 'c')['points'])
+        rq = np.hypot(Q[:, 0] - C, Q[:, 1])
+        self.assertAlmostEqual(rq.max(), d / 2 - pld, delta=1e-6)
+        fond = np.degrees(np.arctan2(Q[:, 1], Q[:, 0] - C))[np.abs(rq - (d / 2 - pld - ht)) < 1e-6]
+        dents = P[np.abs(np.hypot(P[:, 0] - C, P[:, 1]) - (d / 2 - pld - ht)) < 1e-6]
+        for a in np.degrees(np.arctan2(dents[:, 1], dents[:, 0] - C)):
+            self.assertLess(np.abs((fond - a + 180) % 360 - 180).min(), 0.05)        # pas du pignon ≈ pas de la courroie (0,02 %)
+        with self.assertRaises(sc.ErreurFiche):                                    # 70 dents : le pas ne tombe plus sur 5
+            self.f._contour({'crantee': {'cercles': cer, 'dents': 70, 'profil': dent, 'decalage': pld, 'angle': 180, 'pas': 5}}, 'c')
+        with self.assertRaises(sc.ErreurFiche):                                    # dent de référence hors de l'arc enroulé
+            self.f._contour({'crantee': {'cercles': cer, 'dents': 71, 'profil': dent, 'decalage': pld, 'angle': 0}}, 'c')
+
     def test_echelle_et_motif_helicoidal(self):
         t = self.f.forme({'transformer': {'forme': {'sphere': {'r': 1}}, 'echelle': [2, 1, 0.5], 'translation': [0, 0, 5]}}, 't')
         V = sc.appliquer(t['M'], [[1, 1, 1]])

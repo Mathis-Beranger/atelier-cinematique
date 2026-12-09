@@ -26,6 +26,14 @@
    "url": "https://tech.thk.com/en/products/pdfs/en_a15_306.pdf",
    "consulte": "2026-12-09",
    "pages": "A15-306, A15-307"
+  },
+  {
+   "id": "G1",
+   "titre": "PowerGrip GT3 Drive Design Manual : p. 9 (« 5mm Pitch - Reference Dimensions », construction de la courroie), p. 10 (« 5mm Pitch PowerGrip GT3 Stock Belt Lengths », « 5MGT Stock Belt Widths »), p. 131 (« PowerGrip GT2 Sprocket Specifications », types 6 et 6F), p. 132 (« 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications »), p. 177 (« 2. Center Distance and Belt Length », formule 2) ; pages imprimées (page du PDF − 2)",
+   "editeur": "Gates",
+   "nature": "fabricant",
+   "url": "https://www.gates.com/content/dam/documents-library/catalogs/powergrip-gt3-drive-design-manual-en.pdf",
+   "consulte": "2026-12-09"
   }
  ],
  "cotes": {
@@ -551,9 +559,9 @@
    "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : plan de la poulie de l’axe 4"
   },
   "x_m": {
-   "valeur": 92,
+   "expr": "sqrt(C_ent ** 2 - y_m ** 2)",
    "unite": "mm",
-   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : axe des moteurs (PIVOTS : mot3 (92, −26), mot4 (92, 26))"
+   "deduite": "axe des moteurs : à l’entraxe C_ent de la courroie de catalogue 355-5MGT (Gates, formule 2, p. 177) et au décalage ±y_m de l’atelier ; FANUC donne un entraxe d’environ 100 (B-84024EN, fig. 3 (b)) et règle la tension en faisant glisser la plaque du moteur"
   },
   "y_m": {
    "valeur": 26,
@@ -563,12 +571,14 @@
   "N_p": {
    "valeur": 40,
    "unite": "-",
-   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : poulie menée, 40 dents (hors catalogue THK)"
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P40-5MGT-09AL, colonne No. of Teeth"
   },
   "N_m": {
    "valeur": 16,
    "unite": "-",
-   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : poulie motrice, 16 dents"
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P16-5MGT-09AL, colonne No. of Teeth"
   },
   "i_vis": {
    "valeur": 2.5,
@@ -576,34 +586,21 @@
    "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : ECO.vis de src/app/09_scene.js, rapport des poulies"
   },
   "r_p": {
-   "valeur": 24,
+   "expr": "PD_p / 2",
    "unite": "mm",
-   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : rayon primitif de la poulie menée"
-  },
-  "m_p": {
-   "expr": "2 * r_p / N_p",
-   "unite": "mm",
-   "deduite": "module des poulies : même pas sur les deux (dents approchées par une développante, la courroie lisse ne les montre pas)"
+   "source": "G1",
+   "ou": "rayon primitif du pignon de 40 dents (p. 132)"
   },
   "b_p": {
-   "valeur": 10,
+   "expr": "F_g",
    "unite": "mm",
-   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : largeur des poulies"
+   "deduite": "largeur des poulies : celle des pignons Gates pour courroie de 9 mm (p. 132, colonne F) ; les poulies du SR-3iA, vissées aux écrous, ne sont pas publiées"
   },
   "b_c": {
-   "valeur": 8,
+   "valeur": 9,
    "unite": "mm",
-   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : largeur des courroies"
-  },
-  "e_c": {
-   "valeur": 1.6,
-   "unite": "mm",
-   "deduite": "épaisseur de la courroie (dents non modélisées)"
-  },
-  "j_p": {
-   "valeur": 0.05,
-   "unite": "mm",
-   "deduite": "jeu entre le sommet des dents des poulies et la courroie lisse"
+   "source": "G1",
+   "ou": "p. 10, tableau « 5MGT Stock Belt Widths », code 09"
   },
   "r_bp": {
    "valeur": 12.7,
@@ -666,9 +663,9 @@
    "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : servomoteur : demi-côté de la bride carrée"
   },
   "z_br": {
-   "valeur": 10,
+   "expr": "b_p",
    "unite": "mm",
-   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : servomoteur : bride au-dessus du plan de la poulie"
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : bride du moteur au ras de la poulie motrice (flasques compris)"
   },
   "e_br": {
    "valeur": 2,
@@ -749,6 +746,255 @@
    "expr": "z_ec0 + e_j + Dw",
    "unite": "mm",
    "deduite": "première bille de chaque rangée de la cannelure"
+  },
+  "p_c": {
+   "valeur": 5,
+   "unite": "mm",
+   "source": "G1",
+   "ou": "p. 9, figure « 5mm Pitch - Reference Dimensions » : pas (5mm)"
+  },
+  "hs_c": {
+   "valeur": 3.81,
+   "unite": "mm",
+   "source": "G1",
+   "ou": "p. 9, figure « 5mm Pitch - Reference Dimensions » : hauteur de la courroie (3.81mm)"
+  },
+  "ht_c": {
+   "valeur": 1.93,
+   "unite": "mm",
+   "source": "G1",
+   "ou": "p. 9, figure « 5mm Pitch - Reference Dimensions » : hauteur de la dent (1.93mm)"
+  },
+  "Lp_c": {
+   "valeur": 355,
+   "unite": "mm",
+   "source": "G1",
+   "ou": "p. 10, tableau « 5mm Pitch PowerGrip GT3 Stock Belt Lengths », ligne 355-5MGT, colonne Pitch Length (mm)"
+  },
+  "Z_c": {
+   "valeur": 71,
+   "unite": "-",
+   "source": "G1",
+   "ou": "p. 10, tableau « 5mm Pitch PowerGrip GT3 Stock Belt Lengths », ligne 355-5MGT, colonne No. of Teeth"
+  },
+  "PDp_in": {
+   "valeur": 2.506,
+   "unite": "-",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P40-5MGT-09AL, colonne Diameters (in) Pitch (pouces)"
+  },
+  "ODp_in": {
+   "valeur": 2.461,
+   "unite": "-",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P40-5MGT-09AL, colonne Diameters (in) O.D. (pouces)"
+  },
+  "Fp_in": {
+   "valeur": 0.55,
+   "unite": "-",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P40-5MGT-09AL, colonne F (pouces) ; p. 131, type 6 : F = largeur de la denture"
+  },
+  "Ep_in": {
+   "valeur": 0.39,
+   "unite": "-",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P40-5MGT-09AL, colonne E (pouces) ; p. 131, type 6 : E = saillie du moyeu (D = F + E)"
+  },
+  "Bp_in": {
+   "valeur": 1.5,
+   "unite": "-",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P40-5MGT-09AL, colonne B (pouces) ; p. 131, type 6 : B = diamètre du moyeu"
+  },
+  "Dp_in": {
+   "valeur": 0.94,
+   "unite": "-",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P40-5MGT-09AL, colonne D (pouces) ; p. 131, type 6 : D = longueur hors tout"
+  },
+  "PDm_in": {
+   "valeur": 1.003,
+   "unite": "-",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P16-5MGT-09AL, colonne Diameters (in) Pitch (pouces)"
+  },
+  "ODm_in": {
+   "valeur": 0.958,
+   "unite": "-",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P16-5MGT-09AL, colonne Diameters (in) O.D. (pouces)"
+  },
+  "FLm_in": {
+   "valeur": 1.094,
+   "unite": "-",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P16-5MGT-09AL, colonne Flange Ref. (pouces) ; type 6F : à flasques"
+  },
+  "Fm_in": {
+   "valeur": 0.55,
+   "unite": "-",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P16-5MGT-09AL, colonne F (pouces) ; p. 131, type 6F : F = largeur hors flasques"
+  },
+  "Cm_in": {
+   "valeur": 0.42,
+   "unite": "-",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P16-5MGT-09AL, colonne C (pouces) ; p. 131, type 6F : C = largeur entre flasques"
+  },
+  "Em_in": {
+   "valeur": 0.25,
+   "unite": "-",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P16-5MGT-09AL, colonne E (pouces) ; p. 131, type 6F : E = saillie du moyeu"
+  },
+  "Bm_in": {
+   "valeur": 0.56,
+   "unite": "-",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P16-5MGT-09AL, colonne B (pouces) ; p. 131, type 6F : B = diamètre du moyeu"
+  },
+  "Dm_in": {
+   "valeur": 0.8,
+   "unite": "-",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P16-5MGT-09AL, colonne D (pouces) ; p. 131, type 6F : D = longueur hors tout"
+  },
+  "PD_p": {
+   "expr": "PDp_in * 25.4",
+   "unite": "mm",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P40-5MGT-09AL, diamètre primitif, en mm"
+  },
+  "PD_m": {
+   "expr": "PDm_in * 25.4",
+   "unite": "mm",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P16-5MGT-09AL, diamètre primitif, en mm"
+  },
+  "r_m": {
+   "expr": "PD_m / 2",
+   "unite": "mm",
+   "source": "G1",
+   "ou": "rayon primitif du pignon de 16 dents (p. 132)"
+  },
+  "OD_p": {
+   "expr": "ODp_in * 25.4",
+   "unite": "mm",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P40-5MGT-09AL, diamètre extérieur, en mm"
+  },
+  "OD_m": {
+   "expr": "ODm_in * 25.4",
+   "unite": "mm",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P16-5MGT-09AL, diamètre extérieur, en mm"
+  },
+  "pld": {
+   "expr": "(PD_m - OD_m) / 2",
+   "unite": "mm",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P16-5MGT-09AL : (Pitch − O.D.) / 2, écart entre la ligne primitive (dans les câbles, p. 9) et le fond plat de la courroie posé sur le sommet des dents du pignon"
+  },
+  "F_g": {
+   "expr": "Fp_in * 25.4",
+   "unite": "mm",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne colonne F des deux pignons (0,55 in) : largeur de denture, en mm"
+  },
+  "C_fl": {
+   "expr": "Cm_in * 25.4",
+   "unite": "mm",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P16-5MGT-09AL, colonne C : largeur entre flasques, en mm"
+  },
+  "D_fl": {
+   "expr": "FLm_in * 25.4",
+   "unite": "mm",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P16-5MGT-09AL, diamètre des flasques, en mm"
+  },
+  "E_p": {
+   "expr": "Ep_in * 25.4",
+   "unite": "mm",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P40-5MGT-09AL, saillie du moyeu, en mm"
+  },
+  "E_m": {
+   "expr": "Em_in * 25.4",
+   "unite": "mm",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P16-5MGT-09AL, saillie du moyeu, en mm"
+  },
+  "B_p": {
+   "expr": "Bp_in * 25.4",
+   "unite": "mm",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P40-5MGT-09AL, diamètre du moyeu, en mm"
+  },
+  "B_m": {
+   "expr": "Bm_in * 25.4",
+   "unite": "mm",
+   "source": "G1",
+   "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P16-5MGT-09AL, diamètre du moyeu, en mm"
+  },
+  "K_c": {
+   "expr": "Lp_c - 1.57 * (PD_p + PD_m)",
+   "unite": "mm",
+   "source": "G1",
+   "ou": "p. 177, formule 2 (Lp = 2C + 1,57 (D + d) + (D − d)² / 4C), terme Lp − 1,57 (D + d) de la résolution en C"
+  },
+  "C_ent": {
+   "expr": "(K_c + sqrt(K_c ** 2 - 2 * (PD_p - PD_m) ** 2)) / 4",
+   "unite": "mm",
+   "source": "G1",
+   "ou": "p. 177, formule 2 résolue en C (racine positive de 2C² − K C + (D − d)² / 4 = 0) : entraxe de la courroie 355-5MGT sur les pignons de 40 et 16 dents"
+  },
+  "e_fl": {
+   "expr": "(F_g - C_fl) / 2",
+   "unite": "mm",
+   "deduite": "épaisseur d’un flasque : moitié de l’écart entre la largeur hors flasques F et la largeur entre flasques C (p. 132, type 6F de la p. 131)"
+  },
+  "b0_c": {
+   "expr": "p_c / 2 - 0.55",
+   "unite": "mm",
+   "deduite": "mesurée sur la figure « 5mm Pitch - Reference Dimensions » de la p. 9 (non cotée ; le pas de 5 mm y fait 270 px, échelle des largeurs ; les hauteurs de la figure ne sont pas à l’échelle, elles viennent des cotes) : le fond plat entre deux dents fait 60 px, soit 1,1 mm : demi-largeur de la dent à sa base 2,5 − 0,55"
+  },
+  "b1_c": {
+   "expr": "0.296 * p_c",
+   "unite": "mm",
+   "deduite": "mesurée sur la figure « 5mm Pitch - Reference Dimensions » de la p. 9 (non cotée ; le pas de 5 mm y fait 270 px, échelle des largeurs ; les hauteurs de la figure ne sont pas à l’échelle, elles viennent des cotes) : la dent fait 160 px de large près de son sommet, soit 2,96 mm : demi-largeur 0,296 p"
+  },
+  "rt_c": {
+   "expr": "0.12 * p_c",
+   "unite": "mm",
+   "deduite": "mesurée sur la figure « 5mm Pitch - Reference Dimensions » de la p. 9 (non cotée ; le pas de 5 mm y fait 270 px, échelle des largeurs ; les hauteurs de la figure ne sont pas à l’échelle, elles viennent des cotes) : arrondi des coins du sommet de la dent, rayon ≈ 33 px, soit 0,6 mm"
+  },
+  "rr_c": {
+   "expr": "0.06 * p_c",
+   "unite": "mm",
+   "deduite": "mesurée sur la figure « 5mm Pitch - Reference Dimensions » de la p. 9 (non cotée ; le pas de 5 mm y fait 270 px, échelle des largeurs ; les hauteurs de la figure ne sont pas à l’échelle, elles viennent des cotes) : congé du pied de la dent, rayon ≈ 16 px, soit 0,3 mm"
+  },
+  "j_g": {
+   "valeur": 0.1,
+   "unite": "mm",
+   "deduite": "jeu entre la dent et le creux du pignon : Gates ne publie pas le creux (« Sprocket Tooth Profile … developed exclusively by The Gates Corporation », p. 153) ; creux = dent agrandie de 0,1 mm"
+  },
+  "r_tp": {
+   "valeur": 0.3,
+   "unite": "mm",
+   "deduite": "arrondi du sommet des dents des pignons (non publié) : celui du pied des dents de la courroie, qui s’y appuie"
+  },
+  "L_c": {
+   "expr": "2 * sqrt(C_ent ** 2 - ((PD_p - PD_m) / 2) ** 2) + r_p * (pi + 2 * asin((PD_p - PD_m) / (2 * C_ent))) + r_m * (pi - 2 * asin((PD_p - PD_m) / (2 * C_ent)))",
+   "unite": "mm",
+   "deduite": "longueur primitive exacte (brins tangents et arcs enroulés) à l’entraxe C_ent : recoupe la formule 2"
+  },
+  "r_fl": {
+   "expr": "r_m - pld - ht_c - j_g - e_fl",
+   "unite": "mm",
+   "deduite": "rayon intérieur des flasques de la poulie motrice : sous le fond des creux, d’une épaisseur de flasque (forme non publiée)"
   }
  },
  "coherence": [
@@ -806,9 +1052,9 @@
    "comparaison": "inferieur"
   },
   {
-   "titre": "Trous de passage des poulies dans le pied des dents",
+   "titre": "Trous de passage des poulies sous le fond des creux",
    "a": "P4 / 2 + d_tp / 2",
-   "b": "r_p - m_p - m_p / 4",
+   "b": "r_p - pld - ht_c - j_g",
    "tol": 0,
    "comparaison": "inferieur"
   },
@@ -846,6 +1092,50 @@
    "b": "n_adm",
    "tol": 0,
    "comparaison": "superieur"
+  },
+  {
+   "titre": "Diamètre primitif = dents × pas / π (40 dents, p. 132 contre p. 9)",
+   "a": "N_p * p_c / pi",
+   "b": "PD_p",
+   "tol": 0.02
+  },
+  {
+   "titre": "Diamètre primitif = dents × pas / π (16 dents)",
+   "a": "N_m * p_c / pi",
+   "b": "PD_m",
+   "tol": 0.02
+  },
+  {
+   "titre": "Même écart primitif sur les deux pignons (p. 132)",
+   "a": "(PD_p - OD_p) / 2",
+   "b": "pld",
+   "tol": 0.002
+  },
+  {
+   "titre": "Longueur de la courroie = dents × pas (p. 10)",
+   "a": "Z_c * p_c",
+   "b": "Lp_c",
+   "tol": 0
+  },
+  {
+   "titre": "Formule 2 (p. 177) contre longueur primitive exacte à l’entraxe trouvé",
+   "a": "L_c",
+   "b": "Lp_c",
+   "tol": 0.15
+  },
+  {
+   "titre": "Dent de la courroie moins haute que la courroie (p. 9)",
+   "a": "ht_c",
+   "b": "hs_c - pld",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Courroie plus étroite que l’espace entre flasques",
+   "a": "b_c",
+   "b": "C_fl",
+   "tol": 0,
+   "comparaison": "inferieur"
   }
  ],
  "groupes": [
@@ -1301,18 +1591,71 @@
    "groupe": "scara_j3j4_ecrou_vis",
    "matiere": "alu",
    "matiere_source": {
-    "deduite": "poulies de courroie crantée en aluminium (hors catalogue THK, reprises de l’atelier)"
+    "deduite": "poulie en aluminium, comme les pignons Gates AL (p. 132) ; celles du SR-3iA ne sont pas publiées"
    },
-   "role": "poulie crantée {N_p} dents de l’axe 3, centrée dans le lamage φ{D4} et vissée sur la face de l’écrou (4 vis M{S})",
+   "role": "poulie crantée GT 5MGT de {N_p} dents (φ primitif {PD_p}) de l’axe 3, centrée dans le lamage φ{D4} et vissée sur la face de l’écrou (4 vis M{S})",
    "animation": "fixe",
    "construction": [
     {
      "prisme": {
       "contours": [
        {
-        "developpante": {
-         "N": "N_p",
-         "m": "m_p"
+        "crantee": {
+         "cercles": [
+          [
+           0,
+           0,
+           "r_p"
+          ],
+          [
+           "x_m",
+           "-y_m",
+           "r_m"
+          ]
+         ],
+         "dents": "Z_c",
+         "profil": [
+          [
+           "-p_c / 2",
+           0
+          ],
+          [
+           "-(b0_c + j_g)",
+           0,
+           {
+            "conge": "r_tp"
+           }
+          ],
+          [
+           "-(b1_c + j_g)",
+           "ht_c + j_g",
+           {
+            "conge": "rt_c + j_g"
+           }
+          ],
+          [
+           "b1_c + j_g",
+           "ht_c + j_g",
+           {
+            "conge": "rt_c + j_g"
+           }
+          ],
+          [
+           "b0_c + j_g",
+           0,
+           {
+            "conge": "r_tp"
+           }
+          ],
+          [
+           "p_c / 2",
+           0
+          ]
+         ],
+         "decalage": "pld",
+         "angle": "degrees(atan2(y_m, -x_m))",
+         "pas": "p_c",
+         "poulie": 0
         }
        },
        {
@@ -1583,18 +1926,71 @@
    "groupe": "scara_j3j4_ecrou_cannelure",
    "matiere": "alu",
    "matiere_source": {
-    "deduite": "poulies de courroie crantée en aluminium (hors catalogue THK, reprises de l’atelier)"
+    "deduite": "poulie en aluminium, comme les pignons Gates AL (p. 132) ; celles du SR-3iA ne sont pas publiées"
    },
-   "role": "poulie crantée {N_p} dents de l’axe 4, vissée sur la face de l’écrou de cannelure (6 vis M{S1})",
+   "role": "poulie crantée GT 5MGT de {N_p} dents (φ primitif {PD_p}) de l’axe 4, vissée sur la face de l’écrou de cannelure (6 vis M{S1})",
    "animation": "fixe",
    "construction": [
     {
      "prisme": {
       "contours": [
        {
-        "developpante": {
-         "N": "N_p",
-         "m": "m_p"
+        "crantee": {
+         "cercles": [
+          [
+           0,
+           0,
+           "r_p"
+          ],
+          [
+           "x_m",
+           "y_m",
+           "r_m"
+          ]
+         ],
+         "dents": "Z_c",
+         "profil": [
+          [
+           "-p_c / 2",
+           0
+          ],
+          [
+           "-(b0_c + j_g)",
+           0,
+           {
+            "conge": "r_tp"
+           }
+          ],
+          [
+           "-(b1_c + j_g)",
+           "ht_c + j_g",
+           {
+            "conge": "rt_c + j_g"
+           }
+          ],
+          [
+           "b1_c + j_g",
+           "ht_c + j_g",
+           {
+            "conge": "rt_c + j_g"
+           }
+          ],
+          [
+           "b0_c + j_g",
+           0,
+           {
+            "conge": "r_tp"
+           }
+          ],
+          [
+           "p_c / 2",
+           0
+          ]
+         ],
+         "decalage": "pld",
+         "angle": "degrees(atan2(-y_m, -x_m))",
+         "pas": "p_c",
+         "poulie": 0
         }
        },
        {
@@ -2336,44 +2732,128 @@
    "groupe": "scara_j3j4_poulie_moteur_3",
    "matiere": "alu",
    "matiere_source": {
-    "deduite": "poulies de courroie crantée en aluminium (hors catalogue THK, reprises de l’atelier)"
+    "source": "G1",
+    "ou": "p. 132, tableau « 5mm Pitch PowerGrip GT2 Aluminum Sprocket Specifications », ligne P16-5MGT-09AL, colonne Matl. Spec. : AL (aluminium)"
    },
-   "role": "poulie motrice {N_m} dents : tourne {i_vis} fois plus vite que l’écrou",
+   "role": "poulie motrice GT 5MGT de {N_m} dents à flasques (Gates P16-5MGT-09) : tourne {i_vis} fois plus vite que l’écrou",
    "animation": "fixe",
    "construction": [
     {
-     "transformer": {
-      "forme": {
-       "prisme": {
-        "contours": [
-         {
-          "developpante": {
-           "N": "N_m",
-           "m": "m_p"
-          }
-         },
-         {
-          "cercle": {
-           "r": "r_am"
-          }
-         }
-        ],
-        "couches": [
-         {
-          "z": "z_p3"
-         },
-         {
-          "z": "z_p3 + b_p"
-         }
-        ]
+     "prisme": {
+      "contours": [
+       {
+        "crantee": {
+         "cercles": [
+          [
+           0,
+           0,
+           "r_p"
+          ],
+          [
+           "x_m",
+           "-y_m",
+           "r_m"
+          ]
+         ],
+         "dents": "Z_c",
+         "profil": [
+          [
+           "-p_c / 2",
+           0
+          ],
+          [
+           "-(b0_c + j_g)",
+           0,
+           {
+            "conge": "r_tp"
+           }
+          ],
+          [
+           "-(b1_c + j_g)",
+           "ht_c + j_g",
+           {
+            "conge": "rt_c + j_g"
+           }
+          ],
+          [
+           "b1_c + j_g",
+           "ht_c + j_g",
+           {
+            "conge": "rt_c + j_g"
+           }
+          ],
+          [
+           "b0_c + j_g",
+           0,
+           {
+            "conge": "r_tp"
+           }
+          ],
+          [
+           "p_c / 2",
+           0
+          ]
+         ],
+         "decalage": "pld",
+         "angle": "degrees(atan2(y_m, -x_m))",
+         "pas": "p_c",
+         "poulie": 1
+        }
+       },
+       {
+        "cercle": {
+         "r": "r_am",
+         "centre": [
+          "x_m",
+          "-y_m"
+         ]
+        }
        }
-      },
-      "translation": [
-       "x_m",
-       "-y_m",
-       0
+      ],
+      "couches": [
+       {
+        "z": "z_p3 + e_fl"
+       },
+       {
+        "z": "z_p3 + b_p - e_fl"
+       }
       ]
      }
+    },
+    {
+     "unir": [
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "r_am",
+            "z_p3"
+           ],
+           [
+            "r_fl",
+            "z_p3"
+           ],
+           [
+            "r_fl",
+            "z_p3 + b_p"
+           ],
+           [
+            "r_am",
+            "z_p3 + b_p"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "x_m",
+         "-y_m",
+         0
+        ]
+       }
+      }
+     ]
     }
    ],
    "eclate": [
@@ -2383,12 +2863,120 @@
    "fiche": "poulie_crantee",
    "exemplaires": [
     {
-     "groupe": "scara_j3j4_poulie_moteur_4",
+     "rotation": [
+      {
+       "axe": "x",
+       "angle": 180
+      }
+     ],
      "translation": [
       0,
-      "2 * y_m",
-      "z_p4 - z_p3"
+      0,
+      "z_p3 + z_p4 + b_p"
+     ],
+     "groupe": "scara_j3j4_poulie_moteur_4"
+    }
+   ]
+  },
+  {
+   "nom": "poulie_moteur_flasques",
+   "groupe": "scara_j3j4_poulie_moteur_3",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "flasques en tôle d’acier (matière non publiée ; type 6F, Gates p. 131)"
+   },
+   "role": "flasques φ{D_fl} de la poulie motrice : guident la courroie (type 6F)",
+   "animation": "fixe",
+   "eclate": [
+    0,
+    1.3
+   ],
+   "fiche": "poulie_crantee",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "prisme": {
+        "contours": [
+         {
+          "cercle": {
+           "r": "D_fl / 2",
+           "centre": [
+            "x_m",
+            "-y_m"
+           ]
+          }
+         },
+         {
+          "cercle": {
+           "r": "r_fl",
+           "centre": [
+            "x_m",
+            "-y_m"
+           ]
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "z_p3"
+         },
+         {
+          "z": "z_p3 + e_fl"
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "cercle": {
+           "r": "D_fl / 2",
+           "centre": [
+            "x_m",
+            "-y_m"
+           ]
+          }
+         },
+         {
+          "cercle": {
+           "r": "r_fl",
+           "centre": [
+            "x_m",
+            "-y_m"
+           ]
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "z_p3 + b_p - e_fl"
+         },
+         {
+          "z": "z_p3 + b_p"
+         }
+        ]
+       }
+      }
      ]
+    }
+   ],
+   "exemplaires": [
+    {
+     "rotation": [
+      {
+       "axe": "x",
+       "angle": 180
+      }
+     ],
+     "translation": [
+      0,
+      0,
+      "z_p3 + z_p4 + b_p"
+     ],
+     "groupe": "scara_j3j4_poulie_moteur_4"
     }
    ]
   },
@@ -2397,9 +2985,10 @@
    "groupe": "scara_j3j4",
    "matiere": "courroie",
    "matiere_source": {
-    "deduite": "courroie crantée de l’atelier"
+    "source": "G1",
+    "ou": "p. 9 : câbles de fibre de verre en hélice dans un corps en néoprène, dents revêtues d’un tissu de nylon"
    },
-   "role": "courroie crantée de l’axe 3 (rapport {N_p}/{N_m} = {i_vis})",
+   "role": "courroie crantée Gates PowerGrip GT3 {Lp_c}-5MGT-09 de l’axe 3 : {Z_c} dents, rapport {N_p}/{N_m} = {i_vis}",
    "animation": "fixe",
    "construction": [
     {
@@ -2411,30 +3000,72 @@
           [
            0,
            0,
-           "r_p + m_p + j_p + e_c"
+           "r_p - pld + hs_c - ht_c"
           ],
           [
            "x_m",
            "-y_m",
-           "N_m * m_p / 2 + m_p + j_p + e_c"
+           "r_m - pld + hs_c - ht_c"
           ]
          ]
         }
        },
        {
-        "entoure": {
+        "crantee": {
          "cercles": [
           [
            0,
            0,
-           "r_p + m_p + j_p"
+           "r_p"
           ],
           [
            "x_m",
            "-y_m",
-           "N_m * m_p / 2 + m_p + j_p"
+           "r_m"
           ]
-         ]
+         ],
+         "dents": "Z_c",
+         "profil": [
+          [
+           "-p_c / 2",
+           0
+          ],
+          [
+           "-b0_c",
+           0,
+           {
+            "conge": "rr_c"
+           }
+          ],
+          [
+           "-b1_c",
+           "ht_c",
+           {
+            "conge": "rt_c"
+           }
+          ],
+          [
+           "b1_c",
+           "ht_c",
+           {
+            "conge": "rt_c"
+           }
+          ],
+          [
+           "b0_c",
+           0,
+           {
+            "conge": "rr_c"
+           }
+          ],
+          [
+           "p_c / 2",
+           0
+          ]
+         ],
+         "decalage": "pld",
+         "angle": "degrees(atan2(y_m, -x_m))",
+         "pas": "p_c"
         }
        }
       ],
@@ -2646,6 +3277,7 @@
     "moteur_corps",
     "moteur_bride",
     "poulie_moteur",
+    "poulie_moteur_flasques",
     "courroie_crantee"
    ],
    "r": "Deux moteurs entraînent les deux écrous par des courroies crantées : tourner les deux ensemble fait tourner l’outil sans le faire monter."
@@ -2774,6 +3406,44 @@
     "piece": "roulement_ecrou_vis_billes",
     "composantes": "2 * n_brv"
    }
+  ],
+  "contacts_serres": [
+   [
+    "cannelure",
+    "billes_vis"
+   ],
+   [
+    "cannelure",
+    "tige"
+   ],
+   [
+    "cannelure",
+    "gorge_helicoidale"
+   ],
+   [
+    "cannelure_2",
+    "billes_vis"
+   ],
+   [
+    "cannelure_2",
+    "tige"
+   ],
+   [
+    "cannelure_2",
+    "gorge_helicoidale"
+   ],
+   [
+    "cannelure_3",
+    "billes_vis"
+   ],
+   [
+    "cannelure_3",
+    "tige"
+   ],
+   [
+    "cannelure_3",
+    "gorge_helicoidale"
+   ]
   ]
  },
  "budget": {

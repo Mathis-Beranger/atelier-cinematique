@@ -10,6 +10,10 @@ import copy
 import json
 import os
 import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import courroie_gt3_5m as GT  # noqa: E402  (courroies et pignons Gates 5MGT des axes 3 et 4)
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 SPECS = os.path.dirname(ICI)
@@ -146,6 +150,75 @@ def textes(o):
     return o
 
 
+IMPOSE = ('imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; '
+          'faire_atelier_glb.py, PIVOTS) : ')
+
+
+def courroies_gt3(F):
+    """Poulies et courroies des axes 3 et 4 : profil Gates PowerGrip GT3 5MGT (generateurs/courroie_gt3_5m.py) au lieu des
+    dentures approchées par une développante et des courroies lisses. Les moteurs s'écartent à l'entraxe de la courroie de
+    catalogue 355-5MGT (C_ent ≈ 105,8 au lieu de 95,6) ; leur décalage ±y_m reste celui de l'atelier."""
+    c = F['cotes']
+    for k in ('m_p', 'e_c', 'j_p'):
+        del c[k]
+    for k, v in GT.cotes_gt3().items():
+        if k not in ('rho_alu', 'rho_acier', 'masse_g', 'Wp_lb', 'Wm_lb', 'MPBp_in', 'MPBm_in'):
+            c[k] = v
+    c['b_p'] = {'expr': 'F_g', 'unite': 'mm', 'deduite': 'largeur des poulies : celle des pignons Gates pour courroie de 9 mm '
+                '(p. 132, colonne F) ; les poulies du SR-3iA, vissées aux écrous, ne sont pas publiées'}
+    c['x_m'] = {'expr': 'sqrt(C_ent ** 2 - y_m ** 2)', 'unite': 'mm',
+                'deduite': 'axe des moteurs : à l’entraxe C_ent de la courroie de catalogue 355-5MGT (Gates, formule 2, p. 177) '
+                           'et au décalage ±y_m de l’atelier ; FANUC donne un entraxe d’environ 100 (B-84024EN, fig. 3 (b)) et '
+                           'règle la tension en faisant glisser la plaque du moteur'}
+    c['z_br'] = {'expr': 'b_p', 'unite': 'mm', 'deduite': IMPOSE + 'bride du moteur au ras de la poulie motrice (flasques compris)'}
+    c['r_fl'] = {'expr': 'r_m - pld - ht_c - j_g - e_fl', 'unite': 'mm', 'deduite': 'rayon intérieur des flasques de la poulie '
+                 'motrice : sous le fond des creux, d’une épaisseur de flasque (forme non publiée)'}
+    J3 = [[0, 0, 'r_p'], ['x_m', '-y_m', 'r_m']]
+    J4 = [[0, 0, 'r_p'], ['x_m', 'y_m', 'r_m']]
+    a3, a4 = 'degrees(atan2(y_m, -x_m))', 'degrees(atan2(-y_m, -x_m))'
+    miroir = {'rotation': [{'axe': 'x', 'angle': 180}], 'translation': [0, 0, 'z_p3 + z_p4 + b_p']}
+    P = {p['nom']: p for p in F['pieces']}
+    P['poulie_vis']['construction'][0]['prisme']['contours'][0] = GT.contour_pignon(J3, a3, 0)
+    P['poulie_cannelure']['construction'][0]['prisme']['contours'][0] = GT.contour_pignon(J4, a4, 0)
+    for n in ('poulie_vis', 'poulie_cannelure'):
+        P[n]['role'] = P[n]['role'].replace('poulie crantée {N_p} dents', 'poulie crantée GT 5MGT de {N_p} dents (φ primitif {PD_p})')
+        P[n]['matiere_source'] = {'deduite': 'poulie en aluminium, comme les pignons Gates AL (p. 132) ; celles du SR-3iA ne '
+                                             'sont pas publiées'}
+    pm = P['poulie_moteur']
+    pm['role'] = 'poulie motrice GT 5MGT de {N_m} dents à flasques (Gates P16-5MGT-09) : tourne {i_vis} fois plus vite que l’écrou'
+    pm['matiere_source'] = {'source': GT.G1, 'ou': GT.P132 + 'P16-5MGT-09AL, colonne Matl. Spec. : AL (aluminium)'}
+    pm['construction'] = [
+        {'prisme': {'contours': [GT.contour_pignon(J3, a3, 1), {'cercle': {'r': 'r_am', 'centre': ['x_m', '-y_m']}}],
+                    'couches': [{'z': 'z_p3 + e_fl'}, {'z': 'z_p3 + b_p - e_fl'}]}},
+        {'unir': [{'transformer': {'forme': {'revolution': {'profil': [['r_am', 'z_p3'], ['r_fl', 'z_p3'], ['r_fl', 'z_p3 + b_p'],
+                                                                       ['r_am', 'z_p3 + b_p']]}},
+                                   'translation': ['x_m', '-y_m', 0]}}]}]
+    pm['exemplaires'] = [dict(miroir, groupe='scara_j3j4_poulie_moteur_4')]
+    i = F['pieces'].index(pm)
+    anneau = {'contours': [{'cercle': {'r': 'D_fl / 2', 'centre': ['x_m', '-y_m']}}, {'cercle': {'r': 'r_fl', 'centre': ['x_m', '-y_m']}}]}
+    F['pieces'].insert(i + 1, {
+        'nom': 'poulie_moteur_flasques', 'groupe': pm['groupe'], 'matiere': 'acier',
+        'matiere_source': {'deduite': 'flasques en tôle d’acier (matière non publiée ; type 6F, Gates p. 131)'},
+        'role': 'flasques φ{D_fl} de la poulie motrice : guident la courroie (type 6F)', 'animation': pm['animation'],
+        'eclate': pm['eclate'], 'fiche': pm['fiche'], 'carter': False,
+        'construction': [{'fusion': [{'prisme': dict(anneau, couches=[{'z': 'z_p3'}, {'z': 'z_p3 + e_fl'}])},
+                                     {'prisme': dict(anneau, couches=[{'z': 'z_p3 + b_p - e_fl'}, {'z': 'z_p3 + b_p'}])}]}],
+        'exemplaires': [dict(miroir, groupe='scara_j3j4_poulie_moteur_4')]})
+    cr = P['courroie_crantee']
+    cr['role'] = 'courroie crantée Gates PowerGrip GT3 {Lp_c}-5MGT-09 de l’axe 3 : {Z_c} dents, rapport {N_p}/{N_m} = {i_vis}'
+    cr['matiere_source'] = GT.MAT_COURROIE
+    cr['construction'][0]['prisme']['contours'] = [GT.dos_courroie(J3), GT.contour_courroie(J3, a3)]
+    for s_ in F.get('sous_ensembles', []):
+        if 'poulie_moteur' in s_['pieces']:
+            s_['pieces'].insert(s_['pieces'].index('poulie_moteur') + 1, 'poulie_moteur_flasques')
+    for h in F['coherence']:
+        if h['b'] == 'r_p - m_p - m_p / 4':
+            h['b'] = 'r_p - pld - ht_c - j_g'
+            h['titre'] = 'Trous de passage des poulies sous le fond des creux'
+    F['coherence'] += GT.COHERENCE[:5] + GT.COHERENCE[7:]
+    F['sources'].append(GT.SOURCE)
+
+
 def fiche():
     A = json.load(open(SOURCE, encoding='utf-8'))
     F = copy.deepcopy(A)
@@ -196,6 +269,14 @@ def fiche():
         if m.get('piece') == 'roulement_ecrou_vis_billes':
             m['composantes'] = '2 * n_brv'
     F['coherence'] = A['coherence'] + COHERENCE_PLUS
+    # là où la gorge de vis croise une gorge de cannelure, la bille passe dans la pellicule de piste de la cannelure (rendue
+    # comme matière, de rg à rg + e_g) : recouvrement de l'ordre de 1 %, que la mesure par rayons fait passer d'un côté ou de
+    # l'autre du seuil selon la boîte de l'ensemble
+    # les pellicules de cannelure partagent la paroi de leur gorge avec la tige et la gorge hélicoïdale (surfaces confondues,
+    # parallèles aux rayons de la mesure) : à la finesse 2, la grille des rayons, réglée sur la boîte de l'ensemble (moteurs
+    # écartés par la courroie GT), y lisait jusqu'à 15 % de recouvrement fictif
+    F['controle']['contacts_serres'] = F['controle'].get('contacts_serres', []) + [
+        [a, b] for a in ('cannelure', 'cannelure_2', 'cannelure_3') for b in ('billes_vis', 'tige', 'gorge_helicoidale')]
     for k in ('fiches', 'sous_ensembles', 'rapports', 'integration', 'apercu', 'groupes'):
         F[k] = textes(A[k])
     F['fiches']['vis_ecrou']['k'] = ('Le pas de la BNS 2020 est de {Ph} mm ; l’atelier anime aujourd’hui un pas de 16 mm (ECO.pas). '
@@ -204,6 +285,7 @@ def fiche():
     F['budget'] = dict(A['budget'], site={'triangles': 900000, 'piece': 220000})
     texte = json.dumps(F, ensure_ascii=False)
     F['sources'] = [s for s in A['sources'] if f'"source": "{s["id"]}"' in texte] + [T3]
+    courroies_gt3(F)
     return F
 
 
