@@ -62,6 +62,29 @@ class Registre(unittest.TestCase):
                 if e['famille'] == 'servo':
                     self.assertTrue(js['z'][0] < js['appui'] < js['z'][1])
 
+    def test_site_seul(self):
+        # organe du site seul : son repli est le nœud d'un organe du fichier autonome, de même famille, à l'échelle uniforme ; la table ORG
+        # porte les cotes du repli mises à l'échelle (src/app/09_scene.js les prend quand la livraison n'est pas le site)
+        for k, e in self.R['organes'].items():
+            if 'qualites' not in e:
+                continue
+            with self.subTest(organe=k):
+                self.assertEqual(e['qualites'], ['site'])
+                n, s = e['repli']['n'], e['repli']['s']
+                N = self.R['organes'].get(n) or self.R['alias'][n]             # organe du fichier autonome, ou alias à l'échelle 1 (hd20)
+                r = I.repli_js(self.R, e)
+                self.assertEqual(r['n'], N.get('n', n))
+                self.assertIn('autonome', self.R['organes'][r['n']].get('qualites', I.QUALITES))
+                self.assertEqual(N['famille'], e['famille'])
+                self.assertTrue(0 < s < 2)
+                self.assertEqual(r['z'], [round(s * x, 2) for x in N['js']['z']])
+                if e['famille'] == 'servo':
+                    self.assertTrue(r['z'][0] <= r['appui'] < r['z'][1])
+        R = {'organes': {'a': {'famille': 'servo', 'fichier': 'a_entier.glb', 'js': {'z': [-25.0, 116.0], 'r': 81.19, 'appui': 0.0, 'L': 101.5, 'eu': 10.0}},
+                         'b': {'famille': 'servo', 'fichier': 'b_entier.glb', 'qualites': ['site'], 'repli': {'n': 'a', 's': 0.5}, 'js': {'z': [-25, 109]}}}}
+        self.assertEqual(I.repli_js(R, R['organes']['b']), {'n': 'a', 's': 0.5, 'z': [-12.5, 58.0], 'r': 40.59, 'appui': 0.0, 'L': 50.75, 'eu': 5.0})
+        self.assertIn('"repli": {"n": "a"', I.texte_js(R))
+
     def test_fiche_lue_sans_construire(self):
         # l'outil lit une fiche (spec_composant, lecture seule) : la vis BNS 2020A sert d'exemple
         spec = os.path.join(ICI, 'specs', 'vis_a_billes_cannelee_thk_bns2020a.json')

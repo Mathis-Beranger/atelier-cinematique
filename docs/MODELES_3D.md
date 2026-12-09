@@ -530,3 +530,12 @@ py -3.12 outils/verifier.py                                                     
   `subs`, `l1`) ; `orgFam`, `mecaP` (MECA de la famille complété par le modèle), `mecaKind`, `inspSubs`, `inspOrgFi`.
   `axe(K, M, i, parent, { pos, dir, red: 'hd20', mot: 'servo60', yr, ym, roll, bornier })` pose réducteur et moteur à l'échelle 1 ;
   sans `red` ni `mot`, l'ancien chemin (organes types étirés) reste.
+- **Organes du site seul** (`integrer_composant.py … --site-seul <nœud>:<échelle>`) : chaque organe propre coûte ≈ 2 Mo au GLB du
+  fichier autonome (géométrie et atlas cuits ; essai des βiS □40 : 28,0 Mo pour 24,5 permis). Le registre le marque
+  `"qualites": ["site"]` avec un `"repli"` : `faire_atelier_glb.py` ne l'écrit que dans `glb_site/` (niveau « interieur ») ; la table
+  `ORG` porte les cotes du repli (`repli` : nœud d'un organe du fichier autonome, ou d'un alias à l'échelle 1 comme `hd20`, à
+  l'échelle uniforme `s`), que `src/app/09_scene.js` prend quand la livraison n'est pas le site. Le site a donc des modèles de plus
+  que le fichier autonome : `test_atelier_glb.SiteGlb.test_memes_modeles_et_groupes_que_le_fichier_autonome` le permet pour ces
+  organes seulement (et vérifie que leur repli est dans le fichier autonome). Organes du site seul (2026-12-09) : βiS □40 (`servo40`
+  β0.2iS, repli β0.4iS × 2/3 ; `servo40f` β0.3iS avec frein, repli β0.5iS avec frein × 2/3), CSF-14 / 11 / 8 (`hd14`, `hd11`,
+  `hd8`, repli CSF-20-30-2UH × 0,55 / 0,43 / 0,32).

@@ -9,6 +9,9 @@ Ce script :
      fiche (rapport, genres d'animation, rayons des anneaux souples, fiches, sous-ensembles, éclaté) et du GLB (encombrement le long de l'axe) ;
   3. réécrit src/app/09_organes.js (table ORG, lue par 09_scene.js, meca.js, insp.js, fiches.js) ;
   4. avec --chaine : realiser_glb.py <cle> (et <cle>_site), puis faire_atelier_glb.py pour les deux qualités.
+Organe du site seul (--site-seul <nœud>:<échelle>) : chaque organe propre coûte ≈ 2 Mo au fichier autonome (géométrie et atlas cuits), dont
+le GLB est plafonné. Le registre le marque « qualites »: ["site"] avec un « repli » : le fichier autonome ne l'embarque pas et pose à sa place
+le nœud d'un organe qu'il a déjà, à l'échelle uniforme (alias de taille) ; le site reçoit le modèle réel.
 Sans argument de fiche (--js) : réécrit seulement src/app/09_organes.js depuis le registre.
 
 Les champs posés à la main dans le registre (js : appui, roll, L, eu, note ; retires_plus : pièces laissées à l'inspecteur) sont gardés d'une
@@ -16,7 +19,7 @@ intégration à l'autre.
 
 Usage :
   outils/.venv/Scripts/python.exe outils/modeles/integrer_composant.py outils/modeles/specs/<fiche>.json [--cle hd20] [--famille hd]
-      [--niveau interieur] [--appui <z de la face de montage, mm>] [--chaine]
+      [--niveau interieur] [--appui <z de la face de montage, mm>] [--site-seul <nœud du repli>:<échelle>] [--chaine]
   outils/.venv/Scripts/python.exe outils/modeles/integrer_composant.py --js
 """
 import json, os, shutil, subprocess, sys
@@ -32,6 +35,7 @@ COMPOSANTS = {'autonome': os.path.join(RACINE, 'glb', 'interieurs', 'composants'
 PROCEDURAUX = {'autonome': os.path.join(RACINE, 'glb', 'interieurs', 'proceduraux'), 'site': os.path.join(RACINE, 'glb', 'interieurs', 'proceduraux_site')}
 FAMILLES = ('servo', 'hd', 'rv', 'vis')
 MANUELS = ('appui', 'roll', 'L', 'eu', 'note')
+QUALITES = ('autonome', 'site')
 # Course de sortie hors du robot dans la vue éclatée, en longueurs de l'organe (insp.js : servo 150 × 0,72, hd 44 × 1,15, rv 97 × 0,55)
 SORTIE = {'servo': 0.72, 'hd': 1.15, 'rv': 0.55}
 ENTETE = """// Organes de l'écorché et de l'inspecteur : un nœud du GLB par modèle (une taille réelle, échelle 1), rangé dans une famille. La famille choisit
@@ -55,11 +59,34 @@ def ecrire_registre(R):
         f.write(json.dumps(R, ensure_ascii=False, indent=1) + '\n')
 
 
+def repli_js(R, e):
+    """Champs de l'atelier du repli d'un organe du site seul : nœud partagé n à l'échelle uniforme s, cotes du nœud mises à l'échelle.
+    Le repli vise un organe du fichier autonome, ou un alias de taille à l'échelle 1 qui porte les cotes d'un nœud (hd20 : le nœud hd)."""
+    n, s = e['repli']['n'], float(e['repli']['s'])
+    N = R['organes'].get(n) or R['alias'][n]
+    if 's' in N.get('js', {}) or 'cadre' in N.get('js', {}):
+        raise SystemExit(f'repli de « {e["fichier"]} » : {n} est un alias mis à l\'échelle')
+    if 'n' in N:
+        n = N['n']
+    if 'autonome' not in R['organes'][n].get('qualites', QUALITES):
+        raise SystemExit(f'repli de « {e["fichier"]} » : le nœud {n} n\'est pas dans le fichier autonome')
+    if N['famille'] != e['famille']:
+        raise SystemExit(f'repli de « {e["fichier"]} » : {n} n\'est pas de la famille {e["famille"]}')
+    j = N.get('js', {})
+    d = {'n': n, 's': s, 'z': [round(s * x, 2) for x in j['z']], 'r': round(s * j['r'], 2)}
+    for a in ('appui', 'L', 'eu'):
+        if a in j:
+            d[a] = round(s * j[a], 2)
+    return d
+
+
 def texte_js(R):
     """Contenu de src/app/09_organes.js : une ligne par organe."""
     L = [ENTETE.rstrip('\n'), 'const ORG = {']
     for k, e in list(R['organes'].items()) + list(R.get('alias', {}).items()):
         d = dict({'f': e['famille']}, **({'n': e['n']} if 'n' in e else {}), **e.get('js', {}))
+        if e.get('repli'):                                                # site seul : le fichier autonome prend le repli (09_scene.js)
+            d['repli'] = repli_js(R, e)
         L.append(f'  {k}: ' + json.dumps(d, ensure_ascii=False, separators=(', ', ': ')) + ',')
     L.append('};')
     return '\n'.join(L) + '\n'
@@ -112,6 +139,9 @@ def entree(fiche, cle, famille, niveau, glb, ancien):
          'niveau': niveau}
     if I.get('absentes'):
         e['absentes'] = list(I['absentes'])
+    for a in ('qualites', 'repli'):                                       # site seul : gardé d'une intégration à l'autre
+        if a in ancien:
+            e[a] = ancien[a]
     if ancien.get('retires_plus'):                                        # posé à la main : pièces que l'atelier laisse à l'inspecteur
         e['retires_plus'] = list(ancien['retires_plus']); e['retires'] += e['retires_plus']
     if I.get('pivots'):
@@ -199,6 +229,9 @@ def principal(a):
     e = entree(fiche, cle, famille, opt('--niveau', ancien.get('niveau', 'interieur')), glb, ancien)
     if '--appui' in a:
         e['js']['appui'] = float(opt('--appui'))
+    if '--site-seul' in a:                                                # le fichier autonome se replie sur un alias de taille
+        n, s = opt('--site-seul').split(':')
+        e['qualites'], e['repli'] = ['site'], {'n': n, 's': float(s)}
     R['organes'][cle] = e
     R.get('alias', {}).pop(cle, None)
     ecrire_registre(R)

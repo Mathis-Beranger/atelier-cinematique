@@ -666,8 +666,9 @@ def principal(qualite='autonome'):
         marquage(r3, 'seg0', (-45, -400, 80), (0, 1, 0), (0, 0, 1), 20, 18, '@danger', '#ffffff')
     # occlusion des sommets des organes : portée et longueur d'arête au-delà de laquelle on recoupe (QUALITES) ; le réducteur harmonique,
     # modélisé dans Blender, est déjà fin : dans le fichier autonome, ses arêtes ne sont recoupées qu'au-delà de 12 mm
+    # organes du site seul (registre : « qualites »: ["site"]) : le fichier autonome pose à leur place un alias de taille (« repli »)
     organes = [(k, avec_occlusion(organe(k), QUALITE['ao_organes'][k][0], places=PIVOTS.get(k), Lmin=QUALITE['ao_organes'][k][1],
-                                  seuil=0.15)) for k in ORGANES]
+                                  seuil=0.15)) for k in ORGANES if qualite in REG[k].get('qualites', QUALITES)]
     # Cartes de détail cuites dans Blender (cuisson.py) : arêtes arrondies et occlusion fine. L'occlusion des sommets, pas encore
     # relevée pour les organes, y sert de visibilité (les faces cachées prennent moins de place dans l'atlas).
     cartes = {}
