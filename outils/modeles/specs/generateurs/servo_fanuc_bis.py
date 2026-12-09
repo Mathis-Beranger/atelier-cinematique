@@ -993,7 +993,7 @@ def famille_60(v):
                     {'piece': 'fiche_codeur', 'y_max': 'R_fcod'}]
                    + ([{'piece': 'connecteur_frein', 'y_max': 'R_cfr'}, {'piece': 'fiche_frein', 'y_max': 'R_ffr'}] if fr else []),
         'y_max': 'R_fcod', 'serres': [['vis_capot', 'carter']], 'frein_ou': ', frein de maintien à l’avant.',
-        'roul_av': '6902 (15 × 28 × 7)', 'dist': 0.24,
+        'roul_av': '6902 (15 × 28 × 7)', 'roul_ar': '606', 'frein_place': 'à l’avant du moteur', 'dist': 0.24,
     }
 
 
@@ -1022,7 +1022,8 @@ def famille_40(v):
                     {'piece': 'capot_codeur', 'z_min': 'z_cap'}, {'piece': 'vis_tirant', 'composantes': 'n_t'}],
         'y_max': 'c_b / 2 + s_pe + L_cab',
         'serres': [['vis_tirant', 'bride']],
-        'frein_ou': ', frein de maintien à l’arrière, entre le moteur et le codeur.', 'roul_av': '699 (9 × 20 × 6)', 'dist': 0.17,
+        'frein_ou': ', frein de maintien à l’arrière, entre le moteur et le codeur.', 'roul_av': '699 (9 × 20 × 6)', 'roul_ar': '695',
+        'frein_place': 'à l’arrière du moteur, entre le flasque et le codeur', 'dist': 0.17,
     }
 
 
@@ -1088,7 +1089,7 @@ def fiche(nom, v):
         'fiches': {
             **F['fiches'],
             'org_' + v['cle']: {'t': titre, 'cat': 'act', 's': v['modele'],
-                                'r': 'Moteur synchrone à aimants permanents, bride carrée de 60 mm, codeur absolu intégré'
+                                'r': 'Moteur synchrone à aimants permanents, bride carrée de {c_b} mm, codeur absolu intégré'
                                      + (F['frein_ou'] if fr else '.'),
                                 'n': [['Couple à l’arrêt', '{Ts} N·m'], ['Couple maximal', '{Tmax} N·m'], ['Vitesse maximale', '{N_max} tr/min'],
                                       ['Inertie du rotor', '{Jm * 10000} kg·cm²'], ['Masse', '{masse} kg'], ['Roulement avant', F['roul_av']]]
@@ -1101,9 +1102,9 @@ def fiche(nom, v):
             {'id': 'rotor', 't': 'Rotor à aimants', 'cat': 'act', 'pieces': ['arbre', 'culasse_rotor', 'aimant'],
              'r': 'Rotor de φ{2 * r_rot} mm, 8 aimants NdFeB.'},
             {'id': 'paliers', 't': 'Paliers', 'cat': 'struct', 'pieces': [n for n in noms if n.startswith('roulement_')],
-             'r': 'Roulement avant 6902 (référence FANUC), roulement arrière 606.'},
+             'r': 'Roulement avant ' + F['roul_av'].split(' ')[0] + ' (référence FANUC), roulement arrière ' + F['roul_ar'] + ' (déduit).'},
         ] + ([{'id': 'frein', 't': 'Frein de maintien', 'cat': 'act', 'pieces': [n for n in noms if n.startswith('frein_')],
-               'r': 'Frein à manque de courant à l’avant du moteur : {T_fr} N·m, 24 V.'}] if fr else []) + [
+               'r': 'Frein à manque de courant ' + F['frein_place'] + ' : {T_fr} N·m, 24 V.'}] if fr else []) + [
             {'id': 'codeur', 't': 'Codeur', 'cat': 'capteur', 'pieces': [n for n in noms if n.startswith('codeur_')],
              'r': 'Codeur absolu sous le capot arrière en plastique.'},
             {'id': 'carter', 't': 'Carter et connectique', 'cat': 'struct',

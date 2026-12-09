@@ -3558,7 +3558,7 @@
    "t": "Servomoteur FANUC β0.2/5000iS (bride □40)",
    "cat": "act",
    "s": "β0.2/5000iS",
-   "r": "Moteur synchrone à aimants permanents, bride carrée de 60 mm, codeur absolu intégré.",
+   "r": "Moteur synchrone à aimants permanents, bride carrée de {c_b} mm, codeur absolu intégré.",
    "n": [
     [
      "Couple à l’arrêt",
@@ -3625,7 +3625,7 @@
     "roulement_arriere_billes",
     "roulement_arriere_cage"
    ],
-   "r": "Roulement avant 6902 (référence FANUC), roulement arrière 606."
+   "r": "Roulement avant 699 (référence FANUC), roulement arrière 695 (déduit)."
   },
   {
    "id": "codeur",
