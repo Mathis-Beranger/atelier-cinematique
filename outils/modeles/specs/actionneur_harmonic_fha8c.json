@@ -1,0 +1,1411 @@
+{
+ "format": "fiche-composant/1",
+ "identite": {
+  "cle": "fha8",
+  "nom": "actionneur_harmonic_fha8c",
+  "titre": "Actionneur creux Harmonic Drive FHA-8C-50 (série FHA-C mini, codeur incrémental)",
+  "fabricant": "Harmonic Drive LLC",
+  "reference": "FHA-8C-50-US200",
+  "type": "actionneur creux : servomoteur, réducteur harmonique, codeur et roulement de sortie en un bloc",
+  "demande": "Plan des fiches, n° 16 : Plan 3R, axe 2 (docs/NOMENCLATURES.md, fiche 16)."
+ },
+ "sources": [
+  {
+   "id": "HDF",
+   "titre": "FHA-C mini series AC servo actuator : § 1-4-1 (p. 7, caractéristiques), § 1-5-1 (p. 9, dessins cotés des FHA-8C et FHA-11C), § 2-3 (p. 25, tableau 1 : roulements à rouleaux croisés)",
+   "editeur": "Harmonic Drive LLC",
+   "nature": "fabricant",
+   "url": "https://www.harmonicdrive.net/_hd/content/documents1/FHA_MINI.pdf",
+   "consulte": "2026-12-09"
+  },
+  {
+   "id": "HDC",
+   "titre": "CSG/CSF Component Sets : Rating Table (tableau 038-2)",
+   "editeur": "Harmonic Drive LLC",
+   "nature": "fabricant",
+   "url": "https://www.harmonicdrive.net/_hd/content/documents/CSG-CSF_Component.pdf",
+   "consulte": "2026-12-09"
+  }
+ ],
+ "cotes": {
+  "H": {
+   "valeur": 50,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de face : carré « 50 ±1 »"
+  },
+  "Dc": {
+   "valeur": 66,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de face : « φ66 » (cercle qui abat les coins du carré)"
+  },
+  "n_f": {
+   "valeur": 4,
+   "unite": "-",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de face : « 4-φ3.4 »"
+  },
+  "d_f": {
+   "valeur": 3.4,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de face : « 4-φ3.4 »"
+  },
+  "P_f": {
+   "valeur": 58,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de face : « P.C.D.58 »"
+  },
+  "n_s": {
+   "valeur": 6,
+   "unite": "-",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de face : « 6-M3x5 »"
+  },
+  "M_s": {
+   "valeur": 3,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de face : « 6-M3x5 »"
+  },
+  "p_s": {
+   "valeur": 5,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de face : profondeur des taraudages « x5 »"
+  },
+  "P_s": {
+   "valeur": 25.5,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de face : « P.C.D.25.5 »"
+  },
+  "D_n": {
+   "valeur": 49,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de côté : « φ49 h7 » (centrage fixe)"
+  },
+  "D_o": {
+   "valeur": 33.5,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de côté : « φ33.5 h7 » (bride de sortie)"
+  },
+  "d_h": {
+   "valeur": 6.2,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de côté : « Hollow φ6.2 ±0.2 »"
+  },
+  "e_o": {
+   "valeur": 3,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de côté : « (3) » (saillie de la bride de sortie)"
+  },
+  "L_n": {
+   "valeur": 10,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de côté : « 10 » (centrage, de la face d’appui à la face avant)"
+  },
+  "e_f": {
+   "valeur": 10,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de côté : « 10 » (épaisseur de la bride carrée)"
+  },
+  "L_b": {
+   "valeur": 35.5,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de côté : « (35.5) » (boîtier derrière la face d’appui)"
+  },
+  "L_tot": {
+   "valeur": 48.5,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de côté : « 48.5 ±0.5 »"
+  },
+  "w_bx": {
+   "valeur": 30,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de face : « 30 » (largeur de la boîte des câbles)"
+  },
+  "h_bx": {
+   "valeur": 15,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de face : « (15) » (hauteur de la boîte au-dessus du carré)"
+  },
+  "l_bx": {
+   "valeur": 30,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de côté : « 30 » (longueur de la boîte)"
+  },
+  "z_bx": {
+   "valeur": 4.5,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de côté : « (4.5) » (de la face d’appui à la boîte)"
+  },
+  "g_bx": {
+   "valeur": 1,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 9, dessin « FHA-8C-xxx-US200 », vue de côté : « (1) » (de la boîte à l’arrière)"
+  },
+  "dp": {
+   "valeur": 35,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 25, tableau 1, ligne FHA-8C : Circular pitch of roller (dp)"
+  },
+  "R": {
+   "valeur": 12.9,
+   "unite": "mm",
+   "source": "HDF",
+   "ou": "p. 25, tableau 1, ligne FHA-8C : Offset (R), de la face de sortie au plan des rouleaux (fig. 1)"
+  },
+  "C_dyn": {
+   "valeur": 5800,
+   "unite": "N",
+   "source": "HDF",
+   "ou": "p. 25, tableau 1, ligne FHA-8C : Basic dynamic load rating (C)"
+  },
+  "C_0": {
+   "valeur": 8000,
+   "unite": "N",
+   "source": "HDF",
+   "ou": "p. 25, tableau 1, ligne FHA-8C : Basic static load rating (Co)"
+  },
+  "Fa": {
+   "valeur": 200,
+   "unite": "N",
+   "source": "HDF",
+   "ou": "p. 25, tableau 1, ligne FHA-8C : Allowable axial load (Fa)"
+  },
+  "Mc": {
+   "valeur": 15,
+   "unite": "N·m",
+   "source": "HDF",
+   "ou": "p. 25, tableau 1, ligne FHA-8C : Allowable torsional moment (Mc)"
+  },
+  "N": {
+   "valeur": 50,
+   "unite": "-",
+   "source": "HDF",
+   "ou": "p. 7, tableau des caractéristiques, colonne FHA-8C rapport 50 : Reduction ratio 1:50"
+  },
+  "T_max": {
+   "valeur": 3.3,
+   "unite": "N·m",
+   "source": "HDF",
+   "ou": "p. 7, tableau des caractéristiques, colonne FHA-8C rapport 50 : Max. torque"
+  },
+  "n_max": {
+   "valeur": 120,
+   "unite": "tr/min",
+   "source": "HDF",
+   "ou": "p. 7, tableau des caractéristiques, colonne FHA-8C rapport 50 : Maximum speed"
+  },
+  "J_s": {
+   "valeur": 0.0074,
+   "unite": "kg·m²",
+   "source": "HDF",
+   "ou": "p. 7, tableau des caractéristiques, colonne FHA-8C rapport 50 : Moment of Inertia, Incremental"
+  },
+  "masse": {
+   "valeur": 0.4,
+   "unite": "kg",
+   "source": "HDF",
+   "ou": "p. 7, tableau des caractéristiques, colonne FHA-8C rapport 50 : Mass, Incremental"
+  },
+  "T_csf": {
+   "valeur": 3.3,
+   "unite": "N·m",
+   "source": "HDC",
+   "ou": "tableau 038-2, CSF-8-50 : Limit for Repeated Peak Torque"
+  },
+  "e_n": {
+   "valeur": 8.3,
+   "unite": "mm",
+   "deduite": "mesurée sur la vue de côté du dessin de la p. 9 (9,01 px/mm (48,5 mm = 437 px à 560 dpi)) : arête des encoches des coins, de la bride à l’arrière, à cette distance du dessus (les têtes des vis de fixation y logent)"
+  },
+  "e_cov": {
+   "valeur": 10,
+   "unite": "mm",
+   "deduite": "mesurée sur la vue de côté du dessin de la p. 9 (9,01 px/mm (48,5 mm = 437 px à 560 dpi)) : capot arrière (codeur), séparé du boîtier par un trait"
+  },
+  "f_gl1": {
+   "valeur": 0.3,
+   "unite": "-",
+   "deduite": "mesurée sur la vue de côté du dessin de la p. 9 (9,01 px/mm (48,5 mm = 437 px à 560 dpi)) : premier presse-étoupe aux 3/10 de la boîte"
+  },
+  "f_gl2": {
+   "valeur": 0.72,
+   "unite": "-",
+   "deduite": "mesurée sur la vue de côté du dessin de la p. 9 (9,01 px/mm (48,5 mm = 437 px à 560 dpi)) : second presse-étoupe aux 72 % de la boîte"
+  },
+  "d_gl": {
+   "valeur": 6,
+   "unite": "mm",
+   "deduite": "mesurée sur la vue de côté du dessin de la p. 9 (9,01 px/mm (48,5 mm = 437 px à 560 dpi)) : diamètre des presse-étoupe (cercles de la vue de côté)"
+  },
+  "l_gl": {
+   "valeur": 2,
+   "unite": "mm",
+   "deduite": "saillie des presse-étoupe (non cotée)"
+  },
+  "d_cab": {
+   "valeur": 4,
+   "unite": "mm",
+   "deduite": "diamètre des câbles (non coté ; le connecteur HR25 du codeur fait φ12 avec son corps)"
+  },
+  "l_cab": {
+   "valeur": 25,
+   "unite": "mm",
+   "deduite": "tronçon de câble montré (les câbles font 300 et 260 mm, p. 9 : coupés pour l’atelier)"
+  },
+  "d_2": {
+   "expr": "1.5 * M_s",
+   "unite": "mm",
+   "deduite": "deux trous non cotés de la face de sortie, sur le même cercle que les taraudages, à 0° et 180° : diamètre lu sur la vue de face, environ une fois et demie le taraudage"
+  },
+  "a_f": {
+   "valeur": 45,
+   "unite": "deg",
+   "deduite": "trous de fixation sur les diagonales du carré (vue de face, p. 9)"
+  },
+  "a_s": {
+   "valeur": 30,
+   "unite": "deg",
+   "deduite": "taraudages de sortie à 90° et 270° (vue de face, p. 9) : pas de 60° à partir de 30°"
+  },
+  "d_w": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "diamètre des rouleaux (non publié) : même rouleau pour les deux tailles, la charge dynamique de base ne croissant que de 12 % (5 800 → 6 500 N) quand dp passe de 35 à 42,5"
+  },
+  "k_w": {
+   "valeur": 0.9,
+   "unite": "-",
+   "deduite": "longueur des rouleaux : 0,9 d_w, plus courts que leur diamètre (pas de contact en bout)"
+  },
+  "ch_w": {
+   "valeur": 0.2,
+   "unite": "mm",
+   "deduite": "chanfrein des rouleaux"
+  },
+  "j_r": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "intervalle entre rouleaux (entretoises non modélisées)"
+  },
+  "a_rl": {
+   "valeur": 45,
+   "unite": "deg",
+   "deduite": "rouleaux croisés : axes alternés à ±45° de l’axe de rotation"
+  },
+  "j_v": {
+   "valeur": 0.05,
+   "unite": "mm",
+   "deduite": "jeu entre rouleaux et pistes, et entre les bagues"
+  },
+  "e_r": {
+   "valeur": 2,
+   "unite": "mm",
+   "deduite": "paroi radiale de la bague extérieure (non publiée)"
+  },
+  "e_w": {
+   "valeur": 1,
+   "unite": "mm",
+   "deduite": "épaulement de part et d’autre des pistes (non publié)"
+  },
+  "j_n": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "jeu radial entre la bride de sortie et l’alésage du centrage fixe"
+  },
+  "j_ax": {
+   "valeur": 0.2,
+   "unite": "mm",
+   "deduite": "jeu axial entre la bague intérieure (tournante) et le boîtier"
+  },
+  "ch": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "chanfreins des arêtes extérieures (non cotés)"
+  },
+  "rho_alu": {
+   "valeur": 2.7,
+   "unite": "g/cm³",
+   "deduite": "masse volumique de l’aluminium"
+  },
+  "rho_acier": {
+   "valeur": 7.85,
+   "unite": "g/cm³",
+   "deduite": "masse volumique de l’acier"
+  },
+  "rho_pl": {
+   "valeur": 1.2,
+   "unite": "g/cm³",
+   "deduite": "masse volumique d’un plastique (polyamide)"
+  },
+  "rho_cab": {
+   "valeur": 2.5,
+   "unite": "g/cm³",
+   "deduite": "masse volumique moyenne d’un câble (âme en cuivre, gaine en PVC)"
+  },
+  "h": {
+   "expr": "H / 2",
+   "unite": "mm",
+   "deduite": "demi-côté du carré"
+  },
+  "s_c": {
+   "expr": "sqrt((Dc / 2) ** 2 - h ** 2)",
+   "unite": "mm",
+   "deduite": "demi-longueur des côtés droits, entre les coins abattus par le cercle φDc"
+  },
+  "a_c": {
+   "expr": "degrees(atan2(s_c, h))",
+   "unite": "deg",
+   "deduite": "angle où le cercle φDc rencontre le côté du carré"
+  },
+  "z_o": {
+   "expr": "L_n + e_o",
+   "unite": "mm",
+   "deduite": "face de sortie"
+  },
+  "z_b": {
+   "expr": "z_o - R",
+   "unite": "mm",
+   "deduite": "plan des rouleaux, à R de la face de sortie (p. 25, fig. 1)"
+  },
+  "a_v": {
+   "expr": "d_w / sqrt(2) + j_v",
+   "unite": "mm",
+   "deduite": "demi-diagonale de la section d’un rouleau à 45°, plus le jeu : profondeur des pistes en V"
+  },
+  "w_r": {
+   "expr": "a_v + e_w",
+   "unite": "mm",
+   "deduite": "demi-largeur du roulement"
+  },
+  "r_e": {
+   "expr": "dp / 2 + a_v + e_r",
+   "unite": "mm",
+   "deduite": "rayon extérieur de la bague extérieure"
+  },
+  "L_w": {
+   "expr": "k_w * d_w",
+   "unite": "mm",
+   "deduite": "longueur des rouleaux"
+  },
+  "Z": {
+   "expr": "2 * floor(pi * dp / (2 * (d_w + j_r)))",
+   "unite": "-",
+   "deduite": "nombre de rouleaux (pair, alternés) sur le cercle dp"
+  },
+  "y_gl": {
+   "expr": "h + h_bx / 2",
+   "unite": "mm",
+   "deduite": "presse-étoupe à mi-hauteur de la boîte"
+  },
+  "n0": {
+   "expr": "h - e_n",
+   "unite": "mm",
+   "deduite": "bord intérieur des encoches des coins"
+  }
+ },
+ "coherence": [
+  {
+   "titre": "Longueur totale = saillie de sortie + centrage + boîtier (p. 9)",
+   "a": "L_tot",
+   "b": "e_o + L_n + L_b",
+   "tol": 0
+  },
+  {
+   "titre": "Boîte des câbles : décalage + longueur + retrait = boîtier (p. 9)",
+   "a": "z_bx + l_bx + g_bx",
+   "b": "L_b",
+   "tol": 0
+  },
+  {
+   "titre": "Couple maximal de l’actionneur = couple de crête répété du CSF-8-50 (réducteur de même taille)",
+   "a": "T_max",
+   "b": "T_csf",
+   "tol": 0
+  },
+  {
+   "titre": "Moment admissible du roulement (p. 25) = moment de l’actionneur (p. 7, « Allowable torsional moment »)",
+   "a": "Mc",
+   "b": "Mc",
+   "tol": 0
+  },
+  {
+   "titre": "Trous de fixation dans le carré",
+   "a": "P_f / 2 / sqrt(2) + d_f / 2",
+   "b": "h",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Encoches plus larges que la tête des vis (ISO 4762 : 1,8 fois le diamètre)",
+   "a": "2 * (P_f / 2 / sqrt(2) - n0)",
+   "b": "1.8 * (d_f - 0.4)",
+   "tol": 0,
+   "comparaison": "superieur"
+  },
+  {
+   "titre": "Roulement sous le centrage φD_n",
+   "a": "r_e",
+   "b": "D_n / 2",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Plan des rouleaux derrière la face avant du centrage",
+   "a": "z_b + w_r",
+   "b": "L_n",
+   "tol": 0,
+   "comparaison": "inferieur"
+  }
+ ],
+ "groupes": [
+  {
+   "nom": "fha",
+   "parent": null,
+   "role": "boîtier, centrage, roulement, boîte des câbles : fixes"
+  },
+  {
+   "nom": "fha_sortie",
+   "parent": "fha",
+   "role": "bride de sortie : tourne à la vitesse de sortie (1/{N} du moteur)"
+  }
+ ],
+ "pieces": [
+  {
+   "nom": "carter",
+   "groupe": "fha",
+   "matiere": "alu",
+   "matiere_source": {
+    "deduite": "boîtier en aluminium (non publié)"
+   },
+   "role": "boîtier □{H} de l’actionneur FHA-8C : bride percée de {n_f} trous φ{d_f} sur φ{P_f}, encoches des têtes de vis ; intérieur (moteur, réducteur de taille 8, codeur) non publié, montré plein",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "fha_carter",
+   "carter": false,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         {
+          "arc": {
+           "centre": [
+            0,
+            0
+           ],
+           "rayon": "Dc / 2",
+           "de": "a_c",
+           "a": "90 - a_c"
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            0,
+            0
+           ],
+           "rayon": "Dc / 2",
+           "de": "90 + a_c",
+           "a": "180 - a_c"
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            0,
+            0
+           ],
+           "rayon": "Dc / 2",
+           "de": "180 + a_c",
+           "a": "180 + 90 - a_c"
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            0,
+            0
+           ],
+           "rayon": "Dc / 2",
+           "de": "-90 + a_c",
+           "a": "-a_c"
+          }
+         }
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "-L_b + e_cov"
+       },
+       {
+        "z": 0
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "z_b - w_r - j_ax"
+         ],
+         [
+          "r_e",
+          "z_b - w_r - j_ax"
+         ],
+         [
+          "r_e",
+          1
+         ],
+         [
+          0,
+          1
+         ]
+        ]
+       }
+      },
+      {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "-L_b - 1"
+         ],
+         [
+          "d_h / 2",
+          "-L_b - 1"
+         ],
+         [
+          "d_h / 2",
+          1
+         ],
+         [
+          0,
+          1
+         ]
+        ]
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "d_f",
+          "z": [
+           "-e_f",
+           0
+          ]
+         }
+        },
+        "nombre": "n_f",
+        "rayon": "P_f / 2",
+        "depart": "a_f",
+        "tourner": false
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "n0",
+         "h + 1"
+        ],
+        "y": [
+         "n0",
+         "h + 1"
+        ],
+        "z": [
+         "-L_b - 1",
+         "-e_f"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "n0",
+         "h + 1"
+        ],
+        "y": [
+         "-h - 1",
+         "-n0"
+        ],
+        "z": [
+         "-L_b - 1",
+         "-e_f"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-h - 1",
+         "-n0"
+        ],
+        "y": [
+         "n0",
+         "h + 1"
+        ],
+        "z": [
+         "-L_b - 1",
+         "-e_f"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-h - 1",
+         "-n0"
+        ],
+        "y": [
+         "-h - 1",
+         "-n0"
+        ],
+        "z": [
+         "-L_b - 1",
+         "-e_f"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "capot_codeur",
+   "groupe": "fha",
+   "matiere": "alu",
+   "matiere_source": {
+    "deduite": "capot en aluminium (non publié)"
+   },
+   "role": "capot arrière, sur le codeur ; le passage creux φ{d_h} traverse tout l’actionneur",
+   "animation": "fixe",
+   "eclate": [
+    -2.0
+   ],
+   "fiche": "fha_carter",
+   "carter": false,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         {
+          "arc": {
+           "centre": [
+            0,
+            0
+           ],
+           "rayon": "Dc / 2",
+           "de": "a_c",
+           "a": "90 - a_c"
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            0,
+            0
+           ],
+           "rayon": "Dc / 2",
+           "de": "90 + a_c",
+           "a": "180 - a_c"
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            0,
+            0
+           ],
+           "rayon": "Dc / 2",
+           "de": "180 + a_c",
+           "a": "180 + 90 - a_c"
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            0,
+            0
+           ],
+           "rayon": "Dc / 2",
+           "de": "-90 + a_c",
+           "a": "-a_c"
+          }
+         }
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "-L_b"
+       },
+       {
+        "z": "-L_b + e_cov"
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "-L_b - 1"
+         ],
+         [
+          "d_h / 2",
+          "-L_b - 1"
+         ],
+         [
+          "d_h / 2",
+          1
+         ],
+         [
+          0,
+          1
+         ]
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "n0",
+         "h + 1"
+        ],
+        "y": [
+         "n0",
+         "h + 1"
+        ],
+        "z": [
+         "-L_b - 1",
+         "-e_f"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "n0",
+         "h + 1"
+        ],
+        "y": [
+         "-h - 1",
+         "-n0"
+        ],
+        "z": [
+         "-L_b - 1",
+         "-e_f"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-h - 1",
+         "-n0"
+        ],
+        "y": [
+         "n0",
+         "h + 1"
+        ],
+        "z": [
+         "-L_b - 1",
+         "-e_f"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-h - 1",
+         "-n0"
+        ],
+        "y": [
+         "-h - 1",
+         "-n0"
+        ],
+        "z": [
+         "-L_b - 1",
+         "-e_f"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "centrage",
+   "groupe": "fha",
+   "matiere": "alu",
+   "matiere_source": {
+    "deduite": "aluminium (non publié)"
+   },
+   "role": "centrage fixe φ{D_n} h7 : il entre dans l’alésage du bras et porte la bague extérieure du roulement",
+   "animation": "fixe",
+   "eclate": [
+    0.0
+   ],
+   "fiche": "fha_carter",
+   "carter": false,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_e",
+        0
+       ],
+       [
+        "D_n / 2",
+        0
+       ],
+       [
+        "D_n / 2",
+        "L_n",
+        {
+         "chanfrein": "ch"
+        }
+       ],
+       [
+        "D_o / 2 + j_n",
+        "L_n"
+       ],
+       [
+        "D_o / 2 + j_n",
+        "z_b + w_r"
+       ],
+       [
+        "r_e",
+        "z_b + w_r"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "roulement_bague_ext",
+   "groupe": "fha",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "acier à roulement rectifié"
+   },
+   "role": "bague extérieure du roulement à rouleaux croisés (dp {dp} : C {C_dyn} N, C0 {C_0} N, moment admissible {Mc} N·m)",
+   "animation": "fixe",
+   "eclate": [
+    1.0
+   ],
+   "fiche": "roulement_rouleaux_croises",
+   "carter": false,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "dp / 2 + j_v",
+        "z_b - w_r"
+       ],
+       [
+        "r_e",
+        "z_b - w_r"
+       ],
+       [
+        "r_e",
+        "z_b + w_r"
+       ],
+       [
+        "dp / 2 + j_v",
+        "z_b + w_r"
+       ],
+       [
+        "dp / 2 + j_v",
+        "z_b + a_v - j_v"
+       ],
+       [
+        "dp / 2 + a_v",
+        "z_b"
+       ],
+       [
+        "dp / 2 + j_v",
+        "z_b - a_v + j_v"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "roulement_rouleaux",
+   "groupe": "fha",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "acier à roulement rectifié"
+   },
+   "role": "{Z} rouleaux croisés à ±{a_rl}° : un seul roulement tient la charge, le moment et la poussée",
+   "animation": "fixe",
+   "eclate": [
+    1.5
+   ],
+   "fiche": "roulement_rouleaux_croises",
+   "carter": false,
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "-L_w / 2"
+         ],
+         [
+          "d_w / 2",
+          "-L_w / 2",
+          {
+           "chanfrein": "ch_w"
+          }
+         ],
+         [
+          "d_w / 2",
+          "L_w / 2",
+          {
+           "chanfrein": "ch_w"
+          }
+         ],
+         [
+          0,
+          "L_w / 2"
+         ]
+        ]
+       }
+      },
+      "nombre": "Z",
+      "rayon": "dp / 2",
+      "z": "z_b",
+      "variantes": [
+       {
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": "a_rl"
+         }
+        ]
+       },
+       {
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": "-a_rl"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "sortie",
+   "groupe": "fha_sortie",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "bride de sortie en acier (non publiée)"
+   },
+   "role": "bride de sortie φ{D_o} h7, creuse φ{d_h} : {n_s} taraudages M{M_s} sur φ{P_s} ; elle porte la piste intérieure du roulement (couple maximal {T_max} N·m, {n_max} tr/min)",
+   "animation": "fixe",
+   "eclate": [
+    2.0
+   ],
+   "fiche": "fha_sortie",
+   "carter": false,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "d_h / 2",
+        "z_o",
+        {
+         "chanfrein": "ch"
+        }
+       ],
+       [
+        "D_o / 2",
+        "z_o",
+        {
+         "chanfrein": "ch"
+        }
+       ],
+       [
+        "D_o / 2",
+        "z_b + w_r"
+       ],
+       [
+        "dp / 2 - j_v",
+        "z_b + w_r"
+       ],
+       [
+        "dp / 2 - j_v",
+        "z_b + a_v - j_v"
+       ],
+       [
+        "dp / 2 - a_v",
+        "z_b"
+       ],
+       [
+        "dp / 2 - j_v",
+        "z_b - a_v + j_v"
+       ],
+       [
+        "dp / 2 - j_v",
+        "z_b - w_r"
+       ],
+       [
+        "d_h / 2",
+        "z_b - w_r"
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "taraudage": {
+          "M": "M_s",
+          "z": [
+           "z_o - p_s",
+           "z_o"
+          ]
+         }
+        },
+        "nombre": "n_s",
+        "rayon": "P_s / 2",
+        "depart": "a_s",
+        "tourner": false
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "d_2",
+          "z": [
+           "z_o - p_s",
+           "z_o"
+          ]
+         }
+        },
+        "nombre": 2,
+        "rayon": "P_s / 2",
+        "depart": 0,
+        "tourner": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "boite_cables",
+   "groupe": "fha",
+   "matiere": "alu",
+   "matiere_source": {
+    "deduite": "aluminium (non publié)"
+   },
+   "role": "boîte de sortie des câbles du moteur et du codeur ({w_bx} × {l_bx} × {h_bx})",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "fha_carter",
+   "carter": false,
+   "construction": [
+    {
+     "boite": {
+      "x": [
+       "-w_bx / 2",
+       "w_bx / 2"
+      ],
+      "y": [
+       "h",
+       "h + h_bx"
+      ],
+      "z": [
+       "-z_bx - l_bx",
+       "-z_bx"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "presse_etoupe",
+   "groupe": "fha",
+   "matiere": "plastique",
+   "matiere_source": {
+    "deduite": "presse-étoupe en polyamide"
+   },
+   "role": "deux presse-étoupe : câble du moteur (connecteur AMP) et câble du codeur (connecteur Hirose HR25)",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "fha_carter",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "d_gl / 2",
+          "z": [
+           0,
+           "l_gl"
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "w_bx / 2",
+         "y_gl",
+         "-z_bx - f_gl1 * l_bx"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "d_gl / 2",
+          "z": [
+           0,
+           "l_gl"
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "w_bx / 2",
+         "y_gl",
+         "-z_bx - f_gl2 * l_bx"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "cables",
+   "groupe": "fha",
+   "matiere": "caoutchouc",
+   "matiere_source": {
+    "deduite": "gaine de câble noire"
+   },
+   "role": "départ des câbles (300 et 260 mm au catalogue, coupés ici)",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "fha_carter",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "d_cab / 2",
+          "z": [
+           "l_gl",
+           "l_gl + l_cab"
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "w_bx / 2",
+         "y_gl",
+         "-z_bx - f_gl1 * l_bx"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "d_cab / 2",
+          "z": [
+           "l_gl",
+           "l_gl + l_cab"
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "w_bx / 2",
+         "y_gl",
+         "-z_bx - f_gl2 * l_bx"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "rapports": {},
+ "integration": {
+  "titre": "actionneur FHA-8C",
+  "titre_de": "l’actionneur FHA-8C",
+  "u": 8,
+  "ao": 6,
+  "lmin": 3,
+  "tourne": [
+   "fha_sortie"
+  ],
+  "appui": 0
+ },
+ "fiches": {},
+ "sous_ensembles": [
+  {
+   "id": "fha",
+   "t": "Actionneur creux",
+   "cat": "act",
+   "pieces": [
+    "carter",
+    "capot_codeur",
+    "centrage",
+    "roulement_bague_ext",
+    "roulement_rouleaux",
+    "sortie",
+    "boite_cables",
+    "presse_etoupe",
+    "cables"
+   ],
+   "r": "Moteur, réducteur harmonique ({N}:1) et codeur dans un même boîtier, creux au centre (φ{d_h}) pour passer des câbles ; la bride de sortie tourne sur un roulement à rouleaux croisés."
+  }
+ ],
+ "apercu": {
+  "facteur_eclate": 1.5,
+  "coupes": [
+   {
+    "boite": [
+     -400,
+     -400,
+     400,
+     -0.013,
+     -400,
+     400
+    ],
+    "vues": [
+     {
+      "nom": "coupe_roulement",
+      "cible": [
+       "dp / 2",
+       0,
+       "z_b"
+      ],
+      "azimut": -90,
+      "elevation": 2,
+      "distance": 0.05,
+      "focale": 85
+     }
+    ]
+   }
+  ]
+ },
+ "controle": {
+  "tolerance": 0.05,
+  "boite": {
+   "z_min": "-L_b",
+   "z_max": "z_o"
+  },
+  "mesures": [
+   {
+    "piece": "roulement_rouleaux",
+    "composantes": "Z"
+   },
+   {
+    "piece": "sortie",
+    "z_max": "z_o",
+    "rayon_min": "d_h / 2"
+   }
+  ],
+  "masse": {
+   "attendu": "masse",
+   "tol": 0.3,
+   "masses_volumiques": {
+    "alu": "rho_alu",
+    "acier": "rho_acier",
+    "acier_rectifie": "rho_acier",
+    "plastique": "rho_pl",
+    "caoutchouc": "rho_cab"
+   }
+  }
+ },
+ "budget": {
+  "corde": 0.02,
+  "triangles": 60000,
+  "piece": 30000
+ }
+}
