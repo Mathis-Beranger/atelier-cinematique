@@ -149,7 +149,8 @@ Un écart hors tolérance fait échouer le contrôle.
 - **Noms des pièces** : uniques, et ils ne finissent pas par `_<chiffres>` (l'atelier y lit un numéro d'exemplaire).
 - **`exemplaires`** : copies de la pièce construite, posées ailleurs : `[{groupe, rotation, translation, echelle}]`. Elles sont
   nommées `<nom>_2`, `<nom>_3`… comme l'atelier les lit (`cannelure_2`, `moteur_corps_2` dans le groupe du moteur 4), gardent la
-  matière, le rôle, la fiche et l'éclaté de la pièce, et sont contrôlées comme des pièces. Une copie tournée d'une pièce découpée
+  matière (sauf `matiere` propre à la copie : aimants N et S alternés), le rôle, la fiche et l'éclaté de la pièce, et sont
+  contrôlées comme des pièces. Une copie tournée d'une pièce découpée
   par une hélice n'est juste que si la rotation respecte la symétrie de l'hélice : découper les copies par des outils droits.
 - **`matiere`** : une clé de `MAT` (`interieurs_proceduraux.py`) ; une matière inconnue est refusée. La matière `graisse`
   exige une source (`matiere_source.source`, document du fabricant : manuel de lubrification) : sa quantité et ses emplacements
@@ -233,7 +234,8 @@ fusionnés en un seul maillage, se recouperaient eux-mêmes, ce que le solveur E
   - `absentes` : pièces que la scène prend ailleurs, absentes du GLB de l'atelier (`ABSENTES`) ;
   - `meca` : paramètres de l'animation lus par `meca.js` (`d`, `cone`, `rb`, `Dw`, `nb`…), nombres ou listes. `N` et `sens`
     viennent des `rapports`, `rn` des `deformer` qui en ont un : ne pas les écrire ici ;
-  - `enveloppe` {r, z} : place de l'organe dans un robot, pour `ORG_CADRE`.
+  - `enveloppe` {r, z} : place de l'organe dans un robot, pour `ORG_CADRE` ;
+  - `appui` : z de la face de montage (moteur : face d'appui de la bride), lu par `integrer_composant.py`.
 - `fiches` : les fiches de l'inspecteur, au format de `FICHES` (`t cat s r c m n k e`), où `cat` vaut `struct`, `act`,
   `energie`, `intel` ou `capteur`.
 - `sous_ensembles` : les entrées d'`INSP_SUBS`, avec la liste de leurs pièces.
@@ -249,7 +251,8 @@ fusionnés en un seul maillage, se recouperaient eux-mêmes, ce que le solveur E
   - `tolerance` (mm) ;
   - `boite` : `rayon_min`, `rayon_max`, `z_min`, `z_max`, `x_*`, `y_*` de l'ensemble ;
   - `mesures` : les mêmes mesures par pièce, plus `composantes` (nombre de corps) et `volume` ;
-  - `masse` : masse attendue, tolérance relative et masse volumique par matière ;
+  - `masse` : masse attendue, tolérance relative et masse volumique par matière ; `exclure` : pièces hors de la masse publiée
+    (fiches des câbles engagées) ;
   - `contacts_serres` : paires de pièces qui ont le droit de se recouvrir (frettage).
 - `budget` : `corde` (écart de corde des révolutions, 0,02 mm par défaut), `triangles` (total), `piece` (par pièce), `pieces`
   (exceptions par pièce) ; `site` : les mêmes clés pour la finesse 2 (par défaut : corde ÷ 4 et budgets × 4).

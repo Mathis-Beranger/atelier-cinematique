@@ -173,8 +173,11 @@ def litteraux(expr):
     return [float(n.value) for n in ast.walk(_arbre(expr)) if isinstance(n, ast.Constant) and isinstance(n.value, (int, float))]
 
 
-def nombre_fr(v, dec=3):
-    """3,5 · 0,62 · 95 (virgule décimale, zéros inutiles retirés)."""
+def nombre_fr(v, dec=3, significatifs=False):
+    """3,5 · 0,62 · 95 (virgule décimale, zéros inutiles retirés). Avec `significatifs`, une petite valeur (inertie en kg·m²) garde
+    3 chiffres significatifs (0,0000185) au lieu de s'arrondir à 0."""
+    if significatifs and v and abs(v) < 0.5 * 10 ** -dec:
+        dec = min(15, 2 - math.floor(math.log10(abs(v))))
     s = f'{v:.{dec}f}'.rstrip('0').rstrip('.')
     return ('−' + s[1:] if s.startswith('-') else s).replace('.', ',') if s not in ('-0', '') else '0'
 
@@ -545,7 +548,11 @@ class Fiche:
                     g = e.get('groupe', piece['groupe'])
                     if g not in getattr(self, '_noms_groupes', ()):
                         self._err(oe, f'groupe « {g} » inconnu')
-                    piece['exemplaires'].append({'nom': f'{nom}_{k + 2}', 'groupe': g, 'M': self._transfo(e, oe, ('groupe',)).tolist()})
+                    mx = e.get('matiere', piece['matiere'])        # matière propre de la copie (aimants nord / sud alternés)
+                    if self.matieres is not None and mx not in self.matieres:
+                        self._err(oe, f'matière « {mx} » inconnue de MAT (interieurs_proceduraux.py)')
+                    piece['exemplaires'].append({'nom': f'{nom}_{k + 2}', 'groupe': g, 'matiere': mx,
+                                                 'M': self._transfo(e, oe, ('groupe', 'matiere')).tolist()})
                 except ErreurFiche as x:
                     self.erreurs.append(str(x))
             C = p.get('construction')
@@ -1091,7 +1098,7 @@ class Fiche:
     def _integration(self):
         d = self.data.get('integration', {}) or {}
         self._cles(d, {'titre', 'titre_de', 'u', 'ao', 'lmin', 'tourne', 'enveloppe', 'longueur_eclate', 'mobiles', 'pivots',
-                       'absentes', 'meca'}, 'integration')
+                       'absentes', 'meca', 'appui'}, 'integration')
         self.integration = dict(d)
         if 'tourne' in d and 'mobiles' in d:
             self._err('integration', '« tourne » ou « mobiles », pas les deux (tourne = mobiles {"tourne": [...]})')
@@ -1137,6 +1144,8 @@ class Fiche:
         if 'enveloppe' in d:
             e = d['enveloppe']
             self._cles(e, {'r', 'z'}, 'integration.enveloppe', ('r', 'z'))
+        if 'appui' in d:   # face de montage (moteur : face d'appui de la bride), z en mm dans le repère du modèle
+            self.integration['appui'] = self.v(d['appui'], 'integration.appui')
 
     def _apercu(self):
         d = self.data.get('apercu', {}) or {}
@@ -1180,14 +1189,18 @@ class Fiche:
         c = {'tolerance': self._reglage(d.get('tolerance', 0.05), 'controle.tolerance'), 'boite': {}, 'mesures': [], 'contacts_serres': [], 'masse': None}
         if 'masse' in d:
             m = d['masse']
-            self._cles(m, {'attendu', 'tol', 'masses_volumiques'}, 'controle.masse', ('attendu', 'tol', 'masses_volumiques'))
+            self._cles(m, {'attendu', 'tol', 'masses_volumiques', 'exclure'}, 'controle.masse', ('attendu', 'tol', 'masses_volumiques'))
+            exclure = m.get('exclure') or []          # pièces hors de la masse publiée (fiches de câble, graisse…)
+            for n in exclure:
+                if n not in self.noms_pieces:
+                    self._err('controle.masse.exclure', f'pièce « {n} » inconnue')
             mv = {}
             for k, x in (m.get('masses_volumiques') or {}).items():
                 if self.matieres is not None and k not in self.matieres:
                     self._err('controle.masse', f'matière « {k} » inconnue')
                 mv[k] = self._reglage(x, 'controle.masse.' + k)
             c['masse'] = {'attendu': self._reglage(m['attendu'], 'controle.masse.attendu'), 'expr': m['attendu'],
-                          'tol': self._reglage(m['tol'], 'controle.masse.tol'), 'masses_volumiques': mv}
+                          'tol': self._reglage(m['tol'], 'controle.masse.tol'), 'masses_volumiques': mv, 'exclure': list(exclure)}
         MES = ('rayon_min', 'rayon_max', 'z_min', 'z_max', 'x_min', 'x_max', 'y_min', 'y_max', 'composantes', 'volume')
         for k, x in (d.get('boite') or {}).items():
             if k not in MES[:8]:
@@ -1241,7 +1254,8 @@ class Fiche:
         out = []
         for p in self.pieces:
             out.append({'nom': p['nom'], 'groupe': p['groupe'], 'matiere': p['matiere'], 'base': p['nom']})
-            out += [{'nom': e['nom'], 'groupe': e['groupe'], 'matiere': p['matiere'], 'base': p['nom']} for e in p.get('exemplaires', [])]
+            out += [{'nom': e['nom'], 'groupe': e['groupe'], 'matiere': e.get('matiere', p['matiere']), 'base': p['nom']}
+                    for e in p.get('exemplaires', [])]
         return out
 
     def rn_pieces(self):

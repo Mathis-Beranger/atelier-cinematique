@@ -82,6 +82,9 @@ class Evaluateur(unittest.TestCase):
         self.assertEqual(sc.nombre_fr(95.0), '95')
         self.assertEqual(sc.nombre_fr(-2.25), '−2,25')
         self.assertEqual(sc.nombre_fr(-0.0001), '0')
+        self.assertEqual(sc.nombre_fr(0.0000185, 4, significatifs=True), '0,0000185')   # inertie en kg·m²
+        self.assertEqual(sc.nombre_fr(0.00001, 4, significatifs=True), '0,00001')
+        self.assertEqual(sc.nombre_fr(2.5, 4, significatifs=True), '2,5')
 
 
 class Geometrie(unittest.TestCase):

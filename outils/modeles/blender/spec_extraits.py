@@ -11,9 +11,11 @@ import spec_composant as sc
 
 # (fichier, motif, ce qu'il faut y faire)
 REPERES = [
-    ('outils/modeles/realiser_glb.py', r"for _k, _f in \{'servo'", 'ajouter l’organe au dictionnaire des organes de l’écorché (géométrie seule)'),
+    ('outils/modeles/realiser_glb.py', r'organes_atelier\.json', 'organes de l’écorché (géométrie seule) : lus dans organes_atelier.json, où integrer_composant.py '
+                                                        'inscrit les composants réels'),
     ('outils/modeles/faire_atelier_glb.py', r'^ORGANES = \{', 'ajouter l’entrée de l’organe (groupes mobiles, carters, pièces réservées à l’inspecteur)'),
-    ('outils/modeles/faire_atelier_glb.py', r"ao_organes=\{'servo'", 'portée d’occlusion et Lmin (raffinement) de l’organe, dans chaque profil de QUALITE'),
+    ('outils/modeles/faire_atelier_glb.py', r'^REG = registre\(\)', 'portée d’occlusion et Lmin (raffinement) de l’organe, par profil de QUALITE '
+                                                           '(lus dans organes_atelier.json)'),
     ('outils/modeles/faire_atelier_glb.py', r'^ABSENTES = \{', 'pièces de l’organe que la scène prend ailleurs (absentes du GLB de l’atelier)'),
     ('outils/modeles/faire_atelier_glb.py', r'^PIVOTS = \{', 'axes des groupes mobiles décalés de l’axe de l’organe'),
     ('src/app/09_scene.js', r'^const ORG_GRAIN', 'état de surface : finition par matière (ORG_GRAIN) et organes qui la reçoivent (ORG_NOEUDS)'),
@@ -22,8 +24,8 @@ REPERES = [
     ('src/app/09_scene.js', r'function ecoOrgane', 'écorché vivant pièce par pièce : à étendre si l’organe doit s’animer dans la scène'),
     ('src/inspecteur/meca.js', r'^const MECA_KIND', 'genres d’animation des pièces'),
     ('src/inspecteur/meca.js', r'^const MECA = \{', 'paramètres de l’organe (rapport, onde d, cône, rn des anneaux souples…)'),
-    ('src/inspecteur/meca.js', r'MECA\.hd\.rn\[u\.base\]', 'mecaSetup lit rn dans MECA.hd : lire MECA[O.key].rn pour un autre organe à anneau souple'),
-    ('src/inspecteur/meca.js', r'd = MECA\.hd\.d', 'mecaFlex et suivants lisent l’onde d dans MECA.hd : à passer par organe'),
+    ('src/inspecteur/meca.js', r'P\.rn\[u\.base\]', 'mecaSetup lit rn dans les paramètres de l’organe (P) : anneaux souples'),
+    ('src/inspecteur/meca.js', r'^const mecaP', 'mecaP(clé) : MECA de la famille complété par ORG[clé].meca (onde d, rn, rapport)'),
     ('src/inspecteur/meca.js', r"O\.key === 'hd' \|\| O\.key === 'rv'", 'mecaSetup ne prend que hd et rv : ajouter la clé pour animer l’organe'),
     ('src/inspecteur/meca.js', r"inn = O\.key === 'hd'", 'mecaApply : vitesse d’entrée par clé (rapport de l’organe)'),
     ('src/inspecteur/meca.js', r'^function mecaInfo', 'texte du rapport affiché dans la fiche de l’organe'),

@@ -178,6 +178,24 @@ class Exemplaires(unittest.TestCase):
             d['groupes'].append({'nom': 'disque_2', 'parent': 'essai', 'role': 'r'})
         self.assertIn('déjà le nom', erreurs(collision))
 
+    def test_matiere_propre_et_masse_exclue(self):
+        """Une copie peut avoir sa matière (aimants nord / sud) ; controle.masse.exclure retire des pièces de la masse."""
+        def mod(d):
+            d['pieces'][0]['exemplaires'] = [{'translation': [0, 0, 'H'], 'matiere': 'alu'}, {'rotation': [{'axe': 'z', 'angle': 90}]}]
+            d['controle'] = {'masse': {'attendu': 1, 'tol': 0.5, 'masses_volumiques': {'acier': 7.85}, 'exclure': ['disque']}}
+        f = fiche(mod)
+        self.assertEqual(f.erreurs, [])
+        o = {x['nom']: x['matiere'] for x in f.objets()}
+        self.assertEqual(o, {'disque': 'acier', 'disque_2': 'alu', 'disque_3': 'acier'})
+        self.assertEqual(f.controle['masse']['exclure'], ['disque'])
+
+        def inconnues(d):
+            d['pieces'][0]['exemplaires'] = [{'matiere': 'beton'}]
+            d['controle'] = {'masse': {'attendu': 1, 'tol': 0.5, 'masses_volumiques': {}, 'exclure': ['nulle']}}
+        e = erreurs(inconnues)
+        self.assertIn('matière « beton » inconnue', e)
+        self.assertIn('pièce « nulle » inconnue', e)
+
 
 class Integration(unittest.TestCase):
     @staticmethod
@@ -192,6 +210,12 @@ class Integration(unittest.TestCase):
         self.assertEqual(f.erreurs, [])
         self.assertEqual(f.integration['pivots'], {'autre': [92, -40, 0]})
         self.assertEqual(f.integration['meca'], {'d': 0.8, 'cone': [3, 10]})
+        self.assertNotIn('appui', f.integration)
+
+        def appui(d):   # face de montage d'un moteur (z de la bride), lue par integrer_composant.py
+            self.mod(d)
+            d['integration']['appui'] = '-D / 2'
+        self.assertEqual(fiche(appui).integration['appui'], -20)
 
         def faux(d):
             self.mod(d)

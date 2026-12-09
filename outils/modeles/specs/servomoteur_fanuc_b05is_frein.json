@@ -1,0 +1,4717 @@
+{
+ "format": "fiche-composant/1",
+ "identite": {
+  "cle": "servo60f",
+  "nom": "servomoteur_fanuc_b05is_frein",
+  "titre": "Servomoteur FANUC β0.5/5000iS avec frein (bride □60)",
+  "fabricant": "FANUC",
+  "reference": "β0.5/5000iS avec frein (A06B-0115-B□0□)",
+  "type": "servomoteur synchrone à aimants permanents, codeur absolu intégré, frein de maintien à manque de courant",
+  "demande": "Remodéliser les servomoteurs des robots d'après la documentation FANUC (plan des fiches, n° 1) : LR Mate 200iD J2 (et J1) (déduit : β0.5iS avec frein, docs/NOMENCLATURES.md § 2.2)"
+ },
+ "sources": [
+  {
+   "id": "F1",
+   "titre": "FANUC AC Servo Motor βiS series, Descriptions : II-3 Outline drawings (fig. 3(a) à 3(i), p. 124 à 132), II-2.2 Data sheet (p. 113 à 117), II-2.1 Common specifications (p. 110, roulement avant), I-6.1 Brake specifications (p. 98), I-2.1.3 (p. 11, capot du codeur)",
+   "editeur": "FANUC",
+   "nature": "fabricant",
+   "pages": "B-65302EN/01",
+   "url": "https://cnchelp.ru/uploads/product_files/12529_65fc4b8de9683.pdf",
+   "consulte": "2026-12-09",
+   "note": "manuel du fabricant (numéro B-65302EN/01) ; copie consultée chez un service de réparation de CN, pages vérifiées (en-têtes FANUC, numéro du document)"
+  },
+  {
+   "id": "N1",
+   "titre": "Extra Small Ball Bearings and Miniature Ball Bearings, CAT. No. E126h, tableau des roulements métriques (série 60, 69), p. 19 du PDF",
+   "editeur": "NSK",
+   "nature": "fabricant",
+   "url": "https://www.nsk.com/common/data/ctrgPdf/bearings/e126h.pdf",
+   "consulte": "2026-12-09"
+  },
+  {
+   "id": "N2",
+   "titre": "Roulement rigide à billes 6902 : dimensions, nombre et diamètre des billes",
+   "editeur": "NSK",
+   "nature": "fabricant",
+   "url": "https://www.nsk.com/engineering/6902-apn.html",
+   "consulte": "2026-12-09"
+  }
+ ],
+ "cotes": {
+  "c_b": {
+   "valeur": 60,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128, vue de face : bride carrée □60"
+  },
+  "D_coin": {
+   "valeur": 80,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128, vue de face : φ80, cercle des coins abattus de la bride"
+  },
+  "r_coin": {
+   "expr": "D_coin / 2",
+   "unite": "mm",
+   "source": "F1",
+   "ou": "rayon du cercle des coins abattus (φ80)"
+  },
+  "n_t": {
+   "valeur": 4,
+   "unite": "-",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128 : « 4-φ5.5 ON φ70 D.B.C. »"
+  },
+  "d_t": {
+   "valeur": 5.5,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128 : trous φ5,5 de la bride"
+  },
+  "P_t": {
+   "valeur": 70,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128 : cercle des trous φ70"
+  },
+  "a_t": {
+   "valeur": 45,
+   "unite": "deg",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128, vue de face : trous à 45° (dans les coins)"
+  },
+  "D_c": {
+   "valeur": 50,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128 : centrage φ50 (0 / −0,025)"
+  },
+  "L_c": {
+   "valeur": 3,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128, vue de côté : saillie du centrage, 3"
+  },
+  "e_ep": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128, vue de côté : saillie de 0,5 au-delà du centrage, autour de l'arbre"
+  },
+  "e_b": {
+   "valeur": 6,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128, vue de côté : épaisseur de la bride, 6"
+  },
+  "d_a": {
+   "valeur": 9,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128, détail de l'arbre « β0.4iS, β0.5iS » : φ9 (0 / −0,009)"
+  },
+  "L_a": {
+   "valeur": 25,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128, même détail : longueur de l'arbre depuis la face d'appui, 25"
+  },
+  "A": {
+   "valeur": 116,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128, tableau : A du β0.5/5000iS (longueur hors arbre, de la face d'appui à l'arrière)"
+  },
+  "B": {
+   "valeur": 106,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128, tableau : B du β0.5/5000iS (axe du connecteur du codeur)"
+  },
+  "C": {
+   "valeur": 75.5,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128, tableau : C du β0.5/5000iS (axe du connecteur de puissance)"
+  },
+  "R_pw": {
+   "valeur": 37.6,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128, vue de côté : 37,6 de l'axe à la face du connecteur de puissance"
+  },
+  "W_pw": {
+   "valeur": 15.8,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128, vue de côté : largeur 15,8 du connecteur de puissance le long de l'axe"
+  },
+  "R_cod": {
+   "valeur": 37.7,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128, vue de côté : 37,7 de l'axe au connecteur du codeur"
+  },
+  "D_cod": {
+   "valeur": 16.8,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128, vue de côté : φ16,8 du connecteur du codeur"
+  },
+  "T_cod": {
+   "valeur": 30.9,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) « with brake », p. 128, vue arrière : 30,9, largeur de l'embase du connecteur du codeur"
+  },
+  "R_fpw": {
+   "valeur": 63.8,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(i) « engaged with the connector (straight type) », p. 132 : fiche de puissance à 63,8 de l'axe"
+  },
+  "D_fpw": {
+   "valeur": 17.8,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(i), p. 132 : φ17,8 de la fiche de puissance"
+  },
+  "R_fcod": {
+   "valeur": 81,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(i), p. 132 : « Max. 81 », fiche du codeur depuis l'axe"
+  },
+  "D_fcod": {
+   "valeur": 18.8,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(i), p. 132 : φ18,8 de la fiche du codeur"
+  },
+  "masse": {
+   "valeur": 1.4,
+   "unite": "kg",
+   "source": "F1",
+   "ou": "Data sheet A06B-0115-B□0□, p. 116 : Weight (with Brake)"
+  },
+  "Jm": {
+   "valeur": 2.7e-05,
+   "unite": "kg·m²",
+   "source": "F1",
+   "ou": "Data sheet A06B-0115-B□0□, p. 116 : Rotor Inertia (with Brake)"
+  },
+  "J04": {
+   "valeur": 1e-05,
+   "unite": "kg·m²",
+   "source": "F1",
+   "ou": "Data sheet A06B-0114, p. 115 : Rotor Inertia du β0.4/5000iS"
+  },
+  "J05": {
+   "valeur": 1.8e-05,
+   "unite": "kg·m²",
+   "source": "F1",
+   "ou": "Data sheet A06B-0115, p. 116 : Rotor Inertia du β0.5/5000iS"
+  },
+  "A04": {
+   "valeur": 75,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(d), p. 127, tableau : A du β0.4iS"
+  },
+  "A05": {
+   "valeur": 89.5,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(d), p. 127, tableau : A du β0.5iS"
+  },
+  "B05": {
+   "valeur": 79.5,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(d), p. 127, tableau : B du β0.5iS"
+  },
+  "Ts": {
+   "valeur": 0.65,
+   "unite": "N·m",
+   "source": "F1",
+   "ou": "Data sheet p. 116 : Stall Torque"
+  },
+  "Tmax": {
+   "valeur": 2.5,
+   "unite": "N·m",
+   "source": "F1",
+   "ou": "Data sheet p. 116 : Maximum Torque"
+  },
+  "Kt": {
+   "valeur": 0.223,
+   "unite": "-",
+   "source": "F1",
+   "ou": "Data sheet p. 116 : Torque constant (N·m/A eff.)"
+  },
+  "N_max": {
+   "valeur": 5000,
+   "unite": "tr/min",
+   "source": "F1",
+   "ou": "Data sheet p. 116 : Maximum Speed"
+  },
+  "F_rad": {
+   "valeur": 196,
+   "unite": "N",
+   "source": "F1",
+   "ou": "II-2.1, p. 110 : charge radiale admissible des β0.4 à β1iS"
+  },
+  "d_ra": {
+   "valeur": 15,
+   "unite": "mm",
+   "source": "N2",
+   "ou": "roulement avant 6902 (FANUC II-2.1, p. 110, « Front bearing (reference) ») : alésage 15"
+  },
+  "D_ra": {
+   "valeur": 28,
+   "unite": "mm",
+   "source": "N2",
+   "ou": "6902 : diamètre extérieur 28"
+  },
+  "B_ra": {
+   "valeur": 7,
+   "unite": "mm",
+   "source": "N2",
+   "ou": "6902 : largeur 7"
+  },
+  "Z_ra": {
+   "valeur": 10,
+   "unite": "-",
+   "source": "N2",
+   "ou": "6902 : 10 billes"
+  },
+  "Dw_ra": {
+   "valeur": 3.969,
+   "unite": "mm",
+   "source": "N2",
+   "ou": "6902 : billes de 3,969 (5/32 in)"
+  },
+  "d_rr": {
+   "valeur": 6,
+   "unite": "mm",
+   "source": "N1",
+   "ou": "tableau p. 19, ligne 606 : d = 6"
+  },
+  "D_rr": {
+   "valeur": 17,
+   "unite": "mm",
+   "source": "N1",
+   "ou": "tableau p. 19, ligne 606 : D = 17"
+  },
+  "B_rr": {
+   "valeur": 6,
+   "unite": "mm",
+   "source": "N1",
+   "ou": "tableau p. 19, ligne 606 : B = 6"
+  },
+  "Z_rr": {
+   "valeur": 7,
+   "unite": "-",
+   "deduite": "nombre de billes du 606 non publié dans le tableau : 7, comme le 608 de même série (page produit NSK 608)"
+  },
+  "Dw_rr": {
+   "valeur": 3.175,
+   "unite": "mm",
+   "deduite": "bille du 606 non publiée : 1/8 in ≈ 0,3 (D − d) = 3,3, la bille normalisée la plus proche"
+  },
+  "L_arr": {
+   "valeur": 29.5,
+   "unite": "mm",
+   "deduite": "longueur du capot du codeur, mesurée à l'échelle sur la vue de côté des fig. 3(d) et 3(e) (trait de joint) : 29,5 ± 0,5 ; elle ne change pas d'un modèle à l'autre (A − B = 10 et A − C = 40,5 pour les trois)"
+  },
+  "r_p": {
+   "valeur": 5.6,
+   "unite": "mm",
+   "deduite": "dégagements des coins pour les vis de fixation (vues de côté : traits à 10,7 du bord) : 10,7 − (30 − 35/√2) = 5,45 mesuré ; 5,6 retenu (à 0,15 près de la mesure) pour que le dégagement emporte tout le pan coupé (sommets à 5,56 de l'axe de la vis) sans laisser de lame de 0,2 mm sur les plats"
+  },
+  "R_al": {
+   "valeur": 27,
+   "unite": "mm",
+   "deduite": "alésage du carter = diamètre extérieur du stator : 3 de paroi sur les plats, 2,5 au droit des dégagements (35 − 5,5 − 27)"
+  },
+  "D_ep": {
+   "valeur": 15,
+   "unite": "mm",
+   "deduite": "saillie de 0,5 autour de l'arbre mesurée sur la vue de côté (fig. 3(d)) : φ15 ; c'est la face du joint à lèvre"
+  },
+  "e_sh": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "épaulement de la bride devant le roulement avant"
+  },
+  "e_moy": {
+   "valeur": 2.5,
+   "unite": "mm",
+   "deduite": "paroi des logements de roulement (bride, flasque)"
+  },
+  "e_fl": {
+   "valeur": 4,
+   "unite": "mm",
+   "deduite": "épaisseur du flasque arrière"
+  },
+  "h_bfl": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "saillie du logement du roulement arrière vers le codeur"
+  },
+  "e_cap": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "épaisseur du fond du capot du codeur (plastique PBT+PC GF30, p. 11)"
+  },
+  "j_ax": {
+   "valeur": 0.8,
+   "unite": "mm",
+   "deduite": "jeu axial entre têtes de bobines et paliers"
+  },
+  "eps_o": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "dépassement des outils de perçage dans l'alésage (booléens sûrs)"
+  },
+  "rho_rot": {
+   "valeur": 7.6,
+   "unite": "g/cm³",
+   "deduite": "masse volumique moyenne du rotor (arbre et culasse en acier 7,85, aimants NdFeB 7,5)"
+  },
+  "dJdL": {
+   "expr": "(J05 - J04) / (A05 - A04)",
+   "unite": "kg·m²/mm",
+   "source": "F1",
+   "ou": "inertie ajoutée par mm de longueur entre le β0.4iS et le β0.5iS (p. 115-116 et fig. 3(d)) : seul le paquet de tôles et le rotor s'allongent"
+  },
+  "r_rot": {
+   "expr": "1000 * sqrt(sqrt(2 * dJdL / (pi * rho_rot)))",
+   "unite": "mm",
+   "deduite": "rayon du rotor tiré de l'inertie par mm : J/L = ½ π ρ r⁴ (cylindre plein) donne r = 14,7"
+  },
+  "J_sans_frein": {
+   "expr": "Jm - J_fr",
+   "unite": "kg·m²",
+   "source": "F1",
+   "ou": "Jm avec frein moins l'inertie ajoutée par le frein (I-6.1, p. 98)"
+  },
+  "dJa": {
+   "expr": "pi / 2 * rho_acier * (d_ra / 2 / 1000) ** 2 * (d_ra / 2 / 1000) ** 2",
+   "unite": "kg·m²/mm",
+   "deduite": "inertie de l'arbre par mm de longueur (φd_ra, acier) : ½ π ρ r⁴"
+  },
+  "J_disq": {
+   "expr": "pi / 2 * rho_verre * (r_cd / 1000) ** 2 * (r_cd / 1000) ** 2 * t_cd",
+   "unite": "kg·m²",
+   "deduite": "inertie du disque de verre du codeur"
+  },
+  "L_arb": {
+   "expr": "L_a + z_ae",
+   "unite": "mm",
+   "deduite": "longueur totale de l'arbre (comptée au diamètre des portées, par excès)"
+  },
+  "L_fer": {
+   "expr": "(J_sans_frein - J_disq - dJa * L_arb) / (dJdL - dJa)",
+   "unite": "mm",
+   "deduite": "longueur du paquet de tôles et des aimants : l'inertie du catalogue (sans frein) moins celles de l'arbre et du disque du codeur, portée par le cylindre du rotor de rayon r_rot"
+  },
+  "Z_enc": {
+   "valeur": 12,
+   "unite": "-",
+   "deduite": "nombre d'encoches non publié : 12 encoches et 8 pôles, bobinage concentré (une bobine par dent), comme le servomoteur de l'atelier (INSP_SUBS.servo) ; « optimized magnetic pole structure », I-1.1 p. 4"
+  },
+  "n_pp": {
+   "valeur": 4,
+   "unite": "-",
+   "deduite": "4 paires de pôles (8 aimants), associées aux 12 encoches"
+  },
+  "a_pole": {
+   "expr": "180 / n_pp",
+   "unite": "deg",
+   "deduite": "pas des aimants (360° / 8)"
+  },
+  "tau_e": {
+   "expr": "180 / Z_enc",
+   "unite": "deg",
+   "deduite": "demi-pas d'encoche"
+  },
+  "g_e": {
+   "valeur": 0.4,
+   "unite": "mm",
+   "deduite": "entrefer mécanique entre aimants et becs des dents (petits servomoteurs à aimants : 0,3 à 0,5)"
+  },
+  "e_aim": {
+   "valeur": 2.5,
+   "unite": "mm",
+   "deduite": "épaisseur des aimants en tuiles"
+  },
+  "a_aim": {
+   "valeur": 40,
+   "unite": "deg",
+   "deduite": "ouverture d'un aimant (5° de séparation sur un pas de 45°)"
+  },
+  "r_cul": {
+   "expr": "r_rot - e_aim",
+   "unite": "mm",
+   "deduite": "rayon extérieur de la culasse du rotor (sous les aimants)"
+  },
+  "r_si": {
+   "expr": "r_rot + g_e",
+   "unite": "mm",
+   "deduite": "alésage du stator"
+  },
+  "e_cul_st": {
+   "valeur": 4.2,
+   "unite": "mm",
+   "deduite": "épaisseur de la culasse du stator"
+  },
+  "r_fond": {
+   "expr": "R_al - e_cul_st",
+   "unite": "mm",
+   "deduite": "rayon du fond des encoches"
+  },
+  "w_d": {
+   "valeur": 4.4,
+   "unite": "mm",
+   "deduite": "largeur des dents (flux : ≈ la moitié de l'épaisseur de culasse × 2 pour 8 pôles sur 12 dents)"
+  },
+  "b_o": {
+   "valeur": 1.8,
+   "unite": "mm",
+   "deduite": "ouverture d'encoche (encoches semi-fermées)"
+  },
+  "h_bec": {
+   "valeur": 0.7,
+   "unite": "mm",
+   "deduite": "épaisseur du bec de dent à l'ouverture"
+  },
+  "h_chf": {
+   "valeur": 0.9,
+   "unite": "mm",
+   "deduite": "pente du bec vers le flanc de la dent"
+  },
+  "r_bec": {
+   "expr": "r_si + h_bec",
+   "unite": "mm",
+   "deduite": "rayon du dos des becs"
+  },
+  "t_f": {
+   "expr": "sqrt(r_fond ** 2 - (w_d / 2) ** 2)",
+   "unite": "mm",
+   "deduite": "distance, le long de l'axe de la dent, où son flanc rejoint le fond d'encoche"
+  },
+  "th_f": {
+   "expr": "tau_e - degrees(atan(w_d / 2 / t_f))",
+   "unite": "deg",
+   "deduite": "angle du coin du fond d'encoche"
+  },
+  "e_bob": {
+   "valeur": 1.8,
+   "unite": "mm",
+   "deduite": "épaisseur d'une bobine de chaque côté de la dent (les deux bobines d'une encoche ne se touchent pas)"
+  },
+  "j_b": {
+   "valeur": 0.15,
+   "unite": "mm",
+   "deduite": "isolant entre bobine et tôles"
+  },
+  "x_b0": {
+   "expr": "r_bec + h_chf + j_b",
+   "unite": "mm",
+   "deduite": "début radial de la bobine, derrière le bec"
+  },
+  "x_b1": {
+   "expr": "sqrt(r_fond ** 2 - (w_d / 2 + e_bob) ** 2) - j_b",
+   "unite": "mm",
+   "deduite": "fin radiale de la bobine, contre le fond d'encoche"
+  },
+  "h_tb": {
+   "valeur": 4,
+   "unite": "mm",
+   "deduite": "saillie des têtes de bobines (bobinage concentré : têtes courtes)"
+  },
+  "r_tb": {
+   "valeur": 1.2,
+   "unite": "mm",
+   "deduite": "arrondi des têtes de bobines"
+  },
+  "ch_a": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "chanfreins de l'arbre"
+  },
+  "r_cd": {
+   "valeur": 19,
+   "unite": "mm",
+   "deduite": "rayon du disque du codeur"
+  },
+  "t_cd": {
+   "valeur": 1,
+   "unite": "mm",
+   "deduite": "épaisseur du disque de verre"
+  },
+  "r_cm": {
+   "valeur": 6,
+   "unite": "mm",
+   "deduite": "rayon du moyeu du disque"
+  },
+  "h_cm": {
+   "valeur": 5.5,
+   "unite": "mm",
+   "deduite": "hauteur du moyeu du disque"
+  },
+  "e_pcb": {
+   "valeur": 1.6,
+   "unite": "mm",
+   "deduite": "épaisseur de la carte (circuit imprimé courant)"
+  },
+  "r_pcb": {
+   "valeur": 25,
+   "unite": "mm",
+   "deduite": "rayon de la carte du codeur"
+  },
+  "L_pw": {
+   "valeur": 24,
+   "unite": "mm",
+   "deduite": "longueur transversale de l'embase de puissance : proportions de la face dessinée en « pin arrangement of power connector » (fig. 3(d)), 15,8 de large"
+  },
+  "r_pw": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "arrondi des bouts de l'embase de puissance (figure « pin arrangement »)"
+  },
+  "l_bc": {
+   "valeur": 19,
+   "unite": "mm",
+   "deduite": "longueur de l'embase du codeur le long de l'axe (vue de côté)"
+  },
+  "e_bc": {
+   "valeur": 1.5,
+   "unite": "mm",
+   "deduite": "épaisseur de l'embase du codeur"
+  },
+  "x_vc": {
+   "valeur": 16.4,
+   "unite": "mm",
+   "deduite": "vis du capot (4 vis M3 à tête hexagonale, p. 11) : position mesurée sur la vue arrière, ±16,4"
+  },
+  "y_vc": {
+   "valeur": 25.2,
+   "unite": "mm",
+   "deduite": "vis du capot : ±25,2 (vue arrière)"
+  },
+  "M_vc": {
+   "valeur": 3,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "I-2.1.3, p. 11 : « Four hexagon head bolts M3 »"
+  },
+  "s_vc": {
+   "valeur": 5.5,
+   "unite": "mm",
+   "deduite": "cote sur plats d'une tête hexagonale M3 (ISO 4017)"
+  },
+  "k_vc": {
+   "valeur": 2,
+   "unite": "mm",
+   "deduite": "hauteur de tête M3 (ISO 4017)"
+  },
+  "L_vc": {
+   "valeur": 35,
+   "unite": "mm",
+   "deduite": "longueur des vis du capot : traversent le capot (29,5) et prennent 7,7 dans le carter"
+  },
+  "p_lam": {
+   "valeur": 2.5,
+   "unite": "mm",
+   "deduite": "profondeur des lamages des têtes de vis du capot"
+  },
+  "D_lam": {
+   "valeur": 7,
+   "unite": "mm",
+   "deduite": "diamètre des lamages (6,35 sur angles de la tête + jeu)"
+  },
+  "L_pl": {
+   "valeur": 44,
+   "unite": "mm",
+   "deduite": "cartouche FANUC de la vue arrière : 44 de long, mesuré"
+  },
+  "l_pl": {
+   "valeur": 10.3,
+   "unite": "mm",
+   "deduite": "cartouche FANUC : 10,3 de large, mesuré"
+  },
+  "y_pl": {
+   "valeur": -8,
+   "unite": "mm",
+   "deduite": "cartouche FANUC : axe à 8 de l'axe du moteur, du côté opposé aux connecteurs (vue arrière)"
+  },
+  "e_pl": {
+   "valeur": 0.3,
+   "unite": "mm",
+   "deduite": "cartouche encastré de 0,3"
+  },
+  "r_pl": {
+   "valeur": 2,
+   "unite": "mm",
+   "deduite": "arrondi du cartouche"
+  },
+  "k_f": {
+   "valeur": 0.6,
+   "unite": "-",
+   "deduite": "part de la longueur d'une fiche au plein diamètre (corps), le reste étant le serre-câble (fig. 3(i))"
+  },
+  "r_scl": {
+   "valeur": 5.5,
+   "unite": "mm",
+   "deduite": "rayon du serre-câble des fiches (fig. 3(i))"
+  },
+  "k_n": {
+   "valeur": 0.32,
+   "unite": "-",
+   "deduite": "part de la fiche du codeur occupée par l'écrou d'accouplement moleté (fig. 3(i))"
+  },
+  "r_fcb": {
+   "valeur": 6.5,
+   "unite": "mm",
+   "deduite": "rayon du corps de la fiche du codeur, derrière l'écrou (fig. 3(i))"
+  },
+  "w_fen": {
+   "valeur": 10,
+   "unite": "mm",
+   "deduite": "fenêtre de passage des fils sous une embase (dans la paroi)"
+  },
+  "h_fen": {
+   "valeur": 7,
+   "unite": "mm",
+   "deduite": "hauteur de la fenêtre de passage des fils"
+  },
+  "k_g": {
+   "valeur": 0.52,
+   "unite": "-",
+   "deduite": "rayon de gorge des roulements rigides : 0,52 Dw (valeur usuelle des chemins de roulement)"
+  },
+  "k_ep": {
+   "valeur": 0.32,
+   "unite": "-",
+   "deduite": "hauteur des épaulements : 0,32 Dw sous le centre de la bille"
+  },
+  "k_cg": {
+   "valeur": 0.7,
+   "unite": "-",
+   "deduite": "largeur de la cage : 0,7 Dw"
+  },
+  "j_cg": {
+   "valeur": 0.1,
+   "unite": "mm",
+   "deduite": "jeu des alvéoles de la cage autour des billes"
+  },
+  "w_pst": {
+   "valeur": 4.5,
+   "unite": "mm",
+   "deduite": "largeur radiale des pistes gravées, de la tête et du réticule du codeur"
+  },
+  "t_cg": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "épaisseur de la cage en tôle"
+  },
+  "ch_r": {
+   "valeur": 0.3,
+   "unite": "mm",
+   "deduite": "arrondis des bagues (r min 0,3 du tableau NSK)"
+  },
+  "rho_alu": {
+   "valeur": 2.7,
+   "unite": "g/cm³",
+   "deduite": "aluminium (carter, bride, flasque)"
+  },
+  "rho_acier": {
+   "valeur": 7.85,
+   "unite": "g/cm³",
+   "deduite": "acier au carbone (arbre, visserie, frein)"
+  },
+  "rho_toles": {
+   "valeur": 7.65,
+   "unite": "g/cm³",
+   "deduite": "tôles magnétiques au silicium"
+  },
+  "rho_cu": {
+   "valeur": 8.9,
+   "unite": "g/cm³",
+   "deduite": "cuivre des bobinages (émail négligé)"
+  },
+  "rho_aim": {
+   "valeur": 7.5,
+   "unite": "g/cm³",
+   "deduite": "aimants NdFeB"
+  },
+  "rho_pbt": {
+   "valeur": 1.55,
+   "unite": "g/cm³",
+   "deduite": "PBT+PC chargé de 30 % de verre (p. 11)"
+  },
+  "rho_pcb": {
+   "valeur": 1.85,
+   "unite": "g/cm³",
+   "deduite": "circuit imprimé verre-époxy"
+  },
+  "rho_verre": {
+   "valeur": 2.5,
+   "unite": "g/cm³",
+   "deduite": "verre du disque"
+  },
+  "rho_frot": {
+   "valeur": 2,
+   "unite": "g/cm³",
+   "deduite": "garniture de friction"
+  },
+  "rho_cao": {
+   "valeur": 1.2,
+   "unite": "g/cm³",
+   "deduite": "élastomère du joint"
+  },
+  "A_sf": {
+   "valeur": 89.5,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(d), p. 127, tableau : A du β0.5/5000iS sans frein"
+  },
+  "L_frein": {
+   "expr": "A - A_sf",
+   "unite": "mm",
+   "source": "F1",
+   "ou": "A avec frein (fig. 3(e)) − A sans frein (fig. 3(d)) : le frein ajoute 26,5 pour les trois modèles"
+  },
+  "z_cfr": {
+   "valeur": 14,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e), p. 128 : axe du connecteur du frein à 14 de la face d'appui"
+  },
+  "R_cfr": {
+   "valeur": 38.2,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) : 38,2 de l'axe à la face du connecteur du frein"
+  },
+  "W_cfr": {
+   "valeur": 15.8,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(e) : largeur 15,8 du connecteur du frein"
+  },
+  "R_ffr": {
+   "valeur": 64.4,
+   "unite": "mm",
+   "source": "F1",
+   "ou": "fig. 3(i), p. 132 : fiche du frein à 64,4 de l'axe"
+  },
+  "T_fr": {
+   "valeur": 0.65,
+   "unite": "N·m",
+   "source": "F1",
+   "ou": "I-6.1, p. 98 : Brake torque des β0.4iS et β0.5iS"
+  },
+  "J_fr": {
+   "valeur": 9e-06,
+   "unite": "kg·m²",
+   "source": "F1",
+   "ou": "I-6.1, p. 98 : Inertia increase"
+  },
+  "m_fr": {
+   "valeur": 0.4,
+   "unite": "kg",
+   "source": "F1",
+   "ou": "I-6.1, p. 98 : Weight increase (approx.)"
+  },
+  "P_fr": {
+   "valeur": 12,
+   "unite": "-",
+   "source": "F1",
+   "ou": "I-6.1, p. 98 : 12 W sous 24 V c.c., 0,5 A"
+  },
+  "z_st0": {
+   "expr": "e_b + L_frein",
+   "unite": "mm",
+   "deduite": "le frein occupe la tranche [e_b, e_b + L_frein] derrière la bride (connecteur du frein à 14)"
+  },
+  "r_lip": {
+   "valeur": 17.5,
+   "unite": "mm",
+   "deduite": "alésage de la lèvre du carter du frein (face d'appui des garnitures)"
+  },
+  "e_lip": {
+   "valeur": 2.5,
+   "unite": "mm",
+   "deduite": "épaisseur de la lèvre du carter du frein"
+  },
+  "r_dq": {
+   "valeur": 23,
+   "unite": "mm",
+   "deduite": "rayon du disque du frein : 23, sous les colonnettes ; recoupé par l'inertie publiée du frein (cohérence)"
+  },
+  "r_dqi": {
+   "valeur": 10.8,
+   "unite": "mm",
+   "deduite": "alésage cannelé du disque (jeu de 0,3 sur le moyeu)"
+  },
+  "t_dq": {
+   "valeur": 2.4,
+   "unite": "mm",
+   "deduite": "épaisseur du disque porte-garnitures : celle qui redonne, avec les garnitures et le moyeu, l'inertie ajoutée par le frein publiée par FANUC (9 × 10⁻⁶ kg·m², p. 98)"
+  },
+  "t_gar": {
+   "valeur": 0.6,
+   "unite": "mm",
+   "deduite": "épaisseur des garnitures"
+  },
+  "r_moy": {
+   "valeur": 10.5,
+   "unite": "mm",
+   "deduite": "rayon du moyeu cannelé du frein"
+  },
+  "L_moy": {
+   "valeur": 4.5,
+   "unite": "mm",
+   "deduite": "longueur du moyeu du frein"
+  },
+  "r_arm": {
+   "valeur": 15,
+   "unite": "mm",
+   "deduite": "alésage de l'armature"
+  },
+  "t_arm": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "épaisseur de l'armature"
+  },
+  "e_air": {
+   "valeur": 0.2,
+   "unite": "mm",
+   "deduite": "entrefer du frein (armature plaquée sur le disque, bobine hors tension)"
+  },
+  "L_ea": {
+   "valeur": 13,
+   "unite": "mm",
+   "deduite": "longueur de la culasse de l'électroaimant (le reste de la tranche du frein passe les fils)"
+  },
+  "r_eai": {
+   "valeur": 12,
+   "unite": "mm",
+   "deduite": "alésage de la culasse de l'électroaimant"
+  },
+  "r_bi": {
+   "valeur": 17.5,
+   "unite": "mm",
+   "deduite": "rayon intérieur de la gorge de la bobine"
+  },
+  "r_bo": {
+   "valeur": 22.5,
+   "unite": "mm",
+   "deduite": "rayon extérieur de la gorge de la bobine"
+  },
+  "p_bob": {
+   "valeur": 8,
+   "unite": "mm",
+   "deduite": "profondeur de la gorge de la bobine"
+  },
+  "n_res": {
+   "valeur": 6,
+   "unite": "-",
+   "deduite": "six ressorts de pression"
+  },
+  "r_res": {
+   "valeur": 14.75,
+   "unite": "mm",
+   "deduite": "cercle des ressorts, dans le pôle intérieur (12 à 17,5)"
+  },
+  "R_res": {
+   "valeur": 1.4,
+   "unite": "mm",
+   "deduite": "rayon moyen d'un ressort"
+  },
+  "f_res": {
+   "valeur": 0.4,
+   "unite": "mm",
+   "deduite": "rayon du fil des ressorts"
+  },
+  "pas_res": {
+   "valeur": 1.3,
+   "unite": "mm",
+   "deduite": "pas des ressorts"
+  },
+  "p_res": {
+   "valeur": 6,
+   "unite": "mm",
+   "deduite": "profondeur des puits des ressorts"
+  },
+  "n_col": {
+   "valeur": 3,
+   "unite": "-",
+   "deduite": "trois colonnettes de guidage de l'armature"
+  },
+  "r_col": {
+   "valeur": 25,
+   "unite": "mm",
+   "deduite": "cercle des colonnettes, au-delà du disque"
+  },
+  "d_col": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "diamètre des colonnettes"
+  },
+  "w_dk": {
+   "valeur": 0.3,
+   "unite": "mm",
+   "deduite": "jeu radial du disque sous les colonnettes"
+  },
+  "k_lip": {
+   "expr": "e_b + e_lip",
+   "unite": "mm",
+   "deduite": "face de la lèvre contre laquelle les ressorts serrent le disque"
+  },
+  "z_st1": {
+   "expr": "A - L_arr",
+   "unite": "mm",
+   "deduite": "fin du carter du stator : début du capot du codeur"
+  },
+  "z_bav": {
+   "expr": "e_sh + B_ra + e_sh",
+   "unite": "mm",
+   "deduite": "fond du logement du roulement avant (bossage de la bride)"
+  },
+  "z_av": {
+   "expr": "max(z_bav, z_st0) + j_ax",
+   "unite": "mm",
+   "deduite": "première cote libre pour les têtes de bobines avant"
+  },
+  "z_ar": {
+   "expr": "z_st1 - e_fl - j_ax",
+   "unite": "mm",
+   "deduite": "dernière cote libre avant le flasque arrière"
+  },
+  "z_fer0": {
+   "expr": "(z_av + z_ar - L_fer) / 2",
+   "unite": "mm",
+   "deduite": "paquet de tôles centré entre les paliers"
+  },
+  "z_fer1": {
+   "expr": "z_fer0 + L_fer",
+   "unite": "mm",
+   "deduite": "fin du paquet de tôles"
+  },
+  "z_rr0": {
+   "expr": "z_st1 + h_bfl - B_rr",
+   "unite": "mm",
+   "deduite": "face avant du roulement arrière"
+  },
+  "z_ae": {
+   "expr": "z_st1 + h_bfl + h_cm + e_sh",
+   "unite": "mm",
+   "deduite": "bout de l'arbre, sous le moyeu du disque du codeur"
+  },
+  "z_cd": {
+   "expr": "z_st1 + h_bfl + e_sh + h_cm - t_cd",
+   "unite": "mm",
+   "deduite": "face avant du disque du codeur"
+  },
+  "z_pcb": {
+   "expr": "z_cd + t_cd + h_tc",
+   "unite": "mm",
+   "deduite": "face avant de la carte du codeur (sur l'étrier de la tête)"
+  },
+  "h_tc": {
+   "valeur": 4.5,
+   "unite": "mm",
+   "deduite": "hauteur de l'étrier de la tête au-dessus du disque"
+  },
+  "r_shr": {
+   "expr": "D_rr / 2 - e_sh - e_sh",
+   "unite": "mm",
+   "deduite": "épaulement du logement du roulement arrière (1 sous l'alésage)"
+  },
+  "r_sh": {
+   "expr": "D_ra / 2 - e_sh - e_sh",
+   "unite": "mm",
+   "deduite": "épaulement de la bride devant le roulement avant"
+  },
+  "r_epc": {
+   "valeur": 23,
+   "unite": "mm",
+   "deduite": "épaulement du carter où bute la culasse du stator (au-dessus du fond des encoches, au-delà des têtes de bobines)"
+  },
+  "r_sar": {
+   "valeur": 4.5,
+   "unite": "mm",
+   "deduite": "épaulement de l'arbre derrière le rotor : appuie la seule bague intérieure du 606 (gorge à 4,7)"
+  },
+  "z_sar": {
+   "expr": "z_fer1 + h_tb",
+   "unite": "mm",
+   "deduite": "l'arbre passe de φd_ra à φ2 r_sar après les têtes de bobines arrière"
+  },
+  "J_calc": {
+   "expr": "pi / 2 * rho_rot * (r_rot / 1000) ** 2 * (r_rot / 1000) ** 2 * L_fer + dJa * (L_arb - L_fer) + J_disq",
+   "unite": "kg·m²",
+   "deduite": "inertie recalculée pièce par pièce : rotor, arbre hors rotor, disque du codeur"
+  },
+  "J_cyl": {
+   "expr": "pi / 2 * rho_rot * (r_rot / 1000) ** 2 * (r_rot / 1000) ** 2 * (A05 - A04)",
+   "unite": "kg·m²",
+   "deduite": "inertie de 14,5 mm de rotor (allongement du β0.4iS au β0.5iS)"
+  }
+ },
+ "coherence": [
+  {
+   "titre": "Inertie recalculée (rotor r_rot × L_fer + arbre) contre Rotor Inertia du catalogue (sans frein)",
+   "a": "J_calc",
+   "b": "J_sans_frein",
+   "tol": 0.12,
+   "relative": true
+  },
+  {
+   "titre": "Le stator et ses têtes de bobines tiennent entre les paliers",
+   "a": "L_fer + 2 * h_tb",
+   "b": "z_ar - z_av",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Le carter garde de la paroi au droit des dégagements des coins",
+   "a": "R_al + r_p",
+   "b": "P_t / 2 - e_sh",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Les deux bobines d'une encoche ne se touchent pas (au dos des becs)",
+   "a": "x_b0 * sin(radians(tau_e)) - (w_d / 2 + e_bob) * cos(radians(tau_e))",
+   "b": 0,
+   "tol": 0,
+   "comparaison": "superieur"
+  },
+  {
+   "titre": "L'épaulement du carter passe au-dessus des têtes de bobines",
+   "a": "sqrt(x_b1 ** 2 + (w_d / 2 + e_bob) ** 2)",
+   "b": "r_epc",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "L'épaulement du carter appuie sur la culasse du stator",
+   "a": "r_epc",
+   "b": "r_fond",
+   "tol": 0,
+   "comparaison": "superieur"
+  },
+  {
+   "titre": "Le connecteur de puissance est sur le carter du stator",
+   "a": "C + W_pw / 2",
+   "b": "z_st1",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Le connecteur du codeur est sur le capot du codeur",
+   "a": "B - l_bc / 2",
+   "b": "z_st1",
+   "tol": 0,
+   "comparaison": "superieur"
+  },
+  {
+   "titre": "Couple de pointe / constante de couple : courant de pointe plausible (≤ 20 A crête du variateur, data sheet)",
+   "a": "Tmax / Kt * sqrt(2)",
+   "b": 20,
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Inertie du disque, des garnitures et du moyeu du frein contre « Inertia increase » (p. 98)",
+   "a": "pi / 2 * (rho_acier * ((r_dq / 1000) ** 4 - (r_dqi / 1000) ** 4) * t_dq + rho_frot * 2 * ((r_dq / 1000) ** 4 - ((r_lip + e_sh) / 1000) ** 4) * t_gar + rho_acier * ((r_moy / 1000) ** 4 - (d_ra / 2000) ** 4) * L_moy)",
+   "b": "J_fr",
+   "tol": 0.3,
+   "relative": true
+  },
+  {
+   "titre": "Rotor Inertia avec frein − sans frein (data sheets p. 115-116) = Inertia increase du frein (p. 98)",
+   "a": "Jm - J05",
+   "b": "J_fr",
+   "tol": 1e-09
+  },
+  {
+   "titre": "Le frein tient dans sa tranche (fig. 3(e))",
+   "a": "k_lip + 2 * t_gar + t_dq + t_arm + e_air + L_ea",
+   "b": "z_st0",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Le disque du frein passe sous les colonnettes",
+   "a": "r_dq + w_dk",
+   "b": "r_col - d_col / 2",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Le connecteur du frein est sur le carter du frein",
+   "a": "z_cfr - W_cfr / 2",
+   "b": "e_b",
+   "tol": 0,
+   "comparaison": "superieur"
+  },
+  {
+   "titre": "Connecteur du codeur à la même distance de l'arrière que sur le β0.5iS (capot du codeur commun, fig. 3(d))",
+   "a": "A - B",
+   "b": "A05 - B05",
+   "tol": 0.001
+  },
+  {
+   "titre": "Rotor de rayon r_rot × 14,5 mm contre l'écart d'inertie publié entre β0.4iS et β0.5iS",
+   "a": "J_cyl",
+   "b": "J05 - J04",
+   "tol": 0.001,
+   "relative": true
+  }
+ ],
+ "groupes": [
+  {
+   "nom": "servo",
+   "parent": null,
+   "role": "Servomoteur FANUC β0.5/5000iS avec frein (bride □60) (fixe)"
+  },
+  {
+   "nom": "servo_rotor",
+   "parent": "servo",
+   "role": "rotor : tourne à la vitesse du moteur (rapport du réducteur)"
+  }
+ ],
+ "pieces": [
+  {
+   "nom": "bride",
+   "groupe": "servo",
+   "matiere": "peinture_noire",
+   "matiere_source": {
+    "deduite": "bride en aluminium peint (teinte non publiée par B-65302EN : noir, choix de rendu)"
+   },
+   "role": "bride carrée □{c_b} : {n_t} trous φ{d_t} sur φ{P_t}, coins abattus sur φ{D_coin} ; porte le roulement avant 6902",
+   "animation": "fixe",
+   "eclate": [
+    -1.6
+   ],
+   "fiche": "servo_bride",
+   "carter": true,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         [
+          "c_b / 2",
+          "-(r_coin * sqrt(2) - c_b / 2)"
+         ],
+         [
+          "c_b / 2",
+          "r_coin * sqrt(2) - c_b / 2"
+         ],
+         [
+          "r_coin * sqrt(2) - c_b / 2",
+          "c_b / 2"
+         ],
+         [
+          "-(r_coin * sqrt(2) - c_b / 2)",
+          "c_b / 2"
+         ],
+         [
+          "-c_b / 2",
+          "r_coin * sqrt(2) - c_b / 2"
+         ],
+         [
+          "-c_b / 2",
+          "-(r_coin * sqrt(2) - c_b / 2)"
+         ],
+         [
+          "-(r_coin * sqrt(2) - c_b / 2)",
+          "-c_b / 2"
+         ],
+         [
+          "r_coin * sqrt(2) - c_b / 2",
+          "-c_b / 2"
+         ]
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": 0
+       },
+       {
+        "z": "e_b"
+       }
+      ]
+     }
+    },
+    {
+     "unir": [
+      {
+       "revolution": {
+        "profil": [
+         [
+          "D_ra / 2",
+          "e_b / 2"
+         ],
+         [
+          "D_ra / 2 + e_moy",
+          "e_b / 2"
+         ],
+         [
+          "D_ra / 2 + e_moy",
+          "z_bav"
+         ],
+         [
+          "D_ra / 2",
+          "z_bav"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "-eps_o"
+         ],
+         [
+          "r_sh",
+          "-eps_o"
+         ],
+         [
+          "r_sh",
+          "e_sh"
+         ],
+         [
+          "D_ra / 2",
+          "e_sh"
+         ],
+         [
+          "D_ra / 2",
+          "z_bav + eps_o"
+         ],
+         [
+          0,
+          "z_bav + eps_o"
+         ]
+        ]
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "d_t",
+          "z": [
+           0,
+           "e_b"
+          ]
+         }
+        },
+        "nombre": "n_t",
+        "rayon": "P_t / 2",
+        "depart": "a_t",
+        "tourner": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "centrage",
+   "groupe": "servo",
+   "matiere": "alu",
+   "matiere_source": {
+    "deduite": "centrage usiné, aluminium nu"
+   },
+   "role": "centrage φ{D_c} × {L_c} : aligne l'arbre sur le réducteur",
+   "animation": "fixe",
+   "eclate": [
+    -1.9
+   ],
+   "fiche": "servo_bride",
+   "carter": true,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "D_ep / 2",
+        "-L_c"
+       ],
+       [
+        "D_c / 2",
+        "-L_c",
+        {
+         "chanfrein": "ch_a"
+        }
+       ],
+       [
+        "D_c / 2",
+        0
+       ],
+       [
+        "D_ep / 2",
+        0
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "joint_arbre",
+   "groupe": "servo",
+   "matiere": "caoutchouc",
+   "matiere_source": {
+    "deduite": "joint à lèvre en élastomère (IP65, II-2.1 p. 110) ; sa face dépasse de 0,5 (fig. 3(d))"
+   },
+   "role": "joint à lèvre φ{D_ep} sur l'arbre φ{d_a} : étanchéité IP65",
+   "animation": "fixe",
+   "eclate": [
+    -2.3
+   ],
+   "fiche": "joint_levre",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "d_a / 2",
+        "-L_c - e_ep"
+       ],
+       [
+        "D_ep / 2",
+        "-L_c - e_ep",
+        {
+         "chanfrein": "ch_r"
+        }
+       ],
+       [
+        "D_ep / 2",
+        0
+       ],
+       [
+        "d_a / 2 + e_sh",
+        0
+       ],
+       [
+        "d_a / 2",
+        "-e_sh"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "roulement_avant_bague_ext",
+   "groupe": "servo",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "acier à roulement, pistes rectifiées (roulement rigide à billes du commerce)"
+   },
+   "role": "roulement {D_ra} × {B_ra} : bague extérieure",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra",
+        "e_sh"
+       ],
+       [
+        "D_ra / 2",
+        "e_sh",
+        {
+         "conge": "ch_r"
+        }
+       ],
+       [
+        "D_ra / 2",
+        "e_sh + B_ra",
+        {
+         "conge": "ch_r"
+        }
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra",
+        "e_sh + B_ra"
+       ],
+       {
+        "arc": {
+         "centre": [
+          "(d_ra + D_ra) / 2 / 2",
+          "(e_sh) + B_ra / 2"
+         ],
+         "rayon": "k_g * Dw_ra",
+         "de": "degrees(acos(k_ep / k_g))",
+         "a": "-degrees(acos(k_ep / k_g))"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    -1.2
+   ]
+  },
+  {
+   "nom": "roulement_avant_bague_int",
+   "groupe": "servo",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "acier à roulement, pistes rectifiées"
+   },
+   "role": "roulement : bague intérieure (alésage {d_ra})",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "d_ra / 2",
+        "e_sh",
+        {
+         "conge": "ch_r"
+        }
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 - k_ep * Dw_ra",
+        "e_sh"
+       ],
+       {
+        "arc": {
+         "centre": [
+          "(d_ra + D_ra) / 2 / 2",
+          "(e_sh) + B_ra / 2"
+         ],
+         "rayon": "k_g * Dw_ra",
+         "de": "180 + degrees(acos(k_ep / k_g))",
+         "a": "180 - degrees(acos(k_ep / k_g))"
+        }
+       },
+       [
+        "(d_ra + D_ra) / 2 / 2 - k_ep * Dw_ra",
+        "e_sh + B_ra"
+       ],
+       [
+        "d_ra / 2",
+        "e_sh + B_ra",
+        {
+         "conge": "ch_r"
+        }
+       ]
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    -1.2
+   ]
+  },
+  {
+   "nom": "roulement_avant_billes",
+   "groupe": "servo",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "billes en acier à roulement"
+   },
+   "role": "roulement : {Z_ra} billes de φ{Dw_ra}",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "sphere": {
+        "r": "Dw_ra / 2"
+       }
+      },
+      "nombre": "Z_ra",
+      "rayon": "(d_ra + D_ra) / 2 / 2",
+      "z": "(e_sh) + B_ra / 2"
+     }
+    }
+   ],
+   "eclate": [
+    -1.2
+   ]
+  },
+  {
+   "nom": "roulement_avant_cage",
+   "groupe": "servo",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "cage en tôle d'acier emboutie (roulements rigides de série)"
+   },
+   "role": "roulement : cage (tient l'écart entre les billes)",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "(d_ra + D_ra) / 2 / 2 - t_cg / 2",
+        "(e_sh) + B_ra / 2 - k_cg * Dw_ra / 2"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + t_cg / 2",
+        "(e_sh) + B_ra / 2 - k_cg * Dw_ra / 2"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + t_cg / 2",
+        "(e_sh) + B_ra / 2 + k_cg * Dw_ra / 2"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 - t_cg / 2",
+        "(e_sh) + B_ra / 2 + k_cg * Dw_ra / 2"
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "sphere": {
+          "r": "Dw_ra / 2 + j_cg"
+         }
+        },
+        "nombre": "Z_ra",
+        "rayon": "(d_ra + D_ra) / 2 / 2",
+        "z": "(e_sh) + B_ra / 2"
+       }
+      }
+     ]
+    }
+   ],
+   "eclate": [
+    -1.2
+   ]
+  },
+  {
+   "nom": "roulement_arriere_bague_ext",
+   "groupe": "servo",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "acier à roulement, pistes rectifiées (roulement rigide à billes du commerce)"
+   },
+   "role": "roulement {D_rr} × {B_rr} : bague extérieure",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr",
+        "z_rr0"
+       ],
+       [
+        "D_rr / 2",
+        "z_rr0",
+        {
+         "conge": "ch_r"
+        }
+       ],
+       [
+        "D_rr / 2",
+        "z_rr0 + B_rr",
+        {
+         "conge": "ch_r"
+        }
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr",
+        "z_rr0 + B_rr"
+       ],
+       {
+        "arc": {
+         "centre": [
+          "(d_rr + D_rr) / 2 / 2",
+          "(z_rr0) + B_rr / 2"
+         ],
+         "rayon": "k_g * Dw_rr",
+         "de": "degrees(acos(k_ep / k_g))",
+         "a": "-degrees(acos(k_ep / k_g))"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    2.2
+   ]
+  },
+  {
+   "nom": "roulement_arriere_bague_int",
+   "groupe": "servo",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "acier à roulement, pistes rectifiées"
+   },
+   "role": "roulement : bague intérieure (alésage {d_rr})",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "d_rr / 2",
+        "z_rr0",
+        {
+         "conge": "ch_r"
+        }
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 - k_ep * Dw_rr",
+        "z_rr0"
+       ],
+       {
+        "arc": {
+         "centre": [
+          "(d_rr + D_rr) / 2 / 2",
+          "(z_rr0) + B_rr / 2"
+         ],
+         "rayon": "k_g * Dw_rr",
+         "de": "180 + degrees(acos(k_ep / k_g))",
+         "a": "180 - degrees(acos(k_ep / k_g))"
+        }
+       },
+       [
+        "(d_rr + D_rr) / 2 / 2 - k_ep * Dw_rr",
+        "z_rr0 + B_rr"
+       ],
+       [
+        "d_rr / 2",
+        "z_rr0 + B_rr",
+        {
+         "conge": "ch_r"
+        }
+       ]
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    2.2
+   ]
+  },
+  {
+   "nom": "roulement_arriere_billes",
+   "groupe": "servo",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "billes en acier à roulement"
+   },
+   "role": "roulement : {Z_rr} billes de φ{Dw_rr}",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "sphere": {
+        "r": "Dw_rr / 2"
+       }
+      },
+      "nombre": "Z_rr",
+      "rayon": "(d_rr + D_rr) / 2 / 2",
+      "z": "(z_rr0) + B_rr / 2"
+     }
+    }
+   ],
+   "eclate": [
+    2.2
+   ]
+  },
+  {
+   "nom": "roulement_arriere_cage",
+   "groupe": "servo",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "cage en tôle d'acier emboutie (roulements rigides de série)"
+   },
+   "role": "roulement : cage (tient l'écart entre les billes)",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "(d_rr + D_rr) / 2 / 2 - t_cg / 2",
+        "(z_rr0) + B_rr / 2 - k_cg * Dw_rr / 2"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + t_cg / 2",
+        "(z_rr0) + B_rr / 2 - k_cg * Dw_rr / 2"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + t_cg / 2",
+        "(z_rr0) + B_rr / 2 + k_cg * Dw_rr / 2"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 - t_cg / 2",
+        "(z_rr0) + B_rr / 2 + k_cg * Dw_rr / 2"
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "sphere": {
+          "r": "Dw_rr / 2 + j_cg"
+         }
+        },
+        "nombre": "Z_rr",
+        "rayon": "(d_rr + D_rr) / 2 / 2",
+        "z": "(z_rr0) + B_rr / 2"
+       }
+      }
+     ]
+    }
+   ],
+   "eclate": [
+    2.2
+   ]
+  },
+  {
+   "nom": "carter",
+   "groupe": "servo",
+   "matiere": "peinture_noire",
+   "matiere_source": {
+    "deduite": "carter en aluminium peint (teinte non publiée : noir, choix de rendu) ; dégagements des coins des fig. 3(d) / 3(e)"
+   },
+   "role": "carter du stator □{c_b} : le stator y est emmanché, la chaleur part par les parois",
+   "animation": "fixe",
+   "eclate": [
+    0,
+    1.0
+   ],
+   "fiche": "servo_carter",
+   "carter": true,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         [
+          "c_b / 2",
+          "-(r_coin * sqrt(2) - c_b / 2)"
+         ],
+         [
+          "c_b / 2",
+          "r_coin * sqrt(2) - c_b / 2"
+         ],
+         [
+          "r_coin * sqrt(2) - c_b / 2",
+          "c_b / 2"
+         ],
+         [
+          "-(r_coin * sqrt(2) - c_b / 2)",
+          "c_b / 2"
+         ],
+         [
+          "-c_b / 2",
+          "r_coin * sqrt(2) - c_b / 2"
+         ],
+         [
+          "-c_b / 2",
+          "-(r_coin * sqrt(2) - c_b / 2)"
+         ],
+         [
+          "-(r_coin * sqrt(2) - c_b / 2)",
+          "-c_b / 2"
+         ],
+         [
+          "r_coin * sqrt(2) - c_b / 2",
+          "-c_b / 2"
+         ]
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_st0"
+       },
+       {
+        "z": "z_st1"
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "z_st0 - eps_o"
+         ],
+         [
+          "r_epc",
+          "z_st0 - eps_o"
+         ],
+         [
+          "r_epc",
+          "z_fer0"
+         ],
+         [
+          "R_al",
+          "z_fer0"
+         ],
+         [
+          "R_al",
+          "z_st1 + eps_o"
+         ],
+         [
+          0,
+          "z_st1 + eps_o"
+         ]
+        ]
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "cylindre": {
+          "r": "r_p",
+          "z": [
+           "z_st0 - eps_o",
+           "z_st1 + eps_o"
+          ]
+         }
+        },
+        "nombre": "n_t",
+        "rayon": "P_t / 2",
+        "depart": "a_t",
+        "tourner": false
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-w_fen / 2",
+         "w_fen / 2"
+        ],
+        "y": [
+         "R_al - eps_o",
+         "c_b / 2 + eps_o"
+        ],
+        "z": [
+         "C - h_fen / 2",
+         "C + h_fen / 2"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_vc",
+        "z": [
+         "z_st1 - L_vc + L_arr - p_lam - e_sh",
+         "z_st1"
+        ],
+        "centre": [
+         "x_vc",
+         "y_vc"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_vc",
+        "z": [
+         "z_st1 - L_vc + L_arr - p_lam - e_sh",
+         "z_st1"
+        ],
+        "centre": [
+         "-x_vc",
+         "y_vc"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_vc",
+        "z": [
+         "z_st1 - L_vc + L_arr - p_lam - e_sh",
+         "z_st1"
+        ],
+        "centre": [
+         "-x_vc",
+         "-y_vc"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_vc",
+        "z": [
+         "z_st1 - L_vc + L_arr - p_lam - e_sh",
+         "z_st1"
+        ],
+        "centre": [
+         "x_vc",
+         "-y_vc"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "frein_carter",
+   "groupe": "servo",
+   "matiere": "peinture_noire",
+   "matiere_source": {
+    "deduite": "carter du frein en aluminium peint, comme le carter du stator"
+   },
+   "role": "carter du frein (tranche de {L_frein} derrière la bride, fig. 3(e)) : sa lèvre est la contre-face des garnitures",
+   "animation": "fixe",
+   "eclate": [
+    -0.5,
+    1.0
+   ],
+   "fiche": "servo_carter",
+   "carter": true,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         [
+          "c_b / 2",
+          "-(r_coin * sqrt(2) - c_b / 2)"
+         ],
+         [
+          "c_b / 2",
+          "r_coin * sqrt(2) - c_b / 2"
+         ],
+         [
+          "r_coin * sqrt(2) - c_b / 2",
+          "c_b / 2"
+         ],
+         [
+          "-(r_coin * sqrt(2) - c_b / 2)",
+          "c_b / 2"
+         ],
+         [
+          "-c_b / 2",
+          "r_coin * sqrt(2) - c_b / 2"
+         ],
+         [
+          "-c_b / 2",
+          "-(r_coin * sqrt(2) - c_b / 2)"
+         ],
+         [
+          "-(r_coin * sqrt(2) - c_b / 2)",
+          "-c_b / 2"
+         ],
+         [
+          "r_coin * sqrt(2) - c_b / 2",
+          "-c_b / 2"
+         ]
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "e_b"
+       },
+       {
+        "z": "z_st0"
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "e_b - eps_o"
+         ],
+         [
+          "r_lip",
+          "e_b - eps_o"
+         ],
+         [
+          "r_lip",
+          "k_lip"
+         ],
+         [
+          "R_al",
+          "k_lip"
+         ],
+         [
+          "R_al",
+          "z_st0 + eps_o"
+         ],
+         [
+          0,
+          "z_st0 + eps_o"
+         ]
+        ]
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "cylindre": {
+          "r": "r_p",
+          "z": [
+           "e_b - eps_o",
+           "z_st0 + eps_o"
+          ]
+         }
+        },
+        "nombre": "n_t",
+        "rayon": "P_t / 2",
+        "depart": "a_t",
+        "tourner": false
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-w_fen / 2",
+         "w_fen / 2"
+        ],
+        "y": [
+         "R_al - eps_o",
+         "c_b / 2 + eps_o"
+        ],
+        "z": [
+         "z_cfr - h_fen / 2",
+         "z_cfr + h_fen / 2"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "flasque_arriere",
+   "groupe": "servo",
+   "matiere": "alu",
+   "matiere_source": {
+    "deduite": "flasque en aluminium coulé"
+   },
+   "role": "flasque arrière : ferme le carter et porte le roulement arrière 606",
+   "animation": "fixe",
+   "eclate": [
+    1.9
+   ],
+   "fiche": "servo_flasque",
+   "carter": true,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_shr",
+        "z_st1 - e_fl"
+       ],
+       [
+        "R_al",
+        "z_st1 - e_fl"
+       ],
+       [
+        "R_al",
+        "z_st1"
+       ],
+       [
+        "D_rr / 2 + e_moy",
+        "z_st1"
+       ],
+       [
+        "D_rr / 2 + e_moy",
+        "z_st1 + h_bfl"
+       ],
+       [
+        "D_rr / 2",
+        "z_st1 + h_bfl"
+       ],
+       [
+        "D_rr / 2",
+        "z_rr0"
+       ],
+       [
+        "r_shr",
+        "z_rr0"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "capot_codeur",
+   "groupe": "servo",
+   "matiere": "puce",
+   "matiere_source": {
+    "source": "F1",
+    "ou": "I-2.1.3, p. 11 : « Pulsecoder cover », plastique (PBT+PC)-GF(30)FR(17) ; teinte noire déduite"
+   },
+   "role": "capot du codeur (plastique PBT+PC chargé de verre), tenu par 4 vis M3",
+   "animation": "fixe",
+   "eclate": [
+    3.2
+   ],
+   "fiche": "servo_capot",
+   "carter": true,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         [
+          "c_b / 2",
+          "-(r_coin * sqrt(2) - c_b / 2)"
+         ],
+         [
+          "c_b / 2",
+          "r_coin * sqrt(2) - c_b / 2"
+         ],
+         [
+          "r_coin * sqrt(2) - c_b / 2",
+          "c_b / 2"
+         ],
+         [
+          "-(r_coin * sqrt(2) - c_b / 2)",
+          "c_b / 2"
+         ],
+         [
+          "-c_b / 2",
+          "r_coin * sqrt(2) - c_b / 2"
+         ],
+         [
+          "-c_b / 2",
+          "-(r_coin * sqrt(2) - c_b / 2)"
+         ],
+         [
+          "-(r_coin * sqrt(2) - c_b / 2)",
+          "-c_b / 2"
+         ],
+         [
+          "r_coin * sqrt(2) - c_b / 2",
+          "-c_b / 2"
+         ]
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_st1"
+       },
+       {
+        "z": "A - e_cap"
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "cylindre": {
+        "r": "R_al",
+        "z": [
+         "z_st1 - eps_o",
+         "A - e_cap + eps_o"
+        ]
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "cylindre": {
+          "r": "r_p",
+          "z": [
+           "z_st1 - eps_o",
+           "A - e_cap + eps_o"
+          ]
+         }
+        },
+        "nombre": "n_t",
+        "rayon": "P_t / 2",
+        "depart": "a_t",
+        "tourner": false
+       }
+      },
+      {
+       "trou": {
+        "d": "M_vc + 2 * ch_r + ch_r",
+        "z": [
+         "z_st1",
+         "A - e_cap"
+        ],
+        "centre": [
+         "x_vc",
+         "y_vc"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "M_vc + 2 * ch_r + ch_r",
+        "z": [
+         "z_st1",
+         "A - e_cap"
+        ],
+        "centre": [
+         "-x_vc",
+         "y_vc"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "M_vc + 2 * ch_r + ch_r",
+        "z": [
+         "z_st1",
+         "A - e_cap"
+        ],
+        "centre": [
+         "-x_vc",
+         "-y_vc"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "M_vc + 2 * ch_r + ch_r",
+        "z": [
+         "z_st1",
+         "A - e_cap"
+        ],
+        "centre": [
+         "x_vc",
+         "-y_vc"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "capot_codeur_dessus",
+   "groupe": "servo",
+   "matiere": "puce",
+   "matiere_source": {
+    "source": "F1",
+    "ou": "I-2.1.3, p. 11 : capot du codeur en plastique ; teinte noire déduite"
+   },
+   "role": "fond du capot du codeur : cartouche FANUC, lamages des 4 vis M3",
+   "animation": "fixe",
+   "eclate": [
+    3.6
+   ],
+   "fiche": "servo_capot",
+   "carter": true,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         [
+          "c_b / 2",
+          "-(r_coin * sqrt(2) - c_b / 2)"
+         ],
+         [
+          "c_b / 2",
+          "r_coin * sqrt(2) - c_b / 2"
+         ],
+         [
+          "r_coin * sqrt(2) - c_b / 2",
+          "c_b / 2"
+         ],
+         [
+          "-(r_coin * sqrt(2) - c_b / 2)",
+          "c_b / 2"
+         ],
+         [
+          "-c_b / 2",
+          "r_coin * sqrt(2) - c_b / 2"
+         ],
+         [
+          "-c_b / 2",
+          "-(r_coin * sqrt(2) - c_b / 2)"
+         ],
+         [
+          "-(r_coin * sqrt(2) - c_b / 2)",
+          "-c_b / 2"
+         ],
+         [
+          "r_coin * sqrt(2) - c_b / 2",
+          "-c_b / 2"
+         ]
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "A - e_cap"
+       },
+       {
+        "z": "A"
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "cylindre": {
+          "r": "r_p",
+          "z": [
+           "A - e_cap - eps_o",
+           "A + eps_o"
+          ]
+         }
+        },
+        "nombre": "n_t",
+        "rayon": "P_t / 2",
+        "depart": "a_t",
+        "tourner": false
+       }
+      },
+      {
+       "lamage": {
+        "d": "M_vc + 2 * ch_r + ch_r",
+        "D": "D_lam",
+        "profondeur": "p_lam",
+        "z": [
+         "A - e_cap",
+         "A"
+        ],
+        "cote": "haut",
+        "centre": [
+         "x_vc",
+         "y_vc"
+        ]
+       }
+      },
+      {
+       "lamage": {
+        "d": "M_vc + 2 * ch_r + ch_r",
+        "D": "D_lam",
+        "profondeur": "p_lam",
+        "z": [
+         "A - e_cap",
+         "A"
+        ],
+        "cote": "haut",
+        "centre": [
+         "-x_vc",
+         "y_vc"
+        ]
+       }
+      },
+      {
+       "lamage": {
+        "d": "M_vc + 2 * ch_r + ch_r",
+        "D": "D_lam",
+        "profondeur": "p_lam",
+        "z": [
+         "A - e_cap",
+         "A"
+        ],
+        "cote": "haut",
+        "centre": [
+         "-x_vc",
+         "-y_vc"
+        ]
+       }
+      },
+      {
+       "lamage": {
+        "d": "M_vc + 2 * ch_r + ch_r",
+        "D": "D_lam",
+        "profondeur": "p_lam",
+        "z": [
+         "A - e_cap",
+         "A"
+        ],
+        "cote": "haut",
+        "centre": [
+         "x_vc",
+         "-y_vc"
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-L_pl / 2",
+            "y_pl - l_pl / 2",
+            {
+             "conge": "r_pl"
+            }
+           ],
+           [
+            "L_pl / 2",
+            "y_pl - l_pl / 2",
+            {
+             "conge": "r_pl"
+            }
+           ],
+           [
+            "L_pl / 2",
+            "y_pl + l_pl / 2",
+            {
+             "conge": "r_pl"
+            }
+           ],
+           [
+            "-L_pl / 2",
+            "y_pl + l_pl / 2",
+            {
+             "conge": "r_pl"
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "A - e_pl"
+         },
+         {
+          "z": "A + eps_o"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "plaque",
+   "groupe": "servo",
+   "matiere": "alu_brut",
+   "matiere_source": {
+    "deduite": "cartouche du logo FANUC (vue arrière des fig. 3(d), 3(e)) ; matière non publiée"
+   },
+   "role": "cartouche FANUC du capot arrière",
+   "animation": "fixe",
+   "eclate": [
+    3.8
+   ],
+   "fiche": "servo_plaque",
+   "carter": true,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         [
+          "-L_pl / 2",
+          "y_pl - l_pl / 2",
+          {
+           "conge": "r_pl"
+          }
+         ],
+         [
+          "L_pl / 2",
+          "y_pl - l_pl / 2",
+          {
+           "conge": "r_pl"
+          }
+         ],
+         [
+          "L_pl / 2",
+          "y_pl + l_pl / 2",
+          {
+           "conge": "r_pl"
+          }
+         ],
+         [
+          "-L_pl / 2",
+          "y_pl + l_pl / 2",
+          {
+           "conge": "r_pl"
+          }
+         ]
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "A - e_pl"
+       },
+       {
+        "z": "A"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "vis_capot",
+   "groupe": "servo",
+   "matiere": "acier_brunit",
+   "matiere_source": {
+    "deduite": "vis M3 à tête hexagonale (p. 11), acier à l'oxyde noir"
+   },
+   "role": "vis M{M_vc} × {L_vc} à tête hexagonale du capot du codeur (4, p. 11)",
+   "animation": "fixe",
+   "eclate": [
+    4.4
+   ],
+   "fiche": "servo_vis_capot",
+   "construction": [
+    {
+     "fusion": [
+      {
+       "hexagone": {
+        "s": "s_vc",
+        "z": [
+         "A - p_lam",
+         "A - p_lam + k_vc"
+        ],
+        "centre": [
+         "x_vc",
+         "y_vc"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "(M_vc - e_sh) / 2",
+        "z": [
+         "A - p_lam - L_vc",
+         "A - p_lam"
+        ],
+        "centre": [
+         "x_vc",
+         "y_vc"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "exemplaires": [
+    {
+     "translation": [
+      "-2 * x_vc",
+      0,
+      0
+     ]
+    },
+    {
+     "translation": [
+      "-2 * x_vc",
+      "-2 * y_vc",
+      0
+     ]
+    },
+    {
+     "translation": [
+      0,
+      "-2 * y_vc",
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "stator",
+   "groupe": "servo",
+   "matiere": "toles",
+   "matiere_source": {
+    "deduite": "paquet de tôles magnétiques au silicium (structure d'un moteur synchrone à aimants, docs/PHYSIQUE.md § 3.1)"
+   },
+   "role": "stator : paquet de tôles de {L_fer} (12 dents, encoches semi-fermées), emmanché dans le carter",
+   "animation": "fixe",
+   "eclate": [
+    0,
+    0.6
+   ],
+   "fiche": "stator",
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "cercle": {
+         "r": "R_al"
+        }
+       },
+       {
+        "cercle": {
+         "r": "r_si"
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_fer0"
+       },
+       {
+        "z": "z_fer1"
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "polygone": [
+             [
+              "r_si - eps_o",
+              "-b_o / 2"
+             ],
+             [
+              "r_bec",
+              "-b_o / 2"
+             ],
+             [
+              "(r_bec + h_chf) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+              "-((r_bec + h_chf) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+             ],
+             [
+              "(t_f) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+              "-((t_f) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+             ],
+             {
+              "arc": {
+               "centre": [
+                0,
+                0
+               ],
+               "rayon": "r_fond",
+               "de": "-th_f",
+               "a": "th_f"
+              }
+             },
+             [
+              "(t_f) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+              "((t_f) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+             ],
+             [
+              "(r_bec + h_chf) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+              "((r_bec + h_chf) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+             ],
+             [
+              "r_bec",
+              "b_o / 2"
+             ],
+             [
+              "r_si - eps_o",
+              "b_o / 2"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "z_fer0 - eps_o"
+           },
+           {
+            "z": "z_fer1 + eps_o"
+           }
+          ]
+         }
+        },
+        "nombre": "Z_enc"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "bobinage",
+   "groupe": "servo",
+   "matiere": "cuivre_emaille",
+   "matiere_source": {
+    "deduite": "fil de cuivre émaillé (isolation classe F, II-2.1 p. 110)"
+   },
+   "role": "bobinage triphasé concentré : une bobine par dent, deux côtés de bobine par encoche",
+   "animation": "fixe",
+   "eclate": [
+    0,
+    0.45
+   ],
+   "fiche": "bobinage",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "fusion": [
+        {
+         "boite": {
+          "x": [
+           "x_b0",
+           "x_b1"
+          ],
+          "y": [
+           "(w_d / 2 + j_b)",
+           "(w_d / 2 + e_bob)"
+          ],
+          "z": [
+           "z_fer0",
+           "z_fer1"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_b0",
+           "x_b1"
+          ],
+          "y": [
+           "-(w_d / 2 + j_b)",
+           "-(w_d / 2 + e_bob)"
+          ],
+          "z": [
+           "z_fer0",
+           "z_fer1"
+          ]
+         }
+        }
+       ]
+      },
+      "nombre": "Z_enc",
+      "depart": "tau_e"
+     }
+    }
+   ]
+  },
+  {
+   "nom": "tete_bobines",
+   "groupe": "servo",
+   "matiere": "cuivre_emaille",
+   "matiere_source": {
+    "deduite": "fil de cuivre émaillé"
+   },
+   "role": "têtes de bobines (courtes : chaque bobine entoure une seule dent)",
+   "animation": "fixe",
+   "eclate": [
+    0.4,
+    0.45
+   ],
+   "fiche": "bobinage",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "prisme": {
+        "contours": [
+         {
+          "polygone": [
+           [
+            "x_b0",
+            "-(w_d / 2 + e_bob)",
+            {
+             "conge": "r_tb"
+            }
+           ],
+           [
+            "x_b1",
+            "-(w_d / 2 + e_bob)",
+            {
+             "conge": "r_tb"
+            }
+           ],
+           [
+            "x_b1",
+            "w_d / 2 + e_bob",
+            {
+             "conge": "r_tb"
+            }
+           ],
+           [
+            "x_b0",
+            "w_d / 2 + e_bob",
+            {
+             "conge": "r_tb"
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "z_fer1"
+         },
+         {
+          "z": "z_fer1 + h_tb"
+         }
+        ]
+       }
+      },
+      "nombre": "Z_enc",
+      "depart": "tau_e"
+     }
+    }
+   ],
+   "exemplaires": [
+    {
+     "translation": [
+      0,
+      0,
+      "-(L_fer + h_tb)"
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "arbre",
+   "groupe": "servo_rotor",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "arbre en acier rectifié"
+   },
+   "role": "arbre φ{d_a} × {L_a} (sortie), portées φ{d_ra} (roulement 6902) et φ{d_rr} (roulement 606)",
+   "animation": "fixe",
+   "eclate": [
+    -0.7
+   ],
+   "fiche": "arbre_moteur",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        0,
+        "-L_a"
+       ],
+       [
+        "d_a / 2",
+        "-L_a",
+        {
+         "chanfrein": "ch_a"
+        }
+       ],
+       [
+        "d_a / 2",
+        0
+       ],
+       [
+        "d_ra / 2",
+        0,
+        {
+         "chanfrein": "ch_r"
+        }
+       ],
+       [
+        "d_ra / 2",
+        "z_sar",
+        {
+         "chanfrein": "ch_a"
+        }
+       ],
+       [
+        "r_sar",
+        "z_sar"
+       ],
+       [
+        "r_sar",
+        "z_rr0"
+       ],
+       [
+        "d_rr / 2",
+        "z_rr0"
+       ],
+       [
+        "d_rr / 2",
+        "z_ae",
+        {
+         "chanfrein": "ch_r"
+        }
+       ],
+       [
+        0,
+        "z_ae"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "culasse_rotor",
+   "groupe": "servo_rotor",
+   "matiere": "acier_sombre",
+   "matiere_source": {
+    "deduite": "culasse en acier doux (retour du flux des aimants)"
+   },
+   "role": "culasse du rotor φ{2 * r_cul} × {L_fer}",
+   "animation": "fixe",
+   "eclate": [
+    -0.7
+   ],
+   "fiche": "culasse_rotor",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "d_ra / 2",
+        "z_fer0"
+       ],
+       [
+        "r_cul",
+        "z_fer0"
+       ],
+       [
+        "r_cul",
+        "z_fer1"
+       ],
+       [
+        "d_ra / 2",
+        "z_fer1"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "aimant",
+   "groupe": "servo_rotor",
+   "matiere": "aimant_n",
+   "matiere_source": {
+    "deduite": "« most advanced high-performance magnet » (I-1.1, p. 4) : aimants NdFeB en tuiles ; pôles N et S alternés"
+   },
+   "role": "aimant permanent NdFeB en tuile (pôles N et S alternés, 8 pôles)",
+   "animation": "fixe",
+   "eclate": [
+    -0.7,
+    0.38
+   ],
+   "fiche": "aimant",
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         {
+          "arc": {
+           "centre": [
+            0,
+            0
+           ],
+           "rayon": "r_rot",
+           "de": "-a_aim / 2",
+           "a": "a_aim / 2"
+          }
+         },
+         [
+          "r_cul * cos(radians(a_aim / 2))",
+          "r_cul * sin(radians(a_aim / 2))"
+         ],
+         {
+          "arc": {
+           "centre": [
+            0,
+            0
+           ],
+           "rayon": "r_cul",
+           "de": "a_aim / 2",
+           "a": "-a_aim / 2"
+          }
+         }
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_fer0"
+       },
+       {
+        "z": "z_fer1"
+       }
+      ]
+     }
+    }
+   ],
+   "exemplaires": [
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": "a_pole"
+      }
+     ],
+     "matiere": "aimant_s"
+    },
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": 90
+      }
+     ]
+    },
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": "90 + a_pole"
+      }
+     ],
+     "matiere": "aimant_s"
+    },
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": 180
+      }
+     ]
+    },
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": "180 + a_pole"
+      }
+     ],
+     "matiere": "aimant_s"
+    },
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": -90
+      }
+     ]
+    },
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": "-a_pole"
+      }
+     ],
+     "matiere": "aimant_s"
+    }
+   ]
+  },
+  {
+   "nom": "frein_moyeu",
+   "groupe": "servo_rotor",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "moyeu cannelé en acier"
+   },
+   "role": "frein : moyeu cannelé, claveté sur l'arbre",
+   "animation": "fixe",
+   "eclate": [
+    -0.9
+   ],
+   "fiche": "frein_moyeu",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "d_ra / 2",
+        "k_lip - e_sh"
+       ],
+       [
+        "r_moy",
+        "k_lip - e_sh"
+       ],
+       [
+        "r_moy",
+        "k_lip - e_sh + L_moy"
+       ],
+       [
+        "d_ra / 2",
+        "k_lip - e_sh + L_moy"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "frein_disque",
+   "groupe": "servo_rotor",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "disque porte-garnitures en acier"
+   },
+   "role": "frein : disque porte-garnitures φ{2 * r_dq} (coulisse sur le moyeu cannelé)",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "frein_disque",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_dqi",
+        "k_lip + t_gar"
+       ],
+       [
+        "r_dq",
+        "k_lip + t_gar"
+       ],
+       [
+        "r_dq",
+        "k_lip + t_gar + t_dq"
+       ],
+       [
+        "r_dqi",
+        "k_lip + t_gar + t_dq"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "frein_garniture",
+   "groupe": "servo_rotor",
+   "matiere": "friction",
+   "matiere_source": {
+    "deduite": "garniture de friction organique, une par face du disque"
+   },
+   "role": "frein : garniture de friction (couple de maintien {T_fr} N·m, p. 98)",
+   "animation": "fixe",
+   "eclate": [
+    -1.15
+   ],
+   "fiche": "frein_garniture",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_lip + e_sh",
+        "k_lip"
+       ],
+       [
+        "r_dq",
+        "k_lip"
+       ],
+       [
+        "r_dq",
+        "k_lip + t_gar"
+       ],
+       [
+        "r_lip + e_sh",
+        "k_lip + t_gar"
+       ]
+      ]
+     }
+    }
+   ],
+   "exemplaires": [
+    {
+     "translation": [
+      0,
+      0,
+      "t_gar + t_dq"
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "frein_armature",
+   "groupe": "servo",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "armature en acier doux rectifiée (plaquée sur le disque par les ressorts)"
+   },
+   "role": "frein : armature, plaquée sur le disque par les ressorts hors tension",
+   "animation": "fixe",
+   "eclate": [
+    -0.6
+   ],
+   "fiche": "frein_armature",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_arm",
+        "k_lip + 2 * t_gar + t_dq"
+       ],
+       [
+        "R_al",
+        "k_lip + 2 * t_gar + t_dq"
+       ],
+       [
+        "R_al",
+        "k_lip + 2 * t_gar + t_dq + t_arm"
+       ],
+       [
+        "r_arm",
+        "k_lip + 2 * t_gar + t_dq + t_arm"
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "d_col + e_sh",
+          "z": [
+           "k_lip + 2 * t_gar + t_dq",
+           "k_lip + 2 * t_gar + t_dq + t_arm"
+          ]
+         }
+        },
+        "nombre": "n_col",
+        "rayon": "r_col",
+        "tourner": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "frein_electroaimant",
+   "groupe": "servo",
+   "matiere": "acier_sombre",
+   "matiere_source": {
+    "deduite": "culasse de l'électroaimant en acier doux"
+   },
+   "role": "frein : culasse de l'électroaimant (gorge de la bobine, puits des ressorts, 24 V c.c., {P_fr} W)",
+   "animation": "fixe",
+   "eclate": [
+    -0.25
+   ],
+   "fiche": "frein_electroaimant",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_eai",
+        "k_lip + 2 * t_gar + t_dq + t_arm + e_air"
+       ],
+       [
+        "R_al",
+        "k_lip + 2 * t_gar + t_dq + t_arm + e_air"
+       ],
+       [
+        "R_al",
+        "k_lip + 2 * t_gar + t_dq + t_arm + e_air + L_ea"
+       ],
+       [
+        "r_eai",
+        "k_lip + 2 * t_gar + t_dq + t_arm + e_air + L_ea"
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "revolution": {
+        "profil": [
+         [
+          "r_bi",
+          "k_lip + 2 * t_gar + t_dq + t_arm + e_air - eps_o"
+         ],
+         [
+          "r_bo",
+          "k_lip + 2 * t_gar + t_dq + t_arm + e_air - eps_o"
+         ],
+         [
+          "r_bo",
+          "k_lip + 2 * t_gar + t_dq + t_arm + e_air + p_bob"
+         ],
+         [
+          "r_bi",
+          "k_lip + 2 * t_gar + t_dq + t_arm + e_air + p_bob"
+         ]
+        ]
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "2 * (R_res + f_res) + e_sh",
+          "z": [
+           "k_lip + 2 * t_gar + t_dq + t_arm + e_air",
+           "k_lip + 2 * t_gar + t_dq + t_arm + e_air + p_res"
+          ]
+         }
+        },
+        "nombre": "n_res",
+        "rayon": "r_res",
+        "tourner": false
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "d_col",
+          "z": [
+           "k_lip + 2 * t_gar + t_dq + t_arm + e_air",
+           "k_lip + 2 * t_gar + t_dq + t_arm + e_air + p_res"
+          ]
+         }
+        },
+        "nombre": "n_col",
+        "rayon": "r_col",
+        "tourner": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "frein_bobine",
+   "groupe": "servo",
+   "matiere": "cuivre_emaille",
+   "matiere_source": {
+    "deduite": "bobine de fil de cuivre émaillé"
+   },
+   "role": "frein : bobine annulaire (sous tension, elle attire l'armature et libère le disque)",
+   "animation": "fixe",
+   "eclate": [
+    -0.4
+   ],
+   "fiche": "frein_electroaimant",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_bi + j_b",
+        "k_lip + 2 * t_gar + t_dq + t_arm + e_air + j_b"
+       ],
+       [
+        "r_bo - j_b",
+        "k_lip + 2 * t_gar + t_dq + t_arm + e_air + j_b"
+       ],
+       [
+        "r_bo - j_b",
+        "k_lip + 2 * t_gar + t_dq + t_arm + e_air + p_bob - j_b"
+       ],
+       [
+        "r_bi + j_b",
+        "k_lip + 2 * t_gar + t_dq + t_arm + e_air + p_bob - j_b"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "frein_colonnette",
+   "groupe": "servo",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "colonnette en acier"
+   },
+   "role": "frein : colonnettes de guidage de l'armature (fixent l'entrefer)",
+   "animation": "fixe",
+   "eclate": [
+    -0.45
+   ],
+   "fiche": "frein_colonnette",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "cylindre": {
+        "r": "d_col / 2",
+        "z": [
+         "k_lip",
+         "k_lip + 2 * t_gar + t_dq + t_arm + e_air + p_res"
+        ]
+       }
+      },
+      "nombre": "n_col",
+      "rayon": "r_col",
+      "tourner": false
+     }
+    }
+   ]
+  },
+  {
+   "nom": "frein_ressort",
+   "groupe": "servo",
+   "matiere": "ressort",
+   "matiere_source": {
+    "deduite": "ressort hélicoïdal en acier à ressort"
+   },
+   "role": "frein : ressorts de pression (dans les puits de la culasse)",
+   "animation": "fixe",
+   "eclate": [
+    -0.35
+   ],
+   "fiche": "frein_ressort",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "helice": {
+        "r": "R_res",
+        "pas": "pas_res",
+        "z": [
+         "k_lip + 2 * t_gar + t_dq + t_arm + f_res",
+         "k_lip + 2 * t_gar + t_dq + t_arm + e_air + p_res - f_res"
+        ],
+        "r_section": "f_res",
+        "segments": 12,
+        "segments_section": 6
+       }
+      },
+      "nombre": "n_res",
+      "rayon": "r_res",
+      "tourner": false
+     }
+    }
+   ]
+  },
+  {
+   "nom": "codeur_embase",
+   "groupe": "servo",
+   "matiere": "alu",
+   "matiere_source": {
+    "deduite": "embase du codeur en aluminium (porte la tête et la carte)"
+   },
+   "role": "codeur : embase, vissée sur le flasque arrière (porte l'étrier de la tête et la carte)",
+   "animation": "fixe",
+   "eclate": [
+    2.6
+   ],
+   "fiche": "codeur_tete",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "D_rr / 2 + e_moy + e_sh",
+        "z_st1"
+       ],
+       [
+        "R_al",
+        "z_st1"
+       ],
+       [
+        "R_al",
+        "z_st1 + h_bfl + e_sh"
+       ],
+       [
+        "D_rr / 2 + e_moy + e_sh",
+        "z_st1 + h_bfl + e_sh"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "codeur_moyeu",
+   "groupe": "servo_rotor",
+   "matiere": "alu",
+   "matiere_source": {
+    "deduite": "moyeu en aluminium"
+   },
+   "role": "codeur : moyeu du disque (centré sur l'arbre)",
+   "animation": "fixe",
+   "eclate": [
+    2.5
+   ],
+   "fiche": "codeur_disque",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "d_rr / 2",
+        "z_st1 + h_bfl + e_sh"
+       ],
+       [
+        "r_cm",
+        "z_st1 + h_bfl + e_sh"
+       ],
+       [
+        "r_cm",
+        "z_cd + t_cd"
+       ],
+       [
+        "d_rr / 2",
+        "z_cd + t_cd"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "codeur_disque",
+   "groupe": "servo_rotor",
+   "matiere": "verre",
+   "matiere_source": {
+    "deduite": "disque de verre gravé (codeur optique) : type du « Pulsecoder » non publié"
+   },
+   "role": "codeur : disque de verre gradué φ{2 * r_cd}",
+   "animation": "fixe",
+   "eclate": [
+    2.7
+   ],
+   "fiche": "codeur_disque",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_cm",
+        "z_cd"
+       ],
+       [
+        "r_cd",
+        "z_cd"
+       ],
+       [
+        "r_cd",
+        "z_cd + t_cd"
+       ],
+       [
+        "r_cm",
+        "z_cd + t_cd"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "codeur_piste",
+   "groupe": "servo_rotor",
+   "matiere": "acier_sombre",
+   "matiere_source": {
+    "deduite": "pistes chromées déposées sur le verre"
+   },
+   "role": "codeur : pistes gravées (incrémentale au bord, absolues en code de Gray)",
+   "animation": "fixe",
+   "eclate": [
+    2.75
+   ],
+   "fiche": "codeur_disque",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_cd - w_pst",
+        "z_cd + t_cd"
+       ],
+       [
+        "r_cd - e_sh",
+        "z_cd + t_cd"
+       ],
+       [
+        "r_cd - e_sh",
+        "z_cd + t_cd + j_b / 2"
+       ],
+       [
+        "r_cd - w_pst",
+        "z_cd + t_cd + j_b / 2"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "codeur_tete",
+   "groupe": "servo",
+   "matiere": "plastique",
+   "matiere_source": {
+    "deduite": "étrier de la tête de lecture en plastique"
+   },
+   "role": "codeur : étrier de la tête de lecture (porte la DEL sous le disque)",
+   "animation": "fixe",
+   "eclate": [
+    3.0
+   ],
+   "fiche": "codeur_tete",
+   "construction": [
+    {
+     "prisme": {
+      "axe": "y",
+      "contours": [
+       {
+        "polygone": [
+         [
+          "r_cd - w_pst - e_sh",
+          "z_cd - h_tc"
+         ],
+         [
+          "r_cd + 2",
+          "z_cd - h_tc"
+         ],
+         [
+          "r_cd + 2",
+          "z_pcb"
+         ],
+         [
+          "r_cd - w_pst - e_sh",
+          "z_pcb"
+         ],
+         [
+          "r_cd - w_pst - e_sh",
+          "z_cd + t_cd + e_bc + e_sh"
+         ],
+         [
+          "r_cd + e_sh",
+          "z_cd + t_cd + e_bc + e_sh"
+         ],
+         [
+          "r_cd + e_sh",
+          "z_cd - 2 * e_sh - e_sh"
+         ],
+         [
+          "r_cd - w_pst - e_sh",
+          "z_cd - 2 * e_sh - e_sh"
+         ]
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "-h_fen / 2"
+       },
+       {
+        "z": "h_fen / 2"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "codeur_del",
+   "groupe": "servo",
+   "matiere": "del",
+   "matiere_source": {
+    "deduite": "DEL infrarouge (codeur optique)"
+   },
+   "role": "codeur : diode électroluminescente infrarouge (éclaire le disque par-dessous)",
+   "animation": "fixe",
+   "eclate": [
+    2.9
+   ],
+   "fiche": "codeur_del",
+   "construction": [
+    {
+     "cylindre": {
+      "r": "e_bc",
+      "z": [
+       "z_cd - 2 * e_sh - e_sh",
+       "z_cd - e_sh"
+      ],
+      "centre": [
+       "r_cd - 2 * e_bc",
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "codeur_reticule",
+   "groupe": "servo",
+   "matiere": "verre",
+   "matiere_source": {
+    "deduite": "réticule de verre à fentes"
+   },
+   "role": "codeur : réticule fixe (masque à fentes, au ras du disque)",
+   "animation": "fixe",
+   "eclate": [
+    3.05
+   ],
+   "fiche": "codeur_reticule",
+   "construction": [
+    {
+     "boite": {
+      "x": [
+       "r_cd - w_pst - e_sh",
+       "r_cd - e_sh"
+      ],
+      "y": [
+       "-h_fen / 2 + e_sh",
+       "h_fen / 2 - e_sh"
+      ],
+      "z": [
+       "z_cd + t_cd + e_sh / 2",
+       "z_cd + t_cd + e_sh"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "codeur_photodiodes",
+   "groupe": "servo",
+   "matiere": "puce",
+   "matiere_source": {
+    "deduite": "barrette de photodiodes au silicium"
+   },
+   "role": "codeur : barrette de photodiodes (face au réticule)",
+   "animation": "fixe",
+   "eclate": [
+    3.1
+   ],
+   "fiche": "codeur_photodiodes",
+   "construction": [
+    {
+     "boite": {
+      "x": [
+       "r_cd - w_pst - e_sh",
+       "r_cd - e_sh"
+      ],
+      "y": [
+       "-h_fen / 2 + e_sh",
+       "h_fen / 2 - e_sh"
+      ],
+      "z": [
+       "z_cd + t_cd + e_sh",
+       "z_cd + t_cd + e_bc + e_sh"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "codeur_carte",
+   "groupe": "servo",
+   "matiere": "pcb",
+   "matiere_source": {
+    "deduite": "circuit imprimé verre-époxy"
+   },
+   "role": "codeur : carte électronique (compte les tours, sortie série vers le variateur)",
+   "animation": "fixe",
+   "eclate": [
+    3.35
+   ],
+   "fiche": "codeur_carte",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_cm",
+        "z_pcb"
+       ],
+       [
+        "r_pcb",
+        "z_pcb"
+       ],
+       [
+        "r_pcb",
+        "z_pcb + e_pcb"
+       ],
+       [
+        "r_cm",
+        "z_pcb + e_pcb"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "codeur_puce",
+   "groupe": "servo",
+   "matiere": "puce",
+   "matiere_source": {
+    "deduite": "composants de la carte du codeur"
+   },
+   "role": "codeur : composants",
+   "animation": "fixe",
+   "eclate": [
+    3.45
+   ],
+   "fiche": "codeur_carte",
+   "construction": [
+    {
+     "fusion": [
+      {
+       "boite": {
+        "x": [
+         "-r_cd / 2",
+         "-r_cm - e_sh"
+        ],
+        "y": [
+         "-r_cd / 2",
+         "-r_cm"
+        ],
+        "z": [
+         "z_pcb + e_pcb",
+         "z_pcb + e_pcb + e_bc"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "r_cm + e_sh",
+         "r_cd / 2"
+        ],
+        "y": [
+         "-r_cd / 2",
+         "-r_cm"
+        ],
+        "z": [
+         "z_pcb + e_pcb",
+         "z_pcb + e_pcb + e_bc / 2"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-r_cm",
+         "r_cm"
+        ],
+        "y": [
+         "r_cm + e_sh",
+         "r_cd / 2 + e_sh"
+        ],
+        "z": [
+         "z_pcb + e_pcb",
+         "z_pcb + e_pcb + e_bc"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "connecteur",
+   "groupe": "servo",
+   "matiere": "puce",
+   "matiere_source": {
+    "deduite": "boîtier de connecteur en thermoplastique noir (connecteurs du commerce cités par FANUC, I-4)"
+   },
+   "role": "embase du connecteur de puissance (U, V, W, terre ; fig. 3(d))",
+   "animation": "fixe",
+   "eclate": [
+    0,
+    1.7
+   ],
+   "fiche": "connecteur",
+   "carter": true,
+   "construction": [
+    {
+     "prisme": {
+      "axe": "y",
+      "contours": [
+       {
+        "polygone": [
+         [
+          "-L_pw / 2",
+          "C - W_pw / 2",
+          {
+           "conge": "r_pw"
+          }
+         ],
+         [
+          "L_pw / 2",
+          "C - W_pw / 2",
+          {
+           "conge": "r_pw"
+          }
+         ],
+         [
+          "L_pw / 2",
+          "C + W_pw / 2",
+          {
+           "conge": "r_pw"
+          }
+         ],
+         [
+          "-L_pw / 2",
+          "C + W_pw / 2",
+          {
+           "conge": "r_pw"
+          }
+         ]
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "-R_pw"
+       },
+       {
+        "z": "-c_b / 2"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "connecteur_codeur",
+   "groupe": "servo",
+   "matiere": "puce",
+   "matiere_source": {
+    "deduite": "embase du connecteur du codeur en thermoplastique noir (JN2, JAE : I-4)"
+   },
+   "role": "embase du connecteur du codeur φ{D_cod} (liaison série vers le variateur)",
+   "animation": "fixe",
+   "eclate": [
+    3.2,
+    1.7
+   ],
+   "fiche": "connecteur",
+   "carter": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "boite": {
+        "x": [
+         "-T_cod / 2",
+         "T_cod / 2"
+        ],
+        "y": [
+         "c_b / 2",
+         "c_b / 2 + e_bc"
+        ],
+        "z": [
+         "B - l_bc / 2",
+         "B + l_bc / 2"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "D_cod / 2",
+          "z": [
+           "c_b / 2 + e_bc",
+           "R_cod"
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "B"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "connecteur_frein",
+   "groupe": "servo",
+   "matiere": "puce",
+   "matiere_source": {
+    "deduite": "boîtier de connecteur en thermoplastique noir (connecteurs du commerce cités par FANUC, I-4)"
+   },
+   "role": "embase du connecteur du frein (24 V c.c. ; fig. 3(e))",
+   "animation": "fixe",
+   "eclate": [
+    0,
+    1.7
+   ],
+   "fiche": "connecteur",
+   "carter": true,
+   "construction": [
+    {
+     "prisme": {
+      "axe": "y",
+      "contours": [
+       {
+        "polygone": [
+         [
+          "-L_pw / 2",
+          "z_cfr - W_cfr / 2",
+          {
+           "conge": "r_pw"
+          }
+         ],
+         [
+          "L_pw / 2",
+          "z_cfr - W_cfr / 2",
+          {
+           "conge": "r_pw"
+          }
+         ],
+         [
+          "L_pw / 2",
+          "z_cfr + W_cfr / 2",
+          {
+           "conge": "r_pw"
+          }
+         ],
+         [
+          "-L_pw / 2",
+          "z_cfr + W_cfr / 2",
+          {
+           "conge": "r_pw"
+          }
+         ]
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "-R_cfr"
+       },
+       {
+        "z": "-c_b / 2"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "fiche_puissance",
+   "groupe": "servo",
+   "matiere": "puce",
+   "matiere_source": {
+    "deduite": "fiche de câble du commerce (fig. 3(i)) : corps en thermoplastique noir"
+   },
+   "role": "fiche de câble de puissance engagée (droite, fig. 3(i))",
+   "animation": "fixe",
+   "eclate": [
+    0,
+    2.6
+   ],
+   "fiche": "servo_fiche",
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          0
+         ],
+         [
+          "D_fpw / 2",
+          0
+         ],
+         [
+          "D_fpw / 2",
+          "k_f * (R_fpw - R_pw)"
+         ],
+         [
+          "r_scl",
+          "k_f * (R_fpw - R_pw) + (D_fpw / 2 - r_scl)"
+         ],
+         [
+          "r_scl",
+          "(R_fpw - R_pw)"
+         ],
+         [
+          0,
+          "(R_fpw - R_pw)"
+         ]
+        ]
+       }
+      },
+      "rotation": [
+       {
+        "axe": "x",
+        "angle": -90
+       }
+      ],
+      "translation": [
+       0,
+       "R_pw",
+       "C"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "fiche_codeur",
+   "groupe": "servo",
+   "matiere": "puce",
+   "matiere_source": {
+    "deduite": "fiche de câble du commerce (fig. 3(i)) : corps en thermoplastique noir"
+   },
+   "role": "fiche de câble du codeur engagée (écrou moleté, fig. 3(i))",
+   "animation": "fixe",
+   "eclate": [
+    0,
+    2.6
+   ],
+   "fiche": "servo_fiche",
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          0
+         ],
+         [
+          "D_fcod / 2",
+          0
+         ],
+         [
+          "D_fcod / 2",
+          "k_n * (R_fcod - R_cod)"
+         ],
+         [
+          "r_fcb",
+          "k_n * (R_fcod - R_cod)"
+         ],
+         [
+          "r_fcb",
+          "k_f * (R_fcod - R_cod)"
+         ],
+         [
+          "r_scl",
+          "k_f * (R_fcod - R_cod) + (r_fcb - r_scl)"
+         ],
+         [
+          "r_scl",
+          "(R_fcod - R_cod)"
+         ],
+         [
+          0,
+          "(R_fcod - R_cod)"
+         ]
+        ]
+       }
+      },
+      "rotation": [
+       {
+        "axe": "x",
+        "angle": -90
+       }
+      ],
+      "translation": [
+       0,
+       "R_cod",
+       "B"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "fiche_frein",
+   "groupe": "servo",
+   "matiere": "puce",
+   "matiere_source": {
+    "deduite": "fiche de câble du commerce (fig. 3(i)) : corps en thermoplastique noir"
+   },
+   "role": "fiche de câble du frein engagée (fig. 3(i))",
+   "animation": "fixe",
+   "eclate": [
+    0,
+    2.6
+   ],
+   "fiche": "servo_fiche",
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          0
+         ],
+         [
+          "D_fpw / 2",
+          0
+         ],
+         [
+          "D_fpw / 2",
+          "k_f * (R_ffr - R_cfr)"
+         ],
+         [
+          "r_scl",
+          "k_f * (R_ffr - R_cfr) + (D_fpw / 2 - r_scl)"
+         ],
+         [
+          "r_scl",
+          "(R_ffr - R_cfr)"
+         ],
+         [
+          0,
+          "(R_ffr - R_cfr)"
+         ]
+        ]
+       }
+      },
+      "rotation": [
+       {
+        "axe": "x",
+        "angle": -90
+       }
+      ],
+      "translation": [
+       0,
+       "R_cfr",
+       "z_cfr"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "integration": {
+  "titre": "servomoteur",
+  "titre_de": "le servomoteur",
+  "u": 10,
+  "ao": 16,
+  "lmin": 4,
+  "tourne": [
+   "servo_rotor"
+  ],
+  "enveloppe": {
+   "r": "r_coin",
+   "z": [
+    "-L_a",
+    "A"
+   ]
+  },
+  "appui": 0
+ },
+ "fiches": {
+  "servo_vis_capot": {
+   "t": "Vis du capot du codeur",
+   "cat": "struct",
+   "s": "M3 à tête hexagonale",
+   "r": "Quatre vis M3 tiennent le capot en plastique du codeur sur le carter (manuel FANUC, p. 11)."
+  },
+  "servo_fiche": {
+   "t": "Fiche de câble",
+   "cat": "energie",
+   "s": "Type droit",
+   "r": "La fiche du câble du robot, engagée sur l’embase du moteur : puissance (U, V, W, terre), codeur (liaison série) ou frein (24 V).",
+   "c": "Le plan FANUC des moteurs « engagés » donne l’encombrement des fiches : jusqu’à 81 mm de l’axe pour la fiche du codeur."
+  },
+  "org_servo60f": {
+   "t": "Servomoteur FANUC β0.5/5000iS avec frein (bride □60)",
+   "cat": "act",
+   "s": "β0.5/5000iS",
+   "r": "Moteur synchrone à aimants permanents, bride carrée de 60 mm, codeur absolu intégré, frein de maintien à l’avant.",
+   "n": [
+    [
+     "Couple à l’arrêt",
+     "{Ts} N·m"
+    ],
+    [
+     "Couple maximal",
+     "{Tmax} N·m"
+    ],
+    [
+     "Vitesse maximale",
+     "{N_max} tr/min"
+    ],
+    [
+     "Inertie du rotor",
+     "{Jm * 10000} kg·cm²"
+    ],
+    [
+     "Masse",
+     "{masse} kg"
+    ],
+    [
+     "Roulement avant",
+     "6902 (15 × 28 × 7)"
+    ],
+    [
+     "Frein",
+     "{T_fr} N·m, 24 V, {P_fr} W"
+    ]
+   ],
+   "k": "Référence de la taille déduite des vitesses et des couples des axes (docs/NOMENCLATURES.md) : FANUC ne la publie pas pour le robot."
+  }
+ },
+ "sous_ensembles": [
+  {
+   "id": "stator",
+   "t": "Stator bobiné",
+   "cat": "act",
+   "pieces": [
+    "stator",
+    "bobinage",
+    "tete_bobines"
+   ],
+   "r": "Paquet de tôles de {L_fer} mm à 12 dents, une bobine par dent."
+  },
+  {
+   "id": "rotor",
+   "t": "Rotor à aimants",
+   "cat": "act",
+   "pieces": [
+    "arbre",
+    "culasse_rotor",
+    "aimant"
+   ],
+   "r": "Rotor de φ{2 * r_rot} mm, 8 aimants NdFeB."
+  },
+  {
+   "id": "paliers",
+   "t": "Paliers",
+   "cat": "struct",
+   "pieces": [
+    "roulement_avant_bague_ext",
+    "roulement_avant_bague_int",
+    "roulement_avant_billes",
+    "roulement_avant_cage",
+    "roulement_arriere_bague_ext",
+    "roulement_arriere_bague_int",
+    "roulement_arriere_billes",
+    "roulement_arriere_cage"
+   ],
+   "r": "Roulement avant 6902 (référence FANUC), roulement arrière 606."
+  },
+  {
+   "id": "frein",
+   "t": "Frein de maintien",
+   "cat": "act",
+   "pieces": [
+    "frein_carter",
+    "frein_moyeu",
+    "frein_disque",
+    "frein_garniture",
+    "frein_armature",
+    "frein_electroaimant",
+    "frein_bobine",
+    "frein_colonnette",
+    "frein_ressort"
+   ],
+   "r": "Frein à manque de courant à l’avant du moteur : {T_fr} N·m, 24 V."
+  },
+  {
+   "id": "codeur",
+   "t": "Codeur",
+   "cat": "capteur",
+   "pieces": [
+    "codeur_embase",
+    "codeur_moyeu",
+    "codeur_disque",
+    "codeur_piste",
+    "codeur_tete",
+    "codeur_del",
+    "codeur_reticule",
+    "codeur_photodiodes",
+    "codeur_carte",
+    "codeur_puce"
+   ],
+   "r": "Codeur absolu sous le capot arrière en plastique."
+  },
+  {
+   "id": "carter",
+   "t": "Carter et connectique",
+   "cat": "struct",
+   "pieces": [
+    "bride",
+    "centrage",
+    "joint_arbre",
+    "carter",
+    "frein_carter",
+    "flasque_arriere",
+    "capot_codeur",
+    "capot_codeur_dessus",
+    "plaque",
+    "vis_capot",
+    "connecteur",
+    "connecteur_codeur",
+    "connecteur_frein",
+    "fiche_puissance",
+    "fiche_codeur",
+    "fiche_frein"
+   ],
+   "r": "Bride, carter, capot du codeur ; embases et fiches des câbles."
+  }
+ ],
+ "apercu": {
+  "facteur_eclate": 2.0,
+  "gros_plans": [
+   {
+    "z": "(z_fer0 + z_fer1) / 2",
+    "vues": [
+     {
+      "nom": "stator_coupe",
+      "cible": [
+       0,
+       0,
+       "(z_fer0 + z_fer1) / 2"
+      ],
+      "azimut": -90,
+      "elevation": 89,
+      "distance": 0.16,
+      "focale": 85
+     }
+    ]
+   },
+   {
+    "z": "k_lip + t_gar + t_dq / 2",
+    "vues": [
+     {
+      "nom": "frein_coupe",
+      "cible": [
+       0,
+       0,
+       "k_lip"
+      ],
+      "azimut": -60,
+      "elevation": 60,
+      "distance": 0.16,
+      "focale": 85
+     }
+    ]
+   },
+   {
+    "z": "z_cd + t_cd + e_sh / 4",
+    "vues": [
+     {
+      "nom": "codeur_coupe",
+      "cible": [
+       0,
+       0,
+       "z_cd"
+      ],
+      "azimut": -60,
+      "elevation": 55,
+      "distance": 0.16,
+      "focale": 85
+     }
+    ]
+   }
+  ],
+  "coupes": [
+   {
+    "boite": [
+     -400,
+     -400,
+     400,
+     -0.013,
+     -400,
+     400
+    ],
+    "vues": [
+     {
+      "nom": "coupe_detail",
+      "cible": [
+       0,
+       0,
+       "A / 2"
+      ],
+      "azimut": -90,
+      "elevation": 3,
+      "distance": 0.24,
+      "focale": 85
+     }
+    ]
+   }
+  ]
+ },
+ "controle": {
+  "tolerance": 0.05,
+  "boite": {
+   "x_min": "-c_b / 2",
+   "x_max": "c_b / 2",
+   "y_min": "-c_b / 2",
+   "y_max": "R_fcod",
+   "z_min": "-L_a",
+   "z_max": "A"
+  },
+  "mesures": [
+   {
+    "piece": "bride",
+    "x_max": "c_b / 2",
+    "y_min": "-c_b / 2",
+    "z_min": 0
+   },
+   {
+    "piece": "centrage",
+    "rayon_max": "D_c / 2",
+    "z_min": "-L_c"
+   },
+   {
+    "piece": "joint_arbre",
+    "z_min": "-L_c - e_ep"
+   },
+   {
+    "piece": "arbre",
+    "z_min": "-L_a",
+    "rayon_min": 0
+   },
+   {
+    "piece": "capot_codeur_dessus",
+    "z_max": "A"
+   },
+   {
+    "piece": "connecteur",
+    "y_max": "R_pw"
+   },
+   {
+    "piece": "connecteur_codeur",
+    "y_max": "R_cod"
+   },
+   {
+    "piece": "fiche_puissance",
+    "y_max": "R_fpw"
+   },
+   {
+    "piece": "fiche_codeur",
+    "y_max": "R_fcod"
+   },
+   {
+    "piece": "stator",
+    "composantes": 1,
+    "rayon_max": "R_al"
+   },
+   {
+    "piece": "bobinage",
+    "composantes": "2 * Z_enc"
+   },
+   {
+    "piece": "tete_bobines",
+    "composantes": "Z_enc"
+   },
+   {
+    "piece": "roulement_avant_billes",
+    "composantes": "Z_ra"
+   },
+   {
+    "piece": "connecteur_frein",
+    "y_max": "R_cfr"
+   },
+   {
+    "piece": "fiche_frein",
+    "y_max": "R_ffr"
+   },
+   {
+    "piece": "frein_ressort",
+    "composantes": "n_res"
+   }
+  ],
+  "masse": {
+   "attendu": "masse",
+   "tol": 0.3,
+   "exclure": [
+    "fiche_puissance",
+    "fiche_codeur",
+    "fiche_frein"
+   ],
+   "note": "tolérance large : l'inertie publiée borne la partie active à 18 mm (β0.4iS), le reste de la masse publiée est dans des pièces que le plan ne montre pas (matières du carter et du codeur, imprégnation des bobinages) ; l'écart est donné dans le rapport, pas comblé par des pièces inventées",
+   "masses_volumiques": {
+    "peinture_noire": "rho_alu",
+    "alu": "rho_alu",
+    "alu_brut": "rho_alu",
+    "acier": "rho_acier",
+    "acier_sombre": "rho_acier",
+    "acier_rectifie": "rho_acier",
+    "acier_brunit": "rho_acier",
+    "ressort": "rho_acier",
+    "toles": "rho_toles",
+    "cuivre_emaille": "rho_cu",
+    "aimant_n": "rho_aim",
+    "aimant_s": "rho_aim",
+    "puce": "rho_pbt",
+    "plastique": "rho_pbt",
+    "pcb": "rho_pcb",
+    "verre": "rho_verre",
+    "del": "rho_pbt",
+    "friction": "rho_frot",
+    "caoutchouc": "rho_cao"
+   }
+  },
+  "contacts_serres": [
+   [
+    "stator",
+    "carter"
+   ],
+   [
+    "vis_capot",
+    "carter"
+   ]
+  ]
+ },
+ "budget": {
+  "corde": 0.02,
+  "triangles": 140000,
+  "piece": 30000,
+  "site": {
+   "triangles": 520000,
+   "piece": 110000
+  }
+ }
+}

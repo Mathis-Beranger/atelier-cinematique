@@ -276,7 +276,7 @@ def controler(fiche, glb, construction=None, matieres=None):
         u = ' %' if c['relative'] else ''
         k = 100 if c['relative'] else 1
         note('cohérence', c['titre'], OK if c['ok'] else ECH,
-             f'{sc.nombre_fr(c["a"], 4)} {sym[c["comparaison"]]} {sc.nombre_fr(c["b"], 4)} : écart {sc.nombre_fr(c["ecart"] * k, 3)}{u} '
+             f'{sc.nombre_fr(c["a"], 4, significatifs=True)} {sym[c["comparaison"]]} {sc.nombre_fr(c["b"], 4, significatifs=True)} : écart {sc.nombre_fr(c["ecart"] * k, 3)}{u} '
              f'(tolérance {sc.nombre_fr(c["tol"] * k, 3)}{u})')
     for p in fiche.pieces:
         ms = (fiche.data['pieces'][fiche.noms_pieces.index(p['nom'])].get('matiere_source') or {})
@@ -340,12 +340,19 @@ def controler(fiche, glb, construction=None, matieres=None):
     m = fiche.controle.get('masse')
     if m:
         mv = m['masses_volumiques']
-        sans = sorted({p['matiere'] for p in objets if p['nom'] in P and p['matiere'] not in mv})
-        kg = sum(topo[p['nom']]['volume'] * mv[p['matiere']] * 1e-6 for p in objets if p['nom'] in P and p['matiere'] in mv)
+        pesees = [p for p in objets if p['nom'] in P and p['base'] not in m.get('exclure', ())]
+        sans = sorted({p['matiere'] for p in pesees if p['matiere'] not in mv})
+        kg = sum(topo[p['nom']]['volume'] * mv[p['matiere']] * 1e-6 for p in pesees if p['matiere'] in mv)
         e = abs(kg - m['attendu']) / abs(m['attendu'])
+        par = {}
+        for p in pesees:
+            if p['matiere'] in mv:
+                par[p['base']] = par.get(p['base'], 0) + topo[p['nom']]['volume'] * mv[p['matiere']] * 1e-3
+        lourdes = sorted(par.items(), key=lambda x: -x[1])[:6]
         note('cotes', f'masse = {m["expr"]}', OK if e <= m['tol'] else ECH,
              f'calculée {sc.nombre_fr(kg, 3)} kg (volumes × masses volumiques), attendue {sc.nombre_fr(m["attendu"], 3)} kg, '
-             f'écart {sc.nombre_fr(100 * e, 2)} % (tolérance {sc.nombre_fr(100 * m["tol"], 2)} %)' + (f' ; sans masse volumique : {", ".join(sans)}' if sans else ''))
+             f'écart {sc.nombre_fr(100 * e, 2)} % (tolérance {sc.nombre_fr(100 * m["tol"], 2)} %)' + (f' ; sans masse volumique : {", ".join(sans)}' if sans else '')
+             + ' ; les plus lourdes : ' + ', '.join(f'{n} {sc.nombre_fr(g, 0)} g' for n, g in lourdes))
 
     # ----- maillage -----
     for n, t in topo.items():
@@ -458,13 +465,13 @@ def rapport_md(fiche, res, glb, construction=None):
     for n, d in fiche.cotes_info.items():
         orig = f'[{d["source"]}] {d.get("ou", "")}' if 'source' in d else f'déduite : {d["deduite"]}'
         expr = f' (= {d["expr"]})' if 'expr' in d else ''
-        L.append(f'| `{n}` | {sc.nombre_fr(fiche.cotes[n], 4)}{expr} | {d["unite"]} | {orig.replace("|", "/")} |')
+        L.append(f'| `{n}` | {sc.nombre_fr(fiche.cotes[n], 4, significatifs=True)}{expr} | {d["unite"]} | {orig.replace("|", "/")} |')
     if fiche.coherence:
         L.append('')
         L.append('## Cohérence entre documents et calculs')
         L.append('')
         for c in fiche.coherence:
-            L.append(f'- {c["titre"]} : `{c["expr_a"]}` = {sc.nombre_fr(c["a"], 4)} contre `{c["expr_b"]}` = {sc.nombre_fr(c["b"], 4)} '
+            L.append(f'- {c["titre"]} : `{c["expr_a"]}` = {sc.nombre_fr(c["a"], 4, significatifs=True)} contre `{c["expr_b"]}` = {sc.nombre_fr(c["b"], 4, significatifs=True)} '
                      f'-> {"OK" if c["ok"] else "ÉCHEC"}')
     L.append('')
     L.append('## Pièces')

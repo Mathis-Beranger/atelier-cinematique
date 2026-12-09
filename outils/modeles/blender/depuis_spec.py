@@ -286,6 +286,9 @@ def poser_exemplaires(piece, ob, parents, rapport):
         me = ob.data.copy()
         me.name = e['nom']
         me.transform(Matrix(e['M']))
+        if e.get('matiere', piece['matiere']) != piece['matiere']:          # matière propre de la copie
+            me.materials.clear()
+            me.materials.append(mb.MATS[e['matiere']])
         o = bpy.data.objects.new(e['nom'], me)
         mb.SC.collection.objects.link(o)
         o.parent = parents[e['groupe']]
