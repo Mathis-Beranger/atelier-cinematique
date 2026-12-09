@@ -135,9 +135,24 @@ def _rendre_coupe(dossier, vues, pieces, boite):
         o.hide_render = False
 
 
-def rendre(dossier, cle, eclate, z_bas, centre=(0, 0, 0.008), dist=0.33, gros_plans=()):
+def _reflecteur_bas(c, az, el, D):
+    """Réflecteur sous l'organe pour la vue « entrée » (caméra en dessous, élévation −el) : les faces tournées vers le bas, polies,
+    renvoient le regard de la caméra vers le bas du studio, presque noir. Le réflecteur est posé là où ce regard réfléchi
+    (symétrique par rapport au plan horizontal) aboutit, de l'autre côté de l'organe : hors du cadre, il ne se voit que dans les
+    reflets et éclaire un peu les faces mates du dessous. Rend l'objet lumière, à masquer après la vue."""
+    d = Vector((-math.cos(el) * math.cos(az), -math.cos(el) * math.sin(az), -math.sin(el)))
+    l = bpy.data.lights.new('reflecteur_bas', 'AREA')
+    l.shape, l.size, l.size_y, l.energy, l.color = 'RECTANGLE', 3.2 * D, 3.2 * D, 34, (0.95, 0.96, 0.98)
+    o = bpy.data.objects.new('reflecteur_bas', l)
+    bpy.context.scene.collection.objects.link(o)
+    _vise(o, c + d * D * 1.8, c)
+    return o
+
+
+def rendre(dossier, cle, eclate, z_bas, centre=(0, 0, 0.008), dist=0.33, gros_plans=(), reflecteur_bas=True):
     """eclate : {pièce: décalage le long de l'axe, en mm} ; z_bas : point le plus bas du modèle monté (mm) ;
-    gros_plans : [(z de la coupe transversale en mm, [(nom, cible en mm, azimut°, élévation°, distance en m, focale)])]."""
+    gros_plans : [(z de la coupe transversale en mm, [(nom, cible en mm, azimut°, élévation°, distance en m, focale)])] ;
+    reflecteur_bas : réflecteur sous l'organe pendant la vue « entrée » seulement (sans lui, le dessous poli paraît noir)."""
     os.makedirs(dossier, exist_ok=True)
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
@@ -157,7 +172,10 @@ def rendre(dossier, cle, eclate, z_bas, centre=(0, 0, 0.008), dist=0.33, gros_pl
     az = math.radians(-58)
     _vue(dossier, f'{cle}_sortie', pos(az, math.radians(32), dist), c)
     sol.hide_render = True
+    bas = _reflecteur_bas(c, az + math.radians(20), math.radians(38), dist) if reflecteur_bas else None
     _vue(dossier, f'{cle}_entree', pos(az + math.radians(20), -math.radians(38), dist), c)
+    if bas:
+        bas.hide_render = True                                     # les autres vues gardent leur éclairage
     # vue éclatée, en portrait
     z = [eclate.get(o.name, 0) for o in pieces]
     for o, dz in zip(pieces, z):
