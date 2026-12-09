@@ -219,6 +219,26 @@ def courroies_gt3(F):
     F['sources'].append(GT.SOURCE)
 
 
+def plaque_j3(F):
+    """Le moteur J3 est vissé sur sa plaque coulissante (« J3 unit », fiche plaque_moteur_j3_sr3ia.json) : sa bride monte de
+    l'épaisseur de la plaque au-dessus de la poulie motrice. Le moteur J4 (copie) reste au ras de sa poulie."""
+    c = F['cotes']
+    c['e_pl3'] = {'valeur': 6, 'unite': 'mm',
+                  'deduite': 'épaisseur de la plaque du moteur J3 (« J3 unit », FANUC B-84024EN/08 fig. 3 (b) ; fiche '
+                             'plaque_moteur_j3_sr3ia.json, cote e_pl, non publiée : 1,2 d de filet pour les vis M4 du moteur)'}
+    c['z_br'] = {'expr': 'b_p + e_pl3', 'unite': 'mm',
+                 'deduite': IMPOSE + 'bride du moteur J3 posée sur sa plaque (e_pl3), elle-même au ras de la poulie motrice '
+                            '(flasques compris)'}
+    P = {p['nom']: p for p in F['pieces']}
+    for n in ('moteur_corps', 'moteur_bride'):
+        ex = P[n]['exemplaires']
+        assert len(ex) == 1 and ex[0]['translation'][2] == 'z_p4 - z_p3', (n, ex)
+        ex[0]['translation'][2] = 'z_p4 - z_p3 - e_pl3'          # moteur J4 : sans plaque, bride au ras de sa poulie
+    P['moteur_corps']['role'] = 'servomoteur de l’axe 3 (repris de l’atelier), sur sa plaque de {e_pl3} mm (« J3 unit »)'
+    F['coherence'].append({'titre': 'Le moteur J3, monté sur sa plaque, reste sous le haut de la tige',
+                           'a': 'z_p3 + z_br + e_br + h_mot', 'b': 'z_t1', 'tol': 0, 'comparaison': 'inferieur'})
+
+
 def fiche():
     A = json.load(open(SOURCE, encoding='utf-8'))
     F = copy.deepcopy(A)
@@ -279,13 +299,14 @@ def fiche():
         [a, b] for a in ('cannelure', 'cannelure_2', 'cannelure_3') for b in ('billes_vis', 'tige', 'gorge_helicoidale')]
     for k in ('fiches', 'sous_ensembles', 'rapports', 'integration', 'apercu', 'groupes'):
         F[k] = textes(A[k])
-    F['fiches']['vis_ecrou']['k'] = ('Le pas de la BNS 2020 est de {Ph} mm ; l’atelier anime aujourd’hui un pas de 16 mm (ECO.pas). '
+    F['fiches']['vis_ecrou']['k'] = ('Le pas de la BNS 2020 est de {Ph} mm, celui que l’atelier anime (ECO.pas). '
                                      'À 1 800 mm/s, il faudrait 5 400 tr/min à l’écrou, plus que les {n_adm} tr/min admis : la vitesse '
                                      'publiée du SR-3iA vient sans doute des deux écrous tournés ensemble (non publié).')
     F['budget'] = dict(A['budget'], site={'triangles': 900000, 'piece': 220000})
     texte = json.dumps(F, ensure_ascii=False)
     F['sources'] = [s for s in A['sources'] if f'"source": "{s["id"]}"' in texte] + [T3]
     courroies_gt3(F)
+    plaque_j3(F)
     return F
 
 

@@ -663,9 +663,9 @@
    "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : servomoteur : demi-côté de la bride carrée"
   },
   "z_br": {
-   "expr": "b_p",
+   "expr": "b_p + e_pl3",
    "unite": "mm",
-   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : bride du moteur au ras de la poulie motrice (flasques compris)"
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : bride du moteur J3 posée sur sa plaque (e_pl3), elle-même au ras de la poulie motrice (flasques compris)"
   },
   "e_br": {
    "valeur": 2,
@@ -995,6 +995,11 @@
    "expr": "r_m - pld - ht_c - j_g - e_fl",
    "unite": "mm",
    "deduite": "rayon intérieur des flasques de la poulie motrice : sous le fond des creux, d’une épaisseur de flasque (forme non publiée)"
+  },
+  "e_pl3": {
+   "valeur": 6,
+   "unite": "mm",
+   "deduite": "épaisseur de la plaque du moteur J3 (« J3 unit », FANUC B-84024EN/08 fig. 3 (b) ; fiche plaque_moteur_j3_sr3ia.json, cote e_pl, non publiée : 1,2 d de filet pour les vis M4 du moteur)"
   }
  },
  "coherence": [
@@ -1134,6 +1139,13 @@
    "titre": "Courroie plus étroite que l’espace entre flasques",
    "a": "b_c",
    "b": "C_fl",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Le moteur J3, monté sur sa plaque, reste sous le haut de la tige",
+   "a": "z_p3 + z_br + e_br + h_mot",
+   "b": "z_t1",
    "tol": 0,
    "comparaison": "inferieur"
   }
@@ -2609,7 +2621,7 @@
    "matiere_source": {
     "deduite": "servomoteur repris de l’atelier : corps anodisé noir, bride en aluminium"
    },
-   "role": "servomoteur de l’axe 3 (repris de l’atelier)",
+   "role": "servomoteur de l’axe 3 (repris de l’atelier), sur sa plaque de {e_pl3} mm (« J3 unit »)",
    "animation": "fixe",
    "construction": [
     {
@@ -2660,7 +2672,7 @@
      "translation": [
       0,
       "2 * y_m",
-      "z_p4 - z_p3"
+      "z_p4 - z_p3 - e_pl3"
      ]
     }
    ]
@@ -2722,7 +2734,7 @@
      "translation": [
       0,
       "2 * y_m",
-      "z_p4 - z_p3"
+      "z_p4 - z_p3 - e_pl3"
      ]
     }
    ]
@@ -3196,7 +3208,7 @@
      "{n_adm} tr/min"
     ]
    ],
-   "k": "Le pas de la BNS 2020 est de {Ph} mm ; l’atelier anime aujourd’hui un pas de 16 mm (ECO.pas). À 1 800 mm/s, il faudrait 5 400 tr/min à l’écrou, plus que les {n_adm} tr/min admis : la vitesse publiée du SR-3iA vient sans doute des deux écrous tournés ensemble (non publié)."
+   "k": "Le pas de la BNS 2020 est de {Ph} mm, celui que l’atelier anime (ECO.pas). À 1 800 mm/s, il faudrait 5 400 tr/min à l’écrou, plus que les {n_adm} tr/min admis : la vitesse publiée du SR-3iA vient sans doute des deux écrous tournés ensemble (non publié)."
   },
   "cannelure_ecrou": {
    "t": "Écrou de cannelure à billes",
