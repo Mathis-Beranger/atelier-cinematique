@@ -1443,7 +1443,7 @@ function applyTheme() {
   ROBOTS.forEach(R => { themeKit(R); if (R.ws) R.ws.userData.recolor(); });
   T.jogA[0].setColor(x); T.jogA[1].setColor(col(tok('--ink')));
   if (T.scene && T.scene.fog) T.scene.fog.color.copy(col(tok('--bg')));
-  if (T.decorL0 && T.decorL0.fog) T.decorL0.fog.color.copy(col(tok('--bg'))); decorTheme();
+  if (T.decorL0 && T.decorL0.fog) T.decorL0.fog.color.copy(col(tok('--bg'))); decorTheme(); fbTheme();
 }
 function resize3D() {
   if (!T.ok) return;
@@ -2512,7 +2512,7 @@ function syncScene() {
   if (planar) {
     const a = R.qv[0] * DEG, b = (R.qv[0] + R.qv[1]) * DEG, ex = R.L1 * Math.cos(a), ey = R.L1 * Math.sin(a);
     if (terms) [[0, 0, ex, 0], [ex, 0, tip[0], 0], [0, 0, 0, ey], [0, ey, 0, tip[1]]].forEach(([x0, y0, x1, y1], i) => { const m = T.cz[i]; m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 3 + (i % 2)); m.scale.set(Math.max(Math.abs(x1 - x0), 9), Math.max(Math.abs(y1 - y0), 9), 2); });
-    T.ell.visible = ellOn || (calcOpen && level === 'sup');
+    T.ell.visible = calcOpen && level === 'sup';
     if (T.ell.visible) {
       const { L1, L2 } = R, J = [[-L1 * Math.sin(a) - L2 * Math.sin(b), -L2 * Math.sin(b)], [L1 * Math.cos(a) + L2 * Math.cos(b), L2 * Math.cos(b)]];
       const M00 = J[0][0] ** 2 + J[0][1] ** 2, M01 = J[0][0] * J[1][0] + J[0][1] * J[1][1], M11 = J[1][0] ** 2 + J[1][1] ** 2, tr = M00 + M11, disc = Math.sqrt(Math.max(0, tr * tr / 4 - (M00 * M11 - M01 * M01)));
@@ -2537,6 +2537,7 @@ function syncScene() {
   T.ink.visible = false;
   const sy = SYNC[R.id]; if (sy) sy(R, F, kf);
   syncWk(R, F, kf);                                            // atelier : outil, pièces, cordon de colle, points du programme
+  fbSync(R, F);                                                // écran principal : teinte du bras, Ẋ, ellipse de vitesse, traces des gestes (13_ecran_3d.js)
 }
 // Aspect du robot : normal, Schéma (tout en transparence, squelette visible) ou Écorché (carters en transparence, moteurs visibles)
 function applyLook() {
@@ -2556,7 +2557,7 @@ let _cam = null;
 function updateLabels(R) {
   if (!T.ok) return;
   R.kit.labs.forEach((L, i) => { const J = R.joints[i], v = J.unit === '°' ? fr(R.q[i], 0) + '°' : fr(R.q[i], 0) + ' mm', on = (hot === i && R.mode === 'joint') || padHot(i), full = LBL !== 'essentielles' || on, h = full ? `<i>${sub(J.label)}</i>${v}` : v; L.qi = i; if (L.html !== h) { L.html = h; L.el.innerHTML = h; } L.el.classList.toggle('hot', on); L.el.classList.toggle('cmp', !full); });
-  const bad = R.mode === 'op' && !!R.err, t = bad ? 'hors de portée' : T.dragged ? 'outil' : 'outil · glisse-moi'; if (T.toolLab.html !== t) { T.toolLab.html = t; T.toolLab.el.textContent = t; } T.toolLab.el.classList.toggle('bad', bad);
+  if (FB.ok) fbToolLab(R);                                     // étiquette de l'outil : 13_ecran_3d.js
 }
 const _v = { p: null };
 function placeLabels() {
@@ -2570,7 +2571,7 @@ function placeLabels() {
     L.vis = vis;
     L.el.style.display = vis ? '' : 'none';
     if (vis) {
-      const dy = L === T.toolLab || L === T.goalLab ? -34 : -(L.dy || 0), px = (v.x + 1) / 2 * T.w, py = (1 - v.y) / 2 * T.h + dy;
+      const dy = L === T.toolLab || L === T.goalLab ? -34 : -(L.dy || 0), px = (v.x + 1) / 2 * T.w + (L.dx || 0), py = (1 - v.y) / 2 * T.h + dy;
       L.cx = px; L.cy = py;                                 // centre écran, pour que placeFrameLabels sache où sont les autres étiquettes
       L.el.style.transform = `translate(-50%,-50%) translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
     }
@@ -2617,7 +2618,7 @@ function frmFree(L, n) {
 function placeFrameLabels(v) {
   // 1. visibilité et projection des bouts d'axes (les écritures de style d'abord, les lectures de taille ensuite : une seule mise en page)
   for (const L of T.frm) {
-    let vis = L.rid === cur.id && LBL !== 'aucune';
+    let vis = L.rid === cur.id && LBL !== 'aucune' && !L.off;
     for (let o = L.obj; vis && o; o = o.parent) vis = o.visible !== false;
     if (vis) {
       L.org.getWorldPosition(v).project(T.camera); L.ox = (v.x + 1) / 2 * T.w; L.oy = (1 - v.y) / 2 * T.h;
@@ -2653,21 +2654,30 @@ function placeFrameLabels(v) {
 function bindHandle(cv) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(), hit = new THREE.Vector3(), tmp = new THREE.Vector3();
   let drag = false;
-  const near = e => { const r = cv.getBoundingClientRect(); tmp.copy(T.handle.position).project(T.camera); return Math.hypot((tmp.x + 1) / 2 * r.width - (e.clientX - r.left), (1 - tmp.y) / 2 * r.height - (e.clientY - r.top)) < 30; };
+  const nearD = e => { const r = cv.getBoundingClientRect(); tmp.copy(T.handle.position).project(T.camera); return Math.hypot((tmp.x + 1) / 2 * r.width - (e.clientX - r.left), (1 - tmp.y) / 2 * r.height - (e.clientY - r.top)); };
+  const near = e => nearD(e) < 30;
   const move = e => {
     const R = cur, r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, T.camera);
     if (!ray.ray.intersectPlane(plane, hit)) return;
+    if (FB.ab >= 0) { abMove(R, FB.ab, [hit.x, hit.y, hit.z]); refresh(); return; }         // point A ou B
     [hit.x, hit.y, hit.z].slice(0, R.floorTool ? 2 : 3).forEach((v, i) => { R.target[i] = Math.round(clamp(v, R.ops[i].min, R.ops[i].max)); });
-    solveCurrent(R); R.msg = null; refresh();
+    fbHand('x'); solveCurrent(R); R.msg = null; refresh();
   };
+  const planeAt = p => { if (cur.floorTool) plane.set(new THREE.Vector3(0, 0, 1), 0); else plane.setFromNormalAndCoplanarPoint(T.camera.getWorldDirection(tmp).clone(), p); };
   cv.addEventListener('pointerdown', e => {
-    if (!T.ok || playing || e.button !== 0 || !near(e)) return;
-    e.stopImmediatePropagation(); e.preventDefault(); drag = true; T.dragged = true; padMark(cur); T.controls.enabled = false; cv.setPointerCapture(e.pointerId);
-    setMode(cur, 'op');
-    if (cur.floorTool) plane.set(new THREE.Vector3(0, 0, 1), 0); else plane.setFromNormalAndCoplanarPoint(T.camera.getWorldDirection(tmp).clone(), T.handle.position);
+    if (!T.ok || playing || e.button !== 0) return;
+    const ab = abNear(cv, e), dt = nearD(e);
+    if (ab.k >= 0 && ab.d <= dt) {                                // A ou B, s'il est plus près que l'outil
+      e.stopImmediatePropagation(); e.preventDefault(); drag = true; FB.ab = ab.k; FB.abBad = false; T.controls.enabled = false; cv.setPointerCapture(e.pointerId);
+      bdGeste(); const p = cur.poses[ab.k].tip; planeAt(V3(p[0], p[1], p[2])); refresh(); return;
+    }
+    if (dt >= 30) return;
+    e.stopImmediatePropagation(); e.preventDefault(); drag = true; T.dragged = true; T.drag = true; padMark(cur); T.controls.enabled = false; cv.setPointerCapture(e.pointerId);
+    bdGeste(); setMode(cur, 'op');
+    planeAt(T.handle.position);
     refresh();
   });
-  cv.addEventListener('pointermove', e => { if (!T.ok) return; if (drag) move(e); else cv.style.cursor = !playing && near(e) ? 'grab' : ''; });
-  const stop = () => { if (drag) { drag = false; T.controls.enabled = !T.op; } };
+  cv.addEventListener('pointermove', e => { if (!T.ok) return; if (drag) move(e); else cv.style.cursor = !playing && (near(e) || abNear(cv, e).k >= 0) ? 'grab' : ''; });
+  const stop = () => { if (drag) { drag = false; T.drag = false; FB.ab = -1; FB.abBad = false; T.controls.enabled = !T.op; refresh(); } };
   cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', stop);
 }

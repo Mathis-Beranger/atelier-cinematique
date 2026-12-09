@@ -105,7 +105,7 @@ function solveBord(R) {
 function bdGeste() { essaiCur = null; BD.next = []; }
 function bdAxis(R, sp, i, v) {
   if (playing) return;
-  bdGeste();
+  bdGeste(); fbHand(sp === 'q' ? 'q' : 'x');
   if (sp === 'q') { if (R.mode !== 'joint') setMode(R, 'joint'); tryQ(R, q => { q[i] = v; }); hot = i; guideMark('jog'); }
   else if (sp === 'p') { NULLRUN = null; setPhi(R, v); }
   else { if (R.mode !== 'op') setMode(R, 'op'); if (R.mode !== 'op') return; R.target[i] = v; solveBord(R); }
@@ -114,7 +114,7 @@ function bdAxis(R, sp, i, v) {
 // Maintien de − / + : un pas toutes les 40 ms ; 1° ou 4 mm à la vitesse « Moyen » de la télécommande (Lent : ÷ 3,5 ; Rapide : × 2,9)
 function bdJogStep() {
   const G = BD.jog, R = cur; if (!G || playing) { bdJogStop(); return; }
-  const J = bdJ(R, G.sp, G.i), k = PD.speed / 0.35, d = (J.unit === '°' ? 1 : 4) * k * G.s;
+  const J = bdJ(R, G.sp, G.i), k = PD.speed / 0.35, d = (J.unit === '°' ? 1 : 4) * k * G.s; fbHand(G.sp === 'q' ? 'q' : 'x');
   if (G.sp === 'q') { if (R.mode !== 'joint') setMode(R, 'joint'); const e = padJoint(R, G.i, J.unit === '°' ? d : d / 2); if (e) padSay(e, 'bad', true); hot = G.i; }
   else if (G.sp === 'p') { NULLRUN = null; setPhi(R, clamp(wrap180(fkSafe(R, R.q).op[2] + d), -180, 180)); }
   else { if (R.mode !== 'op') setMode(R, 'op'); if (R.mode === 'op') { R.target[G.i] = clamp(R.target[G.i] + d, J.min, J.max); solveBord(R); } }
@@ -223,7 +223,7 @@ function robotReset(R) {
   else { bdGoQ(R, R.q0); abDefaut(R, true); R.traces = []; rebuildTraces(R); clearInk(); bdTrClear(R); }
   R.err = null; R.msg = null; R.hitStop = null;
 }
-function bdTrClear(R) { R.traces = R.traces.filter(t => t.kind === 'P'); rebuildTraces(R); clearInk(); if (window.gestClear) gestClear(R); }
+function bdTrClear(R) { R.traces = R.traces.filter(t => t.kind === 'P'); rebuildTraces(R); clearInk(); gestClear(R); }
 // « Voir l'idée sur le robot » : deux points consécutifs du programme exemple de l'atelier, joués en MoveL, en MoveJ ou les deux
 function ideaRun(R) {
   const W = R.wk; if (!W || playing || !W.def.idea) return;

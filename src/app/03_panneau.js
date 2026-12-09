@@ -160,6 +160,7 @@ desk.addEventListener('input', e => {
   if (t.id === 'jlam') { JOG.lam = +t.value; refresh(); return; }
   if (t.type !== 'range' || playing) return;
   const i = +t.closest('.row').dataset.i;
+  fbHand(cur.mode === 'joint' ? 'q' : 'x');
   if (cur.mode === 'joint') { tryQ(cur, q => { q[i] = +t.value; }); hot = i; } else { cur.target[i] = +t.value; solveCurrent(cur); }
   cur.msg = null; refresh();
 });
@@ -171,7 +172,7 @@ desk.addEventListener('change', e => {
   if (t.id === 'jognul') { JOG.nul = t.checked; refresh(); return; }
   if (t.type !== 'number' || playing) return;
   const R = cur, i = +t.closest('.row').dataset.i, J = (R.mode === 'op' ? R.ops : R.joints)[i], v = parseFloat(t.value);
-  if (isFinite(v)) { const c = clamp(v, J.min, J.max); if (R.mode === 'joint') tryQ(R, q => { q[i] = c; }); else { R.target[i] = c; solveCurrent(R); } R.msg = null; }
+  if (isFinite(v)) { fbHand(R.mode === 'joint' ? 'q' : 'x'); const c = clamp(v, J.min, J.max); if (R.mode === 'joint') tryQ(R, q => { q[i] = c; }); else { R.target[i] = c; solveCurrent(R); } R.msg = null; }
   t.value = numVal((R.mode === 'op' ? R.target : R.q)[i], J); refresh();
 });
 desk.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.type === 'number') e.target.blur(); });
@@ -216,7 +217,7 @@ desk.addEventListener('click', e => {
 function qpApply(e) {
   const cv = $('cvC'); if (!cv) return;
   const R = cur, r = cv.getBoundingClientRect(), m = cMap(r.width, r.height), [a, b] = m.from(e.clientX - r.left, e.clientY - r.top), J = R.joints;
-  tryQ(R, q => { q[0] = clamp(Math.round(a * 2) / 2, J[0].min, J[0].max); q[1] = clamp(Math.round(b * 2) / 2, J[1].min, J[1].max); }); R.msg = null; refresh();
+  fbHand('q'); tryQ(R, q => { q[0] = clamp(Math.round(a * 2) / 2, J[0].min, J[0].max); q[1] = clamp(Math.round(b * 2) / 2, J[1].min, J[1].max); }); R.msg = null; refresh();
 }
 desk.addEventListener('pointerdown', e => { if (e.target.id !== 'cvC' || playing || !hasQP(cur)) return; e.preventDefault(); qpDrag = true; setMode(cur, 'joint'); qpApply(e); });
 window.addEventListener('pointermove', e => { if (qpDrag) qpApply(e); });

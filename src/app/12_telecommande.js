@@ -37,6 +37,7 @@ function padF(R) {
 }
 // Un pas cartésien : translation dp (base, mm) puis rotation de ang (°) autour de l'axe ax (base), centrée sur l'outil ou sur pivot. Rend null, ou la raison du refus.
 function padMove(R, dp, ax, ang, pivot) {
+  fbHand('x');
   if (playing) return 'Programme en cours.';
   if (R.mode !== 'op') { setMode(R, 'op'); if (R.mode !== 'op') return R.err || 'Posture impossible.'; }
   const f = fkSafe(R, R.q).op, two = pdIs2D(R), tg = R.target.slice();
@@ -57,6 +58,7 @@ function padMove(R, dp, ax, ang, pivot) {
   R.q = res.q; R.target = tg; R.err = null; R.msg = null; return null;
 }
 function padJoint(R, i, dv) {
+  fbHand('q');
   const J = R.joints[i], v0 = R.q[i], v1 = clamp(v0 + dv, J.min, J.max), u = J.unit === '°' ? '°' : ' mm';
   if (Math.abs(v1 - v0) < 1e-9) return `${J.label} en butée (${fr(dv > 0 ? J.max : J.min, 0)}${u}).`;
   if (!tryQ(R, q => { q[i] = v1; })) { const e = R.err; R.err = null; return e; }
@@ -208,7 +210,8 @@ function labShow(L) {
   if (c.contains('q')) return LBL !== 'aucune' || padHot(L.qi);
   if (LBL === 'aucune') return false;
   if (c.contains('mk') || c.contains('pmk')) return true;
-  if (L === T.toolLab) return c.contains('bad');
+  if (L === T.toolLab) return LBL !== 'aucune' || c.contains('bad');
+  if (c.contains('vx')) return true;
   return c.contains('dim') || c.contains('pj') || c.contains('ws');     // cotes du mode Schéma, de l'espace de travail : affichées quand on les demande
 }
 // Une étiquette dont le point d'ancrage est sous la barre du haut ou sous une carte n'est pas affichée (rectangles relus à chaque changement de mise en page)
@@ -218,7 +221,7 @@ function labCovered(x, y) {
   return false;
 }
 function labFade() {
-  const pri = L => L.el.classList.contains('hot') ? 0 : L.el.classList.contains('q') ? 1 : (L.el.classList.contains('mk') || L.el.classList.contains('pmk')) ? 2 : L === T.toolLab ? 3 : 4;
+  const pri = L => L.el.classList.contains('hot') ? 0 : L.el.classList.contains('q') ? 1 : L.el.classList.contains('vx') ? 1.5 : (L.el.classList.contains('mk') || L.el.classList.contains('pmk')) ? 2 : L === T.toolLab ? 3 : 4;
   const vis = T.labels.filter(L => L.vis && !L.frm).sort((a, b) => pri(a) - pri(b)), A = [];
   for (const L of vis) {
     if (L.mk !== L.html.length) { L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; L.mk = L.html.length; }
