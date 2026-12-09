@@ -1,0 +1,285 @@
+"""Tests des options de la fiche apprises du réducteur harmonique et de la vis à billes cannelée (blender/spec_composant.py,
+blender/spec_extraits.py) : genres lus dans meca.js, denture S, graisse, anneau inextensible (rn), hélice, enveloppe de cercles,
+échelle, motif hélicoïdal, exemplaires <nom>_2…, intégration à plusieurs groupes mobiles, état de surface.
+
+    outils/.venv/Scripts/python.exe -B -m unittest discover -s outils/modeles -p "test_composant*.py"
+"""
+import copy
+import math
+import os
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+RACINE = os.path.dirname(os.path.dirname(ICI))
+sys.path.insert(0, ICI)
+sys.path.insert(0, os.path.join(ICI, 'blender'))
+import denture_s as ds  # noqa: E402
+import spec_composant as sc  # noqa: E402
+import spec_extraits  # noqa: E402
+from controler_composant import topologie  # noqa: E402
+from test_composant_spec import MATS, fiche_min  # noqa: E402
+
+MATS2 = MATS | {'graisse', 'alu'}
+
+
+def triangles(F):
+    return np.array([t for q in F for t in ([q] if len(q) == 3 else [(q[0], q[1], q[2]), (q[0], q[2], q[3])])])
+
+
+def fiche(mod=None):
+    d = fiche_min()
+    if mod:
+        mod(d)
+    return sc.Fiche(d, MATS2)
+
+
+def erreurs(mod):
+    return ' | '.join(fiche(mod).erreurs)
+
+
+class Genres(unittest.TestCase):
+    def test_lus_dans_meca_js(self):
+        """Échoue si la lecture de MECA_KIND ne trouve plus rien (le repli masquerait un changement de meca.js)."""
+        self.assertNotEqual(sc.GENRES_ORIGINE, 'repli', 'MECA_KIND introuvable dans src/inspecteur/meca.js : mettre à jour genres_meca()')
+        self.assertIn('cage', sc.GENRES)
+        self.assertEqual(sc.GENRES[0], 'fixe')
+        self.assertTrue(set(sc.GENRES_REPLI) <= set(sc.GENRES) | {'fixe'})
+
+    def test_repli(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, 'meca.js')
+            with open(f, 'w', encoding='utf-8') as h:
+                h.write('const AUTRE = { a: 1 };\n')
+            self.assertEqual(sc.genres_meca(f), (sc.GENRES_REPLI, 'repli'))
+            self.assertEqual(sc.genres_meca(os.path.join(d, 'absent.js'))[1], 'repli')
+            with open(f, 'w', encoding='utf-8') as h:
+                h.write("const MECA_KIND = {\n  x: { a: 'tourne', b: 'cage' },\n};\n")
+            self.assertEqual(sc.genres_meca(f), (('fixe', 'cage', 'tourne'), f))
+
+
+class DentureEtGraisse(unittest.TestCase):
+    def setUp(self):
+        self.f = fiche()
+
+    def test_denture_s(self):
+        c = self.f._contour({'denture_s': {'N': 60, 'm': 0.5, 'cote': 'ext', 'jeu': 0.02}}, 'c')
+        self.assertEqual(c['type'], 'points')
+        self.assertTrue(np.allclose(c['points'], ds.profil(60, 0.5, 'ext', jeu=0.02)))
+        r = np.hypot(*np.asarray(c['points']).T)
+        rt, rf = ds.rayons(60, 0.5, 'ext')
+        self.assertAlmostEqual(r.max(), rt, delta=0.02)
+        self.assertAlmostEqual(r.min(), rf, delta=0.02)
+        with self.assertRaises(sc.ErreurFiche):
+            self.f._contour({'denture_s': {'N': 60, 'm': 0.5, 'cote': 'dehors'}}, 'c')
+        self.f._contour({'denture_s': {'N': 60, 'm': 0.5, 'cote': 'int', 'niveau': 1}}, 'c')
+        self.assertIn('clé inconnue « niveau »', ' | '.join(self.f.erreurs))
+
+    def test_graisse_denture(self):
+        g = self.f.forme({'graisse_denture': {'N': 62, 'm': 0.5, 'cote': 'int', 'niveau': 0.5, 'z': [0, 3]}}, 'g')
+        self.assertEqual(g['type'], 'fusion')
+        self.assertEqual(len(g['formes']), 62)
+        self.assertTrue(all(x['type'] == 'prisme' and x['couches'][1]['z'] == 3 for x in g['formes']))
+        P = np.concatenate([np.asarray(x['contours'][0]['points']) for x in g['formes']])
+        rt, rf = ds.rayons(62, 0.5, 'int')
+        self.assertLessEqual(np.hypot(*P.T).max(), rf + 1e-6)                   # au fond des creux de la couronne, pas au-delà
+        with self.assertRaises(sc.ErreurFiche):
+            self.f.forme({'graisse_denture': {'N': 62, 'm': 0.5, 'cote': 'int', 'niveau': 0, 'z': [0, 3]}}, 'g')
+
+    def test_graisse_sourcee(self):
+        def graisse(ms):
+            def mod(d):
+                p = copy.deepcopy(d['pieces'][0])
+                p.update(nom='graisse_creux', matiere='graisse', matiere_source=ms, animation='fixe')
+                d['pieces'].append(p)
+            return mod
+        self.assertIn('matiere_source.source obligatoire', erreurs(graisse({'deduite': 'une pellicule régulière me paraît vraisemblable'})))
+        self.assertEqual(erreurs(graisse({'source': 'S1', 'ou': 'p. 1, lubrification'})), '')
+
+
+class Deformations(unittest.TestCase):
+    def test_rn(self):
+        def mod(d, rn='D / 2'):
+            d['pieces'][0]['construction'].append({'deformer': {'d': 'ch', 'rn': rn}})
+        f = fiche(mod)
+        self.assertEqual(f.erreurs, [])
+        self.assertEqual(f.pieces[0]['ops'][-1], {'op': 'deformer', 'd': 0.5, 'rn': 20})
+        self.assertEqual(f.rn_pieces(), {'disque': 20})
+        self.assertIn('rn > 0', erreurs(lambda d: mod(d, '0 * D')))
+
+
+class Formes(unittest.TestCase):
+    def setUp(self):
+        self.f = fiche()
+
+    def test_helice_fermee(self):
+        for pas in (20, -20):
+            with self.subTest(pas=pas):
+                h = self.f.forme({'helice': {'r': 'D / 4', 'pas': pas, 'z': [0, 60], 'r_section': 1.5}}, 'h')
+                self.assertEqual(h['type'], 'maillage')
+                V, F = np.asarray(h['V']), triangles(h['F'])
+                t = topologie(V, F)
+                self.assertEqual((t['bord'], t['multiple'], t['incoherent'], t['corps']), (0, 0, 0, 1))
+                L = 3 * math.hypot(2 * math.pi * 10, pas)                      # trois tours d'hélice de rayon 10
+                self.assertLess(abs(t['volume'] / (math.pi * 1.5 ** 2 * L) - 1), 0.03)
+        with self.assertRaises(sc.ErreurFiche):
+            self.f.forme({'helice': {'r': 1, 'pas': 20, 'z': [0, 60], 'r_section': 1.5}}, 'h')
+
+    def test_entoure(self):
+        c = self.f._contour({'entoure': {'cercles': [[0, 0, 24], [92, -26, 9.6]]}}, 'c')
+        P = np.asarray(c['points'])
+        self.assertAlmostEqual(P[:, 0].min(), -24, delta=1e-6)
+        self.assertAlmostEqual(P[:, 0].max(), 101.6, delta=1e-3)
+        aire = 0.5 * np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1])
+        self.assertGreater(aire, 0)                                                # sens direct
+        with self.assertRaises(sc.ErreurFiche):
+            self.f._contour({'entoure': {'cercles': [[0, 0, 24]]}}, 'c')
+
+    def test_echelle_et_motif_helicoidal(self):
+        t = self.f.forme({'transformer': {'forme': {'sphere': {'r': 1}}, 'echelle': [2, 1, 0.5], 'translation': [0, 0, 5]}}, 't')
+        V = sc.appliquer(t['M'], [[1, 1, 1]])
+        self.assertTrue(np.allclose(V[0], (2, 1, 5.5)))
+        with self.assertRaises(sc.ErreurFiche):
+            self.f.forme({'transformer': {'forme': {'sphere': {'r': 1}}, 'echelle': [-1, 1, 1]}}, 't')
+        m = self.f.forme({'motif': {'forme': {'sphere': {'r': 1}}, 'nombre': 5, 'rayon': 10, 'pas': 18, 'dz': 1}}, 'm')
+        z = [sc.appliquer(x['M'], [[0, 0, 0]])[0][2] for x in m['formes']]
+        self.assertTrue(np.allclose(z, [0, 1, 2, 3, 4]))
+
+
+class Exemplaires(unittest.TestCase):
+    @staticmethod
+    def mod(d):
+        d['groupes'].append({'nom': 'essai_autre', 'parent': 'essai', 'role': 'autre place'})
+        d['pieces'][0]['exemplaires'] = [{'translation': [0, 0, 'H']}, {'groupe': 'essai_autre', 'rotation': [{'axe': 'z', 'angle': 90}]}]
+
+    def test_noms_et_groupes(self):
+        f = fiche(self.mod)
+        self.assertEqual(f.erreurs, [])
+        self.assertEqual(f.noms_pieces, ['disque'])
+        self.assertEqual(f.noms_objets, ['disque', 'disque_2', 'disque_3'])
+        o = {x['nom']: x for x in f.objets()}
+        self.assertEqual((o['disque_2']['groupe'], o['disque_3']['groupe'], o['disque_3']['base']), ('essai', 'essai_autre', 'disque'))
+        self.assertTrue(np.allclose(sc.appliquer(f.pieces[0]['exemplaires'][0]['M'], [[0, 0, 0]])[0], (0, 0, 10)))
+        self.assertEqual(set(f.eclate_mm()), {'disque', 'disque_2', 'disque_3'})
+
+    def test_refus(self):
+        def groupe_inconnu(d):
+            d['pieces'][0]['exemplaires'] = [{'groupe': 'nulle_part'}]
+        self.assertIn('groupe « nulle_part » inconnu', erreurs(groupe_inconnu))
+
+        def collision(d):
+            p = copy.deepcopy(d['pieces'][0])
+            p['nom'] = 'disque_bis'
+            d['pieces'].append(p)
+            d['pieces'][0]['exemplaires'] = [{}]
+            d['groupes'].append({'nom': 'disque_2', 'parent': 'essai', 'role': 'r'})
+        self.assertIn('déjà le nom', erreurs(collision))
+
+
+class Integration(unittest.TestCase):
+    @staticmethod
+    def mod(d):
+        Exemplaires.mod(d)
+        d['integration'] = {'mobiles': {'tourne': ['essai'], 'autre': ['essai_autre']}, 'pivots': {'autre': [92, '-D', 0]},
+                            'absentes': ['disque_3'], 'meca': {'d': 0.8, 'cone': [3, 'H']}}
+        d['pieces'][0]['construction'].append({'deformer': {'d': 'ch', 'rn': 'D / 2'}})
+
+    def test_validation(self):
+        f = fiche(self.mod)
+        self.assertEqual(f.erreurs, [])
+        self.assertEqual(f.integration['pivots'], {'autre': [92, -40, 0]})
+        self.assertEqual(f.integration['meca'], {'d': 0.8, 'cone': [3, 10]})
+
+        def faux(d):
+            self.mod(d)
+            d['integration']['pivots'] = {'moteur': [0, 0, 0]}
+            d['integration']['absentes'] = ['disque_9']
+            d['integration']['meca'] = {'rn': 3}
+            d['integration']['tourne'] = ['essai']
+        e = erreurs(faux)
+        for m in ('n’est pas un groupe mobile', 'pièce « disque_9 » inconnue', 'se déduit de la fiche', '« tourne » ou « mobiles »'):
+            self.assertIn(m, e)
+
+    def test_extraits(self):
+        md = spec_extraits.extraits(fiche(self.mod), None, RACINE, None)
+        self.assertIn("'essai': ('essai_disque_entier.glb', {'tourne': ('essai',), 'autre': ('essai_autre',)}, (), (), {}),", md)
+        self.assertIn("'essai': ('disque_3',),", md)
+        self.assertIn("'essai': {'autre': (92, -40, 0)},", md)
+        self.assertIn("essai: { d: 0.8, cone: [3, 10], rn: { disque: 20 } },", md)
+        self.assertIn("ORG_NOEUDS = new Set([", md)
+        self.assertIn("'essai']);", md)
+
+    def test_etat_de_surface(self):
+        def mod(d):
+            p = copy.deepcopy(d['pieces'][0])
+            p.update(nom='joint', matiere='caoutchouc')
+            d['pieces'].append(p)
+        es = spec_extraits.etat_de_surface(fiche(mod), RACINE)
+        self.assertIsNotNone(es, 'ORG_GRAIN / ORG_NOEUDS introuvables dans src/app/09_scene.js : mettre à jour etat_de_surface()')
+        self.assertIn(('acier', 'tourne'), es['avec'])
+        self.assertEqual(es['sans'], ['caoutchouc'])
+        self.assertIn('rectifie', es['types'])
+        self.assertEqual(es['inconnues'], [])
+        self.assertIn('hd', es['noeuds'])
+
+
+
+def _blender():
+    try:
+        from cuisson import blender
+        return blender()
+    except Exception:
+        return None
+
+
+@unittest.skipUnless(_blender(), 'Blender absent : construction non testée')
+class ConstructionBlender(unittest.TestCase):
+    """Disque creusé d'une gorge hélicoïdale et de deux rainures qui la croisent (un booléen par outil), copié en exemplaires
+    dans deux groupes : pièces fermées, gorge creusée, copies nommées <nom>_2 et <nom>_3, contrôle OK."""
+
+    def test_helice_et_exemplaires(self):
+        import contextlib
+        import io
+        import json
+        import controler_composant as cc
+        import faire_composant as fc
+
+        def mod(d):
+            Exemplaires.mod(d)
+            d['pieces'][0]['construction'][1]['percer'] += [
+                {'helice': {'r': 'D / 2', 'pas': 'H', 'z': [0, 'H'], 'r_section': 'dt / 2', 'segments': 48, 'segments_section': 12}},
+                {'motif': {'forme': {'cylindre': {'r': 'dt / 2 / 2', 'z': [0, 'H'], 'segments': 24}}, 'nombre': 2, 'rayon': 'D / 2'}}]
+            d['pieces'][0]['exemplaires'][0]['translation'] = [0, 0, '2 * H']
+            d['pieces'][0]['exemplaires'][1]['translation'] = [0, 0, '2 * 2 * H']
+        with tempfile.TemporaryDirectory() as t:
+            d = fiche_min()
+            mod(d)
+            chemin = os.path.join(t, 'essai.json')
+            with open(chemin, 'w', encoding='utf-8') as h:
+                json.dump(d, h)
+            sortie = os.path.join(t, 'sortie')
+            with contextlib.redirect_stdout(io.StringIO()) as journal:
+                code = fc.faire(chemin, sortie)
+            self.assertEqual(code, 0, journal.getvalue())
+            g = cc.lire_glb(os.path.join(sortie, 'essai_disque_entier.glb'))
+            self.assertEqual(sorted(g['pieces']), ['disque', 'disque_2', 'disque_3'])
+            self.assertEqual(g['pieces']['disque_3']['parent'], 'essai_autre')
+            V = {n: g['pieces'][n]['V'] for n in g['pieces']}
+            self.assertAlmostEqual(V['disque_2'][:, 2].min() - V['disque'][:, 2].min(), 20, delta=1e-3)
+            t_ = cc.topologie(V['disque'], g['pieces']['disque']['F'])
+            self.assertEqual((t_['bord'], t_['incoherent'], t_['corps']), (0, 0, 1))
+            plein = math.pi * (20 ** 2 - 6 ** 2) * 10
+            self.assertLess(t_['volume'], plein - 0.5 * math.pi * 2.25 ** 2 * 10 - 100)        # trou, gorge et rainures creusés
+            with open(os.path.join(sortie, 'essai_disque.json'), encoding='utf-8') as h:
+                self.assertEqual(list(json.load(h)['pieces']), ['disque'])                     # rôles : la pièce d'origine
+            with open(os.path.join(sortie, 'essai_disque_construction.json'), encoding='utf-8') as h:
+                j = json.load(h)['pieces']['disque']
+            self.assertEqual(j['exemplaires'], ['disque_2', 'disque_3'])
+            self.assertEqual(sum(1 for e in j['booleens'] if e['op'] == 'percer'), 3)           # un booléen par outil
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -25,7 +25,7 @@ import time
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -34,7 +34,7 @@ import meca_blender as mb  # noqa: E402
 import spec_composant as sc  # noqa: E402
 
 # (solveur, décalage en x et y (mm), rotation autour de z (°)) : essais successifs d'un booléen
-ESSAIS = (('EXACT', 0.0, 0.0), ('EXACT', 0.0013, 0.011), ('EXACT', 0.0031, -0.023), ('MANIFOLD', 0.0013, 0.011), ('FLOAT', 0.0021, 0.017))
+ESSAIS = (('EXACT', 0.0, 0.0), ('EXACT', 0.0013, 0.011), ('EXACT', 0.0031, -0.023), ('MANIFOLD', 0.0013, 0.011), ('FAST', 0.0021, 0.017))
 
 
 # ----- formes -----
@@ -48,7 +48,7 @@ def contour(c):
 
 
 def vf(f, M=None):
-    """(V, F) d'une forme résolue (revolution, prisme, fusion), dans le repère de la pièce."""
+    """(V, F) d'une forme résolue (revolution, prisme, maillage, fusion), dans le repère de la pièce."""
     M = np.eye(4) if M is None else M
     if f.get('M') is not None:
         M = M @ np.asarray(f['M'], float)
@@ -61,6 +61,8 @@ def vf(f, M=None):
         couches = [(c['z'], mb.chanfrein_radial(c['chanfrein']['c'], c['chanfrein']['rin'], c['chanfrein']['rout'],
                                                 c['chanfrein']['vers_axe']) if c['chanfrein'] else None) for c in f['couches']]
         V, F = mb.prisme(cs, couches)
+    elif f['type'] == 'maillage':                   # maillage calculé par la fiche (hélice) : sommets et faces tels quels
+        V, F = np.asarray(f['V'], float), [tuple(q) for q in f['F']]
     else:
         raise ValueError(f['type'])
     return sc.appliquer(M, V), F
@@ -143,6 +145,10 @@ def restes_dans(ob, outils, marge=2e-3):
             near = bvh.find_nearest(Vector(p))
             if near[0] is not None and near[3] < marge:
                 continue
+            # du côté extérieur de la face la plus proche : dehors, quoi que dise la parité (un rayon qui passe par une arête
+            # de l'outil compte deux traversées : un sommet de la pièce aligné sur les sections d'une hélice y est sensible)
+            if near[0] is not None and (Vector(p) - near[0]).dot(near[1]) > 0:
+                continue
             if _dedans(bvh, p):
                 n += 1
     return n
@@ -179,6 +185,7 @@ def booleen_vf(ob, outils, op, solveur, journal, quoi=''):
             ob.data = sauve.copy()
         ok_outils = [_decale(t, dxy, dang) for t in outils] if (dxy or dang) else outils
         mb._booleen(ob, ok_outils, 'DIFFERENCE' if op == 'percer' else 'UNION', s)
+        nettoyer(ob)                                # sommets isolés laissés par le solveur : ni des restes, ni des défauts
         V1, nm = volume(ob), non_manifold(ob)
         effet = (V1 < V0 - eps) if op == 'percer' else (V1 > V0 + eps)
         restes = restes_dans(ob, ok_outils) if op == 'percer' else 0
@@ -238,17 +245,21 @@ def construire(fiche, piece, parents, rapport):
     nettoyer(ob)
     for j, op in enumerate(piece['ops'][1:], 1):
         if op['op'] in ('percer', 'unir'):
-            booleen(ob, op['formes'], op['op'], op['solveur'], journal, f'construction[{j}]')
+            # un booléen par outil : des outils qui se recoupent (gorge hélicoïdale et cannelures) fusionnés en un seul maillage
+            # se recouperaient eux-mêmes, ce que le solveur EXACT ne sait pas traiter
+            for i, f in enumerate(op['formes']):
+                booleen(ob, [f], op['op'], op['solveur'], journal, f'construction[{j}]' + (f'[{i}]' if len(op['formes']) > 1 else ''))
         elif op['op'] == 'deformer':
             poids = None
             if 'poids_z' in op:
                 z_plein, z_nul = op['poids_z']
                 poids = (lambda a, b: (lambda r, z: np.clip((b - z) / (b - a), 0, 1)))(z_plein, z_nul)
+            kw = {'rn': op['rn']} if 'rn' in op else {}   # rn : anneau à fibre neutre inextensible (meca_blender.anneau_souple)
             if 'rmax' in op:
-                mb.deformer(ob, op['d'], rmin=op['rmin'], rmax=op['rmax'], poids=poids)
+                mb.deformer(ob, op['d'], rmin=op['rmin'], rmax=op['rmax'], poids=poids, **kw)
             else:
-                mb.deformer(ob, op['d'], poids=poids)
-            journal.append({'op': 'deformer', 'd': op['d'], 'ok': True})
+                mb.deformer(ob, op['d'], poids=poids, **kw)
+            journal.append({'op': 'deformer', 'd': op['d'], 'ok': True, **kw})
         elif op['op'] == 'lisser':
             mb.lisser(ob.data, op['angle'])
         nettoyer(ob)
@@ -263,6 +274,20 @@ def construire(fiche, piece, parents, rapport):
     print(f'[composant] {nom} : {info["triangles"]} triangles, volume {info["volume"]:.1f} mm³, '
           f'{info["non_manifold"]} arêtes non manifold, {len(journal)} opérations ({info["booleens_en_echec"]} en échec)')
     return ob
+
+
+def poser_exemplaires(piece, ob, parents, rapport):
+    """Copies de la pièce construite (même maillage, transformé), nommées <nom>_2, <nom>_3… dans leur groupe."""
+    for e in piece['exemplaires']:
+        me = ob.data.copy()
+        me.name = e['nom']
+        me.transform(Matrix(e['M']))
+        o = bpy.data.objects.new(e['nom'], me)
+        mb.SC.collection.objects.link(o)
+        o.parent = parents[e['groupe']]
+        rapport['pieces'][piece['nom']].setdefault('exemplaires', []).append(e['nom'])
+    if piece['exemplaires']:
+        print(f'[composant]   {piece["nom"]} : {len(piece["exemplaires"])} exemplaire(s) ' + ', '.join(e['nom'] for e in piece['exemplaires']))
 
 
 def principal():
@@ -281,8 +306,9 @@ def principal():
         parents[g['nom']] = mb.groupe(g['nom'], parents[g['parent']] if g['parent'] else racine)
     rapport = {'fiche': os.path.abspath(chemin), 'blender': bpy.app.version_string, 'pieces': {}}
     for p in fiche.pieces:
-        construire(fiche, p, parents, rapport)
-    rapport['triangles'] = sum(x['triangles'] for x in rapport['pieces'].values())
+        ob = construire(fiche, p, parents, rapport)
+        poser_exemplaires(p, ob, parents, rapport)
+    rapport['triangles'] = sum(x['triangles'] * (1 + len(x.get('exemplaires', []))) for x in rapport['pieces'].values())
     rapport['duree_s'] = round(time.time() - t0, 1)
     os.makedirs(os.path.dirname(os.path.abspath(sortie)), exist_ok=True)
     mb.exporter(sortie, racine)

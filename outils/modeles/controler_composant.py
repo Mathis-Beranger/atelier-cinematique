@@ -291,7 +291,8 @@ def controler(fiche, glb, construction=None, matieres=None):
     else:
         att = np.array([[0.001, 0, 0, 0], [0, 0, 0.001, 0], [0, -0.001, 0, 0], [0, 0, 0, 1.0]])
         note('structure', 'nœud racine', OK if np.allclose(Mr, att, atol=1e-7) else ECH, 'échelle 0,001 et −90° autour de x (mm, z en haut -> m, y en haut)')
-    attendues = set(fiche.noms_pieces)
+    objets = fiche.objets()                        # pièces et exemplaires (<nom>_2…), tels qu'ils sont dans le GLB
+    attendues = {o['nom'] for o in objets}
     lues = set(g['pieces'])
     manq, trop = sorted(attendues - lues), sorted(lues - attendues)
     note('structure', 'pièces', OK if not (manq or trop or g['doublons']) else ECH,
@@ -299,12 +300,12 @@ def controler(fiche, glb, construction=None, matieres=None):
          + (f' ; noms en double : {", ".join(g["doublons"])}' if g['doublons'] else ''))
     gp = {x['nom']: x['parent'] for x in fiche.groupes}
     faux = [n for n, p in gp.items() if n not in g['groupes'] or g['groupes'][n] != p]
-    faux += [p['nom'] for p in fiche.pieces if p['nom'] in g['pieces'] and g['pieces'][p['nom']]['parent'] != p['groupe']]
+    faux += [o['nom'] for o in objets if o['nom'] in g['pieces'] and g['pieces'][o['nom']]['parent'] != o['groupe']]
     note('structure', 'groupes', ECH if faux else OK, f'{len(gp)} groupes' + (f' ; mal rangés : {", ".join(faux)}' if faux else ', parents conformes à la fiche'))
 
     # ----- matières -----
     if matieres is not None:
-        mf = [f'{p["nom"]} : {g["pieces"][p["nom"]]["materiaux"]}' for p in fiche.pieces if p['nom'] in g['pieces']
+        mf = [f'{p["nom"]} : {g["pieces"][p["nom"]]["materiaux"]}' for p in objets if p['nom'] in g['pieces']
               and (g['pieces'][p['nom']]['materiaux'] != [p['matiere']] or p['matiere'] not in matieres)]
         note('matières', 'une matière de MAT par pièce', ECH if mf else OK, '; '.join(mf) if mf else f'{len(set(p["matiere"] for p in fiche.pieces))} matières, toutes dans MAT')
 
@@ -339,8 +340,8 @@ def controler(fiche, glb, construction=None, matieres=None):
     m = fiche.controle.get('masse')
     if m:
         mv = m['masses_volumiques']
-        sans = sorted({p['matiere'] for p in fiche.pieces if p['nom'] in P and p['matiere'] not in mv})
-        kg = sum(topo[p['nom']]['volume'] * mv[p['matiere']] * 1e-6 for p in fiche.pieces if p['nom'] in P and p['matiere'] in mv)
+        sans = sorted({p['matiere'] for p in objets if p['nom'] in P and p['matiere'] not in mv})
+        kg = sum(topo[p['nom']]['volume'] * mv[p['matiere']] * 1e-6 for p in objets if p['nom'] in P and p['matiere'] in mv)
         e = abs(kg - m['attendu']) / abs(m['attendu'])
         note('cotes', f'masse = {m["expr"]}', OK if e <= m['tol'] else ECH,
              f'calculée {sc.nombre_fr(kg, 3)} kg (volumes × masses volumiques), attendue {sc.nombre_fr(m["attendu"], 3)} kg, '
@@ -395,12 +396,12 @@ def controler(fiche, glb, construction=None, matieres=None):
 
     # ----- budget -----
     tot = 0
-    for p in fiche.pieces:
+    for p in objets:
         if p['nom'] not in P:
             continue
         n = len(P[p['nom']]['F'])
         tot += n
-        b = fiche.budget_de(p['nom'])
+        b = fiche.budget_de(p['base'])
         if n > b:
             note('budget', f'{p["nom"]}', ECH, f'{n} triangles > {b}')
     note('budget', 'total', OK if tot <= fiche.budget_total else ECH, f'{tot} triangles (budget {fiche.budget_total})')
@@ -470,12 +471,13 @@ def rapport_md(fiche, res, glb, construction=None):
     L.append('')
     L.append('| Pièce | Groupe | Matière | Animation | Triangles / budget | Corps | Volume (mm³) |')
     L.append('|---|---|---|---|---|---|---|')
-    for p in fiche.pieces:
+    anim = {p['nom']: p['animation'] for p in fiche.pieces}
+    for p in fiche.objets():
         x = res['pieces'].get(p['nom'])
         if not x:
-            L.append(f'| {p["nom"]} | {p["groupe"]} | {p["matiere"]} | {p["animation"]} | absente | | |')
+            L.append(f'| {p["nom"]} | {p["groupe"]} | {p["matiere"]} | {anim[p["base"]]} | absente | | |')
             continue
-        L.append(f'| {p["nom"]} | {p["groupe"]} | {p["matiere"]} | {p["animation"]} | {x["triangles"]} / {fiche.budget_de(p["nom"])} | '
+        L.append(f'| {p["nom"]} | {p["groupe"]} | {p["matiere"]} | {anim[p["base"]]} | {x["triangles"]} / {fiche.budget_de(p["base"])} | '
                  f'{x["corps"]} | {sc.nombre_fr(x["volume"], 1)} |')
     L.append('')
     L.append(f'Total : {res.get("triangles", 0)} triangles (budget {fiche.budget_total}). Boîte de l’ensemble (mm) : '

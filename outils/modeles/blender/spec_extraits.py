@@ -13,11 +13,17 @@ import spec_composant as sc
 REPERES = [
     ('outils/modeles/realiser_glb.py', r"for _k, _f in \{'servo'", 'ajouter l’organe au dictionnaire des organes de l’écorché (géométrie seule)'),
     ('outils/modeles/faire_atelier_glb.py', r'^ORGANES = \{', 'ajouter l’entrée de l’organe (groupes mobiles, carters, pièces réservées à l’inspecteur)'),
-    ('outils/modeles/faire_atelier_glb.py', r"\{'servo': \d+, 'hd'", 'portée d’occlusion (et Lmin, raffinement) de l’organe : la table est indexée par clé'),
+    ('outils/modeles/faire_atelier_glb.py', r"ao_organes=\{'servo'", 'portée d’occlusion et Lmin (raffinement) de l’organe, dans chaque profil de QUALITE'),
+    ('outils/modeles/faire_atelier_glb.py', r'^ABSENTES = \{', 'pièces de l’organe que la scène prend ailleurs (absentes du GLB de l’atelier)'),
+    ('outils/modeles/faire_atelier_glb.py', r'^PIVOTS = \{', 'axes des groupes mobiles décalés de l’axe de l’organe'),
+    ('src/app/09_scene.js', r'^const ORG_GRAIN', 'état de surface : finition par matière (ORG_GRAIN) et organes qui la reçoivent (ORG_NOEUDS)'),
     ('src/app/09_scene.js', r'^const ORG_CADRE', 'cadre : ramener le modèle dans l’enveloppe des appels de organ() (si besoin)'),
     ('src/app/09_scene.js', r"organ\(K, M, 'hd'", 'exemple d’appel de organ() : poser l’organe dans un robot (position, axe, échelle, axe moteur i)'),
     ('src/app/09_scene.js', r'function ecoOrgane', 'écorché vivant pièce par pièce : à étendre si l’organe doit s’animer dans la scène'),
     ('src/inspecteur/meca.js', r'^const MECA_KIND', 'genres d’animation des pièces'),
+    ('src/inspecteur/meca.js', r'^const MECA = \{', 'paramètres de l’organe (rapport, onde d, cône, rn des anneaux souples…)'),
+    ('src/inspecteur/meca.js', r'MECA\.hd\.rn\[u\.base\]', 'mecaSetup lit rn dans MECA.hd : lire MECA[O.key].rn pour un autre organe à anneau souple'),
+    ('src/inspecteur/meca.js', r'd = MECA\.hd\.d', 'mecaFlex et suivants lisent l’onde d dans MECA.hd : à passer par organe'),
     ('src/inspecteur/meca.js', r"O\.key === 'hd' \|\| O\.key === 'rv'", 'mecaSetup ne prend que hd et rv : ajouter la clé pour animer l’organe'),
     ('src/inspecteur/meca.js', r"inn = O\.key === 'hd'", 'mecaApply : vitesse d’entrée par clé (rapport de l’organe)'),
     ('src/inspecteur/meca.js', r'^function mecaInfo', 'texte du rapport affiché dans la fiche de l’organe'),
@@ -65,6 +71,41 @@ def nb(v):
     return ('%.4f' % v).rstrip('0').rstrip('.') if isinstance(v, float) else str(v)
 
 
+def tup(L):
+    """Tuple Python écrit comme dans faire_atelier_glb.py : ('a',), ('a', 'b')."""
+    L = list(L)
+    return '(' + ', '.join(repr(x) if isinstance(x, str) else nb(x) for x in L) + (',' if len(L) == 1 else '') + ')'
+
+
+def _lire(racine, f):
+    if not racine:
+        return None
+    try:
+        with open(os.path.join(racine, f), encoding='utf-8') as h:
+            return h.read()
+    except OSError:
+        return None
+
+
+def etat_de_surface(fiche, racine):
+    """ORG_GRAIN et ORG_NOEUDS lus dans 09_scene.js : {'ligne', 'noeuds', 'grain' {matière: finition}, 'types' (GRAIN), 'sans' [matières
+    de la fiche sans finition], 'inconnues' [finitions d'ORG_GRAIN absentes de GRAIN]} ; None si le fichier ou la table manquent."""
+    js_ = _lire(racine, 'src/app/09_scene.js')
+    if js_ is None:
+        return None
+    m = re.search(r'const ORG_GRAIN = \{([^}]*)\}, ORG_NOEUDS = new Set\(\[([^\]]*)\]\)', js_)
+    if not m:
+        return None
+    grain = dict(re.findall(r"(\w+): '(\w+)'", m.group(1)))
+    noeuds = re.findall(r"'(\w+)'", m.group(2))
+    g = re.search(r'const GRAIN = \{\n(.*?)\n\};', js_, re.S)
+    types = re.findall(r'^\s*(\w+): \{', g.group(1), re.M) if g else []
+    mats = sorted({p['matiere'] for p in fiche.pieces})
+    return {'ligne': js_[:m.start()].count('\n') + 1, 'noeuds': noeuds, 'grain': grain, 'types': types,
+            'sans': [x for x in mats if x not in grain], 'avec': [(x, grain[x]) for x in mats if x in grain],
+            'inconnues': sorted({t for t in grain.values() if types and t not in types})}
+
+
 def org_cadre(fiche, boite):
     """ORG_CADRE[cle] : r et z multiplient le modèle, dz le décale, pour qu'il occupe l'enveloppe (r, z0 à z1) de l'atelier."""
     e = fiche.integration.get('enveloppe')
@@ -102,20 +143,29 @@ def extraits(fiche, boite=None, racine=None, glb_atelier=None, sortie_rel='glb/i
         L += [f'Poids actuel de `glb_atelier/atelier_modeles.glb` : {os.path.getsize(glb_atelier) / 1e6:.1f} Mo sur 24,5. '
               f'Ce composant : {sum(1 for _ in P)} pièces ; voir les triangles dans le rapport de contrôle.', '']
     # ----- Python -----
-    mobiles = I.get('tourne') or []
+    mobiles = I.get('mobiles') or ({'tourne': I['tourne']} if I.get('tourne') else {})
     carter = [p['nom'] for p in P if p['carter']]
     retires = [p['nom'] for p in P if p['detail']]
+    fa = _lire(racine, 'outils/modeles/faire_atelier_glb.py') or ''
+    deja = re.search(rf"^\s*'{re.escape(c)}': \(", fa, re.M)
     L += ['## Chaîne (Python)', '', '```python',
           '# outils/modeles/realiser_glb.py : dictionnaire des organes de l’écorché (boucle « for _k, _f in {…} »)',
           f"'{c}': '{n}_entier',",
           '',
-          '# outils/modeles/faire_atelier_glb.py : ORGANES (fichier, groupes mobiles, carters, pièces réservées à l’inspecteur, groupes à part)',
-          f"'{c}': ('{n}_entier.glb', {{{(repr('tourne') + ': (' + ''.join(repr(g) + ', ' for g in mobiles).rstrip() + ')') if mobiles else ''}}}, "
-          f"({''.join(repr(x) + ', ' for x in carter)}), ({''.join(repr('^' + x) + ', ' for x in retires)}), {{}}),",
+          '# outils/modeles/faire_atelier_glb.py : ORGANES (fichier, groupes mobiles, carters, pièces réservées à l’inspecteur, groupes à part)'
+          + (f' ; la clé « {c} » y est déjà (ligne {fa[:deja.start()].count(chr(10)) + 2}) : remplacer l’entrée' if deja else ''),
+          f"'{c}': ('{n}_entier.glb', {{" + ', '.join(f'{k!r}: {tup(g)}' for k, g in mobiles.items()) + '}, '
+          f"{tup(carter)}, {tup('^' + x for x in retires)}, {{}}),",
           '',
-          '# faire_atelier_glb.py, principal() : portée d’occlusion (mm) et longueur minimale des arêtes avant raffinement',
-          f"{{…, '{c}': {nb(float(I.get('ao', 9)))}}}[k]    Lmin={{…, '{c}': {nb(float(I.get('lmin', 12)))}}}",
-          '```', '']
+          '# faire_atelier_glb.py, QUALITE (chaque profil) : ao_organes = {organe: (portée d’occlusion en mm, Lmin du raffinement)}',
+          f"'{c}': ({nb(float(I.get('ao', 9)))}, {nb(float(I.get('lmin', 12)))}),"]
+    if I.get('absentes'):
+        L += ['', '# faire_atelier_glb.py : ABSENTES (pièces que la scène prend ailleurs : absentes du GLB de l’atelier)',
+              f"'{c}': {tup(I['absentes'])},"]
+    if I.get('pivots'):
+        L += ['', '# faire_atelier_glb.py : PIVOTS (axe de chaque groupe mobile décalé, mm dans le repère de l’organe)',
+              f"'{c}': {{" + ', '.join(f'{k!r}: {tup(v)}' for k, v in I['pivots'].items()) + '},']
+    L += ['```', '']
     # ----- JavaScript -----
     J = ['```js']
     oc = org_cadre(fiche, boite)
@@ -123,12 +173,24 @@ def extraits(fiche, boite=None, racine=None, glb_atelier=None, sortie_rel='glb/i
         J += ['// src/app/09_scene.js : ORG_CADRE (modèle ramené dans l’enveloppe des appels de organ())',
               f'{c}: {{ r: {oc["r"]}, z: {oc["z"]}, dz: {oc["dz"]} }},', '']
     kinds = [(p['nom'], p['animation']) for p in P if p['animation'] != 'fixe']
-    J += ['// src/inspecteur/meca.js : MECA_KIND',
-          f'{c}: {{ ' + ', '.join(f'{a}: {js(k)}' for a, k in kinds) + ' },', '']
+    if kinds:
+        J += ['// src/inspecteur/meca.js : MECA_KIND',
+              f'{c}: {{ ' + ', '.join(f'{a}: {js(k)}' for a, k in kinds) + ' },', '']
     r = fiche.rapports.get(c) or (next(iter(fiche.rapports.values())) if fiche.rapports else None)
-    if r:
-        J += ['// src/inspecteur/meca.js : MECA (rapport du modèle, lu par mecaApply et mecaInfo)',
-              f"MECA.{c} = {{ N: {nb(r['rapport'])}, sens: {js(r.get('sens', 'meme'))} }};", '']
+    rn, pm = fiche.rn_pieces(), I.get('meca') or {}
+    if r or rn or pm:
+        champs = ([f"N: {nb(r['rapport'])}", f"sens: {js(r.get('sens', 'meme'))}"] if r else [])
+        champs += [f'{k}: ' + ('[' + ', '.join(nb(float(x)) for x in v) + ']' if isinstance(v, list) else nb(float(v))) for k, v in pm.items()]
+        if rn:
+            champs.append('rn: { ' + ', '.join(f'{k}: {nb(round(float(v), 4))}' for k, v in rn.items()) + ' }')
+        J += ['// src/inspecteur/meca.js : MECA (dans « const MECA = { hd: …, rv: … } » : rapport, paramètres de l’animation, rayons de fibre '
+              'neutre rn des pièces déformées en anneau inextensible)', f'{c}: {{ ' + ', '.join(champs) + ' },', '']
+    es = etat_de_surface(fiche, racine)
+    if es:
+        nx = es['noeuds'] + ([] if c in es['noeuds'] else [c])
+        J += [f'// src/app/09_scene.js:{es["ligne"]} : ORG_NOEUDS (organes dont les matières reçoivent leur état de surface, ORG_GRAIN)'
+              + (' : la clé y est déjà' if c in es['noeuds'] else ''),
+              'ORG_NOEUDS = new Set([' + ', '.join(js(x) for x in nx) + ']);', '']
     pk = [(p['nom'], p['fiche']) for p in P if p['fiche']]
     J += ['// src/inspecteur/insp.js : INSP_PIECE (pièce -> fiche)', ', '.join(f'{a}: {js(b)}' for a, b in pk) + ',', '',
           '// src/inspecteur/insp.js : INSP_ORG et INSP_ORG_DE',
@@ -183,4 +245,16 @@ def extraits(fiche, boite=None, racine=None, glb_atelier=None, sortie_rel='glb/i
         L.append(f'- {k} : entrée `{x.get("entree")}`, sortie `{x.get("sortie")}`, fixe `{x.get("fixe", "-")}`, rapport {sc.nombre_fr(x["rapport"], 4)}, '
                  f'sens {x.get("sens", "meme")}')
     L += [f'- pièces animées : ' + ', '.join(f'{a} ({k})' for a, k in kinds) if kinds else '- aucune pièce animée', '']
+    es = etat_de_surface(fiche, racine) if racine else None
+    if es:
+        L += ['## État de surface (ORG_GRAIN)', '',
+              f'Finitions lues dans `src/app/09_scene.js:{es["ligne"]}` (types de GRAIN : {", ".join(es["types"]) or "?"}).', '']
+        L += [f'- `{m}` : {t}' for m, t in es['avec']]
+        if es['sans']:
+            L += [f'- **sans finition** : ' + ', '.join(f'`{m}`' for m in es['sans']) + ' : rendues lisses. Normal pour une matière '
+                  'souple ou peinte (caoutchouc, courroie, graisse, anodisé noir) ; pour un métal usiné, ajouter la matière à ORG_GRAIN '
+                  '(tourne, rectifie, fonte, brut…) après avoir vérifié qu’aucun autre modèle du fichier ne la partage.']
+        if es['inconnues']:
+            L += ['- finitions d’ORG_GRAIN absentes de GRAIN : ' + ', '.join(es['inconnues'])]
+        L.append('')
     return '\n'.join(L)

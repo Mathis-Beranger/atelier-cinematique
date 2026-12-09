@@ -8,7 +8,8 @@ d'intégration). Le format est décrit dans docs/MODELISER_UN_COMPOSANT.md ; en 
   cotes      : {nom: {valeur | expr, unite, source + ou | deduite}} : toute grandeur a sa source ou sa justification ;
   groupes    : arbre des groupes (nœuds vides) et leur rôle ;
   pieces     : nom, groupe, matière (clé de MAT), rôle, animation (genre MECA_KIND), éclaté, fiche, et la construction :
-               une forme de base puis des opérations (percer, unir, deformer, lisser) ;
+               une forme de base puis des opérations (percer, unir, deformer, lisser), et ses exemplaires (copies
+               placées ailleurs, nommées <nom>_2, <nom>_3… comme l'atelier les lit) ;
   rapports, integration, fiches, sous_ensembles, apercu, controle, budget, coherence.
 Les expressions sont de l'arithmétique sur les noms de cotes (+ − × / // % **, fonctions math courantes) : elles sont lues
 par l'arbre syntaxique de Python et évaluées nœud par nœud, jamais par eval().
@@ -17,9 +18,17 @@ import ast
 import json
 import math
 import operator
+import os
 import re
+import sys
 
 import numpy as np
+
+try:
+    import denture_s as ds                     # denture « S » du réducteur harmonique (numpy seul), même dossier
+except ImportError:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import denture_s as ds
 
 FORMAT = 'fiche-composant/1'
 TAU = 2 * math.pi
@@ -27,9 +36,30 @@ DEBORD = 0.05            # mm : un outil de perçage dépasse les faces qu'il tr
 CORDE = 0.02             # mm : écart de corde des révolutions par défaut (segments ajustés au rayon)
 
 NATURES = ('fabricant', 'article', 'brevet', 'norme')
-GENRES = ('fixe', 'out', 'in', 'half', 'flex', 'cone', 'crank', 'disc')      # meca.js : MECA_KIND (fixe : absent de la table)
+# Genres d'animation : les valeurs de MECA_KIND dans src/inspecteur/meca.js (lues à chaque import : la liste suit l'atelier), plus
+# « fixe » (pièce absente de la table). Repli si le fichier est introuvable ou illisible (le test vérifie que la lecture aboutit).
+MECA_JS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))),
+                       'src', 'inspecteur', 'meca.js')
+GENRES_REPLI = ('fixe', 'out', 'in', 'half', 'flex', 'cone', 'crank', 'disc', 'ring', 'cage', 'balls')
+
+
+def genres_meca(chemin=MECA_JS):
+    """(genres, origine) : les valeurs de MECA_KIND lues dans meca.js, ou GENRES_REPLI et l'origine « repli »."""
+    try:
+        with open(chemin, encoding='utf-8') as h:
+            js = h.read()
+    except OSError:
+        return GENRES_REPLI, 'repli'
+    m = re.search(r'const MECA_KIND\s*=\s*\{(.*?)\n\};', js, re.S)
+    vals = sorted(set(re.findall(r":\s*'([a-z]+)'", m.group(1)))) if m else []
+    if not vals:
+        return GENRES_REPLI, 'repli'
+    return tuple(['fixe'] + vals), chemin
+
+
+GENRES, GENRES_ORIGINE = genres_meca()
 CATS = ('struct', 'act', 'energie', 'intel', 'capteur')                       # fiches.js : INSP_CAT
-UNITES = ('mm', 'deg', '-', 'kN', 'N', 'N·m', 'kg', 'g', 'µm', 'tr/min', 'mm³', 'g/cm³')
+UNITES = ('mm', 'deg', '-', 'kN', 'N', 'N·m', 'kg', 'g', 'µm', 'tr/min', 'mm³', 'g/cm³', 'kg/m', 'kg·m²', 'kg·m²/mm')
 LITTERAUX_PERMIS = (0, 0.5, 1, 2, 90, 180, 360)  # facteurs et angles droits ; toute autre valeur géométrique doit être une cote
 
 # ISO 261, pas gros : diamètre nominal -> pas (perçage avant taraudage = d − p)
@@ -259,7 +289,7 @@ class Fiche:
         self.groupes, self.pieces = [], []
         self.coherence = []
         self.identite, self.cle, self.nom = {}, '', ''
-        self._noms_groupes, self.noms_pieces = set(), []
+        self._noms_groupes, self.noms_pieces, self.noms_objets = set(), [], []
         self.rapports, self.fiches, self.sous_ensembles, self.integration = {}, {}, [], {}
         self.apercu = {'facteur_eclate': 2.0, 'eclate_mm': {}, 'gros_plans': [], 'coupes': []}
         self.controle = {'tolerance': 0.05, 'boite': {}, 'mesures': [], 'contacts_serres': []}
@@ -455,13 +485,14 @@ class Fiche:
         for i, p in enumerate(L):
             ou = f'pieces[{i}]'
             self._cles(p, {'nom', 'groupe', 'matiere', 'matiere_source', 'role', 'animation', 'eclate', 'fiche', 'carter',
-                           'detail', 'construction'}, ou, ('nom', 'groupe', 'matiere', 'matiere_source', 'role', 'construction'))
+                           'detail', 'construction', 'exemplaires'}, ou, ('nom', 'groupe', 'matiere', 'matiere_source', 'role', 'construction'))
             nom = p.get('nom', '')
             ou = f'pieces[{i}] ({nom})'
             if not _NOM.match(nom) or nom in vus or nom in getattr(self, '_noms_groupes', ()):
                 self._err(ou, 'nom de pièce invalide ou en double (pièces et groupes ont des noms uniques)')
             if re.search(r'_\d+$', nom):
-                self._err(ou, 'un nom de pièce ne finit pas par _<chiffres> (l’atelier y lit un numéro d’exemplaire)')
+                self._err(ou, 'un nom de pièce ne finit pas par _<chiffres> (l’atelier y lit un numéro d’exemplaire : '
+                              'déclarer la copie dans « exemplaires » de la pièce d’origine)')
             vus.add(nom)
             if p.get('groupe') not in getattr(self, '_noms_groupes', ()):
                 self._err(ou, f'groupe « {p.get("groupe")} » inconnu')
@@ -471,15 +502,18 @@ class Fiche:
             if isinstance(ms, dict):
                 self._cles(ms, {'source', 'ou', 'deduite'}, ou + '.matiere_source')
                 self._source_ou_deduite(ms, ou + '.matiere_source', 'matière')
+            if p.get('matiere') == 'graisse' and not (isinstance(ms, dict) and 'source' in ms):
+                self._err(ou, 'graisse : sa quantité et ses emplacements suivent le document du fabricant (manuel de '
+                              'lubrification) : matiere_source.source obligatoire, pas de « deduite »')
             anim = p.get('animation', 'fixe')
             if anim not in GENRES:
-                self._err(ou, f'animation « {anim} » inconnue ({", ".join(GENRES)})')
+                self._err(ou, f'animation « {anim} » inconnue ({", ".join(GENRES)} : MECA_KIND de meca.js)')
             ecl = p.get('eclate')
             if ecl is not None and ecl != 'z' and not (isinstance(ecl, list) and 1 <= len(ecl) <= 2):
                 self._err(ou, 'eclate : [axial] ou [axial, radial] (unités u de l’organe), ou "z"')
             piece = {'nom': nom, 'groupe': p.get('groupe'), 'matiere': p.get('matiere'), 'role': self.texte(p.get('role', ''), ou + '.role'),
                      'animation': anim, 'eclate': None, 'fiche': p.get('fiche'), 'carter': bool(p.get('carter')),
-                     'detail': bool(p.get('detail')), 'ops': []}
+                     'detail': bool(p.get('detail')), 'ops': [], 'exemplaires': []}
             if isinstance(ecl, list):
                 try:
                     piece['eclate'] = [evaluer(x, self.cotes) for x in ecl]
@@ -487,6 +521,21 @@ class Fiche:
                     self._err(ou + '.eclate', str(e))
             elif ecl == 'z':
                 piece['eclate'] = 'z'
+            ex = p.get('exemplaires') or []
+            if not isinstance(ex, list):
+                self._err(ou, 'exemplaires : liste de {groupe, rotation, translation, echelle} attendue')
+                ex = []
+            for k, e in enumerate(ex):
+                oe = f'{ou}.exemplaires[{k}]'
+                try:
+                    if not isinstance(e, dict):
+                        raise ErreurFiche(f'{oe} : objet attendu')
+                    g = e.get('groupe', piece['groupe'])
+                    if g not in getattr(self, '_noms_groupes', ()):
+                        self._err(oe, f'groupe « {g} » inconnu')
+                    piece['exemplaires'].append({'nom': f'{nom}_{k + 2}', 'groupe': g, 'M': self._transfo(e, oe, ('groupe',)).tolist()})
+                except ErreurFiche as x:
+                    self.erreurs.append(str(x))
             C = p.get('construction')
             if not isinstance(C, list) or not C:
                 self._err(ou, 'construction : liste non vide attendue (une forme de base, puis des opérations)')
@@ -498,6 +547,12 @@ class Fiche:
                         self.erreurs.append(str(e))
             self.pieces.append(piece)
         self.noms_pieces = [p['nom'] for p in self.pieces]
+        self.noms_objets = [o['nom'] for o in self.objets()]
+        prises = set(self.noms_pieces) | set(getattr(self, '_noms_groupes', ()))
+        for p in self.pieces:
+            for e in p['exemplaires']:
+                if e['nom'] in prises:
+                    self._err(f'pieces ({p["nom"]}).exemplaires', f'« {e["nom"]} » est déjà le nom d’une pièce ou d’un groupe')
 
     # ----- opérations -----
     def _op(self, op, ou, base):
@@ -512,14 +567,15 @@ class Fiche:
             raise ErreurFiche(f'{ou} : une opération par élément (percer, unir, deformer, lisser)')
         k = [c for c in cles if c != 'solveur'][0]
         solveur = op.get('solveur', 'EXACT')
-        if solveur not in ('EXACT', 'MANIFOLD', 'FLOAT'):
-            raise ErreurFiche(f'{ou} : solveur « {solveur} » inconnu (EXACT, MANIFOLD, FLOAT)')
+        if solveur not in ('EXACT', 'MANIFOLD', 'FAST', 'FLOAT'):
+            raise ErreurFiche(f'{ou} : solveur « {solveur} » inconnu (EXACT, MANIFOLD, FAST)')
+        solveur = 'FAST' if solveur == 'FLOAT' else solveur        # ancien nom du solveur rapide (Blender 4.5 : FAST)
         if k in ('percer', 'unir'):
             L = op[k] if isinstance(op[k], list) else [op[k]]
             return {'op': k, 'formes': [self.forme(f, f'{ou}.{k}[{i}]') for i, f in enumerate(L)], 'solveur': solveur}
         if k == 'deformer':
             d = op[k]
-            self._cles(d, {'d', 'rmin', 'rmax', 'poids_z'}, ou + '.deformer', ('d',))
+            self._cles(d, {'d', 'rmin', 'rmax', 'poids_z', 'rn'}, ou + '.deformer', ('d',))
             r = {'op': 'deformer', 'd': self.v(d['d'], ou + '.deformer.d')}
             if 'rmin' in d or 'rmax' in d:
                 if 'rmax' not in d:
@@ -527,6 +583,10 @@ class Fiche:
                 r['rmin'], r['rmax'] = self.v(d.get('rmin', 0), ou + '.deformer.rmin'), self.v(d['rmax'], ou + '.deformer.rmax')
             if 'poids_z' in d:
                 r['poids_z'] = [self.v(x, ou + '.deformer.poids_z') for x in d['poids_z']]
+            if 'rn' in d:                           # anneau à fibre neutre inextensible (meca_blender.anneau_souple), lu par meca.js
+                r['rn'] = self.v(d['rn'], ou + '.deformer.rn')
+                if r['rn'] <= 0:
+                    raise ErreurFiche(f'{ou}.deformer : rn > 0 (rayon de la fibre neutre, mm)')
             return r
         if k == 'lisser':
             self._cles(op[k], {'angle'}, ou + '.lisser')
@@ -568,8 +628,8 @@ class Fiche:
         k = cles[0]
         meth = getattr(self, '_f_' + k, None)
         if meth is None:
-            raise ErreurFiche(f'{ou} : forme « {k} » inconnue (revolution, prisme, cylindre, boite, hexagone, sphere, tore, trou, '
-                              f'taraudage, lamage, motif, transformer, fusion)')
+            raise ErreurFiche(f'{ou} : forme « {k} » inconnue (revolution, prisme, cylindre, boite, hexagone, sphere, tore, helice, '
+                              f'trou, taraudage, lamage, motif, transformer, fusion, graisse_denture)')
         return meth(f[k], f'{ou}.{k}')
 
     def _segments(self, d, rmax, ou):
@@ -650,7 +710,8 @@ class Fiche:
 
     def _contour(self, c, ou):
         if not isinstance(c, dict) or len([k for k in c if k not in _IGNORES]) != 1:
-            raise ErreurFiche(f'{ou} : contour attendu ({{"cercle"}}, {{"polygone"}}, {{"rectangle"}}, {{"developpante"}})')
+            raise ErreurFiche(f'{ou} : contour attendu ({{"cercle"}}, {{"polygone"}}, {{"rectangle"}}, {{"developpante"}}, '
+                              f'{{"denture_s"}}, {{"entoure"}})')
         k = [x for x in c if x not in _IGNORES][0]
         d = c[k]
         if k == 'cercle':
@@ -679,7 +740,33 @@ class Fiche:
             if r['N'] < 8:
                 raise ErreurFiche(f'{ou} : au moins 8 dents')
             return r
+        if k == 'denture_s':
+            N, m, cote, kw = self._denture_s(d, ou + '.denture_s', {'relief'})
+            return {'type': 'points', 'points': ds.profil(N, m, cote, **kw).tolist()}
+        if k == 'entoure':
+            self._cles(d, {'cercles', 'n'}, ou + '.entoure', ('cercles',))
+            C = d['cercles']
+            if not (isinstance(C, list) and len(C) >= 2 and all(isinstance(c, list) and len(c) == 3 for c in C)):
+                raise ErreurFiche(f'{ou}.entoure : au moins deux cercles [x, y, r]')
+            C = [[self.v(x, ou + '.entoure.cercles') for x in c] for c in C]
+            if any(c[2] <= 0 for c in C):
+                raise ErreurFiche(f'{ou}.entoure : rayons > 0')
+            return {'type': 'points', 'points': entourer(C, int(d['n']) if 'n' in d else None, self.corde).tolist()}
         raise ErreurFiche(f'{ou} : contour « {k} » inconnu')
+
+    def _denture_s(self, d, ou, en_plus=frozenset()):
+        """Paramètres communs de denture_s.profil / denture_s.graisse : N, m, cote, puis jeu, fond, k, phase (radians, comme
+        developpante) et les clés propres à l'appelant."""
+        self._cles(d, {'N', 'm', 'cote', 'jeu', 'fond', 'k', 'phase'} | set(en_plus), ou, ('N', 'm', 'cote'))
+        N, m = int(round(self.v(d['N'], ou + '.N'))), self.v(d['m'], ou + '.m')
+        if d['cote'] not in ('ext', 'int'):
+            raise ErreurFiche(f'{ou} : cote « ext » (dents vers l’extérieur : flexspline) ou « int » (creux de la couronne)')
+        if N < 8 or m <= 0:
+            raise ErreurFiche(f'{ou} : au moins 8 dents, module > 0')
+        kw = {a: self.v(d[a], f'{ou}.{a}') for a in ({'jeu', 'fond', 'phase'} | set(en_plus)) if a in d}
+        if 'k' in d:
+            kw['k'] = int(d['k'])
+        return N, m, d['cote'], kw
 
     def _f_prisme(self, d, ou):
         self._cles(d, {'contours', 'couches', 'axe'}, ou, ('contours', 'couches'))
@@ -744,6 +831,34 @@ class Fiche:
             c = [self.v(x, ou + '.centre') for x in d['centre']]
             f['M'] = _tr(*c).tolist()
         return f
+
+    def _f_helice(self, d, ou):
+        """Tube de section circulaire (r_section) le long d'une hélice de rayon r et de pas « pas » (mm par tour ; négatif : hélice
+        à gauche), de z[0] à z[1], bouts fermés. Gorge d'une vis à billes (outil de « percer »), chemin de billes, ressort."""
+        self._cles(d, {'r', 'pas', 'z', 'r_section', 'depart', 'segments', 'segments_section'}, ou, ('r', 'pas', 'z', 'r_section'))
+        r, pas, rs = self.v(d['r'], ou + '.r'), self.v(d['pas'], ou + '.pas'), self.v(d['r_section'], ou + '.r_section')
+        z0, z1 = (self.v(x, ou + '.z') for x in d['z'])
+        if not (r > rs > 0) or pas == 0 or z1 <= z0:
+            raise ErreurFiche(f'{ou} : r > r_section > 0, pas non nul, z[0] < z[1]')
+        n = int(d.get('segments', segments_auto(r + rs, self.corde)))
+        k = int(d.get('segments_section', max(8, segments_auto(rs, self.corde, 2, 8))))
+        V, F = helice(r, pas, z0, z1, rs, n, k, math.radians(self.v(d.get('depart', 0), ou + '.depart')))
+        return {'type': 'maillage', 'V': V.tolist(), 'F': F, 'M': None}
+
+    def _f_graisse_denture(self, d, ou):
+        """Graisse au fond des creux d'une denture S (denture_s.graisse) : un prisme par creux, de z[0] à z[1], rempli sur
+        « niveau » modules depuis le fond. Matière « graisse » : quantité d'après le document du fabricant (voir _pieces)."""
+        dd = {a: x for a, x in d.items() if a not in ('niveau', 'z', 'na')}
+        N, m, cote, kw = self._denture_s(dd, ou)
+        self._cles(d, {'N', 'm', 'cote', 'jeu', 'fond', 'k', 'phase', 'niveau', 'z', 'na'}, ou, ('niveau', 'z'))
+        niveau = self.v(d['niveau'], ou + '.niveau')
+        z0, z1 = (self.v(x, ou + '.z') for x in d['z'])
+        if niveau <= 0 or z1 <= z0:
+            raise ErreurFiche(f'{ou} : niveau > 0 (modules), z[0] < z[1]')
+        C = ds.graisse(N, m, cote, niveau, na=int(d.get('na', 4)), **kw)
+        return {'type': 'fusion', 'M': None, 'formes': [
+            {'type': 'prisme', 'contours': [{'type': 'points', 'points': c.tolist()}],
+             'couches': [{'z': z0, 'chanfrein': None}, {'z': z1, 'chanfrein': None}], 'M': None} for c in C]}
 
     def _f_tore(self, d, ou):
         self._cles(d, {'R', 'r', 'z', 'segments', 'segments_section'}, ou, ('R', 'r'))
@@ -818,9 +933,17 @@ class Fiche:
         return self._place(f, d, ou)
 
     def _transfo(self, d, ou, autres=()):
-        """{rotation: [{axe, angle}…] (appliquées dans l'ordre), translation: [x, y, z]} -> matrice."""
-        self._cles(d, {'rotation', 'translation'} | set(autres), ou)
+        """{echelle: [sx, sy, sz] (d'abord), rotation: [{axe, angle}…] (appliquées dans l'ordre), translation: [x, y, z]} -> matrice."""
+        self._cles(d, {'rotation', 'translation', 'echelle'} | set(autres), ou)
         M = np.eye(4)
+        if 'echelle' in d:
+            e = d['echelle']
+            if not (isinstance(e, list) and len(e) == 3):
+                raise ErreurFiche(f'{ou}.echelle : [sx, sy, sz]')
+            sx, sy, sz = (self.v(x, ou + '.echelle') for x in e)
+            if min(sx, sy, sz) <= 0:
+                raise ErreurFiche(f'{ou}.echelle : facteurs > 0 (un miroir retournerait les faces)')
+            M = np.diag([sx, sy, sz, 1.0])
         for i, r in enumerate(d.get('rotation', [])):
             self._cles(r, {'axe', 'angle'}, f'{ou}.rotation[{i}]', ('axe', 'angle'))
             if r['axe'] not in ('x', 'y', 'z'):
@@ -838,7 +961,7 @@ class Fiche:
         return g
 
     def _f_transformer(self, d, ou):
-        self._cles(d, {'forme', 'rotation', 'translation'}, ou, ('forme',))
+        self._cles(d, {'forme', 'rotation', 'translation', 'echelle'}, ou, ('forme',))
         return self._compose(self.forme(d['forme'], ou + '.forme'), self._transfo(d, ou, ('forme',)))
 
     def _f_fusion(self, L, ou):
@@ -847,9 +970,10 @@ class Fiche:
         return {'type': 'fusion', 'formes': [self.forme(f, f'{ou}[{i}]') for i, f in enumerate(L)], 'M': None}
 
     def _f_motif(self, d, ou):
-        """Copies d'une forme sur un cercle : nombre, rayon, depart (°), pas (°, 360/nombre par défaut), z, tourner (la copie
-        tourne avec sa place, vrai par défaut), variantes (transformations appliquées à tour de rôle avant la mise en place)."""
-        self._cles(d, {'forme', 'nombre', 'rayon', 'depart', 'pas', 'z', 'tourner', 'variantes'}, ou, ('forme', 'nombre'))
+        """Copies d'une forme sur un cercle : nombre, rayon, depart (°), pas (°, 360/nombre par défaut), z, dz (montée en z d'une
+        copie à la suivante : copies sur une hélice, billes d'une vis), tourner (la copie tourne avec sa place, vrai par défaut),
+        variantes (transformations appliquées à tour de rôle avant la mise en place)."""
+        self._cles(d, {'forme', 'nombre', 'rayon', 'depart', 'pas', 'z', 'dz', 'tourner', 'variantes'}, ou, ('forme', 'nombre'))
         f = self.forme(d['forme'], ou + '.forme')
         n = int(round(self.v(d['nombre'], ou + '.nombre')))
         if n < 1:
@@ -858,14 +982,15 @@ class Fiche:
         a0 = math.radians(self.v(d.get('depart', 0), ou + '.depart'))
         pas = math.radians(self.v(d['pas'], ou + '.pas')) if 'pas' in d else TAU / n
         z = self.v(d.get('z', 0), ou + '.z')
+        dz = self.v(d.get('dz', 0), ou + '.dz')
         var = [self._transfo(v, f'{ou}.variantes[{i}]') for i, v in enumerate(d.get('variantes', []))] or [np.eye(4)]
         out = []
         for k in range(n):
             a = a0 + k * pas
             if d.get('tourner', True):
-                M = _rot('z', a) @ _tr(R, 0, z) @ var[k % len(var)]
+                M = _rot('z', a) @ _tr(R, 0, z + k * dz) @ var[k % len(var)]
             else:
-                M = _tr(R * math.cos(a), R * math.sin(a), z) @ var[k % len(var)]
+                M = _tr(R * math.cos(a), R * math.sin(a), z + k * dz) @ var[k % len(var)]
             out.append(self._compose(f, M))
         return {'type': 'fusion', 'formes': out, 'M': None}
 
@@ -950,12 +1075,50 @@ class Fiche:
 
     def _integration(self):
         d = self.data.get('integration', {}) or {}
-        self._cles(d, {'titre', 'titre_de', 'u', 'ao', 'lmin', 'tourne', 'enveloppe', 'longueur_eclate'}, 'integration')
+        self._cles(d, {'titre', 'titre_de', 'u', 'ao', 'lmin', 'tourne', 'enveloppe', 'longueur_eclate', 'mobiles', 'pivots',
+                       'absentes', 'meca'}, 'integration')
         self.integration = dict(d)
+        if 'tourne' in d and 'mobiles' in d:
+            self._err('integration', '« tourne » ou « mobiles », pas les deux (tourne = mobiles {"tourne": [...]})')
         if 'tourne' in d:
             for g in d['tourne']:
                 if g not in self._noms_groupes:
                     self._err('integration.tourne', f'groupe « {g} » inconnu')
+        mob = d.get('mobiles') or {}
+        if not isinstance(mob, dict):
+            self._err('integration.mobiles', '{nom dans l’atelier: [groupes de la fiche]} attendu')
+            mob = {}
+        for k, L in mob.items():
+            if not _NOM.match(k) or not isinstance(L, list) or not L:
+                self._err('integration.mobiles', f'« {k} » : nom simple et liste non vide de groupes')
+                continue
+            for g in L:
+                if g not in self._noms_groupes:
+                    self._err(f'integration.mobiles.{k}', f'groupe « {g} » inconnu')
+        piv = {}
+        for k, p in (d.get('pivots') or {}).items():
+            if k not in mob:
+                self._err('integration.pivots', f'« {k} » n’est pas un groupe mobile (integration.mobiles)')
+            elif not (isinstance(p, list) and len(p) == 3):
+                self._err('integration.pivots', f'« {k} » : [x, y, z] (mm, repère de l’organe)')
+            else:
+                piv[k] = [self.v(x, 'integration.pivots.' + k) for x in p]
+        self.integration['pivots'] = piv
+        for n in d.get('absentes') or []:
+            if n not in self.noms_objets:
+                self._err('integration.absentes', f'pièce « {n} » inconnue (pièce ou exemplaire)')
+        meca = {}
+        for k, x in (d.get('meca') or {}).items():
+            if k in ('N', 'sens', 'rn'):
+                self._err('integration.meca', f'« {k} » se déduit de la fiche (rapports, deformer.rn) : ne pas l’écrire ici')
+            elif not _NOM.match(k):
+                self._err('integration.meca', f'clé « {k} » invalide')
+            else:
+                try:
+                    meca[k] = [self.v(y, 'integration.meca.' + k) for y in x] if isinstance(x, list) else self.v(x, 'integration.meca.' + k)
+                except ErreurFiche as e:
+                    self.erreurs.append(str(e))
+        self.integration['meca'] = meca
         if 'enveloppe' in d:
             e = d['enveloppe']
             self._cles(e, {'r', 'z'}, 'integration.enveloppe', ('r', 'z'))
@@ -981,7 +1144,7 @@ class Fiche:
             if k in d:
                 a[k] = [self._reglage(x, 'apercu.' + k) for x in d[k]] if k == 'centre' else self._reglage(d[k], 'apercu.' + k)
         for n, x in (d.get('eclate_mm') or {}).items():
-            if n not in self.noms_pieces:
+            if n not in self.noms_objets:
                 self._err('apercu.eclate_mm', f'pièce « {n} » inconnue')
             a['eclate_mm'][n] = self._reglage(x, 'apercu.eclate_mm.' + n)
         for i, g in enumerate(d.get('gros_plans', []) or []):
@@ -1019,14 +1182,14 @@ class Fiche:
         for i, m in enumerate(d.get('mesures', []) or []):
             ou = f'controle.mesures[{i}]'
             self._cles(m, set(MES) | {'piece', 'tol'}, ou, ('piece',))
-            if m.get('piece') not in self.noms_pieces:
+            if m.get('piece') not in self.noms_objets:
                 self._err(ou, f'pièce « {m.get("piece")} » inconnue')
             for k, x in m.items():
                 if k in MES:
                     c['mesures'].append({'piece': m.get('piece'), 'mesure': k, 'attendu': self._reglage(x, f'{ou}.{k}'), 'expr': x,
                                          'tol': self._reglage(m.get('tol', c['tolerance']), ou + '.tol')})
         for i, p in enumerate(d.get('contacts_serres', []) or []):
-            if not (isinstance(p, list) and len(p) == 2 and all(x in self.noms_pieces for x in p)):
+            if not (isinstance(p, list) and len(p) == 2 and all(x in self.noms_objets for x in p)):
                 self._err(f'controle.contacts_serres[{i}]', 'paire de pièces connues attendue')
             else:
                 c['contacts_serres'].append(sorted(p))
@@ -1047,15 +1210,35 @@ class Fiche:
     def budget_de(self, nom):
         return self.budget_pieces.get(nom, self.budget_piece)
 
-    def eclate_mm(self):
-        """Décalage de chaque pièce le long de l'axe pour la vue éclatée des aperçus (mm)."""
-        u = float(self.integration.get('u', 10))
+    def objets(self):
+        """Pièces et exemplaires, tels qu'on les trouve dans le GLB : [{nom, groupe, matiere, base}] (base : pièce d'origine)."""
+        out = []
+        for p in self.pieces:
+            out.append({'nom': p['nom'], 'groupe': p['groupe'], 'matiere': p['matiere'], 'base': p['nom']})
+            out += [{'nom': e['nom'], 'groupe': e['groupe'], 'matiere': p['matiere'], 'base': p['nom']} for e in p.get('exemplaires', [])]
+        return out
+
+    def rn_pieces(self):
+        """{pièce: rayon de fibre neutre} des pièces déformées en anneau inextensible (deformer.rn) : MECA.<clé>.rn de meca.js."""
         out = {}
         for p in self.pieces:
-            if p['nom'] in self.apercu['eclate_mm']:
-                out[p['nom']] = self.apercu['eclate_mm'][p['nom']]
+            for op in p['ops']:
+                if op.get('op') == 'deformer' and 'rn' in op:
+                    out[p['nom']] = op['rn']
+        return out
+
+    def eclate_mm(self):
+        """Décalage de chaque pièce (et de ses exemplaires) le long de l'axe pour la vue éclatée des aperçus (mm)."""
+        u = float(self.integration.get('u', 10))
+        out = {}
+        for o in self.objets():
+            p = self.pieces[self.noms_pieces.index(o['base'])]
+            if o['nom'] in self.apercu['eclate_mm']:
+                out[o['nom']] = self.apercu['eclate_mm'][o['nom']]
+            elif o['base'] in self.apercu['eclate_mm']:
+                out[o['nom']] = self.apercu['eclate_mm'][o['base']]
             elif isinstance(p['eclate'], list):
-                out[p['nom']] = p['eclate'][0] * u * self.apercu['facteur_eclate']
+                out[o['nom']] = p['eclate'][0] * u * self.apercu['facteur_eclate']
         return out
 
     def resume_sources(self):
@@ -1069,6 +1252,55 @@ class Fiche:
             else:
                 n_ded += 1
         return n_src, n_ded, par
+
+
+def helice(r, pas, z0, z1, rs, n, k, a0=0.0):
+    """(V, F) d'un tube de rayon rs autour de l'hélice (r cos t, r sin t, z0 + pas·t/2π), de z0 à z1 ; n segments par tour, k
+    sur la section, bouts fermés par des éventails ; triangles seulement. Faces tournées vers l'extérieur (volume positif)."""
+    tours = (z1 - z0) / abs(pas)
+    m = max(2, int(math.ceil(tours * n)))
+    t = a0 + np.sign(pas) * np.linspace(0, tours * TAU, m + 1)
+    c, s = np.cos(t), np.sin(t)
+    C = np.c_[r * c, r * s, z0 + (t - a0) * pas / TAU]
+    T = np.c_[-r * s, r * c, np.full_like(t, pas / TAU)]
+    T /= np.linalg.norm(T, axis=1)[:, None]
+    N = np.c_[c, s, np.zeros_like(t)]
+    B = np.cross(T, N)
+    f = np.arange(k) * TAU / k
+    V = (C[:, None, :] + rs * (np.cos(f)[None, :, None] * N[:, None, :] + np.sin(f)[None, :, None] * B[:, None, :])).reshape(-1, 3)
+    # triangles (pas de quadrilatères gauches : le booléen et le contrôle des restes doivent voir la même surface)
+    F = [t for i in range(m) for j in range(k) for t in ((i * k + j, i * k + (j + 1) % k, (i + 1) * k + (j + 1) % k),
+                                                        (i * k + j, (i + 1) * k + (j + 1) % k, (i + 1) * k + j))]
+    a, b = len(V), len(V) + 1
+    V = np.r_[V, C[:1], C[-1:]]
+    F += [(a, (j + 1) % k, j) for j in range(k)] + [(b, m * k + j, m * k + (j + 1) % k) for j in range(k)]
+    # sens des faces : volume signé positif (la base N, B, T peut être indirecte selon le signe du pas)
+    P = V[np.array([q[:3] for q in F])]
+    vol = np.einsum('ij,ij->i', P[:, 0], np.cross(P[:, 1], P[:, 2])).sum()
+    if vol < 0:
+        F = [tuple(q[::-1]) for q in F]
+    return V, F
+
+
+def entourer(cercles, n=None, corde=CORDE):
+    """Enveloppe convexe de cercles [(x, y, r)] (courroie autour de ses poulies, carter de deux paliers) : contour direct."""
+    P = []
+    for x, y, r in cercles:
+        k = n or segments_auto(r, corde)
+        t = np.arange(k) * TAU / k
+        P.append(np.c_[x + r * np.cos(t), y + r * np.sin(t)])
+    P = np.unique(np.round(np.concatenate(P), 9), axis=0)
+    P = P[np.lexsort((P[:, 1], P[:, 0]))]
+
+    def demi(Q):
+        h = []
+        for p in Q:
+            while len(h) >= 2 and np.cross(h[-1] - h[-2], p - h[-2]) <= 0:
+                h.pop()
+            h.append(p)
+        return h
+    bas, haut = demi(P), demi(P[::-1])
+    return np.array(bas[:-1] + haut[:-1])
 
 
 def lire_json(chemin):
