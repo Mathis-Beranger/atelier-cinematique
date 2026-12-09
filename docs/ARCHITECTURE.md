@@ -94,6 +94,16 @@ Poly Haven, ambientCG, Gazebo Fuel  ──telechargement/──▶  ressources/ 
 src/ + glb_atelier/ + glb_decor/  ──construire.py──▶  atelier_autonome.html
 ```
 
+### Organes réels dans l'atelier
+
+- `outils/modeles/places_libres.json` (`mesurer_places.py`) : place libre autour de chaque axe, relevée par lancer de rayons
+  dans les carters ; résumé dans `docs/INTERIEURS.md` § 6.
+- `outils/modeles/organes_atelier.json` : registre des organes et des alias de taille (nœud partagé à échelle uniforme en
+  attendant un composant réel), écrit par `integrer_composant.py`, lu par `realiser_glb.py` et `faire_atelier_glb.py`.
+- `src/app/09_organes.js` : table `ORG` (clé de taille → famille `hd` / `servo` / `rv` / `vis`, modèle, rôles), **générée**
+  par `integrer_composant.py`, à ne pas modifier à la main. `axe(…, { red, mot, yr, ym, roll })` pose réducteur et moteur à
+  l'échelle 1 ; `meca.js` anime par famille (`mecaP`, `mecaKind`, rapports par axe `MECA_RAPPORT`).
+
 ### Composants depuis une fiche
 
 Procédure complète : `docs/MODELISER_UN_COMPOSANT.md`.

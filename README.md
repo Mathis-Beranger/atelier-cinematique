@@ -68,7 +68,9 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
   et la poussière des creux. Le réducteur harmonique est modélisé dans Blender, par script, aux cotes du catalogue Harmonic
   Drive (unité CSF-20-30-2UH) : denture au profil « S » et graisse du constructeur, flexspline animée en anneau
   inextensible, billes à la vitesse de cage. Les pièces des organes portent un état de surface tourné, rectifié ou brut de
-  fonderie, calculé à l'affichage.
+  fonderie, calculé à l'affichage. Les organes de l'écorché sont remplacés peu à peu par ceux des catalogues, à leur vraie
+  taille, aux places mesurées dans les carters (servomoteurs FANUC βiS, réducteurs Harmonic Drive CSF-20) ; le moteur de
+  l'axe 3 du 6 axes est dans le bras, avec sa courroie, comme sur le vrai robot (`docs/NOMENCLATURES.md`).
 - **Modéliser un composant d'après sa documentation.** Une fiche JSON (`outils/modeles/specs/`) cite pour chaque cote le
   document du fabricant, ou marque la valeur comme déduite avec sa justification. `outils/modeles/faire_composant.py` en tire
   le modèle Blender, le contrôle (cotes mesurées, pièces fermées, interférences, masse, budget de triangles), rend les aperçus
