@@ -40,7 +40,7 @@ lue au chargement.
 | `src/styles/` | la feuille de style, par chapitres (jetons de couleur, thème sombre, établi, pupitre, télécommande…) |
 | `src/postes/` | postes de travail, outils et pièces des ateliers, modélisés en code (`POSTES[id]`, `posteObj`) |
 | `src/decor/` | l'usine réelle : lecture du pack `DCR1`, éclairage par image, matières photographiées (`DECOR_LUM`) |
-| `src/inspecteur/` | « Ouvrir le robot » : vue éclatée, pelure, coupes, fiches de 462 pièces (`fiches.js`), mécanismes animés (`meca.js`), labo du servomoteur (`phys.js`, `phys3d.js`) et 18 autres labos de physique : 8 d'organes, puis courroie, rouleaux croisés, capteur de couple, pince, renvoi conique, répétabilité, dynamique du 2R, ellipses, frottement, dérive de la pseudo-inverse (`labos.js` + un `labo_N_nom.js` et son modèle 3D `labo_N_nom_3d.js` chacun) |
+| `src/inspecteur/` | « Ouvrir le robot » : vue éclatée, pelure, coupes, fiches de 462 pièces (`fiches.js`), mécanismes animés (`meca.js`), labo du servomoteur (`phys.js`, `phys3d.js`) et 18 autres labos de physique : 8 d'organes, puis courroie, rouleaux croisés, capteur de couple, pince, renvoi conique, répétabilité, dynamique du 2R, ellipses, frottement, dérive de la pseudo-inverse (`labos.js` + un `labo_N_nom.js` et son modèle 3D `labo_N_nom_3d.js` chacun ; gabarit commun : le modèle 3D et le schéma en vedette, leurs commandes et les essais en un clic dessous, trois courbes, les valeurs et le texte à droite) |
 | `src/vendor/` | three.js r128, OrbitControls, polices en base64 : tiers, jamais modifiés |
 
 ## Données embarquées

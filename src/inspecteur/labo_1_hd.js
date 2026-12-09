@@ -4,21 +4,26 @@
 // cliquet Trat ; voir docs/PHYSIQUE.md § 1.2). Modèle d'hystérésis de type Dahl ; erreur cinématique à 2 périodes par tour d'entrée, cf. Tuttle & Seering.
 const HD = { Zf: 60, Zc: 62, N: 30, K: [0.99, 1.28, 1.95], T1: 3.9, T2: 12, h: 1.5, Th: 1.5, Tn: 8.8, Tr: 16, Tm: 30, Trat: 100, w0: 0.7, eta: 0.8, T0: 0.03 };
 const hdTw = T => { const a = Math.abs(T), s = Math.sign(T), t1 = HD.T1 / HD.K[0], t2 = t1 + (HD.T2 - HD.T1) / HD.K[1]; return s * (a <= HD.T1 ? a / HD.K[0] : a <= HD.T2 ? t1 + (a - HD.T1) / HD.K[1] : t2 + (a - HD.T2) / HD.K[2]); };
+// Couleurs et proportions du schéma de face (rayon extérieur de la couronne = 1) : flexspline 137 × 121, came 106 × 90 pour une couronne de 160
+const HD_SCH = { ring: '#D5D9DE', dent: '#8B929B', zone: 'rgba(232,180,16,.45)', suivie: '#E8B410', fa: 137 / 160, fb: 121 / 160, ca: 106 / 160, cb: 90 / 160 };
 const hdEk = th => 0.5 * Math.sin(2 * th) + 0.12 * Math.sin(4 * th + 1);        // erreur cinématique, minutes d'angle
 physMake('hd', {
   org: 'hd', nav: 'Réducteur harmonique', t: 'Comment réduit un réducteur harmonique', s: 'Onde de déformation · 2 dents d’écart · raideur et hystérésis',
   btn: 'La flexspline qui s’ovalise et recule de 2 dents par tour, sa raideur de ressort, son hystérésis, le courant moteur qu’il faut',
-  keys: ['org_hd', 'hd_couronne', 'hd_flexspline', 'hd_came', 'hd_roulement_souple', 'hd_moyeu_entree'], slow: 100, slows: [1, 10, 100, 1000],
+  keys: ['org_hd', 'hd_couronne', 'hd_flexspline', 'hd_came', 'hd_roulement_souple', 'hd_moyeu_entree'], slow: 10, slows: [1, 10, 100],
   init: () => ({ n: 600, T: 8, alt: 'non', th: 0, td: 0, z: 0, Tc: 8, tr: [] }),
   sliders: [
     { k: 'n', t: 'Vitesse d’entrée <b>n</b>', min: -3000, max: 3000, step: 50, f: v => frInt(v) + ' tr/min' },
-    { k: 'T', t: 'Couple de charge <b>T</b>', min: -40, max: 40, step: 0.5, f: v => fr(v, 1) + ' N·m' },
+    { k: 'T', t: 'Couple de charge <b>T</b>', min: -40, max: 40, step: 0.5, f: v => fr(v, 1) + ' N·m',
+      zones: [[HD.Tn, 'ok'], [HD.Tr, 'x'], [Infinity, 'bad']], zn: S => S.alt === 'oui' ? 'couple alterné ± T' : '',
+      zleg: `<b style="--c:var(--ok)">nominal ${fr(HD.Tn, 1)}</b><b style="--c:var(--x)">crête répétée ${HD.Tr}</b><b style="--c:var(--bad)">au-delà</b>` },
   ],
   modes: [{ k: 'alt', t: 'Charge', o: [['non', 'Constante'], ['oui', 'Alternée (± T)']] }],
-  tog: [['noms', 'Noms'], ['dent', 'Dent suivie'], ['zone', 'Zones d’engrènement']],
   pre: [['À vide', { n: 600, T: 0, alt: 'non' }], ['Charge nominale', { n: 2000, T: 9, alt: 'non' }], ['Trace la boucle d’hystérésis', { n: 600, T: 14, alt: 'oui' }],
     ['Petits couples : le ressort mou', { n: 300, T: 3, alt: 'oui' }], ['À l’arrêt, il tient la charge', { n: 0, T: 9, alt: 'non' }], ['Surcharge', { n: 600, T: 24, alt: 'non' }]],
-  leg: [[LB.in, 'générateur d’onde (entrée, rapide)'], [LB.out, 'flexspline (sortie, lente)'], [LB.fix, 'couronne (fixe)'], [LB.f, 'dent suivie']],
+  leg: [['var(--x)', 'came · entrée rapide'], ['var(--q)', 'flexspline · sortie lente'], [HD_SCH.dent, 'couronne · fixe'], [HD_SCH.suivie, 'dent suivie']],
+  pills: S => [['var(--x)', frInt(S.n) + ' tr/min'], ['var(--q)', fr(-S.n / HD.N, 1) + ' tr/min']],
+  reset(S) { S.th = 0; S.tr = []; },
   step(S, dt, dr) {
     S.th += S.n * 2 * Math.PI / 60 * dt; S.td += dr;
     const Tn = S.alt === 'oui' ? S.T * Math.sin(2 * Math.PI * 0.35 * S.td) : S.Tc + (S.T - S.Tc) * Math.min(1, dr * 5), d = Tn - S.Tc;
@@ -30,62 +35,57 @@ physMake('hd', {
     const Tm = S.n === 0 ? Math.abs(S.Tc) / HD.N : drive ? Math.abs(S.Tc) / HD.N / HD.eta + f0 : Math.abs(Math.abs(S.Tc) * HD.eta / HD.N - f0);
     return { tw, wo, drive, Tm, I: Tm / PM_KT, eta: drive && Math.abs(S.Tc) > 0.2 ? Math.abs(S.Tc) / HD.N / Tm : null, ek: hdEk(S.th), fw: Math.abs(S.n) / 30 };
   },
+  // Schéma de face : couronne fixe (62 dents), flexspline (ellipse bleue, 60 dents) poussée par la came (ellipse orange) ; la dent suivie
+  // tourne à −θ/30 pendant que la came tourne à θ. Le compteur dessous rend le rapport visible : 1 tour de came, 1/30 de tour de dent, en sens inverse.
   scene(x, w, h, S, K, C) {
-    const Rs = Math.min(w * 0.46, h * 0.46), cx = w / 2, cy = h / 2 + 4, [st, ed, dk] = lbSteel(C), thw = S.th, thf = -S.th / HD.N + (K.tw + K.ek) * AMIN * 40;   // écart de sortie grossi 40 fois
-    const r0 = 0.752, ht = 0.024, w0 = 0.022, P = (r, a) => [cx + r * Rs * Math.cos(a), cy - r * Rs * Math.sin(a)];
-    const def = (r, phi) => P(r + w0 * Math.cos(2 * (phi - thw)), phi - w0 / (2 * r0) * Math.sin(2 * (phi - thw)));
-    // Couronne fixe : 62 dents intérieures
-    lbGear(x, cx, cy, 0.803 * Rs, 0.777 * Rs, HD.Zc, Math.PI / 2 - 0.34 * 2 * Math.PI / HD.Zc); x.moveTo(cx + Rs, cy); x.arc(cx, cy, Rs, 0, 2 * Math.PI);
-    x.fillStyle = st; x.fill('evenodd'); x.strokeStyle = ed; x.lineWidth = 1; x.stroke();
-    for (let k = 0; k < 8; k++) { const [bx, by] = P(0.91, k * Math.PI / 4 + 0.39); x.beginPath(); x.arc(bx, by, Rs * 0.022, 0, 2 * Math.PI); x.fillStyle = dk; x.fill(); }
-    // Zones d'engrènement : aux deux bouts du grand axe
-    if (S.show.zone) [0, Math.PI].forEach(o => { x.beginPath(); x.arc(cx, cy, 0.79 * Rs, -(thw + o) - 0.3, -(thw + o) + 0.3); x.strokeStyle = LB.f; x.globalAlpha = 0.5; x.lineWidth = Rs * 0.075; x.stroke(); x.globalAlpha = 1; });
-    // Flexspline : anneau mince déformé, 60 dents extérieures
-    const p = 2 * Math.PI / HD.Zf; x.beginPath();
-    for (let i = 0; i < HD.Zf; i++) [[0, 0], [0.2, ht], [0.5, ht], [0.7, 0]].forEach(([f, d], j) => { const q = def(r0 + d, thf + (i + f) * p + Math.PI / 2); i || j ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); });
-    x.closePath(); for (let i = 0; i <= 120; i++) { const q = def(r0 - 0.03, -i * Math.PI / 60); i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); }
-    x.fillStyle = LB.out; x.fill('evenodd');
-    if (S.show.dent) { x.beginPath(); [[0, 0], [0.2, ht], [0.5, ht], [0.7, 0]].forEach(([f, d], j) => { const q = def(r0 + d, thf + f * p + Math.PI / 2); j ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); }); x.closePath(); x.fillStyle = LB.f; x.fill(); x.strokeStyle = LB.f; x.lineWidth = 2; x.stroke();
-      const q = def(r0 - 0.015, thf + 0.35 * p + Math.PI / 2); x.beginPath(); x.arc(q[0], q[1], Rs * 0.012, 0, 2 * Math.PI); x.fill(); }
-    // Roulement souple : billes entre la came et la flexspline
-    for (let i = 0; i < 22; i++) { const a = thw * 0.46 + i * 2 * Math.PI / 22, q = def(0.682, a); x.beginPath(); x.arc(q[0], q[1], Rs * 0.036, 0, 2 * Math.PI); x.fillStyle = C.dark ? '#AEB5BD' : '#E3E6EA'; x.fill(); x.strokeStyle = dk; x.lineWidth = 1; x.stroke(); }
-    // Came elliptique (générateur d'onde) et son arbre
-    x.beginPath(); for (let i = 0; i <= 120; i++) { const q = def(0.642, i * Math.PI / 60); i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); } x.closePath(); x.fillStyle = LB.in; x.globalAlpha = 0.85; x.fill(); x.globalAlpha = 1;
-    { const [ax, ay] = P(0.6, thw), [bx, by] = P(-0.6, thw); x.strokeStyle = '#fff'; x.globalAlpha = 0.7; x.setLineDash([6, 6]); x.lineWidth = 1.5; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); x.setLineDash([]); x.globalAlpha = 1; }
-    x.beginPath(); x.arc(cx, cy, 0.17 * Rs, 0, 2 * Math.PI); x.fillStyle = C.dark ? '#AEB5BD' : '#CDD2D8'; x.fill(); x.strokeStyle = dk; x.stroke();
-    { const [ax, ay] = P(0.03, thw), [bx, by] = P(0.16, thw); x.strokeStyle = dk; x.lineWidth = 3; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); }
-    // Repère de la couronne (fixe) pour voir reculer la flexspline
-    { const [ax, ay] = P(0.83, Math.PI / 2), [bx, by] = P(0.97, Math.PI / 2); x.strokeStyle = C.ink; x.lineWidth = 2; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); }
-    // Sens de rotation : entrée (rapide) et sortie (lente, inverse) ; couple de charge
-    if (S.n) { const s = Math.sign(S.n); lbArc(x, cx, cy, 0.4 * Rs, 0.5, 0.5 + s * 1.5, '#fff', 3, 10); lbArc(x, cx, cy, 1.05 * Rs, 2.2, 2.2 - s * 0.3, LB.out, 3, 10); }
-    if (S.show.noms) {
-      physTxt(x, 'couronne fixe · 62 dents', cx, cy - 0.9 * Rs + (h < 420 ? 10 : 0), C.dark ? '#fff' : '#14171A', C, 12);
-      physTxt(x, 'entrée', cx, cy + 0.27 * Rs, '#fff', C, 12, 'center', 700);
-      physTxt(x, 'flexspline · 60 dents', cx, cy + 0.9 * Rs, C.dark ? '#fff' : '#14171A', C, 12);
-      physTxt(x, 'sortie ÷ 30', cx - 1.02 * Rs * Math.cos(0.9), cy - 1.1 * Rs * Math.sin(0.9) + 2, LB.out, C, 12, 'right', 700);
-    }
+    const R = Math.min(w * 0.42, (h - 70) * 0.45), cx = w / 2, cy = Math.max(R + 12, (h - 64) / 2), th = S.th, k = R / 160, dk = C.dark;
+    const ell = (a, b, rot) => { x.beginPath(); x.ellipse(cx, cy, a * R, b * R, -rot, 0, 2 * Math.PI); };
+    // Couronne fixe : anneau, dents en tirets, repère noir en haut
+    x.beginPath(); x.arc(cx, cy, R, 0, 2 * Math.PI); x.arc(cx, cy, 0.86 * R, 0, 2 * Math.PI, true); x.fillStyle = dk ? '#3F464F' : HD_SCH.ring; x.fill('evenodd');
+    x.strokeStyle = HD_SCH.dent; x.lineWidth = Math.max(1, 1.6 * k); x.beginPath();
+    for (let i = 0; i < HD.Zc; i++) { const a = i * 2 * Math.PI / HD.Zc; x.moveTo(cx + 0.875 * R * Math.cos(a), cy - 0.875 * R * Math.sin(a)); x.lineTo(cx + 0.935 * R * Math.cos(a), cy - 0.935 * R * Math.sin(a)); }
+    x.stroke();
+    x.strokeStyle = C.ink; x.lineWidth = Math.max(2, 3.5 * k); x.lineCap = 'round'; x.beginPath(); x.moveTo(cx, cy - 0.9 * R); x.lineTo(cx, cy - 1.09 * R); x.stroke(); x.lineCap = 'butt';
+    // Flexspline : ellipse qui tourne avec la came, zones d'engrènement aux deux bouts du grand axe
+    ell(HD_SCH.fa, HD_SCH.fb, th); x.fillStyle = dk ? 'rgba(90,150,255,.14)' : 'rgba(22,104,245,.08)'; x.fill(); x.strokeStyle = C.q; x.lineWidth = 8 * k; x.stroke();
+    [0, Math.PI].forEach(o => { x.beginPath(); x.arc(cx, cy, 0.86 * R, -(th + o) - 0.17, -(th + o) + 0.17); x.strokeStyle = HD_SCH.zone; x.lineWidth = 0.13 * R; x.lineCap = 'round'; x.stroke(); x.lineCap = 'butt'; });
+    // Came elliptique : grand axe en pointillés blancs, moyeu
+    ell(HD_SCH.ca, HD_SCH.cb, th); x.fillStyle = C.x; x.fill();
+    x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = Math.max(1.5, 2 * k); x.setLineDash([6 * k + 2, 6 * k + 2]); x.beginPath();
+    x.moveTo(cx + HD_SCH.ca * R * Math.cos(th), cy - HD_SCH.ca * R * Math.sin(th)); x.lineTo(cx - HD_SCH.ca * R * Math.cos(th), cy + HD_SCH.ca * R * Math.sin(th)); x.stroke(); x.setLineDash([]);
+    x.beginPath(); x.arc(cx, cy, 0.11 * R, 0, 2 * Math.PI); x.fillStyle = dk ? '#1E2226' : '#3A4047'; x.fill();
+    // Dent suivie : sur la flexspline, à l'angle −θ/30 (part du repère fixe), reliée au centre
+    const ph = Math.PI / 2 - th / HD.N, u = ph - th, rr = HD_SCH.fa * HD_SCH.fb / Math.hypot(HD_SCH.fb * Math.cos(u), HD_SCH.fa * Math.sin(u)) * R, px = cx + rr * Math.cos(ph), py = cy - rr * Math.sin(ph);
+    x.strokeStyle = HD_SCH.suivie; x.lineWidth = Math.max(1.5, 2 * k); x.setLineDash([3, 4]); x.beginPath(); x.moveTo(cx, cy); x.lineTo(px, py); x.stroke(); x.setLineDash([]);
+    x.beginPath(); x.arc(px, py, Math.max(5, 8 * k), 0, 2 * Math.PI); x.fillStyle = HD_SCH.suivie; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.stroke();
+    // Compteur
+    const tc = th / (2 * Math.PI), y0 = Math.min(h - 34, cy + R + 30);
+    const cpt = `came : ${fr(tc, 2)} tr · dent suivie : ${fr(-tc / HD.N, 2)} tr`; x.font = `700 15px ${C.font}`; const cw = x.measureText(cpt).width;
+    physTxt(x, cpt, cx, y0, C.ink, C, cw > w - 16 ? Math.max(10, 15 * (w - 16) / cw) : 15, 'center', 700);
+    physTxt(x, 'trait noir en haut : repère fixe de la couronne', cx, y0 + 20, C.mute, C, 12, 'center', 500);
   },
   graphs(S, K, C) {
     const w = S.n * 2 * Math.PI / 60, W = S.n ? clamp(1.25 * 60000 / Math.abs(S.n), 5, 2000) : 1000, phi = -S.th / HD.N + Math.PI / 2 + 0.35 * 2 * Math.PI / HD.Zf;
     return [
-      { t: 'Dent suivie : déplacement radial', u: 'mm', y: 1, x0: -W, x1: 0, xf: physTime('ms'), s: [{ c: LB.f, n: 'vers la couronne (+)', lw: 3, f: tau => HD.w0 * Math.cos(2 * (phi - S.th - w * tau / 1000)) }], lim: [HD.w0 * 0.75], limT: 'en prise avec la couronne' },
-      { t: 'Torsion de la sortie selon le couple', u: 'min d’angle', y: 32, x0: -40, x1: 40, xu: 'N·m', noCur: true, s: [{ c: C.mute, n: 'montée', thin: true, dot: false, f: T => hdTw(T) + HD.h }, { c: C.mute, n: 'descente', thin: true, dash: [4, 3], dot: false, f: T => hdTw(T) - HD.h },
-        { c: LB.out, n: 'parcours', lw: 3, pts: S.tr, dot: false }], marks: [{ x: S.Tc, y: K.tw, c: LB.out }] },
+      { t: 'Dent suivie : déplacement radial', u: 'mm', y: 1, x0: -W, x1: 0, xf: physTime('ms'), hr: [frInt(K.fw) + ' flexions par seconde', C.dark ? HD_SCH.suivie : '#A07C00'], s: [{ c: HD_SCH.suivie, lw: 3, f: tau => HD.w0 * Math.cos(2 * (phi - S.th - w * tau / 1000)) }], lim: [HD.w0 * 0.75], limT: 'en prise avec la couronne' },
+      { t: 'Torsion de la sortie selon le couple', u: 'min d’angle', y: 32, x0: -40, x1: 40, xu: 'N·m', noCur: true, zones: [[-40, -HD.Tn, 'rgba(229,72,77,.07)'], [HD.Tn, 40, 'rgba(229,72,77,.07)']], s: [{ c: C.mute, n: 'montée', thin: true, dot: false, f: T => hdTw(T) + HD.h }, { c: C.mute, n: 'descente', thin: true, dash: [4, 3], dot: false, f: T => hdTw(T) - HD.h },
+        { c: C.q, n: 'parcours', lw: 3, pts: S.tr, dot: false }], marks: [{ x: S.Tc, y: K.tw, c: C.q, vl: true }] },
       { t: 'Écart d’angle en sortie', u: 'min d’angle', y: [2, 4, 8, 16, 32].find(v => v > Math.abs(K.tw) + 0.7) || 32, x0: -W, x1: 0, xf: physTime('ms'), s: [{ c: LB.vio, n: 'erreur cinématique', thin: true, f: tau => hdEk(S.th + w * tau / 1000) }, { c: LB.out, n: 'torsion', thin: true, f: () => K.tw },
         { c: C.ink, n: 'total', lw: 3, f: tau => K.tw + hdEk(S.th + w * tau / 1000) }] },
     ];
   },
-  vals: (S, K) => [['Rapport', '30 · sens inversé'], ['Vitesse de sortie', fr(K.wo * 6, 1) + ' °/s'], ['Couple en sortie', fr(S.Tc, 1) + ' N·m', Math.abs(S.Tc) > HD.Tr], ['Couple du moteur', fr(K.Tm, 2) + ' N·m'],
-    ['Courant du moteur', fr(K.I, 1) + ' A crête'], ['Rendement', K.eta === null ? '—' : frInt(K.eta * 100) + ' %'], ['Torsion', fr(K.tw, 1) + ' min d’angle'], ['Soit, à 300 mm de l’axe', frInt(Math.abs(K.tw) * AMIN * 300000) + ' µm']],
-  notes: (S, K) => (Math.abs(S.Tc) > HD.Tr ? `<p class="pm-warn">Au-delà du couple de crête répété (${HD.Tr} N·m) : la flexspline fatigue vite. ${HD.Tm} N·m est la limite tolérée en collision ou en arrêt d’urgence, un nombre limité de fois. Vers ${HD.Trat} N·m, les dents sautent (« cliquet ») : le réducteur est à changer.</p>` : '')
+  vals: (S, K) => [['Rapport', '30 · sens inversé'], ['Vitesse de sortie', fr(K.wo * 6, 1) + ' °/s', 'q'], ['Couple en sortie', fr(S.Tc, 1) + ' N·m', Math.abs(S.Tc) > HD.Tr ? 'bad' : Math.abs(S.Tc) > HD.Tn ? 'x' : ''], ['Couple du moteur', fr(K.Tm, 2) + ' N·m'],
+    ['Rendement', K.eta === null ? '—' : frInt(K.eta * 100) + ' %'], ['Flexions de la flexspline', frInt(K.fw) + ' Hz'], ['Torsion', fr(K.tw, 1) + ' min d’angle'], ['Soit, à 300 mm de l’axe', frInt(Math.abs(K.tw) * AMIN * 300000) + ' µm']],
+  notes: (S, K) => (Math.abs(S.Tc) <= HD.Tn ? `<p class="pm-note">Sous le couple nominal du CSF-17 (${fr(HD.Tn, 1)} N·m).</p>` : Math.abs(S.Tc) <= HD.Tr ? `<p class="pm-xnote">Entre le nominal (${fr(HD.Tn, 1)} N·m) et la crête répétée (${HD.Tr} N·m) : admis pendant les accélérations, pas en continu.</p>` : '')
+    + (Math.abs(S.Tc) > HD.Tr ? `<p class="pm-warn">Au-delà du couple de crête répété (${HD.Tr} N·m) : la flexspline fatigue vite. ${HD.Tm} N·m est la limite tolérée en collision ou en arrêt d’urgence, un nombre limité de fois. Vers ${HD.Trat} N·m, les dents sautent (« cliquet ») : le réducteur est à changer.</p>` : '')
     + (!K.drive && S.n && Math.abs(S.Tc) > 0.5 ? '<p class="pm-note">Couple et vitesse de sortie de signes opposés : c’est la charge qui entraîne, le moteur retient. Le réducteur est réversible.</p>' : ''),
   text: {
     voir: () => `<p>Vue de face, comme si on regardait dans le réducteur depuis le moteur. Trois pièces seulement.</p>
       <ul><li><b>Orange</b> : le générateur d’onde, une came <b>elliptique</b> calée sur l’arbre du moteur. Le trait pointillé est son grand axe.</li>
       <li><b>Bleu</b> : la flexspline, un anneau d’acier mince à 60 dents. Les billes la poussent : elle prend la forme de la came et touche la couronne aux deux bouts du grand axe (zones jaunes). Sa déformation est grossie pour être visible : en vrai, moins d’un millimètre.</li>
       <li><b>Gris</b> : la couronne, rigide et fixe, 62 dents.</li></ul>
-      <p>Quand la came fait un tour, les deux zones d’engrènement font un tour aussi. Comme la flexspline a 2 dents de moins, elle se retrouve décalée de 2 dents : elle a tourné de 2/60 = 1/30 de tour, <b>dans l’autre sens</b>. Suis la dent jaune et le trait noir en haut.</p>
-      <p><b>Graphe du haut</b> : la dent jaune monte vers la couronne deux fois par tour d’entrée : c’est « l’onde » qui donne son nom au réducteur. <b>Graphe du milieu</b> : sous le couple, la sortie se tord comme un ressort ; choisis « Alternée » pour voir la boucle d’hystérésis se tracer. <b>Graphe du bas</b> : l’écart d’angle que voit le bras.</p>`,
+      <p>Quand la came fait un tour, les deux zones d’engrènement font un tour aussi. Comme la flexspline a 2 dents de moins, elle se retrouve décalée de 2 dents : elle a tourné de 2/60 = 1/30 de tour, <b>dans l’autre sens</b>. Suis le point jaune : pendant que la came fait un tour, il n’avance que de 1/30 de tour, dans l’autre sens. Le compteur sous le schéma le montre.</p>
+      <p><b>Graphe du haut</b> : la dent jaune monte vers la couronne deux fois par tour d’entrée : c’est « l’onde » qui donne son nom au réducteur. <b>Graphe du milieu</b> : sous le couple, la sortie se tord comme un ressort ; lance l’essai « Trace la boucle d’hystérésis » (ou la charge « Alternée ») pour voir la boucle se tracer ; la zone rosée est au-delà du couple nominal. <b>Graphe du bas</b> : l’écart d’angle que voit le bras.</p>`,
     lois: (S, K) => `<h4>Rapport</h4><p>N = Z<sub>f</sub> / (Z<sub>c</sub> − Z<sub>f</sub>) = 60 / (62 − 60) = <b>30</b>, sortie inversée. Pour un rapport 100, il faudrait 200 et 202 dents : c’est pour cela que les dents réelles sont minuscules.</p>
       <h4>Déformation</h4><p>Un point de la flexspline à l’angle φ se déplace de w = w₀ · cos 2(φ − θ) vers l’extérieur, θ étant l’angle de la came : deux bosses, donc deux cycles de flexion par tour d’entrée, soit <b>${frInt(K.fw)} Hz</b> à ${frInt(Math.abs(S.n))} tr/min. Cette fatigue fixe les couples à ne pas dépasser ; la durée de vie, elle, est celle du roulement souple : environ 7 000 h au couple nominal, et elle varie comme l’inverse du cube du couple moyen.</p>
       <h4>Raideur en trois pentes</h4><p>La torsion n’est pas proportionnelle au couple : le ressort est mou aux petits couples (peu de dents en prise), puis se raidit. Ici K₁ = ${fr(HD.K[0], 2)}, K₂ = ${fr(HD.K[1], 2)}, K₃ = ${fr(HD.K[2], 2)} N·m par minute d’angle, avec des cassures à ${fr(HD.T1, 1)} et ${HD.T2} N·m. À ${fr(S.Tc, 1)} N·m : <b>${fr(K.tw, 1)}′</b>.</p>

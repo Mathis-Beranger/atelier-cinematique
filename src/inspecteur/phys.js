@@ -47,6 +47,7 @@ function physCanvas(c) {
 function physTheme() {
   const s = getComputedStyle(document.documentElement), g = k => s.getPropertyValue(k).trim();
   return { ink: g('--ink') || '#14171A', mute: g('--mute') || '#6B7280', line: g('--line') || '#DDD', card: g('--card') || '#fff', bg: g('--bg') || '#F4F2EE', dark: theme === 'dark',
+    q: g('--q') || '#1668F5', x: g('--x') || '#F0641E', xi: g('--x-ink') || '#C2470A', bad: g('--bad') || '#E5484D', ok: g('--ok') || '#12A06A',
     font: getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif' };
 }
 function physArrow(x, x0, y0, x1, y1, col, lw = 2, hd = 7) {

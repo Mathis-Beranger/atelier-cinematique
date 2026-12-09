@@ -2,7 +2,7 @@
 // La flexspline est une cloche : jante dentée déformée par la came, paroi mince dont l'ovalisation s'éteint vers le fond, fond rigide = bride de sortie.
 // Ses sommets sont recalculés à chaque image (même loi que le schéma : rayon + w·cos 2(φ − θ), angle − w / 2r0 · sin 2(φ − θ)).
 PHYS_LABS.hd.m3 = {
-  R: 1.12, tgt: [0, 0, -0.12], view: '3d', cut: 'quart', zc: 0.13, cuts: [['quart', 'Quart enlevé'], ['mid', 'Coupé dans les dents'], ['non', 'Entier']],
+  R: 1.12, tgt: [0, 0, -0.12], view: '2', cut: 'quart', zc: 0.13, cuts: [['quart', 'Quart enlevé'], ['mid', 'Coupé dans les dents'], ['non', 'Entier']],
   dir: { quart: [2.3, 1.7, 3.0], mid: [0.5, 0.45, 3.8], non: [1.5, 1.1, 3.4] },
   build(G) {
     const sc = G.sc, w0 = 0.022, r0 = 0.752, ht = 0.024, zt = 0.26, zb = -0.62, pf = 2 * Math.PI / HD.Zf, steel = { metalness: 0.75, roughness: 0.34 };
