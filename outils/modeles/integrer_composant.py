@@ -11,7 +11,8 @@ Ce script :
   4. avec --chaine : realiser_glb.py <cle> (et <cle>_site), puis faire_atelier_glb.py pour les deux qualités.
 Sans argument de fiche (--js) : réécrit seulement src/app/09_organes.js depuis le registre.
 
-Les champs posés à la main dans le registre (appui, roll, L, eu, note) sont gardés d'une intégration à l'autre.
+Les champs posés à la main dans le registre (js : appui, roll, L, eu, note ; retires_plus : pièces laissées à l'inspecteur) sont gardés d'une
+intégration à l'autre.
 
 Usage :
   outils/.venv/Scripts/python.exe outils/modeles/integrer_composant.py outils/modeles/specs/<fiche>.json [--cle hd20] [--famille hd]
@@ -21,6 +22,7 @@ Usage :
 import json, os, shutil, subprocess, sys
 import numpy as np
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(os.path.dirname(ICI))
 sys.path.insert(0, ICI)
@@ -110,6 +112,8 @@ def entree(fiche, cle, famille, niveau, glb, ancien):
          'niveau': niveau}
     if I.get('absentes'):
         e['absentes'] = list(I['absentes'])
+    if ancien.get('retires_plus'):                                        # posé à la main : pièces que l'atelier laisse à l'inspecteur
+        e['retires_plus'] = list(ancien['retires_plus']); e['retires'] += e['retires_plus']
     if I.get('pivots'):
         e['pivots'] = {g: [round(float(x), 3) for x in v] for g, v in I['pivots'].items()}
     z, r = encombrement(glb, e.get('absentes', ()))
@@ -140,9 +144,12 @@ def entree(fiche, cle, famille, niveau, glb, ancien):
     l1 = sorted({p['fiche'] for p in P if p['carter'] and p['fiche']})
     if l1:
         js['l1'] = l1
-    for k in MANUELS:                                                     # posés à la main : gardés
-        if k in ancien.get('js', {}):
-            js[k] = ancien['js'][k]
+    if I.get('appui') is not None:
+        js['appui'] = float(I['appui'])                                   # face de montage donnée par la fiche
+    if 'n' not in ancien:                                                 # un alias (taille d'attente) ne transmet rien
+        for k in MANUELS:                                                 # posés à la main : gardés
+            if k in ancien.get('js', {}) and not (k == 'appui' and 'appui' in js):
+                js[k] = ancien['js'][k]
     e['js'] = js
     return e
 
@@ -187,12 +194,13 @@ def principal(a):
     famille = opt('--famille', R['organes'].get(cle, {}).get('famille') or (fiche.cle if fiche.cle in FAMILLES else None))
     if famille not in FAMILLES:
         raise SystemExit(f'famille inconnue pour « {cle} » : --famille {"|".join(FAMILLES)}')
-    ancien = R['organes'].get(cle) or R.get('alias', {}).pop(cle, {})          # un alias (taille d'attente) cède la place au composant
+    ancien = R['organes'].get(cle) or R.get('alias', {}).get(cle, {})          # un alias (taille d'attente) cède la place au composant
     glb = copier(fiche.nom) if '--sans-copie' not in a else os.path.join(PROCEDURAUX['autonome'], fiche.nom + '_entier.glb')
     e = entree(fiche, cle, famille, opt('--niveau', ancien.get('niveau', 'interieur')), glb, ancien)
     if '--appui' in a:
         e['js']['appui'] = float(opt('--appui'))
     R['organes'][cle] = e
+    R.get('alias', {}).pop(cle, None)
     ecrire_registre(R)
     print(f'registre : {cle} ({famille}) z {e["js"]["z"]}, r {e["js"]["r"]}, {len(e["js"].get("fi", {}))} pièces avec fiche')
     print(ecrire_js(R))

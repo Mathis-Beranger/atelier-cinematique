@@ -10,6 +10,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(os.path.dirname(ICI))
 sys.path.insert(0, ICI)
 from glbio import charger, accesseur
+import faire_atelier_glb as F
 
 GLB = os.path.join(RACINE, 'glb_atelier', 'atelier_modeles.glb')
 
@@ -122,9 +123,9 @@ class SiteGlb(unittest.TestCase):
         niv = {g: f['niveau'] for f in self.F if f['genre'] == 'glb' for g in f['groupes']}
         for g, n in niv.items():
             m, grp = g.split('/')
-            attendu = 'interieur' if m == 'vis' or grp.startswith('detail') else 'atelier'
+            attendu = 'interieur' if F.REG.get(m, {}).get('niveau') == 'interieur' or grp.startswith('detail') else 'atelier'
             self.assertEqual(n, attendu, g)
-        for m in ('servo/fixe', 'hd/fixe', 'rv/fixe', 'r6/seg0', 'scara/seg0', 'r3/seg0'):
+        for m in ('servo60f/fixe', 'hd/fixe', 'rv/fixe', 'r6/seg0', 'scara/seg0', 'r3/seg0'):
             self.assertEqual(niv[m], 'atelier', m)
 
     def test_cartes_a_part_et_au_niveau_de_leur_premier_lecteur(self):

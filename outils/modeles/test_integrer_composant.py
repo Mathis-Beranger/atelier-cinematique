@@ -21,15 +21,17 @@ class Registre(unittest.TestCase):
                              'src/app/09_organes.js ne suit pas le registre : outils/.venv/Scripts/python.exe outils/modeles/integrer_composant.py --js')
 
     def test_organes_types_inchanges(self):
-        # les quatre organes d'avant, tels que faire_atelier_glb.py les décrivait en dur (le GLB de l'atelier ne doit pas changer)
-        self.assertEqual(list(F.ORGANES)[:4], ['servo', 'hd', 'rv', 'vis'])
+        # réducteurs et vis d'avant tels que faire_atelier_glb.py les décrivait en dur ; le servomoteur générique est remplacé par les βiS
+        self.assertEqual(list(F.ORGANES)[:3], ['hd', 'rv', 'vis'])
         self.assertEqual(F.ORGANES['hd'], ('reducteur_harmonique_csf20_entier.glb', {'tourne': ('hd_generateur_onde',)}, (),
                                            ('billes', 'cage', 'oldham', 'circlip', 'rondelle', 'joint_torique', 'vis_'), {}))
-        self.assertEqual(F.ORGANES['servo'][4], {'bornier': ('bornier', 'connecteur')})
-        self.assertEqual(F.PIVOTS, {k: v for k, v in F.PIVOTS.items()} | {'vis': {'mot3': (92, -26, 0), 'mot4': (92, 26, 0)}})
+        self.assertEqual(F.PIVOTS['vis'], {'mot3': (92, -26, 0), 'mot4': (92, 26, 0)})
         self.assertEqual(F.ABSENTES['vis'], ('tige', 'gorge_helicoidale', 'cannelure', 'cannelure_2', 'cannelure_3'))
         self.assertEqual(F.QUALITES['autonome']['ao_organes']['hd'], (9, 12)); self.assertEqual(F.QUALITES['site']['ao_organes']['hd'], (9, 6))
-        self.assertEqual(F.niveau_site('vis', 'fixe'), 'interieur'); self.assertEqual(F.niveau_site('servo', 'fixe'), 'atelier')
+        self.assertEqual(F.niveau_site('vis', 'fixe'), 'interieur'); self.assertEqual(F.niveau_site('hd', 'fixe'), 'atelier')
+        # l'organe type « servo » (axes pas encore à leur taille, 2R, Delta) est un alias d'un moteur du GLB, vu dès la première image
+        n = self.R['alias']['servo']['n']
+        self.assertIn(n, F.ORGANES); self.assertEqual(F.niveau_site(n, 'fixe'), 'atelier')
 
     def test_entrees_completes(self):
         for k, e in self.R['organes'].items():
@@ -53,7 +55,10 @@ class Registre(unittest.TestCase):
                 self.assertIn(e['n'], self.R['organes'])
                 self.assertEqual(e['famille'], self.R['organes'][e['n']]['famille'])
                 self.assertNotIn(k, F.ORGANES)
-                js = e['js']; self.assertGreater(js['z'][1], js['z'][0])
+                js = e['js']
+                if 'cadre' in js:                                    # organe type : ramené aux cotes d'avant, étiré par axe()
+                    self.assertEqual(set(js['cadre']), {'r', 'z', 'dz'}); continue
+                self.assertGreater(js['z'][1], js['z'][0])
                 if e['famille'] == 'servo':
                     self.assertTrue(js['z'][0] < js['appui'] < js['z'][1])
 

@@ -192,18 +192,22 @@ la ligne mesurée depuis son origine (repère de l'axe dans l'atelier).
 
 | Robot, axe | Réducteur | Moteur | Placement | Place utilisée |
 |---|---|---|---|---|
-| LR Mate J1 | CSF-20-30-2UH (`hd20`, φ93 × 45,7) | générique □60 (`servo60`) | face de sortie à `t` = −8 (sous le plan de joint), moteur derrière | t de −8 à 140 sur 165 libres à r ≥ 46,5 |
-| LR Mate J2 | `hd20` | `servo60` | réducteur dans le moyeu du bras (t de −74 à −28), moteur dans la tourelle (jusqu'à t = 74) | 148 sur 190 libres à r ≥ 46,5 |
+| LR Mate J1 | CSF-20-30-2UH (`hd20`, φ93 × 45,7) | FANUC β0.5iS avec frein (`servo60f`, □60 × 116) | face de sortie à `t` = −8 (sous le plan de joint), moteur derrière | t de −8 à 154 sur 165 libres à r ≥ 46,5 |
+| LR Mate J2 | `hd20` | `servo60f` | réducteur dans le moyeu du bras (t de −88 à −42), moteur dans la tourelle (jusqu'à t = 74) | 162 sur 190 libres à r ≥ 46,5 |
 | LR Mate J3 | taille 14 d'attente (`hd14` : le 2UH à 0,7, φ65 × 32) | `servo40` dans le bras J2, 190 sous l'axe 3 | réducteur de t = −20 à 12 ; courroie crantée dans le plan y = −48, poulies de 20 dents (r 9,55), rapport 1 (déduit) | moteur de y = −57 à 28 sur la ligne J3_moteur (r ≥ 28,5 de −72 à 70) |
-| SR-3iA J1 | `hd20` | `servo60` | sortie au plan de joint, moteur vers le bas du socle | t de 0 à 148 sur 224 libres |
-| SR-3iA J2 | `hd20` | générique □40 (`servo40`) | sortie au plan de joint, moteur vers le haut | t de 0 à 114 sur 142 libres |
+| SR-3iA J1 | `hd20` | FANUC β0.4iS sans frein (`servo60`, □60 × 75) | sortie au plan de joint, moteur vers le bas du socle | t de 0 à 121 sur 224 libres |
+| SR-3iA J2 | `hd20` | □40 d'attente (`servo40`) | sortie au plan de joint, moteur vers le haut | t de 0 à 114 sur 142 libres |
 
 - **Déduit** : le réducteur de J2 du LR Mate est logé dans le moyeu du bras et non dans la tourelle : 45,7 + 102 mm ne tiennent
   pas entre le plan de joint et le couvercle de la tourelle (74 mm). La cavité est continue de part et d'autre (190 mm à r ≥ 46,5).
-- **Provisoire** : `servo60` et `servo40` sont le servomoteur générique de l'atelier ramené à la bride carrée de 60 ou de 40 par une
-  échelle **uniforme** (60 / 84 et 40 / 84 : 102 et 68 mm de long, connecteurs compris). Ils attendent les FANUC βiS de leurs fiches.
-  Ce sont des alias du registre `outils/modeles/organes_atelier.json` (nœud `servo` partagé : aucun octet de plus dans les GLB) ;
-  `integrer_composant.py --cle servo60` les remplacera.
+- **Moteurs réels** : FANUC β0.5iS avec frein et β0.4iS (fiches `servomoteur_fanuc_b05is_frein.json`, `…_b04is.json`, d'après
+  B-65302EN). Ils remplacent le servomoteur générique (121 000 triangles) dans les deux GLB : 87 500 triangles pour les deux. Leurs
+  fiches de câble engagées (`fiche_*`, jusqu'à 81 mm de l'axe, au-delà des carters) sont laissées à l'inspecteur (`retires_plus`) :
+  l'écorché montre les embases des connecteurs, le faisceau viendra s'y brancher.
+- **Provisoire** : `servo40` est le β0.5iS ramené à la bride de 40 par une échelle **uniforme** (2/3 : 77 mm de long) ; `servo`,
+  l'organe type des axes pas encore refaits (LR Mate J4 à J6, 2R, 3R, Delta), est le même β0.5iS remis aux cotes du servomoteur
+  générique d'avant (cadre) puis étiré par `axe()`. Ce sont des alias du registre `outils/modeles/organes_atelier.json` (nœud
+  partagé : aucun octet de plus) ; `integrer_composant.py --cle servo40` remplacera le premier.
 - `hd20` partage le nœud `hd` du GLB (le CSF-20-30-2UH de Blender) sans le cadre `ORG_CADRE` qui l'aplatissait. Les axes J3 à J6
   du LR Mate, le 3R, le 2R et le Delta gardent les organes types étirés en attendant les CSF-14, 11, 8, les βiS □40 et les FHA.
 

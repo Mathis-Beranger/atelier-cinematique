@@ -588,7 +588,7 @@ function ecorcheAnime(K, q) { K.spin.forEach(s => { if (s.maj) s.maj(q); else s.
 const ORG_CADRE = { hd: { r: 34 / 46.5, z: 44 / 45.5, dz: -6 + 15 * 44 / 45.5 } };
 function organ(K, M, key, parent, o) {
   const g = at(new THREE.Group(), ...o.pos), ech = new THREE.Group(), s = o.s || (ORG[key] || {}).s; Array.isArray(s) ? ech.scale.set(...s) : ech.scale.setScalar(s || 1); g.add(ech);
-  const c = ORG_CADRE[key], inner = c ? new THREE.Group() : ech, fam = orgFam(key);
+  const c = ORG_CADRE[key] || (ORG[key] || {}).cadre, inner = c ? new THREE.Group() : ech, fam = orgFam(key);      // cadre : organe type ramené à l'enveloppe d'avant
   if (c) { inner.scale.set(c.r, c.r, c.z); inner.position.z = c.dz; ech.add(inner); }
   g.quaternion.setFromUnitVectors(V3(0, 0, 1), V3(...o.dir)); if (o.roll) g.rotateZ(o.roll * DEG); parent.add(g);
   const i = o.eco ?? o.i, vif = K.live && !K.insp && i !== undefined;
@@ -728,7 +728,7 @@ function buildScara(M, K) {
     addFi(root, 'rehausse', at(decalV(72, 36, M.plate, plateUV('scara'), 0, -1), -62, -75.4, 130), at(decalV(30, 30, M.warn, null, 0, -1), 14, -75.4, 130));
   }
   P(0, root);
-  axe(K, M, 0, root, { pos: [0, 0, H - 12], dir: [0, 0, -1], rg: 46, lg: 20, rm: 36, lm: 84, rad: 95, bs: 54, red: 'hd20', mot: 'servo60' });
+  axe(K, M, 0, root, { pos: [0, 0, H - 12], dir: [0, 0, -1], rg: 46, lg: 20, rm: 36, lm: 84, rad: 95, bs: 54, red: 'hd20', mot: 'servo60' });     // β0.4iS sans frein
   K.joint(0, root, { pos: [0, 0, H + 60], axis: [0, 0, 1], d0: [1, 0, 0], r: 150, lab: [-70, -110, H + 90] });
   const j1 = at(new THREE.Group(), 0, 0, H); j1.userData.seg = 1; root.add(j1); P(1, j1);
   ringAt(K, M, 0, j1, 'z', 66, [0, 0, -8]);
@@ -871,11 +871,11 @@ function build6R(M, K) {
   const R = R6, root = new THREE.Group(), a = 0.45 * R.A3, b = 0.55 * R.A3, D1 = R.D1, A2 = R.A2; root.userData.seg = 0;
   const P = (k, g) => glbPiece(K, M, 'r6', 'seg' + k, g);
   P(0, root); ringAt(K, M, 0, root, 'z', 86, [0, 0, 168]);
-  axe(K, M, 0, root, { pos: [0, 0, 160], dir: [0, 0, -1], rg: 42, lg: 18, rm: 30, lm: 66, rad: 120, red: 'hd20', mot: 'servo60', yr: -8 });          // socle : 165 libres sous le plan de joint
+  axe(K, M, 0, root, { pos: [0, 0, 160], dir: [0, 0, -1], rg: 42, lg: 18, rm: 30, lm: 66, rad: 120, red: 'hd20', mot: 'servo60f', yr: -8 });          // socle : 165 libres sous le plan de joint
   K.joint(0, root, { pos: [0, 0, 24], axis: [0, 0, 1], d0: [1, 0, 0], r: 230, lab: [120, -120, 60] });
   const j1 = new THREE.Group(); j1.userData.seg = 1; root.add(j1); P(1, j1);
   ringAt(K, M, 1, j1, 'y', 60, [0, -118, D1]);
-  axe(K, M, 1, j1, { pos: [0, -40, D1], dir: [0, -1, 0], rg: 46, lg: 18, rm: 32, lm: 52, sgn: -1, rad: 100, red: 'hd20', mot: 'servo60', yr: -74 });   // réducteur dans le moyeu du bras, moteur dans la tourelle
+  axe(K, M, 1, j1, { pos: [0, -40, D1], dir: [0, -1, 0], rg: 46, lg: 18, rm: 32, lm: 52, sgn: -1, rad: 100, red: 'hd20', mot: 'servo60f', yr: -88 });   // réducteur dans le moyeu du bras, moteur dans la tourelle
   K.joint(1, j1, { pos: [0, -140, D1], axis: [0, 1, 0], d0: [0, 0, 1], r: 150, lab: [0, -170, D1 - 40] });
   const j2 = at(new THREE.Group(), 0, 0, D1); j2.userData.seg = 2; j1.add(j2); P(2, j2);
   ringAt(K, M, 2, j2, 'y', 48, [0, -76, A2]);

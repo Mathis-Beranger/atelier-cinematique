@@ -69,26 +69,6 @@
    ]
   },
   {
-   "chemin": "organes/servo_normales.webp",
-   "niveau": "atelier",
-   "genre": "image"
-  },
-  {
-   "chemin": "organes/servo_occlusion.webp",
-   "niveau": "atelier",
-   "genre": "image"
-  },
-  {
-   "chemin": "organes/servo.glb",
-   "niveau": "atelier",
-   "genre": "glb",
-   "groupes": [
-    "servo/tourne",
-    "servo/fixe",
-    "servo/bornier"
-   ]
-  },
-  {
    "chemin": "organes/hd_normales.webp",
    "niveau": "atelier",
    "genre": "image"
@@ -126,12 +106,22 @@
    ]
   },
   {
-   "chemin": "organes/servo_interieur.glb",
-   "niveau": "interieur",
+   "chemin": "organes/servo60f_normales.webp",
+   "niveau": "atelier",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/servo60f_occlusion.webp",
+   "niveau": "atelier",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/servo60f.glb",
+   "niveau": "atelier",
    "genre": "glb",
    "groupes": [
-    "servo/detail_tourne",
-    "servo/detail"
+    "servo60f/fixe",
+    "servo60f/tourne"
    ]
   },
   {
@@ -174,6 +164,34 @@
     "vis/detail",
     "vis/mot3",
     "vis/mot4"
+   ]
+  },
+  {
+   "chemin": "organes/servo60f_interieur.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "servo60f/detail"
+   ]
+  },
+  {
+   "chemin": "organes/servo60_normales.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/servo60_occlusion.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/servo60.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "servo60/fixe",
+    "servo60/detail",
+    "servo60/tourne"
    ]
   }
  ]
