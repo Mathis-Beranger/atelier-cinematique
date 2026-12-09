@@ -60,6 +60,16 @@ const INSP_SEGNAME = {
   delta: ['bâti et plateforme', 'bras 1', 'bras 2', 'bras 3'],
 };
 const INSP_RING = new THREE.MeshBasicMaterial({ visible: false });
+// Studio de l'inspecteur (inspStudio) : directions (unitaires), tailles (radians), luminances (linéaires) des sources des aperçus Cycles
+const INSP_STUDIO = {
+  ciel: [[-1, 0.26], [-0.35, 0.32], [-0.08, 0.2], [0.04, 0.11], [0.3, 0.42], [0.9, 0.75], [1, 0.75]],   // [sin(élévation), luminance] : sol éclairé, bande sombre de l'horizon, zénith
+  boite: [[-0.12, -0.62, 0.78], [0.62, 0.42], 7],
+  debouchage: [[0.9, -0.36, 0.25], [0.42, 0.7], 1.6],
+  contre: [[-0.52, 0.72, 0.46], [0.09, 0.85], 14],
+  reflecteur: [[0.55, -0.62, -0.56], [1.1, 0.4], 1],                         // carton blanc devant, en bas : faces tournées vers l'objectif
+};
+// Lampes directes et exposition propres à l'inspecteur (l'atelier garde les siennes, rendues autour de chaque image)
+const INSP_LUM = { hemi: 0.16, boite: 0.95, contre: 0.5, debouchage: 0.18, expo: 1.08, env: 1 };
 
 const INSP = { on: false, sub: new Map(), vars: new Map(), U: { cutP: { value: new THREE.Vector4(0, 0, 1, 1e7) } }, ex: 0, exTo: null, peel: 0, peelTo: null, cut: '', cutP: 0.5, cutFlip: false, hidden: new Set(), ghost: new Set(),
   sel: null, hov: null, labs: null, anim: false, t0: 0, open: new Set(['act']), foc: null, gopen: new Set(), jog: false,
@@ -187,9 +197,15 @@ function inspBuild(R) {
   INSP.box0 = inspBox(INSP.units); inspPose(1); INSP.box1 = inspBox(INSP.units); inspPose(INSP.ex);
   // Sol : ombre de contact douce sous le robot
   if (INSP.blob) INSP.scene.remove(INSP.blob);
-  const c = INSP.box0.getCenter(V3()), sz = INSP.box0.getSize(V3()), r = Math.max(sz.x, sz.y) * 0.75 + 120;
-  INSP.blob = at(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), T.blobMat), c.x, c.y, INSP.box0.min.z - 1); INSP.blob.scale.set(r * 2, r * 2, 1); INSP.blob.renderOrder = -1; INSP.scene.add(INSP.blob);
+  INSP.blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), T.blobMat); INSP.blob.renderOrder = -1; INSP.scene.add(INSP.blob); inspBlob(INSP.box0);
   inspMats(); inspTree(); inspFiche(); inspCount(); inspJogUi();
+}
+// Ombre de contact (tache douce, comme l'ombre d'une grande boîte à lumière) sous une boîte : le robot posé au sol, ou l'ensemble
+// ouvert, comme s'il était posé sur la table du studio
+function inspBlob(b) {
+  if (!INSP.blob) return;
+  const c = b.getCenter(V3()), sz = b.getSize(V3()), robot = b === INSP.box0, r = Math.max(sz.x, sz.y) * (robot ? 0.75 : 0.55) + (robot ? 120 : 0.1 * sz.z);
+  INSP.blob.position.set(c.x, c.y, b.min.z - (robot ? 1 : 0.02 * sz.z)); INSP.blob.scale.set(r * 2, r * 2, 1);
 }
 // Repère et taille d'une unité, dans le monde (pose et éclatement du moment)
 function inspBox(units, out = new THREE.Box3()) {
@@ -405,34 +421,39 @@ function inspDom() {
   }, true);
   window.addEventListener('resize', () => { if (INSP.on) inspResize(); });
   // Scène propre : lumière de studio et reflets de studio (inspStudio), échangés avec ceux de l'atelier à l'ouverture (inspEnv)
+  // Les reflets portent l'essentiel (ciel en dégradé, boîte à lumière) ; les lampes directes, dans l'axe des mêmes sources, ne font que
+  // poser un reflet net sur les métaux et un ombré franc sur les peintures. Plus de lumière d'ambiance uniforme : c'est elle qui aplatissait.
   const sc = INSP.scene = new THREE.Scene(); sc.environment = inspStudio() || T.scene.environment;
-  sc.add(new THREE.HemisphereLight(0xffffff, 0x8d8a84, 0.62));
-  const key = new THREE.DirectionalLight(0xfff6ea, 1.25); key.position.set(900, -1400, 2200); sc.add(key);
-  const rim = new THREE.DirectionalLight(0xdfe9ff, 0.55); rim.position.set(-1500, 1300, 900); sc.add(rim);
-  const fill = new THREE.DirectionalLight(0xffffff, 0.25); fill.position.set(-600, -1600, -300); sc.add(fill);
+  sc.add(new THREE.HemisphereLight(0xf4f6fa, 0x3a3936, INSP_LUM.hemi));
+  const lampe = (c, k, d) => { const l = new THREE.DirectionalLight(c, k); l.position.set(...d).multiplyScalar(2600); sc.add(l); return l; };
+  lampe(0xfff4e8, INSP_LUM.boite, INSP_STUDIO.boite[0]); lampe(0xeaf2ff, INSP_LUM.contre, INSP_STUDIO.contre[0]); lampe(0xf2f6ff, INSP_LUM.debouchage, INSP_STUDIO.debouchage[0]);
   INSP.camera = new THREE.PerspectiveCamera(30, 1, 5, 40000); INSP.camera.up.set(0, 0, 1);
   INSP.controls = new THREE.OrbitControls(INSP.camera, gl);
   Object.assign(INSP.controls, { enableDamping: true, dampingFactor: 0.09, screenSpacePanning: true, minDistance: 60, maxDistance: 9000, rotateSpeed: 0.8 });
   INSP.plane = new THREE.Plane(V3(0, 0, 1), 1e7); T.renderer.localClippingEnabled = true;
   INSP.ray = new THREE.Raycaster();
 }
-// Reflets de studio de photo produit (Z vers le haut) : murs sombres, car le métal ne se lit comme du métal que s'il reflète des zones
-// sombres à côté des sources ; sol clair et chaud comme le fond de l'inspecteur ; grandes boîtes à lumière devant (la vue 3/4 regarde
-// depuis +x, −y), bande de plafond, deux bandes de contre-jour derrière qui détourent les arêtes.
+// Reflets de studio (Z vers le haut), ceux des aperçus Cycles des organes (outils/modeles/blender/apercu.py : _monde, _lumiere) :
+// la luminance ne dépend que de la hauteur de la direction regardée, presque noire sous l'horizon (sol sombre), grise à l'horizon,
+// blanche au zénith ; le métal y prend un reflet clair en haut et sombre en bas, qui dessine chaque cylindre. S'y ajoutent les trois
+// sources des aperçus, placées pour la vue 3/4 (qui regarde depuis +x, −y) : grande boîte à lumière devant, en haut ; débouchage froid
+// à droite ; bande de contre-jour derrière, qui détoure les arêtes. Réglages : INSP_STUDIO et INSP_LUM, en tête du fichier.
 function inspStudio() {
   if (INSP.env || !T.renderer) return INSP.env;
   try {
-    const pm = new THREE.PMREMGenerator(T.renderer), es = new THREE.Scene(), bm = (k, c = [1, 1, 1]) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0] * k, c[1] * k, c[2] * k), side: THREE.DoubleSide });
-    es.add(new THREE.Mesh(new THREE.BoxGeometry(20, 20, 20), bm(0.13, [0.97, 0.98, 1])));
-    const plan = (w, h, x, y, z, k, c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), bm(k, c)); m.position.set(x, y, z); m.up.set(0, 0, 1); m.lookAt(0, 0, 0); es.add(m); };
-    plan(19.6, 19.6, 0, 0, -9.7, 0.5, [1, 0.96, 0.9]);         // sol
-    plan(6, 4.5, -2, -7.6, 6.2, 6, [1, 0.97, 0.93]);           // boîte principale : devant, à gauche, haute
-    plan(4, 5, 8, -3.5, 3, 1.5, [0.93, 0.97, 1]);              // remplissage : à droite, froid
-    plan(11, 2.2, 0, 1, 9.6, 3.2);                             // bande de plafond
-    plan(1.2, 7, -7, 6.5, 2.5, 5, [0.92, 0.96, 1]);            // contre-jour
-    plan(1.2, 7, 6.5, 7, 2.5, 5, [0.92, 0.96, 1]);
-    plan(5, 2, 1, -9.5, -3, 0.9);                              // réflecteur bas, devant : éclaire le dessous des pièces
-    INSP.env = pm.fromScene(es, 0.02).texture; pm.dispose();
+    const pm = new THREE.PMREMGenerator(T.renderer), es = new THREE.Scene(), S = INSP_STUDIO;
+    const ciel = new THREE.SphereGeometry(10, 96, 48); ciel.rotateX(Math.PI / 2);                     // pôles sur z
+    const P = ciel.attributes.position.array, C = new Float32Array(P.length);
+    for (let i = 0; i < P.length; i += 3) {
+      const h = P[i + 2] / 10, k = S.ciel.findIndex(c => c[0] >= h), [h1, l1] = S.ciel[Math.max(k, 1)], [h0, l0] = S.ciel[Math.max(k, 1) - 1];
+      const l = l0 + (l1 - l0) * clamp((h - h0) / (h1 - h0), 0, 1); C[i] = l * 0.97; C[i + 1] = l * 0.985; C[i + 2] = l;     // à peine froid, comme le monde des aperçus
+    }
+    ciel.setAttribute('color', new THREE.BufferAttribute(C, 3));
+    es.add(new THREE.Mesh(ciel, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+    const plan = ([d, [w, h], k], c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w * 9, h * 9), new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0] * k, c[1] * k, c[2] * k), side: THREE.DoubleSide }));
+      m.position.set(...d).multiplyScalar(9); m.up.set(0, 0, 1); m.lookAt(0, 0, 0); es.add(m); };
+    plan(S.boite, [1, 0.97, 0.94]); plan(S.debouchage, [0.92, 0.96, 1]); plan(S.contre, [1, 1, 1]); plan(S.reflecteur, [1, 0.98, 0.95]);
+    INSP.env = pm.fromScene(es, 0.015).texture; pm.dispose(); ciel.dispose();
   } catch (e) { INSP.env = null; }
   return INSP.env;
 }
@@ -445,8 +466,8 @@ function inspEnv(on) {
     INSP.envWas = new Map();
     const mats = new Set([...GLB.mats, ...GLB.mats.map(m => GLB.dim.get(m)), ...Object.values(T.M || {}), ...Object.values(T.MD || {})]);
     INSP.vars.forEach(V => Object.values(V).forEach(m => mats.add(m)));
-    mats.forEach(m => { if (m && m.envMap && m.envMap !== e) { INSP.envWas.set(m, m.envMap); m.envMap = e; } });
-  } else if (INSP.envWas) { INSP.envWas.forEach((w, m) => { m.envMap = w; }); INSP.envWas = null; }
+    mats.forEach(m => { if (m && m.envMap && m.envMap !== e) { INSP.envWas.set(m, [m.envMap, m.envMapIntensity]); m.envMap = e; m.envMapIntensity = (m.userData.envK ?? m.envMapIntensity) * INSP_LUM.env; } });
+  } else if (INSP.envWas) { INSP.envWas.forEach(([w, k], m) => { m.envMap = w; m.envMapIntensity = k; }); INSP.envWas = null; }
 }
 function inspRobotsSync() { $('inspRobots').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.r === INSP.R.id)); $('inspName').textContent = INSP_NAME[INSP.R.id] || INSP.R.name; }
 function inspCount() { const n = INSP.units.length, nc = new Set(INSP.units.map(u => u.key)).size; $('inspCount').textContent = `${n} pièces, ${nc} sortes`; }
@@ -833,12 +854,12 @@ function inspFocus(org) {
     if (O && (org.key === 'hd' || org.key === 'rv')) { const p = iso.clone().addScaledVector(O.z, -iso.dot(O.z)).normalize(); dir.copy(p).multiplyScalar(0.85).addScaledVector(O.z, -1).normalize(); }
     else if (O) dir.addScaledVector(O.z, -0.8 * iso.dot(O.z)).normalize();
     INSP.foc = { org, units, set, subs: [...G, rest].filter(s => s.units.length), dir };
-    inspPose(0); INSP.foc.b0 = inspBox(units); inspPose(1); INSP.foc.b1 = inspBox(units);
+    inspPose(0); INSP.foc.b0 = inspBox(units); inspPose(1); INSP.foc.b1 = inspBox(units); inspBlob(INSP.foc.b0);
     inspSetEx(0); INSP.cut = ''; inspCutUi(); inspCutSync();
     INSP.peelTo = { from: INSP.peel, to: INSP_FOC_PEEL, t0: now, dur: 700 };
   } else {
     const B = INSP.focBack || { ex: 0, peel: 0.5, cut: '', cutP: 0.5, cutFlip: false };
-    INSP.foc = null; INSP.sel = null; INSP.exE.forEach(e => { e.foc = false; });
+    INSP.foc = null; INSP.sel = null; INSP.exE.forEach(e => { e.foc = false; }); inspBlob(INSP.box0);
     inspDrive(INSP.qc); inspSetEx(B.ex);
     Object.assign(INSP, { cut: B.cut, cutP: B.cutP, cutFlip: B.cutFlip }); $('inspCutP').value = Math.round(B.cutP * 100); inspCutUi(); inspCutSync();
     INSP.peelTo = { from: INSP.peel, to: B.peel, t0: now, dur: 700 };
@@ -910,6 +931,8 @@ function inspFrame(now) {
     if (u) { const n = inspUnitName(u); tip.innerHTML = `<b>${n.t}</b>${n.ctx ? `<span>${n.ctx}</span>` : ''}`; tip.hidden = false; tip.style.transform = `translate(${INSP.ptr.x + 16}px,${INSP.ptr.y + 14}px)`; $('inspGl').style.cursor = 'pointer'; }
     else { tip.hidden = true; $('inspGl').style.cursor = ''; }
   } else if (!INSP.ptr && INSP.hov) { INSP.hov = null; $('inspTip').hidden = true; inspMats(); }
+  const expo = T.renderer.toneMappingExposure; T.renderer.toneMappingExposure = INSP_LUM.expo;
   T.renderer.render(INSP.scene, INSP.camera);
+  T.renderer.toneMappingExposure = expo;
   inspLabelsPlace();
 }
