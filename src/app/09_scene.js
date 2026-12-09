@@ -299,6 +299,9 @@ const GRAIN = {
 // Organes : table ORG (src/app/09_organes.js, écrite par outils/modeles/integrer_composant.py) ; servo, hd, rv, vis : les organes types d'avant, étirés
 // par axe() ; les autres clés sont des tailles réelles, posées à l'échelle 1. La famille choisit l'animation, les fiches, l'éclaté et les sous-ensembles.
 const orgFam = k => (ORG[k] || {}).f || k, orgNoeud = k => (ORG[k] || {}).n || k;     // famille ; nœud du GLB (un alias de taille partage celui d'un organe)
+// Organes du site seul (registre : « qualites »: ["site"]) : le fichier autonome n'a pas leur modèle et prend leur repli, un alias de taille (nœud d'un
+// organe qu'il embarque, à l'échelle uniforme s ; cotes z, r, appui, L, eu du nœud mises à l'échelle) ; fiches, éclaté et animation : ceux du nœud.
+if (DONNEES.livraison !== 'site') Object.keys(ORG).forEach(k => { const r = ORG[k].repli; if (r) ORG[k] = Object.assign({}, ORG[r.n], r, { f: ORG[k].f }); });
 const ORG_GRAIN = { acier: 'tourne', acier_sombre: 'tourne', alu: 'tourne', acier_rectifie: 'rectifie', fonte: 'fonte', alu_brut: 'brut' }, ORG_NOEUDS = new Set(['servo', 'hd', 'rv', 'vis']);   // familles
 function grainer(m, type) {
   if (T.renderer && !T.renderer.capabilities.isWebGL2) return;                // dérivées d'écran : WebGL 2
@@ -609,16 +612,19 @@ const ecorcheSeul = (K, i, parent) => { const h = new THREE.Group(); h.visible =
 // du moteur (les organes sont mis à ces cotes, qui logent dans le carter ; le bornier du moteur est retiré, il en sortirait).
 // Tailles réelles (o.red, o.mot : clés de ORG, échelle 1) : le réducteur a sa face de sortie (fin de ORG[red].z) au plan de joint, décalée de o.yr
 // le long de dir ; le moteur a sa face de montage (ORG[mot].appui) à o.ym (par défaut : contre le dos du réducteur) ; o.roll tourne le moteur sur son axe
-// (degrés : connecteurs vers l'intérieur du carter).
+// (degrés : connecteurs vers l'intérieur du carter). o.ym seul : le réducteur est posé contre la bride, devant le moteur.
 function axe(K, M, i, parent, o) {
   const g = at(new THREE.Group(), ...o.pos); g.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(...o.dir)); parent.add(g);
   K.badge(i, g, [0, o.lg + o.lm * 0.5, 0], o.rad ?? Math.hypot(o.rm, o.lm * 0.5) + 6, o.bs);
   if (!K.live) return g;
   const k = 8 * (o.sgn ?? 1);
   if (o.red || o.mot) {
-    const h = ecorcheSeul(K, i, g), R = o.red && ORG[o.red], yr = o.yr ?? 0, dos = R ? yr + R.z[1] - R.z[0] : yr;
+    const h = ecorcheSeul(K, i, g), R = o.red && ORG[o.red], yr = o.yr ?? (R && o.ym !== undefined ? o.ym - R.z[1] + R.z[0] : 0), dos = R ? yr + R.z[1] - R.z[0] : yr;
     if (R) organ(K, M, o.red, h, { pos: [0, yr + R.z[1], 0], dir: [0, -1, 0], i, k: -k });
-    if (o.mot) { const Mo = ORG[o.mot]; organ(K, M, o.mot, h, { pos: [0, (o.ym ?? dos) - Mo.appui, 0], dir: [0, 1, 0], i, k, bornier: o.bornier, roll: o.roll }); }
+    if (o.mot) {
+      const Mo = ORG[o.mot], mo = organ(K, M, o.mot, h, { pos: [0, (o.ym ?? dos) - Mo.appui, 0], dir: [0, 1, 0], i, k, bornier: o.bornier, roll: o.roll });
+      if (o.train && mo.userData.orgInst) mo.userData.orgInst.train = true;       // moteur hors de l'axe du réducteur (renvoi) : meca.js ne l'accouple pas
+    }
     return g;
   }
   const h = ecorcheSeul(K, i, g), sh = (o.rg - 3) / 34, ah = o.lg / 44, sr = (o.rm - 3) / 42, am = o.lm / 144;
@@ -821,8 +827,17 @@ function faisceau6R(M, P, m, G) {
 }
 // Poignet commun : moteur de l'axe 6, courroie crantée, arbre, renvoi conique. train(q) : angles du train (ecoPoignet), rendu par courroie6.
 // Renvoi conique : pignon de l'arbre 6, roue libre sur l'axe 5, pignon de sortie dans l'axe de la bride ; sommets des trois cônes au centre W du poignet.
+// Moteurs J5 et J6 côte à côte dans l'avant-bras ([FANUC-LR] fig. 3.1 (a)) : FANUC β0.3iS avec frein (□40 × 109), axes à y = ∓22, brides à x = 82
+// (place mesurée : r ≥ 46,5 de x = −40 à 85, coins à 46,5). Schéma du poignet déduit (non publié) : le moteur J5 attaque par un arbre et un renvoi
+// conique 1:1 (16 dents, sommets des cônes sur l'axe 5) la roue posée sur l'axe 5, qui entraîne le générateur d'onde du CSF-8 de l'axe 5, côté −y du
+// poignet (sortie à y = −44 ; posé par build6R).
 function poignet6R(K, M, b, J4, J5, courroie) {
-  const servo = organ(K, M, 'servo', J4, { s: [0.27, 0.27, 0.22], pos: [92, 28, 0], dir: [-1, 0, 0], i: 5, bornier: false });
+  const servo = organ(K, M, 'servo40f', J4, { pos: [82, 22, 0], dir: [-1, 0, 0], i: 5 });
+  const k5 = K.insp ? mecaP('hd8').N : ecoRapport(DYN.r6.vmax[4]);        // au rythme du générateur d'onde de l'axe 5
+  J4.add(fi(at(cyl('x', 4, 48, M.metal, { f: 0.8 }), 131, -22, 0), 'arbre_j5'));
+  const p5 = new THREE.Mesh(geo('j5-conique', () => inspGearG(10, 5.6, 4.4, 16, 1.1)), M.metal), r5 = new THREE.Mesh(geo('j5-conique', () => inspGearG(10, 5.6, 4.4, 16, 1.1)), M.metal);
+  p5.rotation.order = 'ZYX'; p5.rotation.z = -Math.PI / 2; p5.position.set(b - 8, -22, 0); r5.position.set(b, -14, 0); J4.add(fi(p5, 'renvoi_conique'), fi(r5, 'renvoi_conique'));
+  K.spin.push({ nom: 'conique5.pignon', o: p5, axe: 'y', f: q => k5 * q[4] * DEG }, { nom: 'conique5.roue', o: r5, axe: 'y', f: q => -k5 * q[4] * DEG });
   const train = courroie6(K, M, J4, courroie);
   J4.add(fi(at(cyl('x', 4, 44, M.metal, { f: 0.8 }), 120, 0, 0), 'arbre_j6'));
   const cone = (nom, k, ra, rb, h, n, x, y, g, couche) => { const c = new THREE.Mesh(geo(k, () => inspGearG(ra, rb, h, n, 1.3)), M.metal); if (couche) { c.rotation.order = 'ZYX'; c.rotation.z = -Math.PI / 2; } c.position.set(x, y, 0); g.add(fi(c, 'renvoi_conique'));
@@ -832,10 +847,10 @@ function poignet6R(K, M, b, J4, J5, courroie) {
 }
 // Axe 3 du LR Mate : le moteur est dans le bras J2, à 190 mm sous l'axe 3 ([FANUC-LR] fig. 3.1 (a) ; place mesurée : ligne J3_moteur de
 // places_libres.json, r ≥ 28,5 de y = −72 à 70), et entraîne l'entrée du réducteur par une courroie crantée. Déduit (non publié) : poulies de 20 dents
-// au pas de 3 mm (rapport 1), plan de la courroie à y = −48, juste derrière l'entrée du réducteur. Moteur : servo40 (□40) en attendant le βiS.
+// au pas de 3 mm (rapport 1), plan de la courroie à y = −48, juste derrière l'entrée du réducteur. Moteur : FANUC β0.3iS avec frein (□40 × 109, déduit).
 function courroieJ3(K, M, j2, A2) {
-  const h = ecorcheSeul(K, 2, j2), yb = -48, zm = A2 - 190, r = 9.55, n = 20, Mo = ORG.servo40;
-  organ(K, M, 'servo40', h, { pos: [0, yb + 8 - Mo.appui, zm], dir: [0, 1, 0], i: 2, k: -8 });
+  const h = ecorcheSeul(K, 2, j2), yb = -48, zm = A2 - 190, r = 9.55, n = 20, Mo = ORG.servo40f;
+  organ(K, M, 'servo40f', h, { pos: [0, yb + 8 - Mo.appui, zm], dir: [0, 1, 0], i: 2, k: -8 });
   const k = K.insp ? 8 : ecoRapport(DYN.r6.vmax[2]), angle = q => -k * q[2] * DEG;            // poulies et courroie au rythme de l'entrée
   [zm, A2].forEach((z, j) => {
     const m = new THREE.Mesh(geo('j3-poulie', () => inspGearG(r, r, 10, n, 1.2).rotateX(Math.PI / 2)), M.alu);        // axe de la poulie : y
@@ -883,17 +898,17 @@ function build6R(M, K) {
   if (K.live) courroieJ3(K, M, j2, A2);
   K.joint(2, j2, { pos: [0, -100, A2], axis: [0, 1, 0], d0: [1, 0, 0], r: 125, lab: [-60, -130, A2 + 60] });
   const j3 = at(new THREE.Group(), 0, 0, A2); j3.userData.seg = 3; j2.add(j3); P(3, j3);
-  axe(K, M, 3, j3, { pos: [-14, 0, 35], dir: [-1, 0, 0], rg: 26, lg: 12, rm: 22, lm: 40, sgn: -1, rad: 70 });
+  axe(K, M, 3, j3, { pos: [-14, 0, 35], dir: [-1, 0, 0], rg: 26, lg: 12, rm: 22, lm: 40, sgn: -1, rad: 70, red: 'hd11', mot: 'servo40f', ym: -70 });   // CSF-11 devant la bride
   K.joint(3, j3, { pos: [a, 0, 0], axis: [1, 0, 0], d0: [0, 0, 1], r: 92, lab: [a, 0, 110] });
   const j4 = at(new THREE.Group(), a, 0, 0); j4.userData.seg = 4; j3.add(j4); P(4, j4);
   ringAt(K, M, 3, j4, 'x', 52, [-44, 0, 0]);
-  axe(K, M, 4, j4, { pos: [20, 0, 0], dir: [1, 0, 0], rg: 22, lg: 10, rm: 18, lm: 40, rad: 70, bs: 36 });
+  axe(K, M, 4, j4, { pos: [82, -22, 0], dir: [-1, 0, 0], rg: 22, lg: 10, rm: 18, lm: 40, rad: 70, bs: 36, mot: 'servo40f', ym: 0, train: true });   // renvoi : poignet6R
+  if (K.live) organ(K, M, 'hd8', ecorcheSeul(K, 4, j4), { pos: [b, -44 + ORG.hd8.z[1], 0], dir: [0, -1, 0], i: 4, k: -8 });     // CSF-8 sur l'axe 5, côté −y
   K.joint(4, j4, { pos: [b, -72, 0], axis: [0, 1, 0], d0: [1, 0, 0], r: 100, lab: [b, -105, -70] });
   // Poignet : son centre W est l'origine de j5. L'axe 6 fait tourner la bride.
   const j5 = at(new THREE.Group(), b, 0, 0); j5.userData.seg = 5; j4.add(j5); P(5, j5);
   ringAt(K, M, 4, j5, 'y', 34, [0, -38, 0]);
-  const m6 = at(new THREE.Group(), 2, 0, 0); m6.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(1, 0, 0)); j5.add(m6);
-  if (K.live) organ(K, M, 'hd', ecorcheSeul(K, 5, m6), { s: [0.5, 0.5, 0.26], pos: [0, 30, 0], dir: [0, 1, 0], i: 5, k: -8 }); K.badge(5, j5, [26, 0, 0], 46, 36); K.wristMark(j5);
+  if (K.live) organ(K, M, 'hd8', ecorcheSeul(K, 5, j5), { pos: [42 - ORG.hd8.z[1], 0, 0], dir: [1, 0, 0], i: 5, k: -8 });     // CSF-8, sortie vers la bride K.badge(5, j5, [26, 0, 0], 46, 36); K.wristMark(j5);
   const j6 = new THREE.Group(); j6.userData.seg = 6; j5.add(j6); P(6, j6);
   // Plateau adaptateur sur la bride, puis pince à deux doigts : le point piloté est entre les bouts des doigts
   j6.add(at(cyl('x', 22, 4, K.ring(5, M), { c: 1, f: 1 }), 44, 0, 0), fi(at(cyl('x', 30, 4.5, M.alu, { f: 1.2 }), 48.5, 0, 0), 'plateau_adaptateur'));

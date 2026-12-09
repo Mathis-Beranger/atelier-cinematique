@@ -211,6 +211,31 @@ la ligne mesurée depuis son origine (repère de l'axe dans l'atelier).
 - `hd20` partage le nœud `hd` du GLB (le CSF-20-30-2UH de Blender) sans le cadre `ORG_CADRE` qui l'aplatissait. Les axes J3 à J6
   du LR Mate, le 3R, le 2R et le Delta gardent les organes types étirés en attendant les CSF-14, 11, 8, les βiS □40 et les FHA.
 
+### Deuxième lot : βiS □40, CSF-14 / 11 / 8, poignet du LR Mate (2026-12-09)
+
+Moteurs FANUC β0.2iS et β0.3iS avec frein (fiches `servomoteur_fanuc_b02is.json`, `…_b03is_frein.json`, d'après B-65302EN), jeux de
+composants Harmonic Drive CSF-14-50, CSF-11-50 et CSF-8-50 (`reducteur_harmonique_csf<taille>_50.json`, d'après le catalogue CSF).
+Ce sont des **organes du site seul** (registre : `"qualites": ["site"]`) : chacun coûterait ≈ 2 Mo au GLB du fichier autonome, plafonné
+à 24,5 Mo ; le fichier autonome montre à leur place un alias de taille (β0.4iS ou β0.5iS avec frein × 2/3, CSF-20-30-2UH × 0,55, 0,43,
+0,32 : le diamètre hors tout du composant), aux mêmes faces de montage.
+
+| Robot, axe | Réducteur | Moteur | Placement | Place utilisée |
+|---|---|---|---|---|
+| LR Mate J3 | CSF-14-50 (`hd14`, φ50 × 28,5) | β0.3iS avec frein (`servo40f`, □40 × 109) dans le bras J2 | inchangé (courroie 1:1) | moteur de y = −40 à 69 sur la ligne J3_moteur (r ≥ 30 de t = −69 à 55) |
+| LR Mate J4 | CSF-11-50 (`hd11`, φ40 × 25,8) | `servo40f` | sur l'axe 4 de la CAO (z = 35) : bride à t = −70, corps jusqu'à t = 39, réducteur devant (t de −96 à −70) | ligne J4 : r ≥ 28 de t = −69 à 34, 22 à 16 de t = −80 à −96 (couronne φ40 côté bride, coupelle plus fine devant) |
+| LR Mate J5 | CSF-8-50 (`hd8`, φ30 × 22,1) **sur l'axe 5**, côté −y du poignet, sortie à y = −44 | `servo40f` dans l'avant-bras, axe à y = −22, bride à x = 82 | arbre le long de l'avant-bras, renvoi conique 1:1, 16 / 16 dents (déduit) vers la roue posée sur l'axe 5 | ligne J5 : r ≥ 29,5 de y = −15 à −45 ; avant-bras : r ≥ 46,5 de x = −40 à 85 (coins des deux moteurs côte à côte à 46,5) |
+| LR Mate J6 | CSF-8-50 (`hd8`) dans le nez du poignet, sortie à x = 42 du centre W | `servo40f` dans l'avant-bras, axe à y = 22, bride à x = 82 | courroie 16 / 24 (entraxe 22 au lieu de 28) et couples coniques 13 / 28 inchangés | ligne J6 : r ≥ 28,5 de x = −24 à 26, 30 à 35 jusqu'à 42 |
+| SR-3iA J2 | `hd20` | β0.2iS (`servo40`, □40 × 59,5) | inchangé | t de 0 à 106 sur 142 libres |
+
+- **Déduit** : le schéma du poignet (non publié par [FANUC-LR]). Les moteurs J5 et J6 sont côte à côte dans l'avant-bras (fig. 3.1 (a)) ;
+  posés le long de l'avant-bras, ils ne peuvent entraîner l'axe 5 (transversal) que par un renvoi d'angle : un arbre et un couple
+  conique 1:1 (16 / 16 dents), dont la roue est sur l'axe 5 entre le centre du poignet et le CSF-8. Le CSF-8 de l'axe 5 est posé du côté −y, où la
+  place mesurée (r ≥ 29,5 sur 30 mm) le loge ; le côté +y garde la roue folle du renvoi de l'axe 6.
+- **Compromis gardé** : le moteur J4 et son réducteur sont sur l'axe 4 de la CAO, 35 au-dessus de l'axe 4 de l'atelier (l'arrière du
+  carter J3 n'a pas été abaissé avec l'avant-bras) ; la sortie du CSF-11 n'est donc pas coaxiale à l'avant-bras de l'atelier.
+- Rapport : les jeux CSF-14, 11 et 8 livrés sont au rapport 50 (fiches) ; la déduction de 30 pour J6 (`NOMENCLATURES.md` § 2.2) n'a
+  pas encore son modèle (même pièces, seules les dentures changent).
+
 ## Sources
 
 Documentation et brevets consultés :

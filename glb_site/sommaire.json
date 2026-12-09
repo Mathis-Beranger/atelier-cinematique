@@ -193,6 +193,101 @@
     "servo60/detail",
     "servo60/tourne"
    ]
+  },
+  {
+   "chemin": "organes/servo40_normales.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/servo40_occlusion.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/servo40.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "servo40/fixe",
+    "servo40/tourne"
+   ]
+  },
+  {
+   "chemin": "organes/servo40f_normales.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/servo40f_occlusion.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/servo40f.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "servo40f/fixe",
+    "servo40f/tourne"
+   ]
+  },
+  {
+   "chemin": "organes/hd14_normales.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/hd14_occlusion.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/hd14.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "hd14/fixe",
+    "hd14/tourne"
+   ]
+  },
+  {
+   "chemin": "organes/hd11_normales.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/hd11_occlusion.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/hd11.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "hd11/fixe",
+    "hd11/tourne"
+   ]
+  },
+  {
+   "chemin": "organes/hd8_normales.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/hd8_occlusion.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/hd8.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "hd8/fixe",
+    "hd8/tourne"
+   ]
   }
  ]
 }

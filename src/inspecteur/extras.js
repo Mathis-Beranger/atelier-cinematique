@@ -26,7 +26,7 @@ function inspGearG(r1, r2, h, n, depth) {
 // Courroie crantée de l'axe 6 (repère de l'avant-bras, plan y-z) : poulie de 16 dents sur le moteur, de 24 dents sur l'arbre, dos lisse et crans
 // mobiles de même pas. Les deux poulies tournent avec l'axe 6 : la motrice à la vitesse du rotor, l'autre à 16/24 de celle-ci.
 function courroie6G() {
-  const r1 = 9.6, r2 = 6.4, C = 28, g = Math.acos((r1 - r2) / C), a1 = r1 * (2 * Math.PI - 2 * g), brin = C * Math.sin(g), a2 = r2 * 2 * g;
+  const r1 = 9.6, r2 = 6.4, C = 22, g = Math.acos((r1 - r2) / C), a1 = r1 * (2 * Math.PI - 2 * g), brin = C * Math.sin(g), a2 = r2 * 2 * g;
   const L = a1 + a2 + 2 * brin, n = Math.round(L / (2 * Math.PI * r1 / 24)), pas = L / n;
   const u = t => [Math.cos(t), Math.sin(t)], arc = (cy, r, t) => [[cy + r * Math.cos(t), r * Math.sin(t)], u(t)];
   const droit = (cA, rA, cB, rB, t, f) => [[cA + rA * Math.cos(t) + f * (cB + rB * Math.cos(t) - cA - rA * Math.cos(t)), (rA + f * (rB - rA)) * Math.sin(t)], u(t)];
@@ -45,16 +45,16 @@ function courroie6(K, M, J4, matiere) {
   // depuis la pose de repos. Atelier : rapport ralenti pour l'œil.
   const km = K.insp ? MECA.hd.N / ECO.poulies : ecoPoignetK(DYN.r6.vmax[4], DYN.r6.vmax[5]), [r5, r6] = K.insp ? [R6.q0[4], R6.q0[5]] : [0, 0];
   const train = q => ecoPoignet(q[4] - r5, q[5] - r6, km), moteur = q => train(q).moteur;
-  [['motrice', 16, 6.4, 28, 1], ['menee', 24, 9.6, 0, 16 / 24]].forEach(([nom, n, r, y, i]) => {
+  [['motrice', 16, 6.4, 22, 1], ['menee', 24, 9.6, 0, 16 / 24]].forEach(([nom, n, r, y, i]) => {
     const m = new THREE.Mesh(geo('courroie6-p' + n, () => inspGearG(r, r, 8, n, 1.2).rotateX(Math.PI / 2)), M.alu);      // axe de la poulie : z local
     m.rotation.y = Math.PI / 2; m.position.set(104, y, 0); J4.add(fi(m, 'poulie_crantee'));
     K.spin.push({ nom: 'courroie6.' + nom, o: m, f: q => i * moteur(q) * DEG });
   });
   J4.add(fi(new THREE.Mesh(geo('courroie6-lisse', courroie6G), matiere), 'courroie'));
-  // primitif : 9,6 (24 dents, axe de l'arbre) puis 6,4 (16 dents, moteur à y = 28), plan y-z de l'avant-bras ; la courroie avance de r × angle de la motrice
+  // primitif : 9,6 (24 dents, axe de l'arbre) puis 6,4 (16 dents, moteur à y = 22), plan y-z de l'avant-bras ; la courroie avance de r × angle de la motrice
   const avance = q => 6.4 * moteur(q) * DEG, o = { axe: [1, 0, 0], origine: V3(108, 0, 0), plan: (u, v) => V3(0, u, v) };
-  courroieVive(K, J4, [0, 0], 9.6, [28, 0], 6.4, { ...o, n: 40, e: -0.3, lg: 1.2, ep: 1, large: 5, mat: matiere }, avance);       // crans (pas 2,5 mm)
-  courroieVive(K, J4, [0, 0], 9.6, [28, 0], 6.4, { ...o, repere: true, e: 1.1, lg: 2.4, ep: 0.8, large: 5.6, mat: M.alu }, avance);     // repères du dos
+  courroieVive(K, J4, [0, 0], 9.6, [22, 0], 6.4, { ...o, n: 36, e: -0.3, lg: 1.2, ep: 1, large: 5, mat: matiere }, avance);       // crans (pas 2,5 mm)
+  courroieVive(K, J4, [0, 0], 9.6, [22, 0], 6.4, { ...o, repere: true, e: 1.1, lg: 2.4, ep: 0.8, large: 5.6, mat: M.alu }, avance);     // repères du dos
   return train;
 }
 // Faisceau et poignet : tracés partagés avec l'écorché de l'atelier (faisceau6R, poignet6R, 09_scene.js). Vue éclatée : les segments s'écartent, un tronçon

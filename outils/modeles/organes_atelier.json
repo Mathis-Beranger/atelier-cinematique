@@ -798,6 +798,1327 @@
     ],
     "appui": 0.0
    }
+  },
+  "servo40": {
+   "fichier": "servomoteur_fanuc_b02is_entier.glb",
+   "famille": "servo",
+   "fiche": "outils/modeles/specs/servomoteur_fanuc_b02is.json",
+   "mobiles": {
+    "tourne": [
+     "servo_rotor"
+    ]
+   },
+   "carters": [
+    "bride",
+    "centrage",
+    "bride_epaulement",
+    "carter",
+    "flasque_arriere",
+    "capot_codeur",
+    "capot_codeur_dessus",
+    "connecteur",
+    "connecteur_codeur"
+   ],
+   "retires": [],
+   "apart": {},
+   "ao": {
+    "autonome": [
+     16.0,
+     4.0
+    ],
+    "site": [
+     16.0,
+     2.0
+    ]
+   },
+   "niveau": "interieur",
+   "js": {
+    "ref": "β0.2/5000iS (A06B-0111-B□0□)",
+    "z": [
+     -25.0,
+     59.5
+    ],
+    "r": 51.1,
+    "eu": 10.0,
+    "L": 60.8,
+    "fi": {
+     "bride": "servo_bride",
+     "centrage": "servo_bride",
+     "bride_epaulement": "servo_bride",
+     "joint_arbre": "joint_levre",
+     "carter": "servo_carter",
+     "flasque_arriere": "servo_flasque",
+     "vis_tirant": "servo_vis_tirant",
+     "capot_codeur": "servo_capot",
+     "capot_codeur_dessus": "servo_capot",
+     "vis_capot": "servo_vis_capot",
+     "connecteur": "connecteur",
+     "connecteur_codeur": "connecteur",
+     "cable_puissance": "cable",
+     "cable_codeur": "cable",
+     "roulement_avant_bague_ext": "roulement_billes",
+     "roulement_avant_bague_int": "roulement_billes",
+     "roulement_avant_billes": "roulement_billes",
+     "roulement_avant_cage": "roulement_billes",
+     "roulement_arriere_bague_ext": "roulement_billes",
+     "roulement_arriere_bague_int": "roulement_billes",
+     "roulement_arriere_billes": "roulement_billes",
+     "roulement_arriere_cage": "roulement_billes",
+     "stator": "stator",
+     "bobinage": "bobinage",
+     "tete_bobines": "bobinage",
+     "arbre": "arbre_moteur",
+     "culasse_rotor": "culasse_rotor",
+     "aimant": "aimant",
+     "codeur_embase": "codeur_tete",
+     "codeur_moyeu": "codeur_disque",
+     "codeur_disque": "codeur_disque",
+     "codeur_piste": "codeur_disque",
+     "codeur_tete": "codeur_tete",
+     "codeur_del": "codeur_del",
+     "codeur_reticule": "codeur_reticule",
+     "codeur_photodiodes": "codeur_photodiodes",
+     "codeur_carte": "codeur_carte",
+     "codeur_puce": "codeur_carte"
+    },
+    "ex": {
+     "bride": [
+      -1.6
+     ],
+     "centrage": [
+      -1.9
+     ],
+     "bride_epaulement": [
+      -2.1
+     ],
+     "joint_arbre": [
+      -2.3
+     ],
+     "carter": [
+      0.0,
+      1.0
+     ],
+     "flasque_arriere": [
+      1.9
+     ],
+     "vis_tirant": [
+      2.4
+     ],
+     "capot_codeur": [
+      3.2
+     ],
+     "capot_codeur_dessus": [
+      3.6
+     ],
+     "vis_capot": [
+      4.4
+     ],
+     "connecteur": [
+      0.0,
+      1.7
+     ],
+     "connecteur_codeur": [
+      0.0,
+      1.7
+     ],
+     "cable_puissance": [
+      0.0,
+      2.6
+     ],
+     "cable_codeur": [
+      0.0,
+      2.6
+     ],
+     "roulement_avant_bague_ext": [
+      -1.2
+     ],
+     "roulement_avant_bague_int": [
+      -1.2
+     ],
+     "roulement_avant_billes": [
+      -1.2
+     ],
+     "roulement_avant_cage": [
+      -1.2
+     ],
+     "roulement_arriere_bague_ext": [
+      2.2
+     ],
+     "roulement_arriere_bague_int": [
+      2.2
+     ],
+     "roulement_arriere_billes": [
+      2.2
+     ],
+     "roulement_arriere_cage": [
+      2.2
+     ],
+     "stator": [
+      0.0,
+      0.6
+     ],
+     "bobinage": [
+      0.0,
+      0.45
+     ],
+     "tete_bobines": [
+      0.4,
+      0.45
+     ],
+     "arbre": [
+      -0.7
+     ],
+     "culasse_rotor": [
+      -0.7
+     ],
+     "aimant": [
+      -0.7,
+      0.38
+     ],
+     "codeur_embase": [
+      2.6
+     ],
+     "codeur_moyeu": [
+      2.5
+     ],
+     "codeur_disque": [
+      2.7
+     ],
+     "codeur_piste": [
+      2.75
+     ],
+     "codeur_tete": [
+      3.0
+     ],
+     "codeur_del": [
+      2.9
+     ],
+     "codeur_reticule": [
+      3.05
+     ],
+     "codeur_photodiodes": [
+      3.1
+     ],
+     "codeur_carte": [
+      3.35
+     ],
+     "codeur_puce": [
+      3.45
+     ]
+    },
+    "fiches": {
+     "servo_vis_capot": {
+      "t": "Vis du capot du codeur",
+      "cat": "struct",
+      "s": "M2 cruciformes",
+      "r": "Quatre petites vis tiennent la semelle du capot rond du codeur sur le corps carré."
+     },
+     "servo_vis_tirant": {
+      "t": "Vis d’assemblage",
+      "cat": "struct",
+      "s": "M3 à six pans creux",
+      "r": "Deux vis traversent le flasque arrière et le carter et se vissent dans la bride : elles serrent le moteur.",
+      "c": "Leurs têtes sont au fond des lamages des coins ; les deux autres coins portent les trous de fixation."
+     },
+     "org_servo40": {
+      "t": "Servomoteur FANUC β0.2/5000iS (bride □40)",
+      "cat": "act",
+      "s": "β0.2/5000iS",
+      "r": "Moteur synchrone à aimants permanents, bride carrée de 40 mm, codeur absolu intégré.",
+      "k": "Référence de la taille déduite des vitesses et des couples des axes (docs/NOMENCLATURES.md) : FANUC ne la publie pas pour le robot.",
+      "n": [
+       [
+        "Couple à l’arrêt",
+        "0,16 N·m"
+       ],
+       [
+        "Couple maximal",
+        "0,48 N·m"
+       ],
+       [
+        "Vitesse maximale",
+        "5000 tr/min"
+       ],
+       [
+        "Inertie du rotor",
+        "0,019 kg·cm²"
+       ],
+       [
+        "Masse",
+        "0,33 kg"
+       ],
+       [
+        "Roulement avant",
+        "699 (9 × 20 × 6)"
+       ]
+      ]
+     }
+    },
+    "subs": [
+     {
+      "id": "stator",
+      "t": "Stator bobiné",
+      "cat": "act",
+      "r": "Paquet de tôles de 13,873 mm à 12 dents, une bobine par dent.",
+      "re": "^(stator|bobinage|tete_bobines)$"
+     },
+     {
+      "id": "rotor",
+      "t": "Rotor à aimants",
+      "cat": "act",
+      "r": "Rotor de φ19,466 mm, 8 aimants NdFeB.",
+      "re": "^(arbre|culasse_rotor|aimant)$"
+     },
+     {
+      "id": "paliers",
+      "t": "Paliers",
+      "cat": "struct",
+      "r": "Roulement avant 699 (référence FANUC), roulement arrière 695 (déduit).",
+      "re": "^(roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage)$"
+     },
+     {
+      "id": "codeur",
+      "t": "Codeur",
+      "cat": "capteur",
+      "r": "Codeur absolu sous le capot arrière en plastique.",
+      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_carte|codeur_puce)$"
+     },
+     {
+      "id": "carter",
+      "t": "Carter et connectique",
+      "cat": "struct",
+      "r": "Bride, carter, capot du codeur ; embases et fiches des câbles.",
+      "re": "^(bride|centrage|joint_arbre|carter|flasque_arriere|vis_tirant|capot_codeur|capot_codeur_dessus|vis_capot|connecteur|connecteur_codeur|cable_puissance|cable_codeur)$"
+     }
+    ],
+    "l1": [
+     "connecteur",
+     "servo_bride",
+     "servo_capot",
+     "servo_carter",
+     "servo_flasque"
+    ],
+    "appui": 0.0
+   },
+   "qualites": [
+    "site"
+   ],
+   "repli": {
+    "n": "servo60",
+    "s": 0.6667
+   }
+  },
+  "servo40f": {
+   "fichier": "servomoteur_fanuc_b03is_frein_entier.glb",
+   "famille": "servo",
+   "fiche": "outils/modeles/specs/servomoteur_fanuc_b03is_frein.json",
+   "mobiles": {
+    "tourne": [
+     "servo_rotor"
+    ]
+   },
+   "carters": [
+    "bride",
+    "centrage",
+    "bride_epaulement",
+    "carter",
+    "flasque_arriere",
+    "frein_carter",
+    "capot_codeur",
+    "capot_codeur_dessus",
+    "connecteur",
+    "connecteur_codeur"
+   ],
+   "retires": [],
+   "apart": {},
+   "ao": {
+    "autonome": [
+     16.0,
+     4.0
+    ],
+    "site": [
+     16.0,
+     2.0
+    ]
+   },
+   "niveau": "interieur",
+   "js": {
+    "ref": "β0.3/5000iS avec frein (A06B-0112-B□0□)",
+    "z": [
+     -25.0,
+     109.0
+    ],
+    "r": 51.1,
+    "eu": 10.0,
+    "L": 96.5,
+    "fi": {
+     "bride": "servo_bride",
+     "centrage": "servo_bride",
+     "bride_epaulement": "servo_bride",
+     "joint_arbre": "joint_levre",
+     "carter": "servo_carter",
+     "flasque_arriere": "servo_flasque",
+     "vis_tirant": "servo_vis_tirant",
+     "frein_carter": "servo_carter",
+     "capot_codeur": "servo_capot",
+     "capot_codeur_dessus": "servo_capot",
+     "vis_capot": "servo_vis_capot",
+     "connecteur": "connecteur",
+     "connecteur_codeur": "connecteur",
+     "cable_puissance": "cable",
+     "cable_codeur": "cable",
+     "roulement_avant_bague_ext": "roulement_billes",
+     "roulement_avant_bague_int": "roulement_billes",
+     "roulement_avant_billes": "roulement_billes",
+     "roulement_avant_cage": "roulement_billes",
+     "roulement_arriere_bague_ext": "roulement_billes",
+     "roulement_arriere_bague_int": "roulement_billes",
+     "roulement_arriere_billes": "roulement_billes",
+     "roulement_arriere_cage": "roulement_billes",
+     "stator": "stator",
+     "bobinage": "bobinage",
+     "tete_bobines": "bobinage",
+     "arbre": "arbre_moteur",
+     "culasse_rotor": "culasse_rotor",
+     "aimant": "aimant",
+     "frein_moyeu": "frein_moyeu",
+     "frein_disque": "frein_disque",
+     "frein_garniture": "frein_garniture",
+     "frein_armature": "frein_armature",
+     "frein_electroaimant": "frein_electroaimant",
+     "frein_bobine": "frein_electroaimant",
+     "frein_colonnette": "frein_colonnette",
+     "frein_ressort": "frein_ressort",
+     "codeur_embase": "codeur_tete",
+     "codeur_moyeu": "codeur_disque",
+     "codeur_disque": "codeur_disque",
+     "codeur_piste": "codeur_disque",
+     "codeur_tete": "codeur_tete",
+     "codeur_del": "codeur_del",
+     "codeur_reticule": "codeur_reticule",
+     "codeur_photodiodes": "codeur_photodiodes",
+     "codeur_carte": "codeur_carte",
+     "codeur_puce": "codeur_carte"
+    },
+    "ex": {
+     "bride": [
+      -1.6
+     ],
+     "centrage": [
+      -1.9
+     ],
+     "bride_epaulement": [
+      -2.1
+     ],
+     "joint_arbre": [
+      -2.3
+     ],
+     "carter": [
+      0.0,
+      1.0
+     ],
+     "flasque_arriere": [
+      1.9
+     ],
+     "vis_tirant": [
+      2.4
+     ],
+     "frein_carter": [
+      1.0,
+      1.0
+     ],
+     "capot_codeur": [
+      3.2
+     ],
+     "capot_codeur_dessus": [
+      3.6
+     ],
+     "vis_capot": [
+      4.4
+     ],
+     "connecteur": [
+      0.0,
+      1.7
+     ],
+     "connecteur_codeur": [
+      0.0,
+      1.7
+     ],
+     "cable_puissance": [
+      0.0,
+      2.6
+     ],
+     "cable_codeur": [
+      0.0,
+      2.6
+     ],
+     "roulement_avant_bague_ext": [
+      -1.2
+     ],
+     "roulement_avant_bague_int": [
+      -1.2
+     ],
+     "roulement_avant_billes": [
+      -1.2
+     ],
+     "roulement_avant_cage": [
+      -1.2
+     ],
+     "roulement_arriere_bague_ext": [
+      2.2
+     ],
+     "roulement_arriere_bague_int": [
+      2.2
+     ],
+     "roulement_arriere_billes": [
+      2.2
+     ],
+     "roulement_arriere_cage": [
+      2.2
+     ],
+     "stator": [
+      0.0,
+      0.6
+     ],
+     "bobinage": [
+      0.0,
+      0.45
+     ],
+     "tete_bobines": [
+      0.4,
+      0.45
+     ],
+     "arbre": [
+      -0.7
+     ],
+     "culasse_rotor": [
+      -0.7
+     ],
+     "aimant": [
+      -0.7,
+      0.38
+     ],
+     "frein_moyeu": [
+      -0.9
+     ],
+     "frein_disque": [
+      -1.0
+     ],
+     "frein_garniture": [
+      -1.15
+     ],
+     "frein_armature": [
+      -0.6
+     ],
+     "frein_electroaimant": [
+      -0.25
+     ],
+     "frein_bobine": [
+      -0.4
+     ],
+     "frein_colonnette": [
+      -0.45
+     ],
+     "frein_ressort": [
+      -0.35
+     ],
+     "codeur_embase": [
+      2.6
+     ],
+     "codeur_moyeu": [
+      2.5
+     ],
+     "codeur_disque": [
+      2.7
+     ],
+     "codeur_piste": [
+      2.75
+     ],
+     "codeur_tete": [
+      3.0
+     ],
+     "codeur_del": [
+      2.9
+     ],
+     "codeur_reticule": [
+      3.05
+     ],
+     "codeur_photodiodes": [
+      3.1
+     ],
+     "codeur_carte": [
+      3.35
+     ],
+     "codeur_puce": [
+      3.45
+     ]
+    },
+    "fiches": {
+     "servo_vis_capot": {
+      "t": "Vis du capot du codeur",
+      "cat": "struct",
+      "s": "M2 cruciformes",
+      "r": "Quatre petites vis tiennent la semelle du capot rond du codeur sur le corps carré."
+     },
+     "servo_vis_tirant": {
+      "t": "Vis d’assemblage",
+      "cat": "struct",
+      "s": "M3 à six pans creux",
+      "r": "Deux vis traversent le flasque arrière et le carter et se vissent dans la bride : elles serrent le moteur.",
+      "c": "Leurs têtes sont au fond des lamages des coins ; les deux autres coins portent les trous de fixation."
+     },
+     "org_servo40f": {
+      "t": "Servomoteur FANUC β0.3/5000iS avec frein (bride □40)",
+      "cat": "act",
+      "s": "β0.3/5000iS",
+      "r": "Moteur synchrone à aimants permanents, bride carrée de 40 mm, codeur absolu intégré, frein de maintien à l’arrière, entre le moteur et le codeur.",
+      "k": "Référence de la taille déduite des vitesses et des couples des axes (docs/NOMENCLATURES.md) : FANUC ne la publie pas pour le robot.",
+      "n": [
+       [
+        "Couple à l’arrêt",
+        "0,32 N·m"
+       ],
+       [
+        "Couple maximal",
+        "0,96 N·m"
+       ],
+       [
+        "Vitesse maximale",
+        "5000 tr/min"
+       ],
+       [
+        "Inertie du rotor",
+        "0,054 kg·cm²"
+       ],
+       [
+        "Masse",
+        "0,66 kg"
+       ],
+       [
+        "Roulement avant",
+        "699 (9 × 20 × 6)"
+       ],
+       [
+        "Frein",
+        "0,32 N·m, 24 V, 7 W"
+       ]
+      ]
+     }
+    },
+    "subs": [
+     {
+      "id": "stator",
+      "t": "Stator bobiné",
+      "cat": "act",
+      "r": "Paquet de tôles de 26,114 mm à 12 dents, une bobine par dent.",
+      "re": "^(stator|bobinage|tete_bobines)$"
+     },
+     {
+      "id": "rotor",
+      "t": "Rotor à aimants",
+      "cat": "act",
+      "r": "Rotor de φ19,466 mm, 8 aimants NdFeB.",
+      "re": "^(arbre|culasse_rotor|aimant)$"
+     },
+     {
+      "id": "paliers",
+      "t": "Paliers",
+      "cat": "struct",
+      "r": "Roulement avant 699 (référence FANUC), roulement arrière 695 (déduit).",
+      "re": "^(roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage)$"
+     },
+     {
+      "id": "frein",
+      "t": "Frein de maintien",
+      "cat": "act",
+      "r": "Frein à manque de courant à l’arrière du moteur, entre le flasque et le codeur : 0,32 N·m, 24 V.",
+      "re": "^(frein_carter|frein_moyeu|frein_disque|frein_garniture|frein_armature|frein_electroaimant|frein_bobine|frein_colonnette|frein_ressort)$"
+     },
+     {
+      "id": "codeur",
+      "t": "Codeur",
+      "cat": "capteur",
+      "r": "Codeur absolu sous le capot arrière en plastique.",
+      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_carte|codeur_puce)$"
+     },
+     {
+      "id": "carter",
+      "t": "Carter et connectique",
+      "cat": "struct",
+      "r": "Bride, carter, capot du codeur ; embases et fiches des câbles.",
+      "re": "^(bride|centrage|joint_arbre|carter|flasque_arriere|vis_tirant|frein_carter|capot_codeur|capot_codeur_dessus|vis_capot|connecteur|connecteur_codeur|cable_puissance|cable_codeur)$"
+     }
+    ],
+    "l1": [
+     "connecteur",
+     "servo_bride",
+     "servo_capot",
+     "servo_carter",
+     "servo_flasque"
+    ],
+    "appui": 0.0
+   },
+   "qualites": [
+    "site"
+   ],
+   "repli": {
+    "n": "servo60f",
+    "s": 0.6667
+   }
+  },
+  "hd14": {
+   "fichier": "reducteur_harmonique_csf14_50_entier.glb",
+   "famille": "hd",
+   "fiche": "outils/modeles/specs/reducteur_harmonique_csf14_50.json",
+   "mobiles": {
+    "tourne": [
+     "hd_generateur_onde",
+     "hd_flexspline"
+    ]
+   },
+   "carters": [
+    "couronne_dentee"
+   ],
+   "retires": [],
+   "apart": {},
+   "ao": {
+    "autonome": [
+     12.0,
+     3.0
+    ],
+    "site": [
+     12.0,
+     2.0
+    ]
+   },
+   "niveau": "interieur",
+   "js": {
+    "ref": "CSF-14-50-2A-GR",
+    "z": [
+     -11.0,
+     17.5
+    ],
+    "r": 25.0,
+    "eu": 8.4,
+    "L": 32.8,
+    "meca": {
+     "N": 50.0,
+     "d": 0.336,
+     "zc": 102.0,
+     "zf": 100.0,
+     "cone": [
+      2.0,
+      14.75,
+      11.85,
+      13.95
+     ],
+     "rb": 14.141680000000001,
+     "Dw": 2.8,
+     "nb": 24.0,
+     "rn": {
+      "flexspline_dents": 16.1927,
+      "flexspline_graisse": 16.1927,
+      "flexspline_jupe": 16.1759,
+      "roulement_souple_bague_ext": 15.5767,
+      "roulement_souple_cage": 14.1487,
+      "roulement_souple_cage_graisse": 14.1487
+     }
+    },
+    "kind": {
+     "flexspline_dents": "flex",
+     "flexspline_graisse": "flex",
+     "flexspline_jupe": "cone",
+     "roulement_souple_bague_ext": "ring",
+     "roulement_souple_billes": "balls",
+     "roulement_souple_cage": "cage",
+     "roulement_souple_cage_graisse": "cage"
+    },
+    "fi": {
+     "couronne_dentee": "hd_couronne",
+     "graisse_couronne": "hd_graisse",
+     "flexspline_dents": "hd_flexspline",
+     "flexspline_graisse": "hd_graisse",
+     "flexspline_jupe": "hd_flexspline",
+     "roulement_souple_bague_ext": "hd_roulement_souple",
+     "roulement_souple_bague_int": "hd_roulement_souple",
+     "roulement_souple_billes": "hd_roulement_souple",
+     "roulement_souple_cage": "hd_cage",
+     "roulement_souple_cage_graisse": "hd_graisse",
+     "came_elliptique": "hd_came",
+     "oldham": "hd_oldham",
+     "moyeu_entree": "hd_moyeu_entree",
+     "rondelle_frottement": "hd_rondelle",
+     "circlip": "hd_circlip"
+    },
+    "ex": {
+     "couronne_dentee": [
+      0.0
+     ],
+     "graisse_couronne": [
+      0.0
+     ],
+     "flexspline_dents": [
+      3.4
+     ],
+     "flexspline_graisse": [
+      3.4
+     ],
+     "flexspline_jupe": [
+      3.4
+     ],
+     "roulement_souple_bague_ext": [
+      -2.2
+     ],
+     "roulement_souple_bague_int": [
+      -2.2
+     ],
+     "roulement_souple_billes": [
+      -2.2
+     ],
+     "roulement_souple_cage": [
+      -1.9
+     ],
+     "roulement_souple_cage_graisse": [
+      -2.2
+     ],
+     "came_elliptique": [
+      -2.6
+     ],
+     "oldham": [
+      -1.5
+     ],
+     "moyeu_entree": [
+      -4.4
+     ],
+     "rondelle_frottement": [
+      -3.0
+     ],
+     "circlip": [
+      -3.3
+     ]
+    },
+    "fiches": {
+     "org_hd14": {
+      "t": "Réducteur harmonique CSF-14-50-2A-GR",
+      "cat": "act",
+      "s": "Harmonic Drive · jeu de composants CSF taille 14",
+      "r": "Jeu de composants : couronne rigide, flexspline en gobelet et générateur d’onde à accouplement d’Oldham, montés directement dans le bras (sans carter ni roulement de sortie).",
+      "k": "Rapport et taille déduits des enveloppes des axes (docs/NOMENCLATURES.md) : FANUC ne les publie pas.",
+      "n": [
+       [
+        "Rapport",
+        "50"
+       ],
+       [
+        "Couple nominal (2000 tr/min)",
+        "5,4 N·m"
+       ],
+       [
+        "Pic répété",
+        "18 N·m"
+       ],
+       [
+        "Pic momentané",
+        "35 N·m"
+       ],
+       [
+        "Couple moyen admissible",
+        "6,9 N·m"
+       ],
+       [
+        "Vitesse d’entrée maximale",
+        "8500 tr/min"
+       ],
+       [
+        "Vitesse d’entrée moyenne",
+        "3500 tr/min"
+       ],
+       [
+        "Inertie (entrée)",
+        "0,033 kg·cm²"
+       ],
+       [
+        "Masse",
+        "0,09 kg"
+       ],
+       [
+        "Graisse",
+        "Harmonic Grease SK-2, 5,5 g"
+       ]
+      ]
+     }
+    },
+    "subs": [
+     {
+      "id": "onde",
+      "t": "Générateur d’onde (entrée)",
+      "cat": "act",
+      "r": "Came elliptique entourée d’un roulement à billes souple, entraînée par le moyeu à travers un croisillon d’Oldham.",
+      "re": "^(roulement_souple_bague_ext|roulement_souple_bague_int|roulement_souple_billes|roulement_souple_cage|roulement_souple_cage_graisse|came_elliptique|oldham|moyeu_entree|rondelle_frottement|circlip)$"
+     },
+     {
+      "id": "flex",
+      "t": "Flexspline (sortie)",
+      "cat": "act",
+      "r": "Gobelet d’acier mince, 100 dents : deux de moins que la couronne ; il recule d’une dent par demi-tour de la came.",
+      "re": "^(flexspline_dents|flexspline_graisse|flexspline_jupe)$"
+     },
+     {
+      "id": "couronne",
+      "t": "Couronne (fixe)",
+      "cat": "act",
+      "r": "Bague rigide de 102 dents intérieures, vissée au bras par 6 vis.",
+      "re": "^(couronne_dentee|graisse_couronne)$"
+     }
+    ],
+    "l1": [
+     "hd_couronne"
+    ],
+    "appui": 0.0
+   },
+   "qualites": [
+    "site"
+   ],
+   "repli": {
+    "n": "hd20",
+    "s": 0.55
+   }
+  },
+  "hd11": {
+   "fichier": "reducteur_harmonique_csf11_50_entier.glb",
+   "famille": "hd",
+   "fiche": "outils/modeles/specs/reducteur_harmonique_csf11_50.json",
+   "mobiles": {
+    "tourne": [
+     "hd_generateur_onde",
+     "hd_flexspline"
+    ]
+   },
+   "carters": [
+    "couronne_dentee"
+   ],
+   "retires": [],
+   "apart": {},
+   "ao": {
+    "autonome": [
+     12.0,
+     3.0
+    ],
+    "site": [
+     12.0,
+     2.0
+    ]
+   },
+   "niveau": "interieur",
+   "js": {
+    "ref": "CSF-11-50-2A-GR",
+    "z": [
+     -11.3,
+     14.5
+    ],
+    "r": 20.0,
+    "eu": 6.6,
+    "L": 29.7,
+    "meca": {
+     "N": 50.0,
+     "d": 0.264,
+     "zc": 102.0,
+     "zf": 100.0,
+     "cone": [
+      2.0,
+      12.225,
+      9.175,
+      10.825000000000001
+     ],
+     "rb": 11.111320000000001,
+     "Dw": 2.2,
+     "nb": 24.0,
+     "rn": {
+      "flexspline_dents": 12.7228,
+      "flexspline_graisse": 12.7228,
+      "flexspline_jupe": 12.7096,
+      "roulement_souple_bague_ext": 12.2388,
+      "roulement_souple_cage": 11.1168,
+      "roulement_souple_cage_graisse": 11.1168
+     }
+    },
+    "kind": {
+     "flexspline_dents": "flex",
+     "flexspline_graisse": "flex",
+     "flexspline_jupe": "cone",
+     "roulement_souple_bague_ext": "ring",
+     "roulement_souple_billes": "balls",
+     "roulement_souple_cage": "cage",
+     "roulement_souple_cage_graisse": "cage"
+    },
+    "fi": {
+     "couronne_dentee": "hd_couronne",
+     "graisse_couronne": "hd_graisse",
+     "flexspline_dents": "hd_flexspline",
+     "flexspline_graisse": "hd_graisse",
+     "flexspline_jupe": "hd_flexspline",
+     "roulement_souple_bague_ext": "hd_roulement_souple",
+     "roulement_souple_bague_int": "hd_roulement_souple",
+     "roulement_souple_billes": "hd_roulement_souple",
+     "roulement_souple_cage": "hd_cage",
+     "roulement_souple_cage_graisse": "hd_graisse",
+     "came_elliptique": "hd_came",
+     "oldham": "hd_oldham",
+     "moyeu_entree": "hd_moyeu_entree",
+     "rondelle_frottement": "hd_rondelle",
+     "circlip": "hd_circlip"
+    },
+    "ex": {
+     "couronne_dentee": [
+      0.0
+     ],
+     "graisse_couronne": [
+      0.0
+     ],
+     "flexspline_dents": [
+      3.4
+     ],
+     "flexspline_graisse": [
+      3.4
+     ],
+     "flexspline_jupe": [
+      3.4
+     ],
+     "roulement_souple_bague_ext": [
+      -2.2
+     ],
+     "roulement_souple_bague_int": [
+      -2.2
+     ],
+     "roulement_souple_billes": [
+      -2.2
+     ],
+     "roulement_souple_cage": [
+      -1.9
+     ],
+     "roulement_souple_cage_graisse": [
+      -2.2
+     ],
+     "came_elliptique": [
+      -2.6
+     ],
+     "oldham": [
+      -1.5
+     ],
+     "moyeu_entree": [
+      -4.4
+     ],
+     "rondelle_frottement": [
+      -3.0
+     ],
+     "circlip": [
+      -3.3
+     ]
+    },
+    "fiches": {
+     "org_hd11": {
+      "t": "Réducteur harmonique CSF-11-50-2A-GR",
+      "cat": "act",
+      "s": "Harmonic Drive · jeu de composants CSF taille 11",
+      "r": "Jeu de composants : couronne rigide, flexspline en gobelet et générateur d’onde à accouplement d’Oldham, montés directement dans le bras (sans carter ni roulement de sortie).",
+      "k": "Rapport et taille déduits des enveloppes des axes (docs/NOMENCLATURES.md) : FANUC ne les publie pas.",
+      "n": [
+       [
+        "Rapport",
+        "50"
+       ],
+       [
+        "Couple nominal (2000 tr/min)",
+        "3,5 N·m"
+       ],
+       [
+        "Pic répété",
+        "8,3 N·m"
+       ],
+       [
+        "Pic momentané",
+        "17 N·m"
+       ],
+       [
+        "Couple moyen admissible",
+        "5,5 N·m"
+       ],
+       [
+        "Vitesse d’entrée maximale",
+        "8500 tr/min"
+       ],
+       [
+        "Vitesse d’entrée moyenne",
+        "3500 tr/min"
+       ],
+       [
+        "Inertie (entrée)",
+        "0,012 kg·cm²"
+       ],
+       [
+        "Masse",
+        "0,05 kg"
+       ],
+       [
+        "Graisse",
+        "Harmonic Grease SK-2, 2,9 g"
+       ]
+      ]
+     }
+    },
+    "subs": [
+     {
+      "id": "onde",
+      "t": "Générateur d’onde (entrée)",
+      "cat": "act",
+      "r": "Came elliptique entourée d’un roulement à billes souple, entraînée par le moyeu à travers un croisillon d’Oldham.",
+      "re": "^(roulement_souple_bague_ext|roulement_souple_bague_int|roulement_souple_billes|roulement_souple_cage|roulement_souple_cage_graisse|came_elliptique|oldham|moyeu_entree|rondelle_frottement|circlip)$"
+     },
+     {
+      "id": "flex",
+      "t": "Flexspline (sortie)",
+      "cat": "act",
+      "r": "Gobelet d’acier mince, 100 dents : deux de moins que la couronne ; il recule d’une dent par demi-tour de la came.",
+      "re": "^(flexspline_dents|flexspline_graisse|flexspline_jupe)$"
+     },
+     {
+      "id": "couronne",
+      "t": "Couronne (fixe)",
+      "cat": "act",
+      "r": "Bague rigide de 102 dents intérieures, vissée au bras par 8 vis.",
+      "re": "^(couronne_dentee|graisse_couronne)$"
+     }
+    ],
+    "l1": [
+     "hd_couronne"
+    ],
+    "appui": 0.0
+   },
+   "qualites": [
+    "site"
+   ],
+   "repli": {
+    "n": "hd20",
+    "s": 0.43
+   }
+  },
+  "hd8": {
+   "fichier": "reducteur_harmonique_csf8_50_entier.glb",
+   "famille": "hd",
+   "fiche": "outils/modeles/specs/reducteur_harmonique_csf8_50.json",
+   "mobiles": {
+    "tourne": [
+     "hd_generateur_onde",
+     "hd_flexspline"
+    ]
+   },
+   "carters": [
+    "couronne_dentee"
+   ],
+   "retires": [],
+   "apart": {},
+   "ao": {
+    "autonome": [
+     12.0,
+     3.0
+    ],
+    "site": [
+     12.0,
+     2.0
+    ]
+   },
+   "niveau": "interieur",
+   "js": {
+    "ref": "CSF-8-50-2A-GR",
+    "z": [
+     -9.6,
+     12.5
+    ],
+    "r": 15.0,
+    "eu": 4.8,
+    "L": 25.4,
+    "meca": {
+     "N": 50.0,
+     "d": 0.192,
+     "zc": 102.0,
+     "zf": 100.0,
+     "cone": [
+      0.0,
+      9.600000000000001,
+      6.3500000000000005,
+      7.550000000000001
+     ],
+     "rb": 8.080960000000001,
+     "Dw": 1.6,
+     "nb": 24.0,
+     "rn": {
+      "flexspline_dents": 9.253,
+      "flexspline_graisse": 9.253,
+      "flexspline_jupe": 9.2434,
+      "roulement_souple_bague_ext": 8.901,
+      "roulement_souple_cage": 8.085,
+      "roulement_souple_cage_graisse": 8.085
+     }
+    },
+    "kind": {
+     "flexspline_dents": "flex",
+     "flexspline_graisse": "flex",
+     "flexspline_jupe": "cone",
+     "roulement_souple_bague_ext": "ring",
+     "roulement_souple_billes": "balls",
+     "roulement_souple_cage": "cage",
+     "roulement_souple_cage_graisse": "cage"
+    },
+    "fi": {
+     "couronne_dentee": "hd_couronne",
+     "graisse_couronne": "hd_graisse",
+     "flexspline_dents": "hd_flexspline",
+     "flexspline_graisse": "hd_graisse",
+     "flexspline_jupe": "hd_flexspline",
+     "roulement_souple_bague_ext": "hd_roulement_souple",
+     "roulement_souple_bague_int": "hd_roulement_souple",
+     "roulement_souple_billes": "hd_roulement_souple",
+     "roulement_souple_cage": "hd_cage",
+     "roulement_souple_cage_graisse": "hd_graisse",
+     "came_elliptique": "hd_came",
+     "oldham": "hd_oldham",
+     "moyeu_entree": "hd_moyeu_entree",
+     "rondelle_frottement": "hd_rondelle",
+     "circlip": "hd_circlip"
+    },
+    "ex": {
+     "couronne_dentee": [
+      0.0
+     ],
+     "graisse_couronne": [
+      0.0
+     ],
+     "flexspline_dents": [
+      3.4
+     ],
+     "flexspline_graisse": [
+      3.4
+     ],
+     "flexspline_jupe": [
+      3.4
+     ],
+     "roulement_souple_bague_ext": [
+      -2.2
+     ],
+     "roulement_souple_bague_int": [
+      -2.2
+     ],
+     "roulement_souple_billes": [
+      -2.2
+     ],
+     "roulement_souple_cage": [
+      -1.9
+     ],
+     "roulement_souple_cage_graisse": [
+      -2.2
+     ],
+     "came_elliptique": [
+      -2.6
+     ],
+     "oldham": [
+      -1.5
+     ],
+     "moyeu_entree": [
+      -4.4
+     ],
+     "rondelle_frottement": [
+      -3.0
+     ],
+     "circlip": [
+      -3.3
+     ]
+    },
+    "fiches": {
+     "org_hd8": {
+      "t": "Réducteur harmonique CSF-8-50-2A-GR",
+      "cat": "act",
+      "s": "Harmonic Drive · jeu de composants CSF taille 8",
+      "r": "Jeu de composants : couronne rigide, flexspline en gobelet et générateur d’onde à accouplement d’Oldham, montés directement dans le bras (sans carter ni roulement de sortie).",
+      "k": "Rapport et taille déduits des enveloppes des axes (docs/NOMENCLATURES.md) : FANUC ne les publie pas.",
+      "n": [
+       [
+        "Rapport",
+        "50"
+       ],
+       [
+        "Couple nominal (2000 tr/min)",
+        "1,8 N·m"
+       ],
+       [
+        "Pic répété",
+        "3,3 N·m"
+       ],
+       [
+        "Pic momentané",
+        "6,6 N·m"
+       ],
+       [
+        "Couple moyen admissible",
+        "2,3 N·m"
+       ],
+       [
+        "Vitesse d’entrée maximale",
+        "8500 tr/min"
+       ],
+       [
+        "Vitesse d’entrée moyenne",
+        "3500 tr/min"
+       ],
+       [
+        "Inertie (entrée)",
+        "0,003 kg·cm²"
+       ],
+       [
+        "Masse",
+        "0,026 kg"
+       ],
+       [
+        "Graisse",
+        "Harmonic Grease SK-2, 1,2 g"
+       ]
+      ]
+     }
+    },
+    "subs": [
+     {
+      "id": "onde",
+      "t": "Générateur d’onde (entrée)",
+      "cat": "act",
+      "r": "Came elliptique entourée d’un roulement à billes souple, entraînée par le moyeu à travers un croisillon d’Oldham.",
+      "re": "^(roulement_souple_bague_ext|roulement_souple_bague_int|roulement_souple_billes|roulement_souple_cage|roulement_souple_cage_graisse|came_elliptique|oldham|moyeu_entree|rondelle_frottement|circlip)$"
+     },
+     {
+      "id": "flex",
+      "t": "Flexspline (sortie)",
+      "cat": "act",
+      "r": "Gobelet d’acier mince, 100 dents : deux de moins que la couronne ; il recule d’une dent par demi-tour de la came.",
+      "re": "^(flexspline_dents|flexspline_graisse|flexspline_jupe)$"
+     },
+     {
+      "id": "couronne",
+      "t": "Couronne (fixe)",
+      "cat": "act",
+      "r": "Bague rigide de 102 dents intérieures, vissée au bras par 8 vis.",
+      "re": "^(couronne_dentee|graisse_couronne)$"
+     }
+    ],
+    "l1": [
+     "hd_couronne"
+    ],
+    "appui": 0.0
+   },
+   "qualites": [
+    "site"
+   ],
+   "repli": {
+    "n": "hd20",
+    "s": 0.32
+   }
   }
  },
  "note_alias": "alias : tailles posées en attendant leur composant réel, sans nœud propre dans le GLB (n : nœud partagé ; s : échelle uniforme). integrer_composant.py --cle <alias> remplace l'alias par le composant livré.",
@@ -826,35 +2147,6 @@
     "r": 46.5,
     "L": 52,
     "note": "réducteur harmonique CSF-20-30-2UH (modèle Blender d’après le catalogue Harmonic Drive), à l’échelle 1"
-   }
-  },
-  "hd14": {
-   "n": "hd",
-   "famille": "hd",
-   "js": {
-    "s": 0.7,
-    "z": [
-     -10.5,
-     21.51
-    ],
-    "r": 32.55,
-    "L": 36,
-    "note": "réducteur harmonique de taille 14 en attente de sa fiche : le CSF-20-30-2UH à l’échelle uniforme 0,7"
-   }
-  },
-  "servo40": {
-   "n": "servo60f",
-   "famille": "servo",
-   "js": {
-    "s": 0.6667,
-    "z": [
-     -16.67,
-     77.34
-    ],
-    "r": 28.29,
-    "appui": 0,
-    "L": 72,
-    "note": "βiS □60 avec frein à l’échelle uniforme 2/3 (bride de 40) en attendant le FANUC βiS □40"
    }
   }
  }
