@@ -220,7 +220,7 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 | `proceduraux/delta_rotules_et_axe4_entier.glb` | 0.46 | 37 k | 19 k | 27 | 6 | aucune | aucune | — | 0-0.95 / 0.25-0.6 | 0.155 × 0.206 × 0.075 | 1227 k | 2.4 | 100 | libre (fait pour toi) |
 | `proceduraux/harmonic_drive_ecorche.glb` | 0.51 | 30 k | 15 k | 18 | 6 | aucune | aucune | — | 0-0.95 / 0.25-0.7 | 0.068 × 0.044 × 0.068 | 640 k | 29.8 | 100 | libre (fait pour toi) |
 | `proceduraux/harmonic_drive_entier.glb` | 0.56 | 33 k | 17 k | 18 | 6 | aucune | aucune | — | 0-0.95 / 0.25-0.7 | 0.068 × 0.044 × 0.068 | 590 k | 30.1 | 100 | libre (fait pour toi) |
-| `proceduraux/reducteur_harmonique_csf20_entier.glb` | 2.82 | 103 k | 91 k | 21 | 5 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.093 × 0.046 × 0.093 | 1207 k | 9.1 | 0.4 | libre (fait pour toi) |
+| `proceduraux/reducteur_harmonique_csf20_entier.glb` | 2.84 | 103 k | 92 k | 24 | 6 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.093 × 0.046 × 0.093 | 1148 k | 10.7 | 0.3 | libre (fait pour toi) |
 | `proceduraux/reducteur_rv_ecorche.glb` | 1.23 | 95 k | 48 k | 77 | 7 | aucune | aucune | — | 0-1 / 0.16-0.6 | 0.164 × 0.097 × 0.164 | 420 k | 19.2 | 100 | libre (fait pour toi) |
 | `proceduraux/reducteur_rv_entier.glb` | 1.25 | 98 k | 50 k | 77 | 7 | aucune | aucune | — | 0-1 / 0.16-0.6 | 0.164 × 0.097 × 0.164 | 393 k | 19.2 | 100 | libre (fait pour toi) |
 | `proceduraux/scara_vis_a_billes_cannelee_ecorche.glb` | 1.41 | 82 k | 41 k | 32 | 8 | aucune | aucune | — | 0-1 / 0.16-0.8 | 0.136 × 0.33 × 0.086 | 568 k | 14 | 100 | libre (fait pour toi) |
@@ -436,13 +436,13 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 
 | Fichier | Mo | Tri. | Som. | Nœuds | Mat. | Normales | UV | Textures | Métal / rugosité | Dimensions (m) | Tri./m² | Vives % | Non liss. % | Licence |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `atelier_modeles.glb` | 24.23 | 769 k | 681 k | 34 | 67 | toutes | toutes | N60 O60 ≤2048 | 0-1 / 0.05-0.92 +vernis | repères locaux | 238 k | 10.9 | 9.8 | Apache-2.0 (LR Mate) + CC0-1.0 (SR-3iA) + organes du projet : voir CREDITS.md |
+| `atelier_modeles.glb` | 24.31 | 769 k | 683 k | 34 | 68 | toutes | toutes | N61 O61 ≤2048 | 0-1 / 0.05-0.92 +vernis | repères locaux | 237 k | 11.1 | 9.8 | Apache-2.0 (LR Mate) + CC0-1.0 (SR-3iA) + organes du projet : voir CREDITS.md |
 
 Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 
 | Modèle | Tri. | Som. | Tri./m² | Vives % | Non liss. % |
 |---|---|---|---|---|---|
-| `hd` | 106 k | 104 k | 1247 k | 8.8 | 4.4 |
+| `hd` | 106 k | 106 k | 1187 k | 10.3 | 4.9 |
 | `r3` | 77 k | 48 k | 152 k | 2.3 | 2.7 |
 | `r6` | 105 k | 92 k | 110 k | 5.9 | 7 |
 | `rv` | 135 k | 133 k | 541 k | 14.1 | 23.2 |
@@ -458,7 +458,7 @@ Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 | `_controle/fanuc_sr-3ia.glb` | 0.86 | 31 k | 20 k | 5 | 13 | toutes | aucune | — | 0 / 0.6 | 0.612 × 0.558 × 0.14 | 35 k | 6 | 2.9 | CC0-1.0 |
 | `_controle/kuka_kr6-r900-2.glb` | 1.37 | 39 k | 37 k | 7 | 7 | toutes | aucune | — | 0 / 0.6 | 1.373 × 0.49 × 0.269 | 26 k | 16.6 | 12.3 | Apache-2.0 |
 | `interieurs/proceduraux/harmonic_drive_entier.glb` | 1.23 | 33 k | 34 k | 18 | 6 | toutes | aucune | — | 0-0.95 / 0.25-0.7 | 0.068 × 0.044 × 0.068 | 590 k | 30.1 | 17.5 | libre (fait pour toi) |
-| `interieurs/proceduraux/reducteur_harmonique_csf20_entier.glb` | 3.47 | 103 k | 93 k | 21 | 5 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.093 × 0.046 × 0.093 | 1207 k | 9.1 | 4.5 | libre (fait pour toi) |
+| `interieurs/proceduraux/reducteur_harmonique_csf20_entier.glb` | 3.48 | 103 k | 93 k | 24 | 6 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.093 × 0.046 × 0.093 | 1148 k | 10.7 | 5 | libre (fait pour toi) |
 | `interieurs/proceduraux/reducteur_rv_entier.glb` | 3.62 | 98 k | 99 k | 77 | 7 | toutes | aucune | — | 0-1 / 0.16-0.6 | 0.164 × 0.097 × 0.164 | 393 k | 19.2 | 24.6 | libre (fait pour toi) |
 | `interieurs/proceduraux/scara_vis_a_billes_cannelee_entier.glb` | 2.89 | 84 k | 77 k | 32 | 8 | toutes | aucune | — | 0-1 / 0.16-0.8 | 0.136 × 0.33 × 0.086 | 557 k | 14.1 | 13.5 | libre (fait pour toi) |
 | `interieurs/proceduraux/servomoteur_ac_entier.glb` | 4.59 | 121 k | 129 k | 66 | 21 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.084 × 0.179 × 0.109 | 300 k | 27.3 | 0.9 | libre (fait pour toi) |

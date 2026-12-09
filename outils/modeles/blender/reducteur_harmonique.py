@@ -17,9 +17,14 @@ flexspline (C1 = 21,5 depuis la face A en z = 0) est alors à 9 mm de la face de
 28 mm (E). Seul écart : l'unité place le générateur d'onde 3 mm plus loin que le jeu de composants (D = 7,5 contre C2 − F = 4,5) ;
 on suit l'unité (N = 20,1 : le générateur va de z = −15 à 5,1).
 Ce que la documentation ne donne pas, déduit et signalé comme tel :
-  - denture : 62 et 60 dents de module 0,8 (rapport 30, flexion radiale 0,8 mm, celle de l'atelier) ; profil en développante
-    courte, approximation du profil « S » breveté (catalogue, p. 009) ;
-  - parois de la flexspline : jupe 0,5 mm, couronne 1 mm sous les dents, fond 0,6 mm épaissi au pied du moyeu (ordres de
+  - denture : 62 et 60 dents de module 0,8 (rapport 30, flexion radiale 0,8 mm, celle de l'atelier) ; profil « S » de Harmonic
+    Drive Systems (catalogue, p. 009 ; brevets US 4 823 638 et US 7 694 607 : têtes homothétiques de rapport ½ de la trajectoire
+    des dents, κ = 1), calculé par denture_s.py ; pieds, jeu (0,25 mm par dent au primitif), jeu au fond (0,12 module) et
+    dépouille de tête (0,08 module) déduits ;
+  - graisse : Harmonic Grease SK-1A, la graisse standard d'un CSF-20 de rapport 30 (tableau 016-5), « jaune » (tableau 016-4) ;
+    posée là où la fig. 048-2 la demande : creux des deux dentures (« fill toothbed »), roulement du générateur (« pack ») ;
+    épaisseur et teinte exacte déduites ;
+  - parois de la flexspline : jupe 0,5 mm, couronne 0,66 mm sous le pied des dents, fond 0,6 mm épaissi au pied du moyeu (ordres de
     grandeur des brevets Harmonic Drive : paroi ≈ 0,006 à 0,01 D, fond ≈ 0,008 à 0,015 D, pied du fond ≥ 3 fois le fond) ;
   - roulement du générateur (24 billes de 4 mm), rouleaux croisés (42 rouleaux de 3,6 mm), joint à lèvre, vis ISO 4762.
 Déformation (modèle posé au repos, grand axe sur x) : la flexspline, la bague extérieure du roulement souple et le peigne sont des
@@ -36,6 +41,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import denture_s as ds  # noqa: E402
 import meca_blender as mb  # noqa: E402
 
 argv = sys.argv[sys.argv.index('--') + 1:]
@@ -52,16 +58,21 @@ Z_DENTS = (-7.5, 3.0)                     # denture de la couronne : F + E = 10,
 Z_FS = (-7.4, 3.0)                        # couronne de dents de la flexspline
 Z_FOND, Z_MOYEU = 18.5, 21.5              # fond de la flexspline, face de son moyeu (C1 = 21,5 ; D = 3) [C]
 Z_GO = (-15.0, 5.1)                       # générateur d'onde, N = 20,1 [U]
-R_INT_FS = 22.44                          # intérieur de la couronne de dents (pied à 23,44, 1 mm de matière)
+FOND, RELIEF, JEU = 0.12, 0.08, 0.25     # denture S : jeu au fond, dépouille de tête (modules), amincissement de chaque dent (mm)
+R_PIED_FS = m * Zf / 2 - m * (1 + FOND)   # pied des dents de la flexspline (23,10 ; ds.rayons)
+R_INT_FS = 22.44                          # intérieur de la couronne de dents (0,66 mm de matière sous le pied)
+GRAISSE = 0.3                             # graisse au fond des creux des dentures (modules : 0,24 mm) [déduit]
 ZB, RB, RBILLE, NBILLES = -3.0, 19.84, 2.0, 24     # billes du roulement souple
 RC, ZRC, RROUL, NROUL = 27.2, 21.7, 1.8, 42        # rouleaux croisés
 A28 = math.radians(28)
 # Anneaux souples (fibre neutre inextensible, mb.anneau_souple) : rayon de la fibre neutre, au milieu de la paroi. Mêmes valeurs dans
 # src/inspecteur/meca.js (MECA.hd.rn), qui rejoue la déformation pendant l'animation (outils/modeles/test_organes.py les compare).
-RN = {'flexspline_dents': (R_INT_FS + 23.44) / 2,           # couronne de dents : paroi de 22,44 au pied des dents (23,44)
+RN = {'flexspline_dents': (R_INT_FS + R_PIED_FS) / 2,       # couronne de dents : paroi de 22,44 au pied des dents (23,10)
+      'flexspline_graisse': (R_INT_FS + R_PIED_FS) / 2,     # graisse des creux de la flexspline : portée par la même paroi
       'flexspline_jupe': (22.5 + 23.0) / 2,                 # jupe de 0,5 mm
       'roulement_souple_bague_ext': (21.34 + R_INT_FS) / 2,  # bague extérieure du roulement souple, frettée dans la flexspline
-      'roulement_souple_cage': (18.6 + 21.1) / 2}           # peigne : il suit les billes
+      'roulement_souple_cage': (18.6 + 21.1) / 2,           # peigne : il suit les billes
+      'roulement_souple_cage_graisse': (18.6 + 21.1) / 2}   # graisse entre les billes : elle suit le peigne
 
 mb.scene_vide()
 mb.matieres(json.load(open(MATIERES, encoding='utf-8')))
@@ -143,8 +154,8 @@ def vis_chc(nom, d_, L, z_appui, sens, positions, parent, role, mat='acier_bruni
 
 # =====================================================================================================================
 # 1) Couronne rigide intégrée au carter (fixe) [U] : collerette φ93 × 10, col φ73, centrage d'entrée φ56, denture intérieure
-dents_cs = mb.oriente(mb.developpante(Zc, m, add=0.75, ded=0.45, jeu=-0.25, alpha=A28), ccw=False)
-r_tete_cs, r_pied_cs = m * Zc / 2 - 0.45 * m, m * Zc / 2 + 0.75 * m
+dents_cs = mb.oriente(ds.profil(Zc, m, 'int', jeu=JEU, fond=FOND, relief=RELIEF), ccw=False)
+r_tete_cs, r_pied_cs = ds.rayons(Zc, m, 'int', fond=FOND, relief=RELIEF)
 anneau = mb.prisme([mb.cercle(26.5, 186), dents_cs],
                    [(Z_DENTS[0], mb.chanfrein_radial(0.3, r_tete_cs, r_pied_cs, vers_axe=False)), (Z_DENTS[0] + 0.3, None),
                     (Z_DENTS[1] - 0.3, None), (Z_DENTS[1], mb.chanfrein_radial(0.3, r_tete_cs, r_pied_cs, vers_axe=False))])
@@ -157,17 +168,24 @@ trous = [mb.cylindre(2.75, -8, 3, 24, 41 * math.cos(a), 41 * math.sin(a)) for a 
 trous += [taraudage(1.25, -1.0, 7.5, 32.5 * math.cos(a), 32.5 * math.sin(a), n=14) for a in np.arange(12) * TAU / 12 + TAU / 24]
 trous += [rev([(33.8, Z_ENTREE - 0.1), (35.8, Z_ENTREE - 0.1), (35.8, Z_ENTREE + 1.3), (33.8, Z_ENTREE + 1.3)], 96)]
 mb.percer(couronne, *trous)
+piece('graisse_couronne', mb.fusion(*[mb.prisme([mb.oriente(P, ccw=True)], [(Z_DENTS[0] + 0.25, None), (Z_DENTS[1] - 0.25, None)])
+                                       for P in ds.graisse(Zc, m, 'int', GRAISSE, jeu=JEU, fond=FOND)]), 'graisse', cs,
+      'graisse SK-1A au fond des creux de la couronne (« remplir la denture », fig. 048-2)')
 piece('joint_torique_entree', rev(arc(34.8, Z_ENTREE + 0.95, 0.95, 0, TAU, 10)[:-1], 96), 'caoutchouc', cs,
       'joint torique côté moteur (i : S67) : étanchéité du carter')
 
 # 2) Flexspline (sortie) : couronne de 60 dents ovalisée, jupe mince, fond et moyeu [C]
-r_pied_fs, r_tete_fs = m * Zf / 2 - 0.7 * m, m * Zf / 2 + 0.55 * m
-dents_fs = mb.oriente(mb.developpante(Zf, m, add=0.55, ded=0.7, jeu=0.25, alpha=A28), ccw=True)
+r_tete_fs, r_pied_fs = ds.rayons(Zf, m, 'ext', fond=FOND, relief=RELIEF)
+dents_fs = mb.oriente(ds.profil(Zf, m, 'ext', jeu=JEU, fond=FOND, relief=RELIEF), ccw=True)
 ch = mb.chanfrein_radial(0.3, r_pied_fs, r_tete_fs, vers_axe=True)
 fsd = piece('flexspline_dents', mb.prisme([dents_fs, mb.oriente(mb.cercle(R_INT_FS, 180), ccw=False)],
                                           [(Z_FS[0], ch), (Z_FS[0] + 0.3, None), (Z_FS[1] - 0.3, None), (Z_FS[1], ch)]),
             'acier', fs, f'flexspline : {Zf} dents, en prise aux deux bouts du grand axe de l’ellipse')
 mb.deformer(fsd, d, rn=RN['flexspline_dents'])
+fsg = piece('flexspline_graisse', mb.fusion(*[mb.prisme([mb.oriente(P, ccw=True)], [(Z_FS[0] + 0.25, None), (Z_FS[1] - 0.25, None)])
+                                              for P in ds.graisse(Zf, m, 'ext', GRAISSE, jeu=JEU, fond=FOND)]), 'graisse', fs,
+            'graisse SK-1A au fond des creux de la flexspline (« remplir la denture », fig. 048-2)')
+mb.deformer(fsg, d, rn=RN['flexspline_graisse'])
 zs = [3.6, 16.0]                          # conicité linéaire en z : une paroi droite reste droite, inutile de la recouper
 jupe = ([(R_INT_FS, 3.0), (23.3, 3.0), (23.0, 3.6)] + [(23.0, z) for z in zs[1:]]
         + arc(20.5, 16.0, 2.5, 0, math.pi / 2, 6)[1:] + [(16.4, Z_FOND), (16.0, Z_FOND + 0.4), (16.0, Z_MOYEU - 0.5),
@@ -258,8 +276,21 @@ came = piece('came_elliptique', rev([(11.3, z0), (16.94, z0), (17.24, z0 + 0.3),
 mb.percer(came, boite(11.6, 15.6, -2.1, 2.1, -1.3, 1.0), boite(-15.6, -11.6, -2.1, 2.1, -1.3, 1.0))
 # bague extérieure et peigne : anneaux souples (la matière glisse le long de l'ellipse) ; bague intérieure et came : solidaires de
 # l'entrée, simplement ovales
+# graisse bourrée dans le roulement (fig. 048-2 : « pack with grease ») : un amas entre deux billes, côté entrée (le peigne est côté
+# sortie) ; il suit le peigne
+amas = mb.revolution(arc(0, 0, 1.0, -math.pi / 2, math.pi / 2, 6), 10)
+graisse_r = []
+for k in range(NBILLES):
+    V = amas[0].copy() * [1.05, 0.8, 0.55]
+    t = (k + 0.5) * pas
+    V[:, :2] = V[:, :2] @ np.array([[math.cos(t), math.sin(t)], [-math.sin(t), math.cos(t)]]) + [RB * math.cos(t), RB * math.sin(t)]
+    V[:, 2] += ZB - 2.1
+    graisse_r.append((V, amas[1]))
+cg = piece('roulement_souple_cage_graisse', mb.fusion(*graisse_r), 'graisse', go,
+           'graisse SK-1A bourrée entre les billes du roulement souple (fig. 048-2)')
 mb.deformer(be, d, rn=RN['roulement_souple_bague_ext'])
 mb.deformer(cage, d, rn=RN['roulement_souple_cage'])
+mb.deformer(cg, d, rn=RN['roulement_souple_cage_graisse'])
 mb.deformer(bi, d)
 mb.deformer(came, d, rmin=13.5, rmax=17.24)
 old = piece('oldham', rev([(11.3, 1.0), (15.2, 1.0), (15.5, 1.3), (15.5, 4.6), (15.2, 4.9), (11.3, 4.9), (11.0, 4.6), (11.0, 1.3)], 96),

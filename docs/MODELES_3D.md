@@ -430,14 +430,19 @@ outils/.venv/Scripts/python.exe outils/modeles/faire_atelier_glb.py
   (rôles des pièces, rapports), comme `interieurs_proceduraux.py` : la suite de la chaîne ne change pas. Matières : la table `MAT`
   de `interieurs_proceduraux.py` (ajout : `acier_brunit`, vis à l'oxyde noir).
 - `blender/meca_blender.py` : bibliothèque de pièces mécaniques (révolution d'un profil, prisme à couches et chanfreins, perçages et
-  unions par booléen exact, denture en développante arrondie par Chaikin, ovalisation r + d cos 2θ, vis ISO 4762, export).
+  unions par booléen exact, denture en développante arrondie par Chaikin, ovalisation r + d cos 2θ, anneau souple à fibre neutre
+  inextensible (`anneau_souple`, `deformer(…, rn=…)`), vis ISO 4762, export).
+- `blender/denture_s.py` (numpy seul, testé hors de Blender par `test_organes.py`) : denture « S » du réducteur harmonique
+  (brevets Harmonic Drive Systems US 4 823 638 et US 7 694 607), contour des roues (`profil`), rayons de tête et de pied
+  (`rayons`), graisse au fond des creux (`graisse`), loi de l'anneau inextensible (`onde`, la même que `meca.js`).
 - `blender/reducteur_harmonique.py` : le modèle ; toutes les cotes en tête, chacune avec son tableau, et la liste de ce que le
   catalogue ne donne pas (déduit).
 - `blender/apercu.py` : rendus Cycles de contrôle (studio à dégradé et sol) : côté sortie, côté entrée, éclaté pièce par pièce,
   écorché, coupe de face comme la fig. 128-1, coupe transversale à mi-denture (l'onde entière, les dents en prise au grand axe,
   dégagées au petit axe). Les plans de coupe sont décalés de 0,013 mm : posés sur des sommets, ils font échouer le booléen exact.
 - Convention : pièces en mm, axe z, sous un nœud `racine` qui porte l'échelle (mm → m) et le passage en Y-haut ; `meca.js` fait
-  tourner et déforme les pièces dans leur repère (flexspline : `flex` ; jupe : `cone`, flexion de 1 au bord denté à 0 au fond).
+  tourner et déforme les pièces dans leur repère (flexspline et sa graisse : `flex` ; jupe : `cone`, flexion de 1 au bord denté
+  à 0 au fond ; bague extérieure du roulement souple : `ring` ; peigne et graisse des billes : `cage` ; billes : `balls`).
 - Atelier : `organ()` (`09_scene.js`) ramène le modèle dans l'enveloppe d'avant (r 34, z −6 à 38) par un groupe d'échelle
   (`ORG_CADRE`), sans toucher aux appels ; les sommets restent en mm réels.
 - Inspecteur : nouvelles fiches (joint torique, vis de la bague extérieure, rondelle, circlip), éclaté refait (le générateur sort

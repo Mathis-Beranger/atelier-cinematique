@@ -8,7 +8,7 @@
 // le moyeu du fond (rayon < 16,5 mm), rigide, ne la reçoit pas (pleine à partir de 19,5 mm).
 // Anneaux souples (flexspline, bague extérieure du roulement souple, peigne) : fibre neutre inextensible de rayon rn (mecaOnde), mêmes rayons que
 // RN dans reducteur_harmonique.py. Roulement souple : 24 billes de Dw = 4 mm sur le rayon rb ; leur peigne tourne à la vitesse de cage (mecaCage).
-const MECA = { hd: { N: 30, d: 0.8, cone: [3, 18, 16.5, 19.5], rn: { flexspline_dents: 22.94, flexspline_jupe: 22.75, roulement_souple_bague_ext: 21.89, roulement_souple_cage: 19.85 },
+const MECA = { hd: { N: 30, d: 0.8, cone: [3, 18, 16.5, 19.5], rn: { flexspline_dents: 22.772, flexspline_graisse: 22.772, flexspline_jupe: 22.75, roulement_souple_bague_ext: 21.89, roulement_souple_cage: 19.85, roulement_souple_cage_graisse: 19.85 },
   rb: 19.84, Dw: 4, nb: 24 }, rv: { Np: 40, Zs: 34, Zp: 30, e: 1.3, rc: 32 } };
 MECA.rv.N = 1 + MECA.rv.Zp / MECA.rv.Zs * MECA.rv.Np;
 // Vitesse de cage d'un roulement en roulement pur : moyenne des vitesses des bagues pondérée par les diamètres de contact,
@@ -16,7 +16,7 @@ MECA.rv.N = 1 + MECA.rv.Zp / MECA.rv.Zs * MECA.rv.Np;
 // Ici la bague intérieure tourne avec la came (entrée), l'extérieure avec la flexspline (sortie) : ≈ 0,43 × la came.
 const mecaCage = (inn, out) => { const g = MECA.hd.Dw / (2 * MECA.hd.rb); return 0.5 * ((1 - g) * inn + (1 + g) * out); };
 const MECA_KIND = {
-  hd: { flexspline_dents: 'flex', flexspline_jupe: 'cone', bride_sortie: 'out', vis_bride: 'out', joint_torique_sortie: 'out', rouleaux_croises_bague_int: 'out', rouleaux_croises_rouleaux: 'half',
+  hd: { flexspline_dents: 'flex', flexspline_graisse: 'flex', roulement_souple_cage_graisse: 'cage', flexspline_jupe: 'cone', bride_sortie: 'out', vis_bride: 'out', joint_torique_sortie: 'out', rouleaux_croises_bague_int: 'out', rouleaux_croises_rouleaux: 'half',
     roulement_souple_bague_ext: 'ring', roulement_souple_cage: 'cage', roulement_souple_billes: 'balls' },
   rv: { arbre_entree: 'in', pignon_entree: 'in', plateau_avant: 'out', plateau_sortie: 'out', colonne: 'out', roulement_principal_avant_bague_int: 'out', roulement_principal_arriere_bague_int: 'out',
     roulement_principal_avant_billes: 'half', roulement_principal_arriere_billes: 'half', roulement_principal_avant_cage: 'half', roulement_principal_arriere_cage: 'half', vilebrequin_arbre: 'crank', came_excentrique: 'crank', aiguilles: 'crank', roue_1er_etage: 'crank', disque_cycloidal: 'disc' },

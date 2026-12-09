@@ -208,7 +208,7 @@ class HarmoniqueBlenderEtAtelier(unittest.TestCase):
     def constantes(self):
         import ast
         src = (Path(__file__).resolve().parent / 'blender' / 'reducteur_harmonique.py').read_text(encoding='utf-8')
-        ns, voulues = {}, {'R_INT_FS', 'RN', 'RB', 'RBILLE', 'NBILLES', 'm', 'Zc', 'Zf', 'ZB'}
+        ns, voulues = {}, {'R_INT_FS', 'R_PIED_FS', 'FOND', 'RELIEF', 'JEU', 'GRAISSE', 'RN', 'RB', 'RBILLE', 'NBILLES', 'm', 'Zc', 'Zf', 'ZB'}
         for n in ast.parse(src).body:
             if isinstance(n, ast.Assign):
                 noms = {e.id for t in n.targets for e in (t.elts if isinstance(t, ast.Tuple) else [t]) if isinstance(e, ast.Name)}
@@ -229,6 +229,38 @@ class HarmoniqueBlenderEtAtelier(unittest.TestCase):
         self.assertAlmostEqual(float(hd.group(2)), 2 * ns['RBILLE'], places=6)
         self.assertEqual(int(hd.group(3)), ns['NBILLES'])
         self.assertIn(f"N: {ns['Zf'] // (ns['Zc'] - ns['Zf'])}, d: {ns['m'] * (ns['Zc'] - ns['Zf']) / 2}", js)
+
+    def test_denture_S_sans_interference(self):
+        """Profil S (blender/denture_s.py, brevets HDS US 4 823 638 et US 7 694 607) : pendant le passage d'une dent de la couronne
+        au grand axe, la flexspline déformée (anneau inextensible) ne pénètre jamais la couronne, garde au moins 0,05 mm de jeu
+        entre flancs, engrène sur toute la hauteur au grand axe et passe au-dessus des têtes au petit axe. La graisse des creux
+        ne touche pas la matière de sa roue."""
+        sys.path.insert(0, str(Path(__file__).resolve().parent / 'blender'))
+        import denture_s as ds
+        ns, _ = self.constantes()
+        m, Zc, Zf, jeu, fond, rel = ns['m'], ns['Zc'], ns['Zf'], ns['JEU'], ns['FOND'], ns['RELIEF']
+        d, rn, R_INT = m * (Zc - Zf) / 2, ns['RN']['flexspline_dents'], ns['R_INT_FS']
+        disque = lambda r: Polygon([[r * math.cos(t), r * math.sin(t)] for t in np.linspace(0, 2 * math.pi, 720, endpoint=False)])
+        trou = Polygon(ds.profil(Zc, m, 'int', jeu=jeu, fond=fond, relief=rel))
+        CS = disque(26.5).difference(trou)
+        P = ds.profil(Zf, m, 'ext', jeu=jeu, fond=fond, relief=rel)
+        self.assertAlmostEqual(ds.rayons(Zf, m, 'ext', fond=fond, relief=rel)[1], ns['R_PIED_FS'], 9)
+        r0, t0 = np.hypot(*P.T), np.arctan2(P[:, 1], P[:, 0])
+        tete_cs = ds.rayons(Zc, m, 'int', fond=fond, relief=rel)[0]
+        for psi in np.linspace(0, 2 * math.pi / Zc, 5):
+            x, y, _ = ds.onde(r0, t0 - psi / (Zf // (Zc - Zf)) - psi, d, rn)
+            X, Y = x * math.cos(psi) - y * math.sin(psi), x * math.sin(psi) + y * math.cos(psi)
+            FS = Polygon(np.c_[X, Y]).difference(disque(R_INT))
+            self.assertLess(FS.intersection(CS).area, 1e-6, psi)
+            self.assertGreater(FS.distance(CS), 0.05, psi)
+            R, a = np.hypot(X, Y), np.arctan2(Y, X)
+            pres = lambda c: R[np.abs(np.angle(np.exp(1j * (a - c)))) < 0.15].max()
+            self.assertGreater(pres(psi) - tete_cs, 2 * m * (1 - rel) - 0.1, psi)        # en prise sur presque toute la hauteur
+            self.assertLess(pres(psi + math.pi / 2), tete_cs - 0.05, psi)                 # dégagée au petit axe
+        for cote, N, roue in (('int', Zc, CS), ('ext', Zf, Polygon(P))):
+            G = ds.graisse(N, m, cote, ns['GRAISSE'], jeu=jeu, fond=fond)
+            self.assertEqual(len(G), N)
+            self.assertLess(sum(Polygon(g).intersection(roue).area for g in G), 1e-3, cote)
 
 
 if __name__ == '__main__':

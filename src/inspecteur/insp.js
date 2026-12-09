@@ -7,7 +7,7 @@ const INSP_PIECE = {
   codeur_disque: 'codeur_disque', codeur_piste: 'codeur_disque', codeur_tete: 'codeur_tete', codeur_carte: 'codeur_carte', codeur_puce: 'codeur_carte', pile_multitour: 'pile_multitour',
   bornier: 'bornier', connecteur: 'connecteur',
   couronne_dentee: 'hd_couronne', flexspline_dents: 'hd_flexspline', flexspline_jupe: 'hd_flexspline', came_elliptique: 'hd_came', roulement_souple_bague: 'hd_roulement_souple', roulement_souple_bague_ext: 'hd_roulement_souple', roulement_souple_bague_int: 'hd_roulement_souple',
-  roulement_souple_billes: 'hd_roulement_souple',
+  roulement_souple_billes: 'hd_roulement_souple', graisse_couronne: 'hd_graisse', flexspline_graisse: 'hd_graisse', roulement_souple_cage_graisse: 'hd_graisse',
   moyeu_entree: 'hd_moyeu_entree', bride_sortie: 'hd_sortie', joint_levre: 'joint_levre', vis_bride: 'vis_bride', joint_torique_entree: 'joint_torique',
   joint_torique_sortie: 'joint_torique', vis_bague_ext: 'hd_vis_bague', rondelle_frottement: 'hd_rondelle', circlip: 'hd_circlip',
   boitier: 'rv_boitier', bride_boitier: 'rv_boitier', broche: 'rv_broche', disque_cycloidal: 'rv_disque', vilebrequin_arbre: 'rv_vilebrequin', came_excentrique: 'rv_came', aiguilles: 'rv_aiguilles',
@@ -36,8 +36,8 @@ const INSP_EXP = {
   // Harmonic Drive : le générateur d'onde sort par l'entrée (moyeu, circlip, rondelle, came, roulement, peigne, croisillon), la flexspline par la sortie
   // (hors du carter), puis la bride et le roulement à rouleaux croisés au-dessus d'elle
   hd: { u: 12, moyeu_entree: [-4.4], circlip: [-3.3], rondelle_frottement: [-3], came_elliptique: [-2.6], roulement_souple_bague_ext: [-2.2], roulement_souple_bague_int: [-2.2], roulement_souple_billes: [-2.2],
-    roulement_souple_cage: [-1.9], oldham: [-1.5], joint_torique_entree: [-0.5], rouleaux_croises_bague_ext: [0.5], vis_bague_ext: [1.4], joint_levre: [2],
-    flexspline_dents: [3.4], flexspline_jupe: [3.4], vis_bride: [3.4], bride_sortie: [5.2], rouleaux_croises_bague_int: [5.2], rouleaux_croises_rouleaux: [5.2, 0.2],
+    roulement_souple_cage: [-1.9], roulement_souple_cage_graisse: [-2.2], oldham: [-1.5], joint_torique_entree: [-0.5], rouleaux_croises_bague_ext: [0.5], vis_bague_ext: [1.4], joint_levre: [2],
+    flexspline_dents: [3.4], flexspline_graisse: [3.4], flexspline_jupe: [3.4], vis_bride: [3.4], bride_sortie: [5.2], rouleaux_croises_bague_int: [5.2], rouleaux_croises_rouleaux: [5.2, 0.2],
     joint_torique_sortie: [5.9] },
   rv: { u: 20, arbre_entree: [-3.2], pignon_entree: [-3.2], roue_1er_etage: [-2.4, 0.15], vilebrequin_arbre: [-1.7, 0.1], plateau_avant: [-1.3], roulement_principal_avant_bague_ext: [-0.9],
     roulement_principal_avant_bague_int: [-0.9], roulement_principal_avant_billes: [-0.9], disque_cycloidal: 'z', came_excentrique: 'z', aiguilles: 'z',
