@@ -150,8 +150,11 @@ def extraits(fiche, boite=None, racine=None, glb_atelier=None, sortie_rel='glb/i
     retires = [p['nom'] for p in P if p['detail']]
     fa = _lire(racine, 'outils/modeles/faire_atelier_glb.py') or ''
     deja = re.search(rf"^\s*'{re.escape(c)}': \(", fa, re.M)
-    L += ['## Chaîne (Python)', '', '```python',
-          '# outils/modeles/realiser_glb.py : dictionnaire des organes de l’écorché (boucle « for _k, _f in {…} »)',
+    L += ['## Chaîne (Python)', '',
+          'Ne rien coller : `py -3.12 outils/modeles/integrer_composant.py outils/modeles/specs/<fiche>.json [--cle …] [--famille …]` '
+          'inscrit l’organe dans le registre `outils/modeles/organes_atelier.json`, que `realiser_glb.py` et `faire_atelier_glb.py` '
+          'lisent. Les entrées ci-dessous disent ce que le registre doit contenir (relecture).', '', '```python',
+          '# realiser_glb.py : organe de l’écorché (fichier GLB)',
           f"'{c}': '{n}_entier',",
           '',
           '# outils/modeles/faire_atelier_glb.py : ORGANES (fichier, groupes mobiles, carters, pièces réservées à l’inspecteur, groupes à part)'
@@ -159,7 +162,7 @@ def extraits(fiche, boite=None, racine=None, glb_atelier=None, sortie_rel='glb/i
           f"'{c}': ('{n}_entier.glb', {{" + ', '.join(f'{k!r}: {tup(g)}' for k, g in mobiles.items()) + '}, '
           f"{tup(carter)}, {tup('^' + x for x in retires)}, {{}}),",
           '',
-          '# faire_atelier_glb.py, QUALITE (chaque profil) : ao_organes = {organe: (portée d’occlusion en mm, Lmin du raffinement)}',
+          '# faire_atelier_glb.py, QUALITE (chaque profil) : portée d’occlusion en mm, Lmin du raffinement',
           f"'{c}': ({nb(float(I.get('ao', 9)))}, {nb(float(I.get('lmin', 12)))}),"]
     if I.get('absentes'):
         L += ['', '# faire_atelier_glb.py : ABSENTES (pièces que la scène prend ailleurs : absentes du GLB de l’atelier)',
