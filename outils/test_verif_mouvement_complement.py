@@ -103,12 +103,13 @@ def scenarios(html):
             const m = V.mesure(R, v0, rel.concat(suite));
             return { bouge: Math.max(...R.q.map((x, k) => Math.abs(x - q0[k]))), ecart: W.ecart(R), ...m }; }""")
 
-        # MoveJ et MoveL du panneau (points A et B posés par les boutons) : jamais lissés
-        res['move'] = pg.evaluate("""() => ['runJ', 'runL'].map(bouton => { const R = V.pose('r6'); W.clic('#mode-op'); V.pas(2); W.clic('#mode-joint'); V.pas(2); W.clic('#clear'); V.pas(5);
+        # MoveJ et MoveL de la carte « Trajectoire A → B » (A et B pris sur la pose actuelle) : le robot rejoint A en douceur,
+        # puis le mouvement est joué sans lissage
+        res['move'] = pg.evaluate("""() => ['trJ', 'trL'].map(bouton => { const R = V.pose('r6'); W.clic('#mode-op'); V.pas(2); W.clic('#mode-joint'); V.pas(2); W.clic('#trclear'); V.pas(5);
             const a = R.q0.slice(), b = a.map((x, k) => k ? x : x + 30);
-            R.q = a.slice(); V.pas(200); W.clic('#setP'); V.pas(5); R.q = b.slice(); V.pas(200); W.clic('#setP'); V.pas(5);
+            R.q = a.slice(); V.pas(200); W.clic('[data-take="0"]'); V.pas(5); R.q = b.slice(); V.pas(200); W.clic('[data-take="1"]'); V.pas(5);
             R.q = a.map((x, k) => k ? x : x + 15); V.pas(3);
-            W.clic('#' + bouton); const lance = !!playing; let ecart = 0, n = 0;
+            W.clic('#' + bouton); let att = 0; while (!playing && att++ < 600) __pas(16); const lance = !!playing; let ecart = 0, n = 0;
             while (playing && n++ < 20000) { __pas(16); if (playing) ecart = Math.max(ecart, W.ecart(R)); }
             const fin = W.ecart(R); return { bouton, lance, images: n, ecart, fin }; })""")
 
