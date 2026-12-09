@@ -62,8 +62,11 @@ construit le repère par dérivées d'écran. L'occlusion fine porte à 15 mm (r
 chaque unité rigide seule (segment d'un robot, pièce d'un organe), parce qu'une ombre portée par un voisin serait fausse dès
 qu'il bouge ou que l'inspecteur éclate l'organe. Dans l'atelier, `glbAOInject` (`09_scene.js`) en tire l'usure : peinture
 éclaircie et plus mate sur les arêtes saillantes, poussière dans les creux, profils par famille de matière (`USURE`, réglage
-global `USURE_K`). L'inspecteur éclaire les organes par un studio (`inspStudio` : boîtes à lumière, PMREM), posé à l'ouverture
-et retiré à la fermeture (`inspEnv`).
+global `USURE_K`). L'inspecteur éclaire les organes par le studio des aperçus Cycles (`inspStudio` : ciel en dégradé selon la hauteur, boîte à
+lumière, débouchage, contre-jour, réflecteur ; réglages `INSP_STUDIO` et `INSP_LUM`, exposition propre rendue autour de son
+image), posé à l'ouverture et retiré à la fermeture (`inspEnv`, qui rend aussi les intensités). Les matières des organes portent
+un état de surface procédural (`grainer`, mode « tour » dans le repère de l'organe ; `ORG_GRAIN`). Le réducteur harmonique est
+animé en anneau inextensible (`mecaOnde`, `mecaFlex`) avec la vitesse de cage du roulement souple (`mecaCage`).
 
 Chaîne complète, des modèles libres jusqu'à l'atelier :
 
