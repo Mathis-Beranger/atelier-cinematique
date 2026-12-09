@@ -12,7 +12,13 @@
 const MECA = { hd: { N: 30, d: 0.8, zc: 62, zf: 60, cone: [3, 18, 16.5, 19.5], rn: { flexspline_dents: 22.772, flexspline_graisse: 22.772, flexspline_jupe: 22.75, roulement_souple_bague_ext: 21.89, roulement_souple_cage: 19.85, roulement_souple_cage_graisse: 19.85 },
   rb: 19.84, Dw: 4, nb: 24 }, rv: { Np: 40, Zs: 34, Zp: 30, e: 1.3, rc: 32 } };
 MECA.rv.N = 1 + MECA.rv.Zp / MECA.rv.Zs * MECA.rv.Np;
-const mecaP = k => MECA[k] || MECA[orgFam(k)];
+// Paramètres d'un modèle : ceux de sa famille, complétés par ce que sa fiche donne (ORG[k].meca : rapport, rayons des anneaux souples…)
+const MECA_MOD = new Map();
+const mecaP = k => {
+  if (MECA_MOD.has(k)) return MECA_MOD.get(k);
+  const o = ORG[k], F = MECA[orgFam(k)], P = o && o.meca ? Object.assign({}, F, o.meca, { rn: Object.assign({}, F && F.rn, o.meca.rn) }) : MECA[k] || F;
+  MECA_MOD.set(k, P); return P;
+};
 // Rapports réels des réducteurs, par robot et par axe (déduits : docs/NOMENCLATURES.md § 2.2 et 3.2 ; vitesse maxi des βiS / vitesse de l'axe, rapport
 // du catalogue juste en dessous). Le modèle anime ses propres dents (MECA[…].N) ; la fiche affiche les deux s'ils diffèrent.
 const MECA_RAPPORT = { r6: [50, 50, 50, 50, 50, 30], scara: [30, 30] };
@@ -26,7 +32,7 @@ const MECA_KIND = {
   rv: { arbre_entree: 'in', pignon_entree: 'in', plateau_avant: 'out', plateau_sortie: 'out', colonne: 'out', roulement_principal_avant_bague_int: 'out', roulement_principal_arriere_bague_int: 'out',
     roulement_principal_avant_billes: 'half', roulement_principal_arriere_billes: 'half', roulement_principal_avant_cage: 'half', roulement_principal_arriere_cage: 'half', vilebrequin_arbre: 'crank', came_excentrique: 'crank', aiguilles: 'crank', roue_1er_etage: 'crank', disque_cycloidal: 'disc' },
 };
-const mecaKind = k => MECA_KIND[k] || MECA_KIND[orgFam(k)] || {};
+const mecaKind = k => (ORG[k] && ORG[k].kind) || MECA_KIND[k] || MECA_KIND[orgFam(k)] || {};
 // Roulements : la bague intérieure suit l'arbre (ou l'écrou), les billes et leur cage tournent à la moitié de sa vitesse
 const mecaRoul = b => !/^roulement_(avant|arriere|ecrou_vis|ecrou_cannelure)_/.test(b) ? 0 : /_bague_int$/.test(b) ? 1 : /_(billes|cage)$/.test(b) ? 0.5 : 0;
 const mecaPrism = J => J.R === false || J.unit === 'mm';

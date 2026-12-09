@@ -296,13 +296,9 @@ const GRAIN = {
 };
 // Finition des matières des organes (servomoteur, réducteurs, vis) : leurs pièces de révolution sont tournées ou rectifiées, les carters
 // de fonderie restent bruts. Seulement pour les matières propres aux organes (les robots ont aussi un « acier », sans repère d'axe).
-// Organes de l'écorché et de l'inspecteur : un nœud du GLB par modèle (une taille réelle, échelle 1), rangé dans une famille. La famille choisit
-// l'animation (ecoOrgane, mecaSetup), les fiches des pièces (INSP_PIECE), la vue éclatée (INSP_EXP) et les sous-ensembles (INSP_SUBS) ; le modèle
-// donne ses cotes. f : famille ; z : [début, fin] du modèle le long de son axe (mm, repère du modèle) ; appui : cote z de sa face de montage (axe()) ;
-// u : taille par rapport au modèle type de la famille (vue éclatée) ; L : course de sortie hors du robot dans la vue éclatée (mm).
-// Les tailles réelles s'ajoutent ici (outils/modeles/integrer_composant.py) ; servo, hd, rv, vis : les organes types d'avant, étirés par axe().
-const ORG = { servo: { f: 'servo' }, hd: { f: 'hd' }, rv: { f: 'rv' }, vis: { f: 'vis' } };
-const orgFam = k => (ORG[k] || {}).f || k;
+// Organes : table ORG (src/app/09_organes.js, écrite par outils/modeles/integrer_composant.py) ; servo, hd, rv, vis : les organes types d'avant, étirés
+// par axe() ; les autres clés sont des tailles réelles, posées à l'échelle 1. La famille choisit l'animation, les fiches, l'éclaté et les sous-ensembles.
+const orgFam = k => (ORG[k] || {}).f || k, orgNoeud = k => (ORG[k] || {}).n || k;     // famille ; nœud du GLB (un alias de taille partage celui d'un organe)
 const ORG_GRAIN = { acier: 'tourne', acier_sombre: 'tourne', alu: 'tourne', acier_rectifie: 'rectifie', fonte: 'fonte', alu_brut: 'brut' }, ORG_NOEUDS = new Set(['servo', 'hd', 'rv', 'vis']);   // familles
 function grainer(m, type) {
   if (T.renderer && !T.renderer.capabilities.isWebGL2) return;                // dérivées d'écran : WebGL 2
@@ -408,8 +404,8 @@ function glbInit() {
 }
 // Groupe d'un modèle (« hd », « detail ») ; s'il manque mais qu'un fichier pas encore lu le promet, la construction en cours le note
 function glbGroupe(mod, grp) {
-  const L = (glbInit()[mod] || {})[grp];
-  if (!L && donAttendu(mod + '/' + grp)) GLB.manque = true;
+  const nd = orgNoeud(mod), L = (glbInit()[nd] || {})[grp];
+  if (!L && donAttendu(nd + '/' + grp)) GLB.manque = true;
   return L || [];
 }
 // Un GLB : matières (une seule par contenu, d'un fichier à l'autre : le site coupe un organe en deux fichiers qui partagent son atlas),
@@ -591,7 +587,7 @@ function ecorcheAnime(K, q) { K.spin.forEach(s => { if (s.maj) s.maj(q); else s.
 // en millimètres réels : la flexion de la flexspline (meca.js, MECA.hd.d) s'y applique telle quelle.
 const ORG_CADRE = { hd: { r: 34 / 46.5, z: 44 / 45.5, dz: -6 + 15 * 44 / 45.5 } };
 function organ(K, M, key, parent, o) {
-  const g = at(new THREE.Group(), ...o.pos), ech = new THREE.Group(); Array.isArray(o.s) ? ech.scale.set(...o.s) : ech.scale.setScalar(o.s || 1); g.add(ech);
+  const g = at(new THREE.Group(), ...o.pos), ech = new THREE.Group(), s = o.s || (ORG[key] || {}).s; Array.isArray(s) ? ech.scale.set(...s) : ech.scale.setScalar(s || 1); g.add(ech);
   const c = ORG_CADRE[key], inner = c ? new THREE.Group() : ech, fam = orgFam(key);
   if (c) { inner.scale.set(c.r, c.r, c.z); inner.position.z = c.dz; ech.add(inner); }
   g.quaternion.setFromUnitVectors(V3(0, 0, 1), V3(...o.dir)); if (o.roll) g.rotateZ(o.roll * DEG); parent.add(g);
@@ -732,11 +728,11 @@ function buildScara(M, K) {
     addFi(root, 'rehausse', at(decalV(72, 36, M.plate, plateUV('scara'), 0, -1), -62, -75.4, 130), at(decalV(30, 30, M.warn, null, 0, -1), 14, -75.4, 130));
   }
   P(0, root);
-  axe(K, M, 0, root, { pos: [0, 0, H - 12], dir: [0, 0, -1], rg: 46, lg: 20, rm: 36, lm: 84, rad: 95, bs: 54 });
+  axe(K, M, 0, root, { pos: [0, 0, H - 12], dir: [0, 0, -1], rg: 46, lg: 20, rm: 36, lm: 84, rad: 95, bs: 54, red: 'hd20', mot: 'servo60' });
   K.joint(0, root, { pos: [0, 0, H + 60], axis: [0, 0, 1], d0: [1, 0, 0], r: 150, lab: [-70, -110, H + 90] });
   const j1 = at(new THREE.Group(), 0, 0, H); j1.userData.seg = 1; root.add(j1); P(1, j1);
   ringAt(K, M, 0, j1, 'z', 66, [0, 0, -8]);
-  axe(K, M, 1, j1, { pos: [R.L1, 0, -10], dir: [0, 0, 1], rg: 40, lg: 16, rm: 30, lm: 60, rad: 80, bs: 50 });
+  axe(K, M, 1, j1, { pos: [R.L1, 0, -10], dir: [0, 0, 1], rg: 40, lg: 16, rm: 30, lm: 60, rad: 80, bs: 50, red: 'hd20', mot: 'servo40' });
   const j2 = at(new THREE.Group(), R.L1, 0, J2Z); j2.userData.seg = 2; j1.add(j2); P(2, j2);
   ringAt(K, M, 1, j2, 'z', 64, [0, 0, -10]);
   // Axes 3 et 4 : vis à billes cannelée autour de la tige (écorché). Le moteur 3 tourne l'écrou de vis par courroie : la tige monte ou descend.
@@ -847,11 +843,11 @@ function build6R(M, K) {
   const R = R6, root = new THREE.Group(), a = 0.45 * R.A3, b = 0.55 * R.A3, D1 = R.D1, A2 = R.A2; root.userData.seg = 0;
   const P = (k, g) => glbPiece(K, M, 'r6', 'seg' + k, g);
   P(0, root); ringAt(K, M, 0, root, 'z', 86, [0, 0, 168]);
-  axe(K, M, 0, root, { pos: [0, 0, 160], dir: [0, 0, -1], rg: 42, lg: 18, rm: 30, lm: 66, rad: 120 });
+  axe(K, M, 0, root, { pos: [0, 0, 160], dir: [0, 0, -1], rg: 42, lg: 18, rm: 30, lm: 66, rad: 120, red: 'hd20', mot: 'servo60', yr: -8 });          // socle : 165 libres sous le plan de joint
   K.joint(0, root, { pos: [0, 0, 24], axis: [0, 0, 1], d0: [1, 0, 0], r: 230, lab: [120, -120, 60] });
   const j1 = new THREE.Group(); j1.userData.seg = 1; root.add(j1); P(1, j1);
   ringAt(K, M, 1, j1, 'y', 60, [0, -118, D1]);
-  axe(K, M, 1, j1, { pos: [0, -40, D1], dir: [0, -1, 0], rg: 46, lg: 18, rm: 32, lm: 52, sgn: -1, rad: 100 });
+  axe(K, M, 1, j1, { pos: [0, -40, D1], dir: [0, -1, 0], rg: 46, lg: 18, rm: 32, lm: 52, sgn: -1, rad: 100, red: 'hd20', mot: 'servo60', yr: -74 });   // réducteur dans le moyeu du bras, moteur dans la tourelle
   K.joint(1, j1, { pos: [0, -140, D1], axis: [0, 1, 0], d0: [0, 0, 1], r: 150, lab: [0, -170, D1 - 40] });
   const j2 = at(new THREE.Group(), 0, 0, D1); j2.userData.seg = 2; j1.add(j2); P(2, j2);
   ringAt(K, M, 2, j2, 'y', 48, [0, -76, A2]);

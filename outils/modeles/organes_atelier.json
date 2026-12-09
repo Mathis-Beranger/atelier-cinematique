@@ -1,0 +1,231 @@
+{
+ "format": "organes-atelier/1",
+ "note": "Organes de l'écorché et de l'inspecteur (une clé = un nœud du GLB de l'atelier = un modèle). Lu par realiser_glb.py (LIVREES), faire_atelier_glb.py (ORGANES, ABSENTES, PIVOTS, occlusion, niveaux du site) et integrer_composant.py (src/app/09_organes.js). fichier : GLB de glb/interieurs/proceduraux/ (et proceduraux_site/ s'il y est) ; mobiles : {groupe : nœuds parents} ; carters : pièces en verre dans l'écorché ; retires : pièces réservées à l'inspecteur (sous-chaîne, ou ^préfixe) ; apart : {groupe : préfixes} ; ao : {qualité : [portée de l'occlusion, Lmin du raffinement]} ; niveau : niveau de chargement du site ; js : champs de ORG (src/app/09_organes.js).",
+ "organes": {
+  "servo": {
+   "fichier": "servomoteur_ac_entier.glb",
+   "famille": "servo",
+   "mobiles": {
+    "tourne": [
+     "servo_rotor"
+    ]
+   },
+   "carters": [
+    "carter",
+    "bride",
+    "flasque_arriere",
+    "capot_codeur",
+    "plaque"
+   ],
+   "retires": [
+    "billes",
+    "frein_ressort",
+    "frein_colonnette",
+    "frein_garniture",
+    "frein_moyeu",
+    "codeur_puce",
+    "codeur_piste",
+    "codeur_moyeu",
+    "codeur_del",
+    "codeur_reticule",
+    "codeur_photodiodes",
+    "pile_multitour",
+    "_cage"
+   ],
+   "apart": {
+    "bornier": [
+     "bornier",
+     "connecteur"
+    ]
+   },
+   "ao": {
+    "autonome": [
+     16,
+     4
+    ],
+    "site": [
+     16,
+     4
+    ]
+   },
+   "niveau": "atelier",
+   "js": {}
+  },
+  "hd": {
+   "fichier": "reducteur_harmonique_csf20_entier.glb",
+   "famille": "hd",
+   "mobiles": {
+    "tourne": [
+     "hd_generateur_onde"
+    ]
+   },
+   "carters": [],
+   "retires": [
+    "billes",
+    "cage",
+    "oldham",
+    "circlip",
+    "rondelle",
+    "joint_torique",
+    "vis_"
+   ],
+   "apart": {},
+   "ao": {
+    "autonome": [
+     9,
+     12
+    ],
+    "site": [
+     9,
+     6
+    ]
+   },
+   "niveau": "atelier",
+   "js": {}
+  },
+  "rv": {
+   "fichier": "reducteur_rv_entier.glb",
+   "famille": "rv",
+   "mobiles": {},
+   "carters": [
+    "boitier",
+    "bride_boitier"
+   ],
+   "retires": [
+    "billes",
+    "aiguille",
+    "rouleau",
+    "broche",
+    "disque",
+    "vilebrequin",
+    "came",
+    "roue_1er",
+    "pignon",
+    "arbre_entree",
+    "colonne",
+    "bague",
+    "_cage"
+   ],
+   "apart": {},
+   "ao": {
+    "autonome": [
+     14,
+     4
+    ],
+    "site": [
+     14,
+     4
+    ]
+   },
+   "niveau": "atelier",
+   "js": {}
+  },
+  "vis": {
+   "fichier": "scara_vis_a_billes_cannelee_entier.glb",
+   "famille": "vis",
+   "mobiles": {
+    "vis": [
+     "scara_j3j4_ecrou_vis"
+    ],
+    "cannelure": [
+     "scara_j3j4_ecrou_cannelure"
+    ],
+    "mot3": [
+     "scara_j3j4_poulie_moteur_3"
+    ],
+    "mot4": [
+     "scara_j3j4_poulie_moteur_4"
+    ]
+   },
+   "carters": [],
+   "retires": [
+    "^tige",
+    "^gorge",
+    "^cannelure",
+    "billes",
+    "_joint",
+    "_cage",
+    "recirculation"
+   ],
+   "apart": {},
+   "absentes": [
+    "tige",
+    "gorge_helicoidale",
+    "cannelure",
+    "cannelure_2",
+    "cannelure_3"
+   ],
+   "pivots": {
+    "mot3": [
+     92,
+     -26,
+     0
+    ],
+    "mot4": [
+     92,
+     26,
+     0
+    ]
+   },
+   "ao": {
+    "autonome": [
+     12,
+     4
+    ],
+    "site": [
+     12,
+     4
+    ]
+   },
+   "niveau": "interieur",
+   "js": {}
+  }
+ },
+ "note_alias": "alias : tailles posées en attendant leur composant réel, sans nœud propre dans le GLB (n : nœud partagé ; s : échelle uniforme). integrer_composant.py --cle <alias> remplace l'alias par le composant livré.",
+ "alias": {
+  "hd20": {
+   "n": "hd",
+   "famille": "hd",
+   "js": {
+    "ref": "CSF-20-30-2UH",
+    "z": [
+     -15,
+     30.73
+    ],
+    "r": 46.5,
+    "L": 52,
+    "note": "réducteur harmonique CSF-20-30-2UH (modèle Blender d’après le catalogue Harmonic Drive), à l’échelle 1"
+   }
+  },
+  "servo60": {
+   "n": "servo",
+   "famille": "servo",
+   "js": {
+    "s": 0.7143,
+    "z": [
+     -34.29,
+     93.57
+    ],
+    "r": 42.43,
+    "appui": -8.57,
+    "L": 108.0,
+    "note": "servomoteur générique ramené à la bride carrée de 60 (échelle uniforme) en attendant le FANUC βiS □60"
+   }
+  },
+  "servo40": {
+   "n": "servo",
+   "famille": "servo",
+   "js": {
+    "s": 0.4762,
+    "z": [
+     -22.86,
+     62.38
+    ],
+    "r": 28.28,
+    "appui": -5.71,
+    "L": 72.0,
+    "note": "servomoteur générique ramené à la bride carrée de 40 (échelle uniforme) en attendant le FANUC βiS □40"
+   }
+  }
+ }
+}

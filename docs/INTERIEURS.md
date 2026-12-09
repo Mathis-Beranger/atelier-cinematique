@@ -185,6 +185,27 @@ Conclusion : les enveloppes de `axe()` étaient 1,5 à 2,5 fois plus minces que 
 libre sur 110 mm pour des coins à 28,3 ; à poser par les secteurs, côtés de la bride face aux parois). Le 2R et le Delta n'ont pas
 de carter de CAO : leurs places sont celles du code (`build2R`, `DELTA_SITE.motor`).
 
+### Premier lot à la vraie taille (2026-12-09)
+
+Posés à l'échelle 1 par `axe(…, { red, mot, yr })` (`src/app/09_scene.js`), d'après les places ci-dessus. `t` est compté le long de
+la ligne mesurée depuis son origine (repère de l'axe dans l'atelier).
+
+| Robot, axe | Réducteur | Moteur | Placement | Place utilisée |
+|---|---|---|---|---|
+| LR Mate J1 | CSF-20-30-2UH (`hd20`, φ93 × 45,7) | générique □60 (`servo60`) | face de sortie à `t` = −8 (sous le plan de joint), moteur derrière | t de −8 à 140 sur 165 libres à r ≥ 46,5 |
+| LR Mate J2 | `hd20` | `servo60` | réducteur dans le moyeu du bras (t de −74 à −28), moteur dans la tourelle (jusqu'à t = 74) | 148 sur 190 libres à r ≥ 46,5 |
+| SR-3iA J1 | `hd20` | `servo60` | sortie au plan de joint, moteur vers le bas du socle | t de 0 à 148 sur 224 libres |
+| SR-3iA J2 | `hd20` | générique □40 (`servo40`) | sortie au plan de joint, moteur vers le haut | t de 0 à 114 sur 142 libres |
+
+- **Déduit** : le réducteur de J2 du LR Mate est logé dans le moyeu du bras et non dans la tourelle : 45,7 + 102 mm ne tiennent
+  pas entre le plan de joint et le couvercle de la tourelle (74 mm). La cavité est continue de part et d'autre (190 mm à r ≥ 46,5).
+- **Provisoire** : `servo60` et `servo40` sont le servomoteur générique de l'atelier ramené à la bride carrée de 60 ou de 40 par une
+  échelle **uniforme** (60 / 84 et 40 / 84 : 102 et 68 mm de long, connecteurs compris). Ils attendent les FANUC βiS de leurs fiches.
+  Ce sont des alias du registre `outils/modeles/organes_atelier.json` (nœud `servo` partagé : aucun octet de plus dans les GLB) ;
+  `integrer_composant.py --cle servo60` les remplacera.
+- `hd20` partage le nœud `hd` du GLB (le CSF-20-30-2UH de Blender) sans le cadre `ORG_CADRE` qui l'aplatissait. Les axes J3 à J6
+  du LR Mate, le 3R, le 2R et le Delta gardent les organes types étirés en attendant les CSF-14, 11, 8, les βiS □40 et les FHA.
+
 ## Sources
 
 Documentation et brevets consultés :

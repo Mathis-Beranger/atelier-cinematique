@@ -81,9 +81,11 @@ LIVREES = {
                       src_mat={0: 'noir_moteur', 1: 'alu_anodise', 2: 'bleu_anodise'}),
     'autorobo': dict(src='robots_urdf/delta/delta_autoroboculture.glb', segments={'*': 'pla_gris'}),
 }
-# Organes de l'écorché (déjà peints par interieurs_proceduraux.py) : seulement la géométrie
-for _k, _f in {'servo': 'servomoteur_ac_entier', 'hd': 'reducteur_harmonique_csf20_entier', 'vis': 'scara_vis_a_billes_cannelee_entier',
-               'rv': 'reducteur_rv_entier'}.items():
+# Organes de l'écorché (déjà peints par interieurs_proceduraux.py, Blender ou faire_composant.py) : seulement la géométrie. Liste : le registre
+# outils/modeles/organes_atelier.json (integrer_composant.py y inscrit les composants réels)
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'organes_atelier.json'), encoding='utf-8') as _r:
+    _ORGANES = {k: e['fichier'][:-len('.glb')] for k, e in json.load(_r)['organes'].items()}
+for _k, _f in _ORGANES.items():
     LIVREES[_k] = dict(src=f'interieurs/proceduraux/{_f}.glb', garder=True, segments={})
     # qualité « site » (faire_organes_blender.py --site) : version plus fine, lue par faire_atelier_glb.py --qualite site
     if os.path.isfile(os.path.join(SRC, 'interieurs', 'proceduraux_site', _f + '.glb')):

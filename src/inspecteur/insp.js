@@ -15,7 +15,7 @@ const INSP_PIECE = {
   ecrou_vis: 'vis_ecrou', billes_vis: 'vis_billes', ecrou_cannelure: 'cannelure_ecrou', poulie_vis: 'poulie_crantee', poulie_cannelure: 'poulie_crantee', poulie_moteur: 'poulie_crantee',
   courroie_crantee: 'courroie', moteur_corps: 'vis_moteur', moteur_bride: 'vis_moteur',
 };
-const inspPieceKey = b => INSP_PIECE[b] || (/^roulement_principal/.test(b) ? 'rv_roulement_principal' : /^roulement_ecrou/.test(b) ? 'roulement_ecrou' : /^rouleaux_croises/.test(b) ? 'rouleaux_croises' : /^roulement_/.test(b) ? 'roulement_billes' : 'piece');
+const inspPieceKey = (b, mod) => (ORG[mod] && ORG[mod].fi && ORG[mod].fi[b]) || INSP_PIECE[b] || (/^roulement_principal/.test(b) ? 'rv_roulement_principal' : /^roulement_ecrou/.test(b) ? 'roulement_ecrou' : /^rouleaux_croises/.test(b) ? 'rouleaux_croises' : /^roulement_/.test(b) ? 'roulement_billes' : 'piece');
 const INSP_SEG = {
   r6: ['r6_embase', 'r6_tourelle', 'r6_bras', 'r6_coude', { _: 'r6_avant_bras', acier: 'r6_prises' }, { _: 'r6_poignet', acier: 'r6_bride' }, 'r6_bride'],
   scara: [{ _: 'scara_embase', caoutchouc: 'gaine_cables', acier: 'scara_socle', noir_mat: 'scara_panneau', gris_fonte: 'scara_panneau' },
@@ -27,6 +27,15 @@ const INSP_ORG = { servo: 'servomoteur', hd: 'réducteur harmonique', rv: 'rédu
 const INSP_SKIP = new Set(['vis|tige', 'vis|gorge_helicoidale', 'vis|cannelure']);       // la tige du SCARA est déjà celle du modèle du robot
 // Couche de la pelure : 0 carénage du robot, 1 carters des actionneurs, 2 mécanismes
 const INSP_L1 = new Set(['servo_carter', 'servo_bride', 'servo_flasque', 'servo_capot', 'servo_plaque', 'bornier', 'connecteur', 'rv_boitier', 'hd_couronne']);
+Object.values(ORG).forEach(o => { (o.l1 || []).forEach(k => INSP_L1.add(k)); Object.assign(FICHES, o.fiches); });   // composants réels : carters, fiches de leur fiche
+// Sous-ensembles d'un organe : ceux de sa fiche de composant s'il en a, sinon ceux de sa famille
+const INSP_SUBS_MOD = new Map();
+function inspSubs(org) {
+  const o = ORG[org.mod]; if (!o || !o.subs) return INSP_SUBS[org.key] || [];
+  if (!INSP_SUBS_MOD.has(org.mod)) INSP_SUBS_MOD.set(org.mod, o.subs.map(s => Object.assign({}, s, { re: new RegExp(s.re) })));
+  return INSP_SUBS_MOD.get(org.mod);
+}
+const inspOrgFi = org => FICHES['org_' + org.mod] ? 'org_' + org.mod : 'org_' + org.key;     // fiche d'ensemble : celle du modèle, sinon de la famille
 // Vue éclatée, 3e temps : déplacement de chaque pièce dans son organe, [axial, radial] en unités u de l'organe (axe z local de l'organe)
 const INSP_EXP = {
   servo: { u: 42, centrage: [-3.3], bride: [-3], bride_epaulement: [-3], roulement_avant_bague_ext: [-2.25], roulement_avant_bague_int: [-2.35], roulement_avant_billes: [-2.3],
@@ -168,7 +177,7 @@ function inspBuild(R) {
     }
     const ip = o.userData.ip || {}, mn = (o.material.name || '').split('#')[0];
     let key, uid, base = null;
-    if (org && ip.piece) { base = ip.piece.replace(/_\d+$/, ''); key = inspPieceKey(base); uid = o.uuid; }
+    if (org && ip.piece) { base = ip.piece.replace(/_\d+$/, ''); key = inspPieceKey(base, org.mod); uid = o.uuid; }
     else if (ip.mod && /^seg\d$/.test(ip.grp || '')) {
       const k = +ip.grp.slice(3), S = (INSP_SEG[ip.mod] || [])[k];
       key = /^decal\||^noir_marquage/.test(mn) ? 'marquage' : !S ? 'piece' : typeof S === 'string' ? S : S[mn] || S._;
@@ -236,7 +245,8 @@ function inspExplodeSetup(R, body) {
   });
   INSP.units.forEach(u => {
     if (!u.org || !u.base) return; const X = INSP_EXP[u.org.key]; if (!X) return;
-    let v = X[u.base]; const m = u.meshes[0], b = m.geometry.boundingBox, c = b.getCenter(V3()), xu = X.u * ((ORG[u.org.mod] || {}).u || 1);       // modèle plus petit : écarts à son échelle
+    const Om = ORG[u.org.mod] || {}; let v = (Om.ex || {})[u.base] ?? X[u.base];
+    const m = u.meshes[0], b = m.geometry.boundingBox, c = b.getCenter(V3()), xu = Om.eu || X.u;       // composant réel : son éclaté et son unité (fiche)
     const piv = m.parent.parent && m.parent.parent.userData.pivot; if (piv) c.add(piv);       // maille centrée sur son propre axe (poulies motrices)
     if (v === 'z') v = [c.z < 17 ? -0.95 : 0.95, 0.12];
     if (!v) return;
@@ -641,14 +651,14 @@ const INSP_TABS = [['r', 'Rôle'], ['c', 'Fonctionnement'], ['m', 'Matériaux'],
 const INSP_TYPE = { r2: 'Robot plan 2 axes', r3: 'Robot plan 3 axes', scara: 'SCARA 4 axes', r6: 'Robot 6 axes', delta: 'Robot parallèle' };
 function inspFiche() {
   const S = INSP.sel, R = INSP.R, box = $('inspFiche'), Fo = INSP.foc, step = inspStep();
-  const key = S ? S.fiche || S.units[0].key : Fo ? 'org_' + Fo.org.key : 'robot_' + R.id;
+  const key = S ? S.fiche || S.units[0].key : Fo ? inspOrgFi(Fo.org) : 'robot_' + R.id;
   const F = S && S.sub ? { t: S.sub.t, cat: S.sub.cat, s: S.sub.units.length + ' pièces', r: S.sub.r, c: S.sub.c } : FICHES[key] || FICHES.piece, C = INSP_CAT[F.cat] || INSP_CAT.struct;
   const u = S && (S.unit || S.units[0]), axe = o => o && o.i !== undefined ? ' · axe ' + (o.i + 1) : '';
   let sub = F.s || '';
   if (S) {
     if (S.sub) sub = S.units.length + ' pièces';
     else if (S.unit) {
-      const n = inspUnitName(u), role = u.org && u.piece && GLB.roles && GLB.roles[u.org.mod || u.org.key] && GLB.roles[u.org.mod || u.org.key].pieces[u.base], r = role && fold(role) !== fold(F.t) ? role : '';
+      const n = inspUnitName(u), role = u.org && u.piece && GLB.roles && GLB.roles[orgNoeud(u.org.mod || u.org.key)] && GLB.roles[orgNoeud(u.org.mod || u.org.key)].pieces[u.base], r = role && fold(role) !== fold(F.t) ? role : '';
       // Ensemble ouvert : l'en-tête dit déjà où l'on est, le sous-titre dit ce qu'est la pièce
       sub = Fo ? [F.s || r, u.nth ? u.nth[0] + ' / ' + u.nth[1] : ''].filter(Boolean).join(' · ') : [n.ctx, r].filter(Boolean).join(' — ') || sub;
     } else sub = [S.units.length > 1 ? S.units.length + ' pièces' : '', F.s].filter(Boolean).join(' · ');
@@ -656,7 +666,7 @@ function inspFiche() {
   // En-tête du panneau : l'étape, et où l'on se trouve
   let where = S ? 'Sélection' : INSP_TYPE[R.id] || R.name;
   if (step === 3) {
-    const G = u.org && (Fo ? Fo.subs.find(g => g.units.includes(u)) : (INSP_SUBS[u.org.key] || []).find(g => g.re.test(u.base || '')));
+    const G = u.org && (Fo ? Fo.subs.find(g => g.units.includes(u)) : inspSubs(u.org).find(g => g.re.test(u.base || '')));
     where = 'Pièce · ' + (G ? G.t : u.org ? INSP_ORG[u.org.key] : (INSP_SEGNAME[R.id] || [])[u.seg] || C.t);
   } else if (Fo) where = 'Ensemble' + axe(Fo.org);
   $('inspCat').innerHTML = `<i style="background:${C.c}"></i><span>Étape ${Math.min(step, 3)} · ${where}</span>`;
@@ -843,7 +853,7 @@ function inspFocus(org) {
   inspAnimFin(); INSP.off.fill(0); INSP.qd.fill(0); INSP.qj = INSP.qc.slice();
   if (org) {
     const units = INSP.units.filter(u => u.org === org), set = new Set(units), rest = { id: 'autres', t: 'Autres pièces', cat: 'struct', units: [] };
-    const G = (INSP_SUBS[org.key] || []).map(s => Object.assign({}, s, { units: [] }));
+    const G = inspSubs(org).map(s => Object.assign({}, s, { units: [] }));
     units.forEach(u => (G.find(s => s.re.test(u.base || '')) || rest).units.push(u));
     if (!INSP.foc) INSP.focBack = { ex: INSP.ex, peel: INSP.peelBack ?? INSP.peel, cut: INSP.cut, cutP: INSP.cutP, cutFlip: INSP.cutFlip };
     INSP.peelBack = undefined; INSP.exTo = null; INSP.sel = null;

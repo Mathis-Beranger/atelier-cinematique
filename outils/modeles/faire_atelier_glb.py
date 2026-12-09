@@ -53,13 +53,23 @@ SRC = os.path.join(ICI, 'glb_realiste')
 OUT = os.path.join(ICI, 'glb_atelier')
 OUT_SITE = os.path.join(ICI, 'glb_site')
 
+# Organes (registre versionné, écrit aussi par integrer_composant.py) : fichier, groupes, occlusion, niveau du site, champs de l'atelier
+REGISTRE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'organes_atelier.json')
+
+
+def registre(chemin=REGISTRE):
+    with open(chemin, encoding='utf-8') as f:
+        return json.load(f)['organes']
+
+
+REG = registre()
 # Réglages par qualité. organes : dossiers des organes, du préféré au repli (sous glb_realiste/ pour les GLB, glb/ pour les rôles) ;
 # ao_organes : {organe: (portée de l'occlusion des sommets, Lmin du raffinement)} ; cuisson : familles de cuisson.REGLAGES.
 QUALITES = {
-    'autonome': dict(organes=('interieurs/proceduraux',), ao_organes={'servo': (16, 4), 'hd': (9, 12), 'rv': (14, 4), 'vis': (12, 4)},
+    'autonome': dict(organes=('interieurs/proceduraux',), ao_organes={k: tuple(e['ao']['autonome']) for k, e in REG.items()},
                      cuisson={'robot': 'robot', 'organe': 'organe'}),
     'site': dict(organes=('interieurs/proceduraux_site', 'interieurs/proceduraux'),
-                 ao_organes={'servo': (16, 4), 'hd': (9, 6), 'rv': (14, 4), 'vis': (12, 4)},
+                 ao_organes={k: tuple(e['ao']['site']) for k, e in REG.items()},
                  cuisson={'robot': 'robot', 'organe': 'organe_site'}),
 }
 QUALITE = QUALITES['autonome']
@@ -76,7 +86,7 @@ def niveau_site(modele, groupe):
     pièces de détail des organes)."""
     if modele in ROBOTS:
         return 'atelier'
-    return 'interieur' if modele == 'vis' or groupe.startswith('detail') else 'atelier'
+    return 'interieur' if REG.get(modele, {}).get('niveau') == 'interieur' or groupe.startswith('detail') else 'atelier'
 
 
 def mat_noeud(n):
@@ -227,32 +237,20 @@ def sr3ia_3r():
 
 
 # ----- organes -----
-ORGANES = {
-    # clé : (fichier, groupes mobiles {groupe : nœuds parents}, nœuds de carter (en verre dans l'écorché), nœuds retirés, groupes à part {groupe : préfixes})
-    # « retirés » : sous-chaîne du nom, ou ^préfixe. Tout le reste va dans le groupe « fixe ».
-    'servo': ('servomoteur_ac_entier.glb', {'tourne': ('servo_rotor',)}, ('carter', 'bride', 'flasque_arriere', 'capot_codeur', 'plaque'),
-              ('billes', 'frein_ressort', 'frein_colonnette', 'frein_garniture', 'frein_moyeu', 'codeur_puce', 'codeur_piste', 'codeur_moyeu', 'codeur_del',
-               'codeur_reticule', 'codeur_photodiodes', 'pile_multitour', '_cage'),
-              {'bornier': ('bornier', 'connecteur')}),                     # bornier à part : les FANUC le laissent (il sortirait du carter)
-    # réducteur harmonique CSF-20-30-2UH modélisé dans Blender (outils/modeles/blender/reducteur_harmonique.py) : visserie, joints
-    # toriques, rondelle et circlip ne vont qu'à l'inspecteur
-    'hd': ('reducteur_harmonique_csf20_entier.glb', {'tourne': ('hd_generateur_onde',)}, (),
-           ('billes', 'cage', 'oldham', 'circlip', 'rondelle', 'joint_torique', 'vis_'), {}),
-    'rv': ('reducteur_rv_entier.glb', {}, ('boitier', 'bride_boitier'),
-           ('billes', 'aiguille', 'rouleau', 'broche', 'disque', 'vilebrequin', 'came', 'roue_1er', 'pignon', 'arbre_entree', 'colonne', 'bague', '_cage'), {}),
-    # SCARA, axes 3 et 4 : écrous, poulies, courroies et moteurs ; la tige est celle du SR-3iA
-    'vis': ('scara_vis_a_billes_cannelee_entier.glb', {'vis': ('scara_j3j4_ecrou_vis',), 'cannelure': ('scara_j3j4_ecrou_cannelure',),
-                                                      'mot3': ('scara_j3j4_poulie_moteur_3',), 'mot4': ('scara_j3j4_poulie_moteur_4',)}, (),
-            ('^tige', '^gorge', '^cannelure', 'billes', '_joint', '_cage', 'recirculation'), {}),
-}
+# clé : (fichier, groupes mobiles {groupe : nœuds parents}, nœuds de carter (en verre dans l'écorché), nœuds retirés, groupes à part {groupe : préfixes})
+# « retirés » : sous-chaîne du nom, ou ^préfixe. Tout le reste va dans le groupe « fixe ». Lu dans le registre (organes_atelier.json) : le servomoteur
+# garde son bornier à part (les FANUC le laissent : il sortirait du carter) ; le réducteur harmonique CSF-20-30-2UH (Blender) réserve visserie, joints
+# toriques, rondelle et circlip à l'inspecteur ; la vis du SCARA n'embarque pas la tige (celle du SR-3iA).
+ORGANES = {k: (e['fichier'], {g: tuple(v) for g, v in e.get('mobiles', {}).items()}, tuple(e.get('carters', ())), tuple(e.get('retires', ())),
+               {g: tuple(v) for g, v in e.get('apart', {}).items()}) for k, e in REG.items()}
 # L'occlusion des organes est calculée organe monté : au fond d'un réducteur, elle éteint presque toute la lumière (les aciers n'ont que
 # des reflets, donc ils deviennent noirs), et elle reste cuite quand l'inspecteur écarte les pièces. On la ramène entre AO_ORGANE et 1.
 AO_ORGANE = 0.8
 # Groupes qui tournent autour d'un axe décalé de celui de l'organe : leurs sommets sont écrits par rapport à cet axe (l'atelier pose le
 # groupe à cette place et fait tourner chaque maille sur elle-même).
 # La tige de la vis et sa gorge sont celles du modèle du SCARA : l'inspecteur ne les montre pas (INSP_SKIP), elles ne sont pas embarquées
-ABSENTES = {'vis': ('tige', 'gorge_helicoidale', 'cannelure', 'cannelure_2', 'cannelure_3')}
-PIVOTS = {'vis': {'mot3': (92, -26, 0), 'mot4': (92, 26, 0)}}
+ABSENTES = {k: tuple(e['absentes']) for k, e in REG.items() if e.get('absentes')}
+PIVOTS = {k: {g: tuple(v) for g, v in e['pivots'].items()} for k, e in REG.items() if e.get('pivots')}
 
 
 def organe(cle):

@@ -511,3 +511,22 @@ py -3.12 outils/verifier.py                                                     
   réécrit que ses fichiers. `dist/` est construit, pas versionné.
 - Intégration continue : `verifier.py --logiciel` vérifie les deux livraisons, `dist/` part sur GitHub Pages, le fichier autonome
   reste en artefact (`atelier_autonome`).
+
+## Organes à leur vraie taille : registre et intégration des composants (2026-12-09)
+
+- `outils/modeles/mesurer_places.py` (.venv) : place libre autour de chaque axe dans les carters étirés (rayons Embree, sortie de
+  l'union des solides de la CAO), écrit `outils/modeles/places_libres.json` ; tableau et conclusions : `docs/INTERIEURS.md` § 6.
+- **Registre des organes** `outils/modeles/organes_atelier.json` (versionné) : une clé = un modèle = un nœud du GLB de l'atelier,
+  rangée dans une famille (`servo`, `hd`, `rv`, `vis`). Fichier, groupes mobiles, carters, pièces réservées à l'inspecteur,
+  absentes, pivots, occlusion par qualité, niveau de chargement du site, et les champs de l'atelier (`js`). `realiser_glb.py`
+  (LIVREES) et `faire_atelier_glb.py` (ORGANES, ABSENTES, PIVOTS, `ao_organes`, `niveau_site`) le lisent.
+- **`outils/modeles/integrer_composant.py <fiche.json> [--cle hd20] [--famille hd] [--appui z] [--chaine]`** : copie un composant
+  construit par `faire_composant.py` (`glb/interieurs/composants/` et `composants_site/`) dans `proceduraux/` et
+  `proceduraux_site/`, l'inscrit au registre d'après sa fiche (rapport, genres d'animation, rayons des anneaux souples, fiches,
+  sous-ensembles, éclaté) et son GLB (encombrement le long de l'axe), réécrit `src/app/09_organes.js` (table `ORG`) ; `--chaine`
+  lance `realiser_glb.py` et `faire_atelier_glb.py` pour les deux qualités. `--js` seul réécrit la table depuis le registre. Les
+  champs posés à la main (`appui`, `roll`, `L`, `eu`, `note`) sont gardés. Test : `test_integrer_composant.py`.
+- Côté atelier : `ORG[clé]` (famille `f`, cotes `z`, `r`, `appui`, éclaté `eu` / `ex` / `L`, `meca`, `kind`, `fi`, `fiches`,
+  `subs`, `l1`) ; `orgFam`, `mecaP` (MECA de la famille complété par le modèle), `mecaKind`, `inspSubs`, `inspOrgFi`.
+  `axe(K, M, i, parent, { pos, dir, red: 'hd20', mot: 'servo60', yr, ym, roll, bornier })` pose réducteur et moteur à l'échelle 1 ;
+  sans `red` ni `mot`, l'ancien chemin (organes types étirés) reste.

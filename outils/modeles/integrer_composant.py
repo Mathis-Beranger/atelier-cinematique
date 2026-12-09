@@ -1,0 +1,204 @@
+"""Intégrer dans l'atelier un composant réel construit d'après sa fiche (outils/modeles/specs/, faire_composant.py).
+
+Livraison attendue (agent ou personne qui écrit les fiches) : glb/interieurs/composants/<nom>_entier.glb (finesse 1, fichier autonome) et
+glb/interieurs/composants_site/<nom>_entier.glb (finesse 2, site), chacun avec <nom>.json (rôles des groupes et des pièces, rapports).
+Ce script :
+  1. copie les deux finesses (GLB et rôles) dans glb/interieurs/proceduraux/ et proceduraux_site/ (là où la chaîne les prend) ;
+  2. inscrit l'organe dans le registre versionné outils/modeles/organes_atelier.json : fichier, famille, groupes mobiles, carters, pièces
+     réservées à l'inspecteur, absentes, pivots, occlusion, niveau de chargement du site, et les champs de l'atelier (table ORG) tirés de la
+     fiche (rapport, genres d'animation, rayons des anneaux souples, fiches, sous-ensembles, éclaté) et du GLB (encombrement le long de l'axe) ;
+  3. réécrit src/app/09_organes.js (table ORG, lue par 09_scene.js, meca.js, insp.js, fiches.js) ;
+  4. avec --chaine : realiser_glb.py <cle> (et <cle>_site), puis faire_atelier_glb.py pour les deux qualités.
+Sans argument de fiche (--js) : réécrit seulement src/app/09_organes.js depuis le registre.
+
+Les champs posés à la main dans le registre (appui, roll, L, eu, note) sont gardés d'une intégration à l'autre.
+
+Usage :
+  outils/.venv/Scripts/python.exe outils/modeles/integrer_composant.py outils/modeles/specs/<fiche>.json [--cle hd20] [--famille hd]
+      [--niveau interieur] [--appui <z de la face de montage, mm>] [--chaine]
+  outils/.venv/Scripts/python.exe outils/modeles/integrer_composant.py --js
+"""
+import json, os, shutil, subprocess, sys
+import numpy as np
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+RACINE = os.path.dirname(os.path.dirname(ICI))
+sys.path.insert(0, ICI)
+REGISTRE = os.path.join(ICI, 'organes_atelier.json')
+ORG_JS = os.path.join(RACINE, 'src', 'app', '09_organes.js')
+COMPOSANTS = {'autonome': os.path.join(RACINE, 'glb', 'interieurs', 'composants'), 'site': os.path.join(RACINE, 'glb', 'interieurs', 'composants_site')}
+PROCEDURAUX = {'autonome': os.path.join(RACINE, 'glb', 'interieurs', 'proceduraux'), 'site': os.path.join(RACINE, 'glb', 'interieurs', 'proceduraux_site')}
+FAMILLES = ('servo', 'hd', 'rv', 'vis')
+MANUELS = ('appui', 'roll', 'L', 'eu', 'note')
+# Course de sortie hors du robot dans la vue éclatée, en longueurs de l'organe (insp.js : servo 150 × 0,72, hd 44 × 1,15, rv 97 × 0,55)
+SORTIE = {'servo': 0.72, 'hd': 1.15, 'rv': 0.55}
+ENTETE = """// Organes de l'écorché et de l'inspecteur : un nœud du GLB par modèle (une taille réelle, échelle 1), rangé dans une famille. La famille choisit
+// l'animation (ecoOrgane, mecaSetup), les fiches des pièces, la vue éclatée et les sous-ensembles ; le modèle donne ses cotes et ce qui lui est propre.
+// Écrit par outils/modeles/integrer_composant.py d'après outils/modeles/organes_atelier.json : ne pas modifier ici (relancer le script).
+//   f : famille ; ref : référence du fabricant ; z : [début, fin] le long de l'axe du modèle (mm) ; r : rayon hors tout ; appui : z de la face de montage
+//   (axe()) ; eu : unité de la vue éclatée (mm) ; L : course de sortie hors du robot (mm) ; meca : rapport et paramètres de l'animation (MECA de la famille
+//   complété) ; kind : genre d'animation par pièce (MECA_KIND) ; fi : fiche de chaque pièce ; ex : éclaté par pièce ; fiches : FICHES propres ;
+//   subs : sous-ensembles (INSP_SUBS) ; l1 : fiches de carter (INSP_L1). Alias (taille d'attente d'un composant pas encore livré) : n, nœud du GLB
+//   partagé ; s, échelle uniforme.
+"""
+
+
+def lire_registre():
+    with open(REGISTRE, encoding='utf-8') as f:
+        return json.load(f)
+
+
+def ecrire_registre(R):
+    with open(REGISTRE, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(json.dumps(R, ensure_ascii=False, indent=1) + '\n')
+
+
+def texte_js(R):
+    """Contenu de src/app/09_organes.js : une ligne par organe."""
+    L = [ENTETE.rstrip('\n'), 'const ORG = {']
+    for k, e in list(R['organes'].items()) + list(R.get('alias', {}).items()):
+        d = dict({'f': e['famille']}, **({'n': e['n']} if 'n' in e else {}), **e.get('js', {}))
+        L.append(f'  {k}: ' + json.dumps(d, ensure_ascii=False, separators=(', ', ': ')) + ',')
+    L.append('};')
+    return '\n'.join(L) + '\n'
+
+
+def ecrire_js(R):
+    t = texte_js(R)
+    with open(ORG_JS, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(t)
+    return ORG_JS
+
+
+def charger_fiche(chemin):
+    sys.path.insert(0, os.path.join(ICI, 'blender'))
+    import spec_composant as sc                              # lecture seule : le constructeur des fiches (évaluateur des cotes)
+    return sc.charger(chemin)
+
+
+def encombrement(glb, absentes=()):
+    """[z min, z max] et rayon hors tout du modèle (mm, axe z de l'organe), pièces absentes exclues."""
+    from glbio import charger, accesseur
+    from faire_atelier_glb import mat_noeud, Y2Z
+    j, b = charger(glb)
+    P = []
+
+    def walk(i, W):
+        n = j['nodes'][i]
+        W = W @ mat_noeud(n)
+        if 'mesh' in n and n.get('name') not in absentes:
+            for p in j['meshes'][n['mesh']]['primitives']:
+                v = accesseur(j, b, p['attributes']['POSITION']).astype(float)
+                P.append(1000 * (Y2Z @ ((W[:3, :3] @ v.T).T + W[:3, 3]).T).T)
+        for c in n.get('children', []):
+            walk(c, W)
+
+    for r in j['scenes'][0]['nodes']:
+        walk(r, np.eye(4))
+    P = np.concatenate(P)
+    return [round(float(P[:, 2].min()), 2), round(float(P[:, 2].max()), 2)], round(float(np.hypot(P[:, 0], P[:, 1]).max()), 2)
+
+
+def entree(fiche, cle, famille, niveau, glb, ancien):
+    I, P = fiche.integration, fiche.pieces
+    mobiles = I.get('mobiles') or ({'tourne': I['tourne']} if I.get('tourne') else {})
+    e = {'fichier': os.path.basename(glb), 'famille': famille,
+         'fiche': os.path.relpath(os.path.abspath(fiche.chemin), RACINE).replace(os.sep, '/') if getattr(fiche, 'chemin', None) else None,
+         'mobiles': {g: list(v) for g, v in mobiles.items()},
+         'carters': [p['nom'] for p in P if p['carter']], 'retires': ['^' + p['nom'] for p in P if p['detail']], 'apart': {},
+         'ao': {'autonome': [float(I.get('ao', 9)), float(I.get('lmin', 12))], 'site': [float(I.get('ao', 9)), max(2.0, float(I.get('lmin', 12)) / 2)]},
+         'niveau': niveau}
+    if I.get('absentes'):
+        e['absentes'] = list(I['absentes'])
+    if I.get('pivots'):
+        e['pivots'] = {g: [round(float(x), 3) for x in v] for g, v in I['pivots'].items()}
+    z, r = encombrement(glb, e.get('absentes', ()))
+    js = {'ref': fiche.identite.get('reference'), 'z': z, 'r': r}
+    if I.get('u') is not None:
+        js['eu'] = float(I['u'])
+    js['L'] = float(I['longueur_eclate']) if 'longueur_eclate' in I else round(SORTIE.get(famille, 0.8) * (z[1] - z[0]), 1)
+    rap = fiche.rapports.get(cle) or fiche.rapports.get(fiche.cle) or (next(iter(fiche.rapports.values())) if fiche.rapports else None)
+    meca = {}
+    if rap:
+        meca['N'] = float(rap['rapport'])
+    for k, v in (I.get('meca') or {}).items():
+        meca[k] = [float(x) for x in v] if isinstance(v, list) else float(v)
+    rn = fiche.rn_pieces()
+    if rn:
+        meca['rn'] = {k: round(float(v), 4) for k, v in rn.items()}
+    if meca:
+        js['meca'] = meca
+    kind = {p['nom']: p['animation'] for p in P if p['animation'] != 'fixe'}
+    if kind:
+        js['kind'] = kind
+    js['fi'] = {p['nom']: p['fiche'] for p in P if p['fiche']}
+    js['ex'] = {p['nom']: p['eclate'] for p in P if p['eclate'] is not None}
+    if fiche.fiches:
+        js['fiches'] = fiche.fiches
+    if fiche.sous_ensembles:
+        js['subs'] = [{a: s[a] for a in ('id', 't', 'cat', 'phys', 'r', 'c') if a in s} | {'re': '^(' + '|'.join(s['pieces']) + ')$'} for s in fiche.sous_ensembles]
+    l1 = sorted({p['fiche'] for p in P if p['carter'] and p['fiche']})
+    if l1:
+        js['l1'] = l1
+    for k in MANUELS:                                                     # posés à la main : gardés
+        if k in ancien.get('js', {}):
+            js[k] = ancien['js'][k]
+    e['js'] = js
+    return e
+
+
+def copier(nom):
+    """Copie les deux finesses du composant dans les dossiers de la chaîne ; rend le GLB de la finesse 1."""
+    faits = {}
+    for q in ('autonome', 'site'):
+        src = os.path.join(COMPOSANTS[q], nom + '_entier.glb')
+        if not os.path.exists(src):
+            if q == 'autonome':
+                raise SystemExit(f'composant absent : {src} (faire_composant.py)')
+            print(f'  (pas de finesse 2 : {src})'); continue
+        os.makedirs(PROCEDURAUX[q], exist_ok=True)
+        for f in (nom + '_entier.glb', nom + '.json'):
+            if os.path.exists(os.path.join(COMPOSANTS[q], f)):
+                shutil.copy2(os.path.join(COMPOSANTS[q], f), os.path.join(PROCEDURAUX[q], f))
+        faits[q] = os.path.join(PROCEDURAUX[q], nom + '_entier.glb')
+        print(f'  {q:8s} → {os.path.relpath(faits[q], RACINE)}')
+    return faits['autonome']
+
+
+def chaine(cle):
+    venv = os.path.join(RACINE, 'outils', '.venv', 'Scripts', 'python.exe')
+    if not os.path.exists(venv):
+        venv = os.path.join(RACINE, 'outils', '.venv', 'bin', 'python')
+    cles = [cle] + ([cle + '_site'] if os.path.exists(os.path.join(PROCEDURAUX['site'], lire_registre()['organes'][cle]['fichier'])) else [])
+    for cmd in ([sys.executable, os.path.join(ICI, 'realiser_glb.py')] + cles, [venv, os.path.join(ICI, 'faire_atelier_glb.py')],
+                [venv, os.path.join(ICI, 'faire_atelier_glb.py'), '--qualite', 'site']):
+        print('$', ' '.join(os.path.relpath(c, RACINE) if os.path.isabs(c) else c for c in cmd))
+        subprocess.run(cmd, check=True, cwd=RACINE)
+
+
+def principal(a):
+    R = lire_registre()
+    if '--js' in a and len([x for x in a if not x.startswith('--')]) == 0:
+        print(ecrire_js(R)); return
+    opt = lambda n, d=None: a[a.index(n) + 1] if n in a else d
+    chemin = next(x for x in a if x.endswith('.json'))
+    fiche = charger_fiche(chemin)
+    cle = opt('--cle', fiche.cle)
+    famille = opt('--famille', R['organes'].get(cle, {}).get('famille') or (fiche.cle if fiche.cle in FAMILLES else None))
+    if famille not in FAMILLES:
+        raise SystemExit(f'famille inconnue pour « {cle} » : --famille {"|".join(FAMILLES)}')
+    ancien = R['organes'].get(cle) or R.get('alias', {}).pop(cle, {})          # un alias (taille d'attente) cède la place au composant
+    glb = copier(fiche.nom) if '--sans-copie' not in a else os.path.join(PROCEDURAUX['autonome'], fiche.nom + '_entier.glb')
+    e = entree(fiche, cle, famille, opt('--niveau', ancien.get('niveau', 'interieur')), glb, ancien)
+    if '--appui' in a:
+        e['js']['appui'] = float(opt('--appui'))
+    R['organes'][cle] = e
+    ecrire_registre(R)
+    print(f'registre : {cle} ({famille}) z {e["js"]["z"]}, r {e["js"]["r"]}, {len(e["js"].get("fi", {}))} pièces avec fiche')
+    print(ecrire_js(R))
+    if '--chaine' in a:
+        chaine(cle)
+
+
+if __name__ == '__main__':
+    principal(sys.argv[1:])
