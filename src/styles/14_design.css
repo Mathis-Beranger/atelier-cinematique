@@ -1,0 +1,18 @@
+/* Passe de design : chiffres sans zéro barré, essais en une seule carte, en-tête de la carte Trajectoire, pupitre complet sans chevauchement */
+/* Chiffres : la famille « Chiffres » (Inter restreinte à 0-9) est créée au démarrage par 13_ecran.js. Absente, la pile retombe sur la police d'interface. */
+body{font-family:"Chiffres",'Atkinson Hyperlegible Next',Inter,system-ui,"Segoe UI",sans-serif}
+/* Essais en un clic : une carte et sa liste, au lieu de sept tuiles posées sur la scène */
+.ess-h{align-self:stretch;margin:0 0 -8px;padding:11px 14px 5px;border-radius:16px 16px 0 0;background:var(--card);box-shadow:none;letter-spacing:.08em}
+.essais{gap:0;padding:0 5px 5px;border-radius:0 0 16px 16px;background:var(--card);box-shadow:var(--lift2)}
+.essais button{position:relative;border:0;border-radius:11px;background:none;box-shadow:none;padding:6px 9px}
+.essais button + button::before{content:"";position:absolute;left:9px;right:9px;top:0;height:1px;background:var(--line)}
+.essais button:hover{background:var(--soft)}
+.essais button:hover::before,.essais button:hover + button::before,.essais button[aria-pressed="true"]::before,.essais button[aria-pressed="true"] + button::before{background:none}
+.essais button[aria-pressed="true"],.essais button[aria-pressed="true"]:hover{background:var(--ink);color:var(--on-ink)}
+body[data-rows="6"] .essais{gap:0} body[data-rows="6"] .essais button{padding:4px 9px}
+/* Carte Trajectoire : le même en-tête que ses deux voisines (pastille, titre, sous-titre) */
+.bcard.tr .bc-h{align-items:center}
+.bcard.tr .bc-h .k{background:var(--ink);color:var(--on-ink);box-shadow:0 8px 14px -8px var(--ink)}
+.bcard.tr .bc-h small{font-size:12.5px}
+/* Pupitre complet ouvert : il prend la place de la colonne de droite, qui ne dépasse plus dessous */
+body:has(#panel:not([hidden])) .scol{display:none}

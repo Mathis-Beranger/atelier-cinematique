@@ -42,7 +42,7 @@
 .ip-top{flex:none;display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
 .ip-cat{flex:1;min-width:0;display:flex;align-items:center;gap:7px}
 .ip-cat i{flex:none;width:9px;height:9px;border-radius:3px} .ip-cat span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ip-x{border:0;background:none;padding:0;font-size:13.5px;font-weight:600;color:var(--mute);white-space:nowrap} .ip-x:hover{color:var(--ink)}
+.ip-x{border:0;background:var(--soft);padding:6px 12px;border-radius:99px;font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap} .ip-x:hover{color:var(--ink)}
 .ip-fiche{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
 .ip-fiche h3{margin:6px 0 2px;font-size:32px;line-height:1.05;letter-spacing:-.02em}
 .ip-fiche p{margin:0}

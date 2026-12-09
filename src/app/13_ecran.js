@@ -35,7 +35,7 @@ function bandBuild(R) {
     ${cf.length > 1 ? `<div class="bc-cfg2">${cf.map(d => `<span role="group" aria-label="${d.label}">${d.label}${chips(d)}</span>`).join('')}</div>` : ''}
     <div class="bc-rows">${ordOf(R, R.ops).map(i => bdRow('x', R.ops[i], i)).join('')}${R.redundant ? bdRow('p', PHI_J, 0) : ''}</div>
     <p class="bc-f">Hors d’atteinte, l’outil s’arrête au bord ; un repère rouge montre la cible.</p>`;
-  ct.innerHTML = `<div class="bc-h"><b>Trajectoire A → B</b><small>deux points, deux façons d’y aller</small>${R.cycle ? '<button type="button" class="link" id="trCy" title="Cycle de référence des robots de prise et dépose : monter de 25 mm, traverser 305 mm, redescendre, puis revenir">Cycle 25-305-25</button>' : ''}</div>
+  ct.innerHTML = `<div class="bc-h"><span class="k" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 14.5C6 7.5 11 5.5 15.5 5.5"/><circle cx="4.5" cy="14.5" r="1.9" fill="currentColor" stroke="none"/><circle cx="15.5" cy="5.5" r="1.9" fill="currentColor" stroke="none"/></svg></span><span><b>Trajectoire A → B</b><small>deux points, deux façons d’y aller</small></span>${R.cycle ? '<button type="button" class="link" id="trCy" title="Cycle de référence des robots de prise et dépose : monter de 25 mm, traverser 305 mm, redescendre, puis revenir">Cycle 25-305-25</button>' : ''}</div>
     <div class="tr-ab">${['A', 'B'].map((nm, k) => `<div class="tr-p"><i>${nm}</i><span><b id="tr-${k}"></b><button type="button" class="link" data-take="${k}" title="Le point ${nm} prend la pose actuelle du robot">prendre la pose actuelle</button></span></div>`).join('')}</div>
     <div class="tr-go"><button type="button" id="trJ" title="Les moteurs vont tout droit de A à B, chacun à son rythme, et arrivent ensemble">▶ MoveJ</button><button type="button" id="trL" title="L’outil va en ligne droite de A à B">▶ MoveL</button><button type="button" id="trC" title="MoveJ, puis MoveL : les deux traces restent pour comparer">▶ Comparer les deux</button></div>
     <div class="tr-leg" id="tr-leg"><span class="q"><i></i><b>MoveJ</b> les angles vont tout droit, l’outil fait une courbe</span><span class="x"><i></i><b>MoveL</b> l’outil va tout droit, les angles font des courbes</span></div>
@@ -395,4 +395,15 @@ function bandSync(R) {
   if (window.ResizeObserver) { const ro = new ResizeObserver(() => { thumb(); more(); }); ro.observe(band); ro.observe($('bc-x')); qsa('.top .robots button').forEach(b => ro.observe(b)); }
   new MutationObserver(more).observe(band, { childList: true, subtree: true });
   window.addEventListener('resize', () => { thumb(); more(); }); thumb();
+  // Chiffres : la police d'interface barre son zéro, qui se lit « Ø » devant « mm ». Les chiffres 0 à 9 passent en Inter, déjà embarquée :
+  // sa règle @font-face est reprise telle quelle sous le nom « Chiffres », restreinte aux chiffres (14_design.css la met en tête de pile).
+  try {
+    let css = '';
+    for (const sh of document.styleSheets) for (const r of sh.cssRules) {
+      if (!(r instanceof CSSFontFaceRule) || !/Inter/.test(r.style.getPropertyValue('font-family')) || r.style.getPropertyValue('font-style') === 'italic') continue;
+      const ur = r.style.getPropertyValue('unicode-range'); if (ur && !/U\+0{1,4}-/i.test(ur)) continue;      // seulement le jeu latin de base
+      css += `@font-face{font-family:"Chiffres";src:${r.style.getPropertyValue('src')};font-weight:${r.style.getPropertyValue('font-weight') || '400 700'};font-style:normal;unicode-range:U+30-39}`;
+    }
+    if (css) { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
+  } catch (e) {}
 }
