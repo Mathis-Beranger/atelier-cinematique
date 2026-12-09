@@ -226,6 +226,20 @@
     "L": 72.0,
     "note": "servomoteur générique ramené à la bride carrée de 40 (échelle uniforme) en attendant le FANUC βiS □40"
    }
+  },
+  "hd14": {
+   "n": "hd",
+   "famille": "hd",
+   "js": {
+    "s": 0.7,
+    "z": [
+     -10.5,
+     21.51
+    ],
+    "r": 32.55,
+    "L": 36,
+    "note": "réducteur harmonique de taille 14 en attente de sa fiche : le CSF-20-30-2UH à l’échelle uniforme 0,7"
+   }
   }
  }
 }

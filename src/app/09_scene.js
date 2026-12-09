@@ -830,6 +830,34 @@ function poignet6R(K, M, b, J4, J5, courroie) {
   cone('pignon', 'insp-pin', 11.6, 7.7, 8.1, ECO.zc, b - 24.3, 0, J4, true); cone('roue', 'insp-roue', 16.2, 24.3, 3.9, ECO.zr, b, 7.7, J4, false); cone('sortie', 'insp-pout', 7.7, 11.6, 8.1, ECO.zc, 16.2, 0, J5, true);
   return { servo, train };
 }
+// Axe 3 du LR Mate : le moteur est dans le bras J2, à 190 mm sous l'axe 3 ([FANUC-LR] fig. 3.1 (a) ; place mesurée : ligne J3_moteur de
+// places_libres.json, r ≥ 28,5 de y = −72 à 70), et entraîne l'entrée du réducteur par une courroie crantée. Déduit (non publié) : poulies de 20 dents
+// au pas de 3 mm (rapport 1), plan de la courroie à y = −48, juste derrière l'entrée du réducteur. Moteur : servo40 (□40) en attendant le βiS.
+function courroieJ3(K, M, j2, A2) {
+  const h = ecorcheSeul(K, 2, j2), yb = -48, zm = A2 - 190, r = 9.55, n = 20, Mo = ORG.servo40;
+  organ(K, M, 'servo40', h, { pos: [0, yb + 8 - Mo.appui, zm], dir: [0, 1, 0], i: 2, k: -8 });
+  const k = K.insp ? 8 : ecoRapport(DYN.r6.vmax[2]), angle = q => -k * q[2] * DEG;            // poulies et courroie au rythme de l'entrée
+  [zm, A2].forEach((z, j) => {
+    const m = new THREE.Mesh(geo('j3-poulie', () => inspGearG(r, r, 10, n, 1.2).rotateX(Math.PI / 2)), M.alu);        // axe de la poulie : y
+    m.position.set(0, yb, z); h.add(fi(m, 'poulie_crantee')); K.spin.push({ nom: 'courroie3.' + j, o: m, axe: 'y', f: angle });
+  });
+  const C = A2 - zm, mat = M.gaine || M.dark;
+  h.add(fi(at(new THREE.Mesh(geo('j3-courroie', () => courroieG(r, r, C, 9)), mat), 0, yb, zm), 'courroie'));
+  const o = { axe: [0, 1, 0], origine: V3(0, yb, zm), plan: (u, v) => V3(v, 0, u) };
+  courroieVive(K, h, [0, 0], r, [C, 0], r, { ...o, n: Math.round(2 * C / 3 + 2 * Math.PI * r / 3), e: -0.3, lg: 1.2, ep: 1, large: 9, mat }, q => r * angle(q));
+}
+// Courroie crantée lisse entre deux poulies (r1 en 0, r2 en C sur l'axe u), dans le plan (u = z local, v = x local), large de w le long de y, centrée
+function courroieG(r1, r2, C, w) {
+  const g = Math.acos((r1 - r2) / C), a1 = r1 * (2 * Math.PI - 2 * g), brin = C * Math.sin(g), a2 = r2 * 2 * g, L = a1 + a2 + 2 * brin, N = Math.ceil(L / 1.5);
+  const arc = (cu, rr, t) => [cu + rr * Math.cos(t), rr * Math.sin(t), Math.cos(t), Math.sin(t)];
+  const droit = (cA, rA, cB, rB, t, f) => [cA + rA * Math.cos(t) + f * (cB + rB * Math.cos(t) - cA - rA * Math.cos(t)), (rA + f * (rB - rA)) * Math.sin(t), Math.cos(t), Math.sin(t)];
+  const point = s => s < a1 ? arc(0, r1, g + s / r1) : s < a1 + brin ? droit(0, r1, C, r2, -g, (s - a1) / brin)
+    : s < a1 + brin + a2 ? arc(C, r2, -g + (s - a1 - brin) / r2) : droit(C, r2, 0, r1, g, (s - a1 - brin - a2) / brin);
+  const dos = [], crans = [];
+  for (let i = 0; i < N; i++) { const [u, v, nu, nv] = point(i * L / N); dos.push(new THREE.Vector2(u + 1.6 * nu, v + 1.6 * nv)); crans.push(new THREE.Vector2(u + 0.2 * nu, v + 0.2 * nv)); }
+  const forme = new THREE.Shape(dos); forme.holes.push(new THREE.Path(crans));
+  return new THREE.ExtrudeGeometry(forme, { depth: w, bevelEnabled: false }).applyMatrix4(new THREE.Matrix4().makeBasis(V3(0, 0, 1), V3(1, 0, 0), V3(0, 1, 0))).translate(0, -w / 2, 0);
+}
 // Écorché du 6 axes de l'atelier : tout est dans des groupes ecorcheSeul, en matières opaques, pour rester lisible derrière les carters en verre. Rend la gaine en hélice.
 function ecorche6R(K, M, P) {
   const m = { panneau: M.gaine, boite: M.gaineG, noir: M.gaine, gris: M.gaineG, air: M.tuyau, laiton: M.laiton, pile: M.pile };
@@ -851,7 +879,8 @@ function build6R(M, K) {
   K.joint(1, j1, { pos: [0, -140, D1], axis: [0, 1, 0], d0: [0, 0, 1], r: 150, lab: [0, -170, D1 - 40] });
   const j2 = at(new THREE.Group(), 0, 0, D1); j2.userData.seg = 2; j1.add(j2); P(2, j2);
   ringAt(K, M, 2, j2, 'y', 48, [0, -76, A2]);
-  axe(K, M, 2, j2, { pos: [0, -30, A2], dir: [0, -1, 0], rg: 38, lg: 14, rm: 27, lm: 40, sgn: -1, rad: 80 });
+  axe(K, M, 2, j2, { pos: [0, -30, A2], dir: [0, -1, 0], rg: 38, lg: 14, rm: 27, lm: 40, sgn: -1, rad: 80, red: 'hd14', yr: -20 });     // moteur : courroieJ3
+  if (K.live) courroieJ3(K, M, j2, A2);
   K.joint(2, j2, { pos: [0, -100, A2], axis: [0, 1, 0], d0: [1, 0, 0], r: 125, lab: [-60, -130, A2 + 60] });
   const j3 = at(new THREE.Group(), 0, 0, A2); j3.userData.seg = 3; j2.add(j3); P(3, j3);
   axe(K, M, 3, j3, { pos: [-14, 0, 35], dir: [-1, 0, 0], rg: 26, lg: 12, rm: 22, lm: 40, sgn: -1, rad: 70 });
