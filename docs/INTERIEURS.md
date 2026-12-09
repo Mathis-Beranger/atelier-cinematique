@@ -261,6 +261,32 @@ Ce sont des **organes du site seul** (registre : `"qualites": ["site"]`) : chacu
 - Organes du site seul **sans repli** (`--site-seul aucun`, table `ORG` : `site: 1`) : le fichier autonome n'a pas de bloc de cette
   famille ; il retire l'organe et l'axe garde son organe type. Axe 3 : organe type (le CSF-5 n'est pas livré).
 
+### 2R : CSF-8-50-2XH-F et β0.2iS (2026-12-09)
+
+- À chaque axe, le réducteur harmonique Harmonic Drive CSF-8-50-2XH-F (CSF mini à bride carrée □32, organe `hd8xh`, fiche
+  `reducteur_harmonique_csf8_50_2xh_f.json`) est posé sur le plat porteur, bride carrée dessus, centrage φS 26 et générateur d'onde
+  (saillie D = 6,5) dans l'alésage du plat ; sa bride de sortie porte le plat mené. Dessous, le servomoteur FANUC β0.2iS (`servo40`)
+  est suspendu par une lanterne (plaque □40 qui reçoit son centrage φ30, quatre colonnes M4 sur le cercle φ46 de ses trous). Fonction
+  `axe2R` (`src/app/09_scene.js`).
+- **Alésage d'entrée** (le « à vérifier » de `NOMENCLATURES.md` § 5.2) : le générateur d'onde du CSF-8-2XH-F est alésé à φ3 H7
+  ([HD-MINI] tab. 184-1, φT ; clés des sources : `NOMENCLATURES.md` § 7), son moyeu ne reçoit pas l'arbre φ8 du β0.2iS ([FANUC-BIS] fig. 3 (a)). **Déduit** : un accouplement à
+  soufflet (moyeux à serrage φ8 et φ3, φ15, 17 à 19 mm de long) les relie, logé dans la lanterne (32 mm, déduite : la place de
+  l'accouplement, 9 mm engagés sur l'arbre de 25). Aucun accouplement de catalogue n'est encore modélisé.
+- **Dépassement de l'axe 2** : la nomenclature comptait + 4,2 mm (longueur hors tout 31 contre l'enveloppe d'avant de 26,8). Le
+  générateur d'onde et le centrage entrent dans l'alésage du plat : au-dessus du plat, il faut C = 24,5 ([HD-MINI] tab. 184-1) pour
+  23,2 libres sous le plat 2. **Décidé** : la bride carrée est noyée de 1,3 mm dans un lamage du plat 1 (déduit), les hauteurs des
+  plats ne bougent pas (outils et ateliers en dépendent). À l'axe 1, il reste 2,9 mm : une cale φ20 (diamètre de la bride de sortie,
+  φQ) les comble sous le plat 1.
+- Câbles : les deux câbles de chaque moteur partent de ses presse-étoupes (`ORG.servo40.cx`), vers le boîtier de la semelle (moteur 1)
+  ou le long du plat 1 jusqu'à la boucle de l'axe 1 (moteur 2) (`cablage2R`).
+- `hd8xh` est un organe du site seul : le fichier autonome pose le CSF-20-30-2UH × 0,55 (même longueur hors plat, 25,2 mm), et le
+  β0.4iS × 2/3 à la place du β0.2iS, aux mêmes faces de montage. Le 2R n'a pas de carter : ses organes se voient hors de l'écorché,
+  ils sont donc du niveau « atelier » du site (lus au départ, `hd8xh` et `servo40`) ; le site prend la finesse 1 du CSF-8-2XH-F
+  (`integrer_composant.py --finesse-site 1` : 90 000 triangles au lieu de 213 000 pour une pièce de φ40).
+- Correction : les jeux de composants CSF et les CSF mini rangent la flexspline et la bride de sortie dans le groupe mobile de
+  l'inspecteur ; l'écorché vivant les en tire (déformées, menées par la sortie) au lieu de les faire tourner avec le générateur d'onde
+  (`ecoOrgane`). Cela vaut aussi pour les CSF-14, 11 et 8 du 6 axes sur le site.
+
 ## Sources
 
 Documentation et brevets consultés :

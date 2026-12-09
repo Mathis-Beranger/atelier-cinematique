@@ -877,7 +877,7 @@
      2.0
     ]
    },
-   "niveau": "interieur",
+   "niveau": "atelier",
    "qualites": [
     "site"
    ],
@@ -2644,6 +2644,240 @@
    "retires_plus": [
     "^cables"
    ]
+  },
+  "hd8xh": {
+   "fichier": "reducteur_harmonique_csf8_50_2xh_f_entier.glb",
+   "famille": "hd",
+   "fiche": "outils/modeles/specs/reducteur_harmonique_csf8_50_2xh_f.json",
+   "mobiles": {
+    "tourne": [
+     "hd_generateur_onde",
+     "hd_flexspline"
+    ]
+   },
+   "carters": [
+    "couronne_dentee",
+    "carter"
+   ],
+   "retires": [],
+   "apart": {},
+   "ao": {
+    "autonome": [
+     12.0,
+     3.0
+    ],
+    "site": [
+     12.0,
+     2.0
+    ]
+   },
+   "niveau": "atelier",
+   "qualites": [
+    "site"
+   ],
+   "repli": {
+    "n": "hd20",
+    "s": 0.55
+   },
+   "js": {
+    "ref": "CSF-8-50-2XH-F",
+    "z": [
+     -11.5,
+     19.5
+    ],
+    "r": 21.75,
+    "eu": 4.8,
+    "L": 35.6,
+    "meca": {
+     "N": 50.0,
+     "d": 0.192,
+     "zc": 102.0,
+     "zf": 100.0,
+     "cone": [
+      0.0,
+      9.600000000000001,
+      6.3500000000000005,
+      7.550000000000001
+     ],
+     "rb": 8.080960000000001,
+     "Dw": 1.6,
+     "nb": 24.0,
+     "rn": {
+      "flexspline_dents": 9.253,
+      "flexspline_graisse": 9.253,
+      "flexspline_jupe": 9.2434,
+      "roulement_souple_bague_ext": 8.901,
+      "roulement_souple_cage": 8.085,
+      "roulement_souple_cage_graisse": 8.085
+     }
+    },
+    "kind": {
+     "flexspline_dents": "flex",
+     "flexspline_graisse": "flex",
+     "flexspline_jupe": "cone",
+     "roulement_souple_bague_ext": "ring",
+     "roulement_souple_billes": "balls",
+     "roulement_souple_cage": "cage",
+     "roulement_souple_cage_graisse": "cage",
+     "sortie": "out"
+    },
+    "fi": {
+     "couronne_dentee": "hd_couronne",
+     "graisse_couronne": "hd_graisse",
+     "flexspline_dents": "hd_flexspline",
+     "flexspline_graisse": "hd_graisse",
+     "flexspline_jupe": "hd_flexspline",
+     "roulement_souple_bague_ext": "hd_roulement_souple",
+     "roulement_souple_bague_int": "hd_roulement_souple",
+     "roulement_souple_billes": "hd_roulement_souple",
+     "roulement_souple_cage": "hd_cage",
+     "roulement_souple_cage_graisse": "hd_graisse",
+     "came_elliptique": "hd_came",
+     "oldham": "hd_oldham",
+     "moyeu_entree": "hd_moyeu_entree",
+     "rondelle_frottement": "hd_rondelle",
+     "circlip": "hd_circlip",
+     "carter": "hd_carter",
+     "sortie": "hd_bride_sortie",
+     "roulement_billes": "roulement",
+     "joint_torique": "joint_levre"
+    },
+    "ex": {
+     "couronne_dentee": [
+      0.0
+     ],
+     "graisse_couronne": [
+      0.0
+     ],
+     "flexspline_dents": [
+      3.4
+     ],
+     "flexspline_graisse": [
+      3.4
+     ],
+     "flexspline_jupe": [
+      3.4
+     ],
+     "roulement_souple_bague_ext": [
+      -2.2
+     ],
+     "roulement_souple_bague_int": [
+      -2.2
+     ],
+     "roulement_souple_billes": [
+      -2.2
+     ],
+     "roulement_souple_cage": [
+      -1.9
+     ],
+     "roulement_souple_cage_graisse": [
+      -2.2
+     ],
+     "came_elliptique": [
+      -2.6
+     ],
+     "oldham": [
+      -1.5
+     ],
+     "moyeu_entree": [
+      -4.4
+     ],
+     "rondelle_frottement": [
+      -3.0
+     ],
+     "circlip": [
+      -3.3
+     ],
+     "carter": [
+      5.0
+     ],
+     "sortie": [
+      8.0
+     ],
+     "roulement_billes": [
+      6.8,
+      0.6
+     ],
+     "joint_torique": [
+      -1.0
+     ]
+    },
+    "fiches": {
+     "org_hd8xh": {
+      "t": "Réducteur harmonique CSF-8-50-2XH-F",
+      "cat": "act",
+      "s": "Harmonic Drive · CSF mini taille 8, bride carrée, sortie à bride",
+      "r": "Réducteur harmonique en carter, prêt à monter : bride carrée et centrage côté moteur, générateur d’onde fixé sur l’arbre du moteur, bride de sortie portée par un roulement à quatre points de contact.",
+      "k": "Couronne, flexspline et générateur d’onde : ceux du jeu de composants CSF-8, couronne réduite pour la bride carrée.",
+      "n": [
+       [
+        "Rapport",
+        "50"
+       ],
+       [
+        "Couple nominal (2000 tr/min)",
+        "1,8 N·m"
+       ],
+       [
+        "Pic répété",
+        "3,3 N·m"
+       ],
+       [
+        "Pic momentané",
+        "6,6 N·m"
+       ],
+       [
+        "Vitesse d’entrée maximale",
+        "8500 tr/min"
+       ],
+       [
+        "Moment admissible (roulement)",
+        "3,46 N·m"
+       ],
+       [
+        "Masse",
+        "0,1 kg"
+       ]
+      ]
+     }
+    },
+    "subs": [
+     {
+      "id": "onde",
+      "t": "Générateur d’onde (entrée)",
+      "cat": "act",
+      "r": "Came elliptique entourée d’un roulement à billes souple, entraînée par le moyeu à travers un croisillon d’Oldham.",
+      "re": "^(roulement_souple_bague_ext|roulement_souple_bague_int|roulement_souple_billes|roulement_souple_cage|roulement_souple_cage_graisse|came_elliptique|oldham|moyeu_entree|rondelle_frottement|circlip)$"
+     },
+     {
+      "id": "flex",
+      "t": "Flexspline (sortie)",
+      "cat": "act",
+      "r": "Gobelet d’acier mince, 100 dents : deux de moins que la couronne ; il recule d’une dent par demi-tour de la came.",
+      "re": "^(flexspline_dents|flexspline_graisse|flexspline_jupe)$"
+     },
+     {
+      "id": "couronne",
+      "t": "Couronne (fixe)",
+      "cat": "act",
+      "r": "Bague rigide de 102 dents intérieures, vissée au bras par 8 vis.",
+      "re": "^(couronne_dentee|graisse_couronne)$"
+     },
+     {
+      "id": "carter",
+      "t": "Carter et roulement de sortie",
+      "cat": "act",
+      "r": "Carter à bride carrée, roulement à quatre points de contact et bride de sortie vissée au moyeu de la flexspline.",
+      "re": "^(carter|roulement_billes|joint_torique|sortie)$"
+     }
+    ],
+    "l1": [
+     "hd_carter",
+     "hd_couronne"
+    ],
+    "appui": 0.5
+   },
+   "finesse_site": 1
   }
  },
  "note_alias": "alias : tailles posées en attendant leur composant réel, sans nœud propre dans le GLB (n : nœud partagé ; s : échelle uniforme). integrer_composant.py --cle <alias> remplace l'alias par le composant livré.",

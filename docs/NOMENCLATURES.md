@@ -257,11 +257,12 @@ Enveloppes actuelles, à l'échelle uniforme :
 
 | Axe | Proposition | Loge ? | État dans l'atelier |
 |---|---|---|---|
-| 1 | CSF-8-50-2XH-F (φ40 × 31) + β0.2iS sans frein (□40 × 59,5) | oui, sans dépassement | présent mais faux : CSF-20 et servomoteur générique réduits à 0,72 (proportions gardées, cotes non sourcées) |
-| 2 | CSF-8-50-2XH-F + β0.2iS | réducteur + 4,2 en longueur ; moteur loge | idem (échelle 0,61) |
+| 1 | CSF-8-50-2XH-F (φ40 × 31) + β0.2iS sans frein (□40 × 59,5) | oui, sans dépassement | site : CSF-8-50-2XH-F (`hd8xh`) et β0.2iS (`servo40`) posés (2026-12-09), lanterne et accouplement à soufflet (déduits), cale de sortie de 2,9 ; fichier autonome : CSF-20-30-2UH × 0,55 et β0.4iS × 2/3 |
+| 2 | CSF-8-50-2XH-F + β0.2iS | réducteur + 4,2 en longueur hors tout, + 1,3 au-dessus du plat (le générateur d'onde entre dans l'alésage) ; moteur loge | idem (2026-12-09) : bride carrée noyée de 1,3 dans un lamage du plat 1 (déduit) |
 | Variante | FHA-8C-50 aux deux axes : un seul bloc, arbre creux pour les câbles de `cablage2R` | axe 1 : oui ; axe 2 : + 4 en largeur | — |
 
-À vérifier : l'alésage d'entrée du CSF-8-2XH-F face à l'arbre φ8 du β0.2iS ([HD-MINI]).
+Vérifié : le générateur d'onde du CSF-8-2XH-F est alésé à φ3 H7 ([HD-MINI] tab. 184-1, φT) ; l'arbre φ8 du β0.2iS n'y entre pas. L'atelier
+pose un accouplement à soufflet φ8 / φ3 (déduit) dans une lanterne sous le plat (`docs/INTERIEURS.md` § 6, « 2R »).
 
 ### 5.3 3R
 

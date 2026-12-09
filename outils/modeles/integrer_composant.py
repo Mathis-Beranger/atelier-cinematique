@@ -15,12 +15,14 @@ le nœud d'un organe qu'il a déjà, à l'échelle uniforme (alias de taille) ; 
 fichier autonome garde l'organe type de l'axe (table ORG : site = 1 ; 09_scene.js retire l'organe hors du site).
 Sans argument de fiche (--js) : réécrit seulement src/app/09_organes.js depuis le registre.
 
+--finesse-site 1 : le site prend aussi la finesse 1 (petit organe, que la finesse 2 alourdirait sans rien montrer de plus) ; le registre le
+garde (« finesse_site »: 1) et la copie de la finesse 2 est retirée de la chaîne (glb/interieurs/proceduraux_site/, glb_realiste/…).
 Les champs posés à la main dans le registre (js : appui, roll, L, eu, note ; retires_plus : pièces laissées à l'inspecteur) sont gardés d'une
 intégration à l'autre.
 
 Usage :
   outils/.venv/Scripts/python.exe outils/modeles/integrer_composant.py outils/modeles/specs/<fiche>.json [--cle hd20] [--famille hd]
-      [--niveau interieur] [--appui <z de la face de montage, mm>] [--site-seul <nœud du repli>:<échelle>] [--chaine]
+      [--niveau interieur] [--appui <z de la face de montage, mm>] [--site-seul <nœud du repli>:<échelle>] [--finesse-site 1] [--chaine]
   outils/.venv/Scripts/python.exe outils/modeles/integrer_composant.py --js
 """
 import json, os, shutil, subprocess, sys
@@ -34,7 +36,7 @@ REGISTRE = os.path.join(ICI, 'organes_atelier.json')
 ORG_JS = os.path.join(RACINE, 'src', 'app', '09_organes.js')
 COMPOSANTS = {'autonome': os.path.join(RACINE, 'glb', 'interieurs', 'composants'), 'site': os.path.join(RACINE, 'glb', 'interieurs', 'composants_site')}
 PROCEDURAUX = {'autonome': os.path.join(RACINE, 'glb', 'interieurs', 'proceduraux'), 'site': os.path.join(RACINE, 'glb', 'interieurs', 'proceduraux_site')}
-FAMILLES = ('servo', 'hd', 'rv', 'vis', 'fha')
+FAMILLES = ('servo', 'hd', 'rv', 'vis', 'fha', 'piles')
 MANUELS = ('appui', 'roll', 'L', 'eu', 'note', 'poulies')
 QUALITES = ('autonome', 'site')
 # Course de sortie hors du robot dans la vue éclatée, en longueurs de l'organe (insp.js : servo 150 × 0,72, hd 44 × 1,15, rv 97 × 0,55)
@@ -179,7 +181,7 @@ def entree(fiche, cle, famille, niveau, glb, ancien):
          'niveau': niveau}
     if I.get('absentes'):
         e['absentes'] = list(I['absentes'])
-    for a in ('qualites', 'repli'):                                       # site seul : gardé d'une intégration à l'autre
+    for a in ('qualites', 'repli', 'finesse_site'):                       # site seul, finesse du site : gardés d'une intégration à l'autre
         if a in ancien:
             e[a] = ancien[a]
     if ancien.get('retires_plus'):                                        # posé à la main : pièces que l'atelier laisse à l'inspecteur
@@ -226,10 +228,16 @@ def entree(fiche, cle, famille, niveau, glb, ancien):
     return e
 
 
-def copier(nom):
-    """Copie les deux finesses du composant dans les dossiers de la chaîne ; rend le GLB de la finesse 1."""
+def copier(nom, finesse_site=2):
+    """Copie les deux finesses du composant dans les dossiers de la chaîne ; rend le GLB de la finesse 1. finesse_site = 1 : le site
+    retombe sur la finesse 1 (source_organe de faire_atelier_glb.py) : la copie de la finesse 2 est retirée."""
     faits = {}
-    for q in ('autonome', 'site'):
+    if finesse_site == 1:
+        for d in (PROCEDURAUX['site'], PROCEDURAUX['site'].replace(os.path.join(RACINE, 'glb'), os.path.join(RACINE, 'glb_realiste'))):
+            for f in (nom + '_entier.glb', nom + '.json'):
+                if os.path.exists(os.path.join(d, f)):
+                    os.remove(os.path.join(d, f)); print(f'  site : finesse 1, {os.path.relpath(os.path.join(d, f), RACINE)} retiré')
+    for q in ('autonome',) if finesse_site == 1 else ('autonome', 'site'):
         src = os.path.join(COMPOSANTS[q], nom + '_entier.glb')
         if not os.path.exists(src):
             if q == 'autonome':
@@ -267,8 +275,11 @@ def principal(a):
     if famille not in FAMILLES:
         raise SystemExit(f'famille inconnue pour « {cle} » : --famille {"|".join(FAMILLES)}')
     ancien = R['organes'].get(cle) or R.get('alias', {}).get(cle, {})          # un alias (taille d'attente) cède la place au composant
-    glb = copier(fiche.nom) if '--sans-copie' not in a else os.path.join(PROCEDURAUX['autonome'], fiche.nom + '_entier.glb')
+    fs = int(opt('--finesse-site', ancien.get('finesse_site', 2)))
+    glb = copier(fiche.nom, fs) if '--sans-copie' not in a else os.path.join(PROCEDURAUX['autonome'], fiche.nom + '_entier.glb')
     e = entree(fiche, cle, famille, opt('--niveau', ancien.get('niveau', 'interieur')), glb, ancien)
+    if fs == 1:
+        e['finesse_site'] = 1
     if '--appui' in a:
         e['js']['appui'] = float(opt('--appui'))
     if '--site-seul' in a:                                                # le fichier autonome se replie sur un alias de taille

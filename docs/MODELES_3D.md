@@ -543,3 +543,6 @@ py -3.12 outils/verifier.py                                                     
   l'exclut de la comparaison et vérifie qu'il est dans le fichier autonome.
   `--site-seul aucun` : organe du site seul **sans repli** (actionneurs creux FHA-11C / FHA-8C du 3R, famille `fha`, que le fichier
   autonome n'a pas) ; la table `ORG` le marque `site: 1`, `09_scene.js` le retire hors du site et l'axe garde son organe type.
+- `--niveau atelier` : l'organe est lu au départ du site (il se voit hors de l'écorché : 2R, sans carter : `hd8xh`, `servo40`).
+  `--finesse-site 1` (registre : `"finesse_site": 1`) : le site prend la finesse 1 d'un petit organe, la copie de la finesse 2 est
+  retirée de `proceduraux_site/` (CSF-8-50-2XH-F : 90 000 triangles au lieu de 213 000 pour φ40).

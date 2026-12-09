@@ -522,11 +522,14 @@ function ecoOrgane(K, key, i, g, inner, rot) {
   else if (fam === 'hd') {
     // générateur d'onde : came, bague intérieure et moyeu tournent avec l'entrée ; la bague extérieure du roulement souple, frettée dans la flexspline,
     // prend l'ellipse mais sa matière suit la sortie (anneau souple, meca.js)
-    ecoPieces(key, 'tourne', rot, b => KD[b] !== 'ring');
+    // Les jeux de composants et les CSF mini rangent la flexspline (et la bride de sortie) dans le groupe mobile de l'inspecteur : elles en sont tirées ici,
+    // déformées et menées par la sortie, pas par l'entrée
+    const mene = b => ['flex', 'cone', 'out'].includes(KD[b]);
+    ecoPieces(key, 'tourne', rot, b => KD[b] !== 'ring' && !mene(b));
     K.spin.push({ nom: 'hd.onde', o: rot, f: entree });
     const souple = (m, c, base, nom) => { let F = null; K.spin.push({ nom, o: m, maj: q => { if (!F) F = mecaFlex(m, [], c, P.rn[base], P); mecaDeform(F, m.geometry, sortie(q), entree(q)); } }); };
     ecoPieces(key, 'tourne', inner, b => KD[b] === 'ring').forEach(({ m, base }) => souple(m, 'ring', base, 'hd.bague_souple'));
-    ecoPieces(key, 'fixe', inner).forEach(({ m, base }) => {
+    ecoPieces(key, 'fixe', inner).concat(ecoPieces(key, 'tourne', inner, mene)).forEach(({ m, base }) => {
       const c = KD[base]; if (!c) return;
       if (c === 'flex' || c === 'cone') souple(m, c, base, 'hd.flexspline');      // denture elliptique, jupe conique : géométrie propre créée à la première image d'écorché, puis déformée sur place
       else K.spin.push({ nom: c === 'out' ? 'hd.sortie' : 'hd.rouleaux', o: m, f: c === 'out' ? sortie : q => sortie(q) / 2 });
@@ -658,9 +661,9 @@ function butee(M, nom, rho, lim, parent, x, y, z0, z1, ang) {
   const r = rho * Math.sin((180 - lim) / 2 * DEG), m = at(cyl('z', r, z1 - z0, M.rubber, { f: 1.2 }), x + rho * Math.cos(ang), y + rho * Math.sin(ang), z0);
   m.name = nom; m.userData.r = r; parent.add(fi(m, 'butee'));
 }
-// Câblage et butées du 2R (modèle vivant) : chaque moteur a son câble jusqu'au boîtier de la semelle. Celui du moteur 2 longe le dessous du plat 1,
-// puis fait une boucle autour de l'axe 1 jusqu'à un passage de la platine : la boucle est réécrite quand θ1 change (fonction rendue).
-function cablage2R(M, root, j1, j2, Hp, z1, z2, s1, s2) {
+// Câblage et butées du 2R (modèle vivant) : chaque moteur a ses câbles jusqu'au boîtier de la semelle. Ceux du moteur 2 longent le dessous du plat 1,
+// puis font une boucle autour de l'axe 1 jusqu'à un passage de la platine : la boucle est réécrite quand θ1 change (fonction rendue). mo1, mo2 : les moteurs.
+function cablage2R(M, root, j1, j2, Hp, z1, z2, mo1, mo2) {
   const R = R2, L = R.joints;
   butee(M, 'butee1', 40, L[0].max + 4, root, 0, 0, Hp + 10, z1 - 5, Math.PI); butee(M, 'doigt1', 40, L[0].max + 4, j1, 0, 0, Hp + 15, z1, 0);
   butee(M, 'butee2', 32, L[1].max + 4, j1, R.L1, 0, z1 + 12, z2 - 4, Math.PI); butee(M, 'doigt2', 32, L[1].max + 4, j2, 0, 0, z1 + 16, z2, 0);
@@ -670,14 +673,15 @@ function cablage2R(M, root, j1, j2, Hp, z1, z2, s1, s2) {
   root.add(fi(at(box(28, 52, 22, M.dark), -82, 22, 23), 'cable'));
   prise(root, -82, 49, 23, 'y', 5, 6); prise(root, -97, 22, 23, 'x', 7, 7); prise(root, -82, 14, 35, 'z', 5, 5);
   gaine(root, [[-98, 22, 23], [-116, 22, 20], [-136, 28, 7], [-175, 46, 5], [-250, 60, 5]], 5);
-  const y1 = 66 * s1, h1 = Hp - 102 * s1;                                         // sortie du bornier du moteur 1
-  prise(root, 0, y1, h1, 'y', 5, 6);
-  gaine(root, [[0, y1 + 2, h1], [-6, y1 + 16, h1 - 6], [-30, 76, 50], [-60, 68, 26], [-82, 52, 23]]);
+  // Câbles de puissance et de codeur de chaque moteur : de ses presse-étoupes (ORG.servo40.cx, côté +y du moteur), 6 mm dans leur axe, puis vers le boîtier
+  const depart = g => { g.updateMatrix(); return (ORG.servo40.cx || []).map(c => [V3(c[0], c[1], c[2]).applyMatrix4(g.matrix), V3(c[0], c[1] + 6, c[2]).applyMatrix4(g.matrix)]); };
+  const fil = (p, [a, b], pts) => p.add(fi(tube([a.toArray(), b.toArray(), ...pts], 2.4, M.cable, 32), 'cable'));
+  depart(mo1).forEach((d, k) => fil(root, d, [[-18 - 5 * k, 54, d[1].z - 22], [-56, 64, 34], [-80 + 4 * k, 66, 24], [-84 + 4 * k, 56, 23]]));
   gaine(root, [[-62, 0, Hp + 11], [-62, 0, Hp - 24], [-70, 4, 100], [-80, 12, 52], [-82, 14, 36]]);   // sous la platine, depuis le passage
   prise(root, -62, 0, Hp + 11, 'z', 5.5, 4);
-  const y2 = 66 * s2, h2 = z1 - 102 * s2, zc = z1 - 3.6;                          // sortie du bornier du moteur 2, hauteur du câble sous le plat 1
-  prise(j1, R.L1, y2, h2, 'y', 4.5, 5);
-  gaine(j1, [[R.L1, y2 + 2, h2], [R.L1 - 4, y2 + 14, h2 + 8], [R.L1 - 14, y2 + 8, zc - 12], [R.L1 - 40, 12, zc], [110, 0, zc], [55, 0, zc]]);
+  const zc = z1 - 3.6;                                                            // hauteur du câble sous le plat 1
+  depart(mo2).forEach((d, k) => fil(j1, d, [[R.L1 - 6, 44 + 3 * k, z1 - 34], [R.L1 - 24, 20 + 3 * k, zc - 6], [R.L1 - 40, 12, zc]]));
+  gaine(j1, [[R.L1 - 40, 12, zc], [110, 0, zc], [55, 0, zc]]);
   [62, 125].forEach(x => j1.add(fi(box(7, 12, 5, M.metal, x, 0, z1 - 2.6), 'cable')));
   // Boucle : angle de 180° (passage de la platine) à θ1 (serre-câble du bras), toujours du même côté ; le mou la gonfle quand l'arc est court
   const n = 48, m = 8, boucle = tuyauVif(n, m, 3.5, M.cable), z0 = Hp + 13.6;
@@ -694,26 +698,46 @@ function cablage2R(M, root, j1, j2, Hp, z1, z2, s1, s2) {
   boucle.mesh.name = 'cable_axe1'; root.add(fi(boucle.mesh, 'cable'));
   return maj;
 }
-// 2R : bras de labo à entraînement direct. Platine sur quatre colonnettes ; à chaque axe, un servomoteur AC suspendu sous le plat et un Harmonic Drive dessus ;
+// Articulation du 2R (construction proposée, docs/NOMENCLATURES.md § 5.2) : réducteur harmonique Harmonic Drive CSF-8-50-2XH-F (CSF mini, bride carrée) posé
+// sur le plat porteur (dessus en P0, épaisseur e), sa bride de sortie sous le plat mené (Pup) ; servomoteur FANUC β0.2iS (□40) suspendu sous le plat porteur
+// par une lanterne à colonnes. Catalogue CSF mini, tab. 184-1 : 24,5 de la face de sortie à la face côté moteur de la bride carrée ; bride de sortie φ20.
+// Déduit : l'alésage du générateur d'onde (φ3 H7) ne reçoit pas l'arbre φ8 du moteur, un accouplement à soufflet les relie ; s'il manque de la place
+// (axe 2 : 23,2 pour 24,5), la bride carrée est noyée dans un lamage du plat porteur ; s'il en reste (axe 1), une cale φ20 la comble sous le plat mené.
+// Site : organes réels (hd8xh, servo40) ; fichier autonome : leurs replis (CSF-20-30-2UH × 0,55, β0.4iS × 2/3), aux mêmes faces de montage.
+function axe2R(K, M, i, porteur, mene, x, P0, e, Pup) {
+  const H = ORG.hd8xh, Mo = ORG.servo40, C = 24.5, hL = 32, k = ecoRapport(DYN.r2.vmax[i]);
+  const zb = P0 - Math.max(0, C - (Pup - P0)), sortie = zb + C, onde = sortie - (H.z[1] - H.z[0]);      // face côté moteur de la bride carrée, face de sortie, bout du générateur d'onde
+  organ(K, M, 'hd8xh', porteur, { pos: [x, 0, sortie - H.z[1]], dir: [0, 0, 1], i, k: -8 });
+  if (Pup - sortie > 0.2) mene.add(fi(at(cyl('z', 10, Pup - sortie, M.alu, { f: 0.3 }), 0, 0, sortie), 'cale_sortie'));
+  const fl = P0 - e - hL, mo = organ(K, M, 'servo40', porteur, { pos: [x, 0, fl + (Mo.appui || 0)], dir: [0, 0, -1], i });     // bride du moteur en fl, arbre vers le haut
+  // Lanterne : plaque □40 (centrage φ30 du moteur) et quatre colonnes M4 sur le cercle φ46 des trous de la bride, jusque sous le plat porteur
+  porteur.add(fi(box(40, 40, 4, M.alu, x, 0, fl + 2), 'lanterne'));
+  for (let c = 0; c < 4; c++) { const t = Math.PI / 4 + c * Math.PI / 2; porteur.add(fi(at(cyl('z', 3.5, hL - 4, M.metal, { f: 0.4 }), x + 23 * Math.cos(t), 23 * Math.sin(t), fl + 4), 'lanterne')); }
+  // Accouplement à soufflet (deux moyeux à serrage, soufflet d'acier), du bout de l'arbre moteur (9 mm engagés) à 1 mm du générateur d'onde ; tourne avec l'arbre
+  const a0 = fl - Mo.z[0] - 9, a1 = onde - 1, L = a1 - a0, soufflet = [[7.5, 0], [7.5, 6]];
+  for (let s = 0; s < 6; s++) soufflet.push([6.2, 6 + (s + 0.5) * (L - 12) / 6], [7.4, 6 + (s + 1) * (L - 12) / 6]);
+  soufflet.push([7.5, L - 6], [7.5, L]);
+  const acc = at(new THREE.Group(), x, 0, a0); acc.add(fi(turn('z', soufflet, M.metal), 'accouplement'), fi(at(cyl('z', 1.5, 7, M.metal, { f: 0.2 }), 0, 0, L - 1), 'accouplement')); porteur.add(acc);
+  if (K.live && !K.insp) K.spin.push({ nom: 'accouplement', o: acc, f: q => -k * q[i] * DEG });
+  return mo;
+}
+// 2R : bras de labo à entraînement direct. Platine sur quatre colonnettes ; à chaque axe, un servomoteur AC suspendu sous le plat et un Harmonic Drive dessus (axe2R) ;
 // deux plats d'aluminium de L1 et L2 ; porte-stylo à ressort dont la pointe touche z = 0. Dans l'écorché, les carters des servomoteurs passent en verre (rotor, aimants, bobinage).
 function build2R(M, K) {
   const R = R2, root = new THREE.Group(), Hp = 170, s1 = 0.72, s2 = 0.61, corners = [[-70, -70], [70, -70], [-70, 70], [70, 70]]; root.userData.seg = 0;
-  const z1 = Hp + 10 + 38 * s1, z2 = z1 + 12 + 38 * s2;                 // dessus du réducteur 1 (sous le plat 1), dessus du réducteur 2 (sous le plat 2)
+  const z1 = Hp + 10 + 38 * s1, z2 = z1 + 12 + 38 * s2;                 // dessous du plat 1, dessous du plat 2 (hauteurs d'origine, gardées)
   pxSocle2R(root, M, Hp, corners);
   bolts(root, [[-88, -88], [88, -88], [-88, 88], [88, 88]], 12, M.metal, 6, 4); bolts(root, corners, Hp + 10, M.metal, 5, 3);
-  organ(K, M, 'servo', root, { s: s1, pos: [0, 0, Hp - 12 * s1], dir: [0, 0, -1], i: 0 });          // bride contre la platine, corps vers le bas, arbre vers le haut
-  organ(K, M, 'hd', root, { s: s1, pos: [0, 0, Hp + 10], dir: [0, 0, 1], i: 0, k: -8 });
+  const j1 = new THREE.Group(); j1.userData.seg = 1; root.add(j1);
+  const j2 = at(new THREE.Group(), R.L1, 0, 0); j2.userData.seg = 2; j1.add(j2);
+  const mo1 = axe2R(K, M, 0, root, j1, 0, Hp + 10, 10, z1), mo2 = axe2R(K, M, 1, j1, j2, R.L1, z1 + 12, 12, z2);
   ringAt(K, M, 0, root, 'z', 34 * s1 + 2, [0, 0, Hp + 10 + 5 * s1]);
   K.badge(0, root, [0, 0, Hp - 55], 44, 34);
   K.joint(0, root, { pos: [0, 0, z1 + 18], axis: [0, 0, 1], d0: [1, 0, 0], r: 96, lab: [-30, -80, z1 + 40] });
-  const j1 = new THREE.Group(); j1.userData.seg = 1; root.add(j1);
   j1.add(fi(at(platAlu(R.L1, 30, 12, M.alu), 0, 0, z1), 'plat_alu'));
-  organ(K, M, 'servo', j1, { s: s2, pos: [R.L1, 0, z1 - 12 * s2], dir: [0, 0, -1], i: 1 });
-  organ(K, M, 'hd', j1, { s: s2, pos: [R.L1, 0, z1 + 12], dir: [0, 0, 1], i: 1, k: -8 });
   ringAt(K, M, 1, j1, 'z', 34 * s2 + 2, [R.L1, 0, z1 + 12 + 5 * s2]);
   K.badge(1, j1, [R.L1, 0, z1 - 50], 36, 30);
   K.joint(1, j1, { pos: [R.L1, 0, z2 + 16], axis: [0, 0, 1], d0: [1, 0, 0], r: 82, lab: [R.L1, -70, z2 + 36] });
-  const j2 = at(new THREE.Group(), R.L1, 0, 0); j2.userData.seg = 2; j1.add(j2);
   j2.add(fi(at(platAlu(R.L2, 24, 10, M.alu), 0, 0, z2), 'plat_alu'));
   // Porte-stylo à ressort sous le bout du plat 2 : la pointe orange est l'outil, elle écrit sur la feuille
   addFi(j2, 'porte_stylo', at(cyl('z', 15, 30, M.dark, { f: 3 }), R.L2, 0, z2 - 30), at(cyl('z', 6, z2 - 46, M.alu, { f: 1 }), R.L2, 0, 22), at(cyl('z', 10, 5, M.metal, { f: 1.5 }), R.L2, 0, 62));
@@ -726,7 +750,7 @@ function build2R(M, K) {
   K.bone(root, [0, 0, 0], [0, 0, zb1]); K.sym(root, [0, 0, z1 - 14], [0, 0, 1]);
   K.bone(j1, [0, 0, zb1], [R.L1, 0, zb1], T.skC1); K.sym(j1, [R.L1, 0, z1 + 24], [0, 0, 1]); K.dim(j1, [R.L1 / 2, 0, zb1], 'L<sub>1</sub> · 200 mm', 'c1');
   K.bone(j2, [0, 0, zb1], [0, 0, zb2]); K.bone(j2, [0, 0, zb2], [R.L2, 0, zb2], T.skC2); K.bone(j2, [R.L2, 0, zb2], [R.L2, 0, 0]); K.dim(j2, [R.L2 / 2, 0, zb2], 'L<sub>2</sub> · 150 mm', 'c2');
-  const boucle = K.live && !K.insp ? cablage2R(M, root, j1, j2, Hp, z1, z2, s1, s2) : null; let bq = null;
+  const boucle = K.live && !K.insp ? cablage2R(M, root, j1, j2, Hp, z1, z2, mo1, mo2) : null; let bq = null;
   return { root, tcp, tool: tools.set, cupZ: tools.cupZ, souffle: tools.souffle, set(q) { j1.rotation.z = q[0] * DEG; j2.rotation.z = q[1] * DEG; if (boucle && q[0] !== bq) boucle(bq = q[0]); } };
 }
 // SCARA : FANUC SR-3iA (bras 1 allongé de 200 à 250 mm par outils/modeles/faire_atelier_glb.py) sur une rehausse en acier de 216 mm.
