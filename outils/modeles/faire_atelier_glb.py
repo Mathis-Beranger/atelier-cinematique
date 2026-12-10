@@ -83,7 +83,7 @@ ROBOTS = ('r6', 'scara', 'r3')
 PLACES = {'r6': {'seg2': (0, 0, 330), 'seg3': (0, 0, 630), 'carter_j3': (0, 0, 630), 'couvercle_j3': (0, 0, 630), 'seg4': (135, 0, 630), 'avant_bras': (135, 0, 630), 'seg5': (300, 0, 630), 'seg6': (300, 0, 630)},
           'scara': {'seg1': (0, 0, 392), 'seg2': (250, 0, 422), 'capot2': (250, 0, 422), 'capot2_dessus': (250, 0, 422), 'seg4': (450, 0, 300),
                     'bras1': (0, 0, 392), 'capot_j1': (0, 0, 392), 'couvercle_j2': (0, 0, 392)},
-          'r3': {'seg2': (170, 0, 0), 'seg3': (300, 0, 0)}}
+          'r3': {'seg2': (170, 0, 0), 'capot2': (170, 0, 0), 'capot2_dessus': (170, 0, 0), 'seg3': (300, 0, 0)}}
 
 
 def niveau_site(modele, groupe):
@@ -227,6 +227,7 @@ TIGE_COLLIER = [(10.0, 95.0), (18.5, 95.0), (19.0, 95.5), (19.0, 104.5), (18.5, 
 TIGE_VIS = [(-14.9, -11.0, 100.0), (-14.9, -11.0, 469.0 + TIGE_ALLONGE)]       # vis de serrage des deux colliers, tête vers −y
 # Groupes des robots que seul le site a (test_atelier_glb.py)
 GROUPES_SITE = {'scara': ('capot2', 'capot2_dessus', 'socle', 'coffret', 'plaque_ar', 'bras1', 'capot_j1', 'couvercle_j2'),
+                'r3': ('capot2', 'capot2_dessus', 'socle', 'coffret', 'plaque_ar', 'bras1', 'capot_j1', 'couvercle_j2'),
                 'r6': ('embase', 'couv_piles', 'panneau_conn', 'carter_j3', 'couvercle_j3', 'avant_bras')}
 
 
@@ -272,6 +273,31 @@ PANNEAU = dict(centre=(70.0, 0.0), r=36.0, ep=1.6, vis=[(49.0, 21.0), (49.0, -21
 RESINE = {'name': 'resine_brute', 'pbrMetallicRoughness': {'baseColorFactor': [0.05, 0.052, 0.056, 1], 'metallicFactor': 0.0,
           'roughnessFactor': 0.72}, 'sans_atlas': True}
 VIS_ACIER = {'name': 'vis_acier', 'pbrMetallicRoughness': {'baseColorFactor': [0.09, 0.09, 0.1, 1], 'metallicFactor': 0.85, 'roughnessFactor': 0.38}}
+# Capot du bras 2, deux jeux de cotes (repère du segment 2). nerv : (hauteur, épaisseur) des nervures ; tol : tolérance sous le fond pour classer les faces du capot ;
+# z_acier : au-dessus, l'acier (presse-étoupe, prises) appartient au capot ; z_rayon : hauteur d'où part le rayon qui cherche le dessous du dessus (dans la cavité), z_defaut : repli ;
+# tete_panneau : (rayon, hauteur) des têtes des vis du panneau.
+CAPOT_SR3IA = dict(seg='seg2', ep=CAPOT_EP, bas=CAPOT_BAS, tol=1.0, trous=CAPOT_TROUS, vis=CAPOT_VIS, bossage=CAPOT_BOSSAGE, nervures=CAPOT_NERVURES, nerv=(6.0, 1.8),
+                   panneau=PANNEAU, tete_panneau=(3.5, 2.8), z_acier=100.0, z_rayon=100.0, z_defaut=150.0)
+
+
+def capot_3r():
+    """Cotes du capot du bras 2 du Plan 3R : celles du SR-3iA × 0,75, déduites. Le modèle r3 est la CAO du SR-3iA mise à l'échelle 0,75 (z du repère du bras 2 : 0,75 (206 + z du
+    SR-3iA)) puis le bras 2 est raccourci de 20 mm au-delà de x = 102 et comprimé entre x = 48 et 102 (`J2_link` de sr3ia_3r) : toute abscisse du SR-3iA passe par x3."""
+    s = 0.75
+    x3 = lambda x: float(pl(s * x, [48, 102], [48, 82]))
+    z3 = lambda z: s * (206.0 + z)
+    bas = z3(CAPOT_BAS)
+    # panneau des prises : la CAO compresse les prises (x 42,4 à 58,6, y ±16,1) ; disque de r 24 centré sur elles (le SR-3iA : r 36 autour de x 70, soit r 27 au 3R : trop large pour
+    # le plat compressé, qui va de x 20 à 80), vis à 45° sur un cercle de 0,825 r comme au SR-3iA
+    cx, r = 50.5, 24.0
+    d = r * 0.825 / np.sqrt(2)
+    return dict(seg='seg2', ep=s * CAPOT_EP, bas=bas, tol=s * 1.0,
+                trous={'tige': ((x3(200.0), 0.0), s * 11.5), 'gaine': ((0.0, 0.0), s * 9.0)},
+                vis=[(x3(x), s * y) for x, y in CAPOT_VIS],
+                bossage=[(s * 1.7, bas), (s * 4.5, bas), (s * 4.5, bas + s * 16), (s * 1.7, bas + s * 16)],
+                nervures=[[(x3(x), s * y) for x, y in chemin] for chemin in CAPOT_NERVURES], nerv=(s * 6.0, s * 1.8),
+                panneau=dict(centre=(cx, 0.0), r=r, ep=s * 1.6, vis=[(cx - d, d), (cx - d, -d), (cx + d, d), (cx + d, -d)]),
+                tete_panneau=(s * 3.5, s * 2.8), z_acier=z3(100.0), z_rayon=z3(100.0), z_defaut=z3(150.0))
 
 
 def _sous_maillage(pos, nor, F, garder):
@@ -321,59 +347,61 @@ def _panneau(ext, c, r, ep, n_r=7, n_a=48):
     return _assembler([(haut, Nh, F), (Pc, np.r_[nb, nb], Fc)]), z
 
 
-def capot_sr3ia(g):
+def capot_sr3ia(g, p=CAPOT_SR3IA):
     """Coupe le segment 2 du SR-3iA (groupes {nom: prims}, modifiés en place) en « seg2 » (bas du bras, moyeu J2, nez, joint), « capot2 »
     (coque, intérieur, bossages, nervures) et « capot2_dessus » (ce que le capot emporte : presse-étoupe, connecteurs, bague de la tige,
-    panneau des connecteurs et ses vis). Rend un résumé."""
+    panneau des connecteurs et ses vis). p : cotes (CAPOT_SR3IA, ou capot_3r() pour le Plan 3R, dont le carénage est celui du SR-3iA × 0,75).
+    Rend un résumé."""
     import trimesh
     reste, capot, dessus = [], [], []
     ext = None
-    for pos, nor, ix, mat in g['seg2']:
+    for pos, nor, ix, mat in g[p['seg']]:
         F = np.asarray(ix, np.int64).reshape(-1, 3)
         zc = pos[F].mean(1)[:, 2]
         nom = mat.get('name')
         if nom == 'jaune_fanuc':
-            haut = zc > CAPOT_BAS - 1
+            haut = zc > p['bas'] - p['tol']
             reste.append((*_sous_maillage(pos, nor, F, ~haut), mat))
             P, N, Fc = _sous_maillage(pos, nor, F, haut)
-            for (c, r) in CAPOT_TROUS.values():
+            for (c, r) in p['trous'].values():
                 P, N, Fc = percer(P, N, Fc, c, r)
-            ext, inte = coque(P, N, Fc, CAPOT_EP, CAPOT_BAS, trous=[c for c, _ in CAPOT_TROUS.values()])
+            ext, inte = coque(P, N, Fc, p['ep'], p['bas'], trous=[c for c, _ in p['trous'].values()])
             ext = _sous_maillage(*ext, np.ones(len(ext[2]), bool))          # sans les sommets du fond retiré
             capot.append((ext[0], ext[1], ext[2].ravel(), mat))
-            pieces = [inte] + [revolution(v, CAPOT_BOSSAGE, 24) for v in CAPOT_VIS]
+            pieces = [inte] + [revolution(v, p['bossage'], 24) for v in p['vis']]
             ti = trimesh.Trimesh(inte[0], inte[2], process=False)
 
             def dessous_du_dessus(x, y, ti=ti):
-                loc, _, _ = ti.ray.intersects_location([[x, y, 100.0]], [[0, 0, 1.0]])
-                return float(loc[:, 2].min()) + 0.3 if len(loc) else 150.0          # chant noyé de 0,3 mm dans la paroi
-            for chemin in CAPOT_NERVURES:
+                loc, _, _ = ti.ray.intersects_location([[x, y, p['z_rayon']]], [[0, 0, 1.0]])
+                return float(loc[:, 2].min()) + 0.3 if len(loc) else p['z_defaut']          # chant noyé de 0,3 mm dans la paroi
+            for chemin in p['nervures']:
                 n = max(2, int(np.linalg.norm(np.subtract(chemin[-1], chemin[0])) / 4) + 1)
                 pts = np.linspace(chemin[0], chemin[-1], n)
-                pieces.append(nervure(pts, dessous_du_dessus, 6.0, 1.8))
+                pieces.append(nervure(pts, dessous_du_dessus, *p['nerv']))
             Pi, Ni, Fi = _assembler(pieces)
             capot.append((Pi, Ni, Fi.ravel(), RESINE))
         elif nom == 'acier':
-            haut = zc > 100
+            haut = zc > p['z_acier']
             reste.append((*_sous_maillage(pos, nor, F, ~haut), mat))
             dessus.append((*_sous_maillage(pos, nor, F, haut), mat))
         else:
             reste.append((pos, nor, F, mat))
     # panneau des connecteurs et ses vis
-    (Pp, Np, Fp), _ = _panneau(ext, PANNEAU['centre'], PANNEAU['r'], PANNEAU['ep'])
+    pan = p['panneau']
+    (Pp, Np, Fp), _ = _panneau(ext, pan['centre'], pan['r'], pan['ep'])
     noir = next(m for _, _, _, m in reste if m.get('name') == 'noir_mat')
     dessus.append((Pp, Np, Fp, noir))
     tm = trimesh.Trimesh(Pp, Fp, process=False)
     tetes = []
-    for x, y in PANNEAU['vis']:
+    for x, y in pan['vis']:
         loc, _, _ = tm.ray.intersects_location([[x, y, 400.0]], [[0, 0, -1.0]])
-        tetes.append(tete_chc((x, y, float(loc[:, 2].max())), (0, 0, 1), 3.5, 2.8))
+        tetes.append(tete_chc((x, y, float(loc[:, 2].max())), (0, 0, 1), *p['tete_panneau']))
     dessus.append((*_assembler(tetes), VIS_ACIER))
-    g['seg2'] = [(p, n, np.asarray(f).ravel(), m) for p, n, f, m in reste]
+    g[p['seg']] = [(q, n, np.asarray(f).ravel(), m) for q, n, f, m in reste]
     g['capot2'] = capot
-    g['capot2_dessus'] = [(p, n, np.asarray(f).ravel(), m) for p, n, f, m in dessus]
+    g['capot2_dessus'] = [(q, n, np.asarray(f).ravel(), m) for q, n, f, m in dessus]
     nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
-    return f'capot du bras 2 : {nt(capot)} triangles, dessus {nt(g["capot2_dessus"])}, reste du segment {nt(g["seg2"])}'
+    return f'capot du bras 2 : {nt(capot)} triangles, dessus {nt(g["capot2_dessus"])}, reste du segment {nt(g[p["seg"]])}'
 
 
 # Socle et bras 1 du SR-3iA (étape 7, site seul). La CAO les dessine pleins ; la fonderie les coule creux (paroi déduite : 3,2 mm, la même
@@ -404,6 +432,30 @@ PLAQUE_AIR = [(-22.0, 358.0, 6.0), (-22.0, 335.0, 4.0), (-22.0, 316.0, 4.0)]
 BRAS1_J1, BRAS1_J2 = ((0.0, 0.0), 28.0), ((250.0, 0.0), 48.0)
 FONTE = {'name': 'fonte_brute', 'pbrMetallicRoughness': {'baseColorFactor': [0.30, 0.305, 0.315, 1], 'metallicFactor': 0.1,
          'roughnessFactor': 0.82}, 'sans_atlas': True}
+# Socle, coffret, plaque, bras 1, capot de l'axe 1 et couvercle J2, deux jeux de cotes. Le SR-3iA : repère des segments du SCARA (socle sur la rehausse : z 216 à 754 ;
+# bras 1 : z du repère du segment). fut : r du cylindre, boîte (x0, y0, x1, y1) du bossage arrière, congé de ses angles, z du fût (haut et bas) ; semelle_zmax et raccord_zmin :
+# composantes de la peinture qui restent sur le segment ; poche : r de l'ouverture du dessus ; fen : fenêtre vers le coffret ; entree_x : l'acier qui descend sous cet x est l'entrée de câble
+# de la plaque ; bossage_coffret, tige_plaque (r, L), tete_plaque (r, h) : vis de la plaque (tetes : False si la scène les dessine, comme au 3R) ; air : raccords d'air
+# de la plaque ; bras : z_rayon (cavité), bossage (r, L, noyé), joint (z, R, section), capot_tige (r, L), zj2 (plan du couvercle J2).
+SOCLE_SR3IA = dict(ep=SOCLE_EP, fut=dict(r=66.0, boite=(-80.0, -52.0, -14.0, 52.0), conge=8.0, z=(228.0, 392.0)), semelle_zmax=228.5, raccord_zmin=700.0, poche=48.0, fen=SOCLE_FEN,
+                   x_plaque=SOCLE_X_PLAQUE, presse_etoupe=COFFRET_PRESSE_ETOUPE, plaque_vis=PLAQUE_VIS, air=PLAQUE_AIR, tetes=True, entree_x=-150.0,
+                   bossage_coffret=(4.5, 14.0), tige_plaque=(2.0, 15.0), tete_plaque=(3.5, 2.8), j1=BRAS1_J1, j2=BRAS1_J2, z_rayon=20.0, bossage_bras=(4.5, 9.0, 0.4),
+                   joint=(54.6, 31.5, 1.2), capot_tige=(2.5, 14.5), zj2=0.0)
+
+
+def socle_3r():
+    """Cotes des carters creux du Plan 3R : celles du SR-3iA × 0,75, déduites (le modèle r3 est la CAO du SR-3iA à l'échelle 0,75, sans rehausse : le segment 0 part de z = 0 et le
+    segment 1 de z = 0 aussi, son plan du couvercle J2 étant à 0,75 × 176 = 132 ; le bras 1 est allongé de 150 à 170, J2 à x = 170). Pas de raccords d'air (l'arbre creux du FHA-8C ne passe
+    que les deux câbles). Vis de la plaque : M3 × 10 (ISO 4762 : tête φ 5,5 × 3), la M4 × 12 du SR-3iA × 0,75 ramenée à la taille normalisée voisine, comme celles de pieces3R."""
+    s = 0.75
+    z0 = lambda z: s * (z - 216.0)                                  # repère du segment 0 : SR-3iA (rehausse de 216) → 3R
+    return dict(ep=s * SOCLE_EP, fut=dict(r=s * 66.0, boite=tuple(s * v for v in (-80.0, -52.0, -14.0, 52.0)), conge=s * 8.0, z=(z0(228.0), z0(392.0))),
+                semelle_zmax=z0(228.5), raccord_zmin=z0(700.0), poche=s * 48.0,
+                fen=(s * SOCLE_FEN[0], z0(SOCLE_FEN[1]), s * SOCLE_FEN[2], z0(SOCLE_FEN[3])), x_plaque=s * SOCLE_X_PLAQUE,
+                presse_etoupe=((s * COFFRET_PRESSE_ETOUPE[0][0], 0.0), s * COFFRET_PRESSE_ETOUPE[1]), plaque_vis=[(s * y, z0(z)) for y, z in PLAQUE_VIS], air=[], tetes=True,
+                entree_x=s * -150.0, bossage_coffret=(s * 4.5, s * 14.0), tige_plaque=(1.5, 10.0), tete_plaque=(2.75, 3.0),
+                j1=((0.0, 0.0), s * 28.0), j2=((170.0, 0.0), s * 48.0), z_rayon=s * 176.0 + s * 20.0, bossage_bras=(s * 4.5, s * 9.0, 0.4),
+                joint=(s * 176.0 + s * 54.6, s * 31.5, s * 1.2), capot_tige=(s * 2.5, s * 14.5), zj2=s * 176.0)
 
 
 def _vers(piece, a, d):
@@ -448,105 +500,141 @@ def _partager(p, test):
     return tuple(_sous_maillage(P, N, F, np.concatenate(L)) if L else None for L in (oui, non))
 
 
-def socle_bras1_sr3ia(g):
+def socle_bras1_sr3ia(g, p=SOCLE_SR3IA):
     """Remplace les carters pleins du socle et du bras 1 du SR-3iA par des coques de fonderie et leurs pièces démontables (groupes
-    {nom: prims}, modifiés en place : voir le commentaire ci-dessus). Rend un résumé."""
+    {nom: prims}, modifiés en place : voir le commentaire ci-dessus). p : cotes (SOCLE_SR3IA, ou socle_3r() pour le Plan 3R, dont le carénage
+    est celui du SR-3iA × 0,75). Rend un résumé."""
     import trimesh
     from shapely.geometry import Point, box
-    prim = lambda seg, nom: [p for p in g[seg] if p[3].get('name') == nom]
+    prim = lambda seg, nom: [q for q in g[seg] if q[3].get('name') == nom]
     mat = lambda seg, nom: prim(seg, nom)[0][3]
     nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
-    mesh = lambda p: (p[0], p[1], np.asarray(p[2], np.int64).reshape(-1, 3))
+    mesh = lambda q: (q[0], q[1], np.asarray(q[2], np.int64).reshape(-1, 3))
     propre = lambda ext: _sous_maillage(*ext, np.ones(len(ext[2]), bool))            # sans les sommets des faces retirées
     jaune, gris, noir, acier = (mat('seg0', n) for n in ('jaune_fanuc', 'gris_fonte', 'noir_mat', 'acier'))
     gaine = mat('seg1', 'caoutchouc')
+    ep, xp, fut_p = p['ep'], p['x_plaque'], p['fut']
+    z_bas, z_haut = fut_p['z']
 
     # ----- socle -----
     P, N, F = mesh(prim('seg0', 'jaune_fanuc')[0])
-    reste = []                                                  # la semelle (z 216 à 228) et le raccord de gaine (z 734 à 754) restent sur le segment
+    reste = []                                                  # la semelle et le raccord de gaine (en haut du coffret) restent sur le segment
     for c in composantes(P, F):
         Q = P[F[c]].reshape(-1, 3)
-        if Q[:, 2].max() <= 228.5 or Q[:, 2].min() > 700.0:
+        if Q[:, 2].max() <= p['semelle_zmax'] or Q[:, 2].min() > p['raccord_zmin']:
             reste.append(c)
     semelle = _sous_maillage(P, N, F, np.concatenate(reste))
-    fut = Point(0, 0).buffer(66.0, quad_segs=16).union(box(-80, -52, -14, 52).buffer(-8).buffer(8, quad_segs=6))
-    P, N, F = extruder(fut, 228.0, 392.0)
-    poche = Point(0, 0).buffer(48.0, quad_segs=16)
-    fen = box(SOCLE_FEN[0], SOCLE_FEN[1], SOCLE_FEN[2], SOCLE_FEN[3])        # plan (y, z) : l'axe du trou est x
+    fut = Point(0, 0).buffer(fut_p['r'], quad_segs=16).union(box(*fut_p['boite']).buffer(-fut_p['conge']).buffer(fut_p['conge'], quad_segs=6))
+    P, N, F = extruder(fut, z_bas, z_haut)
+    poche = Point(0, 0).buffer(p['poche'], quad_segs=16)
+    fen = box(*p['fen'])                                        # plan (y, z) : l'axe du trou est x
     P, N, F = percer_forme(P, N, F, poche, axe=2, sens=1)
     P, N, F = percer_forme(P, N, F, fen, axe=0, sens=-1)
-    ext, inte = coque(P, N, F, SOCLE_EP, fond=(2, -1, 228.0), trous=[(2, poche), (0, fen)])
+    ext, inte = coque(P, N, F, ep, fond=(2, -1, z_bas), trous=[(2, poche), (0, fen)])
     ext = propre(ext)
     socle = [(ext[0], ext[1], ext[2].ravel(), jaune), (inte[0], inte[1], inte[2].ravel(), FONTE)]
 
     # ----- coffret et plaque arrière -----
     Pg, Ng, Fg = mesh(prim('seg0', 'gris_fonte')[0])
-    Pg, Ng, Fg = couper(Pg, Ng, Fg, SOCLE_X_PLAQUE, axe=0)
-    Pc, Nc, Fc = garder(Pg, Ng, Fg, lambda c: c[:, 0] > SOCLE_X_PLAQUE)
-    Pp, Np, Fp = garder(Pg, Ng, Fg, lambda c: c[:, 0] < SOCLE_X_PLAQUE)
-    Pp, Np, Fp = fermer(Pp, Np, Fp, 0, SOCLE_X_PLAQUE, +1)
-    (cx, cy), cr = COFFRET_PRESSE_ETOUPE
+    Pg, Ng, Fg = couper(Pg, Ng, Fg, xp, axe=0)
+    Pc, Nc, Fc = garder(Pg, Ng, Fg, lambda c: c[:, 0] > xp)
+    Pp, Np, Fp = garder(Pg, Ng, Fg, lambda c: c[:, 0] < xp)
+    Pp, Np, Fp = fermer(Pp, Np, Fp, 0, xp, +1)
+    (cx, cy), cr = p['presse_etoupe']
     trou = Point(cx, cy).buffer(cr, quad_segs=16)
     Pc, Nc, Fc = percer_forme(Pc, Nc, Fc, fen, axe=0, sens=1)
     Pc, Nc, Fc = percer_forme(Pc, Nc, Fc, trou, axe=2, sens=1)
-    extc, intc = coque(Pc, Nc, Fc, SOCLE_EP, fond=(0, -1, SOCLE_X_PLAQUE), trous=[(0, fen), (2, trou)])
+    extc, intc = coque(Pc, Nc, Fc, ep, fond=(0, -1, xp), trous=[(0, fen), (2, trou)])
     extc = propre(extc)
-    bossages = [_goujon((SOCLE_X_PLAQUE, y, z), (1, 0, 0), 4.5, 14.0) for y, z in PLAQUE_VIS]
+    bossages = [_goujon((xp, y, z), (1, 0, 0), *p['bossage_coffret']) for y, z in p['plaque_vis']]
     Pb, Nb, Fb = _assembler([intc] + bossages)
     coffret = [(extc[0], extc[1], extc[2].ravel(), gris), (Pb, Nb, Fb.ravel(), FONTE)]
-    x_face = float(Pp[:, 0].min())                                # face arrière de la plaque (CAO : −132)
-    plaque = [(Pp, Np, Fp.ravel(), gris)] + [(p[0], p[1], np.asarray(p[2]).ravel(), noir) for p in prim('seg0', 'noir_mat')]
+    x_face = float(Pp[:, 0].min())                                # face arrière de la plaque (CAO : −132 au SR-3iA)
+    plaque = [(Pp, Np, Fp.ravel(), gris)] + [(q[0], q[1], np.asarray(q[2]).ravel(), noir) for q in prim('seg0', 'noir_mat')]
     # entrée de câble de la CAO (acier, à l'arrière) ; le presse-étoupe du toit et les têtes de vis de la semelle restent sur le segment
-    entree, acier_reste = _partager(prim('seg0', 'acier')[0], lambda Q: Q[:, 0].min() < -150.0)
+    entree, acier_reste = _partager(prim('seg0', 'acier')[0], lambda Q: Q[:, 0].min() < p['entree_x'])
     plaque.append((entree[0], entree[1], entree[2].ravel(), acier))
-    raccords = _assembler([_raccord_air((x_face + 0.4, y, z), (-1, 0, 0), phi) for y, z, phi in PLAQUE_AIR])
-    tetes = [tete_chc((x_face, y, z), (-1, 0, 0), 3.5, 2.8) for y, z in PLAQUE_VIS]
-    tiges = [_goujon((x_face + 0.3, y, z), (1, 0, 0), 2.0, 15.0) for y, z in PLAQUE_VIS]
-    plaque.append((*raccords[:2], raccords[2].ravel(), acier))
-    vis = _assembler(tetes + tiges)
-    plaque.append((*vis[:2], vis[2].ravel(), VIS_ACIER))
+    if p['air']:
+        raccords = _assembler([_raccord_air((x_face + 0.4, y, z), (-1, 0, 0), phi) for y, z, phi in p['air']])
+        plaque.append((*raccords[:2], raccords[2].ravel(), acier))
+    if p['tetes']:
+        rt, ht = p['tete_plaque']
+        tetes = [tete_chc((x_face, y, z), (-1, 0, 0), rt, ht) for y, z in p['plaque_vis']]
+        tiges = [_goujon((x_face + 0.3, y, z), (1, 0, 0), *p['tige_plaque']) for y, z in p['plaque_vis']]
+        vis = _assembler(tetes + tiges)
+        plaque.append((*vis[:2], vis[2].ravel(), VIS_ACIER))
 
     # ----- bras 1 -----
     P, N, F = mesh(prim('seg1', 'jaune_fanuc')[0])
     formes = []
-    for (c, r), sens in ((BRAS1_J1, 1), (BRAS1_J2, 1), (BRAS1_J1, -1), (BRAS1_J2, -1)):
+    for (c, r), sens in ((p['j1'], 1), (p['j2'], 1), (p['j1'], -1), (p['j2'], -1)):
         f = Point(*c).buffer(r, quad_segs=16)
         P, N, F = percer_forme(P, N, F, f, axe=2, sens=sens)
         formes.append((2, f))
-    extb, intb = coque(P, N, F, SOCLE_EP, trous=formes)
+    extb, intb = coque(P, N, F, ep, trous=formes)
     extb = propre(extb)
     ti = trimesh.Trimesh(intb[0], intb[2], process=False)
     pa, _, fa = mesh(prim('seg1', 'acier')[0])
     vis_xy = [pa[fa[c]].reshape(-1, 3).mean(0)[:2] for c in composantes(pa, fa)]
     z_tete = float(pa[:, 2].max())
+    rb, Lb, noye = p['bossage_bras']
     pieces = [intb]
     for x, y in vis_xy:
-        loc, _, _ = ti.ray.intersects_location([[x, y, 20.0]], [[0, 0, 1.0]])
-        zt = float(loc[loc[:, 2] > 20.0][:, 2].min()) + 0.4           # dessous du toit (le bossage s'y noie de 0,4 mm)
-        pieces.append(_goujon((x, y, zt - 9.0), (0, 0, 1), 4.5, 9.0))
+        loc, _, _ = ti.ray.intersects_location([[x, y, p['z_rayon']]], [[0, 0, 1.0]])
+        zt = float(loc[loc[:, 2] > p['z_rayon']][:, 2].min()) + noye          # dessous du toit (le bossage s'y noie de 0,4 mm)
+        pieces.append(_goujon((x, y, zt - Lb), (0, 0, 1), rb, Lb))
     Pi, Ni, Fi = _assembler(pieces)
-    joint = _tore((0.0, 0.0, 54.6), 31.5, 1.2)
+    zj, Rj, tj = p['joint']
+    joint = _tore((0.0, 0.0, zj), Rj, tj)
     bras1 = [(extb[0], extb[1], extb[2].ravel(), mat('seg1', 'jaune_fanuc')), (Pi, Ni, Fi.ravel(), FONTE), (*joint[:2], joint[2].ravel(), gaine)]
     # capot de l'axe 1 : disque noir de la CAO et ses quatre vis (tête de la CAO, tige déduite)
-    capot = [(p[0], p[1], np.asarray(p[2]).ravel(), p[3]) for p in prim('seg1', 'noir_mat')]
-    tiges_c = _assembler([_goujon((x, y, z_tete - 14.5), (0, 0, 1), 2.5, 14.5) for x, y in vis_xy])
-    capot += [(p[0], p[1], np.asarray(p[2]).ravel(), p[3]) for p in prim('seg1', 'acier')]
+    capot = [(q[0], q[1], np.asarray(q[2]).ravel(), q[3]) for q in prim('seg1', 'noir_mat')]
+    rc, Lc = p['capot_tige']
+    tiges_c = _assembler([_goujon((x, y, z_tete - Lc), (0, 0, 1), rc, Lc) for x, y in vis_xy])
+    capot += [(q[0], q[1], np.asarray(q[2]).ravel(), q[3]) for q in prim('seg1', 'acier')]
     capot.append((*tiges_c[:2], tiges_c[2].ravel(), VIS_ACIER))
-    # couvercle du réducteur J2 : godet ouvert vers le bras (z 0), de la CAO (disque r 55, z −13 à 2)
+    # couvercle du réducteur J2 : godet ouvert vers le bras (plan zj2), de la CAO (disque, un peu plus bas que le plan)
+    zj2 = p['zj2']
     Pq, Nq, Fq = mesh(prim('seg1', 'gris_fonte')[0])
-    Pq, Nq, Fq = couper(Pq, Nq, Fq, 0.0)
-    Pq, Nq, Fq = garder(Pq, Nq, Fq, lambda c: c[:, 2] < 0.0)
-    extq, intq = coque(Pq, Nq, Fq, SOCLE_EP, fond=(2, 1, 0.0))
+    Pq, Nq, Fq = couper(Pq, Nq, Fq, zj2)
+    Pq, Nq, Fq = garder(Pq, Nq, Fq, lambda c: c[:, 2] < zj2)
+    extq, intq = coque(Pq, Nq, Fq, ep, fond=(2, 1, zj2))
     extq = propre(extq)
     couvercle = [(extq[0], extq[1], extq[2].ravel(), mat('seg1', 'gris_fonte')), (intq[0], intq[1], intq[2].ravel(), FONTE)]
 
     g['seg0'] = [(*semelle, jaune), (*acier_reste, acier)] + prim('seg0', 'caoutchouc')
-    g['seg0'] = [(p[0], p[1], np.asarray(p[2]).ravel(), p[3]) for p in g['seg0']]
-    g['seg1'] = [(p[0], p[1], np.asarray(p[2]).ravel(), p[3]) for p in g['seg1'] if p[3].get('name') == 'caoutchouc']
+    g['seg0'] = [(q[0], q[1], np.asarray(q[2]).ravel(), q[3]) for q in g['seg0']]
+    g['seg1'] = [(q[0], q[1], np.asarray(q[2]).ravel(), q[3]) for q in g['seg1'] if q[3].get('name') == 'caoutchouc']
     g['socle'], g['coffret'], g['plaque_ar'] = socle, coffret, plaque
     g['bras1'], g['capot_j1'], g['couvercle_j2'] = bras1, capot, couvercle
     return (f'socle {nt(socle)} tri, coffret {nt(coffret)}, plaque {nt(plaque)}, bras 1 {nt(bras1)}, capot J1 {nt(capot)}, couvercle J2 '
             f'{nt(couvercle)} ; reste seg0 {nt(g["seg0"])}, seg1 {nt(g["seg1"])}')
+
+
+# Têtes de vis de la semelle dessinées par la CAO du SR-3iA (quatre, dans la matière « acier » du segment 0 : φ 14 × 6 au SCARA, φ 10,5 × 4,5 au 3R, décalées de 2 à 4 mm des places du
+# manuel). Sur le site, la scène les remplace par de vraies vis (visSemelle, 09_scene.js) et les retire au chargement ; l'occlusion du modèle les voyait pourtant, et la cuisson les
+# gravait dans l'atlas : un disque sombre restait sur la semelle, que la vue éclatée met à nu. Elles sont donc retirées ici, avant l'occlusion, avec le même critère que visSemelle
+# (triangles dont les trois sommets sont dans la tranche [z, z + hc] et dont le centre est à moins de rc + 0,5 d'un des cao). Le fichier autonome les garde : visSemelle les filtre.
+def sans_tetes_semelle(g, z, hc, rc, cao, seg='seg0'):
+    """Retire de g[seg] (matière « acier ») les têtes de vis de la CAO ; rend un résumé. Échoue si elles ne sont pas toutes les quatre trouvées."""
+    sortie, retire = [], 0
+    for prim in g[seg]:
+        pos, nor, ix, mat = prim[:4]
+        if mat.get('name') != 'acier':
+            sortie.append(prim)
+            continue
+        F = np.asarray(ix, np.int64).reshape(-1, 3)
+        zz = pos[F][:, :, 2]
+        cen = pos[F].mean(1)[:, :2]
+        d = np.min([np.hypot(cen[:, 0] - cx, cen[:, 1] - cy) for cx, cy in cao], axis=0)
+        tete = (zz > z - 0.05).all(1) & (zz < z + hc + 0.05).all(1) & (d < rc + 0.5)
+        n_tetes = len(composantes(pos, F[tete])) if tete.any() else 0
+        assert n_tetes == len(cao), f'{seg} : {n_tetes} têtes de vis trouvées pour {len(cao)}'
+        retire += int(tete.sum())
+        P, N, Fr = _sous_maillage(pos, nor, F, ~tete)
+        sortie.append((P, N, Fr.ravel(), mat))
+    g[seg] = sortie
+    return f'têtes de vis de la semelle : {retire} triangles retirés'
 
 
 # Embase du LR Mate 200iD (étape 7, site seul). Le modèle CAO est un volume plein, fermé, dont la fonderie ne fait qu'une coque. Sur le site, l'embase
@@ -1194,10 +1282,16 @@ def principal(qualite='autonome'):
     r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0)
     brut_s = sg(sr3ia_scara())
     if site:
+        print('  SCARA, ' + sans_tetes_semelle(brut_s, 228.0, 6.0, 7.0, [(-64, -58), (-64, 58), (60, -58), (60, 58)]))
         print('  ' + capot_sr3ia(brut_s))
         print('  ' + socle_bras1_sr3ia(brut_s))
     scara = avec_occlusion(brut_s, 90, places=PS, sol=(216.0, -150, 55, -62, 62))
-    r3 = avec_occlusion(sg(sr3ia_3r()), 70, places=P3, sol=0.0)
+    brut_3 = sg(sr3ia_3r())
+    if site:                                                       # le 3R : le carénage du SR-3iA × 0,75, mêmes fonctions, cotes de socle_3r / capot_3r
+        print('  3R, ' + sans_tetes_semelle(brut_3, 9.0, 4.5, 5.25, [(-48, -43.5), (-48, 43.5), (45, -43.5), (45, 43.5)]))
+        print('  3R, ' + capot_sr3ia(brut_3, capot_3r()))
+        print('  3R, ' + socle_bras1_sr3ia(brut_3, socle_3r()))
+    r3 = avec_occlusion(brut_3, 70, places=P3, sol=0.0)
     plancher_ao(scara, 'seg4', 11.0); plancher_ao(r3, 'seg3', 8.3)                # tige : rayon 10,8 (échelle 0,75 sur le 3R)
     # Marquages : « FANUC » le long du bras du LR Mate (de bas en haut) et sur les flancs du capot du bras 2 des SR-3iA ; désignations
     try:
@@ -1213,13 +1307,13 @@ def principal(qualite='autonome'):
         marquage(r6, 'seg2', (-12, s * 400, 195), (0, -s, 0), (s, 0, 0), 150, 33, 'FANUC')
         marquage(scara, 'capot2' if 'capot2' in scara else 'seg2', (105, s * 400, 120), (0, -s, 0), (0, 0, 1), 150, 33, 'FANUC')
         marquage(scara, 'bras1' if 'bras1' in scara else 'seg1', (150, s * 400, 15), (0, -s, 0), (0, 0, 1), 52, 12, 'SR-3iA')
-        marquage(r3, 'seg2', (79, s * 400, 234), (0, -s, 0), (0, 0, 1), 112, 25, 'FANUC')
+        marquage(r3, 'capot2' if 'capot2' in r3 else 'seg2', (79, s * 400, 234), (0, -s, 0), (0, 0, 1), 112, 25, 'FANUC')
     # Plaques signalétiques et triangles « attention » : mêmes lancers de rayon, la texture est dessinée par l'atelier (glbDecal)
     if embree:
         marquage(r6, 'couv_piles' if 'couv_piles' in r6 else 'seg0', (-12, 400, 92), (0, -1, 0), (0, 0, 1), 56, 28, '@plaque:r6', '#ffffff', decol=0.35)
         marquage(r6, 'seg1', (-14, -400, 280), (0, 1, 0), (0, 0, 1), 34, 30, '@danger', '#ffffff')
-        marquage(r3, 'seg0', (-45, -400, 52), (0, 1, 0), (0, 0, 1), 22, 11, '@plaque:r3', '#ffffff', decol=0.35)
-        marquage(r3, 'seg0', (-45, -400, 80), (0, 1, 0), (0, 0, 1), 20, 18, '@danger', '#ffffff')
+        marquage(r3, 'socle' if 'socle' in r3 else 'seg0', (-45, -400, 52), (0, 1, 0), (0, 0, 1), 22, 11, '@plaque:r3', '#ffffff', decol=0.35)
+        marquage(r3, 'socle' if 'socle' in r3 else 'seg0', (-45, -400, 80), (0, 1, 0), (0, 0, 1), 20, 18, '@danger', '#ffffff')
     # occlusion des sommets des organes : portée et longueur d'arête au-delà de laquelle on recoupe (QUALITES) ; le réducteur harmonique,
     # modélisé dans Blender, est déjà fin : dans le fichier autonome, ses arêtes ne sont recoupées qu'au-delà de 12 mm
     # organes du site seul (registre : « qualites »: ["site"]) : le fichier autonome pose à leur place un alias de taille (« repli »)

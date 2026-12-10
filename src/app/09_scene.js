@@ -1723,14 +1723,17 @@ function pieces3R(K, M, P) {
     m.position.set(0, r, (z0 + z1) / 2); m.rotation.x = -pente; m.userData.coupe = 'pose'; pivot.rotation.z = (az - 90) * DEG; pivot.add(fi(m, 'r3_repere_calage')); parent.add(pivot);
   };
   // Vis du capot du bras 2 (SR-3iA : quatre vis A290-7116-X409 par-dessous, fig. 7.3.2 (a) vue A) : SR-3iA [43,9 ; ±52] et [164 ; ±47,8] × 0,75, sous le dessus plat du bras (z 168)
-  const vc = grp(j2, 'r3_vis_capot', [[0, 0, -1], 40, 0]);
+  const vc = grp(j2, 'r3_vis_capot', [[0, 0, -1], 40, 0]);                    // le capot (site) monte de 172,5 : les vis descendent
   [[32.9, 39], [32.9, -39], [103, 35.85], [103, -35.85]].forEach(([x, y]) => vis(vc, [x, y, 168], [0, 0, -1]));
   // Vis du couvercle du réducteur J2, sous le bras 1 (SR-3iA : quatre vis sur r 40, à −19°, 70°, 161° et −109° autour de l'axe J2) : r 30, sous le disque de fonderie (z 122,25)
-  const v2 = grp(j1, 'r3_vis_couvercle_j2', [[0, 0, -1], 60, 0]);
+  const v2 = grp(j1, 'r3_vis_couvercle_j2', [[0, 0, -1], glbGroupe('r3', 'couvercle_j2').length ? 127.5 : 60, 0]);     // site : plus loin que le couvercle (82,5), qui descend après elles
   [-19, 70, 161, -109].forEach(a => vis(v2, [L1 + 30 * Math.cos(a * DEG), 30 * Math.sin(a * DEG), 122.25], [0, 0, -1]));
   // Vis de la plaque arrière du coffret (SR-3iA : quatre vis M4 × 12 à 50,3 mm de l'axe, z 237 et 372 du repère de la rehausse, déduites) : y ±37,7 ; z 15,75 et 117, sur la face plane (x −99)
-  const vp = grp(root, 'r3_vis_plaque_ar', [[-1, 0, 0], 60, 0]);
-  [[37.7, 15.75], [-37.7, 15.75], [37.7, 117], [-37.7, 117]].forEach(([y, z]) => vis(vp, [-99, y, z], [-1, 0, 0]));
+  // Site : la plaque est une pièce à part, qui porte ses vis (têtes et tiges M3 × 10, faites avec elle : socle_bras1_sr3ia) et part avec elles ; seul le fichier autonome les dessine ici
+  if (!glbGroupe('r3', 'plaque_ar').length) {
+    const vp = grp(root, 'r3_vis_plaque_ar', [[-1, 0, 0], 60, 0]);
+    [[37.7, 15.75], [-37.7, 15.75], [37.7, 117], [-37.7, 117]].forEach(([y, z]) => vis(vp, [-99, y, z], [-1, 0, 0]));
+  }
   // Repères de calage : J1 (socle r 49,5 / bras 1 r 48), J2 (bras 1 r 43,5 / moyeu du bras 2 r 46,1), côté +y comme le SR-3iA ; J3 (nez conique du bras 2, de r 12 à 13,9 / collier noir de
   // la tige, r 15, trait clair) côté +x, parce que la CAO met à +y du collier une tête de vis de serrage, sur laquelle on ne grave pas. Rayons et hauteurs lus sur le modèle : ceux du SR-3iA × 0,75
   rep(root, 49.5, 127.5, 131.6); rep(j1, 48, 134.6, 138.4);
@@ -1744,13 +1747,31 @@ function build3R(M, K) {
   const P = (k, g) => glbPiece(K, M, 'r3', 'seg' + k, g);
   // Semelle : quatre vis M6 × 25 et leurs rondelles, aux places du SR-3iA × 0,75 (déduites) ; têtes de la CAO retirées (visSemelle)
   visSemelle(K, M, P(0, root), root, { mod: 'r3', d: 6, L: 25, z: 9, pts: [[-45, -45], [-45, 45], [45, -45], [45, 45]], cao: [[-48, -43.5], [-48, 43.5], [45, -43.5], [45, 43.5]], rc: 5.25, hc: 4.5, fi: 'r3_', up: 60 });
-  // Site : actionneurs creux Harmonic Drive FHA-11C-50 (axe 1) et FHA-8C-50 (axe 2), les câbles passent par leur arbre creux ; axe 3 : courroie3R
-  axe(K, M, 0, root, { pos: [0, 0, 114], dir: [0, 0, -1], rg: 34, lg: 13, rm: 26, lm: 56, rad: 75, bs: 34, fha: 'fha11' });
+  // Carénage creux du site (étape 7, 2026-12-10) : le socle, son coffret arrière et la plaque arrière, le bras 1, le capot de l'axe 1, le couvercle de l'axe 2 et le capot du bras 2
+  // sont de vraies coques de fonderie de 2,4 mm (outils/modeles/faire_atelier_glb.py : socle_bras1_sr3ia et capot_sr3ia, avec les cotes de socle_3r et capot_3r : celles du SR-3iA
+  // × 0,75, déduites). Le fichier autonome garde les carters pleins de la CAO, dans les segments. Les pièces démontables partent comme celles du SR-3iA (buildScara), aux distances × 0,75.
+  const fonte3 = glbGroupe('r3', 'socle').length > 0;
+  if (fonte3) {
+    ['socle', 'coffret'].forEach(n => { glbPiece(K, M, 'r3', n, root).userData.coupe = 'fonte'; });
+    const pq = new THREE.Group(); pq.userData.ex = [[-1, 0, 0], 127.5, 0]; root.add(pq); glbPiece(K, M, 'r3', 'plaque_ar', pq).userData.coupe = 'fonte';
+  }
+  // Site : actionneurs creux Harmonic Drive FHA-11C-50 (axe 1) et FHA-8C-50 (axe 2), les câbles passent par leur arbre creux ; axe 3 : courroie3R. Le FHA-11C est tourné de 110° sur son
+  // axe : la boîte de ses câbles, qui dépasse du carré de 60 jusqu'à r 57,7, loge alors dans le bossage arrière du socle (jeu de 6 mm à la paroi ; à 0°, elle traversait la paroi de 10,6 mm)
+  axe(K, M, 0, root, { pos: [0, 0, 114], dir: [0, 0, -1], rg: 34, lg: 13, rm: 26, lm: 56, rad: 75, bs: 34, fha: 'fha11', roll: 110 });
   K.joint(0, root, { pos: [0, 0, 300], axis: [0, 0, 1], d0: [1, 0, 0], r: 96, lab: [-30, -80, 320] });
   const j1 = new THREE.Group(); j1.userData.seg = 1; root.add(j1); P(1, j1);
+  if (glbGroupe('r3', 'bras1').length > 0) {                               // bras 1 (coque de fonderie), capot de l'axe 1 (se lève de 97,5) et couvercle de l'axe 2 (descend de 82,5, après ses vis)
+    glbPiece(K, M, 'r3', 'bras1', j1).userData.coupe = 'fonte';
+    const cj = new THREE.Group(); cj.userData.ex = [[0, 0, 1], 97.5, 0]; j1.add(cj); glbPiece(K, M, 'r3', 'capot_j1', cj).userData.coupe = 'coque';
+    const vj = new THREE.Group(); vj.userData.ex = [[0, 0, -1], 82.5, 0]; j1.add(vj); glbPiece(K, M, 'r3', 'couvercle_j2', vj).userData.coupe = 'fonte';
+  }
   ringAt(K, M, 0, j1, 'z', 50, [0, 0, 126]);
   axe(K, M, 1, j1, { pos: [R.L1, 0, 140], dir: [0, 0, 1], rg: 30, lg: 12, rm: 22, lm: 44, rad: 60, bs: 30, fha: 'fha8' });
   const j2 = at(new THREE.Group(), R.L1, 0, 0); j2.userData.seg = 2; j1.add(j2); P(2, j2);
+  if (glbGroupe('r3', 'capot2').length > 0) {                              // capot du bras 2 (coque) et ce qu'il emporte : se lève de 172,5 après ses quatre vis
+    const c = new THREE.Group(); c.userData.ex = [[0, 0, 1], 172.5, 0]; j2.add(c);
+    glbPiece(K, M, 'r3', 'capot2', c).userData.coupe = 'coque'; glbPiece(K, M, 'r3', 'capot2_dessus', c).userData.coupe = 'pose';
+  }
   ringAt(K, M, 1, j2, 'z', 48, [0, 0, 146]);
   axe(K, M, 2, j2, { pos: [R.L2 - 52, 0, 175], dir: [0, 0, 1], rg: 16, lg: 7, rm: 13, lm: 32, rad: 50, bs: 26, red: 'hd5xh', mot: 'servo22', yr: C3R.zs - 175, ym: C3R.zs - 175 + 15.7 + C3R.ep });
   if (K.live) { courroie3R(K, M, j2, R.L2); cables3R(K, M, { root, j1, j2 }); }

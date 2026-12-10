@@ -573,6 +573,10 @@ py -3.12 outils/verifier.py                                                     
     `capot_j1`, `couvercle_j2` (segment 1), leur intérieur en `fonte_brute` (matière sans atlas, comme `resine_brute`) ; places d'occlusion dans
     `PLACES`, groupes dans `GROUPES_SITE`, étiquette `'fonte'` de l'écorché en coupe (`09_coupe.js`). Voir `docs/INTERIEURS.md` (§ 6) pour les
     cotes, les sources et ce qui est déduit ;
+  - `capot_sr3ia(g, p)` et `socle_bras1_sr3ia(g, p)` prennent leurs cotes en paramètre (étape 7 ter) : `CAPOT_SR3IA` et `SOCLE_SR3IA` (SCARA, par défaut), `capot_3r()` et `socle_3r()`
+    (Plan 3R : le SR-3iA × 0,75, sans rehausse, bras déformés par `pl()`). Le 3R a donc les mêmes huit groupes que le SCARA (`GROUPES_SITE['r3']`), sans raccords d'air et avec ses vis de plaque
+    M3 × 10 dans la plaque ; `PLACES['r3']` donne l'origine du capot (x 170). Le SCARA est identique à l'octet près (empreinte des groupes avant et après) ;
+  - `sans_tetes_semelle` (site seul) retire de la CAO les quatre têtes de vis de la semelle du SCARA et du 3R avant l'occlusion : sinon la cuisson grave leurs disques sombres dans l'atlas ;
   - `sr3ia_scara` (deux livraisons) remplace le bas de la tige de la CAO et l'allonge (`TIGE_*`).
 - Matière sans atlas : `"sans_atlas": True` dans le dictionnaire d'une matière. `cuisson.a_cuire` la saute ; elle garde l'occlusion par
   sommet. `ecrire()` ne garde pas la clé.
@@ -583,6 +587,8 @@ py -3.12 outils/verifier.py                                                     
 - Coût de `socle_bras1_sr3ia` : GLB autonome inchangé (24 111 512 octets), `atelier_autonome.html` 49,3 Mo ; modèles du site 95,67 → 96,53 Mo
   (`robots/scara.glb` 1,84 → 2,71 Mo ; plus gros fichier : `organes/vis2020.glb`, 9,84 Mo). Triangles : socle 1 012, coffret 1 068, plaque
   arrière 2 908, bras 1 13 256, capot de l'axe 1 800, couvercle J2 768 (reste : segment 0 : 6 592, segment 1 : 3 408).
+- Coût du carénage du 3R : GLB autonome inchangé (24 111 512 octets) ; modèles du site 97,90 → 98,89 Mo (`robots/r3.glb` 1,44 → 2,54 Mo), niveau « atelier » + décor
+  44,42 → 45,42 Mo. Tests : `test_coques_de_fonderie_du_r3` (`test_atelier_glb.py`), `test_scene_r3.py` (actionneurs dans leur carter, vis sur leurs faces).
 - `embase_lrmate` (site seul, étape 7, 2026-12-10) refait de même l'embase du LR Mate (`r6`, segment 0) : groupes `embase` (coque de 3,2 mm, fond fermé à z = 15,48),
   `couv_piles` (couvercle du boîtier de piles, face +y), `panneau_conn` (panneau de connecteurs, arrière, avec le connecteur et les raccords d'air de la CAO) ; `seg0` ne garde
   que la semelle. Les empreintes du couvercle et du panneau sont relevées sur la CAO (`contour_plan`), les parois des rainures retirées (`faces_dans_forme`) et chaque pièce

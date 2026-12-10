@@ -166,7 +166,7 @@ class SiteGlb(unittest.TestCase):
         for c, (js, _) in self.glb.items():
             for m in racines(js):
                 par_modele[m] = par_modele.get(m, 0) + triangles(js, m)
-        self.assertEqual(par_modele['r3'], triangles(j, 'r3'))
+        self.assertGreater(par_modele['r3'], triangles(j, 'r3'))              # carénage creux du 3R (GROUPES_SITE)
         self.assertGreater(par_modele['r6'], triangles(j, 'r6'))              # embase en coque, couvercle des piles, panneau (GROUPES_SITE)
         self.assertGreater(par_modele['scara'], triangles(j, 'scara'))        # capot du bras 2 creux (GROUPES_SITE)
         self.assertGreater(par_modele['hd'], 1.5 * triangles(j, 'hd'))     # réducteur harmonique : finesse 2 (faire_organes_blender.py --site)
@@ -186,6 +186,37 @@ class SiteGlb(unittest.TestCase):
         self.assertNotIn('gris_fonte', {m for m, _ in g['seg0']})
         Z = np.concatenate([P[:, 2] for m, P in g['seg0'] if m == 'jaune_fanuc'])
         self.assertFalse(((Z > 229.0) & (Z < 700.0)).any())                  # seg0 garde la semelle (z 216 à 228) et le raccord de gaine (z 734 à 754)
+        # les quatre têtes de vis de la semelle dessinées par la CAO sont retirées avant l'occlusion (sans quoi la cuisson grave leurs disques sombres dans l'atlas)
+        self.assertGreater(min(P[:, 2].min() for m, P in g['seg0'] if m.split('#')[0] == 'acier'), 300.0)
+
+    def test_coques_de_fonderie_du_r3(self):
+        # Le 3R : le carénage du SR-3iA × 0,75, mêmes fonctions (socle_bras1_sr3ia, capot_sr3ia) avec les cotes de socle_3r et capot_3r. Mêmes groupes, creux, intérieur en fonte brute
+        # (en résine pour le capot du bras 2) dans l'enveloppe de leur peau ; les carters pleins de la CAO ont quitté les segments 0, 1 et 2.
+        js, b = self.glb['robots/r3.glb']
+        g = modele(js, b, 'r3')
+        for n in F.GROUPES_SITE['r3']:
+            self.assertIn(n, g)
+        for n, interieur in (('socle', 'fonte_brute'), ('coffret', 'fonte_brute'), ('bras1', 'fonte_brute'), ('couvercle_j2', 'fonte_brute'), ('capot2', 'resine_brute')):
+            ext = np.concatenate([P for m, P in g[n] if not m.startswith(interieur)])
+            dedans = np.concatenate([P for m, P in g[n] if m.startswith(interieur)])
+            self.assertTrue((dedans.min(0) >= ext.min(0) - 0.5).all() and (dedans.max(0) <= ext.max(0) + 0.5).all(), n)
+        self.assertEqual(sorted({m for m, _ in g['seg1']}), ['caoutchouc'])
+        self.assertNotIn('gris_fonte', {m for m, _ in g['seg0']})
+        Z = np.concatenate([P[:, 2] for m, P in g['seg0'] if m == 'jaune_fanuc'])
+        self.assertFalse(((Z > 9.4) & (Z < 363.0)).any())                    # seg0 garde la semelle (z 0 à 9) et le raccord de gaine (z 363 à 403)
+        self.assertGreater(min(P[:, 2].min() for m, P in g['seg0'] if m.split('#')[0] == 'acier'), 100.0)   # têtes de vis de la semelle de la CAO retirées
+        Z2 = np.concatenate([P[:, 2] for m, P in g['seg2'] if m == 'jaune_fanuc'])
+        self.assertAlmostEqual(float(Z2.max()), 187.9, delta=1.5)           # seg2 garde le bas du bras 2 ; le capot (coque de 2,25 mm) part de z 190,1 (0,75 × (206 + 47,5))
+        Zc = np.concatenate([P[:, 2] for m, P in g['capot2'] if m == 'jaune_fanuc'])
+        self.assertAlmostEqual(float(Zc.min()), 190.125, delta=0.2)
+        # le fût du socle a la forme extérieure de la CAO : rayon 49,5 (66 × 0,75), bossage arrière jusqu'à x −60
+        ext = np.concatenate([P for m, P in g['socle'] if m == 'jaune_fanuc'])
+        self.assertAlmostEqual(float(ext[:, 1].max()), 49.5, delta=0.05)
+        self.assertAlmostEqual(float(ext[:, 0].min()), -60.0, delta=0.05)
+        # vis de la plaque arrière : têtes M3 (φ 5,5) sur la face arrière de la plaque (x −99), tiges M3 × 10 vers le coffret
+        vis = np.concatenate([P for m, P in g['plaque_ar'] if m.split('#')[0] == 'vis_acier'])
+        self.assertAlmostEqual(float(vis[:, 0].min()), -102.0, delta=0.05)
+        self.assertAlmostEqual(float(vis[:, 0].max()), -88.7, delta=0.05)
 
     def test_embase_en_coque_du_lrmate(self):
         # Embase du LR Mate (embase_lrmate) : fût en coque, intérieur en fonte brute dans l'enveloppe de sa peau ; couvercle des piles (+y) et panneau de

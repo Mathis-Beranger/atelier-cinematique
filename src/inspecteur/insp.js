@@ -28,6 +28,11 @@ const INSP_GRP = { scara: { capot2: { _: 'scara_capot_bras2' }, capot2_dessus: {
   socle: { _: 'scara_fut' }, coffret: { _: 'scara_coffret' },
   plaque_ar: { _: 'scara_plaque_ar', noir_mat: 'scara_panneau', acier: 'scara_raccords_air', vis_acier: 'vis_plaque' },
   bras1: { _: 'scara_bras1', caoutchouc: 'joint_capot_j1' }, capot_j1: { _: 'scara_capot_j1', acier: 'vis_capot_j1', vis_acier: 'vis_capot_j1' }, couvercle_j2: { _: 'scara_carter_j2' } },
+  // Plan 3R (site) : le carénage du SR-3iA × 0,75, mêmes groupes ; fiches propres (parois, ouvertures et vis de taille 3R)
+  r3: { capot2: { _: 'r3_capot_bras2' }, capot2_dessus: { _: 'r3_connectique', noir_mat: 'r3_panneau_bras2', vis_acier: 'r3_vis_panneau' },
+        socle: { _: 'r3_fut' }, coffret: { _: 'r3_coffret' },
+        plaque_ar: { _: 'r3_plaque_ar', noir_mat: 'r3_trappe_ar', acier: 'r3_entree_cable', vis_acier: 'r3_vis_plaque_ar' },
+        bras1: { _: 'r3_bras1', caoutchouc: 'joint_capot_j1' }, capot_j1: { _: 'r3_capot_j1', acier: 'r3_vis_capot_j1', vis_acier: 'r3_vis_capot_j1' }, couvercle_j2: { _: 'r3_carter_j2' } },
   // LR Mate (site) : coques de fonderie et pièces que FANUC démonte
   r6: { embase: { _: 'r6_embase' }, couv_piles: { _: 'lr_couvercle_piles' }, panneau_conn: { _: 'lr_panneau_connecteurs', acier: 'lr_connecteur_embase', vis_acier: 'lr_vis_connecteur' },
          carter_j3: { _: 'lr_carter_j3' }, couvercle_j3: { _: 'lr_couvercle_j3' }, avant_bras: { _: 'r6_avant_bras' } } };

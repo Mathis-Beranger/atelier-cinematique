@@ -264,8 +264,8 @@ Ce sont des **organes du site seul** (registre : `"qualites": ["site"]`) : chacu
 ### 3R : visserie, repères de calage et plaque arrière (étape 7, 2026-12-10)
 
 Le Plan 3R n'a pas de fabricant : son carénage est celui du SR-3iA à l'échelle 0,75 (modèle `r3`). Ses détails de carter sont donc **ceux du SR-3iA
-× 0,75, déduits** pour le 3R. Pièces codées seulement (`pieces3R`, `src/app/09_scene.js` ; fiches `r3_*` dans `src/inspecteur/fiches.js`) : les carters du 3R
-restent pleins, comme dans la CAO (les creuser demande la chaîne CAO, `carters.py`). Source du SR-3iA : [FANUC-SR] (B-84024EN/08), voir plus haut. Les
+× 0,75, déduits** pour le 3R. Pièces codées (`pieces3R`, `src/app/09_scene.js` ; fiches `r3_*` dans `src/inspecteur/fiches.js`) ; les carters eux-mêmes sont creux sur le site
+(section suivante, « 3R : carénage creux ») et pleins, comme dans la CAO, dans le fichier autonome. Source du SR-3iA : [FANUC-SR] (B-84024EN/08), voir plus haut. Les
 groupes sont « posés » (`userData.coupe = 'pose'` : l'écorché en coupe les coupe avec leur carter, six pans compris) et partent dans la vue éclatée de l'inspecteur.
 
 | Pièce (fiche) | Places (repère du segment, mm) | Origine |
@@ -297,8 +297,48 @@ groupes sont « posés » (`userData.coupe = 'pose'` : l'écorché en coupe les 
 - **Pas fait** :
   - la butée de l'axe 1 (goupille et ergot) : le bras 1 repose sur le socle sans jour (z 132), et, à ±170°, la place est celle du coffret arrière et de la gaine (même impasse que pour le
     SR-3iA, § précédent) ;
-  - les carters creux, le joint torique et les bossages (CAO pleine) ; le capot du bras 2 démontable ; les butées de l'axe 3 (la CAO du 3R garde son bloc noir) ;
+  - les butées de l'axe 3 : sans objet. Celles du SR-3iA sont les butées haute et basse de la vis à billes (course verticale, fig. 7.2.4 (a)) ; l'axe 3 du 3R est la rotation de la tige, figée en
+    hauteur, et FANUC ne publie pas de butée de rotation ;
+  - les carters creux, le joint torique, les bossages, le capot du bras 2 démontable : faits sur le site (section suivante) ;
   - les quatre vis de la semelle : faites (étape 7, suite) : voir « SR-3iA : vis de la semelle, bride du moteur J1, électrovannes ».
+
+### 3R : carénage creux, capot et plaque démontables (étape 7, 2026-12-10, site seul)
+
+Sur le site, le carénage du 3R est refait comme celui du SR-3iA (§ 6 et sections suivantes) : coques de fonderie de 2,4 mm (3,2 × 0,75, la paroi de la bande de coupe de l'écorché)
+et capot du bras 2 en résine de 2,25 mm (3 × 0,75). Ce sont **les mêmes fonctions de la chaîne**, non des copies : `socle_bras1_sr3ia(g, p)` et `capot_sr3ia(g, p)`
+(`outils/modeles/faire_atelier_glb.py`) prennent leurs cotes en paramètre ; `SOCLE_SR3IA` et `CAPOT_SR3IA` pour le SCARA (la sortie du SCARA est inchangée : empreinte des douze groupes
+identique avant et après), `socle_3r()` et `capot_3r()` pour le 3R. Le modèle `r3` est la CAO du SR-3iA × 0,75, sans rehausse, avec les bras raccourcis ou allongés par `pl()` (`sr3ia_3r`) :
+`socle_3r` retranche la rehausse de 216 (z du segment 0 = 0,75 × (z du SCARA − 216)) et `capot_3r` passe toute abscisse du SR-3iA par la même déformation que le bras 2
+(`x3` : 0,75 × x, puis x entre 48 et 102 ramené à 48 – 82). Fichier autonome : carters pleins de la CAO, inchangés (24 111 512 octets). Scène : `build3R`, comme `buildScara`.
+
+| Groupe | Contenu | Cotes du 3R (repère du segment, mm) : **toutes déduites** (SR-3iA × 0,75) |
+|---|---|---|
+| `socle` (seg 0) | fût en coque, fond fermé, ouvert sur le dessus et par la fenêtre vers le coffret | contour de la CAO (cercle r 49,5, bossage arrière x −60 à −10,5, |y| ≤ 39, congé 6), z 9 à 132 ; ouvertures : dessus r 36 (48 × 0,75), fenêtre y ±28,5, z 34,5 à 123,75 |
+| `coffret` | coffret arrière, ouvert vers le socle et vers l'arrière, quatre bossages | plan de joint x −94,22 (−125,63 × 0,75) jusqu'à x −57 ; toit percé au presse-étoupe (x −78,4, r 9) ; bossages r 3,4 × 10,5 aux places des vis (y ±37,7 ; z 15,75 et 117) |
+| `plaque_ar` | plaque de la CAO, trappe noire, presse-étoupe d'entrée, quatre vis | x −99 à −94,22 ; **vis M3 × 10 dans la plaque** (tête φ 5,5 × 3, tige φ 3 × 10) : elles partent avec elle ; pas de raccords d'air |
+| `bras1` (seg 1) | coque percée dessus et dessous, bossages des vis du capot, joint torique | ouvertures r 21 (axe 1 ; 28 × 0,75) et r 36 (axe 2, x 170) ; bossages r 3,4 × 6,75 ; joint R 23,6 × φ 1,8 à z 172,95 |
+| `capot_j1` | disque noir de la CAO, quatre vis | tête de la CAO, tige φ 3,75 × 10,9 (la M5 × 14 × 0,75) |
+| `couvercle_j2` | godet de fonderie de la CAO, ouvert vers le bras | disque r 41,25, plan de joint z 132 (0,75 × 176) ; paroi 2,4 |
+| `capot2` (seg 2) | coque de résine, bossages, trois nervures | bas à z 190,1 (0,75 × (206 + 47,5)) ; trous : tige (x 130, r 8,6), gaine (x 0, r 6,75) ; bossages r 3,4 aux vis (32,9 ; ±39) et (103 ; ±35,85) |
+| `capot2_dessus` | presse-étoupe, prises et bague de la tige de la CAO, panneau, quatre vis | panneau φ 48 × 1,2 centré sur les prises (x 50,5) : le SR-3iA × 0,75 donnerait φ 54, plus large que le dessus plat du bras 2 raccourci (x 20 à 80) ; vis à 0,825 r |
+
+Vue éclatée (distances du SCARA × 0,75, vis plus loin que ce qu'elles tiennent) : capot du bras 2 monte de 172,5 (ses vis descendent de 40), capot de l'axe 1 monte de 97,5,
+couvercle de l'axe 2 descend de 82,5 (ses vis, de 127,5), plaque arrière recule de 127,5 avec ses vis.
+
+- **Actionneur de l'axe 1 tourné de 110° sur son axe** (`roll: 110` de `axe`, `build3R`) : la boîte des câbles du FHA-11C-50 dépasse du carré de 60 jusqu'à r 57,7, et traversait la
+  paroi du socle de 10,6 mm (contrôle par les sommets du GLB de l'organe contre le contour intérieur de la coque). Tournée de 110°, elle loge dans le bossage arrière, à 6,1 mm
+  de la paroi (aucune interférence de 100° à 120°). Le FHA-8C de l'axe 2 passe sans rotation : sous le toit du bras 1, ses coins (r 35,4) logent dans l'ouverture de r 36 ; sa boîte
+  de câbles (z 165 à 181) est dans le moyeu du bras 2, qui n'est pas creusé. Test : `test_scene_r3.py` (`test_actionneurs_dans_leur_carter`).
+- **Vis de la plaque arrière** : sur le site, la plaque porte ses vis (têtes et tiges faites avec elle, comme au SR-3iA) : le groupe `r3_vis_plaque_ar` de `pieces3R` n'est plus
+  posé que dans le fichier autonome. **Vis du capot du bras 2 et du couvercle de l'axe 2** : toujours posées par `pieces3R`, sur leurs faces (têtes enfoncées de 0,2 mm dans le plancher du
+  bras 2, z 168, et sous le disque du couvercle, z 122,25) ; leurs places sont celles des bossages. Distances d'éclatement : couvercle de l'axe 2 : 60 → 127,5 sur le site (les vis
+  doivent partir plus loin que le couvercle, 82,5, qui descend après elles).
+- **Têtes de vis de la semelle de la CAO** retirées dans la chaîne, avant l'occlusion, pour le SCARA et le 3R (`sans_tetes_semelle`, site seul, même critère que `visSemelle`) : la cuisson
+  ne grave plus leurs disques sombres dans l'atlas de la semelle, que la vue éclatée met à nu. `visSemelle` n'a plus rien à retirer sur le site (il filtre toujours le fichier autonome).
+- Poids (site) : `robots/r3.glb` 1,44 → 2,54 Mo ; modèles du site 97,90 → 98,89 Mo (plafond 110) ; au démarrage (niveau « atelier » et décor) 44,42 → 45,42 Mo
+  (plafond 50). Triangles : voir `test_atelier_glb.py` (`test_coques_de_fonderie_du_r3`).
+- **Pas fait** : les butées de l'axe 3 (sans objet, voir plus haut) ; la butée de l'axe 1 (le bras 1 repose sur le socle sans jour, voir plus haut) ; l'ouverture de la plaque pour un boîtier à piles
+  (le 3R n'en a pas : codeurs incrémentaux).
 
 ### 2R : CSF-8-50-2XH-F et β0.2iS (2026-12-09)
 
@@ -454,7 +494,7 @@ sont **mesurées** sur la fig. 5.2 (b), vue A (p. 57) : la figure n'est pas cot�
   - la butée de J1 et sa goupille (fig. 3.3 (a), goupille élastique A6-PS-8X30S) : aucune place n'était libre sur la plage de l'atelier d'alors (±150°).
     Faite dans la section suivante, avec la plage du robot (±142°) ;
   - les quatre vis M8 de la semelle (φ 9, 150 × 140) et la bride du moteur de J1 : faites dans la section « vis de la semelle, bride du moteur J1, électrovannes » ;
-  - le boîtier à piles traverse la plaque pleine (pas d'ouverture dans la plaque : elle est dans la CAO, donc dans la chaîne de génération, pas dans le code).
+  - le boîtier à piles traverse la plaque pleine : pas d'ouverture dans la plaque. Examiné à l'étape 7 ter (2026-12-10) : voir « SR-3iA : boîtier à piles et plaque arrière » ci-dessous.
 
 ### SR-3iA : course de J1 à ±142° et butée de l'axe 1 (étape 7, suite, 2026-12-10)
 
@@ -525,10 +565,26 @@ Tout est fait en code (`buildScara`, `build3R`, `visSemelle` dans `src/app/09_sc
   dessiné, et un tube se tendrait quand la plaque se dévisse ; le bloc s'arrête donc aux raccords. En vue éclatée, il sort avec la plaque arrière (170 mm), en quatre pièces : bloc, raccords, connecteurs, vis ;
   dans le fichier autonome, où la plaque fait partie de la CAO, il sort seul. Fiches : `scara_bloc_vannes`, `scara_raccords_vannes`, `scara_connecteurs_vannes`, `scara_vis_vannes` ; test : `test_bloc_electrovannes_scara_dans_le_coffret`.
 - **Pas fait** :
-  - l'ouverture de la plaque pour le boîtier à piles : elle est dans la CAO de la plaque (site : `faire_atelier_glb.py`), pas de correctif rapide en JavaScript ;
-  - dans la vue éclatée du site, des disques de bronze (occlusion ambiante cuite dans l'atlas du GLB) restent sous les anciennes têtes de vis de la CAO : ils viennent de la cuisson, côté chaîne ;
+  - l'ouverture de la plaque pour le boîtier à piles : examinée, non faite (voir « SR-3iA : boîtier à piles et plaque arrière ») ;
+  - dans la vue éclatée du site, des disques de bronze (occlusion cuite) restaient sous les anciennes têtes de vis de la CAO : corrigé à l'étape 7 ter, les têtes sont retirées de la CAO dans la chaîne, avant l'occlusion (`sans_tetes_semelle`) ;
   - le tube de chaque sortie RO1 à RO4, et la coupe du bloc d'électrovannes, de la bride du moteur J1 et de ses vis (les organes ne sont pas coupés) ;
   - la vue éclatée mêle les vis M5 du moteur J1 aux pièces ouvertes du moteur : lisible, mais serré.
+
+### SR-3iA : boîtier à piles et plaque arrière (étape 7 ter, 2026-12-10)
+
+Question posée : la plaque arrière est pleine, et le boîtier à piles (`piles4c`, écorché seul) la traverse. Faut-il percer la vraie ouverture ? **Non faite, pour une raison de cotes, pas de code** :
+
+- **Ce que montre [FANUC-SR]** (§ 7.3.1, fig. 7.3.1 (a), p. 75, PDF p. 87 ; fig. 5.2 (b), p. 55) : le boîtier (« battery case ») est un cadre rectangulaire à quatre vis d'angle et deux trous latéraux,
+  avec une cuvette à coins arrondis pour les quatre piles C en 2 × 2 (on les sort en tirant un bâtonnet central) et un joint dans une gorge ; son couvercle (« case cap ») est de même taille que le cadre
+  et se pose à fleur de la plaque, par quatre vis d'angle (procédure : ôter le couvercle, desserrer la vis, soulever le couvercle du boîtier). La plaque est donc bien ouverte à la taille du cadre. Mesuré sur le dessin (qui n'est pas coté), le cadre fait ≈ 75 × 60 à 65 mm, comme le couvercle noir de la CAO
+  (60 × 64, y −41 à 19, z 236 à 300).
+- **Ce que fait notre organe** : `piles4c` est **déduit** des cotes extérieures d'un boîtier de piles C du commerce (collerette de 99,6 × 85,4, corps carré de 79,6), plus grand que le cadre
+  de FANUC d'un quart. Posé à (y −11, z 274,3), son corps couvre y −50,8 à 28,8 et z 234,5 à 314,1 : une ouverture à sa taille (79,6 × 79,6) mordrait sur le dessus de la plaque la vis du bas à
+  gauche (y −50,3, z 237, avec son bossage de r 4,5) et le raccord AIR3 (y −22, z 316), déjà touchés par la collerette ; elle serait de 20 mm plus large que le couvercle de la CAO de chaque côté,
+  qui ne la fermerait plus à la vue normale (le boîtier n'est montré que dans l'écorché).
+- **Ce qu'il faut pour le faire** : redimensionner `piles4c` au cadre réel (≈ 75 × 62, fiche `boitier_piles_4c_fanuc.json`, chaîne `faire_composant`), déplacer les deux vis déduites de la plaque
+  du côté du boîtier, puis percer la plaque à la taille du corps avec `percer_forme` (axe x) dans `socle_bras1_sr3ia` et fermer la fenêtre par un couvercle de la taille du cadre (aujourd'hui le
+  couvercle noir de la CAO, trop petit pour l'organe). C'est une reprise de l'organe, non un correctif de la plaque ; elle n'est pas faite ici.
 
 ### LR Mate 200iD : butées, bouchons, repères, panneau arrière, piles (étape 7, 2026-12-10)
 
