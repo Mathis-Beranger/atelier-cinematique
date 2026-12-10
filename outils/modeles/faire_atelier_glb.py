@@ -383,7 +383,7 @@ def capot_sr3ia(g):
 #   - coffret     : coque du coffret arrière (CAO « gris_fonte »), fermée sauf à l'arrière, percée sur le socle, sous le presse-étoupe (r 12) ;
 #                 quatre bossages taraudés (φ 9) pour les vis de la plaque ;
 #   - plaque_ar   : plaque de raccordement de l'axe 1, vissée à l'arrière du coffret : couvercle carré noir des piles (CAO), entrée de câble
-#                 (CAO), trois raccords d'air (« AIR1 » φ 6, « AIR2 » et « AIR3 » φ 4, [FANUC-SR] § 5.1, fig. 5.2 (b) ; places déduites) et
+#                 (CAO), trois raccords d'air (« AIR1 » φ 6, « AIR2 » et « AIR3 » φ 4, [FANUC-SR] § 5.1, fig. 5.2 (b) : hauteurs mesurées, y déduit) et
 #                 quatre vis M4 × 12 (déduites) ;
 #   - bras1       : coque du bras 1, ouverte sous l'axe J1 (r 28 : passage des câbles), sous et sur l'axe J2 (r 48), quatre bossages pour les
 #                 vis du capot de l'axe 1 et le joint torique de ce capot (déduit : le capot est un capot d'étanchéité) ;
@@ -396,7 +396,11 @@ SOCLE_X_PLAQUE = -125.63                       # plan de joint du coffret et de 
 SOCLE_FEN = (-38.0, 262.0, 38.0, 381.0)        # fenêtre de passage entre le socle et le coffret : y −38 à 38, z 262 à 381 (déduite)
 COFFRET_PRESSE_ETOUPE = ((-104.5, 0.0), 12.0)  # presse-étoupe du toit du coffret (CAO : y ±17, x −121,5 à −87,5)
 PLAQUE_VIS = [(50.3, 237.0), (-50.3, 237.0), (50.3, 372.0), (-50.3, 372.0)]       # (y, z) des quatre vis de la plaque
-PLAQUE_AIR = [(-33.0, 372.0, 6.0), (-33.0, 354.0, 4.0), (-33.0, 336.0, 4.0)]      # (y, z, φ du tuyau) AIR1, AIR2, AIR3 (déduits, voir plus haut)
+# (y, z, φ du tuyau) AIR1, AIR2, AIR3. Hauteurs MESURÉES sur la fig. 5.2 (b), vue A de [FANUC-SR] (p. 57) : la figure n'est pas cotée mais dessinée à l'échelle ; contre le contour
+# de la plaque (z 220 à 386, soit 166 mm), les centres tombent à 0,167, 0,305 et 0,421 de la hauteur depuis le haut. Contrôle du calage vertical : l'entrée de câble de la CAO (centre
+# z 336,1) et le haut du boîtier à piles de la CAO (z 300) tombent aux fractions 0,308 et 0,524 de la figure, à 2 mm près. Latéral DÉDUIT : la colonne est à droite du centre vue de
+# l'arrière (−y), vers 0,37 de la demi-largeur, soit y ≈ −22 ± 3 (la plaque de la figure est plus large que celle de la CAO).
+PLAQUE_AIR = [(-22.0, 358.0, 6.0), (-22.0, 335.0, 4.0), (-22.0, 316.0, 4.0)]
 BRAS1_J1, BRAS1_J2 = ((0.0, 0.0), 28.0), ((250.0, 0.0), 48.0)
 FONTE = {'name': 'fonte_brute', 'pbrMetallicRoughness': {'baseColorFactor': [0.30, 0.305, 0.315, 1], 'metallicFactor': 0.1,
          'roughnessFactor': 0.82}, 'sans_atlas': True}

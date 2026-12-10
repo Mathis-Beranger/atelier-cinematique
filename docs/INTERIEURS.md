@@ -441,8 +441,10 @@ z = 420, YZ en x = −100) : la paroi vaut 3,2 mm partout, y compris au chant du
 Valeurs **déduites** (FANUC ne les donne pas) : la paroi (3,2 mm, comme la bande de coupe) ; la matière (fonte d'aluminium) ; le plan de joint du
 coffret (x −125,63, 0,37 mm après la fin de l'arrondi arrière de 6 mm de la CAO) ; les ouvertures (réducteur J1 r 48 pour un réducteur de r 46, passage
 des câbles r 28, J2 r 48) ; la fenêtre entre socle et coffret (y ±38, z 262 à 381) ; le presse-étoupe (r 12, CAO) ; les quatre vis de la plaque
-(M4 × 12 à 50,3 mm de l'axe et à 8 mm du bord) et leurs bossages ; les raccords d'air (forme, φ 6 / φ 4, colonne à y −33 et z 372, 354, 336 : la
-colonne à droite du presse-étoupe de la fig. 5.2 (b), décalée vers le haut pour libérer le boîtier à piles) ; le joint torique du capot de J1
+(M4 × 12 à 50,3 mm de l'axe et à 8 mm du bord) et leurs bossages ; la forme des raccords d'air (φ 6 / φ 4) et leur colonne latérale
+(y −22 ± 3 : à droite du centre vue de l'arrière, vers 0,37 de la demi-largeur, car la plaque de la fig. 5.2 (b) est plus large que celle de la CAO). Leurs hauteurs (z 358, 335, 316)
+sont **mesurées** sur la fig. 5.2 (b), vue A (p. 57) : la figure n'est pas cotée mais dessinée à l'échelle, et contre le contour de la plaque (z 220 à 386) les centres tombent à 0,167,
+0,305 et 0,421 de la hauteur depuis le haut ; l'entrée de câble de la CAO (z 336,1) et le haut du boîtier à piles (z 300) tombent aux fractions 0,308 et 0,524 de la figure, à 2 mm près ; le joint torique du capot de J1
 (r 31,5, section φ 2,4) ; la tige M5 × 14 des vis du capot (tête φ 8 de la CAO) ; l'aspect brut de l'intérieur.
 
 Écorché en coupe : nouvelle étiquette `'fonte'` (`09_coupe.js`) pour ces groupes, comme `'coque'` mais avec une section en aluminium brut
