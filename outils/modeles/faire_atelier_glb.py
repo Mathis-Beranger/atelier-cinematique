@@ -226,7 +226,8 @@ TIGE_BOUT = [(0.0, 66.0), (9.4, 66.0), (10.0, 66.6), (10.0, 106.5)]           # 
 TIGE_COLLIER = [(10.0, 95.0), (18.5, 95.0), (19.0, 95.5), (19.0, 104.5), (18.5, 105.0), (10.0, 105.0)]     # sans alésage : posé sur la tige
 TIGE_VIS = [(-14.9, -11.0, 100.0), (-14.9, -11.0, 469.0 + TIGE_ALLONGE)]       # vis de serrage des deux colliers, tête vers −y
 # Groupes des robots que seul le site a (test_atelier_glb.py)
-GROUPES_SITE = {'scara': ('capot2', 'capot2_dessus', 'socle', 'coffret', 'plaque_ar', 'bras1', 'capot_j1', 'couvercle_j2')}
+GROUPES_SITE = {'scara': ('capot2', 'capot2_dessus', 'socle', 'coffret', 'plaque_ar', 'bras1', 'capot_j1', 'couvercle_j2'),
+                'r6': ('embase', 'couv_piles', 'panneau_conn')}
 
 
 def sr3ia_scara():
@@ -542,6 +543,82 @@ def socle_bras1_sr3ia(g):
     g['bras1'], g['capot_j1'], g['couvercle_j2'] = bras1, capot, couvercle
     return (f'socle {nt(socle)} tri, coffret {nt(coffret)}, plaque {nt(plaque)}, bras 1 {nt(bras1)}, capot J1 {nt(capot)}, couvercle J2 '
             f'{nt(couvercle)} ; reste seg0 {nt(g["seg0"])}, seg1 {nt(g["seg1"])}')
+
+
+# Embase du LR Mate 200iD (étape 7, site seul). Le modèle CAO est un volume plein, fermé, dont la fonderie ne fait qu'une coque. Sur le site, l'embase
+# devient une coque de fonderie de 3,2 mm (déduite, la même que celle du SR-3iA et que la bande de paroi de l'écorché en coupe, docs/INTERIEURS.md § 6) ;
+# sa peau extérieure est celle de la CAO. Trois groupes de plus, démontables :
+#   - couv_piles    : couvercle du boîtier de piles (« Battery box cover », [FANUC-LR] fig. 7.3.1 (a)), face +y. La CAO le dessine par une rainure de 0,5 mm
+#                     de large et 3 mm de fond, autour d'une face plane (|x| ≤ 42,1 ; z 20,5 à 134,5) : cette empreinte est relevée sur la CAO, le carter y est
+#                     percé et le couvercle est un prisme de cette empreinte. Épaisseur de 4 mm, DÉDUITE : la rainure de la CAO n'a que 3 mm de fond, mais le
+#                     joint A290-7142-X249 (1 mm) se pose sous le couvercle, sur la bride du boîtier (faisceau6R : joint, couvercle intérieur, piles) ;
+#   - panneau_conn  : panneau de connecteurs de l'axe 1 (« Connector panel », fig. 8.1 (a)), arrière. Même méthode : rainure de 0,6 mm de large et 4,2 mm de
+#                     fond autour d'une plaque (|y| ≤ 56,5 ; z 13,5 à 146,5) ; la plaque est un prisme de 4,2 mm, qui emporte le connecteur multibroche et les deux
+#                     raccords d'air Rc1/4 de la CAO (en acier : la CAO les peint en jaune) et leurs six têtes de vis ;
+#   - seg0          : la semelle (pied de fixation, z ≤ 15,5), pleine : c'est le pas de la CAO entre le pied (y ±95) et le fût (y ±92).
+# Déduits : la paroi, l'épaisseur du couvercle, la matière brute de l'intérieur (fonte d'aluminium), l'ouverture du dessus (r 45 : le logement du réducteur
+# J1, rg 42 dans l'atelier) et le passage de la gaine en hélice (r 9,5 à 56 mm de l'axe, 229° : tracé de faisceau6R). Mesurés sur la CAO : les deux empreintes.
+LR_EP = 3.2
+LR_SEMELLE_Z = 15.48                                 # plan de coupe entre le pied et le fût (le pied porte la saillie de 3 mm autour du fût, à z 15)
+LR_COUV_FOND = 88.0                                  # dessous du couvercle des piles (y)
+LR_PAN_FOND = -99.0                                  # dessous du panneau de connecteurs (x) ; sa face est à x = −103,2
+LR_PAN_FACE = -103.2
+LR_PAN_Z0 = 16.5                                     # bas du panneau (la plaque de la CAO commence à 13,5)
+LR_POCHE = ((0.0, 0.0), 45.0)                        # ouverture du dessus de l'embase : logement du réducteur de l'axe 1
+LR_PASSAGE = ((56.0 * np.cos(np.radians(229.0)), 56.0 * np.sin(np.radians(229.0))), 9.5)       # gaine en hélice (faisceau6R : H.rho, H.f0)
+
+
+def embase_lrmate(g):
+    """Remplace le fût plein de l'embase du LR Mate (segment 0 des groupes g = {nom: prims}, modifiés en place) par une coque de fonderie, son couvercle
+    des piles et son panneau de connecteurs : voir le commentaire ci-dessus. Rend un résumé."""
+    from shapely.geometry import Point, box
+    from carters import contour_plan, extruder_axe, faces_dans_forme, normales_faces
+    prim = lambda seg, nom: [p for p in g[seg] if p[3].get('name') == nom]
+    nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
+    jaune, acier = prim('seg0', 'jaune_fanuc')[0], prim('seg4', 'acier')[0][3]
+    vis = prim('seg0', 'vis_acier')[0]
+    P, N, F = jaune[0], jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
+    # ----- semelle (pied) : sous le plan de coupe, fermée par un couvercle plat
+    Pc, Nc, Fc = couper(P, N, F, LR_SEMELLE_Z, axe=2)
+    sem = garder(Pc, Nc, Fc, lambda c: c[:, 2] < LR_SEMELLE_Z)
+    sem = fermer(*sem, 2, LR_SEMELLE_Z, +1)
+    P, N, F = garder(Pc, Nc, Fc, lambda c: c[:, 2] > LR_SEMELLE_Z)
+    fn, _ = normales_faces(P, F)
+    cen = P[F].mean(1)
+    # ----- empreintes du couvercle des piles (face y = 92 dans la rainure) et du panneau (face x = −103,2) relevées sur la CAO
+    cov = contour_plan(P, F, 1, (fn[:, 1] > 0.99) & (np.abs(cen[:, 1] - 92.0) < 0.05) & (np.abs(cen[:, 0]) < 42.3))
+    pan = contour_plan(P, F, 0, (fn[:, 0] < -0.99) & (np.abs(cen[:, 0] - LR_PAN_FACE) < 0.05) & (np.abs(cen[:, 1]) < 56.8))
+    # Le panneau commence au-dessus du bord bas de la fenêtre (LR_PAN_Z0) : plus bas, la rainure de la CAO finit en arrondis de moins de 1 mm qui, décalés de la paroi,
+    # donnent des sommets aberrants ; la plaque garde donc une lèvre de 3 mm en bas, dans l'embase, comme le cadre de la CAO.
+    pan = pan.intersection(box(-200, LR_PAN_Z0, 200, 400))
+    fen_c, fen_p = cov.buffer(0.5, join_style=2), pan.buffer(0.6, join_style=2)          # contour extérieur des rainures
+    lat_c = (np.abs(fn[:, 1]) < 0.3) & (cen[:, 1] > LR_COUV_FOND + 0.9) & (cen[:, 1] < 92.1) & faces_dans_forme(P, F, fen_c, 1)
+    lat_p = (np.abs(fn[:, 0]) < 0.3) & (cen[:, 0] > LR_PAN_FACE - 0.1) & (cen[:, 0] < LR_PAN_FOND + 0.1) & faces_dans_forme(P, F, fen_p, 0)
+    quinc = cen[:, 0] < LR_PAN_FACE - 0.05                                                 # connecteur multibroche et raccords : au-delà de la plaque
+    # ----- quincaillerie du panneau : fermée sur la face de la plaque
+    Pq, Nq, Fq = garder(P, N, F, lambda c: c[:, 0] < LR_PAN_FACE - 0.05)
+    Pq, Nq, Fq = fermer(Pq, Nq, Fq, 0, LR_PAN_FACE, +1)
+    # ----- corps : retire les parois des rainures et la quincaillerie, perce les faces du dessus des fenêtres, du logement du réducteur et du passage
+    u, inv = np.unique(F[~(lat_c | lat_p | quinc)].ravel(), return_inverse=True)
+    Pb, Nb, Fb = P[u], N[u], inv.reshape(-1, 3)
+    poche, passage = (Point(*c).buffer(r, quad_segs=16) for c, r in (LR_POCHE, LR_PASSAGE))
+    for forme, axe, sens in ((fen_c, 1, +1), (fen_p, 0, -1), (poche, 2, +1), (passage, 2, +1)):
+        Pb, Nb, Fb = percer_forme(Pb, Nb, Fb, forme, axe=axe, sens=sens)
+    ext, inte = coque(Pb, Nb, Fb, LR_EP, fond=(2, -1, LR_SEMELLE_Z), trous=[(2, poche), (2, passage), (1, fen_c), (0, fen_p)])
+    # La peau intérieure ne descend pas sous la semelle (les sommets voisins du plan de coupe, décalés de la paroi, descendaient jusqu'à 3 mm plus bas : sur les arêtes
+    # de la CAO qui y finissent en pente) et ne dépasse pas la boîte de la peau extérieure (un sommet de l'arrondi du cadre du panneau, décalé de 1 mm en dehors).
+    lo, hi = ext[0].min(0), ext[0].max(0)
+    inte = (np.clip(inte[0], np.maximum(lo, [-1e9, -1e9, LR_SEMELLE_Z]), hi), inte[1], inte[2])
+    ext = _sous_maillage(*ext, np.ones(len(ext[2]), bool))
+    fut = [(ext[0], ext[1], ext[2].ravel(), jaune[3]), (inte[0], inte[1], inte[2].ravel(), FONTE)]
+    # ----- couvercle et panneau : prismes des empreintes
+    cp = extruder_axe(cov, 1, LR_COUV_FOND, 92.0)
+    pp = extruder_axe(pan, 0, LR_PAN_FACE, LR_PAN_FOND)
+    couv = [(cp[0], cp[1], cp[2].ravel(), jaune[3])]
+    panneau = [(pp[0], pp[1], pp[2].ravel(), jaune[3]), (Pq, Nq, Fq.ravel(), acier), (vis[0], vis[1], np.asarray(vis[2]).ravel(), vis[3])]
+    g['seg0'] = [(sem[0], sem[1], sem[2].ravel(), jaune[3])]
+    g['embase'], g['couv_piles'], g['panneau_conn'] = fut, couv, panneau
+    return f'embase {nt(fut)} tri, couvercle {nt(couv)}, panneau {nt(panneau)}, semelle {nt(g["seg0"])}'
 
 
 def sr3ia_3r():
@@ -961,6 +1038,8 @@ def principal(qualite='autonome'):
     P6, PS, P3 = PLACES['r6'], PLACES['scara'], PLACES['r3']
     brut6 = sg(lrmate())
     print(f"  visserie du LR Mate : {poser_vis(brut6, ('jaune_fanuc',), axe_encoches=1)} vis")      # avant l'occlusion : les têtes l'ont aussi
+    if site:
+        print('  ' + embase_lrmate(brut6))
     r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0)
     brut_s = sg(sr3ia_scara())
     if site:
@@ -986,7 +1065,7 @@ def principal(qualite='autonome'):
         marquage(r3, 'seg2', (79, s * 400, 234), (0, -s, 0), (0, 0, 1), 112, 25, 'FANUC')
     # Plaques signalétiques et triangles « attention » : mêmes lancers de rayon, la texture est dessinée par l'atelier (glbDecal)
     if embree:
-        marquage(r6, 'seg0', (-12, 400, 92), (0, -1, 0), (0, 0, 1), 56, 28, '@plaque:r6', '#ffffff', decol=0.35)
+        marquage(r6, 'couv_piles' if 'couv_piles' in r6 else 'seg0', (-12, 400, 92), (0, -1, 0), (0, 0, 1), 56, 28, '@plaque:r6', '#ffffff', decol=0.35)
         marquage(r6, 'seg1', (-14, -400, 280), (0, 1, 0), (0, 0, 1), 34, 30, '@danger', '#ffffff')
         marquage(r3, 'seg0', (-45, -400, 52), (0, 1, 0), (0, 0, 1), 22, 11, '@plaque:r3', '#ffffff', decol=0.35)
         marquage(r3, 'seg0', (-45, -400, 80), (0, 1, 0), (0, 0, 1), 20, 18, '@danger', '#ffffff')

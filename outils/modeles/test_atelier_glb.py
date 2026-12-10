@@ -164,8 +164,8 @@ class SiteGlb(unittest.TestCase):
         for c, (js, _) in self.glb.items():
             for m in racines(js):
                 par_modele[m] = par_modele.get(m, 0) + triangles(js, m)
-        for r in ('r6', 'r3'):
-            self.assertEqual(par_modele[r], triangles(j, r), r)
+        self.assertEqual(par_modele['r3'], triangles(j, 'r3'))
+        self.assertGreater(par_modele['r6'], triangles(j, 'r6'))              # embase en coque, couvercle des piles, panneau (GROUPES_SITE)
         self.assertGreater(par_modele['scara'], triangles(j, 'scara'))        # capot du bras 2 creux (GROUPES_SITE)
         self.assertGreater(par_modele['hd'], 1.5 * triangles(j, 'hd'))     # réducteur harmonique : finesse 2 (faire_organes_blender.py --site)
 
@@ -184,6 +184,25 @@ class SiteGlb(unittest.TestCase):
         self.assertNotIn('gris_fonte', {m for m, _ in g['seg0']})
         Z = np.concatenate([P[:, 2] for m, P in g['seg0'] if m == 'jaune_fanuc'])
         self.assertFalse(((Z > 229.0) & (Z < 700.0)).any())                  # seg0 garde la semelle (z 216 à 228) et le raccord de gaine (z 734 à 754)
+
+    def test_embase_en_coque_du_lrmate(self):
+        # Embase du LR Mate (embase_lrmate) : fût en coque, intérieur en fonte brute dans l'enveloppe de sa peau ; couvercle des piles (+y) et panneau de
+        # connecteurs (arrière) en groupes à part ; seg0 ne garde que la semelle du pied (z ≤ 15,5), pour que la liste des groupes reste celle de l'autonome.
+        js, b = self.glb['robots/r6.glb']
+        g = modele(js, b, 'r6')
+        for n in ('embase', 'couv_piles', 'panneau_conn', 'seg0'):
+            self.assertIn(n, g)
+        ext = np.concatenate([P for m, P in g['embase'] if not m.startswith('fonte_brute')])
+        dedans = np.concatenate([P for m, P in g['embase'] if m.startswith('fonte_brute')])
+        self.assertTrue((dedans.min(0) >= ext.min(0) - 0.5).all() and (dedans.max(0) <= ext.max(0) + 0.5).all())
+        Z = np.concatenate([P[:, 2] for m, P in g['seg0']])
+        self.assertLess(Z.max(), 15.6)
+        self.assertGreater(ext[:, 2].max(), 160.0)                           # le fût monte jusqu'au plan de joint de la tourelle
+        cov = np.concatenate([P for m, P in g['couv_piles'] if m == 'jaune_fanuc'])                # (la plaque signalétique est un décalque, 0,4 mm au-dessus)
+        self.assertTrue((cov[:, 1] > 87.9).all() and (cov[:, 1] < 92.1).all())          # prisme de 4 mm sur la face +y (y 88 à 92)
+        pan = np.concatenate([P for m, P in g['panneau_conn']])
+        self.assertLess(pan[:, 0].min(), -105.0)                              # le connecteur dépasse la plaque (x −103,2)
+        self.assertEqual(sorted({m for m, _ in g['panneau_conn']}), ['acier', 'jaune_fanuc', 'vis_acier'])
 
 
 if __name__ == '__main__':

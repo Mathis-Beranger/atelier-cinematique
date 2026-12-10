@@ -583,3 +583,9 @@ py -3.12 outils/verifier.py                                                     
 - Coût de `socle_bras1_sr3ia` : GLB autonome inchangé (24 111 512 octets), `atelier_autonome.html` 49,3 Mo ; modèles du site 95,67 → 96,53 Mo
   (`robots/scara.glb` 1,84 → 2,71 Mo ; plus gros fichier : `organes/vis2020.glb`, 9,84 Mo). Triangles : socle 1 012, coffret 1 068, plaque
   arrière 2 908, bras 1 13 256, capot de l'axe 1 800, couvercle J2 768 (reste : segment 0 : 6 592, segment 1 : 3 408).
+- `embase_lrmate` (site seul, étape 7, 2026-12-10) refait de même l'embase du LR Mate (`r6`, segment 0) : groupes `embase` (coque de 3,2 mm, fond fermé à z = 15,48),
+  `couv_piles` (couvercle du boîtier de piles, face +y), `panneau_conn` (panneau de connecteurs, arrière, avec le connecteur et les raccords d'air de la CAO) ; `seg0` ne garde
+  que la semelle. Les empreintes du couvercle et du panneau sont relevées sur la CAO (`contour_plan`), les parois des rainures retirées (`faces_dans_forme`) et chaque pièce
+  reprise en prisme (`extruder_axe`) ; `fermer` accepte plusieurs contours disjoints. Voir `docs/INTERIEURS.md` (§ 6) pour les cotes, les sources et ce qui est déduit.
+  Coût : GLB autonome inchangé (24 111 512 octets) ; modèles du site 96,53 → 96,83 Mo (`robots/r6.glb` 2,48 → 2,78 Mo ; plus gros fichier : `organes/vis2020.glb`, 9,84 Mo) ;
+  niveau « atelier » + décor 43,04 → 43,35 Mo (plafond de départ : 45 Mo). Triangles : embase 8 916, couvercle 76, panneau 4 740, semelle 6 646.

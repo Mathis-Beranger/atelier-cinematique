@@ -963,8 +963,10 @@ function faisceau6R(M, P, m, G, ouvert) {
   // Panneau de raccordement du socle ([FANUC-LR] fig. 5.1 (c), 8.1 (a)) : la plaque (x −103), le connecteur multibroche (y −27) et les deux raccords d'air
   // Rc1/4 (y +26,6, z 56 et 86) sont dans la CAO. Ici, ce qui est derrière la plaque : le corps du connecteur et la tige des raccords, avec leurs écrous. DÉDUIT :
   // le manuel ne montre que la face extérieure et le profil de la plaque (fig. 8.1 (a)), pas ce qui est derrière ; profondeur de 14 mm et rayons à vue.
-  R0.add(fi(box(14, 46, 92, m.panneau, -93, -27, 80), 'connecteur_robot'));
-  [56, 86].forEach(z => addFi(R0, 'raccord_air', C('x', 5, 16, m.laiton, -101, 26.6, z, 0.8), C('x', 7.8, 4, m.laiton, -99, 26.6, z, 0.4)));
+  // Site : le panneau de connecteurs (groupe panneau_conn) se démonte avec ce qu'il y a derrière sa plaque : le corps du connecteur et les écrous des raccords le suivent dans la vue éclatée.
+  const dosPan = new THREE.Group(); if (glbGroupe('r6', 'panneau_conn').length) dosPan.userData.ex = [[-1, 0, 0], 110, 0]; R0.add(dosPan);
+  dosPan.add(fi(box(14, 46, 92, m.panneau, -93, -27, 80), 'connecteur_robot'));
+  [56, 86].forEach(z => addFi(dosPan, 'raccord_air', C('x', 5, 16, m.laiton, -101, 26.6, z, 0.8), C('x', 7.8, 4, m.laiton, -99, 26.6, z, 0.4)));
   // Boîtier de piles, derrière le couvercle de la face +y du socle ([FANUC-LR] § 7.3.1, fig. 7.3.1 (a), p. 64). La CAO a le couvercle (face à y = 92, 90 × 118,
   // centre z 78,8). Derrière, dans l'ordre : joint A290-7142-X249 (91 × 117), couvercle du boîtier (2 vis à tête fraisée M4 × 12), quatre piles C A98L-0031-0027
   // (2 × 2, debout : les axes sont selon y comme sur la figure ; deux bornes + de chaque côté, déduit des sens de la figure) et la languette qui les sort.
@@ -1117,10 +1119,11 @@ function pieces6R(K, M, P) {
     m.position.set(...p).addScaledVector(N, 0.1); m.userData.coupe = 'pose'; parent.add(fi(m, 'lr_repere_calage'));
   };
   // ----- Socle -----
-  // Panneau de raccordement de l'axe 1 ([FANUC-LR] fig. 8.1 (a)) : 5 vis M4 × 12, 2,0 N·m. Positions mesurées sur la figure (± 1 mm) : quatre aux coins de la
-  // plaque (dans son cadre en retrait, x −99 sur la CAO), une au milieu du bas. La plaque et son cadre sont dans la CAO.
-  const vp = grp(root, 'lr_vis_panneau_j1', [[-1, 0, 0], 70, 0]);
-  [[-99, -56.5, 16], [-99, 56.5, 16], [-99, -56.5, 144], [-99, 56.5, 144], [-103.2, 3, 16]].forEach(p => vis(vp, p, [-1, 0, 0]));
+  // Panneau de raccordement de l'axe 1 ([FANUC-LR] fig. 8.1 (a)) : 5 vis M4 × 12, 2,0 N·m, quatre aux coins de la plaque, une au milieu du bas. Hauteurs mesurées sur la
+  // figure (± 1 mm : 16 et 144), ramenées à 17,5 et 142,5 pour que la tête de φ 7 repose entièrement sur la plaque de la CAO (z 13,5 à 146,5), comme y ± 52,5 (la figure ne
+  // donne pas y, et ± 56,5 est le bord de la plaque). Elles sont sur la face de la plaque (x −103,2) : dans la vue éclatée, elles partent avant le panneau (160 au lieu de 110).
+  const vp = grp(root, 'lr_vis_panneau_j1', [[-1, 0, 0], 160, 0]);
+  [[-52.5, 17.5], [52.5, 17.5], [-52.5, 142.5], [52.5, 142.5], [3, 17.5]].forEach(([y, z]) => vis(vp, [-103.2, y, z], [-1, 0, 0]));
   // Couvercle du boîtier de piles ([FANUC-LR] fig. 7.3.1 (a)) : 4 vis M4 × 20, aux coins du couvercle de la CAO (face y = 92 ; places mesurées sur la figure)
   const vc = grp(root, 'lr_vis_couvercle_piles', [[0, 1, 0], 190, 0]);
   [-37.7, 37.7].forEach(x => [27.1, 130.5].forEach(z => vis(vc, [x, 92, z], [0, 1, 0])));
@@ -1170,12 +1173,23 @@ function pieces6R(K, M, P) {
   rep(j5, [40.9, 0, 35], [1, 0, 0], [0, 0, 1], 3.2);                                     // repère J6 (goujon de la bride en haut à J6 = 0), moitié du poignet
   rep(j6, [45.8, 0, 20.3], [1, 0, 0], [0, 0, 1], 3.4);                                   // repère J6, moitié du nez
 }
+// Coques de fonderie du LR Mate (site seul, étape 7) : le groupe `nom` du modèle r6, étiqueté « fonte » (09_coupe.js : section en aluminium brut, intérieur en fonte brute), posé
+// dans parent ; ex : sa place dans la vue éclatée de l'inspecteur ([direction, distance, délai]), pour une pièce que FANUC démonte. Rend le groupe de la pièce, ou null si le
+// fichier autonome n'a pas ce groupe (la CAO pleine reste alors dans le segment).
+function pieceLR(K, M, nom, parent, ex) {
+  if (!glbGroupe('r6', nom).length) return null;
+  let h = parent; if (ex) { h = new THREE.Group(); h.userData.ex = ex; parent.add(h); }
+  glbPiece(K, M, 'r6', nom, h).userData.coupe = 'fonte'; return h;
+}
 // 6 axes : FANUC LR Mate 200iD, ramené aux cotes de l'atelier par outils/modeles/faire_atelier_glb.py (bras 300, avant-bras 300 ; épaule et coude sans décalage ;
 // bride à 48,5 mm du centre W du poignet, où se fixe la pince de l'atelier). Groupes et repères inchangés : MGD, MGI et leçons ne bougent pas.
 function build6R(M, K) {
   const R = R6, root = new THREE.Group(), a = 0.45 * R.A3, b = 0.55 * R.A3, D1 = R.D1, A2 = R.A2; root.userData.seg = 0; K.mot = [];
   const P = (k, g) => glbPiece(K, M, 'r6', 'seg' + k, g);
   P(0, root); ringAt(K, M, 0, root, 'z', 86, [0, 0, 168]);
+  // Embase (étape 7, site) : coque de fonderie de 3,2 mm sur le pied (segment 0), couvercle du boîtier de piles (face +y) et panneau de connecteurs (arrière) qui s'en
+  // vont dans la vue éclatée (outils/modeles/faire_atelier_glb.py, embase_lrmate). Fichier autonome : la CAO pleine, dans le segment.
+  pieceLR(K, M, 'embase', root); pieceLR(K, M, 'couv_piles', root, [[0, 1, 0], 130, 0]); pieceLR(K, M, 'panneau_conn', root, [[-1, 0, 0], 110, 0]);
   axe(K, M, 0, root, { pos: [0, 0, 160], dir: [0, 0, -1], rg: 42, lg: 18, rm: 30, lm: 66, rad: 120, red: 'hd20', mot: 'servo60f', yr: -8 });          // socle : 165 libres sous le plan de joint
   K.joint(0, root, { pos: [0, 0, 24], axis: [0, 0, 1], d0: [1, 0, 0], r: 230, lab: [120, -120, 60] });
   const j1 = new THREE.Group(); j1.userData.seg = 1; root.add(j1); P(1, j1);

@@ -536,10 +536,43 @@ ce qui sort d'un carter est « posé » (`userData.coupe = 'pose'`), donc coupé
 - **Écorché en coupe** : dans l'écorché de l'atelier (pas dans l'inspecteur), le joint, le couvercle intérieur du boîtier de piles et ses vis sont omis : fermés, ils cachaient les piles derrière le plan de coupe. Les têtes de vis posées ont leur six pans en `M.dark` (matière du robot, donc coupée avec le carter) ; avec la matière `hole` de `pxVis` les six pans
   restaient en l'air.
 - **Pas fait** :
-  - le socle, la tourelle et le panneau creux (la CAO les dessine pleins) : il aurait fallu les refaire avec la chaîne CAO ;
+  - la tourelle, le bras 1, le carter J3 et l'avant-bras (la CAO les dessine pleins) ; le socle et le panneau creux sont faits, voir la section suivante ;
   - la contre-butée du J3, le joint torique du couvercle J3, les vis M8 de la semelle ;
   - la course de J3 de l'atelier (−230° à +80°, soit 310°) est plus large que celle du robot (−70° / +205°, soit 275°, fig. 3.3) : la butée du J3 n'est pas atteinte aux mêmes angles ;
   - `panneau_r6` n'est plus posé (la fiche reste dans `extras.js`) ; `butee` sert encore aux autres robots.
+
+### LR Mate 200iD : embase en coque de fonderie, couvercle des piles et panneau démontables (étape 7, suite, 2026-12-10)
+
+L'embase du LR Mate (socle de l'axe 1) est, comme celle du SR-3iA, une coque du **site seul** (`embase_lrmate`, `faire_atelier_glb.py` ; groupes dans
+`GROUPES_SITE['r6']`) ; le fichier autonome garde la CAO pleine dans le segment 0. Source : [FANUC-LR] (B-83494EN/06) : § 7.3.1 et fig. 7.3.1 (a) (boîtier
+à piles et son couvercle), fig. 8.1 (a) (panneau de connecteurs), fig. 3.3 (a) (butée) ; la forme est celle de la CAO.
+
+| Groupe | Origine | Contenu |
+|---|---|---|
+| `seg0` | `jaune_fanuc` de la CAO sous le plan z = 15,48 | la semelle, pleine : le pied de fixation (y ±95, z 0 à 15) et la marche de 3 mm qui le raccorde au fût. Il reste dans le segment pour que la liste des groupes soit celle du fichier autonome. |
+| `embase` | `jaune_fanuc` du segment 0 au-dessus de z = 15,48 | coque de 3,2 mm, peau extérieure de la CAO (`jaune_fanuc`), peau intérieure en `fonte_brute` ; fond fermé à z = 15,48 ; percée du logement du réducteur J1 (r 45, dessus), du passage de la gaine en hélice (r 9,5 à 56 mm de l'axe, 229°) et des deux ouvertures des rainures ci-dessous |
+| `couv_piles` | prisme de l'empreinte du couvercle (face +y, y 88 à 92) | couvercle du boîtier de piles, `jaune_fanuc` ; porte la plaque signalétique `@plaque:r6` ; part de 130 mm vers +y après ses quatre vis (190 mm) |
+| `panneau_conn` | prisme de l'empreinte du panneau (arrière, x −103,2 à −99, z 16,5 à 146,5) + le connecteur et les deux raccords d'air de la CAO (`acier`) + leurs six têtes de vis | panneau de connecteurs ; part de 110 mm vers l'arrière, avec le corps du connecteur et les écrous des raccords posés derrière la plaque, après ses cinq vis (160 mm) |
+
+La CAO dessine le couvercle et le panneau par une **rainure** d'environ 0,5 mm de large et de 3 à 4 mm de fond autour d'une face plane. Les empreintes sont donc relevées
+sur la CAO (`contour_plan` : contour de la face plane dans le plan de la rainure ; couvercle |x| ≤ 42,1, z 20,5 à 134,5 ; plaque |y| ≤ 56,5, z 13,5 à 146,5, reprise à partir de
+z = 16,5 : plus bas, la rainure de la CAO finit en arrondis de moins de 1 mm qui, décalés de la paroi, donnent des sommets aberrants, et la plaque garde une lèvre de 3 mm en bas, comme le cadre
+de la CAO), le carter est
+percé de leur contour extérieur (`percer_forme`, parois de la rainure retirées par `faces_dans_forme`), et chacun est repris en prisme (`extruder_axe`). Le connecteur multibroche
+et les raccords (CAO, au-delà de la plaque) sont fermés sur la face de la plaque (`fermer`) et repeints en `acier` : la CAO les dessine en jaune comme le carter.
+`fermer` accepte maintenant plusieurs contours disjoints sur un même plan (le pied d'un connecteur et ceux de ses deux raccords) ; la semelle est coupée à z = 15,48 parce que
+les coupes de 15,73 à 19,1 laissaient des arêtes libres (la marche du pied touche le plan en un contour que la CAO ne ferme pas), z = 15,27 et 15,48 donnent un solide étanche. La peau intérieure
+est bornée à la semelle (z ≥ 15,48) et à la boîte de la peau extérieure : sans cela, les sommets voisins du plan de coupe, décalés de la paroi, descendaient jusqu'à 3 mm plus bas.
+
+Valeurs **déduites** (FANUC ne les donne pas) : la paroi de 3,2 mm (comme le SR-3iA et la bande de coupe) ; la matière (fonte d'aluminium : brute dedans, peinte dehors, aluminium
+du panneau) ; l'épaisseur de 4 mm du couvercle (la rainure de la CAO n'a que 3 mm de fond, mais le joint A290-7142-X249, posé à y 87 à 88, passe dessous) ; l'épaisseur de 4,2 mm du
+panneau (profondeur de la rainure) ; l'ouverture du dessus (r 45, pour le réducteur de r 42 de l'atelier) ; le passage de la gaine (r 9,5 : la gaine de r 8,5 de `faisceau6R`) ; le
+fond à z = 15,48 ; les cinq vis du panneau (M4 × 12 est lu au manuel ; leurs places sont déduites : y ±52,5, z 17,5 et 142,5, une à y 3, z 17,5, sur la face de la plaque : les
+places mesurées sur la figure (y ±56,5) tombent sur le bord de la plaque de la CAO) ; la matière des raccords et du connecteur (`acier`, la CAO les peint en jaune).
+
+Dans l'inspecteur, `INSP_GRP.r6` donne leur fiche aux trois groupes (`r6_embase`, `lr_couvercle_piles`, `lr_panneau_connecteurs`, `lr_connecteur_embase`, `lr_vis_connecteur`). Le corps
+du connecteur et les écrous des raccords de `faisceau6R` (qui représentent le dos du panneau) suivent le panneau dans la vue éclatée. Écorché en coupe : les trois groupes sont
+étiquetés `'fonte'` (`09_coupe.js`) comme les coques du SR-3iA ; le couvercle des piles, plein, est coupé avec sa section d'aluminium.
 
 ### Plan 2R : connecteurs, câbles, butées, visserie, repères (étape 7, 2026-12-10)
 

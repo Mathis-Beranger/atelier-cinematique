@@ -199,3 +199,67 @@ class Tige(unittest.TestCase):
         P2, N2, F2 = C.allonger(X, Nn, F, 61.37, 20.0)
         self.assertAlmostEqual(P2[F2].reshape(-1, 3)[:, 2].max(), 120.0)
         self.assertEqual(aretes_libres(P2, F2), 48)                             # les deux bouts du tube, ouverts (24 + 24)
+
+
+class Empreintes(unittest.TestCase):
+    """Relever une empreinte plane dans une CAO, retirer les parois d'une rainure, reprendre l'empreinte en prisme séparé (couvercle, panneau)."""
+
+    def test_contour_plan_d_une_face(self):
+        P, N, F = boite(100, 60, 40, z0=0, n=4)
+        fn, _ = C.normales_faces(P, F)
+        cen = P[F].mean(1)
+        for axe, (a, b), (la, lb) in ((0, (1, 2), (60, 40)), (1, (2, 0), (40, 100)), (2, (0, 1), (100, 60))):
+            sel = (fn[:, axe] > 0.99)
+            poly = C.contour_plan(P, F, axe, sel)
+            self.assertAlmostEqual(poly.area, la * lb, delta=1.0)
+            x0, y0, x1, y1 = poly.bounds
+            self.assertAlmostEqual(x1 - x0, la, delta=0.1)                      # étendue dans l'ordre circulaire de percer_forme
+            self.assertAlmostEqual(y1 - y0, lb, delta=0.1)
+
+    def test_faces_dans_forme(self):
+        from shapely.geometry import box as bx
+        P, N, F = boite(100, 60, 40, z0=0, n=4)
+        cen = P[F].mean(1)
+        # forme de 30 × 20 au milieu de la face +z : seuls les triangles dont le centre y tombe sont retenus, quelle que soit leur hauteur
+        m = C.faces_dans_forme(P, F, bx(-15, -10, 15, 10), 2)
+        self.assertTrue(m.any())
+        self.assertTrue((np.abs(cen[m, 0]) < 15.1).all() and (np.abs(cen[m, 1]) < 10.1).all())
+        self.assertFalse(m[np.abs(cen[:, 0]) > 16].any())
+
+    def test_extruder_axe_sur_les_trois_axes(self):
+        from shapely.geometry import box as bx
+        poly = bx(0, 0, 10, 4)                                                  # dans le plan de percer_forme
+        for axe, taille in ((0, (3, 10, 4)), (1, (4, 3, 10)), (2, (10, 4, 3))):
+            P, N, F = C.extruder_axe(poly, axe, 5.0, 8.0)
+            self.assertEqual(aretes_libres(P, F), 0)
+            self.assertAlmostEqual(volume(P, F), 10 * 4 * 3, delta=0.01)       # volume positif : normales vers l'extérieur
+            self.assertAlmostEqual(P[:, axe].min(), 5.0)
+            self.assertAlmostEqual(P[:, axe].max(), 8.0)
+            ext = P.max(0) - P.min(0)
+            self.assertTrue(np.allclose(ext, taille, atol=0.01))
+
+    def test_fermer_plusieurs_iles(self):
+        # deux plots posés sur un plan z = 10 : la coupe laisse deux contours disjoints, chacun refermé
+        P, N, F = [], [], []
+        for cx in (-30, 30):
+            p, n, f = boite(10, 10, 20, z0=0, n=2)
+            p = p + [cx, 0, 0]
+            F.append(f + sum(len(q) for q in P)); P.append(p); N.append(n)
+        P, N, F = np.concatenate(P), np.concatenate(N), np.concatenate(F)
+        P, N, F = C.couper(P, N, F, 10.0, axe=2)
+        P, N, F = C.garder(P, N, F, lambda c: c[:, 2] < 10.0)
+        P, N, F = C.fermer(P, N, F, 2, 10.0, +1)
+        self.assertEqual(aretes_libres(P, F), 0)
+        self.assertAlmostEqual(volume(P, F), 2 * 10 * 10 * 10, delta=1.0)
+
+    def test_fermer_ignore_un_triangle_degenere(self):
+        # un triangle aplati sur le plan (deux sommets confondus après soudure) laisse une arête libre d'un seul sommet : pas un contour, ignorée
+        P, N, F = boite(100, 60, 40, z0=0, n=3)
+        P, N, F = C.couper(P, N, F, 20.0, axe=0)
+        P, N, F = C.garder(P, N, F, lambda c: c[:, 0] < 20.0)
+        i = int(np.argmin(np.abs(P[:, 0] - 20.0) + np.abs(P[:, 1] + 30.0) + np.abs(P[:, 2])))
+        j = int(np.argmin(np.abs(P[:, 0] - 20.0) + np.abs(P[:, 1] - 30.0) + np.abs(P[:, 2] - 40.0)))
+        P = np.r_[P, P[[i]]]; N = np.r_[N, N[[i]]]
+        F = np.r_[F, [[i, len(P) - 1, j]]]
+        P2, N2, F2 = C.fermer(P, N, F, 0, 20.0, +1)
+        self.assertGreater(len(F2), len(F))                                    # le couvercle est bien posé malgré le triangle aplati

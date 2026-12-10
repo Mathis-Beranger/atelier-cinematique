@@ -334,6 +334,41 @@ def couper(P, N, F, z, axe=2):
     return np.r_[P, np.array(xP)], np.r_[N, np.array(xN)], np.r_[F[~mix], np.array(xF, np.int64)]
 
 
+def contour_plan(P, F, axe, sel, simplifier=0.02):
+    """Contour extérieur (polygone shapely, sans trou) de la projection des triangles F[sel] sur le plan des deux autres axes, pris dans
+    l'ordre circulaire comme percer_forme : (y, z) pour x, (z, x) pour y, (x, y) pour z. Sert à relever dans une CAO l'empreinte d'une face
+    plane (un couvercle, un panneau) pour la percer dans le carter et la reprendre en pièce séparée. Rend le polygone simplifié."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    P = np.asarray(P, float); F = np.asarray(F, np.int64).reshape(-1, 3)
+    a, b = _PERM[axe][:2]
+    polys = [q for q in (Polygon(P[f][:, [a, b]]) for f in F[sel]) if q.is_valid and q.area > 1e-9]
+    u = unary_union(polys)
+    if u.geom_type != 'Polygon':
+        u = max(u.geoms, key=lambda g: g.area)
+    return Polygon(u.exterior).simplify(simplifier)
+
+
+def faces_dans_forme(P, F, forme, axe, marge=0.05):
+    """Masque des triangles dont le centre se projette dans la forme (polygone shapely élargi de marge), dans le plan de percer_forme : les
+    parois d'une rainure, que percer_forme ne coupe pas (elles ne regardent pas l'axe), s'y retirent avec les faces du dessus."""
+    from shapely.geometry import Point
+    from shapely.prepared import prep
+    P = np.asarray(P, float); F = np.asarray(F, np.int64).reshape(-1, 3)
+    a, b = _PERM[axe][:2]
+    c = P[F].mean(1)
+    pf = prep(forme.buffer(marge))
+    return np.array([pf.contains(Point(q[a], q[b])) for q in c], bool)
+
+
+def extruder_axe(poly, axe, a0, a1, lisse=25.0):
+    """Prisme droit fermé (extruder) le long de l'axe (0 = x, 1 = y, 2 = z) de a0 à a1, sur un polygone dans le plan de percer_forme.
+    Rend (P, N, F), étanche, normales vers l'extérieur."""
+    P, N, F = extruder(poly, a0, a1, lisse)
+    inv = np.argsort(_PERM[axe])
+    return P[:, inv], N[:, inv], F
+
+
 def garder(P, N, F, cote):
     """Faces d'un maillage dont cote(centre du triangle) est vrai, et leurs seuls sommets, renumérotés. Rend (P, N, F)."""
     F = np.asarray(F, np.int64).reshape(-1, 3)
@@ -344,8 +379,9 @@ def garder(P, N, F, cote):
 
 def fermer(P, N, F, axe, valeur, sens):
     """Ferme par un plan le bord d'un maillage ouvert que couper a laissé sur le plan axe = valeur : les arêtes libres qui y sont posées
-    forment un contour, comblé par un couvercle (earcut) dont la normale regarde le sens (+1 ou −1) de l'axe. Le maillage rendu est
-    étanche si ce bord était le seul. Rend (P, N, F)."""
+    forment des contours, comblés par un couvercle (earcut) dont la normale regarde le sens (+1 ou −1) de l'axe. Les contours peuvent être
+    emboîtés (un trou dans la section) ou disjoints (plusieurs îles : le pied d'un connecteur et ceux de ses raccords) : chacun est triangulé
+    selon son emboîtement. Le maillage rendu est étanche si ce bord était le seul. Rend (P, N, F)."""
     import mapbox_earcut as earcut
     P = np.asarray(P, float); N = np.asarray(N, float); F = np.asarray(F, np.int64).reshape(-1, 3)
     W = souder(P)
@@ -367,12 +403,27 @@ def fermer(P, N, F, axe, valeur, sens):
         while v not in vus:
             vus.add(v); r.append(v); v = suite[v]
         anneaux.append(r)
+    anneaux = [r for r in anneaux if len(r) >= 3]                 # deux sommets qui se renvoient l'un à l'autre : pas de contour
     u, w = [(1, 2), (2, 0), (0, 1)][axe]                           # plan d'affichage, orientation circulaire : u × w regarde +axe
-    pts = np.concatenate([Pw[r][:, [u, w]] for r in anneaux])
-    ends = np.cumsum([len(r) for r in anneaux]).astype(np.uint32)
-    T = np.asarray(earcut.triangulate_float64(pts, ends), np.int64).reshape(-1, 3)
-    cr = np.cross(np.c_[pts[T[:, 1]] - pts[T[:, 0]], np.zeros(len(T))], np.c_[pts[T[:, 2]] - pts[T[:, 0]], np.zeros(len(T))])[:, 2]
-    T[(cr < 0) == (sens > 0)] = T[(cr < 0) == (sens > 0)][:, ::-1]      # anti-horaires dans (u, w) = normale vers +axe
+    from shapely.geometry import Polygon
+    plans = [Pw[r][:, [u, w]] for r in anneaux]
+    polys = [Polygon(q).buffer(0) for q in plans]
+    pts_in = [q.representative_point() for q in polys]
+    # emboîtement des contours : de profondeur paire, un contour est un bord extérieur (une île de la section, un pied) ; de profondeur impaire, un trou
+    dans = [[j for j in range(len(polys)) if j != i and polys[j].area > polys[i].area and polys[j].contains(pts_in[i])] for i in range(len(polys))]
+    prof = [len(d) for d in dans]
+    pts, tri = [], []
+    for i in range(len(polys)):
+        if prof[i] % 2:
+            continue
+        trous = [j for j in range(len(polys)) if prof[j] == prof[i] + 1 and i in dans[j]]
+        xy = np.concatenate([plans[i]] + [plans[j] for j in trous])
+        ends = np.cumsum([len(plans[i])] + [len(plans[j]) for j in trous]).astype(np.uint32)
+        T = np.asarray(earcut.triangulate_float64(xy, ends), np.int64).reshape(-1, 3)
+        cr = np.cross(np.c_[xy[T[:, 1]] - xy[T[:, 0]], np.zeros(len(T))], np.c_[xy[T[:, 2]] - xy[T[:, 0]], np.zeros(len(T))])[:, 2]
+        T[(cr < 0) == (sens > 0)] = T[(cr < 0) == (sens > 0)][:, ::-1]      # anti-horaires dans (u, w) = normale vers +axe
+        tri.append(T + sum(len(q) for q in pts)); pts.append(xy)
+    pts, T = np.concatenate(pts), np.concatenate(tri)
     X = np.zeros((len(pts), 3)); X[:, u] = pts[:, 0]; X[:, w] = pts[:, 1]; X[:, axe] = valeur
     nn = np.zeros((len(pts), 3)); nn[:, axe] = sens
     return np.r_[P, X], np.r_[N, nn], np.r_[F, T + len(P)]

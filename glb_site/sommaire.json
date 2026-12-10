@@ -23,7 +23,10 @@
     "r6/seg3",
     "r6/seg4",
     "r6/seg5",
-    "r6/seg6"
+    "r6/seg6",
+    "r6/embase",
+    "r6/couv_piles",
+    "r6/panneau_conn"
    ]
   },
   {
