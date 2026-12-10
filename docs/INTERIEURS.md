@@ -415,6 +415,50 @@ colonne à droite du presse-étoupe de la fig. 5.2 (b), décalée vers le haut p
   - les quatre vis M8 de la semelle (φ 9, 150 × 140) : la CAO ne dessine que leurs têtes ;
   - le moteur de J1 n'a pas de bride de fixation ; le boîtier à piles traverse la plaque pleine (pas d'ouverture dans la plaque).
 
+### LR Mate 200iD : butées, bouchons, repères, panneau arrière, piles (étape 7, 2026-12-10)
+
+Même démarche que pour le SR-3iA, mais **en pièces codées seulement** (`pieces6R`, `faisceau6R` dans `src/app/09_scene.js` ; fiches `lr_*` dans
+`src/inspecteur/fiches.js`) : les carters creux du LR Mate ne sont pas refaits. Source : [FANUC-LR] (FANUC B-83494EN/06) ; positions relevées sur les
+figures du manuel (± 1 mm), vérifiées par sondes de surface sur la CAO, puis ramenées au modèle étiré. Tout est dans l'inspecteur et dans l'écorché ;
+ce qui sort d'un carter est « posé » (`userData.coupe = 'pose'`), donc coupé avec lui, et part dans la vue éclatée (`userData.ex`).
+
+- **Corrections de ce que le code posait** :
+  - la butée de J1 (`butee`, boîte de 16 × 12 × 10 à r = 82, −47°) n'était pas dans le manuel : fig. 3.3 (a), coupe A-A, la goupille est à **r ≈ 72, côté −y,
+    x ≈ 0**. Elle est remplacée par la goupille et son ergot (ci-dessous) ;
+  - le panneau arrière (`panneau_r6`, deux connecteurs à y = ±24) : la plaque et son cadre sont déjà dans la CAO (x −103 à −100, y ±60, z 13 à 151). Le
+    manuel et la CAO donnent **un connecteur multibroches** (y −27, x jusqu'à −144, fig. 8.1 (a)) et **deux raccords d'air Rc1/4** (y +27, z 56 et 86) :
+    c'est ce que les câbles (connecteur) et les tuyaux d'air (raccords) de l'écorché rejoignent maintenant (`faisceau6R` ; rayon de l'hélice 66 → 56 pour ne
+    pas croiser la goupille et l'ergot) ;
+  - le boîtier à piles (`boite_piles`) était à l'arrière, au milieu du socle : le manuel (fig. 7.3.1 (a)) le met **derrière le couvercle du flanc +y**. Il y est
+    (y 32 à 92) : bac de 74 × 94, quatre piles C φ 26,2 en carré, languette de sortie, joint, couvercle intérieur, puis le couvercle du socle de la CAO.
+    Il longe le moteur de J1 (□ 60) sans le traverser (contrôlé sur les captures en coupe).
+- **Butée de l'axe 1** (fig. 3.3 (a), § 7.2.4) : goupille élastique A6-PS-8X20S (φ 8 × 20, lus dans la référence ; elle sort du socle et passe dans le jour de 1 mm entre
+  le socle et la tourelle), et un **ergot** sous la tourelle, côté +y, au même rayon. DÉDUIT : l'ergot (16 × 12 × 12 mm) ; avec la goupille, il laisse 180 − 3,2 − 6,3 =
+  170,5° de chaque côté, soit la course ±170° du robot (et de l'atelier). Contrairement au SR-3iA, aucune place n'est prise sur la plage de l'atelier.
+- **Panneau de raccordement** (fig. 8.1 (a)) : 5 vis M4 × 12, 2,0 N·m, aux coins du cadre et en bas au milieu (mesuré). Pas de plaque codée : elle est dans la CAO.
+- **Couvercle des piles** (fig. 7.3.1 (a)) : 4 vis M4 × 20 ; joint A290-7142-X249 (« gasket », à remplacer à chaque ouverture) ; couvercle intérieur (« lid of
+  battery box », deux vis fraisées M4 × 12, DÉDUIT : 70 × 90 mm) ; piles C A98L-0031-0027 ; languette. Le bac, les piles et la languette sortent par le côté +y dans la vue
+  éclatée (`ecorcheSeul`, jamais coupés).
+- **Plaque ronde de l'axe 2** (fig. 7.3.2) : φ 91,5, quatre vis aux coins d'un carré de 55 mm, bouchon à 27 mm au-dessus de l'axe (mesuré), sur le flanc +y de l'oreille de
+  la tourelle ; la CAO n'a que le plat circulaire (r 46, y = 117,5). DÉDUIT : 3 mm d'épaisseur, peinte en jaune comme les carters (en aluminium nu, elle virait au cuivre sous
+  les reflets de la halle : matière `M.jaune`), vis M4 (taille non imprimée).
+- **Bouchons de graissage** (« seal bolt », fig. 7.3.2) : J1 **A97L-0318-0410#081010S** (M8 × 10), J2 à J6 **A97L-0318-0410#040606EN** (M4 × 6), têtes de la norme
+  (M4 : φ 7 × 4 ; M8 : φ 13 × 8), joint sous la tête. Places mesurées : J1 (le trou de la CAO, sur le dessus de la caisse arrière du socle, côté +y), J2 (la plaque
+  ronde). **DÉDUIT, à ± 15 mm** (les figures sont obliques) : J3 (sur la vis de la CAO la plus proche de la flèche, haut et arrière du couvercle ovale du bras 1), J4 (dessus du
+  carter J3 près du jour), J5 (creux de φ 12 du dessus du poignet), J6 (nez, côté +y).
+- **Butée de l'axe 3** (fig. 3.3 (a)) : butée A290-7142-X427 sur goupille A6-PS-8X20S, collée (CEMEDINE SUPER X, A98L-0004-0717#C), remplaçable par l'utilisateur. Le manuel
+  ne la cote pas : forme et place relevées sur le creux en goutte du carter J3 (face +y). **Pas de contre-butée** sur le bras 1 : le manuel ne la montre pas.
+- **Couvercle du carter J3** (fig. 8.1 (b)) : 4 vis M4 × 10, 2,0 N·m, sur les quatre lamages de la CAO (plan arrière incliné de 10°) ; joint torique A290-7142-X409 non modélisé.
+- **Repères de calage** (§ 8.3, fig. 8.3) : un trait de 0,8 mm par moitié et par axe, J1 à J6 (J6 : le goujon de la bride). Places relevées sur la figure, ramenées sur la CAO
+  (l'atelier étire les liens) : DÉDUITES à quelques millimètres.
+- **Écorché en coupe** : dans l'écorché de l'atelier (pas dans l'inspecteur), le joint, le couvercle intérieur du boîtier de piles et ses vis sont omis : fermés, ils cachaient les piles derrière le plan de coupe. Les têtes de vis posées ont leur six pans en `M.dark` (matière du robot, donc coupée avec le carter) ; avec la matière `hole` de `pxVis` les six pans
+  restaient en l'air.
+- **Pas fait** :
+  - le socle, la tourelle et le panneau creux (la CAO les dessine pleins) : il aurait fallu les refaire avec la chaîne CAO ;
+  - la contre-butée du J3, le joint torique du couvercle J3, les vis M8 de la semelle ;
+  - la course de J3 de l'atelier (−230° à +80°, soit 310°) est plus large que celle du robot (−70° / +205°, soit 275°, fig. 3.3) : la butée du J3 n'est pas atteinte aux mêmes angles ;
+  - `panneau_r6` n'est plus posé (la fiche reste dans `extras.js`) ; `butee` sert encore aux autres robots.
+
 ## 7. Écorché en coupe (2026-12-10)
 
 L'écorché des trois robots FANUC (SR-3iA, sa réduction à 0,75 du Plan 3R, LR Mate 200iD) ne passe plus les carters en verre : il les coupe

@@ -916,8 +916,9 @@ function buildScara(M, K) {
     j1.rotation.z = q[0] * DEG; j2.rotation.z = q[1] * DEG; j3.position.z = R.Z0 - (H + J2Z) - q[2]; j4.rotation.z = q[3] * DEG;
   } };
 }
-// Écorché du 6 axes (atelier, 2026-12-08) : ce que le manuel du LR Mate 200iD (B-83494EN) place dans le robot en plus des actionneurs. Socle : panneau de
-// raccordement, boîte à 4 piles C des codeurs, butée de l'axe 1. Du socle à l'avant-bras : faisceau (puissance en noir, codeurs en gris) et deux tuyaux d'air,
+// Écorché du 6 axes (atelier, 2026-12-08) : ce que le manuel du LR Mate 200iD (B-83494EN) place dans le robot en plus des actionneurs. Socle : l'arrière du
+// panneau de raccordement, boîte à 4 piles C des codeurs derrière le couvercle de la face +y, butée de l'axe 1 (étape 7, 2026-12-10). Du socle à l'avant-bras :
+// faisceau (puissance en noir, codeurs en gris) et deux tuyaux d'air,
 // un tronçon par segment avec sa boucle de mou à chaque axe. Avant-bras : moteur de l'axe 6 à côté de celui de l'axe 5, courroie crantée, arbre et renvoi
 // conique jusqu'à la bride (schéma type : FANUC ne publie pas le plan du poignet). L'atelier (ecorche6R) et l'inspecteur (inspExtras6R) partagent ces
 // tracés ; ils ne diffèrent que par les matières m et le groupe d'accueil G(axe, segment).
@@ -925,20 +926,47 @@ function buildScara(M, K) {
 // soit l'angle. L'axe 1 est occupé par son actionneur : une gaine souple monte en hélice autour de lui, du socle à l'épaule, et s'enroule quand l'axe tourne.
 // Rend helice(q1, levee) (levee : hauteur dont la tourelle est soulevée, vue éclatée) et les trois liens [accueil, segment suivant, point côté accueil, point
 // côté suivant], confondus robot assemblé.
-function faisceau6R(M, P, m, G) {
+function faisceau6R(M, P, m, G, ouvert) {
   const C = (axis, r, h, mat, x, y, z, f = 1) => at(cyl(axis, r, h, mat, { f }), x, y, z);
   const R0 = G(0, P.root);
-  R0.add(fi(box(5, 96, 74, m.panneau, -147.5, 0, 88), 'panneau_r6'));
-  [-24, 24].forEach(y => { addFi(R0, 'connecteur_robot', C('x', 13, 20, m.panneau, -160, y, 100, 2), C('x', 14.5, 3, M.metal, -151.5, y, 100, 0.6)); addFi(R0, 'raccord_air', C('x', 5, 13, m.laiton, -156.5, y, 64, 0.8), C('x', 7.5, 5, m.laiton, -152.5, y, 64, 0.4)); });
-  addFi(R0, 'boite_piles', box(56, 116, 4, m.boite, -85, 0, 106), box(56, 4, 30, m.boite, -85, -58, 121), box(56, 4, 30, m.boite, -85, 58, 121), box(4, 116, 30, m.boite, -113, 0, 121));
-  [-40.5, -13.5, 13.5, 40.5].forEach(y => addFi(R0, 'pile_c', C('x', 12.8, 48, m.pile, -85, y, 122, 1.5), C('x', 4, 2, M.metal, -60, y, 122, 0.5)));
-  R0.add(fi(box(16, 12, 10, M.metal, 56, -60, 174), 'butee'));
+  // Panneau de raccordement du socle ([FANUC-LR] fig. 5.1 (c), 8.1 (a)) : la plaque (x −103), le connecteur multibroche (y −27) et les deux raccords d'air
+  // Rc1/4 (y +26,6, z 56 et 86) sont dans la CAO. Ici, ce qui est derrière la plaque : le corps du connecteur et la tige des raccords, avec leurs écrous. DÉDUIT :
+  // le manuel ne montre que la face extérieure et le profil de la plaque (fig. 8.1 (a)), pas ce qui est derrière ; profondeur de 14 mm et rayons à vue.
+  R0.add(fi(box(14, 46, 92, m.panneau, -93, -27, 80), 'connecteur_robot'));
+  [56, 86].forEach(z => addFi(R0, 'raccord_air', C('x', 5, 16, m.laiton, -101, 26.6, z, 0.8), C('x', 7.8, 4, m.laiton, -99, 26.6, z, 0.4)));
+  // Boîtier de piles, derrière le couvercle de la face +y du socle ([FANUC-LR] § 7.3.1, fig. 7.3.1 (a), p. 64). La CAO a le couvercle (face à y = 92, 90 × 118,
+  // centre z 78,8). Derrière, dans l'ordre : joint A290-7142-X249 (91 × 117), couvercle du boîtier (2 vis à tête fraisée M4 × 12), quatre piles C A98L-0031-0027
+  // (2 × 2, debout : les axes sont selon y comme sur la figure ; deux bornes + de chaque côté, déduit des sens de la figure) et la languette qui les sort.
+  // DÉDUIT : épaisseurs (joint 1, couvercle 4, parois du bac 2), piles IEC LR14 (φ 26,2 × 50, norme), place de la languette (dans le creux entre les quatre piles).
+  const zb = 78.8, yp = 58, grp = (k, ex) => { const g = fi(new THREE.Group(), k); if (ex) g.userData.ex = ex; R0.add(g); return g; };
+  const bac = grp('boite_piles');
+  bac.add(box(74, 2, 94, m.boite, 0, 32, zb), box(2, 51, 94, m.boite, -36, 57.5, zb), box(2, 51, 94, m.boite, 36, 57.5, zb), box(70, 51, 2, m.boite, 0, 57.5, zb - 46), box(70, 51, 2, m.boite, 0, 57.5, zb + 46));
+  const pil = grp('pile_c', [[0, 1, 0], 35, 0]);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([i, j], n) => {
+    const x = 13.1 * i, z = zb + 13.1 * j, s = n === 0 || n === 3 ? 1 : -1;                  // s : sens de la borne + (vers le couvercle ou vers le fond)
+    pil.add(C('y', 13.1, 48.5, m.pile, x, s > 0 ? 33 : 34.5, z, 1.5), C('y', 2.7, 1.5, M.metal, x, s > 0 ? 81.5 : 33, z, 0.4));
+  });
+  grp('lr_languette_piles', [[0, 1, 0], 35, 0]).add(box(6, 52, 0.6, m.panneau, 0, 59, zb), box(6, 0.8, 18, m.panneau, 0, 87.4, zb + 6));
+  // ouvert (écorché de l'atelier) : le joint, le couvercle intérieur et ses vis sont omis, pour qu'on voie les piles sans casser le plan de coupe ; l'inspecteur les garde
+  if (!ouvert) {
+    const jp = grp('lr_joint_piles', [[0, 1, 0], 105, 0]);
+    jp.add(box(10.5, 1, 117, M.rubber, -40.25, 87.5, zb), box(10.5, 1, 117, M.rubber, 40.25, 87.5, zb), box(70, 1, 13.5, M.rubber, 0, 87.5, zb - 51.75), box(70, 1, 13.5, M.rubber, 0, 87.5, zb + 51.75));
+    grp('lr_couvercle_int_piles', [[0, 1, 0], 70, 0]).add(box(70, 4, 90, m.boite, 0, 85, zb));
+    const vf = grp('lr_vis_couvercle_int', [[0, 1, 0], 100, 0]);
+    [-1, 1].forEach(j => vf.add(C('y', 4.2, 2.3, M.metal, 0, 84.7, zb + 38 * j, 0.3)));
+  }
+  // Butée de l'axe 1 ([FANUC-LR] fig. 3.3 (a), coupe A-A ; § 7.2.4) : goupille élastique A6-PS-8X20S sur le dessus du socle, à r ≈ 72, côté −y, x ≈ 0 (mesuré
+  // sur la figure). DÉDUIT : φ 8 × 20 lu dans la référence, enfoncée de 5 mm ; l'ergot sous la tourelle, du côté +y (seule place qui arrête à ±170°) : 16 mm de
+  // large, soit ±6,4° à r = 72 ; avec la goupille (±3,2°), il l'atteint à 170,4° : l'atelier (±170°) n'y touche pas. Il passe dans le jour de 1 mm entre le
+  // socle (z ≤ 169) et la tourelle (z ≥ 170).
+  R0.add(fi(C('z', 4, 20, M.metal, 0, -72, 165, 0.6), 'lr_goupille_j1'));
   // Un tronçon par segment (points [x, y, z, resserrement])
   const LIG = [[-6, 0, 5, m.noir, 'faisceau'], [6, 0, 3.8, m.gris, 'faisceau'], [-3, 8, 2.6, m.air, 'tuyau_air'], [4, 8, 2.6, m.air, 'tuyau_air']];
   const run = (g, pts, lead) => LIG.forEach(([dy, dz, r, mat, k], i) => { const q = pts.map(([x, y, z, s = 1]) => [x, y + dy * s, z + dz * s]); if (lead) q.unshift(lead[i]); g.add(fi(tube(q, r, mat, 40), k)); });
   const serre = (g, p) => g.add(fi(at(new THREE.Mesh(geo('r6-serre', () => new THREE.SphereGeometry(11.5, 20, 14)), m.boite), ...p), 'faisceau'));
-  const H = { rho: 66, f0: 229 * DEG, z0: 150, z1: 198, r: 8.5, n: 28, m: 10 }, hA = [H.rho * Math.cos(H.f0), H.rho * Math.sin(H.f0)], S1 = G(0, P.j1), S2 = G(1, P.j2), S3 = G(2, P.j3), J4 = G(4, P.j4);
-  run(R0, [[-128, 0, 98], [-95, -30, 80], [-50, -60, 108], [hA[0], hA[1], H.z0, 0.4]], [[-150, -24, 100], [-150, 24, 100], [-150, -24, 64], [-150, 24, 64]]);
+  const H = { rho: 56, f0: 229 * DEG, z0: 150, z1: 198, r: 8.5, n: 28, m: 10 }, hA = [H.rho * Math.cos(H.f0), H.rho * Math.sin(H.f0)], S1 = G(0, P.j1), S2 = G(1, P.j2), S3 = G(2, P.j3), J4 = G(4, P.j4);
+  run(R0, [[-74, -27, 84], [-60, -42, 96], [-50, -60, 108], [hA[0], hA[1], H.z0, 0.4]], [[-86, -33, 80], [-86, -21, 80], [-90, 26.6, 56], [-90, 26.6, 86]]);      // du dos du connecteur (câbles) et des raccords (tuyaux)
+  S1.add(fi(box(16, 12, 12, M.metal, 0, 72, 164), 'lr_ergot_j1'));
   run(S1, [[hA[0], hA[1], H.z1, 0.4], [-58, -14, 246], [-46, 34, 292], [-22, 56, 318], [0, 56, P.D1, 0.4]]);
   run(S2, [[0, 56, 0, 0.4], [-22, 62, 26], [-30, 68, 100], [-32, 84, 170], [-24, 84, 240], [0, 54, P.A2, 0.4]]);      // en haut, dans le flasque +y du bras
   run(S3, [[0, 54, 0, 0.4], [12, 42, 30], [50, 28, 40], [76, 10, 18], [91, 0, 0, 0.4]]);
@@ -1025,10 +1053,91 @@ function brancher6R(K, m, P, G) {
 // Écorché du 6 axes de l'atelier : tout est dans des groupes ecorcheSeul, en matières opaques, pour rester lisible derrière les carters en verre. Rend la gaine en hélice.
 function ecorche6R(K, M, P) {
   const m = { panneau: M.gaine, boite: M.gaineG, noir: M.gaine, gris: M.gaineG, air: M.tuyau, laiton: M.laiton, pile: M.pile };
-  const F = faisceau6R(M, P, m, (i, p) => ecorcheSeul(K, i, p));
+  const F = faisceau6R(M, P, m, (i, p) => ecorcheSeul(K, i, p), true);
   poignet6R(K, M, P.b, F.J4, ecorcheSeul(K, 5, P.j5), M.gaine);
   brancher6R(K, m, P, (i, p) => ecorcheSeul(K, i, p));
   return F.helice;
+}
+// Petites pièces du LR Mate 200iD sur ses carters (étape 7, 2026-12-10), dans l'atelier et l'inspecteur : visserie des couvercles, bouchons de graissage, plaque
+// ronde du J2, butée du J3, repères de calage. D'après [FANUC-LR] (B-83494EN/06) ; ce que le manuel ne donne pas est DÉDUIT (docs/INTERIEURS.md). Les places sont
+// données dans le repère de chaque segment, relevées sur la CAO (sondes de surface) ; les têtes de vis ISO 4762 (M4 : φ 7 × 4 ; M8 : φ 13 × 8) viennent de la norme.
+// Chaque groupe est « posé » : l'écorché en coupe (09_coupe.js) le coupe avec le carter qui le porte. userData.ex : la vue éclatée de l'inspecteur le sort.
+function pieces6R(K, M, P) {
+  const { root, j1, j2, j3, j4, j5, j6, D1 } = P;
+  const grp = (parent, k, ex) => { const g = fi(new THREE.Group(), k); g.userData.coupe = 'pose'; if (ex) g.userData.ex = ex; parent.add(g); return g; };
+  // Vis à six pans creux : tête de rayon r et de hauteur h posée en p, sortant le long de d. Comme pxVis, mais le six pans est en M.dark, matière du robot : l'écorché
+  // en coupe (09_coupe.js) ne coupe que ces matières, et laisserait flotter la matière « hole » de pxVis
+  const vis = (g, p, d, r = 3.5, h = 4) => {
+    const hh = r * 1.1, v = new THREE.Group();
+    v.add(pxRev([[r, 0], [r, hh, r * 0.18]], M.metal, { f: 0.05, seg: 16 }), at(new THREE.Mesh(geo(`lrhex|${r}`, () => new THREE.CircleGeometry(r * 0.56, 6)), M.dark), 0, 0, hh + 0.02));
+    v.scale.z = h / hh; g.add(at(pxDir(v, d), p[0], p[1], p[2]));
+  };
+  // Bouchon de graissage (« seal bolt » : vis à joint d'étanchéité sous la tête) : M4 × 6 (tête φ 7 × 4, joint φ 8,8 × 0,8) ou M8 × 10 (tête φ 13 × 8, joint
+  // φ 15,6 × 1,2 : proportions de la fig. M4). Il sort de 25 mm dans l'axe de son trou dans la vue éclatée.
+  const bouchon = (parent, k, p, d, M8) => {
+    const r = M8 ? 6.5 : 3.5, h = M8 ? 8 : 4, e = M8 ? 1.2 : 0.8, g = grp(parent, k, [d, 25, 0]), n = V3(...d).normalize();
+    vis(g, [p[0] + e * n.x, p[1] + e * n.y, p[2] + e * n.z], d, r, h);
+    g.add(at(pxDir(pxRev([[r * 0.6, 0], [r * 1.26, 0], [r * 1.26, e], [r * 0.6, e]], M.rubber, { f: 0.1, seg: 24 }), d), ...p));
+  };
+  // Repère de calage (« scribe mark », fig. 8.3) : trait gravé de 0,8 mm de large, le long de t, sur la surface de normale n, centré en p
+  const rep = (parent, p, t, n, L) => {
+    const N = V3(...n).normalize(), T = V3(...t); T.addScaledVector(N, -T.dot(N)).normalize();
+    const m = box(0.8, 0.4, L, M.dark); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3().crossVectors(N, T), N, T));
+    m.position.set(...p).addScaledVector(N, 0.1); m.userData.coupe = 'pose'; parent.add(fi(m, 'lr_repere_calage'));
+  };
+  // ----- Socle -----
+  // Panneau de raccordement de l'axe 1 ([FANUC-LR] fig. 8.1 (a)) : 5 vis M4 × 12, 2,0 N·m. Positions mesurées sur la figure (± 1 mm) : quatre aux coins de la
+  // plaque (dans son cadre en retrait, x −99 sur la CAO), une au milieu du bas. La plaque et son cadre sont dans la CAO.
+  const vp = grp(root, 'lr_vis_panneau_j1', [[-1, 0, 0], 70, 0]);
+  [[-99, -56.5, 16], [-99, 56.5, 16], [-99, -56.5, 144], [-99, 56.5, 144], [-103.2, 3, 16]].forEach(p => vis(vp, p, [-1, 0, 0]));
+  // Couvercle du boîtier de piles ([FANUC-LR] fig. 7.3.1 (a)) : 4 vis M4 × 20, aux coins du couvercle de la CAO (face y = 92 ; places mesurées sur la figure)
+  const vc = grp(root, 'lr_vis_couvercle_piles', [[0, 1, 0], 190, 0]);
+  [-37.7, 37.7].forEach(x => [27.1, 130.5].forEach(z => vis(vc, [x, 92, z], [0, 1, 0])));
+  // Bouchon du réducteur J1 (M8 × 10, A97L-0318-0410#081010S, fig. 7.3.2) : le trou est dans la CAO, sur le dessus de la caisse arrière du socle, côté +y
+  bouchon(root, 'lr_bouchon_graisse_j1', [-93, 46, 152], [0, 0, 1], true);
+  // Repère de l'axe 1 : trait vertical de 12,5 mm à cheval sur le jour socle / tourelle, face +y, x = 0 (fig. 8.3 : « Scribe mark J1 »)
+  rep(root, [0, 86.3, 165.5], [0, 0, 1], [0, 1, 0], 5);
+  // ----- Tourelle (seg1) -----
+  rep(j1, [0, 88.7, 174], [0, 0.66, 0.75], [0, 0.75, -0.66], 6);                      // moitié du repère J1 sur le flanc évasé de la tourelle
+  // Plaque ronde du J2 (fig. 7.3.2 : φ 91,5, 4 vis, bouchon à 27 mm au-dessus de l'axe ; mesuré). La CAO laisse un plat circulaire de r 46 à y = 117,5. DÉDUIT :
+  // 3 mm d'épaisseur, peinte en jaune comme les carters (un disque d'aluminium nu virait au cuivre sous les reflets de la halle), vis M4 (taille non imprimée ;
+  // le bouchon est M4 × 6).
+  const pj = grp(j1, 'lr_plaque_j2', [[0, 1, 0], 70, 0]);
+  pj.add(at(cyl('y', 45.75, 3, M.jaune, { f: 0.6 }), 0, 117.5, D1));
+  bouchon(pj, 'lr_bouchon_graisse', [0, 120.5, D1 + 27], [0, 1, 0]);
+  const vj = grp(j1, 'lr_vis_plaque_j2', [[0, 1, 0], 120, 0]);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([i, j]) => vis(vj, [27.5 * i, 120.5, D1 + 27.5 * j], [0, 1, 0]));
+  // Repère de l'axe 2 : trait horizontal de 13 mm selon y, à la hauteur de l'axe, de part et d'autre du jour oreille / bras (moitié fixe sur l'oreille, moitié mobile
+  // sur le bras 1, qui est en retrait de 23 mm dans la CAO)
+  rep(j1, [64.05, 81.6, D1 + 0.8], [0, 1, 0], [1, 0, 0], 5.2);
+  // ----- Bras 1 (seg2) -----
+  rep(j2, [40.9, 74.8, 0.8], [0, 1, 0], [1, 0, 0], 5.2);
+  // Bouchon du réducteur J3 : sur la vis de la CAO la plus proche de la flèche de la fig. 7.3.2 (haut et arrière du couvercle ovale du bras 1, x −44,6 et z 307,7
+  // du bras 1) ; il la couvre. Place DÉDUITE (la figure est oblique : ± 15 mm).
+  bouchon(j2, 'lr_bouchon_graisse', [-44.6, 96.5, 307.7], [0, 1, 0]);
+  rep(j2, [23.5, 94.8, 344], [0.47, 0, 0.88], [0.33, 0.69, 0.64], 6);                    // moitié fixe du repère J3, sur le rebord de l'oreille (r 50, à 62° au-dessus de l'axe)
+  // ----- Carter J3 (seg3) -----
+  // Butée de l'axe 3 (fig. 3.3 (a)) : goupille élastique A6-PS-8X20S (φ 8 × 20, lue dans la référence) et butée A290-7142-X427 (non cotée), sur le carter J3, au
+  // creux en goutte de la CAO (x 56, z −8 par rapport à l'axe 3), face +y. Le manuel ne montre pas la contre-butée du bras 1 : non modélisée.
+  const bj = grp(j3, 'lr_butee_j3', [[0, 1, 0], 40, 0]);
+  bj.add(at(cyl('y', 4, 18, M.metal, { f: 0.5 }), 56, 62, -8), at(cyl('y', 6.3, 8, M.dark, { f: 1 }), 56, 71, -8));
+  // Couvercle J3 (fig. 8.1 (b)) : 4 vis M4 × 10, 2,0 N·m, sur les quatre lamages de la CAO (plan arrière incliné de 10°)
+  const dj = [-0.98, 0, 0.17], vj3 = grp(j3, 'lr_vis_couvercle_j3', [dj, 80, 0]);
+  [[-54.8, 50, -43.5], [-54.8, -50, -43.5], [-33.3, 54, 78], [-33.3, -54, 78]].forEach(p => vis(vj3, p, dj));
+  // Bouchon du réducteur J4 : dessus du carter J3, côté +y, près du jour de l'avant-bras (fig. 7.3.2). Place DÉDUITE (± 15 mm)
+  bouchon(j3, 'lr_bouchon_graisse', [80, 30, 51], [0.13, 0, 0.99]);
+  rep(j3, [18.8, 67.2, 35.3], [0.47, 0, 0.88], [0, 1, 0], 8);                           // moitié mobile du repère J3, sur le flanc du carter
+  rep(j3, [84.7, 0, 50.5], [1, 0, -0.16], [0.16, 0, 1], 5);                              // repère J4, dessus : moitié du carter J3 (le jour est à x 88 à 91)
+  // ----- Avant-bras (seg4) -----
+  rep(j4, [-40, 0, 50.2], [1, 0, 0], [0, 0, 1], 5);                                      // repère J4, moitié de l'avant-bras
+  rep(j4, [193.2, 49.95, 0], [1, 0, 0], [0, 1, 0], 3.6);                                 // repère J5, moitié de l'avant-bras (languette en D de la CAO, au bout)
+  // ----- Poignet (seg5, seg6) -----
+  // Bouchons J5 et J6 : places DÉDUITES (± 15 mm). J5 dans le creux de φ 12 du dessus du poignet (CAO), J6 sur le nez, côté +y
+  bouchon(j5, 'lr_bouchon_graisse', [0, 4, 38.7], [0, 0, 1]);
+  bouchon(j5, 'lr_bouchon_graisse', [37, 9, 33.8], [0, 0.257, 0.966]);
+  rep(j5, [38.8, 35.2, 0], [1, 0, 0], [0, 1, 0], 5);                                     // repère J5, moitié du poignet
+  rep(j5, [40.9, 0, 35], [1, 0, 0], [0, 0, 1], 3.2);                                     // repère J6 (goujon de la bride en haut à J6 = 0), moitié du poignet
+  rep(j6, [45.8, 0, 20.3], [1, 0, 0], [0, 0, 1], 3.4);                                   // repère J6, moitié du nez
 }
 // 6 axes : FANUC LR Mate 200iD, ramené aux cotes de l'atelier par outils/modeles/faire_atelier_glb.py (bras 300, avant-bras 300 ; épaule et coude sans décalage ;
 // bride à 48,5 mm du centre W du poignet, où se fixe la pince de l'atelier). Groupes et repères inchangés : MGD, MGI et leçons ne bougent pas.
@@ -1060,6 +1169,7 @@ function build6R(M, K) {
   ringAt(K, M, 4, j5, 'y', 34, [0, -38, 0]);
   if (K.live) organ(K, M, 'hd8', ecorcheSeul(K, 5, j5), { pos: [42 - ORG.hd8.z[1], 0, 0], dir: [1, 0, 0], i: 5, k: -8 });     // CSF-8, sortie vers la bride K.badge(5, j5, [26, 0, 0], 46, 36); K.wristMark(j5);
   const j6 = new THREE.Group(); j6.userData.seg = 6; j5.add(j6); P(6, j6);
+  if (K.live) pieces6R(K, M, { root, j1, j2, j3, j4, j5, j6, D1 });                       // petites pièces sur les carters (étape 7)
   // Plateau adaptateur sur la bride, puis pince à deux doigts : le point piloté est entre les bouts des doigts
   j6.add(at(cyl('x', 22, 4, K.ring(5, M), { c: 1, f: 1 }), 44, 0, 0), fi(at(cyl('x', 30, 4.5, M.alu, { f: 1.2 }), 48.5, 0, 0), 'plateau_adaptateur'));
   for (let k = 0; k < 4; k++) { const t = k * Math.PI / 2 + Math.PI / 4; j6.add(fi(at(cyl('x', 3, 1.2, M.metal, { f: 0.4 }), 53, 22 * Math.cos(t), 22 * Math.sin(t)), 'vis_fixation')); }
@@ -1739,11 +1849,12 @@ function init3D() {
   Object.assign(M, { stripe: new THREE.MeshStandardMaterial(Object.assign({ map: stripeTex(), roughness: 0.5, metalness: 0 }, po)), warn: new THREE.MeshStandardMaterial(Object.assign({ map: signTex('warn'), roughness: 0.45, metalness: 0, alphaTest: 0.5 }, po)),
     plate: new THREE.MeshStandardMaterial(Object.assign({ map: plateTex(), roughness: 0.32, metalness: 0.55 }, po)), cable: phys('#24272B', 0.62, 0, 0.15) });
   // Intérieur du 6 axes dans l'écorché (ecorche6R) : gaine des câbles, tuyau d'air, pile, laiton. Hors de SOFT (applyLook), donc opaques derrière les carters en verre
-  Object.assign(M, { gaine: phys('#2B2F35', 0.6, 0, 0.15), gaineG: phys('#6A727C', 0.55, 0, 0.1), tuyau: phys('#2E6FD6', 0.32, 0, 0.6), pile: phys('#24324D', 0.42, 0.1, 0.5), laiton: phys('#C9A452', 0.32, 1, 0) });
+  Object.assign(M, { gaine: phys('#2B2F35', 0.6, 0, 0.15), gaineG: phys('#6A727C', 0.55, 0, 0.1), tuyau: phys('#2E6FD6', 0.32, 0, 0.6), pile: phys('#24324D', 0.42, 0.1, 0.5), laiton: phys('#C9A452', 0.32, 1, 0),
+    jaune: phys('#F2B400', 0.4, 0, 0.45) });                      // jaune FANUC des pièces codées posées sur les carters (plaque ronde de l'axe 2 du LR Mate)
   // Doubles atténués (projecteur des leçons) : mêmes clés que M
   const MD = Object.fromEntries(Object.keys(M).map(k => [k, M[k].clone()])); Object.keys(M).forEach(k => { MD[k].userData.o0 = M[k].userData.o0; });
   // Micro-défauts des carters et des pièces usinées dessinés en code (2R, Delta, rehausse du SCARA, équerre du 3R)
-  [['shell', 'peinture'], ['dark', 'peinture'], ['accent', 'fonte'], ['alu', 'brosse']].forEach(([k, t]) => { grainer(M[k], t); grainer(MD[k], t); });
+  [['shell', 'peinture'], ['dark', 'peinture'], ['jaune', 'peinture'], ['accent', 'fonte'], ['alu', 'brosse']].forEach(([k, t]) => { grainer(M[k], t); grainer(MD[k], t); });
   T.inner = { motor: new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.2 }), gear: new THREE.MeshStandardMaterial({ color: col('#E6EAEF'), roughness: 0.35, metalness: 0.75 }) };
   T.rangeMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
   T.stopMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.75, toneMapped: false });
