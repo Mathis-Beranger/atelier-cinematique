@@ -454,6 +454,22 @@
   "infos": "articulation_cobot.json"
  },
  {
+  "fichier": "interieurs/proceduraux/boitier_piles_4c_fanuc_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "boitier_piles_4c_fanuc_entier",
+  "mo": 0.43,
+  "triangles": 17102,
+  "dims_m": [
+   0.1,
+   0.072,
+   0.085
+  ],
+  "noeuds": 10,
+  "source": "modélisé ici dans Blender d'après la documentation FANUC, A98L-0031-0027 (4 × LR14) ; boîtier B-84024EN fig. 7.3.1 (a) : fiche outils/modeles/specs/boitier_piles_4c_fanuc.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "boitier_piles_4c_fanuc.json"
+ },
+ {
   "fichier": "interieurs/proceduraux/delta_rotules_et_axe4_ecorche.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "delta_rotules_et_axe4_ecorche",
@@ -518,6 +534,38 @@
   "infos": "harmonic_drive.json"
  },
  {
+  "fichier": "interieurs/proceduraux/micromoteur_faulhaber_2232_bx4_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "micromoteur_faulhaber_2232_bx4_entier",
+  "mo": 0.42,
+  "triangles": 15008,
+  "dims_m": [
+   0.022,
+   0.072,
+   0.022
+  ],
+  "noeuds": 31,
+  "source": "modélisé ici dans Blender d'après la documentation FAULHABER, 2232 S 024 BX4 IE3-1024 : fiche outils/modeles/specs/micromoteur_faulhaber_2232_bx4.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "micromoteur_faulhaber_2232_bx4.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux/plaque_moteur_j3_sr3ia_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "plaque_moteur_j3_sr3ia_entier",
+  "mo": 0.15,
+  "triangles": 4996,
+  "dims_m": [
+   0.106,
+   0.025,
+   0.048
+  ],
+  "noeuds": 3,
+  "source": "modélisé ici dans Blender d'après la documentation FANUC, J3 unit (B-84024EN, fig. 3 (b)) : fiche outils/modeles/specs/plaque_moteur_j3_sr3ia.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "plaque_moteur_j3_sr3ia.json"
+ },
+ {
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf11_50_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf11_50_entier",
@@ -564,6 +612,38 @@
   "source": "modélisé ici dans Blender : outils/modeles/blender/reducteur_harmonique.py (cotes du catalogue Harmonic Drive CSF-2UH)",
   "licence": "libre (fait pour toi)",
   "infos": "reducteur_harmonique_csf20.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux/reducteur_harmonique_csf5_30_2xh_f_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "reducteur_harmonique_csf5_30_2xh_f_entier",
+  "mo": 1.61,
+  "triangles": 58922,
+  "dims_m": [
+   0.022,
+   0.021,
+   0.022
+  ],
+  "noeuds": 19,
+  "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive, CSF-5-30-2XH-F : fiche outils/modeles/specs/reducteur_harmonique_csf5_30_2xh_f.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "reducteur_harmonique_csf5_30_2xh_f.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux/reducteur_harmonique_csf8_50_2xh_f_entier.glb",
+  "categorie": "interieurs/proceduraux",
+  "nom": "reducteur_harmonique_csf8_50_2xh_f_entier",
+  "mo": 2.4,
+  "triangles": 90040,
+  "dims_m": [
+   0.032,
+   0.031,
+   0.032
+  ],
+  "noeuds": 19,
+  "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive, CSF-8-50-2XH-F : fiche outils/modeles/specs/reducteur_harmonique_csf8_50_2xh_f.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "reducteur_harmonique_csf8_50_2xh_f.json"
  },
  {
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf8_50_entier.glb",
@@ -788,6 +868,54 @@
   "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive LLC, FHA-8C-50-US200 : fiche outils/modeles/specs/actionneur_harmonic_fha8c.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "actionneur_harmonic_fha8c.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux_site/boitier_piles_4c_fanuc_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "boitier_piles_4c_fanuc_entier",
+  "mo": 1.01,
+  "triangles": 44570,
+  "dims_m": [
+   0.1,
+   0.072,
+   0.085
+  ],
+  "noeuds": 10,
+  "source": "modélisé ici dans Blender d'après la documentation FANUC, A98L-0031-0027 (4 × LR14) ; boîtier B-84024EN fig. 7.3.1 (a) : fiche outils/modeles/specs/boitier_piles_4c_fanuc.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "boitier_piles_4c_fanuc.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux_site/micromoteur_faulhaber_2232_bx4_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "micromoteur_faulhaber_2232_bx4_entier",
+  "mo": 0.9,
+  "triangles": 37288,
+  "dims_m": [
+   0.022,
+   0.072,
+   0.022
+  ],
+  "noeuds": 31,
+  "source": "modélisé ici dans Blender d'après la documentation FAULHABER, 2232 S 024 BX4 IE3-1024 : fiche outils/modeles/specs/micromoteur_faulhaber_2232_bx4.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "micromoteur_faulhaber_2232_bx4.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux_site/plaque_moteur_j3_sr3ia_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "plaque_moteur_j3_sr3ia_entier",
+  "mo": 0.29,
+  "triangles": 9408,
+  "dims_m": [
+   0.106,
+   0.025,
+   0.048
+  ],
+  "noeuds": 3,
+  "source": "modélisé ici dans Blender d'après la documentation FANUC, J3 unit (B-84024EN, fig. 3 (b)) : fiche outils/modeles/specs/plaque_moteur_j3_sr3ia.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "plaque_moteur_j3_sr3ia.json"
  },
  {
   "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf11_50_entier.glb",
