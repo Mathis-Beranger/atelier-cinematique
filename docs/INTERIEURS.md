@@ -781,7 +781,11 @@ construction et la visserie de l'IRB 360, pas ses dimensions.
   recouvre les têtes, hautes de 7,6), de la couleur du moyeu (le premier essai, en noir, faisait une tache). La tige de 40 traverse tout le moyeu (40) et arrive à la bride du réducteur. Tout
   tourne avec le bras. Groupes `delta_vis_bras` (95 vers −t, temps 0) et `delta_cache_vk` (150, temps 0). **Bride et bague d'étanchéité** (p. 178, repères A et C) : posées autour du moyeu, contre le
   réducteur (bague r 32,2 à 35,5, bride r 35,5 à 41, 3,8 d'épaisseur, déduites) ; elles partent avec le réducteur (25 vers −t, temps 1). **Non dessinées** : les deux vis M6 × 20 de la bride (4 N·m,
-  Loctite 243) : entre le moyeu (r 32) et le bord du réducteur (r 38) il reste 6 mm, pour une tête de Ø 10 (collerette de 13,6) ; tailles réelles gardées, donc pas de vis.
+  Loctite 243) : entre le moyeu (r 32) et le bord du réducteur (r 38) il reste 6 mm, pour une tête de Ø 10 (collerette de 13,6) ; tailles réelles gardées, donc pas de vis. **Réexaminé
+  le 2026-12-10** sur la fig. p. 178 (xx0700000601) : elle montre la bride (C) comme un anneau à pans, la bague (A) devant, le joint plat (D) derrière, et une seule vis (B) en éclaté, couchée à la
+  horizontale, vers un trou du bord de la bride ; ni l'angle des deux vis, ni leur cercle ne sont lisibles ou cotés. Les placer ailleurs (une autre position angulaire) ne règle
+  rien : sur toute la couronne les têtes tomberaient dans les mêmes 6 mm, et à r 44 (sur des oreilles inventées) la tige se visserait dans le vide, le carter du RV de l'atelier s'arrêtant à r 38.
+  Rien n'est donc dessiné, plutôt que des vis sur des oreilles inventées.
 - **Fixation du robot** ([ABB-MAN] § 2.4.5, p. 62-65, fig. p. 64 ; vis M12 de 70 N·m) : le robot réel pend à trois vis M12 (cercle de R 370) qui traversent la platine du cadre du client
   (« 20 +5/0 ») sous une rondelle d'étanchéité caoutchouc / métal, et se vissent dans trois bossages de sa base ; la longueur des vis « dépend du cadre » (M12 × 50 à la p. 62, M12 × 70 en inox à la
   p. 65). L'atelier le tient par une **seule patte** posée contre la poutre basse du portique, sur 5 mm. Choix : deux platines de 20 (comme la cote du manuel), 100 × 43, posées sur la patte au
@@ -791,19 +795,39 @@ construction et la visserie de l'IRB 360, pas ses dimensions.
   qui n'a pas de portique. **Déduit** : les platines elles-mêmes (le cadre est celui du client dans le manuel ; ici elles sont soudées à la poutre), leur 100 × 43, la prise de 27, le nombre de
   vis (deux au lieu de trois). **Non dessinés** : la rondelle de montage (12,5 × 24 × 6,5) et le joint en EPDM (24,4 × 35 × 3) de la fig. p. 64 : ils tombent entre la platine et la patte, qui se touchent.
   Groupes `delta_platine_cadre` (fixe) et `delta_vis_m12` (170 vers le haut, temps 0).
+- **Connecteurs des moteurs R3.MPi (puissance) et R3.FBi (codeur)** ([ABB-MAN] § 4.3.10, p. 195-197 : « Disconnect the motor connectors, R3.FB1-3 and R3.MP1-3 » ; fig. p. 225, faisceau :
+  repères C à J, prises R3.MP1 à 4 et R3.FB1 à 4). **Lu** : un connecteur de puissance et un connecteur de codeur par moteur d'axe 1 à 3 ; au bout du faisceau, la prise de puissance est un
+  capot rectangulaire à levier, celle du codeur un petit capot plat à deux vis, du genre D-sub, avec un manchon. **Déduit** (le manuel ne cote rien) : tout le reste. Place : le dos du servomoteur (y = 106,5 du
+  pivot), la puissance à z = 8 (embase : platine 36 × 22 × 3 à quatre vis M3, boîtier 28 × 16 × 6 ; prise : capot 32 × 24 × 20 posé sur la platine, levier de 26 × 16, manchon conique de Ø 18 à 10,4 sur 13) et
+  le codeur à z = −13 (embase : platine 26 × 12 × 3 et coque 17 × 7 × 8 ; prise : capot 21 × 17 × 11, deux vis imperdables de Ø 3,4, manchon de Ø 9,6 à 4,8 sur 10). Les deux tiennent dans le dos carré du
+  moteur (±21), au-dessus de son bornier. Câbles : la gaine de puissance (Ø 10) naît dans le manchon (t = 146, z = 8), monte vers le capot et entre par son presse-étoupe (le tracé s'arrêtait
+  avant à t = 100, au cœur du dos du moteur, et ne suivait pas le rayon de base : il le suit maintenant, et reste identique à Rb = 200) ; celle du codeur (Ø 4) naît dans le manchon du codeur et se perd dans
+  la gaine de puissance au premier point montant (t = 162, z = 22), comme sur un faisceau réel. Les prises sont dans un repère jumeau du pivot, posé sur `root` : elles ne suivent pas le moteur
+  quand il s'écarte (les connecteurs sont débranchés) ; les embases sont accrochées au groupe du servomoteur, donc le suivent. Groupes `delta_embase_puissance`, `delta_embase_codeur`,
+  `delta_prise_puissance`, `delta_prise_codeur` (quatre fiches). Matières : grise pour les capots (`gaineG`, plastique, hors de la liste « verre » : opaque dans l'écorché), aluminium moulé
+  (`accent`) pour les embases, acier pour le levier et les vis. Sur le robot, ces connecteurs sont dans la base, sous le couvercle ; l'atelier a ses moteurs dehors, donc ses connecteurs aussi.
+- **Bras supérieurs en fibre de carbone** ([ABB-MAN] p. 254 : « Upper arms, tube bars : carbon fiber »). Le longeron de l'atelier est une plaque extrudée (`slabXZ`), dont les coordonnées de texture
+  sont en mm dans le plan de la forme : la texture des tiges (stries en 512 × 8, prévues pour un tube) n'y convient pas. `carbonTissuTex()` (juste avant `buildDelta`) dessine à l'exécution, sans
+  fichier embarqué, un tissu sergé 2×2 : tuile de 16 × 16 mèches de 16 px, mèche de 2,8 mm (tissu 3K courant : **déduit**), soit 44,8 mm par tuile, `repeat = 1 / 44,8`. Le sergé a une période de quatre mèches, qui divise
+  la tuile : les raccords tombent sur des bords de mèche, sans couture. Contraste faible (mèches de 19 à 45 sur 255, résine à 10), la chaîne (le long du bras) un peu plus brillante que la trame, ce qui dessine
+  la diagonale ; chaque mèche a un dos arrondi et s'assombrit là où elle passe sous sa voisine. Matière `M.carbonTissu` (physique, vernis : `clearcoat` 1, rugosité du vernis 0,05, rugosité 0,42), créée à côté de
+  `M.carbon` dans le bloc des matières de `09_scene.js` : c'est la **seule ligne ajoutée hors de `piecesDelta` et `buildDelta`**, parce qu'une matière doit exister dans `M` pour avoir son double fantôme
+  (`MD`) et suivre Schéma, projecteur et écorché (celui-ci la garde opaque, comme les tiges). Anticrénelage : mipmaps et anisotropie ×8 ; à distance normale le tissu se fond en gris sombre,
+  sans moiré (voir `captures/2026-12-10_etape7_delta/`).
 - **Vue éclatée** : les vis sortent d'abord (temps 0 : vis du capot, vis des blocs, vis M12, vis du bras avec leur cache, qui partent à 150 de la face du moyeu), puis le capot, les bouchons, la
-  bague et la bride (temps 1). Dans l'écorché les nouvelles pièces suivent le traitement du Delta : matières de la liste « verre » (peinture, caoutchouc, plastique) en verre à 30 %, visserie
+  bague et la bride (temps 1) ; les embases des connecteurs suivent le servomoteur (temps 1), puis son capot arrière (114 mm, temps 2), alors que les prises restent sur le faisceau. Dans l'écorché les nouvelles pièces suivent le traitement du Delta : matières de la liste « verre » (peinture, caoutchouc, plastique) en verre à 30 %, visserie
   en acier opaque. Le Delta n'a pas d'écorché en coupe (`COUPE` n'a pas de `delta`) : il reste en verre.
-- **Contrôles** (`outils/modeles/test_scene_delta.py`, 6 tests dans Chromium) : nombre de pièces de chaque fiche à Rb = 200, 120 et 300 (le modèle se reconstruit sans erreur) ; les douze vis du
+- **Contrôles** (`outils/modeles/test_scene_delta.py`, 8 tests dans Chromium) : nombre de pièces de chaque fiche (les 15 de l'étape 7, avec les connecteurs) à Rb = 200, 120 et 300 (le modèle se reconstruit sans erreur) ; les douze vis du
   capot à 68 ± 0,05 du contour, à égale distance, tournées de 120° elles retombent sur elles-mêmes ; les vis M10 dans le cercle de leur oreille, hors de la collerette ; les vis M12 dans la patte,
   sur les platines, platines posées sur la patte et contre la poutre. **Balayage** : sur 766 postures acceptées par `DELTA.poseErr` (grille de 10 valeurs de θ de −40° à 95°), la distance de chaque
   point des tiges, rotules, bras (boîte conservatrice) et de la plateforme (sphère de r 80) à chaque pièce nouvelle reste positive ; jeux les plus faibles : collerette et joint torique 44,5 mm,
   capot et vis 52 mm, vis M10 15,8 mm, bouchons 21 mm, vis M12 334 mm, cache et vis du bras 5,0 mm (le plat du bras est à 15 de l'axe, le cache commence à 20), bride 1,2 mm (le plat du bras est à
-  15, la bride commence à 16,2). Aucune des nouvelles pièces n'entre dans un volume que `DELTA.paramErrors` contrôle ou que le portique occupe.
-- **Pas fait** : les connecteurs R3.MP1 à 3 / R3.FB1 à 3 de chaque bloc (le câble entre toujours par un presse-étoupe du capot) ; les bras supérieurs en fibre de carbone (le manuel est
-  clair, mais la texture de carbone du modèle est faite pour des tubes, avec des coordonnées par tour, pas pour un longeron plat extrudé : il faudrait dessiner un tissage et ses coordonnées ; non essayé) ; l'axe 4 et la carte SMB
-  (hors périmètre) ; les deux vis M6 × 20 de la bride, la rondelle de montage et le joint EPDM des vis M12 (voir plus haut) ; [ABB-PS] (guide de produit, R350 / R398 et 70 N·m, § 1.3.3, p. 21 à
-  23) n'a pas pu être téléchargé à cette passe (le serveur ne répond pas) : ces trois valeurs restent celles de `docs/NOMENCLATURES.md` § 4.1, non revérifiées ici.
+  15, la bride commence à 16,2), connecteurs 76 mm, câbles des moteurs (sommets des tubes, moins un demi-pas de 4 mm) 96 mm. Aucune des nouvelles pièces n'entre dans un volume que `DELTA.paramErrors` contrôle ou que le portique occupe.
+  Deux tests de plus : les connecteurs (embases posées sur le dos du moteur, à y = 106,5, dans le carré de ±21 du dos ; prises posées sur elles, à 3 mm ; câbles qui naissent dans leurs manchons et se rejoignent) et le
+  carbone (les trois bras portent la matière `carbonTissu`, texture carrée, répétition 1 / 44,8, vernis).
+- **Pas fait** : l'axe 4 et la carte SMB (hors périmètre) ; les deux vis M6 × 20 de la bride (voir plus haut : réexaminées, toujours non dessinées), la rondelle de montage et le joint EPDM des vis M12 ; [ABB-PS] (guide de
+  produit, R350 / R398 et 70 N·m, § 1.3.3, p. 21 à 23) : **trois** essais de téléchargement (matheo.ulg.ac.be, 60 s puis 100 s de délai, connexion refusée) ont échoué ; ces trois valeurs restent celles de
+  `docs/NOMENCLATURES.md` § 4.1, non revérifiées.
 
 ## 7. Écorché en coupe (2026-12-10)
 

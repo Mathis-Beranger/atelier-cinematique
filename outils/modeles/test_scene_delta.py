@@ -7,8 +7,10 @@ Ce qu'on vérifie :
   - le nombre de pièces de chaque fiche, au rayon de base par défaut (200) et aux deux bouts du curseur (120 et 300) : le modèle se reconstruit sans erreur ;
   - les places : les douze vis du capot sont sur le contour de la collerette, à 68 de l'enveloppe des centres, à égale distance les unes des autres et à trois fois la même place
     quand on tourne de 120° ; les vis M10 sont sur leur oreille, hors de la collerette ; les vis M12 sont dans la patte, à travers les platines ;
+  - les connecteurs R3.MPi / R3.FBi : les embases sont sur le dos de chaque moteur, les prises posées sur elles, le câble de puissance part du manchon de sa prise et celui du codeur le rejoint ;
+  - les bras sont en tissu de carbone (matière « carbonTissu », texture dessinée à l'exécution, sans couture : sa période de quatre mèches divise la tuile) ;
   - aucun volume nouveau ne gêne un volume mobile : sur une grille de postures de tout l'intervalle des articulations (θ de −40° à 95°, postures que DELTA.poseErr accepte),
-    la distance de chaque point des tiges, rotules, bras et de la plateforme à chaque pièce nouvelle reste positive (le jeu le plus faible est affiché).
+    la distance de chaque point des tiges, rotules, bras et de la plateforme à chaque pièce nouvelle (et aux câbles des moteurs) reste positive (le jeu le plus faible est affiché).
 """
 import json, os, subprocess, sys, unittest
 
@@ -16,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_scene_robots import PILOTE, PY, RACINE
 
 FICHES = ['delta_vis_capot', 'delta_joint_vis_capot', 'delta_joint_creux', 'delta_vis_bloc', 'delta_bouchon_huile', 'delta_vis_bras', 'delta_cache_vk',
-          'delta_bride_bras', 'delta_bague_bras', 'delta_platine_cadre', 'delta_vis_m12']
+          'delta_bride_bras', 'delta_bague_bras', 'delta_platine_cadre', 'delta_vis_m12', 'delta_embase_puissance', 'delta_prise_puissance', 'delta_embase_codeur', 'delta_prise_codeur']
 
 CONTROLES = {
     # [nombre de groupes, nombre d'enfants, nombre de maillages] de chaque fiche nouvelle, au rayon de base 200 puis 120 et 300 (modèle reconstruit), puis retour à 200
@@ -48,19 +50,40 @@ CONTROLES = {
         const tab = S.carter.tab, pat = [Math.min(...tab.map(c => c[0] - c[2])), Math.max(...tab.map(c => c[0] + c[2])), Math.min(...tab.map(c => c[1] - c[2])), Math.max(...tab.map(c => c[1] + c[2]))];
         return { vc, d68, pas, rot, m10, m12, plat: plat.map(b => [b.min.toArray(), b.max.toArray()]), pat, poutre: S.boxes[3], carter: [S.carter.z0, S.carter.z1] };
     })()""",
+    # connecteurs : boîtes dans le repère du pivot de leur moteur (x radial, y selon l'axe du moteur, z vertical), au rayon de base 200, plus la matière des bras et la tuile du tissu
+    'connecteurs': """(() => { selectRobot('delta');
+        const R = ROBOTS.find(r => r.id === 'delta'), body = R.body, root = body.root; root.updateMatrixWorld(true);
+        const boite = (o, pv) => { const bx = new THREE.Box3(), M = new THREE.Matrix4().copy(pv.matrixWorld).invert();
+          o.traverse(m => { if (!m.isMesh) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); bx.union(new THREE.Box3().copy(m.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(M, m.matrixWorld))); });
+          return [bx.min.toArray(), bx.max.toArray()]; };
+        const proche = o => { const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); let k = 0, d = 1e9;
+          body.pivs.forEach((p, i) => { const e = p.getWorldPosition(new THREE.Vector3()).distanceTo(c); if (e < d) { d = e; k = i; } }); return k; };
+        const out = { embase_p: [], prise_p: [], embase_c: [], prise_c: [], dos: [], cables: [], bras: [], tissu: null };
+        const cle = { delta_embase_puissance: 'embase_p', delta_prise_puissance: 'prise_p', delta_embase_codeur: 'embase_c', delta_prise_codeur: 'prise_c' };
+        root.traverse(g => { const k = cle[g.userData.fi]; if (!k || g.isMesh) return; const i = proche(g), sv = g.parent.parent;
+          out[k][i] = { sur_le_moteur: !!(sv && sv.userData.servoDelta), boite: boite(g, body.pivs[i]) }; });
+        body.pivs.forEach((p, i) => { const sv = p.children.find(c => c.userData.servoDelta), bx = new THREE.Box3(), M = new THREE.Matrix4().copy(p.matrixWorld).invert();       // dos du moteur : y le plus grand de son enveloppe, sans les embases
+          sv.traverse(m => { if (!m.isMesh) return; for (let a = m; a !== sv; a = a.parent) if (a.userData.fi) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+            bx.union(new THREE.Box3().copy(m.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(M, m.matrixWorld))); }); out.dos[i] = bx.max.y; });
+        root.children.forEach(o => { if (o.isMesh && o.material === T.M.cable) { const loc = pt => { const w = o.localToWorld(pt.clone()); let k = body.pivs[0], d = 1e9; body.pivs.forEach(p => { const e = p.getWorldPosition(new THREE.Vector3()).distanceTo(w); if (e < d) { d = e; k = p; } }); return k.worldToLocal(w).toArray(); };
+          const pa = o.geometry.parameters.path; out.cables.push([o.geometry.parameters.radius, loc(pa.getPoint(0)), loc(pa.getPoint(1))]); } });
+        body.swings.forEach(sw => sw.traverse(m => { if (m.isMesh && m.userData && m.parent === sw && m.geometry.type === 'ExtrudeGeometry') out.bras.push(m.material === T.M.carbonTissu); }));
+        const t = T.M.carbonTissu.map; out.tissu = { repeat: t.repeat.toArray(), w: t.image.width, h: t.image.height, wrap: [t.wrapS, t.wrapT], coat: T.M.carbonTissu.clearcoat };
+        return out; })()""",
     # balayage : jeu minimal entre les volumes mobiles (tiges, rotules, bras, plateforme) et chaque famille de pièces nouvelles, sur une grille de postures acceptées par DELTA.poseErr
     'balayage': """(() => { selectRobot('delta');
         const R = ROBOTS.find(r => r.id === 'delta'), body = R.body, root = body.root, S = DELTA_SITE, V = (x, y, z) => new THREE.Vector3(x, y, z);
         const q0 = (R.qv || R.q).slice(), capPoly = body.ears.flatMap(e => [e[0] * 0.55, e[1] * 0.55]);
         root.updateMatrixWorld(true);
-        const FAM = { capot: ['delta_vis_capot', 'delta_joint_vis_capot'], bloc: ['delta_vis_bloc'], bouchons: ['delta_bouchon_huile'], bride: ['delta_bride_bras', 'delta_bague_bras'], fixation: ['delta_platine_cadre', 'delta_vis_m12'] };
+        const FAM = { capot: ['delta_vis_capot', 'delta_joint_vis_capot'], bloc: ['delta_vis_bloc'], bouchons: ['delta_bouchon_huile'], bride: ['delta_bride_bras', 'delta_bague_bras'], fixation: ['delta_platine_cadre', 'delta_vis_m12'], connecteurs: ['delta_embase_puissance', 'delta_embase_codeur', 'delta_prise_puissance', 'delta_prise_codeur'] };
         // une boîte par enfant direct de chaque groupe (une vis et sa rondelle, une bague…), serrée autour d'elle ; pour les pièces portées par un pivot (bouchons, bride, bague), dans le
         // repère du pivot, où elles sont alignées sur les axes (dans le monde, la boîte d'une bague penchée serait bien plus grosse qu'elle)
         const boite = (o, pv) => { const bx = new THREE.Box3(), M = pv ? new THREE.Matrix4().copy(pv.matrixWorld).invert() : new THREE.Matrix4();
           o.traverse(m => { if (!m.isMesh) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); bx.union(new THREE.Box3().copy(m.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(M, m.matrixWorld))); }); return bx; };
+        const proche = o => { const c = new THREE.Box3().setFromObject(o).getCenter(V(0, 0, 0)); let k = body.pivs[0], d = 1e9; body.pivs.forEach(p => { const e = p.getWorldPosition(V(0, 0, 0)).distanceTo(c); if (e < d) { d = e; k = p; } }); return k; };
         const boites = [];
         for (const [fam, L] of Object.entries(FAM)) root.traverse(g => { if (!L.includes(g.userData.fi)) return;
-          const pv = body.pivs.includes(g.parent) ? g.parent : null;
+          const pv = body.pivs.includes(g.parent) ? g.parent : (/^delta_(prise|embase)/.test(g.userData.fi) ? proche(g) : null);        // une prise est dans le repère jumeau du pivot de son moteur, une embase dans celui du servomoteur : dans les deux cas on compte dans le repère du pivot
           if (g.isMesh) { boites.push([fam, boite(g, pv), pv]); return; }
           g.children.forEach(c => boites.push([fam, boite(c, pv), pv])); });
         const bd = (p, b) => Math.hypot(Math.max(b.min.x - p.x, 0, p.x - b.max.x), Math.max(b.min.y - p.y, 0, p.y - b.max.y), Math.max(b.min.z - p.z, 0, p.z - b.max.z));
@@ -68,7 +91,10 @@ CONTROLES = {
         const cordon = (p) => Math.max(Math.hypot(polyDist(p.x, p.y, capPoly) - 76.5, p.z - 83) - 3, 0);                                   // joint torique
         const cache = (p, piv) => { const l = piv.worldToLocal(p.clone()); return Math.hypot(Math.max(Math.hypot(l.x, l.z) - 28.5, 0), Math.max(-29.5 - l.y, l.y + 20, 0)); };     // cache et vis du bras : cylindre autour de l'axe
         const balles = []; root.traverse(o => { if (o.isMesh && o.userData.fi === 'rotule') balles.push(o); });
-        const mini = { capot: 1e9, collerette: 1e9, cordon: 1e9, bloc: 1e9, bouchons: 1e9, bride: 1e9, fixation: 1e9, cache_bras: 1e9 }, pire = {};
+        // câbles des moteurs et de la baie : sommets de leurs tubes (sur la surface), rayon de la section retiré ; une boîte englobante écarte d'emblée les points lointains
+        const cables = []; root.children.forEach(o => { if (o.isMesh && o.material === T.M.cable) { const p = o.geometry.getAttribute('position'), r = o.geometry.parameters.radius, v = [], m = o.matrixWorld;
+          for (let i = 0; i < p.count; i += 2) v.push(V(p.array[3 * i], p.array[3 * i + 1], p.array[3 * i + 2]).applyMatrix4(m)); cables.push([v, new THREE.Box3().setFromPoints(v), r]); } });
+        const mini = { capot: 1e9, collerette: 1e9, cordon: 1e9, bloc: 1e9, bouchons: 1e9, bride: 1e9, fixation: 1e9, cache_bras: 1e9, connecteurs: 1e9, cables: 1e9 }, pire = {};
         const note = (k, d, q) => { if (d < mini[k]) { mini[k] = d; pire[k] = q.map(v => Math.round(v)); } };
         const tp = new THREE.Vector3(), a = V(0, 0, 0), b = V(0, 0, 0), pts = [];
         const gr = [-40, -25, -10, 5, 20, 35, 50, 65, 80, 95]; let n = 0;
@@ -81,6 +107,7 @@ CONTROLES = {
           pts.push([body.plat.getWorldPosition(V(0, 0, 0)), 80]);
           for (const [p, rad] of pts) {
             note('collerette', lip(p) - rad, q); note('cordon', cordon(p) - rad, q);
+            for (const [v, bb, r] of cables) { if (bb.distanceToPoint(p) - rad > 60) continue; let d = 1e9; for (const w of v) d = Math.min(d, w.distanceTo(p)); note('cables', d - rad - 4, q); }      // 4 mm : demi-pas des sommets
             const pl = body.pivs.map(pv => pv.worldToLocal(p.clone()));
             for (const [fam, bx, pv] of boites) note(fam, bd(pv ? pl[body.pivs.indexOf(pv)] : p, bx) - rad, q);
             body.pivs.forEach(piv => { if (p.distanceTo(piv.getWorldPosition(tp)) < 120) note('cache_bras', cache(p, piv) - rad, q); });
@@ -167,6 +194,42 @@ class SceneDelta(unittest.TestCase):
             self.assertAlmostEqual(mn[2], z1, delta=0.01)                   # posées sur la patte (dessus du bâti)
             self.assertAlmostEqual(mx[2], B[5], delta=0.01)                 # et au niveau du dessus de la poutre
             self.assertAlmostEqual(mn[0], B[1], delta=0.01)                 # contre la poutre
+
+    def test_connecteurs_sur_le_dos_des_moteurs_cables_branches(self):
+        c = self.val('connecteurs')
+        for k in ('embase_p', 'embase_c', 'prise_p', 'prise_c'):
+            self.assertEqual(len([e for e in c[k] if e]), 3, k)                                  # un de chaque par moteur
+        for i in range(3):
+            dos = c['dos'][i]
+            for k in ('embase_p', 'embase_c'):
+                mn, mx = c[k][i]['boite']
+                self.assertTrue(c[k][i]['sur_le_moteur'])                                       # l'embase est accrochée au servomoteur : elle le suit dans la vue éclatée
+                self.assertAlmostEqual(mn[1], dos, delta=0.1)                                    # posée sur le dos du moteur
+                self.assertTrue(-21 <= mn[0] and mx[0] <= 21 and -21 <= mn[2] and mx[2] <= 21, f'{k} {i} : hors du dos du moteur {mn} {mx}')
+            # la prise de puissance coiffe son embase (même axe, posée sur la platine de 3 mm), celle du codeur de même
+            for p, e in (('prise_p', 'embase_p'), ('prise_c', 'embase_c')):
+                self.assertAlmostEqual(c[p][i]['boite'][0][1], c[e][i]['boite'][0][1] + 3, delta=0.1, msg=p)
+                self.assertAlmostEqual((c[p][i]['boite'][0][0] + c[p][i]['boite'][1][0]) / 2, 0, delta=0.1)
+            # les deux connecteurs ne se touchent pas (la platine de puissance finit à z = −3, celle du codeur commence à z = −7)
+            self.assertLess(c['embase_c'][i]['boite'][1][2], c['embase_p'][i]['boite'][0][2] - 2)
+        # câbles : les trois de puissance (rayon 5) naissent dans le manchon de leur prise (y de 133,5 à 146,5), ceux du codeur (rayon 2) dans le capot de la leur
+        r5 = [(d, f) for r, d, f in c['cables'] if r == 5]
+        r2 = [(d, f) for r, d, f in c['cables'] if r == 2]
+        self.assertEqual((len(r5), len(r2)), (3, 3))
+        for (x, y, z), _ in r5:
+            self.assertAlmostEqual(x, 0, delta=0.1); self.assertAlmostEqual(z, 8, delta=0.1); self.assertTrue(133.5 < y < 146.6, y)       # dans le manchon de la prise de puissance
+        for (x, y, z), (xf, yf, zf) in r2:
+            self.assertAlmostEqual(x, 0, delta=0.1); self.assertAlmostEqual(z, -13, delta=0.1); self.assertTrue(126.5 < y < 134, y)        # dans le manchon de la prise du codeur
+            self.assertAlmostEqual(xf, 0, delta=0.1); self.assertAlmostEqual(yf, 162, delta=0.1); self.assertAlmostEqual(zf, 22, delta=0.1)   # et finit dans le câble de puissance
+
+    def test_bras_en_tissu_de_carbone_sans_couture(self):
+        c = self.val('connecteurs')
+        self.assertEqual(c['bras'], [True, True, True])                                          # les trois bras
+        t = c['tissu']
+        self.assertEqual(t['w'], t['h'])
+        self.assertEqual(t['wrap'], [1000, 1000])                                                # THREE.RepeatWrapping
+        self.assertAlmostEqual(t['repeat'][0], 1 / 44.8, places=6)                               # 16 mèches de 2,8 mm par tuile ; le sergé a une période de 4 mèches : 44,8 / 4 = 11,2 mm
+        self.assertEqual(t['coat'], 1)                                                           # vernis brillant
 
     def test_aucune_piece_nouvelle_ne_gene_un_volume_mobile(self):
         b = self.val('balayage')

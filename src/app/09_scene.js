@@ -1386,6 +1386,54 @@ function piecesDelta(K, M, P) {
     v.add(bague(6.5, 12, 1, M.rubber), at(bague(6.5, 12, 1.4, M.metal), 0, 0, 1), at(new THREE.Mesh(geo('dhex12', () => new THREE.CylinderGeometry(10.39, 10.39, 7.5, 6).rotateX(Math.PI / 2).translate(0, 0, 3.75)), M.metal), 0, 0, 2.4),
       pxRev([[6, -47.6], [6, 0.01]], M.metal, { f: 0.3, seg: 18 }));
     g12.add(pose(v, [xs, y, z1], [0, 0, 1])); });
+  // ----- 7. Connecteurs des moteurs R3.MPi (puissance) et R3.FBi (codeur), [ABB-MAN] § 4.3.10, p. 195-197 (« Disconnect the motor connectors, R3.FB1-3 and R3.MP1-3 ») et fig. p. 225 -----
+  // La fig. p. 225 les montre au bout du faisceau, sans cote : une prise de puissance à capot rectangulaire et levier, une petite prise de codeur à capot plat (type D-sub), chacune avec sa gaine.
+  // Formes et cotes DÉDUITES (capot de puissance 32 × 24 × 20, capot du codeur 21 × 17 × 11, embases de 3 mm). Chaque moteur porte ses deux embases sur son dos (dans le repère du pivot, elles
+  // suivent le moteur, y compris quand il glisse dans la vue éclatée) ; les prises sont sur le faisceau, dans un repère jumeau posé sur root : quand le moteur s'écarte, dans la vue éclatée, les connecteurs sont débranchés. Le câble de puissance
+  // part du manchon de sa prise (tracé dans buildDelta, points cab : t et z) ; le câble du codeur, plus fin, le rejoint au troisième point.
+  const y0c = 106.5, zm = 8, zf = -13, cab = P.cab;
+  pivs.forEach((piv, i) => {
+    const ux = DELTA_U[i][0], uy = DELTA_U[i][1], tx = -uy, ty = ux, Q = (t, z) => [DELTA.Rb * ux + t * tx, DELTA.Rb * uy + t * ty, z];
+    // les embases sont sur le dos du servomoteur : accrochées à son groupe (par un repère inverse du sien, pour garder les coordonnées du pivot), elles suivent le moteur quand il glisse dans la vue éclatée
+    const sv = piv.children.find(c => c.userData.servoDelta), fr = new THREE.Group(); fr.quaternion.copy(sv.quaternion).invert(); fr.position.copy(sv.position).applyQuaternion(fr.quaternion).negate(); sv.add(fr);
+    const ex2 = [[0, 1, 0], 114, 2], em = grp(fr, 'delta_embase_puissance', ex2), ec = grp(fr, 'delta_embase_codeur', ex2);        // au temps 2 elles partent avec le capot arrière du codeur (4,4 × 42 × 0,5 × 1,2328 ≈ 114 mm)
+    em.add(pxBox(36, 3, 22, M.accent, 0, y0c + 1.5, zm, 1), pxBox(28, 6, 16, M.accent, 0, y0c + 6, zm, 1.5),
+      ...[-1, 1].flatMap(sx => [-1, 1].map(sz => at(cyl('y', 2.6, 1.6, M.metal, { f: 0.3 }), sx * 14.5, y0c + 3.8, zm + sz * 7.5))));
+    ec.add(pxBox(26, 3, 12, M.accent, 0, y0c + 1.5, zf, 0.8), pxBox(17, 7, 8, M.metal, 0, y0c + 6.5, zf, 0.8),
+      ...[-1, 1].map(sx => at(cyl('y', 2.4, 1.6, M.metal, { f: 0.3 }), sx * 10.5, y0c + 3.8, zf)));
+    const hf = new THREE.Group(); hf.position.copy(piv.position); hf.quaternion.copy(piv.quaternion); root.add(hf);
+    const pp = grp(hf, 'delta_prise_puissance'), pc = grp(hf, 'delta_prise_codeur'), yp = y0c + 3;
+    pp.add(pxBox(32, 24, 20, M.gaineG, 0, yp + 12, zm, 2.5), pxBox(26, 16, 1.6, M.metal, 0, yp + 11, zm + 10.7, 0.5),            // capot, levier de verrouillage
+      at(pxRev([[9, 0], [8.4, 2], [5.8, 11], [5.2, 13]], M.cable, { ax: 'y', seg: 20 }), 0, yp + 24, zm));                         // manchon du câble
+    pc.add(pxBox(21, 17, 11, M.gaineG, 0, yp + 8.5, zf, 1.5), pxBox(26, 2, 9, M.metal, 0, yp + 1, zf, 0.6),
+      ...[-1, 1].flatMap(sx => [at(cyl('y', 1.7, 13, M.metal, { f: 0.4 }), sx * 12.2, yp + 6.5, zf), at(cyl('y', 2.6, 3, M.metal, { f: 0.5 }), sx * 12.2, yp + 14.5, zf)]),   // vis imperdables
+      at(pxRev([[4.8, 0], [4.4, 1.5], [3, 8], [2.4, 10]], M.cable, { ax: 'y', seg: 16 }), 0, yp + 17, zf));
+    root.add(tube([Q(yp + 22, zf), Q(146, zf), Q(156, 0), Q(cab[2][0], cab[2][1])], 2, M.cable, 20));
+  });
+}
+// Tissu de carbone sergé 2×2 des bras supérieurs du Delta ([ABB-MAN] p. 254 : « Upper arms, tube bars : carbon fiber »). Dessiné à l'exécution, sans fichier embarqué : une tuile de 16 × 16
+// mèches (16 px chacune). Une mèche mesure 2,8 mm (tissu 3K courant, DÉDUIT) : la tuile fait 44,8 mm, et le sergé (période de quatre mèches) se raccorde exactement d'une tuile à l'autre,
+// donc sans couture ; les UV d'un longeron extrudé sont en mm, d'où repeat = 1 / 44,8. Contraste faible : la chaîne (le long de u) passe dessus deux mèches sur quatre et brille un peu
+// plus que la trame, ce qui dessine la diagonale du sergé ; chaque mèche est ombrée en travers (dos arrondi) et s'assombrit là où elle plonge sous sa voisine.
+function carbonTissuTex() {
+  const N = 16, C = 16, mm = 2.8, c = document.createElement('canvas'); c.width = c.height = N * C; const x = c.getContext('2d');
+  x.fillStyle = '#0A0B0D'; x.fillRect(0, 0, N * C, N * C);                                                    // résine entre les mèches
+  let r = 13; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  const dessus = (i, j) => (((i - j) % 4) + 4) % 4 < 2;                                                           // sergé 2/2 : vrai si la chaîne passe dessus dans la case (i, j)
+  const gris = l => `rgb(${l | 0},${(l + 1) | 0},${(l + 4) | 0})`;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const ch = dessus(i, j), x0 = i * C, y0 = j * C, g = 0.6, base = (ch ? 40 : 30) + (rnd() - 0.5) * 5;
+    const gr = ch ? x.createLinearGradient(0, y0, 0, y0 + C) : x.createLinearGradient(x0, 0, x0 + C, 0);      // ombre en travers de la mèche
+    gr.addColorStop(0, gris(base * 0.62)); gr.addColorStop(0.5, gris(base * 1.08)); gr.addColorStop(1, gris(base * 0.66));
+    x.fillStyle = gr; x.fillRect(x0 + (ch ? 0 : g), y0 + (ch ? g : 0), C - (ch ? 0 : 2 * g), C - (ch ? 2 * g : 0));
+    // là où la mèche passe sous sa voisine (bout de case suivi d'une case où l'autre sens passe dessus) : ombre portée sur quatre pixels
+    const fin = (ch ? dessus((i + 1) % N, j) : !dessus(i, (j + 1) % N)) ? 0 : 1, deb = (ch ? dessus((i + N - 1) % N, j) : !dessus(i, (j + N - 1) % N)) ? 0 : 1;
+    [[fin, 1], [deb, 0]].forEach(([on, bout]) => { if (!on) return;
+      const a = ch ? (bout ? x0 + C : x0) : (bout ? y0 + C : y0), d = bout ? -4 : 4, o = x.createLinearGradient(ch ? a : 0, ch ? 0 : a, ch ? a + d : 0, ch ? 0 : a + d);
+      o.addColorStop(0, 'rgba(6,7,9,0.5)'); o.addColorStop(1, 'rgba(6,7,9,0)'); x.fillStyle = o;
+      if (ch) x.fillRect(bout ? x0 + C - 4 : x0, y0, 4, C); else x.fillRect(x0, bout ? y0 + C - 4 : y0, C, 4); });
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / (N * mm), 1 / (N * mm)); t.encoding = THREE.sRGBEncoding; t.anisotropy = T.qs ? T.qs.screwAniso : 8; return t;
 }
 // Delta : trois bras identiques à 120°, un carter fixe suspendu à un portique, une seule plateforme mobile.
 // Chaque avant-bras est un parallélogramme : deux tiges de longueur Lb, écartées de DELTA_W le long de tᵢ, entre une barre au coude et une barre sur la plateforme.
@@ -1407,11 +1455,11 @@ function buildDelta(M, K) {
     // Réducteur RV (sortie vers le bras, côté −tᵢ) puis servomoteur AC, sous l'oreille du carter ; dans l'écorché, leurs carters passent en verre
     const mo = S.motor, sR = mo.rg / 82, sM = mo.rm / 42, yM = mo.y0 + mo.lg - 1;                           // mêmes cotes que l'enveloppe vérifiée (deltaPiecesCtx)
     organ(K, M, 'rv', piv, { s: sR, pos: [0, mo.y0 + 37 * sR, 0], dir: [0, -1, 0], eco: i });
-    organ(K, M, 'servo', piv, { s: sM, pos: [0, yM + 12 * sM, 0], dir: [0, 1, 0], i, k: 8 });
+    organ(K, M, 'servo', piv, { s: sM, pos: [0, yM + 12 * sM, 0], dir: [0, 1, 0], i, k: 8 }).userData.servoDelta = true;      // piecesDelta y accroche les embases des connecteurs
     ringAt(K, M, i, piv, 'y', mo.rg + 1.5, [0, mo.y0 + mo.lg / 2, 0], 5); K.badge(i, piv, [0, yM + mo.lm / 2, 0], 40, 40);
     // Bras : moyeu, longeron effilé de longueur La, barre de coude selon tᵢ avec une rotule à chaque bout
     const sw = new THREE.Group(); sw.userData.seg = i + 1; piv.add(sw); swings.push(sw);
-    sw.add(fi(cyl('y', S.hub.r, S.hub.h, M.accent, { c: 1, f: S.hub.f }), 'delta_moyeu'), fi(slabXZ([[0, 0, S.arm.r0], [R.La, 0, S.arm.r1]], S.arm.t, M.alu, S.arm.bev), 'delta_bras'), fi(at(cyl('y', S.bar.r, S.bar.len, M.alu, { c: 1, f: 2 }), R.La, 0, 0), 'delta_barre'));
+    sw.add(fi(cyl('y', S.hub.r, S.hub.h, M.accent, { c: 1, f: S.hub.f }), 'delta_moyeu'), fi(slabXZ([[0, 0, S.arm.r0], [R.La, 0, S.arm.r1]], S.arm.t, M.carbonTissu || M.alu, S.arm.bev), 'delta_bras'), fi(at(cyl('y', S.bar.r, S.bar.len, M.alu, { c: 1, f: 2 }), R.La, 0, 0), 'delta_barre'));
     const el = at(new THREE.Object3D(), R.La, 0, 0); sw.add(el); elbows.push(el);                // le coude Eᵢ lui-même
     [-1, 1].forEach(s => { const b = at(new THREE.Mesh(ball, M.metal), R.La, s * hw, 0); sw.add(fi(b, 'rotule')); ballsE.push(b); });
     // Plateforme : barre d'attache selon tᵢ à Rp de l'axe, une rotule à chaque bout (les attaches Pᵢ ± (w/2)·tᵢ)
@@ -1439,7 +1487,8 @@ function buildDelta(M, K) {
     at(cyl('z', 52, 5, M.accent, { f: 1.5 }), 0, 0, capZ), ...capC.map(c => at(new THREE.Mesh(geo('delta-oeil', () => new THREE.TorusGeometry(8, 2.6, 8, 20).rotateX(Math.PI / 2)), M.metal), c[0] * 1.12, c[1] * 1.12, capZ + 7)),
     ...capC.map(c => at(cyl('z', 5, 5, M.metal, { f: 1 }), c[0] * 1.12, c[1] * 1.12, capZ - 1)));
   bolts(G, [0, 1, 2, 3, 4, 5].map(k => [44 * Math.cos(k * Math.PI / 3 + 0.5), 44 * Math.sin(k * Math.PI / 3 + 0.5)]), capZ + 5, M.metal, 3.2, 2.4);
-  if (K.live) piecesDelta(K, M, { root, G, ears, capC, pivs, swings, S, lip });
+  const cab = [[146, 8], [154, 8], [162, 22], [166, 62]];                                                          // câble de puissance : [t, z] du manchon de la prise R3.MP au premier point montant
+  if (K.live) piecesDelta(K, M, { root, G, ears, capC, pivs, swings, S, lip, cab });
   // Plateforme : plaque mince à six lobes (un par rotule), moyeu dessus. Rien ne dépasse dessous : le point piloté est le centre P de la plaque.
   addFi(plat, 'plateforme', slab(earsP, 2 * S.plate.half, M.shell, S.plate.bev), at(cyl('z', S.plate.hubR, S.plate.hubH, M.accent, { f: S.plate.hubF }), 0, 0, S.plate.hubZ));
   const tcp = new THREE.Object3D(); tcp.name = 'tcp'; plat.add(tcp);
@@ -1485,8 +1534,8 @@ function buildDelta(M, K) {
       g.add(at(new THREE.Mesh(geo(`pe-ecrou|${r}`, () => new THREE.CylinderGeometry(r + 4.5, r + 4.5, 5, 6)), M.metal), 0, 1.5, 0), at(cyl('y', r + 2.2, 11, M.accent, { f: 1.5 }), 0, 3, 0)); root.add(fi(g, 'presse_etoupe')); };
     for (let i = 0; i < 3; i++) {
       const ux = DELTA_U[i][0], uy = DELTA_U[i][1], tx = -uy, ty = ux, Q = (u, t, z) => [u * ux + t * tx, u * uy + t * ty, z];        // repère du bras : u radial, t le long de l'axe du moteur
-      const cu = capC[i][0] * ux + capC[i][1] * uy, ct = capC[i][0] * tx + capC[i][1] * ty, du = 200 - cu, dt = 124 - ct, dn = Math.hypot(du, dt), su = cu + 60 * du / dn, st = ct + 60 * dt / dn;   // point du capot face au connecteur du moteur
-      root.add(tube([Q(200, 100, 0), Q(200, 122, 16), Q(200, 124, 62), Q(194, 118, 94), Q(su + 22 * du / dn, st + 22 * dt / dn, 108), Q(su, st, 108), Q(su - 16 * du / dn, st - 16 * dt / dn, 105)], 5, M.cable, 28));
+      const Rb = R.Rb, cu = capC[i][0] * ux + capC[i][1] * uy, ct = capC[i][0] * tx + capC[i][1] * ty, du = Rb - cu, dt = 124 - ct, dn = Math.hypot(du, dt), su = cu + 60 * du / dn, st = ct + 60 * dt / dn;   // point du capot face au connecteur du moteur
+      root.add(tube([Q(Rb, cab[0][0], cab[0][1]), Q(Rb, cab[1][0], cab[1][1]), Q(Rb, cab[2][0], cab[2][1]), Q(Rb, cab[3][0], cab[3][1]), Q(Rb - 6, 160, 94), Q(su + 22 * du / dn, st + 22 * dt / dn, 108), Q(su, st, 108), Q(su - 16 * du / dn, st - 16 * dt / dn, 105)], 5, M.cable, 32));
       gland(Q(su, st, 108), [du * ux + dt * tx, du * uy + dt * ty, 0], 5);
     }
     const nb = V3(capC[2][1] - capC[1][1], capC[1][0] - capC[2][0], 0).normalize(), xb = (capC[1][0] * nb.x + capC[1][1] * nb.y + 60) / nb.x;   // paroi arrière du capot sur l'axe y = 0 (normale nb, vers −X)
@@ -2113,6 +2162,8 @@ function init3D() {
     accent: phys('#A4ABB5', 0.5, 0.4, 0.2), rubber: phys('#141618', 0.95, 0, 0), alu: phys('#D3D8DE', 0.5, 0.92, 0), glass: phys('#DDE8F0', 0.08, 0, 1), screw: phys('#DCE0E5', 0.34, 0.9, 0) };
   // Carbone pultrudé (tiges du Delta) : noir très vernis, fibres dans le sens de la tige (texture : stries le long de v, donc sans étirement)
   M.carbon = new THREE.MeshPhysicalMaterial({ color: col('#FFFFFF'), map: carbonTex(), roughness: 0.34, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.06 });
+  // Carbone tissé des bras supérieurs du Delta : sergé 2×2 sombre sous un vernis brillant (carbonTissuTex)
+  M.carbonTissu = new THREE.MeshPhysicalMaterial({ color: col('#FFFFFF'), map: carbonTissuTex(), roughness: 0.42, metalness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 });
   M.glass.userData.o0 = 0.28; M.screw.map = T.screwTex = screwTexture();
   // Autocollants (bandes de danger, triangle « attention »), plaques constructeur, câbles : mêmes clés que les autres matériaux (fantôme, projecteur, Schéma, Écorché)
   const po = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
