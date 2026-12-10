@@ -43,7 +43,7 @@ Apache-2.0 (notice à reprendre). **CC BY-SA : à éviter** (partage à l'identi
 | Embarqué (mesuré) | Meilleur candidat | Écart : géométrie, matières, détails | Licence du candidat | Verdict |
 |---|---|---|---|---|
 | `r6` : LR Mate 200iD étiré, 105 k tri, occlusion cuite, marquages | `fanuc_lrmate200id` (le même, 82 k, sans normales) ; `mitsubishi_electric_rv-5as-d` (441 k, sans normales ni matière) ; `abb_irb120_plateforme` (83 k, câbles visibles, 7 matières, sans texture) | Embarqué : formes CAO justes, vernis bon. Manquent : tuyaux d'air et câble de l'outil, vis dans les lamages, plaque signalétique, étiquettes, grain | Apache-2.0 ; Apache-2.0 ; CC BY 4.0 (tojek_vfx) | Garder. L'IRB 120 : réf. pour le cheminement des tuyaux d'outil |
-| `scara` : SR-3iA étiré, 75 k | `fanuc_sr-3ia` (le même, 31 k) ; `scara_usine_cao` (sans matière, tout blanc) | Gaine annelée et capot présents. Les gorges de la tige se lisent comme des filets noirs peints ; rehausse noire lisse ; vis hexagonales très simples ; pas de plaque signalétique visible | CC0 ; CC BY 4.0 | Garder, reprendre la tige et la rehausse |
+| `scara` : SR-3iA étiré, 82 k | `fanuc_sr-3ia` (le même, 31 k) ; `scara_usine_cao` (sans matière, tout blanc) | Gaine annelée et capot présents (site : capot du bras 2 creux, démontable ; bas de la tige et butées de l'axe 3 aux cotes FANUC, 2026-12-10). Les gorges de la tige se lisent comme des filets noirs peints ; rehausse noire lisse ; vis hexagonales très simples ; pas de plaque signalétique visible | CC0 ; CC BY 4.0 | Garder, reprendre la tige et la rehausse |
 | `r3` : SR-3iA à 0,75, 77 k | idem | Mêmes écarts ; équerre et porte-stylo dessinés en primitives | CC0 | Garder |
 | `r2` : bras de labo, plats et colonnettes en code | aucun | Plats lisses sans visserie ; **aucun câble vers les deux moteurs** ; pas de butée | projet | Procédural |
 | Delta : code (`buildDelta`) + organes | `delta_korbinian1` (171 k, bras 350/800) ; `delta_autoroboculture` (14 k) ; `ligne_delta_et_6axes_abb` (229 k, forme IRB 360) | Les deux URDF sont des maquettes de laboratoire, moins finies que l'actuel. La ligne ABB a le bon style (bras profilés, capot) mais porte la marque | MIT ; MIT ; CC BY 4.0 (Satyam.Patel), réf. | Garder ; bras et rotules à affiner |
@@ -172,7 +172,7 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 | `glb/robots_articules` | 18 | 0 | 65 k | 0 | 0 | 0 | 18 |
 | `glb/robots_urdf` | 8 | 0 | 27 k | 0 | 0 | 0 | 8 |
 | `glb/sketchfab` | 84 | 0 | 30 k | 58 | 39 | 37 | 0 |
-| `glb_atelier` | 1 | 0 | 755 k | 0 | 1 | 0 | 0 |
+| `glb_atelier` | 1 | 0 | 762 k | 0 | 1 | 0 | 0 |
 | `glb_realiste` | 45 | 0 | 59 k | 0 | 0 | 0 | 0 |
 
 ### Fichiers en défaut
@@ -466,7 +466,7 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 
 | Fichier | Mo | Tri. | Som. | Nœuds | Mat. | Normales | UV | Textures | Métal / rugosité | Dimensions (m) | Tri./m² | Vives % | Non liss. % | Licence |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `atelier_modeles.glb` | 23.93 | 755 k | 640 k | 35 | 85 | toutes | toutes | N78 O78 ≤2048 | 0-1 / 0.05-0.92 +vernis | repères locaux | 241 k | 9.3 | 10 | Apache-2.0 (LR Mate) + CC0-1.0 (SR-3iA) + organes du projet : voir CREDITS.md |
+| `atelier_modeles.glb` | 24.11 | 762 k | 645 k | 35 | 85 | toutes | toutes | N78 O78 ≤2048 | 0-1 / 0.05-0.92 +vernis | repères locaux | 243 k | 9.2 | 10 | Apache-2.0 (LR Mate) + CC0-1.0 (SR-3iA) + organes du projet : voir CREDITS.md |
 
 Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 
@@ -476,7 +476,7 @@ Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 | `r3` | 77 k | 48 k | 152 k | 2.3 | 2.7 |
 | `r6` | 105 k | 92 k | 110 k | 5.9 | 7 |
 | `rv` | 135 k | 133 k | 541 k | 14.1 | 23.2 |
-| `scara` | 75 k | 46 k | 80 k | 2.3 | 2.7 |
+| `scara` | 82 k | 51 k | 87 k | 2.2 | 2.6 |
 | `servo60` | 60 k | 47 k | 526 k | 11.8 | 0 |
 | `servo60f` | 78 k | 64 k | 431 k | 14.1 | 0 |
 | `vis` | 119 k | 104 k | 1072 k | 10.1 | 25.3 |
