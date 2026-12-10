@@ -1,0 +1,125 @@
+"""Carters : coque d'un capot plein, trou percé, bossage, nervure, allongement d'une tige (numpy, shapely, mapbox_earcut).
+
+outils/.venv/Scripts/python.exe -m unittest discover -s outils/modeles -p test_carters.py
+"""
+import os, sys, unittest
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import carters as C
+
+
+def boite(lx, ly, lz, z0=0.0, n=4):
+    """Pavé fermé, faces découpées en n × n carreaux, sommets dédoublés par face (comme une CAO), normales vers l'extérieur."""
+    P, N, F = [], [], []
+    for ax in range(3):
+        for s in (-1, 1):
+            u, v = [a for a in range(3) if a != ax]
+            g = np.linspace(-0.5, 0.5, n + 1)
+            U, V = np.meshgrid(g, g, indexing='ij')
+            X = np.zeros((n + 1, n + 1, 3))
+            X[..., ax] = s * 0.5; X[..., u] = U; X[..., v] = V
+            X = X.reshape(-1, 3) * [lx, ly, lz] + [0, 0, lz / 2 + z0]
+            o = sum(len(p) for p in P)
+            i, j = np.meshgrid(np.arange(n), np.arange(n), indexing='ij')
+            a = (i * (n + 1) + j).ravel()
+            t = np.r_[np.c_[a, a + n + 1, a + n + 2], np.c_[a, a + n + 2, a + 1]] + o
+            nf = np.zeros(3); nf[ax] = s
+            q = X[t - o]
+            sens = np.einsum('ij,j->i', np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), nf) < 0
+            t[sens] = t[sens][:, ::-1]
+            P.append(X); N.append(np.repeat([nf], len(X), 0)); F.append(t)
+    return np.concatenate(P), np.concatenate(N), np.concatenate(F)
+
+
+def aretes_libres(P, F):
+    W = C.souder(P)
+    G = W[F]
+    E = np.sort(np.stack([G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]], 1).reshape(-1, 2), axis=1)
+    _, cnt = np.unique(E[:, 0] * (W.max() + 1) + E[:, 1], return_counts=True)
+    return int((cnt == 1).sum())
+
+
+def volume(P, F):
+    a, b, c = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]
+    return float(np.einsum('ij,ij->i', a, np.cross(b, c)).sum() / 6)
+
+
+class Coque(unittest.TestCase):
+    def test_paroi_fermee_et_epaisseur(self):
+        P, N, F = boite(100, 60, 40, z0=10)
+        (Pe, Ne, Fe), (Pi, Ni, Fi) = C.coque(P, N, F, 3.0, 10.0)
+        Pt = np.r_[Pe, Pi]; Ft = np.r_[Fe, Fi + len(Pe)]
+        self.assertEqual(aretes_libres(Pt, Ft), 0)                    # extérieur + intérieur + chant : étanche
+        v = 100 * 60 * 40 - 94 * 54 * 37                                # paroi de 3 mm, fond ouvert
+        self.assertAlmostEqual(volume(Pt, Ft), v, delta=1.0)
+        # peau intérieure du dessus à 3 mm sous le dessus
+        haut = Pi[:len(Pi) - 0][np.abs(Pi[:, 2] - 47) < 0.01]
+        self.assertGreater(len(haut), 0)
+
+    def test_trou_perce(self):
+        P, N, F = boite(100, 60, 40, z0=0)
+        P2, N2, F2 = C.percer(P, N, F, (10, 5), 8)
+        fn, aire = C.normales_faces(P2, F2)
+        dessus = fn[:, 2] > 0.9
+        self.assertAlmostEqual(aire[dessus].sum(), 6000 - np.pi * 64, delta=2.0)   # polygone à 64 côtés
+        ct = P2[F2[dessus]].mean(1)
+        self.assertTrue((np.hypot(ct[:, 0] - 10, ct[:, 1] - 5) > 7.9).all())
+        (Pe, Ne, Fe), (Pi, Ni, Fi) = C.coque(P2, N2, F2, 2.5, 0.0, trous=[(10, 5)])
+        self.assertEqual(aretes_libres(np.r_[Pe, Pi], np.r_[Fe, Fi + len(Pe)]), 0)
+        # le chant du trou reste sur son cylindre
+        bord = Pi[np.abs(np.hypot(Pi[:, 0] - 10, Pi[:, 1] - 5) - 8) < 1e-6]
+        self.assertGreater(len(bord), 60)
+
+
+    def test_triangle_plat_ignore(self):
+        # un triangle dont deux sommets se soudent (reste d'une découpe) ne fait ni bord ni chant sans normale
+        P, N, F = boite(100, 60, 40, z0=0)
+        k = len(P)
+        P = np.r_[P, [[10, 5, 40], [10, 5, 40], [20, 5, 40]]]; N = np.r_[N, [[0, 0, 1.0]] * 3]
+        F = np.r_[F, [[k, k + 1, k + 2]]]
+        (Pe, Ne, Fe), (Pi, Ni, Fi) = C.coque(P, N, F, 3.0, 0.0)
+        self.assertEqual(aretes_libres(np.r_[Pe, Pi], np.r_[Fe, Fi + len(Pe)]), 0)
+        self.assertGreater(np.linalg.norm(Ni, axis=1).min(), 0.5)
+
+
+class Pieces(unittest.TestCase):
+    def test_bossage(self):
+        P, N, F = C.revolution((5, -3), [(1.7, 0), (4.5, 0), (4.5, 12), (1.7, 12)], n=32)
+        self.assertEqual(aretes_libres(P, F), 0)
+        self.assertAlmostEqual(volume(P, F), 12 * np.pi * (4.5 ** 2 - 1.7 ** 2), delta=12 * np.pi * 4.5 ** 2 * 0.02)
+        fn, _ = C.normales_faces(P, F)
+        self.assertTrue((np.einsum('ij,ij->i', fn, N[F[:, 0]]) > 0.5).all())     # faces et normales du même côté
+
+    def test_bout_plein_et_collier_ouverts(self):
+        # bout plein (point sur l'axe) ouvert en haut : un éventail en bas, aucun triangle plat ; collier sans alésage
+        n = 32
+        P, N, F = C.revolution((0, 0), [(0, 0), (9.4, 0), (10, 0.6), (10, 40)], n=n, ferme=False)
+        _, aire = C.normales_faces(P, F)
+        self.assertGreater(aire.min(), 1e-6)
+        self.assertEqual(aretes_libres(P, F), n)                                # le bord du haut, noyé dans la tige
+        P, N, F = C.revolution((0, 0), [(10, 0), (19, 0), (19, 10), (10, 10)], n=n, ferme=False)
+        self.assertEqual(aretes_libres(P, F), 2 * n)                            # les deux bords posés sur la tige
+        fn, _ = C.normales_faces(P, F)
+        self.assertTrue((np.einsum('ij,ij->i', fn, N[F[:, 0]]) > 0.5).all())
+
+    def test_nervure(self):
+        P, N, F = C.nervure([(0, 0), (50, 0)], lambda x, y: 20.0, 6.0, 1.8)
+        self.assertEqual(aretes_libres(P, F), 4)                                # ouverte en haut : son chant est noyé dans la paroi
+        self.assertAlmostEqual(volume(P, F), 50 * 6 * 1.8 - 20 * 50 * 1.8 / 3 * 1, delta=1.0)   # fermé (540) moins le dessus absent (z ⋅ aire / 3)
+        self.assertAlmostEqual(P[:, 2].min(), 14.0)
+
+
+class Tige(unittest.TestCase):
+    def test_allonger(self):
+        a = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+        z = np.linspace(0, 100, 41)
+        R = 10 + 0.5 * np.sin(3 * a)[None, :] * np.ones_like(z)[:, None]
+        X = np.stack([R * np.cos(a), R * np.sin(a), np.repeat(z[:, None], 24, 1)], -1).reshape(-1, 3)
+        Nn = np.c_[np.cos(np.tile(a, 41)), np.sin(np.tile(a, 41)), np.zeros(41 * 24)]
+        i, j = np.meshgrid(np.arange(40), np.arange(24), indexing='ij')
+        b = (i * 24 + j).ravel(); c = (i * 24 + (j + 1) % 24).ravel()
+        F = np.r_[np.c_[b, c, c + 24], np.c_[b, c + 24, b + 24]]
+        P2, N2, F2 = C.allonger(X, Nn, F, 61.37, 20.0)
+        self.assertAlmostEqual(P2[F2].reshape(-1, 3)[:, 2].max(), 120.0)
+        self.assertEqual(aretes_libres(P2, F2), 48)                             # les deux bouts du tube, ouverts (24 + 24)

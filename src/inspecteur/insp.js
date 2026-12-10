@@ -20,9 +20,11 @@ const INSP_SEG = {
   r6: ['r6_embase', 'r6_tourelle', 'r6_bras', 'r6_coude', { _: 'r6_avant_bras', acier: 'r6_prises' }, { _: 'r6_poignet', acier: 'r6_bride' }, 'r6_bride'],
   scara: [{ _: 'scara_embase', caoutchouc: 'gaine_cables', acier: 'scara_socle', noir_mat: 'scara_panneau', gris_fonte: 'scara_panneau' },
           { _: 'scara_bras1', caoutchouc: 'gaine_cables', acier: 'scara_capot_j1', noir_mat: 'scara_capot_j1', gris_fonte: 'scara_carter_j2' },
-          { _: 'scara_bras2', acier: 'scara_capot_bras2', noir_mat: 'scara_capot_bras2' }, null, { _: 'scara_tige', noir_moteur: 'scara_bride_outil' }],
+          { _: 'scara_bras2', noir_mat: 'joint_capot' }, null, { _: 'scara_tige', noir_moteur: 'scara_bride_outil', vis_acier: 'vis_butee' }],
 };
 INSP_SEG.r3 = [INSP_SEG.scara[0], INSP_SEG.scara[1], INSP_SEG.scara[2], INSP_SEG.scara[4]];
+// Groupes d'un robot autres que ses segments (site : le capot creux du bras 2 du SCARA, et ce qu'il emporte) : fiche par matière, comme INSP_SEG
+const INSP_GRP = { scara: { capot2: { _: 'scara_capot_bras2' }, capot2_dessus: { _: 'scara_connectique', noir_mat: 'scara_panneau_bras2', vis_acier: 'vis_panneau' } } };
 const INSP_ORG = { servo: 'servomoteur', hd: 'réducteur harmonique', rv: 'réducteur RV', vis: 'vis à billes cannelée', fha: 'actionneur creux', piles: 'boîtier à piles', plaque: 'plaque du moteur', frein: 'frein' };
 const INSP_SKIP = new Set(['vis|tige', 'vis|gorge_helicoidale', 'vis|cannelure']);       // la tige du SCARA est déjà celle du modèle du robot
 // Couche de la pelure : 0 carénage du robot, 1 carters des actionneurs, 2 mécanismes
@@ -180,12 +182,14 @@ function inspBuild(R) {
       if (p.userData.seg !== undefined) { seg = p.userData.seg; break; }
     }
     const ip = o.userData.ip || {}, mn = (o.material.name || '').split('#')[0];
-    let key, uid, base = null;
+    let key, uid, base = null, l0 = false;                                  // l0 : pièce du carénage, quelle que soit sa fiche
     if (org && ip.piece) { base = ip.piece.replace(/_\d+$/, ''); key = inspPieceKey(base, org.mod); uid = o.uuid; }
     else if (ip.mod && /^seg\d$/.test(ip.grp || '')) {
       const k = +ip.grp.slice(3), S = (INSP_SEG[ip.mod] || [])[k];
       key = /^decal\||^noir_marquage/.test(mn) ? 'marquage' : !S ? 'piece' : typeof S === 'string' ? S : S[mn] || S._;
       uid = ip.mod + '|' + k + '|' + key;
+    } else if (ip.mod && (INSP_GRP[ip.mod] || {})[ip.grp]) {
+      const S = INSP_GRP[ip.mod][ip.grp]; key = /^decal\||^noir_marquage/.test(mn) ? 'marquage' : S[mn] || S._; uid = ip.mod + '|' + ip.grp + '|' + key; l0 = true;
     } else if (fi) { key = fi; uid = fiObj.uuid; }
     else if (o.userData.decal) { key = 'marquage'; uid = 'decal|' + seg; }
     else if (o.material === T.M.cable) { key = 'cable'; uid = 'cable|' + seg; }
@@ -193,7 +197,7 @@ function inspBuild(R) {
     if (!FICHES[key]) key = 'piece';
     let u = U.get(uid);
     if (!u) {
-      const F = FICHES[key], layer = org ? (INSP_L1.has(key) ? 1 : 2) : F.cat === 'struct' ? 0 : 2;
+      const F = FICHES[key], layer = org ? (INSP_L1.has(key) ? 1 : 2) : F.cat === 'struct' || l0 ? 0 : 2;     // le capot pèle avec ce qu'il emporte
       u = { id: U.size, key, base, piece: ip.piece || null, seg, org, cat: F.cat, layer, meshes: [], box: new THREE.Box3(), hollow: layer === 0 && !!ip.mod && /^seg/.test(ip.grp || '') }; U.set(uid, u);
     }
     if (org && org.i === undefined && seg) org.i = seg - 1;                 // Delta : le réducteur RV n'a pas de numéro d'axe, son bras le donne
@@ -242,6 +246,7 @@ function inspExplodeSetup(R, body) {
     const T6 = INSP_SEGX[R.id] || {};
     body.root.traverse(o => { const s = o.userData.seg; if (o !== body.root && o.isGroup && s && T6[s] && o.parent && o.parent.userData.seg !== s) add(o, V3(...T6[s][0]), T6[s][1], 0); });
   }
+  body.root.traverse(o => { const x = o.userData.ex; if (x) add(o, V3(...x[0]), x[1], x[2]); });     // pièces qui partent seules : capot du bras 2 du SCARA, ses vis
   body.root.traverse(o => {
     const oi = o.userData.orgInst; if (!oi) return;
     const inner = o.children[0], sz = inner ? inner.scale.z : 1, L = { servo: 150 * 0.72, hd: 44 * 1.15, rv: 97 * 0.55 }[oi.key] * sz, Lm = (ORG[oi.mod] || {}).L || L;   // taille réelle : sa course (ORG)

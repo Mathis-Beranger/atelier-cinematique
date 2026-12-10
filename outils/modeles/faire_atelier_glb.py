@@ -1,7 +1,8 @@
 """Modèles réalistes de l'atelier : glb_realiste/ → glb_atelier/atelier_modeles.glb (+ .b64.txt pour l'inclure dans le HTML).
 
 Chaque robot choisi est déformé pour tomber EXACTEMENT sur les cotes de l'atelier (les leçons, le MGD et le MGI ne changent pas) :
-  - SCARA  : FANUC SR-3iA, bras 1 allongé 200 → 250, posé sur une rehausse de 216 mm (bride à 66 mm au-dessus du point piloté) ;
+  - SCARA  : FANUC SR-3iA, bras 1 allongé 200 → 250, posé sur une rehausse de 216 mm (bride à 66 mm au-dessus du point piloté) ; bas de
+             la tige et butées de l'axe 3 d'après FANUC, tige allongée de 80 mm pour la course de l'atelier (250 mm ; le robot : 200 mm) ;
   - 3R     : FANUC SR-3iA à l'échelle 0,75, bras 150 → 170 et 150 → 130, axe 4 = θ3 (l'équerre et le stylo sont dessinés dans l'atelier) ;
   - 6 axes : FANUC LR Mate 200iD, bras 330 → 300, avant-bras 335 → 300, décalages d'épaule (50) et de coude (35) ramenés sur l'axe
              par cisaillement progressif, nez du poignet raccourci (bride à 48,5 mm du centre W, comme la bride de l'atelier).
@@ -36,7 +37,8 @@ Deux qualités (2026-12-09), mêmes modèles, mêmes cotes :
     l'atelier montre, organes/<organe>_interieur.glb pour ce que seuls l'écorché et l'inspecteur montrent), les cartes cuites à part
     en WebP (partagées par les deux fichiers d'un organe), et glb_site/sommaire.json, que lit outils/construire.py --site. Organes
     plus fins (glb/interieurs/proceduraux_site/ s'il existe : faire_organes_blender.py --site, puis realiser_glb.py), atlas cuits
-    plus fins (cuisson.py, familles « *_site »). Les robots y sont ceux du fichier autonome.
+    plus fins (cuisson.py, familles « *_site »). Les robots y sont ceux du fichier autonome, sauf le capot du bras 2 du SCARA
+    (2026-12-10) : une vraie coque de 3 mm, creuse, à part avec ce qu'elle emporte (GROUPES_SITE, carters.py).
 
 Usage : outils/.venv/Scripts/python.exe outils/modeles/faire_atelier_glb.py [--qualite site]     (≈ 1 min ; 5 à 10 min la première fois : cuisson)
 """
@@ -45,8 +47,9 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
 from glbio import charger, accesseur, Ecrivain
-from visserie import poser_vis
+from visserie import poser_vis, tete_chc
 from cuisson import cuire
+from carters import allonger, coque, nervure, percer, revolution
 
 ICI = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))           # racine du projet
 SRC = os.path.join(ICI, 'glb_realiste')
@@ -76,7 +79,7 @@ QUALITE = QUALITES['autonome']
 ROBOTS = ('r6', 'scara', 'r3')
 # Origines des groupes de l'atelier à q = 0 (build6R, buildScara, build3R de src/app/09_scene.js) ; segment absent : origine (0, 0, 0)
 PLACES = {'r6': {'seg2': (0, 0, 330), 'seg3': (0, 0, 630), 'seg4': (135, 0, 630), 'seg5': (300, 0, 630), 'seg6': (300, 0, 630)},
-          'scara': {'seg1': (0, 0, 392), 'seg2': (250, 0, 422), 'seg4': (450, 0, 300)},
+          'scara': {'seg1': (0, 0, 392), 'seg2': (250, 0, 422), 'capot2': (250, 0, 422), 'capot2_dessus': (250, 0, 422), 'seg4': (450, 0, 300)},
           'r3': {'seg2': (170, 0, 0), 'seg3': (300, 0, 0)}}
 
 
@@ -206,6 +209,21 @@ def lrmate():
 
 
 SR = os.path.join(SRC, 'robots_articules/scara/fanuc_sr-3ia.glb')
+# Tige du SR-3iA (THK BNS 2020, pas 20 mm). À J3 = 0, FANUC met son bout à 150 mm et son haut à 558 mm au-dessus de la face d'appui de
+# l'embase ([FANUC-SR] fig. 3.2 (a)), comme la CAO. Sa butée côté plus (collier de 10 mm) est 3 mm sous sa surface d'appui, le dessous
+# du nez (fig. 8.3 (a) : c'est le zéro de J3), et 29 mm au-dessus du bout (fig. 7.2.4 (a)) : 150 + 29 + 10 + 3 = 192, le dessous du nez
+# de la CAO. La CAO dessine ce bas d'un seul bloc noir (J4_link : bout ϕ 18 de z 150 à 178, collier ϕ 40 de 178 à 190 et sa vis). Il est
+# remplacé par le bout de la tige en acier (ϕ 20, lisse : hors course, il ne passe jamais dans les écrous ; déduit) et la butée aux cotes
+# FANUC (collier ϕ 38, comme celui du haut dans la CAO), avec sa vis de serrage (M3, déduite ; sur le flanc du collier, fig. 7.2.4 (a)).
+# La course de l'atelier (d3 de 0 à 250 mm, cote sacrée) dépasse celle du robot (200 mm, [FANUC-SR] § 3.1) : le collier du haut (butée
+# côté moins) s'enfonçait dans le capot au-delà de d3 = 186 mm. La tige est allongée de quatre pas entiers (80 mm, recopie d'une tranche
+# au-dessus de z 366 de son repère : la rainure continue) ; le collier touche le capot à d3 = 265,7 mm.
+TIGE_COUPE, TIGE_ALLONGE = 366.0371, 80.0
+TIGE_BOUT = [(0.0, 66.0), (9.4, 66.0), (10.0, 66.6), (10.0, 106.5)]           # repère de la tige : z = source − 84 ; noyé en haut
+TIGE_COLLIER = [(10.0, 95.0), (18.5, 95.0), (19.0, 95.5), (19.0, 104.5), (18.5, 105.0), (10.0, 105.0)]     # sans alésage : posé sur la tige
+TIGE_VIS = [(-14.9, -11.0, 100.0), (-14.9, -11.0, 469.0 + TIGE_ALLONGE)]       # vis de serrage des deux colliers, tête vers −y
+# Groupes des robots que seul le site a (test_atelier_glb.py)
+GROUPES_SITE = {'scara': ('capot2', 'capot2_dessus')}
 
 
 def sr3ia_scara():
@@ -217,9 +235,141 @@ def sr3ia_scara():
         'J1_link': (1, (0, 0, 176), champ(fx=lambda x, y, z: pl(x, [64, 142], [64, 192]))),     # bras 1 : 200 → 250
         'J2_link': (2, (200, 0, 206), None),
         'J3_link': (4, (400, 0, 150 - 66), None),                                               # tige cannelée : tourne avec q4, coulisse avec d3
-        'J4_link': (4, (400, 0, 150 - 66), None),
-    }
-    return robot(SR, plan)
+    }                                                                   # J4_link (bout et butée d'un bloc noir) : remplacé, voir TIGE_BOUT
+    segs = robot(SR, plan)
+    for k, (pos, nor, ix, mat) in enumerate(segs[4]):                   # la tige : prim « acier » du J3_link
+        if mat.get('name') == 'acier':
+            P2, N2, F2 = allonger(pos, nor, ix, TIGE_COUPE, TIGE_ALLONGE)
+            bout = revolution((0.0, 0.0), TIGE_BOUT, 32, ferme=False)
+            col = revolution((0.0, 0.0), TIGE_COLLIER, 48, ferme=False)
+            P2, N2, F2 = _assembler([(P2, N2, F2), bout, col])
+            segs[4][k] = (P2, N2, F2.ravel(), mat)
+    Pv, Nv, Fv = _assembler([tete_chc(c, (0, -1, 0), 2.75, 3.0) for c in TIGE_VIS])
+    segs[4].append((Pv, Nv, Fv.ravel(), VIS_ACIER))
+    return segs
+
+
+# Capot du bras 2 du SR-3iA (« J2 arm cover » A290-7116-X402, [FANUC-SR] fig. 7.3.3 (a)), site seul. La CAO le dessine plein, posé sur un
+# fond plat (z 47,5 du repère du bras 2). Il devient une coque de résine de 3 mm (matière et épaisseur déduites : FANUC serre ses vis M4 à
+# 2,0 et 0,8 N·m, sous les 2,8 à 4,0 N·m qu'il prescrit pour une vis M4 en acier dans du métal, [FANUC-SR] annexe B), percée pour la tige
+# (rayon 11,5 : la tige, r 10,8, y passe ; un trou plus large ouvrirait un jour autour d'elle, la bague du haut étant noyée dans le capot
+# côté J2) et sous le presse-étoupe de la gaine (rayon 9 : deux câbles de φ 4,8), avec :
+#   - quatre bossages pour les vis du capot (A290-7116-X409), posées par-dessous ([FANUC-SR] fig. 7.3.2 (a), vue A : deux près de l'axe J2,
+#     deux vers le nez) ; axes à 7 mm du bord, pour que le bossage (φ 9, trou φ 3,4 de vis autotaraudeuse M4, déduits) s'appuie sur la paroi ;
+#   - trois nervures de 1,8 mm × 6 mm sous le dessus (déduites : 0,6 fois la paroi), entre les moteurs J3 et J4 et au-dessus d'eux ;
+#   - le panneau rond des connecteurs (φ 72, déduit de la fig. 7.3.3 (a)) et ses 4 vis M4 × 8 (A97L-0218-0504#M4X8, tête basse déduite).
+# L'intérieur (peau intérieure, chants, bossages, nervures) est en résine brute (teinte déduite) et ne prend pas l'atlas cuit.
+CAPOT_EP, CAPOT_BAS = 3.0, 47.5
+CAPOT_TROUS = {'tige': ((200.0, 0.0), 11.5), 'gaine': ((0.0, 0.0), 9.0)}
+CAPOT_VIS = [(43.9, 52.0), (43.9, -52.0), (164.0, 47.8), (164.0, -47.8)]
+CAPOT_BOSSAGE = [(1.7, CAPOT_BAS), (4.5, CAPOT_BAS), (4.5, CAPOT_BAS + 16), (1.7, CAPOT_BAS + 16)]
+CAPOT_NERVURES = [[(30, 0), (150, 0)], [(70, -44), (70, 44)], [(125, -42), (125, 42)]]
+PANNEAU = dict(centre=(70.0, 0.0), r=36.0, ep=1.6, vis=[(49.0, 21.0), (49.0, -21.0), (91.0, 21.0), (91.0, -21.0)])
+RESINE = {'name': 'resine_brute', 'pbrMetallicRoughness': {'baseColorFactor': [0.05, 0.052, 0.056, 1], 'metallicFactor': 0.0,
+          'roughnessFactor': 0.72}, 'sans_atlas': True}
+VIS_ACIER = {'name': 'vis_acier', 'pbrMetallicRoughness': {'baseColorFactor': [0.09, 0.09, 0.1, 1], 'metallicFactor': 0.85, 'roughnessFactor': 0.38}}
+
+
+def _sous_maillage(pos, nor, F, garder):
+    """Faces gardées d'une prim et leurs seuls sommets, renumérotés."""
+    F = F[garder]
+    u, inv = np.unique(F.ravel(), return_inverse=True)
+    return pos[u], nor[u], inv.reshape(-1, 3)
+
+
+def _assembler(morceaux):
+    P, N, F, o = [], [], [], 0
+    for p, n, f in morceaux:
+        P.append(p); N.append(n); F.append(np.asarray(f).reshape(-1, 3) + o); o += len(p)
+    return np.concatenate(P), np.concatenate(N), np.concatenate(F)
+
+
+def _panneau(ext, c, r, ep, n_r=7, n_a=48):
+    """Plaque mince qui épouse le dessus du capot (lancers de rayon vers le bas sur la peau extérieure ext), épaisseur ep, chant droit."""
+    import trimesh
+    tm = trimesh.Trimesh(ext[0], ext[2], process=False)
+    rr = np.linspace(0, r, n_r + 1)[1:]
+    a = np.linspace(0, 2 * np.pi, n_a, endpoint=False)
+    xy = np.r_[[c], np.concatenate([np.c_[c[0] + q * np.cos(a), c[1] + q * np.sin(a)] for q in rr])]
+    loc, idx, _ = tm.ray.intersects_location(np.c_[xy, np.full(len(xy), 400.0)], np.tile([0, 0, -1.0], (len(xy), 1)), multiple_hits=False)
+    z = np.full(len(xy), np.nan); z[idx] = loc[:, 2]
+    if np.isnan(z).any():
+        raise SystemExit('panneau des connecteurs : un rayon manque le capot')
+    haut = np.c_[xy, z + ep]
+    F = [[0, 1 + (i + 1) % n_a, 1 + i] for i in range(n_a)]
+    for k in range(n_r - 1):
+        b0, b1 = 1 + k * n_a, 1 + (k + 1) * n_a
+        for i in range(n_a):
+            j = (i + 1) % n_a
+            F += [[b0 + i, b0 + j, b1 + j], [b0 + i, b1 + j, b1 + i]]
+    F = np.array(F)
+    fn = np.cross(haut[F[:, 1]] - haut[F[:, 0]], haut[F[:, 2]] - haut[F[:, 0]])
+    F[fn[:, 2] < 0] = F[fn[:, 2] < 0][:, ::-1]
+    fn = np.cross(haut[F[:, 1]] - haut[F[:, 0]], haut[F[:, 2]] - haut[F[:, 0]])
+    Nh = np.zeros_like(haut); np.add.at(Nh, F.ravel(), np.repeat(fn, 3, axis=0))
+    Nh /= np.linalg.norm(Nh, axis=1, keepdims=True)
+    # chant : du dessus du bord jusqu'à 0,3 mm sous la peau du capot
+    bh = haut[1 + (n_r - 1) * n_a:]
+    bb = bh - [0, 0, ep + 0.3]
+    nb = np.c_[np.cos(a), np.sin(a), np.zeros(n_a)]
+    Pc = np.r_[bh, bb]; i = np.arange(n_a); j = (i + 1) % n_a
+    Fc = np.r_[np.c_[i, n_a + i, n_a + j], np.c_[i, n_a + j, j]]
+    return _assembler([(haut, Nh, F), (Pc, np.r_[nb, nb], Fc)]), z
+
+
+def capot_sr3ia(g):
+    """Coupe le segment 2 du SR-3iA (groupes {nom: prims}, modifiés en place) en « seg2 » (bas du bras, moyeu J2, nez, joint), « capot2 »
+    (coque, intérieur, bossages, nervures) et « capot2_dessus » (ce que le capot emporte : presse-étoupe, connecteurs, bague de la tige,
+    panneau des connecteurs et ses vis). Rend un résumé."""
+    import trimesh
+    reste, capot, dessus = [], [], []
+    ext = None
+    for pos, nor, ix, mat in g['seg2']:
+        F = np.asarray(ix, np.int64).reshape(-1, 3)
+        zc = pos[F].mean(1)[:, 2]
+        nom = mat.get('name')
+        if nom == 'jaune_fanuc':
+            haut = zc > CAPOT_BAS - 1
+            reste.append((*_sous_maillage(pos, nor, F, ~haut), mat))
+            P, N, Fc = _sous_maillage(pos, nor, F, haut)
+            for (c, r) in CAPOT_TROUS.values():
+                P, N, Fc = percer(P, N, Fc, c, r)
+            ext, inte = coque(P, N, Fc, CAPOT_EP, CAPOT_BAS, trous=[c for c, _ in CAPOT_TROUS.values()])
+            ext = _sous_maillage(*ext, np.ones(len(ext[2]), bool))          # sans les sommets du fond retiré
+            capot.append((ext[0], ext[1], ext[2].ravel(), mat))
+            pieces = [inte] + [revolution(v, CAPOT_BOSSAGE, 24) for v in CAPOT_VIS]
+            ti = trimesh.Trimesh(inte[0], inte[2], process=False)
+
+            def dessous_du_dessus(x, y, ti=ti):
+                loc, _, _ = ti.ray.intersects_location([[x, y, 100.0]], [[0, 0, 1.0]])
+                return float(loc[:, 2].min()) + 0.3 if len(loc) else 150.0          # chant noyé de 0,3 mm dans la paroi
+            for chemin in CAPOT_NERVURES:
+                n = max(2, int(np.linalg.norm(np.subtract(chemin[-1], chemin[0])) / 4) + 1)
+                pts = np.linspace(chemin[0], chemin[-1], n)
+                pieces.append(nervure(pts, dessous_du_dessus, 6.0, 1.8))
+            Pi, Ni, Fi = _assembler(pieces)
+            capot.append((Pi, Ni, Fi.ravel(), RESINE))
+        elif nom == 'acier':
+            haut = zc > 100
+            reste.append((*_sous_maillage(pos, nor, F, ~haut), mat))
+            dessus.append((*_sous_maillage(pos, nor, F, haut), mat))
+        else:
+            reste.append((pos, nor, F, mat))
+    # panneau des connecteurs et ses vis
+    (Pp, Np, Fp), _ = _panneau(ext, PANNEAU['centre'], PANNEAU['r'], PANNEAU['ep'])
+    noir = next(m for _, _, _, m in reste if m.get('name') == 'noir_mat')
+    dessus.append((Pp, Np, Fp, noir))
+    tm = trimesh.Trimesh(Pp, Fp, process=False)
+    tetes = []
+    for x, y in PANNEAU['vis']:
+        loc, _, _ = tm.ray.intersects_location([[x, y, 400.0]], [[0, 0, -1.0]])
+        tetes.append(tete_chc((x, y, float(loc[:, 2].max())), (0, 0, 1), 3.5, 2.8))
+    dessus.append((*_assembler(tetes), VIS_ACIER))
+    g['seg2'] = [(p, n, np.asarray(f).ravel(), m) for p, n, f, m in reste]
+    g['capot2'] = capot
+    g['capot2_dessus'] = [(p, n, np.asarray(f).ravel(), m) for p, n, f, m in dessus]
+    nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
+    return f'capot du bras 2 : {nt(capot)} triangles, dessus {nt(g["capot2_dessus"])}, reste du segment {nt(g["seg2"])}'
 
 
 def sr3ia_3r():
@@ -640,7 +790,10 @@ def principal(qualite='autonome'):
     brut6 = sg(lrmate())
     print(f"  visserie du LR Mate : {poser_vis(brut6, ('jaune_fanuc',), axe_encoches=1)} vis")      # avant l'occlusion : les têtes l'ont aussi
     r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0)
-    scara = avec_occlusion(sg(sr3ia_scara()), 90, places=PS, sol=(216.0, -150, 55, -62, 62))
+    brut_s = sg(sr3ia_scara())
+    if site:
+        print('  ' + capot_sr3ia(brut_s))
+    scara = avec_occlusion(brut_s, 90, places=PS, sol=(216.0, -150, 55, -62, 62))
     r3 = avec_occlusion(sg(sr3ia_3r()), 70, places=P3, sol=0.0)
     plancher_ao(scara, 'seg4', 11.0); plancher_ao(r3, 'seg3', 8.3)                # tige : rayon 10,8 (échelle 0,75 sur le 3R)
     # Marquages : « FANUC » le long du bras du LR Mate (de bas en haut) et sur les flancs du capot du bras 2 des SR-3iA ; désignations
@@ -655,7 +808,7 @@ def principal(qualite='autonome'):
         if not embree:
             continue
         marquage(r6, 'seg2', (-12, s * 400, 195), (0, -s, 0), (s, 0, 0), 150, 33, 'FANUC')
-        marquage(scara, 'seg2', (105, s * 400, 120), (0, -s, 0), (0, 0, 1), 150, 33, 'FANUC')
+        marquage(scara, 'capot2' if 'capot2' in scara else 'seg2', (105, s * 400, 120), (0, -s, 0), (0, 0, 1), 150, 33, 'FANUC')
         marquage(scara, 'seg1', (150, s * 400, 15), (0, -s, 0), (0, 0, 1), 52, 12, 'SR-3iA')
         marquage(r3, 'seg2', (79, s * 400, 234), (0, -s, 0), (0, 0, 1), 112, 25, 'FANUC')
     # Plaques signalétiques et triangles « attention » : mêmes lancers de rayon, la texture est dessinée par l'atelier (glbDecal)

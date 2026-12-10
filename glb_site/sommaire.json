@@ -44,7 +44,9 @@
     "scara/seg0",
     "scara/seg1",
     "scara/seg2",
-    "scara/seg4"
+    "scara/seg4",
+    "scara/capot2",
+    "scara/capot2_dessus"
    ]
   },
   {

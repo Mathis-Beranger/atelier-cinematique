@@ -124,7 +124,11 @@ class SiteGlb(unittest.TestCase):
         aut = {k for k, e in F.REG.items() if 'site' not in e.get('qualites', F.QUALITES)}
         self.assertTrue(aut <= set(racines(j)), aut)
         autonome = sorted(f'{m}/{j["nodes"][c]["name"]}' for m, r in racines(j).items() if m not in aut for c in r['children'])
+        # et sauf les groupes de robot du site seul (capot creux du bras 2 du SCARA : faire_atelier_glb.GROUPES_SITE)
+        site_seul = {f'{m}/{g}' for m, L in F.GROUPES_SITE.items() for g in L}
         site = sorted(g for f in self.F if f['genre'] == 'glb' for g in f['groupes'])
+        self.assertTrue(site_seul <= set(site), site_seul)
+        site = [g for g in site if g not in site_seul]
         seuls = {k for k, e in F.REG.items() if 'autonome' not in e.get('qualites', F.QUALITES)}
         self.assertEqual([g for g in site if g.split('/')[0] not in seuls], autonome)     # chaque groupe une seule fois, aucun ne manque
         self.assertEqual({g.split('/')[0] for g in site} & seuls, seuls)                   # le site a chaque organe du site seul
@@ -160,8 +164,9 @@ class SiteGlb(unittest.TestCase):
         for c, (js, _) in self.glb.items():
             for m in racines(js):
                 par_modele[m] = par_modele.get(m, 0) + triangles(js, m)
-        for r in ('r6', 'scara', 'r3'):
+        for r in ('r6', 'r3'):
             self.assertEqual(par_modele[r], triangles(j, r), r)
+        self.assertGreater(par_modele['scara'], triangles(j, 'scara'))        # capot du bras 2 creux (GROUPES_SITE)
         self.assertGreater(par_modele['hd'], 1.5 * triangles(j, 'hd'))     # réducteur harmonique : finesse 2 (faire_organes_blender.py --site)
 
 

@@ -205,7 +205,7 @@ function kit(R, live) {
 // nodes : { modèle : { groupe : [{ g, m, pieces }] } }, complété fichier par fichier ; manque : un groupe promis par un fichier pas encore lu
 // a été demandé pendant la construction en cours (assembleBody le note : R.incomplet).
 const GLB = { nodes: null, mats: [], dim: new Map(), aoK: { value: 1.3 }, matCle: new Map(), manque: false };
-const GLB_CARTER = new Set(['jaune_fanuc', 'noir_moteur', 'caoutchouc', 'noir_mat', 'gris_fonte', 'noir_marquage', 'vis_acier']);       // carters des FANUC : en verre dans l'écorché
+const GLB_CARTER = new Set(['jaune_fanuc', 'noir_moteur', 'caoutchouc', 'noir_mat', 'gris_fonte', 'noir_marquage', 'vis_acier', 'resine_brute']);       // carters des FANUC (et l'intérieur du capot creux) : en verre dans l'écorché
 // Occlusion ambiante précalculée (attribut « ao », 0 = creux fermé, 1 = rien autour ; outils/modeles/faire_atelier_glb.py) : elle éteint la lumière
 // indirecte (ciel, reflets de la halle) dans les creux et aux jonctions des segments, et un peu la lumière directe. GLB.aoK règle sa force.
 // Usure (2026-12-09) : cartes cuites dans Blender (outils/modeles/cuisson.py), un atlas par modèle. La carte de normales arrondit les
@@ -776,7 +776,8 @@ function cablesScara(K, M, P) {
   const [xm, , , bp, e3, f3] = ORG[P.VIS].poulies, xa = SCARA.L2;
   [[-26, 64 + bp + (e3 || 0) + (f3 || 0) + 64], [26, 88 + bp + 64]].forEach(([y, zr]) => [0, 1].forEach(k => {
     const yk = y + 8 * k - 4;
-    fil(P.vis, [[xm + 20.5, yk, zr - 14], [xm + 27, yk, zr - 14], [xm + 42, yk * 0.5, zr + 8], [xa - 26, 2 * k - 1, 212], [xa - 3 * k + 1.5, 0, 214]], k);
+    // sous la paroi du capot (site : coque de 3 mm), puis par son trou jusqu'au presse-étoupe (repère du bras 2 : z = z de la vis − 15)
+    fil(P.vis, [[xm + 20.5, yk, zr - 14], [xm + 27, yk, zr - 14], [xm + 42, yk * 0.5, zr + 8], [xa - 26, 2 * k - 1, 196], [xa - 5, k - 0.5, 193], [xa - 3 * k + 1.5, 0, 214]], k);
   }));
 }
 // SCARA : FANUC SR-3iA (bras 1 allongé de 200 à 250 mm par outils/modeles/faire_atelier_glb.py) sur une rehausse en acier de 216 mm.
@@ -804,6 +805,32 @@ function buildScara(M, K) {
   axe(K, M, 1, j1, { pos: [R.L1, 0, -10], dir: [0, 0, 1], rg: 40, lg: 16, rm: 30, lm: 60, rad: 80, bs: 50, red: 'hd20', mot: 'servo40' });
   const j2 = at(new THREE.Group(), R.L1, 0, J2Z); j2.userData.seg = 2; j1.add(j2); P(2, j2);
   ringAt(K, M, 1, j2, 'z', 64, [0, 0, -10]);
+  // Capot du bras 2 (A290-7116-X402). Site : une vraie coque de 3 mm, ouverte en dessous (outils/modeles/faire_atelier_glb.py, capot_sr3ia), et ce
+  // qu'elle emporte (presse-étoupe, connecteurs, bague de la tige, panneau des connecteurs) ; la vue éclatée la lève. Le fichier autonome garde le
+  // capot plein de la CAO, dans le segment. Ses quatre vis (A290-7116-X409, 2,0 N·m) sont posées par-dessous ([FANUC-SR] fig. 7.3.3 (a), 7.3.2 (a)
+  // vue A ; axes à 7 mm du bord, déduits) : dans la vue éclatée, elles descendent.
+  const capot = glbGroupe('scara', 'capot2').length > 0;
+  // Repères de calage (« scribe marks », [FANUC-SR] fig. 8.3 (a)) côté +y : un trait de part et d'autre de chaque articulation, alignés à q = 0.
+  // Rayons et hauteurs : ceux de la CAO à ces places (socle r 66, bras 1 r 64 et r 58, moyeu du bras 2 r 61,5, nez conique r 16 → 30, butée r 19).
+  const trait = (parent, r, z0, z1, x0 = 0, pente = 0) => { const L = (z1 - z0) / Math.cos(pente), m = box(0.9, 0.4, L, M.dark);
+    m.position.set(x0, r, (z0 + z1) / 2); m.rotation.x = -pente; parent.add(fi(m, 'repere_calage')); };
+  if (capot) { const c = new THREE.Group(); c.userData.ex = [[0, 0, 1], 230, 0]; j2.add(c); glbPiece(K, M, 'scara', 'capot2', c); glbPiece(K, M, 'scara', 'capot2_dessus', c); }
+  // Vis M4 à six pans creux, tête φ 7 de 3 mm, du même acier clair que les vis du capot de l'axe 1 dessinées par la CAO
+  const visM4 = (p, d) => { const v = pxVis(3.5, p, d, M.metal); v.scale.z = 3 / 3.85; return v; };
+  if (K.live) {
+    const vc = fi(new THREE.Group(), 'vis_capot'); if (capot) vc.userData.ex = [[0, 0, -1], 50, 0]; j2.add(vc);
+    [[43.9, 52], [43.9, -52], [164, 47.8], [164, -47.8]].forEach(([x, y]) => vc.add(visM4([x, y, 18], [0, 0, -1])));
+    // Bouchons de graissage des réducteurs J1 et J2 (« seal bolt » M4 × 6, A97L-0218-0417#040606, joint collé sous la tête ; [FANUC-SR] tab. 7.3.2 (c))
+    // et vis du couvercle du réducteur J2, sous le bras 1 : places relevées sur la fig. 7.3.2 (a) (vue A). Le capot de l'axe 1 a déjà ses vis (CAO).
+    const bouchon = (parent, p, d) => { const g = fi(new THREE.Group(), 'bouchon_graisse'); parent.add(g);
+      g.add(visM4([p[0], p[1], p[2] + 0.8 * d[2]], d), at(pxDir(pxRev([[2.1, 0], [4.4, 0], [4.4, 0.8], [2.1, 0.8]], M.rubber, { f: 0.1, seg: 24 }), d), ...p)); };
+    const pol = (r, a, z, x0 = 0) => [x0 + r * Math.cos(a * DEG), r * Math.sin(a * DEG), z];
+    bouchon(j1, pol(27, 69, 58), [0, 0, 1]); bouchon(j1, pol(28.7, 24, -13, R.L1), [0, 0, -1]);
+    const v2 = fi(new THREE.Group(), 'vis_couvercle_j2'); j1.add(v2);
+    [-19, 70, 161, -109].forEach(a => v2.add(visM4(pol(40, a, -13, R.L1), [0, 0, -1])));
+    trait(root, 66, 386, 391.5); trait(j1, 64, 3.5, 8.5); trait(j1, 58, 17.5, 22.5, R.L1); trait(j2, 61.5, 1, 6);
+    trait(j2, 16 + 3 * 14 / 34, -14, -8, R.L2, Math.atan2(14, 34));       // nez : le trait suit la génératrice du cône (r au milieu du trait)
+  }
   // Axes 3 et 4 : vis à billes cannelée autour de la tige (écorché). Le moteur 3 tourne l'écrou de vis par courroie : la tige monte ou descend.
   // Le moteur 4 tourne l'écrou de cannelure : la tige tourne. Pour tourner sans monter, l'écrou de vis suit : son angle vaut q4 + 360° × d3 / pas (20 mm, THK BNS 2020).
   if (K.live) {
@@ -851,6 +878,7 @@ function buildScara(M, K) {
   ringAt(K, M, 2, j2, 'z', 24, [R.L2, 0, -20]);
   K.joint(2, j3, { lab: [0, 0, 520], prism: { parent: j2, pos: [R.L2 + 52, 0, -40], dir: [0, 0, -1], len: 70 } });
   const j4 = new THREE.Group(); j4.userData.seg = 4; j3.add(j4); P(4, j4);
+  if (K.live) trait(j4, 19, 96, 104);                                      // repère de J4 sur la butée côté plus (modèle de la tige : collier r 19, z 95 à 105)
   j4.add(at(cyl('z', 23, 4, K.ring(3, M), { c: 1, f: 1 }), 0, 0, 64.3), fi(at(cyl('z', 20, 8, M.metal, { f: 2 }), 0, 0, 58), 'scara_bride_outil'));
   // Pince à deux doigts : le point piloté est entre les bouts des doigts
   const PG = pxGripper(K.live, M, { H: 58, ad: 4, adR: 22, bodyW: 70, bodyD: 30, bodyH: 22, jawH: 6, jawW: 13, ft: 9, fingD: 20, padT: 2, padH: 24, depth: 14 }), fingers = PG.fingers; j4.add(PG.g);

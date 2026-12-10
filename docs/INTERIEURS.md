@@ -334,6 +334,47 @@ Ce sont des **organes du site seul** (registre : `"qualites": ["site"]`) : chacu
   φ6,2. Du panneau arrière du socle, sous le FHA-11C, dans son arbre, le long du bras 1, dans l'arbre du FHA-8C, jusqu'aux nappes du micromoteur (elles
   longent le corps côté +y et sortent à l'arrière). Les FHA gardent leurs propres câbles.
 
+### SR-3iA : capot creux et démontable, butées de l'axe 3, bouchons, repères (étape 7, 2026-12-10)
+
+Prototype de l'étape 7 sur le bras 2 du SCARA : le capot creux est du site seul, le reste est sur les deux livraisons. Module
+`outils/modeles/carters.py` (tests : `test_carters.py`).
+- **Capot du bras 2** (« J2 arm cover » A290-7116-X402, [FANUC-SR] fig. 7.3.3 (a)). La CAO le dessine plein, posé sur un fond plat (z 47,5 du repère
+  du bras 2). `capot_sr3ia` (`faire_atelier_glb.py`) le sort du segment (groupes `capot2` et `capot2_dessus`, `GROUPES_SITE`) et en fait une coque :
+  - peau intérieure décalée de 3 mm (moindres carrés, exacte aux arêtes vives) et chant plat le long du fond ;
+  - deux trous percés : la tige (r 11,5 ; elle fait r 10,8) et les câbles, sous le presse-étoupe (r 9 : deux câbles de φ 4,8). Un trou
+    de r 16 laissait voir un jour autour de la tige, la bague du haut étant noyée dans le capot côté J2 ;
+  - quatre bossages (φ 9, trou φ 3,4) pour les vis et trois nervures de 1,8 × 6 mm sous le dessus.
+
+  Sont **déduits** la matière, la paroi, les bossages et les nervures. La matière est une résine moulée : FANUC serre les vis du capot à
+  2,0 N·m et celles du panneau à 0,8 N·m, sous les 2,8 à 4,0 N·m qu'il prescrit pour une vis M4 en acier dans du métal (annexe B).
+  L'intérieur est en `resine_brute`, sans atlas cuit (`sans_atlas`, `cuisson.py`).
+
+  Le capot emporte avec lui (`capot2_dessus`) : le presse-étoupe, les prises de l'outil (fig. 5.2 (b) : interface EE et sorties d'air), la bague
+  de la tige, le panneau des prises (φ 72 × 1,6, déduit, il épouse le dessus) et ses 4 vis M4 × 8 (A97L-0218-0504#M4X8). Le joint noir de la
+  CAO (bande de z 43 à 49) reste sur le bras.
+- **Vis du capot** (A290-7116-X409, 2,0 N·m) : posées par-dessous ([FANUC-SR] fig. 7.3.2 (a), vue A : deux près de l'axe J2, deux vers le
+  nez), axes à 7 mm du bord (déduits). Dans la vue éclatée de l'inspecteur, au premier temps, le capot se lève de 230 mm et ses vis descendent
+  de 50 (`userData.ex`).
+- **Tige et butées de l'axe 3** : la CAO dessinait le bas de la tige d'un seul bloc noir (J4_link : bout φ 18 et collier φ 40). Il est remplacé
+  par le bout en acier (φ 20) et par la butée côté plus aux cotes FANUC : collier de 10 mm, 3 mm sous le nez à J3 = 0 (fig. 8.3 (a)), 29 mm
+  au-dessus du bout (fig. 7.2.4 (a)). Les deux colliers ont une vis de serrage M3 (déduite). La course de l'atelier (250 mm) dépasse celle du
+  robot (200 mm) : au-delà de d3 = 186 mm, le collier du haut s'enfonçait dans le capot. La tige est donc allongée de 80 mm (4 pas de 20 mm, la
+  rainure continue) ; le collier touche maintenant le capot à d3 = 265,7 mm.
+- **Bouchons de graissage** (« seal bolt » M4 × 6, A97L-0218-0417#040606, tab. 7.3.2 (c)) :
+  - réducteur J1 : sur le capot de l'axe 1 (r 27, 69°, z 58 du bras 1) ;
+  - réducteur J2 : sous le bras 1 (r 28,7, 24° autour de l'axe J2, z −13), avec les 4 vis du couvercle du réducteur J2 (r 40 ; −19°, 70°, 161°,
+    −109°).
+
+  Places relevées sur la fig. 7.3.2 (a) (vue A).
+- **Repères de calage** ([FANUC-SR] § 8.3, fig. 8.3 (a)), côté +y : J1 (socle r 66 / bras 1 r 64), J2 (bras 1 r 58 / moyeu du bras 2 r 61,5),
+  J4 (nez conique / butée côté plus). Le zéro de J3 est la butée elle-même.
+- **Câbles du bras 2** : ils passent sous la paroi du capot (z 181 puis 178 du repère du bras 2), puis par son trou jusqu'au presse-étoupe.
+  Avant, ils sortaient du capot entre l'axe J2 et le moteur J3.
+- **Pas fait** :
+  - la butée de J1 et sa goupille : à r ≈ 80 (fig. 3.3 (a)), elle heurterait le coffret arrière du socle de la CAO vers ±139,5°, dans la
+    plage de l'atelier (±150° ; le robot : ±142°) ;
+  - les autres carters (socle, bras 1) restent pleins.
+
 ## Sources
 
 Documentation et brevets consultés :

@@ -60,8 +60,9 @@ def coins_sol(P, sol):
 
 
 def a_cuire(mat):
-    """Les décalques ont déjà leurs coordonnées (et ne doivent pas faire d'ombre à la peinture qu'ils recouvrent)."""
-    return not mat.get('name', '').startswith('decal|')
+    """Les décalques ont déjà leurs coordonnées (et ne doivent pas faire d'ombre à la peinture qu'ils recouvrent). Une matière
+    « sans_atlas » (intérieur d'un capot creux, faire_atelier_glb.py) garde son occlusion par sommet et ne prend pas de place dans l'atlas."""
+    return not mat.get('name', '').startswith('decal|') and not mat.get('sans_atlas')
 
 
 def reindexer(prim, ok, uv, nom):

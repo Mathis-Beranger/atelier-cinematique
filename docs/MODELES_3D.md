@@ -548,3 +548,22 @@ py -3.12 outils/verifier.py                                                     
   `--finesse-site 1` (registre : `"finesse_site": 1`) : le site prend la finesse 1 d'un petit organe, la copie de la finesse 2 est
   retirée de `proceduraux_site/` (CSF-8-50-2XH-F : 90 000 triangles au lieu de 213 000 pour φ40). `"atlas_site": <px>` (posé à la
   main dans le registre) plafonne l'atlas cuit du site ; les deux champs sont gardés d'une intégration à l'autre.
+
+## Parois réelles des carters (2026-12-10, étape 7, prototype : capot du bras 2 du SR-3iA)
+
+- `outils/modeles/carters.py` (numpy, shapely, mapbox_earcut ; tests : `test_carters.py`) :
+  - `percer` : trou rond vertical dans les faces du dessus, triangles découpés exactement et retriangulés ;
+  - `coque` : volume plein et fermé de la CAO → coque d'épaisseur donnée, ouverte en dessous. La peau intérieure est décalée aux moindres
+    carrés, exacte aux arêtes vives. Un chant plat ferme le fond et chaque trou ;
+  - `revolution` (bossages, colliers ; profil ouvert : `ferme=False`) et `nervure` ;
+  - `allonger` : tige rainurée allongée de pas entiers ; la rainure continue.
+- `faire_atelier_glb.py` :
+  - `capot_sr3ia` (site seul) coupe le segment 2 du SCARA en `seg2`, `capot2` (coque, intérieur, bossages, nervures) et `capot2_dessus` (ce que
+    le capot emporte). Ces groupes sont listés dans `GROUPES_SITE`, que `test_atelier_glb.py` exclut de la comparaison entre les livraisons ;
+  - `sr3ia_scara` (deux livraisons) remplace le bas de la tige de la CAO et l'allonge (`TIGE_*`).
+- Matière sans atlas : `"sans_atlas": True` dans le dictionnaire d'une matière. `cuisson.a_cuire` la saute ; elle garde l'occlusion par
+  sommet. `ecrire()` ne garde pas la clé.
+- Atelier : `09_scene.js` (`buildScara`) pose le capot s'il est là (`glbGroupe('scara', 'capot2')`). L'inspecteur lit les fiches de ces
+  groupes par matière (`INSP_GRP`), et la vue éclatée déplace tout objet qui porte `userData.ex = [direction, distance, temps]`.
+- Coût : GLB autonome 23,93 → 24,11 Mo (tige, butées et vis seulement) ; modèles du site 95,17 → 95,66 Mo (capot : 11 094 triangles,
+  ce qu'il emporte : 2 048, reste du segment 2 : 6 586).
