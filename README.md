@@ -34,8 +34,9 @@ les points, on enchaîne les actions de l'outil, et on mesure le temps de cycle.
 
 **Voir à l'intérieur.** Le mode Écorché coupe les carters des robots FANUC le long de leur axe, du côté de la caméra : on voit la paroi de chaque carter et, dedans, le servomoteur et le réducteur de chaque axe (le bras 2R et le Delta passent en verre). Ils tournent avec le robot : rotors, réducteurs, courroies, renvoi conique (rapports affichés ralentis pour rester lisibles).
 « Ouvrir le robot » démonte chacun des cinq robots pièce par pièce : vue éclatée, pelure, coupes, et une fiche pour chaque
-pièce (plus de 600 pour le LR Mate). Les carters des FANUC sont montés comme sur les robots réels, d'après leurs manuels :
-couvercles vissés qui sortent après leurs vis, joints, bouchons de graissage, butées mécaniques, repères de calage.
+pièce (plus de 600 pour le LR Mate). Les carters sont montés comme sur les robots réels, d'après les manuels FANUC et ABB :
+coques de fonderie creuses, couvercles vissés qui sortent après leurs vis, joints, bouchons, butées mécaniques, repères de
+calage, vis de fixation du robot.
 
 | | |
 |---|---|
