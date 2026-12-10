@@ -32,13 +32,13 @@ les points, on enchaîne les actions de l'outil, et on mesure le temps de cycle.
 |---|---|
 | ![Robot 6 axes au chargement d'un tour à commande numérique](docs/images/02_chargement_tour.jpg) | ![Robot Delta sur une ligne de mise en boîte de chocolats](docs/images/03_delta_chocolats.jpg) |
 
-**Voir à l'intérieur.** Le mode Écorché rend les carters transparents et montre le servomoteur et le réducteur de chaque axe. Ils tournent avec le robot : rotors, réducteurs, courroies, renvoi conique (rapports affichés ralentis pour rester lisibles).
+**Voir à l'intérieur.** Le mode Écorché coupe les carters des robots FANUC le long de leur axe, du côté de la caméra : on voit la paroi de chaque carter et, dedans, le servomoteur et le réducteur de chaque axe (le bras 2R et le Delta passent en verre). Ils tournent avec le robot : rotors, réducteurs, courroies, renvoi conique (rapports affichés ralentis pour rester lisibles).
 « Ouvrir le robot » démonte le FANUC LR Mate pièce par pièce : vue éclatée, pelure, coupes, et une fiche pour chacune des
 534 pièces.
 
 | | |
 |---|---|
-| ![Mode écorché : les moteurs et réducteurs visibles à travers les carters](docs/images/04_ecorche.jpg) | ![Inspecteur : le robot ouvert, ses ensembles repérés](docs/images/05_inspecteur.jpg) |
+| ![Mode écorché : les carters coupés, les moteurs, courroies et réducteurs visibles dans la coupe](docs/images/04_ecorche.jpg) | ![Inspecteur : le robot ouvert, ses ensembles repérés](docs/images/05_inspecteur.jpg) |
 
 **Comprendre la physique des organes et du robot entier.** Dix-neuf labos interactifs, chacun avec son modèle 3D, son schéma, ses
 courbes en direct et ses essais tout prêts. Organes : servomoteur synchrone, réducteur harmonique, réducteur cycloïdal RV, frein

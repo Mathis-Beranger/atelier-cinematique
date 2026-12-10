@@ -473,6 +473,7 @@ function glbLire(bin, nom, base) {
 function glbPiece(K, M, mod, nom, parent) {
   const g = new THREE.Group(), L = glbGroupe(mod, nom);
   if (K.insp) L.forEach(e => inspPieces(e, mod, nom, g)); else L.forEach(({ g: geom, m }) => g.add(new THREE.Mesh(geom, K.live ? m : M.shell)));      // inspecteur : une maille par pièce
+  if (COUPE[mod]) g.userData.coupe = 'cao';                                 // carter de robot : coupé dans l'écorché (09_coupe.js)
   if (parent) parent.add(g); return g;
 }
 // ---------- Écorché vivant : lois d'engrènement (angles en degrés) ----------
@@ -813,20 +814,20 @@ function buildScara(M, K) {
   // Repères de calage (« scribe marks », [FANUC-SR] fig. 8.3 (a)) côté +y : un trait de part et d'autre de chaque articulation, alignés à q = 0.
   // Rayons et hauteurs : ceux de la CAO à ces places (socle r 66, bras 1 r 64 et r 58, moyeu du bras 2 r 61,5, nez conique r 16 → 30, butée r 19).
   const trait = (parent, r, z0, z1, x0 = 0, pente = 0) => { const L = (z1 - z0) / Math.cos(pente), m = box(0.9, 0.4, L, M.dark);
-    m.position.set(x0, r, (z0 + z1) / 2); m.rotation.x = -pente; parent.add(fi(m, 'repere_calage')); };
-  if (capot) { const c = new THREE.Group(); c.userData.ex = [[0, 0, 1], 230, 0]; j2.add(c); glbPiece(K, M, 'scara', 'capot2', c); glbPiece(K, M, 'scara', 'capot2_dessus', c); }
+    m.position.set(x0, r, (z0 + z1) / 2); m.rotation.x = -pente; m.userData.coupe = 'pose'; parent.add(fi(m, 'repere_calage')); };
+  if (capot) { const c = new THREE.Group(); c.userData.ex = [[0, 0, 1], 230, 0]; j2.add(c); glbPiece(K, M, 'scara', 'capot2', c).userData.coupe = 'coque'; glbPiece(K, M, 'scara', 'capot2_dessus', c).userData.coupe = 'pose'; }
   // Vis M4 à six pans creux, tête φ 7 de 3 mm, du même acier clair que les vis du capot de l'axe 1 dessinées par la CAO
   const visM4 = (p, d) => { const v = pxVis(3.5, p, d, M.metal); v.scale.z = 3 / 3.85; return v; };
   if (K.live) {
-    const vc = fi(new THREE.Group(), 'vis_capot'); if (capot) vc.userData.ex = [[0, 0, -1], 50, 0]; j2.add(vc);
+    const vc = fi(new THREE.Group(), 'vis_capot'); if (capot) vc.userData.ex = [[0, 0, -1], 50, 0]; vc.userData.coupe = 'pose'; j2.add(vc);
     [[43.9, 52], [43.9, -52], [164, 47.8], [164, -47.8]].forEach(([x, y]) => vc.add(visM4([x, y, 18], [0, 0, -1])));
     // Bouchons de graissage des réducteurs J1 et J2 (« seal bolt » M4 × 6, A97L-0218-0417#040606, joint collé sous la tête ; [FANUC-SR] tab. 7.3.2 (c))
     // et vis du couvercle du réducteur J2, sous le bras 1 : places relevées sur la fig. 7.3.2 (a) (vue A). Le capot de l'axe 1 a déjà ses vis (CAO).
-    const bouchon = (parent, p, d) => { const g = fi(new THREE.Group(), 'bouchon_graisse'); parent.add(g);
+    const bouchon = (parent, p, d) => { const g = fi(new THREE.Group(), 'bouchon_graisse'); g.userData.coupe = 'pose'; parent.add(g);
       g.add(visM4([p[0], p[1], p[2] + 0.8 * d[2]], d), at(pxDir(pxRev([[2.1, 0], [4.4, 0], [4.4, 0.8], [2.1, 0.8]], M.rubber, { f: 0.1, seg: 24 }), d), ...p)); };
     const pol = (r, a, z, x0 = 0) => [x0 + r * Math.cos(a * DEG), r * Math.sin(a * DEG), z];
     bouchon(j1, pol(27, 69, 58), [0, 0, 1]); bouchon(j1, pol(28.7, 24, -13, R.L1), [0, 0, -1]);
-    const v2 = fi(new THREE.Group(), 'vis_couvercle_j2'); j1.add(v2);
+    const v2 = fi(new THREE.Group(), 'vis_couvercle_j2'); v2.userData.coupe = 'pose'; j1.add(v2);
     [-19, 70, 161, -109].forEach(a => v2.add(visM4(pol(40, a, -13, R.L1), [0, 0, -1])));
     trait(root, 66, 386, 391.5); trait(j1, 64, 3.5, 8.5); trait(j1, 58, 17.5, 22.5, R.L1); trait(j2, 61.5, 1, 6);
     trait(j2, 16 + 3 * 14 / 34, -14, -8, R.L2, Math.atan2(14, 34));       // nez : le trait suit la génératrice du cône (r au milieu du trait)
@@ -1601,7 +1602,7 @@ function assembleBody(R, scoped) {
 }
 // Matériaux partagés entre robots (ou avec les contrôles) : une reconstruction n'y touche jamais
 function sharedMaterials() {
-  return new Set([...Object.values(T.M), ...Object.values(T.MD), T.ghostMat, T.skBone, T.skJoint, T.skC1, T.skC2, T.skAxis, T.rangeMat, T.stopMat, T.wMat, T.inner.motor, T.inner.gear, ...(T.triM[0] || []), ...(T.triM[1] || []), ...GLB.mats, ...GLB.dim.values()]);
+  return new Set([...Object.values(T.M), ...Object.values(T.MD), T.ghostMat, T.skBone, T.skJoint, T.skC1, T.skC2, T.skAxis, T.rangeMat, T.stopMat, T.wMat, T.inner.motor, T.inner.gear, ...(T.triM[0] || []), ...(T.triM[1] || []), ...GLB.mats, ...GLB.dim.values(), ...COUPE_OPAQUE.values()]);
 }
 // Libère l'ancien modèle d'un robot : le retire de la scène, retire ses étiquettes (DOM, T.labels, T.frm) et fait dispose() de tout ce qui lui appartient.
 // Ne touche jamais aux géométries du cache GEO (partagées) ni aux matériaux partagés (sharedMaterials).
@@ -1621,6 +1622,7 @@ function releaseBody(R, old) {
   };
   [old.body.root, old.ghost.root, old.frameBase].forEach(r => r.traverse(freeObj));
   old.kit.rings.forEach(m => free(m, m => !shared.has(m)));
+  if (old.kit.coupe) old.kit.coupe.mats.forEach(m => free(m, () => true));                     // matières coupées de l'écorché (09_coupe.js)
   if (old.own.geos) old.own.geos.forEach(g => free(g, () => true));
 }
 // Reconstruit le modèle 3D du robot avec ses dimensions actuelles (R.Rb…) : appelé quand l'étudiant change un paramètre (applyParams).
@@ -1630,7 +1632,7 @@ function rebuildBody(R) {
   const old = { body: R.body, ghost: R.ghost, kit: R.kit, frameBase: R.frameBase, own: R.own };
   assembleBody(R, true);
   releaseBody(R, old);
-  themeKit(R); T.look = -1; R.spot = undefined;             // couleurs du thème sur le nouveau kit, aspect (Schéma, Écorché) et projecteur réappliqués à la prochaine image
+  themeKit(R); T.look = -1; R.spot = undefined; R.partsK = undefined;             // couleurs du thème sur le nouveau kit, aspect (Schéma, Écorché) et projecteur réappliqués à la prochaine image
   R.body.set(R.q); R.g3.updateMatrixWorld(true);
 }
 // Reflets des robots : la même halle que scene.environment, mais avec ses sources en HDR (rampes LED du plafond, fenêtres hautes, tache de soleil)
@@ -1664,6 +1666,7 @@ function init3D() {
   renderer.setPixelRatio(pxRatio()); renderer.setClearColor(0, 0);
   renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; softShadows(renderer.capabilities.isWebGL2);
+  renderer.localClippingEnabled = true;                                    // plans de coupe : écorché en coupe (09_coupe.js), inspecteur
   host.prepend(renderer.domElement);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 20, 40000); camera.up.set(0, 0, 1);
   bindHandle(renderer.domElement);                         // avant OrbitControls : la poignée a la priorité sur la rotation de la vue
@@ -2834,9 +2837,11 @@ function syncScene() {
   R.g3.updateMatrixWorld();
   // Projecteur : quand la leçon en cours vise des segments précis, le reste du robot s'atténue
   const ms = MISSIONS[R.id][MS[R.id].i], spot = ms && ms.focus && !MS[R.id].done && !schema && R.tab !== 'wk' ? ms.focus : null;
-  if (R.spot !== spot) { R.spot = spot; R.parts.forEach(p => { p.o.material = !spot || spot.includes(p.seg) ? p.m0 : p.m1; }); }
   const look = (schema ? 1 : 0) + (ecorche ? 2 : 0) + (level === 'sup' ? 4 : 0);
   if (T.look !== look) { T.look = look; applyLook(); if (ecorche && !DON.pret.interieur) donneesInterieur(); }     // site : organes internes lus à la première ouverture de l'écorché
+  const coupe = coupeOn(R), pk = (spot ? spot.join() : '') + (coupe ? '|coupe' : '');
+  if (R.spot !== spot || R.partsK !== pk) { R.spot = spot; R.partsK = pk; partsMat(R); }      // projecteur des leçons, écorché en coupe (09_coupe.js)
+  if (coupe) coupeSync(R);                                                                      // plans de coupe face à la caméra
   const P = T.pj.geometry.attributes.position, gz = R.gridZ, z0 = 1.6 + gz;      // gz : hauteur du quadrillage (0 sauf Delta)
   [[tip[0], tip[1], tip[2]], [tip[0], tip[1], z0], [tip[0], tip[1], z0], [tip[0], 0, z0], [tip[0], tip[1], z0], [0, tip[1], z0]].forEach((p, i) => P.setXYZ(i, p[0], p[1], p[2]));
   P.needsUpdate = true; T.pj.computeLineDistances(); T.pj.visible = schema;
@@ -2905,13 +2910,15 @@ function syncScene() {
   fbSync(R, F);                                                // écran principal : teinte du bras, Ẋ, ellipse de vitesse, traces des gestes (13_ecran_3d.js)
 }
 // Aspect du robot : normal, Schéma (tout en transparence, squelette visible) ou Écorché (carters en transparence, moteurs visibles)
+// Matières de T.M qui passent en verre dans l'écorché (avec les carters des modèles réalistes, m.userData.carter)
+const LOOK_VERRE = new Set(['shell', 'dark', 'accent', 'rubber', 'glass', 'stripe', 'warn', 'plate', 'cable']);
 function applyLook() {
-  const SOFT = { shell: 1, dark: 1, accent: 1, rubber: 1, glass: 1, stripe: 1, warn: 1, plate: 1, cable: 1 }, set = (m, o, dw) => {
+  const set = (m, o, dw) => {
     // translucide : un cheveu derrière, pour les pièces emboîtées (pas de stries) ; décalques et plaques gardent leur avance (po0)
     const p = m.userData.po0 || (m.userData.po0 = [m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits]), v = !p[0] && o < 1;
     m.transparent = o < 1; m.opacity = o; m.depthWrite = dw; m.polygonOffset = p[0] || v; m.polygonOffsetFactor = v ? 4 : p[1]; m.polygonOffsetUnits = v ? 200 : p[2]; m.needsUpdate = true;
   };
-  for (const k in T.M) { const o = (T.M[k].userData.o0 || 1) * (schema ? 0.16 : ecorche && SOFT[k] ? 0.3 : 1); set(T.M[k], o, o >= 1); set(T.MD[k], Math.min(o, 0.5), !schema && !ecorche); }
+  for (const k in T.M) { const o = (T.M[k].userData.o0 || 1) * (schema ? 0.16 : ecorche && LOOK_VERRE.has(k) ? 0.3 : 1); set(T.M[k], o, o >= 1); set(T.MD[k], Math.min(o, 0.5), !schema && !ecorche); }
   GLB.mats.forEach(m => { const o = (m.userData.o0 || 1) * (schema ? 0.16 : ecorche && m.userData.carter ? 0.3 : 1); set(m, o, o >= 1); set(GLB.dim.get(m), Math.min(o, 0.5), !schema && !ecorche); });
   ROBOTS.forEach(o => {
     o.kit.sk.forEach(n => { n.visible = schema; }); o.kit.rings.forEach(m => set(m, schema ? 0.22 : 1, !schema));

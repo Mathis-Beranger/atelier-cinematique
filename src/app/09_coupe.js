@@ -1,0 +1,119 @@
+// ---------- Écorché en coupe : les carters des robots FANUC sont coupés au lieu de passer en verre (2026-12-10) ----------
+// Chaque segment (groupe userData.seg) est coupé par le plan qui contient son axe principal (COUPE : un point et une direction dans le
+// repère du segment) et qui fait face à la caméra : la moitié du côté de la caméra disparaît, et le plan suit la caméra à chaque image.
+// Ne sont coupées que les pièces des modèles des robots (glbPiece : userData.coupe) et les petites pièces posées sur les carters (vis,
+// bouchons, repères : « pose »). Les organes, la gaine annelée des câbles et le reste demeurent entiers, et opaques : rien n'est en verre.
+// Section : face arrière vue à travers la coupe.
+//   - carter de fonderie dessiné plein par la CAO (« cao ») : bande de paroi de COUPE[id].paroi mm (déduite, la même que dans l'inspecteur,
+//     docs/INTERIEURS.md § 6) en aluminium brut, puis l'intérieur de fonderie brut (déduit), mat : éclairé par la normale géométrique (ni la
+//     carte des arêtes, ni le grain de la peinture), plus sombre à mesure qu'on s'éloigne de la coupe ;
+//   - coque réelle (capot du bras 2 du SR-3iA sur le site, « coque ») et pièces pleines : toute la section, de la couleur de la matière.
+// La CAO assemble des solides qui se touchent : deux faces confondues, l'une vue de face (l'autre solide), l'autre de dos (la paroi). La
+// face de dos est avancée d'un cheveu (gl_FragDepth, comme polygonOffset) : la paroi l'emporte, sans moirage.
+// Le Schéma garde la main (tout translucide) ; le projecteur des leçons garde ses doubles atténués, entiers.
+const COUPE = {
+  scara: { paroi: 3.2, segs: { 0: [[0, 0, 300], [0, 0, 1]], 1: [[125, 0, 27], [1, 0, 0]], 2: [[100, 0, 106], [1, 0, 0]] } },
+  r3: { paroi: 2.4, segs: { 0: [[0, 0, 66], [0, 0, 1]], 1: [[90, 0, 152], [1, 0, 0]], 2: [[75, 0, 234], [1, 0, 0]] } },           // SR-3iA à 0,75
+  r6: { paroi: 3.2, segs: { 0: [[0, 0, 85], [0, 0, 1]], 1: [[0, 0, 280], [0, 0, 1]], 2: [[0, 0, 142], [0, 0, 1]], 3: [[7, 0, 12], [1, 0, 0]],
+    4: [[74, 0, 7], [1, 0, 0]], 5: [[0, 0, 0], [1, 0, 0]] } },
+};
+const COUPE_FONTE = new Set(['jaune_fanuc', 'gris_fonte', 'noir_mat', 'noir_moteur']);  // carters de fonderie peints : paroi et intérieur brut
+const COUPE_ENTIER = new Set(['caoutchouc']);                                           // gaine annelée des câbles : jamais coupée
+const COUPE_ALU = [0.71, 0.72, 0.74], COUPE_RESINE = [0.3, 0.31, 0.33], COUPE_DEDANS = [0.6, 0.59, 0.56];  // à l'écran (sRGB) : section en aluminium brut, en résine ; intérieur de fonderie
+const COUPE_OPAQUE = new Map();                                                         // matière d'origine → double opaque (partagé entre robots)
+const coupeOn = R => ecorche && !schema && !!COUPE[R.id];
+
+// Matières des pièces d'un robot : double atténué du projecteur des leçons, matière coupée ou opaque de l'écorché en coupe, sinon d'origine
+function partsMat(R) {
+  const cut = coupeOn(R); if (cut) coupePrep(R);
+  R.parts.forEach(p => { p.o.material = R.spot && !R.spot.includes(p.seg) ? p.m1 : cut && p.c0 ? p.c0 : p.m0; });
+  if (!R.hitOn) R.hitMats = null;                                           // le choc (hitFx) relira les matières en place
+}
+// Une fois par modèle : plans des segments, matière de chaque pièce dans l'écorché en coupe (p.c0 ; null : la matière d'origine)
+function coupePrep(R) {
+  const K = R.kit; if (K.coupe) return;
+  const D = COUPE[R.id], segs = new Map(), orgs = new Set(K.motors.map(m => m.grp)), C = K.coupe = { segs: [], mats: [] }, faits = new Map();
+  R.body.root.traverse(o => {
+    const s = o.userData.seg, a = s !== undefined && D.segs[s];
+    if (a && !segs.has(s)) { const c = { g: o, o: V3(...a[0]), d: V3(...a[1]).normalize(), n: V3(0, -1, 0), plane: new THREE.Plane(), U: { value: new THREE.Vector4(0, 0, 1, 1e7) } }; segs.set(s, c); C.segs.push(c); }
+  });
+  const verre = new Set([...LOOK_VERRE].map(k => T.M[k]).filter(Boolean));
+  R.parts.forEach(p => {
+    let piece = null, c = null;
+    for (let x = p.o; x; x = x.parent) {
+      if (orgs.has(x)) { piece = null; break; }                              // organe : jamais coupé
+      if (!piece && x.userData.coupe) piece = x.userData.coupe;
+      if (x.userData.seg !== undefined) { c = segs.get(x.userData.seg) || null; break; }
+    }
+    const m = p.m0, nom = (m.name || '').replace(/\|carter$/, '');
+    if (piece && c && !COUPE_ENTIER.has(nom)) {
+      const fonte = COUPE_FONTE.has(nom), eclaire = m.isMeshStandardMaterial || m.isMeshPhongMaterial;      // section : il faut la normale (vNormal)
+      const mode = !eclaire || /^decal\||^noir_marquage/.test(nom) ? 'surface' : piece === 'cao' && fonte ? 'creux' : 'plein';
+      const sec = piece === 'coque' && (fonte || nom === 'resine_brute') ? COUPE_RESINE : piece === 'cao' && fonte ? COUPE_ALU : null;
+      const k = m.uuid + '|' + C.segs.indexOf(c) + '|' + mode + '|' + sec;
+      if (!faits.has(k)) { const cm = coupeMat(m, c, mode, sec, D.paroi); faits.set(k, cm); C.mats.push(cm); }
+      p.c0 = faits.get(k);
+    } else p.c0 = (m.userData.glb && m.userData.carter) || verre.has(m) ? coupeOpaque(m) : null;
+  });
+}
+// Matière d'origine telle qu'avant l'écorché : opaque (ou son opacité propre), décalage de profondeur d'origine
+function coupeEtat(m, base) {
+  const o0 = base.userData.o0 ?? 1, po = base.userData.po0;
+  m.transparent = o0 < 1; m.opacity = o0; m.depthWrite = o0 >= 1;
+  if (po) { m.polygonOffset = po[0]; m.polygonOffsetFactor = po[1]; m.polygonOffsetUnits = po[2]; }
+}
+function coupeCle(base) { return base.userData.cle || (base.onBeforeCompile ? String(base.onBeforeCompile) : ''); }
+// Double opaque d'une matière que l'écorché rendrait translucide (même chaîne de shaders)
+function coupeOpaque(base) {
+  let m = COUPE_OPAQUE.get(base); if (m) return m;
+  m = base.clone(); m.userData = Object.assign({}, base.userData); coupeEtat(m, base);
+  m.onBeforeCompile = base.onBeforeCompile; const k = coupeCle(base); m.customProgramCacheKey = () => k;
+  COUPE_OPAQUE.set(base, m); return m;
+}
+// Matière coupée par le plan d'un segment. mode : « creux » (carter de fonderie dessiné plein), « plein », « surface » (marquage : coupé, sans section)
+function coupeMat(base, c, mode, sec, paroi) {
+  const m = base.clone(); m.userData = Object.assign({}, base.userData);
+  if (mode === 'surface') { const po = base.userData.po0; if (po) { m.polygonOffset = po[0]; m.polygonOffsetFactor = po[1]; m.polygonOffsetUnits = po[2]; } }
+  else { coupeEtat(m, base); m.side = THREE.DoubleSide; }
+  m.clippingPlanes = [c.plane]; m.clipShadows = true;                       // la lumière entre aussi par la coupe
+  if (mode !== 'surface') m.extensions = { derivatives: true, fragDepth: true };
+  const k0 = (base.color || new THREE.Color(1, 1, 1)).clone().convertLinearToSRGB();
+  const col = sec ? new THREE.Vector3(...sec) : new THREE.Vector3(k0.r, k0.g, k0.b).lerp(new THREE.Vector3(1, 1, 1), 0.18);
+  const avant = base.onBeforeCompile, U = { coupeP: c.U, coupeC: { value: col }, coupeI: { value: new THREE.Vector3(...COUPE_DEDANS) } };
+  const k = coupeCle(base) + '|coupe-' + mode + (mode === 'creux' ? paroi : '');
+  m.onBeforeCompile = (sh, r) => {
+    if (avant) avant.call(base, sh, r);
+    if (mode === 'surface') return;
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCoupe;')
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\nvCoupe = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 coupeP;\nuniform vec3 coupeC;\nuniform vec3 coupeI;\nvarying vec3 vCoupe;')
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      if ( !gl_FrontFacing ) {${mode === 'creux' ? `
+        float cD = dot( coupeP.xyz, vCoupe ) + coupeP.w;
+        #ifdef FLAT_SHADED
+        vec3 cN = normal;
+        #else
+        vec3 cN = - normalize( vNormal );
+        #endif
+        float cL = 0.42 + 0.58 * max( dot( cN, normalize( vec3( - 0.25, 0.55, 0.8 ) ) ), 0.0 );
+        gl_FragColor.rgb = cD < ${paroi.toFixed(2)} ? coupeC : coupeI * cL * mix( 1.0, 0.7, smoothstep( 0.0, 90.0, cD ) );` : `
+        gl_FragColor.rgb = coupeC;`} }
+      gl_FragDepthEXT = gl_FragCoord.z - ( gl_FrontFacing ? 0.0 : fwidth( gl_FragCoord.z ) + 5e-7 );`);
+  };
+  m.customProgramCacheKey = () => k;
+  return m;
+}
+// À chaque image : plan de chaque segment, par son axe, face à la caméra (la moitié côté caméra est retirée)
+const _cp = { o: V3(), d: V3(), v: V3() };
+function coupeSync(R) {
+  const C = R.kit.coupe; if (!C) return;
+  const cam = T.camera.position;
+  C.segs.forEach(c => {
+    const o = _cp.o.copy(c.o).applyMatrix4(c.g.matrixWorld), d = _cp.d.copy(c.d).transformDirection(c.g.matrixWorld), v = _cp.v.copy(cam).sub(o);
+    v.addScaledVector(d, -v.dot(d));
+    if (v.lengthSq() < 1e-6) v.copy(c.n); else v.normalize();               // caméra dans l'axe : le dernier plan reste
+    c.n.copy(v); c.plane.normal.copy(v).negate(); c.plane.constant = v.dot(o);
+    c.U.value.set(c.plane.normal.x, c.plane.normal.y, c.plane.normal.z, c.plane.constant);
+  });
+}

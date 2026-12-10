@@ -375,6 +375,25 @@ Prototype de l'étape 7 sur le bras 2 du SCARA : le capot creux est du site seul
     plage de l'atelier (±150° ; le robot : ±142°) ;
   - les autres carters (socle, bras 1) restent pleins.
 
+## 7. Écorché en coupe (2026-12-10)
+
+L'écorché des trois robots FANUC (SR-3iA, sa réduction à 0,75 du Plan 3R, LR Mate 200iD) ne passe plus les carters en verre : il les coupe
+(`src/app/09_coupe.js`). Le bras 2R et le Delta gardent le verre ; le Schéma reste translucide ; le projecteur des leçons garde ses doubles
+atténués.
+- **Le plan** : un par segment, qui contient l'axe principal du segment (`COUPE` : un point et une direction dans son repère) et fait face à la
+  caméra. La moitié tournée vers la caméra disparaît, et le plan suit la caméra à chaque image (`coupeSync`). Les ombres sont coupées aussi.
+- **Ce qui est coupé** : les pièces des modèles des robots (`glbPiece`) et les petites pièces posées sur les carters (vis du capot, bouchons de
+  graissage, vis du couvercle J2, repères de calage). Les organes et la gaine annelée des câbles restent entiers, et opaques.
+- **La section** (face arrière vue par la coupe) :
+  - carter de fonderie que la CAO dessine plein : bande de paroi en aluminium brut, de 3,2 mm (2,4 mm à 0,75), la même que dans l'inspecteur
+    (§ 6, déduite), puis l'intérieur de fonderie brut, mat, plus sombre à mesure qu'on s'éloigne de la coupe (couleur déduite) ;
+  - capot creux du bras 2 (site) : la coque réelle, sa section en résine ;
+  - autres pièces : toute la section, de la couleur de la matière, éclaircie.
+- La CAO assemble des solides qui se touchent : deux faces confondues, l'une vue de face, l'autre de dos, moiraient. La face de dos est avancée
+  d'un cheveu (`gl_FragDepth`, comme `polygonOffset`) : la paroi l'emporte.
+- **Limite** : quand le plan rase une paroi courbe (dessus du bossage J1 du bras 1, vu de haut), la bande de paroi s'étale en une plage claire.
+  Une vraie paroi (étape 7 : socle, bras 1) la supprimera.
+
 ## Sources
 
 Documentation et brevets consultés :
