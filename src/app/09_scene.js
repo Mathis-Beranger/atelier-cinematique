@@ -658,36 +658,57 @@ function platAlu(L, r, t, mat) {
     return new THREE.ExtrudeGeometry(sh, { depth: t - 2.4, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 1.2, bevelSegments: 2, curveSegments: 24 }).translate(0, 0, 1.2);
   }), mat);
 }
-// Butée d'un axe plan : un plot (côté fixe, à 180° de la position zéro) et un doigt (côté mené, à 0°), tous deux à la distance rho de l'axe.
-// Leur rayon est calculé pour qu'ils se touchent à lim (la butée mécanique, un peu au-delà de la limite logicielle) : 2·rho·sin((180° − lim) / 2) = somme des rayons.
-function butee(M, nom, rho, lim, parent, x, y, z0, z1, ang) {
-  const r = rho * Math.sin((180 - lim) / 2 * DEG), m = at(cyl('z', r, z1 - z0, M.rubber, { f: 1.2 }), x + rho * Math.cos(ang), y + rho * Math.sin(ang), z0);
-  m.name = nom; m.userData.r = r; parent.add(fi(m, 'butee'));
-}
-// Câblage et butées du 2R (modèle vivant) : chaque moteur a ses câbles jusqu'au boîtier de la semelle. Ceux du moteur 2 longent le dessous du plat 1,
-// puis font une boucle autour de l'axe 1 jusqu'à un passage de la platine : la boucle est réécrite quand θ1 change (fonction rendue). mo1, mo2 : les moteurs.
-function cablage2R(M, root, j1, j2, Hp, z1, z2, mo1, mo2) {
-  const R = R2, L = R.joints;
-  butee(M, 'butee1', 40, L[0].max + 4, root, 0, 0, Hp + 10, z1 - 5, Math.PI); butee(M, 'doigt1', 40, L[0].max + 4, j1, 0, 0, Hp + 15, z1, 0);
-  butee(M, 'butee2', 32, L[1].max + 4, j1, R.L1, 0, z1 + 12, z2 - 4, Math.PI); butee(M, 'doigt2', 32, L[1].max + 4, j2, 0, 0, z1 + 16, z2, 0);
-  const gaine = (p, pts, r = 3.5) => p.add(fi(tube(pts, r, M.cable, 40), 'cable'));
+// Câblage du 2R (modèle vivant : atelier et inspecteur). Chaque servomoteur β0.2iS sort deux câbles de ≈ 300 mm, φ 6,4, puissance et codeur, qui finissent par des fiches AMP
+// (FANUC B-65302EN/01, fig. 3 (a)). La prise d'une rallonge (φ 4,4, déduit) s'y enfiche ; les fiches ne portent rien, elles tiennent par leurs câbles (déduit), serrés par des colliers.
+// Moteur 1 : fiches posées sur la semelle, tenues par une bride, rallonges dans un boîtier de raccordement. Moteur 2 : fiches pendues à la hauteur des sorties, côté +y du plat 1,
+// rallonges montées sous le plat 1 (collier à agrafe), puis réunies dans une gaine φ 9 qui rejoint l'axe 1. La gaine fait une boucle autour de l'axe 1 jusqu'à un passage de la platine :
+// la boucle est réécrite quand θ1 change (fonction rendue). Les longueurs tracées (≈ 40 mm) sont plus courtes que les 300 mm de câble réels : le surplus serait lové (déduit).
+// mo1, mo2 : les moteurs ; leurs points de sortie viennent de ORG.servo40.cx (dans l'inspecteur, le bout de l'amorce de 20 mm que le modèle du moteur dessine).
+function cablage2R(K, M, root, j1, Hp, z1, mo1, mo2) {
+  const N = M.gaine || M.cable, zc = z1 - 5.4, sem = 12, L1 = R2.L1, cx = ORG.servo40.cx || [];     // zc : axe de la gaine, dont le dessus touche le plat 1
+  const cab = (p, pts, r, k) => p.add(fi(tube(pts, r, N, 40), k));
   const prise = (p, x, y, z, axe, r, h) => p.add(fi(at(cyl(axe, r, h, M.metal, { c: 1, f: 1 }), x, y, z), 'presse_etoupe'));
-  // Boîtier de raccordement sur la semelle, câble vers la baie
-  root.add(fi(at(box(28, 52, 22, M.dark), -82, 22, 23), 'cable'));
-  prise(root, -82, 49, 23, 'y', 5, 6); prise(root, -97, 22, 23, 'x', 7, 7); prise(root, -82, 14, 35, 'z', 5, 5);
-  gaine(root, [[-98, 22, 23], [-116, 22, 20], [-136, 28, 7], [-175, 46, 5], [-250, 60, 5]], 5);
-  // Câbles de puissance et de codeur de chaque moteur : de ses presse-étoupes (ORG.servo40.cx, côté +y du moteur), 6 mm dans leur axe, puis vers le boîtier
-  const depart = g => { g.updateMatrix(); return (ORG.servo40.cx || []).map(c => [V3(c[0], c[1], c[2]).applyMatrix4(g.matrix), V3(c[0], c[1] + 6, c[2]).applyMatrix4(g.matrix)]); };
-  const fil = (p, [a, b], pts) => p.add(fi(tube([a.toArray(), b.toArray(), ...pts], 2.4, M.cable, 32), 'cable'));
-  depart(mo1).forEach((d, k) => fil(root, d, [[-18 - 5 * k, 54, d[1].z - 22], [-56, 64, 34], [-80 + 4 * k, 66, 24], [-84 + 4 * k, 56, 23]]));
-  gaine(root, [[-62, 0, Hp + 11], [-62, 0, Hp - 24], [-70, 4, 100], [-80, 12, 52], [-82, 14, 36]]);   // sous la platine, depuis le passage
-  prise(root, -62, 0, Hp + 11, 'z', 5.5, 4);
-  const zc = z1 - 3.6;                                                            // hauteur du câble sous le plat 1
-  depart(mo2).forEach((d, k) => fil(j1, d, [[R.L1 - 6, 44 + 3 * k, z1 - 34], [R.L1 - 24, 20 + 3 * k, zc - 6], [R.L1 - 40, 12, zc]]));
-  gaine(j1, [[R.L1 - 40, 12, zc], [110, 0, zc], [55, 0, zc]]);
-  [62, 125].forEach(x => j1.add(fi(box(7, 12, 5, M.metal, x, 0, z1 - 2.6), 'cable')));
+  const depart = g => { g.updateMatrix(); return cx.map(c => V3(c[0], K.insp && c[3] ? c[3] : c[1], c[2]).applyMatrix4(g.matrix)); };
+  // Pose une fiche et sa prise : o = bout du câble de la fiche, d = sens fiche → prise, u = haut. Rend les cotes de la fiche et le point de sortie de la rallonge.
+  const paire = (p, puiss, o, d, u) => {
+    const { g, L, h, w } = r2Prise(M, puiss), n = V3(d[0], d[1], d[2]).normalize();
+    p.add(fi(r2Rep(g, o, d, u), puiss ? 'r2_prise_puissance' : 'r2_prise_codeur'));
+    return { h, w, sortie: V3(o[0], o[1], o[2]).addScaledVector(n, L) };
+  };
+  // Boîtier de raccordement sur la semelle (22 × 52 × 22), câble vers la baie ; deux presse-étoupe de rallonge sur sa face +x, un sur le dessus pour la gaine de la platine
+  root.add(fi(box(22, 52, 22, M.dark, -82, 22, 23), 'cable'));
+  prise(root, -94, 22, 23, 'x', 7, 7); prise(root, -82, 14, 35, 'z', 6.2, 5);
+  cab(root, [[-96, 22, 23], [-116, 22, 20], [-136, 28, 7], [-175, 46, 5], [-250, 60, 5]], 5, 'cable');
+  // Moteur 1 : de ses sorties (côté +y), les câbles descendent en boucle (le câble ne remonte pas vers le moteur : l'eau s'égoutte) jusqu'aux fiches, à plat sur la semelle
+  const s1 = depart(mo1);
+  [true, false].forEach((puiss, k) => {
+    const a = s1[k], yP = puiss ? 34 : 8, zP = sem + (puiss ? 10 : 6.3), xl = puiss ? 8 : -2, yb = a.y + 10, ym = yP + 0.45 * (yb - yP), pr = paire(root, puiss, [-8, yP, zP], [-1, 0, 0], [0, 0, 1]);
+    cab(root, [a.toArray(), [0, a.y + 6, a.z - 4], [xl + 1, yb, a.z - 22], [xl + 4, ym, (a.z + zP) / 2 + 6], [10, yP, zP + 16], [6, yP, zP + 2.5], [-2, yP, zP]], 3.2, 'r2_cable_moteur');
+    cab(root, [pr.sortie.toArray(), [pr.sortie.x - 6, yP, zP], [-73, yP, zP]], 2.2, 'r2_cable_rallonge');
+    prise(root, -68, yP, zP, 'x', 4.2, 6);
+    root.add(fi(r2Rep(r2Bride(M, pr.w, pr.h), [-15, yP, sem], [-1, 0, 0], [0, 0, 1]), 'r2_collier_cable'));      // bride derrière le verrou de la fiche
+  });
+  cab(root, [[-62, 0, Hp + 11], [-62, 0, Hp - 24], [-70, 4, 100], [-80, 12, 52], [-82, 14, 36]], 4.5, 'cable');   // sous la platine, depuis le passage
+  prise(root, -62, 0, Hp + 11, 'z', 6.5, 4);
+  // Moteur 2 : câbles en quart de cercle vers −x, fiches à la hauteur des sorties (pendues, elles tiennent par leurs câbles) ; chaque rallonge monte à ρ > 124 (hors de la platine, qui
+  // tourne sous elle) puis revient sous le plat 1 ; [x, y, z, poids de décalage] : dy : écart de la fiche à sa place de référence (y = 47), qui suit la sortie du modèle du moteur et l’amorce de l’inspecteur
+  const s2 = depart(mo2), c2 = z1 - 3.1;                                       // c2 : axe des rallonges aux colliers, dont le dessus touche le plat 1
+  [true, false].forEach((puiss, k) => {
+    const a = s2[k], y = a.y + 16, dy = y - 47, pr = paire(j1, puiss, [L1 - 20, y, a.z], [-1, 0, 0], [0, 0, 1]);
+    cab(j1, [a.toArray(), [L1, a.y + 7, a.z], [L1 - 2, a.y + 12.5, a.z], [L1 - 7, y, a.z], [L1 - 14, y, a.z]], 3.2, 'r2_cable_moteur');
+    const xs = pr.sortie.x, zq = a.z;
+    const pts = (puiss ? [[xs, 47, zq, 1], [124, 47, zq + 0.8, 1], [120.5, 46.5, zq + 8, 0.4], [119, 46, 170, 0], [119, 45, 186, 0], [117, 36, 198, 0], [114, 22, 204, 0], [112, 14, c2, 0], [106, 13.5, c2, 0], [101, 8, 203.2, 0], [97, 2.4, 202.2, 0], [92, 2.4, zc, 0]]
+      : [[xs, 47, zq, 1], [127, 45, zq + 1, 1], [122, 38, zq + 4.5, 0.4], [120, 35, 150, 0], [120, 34, 175, 0], [119, 29, 190, 0], [116, 16, 199, 0], [114, 4.5, c2, 0], [110, 4, c2, 0], [106, 3.8, c2, 0], [101, -0.5, 203.2, 0], [97, -2.4, 202.2, 0], [92, -2.4, zc, 0]])
+      .map(([x, yy, z, w]) => [x, yy + dy * w, z]);
+    cab(j1, pts, 2.2, 'r2_cable_rallonge');
+    j1.add(fi(r2Rep(r2Agrafe(M, 2.2), [puiss ? 109 : 110, puiss ? 13.8 : 4, c2], [puiss ? 1 : -1, 0, 0], [0, 0, 1]), 'r2_collier_cable'));   // tenue sous le plat 1 : patte vers +y (puissance) ou −y (codeur)
+  });
+  // Gaine φ 9 sous le plat 1 : embout d'acier où les deux rallonges entrent, deux colliers à agrafe, puis la boucle de l'axe 1
+  j1.add(fi(at(cyl('x', 5.5, 9, M.metal, { f: 0.8 }), 88, 0, zc), 'cable'));
+  cab(j1, [[92, 0, zc], [80, 0, zc], [66, 0, zc], [55, 0, zc]], 4.5, 'cable');
+  [[80, -1], [66, 1]].forEach(([x, s]) => j1.add(fi(r2Rep(r2Agrafe(M, 4.5), [x, 0, zc], [s, 0, 0], [0, 0, 1]), 'r2_collier_cable')));
   // Boucle : angle de 180° (passage de la platine) à θ1 (serre-câble du bras), toujours du même côté ; le mou la gonfle quand l'arc est court
-  const n = 48, m = 8, boucle = tuyauVif(n, m, 3.5, M.cable), z0 = Hp + 13.6;
+  const n = 48, m = 8, boucle = tuyauVif(n, m, 4.5, N), z0 = Hp + 13.6;
   const point = (q, t) => { const f = Math.PI + (q * DEG - Math.PI) * t, court = 1 - Math.abs(q * DEG - Math.PI) / (2 * Math.PI), rho = 62 - 7 * t + 16 * court * Math.sin(Math.PI * t), u = Math.min(1, t * 2.2), e = u * u * (3 - 2 * u);
     return V3(rho * Math.cos(f), rho * Math.sin(f), z0 + (zc - z0) * e); };
   const maj = q => {
@@ -753,7 +774,9 @@ function build2R(M, K) {
   K.bone(root, [0, 0, 0], [0, 0, zb1]); K.sym(root, [0, 0, z1 - 14], [0, 0, 1]);
   K.bone(j1, [0, 0, zb1], [R.L1, 0, zb1], T.skC1); K.sym(j1, [R.L1, 0, z1 + 24], [0, 0, 1]); K.dim(j1, [R.L1 / 2, 0, zb1], 'L<sub>1</sub> · 200 mm', 'c1');
   K.bone(j2, [0, 0, zb1], [0, 0, zb2]); K.bone(j2, [0, 0, zb2], [R.L2, 0, zb2], T.skC2); K.bone(j2, [R.L2, 0, zb2], [R.L2, 0, 0]); K.dim(j2, [R.L2 / 2, 0, zb2], 'L<sub>2</sub> · 150 mm', 'c2');
-  const boucle = K.live && !K.insp ? cablage2R(M, root, j1, j2, Hp, z1, z2, mo1, mo2) : null; let bq = null;
+  if (K.live) r2Pieces(M, root, j1, j2, Hp, z1, z2, R.L1);                                    // butées, visserie des brides, repères de zéro (src/postes/cellule.js)
+  const boucle = K.live ? cablage2R(K, M, root, j1, Hp, z1, mo1, mo2) : null; let bq = null;
+  if (boucle) boucle(bq = 0);                                                                  // la boucle est dessinée tout de suite : l'inspecteur n'appelle pas set()
   return { root, tcp, tool: tools.set, cupZ: tools.cupZ, souffle: tools.souffle, set(q) { j1.rotation.z = q[0] * DEG; j2.rotation.z = q[1] * DEG; if (boucle && q[0] !== bq) boucle(bq = q[0]); } };
 }
 // Câbles internes du SR-3iA (écorché, inspecteur). [FANUC-SR] ne publie que la gaine annelée extérieure (fig. 3.1 (a)), qui va du dessus du coffret

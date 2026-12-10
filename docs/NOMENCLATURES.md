@@ -264,6 +264,18 @@ Enveloppes actuelles, à l'échelle uniforme :
 Vérifié : le générateur d'onde du CSF-8-2XH-F est alésé à φ3 H7 ([HD-MINI] tab. 184-1, φT) ; l'arbre φ8 du β0.2iS n'y entre pas. L'atelier
 pose un accouplement à soufflet φ8 / φ3 (déduit) dans une lanterne sous le plat (`docs/INTERIEURS.md` § 6, « 2R »).
 
+Étape 7 (2026-12-10, `docs/INTERIEURS.md`, « Plan 2R : connecteurs, câbles, butées, visserie, repères ») :
+
+| Pièce | Valeur | Source |
+|---|---|---|
+| Vis de la bride de sortie, par axe | 4 × M3 sur φ15,5, 2,0 N·m ; longueur déduite (M3 × 18 à l'axe 1, M3 × 14 à l'axe 2) | [HD-MINI] tab. 193-1 |
+| Vis de la bride carrée, par axe | 2 × M3 sur φ37,5 (trous lisses c-d), 0,85 N·m ; M3 × 10 déduite | [HD-MINI] tab. 192-1, 184-1 |
+| Fiche et prise de puissance, par moteur | AMP D-3200M 3-179554-3 ; boîtier 3-178129-6, kit A06B-6114-K240 | [FANUC-BIS] connecteurs, fig. 3 (a) |
+| Fiche et prise du codeur, par moteur | AMP D-2100D 1-1318115-6 ; boîtier 1-1318118-6, kit A06B-6114-K241 | [FANUC-BIS] connecteurs, fig. 3 (a) |
+| Butée de l'axe 1 | goupille φ4 à ρ = 42, plot 6,2 × 10 × 12 ; contact à ± 173° (limite de l'atelier ± 170°) | déduite |
+| Butée de l'axe 2 | goupille φ8 à ρ = 32, plot 21 × 11 × 14 ; contact à ± 153° (limite de l'atelier ± 150°) | déduite |
+| Repères de zéro | un trait de 0,9 mm de chaque côté de chaque axe, côté +y | pratique FANUC [FANUC-LR] § 8.3 ; déduits |
+
 ### 5.3 3R
 
 Le 3R reprend le SR-3iA à l'échelle 0,75 (bras de 170 et 130). Enveloppes actuelles :

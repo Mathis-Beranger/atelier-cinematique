@@ -541,6 +541,58 @@ ce qui sort d'un carter est « posé » (`userData.coupe = 'pose'`), donc coupé
   - la course de J3 de l'atelier (−230° à +80°, soit 310°) est plus large que celle du robot (−70° / +205°, soit 275°, fig. 3.3) : la butée du J3 n'est pas atteinte aux mêmes angles ;
   - `panneau_r6` n'est plus posé (la fiche reste dans `extras.js`) ; `butee` sert encore aux autres robots.
 
+### Plan 2R : connecteurs, câbles, butées, visserie, repères (étape 7, 2026-12-10)
+
+Même démarche que pour le LR Mate et le 3R : pièces codées, une fiche chacune (`r2_*` dans `src/inspecteur/fiches.js`). Code : `cablage2R` (`src/app/09_scene.js` :
+câbles, boîtier, gaine, boucle de l'axe 1) et `r2Pieces`, `r2Prise`, `r2Agrafe`, `r2Bride`, `r2Rep` (`src/postes/cellule.js` : butées, vis, repères, fiches et colliers). Tout est
+dans l'atelier, dans l'écorché et dans l'inspecteur (`K.live`). Sources : [HD-MINI] (tab. 184-1, 192-1, 193-1), [FANUC-BIS] (B-65302EN/01, fig. 3 (a), tableau des connecteurs,
+mises en garde de montage) et [FANUC-LR] § 8.3 (repères). Les valeurs qu'aucune source n'imprime sont **déduites** et dites telles, ici et dans les fiches.
+
+- **Corrections de ce que le code posait** :
+  - `butee` (deux plots de caoutchouc cylindriques, contact à limite + 4°) est retirée, remplacée par une goupille et un plot d'acier (ci-dessous) ;
+  - les deux « serre-câbles » (boîtes de 7 × 12 × 5 en x = 62 et 125) deviennent des colliers à agrafe ; la gaine passe de φ 7 à φ 9 (elle porte maintenant les deux rallonges du
+    moteur 2), le passage de la platine de φ 8 à φ 10,4 et sa rondelle de φ 11 à φ 13 ;
+  - les câbles allaient du presse-étoupe du moteur au boîtier : ils finissent maintenant par les fiches AMP de [FANUC-BIS], puis des rallonges. Le texte « aucun câble » de
+    l'audit est périmé depuis `cablage2R` (2026-12-09) ;
+  - l'inspecteur n'avait aucun câble au 2R (`!K.insp`) : il les montre (la boucle de l'axe 1 est dessinée à θ1 = 0 ; l'inspecteur n'appelle pas `set`).
+- **Câbles et fiches des moteurs** : chaque β0.2iS sort deux câbles φ 6,4 d'environ 300 mm (fig. 3 (a)) : puissance, fiche AMP D-3200M 3-179554-3, et codeur, AMP D-2100D
+  1-1318115-6 (tableau des connecteurs côté moteur) ; côté câble, boîtiers 3-178129-6 (6 voies, contact 1-175218-2, kit A06B-6114-K240) et 1-1318118-6 (12 voies, contact 1318107-1,
+  kit A06B-6114-K241). Cotes relevées sur la figure à l'échelle (± 1 mm) : fiche de puissance, corps 22 × 20 × 25, collerette 26 × 22 × 4,3, nez 21 × 19 × 4,7 ; fiche du codeur
+  18 × 12,6 × 30,6 ; manchon d'environ 12 mm sur le câble. **Déduits** : les prises (19 × 17 × 14 et 16 × 11 × 14, grises), les verrous, le manchon de 10 mm, les rallonges (φ 4,4),
+  leur tracé et leurs colliers.
+  - Mise en garde de [FANUC-BIS] : fiche tournée vers le bas si possible, sinon du mou dans le câble. Les fiches du 2R sont couchées (déduit : une fiche vers le bas ferait remonter la
+    rallonge), avec une boucle d'égouttage dans le câble du moteur.
+  - Moteur 1 : fiches à plat sur la semelle, une bride en oméga derrière le verrou de chaque fiche ; prises dans deux presse-étoupe de la face +x du boîtier de raccordement (ramené
+    de 28 à 22 mm en x pour laisser la place). Moteur 2 : fiches pendues à la hauteur des sorties, côté +y du plat 1 ; chaque rallonge monte à ρ > 124 (hors de l'aplomb de la
+    platine, qui tourne dessous), revient sous le plat 1 (collier à agrafe), et les deux entrent dans un embout d'acier où commence la gaine φ 9 jusqu'à la boucle de l'axe 1.
+  - Les câbles dessinés (≈ 40 mm de trajet visible) sont plus courts que les 300 mm réels : le surplus serait lové (déduit).
+  - Le fichier autonome pose le β0.4iS × 2/3 : ses sorties sont à y = 25,1 et plus haut (z 152 et 132 au moteur 2) que celles du β0.2iS du site (y 31, z 144 et 124,5). Les fiches
+    suivent la sortie du modèle (`ORG.servo40.cx` ; dans l'inspecteur, le bout de l'amorce de 20 mm que dessine le moteur).
+  - Contrôle fait dans les deux livraisons, à θ = 0 : aucune ligne médiane de câble à moins de 3 mm d'une autre (sauf à l'entrée de l'embout), des colonnes de la lanterne ou du corps des
+    moteurs. Les fiches et rallonges du moteur 2 restent à ρ > 124 de l'axe 1.
+- **Butées** : une goupille d'acier fixe et un plot d'acier tournant, à l'opposé du zéro, qui se touchent à **± 173°** (axe 1) et **± 153°** (axe 2), soit 3° au-delà des limites de l'atelier
+  (± 170° et ± 150°, inchangées ; la marge de 3° est déduite). Face plane du plot contre goupille ronde : demi-largeur du plot = ρ · sin(180° − contact) − rayon de la goupille.
+  - Axe 1 : goupille φ 4, plantée de 6 mm dans la platine (−x, ρ = 42, hauteur libre 22) ; plot de 6,2 × 10 × 12 sous le plat 1 (radialement de 37 à 47), deux vis M3 par-dessus.
+    Demi-largeur 42 · sin 7° − 2 = 3,1 mm.
+  - Axe 2 : goupille φ 8, plantée de 6 mm dans le plat 1 (ρ = 32 du côté du bras 1, hauteur libre 18,7 : elle s'arrête 4,5 mm sous le plat 2) ; plot de 21 × 11 × 14 sous le plat 2, deux vis
+    M3. Demi-largeur 32 · sin 27° − 4 = 10,5 mm.
+  - Mesuré sur la scène (jeu entre la goupille et la face du plot) : 2,2 mm à θ1 = ± 170°, 0,0 à ± 173° ; 1,5 mm à θ2 = ± 150°, 0,0 à ± 153° ; recouvrement en hauteur de 6,6 mm (axe 1)
+    et 9,5 mm (axe 2). Aucune collision sur toute la plage de l'atelier, ni aux limites combinées (± 170°, ± 150°).
+  - Même principe que la goupille et l'ergot de l'axe 1 du LR Mate 200iD (FANUC B-83494EN, fig. 3.3 (a)) ; rayons, diamètres et longueurs déduits.
+- **Visserie des deux CSF-8-50-2XH-F** : vis à six pans creux, classe 12.9 (JIS B 1176 recommandé), tête φ 5,5 × 3 (`pxVis`).
+  - Bride de sortie ([HD-MINI] tab. 193-1) : 4 × M3 sur φ 15,5, 2,0 N·m, couple transmissible 13 N·m ; têtes sur le dessus du plat mené, qui les traverse (et la cale de 2,86 mm de l'axe 1).
+    Longueur déduite : M3 × 18 (plat de 12 + cale + 3 d'engagement) à l'axe 1, M3 × 14 (plat de 10 + 4) à l'axe 2.
+  - Bride carrée ([HD-MINI] tab. 192-1, version 2XH) : 2 × M3 sur φ 37,5, 0,85 N·m, filet utile 3,6 mm, couple transmissible 7 N·m. Posées par-dessus dans les trous lisses c-d (135° et 315°,
+    tab. 184-1) ; les taraudages a-b (45° et 225°) demanderaient des vis par-dessous, qui buteraient sur les colonnes de la lanterne (déduit). M3 × 10 déduite ; tête sur la bride (face
+    moteur + F = 5,5 ; à l'axe 2, le lamage de 1,3 laisse la bride à 4,2 au-dessus du plat 1).
+- **Repères de zéro** : un trait de 0,9 mm de chaque côté de chaque articulation, côté +y, alignés quand l'angle est nul (pratique FANUC § 8.3, « scribe marks »). Axe 1 : trait clair sur
+  la platine (r 32 à 41), trait sombre sur le plat 1 (r 21 à 28). Axe 2 : trait sombre sur le plat 1 (r 23 à 28) et sur le plat 2 (r 17 à 22). Places et longueurs déduites.
+- **Pas fait** :
+  - les quatre colonnes M4 de la lanterne (cercle φ 46) ne correspondent pas aux deux trous φ 4,5 de la bride du β0.2iS ([FANUC-BIS] fig. 3 (a), cercle φ 46 à 45°) : non touchées ;
+  - les taraudages a-b des CSF ne reçoivent pas de vis ;
+  - les câbles de frein : les moteurs du 2R n'ont pas de frein ; le blindage et les repères de câbles ne sont pas dessinés ;
+  - la longueur réelle des amorces (300 mm) et la position verticale des fiches (FANUC) : voir ci-dessus.
+
 ## 7. Écorché en coupe (2026-12-10)
 
 L'écorché des trois robots FANUC (SR-3iA, sa réduction à 0,75 du Plan 3R, LR Mate 200iD) ne passe plus les carters en verre : il les coupe
