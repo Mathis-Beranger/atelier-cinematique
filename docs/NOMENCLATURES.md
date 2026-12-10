@@ -169,13 +169,13 @@ Caractéristiques ([FANUC-SR] tab. 3.1, p. 22) :
 | Socle, panneau arrière | Boîtier à piles | 4 piles C LR14, A98L-0031-0027 ; couvercle, couvercle du boîtier, tige d'extraction | — | [FANUC-SR] § 7.3.1 | site : posé sur la face arrière du socle (x −132), à la place du couvercle carré de la CAO (position déduite, écorché seul, 2026-12-09) |
 | Socle → bras J2 | Gaine annelée extérieure en arc, ressorts de protection | — | — | [FANUC-SR] fig. 3.1 (a), 3.2 (a) | présent et juste (CAO du fabricant) |
 | Intérieur | Faisceau vers les moteurs (puissance, codeurs) et connecteurs | non publiés | — | — | présent, tracé déduit (`cablesScara`, 2026-12-09) : du pied de la gaine aux moteurs J1 (`cx`), J2 (`cx`), J3 et J4, et au bornier du boîtier à piles |
-| Dos du socle | Connecteurs circulaires, bride de câble, borne de terre | — | — | [FANUC-SR] § 7.2.3 | à vérifier sur la CAO |
+| Dos du socle | Connecteurs circulaires, bride de câble, borne de terre | — | — | [FANUC-SR] § 7.2.3 ; fig. 5.2 (b) | en partie (étape 7, 2026-12-10, site) : plaque de raccordement de l'axe 1 démontable, avec l'entrée de câble et le couvercle des piles de la CAO, trois raccords d'air (AIR1 φ 6, AIR2 et AIR3 φ 4, places **déduites** de la fig. 5.2 (b)) et quatre vis M4 × 12 (**déduites**) ; connecteurs circulaires et borne de terre absents |
 | Bras J2 | Électrovannes (option) | SMC, spéc. FANUC A97L-0218-0147#D2 ou -0153#D2 (2 distributeurs doubles) ; air de 0,49 à 0,69 MPa | — | [FANUC-SR] § 5.1 | absent |
 | Bras J2 | Connecteur d'outil (EE) | Hirose RM15WTPZ-12P(76) droit ou RM15WTLP-12P coudé, bride JR13WCC ; bouchons A97L-0118-0757#21 ; entrées et sorties RI × 4 / RO × 4 ; air φ6 × 1, φ4 × 2 | — | [FANUC-SR] tab. 5.2 (a) ; tab. 3.1 | absent |
-| Bras J2 | Capot | A290-7116-X402 ; 4 vis de capot A290-7116-X409 par en dessous (2,0 N·m) ; 4 vis M4 × 8 A97L-0218-0504 dessus (0,8 N·m) | — | [FANUC-SR] fig. 7.3.3 (a), p. 80 | présent (CAO) mais sans vis ni épaisseur |
+| Bras J2 | Capot | A290-7116-X402 ; 4 vis de capot A290-7116-X409 par en dessous (2,0 N·m) ; 4 vis M4 × 8 A97L-0218-0504 dessus (0,8 N·m) | — | [FANUC-SR] fig. 7.3.3 (a), p. 80 | présent (étape 7, 2026-12-10) : site, coque de 3 mm en résine (**déduite**), percée pour la tige et le presse-étoupe, quatre bossages M4 et trois nervures ; se lève dans la vue éclatée avec le panneau des prises ; ses vis par en dessous et dessus sont posées |
 | J1 | Butée mécanique | goupille élastique A6-PS-8X30S (φ 8 × 30 lus dans la référence) | dépasse de 12 sous le bras 1 (lu sur la figure) | [FANUC-SR] fig. 3.3 (a), p. 30 ; § 7.2.4 | présente (étape 7, 2026-12-10) : goupille sous le bras 1, qui bute sur le flanc du bossage arrière du socle à ±142° ; azimut (dans l'axe du bras), rayon (**déduit** 91 mm ; 82,5 lus sur la figure) et contre-butée (**déduits**) ; la plage de l'atelier est celle du robot (±142°) |
-| J3 | Butées mécaniques haute et basse | — | — | [FANUC-SR] § 7.2.4 | absent |
-| Chaque axe | Repères de calage | — | — | [FANUC-SR] § 8.3, fig. 8.3 (a) | absent |
+| J3 | Butées mécaniques haute et basse | — | — | [FANUC-SR] § 7.2.4, fig. 7.2.4 (a), 8.3 (a) | présentes (étape 7, 2026-12-10) : bout de tige en acier et butée côté plus aux cotes de la figure, colliers à vis M3 (**déduites**) ; tige allongée de 80 mm pour la course de l'atelier (250 mm) |
+| Chaque axe | Repères de calage | — | — | [FANUC-SR] § 8.3, fig. 8.3 (a) | présents pour J1, J2 et J4 (étape 7, 2026-12-10) |
 
 ### 3.3 Taille de catalogue qui loge
 
