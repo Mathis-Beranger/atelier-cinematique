@@ -31,18 +31,41 @@ CONTROLES = {
         }
         return out; })()""",
     'grain_matieres': "(() => [GLB.mats.filter(m => m.name === 'jaune_fanuc').every(m => m.userData.grain && GLB.dim.get(m).userData.grain), ['shell', 'dark', 'alu'].every(k => T.M[k].userData.grain && T.MD[k].userData.grain), !T.M.glass.userData.grain])()",
-    # 2R : butées mécaniques qui touchent 4° au-delà des limites logicielles (curseurs), câble du moteur 2 qui suit l'axe 1 sans traverser le réducteur
-    'butees_2r': """(() => { const g = R2.body.root, v = new THREE.Vector3(), w = new THREE.Vector3(), out = [];
-        for (const [i, k] of [[0, 1], [1, 2]]) { const a = g.getObjectByName('butee' + k), b = g.getObjectByName('doigt' + k), L = R2.joints[i];
-          for (const [q, cas] of [[L.min - 4, 'contact'], [L.max + 4, 'contact'], [L.min, 'limite'], [L.max, 'limite'], [0, 'libre']]) { const p = [0, 0]; p[i] = q; R2.body.set(p); g.updateMatrixWorld(true);
-            a.getWorldPosition(v); b.getWorldPosition(w); out.push([k, q, cas, Math.hypot(v.x - w.x, v.y - w.y) - a.userData.r - b.userData.r]); } }
+    # 2R : butées (goupille d'acier fixe, plot d'acier tournant) qui se touchent 3° au-delà des limites de l'atelier (curseurs) ; câble du moteur 2 qui suit l'axe 1 :
+    # au large du réducteur et des butées, par le trou de la platine sans toucher son bord, sous le plat 1, bout sur le serre-câble
+    'butees_2r': """(() => { const g = R2.body.root, out = [];
+        const groupe = (fi, seg) => { let r = null; g.traverse(o => { if (o.userData.fi === fi && o.parent && o.parent.userData.seg === seg) r = o; }); return r; };
+        const pin = [groupe('r2_goupille_butee', 0), groupe('r2_goupille_butee', 1)], plot = [groupe('r2_plot_butee', 1), groupe('r2_plot_butee', 2)];
+        if (pin.concat(plot).some(o => !o)) return { erreur: 'goupille ou plot de butée introuvable' };
+        for (const [i, k] of [[0, 1], [1, 2]]) { const L = R2.joints[i], p = pin[i].children[0], b = plot[i].children[0];
+          p.geometry.computeBoundingBox(); b.geometry.computeBoundingBox();
+          const gp = p.geometry.boundingBox, gb = b.geometry.boundingBox, rp = (gp.max.x - gp.min.x) / 2, cb = gb.getCenter(new THREE.Vector3()), tb = gb.getSize(new THREE.Vector3());
+          for (const [q, cas] of [[L.min - 3, 'contact'], [L.max + 3, 'contact'], [L.min, 'limite'], [L.max, 'limite'], [0, 'libre']]) {
+            const pose = [0, 0]; pose[i] = q; R2.body.set(pose); g.updateMatrixWorld(true);
+            const l = b.worldToLocal(p.localToWorld(gp.getCenter(new THREE.Vector3()))), bp = new THREE.Box3().setFromObject(p), bb = new THREE.Box3().setFromObject(b);
+            const dx = Math.max(Math.abs(l.x - cb.x) - tb.x / 2, 0), dy = Math.max(Math.abs(l.y - cb.y) - tb.y / 2, 0);     // distance dans le plan du plot (face plane) à l'axe de la goupille
+            out.push([k, q, cas, Math.hypot(dx, dy) - rp, Math.min(bp.max.z, bb.max.z) - Math.max(bp.min.z, bb.min.z)]); } }
         R2.body.set(R2.q); return out; })()""",
-    'cable_2r': """(() => { const g = R2.body.root, c = g.getObjectByName('cable_axe1'), p = c.geometry.attributes.position.array, out = [];
-        for (const q1 of [-170, -90, 0, 90, 170]) { R2.body.set([q1, 0]); let rmin = 1e9, zmin = 1e9, zmax = -1e9;
-          for (let i = 0; i < p.length; i += 3) { rmin = Math.min(rmin, Math.hypot(p[i], p[i + 1])); zmin = Math.min(zmin, p[i + 2]); zmax = Math.max(zmax, p[i + 2]); }
-          const n = p.length / 3, m = c.userData.m; let bx = 0, by = 0; for (let j = n - m; j < n; j++) { bx += p[3 * j] / m; by += p[3 * j + 1] / m; }
-          out.push([q1, rmin, zmin, zmax, Math.hypot(bx - 55 * Math.cos(q1 * DEG), by - 55 * Math.sin(q1 * DEG))]); }
-        R2.body.set(R2.q); return out; })()""",
+    'cable_2r': """(() => { const g = R2.body.root, c = g.getObjectByName('cable_axe1'), p = c.geometry.attributes.position.array, m = c.userData.m, n = p.length / 3, v = new THREE.Vector3(), poses = [];
+        const trouve = f => { let r = null; g.traverse(o => { if (!r && f(o)) r = o; }); return r; };
+        const platine = new THREE.Box3().setFromObject(trouve(o => o.userData.fi === 'platine')), hx = -62, hy = 0, hr = 5.2;          // trou de passage de la platine : pxSocle2R
+        const z1 = trouve(o => o.userData.fi === 'plat_alu' && o.parent.userData.seg === 1).position.z, zc = z1 - 5.4;               // dessous du plat 1, axe de la gaine
+        const bord = (a, i, j) => { let d = 1e9; for (let k = i; k < j; k++) { v.set(a[3 * k], a[3 * k + 1], a[3 * k + 2]); if (v.z >= platine.min.z && v.z <= platine.max.z) d = Math.min(d, hr - Math.hypot(v.x - hx, v.y - hy)); } return d; };
+        const desc = trouve(o => o.isMesh && o.userData.fi === 'cable' && o.geometry.parameters && o.geometry.parameters.path && Math.hypot(o.geometry.parameters.path.getPoint(0).x - hx, o.geometry.parameters.path.getPoint(0).y - hy) < 0.01);
+        const d = desc.geometry.attributes.position.array; let dzmin = 1e9, dzmax = -1e9; for (let k = 2; k < d.length; k += 3) { dzmin = Math.min(dzmin, d[k]); dzmax = Math.max(dzmax, d[k]); }
+        const descente = { traverse: dzmin < platine.min.z && dzmax > platine.max.z, jeu: bord(d, 0, d.length / 3) };
+        const pin = trouve(o => o.userData.fi === 'r2_goupille_butee' && o.parent.userData.seg === 0).children[0], plot = trouve(o => o.userData.fi === 'r2_plot_butee' && o.parent.userData.seg === 1).children[0];
+        pin.geometry.computeBoundingBox(); plot.geometry.computeBoundingBox();
+        for (const q1 of [-170, -90, 0, 90, 170]) { R2.body.set([q1, 0]); g.updateMatrixWorld(true);
+          const cp = pin.localToWorld(pin.geometry.boundingBox.getCenter(new THREE.Vector3())), bp = new THREE.Box3().setFromObject(pin), rp = (pin.geometry.boundingBox.max.x - pin.geometry.boundingBox.min.x) / 2, gb = plot.geometry.boundingBox;
+          let rmin = 1e9, zmax = -1e9, dbut = 1e9;
+          for (let i = 0; i < n; i++) { v.set(p[3 * i], p[3 * i + 1], p[3 * i + 2]); rmin = Math.min(rmin, Math.hypot(v.x, v.y)); zmax = Math.max(zmax, v.z);
+            const l = plot.worldToLocal(v.clone());                                                                                 // distance exacte au plot (boîte), puis à la goupille (cylindre)
+            dbut = Math.min(dbut, Math.hypot(Math.max(gb.min.x - l.x, 0, l.x - gb.max.x), Math.max(gb.min.y - l.y, 0, l.y - gb.max.y), Math.max(gb.min.z - l.z, 0, l.z - gb.max.z)));
+            dbut = Math.min(dbut, Math.hypot(Math.max(Math.hypot(v.x - cp.x, v.y - cp.y) - rp, 0), Math.max(bp.min.z - v.z, 0, v.z - bp.max.z))); }
+          let bx = 0, by = 0, bz = 0; for (let j = n - m; j < n; j++) { bx += p[3 * j] / m; by += p[3 * j + 1] / m; bz += p[3 * j + 2] / m; }
+          poses.push([q1, rmin, dbut, bord(p, 0, n), zmax, z1, Math.hypot(bx - 55 * Math.cos(q1 * DEG), by - 55 * Math.sin(q1 * DEG)), bz - zc]); }
+        R2.body.set(R2.q); return { descente, poses }; })()""",
 }
 
 PILOTE = r"""
@@ -119,20 +142,26 @@ class Scene(unittest.TestCase):
         self.assertEqual(self.val('grain_matieres'), [True, True, True])
 
     def test_butees_2r_touchent_aux_limites(self):
-        for axe, q, cas, jeu in self.val('butees_2r'):
+        for axe, q, cas, jeu, recouvrement in self.val('butees_2r'):
             with self.subTest(axe=axe, q=q):
                 if cas == 'contact':
-                    self.assertAlmostEqual(jeu, 0, delta=0.3)
+                    self.assertAlmostEqual(jeu, 0, delta=0.3)                  # goupille et plot se touchent (± 173° et ± 153°)...
+                    self.assertGreater(recouvrement, 3)                        # ... à la même hauteur
                 else:
-                    self.assertGreater(jeu, 1 if cas == 'limite' else 5)
+                    self.assertGreater(jeu, 1 if cas == 'limite' else 5)       # ± 170° et ± 150° : au moins 1 mm ; dans la course : plus de 5 mm
 
     def test_cable_2r_suit_l_axe_1(self):
-        for q1, rmin, zmin, zmax, bout in self.val('cable_2r'):
+        c = self.val('cable_2r')
+        self.assertTrue(c['descente']['traverse'])                             # le câble descend sous la platine par son trou...
+        self.assertGreaterEqual(c['descente']['jeu'], 0.3)                     # ... sans toucher son bord
+        for q1, rmin, dbut, bord, zmax, z1, bout, ecart_z in c['poses']:
             with self.subTest(q1=q1):
-                self.assertGreater(rmin, 40)                       # passe au large du réducteur et de la butée
-                self.assertGreater(zmin, 179.5)                    # au-dessus de la platine
-                self.assertLess(zmax, 208)                         # sous le plat 1
-                self.assertLess(bout, 0.5)                         # son bout reste sur le serre-câble du bras
+                self.assertGreater(rmin, 40)                       # passe au large du réducteur
+                self.assertGreaterEqual(dbut, 1)                   # ... et des butées de l'axe 1 (goupille et plot)
+                self.assertGreaterEqual(bord, 0.3)                 # la boucle ne touche pas la platine : hors du trou, jamais sous le dessus ; dans le trou, loin du bord
+                self.assertLess(zmax, z1)                          # sous le plat 1
+                self.assertLess(bout, 0.5)                         # son bout reste sur le serre-câble du bras...
+                self.assertLess(abs(ecart_z), 0.5)                 # ... à la hauteur de la gaine
 
 
 if __name__ == '__main__':

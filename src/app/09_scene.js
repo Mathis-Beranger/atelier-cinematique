@@ -688,8 +688,8 @@ function cablage2R(K, M, root, j1, Hp, z1, mo1, mo2) {
     prise(root, -68, yP, zP, 'x', 4.2, 6);
     root.add(fi(r2Rep(r2Bride(M, pr.w, pr.h), [-15, yP, sem], [-1, 0, 0], [0, 0, 1]), 'r2_collier_cable'));      // bride derrière le verrou de la fiche
   });
-  cab(root, [[-62, 0, Hp + 11], [-62, 0, Hp - 24], [-70, 4, 100], [-80, 12, 52], [-82, 14, 36]], 4.5, 'cable');   // sous la platine, depuis le passage
-  prise(root, -62, 0, Hp + 11, 'z', 6.5, 4);
+  cab(root, [[-62, 0, Hp + 15], [-62, 0, Hp - 4], [-62, 0, Hp - 24], [-70, 4, 100], [-80, 12, 52], [-82, 14, 36]], 4.5, 'cable');   // sous la platine, depuis le passage (droit dans le trou φ 10,4)
+  prise(root, -62, 0, Hp + 13, 'z', 6.5, 6);                                    // presse-étoupe coudé : sur la platine (de Hp + 10 à Hp + 16), le câble en sort à l'horizontale
   // Moteur 2 : câbles en quart de cercle vers −x, fiches à la hauteur des sorties (pendues, elles tiennent par leurs câbles) ; chaque rallonge monte à ρ > 124 (hors de la platine, qui
   // tourne sous elle) puis revient sous le plat 1 ; [x, y, z, poids de décalage] : dy : écart de la fiche à sa place de référence (y = 47), qui suit la sortie du modèle du moteur et l’amorce de l’inspecteur
   const s2 = depart(mo2), c2 = z1 - 3.1;                                       // c2 : axe des rallonges aux colliers, dont le dessus touche le plat 1
@@ -708,7 +708,7 @@ function cablage2R(K, M, root, j1, Hp, z1, mo1, mo2) {
   cab(j1, [[92, 0, zc], [80, 0, zc], [66, 0, zc], [55, 0, zc]], 4.5, 'cable');
   [[80, -1], [66, 1]].forEach(([x, s]) => j1.add(fi(r2Rep(r2Agrafe(M, 4.5), [x, 0, zc], [s, 0, 0], [0, 0, 1]), 'r2_collier_cable')));
   // Boucle : angle de 180° (passage de la platine) à θ1 (serre-câble du bras), toujours du même côté ; le mou la gonfle quand l'arc est court
-  const n = 48, m = 8, boucle = tuyauVif(n, m, 4.5, N), z0 = Hp + 13.6;
+  const n = 48, m = 8, boucle = tuyauVif(n, m, 4.5, N), z0 = Hp + 15;      // z0 : le câble sort du presse-étoupe, à 0,5 mm au-dessus de la platine (dessous du câble : z0 − 4,5)
   const point = (q, t) => { const f = Math.PI + (q * DEG - Math.PI) * t, court = 1 - Math.abs(q * DEG - Math.PI) / (2 * Math.PI), rho = 62 - 7 * t + 16 * court * Math.sin(Math.PI * t), u = Math.min(1, t * 2.2), e = u * u * (3 - 2 * u);
     return V3(rho * Math.cos(f), rho * Math.sin(f), z0 + (zc - z0) * e); };
   const maj = q => {
@@ -724,7 +724,7 @@ function cablage2R(K, M, root, j1, Hp, z1, mo1, mo2) {
 }
 // Articulation du 2R (construction proposée, docs/NOMENCLATURES.md § 5.2) : réducteur harmonique Harmonic Drive CSF-8-50-2XH-F (CSF mini, bride carrée) posé
 // sur le plat porteur (dessus en P0, épaisseur e), sa bride de sortie sous le plat mené (Pup) ; servomoteur FANUC β0.2iS (□40) suspendu sous le plat porteur
-// par une lanterne à colonnes. Catalogue CSF mini, tab. 184-1 : 24,5 de la face de sortie à la face côté moteur de la bride carrée ; bride de sortie φ20.
+// par une lanterne (r2Lanterne : plaque vissée aux deux trous φ 4,5 de la bride du moteur, quatre colonnes). Catalogue CSF mini, tab. 184-1 : 24,5 de la face de sortie à la face côté moteur de la bride carrée ; bride de sortie φ20.
 // Déduit : l'alésage du générateur d'onde (φ3 H7) ne reçoit pas l'arbre φ8 du moteur, un accouplement à soufflet les relie ; s'il manque de la place
 // (axe 2 : 23,2 pour 24,5), la bride carrée est noyée dans un lamage du plat porteur ; s'il en reste (axe 1), une cale φ20 la comble sous le plat mené.
 // Site : organes réels (hd8xh, servo40) ; fichier autonome : leurs replis (CSF-20-30-2UH × 0,55, β0.4iS × 2/3), aux mêmes faces de montage.
@@ -734,9 +734,8 @@ function axe2R(K, M, i, porteur, mene, x, P0, e, Pup) {
   organ(K, M, 'hd8xh', porteur, { pos: [x, 0, sortie - H.z[1]], dir: [0, 0, 1], i, k: -8 });
   if (Pup - sortie > 0.2) mene.add(fi(at(cyl('z', 10, Pup - sortie, M.alu, { f: 0.3 }), 0, 0, sortie), 'cale_sortie'));
   const fl = P0 - e - hL, mo = organ(K, M, 'servo40', porteur, { pos: [x, 0, fl + (Mo.appui || 0)], dir: [0, 0, -1], i });     // bride du moteur en fl, arbre vers le haut
-  // Lanterne : plaque □40 (centrage φ30 du moteur) et quatre colonnes M4 sur le cercle φ46 des trous de la bride, jusque sous le plat porteur
-  porteur.add(fi(box(40, 40, 4, M.alu, x, 0, fl + 2), 'lanterne'));
-  for (let c = 0; c < 4; c++) { const t = Math.PI / 4 + c * Math.PI / 2; porteur.add(fi(at(cyl('z', 3.5, hL - 4, M.metal, { f: 0.4 }), x + 23 * Math.cos(t), 23 * Math.sin(t), fl + 4), 'lanterne')); }
+  // Lanterne : plaque ronde tenue par les trous de la bride du moteur (deux vis M4), quatre colonnes jusque sous le plat porteur (cellule.js)
+  r2Lanterne(M, K.live, porteur, x, fl, hL, Mo);
   // Accouplement à soufflet (deux moyeux à serrage, soufflet d'acier), du bout de l'arbre moteur (9 mm engagés) à 1 mm du générateur d'onde ; tourne avec l'arbre
   const a0 = fl - Mo.z[0] - 9, a1 = onde - 1, L = a1 - a0, soufflet = [[7.5, 0], [7.5, 6]];
   for (let s = 0; s < 6; s++) soufflet.push([6.2, 6 + (s + 0.5) * (L - 12) / 6], [7.4, 6 + (s + 1) * (L - 12) / 6]);

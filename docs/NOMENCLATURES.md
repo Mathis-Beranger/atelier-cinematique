@@ -257,7 +257,7 @@ Enveloppes actuelles, à l'échelle uniforme :
 
 | Axe | Proposition | Loge ? | État dans l'atelier |
 |---|---|---|---|
-| 1 | CSF-8-50-2XH-F (φ40 × 31) + β0.2iS sans frein (□40 × 59,5) | oui, sans dépassement | site : CSF-8-50-2XH-F (`hd8xh`) et β0.2iS (`servo40`) posés (2026-12-09), lanterne et accouplement à soufflet (déduits), cale de sortie de 2,9 ; fichier autonome : CSF-20-30-2UH × 0,55 et β0.4iS × 2/3 |
+| 1 | CSF-8-50-2XH-F (φ40 × 31) + β0.2iS sans frein (□40 × 59,5) | oui, sans dépassement | site : CSF-8-50-2XH-F (`hd8xh`) et β0.2iS (`servo40`) posés (2026-12-09), lanterne (plaque tenue par les deux trous φ4,5 du moteur, quatre colonnes ; 2026-12-10) et accouplement à soufflet (déduits), cale de sortie de 2,9 ; fichier autonome : CSF-20-30-2UH × 0,55 et β0.4iS × 2/3 |
 | 2 | CSF-8-50-2XH-F + β0.2iS | réducteur + 4,2 en longueur hors tout, + 1,3 au-dessus du plat (le générateur d'onde entre dans l'alésage) ; moteur loge | idem (2026-12-09) : bride carrée noyée de 1,3 dans un lamage du plat 1 (déduit) |
 | Variante | FHA-8C-50 aux deux axes : un seul bloc, arbre creux pour les câbles de `cablage2R` | axe 1 : oui ; axe 2 : + 4 en largeur | — |
 
@@ -269,7 +269,12 @@ pose un accouplement à soufflet φ8 / φ3 (déduit) dans une lanterne sous le p
 | Pièce | Valeur | Source |
 |---|---|---|
 | Vis de la bride de sortie, par axe | 4 × M3 sur φ15,5, 2,0 N·m ; longueur déduite (M3 × 18 à l'axe 1, M3 × 14 à l'axe 2) | [HD-MINI] tab. 193-1 |
-| Vis de la bride carrée, par axe | 2 × M3 sur φ37,5 (trous lisses c-d), 0,85 N·m ; M3 × 10 déduite | [HD-MINI] tab. 192-1, 184-1 |
+| Vis de la bride carrée, par axe (montage du catalogue) | 2 × M3 sur φ37,5 dans les taraudages a-b, par-dessous, 0,85 N·m ; longueur déduite (M3 × 14 à l'axe 1, M3 × 16 à l'axe 2) | [HD-MINI] tab. 192-1, fig. 193-1 « Part A » |
+| Vis de plus de la bride carrée, par axe | 2 × M3 × 10 dans les trous lisses c-d (φ3,4), par-dessus | déduites ; [HD-MINI] tab. 184-1 pour les trous |
+| Trous de la bride du moteur | β0.2iS : 2 trous φ4,5 sur φ46, à 45° (repère du moteur), centrage φ30 × 2,5 ; fichier autonome (β0.4iS × 2/3) : 4 trous φ3,7 sur φ46,7 | [FANUC-BIS] fig. 3 (a), 3 (d) |
+| Vis de bride du moteur, par axe | 2 × M4 × 14 (autonome : 4 × M3 × 10), têtes sur la face arrière de la bride | trous imprimés ; vis déduites |
+| Plaque de la lanterne, par axe | disque d'aluminium φ58 × 8, alésage φ30 (autonome : φ33,3), taraudée M4 | déduite |
+| Colonnes de la lanterne, par axe | 4 × φ7 × 24 (acier) sur les axes x et y à ρ = 24,5, vis M4 × 14 par-dessous ; plaque à 32 sous le plat | déduites |
 | Fiche et prise de puissance, par moteur | AMP D-3200M 3-179554-3 ; boîtier 3-178129-6, kit A06B-6114-K240 | [FANUC-BIS] connecteurs, fig. 3 (a) |
 | Fiche et prise du codeur, par moteur | AMP D-2100D 1-1318115-6 ; boîtier 1-1318118-6, kit A06B-6114-K241 | [FANUC-BIS] connecteurs, fig. 3 (a) |
 | Butée de l'axe 1 | goupille φ4 à ρ = 42, plot 6,2 × 10 × 12 ; contact à ± 173° (limite de l'atelier ± 170°) | déduite |

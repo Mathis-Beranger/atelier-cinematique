@@ -141,6 +141,23 @@ function r2Bride(M, w, h, l = 8) {
   [-1, 1].forEach(s => g.add(pxBox(t, h + t + 0.2, l, m, s * (w / 2 + t / 2), (h + t + 0.2) / 2, 0, 0.3), pxBox(pied, t, l, m, s * (w / 2 + t + pied / 2), t / 2, 0, 0.3), pxVis(2.75, [s * (w / 2 + t + pied / 2 + 0.3), t, 0], [0, 1, 0], m)));
   return g;
 }
+// Lanterne du servomoteur d'un axe du 2R, sous le plat porteur (axe vertical en x, bride du moteur en fl, plat en fl + hL). Le moteur tient par les trous de sa bride, comme sur la machine
+// de FANUC (B-65302EN/01, fig. 3 (a)) : β0.2iS, 2 trous φ 4,5 sur φ 46, à 45° dans le repère du moteur (le moteur est retourné : 135° et 315° dans la scène). Deux vis M4 à six pans creux
+// traversent la bride et se vissent dans une plaque ronde φ 58 × 8 (aluminium ; alésage φ 30 : le centrage du moteur). Quatre colonnes φ 7 (acier, goujons M4 vissés dans le plat) la relient
+// au plat, sur les axes x et y (ρ = 24,5), loin des vis du moteur (135° et 315°) et des taraudages a-b de la bride du réducteur (45° et 225°, vis M3 par-dessous). Vis des colonnes : par-dessous,
+// hors de l'emprise □ 40 du moteur. Tout est déduit (le 2R n'a pas de fabricant) sauf les trous de la bride du moteur. Fichier autonome : le moteur de remplacement (β0.4iS × 2/3, `Mo.s`)
+// a quatre trous φ 3,7 sur φ 46,7 (bride de 4, centrage φ 33,3) : quatre vis M3, alésage φ 33,3. Les vis ne se dessinent qu'en modèle vivant (live).
+function r2Lanterne(M, live, parent, x, fl, hL, Mo) {
+  const sc = Mo.s || 1, m = M.metal, ep = 8, rc = 24.5, col = [0, 90, 180, 270].map(a => [x + rc * Math.cos(a * DEG), rc * Math.sin(a * DEG)]);
+  const mot = sc === 1 ? { ang: [135, 315], rt: 23, r: 3.5, eb: 7.4, dc: 30 } : { ang: [45, 135, 225, 315], rt: 35 * sc, r: 2.75, eb: 6 * sc, dc: 50 * sc };     // r : rayon de la tête de vis (M4 : φ 7 ; M3 : φ 5,5)
+  parent.add(fi(at(pxExt(pxDisc(29, 96), ep, M.alu, { b: 0.8, holes: [[0, 0, mot.dc / 2]] }), x, 0, fl + ep / 2), 'r2_plaque_moteur'));
+  col.forEach(c => parent.add(fi(at(cyl('z', 3.5, hL - ep, m, { f: 0.4 }), c[0], c[1], fl + ep), 'r2_colonne_lanterne')));
+  if (!live) return;
+  const vm = fi(new THREE.Group(), 'r2_vis_moteur'), vc = fi(new THREE.Group(), 'r2_vis_colonne');
+  mot.ang.forEach(a => vm.add(pxVis(mot.r, [x + mot.rt * Math.cos(a * DEG), mot.rt * Math.sin(a * DEG), fl - mot.eb], [0, 0, -1], m)));      // têtes sur la face arrière de la bride, dans le dégagement du carter
+  col.forEach(c => vc.add(pxVis(3.5, [c[0], c[1], fl], [0, 0, -1], m)));                                                                       // têtes sous la plaque, à côté de la bride
+  parent.add(vm, vc);
+}
 // Butées, visserie des deux Harmonic Drive CSF-8-50-2XH-F et repères de zéro du 2R. Platine : dessus en Hp + 10 ; plat 1 : de z1 à z1 + 12 ; plat 2 : de z2 à z2 + 10 ; L1 : entraxe.
 function r2Pieces(M, root, j1, j2, Hp, z1, z2, L1) {
   const J = R2.joints, m = M.metal, vis = (g, pts, z) => pts.forEach(p => g.add(pxVis(2.75, [p[0], p[1], z], [0, 0, 1], m)));
@@ -156,14 +173,17 @@ function r2Pieces(M, root, j1, j2, Hp, z1, z2, L1) {
   grp(j2, 'r2_plot_butee').add(pxBox(11, 2 * w2, 14, m, rho2, 0, z2 - 7, 0.8));
   vis(grp(j2, 'r2_vis_plot_butee'), [[rho2, -6], [rho2, 6]], z2 + 10);
   // Visserie des deux CSF-8 [HD-MINI] : bride de sortie, 4 × M3 sur φ 15,5 (tab. 193-1, 2,0 N·m), têtes sur le dessus du plat mené, qui traversent le plat (et la cale de l'axe 1)
-  // jusque dans les taraudages de la sortie ; bride carrée, 2 × M3 sur φ 37,5 (tab. 192-1, 0,85 N·m) dans les trous lisses c-d (135° et 315°). Les taraudages a-b (45° et 225°)
-  // restent libres : une vis par-dessous buterait sur les colonnes de la lanterne (déduit). Face supérieure de la bride : face côté moteur + 5,5 (tab. 184-1, F) ; l'axe 2 y est lamé de 1,32.
-  const sortie = [0, 90, 180, 270].map(a => [7.75 * Math.cos(a * DEG), 7.75 * Math.sin(a * DEG)]), bride = x => [135, 315].map(a => [x + 18.75 * Math.cos(a * DEG), 18.75 * Math.sin(a * DEG)]);
-  const zb2 = z1 + 12 - Math.max(0, 24.5 - (z2 - (z1 + 12)));
+  // jusque dans les taraudages de la sortie ; bride carrée, 2 × M3 sur φ 37,5 (tab. 192-1, 0,85 N·m) dans les taraudages a-b (45° et 225°), par-dessous : c'est le montage du catalogue
+  // (« Part A », fig. 193-1), les vis traversent le plat porteur depuis la lanterne, tête sur son dessous. Deux vis de plus (déduit) dans les trous lisses c-d (135° et 315°), par-dessus.
+  // Face supérieure de la bride : face côté moteur + 5,5 (tab. 184-1, F) ; l'axe 2 y est lamé de 1,32. Dessous des plats porteurs : Hp (platine) et z1 (plat 1).
+  const sortie = [0, 90, 180, 270].map(a => [7.75 * Math.cos(a * DEG), 7.75 * Math.sin(a * DEG)]), bride = (x, an) => an.map(a => [x + 18.75 * Math.cos(a * DEG), 18.75 * Math.sin(a * DEG)]);
+  const zb2 = z1 + 12 - Math.max(0, 24.5 - (z2 - (z1 + 12))), dessous = (g, pts, z) => pts.forEach(p => g.add(pxVis(2.75, [p[0], p[1], z], [0, 0, -1], m)));
   vis(grp(j1, 'r2_vis_sortie_hd'), sortie, z1 + 12);
   vis(grp(j2, 'r2_vis_sortie_hd'), sortie, z2 + 10);
-  vis(grp(root, 'r2_vis_bride_hd'), bride(0), Hp + 10 + 5.5);
-  vis(grp(j1, 'r2_vis_bride_hd'), bride(L1), zb2 + 5.5);
+  dessous(grp(root, 'r2_vis_bride_hd'), bride(0, [45, 225]), Hp);
+  dessous(grp(j1, 'r2_vis_bride_hd'), bride(L1, [45, 225]), z1);
+  vis(grp(root, 'r2_vis_bride_hd_cd'), bride(0, [135, 315]), Hp + 10 + 5.5);
+  vis(grp(j1, 'r2_vis_bride_hd_cd'), bride(L1, [135, 315]), zb2 + 5.5);
   // Repères de zéro : un trait de chaque côté de l'articulation, sur +y ; alignés, l'angle est nul (pratique FANUC B-83494EN § 8.3, « scribe marks » ; place et longueur déduites)
   const trait = (g, l, x, y, z, mat) => g.add(box(0.9, l, 0.3, mat, x, y, z + 0.15));
   trait(grp(root, 'r2_repere_zero'), 9, 0, 36.5, Hp + 10, m);                                                             // platine sombre : trait clair
