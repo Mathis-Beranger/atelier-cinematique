@@ -1229,7 +1229,12 @@ function pieceLR(K, M, nom, parent, ex) {
 function build6R(M, K) {
   const R = R6, root = new THREE.Group(), a = 0.45 * R.A3, b = 0.55 * R.A3, D1 = R.D1, A2 = R.A2; root.userData.seg = 0; K.mot = [];
   const P = (k, g) => glbPiece(K, M, 'r6', 'seg' + k, g);
-  P(0, root); ringAt(K, M, 0, root, 'z', 86, [0, 0, 168]);
+  // Semelle : quatre vis M10 × 35 et leurs rondelles ISO 7089 (10,5 / 20 × 2) dans les quatre trous φ 11 du pied, carré de 165 mm (fig. 1.2 (a) de [FANUC-LR] : ±82,5 mm de
+  // l'axe 1). Taille et longueur DÉDUITES (le manuel ne les donne pas : docs/INTERIEURS.md) : M10 d'après le trou φ 11 (série moyenne de l'ISO 273), longueur sous tête
+  // = rondelle 2 + pied 15 + prise de 1,5 d dans le support, soit 32, arrondie à la longueur normalisée 35. Le pied de la CAO est déjà percé de ces trous, mais ne porte
+  // aucune tête de vis : rien à retirer (cao: []). La tige traverse le pied et sort dessous, dans le support, que l'atelier ne dessine pas.
+  visSemelle(K, M, P(0, root), root, { mod: 'r6', d: 10, L: 35, z: 15, pts: [[-82.5, -82.5], [-82.5, 82.5], [82.5, -82.5], [82.5, 82.5]], cao: [], rc: 0, hc: 0, fi: 'lr_', up: 80 });
+  ringAt(K, M, 0, root, 'z', 86, [0, 0, 168]);
   // Embase (étape 7, site) : coque de fonderie de 3,2 mm sur le pied (segment 0), couvercle du boîtier de piles (face +y) et panneau de connecteurs (arrière) qui s'en
   // vont dans la vue éclatée (outils/modeles/faire_atelier_glb.py, embase_lrmate). Fichier autonome : la CAO pleine, dans le segment.
   pieceLR(K, M, 'embase', root); pieceLR(K, M, 'couv_piles', root, [[0, 1, 0], 130, 0]); pieceLR(K, M, 'panneau_conn', root, [[-1, 0, 0], 110, 0]);
@@ -1666,6 +1671,7 @@ function cables3R(K, M, P) {
 // dimensions de la rondelle (le manuel ne les donne pas ; ISO 7089, 8,4 / 16 × 1,6 pour la M8, 6,4 / 12 × 1,6 pour la M6). La semelle de la CAO est pleine (pas de trou) : la tige y est
 // noyée, la coupe de l'écorché la montre au centre de la section. o : mod (modèle), d (taille), L (longueur sous tête), z (dessus de la semelle), pts (axes des vis), cao (centres des têtes de
 // la CAO), rc et hc (leur rayon et leur hauteur), fi (préfixe des fiches), up (course des vis dans la vue éclatée ; les rondelles font la moitié). Le fantôme n'a que les têtes de la CAO retirées.
+// Le LR Mate (build6R) s'en sert aussi, avec cao: [] : son pied est déjà percé des quatre trous φ 11 et ne porte aucune tête, la tige le traverse (taille M10 : [FANUC-LR] fig. 1.2 (a), DÉDUITE).
 function visSemelle(K, M, seg0, root, o) {
   const aciers = new Set(glbGroupe(o.mod, 'seg0').filter(e => e.m.name.replace(/#\d+$/, '') === 'acier').map(e => e.g));
   seg0.traverse(m => {
@@ -1687,7 +1693,7 @@ function visSemelle(K, M, seg0, root, o) {
     m.geometry = c.g;
   });
   if (!K.live) return;
-  const { dk, k, w } = { 8: { dk: 13, k: 8, w: [8.4, 16, 1.6] }, 6: { dk: 10, k: 6, w: [6.4, 12, 1.6] } }[o.d], zt = o.z + w[2];      // zt : dessous de la tête
+  const { dk, k, w } = { 10: { dk: 16, k: 10, w: [10.5, 20, 2] }, 8: { dk: 13, k: 8, w: [8.4, 16, 1.6] }, 6: { dk: 10, k: 6, w: [6.4, 12, 1.6] } }[o.d], zt = o.z + w[2];      // zt : dessous de la tête
   const ex = (g, d) => { g.userData.coupe = 'pose'; g.userData.ex = [[0, 0, 1], d, 0]; root.add(g); return g; };
   const vis = ex(fi(new THREE.Group(), o.fi + 'vis_semelle'), o.up), rondelles = ex(fi(new THREE.Group(), o.fi + 'rondelle_semelle'), o.up / 2);
   o.pts.forEach(([x, y]) => {

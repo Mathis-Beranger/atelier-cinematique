@@ -568,14 +568,24 @@ ce qui sort d'un carter est « posé » (`userData.coupe = 'pose'`), donc coupé
   (l'atelier étire les liens) : DÉDUITES à quelques millimètres.
 - **Écorché en coupe** : dans l'écorché de l'atelier (pas dans l'inspecteur), le joint, le couvercle intérieur du boîtier de piles et ses vis sont omis : fermés, ils cachaient les piles derrière le plan de coupe. Les têtes de vis posées ont leur six pans en `M.dark` (matière du robot, donc coupée avec le carter) ; avec la matière `hole` de `pxVis` les six pans
   restaient en l'air.
+- **Vis de fixation de l'embase** (étape 7, suite, 2026-12-10 ; code seul : `visSemelle` appelée par `build6R`, avec le tableau des tailles étendu à d = 10 ; fiches `lr_vis_semelle` et `lr_rondelle_semelle`).
+  Publié par [FANUC-LR] (B-83494EN/06) : § 1.2 et fig. 1.2 (a) (p. 6 du manuel), **quatre trous « 4-Ø11 » débouchants sur un carré de 165 mm** (±82,5 mm de l'axe J1, pied de 190 × 190 mm et de 15 mm d'épaisseur,
+  planéité du support ≤ 0,5 mm) ; § 7.1.2 (« Retightening the external main bolts ») : resserrer les vis de fixation du robot au couple de l'annexe B ; annexe B : vis à six pans creux d'acier de 1 200 N/mm² ou plus (M22 et moins),
+  et, si le couple n'est pas précisé, M10 : 66 N·m au plus, 46 N·m au moins. Le manuel ne donne **ni la taille de la vis, ni sa longueur, ni son couple, ni de rondelle**. **Déduit** (décision du 2026-12-10) : M10, parce que
+  Ø 11 est le trou de passage de la M10 (série moyenne de l'ISO 273) ; tête à six pans creux ISO 4762 (φ 16 × 10) ; rondelles ISO 7089 (10,5 / 20 × 2) ; longueur sous tête 35 = rondelle 2 + pied 15 + prise de 1,5 d dans le support
+  (15), soit 32, arrondie à la longueur normalisée supérieure : 18 mm de filet dans le support, que l'atelier ne dessine pas (la tige sort de 18 mm sous le pied).
+  - La CAO perce déjà les quatre trous (rayon de 5,5 à 5,6 mesuré par rayons verticaux, centres à ±82,5 mm) mais ne porte **aucune tête de vis** : `cao: []`, le filtre de têtes de `visSemelle` n'ôte aucun triangle
+    (contrôlé : 0 triangle retiré, ni « acier » dans le segment 0 du fichier autonome). La tige (rayon 5) traverse donc le pied avec 0,5 mm de jeu radial, comme sur le vrai ; au SR-3iA et au 3R, la semelle est
+    pleine et la tige y est noyée.
+  - Place libre : le dessus du pied est plan à z = 15 autour de chaque trou (rien à moins de 11 mm), la rondelle (rayon 10) a 2,5 mm de bord de pied, et le caisson arrière s'arrête à y 62 : la tête de φ 16 n'a ni mur ni
+    panneau à côté. Vue éclatée : vis (80 mm) et rondelles (40 mm) se lèvent séparément ; écorché en coupe : coupées avec le socle (`coupe = 'pose'`).
+  - Aucune pièce mobile ne s'en approche sur les trois programmes exemples du robot (1 629 images, aucun sommet dans le volume des vis, z 15 à 27 et rayon 10). Sur toute la plage articulaire, 100 postures d'une grille de 10 206
+    (q2 de ±82° à ±110°, bras presque couché, avec le coude très replié ou le poignet qui pend vers le sol) laissent une pièce de l'avant-bras ou du poignet entrer dans ce volume : postures extrêmes, hors de tout
+    atelier (l'atelier ne simule pas les collisions du robot avec son propre pied).
+  - Tests : `test_semelle_vis_aux_places_du_manuel` (positions ±82,5, rondelle sous la tête, tête ISO 4762, tige dans le trou de la CAO, rien de retiré du segment 0), `test_lrmate_vis_de_semelle_hors_de_portee_des_programmes`.
 - **Pas fait** :
   - la tourelle et le bras 1 (la CAO les dessine pleins) ; le socle et le panneau creux, puis le carter J3 et l'avant-bras, sont faits : voir les deux sections suivantes ;
   - la contre-butée du J3 (le joint torique du couvercle J3 est fait, déduit) ;
-  - les **vis de fixation de l'embase** (la section « SR-3iA et 3R : vis de la semelle » ne les traite pas : `visSemelle` n'est appelée que par `buildScara` et `pieces3R`) : [FANUC-LR] (B-83494EN/06) § 1.2 et fig. 1.2 (a) donnent
-    **quatre trous Ø 11 débouchants sur un carré de 165 mm** (±82,5 mm de l'axe J1, pied de 190 × 190 mm, planéité du support ≤ 0,5 mm), mais **ni la taille de la vis, ni sa longueur, ni son couple** : l'annexe B
-    impose seulement une vis à six pans creux d'acier de 1 200 N/mm² ou plus (classe 12.9) et, « si le couple n'est pas précisé », le tableau des couples recommandés (M10 : 66 N·m au plus, 46 N·m au moins). M10 est
-    la vis que le trou Ø 11 laisse supposer (série moyenne de l'ISO 273), mais ce n'est pas écrit dans le manuel : à ne modéliser (`visSemelle`, tableau des tailles à étendre à d = 10) que si Mathis accepte une taille déduite ;
-    la CAO n'a pas de vis sur le pied du LR Mate (les pièces d'acier de son segment 0 sont celles du panneau de connecteurs) ;
   - la course de J3 de l'atelier (−230° à +80°, soit 310°) est plus large que celle du robot (−70° / +205°, soit 275°, fig. 3.3) : la butée du J3 n'est pas atteinte aux mêmes angles ;
   - `panneau_r6` n'est plus posé (la fiche reste dans `extras.js`) ; `butee` sert encore aux autres robots.
 

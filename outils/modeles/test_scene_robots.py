@@ -66,28 +66,72 @@ CONTROLES = {
           let bx = 0, by = 0, bz = 0; for (let j = n - m; j < n; j++) { bx += p[3 * j] / m; by += p[3 * j + 1] / m; bz += p[3 * j + 2] / m; }
           poses.push([q1, rmin, dbut, bord(p, 0, n), zmax, z1, Math.hypot(bx - 55 * Math.cos(q1 * DEG), by - 55 * Math.sin(q1 * DEG)), bz - zc]); }
         R2.body.set(R2.q); return { descente, poses }; })()""",
-    # étape 7 (2026-12-10) : fixation du SR-3iA et du 3R sur leur support. Les têtes de vis de la CAO sont retirées du segment 0 (le contrôle en compte avant, puis dans le robot) ;
-    # les vis posées ont leur rondelle sous la tête et leur tige dans l'axe de la rondelle. [x, y, z min, z max] de chaque pièce, dans le repère du robot.
+    # étape 7 (2026-12-10) : fixation du SR-3iA, du 3R et du LR Mate sur leur support. Les têtes de vis de la CAO sont retirées du segment 0 (le contrôle en compte avant, puis dans le robot ;
+    # le pied du LR Mate n'en a aucune : rien à retirer) ; les vis posées ont leur rondelle sous la tête et leur tige dans l'axe de la rondelle. [x, y, z min, z max] de chaque pièce, dans
+    # le repère du robot. LR Mate : la CAO perce déjà les quatre trous φ 11 du pied ; on mesure leur rayon par des rayons verticaux (hors d'atteinte de la tige de la vis, qui les traverse).
     'semelle': """(() => {
         const D = { scara: { mod: 'scara', z: 228, hc: 6, rc: 7, cao: [[-64, -58], [-64, 58], [60, -58], [60, 58]], fi: 'scara_' },
-                    r3: { mod: 'r3', z: 9, hc: 4.5, rc: 5.25, cao: [[-48, -43.5], [-48, 43.5], [45, -43.5], [45, 43.5]], fi: 'r3_' } }, out = {};
+                    r3: { mod: 'r3', z: 9, hc: 4.5, rc: 5.25, cao: [[-48, -43.5], [-48, 43.5], [45, -43.5], [45, 43.5]], fi: 'r3_' },
+                    r6: { mod: 'r6', z: 15, hc: 0, rc: 0, cao: [], fi: 'lr_', trous: [[-82.5, -82.5], [-82.5, 82.5], [82.5, -82.5], [82.5, 82.5]] } }, out = {};
         const tetes = (g, d) => { const P = g.attributes.position, I = g.index.array, v = new THREE.Vector3(); let n = 0;
           for (let i = 0; i < I.length; i += 3) { let x = 0, y = 0, ok = true;
             for (let k = 0; k < 3; k++) { v.fromBufferAttribute(P, I[i + k]); x += v.x / 3; y += v.y / 3; ok = ok && v.z > d.z - 0.05 && v.z < d.z + d.hc + 0.05; }
             if (ok && d.cao.some(c => Math.hypot(x - c[0], y - c[1]) < d.rc + 0.5)) n++; }
           return n; };
         for (const id of Object.keys(D)) {
-          const d = D[id], R = ROBOTS.find(r => r.id === id), root = R.body.root, rep = { tetes_avant: 0, tetes_cao: 0, vis: [], rondelles: [] };
+          const d = D[id], R = ROBOTS.find(r => r.id === id), root = R.body.root, rep = { tetes_avant: 0, tetes_cao: 0, retires: 0, vis: [], tetes_vis: [], rondelles: [], trous: [] };
           root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert();
-          rep.tetes_avant = glbGroupe(d.mod, 'seg0').filter(e => e.m.name.replace(/#[0-9]+$/, '') === 'acier').reduce((s, e) => s + tetes(e.g, d), 0);
+          const aciers = glbGroupe(d.mod, 'seg0').filter(e => e.m.name.replace(/#[0-9]+$/, '') === 'acier');
+          rep.tetes_avant = aciers.reduce((s, e) => s + tetes(e.g, d), 0);
           root.traverse(o => { if (o.isMesh && o.parent.parent === root && o.material.name && o.material.name.replace(/#[0-9]+$/, '') === 'acier') rep.tetes_cao += tetes(o.geometry, d); });
-          const boite = o => { const b = new THREE.Box3().setFromObject(o).applyMatrix4(inv); return [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, b.min.z, b.max.z]; };
+          rep.retires = aciers.reduce((s, e) => s + (e.g.index.count - (e.g.userData.sansTetes ? e.g.userData.sansTetes.g : e.g).index.count) / 3, 0);     // triangles ôtés par visSemelle
+          const boite = o => { const b = new THREE.Box3().setFromObject(o).applyMatrix4(inv); return [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, b.min.z, b.max.z, b.max.x - b.min.x]; };
           const vis = root.children.find(o => o.userData.fi === d.fi + 'vis_semelle'), ron = root.children.find(o => o.userData.fi === d.fi + 'rondelle_semelle');
-          vis.children.forEach(o => { if (o.isMesh) rep.vis.push(boite(o)); });
+          vis.children.forEach(o => { if (o.isMesh) rep.vis.push(boite(o)); else rep.tetes_vis.push(boite(o)); });
           ron.children.forEach(o => { if (o.isMesh) rep.rondelles.push(boite(o)); });
+          if (d.trous) {                                                       // rayon du trou de la CAO : plus petite distance à son axe où un rayon vertical touche le dessus du pied
+            const geos = new Set(glbGroupe(d.mod, 'seg0').map(e => e.g)), ms = [], rc = new THREE.Raycaster();
+            root.traverse(o => { if (o.isMesh && (geos.has(o.geometry) || [...geos].some(g => g.userData.sansTetes && g.userData.sansTetes.g === o.geometry))) ms.push(o); });
+            for (const [x, y] of d.trous) rep.trous.push([0, 90, 180, 270].map(a => { a *= Math.PI / 180;
+              for (let r = 0; r <= 9; r += 0.1) { rc.set(new THREE.Vector3(x + r * Math.cos(a), y + r * Math.sin(a), d.z + 45), new THREE.Vector3(0, 0, -1));
+                const h = rc.intersectObjects(ms, false); if (h.length && h[0].point.z > d.z - 0.5) return r; }
+              return null; }));
+          }
           out[id] = rep;
         }
         return out; })()""",
+    # étape 7 : le LR Mate joue ses trois programmes exemples (palettisation, tour, soudure) ; à chaque image, aucun sommet d'une pièce mobile (segments 1 à 6, pince et outil compris) ne
+    # doit entrer dans le volume des quatre vis du pied (cylindres de rayon 10, de la semelle z 15 au dessus des têtes z 27). rend le nombre d'images, de programmes en défaut, et le premier contact
+    'semelle_balayage': """(() => {
+        const R = ROBOTS.find(r => r.id === 'r6'), root = R.body.root, remettre = selfTestEtat();
+        const vis = [[-82.5, -82.5], [-82.5, 82.5], [82.5, -82.5], [82.5, 82.5]], RR = 10, Z0 = 15, Z1 = 27;
+        const zone = new THREE.Box3(new THREE.Vector3(-82.5 - RR, -82.5 - RR, Z0 - 1), new THREE.Vector3(82.5 + RR, 82.5 + RR, Z1));
+        const seg = o => { for (let p = o; p; p = p.parent) if (p.userData.seg !== undefined) return p.userData.seg; return -1; };
+        const bb = new THREE.Box3(), M = new THREE.Matrix4(), v = new THREE.Vector3(), res = { programmes: [], images: 0, defauts: 0, pieces: 0 };
+        let mob = [];
+        const lister = () => { mob = []; root.traverse(o => { if (o.isMesh && seg(o) >= 1) mob.push(o); }); res.pieces = Math.max(res.pieces, mob.length); };
+        const contact = () => {
+          root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert();
+          for (const o of mob) {
+            if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+            if (o.geometry.boundingBox.isEmpty() || !bb.copy(o.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(inv, o.matrixWorld)).intersectsBox(zone)) continue;
+            const P = o.geometry.attributes.position;
+            for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M);
+              if (v.z < Z0 || v.z > Z1) continue;
+              for (const [sx, sy] of vis) if (Math.hypot(v.x - sx, v.y - sy) < RR) return [seg(o), v.x, v.y, v.z]; }
+          }
+          return null; };
+        try {
+          selectRobot('r6');
+          WORKS.r6.forEach((d, i) => {
+            if (R.wk) wkClose(R); wkOpen(R, i); lister();
+            let n = 0, hit = null;
+            selfTestCycle(R, () => { n++; if (n % 25 === 1) lister(); if (!hit) hit = contact(); });
+            res.programmes.push([d.title, n, hit]); res.images += n; if (hit) res.defauts++;
+          });
+          if (R.wk) wkClose(R);
+        } finally { remettre(); }
+        return res; })()""",
     # étape 7 : bloc d'électrovannes du SR-3iA (déduit), dans le coffret arrière : boîte [x0, x1, y0, y1, z0, z1] de chaque groupe, dans le repère du robot, à l'arrêt et à une posture éloignée du repos
     'vannes': """(() => {
         const R = ROBOTS.find(r => r.id === 'scara'), root = R.body.root, out = {};
@@ -179,22 +223,40 @@ class Scene(unittest.TestCase):
                     self.assertGreater(jeu, 1 if cas == 'limite' else 5)       # ± 170° et ± 150° : au moins 1 mm ; dans la course : plus de 5 mm
 
     def test_semelle_vis_aux_places_du_manuel(self):
-        # semelle de la CAO : x et y de chaque robot (SR-3iA : 150 × 140 ; 3R : × 0,75) ; pointe : le SR-3iA se visse dans la plaque de la rehausse (z 196 à 216), le 3R traverse sa semelle de 9
-        semelle = {'scara': (-80, 70, -70, 70, 228, 196, 216, 8), 'r3': (-60, 52.5, -52.5, 52.5, 9, None, None, 6)}      # le dernier : rayon de la rondelle (ISO 7089 M8, M6)
-        for robot, r in self.val('semelle').items():
-            x0, x1, y0, y1, z, p0, p1, rw = semelle[robot]
+        # semelle de la CAO : x et y de chaque robot (SR-3iA : 150 × 140 ; 3R : × 0,75 ; LR Mate : pied de 190 × 190, sans le panneau arrière) ; pointe : le SR-3iA se visse dans la plaque de la
+        # rehausse (z 196 à 216), le 3R et le LR Mate traversent leur semelle (9 et 15) et sortent dans le support. Colonnes : x0, x1, y0, y1, z de la semelle, p0, p1 (plaque), rayon de la rondelle
+        # (ISO 7089 : M8, M6, M10), son épaisseur, demi-entraxe des vis, diamètre et hauteur de la tête (ISO 4762), têtes de la CAO attendues dans le fichier (le pied du LR Mate n'en a pas)
+        semelle = {'scara': (-80, 70, -70, 70, 228, 196, 216, 8, 1.6, 60, 13, 8, True), 'r3': (-60, 52.5, -52.5, 52.5, 9, None, None, 6, 1.6, 45, 10, 6, True),
+                   'r6': (-95, 95, -95, 95, 15, None, None, 10, 2.0, 82.5, 16, 10, False)}
+        res = self.val('semelle')
+        self.assertEqual(sorted(res), sorted(semelle))
+        for robot, r in res.items():
+            x0, x1, y0, y1, z, p0, p1, rw, he, demi, dk, k, caotetes = semelle[robot]
             with self.subTest(robot):
-                self.assertGreater(r['tetes_avant'], 200)              # le contrôle voit les quatre têtes de la CAO dans le fichier...
+                if caotetes:
+                    self.assertGreater(r['tetes_avant'], 200)          # le contrôle voit les quatre têtes de la CAO dans le fichier...
+                    self.assertGreater(r['retires'], 200)              # ... visSemelle les retire...
+                else:
+                    self.assertEqual(r['tetes_avant'], 0)              # le pied du LR Mate n'a aucune tête : le filtre ne doit rien ôter de sa CAO
+                    self.assertEqual(r['retires'], 0)
                 self.assertEqual(r['tetes_cao'], 0)                    # ... et n'en trouve plus aucune dans le robot : rien ne double ni ne scintille
                 self.assertEqual(len(r['vis']), 4)
+                self.assertEqual(len(r['tetes_vis']), 4)
                 self.assertEqual(len(r['rondelles']), 4)
-                for (x, y, t0, t1), (xr, yr, r0, r1) in zip(r['vis'], r['rondelles']):
+                for (x, y, t0, t1, d), (xr, yr, r0, r1, dr), (xt, yt, h0, h1, dt) in zip(r['vis'], r['rondelles'], r['tetes_vis']):
                     self.assertAlmostEqual(x, xr, delta=0.01)          # tige dans l'axe de sa rondelle
                     self.assertAlmostEqual(y, yr, delta=0.01)
+                    self.assertAlmostEqual(xt, xr, delta=0.01)         # et de sa tête
+                    self.assertAlmostEqual(yt, yr, delta=0.01)
                     self.assertAlmostEqual(r0, z, delta=0.01)          # rondelle posée sur la semelle
                     self.assertAlmostEqual(t1, r1, delta=0.01)         # tête sur la rondelle (le dessous de la tête est le haut de la tige)
-                    self.assertAlmostEqual(abs(x), abs(y), delta=0.01)  # 120 × 120 mm (SR-3iA), 90 × 90 (3R)
-                    self.assertAlmostEqual(r1 - r0, 1.6, delta=0.01)   # rondelle de 1,6 mm
+                    self.assertAlmostEqual(h0, r1, delta=0.01)
+                    self.assertAlmostEqual(h1 - h0, k, delta=0.05)     # tête ISO 4762 : φ dk × k
+                    self.assertAlmostEqual(dt, dk, delta=0.01)
+                    self.assertAlmostEqual(abs(x), demi, delta=0.01)   # 120 × 120 mm (SR-3iA), 90 × 90 (3R), 165 × 165 (LR Mate, fig. 1.2 (a))
+                    self.assertAlmostEqual(abs(y), demi, delta=0.01)
+                    self.assertAlmostEqual(dr, 2 * rw, delta=0.01)     # rondelle ISO 7089
+                    self.assertAlmostEqual(r1 - r0, he, delta=0.01)    # épaisseur de la rondelle
                     self.assertGreaterEqual(x - rw, x0)                # la rondelle reste sur la semelle
                     self.assertLessEqual(x + rw, x1)
                     self.assertGreaterEqual(y - rw, y0)
@@ -204,6 +266,24 @@ class Scene(unittest.TestCase):
                         self.assertLess(t0, p1)
                     else:
                         self.assertLess(t0, 0)                         # la pointe sort sous la semelle, dans le support
+        # LR Mate : la tige (M10, rayon 5) passe dans le trou φ 11 de la CAO (rayon 5,5) avec un jeu radial de 0,5 mm, sans le toucher ni flotter dans un trou plus grand
+        self.assertEqual(len(res['r6']['trous']), 4)
+        for rayons in res['r6']['trous']:
+            for rayon in rayons:
+                self.assertIsNotNone(rayon)
+                self.assertGreaterEqual(rayon, 5.2)                    # le trou est plus large que la tige (rayon 5)...
+                self.assertLessEqual(rayon, 5.8)                       # ... et c'est bien le φ 11 du manuel
+
+    def test_lrmate_vis_de_semelle_hors_de_portee_des_programmes(self):
+        # sur les images des trois programmes exemples (palettisation, chargement d'un tour, soudure), aucune pièce mobile n'entre dans le volume des vis du pied (z 15 à 27, rayon 10)
+        b = self.val('semelle_balayage')
+        self.assertEqual(len(b['programmes']), 3)
+        self.assertGreater(b['images'], 1000)                          # les programmes ont bien été joués
+        self.assertGreater(b['pieces'], 20)                            # et le contrôle voyait les pièces mobiles
+        for titre, images, contact in b['programmes']:
+            with self.subTest(titre):
+                self.assertGreater(images, 100)
+                self.assertIsNone(contact)
 
     def test_bloc_electrovannes_scara_dans_le_coffret(self):
         # bloc déduit (FANUC ne publie ni sa série ni ses cotes) : il tient dans le coffret, derrière la plaque, au-dessus du boîtier à piles (z 324 au plus) et le toit du coffret,
