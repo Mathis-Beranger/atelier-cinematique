@@ -12,11 +12,11 @@
  "sources": [
   {
    "id": "S1",
-   "titre": "FANUC Robot SR-3iA, SR-6iA Mechanical unit Operator’s manual : § 7.3.1 « Replacing the batteries », p. 75 (fig. 7.3.1 (a), piles intégrées : « Battery case », « Case cap », tige d’extraction, A98L-0031-0027, 4 piles C LR14), p. 76 (fig. 7.3.1 (b), version salle blanche), p. 77 (fig. 7.3.1 (c) et (d), boîtier externe de 4 piles D coté : 103, 106, 92, 78, 40 ; vis M3 des bornes)",
+   "titre": "FANUC Robot SR-3iA, SR-6iA Mechanical unit Operator’s manual : § 7.3.1 « Replacing the batteries », p. 75 (fig. 7.3.1 (a), piles intégrées : « Battery case », « Case cap », tige d’extraction, A98L-0031-0027, 4 piles C LR14), p. 76 (fig. 7.3.1 (b), version salle blanche), p. 77 (fig. 7.3.1 (c) et (d), boîtier externe de 4 piles D coté : 103, 106, 92, 78, 40 ; vis M3 des bornes) ; échelle de la plaque arrière : § 1.2, p. 4 (fig. 1.2 (a), SR-3iA : cotes 200, 137, 140) et p. 5 (fig. 1.2 (b), SR-6iA : cotes 256, 137) ; § 5.2, p. 57 (fig. 5.2 (b), vue A du SR-3iA, capuchon sur la plaque) et p. 60 (fig. 5.2 (e), vue A du SR-6iA)",
    "editeur": "FANUC",
    "nature": "fabricant",
    "document": "B-84024EN/08",
-   "consulte": "2026-12-09",
+   "consulte": "2026-12-10",
    "note": "manuel remis par FANUC à ses clients : cité par son numéro"
   },
   {
@@ -149,15 +149,117 @@
    "source": "P2",
    "ou": "p. 1, « Industry Standard Dimensions », ligne A Max (hauteur des piles D : 2,421 in)"
   },
+  "cote_200": {
+   "valeur": 200,
+   "unite": "mm",
+   "source": "S1",
+   "ou": "p. 4, fig. 1.2 (a) (SR-3iA, page 16 du PDF), vue de côté : profondeur du socle, cote « 200 » (traits d’attache en bas à gauche de la vue)"
+  },
+  "l_200_pt": {
+   "valeur": 117.18,
+   "unite": "-",
+   "deduite": "RELEVÉE sur le tracé vectoriel de la fig. 1.2 (a), vue de côté : distance des deux traits d’attache de la cote 200, y = 337,02 et 454,20 pt (points de page)"
+  },
+  "ech_a": {
+   "expr": "cote_200 / l_200_pt",
+   "unite": "-",
+   "deduite": "échelle de la fig. 1.2 (a) en mm par point (1,7068) ; recoupée par les cotes 137 (80,28 pt : 1,7065) et 140 de la vue en plan (81,96 pt : 1,7082)"
+  },
+  "L_pl_pt": {
+   "valeur": 98.94,
+   "unite": "-",
+   "deduite": "RELEVÉE sur la fig. 1.2 (a), vue de côté : la plaque de raccordement est vue par la tranche, trait de 2 mm au bas de la vue (y = 454,20 à 455,40 pt), de x = 110,53 à 209,47 pt ; son bout bas est à 1,8 mm du plan de pose (trait d’attache de la cote 14,5)"
+  },
+  "H_pl": {
+   "expr": "L_pl_pt * ech_a",
+   "unite": "mm",
+   "deduite": "hauteur de la plaque arrière du SR-3iA : 168,9 mm (la CAO de l’atelier en a 166, z 220 à 386 : 1,7 % de moins)"
+  },
+  "H_pl_A_pt": {
+   "valeur": 112.92,
+   "unite": "-",
+   "deduite": "RELEVÉE sur la vue A de la fig. 5.2 (b) : contour de la plaque, de son bord haut (y = 107,88 pt) à son bord bas (y = 220,80 pt)"
+  },
+  "k_A": {
+   "expr": "H_pl / H_pl_A_pt",
+   "unite": "-",
+   "deduite": "échelle de la vue A en mm par point : la vue A est dessinée à l’échelle de la plaque"
+  },
+  "W_cap_A_pt": {
+   "valeur": 59.88,
+   "unite": "-",
+   "deduite": "RELEVÉE sur la vue A de la fig. 5.2 (b) : capuchon, de x = 127,15 à 187,03 pt"
+  },
+  "H_cap_A_pt": {
+   "valeur": 51.24,
+   "unite": "-",
+   "deduite": "RELEVÉE sur la vue A de la fig. 5.2 (b) : capuchon, de y = 166,86 à 218,10 pt"
+  },
+  "W_cap": {
+   "expr": "W_cap_A_pt * k_A",
+   "unite": "mm",
+   "deduite": "largeur du capuchon, donc de la bride du boîtier (même contour : 103,8 et 103,92 pt sur la fig. 7.3.1 (a)) : 89,6 mm"
+  },
+  "H_cap": {
+   "expr": "H_cap_A_pt * k_A",
+   "unite": "mm",
+   "deduite": "hauteur du capuchon : 76,7 mm"
+  },
+  "W_pt_cap": {
+   "valeur": 103.8,
+   "unite": "-",
+   "deduite": "RELEVÉE sur la fig. 7.3.1 (a) : capuchon, de x = 342,49 à 446,29 pt (la bride du boîtier : 103,92 pt)"
+  },
+  "k": {
+   "expr": "W_cap / W_pt_cap",
+   "unite": "-",
+   "deduite": "échelle de la fig. 7.3.1 (a) en mm par point (0,863) : le capuchon de la fig. 7.3.1 (a) est le capuchon de la vue A, mesuré en mm sur la plaque cotée. Incertitude : ± 1,5 mm sur la largeur du capuchon (relevés à 0,3 pt près, hauteur de la plaque à 1 mm près, SR-3iA et SR-6iA d’accord à 1 %) ; seule la vue en plan de la fig. 1.2 (a) discorde : elle donne à la plaque 135,9 mm de large, contre 143,4 mm à l’échelle de la vue A (−5 %), et ramènerait la bride à 85 mm"
+  },
+  "cote_256": {
+   "valeur": 256,
+   "unite": "mm",
+   "source": "S1",
+   "ou": "p. 5, fig. 1.2 (b) (SR-6iA, page 17 du PDF), vue de côté : profondeur du socle du SR-6iA, cote « 256 »"
+  },
+  "l_256_pt": {
+   "valeur": 121.08,
+   "unite": "-",
+   "deduite": "RELEVÉE sur la fig. 1.2 (b), vue de côté : traits d’attache de la cote 256, y = 201,12 et 322,20 pt"
+  },
+  "ech_b": {
+   "expr": "cote_256 / l_256_pt",
+   "unite": "-",
+   "deduite": "échelle de la fig. 1.2 (b) en mm par point (2,114) ; recoupée par la cote 137 (64,74 pt : 2,116)"
+  },
+  "L_pl6_pt": {
+   "valeur": 80.22,
+   "unite": "-",
+   "deduite": "RELEVÉE sur la fig. 1.2 (b), vue de côté : plaque de raccordement du SR-6iA vue par la tranche, de x = 112,27 à 192,49 pt"
+  },
+  "H_pl6": {
+   "expr": "L_pl6_pt * ech_b",
+   "unite": "mm",
+   "deduite": "hauteur de la plaque arrière du SR-6iA : 169,6 mm, celle du SR-3iA à 0,5 % près"
+  },
+  "H_pl6_A_pt": {
+   "valeur": 90.06,
+   "unite": "-",
+   "deduite": "RELEVÉE sur la vue A de la fig. 5.2 (e) : plaque, de y = 117,72 à 207,78 pt"
+  },
+  "W_cap6_A_pt": {
+   "valeur": 47.1,
+   "unite": "-",
+   "deduite": "RELEVÉE sur la vue A de la fig. 5.2 (e) : capuchon, de x = 143,23 à 190,33 pt (hauteur : 40,20 pt)"
+  },
+  "W_cap6": {
+   "expr": "W_cap6_A_pt * H_pl6 / H_pl6_A_pt",
+   "unite": "mm",
+   "deduite": "largeur du même capuchon d’après le SR-6iA : 88,7 mm"
+  },
   "d_pile_pt": {
    "valeur": 27.36,
    "unite": "-",
    "deduite": "relevée sur le tracé vectoriel de la fig. 7.3.1 (a) de B-84024EN/08 (p. 75, page 87 du PDF ; PyMuPDF, en points ; centre du boîtier (185,65 ; 682,53) pt, du capuchon (394,39 ; 682,56) pt) : cercle extérieur de chaque pile (quatre cercles de 27,36 pt, au pas de 27,36 pt)"
-  },
-  "k": {
-   "expr": "OD / d_pile_pt",
-   "unite": "-",
-   "deduite": "échelle de la fig. 7.3.1 (a) en mm par point : le cercle des piles C est leur diamètre maximal (26,2, fiche Panasonic) ; la figure n’est pas cotée, elle est supposée à l’échelle (recoupé par la tête des vis M4, voir « coherence ») ; FANUC n’en garantit pas l’échelle (la fig. 7.3.1 (c) dessine le boîtier D 1,22 fois plus large que haut quand la fig. (d) le cote carré) : incertitude de l’ordre de 10 %"
   },
   "d_tete_pt": {
    "valeur": 7.38,
@@ -168,6 +270,11 @@
    "valeur": 7,
    "unite": "mm",
    "deduite": "tête d’une vis CHC M4 : dk = 7 (ISO 4762, table de vis_iso4762 dans spec_composant.py)"
+  },
+  "d_pass_M4": {
+   "valeur": 4.5,
+   "unite": "mm",
+   "deduite": "trou de passage d’une M4, série moyenne (ISO 273)"
   },
   "W_pt": {
    "valeur": 103.92,
@@ -407,7 +514,7 @@
   "d_t": {
    "expr": "d_t_pt * k",
    "unite": "mm",
-   "deduite": "trous des coins (passage M4 : 4,94, la série large d’ISO 273 donne 4,8)"
+   "deduite": "trous des coins : 4,45 à l’échelle retenue, le passage d’une M4 en série moyenne (ISO 273 : 4,5 ; la première échelle donnait 4,94)"
   },
   "d_lam": {
    "expr": "d_lam_pt * k",
@@ -422,7 +529,7 @@
   "d_o": {
    "expr": "d_o_pt * k",
    "unite": "mm",
-   "deduite": "oreilles : cercle extérieur du taraudage (4,77 tracé, M4 retenu)"
+   "deduite": "oreilles : cercle extérieur du taraudage (4,30 tracé, M4 retenu : son diamètre sur flancs fait 4)"
   },
   "y_band": {
    "expr": "y_band_pt * k",
@@ -525,9 +632,9 @@
    "deduite": "hauteur du rebord au-dessus de la bride (non dessinée) : il entre sous le capuchon"
   },
   "t_e": {
-   "valeur": 3,
+   "valeur": 2,
    "unite": "mm",
-   "deduite": "épaisseur des oreilles du capuchon et fond des échancrures (non dessinés)"
+   "deduite": "épaisseur des oreilles du capuchon et fond des échancrures (non dessinés) ; 2 mm pour que la tête d’une vis d’oreille (4 mm) affleure le dessus du capuchon (14) au lieu de dépasser"
   },
   "h_bord": {
    "valeur": 3.5,
@@ -612,12 +719,17 @@
   "L_f": {
    "valeur": 12,
    "unite": "mm",
-   "deduite": "longueur des vis CHC M4 des coins : bride (7,9) et 4 de filet dans le panneau du socle (non publiée)"
+   "deduite": "longueur des deux vis CHC M4 posées sur la bride : bride (7,9) et 4 de filet dans la plaque (non publiée ; longueur normalisée ISO 4762)"
+  },
+  "L_o": {
+   "valeur": 16,
+   "unite": "mm",
+   "deduite": "longueur des deux vis CHC M4 posées sur les oreilles : oreille (2) + bride (7,9) + 6 de filet dans la plaque (non publiée ; longueur normalisée ISO 4762)"
   },
   "M_f": {
    "valeur": 4,
    "unite": "mm",
-   "deduite": "vis des coins : M4 (tête de 7,07 mm à l’échelle de la figure ; FANUC emploie des vis M4 pour ce boîtier, fig. 7.3.1 (b) et (d))"
+   "deduite": "vis des coins : M4 (passage tracé de 4,45 mm, tête tracée de 6,37 mm : face plane d’une CHC M4 de dk 7 ; FANUC emploie des vis M4 pour ce boîtier, fig. 7.3.1 (b) et (d))"
   },
   "k_vc": {
    "valeur": 3,
@@ -627,7 +739,7 @@
   "M_vc": {
    "valeur": 4,
    "unite": "mm",
-   "deduite": "vis du capuchon : M4, taraudées dans les oreilles du boîtier (cercles de 4,77 et 3,79 mm)"
+   "deduite": "vis du capuchon : M4, taraudées dans les oreilles du boîtier (cercles tracés de 4,30 et 3,42 mm : filet et fond de filet)"
   },
   "p_vc": {
    "valeur": 1.2,
@@ -728,10 +840,45 @@
  },
  "coherence": [
   {
-   "titre": "Échelle de la fig. 7.3.1 (a) recoupée : tête des vis des coins (7,38 pt × k) contre une CHC M4 (ISO 4762)",
+   "titre": "Échelle de la plaque : le même capuchon mesuré sur le SR-3iA (fig. 5.2 (b)) et sur le SR-6iA (fig. 5.2 (e))",
+   "a": "W_cap",
+   "b": "W_cap6",
+   "tol": 0.02,
+   "relative": true
+  },
+  {
+   "titre": "Échelle de la plaque : la plaque de raccordement a la même hauteur sur le SR-3iA (fig. 1.2 (a)) et le SR-6iA (fig. 1.2 (b))",
+   "a": "H_pl",
+   "b": "H_pl6",
+   "tol": 0.01,
+   "relative": true
+  },
+  {
+   "titre": "Échelle de la fig. 7.3.1 (a) : hauteur de la bride tracée (89,22 pt × k) contre celle du capuchon de la vue A",
+   "a": "H_pt * k",
+   "b": "H_cap",
+   "tol": 0.01,
+   "relative": true
+  },
+  {
+   "titre": "Échelle de la fig. 7.3.1 (a) recoupée : passage des vis des coins (5,16 pt × k) contre une M4 en série moyenne (ISO 273)",
+   "a": "d_t",
+   "b": "d_pass_M4",
+   "tol": 0.03,
+   "relative": true
+  },
+  {
+   "titre": "Échelle de la fig. 7.3.1 (a) : la face plane de la tête tracée (7,38 pt × k) tient dans la tête d’une CHC M4 (dk 7, tête chanfreinée)",
    "a": "d_tete_pt * k",
    "b": "dk_M4",
-   "tol": 0.03,
+   "tol": 0.12,
+   "relative": true
+  },
+  {
+   "titre": "Les cercles des piles de la fig. 7.3.1 (a) sont schématiques : φ tracé (27,36 pt × k) contre φ 26,2 d’une pile C (l’échelle ne vient pas des piles)",
+   "a": "d_pile_pt * k",
+   "b": "OD",
+   "tol": 0.12,
    "relative": true
   },
   {
@@ -795,6 +942,13 @@
    "b": "d_lam",
    "tol": 0,
    "comparaison": "inferieur"
+  },
+  {
+   "titre": "La tête d’une vis d’oreille (4 mm de haut) ne dépasse pas le dessus du capuchon",
+   "a": "e_b + t_e + 4",
+   "b": "z_top",
+   "tol": 0,
+   "comparaison": "inferieur"
   }
  ],
  "groupes": [
@@ -813,9 +967,9 @@
   {
    "nom": "boitier",
    "groupe": "piles4c",
-   "matiere": "plastique",
+   "matiere": "peinture_noire",
    "matiere_source": {
-    "deduite": "matière non publiée par FANUC : boîtier isolant moulé (il porte les bornes des piles, fig. 7.3.1 (d))"
+    "deduite": "matière non publiée par FANUC : boîtier isolant moulé (il porte les bornes des piles, fig. 7.3.1 (d)) ; teinte noire : celle du couvercle carré des piles de la CAO du SR-3iA (matière « noir_mat »), le seul indice de couleur"
    },
    "role": "boîtier (« Battery case ») : bride {W_b} × {H_b} vissée sur le panneau du socle, logement de {a_p} pour les {n_piles} piles",
    "animation": "fixe",
@@ -824,6 +978,7 @@
    ],
    "fiche": "boite_piles",
    "carter": true,
+   "detail": false,
    "construction": [
     {
      "prisme": {
@@ -1078,9 +1233,9 @@
   {
    "nom": "capuchon",
    "groupe": "piles4c",
-   "matiere": "plastique",
+   "matiere": "peinture_noire",
    "matiere_source": {
-    "deduite": "matière non publiée par FANUC : boîtier isolant moulé (il porte les bornes des piles, fig. 7.3.1 (d))"
+    "deduite": "matière non publiée par FANUC : boîtier isolant moulé (il porte les bornes des piles, fig. 7.3.1 (d)) ; teinte noire : celle du couvercle carré des piles de la CAO du SR-3iA (matière « noir_mat »), le seul indice de couleur"
    },
    "role": "capuchon (« Case cap ») : on le retire pour changer les piles (fig. 7.3.1 (a)) ; un coup de maillet en plastique sur le côté s’il colle",
    "animation": "fixe",
@@ -1089,6 +1244,7 @@
    ],
    "fiche": "boite_piles",
    "carter": true,
+   "detail": false,
    "construction": [
     {
      "prisme": {
@@ -1644,6 +1800,7 @@
    ],
    "fiche": "boite_piles",
    "carter": false,
+   "detail": false,
    "construction": [
     {
      "fusion": [
@@ -1834,13 +1991,14 @@
    "matiere_source": {
     "deduite": "vis CHC en acier noirci (ISO 4762, finition non publiée)"
    },
-   "role": "deux vis CHC M{M_f} en diagonale : fixent le boîtier au socle (les deux autres trous des coins restent nus sur la figure)",
+   "role": "deux des quatre vis CHC M{M_f} d’angle (la vue A de la fig. 5.2 (b) en montre quatre) : fixent la bride sur la plaque arrière, dans les puits du capuchon",
    "animation": "fixe",
    "eclate": [
     1.5
    ],
    "fiche": "boite_piles",
    "carter": false,
+   "detail": false,
    "construction": [
     {
      "vis_iso4762": {
@@ -1863,6 +2021,42 @@
    ]
   },
   {
+   "nom": "vis_oreilles",
+   "groupe": "piles4c",
+   "matiere": "acier_phosphate",
+   "matiere_source": {
+    "deduite": "vis CHC en acier noirci (ISO 4762, finition non publiée)"
+   },
+   "role": "les deux autres vis CHC M{M_f} d’angle : elles traversent les oreilles du capuchon et le tiennent sur la bride, sur la plaque arrière (fig. 5.2 (b), vue A)",
+   "animation": "fixe",
+   "eclate": [
+    11.5
+   ],
+   "fiche": "boite_piles",
+   "carter": false,
+   "detail": false,
+   "construction": [
+    {
+     "vis_iso4762": {
+      "d": "M_f",
+      "L": "L_o",
+      "z_appui": "e_b + t_e",
+      "sens": -1,
+      "centres": [
+       [
+        "x_t",
+        "y_t"
+       ],
+       [
+        "-x_t",
+        "-y_t"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
    "nom": "couvercle_boitier",
    "groupe": "piles4c_piles",
    "matiere": "plastique",
@@ -1876,6 +2070,7 @@
    ],
    "fiche": "boite_piles",
    "carter": false,
+   "detail": true,
    "construction": [
     {
      "prisme": {
@@ -2032,6 +2227,7 @@
    ],
    "fiche": "boite_piles",
    "carter": false,
+   "detail": true,
    "construction": [
     {
      "prisme": {
@@ -2107,6 +2303,7 @@
    ],
    "fiche": "boite_piles",
    "carter": false,
+   "detail": true,
    "construction": [
     {
      "prisme": {
@@ -2170,6 +2367,7 @@
    ],
    "fiche": "pile_c",
    "carter": false,
+   "detail": true,
    "construction": [
     {
      "fusion": [
@@ -2427,6 +2625,7 @@
    ],
    "fiche": "boite_piles",
    "carter": false,
+   "detail": true,
    "construction": [
     {
      "fusion": [
@@ -2480,6 +2679,7 @@
    ],
    "fiche": "boite_piles",
    "carter": false,
+   "detail": true,
    "construction": [
     {
      "fusion": [
@@ -2712,6 +2912,7 @@
     "capuchon",
     "vis_capuchon",
     "vis_fixation",
+    "vis_oreilles",
     "couvercle_boitier",
     "tige_extraction",
     "plateau_extraction",
@@ -2807,6 +3008,10 @@
     "composantes": 2
    },
    {
+    "piece": "vis_oreilles",
+    "composantes": 2
+   },
+   {
     "piece": "capuchon",
     "z_min": "e_b",
     "z_max": "z_top"
@@ -2824,6 +3029,7 @@
     "capuchon",
     "vis_capuchon",
     "vis_fixation",
+    "vis_oreilles",
     "couvercle_boitier",
     "tige_extraction",
     "plateau_extraction",

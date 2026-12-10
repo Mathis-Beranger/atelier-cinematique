@@ -591,7 +591,8 @@ function ecorcheAnime(K, q) { K.spin.forEach(s => { if (s.maj) s.maj(q); else s.
 // Organe (servo, hd, rv) : son axe (z local, sortie vers +z) orienté selon dir, échelle s, posé en pos. Dans l'écorché, ses pièces suivent l'axe i
 // (ou o.eco, pour un organe que l'inspecteur n'anime pas avec la règle simple). s : un nombre, ou [rayon, rayon, longueur] dans le repère de l'organe.
 // bornier: false retire le boîtier de connexion du servomoteur. o.tourne(q) : angle (rad) de sa partie tournante, pour un organe mené autrement que
-// par la règle de son axe (frein sur l'arbre d'un moteur à courroie) ; il n'est alors pas découpé pièce par pièce.
+// par la règle de son axe (frein sur l'arbre d'un moteur à courroie) ; il n'est alors pas découpé pièce par pièce. o.detail : monte aussi son groupe « detail » hors
+// inspecteur (organe dont le dessus se voit en vue normale, niveau « atelier » du site, et dont l'intérieur est lu à la première ouverture de l'écorché : piles4c).
 // Cadre : le modèle d'un organe est ramené dans l'enveloppe pour laquelle les appels de organ() sont réglés. Harmonic Drive : r 34, z de −6 à 38 ;
 // le CSF-20-30-2UH modélisé d'après le catalogue fait r 46,5 (collerette φ93), z de −15 (moyeu d'entrée) à 30,5 (face de sortie). Ses sommets restent
 // en millimètres réels : la flexion de la flexspline (meca.js, MECA.hd.d) s'y applique telle quelle.
@@ -607,6 +608,7 @@ function organ(K, M, key, parent, o) {
   const rot = vif && fam === 'hd' ? new THREE.Group() : glbPiece(K, M, key, 'tourne', inner);      // en vie, ecoOrgane le remplit pièce par pièce
   if (!rot.parent) inner.add(rot);
   // inspecteur : toutes les pièces ; key : la famille (fiches, éclaté, sous-ensembles, animation), mod : le modèle (rôles, cotes, rapport)
+  if (o.detail && !K.insp) glbPiece(K, M, key, 'detail', inner);
   if (K.insp) { glbPiece(K, M, key, 'detail', inner); glbPiece(K, M, key, 'detail_tourne', rot); g.userData.orgInst = { key: fam, mod: key, i: o.i }; }
   if (o.tourne && K.live) K.spin.push({ nom: fam + '.tourne', o: rot, f: o.tourne });
   else if (vif || (K.insp && fam === 'fha' && o.i !== undefined)) ecoOrgane(K, key, i, g, inner, rot);      // inspecteur : la sortie d'un actionneur creux suit l'axe
@@ -791,7 +793,7 @@ function cablesScara(K, M, P) {
   const mot = i => (K.mot || []).find(m => m.i === i);
   const base = ecorcheSeul(K, 0, P.root), m1 = mot(0), m2 = mot(1);
   if (m1) depart(m1, P.root).forEach(([a, b], k) => fil(base, [a, b, V3(b.x - 24, b.y * 0.8, b.z + 16), [-70, 4 * k - 2, 372], [-100, 4 * k - 2, 386]], k));
-  if (ORG.piles4c) fil(base, [[-78, -27.6, 274.3], [-64, -27.6, 284], [-76, -8, 344], [-100, 6, 386]], 1);       // bornier du boîtier à piles (site)
+  if (ORG.piles4c) fil(base, [[-73.5, -25.3, 278.6], [-66, -25.3, 288], [-76, -8, 344], [-100, 6, 386]], 1);       // bornier du boîtier à piles (site) : tête de la 1re vis du bornier −y
   // Moteur J2 (bras 1) jusqu'à l'axe J2, puis le long de l'axe jusqu'au bout de la gaine (bras 2, z 199 au-dessus du repère du bras 2)
   if (m2) depart(m2, P.j1).forEach(([a, b], k) => fil(ecorcheSeul(K, 1, P.j1), [a, b, V3(b.x - 6, b.y * 0.6, b.z + 18), [SCARA.L1 + 3 * k - 1.5, 0, 118]], k));
   [0, 1].forEach(k => fil(ecorcheSeul(K, 1, P.j2), [[3 * k - 1.5, 0, 88], [3 * k - 1.5, 0, 140], [3 * k - 1.5, 0, 199]], k));
@@ -844,11 +846,14 @@ function buildScara(M, K) {
       vm.add(t, at(cyl('z', 2.5, 12, M.metal, { f: 0.2 }), x, y, -6));
     });
   }
-  // Boîtier à 4 piles C des codeurs (FANUC A98L-0031-0027, [FANUC-SR] § 7.3.1), bride sur la face arrière du socle (x = −132), corps dans le socle, capuchon
-  // dehors. Position déduite : la face arrière de la CAO (109 × 160) n'a qu'une place assez grande pour sa bride de 99,5 × 85,4, celle du couvercle carré
-  // noir de la CAO (y −41 à 19, z 236 à 300, 12 de saillie), qu'il recouvre ; plus haut, l'entrée de câble cylindrique (y 24 à 48, z 324 à 348) le gênerait.
-  // Organe du site seul (piles4c) : le fichier autonome garde le couvercle de la CAO.
-  if (K.live && ORG.piles4c) organ(K, M, 'piles4c', ecorcheSeul(K, 0, root), { pos: [-132, -11, 274.3], dir: [-1, 0, 0] });
+  // Boîtier à 4 piles C des codeurs (FANUC A98L-0031-0027, [FANUC-SR] § 7.3.1, fig. 7.3.1 (a)), tel que la vue A de la fig. 5.2 (b) le montre : sa bride et son
+  // capuchon (89,7 × 77,0 mm, calés sur la hauteur de la plaque, fiche boitier_piles_4c_fanuc.json) à fleur de la face arrière de la plaque (x = −132), son corps
+  // de 71,7 dans la fenêtre qu'on y a percée (PLAQUE_PILES, faire_atelier_glb.py), les borniers dans le coffret, face à la fenêtre vers le socle (z ≥ 262). Axe en
+  // (y 0, z 262) ; roll 90° : les borniers en haut. Porté par la plaque, il part avec elle dans la vue éclatée (le câble reste dans la base : il se débranche).
+  // Bride, capuchon et vis se voient en tout mode (niveau « atelier » du site) ; le corps, les piles, la tige et les bornes (groupe « detail ») sont lus à la
+  // première ouverture de l'écorché. Organe du site seul (piles4c) : le fichier autonome garde le couvercle noir de la CAO et sa plaque pleine.
+  // Dans l'écorché en coupe, le boîtier est coupé avec la plaque (« pose » : 09_coupe.js, plan de l'axe du socle) ; sans cela, un organe reste entier et opaque.
+  if (K.live && ORG.piles4c) organ(K, M, 'piles4c', plaqueAr || root, { pos: [-132, 0, 262], dir: [-1, 0, 0], roll: 90, detail: true }).userData.coupe = 'pose';
   // Électrovannes en option (étape 7, 2026-12-10). FANUC B-84024EN, § 5.1 et tab. 5.1 (a) (p. 55 du manuel, PDF p. 67) : les câbles d'unité mécanique A05B-1116-H202 / H204 / H205 / H206 « avec électrovannes » portent
   // « Double solenoids × 2 » (deux électrovannes doubles, « 2 position × 2 »), A97L-0218-0147#D2 ou A97L-0218-0153#D2, « manufactured by SMC » ; sorties RO1 à RO4 φ 4, section utile 1,95 mm² (Cv 0,11) ; en cas de
   // remplacement, « the entire manifold should be replaced ». Fig. 5.2 (b) (p. 57, vue A, câble H202) : sur la plaque arrière, entrée d'air 1 φ 6 (air de l'utilisateur) et entrée d'air 2 φ 4 « air for solenoid valve » ;

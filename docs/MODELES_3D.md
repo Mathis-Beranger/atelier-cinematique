@@ -576,6 +576,10 @@ py -3.12 outils/verifier.py                                                     
   - `capot_sr3ia(g, p)` et `socle_bras1_sr3ia(g, p)` prennent leurs cotes en paramètre (étape 7 ter) : `CAPOT_SR3IA` et `SOCLE_SR3IA` (SCARA, par défaut), `capot_3r()` et `socle_3r()`
     (Plan 3R : le SR-3iA × 0,75, sans rehausse, bras déformés par `pl()`). Le 3R a donc les mêmes huit groupes que le SCARA (`GROUPES_SITE['r3']`), sans raccords d'air et avec ses vis de plaque
     M3 × 10 dans la plaque ; `PLACES['r3']` donne l'origine du capot (x 170). Le SCARA est identique à l'octet près (empreinte des groupes avant et après) ;
+  - `fenetre_traversante` et `subdiviser` (site seul, SR-3iA) : la plaque arrière du SCARA est percée de part en part d'une fenêtre à la taille du corps du boîtier à piles (`PLAQUE_PILES`,
+    `piles=None` au 3R, qui n'en a pas), chant habillé, puis sa face arrière recoupée en arêtes d'au plus 10 mm pour que l'occlusion par sommet suive les raccords ; le couvercle noir de la CAO (`noir_mat`)
+    quitte la plaque, le capuchon de l'organe `piles4c` (`organes_atelier.json` : site seul, niveau « atelier », `retires` = l'intérieur, `atlas_site` 1024, finesse 1) prend sa place. Le groupe `detail` du boîtier
+    (corps ouvert, piles, tige, bornier) est lu avec le niveau « interieur » ; `organ(…, { detail: true })` le monte aussi hors inspecteur (`src/app/09_scene.js`) ;
   - `sans_tetes_semelle` (site seul) retire de la CAO les quatre têtes de vis de la semelle du SCARA et du 3R avant l'occlusion : sinon la cuisson grave leurs disques sombres dans l'atlas ;
   - `sr3ia_scara` (deux livraisons) remplace le bas de la tige de la CAO et l'allonge (`TIGE_*`).
 - Matière sans atlas : `"sans_atlas": True` dans le dictionnaire d'une matière. `cuisson.a_cuire` la saute ; elle garde l'occlusion par

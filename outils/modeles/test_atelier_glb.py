@@ -238,6 +238,64 @@ class SiteGlb(unittest.TestCase):
         self.assertAlmostEqual(float(vis[:, 0].min()), -102.0, delta=0.05)
         self.assertAlmostEqual(float(vis[:, 0].max()), -88.7, delta=0.05)
 
+    def test_plaque_du_scara_ouverte_pour_le_boitier_a_piles(self):
+        # Plaque arrière du SR-3iA (site) : fenêtre à la taille du corps du boîtier à piles (F.PLAQUE_PILES = corps de la fiche + 0,3 mm de jeu de chaque côté), que la bride et
+        # le capuchon de l'organe piles4c recouvrent sans toucher les vis de la plaque ni les raccords d'air ; le couvercle noir de la CAO a quitté la plaque. Le 3R garde sa plaque pleine.
+        import trimesh
+        from shapely.geometry import Point, box
+        sys.path.insert(0, os.path.join(ICI, 'blender'))
+        import spec_composant as sc
+        C = sc.charger(os.path.join(RACINE, 'outils', 'modeles', 'specs', 'boitier_piles_4c_fanuc.json')).cotes
+        ouv = F.PLAQUE_PILES
+
+        def gris(nom):
+            js, b = self.glb[f'robots/{nom}.glb']
+            racine = next(n for n in (js['nodes'][i] for i in js['scenes'][0]['nodes']) if n['name'] == nom)
+            n = next(js['nodes'][c] for c in racine['children'] if js['nodes'][c]['name'] == 'plaque_ar')
+            mats, P, T = set(), [], []
+            for p in js['meshes'][n['mesh']]['primitives']:
+                m = js['materials'][p['material']]['name'].split('#')[0]
+                mats.add(m)
+                if m == 'gris_fonte':
+                    P.append(accesseur(js, b, p['attributes']['POSITION'])); T.append(accesseur(js, b, p['indices']).reshape(-1, 3))
+            return mats, trimesh.Trimesh(P[0], T[0], process=True)
+
+        self.assertAlmostEqual(ouv['cote'], C['a_r'] + 0.6, delta=0.3)                   # corps + 0,3 mm de jeu de chaque côté
+        h = ouv['cote'] / 2
+        self.assertGreater(min(C['W_b'], C['H_b']) / 2 - h, 2.0)                          # la bride recouvre la fenêtre de plus de 2 mm tout autour
+        mats, tm = gris('scara')
+        self.assertNotIn('noir_mat', mats)
+        # Fenêtre percée proprement : normales cohérentes et surface fermée. Le maillage cuit garde de petites fissures en T (le découpage des grandes faces pour l'occlusion,
+        # déjà au haut de la plaque avant la fenêtre) : « étanche » au sens des arêtes est trop strict ; une surface fermée a une somme des vecteurs-aires nulle.
+        self.assertTrue(tm.is_winding_consistent)
+        self.assertLess(float(np.abs((tm.area_faces[:, None] * tm.face_normals).sum(0)).max()), 1e-6 * tm.area)
+        self.assertGreater(tm.volume, 0.0)
+        for dy, dz in ((0, 0), (h - 2, h - 2), (-(h - 2), h - 2), (h - 2, -(h - 2)), (-(h - 2), -(h - 2))):      # rien dans la fenêtre : un rayon selon x ne touche pas la plaque
+            loc, _, _ = tm.ray.intersects_location([[-200.0, ouv['y'] + dy, ouv['z'] + dz]], [[1.0, 0.0, 0.0]])
+            self.assertEqual(len(loc), 0, (dy, dz))
+        loc, _, _ = tm.ray.intersects_location([[-200.0, ouv['y'], ouv['z'] + h + 2.0]], [[1.0, 0.0, 0.0]])
+        self.assertEqual(len(loc), 2)                                                     # 2 mm au-dessus : la plaque est là (faces arrière et avant)
+        self.assertAlmostEqual(float(tm.vertices[:, 0].min()), -132.0, delta=0.01)        # plaque non déplacée
+        bride = box(ouv['y'] - C['W_b'] / 2, ouv['z'] - C['H_b'] / 2, ouv['y'] + C['W_b'] / 2, ouv['z'] + C['H_b'] / 2)
+        self.assertGreater(ouv['z'] - C['H_b'] / 2, 223.3)                                # la bride reste sur la partie plane de la face arrière (z 223,3 à 382,7)
+        for y, z in F.PLAQUE_VIS:
+            self.assertGreater(bride.distance(Point(y, z)), 3.5 + 1.0)                    # tête de vis (r 3,5) à plus de 1 mm de la bride
+        for y, z, phi in F.PLAQUE_AIR:
+            self.assertGreater(bride.distance(Point(y, z)), phi / 2 + 3.2 + 1.0)          # embase du raccord d'air à plus de 1 mm de la bride
+        mats3, _ = gris('r3')
+        self.assertIn('noir_mat', mats3)                                                  # 3R : pas de boîtier à piles, couvercle noir de la CAO gardé
+
+    def test_boitier_a_piles_visible_des_le_depart(self):
+        # piles4c (site seul) : bride et capuchon sont sur la plaque arrière en vue normale (niveau « atelier ») ; le corps ouvert, les piles, la tige et les bornes ne se
+        # montrent qu'à la première ouverture de l'écorché (groupe « detail », niveau « interieur », que la scène monte avec o.detail)
+        niv = {g: f['niveau'] for f in self.F if f['genre'] == 'glb' for g in f['groupes']}
+        self.assertEqual(niv['piles4c/fixe'], 'atelier')
+        self.assertEqual(niv['piles4c/detail'], 'interieur')
+        e = F.REG['piles4c']
+        self.assertEqual(e['niveau'], 'atelier')
+        self.assertEqual(sorted(e['retires']), sorted('^' + n for n in ('couvercle_boitier', 'tige_extraction', 'plateau_extraction', 'piles', 'bornier', 'vis_bornier')))
+        self.assertEqual(e['qualites'], ['site'])
+
     def test_embase_en_coque_du_lrmate(self):
         # Embase du LR Mate (embase_lrmate) : fût en coque, intérieur en fonte brute dans l'enveloppe de sa peau ; couvercle des piles (+y) et panneau de
         # connecteurs (arrière) en groupes à part ; seg0 ne garde que la semelle du pied (z ≤ 15,5), pour que la liste des groupes reste celle de l'autonome.

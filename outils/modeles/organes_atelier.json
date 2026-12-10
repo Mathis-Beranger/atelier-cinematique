@@ -3462,7 +3462,14 @@
     "boitier",
     "capuchon"
    ],
-   "retires": [],
+   "retires": [
+    "^couvercle_boitier",
+    "^tige_extraction",
+    "^plateau_extraction",
+    "^piles",
+    "^bornier",
+    "^vis_bornier"
+   ],
    "apart": {},
    "ao": {
     "autonome": [
@@ -3474,14 +3481,18 @@
      2.0
     ]
    },
-   "niveau": "interieur",
+   "niveau": "atelier",
+   "qualites": [
+    "site"
+   ],
+   "atlas_site": 1024,
    "js": {
     "ref": "A98L-0031-0027 (4 × LR14) ; boîtier B-84024EN fig. 7.3.1 (a)",
     "z": [
      -57.9,
      14.0
     ],
-    "r": 63.13,
+    "r": 56.87,
     "eu": 10.0,
     "L": 57.5,
     "fi": {
@@ -3489,6 +3500,7 @@
      "capuchon": "boite_piles",
      "vis_capuchon": "boite_piles",
      "vis_fixation": "boite_piles",
+     "vis_oreilles": "boite_piles",
      "couvercle_boitier": "boite_piles",
      "tige_extraction": "boite_piles",
      "plateau_extraction": "boite_piles",
@@ -3508,6 +3520,9 @@
      ],
      "vis_fixation": [
       1.5
+     ],
+     "vis_oreilles": [
+      11.5
      ],
      "couvercle_boitier": [
       6.5
@@ -3534,7 +3549,7 @@
       "t": "Boîtier à piles",
       "cat": "energie",
       "r": "Quatre piles C de 1,5 V en série gardent la position des codeurs quand le robot est hors tension. On les change tous les ans, robot sous tension : capuchon, couvercle, puis on tire la tige.",
-      "re": "^(boitier|capuchon|vis_capuchon|vis_fixation|couvercle_boitier|tige_extraction|plateau_extraction|piles|bornier|vis_bornier)$"
+      "re": "^(boitier|capuchon|vis_capuchon|vis_fixation|vis_oreilles|couvercle_boitier|tige_extraction|plateau_extraction|piles|bornier|vis_bornier)$"
      }
     ],
     "l1": [
@@ -3542,9 +3557,7 @@
     ],
     "appui": 0.0
    },
-   "qualites": [
-    "site"
-   ]
+   "finesse_site": 1
   },
   "plaque_j3": {
    "fichier": "plaque_moteur_j3_sr3ia_entier.glb",

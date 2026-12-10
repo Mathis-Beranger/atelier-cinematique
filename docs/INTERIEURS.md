@@ -338,7 +338,7 @@ couvercle de l'axe 2 descend de 82,5 (ses vis, de 127,5), plaque arrière recule
 - Poids (site) : `robots/r3.glb` 1,44 → 2,54 Mo ; modèles du site 97,90 → 98,89 Mo (plafond 110) ; au démarrage (niveau « atelier » et décor) 44,42 → 45,42 Mo
   (plafond 50). Triangles : voir `test_atelier_glb.py` (`test_coques_de_fonderie_du_r3`).
 - **Pas fait** : les butées de l'axe 3 (sans objet, voir plus haut) ; la butée de l'axe 1 (le bras 1 repose sur le socle sans jour, voir plus haut) ; l'ouverture de la plaque pour un boîtier à piles
-  (le 3R n'en a pas : codeurs incrémentaux).
+  (le 3R n'en a pas : codeurs incrémentaux, sa plaque garde le couvercle noir de la CAO ; celle du SR-3iA est ouverte, voir « SR-3iA : boîtier à piles et plaque arrière »).
 
 ### 2R : CSF-8-50-2XH-F et β0.2iS (2026-12-09)
 
@@ -383,10 +383,9 @@ couvercle de l'axe 2 descend de 82,5 (ses vis, de 127,5), plaque arrière recule
 
 ### SR-3iA : boîtier à piles, plaque du moteur J3, vis BNS 2020 (2026-12-09)
 
-- **Boîtier à 4 piles C** (A98L-0031-0027, [FANUC-SR] § 7.3.1) : face arrière du socle (x = −132), bride de 99,5 × 85,4 dehors, corps dans le socle.
-  Position **déduite** de la CAO (`socle_scara.py`, face arrière de 109 × 160 entre z 216 et 383) : seule la place du couvercle carré noir de la CAO
-  (y −41 à 19, z 236 à 300, 12 de saillie) est assez grande ; le boîtier, centré en (y −11, z 274,3), le recouvre ; plus haut, l'entrée de câble
-  cylindrique (y 24 à 48, z 324 à 348) le gênerait. Écorché seul (le couvercle de la CAO reste dans la vue normale) et site seul (pas de repli).
+- **Boîtier à 4 piles C** (A98L-0031-0027, [FANUC-SR] § 7.3.1) : face arrière du socle (x = −132), bride de 89,65 × 76,97 dehors, corps de 71,7 dans la plaque
+  et le coffret. Cotes et place reprises le 2026-12-10 : voir « SR-3iA : boîtier à piles et plaque arrière » plus bas (la première version, 99,5 × 85,4 en
+  écorché seul, était trop grande d'environ 10 %). Site seul (pas de repli dans le fichier autonome, où la plaque garde le couvercle noir de la CAO).
 - **Plaque du moteur J3** (« J3 unit », [FANUC-SR] fig. 3 (b), fiche 9) : sous la bride du moteur J3, de z 77,97 à 83,97 dans le repère de la vis ;
   la fiche de la vis a remonté le moteur de 6 mm (`poulies[4]` = 6 dans le registre). Site seul.
 - **Vis BNS 2020** réintégrée (moteur J3 sur sa plaque, pas de 20 mm animé).
@@ -494,7 +493,7 @@ sont **mesurées** sur la fig. 5.2 (b), vue A (p. 57) : la figure n'est pas cot�
   - la butée de J1 et sa goupille (fig. 3.3 (a), goupille élastique A6-PS-8X30S) : aucune place n'était libre sur la plage de l'atelier d'alors (±150°).
     Faite dans la section suivante, avec la plage du robot (±142°) ;
   - les quatre vis M8 de la semelle (φ 9, 150 × 140) et la bride du moteur de J1 : faites dans la section « vis de la semelle, bride du moteur J1, électrovannes » ;
-  - le boîtier à piles traverse la plaque pleine : pas d'ouverture dans la plaque. Examiné à l'étape 7 ter (2026-12-10) : voir « SR-3iA : boîtier à piles et plaque arrière » ci-dessous.
+  - le boîtier à piles traversait la plaque pleine. Corrigé à l'étape 7 ter (2026-12-10) : la plaque du SR-3iA est ouverte à sa taille, voir « SR-3iA : boîtier à piles et plaque arrière » ci-dessous.
 
 ### SR-3iA : course de J1 à ±142° et butée de l'axe 1 (étape 7, suite, 2026-12-10)
 
@@ -565,26 +564,36 @@ Tout est fait en code (`buildScara`, `build3R`, `visSemelle` dans `src/app/09_sc
   dessiné, et un tube se tendrait quand la plaque se dévisse ; le bloc s'arrête donc aux raccords. En vue éclatée, il sort avec la plaque arrière (170 mm), en quatre pièces : bloc, raccords, connecteurs, vis ;
   dans le fichier autonome, où la plaque fait partie de la CAO, il sort seul. Fiches : `scara_bloc_vannes`, `scara_raccords_vannes`, `scara_connecteurs_vannes`, `scara_vis_vannes` ; test : `test_bloc_electrovannes_scara_dans_le_coffret`.
 - **Pas fait** :
-  - l'ouverture de la plaque pour le boîtier à piles : examinée, non faite (voir « SR-3iA : boîtier à piles et plaque arrière ») ;
   - dans la vue éclatée du site, des disques de bronze (occlusion cuite) restaient sous les anciennes têtes de vis de la CAO : corrigé à l'étape 7 ter, les têtes sont retirées de la CAO dans la chaîne, avant l'occlusion (`sans_tetes_semelle`) ;
   - le tube de chaque sortie RO1 à RO4, et la coupe du bloc d'électrovannes, de la bride du moteur J1 et de ses vis (les organes ne sont pas coupés) ;
   - la vue éclatée mêle les vis M5 du moteur J1 aux pièces ouvertes du moteur : lisible, mais serré.
 
 ### SR-3iA : boîtier à piles et plaque arrière (étape 7 ter, 2026-12-10)
 
-Question posée : la plaque arrière est pleine, et le boîtier à piles (`piles4c`, écorché seul) la traverse. Faut-il percer la vraie ouverture ? **Non faite, pour une raison de cotes, pas de code** :
+Le boîtier à piles (`piles4c`) traverse la plaque arrière du SR-3iA par une **fenêtre percée à sa taille** ; il est monté dans la plaque, visible en vue normale, et son capuchon noir
+remplace le couvercle noir de la CAO. Site seul : le fichier autonome garde la plaque pleine et son couvercle de CAO, sans boîtier.
 
-- **Ce que montre [FANUC-SR]** (§ 7.3.1, fig. 7.3.1 (a), p. 75, PDF p. 87 ; fig. 5.2 (b), p. 55) : le boîtier (« battery case ») est un cadre rectangulaire à quatre vis d'angle et deux trous latéraux,
-  avec une cuvette à coins arrondis pour les quatre piles C en 2 × 2 (on les sort en tirant un bâtonnet central) et un joint dans une gorge ; son couvercle (« case cap ») est de même taille que le cadre
-  et se pose à fleur de la plaque, par quatre vis d'angle (procédure : ôter le couvercle, desserrer la vis, soulever le couvercle du boîtier). La plaque est donc bien ouverte à la taille du cadre. Mesuré sur le dessin (qui n'est pas coté), le cadre fait ≈ 75 × 60 à 65 mm, comme le couvercle noir de la CAO
-  (60 × 64, y −41 à 19, z 236 à 300).
-- **Ce que fait notre organe** : `piles4c` est **déduit** des cotes extérieures d'un boîtier de piles C du commerce (collerette de 99,6 × 85,4, corps carré de 79,6), plus grand que le cadre
-  de FANUC d'un quart. Posé à (y −11, z 274,3), son corps couvre y −50,8 à 28,8 et z 234,5 à 314,1 : une ouverture à sa taille (79,6 × 79,6) mordrait sur le dessus de la plaque la vis du bas à
-  gauche (y −50,3, z 237, avec son bossage de r 4,5) et le raccord AIR3 (y −22, z 316), déjà touchés par la collerette ; elle serait de 20 mm plus large que le couvercle de la CAO de chaque côté,
-  qui ne la fermerait plus à la vue normale (le boîtier n'est montré que dans l'écorché).
-- **Ce qu'il faut pour le faire** : redimensionner `piles4c` au cadre réel (≈ 75 × 62, fiche `boitier_piles_4c_fanuc.json`, chaîne `faire_composant`), déplacer les deux vis déduites de la plaque
-  du côté du boîtier, puis percer la plaque à la taille du corps avec `percer_forme` (axe x) dans `socle_bras1_sr3ia` et fermer la fenêtre par un couvercle de la taille du cadre (aujourd'hui le
-  couvercle noir de la CAO, trop petit pour l'organe). C'est une reprise de l'organe, non un correctif de la plaque ; elle n'est pas faite ici.
+- **Ce que montre [FANUC-SR]** (§ 7.3.1, fig. 7.3.1 (a), p. 75, PDF p. 87 ; fig. 5.2 (b), p. 55, vue A) : le boîtier (« battery case ») est un cadre rectangulaire à **quatre vis d'angle** (six pans creux)
+  et deux vis fendues latérales, avec une cuvette à coins arrondis pour les quatre piles C en 2 × 2 (on les sort en tirant un bâtonnet central) et un joint dans une gorge. Son capuchon (« case cap »)
+  est de la taille du cadre et se pose à fleur de la plaque (procédure : ôter le capuchon, desserrer la vis, soulever le couvercle du boîtier). La plaque est donc ouverte à la taille du cadre.
+- **Cotes de la figure** (rien n'est coté sur le dessin : tout est **déduit** par une chaîne d'échelles, ±1,5 mm) : plaque de 168,9 mm de haut (fig. 1.2 (a)) → vue A (fig. 5.2 (b)) →
+  capuchon de **89,55 × 76,63** → échelle de 0,8627 mm par point sur la fig. 7.3.1 (a) → bride de **89,65 × 76,97**, corps de **71,74**, cuvette de **58,72**, vis d'angle à (±40,0 ; ±33,7).
+  Recoupement sur le dessin de la plaque du SR-6iA (88,7 mm ; 1 %). Un biais de −5 % est possible (la vue en plan de la fig. 1.2 (a) donne une plaque plus étroite). La première version de l'organe
+  (99,5 × 85,4) avait pris l'échelle sur les cercles des piles, schématiques sur la figure : environ 10 % de trop.
+- **Place** (z 262, y 0, bride sur la face arrière plane de la plaque, x = −132) : **déduite**. Sur la plaque réelle, la figure met le centre à z 261,5 et **9 mm vers l'entrée de câble** (y +9). Notre plaque de CAO
+  est plus étroite que la vraie (116 mm de large, y ±58) : à y +9, la bride mordrait sur la vis du bas (y ±50,3 ; z 237), qui ne peut aller plus loin. Nous gardons donc **y = 0** et z = 262 (écart de 0,5 mm
+  avec la figure sur z, 9 mm sur y, **déduits**). Jeux à la bride : vis du bas 1,97 mm, raccord AIR3 10,3 mm, entrée de câble 24 mm, bloc d'électrovannes 26 mm ; aucune vis et aucun raccord à déplacer.
+- **Fenêtre** : carré de **72,4** (corps de 71,74 + 0,66 de jeu), coins arrondis de r 4,9, percé de part en part (`fenetre_traversante` dans `faire_atelier_glb.py` : `percer_forme` sur les deux faces, puis
+  chant en bande de triangles entre les deux boucles, normales vers l'axe ; plaque étanche, volume retiré conforme à 0,001 %). La face arrière de la plaque est ensuite recoupée en arêtes d'au plus 10 mm (`subdiviser`, `PLAQUE_PILES['maille']`) : sa triangulation de CAO, en triangles de 150 mm, ne laissait à l'occlusion par sommet que des traînées d'ombre sur toute la face dès que le couvercle noir, qui la rendait dense, avait disparu. Le couvercle noir de la CAO (`noir_mat`) est retiré de la plaque du SR-3iA seul :
+  le capuchon du boîtier prend sa place. Le 3R (codeurs incrémentaux, pas de piles) n'est pas touché (`PLAQUE_PILES` : SR-3iA ; `piles=None` au 3R).
+- **Matière** : boîtier et capuchon **noir mat** (« peinture_noire »), comme dans la CAO de FANUC. Choix **déduit** de la CAO : le manuel ne donne pas la couleur. Une version claire (plastique) tient en une ligne
+  du générateur (`boitier_piles_fanuc.py`, les deux `P(...)` du boîtier et du capuchon).
+- **Montage** (`src/app/09_scene.js`, `buildScara`) : `organ(K, M, 'piles4c', plaqueAr || root, { pos: [-132, 0, 262], dir: [-1, 0, 0], roll: 90, detail: true })`, porté par la plaque
+  arrière (il part avec elle dans la vue éclatée, 170 mm vers −x), visible dans tous les modes. `roll 90` : bornier en haut (z 274,3 à 283, dans la fenêtre du socle, z ≥ 262). L'option `detail` de `organ()` monte
+  aussi hors inspecteur le groupe `detail` (corps ouvert, piles, tige, bornier), qui n'est lu qu'à la première ouverture de l'écorché ; sans elle, `organ()` n'est pas modifiée pour les autres robots.
+- **Niveaux du site** : au départ, seuls la bride, le capuchon et les vis (finesse 1, atlas de 1024 px) ; le reste (`detail`, niveau « interieur ») à la première ouverture de l'écorché ou de l'inspecteur.
+  Vis du capuchon, vis d'angle (`vis_fixation`, 2 dans la bride) et `vis_oreilles` (2 à travers les oreilles du capuchon) sont dans la vue éclatée de l'inspecteur : capuchon sorti après ses quatre vis.
+- **Câble du bornier** (`cablesScara`) : il part de la tête de la première vis du bornier, (−73,5 ; −25,3 ; 278,6), et reste dans le socle (écorché) ; plaque ôtée, son extrémité se débranche.
 
 ### LR Mate 200iD : butées, bouchons, repères, panneau arrière, piles (étape 7, 2026-12-10)
 

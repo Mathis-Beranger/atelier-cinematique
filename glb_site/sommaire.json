@@ -187,6 +187,24 @@
    ]
   },
   {
+   "chemin": "organes/piles4c_normales.webp",
+   "niveau": "atelier",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/piles4c_occlusion.webp",
+   "niveau": "atelier",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/piles4c.glb",
+   "niveau": "atelier",
+   "genre": "glb",
+   "groupes": [
+    "piles4c/fixe"
+   ]
+  },
+  {
    "chemin": "organes/hd_interieur.glb",
    "niveau": "interieur",
    "genre": "glb",
@@ -420,21 +438,11 @@
    ]
   },
   {
-   "chemin": "organes/piles4c_normales.webp",
-   "niveau": "interieur",
-   "genre": "image"
-  },
-  {
-   "chemin": "organes/piles4c_occlusion.webp",
-   "niveau": "interieur",
-   "genre": "image"
-  },
-  {
-   "chemin": "organes/piles4c.glb",
+   "chemin": "organes/piles4c_interieur.glb",
    "niveau": "interieur",
    "genre": "glb",
    "groupes": [
-    "piles4c/fixe"
+    "piles4c/detail"
    ]
   },
   {

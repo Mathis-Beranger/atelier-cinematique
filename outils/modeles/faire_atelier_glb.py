@@ -410,9 +410,10 @@ def capot_sr3ia(g, p=CAPOT_SR3IA):
 #                   logement du réducteur J1 (r 48 sur le dessus, déduit du réducteur : r 46), percée à l'arrière pour le coffret ;
 #   - coffret     : coque du coffret arrière (CAO « gris_fonte »), fermée sauf à l'arrière, percée sur le socle, sous le presse-étoupe (r 12) ;
 #                 quatre bossages taraudés (φ 9) pour les vis de la plaque ;
-#   - plaque_ar   : plaque de raccordement de l'axe 1, vissée à l'arrière du coffret : couvercle carré noir des piles (CAO), entrée de câble
-#                 (CAO), trois raccords d'air (« AIR1 » φ 6, « AIR2 » et « AIR3 » φ 4, [FANUC-SR] § 5.1, fig. 5.2 (b) : hauteurs mesurées, y déduit) et
-#                 quatre vis M4 × 12 (déduites) ;
+#   - plaque_ar   : plaque de raccordement de l'axe 1, vissée à l'arrière du coffret : entrée de câble (CAO), trois raccords d'air (« AIR1 » φ 6,
+#                 « AIR2 » et « AIR3 » φ 4, [FANUC-SR] § 5.1, fig. 5.2 (b) : hauteurs mesurées, y déduit) et quatre vis M4 × 12 (déduites). SR-3iA :
+#                 percée d'une fenêtre à la taille du corps du boîtier à piles (PLAQUE_PILES, fenetre_traversante) que son capuchon (organe piles4c,
+#                 scène) ferme ; il prend la place du couvercle carré noir de la CAO, retiré. 3R : plaque pleine et couvercle noir de la CAO ;
 #   - bras1       : coque du bras 1, ouverte sous l'axe J1 (r 28 : passage des câbles), sous et sur l'axe J2 (r 48), quatre bossages pour les
 #                 vis du capot de l'axe 1 et le joint torique de ce capot (déduit : le capot est un capot d'étanchéité) ;
 #   - capot_j1    : capot de l'axe 1 (CAO) et ses quatre vis, avec leur tige (M5 × 14 déduites : la tête de la CAO fait φ 8) ;
@@ -429,6 +430,15 @@ PLAQUE_VIS = [(50.3, 237.0), (-50.3, 237.0), (50.3, 372.0), (-50.3, 372.0)]     
 # z 336,1) et le haut du boîtier à piles de la CAO (z 300) tombent aux fractions 0,308 et 0,524 de la figure, à 2 mm près. Latéral DÉDUIT : la colonne est à droite du centre vue de
 # l'arrière (−y), vers 0,37 de la demi-largeur, soit y ≈ −22 ± 3 (la plaque de la figure est plus large que celle de la CAO).
 PLAQUE_AIR = [(-22.0, 358.0, 6.0), (-22.0, 335.0, 4.0), (-22.0, 316.0, 4.0)]
+# Fenêtre du boîtier à piles (organe « piles4c », site seul ; fiche outils/modeles/specs/boitier_piles_4c_fanuc.json). FANUC ouvre la plaque à la taille du
+# cadre du boîtier et la ferme du capuchon de même taille ([FANUC-SR] § 7.3.1, fig. 7.3.1 (a), p. 75 ; fig. 5.2 (b), vue A, p. 57). Cotes DÉDUITES de ces
+# figures, calées sur la hauteur de la plaque (fig. 1.2 (a) : 168,9 mm contre 166 à la CAO) : capuchon et bride 89,7 × 77,0 mm, corps carré de 71,7
+# (fiche, a_r) ; fenêtre = corps + 0,3 mm de jeu de chaque côté, soit 72,4 (coins de r 4,9 = 4,6 + 0,3). Centre z 262 : le haut du capuchon tombe à z 300,5
+# sur la figure (298,5 à 300, ± 2) et sa bride (z 223,5 à 300,5) reste sur la partie plane de la face arrière (z 223,3 à 382,7) ; y 0 (le capuchon de la
+# figure est décalé de 9 mm vers l'entrée de câble sur une plaque plus large que celle de la CAO : à y +9 il mordrait la vis du bas, qui ne peut aller plus loin).
+# maille : arête maximale de la face arrière de la plaque avant le calcul de l'occlusion (sa triangulation de CAO, des triangles de 150 mm, ne suit plus l'ombre des raccords
+# depuis que le couvercle noir, qui la rendait dense, a disparu : elle s'étirait en traînées sur toute la face).
+PLAQUE_PILES = dict(y=0.0, z=262.0, cote=72.4, r=4.9, maille=10.0)
 BRAS1_J1, BRAS1_J2 = ((0.0, 0.0), 28.0), ((250.0, 0.0), 48.0)
 FONTE = {'name': 'fonte_brute', 'pbrMetallicRoughness': {'baseColorFactor': [0.30, 0.305, 0.315, 1], 'metallicFactor': 0.1,
          'roughnessFactor': 0.82}, 'sans_atlas': True}
@@ -438,7 +448,7 @@ FONTE = {'name': 'fonte_brute', 'pbrMetallicRoughness': {'baseColorFactor': [0.3
 # de la plaque ; bossage_coffret, tige_plaque (r, L), tete_plaque (r, h) : vis de la plaque (tetes : False si la scène les dessine, comme au 3R) ; air : raccords d'air
 # de la plaque ; bras : z_rayon (cavité), bossage (r, L, noyé), joint (z, R, section), capot_tige (r, L), zj2 (plan du couvercle J2).
 SOCLE_SR3IA = dict(ep=SOCLE_EP, fut=dict(r=66.0, boite=(-80.0, -52.0, -14.0, 52.0), conge=8.0, z=(228.0, 392.0)), semelle_zmax=228.5, raccord_zmin=700.0, poche=48.0, fen=SOCLE_FEN,
-                   x_plaque=SOCLE_X_PLAQUE, presse_etoupe=COFFRET_PRESSE_ETOUPE, plaque_vis=PLAQUE_VIS, air=PLAQUE_AIR, tetes=True, entree_x=-150.0,
+                   x_plaque=SOCLE_X_PLAQUE, presse_etoupe=COFFRET_PRESSE_ETOUPE, plaque_vis=PLAQUE_VIS, air=PLAQUE_AIR, piles=PLAQUE_PILES, tetes=True, entree_x=-150.0,
                    bossage_coffret=(4.5, 14.0), tige_plaque=(2.0, 15.0), tete_plaque=(3.5, 2.8), j1=BRAS1_J1, j2=BRAS1_J2, z_rayon=20.0, bossage_bras=(4.5, 9.0, 0.4),
                    joint=(54.6, 31.5, 1.2), capot_tige=(2.5, 14.5), zj2=0.0)
 
@@ -452,7 +462,7 @@ def socle_3r():
     return dict(ep=s * SOCLE_EP, fut=dict(r=s * 66.0, boite=tuple(s * v for v in (-80.0, -52.0, -14.0, 52.0)), conge=s * 8.0, z=(z0(228.0), z0(392.0))),
                 semelle_zmax=z0(228.5), raccord_zmin=z0(700.0), poche=s * 48.0,
                 fen=(s * SOCLE_FEN[0], z0(SOCLE_FEN[1]), s * SOCLE_FEN[2], z0(SOCLE_FEN[3])), x_plaque=s * SOCLE_X_PLAQUE,
-                presse_etoupe=((s * COFFRET_PRESSE_ETOUPE[0][0], 0.0), s * COFFRET_PRESSE_ETOUPE[1]), plaque_vis=[(s * y, z0(z)) for y, z in PLAQUE_VIS], air=[], tetes=True,
+                presse_etoupe=((s * COFFRET_PRESSE_ETOUPE[0][0], 0.0), s * COFFRET_PRESSE_ETOUPE[1]), plaque_vis=[(s * y, z0(z)) for y, z in PLAQUE_VIS], air=[], piles=None, tetes=True,
                 entree_x=s * -150.0, bossage_coffret=(s * 4.5, s * 14.0), tige_plaque=(1.5, 10.0), tete_plaque=(2.75, 3.0),
                 j1=((0.0, 0.0), s * 28.0), j2=((170.0, 0.0), s * 48.0), z_rayon=s * 176.0 + s * 20.0, bossage_bras=(s * 4.5, s * 9.0, 0.4),
                 joint=(s * 176.0 + s * 54.6, s * 31.5, s * 1.2), capot_tige=(s * 2.5, s * 14.5), zj2=s * 176.0)
@@ -498,6 +508,84 @@ def _partager(p, test):
     for c in composantes(P, F):
         (oui if test(P[F[c]].reshape(-1, 3)) else non).append(c)
     return tuple(_sous_maillage(P, N, F, np.concatenate(L)) if L else None for L in (oui, non))
+
+
+def subdiviser(P, N, F, L, garde=None):
+    """Coupe en leur milieu les arêtes plus longues que L (maillage conforme, forme et normales inchangées) des triangles que garde(P[F]) retient (tous, par défaut) :
+    l'occlusion par sommet n'a de précision que celle du maillage, et le raffinement adaptatif (raffiner) ne voit pas un creux plus petit que ses triangles. Rend
+    (P, N, F) avec F à plat (n, 3) ; les sommets des triangles non retenus sont gardés tels quels.
+    Truc : raffiner coupe une arête si la « mesure » au milieu s'écarte de la moyenne de ses bouts ; avec |X|², l'écart au milieu vaut |ab|² / 4 (> 16 pour une arête de plus
+    de 8 mm), donc toute arête plus longue que L est coupée, à chaque tour, jusqu'à ce qu'il n'en reste plus."""
+    F = np.asarray(F, np.int64).reshape(-1, 3)
+    m = np.ones(len(F), bool) if garde is None else np.asarray(garde(P[F]), bool)
+    idx = np.unique(F[m])
+    loc = -np.ones(len(P), np.int64); loc[idx] = np.arange(len(idx))
+    P2, N2, F2, _ = raffiner(P[idx], N[idx], loc[F[m]], (P[idx] ** 2).sum(1), lambda X, Nn: (X ** 2).sum(1), L, 0.5, tours=12)
+    glob = np.r_[idx, len(P) + np.arange(len(P2) - len(idx))]
+    return np.r_[P, P2[len(idx):]], np.r_[N, N2[len(idx):]], np.r_[F[~m], glob[F2.reshape(-1, 3)]]
+
+
+def fenetre_traversante(P, N, F, forme, x_ar, x_av):
+    """Perce une fenêtre de forme quelconque (polygone shapely dans le plan (y, z)) de part en part dans une plaque normale à x, entre les plans x_ar (face arrière)
+    et x_av (face avant), et en habille le chant. percer_forme ôte les faces des deux plans qui sont dans la forme et coupe celles qui chevauchent son contour ; les
+    deux boucles libres qui en résultent (une par face, aux sommets différents) sont reliées par une bande de triangles qui prend chacune de leurs arêtes une fois :
+    ni trou ni T, normales vers l'axe de la fenêtre (ombrage à plat : le chant est caché derrière la bride). Les faces de la CAO ne sont pas exactement planes
+    (quelques sommets à 0,05 mm du plan) : les boucles se reconnaissent à leur connexité, non à leur x. Rend (P, N, F), étanche si la plaque l'était."""
+    from shapely.geometry import Point
+    P, N, F = percer_forme(P, N, F, forme, axe=0, sens=-1)
+    P, N, F = percer_forme(P, N, F, forme, axe=0, sens=+1)
+    F = np.asarray(F, np.int64).reshape(-1, 3)
+    _, W = np.unique(np.round(P / 1e-3).astype(np.int64), axis=0, return_inverse=True)
+    W = W.ravel()
+    G = W[F]
+    E = np.stack([G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]], 1).reshape(-1, 2)
+    cle = np.minimum(E[:, 0], E[:, 1]) * (int(W.max()) + 1) + np.maximum(E[:, 0], E[:, 1])
+    _, inv, cnt = np.unique(cle, return_inverse=True, return_counts=True)
+    libres = E[cnt[inv.ravel()] == 1]
+    Pw = np.zeros((int(W.max()) + 1, 3)); Pw[W] = P
+    pere = {}
+
+    def racine(u):
+        while pere.setdefault(u, u) != u:
+            pere[u] = pere[pere[u]]; u = pere[u]
+        return u
+    for u, w in libres:
+        pere[racine(int(u))] = racine(int(w))
+    comp = {}
+    for u in np.unique(libres):
+        comp.setdefault(racine(int(u)), []).append(int(u))
+    if len(comp) != 2:
+        raise ValueError(f'fenêtre : {len(comp)} boucles libres au lieu de 2 (x {x_ar} et {x_av})')
+    bord, L = forme.exterior, forme.exterior.length
+    ctr = np.array(forme.centroid.coords[0])
+    boucles = []
+    for v in sorted(comp.values(), key=lambda c: Pw[c, 0].mean()):             # la plus en arrière d'abord
+        v = np.array(v)
+        t = np.array([bord.project(Point(Pw[i, 1], Pw[i, 2])) for i in v])
+        o = np.argsort(t)
+        boucles.append((v[o], t[o]))
+    (a, ta), (b, tb) = boucles
+    na, nb = len(a), len(b)
+    ta2, tb2 = np.r_[ta, ta[0] + L], np.r_[tb, tb[0] + L]
+    tri, i, j = [], 0, 0
+    while i < na or j < nb:                                       # fermeture à fil : on avance sur la boucle dont le prochain sommet est le plus proche
+        pa = ta2[i + 1] if i < na else np.inf
+        pb = tb2[j + 1] if j < nb else np.inf
+        if pa <= pb:
+            tri.append((a[i % na], a[(i + 1) % na], b[j % nb])); i += 1
+        else:
+            tri.append((b[j % nb], a[i % na], b[(j + 1) % nb])); j += 1
+    tri = np.asarray(tri)
+    Q = Pw[tri]
+    n = np.cross(Q[:, 1] - Q[:, 0], Q[:, 2] - Q[:, 0])
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    vers_axe = np.c_[np.zeros(len(tri)), ctr[0] - Q.mean(1)[:, 1], ctr[1] - Q.mean(1)[:, 2]]
+    tri[(n * vers_axe).sum(1) <= 0] = tri[(n * vers_axe).sum(1) <= 0][:, ::-1]
+    Q = Pw[tri]
+    n = np.cross(Q[:, 1] - Q[:, 0], Q[:, 2] - Q[:, 0])
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    Pn = Q.reshape(-1, 3)
+    return np.r_[P, Pn], np.r_[N, np.repeat(n, 3, axis=0)], np.r_[F, np.arange(len(Pn)).reshape(-1, 3) + len(P)]
 
 
 def socle_bras1_sr3ia(g, p=SOCLE_SR3IA):
@@ -550,7 +638,12 @@ def socle_bras1_sr3ia(g, p=SOCLE_SR3IA):
     Pb, Nb, Fb = _assembler([intc] + bossages)
     coffret = [(extc[0], extc[1], extc[2].ravel(), gris), (Pb, Nb, Fb.ravel(), FONTE)]
     x_face = float(Pp[:, 0].min())                                # face arrière de la plaque (CAO : −132 au SR-3iA)
-    plaque = [(Pp, Np, Fp.ravel(), gris)] + [(q[0], q[1], np.asarray(q[2]).ravel(), noir) for q in prim('seg0', 'noir_mat')]
+    ouv = p.get('piles')
+    if ouv:                                                       # boîtier à piles du site : fenêtre à la taille de son corps, fermée par son capuchon (scène)
+        hf, rf = ouv['cote'] / 2, ouv['r']
+        Pp, Np, Fp = fenetre_traversante(Pp, Np, Fp, box(ouv['y'] - hf, ouv['z'] - hf, ouv['y'] + hf, ouv['z'] + hf).buffer(-rf).buffer(rf, quad_segs=8), x_face, xp)
+        Pp, Np, Fp = subdiviser(Pp, Np, Fp, ouv['maille'], lambda Q: (Q[:, :, 0] < x_face + 0.1).all(1))      # la face arrière seule : la face avant est dans le coffret
+    plaque = [(Pp, Np, Fp.ravel(), gris)] + ([] if ouv else [(q[0], q[1], np.asarray(q[2]).ravel(), noir) for q in prim('seg0', 'noir_mat')])
     # entrée de câble de la CAO (acier, à l'arrière) ; le presse-étoupe du toit et les têtes de vis de la semelle restent sur le segment
     entree, acier_reste = _partager(prim('seg0', 'acier')[0], lambda Q: Q[:, 0].min() < p['entree_x'])
     plaque.append((entree[0], entree[1], entree[2].ravel(), acier))

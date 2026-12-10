@@ -457,14 +457,14 @@
   "fichier": "interieurs/proceduraux/boitier_piles_4c_fanuc_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "boitier_piles_4c_fanuc_entier",
-  "mo": 0.43,
-  "triangles": 17102,
+  "mo": 0.44,
+  "triangles": 17362,
   "dims_m": [
-   0.1,
+   0.09,
    0.072,
-   0.085
+   0.077
   ],
-  "noeuds": 10,
+  "noeuds": 11,
   "source": "modélisé ici dans Blender d'après la documentation FANUC, A98L-0031-0027 (4 × LR14) ; boîtier B-84024EN fig. 7.3.1 (a) : fiche outils/modeles/specs/boitier_piles_4c_fanuc.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "boitier_piles_4c_fanuc.json"
@@ -884,22 +884,6 @@
   "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive LLC, FHA-8C-50-US200 : fiche outils/modeles/specs/actionneur_harmonic_fha8c.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "actionneur_harmonic_fha8c.json"
- },
- {
-  "fichier": "interieurs/proceduraux_site/boitier_piles_4c_fanuc_entier.glb",
-  "categorie": "interieurs/proceduraux_site",
-  "nom": "boitier_piles_4c_fanuc_entier",
-  "mo": 1.01,
-  "triangles": 44570,
-  "dims_m": [
-   0.1,
-   0.072,
-   0.085
-  ],
-  "noeuds": 10,
-  "source": "modélisé ici dans Blender d'après la documentation FANUC, A98L-0031-0027 (4 × LR14) ; boîtier B-84024EN fig. 7.3.1 (a) : fiche outils/modeles/specs/boitier_piles_4c_fanuc.json, outils/modeles/faire_composant.py",
-  "licence": "libre (fait pour toi)",
-  "infos": "boitier_piles_4c_fanuc.json"
  },
  {
   "fichier": "interieurs/proceduraux_site/micromoteur_faulhaber_2232_bx4_entier.glb",
