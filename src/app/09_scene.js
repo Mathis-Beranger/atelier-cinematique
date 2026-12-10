@@ -1414,6 +1414,41 @@ function cables3R(K, M, P) {
     fil(b2, [[d(k), 0, 140], [d(k), 0, 170], [d(k), 0, 194], [16, 3 * k, 204]].concat(c ? [c[1].clone().lerp(V3(16, 0, 204), 0.4), c[1], c[0]] : []), k);
   });
 }
+// Petites pièces du 3R sur ses carters (étape 7, 2026-12-10), dans l'atelier et l'inspecteur. Le 3R n'a pas de fabricant : son carénage est celui du SR-3iA à l'échelle
+// 0,75 (modèle r3), donc ses détails sont ceux du SR-3iA (FANUC B-84024EN, voir buildScara) × 0,75 ; tout est DÉDUIT pour le 3R (docs/INTERIEURS.md, « 3R : visserie… »).
+// Ne sont posées que les pièces qui ont un sens avec ce qu'il y a dedans. Les FHA-C mini des axes 1 et 2 sont des blocs fermés (protection IP44, bague d'étanchéité sur
+// la sortie, ni orifice ni consigne de regraissage : [HD-FHA] p. 7 note 6 et p. 37) et le CSF-5-30-2XH-F de l'axe 3 part d'usine graissé ([HD-MINI] p. 173) : AUCUN bouchon
+// de graissage, à la différence du SR-3iA. Pas de raccords d'air sur la plaque arrière : l'arbre creux du FHA-8C (φ 6,2) ne passe que les deux câbles (cables3R). Pas de
+// butée de l'axe 1 : le bras 1 repose sur le socle sans jour (z 132) et, à ±170°, le dos est pris par le coffret et la gaine.
+// Les positions sont celles du SR-3iA × 0,75, vérifiées sur le modèle r3 par sondes de surface ; le bras 2 est raccourci de 20 mm au-delà de x = 102 (J2_link,
+// faire_atelier_glb.py) : x 123 → 103. Chaque groupe est « posé » : l'écorché en coupe (09_coupe.js) le coupe avec son carter ; userData.ex : la vue éclatée de l'inspecteur le sort.
+function pieces3R(K, M, P) {
+  const { root, j1, j2, j3 } = P, L1 = R3.L1, L2 = R3.L2;
+  const grp = (parent, k, ex) => { const g = fi(new THREE.Group(), k); g.userData.coupe = 'pose'; if (ex) g.userData.ex = ex; parent.add(g); return g; };
+  // Vis à six pans creux M3 : ISO 4762, tête φ 5,5 × 3, soit la M4 du SR-3iA × 0,75 ramenée à la taille normalisée voisine. Tête posée en p sur la face, sortant le long de d
+  // (unitaire), enfoncée de 0,2 mm dans la face pour qu'aucun jour ne se voie sur les arrondis
+  const vis = (g, p, d) => g.add(pxVis(2.75, [p[0] - 0.2 * d[0], p[1] - 0.2 * d[1], p[2] - 0.2 * d[2]], d, M.metal));
+  // Repère de calage (« scribe mark », FANUC fig. 8.3 (a)) : trait gravé de 0,7 mm de large (0,9 × 0,75), le long de z (ou de la génératrice d'un cône, pente en rad), à la
+  // distance r de l'axe de centre (x0, 0), à l'azimut az (90° : côté +y, comme le SR-3iA) ; il est aligné avec son vis-à-vis quand l'axe est à zéro. mat : sombre, clair sur le collier noir.
+  const rep = (parent, r, z0, z1, x0 = 0, pente = 0, mat = M.dark, az = 90) => {
+    const m = box(0.7, 0.3, (z1 - z0) / Math.cos(pente), mat), pivot = at(new THREE.Group(), x0, 0, 0);
+    m.position.set(0, r, (z0 + z1) / 2); m.rotation.x = -pente; m.userData.coupe = 'pose'; pivot.rotation.z = (az - 90) * DEG; pivot.add(fi(m, 'r3_repere_calage')); parent.add(pivot);
+  };
+  // Vis du capot du bras 2 (SR-3iA : quatre vis A290-7116-X409 par-dessous, fig. 7.3.2 (a) vue A) : SR-3iA [43,9 ; ±52] et [164 ; ±47,8] × 0,75, sous le dessus plat du bras (z 168)
+  const vc = grp(j2, 'r3_vis_capot', [[0, 0, -1], 40, 0]);
+  [[32.9, 39], [32.9, -39], [103, 35.85], [103, -35.85]].forEach(([x, y]) => vis(vc, [x, y, 168], [0, 0, -1]));
+  // Vis du couvercle du réducteur J2, sous le bras 1 (SR-3iA : quatre vis sur r 40, à −19°, 70°, 161° et −109° autour de l'axe J2) : r 30, sous le disque de fonderie (z 122,25)
+  const v2 = grp(j1, 'r3_vis_couvercle_j2', [[0, 0, -1], 60, 0]);
+  [-19, 70, 161, -109].forEach(a => vis(v2, [L1 + 30 * Math.cos(a * DEG), 30 * Math.sin(a * DEG), 122.25], [0, 0, -1]));
+  // Vis de la plaque arrière du coffret (SR-3iA : quatre vis M4 × 12 à 50,3 mm de l'axe, z 237 et 372 du repère de la rehausse, déduites) : y ±37,7 ; z 15,75 et 117, sur la face plane (x −99)
+  const vp = grp(root, 'r3_vis_plaque_ar', [[-1, 0, 0], 60, 0]);
+  [[37.7, 15.75], [-37.7, 15.75], [37.7, 117], [-37.7, 117]].forEach(([y, z]) => vis(vp, [-99, y, z], [-1, 0, 0]));
+  // Repères de calage : J1 (socle r 49,5 / bras 1 r 48), J2 (bras 1 r 43,5 / moyeu du bras 2 r 46,1), côté +y comme le SR-3iA ; J3 (nez conique du bras 2, de r 12 à 13,9 / collier noir de
+  // la tige, r 15, trait clair) côté +x, parce que la CAO met à +y du collier une tête de vis de serrage, sur laquelle on ne grave pas. Rayons et hauteurs lus sur le modèle : ceux du SR-3iA × 0,75
+  rep(root, 49.5, 127.5, 131.6); rep(j1, 48, 134.6, 138.4);
+  rep(j1, 43.5, 145.1, 148.9, L1); rep(j2, 46.12, 155.3, 159);
+  rep(j2, 12.93, 144, 148.5, L2, Math.atan2(14, 34), M.dark, 0); rep(j3, 15, 93, 98, 0, 0, M.alu, 0);
+}
 // 3R : FANUC SR-3iA à l'échelle 0,75, bras ramenés à L1 = 170 et L2 = 130 (outils/modeles/faire_atelier_glb.py). θ3 est l'axe 4 du SCARA (la tige tourne) ;
 // une équerre de L3 = 80 mm sous la bride déporte le stylo de l'axe : c'est ce décalage qui fait du SCARA un 3R plan. La tige est figée en hauteur.
 function build3R(M, K) {
@@ -1433,6 +1468,7 @@ function build3R(M, K) {
   K.joint(1, j1, { pos: [R.L1, 0, 330], axis: [0, 0, 1], d0: [1, 0, 0], r: 82, lab: [R.L1, -70, 350] });
   const j3 = at(new THREE.Group(), R.L2, 0, 0); j3.userData.seg = 3; j2.add(j3); P(3, j3);
   ringAt(K, M, 2, j3, 'z', 18, [0, 0, zf + 32]);
+  if (K.live) pieces3R(K, M, { root, j1, j2, j3 });                          // visserie, repères de calage (étape 7)
   K.joint(2, j2, { pos: [R.L2, 0, zf + 6], axis: [0, 0, 1], d0: [1, 0, 0], r: 60, lab: [R.L2 + 10, -58, zf + 30] });
   // Équerre d'aluminium sous la bride, porte-stylo au bout (à L3 de l'axe), stylo dont la pointe touche la feuille
   addFi(j3, 'equerre', box(R.L3 + 36, 24, 8, M.alu, R.L3 / 2 + 2, 0, zf - 4), at(cyl('z', 14, 6, M.alu, { f: 1.5 }), 0, 0, zf - 8));

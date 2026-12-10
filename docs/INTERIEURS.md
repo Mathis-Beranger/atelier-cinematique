@@ -261,6 +261,45 @@ Ce sont des **organes du site seul** (registre : `"qualites": ["site"]`) : chacu
 - Organes du site seul **sans repli** (`--site-seul aucun`, table `ORG` : `site: 1`) : le fichier autonome n'a pas de bloc de cette
   famille ; il retire l'organe et l'axe garde son organe type. Axe 3 : organe type (le CSF-5 n'est pas livré).
 
+### 3R : visserie, repères de calage et plaque arrière (étape 7, 2026-12-10)
+
+Le Plan 3R n'a pas de fabricant : son carénage est celui du SR-3iA à l'échelle 0,75 (modèle `r3`). Ses détails de carter sont donc **ceux du SR-3iA
+× 0,75, déduits** pour le 3R. Pièces codées seulement (`pieces3R`, `src/app/09_scene.js` ; fiches `r3_*` dans `src/inspecteur/fiches.js`) : les carters du 3R
+restent pleins, comme dans la CAO (les creuser demande la chaîne CAO, `carters.py`). Source du SR-3iA : [FANUC-SR] (B-84024EN/08), voir plus haut. Les
+groupes sont « posés » (`userData.coupe = 'pose'` : l'écorché en coupe les coupe avec leur carter, six pans compris) et partent dans la vue éclatée de l'inspecteur.
+
+| Pièce (fiche) | Places (repère du segment, mm) | Origine |
+|---|---|---|
+| Vis du capot du bras 2 (`r3_vis_capot`, 4) | (32,9 ; ±39) et (103 ; ±35,85), têtes sous le dessus plat du bras (z 168), qui descendent de 40 | SR-3iA : (43,9 ; ±52) et (164 ; ±47,8) × 0,75 ; x 123 → 103 car le modèle raccourcit le bras 2 de 20 mm au-delà de x = 102 (`J2_link`) |
+| Vis du couvercle de l'axe 2 (`r3_vis_couvercle_j2`, 4) | r 30 autour de l'axe 2, à −19°, 70°, 161° et −109°, sous le disque de fonderie (z 122,25), qui descendent de 60 | SR-3iA : r 40 × 0,75, mêmes angles |
+| Vis de la plaque arrière (`r3_vis_plaque_ar`, 4) | face arrière plane du coffret (x −99) : y ±37,7 ; z 15,75 et 117, qui reculent de 60 | SR-3iA : y ±50,3, z 237 et 372 (repère du SCARA, rehausse de 216 comprise) × 0,75, **déduites** |
+| Repères de calage (`r3_repere_calage`, 6 traits de 0,7 mm) | J1 et J2 côté +y. J1 : socle (r 49,5 ; z 127,5 à 131,6) et bras 1 (r 48 ; z 134,6 à 138,4). J2 : bras 1 (r 43,5 autour de x 170 ; z 145,1 à 148,9) et moyeu du bras 2 (r 46,1 ; z 155,3 à 159). J3 côté +x : nez conique du bras 2 (r 12 à 13,9 le long de la génératrice, z 144 à 148,5) et collier noir de la tige (r 15 ; z 93 à 98, trait clair) | SR-3iA : [FANUC-SR] § 8.3, fig. 8.3 (a) (axes 1, 2 et 4) ; rayons et hauteurs × 0,75 |
+
+- **Taille des vis** : M3, à six pans creux (ISO 4762 : tête φ 5,5 × 3), la taille normalisée la plus proche de la M4 du SR-3iA × 0,75 (tête φ 5,25 × 3) : **déduite**,
+  comme la longueur M3 × 10 de la plaque (M4 × 12 × 0,75) et le couple de serrage (FANUC donne 2,0 N·m aux vis M4 du capot ; rien pour le 3R).
+- **Places vérifiées sur `r3.glb`** par sondes de surface : les rayons des repères sont ceux du SR-3iA × 0,75 à 0,01 mm près (49,50 ; 48,00 ; 43,50 ; 46,12) ; le dessous
+  du bras 2 est plat à z 168,0 aux places des vis et celui du disque du bras 1 à z 122,25 ; la face arrière du coffret est plane à x −99,0 pour |y| ≤ 39 et 10 ≤ z ≤ 122.
+- **Axe 3** : c'est une rotation (celle de l'axe 4 du SCARA), non la vis à billes : pas de repère de butée de la tige. Dans le modèle `r3`, la tige garde le bloc noir de
+  la CAO, dont la tête de vis de serrage (r 2,75, z 93,5 à 98,1) occupe le côté +y : les repères de l'axe 3 sont donc du côté +x (azimut 0°), sur le nez du bras 2 et sur le collier
+  (cylindre lisse de r 15 de z 91,3 à 99,5 à cet azimut), clair car le collier est noir. Alignés à θ3 = 0, comme ceux des axes 1 et 2 (côté +y, comme le SR-3iA).
+- **Aucun bouchon de graissage** (le SR-3iA en a deux, le LR Mate six), parce qu'il n'y a rien à graisser de l'extérieur dans le 3R :
+  - axes 1 et 2 : les FHA-C mini sont des blocs fermés. Harmonic Drive (*FHA-C mini series AC servo actuator*, consulté le 2026-12-10) ne donne que la protection IP44, « tous les
+    éléments sauf les parties tournantes glissantes (bague d'étanchéité) et les connecteurs » (p. 7, note 6 ; p. 37, § 3-3-1) ; les mots *grease* et *lubrication* n'apparaissent
+    nulle part dans les 51 pages : ni orifice, ni consigne de regraissage ;
+  - axe 3 : le CSF-5-30-2XH-F est un réducteur en carter, « expédié graissé » (« shipped already lubricated with grease », *CSF mini Gear Units*, p. 173) ; aucun orifice non plus.
+  Les actionneurs du 3R ont le codeur **incrémental** (fiches `actionneur_harmonic_fha11c.json` et `..._fha8c.json` ; p. 14 du catalogue : 2000 impulsions) : pas de pile à changer
+  (le catalogue propose aussi un codeur absolu à pile, p. 11 et 23, mais ce n'est pas la référence retenue). Le couvercle noir du dos du socle (couvercle des piles du SR-3iA,
+  dans la CAO) reste donc une simple trappe pour le 3R ; il n'a pas de boîtier derrière lui.
+- **Pas de raccords d'air** sur la plaque arrière (le SR-3iA en a trois) : l'arbre creux du FHA-8C (φ 6,2) ne passe que les deux câbles de φ 2,8 (`cables3R`) ; aucun tuyau n'a de chemin
+  jusqu'à l'outil.
+- **Collisions** : essai sur la plage de l'atelier (θ1 ±170°, θ2 ±150° par pas de 10°, θ3 à −150°, 0° et 150°), tête de chaque vis échantillonnée dans le volume des autres segments de la
+  CAO : aucune vis ne touche autre chose qu'aux postures où la CAO se touche déjà (|θ1| ≥ 110° et |θ2| ≥ 140° de même signe : bras replié derrière le socle, contre le coffret et la gaine).
+- **Pas fait** :
+  - la butée de l'axe 1 (goupille et ergot) : le bras 1 repose sur le socle sans jour (z 132), et, à ±170°, la place est celle du coffret arrière et de la gaine (même impasse que pour le
+    SR-3iA, § précédent) ;
+  - les carters creux, le joint torique et les bossages (CAO pleine) ; le capot du bras 2 démontable ; les butées de l'axe 3 (la CAO du 3R garde son bloc noir) ;
+  - les quatre vis M8 de la semelle (la CAO ne dessine que leurs têtes).
+
 ### 2R : CSF-8-50-2XH-F et β0.2iS (2026-12-09)
 
 - À chaque axe, le réducteur harmonique Harmonic Drive CSF-8-50-2XH-F (CSF mini à bride carrée □32, organe `hd8xh`, fiche
