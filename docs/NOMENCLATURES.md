@@ -173,7 +173,7 @@ Caractéristiques ([FANUC-SR] tab. 3.1, p. 22) :
 | Bras J2 | Électrovannes (option) | SMC, spéc. FANUC A97L-0218-0147#D2 ou -0153#D2 (2 distributeurs doubles) ; air de 0,49 à 0,69 MPa | — | [FANUC-SR] § 5.1 | absent |
 | Bras J2 | Connecteur d'outil (EE) | Hirose RM15WTPZ-12P(76) droit ou RM15WTLP-12P coudé, bride JR13WCC ; bouchons A97L-0118-0757#21 ; entrées et sorties RI × 4 / RO × 4 ; air φ6 × 1, φ4 × 2 | — | [FANUC-SR] tab. 5.2 (a) ; tab. 3.1 | absent |
 | Bras J2 | Capot | A290-7116-X402 ; 4 vis de capot A290-7116-X409 par en dessous (2,0 N·m) ; 4 vis M4 × 8 A97L-0218-0504 dessus (0,8 N·m) | — | [FANUC-SR] fig. 7.3.3 (a), p. 80 | présent (CAO) mais sans vis ni épaisseur |
-| J1 | Butée mécanique | goupille élastique A6-PS-8X30S | — | [FANUC-SR] § 7.2.4 | absent |
+| J1 | Butée mécanique | goupille élastique A6-PS-8X30S (φ 8 × 30 lus dans la référence) | dépasse de 12 sous le bras 1 (lu sur la figure) | [FANUC-SR] fig. 3.3 (a), p. 30 ; § 7.2.4 | présente (étape 7, 2026-12-10) : goupille sous le bras 1, qui bute sur le flanc du bossage arrière du socle à ±142° ; azimut (dans l'axe du bras), rayon (**déduit** 91 mm ; 82,5 lus sur la figure) et contre-butée (**déduits**) ; la plage de l'atelier est celle du robot (±142°) |
 | J3 | Butées mécaniques haute et basse | — | — | [FANUC-SR] § 7.2.4 | absent |
 | Chaque axe | Repères de calage | — | — | [FANUC-SR] § 8.3, fig. 8.3 (a) | absent |
 

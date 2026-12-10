@@ -183,7 +183,7 @@ const ESSAIS = {
     { n: 'Position de départ', s: 'q₁ = −20°, q₂ = 75°', go: R => esQ(R, R.q0) },
     { n: 'Bras tendu', s: 'singularité : l’ellipse s’aplatit', go: R => { esQ(R, [20, 0, 90, 0]); ellSet(true); } },
     { n: 'Changer de bras', s: 'même pose, autres angles', go: R => esCfg(R, 'arm') },
-    { n: 'Butée d’un axe', s: 'q₁ bloqué à 150°', go: R => esQ(R, [150, -60, 90, 0]) },
+    { n: 'Butée d’un axe', s: 'q₁ bloqué à 142°', go: R => esQ(R, [142, -60, 90, 0]) },
     { n: 'Hors de portée', s: 'le MGI n’a pas de solution', go: R => esOut(R, [-380, 300]) },
     { n: 'MoveJ contre MoveL', s: 'deux chemins de A à B', go: R => { abDefaut(R, true); trRun(R, ['J', 'L']); } },
     { n: 'Ligne droite impossible', s: 'MoveL à travers le centre', go: R => { const z = fkSafe(R, R.q).op[2]; esLine(R, [-250, 80, z, 0], [250, 80, z, 0], { arm: 1 }, '<b>MoveL impossible</b> : la ligne droite de A à B passe trop près de la colonne, dans le trou central que l’outil ne peut pas atteindre.'); } },

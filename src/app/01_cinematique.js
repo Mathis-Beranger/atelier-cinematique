@@ -208,9 +208,10 @@ const DYN = {
 };
 // Base de l'espace nul d'une jacobienne 2 × 3 : produit vectoriel de ses deux lignes, normé (null si J n'est pas de rang 2)
 function nullVec(J) { if (J[0].length !== 3) return null; const c = [J[0][1] * J[1][2] - J[0][2] * J[1][1], J[0][2] * J[1][0] - J[0][0] * J[1][2], J[0][0] * J[1][1] - J[0][1] * J[1][0]], l = Math.hypot(...c); return l > 1e-9 ? c.map(v => v / l) : null; }
+// Course de q1 : ±142°, celle du FANUC SR-3iA ([FANUC-SR] tab. 3.1, fig. 3.2 (a)) ; la goupille de butée du modèle 3D la touche à cet angle (buildScara).
 const SCARA = {
   id: 'scara', name: 'SCARA', H: 420, L1: 250, L2: 200, Z0: 300,
-  joints: [{ label: 'q1', unit: '°', min: -150, max: 150, step: 0.5, R: true }, { label: 'q2', unit: '°', min: -145, max: 145, step: 0.5, R: true },
+  joints: [{ label: 'q1', unit: '°', min: -142, max: 142, step: 0.5, R: true }, { label: 'q2', unit: '°', min: -145, max: 145, step: 0.5, R: true },
            { label: 'd3', unit: 'mm', min: 0, max: 250, step: 1, R: false }, { label: 'q4', unit: '°', min: -360, max: 360, step: 0.5, R: true }],
   ops: [{ label: 'X', unit: 'mm', min: -460, max: 460, step: 1 }, { label: 'Y', unit: 'mm', min: -460, max: 460, step: 1 },
         { label: 'Z', unit: 'mm', min: 50, max: 300, step: 1 }, { label: 'φ', unit: '°', min: -180, max: 180, step: 0.5 }],

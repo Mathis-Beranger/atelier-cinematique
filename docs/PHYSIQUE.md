@@ -1112,6 +1112,9 @@ ne dépasse pas 80 ; pour J6 (1 000 °/s, 167 tr/min), 36 au plus, donc un rappo
 | Axes 3 et 4 par vis à billes cannelée et courroies crantées | hypothèse forte (construction universelle des SCARA ; THK vend la BNS pour cet usage) | [THK] |
 | Pas d’au moins 20 mm ou réduction de courroie proche de 1 sur l’axe 3 (1 800 mm/s) ; réduction d’environ 12 sur l’axe 4 (3 000 °/s = 500 tr/min) | déduit | § 1.6 |
 | Réducteurs des axes 1 et 2 (harmoniques ou cycloïdaux), moteurs, frein de l’axe 3 | **inconnu** | non publié dans la fiche |
+| Butée mécanique de l’axe 1 : goupille élastique A6-PS-8X30S sous le bras 1 (φ 8 × 30 lus dans la référence) | certain (la goupille) ; sa contre-butée et son rayon sont **déduits** | [FANUC-SR] fig. 3.3 (a) |
+
+Dans l’atelier, q₁ a la course du robot, ± 142° (depuis le 2026-12-10), et q₂ aussi, ± 145° ; d₃ vaut 250 mm (200 sur le robot) et q₄ ± 360° (± 720°).
 
 ### 4.3 Delta : ABB IRB 360 (et FANUC M-1iA)
 

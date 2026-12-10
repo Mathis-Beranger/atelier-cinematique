@@ -410,8 +410,8 @@ Prototype de l'étape 7 sur le bras 2 du SCARA : le capot creux est du site seul
 - **Câbles du bras 2** : ils passent sous la paroi du capot (z 181 puis 178 du repère du bras 2), puis par son trou jusqu'au presse-étoupe.
   Avant, ils sortaient du capot entre l'axe J2 et le moteur J3.
 - **Pas fait** :
-  - la butée de J1 et sa goupille : à r ≈ 80 (fig. 3.3 (a)), elle heurterait le coffret arrière du socle de la CAO vers ±139,5°, dans la
-    plage de l'atelier (±150° ; le robot : ±142°) ;
+  - la butée de J1 et sa goupille : impossible sur la plage de l'atelier d'alors (±150° ; le robot : ±142°). Faite plus bas, une fois la
+    plage ramenée à ±142° (« course de J1 à ±142° et butée de l'axe 1 ») ;
   - les autres carters (socle, bras 1) restaient pleins : faits dans la section suivante.
 
 ### SR-3iA : socle et bras 1 en coques de fonderie, capots démontables (étape 7, suite, 2026-12-10)
@@ -449,10 +449,53 @@ colonne à droite du presse-étoupe de la fig. 5.2 (b), décalée vers le haut p
 (`COUPE_ALU`), celle de la bande de paroi des carters de la CAO. Le capot de J1 garde `'coque'` (section sombre de plastique).
 
 - **Pas fait** :
-  - la butée de J1 et sa goupille (fig. 3.3 (a), goupille élastique A6-PS-8X30S, à r ≈ 80) : le robot a ±142°, l'atelier ±150° ; à r ≈ 80 la goupille est
-    à la place du coffret arrière (le bord arrière du coffret est vu sous ±139,5°). Aucune place n'est libre sur toute la plage de l'atelier ;
+  - la butée de J1 et sa goupille (fig. 3.3 (a), goupille élastique A6-PS-8X30S) : aucune place n'était libre sur la plage de l'atelier d'alors (±150°).
+    Faite dans la section suivante, avec la plage du robot (±142°) ;
   - les quatre vis M8 de la semelle (φ 9, 150 × 140) : la CAO ne dessine que leurs têtes ;
   - le moteur de J1 n'a pas de bride de fixation ; le boîtier à piles traverse la plaque pleine (pas d'ouverture dans la plaque).
+
+### SR-3iA : course de J1 à ±142° et butée de l'axe 1 (étape 7, suite, 2026-12-10)
+
+**Décision de Mathis (2026-12-10) : « fais comme le vrai robot ».** La course de q1 du SCARA passe de ±150° à **±142°**, celle du robot
+([FANUC-SR] tab. 3.1 et fig. 3.2 (a)). C'est une exception, pour cette course seulement, à la règle des cotes sacrées : le MGD, le MGI, les longueurs
+(L1 250, L2 200, Z0 300), q2 (±145°), d3 et q4 ne changent pas ; ni le Plan 3R, ni aucun autre robot. Changements : `SCARA.joints[0]` dans
+`src/app/01_cinematique.js` (les curseurs, la jauge de butée, la zone atteignable, la plage des postures du MGI et le plan des angles relisent
+`R.joints`) ; l'essai « Butée d'un axe » du bandeau (`13_ecran.js` : q1 bloqué à 142°) ; la fiche du robot (course de l'axe 1). Les 15 programmes des
+ateliers, les leçons et les 109 tests n'ont pas changé : aucun ne demande plus de ±142°.
+
+**Butée mécanique** ([FANUC-SR] fig. 3.3 (a), p. 30 du manuel, p. 42 du PDF) : « J1-axis mechanical stopper, spring pin A6-PS-8X30S ». La figure ne
+dessine que la goupille. Lue sur la figure, en calant l'échelle sur le dessin lui-même (arrière du coffret à 132 mm de l'axe, cylindre du socle de
+r 66 en haut, axe J2 à 200 mm de l'axe J1 : les trois se recoupent à 2 % près) :
+
+| Lu sur la figure | Valeur |
+|---|---|
+| goupille sous la face du bras 1, qui tourne donc avec lui (elle est hors du socle : r 82,5 > 66) | dépasse de 12 mm (de 12,3 sur la figure) |
+| diamètre sur la figure | 8,3 mm (φ 8 de la référence) |
+| distance à l'axe J1 | 82,5 mm (± 1) |
+
+La référence A6-PS-8X30S donne φ 8 × 30 (même lecture que A6-PS-8X20S du LR Mate) : 12 mm dehors, 18 mm dans le bras. FANUC ne dessine pas la
+contre-butée, ni l'azimut de la goupille sur le bras.
+
+**Déduit** (`buildScara`, groupe `goupille_j1`, fiche `goupille_j1`) :
+
+- **Contre-butée** : le flanc plat du bossage arrière du socle de la CAO (plan y = ±52, de x −80 à −47, arrondi de 4 mm au coin, jusqu'au dessus du socle,
+  z 392). C'est la seule pièce du socle que la goupille peut toucher sans rien ajouter à ce que FANUC dessine.
+- **Azimut** : dans l'axe du bras 1 (y = 0). La course est alors symétrique, comme ±142° ; la fig. 3.3 (a) ne le contredit pas (une goupille à l'écart
+  de l'axe aurait la même abscisse en vue de côté, mais il lui faudrait une course asymétrique).
+- **Rayon : 91 mm, pas 82,5.** La goupille (φ 8) touche le flanc quand son centre est à y = 56 : q1 = 180° − asin(56 / r). À 82,5 mm elle touche à
+  **±137,3°**, avant la limite de 142° ; à 91 mm, à **±142,02°** (jeu de 0,03 mm à 142°). Il faut donc 91 mm pour que la butée mécanique soit celle du
+  robot : la figure (82,5) et la CAO du socle ne sont pas compatibles avec ±142°, à 8,5 mm près (la CAO est simplifiée ; la contre-butée réelle n'est pas
+  dessinée). C'est la valeur la moins sûre de toute la pièce : elle est déduite de la plage, pas lue.
+- **Passage** : en balayant la goupille sur toute la surface de la CAO du socle (toutes matières, z 380 à 392) : jeu supérieur à 7,2 mm jusqu'à 136°, 2,5 mm à
+  140°, 1,3 mm à 141°, 0,03 mm à 142°, contact à 142,02°. Le coffret arrière (face x −76, y ±58) reste à 0,3 mm. Rien d'autre sur le trajet (r 87 à 95).
+- **Pièce** : cylindre φ 8 × 30 à bouts adoucis (0,7 mm), en acier (`M.metal`), de z −12 à +18 du repère du bras 1. Sur le site, la coque creuse du bras 1
+  n'a pas le bossage de fonderie qui la tient : la goupille traverse la paroi de 3,2 mm et se voit dans la cavité (écorché en coupe). Posée
+  (`userData.coupe = 'pose'`) : coupée avec le bras 1 ; elle suit le bras 1 dans la vue éclatée. Le fendu d'une goupille élastique n'est pas dessiné (son
+  orientation n'est pas donnée).
+- À la butée, le voile du bras passe au rouge (retour de l'application), goupille comprise.
+
+FANUC demande de ne pas toucher à la butée (§ 3.3 : « Don't reconstruct the mechanical stopper »). Le modèle n'en fait pas un outil de l'atelier : la
+limite de q1 est logicielle, comme l'overtravel du robot, et la goupille montre où le robot s'arrêterait si elle échouait.
 
 ### LR Mate 200iD : butées, bouchons, repères, panneau arrière, piles (étape 7, 2026-12-10)
 

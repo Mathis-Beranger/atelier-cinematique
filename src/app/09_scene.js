@@ -849,6 +849,14 @@ function buildScara(M, K) {
     [-19, 70, 161, -109].forEach(a => v2.add(visM4(pol(40, a, -13, R.L1), [0, 0, -1])));
     trait(root, 66, 386, 391.5); trait(j1, 64, 3.5, 8.5); trait(j1, 58, 17.5, 22.5, R.L1); trait(j2, 61.5, 1, 6);
     trait(j2, 16 + 3 * 14 / 34, -14, -8, R.L2, Math.atan2(14, 34));       // nez : le trait suit la génératrice du cône (r au milieu du trait)
+    // Butée de l'axe 1 ([FANUC-SR] fig. 3.3 (a), « J1-axis mechanical stopper », goupille élastique A6-PS-8X30S) : la figure ne dessine que la goupille, enfoncée sous
+    // le bras 1 (elle tourne avec lui) et dépassant de 12 mm sous sa face (lu sur la figure ; φ 8 × 30 lus dans la référence). DÉDUIT : sa contre-butée et son azimut, que
+    // FANUC ne donne pas. La goupille est dans l'axe du bras 1 (course symétrique) ; elle bute sur le flanc plat du bossage arrière du socle (CAO : plan y = ±52, de
+    // x −80 à −47, jusqu'au dessus du socle), qu'elle touche quand son centre est à y = 56, soit à q1 = 180° − asin(56 / r). Pour ±142°, r = 91 mm (jeu de 0,03 mm à 142°).
+    // Sur la figure, r vaut ≈ 82,5 mm (lu avec le rayon de 66 du socle et la cote de 132 mm à l'arrière) : la goupille y toucherait le bossage dès ±137,3°. Elle passe
+    // à 0,3 mm du coffret arrière (face x = −76) sans le toucher. La coque du bras 1 du site n'a pas le bossage de fonderie qui la tient : la goupille en traverse la paroi.
+    const gj = fi(new THREE.Group(), 'goupille_j1'); gj.userData.coupe = 'pose'; j1.add(gj);
+    gj.add(at(cyl('z', 4, 30, M.metal, { f: 0.7 }), 91, 0, -12));
   }
   // Axes 3 et 4 : vis à billes cannelée autour de la tige (écorché). Le moteur 3 tourne l'écrou de vis par courroie : la tige monte ou descend.
   // Le moteur 4 tourne l'écrou de cannelure : la tige tourne. Pour tourner sans monter, l'écrou de vis suit : son angle vaut q4 + 360° × d3 / pas (20 mm, THK BNS 2020).
