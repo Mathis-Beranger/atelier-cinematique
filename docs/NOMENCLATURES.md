@@ -189,7 +189,8 @@ Caractéristiques ([FANUC-SR] tab. 3.1, p. 22) :
 
 Le Delta de l'atelier a ses propres cotes (`DELTA` : Rb 200, Rp 50, La 300, Lb 650). Il a 3 axes, comme la version « 3D » de
 l'IRB 360, qui n'a pas de réducteur d'axe 4 ([ABB-MAN] § 3.5.2). On reprend ici la construction et la nomenclature de l'IRB 360,
-pas ses dimensions.
+pas ses dimensions. La visserie et les joints posés à l'étape 7 (2026-12-10) gardent leurs tailles réelles : l'échelle entre le manuel et l'atelier est k = 1,00 (rayon d'axe des bras,
+199,5 ± 3 mm lus sur la fig. p. 59 de [ABB-MAN], contre Rb = 200), voir `docs/INTERIEURS.md`, « Delta : visserie, joints, bouchons, platines ».
 
 ### 4.1 Disposition publiée
 
@@ -213,16 +214,17 @@ serrées à 70 N·m.
 
 | Où | Quoi | Fabricant / référence ou taille | Cotes clés | Source | État dans l'atelier |
 |---|---|---|---|---|---|
-| Socle, axes 1 à 3 | Bloc réducteur + moteur | ABB ; type et rapport du réducteur **non publiés** (manuel de lubrification 3HAC042927-001 réservé aux clients) | 16 kg le bloc ; 4 vis M10 × 30 et rondelles 16,5 × 20 × 2 (33 N·m) | [ABB-MAN] § 4.3.10, p. 194 à 197 | présent mais faux : réducteur RV et servomoteur séparés, à l'échelle uniforme (proportions gardées, taille non sourcée) |
+| Socle, axes 1 à 3 | Bloc réducteur + moteur | ABB ; type et rapport du réducteur **non publiés** (manuel de lubrification 3HAC042927-001 réservé aux clients) | 16 kg le bloc ; 4 vis M10 × 30 et rondelles 16,5 × 20 × 2 (33 N·m) | [ABB-MAN] § 4.3.10, p. 194 à 197 | présent mais faux : réducteur RV et servomoteur séparés, à l'échelle uniforme (proportions gardées, taille non sourcée) ; les quatre vis M10 × 30 et leurs rondelles sont posées sur chaque oreille du bâti (la rondelle est dessinée Ø 10,5 : le « 16,5 » imprimé ne va pas à une M10), sauf sous le capot |
 | Chaque bloc | Connecteurs du moteur | R3.MP1 à 3 (puissance), R3.FB1 à 3 (codeurs) ; schéma 3HAC028647-009 | — | [ABB-MAN] § 4.3.10 | absent (le câble entre dans le capot par un presse-étoupe) |
-| Chaque réducteur | Huile et bouchon | huile ; vidange une seule fois, après 30 000 h ; bouchon serré à 3 N·m au Loctite 243 (certains robots en ont deux) | — | [ABB-MAN] § 3.5.2, p. 133-134 | absent |
-| Chaque bras | Fixation du bras supérieur | 6 vis M6 × 40 par bras ; bride tenue par 2 vis M6 × 20 avec bague d'étanchéité | — | [ABB-MAN] § 3.5.2, p. 134 | absent |
+| Chaque réducteur | Huile et bouchon | huile ; vidange une seule fois, après 30 000 h ; bouchon serré à 3 N·m au Loctite 243 (certains robots en ont deux) | — | [ABB-MAN] § 3.5.2, p. 133-134 | deux bouchons par réducteur (taille et place déduites : le RV de l'atelier n'a pas de flanc) |
+| Chaque bras | Fixation du bras supérieur | 6 vis M6 × 40 par bras (12.9, 11 N·m) sous un cache ; bride tenue par 2 vis M6 × 20 avec bague d'étanchéité | — | [ABB-MAN] § 3.5.2, p. 134 ; § 4.3.4, p. 176-178 | six vis et cache, bague et bride posés ; les deux vis de la bride n'ont pas de place (6 mm de large pour une tête de Ø 10), donc non dessinées |
 | Socle | Couvercle de transmission et joints | — | — | [ABB-MAN] § 3.5.2 | absent |
 | Moteurs | Freins et bouton de desserrage | unité interne de desserrage des freins | — | [ABB-MAN] § 2.4.6 ; p. 254 | présent mais faux (frein du servomoteur générique) |
 | Socle (centre) | Moteur et réducteur de l'axe 4 | bloc fixé par 3 vis M6 × 25 et rondelles 6,4 × 12 × 1,6 ; bague d'étanchéité à lèvre | — | [ABB-MAN] § 4.3.11, p. 198-200 | absent (Delta à 3 axes) |
 | Axe 4 | Arbre télescopique, 2 cardans | aluminium ; cardan 3HAC046664-001 (remplace 3HAC028132-001) ; vis pointeau ; graisseur à bille DIN 3402 | — | [ABB-MAN] § 3.3.1 à 3.3.3, p. 103 ; historique des révisions | absent de l'atelier ; un modèle procédural existe (`delta_details`, non utilisé) |
 | Socle | Carte de mesure (SMB) et sa pile | DSQC 633A, ou RMU101 3HAC044168-001 (pile à 3 contacts, plus durable) | — | [ABB-MAN] § 3.4.1, p. 124-125 | présent mais faux : carte et pile de forme libre |
-| Socle | Couvercle du socle | joint torique creux ; 12 vis à collerette M6 × 20, rondelles plastique et joints caoutchouc | — | [ABB-MAN] § 4.3.1, p. 165 | présent mais faux : capot sans vis ni joint |
+| Socle | Couvercle du socle | joint torique creux ; 12 vis à collerette M6 × 20, rondelles plastique et joints caoutchouc | — | [ABB-MAN] § 4.3.1, p. 165 | présent : capot déposable, douze vis, rondelles et joints, joint torique ; collerette, rondelles et joint déduits (le capot est un triangle arrondi, le couvercle réel un disque de Ø 700) |
+| Robot, fixation | Vis M12 | vis M12 sous rondelle d'étanchéité caoutchouc / métal, 70 N·m ; platine du cadre « 20 +5/0 » ; M12 × 50 (p. 62) ou M12 × 70 inox (p. 65, longueur selon le cadre) | 3 vis à R 370 sur l'IRB 360 | [ABB-MAN] § 2.4.5, p. 62-65 | présent, adapté : deux vis M12 × 50 sur deux platines de 20 mm contre la poutre basse du portique (l'atelier n'a qu'une patte) ; rondelle de montage et joint EPDM non dessinés |
 | Bras supérieurs | Bras | fibre de carbone | — | [ABB-MAN] p. 254 | présent mais faux (matière alu) |
 | Bras parallèles | Tubes, billes, bagues de palier | tubes en carbone ; bagues de palier 3HAC028087-001 (blanches, sans entretien) ou 3HAC2091-1 | — | [ABB-MAN] p. 254 ; « Replacement of bearing rings », p. 179 | présent (coupelles sur billes), forme non sourcée |
 | Bras parallèles | Ensembles à ressorts (crochet + ressort) | contrôle toutes les 500 h, à graisser s'ils grincent | — | [ABB-MAN] § 3.3.9, p. 117-118 | présent (ressorts et colliers), forme non sourcée |

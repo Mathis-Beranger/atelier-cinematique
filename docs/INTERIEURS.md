@@ -687,6 +687,70 @@ mises en garde de montage) et [FANUC-LR] § 8.3 (repères). Les valeurs qu'aucun
   - les câbles de frein : les moteurs du 2R n'ont pas de frein ; le blindage et les repères de câbles ne sont pas dessinés ;
   - la longueur réelle des amorces (300 mm) et la position verticale des fiches (FANUC) : voir ci-dessus.
 
+### Delta : visserie, joints, bouchons, platines (étape 7, 2026-12-10)
+
+Même démarche que pour les autres robots : pièces codées, une fiche chacune (`delta_*` dans `src/inspecteur/fiches.js`), dessinées dans l'atelier, l'écorché et l'inspecteur
+(modèle vivant, `K.live`). Code : `piecesDelta` (juste avant `buildDelta`, `src/app/09_scene.js`) et le bloc « capot » de `buildDelta`. Source unique : [ABB-MAN] (3HAC030005-001
+rév. AD). ABB ne publie aucune vue cotée de ces détails et n'a pas de CAO publique : les places sont lues sur les figures du manuel ; ce que le manuel n'imprime pas est
+**déduit** (raison dite), ici et dans les fiches. Le Delta de l'atelier garde ses cotes (`DELTA`, `DELTA_SITE`, MGD, MGI, contacts : rien n'a changé) : on reprend la
+construction et la visserie de l'IRB 360, pas ses dimensions.
+
+- **Échelle : k = 1,00.** Mesurée sur la fig. xx0700000489 (p. 59, vue de dessus de l'IRB 360), calée sur ses deux cotes D = 370 et E = 275 (≈ 3,86 mm par point du PDF, ± 3 mm).
+  Le rayon d'axe des bras (centre du robot à l'axe d'un bras) y vaut 199,5 ± 3 mm : le Rb = 200 de l'atelier, soit k = 200 / 199,5 = 1,00 (± 0,015). C'est la paire de repères la
+  plus sûre : cotée deux fois sur la même figure, et le seul rayon que l'atelier reprend tel quel (Rp, La, Lb sont ceux de l'atelier). Aucune pièce n'est donc mise à l'échelle ; les vis
+  gardent leurs tailles réelles (ISO 4762 : M6 tête Ø 10 × 6 ; M10 tête Ø 16 × 10 ; vis à collerette M6 : collerette Ø 13,6 × 1,4, six pans de 10 sur plats × 4,6 ; M12 : six pans de
+  18 sur plats × 7,5). Ce qui ne tient pas dans l'atelier est dit plus bas, pièce par pièce.
+- **Corrections de ce que le code posait** : le capot était un bloc plein de z 50 à 138, aux bords arrondis haut et bas (le bas était noyé dans le bâti) ; le soulever aurait montré
+  une pilule. Il est maintenant un couvercle : pied plat sur le bâti (z 80), parois à r 60 jusqu'à z 119, arrondi du haut inchangé (z 120 à 138), **collerette** de r 82 et 4 mm
+  d'épaisseur à z 84,5 (DÉDUIT : le capot de l'atelier est un triangle arrondi de 176 de rayon au plus, le couvercle réel un disque de Ø 700, R ≈ 349 lu sur la fig. p. 59 ; il faut bien
+  un bord pour porter les vis). Le « plan de joint » sombre (anneau de z 80 à 87) est remplacé par le joint lui-même ; les six vis de la trappe, les anneaux de levage et les
+  presse-étoupes sont inchangés (les presse-étoupes et les câbles restent sur le bâti quand on soulève le capot). La vis centrale (hexagonale de Ø 16) de chaque oreille est
+  remplacée par les quatre vis M10 du bloc. Rien ne change sous z 80.
+- **Couvercle de la base** ([ABB-MAN] § 4.3.1, p. 164-166, fig. p. 165) : douze vis à collerette M6 × 20 (2 tours de serrage, numérotées 1 à 12 puis 13 à 24, 4 N·m), une rondelle
+  plastique et un joint caoutchouc sous chaque tête, un joint torique creux (« hollow o-ring ») entre le couvercle et la base. **Lu** : nombre et répartition régulière des vis,
+  présence du joint torique, deux pièces plates par vis. **Déduit** : les vis suivent le contour de la collerette, à 68 du centre des arcs, trois fois la même place (la première sur le
+  sommet de l'arc du premier cercle) ; rondelle Ø 6,6 × 14 × 1,2 et joint Ø 6,8 × 14,4 × 1,2 (figure à ± 2 mm) ; joint torique de section Ø 6, à 76,5 du centre des arcs, posé sur le bâti
+  (centre à z 83 : écrasé de 1,5 mm sous la collerette). Groupes : `delta_vis_capot` (partent à 250 vers le haut, temps 0), `delta_joint_vis_capot` (rondelles et joints, restent sur le capot),
+  `delta_joint_creux` (reste sur le bâti), le capot `delta_capot` (170 vers le haut, temps 1 : il part après ses vis).
+- **Bloc réducteur + moteur, axes 1 à 3** ([ABB-MAN] § 4.3.10, p. 194-197) : quatre vis M10 × 30 avec rondelle par bloc, 33 N·m. **Lu** : nombre, taille, couple. **Déduit** : le manuel
+  imprime la rondelle « 16.5x20x2 » ; un trou de Ø 16,5 ne va pas à une vis M10 (la norme ISO 7089 donne Ø 10,5 × 20 × 2 pour M10 : l'extérieur et l'épaisseur imprimés sont ceux-là, l'intérieur est probablement une
+  coquille) : on dessine la ISO 7089, et on le dit sur la fiche. Les quatre têtes sont sur l'oreille du bâti, sur un arc de rayon 30 du côté éloigné du capot (±22° et ±66° autour de
+  la direction radiale) ; une vis qui tomberait à moins de 11,5 de la collerette est omise (à Rb = 200 : 4 par oreille, 12 en tout ; à Rb = 300 : 12 ; à Rb = 120 : aucune, les oreilles sont
+  presque sous le capot). La vis (30) s'arrête dans l'oreille : le bâti de l'atelier est plein, il n'a ni la paroi de carter ni la bride que la figure montre. Groupe `delta_vis_bloc`
+  (140 vers le haut, temps 0, une fois par oreille).
+- **Bouchons d'huile** ([ABB-MAN] § 3.5.2, p. 133-134 ; fig. p. 202, repères F, G, H) : deux bouchons par réducteur (remplissage et niveau), 3 N·m, Loctite 243. **Déduit** : tête Ø 9 × 4,2 et
+  joint Ø 11 × 0,9 (le manuel ne les donne pas) ; place : la figure les montre sur le flanc et le dessus du carter du réducteur, que le RV de l'atelier (cylindre de Ø 76 × 16) n'a pas ; la seule
+  face libre est l'anneau entre le servomoteur (r 21) et le bord du réducteur (r 38), côté moteur : à ± 30 selon l'axe radial, à r 30. Groupe `delta_bouchon_huile` (sur le pivot, 50 vers
+  +t, temps 1).
+- **Fixation du bras supérieur** ([ABB-MAN] § 3.5.2, p. 134 ; § 4.3.4, p. 176-178) : six vis M6 × 40 de classe 12.9 par bras, avec rondelle 6,4 × 12 × 1,6, 11 N·m, sous un cache en plastique
+  (« VK-cover »). **Lu** : nombre, taille, classe, couple, rondelle. **Déduit** : cercle de perçage de r 19,5 sur la face extérieure du moyeu (la figure n'est pas cotée) ; cache de Ø 57 × 9,5 (il
+  recouvre les têtes, hautes de 7,6), de la couleur du moyeu (le premier essai, en noir, faisait une tache). La tige de 40 traverse tout le moyeu (40) et arrive à la bride du réducteur. Tout
+  tourne avec le bras. Groupes `delta_vis_bras` (95 vers −t, temps 0) et `delta_cache_vk` (150, temps 0). **Bride et bague d'étanchéité** (p. 178, repères A et C) : posées autour du moyeu, contre le
+  réducteur (bague r 32,2 à 35,5, bride r 35,5 à 41, 3,8 d'épaisseur, déduites) ; elles partent avec le réducteur (25 vers −t, temps 1). **Non dessinées** : les deux vis M6 × 20 de la bride (4 N·m,
+  Loctite 243) : entre le moyeu (r 32) et le bord du réducteur (r 38) il reste 6 mm, pour une tête de Ø 10 (collerette de 13,6) ; tailles réelles gardées, donc pas de vis.
+- **Fixation du robot** ([ABB-MAN] § 2.4.5, p. 62-65, fig. p. 64 ; vis M12 de 70 N·m) : le robot réel pend à trois vis M12 (cercle de R 370) qui traversent la platine du cadre du client
+  (« 20 +5/0 ») sous une rondelle d'étanchéité caoutchouc / métal, et se vissent dans trois bossages de sa base ; la longueur des vis « dépend du cadre » (M12 × 50 à la p. 62, M12 × 70 en inox à la
+  p. 65). L'atelier le tient par une **seule patte** posée contre la poutre basse du portique, sur 5 mm. Choix : deux platines de 20 (comme la cote du manuel), 100 × 43, posées sur la patte au
+  ras de la poutre (leur dessus est à z 100, comme le dessus de la poutre, qui dépasse la patte de 20 : l'épaisseur de la figure les met de niveau), de part et d'autre du câble de la baie qui monte le long de la
+  poutre ; une vis M12 × 50 traverse chacune (rondelle d'étanchéité Ø 24 × 2,4, tête de 18 sur plats × 7,5) et se visse de 27 mm dans la patte. Raison : la vis verticale à travers une platine est
+  la construction de la figure ; une vis horizontale à travers la poutre (70 mm : aucune prise) aurait eu sa tête sur la face arrière, invisible, et se serait retrouvée suspendue dans l'inspecteur,
+  qui n'a pas de portique. **Déduit** : les platines elles-mêmes (le cadre est celui du client dans le manuel ; ici elles sont soudées à la poutre), leur 100 × 43, la prise de 27, le nombre de
+  vis (deux au lieu de trois). **Non dessinés** : la rondelle de montage (12,5 × 24 × 6,5) et le joint en EPDM (24,4 × 35 × 3) de la fig. p. 64 : ils tombent entre la platine et la patte, qui se touchent.
+  Groupes `delta_platine_cadre` (fixe) et `delta_vis_m12` (170 vers le haut, temps 0).
+- **Vue éclatée** : les vis sortent d'abord (temps 0 : vis du capot, vis des blocs, vis M12, vis du bras avec leur cache, qui partent à 150 de la face du moyeu), puis le capot, les bouchons, la
+  bague et la bride (temps 1). Dans l'écorché les nouvelles pièces suivent le traitement du Delta : matières de la liste « verre » (peinture, caoutchouc, plastique) en verre à 30 %, visserie
+  en acier opaque. Le Delta n'a pas d'écorché en coupe (`COUPE` n'a pas de `delta`) : il reste en verre.
+- **Contrôles** (`outils/modeles/test_scene_delta.py`, 6 tests dans Chromium) : nombre de pièces de chaque fiche à Rb = 200, 120 et 300 (le modèle se reconstruit sans erreur) ; les douze vis du
+  capot à 68 ± 0,05 du contour, à égale distance, tournées de 120° elles retombent sur elles-mêmes ; les vis M10 dans le cercle de leur oreille, hors de la collerette ; les vis M12 dans la patte,
+  sur les platines, platines posées sur la patte et contre la poutre. **Balayage** : sur 766 postures acceptées par `DELTA.poseErr` (grille de 10 valeurs de θ de −40° à 95°), la distance de chaque
+  point des tiges, rotules, bras (boîte conservatrice) et de la plateforme (sphère de r 80) à chaque pièce nouvelle reste positive ; jeux les plus faibles : collerette et joint torique 44,5 mm,
+  capot et vis 52 mm, vis M10 15,8 mm, bouchons 21 mm, vis M12 334 mm, cache et vis du bras 5,0 mm (le plat du bras est à 15 de l'axe, le cache commence à 20), bride 1,2 mm (le plat du bras est à
+  15, la bride commence à 16,2). Aucune des nouvelles pièces n'entre dans un volume que `DELTA.paramErrors` contrôle ou que le portique occupe.
+- **Pas fait** : les connecteurs R3.MP1 à 3 / R3.FB1 à 3 de chaque bloc (le câble entre toujours par un presse-étoupe du capot) ; les bras supérieurs en fibre de carbone (le manuel est
+  clair, mais la texture de carbone du modèle est faite pour des tubes, avec des coordonnées par tour, pas pour un longeron plat extrudé : il faudrait dessiner un tissage et ses coordonnées ; non essayé) ; l'axe 4 et la carte SMB
+  (hors périmètre) ; les deux vis M6 × 20 de la bride, la rondelle de montage et le joint EPDM des vis M12 (voir plus haut) ; [ABB-PS] (guide de produit, R350 / R398 et 70 N·m, § 1.3.3, p. 21 à
+  23) n'a pas pu être téléchargé à cette passe (le serveur ne répond pas) : ces trois valeurs restent celles de `docs/NOMENCLATURES.md` § 4.1, non revérifiées ici.
+
 ## 7. Écorché en coupe (2026-12-10)
 
 L'écorché des trois robots FANUC (SR-3iA, sa réduction à 0,75 du Plan 3R, LR Mate 200iD) ne passe plus les carters en verre : il les coupe
