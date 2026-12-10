@@ -29,12 +29,14 @@ const coupeOn = R => ecorche && !schema && !!COUPE[R.id];
 function partsMat(R) {
   const cut = coupeOn(R); if (cut) coupePrep(R);
   R.parts.forEach(p => { p.o.material = R.spot && !R.spot.includes(p.seg) ? p.m1 : cut && p.c0 ? p.c0 : p.m0; });
+  const C = R.kit.coupe; if (C) C.extra.forEach(e => { e.o.material = cut ? e.c0 : e.m0; });     // hors de R.parts (six pans des vis)
   if (!R.hitOn) R.hitMats = null;                                           // le choc (hitFx) relira les matières en place
 }
-// Une fois par modèle : plans des segments, matière de chaque pièce dans l'écorché en coupe (p.c0 ; null : la matière d'origine)
+// Une fois par modèle : plans des segments, matière de chaque pièce dans l'écorché en coupe (p.c0 ; null : la matière d'origine). Les mailles
+// posées sur un carter coupé mais absentes de R.parts (six pans creux des vis pxVis, en matière des postes) sont coupées aussi, sans section (C.extra).
 function coupePrep(R) {
   const K = R.kit; if (K.coupe) return;
-  const D = COUPE[R.id], segs = new Map(), orgs = new Set(K.motors.map(m => m.grp)), C = K.coupe = { segs: [], mats: [] }, faits = new Map();
+  const D = COUPE[R.id], segs = new Map(), orgs = new Set(K.motors.map(m => m.grp)), C = K.coupe = { segs: [], mats: [], extra: [] }, faits = new Map();
   R.body.root.traverse(o => {
     const s = o.userData.seg, a = s !== undefined && D.segs[s];
     if (a && !segs.has(s)) { const c = { g: o, o: V3(...a[0]), d: V3(...a[1]).normalize(), n: V3(0, -1, 0), plane: new THREE.Plane(), U: { value: new THREE.Vector4(0, 0, 1, 1e7) } }; segs.set(s, c); C.segs.push(c); }
@@ -56,6 +58,20 @@ function coupePrep(R) {
       if (!faits.has(k)) { const cm = coupeMat(m, c, mode, sec, D.paroi); faits.set(k, cm); C.mats.push(cm); }
       p.c0 = faits.get(k);
     } else p.c0 = (m.userData.glb && m.userData.carter) || verre.has(m) ? coupeOpaque(m) : null;
+  });
+  const dans = new Set(R.parts.map(p => p.o));
+  R.body.root.traverse(o => {
+    if (!o.isMesh || dans.has(o) || Array.isArray(o.material)) return;
+    let piece = null, c = null;
+    for (let x = o; x; x = x.parent) {
+      if (orgs.has(x)) { piece = null; break; }
+      if (!piece && x.userData.coupe) piece = x.userData.coupe;
+      if (x.userData.seg !== undefined) { c = segs.get(x.userData.seg) || null; break; }
+    }
+    if (!piece || !c) return;
+    const m = o.material, k = m.uuid + '|' + C.segs.indexOf(c) + '|surface|null';
+    if (!faits.has(k)) { const cm = coupeMat(m, c, 'surface', null, D.paroi); faits.set(k, cm); C.mats.push(cm); }
+    C.extra.push({ o, m0: m, c0: faits.get(k) });
   });
 }
 // Matière d'origine telle qu'avant l'écorché : opaque (ou son opacité propre), décalage de profondeur d'origine
