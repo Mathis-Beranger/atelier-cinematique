@@ -815,21 +815,65 @@ function buildScara(M, K) {
   if (K.live) {                                                            // plaque constructeur et triangle « attention » sur les faces du fût
     addFi(root, 'rehausse', at(decalV(72, 36, M.plate, plateUV('scara'), 0, -1), -62, -75.4, 130), at(decalV(30, 30, M.warn, null, 0, -1), 14, -75.4, 130));
   }
-  P(0, root);
+  // Quatre vis M8 × 30 et leurs rondelles sur la semelle, aux places du manuel (fig. 1.2 (a)) ; les têtes de la CAO sont retirées (visSemelle)
+  visSemelle(K, M, P(0, root), root, { mod: 'scara', d: 8, L: 30, z: 228, pts: [[-60, -60], [-60, 60], [60, -60], [60, 60]], cao: [[-64, -58], [-64, 58], [60, -58], [60, 58]], rc: 7, hc: 6, fi: 'scara_', up: 80 });
   // Socle (étape 7, 2026-12-10). Site : le fût du socle, son coffret arrière et la plaque de raccordement de l'axe 1 sont de vraies coques de fonderie de
   // 3,2 mm, ouvertes là où la CAO les assemble (outils/modeles/faire_atelier_glb.py, socle_bras1_sr3ia) ; la plaque, vissée à l'arrière du coffret avec
   // ses raccords d'air et la prise des câbles, part vers l'arrière dans la vue éclatée. Le fichier autonome garde les carters pleins de la CAO, dans le segment.
   const fonteSocle = glbGroupe('scara', 'socle').length > 0;
+  let plaqueAr = null;                                                     // groupe de la plaque arrière (site) : le bloc d'électrovannes y est vissé
   if (fonteSocle) {
     ['socle', 'coffret'].forEach(n => { glbPiece(K, M, 'scara', n, root).userData.coupe = 'fonte'; });
-    const pq = new THREE.Group(); pq.userData.ex = [[-1, 0, 0], 170, 0]; root.add(pq); glbPiece(K, M, 'scara', 'plaque_ar', pq).userData.coupe = 'fonte';
+    const pq = plaqueAr = new THREE.Group(); pq.userData.ex = [[-1, 0, 0], 170, 0]; root.add(pq); glbPiece(K, M, 'scara', 'plaque_ar', pq).userData.coupe = 'fonte';
   }
   axe(K, M, 0, root, { pos: [0, 0, H - 12], dir: [0, 0, -1], rg: 46, lg: 20, rm: 36, lm: 84, rad: 95, bs: 54, red: 'hd20', mot: 'servo60' });     // β0.4iS sans frein
+  // Fixation du moteur de J1 (étape 7). FANUC ne dessine ni le moteur ni sa fixation : tout ceci est DÉDUIT de la bride du catalogue du moteur ([FANUC-BIS] B-65302EN/01, fig. 3 (d), p. 127 du PDF :
+  // bride carrée 60 × 6, quatre trous φ 5,5 sur φ 70 à 45°, centrage φ 50 sur 3,5, dégagements d'angle côté carter pour les têtes) et du jour que laisse l'axe entre la face du moteur et le dos du
+  // réducteur CSF-20-30-2UH (6,5 mm, de φ 93). Bride d'adaptation d'aluminium φ 93 × 6,5, alésée à φ 50 pour le centrage du moteur et le moyeu du réducteur, collée au dos du réducteur ; quatre vis
+  // M5 × 12 (ISO 4762, tête φ 8,5 × 5) traversent la bride du moteur depuis ses dégagements d'angle et se vissent dans la bride d'adaptation. La bride tient au réducteur par les douze trous φ 3,5 de sa
+  // couronne (φ 62, M3, [HD-CSF-C] tab. 041-1), vis côté sortie : cachées dans le socle, non dessinées. Vue éclatée : les vis sortent en arrière, le moteur les suit, la bride part avec le réducteur.
+  const mj = K.live && K.mot.find(m => m.i === 0);
+  if (mj) {
+    const br = new THREE.Group(); br.position.copy(mj.g.position); br.quaternion.copy(mj.g.quaternion); mj.g.parent.add(br);      // repère du moteur (z : de la bride vers l'arrière)
+    const bride = fi(new THREE.Group(), 'scara_bride_j1'), vm = fi(new THREE.Group(), 'scara_vis_bride_j1'), a = 35 / Math.SQRT2;
+    bride.userData.ex = [[0, 0, -1], ORG.hd20.L, 1]; vm.userData.ex = [[0, 0, 1], ORG.servo60.L + 40, 1]; br.add(bride, vm);
+    bride.add(pxRev([[25.05, -6.5], [46.5, -6.5], [46.5, 0], [25.05, 0], [25.05, -6.5]], M.alu, { open: true, f: 0.3, seg: 64 }));
+    [[a, a], [-a, a], [a, -a], [-a, -a]].forEach(([x, y]) => {
+      bride.add(at(new THREE.Mesh(geo('bride_taraud', () => new THREE.CircleGeometry(2.1, 16)), pxm('hole')), x, y, 0.03));      // taraudage M5 vu de la face du moteur
+      const t = pxVis(4.25, [x, y, 6], [0, 0, 1], M.metal); t.scale.z = 5 / (1.1 * 4.25);
+      vm.add(t, at(cyl('z', 2.5, 12, M.metal, { f: 0.2 }), x, y, -6));
+    });
+  }
   // Boîtier à 4 piles C des codeurs (FANUC A98L-0031-0027, [FANUC-SR] § 7.3.1), bride sur la face arrière du socle (x = −132), corps dans le socle, capuchon
   // dehors. Position déduite : la face arrière de la CAO (109 × 160) n'a qu'une place assez grande pour sa bride de 99,5 × 85,4, celle du couvercle carré
   // noir de la CAO (y −41 à 19, z 236 à 300, 12 de saillie), qu'il recouvre ; plus haut, l'entrée de câble cylindrique (y 24 à 48, z 324 à 348) le gênerait.
   // Organe du site seul (piles4c) : le fichier autonome garde le couvercle de la CAO.
   if (K.live && ORG.piles4c) organ(K, M, 'piles4c', ecorcheSeul(K, 0, root), { pos: [-132, -11, 274.3], dir: [-1, 0, 0] });
+  // Électrovannes en option (étape 7, 2026-12-10). FANUC B-84024EN, § 5.1 et tab. 5.1 (a) (p. 55 du manuel, PDF p. 67) : les câbles d'unité mécanique A05B-1116-H202 / H204 / H205 / H206 « avec électrovannes » portent
+  // « Double solenoids × 2 » (deux électrovannes doubles, « 2 position × 2 »), A97L-0218-0147#D2 ou A97L-0218-0153#D2, « manufactured by SMC » ; sorties RO1 à RO4 φ 4, section utile 1,95 mm² (Cv 0,11) ; en cas de
+  // remplacement, « the entire manifold should be replaced ». Fig. 5.2 (b) (p. 57, vue A, câble H202) : sur la plaque arrière, entrée d'air 1 φ 6 (air de l'utilisateur) et entrée d'air 2 φ 4 « air for solenoid valve » ;
+  // les sorties RO1 à RO4 sont sur le dessus du bras 2. FANUC ne publie ni la série SMC, ni les cotes, ni la place du bloc : celui-ci est DÉDUIT, il ne copie aucun modèle. Place déduite : derrière la plaque arrière, contre
+  // son retour (x −125,6), face à l'entrée AIR2 (y −22, z 335) qui l'alimente par la plaque, sans tube ; dans le coffret, au-dessus du boîtier à piles (z ≤ 324, au plus, à 3 mm près) : z 327 à 356 (les raccords montent à 363 ; AIR1, z 358, est derrière la plaque),
+  // y −51 à 9 (coffret : y ±54,8 de paroi à paroi), x −125,6 à −93,1 (commandes manuelles comprises). Fixé à la plaque : elle l'emporte quand on la dévisse (vue éclatée). Le bloc est dans la base,
+  // qui ne bouge pas : aucune collision possible sur la plage de l'atelier. Les sorties repartent par la gaine annelée (dessinée sans son contenu) : aucun tube n'est tracé, ils s'étireraient quand la plaque s'ôte.
+  // Dimensions déduites : pied d'aluminium 60 × 29 × 3, embase 46 × 29 × 11, deux corps de 34 × 10,6 × 17 (pas de 12,2 ; aucune cote publiée : l'ordre de grandeur est déduit du raccord φ 4 et de la section utile de 1,95 mm²), bobines de 8,5 × 10,6 × 15 à chaque bout, connecteurs de 4 × 6 × 8,
+  // quatre raccords instantanés φ 4 (R 2,4) sur le dessus de l'embase, deux vis M3 × 8 (ISO 4762, tête φ 5,5 × 3) dans la plaque.
+  if (K.live) {
+    const X0 = -125.63, hv = ecorcheSeul(K, 0, plaqueAr || root), gm = M.gaine || M.cable;
+    if (!plaqueAr) hv.userData.ex = [[-1, 0, 0], 150, 1];                 // fichier autonome : la plaque est dans la CAO, le bloc sort seul
+    const grp = k => { const g = fi(new THREE.Group(), k); hv.add(g); return g; };
+    const bloc = grp('scara_bloc_vannes'), rac = grp('scara_raccords_vannes'), con = grp('scara_connecteurs_vannes'), vs = grp('scara_vis_vannes');
+    const B = (g, x0, x1, y0, y1, z0, z1, mat) => g.add(box(x1 - x0, y1 - y0, z1 - z0, mat, X0 + (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
+    B(bloc, 0, 3, -51, 9, 327, 356, M.alu); B(bloc, 3, 14, -44, 2, 327, 356, M.alu);                      // pied et embase
+    [[330.2, 340.8], [342.4, 353]].forEach(([z0, z1]) => {
+      const zc = (z0 + z1) / 2;
+      B(bloc, 14, 31, -38, -4, z0, z1, M.dark); B(bloc, 14, 29, -46.5, -38, z0, z1, gm); B(bloc, 14, 29, -4, 4.5, z0, z1, gm);      // corps et deux bobines
+      B(con, 18, 26, -50.5, -46.5, zc - 3, zc + 3, M.metal); B(con, 18, 26, 4.5, 8.5, zc - 3, zc + 3, M.metal);                      // connecteurs des bobines
+      [-31, -11].forEach(y => bloc.add(at(cyl('x', 1.8, 1.5, M.metal, { f: 0.4 }), X0 + 31, y, zc)));                               // commandes manuelles
+    });
+    [-40, -31, -10, -1].forEach(y => rac.add(pxRaccord([X0 + 8.5, y, 356], [0, 0, 1], pxm, { r: 2.4 })));      // sorties RO1 à RO4 (φ 4), sur le dessus de l'embase
+    [-48, 6].forEach(y => vs.add(pxVis(2.75, [X0 + 3, y, 341.5], [1, 0, 0], M.metal), at(cyl('x', 1.5, 8, M.metal, { f: 0.2 }), X0 - 5, y, 341.5)));
+  }
   K.joint(0, root, { pos: [0, 0, H + 60], axis: [0, 0, 1], d0: [1, 0, 0], r: 150, lab: [-70, -110, H + 90] });
   const j1 = at(new THREE.Group(), 0, 0, H); j1.userData.seg = 1; root.add(j1); P(1, j1);
   // Bras 1 (étape 7). Site : coque de fonderie de 3,2 mm, percée sous l'axe 1 (câbles) et de part et d'autre de l'axe 2 ; le capot de l'axe 1 (disque noir
@@ -1458,6 +1502,43 @@ function cables3R(K, M, P) {
     fil(b2, [[d(k), 0, 140], [d(k), 0, 170], [d(k), 0, 194], [16, 3 * k, 204]].concat(c ? [c[1].clone().lerp(V3(16, 0, 204), 0.4), c[1], c[0]] : []), k);
   });
 }
+// Fixation d'un SR-3iA sur son support, et du 3R (× 0,75) : étape 7, 2026-12-10. FANUC B-84024EN : § 1.2 et fig. 1.2 (a) (p. 4 : quatre trous φ 9 débouchants, 120 × 120 mm, soit à
+// 60 mm de l'axe 1) ; § 1.2.1 et fig. 1.2.1 (a) (p. 10) : « quatre vis M8 × 30 (résistance à la traction 1200 N/mm² ou plus) et rondelles livrées avec le robot, serrées à 28 N·m ».
+// La CAO ne dessine que quatre têtes (φ 14 × 6, décalées de 2 à 4 mm des places du manuel, sans rondelle ni tige) : elles sont retirées du segment 0 (leurs triangles, dans la matière
+// « acier »), et remplacées par de vraies vis à six pans creux ISO 4762 (tête φ 13 × 8 pour la M8, φ 10 × 6 pour la M6) sur une rondelle, la tige plantée dans le support. DÉDUIT : les
+// dimensions de la rondelle (le manuel ne les donne pas ; ISO 7089, 8,4 / 16 × 1,6 pour la M8, 6,4 / 12 × 1,6 pour la M6). La semelle de la CAO est pleine (pas de trou) : la tige y est
+// noyée, la coupe de l'écorché la montre au centre de la section. o : mod (modèle), d (taille), L (longueur sous tête), z (dessus de la semelle), pts (axes des vis), cao (centres des têtes de
+// la CAO), rc et hc (leur rayon et leur hauteur), fi (préfixe des fiches), up (course des vis dans la vue éclatée ; les rondelles font la moitié). Le fantôme n'a que les têtes de la CAO retirées.
+function visSemelle(K, M, seg0, root, o) {
+  const aciers = new Set(glbGroupe(o.mod, 'seg0').filter(e => e.m.name.replace(/#\d+$/, '') === 'acier').map(e => e.g));
+  seg0.traverse(m => {
+    if (!m.isMesh || !aciers.has(m.geometry)) return;
+    const g = m.geometry; let c = g.userData.sansTetes;
+    if (!c) {                                                                  // une seule fois par géométrie : index sans les triangles des têtes (mêmes sommets)
+      const P = g.attributes.position, I = g.index.array, keep = [], v = new THREE.Vector3();
+      for (let i = 0; i < I.length; i += 3) {
+        let x = 0, y = 0, tete = true;
+        for (let k = 0; k < 3; k++) { v.fromBufferAttribute(P, I[i + k]); x += v.x / 3; y += v.y / 3; tete = tete && v.z > o.z - 0.05 && v.z < o.z + o.hc + 0.05; }
+        if (!(tete && o.cao.some(([cx, cy]) => Math.hypot(x - cx, y - cy) < o.rc + 0.5))) keep.push(I[i], I[i + 1], I[i + 2]);
+      }
+      c = g.userData.sansTetes = { g };
+      if (keep.length < I.length) {
+        const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]);
+        n.setIndex(new THREE.BufferAttribute(new I.constructor(keep), 1)); n.computeBoundingSphere(); c.g = n;
+      }
+    }
+    m.geometry = c.g;
+  });
+  if (!K.live) return;
+  const { dk, k, w } = { 8: { dk: 13, k: 8, w: [8.4, 16, 1.6] }, 6: { dk: 10, k: 6, w: [6.4, 12, 1.6] } }[o.d], zt = o.z + w[2];      // zt : dessous de la tête
+  const ex = (g, d) => { g.userData.coupe = 'pose'; g.userData.ex = [[0, 0, 1], d, 0]; root.add(g); return g; };
+  const vis = ex(fi(new THREE.Group(), o.fi + 'vis_semelle'), o.up), rondelles = ex(fi(new THREE.Group(), o.fi + 'rondelle_semelle'), o.up / 2);
+  o.pts.forEach(([x, y]) => {
+    rondelles.add(at(pxRev([[w[0] / 2, 0], [w[1] / 2, 0], [w[1] / 2, w[2]], [w[0] / 2, w[2]], [w[0] / 2, 0]], M.metal, { open: true, f: 0.15, seg: 40 }), x, y, o.z));
+    const t = pxVis(dk / 2, [x, y, zt], [0, 0, 1], M.metal); t.scale.z = k / (1.1 * dk / 2);       // pxVis a une tête de 1,1 r : mise à la hauteur de la norme
+    vis.add(t, at(cyl('z', o.d / 2, o.L, M.metal, { f: 0.3 }), x, y, zt - o.L));
+  });
+}
 // Petites pièces du 3R sur ses carters (étape 7, 2026-12-10), dans l'atelier et l'inspecteur. Le 3R n'a pas de fabricant : son carénage est celui du SR-3iA à l'échelle
 // 0,75 (modèle r3), donc ses détails sont ceux du SR-3iA (FANUC B-84024EN, voir buildScara) × 0,75 ; tout est DÉDUIT pour le 3R (docs/INTERIEURS.md, « 3R : visserie… »).
 // Ne sont posées que les pièces qui ont un sens avec ce qu'il y a dedans. Les FHA-C mini des axes 1 et 2 sont des blocs fermés (protection IP44, bague d'étanchéité sur
@@ -1498,7 +1579,8 @@ function pieces3R(K, M, P) {
 function build3R(M, K) {
   const R = R3, root = new THREE.Group(), zf = 70; root.userData.seg = 0; K.mot = [];
   const P = (k, g) => glbPiece(K, M, 'r3', 'seg' + k, g);
-  P(0, root);
+  // Semelle : quatre vis M6 × 25 et leurs rondelles, aux places du SR-3iA × 0,75 (déduites) ; têtes de la CAO retirées (visSemelle)
+  visSemelle(K, M, P(0, root), root, { mod: 'r3', d: 6, L: 25, z: 9, pts: [[-45, -45], [-45, 45], [45, -45], [45, 45]], cao: [[-48, -43.5], [-48, 43.5], [45, -43.5], [45, 43.5]], rc: 5.25, hc: 4.5, fi: 'r3_', up: 60 });
   // Site : actionneurs creux Harmonic Drive FHA-11C-50 (axe 1) et FHA-8C-50 (axe 2), les câbles passent par leur arbre creux ; axe 3 : courroie3R
   axe(K, M, 0, root, { pos: [0, 0, 114], dir: [0, 0, -1], rg: 34, lg: 13, rm: 26, lm: 56, rad: 75, bs: 34, fha: 'fha11' });
   K.joint(0, root, { pos: [0, 0, 300], axis: [0, 0, 1], d0: [1, 0, 0], r: 96, lab: [-30, -80, 320] });

@@ -66,6 +66,34 @@ CONTROLES = {
           let bx = 0, by = 0, bz = 0; for (let j = n - m; j < n; j++) { bx += p[3 * j] / m; by += p[3 * j + 1] / m; bz += p[3 * j + 2] / m; }
           poses.push([q1, rmin, dbut, bord(p, 0, n), zmax, z1, Math.hypot(bx - 55 * Math.cos(q1 * DEG), by - 55 * Math.sin(q1 * DEG)), bz - zc]); }
         R2.body.set(R2.q); return { descente, poses }; })()""",
+    # étape 7 (2026-12-10) : fixation du SR-3iA et du 3R sur leur support. Les têtes de vis de la CAO sont retirées du segment 0 (le contrôle en compte avant, puis dans le robot) ;
+    # les vis posées ont leur rondelle sous la tête et leur tige dans l'axe de la rondelle. [x, y, z min, z max] de chaque pièce, dans le repère du robot.
+    'semelle': """(() => {
+        const D = { scara: { mod: 'scara', z: 228, hc: 6, rc: 7, cao: [[-64, -58], [-64, 58], [60, -58], [60, 58]], fi: 'scara_' },
+                    r3: { mod: 'r3', z: 9, hc: 4.5, rc: 5.25, cao: [[-48, -43.5], [-48, 43.5], [45, -43.5], [45, 43.5]], fi: 'r3_' } }, out = {};
+        const tetes = (g, d) => { const P = g.attributes.position, I = g.index.array, v = new THREE.Vector3(); let n = 0;
+          for (let i = 0; i < I.length; i += 3) { let x = 0, y = 0, ok = true;
+            for (let k = 0; k < 3; k++) { v.fromBufferAttribute(P, I[i + k]); x += v.x / 3; y += v.y / 3; ok = ok && v.z > d.z - 0.05 && v.z < d.z + d.hc + 0.05; }
+            if (ok && d.cao.some(c => Math.hypot(x - c[0], y - c[1]) < d.rc + 0.5)) n++; }
+          return n; };
+        for (const id of Object.keys(D)) {
+          const d = D[id], R = ROBOTS.find(r => r.id === id), root = R.body.root, rep = { tetes_avant: 0, tetes_cao: 0, vis: [], rondelles: [] };
+          root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert();
+          rep.tetes_avant = glbGroupe(d.mod, 'seg0').filter(e => e.m.name.replace(/#[0-9]+$/, '') === 'acier').reduce((s, e) => s + tetes(e.g, d), 0);
+          root.traverse(o => { if (o.isMesh && o.parent.parent === root && o.material.name && o.material.name.replace(/#[0-9]+$/, '') === 'acier') rep.tetes_cao += tetes(o.geometry, d); });
+          const boite = o => { const b = new THREE.Box3().setFromObject(o).applyMatrix4(inv); return [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, b.min.z, b.max.z]; };
+          const vis = root.children.find(o => o.userData.fi === d.fi + 'vis_semelle'), ron = root.children.find(o => o.userData.fi === d.fi + 'rondelle_semelle');
+          vis.children.forEach(o => { if (o.isMesh) rep.vis.push(boite(o)); });
+          ron.children.forEach(o => { if (o.isMesh) rep.rondelles.push(boite(o)); });
+          out[id] = rep;
+        }
+        return out; })()""",
+    # étape 7 : bloc d'électrovannes du SR-3iA (déduit), dans le coffret arrière : boîte [x0, x1, y0, y1, z0, z1] de chaque groupe, dans le repère du robot, à l'arrêt et à une posture éloignée du repos
+    'vannes': """(() => {
+        const R = ROBOTS.find(r => r.id === 'scara'), root = R.body.root, out = {};
+        root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert();
+        root.traverse(o => { const k = o.userData.fi; if (k && /^scara_(bloc|raccords|connecteurs|vis)_vannes$/.test(k)) { const b = new THREE.Box3().setFromObject(o).applyMatrix4(inv); out[k] = [b.min.x, b.max.x, b.min.y, b.max.y, b.min.z, b.max.z]; } });
+        return out; })()""",
 }
 
 PILOTE = r"""
@@ -149,6 +177,51 @@ class Scene(unittest.TestCase):
                     self.assertGreater(recouvrement, 3)                        # ... à la même hauteur
                 else:
                     self.assertGreater(jeu, 1 if cas == 'limite' else 5)       # ± 170° et ± 150° : au moins 1 mm ; dans la course : plus de 5 mm
+
+    def test_semelle_vis_aux_places_du_manuel(self):
+        # semelle de la CAO : x et y de chaque robot (SR-3iA : 150 × 140 ; 3R : × 0,75) ; pointe : le SR-3iA se visse dans la plaque de la rehausse (z 196 à 216), le 3R traverse sa semelle de 9
+        semelle = {'scara': (-80, 70, -70, 70, 228, 196, 216, 8), 'r3': (-60, 52.5, -52.5, 52.5, 9, None, None, 6)}      # le dernier : rayon de la rondelle (ISO 7089 M8, M6)
+        for robot, r in self.val('semelle').items():
+            x0, x1, y0, y1, z, p0, p1, rw = semelle[robot]
+            with self.subTest(robot):
+                self.assertGreater(r['tetes_avant'], 200)              # le contrôle voit les quatre têtes de la CAO dans le fichier...
+                self.assertEqual(r['tetes_cao'], 0)                    # ... et n'en trouve plus aucune dans le robot : rien ne double ni ne scintille
+                self.assertEqual(len(r['vis']), 4)
+                self.assertEqual(len(r['rondelles']), 4)
+                for (x, y, t0, t1), (xr, yr, r0, r1) in zip(r['vis'], r['rondelles']):
+                    self.assertAlmostEqual(x, xr, delta=0.01)          # tige dans l'axe de sa rondelle
+                    self.assertAlmostEqual(y, yr, delta=0.01)
+                    self.assertAlmostEqual(r0, z, delta=0.01)          # rondelle posée sur la semelle
+                    self.assertAlmostEqual(t1, r1, delta=0.01)         # tête sur la rondelle (le dessous de la tête est le haut de la tige)
+                    self.assertAlmostEqual(abs(x), abs(y), delta=0.01)  # 120 × 120 mm (SR-3iA), 90 × 90 (3R)
+                    self.assertAlmostEqual(r1 - r0, 1.6, delta=0.01)   # rondelle de 1,6 mm
+                    self.assertGreaterEqual(x - rw, x0)                # la rondelle reste sur la semelle
+                    self.assertLessEqual(x + rw, x1)
+                    self.assertGreaterEqual(y - rw, y0)
+                    self.assertLessEqual(y + rw, y1)
+                    if p0 is not None:
+                        self.assertGreater(t0, p0)                     # la pointe reste dans la plaque de la rehausse
+                        self.assertLess(t0, p1)
+                    else:
+                        self.assertLess(t0, 0)                         # la pointe sort sous la semelle, dans le support
+
+    def test_bloc_electrovannes_scara_dans_le_coffret(self):
+        # bloc déduit (FANUC ne publie ni sa série ni ses cotes) : il tient dans le coffret, derrière la plaque, au-dessus du boîtier à piles (z 324 au plus) et le toit du coffret,
+        # et reste dans la base : sans collision possible sur la plage de l'atelier
+        v = self.val('vannes')
+        self.assertEqual(sorted(v), ['scara_bloc_vannes', 'scara_connecteurs_vannes', 'scara_raccords_vannes', 'scara_vis_vannes'])
+        X0, X1 = -125.63, -93.1
+        for k, (x0, x1, y0, y1, z0, z1) in v.items():
+            with self.subTest(k):
+                self.assertGreaterEqual(x0, X0 - 5.5)                  # seules les tiges des vis entrent dans la plaque (6 mm)
+                self.assertLessEqual(x1, X1)                           # derrière le plan de joint, à 32,5 mm au plus (commandes manuelles comprises) : il reste de la place devant
+                self.assertGreater(y0, -54.8 + 3)                      # coffret : y ± 54,8 de paroi à paroi, moins la peau
+                self.assertLess(y1, 54.8 - 3)
+                self.assertGreaterEqual(z0, 326)
+                self.assertLessEqual(z1, 364 if k == 'scara_raccords_vannes' else 357)     # les raccords montent à 363 mais à 6 mm devant la plaque, loin du raccord d'AIR1 qui est derrière
+        b = v['scara_bloc_vannes']
+        self.assertAlmostEqual(b[0], X0, delta=0.01)                   # le pied touche la plaque : ni vide ni recouvrement
+        self.assertGreaterEqual(v['scara_raccords_vannes'][0], X0 + 5)  # les raccords ne touchent pas la plaque (passage d'AIR1)
 
     def test_cable_2r_suit_l_axe_1(self):
         c = self.val('cable_2r')

@@ -298,7 +298,7 @@ groupes sont « posés » (`userData.coupe = 'pose'` : l'écorché en coupe les 
   - la butée de l'axe 1 (goupille et ergot) : le bras 1 repose sur le socle sans jour (z 132), et, à ±170°, la place est celle du coffret arrière et de la gaine (même impasse que pour le
     SR-3iA, § précédent) ;
   - les carters creux, le joint torique et les bossages (CAO pleine) ; le capot du bras 2 démontable ; les butées de l'axe 3 (la CAO du 3R garde son bloc noir) ;
-  - les quatre vis M8 de la semelle (la CAO ne dessine que leurs têtes).
+  - les quatre vis de la semelle : faites (étape 7, suite) : voir « SR-3iA : vis de la semelle, bride du moteur J1, électrovannes ».
 
 ### 2R : CSF-8-50-2XH-F et β0.2iS (2026-12-09)
 
@@ -453,8 +453,8 @@ sont **mesurées** sur la fig. 5.2 (b), vue A (p. 57) : la figure n'est pas cot�
 - **Pas fait** :
   - la butée de J1 et sa goupille (fig. 3.3 (a), goupille élastique A6-PS-8X30S) : aucune place n'était libre sur la plage de l'atelier d'alors (±150°).
     Faite dans la section suivante, avec la plage du robot (±142°) ;
-  - les quatre vis M8 de la semelle (φ 9, 150 × 140) : la CAO ne dessine que leurs têtes ;
-  - le moteur de J1 n'a pas de bride de fixation ; le boîtier à piles traverse la plaque pleine (pas d'ouverture dans la plaque).
+  - les quatre vis M8 de la semelle (φ 9, 150 × 140) et la bride du moteur de J1 : faites dans la section « vis de la semelle, bride du moteur J1, électrovannes » ;
+  - le boîtier à piles traverse la plaque pleine (pas d'ouverture dans la plaque : elle est dans la CAO, donc dans la chaîne de génération, pas dans le code).
 
 ### SR-3iA : course de J1 à ±142° et butée de l'axe 1 (étape 7, suite, 2026-12-10)
 
@@ -498,6 +498,37 @@ contre-butée, ni l'azimut de la goupille sur le bras.
 
 FANUC demande de ne pas toucher à la butée (§ 3.3 : « Don't reconstruct the mechanical stopper »). Le modèle n'en fait pas un outil de l'atelier : la
 limite de q1 est logicielle, comme l'overtravel du robot, et la goupille montre où le robot s'arrêterait si elle échouait.
+
+### SR-3iA et 3R : vis de la semelle, bride du moteur J1, électrovannes (étape 7, suite, 2026-12-10)
+
+Tout est fait en code (`buildScara`, `build3R`, `visSemelle` dans `src/app/09_scene.js`), sans toucher à la chaîne ni aux GLB.
+
+- **Vis de la semelle.** [FANUC-SR] § 1.2.1, fig. 1.2.1 (a) (p. 10 du manuel, PDF p. 22) : quatre vis M8 × 30 de résistance à la traction de 1 200 N/mm² ou plus (classe 12.9), serrées à 28 N·m, avec des
+  rondelles « livrées avec le robot » (sans cotes) ; fig. 1.2 (a) (PDF p. 16) : trous φ 9 à 60 mm de l'axe 1 en x et en y. Le modèle pose quatre vis à six pans creux ISO 4762 (tête φ 13 × 8) et quatre rondelles
+  ISO 7089 (8,4 / 16 × 1,6, **déduites** : le manuel n'en donne pas les cotes) ; la tige traverse la semelle et finit dans la plaque de la rehausse. La CAO ne dessinait que des têtes, un peu décalées des quatre places
+  du manuel, sur une semelle pleine : elles sont **retirées au chargement** (`visSemelle` filtre les triangles de la tête dans la géométrie du segment 0, sans éditer le GLB) pour qu'il n'y ait ni doublon ni scintillement ;
+  la tige est donc noyée dans la semelle, qui n'a pas de trou. Au 3R : SR-3iA × 0,75, donc M6 × 25 à 45 mm de l'axe, ISO 4762 (tête φ 10 × 6), rondelles ISO 7089 6,4 / 12 × 1,6 : **déduites**.
+  Écorché en coupe : les vis sont coupées avec le socle (`coupe = 'pose'`). Vue éclatée : vis (80 mm au SR-3iA, 60 mm au 3R) et rondelles (la moitié) se lèvent séparément. Test : `test_semelle_vis_aux_places_du_manuel`.
+- **Bride du moteur J1** (SR-3iA). FANUC ne dessine ni le moteur de l'axe 1 ni sa fixation. **Déduite** : une couronne d'aluminium φ 93 × 6,5 (le jour entre la face du moteur et le dos du réducteur CSF-20-30-2UH, φ 93),
+  alésage φ 50,05 (centrage φ 50 du moteur), quatre trous taraudés ; le moteur s'y visse par les quatre trous φ 5,5 sur φ 70 à 45° de sa bride ([FANUC-BIS] fig. 3 (d), p. 127), avec quatre vis M5 × 12 ISO 4762
+  (taille **déduite** du diamètre des trous ; couple de l'annexe B : 5,6 à 7,9 N·m). La couronne tient au réducteur par les douze trous φ 3,5 de sa couronne ([HD-CSF-C] tab. 041-1), vis côté sortie, cachées.
+  Elle fait partie de l'écorché des organes : elle n'est pas coupée en coupe (les organes ne le sont jamais) ; en vue éclatée, elle part avec le réducteur et le moteur part de l'autre côté avec ses vis.
+- **Bloc d'électrovannes** (option, SR-3iA) : **bloc déduit, FANUC ne publie ni sa série, ni ses cotes, ni sa place**. Publié ([FANUC-SR] § 5.1, tab. 5.1 (a), p. 55 du manuel, PDF p. 67) : les câbles
+  A05B-1116-H202 / H204 / H205 / H206 « avec électrovannes » portent deux électrovannes doubles (« Double solenoids × 2 »), A97L-0218-0147#D2 ou A97L-0218-0153#D2, fabriquées par SMC, quatre sorties RO1 à RO4 φ 4,
+  section utile 1,95 mm² (Cv 0,11), air de 0,49 à 0,69 MPa, et il faut changer le bloc entier en cas de remplacement. Fig. 5.2 (b) (p. 57, PDF p. 69) : sur la plaque arrière, entrée d'air 1 φ 6 (air de l'utilisateur)
+  et entrée d'air 2 φ 4 « air for solenoid valve » ; les sorties RO1 à RO4 sont sur le dessus du bras 2. Le manuel ne dit pas où est le bloc. **Place déduite** : dans le coffret, derrière la plaque arrière, contre son retour
+  (x −125,6), face à l'entrée AIR2 qui l'alimente par la plaque (y −22, z 335, `PLAQUE_AIR` de `faire_atelier_glb.py`), au-dessus du boîtier à piles (qui monte au plus à z 324 ; bloc de z 327 à 356, y −51 à 9) et en dessous
+  du toit du coffret : seul endroit libre, dans la base qui ne bouge pas, donc sans collision possible sur la plage de l'atelier, et sans ouverture à faire dans la CAO. Il ne touche ni le coffret ni la plaque (hors
+  les tiges des deux vis dans la plaque) ni le capot creux du bras 2 (`capot2`), qui est loin. Cotes toutes **déduites** (aucune n'est publiée) : pied d'aluminium 60 × 29 × 3, embase 46 × 29 × 11, deux corps noirs de
+  34 × 10,6 × 17 au pas de 12,2, bobines de 8,5 × 10,6 × 15 à chaque bout avec leur connecteur de 4 × 6 × 8, commandes manuelles, quatre raccords instantanés φ 4 (R 2,4) sur le dessus de l'embase, deux vis M3 × 8 ISO 4762
+  dans la plaque. Même vocabulaire de formes que les électrovannes du kit de vide du Delta (embase d'aluminium, corps noirs, connecteurs métalliques). **Aucune série SMC n'est nommée ni imitée.** **Pas de tube** : les sorties repartent par la gaine annelée, dont l'intérieur n'est pas
+  dessiné, et un tube se tendrait quand la plaque se dévisse ; le bloc s'arrête donc aux raccords. En vue éclatée, il sort avec la plaque arrière (170 mm), en quatre pièces : bloc, raccords, connecteurs, vis ;
+  dans le fichier autonome, où la plaque fait partie de la CAO, il sort seul. Fiches : `scara_bloc_vannes`, `scara_raccords_vannes`, `scara_connecteurs_vannes`, `scara_vis_vannes` ; test : `test_bloc_electrovannes_scara_dans_le_coffret`.
+- **Pas fait** :
+  - l'ouverture de la plaque pour le boîtier à piles : elle est dans la CAO de la plaque (site : `faire_atelier_glb.py`), pas de correctif rapide en JavaScript ;
+  - dans la vue éclatée du site, des disques de bronze (occlusion ambiante cuite dans l'atlas du GLB) restent sous les anciennes têtes de vis de la CAO : ils viennent de la cuisson, côté chaîne ;
+  - le tube de chaque sortie RO1 à RO4, et la coupe du bloc d'électrovannes, de la bride du moteur J1 et de ses vis (les organes ne sont pas coupés) ;
+  - la vue éclatée mêle les vis M5 du moteur J1 aux pièces ouvertes du moteur : lisible, mais serré.
 
 ### LR Mate 200iD : butées, bouchons, repères, panneau arrière, piles (étape 7, 2026-12-10)
 
