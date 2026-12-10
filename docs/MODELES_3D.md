@@ -498,10 +498,11 @@ py -3.12 outils/verifier.py                                                     
   `ecrire(…, externes=…)` désigne les cartes par leur chemin au lieu de les embarquer ; `ecrire_site` écrit `robots/<robot>.glb`,
   `organes/<organe>.glb`, `organes/<organe>_interieur.glb`, `<modèle>_normales.webp`, `<modèle>_occlusion.webp` et
   `sommaire.json`, ne réécrit que les fichiers dont le contenu change et retire ceux que le sommaire ne liste plus.
-- `cuisson.py` : famille `organe_site` (texel 0,06 mm, atlas jusqu'à 4096 px, au lieu de 0,12 mm et 2048 px).
+- `cuisson.py` : famille `organe_site` (texel 0,06 mm, atlas jusqu'à 4096 px, au lieu de 0,12 mm et 2048 px). Registre :
+  `"atlas_site": <px>` plafonne l'atlas d'un petit organe (frein de l'axe J3 du SR-3iA : 2048 px, 0,55 Mo de normales au lieu de 1,1).
 - `faire_organes_blender.py` + `blender/reducteur_harmonique.py` : finesse (`--finesse`, `--site`), voir `docs/INTERIEURS.md`.
-- Budget du site, gardé par `test_atelier_glb.py` (`SiteGlb`) : aucun fichier au-delà de 25 Mo, modèles en tout sous 60 Mo, niveau
-  « atelier » et décor sous 40 Mo ; le test vérifie aussi que chaque groupe du fichier autonome est dans un seul fichier du site, au
+- Budget du site, gardé par `test_atelier_glb.py` (`SiteGlb`) : aucun fichier au-delà de 25 Mo, modèles en tout sous 100 Mo, niveau
+  « atelier » et décor sous 45 Mo (relevés au fil des organes réels : l'historique est dans le test) ; le test vérifie aussi que chaque groupe du fichier autonome est dans un seul fichier du site, au
   bon niveau, et que le réducteur harmonique y est plus fin. `construire.py --site` refuse un fichier de plus de 50 Mo.
 - Poids (2026-12-09) : `glb_site/` 33,0 Mo en 24 fichiers (le plus gros : `organes/hd.glb`, 4,8 Mo), dont 22,3 Mo au niveau
   « atelier » et 10,6 Mo au niveau « interieur » ; `dist/` 46,5 Mo (`index.html` 2,95 Mo, décor 10,6 Mo). Le site lit 36 Mo avant la
@@ -545,4 +546,5 @@ py -3.12 outils/verifier.py                                                     
   autonome n'a pas) ; la table `ORG` le marque `site: 1`, `09_scene.js` le retire hors du site et l'axe garde son organe type.
 - `--niveau atelier` : l'organe est lu au départ du site (il se voit hors de l'écorché : 2R, sans carter : `hd8xh`, `servo40`).
   `--finesse-site 1` (registre : `"finesse_site": 1`) : le site prend la finesse 1 d'un petit organe, la copie de la finesse 2 est
-  retirée de `proceduraux_site/` (CSF-8-50-2XH-F : 90 000 triangles au lieu de 213 000 pour φ40).
+  retirée de `proceduraux_site/` (CSF-8-50-2XH-F : 90 000 triangles au lieu de 213 000 pour φ40). `"atlas_site": <px>` (posé à la
+  main dans le registre) plafonne l'atlas cuit du site ; les deux champs sont gardés d'une intégration à l'autre.

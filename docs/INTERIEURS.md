@@ -247,8 +247,8 @@ Ce sont des **organes du site seul** (registre : `"qualites": ["site"]`) : chacu
   355-5MGT-09 (71 dents). Les moteurs passent à x = 102,57 (entraxe de la courroie de catalogue, au lieu de 92) : la scène lit
   l'entraxe, les rayons primitifs (31,83 et 12,74) et la largeur des poulies dans `ORG[clé].poulies`.
 - Fichier autonome : l'ancien modèle `vis` (repli à l'échelle 1, marqué `"qualites": ["autonome"]` : le site ne l'embarque plus).
-- Livrés, non posés : la plaque du moteur J3 (fiche 9) remonterait le moteur de 6 mm, que la fiche de la vis doit porter
-  (z_br = b_p + 6) ; le frein Kendrion de l'axe J3 (fiche 10) va « sous le moteur J3 » ([FANUC-SR] fig. 3.1 (a)), place non cotée.
+- Posés depuis (voir plus bas) : la plaque du moteur J3 (fiche 9, z_br = b_p + 6) et l'unité de frein de l'axe J3 (fiche 10,
+  z_br = b_p + 6 + 38).
 - L'arbre du β0.2iS (φ8) dépasse l'alésage maxi du pignon P16 de catalogue (7,95) : la poulie motrice réelle est propre à FANUC
   (dit dans la fiche « Poulies crantées » de l'inspecteur).
 
@@ -311,13 +311,17 @@ Ce sont des **organes du site seul** (registre : `"qualites": ["site"]`) : chacu
 - **Plaque du moteur J3** (« J3 unit », [FANUC-SR] fig. 3 (b), fiche 9) : sous la bride du moteur J3, de z 77,97 à 83,97 dans le repère de la vis ;
   la fiche de la vis a remonté le moteur de 6 mm (`poulies[4]` = 6 dans le registre). Site seul.
 - **Vis BNS 2020** réintégrée (moteur J3 sur sa plaque, pas de 20 mm animé).
-- **Frein de l'axe J3** (Kendrion Servo Line 04, fiche 10) : **non posé**, faute de place à l'endroit que FANUC indique (« sous le moteur J3 »,
-  fig. 3.1 (a)). Mesuré dans la CAO (repère du bras 2, `frein_place.py`) : sous le moteur J3 se suivent la plaque (6), la poulie de 16 dents (13,97, de
-  z 49 à 63) et le fond du bras (z 44 à 48), à 1 mm de la poulie ; dessous, c'est l'extérieur (le bras 2 passe au-dessus du bras 1). Le frein demande
-  30 mm sur l'axe (36,6 avec le moyeu), φ44. Seule place coaxiale : entre la plaque et le moteur, ce qui remonterait le moteur J3 de 30 à 37 mm ; son
-  arrière passerait de z 133 à 170 environ, sous le capot (190 au droit du moteur) : c'est possible, mais c'est la fiche de la vis qui porte la hauteur
-  du moteur (demandé à l'agent des fiches). L'alésage φ8 H7 du moyeu (type 101) est exactement l'arbre φ8 du β0.2iS : le frein se monterait sur
-  l'arbre prolongé du moteur, son électroaimant vissé sous la plaque par ses colonnettes.
+- **Frein de l'axe J3** (Kendrion Servo Line 04, type 101, fiche 10) : **posé le 2026-12-10**, site seul (`frein_j3`, famille `frein`, sans repli :
+  le fichier autonome garde son moteur J3 au ras de la poulie). FANUC le met « sous le moteur J3 » (fig. 3.1 (a), « Brake unit for J3-axis ») sans le
+  coter. Mesuré dans la CAO (repère du bras 2, `frein_place.py`) : sous la plaque se suivent la poulie de 16 dents (13,97, de z 49 à 63) et le fond du
+  bras (z 44 à 48), à 1 mm de la poulie ; dessous, c'est l'extérieur (le bras 2 passe au-dessus du bras 1). La seule place coaxiale est au-dessus de
+  la plaque. Empilage **déduit**, repère de la vis : plaque de z 77,97 à 83,97 ; électroaimant vissé sur la plaque (face de montage en 83,97), frein
+  de 30 (L2) jusqu'à 113,97, moyeu jusqu'à 120,57 (L1 = 36,6) ; entretoise d'aluminium de 8 (r 10 à 16,5 : entre le moyeu, r 8,6, et les têtes des
+  colonnettes, r 17,6 à 22) ; bride du moteur J3 en 121,97 (`h_fr3` = 38 dans la fiche de la vis, `poulies[5]` dans le registre) ; arrière du moteur
+  en 185,97, sous le capot du bras 2 (205 au droit du moteur, mesuré ; la fiche de la vis le contrôle). L'arbre φ8 du moteur (alésage φ8 H7 du
+  moyeu), prolongé, traverse l'entretoise, le frein et la plaque jusqu'à la poulie (`frein_entretoise`, `frein_arbre`, posés par `buildScara`).
+  Le disque garni et le moyeu tournent avec la poulie du moteur J3 (`organ(…, { tourne })`). Le moteur J4 ne bouge pas. Tenue : 1,7 N·m au
+  catalogue, pour ≈ 0,04 N·m à tenir sur l'arbre (3 kg et la tige, pas de 20, poulies 16 / 40, rendement compté à 1).
 
 ### Câbles internes du SR-3iA et du 3R (2026-12-09)
 

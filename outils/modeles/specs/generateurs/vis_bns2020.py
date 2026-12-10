@@ -239,6 +239,39 @@ def plaque_j3(F):
                            'a': 'z_p3 + z_br + e_br + h_mot', 'b': 'z_t1', 'tol': 0, 'comparaison': 'inferieur'})
 
 
+def frein_j3(F):
+    """Unité de frein de l'axe J3 (FANUC B-84024EN/08, fig. 3.1 (a), « Brake unit for J3-axis », sous le moteur J3) : le frein à ressorts
+    Kendrion Servo Line 04 (fiche frein_j3_sr3ia.json, L2 = 30) est vissé sur la plaque, une entretoise de 8 mm le sépare de la bride du
+    moteur (le moyeu dépasse le flasque de L1 − L2 = 6,6 mm) ; l'arbre du moteur, prolongé, traverse le frein et la plaque jusqu'à la poulie.
+    Sous la plaque, il n'y a pas la place (poulie, puis fond du bras à 1 mm : mesuré sur la CAO) : le moteur J3 monte de h_fr3."""
+    c = F['cotes']
+    c['h_fr3'] = {'valeur': 38, 'unite': 'mm',
+                  'deduite': 'hauteur de l’unité de frein de l’axe J3 sous le moteur (FANUC B-84024EN/08, fig. 3.1 (a), position seule) : frein '
+                             'Kendrion Servo Line 04, L2 = 30 (fiche frein_j3_sr3ia.json), plus une entretoise de 8 mm pour le moyeu, qui '
+                             'dépasse de L1 − L2 = 6,6 mm ; sous la plaque, la poulie touche presque le fond du bras (mesuré sur la CAO)'}
+    c['z_capot'] = {'valeur': 205, 'unite': 'mm',
+                    'deduite': 'face intérieure du capot du bras 2 au droit du moteur J3, mesurée sur la CAO FANUC du SR-3iA (z 190 dans le '
+                               'repère du bras 2, 205 dans celui de la vis)'}
+    c['z_br'] = {'expr': 'b_p + e_pl3 + h_fr3', 'unite': 'mm',
+                 'deduite': IMPOSE + 'bride du moteur J3 sur son unité de frein (h_fr3), elle-même vissée sur la plaque (e_pl3), au ras de la '
+                            'poulie motrice (flasques compris)'}
+    P = {p['nom']: p for p in F['pieces']}
+    for n in ('moteur_corps', 'moteur_bride'):
+        ex = P[n]['exemplaires']
+        assert len(ex) == 1 and ex[0]['translation'][2] == 'z_p4 - z_p3 - e_pl3', (n, ex)
+        ex[0]['translation'][2] = 'z_p4 - z_p3 - e_pl3 - h_fr3'          # moteur J4 : ni plaque ni frein, bride au ras de sa poulie
+    P['moteur_corps']['role'] = ('servomoteur de l’axe 3 (repris de l’atelier), sur sa plaque de {e_pl3} mm et son unité de frein de {h_fr3} mm '
+                                 '(« J3 unit »)')
+    n = 0
+    for h in F['coherence']:
+        if h['titre'] == 'Le moteur J3, monté sur sa plaque, reste sous le haut de la tige':
+            h['titre'] = 'Le moteur J3, sur sa plaque et son unité de frein, reste sous le capot du bras 2'
+            h['b'] = 'z_capot'
+            n += 1
+    assert n == 1
+    F['controle']['boite']['z_max'] = 'max(z_t1, z_p3 + z_br + e_br + h_mot)'
+
+
 def fiche():
     A = json.load(open(SOURCE, encoding='utf-8'))
     F = copy.deepcopy(A)
@@ -307,6 +340,7 @@ def fiche():
     F['sources'] = [s for s in A['sources'] if f'"source": "{s["id"]}"' in texte] + [T3]
     courroies_gt3(F)
     plaque_j3(F)
+    frein_j3(F)
     return F
 
 

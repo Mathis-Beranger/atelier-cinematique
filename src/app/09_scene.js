@@ -589,7 +589,8 @@ function courroieVive(K, parent, c1, r1, c2, r2, o, avance) {
 function ecorcheAnime(K, q) { K.spin.forEach(s => { if (s.maj) s.maj(q); else s.o.rotation[s.axe || 'z'] = s.f ? s.f(q) : q[s.i] * DEG * s.k; }); }
 // Organe (servo, hd, rv) : son axe (z local, sortie vers +z) orienté selon dir, échelle s, posé en pos. Dans l'écorché, ses pièces suivent l'axe i
 // (ou o.eco, pour un organe que l'inspecteur n'anime pas avec la règle simple). s : un nombre, ou [rayon, rayon, longueur] dans le repère de l'organe.
-// bornier: false retire le boîtier de connexion du servomoteur.
+// bornier: false retire le boîtier de connexion du servomoteur. o.tourne(q) : angle (rad) de sa partie tournante, pour un organe mené autrement que
+// par la règle de son axe (frein sur l'arbre d'un moteur à courroie) ; il n'est alors pas découpé pièce par pièce.
 // Cadre : le modèle d'un organe est ramené dans l'enveloppe pour laquelle les appels de organ() sont réglés. Harmonic Drive : r 34, z de −6 à 38 ;
 // le CSF-20-30-2UH modélisé d'après le catalogue fait r 46,5 (collerette φ93), z de −15 (moyeu d'entrée) à 30,5 (face de sortie). Ses sommets restent
 // en millimètres réels : la flexion de la flexspline (meca.js, MECA.hd.d) s'y applique telle quelle.
@@ -599,14 +600,15 @@ function organ(K, M, key, parent, o) {
   const c = ORG_CADRE[key] || (ORG[key] || {}).cadre, inner = c ? new THREE.Group() : ech, fam = orgFam(key);      // cadre : organe type ramené à l'enveloppe d'avant
   if (c) { inner.scale.set(c.r, c.r, c.z); inner.position.z = c.dz; ech.add(inner); }
   g.quaternion.setFromUnitVectors(V3(0, 0, 1), V3(...o.dir)); if (o.roll) g.rotateZ(o.roll * DEG); parent.add(g);
-  const i = o.eco ?? o.i, vif = K.live && !K.insp && i !== undefined;
+  const i = o.eco ?? o.i, vif = K.live && !K.insp && i !== undefined && !o.tourne;
   if (!(vif && fam !== 'servo' && fam !== 'fha')) glbPiece(K, M, key, 'fixe', inner);       // en vie, les réducteurs sont découpés pièce par pièce (ecoOrgane)
   if (o.bornier !== false) glbPiece(K, M, key, 'bornier', inner);
   const rot = vif && fam === 'hd' ? new THREE.Group() : glbPiece(K, M, key, 'tourne', inner);      // en vie, ecoOrgane le remplit pièce par pièce
   if (!rot.parent) inner.add(rot);
   // inspecteur : toutes les pièces ; key : la famille (fiches, éclaté, sous-ensembles, animation), mod : le modèle (rôles, cotes, rapport)
   if (K.insp) { glbPiece(K, M, key, 'detail', inner); glbPiece(K, M, key, 'detail_tourne', rot); g.userData.orgInst = { key: fam, mod: key, i: o.i }; }
-  if (vif || (K.insp && fam === 'fha' && o.i !== undefined)) ecoOrgane(K, key, i, g, inner, rot);      // inspecteur : la sortie d'un actionneur creux suit l'axe
+  if (o.tourne && K.live) K.spin.push({ nom: fam + '.tourne', o: rot, f: o.tourne });
+  else if (vif || (K.insp && fam === 'fha' && o.i !== undefined)) ecoOrgane(K, key, i, g, inner, rot);      // inspecteur : la sortie d'un actionneur creux suit l'axe
   else if (K.insp && o.i !== undefined) K.spin.push({ i: o.i, o: rot, k: (o.k || 8) * (o.sgn || 1) });
   return g;
 }
@@ -770,9 +772,9 @@ function cablesScara(K, M, P) {
   // Moteur J2 (bras 1) jusqu'à l'axe J2, puis le long de l'axe jusqu'au bout de la gaine (bras 2, z 199 au-dessus du repère du bras 2)
   if (m2) depart(m2, P.j1).forEach(([a, b], k) => fil(ecorcheSeul(K, 1, P.j1), [a, b, V3(b.x - 6, b.y * 0.6, b.z + 18), [SCARA.L1 + 3 * k - 1.5, 0, 118]], k));
   [0, 1].forEach(k => fil(ecorcheSeul(K, 1, P.j2), [[3 * k - 1.5, 0, 88], [3 * k - 1.5, 0, 140], [3 * k - 1.5, 0, 199]], k));
-  // Moteurs J3 et J4 (repère de la vis : l'axe J2 y est en x = L2 = 200) ; hauteur de leur arrière : bride (poulie + largeur + plaque J3) + 64
-  const [xm, , , bp, e3] = ORG[P.VIS].poulies, xa = SCARA.L2;
-  [[-26, 64 + bp + (e3 || 0) + 64], [26, 88 + bp + 64]].forEach(([y, zr]) => [0, 1].forEach(k => {
+  // Moteurs J3 et J4 (repère de la vis : l'axe J2 y est en x = L2 = 200) ; hauteur de leur arrière : bride (poulie + largeur + plaque et frein J3) + 64
+  const [xm, , , bp, e3, f3] = ORG[P.VIS].poulies, xa = SCARA.L2;
+  [[-26, 64 + bp + (e3 || 0) + (f3 || 0) + 64], [26, 88 + bp + 64]].forEach(([y, zr]) => [0, 1].forEach(k => {
     const yk = y + 8 * k - 4;
     fil(P.vis, [[xm + 20.5, yk, zr - 14], [xm + 27, yk, zr - 14], [xm + 42, yk * 0.5, zr + 8], [xa - 26, 2 * k - 1, 212], [xa - 3 * k + 1.5, 0, 214]], k);
   }));
@@ -824,10 +826,25 @@ function buildScara(M, K) {
     // Plaque du moteur J3 (« J3 unit », [FANUC-SR] fig. 3 (b)), site seul : sous la bride du moteur J3 (face d'appui en z = 0 de son repère), que la
     // fiche de la vis a remonté de son épaisseur (poulies[4] = 6 mm) ; x vers l'axe J2
     if (ORG.plaque_j3) organ(K, M, 'plaque_j3', vis, { pos: [xm, -26, 64 + bp + ORG[VIS].poulies[4]], dir: [0, 0, 1], i: 2 });
+    // Unité de frein de l'axe J3 ([FANUC-SR] fig. 3.1 (a), « Brake unit for J3-axis », sous le moteur J3), site seul : frein à ressorts Kendrion Servo
+    // Line 04 vissé sur la plaque (face de l'électroaimant en z = 0 de son repère), entretoise jusqu'à la bride du moteur, que la fiche de la vis a
+    // remonté de poulies[5] = 38 mm ; l'arbre du moteur, prolongé, traverse l'entretoise, le frein et la plaque jusqu'à la poulie. Le disque garni
+    // et le moyeu tournent avec la poulie du moteur J3. Déduit (docs/INTERIEURS.md) : FANUC ne donne que la place. L'entretoise (r 10 à 16,5) passe
+    // entre le moyeu (r 8,6, dépasse de 6,6 mm) et les têtes des colonnettes du flasque (r 17,6 à 22), sous la bride de 34 du moteur.
+    if (ORG.frein_j3) {
+      const zf = 64 + bp + ORG[VIS].poulies[4], hf = ORG[VIS].poulies[5], L2 = 30, he = hf - L2;
+      const fr = organ(K, M, 'frein_j3', vis, { pos: [xm, -26, zf], dir: [0, 0, 1], i: 2, tourne: q => ECO.vis * aEv(q) });
+      const anneau = [[10, 0], [16.5, 0], [16.5, 0], [16.5, he], [16.5, he], [10, he], [10, he], [10, 0]];      // coins doublés : arêtes vives
+      fr.add(fi(at(new THREE.Mesh(geo('frein-entretoise|' + he, () => new THREE.LatheGeometry(anneau.map(([r, z]) => new THREE.Vector2(r, z)), 48)
+        .rotateX(Math.PI / 2)), M.alu), 0, 0, L2), 'frein_entretoise'));
+      fr.add(fi(at(cyl('z', 4, hf + zf - 64, M.metal, { f: 0.3 }), 0, 0, 64 - zf), 'frein_arbre'));      // de la poulie (z 64 de la vis) à la bride du moteur
+    }
     if (K.insp) { glbPiece(K, M, VIS, 'detail', vis); glbPiece(K, M, VIS, 'detail_vis', ev); glbPiece(K, M, VIS, 'detail_cannelure', ec); vis.userData.orgInst = { key: 'vis', mod: VIS, i: 2 }; }
     cablesScara(K, M, { root, j1, j2, vis, VIS });
   }
-  K.badge(2, j2, [R.L2 - 92, 26, 92], 60, 36); K.badge(3, j2, [R.L2 - 92, -26, 116], 60, 36);
+  // Pastilles des axes 3 et 4 sur leurs moteurs ; site : le moteur J3, remonté par l'unité de frein (z 107 à 171 du bras 2), garde la sienne
+  // au-dessus du frein, 24 mm plus haut que celle de l'axe 4 (comme elle l'était 24 mm plus bas)
+  K.badge(2, j2, [R.L2 - 92, 26, ORG.frein_j3 ? 140 : 92], 60, 36); K.badge(3, j2, [R.L2 - 92, -26, 116], 60, 36);
   K.joint(1, j1, { pos: [R.L1, 0, J2Z + 200], axis: [0, 0, 1], d0: [1, 0, 0], r: 125, lab: [R.L1, -110, J2Z + 230] });
   // Axe 3 : la tige coulisse. Axe 4 : elle tourne sur elle-même et emporte la pince.
   const j3 = at(new THREE.Group(), R.L2, 0, 0); j3.userData.seg = 3; j2.add(j3);

@@ -2277,7 +2277,7 @@
     "ref": "BNS2020",
     "z": [
      10.0,
-     165.97
+     185.97
     ],
     "r": 127.07,
     "eu": 22.0,
@@ -2458,7 +2458,8 @@
      31.826,
      12.738,
      13.97,
-     6.0
+     6.0,
+     38.0
     ]
    }
   },
@@ -3634,6 +3635,102 @@
     ],
     "appui": 0.0
    }
+  },
+  "frein_j3": {
+   "fichier": "frein_j3_sr3ia_entier.glb",
+   "famille": "frein",
+   "fiche": "outils/modeles/specs/frein_j3_sr3ia.json",
+   "mobiles": {
+    "tourne": [
+     "frein_rotor"
+    ]
+   },
+   "carters": [
+    "frein_electroaimant",
+    "frein_flasque"
+   ],
+   "retires": [],
+   "apart": {},
+   "ao": {
+    "autonome": [
+     6.0,
+     3.0
+    ],
+    "site": [
+     6.0,
+     2.0
+    ]
+   },
+   "niveau": "interieur",
+   "js": {
+    "ref": "Servo Line 04, type 101, moyeu 1.0",
+    "z": [
+     -0.0,
+     36.6
+    ],
+    "r": 22.0,
+    "eu": 8.0,
+    "L": 29.3,
+    "fi": {
+     "frein_electroaimant": "frein_electroaimant",
+     "frein_bobine": "frein_electroaimant",
+     "frein_ressort": "frein_ressort",
+     "frein_armature": "frein_armature",
+     "frein_disque": "frein_disque",
+     "frein_garniture": "frein_garniture",
+     "frein_moyeu": "frein_moyeu",
+     "frein_flasque": "frein_colonnette",
+     "frein_colonnette": "frein_colonnette"
+    },
+    "ex": {
+     "frein_electroaimant": [
+      -1.0
+     ],
+     "frein_bobine": [
+      -1.0
+     ],
+     "frein_ressort": [
+      -1.0
+     ],
+     "frein_armature": [
+      0.4
+     ],
+     "frein_disque": [
+      0.8
+     ],
+     "frein_garniture": [
+      0.8
+     ],
+     "frein_moyeu": [
+      1.2
+     ],
+     "frein_flasque": [
+      1.0
+     ],
+     "frein_colonnette": [
+      1.0
+     ]
+    },
+    "subs": [
+     {
+      "id": "frein",
+      "t": "Frein à ressorts",
+      "cat": "act",
+      "r": "Sans courant, 6 ressorts serrent le disque garni : l’axe 3 tient sa charge. Sous tension, la bobine attire l’armature et libère le disque.",
+      "re": "^(frein_electroaimant|frein_bobine|frein_ressort|frein_armature|frein_disque|frein_garniture|frein_moyeu|frein_flasque|frein_colonnette)$"
+     }
+    ],
+    "l1": [
+     "frein_colonnette",
+     "frein_electroaimant"
+    ],
+    "appui": 0.0
+   },
+   "finesse_site": 1,
+   "qualites": [
+    "site"
+   ],
+   "atlas_site": 2048
   }
  },
  "note_alias": "alias : tailles posées en attendant leur composant réel, sans nœud propre dans le GLB (n : nœud partagé ; s : échelle uniforme). integrer_composant.py --cle <alias> remplace l'alias par le composant livré.",

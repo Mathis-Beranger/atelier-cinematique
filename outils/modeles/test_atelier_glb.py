@@ -74,11 +74,12 @@ class AtelierGlb(unittest.TestCase):
 SITE = os.path.join(RACINE, 'glb_site')
 DECOR = os.path.join(RACINE, 'glb_decor', 'decor.bin')
 SITE_FICHIER_MAX = 25e6          # un fichier du site (GitHub avertit à 50 Mo, refuse à 100 Mo)
-SITE_MODELES_MAX = 95e6          # tous les modèles du site (glb_site/, versionné) ; le décor (10,6 Mo) en plus. Relevé de 60 à 75 Mo
+SITE_MODELES_MAX = 100e6         # tous les modèles du site (glb_site/, versionné) ; le décor (10,6 Mo) en plus. Relevé de 60 à 75 Mo
                                  # (2026-12-09) pour les organes du site seul (βiS □40, CSF-14 / 11 / 8 : ≈ 4 à 6 Mo chacun, niveau
                                  # « interieur », lus à la première ouverture de l'écorché), puis à 85 Mo pour la vis BNS 2020 (9,8 Mo)
                                  # et les FHA du 3R, puis à 95 Mo pour le 2R (CSF-8-50-2XH-F, en finesse 1 : 4,9 Mo), l'axe 3 du 3R
-                                 # (CSF-5-30-2XH-F, micromoteur FAULHABER) et le boîtier à piles du SR-3iA
+                                 # (CSF-5-30-2XH-F, micromoteur FAULHABER) et le boîtier à piles du SR-3iA, puis à 100 Mo (2026-12-10)
+                                 # pour le frein de l'axe J3 du SR-3iA (1,1 Mo, atlas plafonné à 2048 px par « atlas_site » : 95,17 Mo)
 SITE_DEPART_MAX = 45e6           # niveau « atelier » + décor : ce que le site lit avant d'être utilisable. Relevé de 40 à 45 Mo
                                  # (2026-12-09) : le 2R n'a pas de carter, son CSF-8-50-2XH-F et son β0.2iS se voient dès le départ (9 Mo)
 

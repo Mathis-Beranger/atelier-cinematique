@@ -430,6 +430,25 @@
    "groupes": [
     "plaque_j3/fixe"
    ]
+  },
+  {
+   "chemin": "organes/frein_j3_normales.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/frein_j3_occlusion.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/frein_j3.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "frein_j3/fixe",
+    "frein_j3/tourne"
+   ]
   }
  ]
 }

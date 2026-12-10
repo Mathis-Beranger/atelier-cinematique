@@ -663,9 +663,9 @@
    "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : servomoteur : demi-côté de la bride carrée"
   },
   "z_br": {
-   "expr": "b_p + e_pl3",
+   "expr": "b_p + e_pl3 + h_fr3",
    "unite": "mm",
-   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : bride du moteur J3 posée sur sa plaque (e_pl3), elle-même au ras de la poulie motrice (flasques compris)"
+   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : bride du moteur J3 sur son unité de frein (h_fr3), elle-même vissée sur la plaque (e_pl3), au ras de la poulie motrice (flasques compris)"
   },
   "e_br": {
    "valeur": 2,
@@ -1000,6 +1000,16 @@
    "valeur": 6,
    "unite": "mm",
    "deduite": "épaisseur de la plaque du moteur J3 (« J3 unit », FANUC B-84024EN/08 fig. 3 (b) ; fiche plaque_moteur_j3_sr3ia.json, cote e_pl, non publiée : 1,2 d de filet pour les vis M4 du moteur)"
+  },
+  "h_fr3": {
+   "valeur": 38,
+   "unite": "mm",
+   "deduite": "hauteur de l’unité de frein de l’axe J3 sous le moteur (FANUC B-84024EN/08, fig. 3.1 (a), position seule) : frein Kendrion Servo Line 04, L2 = 30 (fiche frein_j3_sr3ia.json), plus une entretoise de 8 mm pour le moyeu, qui dépasse de L1 − L2 = 6,6 mm ; sous la plaque, la poulie touche presque le fond du bras (mesuré sur la CAO)"
+  },
+  "z_capot": {
+   "valeur": 205,
+   "unite": "mm",
+   "deduite": "face intérieure du capot du bras 2 au droit du moteur J3, mesurée sur la CAO FANUC du SR-3iA (z 190 dans le repère du bras 2, 205 dans celui de la vis)"
   }
  },
  "coherence": [
@@ -1143,9 +1153,9 @@
    "comparaison": "inferieur"
   },
   {
-   "titre": "Le moteur J3, monté sur sa plaque, reste sous le haut de la tige",
+   "titre": "Le moteur J3, sur sa plaque et son unité de frein, reste sous le capot du bras 2",
    "a": "z_p3 + z_br + e_br + h_mot",
-   "b": "z_t1",
+   "b": "z_capot",
    "tol": 0,
    "comparaison": "inferieur"
   }
@@ -2621,7 +2631,7 @@
    "matiere_source": {
     "deduite": "servomoteur repris de l’atelier : corps anodisé noir, bride en aluminium"
    },
-   "role": "servomoteur de l’axe 3 (repris de l’atelier), sur sa plaque de {e_pl3} mm (« J3 unit »)",
+   "role": "servomoteur de l’axe 3 (repris de l’atelier), sur sa plaque de {e_pl3} mm et son unité de frein de {h_fr3} mm (« J3 unit »)",
    "animation": "fixe",
    "construction": [
     {
@@ -2672,7 +2682,7 @@
      "translation": [
       0,
       "2 * y_m",
-      "z_p4 - z_p3 - e_pl3"
+      "z_p4 - z_p3 - e_pl3 - h_fr3"
      ]
     }
    ]
@@ -2734,7 +2744,7 @@
      "translation": [
       0,
       "2 * y_m",
-      "z_p4 - z_p3 - e_pl3"
+      "z_p4 - z_p3 - e_pl3 - h_fr3"
      ]
     }
    ]
@@ -3371,7 +3381,7 @@
   "tolerance": 0.05,
   "boite": {
    "z_min": "z_t0",
-   "z_max": "z_t1",
+   "z_max": "max(z_t1, z_p3 + z_br + e_br + h_mot)",
    "x_max": "x_m + a_br"
   },
   "mesures": [

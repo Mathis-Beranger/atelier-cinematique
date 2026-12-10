@@ -17,6 +17,7 @@ Sans argument de fiche (--js) : réécrit seulement src/app/09_organes.js depuis
 
 --finesse-site 1 : le site prend aussi la finesse 1 (petit organe, que la finesse 2 alourdirait sans rien montrer de plus) ; le registre le
 garde (« finesse_site »: 1) et la copie de la finesse 2 est retirée de la chaîne (glb/interieurs/proceduraux_site/, glb_realiste/…).
+« atlas_site »: <px> (posé à la main dans le registre, gardé) : plafond de l'atlas cuit du site (cuisson.py) pour un petit organe.
 Les champs posés à la main dans le registre (js : appui, roll, L, eu, note ; retires_plus : pièces laissées à l'inspecteur) sont gardés d'une
 intégration à l'autre.
 
@@ -36,7 +37,7 @@ REGISTRE = os.path.join(ICI, 'organes_atelier.json')
 ORG_JS = os.path.join(RACINE, 'src', 'app', '09_organes.js')
 COMPOSANTS = {'autonome': os.path.join(RACINE, 'glb', 'interieurs', 'composants'), 'site': os.path.join(RACINE, 'glb', 'interieurs', 'composants_site')}
 PROCEDURAUX = {'autonome': os.path.join(RACINE, 'glb', 'interieurs', 'proceduraux'), 'site': os.path.join(RACINE, 'glb', 'interieurs', 'proceduraux_site')}
-FAMILLES = ('servo', 'hd', 'rv', 'vis', 'fha', 'piles', 'plaque')
+FAMILLES = ('servo', 'hd', 'rv', 'vis', 'fha', 'piles', 'plaque', 'frein')
 MANUELS = ('appui', 'roll', 'L', 'eu', 'note', 'poulies')
 QUALITES = ('autonome', 'site')
 # Course de sortie hors du robot dans la vue éclatée, en longueurs de l'organe (insp.js : servo 150 × 0,72, hd 44 × 1,15, rv 97 × 0,55)
@@ -181,7 +182,7 @@ def entree(fiche, cle, famille, niveau, glb, ancien):
          'niveau': niveau}
     if I.get('absentes'):
         e['absentes'] = list(I['absentes'])
-    for a in ('qualites', 'repli', 'finesse_site'):                       # site seul, finesse du site : gardés d'une intégration à l'autre
+    for a in ('qualites', 'repli', 'finesse_site', 'atlas_site'):         # site seul, finesse et atlas du site : gardés d'une intégration à l'autre
         if a in ancien:
             e[a] = ancien[a]
     if ancien.get('retires_plus'):                                        # posé à la main : pièces que l'atelier laisse à l'inspecteur

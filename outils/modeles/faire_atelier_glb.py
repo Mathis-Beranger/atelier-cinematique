@@ -677,7 +677,9 @@ def principal(qualite='autonome'):
     a_cuire += [(k, g, fo, PIVOTS.get(k), None) for k, g in organes]
     cuits = {}
     for nom, groupes, famille, places, sol in a_cuire:
-        cuits[nom], c = cuire(nom, groupes, famille, places=places, sol=sol)
+        # « atlas_site » (registre) : plafond de l'atlas d'un petit organe du site, que le texel du site (0,06 mm) mènerait à 4096 px
+        cap = REG.get(nom, {}).get('atlas_site') if qualite == 'site' else None
+        cuits[nom], c = cuire(nom, groupes, famille, places=places, sol=sol, res_max=cap)
         if c:
             cartes[nom] = c
     for k, _ in organes:

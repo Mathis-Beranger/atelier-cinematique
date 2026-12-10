@@ -23,7 +23,7 @@ const INSP_SEG = {
           { _: 'scara_bras2', acier: 'scara_capot_bras2', noir_mat: 'scara_capot_bras2' }, null, { _: 'scara_tige', noir_moteur: 'scara_bride_outil' }],
 };
 INSP_SEG.r3 = [INSP_SEG.scara[0], INSP_SEG.scara[1], INSP_SEG.scara[2], INSP_SEG.scara[4]];
-const INSP_ORG = { servo: 'servomoteur', hd: 'réducteur harmonique', rv: 'réducteur RV', vis: 'vis à billes cannelée', fha: 'actionneur creux', piles: 'boîtier à piles', plaque: 'plaque du moteur' };
+const INSP_ORG = { servo: 'servomoteur', hd: 'réducteur harmonique', rv: 'réducteur RV', vis: 'vis à billes cannelée', fha: 'actionneur creux', piles: 'boîtier à piles', plaque: 'plaque du moteur', frein: 'frein' };
 const INSP_SKIP = new Set(['vis|tige', 'vis|gorge_helicoidale', 'vis|cannelure']);       // la tige du SCARA est déjà celle du modèle du robot
 // Couche de la pelure : 0 carénage du robot, 1 carters des actionneurs, 2 mécanismes
 const INSP_L1 = new Set(['servo_carter', 'servo_bride', 'servo_flasque', 'servo_capot', 'servo_plaque', 'bornier', 'connecteur', 'rv_boitier', 'hd_couronne']);
@@ -54,6 +54,7 @@ const INSP_EXP = {
   fha: { u: 8 },                                                                      // actionneur creux : éclaté de sa fiche (ORG.ex)
   piles: { u: 10 },                                                                   // boîtier à piles : éclaté de sa fiche
   plaque: { u: 8 },                                                                   // plaque de moteur : éclaté de sa fiche
+  frein: { u: 8 },                                                                    // frein séparé : éclaté de sa fiche
   vis: { u: 22, ecrou_vis: [-1.7], billes_vis: [-1.7, 0.15], roulement_ecrou_vis_bague_ext: [-0.95], roulement_ecrou_vis_bague_int: [-1.05], roulement_ecrou_vis_billes: [-1],
     poulie_vis: [-0.35], poulie_cannelure: [0.35], roulement_ecrou_cannelure_bague_ext: [0.95], roulement_ecrou_cannelure_bague_int: [1.05], roulement_ecrou_cannelure_billes: [1],
     ecrou_cannelure: [1.7], moteur_corps: [0, 1.3], moteur_bride: [0, 1.3], poulie_moteur: [0, 1.3], poulie_moteur_flasques: [0, 1.3], courroie_crantee: [0, 0.6] },
@@ -649,7 +650,7 @@ function inspPhysCtx(org) {
   return x;
 }
 const INSP_FOC_PEEL = 0.8;                                                   // ensemble ouvert : son carter devient translucide
-const INSP_ORG_DE = { servo: 'le servomoteur', hd: 'le réducteur harmonique', rv: 'le réducteur RV', vis: 'la vis à billes cannelée', fha: 'l’actionneur creux', piles: 'le boîtier à piles', plaque: 'la plaque du moteur' };
+const INSP_ORG_DE = { servo: 'le servomoteur', hd: 'le réducteur harmonique', rv: 'le réducteur RV', vis: 'la vis à billes cannelée', fha: 'l’actionneur creux', piles: 'le boîtier à piles', plaque: 'la plaque du moteur', frein: 'le frein' };
 const INSP_TABS = [['r', 'Rôle'], ['c', 'Fonctionnement'], ['m', 'Matériaux'], ['n', 'Chiffres'], ['k', 'Cinématique'], ['e', 'Entretien']];
 const INSP_TYPE = { r2: 'Robot plan 2 axes', r3: 'Robot plan 3 axes', scara: 'SCARA 4 axes', r6: 'Robot 6 axes', delta: 'Robot parallèle' };
 function inspFiche() {
