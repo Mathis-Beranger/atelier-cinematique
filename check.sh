@@ -18,20 +18,24 @@ fi
 if command -v py >/dev/null 2>&1; then PY312=(py -3.12); else PY312=(python3); fi
 
 echec=0
+filtre=()
+[ $# -gt 0 ] && filtre=(-k "$1")
+
 etape() {
   local nom=$1; shift
   echo "== $nom"
-  local debut=$SECONDS
-  if "$@"; then
+  local debut=$SECONDS code=0
+  "$@" || code=$?
+  if [ $code -eq 0 ]; then
     echo "-- $nom : OK ($((SECONDS - debut)) s)"
+  elif [ $code -eq 5 ] && [ ${#filtre[@]} -gt 0 ]; then
+    # unittest rend 5 quand aucun test n'a tourné (Python 3.12) : avec un filtre, ce dossier n'a simplement aucun test de ce nom
+    echo "-- $nom : aucun test pour ce filtre"
   else
-    echo "-- $nom : ÉCHEC (code $?, $((SECONDS - debut)) s)"
+    echo "-- $nom : ÉCHEC (code $code, $((SECONDS - debut)) s)"
     echec=1
   fi
 }
-
-filtre=()
-[ $# -gt 0 ] && filtre=(-k "$1")
 
 # Tests Python : un dossier d'outils à la fois (chaque fichier de test ajoute son dossier au chemin d'import).
 for d in $(find outils -path outils/.venv -prune -o -name 'test_*.py' -print | xargs -n1 dirname | sort -u); do
