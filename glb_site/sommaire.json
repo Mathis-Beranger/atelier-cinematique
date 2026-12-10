@@ -26,7 +26,10 @@
     "r6/seg6",
     "r6/embase",
     "r6/couv_piles",
-    "r6/panneau_conn"
+    "r6/panneau_conn",
+    "r6/carter_j3",
+    "r6/couvercle_j3",
+    "r6/avant_bras"
    ]
   },
   {

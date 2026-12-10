@@ -1199,7 +1199,7 @@ function pieces6R(K, M, P) {
   const bj = grp(j3, 'lr_butee_j3', [[0, 1, 0], 40, 0]);
   bj.add(at(cyl('y', 4, 18, M.metal, { f: 0.5 }), 56, 62, -8), at(cyl('y', 6.3, 8, M.dark, { f: 1 }), 56, 71, -8));
   // Couvercle J3 (fig. 8.1 (b)) : 4 vis M4 × 10, 2,0 N·m, sur les quatre lamages de la CAO (plan arrière incliné de 10°)
-  const dj = [-0.98, 0, 0.17], vj3 = grp(j3, 'lr_vis_couvercle_j3', [dj, 80, 0]);
+  const dj = [-0.9848, 0, 0.1736], vj3 = grp(j3, 'lr_vis_couvercle_j3', [dj, 60, 0]);
   [[-54.8, 50, -43.5], [-54.8, -50, -43.5], [-33.3, 54, 78], [-33.3, -54, 78]].forEach(p => vis(vj3, p, dj));
   // Bouchon du réducteur J4 : dessus du carter J3, côté +y, près du jour de l'avant-bras (fig. 7.3.2). Place DÉDUITE (± 15 mm)
   bouchon(j3, 'lr_bouchon_graisse', [80, 30, 51], [0.13, 0, 0.99]);
@@ -1245,9 +1245,15 @@ function build6R(M, K) {
   if (K.live) courroieJ3(K, M, j2, A2);
   K.joint(2, j2, { pos: [0, -100, A2], axis: [0, 1, 0], d0: [1, 0, 0], r: 125, lab: [-60, -130, A2 + 60] });
   const j3 = at(new THREE.Group(), 0, 0, A2); j3.userData.seg = 3; j2.add(j3); P(3, j3);
+  // Carter de l'axe 3 (étape 7, site) : coque de 3,2 mm et couvercle arrière, démontable après ses quatre vis, le long de la normale du plan de joint (inclinée de 10° ;
+  // outils/modeles/faire_atelier_glb.py, carter_j3_lrmate). Le segment ne garde que le joint torique du couvercle. Fichier autonome : la CAO pleine, dans le segment.
+  pieceLR(K, M, 'carter_j3', j3); pieceLR(K, M, 'couvercle_j3', j3, [[-0.9848, 0, 0.1736], 110, 1]);
   axe(K, M, 3, j3, { pos: [-14, 0, 35], dir: [-1, 0, 0], rg: 26, lg: 12, rm: 22, lm: 40, sgn: -1, rad: 70, red: 'hd11', mot: 'servo40f', ym: -70, roll: 180 });   // CSF-11 devant la bride
   K.joint(3, j3, { pos: [a, 0, 0], axis: [1, 0, 0], d0: [0, 0, 1], r: 92, lab: [a, 0, 110] });
   const j4 = at(new THREE.Group(), a, 0, 0); j4.userData.seg = 4; j3.add(j4); P(4, j4);
+  // Avant-bras (étape 7, site) : coque de fonderie de 3,2 mm, percée là où le faisceau, la courroie, le réducteur de l'axe 5 et les câbles des moteurs la traversent
+  // (outils/modeles/faire_atelier_glb.py, avant_bras_lrmate). Le segment ne garde que le bouchon d'acier. Fichier autonome : la CAO pleine, dans le segment.
+  pieceLR(K, M, 'avant_bras', j4);
   ringAt(K, M, 3, j4, 'x', 52, [-44, 0, 0]);
   axe(K, M, 4, j4, { pos: [82, -22, 0], dir: [-1, 0, 0], rg: 22, lg: 10, rm: 18, lm: 40, rad: 70, bs: 36, mot: 'servo40f', ym: 0, train: true, roll: -90 });   // renvoi : poignet6R
   if (K.live) organ(K, M, 'hd8', ecorcheSeul(K, 4, j4), { pos: [b, -44 + ORG.hd8.z[1], 0], dir: [0, -1, 0], i: 4, k: -8 });     // CSF-8 sur l'axe 5, côté −y

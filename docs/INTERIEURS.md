@@ -569,8 +569,13 @@ ce qui sort d'un carter est « posé » (`userData.coupe = 'pose'`), donc coupé
 - **Écorché en coupe** : dans l'écorché de l'atelier (pas dans l'inspecteur), le joint, le couvercle intérieur du boîtier de piles et ses vis sont omis : fermés, ils cachaient les piles derrière le plan de coupe. Les têtes de vis posées ont leur six pans en `M.dark` (matière du robot, donc coupée avec le carter) ; avec la matière `hole` de `pxVis` les six pans
   restaient en l'air.
 - **Pas fait** :
-  - la tourelle, le bras 1, le carter J3 et l'avant-bras (la CAO les dessine pleins) ; le socle et le panneau creux sont faits, voir la section suivante ;
-  - la contre-butée du J3, le joint torique du couvercle J3, les vis M8 de la semelle ;
+  - la tourelle et le bras 1 (la CAO les dessine pleins) ; le socle et le panneau creux, puis le carter J3 et l'avant-bras, sont faits : voir les deux sections suivantes ;
+  - la contre-butée du J3 (le joint torique du couvercle J3 est fait, déduit) ;
+  - les **vis de fixation de l'embase** (la section « SR-3iA et 3R : vis de la semelle » ne les traite pas : `visSemelle` n'est appelée que par `buildScara` et `pieces3R`) : [FANUC-LR] (B-83494EN/06) § 1.2 et fig. 1.2 (a) donnent
+    **quatre trous Ø 11 débouchants sur un carré de 165 mm** (±82,5 mm de l'axe J1, pied de 190 × 190 mm, planéité du support ≤ 0,5 mm), mais **ni la taille de la vis, ni sa longueur, ni son couple** : l'annexe B
+    impose seulement une vis à six pans creux d'acier de 1 200 N/mm² ou plus (classe 12.9) et, « si le couple n'est pas précisé », le tableau des couples recommandés (M10 : 66 N·m au plus, 46 N·m au moins). M10 est
+    la vis que le trou Ø 11 laisse supposer (série moyenne de l'ISO 273), mais ce n'est pas écrit dans le manuel : à ne modéliser (`visSemelle`, tableau des tailles à étendre à d = 10) que si Mathis accepte une taille déduite ;
+    la CAO n'a pas de vis sur le pied du LR Mate (les pièces d'acier de son segment 0 sont celles du panneau de connecteurs) ;
   - la course de J3 de l'atelier (−230° à +80°, soit 310°) est plus large que celle du robot (−70° / +205°, soit 275°, fig. 3.3) : la butée du J3 n'est pas atteinte aux mêmes angles ;
   - `panneau_r6` n'est plus posé (la fiche reste dans `extras.js`) ; `butee` sert encore aux autres robots.
 
@@ -606,6 +611,55 @@ places mesurées sur la figure (y ±56,5) tombent sur le bord de la plaque de la
 Dans l'inspecteur, `INSP_GRP.r6` donne leur fiche aux trois groupes (`r6_embase`, `lr_couvercle_piles`, `lr_panneau_connecteurs`, `lr_connecteur_embase`, `lr_vis_connecteur`). Le corps
 du connecteur et les écrous des raccords de `faisceau6R` (qui représentent le dos du panneau) suivent le panneau dans la vue éclatée. Écorché en coupe : les trois groupes sont
 étiquetés `'fonte'` (`09_coupe.js`) comme les coques du SR-3iA ; le couvercle des piles, plein, est coupé avec sa section d'aluminium.
+
+### LR Mate 200iD : carter de l'axe 3 et avant-bras en coques de fonderie (étape 7, suite, 2026-12-10)
+
+Même principe que l'embase : coques du **site seul** (`carter_j3_lrmate`, `avant_bras_lrmate`, `faire_atelier_glb.py` ; groupes dans `GROUPES_SITE['r6']`), le fichier autonome garde
+les CAO pleines. Source : [FANUC-LR] (B-83494EN/06) fig. 8.1 (b) (carter J3 et son couvercle : quatre vis M4 × 10, 2,0 N·m, joint torique A290-7142-X409) ; les formes sont celles des
+CAO. Les deux coques se construisent autrement que l'embase, parce que ces CAO sont fines et accidentées (petits congés, marches de 1 à 2 mm, feuillets) : la peau intérieure obtenue en
+décalant la peau extérieure de la paroi sortait du volume (« pointes grises » à travers la peinture), et son contour dans un plan de coupe se croisait lui-même (un chant refermé par
+`fermer` laissait des arêtes libres).
+
+- **Coupe du plein d'abord, coque ensuite.** Le volume plein est coupé au plan de joint (`couper`), chaque moitié est refermée par un plat (`fermer`), puis creusée par `coque` avec ce plat
+  pour fond : le chant de la paroi reste dans le plan et rejoint exactement les deux peaux (aucune arête libre, aucun couvercle à trianguler sur deux contours).
+- **`coque(..., cone=0.4, dedans=(P, F))`** (`carters.py`) : `cone` borne le déplacement des moindres carrés d'un sommet à 1,8 paroi et à moins de 66° de la normale moyenne (aire) ;
+  `dedans` ramène dans le volume plein (`m.contains`) les sommets de la peau intérieure qui en sortent (déplacement multiplié par 0,7, 0,5, 0,3, 0,15) et les empêche de passer de l'autre côté d'un fond plat.
+  `fermer` coud maintenant les sommets alignés qu'earcut écarte (`_recoudre`).
+- **Ouvertures** : là où une pièce traverse la paroi, et seulement là. Chacune est l'enveloppe convexe de la pièce coupée par le plan médian de la paroi (maillages du modèle en posture
+  zéro : faisceau, tuyaux, câbles, courroie, organes), plus 1,5 mm de jeu (déduit). Les réducteurs CSF-14 et CSF-11 et le moteur de l'axe 4 sont entièrement dans le carter J3 : pas de
+  trou de palier. Constantes `LR_J3_*` et `LR_AB_*`.
+
+**Carter de l'axe 3** : plan des quatre lamages **mesuré** sur la CAO (36 faces, normale (−cos 10°, 0, sin 10°), 46,319 mm de l'origine du segment ; les plots sont à ± 0,25 mm de ce plan).
+Plan de joint parallèle à 4,65 mm en dessous, **déduit** : les vis M4 × 10 passent dans la bride du couvercle (≈ 5 mm) puis prennent dans le carter ; la valeur exacte (41,67) est celle qui
+ne coupe aucun sommet des deux peaux à moins de 30 µm. Plus haut (46,67), le plan passait par les lamages : la section avait quatre échancrures et la peau intérieure s'y repliait.
+
+| Groupe | Contenu |
+|---|---|
+| `carter_j3` | corps en coque (peau extérieure `jaune_fanuc`, intérieur `fonte_brute`), chant plan dans le plan de joint ; trois ouvertures |
+| `couvercle_j3` | dôme arrière avec ses quatre lamages, en coque ; part le long de la normale du plan (110 mm), après ses quatre vis (60 mm) |
+| `seg3` | le joint torique, déduit : section φ 2,4, au milieu de la paroi, dans le plan de joint ; il reste sur le carter |
+
+Ouvertures du carter J3 (plan médian de la paroi) : flanc +y (y = 65,4), fente en biais de 40 × 13 mm où le faisceau (gaine, câbles, tuyaux d'air) traverse en diagonale ; face avant
+(x = 86,9), passage de 24 × 26 mm du faisceau ; fond (z = −50), fente de 26 × 12 mm (largeur de la courroie de l'axe 3, 9 mm, et de ses poulies, plus le jeu). Les deux câbles du moteur de
+l'axe 4 (`servo40f`, pièces `cable_codeur` et `cable_puissance`) montent jusqu'à z 86, au-dessus du toit du carter (z 78 à 85) : c'est le tracé de l'organe, il traverse le toit sans passage réel. **Non traité** (le
+tracé est celui de l'organe, commun aux robots ; à raccourcir dans `interieurs_proceduraux.py`).
+
+**Avant-bras** : le groupe `avant_bras` remplace `jaune_fanuc` du segment 4 (qui garde le bouchon d'acier). La CAO a un défaut local au bout arrière (feuillets de moins de 1 mm entre x −47 et −42,
+y −3, z −49 : 132 arêtes libres, 5 arêtes multiples) que la soudure ne referme pas, même à 0,1 mm : l'avant-bras est coupé à x = −41,95 et refermé par un plat (2,5 mm de moins à
+l'arrière, sur un liseré de 1,5 mm qui allait jusqu'à −48,5). Quatre ouvertures : face arrière (faisceau et tuyau d'air, enveloppe de 22 × 25 mm), fond de la chape du poignet (courroie de l'axe 6 et ses
+deux poulies, 41 × 24 mm), joue −y de la chape (réducteur CSF-8 de l'axe 5 : cercle de r 16,5 centré à x 165), dessus (fente de 62 × 12 mm : les câbles des moteurs des axes 5 et 6 sortent par le
+toit ; arrêtée à x = 39,5 pour épargner le bossage du bouchon).
+
+Valeurs **déduites** : la paroi (3,2 mm) ; le jeu de 1,5 mm autour de chaque passage ; le plan de joint du couvercle ; le joint torique (section φ 2,4) ; la matière (fonte d'aluminium, brute dedans) ;
+la coupe de l'avant-bras à −41,95. Dans l'inspecteur : `lr_carter_j3`, `lr_couvercle_j3`, `lr_joint_couvercle_j3` (`INSP_SEG.r6[3]`, matière `caoutchouc`) et `r6_avant_bras` (`INSP_GRP.r6`).
+
+- **Pas fait** :
+  - le bras 1 (segment 2) et la tourelle (segment 1) du LR Mate restent pleins. Relevé pour qui les reprend : la CAO du bras 1 est étanche (0 arête libre, 5,87 dm³) mais en fourche (corps bas
+    de y −87 à 77 et z −62 à 190, plaque de y ±113 de z 60 à 190, deux joues de y ±64 à ±113 qui montent à z 351 de part et d'autre du carter J3) ; ses passages à ouvrir sont au moins le dessous (câbles et
+    tuyaux, moteur de l'axe 3 `servo60f`, z −64, x ±30, y −87 à −6) et le dessus du corps bas (courroie et faisceau, z ≈ 185, y −52 à −44) ; la CAO de la tourelle n'est pas étanche (487 arêtes libres
+    éparses) : la couper et la refermer par un plat, comme l'avant-bras. Même méthode que ci-dessus (couper le plein, `coque(..., cone=0.4, dedans=...)`, enveloppes convexes des pièces au plan médian de la paroi) ;
+    taille attendue : de l'ordre de +0,6 Mo par coque sur `robots/r6.glb` (le niveau de départ est à 44,42 Mo pour 50 Mo permis) ;
+  - les câbles des organes qui sortent des coques (voir ci-dessus) : ceux des moteurs de l'axe 4 montent à z 86 au-dessus du toit du carter J3 (z 78 à 85), ceux des axes 5 et 6 dépassent le toit de l'avant-bras de 9 mm.
 
 ### Plan 2R : connecteurs, câbles, butées, visserie, repères (étape 7, 2026-12-10)
 

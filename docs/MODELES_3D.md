@@ -501,8 +501,8 @@ py -3.12 outils/verifier.py                                                     
 - `cuisson.py` : famille `organe_site` (texel 0,06 mm, atlas jusqu'à 4096 px, au lieu de 0,12 mm et 2048 px). Registre :
   `"atlas_site": <px>` plafonne l'atlas d'un petit organe (frein de l'axe J3 du SR-3iA : 2048 px, 0,55 Mo de normales au lieu de 1,1).
 - `faire_organes_blender.py` + `blender/reducteur_harmonique.py` : finesse (`--finesse`, `--site`), voir `docs/INTERIEURS.md`.
-- Budget du site, gardé par `test_atelier_glb.py` (`SiteGlb`) : aucun fichier au-delà de 25 Mo, modèles en tout sous 100 Mo, niveau
-  « atelier » et décor sous 45 Mo (relevés au fil des organes réels : l'historique est dans le test) ; le test vérifie aussi que chaque groupe du fichier autonome est dans un seul fichier du site, au
+- Budget du site, gardé par `test_atelier_glb.py` (`SiteGlb`) : aucun fichier au-delà de 25 Mo, modèles en tout sous 110 Mo, niveau
+  « atelier » et décor sous 50 Mo (relevés au fil des organes réels : l'historique est dans le test) ; le test vérifie aussi que chaque groupe du fichier autonome est dans un seul fichier du site, au
   bon niveau, et que le réducteur harmonique y est plus fin. `construire.py --site` refuse un fichier de plus de 50 Mo.
 - Poids (2026-12-09) : `glb_site/` 33,0 Mo en 24 fichiers (le plus gros : `organes/hd.glb`, 4,8 Mo), dont 22,3 Mo au niveau
   « atelier » et 10,6 Mo au niveau « interieur » ; `dist/` 46,5 Mo (`index.html` 2,95 Mo, décor 10,6 Mo). Le site lit 36 Mo avant la
@@ -589,3 +589,12 @@ py -3.12 outils/verifier.py                                                     
   reprise en prisme (`extruder_axe`) ; `fermer` accepte plusieurs contours disjoints. Voir `docs/INTERIEURS.md` (§ 6) pour les cotes, les sources et ce qui est déduit.
   Coût : GLB autonome inchangé (24 111 512 octets) ; modèles du site 96,53 → 96,83 Mo (`robots/r6.glb` 2,48 → 2,78 Mo ; plus gros fichier : `organes/vis2020.glb`, 9,84 Mo) ;
   niveau « atelier » + décor 43,04 → 43,35 Mo (plafond de départ : 45 Mo). Triangles : embase 8 916, couvercle 76, panneau 4 740, semelle 6 646.
+- `carter_j3_lrmate` et `avant_bras_lrmate` (site seul, étape 7, 2026-12-10) creusent de même le carter de l'axe 3 (groupes `carter_j3`, `couvercle_j3` ; `seg3` ne garde que le joint torique)
+  et l'avant-bras (groupe `avant_bras` ; `seg4` ne garde que le bouchon d'acier) du LR Mate. Autre construction que l'embase : on coupe le **volume plein** au plan de joint (carter J3 : plan
+  incliné de 10°, mesuré sur les quatre lamages de la CAO), on referme chaque moitié par un plat, puis `coque` la creuse avec ce plat pour fond ; `coque(..., cone=, dedans=)` borne le
+  déplacement de la peau intérieure et la garde dans le volume (les CAO fines la faisaient sortir en pointes), `fermer` recoud les sommets alignés qu'earcut écarte (`_recoudre`). Les
+  ouvertures sont les enveloppes convexes des pièces qui traversent la paroi (maillages en posture zéro) plus 1,5 mm de jeu. Voir `docs/INTERIEURS.md` pour les cotes et ce qui est déduit.
+  Coût : GLB autonome inchangé (24 111 512 octets) ; modèles du site 96,83 → 97,90 Mo (`robots/r6.glb` 2,78 → 3,86 Mo ; plus gros fichier : `organes/vis2020.glb`, 9,84 Mo) ;
+  niveau « atelier » + décor 43,35 → 44,42 Mo (plafond de départ : 50 Mo). Triangles : carter J3 10 848, couvercle 10 440, joint torique 920, avant-bras 43 980 (CAO d'origine : 9 524
+  et 22 718). La CAO de l'avant-bras est coupée à x = −41,95 (défaut local de la CAO au bout arrière) ; celle de la tourelle n'est pas étanche (487 arêtes libres) et celle du bras 1 est
+  en U avec le moteur de l'axe 2 qui en sort : elles restent pleines.

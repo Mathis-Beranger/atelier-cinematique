@@ -80,7 +80,7 @@ QUALITES = {
 QUALITE = QUALITES['autonome']
 ROBOTS = ('r6', 'scara', 'r3')
 # Origines des groupes de l'atelier à q = 0 (build6R, buildScara, build3R de src/app/09_scene.js) ; segment absent : origine (0, 0, 0)
-PLACES = {'r6': {'seg2': (0, 0, 330), 'seg3': (0, 0, 630), 'seg4': (135, 0, 630), 'seg5': (300, 0, 630), 'seg6': (300, 0, 630)},
+PLACES = {'r6': {'seg2': (0, 0, 330), 'seg3': (0, 0, 630), 'carter_j3': (0, 0, 630), 'couvercle_j3': (0, 0, 630), 'seg4': (135, 0, 630), 'avant_bras': (135, 0, 630), 'seg5': (300, 0, 630), 'seg6': (300, 0, 630)},
           'scara': {'seg1': (0, 0, 392), 'seg2': (250, 0, 422), 'capot2': (250, 0, 422), 'capot2_dessus': (250, 0, 422), 'seg4': (450, 0, 300),
                     'bras1': (0, 0, 392), 'capot_j1': (0, 0, 392), 'couvercle_j2': (0, 0, 392)},
           'r3': {'seg2': (170, 0, 0), 'seg3': (300, 0, 0)}}
@@ -227,7 +227,7 @@ TIGE_COLLIER = [(10.0, 95.0), (18.5, 95.0), (19.0, 95.5), (19.0, 104.5), (18.5, 
 TIGE_VIS = [(-14.9, -11.0, 100.0), (-14.9, -11.0, 469.0 + TIGE_ALLONGE)]       # vis de serrage des deux colliers, tête vers −y
 # Groupes des robots que seul le site a (test_atelier_glb.py)
 GROUPES_SITE = {'scara': ('capot2', 'capot2_dessus', 'socle', 'coffret', 'plaque_ar', 'bras1', 'capot_j1', 'couvercle_j2'),
-                'r6': ('embase', 'couv_piles', 'panneau_conn')}
+                'r6': ('embase', 'couv_piles', 'panneau_conn', 'carter_j3', 'couvercle_j3', 'avant_bras')}
 
 
 def sr3ia_scara():
@@ -623,6 +623,151 @@ def embase_lrmate(g):
     g['seg0'] = [(sem[0], sem[1], sem[2].ravel(), jaune[3])]
     g['embase'], g['couv_piles'], g['panneau_conn'] = fut, couv, panneau
     return f'embase {nt(fut)} tri, couvercle {nt(couv)}, panneau {nt(panneau)}, semelle {nt(g["seg0"])}'
+
+
+# Carter de l'axe 3 du LR Mate (étape 7, site seul). La CAO est un volume plein ; la fonderie le coule creux (paroi déduite de 3,2 mm). Le carter se ferme à l'arrière
+# par un couvercle ([FANUC-LR] fig. 8.1 (b), « J3 casing cover » : 4 vis M4 × 10, 2,0 N·m, joint torique A290-7142-X409) : c'est le dôme arrière. Les quatre lamages de la CAO
+# (faces de 4 × 11 mm tournées vers l'arrière, aux coins du dôme) sont les fonds où portent les têtes des vis : MESURÉS, leur plan a pour normale (−cos 10°, 0, sin 10°),
+# ajustée sur les 36 faces des plots, et passe à 46,319 mm de l'origine du segment (les plots sont à ± 0,25 mm de ce plan : la CAO n'est pas plus précise). Le plan de joint est
+# parallèle, 4,65 mm plus bas (déduit : vis M4 × 10, sous tête de 10 mm : la bride du couvercle en porte environ la moitié, l'autre moitié prend dans le carter ; la valeur
+# exacte est choisie à plus de 30 µm de tout sommet des deux peaux, pour que la coupe ne produise aucune face aplatie). Groupes :
+#   - carter_j3    : le corps en coque, peau extérieure de la CAO, intérieur en fonte brute, chant plan sur le plan de joint ;
+#   - couvercle_j3 : le dôme arrière avec ses quatre lamages, en coque ; il part dans la direction de la normale du plan, après ses quatre vis ;
+#   - seg3         : le joint torique du couvercle, déduit (φ 2,4 comme celui du capot de l'axe 1 du SR-3iA, au milieu de la paroi, dans le plan de joint).
+# Ouvertures : là où une pièce traverse la paroi, et seulement là (règle de l'étape 7). Chacune est l'enveloppe convexe de la pièce prise à mi-épaisseur de la paroi, plus 1,5 mm de jeu
+# (déduit) : le faisceau (gaine, câbles, tuyaux de `faisceau6R`) entre par le flanc +y et sort par la face avant ; la courroie de l'axe 3 (poulies de 9,55 de rayon, courroie
+# de 9 mm de large dans le plan y = −48, `courroieJ3`) traverse le fond. Les organes (réducteurs CSF-14 et CSF-11, moteur de l'axe 4) sont entièrement dans le carter : aucune
+# ouverture pour eux.
+LR_J3_PLOTS = 46.319                                 # d = −n·p des quatre plots, n = (−cos 10°, 0, sin 10°) : MESURÉ
+LR_J3_COUPE = 41.67                                  # plan de joint : 4,65 sous les plots, à plus de 30 µm de tout sommet des deux peaux (une CAO en a partout)
+LR_J3_ANGLE = 10.0
+LR_J3_JEU = 1.5                                      # jeu autour de la pièce qui traverse la paroi (déduit)
+# Enveloppes convexes (simplifiées à 0,4) de la coupe du faisceau (gaine, câbles, tuyaux d'air de `faisceau6R`, posture zéro) par le plan médian de chaque paroi : mesurées sur
+# les maillages du tracé. Flanc +y (y = 65,4), points (z, x) : le faisceau y passe en biais, d'où une fente ; face avant (x = 86,9), points (y, z).
+LR_J3_PASSAGE_Y = [(-33.7, -18.7), (-38.6, -17.0), (-36.6, -12.3), (-29.4, -7.5), (-16.3, -2.9), (-0.3, 0.8), (0.7, 0.5), (0.5, -0.7), (-10.4, -9.4), (-25.3, -16.6)]
+LR_J3_PASSAGE_AV = [(0.0, -10.7), (-5.0, -9.4), (-9.0, -5.9), (-10.6, -1.3), (-10.4, 2.8), (-9.0, 5.9), (-7.2, 7.9), (1.5, 14.8), (6.8, 14.9), (11.4, 9.4), (10.4, -2.8), (9.0, -5.9),
+                   (7.2, -7.9), (4.3, -9.6)]
+LR_J3_AV_X = 86.9                                    # plan médian de la paroi avant
+LR_J3_COURROIE = (-12.05, -54.0, 12.05, -42.0)       # fond, repère (x, y) : poulies de 9,55 + courroie de 1 + 1,5 de jeu ; 9 de large + 2 × 1,5
+LR_J3_JOINT = 1.2                                    # rayon de la section du joint torique (φ 2,4, déduit)
+CAOUTCHOUC = {'name': 'caoutchouc', 'pbrMetallicRoughness': {'baseColorFactor': [0.02, 0.02, 0.022, 1], 'metallicFactor': 0.0, 'roughnessFactor': 0.72}, 'sans_atlas': True}
+
+
+def _tourner_y(P, N, deg):
+    """Rotation autour de y de l'angle deg (x' = x cos − z sin, z' = x sin + z cos) des positions et des normales. Rend (P', N')."""
+    c, s = np.cos(np.radians(deg)), np.sin(np.radians(deg))
+    R = np.array([[c, 0.0, -s], [0.0, 1.0, 0.0], [s, 0.0, c]])
+    return np.asarray(P, float) @ R.T, np.asarray(N, float) @ R.T
+
+
+def _tube_boucle(pts, rayon, n=10):
+    """Tube de section circulaire le long d'une boucle fermée de points 3D (anneaux de n sommets, repère de Frenet approché). Rend (P, N, F) fermé."""
+    pts = np.asarray(pts, float); m = len(pts)
+    T = np.roll(pts, -1, 0) - np.roll(pts, 1, 0); T /= np.linalg.norm(T, axis=1)[:, None]
+    ref = np.array([0.0, 0.0, 1.0]) if abs(T[:, 2]).max() < 0.9 else np.array([0.0, 1.0, 0.0])
+    U = np.cross(T, ref); U /= np.linalg.norm(U, axis=1)[:, None]
+    V = np.cross(T, U)
+    a = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    N_ = np.cos(a)[None, :, None] * U[:, None, :] + np.sin(a)[None, :, None] * V[:, None, :]
+    P = pts[:, None, :] + rayon * N_
+    i, j = np.meshgrid(np.arange(m), np.arange(n), indexing='ij')
+    a0 = i * n + j; a1 = ((i + 1) % m) * n + j; b0 = i * n + (j + 1) % n; b1 = ((i + 1) % m) * n + (j + 1) % n
+    F = np.r_[np.c_[a0.ravel(), a1.ravel(), b1.ravel()], np.c_[a0.ravel(), b1.ravel(), b0.ravel()]]
+    return P.reshape(-1, 3), N_.reshape(-1, 3), F
+
+
+def carter_j3_lrmate(g):
+    """Remplace le carter plein de l'axe 3 du LR Mate (segment 3 des groupes g, modifiés en place) par une coque, son couvercle arrière et son joint torique : voir le commentaire
+    ci-dessus. On coupe le volume plein au plan de joint (repère tourné de 10° autour de y : le plan devient x' = −d), on ferme chaque moitié par un plat, puis on creuse
+    chacune (coque, fond = le plat) : le chant de la paroi reste dans le plan de joint et rejoint exactement les deux peaux. Rend un résumé."""
+    import trimesh
+    from shapely.geometry import LineString, Polygon, box
+    from shapely.ops import polygonize, unary_union
+    jaune = [p for p in g['seg3'] if p[3].get('name') == 'jaune_fanuc'][0]
+    nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
+    c10, s10 = np.cos(np.radians(LR_J3_ANGLE)), np.sin(np.radians(LR_J3_ANGLE))
+    d = LR_J3_COUPE
+    P, N = _tourner_y(jaune[0], jaune[1], LR_J3_ANGLE)
+    F = np.asarray(jaune[2], np.int64).reshape(-1, 3)
+    # ----- ouvertures, dans le repère tourné (x' = c x − s z, z' = s x + c z) : le trou garde l'axe du repère tourné, à 10° près de celui de la paroi (écart de 0,6 mm sur 3,2)
+    x0, y0, x1, y1 = LR_J3_COURROIE
+    f_y = Polygon([(s10 * x + c10 * z, c10 * x - s10 * z) for z, x in LR_J3_PASSAGE_Y]).buffer(LR_J3_JEU, quad_segs=8)           # flanc +y, forme en (z', x')
+    f_av = Polygon([(y, s10 * LR_J3_AV_X + c10 * z) for y, z in LR_J3_PASSAGE_AV]).buffer(LR_J3_JEU, quad_segs=8)                # face avant, forme en (y, z')
+    xs = -s10 * (-50.0)                                                                              # le fond est à z = −50 : x' de son point x = 0
+    f_c = box(xs + c10 * x0 + 4.0, y0 + 4.0, xs + c10 * x1 - 4.0, y1 - 4.0).buffer(4.0, quad_segs=8)       # fond, forme en (x', y)
+    # ----- coupe du volume plein en deux moitiés fermées
+    Pc, Nc, Fc = couper(P, N, F, -d, axe=0)
+    corps = fermer(*garder(Pc, Nc, Fc, lambda c: c[:, 0] > -d), 0, -d, -1)
+    couv = fermer(*garder(Pc, Nc, Fc, lambda c: c[:, 0] < -d), 0, -d, +1)
+    # ----- le corps est percé puis creusé, le couvercle creusé ; chaque chant reste dans le plan de joint
+    Pb, Nb, Fb = corps
+    for forme, axe, sens in ((f_y, 1, +1), (f_av, 0, +1), (f_c, 2, -1)):
+        Pb, Nb, Fb = percer_forme(Pb, Nb, Fb, forme, axe=axe, sens=sens)
+    cp = coque(Pb, Nb, Fb, LR_EP, fond=(0, -1, -d), trous=[(1, f_y), (0, f_av), (2, f_c)], cone=0.4, dedans=(corps[0], corps[2]))
+    cv = coque(*couv, LR_EP, fond=(0, +1, -d), cone=0.4, dedans=(couv[0], couv[2]))
+    morceaux = {}
+    for nom, (e, i) in (('corps', cp), ('couvercle', cv)):
+        Pe, Ne = _tourner_y(e[0], e[1], -LR_J3_ANGLE)
+        Pi, Ni = _tourner_y(i[0], i[1], -LR_J3_ANGLE)
+        ee = _sous_maillage(Pe, Ne, np.asarray(e[2], np.int64).reshape(-1, 3), np.ones(len(e[2]), bool))
+        morceaux[nom] = [(ee[0], ee[1], ee[2].ravel(), jaune[3]), (Pi, Ni, np.asarray(i[2], np.int64).ravel(), FONTE)]
+    # ----- joint torique : au milieu de la paroi, suivant le contour du plan de joint
+    seg = trimesh.intersections.mesh_plane(trimesh.Trimesh(P, F, process=False), np.array([1.0, 0, 0]), np.array([-d, 0, 0]))
+    poly = max(polygonize(unary_union([LineString(np.round(s_[:, 1:], 4)) for s_ in seg])), key=lambda q: q.area)       # section du volume plein, repère (y, z')
+    anneau = poly.buffer(-LR_EP / 2, join_style=1).simplify(0.25)
+    c = np.asarray(anneau.exterior.coords)[:-1]
+    pts = np.c_[np.full(len(c), -d), c[:, 0], c[:, 1]]
+    Pj, Nj, Fj = _tube_boucle(pts, LR_J3_JOINT)
+    Pj, Nj = _tourner_y(Pj, Nj, -LR_J3_ANGLE)
+    if np.einsum('ij,ij->i', Pj[Fj[:, 0]], np.cross(Pj[Fj[:, 1]], Pj[Fj[:, 2]])).sum() < 0:         # normales vers l'extérieur
+        Fj = Fj[:, ::-1]
+    g['carter_j3'], g['couvercle_j3'] = morceaux['corps'], morceaux['couvercle']
+    g['seg3'] = [(Pj, Nj, Fj.ravel(), CAOUTCHOUC)]
+    return f'carter {nt(g["carter_j3"])} tri, couvercle {nt(g["couvercle_j3"])}, joint {nt(g["seg3"])}'
+
+
+# Avant-bras du LR Mate (étape 7, site seul) : la CAO pleine devient une coque de fonderie de 3,2 mm (déduite), intérieur en fonte brute. Groupe `avant_bras` ; le segment ne garde
+# que le bouchon d'acier (prise de l'axe 5) et sert d'ancre à la liste des groupes. La CAO a un défaut local au bout arrière (des feuillets de moins de 1 mm autour de x −47 à −42,
+# y −3, z −49, dont les arêtes ne se referment pas) : l'avant-bras est coupé à x = −41,95 et refermé par un plat, ce qui le raccourcit de 2,5 mm à l'arrière (la face arrière
+# de la CAO est à −44,5, avec un liseré de 1,5 mm jusqu'à −48,5). Ouvertures : là où une pièce traverse la paroi, et seulement là (règle de l'étape 7) ; chacune est l'enveloppe
+# convexe de la pièce prise à mi-épaisseur de la paroi, plus 1,5 mm de jeu (déduit), mesurée sur les maillages du modèle en posture zéro :
+#   - face arrière (x = −40,35) : le faisceau et le tuyau d'air, qui passent dans l'axe de l'avant-bras ;
+#   - fond de la chape du poignet (x = 109,4) : la courroie de l'axe 6 et ses deux poulies ;
+#   - joue −y de la chape (y = −30,8) : le réducteur CSF-8 de l'axe 5, de rayon 15 centré à x = 165 ;
+#   - dessus (z = 48,4) : les câbles des moteurs des axes 5 et 6, qui sortent par une fente (arrêtée à x = 39,5 : le bossage du bouchon commence à 39,8).
+# Les moteurs des axes 5 et 6 sont entièrement dans la coque (z de −20 à 51 pour l'un : sa tête de câble seule dépasse le dessus, dans la fente).
+LR_AB_COUPE = -41.95
+LR_AB_ARRIERE = [(0.0, -10.9), (-5.0, -9.6), (-9.0, -6.1), (-10.5, -2.6), (-10.5, 2.6), (-9.0, 6.1), (-4.0, 10.6), (1.2, 14.0), (5.5, 14.0), (9.6, 9.4), (10.8, 1.2), (10.5, -2.6), (9.0, -6.1),
+                 (7.2, -8.1), (5.0, -9.6)]                                                      # (y, z)
+LR_AB_CHAPE = [(-0.1, -10.9), (-3.9, -10.2), (-6.9, -8.4), (-9.3, -5.8), (-10.7, -2.1), (-10.8, 1.7), (-9.7, 5.1), (-7.5, 7.9), (-4.6, 9.9), (0.4, 11.2), (23.2, 7.6), (26.3, 6.4), (28.8, 3.6),
+               (29.7, 0.8), (29.4, -2.2), (28.0, -4.8), (25.7, -6.7), (23.3, -7.6)]             # (y, z)
+LR_AB_JOUE = ((0.0, 165.0), 15.0)                                                               # ((z, x), rayon)
+LR_AB_TOIT = [(18.6, 16.2), (-21.0, 17.6), (-22.2, 18.9), (-22.1, 20.8), (-20.6, 24.1), (-18.2, 25.2), (38.2, 25.2), (40.1, 24.6), (41.3, 22.9), (41.0, 20.4), (39.1, 18.9)]     # (x, y)
+LR_AB_TOIT_XMAX = 39.5
+
+
+def avant_bras_lrmate(g):
+    """Remplace l'avant-bras plein du LR Mate (segment 4 des groupes g, modifiés en place) par une coque percée des quatre passages ci-dessus. Rend un résumé."""
+    from shapely.geometry import Point, Polygon, box
+    jaune = [p for p in g['seg4'] if p[3].get('name') == 'jaune_fanuc'][0]
+    nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
+    P, N, F = jaune[0], jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
+    Pc, Nc, Fc = couper(P, N, F, LR_AB_COUPE, axe=0)
+    plein = fermer(*garder(Pc, Nc, Fc, lambda c: c[:, 0] > LR_AB_COUPE), 0, LR_AB_COUPE, -1)
+    jeu = LR_J3_JEU
+    f_ar = Polygon(LR_AB_ARRIERE).buffer(jeu, quad_segs=8)
+    f_ch = Polygon(LR_AB_CHAPE).buffer(jeu, quad_segs=8)
+    (zc, xc), rj = LR_AB_JOUE
+    f_jo = Point(zc, xc).buffer(rj + jeu, quad_segs=16)
+    f_to = Polygon(LR_AB_TOIT).buffer(jeu, quad_segs=8).intersection(box(-100.0, -100.0, LR_AB_TOIT_XMAX, 100.0))
+    Pb, Nb, Fb = plein
+    for forme, axe, sens in ((f_ar, 0, -1), (f_ch, 0, +1), (f_jo, 1, +1), (f_to, 2, +1)):
+        Pb, Nb, Fb = percer_forme(Pb, Nb, Fb, forme, axe=axe, sens=sens)
+    ext, inte = coque(Pb, Nb, Fb, LR_EP, trous=[(0, f_ar), (0, f_ch), (1, f_jo), (2, f_to)], cone=0.4, dedans=(plein[0], plein[2]))
+    e = _sous_maillage(ext[0], ext[1], np.asarray(ext[2], np.int64).reshape(-1, 3), np.ones(len(ext[2]), bool))
+    g['avant_bras'] = [(e[0], e[1], e[2].ravel(), jaune[3]), (inte[0], inte[1], np.asarray(inte[2], np.int64).ravel(), FONTE)]
+    g['seg4'] = [p for p in g['seg4'] if p[3].get('name') != 'jaune_fanuc']
+    return f'avant-bras {nt(g["avant_bras"])} tri'
 
 
 def sr3ia_3r():
@@ -1044,6 +1189,8 @@ def principal(qualite='autonome'):
     print(f"  visserie du LR Mate : {poser_vis(brut6, ('jaune_fanuc',), axe_encoches=1)} vis")      # avant l'occlusion : les têtes l'ont aussi
     if site:
         print('  ' + embase_lrmate(brut6))
+        print('  ' + carter_j3_lrmate(brut6))
+        print('  ' + avant_bras_lrmate(brut6))
     r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0)
     brut_s = sg(sr3ia_scara())
     if site:

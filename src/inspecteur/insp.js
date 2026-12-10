@@ -17,7 +17,7 @@ const INSP_PIECE = {
 };
 const inspPieceKey = (b, mod) => (ORG[mod] && ORG[mod].fi && ORG[mod].fi[b]) || INSP_PIECE[b] || (/^roulement_principal/.test(b) ? 'rv_roulement_principal' : /^roulement_ecrou/.test(b) ? 'roulement_ecrou' : /^rouleaux_croises/.test(b) ? 'rouleaux_croises' : /^roulement_/.test(b) ? 'roulement_billes' : 'piece');
 const INSP_SEG = {
-  r6: ['r6_embase', 'r6_tourelle', 'r6_bras', 'r6_coude', { _: 'r6_avant_bras', acier: 'r6_prises' }, { _: 'r6_poignet', acier: 'r6_bride' }, 'r6_bride'],
+  r6: ['r6_embase', 'r6_tourelle', 'r6_bras', { _: 'r6_coude', caoutchouc: 'lr_joint_couvercle_j3' }, { _: 'r6_avant_bras', acier: 'r6_prises' }, { _: 'r6_poignet', acier: 'r6_bride' }, 'r6_bride'],
   scara: [{ _: 'scara_embase', caoutchouc: 'gaine_cables', acier: 'scara_socle', noir_mat: 'scara_panneau', gris_fonte: 'scara_panneau' },
           { _: 'scara_bras1', caoutchouc: 'gaine_cables', acier: 'scara_capot_j1', noir_mat: 'scara_capot_j1', gris_fonte: 'scara_carter_j2' },
           { _: 'scara_bras2', noir_mat: 'joint_capot' }, null, { _: 'scara_tige', noir_moteur: 'scara_bride_outil', vis_acier: 'vis_butee' }],
@@ -29,7 +29,8 @@ const INSP_GRP = { scara: { capot2: { _: 'scara_capot_bras2' }, capot2_dessus: {
   plaque_ar: { _: 'scara_plaque_ar', noir_mat: 'scara_panneau', acier: 'scara_raccords_air', vis_acier: 'vis_plaque' },
   bras1: { _: 'scara_bras1', caoutchouc: 'joint_capot_j1' }, capot_j1: { _: 'scara_capot_j1', acier: 'vis_capot_j1', vis_acier: 'vis_capot_j1' }, couvercle_j2: { _: 'scara_carter_j2' } },
   // LR Mate (site) : coques de fonderie et pièces que FANUC démonte
-  r6: { embase: { _: 'r6_embase' }, couv_piles: { _: 'lr_couvercle_piles' }, panneau_conn: { _: 'lr_panneau_connecteurs', acier: 'lr_connecteur_embase', vis_acier: 'lr_vis_connecteur' } } };
+  r6: { embase: { _: 'r6_embase' }, couv_piles: { _: 'lr_couvercle_piles' }, panneau_conn: { _: 'lr_panneau_connecteurs', acier: 'lr_connecteur_embase', vis_acier: 'lr_vis_connecteur' },
+         carter_j3: { _: 'lr_carter_j3' }, couvercle_j3: { _: 'lr_couvercle_j3' }, avant_bras: { _: 'r6_avant_bras' } } };
 const INSP_ORG = { servo: 'servomoteur', hd: 'réducteur harmonique', rv: 'réducteur RV', vis: 'vis à billes cannelée', fha: 'actionneur creux', piles: 'boîtier à piles', plaque: 'plaque du moteur', frein: 'frein' };
 const INSP_SKIP = new Set(['vis|tige', 'vis|gorge_helicoidale', 'vis|cannelure']);       // la tige du SCARA est déjà celle du modèle du robot
 // Couche de la pelure : 0 carénage du robot, 1 carters des actionneurs, 2 mécanismes

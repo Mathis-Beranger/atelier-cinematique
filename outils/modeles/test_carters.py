@@ -263,3 +263,32 @@ class Empreintes(unittest.TestCase):
         F = np.r_[F, [[i, len(P) - 1, j]]]
         P2, N2, F2 = C.fermer(P, N, F, 0, 20.0, +1)
         self.assertGreater(len(F2), len(F))                                    # le couvercle est bien posé malgré le triangle aplati
+
+
+class Robustesse(unittest.TestCase):
+    """Coque d'une CAO fine : sommets alignés repris par le couvercle, déplacements bornés, peau intérieure gardée dans le volume."""
+
+    def test_recoudre_un_sommet_aligne(self):
+        # carré (0,1,2,3) et un point 4 au milieu de l'arête 0-1 que la triangulation a écarté : le triangle (0,1,2) est coupé en deux
+        xy = np.array([[0, 0], [10, 0], [10, 10], [0, 10], [5, 0]], float)
+        T = C._recoudre(xy, np.array([[0, 1, 2], [0, 2, 3]]))
+        self.assertEqual(len(T), 3)
+        self.assertIn(4, set(T.ravel()))
+        aire = sum(abs(np.cross(xy[b] - xy[a], xy[c] - xy[a])) / 2 for a, b, c in T)
+        self.assertAlmostEqual(aire, 100.0)
+
+    def test_cone_borne_le_deplacement(self):
+        P, N, F = boite(40, 40, 40, z0=0, n=2)
+        W = C.souder(P)
+        Pw = np.zeros((W.max() + 1, 3)); Pw[W] = P
+        D = C.decalages(Pw, W[F], 3.2, cone=0.4)
+        self.assertLessEqual(np.linalg.norm(D, axis=1).max(), 1.8 * 3.2 + 1e-9)
+        self.assertTrue(np.allclose(D, C.decalages(Pw, W[F], 3.2), atol=1e-9))     # sur un cube, rien ne change : coins exacts
+
+    def test_coque_dedans_ramene_la_peau_dans_le_volume(self):
+        # plaque de 4 mm, paroi de 6 : la peau intérieure traverserait la plaque ; avec dedans, elle reste entre les deux faces
+        P, N, F = boite(60, 60, 4, z0=-2, n=3)
+        (Pe, Ne, Fe), (Pi, Ni, Fi) = C.coque(P, N, F, 6.0, dedans=(P, F))
+        self.assertLessEqual(np.abs(Pi[:len(P)][:, 2]).max(), 2.0 + 1e-6)
+        (_, _, _), (Pi0, _, _) = C.coque(P, N, F, 6.0)
+        self.assertGreater(np.abs(Pi0[:len(P)][:, 2]).max(), 2.0)                   # sans dedans, elle sort

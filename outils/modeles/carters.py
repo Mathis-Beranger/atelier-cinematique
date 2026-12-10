@@ -103,10 +103,12 @@ def _percer_z(P, N, F, forme, sens, nz_min):
     return np.concatenate(nP), np.concatenate(nN), np.concatenate([F[garder]] + nF) if nF else F[garder]
 
 
-def decalages(Pw, G, ep, seuil=0.985):
+def decalages(Pw, G, ep, seuil=0.985, cone=None):
     """Déplacement vers l'intérieur de chaque sommet soudé, pour une paroi d'épaisseur ep : moindres carrés sur les plans des faces
     voisines, leurs normales regroupées à seuil près (cosinus) ; exact sur une arête vive ou dans un coin, normale moyenne divisée par
-    le cosinus de l'écart sur une surface courbe. Plafonné à 2,5 ep (arêtes très aiguës)."""
+    le cosinus de l'écart sur une surface courbe. Plafonné à 2,5 ep (arêtes très aiguës).
+    cone (cosinus, 0,4 par exemple) : pour une CAO fine ou mal conditionnée (petits congés, languettes), le déplacement des moindres carrés peut partir de travers ou
+    en pointe ; s'il s'écarte de plus de l'angle du cône de la normale moyenne (aire) du sommet, ou s'il passe 1,8 ep (un coin de cube : 1,73), il est remplacé par la normale moyenne de longueur ep."""
     fn, fa = normales_faces(Pw, G)
     nv = len(Pw)
     lignes, cols = np.repeat(np.arange(len(G)), 3), G.ravel()
@@ -130,11 +132,39 @@ def decalages(Pw, G, ep, seuil=0.985):
         M = np.array([g / np.linalg.norm(g) for g in groupes])
         d = np.linalg.lstsq(M, -ep * np.ones(len(M)), rcond=None)[0]
         L = np.linalg.norm(d)
+        if cone is not None:
+            nm = sum(fa[f] * fn[f] for f in fs)
+            nm = nm / (np.linalg.norm(nm) + 1e-12)
+            if L > 1.8 * ep or d @ -nm < cone * L:
+                d, L = -ep * nm, ep
         D[v] = d * min(1.0, 2.5 * ep / (L + 1e-12))
     return D
 
 
-def coque(P, N, F, ep, z_bas=None, trous=(), fond=None):
+def _rentrer(Pw, D, solide, fonds=(), facteurs=(0.7, 0.5, 0.3, 0.15)):
+    """Ramène dans le volume plein solide = (P, F) les sommets intérieurs Pw + D qui en sortent : leur déplacement est réduit par les facteurs successifs jusqu'à ce que le point
+    y soit (au pire le dernier facteur). Un sommet posé sur un fond plat est essayé un peu en retrait du plat, du côté du volume ; aucun sommet intérieur ne passe de l'autre côté du plat. Rend D."""
+    import trimesh
+    m = trimesh.Trimesh(np.asarray(solide[0], float), np.asarray(solide[1], np.int64).reshape(-1, 3), process=False)
+    retrait = np.zeros((len(Pw), 3))
+    for ax, sens, plan in fonds:
+        sur = np.abs(Pw[:, ax] - plan) < 0.2
+        retrait[sur, ax] = -sens * 0.05
+    D = D.copy()
+    for ax, sens, plan in fonds:                                   # la peau intérieure ne dépasse pas le plat du fond : un fond plan arrête la coque
+        trop = sens * (Pw[:, ax] + D[:, ax] - plan) > 0
+        D[trop, ax] = plan - Pw[trop, ax]
+    dedans = m.contains(Pw + D + retrait)
+    for k in facteurs:
+        mal = ~dedans
+        if not mal.any():
+            break
+        D[mal] *= k / (facteurs[facteurs.index(k) - 1] if facteurs.index(k) else 1.0)
+        dedans[mal] = m.contains(Pw[mal] + D[mal] + retrait[mal])
+    return D
+
+
+def coque(P, N, F, ep, z_bas=None, trous=(), fond=None, cone=None, dedans=None):
     """Volume plein et fermé (P, N, F) → coque d'épaisseur ep. Sans fond ni z_bas, la coque reste fermée (percer et percer_forme y
     ouvrent des trous) ; z_bas : le volume est posé sur un fond plat en z = z_bas, coque ouverte en dessous ; fond = (axe, sens, plan) :
     le fond est la face qui regarde le sens (+1 ou −1) de l'axe (0 = x, 1 = y, 2 = z), au plan donné (coque ouverte de ce côté) ;
@@ -142,7 +172,9 @@ def coque(P, N, F, ep, z_bas=None, trous=(), fond=None):
     plat ferme la paroi sur chaque bord : celui du fond reste dans le plan du fond, celui d'un trou reste sur le cylindre du trou.
     trous : un trou rond vertical percé par percer s'y note (x, y), le centre de son axe ; un trou percé par percer_forme s'y note
     (axe, forme), la même forme. Rend (ext, int) : deux (P, N, F) ; ext garde les sommets et normales de la CAO, int réunit la peau
-    intérieure (normales retournées) et les chants (arêtes vives)."""
+    intérieure (normales retournées) et les chants (arêtes vives). cone : voir decalages (CAO fine ou mal conditionnée). dedans : (P, F) du volume plein et fermé dont la coque est faite (la coque elle-même est ouverte aux fonds et aux
+    trous) : un sommet de la peau intérieure qui sortirait du volume (une nervure, une bride de moins de deux épaisseurs : les deux peaux se croisent) est ramené vers sa
+    peau extérieure jusqu'à y rentrer."""
     P = np.asarray(P, float); N = np.asarray(N, float); F = np.asarray(F, np.int64).reshape(-1, 3)
     fonds = [] if fond is None else [fond] if np.ndim(fond[0]) == 0 else list(fond)
     if z_bas is not None:
@@ -157,7 +189,7 @@ def coque(P, N, F, ep, z_bas=None, trous=(), fond=None):
     F, G = F[~plat], G[~plat]
     nv = int(W.max()) + 1
     Pw = np.zeros((nv, 3)); Pw[W] = P
-    D = decalages(Pw, G, ep)
+    D = decalages(Pw, G, ep, cone=cone)
     # bords : arêtes vues une seule fois, orientées comme dans leur face
     E = np.stack([G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]], 1).reshape(-1, 2)
     cle = np.minimum(E[:, 0], E[:, 1]) * nv + np.maximum(E[:, 0], E[:, 1])
@@ -189,6 +221,8 @@ def coque(P, N, F, ep, z_bas=None, trous=(), fond=None):
                 ax = min(axes, key=lambda a: np.linalg.norm(p[:2] - a))
                 er = (p[:2] - ax) / (np.linalg.norm(p[:2] - ax) + 1e-12)
                 D[v, :2] -= (D[v, :2] @ er) * er
+    if dedans is not None:
+        D = _rentrer(Pw, D, dedans, fonds)
     Pi, Ni, Fi = P + D[W], -N, F[:, ::-1].copy()
     if not len(bord):
         return (P, N, F), (Pi, Ni, Fi)
@@ -377,6 +411,32 @@ def garder(P, N, F, cote):
     return np.asarray(P)[u], np.asarray(N)[u], inv.reshape(-1, 3)
 
 
+def _recoudre(xy, T, tol=1e-6):
+    """Earcut écarte les sommets alignés d'un contour : sur une arête du couvercle, le sommet du contour que la triangulation n'a pas repris laisse une jonction en T
+    (deux arêtes libres de la peau, une de trop sur le couvercle). Chaque sommet inutilisé qui tombe sur une arête d'un triangle (à tol près) la coupe en deux ; un sommet
+    confondu avec un sommet repris est laissé (même point). xy : points du plan (n, 2), T : triangles (m, 3). Rend T complété."""
+    T = [tuple(t) for t in np.asarray(T, np.int64)]
+    utilises = {int(v) for t in T for v in t}
+    for k in range(len(xy)):
+        if k in utilises:
+            continue
+        p = xy[k]
+        for i, (a, b, c) in enumerate(T):
+            fait = False
+            for (e0, e1, o) in ((a, b, c), (b, c, a), (c, a, b)):
+                d = xy[e1] - xy[e0]
+                L2 = float(d @ d)
+                if L2 < 1e-18:
+                    continue
+                t = float((p - xy[e0]) @ d) / L2
+                if 1e-9 < t < 1 - 1e-9 and np.linalg.norm(xy[e0] + t * d - p) < tol:
+                    T[i] = (e0, k, o); T.append((k, e1, o)); utilises.add(k); fait = True
+                    break
+            if fait:
+                break
+    return np.asarray(T, np.int64).reshape(-1, 3)
+
+
 def fermer(P, N, F, axe, valeur, sens):
     """Ferme par un plan le bord d'un maillage ouvert que couper a laissé sur le plan axe = valeur : les arêtes libres qui y sont posées
     forment des contours, comblés par un couvercle (earcut) dont la normale regarde le sens (+1 ou −1) de l'axe. Les contours peuvent être
@@ -422,6 +482,7 @@ def fermer(P, N, F, axe, valeur, sens):
         T = np.asarray(earcut.triangulate_float64(xy, ends), np.int64).reshape(-1, 3)
         cr = np.cross(np.c_[xy[T[:, 1]] - xy[T[:, 0]], np.zeros(len(T))], np.c_[xy[T[:, 2]] - xy[T[:, 0]], np.zeros(len(T))])[:, 2]
         T[(cr < 0) == (sens > 0)] = T[(cr < 0) == (sens > 0)][:, ::-1]      # anti-horaires dans (u, w) = normale vers +axe
+        T = _recoudre(xy, T)
         tri.append(T + sum(len(q) for q in pts)); pts.append(xy)
     pts, T = np.concatenate(pts), np.concatenate(tri)
     X = np.zeros((len(pts), 3)); X[:, u] = pts[:, 0]; X[:, w] = pts[:, 1]; X[:, axe] = valeur

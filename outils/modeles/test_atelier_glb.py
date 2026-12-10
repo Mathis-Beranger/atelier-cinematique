@@ -74,14 +74,16 @@ class AtelierGlb(unittest.TestCase):
 SITE = os.path.join(RACINE, 'glb_site')
 DECOR = os.path.join(RACINE, 'glb_decor', 'decor.bin')
 SITE_FICHIER_MAX = 25e6          # un fichier du site (GitHub avertit à 50 Mo, refuse à 100 Mo)
-SITE_MODELES_MAX = 100e6         # tous les modèles du site (glb_site/, versionné) ; le décor (10,6 Mo) en plus. Relevé de 60 à 75 Mo
+SITE_MODELES_MAX = 110e6         # tous les modèles du site (glb_site/, versionné) ; le décor (10,6 Mo) en plus. Relevé de 60 à 75 Mo
                                  # (2026-12-09) pour les organes du site seul (βiS □40, CSF-14 / 11 / 8 : ≈ 4 à 6 Mo chacun, niveau
                                  # « interieur », lus à la première ouverture de l'écorché), puis à 85 Mo pour la vis BNS 2020 (9,8 Mo)
                                  # et les FHA du 3R, puis à 95 Mo pour le 2R (CSF-8-50-2XH-F, en finesse 1 : 4,9 Mo), l'axe 3 du 3R
                                  # (CSF-5-30-2XH-F, micromoteur FAULHABER) et le boîtier à piles du SR-3iA, puis à 100 Mo (2026-12-10)
-                                 # pour le frein de l'axe J3 du SR-3iA (1,1 Mo, atlas plafonné à 2048 px par « atlas_site » : 95,17 Mo)
-SITE_DEPART_MAX = 45e6           # niveau « atelier » + décor : ce que le site lit avant d'être utilisable. Relevé de 40 à 45 Mo
-                                 # (2026-12-09) : le 2R n'a pas de carter, son CSF-8-50-2XH-F et son β0.2iS se voient dès le départ (9 Mo)
+                                 # pour le frein de l'axe J3 du SR-3iA (1,1 Mo, atlas plafonné à 2048 px par « atlas_site » : 95,17 Mo), puis à 110 Mo (2026-12-10,
+                                 # accord de Mathis) pour les coques creuses du LR Mate et du Plan 3R
+SITE_DEPART_MAX = 50e6           # niveau « atelier » + décor : ce que le site lit avant d'être utilisable. Relevé de 40 à 45 Mo
+                                 # (2026-12-09) : le 2R n'a pas de carter, son CSF-8-50-2XH-F et son β0.2iS se voient dès le départ (9 Mo). Relevé de 45 à 50 Mo
+                                 # (2026-12-10, accord de Mathis) : les coques sont dans les fichiers des robots, lus au départ
 
 
 def racines(j):
@@ -203,6 +205,52 @@ class SiteGlb(unittest.TestCase):
         pan = np.concatenate([P for m, P in g['panneau_conn']])
         self.assertLess(pan[:, 0].min(), -105.0)                              # le connecteur dépasse la plaque (x −103,2)
         self.assertEqual(sorted({m for m, _ in g['panneau_conn']}), ['acier', 'jaune_fanuc', 'vis_acier'])
+
+
+    def test_carter_j3_en_coque_du_lrmate(self):
+        # Carter de l'axe 3 (carter_j3_lrmate) : corps et couvercle en coque, de part et d'autre du plan de joint incliné de 10° (x' = x cos 10° − z sin 10° = −41,67) ;
+        # le segment ne garde que le joint torique, posé dans ce plan ; les trois ouvertures (flanc +y, face avant, fond) ne laissent aucun sommet de la peau sur leur passage.
+        js, b = self.glb['robots/r6.glb']
+        g = modele(js, b, 'r6')
+        for n in ('carter_j3', 'couvercle_j3', 'seg3'):
+            self.assertIn(n, g)
+        self.assertEqual(sorted({m for m, _ in g['seg3']}), ['caoutchouc'])
+        c, s = np.cos(np.radians(10.0)), np.sin(np.radians(10.0))
+        xp = lambda P: c * P[:, 0] - s * P[:, 2]
+        joint = 41.67
+        corps, couv = (np.concatenate([P for m, P in g[n]]) for n in ('carter_j3', 'couvercle_j3'))
+        self.assertTrue((xp(corps) > -joint - 0.01).all())                       # le corps est en avant du plan de joint, le couvercle derrière
+        self.assertTrue((xp(couv) < -joint + 0.01).all())
+        self.assertAlmostEqual(xp(corps).min(), -joint, delta=0.01)             # et chacun y a son chant
+        self.assertAlmostEqual(xp(couv).max(), -joint, delta=0.01)
+        jo = np.concatenate([P for m, P in g['seg3']])
+        self.assertTrue((np.abs(xp(jo) + joint) < 1.3).all())                    # joint torique de φ 2,4 centré dans le plan de joint
+        for n in ('carter_j3', 'couvercle_j3'):
+            ext = np.concatenate([P for m, P in g[n] if not m.startswith('fonte_brute')])
+            dedans = np.concatenate([P for m, P in g[n] if m.startswith('fonte_brute')])
+            self.assertTrue((dedans.min(0) >= ext.min(0) - 0.5).all() and (dedans.max(0) <= ext.max(0) + 0.5).all())
+        ext = np.concatenate([P for m, P in g['carter_j3'] if m == 'jaune_fanuc'])
+        av = ext[(ext[:, 0] > 85.0) & (np.abs(ext[:, 1] - 0.4) < 3.0) & (np.abs(ext[:, 2] - 2.1) < 3.0)]
+        self.assertEqual(len(av), 0)                                              # face avant : passage du faisceau
+        lat = ext[(ext[:, 1] > 64.0) & (np.abs(ext[:, 0] + 8.0) < 2.0) & (np.abs(ext[:, 2] + 19.0) < 2.0)]
+        self.assertEqual(len(lat), 0)                                             # flanc +y : passage du faisceau (fente en biais)
+
+
+    def test_avant_bras_en_coque_du_lrmate(self):
+        # Avant-bras (avant_bras_lrmate) : coque de 3,2 mm coupée à x = −41,95, percée de quatre passages ; le segment ne garde que le bouchon d'acier.
+        js, b = self.glb['robots/r6.glb']
+        g = modele(js, b, 'r6')
+        self.assertIn('avant_bras', g)
+        self.assertEqual(sorted({m for m, _ in g['seg4']}), ['acier'])
+        ext = np.concatenate([P for m, P in g['avant_bras'] if m == 'jaune_fanuc'])
+        dedans = np.concatenate([P for m, P in g['avant_bras'] if m.startswith('fonte_brute')])
+        self.assertTrue((dedans.min(0) >= ext.min(0) - 0.5).all() and (dedans.max(0) <= ext.max(0) + 0.5).all())
+        self.assertAlmostEqual(ext[:, 0].min(), -41.95, delta=0.02)               # face arrière : le défaut de la CAO est coupé
+        dans = lambda m: len(ext[m])
+        self.assertEqual(dans((ext[:, 0] < -40.0) & (np.abs(ext[:, 1]) < 8.0) & (np.abs(ext[:, 2]) < 8.0)), 0)                    # arrière : faisceau
+        self.assertEqual(dans((ext[:, 2] > 49.5) & (np.abs(ext[:, 0] - 10.0) < 20.0) & (np.abs(ext[:, 1] - 21.0) < 3.0)), 0)       # dessus : fente des câbles
+        self.assertEqual(dans(((ext[:, 0] - 165.0) ** 2 + ext[:, 2] ** 2 < 14.0 ** 2) & (ext[:, 1] < -28.0) & (ext[:, 1] > -36.0)), 0)   # joue −y : réducteur de l'axe 5
+        self.assertEqual(dans((ext[:, 0] > 107.0) & (ext[:, 0] < 112.0) & (np.abs(ext[:, 2]) < 5.0) & (ext[:, 1] > 0.0) & (ext[:, 1] < 15.0)), 0)   # fond de la chape : courroie
 
 
 if __name__ == '__main__':
