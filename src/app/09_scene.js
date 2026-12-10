@@ -1256,10 +1256,12 @@ function build6R(M, K) {
   axe(K, M, 2, j2, { pos: [0, -30, A2], dir: [0, -1, 0], rg: 38, lg: 14, rm: 27, lm: 40, sgn: -1, rad: 80, red: 'hd14', yr: -20 });     // moteur : courroieJ3
   if (K.live) courroieJ3(K, M, j2, A2);
   K.joint(2, j2, { pos: [0, -100, A2], axis: [0, 1, 0], d0: [1, 0, 0], r: 125, lab: [-60, -130, A2 + 60] });
-  const j3 = at(new THREE.Group(), 0, 0, A2); j3.userData.seg = 3; j2.add(j3); P(3, j3);
+  const j3 = at(new THREE.Group(), 0, 0, A2); j3.userData.seg = 3; j2.add(j3); const s3 = P(3, j3);
   // Carter de l'axe 3 (étape 7, site) : coque de 3,2 mm et couvercle arrière, démontable après ses quatre vis, le long de la normale du plan de joint (inclinée de 10° ;
-  // outils/modeles/faire_atelier_glb.py, carter_j3_lrmate). Le segment ne garde que le joint torique du couvercle. Fichier autonome : la CAO pleine, dans le segment.
-  pieceLR(K, M, 'carter_j3', j3); pieceLR(K, M, 'couvercle_j3', j3, [[-0.9848, 0, 0.1736], 110, 1]);
+  // outils/modeles/faire_atelier_glb.py, carter_j3_lrmate). Le segment ne garde que le joint torique du couvercle : il est coupé avec le carter (« pose » ; en « cao »,
+  // 09_coupe.js laisse le caoutchouc entier, car c'est la gaine des câbles, et sa moitié avant flottait le long de la coupe). Fichier autonome : la CAO pleine, dans le segment.
+  if (pieceLR(K, M, 'carter_j3', j3)) s3.userData.coupe = 'pose';
+  pieceLR(K, M, 'couvercle_j3', j3, [[-0.9848, 0, 0.1736], 110, 1]);
   axe(K, M, 3, j3, { pos: [-14, 0, 35], dir: [-1, 0, 0], rg: 26, lg: 12, rm: 22, lm: 40, sgn: -1, rad: 70, red: 'hd11', mot: 'servo40f', ym: -70, roll: -90 });   // CSF-11 devant la bride ; roll −90 : amorces vers +y, au faisceau (+z traversait le dôme du carter, −z et −y touchaient le CSF-14)
   K.joint(3, j3, { pos: [a, 0, 0], axis: [1, 0, 0], d0: [0, 0, 1], r: 92, lab: [a, 0, 110] });
   const j4 = at(new THREE.Group(), a, 0, 0); j4.userData.seg = 4; j3.add(j4); P(4, j4);

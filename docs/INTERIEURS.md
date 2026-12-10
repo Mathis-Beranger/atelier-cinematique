@@ -619,7 +619,9 @@ ce qui sort d'un carter est « posé » (`userData.coupe = 'pose'`), donc coupé
   carter J3 près du jour), J5 (creux de φ 12 du dessus du poignet), J6 (nez, côté +y).
 - **Butée de l'axe 3** (fig. 3.3 (a)) : butée A290-7142-X427 sur goupille A6-PS-8X20S, collée (CEMEDINE SUPER X, A98L-0004-0717#C), remplaçable par l'utilisateur. Le manuel
   ne la cote pas : forme et place relevées sur le creux en goutte du carter J3 (face +y). **Pas de contre-butée** sur le bras 1 : le manuel ne la montre pas.
-- **Couvercle du carter J3** (fig. 8.1 (b)) : 4 vis M4 × 10, 2,0 N·m, sur les quatre lamages de la CAO (plan arrière incliné de 10°) ; joint torique A290-7142-X409 non modélisé.
+- **Couvercle du carter J3** (fig. 8.1 (b)) : 4 vis M4 × 10, 2,0 N·m, sur les quatre lamages de la CAO (plan arrière incliné de 10°) ; joint torique A290-7142-X409 : sur le site, φ 2,4 au milieu de la paroi (**déduit**, voir
+  « Carter de l'axe 3 » plus bas), coupé avec le carter dans l'écorché (segment 3 en « pose » : en « cao », `09_coupe.js` laisse le caoutchouc entier,
+  car c'est la gaine des câbles, et la moitié avant du joint flottait en trait noir le long de la coupe) ; fichier autonome : non modélisé.
 - **Repères de calage** (§ 8.3, fig. 8.3) : un trait de 0,8 mm par moitié et par axe, J1 à J6 (J6 : le goujon de la bride). Places relevées sur la figure, ramenées sur la CAO
   (l'atelier étire les liens) : DÉDUITES à quelques millimètres.
 - **Écorché en coupe** : dans l'écorché de l'atelier (pas dans l'inspecteur), le joint, le couvercle intérieur du boîtier de piles et ses vis sont omis : fermés, ils cachaient les piles derrière le plan de coupe. Les têtes de vis posées ont leur six pans en `M.dark` (matière du robot, donc coupée avec le carter) ; avec la matière `hole` de `pxVis` les six pans
