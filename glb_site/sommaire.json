@@ -356,6 +356,80 @@
     "fha8/detail",
     "fha8/tourne"
    ]
+  },
+  {
+   "chemin": "organes/hd5xh_normales.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/hd5xh_occlusion.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/hd5xh.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "hd5xh/fixe",
+    "hd5xh/tourne"
+   ]
+  },
+  {
+   "chemin": "organes/servo22_normales.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/servo22_occlusion.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/servo22.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "servo22/fixe",
+    "servo22/tourne"
+   ]
+  },
+  {
+   "chemin": "organes/piles4c_normales.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/piles4c_occlusion.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/piles4c.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "piles4c/fixe"
+   ]
+  },
+  {
+   "chemin": "organes/plaque_j3_normales.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/plaque_j3_occlusion.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/plaque_j3.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "plaque_j3/fixe"
+   ]
   }
  ]
 }

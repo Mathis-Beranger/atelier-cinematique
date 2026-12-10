@@ -287,6 +287,49 @@ Ce sont des **organes du site seul** (registre : `"qualites": ["site"]`) : chacu
   l'inspecteur ; l'écorché vivant les en tire (déformées, menées par la sortie) au lieu de les faire tourner avec le générateur d'onde
   (`ecoOrgane`). Cela vaut aussi pour les CSF-14, 11 et 8 du 6 axes sur le site.
 
+### 3R, axe 3 : CSF-5-30-2XH-F et micromoteur FAULHABER 2232 S 024 BX4 (2026-12-09)
+
+- **Place** : l'actionneur de l'axe 3 est à 52 mm de la tige, à la place du moteur J4 du SR-3iA (`axe()` en `[L2 − 52, 0, 175]`, axe vertical). Mesuré
+  (`places_libres.json`) : libre sur r 43,5 de z 169 (fond du bras 2) à 271.
+- **Réducteur** : CSF-5-30-2XH-F (φ26,5 × 20,5, [HD-MINI] tab. 183-1, 184-1), sortie vers le bas, face de sortie en z 182 (`C3R.zs`) ; bride carrée
+  vissée **sous** une équerre d'aluminium de 6 mm (déduite) qui sert de plaque d'adaptation : □22 et centrage φS 17 h6 côté réducteur (tab. 184-1),
+  centrage φ10 et 6 × M2 sur φ17 côté moteur (fiche FAULHABER). Le générateur d'onde, en saillie de 4,8, traverse la plaque ; l'arbre φ3 × 12,2 du
+  moteur y entre de 11 dans l'alésage φ3 H7 du générateur d'onde : pas d'accouplement (même diamètre). Deux pattes de 3 mm, de part et d'autre de la
+  courroie, tiennent l'équerre au fond du bras.
+- **Moteur** : FAULHABER 2232 S 024 BX4 + codeur IE3-1024 (φ22 × 59,6 avec codeur, sans frein : FAULHABER n'en propose pas pour cette série), bride
+  posée sur l'équerre en z 203,7, arrière en z 263,3 (< 271).
+- **Transmission** : poulie crantée sur la bride de sortie, courroie 1:1 jusqu'à la poulie de la tige (25 dents au pas de 3 mm, r 11,94, largeur 6,
+  **déduits**), plan de la courroie juste au-dessus du fond du bras 2.
+- **Fichier autonome** : replis CSF-20-30-2UH × 0,4 et β0.4iS × 0,37 (organes du site seul) ; site : le CSF-5 en finesse 1 (`--finesse-site 1`).
+
+### SR-3iA : boîtier à piles, plaque du moteur J3, vis BNS 2020 (2026-12-09)
+
+- **Boîtier à 4 piles C** (A98L-0031-0027, [FANUC-SR] § 7.3.1) : face arrière du socle (x = −132), bride de 99,5 × 85,4 dehors, corps dans le socle.
+  Position **déduite** de la CAO (`socle_scara.py`, face arrière de 109 × 160 entre z 216 et 383) : seule la place du couvercle carré noir de la CAO
+  (y −41 à 19, z 236 à 300, 12 de saillie) est assez grande ; le boîtier, centré en (y −11, z 274,3), le recouvre ; plus haut, l'entrée de câble
+  cylindrique (y 24 à 48, z 324 à 348) le gênerait. Écorché seul (le couvercle de la CAO reste dans la vue normale) et site seul (pas de repli).
+- **Plaque du moteur J3** (« J3 unit », [FANUC-SR] fig. 3 (b), fiche 9) : sous la bride du moteur J3, de z 77,97 à 83,97 dans le repère de la vis ;
+  la fiche de la vis a remonté le moteur de 6 mm (`poulies[4]` = 6 dans le registre). Site seul.
+- **Vis BNS 2020** réintégrée (moteur J3 sur sa plaque, pas de 20 mm animé).
+- **Frein de l'axe J3** (Kendrion Servo Line 04, fiche 10) : **non posé**, faute de place à l'endroit que FANUC indique (« sous le moteur J3 »,
+  fig. 3.1 (a)). Mesuré dans la CAO (repère du bras 2, `frein_place.py`) : sous le moteur J3 se suivent la plaque (6), la poulie de 16 dents (13,97, de
+  z 49 à 63) et le fond du bras (z 44 à 48), à 1 mm de la poulie ; dessous, c'est l'extérieur (le bras 2 passe au-dessus du bras 1). Le frein demande
+  30 mm sur l'axe (36,6 avec le moyeu), φ44. Seule place coaxiale : entre la plaque et le moteur, ce qui remonterait le moteur J3 de 30 à 37 mm ; son
+  arrière passerait de z 133 à 170 environ, sous le capot (190 au droit du moteur) : c'est possible, mais c'est la fiche de la vis qui porte la hauteur
+  du moteur (demandé à l'agent des fiches). L'alésage φ8 H7 du moyeu (type 101) est exactement l'arbre φ8 du β0.2iS : le frein se monterait sur
+  l'arbre prolongé du moteur, son électroaimant vissé sous la plaque par ses colonnettes.
+
+### Câbles internes du SR-3iA et du 3R (2026-12-09)
+
+- **SR-3iA** (`cablesScara`, écorché et inspecteur) : [FANUC-SR] fig. 3.1 (a) ne montre que la gaine annelée extérieure, du dessus du coffret arrière
+  du socle (x −105) au capot du bras 2, où elle entre sur l'axe J2 (CAO : x 250, z 620 à 631). Tracé intérieur **déduit** : dans le socle, du pied de
+  la gaine au moteur J1 (ses points de branchement `ORG.cx`) et au bornier du boîtier à piles ; dans le bras 1, du moteur J2 à l'axe J2 ; le long de
+  l'axe J2, jusqu'au bout de la gaine ; dans le bras 2, jusqu'aux moteurs J3 et J4 (connecteurs sur leur face tournée vers l'axe J2, près de
+  l'arrière : le modèle de la vis n'a pas les leurs). Puissance en noir, codeur en gris. Sur l'axe J2 les deux tronçons restent bout à bout à tout angle.
+- **3R** (`cables3R`) : par l'arbre creux des FHA (φ8 au FHA-11C, φ6,2 au FHA-8C, [HD-FHA]) : deux câbles de φ2,8 côte à côte (5,6 mm) passent dans
+  φ6,2. Du panneau arrière du socle, sous le FHA-11C, dans son arbre, le long du bras 1, dans l'arbre du FHA-8C, jusqu'aux nappes du micromoteur (elles
+  longent le corps côté +y et sortent à l'arrière). Les FHA gardent leurs propres câbles.
+
 ## Sources
 
 Documentation et brevets consultés :

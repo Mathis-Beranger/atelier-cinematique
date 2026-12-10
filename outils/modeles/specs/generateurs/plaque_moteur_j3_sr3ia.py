@@ -122,7 +122,7 @@ def fiche():
          'matiere_source': {'deduite': 'plaque en aluminium (matière non publiée ; la fig. 3 (b) la montre nue, comme les pièces '
                                        'usinées du bras)'},
          'role': 'plaque du moteur J3 (« J3 unit ») : porte le moteur □{c_b} et coulisse sur {n_desserre} vis pour tendre la courroie',
-         'animation': 'fixe', 'eclate': [-0.6], 'fiche': 'servo_bride', 'carter': False,
+         'animation': 'fixe', 'eclate': [-0.6], 'fiche': 'plaque_j3_plaque', 'carter': False,
          'construction': [
              {'prisme': {'contours': [{'polygone': contour}], 'couches': [{'z': '-e_pl'}, {'z': 0}]}},
              {'percer': [{'cylindre': {'r': 'D_c / 2 + jeu_c', 'z': ['-e_pl - 1', 1]}},
@@ -133,7 +133,7 @@ def fiche():
         {'nom': 'vis_reglage', 'groupe': 'plaque_j3', 'matiere': 'acier_phosphate',
          'matiere_source': {'deduite': 'vis CHC en acier noirci (ISO 4762, classe 12.9 : finition non publiée)'},
          'role': '{n_desserre} vis CHC M5 dans des lumières : à desserrer pour libérer ou tendre la courroie (fig. 3 (b))',
-         'animation': 'fixe', 'eclate': [0, 1.0], 'fiche': 'servo_vis_tirant', 'carter': False,
+         'animation': 'fixe', 'eclate': [0, 1.0], 'fiche': 'plaque_j3_vis_reglage', 'carter': False,
          'construction': [{'fusion': [place(vis(0, 0), 'x_A', 'y_A'), place(vis(0, 0), 'x_E', 'y_E'),
                                       place(vis(0, 0), 'x_E', 'y_F')]},
                           {'percer': [place(six_pans, 'x_A', 'y_A'), place(six_pans, 'x_E', 'y_E'),
@@ -141,7 +141,7 @@ def fiche():
         {'nom': 'vis_fixes', 'groupe': 'plaque_j3', 'matiere': 'acier_phosphate',
          'matiere_source': {'deduite': 'vis CHC en acier noirci (ISO 4762, classe 12.9 : finition non publiée)'},
          'role': 'trois autres vis CHC M5 de la plaque, qu’on ne desserre pas pour la tension (rôle non publié)',
-         'animation': 'fixe', 'eclate': [0, 1.0], 'fiche': 'servo_vis_tirant', 'carter': False,
+         'animation': 'fixe', 'eclate': [0, 1.0], 'fiche': 'plaque_j3_vis_fixe', 'carter': False,
          'construction': [{'fusion': [place(vis(0, 0), 'x_B', 'y_B'), place(vis(0, 0), 'x_C', 'y_C'),
                                       place(vis(0, 0), 'x_D', 'y_D')]},
                           {'percer': [place(six_pans, 'x_B', 'y_B'), place(six_pans, 'x_C', 'y_C'),
@@ -169,7 +169,24 @@ def fiche():
         'rapports': {},
         'integration': {'titre': 'plaque du moteur J3', 'titre_de': 'la plaque du moteur J3', 'u': 8, 'ao': 6, 'lmin': 3,
                         'appui': 0},
-        'fiches': {},
+        'fiches': {
+            'org_plaque_j3': {'t': 'Plaque du moteur J3', 'cat': 'struct', 's': 'FANUC SR-3iA · « J3 unit »',
+                              'r': 'Le moteur de l’axe 3 est vissé sur cette plaque, qui coulisse dans le bras 2 : en l’éloignant de l’écrou '
+                                   'de vis, on tend la courroie crantée de l’axe 3.',
+                              'c': 'FANUC fait desserrer trois vis (manuel B-84024EN, fig. 3 (b)) : elles passent dans des lumières, la '
+                                   'plaque glisse, puis on les resserre. Les trois autres vis ne servent pas au réglage. Épaisseur de 6 mm '
+                                   'et vis M5 : déduites, FANUC ne les publie pas.',
+                              'e': 'Après un changement de courroie ou de moteur : régler la tension, puis resserrer les trois vis.'},
+            'plaque_j3_plaque': {'t': 'Plaque coulissante', 'cat': 'struct', 's': 'Aluminium, 6 mm (déduit)',
+                                 'r': 'Porte le moteur de l’axe 3 par sa bride □40 ; trois lumières, au lieu de trous ronds, la laissent '
+                                      'glisser le long de la courroie.'},
+            'plaque_j3_vis_reglage': {'t': 'Vis de réglage de la tension', 'cat': 'struct', 's': 'CHC M5 dans des lumières (déduit)',
+                                      'r': 'Les trois vis que FANUC fait desserrer pour tendre ou détendre la courroie de l’axe 3.',
+                                      'e': 'Les resserrer après le réglage de la tension.'},
+            'plaque_j3_vis_fixe': {'t': 'Vis de la plaque', 'cat': 'struct', 's': 'CHC M5 (déduit)',
+                                   'r': 'Trois autres vis de la plaque, qu’on ne desserre pas pour régler la tension (leur rôle n’est pas '
+                                        'publié).'},
+        },
         'sous_ensembles': [{'id': 'plaque_j3', 't': 'Plaque du moteur J3', 'cat': 'struct',
                             'pieces': ['plaque', 'vis_reglage', 'vis_fixes'],
                             'r': 'Le moteur J3 est vissé sur cette plaque. On desserre {n_desserre} vis, on fait glisser la plaque '

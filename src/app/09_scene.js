@@ -753,10 +753,34 @@ function build2R(M, K) {
   const boucle = K.live && !K.insp ? cablage2R(M, root, j1, j2, Hp, z1, z2, mo1, mo2) : null; let bq = null;
   return { root, tcp, tool: tools.set, cupZ: tools.cupZ, souffle: tools.souffle, set(q) { j1.rotation.z = q[0] * DEG; j2.rotation.z = q[1] * DEG; if (boucle && q[0] !== bq) boucle(bq = q[0]); } };
 }
+// Câbles internes du SR-3iA (écorché, inspecteur). [FANUC-SR] ne publie que la gaine annelée extérieure (fig. 3.1 (a)), qui va du dessus du coffret
+// arrière du socle (x −105) au capot du bras 2, où elle entre sur l'axe J2 (CAO : x 250, z 620 à 631) : le tracé intérieur est déduit. Socle : du pied
+// de la gaine au moteur J1 et au bornier du boîtier à piles. Bras 2 : du bout de la gaine aux moteurs J3 et J4 (connecteurs sur leur face tournée vers
+// l'axe J2, près de l'arrière : le modèle de la vis n'a pas les leurs), et, le long de l'axe J2, jusqu'au moteur J2 que porte le bras 1 : sur l'axe,
+// les deux tronçons restent bout à bout quel que soit l'angle. Moteurs J1 et J2 : leurs points de branchement (ORG.cx). Puissance en noir, codeur en gris.
+function cablesScara(K, M, P) {
+  const mats = [M.gaine || M.cable, M.gaineG || M.cable], A = new THREE.Matrix4();
+  const fil = (p, pts, k) => p.add(fi(tube(pts.map(v => v.isVector3 ? v.toArray() : v), 2.4, mats[k % 2], 32), 'cable'));
+  const depart = ({ g, mod }, seg) => { seg.updateWorldMatrix(true, false); g.updateWorldMatrix(true, false); A.copy(seg.matrixWorld).invert().multiply(g.matrixWorld);
+    return ((ORG[mod] || {}).cx || []).map(c => { const y0 = K.insp && c[3] ? c[3] : c[1]; return [V3(c[0], y0, c[2]).applyMatrix4(A), V3(c[0], y0 + 6, c[2]).applyMatrix4(A)]; }); };
+  const mot = i => (K.mot || []).find(m => m.i === i);
+  const base = ecorcheSeul(K, 0, P.root), m1 = mot(0), m2 = mot(1);
+  if (m1) depart(m1, P.root).forEach(([a, b], k) => fil(base, [a, b, V3(b.x - 24, b.y * 0.8, b.z + 16), [-70, 4 * k - 2, 372], [-100, 4 * k - 2, 386]], k));
+  if (ORG.piles4c) fil(base, [[-78, -27.6, 274.3], [-64, -27.6, 284], [-76, -8, 344], [-100, 6, 386]], 1);       // bornier du boîtier à piles (site)
+  // Moteur J2 (bras 1) jusqu'à l'axe J2, puis le long de l'axe jusqu'au bout de la gaine (bras 2, z 199 au-dessus du repère du bras 2)
+  if (m2) depart(m2, P.j1).forEach(([a, b], k) => fil(ecorcheSeul(K, 1, P.j1), [a, b, V3(b.x - 6, b.y * 0.6, b.z + 18), [SCARA.L1 + 3 * k - 1.5, 0, 118]], k));
+  [0, 1].forEach(k => fil(ecorcheSeul(K, 1, P.j2), [[3 * k - 1.5, 0, 88], [3 * k - 1.5, 0, 140], [3 * k - 1.5, 0, 199]], k));
+  // Moteurs J3 et J4 (repère de la vis : l'axe J2 y est en x = L2 = 200) ; hauteur de leur arrière : bride (poulie + largeur + plaque J3) + 64
+  const [xm, , , bp, e3] = ORG[P.VIS].poulies, xa = SCARA.L2;
+  [[-26, 64 + bp + (e3 || 0) + 64], [26, 88 + bp + 64]].forEach(([y, zr]) => [0, 1].forEach(k => {
+    const yk = y + 8 * k - 4;
+    fil(P.vis, [[xm + 20.5, yk, zr - 14], [xm + 27, yk, zr - 14], [xm + 42, yk * 0.5, zr + 8], [xa - 26, 2 * k - 1, 212], [xa - 3 * k + 1.5, 0, 214]], k);
+  }));
+}
 // SCARA : FANUC SR-3iA (bras 1 allongé de 200 à 250 mm par outils/modeles/faire_atelier_glb.py) sur une rehausse en acier de 216 mm.
 // Sa bride tombe 66 mm au-dessus du point piloté : la pince (ou la visseuse) de l'atelier s'y fixe. La tige cannelée coulisse (d3) et tourne (q4).
 function buildScara(M, K) {
-  const R = SCARA, root = new THREE.Group(), H = 392, J2Z = 30, Hr = 216; root.userData.seg = 0;
+  const R = SCARA, root = new THREE.Group(), H = 392, J2Z = 30, Hr = 216; root.userData.seg = 0; K.mot = [];
   const P = (k, g) => glbPiece(K, M, 'scara', 'seg' + k, g);
   // Rehausse : semelle vissée à l'établi, fût, platine sous l'embase du robot
   const sem = [[-200, -125], [-200, 125], [110, -125], [110, 125]];
@@ -767,6 +791,11 @@ function buildScara(M, K) {
   }
   P(0, root);
   axe(K, M, 0, root, { pos: [0, 0, H - 12], dir: [0, 0, -1], rg: 46, lg: 20, rm: 36, lm: 84, rad: 95, bs: 54, red: 'hd20', mot: 'servo60' });     // β0.4iS sans frein
+  // Boîtier à 4 piles C des codeurs (FANUC A98L-0031-0027, [FANUC-SR] § 7.3.1), bride sur la face arrière du socle (x = −132), corps dans le socle, capuchon
+  // dehors. Position déduite : la face arrière de la CAO (109 × 160) n'a qu'une place assez grande pour sa bride de 99,5 × 85,4, celle du couvercle carré
+  // noir de la CAO (y −41 à 19, z 236 à 300, 12 de saillie), qu'il recouvre ; plus haut, l'entrée de câble cylindrique (y 24 à 48, z 324 à 348) le gênerait.
+  // Organe du site seul (piles4c) : le fichier autonome garde le couvercle de la CAO.
+  if (K.live && ORG.piles4c) organ(K, M, 'piles4c', ecorcheSeul(K, 0, root), { pos: [-132, -11, 274.3], dir: [-1, 0, 0] });
   K.joint(0, root, { pos: [0, 0, H + 60], axis: [0, 0, 1], d0: [1, 0, 0], r: 150, lab: [-70, -110, H + 90] });
   const j1 = at(new THREE.Group(), 0, 0, H); j1.userData.seg = 1; root.add(j1); P(1, j1);
   ringAt(K, M, 0, j1, 'z', 66, [0, 0, -8]);
@@ -792,7 +821,11 @@ function buildScara(M, K) {
       // repères imprimés sur le dos de la courroie (à 2 mm du primitif), entraînés par la poulie de 40 dents
       if (!K.insp) courroieVive(K, vis, [0, 0], rp, [xm, y], rm, { repere: true, e: 2, lg: 6, ep: 1.6, large: 9, mat: M.alu, axe: [0, 0, 1], origine: V3(0, 0, z + bp / 2), plan: (u, v) => V3(u, v, 0) }, q => rp * f(q));
     });
+    // Plaque du moteur J3 (« J3 unit », [FANUC-SR] fig. 3 (b)), site seul : sous la bride du moteur J3 (face d'appui en z = 0 de son repère), que la
+    // fiche de la vis a remonté de son épaisseur (poulies[4] = 6 mm) ; x vers l'axe J2
+    if (ORG.plaque_j3) organ(K, M, 'plaque_j3', vis, { pos: [xm, -26, 64 + bp + ORG[VIS].poulies[4]], dir: [0, 0, 1], i: 2 });
     if (K.insp) { glbPiece(K, M, VIS, 'detail', vis); glbPiece(K, M, VIS, 'detail_vis', ev); glbPiece(K, M, VIS, 'detail_cannelure', ec); vis.userData.orgInst = { key: 'vis', mod: VIS, i: 2 }; }
+    cablesScara(K, M, { root, j1, j2, vis, VIS });
   }
   K.badge(2, j2, [R.L2 - 92, 26, 92], 60, 36); K.badge(3, j2, [R.L2 - 92, -26, 116], 60, 36);
   K.joint(1, j1, { pos: [R.L1, 0, J2Z + 200], axis: [0, 0, 1], d0: [1, 0, 0], r: 125, lab: [R.L1, -110, J2Z + 230] });
@@ -1168,13 +1201,52 @@ function buildDelta(M, K) {
     },
   };
 }
+// Axe 3 du 3R (construction proposée, docs/NOMENCLATURES.md § 5.3) : la tige tourne dans le bout du bras 2 ; l'actionneur est à 52 mm d'elle, à la place
+// du moteur J4 du SR-3iA. Réducteur harmonique CSF-5-30-2XH-F (Harmonic Drive, CSF mini à bride carrée), sortie vers le bas (face en zs), bride carrée vissée
+// sous une équerre qui sert de plaque d'adaptation ; micromoteur FAULHABER 2232 S 024 BX4 (codeur IE3-1024) dessus, son arbre φ3 dans l'alésage φ3 H7 du
+// générateur d'onde ; poulie crantée sur la bride de sortie, courroie 1:1 jusqu'à la poulie de la tige. Déduits : poulies de 25 dents au pas de 3 mm (r 11,94),
+// largeur 6, plan de la courroie juste au-dessus du fond du bras 2 (z 169 mesuré, places_libres.json) ; l'équerre (ep : épaisseur de la plaque, que le
+// générateur d'onde, en saillie de 4,8, traverse ; l'arbre de 12,2 y entre de 11).
+const C3R = { zs: 182, rp: 11.94, n: 25, w: 6, ep: 6 };
+function courroie3R(K, M, j2, L2) {
+  const h = ecorcheSeul(K, 2, j2), x0 = L2 - 52, C = 52, { zs, rp, n, w, ep } = C3R, zp = zs - 1 - w;
+  const angle = q => q[2] * DEG;                                       // sortie du réducteur, poulie de la tige : au rythme de l'axe 3
+  const poulie = x => { const m = new THREE.Mesh(geo('r3-poulie', () => inspGearG(rp, rp, w, n, 0.9).rotateX(Math.PI / 2)), M.alu); m.position.set(x, 0, zp); h.add(fi(m, 'poulie_crantee')); return m; };
+  [x0, L2].forEach((x, j) => K.spin.push({ nom: 'courroie3R.' + j, o: poulie(x), f: angle }));
+  // Équerre : plaque sous laquelle la bride carrée est vissée (□22, coins φ29, φS 17 : catalogue tab. 184-1) et sur laquelle le moteur l'est (centrage φ10,
+  // 6 × M2 sur φ17 : FAULHABER) ; deux pattes vers le fond du bras, de part et d'autre de la courroie
+  const zb = zs + 15.7;                                                // face côté moteur de la bride carrée (C = 15,7)
+  addFi(h, 'equerre_moteur', box(34, 39, ep, M.alu, x0, 0, zb + ep / 2), box(34, 3, zb - 170, M.alu, x0, -18, (zb + 170) / 2), box(34, 3, zb - 170, M.alu, x0, 18, (zb + 170) / 2));
+  const mat = M.gaine || M.dark, band = new THREE.Mesh(geo('r3-courroie', () => courroieG(rp, rp, C, w)), mat);
+  band.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(0, 1, 0), V3(0, 0, 1), V3(1, 0, 0))); band.position.set(x0, 0, zp + w / 2); h.add(fi(band, 'courroie'));
+  if (!K.insp) courroieVive(K, h, [x0, 0], rp, [L2, 0], rp, { n: Math.round(2 * C / 3 + 2 * Math.PI * rp / 3), e: -0.3, lg: 1.2, ep: 1, large: w, mat, axe: [0, 0, 1], origine: V3(0, 0, zp + w / 2), plan: (u, v) => V3(u, v, 0) }, q => rp * angle(q));
+}
+// Câbles du 3R (construction proposée, docs/NOMENCLATURES.md § 5.3) : par l'arbre creux des actionneurs FHA (φ8 au FHA-11C, φ6,2 au FHA-8C,
+// [HD-FHA]). Du panneau arrière du socle, sous le FHA-11C, dans son arbre, le long du bras 1, dans l'arbre du FHA-8C, jusqu'aux nappes du micromoteur de
+// l'axe 3. Deux câbles de φ2,8 (puissance et capteurs à effet Hall, codeur) : côte à côte, 5,6 mm, ils passent dans φ6,2. Tracé déduit ; ils
+// changent de segment sur les axes, où les deux tronçons restent bout à bout quel que soit l'angle. Les FHA gardent leurs propres câbles (inspecteur).
+function cables3R(K, M, P) {
+  const mats = [M.gaine || M.cable, M.gaineG || M.cable], A = new THREE.Matrix4(), L1 = R3.L1, d = k => 1.5 * k - 0.75;
+  const fil = (p, pts, k) => p.add(fi(tube(pts.map(v => v.isVector3 ? v.toArray() : v), 1.4, mats[k % 2], 40), 'cable'));
+  const m = (K.mot || []).find(o => o.i === 2), b0 = ecorcheSeul(K, 0, P.root), b1 = ecorcheSeul(K, 1, P.j1), b2 = ecorcheSeul(K, 2, P.j2);
+  // bout des nappes du micromoteur : elles longent le corps côté +y et sortent à l'arrière, dans l'axe (fiche FAULHABER, z = fin de ORG.z)
+  let cx = [];
+  if (m) { P.j2.updateWorldMatrix(true, false); m.g.updateWorldMatrix(true, false); A.copy(P.j2.matrixWorld).invert().multiply(m.g.matrixWorld);
+    const z1 = ORG[m.mod].z[1]; cx = [7.6, 6.7].map(y => [V3(0, y, z1).applyMatrix4(A), V3(0, y, z1 + 8).applyMatrix4(A)]); }
+  [0, 1].forEach(k => {
+    fil(b0, [[-96, d(k), 85], [-60, d(k), 64], [-16, d(k), 44], [d(k), 0, 52], [d(k), 0, 80], [d(k), 0, 118]], k);
+    fil(b1, [[d(k), 0, 118], [d(k), 0, 126], [22, d(k), 131], [L1 - 22, d(k), 131], [L1 + d(k), 0, 134], [L1 + d(k), 0, 140]], k);
+    const c = cx[k] || cx[0];
+    fil(b2, [[d(k), 0, 140], [d(k), 0, 170], [d(k), 0, 194], [16, 3 * k, 204]].concat(c ? [c[1].clone().lerp(V3(16, 0, 204), 0.4), c[1], c[0]] : []), k);
+  });
+}
 // 3R : FANUC SR-3iA à l'échelle 0,75, bras ramenés à L1 = 170 et L2 = 130 (outils/modeles/faire_atelier_glb.py). θ3 est l'axe 4 du SCARA (la tige tourne) ;
 // une équerre de L3 = 80 mm sous la bride déporte le stylo de l'axe : c'est ce décalage qui fait du SCARA un 3R plan. La tige est figée en hauteur.
 function build3R(M, K) {
-  const R = R3, root = new THREE.Group(), zf = 70; root.userData.seg = 0;
+  const R = R3, root = new THREE.Group(), zf = 70; root.userData.seg = 0; K.mot = [];
   const P = (k, g) => glbPiece(K, M, 'r3', 'seg' + k, g);
   P(0, root);
-  // Site : actionneurs creux Harmonic Drive FHA-11C-50 (axe 1) et FHA-8C-50 (axe 2), les câbles passent par leur arbre creux ; axe 3 : organe type
+  // Site : actionneurs creux Harmonic Drive FHA-11C-50 (axe 1) et FHA-8C-50 (axe 2), les câbles passent par leur arbre creux ; axe 3 : courroie3R
   axe(K, M, 0, root, { pos: [0, 0, 114], dir: [0, 0, -1], rg: 34, lg: 13, rm: 26, lm: 56, rad: 75, bs: 34, fha: 'fha11' });
   K.joint(0, root, { pos: [0, 0, 300], axis: [0, 0, 1], d0: [1, 0, 0], r: 96, lab: [-30, -80, 320] });
   const j1 = new THREE.Group(); j1.userData.seg = 1; root.add(j1); P(1, j1);
@@ -1182,7 +1254,8 @@ function build3R(M, K) {
   axe(K, M, 1, j1, { pos: [R.L1, 0, 140], dir: [0, 0, 1], rg: 30, lg: 12, rm: 22, lm: 44, rad: 60, bs: 30, fha: 'fha8' });
   const j2 = at(new THREE.Group(), R.L1, 0, 0); j2.userData.seg = 2; j1.add(j2); P(2, j2);
   ringAt(K, M, 1, j2, 'z', 48, [0, 0, 146]);
-  axe(K, M, 2, j2, { pos: [R.L2 - 52, 0, 175], dir: [0, 0, 1], rg: 16, lg: 7, rm: 13, lm: 32, rad: 50, bs: 26 });
+  axe(K, M, 2, j2, { pos: [R.L2 - 52, 0, 175], dir: [0, 0, 1], rg: 16, lg: 7, rm: 13, lm: 32, rad: 50, bs: 26, red: 'hd5xh', mot: 'servo22', yr: C3R.zs - 175, ym: C3R.zs - 175 + 15.7 + C3R.ep });
+  if (K.live) { courroie3R(K, M, j2, R.L2); cables3R(K, M, { root, j1, j2 }); }
   K.joint(1, j1, { pos: [R.L1, 0, 330], axis: [0, 0, 1], d0: [1, 0, 0], r: 82, lab: [R.L1, -70, 350] });
   const j3 = at(new THREE.Group(), R.L2, 0, 0); j3.userData.seg = 3; j2.add(j3); P(3, j3);
   ringAt(K, M, 2, j3, 'z', 18, [0, 0, zf + 32]);

@@ -305,7 +305,7 @@
    "eclate": [
     -0.6
    ],
-   "fiche": "servo_bride",
+   "fiche": "plaque_j3_plaque",
    "carter": false,
    "construction": [
     {
@@ -545,7 +545,7 @@
     0,
     1.0
    ],
-   "fiche": "servo_vis_tirant",
+   "fiche": "plaque_j3_vis_reglage",
    "carter": false,
    "construction": [
     {
@@ -769,7 +769,7 @@
     0,
     1.0
    ],
-   "fiche": "servo_vis_tirant",
+   "fiche": "plaque_j3_vis_fixe",
    "carter": false,
    "construction": [
     {
@@ -990,7 +990,35 @@
   "lmin": 3,
   "appui": 0
  },
- "fiches": {},
+ "fiches": {
+  "org_plaque_j3": {
+   "t": "Plaque du moteur J3",
+   "cat": "struct",
+   "s": "FANUC SR-3iA · « J3 unit »",
+   "r": "Le moteur de l’axe 3 est vissé sur cette plaque, qui coulisse dans le bras 2 : en l’éloignant de l’écrou de vis, on tend la courroie crantée de l’axe 3.",
+   "c": "FANUC fait desserrer trois vis (manuel B-84024EN, fig. 3 (b)) : elles passent dans des lumières, la plaque glisse, puis on les resserre. Les trois autres vis ne servent pas au réglage. Épaisseur de 6 mm et vis M5 : déduites, FANUC ne les publie pas.",
+   "e": "Après un changement de courroie ou de moteur : régler la tension, puis resserrer les trois vis."
+  },
+  "plaque_j3_plaque": {
+   "t": "Plaque coulissante",
+   "cat": "struct",
+   "s": "Aluminium, 6 mm (déduit)",
+   "r": "Porte le moteur de l’axe 3 par sa bride □40 ; trois lumières, au lieu de trous ronds, la laissent glisser le long de la courroie."
+  },
+  "plaque_j3_vis_reglage": {
+   "t": "Vis de réglage de la tension",
+   "cat": "struct",
+   "s": "CHC M5 dans des lumières (déduit)",
+   "r": "Les trois vis que FANUC fait desserrer pour tendre ou détendre la courroie de l’axe 3.",
+   "e": "Les resserrer après le réglage de la tension."
+  },
+  "plaque_j3_vis_fixe": {
+   "t": "Vis de la plaque",
+   "cat": "struct",
+   "s": "CHC M5 (déduit)",
+   "r": "Trois autres vis de la plaque, qu’on ne desserre pas pour régler la tension (leur rôle n’est pas publié)."
+  }
+ },
  "sous_ensembles": [
   {
    "id": "plaque_j3",
