@@ -9,7 +9,8 @@
 Site : construit dans dist/ (outils/construire.py --site), servi par un petit serveur HTTP lancé ici (fetch ne marche pas en file://).
 Mêmes contrôles que le fichier autonome, plus le chargement à la demande : au départ, seuls les fichiers du niveau « atelier » sont lus ;
 l'écorché lit le niveau « interieur » et reconstruit les robots qui l'attendaient (vis du SCARA, réducteurs RV du Delta) ; l'inspecteur
-montre alors les pièces de détail. Le fichier autonome doit rester sous 50 Mo.
+montre alors les pièces de détail. Sur les deux livraisons, l'inspecteur de chaque robot s'ouvre, puis chacun de ses ensembles et la
+nomenclature, sans erreur. Le fichier autonome doit rester sous 50 Mo.
 Les erreurs de la console sont ramenées à leur fichier source (src/…:ligne) quand elles citent une ligne du HTML.
 Code de sortie 0 = tout est bon. Ne remplace pas les captures (outils/captures/) : il faut toujours REGARDER le rendu.
 """
@@ -122,6 +123,59 @@ DEMANDE_JS = {
 }
 
 
+# Inspecteur de chaque robot : ouvert, puis chacun de ses ensembles (inspFocus) et la nomenclature par famille ; rend ce qu'il a vu
+INSP_TOUS_JS = """(id) => { if (INSP.on) inspClose(); inspOpen(byId[id]); if (!INSP.on) return null;
+    const S = inspStarts(), vus = [];
+    S.forEach(s => { inspFocus(s.org); vus.push(s.key + ':' + (INSP.foc ? INSP.foc.units.length : 0)); inspFocus(null); });
+    INSP.nomen = true; inspTree(); inspFiche(); INSP.nomen = false; inspTree(); inspFiche();
+    return { pieces: INSP.units.length, ensembles: vus }; }"""
+ROBOTS_INSP = ('r2', 'r3', 'scara', 'r6', 'delta')
+
+
+def inspecteurs(pg, verdict, errs):
+    """Ouvre l'inspecteur de chaque robot (page déjà prête ; site : le niveau « interieur » est lu à la première ouverture)."""
+    for rid in ROBOTS_INSP:
+        avant = len(errs)
+        try:
+            r = pg.evaluate(INSP_TOUS_JS, rid)
+            if r is None:                                    # site : l'ouverture attend les organes internes, puis rouvre
+                pg.wait_for_function('() => INSP.on', timeout=600000 if LOGICIEL else 60000)
+                r = pg.evaluate(INSP_TOUS_JS, rid)
+        except Exception as e:                               # une exception dans la page arrête l'évaluation : on la compte comme erreur
+            errs.append(situer('inspecteur ' + rid + ' : ' + str(e).splitlines()[0][:400], True)); r = None
+        pg.wait_for_timeout(300)
+        vides = [e for e in (r or {}).get('ensembles', []) if e.endswith(':0')]
+        verdict(r and r['pieces'] > 0 and not vides and len(errs) == avant,
+                f"inspecteur {rid} : {r['pieces'] if r else 0} pièces, ensembles {', '.join(r['ensembles']) if r else '—'}"
+                + (f" (vides : {', '.join(vides)})" if vides else '') + (' ; erreurs ci-dessous' if len(errs) > avant else ''))
+    pg.evaluate('() => inspClose()')
+
+
+def inspecteurs_page(url, source):
+    """Fichier autonome : une page neuve, sans ?test, puis l'inspecteur de chaque robot. Rend True si tout est bon."""
+    msgs, errs = [], []
+    ok = True
+
+    def verdict(c, texte):
+        nonlocal ok
+        print(('  ' if c else '  ✗ ') + texte)
+        ok = ok and bool(c)
+    print('— inspecteurs —')
+    with sync_playwright() as p:
+        b = navigateur(p)
+        pg = b.new_page(viewport={'width': 1400, 'height': 900})
+        ecouter(pg, msgs, errs, source)
+        pg.goto(url, timeout=600000 if LOGICIEL else 120000)
+        pg.wait_for_function('() => window.atelierPret === true', timeout=600000 if LOGICIEL else 120000)
+        pg.wait_for_timeout(1000)
+        inspecteurs(pg, verdict, errs)
+        b.close()
+    errs = filtrer(errs)
+    for e in errs[:15]:
+        print('  ✗ ' + e)
+    return ok and not errs
+
+
 def a_la_demande(base):
     """Site seulement : niveaux lus au départ, à l'ouverture de l'écorché, puis de l'inspecteur. Rend True si tout est bon."""
     msgs, errs, lus = [], [], []
@@ -161,6 +215,7 @@ def a_la_demande(base):
         verdict(I['on'] and I['billes'], f'inspecteur du 6 axes : {I["pieces"]} pièces, billes du roulement souple du réducteur harmonique')
         pg.evaluate('() => inspClose()')
         pg.wait_for_timeout(500)
+        inspecteurs(pg, verdict, errs)
         b.close()
     errs = filtrer(errs)
     for e in errs[:15]:
@@ -185,6 +240,7 @@ def main():
             if taille > AUTONOME_MAX:
                 ok = False; print(f'  ✗ {taille / 1e6:.2f} Mo : au-delà de {AUTONOME_MAX / 1e6:.0f} Mo')
             ok = tests('file:///' + os.path.abspath(html).replace(os.sep, '/') + '?debug&test', True) and ok
+            ok = inspecteurs_page('file:///' + os.path.abspath(html).replace(os.sep, '/'), True) and ok
         if not seul_autonome:
             if subprocess.call([sys.executable, os.path.join(ICI, 'construire.py'), '--site', DIST]) != 0:
                 sys.exit('RÉSULTAT : ÉCHEC (construction du site impossible)')
