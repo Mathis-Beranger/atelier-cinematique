@@ -23,8 +23,11 @@ const INSP_SEG = {
           { _: 'scara_bras2', noir_mat: 'joint_capot' }, null, { _: 'scara_tige', noir_moteur: 'scara_bride_outil', vis_acier: 'vis_butee' }],
 };
 INSP_SEG.r3 = [INSP_SEG.scara[0], INSP_SEG.scara[1], INSP_SEG.scara[2], INSP_SEG.scara[4]];
-// Groupes d'un robot autres que ses segments (site : le capot creux du bras 2 du SCARA, et ce qu'il emporte) : fiche par matière, comme INSP_SEG
-const INSP_GRP = { scara: { capot2: { _: 'scara_capot_bras2' }, capot2_dessus: { _: 'scara_connectique', noir_mat: 'scara_panneau_bras2', vis_acier: 'vis_panneau' } } };
+// Groupes d'un robot autres que ses segments (site : les coques et les capots démontables du SCARA, et ce qu'ils emportent) : fiche par matière, comme INSP_SEG
+const INSP_GRP = { scara: { capot2: { _: 'scara_capot_bras2' }, capot2_dessus: { _: 'scara_connectique', noir_mat: 'scara_panneau_bras2', vis_acier: 'vis_panneau' },
+  socle: { _: 'scara_fut' }, coffret: { _: 'scara_coffret' },
+  plaque_ar: { _: 'scara_plaque_ar', noir_mat: 'scara_panneau', acier: 'scara_raccords_air', vis_acier: 'vis_plaque' },
+  bras1: { _: 'scara_bras1', caoutchouc: 'joint_capot_j1' }, capot_j1: { _: 'scara_capot_j1', acier: 'vis_capot_j1', vis_acier: 'vis_capot_j1' }, couvercle_j2: { _: 'scara_carter_j2' } } };
 const INSP_ORG = { servo: 'servomoteur', hd: 'réducteur harmonique', rv: 'réducteur RV', vis: 'vis à billes cannelée', fha: 'actionneur creux', piles: 'boîtier à piles', plaque: 'plaque du moteur', frein: 'frein' };
 const INSP_SKIP = new Set(['vis|tige', 'vis|gorge_helicoidale', 'vis|cannelure']);       // la tige du SCARA est déjà celle du modèle du robot
 // Couche de la pelure : 0 carénage du robot, 1 carters des actionneurs, 2 mécanismes

@@ -555,11 +555,24 @@ py -3.12 outils/verifier.py                                                     
   - `percer` : trou rond vertical dans les faces du dessus, triangles découpés exactement et retriangulés ;
   - `coque` : volume plein et fermé de la CAO → coque d'épaisseur donnée, ouverte en dessous. La peau intérieure est décalée aux moindres
     carrés, exacte aux arêtes vives. Un chant plat ferme le fond et chaque trou ;
+  - `percer_forme` : trou de n'importe quelle forme (polygone shapely) sur n'importe quel axe et dans n'importe quel sens ; `percer` en est
+    le cas du trou rond vertical ;
+  - `coque` : le fond peut être une liste de côtés ouverts (`fond=[(axe, sens, plan), …]`), la coque peut rester fermée (aucun fond : les trous
+    de `percer_forme` l'ouvrent) ; le chant d'un trou de forme (`trous=[(axe, forme)]`) garde la direction de l'axe du trou ;
+  - `extruder` : prisme fermé sur un polygone ; on réunit les contours de deux solides qui se recouvrent avant d'en faire une coque (cylindre
+    + bossage du socle du SR-3iA) ;
+  - `couper`, `garder`, `fermer` : couper un maillage par un plan (un axe au choix), garder les faces d'un côté, fermer le contour laissé par la
+    coupe d'un couvercle (le coffret et sa plaque arrière sont les deux moitiés d'une même boîte de la CAO) ; `composantes` : les solides d'une
+    même matière de CAO ;
   - `revolution` (bossages, colliers ; profil ouvert : `ferme=False`) et `nervure` ;
   - `allonger` : tige rainurée allongée de pas entiers ; la rainure continue.
 - `faire_atelier_glb.py` :
   - `capot_sr3ia` (site seul) coupe le segment 2 du SCARA en `seg2`, `capot2` (coque, intérieur, bossages, nervures) et `capot2_dessus` (ce que
     le capot emporte). Ces groupes sont listés dans `GROUPES_SITE`, que `test_atelier_glb.py` exclut de la comparaison entre les livraisons ;
+  - `socle_bras1_sr3ia` (site seul, suite de l'étape 7) refait de même le socle et le bras 1 : groupes `socle`, `coffret`, `plaque_ar` (segment 0), `bras1`,
+    `capot_j1`, `couvercle_j2` (segment 1), leur intérieur en `fonte_brute` (matière sans atlas, comme `resine_brute`) ; places d'occlusion dans
+    `PLACES`, groupes dans `GROUPES_SITE`, étiquette `'fonte'` de l'écorché en coupe (`09_coupe.js`). Voir `docs/INTERIEURS.md` (§ 6) pour les
+    cotes, les sources et ce qui est déduit ;
   - `sr3ia_scara` (deux livraisons) remplace le bas de la tige de la CAO et l'allonge (`TIGE_*`).
 - Matière sans atlas : `"sans_atlas": True` dans le dictionnaire d'une matière. `cuisson.a_cuire` la saute ; elle garde l'occlusion par
   sommet. `ecrire()` ne garde pas la clé.
@@ -567,3 +580,6 @@ py -3.12 outils/verifier.py                                                     
   groupes par matière (`INSP_GRP`), et la vue éclatée déplace tout objet qui porte `userData.ex = [direction, distance, temps]`.
 - Coût : GLB autonome 23,93 → 24,11 Mo (tige, butées et vis seulement) ; modèles du site 95,17 → 95,66 Mo (capot : 11 094 triangles,
   ce qu'il emporte : 2 048, reste du segment 2 : 6 586).
+- Coût de `socle_bras1_sr3ia` : GLB autonome inchangé (24 111 512 octets), `atelier_autonome.html` 49,3 Mo ; modèles du site 95,67 → 96,53 Mo
+  (`robots/scara.glb` 1,84 → 2,71 Mo ; plus gros fichier : `organes/vis2020.glb`, 9,84 Mo). Triangles : socle 1 012, coffret 1 068, plaque
+  arrière 2 908, bras 1 13 256, capot de l'axe 1 800, couvercle J2 768 (reste : segment 0 : 6 592, segment 1 : 3 408).

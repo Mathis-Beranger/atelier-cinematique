@@ -169,6 +169,22 @@ class SiteGlb(unittest.TestCase):
         self.assertGreater(par_modele['scara'], triangles(j, 'scara'))        # capot du bras 2 creux (GROUPES_SITE)
         self.assertGreater(par_modele['hd'], 1.5 * triangles(j, 'hd'))     # réducteur harmonique : finesse 2 (faire_organes_blender.py --site)
 
+    def test_coques_de_fonderie_du_scara(self):
+        # Socle, coffret, plaque arrière, bras 1, capot de l'axe 1 et couvercle J2 (socle_bras1_sr3ia) : groupes à part, creux, leur intérieur en
+        # fonte brute dans l'enveloppe de leur peau extérieure ; les carters pleins de la CAO ont quitté les segments 0 et 1.
+        js, b = self.glb['robots/scara.glb']
+        g = modele(js, b, 'scara')
+        for n in ('socle', 'coffret', 'plaque_ar', 'bras1', 'capot_j1', 'couvercle_j2'):
+            self.assertIn(n, g)
+        for n in ('socle', 'coffret', 'bras1', 'couvercle_j2'):
+            ext = np.concatenate([P for m, P in g[n] if not m.startswith('fonte_brute')])
+            dedans = np.concatenate([P for m, P in g[n] if m.startswith('fonte_brute')])
+            self.assertTrue((dedans.min(0) >= ext.min(0) - 0.5).all() and (dedans.max(0) <= ext.max(0) + 0.5).all(), n)
+        self.assertEqual(sorted({m for m, _ in g['seg1']}), ['caoutchouc'])
+        self.assertNotIn('gris_fonte', {m for m, _ in g['seg0']})
+        Z = np.concatenate([P[:, 2] for m, P in g['seg0'] if m == 'jaune_fanuc'])
+        self.assertFalse(((Z > 229.0) & (Z < 700.0)).any())                  # seg0 garde la semelle (z 216 à 228) et le raccord de gaine (z 734 à 754)
+
 
 if __name__ == '__main__':
     unittest.main()

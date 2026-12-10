@@ -83,6 +83,82 @@ class Coque(unittest.TestCase):
         self.assertGreater(np.linalg.norm(Ni, axis=1).min(), 0.5)
 
 
+class Prisme(unittest.TestCase):
+    def test_extrusion_de_la_reunion_de_deux_contours(self):
+        from shapely.geometry import Point, box
+        cercle = Point(0, 0).buffer(66, quad_segs=16)
+        bosse = box(-80, -52, -14, 52).buffer(-8).buffer(8, quad_segs=6)
+        P, N, F = C.extruder(cercle.union(bosse), 228.0, 392.0)
+        self.assertEqual(aretes_libres(P, F), 0)                                # étanche
+        self.assertAlmostEqual(volume(P, F), cercle.union(bosse).area * 164.0, delta=1.0)
+        fn, _ = C.normales_faces(P, F)
+        self.assertTrue((np.einsum('ij,ij->i', fn, N[F[:, 0]]) > 0.5).all())    # faces et normales du même côté
+        self.assertAlmostEqual(P[:, 2].min(), 228.0); self.assertAlmostEqual(P[:, 2].max(), 392.0)
+
+    def test_coque_fermee_percee_sur_trois_axes(self):
+        # coque fermée d'un pavé : un trou rond en haut, une fenêtre rectangulaire sur la face avant (axe x) et un trou en bas
+        from shapely.geometry import Point, box
+        P, N, F = boite(100, 60, 40, z0=0)
+        P, N, F = C.percer_forme(P, N, F, Point(0, 0).buffer(6, quad_segs=8), axe=2, sens=1)
+        fen = box(-10, 10, 20, 30)                                              # (y, z) pour l'axe x
+        P, N, F = C.percer_forme(P, N, F, fen, axe=0, sens=1)
+        P, N, F = C.percer_forme(P, N, F, Point(20, 0).buffer(5, quad_segs=8), axe=2, sens=-1)
+        (Pe, Ne, Fe), (Pi, Ni, Fi) = C.coque(P, N, F, 2.0, trous=[(2, Point(0, 0).buffer(6, quad_segs=8)), (0, fen),
+                                                                    (2, Point(20, 0).buffer(5, quad_segs=8))])
+        self.assertEqual(aretes_libres(np.r_[Pe, Pi], np.r_[Fe, Fi + len(Pe)]), 0)   # extérieur, intérieur et trois chants : étanche
+        # le chant de la fenêtre garde la direction de l'axe x : les sommets de l'intérieur sont sur le contour de la fenêtre, 2 mm plus loin
+        bord = Pi[(np.abs(Pi[:, 0] - 48.0) < 1e-6) & (np.abs(Pi[:, 1]) <= 10 + 1e-6) & (Pi[:, 2] >= 20 - 1e-6) & (Pi[:, 2] <= 30 + 1e-6)]
+        self.assertGreater(len(bord), 3)
+        # fenêtre vide, mais aucune face du dessus ou du dessous dedans
+        fn, _ = C.normales_faces(P, F)
+        ct = P[F].mean(1)
+        face = (fn[:, 0] > 0.9)
+        self.assertFalse(((np.abs(ct[face, 1]) < 9.9) & (ct[face, 2] > 20.1) & (ct[face, 2] < 29.9)).any())
+        v = 100 * 60 * 40 - 96 * 56 * 36                                        # paroi de 2 mm, fermée, avant les trous
+        self.assertLess(volume(np.r_[Pe, Pi], np.r_[Fe, Fi + len(Pe)]), v)
+
+    def test_fond_sur_un_cote(self):
+        # fond = face arrière (x = −50) retirée : la coque s'ouvre de ce côté, le chant reste dans le plan x = −50
+        P, N, F = boite(100, 60, 40, z0=0)
+        (Pe, Ne, Fe), (Pi, Ni, Fi) = C.coque(P, N, F, 3.0, fond=(0, -1, -50.0))
+        self.assertEqual(aretes_libres(np.r_[Pe, Pi], np.r_[Fe, Fi + len(Pe)]), 0)
+        self.assertAlmostEqual(volume(np.r_[Pe, Pi], np.r_[Fe, Fi + len(Pe)]), 100 * 60 * 40 - 97 * 54 * 34, delta=1.0)
+        self.assertAlmostEqual(Pi[:, 0].min(), -50.0)
+
+
+class Decoupe(unittest.TestCase):
+    def test_couper_garder_fermer(self):
+        # pavé coupé par un plan x = 20 : la tranche x < 20, refermée par un couvercle, est étanche et de volume 70 × 60 × 40
+        P, N, F = boite(100, 60, 40, z0=0, n=3)
+        P, N, F = C.couper(P, N, F, 20.0, axe=0)
+        P, N, F = C.garder(P, N, F, lambda c: c[:, 0] < 20.0)
+        self.assertGreater(aretes_libres(P, F), 0)
+        P, N, F = C.fermer(P, N, F, 0, 20.0, 1)
+        self.assertEqual(aretes_libres(P, F), 0)
+        self.assertAlmostEqual(volume(P, F), 70 * 60 * 40, delta=1.0)           # volume positif : couvercle tourné vers l'extérieur (+x)
+        fn, _ = C.normales_faces(P, F)
+        self.assertTrue((np.einsum('ij,ij->i', fn, N[F[:, 0]]) > 0.5).all())
+
+    def test_fermer_sens_inverse(self):
+        P, N, F = boite(100, 60, 40, z0=0, n=3)
+        P, N, F = C.couper(P, N, F, 20.0, axe=0)
+        P, N, F = C.garder(P, N, F, lambda c: c[:, 0] > 20.0)                 # la tranche x > 20 : son couvercle regarde −x
+        P, N, F = C.fermer(P, N, F, 0, 20.0, -1)
+        self.assertEqual(aretes_libres(P, F), 0)
+        self.assertAlmostEqual(volume(P, F), 30 * 60 * 40, delta=1.0)
+
+
+class Solides(unittest.TestCase):
+    def test_composantes_de_deux_pave(self):
+        P1, N1, F1 = boite(10, 10, 10, z0=0, n=2)
+        P2, N2, F2 = boite(4, 4, 4, z0=50, n=1)
+        P, F = np.r_[P1, P2], np.r_[F1, F2 + len(P1)]
+        comp = C.composantes(P, F)
+        self.assertEqual(sorted(len(c) for c in comp), sorted([len(F1), len(F2)]))
+        petit = min(comp, key=len)
+        self.assertGreater(P[F[petit]].reshape(-1, 3).min(0)[2], 40)
+
+
 class Pieces(unittest.TestCase):
     def test_bossage(self):
         P, N, F = C.revolution((5, -3), [(1.7, 0), (4.5, 0), (4.5, 12), (1.7, 12)], n=32)

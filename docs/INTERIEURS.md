@@ -373,7 +373,47 @@ Prototype de l'étape 7 sur le bras 2 du SCARA : le capot creux est du site seul
 - **Pas fait** :
   - la butée de J1 et sa goupille : à r ≈ 80 (fig. 3.3 (a)), elle heurterait le coffret arrière du socle de la CAO vers ±139,5°, dans la
     plage de l'atelier (±150° ; le robot : ±142°) ;
-  - les autres carters (socle, bras 1) restent pleins.
+  - les autres carters (socle, bras 1) restaient pleins : faits dans la section suivante.
+
+### SR-3iA : socle et bras 1 en coques de fonderie, capots démontables (étape 7, suite, 2026-12-10)
+
+Le socle et le bras 1 du SR-3iA sont, comme le capot du bras 2, des coques creuses du **site seul** (`socle_bras1_sr3ia`,
+`faire_atelier_glb.py` ; groupes dans `GROUPES_SITE`) ; le fichier autonome garde les carters pleins de la CAO. Les outils de
+`carters.py` ont grandi : `percer_forme` (trou de forme quelconque, sur n'importe quel axe et dans n'importe quel sens), `coque` à fond
+multiple ou fermée, `extruder` (réunion de deux solides qui se recouvrent par l'union de leurs contours), `couper` / `garder` / `fermer`
+(plan de coupe, faces gardées, couvercle de fermeture), `composantes` (les solides d'une même matière de CAO).
+
+Sources lues (FANUC B-84024EN/08, « [FANUC-SR] ») : fig. 3.3 (a) (butées), § 5.1 et fig. 5.2 (b) (arrivées d'air et prises sur le panneau de
+l'axe 1), § 7.3.1 (boîtier à piles), fig. 7.3.2 (a) / tab. 7.3.2 (c) (bouchons et vis), § 3 (IP20 du SR-3iA, IP54 du SR-3iA/C), annexe B (couples).
+
+| Groupe | Origine | Contenu |
+|---|---|---|
+| `socle` | `jaune_fanuc` du segment 0 : le cylindre r 66 et le bossage arrière, deux solides que la CAO emboîte | coque de 3,2 mm de z 228 à 392, ouverte sous la semelle, sur le logement du réducteur J1 (r 48) et sur l'arrière (fenêtre de 76 × 119 vers le coffret) |
+| `coffret` | `gris_fonte` du segment 0 (CAO : x −132 à −76, y ±58, z 220 à 386) | coque fermée sauf à l'arrière (plan de joint x −125,63), fenêtre vers le socle, toit percé pour le presse-étoupe (r 12), quatre bossages φ 9 pour les vis de la plaque |
+| `plaque_ar` | les 6 mm arrière du coffret + le couvercle noir et l'entrée de câble de la CAO | plaque pleine, ses trois raccords d'air (AIR1 φ 6, AIR2 et AIR3 φ 4), quatre vis M4 × 12 ; part de 170 mm vers l'arrière dans la vue éclatée |
+| `bras1` | `jaune_fanuc` du segment 1 | coque de 3,2 mm, percée sous J1 (r 28), sous et sur J2 (r 48), quatre bossages pour les vis du capot de J1, joint torique du capot |
+| `capot_j1` | `noir_mat` et `acier` du segment 1 | disque noir de la CAO, ses quatre vis et leur tige (M5 × 14) ; monte de 130 mm avec le bouchon de graissage du réducteur J1 |
+| `couvercle_j2` | `gris_fonte` du segment 1 (disque r 55, z −13 à 2) | godet de 3,2 mm ouvert vers le bras ; descend de 110 mm avec le bouchon de graissage J2, après ses quatre vis (170 mm) |
+
+La peau extérieure est celle de la CAO (même peinture, même atlas cuit) ; la peau intérieure, ses chants, ses bossages et le joint sont du modèle
+(`fonte_brute`, sans atlas : fonte d'aluminium brute, gris moyen, rugueuse). Sections vérifiées sur le maillage (XZ en y = 0, XY en z = 300 et
+z = 420, YZ en x = −100) : la paroi vaut 3,2 mm partout, y compris au chant du coffret et aux bords des trous.
+
+Valeurs **déduites** (FANUC ne les donne pas) : la paroi (3,2 mm, comme la bande de coupe) ; la matière (fonte d'aluminium) ; le plan de joint du
+coffret (x −125,63, 0,37 mm après la fin de l'arrondi arrière de 6 mm de la CAO) ; les ouvertures (réducteur J1 r 48 pour un réducteur de r 46, passage
+des câbles r 28, J2 r 48) ; la fenêtre entre socle et coffret (y ±38, z 262 à 381) ; le presse-étoupe (r 12, CAO) ; les quatre vis de la plaque
+(M4 × 12 à 50,3 mm de l'axe et à 8 mm du bord) et leurs bossages ; les raccords d'air (forme, φ 6 / φ 4, colonne à y −33 et z 372, 354, 336 : la
+colonne à droite du presse-étoupe de la fig. 5.2 (b), décalée vers le haut pour libérer le boîtier à piles) ; le joint torique du capot de J1
+(r 31,5, section φ 2,4) ; la tige M5 × 14 des vis du capot (tête φ 8 de la CAO) ; l'aspect brut de l'intérieur.
+
+Écorché en coupe : nouvelle étiquette `'fonte'` (`09_coupe.js`) pour ces groupes, comme `'coque'` mais avec une section en aluminium brut
+(`COUPE_ALU`), celle de la bande de paroi des carters de la CAO. Le capot de J1 garde `'coque'` (section sombre de plastique).
+
+- **Pas fait** :
+  - la butée de J1 et sa goupille (fig. 3.3 (a), goupille élastique A6-PS-8X30S, à r ≈ 80) : le robot a ±142°, l'atelier ±150° ; à r ≈ 80 la goupille est
+    à la place du coffret arrière (le bord arrière du coffret est vu sous ±139,5°). Aucune place n'est libre sur toute la plage de l'atelier ;
+  - les quatre vis M8 de la semelle (φ 9, 150 × 140) : la CAO ne dessine que leurs têtes ;
+  - le moteur de J1 n'a pas de bride de fixation ; le boîtier à piles traverse la plaque pleine (pas d'ouverture dans la plaque).
 
 ## 7. Écorché en coupe (2026-12-10)
 

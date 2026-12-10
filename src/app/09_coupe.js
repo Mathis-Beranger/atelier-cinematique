@@ -7,7 +7,9 @@
 //   - carter de fonderie dessiné plein par la CAO (« cao ») : bande de paroi de COUPE[id].paroi mm (déduite, la même que dans l'inspecteur,
 //     docs/INTERIEURS.md § 6) en aluminium brut, puis l'intérieur de fonderie brut (déduit), mat : éclairé par la normale géométrique (ni la
 //     carte des arêtes, ni le grain de la peinture), plus sombre à mesure qu'on s'éloigne de la coupe ;
-//   - coque réelle (capot du bras 2 du SR-3iA sur le site, « coque ») et pièces pleines : toute la section, de la couleur de la matière.
+//   - coque réelle (capot du bras 2 du SR-3iA sur le site, « coque ») et pièces pleines : toute la section, de la couleur de la matière ;
+//   - coque de fonderie réelle (socle, coffret, plaque arrière, bras 1 et couvercle J2 du SR-3iA sur le site, « fonte ») : comme « coque », mais la section
+//     est en aluminium brut, comme la bande de paroi des carters de la CAO ; son intérieur (fonte_brute) est la peau intérieure de la coque.
 // La CAO assemble des solides qui se touchent : deux faces confondues, l'une vue de face (l'autre solide), l'autre de dos (la paroi). La
 // face de dos est avancée d'un cheveu (gl_FragDepth, comme polygonOffset) : la paroi l'emporte, sans moirage.
 // Le Schéma garde la main (tout translucide) ; le projecteur des leçons garde ses doubles atténués, entiers.
@@ -18,7 +20,7 @@ const COUPE = {
     4: [[74, 0, 7], [1, 0, 0]], 5: [[0, 0, 0], [1, 0, 0]] } },
 };
 const COUPE_FONTE = new Set(['jaune_fanuc', 'gris_fonte', 'noir_mat', 'noir_moteur']);  // carters de fonderie peints : paroi et intérieur brut
-const COUPE_ENTIER = new Set(['caoutchouc']);                                           // gaine annelée des câbles : jamais coupée
+const COUPE_ENTIER = new Set(['caoutchouc']);       // dans la CAO d'un segment (« cao »), c'est la gaine annelée des câbles : jamais coupée (joints, bouchons : coupés)
 const COUPE_ALU = [0.71, 0.72, 0.74], COUPE_RESINE = [0.3, 0.31, 0.33], COUPE_DEDANS = [0.6, 0.59, 0.56];  // à l'écran (sRGB) : section en aluminium brut, en résine ; intérieur de fonderie
 const COUPE_OPAQUE = new Map();                                                         // matière d'origine → double opaque (partagé entre robots)
 const coupeOn = R => ecorche && !schema && !!COUPE[R.id];
@@ -46,10 +48,10 @@ function coupePrep(R) {
       if (x.userData.seg !== undefined) { c = segs.get(x.userData.seg) || null; break; }
     }
     const m = p.m0, nom = (m.name || '').replace(/\|carter$/, '');
-    if (piece && c && !COUPE_ENTIER.has(nom)) {
+    if (piece && c && !(piece === 'cao' && COUPE_ENTIER.has(nom))) {
       const fonte = COUPE_FONTE.has(nom), eclaire = m.isMeshStandardMaterial || m.isMeshPhongMaterial;      // section : il faut la normale (vNormal)
       const mode = !eclaire || /^decal\||^noir_marquage/.test(nom) ? 'surface' : piece === 'cao' && fonte ? 'creux' : 'plein';
-      const sec = piece === 'coque' && (fonte || nom === 'resine_brute') ? COUPE_RESINE : piece === 'cao' && fonte ? COUPE_ALU : null;
+      const sec = piece === 'coque' && (fonte || nom === 'resine_brute') ? COUPE_RESINE : piece === 'cao' && fonte || piece === 'fonte' && (fonte || nom === 'fonte_brute') ? COUPE_ALU : null;
       const k = m.uuid + '|' + C.segs.indexOf(c) + '|' + mode + '|' + sec;
       if (!faits.has(k)) { const cm = coupeMat(m, c, mode, sec, D.paroi); faits.set(k, cm); C.mats.push(cm); }
       p.c0 = faits.get(k);

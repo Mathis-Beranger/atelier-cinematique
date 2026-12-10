@@ -46,7 +46,13 @@
     "scara/seg2",
     "scara/seg4",
     "scara/capot2",
-    "scara/capot2_dessus"
+    "scara/capot2_dessus",
+    "scara/socle",
+    "scara/coffret",
+    "scara/plaque_ar",
+    "scara/bras1",
+    "scara/capot_j1",
+    "scara/couvercle_j2"
    ]
   },
   {

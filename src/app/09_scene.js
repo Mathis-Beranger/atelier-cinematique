@@ -205,7 +205,7 @@ function kit(R, live) {
 // nodes : { modèle : { groupe : [{ g, m, pieces }] } }, complété fichier par fichier ; manque : un groupe promis par un fichier pas encore lu
 // a été demandé pendant la construction en cours (assembleBody le note : R.incomplet).
 const GLB = { nodes: null, mats: [], dim: new Map(), aoK: { value: 1.3 }, matCle: new Map(), manque: false };
-const GLB_CARTER = new Set(['jaune_fanuc', 'noir_moteur', 'caoutchouc', 'noir_mat', 'gris_fonte', 'noir_marquage', 'vis_acier', 'resine_brute']);       // carters des FANUC (et l'intérieur du capot creux) : en verre dans l'écorché
+const GLB_CARTER = new Set(['jaune_fanuc', 'noir_moteur', 'caoutchouc', 'noir_mat', 'gris_fonte', 'noir_marquage', 'vis_acier', 'resine_brute', 'fonte_brute']);       // carters des FANUC (et l'intérieur des coques creuses) : en verre dans l'écorché
 // Occlusion ambiante précalculée (attribut « ao », 0 = creux fermé, 1 = rien autour ; outils/modeles/faire_atelier_glb.py) : elle éteint la lumière
 // indirecte (ciel, reflets de la halle) dans les creux et aux jonctions des segments, et un peu la lumière directe. GLB.aoK règle sa force.
 // Usure (2026-12-09) : cartes cuites dans Blender (outils/modeles/cuisson.py), un atlas par modèle. La carte de normales arrondit les
@@ -794,6 +794,14 @@ function buildScara(M, K) {
     addFi(root, 'rehausse', at(decalV(72, 36, M.plate, plateUV('scara'), 0, -1), -62, -75.4, 130), at(decalV(30, 30, M.warn, null, 0, -1), 14, -75.4, 130));
   }
   P(0, root);
+  // Socle (étape 7, 2026-12-10). Site : le fût du socle, son coffret arrière et la plaque de raccordement de l'axe 1 sont de vraies coques de fonderie de
+  // 3,2 mm, ouvertes là où la CAO les assemble (outils/modeles/faire_atelier_glb.py, socle_bras1_sr3ia) ; la plaque, vissée à l'arrière du coffret avec
+  // ses raccords d'air et la prise des câbles, part vers l'arrière dans la vue éclatée. Le fichier autonome garde les carters pleins de la CAO, dans le segment.
+  const fonteSocle = glbGroupe('scara', 'socle').length > 0;
+  if (fonteSocle) {
+    ['socle', 'coffret'].forEach(n => { glbPiece(K, M, 'scara', n, root).userData.coupe = 'fonte'; });
+    const pq = new THREE.Group(); pq.userData.ex = [[-1, 0, 0], 170, 0]; root.add(pq); glbPiece(K, M, 'scara', 'plaque_ar', pq).userData.coupe = 'fonte';
+  }
   axe(K, M, 0, root, { pos: [0, 0, H - 12], dir: [0, 0, -1], rg: 46, lg: 20, rm: 36, lm: 84, rad: 95, bs: 54, red: 'hd20', mot: 'servo60' });     // β0.4iS sans frein
   // Boîtier à 4 piles C des codeurs (FANUC A98L-0031-0027, [FANUC-SR] § 7.3.1), bride sur la face arrière du socle (x = −132), corps dans le socle, capuchon
   // dehors. Position déduite : la face arrière de la CAO (109 × 160) n'a qu'une place assez grande pour sa bride de 99,5 × 85,4, celle du couvercle carré
@@ -802,6 +810,16 @@ function buildScara(M, K) {
   if (K.live && ORG.piles4c) organ(K, M, 'piles4c', ecorcheSeul(K, 0, root), { pos: [-132, -11, 274.3], dir: [-1, 0, 0] });
   K.joint(0, root, { pos: [0, 0, H + 60], axis: [0, 0, 1], d0: [1, 0, 0], r: 150, lab: [-70, -110, H + 90] });
   const j1 = at(new THREE.Group(), 0, 0, H); j1.userData.seg = 1; root.add(j1); P(1, j1);
+  // Bras 1 (étape 7). Site : coque de fonderie de 3,2 mm, percée sous l'axe 1 (câbles) et de part et d'autre de l'axe 2 ; le capot de l'axe 1 (disque noir
+  // de la CAO, joint torique, quatre vis) se lève de 130 mm, le couvercle du réducteur J2 (godet de fonderie) descend de 110 mm après ses quatre vis (170 mm).
+  // Le bouchon de graissage du J1 suit le capot, celui du J2 le couvercle. Fichier autonome : la CAO pleine, dans le segment.
+  const fonteBras = glbGroupe('scara', 'bras1').length > 0;
+  let capJ1 = j1, couvJ2 = j1;
+  if (fonteBras) {
+    glbPiece(K, M, 'scara', 'bras1', j1).userData.coupe = 'fonte';
+    capJ1 = new THREE.Group(); capJ1.userData.ex = [[0, 0, 1], 130, 0]; j1.add(capJ1); glbPiece(K, M, 'scara', 'capot_j1', capJ1).userData.coupe = 'coque';
+    couvJ2 = new THREE.Group(); couvJ2.userData.ex = [[0, 0, -1], 110, 0]; j1.add(couvJ2); glbPiece(K, M, 'scara', 'couvercle_j2', couvJ2).userData.coupe = 'fonte';
+  }
   ringAt(K, M, 0, j1, 'z', 66, [0, 0, -8]);
   axe(K, M, 1, j1, { pos: [R.L1, 0, -10], dir: [0, 0, 1], rg: 40, lg: 16, rm: 30, lm: 60, rad: 80, bs: 50, red: 'hd20', mot: 'servo40' });
   const j2 = at(new THREE.Group(), R.L1, 0, J2Z); j2.userData.seg = 2; j1.add(j2); P(2, j2);
@@ -826,8 +844,8 @@ function buildScara(M, K) {
     const bouchon = (parent, p, d) => { const g = fi(new THREE.Group(), 'bouchon_graisse'); g.userData.coupe = 'pose'; parent.add(g);
       g.add(visM4([p[0], p[1], p[2] + 0.8 * d[2]], d), at(pxDir(pxRev([[2.1, 0], [4.4, 0], [4.4, 0.8], [2.1, 0.8]], M.rubber, { f: 0.1, seg: 24 }), d), ...p)); };
     const pol = (r, a, z, x0 = 0) => [x0 + r * Math.cos(a * DEG), r * Math.sin(a * DEG), z];
-    bouchon(j1, pol(27, 69, 58), [0, 0, 1]); bouchon(j1, pol(28.7, 24, -13, R.L1), [0, 0, -1]);
-    const v2 = fi(new THREE.Group(), 'vis_couvercle_j2'); v2.userData.coupe = 'pose'; j1.add(v2);
+    bouchon(capJ1, pol(27, 69, 58), [0, 0, 1]); bouchon(couvJ2, pol(28.7, 24, -13, R.L1), [0, 0, -1]);
+    const v2 = fi(new THREE.Group(), 'vis_couvercle_j2'); v2.userData.coupe = 'pose'; if (fonteBras) v2.userData.ex = [[0, 0, -1], 170, 0]; j1.add(v2);
     [-19, 70, 161, -109].forEach(a => v2.add(visM4(pol(40, a, -13, R.L1), [0, 0, -1])));
     trait(root, 66, 386, 391.5); trait(j1, 64, 3.5, 8.5); trait(j1, 58, 17.5, 22.5, R.L1); trait(j2, 61.5, 1, 6);
     trait(j2, 16 + 3 * 14 / 34, -14, -8, R.L2, Math.atan2(14, 34));       // nez : le trait suit la génératrice du cône (r au milieu du trait)

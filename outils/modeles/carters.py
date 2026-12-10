@@ -21,27 +21,65 @@ def normales_faces(P, F):
     return n / (a[:, None] + 1e-30), a / 2
 
 
+def composantes(P, F):
+    """Faces groupées par solide : composantes connexes du maillage, sommets confondus soudés (souder). Rend une liste de tableaux
+    d'indices de faces (une CAO assemble plusieurs solides dans une même matière)."""
+    F = np.asarray(F, np.int64).reshape(-1, 3)
+    G = souder(P)[F]
+    parent = np.arange(int(G.max()) + 1)
+
+    def racine(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+    for a, b, c in G:
+        ra = racine(a)
+        parent[racine(b)] = ra
+        parent[racine(c)] = ra
+    lab = np.array([racine(a) for a in G[:, 0]])
+    return [np.flatnonzero(lab == l) for l in np.unique(lab)]
+
+
 def percer(P, N, F, centre, r, nz_min=0.3, segments=64):
     """Perce un trou rond vertical (axe z passant par centre = (x, y), rayon r) dans les faces tournées vers le haut (nz > nz_min) qui
     le recouvrent : chaque triangle touché est découpé exactement (shapely), retriangulé (earcut), ses nouveaux sommets posés sur
     son plan, ses normales interpolées. Les faces du dessous ne sont pas touchées. Rend (P, N, F)."""
-    from shapely.geometry import Point, Polygon
+    from shapely.geometry import Point
+    return _percer_z(P, N, F, Point(float(centre[0]), float(centre[1])).buffer(r, quad_segs=segments // 4), 1, nz_min)
+
+
+_PERM = {0: (1, 2, 0), 1: (2, 0, 1), 2: (0, 1, 2)}          # permutations circulaires : elles gardent le sens des triangles
+
+
+def percer_forme(P, N, F, forme, axe=2, sens=1, nz_min=0.3):
+    """Perce un trou de forme quelconque (polygone shapely, trous compris) dans les faces tournées vers le sens (+1 ou −1) de l'axe
+    (0 = x, 1 = y, 2 = z). La forme est dans le plan des deux autres axes pris dans l'ordre circulaire : (y, z) pour x, (z, x) pour y,
+    (x, y) pour z. Même découpe exacte que percer. Rend (P, N, F)."""
+    perm = list(_PERM[axe])
+    P2, N2, F2 = _percer_z(np.asarray(P, float)[:, perm], np.asarray(N, float)[:, perm], F, forme, sens, nz_min)
+    inv = np.argsort(perm)
+    return P2[:, inv], N2[:, inv], F2
+
+
+def _percer_z(P, N, F, forme, sens, nz_min):
+    """Noyau de percer et de percer_forme : l'axe du trou est z, forme est dans le plan (x, y)."""
     import mapbox_earcut as earcut
+    from shapely.geometry import Polygon
     P = np.asarray(P, float); N = np.asarray(N, float); F = np.asarray(F, np.int64).reshape(-1, 3)
     fn, _ = normales_faces(P, F)
-    c = np.asarray(centre, float)
-    disque = Point(c[0], c[1]).buffer(r, quad_segs=segments // 4)
+    x0, y0, x1, y1 = forme.bounds
     T = P[F]
     lo, hi = T[:, :, :2].min(1), T[:, :, :2].max(1)
-    cand = np.where((fn[:, 2] > nz_min) & (lo[:, 0] < c[0] + r) & (hi[:, 0] > c[0] - r) & (lo[:, 1] < c[1] + r) & (hi[:, 1] > c[1] - r))[0]
+    cand = np.where((sens * fn[:, 2] > nz_min) & (lo[:, 0] < x1) & (hi[:, 0] > x0) & (lo[:, 1] < y1) & (hi[:, 1] > y0))[0]
     garder = np.ones(len(F), bool)
     nP, nN, nF, o = [P], [N], [], len(P)
     for t in cand:
         tri = Polygon(T[t, :, :2])
-        if not tri.is_valid or not tri.intersects(disque):
+        if not tri.is_valid or not tri.intersects(forme):
             continue
         garder[t] = False
-        reste = tri.difference(disque)
+        reste = tri.difference(forme)
         if reste.is_empty:
             continue
         a, b, cc = T[t]
@@ -59,8 +97,8 @@ def percer(P, N, F, centre, r, nz_min=0.3, segments=64):
             q = p3[ix]
             cr = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])
             ix, cr = ix[np.linalg.norm(cr, axis=1) > 1e-8], cr[np.linalg.norm(cr, axis=1) > 1e-8]     # sans triangle plat d'earcut
-            sens = np.einsum('ij,j->i', cr, fn[t]) < 0
-            ix[sens] = ix[sens][:, ::-1]                             # même sens que le triangle d'origine
+            sens_t = np.einsum('ij,j->i', cr, fn[t]) < 0
+            ix[sens_t] = ix[sens_t][:, ::-1]                         # même sens que le triangle d'origine
             nP.append(p3); nN.append(n3); nF.append(ix + o); o += len(p3)
     return np.concatenate(nP), np.concatenate(nN), np.concatenate([F[garder]] + nF) if nF else F[garder]
 
@@ -96,16 +134,23 @@ def decalages(Pw, G, ep, seuil=0.985):
     return D
 
 
-def coque(P, N, F, ep, z_bas, trous=()):
-    """Volume plein et fermé (P, N, F) posé sur un fond plat en z = z_bas → coque d'épaisseur ep ouverte en dessous.
-    Les faces du fond sont retirées ; la peau intérieure est la peau extérieure décalée de ep vers l'intérieur (decalages) ; un chant
-    plat ferme la paroi sur chaque bord : celui du fond reste dans le plan du fond, celui d'un trou (trous : [(x, y)], axes des trous
-    percés par percer) reste sur le cylindre du trou. Rend (ext, int) : deux (P, N, F) ; ext garde les sommets et normales de la CAO,
-    int réunit la peau intérieure (normales retournées) et les chants (arêtes vives)."""
+def coque(P, N, F, ep, z_bas=None, trous=(), fond=None):
+    """Volume plein et fermé (P, N, F) → coque d'épaisseur ep. Sans fond ni z_bas, la coque reste fermée (percer et percer_forme y
+    ouvrent des trous) ; z_bas : le volume est posé sur un fond plat en z = z_bas, coque ouverte en dessous ; fond = (axe, sens, plan) :
+    le fond est la face qui regarde le sens (+1 ou −1) de l'axe (0 = x, 1 = y, 2 = z), au plan donné (coque ouverte de ce côté) ;
+    une liste de tels triplets ouvre la coque de plusieurs côtés. Les faces du fond sont retirées ; la peau intérieure est la peau extérieure décalée de ep vers l'intérieur (decalages) ; un chant
+    plat ferme la paroi sur chaque bord : celui du fond reste dans le plan du fond, celui d'un trou reste sur le cylindre du trou.
+    trous : un trou rond vertical percé par percer s'y note (x, y), le centre de son axe ; un trou percé par percer_forme s'y note
+    (axe, forme), la même forme. Rend (ext, int) : deux (P, N, F) ; ext garde les sommets et normales de la CAO, int réunit la peau
+    intérieure (normales retournées) et les chants (arêtes vives)."""
     P = np.asarray(P, float); N = np.asarray(N, float); F = np.asarray(F, np.int64).reshape(-1, 3)
+    fonds = [] if fond is None else [fond] if np.ndim(fond[0]) == 0 else list(fond)
+    if z_bas is not None:
+        fonds.append((2, -1, z_bas))
     fn, _ = normales_faces(P, F)
-    fond = (fn[:, 2] < -0.99) & (np.abs(P[F].mean(1)[:, 2] - z_bas) < 0.2)
-    F = F[~fond]
+    for ax_f, sens_f, plan_f in fonds:
+        F = F[~((sens_f * fn[:, ax_f] > 0.99) & (np.abs(P[F].mean(1)[:, ax_f] - plan_f) < 0.2))]
+        fn, _ = normales_faces(P, F)
     W = souder(P)
     G = W[F]
     plat = (G[:, 0] == G[:, 1]) | (G[:, 1] == G[:, 2]) | (G[:, 2] == G[:, 0])     # deux sommets soudés : pas de face, pas de bord
@@ -118,16 +163,35 @@ def coque(P, N, F, ep, z_bas, trous=()):
     cle = np.minimum(E[:, 0], E[:, 1]) * nv + np.maximum(E[:, 0], E[:, 1])
     _, inv, cnt = np.unique(cle, return_inverse=True, return_counts=True)
     bord = E[cnt[inv.ravel()] == 1]
-    axes = [np.asarray(t, float) for t in trous]
+    axes = [np.asarray(t, float) for t in trous if not hasattr(t[1], 'boundary')]
+    formes = [(int(t[0]), t[1].boundary) for t in trous if hasattr(t[1], 'boundary')]
+    if formes:
+        from shapely.geometry import Point
     for v in np.unique(bord):
         p = Pw[v]
-        if abs(p[2] - z_bas) < 0.2:
-            D[v, 2] = 0.0
-        elif axes:
-            ax = min(axes, key=lambda a: np.linalg.norm(p[:2] - a))
-            er = (p[:2] - ax) / (np.linalg.norm(p[:2] - ax) + 1e-12)
-            D[v, :2] -= (D[v, :2] @ er) * er
+        sur = [f for f in fonds if abs(p[f[0]] - f[2]) < 0.2]
+        if sur:
+            for f in sur:
+                D[v, f[0]] = 0.0
+            continue
+        for axe, contour in formes:                                      # trou de forme quelconque : le chant garde la direction de l'axe
+            u = _PERM[axe]
+            if contour.distance(Point(p[u[0]], p[u[1]])) < 0.01:
+                e = np.zeros(3); e[axe] = 1.0
+                den = D[v] @ e
+                if abs(den) > 0.2 * np.linalg.norm(D[v]):
+                    D[v] = e * (D[v] @ D[v]) / den
+                else:
+                    D[v] = e * np.sign(den or 1.0) * ep
+                break
+        else:
+            if axes:
+                ax = min(axes, key=lambda a: np.linalg.norm(p[:2] - a))
+                er = (p[:2] - ax) / (np.linalg.norm(p[:2] - ax) + 1e-12)
+                D[v, :2] -= (D[v, :2] @ er) * er
     Pi, Ni, Fi = P + D[W], -N, F[:, ::-1].copy()
+    if not len(bord):
+        return (P, N, F), (Pi, Ni, Fi)
     a, b = bord[:, 0], bord[:, 1]
     Q = np.stack([Pw[b], Pw[a], Pw[a] + D[a], Pw[b] + D[b]], 1)          # (b, a, a', b') : le chant suit l'arête a → b de sa face
     nq = np.cross(Q[:, 1] - Q[:, 0], Q[:, 3] - Q[:, 0])
@@ -137,6 +201,44 @@ def coque(P, N, F, ep, z_bas, trous=()):
     Pint = np.r_[Pi, Q.reshape(-1, 3)]
     Nint = np.r_[Ni, np.repeat(nq, 4, axis=0)]
     return (P, N, F), (Pint, Nint, np.r_[Fi, Fc])
+
+
+def extruder(poly, z0, z1, lisse=25.0):
+    """Prisme droit fermé sur un polygone shapely (trous compris), de z0 à z1 : peau latérale, dessus et dessous. Les normales de la peau
+    latérale sont lissées entre deux arêtes voisines qui font moins de lisse degrés (cylindre, congé d'angle), les autres restent
+    vives. Sert à réunir des solides qui se recouvrent (un cylindre et un bossage : la réunion des deux contours) avant d'en faire une
+    coque. Rend (P, N, F), étanche, normales vers l'extérieur."""
+    import mapbox_earcut as earcut
+    from shapely.geometry.polygon import orient
+    poly = orient(poly, 1.0)                                   # extérieur anti-horaire, trous horaires : le solide est à gauche de chaque arête
+    cos_l = np.cos(np.radians(lisse))
+    P, N, F, o = [], [], [], 0
+    anneaux = [np.asarray(poly.exterior.coords)[:-1]] + [np.asarray(h.coords)[:-1] for h in poly.interiors]
+    for C in anneaux:
+        t = np.roll(C, -1, axis=0) - C
+        L = np.linalg.norm(t, axis=1)
+        nrm = np.c_[t[:, 1], -t[:, 0]] / L[:, None]            # à droite de l'arête : vers l'extérieur du solide
+        av, ap = np.roll(nrm, 1, axis=0), np.roll(nrm, -1, axis=0)
+        na = np.where((np.einsum('ij,ij->i', nrm, av) > cos_l)[:, None], nrm + av, nrm)
+        nb = np.where((np.einsum('ij,ij->i', nrm, ap) > cos_l)[:, None], nrm + ap, nrm)
+        na /= np.linalg.norm(na, axis=1, keepdims=True); nb /= np.linalg.norm(nb, axis=1, keepdims=True)
+        A, B = C, np.roll(C, -1, axis=0)
+        n = len(C)
+        z = lambda X, h: np.c_[X, np.full(len(X), h)]
+        P += [z(A, z0), z(B, z0), z(B, z1), z(A, z1)]
+        N += [np.c_[na, np.zeros(n)], np.c_[nb, np.zeros(n)], np.c_[nb, np.zeros(n)], np.c_[na, np.zeros(n)]]
+        i = np.arange(n) + o
+        F += [np.c_[i, i + n, i + 2 * n], np.c_[i, i + 2 * n, i + 3 * n]]
+        o += 4 * n
+    xy = np.concatenate(anneaux)
+    fin = np.cumsum([len(a) for a in anneaux]).astype(np.uint32)
+    T = np.asarray(earcut.triangulate_float64(xy, fin), np.int64).reshape(-1, 3)
+    cr = np.cross(np.c_[xy[T[:, 1]] - xy[T[:, 0]], np.zeros(len(T))], np.c_[xy[T[:, 2]] - xy[T[:, 0]], np.zeros(len(T))])[:, 2]
+    T[cr < 0] = T[cr < 0][:, ::-1]                             # anti-horaires vus d'en haut
+    for h, sens in ((z1, 1), (z0, -1)):
+        P.append(np.c_[xy, np.full(len(xy), h)]); N.append(np.tile([0.0, 0.0, sens], (len(xy), 1)))
+        F.append((T if sens > 0 else T[:, ::-1]) + o); o += len(xy)
+    return np.concatenate(P), np.concatenate(N), np.concatenate(F)
 
 
 def revolution(centre, profil, n=24, ferme=True):
@@ -204,11 +306,11 @@ def nervure(chemin, haut, h, e):
             np.r_[F, np.concatenate([b[2] for b in bouts])])
 
 
-def couper(P, N, F, z):
-    """Coupe les triangles qui traversent le plan horizontal z (aucun sommet ne doit y être exactement) : sommets nouveaux sur le
-    plan, normales interpolées. Rend (P, N, F)."""
+def couper(P, N, F, z, axe=2):
+    """Coupe les triangles qui traversent le plan z = valeur (axe : 0 = x, 1 = y, 2 = z ; aucun sommet ne doit y être exactement) :
+    sommets nouveaux sur le plan, normales interpolées. Rend (P, N, F)."""
     P = np.asarray(P, float); N = np.asarray(N, float); F = np.asarray(F, np.int64).reshape(-1, 3)
-    s = P[:, 2] > z
+    s = P[:, axe] > z
     k = s[F].sum(1)
     mix = (k == 1) | (k == 2)
     xP, xN, xF, cache = [], [], [], {}
@@ -216,7 +318,7 @@ def couper(P, N, F, z):
     def point(i, j):
         cl = (min(i, j), max(i, j))
         if cl not in cache:
-            t = (z - P[i, 2]) / (P[j, 2] - P[i, 2])
+            t = (z - P[i, axe]) / (P[j, axe] - P[i, axe])
             n = N[i] + t * (N[j] - N[i])
             cache[cl] = len(P) + len(xP)
             xP.append(P[i] + t * (P[j] - P[i])); xN.append(n / (np.linalg.norm(n) + 1e-12))
@@ -230,6 +332,50 @@ def couper(P, N, F, z):
     if not xP:
         return P, N, F
     return np.r_[P, np.array(xP)], np.r_[N, np.array(xN)], np.r_[F[~mix], np.array(xF, np.int64)]
+
+
+def garder(P, N, F, cote):
+    """Faces d'un maillage dont cote(centre du triangle) est vrai, et leurs seuls sommets, renumérotés. Rend (P, N, F)."""
+    F = np.asarray(F, np.int64).reshape(-1, 3)
+    F = F[cote(np.asarray(P, float)[F].mean(1))]
+    u, inv = np.unique(F.ravel(), return_inverse=True)
+    return np.asarray(P)[u], np.asarray(N)[u], inv.reshape(-1, 3)
+
+
+def fermer(P, N, F, axe, valeur, sens):
+    """Ferme par un plan le bord d'un maillage ouvert que couper a laissé sur le plan axe = valeur : les arêtes libres qui y sont posées
+    forment un contour, comblé par un couvercle (earcut) dont la normale regarde le sens (+1 ou −1) de l'axe. Le maillage rendu est
+    étanche si ce bord était le seul. Rend (P, N, F)."""
+    import mapbox_earcut as earcut
+    P = np.asarray(P, float); N = np.asarray(N, float); F = np.asarray(F, np.int64).reshape(-1, 3)
+    W = souder(P)
+    G = W[F]
+    E = np.stack([G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]], 1).reshape(-1, 2)
+    cle = np.minimum(E[:, 0], E[:, 1]) * (int(W.max()) + 1) + np.maximum(E[:, 0], E[:, 1])
+    _, inv, cnt = np.unique(cle, return_inverse=True, return_counts=True)
+    libres = E[cnt[inv.ravel()] == 1]
+    Pw = np.zeros((int(W.max()) + 1, 3)); Pw[W] = P
+    libres = libres[(np.abs(Pw[libres[:, 0], axe] - valeur) < 1e-3) & (np.abs(Pw[libres[:, 1], axe] - valeur) < 1e-3)]
+    if not len(libres):
+        return P, N, F
+    suite = {int(a): int(b) for a, b in libres}                   # a → b : arête orientée comme dans sa face
+    anneaux, vus = [], set()
+    for d in suite:
+        if d in vus:
+            continue
+        r, v = [], d
+        while v not in vus:
+            vus.add(v); r.append(v); v = suite[v]
+        anneaux.append(r)
+    u, w = [(1, 2), (2, 0), (0, 1)][axe]                           # plan d'affichage, orientation circulaire : u × w regarde +axe
+    pts = np.concatenate([Pw[r][:, [u, w]] for r in anneaux])
+    ends = np.cumsum([len(r) for r in anneaux]).astype(np.uint32)
+    T = np.asarray(earcut.triangulate_float64(pts, ends), np.int64).reshape(-1, 3)
+    cr = np.cross(np.c_[pts[T[:, 1]] - pts[T[:, 0]], np.zeros(len(T))], np.c_[pts[T[:, 2]] - pts[T[:, 0]], np.zeros(len(T))])[:, 2]
+    T[(cr < 0) == (sens > 0)] = T[(cr < 0) == (sens > 0)][:, ::-1]      # anti-horaires dans (u, w) = normale vers +axe
+    X = np.zeros((len(pts), 3)); X[:, u] = pts[:, 0]; X[:, w] = pts[:, 1]; X[:, axe] = valeur
+    nn = np.zeros((len(pts), 3)); nn[:, axe] = sens
+    return np.r_[P, X], np.r_[N, nn], np.r_[F, T + len(P)]
 
 
 def allonger(P, N, F, z_c, dz):
