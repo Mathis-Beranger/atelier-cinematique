@@ -26,6 +26,26 @@ def modele(j, b, nom):
     return out
 
 
+def verticale(j, b, nom, groupe, mat, x, y):
+    """Altitudes z où la droite verticale (x, y) coupe les triangles de matière mat du groupe de robot (repère du groupe) : un trou ou une paroi se lit là."""
+    racine = next(n for n in (j['nodes'][i] for i in j['scenes'][0]['nodes']) if n['name'] == nom)
+    n = next(j['nodes'][c] for c in racine['children'] if j['nodes'][c]['name'] == groupe)
+    zs = []
+    for p in j['meshes'][n['mesh']]['primitives']:
+        if j['materials'][p['material']]['name'] != mat:
+            continue
+        P = accesseur(j, b, p['attributes']['POSITION']); T = P[accesseur(j, b, p['indices']).reshape(-1, 3)]
+        a, e1, e2 = T[:, 0], T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
+        det = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]
+        ok = np.abs(det) > 1e-12
+        d = np.where(ok, det, 1.0)
+        u = ((x - a[:, 0]) * e2[:, 1] - (y - a[:, 1]) * e2[:, 0]) / d
+        v = (e1[:, 0] * (y - a[:, 1]) - e1[:, 1] * (x - a[:, 0])) / d
+        h = ok & (u >= 0) & (v >= 0) & (u + v <= 1)
+        zs += list(a[h, 2] + u[h] * e1[h, 2] + v[h] * e2[h, 2])
+    return sorted(zs)
+
+
 class AtelierGlb(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -268,7 +288,7 @@ class SiteGlb(unittest.TestCase):
 
 
     def test_avant_bras_en_coque_du_lrmate(self):
-        # Avant-bras (avant_bras_lrmate) : coque de 3,2 mm coupée à x = −41,95, percée de quatre passages ; le segment ne garde que le bouchon d'acier.
+        # Avant-bras (avant_bras_lrmate) : coque de 3,2 mm coupée à x = −41,95, percée de trois passages (pas de fente au toit : les amorces des moteurs J5 et J6 restent dessous) ; le segment ne garde que le bouchon d'acier.
         js, b = self.glb['robots/r6.glb']
         g = modele(js, b, 'r6')
         self.assertIn('avant_bras', g)
@@ -279,9 +299,43 @@ class SiteGlb(unittest.TestCase):
         self.assertAlmostEqual(ext[:, 0].min(), -41.95, delta=0.02)               # face arrière : le défaut de la CAO est coupé
         dans = lambda m: len(ext[m])
         self.assertEqual(dans((ext[:, 0] < -40.0) & (np.abs(ext[:, 1]) < 8.0) & (np.abs(ext[:, 2]) < 8.0)), 0)                    # arrière : faisceau
-        self.assertEqual(dans((ext[:, 2] > 49.5) & (np.abs(ext[:, 0] - 10.0) < 20.0) & (np.abs(ext[:, 1] - 21.0) < 3.0)), 0)       # dessus : fente des câbles
+        for x in (-15.0, 10.0, 36.0):                                              # dessus : plus de fente (les câbles restent dedans), la paroi est là sur toute la longueur
+            z = verticale(js, b, 'r6', 'avant_bras', 'jaune_fanuc', x, 21.0)
+            self.assertTrue(any(abs(q - 49.5) < 1.0 for q in z), (x, z))
         self.assertEqual(dans(((ext[:, 0] - 165.0) ** 2 + ext[:, 2] ** 2 < 14.0 ** 2) & (ext[:, 1] < -28.0) & (ext[:, 1] > -36.0)), 0)   # joue −y : réducteur de l'axe 5
         self.assertEqual(dans((ext[:, 0] > 107.0) & (ext[:, 0] < 112.0) & (np.abs(ext[:, 2]) < 5.0) & (ext[:, 1] > 0.0) & (ext[:, 1] < 15.0)), 0)   # fond de la chape : courroie
+
+    def test_tourelle_en_coque_du_lrmate(self):
+        # Tourelle (tourelle_lrmate) : CAO réparée (orienter, reparer_trous), coque de 3,2 mm ouverte sous le plan de joint z = 170, percée de la fente du faisceau au toit.
+        js, b = self.glb['robots/r6.glb']
+        g = modele(js, b, 'r6')
+        self.assertIn('tourelle', g)
+        self.assertNotIn('jaune_fanuc', {m for m, _ in g['seg1']})
+        ext = np.concatenate([P for m, P in g['tourelle'] if m == 'jaune_fanuc'])
+        dedans = np.concatenate([P for m, P in g['tourelle'] if m.startswith('fonte_brute')])
+        self.assertTrue((dedans.min(0) >= ext.min(0) - 0.5).all() and (dedans.max(0) <= ext.max(0) + 0.5).all())
+        self.assertAlmostEqual(ext[:, 2].min(), 170.0, delta=0.05)                # le plan de joint avec l'embase
+        self.assertAlmostEqual(dedans[:, 2].min(), 170.0, delta=0.3)              # la peau intérieure s'arrête sur lui
+        dans = lambda m: len(ext[m])
+        self.assertEqual(dans((ext[:, 2] < 175.0) & (np.abs(ext[:, 0]) < 40.0) & (np.abs(ext[:, 1]) < 40.0)), 0)                    # dessous ouvert : le moyeu du réducteur de l'axe 1 se voit
+        self.assertEqual(dans((ext[:, 2] > 240.0) & (ext[:, 0] > -62.0) & (ext[:, 0] < -54.0) & (ext[:, 1] > -24.0) & (ext[:, 1] < -6.0)), 0)   # toit : fente du faisceau
+
+    def test_bras1_en_coque_du_lrmate(self):
+        # Bras 1 (bras1_lrmate) : coque fermée de 3,2 mm, percée de quatre passages (courroie de l'axe 3 au dessus du corps bas, faisceau au flanc +y du moyeu et à la face
+        # intérieure de la joue +y, bride du moteur de l'axe 2 sur la face −y du moyeu) ; le segment 2 n'a plus de peau jaune.
+        js, b = self.glb['robots/r6.glb']
+        g = modele(js, b, 'r6')
+        self.assertIn('bras1', g)
+        self.assertNotIn('jaune_fanuc', {m for m, _ in g['seg2']})
+        ext = np.concatenate([P for m, P in g['bras1'] if m == 'jaune_fanuc'])
+        dedans = np.concatenate([P for m, P in g['bras1'] if m.startswith('fonte_brute')])
+        self.assertTrue((dedans.min(0) >= ext.min(0) - 0.5).all() and (dedans.max(0) <= ext.max(0) + 0.5).all())
+        dans = lambda m: len(ext[m])
+        self.assertEqual(dans((np.abs(ext[:, 0]) < 12.2) & (ext[:, 1] > -53.5) & (ext[:, 1] < -42.5) & (ext[:, 2] > 180.0) & (ext[:, 2] < 195.0)), 0)               # courroie
+        self.assertEqual(dans((ext[:, 1] > 76.0) & (ext[:, 1] < 77.5) & (ext[:, 2] > 76.0) & (ext[:, 2] < 93.0) & (ext[:, 0] > -31.0) & (ext[:, 0] < -28.0)), 0)     # flanc +y du moyeu
+        self.assertEqual(dans((ext[:, 1] > 67.5) & (ext[:, 1] < 69.0) & (ext[:, 2] > 268.0) & (ext[:, 2] < 276.0) & (ext[:, 0] > -17.0) & (ext[:, 0] < -10.0)), 0)     # joue +y
+        self.assertEqual(dans((ext[:, 1] < -84.0) & (ext[:, 1] > -87.5) & (np.abs(ext[:, 2]) < 25.0) & (np.abs(ext[:, 0]) < 25.0)), 0)                             # bride du moteur de l'axe 2
+        self.assertGreater(dans((ext[:, 1] < -86.0) & (np.abs(ext[:, 2]) > 40.0)), 0)                                                                              # …mais la face −y du moyeu reste là
 
 
 if __name__ == '__main__':

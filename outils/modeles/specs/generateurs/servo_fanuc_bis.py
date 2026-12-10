@@ -760,7 +760,9 @@ def ext_40(v):
         'ch_pe': d(3, 'mm', 'pan coupé du nez des presse-étoupes (vue de côté)'),
         'y_pe': d('sqrt(R_cap ** 2 - (W_pe / 2) ** 2)', 'mm', 'pied du presse-étoupe du codeur sur le capot rond'),
         'd_cab': d(6.4, 'mm', f'diamètre des câbles : 6,2 à 6,6, {MES40}'),
-        'L_cab': d(20, 'mm', 'amorce de câble dessinée (les câbles font environ 300 mm, fig. 3(a), et finissent par des connecteurs AMP)'),
+        'L_cab': (d(8, 'mm', 'amorce de câble dessinée, raccourcie à 8 mm sur le β0.3iS avec frein, que le LR Mate loge dans ses carters creux : à 20 mm elle traversait le toit '
+                   'du carter J3 et celui de l\'avant-bras (les câbles réels font environ 300 mm, fig. 3(a), et finissent par des connecteurs AMP ; le surplus est lové)') if fr
+                 else d(20, 'mm', 'amorce de câble dessinée (les câbles font environ 300 mm, fig. 3(a), et finissent par des connecteurs AMP)')),
         # stator et codeur à l'échelle du □40
         'e_aim': d(2, 'mm', 'épaisseur des aimants en tuiles'),
         'w_d': d(3, 'mm', 'largeur des dents'),

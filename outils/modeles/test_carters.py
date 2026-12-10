@@ -292,3 +292,67 @@ class Robustesse(unittest.TestCase):
         self.assertLessEqual(np.abs(Pi[:len(P)][:, 2]).max(), 2.0 + 1e-6)
         (_, _, _), (Pi0, _, _) = C.coque(P, N, F, 6.0)
         self.assertGreater(np.abs(Pi0[:len(P)][:, 2]).max(), 2.0)                   # sans dedans, elle sort
+
+
+def cube_ferme():
+    """Cube de 10 mm (8 sommets, 12 triangles tournés vers l'extérieur) : la base des réparations."""
+    P = np.array([[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0], [0, 0, 10], [10, 0, 10], [10, 10, 10], [0, 10, 10]], float)
+    F = np.array([[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]])
+    return P, F
+
+
+class Reparation(unittest.TestCase):
+    """orienter et reparer_trous : la CAO de la tourelle du LR Mate a 487 arêtes libres (des trous d'un triangle) et 17 triangles à l'envers."""
+
+    def libres_et_doubles(self, P, F):
+        W = C.souder(P); G = W[F]
+        E = np.stack([G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]], 1).reshape(-1, 2)
+        nv = int(W.max()) + 1
+        d = E[:, 0] * nv + E[:, 1]
+        _, cnt = np.unique(d, return_counts=True)
+        return int((~np.isin(d, E[:, 1] * nv + E[:, 0])).sum()), int((cnt > 1).sum())
+
+    def volume(self, P, F):
+        return float(np.einsum('ij,ij->i', P[F[:, 0]], np.cross(P[F[:, 1]], P[F[:, 2]])).sum() / 6)
+
+    def test_orienter_retourne_un_triangle_de_sens_inverse(self):
+        P, F = cube_ferme(); F[2] = F[2][::-1]                                   # un triangle du dessus à l'envers : trois demi-arêtes doublées
+        self.assertEqual(self.libres_et_doubles(P, F)[1], 3)
+        F2, n = C.orienter(P, F)
+        self.assertEqual(n, 1)
+        self.assertEqual(self.libres_et_doubles(P, F2), (0, 0))
+        self.assertAlmostEqual(self.volume(P, F2), 1000.0, places=6)             # et tourné vers l'extérieur
+
+    def test_orienter_tourne_une_composante_entiere_vers_l_exterieur(self):
+        P, F = cube_ferme()
+        F2, _ = C.orienter(P, F[:, ::-1])                                        # tout le cube à l'envers : volume signé négatif
+        self.assertAlmostEqual(self.volume(P, F2), 1000.0, places=6)
+
+    def test_reparer_trous_comble_un_triangle_manquant(self):
+        P, F = cube_ferme(); F = np.delete(F, 0, axis=0)
+        self.assertEqual(self.libres_et_doubles(P, F)[0], 3)
+        P2, N2, F2 = C.reparer_trous(P, np.zeros_like(P), F)
+        self.assertEqual(self.libres_et_doubles(P2, F2), (0, 0))
+        self.assertEqual(len(P2), len(P))                                        # earcut : aucun sommet ajouté
+        self.assertAlmostEqual(self.volume(P2, F2), 1000.0, places=6)
+
+    def test_reparer_trous_comble_une_face_entiere(self):
+        P, F = cube_ferme()
+        P2, N2, F2 = C.reparer_trous(P, np.zeros_like(P), np.delete(F, [0, 1], axis=0))
+        self.assertEqual(self.libres_et_doubles(P2, F2), (0, 0))
+        self.assertAlmostEqual(self.volume(P2, F2), 1000.0, places=6)
+
+    def test_reparer_trous_laisse_un_maillage_etanche_inchange(self):
+        P, F = cube_ferme()
+        P2, N2, F2 = C.reparer_trous(P, np.zeros_like(P), F)
+        self.assertEqual(len(F2), len(F))
+        self.assertEqual(len(P2), len(P))
+
+    def test_reparer_puis_creuser(self):
+        # une coque se fait sur le maillage réparé : un pavé de 60 × 60 × 20 sans un triangle devient, une fois réparé, une coque fermée de 3 mm
+        P, N, F = boite(60, 60, 20, n=3)
+        F = np.delete(F, 5, axis=0)
+        P, N, F = C.reparer_trous(P, N, F)
+        (Pe, Ne, Fe), (Pi, Ni, Fi) = C.coque(P, N, F, 3.0, dedans=(P, F))
+        self.assertGreater(len(Fi), len(Fe) // 2)
+        self.assertGreater(Pi[:, 2].min(), P[:, 2].min() + 2.0)

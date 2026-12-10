@@ -814,7 +814,7 @@
   "dims_m": [
    0.04,
    0.134,
-   0.071
+   0.059
   ],
   "noeuds": 59,
   "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.3/5000iS avec frein (A06B-0112-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b03is_frein.json, outils/modeles/faire_composant.py",
@@ -1038,7 +1038,7 @@
   "dims_m": [
    0.04,
    0.134,
-   0.071
+   0.059
   ],
   "noeuds": 59,
   "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.3/5000iS avec frein (A06B-0112-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b03is_frein.json, outils/modeles/faire_composant.py",

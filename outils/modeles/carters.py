@@ -1,5 +1,6 @@
 """Parois réelles des carters : un capot plein de la CAO devient une coque d'épaisseur donnée, ouverte en dessous et percée là où
-quelque chose la traverse, avec ses bossages et ses nervures ; une tige rainurée s'allonge de pas entiers.
+quelque chose la traverse, avec ses bossages et ses nervures ; une tige rainurée s'allonge de pas entiers ; une CAO presque étanche (trous d'un triangle,
+triangles à l'envers) se répare avant d'être creusée.
 
 Le modèle CAO du SR-3iA (FANUC) dessine le capot du bras 2 comme un volume plein, fermé, posé sur un fond plat : l'inspecteur en
 simulait la paroi (section hachurée sur 3,2 mm, insp.js). Ici la paroi existe : la coupe montre son épaisseur, l'intérieur du capot
@@ -393,6 +394,129 @@ def faces_dans_forme(P, F, forme, axe, marge=0.05):
     c = P[F].mean(1)
     pf = prep(forme.buffer(marge))
     return np.array([pf.contains(Point(q[a], q[b])) for q in c], bool)
+
+
+def _aretes_libres(P, F, tol=1e-3):
+    """Demi-arêtes (a, b) sans jumelle (b, a), en indices de points soudés. Rend (W, libres) : W = point soudé de chaque sommet."""
+    W = souder(P, tol)
+    G = W[np.asarray(F, np.int64).reshape(-1, 3)]
+    E = np.stack([G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]], 1).reshape(-1, 2)
+    E = E[E[:, 0] != E[:, 1]]
+    nv = int(W.max()) + 1
+    sans = ~np.isin(E[:, 0] * nv + E[:, 1], E[:, 1] * nv + E[:, 0])
+    return W, E[sans]
+
+
+def _boucles(libres, Pw):
+    """Découpe les demi-arêtes libres en cycles fermés (a→b, b→c… z→a). À un sommet de branchement (un trou pincé a un sommet commun : deux cycles),
+    on prend le départ qui tourne le plus à gauche de l'arête d'arrivée, vu de la normale moyenne du cycle en cours."""
+    sortie = {}
+    for a, b in map(tuple, libres):
+        sortie.setdefault(a, []).append(b)
+    restant = {(a, b) for a, b in map(tuple, libres)}
+    cycles = []
+    while restant:
+        a0, b0 = min(restant)
+        cyc = [a0]; a, b = a0, b0
+        restant.discard((a, b))
+        while b != a0:
+            cyc.append(b)
+            cand = [c for c in sortie.get(b, []) if (b, c) in restant]
+            if not cand:
+                break
+            if len(cand) > 1:
+                u = Pw[b] - Pw[a]
+                n = np.cross(Pw[cyc[-1]] - Pw[cyc[0]], Pw[cyc[len(cyc) // 2]] - Pw[cyc[0]]) if len(cyc) > 2 else np.array([0.0, 0.0, 1.0])
+                n = n / (np.linalg.norm(n) + 1e-12)
+                ang = [np.arctan2(np.dot(np.cross(u, Pw[c] - Pw[b]), n), np.dot(u, Pw[c] - Pw[b])) for c in cand]
+                c = cand[int(np.argmax(ang))]
+            else:
+                c = cand[0]
+            restant.discard((b, c)); a, b = b, c
+        if b == a0 and len(cyc) >= 3:
+            cycles.append(cyc)
+    return cycles
+
+
+def _combler(cyc, Pw):
+    """Triangles (indices de points soudés) qui comblent le cycle de demi-arêtes libres cyc : le comblement parcourt chaque arête à l'envers, donc le polygone est
+    le cycle inversé. earcut dans le plan moyen, chaque triangle de l'orientation du polygone. Si earcut ne rend pas n − 2 triangles (boucle pincée ou
+    vrillée) : éventail depuis le barycentre. Rend (triangles, barycentre ou None) ; dans l'éventail le troisième sommet vaut −1."""
+    import mapbox_earcut as earcut
+    poly = list(cyc[::-1]); X = Pw[poly]; c = X.mean(0)
+    xy = (X - c) @ np.linalg.svd(X - c)[2][:2].T
+    aire = lambda q: 0.5 * np.sum(q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1])
+    A = aire(xy)
+    if abs(A) > 1e-6:
+        T = earcut.triangulate_float64(xy.astype(np.float64), np.array([len(xy)], dtype=np.uint32)).reshape(-1, 3)
+        if len(T) == len(poly) - 2:
+            return [[poly[i], poly[j], poly[k]] if aire(xy[[i, j, k]]) * A > 0 else [poly[i], poly[k], poly[j]] for i, j, k in T], None
+    return [[poly[i], poly[(i + 1) % len(poly)], -1] for i in range(len(poly))], c
+
+
+def reparer_trous(P, N, F, tol=1e-3):
+    """Ferme les trous d'une CAO presque étanche (la tourelle du LR Mate : 487 arêtes libres en 67 groupes, des trous d'un seul triangle, des fentes de 0,1 mm).
+    Chaque boucle d'arêtes libres est comblée par earcut (éventail depuis son barycentre si elle est pincée). Les triangles ajoutés réutilisent les sommets
+    du bord (normales de la CAO) ; seuls les points d'éventail sont nouveaux. Sans trou, rend le maillage tel quel. Rend (P, N, F)."""
+    P = np.asarray(P, float); N = np.asarray(N, float); F = np.asarray(F, np.int64).reshape(-1, 3)
+    W, libres = _aretes_libres(P, F, tol)
+    if not len(libres):
+        return P, N, F
+    nv = int(W.max()) + 1
+    Pw = np.zeros((nv, 3)); Pw[W] = P
+    rep = np.zeros(nv, np.int64); rep[W] = np.arange(len(W))               # un sommet d'origine par point soudé
+    nP, nN, nF = [], [], []
+    for cyc in _boucles(libres, Pw):
+        tri, centre = _combler(cyc, Pw)
+        if centre is None:
+            nF += [[rep[a], rep[b], rep[c]] for a, b, c in tri]
+        else:
+            nP.append(centre); nN.append(np.array([0.0, 0.0, 1.0]))
+            nF += [[rep[a], rep[b], len(P) + len(nP) - 1] for a, b, _ in tri]
+    return (np.vstack([P] + [np.array(nP).reshape(-1, 3)]), np.vstack([N] + [np.array(nN).reshape(-1, 3)]), np.vstack([F, np.array(nF, np.int64).reshape(-1, 3)]))
+
+
+def orienter(P, F, tol=1e-3):
+    """Rend cohérent le sens des triangles d'une CAO (certains sont à l'envers) : parcours en largeur sur les arêtes que seules deux faces partagent, puis, par
+    composante connexe, retournement vers l'extérieur (volume signé positif). Rend (F, nombre de triangles retournés)."""
+    F = np.asarray(F, np.int64).reshape(-1, 3).copy()
+    W = souder(P, tol)
+    G = W[F]
+    n, nv = len(F), int(W.max()) + 1
+    E = np.stack([G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]], 1)
+    cle = (np.minimum(E[..., 0], E[..., 1]) * nv + np.maximum(E[..., 0], E[..., 1])).ravel()
+    ordre = np.argsort(cle, kind='stable')
+    debut = np.r_[0, np.flatnonzero(np.diff(cle[ordre])) + 1, len(cle)]
+    voisins = [[] for _ in range(n)]
+    for a, b in zip(debut[:-1], debut[1:]):
+        if b - a == 2 and ordre[a] // 3 != ordre[b - 1] // 3:
+            i, j = ordre[a] // 3, ordre[b - 1] // 3
+            voisins[i].append(j); voisins[j].append(i)
+    arcs = lambda t: {(t[k], t[(k + 1) % 3]) for k in range(3)}
+    flip = np.zeros(n, bool); vu = np.zeros(n, bool); comp = np.full(n, -1); nc = 0
+    for s0 in range(n):
+        if vu[s0]:
+            continue
+        pile = [s0]; vu[s0] = True; comp[s0] = nc
+        while pile:
+            i = pile.pop()
+            ei = arcs(G[i][::-1] if flip[i] else G[i])
+            for j in voisins[i]:
+                if vu[j]:
+                    continue
+                ej = arcs(G[j])
+                if ei & ej:                                                  # une arête commune parcourue dans le même sens : j se retourne
+                    flip[j] = True
+                vu[j] = True; comp[j] = nc; pile.append(j)
+        nc += 1
+    G2 = np.where(flip[:, None], G[:, ::-1], G)
+    Pw = np.zeros((nv, 3)); Pw[W] = P
+    vol = np.einsum('ij,ij->i', Pw[G2[:, 0]], np.cross(Pw[G2[:, 1]], Pw[G2[:, 2]])) / 6
+    for c in range(nc):
+        if vol[comp == c].sum() < 0:
+            flip[comp == c] ^= True
+    F[flip] = F[flip][:, ::-1]
+    return F, int(flip.sum())
 
 
 def extruder_axe(poly, axe, a0, a1, lisse=25.0):

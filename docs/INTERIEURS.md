@@ -707,25 +707,62 @@ ne coupe aucun sommet des deux peaux à moins de 30 µm. Plus haut (46,67), le p
 
 Ouvertures du carter J3 (plan médian de la paroi) : flanc +y (y = 65,4), fente en biais de 40 × 13 mm où le faisceau (gaine, câbles, tuyaux d'air) traverse en diagonale ; face avant
 (x = 86,9), passage de 24 × 26 mm du faisceau ; fond (z = −50), fente de 26 × 12 mm (largeur de la courroie de l'axe 3, 9 mm, et de ses poulies, plus le jeu). Les deux câbles du moteur de
-l'axe 4 (`servo40f`, pièces `cable_codeur` et `cable_puissance`) montent jusqu'à z 86, au-dessus du toit du carter (z 78 à 85) : c'est le tracé de l'organe, il traverse le toit sans passage réel. **Non traité** (le
-tracé est celui de l'organe, commun aux robots ; à raccourcir dans `interieurs_proceduraux.py`).
+l'axe 4 (`servo40f`, pièces `cable_codeur` et `cable_puissance`) montaient jusqu'à z 86, au-dessus du toit du carter (z 78 à 85) : **corrigé** (voir « Câbles des moteurs » plus bas).
 
 **Avant-bras** : le groupe `avant_bras` remplace `jaune_fanuc` du segment 4 (qui garde le bouchon d'acier). La CAO a un défaut local au bout arrière (feuillets de moins de 1 mm entre x −47 et −42,
 y −3, z −49 : 132 arêtes libres, 5 arêtes multiples) que la soudure ne referme pas, même à 0,1 mm : l'avant-bras est coupé à x = −41,95 et refermé par un plat (2,5 mm de moins à
-l'arrière, sur un liseré de 1,5 mm qui allait jusqu'à −48,5). Quatre ouvertures : face arrière (faisceau et tuyau d'air, enveloppe de 22 × 25 mm), fond de la chape du poignet (courroie de l'axe 6 et ses
-deux poulies, 41 × 24 mm), joue −y de la chape (réducteur CSF-8 de l'axe 5 : cercle de r 16,5 centré à x 165), dessus (fente de 62 × 12 mm : les câbles des moteurs des axes 5 et 6 sortent par le
-toit ; arrêtée à x = 39,5 pour épargner le bossage du bouchon).
+l'arrière, sur un liseré de 1,5 mm qui allait jusqu'à −48,5). Trois ouvertures : face arrière (faisceau et tuyau d'air, enveloppe de 22 × 25 mm), fond de la chape du poignet (courroie de l'axe 6 et ses
+deux poulies, 41 × 24 mm), joue −y de la chape (réducteur CSF-8 de l'axe 5 : cercle de r 16,5 centré à x 165). La fente du dessus (62 × 12 mm, pour les câbles des moteurs
+des axes 5 et 6) **est refermée** (2026-12-10, étape 7 suite) : les amorces de câble des moteurs, raccourcies à 8 mm, finissent à z 39, sous la peau intérieure du toit (46,8).
 
 Valeurs **déduites** : la paroi (3,2 mm) ; le jeu de 1,5 mm autour de chaque passage ; le plan de joint du couvercle ; le joint torique (section φ 2,4) ; la matière (fonte d'aluminium, brute dedans) ;
 la coupe de l'avant-bras à −41,95. Dans l'inspecteur : `lr_carter_j3`, `lr_couvercle_j3`, `lr_joint_couvercle_j3` (`INSP_SEG.r6[3]`, matière `caoutchouc`) et `r6_avant_bras` (`INSP_GRP.r6`).
 
+### LR Mate 200iD : tourelle et bras 1 en coques de fonderie ; câbles des moteurs sous la peau (étape 7, suite, 2026-12-10)
+
+La tourelle (segment 1) et le bras 1 (segment 2) deviennent des coques du **site seul** (`tourelle_lrmate`, `bras1_lrmate`, `faire_atelier_glb.py` ; groupes `tourelle` et `bras1` dans
+`GROUPES_SITE['r6']`, `PLACES['r6']['bras1'] = (0, 0, 330)`), comme l'embase, le carter J3 et l'avant-bras : paroi de 3,2 mm (**déduite**), peau intérieure en fonte brute, jeu de 1,5 mm
+(déduit) autour des passages. Le fichier autonome garde les CAO pleines. Source : [FANUC-LR] (B-83494EN/06) fig. 3.1 (a) (disposition : moteur J2 dans la base J2, moteur J3 au milieu du
+bras J2, couvercles ovales vissés) ; les formes sont celles des CAO.
+
+- **Tourelle** : la CAO (`jaune_fanuc`, 5 507 triangles, x de −94,7 à 85, y ±117,5, z de 170 à 394) n'est pas étanche (487 arêtes libres en 67 groupes : des trous d'un triangle, des fentes de
+  0,1 mm, 17 triangles à l'envers). `carters.orienter` (parcours en largeur sur les arêtes à deux faces, puis volume signé positif) et `carters.reparer_trous` (chaque boucle d'arêtes libres
+  comblée par earcut, en éventail depuis son barycentre si elle est pincée) la ferment : 0 arête libre, 3 181 cm³. Elle n'a pas de fond : le plan de joint avec l'embase (z = 170, face plane de
+  22 610 mm²) reste ouvert et laisse voir le moyeu du réducteur de l'axe 1 et la plaque d'embase. Une ouverture, au toit (plan z = 246,4, 175 mm²) : le faisceau et le tuyau d'air qui montent vers
+  le bras 1. Les moteurs des axes 1 et 2 et les réducteurs sont dans la coque ou sous son fond ; le capuchon du moteur de l'axe 2 est à 3,8 mm de la peau extérieure de l'oreille −y.
+- **Bras 1** : la CAO (13 748 sommets, 22 290 triangles, 5,87 dm³) est étanche, en fourche (corps bas de y −87 à 77 et z −66 à 190, plaque de y ±113,5, deux joues de y ±64 à ±113,5 qui montent à
+  z 351 de part et d'autre du carter J3) : une seule coque fermée, sans coupe. Quatre ouvertures, enveloppes convexes des pièces au plan médian de la paroi : dessus du corps bas (plan z = 186,4 ; le
+  dessus est courbe, de z 177 à 191,5 : `nz_min` 0,02, plus les faces raides retirées) pour la courroie de l'axe 3 ; flanc +y du moyeu (y = 75,4) et face intérieure de la joue +y (y = 69,6) pour le
+  faisceau et le tuyau d'air ; face −y du moyeu (y = −85,4) pour la bride du moteur de l'axe 2 (60 × 60 à pans coupés), qui est dans l'oreille −y de la tourelle. Le moteur de l'axe 3 (`servo40f`) et ses
+  câbles sont entièrement dedans (à plus de 4,2 mm de la peau) : pas d'ouverture.
+- **Taille** : tourelle 11 916 triangles (CAO : 5 507), bras 1 45 864 (22 290) ; `robots/r6.glb` 3,86 → 4,62 Mo ; modèles du site 98,89 → 99,66 Mo ; niveau « atelier » + décor 45,42 → 46,15 Mo
+  (plafond de départ 49,5 Mo, total 109 Mo) ; GLB autonome inchangé (24 111 512 octets).
+- **Inspecteur** : `INSP_GRP.r6` (`insp.js`) : `tourelle` → `lr_tourelle`, `bras1` → `lr_bras1` (`fiches.js`). Décalques : « FANUC » sur la peau extérieure du bras 1 (`marquage(r6, 'bras1', …)`), triangle
+  de danger sur celle de la tourelle.
+
+**Câbles des moteurs** (étape 7, suite) : les amorces du β0.3iS avec frein (`servo40f`, `cable_codeur` et `cable_puissance`) faisaient 20 mm et traversaient le dôme du carter J3 (J4, +z) et le toit de
+l'avant-bras (J5 et J6) ; celles du J5 (+y) traversaient en plus le moteur du J6. Correction :
+
+- amorce **raccourcie à 8 mm** pour cette variante (`servo_fanuc_bis.py`, `L_cab` : 8 si frein, 20 sinon ; **déduit** : les câbles réels font environ 300 mm, le surplus est lové ; la fiche
+  `servomoteur_fanuc_b03is_frein.json` est régénérée, `servo40f` refait par `integrer_composant.py` puis la chaîne ; `ORG.servo40f.cx` : bout à 39 au lieu de 51). `servo40f` n'est utilisé que par
+  `build6R` ;
+- **J4 : `roll` −90 (amorces vers +y, au faisceau)**. Distance des amorces aux autres pièces, mesurée dans l'inspecteur du site (modèles réels, coques comprises), à q = 0, pour les quatre sens :
+  +z (ancien, roll 180) : traverse le dôme (0 mm) ; −z (roll 0) : touche le CSF-14 (0,36 mm) ; −y (roll 90) : touche la couronne du CSF-14 (0 mm) ; **+y (roll −90) : 14,1 mm de la peau intérieure du carter,
+  16,7 mm du réducteur** ; les amorces finissent contre le faisceau (0,02 mm : c'est la jonction du câble et du faisceau) ;
+- **J5 : `roll` −180** (amorces vers +z, sous le toit) au lieu de −90 (+y, dans le moteur du J6) ;
+- `brancher6R` : dans l'inspecteur, le tube part de 2 mm au-delà du bout de l'amorce (6 mm avant, pour les organes dont l'amorce est retirée) ; cible du J2 (`CIBLE[1]`) à z = 238 au lieu de 246 (le tube
+  perçait le toit de la tourelle) ; chaque tube porte `userData.moteur`.
+
+Distances aux peaux intérieures des coques, au repos (`test_scene_lrmate.py`) : amorces : J3 15,7 mm, J4 14,1, J5 5,8, J6 6,3 ; tubes : J3 5,2, J4 14,2, J5 1,7, J6 4,3. Amorces de J5 et J6 à plus de 12 mm
+du moteur voisin.
+
 - **Pas fait** :
-  - le bras 1 (segment 2) et la tourelle (segment 1) du LR Mate restent pleins. Relevé pour qui les reprend : la CAO du bras 1 est étanche (0 arête libre, 5,87 dm³) mais en fourche (corps bas
-    de y −87 à 77 et z −62 à 190, plaque de y ±113 de z 60 à 190, deux joues de y ±64 à ±113 qui montent à z 351 de part et d'autre du carter J3) ; ses passages à ouvrir sont au moins le dessous (câbles et
-    tuyaux, moteur de l'axe 3 `servo60f`, z −64, x ±30, y −87 à −6) et le dessus du corps bas (courroie et faisceau, z ≈ 185, y −52 à −44) ; la CAO de la tourelle n'est pas étanche (487 arêtes libres
-    éparses) : la couper et la refermer par un plat, comme l'avant-bras. Même méthode que ci-dessus (couper le plein, `coque(..., cone=0.4, dedans=...)`, enveloppes convexes des pièces au plan médian de la paroi) ;
-    taille attendue : de l'ordre de +0,6 Mo par coque sur `robots/r6.glb` (le niveau de départ est à 44,42 Mo pour 50 Mo permis) ;
-  - les câbles des organes qui sortent des coques (voir ci-dessus) : ceux des moteurs de l'axe 4 montent à z 86 au-dessus du toit du carter J3 (z 78 à 85), ceux des axes 5 et 6 dépassent le toit de l'avant-bras de 9 mm.
+  - **Couvercles ovales** du bras 1 (et de la tourelle, de l'avant-bras) : [FANUC-LR] fig. 3.1 (a) (p. 14) montre des couvercles ovales vissés sur la base J2, le bras J2 et le bras J3 (des points noirs sur
+    leur pourtour). La CAO du bras 1 a bien les deux ovales (bossages de 78 × 200 mm, y de ±96,5 à ±113,5, face plate à y = ±113,5, 3 512 triangles par côté) mais ni lamage ni trou de vis : les vis
+    seraient entièrement déduites d'une figure oblique. Ils restent dans la coque, non démontables. À faire : `fermer` le bossage à y = ±96,5, le creuser (`coque`, fond côté bras), ouvrir la fenêtre dans le
+    flanc, `userData.ex` dans `build6R` ;
+  - le faisceau de l'avant-bras (4 lignes, `faisceau6R`, passant par (−24, 10, 24) dans le repère de l'avant-bras) touche les connecteurs du moteur du J6 (0,03 mm ; connecteur du codeur : x de −27 à −10, y de 11 à 33, z de 16 à 31) : tracé du faisceau, non touché ;
+  - le tube du J5 vers le faisceau finit contre le capot du codeur du J6 (cible `CIBLE[4]` = `CIBLE[5]`, au faisceau) : à 1,7 mm du toit de l'avant-bras, il n'en sort pas.
 
 ### Plan 2R : connecteurs, câbles, butées, visserie, repères (étape 7, 2026-12-10)
 

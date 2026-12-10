@@ -34,7 +34,7 @@ const INSP_GRP = { scara: { capot2: { _: 'scara_capot_bras2' }, capot2_dessus: {
         plaque_ar: { _: 'r3_plaque_ar', noir_mat: 'r3_trappe_ar', acier: 'r3_entree_cable', vis_acier: 'r3_vis_plaque_ar' },
         bras1: { _: 'r3_bras1', caoutchouc: 'joint_capot_j1' }, capot_j1: { _: 'r3_capot_j1', acier: 'r3_vis_capot_j1', vis_acier: 'r3_vis_capot_j1' }, couvercle_j2: { _: 'r3_carter_j2' } },
   // LR Mate (site) : coques de fonderie et pièces que FANUC démonte
-  r6: { embase: { _: 'r6_embase' }, couv_piles: { _: 'lr_couvercle_piles' }, panneau_conn: { _: 'lr_panneau_connecteurs', acier: 'lr_connecteur_embase', vis_acier: 'lr_vis_connecteur' },
+  r6: { embase: { _: 'r6_embase' }, tourelle: { _: 'lr_tourelle' }, bras1: { _: 'lr_bras1' }, couv_piles: { _: 'lr_couvercle_piles' }, panneau_conn: { _: 'lr_panneau_connecteurs', acier: 'lr_connecteur_embase', vis_acier: 'lr_vis_connecteur' },
          carter_j3: { _: 'lr_carter_j3' }, couvercle_j3: { _: 'lr_couvercle_j3' }, avant_bras: { _: 'r6_avant_bras' } } };
 const INSP_ORG = { servo: 'servomoteur', hd: 'réducteur harmonique', rv: 'réducteur RV', vis: 'vis à billes cannelée', fha: 'actionneur creux', piles: 'boîtier à piles', plaque: 'plaque du moteur', frein: 'frein' };
 const INSP_SKIP = new Set(['vis|tige', 'vis|gorge_helicoidale', 'vis|cannelure']);       // la tige du SCARA est déjà celle du modèle du robot

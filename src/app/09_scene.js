@@ -1111,9 +1111,10 @@ function courroieG(r1, r2, C, w) {
 }
 // Câbles des moteurs du 6 axes : de chaque point de branchement du moteur (ORG[mod].cx : bout des amorces des βiS □40, embases des □60, repère
 // de l'organe : embases des □60, presse-étoupes des □40 ; dans l'inspecteur, bout de la fiche engagée ou de l'amorce) jusqu'au tronçon du faisceau qui longe le même segment (CIBLE, repère du segment). Les connecteurs sont du côté +y du moteur : le
-// câble en part sur 6 mm, puis rejoint le faisceau ; les moteurs J3 à J6 sont tournés sur leur axe (roll) pour présenter leurs connecteurs au faisceau. Tracé déduit ([FANUC-LR] ne publie que les entrées et sorties du faisceau, fig. 5.1).
+// câble en part sur 6 mm (2 mm dans l'inspecteur : l'amorce de l'organe, 8 mm sur le β0.3iS avec frein, est déjà dessinée), puis rejoint le faisceau ; les moteurs J3 à J6 sont tournés sur leur axe (roll) pour présenter
+// leurs connecteurs au faisceau et à l'intérieur de leur coque (site : tubes à 14 mm de la paroi pour J4, 5 mm pour J3, 4 mm pour J6 et 1,7 mm pour J5 ; amorces à plus de 5 mm : test_scene_lrmate.py). Tracé déduit ([FANUC-LR] ne publie que les entrées et sorties du faisceau, fig. 5.1).
 function brancher6R(K, m, P, G) {
-  const CIBLE = [[P.root, [-50, -60, 108]], [P.j1, [-58, -14, 246]], [P.j2, [-30, 68, 100]], [P.j3, [12, 42, 30]], [P.j4, [-24, 10, 24]], [P.j4, [-24, 10, 24]]];
+  const CIBLE = [[P.root, [-50, -60, 108]], [P.j1, [-58, -14, 238]], [P.j2, [-30, 68, 100]], [P.j3, [12, 42, 30]], [P.j4, [-24, 10, 24]], [P.j4, [-24, 10, 24]]];
   const A = new THREE.Matrix4();
   (K.mot || []).forEach(({ i, mod, g }) => {
     const [seg, c] = CIBLE[i], cx = (ORG[mod] || {}).cx; if (!cx) return;
@@ -1121,8 +1122,8 @@ function brancher6R(K, m, P, G) {
     A.copy(seg.matrixWorld).invert().multiply(g.matrixWorld);                  // repère de l'organe (cotes déjà à son échelle) → repère du segment
     const grp = G(i, seg);
     cx.forEach((p, k) => {
-      const y0 = K.insp && p[3] ? p[3] : p[1], a = V3(p[0], y0, p[2]).applyMatrix4(A), b = V3(p[0], y0 + 6, p[2]).applyMatrix4(A), t = V3(c[0], c[1] + 4 * k, c[2]), mi = b.clone().lerp(t, 0.45);
-      grp.add(fi(tube([a, b, mi, t].map(v => v.toArray()), 2.4, m.noir, 24), 'cable'));
+      const y0 = K.insp && p[3] ? p[3] : p[1], a = V3(p[0], y0, p[2]).applyMatrix4(A), b = V3(p[0], y0 + (K.insp && p[3] ? 2 : 6), p[2]).applyMatrix4(A), t = V3(c[0], c[1] + 4 * k, c[2]), mi = b.clone().lerp(t, 0.45);
+      const c1 = fi(tube([a, b, mi, t].map(v => v.toArray()), 2.4, m.noir, 24), 'cable'); c1.userData.moteur = i; grp.add(c1);      // userData.moteur : le test du dégagement des câbles (test_scene_lrmate.py)
     });
   });
 }
@@ -1241,10 +1242,16 @@ function build6R(M, K) {
   axe(K, M, 0, root, { pos: [0, 0, 160], dir: [0, 0, -1], rg: 42, lg: 18, rm: 30, lm: 66, rad: 120, red: 'hd20', mot: 'servo60f', yr: -8 });          // socle : 165 libres sous le plan de joint
   K.joint(0, root, { pos: [0, 0, 24], axis: [0, 0, 1], d0: [1, 0, 0], r: 230, lab: [120, -120, 60] });
   const j1 = new THREE.Group(); j1.userData.seg = 1; root.add(j1); P(1, j1);
+  // Tourelle (étape 7, site) : coque de fonderie de 3,2 mm, CAO réparée, ouverte sous son plan de joint avec l'embase (z 170) et percée du passage du faisceau au toit
+  // (outils/modeles/faire_atelier_glb.py, tourelle_lrmate). Fichier autonome : la CAO pleine, dans le segment.
+  pieceLR(K, M, 'tourelle', j1);
   ringAt(K, M, 1, j1, 'y', 60, [0, -118, D1]);
   axe(K, M, 1, j1, { pos: [0, -40, D1], dir: [0, -1, 0], rg: 46, lg: 18, rm: 32, lm: 52, sgn: -1, rad: 100, red: 'hd20', mot: 'servo60f', yr: -88 });   // réducteur dans le moyeu du bras, moteur dans la tourelle
   K.joint(1, j1, { pos: [0, -140, D1], axis: [0, 1, 0], d0: [0, 0, 1], r: 150, lab: [0, -170, D1 - 40] });
   const j2 = at(new THREE.Group(), 0, 0, D1); j2.userData.seg = 2; j1.add(j2); P(2, j2);
+  // Bras 1 (étape 7, site) : coque de fonderie de 3,2 mm fermée, percée là où la courroie de l'axe 3, le faisceau et la bride du moteur de l'axe 2 la traversent
+  // (faire_atelier_glb.py, bras1_lrmate). Fichier autonome : la CAO pleine, dans le segment.
+  pieceLR(K, M, 'bras1', j2);
   ringAt(K, M, 2, j2, 'y', 48, [0, -76, A2]);
   axe(K, M, 2, j2, { pos: [0, -30, A2], dir: [0, -1, 0], rg: 38, lg: 14, rm: 27, lm: 40, sgn: -1, rad: 80, red: 'hd14', yr: -20 });     // moteur : courroieJ3
   if (K.live) courroieJ3(K, M, j2, A2);
@@ -1253,14 +1260,14 @@ function build6R(M, K) {
   // Carter de l'axe 3 (étape 7, site) : coque de 3,2 mm et couvercle arrière, démontable après ses quatre vis, le long de la normale du plan de joint (inclinée de 10° ;
   // outils/modeles/faire_atelier_glb.py, carter_j3_lrmate). Le segment ne garde que le joint torique du couvercle. Fichier autonome : la CAO pleine, dans le segment.
   pieceLR(K, M, 'carter_j3', j3); pieceLR(K, M, 'couvercle_j3', j3, [[-0.9848, 0, 0.1736], 110, 1]);
-  axe(K, M, 3, j3, { pos: [-14, 0, 35], dir: [-1, 0, 0], rg: 26, lg: 12, rm: 22, lm: 40, sgn: -1, rad: 70, red: 'hd11', mot: 'servo40f', ym: -70, roll: 180 });   // CSF-11 devant la bride
+  axe(K, M, 3, j3, { pos: [-14, 0, 35], dir: [-1, 0, 0], rg: 26, lg: 12, rm: 22, lm: 40, sgn: -1, rad: 70, red: 'hd11', mot: 'servo40f', ym: -70, roll: -90 });   // CSF-11 devant la bride ; roll −90 : amorces vers +y, au faisceau (+z traversait le dôme du carter, −z et −y touchaient le CSF-14)
   K.joint(3, j3, { pos: [a, 0, 0], axis: [1, 0, 0], d0: [0, 0, 1], r: 92, lab: [a, 0, 110] });
   const j4 = at(new THREE.Group(), a, 0, 0); j4.userData.seg = 4; j3.add(j4); P(4, j4);
   // Avant-bras (étape 7, site) : coque de fonderie de 3,2 mm, percée là où le faisceau, la courroie, le réducteur de l'axe 5 et les câbles des moteurs la traversent
   // (outils/modeles/faire_atelier_glb.py, avant_bras_lrmate). Le segment ne garde que le bouchon d'acier. Fichier autonome : la CAO pleine, dans le segment.
   pieceLR(K, M, 'avant_bras', j4);
   ringAt(K, M, 3, j4, 'x', 52, [-44, 0, 0]);
-  axe(K, M, 4, j4, { pos: [82, -22, 0], dir: [-1, 0, 0], rg: 22, lg: 10, rm: 18, lm: 40, rad: 70, bs: 36, mot: 'servo40f', ym: 0, train: true, roll: -90 });   // renvoi : poignet6R
+  axe(K, M, 4, j4, { pos: [82, -22, 0], dir: [-1, 0, 0], rg: 22, lg: 10, rm: 18, lm: 40, rad: 70, bs: 36, mot: 'servo40f', ym: 0, train: true, roll: -180 });   // renvoi : poignet6R ; roll −180 : amorces vers +z, sous le toit (vers +y elles traversaient le moteur de l'axe 6)
   if (K.live) organ(K, M, 'hd8', ecorcheSeul(K, 4, j4), { pos: [b, -44 + ORG.hd8.z[1], 0], dir: [0, -1, 0], i: 4, k: -8 });     // CSF-8 sur l'axe 5, côté −y
   K.joint(4, j4, { pos: [b, -72, 0], axis: [0, 1, 0], d0: [1, 0, 0], r: 100, lab: [b, -105, -70] });
   // Poignet : son centre W est l'origine de j5. L'axe 6 fait tourner la bride.

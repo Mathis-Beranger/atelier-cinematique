@@ -51,7 +51,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from glbio import charger, accesseur, Ecrivain
 from visserie import poser_vis, tete_chc
 from cuisson import cuire
-from carters import allonger, coque, composantes, couper, extruder, fermer, garder, nervure, percer, percer_forme, revolution
+from carters import allonger, coque, composantes, couper, extruder, faces_dans_forme, fermer, garder, nervure, orienter, percer, percer_forme, reparer_trous, revolution
 
 ICI = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))           # racine du projet
 SRC = os.path.join(ICI, 'glb_realiste')
@@ -80,7 +80,7 @@ QUALITES = {
 QUALITE = QUALITES['autonome']
 ROBOTS = ('r6', 'scara', 'r3')
 # Origines des groupes de l'atelier à q = 0 (build6R, buildScara, build3R de src/app/09_scene.js) ; segment absent : origine (0, 0, 0)
-PLACES = {'r6': {'seg2': (0, 0, 330), 'seg3': (0, 0, 630), 'carter_j3': (0, 0, 630), 'couvercle_j3': (0, 0, 630), 'seg4': (135, 0, 630), 'avant_bras': (135, 0, 630), 'seg5': (300, 0, 630), 'seg6': (300, 0, 630)},
+PLACES = {'r6': {'seg2': (0, 0, 330), 'seg3': (0, 0, 630), 'carter_j3': (0, 0, 630), 'couvercle_j3': (0, 0, 630), 'seg4': (135, 0, 630), 'avant_bras': (135, 0, 630), 'bras1': (0, 0, 330), 'seg5': (300, 0, 630), 'seg6': (300, 0, 630)},
           'scara': {'seg1': (0, 0, 392), 'seg2': (250, 0, 422), 'capot2': (250, 0, 422), 'capot2_dessus': (250, 0, 422), 'seg4': (450, 0, 300),
                     'bras1': (0, 0, 392), 'capot_j1': (0, 0, 392), 'couvercle_j2': (0, 0, 392)},
           'r3': {'seg2': (170, 0, 0), 'capot2': (170, 0, 0), 'capot2_dessus': (170, 0, 0), 'seg3': (300, 0, 0)}}
@@ -228,7 +228,7 @@ TIGE_VIS = [(-14.9, -11.0, 100.0), (-14.9, -11.0, 469.0 + TIGE_ALLONGE)]       #
 # Groupes des robots que seul le site a (test_atelier_glb.py)
 GROUPES_SITE = {'scara': ('capot2', 'capot2_dessus', 'socle', 'coffret', 'plaque_ar', 'bras1', 'capot_j1', 'couvercle_j2'),
                 'r3': ('capot2', 'capot2_dessus', 'socle', 'coffret', 'plaque_ar', 'bras1', 'capot_j1', 'couvercle_j2'),
-                'r6': ('embase', 'couv_piles', 'panneau_conn', 'carter_j3', 'couvercle_j3', 'avant_bras')}
+                'r6': ('embase', 'couv_piles', 'panneau_conn', 'tourelle', 'bras1', 'carter_j3', 'couvercle_j3', 'avant_bras')}
 
 
 def sr3ia_scara():
@@ -822,21 +822,19 @@ def carter_j3_lrmate(g):
 #   - face arrière (x = −40,35) : le faisceau et le tuyau d'air, qui passent dans l'axe de l'avant-bras ;
 #   - fond de la chape du poignet (x = 109,4) : la courroie de l'axe 6 et ses deux poulies ;
 #   - joue −y de la chape (y = −30,8) : le réducteur CSF-8 de l'axe 5, de rayon 15 centré à x = 165 ;
-#   - dessus (z = 48,4) : les câbles des moteurs des axes 5 et 6, qui sortent par une fente (arrêtée à x = 39,5 : le bossage du bouchon commence à 39,8).
-# Les moteurs des axes 5 et 6 sont entièrement dans la coque (z de −20 à 51 pour l'un : sa tête de câble seule dépasse le dessus, dans la fente).
+# Pas de passage au dessus : les moteurs des axes 5 et 6 sont entièrement dans la coque. Leurs amorces de câble (8 mm, ORG.servo40f.cx) finissent à z 39 sous la peau
+# intérieure du toit (46,8) ; elles passaient au travers du toit avec les 20 mm de l'ancienne amorce, que la fente du toit laissait sortir (retirée le 2026-12-10).
 LR_AB_COUPE = -41.95
 LR_AB_ARRIERE = [(0.0, -10.9), (-5.0, -9.6), (-9.0, -6.1), (-10.5, -2.6), (-10.5, 2.6), (-9.0, 6.1), (-4.0, 10.6), (1.2, 14.0), (5.5, 14.0), (9.6, 9.4), (10.8, 1.2), (10.5, -2.6), (9.0, -6.1),
                  (7.2, -8.1), (5.0, -9.6)]                                                      # (y, z)
 LR_AB_CHAPE = [(-0.1, -10.9), (-3.9, -10.2), (-6.9, -8.4), (-9.3, -5.8), (-10.7, -2.1), (-10.8, 1.7), (-9.7, 5.1), (-7.5, 7.9), (-4.6, 9.9), (0.4, 11.2), (23.2, 7.6), (26.3, 6.4), (28.8, 3.6),
                (29.7, 0.8), (29.4, -2.2), (28.0, -4.8), (25.7, -6.7), (23.3, -7.6)]             # (y, z)
 LR_AB_JOUE = ((0.0, 165.0), 15.0)                                                               # ((z, x), rayon)
-LR_AB_TOIT = [(18.6, 16.2), (-21.0, 17.6), (-22.2, 18.9), (-22.1, 20.8), (-20.6, 24.1), (-18.2, 25.2), (38.2, 25.2), (40.1, 24.6), (41.3, 22.9), (41.0, 20.4), (39.1, 18.9)]     # (x, y)
-LR_AB_TOIT_XMAX = 39.5
 
 
 def avant_bras_lrmate(g):
-    """Remplace l'avant-bras plein du LR Mate (segment 4 des groupes g, modifiés en place) par une coque percée des quatre passages ci-dessus. Rend un résumé."""
-    from shapely.geometry import Point, Polygon, box
+    """Remplace l'avant-bras plein du LR Mate (segment 4 des groupes g, modifiés en place) par une coque percée des trois passages ci-dessus. Rend un résumé."""
+    from shapely.geometry import Point, Polygon
     jaune = [p for p in g['seg4'] if p[3].get('name') == 'jaune_fanuc'][0]
     nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
     P, N, F = jaune[0], jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
@@ -847,15 +845,83 @@ def avant_bras_lrmate(g):
     f_ch = Polygon(LR_AB_CHAPE).buffer(jeu, quad_segs=8)
     (zc, xc), rj = LR_AB_JOUE
     f_jo = Point(zc, xc).buffer(rj + jeu, quad_segs=16)
-    f_to = Polygon(LR_AB_TOIT).buffer(jeu, quad_segs=8).intersection(box(-100.0, -100.0, LR_AB_TOIT_XMAX, 100.0))
     Pb, Nb, Fb = plein
-    for forme, axe, sens in ((f_ar, 0, -1), (f_ch, 0, +1), (f_jo, 1, +1), (f_to, 2, +1)):
+    for forme, axe, sens in ((f_ar, 0, -1), (f_ch, 0, +1), (f_jo, 1, +1)):
         Pb, Nb, Fb = percer_forme(Pb, Nb, Fb, forme, axe=axe, sens=sens)
-    ext, inte = coque(Pb, Nb, Fb, LR_EP, trous=[(0, f_ar), (0, f_ch), (1, f_jo), (2, f_to)], cone=0.4, dedans=(plein[0], plein[2]))
+    ext, inte = coque(Pb, Nb, Fb, LR_EP, trous=[(0, f_ar), (0, f_ch), (1, f_jo)], cone=0.4, dedans=(plein[0], plein[2]))
     e = _sous_maillage(ext[0], ext[1], np.asarray(ext[2], np.int64).reshape(-1, 3), np.ones(len(ext[2]), bool))
     g['avant_bras'] = [(e[0], e[1], e[2].ravel(), jaune[3]), (inte[0], inte[1], np.asarray(inte[2], np.int64).ravel(), FONTE)]
     g['seg4'] = [p for p in g['seg4'] if p[3].get('name') != 'jaune_fanuc']
     return f'avant-bras {nt(g["avant_bras"])} tri'
+
+
+# Tourelle du LR Mate (segment 1 ; étape 7, site seul) : la CAO pleine devient une coque de fonderie de 3,2 mm (déduite), intérieur en fonte brute, groupe `tourelle`. La CAO n'est pas
+# étanche (487 arêtes libres en 67 groupes : des trous d'un seul triangle, des fentes de 0,1 mm, 17 triangles à l'envers) : orienter, puis reparer_trous (carters.py) la ferment avant
+# la coque. Elle n'a pas de fond : le dessous (plan de joint avec l'embase, z = 170, face plane de 22 610 mm²) reste ouvert et laisse voir le moyeu du réducteur de l'axe 1 et la
+# plaque de l'embase, comme la coque de l'embase est ouverte dessus. Ouverture : là où une pièce traverse la paroi, et seulement là (règle de l'étape 7) ; enveloppe convexe de la
+# pièce à mi-épaisseur de la paroi, plus 1,5 mm de jeu (déduit), mesurée sur les maillages du modèle en posture zéro :
+#   - dessus (z = 246,4) : le faisceau et le tuyau d'air, qui montent de la tourelle vers le bras 1 par une fente de 175 mm² près de la face arrière.
+# Les réducteurs CSF-20 de l'axe 1 (dessous) et de l'axe 2 (dans le moyeu du bras 1) et les moteurs des axes 1 et 2 sont dans la coque ou sous son fond ; le capuchon du moteur de
+# l'axe 2 est à 3,8 mm de la peau extérieure de l'oreille −y (jeu de 0,6 mm sur la peau intérieure, mesuré).
+LR_TOUR_FOND = 170.0
+LR_TOUR_TOIT = [(-57.7, -25.8), (-61.4, -23.9), (-63.0, -19.4), (-61.1, -4.9), (-60.8, -4.0), (-58.1, -2.6), (-55.4, -4.2), (-54.2, -7.8), (-53.0, -19.9), (-54.3, -24.2)]     # (x, y)
+
+
+def tourelle_lrmate(g):
+    """Remplace la tourelle pleine du LR Mate (segment 1 des groupes g, modifiés en place) par une coque de 3,2 mm, ouverte sous le plan de joint z = 170 et percée
+    du passage LR_TOUR_TOIT. La CAO est réparée d'abord (orienter, reparer_trous). Groupe `tourelle`. Rend un résumé."""
+    from shapely.geometry import Polygon
+    jaune = [p for p in g['seg1'] if p[3].get('name') == 'jaune_fanuc'][0]
+    nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
+    P, N, F = jaune[0], jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
+    F = orienter(P, F)[0]
+    P, N, F = reparer_trous(P, N, F)
+    F = orienter(P, F)[0]
+    f_to = Polygon(LR_TOUR_TOIT).buffer(LR_J3_JEU, quad_segs=8)
+    Pb, Nb, Fb = percer_forme(P, N, F, f_to, axe=2, sens=+1)
+    ext, inte = coque(Pb, Nb, Fb, LR_EP, fond=(2, -1, LR_TOUR_FOND), trous=[(2, f_to)], cone=0.4, dedans=(P, F))
+    e = _sous_maillage(ext[0], ext[1], np.asarray(ext[2], np.int64).reshape(-1, 3), np.ones(len(ext[2]), bool))
+    g['tourelle'] = [(e[0], e[1], e[2].ravel(), jaune[3]), (inte[0], inte[1], np.asarray(inte[2], np.int64).ravel(), FONTE)]
+    g['seg1'] = [p for p in g['seg1'] if p[3].get('name') != 'jaune_fanuc']
+    return f'tourelle {nt(g["tourelle"])} tri'
+
+
+# Bras 1 du LR Mate (segment 2 ; étape 7, site seul) : la CAO étanche (13 748 sommets, 22 290 triangles, 5,87 dm³) devient une coque de fonderie de 3,2 mm (déduite) fermée, intérieur en fonte brute,
+# groupe `bras1`, repère du segment 2 (origine sur l'axe de J2, z = 330). Le bras est en fourche : un corps bas (y de −87 à 77, z de −66 à 190), une plaque (y ±113,5) et deux joues pleines (y de ±64 à
+# ±113,5) qui montent à z 351 de part et d'autre du carter J3. Le moteur de l'axe 3 (servo40f) et ses câbles sont entièrement dedans, à plus de 4,2 mm de la peau : pas d'ouverture pour eux.
+# Ouvertures : là où une pièce traverse la paroi, et seulement là ; enveloppe convexe de la pièce à mi-épaisseur de la paroi, plus 1,5 mm de jeu (déduit), mesurée sur les maillages du modèle en posture zéro :
+#   - dessus du corps bas (plan z = 186,4 ; le dessus est courbe, z de 177 à 191,5) : la courroie de l'axe 3 ;
+#   - flanc +y du moyeu (face plane y = 77 ; plan y = 75,4) : le faisceau qui vient de la tourelle ;
+#   - face intérieure de la joue +y (face plane y = 68 ; plan y = 69,6) : le faisceau et le tuyau d'air qui montent vers le carter J3 ;
+#   - face −y du moyeu (face plane y = −87 ; plan y = −85,4) : la bride du moteur de l'axe 2 (servo40f / servo60f, 60 × 60 à pans coupés), qui est dans l'oreille −y de la tourelle.
+LR_B1_COURROIE = [(-11.2, -52.5), (-11.2, -43.5), (11.2, -43.5), (11.2, -52.5)]                          # (x, y), plan z = 186,4
+LR_B1_FLANC = [(95.1, -32.6), (86.3, -31.7), (74.3, -28.4), (95.5, -26.7)]                                # (z, x), plan y = 75,4
+LR_B1_JOUE = [(256.7, -22.6), (251.3, -20.8), (253.8, -16.1), (262.0, -11.2), (282.6, -4.5), (285.9, -5.9), (286.8, -7.8), (286.4, -10.1), (283.6, -12.3), (266.1, -20.4)]     # (z, x), plan y = 69,6
+LR_B1_MOTEUR = [(-22.8, -30.0), (-30.0, -22.8), (-30.0, 22.8), (-22.8, 30.0), (22.8, 30.0), (30.0, 22.8), (30.0, -22.8), (22.8, -30.0)]          # (z, x), plan y = −85,4
+
+
+def bras1_lrmate(g):
+    """Remplace le bras 1 plein du LR Mate (segment 2 des groupes g, modifiés en place) par une coque de 3,2 mm percée des quatre passages ci-dessus. Groupe `bras1`. Rend un résumé."""
+    from shapely.geometry import Polygon
+    jaune = [p for p in g['seg2'] if p[3].get('name') == 'jaune_fanuc'][0]
+    nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
+    P, N, F = jaune[0], jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
+    # (forme, axe, sens, nz_min) : le dessus du corps bas est courbe, donc nz_min bas pour percer aussi ses flancs raides
+    formes = [(Polygon(LR_B1_COURROIE), 2, +1, 0.02), (Polygon(LR_B1_FLANC), 1, +1, 0.3), (Polygon(LR_B1_JOUE), 1, -1, 0.3), (Polygon(LR_B1_MOTEUR), 1, -1, 0.3)]
+    Pb, Nb, Fb = P, N, F
+    trous = []
+    for f, axe, sens, nz in formes:
+        f = f.buffer(LR_J3_JEU, quad_segs=8)
+        Pb, Nb, Fb = percer_forme(Pb, Nb, Fb, f, axe=axe, sens=sens, nz_min=nz)
+        trous.append((axe, f))
+    # les parois raides du dessus qu'aucune face tournée vers +z ne recouvre : leurs faces dont le centre est dans le passage de la courroie (la CAO a une seule peau au dessus de z 150)
+    f_co = trous[0][1]
+    Fb = Fb[~(faces_dans_forme(Pb, Fb, f_co, 2, marge=0.0) & (Pb[Fb].mean(1)[:, 2] > 150.0))]
+    ext, inte = coque(Pb, Nb, Fb, LR_EP, trous=trous, cone=0.4, dedans=(P, F))
+    e = _sous_maillage(ext[0], ext[1], np.asarray(ext[2], np.int64).reshape(-1, 3), np.ones(len(ext[2]), bool))
+    g['bras1'] = [(e[0], e[1], e[2].ravel(), jaune[3]), (inte[0], inte[1], np.asarray(inte[2], np.int64).ravel(), FONTE)]
+    g['seg2'] = [p for p in g['seg2'] if p[3].get('name') != 'jaune_fanuc']
+    return f'bras 1 {nt(g["bras1"])} tri'
 
 
 def sr3ia_3r():
@@ -1277,6 +1343,8 @@ def principal(qualite='autonome'):
     print(f"  visserie du LR Mate : {poser_vis(brut6, ('jaune_fanuc',), axe_encoches=1)} vis")      # avant l'occlusion : les têtes l'ont aussi
     if site:
         print('  ' + embase_lrmate(brut6))
+        print('  ' + tourelle_lrmate(brut6))
+        print('  ' + bras1_lrmate(brut6))
         print('  ' + carter_j3_lrmate(brut6))
         print('  ' + avant_bras_lrmate(brut6))
     r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0)
@@ -1304,14 +1372,14 @@ def principal(qualite='autonome'):
         lettrage(r6, 'seg4', s, 3, 141, -6.5, 6.5)                  # « FANUC Robot LR Mate » : relief du modèle CAO, peint
         if not embree:
             continue
-        marquage(r6, 'seg2', (-12, s * 400, 195), (0, -s, 0), (s, 0, 0), 150, 33, 'FANUC')
+        marquage(r6, 'bras1' if 'bras1' in r6 else 'seg2', (-12, s * 400, 195), (0, -s, 0), (s, 0, 0), 150, 33, 'FANUC')
         marquage(scara, 'capot2' if 'capot2' in scara else 'seg2', (105, s * 400, 120), (0, -s, 0), (0, 0, 1), 150, 33, 'FANUC')
         marquage(scara, 'bras1' if 'bras1' in scara else 'seg1', (150, s * 400, 15), (0, -s, 0), (0, 0, 1), 52, 12, 'SR-3iA')
         marquage(r3, 'capot2' if 'capot2' in r3 else 'seg2', (79, s * 400, 234), (0, -s, 0), (0, 0, 1), 112, 25, 'FANUC')
     # Plaques signalétiques et triangles « attention » : mêmes lancers de rayon, la texture est dessinée par l'atelier (glbDecal)
     if embree:
         marquage(r6, 'couv_piles' if 'couv_piles' in r6 else 'seg0', (-12, 400, 92), (0, -1, 0), (0, 0, 1), 56, 28, '@plaque:r6', '#ffffff', decol=0.35)
-        marquage(r6, 'seg1', (-14, -400, 280), (0, 1, 0), (0, 0, 1), 34, 30, '@danger', '#ffffff')
+        marquage(r6, 'tourelle' if 'tourelle' in r6 else 'seg1', (-14, -400, 280), (0, 1, 0), (0, 0, 1), 34, 30, '@danger', '#ffffff')
         marquage(r3, 'socle' if 'socle' in r3 else 'seg0', (-45, -400, 52), (0, 1, 0), (0, 0, 1), 22, 11, '@plaque:r3', '#ffffff', decol=0.35)
         marquage(r3, 'socle' if 'socle' in r3 else 'seg0', (-45, -400, 80), (0, 1, 0), (0, 0, 1), 20, 18, '@danger', '#ffffff')
     # occlusion des sommets des organes : portée et longueur d'arête au-delà de laquelle on recoupe (QUALITES) ; le réducteur harmonique,

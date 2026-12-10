@@ -967,9 +967,9 @@
    "deduite": "diamètre des câbles : 6,2 à 6,6, mesuré à l'échelle sur la fig. 3(a) (□40 = 205 px à 200 ppp)"
   },
   "L_cab": {
-   "valeur": 20,
+   "valeur": 8,
    "unite": "mm",
-   "deduite": "amorce de câble dessinée (les câbles font environ 300 mm, fig. 3(a), et finissent par des connecteurs AMP)"
+   "deduite": "amorce de câble dessinée, raccourcie à 8 mm sur le β0.3iS avec frein, que le LR Mate loge dans ses carters creux : à 20 mm elle traversait le toit du carter J3 et celui de l'avant-bras (les câbles réels font environ 300 mm, fig. 3(a), et finissent par des connecteurs AMP ; le surplus est lové)"
   },
   "h_fen": {
    "valeur": 6,

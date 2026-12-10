@@ -602,5 +602,10 @@ py -3.12 outils/verifier.py                                                     
   ouvertures sont les enveloppes convexes des pièces qui traversent la paroi (maillages en posture zéro) plus 1,5 mm de jeu. Voir `docs/INTERIEURS.md` pour les cotes et ce qui est déduit.
   Coût : GLB autonome inchangé (24 111 512 octets) ; modèles du site 96,83 → 97,90 Mo (`robots/r6.glb` 2,78 → 3,86 Mo ; plus gros fichier : `organes/vis2020.glb`, 9,84 Mo) ;
   niveau « atelier » + décor 43,35 → 44,42 Mo (plafond de départ : 50 Mo). Triangles : carter J3 10 848, couvercle 10 440, joint torique 920, avant-bras 43 980 (CAO d'origine : 9 524
-  et 22 718). La CAO de l'avant-bras est coupée à x = −41,95 (défaut local de la CAO au bout arrière) ; celle de la tourelle n'est pas étanche (487 arêtes libres) et celle du bras 1 est
-  en U avec le moteur de l'axe 2 qui en sort : elles restent pleines.
+  et 22 718). La CAO de l'avant-bras est coupée à x = −41,95 (défaut local de la CAO au bout arrière). Tourelle et bras 1 : voir la puce suivante.
+- `tourelle_lrmate` et `bras1_lrmate` (site seul, étape 7, 2026-12-10) creusent la tourelle (groupe `tourelle` ; `seg1` ne garde que les vis) et le bras 1 (groupe `bras1` ; `seg2` ne garde que les
+  vis). La CAO de la tourelle n'étant pas étanche (487 arêtes libres, 17 triangles à l'envers), `carters.orienter` puis `carters.reparer_trous` la ferment avant `coque` (fond ouvert sur le
+  plan de joint z = 170) ; celle du bras 1 est étanche : une seule coque fermée, percée de quatre passages. Les décalques « FANUC » (bras 1) et « danger » (tourelle) visent la peau extérieure de
+  leur groupe. Coût : GLB autonome inchangé (24 111 512 octets) ; modèles du site 98,89 → 99,66 Mo (`robots/r6.glb` 3,86 → 4,62 Mo) ; niveau « atelier » + décor 45,42 → 46,15 Mo. Triangles :
+  tourelle 11 916 (CAO : 5 507), bras 1 45 864 (22 290). Le servomoteur β0.3iS avec frein (`servo40f`) est refait avec des amorces de câble de 8 mm (`L_cab`, fiche
+  `servomoteur_fanuc_b03is_frein.json`) ; les câbles de l'écorché restent dans les coques (`test_scene_lrmate.py`). Voir `docs/INTERIEURS.md`.
