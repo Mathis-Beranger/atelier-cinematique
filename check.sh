@@ -21,15 +21,20 @@ echec=0
 filtre=()
 [ $# -gt 0 ] && filtre=(-k "$1")
 
+journal=$(mktemp)
+trap 'rm -f "$journal"' EXIT
+
 etape() {
   local nom=$1; shift
   echo "== $nom"
-  local debut=$SECONDS code=0
-  "$@" || code=$?
+  local debut=$SECONDS code
+  "$@" 2>&1 | tee "$journal"
+  code=${PIPESTATUS[0]}
   if [ $code -eq 0 ]; then
     echo "-- $nom : OK ($((SECONDS - debut)) s)"
-  elif [ $code -eq 5 ] && [ ${#filtre[@]} -gt 0 ]; then
-    # unittest rend 5 quand aucun test n'a tourné (Python 3.12) : avec un filtre, ce dossier n'a simplement aucun test de ce nom
+  elif [ $code -eq 5 ] && [ ${#filtre[@]} -gt 0 ] && grep -q "^NO TESTS RAN" "$journal"; then
+    # unittest (Python 3.12) rend 5 quand aucun test n'a tourné : avec un filtre, ce dossier n'a aucun test de ce nom. Mais il
+    # rend 5 aussi quand un setUpClass échoue (aucun test n'a tourné, « FAILED (errors=…) ») : seul « NO TESTS RAN » compte.
     echo "-- $nom : aucun test pour ce filtre"
   else
     echo "-- $nom : ÉCHEC (code $code, $((SECONDS - debut)) s)"
