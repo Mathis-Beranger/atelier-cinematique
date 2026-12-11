@@ -137,11 +137,12 @@ maintenant porté par le bras 2 ; la bride de sortie du réducteur reste sur le 
 le toit du capot (hauteurs mesurées sur la CAO) et finissent en couronne sous le presse-étoupe. Plus aucune traversée entre
 câbles, ni avec le capot, les moteurs ou la plaque (mesure `q0b/`, posture zéro).
 
+**Nez du capot rehaussé (décision de Mathis, 2026-12-11).** Les hauteurs du capot sont multipliées par 1,8 près de la tige et
+plafonnées à z 160 (`CAPOT_NEZ`) : dessus presque plat, sous le dôme des moteurs. L'écrou de cannelure et son roulement y
+tiennent avec 5,6 mm de marge. Site seul ; le Plan 3R garde la forme de la CAO.
+
 **Reste ouvert**
 
-- **L'écrou de cannelure dépasse du capot** : l'empilement du BNS 2020 monte à z 150 (repère du bras 2), le plafond du capot au
-  nez est à z 115. Il faut rehausser le nez du capot d'environ 35 mm (étirer le modèle) ou accepter l'écart : **à décider par
-  Mathis**.
 - Arbres moteurs J1 (φ 9) et J2 (φ 8) flottants dans l'alésage φ 12 du moyeu d'entrée des réducteurs : il manque une douille.
 - Pas de trous sous les vis (chantier 6), et le carter des β0.2iS n'a pas les dégagements d'angle des têtes de vis de bride ;
   la courroie J3 passe à travers les vis fixes de sa plaque ; les billes des écrous mordent la tige de 1 mm.

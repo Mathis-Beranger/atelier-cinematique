@@ -276,7 +276,12 @@ VIS_ACIER = {'name': 'vis_acier', 'pbrMetallicRoughness': {'baseColorFactor': [0
 # Capot du bras 2, deux jeux de cotes (repère du segment 2). nerv : (hauteur, épaisseur) des nervures ; tol : tolérance sous le fond pour classer les faces du capot ;
 # z_acier : au-dessus, l'acier (presse-étoupe, prises) appartient au capot ; z_rayon : hauteur d'où part le rayon qui cherche le dessous du dessus (dans la cavité), z_defaut : repli ;
 # tete_panneau : (rayon, hauteur) des têtes des vis du panneau.
-CAPOT_SR3IA = dict(seg='seg2', ep=CAPOT_EP, bas=CAPOT_BAS, tol=1.0, trous=CAPOT_TROUS, vis=CAPOT_VIS, bossage=CAPOT_BOSSAGE, nervures=CAPOT_NERVURES, nerv=(6.0, 1.8),
+# nez : le capot de la CAO est trop bas au-dessus de la tige pour la vraie vis à billes cannelée (THK BNS 2020 : l'écrou de cannelure monte à z 150 du bras 2, son roulement
+# φ 72 à z 147, sous un plafond de 115 à 127). Décision de Mathis (2026-12-11) : rehausser le nez. Les hauteurs du capot au-dessus de son plan de joint sont multipliées par k
+# à moins de r0 de la tige, le facteur revenant à 1 à r1 (raccord lisse), et plafonnées en douceur à z_max (dessus presque plat, sous le dôme des moteurs, z 193) : le dôme des moteurs, le panneau des connecteurs et le presse-étoupe ne bougent pas. Ce que le capot
+# porte près de la tige (bague) monte d'un bloc avec lui. Site seul ; le Plan 3R, sans vis à billes, garde la forme de la CAO.
+CAPOT_NEZ = dict(c=(200.0, 0.0), r0=45.0, r1=115.0, k=1.8, z_max=160.0)
+CAPOT_SR3IA = dict(seg='seg2', nez=CAPOT_NEZ, ep=CAPOT_EP, bas=CAPOT_BAS, tol=1.0, trous=CAPOT_TROUS, vis=CAPOT_VIS, bossage=CAPOT_BOSSAGE, nervures=CAPOT_NERVURES, nerv=(6.0, 1.8),
                    panneau=PANNEAU, tete_panneau=(3.5, 2.8), z_acier=100.0, z_rayon=100.0, z_defaut=150.0)
 
 
@@ -347,6 +352,24 @@ def _panneau(ext, c, r, ep, n_r=7, n_a=48):
     return _assembler([(haut, Nh, F), (Pc, np.r_[nb, nb], Fc)]), z
 
 
+def _rehausse(p):
+    """Rehausse du nez du capot (CAPOT_NEZ) : rend la fonction (x, y, z) → z. Au-dessus du plan de joint, la hauteur h est multipliée par k à moins de r0 de la tige (par 1
+    au-delà de r1), puis plafonnée en douceur à z_max (moyenne d'ordre −8) ; ce qui était déjà plus haut ne descend pas."""
+    nez = p.get('nez')
+    if not nez:
+        return lambda x, y, z: np.asarray(z, float)
+    H = nez['z_max'] - p['bas']
+
+    def zr(x, y, z):
+        x, y, z = (np.asarray(v, float) for v in (x, y, z))
+        u = np.clip((nez['r1'] - np.hypot(x - nez['c'][0], y - nez['c'][1])) / (nez['r1'] - nez['r0']), 0.0, 1.0)
+        h = np.maximum(z - p['bas'], 1e-6)
+        he = h * (1.0 + (nez['k'] - 1.0) * u * u * (3.0 - 2.0 * u))
+        hp = (he ** -8 + H ** -8) ** (-1 / 8)
+        return np.where(z > p['bas'], p['bas'] + np.maximum(h, hp), z)
+    return zr
+
+
 def capot_sr3ia(g, p=CAPOT_SR3IA):
     """Coupe le segment 2 du SR-3iA (groupes {nom: prims}, modifiés en place) en « seg2 » (bas du bras, moyeu J2, nez, joint), « capot2 »
     (coque, intérieur, bossages, nervures) et « capot2_dessus » (ce que le capot emporte : presse-étoupe, connecteurs, bague de la tige,
@@ -355,6 +378,7 @@ def capot_sr3ia(g, p=CAPOT_SR3IA):
     import trimesh
     reste, capot, dessus = [], [], []
     ext = None
+    etire = _rehausse(p)
     for pos, nor, ix, mat in g[p['seg']]:
         F = np.asarray(ix, np.int64).reshape(-1, 3)
         zc = pos[F].mean(1)[:, 2]
@@ -363,6 +387,15 @@ def capot_sr3ia(g, p=CAPOT_SR3IA):
             haut = zc > p['bas'] - p['tol']
             reste.append((*_sous_maillage(pos, nor, F, ~haut), mat))
             P, N, Fc = _sous_maillage(pos, nor, F, haut)
+            if p.get('nez'):                                              # nez rehaussé : hauteurs étirées au-dessus du plan de joint, normales redressées
+                P = np.c_[P[:, :2], etire(P[:, 0], P[:, 1], P[:, 2])].astype(P.dtype)
+                fn = np.cross(P[Fc[:, 1]] - P[Fc[:, 0]], P[Fc[:, 2]] - P[Fc[:, 0]])          # normales lissées refaites sur la forme rehaussée (sommets soudés par position)
+                _, inv = np.unique(np.round(P, 3), axis=0, return_inverse=True)
+                acc = np.zeros((inv.max() + 1, 3)); np.add.at(acc, inv.ravel()[Fc.ravel()], np.repeat(fn, 3, axis=0))
+                Nn = acc[inv.ravel()]
+                vif = np.einsum('ij,ij->i', Nn / np.maximum(np.linalg.norm(Nn, axis=1, keepdims=True), 1e-9), N) < 0.6          # arêtes vives de la CAO : normale d'origine gardée
+                Nn[vif] = N[vif]
+                N = (Nn / np.maximum(np.linalg.norm(Nn, axis=1, keepdims=True), 1e-9)).astype(np.float32)
             for (c, r) in p['trous'].values():
                 P, N, Fc = percer(P, N, Fc, c, r)
             ext, inte = coque(P, N, Fc, p['ep'], p['bas'], trous=[c for c, _ in p['trous'].values()])
@@ -383,7 +416,14 @@ def capot_sr3ia(g, p=CAPOT_SR3IA):
         elif nom == 'acier':
             haut = zc > p['z_acier']
             reste.append((*_sous_maillage(pos, nor, F, ~haut), mat))
-            dessus.append((*_sous_maillage(pos, nor, F, haut), mat))
+            Pd, Nd, Fd = _sous_maillage(pos, nor, F, haut)
+            if p.get('nez'):                                              # chaque pièce portée monte d'un bloc, de ce que monte le capot sous son pied
+                Pd = Pd.copy()
+                for c in composantes(Pd, Fd):
+                    i = np.unique(Fd[c])
+                    z0 = float(Pd[i, 2].min())
+                    Pd[i, 2] += float(etire(Pd[i, 0].mean(), Pd[i, 1].mean(), z0)) - z0
+            dessus.append((Pd, Nd, Fd, mat))
         else:
             reste.append((pos, nor, F, mat))
     # panneau des connecteurs et ses vis
