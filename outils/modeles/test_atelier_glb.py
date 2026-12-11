@@ -201,7 +201,21 @@ class SiteGlb(unittest.TestCase):
         for n in ('socle', 'coffret', 'bras1', 'couvercle_j2'):
             ext = np.concatenate([P for m, P in g[n] if not m.startswith('fonte_brute')])
             dedans = np.concatenate([P for m, P in g[n] if m.startswith('fonte_brute')])
-            self.assertTrue((dedans.min(0) >= ext.min(0) - 0.5).all() and (dedans.max(0) <= ext.max(0) + 0.5).all(), n)
+            bas = np.array([0.5, 0.5, 0.5 + (F.BRAS1_MOYEU[1] if n == 'bras1' else 0.0)])      # le moyeu du bras 1 descend dans le fût
+            self.assertTrue((dedans.min(0) >= ext.min(0) - bas).all() and (dedans.max(0) <= ext.max(0) + 0.5).all(), n)
+        # chaîne de l'axe 1 : le moyeu du bras 1 descend à la bride de sortie du réducteur (rayon de cette bride), la portée du fût est sous la bride d'adaptation,
+        # et le fût s'arrête sous le bras 1 (z 392 : le plan du bras)
+        rb, hb = F.BRAS1_MOYEU[:2]
+        Pb = np.concatenate([P for m, P in g['bras1'] if m.startswith('fonte_brute')])
+        sous = Pb[Pb[:, 2] < -0.01]
+        self.assertAlmostEqual(float(sous[:, 2].min()), -hb, places=3)
+        self.assertAlmostEqual(float(np.hypot(sous[:, 0], sous[:, 1]).max()), rb, places=3)
+        r0, r1, za, zb = F.SOCLE_PORTEE
+        Ps = np.concatenate([P for m, P in g['socle'] if m.startswith('fonte_brute')])
+        haut = Ps[np.abs(Ps[:, 2] - zb) < 1e-3]
+        self.assertAlmostEqual(float(np.hypot(haut[:, 0], haut[:, 1]).min()), r0, places=3)
+        Pe = np.concatenate([P for m, P in g['socle'] if not m.startswith('fonte_brute')])
+        self.assertLess(float(Pe[:, 2].max()), 392.0 - 0.5)
         self.assertEqual(sorted({m for m, _ in g['seg1']}), ['caoutchouc'])
         self.assertNotIn('gris_fonte', {m for m, _ in g['seg0']})
         Z = np.concatenate([P[:, 2] for m, P in g['seg0'] if m == 'jaune_fanuc'])

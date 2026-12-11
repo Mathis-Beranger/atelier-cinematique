@@ -44,7 +44,7 @@ Deux qualités (2026-12-09), mêmes modèles, mêmes cotes :
 
 Usage : outils/.venv/Scripts/python.exe outils/modeles/faire_atelier_glb.py [--qualite site]     (≈ 1 min ; 5 à 10 min la première fois : cuisson)
 """
-import base64, json, os, sys
+import base64, json, os, re, sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -418,7 +418,14 @@ def capot_sr3ia(g, p=CAPOT_SR3IA):
 #                 vis du capot de l'axe 1 et le joint torique de ce capot (déduit : le capot est un capot d'étanchéité) ;
 #   - capot_j1    : capot de l'axe 1 (CAO) et ses quatre vis, avec leur tige (M5 × 14 déduites : la tête de la CAO fait φ 8) ;
 #   - couvercle_j2: couvercle du réducteur J2 sous le bras 1 (CAO « gris_fonte » du bras 1), creusé en godet.
-# Déduits : la paroi, les ouvertures (r 48 pour le réducteur J1, de r 46, et pour l'axe J2 ; r 28 pour les câbles de J1), les bossages, la matière brute
+# Chaîne de l'axe 1 (audit d'assemblage du 2026-12-11, docs/AUDIT_ASSEMBLAGE_SR3IA.md ; SR-3iA seul, DÉDUITE : FANUC ne dessine pas l'intérieur du socle) :
+#   - portée du fût (SOCLE_PORTEE) : collerette de fonderie r 43,5 à la paroi, z 322,77 à 329,27 (la face de la bride du moteur, reculé de 5 mm), sous le bord de la bride d'adaptation du moteur (φ 109,
+#     scène : scara_bride_j1), qui s'y visse ; son alésage laisse descendre la bride carrée de 60 du moteur (demi-diagonale 42,4). L'ouverture du dessus
+#     passe de r 48 à r 56 : la bride d'adaptation et le réducteur descendent par là ;
+#   - moyeu du bras 1 (BRAS1_MOYEU) : bossage venu de fonderie qui ferme l'ouverture r 28 du plancher, descend de 12,2 mm dans le fût jusqu'à la bride de
+#     sortie du réducteur (φ 48,6, face à z 379,8 : son joint torique y est serré de 0,2 mm) et s'épaissit de 2,8 mm en dessus pour les têtes des huit vis M6 qui le serrent sur cette bride (scène : vis_moyeu_j1) ;
+#   - le fût s'arrête 0,8 mm sous le bras 1 : le bras ne porte que sur le roulement à rouleaux croisés du réducteur.
+# Déduits : la paroi, les ouvertures (r 56 pour le réducteur J1 et sa bride, r 48 pour l'axe J2), les bossages, la matière brute
 # de l'intérieur (fonte d'aluminium, teinte et rugosité), les vis. La CAO reste la référence des formes extérieures : la peau extérieure est la sienne.
 SOCLE_EP = 3.2
 SOCLE_X_PLAQUE = -125.63                       # plan de joint du coffret et de sa plaque (la CAO arrondit les 6 mm arrière : aucun sommet sur ce plan)
@@ -440,6 +447,8 @@ PLAQUE_AIR = [(-22.0, 358.0, 6.0), (-22.0, 335.0, 4.0), (-22.0, 316.0, 4.0)]
 # depuis que le couvercle noir, qui la rendait dense, a disparu : elle s'étirait en traînées sur toute la face).
 PLAQUE_PILES = dict(y=0.0, z=262.0, cote=72.4, r=4.9, maille=10.0)
 BRAS1_J1, BRAS1_J2 = ((0.0, 0.0), 28.0), ((250.0, 0.0), 48.0)
+SOCLE_PORTEE = (43.5, 63.2, 322.77, 329.27)     # collerette du fût sous la bride d'adaptation du moteur J1 : r intérieur, r (noyé de 0,4 dans la paroi), z bas, z haut
+BRAS1_MOYEU = (24.3, 12.2, 26.0, 6.0)          # moyeu du bras 1 : r de la bride de sortie du réducteur, descente sous le plancher, r et hauteur du bossage du dessus
 FONTE = {'name': 'fonte_brute', 'pbrMetallicRoughness': {'baseColorFactor': [0.30, 0.305, 0.315, 1], 'metallicFactor': 0.1,
          'roughnessFactor': 0.82}, 'sans_atlas': True}
 # Socle, coffret, plaque, bras 1, capot de l'axe 1 et couvercle J2, deux jeux de cotes. Le SR-3iA : repère des segments du SCARA (socle sur la rehausse : z 216 à 754 ;
@@ -447,7 +456,8 @@ FONTE = {'name': 'fonte_brute', 'pbrMetallicRoughness': {'baseColorFactor': [0.3
 # composantes de la peinture qui restent sur le segment ; poche : r de l'ouverture du dessus ; fen : fenêtre vers le coffret ; entree_x : l'acier qui descend sous cet x est l'entrée de câble
 # de la plaque ; bossage_coffret, tige_plaque (r, L), tete_plaque (r, h) : vis de la plaque (tetes : False si la scène les dessine, comme au 3R) ; air : raccords d'air
 # de la plaque ; bras : z_rayon (cavité), bossage (r, L, noyé), joint (z, R, section), capot_tige (r, L), zj2 (plan du couvercle J2).
-SOCLE_SR3IA = dict(ep=SOCLE_EP, fut=dict(r=66.0, boite=(-80.0, -52.0, -14.0, 52.0), conge=8.0, z=(228.0, 392.0)), semelle_zmax=228.5, raccord_zmin=700.0, poche=48.0, fen=SOCLE_FEN,
+SOCLE_SR3IA = dict(ep=SOCLE_EP, fut=dict(r=66.0, boite=(-80.0, -52.0, -14.0, 52.0), conge=8.0, z=(228.0, 391.2)), semelle_zmax=228.5, raccord_zmin=700.0, poche=56.0, fen=SOCLE_FEN,
+                   portee=SOCLE_PORTEE, moyeu=BRAS1_MOYEU,
                    x_plaque=SOCLE_X_PLAQUE, presse_etoupe=COFFRET_PRESSE_ETOUPE, plaque_vis=PLAQUE_VIS, air=PLAQUE_AIR, piles=PLAQUE_PILES, tetes=True, entree_x=-150.0,
                    bossage_coffret=(4.5, 14.0), tige_plaque=(2.0, 15.0), tete_plaque=(3.5, 2.8), j1=BRAS1_J1, j2=BRAS1_J2, z_rayon=20.0, bossage_bras=(4.5, 9.0, 0.4),
                    joint=(54.6, 31.5, 1.2), capot_tige=(2.5, 14.5), zj2=0.0)
@@ -620,6 +630,9 @@ def socle_bras1_sr3ia(g, p=SOCLE_SR3IA):
     P, N, F = percer_forme(P, N, F, fen, axe=0, sens=-1)
     ext, inte = coque(P, N, F, ep, fond=(2, -1, z_bas), trous=[(2, poche), (0, fen)])
     ext = propre(ext)
+    if p.get('portee'):                                         # collerette où se visse la bride d'adaptation du moteur de l'axe 1
+        r0, r1, za, zb = p['portee']
+        inte = _assembler([inte, revolution((0.0, 0.0), [(r0, za), (r1, za), (r1, zb), (r0, zb)], 64)])
     socle = [(ext[0], ext[1], ext[2].ravel(), jaune), (inte[0], inte[1], inte[2].ravel(), FONTE)]
 
     # ----- coffret et plaque arrière -----
@@ -676,6 +689,10 @@ def socle_bras1_sr3ia(g, p=SOCLE_SR3IA):
         loc, _, _ = ti.ray.intersects_location([[x, y, p['z_rayon']]], [[0, 0, 1.0]])
         zt = float(loc[loc[:, 2] > p['z_rayon']][:, 2].min()) + noye          # dessous du toit (le bossage s'y noie de 0,4 mm)
         pieces.append(_goujon((x, y, zt - Lb), (0, 0, 1), rb, Lb))
+    if p.get('moyeu'):                                          # moyeu : bouche l'ouverture du plancher (mêmes 64 sommets que percer_forme) et descend à la bride de sortie
+        (cx, cy), rt = p['j1']
+        rb, hb, rd, hd = p['moyeu']
+        pieces.append(revolution((cx, cy), [(0, -hb), (rb, -hb), (rb, 0), (rt, 0), (rt, ep), (rd, ep), (rd, hd), (0, hd)], 64))
     Pi, Ni, Fi = _assembler(pieces)
     zj, Rj, tj = p['joint']
     joint = _tore((0.0, 0.0, zj), Rj, tj)
@@ -1423,8 +1440,10 @@ def ecrire(modeles, chemin, cartes=None, externes=None):
     return stats
 
 
-def principal(qualite='autonome'):
+def principal(qualite='autonome', seuls=None):
+    """seuls (site) : noms des modèles à refaire (robots ou organes) ; les autres ne sont ni calculés ni réécrits, et le sommaire garde leurs lignes."""
     global QUALITE
+    veut = lambda k: not seuls or k in seuls
     QUALITE, site = QUALITES[qualite], qualite == 'site'
     print(f'qualité « {qualite} »')
     os.makedirs(OUT, exist_ok=True)
@@ -1440,20 +1459,23 @@ def principal(qualite='autonome'):
         print('  ' + bras1_lrmate(brut6))
         print('  ' + carter_j3_lrmate(brut6))
         print('  ' + avant_bras_lrmate(brut6))
-    r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0)
+    r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0) if veut('r6') else brut6
     brut_s = sg(sr3ia_scara())
     if site:
         print('  SCARA, ' + sans_tetes_semelle(brut_s, 228.0, 6.0, 7.0, [(-64, -58), (-64, 58), (60, -58), (60, 58)]))
         print('  ' + capot_sr3ia(brut_s))
         print('  ' + socle_bras1_sr3ia(brut_s))
-    scara = avec_occlusion(brut_s, 90, places=PS, sol=(216.0, -150, 55, -62, 62))
+    scara = avec_occlusion(brut_s, 90, places=PS, sol=(216.0, -150, 55, -62, 62)) if veut('scara') else brut_s
     brut_3 = sg(sr3ia_3r())
     if site:                                                       # le 3R : le carénage du SR-3iA × 0,75, mêmes fonctions, cotes de socle_3r / capot_3r
         print('  3R, ' + sans_tetes_semelle(brut_3, 9.0, 4.5, 5.25, [(-48, -43.5), (-48, 43.5), (45, -43.5), (45, 43.5)]))
         print('  3R, ' + capot_sr3ia(brut_3, capot_3r()))
         print('  3R, ' + socle_bras1_sr3ia(brut_3, socle_3r()))
-    r3 = avec_occlusion(brut_3, 70, places=P3, sol=0.0)
-    plancher_ao(scara, 'seg4', 11.0); plancher_ao(r3, 'seg3', 8.3)                # tige : rayon 10,8 (échelle 0,75 sur le 3R)
+    r3 = avec_occlusion(brut_3, 70, places=P3, sol=0.0) if veut('r3') else brut_3
+    if veut('scara'):
+        plancher_ao(scara, 'seg4', 11.0)
+    if veut('r3'):
+        plancher_ao(r3, 'seg3', 8.3)               # tige : rayon 10,8 (échelle 0,75 sur le 3R)
     # Marquages : « FANUC » le long du bras du LR Mate (de bas en haut) et sur les flancs du capot du bras 2 des SR-3iA ; désignations
     try:
         import trimesh  # noqa: F401
@@ -1461,30 +1483,34 @@ def principal(qualite='autonome'):
         embree = True
     except Exception:                                              # les décalques visent la peinture par lancer de rayon
         embree = False; print('  (décalques « FANUC » et « SR-3iA » non posés : il faut trimesh et embreex)')
+    if seuls:                                                      # les décalques visent des modèles occlus : seuls ceux qu'on refait
+        assert embree, '--seuls demande trimesh et embreex'
+    marq = lambda m, *a, **k: marquage(m, *a, **k) if any(m is x and veut(n) for x, n in ((r6, 'r6'), (scara, 'scara'), (r3, 'r3'))) else None
     for s in (-1, 1):
-        lettrage(r6, 'seg4', s, 3, 141, -6.5, 6.5)                  # « FANUC Robot LR Mate » : relief du modèle CAO, peint
+        if veut('r6'):
+            lettrage(r6, 'seg4', s, 3, 141, -6.5, 6.5)                  # « FANUC Robot LR Mate » : relief du modèle CAO, peint
         if not embree:
             continue
-        marquage(r6, 'bras1' if 'bras1' in r6 else 'seg2', (-12, s * 400, 195), (0, -s, 0), (s, 0, 0), 150, 33, 'FANUC')
-        marquage(scara, 'capot2' if 'capot2' in scara else 'seg2', (105, s * 400, 120), (0, -s, 0), (0, 0, 1), 150, 33, 'FANUC')
-        marquage(scara, 'bras1' if 'bras1' in scara else 'seg1', (150, s * 400, 15), (0, -s, 0), (0, 0, 1), 52, 12, 'SR-3iA')
-        marquage(r3, 'capot2' if 'capot2' in r3 else 'seg2', (79, s * 400, 234), (0, -s, 0), (0, 0, 1), 112, 25, 'FANUC')
+        marq(r6, 'bras1' if 'bras1' in r6 else 'seg2', (-12, s * 400, 195), (0, -s, 0), (s, 0, 0), 150, 33, 'FANUC')
+        marq(scara, 'capot2' if 'capot2' in scara else 'seg2', (105, s * 400, 120), (0, -s, 0), (0, 0, 1), 150, 33, 'FANUC')
+        marq(scara, 'bras1' if 'bras1' in scara else 'seg1', (150, s * 400, 15), (0, -s, 0), (0, 0, 1), 52, 12, 'SR-3iA')
+        marq(r3, 'capot2' if 'capot2' in r3 else 'seg2', (79, s * 400, 234), (0, -s, 0), (0, 0, 1), 112, 25, 'FANUC')
     # Plaques signalétiques et triangles « attention » : mêmes lancers de rayon, la texture est dessinée par l'atelier (glbDecal)
     if embree:
-        marquage(r6, 'couv_piles' if 'couv_piles' in r6 else 'seg0', (-12, 400, 92), (0, -1, 0), (0, 0, 1), 56, 28, '@plaque:r6', '#ffffff', decol=0.35)
-        marquage(r6, 'tourelle' if 'tourelle' in r6 else 'seg1', (-14, -400, 280), (0, 1, 0), (0, 0, 1), 34, 30, '@danger', '#ffffff')
-        marquage(r3, 'socle' if 'socle' in r3 else 'seg0', (-45, -400, 52), (0, 1, 0), (0, 0, 1), 22, 11, '@plaque:r3', '#ffffff', decol=0.35)
-        marquage(r3, 'socle' if 'socle' in r3 else 'seg0', (-45, -400, 80), (0, 1, 0), (0, 0, 1), 20, 18, '@danger', '#ffffff')
+        marq(r6, 'couv_piles' if 'couv_piles' in r6 else 'seg0', (-12, 400, 92), (0, -1, 0), (0, 0, 1), 56, 28, '@plaque:r6', '#ffffff', decol=0.35)
+        marq(r6, 'tourelle' if 'tourelle' in r6 else 'seg1', (-14, -400, 280), (0, 1, 0), (0, 0, 1), 34, 30, '@danger', '#ffffff')
+        marq(r3, 'socle' if 'socle' in r3 else 'seg0', (-45, -400, 52), (0, 1, 0), (0, 0, 1), 22, 11, '@plaque:r3', '#ffffff', decol=0.35)
+        marq(r3, 'socle' if 'socle' in r3 else 'seg0', (-45, -400, 80), (0, 1, 0), (0, 0, 1), 20, 18, '@danger', '#ffffff')
     # occlusion des sommets des organes : portée et longueur d'arête au-delà de laquelle on recoupe (QUALITES) ; le réducteur harmonique,
     # modélisé dans Blender, est déjà fin : dans le fichier autonome, ses arêtes ne sont recoupées qu'au-delà de 12 mm
     # organes du site seul (registre : « qualites »: ["site"]) : le fichier autonome pose à leur place un alias de taille (« repli »)
     organes = [(k, avec_occlusion(organe(k), QUALITE['ao_organes'][k][0], places=PIVOTS.get(k), Lmin=QUALITE['ao_organes'][k][1],
-                                  seuil=0.15)) for k in ORGANES if qualite in REG[k].get('qualites', QUALITES)]
+                                  seuil=0.15)) for k in ORGANES if qualite in REG[k].get('qualites', QUALITES) and veut(k)]
     # Cartes de détail cuites dans Blender (cuisson.py) : arêtes arrondies et occlusion fine. L'occlusion des sommets, pas encore
     # relevée pour les organes, y sert de visibilité (les faces cachées prennent moins de place dans l'atlas).
     cartes = {}
     fr, fo = QUALITE['cuisson']['robot'], QUALITE['cuisson']['organe']
-    a_cuire = [('r6', r6, fr, P6, 0.0), ('scara', scara, fr, PS, (216.0, -150, 55, -62, 62)), ('r3', r3, fr, P3, 0.0)]
+    a_cuire = [c for c in [('r6', r6, fr, P6, 0.0), ('scara', scara, fr, PS, (216.0, -150, 55, -62, 62)), ('r3', r3, fr, P3, 0.0)] if veut(c[0])]
     a_cuire += [(k, g, fo, PIVOTS.get(k), None) for k, g in organes]
     cuits = {}
     for nom, groupes, famille, places, sol in a_cuire:
@@ -1498,12 +1524,13 @@ def principal(qualite='autonome'):
             for p in prims:
                 if len(p) > 4 and 'ao' in p[4]:
                     p[4]['ao'] = AO_ORGANE + (1 - AO_ORGANE) * p[4]['ao']
-    modeles = [(k, cuits[k]) for k in ROBOTS] + [(k, cuits[k]) for k, _ in organes]
+    modeles = [(k, cuits[k]) for k in ROBOTS if veut(k)] + [(k, cuits[k]) for k, _ in organes]
     for k, c in cartes.items():
         print(f'  cartes {k:6s} : normales {len(c["normales"]) / 1e6:.2f} Mo, occlusion {len(c["occlusion"]) / 1e6:.2f} Mo')
     if site:
-        ecrire_site(modeles, cartes)
+        ecrire_site(modeles, cartes, partiel=bool(seuls))
         return
+    assert not seuls, '--seuls : site seulement (le fichier autonome est un seul GLB)'
     chemin = os.path.join(OUT, 'atelier_modeles.glb')
     stats = ecrire(modeles, chemin, cartes)
     brut = open(chemin, 'rb').read()
@@ -1513,10 +1540,11 @@ def principal(qualite='autonome'):
     print(f'{chemin} : {len(brut) / 1e6:.2f} Mo ({len(brut) * 4 / 3 / 1e6:.2f} Mo en base64)')
 
 
-def ecrire_site(modeles, cartes, dossier=OUT_SITE):
+def ecrire_site(modeles, cartes, dossier=OUT_SITE, partiel=False):
     """glb_site/ : par modèle, un GLB par niveau (niveau_site) et ses deux cartes en WebP à part ; sommaire.json pour construire.py.
     Chaque fichier n'est réécrit que si son contenu change (un modèle refait ne touche pas aux autres) ; les fichiers que le
-    sommaire ne liste plus sont retirés."""
+    sommaire ne liste plus sont retirés. partiel (--seuls) : modeles ne contient que les modèles refaits ; les lignes des autres sont reprises du
+    sommaire en place, à leur rang, et rien n'est retiré."""
     os.makedirs(dossier, exist_ok=True)
     fichiers, ecrits = [], []
 
@@ -1545,12 +1573,20 @@ def ecrire_site(modeles, cartes, dossier=OUT_SITE):
             octets = open(tmp, 'rb').read(); os.remove(tmp)
             poser(nom, octets)
             fichiers.append({'chemin': nom, 'niveau': n, 'genre': 'glb', 'groupes': [f'{k}/{g}' for g in par_niveau[n]]})
+    if partiel:
+        anciens = json.load(open(os.path.join(dossier, 'sommaire.json'), encoding='utf-8'))['fichiers']
+        neufs = {f['chemin']: f for f in fichiers}
+        assert set(neufs) <= {f['chemin'] for f in anciens}, '--seuls : un fichier nouveau, refaire la chaîne entière'
+        refaits = {f'{sous}/{k}' for k, _ in modeles for sous in ('robots', 'organes')}
+        perdus = [f['chemin'] for f in anciens if f['chemin'] not in neufs and re.sub(r'(_normales|_occlusion|_interieur)?\.(glb|webp)$', '', f['chemin']) in refaits]
+        assert not perdus, f'--seuls : fichiers qui disparaissent ({perdus}), refaire la chaîne entière'
+        fichiers = [neufs.get(f['chemin'], f) for f in anciens]
     fichiers.sort(key=lambda f: ('atelier', 'interieur').index(f['niveau']))                    # tri stable : l'ordre des modèles reste
     voulus = {os.path.normcase(os.path.join(dossier, *f['chemin'].split('/'))) for f in fichiers}
     for r, _, fs in os.walk(dossier):
         for f in fs:
             p = os.path.join(r, f)
-            if f != 'sommaire.json' and os.path.normcase(p) not in voulus:
+            if f != 'sommaire.json' and os.path.normcase(p) not in voulus and not partiel:
                 os.remove(p); print('  retiré :', os.path.relpath(p, dossier))
     S = {'format': 'atelier-site/1', 'note': 'écrit par outils/modeles/faire_atelier_glb.py --qualite site ; lu par outils/construire.py --site',
          'fichiers': fichiers}
@@ -1567,4 +1603,4 @@ if __name__ == '__main__':
     q = a[a.index('--qualite') + 1] if '--qualite' in a else 'autonome'
     if q not in QUALITES:
         raise SystemExit(f'qualité inconnue : {q} (autonome ou site)')
-    principal(q)
+    principal(q, set(a[a.index('--seuls') + 1].split(',')) if '--seuls' in a else None)

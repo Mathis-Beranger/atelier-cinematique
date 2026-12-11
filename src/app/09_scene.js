@@ -804,8 +804,13 @@ function cablesScara(K, M, P) {
     return ((ORG[mod] || {}).cx || []).map(c => { const y0 = K.insp && c[3] ? c[3] : c[1]; return [V3(c[0], y0, c[2]).applyMatrix4(A), V3(c[0], y0 + 6, c[2]).applyMatrix4(A)]; }); };
   const mot = i => (K.mot || []).find(m => m.i === i);
   const base = ecorcheSeul(K, 0, P.root), m1 = mot(0), m2 = mot(1);
-  if (m1) depart(m1, P.root).forEach(([a, b], k) => fil(base, [a, b, V3(b.x - 24, b.y * 0.8, b.z + 16), [-70, 4 * k - 2, 372], [-100, 4 * k - 2, 386]], k));
-  if (ORG.piles4c) fil(base, [[-73.5, -25.3, 278.6], [-66, -25.3, 288], [-76, -8, 344], [-100, 6, 386]], 1);       // bornier du boîtier à piles (site) : tête de la 1re vis du bornier −y
+  // Moteur J1 : ses fiches regardent l'angle arrière du fût (roll de l'axe, buildScara) ; les deux câbles longent la paroi, passent la fenêtre du coffret sous la
+  // portée du fût (z 322,8), côté +y (le bloc d'électrovannes est en −y), et montent au presse-étoupe du toit (x −104,5).
+  // Les trois câbles du socle finissent en triangle (r 3,2) dans le presse-étoupe, sous sa face (z 386).
+  const versToit = [[[-70, 26, 305], [-86, 22, 320], [-98, 12, 352], [-101.3, 0, 379], [-101.3, 0, 385.6]],
+    [[-73.5, 40.5, 277], [-72.5, 34, 296], [-80, 28.5, 306], [-88, 28, 316], [-101, 21, 348], [-106.1, 2.8, 379], [-106.1, 2.8, 385.6]]];
+  if (m1) depart(m1, P.root).forEach(([a, b], k) => fil(base, [a, V3().lerpVectors(a, b, 1 / 3), ...versToit[k % 2]], k));
+  if (ORG.piles4c) fil(base, [[-73.5, -25.3, 278.6], [-66, -25.3, 288], [-75, -9, 344], [-104, -5, 372], [-106.1, -2.8, 380], [-106.1, -2.8, 385.6]], 1);       // bornier du boîtier à piles (site) : tête de la 1re vis du bornier −y
   // Moteur J2 (bras 1) jusqu'à l'axe J2, puis le long de l'axe jusqu'au bout de la gaine (bras 2, z 199 au-dessus du repère du bras 2)
   if (m2) depart(m2, P.j1).forEach(([a, b], k) => fil(ecorcheSeul(K, 1, P.j1), [a, b, V3(b.x - 6, b.y * 0.6, b.z + 18), [SCARA.L1 + 3 * k - 1.5, 0, 118]], k));
   [0, 1].forEach(k => fil(ecorcheSeul(K, 1, P.j2), [[3 * k - 1.5, 0, 88], [3 * k - 1.5, 0, 140], [3 * k - 1.5, 0, 199]], k));
@@ -840,10 +845,16 @@ function buildScara(M, K) {
     ['socle', 'coffret'].forEach(n => { glbPiece(K, M, 'scara', n, root).userData.coupe = 'fonte'; });
     const pq = plaqueAr = new THREE.Group(); pq.userData.ex = [[-1, 0, 0], 170, 0]; root.add(pq); glbPiece(K, M, 'scara', 'plaque_ar', pq).userData.coupe = 'fonte';
   }
-  axe(K, M, 0, root, { pos: [0, 0, H - 12], dir: [0, 0, -1], rg: 46, lg: 20, rm: 36, lm: 84, rad: 95, bs: 54, red: 'hd20', mot: 'servo60' });     // β0.4iS sans frein
+  // Le moteur est reculé de 5 mm derrière le moyeu d'entrée du réducteur (ym) : son centrage (3 mm) et son joint d'arbre (3,5 mm) restent sous le moyeu, l'arbre y entre de 20 mm.
+  // roll : les connecteurs regardent l'angle arrière +y du fût, à 27° de l'arrière, seule place où la fiche du codeur (81 mm de l'axe) tient sans toucher ni la paroi (r 62,8),
+  // ni le boîtier à piles, droit derrière.
+  const RECUL_J1 = 5;
+  axe(K, M, 0, root, { pos: [0, 0, H - 12], dir: [0, 0, -1], rg: 46, lg: 20, rm: 36, lm: 84, rad: 95, bs: 54, red: 'hd20', mot: 'servo60', yr: 0, ym: ORG.hd20.z[1] - ORG.hd20.z[0] + RECUL_J1, roll: 117 });     // β0.4iS sans frein
   // Fixation du moteur de J1 (étape 7). FANUC ne dessine ni le moteur ni sa fixation : tout ceci est DÉDUIT de la bride du catalogue du moteur ([FANUC-BIS] B-65302EN/01, fig. 3 (d), p. 127 du PDF :
   // bride carrée 60 × 6, quatre trous φ 5,5 sur φ 70 à 45°, centrage φ 50 sur 3,5, dégagements d'angle côté carter pour les têtes) et du jour que laisse l'axe entre la face du moteur et le dos du
-  // réducteur CSF-20-30-2UH (6,5 mm, de φ 93). Bride d'adaptation d'aluminium φ 93 × 6,5, alésée à φ 50 pour le centrage du moteur et le moyeu du réducteur, collée au dos du réducteur ; quatre vis
+  // réducteur CSF-20-30-2UH (6,5 mm, plus les 5 mm de recul du moteur). Bride d'adaptation d'aluminium φ 109 × 11,5, collée au dos du réducteur : lamage φ 50 de 3,3 pour le centrage du moteur,
+  // alésage φ 30 pour le moyeu d'entrée du réducteur ; son bord (r 43,5 à 54,5) repose sur la portée du fût (faire_atelier_glb.py, SOCLE_PORTEE) et s'y visse par six M4 × 16 posées d'en haut,
+  // autour du réducteur (site : la portée n'existe que dans la coque de fonderie). Quatre vis
   // M5 × 12 (ISO 4762, tête φ 8,5 × 5) traversent la bride du moteur depuis ses dégagements d'angle et se vissent dans la bride d'adaptation. La bride tient au réducteur par les douze trous φ 3,5 de sa
   // couronne (φ 62, M3, [HD-CSF-C] tab. 041-1), vis côté sortie : cachées dans le socle, non dessinées. Vue éclatée : les vis sortent en arrière, le moteur les suit, la bride part avec le réducteur.
   const mj = K.live && K.mot.find(m => m.i === 0);
@@ -851,7 +862,13 @@ function buildScara(M, K) {
     const br = new THREE.Group(); br.position.copy(mj.g.position); br.quaternion.copy(mj.g.quaternion); mj.g.parent.add(br);      // repère du moteur (z : de la bride vers l'arrière)
     const bride = fi(new THREE.Group(), 'scara_bride_j1'), vm = fi(new THREE.Group(), 'scara_vis_bride_j1'), a = 35 / Math.SQRT2;
     bride.userData.ex = [[0, 0, -1], ORG.hd20.L, 1]; vm.userData.ex = [[0, 0, 1], ORG.servo60.L + 40, 1]; br.add(bride, vm);
-    bride.add(pxRev([[25.05, -6.5], [46.5, -6.5], [46.5, 0], [25.05, 0], [25.05, -6.5]], M.alu, { open: true, f: 0.3, seg: 64 }));
+    const eb = 6.5 + RECUL_J1;
+    bride.add(pxRev([[15, -eb], [54.5, -eb], [54.5, 0], [25.05, 0], [25.05, -3.3], [15, -3.3], [15, -eb]], M.alu, { open: true, f: 0.3, seg: 64 }));
+    if (fonteSocle) {
+      const vp = fi(new THREE.Group(), 'scara_vis_portee_j1'); vp.userData.ex = [[0, 0, -1], ORG.hd20.L + 70, 1]; br.add(vp);
+      for (let n = 0; n < 6; n++) { const x = 50.5 * Math.cos((n * 60 + 15) * DEG), y = 50.5 * Math.sin((n * 60 + 15) * DEG), t = pxVis(3.5, [x, y, -eb], [0, 0, -1], M.metal); t.scale.z = 4 / 3.85;
+        vp.add(t, at(cyl('z', 2, 16, M.metal, { f: 0.2 }), x, y, 8 - eb)); }
+    }
     [[a, a], [-a, a], [a, -a], [-a, -a]].forEach(([x, y]) => {
       bride.add(at(new THREE.Mesh(geo('bride_taraud', () => new THREE.CircleGeometry(2.1, 16)), pxm('hole')), x, y, 0.03));      // taraudage M5 vu de la face du moteur
       const t = pxVis(4.25, [x, y, 6], [0, 0, 1], M.metal); t.scale.z = 5 / (1.1 * 4.25);
@@ -903,6 +920,13 @@ function buildScara(M, K) {
     capJ1 = new THREE.Group(); capJ1.userData.ex = [[0, 0, 1], 130, 0]; j1.add(capJ1); glbPiece(K, M, 'scara', 'capot_j1', capJ1).userData.coupe = 'coque';
     couvJ2 = new THREE.Group(); couvJ2.userData.ex = [[0, 0, -1], 110, 0]; j1.add(couvJ2); glbPiece(K, M, 'scara', 'couvercle_j2', couvJ2).userData.coupe = 'fonte';
   }
+  // Moyeu du bras 1 (site : venu de fonderie avec la coque, faire_atelier_glb.py, BRAS1_MOYEU) : huit vis M6 × 25 (ISO 4762, tête φ 10 × 6), posées par le dessus sous le capot
+  // de l'axe 1, le traversent et se vissent dans les huit trous taraudés M6 sur φ 32 de la bride de sortie du réducteur (blender/reducteur_harmonique.py : à 22,5° + k × 45°).
+  if (K.live && fonteBras) {
+    const vy = fi(new THREE.Group(), 'vis_moyeu_j1'); vy.userData.ex = [[0, 0, 1], 60, 0]; vy.userData.coupe = 'pose'; j1.add(vy);
+    for (let n = 0; n < 8; n++) { const x = 16 * Math.cos((n * 45 + 22.5) * DEG), y = 16 * Math.sin((n * 45 + 22.5) * DEG), t = pxVis(5, [x, y, 6], [0, 0, 1], M.metal); t.scale.z = 6 / 5.5;
+      vy.add(t, at(cyl('z', 3, 25, M.metal, { f: 0.3 }), x, y, 6 - 12.5)); }
+  }
   ringAt(K, M, 0, j1, 'z', 66, [0, 0, -8]);
   axe(K, M, 1, j1, { pos: [R.L1, 0, -10], dir: [0, 0, 1], rg: 40, lg: 16, rm: 30, lm: 60, rad: 80, bs: 50, red: 'hd20', mot: 'servo40' });
   const j2 = at(new THREE.Group(), R.L1, 0, J2Z); j2.userData.seg = 2; j1.add(j2); P(2, j2);
@@ -930,7 +954,7 @@ function buildScara(M, K) {
     bouchon(capJ1, pol(27, 69, 58), [0, 0, 1]); bouchon(couvJ2, pol(28.7, 24, -13, R.L1), [0, 0, -1]);
     const v2 = fi(new THREE.Group(), 'vis_couvercle_j2'); v2.userData.coupe = 'pose'; if (fonteBras) v2.userData.ex = [[0, 0, -1], 170, 0]; j1.add(v2);
     [-19, 70, 161, -109].forEach(a => v2.add(visM4(pol(40, a, -13, R.L1), [0, 0, -1])));
-    trait(root, 66, 386, 391.5); trait(j1, 64, 3.5, 8.5); trait(j1, 58, 17.5, 22.5, R.L1); trait(j2, 61.5, 1, 6);
+    trait(root, 66, 385.4, 390.9); trait(j1, 64, 3.5, 8.5); trait(j1, 58, 17.5, 22.5, R.L1); trait(j2, 61.5, 1, 6);
     trait(j2, 16 + 3 * 14 / 34, -14, -8, R.L2, Math.atan2(14, 34));       // nez : le trait suit la génératrice du cône (r au milieu du trait)
     // Butée de l'axe 1 ([FANUC-SR] fig. 3.3 (a), « J1-axis mechanical stopper », goupille élastique A6-PS-8X30S) : la figure ne dessine que la goupille, enfoncée sous
     // le bras 1 (elle tourne avec lui) et dépassant de 12 mm sous sa face (lu sur la figure ; φ 8 × 30 lus dans la référence). DÉDUIT : sa contre-butée et son azimut, que
