@@ -152,26 +152,34 @@ du J4 ; les oreilles de la lanterne du frein sont des bagues. Les trous sont au 
 dans les poches du flasque arrière : les vis courtes posées sur la bride sont remplacées par des M4 × 45 passées par l'arrière
 (longueur déduite). Plus aucune vis dans la matière d'un moteur.
 
+**Plaque du moteur J3 : fait.** La figure 3 (b) de FANUC est une vue de dessus sans repère. Lue telle quelle, la vis B tombait
+dans un brin de la courroie de l'axe 3 ; aucune rotation de la plaque ne la dégage sans que la plaque bute dans la paroi en
+dépouille du bras. Lue en miroir (y compté vers l'autre flanc), les six vis dégagent la courroie de 1,8 mm au moins et la plaque
+reste à 5 mm des parois : c'est le sens retenu (déduit, noté dans le générateur). Les six bossages montent sous la plaque et sont
+taraudés M5 : les vis y sont en prise.
+
+**Bride d'adaptation du moteur J1 : percée** (quatre taraudages M5, six passages φ 4,5).
+
+**Courroies de la vis à billes : elles défilent.** La maille Gates (dents comprises) est déformée le long de son parcours
+(`courroieDefile`) : chaque sommet garde son écart à la ligne primitive et avance avec la poulie, d'un nombre de dents et non du
+rayon primitif arrondi du catalogue. Plus de dents qui se croisent, à toute posture.
+
+**Gaine extérieure : souple.** La CAO la donnait figée, coupée en deux au sommet, sur l'axe 1 : un pli à chaque rotation, un
+croisement près des butées. `gaineScara` retire la partie souple des deux mailles et la redessine à chaque pose : courbe de
+Bézier tangente aux deux embouts, de longueur constante (déduit : FANUC ne publie pas le tracé en mouvement). Près des butées de
+l'axe 1, les embouts sont à 113 mm l'un de l'autre et la gaine fait une boucle haute et serrée (rayon ≈ 56 mm) : à juger à l'œil.
+
+**Balayage des courses (2026-12-11).** Postures aux butées (q1 ±142°, q2 ±145°, d3 0 et 250 mm, q4 137°) et quelconques,
+comparées à la posture zéro par `outils/audit/comparer_mesures.py` (`captures/2026-12-11_audit_sr3ia/courses*/`) : aucune
+collision nouvelle. Positions intermédiaires et combinaisons d'axes non balayées systématiquement.
+
 **Reste ouvert**
 
-- **La courroie de l'axe 3 croise une vis fixe de la plaque du moteur J3** (112 mm²). La place de la vis est relevée sur la
-  figure 3 (b) de FANUC ; le tracé de la courroie vient de poulies déduites du catalogue Gates (16 et 40 dents). L'un des deux
-  est faux : relire la figure (sens de la plaque, entraxe) avant de bouger quoi que ce soit. Les six vis de la plaque
-  s'arrêtent aussi au ras de leurs bossages, sans filet en prise.
-- Trous non percés : la bride d'adaptation du moteur J1 (pièce de la scène, 375 mm² avec ses vis), les autres robots.
-- Les billes des écrous mordent la tige de 1 mm ; la bague de la tige est noyée dans le capot (CAO).
-- L'outil d'audit classe « dedans » une petite face posée sous un trou de bride : à corriger dans `assemblage.py`.
-
-**Balayage des courses (2026-12-11).** Sept postures aux butées (q1 ±142°, q2 ±145°, d3 0 et 250 mm, q4 137°), comparées à
-la posture zéro par `outils/audit/comparer_mesures.py` (`captures/2026-12-11_audit_sr3ia/courses/`, `courses2/`) : aucune
-collision nouvelle entre pièces de structure, moteurs, câbles intérieurs et carters. Deux écarts apparaissent en bougeant :
-
-- à q1 = ±142°, la gaine extérieure se croise elle-même (476 mm²) : elle est rigide, coupée en deux morceaux attachés au
-  socle et au bras 1, alors qu'une vraie gaine fléchit ;
-- dans l'inspecteur, la courroie ne défile pas : quand les poulies tournent, leurs dents croisent celles de la courroie
-  (730 mm² à q4 = 137°).
-
-Positions intermédiaires et combinaisons d'axes non balayées.
+- Trous de vis non percés dans les autres robots.
+- Les billes des écrous mordent la tige de 1 mm ; la bague de la tige est noyée dans le capot (CAO) ; le capot du bras 2 croise
+  la connectique (CAO).
+- L'outil d'audit classe « dedans » une petite face posée sous un trou de bride ; il compte aussi comme pénétration les
+  recouvrements voulus (collier sur la gaine, joints toriques serrés) : à corriger dans `assemblage.py`.
 
 ## Limites de la mesure
 
