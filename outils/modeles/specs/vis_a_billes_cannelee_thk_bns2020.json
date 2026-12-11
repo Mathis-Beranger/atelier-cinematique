@@ -613,9 +613,9 @@
    "deduite": "trous de passage des vis M5 des poulies (série moyenne)"
   },
   "r_am": {
-   "valeur": 3,
+   "valeur": 4,
    "unite": "mm",
-   "deduite": "alésage de la poulie motrice (arbre du moteur non modélisé)"
+   "deduite": "alésage de la poulie motrice : l’arbre φ 8 du β0.2/5000iS (FANUC B-65302EN/01, fig. 3 (a))"
   },
   "z_t0": {
    "valeur": -160,
@@ -1002,14 +1002,19 @@
    "deduite": "épaisseur de la plaque du moteur J3 (« J3 unit », FANUC B-84024EN/08 fig. 3 (b) ; fiche plaque_moteur_j3_sr3ia.json, cote e_pl, non publiée : 1,2 d de filet pour les vis M4 du moteur)"
   },
   "h_fr3": {
-   "valeur": 38,
+   "valeur": 44,
    "unite": "mm",
-   "deduite": "hauteur de l’unité de frein de l’axe J3 sous le moteur (FANUC B-84024EN/08, fig. 3.1 (a), position seule) : frein Kendrion Servo Line 04, L2 = 30 (fiche frein_j3_sr3ia.json), plus une entretoise de 8 mm pour le moyeu, qui dépasse de L1 − L2 = 6,6 mm ; sous la plaque, la poulie touche presque le fond du bras (mesuré sur la CAO)"
+   "deduite": "hauteur de l’unité de frein de l’axe J3 sous le moteur (FANUC B-84024EN/08, fig. 3.1 (a), position seule) : frein Kendrion Servo Line 04, L2 = 30 (fiche frein_j3_sr3ia.json), plus une lanterne de 14 mm pour le moyeu, qui dépasse de L1 − L2 = 6,6 mm, et le collet φ 20 du moteur, qui descend de 7 mm sous sa bride (B-65302EN/01, fig. 3 (a)) ; sous la plaque, la poulie touche presque le fond du bras (mesuré sur la CAO)"
   },
   "z_capot": {
    "valeur": 205,
    "unite": "mm",
    "deduite": "face intérieure du capot du bras 2 au droit du moteur J3, mesurée sur la CAO FANUC du SR-3iA (z 190 dans le repère du bras 2, 205 dans celui de la vis)"
+  },
+  "L_b02": {
+   "valeur": 59.5,
+   "unite": "mm",
+   "deduite": "longueur du β0.2/5000iS derrière sa face de bride (fiche servomoteur_fanuc_b02is.json, FANUC B-65302EN/01 fig. 3 (a))"
   }
  },
  "coherence": [
@@ -1154,7 +1159,7 @@
   },
   {
    "titre": "Le moteur J3, sur sa plaque et son unité de frein, reste sous le capot du bras 2",
-   "a": "z_p3 + z_br + e_br + h_mot",
+   "a": "z_p3 + z_br + L_b02",
    "b": "z_capot",
    "tol": 0,
    "comparaison": "inferieur"
@@ -2625,131 +2630,6 @@
    "detail": true
   },
   {
-   "nom": "moteur_corps",
-   "groupe": "scara_j3j4_moteur_3",
-   "matiere": "alu_noir",
-   "matiere_source": {
-    "deduite": "servomoteur repris de l’atelier : corps anodisé noir, bride en aluminium"
-   },
-   "role": "servomoteur de l’axe 3 (repris de l’atelier), sur sa plaque de {e_pl3} mm et son unité de frein de {h_fr3} mm (« J3 unit »)",
-   "animation": "fixe",
-   "construction": [
-    {
-     "transformer": {
-      "forme": {
-       "revolution": {
-        "profil": [
-         [
-          0,
-          "z_p3 + z_br + e_br"
-         ],
-         [
-          "r_mot",
-          "z_p3 + z_br + e_br"
-         ],
-         [
-          "r_mot",
-          "z_p3 + z_br + e_br + h_mot - c_mot"
-         ],
-         [
-          "r_mot - c_mot",
-          "z_p3 + z_br + e_br + h_mot"
-         ],
-         [
-          0,
-          "z_p3 + z_br + e_br + h_mot"
-         ]
-        ],
-        "segments": 48
-       }
-      },
-      "translation": [
-       "x_m",
-       "-y_m",
-       0
-      ]
-     }
-    }
-   ],
-   "eclate": [
-    0,
-    1.3
-   ],
-   "fiche": "vis_moteur",
-   "exemplaires": [
-    {
-     "groupe": "scara_j3j4_moteur_4",
-     "translation": [
-      0,
-      "2 * y_m",
-      "z_p4 - z_p3 - e_pl3 - h_fr3"
-     ]
-    }
-   ]
-  },
-  {
-   "nom": "moteur_bride",
-   "groupe": "scara_j3j4_moteur_3",
-   "matiere": "alu",
-   "matiere_source": {
-    "deduite": "servomoteur repris de l’atelier : corps anodisé noir, bride en aluminium"
-   },
-   "role": "bride du moteur",
-   "animation": "fixe",
-   "construction": [
-    {
-     "prisme": {
-      "contours": [
-       {
-        "rectangle": {
-         "x": [
-          "x_m - a_br",
-          "x_m + a_br"
-         ],
-         "y": [
-          "-y_m - a_br",
-          "-y_m + a_br"
-         ]
-        }
-       },
-       {
-        "cercle": {
-         "r": "r_ab",
-         "centre": [
-          "x_m",
-          "-y_m"
-         ]
-        }
-       }
-      ],
-      "couches": [
-       {
-        "z": "z_p3 + z_br"
-       },
-       {
-        "z": "z_p3 + z_br + e_br"
-       }
-      ]
-     }
-    }
-   ],
-   "eclate": [
-    0,
-    1.3
-   ],
-   "fiche": "vis_moteur",
-   "exemplaires": [
-    {
-     "groupe": "scara_j3j4_moteur_4",
-     "translation": [
-      0,
-      "2 * y_m",
-      "z_p4 - z_p3 - e_pl3 - h_fr3"
-     ]
-    }
-   ]
-  },
-  {
    "nom": "poulie_moteur",
    "groupe": "scara_j3j4_poulie_moteur_3",
    "matiere": "alu",
@@ -3292,12 +3172,10 @@
   },
   {
    "id": "moteurs",
-   "t": "Moteurs et courroies",
+   "t": "Poulies et courroies",
    "cat": "act",
    "phys": "courroie",
    "pieces": [
-    "moteur_corps",
-    "moteur_bride",
     "poulie_moteur",
     "poulie_moteur_flasques",
     "courroie_crantee"
@@ -3381,8 +3259,8 @@
   "tolerance": 0.05,
   "boite": {
    "z_min": "z_t0",
-   "z_max": "max(z_t1, z_p3 + z_br + e_br + h_mot)",
-   "x_max": "x_m + a_br"
+   "z_max": "z_t1",
+   "x_max": "x_m + max(D_fl / 2, r_m - pld + hs_c - ht_c)"
   },
   "mesures": [
    {

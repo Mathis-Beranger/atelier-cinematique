@@ -513,8 +513,9 @@ function ecoPieces(mod, grp, parent, garder) {
 const ecoAxe = (id, i) => id === 'delta' ? V3(-DELTA_U[i][1], DELTA_U[i][0], 0) : V3(...{ x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }[id === 'r6' ? 'zyyxyx'[i] : 'z']);
 // Pièces mobiles d'un organe de l'atelier. s : sens de l'axe de l'organe par rapport à l'axe articulaire (+1 s'ils sont perpendiculaires : renvoi d'angle).
 // Harmonic Drive : générateur d'onde en sens inverse de la sortie. RV (Delta) : même sens. Axe 6 du 6 axes : train du poignet (ecoPoignet).
-function ecoOrgane(K, key, i, g, inner, rot) {
-  const z = V3(0, 0, 1).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion())).dot(ecoAxe(K.id, i)), s = Math.abs(z) > 0.5 ? Math.sign(z) : 1;
+// inv : l'organe est porté par le segment mené (moteur et couronne dans le bras 2 du SCARA, bride de sortie vissée au bras 1) : vus de leur porteur, la sortie et l'entrée tournent à l'envers.
+function ecoOrgane(K, key, i, g, inner, rot, inv) {
+  const z = V3(0, 0, 1).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion())).dot(ecoAxe(K.id, i)), s = (Math.abs(z) > 0.5 ? Math.sign(z) : 1) * (inv ? -1 : 1);
   const fam = orgFam(key), P = mecaP(key), KD = mecaKind(key);
   const V = DYN[K.id].vmax, rv = K.id === 'delta', poignet = K.id === 'r6' && i === 5, k = poignet ? ecoPoignetK(V[4], V[5]) : ecoRapport(V[i]);
   const entree = poignet ? q => s * ecoPoignet(q[4], q[5], k)[fam === 'servo' ? 'moteur' : 'sortie'] * DEG : q => s * (rv ? k : -k) * q[i] * DEG, sortie = q => s * q[i] * DEG;
@@ -623,7 +624,7 @@ function organ(K, M, key, parent, o) {
   if (o.detail && !K.insp) glbPiece(K, M, key, 'detail', inner);
   if (K.insp) { glbPiece(K, M, key, 'detail', inner); glbPiece(K, M, key, 'detail_tourne', rot); g.userData.orgInst = { key: fam, mod: key, i: o.i }; }
   if (o.tourne && K.live) K.spin.push({ nom: fam + '.tourne', o: rot, f: o.tourne });
-  else if (vif || (K.insp && fam === 'fha' && o.i !== undefined)) ecoOrgane(K, key, i, g, inner, rot);      // inspecteur : la sortie d'un actionneur creux suit l'axe
+  else if (vif || (K.insp && fam === 'fha' && o.i !== undefined)) ecoOrgane(K, key, i, g, inner, rot, o.inv);      // inspecteur : la sortie d'un actionneur creux suit l'axe
   else if (K.insp && o.i !== undefined) K.spin.push({ i: o.i, o: rot, k: (o.k || 8) * (o.sgn || 1) });
   return g;
 }
@@ -645,9 +646,9 @@ function axe(K, M, i, parent, o) {
   const k = 8 * (o.sgn ?? 1);
   if (o.red || o.mot) {
     const h = ecorcheSeul(K, i, g), R = o.red && ORG[o.red], yr = o.yr ?? (R && o.ym !== undefined ? o.ym - R.z[1] + R.z[0] : 0), dos = R ? yr + R.z[1] - R.z[0] : yr;
-    if (R) organ(K, M, o.red, h, { pos: [0, yr + R.z[1], 0], dir: [0, -1, 0], i, k: -k });
+    if (R) organ(K, M, o.red, h, { pos: [0, yr + R.z[1], 0], dir: [0, -1, 0], i, k: -k, inv: o.inv });
     if (o.mot) {
-      const Mo = ORG[o.mot], mo = organ(K, M, o.mot, h, { pos: [0, (o.ym ?? dos) - Mo.appui, 0], dir: [0, 1, 0], i, k, bornier: o.bornier, roll: o.roll });
+      const Mo = ORG[o.mot], mo = organ(K, M, o.mot, h, { pos: [0, (o.ym ?? dos) - Mo.appui, 0], dir: [0, 1, 0], i, k, bornier: o.bornier, roll: o.roll, inv: o.inv });
       if (o.train && mo.userData.orgInst) mo.userData.orgInst.train = true;       // moteur hors de l'axe du réducteur (renvoi) : meca.js ne l'accouple pas
       moteurNote(K, i, o.mot, mo);
     }
@@ -797,6 +798,14 @@ function build2R(M, K) {
 // de la gaine au moteur J1 et au bornier du boîtier à piles. Bras 2 : du bout de la gaine aux moteurs J3 et J4 (connecteurs sur leur face tournée vers
 // l'axe J2, près de l'arrière : le modèle de la vis n'a pas les leurs), et, le long de l'axe J2, jusqu'au moteur J2 que porte le bras 1 : sur l'axe,
 // les deux tronçons restent bout à bout quel que soit l'angle. Moteurs J1 et J2 : leurs points de branchement (ORG.cx). Puissance en noir, codeur en gris.
+// Vis de bride d'un β0.2/5000iS : deux M4 × 12 (ISO 4762, tête φ 7 × 4) par les deux trous φ 4,5 de sa bride de 7,4 mm, sur φ 46 à 45° ([FANUC-BIS] fig. 3 (a)). g : le moteur (organ).
+function visBrideB02(M, g, fiche) {
+  const v = fi(new THREE.Group(), fiche); v.position.copy(g.position); v.quaternion.copy(g.quaternion); v.userData.ex = [[0, 0, 1], ORG.servo40.L + 40, 1]; g.parent.add(v);
+  const eb = 7.4, d = 23 / Math.SQRT2;
+  [[d, d], [-d, -d]].forEach(([x, y]) => { const t = pxVis(3.5, [x, y, eb], [0, 0, 1], M.metal); t.scale.z = 4 / 3.85; v.add(t, at(cyl('z', 2, 12, M.metal, { f: 0.2 }), x, y, eb - 6)); });
+  return v;
+}
+const ROLL_J2 = 90, COLLET_B02 = 7.5;
 function cablesScara(K, M, P) {
   const mats = [M.gaine || M.cable, M.gaineG || M.cable], A = new THREE.Matrix4();
   const fil = (p, pts, k) => p.add(fi(tube(pts.map(v => v.isVector3 ? v.toArray() : v), 2.4, mats[k % 2], 32), 'cable'));
@@ -811,12 +820,28 @@ function cablesScara(K, M, P) {
     [[-73.5, 40.5, 277], [-72.5, 34, 296], [-80, 28.5, 306], [-88, 28, 316], [-101, 21, 348], [-106.1, 2.8, 379], [-106.1, 2.8, 385.6]]];
   if (m1) depart(m1, P.root).forEach(([a, b], k) => fil(base, [a, V3().lerpVectors(a, b, 1 / 3), ...versToit[k % 2]], k));
   if (ORG.piles4c) fil(base, [[-73.5, -25.3, 278.6], [-66, -25.3, 288], [-75, -9, 344], [-104, -5, 372], [-106.1, -2.8, 380], [-106.1, -2.8, 385.6]], 1);       // bornier du boîtier à piles (site) : tête de la 1re vis du bornier −y
-  // Moteur J2 (bras 1) jusqu'à l'axe J2, puis le long de l'axe jusqu'au bout de la gaine (bras 2, z 199 au-dessus du repère du bras 2)
-  if (m2) depart(m2, P.j1).forEach(([a, b], k) => fil(ecorcheSeul(K, 1, P.j1), [a, b, V3(b.x - 6, b.y * 0.6, b.z + 18), [SCARA.L1 + 3 * k - 1.5, 0, 118]], k));
-  [0, 1].forEach(k => fil(ecorcheSeul(K, 1, P.j2), [[3 * k - 1.5, 0, 88], [3 * k - 1.5, 0, 140], [3 * k - 1.5, 0, 199]], k));
+  // Bras 2 : les six câbles des moteurs J2, J3 et J4 montent au presse-étoupe du capot, au-dessus de l'axe J2 (bout de la gaine : z 199 du bras 2), où ils finissent
+  // en couronne (r 6, un tous les 60°) sous la face du presse-étoupe (z 175, mesurée sur la CAO) ; chacun y arrive par son rayon (point d'approche à r 16).
+  const bout = (e, z = 164) => { const t = (30 + 60 * e) * DEG, c = Math.cos(t), s = Math.sin(t); return [[16 * c, 16 * s, z], [6 * c, 6 * s, 168], [6 * c, 6 * s, 174.9]]; };
+  // Moteur J2 (dans le bras 2, connecteurs vers l'arrière) : chaque câble se relève au ras de sa fiche, sous la paroi arrière du capot (r 59,3)
+  // (plafond du capot : z 138 à x −50, 155 à x −30, 169 à x −12)
+  if (m2) depart(m2, P.j2).forEach(([a, b], k) => { const s = k ? -1 : 1;
+    fil(ecorcheSeul(K, 1, P.j2), [a, V3().lerpVectors(a, b, 0.4), V3(a.x - 3.5, a.y, a.z + 6), V3(a.x + 1, a.y + 4 * s, a.z + 17.6), [-30, 6 * s, 120 + 10 * k], ...bout(k ? 3 : 2, 158)], k); });
   // Moteurs J3 et J4 (repère de la vis : l'axe J2 y est en x = L2 = 200) ; hauteur de leur arrière : bride (poulie + largeur + plaque et frein J3) + 64
   const [xm, , , bp, e3, f3] = ORG[P.VIS].poulies, xa = SCARA.L2;
-  [[-26, 64 + bp + (e3 || 0) + (f3 || 0) + 64], [26, 88 + bp + 64]].forEach(([y, zr]) => [0, 1].forEach(k => {
+  // Site : vrais moteurs (P.motVis), les câbles partent du bout de leurs fiches. B : point du repère du bras 2 → repère de la vis.
+  const B = ([x, y, z]) => [xa - x, -y, z + 15];
+  (P.motVis || []).forEach(({ g, mod, i }) => depart({ g, mod }, P.vis).forEach(([a, b], k) => {
+    const pts = i === 2
+      // J3 : fiches vers l'arrière ; au-dessus du moteur J2, puis vers le presse-étoupe par +y
+      ? [a, b, V3(b.x + 10, b.y + (k ? 0 : 4), b.z + 10 - 2 * k), B(k ? [22, 30, 168] : [34, 14, 166]), ...bout(k ? 1 : 0).map(B)]
+      // J4 : fiches à 45° vers le nez ; demi-tour (le câble du bas contourne la fiche du haut par −y), puis le couloir de 12 mm entre les deux moteurs, au-dessus du
+      // moteur J4 (z 154) et le long du moteur J3 (y ≥ 6), et le presse-étoupe par −y
+      : k ? [a, b, B([144, 20, 152]), B([138, 14, 164]), B([126, 6, 168]), B([100, 2, 169]), B([60, -8, 172]), B([22, -30, 168]), ...bout(4).map(B)]
+        : [a, b, B([143, 8, 130]), B([140, -4, 142]), B([130, -4, 158]), B([100, -1, 161]), B([60, -3, 166]), B([34, -14, 166]), ...bout(5).map(B)];
+    fil(P.vis, pts, k);
+  }));
+  if (!(P.motVis || []).length) [[-26, 64 + bp + (e3 || 0) + (f3 || 0) + 64], [26, 88 + bp + 64]].forEach(([y, zr]) => [0, 1].forEach(k => {
     const yk = y + 8 * k - 4;
     // sous la paroi du capot (site : coque de 3 mm), puis par son trou jusqu'au presse-étoupe (repère du bras 2 : z = z de la vis − 15)
     fil(P.vis, [[xm + 20.5, yk, zr - 14], [xm + 27, yk, zr - 14], [xm + 42, yk * 0.5, zr + 8], [xa - 26, 2 * k - 1, 196], [xa - 5, k - 0.5, 193], [xa - 3 * k + 1.5, 0, 214]], k);
@@ -930,20 +955,19 @@ function buildScara(M, K) {
   ringAt(K, M, 0, j1, 'z', 66, [0, 0, -8]);
   // Le moteur de l'axe 2 est reculé de 7,5 mm derrière le moyeu d'entrée du réducteur (ym) : son collet φ 20 (7 mm) et son centrage restent au-dessus du moyeu, l'arbre y entre de 17,5 mm.
   // Site : sa bride se pose sur le fond épais du moyeu du bras 2 (faire_atelier_glb.py, BRAS2_SR3IA), dont le dessous porte sur la couronne du réducteur.
+  // Le moteur et le réducteur de l'axe 2 sont portés par le bras 2 (le moteur sur le fond de son moyeu, la couronne du réducteur sous ce fond) ; la bride de sortie du réducteur est
+  // vissée au bras 1 (couvercle J2). Le groupe est donc posé dans le bras 2 et tourne avec lui ; inv : vue du bras 2, la bride de sortie tourne de −q2. roll : les connecteurs regardent
+  // l'arrière du bras 2, loin de la plaque du moteur J3 et de ses bossages.
   const RECUL_J2 = 7.5;
-  axe(K, M, 1, j1, { pos: [R.L1, 0, -10], dir: [0, 0, 1], rg: 40, lg: 16, rm: 30, lm: 60, rad: 80, bs: 50, red: 'hd20', mot: 'servo40', yr: 0, ym: ORG.hd20.z[1] - ORG.hd20.z[0] + RECUL_J2 });
   const j2 = at(new THREE.Group(), R.L1, 0, J2Z); j2.userData.seg = 2; j1.add(j2); P(2, j2);
+  axe(K, M, 1, j2, { pos: [0, 0, -10 - J2Z], dir: [0, 0, 1], rg: 40, lg: 16, rm: 30, lm: 60, rad: 80, bs: 50, red: 'hd20', mot: 'servo40', yr: 0, ym: ORG.hd20.z[1] - ORG.hd20.z[0] + RECUL_J2, inv: true, roll: ROLL_J2 });
   // Corps du bras 2. Site : cuve de fonderie de 3,2 mm (groupe « bras2 »), ouverte sous le capot, avec le siège du moteur J2, la portée de l'écrou de vis, les bossages de la
   // plaque du moteur J3, les colonnettes du moteur J4 et le palier de l'écrou de cannelure. Fichier autonome : le corps plein de la CAO, dans le segment.
   const fonteBras2 = glbGroupe('scara', 'bras2').length > 0;
   if (fonteBras2) glbPiece(K, M, 'scara', 'bras2', j2).userData.coupe = 'fonte';
   // Vis du moteur J2 : deux M4 × 12 (ISO 4762, tête φ 7 × 4) par les deux trous φ 4,5 de sa bride, sur φ 46 à 45° ([FANUC-BIS] fig. 3 (a)), vissées dans le fond du moyeu.
   const mj2 = K.live && fonteBras2 && K.mot.find(m => m.i === 1);
-  if (mj2) {
-    const vm2 = fi(new THREE.Group(), 'scara_vis_moteur_j2'); vm2.position.copy(mj2.g.position); vm2.quaternion.copy(mj2.g.quaternion); vm2.userData.ex = [[0, 0, 1], ORG.servo40.L + 40, 1]; mj2.g.parent.add(vm2);
-    const eb2 = 13.1 - 5.7, d2 = 23 / Math.SQRT2;
-    [[d2, d2], [-d2, -d2]].forEach(([x, y]) => { const t = pxVis(3.5, [x, y, eb2], [0, 0, 1], M.metal); t.scale.z = 4 / 3.85; vm2.add(t, at(cyl('z', 2, 12, M.metal, { f: 0.2 }), x, y, eb2 - 6)); });
-  }
+  if (mj2) visBrideB02(M, mj2.g, 'scara_vis_moteur_j2');
   ringAt(K, M, 1, j2, 'z', 64, [0, 0, -10]);
   // Capot du bras 2 (A290-7116-X402). Site : une vraie coque de 3 mm, ouverte en dessous (outils/modeles/faire_atelier_glb.py, capot_sr3ia), et ce
   // qu'elle emporte (presse-étoupe, connecteurs, bague de la tige, panneau des connecteurs) ; la vue éclatée la lève. Le fichier autonome garde le
@@ -986,7 +1010,7 @@ function buildScara(M, K) {
     // Site : THK BNS 2020 et courroies Gates GT3 5M (organe vis2020) ; fichier autonome : son repli, l'ancien modèle (ORG.vis). poulies : x des
     // moteurs, rayons primitifs des poulies de 40 et de 16 dents, largeur des poulies (mm)
     const VIS = 'vis2020', [xm, rp, rm, bp] = ORG[VIS].poulies;
-    const vis = at(new THREE.Group(), R.L2, 0, -15); vis.rotation.z = Math.PI; ecorcheSeul(K, 2, j2).add(vis);
+    const vis = at(new THREE.Group(), R.L2, 0, -15), motVis = []; vis.rotation.z = Math.PI; ecorcheSeul(K, 2, j2).add(vis);
     glbPiece(K, M, VIS, 'fixe', vis); const ev = glbPiece(K, M, VIS, 'vis', vis), ec = glbPiece(K, M, VIS, 'cannelure', vis);
     // Dans l'atelier, la montée est ralentie (ecoVisK : moins de 1° par mm au lieu de 18) ; l'inspecteur garde le vrai pas de 20 mm
     const kv = K.insp ? 360 / ECO.pas : ecoVisK(DYN.scara.vmax[2], DYN.scara.vmax[3]), V = q => ecoVis(q[2], q[3], kv);
@@ -1010,13 +1034,30 @@ function buildScara(M, K) {
     if (ORG.frein_j3) {
       const zf = 64 + bp + ORG[VIS].poulies[4], hf = ORG[VIS].poulies[5], L2 = 30, he = hf - L2;
       const fr = organ(K, M, 'frein_j3', vis, { pos: [xm, -26, zf], dir: [0, 0, 1], i: 2, tourne: q => ECO.vis * aEv(q) });
-      const anneau = [[10, 0], [16.5, 0], [16.5, 0], [16.5, he], [16.5, he], [10, he], [10, he], [10, 0]];      // coins doublés : arêtes vives
+      // lanterne : anneau (r 10,2 à 16,5) entre le moyeu et les têtes des colonnettes du frein, coiffé d'une plaque φ 41 de 5 mm à deux oreilles (r 5, sous les deux trous
+      // de la bride du moteur, à r 23) où se vissent ses deux M4 ; plus large, elle toucherait le moteur J4, à 52 mm d'axe en axe ;
+      // lamage φ 30,1 de 2,7 pour son centrage, le collet φ 20 du moteur (7 mm) descend dans l'anneau jusqu'à 0,4 mm du moyeu du frein
+      const pr = [[10.2, 0], [16.5, 0], [16.5, he - 5], [20.5, he - 5], [20.5, he], [15.05, he], [15.05, he - 2.7], [10.2, he - 2.7], [10.2, 0]];
+      const anneau = pr.flatMap((p, k) => k && k < pr.length - 1 ? [p, p] : [p]);      // coins doublés : arêtes vives
       fr.add(fi(at(new THREE.Mesh(geo('frein-entretoise|' + he, () => new THREE.LatheGeometry(anneau.map(([r, z]) => new THREE.Vector2(r, z)), 48)
         .rotateX(Math.PI / 2)), M.alu), 0, 0, L2), 'frein_entretoise'));
-      fr.add(fi(at(cyl('z', 4, hf + zf - 64, M.metal, { f: 0.3 }), 0, 0, 64 - zf), 'frein_arbre'));      // de la poulie (z 64 de la vis) à la bride du moteur
+      { const d = 23 / Math.SQRT2; [[d, -d], [-d, d]].forEach(([x, y]) => fr.add(fi(at(cyl('z', 5, 5, M.alu, { f: 0.3 }), x, y, L2 + he - 2.5), 'frein_entretoise'))); }
+      // rallonge d'arbre : de la poulie (z 64 de la vis) au bout de l'arbre du moteur (25 mm sous sa bride, à travers le moyeu du frein)
+      fr.add(fi(at(cyl('z', 4, hf + ORG.servo40.z[0] + zf - 64, M.metal, { f: 0.3 }), 0, 0, 64 - zf), 'frein_arbre'));
+    }
+    // Moteurs J3 et J4, site : deux vrais β0.2/5000iS (clé servo40, [FANUC-BIS] fig. 3 (a)) à la place des cylindres pleins de la fiche de la vis ; fichier autonome : l'ancien
+    // modèle de la vis garde ses moteurs. DÉDUIT (FANUC ne publie pas ces moteurs) : le J3 sur la lanterne de son frein, connecteurs vers l'arrière du bras ; le J4 sur deux
+    // colonnettes du bras 2 (faire_atelier_glb.py, BRAS2_SR3IA), remonté de 7,5 mm au-dessus de sa poulie (son collet φ 20 de 7 mm), ses deux trous de bride dans l'axe du bras,
+    // entre les brins de la courroie, connecteurs à 45° vers le nez. Leurs arbres φ 8 portent les poulies de 16 dents.
+    if (ORG.frein_j3) {
+      const zb3 = 64 + bp + ORG[VIS].poulies[4] + ORG[VIS].poulies[5], zb4 = 88 + bp + COLLET_B02;
+      [[2, -26, zb3, -90, aEv, 'scara_vis_moteur_j3'], [3, 26, zb4, 135, aEc, 'scara_vis_moteur_j4']].forEach(([i, y, z, roll, f, fiche]) => {
+        const g = organ(K, M, 'servo40', vis, { pos: [xm, y, z], dir: [0, 0, 1], roll, i, tourne: q => ECO.vis * f(q) });
+        motVis.push({ g, mod: 'servo40', i }); visBrideB02(M, g, fiche);
+      });
     }
     if (K.insp) { glbPiece(K, M, VIS, 'detail', vis); glbPiece(K, M, VIS, 'detail_vis', ev); glbPiece(K, M, VIS, 'detail_cannelure', ec); vis.userData.orgInst = { key: 'vis', mod: VIS, i: 2 }; }
-    cablesScara(K, M, { root, j1, j2, vis, VIS });
+    cablesScara(K, M, { root, j1, j2, vis, VIS, motVis });
   }
   // Pastilles des axes 3 et 4 sur leurs moteurs ; site : le moteur J3, remonté par l'unité de frein (z 107 à 171 du bras 2), garde la sienne
   // au-dessus du frein, 24 mm plus haut que celle de l'axe 4 (comme elle l'était 24 mm plus bas)

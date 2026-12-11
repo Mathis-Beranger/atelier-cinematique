@@ -124,15 +124,30 @@ couronne du réducteur ; le moteur J2 est reculé de 7,5 mm ; le nez conique de 
 vis, est refait en logement alésé (contact 7 118 mm²) ; six bossages sous les vis de la plaque du moteur J3, deux colonnettes
 sous le moteur J4, un palier sur deux colonnes sous l'écrou de cannelure.
 
+**Chantier 3, moteurs J3 et J4 : fait.** La fiche de la vis ne dessine plus ses deux cylindres pleins ; la scène pose deux
+vrais β0.2/5000iS (rotor, stator, codeur). Le J3 est vissé sur une lanterne de 14 mm au-dessus de son frein (son arbre traverse
+le moyeu du frein, une rallonge va jusqu'à la poulie) ; le J4 sur deux colonnettes du bras 2, ses trous de bride dans l'axe du
+bras, entre les brins de sa courroie. Les poulies motrices sont alésées à φ 8, la cote de l'arbre.
+
+**Axe 2 : le moteur et le réducteur tournent avec le bras 2.** Ils étaient attachés au bras 1 dans la scène alors que le moteur
+est vissé au fond du moyeu du bras 2 : en tournant q2, le bras 2 aurait tourné autour de son propre moteur. Le groupe est
+maintenant porté par le bras 2 ; la bride de sortie du réducteur reste sur le couvercle J2 du bras 1 (option `inv` de `axe`).
+
+**Chantier 5, câbles du bras 2 : fait.** Les six câbles des moteurs J2, J3 et J4 partent du bout de leurs fiches, passent sous
+le toit du capot (hauteurs mesurées sur la CAO) et finissent en couronne sous le presse-étoupe. Plus aucune traversée entre
+câbles, ni avec le capot, les moteurs ou la plaque (mesure `q0b/`, posture zéro).
+
 **Reste ouvert**
 
 - **L'écrou de cannelure dépasse du capot** : l'empilement du BNS 2020 monte à z 150 (repère du bras 2), le plafond du capot au
   nez est à z 115. Il faut rehausser le nez du capot d'environ 35 mm (étirer le modèle) ou accepter l'écart : **à décider par
   Mathis**.
 - Arbres moteurs J1 (φ 9) et J2 (φ 8) flottants dans l'alésage φ 12 du moyeu d'entrée des réducteurs : il manque une douille.
-- Moteurs J3 et J4 encore en blocs pleins (chantier 3) ; câbles du bras 2 qui se traversent et percent le capot (chantier 5) ;
-  pas de trous sous les vis (chantier 6) ; la courroie passe à travers les vis fixes de la plaque J3 ; l'arbre du frein J3 dans
-  la poulie.
+- Pas de trous sous les vis (chantier 6), et le carter des β0.2iS n'a pas les dégagements d'angle des têtes de vis de bride ;
+  la courroie J3 passe à travers les vis fixes de sa plaque ; les billes des écrous mordent la tige de 1 mm.
+- L'outil d'audit classe « dedans » une petite face posée sous un trou de bride (oreilles de la lanterne, colonnettes du J4) :
+  à corriger dans `assemblage.py`.
+- Une seule posture mesurée : le balayage des courses reste à faire.
 
 ## Limites de la mesure
 

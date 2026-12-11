@@ -245,10 +245,10 @@ def frein_j3(F):
     moteur (le moyeu dépasse le flasque de L1 − L2 = 6,6 mm) ; l'arbre du moteur, prolongé, traverse le frein et la plaque jusqu'à la poulie.
     Sous la plaque, il n'y a pas la place (poulie, puis fond du bras à 1 mm : mesuré sur la CAO) : le moteur J3 monte de h_fr3."""
     c = F['cotes']
-    c['h_fr3'] = {'valeur': 38, 'unite': 'mm',
+    c['h_fr3'] = {'valeur': 44, 'unite': 'mm',
                   'deduite': 'hauteur de l’unité de frein de l’axe J3 sous le moteur (FANUC B-84024EN/08, fig. 3.1 (a), position seule) : frein '
-                             'Kendrion Servo Line 04, L2 = 30 (fiche frein_j3_sr3ia.json), plus une entretoise de 8 mm pour le moyeu, qui '
-                             'dépasse de L1 − L2 = 6,6 mm ; sous la plaque, la poulie touche presque le fond du bras (mesuré sur la CAO)'}
+                             'Kendrion Servo Line 04, L2 = 30 (fiche frein_j3_sr3ia.json), plus une lanterne de 14 mm pour le moyeu, qui '
+                             'dépasse de L1 − L2 = 6,6 mm, et le collet φ 20 du moteur, qui descend de 7 mm sous sa bride (B-65302EN/01, fig. 3 (a)) ; sous la plaque, la poulie touche presque le fond du bras (mesuré sur la CAO)'}
     c['z_capot'] = {'valeur': 205, 'unite': 'mm',
                     'deduite': 'face intérieure du capot du bras 2 au droit du moteur J3, mesurée sur la CAO FANUC du SR-3iA (z 190 dans le '
                                'repère du bras 2, 205 dans celui de la vis)'}
@@ -270,6 +270,42 @@ def frein_j3(F):
             n += 1
     assert n == 1
     F['controle']['boite']['z_max'] = 'max(z_t1, z_p3 + z_br + e_br + h_mot)'
+
+
+def moteurs_reels(F):
+    """Les moteurs J3 et J4 ne sont plus dessinés par cette fiche (deux cylindres pleins repris de l'atelier) : la scène pose à leur place deux vrais
+    β0.2/5000iS (fiche servomoteur_fanuc_b02is.json, clé servo40 ; src/app/09_scene.js, buildScara), bride sur l'unité de frein (J3) ou sur ses
+    colonnettes (J4). La fiche garde leurs places (x_m, ±y_m, z_br) et contrôle que le moteur réel tient sous le capot."""
+    c = F['cotes']
+    c['r_am'] = {'valeur': 4, 'unite': 'mm', 'deduite': 'alésage de la poulie motrice : l’arbre φ 8 du β0.2/5000iS (FANUC B-65302EN/01, fig. 3 (a))'}
+    c['L_b02'] = {'valeur': 59.5, 'unite': 'mm',
+                  'deduite': 'longueur du β0.2/5000iS derrière sa face de bride (fiche servomoteur_fanuc_b02is.json, FANUC B-65302EN/01 fig. 3 (a))'}
+    retires = ('moteur_corps', 'moteur_bride')
+    assert sum(p['nom'] in retires for p in F['pieces']) == 2
+    F['pieces'] = [p for p in F['pieces'] if p['nom'] not in retires]
+
+    def sans(o):
+        if isinstance(o, list):
+            return [sans(x) for x in o if x not in retires and not (isinstance(x, dict) and x.get('piece') in retires)
+                    and not (isinstance(x, list) and any(y in retires for y in x))]
+        if isinstance(o, dict):
+            return {k: sans(v) for k, v in o.items()}
+        return o
+    for k in ('sous_ensembles', 'controle', 'integration', 'apercu', 'groupes', 'rapports'):
+        F[k] = sans(F[k])
+    n = 0
+    for h in F['coherence']:
+        if h['a'] == 'z_p3 + z_br + e_br + h_mot':
+            h['a'] = 'z_p3 + z_br + L_b02'
+            n += 1
+    assert n == 1
+    F['controle']['boite']['z_max'] = 'z_t1'
+    F['controle']['boite']['x_max'] = 'x_m + max(D_fl / 2, r_m - pld + hs_c - ht_c)'          # flasque de la poulie motrice ou dos de la courroie
+    for s in F['sous_ensembles']:
+        if s.get('id') == 'moteurs':
+            s['t'] = 'Poulies et courroies'
+            s['r'] = ('Deux moteurs entraînent les deux écrous par des courroies crantées : tourner les deux ensemble fait tourner l’outil '
+                      'sans le faire monter.')
 
 
 def fiche():
@@ -341,6 +377,7 @@ def fiche():
     courroies_gt3(F)
     plaque_j3(F)
     frein_j3(F)
+    moteurs_reels(F)
     return F
 
 

@@ -730,14 +730,15 @@ def socle_bras1_sr3ia(g, p=SOCLE_SR3IA):
 #   - nez : REFAIT, la forme de la CAO ne tient pas. Le cône de la CAO (r 16 en z −14 à r 30 en z 20) est plus étroit que le roulement de l'écrou de vis (THK BNS 2020 : corps φ 62,
 #     z 4 à 32, bride φ 78 de 6 mm). Il devient un logement : cylindre r 34,2 de z 1 à la dalle, alésé à φ 62,1 pour le corps du roulement, sur un cône de r 16 (z −14, comme la CAO)
 #     à r 34,2 ; percé pour la tige (r 11,5) ; une portée annulaire (r 31,05 à 41, jusqu'à z 32) prolonge l'alésage sous la bride φ 78 ;
-#   - six bossages (φ 11, jusqu'à z 49) sous les vis de la plaque du moteur J3 ; deux colonnettes (φ 7, jusqu'à z 87) sous la bride du moteur J4 ; quatre bossages traversés
+#   - six bossages (φ 11, jusqu'à z 49) sous les vis de la plaque du moteur J3 ; deux colonnettes (φ 9, jusqu'à z 94,5) sous les deux trous de bride du moteur J4 (β0.2iS, sur φ 46,
+#     dans l'axe du bras, entre les brins de sa courroie) ; quatre bossages traversés
 #     par les vis du capot ; palier de l'écrou de cannelure : couronne (r 23 à 45,5, z 91 à 99) sur deux colonnes (φ 8) de part et d'autre des poulies ;
 #   - joint du capot : un cordon de 4 mm de large sur le bord de la cuve, au lieu de la plaque pleine.
 # Reste : l'écrou de cannelure (z 87 à 150) dépasse du nez du capot (plafond à z 115 autour de la tige) : voir l'audit.
 BRAS2_SR3IA = dict(ep=SOCLE_EP, z_dalle=(18.0, 44.5), j2=dict(r=61.5, fond=13.2, centrage=(15.05, 2.7), alesage=14.2, portee=(46.5, -0.8)),
                    nez=dict(c=(200.0, 0.0), tige=11.5, r_bas=16.0, z_bas=-14.0, r=34.2, z_cyl=1.0, alesage=31.05, portee=(41.0, 32.0)),
                    bossages=[((69.7, 9.2), 5.5, 49.0), ((69.7, 43.0), 5.5, 49.0), ((141.2, 36.0), 5.5, 49.0), ((53.7, 13.7), 5.5, 49.0), ((53.7, 38.5), 5.5, 49.0),
-                             ((141.2, 8.0), 5.5, 49.0), ((81.9, -41.5), 3.5, 87.0), ((81.9, -10.5), 3.5, 87.0), ((200.0, 43.5), 4.0, 91.5), ((200.0, -43.5), 4.0, 91.5)]
+                             ((141.2, 8.0), 5.5, 49.0), ((120.432, -26.0), 4.5, 94.5), ((74.432, -26.0), 4.5, 94.5), ((200.0, 43.5), 4.0, 91.5), ((200.0, -43.5), 4.0, 91.5)]
                             + [(v, 4.5, 44.5) for v in CAPOT_VIS],
                    palier=((200.0, 0.0), 23.0, 45.5, 91.0, 99.0), joint=(44.5, 47.5, 4.0))
 
