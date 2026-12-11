@@ -143,20 +143,25 @@ function r2Bride(M, w, h, l = 8) {
 }
 // Lanterne du servomoteur d'un axe du 2R, sous le plat porteur (axe vertical en x, bride du moteur en fl, plat en fl + hL). Le moteur tient par les trous de sa bride, comme sur la machine
 // de FANUC (B-65302EN/01, fig. 3 (a)) : β0.2iS, 2 trous φ 4,5 sur φ 46, à 45° dans le repère du moteur (le moteur est retourné : 135° et 315° dans la scène). Deux vis M4 à six pans creux
-// traversent la bride et se vissent dans une plaque ronde φ 58 × 8 (aluminium ; alésage φ 30 : le centrage du moteur). Quatre colonnes φ 7 (acier, goujons M4 vissés dans le plat) la relient
+// traversent le moteur de part en part (site : M4 × 45, têtes dans les poches du flasque arrière) et se vissent dans une plaque ronde φ 58 × 8 (aluminium ; alésage φ 30 : le centrage du moteur). Quatre colonnes φ 7 (acier, goujons M4 vissés dans le plat) la relient
 // au plat, sur les axes x et y (ρ = 24,5), loin des vis du moteur (135° et 315°) et des taraudages a-b de la bride du réducteur (45° et 225°, vis M3 par-dessous). Vis des colonnes : par-dessous,
 // hors de l'emprise □ 40 du moteur. Tout est déduit (le 2R n'a pas de fabricant) sauf les trous de la bride du moteur. Fichier autonome : le moteur de remplacement (β0.4iS × 2/3, `Mo.s`)
 // a quatre trous φ 3,7 sur φ 46,7 (bride de 4, centrage φ 33,3) : quatre vis M3, alésage φ 33,3. Les vis ne se dessinent qu'en modèle vivant (live).
-function r2Lanterne(M, live, parent, x, fl, hL, Mo) {
+function r2Lanterne(M, live, parent, x, fl, hL, Mo, mo) {
   const sc = Mo.s || 1, m = M.metal, ep = 8, rc = 24.5, col = [0, 90, 180, 270].map(a => [x + rc * Math.cos(a * DEG), rc * Math.sin(a * DEG)]);
   const mot = sc === 1 ? { ang: [135, 315], rt: 23, r: 3.5, eb: 7.4, dc: 30 } : { ang: [45, 135, 225, 315], rt: 35 * sc, r: 2.75, eb: 6 * sc, dc: 50 * sc };     // r : rayon de la tête de vis (M4 : φ 7 ; M3 : φ 5,5)
-  parent.add(fi(at(pxExt(pxDisc(29, 96), ep, M.alu, { b: 0.8, holes: [[0, 0, mot.dc / 2]] }), x, 0, fl + ep / 2), 'r2_plaque_moteur'));
+  // site : la plaque est taraudée M4 sous les deux trous du moteur (vis longues, visBrideB02)
+  const tar = sc === 1 ? mot.ang.map(a => [mot.rt * Math.cos(a * DEG), mot.rt * Math.sin(a * DEG), 2]) : [];
+  parent.add(fi(at(pxExt(pxDisc(29, 96), ep, M.alu, { b: 0.8, holes: [[0, 0, mot.dc / 2], ...tar] }), x, 0, fl + ep / 2), 'r2_plaque_moteur'));
   col.forEach(c => parent.add(fi(at(cyl('z', 3.5, hL - ep, m, { f: 0.4 }), c[0], c[1], fl + ep), 'r2_colonne_lanterne')));
   if (!live) return;
   const vm = fi(new THREE.Group(), 'r2_vis_moteur'), vc = fi(new THREE.Group(), 'r2_vis_colonne');
-  mot.ang.forEach(a => vm.add(pxVis(mot.r, [x + mot.rt * Math.cos(a * DEG), mot.rt * Math.sin(a * DEG), fl - mot.eb], [0, 0, -1], m)));      // têtes sur la face arrière de la bride, dans le dégagement du carter
+  // site : deux M4 × 45 passées par l'arrière du β0.2iS, têtes dans les poches du flasque arrière, 5,3 mm dans la plaque (visBrideB02, comme sur le SR-3iA) ;
+  // fichier autonome : têtes sur la face arrière de la bride du moteur de remplacement
+  if (sc === 1 && mo) visBrideB02(M, mo, 'r2_vis_moteur');
+  else mot.ang.forEach(a => vm.add(pxVis(mot.r, [x + mot.rt * Math.cos(a * DEG), mot.rt * Math.sin(a * DEG), fl - mot.eb], [0, 0, -1], m)));
   col.forEach(c => vc.add(pxVis(3.5, [c[0], c[1], fl], [0, 0, -1], m)));                                                                       // têtes sous la plaque, à côté de la bride
-  parent.add(vm, vc);
+  parent.add(vc); if (vm.children.length) parent.add(vm);
 }
 // Butées, visserie des deux Harmonic Drive CSF-8-50-2XH-F et repères de zéro du 2R. Platine : dessus en Hp + 10 ; plat 1 : de z1 à z1 + 12 ; plat 2 : de z2 à z2 + 10 ; L1 : entraxe.
 function r2Pieces(M, root, j1, j2, Hp, z1, z2, L1) {

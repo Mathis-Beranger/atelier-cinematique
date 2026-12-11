@@ -797,7 +797,7 @@ function axe2R(K, M, i, porteur, mene, x, P0, e, Pup) {
   if (Pup - sortie > 0.2) mene.add(fi(at(cyl('z', 10, Pup - sortie, M.alu, { f: 0.3 }), 0, 0, sortie), 'cale_sortie'));
   const fl = P0 - e - hL, mo = organ(K, M, 'servo40', porteur, { pos: [x, 0, fl + (Mo.appui || 0)], dir: [0, 0, -1], i });     // bride du moteur en fl, arbre vers le haut
   // Lanterne : plaque ronde tenue par les trous de la bride du moteur (deux vis M4), quatre colonnes jusque sous le plat porteur (cellule.js)
-  r2Lanterne(M, K.live, porteur, x, fl, hL, Mo);
+  r2Lanterne(M, K.live, porteur, x, fl, hL, Mo, mo);
   // Accouplement à soufflet (deux moyeux à serrage, soufflet d'acier), du bout de l'arbre moteur (9 mm engagés) à 1 mm du générateur d'onde ; tourne avec l'arbre
   const a0 = fl - Mo.z[0] - 9, a1 = onde - 1, L = a1 - a0, soufflet = [[7.5, 0], [7.5, 6]];
   for (let s = 0; s < 6; s++) soufflet.push([6.2, 6 + (s + 0.5) * (L - 12) / 6], [7.4, 6 + (s + 1) * (L - 12) / 6]);
