@@ -556,6 +556,121 @@ def _percer_trous(piece, trous):
     return _assembler([(P, N, F)] + parois)
 
 
+TROUS_VIS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trous_vis.json')
+
+
+def percer_trous_vis(g, robot):
+    """Perce dans les groupes de fonderie d'un robot les trous des vis relevées par outils/audit/trous_de_vis.py (trous_vis.json : par groupe,
+    [x, y, z sous la tête, axe, sens, rayon, longueur, fiche], repère du groupe). Le long de chaque vis, les faces qu'elle traverse sont découpées
+    (percer_forme, 16 pans circonscrits à la tige) ; chaque traversée de matière (d'une face d'entrée à la face de sortie suivante, ou jusqu'à la
+    pointe : trou borgne à fond plat) reçoit sa paroi : dans la primitive percée si elle y entre et en sort (le solide reste fermé), en fonte brute entre deux peaux d'une coque. Les faces hors de la portée de la vis ne sont pas touchées."""
+    from shapely.geometry import Point
+    if not os.path.exists(TROUS_VIS):
+        return 'trous de vis : pas de relevé'
+    with open(TROUS_VIS, encoding='utf-8') as f:
+        T = json.load(f).get(robot, {})
+    n = 0
+    for nom, trous in T.items():
+        if nom not in g:
+            continue
+        prims, parois, dans = [list(q) for q in g[nom]], [], {}      # dans : parois qui ferment le solide d'une même primitive (plaque, pièce pleine)
+        for tr in trous:
+            x, y, z, axe, sens, r, lon = tr[:7]; rt = tr[8] if len(tr) > 8 else 0.0
+            if lon < 2.5 * r:                                            # tête relevée seule (empreinte) : pas une tige
+                continue
+            perm = [(1, 2, 0), (2, 0, 1), (0, 1, 2)][axe]; perm = list(perm); c = np.array([x, y, z], float); u0, v0, t0 = c[perm]
+            R = r / np.cos(np.pi / 16)
+            forme = Point(u0, v0).buffer(R, quad_segs=4)
+            lam = rt > 1.3 * r                                           # tête plus large que la tige : lamage si elle est noyée dans la pièce
+            Rt = rt / np.cos(np.pi / 16) + 0.05; forme_t = Point(u0, v0).buffer(Rt, quad_segs=4)
+            a, b = sorted((t0 - sens * (3.0 if lam else 1.0), t0 + sens * (lon + 0.3)))
+            coupes = []                                                  # (cote le long de l'axe, +1 : la vis entre dans la matière, −1 : elle en sort)
+            for iq, q in enumerate(prims):
+                if q[3].get('name') in ('acier', 'vis_acier'):          # les vis elles-mêmes, quand la CAO les range dans le groupe de la pièce
+                    continue
+                P, N, F = np.asarray(q[0], float), np.asarray(q[1], float), np.asarray(q[2], np.int64).reshape(-1, 3)
+                tc = P[F][:, :, axe]
+                k = (tc.min(1) >= a) & (tc.max(1) <= b)
+                if not k.any():
+                    continue
+                Q = P[F[k]][:, :, perm]                                  # triangles de la portée, dans (u, v, t)
+                e1, e2 = Q[:, 1] - Q[:, 0], Q[:, 2] - Q[:, 0]
+                nn = np.cross(e1, e2); d = nn[:, 2]
+                ok = np.abs(d) > 0.3 * np.linalg.norm(nn, axis=1)
+                w = np.array([u0, v0]) - Q[:, 0, :2]
+                det = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]
+                with np.errstate(divide='ignore', invalid='ignore'):
+                    s1 = (w[:, 0] * e2[:, 1] - w[:, 1] * e2[:, 0]) / det; s2 = (e1[:, 0] * w[:, 1] - e1[:, 1] * w[:, 0]) / det
+                touche = ok & (s1 >= 0) & (s2 >= 0) & (s1 + s2 <= 1)
+                if not touche.any():
+                    continue
+                for i in np.flatnonzero(touche):
+                    coupes.append((float(Q[i, 0, 2] + s1[i] * e1[i, 2] + s2[i] * e2[i, 2]), -1 if np.sign(d[i]) == sens else 1, iq))
+                sub = garder(P, N, F[k], lambda m: np.ones(len(m), bool)); reste = garder(P, N, F[~k], lambda m: np.ones(len(m), bool)) if (~k).any() else None
+                haut = sens * (sub[0][sub[2]][:, :, axe].mean(1) - t0) < -0.05 if lam else np.zeros(len(sub[2]), bool)      # faces au-dessus du dessous de tête
+                morceaux = []
+                for sel, f in ((haut, forme_t), (~haut, forme)):
+                    if sel.any():
+                        m = garder(sub[0], sub[1], sub[2][sel], lambda c: np.ones(len(c), bool))
+                        for s in (1, -1):
+                            m = percer_forme(*m, f, axe=axe, sens=s)
+                        morceaux.append(m)
+                P2, N2, F2 = _assembler(morceaux + ([reste] if reste is not None else []))
+                q[0], q[1], q[2] = P2, N2, np.asarray(F2).ravel()
+            coupes.sort(key=lambda e: sens * e[0])
+            pointe, ring = t0 + sens * lon, np.array(forme.exterior.coords)[:-1]
+            # traversées de matière : de l'entrée où la vis passe du vide à la matière jusqu'à la sortie qui la rend au vide (les solides emboîtés,
+            # bossage noyé dans un toit, comptent pour un) ; sans sortie avant la pointe, le trou est borgne
+            passes, fond, debut = [], 0, None                           # (entrée, fin, borgne, primitive de l'entrée si la sortie est la sienne, sinon None)
+            for t, e, iq in coupes:
+                if e == 1 and fond == 0:
+                    debut = (t, iq)
+                fond = max(0, fond + e)
+                if e == -1 and fond == 0 and debut is not None:
+                    passes.append((debut[0], t, False, debut[1] if iq == debut[1] else None)); debut = None
+            if debut is not None:
+                passes.append((debut[0], pointe, True, debut[1]))
+            ou = lambda iq: parois if iq is None else dans.setdefault(iq, [])
+            if lam and passes and sens * (passes[0][0] - t0) < -0.05:   # lamage : paroi au rayon de la tête jusqu'au dessous de tête, puis portée annulaire
+                te = passes[0][0]; passes[0] = (t0, *passes[0][1:])
+                rg, ri = np.array(forme_t.exterior.coords)[:-1], np.array(forme.exterior.coords)[:-1]; m = len(rg)
+                Pw = np.zeros((4 * m, 3)); Nw = np.zeros_like(Pw)
+                for j, (rr, tt) in enumerate(((rg, te), (rg, t0), (rg, t0), (ri, t0))):
+                    Pw[j * m:(j + 1) * m, perm[0]] = rr[:, 0]; Pw[j * m:(j + 1) * m, perm[1]] = rr[:, 1]; Pw[j * m:(j + 1) * m, axe] = tt
+                Nw[:2 * m, perm[0]] = np.tile((u0 - rg[:, 0]) / Rt, 2); Nw[:2 * m, perm[1]] = np.tile((v0 - rg[:, 1]) / Rt, 2); Nw[2 * m:, axe] = -sens
+                Fw = np.array([[o + j, o + (j + 1) % m, o + m + j] for o in (0, 2 * m) for j in range(m)] + [[o + (j + 1) % m, o + m + (j + 1) % m, o + m + j] for o in (0, 2 * m) for j in range(m)])
+                fl = np.einsum('ij,ij->i', np.cross(Pw[Fw[:, 1]] - Pw[Fw[:, 0]], Pw[Fw[:, 2]] - Pw[Fw[:, 0]]), Nw[Fw].sum(1)) < 0
+                Fw[fl] = Fw[fl][:, ::-1]
+                ou(passes[0][3]).append((Pw, Nw, Fw))
+            for t, fin, borgne, iq in passes:
+                if abs(fin - t) < 0.05:
+                    continue
+                m = len(ring)
+                Pw = np.zeros((2 * m + (m + 1 if borgne else 0), 3)); Nw = np.zeros_like(Pw)
+                for j, tt in enumerate((t, fin)):
+                    Pw[j * m:(j + 1) * m, perm[0]] = ring[:, 0]; Pw[j * m:(j + 1) * m, perm[1]] = ring[:, 1]; Pw[j * m:(j + 1) * m, axe] = tt
+                    Nw[j * m:(j + 1) * m, perm[0]] = (u0 - ring[:, 0]) / R; Nw[j * m:(j + 1) * m, perm[1]] = (v0 - ring[:, 1]) / R
+                Fw = [[j, (j + 1) % m, m + j] for j in range(m)] + [[(j + 1) % m, m + (j + 1) % m, m + j] for j in range(m)]
+                if borgne:
+                    Pw[2 * m:3 * m] = Pw[m:2 * m]; Pw[3 * m, perm[0]], Pw[3 * m, perm[1]], Pw[3 * m, axe] = u0, v0, fin
+                    Nw[2 * m:, axe] = -sens
+                    Fw += [[2 * m + j, 2 * m + (j + 1) % m, 3 * m] for j in range(m)]
+                Fw = np.array(Fw)
+                fl = np.einsum('ij,ij->i', np.cross(Pw[Fw[:, 1]] - Pw[Fw[:, 0]], Pw[Fw[:, 2]] - Pw[Fw[:, 0]]), Nw[Fw].sum(1)) < 0
+                Fw[fl] = Fw[fl][:, ::-1]
+                ou(iq).append((Pw, Nw, Fw))
+            n += 1
+        for iq, L in dans.items():
+            q = prims[iq]
+            P2, N2, F2 = _assembler([(np.asarray(q[0], float), np.asarray(q[1], float), np.asarray(q[2]).reshape(-1, 3))] + L)
+            q[0], q[1], q[2] = P2, N2, np.asarray(F2).ravel()
+        if parois:
+            Pp, Np_, Fp = _assembler(parois)
+            prims.append([Pp, Np_, np.asarray(Fp).ravel(), FONTE])
+        g[nom] = [tuple(q) for q in prims]
+    return f'trous de vis : {n} percés'
+
+
 def _raccord_air(a, d, phi):
     """Raccord instantané d'air comprimé (laiton nickelé) : embase, corps à six pans (rond ici), bague de l'insert, tuyau de φ phi qui sort de 4 mm."""
     r = 0.5 * phi
@@ -1641,12 +1756,14 @@ def principal(qualite='autonome', seuls=None):
         print('  ' + capot_sr3ia(brut_s))
         print('  ' + bras2_sr3ia(brut_s))
         print('  ' + socle_bras1_sr3ia(brut_s))
+        print('  SCARA, ' + percer_trous_vis(brut_s, 'scara'))
     scara = avec_occlusion(brut_s, 90, places=PS, sol=(216.0, -150, 55, -62, 62)) if veut('scara') else brut_s
     brut_3 = sg(sr3ia_3r())
     if site:                                                       # le 3R : le carénage du SR-3iA × 0,75, mêmes fonctions, cotes de socle_3r / capot_3r
         print('  3R, ' + sans_tetes_semelle(brut_3, 9.0, 4.5, 5.25, [(-48, -43.5), (-48, 43.5), (45, -43.5), (45, 43.5)]))
         print('  3R, ' + capot_sr3ia(brut_3, capot_3r()))
         print('  3R, ' + socle_bras1_sr3ia(brut_3, socle_3r()))
+        print('  3R, ' + percer_trous_vis(brut_3, 'r3'))
     r3 = avec_occlusion(brut_3, 70, places=P3, sol=0.0) if veut('r3') else brut_3
     if veut('scara'):
         plancher_ao(scara, 'seg4', 11.0)
