@@ -1,0 +1,119 @@
+# Audit d'assemblage du SR-3iA (2026-12-11)
+
+Premier audit « en profondeur » d'un robot : le SCARA FANUC SR-3iA, robot étalon. Il ne juge pas chaque pièce pour elle-même
+(les fiches de composants le font déjà), il regarde **comment les pièces sont montées entre elles** : ce qui tient à quoi, ce qui
+se traverse, ce qui tourne et à quel rapport.
+
+## Méthode
+
+Mesuré sur le site (organes en pleine qualité), dans l'inspecteur, vue non éclatée, posture de référence :
+
+```
+py -3.12 outils/audit/extraire_assemblage.py scara captures/2026-12-11_audit_sr3ia/donnees site      # 18 s : chaque pièce, sa géométrie, son mouvement par axe
+outils/.venv/Scripts/python.exe outils/audit/assemblage.py captures/2026-12-11_audit_sr3ia/donnees    # 25 s : contacts, pénétrations, jeux
+outils/.venv/Scripts/python.exe outils/audit/rapport_assemblage.py captures/2026-12-11_audit_sr3ia/donnees
+```
+
+- 280 pièces, 1,61 million de triangles, 6,6 millions de points de mesure posés sur les faces ; un rayon part de chaque point le
+  long de la normale.
+- **Contact** : deux faces à moins de 0,06 mm. **Pénétration** : la matière d'une pièce est dans une autre (profondeur « 5,00 » :
+  noyée). **Mouvement** : chaque articulation avancée seule de 1° ou de 1 mm, rotation de chaque pièce par rapport au segment
+  qui la porte.
+- Relevé complet : `captures/2026-12-11_audit_sr3ia/mesures.txt` ; coupes : `scara_coupe_robot.png`, `scara_coupe_axe1.png`,
+  `scara_coupe_axe2.png`, `scara_coupe_axes34.png` (même dossier).
+
+Les trois outils marchent pour les cinq robots (`scara`, `r6`, `r3`, `r2`, `delta`).
+
+## Ce qu'on attend d'un axe « fini »
+
+1. **Chaîne complète** : moteur (frein, codeur), liaison à l'arbre, réducteur, roulement de sortie, joints, visserie des deux
+   côtés, câbles jusqu'au connecteur.
+2. **Chaque pièce est tenue** : portée, épaulement, vis dans un bossage. Rien ne flotte.
+3. **Ce qui se touche se touche vraiment, et rien ne se traverse**, sur toute la course.
+4. **Chaque pièce mobile tourne au bon rapport**, dans le bon sens.
+
+## Résultat, axe par axe
+
+| Axe | 1. Chaîne complète | 2. Tenu | 3. Ne se traverse pas | 4. Mouvement |
+|---|---|---|---|---|
+| **J1** | oui : β0.4iS (37 pièces), bride d'adaptation, CSF-20 (24 pièces, roulement à rouleaux croisés compris) | **non** | presque | oui |
+| **J2** | oui : β0.2iS (38 pièces), CSF-20 | **à moitié** | **non** | oui |
+| **J3** | **non** : moteur en deux blocs pleins | **non** | **non** | en partie |
+| **J4** | **non** : moteur en deux blocs pleins | **non** | **non** | oui |
+
+### Axe 1
+
+- **La pile moteur + réducteur ne tient à rien.** Le moteur est vissé à sa bride d'adaptation (1 495 mm² d'appui), qui porte la
+  couronne du réducteur : cet ensemble est correct. Mais la bride d'adaptation ne touche pas le fût du socle, et **la bride de
+  sortie du réducteur s'arrête à z 379,8 alors que le bras 1 commence à z 392** : 12 mm de vide. Rien ne relie le réducteur au
+  bras qu'il est censé entraîner.
+- Le bras 1 est posé à plat sur le fût (5 495 mm² de contact face contre face) : dans la réalité, il ne porte que sur le
+  roulement de sortie du réducteur.
+- Le moyeu du générateur d'onde recouvre le centrage et le joint d'arbre du moteur (435 mm², jusqu'à 3,5 mm) : le moteur est
+  trop engagé dans le réducteur, ou l'alésage du moyeu n'est pas à la cote du centrage.
+- Les deux fiches du moteur (puissance, codeur) entrent dans la paroi du fût (242 et 156 mm²).
+- Mouvement juste : rotor et générateur d'onde à −30, sortie à +1, billes et cages des roulements à la moitié.
+
+### Axe 2
+
+- Côté sortie, c'est bon : la bride de sortie du réducteur porte sur le carter J2 du bras 1 (1 100 mm²), et son joint
+  torique y est comprimé de 0,2 mm.
+- Côté corps, non : **le fond du bras 2 est un bloc plein** (1 325 cm³, 20 mm d'épaisseur moyenne, quand le fût, le bras 1 et
+  le capot sont des coques de 3 mm). Le moteur J2 y est noyé en entier (20 349 mm²), et la couronne du réducteur n'a aucun
+  siège. L'inspecteur dessine une paroi dans la coupe, ce qui masque le défaut à l'œil, mais il n'y a ni logement, ni bossage,
+  ni portée.
+- Même recouvrement moyeu / centrage du moteur qu'à l'axe 1 (945 mm²).
+
+### Axes 3 et 4 (bras 2)
+
+- **Les moteurs J3 et J4 sont deux blocs pleins** (`moteur_corps`, `moteur_bride`) : ni rotor, ni codeur, ni connecteurs, alors
+  que ceux de J1 et J2 ont 37 pièces. Le moteur J4 ne tient qu'à sa propre bride.
+- **La plaque du moteur J3 flotte** : elle ne touche que ses propres vis et le frein (1 mm² de contact avec le bras 2). Ses vis
+  plongent dans le bloc plein du bras, sans bossage, et la courroie passe à travers ses vis fixes (112 mm²).
+- Les roulements des deux écrous sont noyés dans le bloc du bras 2 (12 133 mm²) et dans le capot (711 mm²), sans portée ni
+  bride vissée. La tige traverse le bras 2 sans alésage (4 494 mm²).
+- Les billes des deux écrous entrent de 1,2 mm dans la tige : ses gorges ne sont pas au droit des billes (à vérifier sur le
+  modèle de la tige, qui vient de la CAO du robot et non de la fiche de la vis).
+- L'arbre prolongé et l'entretoise du frein J3 ne tournent pas, alors que le disque du frein tourne avec le moteur.
+- Mouvement juste pour le reste : écrou de vis à 18° par mm (pas de 20), poulies de moteur à 2,5, les deux écrous ensemble
+  pour J4. Le défilement des courroies et la déformation des flexsplines ne se mesurent pas par cette méthode.
+
+### Câbles et petites pièces
+
+- Les câbles se traversent entre eux (jusqu'à 2,8 mm) et traversent la plaque du moteur J3, le connecteur du codeur J2 et le
+  capot du bras 2.
+- Vis du panneau du bras 2 à 0,5 mm de leur appui ; couvercle du boîtier à piles à 0,2 mm du boîtier.
+- Presque toutes les vis sont dans de la matière pleine : les trous taraudés ne sont pas modélisés (socle, plaque arrière,
+  capots, réducteurs).
+
+## Ce qui est déjà bon
+
+- 260 pièces sur 280 forment un seul ensemble qui se tient ; les organes pris un par un sont cohérents (roulements, joints,
+  codeur, frein).
+- Les rapports de l'inspecteur sont les vrais, et les pièces couplées (rotor et générateur d'onde, moteur et disque de frein,
+  poulies et écrous) tournent ensemble.
+- Le boîtier à piles est bien assis dans la plaque arrière (1 404 mm² d'appui).
+
+## Manque par rapport au robot réel ([FANUC-SR], `docs/NOMENCLATURES.md` § 3.2)
+
+Connecteur d'outil du bras 2, connecteurs circulaires et borne de terre du dos du socle, tubes d'air vers RO1 à RO4 : déjà
+connus, toujours absents.
+
+## Chantiers, du plus visible au moins visible
+
+1. **Axe 1, relier la chaîne** : moyeu du bras 1 sur la bride de sortie du réducteur, siège de la bride d'adaptation dans le
+   fût, jeu entre le bras 1 et le fût. C'est l'axe étalon : le plus simple, et il fixe la méthode.
+2. **Bras 2, creuser le fond** en coque de fonderie, comme le socle et le bras 1, avec les sièges du réducteur J2, des deux
+   écrous et de la plaque du moteur J3.
+3. **Moteurs J3 et J4** : de vrais βiS (fiche existante), le J4 sur son support.
+4. **Engagement moteur / réducteur** de J1 et J2 : cote d'appui à reprendre.
+5. **Câbles** : tracés sans traversée, fiches du moteur J1 hors de la paroi.
+6. **Trous taraudés** sous les vis : à traiter une fois pour toutes dans la chaîne, pour tous les robots.
+
+## Limites de la mesure
+
+- Une seule posture : les collisions sur la course restent à balayer.
+- Les mailles de segments à plusieurs matières sont jugées ensemble ; 24 pièces ouvertes (aimants, bobinages, décalques) ne
+  sont pas testées en pénétration.
+- Un contact n'est vu que face contre face, le long de la normale : une vis dans son filet n'est pas un contact, c'est une
+  pénétration (pas de trou) ou rien.
