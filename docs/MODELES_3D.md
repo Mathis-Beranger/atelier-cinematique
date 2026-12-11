@@ -521,6 +521,9 @@ py -3.12 outils/verifier.py                                                     
   rangée dans une famille (`servo`, `hd`, `vis`, `fha`, `bloc`… ; le modèle du RV en est sorti le 2026-12-11 : plus aucun robot ne le pose). Fichier, groupes mobiles, carters, pièces réservées à l'inspecteur,
   absentes, pivots, occlusion par qualité, niveau de chargement du site, et les champs de l'atelier (`js`). `realiser_glb.py`
   (LIVREES) et `faire_atelier_glb.py` (ORGANES, ABSENTES, PIVOTS, `ao_organes`, `niveau_site`) le lisent.
+- **`outils/modeles/fabriquer.py`** (2026-12-11) : la commande qui enchaîne générateur, construction des deux finesses, contrôles,
+  aperçus, intégration, chaîne et vérification, sans refaire ce qui est à jour (`fabriquer.py etat` ; `fabriquer.py tout --integrer
+  --chaine --verifier`). Détail : `docs/MODELISER_UN_COMPOSANT.md` § 3.
 - **`outils/modeles/integrer_composant.py <fiche.json> [--cle hd20] [--famille hd] [--appui z] [--chaine]`** : copie un composant
   construit par `faire_composant.py` (`glb/interieurs/composants/` et `composants_site/`) dans `proceduraux/` et
   `proceduraux_site/`, l'inscrit au registre d'après sa fiche (rapport, genres d'animation, rayons des anneaux souples, fiches,

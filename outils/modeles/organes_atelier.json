@@ -1537,6 +1537,13 @@
     ]
    },
    "niveau": "interieur",
+   "qualites": [
+    "site"
+   ],
+   "repli": {
+    "n": "hd20",
+    "s": 0.55
+   },
    "js": {
     "ref": "CSF-14-50-2A-GR",
     "z": [
@@ -1720,13 +1727,6 @@
      "hd_couronne"
     ],
     "appui": 0.0
-   },
-   "qualites": [
-    "site"
-   ],
-   "repli": {
-    "n": "hd20",
-    "s": 0.55
    }
   },
   "hd11": {
@@ -1755,6 +1755,13 @@
     ]
    },
    "niveau": "interieur",
+   "qualites": [
+    "site"
+   ],
+   "repli": {
+    "n": "hd20",
+    "s": 0.43
+   },
    "js": {
     "ref": "CSF-11-50-2A-GR",
     "z": [
@@ -1938,13 +1945,6 @@
      "hd_couronne"
     ],
     "appui": 0.0
-   },
-   "qualites": [
-    "site"
-   ],
-   "repli": {
-    "n": "hd20",
-    "s": 0.43
    }
   },
   "hd8": {
@@ -1973,6 +1973,13 @@
     ]
    },
    "niveau": "interieur",
+   "qualites": [
+    "site"
+   ],
+   "repli": {
+    "n": "hd20",
+    "s": 0.32
+   },
    "js": {
     "ref": "CSF-8-50-2A-GR",
     "z": [
@@ -2156,13 +2163,6 @@
      "hd_couronne"
     ],
     "appui": 0.0
-   },
-   "qualites": [
-    "site"
-   ],
-   "repli": {
-    "n": "hd20",
-    "s": 0.32
    }
   },
   "vis2020": {
@@ -2451,6 +2451,12 @@
     ]
    },
    "niveau": "interieur",
+   "qualites": [
+    "site"
+   ],
+   "retires_plus": [
+    "^cables"
+   ],
    "js": {
     "ref": "FHA-11C-50-US200",
     "z": [
@@ -2510,13 +2516,7 @@
      }
     ],
     "appui": 0.0
-   },
-   "qualites": [
-    "site"
-   ],
-   "retires_plus": [
-    "^cables"
-   ]
+   }
   },
   "fha8": {
    "fichier": "actionneur_harmonic_fha8c_entier.glb",
@@ -2543,6 +2543,12 @@
     ]
    },
    "niveau": "interieur",
+   "qualites": [
+    "site"
+   ],
+   "retires_plus": [
+    "^cables"
+   ],
    "js": {
     "ref": "FHA-8C-50-US200",
     "z": [
@@ -2602,13 +2608,7 @@
      }
     ],
     "appui": 0.0
-   },
-   "qualites": [
-    "site"
-   ],
-   "retires_plus": [
-    "^cables"
-   ]
+   }
   },
   "hd8xh": {
    "fichier": "reducteur_harmonique_csf8_50_2xh_f_entier.glb",
@@ -2644,6 +2644,7 @@
     "n": "hd20",
     "s": 0.55
    },
+   "finesse_site": 1,
    "js": {
     "ref": "CSF-8-50-2XH-F",
     "z": [
@@ -2841,8 +2842,7 @@
      "hd_couronne"
     ],
     "appui": 0.5
-   },
-   "finesse_site": 1
+   }
   },
   "hd5xh": {
    "fichier": "reducteur_harmonique_csf5_30_2xh_f_entier.glb",
@@ -2871,6 +2871,14 @@
     ]
    },
    "niveau": "interieur",
+   "qualites": [
+    "site"
+   ],
+   "repli": {
+    "n": "hd20",
+    "s": 0.4
+   },
+   "finesse_site": 1,
    "js": {
     "ref": "CSF-5-30-2XH-F",
     "z": [
@@ -3068,14 +3076,6 @@
      "hd_couronne"
     ],
     "appui": 0.10000000000000009
-   },
-   "finesse_site": 1,
-   "qualites": [
-    "site"
-   ],
-   "repli": {
-    "n": "hd20",
-    "s": 0.4
    }
   },
   "servo22": {
@@ -3107,6 +3107,13 @@
     ]
    },
    "niveau": "interieur",
+   "qualites": [
+    "site"
+   ],
+   "repli": {
+    "n": "servo60",
+    "s": 0.37
+   },
    "js": {
     "ref": "2232 S 024 BX4 IE3-1024",
     "z": [
@@ -3407,13 +3414,6 @@
     ],
     "appui": 0.0,
     "cx": []
-   },
-   "qualites": [
-    "site"
-   ],
-   "repli": {
-    "n": "servo60",
-    "s": 0.37
    }
   },
   "piles4c": {
@@ -3448,6 +3448,7 @@
    "qualites": [
     "site"
    ],
+   "finesse_site": 1,
    "atlas_site": 1024,
    "js": {
     "ref": "A98L-0031-0027 (4 × LR14) ; boîtier B-84024EN fig. 7.3.1 (a)",
@@ -3519,8 +3520,7 @@
      "boite_piles"
     ],
     "appui": 0.0
-   },
-   "finesse_site": 1
+   }
   },
   "plaque_j3": {
    "fichier": "plaque_moteur_j3_sr3ia_entier.glb",
@@ -3638,6 +3638,11 @@
     ]
    },
    "niveau": "interieur",
+   "qualites": [
+    "site"
+   ],
+   "finesse_site": 1,
+   "atlas_site": 2048,
    "js": {
     "ref": "Servo Line 04, type 101, moyeu 1.0",
     "z": [
@@ -3701,12 +3706,7 @@
      "frein_electroaimant"
     ],
     "appui": 0.0
-   },
-   "finesse_site": 1,
-   "qualites": [
-    "site"
-   ],
-   "atlas_site": 2048
+   }
   },
   "bloc_abb": {
    "fichier": "bloc_moteur_reducteur_abb_irb360_axes13_entier.glb",
@@ -3747,6 +3747,7 @@
     ]
    },
    "niveau": "atelier",
+   "finesse_site": 1,
    "atlas_site": 2048,
    "js": {
     "ref": "Motor and Gear unit ax 1-3, 3HAC028017-001 (IRB 360, 3HAC030005-001 rév. AD)",
@@ -4040,8 +4041,7 @@
      "abb_couvercle"
     ],
     "appui": 0.0
-   },
-   "finesse_site": 1
+   }
   }
  },
  "note_alias": "alias : tailles posées en attendant leur composant réel, sans nœud propre dans le GLB (n : nœud partagé ; s : échelle uniforme). integrer_composant.py --cle <alias> remplace l'alias par le composant livré.",

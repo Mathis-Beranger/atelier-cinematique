@@ -126,6 +126,11 @@ Procédure complète : `docs/MODELISER_UN_COMPOSANT.md`.
   rôles, journal de construction.
 - `blender/spec_extraits.py` : extraits d'intégration pour l'atelier, avec repères fichier:ligne.
 - `faire_composant.py` : lanceur ; `controler_composant.py` : contrôles sans Blender (lancer de rayons).
+- `fabriquer.py` : la fabrique, au-dessus des précédents. `etat` dit où en est chaque fiche (générateur, finesses, registre,
+  chaîne) ; `fabriquer.py <fiche | clé | tout>` relance les générateurs (dans une copie temporaire de `specs/`), construit les
+  finesses qui ont changé (empreinte `<nom>_empreinte.json` : fiche, finesse, constructeur, contrôle, matières, GLB), un Blender
+  par tâche en parallèle, réunit les aperçus en une planche, puis, à la demande, réintègre d'après le registre
+  (`--integrer`), relance la chaîne une seule fois (`--chaine`) et vérifie (`--verifier`). Tests : `test_fabriquer.py`.
 - Sortie : `glb/interieurs/composants/` ; un modèle ne rejoint `glb/interieurs/proceduraux/` qu'à son intégration
   (`--sortie`).
 

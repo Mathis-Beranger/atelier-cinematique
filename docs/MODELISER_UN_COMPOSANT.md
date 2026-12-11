@@ -15,9 +15,13 @@ fiche JSON (outils/modeles/specs/)  --faire_composant.py-->  Blender 4.5 (blende
      +--blender/spec_extraits.py-->  <nom>_integration.md (extraits pour la chaîne et l'inspecteur : non appliqués)
 ```
 
+**En une commande** : `outils/modeles/fabriquer.py` enchaîne tout ce schéma (générateur de la fiche, les deux finesses en
+parallèle, contrôles, aperçus réunis en une planche, puis intégration et chaîne de l'atelier si on le demande) et ne refait que
+ce qui a changé (§ 3).
+
 Sortie par défaut : `glb/interieurs/composants/` (hors de la chaîne de l'atelier). Ce dossier est un brouillon, refait à chaque
 essai : l'audit des modèles (`auditer_modeles.py`) et le catalogue (`faire_catalogue.py`) l'ignorent. Le modèle n'entre dans
-l'atelier qu'à l'étape d'intégration, à la main (§ 6) ; une fois dans `glb/interieurs/proceduraux/`, il est audité comme les
+l'atelier qu'à l'étape d'intégration (§ 6) ; une fois dans `glb/interieurs/proceduraux/`, il est audité comme les
 autres organes et le catalogue le crédite d'après le bloc `composant` de son JSON (« modélisé ici d'après la documentation … »).
 
 ## 1. La règle des sources
@@ -53,20 +57,49 @@ des rouleaux, non publié, est recoupé par l'équation de la charge statique de
 5. **Valider** sans Blender (une seconde) :
    `outils/.venv/Scripts/python.exe outils/modeles/faire_composant.py outils/modeles/specs/<nom>.json --valider`
 6. **Construire et contrôler** (quelques secondes, une minute avec les aperçus) :
-   `outils/.venv/Scripts/python.exe outils/modeles/faire_composant.py outils/modeles/specs/<nom>.json --apercu captures/<AAAA-MM-JJ>_<sujet>`
-7. **Lire le rapport** `glb/interieurs/composants/<nom>_controle.md` : verdict, contrôles en échec ou à regarder.
-8. **Regarder les aperçus** (vues de sortie et d'entrée, éclaté, écorché, coupe, gros plans et coupes de la fiche). Comparer la
-   coupe au plan du fabricant. Un contrôle vert ne dit pas que la forme est juste : corriger la fiche et recommencer.
-9. **Intégrer** dans l'atelier en suivant `<nom>_integration.md` (§ 6), puis lancer `py -3.12 outils/verifier.py` et les captures
-   de l'inspecteur.
+   `outils/.venv/Scripts/python.exe outils/modeles/fabriquer.py <nom> --apercu captures/<AAAA-MM-JJ>_<sujet>`
+   (les deux finesses en parallèle ; relancée après une retouche de la fiche, la commande ne refait que ce qui a changé).
+7. **Lire le rapport** `glb/interieurs/composants/<nom>_controle.md` : verdict, contrôles en échec ou à regarder (la fabrique
+   en affiche déjà les lignes ÉCHEC et ATTENTION).
+8. **Regarder les aperçus**, d'abord la planche `planche_<nom>.png` qui les réunit (vues de sortie et d'entrée, éclaté, écorché,
+   coupe, gros plans et coupes de la fiche), puis en grand la vue qui pose question. Comparer la coupe au plan du fabricant. Un
+   contrôle vert ne dit pas que la forme est juste : corriger la fiche et recommencer.
+9. **Intégrer** dans l'atelier (§ 6), puis lancer `py -3.12 outils/verifier.py` et les captures de l'inspecteur.
 
 ## 3. Commandes
 
 ```
+outils/.venv/Scripts/python.exe outils/modeles/fabriquer.py etat
+outils/.venv/Scripts/python.exe outils/modeles/fabriquer.py <fiche | nom | clé du registre | tout> [...] [--apercu <dossier>] [--finesse 1|2|tout] [--force] [--taches N] [--sans-generer] [--integrer] [--chaine] [--verifier]
 outils/.venv/Scripts/python.exe outils/modeles/faire_composant.py <fiche.json> [--valider] [--finesse 1|2|tout] [--apercu <dossier>] [--sortie <dossier>] [--comparer <autre.glb>]
 outils/.venv/Scripts/python.exe outils/modeles/controler_composant.py <fiche.json> <composant_entier.glb> [--rapport <construction.json>] [--sortie <controle.md>] [--comparer <autre.glb>]
 outils/.venv/Scripts/python.exe -B -m unittest discover -s outils/modeles -p "test_composant*.py"
 ```
+
+`fabriquer.py` (la commande de tous les jours ; tests : `test_fabriquer.py`) :
+
+- `etat` : un tableau, sans rien construire. Pour chaque fiche : son générateur et si la fiche est bien celle qu'il écrit, l'état
+  de chaque finesse (à jour, à refaire, absente, contrôle en échec), ses clés au registre, et si la chaîne de l'atelier
+  (`glb/interieurs/proceduraux*/`) a bien la dernière construction.
+- **Générateurs** : les scripts de `specs/generateurs/` sont lancés dans une copie temporaire de `specs/`. Une fiche demandée
+  qui n'est plus celle de son générateur est réécrite avant la construction (`--sans-generer` : seulement signalée). Une retouche
+  d'une fiche générée se fait donc dans son générateur ; `test_fabriquer.py` échoue si les deux divergent.
+- **Rien n'est refait pour rien** : chaque construction laisse `<nom>_empreinte.json` à côté du GLB (empreinte de la fiche, de la
+  finesse, du constructeur, du contrôle et de la table des matières, plus celle du GLB). Tant qu'elles n'ont pas changé, la
+  finesse est « à jour » (1 s au lieu d'un Blender) ; `--force` refait tout. Les constructions sont reproductibles : la même
+  fiche redonne le même GLB, octet pour octet.
+- **En parallèle** : un Blender par finesse et par fiche, `--taches` à la fois (3 par défaut). Par défaut les deux finesses,
+  sauf pour un organe que le registre marque `"finesse_site": 1`.
+- `--apercu <dossier>` : aperçus Cycles de la finesse 1 et planche `planche_<nom>.png` (plusieurs fiches : un sous-dossier par
+  fiche). Ils ne sont refaits que si le GLB est plus récent que la planche.
+- `--integrer` : `integrer_composant.py` pour chaque clé du registre qui cite la fiche, avec les choix déjà au registre (famille,
+  niveau, site seul, repli, finesse du site). `--chaine` : `realiser_glb.py` pour toutes les clés touchées, puis
+  `faire_atelier_glb.py` pour les deux qualités, **une seule fois** pour tout le lot. `--verifier` : `outils/verifier.py`.
+  Rien n'est intégré si un contrôle échoue.
+- Refaire tout l'atelier après une retouche du constructeur ou d'un générateur :
+  `fabriquer.py tout --integrer --chaine --verifier`.
+
+`faire_composant.py` (une fiche, une construction, sans mémoire) :
 
 - `--valider` : validation seule, sans Blender.
 - `--finesse` : `1` (par défaut) pour le fichier autonome, écart de corde de la fiche (≈ 0,02 mm), sortie
@@ -306,13 +339,16 @@ Le rapport reprend aussi la liste des sources et le tableau de toutes les cotes 
 Il liste aussi, avec fichier et ligne, les endroits du code qui choisissent leur comportement selon la clé de l'organe (`hd`,
 `rv`…). Ceux-là demandent d'écrire du code, pas seulement une ligne de table.
 
-Rien n'est appliqué automatiquement. Ordre de la chaîne :
+Les extraits de `<nom>_integration.md` sont un aide-mémoire : depuis le registre (`outils/modeles/organes_atelier.json`,
+2026-12-09), ces tables sont écrites par `integrer_composant.py`, qui copie les deux finesses dans la chaîne, inscrit l'organe
+au registre et réécrit `src/app/09_organes.js` (table `ORG`). Reste à écrire à la main ce qui est propre au robot : la pose de
+l'organe (`axe(…, { red, mot })`, `organ(…)` dans `src/app/09_scene.js`) et, pour une nouvelle famille, son animation.
 
-1. `faire_composant.py <fiche> --sortie glb/interieurs/proceduraux` ;
-2. `py -3.12 outils/modeles/realiser_glb.py <cle>` ;
-3. `outils/.venv/Scripts/python.exe outils/modeles/faire_atelier_glb.py` ;
-4. coller les tables JavaScript ;
-5. `py -3.12 outils/verifier.py`, puis les captures de l'inspecteur.
+- **Première intégration** (la clé et la famille sont des décisions) :
+  `outils/.venv/Scripts/python.exe outils/modeles/integrer_composant.py outils/modeles/specs/<nom>.json --cle <clé> --famille <famille> [--niveau atelier] [--site-seul <nœud>:<échelle> | aucun] [--finesse-site 1] --chaine`
+- **Ensuite** (fiche retouchée, constructeur amélioré) : `fabriquer.py <clé> --integrer --chaine --verifier` reprend les choix
+  du registre.
+- Puis les captures de l'inspecteur et de l'écorché.
 
 Surveiller le budget : `glb_atelier/atelier_modeles.glb` doit rester sous 24,5 Mo.
 
