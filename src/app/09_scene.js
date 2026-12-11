@@ -899,16 +899,29 @@ function buildScara(M, K) {
     const bride = fi(new THREE.Group(), 'scara_bride_j1'), vm = fi(new THREE.Group(), 'scara_vis_bride_j1'), a = 35 / Math.SQRT2;
     bride.userData.ex = [[0, 0, -1], ORG.hd20.L, 1]; vm.userData.ex = [[0, 0, 1], ORG.servo60.L + 40, 1]; br.add(bride, vm);
     const eb = 6.5 + RECUL_J1;
-    bride.add(pxRev([[15, -eb], [54.5, -eb], [54.5, 0], [25.05, 0], [25.05, -3.3], [15, -3.3], [15, -eb]], M.alu, { open: true, f: 0.3, seg: 64 }));
+    // Deux couches extrudées et percées : quatre taraudages M5 (vis du moteur) et, sur le site, six passages φ 4,5 (vis de la portée du fût). Normales des parois refaites rondes.
+    const trous = [[a, a], [-a, a], [a, -a], [-a, -a]].map(([x, y]) => [x, y, 2.52]);
+    if (fonteSocle) for (let n = 0; n < 6; n++) trous.push([50.5 * Math.cos((n * 60 + 15) * DEG), 50.5 * Math.sin((n * 60 + 15) * DEG), 2.25]);
+    const couche = (ri, z0, z1) => geo(`bride_j1|${ri}|${z0}|${z1}|${trous.length}`, () => {
+      const sh = new THREE.Shape(), C = [[0, 0, 54.5, 1], [0, 0, ri, -1], ...trous.map(t => [...t, -1])]; sh.absarc(0, 0, 54.5, 0, 2 * Math.PI, false);
+      C.slice(1).forEach(([x, y, r]) => { const p = new THREE.Path(); p.absarc(x, y, r, 0, 2 * Math.PI, true); sh.holes.push(p); });
+      const g = new THREE.ExtrudeGeometry(sh, { depth: z1 - z0, bevelEnabled: false, curveSegments: 48 }).translate(0, 0, z0), P = g.attributes.position.array, N = g.attributes.normal.array;
+      for (let i = 0; i < P.length; i += 3) {
+        if (Math.abs(N[i + 2]) > 0.5) continue;
+        const c = C.find(c => Math.abs(Math.hypot(P[i] - c[0], P[i + 1] - c[1]) - c[2]) < 0.02);
+        if (c) { N[i] = c[3] * (P[i] - c[0]) / c[2]; N[i + 1] = c[3] * (P[i + 1] - c[1]) / c[2]; N[i + 2] = 0; }
+      }
+      return g;
+    });
+    bride.add(new THREE.Mesh(couche(15, -eb, -3.3), M.alu), new THREE.Mesh(couche(25.05, -3.3, 0), M.alu));
     if (fonteSocle) {
       const vp = fi(new THREE.Group(), 'scara_vis_portee_j1'); vp.userData.ex = [[0, 0, -1], ORG.hd20.L + 70, 1]; br.add(vp);
       for (let n = 0; n < 6; n++) { const x = 50.5 * Math.cos((n * 60 + 15) * DEG), y = 50.5 * Math.sin((n * 60 + 15) * DEG), t = pxVis(3.5, [x, y, -eb], [0, 0, -1], M.metal); t.scale.z = 4 / 3.85;
         vp.add(t, at(cyl('z', 2, 16, M.metal, { f: 0.2 }), x, y, 8 - eb)); }
     }
     [[a, a], [-a, a], [a, -a], [-a, -a]].forEach(([x, y]) => {
-      bride.add(at(new THREE.Mesh(geo('bride_taraud', () => new THREE.CircleGeometry(2.1, 16)), pxm('hole')), x, y, 0.03));      // taraudage M5 vu de la face du moteur
       const t = pxVis(4.25, [x, y, 6], [0, 0, 1], M.metal); t.scale.z = 5 / (1.1 * 4.25);
-      vm.add(t, at(cyl('z', 2.5, 12, M.metal, { f: 0.2 }), x, y, -6));
+      vm.add(t, at(cyl('z', 2.5, 11, M.metal, { f: 0.2 }), x, y, -5.5));      // tige : s'arrête au dos de la bride d'adaptation
     });
   }
   // Boîtier à 4 piles C des codeurs (FANUC A98L-0031-0027, [FANUC-SR] § 7.3.1, fig. 7.3.1 (a)), tel que la vue A de la fig. 5.2 (b) le montre : sa bride et son
