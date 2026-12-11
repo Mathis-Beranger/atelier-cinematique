@@ -1,0 +1,816 @@
+"""Bloc moteur + réducteur des axes 1 à 3 de l'ABB IRB 360 FlexPicker : moteur à frein, carter en fonte, train d'engrenages droits
+à deux étages en bain d'huile, arbre de sortie à bride, roulements, joint à lèvre, joint torique, bouchons, vis.
+
+Sources : [ABB-MAN] Product manual IRB 360, 3HAC030005-001 rév. AD (manuel remis aux clients d'ABB, cité par son numéro) :
+  § 4.3.10 (p. 194-197) : remplacement du bloc (« motor and gear unit »), fig. xx0700000540 et xx0700000539 ; 4 vis CHC M10×30
+  avec rondelle, bloc avec moteur de 16 kg ;
+  § 4.3.12 (p. 201-206) : remplacement du moteur à pignon, fig. xx0700000541 (éclaté : moteur A, carter B, 3 vis M6×20, rondelles
+  6,4×12×1,6, joint torique 67,5×3,0, bouchons, pignon Z1 de 16 dents) et fig. xx0700000616 (vue CAO transparente : pignon, roue Z2 de
+  90 dents, deuxième étage, bride de sortie, joint à lèvre) ; § 3.5.2 (p. 131-137) : bain d'huile, bouchons magnétiques ;
+  p. 254 : matières (carters de réducteur en fonte, carters de moteur en aluminium, freins et moteurs à aimants au néodyme).
+Pièces de rechange (révision antérieure du même manuel, p. 204, fig. xx0700000667) : « Motor and Gear unit ax 1-3 » 3HAC028017-001,
+« Motor with pinion ax1-3 » 3HAC023938-001, « O-ring 67,5x3,0 » 3HAB3772-22, « Magnetic plug » 2522122-1.
+
+Ce qui n'est PAS publié et qui est déduit : tout ce que le manuel ne montre que dessiné sans cote (contours, épaisseurs, étagement
+du train), le module du deuxième étage et ses nombres de dents, le rapport total, le frein, les roulements, le joint à lèvre.
+Chaque valeur dit si elle est relevée (figure, étalonnage, incertitude) ou déduite (justification).
+
+Repère : axe de sortie = z (sortie vers +z), x suit la ligne des trois axes (sortie O en x = 0, arbre intermédiaire I en x = a2,
+moteur M en x = a2 + a1), y en travers ; z = 0 : face d'appui du couvercle contre la base du robot.
+
+Usage : py -3.12 outils/modeles/specs/generateurs/bloc_moteur_reducteur_abb_irb360.py
+"""
+import json
+import math
+import os
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+SORTIE = os.path.join(os.path.dirname(ICI), 'bloc_moteur_reducteur_abb_irb360_axes13.json')
+CONSULTE = '2026-12-10'
+A = 'ABB'
+A0 = 'ABB0'
+SOURCES = [
+    {'id': A, 'titre': 'ABB IRB 360 Product manual, rév. AD : § 4.3.10 (p. 194-197, fig. xx0700000540 et xx0700000539), § 4.3.12 '
+                       '(p. 201-206, fig. xx0700000541 éclaté, xx0700000616 vue transparente), § 3.5.2 (p. 131-137), p. 59 (encombrement), '
+                       'p. 254 (matières)',
+     'editeur': 'ABB Robotics', 'nature': 'fabricant', 'document': '3HAC030005-001 rév. AD', 'consulte': CONSULTE},
+    {'id': A0, 'titre': 'ABB IRB 360 Product manual, révision antérieure : liste des pièces de rechange, p. 204, fig. xx0700000667 '
+                        '(Motor and Gear unit ax 1-3, Motor with pinion ax1-3, O-ring, Magnetic plug)',
+     'editeur': 'ABB Robotics', 'nature': 'fabricant', 'document': '3HAC028017-001 et 3HAC023938-001 (n° de pièces cités)',
+     'consulte': CONSULTE},
+]
+
+C = {}
+
+
+def R(nom, v, u, ou, src=A):
+    """Valeur RELEVÉE : lue dans le texte, ou mesurée sur la figure (l'étalonnage et l'incertitude sont dits dans « ou »)."""
+    C[nom] = {('expr' if isinstance(v, str) else 'valeur'): v, 'unite': u, 'source': src, 'ou': 'RELEVÉE : ' + ou}
+
+
+def D(nom, v, u, j):
+    """Valeur déduite : justification."""
+    C[nom] = {('expr' if isinstance(v, str) else 'valeur'): v, 'unite': u, 'deduite': 'déduite : ' + j}
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Étalonnage des figures
+# ----------------------------------------------------------------------------------------------------------------------
+FIG541 = ('fig. xx0700000541 (p. 202, axonométrie à 30° d\'élévation, 1,033 pt/mm étalonné sur le joint torique 67,5 × 3,0 et les '
+          'rondelles 6,4 × 12 × 1,6, ±1 %) ; ')
+FIG616 = 'fig. xx0700000616 (p. 204, raster 567 × 706 px, étalonné sur la bride du moteur de 98,4 mm) ; '
+
+# Train d'engrenages
+R('Z1', 16, '-', 'pignon moteur Z1 de 16 dents (§ 4.3.12 p. 201-205, fig. xx0700000541 repère I, texte « pinion Z1 »)')
+R('Z2', 90, '-', 'roue Z2 de 90 dents (fig. xx0700000616, repère B, p. 204-205)')
+D('m1', 1.25, 'mm', 'module normalisé (ISO 54) le plus proche du pignon mesuré : cylindre de tête de φ 20,4 sur la fig. 541 (±0,5 mm) '
+                    'pour un diamètre primitif de 16 m ; m = 1,25 donne φ 20 ; la roue de 90 dents fait alors φ 112,5, comme la roue vue sur la '
+                    'fig. 616 ; entraxe 66,25 mm contre 67 ± 3 mesuré')
+D('alpha_p', 20, 'deg', 'angle de pression normalisé 20° (ISO 53)')
+D('Z3', 13, '-', 'pignon du second étage : nombre de dents non publié ; 13 dents d\'après le diamètre du pignon vu sur la fig. 616 (primitif de '
+                 '26 mm, ±3 mm) ; sous le minimum de 17 dents sans déport : le vrai pignon est donc déporté, ici la denture est tracée sans déport')
+D('Z4', 66, '-', 'roue de sortie : fig. 616, la plus grande roue du carter ; son diamètre primitif de 132 mm (66 dents × module 2) occupe '
+                 'l\'espace entre l\'axe de sortie et la paroi du carter, mesuré à 76 ± 5 mm du centre (±4 dents)')
+D('m2', 2, 'mm', 'module normalisé (ISO 54) du second étage, plus gros que le premier : le couple de sortie est 5,6 fois plus fort')
+D('b1', 16, 'mm', 'largeur de denture du pignon Z1 : environ 13 m, lue à 16 ± 3 mm sur la fig. 616 (pignon plus large que la roue)')
+D('b2', 12, 'mm', 'largeur de denture de la roue Z2 : environ 10 m ; ±2 mm')
+D('b3', 20, 'mm', 'largeur de denture du pignon Z3 : environ 10 m ; ±3 mm')
+D('b4', 18, 'mm', 'largeur de denture de la roue Z4 : environ 9 m ; ±3 mm')
+D('jeu1', 0.05, 'mm', 'jeu de denture (réduction de l\'épaisseur de la dent) du premier étage : ordre de grandeur ISO 1328 pour m = 1,25')
+D('jeu2', 0.08, 'mm', 'jeu de denture du second étage : ordre de grandeur ISO 1328 pour m = 2')
+D('a1_mes', 67, 'mm', 'entraxe du premier étage mesuré sur la fig. 616 (décalage moteur - arbre intermédiaire, ±3 mm) : sert de contrôle de m1')
+C['a1'] = {'expr': 'm1 * (Z1 + Z2) / 2', 'unite': 'mm', 'deduite': 'déduite : entraxe d\'un engrenage droit, a = m (Z1 + Z2) / 2 (ISO 21771)'}
+C['a2'] = {'expr': 'm2 * (Z3 + Z4) / 2', 'unite': 'mm', 'deduite': 'déduite : entraxe du second étage, a = m (Z3 + Z4) / 2 (ISO 21771)'}
+C['i_tot'] = {'expr': '(Z2 / Z1) * (Z4 / Z3)', 'unite': '-',
+              'deduite': 'déduite : rapport total, produit des deux étages ; ABB ne le publie pas (le rapport vaut environ 28,6)'}
+C['xI'] = {'expr': 'a2', 'unite': 'mm', 'deduite': 'déduite : l\'arbre intermédiaire est à l\'entraxe a2 de l\'axe de sortie, sur la ligne des axes'}
+C['xM'] = {'expr': 'a2 + a1', 'unite': 'mm',
+           'deduite': 'déduite : les trois axes sont alignés sur la fig. 616 (décalage horizontal de 131 mm entre axe moteur et axe de '
+                      'sortie à 3,22 px/mm et 25° de rotation de vue = 145 mm, ±5 %)'}
+
+# Niveaux (z), ensemble déduit des figures 541 et 616 (épaisseurs non cotées : ±10 %)
+ZE = 'épaisseurs non cotées, lues sur la fig. 616 à 2,79 px/mm verticalement (3,22 px/mm × cos 30°), ±10 % : '
+D('e_cv', 8, 'mm', ZE + 'couvercle de 8 mm (plaque olive du pied de la fig. 616)')
+D('z_bos', 15, 'mm', ZE + 'dessus des bossages du couvercle qui logent les roulements inférieurs')
+D('z_pk0', 3, 'mm', 'fond des logements de roulement dans le couvercle (3 mm de matière sous le roulement)')
+D('w_r', 12, 'mm', 'largeur des roulements de l\'arbre de sortie et de l\'arbre intermédiaire (séries 6908 et 6004, ISO 15)')
+D('zZ1_0', 17, 'mm', ZE + 'base de la denture du pignon Z1, au-dessus du bossage du couvercle')
+D('zZ2_0', 19, 'mm', ZE + 'base de la denture de la roue Z2 (même étage que Z1)')
+D('zZ3_0', 39, 'mm', ZE + 'base de la denture du pignon Z3 (étage supérieur)')
+D('zZ4_0', 40, 'mm', ZE + 'base de la denture de la roue Z4 (étage supérieur)')
+D('z_ti', 66, 'mm', ZE + 'face intérieure de la paroi haute du carter')
+R('z_p', 75, 'mm', FIG616 + 'plage d\'appui de la bride du moteur sur le carter, à 75 mm du couvercle (±8 mm, lu en axonométrie)')
+D('z_sp', 35, 'mm', ZE + 'bas du centrage du moteur : sa pointe descend presque jusqu\'au pignon (fig. 616, collet orange sous la bride)')
+D('z_bo', 112, 'mm', ZE + 'haut du bossage de sortie du carter (le joint à lèvre est dans son alésage)')
+D('z_fl0', 118, 'mm', ZE + 'bas de la bride de sortie de l\'arbre')
+R('z_fl1', 140, 'mm', FIG616 + 'face haute de la bride de sortie, à 140 mm du couvercle (±10 mm)')
+
+# Carter et couvercle
+R('R_o', 80, 'mm', FIG616 + 'rayon du carter autour de l\'axe de sortie : 265 px à 3,22 px/mm = 82 mm (le bord droit d\'un cercle de plan se '
+                             'projette à R·s), ±4 mm ; la fig. p. 202 donne 76')
+D('t_w', 8, 'mm', 'paroi du carter en fonte : 8 mm (fonte coulée, minimum de fonderie 5 mm, marge pour la tenue du bain d\'huile)')
+D('x_c', 190, 'mm', 'extrémité côté moteur : coins arrondis centrés à x = 190, y = ± 40')
+D('y_c', 40, 'mm', 'demi-largeur des coins côté moteur')
+D('r_c', 15, 'mm', 'rayon de raccordement des coins côté moteur (fig. 616 : coins arrondis du boîtier, ±5 mm)')
+D('e_f', 6, 'mm', 'débord de la bride basse du carter et du couvercle autour du carter (plaque du pied, fig. 616)')
+D('z_fb', 20, 'mm', 'haut de la bride basse du carter')
+D('R_bo', 38, 'mm', 'rayon du bossage de sortie du carter : bague de φ 76 autour de l\'alésage de φ 62')
+D('R_bor', 31, 'mm', 'alésage du bossage de sortie : logement du roulement 6908 (φ 62)')
+D('R_bi', 27, 'mm', 'rayon du bossage pendu sous la paroi haute, qui loge le roulement supérieur de l\'arbre intermédiaire (la face haute reste plane : la bride du moteur est à 17 mm de l\'axe de l\'arbre)')
+D('z_hb', 60, 'mm', 'bas du bossage pendu de l\'arbre intermédiaire, juste au-dessus du pignon Z3 (dont le haut est à 59 mm)')
+D('R_bir', 21, 'mm', 'alésage du bossage de l\'arbre intermédiaire : roulement 6004 (φ 42)')
+D('e_bi', 3, 'mm', 'matière qui ferme le haut du bossage de l\'arbre intermédiaire')
+D('R_bic', 26, 'mm', 'rayon du bossage du couvercle sous le roulement inférieur de l\'arbre intermédiaire')
+D('M_pl', 12, 'mm', 'bouchon magnétique : filetage M12 déduit (la pièce 2522122-1 d\'ABB n\'est pas cotée dans le manuel)')
+D('s_pl', 14, 'mm', 'tête de bouchon : six pans de 14 mm sur plats, associée au M12')
+D('h_pl', 6, 'mm', 'hauteur de la tête du bouchon')
+D('l_pl', 10, 'mm', 'longueur du filetage du bouchon, plus longue que la paroi')
+D('a_pl_remp', 135, 'deg', 'bouchon de remplissage sur la paroi haute, du côté opposé au moteur')
+D('a_pl_niv', 210, 'deg', 'bouchon de niveau sur la paroi cylindrique, côté -y')
+D('a_pl_vid', 165, 'deg', 'bouchon de vidange sur la paroi cylindrique, côté +y, au plus bas')
+D('z_pl_niv', 45, 'mm', 'niveau d\'huile : à mi-hauteur des engrenages du second étage')
+D('z_pl_vid', 14, 'mm', 'vidange à l\'étage de la bride basse du carter')
+D('r_pl_remp', 63.5, 'mm', 'rayon du bouchon de remplissage depuis l\'axe de sortie (sous la paroi haute, hors des roues)')
+
+# Fixation du bloc sur la base du robot
+R('M_fix', 10, 'mm', '§ 4.3.10 p. 194-197 : 4 vis CHC M10×30 (33 N·m)')
+R('L_fix', 30, 'mm', '§ 4.3.10 p. 194-197 : longueur 30 mm')
+R('n_fix', 4, '-', '§ 4.3.10 p. 194-197 : quatre vis, une par oreille')
+R('D_wf', 20, 'mm', '§ 4.3.10 : rondelle « 16,5 × 20 × 2 » : diamètre extérieur 20')
+R('e_wf', 2, 'mm', '§ 4.3.10 : rondelle « 16,5 × 20 × 2 » : épaisseur 2')
+D('d_wf', 10.5, 'mm', 'diamètre intérieur de la rondelle pour une vis M10 (ISO 7089 : 10,5 × 20 × 2) ; ABB imprime 16,5 : valeur incohérente avec '
+                      'un M10 (probablement la cote d\'une autre rondelle de la même page), non retenue')
+D('d_fix', 11, 'mm', 'trou de passage des vis M10 (ISO 273, série moyenne)')
+D('r_lug', 14, 'mm', 'rayon des oreilles de fixation')
+D('dy_lug', 11, 'mm', 'excentrement des oreilles : leur centre est à 11 mm en dehors du contour du couvercle, de quoi loger la rondelle de φ 20')
+D('x_lug2', 105, 'mm', 'position de la deuxième paire d\'oreilles le long du bloc (la fig. 616 en montre trois en rangée, espacées de 65 ± 10 mm)')
+
+# Vis du couvercle
+D('M_vc', 6, 'mm', 'vis du couvercle : CHC M6 (fig. 616 : têtes de φ 10 sur le pourtour du pied)')
+D('L_vc', 20, 'mm', 'vis du couvercle : longueur 20, la bride basse du carter (12) et le couvercle taraudé (8)')
+D('d_vc', 6.6, 'mm', 'trou de passage M6 (ISO 273, série fine)')
+D('x_vc_c', 110, 'mm', 'vis latérales du couvercle placées à x = 110')
+
+# Joint torique
+R('D_oj', 67.5, 'mm', '§ 4.3.12 p. 201-205, repère E : joint torique 67,5 × 3,0 (pièce 3HAB3772-22), diamètre intérieur')
+R('d_oj', 3.0, 'mm', '§ 4.3.12 p. 201-205, repère E : joint torique 67,5 × 3,0, section')
+
+# Moteur
+R('c_b', 98.4, 'mm', FIG541 + 'bride carrée du moteur, 98,4 mm de côté (±1 mm)')
+R('ch_b', 12.1, 'mm', FIG541 + 'pans coupés de la bride, 12,1 mm (±1 mm)')
+R('e_b', 10.5, 'mm', FIG541 + 'épaisseur de la bride, 10,5 mm (±1 mm)')
+R('p_b', 76, 'mm', FIG541 + 'pas des 4 trous de la bride, 76 mm en carré (±1 mm)')
+R('d_b', 7.7, 'mm', FIG541 + 'trous de la bride de φ 7,7 (±0,5 mm)')
+R('D_c', 62, 'mm', FIG541 + 'centrage du moteur, φ 62 (±1 mm)')
+R('s_mx', 64, 'mm', FIG541 + 'corps du moteur, largeur dans le sens des axes : 65 mm mesurés (±1,5 mm) ; 64 retenus : les rondelles des vis de la bride (φ 12 à 38 mm de l\'axe) laissent 32 mm de demi-largeur')
+R('s_my', 88, 'mm', FIG541 + 'corps du moteur, largeur en travers : 88 mm (±1,5 mm)')
+D('L_cm', 180, 'mm', 'longueur du corps principal du moteur, de la bride (z = 85,5) au bas du bloc arrière : lue à 262 ± 12 mm au total sur la '
+                     'fig. 616 (738 px à 2,79 px/mm), répartie en 180 (corps) + 82 (bloc arrière)')
+D('L_cr', 82, 'mm', 'longueur du bloc arrière du moteur (frein et codeur) : 230 px à 2,79 px/mm = 82 mm (±8 mm), fig. 616')
+D('dx_cr', 22, 'mm', 'saillie du bloc arrière vers +x : 22 mm (±5 mm), fig. 616 : le haut du moteur est étagé')
+D('t_m', 4.5, 'mm', 'paroi du carter du moteur en aluminium : 4,5 mm')
+D('r_cm', 6, 'mm', 'arrondi vertical des arêtes du corps du moteur (fig. 541)')
+D('r_ci', 1.5, 'mm', 'arrondi intérieur')
+D('d_ap', 7.5, 'mm', 'rayon de l\'arbre du moteur : φ 15 (le roulement avant le plus petit du catalogue, 6002, a un alésage de 15)')
+D('r_ab', 8, 'mm', 'alésage de la bride autour de l\'arbre')
+D('L_st', 130, 'mm', 'longueur de fer du stator')
+D('z_st0', 100, 'mm', 'base du paquet de tôles du stator')
+D('r_st_i', 22, 'mm', 'rayon intérieur du paquet de tôles (bobinage entre 17 et 22)')
+D('r_st_e', 27, 'mm', 'rayon extérieur du paquet de tôles : le corps fait 55 mm de large à l\'intérieur')
+D('r_bo_i', 17, 'mm', 'rayon intérieur du bobinage et alésage du stator')
+D('r_bo_t', 24, 'mm', 'rayon extérieur des têtes de bobines')
+D('d_bt', 8, 'mm', 'saillie des têtes de bobines hors du fer')
+D('r_ai', 16, 'mm', 'rayon extérieur du rotor à aimants au néodyme (p. 254 : moteurs à aimants au néodyme)')
+D('z_ai0', 105, 'mm', 'base des aimants du rotor')
+D('L_ai', 120, 'mm', 'longueur des aimants')
+D('z_ar', 330, 'mm', 'extrémité de l\'arbre du moteur côté arrière')
+D('z_fr0', 276, 'mm', 'base du disque de frein : le bloc arrière du moteur commence à z = 265,5')
+D('e_fd', 5, 'mm', 'épaisseur du disque de frein garni')
+D('e_fa', 6, 'mm', 'épaisseur de l\'armature du frein')
+D('L_fe', 20, 'mm', 'hauteur de l\'électroaimant du frein')
+D('r_fd', 24, 'mm', 'rayon du disque de frein')
+D('r_fa', 26, 'mm', 'rayon de l\'armature et de l\'électroaimant')
+D('r_fe_i', 12, 'mm', 'rayon intérieur de l\'électroaimant')
+# Embases rectangulaires, assorties aux prises du faisceau que montre la fig. p. 225 (prise de puissance R3.MP à capot rectangulaire et levier,
+# prise de codeur R3.FB plate à deux vis) : platine vissée sur la face +x du bloc arrière, puis corps de l'embase où la prise s'enfiche.
+D('a_mp', 36, 'mm', 'platine de l\'embase de puissance R3.MP, le long des axes du bloc')
+D('b_mp', 22, 'mm', 'platine de l\'embase de puissance R3.MP, en travers')
+D('a_mpc', 28, 'mm', 'corps de l\'embase de puissance, le long des axes')
+D('b_mpc', 16, 'mm', 'corps de l\'embase de puissance, en travers')
+D('h_mpc', 6, 'mm', 'saillie du corps de l\'embase de puissance au-dessus de sa platine')
+D('a_fb', 26, 'mm', 'platine de l\'embase du codeur R3.FB, le long des axes')
+D('b_fb', 12, 'mm', 'platine de l\'embase du codeur R3.FB, en travers')
+D('a_fbc', 17, 'mm', 'corps de l\'embase du codeur, le long des axes')
+D('b_fbc', 8, 'mm', 'corps de l\'embase du codeur, en travers')
+D('h_fbc', 7, 'mm', 'saillie du corps de l\'embase du codeur au-dessus de sa platine')
+D('h_cn', 3, 'mm', 'épaisseur des platines des embases')
+D('r_cnp', 1, 'mm', 'arrondi des coins des platines des embases')
+D('r_cnc', 1.5, 'mm', 'arrondi des coins des corps des embases')
+D('y_mp', 16, 'mm', 'centre de l\'embase de puissance, en travers du bloc arrière (côté +y)')
+D('y_fb', -16, 'mm', 'centre de l\'embase du codeur, en travers du bloc arrière (côté −y)')
+D('z_cn', 306, 'mm', 'hauteur des embases le long des axes, au milieu du bloc arrière')
+R('M_vm', 6, 'mm', '§ 4.3.12 p. 201-205, repère C : vis M6×20, qualité 8.8, Gleitmo 605')
+R('L_vm', 20, 'mm', '§ 4.3.12, repère C : longueur 20 mm')
+R('n_vm', 3, '-', '§ 4.3.12, repère C : trois vis')
+R('d_wm', 6.4, 'mm', '§ 4.3.12, repère D : rondelle 6,4 × 12 × 1,6 (A2F)')
+R('D_wm', 12, 'mm', '§ 4.3.12, repère D : rondelle 6,4 × 12 × 1,6, diamètre extérieur')
+R('e_wm', 1.6, 'mm', '§ 4.3.12, repère D : rondelle 6,4 × 12 × 1,6, épaisseur')
+
+# Pignon et arbres
+D('r_pm', 7.5, 'mm', 'arbre du moteur, φ 15')
+D('r_arb_i', 20, 'mm', 'arbre de sortie : portées des roulements 6908 (alésage 40)')
+D('r_arb_s', 23, 'mm', 'arbre de sortie : portée de la roue Z4, φ 46')
+D('r_ai1', 10, 'mm', 'arbre intermédiaire : portée des roulements 6004 (alésage 20)')
+D('r_ai2', 14, 'mm', 'arbre intermédiaire : portée de la roue Z2, φ 28')
+D('r_ai3', 11, 'mm', 'arbre intermédiaire : épaulement de φ 22 sous le pignon Z3')
+D('r_ai4', 9.5, 'mm', 'arbre intermédiaire sous la denture de Z3 : plus petit que le pied de dent (10,5 mm)')
+D('z_ai_top', 71, 'mm', 'extrémité haute de l\'arbre intermédiaire, 1 mm sous le haut du roulement')
+D('r_fl', 35, 'mm', 'bride de sortie φ 70 (fig. 616 : ellipse de 220 px à 3,22 px/mm = 68 mm)')
+D('r_al', 15, 'mm', 'alésage borgne de la bride de sortie (φ 30), profond de 40')
+D('z_al', 100, 'mm', 'fond de l\'alésage de la bride')
+D('M_fl', 6, 'mm', 'six trous taraudés M6 de la bride (moyeu du bras : 6 vis M6×40 d\'ABB)')
+D('P_fl', 48, 'mm', 'cercle de perçage de la bride de sortie, φ 48 (±3 mm : 46 mesuré p. 202, 51 mesuré fig. 616)')
+D('n_fl', 6, '-', 'six trous (fig. 616)')
+D('p_fl', 14, 'mm', 'profondeur des taraudages de la bride')
+D('r_co', 28, 'mm', 'collet de raccordement sous la bride de sortie')
+D('z_sh_cl', 60, 'mm', 'haut de la portée de la roue Z4 sur l\'arbre de sortie')
+D('z_sh_c0', 38, 'mm', 'bas de la portée de la roue Z4 sur l\'arbre de sortie')
+
+# Roues à voile
+D('r_ri2', 49, 'mm', 'rayon intérieur de la jante de Z2 (5,7 mm sous le pied de dent)')
+D('r_vo2', 50, 'mm', 'rayon extérieur du voile de Z2 (recouvre 1 mm la jante)')
+D('r_mo2', 20, 'mm', 'rayon du moyeu de Z2')
+D('e_vo', 4, 'mm', 'épaisseur du voile des roues')
+D('r_ri4', 56, 'mm', 'rayon intérieur de la jante de Z4')
+D('r_vo4', 57, 'mm', 'rayon extérieur du voile de Z4')
+D('r_mo4', 30, 'mm', 'rayon du moyeu de Z4')
+D('h_mo2', 16, 'mm', 'longueur du moyeu de Z2')
+D('h_mo4', 22, 'mm', 'longueur du moyeu de Z4')
+
+# Roulements
+D('Dw_r', 5, 'mm', 'billes des roulements : φ 5')
+D('nb_ro', 14, '-', 'nombre de billes du roulement de sortie')
+D('nb_ri', 10, '-', 'nombre de billes du roulement intermédiaire')
+D('tr_r', 2.9, 'mm', 'épaisseur des bagues des roulements')
+D('d_ri', 20, 'mm', 'alésage du roulement intermédiaire (6004 : 20 × 42 × 12)')
+D('D_ri', 42, 'mm', 'extérieur du roulement intermédiaire')
+D('d_ro', 40, 'mm', 'alésage du roulement de sortie (6908 : 40 × 62 × 12)')
+D('D_ro', 62, 'mm', 'extérieur du roulement de sortie')
+D('Dw_i', 4, 'mm', 'billes du roulement intermédiaire : φ 4')
+D('tr_i', 3.4, 'mm', 'bagues du roulement intermédiaire')
+D('z_ro2', 68, 'mm', 'roulement supérieur de sortie, dans le bossage')
+D('z_ri2', 60, 'mm', 'roulement supérieur intermédiaire, dans la paroi haute')
+D('z_en0', 80, 'mm', 'bas de l\'entretoise de sortie (bague verte de la fig. 616)')
+D('z_en1', 98, 'mm', 'haut de l\'entretoise de sortie')
+D('r_en_i', 22, 'mm', 'rayon intérieur de l\'entretoise de sortie')
+D('z_jl0', 98, 'mm', 'bas du joint à lèvre de sortie (anneau magenta de la fig. 616)')
+D('z_jl1', 108, 'mm', 'haut du joint à lèvre')
+
+# Dessus de la plage moteur, trous
+D('jeu_c', 0.1, 'mm', 'jeu de l\'alésage de centrage du carter autour du centrage φ 62 du moteur (ajustement H7/g6 arrondi)')
+D('jeu_g', 0.2, 'mm', 'jeu radial de la gorge du joint torique de chaque côté (la gorge est un peu plus large que la section)')
+D('x_mt', 38, 'mm', 'positions des vis M6 du moteur : ±p/2 sur le carré des 4 trous')
+
+# Masse
+R('masse', 16, 'kg', '§ 4.3.10 p. 194-197 : bloc réducteur avec moteur, environ 16 kg')
+D('rho_alu', 2.7, 'g/cm³', 'masse volumique de l\'aluminium')
+D('rho_fonte', 7.2, 'g/cm³', 'masse volumique de la fonte (grise, 7,1 à 7,3)')
+D('rho_acier', 7.85, 'g/cm³', 'masse volumique de l\'acier')
+D('rho_cu', 8.9, 'g/cm³', 'masse volumique du cuivre')
+D('rho_aim', 7.5, 'g/cm³', 'masse volumique des aimants au néodyme')
+D('rho_cao', 1.2, 'g/cm³', 'masse volumique du caoutchouc nitrile')
+D('rho_frot', 2.0, 'g/cm³', 'masse volumique de la garniture de frein')
+D('rho_pl', 2.7, 'g/cm³', 'masse volumique des connecteurs (aluminium)')
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Géométrie calculée sur les contours (positions d'oreilles, de vis)
+# ----------------------------------------------------------------------------------------------------------------------
+def val(n):
+    return C[n]['valeur']
+
+
+def hull_y(x, R0, xc, yc, rc):
+    """Bord supérieur (+y) de l'enveloppe convexe du cercle (0, 0, R0) et du cercle (xc, yc, rc), entre les points de tangence."""
+    d = math.hypot(xc, yc)
+    th = math.atan2(yc, xc)
+    a = th + math.acos((R0 - rc) / d)
+    nx, ny = math.cos(a), math.sin(a)
+    return (R0 - nx * x) / ny
+
+
+R0, XC, YC, RC, EF = val('R_o'), val('x_c'), val('y_c'), val('r_c'), val('e_f')
+Y_COV = lambda x: hull_y(x, R0 + EF, XC, YC, RC + EF)                    # contour du couvercle et de la bride basse
+Y_MID = lambda x: hull_y(x, R0 + EF - 7, XC, YC, RC + EF - 7)            # milieu de la bande de la bride (14 mm de large)
+a_c = math.radians
+X_LUG2 = val('x_lug2')
+D('y_lug1', round(R0 + EF + val('dy_lug'), 2), 'mm', 'oreille de fixation côté sortie : centre à 11 mm au-delà du contour du couvercle '
+                                                    '(calculé sur l\'enveloppe du couvercle)')
+D('y_lug2', round(Y_COV(X_LUG2) + val('dy_lug'), 2), 'mm', 'oreille de fixation côté moteur : même excentrement sur le contour (calculé)')
+D('y_vc2', round(Y_MID(val('x_vc_c')), 2), 'mm', 'vis latérale du couvercle sur le milieu de la bande (calculée)')
+VC = []                                          # positions des 9 vis du couvercle (x, y)
+for ang in (120, 150, 180, 210, 240):
+    VC.append((round((R0 + EF - 7) * math.cos(a_c(ang)), 2), round((R0 + EF - 7) * math.sin(a_c(ang)), 2)))
+VC += [(val('x_vc_c'), val('y_vc2')), (val('x_vc_c'), -val('y_vc2'))]
+rr = RC + EF - 7
+VC += [(round(XC + rr * math.cos(a_c(45)), 2), round(YC + rr * math.sin(a_c(45)), 2)),
+       (round(XC + rr * math.cos(a_c(45)), 2), -round(YC + rr * math.sin(a_c(45)), 2))]
+for i, (x, y) in enumerate(VC):
+    D(f'x_vc{i}', x, 'mm', 'position d\'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)')
+    D(f'y_vc{i}', y, 'mm', 'position d\'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)')
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Constructions
+# ----------------------------------------------------------------------------------------------------------------------
+
+
+def tr(f, x=0, y=0, z=0):
+    return {'transformer': {'forme': f, 'translation': [x, y, z]}}
+
+
+def cyl(r, z0, z1, x=0, y=0):
+    return {'cylindre': {'r': r, 'z': [z0, z1], 'centre': [x, y]}}
+
+
+def rev(prof, x=0, y=0):
+    f = {'revolution': {'profil': prof}}
+    return tr(f, x, y) if (x != 0 or y != 0) else f
+
+
+def anneau(ri, ro, z0, z1, x=0, y=0):
+    return rev([[ri, z0], [ro, z0], [ro, z1], [ri, z1]], x, y)
+
+
+def contour_hull(dr, dz=0):
+    """Enveloppe du carter (cercle de sortie + deux coins arrondis côté moteur), agrandie de dr, resserrée si dr < 0."""
+    return {'entoure': {'cercles': [[0, 0, f'R_o + {dr}'], ['x_c', 'y_c', f'r_c + {dr}'], ['x_c', '-y_c', f'r_c + {dr}']]}}
+
+
+def prisme(contours, z0, z1):
+    return {'prisme': {'contours': contours, 'couches': [{'z': z0}, {'z': z1}]}}
+
+
+def dents(N, m, z0, z1, phase, jeu, x=0, jante=None):
+    cs = [{'developpante': {'N': N, 'm': m, 'phase': phase, 'jeu': jeu, 'alpha': 'alpha_p', 'nf': 2}}]
+    if jante is not None:
+        cs.append({'cercle': {'r': jante}})
+    return tr(prisme(cs, z0, z1), x)
+
+
+def rect(cx, hx, hy, rond):
+    return {'polygone': [[f'{cx} - ({hx})', f'-({hy})', {'conge': rond}], [f'{cx} + ({hx})', f'-({hy})', {'conge': rond}],
+                         [f'{cx} + ({hx})', f'({hy})', {'conge': rond}], [f'{cx} - ({hx})', f'({hy})', {'conge': rond}]]}
+
+
+def embase(a, b, ac, bc, hc, y):
+    """Embase de connecteur sur la face +x du bloc arrière : platine a × b × h_cn (a le long des axes du bloc, b en travers), corps ac × bc
+    de hc au-dessus ; construite le long de z local puis couchée vers +x (rotation de 90° autour de y : z local → x, x local → −z)."""
+    pose = {'rotation': [{'axe': 'y', 'angle': 90}], 'translation': ['xM + s_mx / 2 + dx_cr', y, 'z_cn']}
+    return [{'transformer': {'forme': prisme([rect(0, f'{a} / 2', f'{b} / 2', 'r_cnp')], 0, 'h_cn')} | pose},
+            {'transformer': {'forme': prisme([rect(0, f'{ac} / 2', f'{bc} / 2', 'r_cnc')], 'h_cn', f'h_cn + {hc}')} | pose}]
+
+
+def pans(cx, h):
+    """Carré de la bride du moteur de demi-côté h, pans coupés de ch_b."""
+    c = 'ch_b'
+    return {'polygone': [[f'{cx} - {h} + {c}', f'-{h}'], [f'{cx} + {h} - {c}', f'-{h}'], [f'{cx} + {h}', f'-{h} + {c}'],
+                         [f'{cx} + {h}', f'{h} - {c}'], [f'{cx} + {h} - {c}', f'{h}'], [f'{cx} - {h} + {c}', f'{h}'],
+                         [f'{cx} - {h}', f'{h} - {c}'], [f'{cx} - {h}', f'-{h} + {c}']]}
+
+
+def roulement(nom, d, D, w, Dw, tr_, nb, z0, x=0, ext=True):
+    """Trois pièces de roulement : bague extérieure, bague intérieure, billes (un seul exemplaire ; l'autre est une copie)."""
+    dm = f'({d} + {D}) / 2'
+    if ext == 'ext':
+        return anneau(f'{D} / 2 - {tr_}', f'{D} / 2', z0, f'{z0} + {w}', x)
+    if ext == 'int':
+        return anneau(f'{d} / 2', f'{d} / 2 + {tr_}', z0, f'{z0} + {w}', x)
+    f = {'motif': {'forme': {'sphere': {'r': f'{Dw} / 2', 'centre': [0, 0, 0]}}, 'nombre': nb, 'rayon': f'{dm} / 2',
+                   'z': f'{z0} + {w} / 2', 'tourner': False}}
+    return tr(f, x) if x != 0 else f
+
+
+def fiche():
+    # ------------------------------------------------------------------------------------------------------------------
+    # Carter (fonte)
+    # ------------------------------------------------------------------------------------------------------------------
+    carter_percer = [
+        prisme([contour_hull('-t_w')], 'e_cv - 1', 'z_ti'),                                     # cavité
+        cyl('R_bor', 'z_ti - 1', 'z_bo + 1'),                                                   # alésage du bossage de sortie
+        cyl('R_bir', 'z_hb - 1', 'z_p - e_bi', 'xI'),                                             # alésage du bossage intermédiaire (borgne)
+        cyl('D_c / 2 + jeu_c', 'z_ti - 1', 'z_p + 1', 'xM'),                                      # alésage du centrage moteur
+        {'transformer': {'forme': rev([['D_oj / 2 - jeu_g', 'z_p - d_oj'], ['D_oj / 2 + d_oj + jeu_g', 'z_p - d_oj'],
+                                       ['D_oj / 2 + d_oj + jeu_g', 'z_p + 1'], ['D_oj / 2 - jeu_g', 'z_p + 1']]), 'translation': ['xM', 0, 0]}},
+    ]
+    # taraudages M6 des trois vis du moteur
+    for sx, sy in (('x_mt', 'x_mt'), ('-x_mt', 'x_mt'), ('x_mt', '-x_mt')):
+        carter_percer.append({'taraudage': {'M': 'M_vm', 'z': ['z_ti - 1', 'z_p + 1'], 'centre': [f'xM + {sx}', sy]}})
+    # passages des vis du couvercle
+    for i in range(len(VC)):
+        carter_percer.append({'trou': {'d': 'd_vc', 'z': ['e_cv - 1', 'z_fb + 1'], 'centre': [f'x_vc{i}', f'y_vc{i}']}})
+    # bouchons : remplissage (paroi haute), niveau et vidange (paroi cylindrique)
+    carter_percer.append({'taraudage': {'M': 'M_pl', 'z': ['z_ti - 1', 'z_p + 1'],
+                                        'centre': ['r_pl_remp * cos(radians(a_pl_remp))', 'r_pl_remp * sin(radians(a_pl_remp))']}})
+    for ang, zz in (('a_pl_niv', 'z_pl_niv'), ('a_pl_vid', 'z_pl_vid')):
+        carter_percer.append({'transformer': {'forme': {'taraudage': {'M': 'M_pl', 'z': ['R_o - t_w - 1', 'R_o + e_f + 1']}},
+                                              'rotation': [{'axe': 'y', 'angle': 90}, {'axe': 'z', 'angle': ang}],
+                                              'translation': [0, 0, zz]}})
+    carter = {
+        'nom': 'carter', 'groupe': 'bloc', 'matiere': 'fonte',
+        'matiere_source': {'source': A, 'ou': 'p. 254 : carters de réducteur en fonte (fonte ou fonte GS ; la teinte brute est déduite : bloc non peint sur la fig. 616)'},
+        'role': 'carter du réducteur : fonte de {t_w} mm, bain d\'huile, bossage de sortie de φ {2 * R_bo}, plage de la bride du moteur à {z_p} mm',
+        'animation': 'fixe', 'eclate': [1.4], 'fiche': 'abb_carter', 'carter': True,
+        'construction': [
+            prisme([contour_hull('e_f')], 'e_cv', 'z_fb'),
+            {'unir': [prisme([contour_hull(0)], 'z_fb - 1', 'z_p'),
+                      cyl('R_bo', 'z_p - 1', 'z_bo')]},
+            {'percer': [carter_percer[0]]},                                       # cavité
+            {'unir': [cyl('R_bi', 'z_hb', 'z_ti + 1', 'xI')]},                      # bossage pendu de l'arbre intermédiaire
+            {'percer': carter_percer[1:]},
+        ]}
+
+    # ------------------------------------------------------------------------------------------------------------------
+    # Couvercle (fonte) : plaque du pied, oreilles de fixation, bossages des roulements inférieurs
+    # ------------------------------------------------------------------------------------------------------------------
+    lugs = [('0', 'y_lug1'), ('0', '-y_lug1'), ('x_lug2', 'y_lug2'), ('x_lug2', '-y_lug2')]
+    cover_percer = [cyl('R_bor', 'z_pk0', 'z_bos + 1'), cyl('R_bir', 'z_pk0', 'z_bos + 1', 'xI')]
+    cover_percer += [{'trou': {'d': 'd_fix', 'z': ['-1', 'e_cv + 1'], 'centre': [x, y]}} for x, y in lugs]
+    for i in range(len(VC)):
+        cover_percer.append({'taraudage': {'M': 'M_vc', 'z': ['-1', 'e_cv + 1'], 'centre': [f'x_vc{i}', f'y_vc{i}']}})
+    couvercle = {
+        'nom': 'couvercle', 'groupe': 'bloc', 'matiere': 'fonte',
+        'matiere_source': {'source': A, 'ou': 'p. 254 : carters de réducteur en fonte ; plaque du pied : fig. 616'},
+        'role': 'couvercle du carter : plaque de {e_cv} mm, appui contre la base du robot, {n_fix} oreilles pour les vis M{M_fix}, bossages des roulements',
+        'animation': 'fixe', 'eclate': [-1.5], 'fiche': 'abb_couvercle', 'carter': True,
+        'construction': [
+            prisme([contour_hull('e_f')], 0, 'e_cv'),
+            {'unir': [cyl('r_lug', 0, 'e_cv', x, y) for x, y in lugs] + [cyl('R_bo - 2', 'e_cv - 1', 'z_bos'),
+                                                                        cyl('R_bic', 'e_cv - 1', 'z_bos', 'xI')]},
+            {'percer': cover_percer},
+        ]}
+
+    # ------------------------------------------------------------------------------------------------------------------
+    # Fixations
+    # ------------------------------------------------------------------------------------------------------------------
+    vis_cov = {'nom': 'vis_couvercle', 'groupe': 'bloc', 'matiere': 'acier_brunit',
+               'matiere_source': {'deduite': 'vis CHC en acier noirci (ISO 4762, classe 12.9, finition non publiée)'},
+               'role': '{9} vis CHC M{M_vc}×{L_vc} : assemblent le carter et le couvercle (positions déduites, têtes visibles sur le pourtour du pied, fig. 616)',
+               'animation': 'fixe', 'eclate': [3.0], 'fiche': 'abb_vis', 'carter': False,
+               'construction': [{'vis_iso4762': {'d': 'M_vc', 'L': 'L_vc', 'z_appui': 'z_fb', 'sens': -1,
+                                                 'centres': [[f'x_vc{i}', f'y_vc{i}'] for i in range(len(VC))]}}]}
+    vis_fix = {'nom': 'vis_fixation', 'groupe': 'bloc', 'matiere': 'acier_brunit',
+               'matiere_source': {'source': A, 'ou': '§ 4.3.10 p. 194-197 : vis CHC M10×30 (33 N·m) ; noircie : déduit'},
+               'role': '{n_fix} vis CHC M{M_fix}×{L_fix} qui fixent le bloc sur la base du robot, serrées à 33 N·m',
+               'animation': 'fixe', 'eclate': [2.0], 'fiche': 'abb_vis', 'carter': False,
+               'construction': [{'vis_iso4762': {'d': 'M_fix', 'L': 'L_fix', 'z_appui': 'e_cv + e_wf', 'sens': -1,
+                                                 'centres': [[x, y] for x, y in lugs]}}]}
+    rond_fix = {'nom': 'rondelles_fixation', 'groupe': 'bloc', 'matiere': 'acier',
+                'matiere_source': {'source': A, 'ou': '§ 4.3.10 : rondelle 16,5 × 20 × 2 (A3F) ; extérieur 20 et épaisseur 2 retenus'},
+                'role': '{n_fix} rondelles de φ {D_wf} sous les têtes M{M_fix}',
+                'animation': 'fixe', 'eclate': [1.0], 'fiche': 'abb_vis', 'carter': False,
+                'construction': [{'fusion': [anneau('d_wf / 2', 'D_wf / 2', 'e_cv', 'e_cv + e_wf', x, y) for x, y in lugs]}]}
+    mpos = [('x_mt', 'x_mt'), ('-x_mt', 'x_mt'), ('x_mt', '-x_mt')]
+    vis_mot = {'nom': 'vis_moteur', 'groupe': 'bloc', 'matiere': 'acier_brunit',
+               'matiere_source': {'source': A, 'ou': '§ 4.3.12 repère C : vis M6×20, qualité 8.8 (Gleitmo 605) ; noircie : déduit'},
+               'role': '{n_vm} vis M{M_vm}×{L_vm} (Gleitmo 605) qui tiennent la bride du moteur sur le carter',
+               'animation': 'fixe', 'eclate': [3.5], 'fiche': 'abb_vis', 'carter': False,
+               'construction': [{'vis_iso4762': {'d': 'M_vm', 'L': 'L_vm', 'z_appui': 'z_p + e_b + e_wm', 'sens': -1,
+                                                 'centres': [[f'xM + {x}', y] for x, y in mpos]}}]}
+    rond_mot = {'nom': 'rondelles_moteur', 'groupe': 'bloc', 'matiere': 'acier',
+                'matiere_source': {'source': A, 'ou': '§ 4.3.12 repère D : rondelle 6,4 × 12 × 1,6 (A2F)'},
+                'role': '{n_vm} rondelles 6,4 × 12 × 1,6 sous les vis du moteur',
+                'animation': 'fixe', 'eclate': [2.5], 'fiche': 'abb_vis', 'carter': False,
+                'construction': [{'fusion': [anneau('d_wm / 2', 'D_wm / 2', 'z_p + e_b', 'z_p + e_b + e_wm', f'xM + {x}', y) for x, y in mpos]}]}
+    joint = {'nom': 'joint_torique', 'groupe': 'bloc', 'matiere': 'caoutchouc',
+             'matiere_source': {'source': A, 'ou': '§ 4.3.12 repère E : joint torique 67,5 × 3,0 en nitrile (3HAB3772-22)'},
+             'role': 'joint torique {D_oj} × {d_oj} entre la bride du moteur et le carter : étanchéité du bain d\'huile',
+             'animation': 'fixe', 'eclate': [1.5], 'fiche': 'abb_joint', 'carter': False,
+             'construction': [{'transformer': {'forme': {'tore': {'R': 'D_oj / 2 + d_oj / 2', 'r': 'd_oj / 2', 'z': 'z_p - d_oj / 2'}},
+                                               'translation': ['xM', 0, 0]}}]}
+
+    def bouchon(ang, rayon, z, radial):
+        tete = {'fusion': [cyl('M_pl / 2', '-l_pl', 0), {'hexagone': {'s': 's_pl', 'z': [0, 'h_pl']}}]}
+        if radial:
+            return {'transformer': {'forme': tete, 'rotation': [{'axe': 'y', 'angle': 90}, {'axe': 'z', 'angle': ang}],
+                                    'translation': [f'({rayon}) * cos(radians({ang}))', f'({rayon}) * sin(radians({ang}))', z]}}
+        return tr(tete, f'{rayon} * cos(radians({ang}))', f'{rayon} * sin(radians({ang}))', z)
+    bouchons = {'nom': 'bouchons', 'groupe': 'bloc', 'matiere': 'acier',
+                'matiere_source': {'source': A0, 'ou': 'p. 204 : bouchon magnétique 2522122-1 (9 pour 3 blocs) ; acier : déduit'},
+                'role': 'trois bouchons magnétiques M{M_pl} : remplissage, niveau et vidange du bain d\'huile (couple de 10 à 12 N·m)',
+                'animation': 'fixe', 'eclate': [2.5], 'fiche': 'abb_bouchons', 'carter': False,
+                'construction': [{'fusion': [bouchon('a_pl_remp', 'r_pl_remp', 'z_p', False),
+                                             bouchon('a_pl_niv', 'R_o', 'z_pl_niv', True),
+                                             bouchon('a_pl_vid', 'R_o + e_f', 'z_pl_vid', True)]}]}
+
+    # ------------------------------------------------------------------------------------------------------------------
+    # Moteur
+    # ------------------------------------------------------------------------------------------------------------------
+    z_b1 = 'z_p + e_b'                                      # dessus de la bride
+    z_cr0 = f'{z_b1} + L_cm'                                # bas du bloc arrière
+    z_cr1 = f'{z_cr0} + L_cr'
+    corps_ext = rect('xM', 's_mx / 2', 's_my / 2', 'r_cm')
+    corps_int = rect('xM', 's_mx / 2 - t_m', 's_my / 2 - t_m', 'r_ci')
+    bride = {'nom': 'moteur_bride', 'groupe': 'bloc', 'matiere': 'alu_brut',
+             'matiere_source': {'deduite': 'bride du moteur en aluminium brut (p. 254 : carters de moteur en aluminium) : la figure 616 la montre dans la couleur de mise en valeur de l\'ABB (orange), pas dans celle du métal'},
+             'role': 'bride carrée de {c_b} mm du moteur (pans coupés, 4 trous φ {d_b}) et son centrage φ {D_c} qui entre dans le carter',
+             'animation': 'fixe', 'eclate': [4.0], 'fiche': 'abb_moteur_carcasse', 'carter': False,
+             'construction': [
+                 prisme([pans('xM', 'c_b / 2')], 'z_p', z_b1),
+                 {'unir': [cyl('D_c / 2', 'z_sp', 'z_p + 1', 'xM')]},
+                 {'percer': [cyl('r_ab', 'z_sp - 1', f'{z_b1} + 1', 'xM')] +
+                            [{'trou': {'d': 'd_b', 'z': ['z_p - 1', f'{z_b1} + 1'], 'centre': [f'xM + {sx}', sy]}}
+                             for sx, sy in (('x_mt', 'x_mt'), ('-x_mt', 'x_mt'), ('x_mt', '-x_mt'), ('-x_mt', '-x_mt'))]},
+             ]}
+    corps = {'nom': 'moteur_corps', 'groupe': 'bloc', 'matiere': 'peinture_noire',
+             'matiere_source': {'deduite': 'corps du moteur en aluminium (p. 254) sous peinture noire : l\'orange des figures de l\'ABB est leur couleur de mise en valeur, pas la peinture réelle (couleur non publiée)'},
+             'role': 'carter du moteur en aluminium : section {s_mx} × {s_my} mm, paroi de {t_m} mm, longueur {L_cm} mm au-dessus de la bride',
+             'animation': 'fixe', 'eclate': [5.5], 'fiche': 'abb_moteur_carcasse', 'carter': False,
+             'construction': [prisme([corps_ext], z_b1, z_cr0),
+                              {'percer': [prisme([corps_int], f'{z_b1} - 1', f'{z_cr0} + 1')]}]}
+    ext_cr = rect('xM + dx_cr / 2', 's_mx / 2 + dx_cr / 2', 's_my / 2', 'r_cm')
+    int_cr = rect('xM + dx_cr / 2', 's_mx / 2 + dx_cr / 2 - t_m', 's_my / 2 - t_m', 'r_ci')
+    arriere = {'nom': 'moteur_arriere', 'groupe': 'bloc', 'matiere': 'peinture_noire',
+               'matiere_source': {'deduite': 'corps du moteur en aluminium (p. 254) sous peinture noire : l\'orange des figures de l\'ABB est leur couleur de mise en valeur, pas la peinture réelle (couleur non publiée)'},
+               'role': 'bloc arrière du moteur : frein de maintien et codeur, plus large que le corps de {dx_cr} mm du côté des connecteurs (forme déduite)',
+               'animation': 'fixe', 'eclate': [8.0], 'fiche': 'abb_moteur_arriere', 'carter': False,
+               'construction': [prisme([ext_cr], z_cr0, f'{z_cr1} - t_m'),
+                                {'percer': [prisme([int_cr], f'{z_cr0} + t_m', f'{z_cr1} + 1'),           # ouvert vers le haut, fond de 4,5 mm
+                                            cyl('r_ab', f'{z_cr0} - 1', f'{z_cr0} + t_m + 1', 'xM')]}]}   # passage de l'arbre
+    capot = {'nom': 'moteur_capot', 'groupe': 'bloc', 'matiere': 'peinture_noire',
+             'matiere_source': {'deduite': 'corps du moteur en aluminium (p. 254) sous peinture noire : l\'orange des figures de l\'ABB est leur couleur de mise en valeur, pas la peinture réelle (couleur non publiée)'},
+             'role': 'capot arrière du moteur : ferme le bloc du frein et du codeur (forme déduite)',
+             'animation': 'fixe', 'eclate': [12.0], 'fiche': 'abb_moteur_arriere', 'carter': False,
+             'construction': [prisme([ext_cr], f'{z_cr1} - t_m', z_cr1)]}
+    connecteurs = {'nom': 'moteur_connecteurs', 'groupe': 'bloc', 'matiere': 'alu_noir',
+                   'matiere_source': {'deduite': 'embases de connecteurs en aluminium anodisé noir (forme et matière non publiées)'},
+                   'role': 'embases des connecteurs de puissance (R3.MP) et de recopie (R3.FB), sur la face +x du bloc arrière (emplacement déduit)',
+                   'animation': 'fixe', 'eclate': [10.0], 'fiche': 'abb_moteur_arriere', 'carter': False,
+                   'construction': [{'fusion': embase('a_mp', 'b_mp', 'a_mpc', 'b_mpc', 'h_mpc', 'y_mp')
+                                     + embase('a_fb', 'b_fb', 'a_fbc', 'b_fbc', 'h_fbc', 'y_fb')}]}
+    stator = {'nom': 'moteur_stator', 'groupe': 'bloc', 'matiere': 'toles',
+              'matiere_source': {'deduite': 'paquet de tôles magnétiques (matière non publiée)'},
+              'role': 'paquet de tôles du stator, {L_st} mm de fer',
+              'animation': 'fixe', 'eclate': [5.0], 'fiche': 'abb_moteur_actif', 'carter': False,
+              'construction': [anneau('r_st_i', 'r_st_e', 'z_st0', 'z_st0 + L_st', 'xM')]}
+    bobinage = {'nom': 'moteur_bobinage', 'groupe': 'bloc', 'matiere': 'cuivre_emaille',
+                'matiere_source': {'deduite': 'cuivre émaillé (p. 254 : câbles et moteurs en cuivre)'},
+                'role': 'bobinage du stator avec ses têtes de bobines',
+                'animation': 'fixe', 'eclate': [6.0], 'fiche': 'abb_moteur_actif', 'carter': False,
+                'construction': [rev([['r_bo_i', 'z_st0 - d_bt'], ['r_bo_t', 'z_st0 - d_bt'], ['r_bo_t', 'z_st0'], ['r_st_i', 'z_st0'],
+                                      ['r_st_i', 'z_st0 + L_st'], ['r_bo_t', 'z_st0 + L_st'], ['r_bo_t', 'z_st0 + L_st + d_bt'],
+                                      ['r_bo_i', 'z_st0 + L_st + d_bt']], 'xM')]}
+    arbre_m = {'nom': 'arbre_moteur', 'groupe': 'bloc_moteur_arbre', 'matiere': 'acier_rectifie',
+               'matiere_source': {'source': A, 'ou': 'fig. 541 : « motor with pinion » : le pignon Z1 est taillé dans l\'arbre (pièce de rechange 3HAC023938-001) ; acier : déduit'},
+               'role': 'arbre du moteur de φ {2 * r_pm} avec le pignon Z1 de {Z1} dents (module {m1}) taillé dans l\'arbre',
+               'animation': 'in', 'eclate': [-3.0], 'fiche': 'abb_arbre_moteur', 'carter': False,
+               'construction': [dents('Z1', 'm1', 'zZ1_0', 'zZ1_0 + b1', 'pi', 'jeu1', 'xM'),
+                                {'unir': [rev([[0, 'zZ1_0 + 1'], ['r_pm', 'zZ1_0 + 1'], ['r_pm', 'z_ar'], [0, 'z_ar']], 'xM')]}]}
+    aimants = {'nom': 'moteur_aimants', 'groupe': 'bloc_moteur_arbre', 'matiere': 'aimant_n',
+               'matiere_source': {'source': A, 'ou': 'p. 254 : moteurs à aimants au néodyme'},
+               'role': 'manchon d\'aimants au néodyme du rotor',
+               'animation': 'in', 'eclate': [-1.0], 'fiche': 'abb_moteur_actif', 'carter': False,
+               'construction': [anneau('r_pm', 'r_ai', 'z_ai0', 'z_ai0 + L_ai', 'xM')]}
+    f_disque = {'nom': 'frein_disque', 'groupe': 'bloc_moteur_arbre', 'matiere': 'friction',
+                'matiere_source': {'deduite': 'disque garni de frein à manque de courant (forme et matière non publiées)'},
+                'role': 'disque garni du frein de maintien, claveté sur l\'arbre (forme déduite)',
+                'animation': 'in', 'eclate': [-2.0], 'fiche': 'abb_frein', 'carter': False,
+                'construction': [anneau('r_pm', 'r_fd', 'z_fr0', 'z_fr0 + e_fd', 'xM')]}
+    f_arma = {'nom': 'frein_armature', 'groupe': 'bloc', 'matiere': 'acier',
+              'matiere_source': {'deduite': 'armature en acier doux du frein (matière non publiée)'},
+              'role': 'armature du frein : serrée sur le disque par des ressorts quand le courant est coupé',
+              'animation': 'fixe', 'eclate': [9.0], 'fiche': 'abb_frein', 'carter': False,
+              'construction': [anneau('r_pm + 1', 'r_fa', 'z_fr0 + e_fd', 'z_fr0 + e_fd + e_fa', 'xM')]}
+    f_aim = {'nom': 'frein_electroaimant', 'groupe': 'bloc', 'matiere': 'acier',
+             'matiere_source': {'deduite': 'électroaimant du frein (matière non publiée)'},
+             'role': 'électroaimant du frein, bobine noyée (forme déduite)',
+             'animation': 'fixe', 'eclate': [11.0], 'fiche': 'abb_frein', 'carter': False,
+             'construction': [anneau('r_fe_i', 'r_fa', 'z_fr0 + e_fd + e_fa', 'z_fr0 + e_fd + e_fa + L_fe', 'xM')]}
+
+    # ------------------------------------------------------------------------------------------------------------------
+    # Train d'engrenages
+    # ------------------------------------------------------------------------------------------------------------------
+    def roue(N, m, z0, b, jeu, x, r_jante, r_voile, r_moy, h_moy, r_al, z_voile):
+        return [dents(N, m, z0, f'{z0} + {b}', f'pi / {N}', jeu, x, r_jante),
+                {'unir': [rev([[r_al, f'{z_voile} - ({h_moy} - {b}) / 2'], [r_moy, f'{z_voile} - ({h_moy} - {b}) / 2'],
+                               [r_moy, f'{z_voile} + {b} + ({h_moy} - {b}) / 2'], [r_al, f'{z_voile} + {b} + ({h_moy} - {b}) / 2']], x),
+                          rev([[f'{r_moy} - 1', f'{z_voile} + ({b} - e_vo) / 2'], [r_voile, f'{z_voile} + ({b} - e_vo) / 2'],
+                               [r_voile, f'{z_voile} + ({b} + e_vo) / 2'], [f'{r_moy} - 1', f'{z_voile} + ({b} + e_vo) / 2']], x)]}]
+    z2 = {'nom': 'roue_z2', 'groupe': 'bloc_inter', 'matiere': 'acier',
+          'matiere_source': {'deduite': 'roue en acier de cémentation (matière non publiée)'},
+          'role': 'roue Z2 de {Z2} dents (module {m1}), clavetée sur l\'arbre intermédiaire : première réduction, rapport {Z2}/{Z1}',
+          'animation': 'inter', 'eclate': [0.5], 'fiche': 'abb_roue', 'carter': False,
+          'construction': roue('Z2', 'm1', 'zZ2_0', 'b2', 'jeu1', 'xI', 'r_ri2', 'r_vo2', 'r_mo2', 'h_mo2', 'r_ai2', 'zZ2_0')}
+    z4 = {'nom': 'roue_z4', 'groupe': 'bloc_sortie', 'matiere': 'acier',
+          'matiere_source': {'deduite': 'roue en acier de cémentation (matière non publiée)'},
+          'role': 'roue de sortie Z4 de {Z4} dents (module {m2}), sur l\'arbre de sortie : seconde réduction, rapport {Z4}/{Z3}',
+          'animation': 'out', 'eclate': [2.0], 'fiche': 'abb_roue', 'carter': False,
+          'construction': roue('Z4', 'm2', 'zZ4_0', 'b4', 'jeu2', 0, 'r_ri4', 'r_vo4', 'r_mo4', 'h_mo4', 'r_arb_s', 'zZ4_0')}
+    arbre_i = {'nom': 'arbre_intermediaire', 'groupe': 'bloc_inter', 'matiere': 'acier_rectifie',
+               'matiere_source': {'deduite': 'arbre en acier de cémentation, pignon Z3 taillé dans l\'arbre (matière non publiée)'},
+               'role': 'arbre intermédiaire avec le pignon Z3 de {Z3} dents (module {m2}), taillé dans l\'arbre',
+               'animation': 'inter', 'eclate': [-1.5], 'fiche': 'abb_arbre_inter', 'carter': False,
+               'construction': [dents('Z3', 'm2', 'zZ3_0', 'zZ3_0 + b3', 'pi', 'jeu2', 'xI'),
+                                {'unir': [rev([[0, 'z_pk0'], ['r_ai1', 'z_pk0'], ['r_ai1', 'z_bos'], ['r_ai2', 'z_bos'],
+                                               ['r_ai2', 'zZ2_0 + b2 + (h_mo2 - b2) / 2'],
+                                               ['r_ai3', 'zZ2_0 + b2 + (h_mo2 - b2) / 2'],
+                                               ['r_ai3', 'zZ3_0 - 1'], ['r_ai4', 'zZ3_0 - 1'], ['r_ai4', 'zZ3_0 + b3 + 2'],
+                                               ['r_ai1', 'zZ3_0 + b3 + 2'], ['r_ai1', 'z_ai_top'], [0, 'z_ai_top']], 'xI')]}]}
+    arbre_s = {'nom': 'arbre_sortie', 'groupe': 'bloc_sortie', 'matiere': 'acier_rectifie',
+               'matiere_source': {'deduite': 'arbre en acier trempé (matière non publiée) ; bride de sortie : fig. 616'},
+               'role': 'arbre de sortie : portées de roulements φ {2 * r_arb_i}, portée de Z4 φ {2 * r_arb_s}, bride de φ {2 * r_fl} à {n_fl} trous M{M_fl} pour le moyeu du bras',
+               'animation': 'out', 'eclate': [3.5], 'fiche': 'abb_arbre_sortie', 'carter': False,
+               'construction': [rev([[0, 'z_pk0'], ['r_arb_i', 'z_pk0'], ['r_arb_i', 'z_sh_c0'], ['r_arb_s', 'z_sh_c0'], ['r_arb_s', 'z_sh_cl'],
+                                     ['r_arb_i', 'z_sh_cl'], ['r_arb_i', 'z_fl0 - 2'], ['r_co', 'z_fl0 - 2'], ['r_fl', 'z_fl0 + 2'],
+                                     ['r_fl', 'z_fl1'], [0, 'z_fl1']]),
+                                {'percer': [cyl('r_al', 'z_al', 'z_fl1 + 1'),
+                                            {'motif': {'forme': {'taraudage': {'M': 'M_fl', 'z': ['z_fl1 - p_fl', 'z_fl1 + 1'],
+                                                                                 'fond': 'conique_bas'}},
+                                                       'nombre': 'n_fl', 'rayon': 'P_fl / 2', 'tourner': False}}]}]}
+    # roulements
+    def trio(base, d, D, Dw, tr_, nb, w, z_bas, dz, grp, x, rot):
+        return [
+            {'nom': base + '_bague_ext', 'groupe': 'bloc', 'matiere': 'acier_rectifie',
+             'matiere_source': {'deduite': 'roulement à billes à gorge profonde, acier à roulement (série ISO 15)'},
+             'role': f'bague extérieure du roulement {d} × {D} × {w} (2 exemplaires)', 'animation': 'fixe', 'eclate': [-0.5],
+             'fiche': 'abb_roulement', 'carter': False,
+             'construction': [roulement(base, d, D, w, Dw, tr_, nb, z_bas, x, 'ext')],
+             'exemplaires': [{'groupe': 'bloc', 'translation': [0, 0, dz]}]},
+            {'nom': base + '_bague_int', 'groupe': grp, 'matiere': 'acier_rectifie',
+             'matiere_source': {'deduite': 'roulement à billes à gorge profonde, acier à roulement (série ISO 15)'},
+             'role': f'bague intérieure du roulement {d} × {D} × {w} (2 exemplaires)', 'animation': rot, 'eclate': [-0.5],
+             'fiche': 'abb_roulement', 'carter': False,
+             'construction': [roulement(base, d, D, w, Dw, tr_, nb, z_bas, x, 'int')],
+             'exemplaires': [{'groupe': grp, 'translation': [0, 0, dz]}]},
+            {'nom': base + '_billes', 'groupe': grp, 'matiere': 'acier_rectifie',
+             'matiere_source': {'deduite': 'billes en acier à roulement'},
+             'role': f'billes du roulement {d} × {D} × {w}', 'animation': 'half' if rot == 'out' else ('interhalf' if rot == 'inter' else 'fixe'), 'eclate': [-0.5],
+             'fiche': 'abb_roulement', 'carter': False,
+             'construction': [roulement(base, d, D, w, Dw, tr_, nb, z_bas, x, 'billes')],
+             'exemplaires': [{'groupe': grp, 'translation': [0, 0, dz]}]},
+        ]
+    rs = trio('roulement_sortie', 'd_ro', 'D_ro', 'Dw_r', 'tr_r', 'nb_ro', 'w_r', 'z_pk0', 'z_ro2 - z_pk0', 'bloc_sortie', 0, 'out')
+    ri = trio('roulement_inter', 'd_ri', 'D_ri', 'Dw_i', 'tr_i', 'nb_ri', 'w_r', 'z_pk0', 'z_ri2 - z_pk0', 'bloc_inter', 'xI', 'inter')
+    entretoise = {'nom': 'entretoise_sortie', 'groupe': 'bloc', 'matiere': 'acier_sombre',
+                  'matiere_source': {'deduite': 'bague d\'entretoise en acier (la bague claire de la fig. 616 ; matière non publiée)'},
+                  'role': 'entretoise entre le roulement supérieur et le joint à lèvre, dans l\'alésage du bossage de sortie',
+                  'animation': 'fixe', 'eclate': [4.5], 'fiche': 'abb_roulement', 'carter': False,
+                  'construction': [anneau('r_en_i', 'R_bor', 'z_en0', 'z_en1')]}
+    joint_l = {'nom': 'joint_a_levre', 'groupe': 'bloc', 'matiere': 'caoutchouc',
+               'matiere_source': {'source': A, 'ou': 'fig. 616 : joint à lèvre de la sortie (anneau magenta) ; caoutchouc nitrile : déduit'},
+               'role': 'joint à lèvre de la bride de sortie : retient l\'huile du carter',
+               'animation': 'fixe', 'eclate': [6.0], 'fiche': 'abb_joint', 'carter': False,
+               'construction': [anneau('r_arb_i', 'R_bor', 'z_jl0', 'z_jl1')]}
+
+    pieces = [carter, couvercle, vis_cov, vis_fix, rond_fix, vis_mot, rond_mot, joint, bouchons, bride, corps, arriere, capot, connecteurs,
+              stator, bobinage, arbre_m, aimants, f_disque, f_arma, f_aim, z2, z4, arbre_i, arbre_s] + rs + ri + [entretoise, joint_l]
+
+    # Pièces de détail (groupes « detail » : lues par le site à la première ouverture de l'écorché, jamais au départ) : tout ce que le carter, le couvercle et le moteur cachent
+    DETAIL = {'moteur_stator', 'moteur_bobinage', 'moteur_aimants', 'frein_disque', 'frein_armature', 'frein_electroaimant', 'arbre_moteur', 'roue_z2', 'roue_z4',
+              'arbre_intermediaire', 'roulement_sortie_bague_ext', 'roulement_sortie_bague_int', 'roulement_sortie_billes', 'roulement_inter_bague_ext',
+              'roulement_inter_bague_int', 'roulement_inter_billes'}
+    for p in pieces:
+        if p['nom'] in DETAIL:
+            p['detail'] = True
+
+    # ------------------------------------------------------------------------------------------------------------------
+    F = {
+        'format': 'fiche-composant/1',
+        'identite': {'cle': 'bloc_abb', 'nom': 'bloc_moteur_reducteur_abb_irb360_axes13',
+                     'titre': 'Bloc moteur + réducteur des axes 1 à 3 de l\'IRB 360 (ABB)', 'fabricant': 'ABB',
+                     'reference': 'Motor and Gear unit ax 1-3, 3HAC028017-001 (IRB 360, 3HAC030005-001 rév. AD)',
+                     'type': 'moteur synchrone à frein + réducteur à engrenages droits à deux étages en bain d\'huile, axes parallèles',
+                     'demande': 'Remplacer, dans le Delta de l\'atelier, le réducteur RV et le servomoteur génériques par le vrai bloc ABB '
+                                '(plan « Delta étape 7 bis »), d\'après [ABB-MAN] § 4.3.10, § 4.3.12, fig. xx0700000541 et xx0700000616.'},
+        'sources': SOURCES,
+        'cotes': C,
+        'coherence': [
+            {'titre': 'Entraxe du premier étage : calculé contre le décalage mesuré sur la fig. 616', 'a': 'a1', 'b': 'a1_mes', 'tol': 3},
+            {'titre': 'La pointe des dents de Z2 ne touche pas l\'arbre de sortie', 'a': 'r_arb_i + 1', 'b': 'xI - m1 * (Z2 + 2) / 2',
+             'tol': 0, 'comparaison': 'inferieur'},
+            {'titre': 'La pointe des dents de Z4 reste dans la cavité du carter', 'a': 'm2 * (Z4 + 2) / 2', 'b': 'R_o - t_w', 'tol': 0,
+             'comparaison': 'inferieur'},
+            {'titre': 'Le centrage du moteur passe au-dessus de la denture de Z2', 'a': 'zZ2_0 + b2', 'b': 'z_sp', 'tol': 0,
+             'comparaison': 'inferieur'},
+            {'titre': 'La bride du moteur tient sur la plage du carter', 'a': 'xM + c_b / 2', 'b': 'x_c + r_c', 'tol': 0, 'comparaison': 'inferieur'},
+            {'titre': 'Le rapport total vaut environ 28,6', 'a': 'i_tot', 'b': 28.6, 'tol': 0.5},
+        ],
+        'groupes': [
+            {'nom': 'bloc', 'parent': None, 'role': 'bloc moteur + réducteur ABB, fixe : carter, couvercle, moteur, fixations'},
+            {'nom': 'bloc_moteur_arbre', 'parent': 'bloc', 'role': 'arbre du moteur, pignon Z1, rotor, disque de frein : tourne à la vitesse du moteur'},
+            {'nom': 'bloc_inter', 'parent': 'bloc', 'role': 'arbre intermédiaire, roue Z2, pignon Z3 : tourne à 16/90 de la vitesse du moteur, en sens inverse'},
+            {'nom': 'bloc_sortie', 'parent': 'bloc', 'role': 'arbre de sortie, roue Z4, bride : tourne à la vitesse de l\'axe du robot'},
+        ],
+        'pieces': pieces,
+        'rapports': {'bloc': {'entree': 'bloc_moteur_arbre', 'sortie': 'bloc_sortie', 'fixe': 'bloc', 'rapport': 'i_tot', 'sens': 'meme'}},
+        'integration': {'titre': 'bloc moteur et réducteur', 'titre_de': 'le bloc moteur et réducteur', 'u': 20, 'ao': 16, 'lmin': 12,
+                        # pas de groupe mobile : comme le RV, chaque pièce tourne sur son axe (meca.js, MECA.bloc.piv : moteur xM, intermédiaire xI, sortie 0)
+                        'appui': 0},
+        'fiches': FICHES,
+        'sous_ensembles': [
+            {'id': 'abb_moteur', 't': 'Moteur à frein', 'cat': 'act',
+             'pieces': ['moteur_bride', 'moteur_corps', 'moteur_arriere', 'moteur_capot', 'moteur_connecteurs', 'moteur_stator', 'moteur_bobinage',
+                        'moteur_aimants', 'arbre_moteur', 'frein_disque', 'frein_armature', 'frein_electroaimant', 'vis_moteur',
+                        'rondelles_moteur'],
+             'r': 'Moteur synchrone à aimants au néodyme dans un carter en aluminium, frein de maintien à l\'arrière, pignon Z1 de {Z1} dents.'},
+            {'id': 'abb_train', 't': 'Train d\'engrenages', 'cat': 'struct',
+             'pieces': ['roue_z2', 'arbre_intermediaire', 'roue_z4'] + [p['nom'] for p in ri],
+             'r': 'Deux étages d\'engrenages droits : {Z1} → {Z2} dents, puis {Z3} → {Z4} dents ; rapport total {i_tot}.'},
+            {'id': 'abb_sortie', 't': 'Sortie du bras', 'cat': 'struct',
+             'pieces': ['arbre_sortie', 'entretoise_sortie', 'joint_a_levre'] + [p['nom'] for p in rs],
+             'r': 'Arbre sur deux roulements, joint à lèvre, bride de φ {2 * r_fl} qui reçoit le moyeu du bras.'},
+            {'id': 'abb_carter', 't': 'Carter et fixations', 'cat': 'struct',
+             'pieces': ['carter', 'couvercle', 'vis_couvercle', 'vis_fixation', 'rondelles_fixation', 'joint_torique', 'bouchons'],
+             'r': 'Fonte, bain d\'huile, bouchons magnétiques ; quatre vis M{M_fix} le tiennent sur la base.'},
+        ],
+        'apercu': {'facteur_eclate': 1.2, 'centre': ['xM / 2', 0, 120], 'dist': 1.55,
+                   'coupes': [{'boite': [-400, -400, 400, -0.013, -400, 400],
+                               'vues': [{'nom': 'coupe_axes', 'cible': ['xM / 2', 0, 'z_p'], 'azimut': -90, 'elevation': 3, 'distance': 0.9,
+                                         'focale': 70},
+                                        {'nom': 'coupe_train', 'cible': ['xM / 2', 0, 40], 'azimut': -90, 'elevation': 3, 'distance': 0.5,
+                                         'focale': 85}]}],
+                   'gros_plans': [{'z': 'zZ2_0 + b2 / 2', 'vues': [{'nom': 'etage_1', 'cible': ['xM / 2', 0, 'zZ2_0'], 'azimut': -90,
+                                                                      'elevation': 89, 'distance': 0.45, 'focale': 85}]},
+                                  {'z': 'zZ4_0 + b4 / 2', 'vues': [{'nom': 'etage_2', 'cible': ['xI / 2', 0, 'zZ4_0'], 'azimut': -90,
+                                                                      'elevation': 89, 'distance': 0.4, 'focale': 85}]}]},
+        'controle': {
+            'tolerance': 0.1,
+            'boite': {'z_min': '-L_fix + e_cv + e_wf', 'z_max': z_cr1},
+            'mesures': [
+                {'piece': 'couvercle', 'z_min': 0, 'z_max': 'z_bos', 'x_min': '-(R_o + e_f)'},
+                {'piece': 'carter', 'z_min': 'e_cv', 'z_max': 'z_bo'},
+                {'piece': 'moteur_bride', 'z_min': 'z_sp', 'z_max': 'z_p + e_b'},
+                {'piece': 'arbre_sortie', 'z_min': 'z_pk0', 'z_max': 'z_fl1', 'rayon_max': 'r_fl'},
+                {'piece': 'vis_couvercle', 'composantes': len(VC)},
+                {'piece': 'vis_fixation', 'composantes': 'n_fix'},
+                {'piece': 'vis_moteur', 'composantes': 'n_vm'},
+                {'piece': 'bouchons', 'composantes': 6},
+            ],
+            'masse': {'attendu': 'masse', 'tol': 0.35,
+                      'note': 'ABB donne 16 kg pour le bloc avec moteur : le modèle, sans la cire de câblage, les ressorts du frein, l\'huile, le '
+                              'codeur et l\'imprégnation, reste sous cette masse ; l\'écart est donné dans le rapport, pas comblé par des pièces inventées',
+                      'masses_volumiques': {'fonte': 'rho_fonte', 'peinture_noire': 'rho_alu', 'alu_brut': 'rho_alu', 'alu_noir': 'rho_pl', 'acier': 'rho_acier',
+                                            'acier_brunit': 'rho_acier', 'acier_rectifie': 'rho_acier', 'acier_sombre': 'rho_acier',
+                                            'toles': 'rho_acier', 'cuivre_emaille': 'rho_cu', 'aimant_n': 'rho_aim',
+                                            'caoutchouc': 'rho_cao', 'friction': 'rho_frot'}},
+            'contacts_serres': [['carter', 'vis_couvercle'], ['couvercle', 'vis_couvercle'], ['couvercle', 'vis_fixation'],
+                                ['carter', 'vis_moteur'], ['moteur_bride', 'vis_moteur'], ['carter', 'bouchons'],
+                                ['arbre_intermediaire', 'roue_z2'], ['arbre_sortie', 'roue_z4'], ['carter', 'joint_torique'],
+                                ['moteur_bride', 'joint_torique'], ['arbre_moteur', 'moteur_aimants'], ['arbre_moteur', 'frein_disque'],
+                                ['moteur_stator', 'moteur_bobinage'], ['moteur_corps', 'moteur_stator'], ['moteur_corps', 'moteur_bobinage'],
+                                ['moteur_arriere', 'moteur_corps'], ['moteur_arriere', 'frein_electroaimant'],
+                                ['moteur_arriere', 'frein_armature'], ['moteur_arriere', 'moteur_connecteurs'],
+                                ['arbre_sortie', 'roulement_sortie_bague_int'], ['arbre_intermediaire', 'roulement_inter_bague_int'],
+                                ['arbre_sortie', 'roulement_sortie_bague_int_2'], ['arbre_intermediaire', 'roulement_inter_bague_int_2']],
+        },
+        'budget': {'corde': 0.08, 'triangles': 400000, 'piece': 120000, 'site': {'corde': 0.005, 'triangles': 1500000, 'piece': 450000}},
+    }
+    return F
+
+
+FICHES = {
+    'org_bloc_abb': {'t': 'Bloc moteur et réducteur ABB', 'cat': 'act', 's': 'ABB IRB 360 · axes 1 à 3',
+                     'r': 'Chaque bras du Delta est entraîné par un bloc compact : un moteur synchrone à frein, un réducteur à deux étages '
+                          'd\'engrenages droits dans un bain d\'huile, une bride de sortie qui reçoit le moyeu du bras.',
+                     'c': 'Le manuel ABB (3HAC030005-001 rév. AD, § 4.3.10 et § 4.3.12) donne le bloc complet (16 kg), le pignon de 16 dents, '
+                          'la roue de 90 dents, le joint torique 67,5 × 3,0, quatre vis M10×30 et trois vis M6×20. Le second étage, les épaisseurs, '
+                          'le frein, les roulements et le rapport total (environ 28,6) sont déduits des figures.',
+                     'e': 'Un moteur ou un bloc se change en entier (pièces de rechange 3HAC023938-001 et 3HAC028017-001).'},
+    'abb_carter': {'t': 'Carter du réducteur', 'cat': 'struct', 's': 'Fonte, paroi de 8 mm (déduit)',
+                   'r': 'Il contient les deux étages d\'engrenages dans un bain d\'huile et porte le moteur sur sa plage supérieure.',
+                   'c': 'ABB indique des carters de réducteur en fonte (p. 254). Les contours viennent de la fig. xx0700000616 : un cercle de rayon '
+                        'voisin de 80 mm autour de l\'axe de sortie, qui se prolonge jusqu\'à la bride du moteur.'},
+    'abb_couvercle': {'t': 'Couvercle et pied', 'cat': 'struct', 's': 'Fonte, 8 mm (déduit)',
+                      'r': 'La plaque d\'appui du bloc contre la base : quatre oreilles recueillent les vis M10 ; deux bossages logent les roulements.'},
+    'abb_vis': {'t': 'Vis et rondelles', 'cat': 'struct', 's': 'CHC M6 et M10 (ISO 4762)',
+                'r': 'Quatre vis M10×30 fixent le bloc à la base ; trois vis M6×20 tiennent le moteur ; neuf vis M6 ferment le couvercle.'},
+    'abb_joint': {'t': 'Joints d\'étanchéité', 'cat': 'struct', 's': 'Nitrile',
+                  'r': 'Un joint torique 67,5 × 3,0 entre la bride du moteur et le carter ; un joint à lèvre sur l\'arbre de sortie.'},
+    'abb_bouchons': {'t': 'Bouchons magnétiques', 'cat': 'struct', 's': 'M12 (déduit)',
+                     'r': 'Remplissage, niveau et vidange du bain d\'huile ; l\'aimant retient les particules d\'usure.',
+                     'e': 'À serrer entre 10 et 12 N·m.'},
+    'abb_moteur_carcasse': {'t': 'Carter du moteur', 'cat': 'struct', 's': 'Aluminium, peinture noire (bride brute)',
+                            'r': 'Bride carrée de 98,4 mm à quatre trous, centrage de φ 62 qui entre dans le carter, corps de 65 × 88 mm.'},
+    'abb_moteur_arriere': {'t': 'Bloc arrière du moteur', 'cat': 'struct', 's': 'Aluminium (forme déduite)',
+                           'r': 'Le frein, le codeur et les embases des connecteurs sont derrière le corps ; il déborde de 22 mm du côté des câbles.'},
+    'abb_moteur_actif': {'t': 'Partie active du moteur', 'cat': 'act', 's': 'Stator bobiné, aimants au néodyme',
+                         'r': 'Un paquet de tôles bobiné entoure un rotor à aimants : le couple est celui d\'un moteur synchrone à aimants permanents.'},
+    'abb_frein': {'t': 'Frein de maintien', 'cat': 'act', 's': 'À manque de courant (forme déduite)',
+                  'r': 'Sans courant, des ressorts serrent le disque garni : le bras tient sa position à l\'arrêt.'},
+    'abb_arbre_moteur': {'t': 'Arbre et pignon du moteur', 'cat': 'struct', 's': 'Acier, Z1 = 16 dents (ABB)',
+                         'r': 'Le pignon est taillé dans l\'arbre du moteur : la pièce de rechange « Motor with pinion » les réunit.'},
+    'abb_roue': {'t': 'Roue d\'engrenage', 'cat': 'struct', 's': 'Acier, denture à développante',
+                 'r': 'Roue à jante et à voile : Z2 de 90 dents (relevé) au premier étage, Z4 de 66 dents (déduit) au second.'},
+    'abb_arbre_inter': {'t': 'Arbre intermédiaire', 'cat': 'struct', 's': 'Acier, pignon Z3 taillé dans l\'arbre',
+                        'r': 'Il porte la roue Z2 et le petit pignon Z3 du second étage, sur deux roulements.'},
+    'abb_arbre_sortie': {'t': 'Arbre de sortie', 'cat': 'struct', 's': 'Acier, bride de φ 70',
+                         'r': 'Arbre creux à bride : six trous taraudés reçoivent les vis M6 du moyeu du bras.'},
+    'abb_roulement': {'t': 'Roulements de l\'arbre', 'cat': 'struct', 's': 'À billes, séries 6908 et 6004 (déduit)',
+                      'r': 'Chaque arbre tourne sur deux roulements à billes, un dans le couvercle et un dans la paroi haute du carter.'},
+}
+
+if __name__ == '__main__':
+    F = fiche()
+    with open(SORTIE, 'w', encoding='utf-8', newline='\n') as h:
+        json.dump(F, h, ensure_ascii=False, indent=1)
+        h.write('\n')
+    print(SORTIE, len(F['cotes']), 'cotes,', len(F['pieces']), 'pièces')

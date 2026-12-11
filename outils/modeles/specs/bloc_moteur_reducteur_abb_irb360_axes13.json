@@ -1,0 +1,4928 @@
+{
+ "format": "fiche-composant/1",
+ "identite": {
+  "cle": "bloc_abb",
+  "nom": "bloc_moteur_reducteur_abb_irb360_axes13",
+  "titre": "Bloc moteur + réducteur des axes 1 à 3 de l'IRB 360 (ABB)",
+  "fabricant": "ABB",
+  "reference": "Motor and Gear unit ax 1-3, 3HAC028017-001 (IRB 360, 3HAC030005-001 rév. AD)",
+  "type": "moteur synchrone à frein + réducteur à engrenages droits à deux étages en bain d'huile, axes parallèles",
+  "demande": "Remplacer, dans le Delta de l'atelier, le réducteur RV et le servomoteur génériques par le vrai bloc ABB (plan « Delta étape 7 bis »), d'après [ABB-MAN] § 4.3.10, § 4.3.12, fig. xx0700000541 et xx0700000616."
+ },
+ "sources": [
+  {
+   "id": "ABB",
+   "titre": "ABB IRB 360 Product manual, rév. AD : § 4.3.10 (p. 194-197, fig. xx0700000540 et xx0700000539), § 4.3.12 (p. 201-206, fig. xx0700000541 éclaté, xx0700000616 vue transparente), § 3.5.2 (p. 131-137), p. 59 (encombrement), p. 254 (matières)",
+   "editeur": "ABB Robotics",
+   "nature": "fabricant",
+   "document": "3HAC030005-001 rév. AD",
+   "consulte": "2026-12-10"
+  },
+  {
+   "id": "ABB0",
+   "titre": "ABB IRB 360 Product manual, révision antérieure : liste des pièces de rechange, p. 204, fig. xx0700000667 (Motor and Gear unit ax 1-3, Motor with pinion ax1-3, O-ring, Magnetic plug)",
+   "editeur": "ABB Robotics",
+   "nature": "fabricant",
+   "document": "3HAC028017-001 et 3HAC023938-001 (n° de pièces cités)",
+   "consulte": "2026-12-10"
+  }
+ ],
+ "cotes": {
+  "Z1": {
+   "valeur": 16,
+   "unite": "-",
+   "source": "ABB",
+   "ou": "RELEVÉE : pignon moteur Z1 de 16 dents (§ 4.3.12 p. 201-205, fig. xx0700000541 repère I, texte « pinion Z1 »)"
+  },
+  "Z2": {
+   "valeur": 90,
+   "unite": "-",
+   "source": "ABB",
+   "ou": "RELEVÉE : roue Z2 de 90 dents (fig. xx0700000616, repère B, p. 204-205)"
+  },
+  "m1": {
+   "valeur": 1.25,
+   "unite": "mm",
+   "deduite": "déduite : module normalisé (ISO 54) le plus proche du pignon mesuré : cylindre de tête de φ 20,4 sur la fig. 541 (±0,5 mm) pour un diamètre primitif de 16 m ; m = 1,25 donne φ 20 ; la roue de 90 dents fait alors φ 112,5, comme la roue vue sur la fig. 616 ; entraxe 66,25 mm contre 67 ± 3 mesuré"
+  },
+  "alpha_p": {
+   "valeur": 20,
+   "unite": "deg",
+   "deduite": "déduite : angle de pression normalisé 20° (ISO 53)"
+  },
+  "Z3": {
+   "valeur": 13,
+   "unite": "-",
+   "deduite": "déduite : pignon du second étage : nombre de dents non publié ; 13 dents d'après le diamètre du pignon vu sur la fig. 616 (primitif de 26 mm, ±3 mm) ; sous le minimum de 17 dents sans déport : le vrai pignon est donc déporté, ici la denture est tracée sans déport"
+  },
+  "Z4": {
+   "valeur": 66,
+   "unite": "-",
+   "deduite": "déduite : roue de sortie : fig. 616, la plus grande roue du carter ; son diamètre primitif de 132 mm (66 dents × module 2) occupe l'espace entre l'axe de sortie et la paroi du carter, mesuré à 76 ± 5 mm du centre (±4 dents)"
+  },
+  "m2": {
+   "valeur": 2,
+   "unite": "mm",
+   "deduite": "déduite : module normalisé (ISO 54) du second étage, plus gros que le premier : le couple de sortie est 5,6 fois plus fort"
+  },
+  "b1": {
+   "valeur": 16,
+   "unite": "mm",
+   "deduite": "déduite : largeur de denture du pignon Z1 : environ 13 m, lue à 16 ± 3 mm sur la fig. 616 (pignon plus large que la roue)"
+  },
+  "b2": {
+   "valeur": 12,
+   "unite": "mm",
+   "deduite": "déduite : largeur de denture de la roue Z2 : environ 10 m ; ±2 mm"
+  },
+  "b3": {
+   "valeur": 20,
+   "unite": "mm",
+   "deduite": "déduite : largeur de denture du pignon Z3 : environ 10 m ; ±3 mm"
+  },
+  "b4": {
+   "valeur": 18,
+   "unite": "mm",
+   "deduite": "déduite : largeur de denture de la roue Z4 : environ 9 m ; ±3 mm"
+  },
+  "jeu1": {
+   "valeur": 0.05,
+   "unite": "mm",
+   "deduite": "déduite : jeu de denture (réduction de l'épaisseur de la dent) du premier étage : ordre de grandeur ISO 1328 pour m = 1,25"
+  },
+  "jeu2": {
+   "valeur": 0.08,
+   "unite": "mm",
+   "deduite": "déduite : jeu de denture du second étage : ordre de grandeur ISO 1328 pour m = 2"
+  },
+  "a1_mes": {
+   "valeur": 67,
+   "unite": "mm",
+   "deduite": "déduite : entraxe du premier étage mesuré sur la fig. 616 (décalage moteur - arbre intermédiaire, ±3 mm) : sert de contrôle de m1"
+  },
+  "a1": {
+   "expr": "m1 * (Z1 + Z2) / 2",
+   "unite": "mm",
+   "deduite": "déduite : entraxe d'un engrenage droit, a = m (Z1 + Z2) / 2 (ISO 21771)"
+  },
+  "a2": {
+   "expr": "m2 * (Z3 + Z4) / 2",
+   "unite": "mm",
+   "deduite": "déduite : entraxe du second étage, a = m (Z3 + Z4) / 2 (ISO 21771)"
+  },
+  "i_tot": {
+   "expr": "(Z2 / Z1) * (Z4 / Z3)",
+   "unite": "-",
+   "deduite": "déduite : rapport total, produit des deux étages ; ABB ne le publie pas (le rapport vaut environ 28,6)"
+  },
+  "xI": {
+   "expr": "a2",
+   "unite": "mm",
+   "deduite": "déduite : l'arbre intermédiaire est à l'entraxe a2 de l'axe de sortie, sur la ligne des axes"
+  },
+  "xM": {
+   "expr": "a2 + a1",
+   "unite": "mm",
+   "deduite": "déduite : les trois axes sont alignés sur la fig. 616 (décalage horizontal de 131 mm entre axe moteur et axe de sortie à 3,22 px/mm et 25° de rotation de vue = 145 mm, ±5 %)"
+  },
+  "e_cv": {
+   "valeur": 8,
+   "unite": "mm",
+   "deduite": "déduite : épaisseurs non cotées, lues sur la fig. 616 à 2,79 px/mm verticalement (3,22 px/mm × cos 30°), ±10 % : couvercle de 8 mm (plaque olive du pied de la fig. 616)"
+  },
+  "z_bos": {
+   "valeur": 15,
+   "unite": "mm",
+   "deduite": "déduite : épaisseurs non cotées, lues sur la fig. 616 à 2,79 px/mm verticalement (3,22 px/mm × cos 30°), ±10 % : dessus des bossages du couvercle qui logent les roulements inférieurs"
+  },
+  "z_pk0": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "déduite : fond des logements de roulement dans le couvercle (3 mm de matière sous le roulement)"
+  },
+  "w_r": {
+   "valeur": 12,
+   "unite": "mm",
+   "deduite": "déduite : largeur des roulements de l'arbre de sortie et de l'arbre intermédiaire (séries 6908 et 6004, ISO 15)"
+  },
+  "zZ1_0": {
+   "valeur": 17,
+   "unite": "mm",
+   "deduite": "déduite : épaisseurs non cotées, lues sur la fig. 616 à 2,79 px/mm verticalement (3,22 px/mm × cos 30°), ±10 % : base de la denture du pignon Z1, au-dessus du bossage du couvercle"
+  },
+  "zZ2_0": {
+   "valeur": 19,
+   "unite": "mm",
+   "deduite": "déduite : épaisseurs non cotées, lues sur la fig. 616 à 2,79 px/mm verticalement (3,22 px/mm × cos 30°), ±10 % : base de la denture de la roue Z2 (même étage que Z1)"
+  },
+  "zZ3_0": {
+   "valeur": 39,
+   "unite": "mm",
+   "deduite": "déduite : épaisseurs non cotées, lues sur la fig. 616 à 2,79 px/mm verticalement (3,22 px/mm × cos 30°), ±10 % : base de la denture du pignon Z3 (étage supérieur)"
+  },
+  "zZ4_0": {
+   "valeur": 40,
+   "unite": "mm",
+   "deduite": "déduite : épaisseurs non cotées, lues sur la fig. 616 à 2,79 px/mm verticalement (3,22 px/mm × cos 30°), ±10 % : base de la denture de la roue Z4 (étage supérieur)"
+  },
+  "z_ti": {
+   "valeur": 66,
+   "unite": "mm",
+   "deduite": "déduite : épaisseurs non cotées, lues sur la fig. 616 à 2,79 px/mm verticalement (3,22 px/mm × cos 30°), ±10 % : face intérieure de la paroi haute du carter"
+  },
+  "z_p": {
+   "valeur": 75,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : fig. xx0700000616 (p. 204, raster 567 × 706 px, étalonné sur la bride du moteur de 98,4 mm) ; plage d'appui de la bride du moteur sur le carter, à 75 mm du couvercle (±8 mm, lu en axonométrie)"
+  },
+  "z_sp": {
+   "valeur": 35,
+   "unite": "mm",
+   "deduite": "déduite : épaisseurs non cotées, lues sur la fig. 616 à 2,79 px/mm verticalement (3,22 px/mm × cos 30°), ±10 % : bas du centrage du moteur : sa pointe descend presque jusqu'au pignon (fig. 616, collet orange sous la bride)"
+  },
+  "z_bo": {
+   "valeur": 112,
+   "unite": "mm",
+   "deduite": "déduite : épaisseurs non cotées, lues sur la fig. 616 à 2,79 px/mm verticalement (3,22 px/mm × cos 30°), ±10 % : haut du bossage de sortie du carter (le joint à lèvre est dans son alésage)"
+  },
+  "z_fl0": {
+   "valeur": 118,
+   "unite": "mm",
+   "deduite": "déduite : épaisseurs non cotées, lues sur la fig. 616 à 2,79 px/mm verticalement (3,22 px/mm × cos 30°), ±10 % : bas de la bride de sortie de l'arbre"
+  },
+  "z_fl1": {
+   "valeur": 140,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : fig. xx0700000616 (p. 204, raster 567 × 706 px, étalonné sur la bride du moteur de 98,4 mm) ; face haute de la bride de sortie, à 140 mm du couvercle (±10 mm)"
+  },
+  "R_o": {
+   "valeur": 80,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : fig. xx0700000616 (p. 204, raster 567 × 706 px, étalonné sur la bride du moteur de 98,4 mm) ; rayon du carter autour de l'axe de sortie : 265 px à 3,22 px/mm = 82 mm (le bord droit d'un cercle de plan se projette à R·s), ±4 mm ; la fig. p. 202 donne 76"
+  },
+  "t_w": {
+   "valeur": 8,
+   "unite": "mm",
+   "deduite": "déduite : paroi du carter en fonte : 8 mm (fonte coulée, minimum de fonderie 5 mm, marge pour la tenue du bain d'huile)"
+  },
+  "x_c": {
+   "valeur": 190,
+   "unite": "mm",
+   "deduite": "déduite : extrémité côté moteur : coins arrondis centrés à x = 190, y = ± 40"
+  },
+  "y_c": {
+   "valeur": 40,
+   "unite": "mm",
+   "deduite": "déduite : demi-largeur des coins côté moteur"
+  },
+  "r_c": {
+   "valeur": 15,
+   "unite": "mm",
+   "deduite": "déduite : rayon de raccordement des coins côté moteur (fig. 616 : coins arrondis du boîtier, ±5 mm)"
+  },
+  "e_f": {
+   "valeur": 6,
+   "unite": "mm",
+   "deduite": "déduite : débord de la bride basse du carter et du couvercle autour du carter (plaque du pied, fig. 616)"
+  },
+  "z_fb": {
+   "valeur": 20,
+   "unite": "mm",
+   "deduite": "déduite : haut de la bride basse du carter"
+  },
+  "R_bo": {
+   "valeur": 38,
+   "unite": "mm",
+   "deduite": "déduite : rayon du bossage de sortie du carter : bague de φ 76 autour de l'alésage de φ 62"
+  },
+  "R_bor": {
+   "valeur": 31,
+   "unite": "mm",
+   "deduite": "déduite : alésage du bossage de sortie : logement du roulement 6908 (φ 62)"
+  },
+  "R_bi": {
+   "valeur": 27,
+   "unite": "mm",
+   "deduite": "déduite : rayon du bossage pendu sous la paroi haute, qui loge le roulement supérieur de l'arbre intermédiaire (la face haute reste plane : la bride du moteur est à 17 mm de l'axe de l'arbre)"
+  },
+  "z_hb": {
+   "valeur": 60,
+   "unite": "mm",
+   "deduite": "déduite : bas du bossage pendu de l'arbre intermédiaire, juste au-dessus du pignon Z3 (dont le haut est à 59 mm)"
+  },
+  "R_bir": {
+   "valeur": 21,
+   "unite": "mm",
+   "deduite": "déduite : alésage du bossage de l'arbre intermédiaire : roulement 6004 (φ 42)"
+  },
+  "e_bi": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "déduite : matière qui ferme le haut du bossage de l'arbre intermédiaire"
+  },
+  "R_bic": {
+   "valeur": 26,
+   "unite": "mm",
+   "deduite": "déduite : rayon du bossage du couvercle sous le roulement inférieur de l'arbre intermédiaire"
+  },
+  "M_pl": {
+   "valeur": 12,
+   "unite": "mm",
+   "deduite": "déduite : bouchon magnétique : filetage M12 déduit (la pièce 2522122-1 d'ABB n'est pas cotée dans le manuel)"
+  },
+  "s_pl": {
+   "valeur": 14,
+   "unite": "mm",
+   "deduite": "déduite : tête de bouchon : six pans de 14 mm sur plats, associée au M12"
+  },
+  "h_pl": {
+   "valeur": 6,
+   "unite": "mm",
+   "deduite": "déduite : hauteur de la tête du bouchon"
+  },
+  "l_pl": {
+   "valeur": 10,
+   "unite": "mm",
+   "deduite": "déduite : longueur du filetage du bouchon, plus longue que la paroi"
+  },
+  "a_pl_remp": {
+   "valeur": 135,
+   "unite": "deg",
+   "deduite": "déduite : bouchon de remplissage sur la paroi haute, du côté opposé au moteur"
+  },
+  "a_pl_niv": {
+   "valeur": 210,
+   "unite": "deg",
+   "deduite": "déduite : bouchon de niveau sur la paroi cylindrique, côté -y"
+  },
+  "a_pl_vid": {
+   "valeur": 165,
+   "unite": "deg",
+   "deduite": "déduite : bouchon de vidange sur la paroi cylindrique, côté +y, au plus bas"
+  },
+  "z_pl_niv": {
+   "valeur": 45,
+   "unite": "mm",
+   "deduite": "déduite : niveau d'huile : à mi-hauteur des engrenages du second étage"
+  },
+  "z_pl_vid": {
+   "valeur": 14,
+   "unite": "mm",
+   "deduite": "déduite : vidange à l'étage de la bride basse du carter"
+  },
+  "r_pl_remp": {
+   "valeur": 63.5,
+   "unite": "mm",
+   "deduite": "déduite : rayon du bouchon de remplissage depuis l'axe de sortie (sous la paroi haute, hors des roues)"
+  },
+  "M_fix": {
+   "valeur": 10,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : § 4.3.10 p. 194-197 : 4 vis CHC M10×30 (33 N·m)"
+  },
+  "L_fix": {
+   "valeur": 30,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : § 4.3.10 p. 194-197 : longueur 30 mm"
+  },
+  "n_fix": {
+   "valeur": 4,
+   "unite": "-",
+   "source": "ABB",
+   "ou": "RELEVÉE : § 4.3.10 p. 194-197 : quatre vis, une par oreille"
+  },
+  "D_wf": {
+   "valeur": 20,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : § 4.3.10 : rondelle « 16,5 × 20 × 2 » : diamètre extérieur 20"
+  },
+  "e_wf": {
+   "valeur": 2,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : § 4.3.10 : rondelle « 16,5 × 20 × 2 » : épaisseur 2"
+  },
+  "d_wf": {
+   "valeur": 10.5,
+   "unite": "mm",
+   "deduite": "déduite : diamètre intérieur de la rondelle pour une vis M10 (ISO 7089 : 10,5 × 20 × 2) ; ABB imprime 16,5 : valeur incohérente avec un M10 (probablement la cote d'une autre rondelle de la même page), non retenue"
+  },
+  "d_fix": {
+   "valeur": 11,
+   "unite": "mm",
+   "deduite": "déduite : trou de passage des vis M10 (ISO 273, série moyenne)"
+  },
+  "r_lug": {
+   "valeur": 14,
+   "unite": "mm",
+   "deduite": "déduite : rayon des oreilles de fixation"
+  },
+  "dy_lug": {
+   "valeur": 11,
+   "unite": "mm",
+   "deduite": "déduite : excentrement des oreilles : leur centre est à 11 mm en dehors du contour du couvercle, de quoi loger la rondelle de φ 20"
+  },
+  "x_lug2": {
+   "valeur": 105,
+   "unite": "mm",
+   "deduite": "déduite : position de la deuxième paire d'oreilles le long du bloc (la fig. 616 en montre trois en rangée, espacées de 65 ± 10 mm)"
+  },
+  "M_vc": {
+   "valeur": 6,
+   "unite": "mm",
+   "deduite": "déduite : vis du couvercle : CHC M6 (fig. 616 : têtes de φ 10 sur le pourtour du pied)"
+  },
+  "L_vc": {
+   "valeur": 20,
+   "unite": "mm",
+   "deduite": "déduite : vis du couvercle : longueur 20, la bride basse du carter (12) et le couvercle taraudé (8)"
+  },
+  "d_vc": {
+   "valeur": 6.6,
+   "unite": "mm",
+   "deduite": "déduite : trou de passage M6 (ISO 273, série fine)"
+  },
+  "x_vc_c": {
+   "valeur": 110,
+   "unite": "mm",
+   "deduite": "déduite : vis latérales du couvercle placées à x = 110"
+  },
+  "D_oj": {
+   "valeur": 67.5,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : § 4.3.12 p. 201-205, repère E : joint torique 67,5 × 3,0 (pièce 3HAB3772-22), diamètre intérieur"
+  },
+  "d_oj": {
+   "valeur": 3.0,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : § 4.3.12 p. 201-205, repère E : joint torique 67,5 × 3,0, section"
+  },
+  "c_b": {
+   "valeur": 98.4,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : fig. xx0700000541 (p. 202, axonométrie à 30° d'élévation, 1,033 pt/mm étalonné sur le joint torique 67,5 × 3,0 et les rondelles 6,4 × 12 × 1,6, ±1 %) ; bride carrée du moteur, 98,4 mm de côté (±1 mm)"
+  },
+  "ch_b": {
+   "valeur": 12.1,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : fig. xx0700000541 (p. 202, axonométrie à 30° d'élévation, 1,033 pt/mm étalonné sur le joint torique 67,5 × 3,0 et les rondelles 6,4 × 12 × 1,6, ±1 %) ; pans coupés de la bride, 12,1 mm (±1 mm)"
+  },
+  "e_b": {
+   "valeur": 10.5,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : fig. xx0700000541 (p. 202, axonométrie à 30° d'élévation, 1,033 pt/mm étalonné sur le joint torique 67,5 × 3,0 et les rondelles 6,4 × 12 × 1,6, ±1 %) ; épaisseur de la bride, 10,5 mm (±1 mm)"
+  },
+  "p_b": {
+   "valeur": 76,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : fig. xx0700000541 (p. 202, axonométrie à 30° d'élévation, 1,033 pt/mm étalonné sur le joint torique 67,5 × 3,0 et les rondelles 6,4 × 12 × 1,6, ±1 %) ; pas des 4 trous de la bride, 76 mm en carré (±1 mm)"
+  },
+  "d_b": {
+   "valeur": 7.7,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : fig. xx0700000541 (p. 202, axonométrie à 30° d'élévation, 1,033 pt/mm étalonné sur le joint torique 67,5 × 3,0 et les rondelles 6,4 × 12 × 1,6, ±1 %) ; trous de la bride de φ 7,7 (±0,5 mm)"
+  },
+  "D_c": {
+   "valeur": 62,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : fig. xx0700000541 (p. 202, axonométrie à 30° d'élévation, 1,033 pt/mm étalonné sur le joint torique 67,5 × 3,0 et les rondelles 6,4 × 12 × 1,6, ±1 %) ; centrage du moteur, φ 62 (±1 mm)"
+  },
+  "s_mx": {
+   "valeur": 64,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : fig. xx0700000541 (p. 202, axonométrie à 30° d'élévation, 1,033 pt/mm étalonné sur le joint torique 67,5 × 3,0 et les rondelles 6,4 × 12 × 1,6, ±1 %) ; corps du moteur, largeur dans le sens des axes : 65 mm mesurés (±1,5 mm) ; 64 retenus : les rondelles des vis de la bride (φ 12 à 38 mm de l'axe) laissent 32 mm de demi-largeur"
+  },
+  "s_my": {
+   "valeur": 88,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : fig. xx0700000541 (p. 202, axonométrie à 30° d'élévation, 1,033 pt/mm étalonné sur le joint torique 67,5 × 3,0 et les rondelles 6,4 × 12 × 1,6, ±1 %) ; corps du moteur, largeur en travers : 88 mm (±1,5 mm)"
+  },
+  "L_cm": {
+   "valeur": 180,
+   "unite": "mm",
+   "deduite": "déduite : longueur du corps principal du moteur, de la bride (z = 85,5) au bas du bloc arrière : lue à 262 ± 12 mm au total sur la fig. 616 (738 px à 2,79 px/mm), répartie en 180 (corps) + 82 (bloc arrière)"
+  },
+  "L_cr": {
+   "valeur": 82,
+   "unite": "mm",
+   "deduite": "déduite : longueur du bloc arrière du moteur (frein et codeur) : 230 px à 2,79 px/mm = 82 mm (±8 mm), fig. 616"
+  },
+  "dx_cr": {
+   "valeur": 22,
+   "unite": "mm",
+   "deduite": "déduite : saillie du bloc arrière vers +x : 22 mm (±5 mm), fig. 616 : le haut du moteur est étagé"
+  },
+  "t_m": {
+   "valeur": 4.5,
+   "unite": "mm",
+   "deduite": "déduite : paroi du carter du moteur en aluminium : 4,5 mm"
+  },
+  "r_cm": {
+   "valeur": 6,
+   "unite": "mm",
+   "deduite": "déduite : arrondi vertical des arêtes du corps du moteur (fig. 541)"
+  },
+  "r_ci": {
+   "valeur": 1.5,
+   "unite": "mm",
+   "deduite": "déduite : arrondi intérieur"
+  },
+  "d_ap": {
+   "valeur": 7.5,
+   "unite": "mm",
+   "deduite": "déduite : rayon de l'arbre du moteur : φ 15 (le roulement avant le plus petit du catalogue, 6002, a un alésage de 15)"
+  },
+  "r_ab": {
+   "valeur": 8,
+   "unite": "mm",
+   "deduite": "déduite : alésage de la bride autour de l'arbre"
+  },
+  "L_st": {
+   "valeur": 130,
+   "unite": "mm",
+   "deduite": "déduite : longueur de fer du stator"
+  },
+  "z_st0": {
+   "valeur": 100,
+   "unite": "mm",
+   "deduite": "déduite : base du paquet de tôles du stator"
+  },
+  "r_st_i": {
+   "valeur": 22,
+   "unite": "mm",
+   "deduite": "déduite : rayon intérieur du paquet de tôles (bobinage entre 17 et 22)"
+  },
+  "r_st_e": {
+   "valeur": 27,
+   "unite": "mm",
+   "deduite": "déduite : rayon extérieur du paquet de tôles : le corps fait 55 mm de large à l'intérieur"
+  },
+  "r_bo_i": {
+   "valeur": 17,
+   "unite": "mm",
+   "deduite": "déduite : rayon intérieur du bobinage et alésage du stator"
+  },
+  "r_bo_t": {
+   "valeur": 24,
+   "unite": "mm",
+   "deduite": "déduite : rayon extérieur des têtes de bobines"
+  },
+  "d_bt": {
+   "valeur": 8,
+   "unite": "mm",
+   "deduite": "déduite : saillie des têtes de bobines hors du fer"
+  },
+  "r_ai": {
+   "valeur": 16,
+   "unite": "mm",
+   "deduite": "déduite : rayon extérieur du rotor à aimants au néodyme (p. 254 : moteurs à aimants au néodyme)"
+  },
+  "z_ai0": {
+   "valeur": 105,
+   "unite": "mm",
+   "deduite": "déduite : base des aimants du rotor"
+  },
+  "L_ai": {
+   "valeur": 120,
+   "unite": "mm",
+   "deduite": "déduite : longueur des aimants"
+  },
+  "z_ar": {
+   "valeur": 330,
+   "unite": "mm",
+   "deduite": "déduite : extrémité de l'arbre du moteur côté arrière"
+  },
+  "z_fr0": {
+   "valeur": 276,
+   "unite": "mm",
+   "deduite": "déduite : base du disque de frein : le bloc arrière du moteur commence à z = 265,5"
+  },
+  "e_fd": {
+   "valeur": 5,
+   "unite": "mm",
+   "deduite": "déduite : épaisseur du disque de frein garni"
+  },
+  "e_fa": {
+   "valeur": 6,
+   "unite": "mm",
+   "deduite": "déduite : épaisseur de l'armature du frein"
+  },
+  "L_fe": {
+   "valeur": 20,
+   "unite": "mm",
+   "deduite": "déduite : hauteur de l'électroaimant du frein"
+  },
+  "r_fd": {
+   "valeur": 24,
+   "unite": "mm",
+   "deduite": "déduite : rayon du disque de frein"
+  },
+  "r_fa": {
+   "valeur": 26,
+   "unite": "mm",
+   "deduite": "déduite : rayon de l'armature et de l'électroaimant"
+  },
+  "r_fe_i": {
+   "valeur": 12,
+   "unite": "mm",
+   "deduite": "déduite : rayon intérieur de l'électroaimant"
+  },
+  "a_mp": {
+   "valeur": 36,
+   "unite": "mm",
+   "deduite": "déduite : platine de l'embase de puissance R3.MP, le long des axes du bloc"
+  },
+  "b_mp": {
+   "valeur": 22,
+   "unite": "mm",
+   "deduite": "déduite : platine de l'embase de puissance R3.MP, en travers"
+  },
+  "a_mpc": {
+   "valeur": 28,
+   "unite": "mm",
+   "deduite": "déduite : corps de l'embase de puissance, le long des axes"
+  },
+  "b_mpc": {
+   "valeur": 16,
+   "unite": "mm",
+   "deduite": "déduite : corps de l'embase de puissance, en travers"
+  },
+  "h_mpc": {
+   "valeur": 6,
+   "unite": "mm",
+   "deduite": "déduite : saillie du corps de l'embase de puissance au-dessus de sa platine"
+  },
+  "a_fb": {
+   "valeur": 26,
+   "unite": "mm",
+   "deduite": "déduite : platine de l'embase du codeur R3.FB, le long des axes"
+  },
+  "b_fb": {
+   "valeur": 12,
+   "unite": "mm",
+   "deduite": "déduite : platine de l'embase du codeur R3.FB, en travers"
+  },
+  "a_fbc": {
+   "valeur": 17,
+   "unite": "mm",
+   "deduite": "déduite : corps de l'embase du codeur, le long des axes"
+  },
+  "b_fbc": {
+   "valeur": 8,
+   "unite": "mm",
+   "deduite": "déduite : corps de l'embase du codeur, en travers"
+  },
+  "h_fbc": {
+   "valeur": 7,
+   "unite": "mm",
+   "deduite": "déduite : saillie du corps de l'embase du codeur au-dessus de sa platine"
+  },
+  "h_cn": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "déduite : épaisseur des platines des embases"
+  },
+  "r_cnp": {
+   "valeur": 1,
+   "unite": "mm",
+   "deduite": "déduite : arrondi des coins des platines des embases"
+  },
+  "r_cnc": {
+   "valeur": 1.5,
+   "unite": "mm",
+   "deduite": "déduite : arrondi des coins des corps des embases"
+  },
+  "y_mp": {
+   "valeur": 16,
+   "unite": "mm",
+   "deduite": "déduite : centre de l'embase de puissance, en travers du bloc arrière (côté +y)"
+  },
+  "y_fb": {
+   "valeur": -16,
+   "unite": "mm",
+   "deduite": "déduite : centre de l'embase du codeur, en travers du bloc arrière (côté −y)"
+  },
+  "z_cn": {
+   "valeur": 306,
+   "unite": "mm",
+   "deduite": "déduite : hauteur des embases le long des axes, au milieu du bloc arrière"
+  },
+  "M_vm": {
+   "valeur": 6,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : § 4.3.12 p. 201-205, repère C : vis M6×20, qualité 8.8, Gleitmo 605"
+  },
+  "L_vm": {
+   "valeur": 20,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : § 4.3.12, repère C : longueur 20 mm"
+  },
+  "n_vm": {
+   "valeur": 3,
+   "unite": "-",
+   "source": "ABB",
+   "ou": "RELEVÉE : § 4.3.12, repère C : trois vis"
+  },
+  "d_wm": {
+   "valeur": 6.4,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : § 4.3.12, repère D : rondelle 6,4 × 12 × 1,6 (A2F)"
+  },
+  "D_wm": {
+   "valeur": 12,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : § 4.3.12, repère D : rondelle 6,4 × 12 × 1,6, diamètre extérieur"
+  },
+  "e_wm": {
+   "valeur": 1.6,
+   "unite": "mm",
+   "source": "ABB",
+   "ou": "RELEVÉE : § 4.3.12, repère D : rondelle 6,4 × 12 × 1,6, épaisseur"
+  },
+  "r_pm": {
+   "valeur": 7.5,
+   "unite": "mm",
+   "deduite": "déduite : arbre du moteur, φ 15"
+  },
+  "r_arb_i": {
+   "valeur": 20,
+   "unite": "mm",
+   "deduite": "déduite : arbre de sortie : portées des roulements 6908 (alésage 40)"
+  },
+  "r_arb_s": {
+   "valeur": 23,
+   "unite": "mm",
+   "deduite": "déduite : arbre de sortie : portée de la roue Z4, φ 46"
+  },
+  "r_ai1": {
+   "valeur": 10,
+   "unite": "mm",
+   "deduite": "déduite : arbre intermédiaire : portée des roulements 6004 (alésage 20)"
+  },
+  "r_ai2": {
+   "valeur": 14,
+   "unite": "mm",
+   "deduite": "déduite : arbre intermédiaire : portée de la roue Z2, φ 28"
+  },
+  "r_ai3": {
+   "valeur": 11,
+   "unite": "mm",
+   "deduite": "déduite : arbre intermédiaire : épaulement de φ 22 sous le pignon Z3"
+  },
+  "r_ai4": {
+   "valeur": 9.5,
+   "unite": "mm",
+   "deduite": "déduite : arbre intermédiaire sous la denture de Z3 : plus petit que le pied de dent (10,5 mm)"
+  },
+  "z_ai_top": {
+   "valeur": 71,
+   "unite": "mm",
+   "deduite": "déduite : extrémité haute de l'arbre intermédiaire, 1 mm sous le haut du roulement"
+  },
+  "r_fl": {
+   "valeur": 35,
+   "unite": "mm",
+   "deduite": "déduite : bride de sortie φ 70 (fig. 616 : ellipse de 220 px à 3,22 px/mm = 68 mm)"
+  },
+  "r_al": {
+   "valeur": 15,
+   "unite": "mm",
+   "deduite": "déduite : alésage borgne de la bride de sortie (φ 30), profond de 40"
+  },
+  "z_al": {
+   "valeur": 100,
+   "unite": "mm",
+   "deduite": "déduite : fond de l'alésage de la bride"
+  },
+  "M_fl": {
+   "valeur": 6,
+   "unite": "mm",
+   "deduite": "déduite : six trous taraudés M6 de la bride (moyeu du bras : 6 vis M6×40 d'ABB)"
+  },
+  "P_fl": {
+   "valeur": 48,
+   "unite": "mm",
+   "deduite": "déduite : cercle de perçage de la bride de sortie, φ 48 (±3 mm : 46 mesuré p. 202, 51 mesuré fig. 616)"
+  },
+  "n_fl": {
+   "valeur": 6,
+   "unite": "-",
+   "deduite": "déduite : six trous (fig. 616)"
+  },
+  "p_fl": {
+   "valeur": 14,
+   "unite": "mm",
+   "deduite": "déduite : profondeur des taraudages de la bride"
+  },
+  "r_co": {
+   "valeur": 28,
+   "unite": "mm",
+   "deduite": "déduite : collet de raccordement sous la bride de sortie"
+  },
+  "z_sh_cl": {
+   "valeur": 60,
+   "unite": "mm",
+   "deduite": "déduite : haut de la portée de la roue Z4 sur l'arbre de sortie"
+  },
+  "z_sh_c0": {
+   "valeur": 38,
+   "unite": "mm",
+   "deduite": "déduite : bas de la portée de la roue Z4 sur l'arbre de sortie"
+  },
+  "r_ri2": {
+   "valeur": 49,
+   "unite": "mm",
+   "deduite": "déduite : rayon intérieur de la jante de Z2 (5,7 mm sous le pied de dent)"
+  },
+  "r_vo2": {
+   "valeur": 50,
+   "unite": "mm",
+   "deduite": "déduite : rayon extérieur du voile de Z2 (recouvre 1 mm la jante)"
+  },
+  "r_mo2": {
+   "valeur": 20,
+   "unite": "mm",
+   "deduite": "déduite : rayon du moyeu de Z2"
+  },
+  "e_vo": {
+   "valeur": 4,
+   "unite": "mm",
+   "deduite": "déduite : épaisseur du voile des roues"
+  },
+  "r_ri4": {
+   "valeur": 56,
+   "unite": "mm",
+   "deduite": "déduite : rayon intérieur de la jante de Z4"
+  },
+  "r_vo4": {
+   "valeur": 57,
+   "unite": "mm",
+   "deduite": "déduite : rayon extérieur du voile de Z4"
+  },
+  "r_mo4": {
+   "valeur": 30,
+   "unite": "mm",
+   "deduite": "déduite : rayon du moyeu de Z4"
+  },
+  "h_mo2": {
+   "valeur": 16,
+   "unite": "mm",
+   "deduite": "déduite : longueur du moyeu de Z2"
+  },
+  "h_mo4": {
+   "valeur": 22,
+   "unite": "mm",
+   "deduite": "déduite : longueur du moyeu de Z4"
+  },
+  "Dw_r": {
+   "valeur": 5,
+   "unite": "mm",
+   "deduite": "déduite : billes des roulements : φ 5"
+  },
+  "nb_ro": {
+   "valeur": 14,
+   "unite": "-",
+   "deduite": "déduite : nombre de billes du roulement de sortie"
+  },
+  "nb_ri": {
+   "valeur": 10,
+   "unite": "-",
+   "deduite": "déduite : nombre de billes du roulement intermédiaire"
+  },
+  "tr_r": {
+   "valeur": 2.9,
+   "unite": "mm",
+   "deduite": "déduite : épaisseur des bagues des roulements"
+  },
+  "d_ri": {
+   "valeur": 20,
+   "unite": "mm",
+   "deduite": "déduite : alésage du roulement intermédiaire (6004 : 20 × 42 × 12)"
+  },
+  "D_ri": {
+   "valeur": 42,
+   "unite": "mm",
+   "deduite": "déduite : extérieur du roulement intermédiaire"
+  },
+  "d_ro": {
+   "valeur": 40,
+   "unite": "mm",
+   "deduite": "déduite : alésage du roulement de sortie (6908 : 40 × 62 × 12)"
+  },
+  "D_ro": {
+   "valeur": 62,
+   "unite": "mm",
+   "deduite": "déduite : extérieur du roulement de sortie"
+  },
+  "Dw_i": {
+   "valeur": 4,
+   "unite": "mm",
+   "deduite": "déduite : billes du roulement intermédiaire : φ 4"
+  },
+  "tr_i": {
+   "valeur": 3.4,
+   "unite": "mm",
+   "deduite": "déduite : bagues du roulement intermédiaire"
+  },
+  "z_ro2": {
+   "valeur": 68,
+   "unite": "mm",
+   "deduite": "déduite : roulement supérieur de sortie, dans le bossage"
+  },
+  "z_ri2": {
+   "valeur": 60,
+   "unite": "mm",
+   "deduite": "déduite : roulement supérieur intermédiaire, dans la paroi haute"
+  },
+  "z_en0": {
+   "valeur": 80,
+   "unite": "mm",
+   "deduite": "déduite : bas de l'entretoise de sortie (bague verte de la fig. 616)"
+  },
+  "z_en1": {
+   "valeur": 98,
+   "unite": "mm",
+   "deduite": "déduite : haut de l'entretoise de sortie"
+  },
+  "r_en_i": {
+   "valeur": 22,
+   "unite": "mm",
+   "deduite": "déduite : rayon intérieur de l'entretoise de sortie"
+  },
+  "z_jl0": {
+   "valeur": 98,
+   "unite": "mm",
+   "deduite": "déduite : bas du joint à lèvre de sortie (anneau magenta de la fig. 616)"
+  },
+  "z_jl1": {
+   "valeur": 108,
+   "unite": "mm",
+   "deduite": "déduite : haut du joint à lèvre"
+  },
+  "jeu_c": {
+   "valeur": 0.1,
+   "unite": "mm",
+   "deduite": "déduite : jeu de l'alésage de centrage du carter autour du centrage φ 62 du moteur (ajustement H7/g6 arrondi)"
+  },
+  "jeu_g": {
+   "valeur": 0.2,
+   "unite": "mm",
+   "deduite": "déduite : jeu radial de la gorge du joint torique de chaque côté (la gorge est un peu plus large que la section)"
+  },
+  "x_mt": {
+   "valeur": 38,
+   "unite": "mm",
+   "deduite": "déduite : positions des vis M6 du moteur : ±p/2 sur le carré des 4 trous"
+  },
+  "masse": {
+   "valeur": 16,
+   "unite": "kg",
+   "source": "ABB",
+   "ou": "RELEVÉE : § 4.3.10 p. 194-197 : bloc réducteur avec moteur, environ 16 kg"
+  },
+  "rho_alu": {
+   "valeur": 2.7,
+   "unite": "g/cm³",
+   "deduite": "déduite : masse volumique de l'aluminium"
+  },
+  "rho_fonte": {
+   "valeur": 7.2,
+   "unite": "g/cm³",
+   "deduite": "déduite : masse volumique de la fonte (grise, 7,1 à 7,3)"
+  },
+  "rho_acier": {
+   "valeur": 7.85,
+   "unite": "g/cm³",
+   "deduite": "déduite : masse volumique de l'acier"
+  },
+  "rho_cu": {
+   "valeur": 8.9,
+   "unite": "g/cm³",
+   "deduite": "déduite : masse volumique du cuivre"
+  },
+  "rho_aim": {
+   "valeur": 7.5,
+   "unite": "g/cm³",
+   "deduite": "déduite : masse volumique des aimants au néodyme"
+  },
+  "rho_cao": {
+   "valeur": 1.2,
+   "unite": "g/cm³",
+   "deduite": "déduite : masse volumique du caoutchouc nitrile"
+  },
+  "rho_frot": {
+   "valeur": 2.0,
+   "unite": "g/cm³",
+   "deduite": "déduite : masse volumique de la garniture de frein"
+  },
+  "rho_pl": {
+   "valeur": 2.7,
+   "unite": "g/cm³",
+   "deduite": "déduite : masse volumique des connecteurs (aluminium)"
+  },
+  "y_lug1": {
+   "valeur": 97,
+   "unite": "mm",
+   "deduite": "déduite : oreille de fixation côté sortie : centre à 11 mm au-delà du contour du couvercle (calculé sur l'enveloppe du couvercle)"
+  },
+  "y_lug2": {
+   "valeur": 83.64,
+   "unite": "mm",
+   "deduite": "déduite : oreille de fixation côté moteur : même excentrement sur le contour (calculé)"
+  },
+  "y_vc2": {
+   "valeur": 0.0,
+   "unite": "mm",
+   "deduite": "déduite : position d'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)"
+  },
+  "x_vc0": {
+   "valeur": -39.5,
+   "unite": "mm",
+   "deduite": "déduite : position d'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)"
+  },
+  "y_vc0": {
+   "valeur": 68.42,
+   "unite": "mm",
+   "deduite": "déduite : position d'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)"
+  },
+  "x_vc1": {
+   "valeur": -68.42,
+   "unite": "mm",
+   "deduite": "déduite : position d'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)"
+  },
+  "y_vc1": {
+   "valeur": 39.5,
+   "unite": "mm",
+   "deduite": "déduite : position d'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)"
+  },
+  "x_vc2": {
+   "valeur": -79.0,
+   "unite": "mm",
+   "deduite": "déduite : position d'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)"
+  },
+  "x_vc3": {
+   "valeur": -68.42,
+   "unite": "mm",
+   "deduite": "déduite : position d'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)"
+  },
+  "y_vc3": {
+   "valeur": -39.5,
+   "unite": "mm",
+   "deduite": "déduite : position d'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)"
+  },
+  "x_vc4": {
+   "valeur": -39.5,
+   "unite": "mm",
+   "deduite": "déduite : position d'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)"
+  },
+  "y_vc4": {
+   "valeur": -68.42,
+   "unite": "mm",
+   "deduite": "déduite : position d'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)"
+  },
+  "x_vc5": {
+   "valeur": 110,
+   "unite": "mm",
+   "deduite": "déduite : position d'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)"
+  },
+  "y_vc5": {
+   "valeur": 64.9,
+   "unite": "mm",
+   "deduite": "déduite : position d'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)"
+  },
+  "x_vc6": {
+   "valeur": 110,
+   "unite": "mm",
+   "deduite": "déduite : position d'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)"
+  },
+  "y_vc6": {
+   "valeur": -64.9,
+   "unite": "mm",
+   "deduite": "déduite : position d'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)"
+  },
+  "x_vc7": {
+   "valeur": 199.9,
+   "unite": "mm",
+   "deduite": "déduite : position d'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)"
+  },
+  "y_vc7": {
+   "valeur": 49.9,
+   "unite": "mm",
+   "deduite": "déduite : position d'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)"
+  },
+  "x_vc8": {
+   "valeur": 199.9,
+   "unite": "mm",
+   "deduite": "déduite : position d'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)"
+  },
+  "y_vc8": {
+   "valeur": -49.9,
+   "unite": "mm",
+   "deduite": "déduite : position d'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)"
+  }
+ },
+ "coherence": [
+  {
+   "titre": "Entraxe du premier étage : calculé contre le décalage mesuré sur la fig. 616",
+   "a": "a1",
+   "b": "a1_mes",
+   "tol": 3
+  },
+  {
+   "titre": "La pointe des dents de Z2 ne touche pas l'arbre de sortie",
+   "a": "r_arb_i + 1",
+   "b": "xI - m1 * (Z2 + 2) / 2",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "La pointe des dents de Z4 reste dans la cavité du carter",
+   "a": "m2 * (Z4 + 2) / 2",
+   "b": "R_o - t_w",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Le centrage du moteur passe au-dessus de la denture de Z2",
+   "a": "zZ2_0 + b2",
+   "b": "z_sp",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "La bride du moteur tient sur la plage du carter",
+   "a": "xM + c_b / 2",
+   "b": "x_c + r_c",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Le rapport total vaut environ 28,6",
+   "a": "i_tot",
+   "b": 28.6,
+   "tol": 0.5
+  }
+ ],
+ "groupes": [
+  {
+   "nom": "bloc",
+   "parent": null,
+   "role": "bloc moteur + réducteur ABB, fixe : carter, couvercle, moteur, fixations"
+  },
+  {
+   "nom": "bloc_moteur_arbre",
+   "parent": "bloc",
+   "role": "arbre du moteur, pignon Z1, rotor, disque de frein : tourne à la vitesse du moteur"
+  },
+  {
+   "nom": "bloc_inter",
+   "parent": "bloc",
+   "role": "arbre intermédiaire, roue Z2, pignon Z3 : tourne à 16/90 de la vitesse du moteur, en sens inverse"
+  },
+  {
+   "nom": "bloc_sortie",
+   "parent": "bloc",
+   "role": "arbre de sortie, roue Z4, bride : tourne à la vitesse de l'axe du robot"
+  }
+ ],
+ "pieces": [
+  {
+   "nom": "carter",
+   "groupe": "bloc",
+   "matiere": "fonte",
+   "matiere_source": {
+    "source": "ABB",
+    "ou": "p. 254 : carters de réducteur en fonte (fonte ou fonte GS ; la teinte brute est déduite : bloc non peint sur la fig. 616)"
+   },
+   "role": "carter du réducteur : fonte de {t_w} mm, bain d'huile, bossage de sortie de φ {2 * R_bo}, plage de la bride du moteur à {z_p} mm",
+   "animation": "fixe",
+   "eclate": [
+    1.4
+   ],
+   "fiche": "abb_carter",
+   "carter": true,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "entoure": {
+         "cercles": [
+          [
+           0,
+           0,
+           "R_o + e_f"
+          ],
+          [
+           "x_c",
+           "y_c",
+           "r_c + e_f"
+          ],
+          [
+           "x_c",
+           "-y_c",
+           "r_c + e_f"
+          ]
+         ]
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "e_cv"
+       },
+       {
+        "z": "z_fb"
+       }
+      ]
+     }
+    },
+    {
+     "unir": [
+      {
+       "prisme": {
+        "contours": [
+         {
+          "entoure": {
+           "cercles": [
+            [
+             0,
+             0,
+             "R_o + 0"
+            ],
+            [
+             "x_c",
+             "y_c",
+             "r_c + 0"
+            ],
+            [
+             "x_c",
+             "-y_c",
+             "r_c + 0"
+            ]
+           ]
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "z_fb - 1"
+         },
+         {
+          "z": "z_p"
+         }
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "R_bo",
+        "z": [
+         "z_p - 1",
+         "z_bo"
+        ],
+        "centre": [
+         0,
+         0
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "prisme": {
+        "contours": [
+         {
+          "entoure": {
+           "cercles": [
+            [
+             0,
+             0,
+             "R_o + -t_w"
+            ],
+            [
+             "x_c",
+             "y_c",
+             "r_c + -t_w"
+            ],
+            [
+             "x_c",
+             "-y_c",
+             "r_c + -t_w"
+            ]
+           ]
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "e_cv - 1"
+         },
+         {
+          "z": "z_ti"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "unir": [
+      {
+       "cylindre": {
+        "r": "R_bi",
+        "z": [
+         "z_hb",
+         "z_ti + 1"
+        ],
+        "centre": [
+         "xI",
+         0
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "cylindre": {
+        "r": "R_bor",
+        "z": [
+         "z_ti - 1",
+         "z_bo + 1"
+        ],
+        "centre": [
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "R_bir",
+        "z": [
+         "z_hb - 1",
+         "z_p - e_bi"
+        ],
+        "centre": [
+         "xI",
+         0
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "D_c / 2 + jeu_c",
+        "z": [
+         "z_ti - 1",
+         "z_p + 1"
+        ],
+        "centre": [
+         "xM",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "D_oj / 2 - jeu_g",
+            "z_p - d_oj"
+           ],
+           [
+            "D_oj / 2 + d_oj + jeu_g",
+            "z_p - d_oj"
+           ],
+           [
+            "D_oj / 2 + d_oj + jeu_g",
+            "z_p + 1"
+           ],
+           [
+            "D_oj / 2 - jeu_g",
+            "z_p + 1"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "xM",
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_vm",
+        "z": [
+         "z_ti - 1",
+         "z_p + 1"
+        ],
+        "centre": [
+         "xM + x_mt",
+         "x_mt"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_vm",
+        "z": [
+         "z_ti - 1",
+         "z_p + 1"
+        ],
+        "centre": [
+         "xM + -x_mt",
+         "x_mt"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_vm",
+        "z": [
+         "z_ti - 1",
+         "z_p + 1"
+        ],
+        "centre": [
+         "xM + x_mt",
+         "-x_mt"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_vc",
+        "z": [
+         "e_cv - 1",
+         "z_fb + 1"
+        ],
+        "centre": [
+         "x_vc0",
+         "y_vc0"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_vc",
+        "z": [
+         "e_cv - 1",
+         "z_fb + 1"
+        ],
+        "centre": [
+         "x_vc1",
+         "y_vc1"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_vc",
+        "z": [
+         "e_cv - 1",
+         "z_fb + 1"
+        ],
+        "centre": [
+         "x_vc2",
+         "y_vc2"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_vc",
+        "z": [
+         "e_cv - 1",
+         "z_fb + 1"
+        ],
+        "centre": [
+         "x_vc3",
+         "y_vc3"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_vc",
+        "z": [
+         "e_cv - 1",
+         "z_fb + 1"
+        ],
+        "centre": [
+         "x_vc4",
+         "y_vc4"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_vc",
+        "z": [
+         "e_cv - 1",
+         "z_fb + 1"
+        ],
+        "centre": [
+         "x_vc5",
+         "y_vc5"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_vc",
+        "z": [
+         "e_cv - 1",
+         "z_fb + 1"
+        ],
+        "centre": [
+         "x_vc6",
+         "y_vc6"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_vc",
+        "z": [
+         "e_cv - 1",
+         "z_fb + 1"
+        ],
+        "centre": [
+         "x_vc7",
+         "y_vc7"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_vc",
+        "z": [
+         "e_cv - 1",
+         "z_fb + 1"
+        ],
+        "centre": [
+         "x_vc8",
+         "y_vc8"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_pl",
+        "z": [
+         "z_ti - 1",
+         "z_p + 1"
+        ],
+        "centre": [
+         "r_pl_remp * cos(radians(a_pl_remp))",
+         "r_pl_remp * sin(radians(a_pl_remp))"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "taraudage": {
+          "M": "M_pl",
+          "z": [
+           "R_o - t_w - 1",
+           "R_o + e_f + 1"
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": "a_pl_niv"
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "z_pl_niv"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "taraudage": {
+          "M": "M_pl",
+          "z": [
+           "R_o - t_w - 1",
+           "R_o + e_f + 1"
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": "a_pl_vid"
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "z_pl_vid"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "couvercle",
+   "groupe": "bloc",
+   "matiere": "fonte",
+   "matiere_source": {
+    "source": "ABB",
+    "ou": "p. 254 : carters de réducteur en fonte ; plaque du pied : fig. 616"
+   },
+   "role": "couvercle du carter : plaque de {e_cv} mm, appui contre la base du robot, {n_fix} oreilles pour les vis M{M_fix}, bossages des roulements",
+   "animation": "fixe",
+   "eclate": [
+    -1.5
+   ],
+   "fiche": "abb_couvercle",
+   "carter": true,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "entoure": {
+         "cercles": [
+          [
+           0,
+           0,
+           "R_o + e_f"
+          ],
+          [
+           "x_c",
+           "y_c",
+           "r_c + e_f"
+          ],
+          [
+           "x_c",
+           "-y_c",
+           "r_c + e_f"
+          ]
+         ]
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": 0
+       },
+       {
+        "z": "e_cv"
+       }
+      ]
+     }
+    },
+    {
+     "unir": [
+      {
+       "cylindre": {
+        "r": "r_lug",
+        "z": [
+         0,
+         "e_cv"
+        ],
+        "centre": [
+         "0",
+         "y_lug1"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_lug",
+        "z": [
+         0,
+         "e_cv"
+        ],
+        "centre": [
+         "0",
+         "-y_lug1"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_lug",
+        "z": [
+         0,
+         "e_cv"
+        ],
+        "centre": [
+         "x_lug2",
+         "y_lug2"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_lug",
+        "z": [
+         0,
+         "e_cv"
+        ],
+        "centre": [
+         "x_lug2",
+         "-y_lug2"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "R_bo - 2",
+        "z": [
+         "e_cv - 1",
+         "z_bos"
+        ],
+        "centre": [
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "R_bic",
+        "z": [
+         "e_cv - 1",
+         "z_bos"
+        ],
+        "centre": [
+         "xI",
+         0
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "cylindre": {
+        "r": "R_bor",
+        "z": [
+         "z_pk0",
+         "z_bos + 1"
+        ],
+        "centre": [
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "R_bir",
+        "z": [
+         "z_pk0",
+         "z_bos + 1"
+        ],
+        "centre": [
+         "xI",
+         0
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_fix",
+        "z": [
+         "-1",
+         "e_cv + 1"
+        ],
+        "centre": [
+         "0",
+         "y_lug1"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_fix",
+        "z": [
+         "-1",
+         "e_cv + 1"
+        ],
+        "centre": [
+         "0",
+         "-y_lug1"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_fix",
+        "z": [
+         "-1",
+         "e_cv + 1"
+        ],
+        "centre": [
+         "x_lug2",
+         "y_lug2"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_fix",
+        "z": [
+         "-1",
+         "e_cv + 1"
+        ],
+        "centre": [
+         "x_lug2",
+         "-y_lug2"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_vc",
+        "z": [
+         "-1",
+         "e_cv + 1"
+        ],
+        "centre": [
+         "x_vc0",
+         "y_vc0"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_vc",
+        "z": [
+         "-1",
+         "e_cv + 1"
+        ],
+        "centre": [
+         "x_vc1",
+         "y_vc1"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_vc",
+        "z": [
+         "-1",
+         "e_cv + 1"
+        ],
+        "centre": [
+         "x_vc2",
+         "y_vc2"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_vc",
+        "z": [
+         "-1",
+         "e_cv + 1"
+        ],
+        "centre": [
+         "x_vc3",
+         "y_vc3"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_vc",
+        "z": [
+         "-1",
+         "e_cv + 1"
+        ],
+        "centre": [
+         "x_vc4",
+         "y_vc4"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_vc",
+        "z": [
+         "-1",
+         "e_cv + 1"
+        ],
+        "centre": [
+         "x_vc5",
+         "y_vc5"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_vc",
+        "z": [
+         "-1",
+         "e_cv + 1"
+        ],
+        "centre": [
+         "x_vc6",
+         "y_vc6"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_vc",
+        "z": [
+         "-1",
+         "e_cv + 1"
+        ],
+        "centre": [
+         "x_vc7",
+         "y_vc7"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_vc",
+        "z": [
+         "-1",
+         "e_cv + 1"
+        ],
+        "centre": [
+         "x_vc8",
+         "y_vc8"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "vis_couvercle",
+   "groupe": "bloc",
+   "matiere": "acier_brunit",
+   "matiere_source": {
+    "deduite": "vis CHC en acier noirci (ISO 4762, classe 12.9, finition non publiée)"
+   },
+   "role": "{9} vis CHC M{M_vc}×{L_vc} : assemblent le carter et le couvercle (positions déduites, têtes visibles sur le pourtour du pied, fig. 616)",
+   "animation": "fixe",
+   "eclate": [
+    3.0
+   ],
+   "fiche": "abb_vis",
+   "carter": false,
+   "construction": [
+    {
+     "vis_iso4762": {
+      "d": "M_vc",
+      "L": "L_vc",
+      "z_appui": "z_fb",
+      "sens": -1,
+      "centres": [
+       [
+        "x_vc0",
+        "y_vc0"
+       ],
+       [
+        "x_vc1",
+        "y_vc1"
+       ],
+       [
+        "x_vc2",
+        "y_vc2"
+       ],
+       [
+        "x_vc3",
+        "y_vc3"
+       ],
+       [
+        "x_vc4",
+        "y_vc4"
+       ],
+       [
+        "x_vc5",
+        "y_vc5"
+       ],
+       [
+        "x_vc6",
+        "y_vc6"
+       ],
+       [
+        "x_vc7",
+        "y_vc7"
+       ],
+       [
+        "x_vc8",
+        "y_vc8"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "vis_fixation",
+   "groupe": "bloc",
+   "matiere": "acier_brunit",
+   "matiere_source": {
+    "source": "ABB",
+    "ou": "§ 4.3.10 p. 194-197 : vis CHC M10×30 (33 N·m) ; noircie : déduit"
+   },
+   "role": "{n_fix} vis CHC M{M_fix}×{L_fix} qui fixent le bloc sur la base du robot, serrées à 33 N·m",
+   "animation": "fixe",
+   "eclate": [
+    2.0
+   ],
+   "fiche": "abb_vis",
+   "carter": false,
+   "construction": [
+    {
+     "vis_iso4762": {
+      "d": "M_fix",
+      "L": "L_fix",
+      "z_appui": "e_cv + e_wf",
+      "sens": -1,
+      "centres": [
+       [
+        "0",
+        "y_lug1"
+       ],
+       [
+        "0",
+        "-y_lug1"
+       ],
+       [
+        "x_lug2",
+        "y_lug2"
+       ],
+       [
+        "x_lug2",
+        "-y_lug2"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "rondelles_fixation",
+   "groupe": "bloc",
+   "matiere": "acier",
+   "matiere_source": {
+    "source": "ABB",
+    "ou": "§ 4.3.10 : rondelle 16,5 × 20 × 2 (A3F) ; extérieur 20 et épaisseur 2 retenus"
+   },
+   "role": "{n_fix} rondelles de φ {D_wf} sous les têtes M{M_fix}",
+   "animation": "fixe",
+   "eclate": [
+    1.0
+   ],
+   "fiche": "abb_vis",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "d_wf / 2",
+            "e_cv"
+           ],
+           [
+            "D_wf / 2",
+            "e_cv"
+           ],
+           [
+            "D_wf / 2",
+            "e_cv + e_wf"
+           ],
+           [
+            "d_wf / 2",
+            "e_cv + e_wf"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "0",
+         "y_lug1",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "d_wf / 2",
+            "e_cv"
+           ],
+           [
+            "D_wf / 2",
+            "e_cv"
+           ],
+           [
+            "D_wf / 2",
+            "e_cv + e_wf"
+           ],
+           [
+            "d_wf / 2",
+            "e_cv + e_wf"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "0",
+         "-y_lug1",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "d_wf / 2",
+            "e_cv"
+           ],
+           [
+            "D_wf / 2",
+            "e_cv"
+           ],
+           [
+            "D_wf / 2",
+            "e_cv + e_wf"
+           ],
+           [
+            "d_wf / 2",
+            "e_cv + e_wf"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "x_lug2",
+         "y_lug2",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "d_wf / 2",
+            "e_cv"
+           ],
+           [
+            "D_wf / 2",
+            "e_cv"
+           ],
+           [
+            "D_wf / 2",
+            "e_cv + e_wf"
+           ],
+           [
+            "d_wf / 2",
+            "e_cv + e_wf"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "x_lug2",
+         "-y_lug2",
+         0
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "vis_moteur",
+   "groupe": "bloc",
+   "matiere": "acier_brunit",
+   "matiere_source": {
+    "source": "ABB",
+    "ou": "§ 4.3.12 repère C : vis M6×20, qualité 8.8 (Gleitmo 605) ; noircie : déduit"
+   },
+   "role": "{n_vm} vis M{M_vm}×{L_vm} (Gleitmo 605) qui tiennent la bride du moteur sur le carter",
+   "animation": "fixe",
+   "eclate": [
+    3.5
+   ],
+   "fiche": "abb_vis",
+   "carter": false,
+   "construction": [
+    {
+     "vis_iso4762": {
+      "d": "M_vm",
+      "L": "L_vm",
+      "z_appui": "z_p + e_b + e_wm",
+      "sens": -1,
+      "centres": [
+       [
+        "xM + x_mt",
+        "x_mt"
+       ],
+       [
+        "xM + -x_mt",
+        "x_mt"
+       ],
+       [
+        "xM + x_mt",
+        "-x_mt"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "rondelles_moteur",
+   "groupe": "bloc",
+   "matiere": "acier",
+   "matiere_source": {
+    "source": "ABB",
+    "ou": "§ 4.3.12 repère D : rondelle 6,4 × 12 × 1,6 (A2F)"
+   },
+   "role": "{n_vm} rondelles 6,4 × 12 × 1,6 sous les vis du moteur",
+   "animation": "fixe",
+   "eclate": [
+    2.5
+   ],
+   "fiche": "abb_vis",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "d_wm / 2",
+            "z_p + e_b"
+           ],
+           [
+            "D_wm / 2",
+            "z_p + e_b"
+           ],
+           [
+            "D_wm / 2",
+            "z_p + e_b + e_wm"
+           ],
+           [
+            "d_wm / 2",
+            "z_p + e_b + e_wm"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "xM + x_mt",
+         "x_mt",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "d_wm / 2",
+            "z_p + e_b"
+           ],
+           [
+            "D_wm / 2",
+            "z_p + e_b"
+           ],
+           [
+            "D_wm / 2",
+            "z_p + e_b + e_wm"
+           ],
+           [
+            "d_wm / 2",
+            "z_p + e_b + e_wm"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "xM + -x_mt",
+         "x_mt",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "d_wm / 2",
+            "z_p + e_b"
+           ],
+           [
+            "D_wm / 2",
+            "z_p + e_b"
+           ],
+           [
+            "D_wm / 2",
+            "z_p + e_b + e_wm"
+           ],
+           [
+            "d_wm / 2",
+            "z_p + e_b + e_wm"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "xM + x_mt",
+         "-x_mt",
+         0
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "joint_torique",
+   "groupe": "bloc",
+   "matiere": "caoutchouc",
+   "matiere_source": {
+    "source": "ABB",
+    "ou": "§ 4.3.12 repère E : joint torique 67,5 × 3,0 en nitrile (3HAB3772-22)"
+   },
+   "role": "joint torique {D_oj} × {d_oj} entre la bride du moteur et le carter : étanchéité du bain d'huile",
+   "animation": "fixe",
+   "eclate": [
+    1.5
+   ],
+   "fiche": "abb_joint",
+   "carter": false,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "tore": {
+        "R": "D_oj / 2 + d_oj / 2",
+        "r": "d_oj / 2",
+        "z": "z_p - d_oj / 2"
+       }
+      },
+      "translation": [
+       "xM",
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "bouchons",
+   "groupe": "bloc",
+   "matiere": "acier",
+   "matiere_source": {
+    "source": "ABB0",
+    "ou": "p. 204 : bouchon magnétique 2522122-1 (9 pour 3 blocs) ; acier : déduit"
+   },
+   "role": "trois bouchons magnétiques M{M_pl} : remplissage, niveau et vidange du bain d'huile (couple de 10 à 12 N·m)",
+   "animation": "fixe",
+   "eclate": [
+    2.5
+   ],
+   "fiche": "abb_bouchons",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "fusion": [
+          {
+           "cylindre": {
+            "r": "M_pl / 2",
+            "z": [
+             "-l_pl",
+             0
+            ],
+            "centre": [
+             0,
+             0
+            ]
+           }
+          },
+          {
+           "hexagone": {
+            "s": "s_pl",
+            "z": [
+             0,
+             "h_pl"
+            ]
+           }
+          }
+         ]
+        },
+        "translation": [
+         "r_pl_remp * cos(radians(a_pl_remp))",
+         "r_pl_remp * sin(radians(a_pl_remp))",
+         "z_p"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "fusion": [
+          {
+           "cylindre": {
+            "r": "M_pl / 2",
+            "z": [
+             "-l_pl",
+             0
+            ],
+            "centre": [
+             0,
+             0
+            ]
+           }
+          },
+          {
+           "hexagone": {
+            "s": "s_pl",
+            "z": [
+             0,
+             "h_pl"
+            ]
+           }
+          }
+         ]
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": "a_pl_niv"
+         }
+        ],
+        "translation": [
+         "(R_o) * cos(radians(a_pl_niv))",
+         "(R_o) * sin(radians(a_pl_niv))",
+         "z_pl_niv"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "fusion": [
+          {
+           "cylindre": {
+            "r": "M_pl / 2",
+            "z": [
+             "-l_pl",
+             0
+            ],
+            "centre": [
+             0,
+             0
+            ]
+           }
+          },
+          {
+           "hexagone": {
+            "s": "s_pl",
+            "z": [
+             0,
+             "h_pl"
+            ]
+           }
+          }
+         ]
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": "a_pl_vid"
+         }
+        ],
+        "translation": [
+         "(R_o + e_f) * cos(radians(a_pl_vid))",
+         "(R_o + e_f) * sin(radians(a_pl_vid))",
+         "z_pl_vid"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "moteur_bride",
+   "groupe": "bloc",
+   "matiere": "alu_brut",
+   "matiere_source": {
+    "deduite": "bride du moteur en aluminium brut (p. 254 : carters de moteur en aluminium) : la figure 616 la montre dans la couleur de mise en valeur de l'ABB (orange), pas dans celle du métal"
+   },
+   "role": "bride carrée de {c_b} mm du moteur (pans coupés, 4 trous φ {d_b}) et son centrage φ {D_c} qui entre dans le carter",
+   "animation": "fixe",
+   "eclate": [
+    4.0
+   ],
+   "fiche": "abb_moteur_carcasse",
+   "carter": false,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         [
+          "xM - c_b / 2 + ch_b",
+          "-c_b / 2"
+         ],
+         [
+          "xM + c_b / 2 - ch_b",
+          "-c_b / 2"
+         ],
+         [
+          "xM + c_b / 2",
+          "-c_b / 2 + ch_b"
+         ],
+         [
+          "xM + c_b / 2",
+          "c_b / 2 - ch_b"
+         ],
+         [
+          "xM + c_b / 2 - ch_b",
+          "c_b / 2"
+         ],
+         [
+          "xM - c_b / 2 + ch_b",
+          "c_b / 2"
+         ],
+         [
+          "xM - c_b / 2",
+          "c_b / 2 - ch_b"
+         ],
+         [
+          "xM - c_b / 2",
+          "-c_b / 2 + ch_b"
+         ]
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_p"
+       },
+       {
+        "z": "z_p + e_b"
+       }
+      ]
+     }
+    },
+    {
+     "unir": [
+      {
+       "cylindre": {
+        "r": "D_c / 2",
+        "z": [
+         "z_sp",
+         "z_p + 1"
+        ],
+        "centre": [
+         "xM",
+         0
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "cylindre": {
+        "r": "r_ab",
+        "z": [
+         "z_sp - 1",
+         "z_p + e_b + 1"
+        ],
+        "centre": [
+         "xM",
+         0
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_b",
+        "z": [
+         "z_p - 1",
+         "z_p + e_b + 1"
+        ],
+        "centre": [
+         "xM + x_mt",
+         "x_mt"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_b",
+        "z": [
+         "z_p - 1",
+         "z_p + e_b + 1"
+        ],
+        "centre": [
+         "xM + -x_mt",
+         "x_mt"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_b",
+        "z": [
+         "z_p - 1",
+         "z_p + e_b + 1"
+        ],
+        "centre": [
+         "xM + x_mt",
+         "-x_mt"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_b",
+        "z": [
+         "z_p - 1",
+         "z_p + e_b + 1"
+        ],
+        "centre": [
+         "xM + -x_mt",
+         "-x_mt"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "moteur_corps",
+   "groupe": "bloc",
+   "matiere": "peinture_noire",
+   "matiere_source": {
+    "deduite": "corps du moteur en aluminium (p. 254) sous peinture noire : l'orange des figures de l'ABB est leur couleur de mise en valeur, pas la peinture réelle (couleur non publiée)"
+   },
+   "role": "carter du moteur en aluminium : section {s_mx} × {s_my} mm, paroi de {t_m} mm, longueur {L_cm} mm au-dessus de la bride",
+   "animation": "fixe",
+   "eclate": [
+    5.5
+   ],
+   "fiche": "abb_moteur_carcasse",
+   "carter": false,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         [
+          "xM - (s_mx / 2)",
+          "-(s_my / 2)",
+          {
+           "conge": "r_cm"
+          }
+         ],
+         [
+          "xM + (s_mx / 2)",
+          "-(s_my / 2)",
+          {
+           "conge": "r_cm"
+          }
+         ],
+         [
+          "xM + (s_mx / 2)",
+          "(s_my / 2)",
+          {
+           "conge": "r_cm"
+          }
+         ],
+         [
+          "xM - (s_mx / 2)",
+          "(s_my / 2)",
+          {
+           "conge": "r_cm"
+          }
+         ]
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_p + e_b"
+       },
+       {
+        "z": "z_p + e_b + L_cm"
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "prisme": {
+        "contours": [
+         {
+          "polygone": [
+           [
+            "xM - (s_mx / 2 - t_m)",
+            "-(s_my / 2 - t_m)",
+            {
+             "conge": "r_ci"
+            }
+           ],
+           [
+            "xM + (s_mx / 2 - t_m)",
+            "-(s_my / 2 - t_m)",
+            {
+             "conge": "r_ci"
+            }
+           ],
+           [
+            "xM + (s_mx / 2 - t_m)",
+            "(s_my / 2 - t_m)",
+            {
+             "conge": "r_ci"
+            }
+           ],
+           [
+            "xM - (s_mx / 2 - t_m)",
+            "(s_my / 2 - t_m)",
+            {
+             "conge": "r_ci"
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "z_p + e_b - 1"
+         },
+         {
+          "z": "z_p + e_b + L_cm + 1"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "moteur_arriere",
+   "groupe": "bloc",
+   "matiere": "peinture_noire",
+   "matiere_source": {
+    "deduite": "corps du moteur en aluminium (p. 254) sous peinture noire : l'orange des figures de l'ABB est leur couleur de mise en valeur, pas la peinture réelle (couleur non publiée)"
+   },
+   "role": "bloc arrière du moteur : frein de maintien et codeur, plus large que le corps de {dx_cr} mm du côté des connecteurs (forme déduite)",
+   "animation": "fixe",
+   "eclate": [
+    8.0
+   ],
+   "fiche": "abb_moteur_arriere",
+   "carter": false,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         [
+          "xM + dx_cr / 2 - (s_mx / 2 + dx_cr / 2)",
+          "-(s_my / 2)",
+          {
+           "conge": "r_cm"
+          }
+         ],
+         [
+          "xM + dx_cr / 2 + (s_mx / 2 + dx_cr / 2)",
+          "-(s_my / 2)",
+          {
+           "conge": "r_cm"
+          }
+         ],
+         [
+          "xM + dx_cr / 2 + (s_mx / 2 + dx_cr / 2)",
+          "(s_my / 2)",
+          {
+           "conge": "r_cm"
+          }
+         ],
+         [
+          "xM + dx_cr / 2 - (s_mx / 2 + dx_cr / 2)",
+          "(s_my / 2)",
+          {
+           "conge": "r_cm"
+          }
+         ]
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_p + e_b + L_cm"
+       },
+       {
+        "z": "z_p + e_b + L_cm + L_cr - t_m"
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "prisme": {
+        "contours": [
+         {
+          "polygone": [
+           [
+            "xM + dx_cr / 2 - (s_mx / 2 + dx_cr / 2 - t_m)",
+            "-(s_my / 2 - t_m)",
+            {
+             "conge": "r_ci"
+            }
+           ],
+           [
+            "xM + dx_cr / 2 + (s_mx / 2 + dx_cr / 2 - t_m)",
+            "-(s_my / 2 - t_m)",
+            {
+             "conge": "r_ci"
+            }
+           ],
+           [
+            "xM + dx_cr / 2 + (s_mx / 2 + dx_cr / 2 - t_m)",
+            "(s_my / 2 - t_m)",
+            {
+             "conge": "r_ci"
+            }
+           ],
+           [
+            "xM + dx_cr / 2 - (s_mx / 2 + dx_cr / 2 - t_m)",
+            "(s_my / 2 - t_m)",
+            {
+             "conge": "r_ci"
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "z_p + e_b + L_cm + t_m"
+         },
+         {
+          "z": "z_p + e_b + L_cm + L_cr + 1"
+         }
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_ab",
+        "z": [
+         "z_p + e_b + L_cm - 1",
+         "z_p + e_b + L_cm + t_m + 1"
+        ],
+        "centre": [
+         "xM",
+         0
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "moteur_capot",
+   "groupe": "bloc",
+   "matiere": "peinture_noire",
+   "matiere_source": {
+    "deduite": "corps du moteur en aluminium (p. 254) sous peinture noire : l'orange des figures de l'ABB est leur couleur de mise en valeur, pas la peinture réelle (couleur non publiée)"
+   },
+   "role": "capot arrière du moteur : ferme le bloc du frein et du codeur (forme déduite)",
+   "animation": "fixe",
+   "eclate": [
+    12.0
+   ],
+   "fiche": "abb_moteur_arriere",
+   "carter": false,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         [
+          "xM + dx_cr / 2 - (s_mx / 2 + dx_cr / 2)",
+          "-(s_my / 2)",
+          {
+           "conge": "r_cm"
+          }
+         ],
+         [
+          "xM + dx_cr / 2 + (s_mx / 2 + dx_cr / 2)",
+          "-(s_my / 2)",
+          {
+           "conge": "r_cm"
+          }
+         ],
+         [
+          "xM + dx_cr / 2 + (s_mx / 2 + dx_cr / 2)",
+          "(s_my / 2)",
+          {
+           "conge": "r_cm"
+          }
+         ],
+         [
+          "xM + dx_cr / 2 - (s_mx / 2 + dx_cr / 2)",
+          "(s_my / 2)",
+          {
+           "conge": "r_cm"
+          }
+         ]
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_p + e_b + L_cm + L_cr - t_m"
+       },
+       {
+        "z": "z_p + e_b + L_cm + L_cr"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "moteur_connecteurs",
+   "groupe": "bloc",
+   "matiere": "alu_noir",
+   "matiere_source": {
+    "deduite": "embases de connecteurs en aluminium anodisé noir (forme et matière non publiées)"
+   },
+   "role": "embases des connecteurs de puissance (R3.MP) et de recopie (R3.FB), sur la face +x du bloc arrière (emplacement déduit)",
+   "animation": "fixe",
+   "eclate": [
+    10.0
+   ],
+   "fiche": "abb_moteur_arriere",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "polygone": [
+             [
+              "0 - (a_mp / 2)",
+              "-(b_mp / 2)",
+              {
+               "conge": "r_cnp"
+              }
+             ],
+             [
+              "0 + (a_mp / 2)",
+              "-(b_mp / 2)",
+              {
+               "conge": "r_cnp"
+              }
+             ],
+             [
+              "0 + (a_mp / 2)",
+              "(b_mp / 2)",
+              {
+               "conge": "r_cnp"
+              }
+             ],
+             [
+              "0 - (a_mp / 2)",
+              "(b_mp / 2)",
+              {
+               "conge": "r_cnp"
+              }
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": 0
+           },
+           {
+            "z": "h_cn"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "xM + s_mx / 2 + dx_cr",
+         "y_mp",
+         "z_cn"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "polygone": [
+             [
+              "0 - (a_mpc / 2)",
+              "-(b_mpc / 2)",
+              {
+               "conge": "r_cnc"
+              }
+             ],
+             [
+              "0 + (a_mpc / 2)",
+              "-(b_mpc / 2)",
+              {
+               "conge": "r_cnc"
+              }
+             ],
+             [
+              "0 + (a_mpc / 2)",
+              "(b_mpc / 2)",
+              {
+               "conge": "r_cnc"
+              }
+             ],
+             [
+              "0 - (a_mpc / 2)",
+              "(b_mpc / 2)",
+              {
+               "conge": "r_cnc"
+              }
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "h_cn"
+           },
+           {
+            "z": "h_cn + h_mpc"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "xM + s_mx / 2 + dx_cr",
+         "y_mp",
+         "z_cn"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "polygone": [
+             [
+              "0 - (a_fb / 2)",
+              "-(b_fb / 2)",
+              {
+               "conge": "r_cnp"
+              }
+             ],
+             [
+              "0 + (a_fb / 2)",
+              "-(b_fb / 2)",
+              {
+               "conge": "r_cnp"
+              }
+             ],
+             [
+              "0 + (a_fb / 2)",
+              "(b_fb / 2)",
+              {
+               "conge": "r_cnp"
+              }
+             ],
+             [
+              "0 - (a_fb / 2)",
+              "(b_fb / 2)",
+              {
+               "conge": "r_cnp"
+              }
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": 0
+           },
+           {
+            "z": "h_cn"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "xM + s_mx / 2 + dx_cr",
+         "y_fb",
+         "z_cn"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "polygone": [
+             [
+              "0 - (a_fbc / 2)",
+              "-(b_fbc / 2)",
+              {
+               "conge": "r_cnc"
+              }
+             ],
+             [
+              "0 + (a_fbc / 2)",
+              "-(b_fbc / 2)",
+              {
+               "conge": "r_cnc"
+              }
+             ],
+             [
+              "0 + (a_fbc / 2)",
+              "(b_fbc / 2)",
+              {
+               "conge": "r_cnc"
+              }
+             ],
+             [
+              "0 - (a_fbc / 2)",
+              "(b_fbc / 2)",
+              {
+               "conge": "r_cnc"
+              }
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "h_cn"
+           },
+           {
+            "z": "h_cn + h_fbc"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "xM + s_mx / 2 + dx_cr",
+         "y_fb",
+         "z_cn"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "moteur_stator",
+   "groupe": "bloc",
+   "matiere": "toles",
+   "matiere_source": {
+    "deduite": "paquet de tôles magnétiques (matière non publiée)"
+   },
+   "role": "paquet de tôles du stator, {L_st} mm de fer",
+   "animation": "fixe",
+   "eclate": [
+    5.0
+   ],
+   "fiche": "abb_moteur_actif",
+   "carter": false,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "revolution": {
+        "profil": [
+         [
+          "r_st_i",
+          "z_st0"
+         ],
+         [
+          "r_st_e",
+          "z_st0"
+         ],
+         [
+          "r_st_e",
+          "z_st0 + L_st"
+         ],
+         [
+          "r_st_i",
+          "z_st0 + L_st"
+         ]
+        ]
+       }
+      },
+      "translation": [
+       "xM",
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "moteur_bobinage",
+   "groupe": "bloc",
+   "matiere": "cuivre_emaille",
+   "matiere_source": {
+    "deduite": "cuivre émaillé (p. 254 : câbles et moteurs en cuivre)"
+   },
+   "role": "bobinage du stator avec ses têtes de bobines",
+   "animation": "fixe",
+   "eclate": [
+    6.0
+   ],
+   "fiche": "abb_moteur_actif",
+   "carter": false,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "revolution": {
+        "profil": [
+         [
+          "r_bo_i",
+          "z_st0 - d_bt"
+         ],
+         [
+          "r_bo_t",
+          "z_st0 - d_bt"
+         ],
+         [
+          "r_bo_t",
+          "z_st0"
+         ],
+         [
+          "r_st_i",
+          "z_st0"
+         ],
+         [
+          "r_st_i",
+          "z_st0 + L_st"
+         ],
+         [
+          "r_bo_t",
+          "z_st0 + L_st"
+         ],
+         [
+          "r_bo_t",
+          "z_st0 + L_st + d_bt"
+         ],
+         [
+          "r_bo_i",
+          "z_st0 + L_st + d_bt"
+         ]
+        ]
+       }
+      },
+      "translation": [
+       "xM",
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "arbre_moteur",
+   "groupe": "bloc_moteur_arbre",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "source": "ABB",
+    "ou": "fig. 541 : « motor with pinion » : le pignon Z1 est taillé dans l'arbre (pièce de rechange 3HAC023938-001) ; acier : déduit"
+   },
+   "role": "arbre du moteur de φ {2 * r_pm} avec le pignon Z1 de {Z1} dents (module {m1}) taillé dans l'arbre",
+   "animation": "in",
+   "eclate": [
+    -3.0
+   ],
+   "fiche": "abb_arbre_moteur",
+   "carter": false,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "prisme": {
+        "contours": [
+         {
+          "developpante": {
+           "N": "Z1",
+           "m": "m1",
+           "phase": "pi",
+           "jeu": "jeu1",
+           "alpha": "alpha_p",
+           "nf": 2
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "zZ1_0"
+         },
+         {
+          "z": "zZ1_0 + b1"
+         }
+        ]
+       }
+      },
+      "translation": [
+       "xM",
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "unir": [
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "zZ1_0 + 1"
+           ],
+           [
+            "r_pm",
+            "zZ1_0 + 1"
+           ],
+           [
+            "r_pm",
+            "z_ar"
+           ],
+           [
+            0,
+            "z_ar"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "xM",
+         0,
+         0
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "moteur_aimants",
+   "groupe": "bloc_moteur_arbre",
+   "matiere": "aimant_n",
+   "matiere_source": {
+    "source": "ABB",
+    "ou": "p. 254 : moteurs à aimants au néodyme"
+   },
+   "role": "manchon d'aimants au néodyme du rotor",
+   "animation": "in",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "abb_moteur_actif",
+   "carter": false,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "revolution": {
+        "profil": [
+         [
+          "r_pm",
+          "z_ai0"
+         ],
+         [
+          "r_ai",
+          "z_ai0"
+         ],
+         [
+          "r_ai",
+          "z_ai0 + L_ai"
+         ],
+         [
+          "r_pm",
+          "z_ai0 + L_ai"
+         ]
+        ]
+       }
+      },
+      "translation": [
+       "xM",
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "frein_disque",
+   "groupe": "bloc_moteur_arbre",
+   "matiere": "friction",
+   "matiere_source": {
+    "deduite": "disque garni de frein à manque de courant (forme et matière non publiées)"
+   },
+   "role": "disque garni du frein de maintien, claveté sur l'arbre (forme déduite)",
+   "animation": "in",
+   "eclate": [
+    -2.0
+   ],
+   "fiche": "abb_frein",
+   "carter": false,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "revolution": {
+        "profil": [
+         [
+          "r_pm",
+          "z_fr0"
+         ],
+         [
+          "r_fd",
+          "z_fr0"
+         ],
+         [
+          "r_fd",
+          "z_fr0 + e_fd"
+         ],
+         [
+          "r_pm",
+          "z_fr0 + e_fd"
+         ]
+        ]
+       }
+      },
+      "translation": [
+       "xM",
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "frein_armature",
+   "groupe": "bloc",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "armature en acier doux du frein (matière non publiée)"
+   },
+   "role": "armature du frein : serrée sur le disque par des ressorts quand le courant est coupé",
+   "animation": "fixe",
+   "eclate": [
+    9.0
+   ],
+   "fiche": "abb_frein",
+   "carter": false,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "revolution": {
+        "profil": [
+         [
+          "r_pm + 1",
+          "z_fr0 + e_fd"
+         ],
+         [
+          "r_fa",
+          "z_fr0 + e_fd"
+         ],
+         [
+          "r_fa",
+          "z_fr0 + e_fd + e_fa"
+         ],
+         [
+          "r_pm + 1",
+          "z_fr0 + e_fd + e_fa"
+         ]
+        ]
+       }
+      },
+      "translation": [
+       "xM",
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "frein_electroaimant",
+   "groupe": "bloc",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "électroaimant du frein (matière non publiée)"
+   },
+   "role": "électroaimant du frein, bobine noyée (forme déduite)",
+   "animation": "fixe",
+   "eclate": [
+    11.0
+   ],
+   "fiche": "abb_frein",
+   "carter": false,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "revolution": {
+        "profil": [
+         [
+          "r_fe_i",
+          "z_fr0 + e_fd + e_fa"
+         ],
+         [
+          "r_fa",
+          "z_fr0 + e_fd + e_fa"
+         ],
+         [
+          "r_fa",
+          "z_fr0 + e_fd + e_fa + L_fe"
+         ],
+         [
+          "r_fe_i",
+          "z_fr0 + e_fd + e_fa + L_fe"
+         ]
+        ]
+       }
+      },
+      "translation": [
+       "xM",
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "roue_z2",
+   "groupe": "bloc_inter",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "roue en acier de cémentation (matière non publiée)"
+   },
+   "role": "roue Z2 de {Z2} dents (module {m1}), clavetée sur l'arbre intermédiaire : première réduction, rapport {Z2}/{Z1}",
+   "animation": "inter",
+   "eclate": [
+    0.5
+   ],
+   "fiche": "abb_roue",
+   "carter": false,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "prisme": {
+        "contours": [
+         {
+          "developpante": {
+           "N": "Z2",
+           "m": "m1",
+           "phase": "pi / Z2",
+           "jeu": "jeu1",
+           "alpha": "alpha_p",
+           "nf": 2
+          }
+         },
+         {
+          "cercle": {
+           "r": "r_ri2"
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "zZ2_0"
+         },
+         {
+          "z": "zZ2_0 + b2"
+         }
+        ]
+       }
+      },
+      "translation": [
+       "xI",
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "unir": [
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "r_ai2",
+            "zZ2_0 - (h_mo2 - b2) / 2"
+           ],
+           [
+            "r_mo2",
+            "zZ2_0 - (h_mo2 - b2) / 2"
+           ],
+           [
+            "r_mo2",
+            "zZ2_0 + b2 + (h_mo2 - b2) / 2"
+           ],
+           [
+            "r_ai2",
+            "zZ2_0 + b2 + (h_mo2 - b2) / 2"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "xI",
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "r_mo2 - 1",
+            "zZ2_0 + (b2 - e_vo) / 2"
+           ],
+           [
+            "r_vo2",
+            "zZ2_0 + (b2 - e_vo) / 2"
+           ],
+           [
+            "r_vo2",
+            "zZ2_0 + (b2 + e_vo) / 2"
+           ],
+           [
+            "r_mo2 - 1",
+            "zZ2_0 + (b2 + e_vo) / 2"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "xI",
+         0,
+         0
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "roue_z4",
+   "groupe": "bloc_sortie",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "roue en acier de cémentation (matière non publiée)"
+   },
+   "role": "roue de sortie Z4 de {Z4} dents (module {m2}), sur l'arbre de sortie : seconde réduction, rapport {Z4}/{Z3}",
+   "animation": "out",
+   "eclate": [
+    2.0
+   ],
+   "fiche": "abb_roue",
+   "carter": false,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "prisme": {
+        "contours": [
+         {
+          "developpante": {
+           "N": "Z4",
+           "m": "m2",
+           "phase": "pi / Z4",
+           "jeu": "jeu2",
+           "alpha": "alpha_p",
+           "nf": 2
+          }
+         },
+         {
+          "cercle": {
+           "r": "r_ri4"
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "zZ4_0"
+         },
+         {
+          "z": "zZ4_0 + b4"
+         }
+        ]
+       }
+      },
+      "translation": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "unir": [
+      {
+       "revolution": {
+        "profil": [
+         [
+          "r_arb_s",
+          "zZ4_0 - (h_mo4 - b4) / 2"
+         ],
+         [
+          "r_mo4",
+          "zZ4_0 - (h_mo4 - b4) / 2"
+         ],
+         [
+          "r_mo4",
+          "zZ4_0 + b4 + (h_mo4 - b4) / 2"
+         ],
+         [
+          "r_arb_s",
+          "zZ4_0 + b4 + (h_mo4 - b4) / 2"
+         ]
+        ]
+       }
+      },
+      {
+       "revolution": {
+        "profil": [
+         [
+          "r_mo4 - 1",
+          "zZ4_0 + (b4 - e_vo) / 2"
+         ],
+         [
+          "r_vo4",
+          "zZ4_0 + (b4 - e_vo) / 2"
+         ],
+         [
+          "r_vo4",
+          "zZ4_0 + (b4 + e_vo) / 2"
+         ],
+         [
+          "r_mo4 - 1",
+          "zZ4_0 + (b4 + e_vo) / 2"
+         ]
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "arbre_intermediaire",
+   "groupe": "bloc_inter",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "arbre en acier de cémentation, pignon Z3 taillé dans l'arbre (matière non publiée)"
+   },
+   "role": "arbre intermédiaire avec le pignon Z3 de {Z3} dents (module {m2}), taillé dans l'arbre",
+   "animation": "inter",
+   "eclate": [
+    -1.5
+   ],
+   "fiche": "abb_arbre_inter",
+   "carter": false,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "prisme": {
+        "contours": [
+         {
+          "developpante": {
+           "N": "Z3",
+           "m": "m2",
+           "phase": "pi",
+           "jeu": "jeu2",
+           "alpha": "alpha_p",
+           "nf": 2
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "zZ3_0"
+         },
+         {
+          "z": "zZ3_0 + b3"
+         }
+        ]
+       }
+      },
+      "translation": [
+       "xI",
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "unir": [
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "z_pk0"
+           ],
+           [
+            "r_ai1",
+            "z_pk0"
+           ],
+           [
+            "r_ai1",
+            "z_bos"
+           ],
+           [
+            "r_ai2",
+            "z_bos"
+           ],
+           [
+            "r_ai2",
+            "zZ2_0 + b2 + (h_mo2 - b2) / 2"
+           ],
+           [
+            "r_ai3",
+            "zZ2_0 + b2 + (h_mo2 - b2) / 2"
+           ],
+           [
+            "r_ai3",
+            "zZ3_0 - 1"
+           ],
+           [
+            "r_ai4",
+            "zZ3_0 - 1"
+           ],
+           [
+            "r_ai4",
+            "zZ3_0 + b3 + 2"
+           ],
+           [
+            "r_ai1",
+            "zZ3_0 + b3 + 2"
+           ],
+           [
+            "r_ai1",
+            "z_ai_top"
+           ],
+           [
+            0,
+            "z_ai_top"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "xI",
+         0,
+         0
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "arbre_sortie",
+   "groupe": "bloc_sortie",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "arbre en acier trempé (matière non publiée) ; bride de sortie : fig. 616"
+   },
+   "role": "arbre de sortie : portées de roulements φ {2 * r_arb_i}, portée de Z4 φ {2 * r_arb_s}, bride de φ {2 * r_fl} à {n_fl} trous M{M_fl} pour le moyeu du bras",
+   "animation": "out",
+   "eclate": [
+    3.5
+   ],
+   "fiche": "abb_arbre_sortie",
+   "carter": false,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        0,
+        "z_pk0"
+       ],
+       [
+        "r_arb_i",
+        "z_pk0"
+       ],
+       [
+        "r_arb_i",
+        "z_sh_c0"
+       ],
+       [
+        "r_arb_s",
+        "z_sh_c0"
+       ],
+       [
+        "r_arb_s",
+        "z_sh_cl"
+       ],
+       [
+        "r_arb_i",
+        "z_sh_cl"
+       ],
+       [
+        "r_arb_i",
+        "z_fl0 - 2"
+       ],
+       [
+        "r_co",
+        "z_fl0 - 2"
+       ],
+       [
+        "r_fl",
+        "z_fl0 + 2"
+       ],
+       [
+        "r_fl",
+        "z_fl1"
+       ],
+       [
+        0,
+        "z_fl1"
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "cylindre": {
+        "r": "r_al",
+        "z": [
+         "z_al",
+         "z_fl1 + 1"
+        ],
+        "centre": [
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "taraudage": {
+          "M": "M_fl",
+          "z": [
+           "z_fl1 - p_fl",
+           "z_fl1 + 1"
+          ],
+          "fond": "conique_bas"
+         }
+        },
+        "nombre": "n_fl",
+        "rayon": "P_fl / 2",
+        "tourner": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "roulement_sortie_bague_ext",
+   "groupe": "bloc",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "roulement à billes à gorge profonde, acier à roulement (série ISO 15)"
+   },
+   "role": "bague extérieure du roulement d_ro × D_ro × w_r (2 exemplaires)",
+   "animation": "fixe",
+   "eclate": [
+    -0.5
+   ],
+   "fiche": "abb_roulement",
+   "carter": false,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "D_ro / 2 - tr_r",
+        "z_pk0"
+       ],
+       [
+        "D_ro / 2",
+        "z_pk0"
+       ],
+       [
+        "D_ro / 2",
+        "z_pk0 + w_r"
+       ],
+       [
+        "D_ro / 2 - tr_r",
+        "z_pk0 + w_r"
+       ]
+      ]
+     }
+    }
+   ],
+   "exemplaires": [
+    {
+     "groupe": "bloc",
+     "translation": [
+      0,
+      0,
+      "z_ro2 - z_pk0"
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "roulement_sortie_bague_int",
+   "groupe": "bloc_sortie",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "roulement à billes à gorge profonde, acier à roulement (série ISO 15)"
+   },
+   "role": "bague intérieure du roulement d_ro × D_ro × w_r (2 exemplaires)",
+   "animation": "out",
+   "eclate": [
+    -0.5
+   ],
+   "fiche": "abb_roulement",
+   "carter": false,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "d_ro / 2",
+        "z_pk0"
+       ],
+       [
+        "d_ro / 2 + tr_r",
+        "z_pk0"
+       ],
+       [
+        "d_ro / 2 + tr_r",
+        "z_pk0 + w_r"
+       ],
+       [
+        "d_ro / 2",
+        "z_pk0 + w_r"
+       ]
+      ]
+     }
+    }
+   ],
+   "exemplaires": [
+    {
+     "groupe": "bloc_sortie",
+     "translation": [
+      0,
+      0,
+      "z_ro2 - z_pk0"
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "roulement_sortie_billes",
+   "groupe": "bloc_sortie",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "billes en acier à roulement"
+   },
+   "role": "billes du roulement d_ro × D_ro × w_r",
+   "animation": "half",
+   "eclate": [
+    -0.5
+   ],
+   "fiche": "abb_roulement",
+   "carter": false,
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "sphere": {
+        "r": "Dw_r / 2",
+        "centre": [
+         0,
+         0,
+         0
+        ]
+       }
+      },
+      "nombre": "nb_ro",
+      "rayon": "(d_ro + D_ro) / 2 / 2",
+      "z": "z_pk0 + w_r / 2",
+      "tourner": false
+     }
+    }
+   ],
+   "exemplaires": [
+    {
+     "groupe": "bloc_sortie",
+     "translation": [
+      0,
+      0,
+      "z_ro2 - z_pk0"
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "roulement_inter_bague_ext",
+   "groupe": "bloc",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "roulement à billes à gorge profonde, acier à roulement (série ISO 15)"
+   },
+   "role": "bague extérieure du roulement d_ri × D_ri × w_r (2 exemplaires)",
+   "animation": "fixe",
+   "eclate": [
+    -0.5
+   ],
+   "fiche": "abb_roulement",
+   "carter": false,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "revolution": {
+        "profil": [
+         [
+          "D_ri / 2 - tr_i",
+          "z_pk0"
+         ],
+         [
+          "D_ri / 2",
+          "z_pk0"
+         ],
+         [
+          "D_ri / 2",
+          "z_pk0 + w_r"
+         ],
+         [
+          "D_ri / 2 - tr_i",
+          "z_pk0 + w_r"
+         ]
+        ]
+       }
+      },
+      "translation": [
+       "xI",
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "exemplaires": [
+    {
+     "groupe": "bloc",
+     "translation": [
+      0,
+      0,
+      "z_ri2 - z_pk0"
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "roulement_inter_bague_int",
+   "groupe": "bloc_inter",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "roulement à billes à gorge profonde, acier à roulement (série ISO 15)"
+   },
+   "role": "bague intérieure du roulement d_ri × D_ri × w_r (2 exemplaires)",
+   "animation": "inter",
+   "eclate": [
+    -0.5
+   ],
+   "fiche": "abb_roulement",
+   "carter": false,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "revolution": {
+        "profil": [
+         [
+          "d_ri / 2",
+          "z_pk0"
+         ],
+         [
+          "d_ri / 2 + tr_i",
+          "z_pk0"
+         ],
+         [
+          "d_ri / 2 + tr_i",
+          "z_pk0 + w_r"
+         ],
+         [
+          "d_ri / 2",
+          "z_pk0 + w_r"
+         ]
+        ]
+       }
+      },
+      "translation": [
+       "xI",
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "exemplaires": [
+    {
+     "groupe": "bloc_inter",
+     "translation": [
+      0,
+      0,
+      "z_ri2 - z_pk0"
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "roulement_inter_billes",
+   "groupe": "bloc_inter",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "billes en acier à roulement"
+   },
+   "role": "billes du roulement d_ri × D_ri × w_r",
+   "animation": "interhalf",
+   "eclate": [
+    -0.5
+   ],
+   "fiche": "abb_roulement",
+   "carter": false,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "motif": {
+        "forme": {
+         "sphere": {
+          "r": "Dw_i / 2",
+          "centre": [
+           0,
+           0,
+           0
+          ]
+         }
+        },
+        "nombre": "nb_ri",
+        "rayon": "(d_ri + D_ri) / 2 / 2",
+        "z": "z_pk0 + w_r / 2",
+        "tourner": false
+       }
+      },
+      "translation": [
+       "xI",
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "exemplaires": [
+    {
+     "groupe": "bloc_inter",
+     "translation": [
+      0,
+      0,
+      "z_ri2 - z_pk0"
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "entretoise_sortie",
+   "groupe": "bloc",
+   "matiere": "acier_sombre",
+   "matiere_source": {
+    "deduite": "bague d'entretoise en acier (la bague claire de la fig. 616 ; matière non publiée)"
+   },
+   "role": "entretoise entre le roulement supérieur et le joint à lèvre, dans l'alésage du bossage de sortie",
+   "animation": "fixe",
+   "eclate": [
+    4.5
+   ],
+   "fiche": "abb_roulement",
+   "carter": false,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_en_i",
+        "z_en0"
+       ],
+       [
+        "R_bor",
+        "z_en0"
+       ],
+       [
+        "R_bor",
+        "z_en1"
+       ],
+       [
+        "r_en_i",
+        "z_en1"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "joint_a_levre",
+   "groupe": "bloc",
+   "matiere": "caoutchouc",
+   "matiere_source": {
+    "source": "ABB",
+    "ou": "fig. 616 : joint à lèvre de la sortie (anneau magenta) ; caoutchouc nitrile : déduit"
+   },
+   "role": "joint à lèvre de la bride de sortie : retient l'huile du carter",
+   "animation": "fixe",
+   "eclate": [
+    6.0
+   ],
+   "fiche": "abb_joint",
+   "carter": false,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_arb_i",
+        "z_jl0"
+       ],
+       [
+        "R_bor",
+        "z_jl0"
+       ],
+       [
+        "R_bor",
+        "z_jl1"
+       ],
+       [
+        "r_arb_i",
+        "z_jl1"
+       ]
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "rapports": {
+  "bloc": {
+   "entree": "bloc_moteur_arbre",
+   "sortie": "bloc_sortie",
+   "fixe": "bloc",
+   "rapport": "i_tot",
+   "sens": "meme"
+  }
+ },
+ "integration": {
+  "titre": "bloc moteur et réducteur",
+  "titre_de": "le bloc moteur et réducteur",
+  "u": 20,
+  "ao": 16,
+  "lmin": 12,
+  "appui": 0
+ },
+ "fiches": {
+  "org_bloc_abb": {
+   "t": "Bloc moteur et réducteur ABB",
+   "cat": "act",
+   "s": "ABB IRB 360 · axes 1 à 3",
+   "r": "Chaque bras du Delta est entraîné par un bloc compact : un moteur synchrone à frein, un réducteur à deux étages d'engrenages droits dans un bain d'huile, une bride de sortie qui reçoit le moyeu du bras.",
+   "c": "Le manuel ABB (3HAC030005-001 rév. AD, § 4.3.10 et § 4.3.12) donne le bloc complet (16 kg), le pignon de 16 dents, la roue de 90 dents, le joint torique 67,5 × 3,0, quatre vis M10×30 et trois vis M6×20. Le second étage, les épaisseurs, le frein, les roulements et le rapport total (environ 28,6) sont déduits des figures.",
+   "e": "Un moteur ou un bloc se change en entier (pièces de rechange 3HAC023938-001 et 3HAC028017-001)."
+  },
+  "abb_carter": {
+   "t": "Carter du réducteur",
+   "cat": "struct",
+   "s": "Fonte, paroi de 8 mm (déduit)",
+   "r": "Il contient les deux étages d'engrenages dans un bain d'huile et porte le moteur sur sa plage supérieure.",
+   "c": "ABB indique des carters de réducteur en fonte (p. 254). Les contours viennent de la fig. xx0700000616 : un cercle de rayon voisin de 80 mm autour de l'axe de sortie, qui se prolonge jusqu'à la bride du moteur."
+  },
+  "abb_couvercle": {
+   "t": "Couvercle et pied",
+   "cat": "struct",
+   "s": "Fonte, 8 mm (déduit)",
+   "r": "La plaque d'appui du bloc contre la base : quatre oreilles recueillent les vis M10 ; deux bossages logent les roulements."
+  },
+  "abb_vis": {
+   "t": "Vis et rondelles",
+   "cat": "struct",
+   "s": "CHC M6 et M10 (ISO 4762)",
+   "r": "Quatre vis M10×30 fixent le bloc à la base ; trois vis M6×20 tiennent le moteur ; neuf vis M6 ferment le couvercle."
+  },
+  "abb_joint": {
+   "t": "Joints d'étanchéité",
+   "cat": "struct",
+   "s": "Nitrile",
+   "r": "Un joint torique 67,5 × 3,0 entre la bride du moteur et le carter ; un joint à lèvre sur l'arbre de sortie."
+  },
+  "abb_bouchons": {
+   "t": "Bouchons magnétiques",
+   "cat": "struct",
+   "s": "M12 (déduit)",
+   "r": "Remplissage, niveau et vidange du bain d'huile ; l'aimant retient les particules d'usure.",
+   "e": "À serrer entre 10 et 12 N·m."
+  },
+  "abb_moteur_carcasse": {
+   "t": "Carter du moteur",
+   "cat": "struct",
+   "s": "Aluminium, peinture noire (bride brute)",
+   "r": "Bride carrée de 98,4 mm à quatre trous, centrage de φ 62 qui entre dans le carter, corps de 65 × 88 mm."
+  },
+  "abb_moteur_arriere": {
+   "t": "Bloc arrière du moteur",
+   "cat": "struct",
+   "s": "Aluminium (forme déduite)",
+   "r": "Le frein, le codeur et les embases des connecteurs sont derrière le corps ; il déborde de 22 mm du côté des câbles."
+  },
+  "abb_moteur_actif": {
+   "t": "Partie active du moteur",
+   "cat": "act",
+   "s": "Stator bobiné, aimants au néodyme",
+   "r": "Un paquet de tôles bobiné entoure un rotor à aimants : le couple est celui d'un moteur synchrone à aimants permanents."
+  },
+  "abb_frein": {
+   "t": "Frein de maintien",
+   "cat": "act",
+   "s": "À manque de courant (forme déduite)",
+   "r": "Sans courant, des ressorts serrent le disque garni : le bras tient sa position à l'arrêt."
+  },
+  "abb_arbre_moteur": {
+   "t": "Arbre et pignon du moteur",
+   "cat": "struct",
+   "s": "Acier, Z1 = 16 dents (ABB)",
+   "r": "Le pignon est taillé dans l'arbre du moteur : la pièce de rechange « Motor with pinion » les réunit."
+  },
+  "abb_roue": {
+   "t": "Roue d'engrenage",
+   "cat": "struct",
+   "s": "Acier, denture à développante",
+   "r": "Roue à jante et à voile : Z2 de 90 dents (relevé) au premier étage, Z4 de 66 dents (déduit) au second."
+  },
+  "abb_arbre_inter": {
+   "t": "Arbre intermédiaire",
+   "cat": "struct",
+   "s": "Acier, pignon Z3 taillé dans l'arbre",
+   "r": "Il porte la roue Z2 et le petit pignon Z3 du second étage, sur deux roulements."
+  },
+  "abb_arbre_sortie": {
+   "t": "Arbre de sortie",
+   "cat": "struct",
+   "s": "Acier, bride de φ 70",
+   "r": "Arbre creux à bride : six trous taraudés reçoivent les vis M6 du moyeu du bras."
+  },
+  "abb_roulement": {
+   "t": "Roulements de l'arbre",
+   "cat": "struct",
+   "s": "À billes, séries 6908 et 6004 (déduit)",
+   "r": "Chaque arbre tourne sur deux roulements à billes, un dans le couvercle et un dans la paroi haute du carter."
+  }
+ },
+ "sous_ensembles": [
+  {
+   "id": "abb_moteur",
+   "t": "Moteur à frein",
+   "cat": "act",
+   "pieces": [
+    "moteur_bride",
+    "moteur_corps",
+    "moteur_arriere",
+    "moteur_capot",
+    "moteur_connecteurs",
+    "moteur_stator",
+    "moteur_bobinage",
+    "moteur_aimants",
+    "arbre_moteur",
+    "frein_disque",
+    "frein_armature",
+    "frein_electroaimant",
+    "vis_moteur",
+    "rondelles_moteur"
+   ],
+   "r": "Moteur synchrone à aimants au néodyme dans un carter en aluminium, frein de maintien à l'arrière, pignon Z1 de {Z1} dents."
+  },
+  {
+   "id": "abb_train",
+   "t": "Train d'engrenages",
+   "cat": "struct",
+   "pieces": [
+    "roue_z2",
+    "arbre_intermediaire",
+    "roue_z4",
+    "roulement_inter_bague_ext",
+    "roulement_inter_bague_int",
+    "roulement_inter_billes"
+   ],
+   "r": "Deux étages d'engrenages droits : {Z1} → {Z2} dents, puis {Z3} → {Z4} dents ; rapport total {i_tot}."
+  },
+  {
+   "id": "abb_sortie",
+   "t": "Sortie du bras",
+   "cat": "struct",
+   "pieces": [
+    "arbre_sortie",
+    "entretoise_sortie",
+    "joint_a_levre",
+    "roulement_sortie_bague_ext",
+    "roulement_sortie_bague_int",
+    "roulement_sortie_billes"
+   ],
+   "r": "Arbre sur deux roulements, joint à lèvre, bride de φ {2 * r_fl} qui reçoit le moyeu du bras."
+  },
+  {
+   "id": "abb_carter",
+   "t": "Carter et fixations",
+   "cat": "struct",
+   "pieces": [
+    "carter",
+    "couvercle",
+    "vis_couvercle",
+    "vis_fixation",
+    "rondelles_fixation",
+    "joint_torique",
+    "bouchons"
+   ],
+   "r": "Fonte, bain d'huile, bouchons magnétiques ; quatre vis M{M_fix} le tiennent sur la base."
+  }
+ ],
+ "apercu": {
+  "facteur_eclate": 1.2,
+  "centre": [
+   "xM / 2",
+   0,
+   120
+  ],
+  "dist": 1.55,
+  "coupes": [
+   {
+    "boite": [
+     -400,
+     -400,
+     400,
+     -0.013,
+     -400,
+     400
+    ],
+    "vues": [
+     {
+      "nom": "coupe_axes",
+      "cible": [
+       "xM / 2",
+       0,
+       "z_p"
+      ],
+      "azimut": -90,
+      "elevation": 3,
+      "distance": 0.9,
+      "focale": 70
+     },
+     {
+      "nom": "coupe_train",
+      "cible": [
+       "xM / 2",
+       0,
+       40
+      ],
+      "azimut": -90,
+      "elevation": 3,
+      "distance": 0.5,
+      "focale": 85
+     }
+    ]
+   }
+  ],
+  "gros_plans": [
+   {
+    "z": "zZ2_0 + b2 / 2",
+    "vues": [
+     {
+      "nom": "etage_1",
+      "cible": [
+       "xM / 2",
+       0,
+       "zZ2_0"
+      ],
+      "azimut": -90,
+      "elevation": 89,
+      "distance": 0.45,
+      "focale": 85
+     }
+    ]
+   },
+   {
+    "z": "zZ4_0 + b4 / 2",
+    "vues": [
+     {
+      "nom": "etage_2",
+      "cible": [
+       "xI / 2",
+       0,
+       "zZ4_0"
+      ],
+      "azimut": -90,
+      "elevation": 89,
+      "distance": 0.4,
+      "focale": 85
+     }
+    ]
+   }
+  ]
+ },
+ "controle": {
+  "tolerance": 0.1,
+  "boite": {
+   "z_min": "-L_fix + e_cv + e_wf",
+   "z_max": "z_p + e_b + L_cm + L_cr"
+  },
+  "mesures": [
+   {
+    "piece": "couvercle",
+    "z_min": 0,
+    "z_max": "z_bos",
+    "x_min": "-(R_o + e_f)"
+   },
+   {
+    "piece": "carter",
+    "z_min": "e_cv",
+    "z_max": "z_bo"
+   },
+   {
+    "piece": "moteur_bride",
+    "z_min": "z_sp",
+    "z_max": "z_p + e_b"
+   },
+   {
+    "piece": "arbre_sortie",
+    "z_min": "z_pk0",
+    "z_max": "z_fl1",
+    "rayon_max": "r_fl"
+   },
+   {
+    "piece": "vis_couvercle",
+    "composantes": 9
+   },
+   {
+    "piece": "vis_fixation",
+    "composantes": "n_fix"
+   },
+   {
+    "piece": "vis_moteur",
+    "composantes": "n_vm"
+   },
+   {
+    "piece": "bouchons",
+    "composantes": 6
+   }
+  ],
+  "masse": {
+   "attendu": "masse",
+   "tol": 0.35,
+   "note": "ABB donne 16 kg pour le bloc avec moteur : le modèle, sans la cire de câblage, les ressorts du frein, l'huile, le codeur et l'imprégnation, reste sous cette masse ; l'écart est donné dans le rapport, pas comblé par des pièces inventées",
+   "masses_volumiques": {
+    "fonte": "rho_fonte",
+    "peinture_noire": "rho_alu",
+    "alu_brut": "rho_alu",
+    "alu_noir": "rho_pl",
+    "acier": "rho_acier",
+    "acier_brunit": "rho_acier",
+    "acier_rectifie": "rho_acier",
+    "acier_sombre": "rho_acier",
+    "toles": "rho_acier",
+    "cuivre_emaille": "rho_cu",
+    "aimant_n": "rho_aim",
+    "caoutchouc": "rho_cao",
+    "friction": "rho_frot"
+   }
+  },
+  "contacts_serres": [
+   [
+    "carter",
+    "vis_couvercle"
+   ],
+   [
+    "couvercle",
+    "vis_couvercle"
+   ],
+   [
+    "couvercle",
+    "vis_fixation"
+   ],
+   [
+    "carter",
+    "vis_moteur"
+   ],
+   [
+    "moteur_bride",
+    "vis_moteur"
+   ],
+   [
+    "carter",
+    "bouchons"
+   ],
+   [
+    "arbre_intermediaire",
+    "roue_z2"
+   ],
+   [
+    "arbre_sortie",
+    "roue_z4"
+   ],
+   [
+    "carter",
+    "joint_torique"
+   ],
+   [
+    "moteur_bride",
+    "joint_torique"
+   ],
+   [
+    "arbre_moteur",
+    "moteur_aimants"
+   ],
+   [
+    "arbre_moteur",
+    "frein_disque"
+   ],
+   [
+    "moteur_stator",
+    "moteur_bobinage"
+   ],
+   [
+    "moteur_corps",
+    "moteur_stator"
+   ],
+   [
+    "moteur_corps",
+    "moteur_bobinage"
+   ],
+   [
+    "moteur_arriere",
+    "moteur_corps"
+   ],
+   [
+    "moteur_arriere",
+    "frein_electroaimant"
+   ],
+   [
+    "moteur_arriere",
+    "frein_armature"
+   ],
+   [
+    "moteur_arriere",
+    "moteur_connecteurs"
+   ],
+   [
+    "arbre_sortie",
+    "roulement_sortie_bague_int"
+   ],
+   [
+    "arbre_intermediaire",
+    "roulement_inter_bague_int"
+   ],
+   [
+    "arbre_sortie",
+    "roulement_sortie_bague_int_2"
+   ],
+   [
+    "arbre_intermediaire",
+    "roulement_inter_bague_int_2"
+   ]
+  ]
+ },
+ "budget": {
+  "corde": 0.08,
+  "triangles": 400000,
+  "piece": 120000,
+  "site": {
+   "corde": 0.005,
+   "triangles": 1500000,
+   "piece": 450000
+  }
+ }
+}
