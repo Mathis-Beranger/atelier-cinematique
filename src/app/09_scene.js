@@ -573,10 +573,12 @@ function ecoOrgane(K, key, i, g, inner, rot, inv) {
 }
 // Courroie qui défile : repères posés le long du tracé de deux poulies (c1, r1) → (c2, r2), avancés de avance(q) mm dans le sens direct. Une seule maille
 // instanciée, seules ses matrices changent. o : { n repères, e : écart au primitif (+ dehors), lg, ep, large, mat, plan(u, v) → point, axe : travers }
-function courroieVive(K, parent, c1, r1, c2, r2, o, avance) {
+// Parcours de la ligne primitive d'une courroie ouverte sur deux poulies (centres c1, c2, rayons primitifs r1, r2) : abscisse s de 0 à L, dans l'ordre
+// arc de la poulie 1, brin aller, arc de la poulie 2, brin retour. point(s) : [u, v, angle de la normale sortante] ; abscisse(u, v) : [s, écart à la ligne].
+function courroieChemin(c1, r1, c2, r2) {
   const C = Math.hypot(c2[0] - c1[0], c2[1] - c1[1]), b = Math.atan2(c2[1] - c1[1], c2[0] - c1[0]), g = Math.acos((r1 - r2) / C), a1 = r1 * (2 * Math.PI - 2 * g), brin = C * Math.sin(g), L = a1 + 2 * brin + r2 * 2 * g;
-  const bout = (c, r, t) => [c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)];
-  const point = s => {                                     // [u, v, angle de la normale sortante]
+  const bout = (c, r, t) => [c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)], tour = a => ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  const point = s => {
     if (s < a1) { const t = b + g + s / r1; return [...bout(c1, r1, t), t]; }
     if ((s -= a1) < brin || s >= brin + r2 * 2 * g) {
       const retour = s >= brin, t = retour ? b + g : b - g, f = retour ? (s - brin - r2 * 2 * g) / brin : s / brin, A = retour ? bout(c2, r2, t) : bout(c1, r1, t), B = retour ? bout(c1, r1, t) : bout(c2, r2, t);
@@ -584,6 +586,50 @@ function courroieVive(K, parent, c1, r1, c2, r2, o, avance) {
     }
     const t = b - g + (s - brin) / r2; return [...bout(c2, r2, t), t];
   };
+  const abscisse = (u, v) => {
+    for (const retour of [false, true]) {
+      const t = retour ? b + g : b - g, A = retour ? bout(c2, r2, t) : bout(c1, r1, t), B = retour ? bout(c1, r1, t) : bout(c2, r2, t);
+      const f = ((u - A[0]) * (B[0] - A[0]) + (v - A[1]) * (B[1] - A[1])) / (brin * brin), n = (u - A[0]) * Math.cos(t) + (v - A[1]) * Math.sin(t);
+      if (f >= 0 && f <= 1 && Math.abs(n) < Math.min(r1, r2)) return [a1 + (retour ? brin + r2 * 2 * g : 0) + f * brin, n];
+    }
+    const t1 = tour(Math.atan2(v - c1[1], u - c1[0]) - b - g);
+    if (t1 <= 2 * Math.PI - 2 * g) return [r1 * t1, Math.hypot(u - c1[0], v - c1[1]) - r1];
+    return [a1 + brin + r2 * Math.min(tour(Math.atan2(v - c2[1], u - c2[0]) - b + g), 2 * g), Math.hypot(u - c2[0], v - c2[1]) - r2];
+  };
+  return { L, point, abscisse };
+}
+// Courroie modélisée (maille de l'organe, dents comprises) qui défile : chaque sommet garde son écart à la ligne primitive et sa cote z, son abscisse avance de avance(q).
+// La courroie étant périodique, l'avance est ramenée à ± un demi-pas : l'image est la même et les sommets restent près de leur place. La maille (plan x-y, entre z0 et z1,
+// de −dedans à +dehors de la ligne primitive) reçoit sa propre géométrie : celle de l'organe est partagée entre les scènes.
+function courroieDefile(K, maille, c1, r1, c2, r2, o, avance) {
+  const { L, point, abscisse } = courroieChemin(c1, r1, c2, r2), S = [];
+  let P = maille.geometry.attributes.position, N = maille.geometry.attributes.normal;
+  for (let i = 0; i < P.count; i++) {
+    const x = P.array[3 * i], y = P.array[3 * i + 1], z = P.array[3 * i + 2];
+    if (z < o.z0 || z > o.z1) continue;
+    const [s, n] = abscisse(x, y);
+    if (n < -o.dedans || n > o.dehors) continue;
+    S.push(i, s, n, point(s)[2], N.array[3 * i], N.array[3 * i + 1]);
+  }
+  if (!S.length) return 0;
+  if (!maille.userData.defile) { maille.geometry = maille.geometry.clone(); maille.userData.defile = true; P = maille.geometry.attributes.position; N = maille.geometry.attributes.normal; }
+  let vu = 0;
+  const maj = q => {
+    const d = ((avance(q) + o.pas / 2) % o.pas + o.pas) % o.pas - o.pas / 2;
+    if (Math.abs(d - vu) < 1e-6) return;
+    vu = d;
+    for (let k = 0; k < S.length; k += 6) {
+      const i = S[k], [u, v, t] = point(((S[k + 1] + d) % L + L) % L), c = Math.cos(t), s = Math.sin(t), dc = Math.cos(t - S[k + 3]), ds = Math.sin(t - S[k + 3]);
+      P.array[3 * i] = u + S[k + 2] * c; P.array[3 * i + 1] = v + S[k + 2] * s;
+      N.array[3 * i] = dc * S[k + 4] - ds * S[k + 5]; N.array[3 * i + 1] = ds * S[k + 4] + dc * S[k + 5];
+    }
+    P.needsUpdate = true; N.needsUpdate = true;
+  };
+  K.spin.push({ maj });
+  return S.length / 6;
+}
+function courroieVive(K, parent, c1, r1, c2, r2, o, avance) {
+  const { L, point } = courroieChemin(c1, r1, c2, r2);
   // repères du dos (o.repere) : assez espacés pour avancer d'au plus un quart d'espacement par image à vitesse maximale (avance est linéaire en q)
   const V = DYN[K.id].vmax, nul = avance(V.map(() => 0)), pire = V.reduce((t, v, i) => t + Math.abs(avance(V.map((x, j) => i === j ? v / ECO.img : 0)) - nul), 0), n = o.repere ? Math.max(1, Math.floor(L / (4 * pire))) : o.n;
   const marques = new THREE.InstancedMesh(geo('eco-marque', () => new THREE.BoxGeometry(1, 1, 1)), o.mat, n), m4 = new THREE.Matrix4(), X = V3(), Y = V3(), Z = V3(...o.axe).multiplyScalar(o.large);
@@ -1035,16 +1081,19 @@ function buildScara(M, K) {
     // moteurs, rayons primitifs des poulies de 40 et de 16 dents, largeur des poulies (mm)
     const VIS = 'vis2020', [xm, rp, rm, bp] = ORG[VIS].poulies;
     const vis = at(new THREE.Group(), R.L2, 0, -15), motVis = []; vis.rotation.z = Math.PI; ecorcheSeul(K, 2, j2).add(vis);
-    glbPiece(K, M, VIS, 'fixe', vis); const ev = glbPiece(K, M, VIS, 'vis', vis), ec = glbPiece(K, M, VIS, 'cannelure', vis);
+    const fixeVis = glbPiece(K, M, VIS, 'fixe', vis), ev = glbPiece(K, M, VIS, 'vis', vis), ec = glbPiece(K, M, VIS, 'cannelure', vis);
     // Dans l'atelier, la montée est ralentie (ecoVisK : moins de 1° par mm au lieu de 18) ; l'inspecteur garde le vrai pas de 20 mm
     const kv = K.insp ? 360 / ECO.pas : ecoVisK(DYN.scara.vmax[2], DYN.scara.vmax[3]), V = q => ecoVis(q[2], q[3], kv);
     const aEc = q => V(q).cannelure * DEG, aEv = q => V(q).vis * DEG;
     K.spin.push({ nom: 'vis.cannelure', o: ec, f: aEc }, { nom: 'vis.ecrou', o: ev, f: aEv });
     // Poulies motrices (16 dents pour 40) : 2,5 fois l'angle de leur écrou. Chaque maille, centrée sur son axe, tourne sur elle-même.
+    const dentsP = Math.round(2 * Math.PI * rp / 5);      // 40 dents : l'avance de la courroie se compte en dents (le rayon primitif du catalogue est arrondi au millième de pouce)
     [['mot3', -26, aEv, 64], ['mot4', 26, aEc, 88]].forEach(([nom, y, f, z]) => {
       const h = at(new THREE.Group(), xm, y, 0); h.userData.pivot = h.position; vis.add(h);
       glbPiece(K, M, VIS, nom, h).traverse(m => { if (m.isMesh) K.spin.push({ nom: 'vis.' + nom, o: m, f: q => ECO.vis * f(q) }); });
       // repères imprimés sur le dos de la courroie (à 2 mm du primitif), entraînés par la poulie de 40 dents
+      // la courroie Gates 5MGT (pas de 5 mm, dents à 2,6 mm sous la ligne primitive, dos à 1,4 mm dessus) défile avec ses poulies
+      if (K.live) fixeVis.traverse(m => { if (m.isMesh) courroieDefile(K, m, [0, 0], rp, [xm, y], rm, { z0: z, z1: z + bp, dedans: 2.6, dehors: 1.4, pas: 5 }, q => dentsP * 5 * f(q) / (2 * Math.PI)); });
       if (!K.insp) courroieVive(K, vis, [0, 0], rp, [xm, y], rm, { repere: true, e: 2, lg: 6, ep: 1.6, large: 9, mat: M.alu, axe: [0, 0, 1], origine: V3(0, 0, z + bp / 2), plan: (u, v) => V3(u, v, 0) }, q => rp * f(q));
     });
     // Plaque du moteur J3 (« J3 unit », [FANUC-SR] fig. 3 (b)), site seul : sous la bride du moteur J3 (face d'appui en z = 0 de son repère), que la
