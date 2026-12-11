@@ -340,17 +340,23 @@ def fiche():
                 del v['expr']
             except ValueError:
                 pass
+    # La tige est celle du SR-3iA de l'atelier, à sa place quand d3 = 0 (faire_atelier_glb.py, sr3ia_scara : le repère de la tige est à 107 mm
+    # sous celui de la vis) : du collier de la butée basse (z 100 de la tige) à son bout haut (z 554). Les gorges gardent leur phase (z_g0 décalé
+    # de huit pas entiers) : les billes des deux écrous y roulent.
+    for k, val, j in (('z_t0', -7, 'bas de la tige rainurée, dans le collier de la butée basse (z 100 du repère de la tige)'),
+                      ('z_t1', 447, 'haut de la tige (z 554 du repère de la tige : 488 mm hors tout avec son bout lisse, tige allongée pour la course de 250 mm de l’atelier)'),
+                      ('z_g0', 5, 'début des gorges, 5 mm au-dessus du collier de la butée basse (−155 + 8 pas : même phase que la fiche BNS 2020A)'),
+                      ('z_g1', 445, 'fin des gorges, sous le collier de la butée haute (22 pas)')):
+        cotes[k] = {'valeur': val, 'unite': 'mm', 'deduite': 'imposé par l’atelier (faire_atelier_glb.py, sr3ia_scara ; tige à d3 = 0) : ' + j}
     F['cotes'] = cotes
     pieces = []
     for p in A['pieces']:
         p = copy.deepcopy(p)
         if p['nom'].startswith('roulement_ecrou_vis'):
             p = renommer(p, VIS_ROUL)
-        if p['nom'] == 'gorge_helicoidale':
-            # à la finesse 2, l'hélice percée d'abord laissait une arête à trois faces au bout de la gorge (z 164, après la reprise
-            # du booléen des cannelures) : on retire d'abord ce qui dépasse de la tige et les cannelures, l'hélice en dernier
-            outils = p['construction'][1]['percer']
-            p['construction'][1]['percer'] = outils[1:] + outils[:1]
+        # gorge_helicoidale : l'ordre des outils de la fiche BNS 2020A (l'hélice d'abord, puis ce qui dépasse de la tige et les cannelures). Sur la
+        # tige de 330 mm il laissait une arête à trois faces à la finesse 2 et l'hélice passait en dernier ; sur la tige du SR-3iA (454 mm) c'est
+        # l'inverse : seul l'ordre de la fiche donne un maillage fermé (contrôle « maillage » de controler_composant.py).
         pieces.append(p)
     F['pieces'] = textes(pieces)
     F['controle'] = copy.deepcopy(A['controle'])

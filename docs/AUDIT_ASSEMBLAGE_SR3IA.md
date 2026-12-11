@@ -173,13 +173,32 @@ l'axe 1, les embouts sont à 113 mm l'un de l'autre et la gaine fait une boucle 
 comparées à la posture zéro par `outils/audit/comparer_mesures.py` (`captures/2026-12-11_audit_sr3ia/courses*/`) : aucune
 collision nouvelle. Positions intermédiaires et combinaisons d'axes non balayées systématiquement.
 
+**Trous de vis des pièces de fonderie (SR-3iA et Plan 3R).** `outils/audit/trous_de_vis.py` relève, dans une extraction, chaque
+vis qui traverse de la matière pleine (axe, point sous la tête, rayon de la tige et de la tête, longueur) et l'écrit dans
+`outils/modeles/trous_vis.json`, dans le repère de la pièce. `percer_trous_vis` (`faire_atelier_glb.py`, site) perce d'après ce
+relevé : traversée, trou borgne à fond plat sous la pointe, lamage quand la tête est noyée. 23 trous pour le SR-3iA (coffret,
+plaque arrière, bras 1, capot J1, goupille de calage, vis du boîtier à piles), 16 pour le 3R. Après perçage, plus aucune vis
+de ces pièces ne mord dans la matière.
+
+**Tige de la vis à billes : celle de THK.** La tige de la CAO fait φ 21,6 et ses gorges ne tombent pas en face des billes : les
+deux écrous (alésés φ 20,4) et leurs billes la traversaient (443, 354, 176 et 169 mm²). Sur le site, elle est remplacée par la
+tige de la fiche BNS 2020 (φ 20 creuse φ 14, gorge au pas de 20, trois cannelures), allongée à la longueur du SR-3iA de
+l'atelier (454 mm rainurés), même phase que les écrous ; bout lisse et colliers de butée refaits autour (`tige_thk_sr3ia`). La
+bague du dessus du capot, pleine dans la CAO, est alésée à φ 21. Mesuré dans trois postures (d3 de 0 à 200 mm, q4 jusqu'à
+120°) : plus rien entre la tige, les écrous, leurs billes et la bague. La tige est embarquée seule et en finesse courante
+(28 000 triangles) : avec les pistes rapportées de la fiche et la finesse du site, le premier chargement dépassait son plafond
+de 50 Mo. Le fichier autonome garde la tige de la CAO (il n'embarque pas la vis THK).
+
+**Outil d'audit.** Une face n'est « dedans » que si deux rayons (un le long de sa normale, un oblique) le disent : la petite
+face sous un trou de bride n'est plus comptée. Les serrages (moins de 0,3 mm) et les morceaux d'une même pièce sont rangés à
+part, sous « recouvrements voulus ».
+
 **Reste ouvert**
 
-- Trous de vis non percés dans les autres robots.
-- Les billes des écrous mordent la tige de 1 mm ; la bague de la tige est noyée dans le capot (CAO) ; le capot du bras 2 croise
-  la connectique (CAO).
-- L'outil d'audit classe « dedans » une petite face posée sous un trou de bride ; il compte aussi comme pénétration les
-  recouvrements voulus (collier sur la gaine, joints toriques serrés) : à corriger dans `assemblage.py`.
+- Vis encore sans trou : semelle (embase et rehausse), bloc de vannes, visserie interne du réducteur (bague des rouleaux
+  croisés, bride de sortie), et les autres robots (2R : vis des moteurs ; Delta ; 6 axes), mesurés dans
+  `captures/2026-12-11_audit_autres/`.
+- Le capot du bras 2 et son dessus (presse-étoupe, prises) se recouvrent encore (801 mm², pièces noyées de la CAO).
 
 ## Limites de la mesure
 

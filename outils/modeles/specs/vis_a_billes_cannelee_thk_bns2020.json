@@ -618,24 +618,24 @@
    "deduite": "alésage de la poulie motrice : l’arbre φ 8 du β0.2/5000iS (FANUC B-65302EN/01, fig. 3 (a))"
   },
   "z_t0": {
-   "valeur": -160,
+   "valeur": -7,
    "unite": "mm",
-   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : bas de la tige"
+   "deduite": "imposé par l’atelier (faire_atelier_glb.py, sr3ia_scara ; tige à d3 = 0) : bas de la tige rainurée, dans le collier de la butée basse (z 100 du repère de la tige)"
   },
   "z_t1": {
-   "valeur": 170,
+   "valeur": 447,
    "unite": "mm",
-   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : haut de la tige (longueur 330 mm, code « +330L »)"
+   "deduite": "imposé par l’atelier (faire_atelier_glb.py, sr3ia_scara ; tige à d3 = 0) : haut de la tige (z 554 du repère de la tige : 488 mm hors tout avec son bout lisse, tige allongée pour la course de 250 mm de l’atelier)"
   },
   "z_g0": {
-   "valeur": -155,
+   "valeur": 5,
    "unite": "mm",
-   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : début des gorges (5 mm avant le bout de la tige)"
+   "deduite": "imposé par l’atelier (faire_atelier_glb.py, sr3ia_scara ; tige à d3 = 0) : début des gorges, 5 mm au-dessus du collier de la butée basse (−155 + 8 pas : même phase que la fiche BNS 2020A)"
   },
   "z_g1": {
-   "valeur": 165,
+   "valeur": 445,
    "unite": "mm",
-   "deduite": "imposé par l’atelier pour que le modèle remplace l’actuel (interieurs_proceduraux.py, vis_cannelee ; faire_atelier_glb.py, PIVOTS) : fin des gorges"
+   "deduite": "imposé par l’atelier (faire_atelier_glb.py, sr3ia_scara ; tige à d3 = 0) : fin des gorges, sous le collier de la butée haute (22 pas)"
   },
   "c_t": {
    "valeur": 0.5,
@@ -1313,6 +1313,20 @@
     {
      "percer": [
       {
+       "helice": {
+        "r": "dp / 2",
+        "pas": "Ph",
+        "z": [
+         "z_g0 - 2",
+         "z_g1 + 2"
+        ],
+        "r_section": "rg",
+        "depart": "360 * ((z_g0 - 2) - z_g0) / Ph",
+        "segments": 40,
+        "segments_section": 12
+       }
+      },
+      {
        "revolution": {
         "profil": [
          [
@@ -1350,20 +1364,6 @@
         "nombre": "n_rang",
         "rayon": "dp / 2",
         "depart": 90
-       }
-      },
-      {
-       "helice": {
-        "r": "dp / 2",
-        "pas": "Ph",
-        "z": [
-         "z_g0 - 2",
-         "z_g1 + 2"
-        ],
-        "r_section": "rg",
-        "depart": "360 * ((z_g0 - 2) - z_g0) / Ph",
-        "segments": 40,
-        "segments_section": 12
        }
       }
      ]

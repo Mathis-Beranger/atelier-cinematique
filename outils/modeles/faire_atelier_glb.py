@@ -556,19 +556,44 @@ def _percer_trous(piece, trous):
     return _assembler([(P, N, F)] + parois)
 
 
+def tige_thk_sr3ia(g):
+    """Site seul : la tige du SR-3iA devient celle de la fiche THK BNS 2020 (φ 20 creuse φ 14, gorge hélicoïdale au pas de 20 et trois cannelures,
+    pièce « absente » de l'organe vis2020 : elle est au robot). Celle de la CAO, φ 21,6, a ses gorges ailleurs : les billes des deux écrous la
+    traversaient et leurs alésages (φ 20,4) mordaient dessus. La fiche la dessine à d3 = 0 dans le repère de la vis, tourné d'un demi-tour à 107 mm
+    au-dessus de celui de la tige (09_scene.js, buildScara). Le bout lisse du bas et les deux colliers de butée (z 95 à 105 et 544 à 554, r 19) sont
+    refaits autour d'elle ; les vis de serrage des colliers restent."""
+    acier = next(q[3] for q in g['seg4'] if q[3].get('name') == 'acier')
+    # finesse courante et tige seule (28 000 triangles) : avec les pistes rapportées de la fiche (peau de 0,3 mm au fond des gorges) et la finesse
+    # du site, elle pesait 215 000 triangles et le premier chargement du site passait son plafond (test_budget)
+    src = lire(os.path.join(SRC, 'interieurs', 'proceduraux', ORGANES['vis2020'][0]))
+    collier = lambda z: revolution((0.0, 0.0), [(10.0, z - 5.0), (18.5, z - 5.0), (19.0, z - 4.5), (19.0, z + 4.5), (18.5, z + 5.0), (10.0, z + 5.0)], 48, ferme=False)
+    P, N, F = _assembler([revolution((0.0, 0.0), TIGE_BOUT[:-1] + [(10.0, 100.0)], 32, ferme=False), collier(100.0), collier(549.0 + 0.0)])
+    neuf, n = [(P, N, np.asarray(F).ravel(), acier)], 0
+    for nom in ('tige',):
+        for pos, nor, ix, mat in src[nom]['prims']:
+            neuf.append((pos * (-1.0, -1.0, 1.0) + (0.0, 0.0, 107.0), nor * (-1.0, -1.0, 1.0), ix, mat))
+            n += len(ix) // 3
+    g['seg4'] = [q for q in g['seg4'] if q[3].get('name') != 'acier'] + neuf
+    # la bague du dessus du capot, pleine dans la CAO, est alésée à φ 21 pour la tige (jeu de 0,5 mm au rayon ; repère du bras 2 : la tige est en x = 200)
+    percer_trous_vis(g, None, {'capot2_dessus': [[200.0, 0.0, 175.0, 2, -1, 10.5, 20.0, 'tige']]})
+    return f'tige THK BNS 2020 : {n} triangles à la place de celle de la CAO'
+
+
 TROUS_VIS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trous_vis.json')
 
 
-def percer_trous_vis(g, robot):
+def percer_trous_vis(g, robot, T=None):
     """Perce dans les groupes de fonderie d'un robot les trous des vis relevées par outils/audit/trous_de_vis.py (trous_vis.json : par groupe,
     [x, y, z sous la tête, axe, sens, rayon, longueur, fiche], repère du groupe). Le long de chaque vis, les faces qu'elle traverse sont découpées
     (percer_forme, 16 pans circonscrits à la tige) ; chaque traversée de matière (d'une face d'entrée à la face de sortie suivante, ou jusqu'à la
     pointe : trou borgne à fond plat) reçoit sa paroi : dans la primitive percée si elle y entre et en sort (le solide reste fermé), en fonte brute entre deux peaux d'une coque. Les faces hors de la portée de la vis ne sont pas touchées."""
     from shapely.geometry import Point
-    if not os.path.exists(TROUS_VIS):
-        return 'trous de vis : pas de relevé'
-    with open(TROUS_VIS, encoding='utf-8') as f:
-        T = json.load(f).get(robot, {})
+    main = T is not None
+    if T is None:                                                        # T : trous donnés à la main (alésage de la bague de la tige), même forme que le relevé
+        if not os.path.exists(TROUS_VIS):
+            return 'trous de vis : pas de relevé'
+        with open(TROUS_VIS, encoding='utf-8') as f:
+            T = json.load(f).get(robot, {})
     n = 0
     for nom, trous in T.items():
         if nom not in g:
@@ -576,17 +601,18 @@ def percer_trous_vis(g, robot):
         prims, parois, dans = [list(q) for q in g[nom]], [], {}      # dans : parois qui ferment le solide d'une même primitive (plaque, pièce pleine)
         for tr in trous:
             x, y, z, axe, sens, r, lon = tr[:7]; rt = tr[8] if len(tr) > 8 else 0.0
-            if lon < 2.5 * r:                                            # tête relevée seule (empreinte) : pas une tige
+            if not main and lon < 2.5 * r:                                            # tête relevée seule (empreinte) : pas une tige
                 continue
             perm = [(1, 2, 0), (2, 0, 1), (0, 1, 2)][axe]; perm = list(perm); c = np.array([x, y, z], float); u0, v0, t0 = c[perm]
-            R = r / np.cos(np.pi / 16)
-            forme = Point(u0, v0).buffer(R, quad_segs=4)
+            qs = 4 if r < 6 else 12; pans = 4 * qs                      # 16 pans pour une vis, 48 pour un alésage
+            R = r / np.cos(np.pi / pans)
+            forme = Point(u0, v0).buffer(R, quad_segs=qs)
             lam = rt > 1.3 * r                                           # tête plus large que la tige : lamage si elle est noyée dans la pièce
-            Rt = rt / np.cos(np.pi / 16) + 0.05; forme_t = Point(u0, v0).buffer(Rt, quad_segs=4)
+            Rt = rt / np.cos(np.pi / pans) + 0.05; forme_t = Point(u0, v0).buffer(Rt, quad_segs=qs)
             a, b = sorted((t0 - sens * (3.0 if lam else 1.0), t0 + sens * (lon + 0.3)))
             coupes = []                                                  # (cote le long de l'axe, +1 : la vis entre dans la matière, −1 : elle en sort)
             for iq, q in enumerate(prims):
-                if q[3].get('name') in ('acier', 'vis_acier'):          # les vis elles-mêmes, quand la CAO les range dans le groupe de la pièce
+                if not main and q[3].get('name') in ('acier', 'vis_acier'):          # les vis elles-mêmes, quand la CAO les range dans le groupe de la pièce
                     continue
                 P, N, F = np.asarray(q[0], float), np.asarray(q[1], float), np.asarray(q[2], np.int64).reshape(-1, 3)
                 tc = P[F][:, :, axe]
@@ -1757,6 +1783,7 @@ def principal(qualite='autonome', seuls=None):
         print('  ' + bras2_sr3ia(brut_s))
         print('  ' + socle_bras1_sr3ia(brut_s))
         print('  SCARA, ' + percer_trous_vis(brut_s, 'scara'))
+        print('  SCARA, ' + tige_thk_sr3ia(brut_s))
     scara = avec_occlusion(brut_s, 90, places=PS, sol=(216.0, -150, 55, -62, 62)) if veut('scara') else brut_s
     brut_3 = sg(sr3ia_3r())
     if site:                                                       # le 3R : le carénage du SR-3iA × 0,75, mêmes fonctions, cotes de socle_3r / capot_3r
