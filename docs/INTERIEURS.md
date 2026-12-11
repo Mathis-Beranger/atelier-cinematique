@@ -857,6 +857,8 @@ mises en garde de montage) et [FANUC-LR] § 8.3 (repères). Les valeurs qu'aucun
 
 ### Delta : visserie, joints, bouchons, platines (étape 7, 2026-12-10)
 
+> Remplacé en partie le 2026-12-11 (section suivante) : le capot, les vis M10 sur les oreilles, les bouchons d'huile, la bride et la bague du bras et les embases des connecteurs ont changé avec les blocs moteur + réducteur ABB. Le reste (vis du capot et leurs joints, fixation au portique, carbone) vaut toujours.
+
 Même démarche que pour les autres robots : pièces codées, une fiche chacune (`delta_*` dans `src/inspecteur/fiches.js`), dessinées dans l'atelier, l'écorché et l'inspecteur
 (modèle vivant, `K.live`). Code : `piecesDelta` (juste avant `buildDelta`, `src/app/09_scene.js`) et le bloc « capot » de `buildDelta`. Source unique : [ABB-MAN] (3HAC030005-001
 rév. AD). ABB ne publie aucune vue cotée de ces détails et n'a pas de CAO publique : les places sont lues sur les figures du manuel ; ce que le manuel n'imprime pas est
@@ -942,6 +944,61 @@ construction et la visserie de l'IRB 360, pas ses dimensions.
 - **Pas fait** : l'axe 4 et la carte SMB (hors périmètre) ; les deux vis M6 × 20 de la bride (voir plus haut : réexaminées, toujours non dessinées), la rondelle de montage et le joint EPDM des vis M12 ; [ABB-PS] (guide de
   produit, R350 / R398 et 70 N·m, § 1.3.3, p. 21 à 23) : **trois** essais de téléchargement (matheo.ulg.ac.be, 60 s puis 100 s de délai, connexion refusée) ont échoué ; ces trois valeurs restent celles de
   `docs/NOMENCLATURES.md` § 4.1, non revérifiées.
+
+### Delta : blocs moteur + réducteur ABB, capot haut (étape 7, 2026-12-11)
+
+Remplace, dans la section précédente, le réducteur RV et le servomoteur séparés, les vis M10 sur les oreilles, les bouchons d'huile, la bride et la bague du bras et
+les embases des connecteurs : tout cela est maintenant dans le **bloc moteur + réducteur** des axes 1 à 3 de l'IRB 360 (organe `bloc_abb`, fiche
+`outils/modeles/specs/bloc_moteur_reducteur_abb_irb360_axes13.json`, générée par `specs/generateurs/bloc_moteur_reducteur_abb_irb360.py` ; références du manuel :
+« Motor and Gear unit ax 1-3 » 3HAC028017-001, moteur 3HAC023938-001). Décision de Mathis (2026-12-10) : un capot haut comme celui de l'IRB 360, qui coiffe les trois
+moteurs. Code : `DELTA_BLOC`, `deltaBati`, `deltaPlancher`, `deltaCapotCoque`, `deltaCollerette` (juste avant `piecesDelta`), `buildDelta`, `piecesDelta` ; l'écorché anime le
+train (`ecoOrgane`, famille `bloc`). Rien ne change dans `DELTA` ni `DELTA_SITE` : MGD, MGI et contacts sont ceux d'avant.
+
+- **Pose du bloc** : l'axe de sortie du bloc est l'axe du bras, la face de sa bride de sortie contre le moyeu (t = 20) ; roulis de 90° : le moteur, parallèle à l'axe,
+  est couché au-dessus du bras (axe du moteur à 145,25 mm de l'axe de sortie, z ≈ 145). Le carter de fonte descend sous le bâti, autour de l'axe du bras (R 80).
+- **Échelle** : k = min(1, Rb / 200), le bloc mis à l'échelle autour de la face de sa bride. À taille réelle, trois blocs se touchent sous Rb ≈ 165 mm (jeu entre blocs voisins :
+  12,9 mm à Rb = 170, 56,3 à 200) ; le curseur descend à 120. À Rb = 200 (l'atelier par défaut, et le rayon d'axe de l'IRB 360 à ± 3 mm, fig. p. 59), k = 1.
+- **Capot** ([ABB-MAN] § 4.3.1, fig. p. 165 : le couvercle de la base est un disque de Ø 700 tenu par douze vis). Entre les bras, c'est un disque qui contient les pièces
+  hautes des trois blocs (moteurs, prises, câbles, siège des vis) à 18 mm (12 de jeu, 6 de paroi) : Ø 741 à Rb = 200 (**déduit**). Entre les bras rien ne monte au-dessus de
+  z = 0 (carte des hauteurs des pièces mobiles, toutes les postures au pas de 5°), le disque y a sa place. Au-dessus de chaque bras, il s'échancre : la paroi reste sur
+  le plancher (elle ne passe la fente que sous l'arcade, à 88 mm de l'axe du pivot) et la collerette s'écarte des tiges, qui passent jusqu'à |t| ≈ 110 au-dessus de
+  z = 60. Le contour se calcule rayon par rayon : au plus le disque, en deçà de ces limites, au moins l'enveloppe vraie des blocs ; une ouverture (profil circulaire
+  de rayon 40, pente au plus 0,7) en arrondit les creux et les bosses. Forme en trois lobes : **déduite**. Deux essais écartés : un contour qui épousait les blocs
+  (un hexagone allongé qui faisait boîte), puis le disque entier (la collerette passait 5 mm dans le chemin des tiges, et la paroi au-dessus de la fente portait à faux).
+  Paroi de 6, congé de 16 vers le dessus plat (z = 268 : prises jusqu'à z ≈ 235, câbles jusqu'à 253).
+  **Arcades** : au-dessus de chaque bras, la paroi s'ouvre (demi-largeur 46, coins de r 14) jusqu'à la hauteur du bras levé à la butée basse (θ = −40° : le dessus du
+  longeron est à z ≈ x·tan 40° + 28 / cos 40°), plus 12 de jeu : z ≈ 122 à Rb = 200 (**déduit**). La collerette (z 84,5 à 88,5, débord 22) est en trois tronçons, arrêtés 10 mm
+  avant chaque arcade ; quatre vis à collerette M6 × 20 par tronçon, à égale distance, à 8 mm de la paroi (douze en tout, comme le manuel) ; le joint torique creux court sous
+  chaque tronçon, à 16,5 mm de la paroi. Trappe de visite, anneaux de levage, plaque constructeur : sur le capot.
+- **Plancher** (le bâti, z de 40 à 80, arêtes adoucies de 8 comme avant) : le disque du capot élargi de 24, uni à la patte du portique ; il contient les oreilles et la patte que
+  contrôle `DELTA.paramErrors`. Au droit de chaque bras, une **fente** part du bord de la plaque d'origine (enveloppe des oreilles) : demi-largeur 42 jusqu'à x = 88 du pivot, puis
+  1,6 mm de plus par mm (145 au plus) : elle suit la place que prennent le bras et les tiges (carte des hauteurs). Une **ouverture** par bloc, où passe son carter (|x| ≤ 86 k + 4, t de
+  20 + 61 k à 20 + 141 k). À petite échelle, d'autres pièces du bloc descendent dans l'épaisseur du plancher : le dessous du moteur (z = 113 k, sous k = 0,743) et les
+  oreilles hautes du pied (z = 105 k, sous k ≈ 0,95) ; l'ouverture s'étend alors en gradins (étroite au droit du moteur, pour ne pas rejoindre celle du bloc voisin).
+  Formes **déduites**.
+- **Siège des vis M10** : un voile vertical venu de fonte avec le bâti, derrière le pied du bloc (t de 20 + 140 k à 20 + 165 k, enveloppe de quatre cercles de r 17 k autour des
+  oreilles du bloc). Les quatre vis M10 × 30 du bloc (dans son modèle, tête sur l'oreille du pied, rondelle ISO 7089) y entrent de 20 mm : aucune ne finit dans le vide.
+- **Fixation du bras** : six vis M6 × 40 sur un cercle de Ø 48 (**déduit**), dans la bride de Ø 70 de l'arbre de sortie du bloc ; cache VK de Ø 61 × 9,5 (**déduit**). La bague
+  d'étanchéité est le joint à lèvre du bloc ; la bride de l'ancien réducteur et ses deux vis ne sont plus dessinées.
+- **Connecteurs R3.MPi / R3.FBi** : les embases sont dans le modèle du bloc, sur le dessus du bloc arrière du moteur (platine et corps rectangulaires, comme les prises de la
+  fig. p. 225 ; puissance côté intérieur, codeur côté extérieur). Les prises les coiffent (capot de puissance 38 × 24 × 20 à levier, capot du codeur 30 × 16 × 14 à deux vis
+  imperdables, **déduits**) ; elles sont dans un repère jumeau du pivot, à l'échelle du bloc : dans la vue éclatée, le moteur s'en va et les prises restent sur le faisceau.
+  Les câbles montent au-dessus du moteur, passent vers l'intérieur et redescendent dans le boîtier de jonction, sous le capot ; les trois presse-étoupes des câbles des moteurs
+  n'ont plus lieu d'être. Le câble de la baie sort par la paroi arrière (presse-étoupe à z 114).
+- **Train d'engrenages dans l'écorché** : le capot et les carters du bloc passent en verre ; l'arbre du moteur et son pignon Z1 = 16, l'arbre intermédiaire (roue Z2 = 90, pignon
+  Z3 = 13), la roue Z4 = 66 et l'arbre de sortie tournent chacun sur son axe, **aux rapports vrais** (28,56 entre le moteur et le bras) : avec des rapports ralentis, comme ceux
+  des autres organes, les dentures ne resteraient pas en prise. Contrôlé par le test intégré « Bloc ABB du Delta : les deux étages d'engrenages droits en prise ».
+- **Poids des fichiers** : le modèle du RV sort du registre (il n'est plus posé dans aucun robot ; le labo du RV est procédural, il reste) ; le bloc entre dans le fichier autonome
+  en finesse 1 (22,88 Mo de modèles, plafond 24,5). Sur le site, le bloc est lu au départ (le carter se voit sous le bâti) : en finesse 2 il portait le départ à 50,71 Mo ; il y est en
+  finesse 1, atlas de 2048 px (`finesse_site`, `atlas_site`, comme le frein J3 du SR-3iA).
+- **Contrôles** (`outils/modeles/test_scene_delta.py`, 9 tests dans Chromium) : pièces de chaque fiche à Rb = 120, 200 et 300, pose des blocs sur l'axe des bras ;
+  douze vis du capot à 8 ± 0,3 mm de la paroi, trois tronçons, arcades entre z 100 et 210 ; prises sur les embases, câbles jusqu'au boîtier ; pièces fixes à trois rayons
+  de base (portique à 184 mm au moins de tout, rien d'un bloc dans la paroi du capot ni dans l'épaisseur du plancher, hors les tiges des vis M10 qui entrent dans le siège).
+  **Balayage** au pas de 5° (18 163 postures acceptées, un nuage de points tous les 4 mm sur les pièces fixes) : jeux les plus faibles capot 13,2 mm, plancher 9,9, blocs
+  15,0, vis du capot 33,9, bride de sortie 5,0 (elle tourne avec le bras ; seuil 5), oreilles de la plaque d'origine 0,6 (marge de `DELTA.paramErrors` : −2).
+  Les aides de lecture (rapporteur, axes du mode Schéma, matière de base) ne comptent pas.
+- **Pas fait** : la forme réelle du couvercle de l'IRB 360 hors de son diamètre (le manuel ne montre que le dessus) ; les bouchons d'huile du bloc (les deux bouchons de la
+  fiche sont dans le modèle du bloc, sous le capot, mais non vérifiés sur une figure cotée).
 
 ## 7. Écorché en coupe (2026-12-10)
 

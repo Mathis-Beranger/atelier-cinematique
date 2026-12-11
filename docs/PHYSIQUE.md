@@ -52,7 +52,7 @@ Les deux constats qui pèsent le plus :
   réducteurs des **six** axes, par appoints de 2 à 3 ml [FANUC-MAN, tableau 7.3.2 (a)] : ce sont six réducteurs à onde de
   déformation. Le RV est juste pour les robots moyens et gros, pas pour ce robot de 25 kg (un RV-20E pèse 4,7 kg à lui seul [NAB]).
   L’écorché du 6 axes est déjà tout en harmoniques (`src/app/09_scene.js:301`, appelé par `axe`) : ce sont les textes
-  (`labo_2_rv.js:107`, `docs/INTERIEURS.md:17`) qui sont à nuancer. Le RV n’est monté que sur le Delta (`09_scene.js:471`).
+  (`labo_2_rv.js:107`, `docs/INTERIEURS.md:17`) qui sont à nuancer. Le RV était monté sur le Delta seulement ; depuis le 2026-12-11, le Delta porte le bloc à engrenages droits de l’IRB 360 (§ 4.3) et le RV n’est plus posé dans aucun robot (son labo reste).
 - **Le labo du réducteur harmonique mélange deux références** : la géométrie d’un rapport 30 et les couples et raideurs d’un
   CSF-17 de rapport 50 ; et il confond le couple de crête momentané (70 N·m) avec le couple de cliquet (150 N·m).
 
@@ -1149,6 +1149,16 @@ Pour le modèle : le rapport réel du réducteur d’un Delta ne peut pas être 
 300 mm (cote de l’atelier) tourne alors vers 150 tr/min ; avec un moteur à 3 000 tr/min, le rapport est de l’ordre de 20, et
 il ne peut pas dépasser 40 à 6 000 tr/min. Le 36,3 du modèle est donc dans le haut de la fourchette ; un RV-E (57 et plus)
 serait trop lent. Le manuel ABB parle d’un réducteur **à huile**, sans dire son type : garder la mention « (modèle) ».
+
+**Complément du 2026-12-11 : le réducteur de l’IRB 360 est connu par sa figure.** Le manuel de maintenance montre, pour
+le remplacement du bloc des axes 1 à 3 (« Motor and Gear unit ax 1-3 », 3HAC028017-001, § 4.3.10 à 4.3.12), deux étages
+d’**engrenages droits** dans un carter à huile : pignon moteur Z1 = 16 et roue Z2 = 90 (lus : texte « pinion Z1 », fig.
+xx0700000541 ; fig. xx0700000616), puis un pignon Z3 et une roue de sortie Z4 que le manuel ne chiffre pas (13 et 66 :
+**déduits** des diamètres lus sur la fig. 616). Rapport total (90 / 16) × (66 / 13) ≈ **28,6** : au milieu de la fourchette
+de 20 à 40 estimée plus haut. Le Delta de l’atelier porte désormais ce bloc (organe `bloc_abb`, fiche
+`outils/modeles/specs/bloc_moteur_reducteur_abb_irb360_axes13.json`) ; son écorché tourne aux rapports vrais (sortie q,
+arbre intermédiaire −q·Z4/Z3, moteur N·q), contrôlé par le test intégré « Bloc ABB du Delta ». Le labo du RV (36,3) reste
+un labo d’organe, détaché du Delta.
 
 **Complément du 2026-12-08 : documents ABB et FANUC téléchargés à la deuxième passe et exploités depuis.**
 

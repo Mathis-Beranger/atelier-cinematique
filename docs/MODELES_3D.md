@@ -101,7 +101,7 @@ Modèles retenus, aux **cotes de l’atelier** (aucune leçon, aucun MGD/MGI ne 
 | 3R | FANUC SR-3iA, outil déporté (θ3 = axe 4) | échelle 0,75, bras 150 → 170 et 150 → 130, équerre de 80 mm dessinée |
 | SCARA | FANUC SR-3iA | bras 1 200 → 250, rehausse de 216 mm (bride 66 mm au-dessus du point piloté) |
 | 6 axes | FANUC LR Mate 200iD | bras 330 → 300, avant-bras 335 → 300, épaule (50) et coude (35) ramenés sur l’axe par cisaillement, nez du poignet 80 → 48,5 |
-| Delta | Delta de labo (réducteur RV + servomoteur) | enveloppe du moteur (`DELTA_SITE.motor`, sert aux contacts) recalée sur les organes dessinés |
+| Delta | Delta de labo (blocs moteur + réducteur à engrenages droits de l’IRB 360, `bloc_abb`, sous un capot haut) | enveloppe du moteur (`DELTA_SITE.motor`, sert aux contacts) recalée sur les organes dessinés |
 
 - `py -3.12 outils/modeles/faire_atelier_glb.py` → `glb_atelier/atelier_modeles.glb` (3,6 Mo ; normales en int8) : un nœud par robot, un enfant par segment
   (`seg0`…`seg6`) déjà exprimé dans le repère du groupe de l’atelier à q = 0, en mm, Z vers le haut. Les étirements gardent les moyeux ronds.
@@ -472,9 +472,9 @@ scène ; `window.atelierPret` dit que la page est prête (tests, captures). `glb
 une matière par contenu, même d'un fichier à l'autre ; cartes embarquées ou désignées par leur `uri`).
 
 **Niveaux du site** (`niveau_site` dans `faire_atelier_glb.py`) : « atelier » = les trois robots et les groupes `fixe`, `tourne`,
-`bornier` du servomoteur, du réducteur harmonique et du RV (le 2R et le Delta les montrent hors écorché) ; « interieur » = la vis à
+`bornier` du servomoteur et du réducteur harmonique, et le bloc moteur + réducteur du Delta (`bloc_abb` : son carter se voit sous le bâti ; finesse 1, atlas de 2048 px) ; « interieur » = la vis à
 billes du SCARA (l'écorché seul la montre) et les groupes `detail*` (billes, cages, visserie… : inspecteur, et l'écorché du Delta pour
-le RV). Le niveau « interieur » est lu à la première ouverture de l'écorché (`syncScene`) ou de l'inspecteur (`inspOpen`, qui attend ;
+le train d'engrenages de ses blocs). Le niveau « interieur » est lu à la première ouverture de l'écorché (`syncScene`) ou de l'inspecteur (`inspOpen`, qui attend ;
 `inspOpen(R, apres)` rappelle `apres` une fois ouvert). Pendant la construction, `glbGroupe` note qu'un groupe promis par un fichier pas
 encore lu manque (`R.incomplet`) ; à l'arrivée du niveau, `donneesInterieur` reconstruit ces robots (`rebuildBody`). Sous `?test`, tout
 est lu au départ (les tests parcourent l'écorché et l'inspecteur).
@@ -518,7 +518,7 @@ py -3.12 outils/verifier.py                                                     
 - `outils/modeles/mesurer_places.py` (.venv) : place libre autour de chaque axe dans les carters étirés (rayons Embree, sortie de
   l'union des solides de la CAO), écrit `outils/modeles/places_libres.json` ; tableau et conclusions : `docs/INTERIEURS.md` § 6.
 - **Registre des organes** `outils/modeles/organes_atelier.json` (versionné) : une clé = un modèle = un nœud du GLB de l'atelier,
-  rangée dans une famille (`servo`, `hd`, `rv`, `vis`). Fichier, groupes mobiles, carters, pièces réservées à l'inspecteur,
+  rangée dans une famille (`servo`, `hd`, `vis`, `fha`, `bloc`… ; le modèle du RV en est sorti le 2026-12-11 : plus aucun robot ne le pose). Fichier, groupes mobiles, carters, pièces réservées à l'inspecteur,
   absentes, pivots, occlusion par qualité, niveau de chargement du site, et les champs de l'atelier (`js`). `realiser_glb.py`
   (LIVREES) et `faire_atelier_glb.py` (ORGANES, ABSENTES, PIVOTS, `ao_organes`, `niveau_site`) le lisent.
 - **`outils/modeles/integrer_composant.py <fiche.json> [--cle hd20] [--famille hd] [--appui z] [--chaine]`** : copie un composant
