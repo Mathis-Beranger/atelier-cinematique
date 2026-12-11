@@ -1,11 +1,11 @@
 """Extrait d'un robot, tel que l'inspecteur le montre, tout ce qu'il faut pour auditer son assemblage (assemblage.py).
 
-    py -3.12 outils/audit/extraire_assemblage.py <robot : scara|r6|r3|r2|delta> <dossier de sortie> [site|chemin du HTML autonome]
+    py -3.12 outils/audit/extraire_assemblage.py <robot : scara|r6|r3|r2|delta> <dossier de sortie> [site|chemin du HTML autonome] [posture : q1,q2,…]
 
 Ouvre « ?inspecter=<robot> » (par défaut sur le site, dist/, servi en local : c'est lui qui a les organes en pleine qualité), puis écrit :
   pieces.json  : une entrée par maille (pièce d'organe, pièce codée, matière d'un segment) : unité de l'inspecteur, fiche, organe (clé,
                  modèle, axe), segment, matière, nombre de triangles, place dans geometrie.bin, et sa matrice (repère du robot) à la posture
-                 de référence puis avec chaque articulation avancée seule d'un pas (1° ou 1 mm) : le mouvement de chaque pièce ;
+                 de référence (celle de l'inspecteur, ou la posture donnée : d'autres points de la course) puis avec chaque articulation avancée seule d'un pas (1° ou 1 mm) : le mouvement de chaque pièce ;
   geometrie.bin : les triangles de toutes les mailles, en mm dans le repère du robot à la posture de référence (float32, 9 par triangle).
 Playwright n'est pas dans outils/.venv : ce script tourne avec le Python du système, comme les captures.
 """
@@ -16,17 +16,18 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(ICI), 'captures'))
 from ouvrir import adresse, attendre  # noqa: E402
 
-PREPARE = """() => {
-  inspSetEx(0); inspDrive(INSP.q0.slice()); INSP.root.updateMatrixWorld(true);
+PREPARE = """pose => {
+  const Q0 = pose || INSP.q0.slice();
+  inspSetEx(0); inspDrive(Q0.slice()); INSP.root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(INSP.root.matrixWorld).invert();
   const rel = o => new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld).toArray();
   const chemin = o => { const L = []; for (let p = o.parent; p && p !== INSP.root; p = p.parent) if (p.name) L.push(p.name); return L.slice(0, 4); };
   window.AUD = { M: INSP.meshes.slice(), rel };
   const R = INSP.R, pas = R.joints.map(j => 1);
-  const poses = [INSP.q0.slice()].concat(R.joints.map((j, i) => { const q = INSP.q0.slice(); q[i] += pas[i]; return q; }));
+  const poses = [Q0.slice()].concat(R.joints.map((j, i) => { const q = Q0.slice(); q[i] += pas[i]; return q; }));
   const mats = poses.map(q => { inspDrive(q); INSP.root.updateMatrixWorld(true); return AUD.M.map(rel); });
-  inspDrive(INSP.q0.slice()); INSP.root.updateMatrixWorld(true);
-  return { robot: R.id, q0: INSP.q0, ex: INSP.ex, articulations: R.joints.map(j => Object.fromEntries(Object.entries(j).filter(([k, v]) => typeof v !== 'object' && typeof v !== 'function'))),
+  inspDrive(Q0.slice()); INSP.root.updateMatrixWorld(true);
+  return { robot: R.id, q0: Q0, ex: INSP.ex, articulations: R.joints.map(j => Object.fromEntries(Object.entries(j).filter(([k, v]) => typeof v !== 'object' && typeof v !== 'function'))),
     mailles: AUD.M.map((o, k) => { const u = o.userData.unit, g = o.geometry, n = g.index ? Math.min(g.drawRange.count, g.index.count - g.drawRange.start) : Math.min(g.drawRange.count, g.attributes.position.count);
       return { k, unite: u.id, fiche: u.key, base: u.base, piece: u.piece, seg: u.seg, cat: u.cat, couche: u.layer, organe: u.org ? { cle: u.org.key, modele: u.org.mod, axe: u.org.i ?? null, uid: u.org.uid } : null,
         matiere: (o.material.userData.ibase || o.material).name || null, nom: o.name || null, chemin: chemin(o), triangles: Math.floor(n / 3), deforme: !!(o.userData.flex || o.morphTargetInfluences),
@@ -42,7 +43,7 @@ MAILLE = """k => { const o = AUD.M[k], g = o.geometry, P = g.attributes.position
   return btoa(s); }"""
 
 
-def principal(robot, sortie, html='site'):
+def principal(robot, sortie, html='site', pose=None):
     os.makedirs(sortie, exist_ok=True)
     url = adresse(html) + '?inspecter=' + robot
     with sync_playwright() as p:
@@ -53,7 +54,7 @@ def principal(robot, sortie, html='site'):
         pg.goto(url); attendre(pg)
         pg.wait_for_function('() => typeof INSP !== "undefined" && INSP.on && INSP.units && INSP.units.length > 0', timeout=120000)
         pg.wait_for_timeout(8000)                                  # organes internes du site, lus à la demande
-        D = pg.evaluate(PREPARE)
+        D = pg.evaluate(PREPARE, [float(v) for v in pose.split(',')] if pose else None)
         debut = 0
         with open(os.path.join(sortie, 'geometrie.bin'), 'wb') as f:
             for m in D['mailles']:
@@ -72,4 +73,4 @@ def principal(robot, sortie, html='site'):
 
 
 if __name__ == '__main__':
-    principal(*sys.argv[1:4])
+    principal(*sys.argv[1:5])
