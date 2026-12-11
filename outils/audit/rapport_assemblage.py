@@ -57,13 +57,20 @@ def flottants(S, U, sym):
             print('  groupe isolé :', ', '.join(sorted(U[x]['nom'] for x in c)[:14]) + (' …' if len(c) > 14 else ''))
 
 
+SERRAGE = 0.3      # mm : en dessous, un recouvrement est un serrage (joint torique écrasé, filet d'une vis dans son taraudage, ajustement)
+
+
 def penetrations(S, U, sym):
-    L = sorted(((q['dedans'], q['prof'], U[a]['nom'], U[b]['nom'], groupe(U[a]) == groupe(U[b])) for (a, b), q in sym.items()
+    """Trois listes : entre organes et segments, dans un même organe ou segment, puis les recouvrements voulus (serrages de moins de SERRAGE mm ;
+    morceaux d'une même pièce, de même fiche dans le même organe ou segment : collier sur sa gaine, colonnettes d'une entretoise)."""
+    voulu = lambda a, b, q: q['prof'] <= SERRAGE or (groupe(U[a]) == groupe(U[b]) and U[a]['fiche'] == U[b]['fiche'])
+    L = sorted(((q['dedans'], q['prof'], U[a]['nom'], U[b]['nom'], 2 if voulu(a, b, q) else int(groupe(U[a]) == groupe(U[b]))) for (a, b), q in sym.items()
                 if q['dedans'] > 1 and q['prof'] > 0.1), reverse=True)
-    for meme in (False, True):
-        print('--- pénétrations', 'dans un même organe ou segment' if meme else 'entre organes et segments', '(profondeur 5,00 : noyé)')
+    for rang, titre in enumerate(('pénétrations entre organes et segments', 'pénétrations dans un même organe ou segment',
+                                  f'serrages (moins de {SERRAGE} mm) et morceaux d’une même pièce : recouvrements voulus,')):
+        print('---', titre, '(profondeur 5,00 : noyé)')
         for d, pr, a, b, m in L:
-            if m == meme:
+            if m == rang:
                 print(f'  {a:46s} × {b:46s} {d:8.0f} mm², profondeur {pr:.2f} mm')
 
 

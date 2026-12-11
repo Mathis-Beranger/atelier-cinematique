@@ -9,7 +9,7 @@ Lit pieces.json et geometrie.bin (repère du robot, mm, posture de référence, 
   mouvement : pour chaque articulation avancée seule d'un pas, la rotation (degrés) et la translation (mm) de chaque pièce par rapport au segment
              qui la porte.
 Mesure par lancer de rayons (embree) depuis des points répartis sur les faces de chaque pièce, le long de la normale sortante. « Dans l'autre » :
-parité des intersections, pour une pièce fermée seulement. Une face plane posée sur une face plane, un arbre dans son alésage sont des contacts ; une
+parité des intersections le long de deux directions, pour une pièce fermée seulement. Une face plane posée sur une face plane, un arbre dans son alésage sont des contacts ; une
 vis dont la tige est dans la matière d'un carter sans trou est une pénétration (le trou n'est pas modélisé).
 """
 import argparse
@@ -75,7 +75,10 @@ class Unite:
             for i, j in ij:
                 u, v = (i + 1 / 3) / s, (j + 1 / 3) / s
                 P.append(a[k] + u * (b[k] - a[k]) + v * (c[k] - a[k])); NN.append(N[k]); W.append(aire[k] / len(ij))
-        self.P, self.N, self.W = np.concatenate(P), np.concatenate(NN), np.concatenate(W)
+        self.P, self.N, self.W = (np.concatenate(P), np.concatenate(NN), np.concatenate(W)) if P else (np.zeros((0, 3)), np.zeros((0, 3)), np.zeros(0))
+
+
+OBLIQUE = np.array([0.3713907, 0.5570860, 0.7427814])
 
 
 def mesurer(A, B, contact, jeu, penetration):
@@ -87,6 +90,12 @@ def mesurer(A, B, contact, jeu, penetration):
     dedans = np.zeros(len(P), bool)
     if B.clos:
         dedans = B.mesh.contains(P - penetration * N)                                # la matière de A, juste sous sa face, est dans B
+        if dedans.any():
+            # contre-épreuve : parité le long d'une direction oblique. Un rayon qui rase une arête ou longe une face de B (tête de vis posée au bord
+            # d'un trou, faces coplanaires) fausse une parité, rarement les deux.
+            O = (P - penetration * N)[dedans]
+            _, idx, _ = B.mesh.ray.intersects_location(O, np.tile(OBLIQUE, (len(O), 1)), multiple_hits=True)
+            dedans[np.flatnonzero(dedans)[np.bincount(idx, minlength=len(O)) % 2 == 0]] = False
     r = {'contact': 0.0, 'dedans': 0.0, 'profondeur': 0.0, 'jeu': None}
     dehors = ~dedans
     if dehors.any():
@@ -162,7 +171,7 @@ def principal(argv=None):
     for m in D['mailles']:
         if m['fiche'] != 'marquage' and m['triangles']:
             par_unite.setdefault(m['unite'], []).append(m)
-    U = [Unite(uid, L, G) for uid, L in par_unite.items()]
+    U = [u for u in (Unite(uid, L, G) for uid, L in par_unite.items()) if len(u.P)]          # une pièce sans aire (triangles dégénérés) ne se mesure pas
     vus = {}
     for u in U:
         n = nom_unite(u.mailles[0])

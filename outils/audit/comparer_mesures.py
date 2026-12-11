@@ -12,8 +12,12 @@ import sys
 
 
 def penetrations(fichier):
-    r = {}
+    r, voulu = {}, False
     for ligne in open(fichier, encoding='utf-8'):
+        if ligne.startswith('---'):
+            voulu = 'recouvrements voulus' in ligne                 # serrages, morceaux d'une même pièce : pas des collisions
+        if voulu:
+            continue
         m = re.match(r'\s+(\S+)\s+× (\S+)\s+(\d+) mm², profondeur ([\d.]+)', ligne)
         if m:
             r[tuple(sorted(m.group(1, 2)))] = (int(m.group(3)), float(m.group(4)))
