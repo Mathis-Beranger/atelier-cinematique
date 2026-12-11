@@ -49,12 +49,12 @@ CONTROLES = {
     # chaque articulation seule, de 1 (degré ou mm) : rapport et sens de chaque réducteur, accouplement des moteurs
     'reducteurs': """(() => { const out = []; for (const id of ['r2', 'r3', 'scara', 'r6', 'delta']) { I.ouvre(id);
         const segs = i => { const l = []; INSP.root.traverse(o => { if (o.userData.seg === i + 1 && !o.isMesh) l.push(o); }); return l; };
-        INSP.meca.filter(O => O.key === 'hd' || O.key === 'rv').forEach(O => {
-          const flasque = I.piece(O, O.key === 'hd' ? 'bride_sortie' : 'plateau_sortie')[0], objs = [O.g, flasque, ...segs(O.i)];
+        INSP.meca.filter(O => O.key === 'hd' || O.key === 'rv' || O.key === 'bloc').forEach(O => {
+          const flasque = I.piece(O, { hd: 'bride_sortie', rv: 'plateau_sortie', bloc: 'arbre_sortie' }[O.key])[0], objs = [O.g, flasque, ...segs(O.i)];
           I.pose(INSP.q0); const av = objs.map(o => o.getWorldQuaternion(new THREE.Quaternion()));
           const q = INSP.q0.slice(); q[O.i] += 1; I.pose(q);
           const d = objs.map((o, k) => { const r = o.getWorldQuaternion(new THREE.Quaternion()).multiply(av[k].invert()); if (r.w < 0) r.set(-r.x, -r.y, -r.z, -r.w); return [r.x, r.y, r.z].map(v => 2 * v / DEG); });
-          const entree = O.key === 'hd' ? O.rot : I.piece(O, 'arbre_entree')[0], enfant = d.slice(2).sort((a, b) => Math.hypot(...b) - Math.hypot(...a))[0];
+          const entree = O.key === 'hd' ? O.rot : I.piece(O, O.key === 'bloc' ? 'arbre_moteur' : 'arbre_entree')[0], enfant = d.slice(2).sort((a, b) => Math.hypot(...b) - Math.hypot(...a))[0];
           const S = INSP.meca.find(S => S.key === 'servo' && S.pair === O);
           out.push({ id, axe: O.i, cle: O.key, renvoi: O.renvoi, monture: d[0], flasque: d[1], enfant, entree: I.vec(entree), moteur: S && S.rot ? I.vec(S.rot) : null, train: !!(S && S.oi.train) });
         }); } return out; })()""",
@@ -187,7 +187,7 @@ class InspecteurScene(unittest.TestCase):
         self.assertEqual(len(v), 2 + 3 + 2 + 6 + 3)
         for r in v:
             nom = (r['id'], r['axe'], r['cle'])
-            n = 30 if r['cle'] == 'hd' else 1 + 30 / 34 * 40
+            n = {'hd': 30, 'rv': 1 + 30 / 34 * 40, 'bloc': 90 / 16 * 66 / 13}[r['cle']]          # bloc ABB du Delta : deux étages droits 16/90 et 13/66
             self.assertAlmostEqual(norme(r['entree']), n, 4, nom)
             if r['renvoi']:
                 continue
@@ -195,7 +195,7 @@ class InspecteurScene(unittest.TestCase):
             fixe, mobile = sorted((r['monture'], r['flasque']), key=norme)
             self.assertLess(norme(fixe), 1e-3, nom)
             self.memes(mobile, r['enfant'], 2e-3, (nom, mobile, r['enfant']))
-            # entrée : sens inverse de la sortie (harmonique), même sens (RV), par rapport à la monture
+            # entrée : sens inverse de la sortie (harmonique), même sens (RV, bloc à deux engrènements extérieurs), par rapport à la monture
             sortie = [f - m for f, m in zip(r['flasque'], r['monture'])]
             signe = -1 if r['cle'] == 'hd' else 1
             self.memes(r['entree'], [signe * n * x / norme(sortie) for x in sortie], 0.05, (nom, r['entree'], sortie))
@@ -203,13 +203,15 @@ class InspecteurScene(unittest.TestCase):
     def test_Moteurs_MemeArbreQueLEntreeDuReducteur(self):
         for r in self.val('reducteurs'):
             nom = (r['id'], r['axe'])
+            if r['cle'] == 'bloc':                 # le moteur est dans le bloc : son arbre est l'entrée elle-même
+                continue
             self.assertIsNotNone(r['moteur'], nom)
             if not r['train']:
                 self.memes(r['moteur'], r['entree'], 1e-6, (nom, r['moteur'], r['entree']))
 
     def test_Roulements_BagueSuitLArbreEtBillesAMiVitesse(self):
         v = self.val('roulements')
-        self.assertEqual(len(v), 6 + 2 + 1 + 3)
+        self.assertEqual(len(v), 6 + 2 + 1)                 # servomoteurs du 6 axes et du SCARA, vis du SCARA (le Delta : blocs ABB)
         for r in v:
             self.assertNotEqual(r['rotor'], 0, r)
             self.assertAlmostEqual(r['bague'], r['rotor'], 9, r)

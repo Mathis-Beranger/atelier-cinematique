@@ -12,6 +12,11 @@
 const MECA = { fha: { N: 50 }, hd: { N: 30, d: 0.8, zc: 62, zf: 60, cone: [3, 18, 16.5, 19.5], rn: { flexspline_dents: 22.772, flexspline_graisse: 22.772, flexspline_jupe: 22.75, roulement_souple_bague_ext: 21.89, roulement_souple_cage: 19.85, roulement_souple_cage_graisse: 19.85 },
   rb: 19.84, Dw: 4, nb: 24 }, rv: { Np: 40, Zs: 34, Zp: 30, e: 1.3, rc: 32 } };
 MECA.rv.N = 1 + MECA.rv.Zp / MECA.rv.Zs * MECA.rv.Np;
+// Bloc moteur + réducteur ABB des axes 1 à 3 de l'IRB 360 (outils/modeles/specs/bloc_moteur_reducteur_abb_irb360_axes13.json) : deux étages d'engrenages droits,
+// Z1 = 16 → Z2 = 90 (ABB, § 4.3.12), puis Z3 = 13 → Z4 = 66 (DÉDUITS : rapport total 28,558). Trois axes parallèles : moteur, arbre intermédiaire, sortie ; piv : leur place
+// [x, y] dans le repère de l'organe (entraxes a1 = 66,25 et a2 = 79 mm). Chaque engrènement inverse le sens : l'arbre intermédiaire tourne de −Z1/Z2 × l'entrée, la sortie de l'entrée / N.
+MECA.bloc = { Z1: 16, Z2: 90, Z3: 13, Z4: 66, piv: { in: [145.25, 0], inter: [79, 0], out: [0, 0] } };
+MECA.bloc.N = MECA.bloc.Z2 / MECA.bloc.Z1 * MECA.bloc.Z4 / MECA.bloc.Z3;
 // Paramètres d'un modèle : ceux de sa famille, complétés par ce que sa fiche donne (ORG[k].meca : rapport, rayons des anneaux souples…)
 const MECA_MOD = new Map();
 const mecaP = k => {
@@ -31,6 +36,9 @@ const MECA_KIND = {
     roulement_souple_bague_ext: 'ring', roulement_souple_cage: 'cage', roulement_souple_billes: 'balls' },
   rv: { arbre_entree: 'in', pignon_entree: 'in', plateau_avant: 'out', plateau_sortie: 'out', colonne: 'out', roulement_principal_avant_bague_int: 'out', roulement_principal_arriere_bague_int: 'out',
     roulement_principal_avant_billes: 'half', roulement_principal_arriere_billes: 'half', roulement_principal_avant_cage: 'half', roulement_principal_arriere_cage: 'half', vilebrequin_arbre: 'crank', came_excentrique: 'crank', aiguilles: 'crank', roue_1er_etage: 'crank', disque_cycloidal: 'disc' },
+  // inter : arbre intermédiaire (−Z1/Z2 de l'entrée) ; interhalf : billes de ses roulements, à la moitié de sa vitesse
+  bloc: { arbre_moteur: 'in', moteur_aimants: 'in', frein_disque: 'in', roue_z2: 'inter', arbre_intermediaire: 'inter', roulement_inter_bague_int: 'inter', roulement_inter_billes: 'interhalf',
+    roue_z4: 'out', arbre_sortie: 'out', roulement_sortie_bague_int: 'out', roulement_sortie_billes: 'half' },
 };
 const mecaKind = k => (ORG[k] && ORG[k].kind) || MECA_KIND[k] || MECA_KIND[orgFam(k)] || {};
 // Roulements : la bague intérieure suit l'arbre (ou l'écrou), les billes et leur cage tournent à la moitié de sa vitesse
@@ -51,7 +59,7 @@ function mecaSetup() {
     L.push({ g, key: oi.key, P: mecaP(oi.mod || oi.key), oi, i: oi.i, rot, items: [], s: 0, on: false, tin: 0, z: V3(0, 0, 1).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion())), c: g.getWorldPosition(V3()) });
   });
   // Sens de la sortie : rotation, autour de l'axe de l'organe, du segment qui bouge par rapport à lui quand l'axe tourne de 1°
-  const red = L.filter(O => (O.key === 'hd' || O.key === 'rv') && O.i !== undefined && R.joints[O.i] && !mecaPrism(R.joints[O.i]));
+  const red = L.filter(O => (O.key === 'hd' || O.key === 'rv' || O.key === 'bloc') && O.i !== undefined && R.joints[O.i] && !mecaPrism(R.joints[O.i]));
   if (red.length) {
     const A = red.map(O => SG.map(S => S && rel(O.g, S)));
     red.forEach((O, n) => {
@@ -77,6 +85,7 @@ function mecaSetup() {
       if (k === 'crank') {                                                            // vilebrequin le plus proche (3 à 120°, rayon rc)
         const a = Math.round(Math.atan2(c.y, c.x) / (2 * Math.PI / 3)) * (2 * Math.PI / 3); it.c = [P.rc * Math.cos(a), P.rc * Math.sin(a)];
       }
+      if (P.piv) it.c = P.piv[k === 'inter' || k === 'interhalf' ? 'inter' : k === 'in' ? 'in' : 'out'];            // bloc : chaque arbre tourne sur son axe, hors de celui de l'organe
       if (k === 'disc') it.sd = c.z < 17 ? 1 : -1;                                     // disque 1 décalé de +e, disque 2 de −e
       if (['flex', 'cone', 'ring', 'cage'].includes(k)) it.f = mecaFlex(m, MECA.geo, k, P.rn[u.base], P);
       if (k === 'balls') it.f = mecaBilles(m, MECA.geo, P);
@@ -181,6 +190,11 @@ function mecaBase(it, out) {
   return out.copy(e.base).addScaledVector(e.dir, e.dist * inspExW(e, inspW()));
 }
 const _mb = new THREE.Vector3();
+// Pièce qui tourne de a sur un axe parallèle à celui de l'organe, passant par it.c : rotation de la pièce, puis translation qui garde l'axe en place
+function mecaPivote(it, a) {
+  const [cx, cy] = it.c, ca = Math.cos(a), sa = Math.sin(a);
+  it.m.rotation.z = a; mecaBase(it, _mb); it.m.position.set(_mb.x + cx - (ca * cx - sa * cy), _mb.y + cy - (sa * cx + ca * cy), _mb.z);
+}
 // q : angles des axes (degrés ou mm) ; Δq par rapport à la pose de repos INSP.q0
 function mecaApply(q) {
   if (!INSP.meca) return; const q0 = INSP.q0;
@@ -190,7 +204,8 @@ function mecaApply(q) {
     O.tin = inn; O.tout = out; if (O.rot) O.rot.rotation.z = inn;
     O.items.forEach(it => {
       const m = it.m, f = it.wg ? inn : 0;                                            // f : rotation du repère de la pièce (générateur d'onde)
-      if (it.k === 'out') m.rotation.z = out;
+      if (O.key === 'bloc' && it.c) mecaPivote(it, { out, half: out / 2, in: inn, inter: -inn * RV.Z1 / RV.Z2, interhalf: -inn * RV.Z1 / RV.Z2 / 2 }[it.k] || 0);
+      else if (it.k === 'out') m.rotation.z = out;
       else if (it.k === 'half') m.rotation.z = out / 2;
       else if (it.k === 'in') m.rotation.z = inn;
       else if (it.k === 'flex' || it.k === 'cone' || it.k === 'ring') mecaDeform(it.f, m.geometry, out - f, inn - f);    // la bague extérieure suit la flexspline
@@ -213,6 +228,7 @@ function mecaInfo(org) {
   const O = INSP.meca && INSP.meca.find(o => o.oi === org); if (!O) return null;
   const P = O.P, reel = (MECA_RAPPORT[INSP.R.id] || [])[O.i], ecart = N => reel && reel !== Math.round(N) ? ` Rapport réel de cet axe (déduit) : ${reel}.` : '';
   if (O.key === 'hd') return { N: P.N, txt: `Rapport du modèle : ${P.N} (couronne ${P.zc} dents, flexspline ${P.zf}). La sortie tourne en sens inverse du générateur d’onde. Les billes du roulement souple et leur peigne tournent à ${fr(mecaCage(1, -1 / P.N, P), 2)} fois la vitesse de la came, dans son sens ; sa bague extérieure, frettée dans la flexspline, prend l’ellipse mais tourne avec la flexspline.${ecart(P.N)}` };
+  if (O.key === 'bloc') return { N: P.N, txt: `Rapport du modèle : ${fr(P.N, 2)} (${P.Z2}/${P.Z1} × ${P.Z4}/${P.Z3}, deux étages d’engrenages droits : Z1 = ${P.Z1} et Z2 = ${P.Z2} relevés dans le manuel d’ABB, Z3 et Z4 déduits). L’arbre intermédiaire tourne ${fr(P.Z2 / P.Z1, 2)} fois moins vite que le moteur et en sens inverse ; la sortie tourne dans le sens du moteur.` };
   if (O.key === 'rv') return { N: P.N, txt: `Rapport du modèle : ${fr(P.N, 1)} (1 + ${P.Zp}/${P.Zs} × ${P.Np}). Les vilebrequins tournent ${P.Np} fois plus vite que la sortie, les disques orbitent de ${fr(P.e, 1)} mm.` };
   if (O.key === 'servo' && O.oi.train && O.i === 4) { const N = O.pair ? O.pair.P.N : MECA.hd.N; return { N, txt: `Relié au réducteur harmonique de l’axe 5 par un arbre et un renvoi conique 1:1 (schéma déduit) : il tourne ${fr(N, 0)} fois plus vite que l’articulation.` }; }
   if (O.key === 'servo' && O.oi.train) { const N = (O.pair ? O.pair.P.N : MECA.hd.N) / ECO.poulies; return { N, txt: `Relié au réducteur harmonique de l’axe 6 par une courroie crantée 16/24 et un renvoi conique : il tourne ${fr(N, 0)} fois plus vite que l’articulation, et tourne aussi quand l’axe 5 bouge.` }; }

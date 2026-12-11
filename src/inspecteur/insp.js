@@ -36,7 +36,7 @@ const INSP_GRP = { scara: { capot2: { _: 'scara_capot_bras2' }, capot2_dessus: {
   // LR Mate (site) : coques de fonderie et pièces que FANUC démonte
   r6: { embase: { _: 'r6_embase' }, tourelle: { _: 'lr_tourelle' }, bras1: { _: 'lr_bras1' }, couv_piles: { _: 'lr_couvercle_piles' }, panneau_conn: { _: 'lr_panneau_connecteurs', acier: 'lr_connecteur_embase', vis_acier: 'lr_vis_connecteur' },
          carter_j3: { _: 'lr_carter_j3' }, couvercle_j3: { _: 'lr_couvercle_j3' }, avant_bras: { _: 'r6_avant_bras' } } };
-const INSP_ORG = { servo: 'servomoteur', hd: 'réducteur harmonique', rv: 'réducteur RV', vis: 'vis à billes cannelée', fha: 'actionneur creux', piles: 'boîtier à piles', plaque: 'plaque du moteur', frein: 'frein' };
+const INSP_ORG = { servo: 'servomoteur', hd: 'réducteur harmonique', rv: 'réducteur RV', bloc: 'bloc moteur et réducteur', vis: 'vis à billes cannelée', fha: 'actionneur creux', piles: 'boîtier à piles', plaque: 'plaque du moteur', frein: 'frein' };
 const INSP_SKIP = new Set(['vis|tige', 'vis|gorge_helicoidale', 'vis|cannelure']);       // la tige du SCARA est déjà celle du modèle du robot
 // Couche de la pelure : 0 carénage du robot, 1 carters des actionneurs, 2 mécanismes
 const INSP_L1 = new Set(['servo_carter', 'servo_bride', 'servo_flasque', 'servo_capot', 'servo_plaque', 'bornier', 'connecteur', 'rv_boitier', 'hd_couronne']);
@@ -51,6 +51,7 @@ function inspSubs(org) {
 const inspOrgFi = org => FICHES['org_' + org.mod] ? 'org_' + org.mod : 'org_' + org.key;     // fiche d'ensemble : celle du modèle, sinon de la famille
 // Vue éclatée, 3e temps : déplacement de chaque pièce dans son organe, [axial, radial] en unités u de l'organe (axe z local de l'organe)
 const INSP_EXP = {
+  bloc: { u: 20 },                    // bloc ABB du Delta : son éclaté et son unité viennent de sa fiche (ORG.bloc_abb.ex, eu)
   servo: { u: 42, centrage: [-3.3], bride: [-3], bride_epaulement: [-3], roulement_avant_bague_ext: [-2.25], roulement_avant_bague_int: [-2.35], roulement_avant_billes: [-2.3],
     arbre: [-1.75], culasse_rotor: [-1.75], aimant: [-1.75, 0.38], plaque: [0, 0.3], frein_electroaimant: [0.6], frein_bobine: [0.6], frein_ressort: [0.95], frein_armature: [1.3], frein_disque: [1.65],
     flasque_arriere: [2], roulement_arriere_bague_ext: [2.35], roulement_arriere_bague_int: [2.45], roulement_arriere_billes: [2.4], codeur_disque: [2.8], codeur_piste: [2.8], codeur_tete: [3.15],
@@ -666,7 +667,7 @@ function inspPhysCtx(org) {
   return x;
 }
 const INSP_FOC_PEEL = 0.8;                                                   // ensemble ouvert : son carter devient translucide
-const INSP_ORG_DE = { servo: 'le servomoteur', hd: 'le réducteur harmonique', rv: 'le réducteur RV', vis: 'la vis à billes cannelée', fha: 'l’actionneur creux', piles: 'le boîtier à piles', plaque: 'la plaque du moteur', frein: 'le frein' };
+const INSP_ORG_DE = { servo: 'le servomoteur', hd: 'le réducteur harmonique', rv: 'le réducteur RV', bloc: 'le bloc moteur et réducteur', vis: 'la vis à billes cannelée', fha: 'l’actionneur creux', piles: 'le boîtier à piles', plaque: 'la plaque du moteur', frein: 'le frein' };
 const INSP_TABS = [['r', 'Rôle'], ['c', 'Fonctionnement'], ['m', 'Matériaux'], ['n', 'Chiffres'], ['k', 'Cinématique'], ['e', 'Entretien']];
 const INSP_TYPE = { r2: 'Robot plan 2 axes', r3: 'Robot plan 3 axes', scara: 'SCARA 4 axes', r6: 'Robot 6 axes', delta: 'Robot parallèle' };
 function inspFiche() {

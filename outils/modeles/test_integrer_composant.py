@@ -22,7 +22,7 @@ class Registre(unittest.TestCase):
 
     def test_organes_types_inchanges(self):
         # réducteurs et vis d'avant tels que faire_atelier_glb.py les décrivait en dur ; le servomoteur générique est remplacé par les βiS
-        self.assertEqual(list(F.ORGANES)[:3], ['hd', 'rv', 'vis'])
+        self.assertEqual(list(F.ORGANES)[:2], ['hd', 'vis'])           # le RV est sorti du registre le 2026-12-11 (le Delta prend le bloc ABB)
         self.assertEqual(F.ORGANES['hd'], ('reducteur_harmonique_csf20_entier.glb', {'tourne': ('hd_generateur_onde',)}, (),
                                            ('billes', 'cage', 'oldham', 'circlip', 'rondelle', 'joint_torique', 'vis_'), {}))
         self.assertEqual(F.PIVOTS['vis'], {'mot3': (92, -26, 0), 'mot4': (92, 26, 0)})

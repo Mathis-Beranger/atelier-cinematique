@@ -168,7 +168,7 @@ class SiteGlb(unittest.TestCase):
             m, grp = g.split('/')
             attendu = 'interieur' if F.REG.get(m, {}).get('niveau') == 'interieur' or grp.startswith('detail') else 'atelier'
             self.assertEqual(n, attendu, g)
-        for m in ('servo60f/fixe', 'hd/fixe', 'rv/fixe', 'r6/seg0', 'scara/seg0', 'r3/seg0'):
+        for m in ('servo60f/fixe', 'hd/fixe', 'bloc_abb/fixe', 'r6/seg0', 'scara/seg0', 'r3/seg0'):
             self.assertEqual(niv[m], 'atelier', m)
 
     def test_cartes_a_part_et_au_niveau_de_leur_premier_lecteur(self):

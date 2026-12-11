@@ -165,15 +165,15 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 | Famille | Fichiers | Illisibles | Triangles (médiane) | Avec texture couleur | Avec normal map | Avec rugosité | Sans normales |
 |---|---|---|---|---|---|---|---|
 | `glb/cellule` | 20 | 0 | 4,5 k | 0 | 0 | 0 | 7 |
-| `glb/interieurs` | 48 | 0 | 79 k | 0 | 0 | 0 | 18 |
+| `glb/interieurs` | 49 | 0 | 78 k | 0 | 0 | 0 | 18 |
 | `glb/outils` | 40 | 0 | 5,3 k | 1 | 0 | 1 | 4 |
 | `glb/pieces` | 9 | 0 | 16 k | 9 | 0 | 0 | 0 |
 | `glb/postes` | 15 | 0 | 9,0 k | 0 | 0 | 0 | 1 |
 | `glb/robots_articules` | 18 | 0 | 65 k | 0 | 0 | 0 | 18 |
 | `glb/robots_urdf` | 8 | 0 | 27 k | 0 | 0 | 0 | 8 |
 | `glb/sketchfab` | 84 | 0 | 30 k | 58 | 39 | 37 | 0 |
-| `glb_atelier` | 1 | 0 | 762 k | 0 | 1 | 0 | 0 |
-| `glb_realiste` | 44 | 0 | 66 k | 0 | 0 | 0 | 0 |
+| `glb_atelier` | 1 | 0 | 728 k | 0 | 1 | 0 | 0 |
+| `glb_realiste` | 45 | 0 | 59 k | 0 | 0 | 0 | 0 |
 
 ### Fichiers en défaut
 
@@ -218,6 +218,7 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 | `proceduraux/actionneur_harmonic_fha8c_entier.glb` | 0.36 | 12 k | 12 k | 9 | 5 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.067 × 0.049 × 0.065 | 331 k | 13.3 | 0 | libre (fait pour toi) |
 | `proceduraux/articulation_cobot_ecorche.glb` | 1.08 | 67 k | 34 k | 60 | 18 | aucune | aucune | — | 0-1 / 0.05-0.92 | 0.092 × 0.174 × 0.092 | 245 k | 23.1 | 100 | libre (fait pour toi) |
 | `proceduraux/articulation_cobot_entier.glb` | 1.14 | 74 k | 37 k | 60 | 18 | aucune | aucune | — | 0-1 / 0.05-0.92 | 0.092 × 0.174 × 0.092 | 224 k | 23.6 | 100 | libre (fait pour toi) |
+| `proceduraux/bloc_moteur_reducteur_abb_irb360_axes13_entier.glb` | 1.5 | 53 k | 50 k | 39 | 13 | toutes | aucune | — | 0-1 / 0.16-0.92 | 0.302 × 0.368 × 0.222 | 62 k | 25.3 | 0 | libre (fait pour toi, d'après la documentation ABB, fiche outils/modeles/specs/bloc_moteur_reducteur_abb_irb360_axes13.json) |
 | `proceduraux/boitier_piles_4c_fanuc_entier.glb` | 0.44 | 17 k | 14 k | 11 | 5 | toutes | aucune | — | 0-0.95 / 0.25-0.6 | 0.09 × 0.072 × 0.077 | 173 k | 10.5 | 0 | libre (fait pour toi) |
 | `proceduraux/delta_rotules_et_axe4_ecorche.glb` | 0.46 | 37 k | 19 k | 27 | 6 | aucune | aucune | — | 0-0.95 / 0.25-0.6 | 0.155 × 0.206 × 0.075 | 1227 k | 2.4 | 100 | libre (fait pour toi) |
 | `proceduraux/delta_rotules_et_axe4_entier.glb` | 0.46 | 37 k | 19 k | 27 | 6 | aucune | aucune | — | 0-0.95 / 0.25-0.6 | 0.155 × 0.206 × 0.075 | 1227 k | 2.4 | 100 | libre (fait pour toi) |
@@ -465,16 +466,16 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 
 | Fichier | Mo | Tri. | Som. | Nœuds | Mat. | Normales | UV | Textures | Métal / rugosité | Dimensions (m) | Tri./m² | Vives % | Non liss. % | Licence |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `atelier_modeles.glb` | 24.11 | 762 k | 645 k | 35 | 85 | toutes | toutes | N78 O78 ≤2048 | 0-1 / 0.05-0.92 +vernis | repères locaux | 243 k | 9.2 | 10 | Apache-2.0 (LR Mate) + CC0-1.0 (SR-3iA) + organes du projet : voir CREDITS.md |
+| `atelier_modeles.glb` | 22.88 | 728 k | 594 k | 35 | 91 | toutes | toutes | N84 O84 ≤2048 | 0-1 / 0.05-0.92 +vernis | repères locaux | 195 k | 8.8 | 7.4 | Apache-2.0 (LR Mate) + CC0-1.0 (SR-3iA) + organes du projet : voir CREDITS.md |
 
 Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 
 | Modèle | Tri. | Som. | Tri./m² | Vives % | Non liss. % |
 |---|---|---|---|---|---|
+| `bloc_abb` | 101 k | 83 k | 118 k | 13.1 | 11.7 |
 | `hd` | 106 k | 106 k | 1187 k | 10.3 | 4.9 |
 | `r3` | 77 k | 48 k | 152 k | 2.3 | 2.7 |
 | `r6` | 105 k | 92 k | 110 k | 5.9 | 7 |
-| `rv` | 135 k | 133 k | 541 k | 14.1 | 23.2 |
 | `scara` | 82 k | 51 k | 87 k | 2.2 | 2.6 |
 | `servo60` | 60 k | 47 k | 526 k | 11.8 | 0 |
 | `servo60f` | 78 k | 64 k | 431 k | 14.1 | 0 |
@@ -489,6 +490,7 @@ Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 | `_controle/kuka_kr6-r900-2.glb` | 1.37 | 39 k | 37 k | 7 | 7 | toutes | aucune | — | 0 / 0.6 | 1.373 × 0.49 × 0.269 | 26 k | 16.6 | 12.3 | Apache-2.0 |
 | `interieurs/proceduraux/actionneur_harmonic_fha11c_entier.glb` | 0.49 | 13 k | 14 k | 9 | 5 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.072 × 0.056 × 0.075 | 288 k | 12.1 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux/actionneur_harmonic_fha8c_entier.glb` | 0.43 | 12 k | 12 k | 9 | 5 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.067 × 0.049 × 0.065 | 331 k | 13.3 | 0 | libre (fait pour toi) |
+| `interieurs/proceduraux/bloc_moteur_reducteur_abb_irb360_axes13_entier.glb` | 1.94 | 53 k | 53 k | 39 | 13 | toutes | aucune | — | 0-1 / 0.16-0.92 | 0.302 × 0.368 × 0.222 | 62 k | 25.3 | 13.8 | libre (fait pour toi, d'après la documentation ABB, fiche outils/modeles/specs/bloc_moteur_reducteur_abb_irb360_axes13.json) |
 | `interieurs/proceduraux/boitier_piles_4c_fanuc_entier.glb` | 0.54 | 17 k | 13 k | 11 | 5 | toutes | aucune | — | 0-0.95 / 0.25-0.6 | 0.09 × 0.072 × 0.077 | 173 k | 10.5 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux/frein_j3_sr3ia_entier.glb` | 0.5 | 13 k | 14 k | 9 | 7 | toutes | aucune | — | 0-1 / 0.16-0.92 | 0.044 × 0.037 × 0.044 | 557 k | 29.1 | 1.8 | libre (fait pour toi) |
 | `interieurs/proceduraux/harmonic_drive_entier.glb` | 1.23 | 33 k | 34 k | 18 | 6 | toutes | aucune | — | 0-0.95 / 0.25-0.7 | 0.068 × 0.044 × 0.068 | 590 k | 30.1 | 17.5 | libre (fait pour toi) |

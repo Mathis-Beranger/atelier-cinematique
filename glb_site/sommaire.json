@@ -112,24 +112,6 @@
    ]
   },
   {
-   "chemin": "organes/rv_normales.webp",
-   "niveau": "atelier",
-   "genre": "image"
-  },
-  {
-   "chemin": "organes/rv_occlusion.webp",
-   "niveau": "atelier",
-   "genre": "image"
-  },
-  {
-   "chemin": "organes/rv.glb",
-   "niveau": "atelier",
-   "genre": "glb",
-   "groupes": [
-    "rv/fixe"
-   ]
-  },
-  {
    "chemin": "organes/servo60f_normales.webp",
    "niveau": "atelier",
    "genre": "image"
@@ -205,20 +187,30 @@
    ]
   },
   {
+   "chemin": "organes/bloc_abb_normales.webp",
+   "niveau": "atelier",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/bloc_abb_occlusion.webp",
+   "niveau": "atelier",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/bloc_abb.glb",
+   "niveau": "atelier",
+   "genre": "glb",
+   "groupes": [
+    "bloc_abb/fixe"
+   ]
+  },
+  {
    "chemin": "organes/hd_interieur.glb",
    "niveau": "interieur",
    "genre": "glb",
    "groupes": [
     "hd/detail",
     "hd/detail_tourne"
-   ]
-  },
-  {
-   "chemin": "organes/rv_interieur.glb",
-   "niveau": "interieur",
-   "genre": "glb",
-   "groupes": [
-    "rv/detail"
    ]
   },
   {
@@ -480,6 +472,14 @@
    "groupes": [
     "frein_j3/fixe",
     "frein_j3/tourne"
+   ]
+  },
+  {
+   "chemin": "organes/bloc_abb_interieur.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "bloc_abb/detail"
    ]
   }
  ]

@@ -37,7 +37,7 @@ REGISTRE = os.path.join(ICI, 'organes_atelier.json')
 ORG_JS = os.path.join(RACINE, 'src', 'app', '09_organes.js')
 COMPOSANTS = {'autonome': os.path.join(RACINE, 'glb', 'interieurs', 'composants'), 'site': os.path.join(RACINE, 'glb', 'interieurs', 'composants_site')}
 PROCEDURAUX = {'autonome': os.path.join(RACINE, 'glb', 'interieurs', 'proceduraux'), 'site': os.path.join(RACINE, 'glb', 'interieurs', 'proceduraux_site')}
-FAMILLES = ('servo', 'hd', 'rv', 'vis', 'fha', 'piles', 'plaque', 'frein')
+FAMILLES = ('servo', 'hd', 'rv', 'vis', 'fha', 'piles', 'plaque', 'frein', 'bloc')
 MANUELS = ('appui', 'roll', 'L', 'eu', 'note', 'poulies')
 QUALITES = ('autonome', 'site')
 # Course de sortie hors du robot dans la vue éclatée, en longueurs de l'organe (insp.js : servo 150 × 0,72, hd 44 × 1,15, rv 97 × 0,55)

@@ -43,7 +43,7 @@ class Extraits(unittest.TestCase):
     def test_tables_js(self):
         self.assertIn("ru66: { bague_interieure: 'out', rouleaux: 'half', cales: 'half' },", self.md)
         self.assertIn("ru66: { N: 1, sens: 'meme' },", self.md)
-        self.assertIn("ORG_NOEUDS = new Set(['servo', 'hd', 'rv', 'vis', 'ru66']);", self.md)
+        self.assertIn("ORG_NOEUDS = new Set(['servo', 'hd', 'rv', 'vis', 'bloc_abb', 'ru66']);", self.md)
         self.assertIn('**sans finition** : `caoutchouc`, `polyamide`', self.md)
         self.assertIn("bague_exterieure: 'ru_bague_ext'", self.md)
         self.assertIn("ru66: { u: 10, bague_exterieure: [-1.2], bague_interieure: [1.2], rouleaux: [0, 0.25]", self.md)

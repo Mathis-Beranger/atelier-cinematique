@@ -117,7 +117,7 @@ DEMANDE_JS = {
     'robots': """() => ROBOTS.map(R => [R.id, !!R.incomplet])""",
     'ecorche': """() => { const s = (id, n) => byId[id].kit.spin.some(x => x.nom === n);
         return { pret: !!DON.pret.interieur, incomplets: ROBOTS.filter(R => R.incomplet).map(R => R.id), vis: s('scara', 'vis.ecrou'),
-                 rv: s('delta', 'rv.disque'), charge: document.getElementById('charge').hidden }; }""",
+                 bloc: s('delta', 'bloc.inter'), charge: document.getElementById('charge').hidden }; }""",
     'inspecteur': """() => ({ on: INSP.on, billes: INSP.units.some(u => u.org && u.org.key === 'hd' && /billes/.test(u.base || '')),
         pieces: INSP.units.length })""",
 }
@@ -206,7 +206,7 @@ def a_la_demande(base):
         pg.wait_for_timeout(800)
         E = pg.evaluate(DEMANDE_JS['ecorche'])
         verdict(interieur <= set(lus), 'écorché : le niveau « interieur » est lu')
-        verdict(not E['incomplets'] and E['vis'] and E['rv'], 'écorché : SCARA et Delta reconstruits avec la vis à billes et les réducteurs RV')
+        verdict(not E['incomplets'] and E['vis'] and E['bloc'], 'écorché : SCARA et Delta reconstruits avec la vis à billes et le train d\'engrenages des blocs ABB')
         verdict(E['charge'], 'écorché : la pastille de chargement est retirée')
         pg.evaluate("() => { document.getElementById('ecbtn').click(); inspOpen(byId.r6); }")
         pg.wait_for_function('() => INSP.on', timeout=60000)

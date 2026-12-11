@@ -303,7 +303,7 @@ const orgFam = k => (ORG[k] || {}).f || k, orgNoeud = k => (ORG[k] || {}).n || k
 // organe qu'il embarque, à l'échelle uniforme s ; cotes z, r, appui, L, eu du nœud mises à l'échelle) ; fiches, éclaté et animation : ceux du nœud.
 // Sans repli (site : 1), l'organe est retiré : l'axe garde son organe type (axe(), o.fha).
 if (DONNEES.livraison !== 'site') Object.keys(ORG).forEach(k => { const r = ORG[k].repli; if (r) ORG[k] = Object.assign({}, ORG[r.n], r, { f: ORG[k].f }); else if (ORG[k].site) delete ORG[k]; });
-const ORG_GRAIN = { acier: 'tourne', acier_sombre: 'tourne', alu: 'tourne', acier_rectifie: 'rectifie', fonte: 'fonte', alu_brut: 'brut' }, ORG_NOEUDS = new Set(['servo', 'hd', 'rv', 'vis']);   // familles
+const ORG_GRAIN = { acier: 'tourne', acier_sombre: 'tourne', alu: 'tourne', acier_rectifie: 'rectifie', fonte: 'fonte', alu_brut: 'brut' }, ORG_NOEUDS = new Set(['servo', 'hd', 'rv', 'vis', 'bloc_abb']);   // familles
 function grainer(m, type) {
   if (T.renderer && !T.renderer.capabilities.isWebGL2) return;                // dérivées d'écran : WebGL 2
   const g = GRAIN[type], avant = m.onBeforeCompile, cle = m.userData.cle = (m.userData.cle || '') + '|grain' + (g.tour ? '-tour' : ''), def = g.tour ? '#define GR_TOUR\n' : '';
@@ -534,6 +534,18 @@ function ecoOrgane(K, key, i, g, inner, rot) {
       const c = KD[base]; if (!c) return;
       if (c === 'flex' || c === 'cone') souple(m, c, base, 'hd.flexspline');      // denture elliptique, jupe conique : géométrie propre créée à la première image d'écorché, puis déformée sur place
       else K.spin.push({ nom: c === 'out' ? 'hd.sortie' : 'hd.rouleaux', o: m, f: c === 'out' ? sortie : q => sortie(q) / 2 });
+    });
+  } else if (fam === 'bloc') {
+    // Bloc ABB (Delta) : deux étages d'engrenages droits, chaque arbre sur son propre axe (MECA.bloc.piv, repère de l'organe). Rapports vrais, et non ecoRapport :
+    // trois arbres engrènent, et seuls les rapports vrais gardent les dentures en prise à chaque image. Deux engrènements extérieurs : le moteur tourne dans le sens
+    // de la sortie (N fois plus vite), l'arbre intermédiaire en sens inverse (Z4 / Z3 fois plus vite). Les pièces retirées (engrenages, rotor, frein) ne se
+    // montrent que dans l'écorché, où le carter passe en verre.
+    const B = MECA.bloc, A = { out: sortie, half: q => sortie(q) / 2, in: q => sortie(q) * B.N, inter: q => -sortie(q) * B.Z4 / B.Z3, interhalf: q => -sortie(q) * B.Z4 / B.Z3 / 2 };
+    const pieces = ecoPieces(key, 'fixe', inner).concat(ecoPieces(key, 'detail', ecorcheSeul(K, i, inner), b => !!A[KD[b]]));
+    pieces.forEach(({ m, base }) => {
+      const c = KD[base], f = A[c]; if (!f) return;
+      const [cx, cy] = B.piv[c === 'interhalf' ? 'inter' : c === 'half' ? 'out' : c];
+      K.spin.push({ nom: 'bloc.' + c, o: m, maj: q => { const a = f(q), ca = Math.cos(a), sa = Math.sin(a); m.rotation.z = a; m.position.set(cx - (ca * cx - sa * cy), cy - (sa * cx + ca * cy), 0); } });
     });
   } else {
     const RV = P, roue = q => s * ecoRV(q[i], k).roue * DEG, K_rv = KD;
@@ -1307,21 +1319,207 @@ function build6R(M, K) {
   return { root, tcp, grip, tool(k) { hand.visible = k !== 'torch'; torch.visible = k === 'torch'; }, set(q) { j1.rotation.z = q[0] * DEG; j2.rotation.y = q[1] * DEG; j3.rotation.y = q[2] * DEG; j4.rotation.x = q[3] * DEG; j5.rotation.y = q[4] * DEG; j6.rotation.x = q[5] * DEG;
     if (helice && q[0] !== hq) helice(hq = q[0]); } };                                       // gaine en hélice de l'axe 1 (écorché)
 }
-// Petites pièces du Delta (étape 7, 2026-12-10) : visserie, joints et bouchons, d'après le manuel du produit ABB IRB 360 [ABB-MAN] (3HAC030005-001 rév. AD). Le robot
-// de l'atelier garde ses cotes (DELTA, DELTA_SITE) : on reprend la construction et la visserie réelles, pas les dimensions de l'IRB 360. Échelle k = 1,00 : sur la
-// fig. xx0700000489 (p. 59), calée sur les cotes D = 370 et E = 275, l'axe d'un bras est à 200 ± 3 mm de l'axe du robot, comme Rb de l'atelier. Les vis gardent leurs
-// tailles réelles (ISO 4762 : M6 tête Ø 10 × 6, M10 tête Ø 16 × 10 ; vis à collerette M6 ; M12 hexagonale de 18 sur plats). Chaque valeur est dite lue sur le manuel
-// ou DÉDUITE dans docs/INTERIEURS.md (« Delta : étape 7 »). Chaque groupe porte sa fiche (fi) et, s'il part seul dans la vue éclatée, userData.ex = [direction, distance, temps].
-// P : racine, groupe du capot G, cercles du capot capC, collerette lip, pivots, bras, oreilles du bâti.
+// ----- Bâti et capot du Delta à blocs moteur + réducteur ABB (2026-12-11) -----
+// Chaque bras est mené par le bloc moteur + réducteur des axes 1 à 3 de l'IRB 360 (organe bloc_abb, [ABB-MAN] § 4.3.10 et § 4.3.12) : carter de fonte autour de
+// l'axe du bras, moteur couché au-dessus de lui, parallèle à cet axe. Le bloc est à l'échelle k = min(1, Rb / 200) : à sa taille réelle, trois blocs se touchent
+// sous Rb ≈ 165 mm, et le curseur descend à 120. Repère du pivot : x radial, t le long de l'axe du bras (y), z vertical ; la bride de sortie est contre le moyeu
+// du bras (t = 20). Comme sur l'IRB 360, les trois moteurs sont sous un capot haut, et le bâti s'élargit en plancher sous lui. Les volumes que contrôle
+// DELTA.paramErrors (DELTA_SITE, cotes sacrées) ne changent pas : le dessin les contient, et ce qu'il ajoute est contrôlé par le balayage de test_scene_delta.py.
+// Places mesurées sur une carte des hauteurs des pièces mobiles (toutes les postures acceptées, pas de 5°) : entre les bras, rien ne monte au-dessus de z = 0 ;
+// au droit d'un bras, le bras monte à z ≈ x·tan 40° + 33 (θ = −40°). D'où la fente du plancher et l'arcade du capot au-dessus de chaque bras (DÉDUITES).
+const DELTA_BLOC = {
+  // pièces du bloc au-dessus du plancher (z > 80), repère du pivot à k = 1 : [|x|, t] (moteur, prises et câbles ; bride du moteur ; carter ; siège des vis M10)
+  haut: [[44, -200], [49, 85], [76, 85], [76, 160], [100, 160], [100, 185]],
+  rond: 18, paroi: 6, conge: 16, zHaut: 268,                 // distance du contour aux pièces (12 de jeu + 6 de paroi), paroi du capot, congé du dessus ; dessus : prises à z 235, câbles à 253
+  lip: [84.5, 88.5], lev: 22, vis: 8, cordon: 16.5, bord: 24,   // collerette (z, débord), vis et joint torique creux (distance à la paroi) ; le plancher dépasse la paroi de 24
+  fente: { w0: 42, x0: 88, p: 1.6, wmax: 145 },              // fente du plancher au droit d'un bras : |t| ≤ w0 jusqu'à x = x0, puis + p par mm, au plus wmax
+  arc: { w: 46, r: 14, jeu: 12, sansLip: 10 },               // arcade du capot au-dessus d'un bras : demi-largeur, rayon des coins, jeu au-dessus du bras ; collerette arrêtée 10 avant
+  zone: { xmin: 124, x0: 124, w0: 0, w1: 46, p: 1.6, wmax: 112 },   // place des tiges et des coupelles au-dessus de z = 60 (carte des hauteurs, Rb = 200) : |t| ≤ w1 + p (x − x0), au plus wmax
+  pente: 0.7, arrondi: 40,                                     // bord du capot entre le disque et ses échancrures au-dessus des bras : pente au plus (mm de rayon par mm de tour), rayon des arrondis
+  trou: { x: 86, t0: 61, t1: 141, r: 8 },                    // trou du plancher que traverse le carter du bloc (|x| ≤ 86 k + 4, t de 20 + 61 k à 20 + 141 k)
+  siege: { t0: 140, t1: 165, r: 17, oreilles: [[97, 0], [83.64, 105]] },   // voile qui reçoit les quatre vis M10 : derrière le pied du bloc (t = 20 + 140 k), oreilles [|x|, z]
+};
+const deltaK = Rb => Math.min(1, Rb / 200);
+// Point [x, t] du bloc (repère du pivot à k = 1) mis à l'échelle autour de la face de sa bride de sortie (t = 20)
+const deltaBlocP = (k, x, t) => [x * k, 20 + (t - 20) * k];
+// Polygone fermé rééchantillonné à pas à peu près constant ; le nombre de points est un multiple de 3 : un contour symétrique d'ordre 3 le reste
+function polyPas(P, pas) {
+  const L = [0]; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; L.push(L[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); });
+  const T = L[P.length], n = 3 * Math.max(1, Math.round(T / pas / 3)), out = []; let i = 0;
+  for (let k = 0; k < n; k++) { const s = k * T / n; while (L[i + 1] < s) i++; const p = P[i], q = P[(i + 1) % P.length], f = (s - L[i]) / (L[i + 1] - L[i] || 1); out.push([p[0] + f * (q[0] - p[0]), p[1] + f * (q[1] - p[1])]); }
+  return out;
+}
+const polyAire = P => P.reduce((a, p, i) => { const q = P[(i + 1) % P.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+const polyCCW = P => polyAire(P) < 0 ? P.slice().reverse() : P;
+// Normales sortantes d'un contour fermé tourné dans le sens trigonométrique
+const polyNormales = P => P.map((p, i) => { const a = P[(i + P.length - 1) % P.length], b = P[(i + 1) % P.length], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1; return [ty / l, -tx / l]; });
+// Union ou différence de deux polygones simples (sens trigonométrique) dont les bords se croisent exactement deux fois : on suit A jusqu'au croisement, puis B
+// (dans son sens pour l'union, à rebours pour la différence) jusqu'à l'autre croisement. Autre cas : A rendu tel quel, avec un avertissement.
+function polyCroise(A, B, union) {
+  const X = [];
+  for (let i = 0; i < A.length; i++) { const a = A[i], b = A[(i + 1) % A.length], dx = b[0] - a[0], dy = b[1] - a[1];
+    for (let j = 0; j < B.length; j++) { const c = B[j], d = B[(j + 1) % B.length], ex = d[0] - c[0], ey = d[1] - c[1], den = dx * ey - dy * ex; if (!den) continue;
+      const s = ((c[0] - a[0]) * ey - (c[1] - a[1]) * ex) / den, u = ((c[0] - a[0]) * dy - (c[1] - a[1]) * dx) / den;
+      if (s >= 0 && s < 1 && u >= 0 && u < 1) X.push({ i, j, s, p: [a[0] + s * dx, a[1] + s * dy], entre: ex * dy - ey * dx > 0 }); } }      // entre : A passe à l'intérieur de B
+  if (X.length !== 2 || X[0].entre === X[1].entre) { console.warn('polyCroise : ' + X.length + ' croisements'); return A; }
+  const xin = X.find(x => x.entre), xout = X.find(x => !x.entre), out = [];
+  const suitA = (de, a) => { out.push(de.p); for (let i = (de.i + 1) % A.length, n = 0; n < A.length && !(i === (a.i + 1) % A.length && !(de.i === a.i && de.s < a.s && n === 0)); i = (i + 1) % A.length, n++) { out.push(A[i]); if (i === a.i) break; } };
+  if (union) { out.push(xin.p); for (let j = (xin.j + 1) % B.length, n = 0; n < B.length; j = (j + 1) % B.length, n++) { out.push(B[j]); if (j === xout.j) break; } suitA(xout, xin); }
+  else { suitA(xout, xin); out.push(xin.p); for (let j = xin.j, n = 0; n < B.length; j = (j + B.length - 1) % B.length, n++) { out.push(B[j]); if (j === (xout.j + 1) % B.length) break; } }
+  return out;
+}
+// Surface balayée le long d'un contour (points C, normales N, indices ids, fermé ou non) : chaque chaîne est une suite de points [d, z] (d : décalage le
+// long de la normale) ou de fonctions j → [d, z] ; sommets partagés dans une chaîne (arêtes douces), pas d'une chaîne à l'autre (arêtes vives).
+// Une face regarde du côté de (tangente du contour) × (sens de la chaîne).
+function balayage(C, N, ids, chaines, ferme) {
+  const pos = [], ix = [];
+  chaines.forEach(ch => {
+    const base = pos.length / 3, m = ch.length, n = ids.length;
+    ids.forEach(j => ch.forEach(p => { const [d, z] = typeof p === 'function' ? p(j) : p; pos.push(C[j][0] + d * N[j][0], C[j][1] + d * N[j][1], z); }));
+    for (let a = 0; a < (ferme ? n : n - 1); a++) { const b = (a + 1) % n; for (let q = 0; q < m - 1; q++) { const A = base + a * m + q, B = base + b * m + q; ix.push(A, B, B + 1, A, B + 1, A + 1); } }
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
+}
+// Face plane d'un contour (points [x, y]) à la hauteur z, tournée vers le haut (haut = true) ou vers le bas
+function facePlane(P, z, haut) {
+  const f = THREE.ShapeUtils.triangulateShape(P.map(p => new THREE.Vector2(p[0], p[1])), []), pos = [], ix = [], cw = THREE.ShapeUtils.isClockWise(P.map(p => new THREE.Vector2(p[0], p[1])));
+  P.forEach(p => pos.push(p[0], p[1], z)); f.forEach(([a, b, c]) => { if ((!cw) === haut) ix.push(a, b, c); else ix.push(a, c, b); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
+}
+// Géométrie du bâti et du capot pour un rayon de base Rb et une butée basse qMin (degrés) : contour extérieur de la paroi du capot (C, normales N), pied de la paroi
+// (zb : 80, ou l'arcade au-dessus d'un bras), indices des trois tronçons de collerette, contour du plancher (fentes) et ses trous, siège des vis M10 de chaque bloc.
+function deltaBati(Rb, qMin) {
+  const B = DELTA_BLOC, k = deltaK(Rb), S = DELTA_SITE, Up = i => { const u = DELTA_U[i]; return { ux: u[0], uy: u[1], tx: -u[1], ty: u[0] }; };
+  const W = (i, x, t) => { const { ux, uy, tx, ty } = Up(i); return [(Rb + x) * ux + t * tx, (Rb + x) * uy + t * ty]; };
+  const loc = (i, p) => { const { ux, uy, tx, ty } = Up(i), dx = p[0] - Rb * ux, dy = p[1] - Rb * uy; return [dx * ux + dy * uy, dx * tx + dy * ty]; };
+  // contour, tracé rayon par rayon (il est étoilé autour de l'axe du robot). Au plus, le disque du couvercle de l'IRB 360 (Ø 700, [ABB-MAN] fig. p. 165) qui contient
+  // les pièces hautes des trois blocs à rond de distance (12 de jeu, 6 de paroi : Ø 741 à Rb = 200, DÉDUIT) ; entre les bras, rien ne monte au-dessus de z = 0, le disque y
+  // a sa place. Au-dessus d'un bras, la paroi reste sur le plancher : elle ne passe la fente que sous l'arcade (x ≤ x0 de la fente), et la collerette (+ lev) reste à
+  // côté de la fente ; elle s'écarte aussi de la place des tiges au-dessus de z = 60 (+ collerette et jeu). Au moins, l'enveloppe vraie des blocs (cercles de rond autour
+  // de leur contour). Entre les deux, une ouverture (érosion puis dilatation par un profil circulaire de rayon arrondi, puis de pente bornée) : le contour reste en deçà
+  // de la limite, creux et bosses arrondis. Points tous les 2 mm environ, en nombre multiple de 3, le premier à l'angle 0 : la rotation de 120° garde le contour.
+  const F = B.fente, wf = x => Math.min(F.wmax, F.w0 + Math.max(0, x - F.x0) * F.p), Z = B.zone;
+  const wz = x => x < Z.x0 ? Z.w0 : Math.min(Z.wmax, Z.w1 + (x - Z.x0) * Z.p);
+  const interdit = (x, t) => { const u = Math.abs(t); return (x > F.x0 && u <= wf(x) + B.paroi + B.lev) || (x >= Z.xmin && u <= wz(x) + B.lev + 10); };
+  // contour des pièces hautes d'un bloc (repère du pivot, fermé par symétrie), échantillonné tous les 4 mm : centres des cercles de rond
+  const cont = B.haut.map(([x, t]) => [x, t]).concat(B.haut.slice().reverse().map(([x, t]) => [-x, t])), cs = [];
+  for (let i = 0; i < 3; i++) cont.forEach((p, j) => { const q = cont[(j + 1) % cont.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 4));
+    for (let m = 0; m < n; m++) { const [X, T] = deltaBlocP(k, p[0] + (q[0] - p[0]) * m / n, p[1] + (q[1] - p[1]) * m / n); cs.push(W(i, X, T)); } });
+  const Rd = Math.max(...cs.map(c => Math.hypot(c[0], c[1]))) + B.rond, nC = 3 * Math.round(2 * Math.PI * Rd / 6), dphi = 2 * Math.PI / nC;
+  const rIn = [], r0 = [];
+  for (let j = 0; j < nC; j++) { const ux = Math.cos(j * dphi), uy = Math.sin(j * dphi); let ri = 0;
+    cs.forEach(([cx, cy]) => { const a = cx * ux + cy * uy, d = Math.abs(cx * uy - cy * ux); if (d < B.rond) ri = Math.max(ri, a + Math.sqrt(B.rond * B.rond - d * d)); });
+    const bad = rho => [0, 1, 2].some(i => { const [x, t] = loc(i, [rho * ux, rho * uy]); return interdit(x, t); });
+    let r = Rd;
+    for (let rho = ri; rho <= Rd; rho += 2) if (bad(rho)) { let lo = Math.max(ri, rho - 2), hi = rho; if (bad(lo)) { r = lo; break; } for (let n = 0; n < 14; n++) { const m = (lo + hi) / 2; if (bad(m)) hi = m; else lo = m; } r = lo; break; }
+    rIn.push(ri); r0.push(r); }
+  const Rc = B.arrondi, s1 = Rc * B.pente / Math.hypot(1, B.pente), g1 = Rc - Math.sqrt(Rc * Rc - s1 * s1), g = s => s <= s1 ? Rc - Math.sqrt(Rc * Rc - s * s) : g1 + B.pente * (s - s1);
+  const ouvre = (r, sg) => r.map((_, j) => { let v = r[j]; for (let d = 1; d < nC / 3; d++) { const e = g(Rd * d * dphi); if (e > Rd) break; const a = r[(j + d) % nC], b = r[(j - d + nC) % nC];
+    v = sg > 0 ? Math.min(v, a + e, b + e) : Math.max(v, a - e, b - e); } return v; });
+  const rs = ouvre(ouvre(r0, 1), -1).map((r, j) => Math.max(rIn[j], Math.min(r, r0[j])));
+  const C = rs.map((r, j) => [r * Math.cos(j * dphi), r * Math.sin(j * dphi)]), N = polyNormales(C);
+  // arcades : au-dessus du bras, la paroi s'ouvre de |t| ≤ w jusqu'à za = (bras à θ = qMin, sous la paroi) + jeu ; le bras ne monte pas au-delà de 45° (le bâti l'arrête)
+  const a = Math.min(45, Math.max(0, -qMin)) * DEG, zBras = x => x * Math.tan(a) + S.arm.r0 / Math.cos(a), A = B.arc;
+  const za = [0, 1, 2].map(i => { let xm = -1e9; C.forEach(p => { const [x, t] = loc(i, p); if (x > 0 && Math.abs(t) <= A.w) xm = Math.max(xm, x); }); return zBras(xm) + A.jeu; });
+  const zb = C.map(p => { let z = 80;
+    for (let i = 0; i < 3; i++) { const [x, t] = loc(i, p), u = Math.abs(t); if (x <= 0 || u >= A.w || za[i] <= 86) continue;
+      z = Math.max(z, u <= A.w - A.r ? za[i] : za[i] - A.r + Math.sqrt(Math.max(0, A.r * A.r - (u - (A.w - A.r)) ** 2))); }
+    return z; });
+  // collerette : trois tronçons, arrêtés à sansLip des arcades
+  const libre = C.map(p => { for (let i = 0; i < 3; i++) { const [x, t] = loc(i, p); if (x > 0 && Math.abs(t) < A.w + A.sansLip && za[i] > 86) return false; } return true; });
+  const j0 = libre.findIndex(v => !v), tron = []; let cur = null;
+  if (j0 < 0) tron.push(C.map((_, j) => j));
+  else for (let n = 1; n <= C.length; n++) { const j = (j0 + n) % C.length; if (libre[j]) (cur || (cur = [], tron.push(cur), cur)).push(j); else cur = null; }
+  // plancher : contour de la paroi élargi du bord, uni à la patte du bâti, moins les trois fentes des bras ; trous où passent les carters des blocs
+  let P = C.map((p, j) => [p[0] + B.bord * N[j][0], p[1] + B.bord * N[j][1]]);
+  const tab = S.carter.tab, tx0 = Math.min(...tab.map(c => c[0])), tx1 = Math.max(...tab.map(c => c[0])), ty = Math.max(...tab.map(c => c[1])), tr = tab[0][2], pat = [];
+  [[tx1, ty, 0], [tx0, ty, 90], [tx0, -ty, 180], [tx1, -ty, 270]].forEach(([cx, cy, a0]) => { for (let q = 0; q <= 8; q++) { const a = (a0 + q * 90 / 8) * DEG; pat.push([cx + tr * Math.cos(a), cy + tr * Math.sin(a)]); } });
+  P = polyCroise(P, polyCCW(pat), true);
+  const ears = deltaEars(Rb), ep = ears.flatMap(e => [e[0], e[1]]), er = ears[0][2];
+  // ouverture où passe un bloc (repère du pivot) : à taille réelle, un rectangle arrondi autour du carter (|x| ≤ 86 k + 4, t de 20 + 61 k à 20 + 141 k). À petite
+  // échelle, d'autres pièces descendent dans l'épaisseur du plancher (z de 40 à 80) : le dessous du moteur (z = 113 k, sous k = 0,743), son ouverture va jusqu'au bout
+  // du moteur (t = 20 − 225 k), large de 49 k + 4, puis de toute la largeur du carter dès sa bride ; les oreilles hautes du pied (z = 105 k, sous k ≈ 0,95), l'ouverture s'élargit à leur droit. Tracé en gradins.
+  const T = B.trou, Sg = B.siege, mot = 113 * k < 84, rect = i => {
+    const X = T.x * k + 4, t0 = 20 + T.t0 * k, t1 = 20 + T.t1 * k, r = T.r;
+    const xo = Math.max(0, ...Sg.oreilles.filter(([, z]) => (z - Sg.r) * k < 80 && (z + Sg.r) * k > 40).map(([x]) => (x + Sg.r) * k + 4));
+    if (!mot && xo <= X) { const h = [];
+      [[X - r, t1 - r, 0], [-X + r, t1 - r, 90], [-X + r, t0 + r, 180], [X - r, t0 + r, 270]].forEach(([x, t, a0]) => { for (let q = 0; q <= 4; q++) { const a = (a0 + q * 22.5) * DEG; h.push(W(i, x + r * Math.cos(a), t + r * Math.sin(a))); } });
+      return polyCCW(h); }
+    const d = [];                                                     // demi-contour (x > 0), de l'arrière du moteur au pied, puis symétrique
+    if (mot) d.push([49 * k + 4, 20 - 225 * k], [49 * k + 4, t0 - 10 * k], [X, t0 - 10 * k]);   // la bride du moteur (|x| ≤ 76 k) commence un peu avant le carter
+    else d.push([X, t0]);
+    if (xo > X) d.push([X, 20 + 120 * k], [xo, 20 + 120 * k], [xo, t1 + 2]); else d.push([X, t1]);
+    return polyCCW(d.concat(d.slice().reverse().map(([x, t]) => [-x, t])).map(([x, t]) => W(i, x, t))); };
+  for (let i = 0; i < 3; i++) {
+    // bord du bâti d'origine (enveloppe des oreilles) le long de la fente : la fente commence là, le bâti contrôlé reste entier
+    const xe = t => { let lo = -80, hi = 400; for (let n = 0; n < 40; n++) { const m = (lo + hi) / 2, [x, y] = W(i, m, t); if (polyDist(x, y, ep) - er < 0) lo = m; else hi = m; } return lo; };
+    const f = [];
+    for (let t = -F.w0; t <= F.w0 + 1e-9; t += F.w0 / 7) f.push([xe(t), t]);
+    for (let x = F.x0; x <= 600; x += 6) f.push([x, wf(x)]);
+    for (let x = 600; x >= F.x0; x -= 6) f.push([x, -wf(x)]);
+    let fW = polyCCW(f.map(([x, t]) => W(i, x, t)));
+    if (mot) fW = polyCroise(fW, rect(i), true);
+    P = polyCroise(P, fW, false);
+  }
+  const trous = mot ? [] : [0, 1, 2].map(rect);
+  return { k, C, N, zb, za, tron, plancher: P, trous, W, loc };
+}
+// Plancher du bâti : le contour extrudé de z = 40 à 80, arêtes adoucies de 8 mm comme l'ancien bâti (bevelOffset ramène le contour, à mi-épaisseur, sur le tracé)
+function deltaPlancher(D, mat) {
+  return new THREE.Mesh(geo(`dplancher|${D.plancher.length}|${D.plancher[0]}|${D.trous.length ? D.trous[0][0] : 0}`, () => {
+    const sh = new THREE.Shape(D.plancher.map(p => new THREE.Vector2(p[0], p[1])));
+    D.trous.forEach(h => sh.holes.push(new THREE.Path(h.map(p => new THREE.Vector2(p[0], p[1])))));
+    const b = 8, g = new THREE.ExtrudeGeometry(sh, { depth: 40 - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 3, curveSegments: 4 });
+    return g.translate(0, 0, 40 + b);
+  }), mat);
+}
+// Capot : paroi de 6 mm (pied à zb, arcades au-dessus des bras), congé de 16 mm vers le dessus plat (z = zHaut), faces intérieures ; ouvert dessous
+function deltaCapotCoque(D, mat) {
+  const B = DELTA_BLOC, e = B.paroi, R = B.conge, zH = B.zHaut, ids = D.C.map((_, j) => j), arc = (r, z0, sens) => { const L = []; for (let q = 0; q <= 6; q++) { const f = (sens ? q : 6 - q) * Math.PI / 12; L.push([-R + r * Math.cos(f), z0 + r * Math.sin(f)]); } return L; };
+  const ext = [j => [0, D.zb[j]], ...arc(R, zH - R, true)], int = [...arc(R - e, zH - R, false), j => [-e, D.zb[j]]], pied = [j => [-e, D.zb[j]], j => [0, D.zb[j]]];
+  const g = new THREE.Group(), dedans = D.C.map((p, j) => [p[0] - R * D.N[j][0], p[1] - R * D.N[j][1]]);
+  g.add(new THREE.Mesh(geo(`dcap-ext|${D.C[0]}|${D.zb.length}|${zH}`, () => balayage(D.C, D.N, ids, [ext], true)), mat),
+    new THREE.Mesh(geo(`dcap-int|${D.C[0]}|${D.zb.length}|${zH}`, () => balayage(D.C, D.N, ids, [int], true)), mat),
+    new THREE.Mesh(geo(`dcap-pied|${D.C[0]}|${D.zb.length}|${D.za}`, () => balayage(D.C, D.N, ids, [pied], true)), mat),
+    new THREE.Mesh(geo(`dcap-dessus|${D.C[0]}|${zH}`, () => facePlane(dedans, zH, true)), mat), new THREE.Mesh(geo(`dcap-dessous|${D.C[0]}|${zH}`, () => facePlane(dedans, zH - e, false)), mat));
+  return g;
+}
+// Collerette du capot : un ruban de lev au pied de la paroi (z de lip[0] à lip[1]) par tronçon, fermé à ses deux bouts
+function deltaCollerette(D, mat) {
+  const B = DELTA_BLOC, [z0, z1] = B.lip, L = B.lev, g = new THREE.Group();
+  D.tron.forEach((ids, n) => g.add(new THREE.Mesh(geo(`dlip|${D.C[0]}|${n}|${ids.length}`, () => {
+    const s = balayage(D.C, D.N, ids, [[[0, z0], [L, z0]], [[L, z0], [L, z1]], [[L, z1], [0, z1]]], false), pos = Array.from(s.attributes.position.array), ix = Array.from(s.index.array);
+    [[ids[0], -1], [ids[ids.length - 1], 1]].forEach(([j, sg]) => {                                            // bouts : quadrilatère tourné vers l'extérieur du ruban
+      const b = pos.length / 3, P = [[0, z0], [L, z0], [L, z1], [0, z1]].map(([d, z]) => [D.C[j][0] + d * D.N[j][0], D.C[j][1] + d * D.N[j][1], z]);
+      P.forEach(p => pos.push(...p)); const nx = -D.N[j][1] * sg, ny = D.N[j][0] * sg, cr = (P[1][0] - P[0][0]) * 0 + ((P[1][1] - P[0][1]) * (P[2][2] - P[0][2]) - (P[1][2] - P[0][2]) * (P[2][1] - P[0][1])) * nx + ((P[1][2] - P[0][2]) * (P[2][0] - P[0][0]) - (P[1][0] - P[0][0]) * (P[2][2] - P[0][2])) * ny;
+      if (cr > 0) ix.push(b, b + 1, b + 2, b, b + 2, b + 3); else ix.push(b, b + 2, b + 1, b, b + 3, b + 2); });
+    const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); h.setIndex(ix); h.computeVertexNormals(); return h;
+  }), mat)));
+  return g;
+}
+// Points à égale distance le long d'un tronçon de contour (indices ids), décalés de d le long de la normale : n points, au milieu de n parts égales
+function deltaLeLong(D, ids, n, d) {
+  const L = [0]; for (let a = 1; a < ids.length; a++) { const p = D.C[ids[a - 1]], q = D.C[ids[a]]; L.push(L[a - 1] + Math.hypot(q[0] - p[0], q[1] - p[1])); }
+  const T = L[L.length - 1], out = []; let a = 0;
+  for (let m = 0; m < n; m++) { const s = (m + 0.5) * T / n; while (L[a + 1] < s) a++; const f = (s - L[a]) / (L[a + 1] - L[a] || 1), j = ids[a], h = ids[a + 1], nx = D.N[j][0] + f * (D.N[h][0] - D.N[j][0]), ny = D.N[j][1] + f * (D.N[h][1] - D.N[j][1]), l = Math.hypot(nx, ny);
+    out.push([D.C[j][0] + f * (D.C[h][0] - D.C[j][0]) + d * nx / l, D.C[j][1] + f * (D.C[h][1] - D.C[j][1]) + d * ny / l]); }
+  return out;
+}
+// Petites pièces du Delta (étape 7) : visserie, joints et connecteurs, d'après le manuel du produit ABB IRB 360 [ABB-MAN] (3HAC030005-001 rév. AD). Le robot
+// de l'atelier garde ses cotes (DELTA, DELTA_SITE) : on reprend la construction et la visserie réelles, pas les dimensions de l'IRB 360. Les vis gardent leurs
+// tailles réelles (ISO 4762 : M6 tête Ø 10 × 6 ; vis à collerette M6 ; M12 hexagonale de 18 sur plats). Chaque valeur est dite lue sur le manuel ou DÉDUITE dans
+// docs/INTERIEURS.md (« Delta : étape 7 »). Chaque groupe porte sa fiche (fi) et, s'il part seul dans la vue éclatée, userData.ex = [direction, distance, temps].
+// Le bloc moteur + réducteur porte lui-même ses vis M10 de fixation, ses bouchons d'huile et les embases de ses connecteurs (organe bloc_abb).
+// P : racine, groupe du capot G, bâti D (deltaBati), pivots, bras.
 function piecesDelta(K, M, P) {
-  const { root, G, ears, capC, pivs, swings, S, lip } = P;
-  const grp = (parent, k, ex) => { const g = fi(new THREE.Group(), k); if (ex) g.userData.ex = ex; parent.add(g); return g; };
+  const { root, G, D, pivs, swings, S } = P, B = DELTA_BLOC, k = D.k;
+  const grp = (parent, n, ex) => { const g = fi(new THREE.Group(), n); if (ex) g.userData.ex = ex; parent.add(g); return g; };
   const pose = (o, p, d) => at(pxDir(o, d), p[0], p[1], p[2]);                         // objet construit le long de +z : posé en p, tourné vers d
   const bague = (ri, ro, t, mat) => pxRev([[ri, 0], [ro, 0], [ro, t], [ri, t], [ri, 0]], mat, { f: 0.12, seg: 32, open: true });    // rondelle, joint plat, bague : épaisseur t le long de +z
-  // Vis à six pans creux (ISO 4762) : tête Ø dk × k posée en p (dessous de la tête), sortant le long de d ; tige Ø dd × L sous la tête (L = 0 : bouchon, sans tige)
-  const vis = (parent, p, d, dk, k, dd, L) => {
+  // Vis à six pans creux (ISO 4762) : tête Ø dk × hk posée en p (dessous de la tête), sortant le long de d ; tige Ø dd × L sous la tête
+  const vis = (parent, p, d, dk, hk, dd, L) => {
     const r = dk / 2, g = new THREE.Group();
-    g.add(pxRev([[r, 0], [r, k, r * 0.12]], M.metal, { f: 0.1, seg: 24 }), at(new THREE.Mesh(geo(`dsoc|${r}`, () => new THREE.CircleGeometry(r * 0.58, 6)), M.dark), 0, 0, k + 0.03));
+    g.add(pxRev([[r, 0], [r, hk, r * 0.12]], M.metal, { f: 0.1, seg: 24 }), at(new THREE.Mesh(geo(`dsoc|${r}`, () => new THREE.CircleGeometry(r * 0.58, 6)), M.dark), 0, 0, hk + 0.03));
     if (L) g.add(pxRev([[dd / 2, -L], [dd / 2, 0.01]], M.metal, { f: 0.15, seg: 14 }));
     parent.add(pose(g, p, d));
   };
@@ -1332,102 +1530,61 @@ function piecesDelta(K, M, P) {
       pxRev([[dd / 2, -L], [dd / 2, 0.01]], M.metal, { f: 0.2, seg: 14 }));
     parent.add(pose(g, p, d));
   };
-  // Contour fermé du capot, élargi de r (trois arcs de 120° autour des centres des cercles, joints par des droites) : points denses, sens trigonométrique, le
-  // sommet de l'arc du premier cercle à l'indice 15 ; equi() en tire n points à égale distance le long du contour
-  const contour = r => capC.flatMap(([cx, cy], i) => {
-    const f = Math.atan2(cy, cx), pts = Array.from({ length: 31 }, (_, j) => { const a = f - Math.PI / 3 + j * (2 * Math.PI / 3) / 30; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
-    const [nx, ny] = capC[(i + 1) % 3], g = Math.atan2(ny, nx), q = [nx + r * Math.cos(g - Math.PI / 3), ny + r * Math.sin(g - Math.PI / 3)], p = pts[30];
-    for (let k = 1; k < 24; k++) pts.push([p[0] + (q[0] - p[0]) * k / 24, p[1] + (q[1] - p[1]) * k / 24]);
-    return pts;
-  });
-  const equi = (pts, n, i0) => {
-    const L = [0]; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; L.push(L[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); });
-    const T = L[pts.length], out = [];
-    for (let k = 0; k < n; k++) { const s = (L[i0] + k * T / n) % T; let i = 0; while (L[i + 1] < s) i++; const p = pts[i], q = pts[(i + 1) % pts.length], f = (s - L[i]) / (L[i + 1] - L[i]); out.push([p[0] + f * (q[0] - p[0]), p[1] + f * (q[1] - p[1])]); }
-    return out;
-  };
   // ----- 1. Couvercle de la base [ABB-MAN] § 4.3.1, p. 164-166, fig. p. 165 -----
   // Douze vis à collerette M6 × 20 avec rondelle plastique et joint caoutchouc, serrées en deux tours (4 N·m) ; un joint torique creux (« hollow o-ring ») entre le couvercle
-  // et la base. Les douze vis sont régulièrement réparties sur le pourtour (lu sur la figure). Le couvercle réel est un disque de Ø 700 ; le capot de l'atelier est un triangle arrondi
-  // de 176 de rayon au plus : les vis suivent le contour d'une collerette qu'on lui a donnée, à 68 du centre des arcs, le joint torique à 76,5 (places DÉDUITES, tailles
-  // des rondelles et du joint : Ø 6,6 × 14 × 1,2 et Ø 6,8 × 14,4 × 1,2, section du joint Ø 6 : DÉDUITES de la figure à ± 2). Dans la vue éclatée les vis partent avant le capot.
-  const vc = grp(root, 'delta_vis_capot', [[0, 0, 1], 250, 0]), jv = grp(G, 'delta_joint_vis_capot'), zv = lip.z1 + 2.4;
-  equi(contour(68), 12, 15).forEach(([x, y]) => {
-    jv.add(pose(bague(3.4, 7.2, 1.2, M.rubber), [x, y, lip.z1], [0, 0, 1]), pose(bague(3.3, 7, 1.2, M.dark), [x, y, lip.z1 + 1.2], [0, 0, 1]));
+  // et la base. Le couvercle réel est un disque de Ø 700 ; celui de l'atelier suit les trois blocs et s'ouvre en arcade au-dessus des bras : sa collerette est en trois
+  // tronçons, quatre vis par tronçon à égale distance, à 8 mm de la paroi ; le joint torique (section Ø 6) court sous chaque tronçon, à 16,5 mm (places DÉDUITES ;
+  // rondelles et joints Ø 6,6 × 14 × 1,2 et Ø 6,8 × 14,4 × 1,2 : DÉDUITS de la figure à ± 2). Dans la vue éclatée les vis partent avant le capot.
+  const vc = grp(root, 'delta_vis_capot', [[0, 0, 1], 340, 0]), jv = grp(G, 'delta_joint_vis_capot'), [, z1] = B.lip, zv = z1 + 2.4;
+  D.tron.forEach(ids => deltaLeLong(D, ids, Math.round(12 / D.tron.length), B.vis).forEach(([x, y]) => {
+    jv.add(pose(bague(3.4, 7.2, 1.2, M.rubber), [x, y, z1], [0, 0, 1]), pose(bague(3.3, 7, 1.2, M.dark), [x, y, z1 + 1.2], [0, 0, 1]));
     hexv(vc, [x, y, zv], [0, 0, 1], 13.6, 1.4, 10, 4.6, 6, 20);
-  });
-  root.add(fi(at(new THREE.Mesh(geo(`dcordon|${capC}`, () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(contour(76.5).map(p => V3(p[0], p[1], 0)), true, 'centripetal'), 480, 3, 10, true)), M.rubber), 0, 0, 83), 'delta_joint_creux'));
-  // ----- 2. Bloc réducteur + moteur des axes 1 à 3 [ABB-MAN] § 4.3.10, p. 194-197 : 4 vis M10 × 30 et rondelles (33 N·m) -----
-  // Le bloc de l'atelier est sous l'oreille du bâti : les quatre têtes sont sur l'oreille, en arc du côté éloigné du capot (l'autre moitié de la couronne de perçage serait
-  // sous la collerette : une vis qui n'a pas la place est omise). Rondelle : le manuel imprime « 16.5x20x2 », mais M10 demande Ø 10,5 : on dessine la ISO 7089 (10,5 × 20 × 2),
-  // DÉDUIT. Rayon de la couronne de perçage : 30 (DÉDUIT). La vis (30) s'arrête dans l'oreille (40 d'épaisseur) : le bâti de l'atelier est plein, sans paroi de carter.
-  const capPoly = capC.flatMap(c => [c[0], c[1]]);
-  ears.forEach(e => {
-    const g = grp(root, 'delta_vis_bloc', [[0, 0, 1], 140, 0]), f = Math.atan2(e[1], e[0]);
-    [-66, -22, 22, 66].forEach(a => {
-      const x = e[0] + 30 * Math.cos(f + a * DEG), y = e[1] + 30 * Math.sin(f + a * DEG);
-      if (polyDist(x, y, capPoly) - lip.r < 11.5) return;                                     // sous la collerette du capot : pas de vis
-      g.add(pose(bague(5.25, 10, 2, M.metal), [x, y, 80], [0, 0, 1])); vis(g, [x, y, 82], [0, 0, 1], 16, 10, 10, 30);
-    });
-  });
-  // ----- 3. Bouchons d'huile du réducteur [ABB-MAN] § 3.5.2, p. 133-134 ; fig. p. 202 (F, G, H) -----
-  // Deux bouchons (remplissage et niveau) sur la face du carter du réducteur tournée vers le moteur, de part et d'autre de l'axe : 3 N·m, Loctite 243. Tête Ø 9 × 4,2 avec joint
-  // de Ø 11 (tailles DÉDUITES : le manuel ne les donne pas). Place DÉDUITE : la figure les montre sur les flancs et le dessus du carter, que le réducteur de l'atelier (cylindre
-  // de Ø 76 × 16) n'a pas ; la face annulaire entre le servomoteur (r 21) et le bord du réducteur (r 38) est la seule surface libre.
-  const yF = S.motor.y0 + S.motor.lg;
-  pivs.forEach(piv => { const g = grp(piv, 'delta_bouchon_huile', [[0, 1, 0], 50, 1]);
-    [-30, 30].forEach(x => { g.add(pose(bague(2.2, 5.5, 0.9, M.rubber), [x, yF, 0], [0, 1, 0])); vis(g, [x, yF + 0.9, 0], [0, 1, 0], 9, 4.2, 6, 0); }); });
-  // ----- 4. Fixation du bras supérieur [ABB-MAN] § 3.5.2 p. 134, § 4.3.4 p. 176-178 : six vis M6 × 40 (12.9, 11 N·m) et rondelles 6,4 × 12 × 1,6, sous un cache en plastique (« VK-cover ») -----
-  // Sur la face extérieure du moyeu (côté −t), cercle de perçage de rayon 19,5 (DÉDUIT : la figure n'est pas cotée) ; cache de Ø 57 × 9,5 (DÉDUIT) qu'on dégage au tournevis.
-  // La tige de 40 traverse tout le moyeu (40) : sa pointe arrive à la bride du réducteur. Tout tourne avec le bras.
+  }));
+  D.tron.forEach((ids, n) => root.add(fi(new THREE.Mesh(geo(`dcordon|${D.C[0]}|${n}|${ids.length}`, () => new THREE.TubeGeometry(
+    new THREE.CatmullRomCurve3(ids.map(j => V3(D.C[j][0] + B.cordon * D.N[j][0], D.C[j][1] + B.cordon * D.N[j][1], 83)), false, 'centripetal'), ids.length, 3, 10, false)), M.rubber), 'delta_joint_creux')));
+  // ----- 2. Fixation du bras supérieur [ABB-MAN] § 3.5.2 p. 134, § 4.3.4 p. 176-178 : six vis M6 × 40 (12.9, 11 N·m) et rondelles 6,4 × 12 × 1,6, sous un cache en plastique (« VK-cover ») -----
+  // Sur la face extérieure du moyeu (côté −t), cercle de perçage Ø 48 dans la bride de sortie du bloc (Ø 70) ; cache de Ø 61 × 9,5 (DÉDUITS : la figure n'est pas cotée)
+  // qu'on dégage au tournevis. La tige de 40 traverse le moyeu (40) : sa pointe arrive à la bride. Tout tourne avec le bras.
   swings.forEach(sw => {
     const yH = -S.hub.h / 2, g = grp(sw, 'delta_vis_bras', [[0, -1, 0], 95, 0]);
-    for (let k = 0; k < 6; k++) { const a = (k + 0.5) * Math.PI / 3, x = 19.5 * Math.cos(a), z = 19.5 * Math.sin(a);
+    for (let n = 0; n < 6; n++) { const a = (n + 0.5) * Math.PI / 3, x = 24 * Math.cos(a), z = 24 * Math.sin(a);
       g.add(pose(bague(3.2, 6, 1.6, M.metal), [x, yH, z], [0, -1, 0])); vis(g, [x, yH - 1.6, z], [0, -1, 0], 10, 6, 6, 40); }
-    const cv = fi(at(cyl('y', 28.5, 9.5, M.accent, { c: 1, f: 3 }), 0, yH - 4.75, 0), 'delta_cache_vk'); cv.userData.ex = [[0, -1, 0], 150, 0]; sw.add(cv);
+    const cv = fi(at(cyl('y', 30.5, 9.5, M.accent, { c: 1, f: 3 }), 0, yH - 4.75, 0), 'delta_cache_vk'); cv.userData.ex = [[0, -1, 0], 150, 0]; sw.add(cv);
   });
-  // ----- 5. Sortie du bras : bague d'étanchéité et bride [ABB-MAN] p. 178 (A : bague, C : bride) -----
-  // Fixes, contre la face du réducteur côté bras : bague noire autour du moyeu, bride en aluminium autour d'elle. Les deux vis M6 × 20 de la bride (4 N·m, Loctite 243)
-  // n'ont pas de place : entre le moyeu (r 32) et le bord du réducteur (r 38) il reste 6 mm, pour une tête de Ø 10. Elles ne sont pas dessinées.
-  pivs.forEach(piv => { const h = S.hub.r, y0 = S.motor.y0 - 3.8, g = grp(piv, 'delta_bride_bras', [[0, -1, 0], 25, 1]);
-    g.add(pose(bague(h + 3.5, h + 9, 3.8, M.alu), [0, y0, 0], [0, 1, 0]));
-    const b = fi(pose(bague(h + 0.2, h + 3.5, 3.8, M.rubber), [0, y0, 0], [0, 1, 0]), 'delta_bague_bras'); b.userData.ex = [[0, -1, 0], 25, 1]; piv.add(b);
-  });
-  // ----- 6. Fixation du robot [ABB-MAN] § 2.4.5, p. 62-65, fig. p. 64 : vis M12, rondelle d'étanchéité caoutchouc / métal, 70 N·m, à travers une platine de 20 mm -----
+  // ----- 3. Fixation du robot [ABB-MAN] § 2.4.5, p. 62-65, fig. p. 64 : vis M12, rondelle d'étanchéité caoutchouc / métal, 70 N·m, à travers une platine de 20 mm -----
   // Le robot réel pend à trois vis M12 (cercle de R 370), qui traversent la platine du cadre du client (« 20 +5/0 ») et se vissent dans trois bossages de sa base. L'atelier le tient par une
   // seule patte, appuyée contre la poutre basse du portique, dont le dessus est 20 mm au-dessus de la patte : on y pose deux platines (DÉDUIT : 20 mm, comme la cote du manuel ; 100 × 43), soudées à la
   // poutre, de part et d'autre du câble de la baie qui monte le long d'elle. Une vis M12 × 50 traverse chacune et se visse dans la patte (27 de prise). La rondelle de montage et le joint de la fig. p. 64
   // tomberaient entre la platine et la patte, sans jeu : non dessinés.
-  const B = DELTA_SITE.boxes[3], tab = S.carter.tab, y1 = Math.max(...tab.map(c => c[1] + c[2])), z0 = S.carter.z1, z1 = B[5], x0 = B[1], xs = x0 + 50, yc = (12 + y1) / 2;
-  [-1, 1].forEach(s => root.add(fi(at(pxBox(100, y1 - 12, z1 - z0, M.alu, 0, 0, 0, 2), x0 + 50, s * yc, (z0 + z1) / 2), 'delta_platine_cadre')));
+  const BX = DELTA_SITE.boxes[3], tab = S.carter.tab, y1 = Math.max(...tab.map(c => c[1] + c[2])), z0 = S.carter.z1, zb1 = BX[5], x0 = BX[1], xs = x0 + 50, yc = (12 + y1) / 2;
+  [-1, 1].forEach(s => root.add(fi(at(pxBox(100, y1 - 12, zb1 - z0, M.alu, 0, 0, 0, 2), x0 + 50, s * yc, (z0 + zb1) / 2), 'delta_platine_cadre')));
   const g12 = grp(root, 'delta_vis_m12', [[0, 0, 1], 170, 0]);
   [-yc, yc].forEach(y => { const v = new THREE.Group();                                   // joint d'étanchéité caoutchouc / métal Ø 12 × 24 × 2,4 sous une tête de 18 sur plats × 7,5 ; M12 × 50 sous la rondelle
     v.add(bague(6.5, 12, 1, M.rubber), at(bague(6.5, 12, 1.4, M.metal), 0, 0, 1), at(new THREE.Mesh(geo('dhex12', () => new THREE.CylinderGeometry(10.39, 10.39, 7.5, 6).rotateX(Math.PI / 2).translate(0, 0, 3.75)), M.metal), 0, 0, 2.4),
       pxRev([[6, -47.6], [6, 0.01]], M.metal, { f: 0.3, seg: 18 }));
-    g12.add(pose(v, [xs, y, z1], [0, 0, 1])); });
-  // ----- 7. Connecteurs des moteurs R3.MPi (puissance) et R3.FBi (codeur), [ABB-MAN] § 4.3.10, p. 195-197 (« Disconnect the motor connectors, R3.FB1-3 and R3.MP1-3 ») et fig. p. 225 -----
+    g12.add(pose(v, [xs, y, zb1], [0, 0, 1])); });
+  // ----- 4. Connecteurs des moteurs R3.MPi (puissance) et R3.FBi (codeur), [ABB-MAN] § 4.3.10, p. 195-197 (« Disconnect the motor connectors, R3.FB1-3 and R3.MP1-3 ») et fig. p. 225 -----
   // La fig. p. 225 les montre au bout du faisceau, sans cote : une prise de puissance à capot rectangulaire et levier, une petite prise de codeur à capot plat (type D-sub), chacune avec sa gaine.
-  // Formes et cotes DÉDUITES (capot de puissance 32 × 24 × 20, capot du codeur 21 × 17 × 11, embases de 3 mm). Chaque moteur porte ses deux embases sur son dos (dans le repère du pivot, elles
-  // suivent le moteur, y compris quand il glisse dans la vue éclatée) ; les prises sont sur le faisceau, dans un repère jumeau posé sur root : quand le moteur s'écarte, dans la vue éclatée, les connecteurs sont débranchés. Le câble de puissance
-  // part du manchon de sa prise (tracé dans buildDelta, points cab : t et z) ; le câble du codeur, plus fin, le rejoint au troisième point.
-  const y0c = 106.5, zm = 8, zf = -13, cab = P.cab;
+  // Formes et cotes DÉDUITES (capot de puissance 38 × 24 × 20, capot du codeur 30 × 16 × 14). Elles coiffent les embases du bloc, sur le dessus de son bloc arrière (x du bloc = 199,25 + 3,
+  // z du bloc = 306 ; y du bloc = +16 pour la puissance, −16 pour le codeur, soit x du pivot = ∓16 après le roulis de 90°). Les prises sont sur le faisceau, dans un repère jumeau du pivot
+  // posé sur root et mis à l'échelle du bloc : quand le moteur s'écarte, dans la vue éclatée, les connecteurs sont débranchés. Les câbles vont, sous le capot, au boîtier de jonction (−80 < x < 0).
+  const fins = [[-12, 0], [-52, 22], [-52, -22]];                                          // arrivée de chaque câble sur le dessus du boîtier de jonction (z = 114)
   pivs.forEach((piv, i) => {
-    const ux = DELTA_U[i][0], uy = DELTA_U[i][1], tx = -uy, ty = ux, Q = (t, z) => [DELTA.Rb * ux + t * tx, DELTA.Rb * uy + t * ty, z];
-    // les embases sont sur le dos du servomoteur : accrochées à son groupe (par un repère inverse du sien, pour garder les coordonnées du pivot), elles suivent le moteur quand il glisse dans la vue éclatée
-    const sv = piv.children.find(c => c.userData.servoDelta), fr = new THREE.Group(); fr.quaternion.copy(sv.quaternion).invert(); fr.position.copy(sv.position).applyQuaternion(fr.quaternion).negate(); sv.add(fr);
-    const ex2 = [[0, 1, 0], 114, 2], em = grp(fr, 'delta_embase_puissance', ex2), ec = grp(fr, 'delta_embase_codeur', ex2);        // au temps 2 elles partent avec le capot arrière du codeur (4,4 × 42 × 0,5 × 1,2328 ≈ 114 mm)
-    em.add(pxBox(36, 3, 22, M.accent, 0, y0c + 1.5, zm, 1), pxBox(28, 6, 16, M.accent, 0, y0c + 6, zm, 1.5),
-      ...[-1, 1].flatMap(sx => [-1, 1].map(sz => at(cyl('y', 2.6, 1.6, M.metal, { f: 0.3 }), sx * 14.5, y0c + 3.8, zm + sz * 7.5))));
-    ec.add(pxBox(26, 3, 12, M.accent, 0, y0c + 1.5, zf, 0.8), pxBox(17, 7, 8, M.metal, 0, y0c + 6.5, zf, 0.8),
-      ...[-1, 1].map(sx => at(cyl('y', 2.4, 1.6, M.metal, { f: 0.3 }), sx * 10.5, y0c + 3.8, zf)));
+    const ux = DELTA_U[i][0], uy = DELTA_U[i][1], tx = -uy, ty = ux, Rb = DELTA.Rb, W = (x, t, z) => [(Rb + x * k) * ux + (20 + (t - 20) * k) * tx, (Rb + x * k) * uy + (20 + (t - 20) * k) * ty, z * k];
     const hf = new THREE.Group(); hf.position.copy(piv.position); hf.quaternion.copy(piv.quaternion); root.add(hf);
-    const pp = grp(hf, 'delta_prise_puissance'), pc = grp(hf, 'delta_prise_codeur'), yp = y0c + 3;
-    pp.add(pxBox(32, 24, 20, M.gaineG, 0, yp + 12, zm, 2.5), pxBox(26, 16, 1.6, M.metal, 0, yp + 11, zm + 10.7, 0.5),            // capot, levier de verrouillage
-      at(pxRev([[9, 0], [8.4, 2], [5.8, 11], [5.2, 13]], M.cable, { ax: 'y', seg: 20 }), 0, yp + 24, zm));                         // manchon du câble
-    pc.add(pxBox(21, 17, 11, M.gaineG, 0, yp + 8.5, zf, 1.5), pxBox(26, 2, 9, M.metal, 0, yp + 1, zf, 0.6),
-      ...[-1, 1].flatMap(sx => [at(cyl('y', 1.7, 13, M.metal, { f: 0.4 }), sx * 12.2, yp + 6.5, zf), at(cyl('y', 2.6, 3, M.metal, { f: 0.5 }), sx * 12.2, yp + 14.5, zf)]),   // vis imperdables
-      at(pxRev([[4.8, 0], [4.4, 1.5], [3, 8], [2.4, 10]], M.cable, { ax: 'y', seg: 16 }), 0, yp + 17, zf));
-    root.add(tube([Q(yp + 22, zf), Q(146, zf), Q(156, 0), Q(cab[2][0], cab[2][1])], 2, M.cable, 20));
+    const hs = at(new THREE.Group(), 0, 20 * (1 - k), 0); hs.scale.setScalar(k); hf.add(hs);              // repère du pivot à l'échelle du bloc, autour de la face de sa bride (t = 20)
+    const zc = 202.25, tC = 20 - 166, xm = -16, xf = 16;
+    const pp = grp(hs, 'delta_prise_puissance'), pc = grp(hs, 'delta_prise_codeur');
+    pp.add(pxBox(24, 38, 20, M.gaineG, xm, tC, zc + 10, 2.5), pxBox(16, 30, 1.6, M.metal, xm, tC, zc + 20.7, 0.5),                  // capot, levier de verrouillage
+      at(pxRev([[9, 0], [8.4, 2], [5.8, 11], [5.2, 13]], M.cable, { seg: 20 }), xm, tC, zc + 20));                                       // manchon du câble
+    pc.add(pxBox(16, 30, 14, M.gaineG, xf, tC, zc + 7, 1.5), pxBox(18, 2, 9, M.metal, xf, tC - 15.5, zc + 7, 0.6), pxBox(18, 2, 9, M.metal, xf, tC + 15.5, zc + 7, 0.6),
+      ...[-1, 1].map(s => at(cyl('z', 1.7, 16, M.metal, { f: 0.4 }), xf + s * 5, tC + s * 12, zc + 8)),                                // vis imperdables
+      at(pxRev([[4.8, 0], [4.4, 1.5], [3, 8], [2.4, 10]], M.cable, { seg: 16 }), xf, tC, zc + 14));
+    // câbles : montent au-dessus du moteur (z ≈ 248 à k = 1), passent vers l'intérieur, redescendent au boîtier de jonction
+    const [fx, fy] = fins[i], fz = 114, m0 = W(xm, tC, zc + 33), m1 = W(xm, tC, 244), m2 = W(-70, tC + 40, 248);
+    const pm = [m0, m1, m2, [(m2[0] + fx) / 2, (m2[1] + fy) / 2, Math.max(150, 0.5 * (m2[2] + fz + 30))], [fx, fy, fz + 26], [fx, fy, fz - 2]];
+    root.add(tube(pm, 5, M.cable, 40));
+    root.add(tube([W(xf, tC, zc + 24), W(xf, tC, 238), W(-10, tC + 16, 247), pm[2]], 2, M.cable, 24));
   });
 }
 // Tissu de carbone sergé 2×2 des bras supérieurs du Delta ([ABB-MAN] p. 254 : « Upper arms, tube bars : carbon fiber »). Dessiné à l'exécution, sans fichier embarqué : une tuile de 16 × 16
@@ -1465,17 +1622,19 @@ function buildDelta(M, K) {
   const up = V3(0, 0, 1), yAx = V3(0, 1, 0), bas = new THREE.Matrix4();
   const ball = geo('delta-ball', () => new THREE.SphereGeometry(ballR, 20, 14)), rodG = geo('delta-rod', () => new THREE.CylinderGeometry(S.rodR, S.rodR, 1, 14));
   const ears = deltaEars(R.Rb), earsP = [], pivs = [], swings = [], elbows = [], ballsE = [], ballsP = [], rods = [];      // oreilles du carter : mêmes cercles que ceux que DELTA.paramErrors vérifie
+  const D = deltaBati(R.Rb, R.joints[0].min), kB = D.k;                                                         // bâti, capot et échelle des blocs (DELTA_BLOC)
   const plat = new THREE.Group(); plat.userData.seg = 0; root.add(plat);        // plateforme : jamais tournée, seulement placée en P
   for (let i = 0; i < 3; i++) {
     const ux = DELTA_U[i][0], uy = DELTA_U[i][1], tx = -uy, ty = ux, bx = R.Rb * ux, by = R.Rb * uy;
     const piv = at(new THREE.Group(), bx, by, 0); piv.userData.seg = i + 1;
     piv.quaternion.setFromRotationMatrix(bas.makeBasis(V3(ux, uy, 0), V3(tx, ty, 0), up)); root.add(piv); pivs.push(piv);
-    // Moteur et réducteur sous l'oreille, d'un seul côté du bras (côté +tᵢ) ; l'arc de l'angle est de l'autre côté (−tᵢ)
-    // Réducteur RV (sortie vers le bras, côté −tᵢ) puis servomoteur AC, sous l'oreille du carter ; dans l'écorché, leurs carters passent en verre
-    const mo = S.motor, sR = mo.rg / 82, sM = mo.rm / 42, yM = mo.y0 + mo.lg - 1;                           // mêmes cotes que l'enveloppe vérifiée (deltaPiecesCtx)
-    organ(K, M, 'rv', piv, { s: sR, pos: [0, mo.y0 + 37 * sR, 0], dir: [0, -1, 0], eco: i });
-    organ(K, M, 'servo', piv, { s: sM, pos: [0, yM + 12 * sM, 0], dir: [0, 1, 0], i, k: 8 }).userData.servoDelta = true;      // piecesDelta y accroche les embases des connecteurs
-    ringAt(K, M, i, piv, 'y', mo.rg + 1.5, [0, mo.y0 + mo.lg / 2, 0], 5); K.badge(i, piv, [0, yM + mo.lm / 2, 0], 40, 40);
+    // Bloc moteur + réducteur ABB (DELTA_BLOC) : son axe de sortie est l'axe du bras, la face de sa bride contre le moyeu (t = 20), le carter côté +tᵢ ; roulis de 90° :
+    // le moteur (x du bloc) monte vers +z, couché au-dessus du bras. Dans l'écorché, carter et couvercle passent en verre et le train d'engrenages tourne (ecoOrgane).
+    organ(K, M, 'bloc_abb', piv, { s: kB, pos: [0, 20 + 140 * kB, 0], dir: [0, -1, 0], roll: 90, eco: i, i, k: 8 }).userData.blocDelta = i + 1;      // repère lu par test_scene_delta.py
+    ringAt(K, M, i, piv, 'y', 36.5 * kB, [0, 20 + 12 * kB, 0], 5); K.badge(i, piv, [0, 20 - 35.5 * kB, 145.25 * kB], 62 * kB, 40);
+    // Siège du bloc, venu de fonte avec le bâti (DÉDUIT) : voile vertical derrière le pied du bloc, sous les quatre vis M10 × 30 (20 mm de filet dans le voile de 25)
+    const sg = DELTA_BLOC.siege;
+    piv.add(fi(at(slabXZ(sg.oreilles.flatMap(([x, z]) => [[x * kB, z * kB, sg.r * kB], [-x * kB, z * kB, sg.r * kB]]), (sg.t1 - sg.t0) * kB, M.shell, 4 * kB), 0, 20 + (sg.t0 + sg.t1) / 2 * kB, 0), 'delta_carter'));
     // Bras : moyeu, longeron effilé de longueur La, barre de coude selon tᵢ avec une rotule à chaque bout
     const sw = new THREE.Group(); sw.userData.seg = i + 1; piv.add(sw); swings.push(sw);
     sw.add(fi(cyl('y', S.hub.r, S.hub.h, M.accent, { c: 1, f: S.hub.f }), 'delta_moyeu'), fi(slabXZ([[0, 0, S.arm.r0], [R.La, 0, S.arm.r1]], S.arm.t, M.carbonTissu || M.alu, S.arm.bev), 'delta_bras'), fi(at(cyl('y', S.bar.r, S.bar.len, M.alu, { c: 1, f: 2 }), R.La, 0, 0), 'delta_barre'));
@@ -1492,22 +1651,21 @@ function buildDelta(M, K) {
     K.bone(root, [0, 0, 0], [bx, by, 0]); K.sym(piv, [0, 0, 0], [0, 1, 0]); K.bone(sw, [0, 0, 0], [R.La, 0, 0], T.skC1); K.bone(plat, [0, 0, 0], [R.Rp * ux, R.Rp * uy, 0]);
     [-hw, hw].forEach(y => { K.bone(sw, [R.La, 0, 0], [R.La, y, 0], T.skC1); K.bone(att, [R.Rp, 0, 0], [R.Rp, y, 0], T.skC2); });      // barres du coude et de la plateforme
   }
-  // Carter : triangle arrondi dans le plan des moteurs (z de 40 à 80), avec une patte vers −X (porte-à-faux) qui rejoint la poutre basse du portique
+  // Bâti : plancher de fonte (z de 40 à 80) qui contient les oreilles et la patte contrôlées par DELTA.paramErrors, élargi sous le capot, fendu au droit de chaque bras
+  // et percé là où passe le carter d'un bloc (deltaBati). La patte vers −X (porte-à-faux) rejoint la poutre basse du portique.
   const tab = DELTA_SITE.carter.tab;
-  addFi(root, 'delta_carter', at(slab(ears, 40, M.shell, 8), 0, 0, 60), at(slab(tab, 40, M.shell, 8), 0, 0, 60));
-  // Capot (2026-12-07) : comme sur un Delta industriel, un capot peint coiffe le dessus du bâti (z de 80 à 138). Il abrite le boîtier de jonction et la
-  // carte de mesure des codeurs ; les câbles des moteurs y entrent par trois presse-étoupes, le câble de la baie en sort à l'arrière. Trappe de visite vissée, anneaux de levage.
-  // Il reste au-dessus du plan des oreilles : aucun volume contrôlé par DELTA.paramErrors ne change.
-  // Étape 7 (2026-12-10) : le capot est un couvercle qui se dépose, comme celui de la base de l'IRB 360 ([ABB-MAN] § 4.3.1) : pied plat sur le bâti, collerette à 84,5 portant les
-  // douze vis, joint torique dessous (piecesDelta). Le plan de joint sombre de l'ancien capot est remplacé par le joint lui-même. G part vers le haut dans la vue éclatée de l'inspecteur.
-  const capC = ears.map(e => [e[0] * 0.55, e[1] * 0.55, 60]), capZ = 138, capExt = (dx, dy) => Math.max(...capC.map(c => c[0] * dx + c[1] * dy + c[2]));   // portée du capot dans une direction
-  const lip = { r: 82, z0: 84.5, z1: 88.5 }, G = fi(new THREE.Group(), 'delta_capot'); G.userData.ex = [[0, 0, 1], 170, 1]; root.add(G);
-  G.add(at(slab(capC, 39, M.shell, 1), 0, 0, 99.5), at(slab(capC, 38, M.shell, 18), 0, 0, 119), at(slab(capC.map(c => [c[0], c[1], lip.r]), lip.z1 - lip.z0, M.shell, 1.2), 0, 0, (lip.z0 + lip.z1) / 2),
-    at(cyl('z', 52, 5, M.accent, { f: 1.5 }), 0, 0, capZ), ...capC.map(c => at(new THREE.Mesh(geo('delta-oeil', () => new THREE.TorusGeometry(8, 2.6, 8, 20).rotateX(Math.PI / 2)), M.metal), c[0] * 1.12, c[1] * 1.12, capZ + 7)),
-    ...capC.map(c => at(cyl('z', 5, 5, M.metal, { f: 1 }), c[0] * 1.12, c[1] * 1.12, capZ - 1)));
-  bolts(G, [0, 1, 2, 3, 4, 5].map(k => [44 * Math.cos(k * Math.PI / 3 + 0.5), 44 * Math.sin(k * Math.PI / 3 + 0.5)]), capZ + 5, M.metal, 3.2, 2.4);
-  const cab = [[146, 8], [154, 8], [162, 22], [166, 62]];                                                          // câble de puissance : [t, z] du manchon de la prise R3.MP au premier point montant
-  if (K.live) piecesDelta(K, M, { root, G, ears, capC, pivs, swings, S, lip, cab });
+  root.add(fi(deltaPlancher(D, M.shell), 'delta_carter'));
+  // Capot (étape 7, 2026-12-11) : comme sur l'IRB 360, un capot haut coiffe les trois moteurs ; c'est le couvercle de la base, qui se dépose ([ABB-MAN] § 4.3.1) :
+  // paroi de 6 mm, collerette à 84,5 portant les douze vis, joint torique creux dessous (piecesDelta). Au-dessus de chaque bras, la paroi s'ouvre en arcade.
+  // Il abrite aussi le boîtier de jonction et la carte de mesure des codeurs ; le câble de la baie sort à l'arrière. Trappe de visite vissée, anneaux de levage.
+  // G part vers le haut dans la vue éclatée de l'inspecteur.
+  const zH = DELTA_BLOC.zHaut, G = fi(new THREE.Group(), 'delta_capot'); G.userData.ex = [[0, 0, 1], 260, 1]; root.add(G);
+  const oeils = ears.map(e => [e[0] * 0.616, e[1] * 0.616]);
+  G.add(deltaCapotCoque(D, M.shell), deltaCollerette(D, M.shell), at(cyl('z', 52, 5, M.accent, { f: 1.5 }), 0, 0, zH),
+    ...oeils.map(c => at(new THREE.Mesh(geo('delta-oeil', () => new THREE.TorusGeometry(8, 2.6, 8, 20).rotateX(Math.PI / 2)), M.metal), c[0], c[1], zH + 7)),
+    ...oeils.map(c => at(cyl('z', 5, 5, M.metal, { f: 1 }), c[0], c[1], zH - 1)));
+  bolts(G, [0, 1, 2, 3, 4, 5].map(k => [44 * Math.cos(k * Math.PI / 3 + 0.5), 44 * Math.sin(k * Math.PI / 3 + 0.5)]), zH + 5, M.metal, 3.2, 2.4);
+  if (K.live) piecesDelta(K, M, { root, G, D, pivs, swings, S });
   // Plateforme : plaque mince à six lobes (un par rotule), moyeu dessus. Rien ne dépasse dessous : le point piloté est le centre P de la plaque.
   addFi(plat, 'plateforme', slab(earsP, 2 * S.plate.half, M.shell, S.plate.bev), at(cyl('z', S.plate.hubR, S.plate.hubH, M.accent, { f: S.plate.hubF }), 0, 0, S.plate.hubZ));
   const tcp = new THREE.Object3D(); tcp.name = 'tcp'; plat.add(tcp);
@@ -1537,11 +1695,11 @@ function buildDelta(M, K) {
   K.dim(root, [R.Rb / 2, 0, 0], `R<sub>b</sub> · ${R.Rb} mm`); K.dim(swings[0], [R.La / 2, 0, 0], `L<sub>a</sub> · ${R.La} mm`, 'c1'); K.dim(plat, [R.Rp / 2 * DELTA_U[1][0], R.Rp / 2 * DELTA_U[1][1], 0], `R<sub>p</sub> · ${R.Rp} mm`);
   if (K.live) K.dim(fb[0], [0, 0, 0], `L<sub>b</sub> · ${R.Lb} mm`, 'c2');
   if (K.live) {
-    // Plaque constructeur sur le chant du carter tourné vers les vues, bandes de danger le long de la patte, triangles sur les bras ; câbles des moteurs vers un boîtier, puis vers le portique
-    const e0 = ears[0], e2 = ears[2], mx = (e0[0] + e2[0]) / 2, my = (e0[1] + e2[1]) / 2, el = Math.hypot(e2[0] - e0[0], e2[1] - e0[1]);
-    let nx = (e2[1] - e0[1]) / el, ny = -(e2[0] - e0[0]) / el; if (nx * mx + ny * my < 0) { nx = -nx; ny = -ny; }
-    root.add(at(decalV(44, 22, M.plate, plateUV('delta'), nx, ny), mx + nx * (e0[2] + 0.5), my + ny * (e0[2] + 0.5), 60));
-    [1, -1].forEach(s => root.add(at(decalV(440, 20, M.stripe, [0, 0, 10, 20 / 44], 0, s), -405, s * 55.4, 60)));
+    // Plaque constructeur sur la paroi du capot tournée vers les vues (direction −60°, entre deux bras), bandes de danger le long de la patte, hors du plancher ; triangles sur les bras
+    const jp = D.C.reduce((b, p, j) => Math.abs(Math.atan2(p[1], p[0]) + Math.PI / 3) < Math.abs(Math.atan2(D.C[b][1], D.C[b][0]) + Math.PI / 3) ? j : b, 0), np = D.N[jp];
+    G.add(at(decalV(44, 22, M.plate, plateUV('delta'), np[0], np[1]), D.C[jp][0] + np[0] * 1.2, D.C[jp][1] + np[1] * 1.2, 175));      // paroi courbe (R ≈ 368) : 0,7 mm de flèche sur 44
+    const yb = Math.max(...tab.map(c => c[1] + c[2])), xbord = Math.min(-200, ...D.plancher.filter(p => Math.abs(p[1] - yb) < 1e-3 && p[0] > -600).map(p => p[0])), xs0 = -640, xs1 = xbord - 12;
+    if (xs1 - xs0 > 60) [1, -1].forEach(s => root.add(at(decalV(xs1 - xs0, 20, M.stripe, [0, 0, (xs1 - xs0) / 44, 20 / 44], 0, s), (xs0 + xs1) / 2, s * (yb + 0.4), 60)));
     swings.forEach(sw => [1, -1].forEach(s => sw.add(at(decalV(24, 24, M.warn, null, 0, s), R.La * 0.42, s * (S.arm.t / 2 + 0.4), 0))));
     // Sous le capot : boîtier de jonction, et carte de mesure des codeurs avec sa pile (visibles dans l'écorché, quand le capot passe en verre)
     const J = [-40, 0, 80]; root.add(fi(at(box(80, 70, 34, M.dark), J[0], J[1], J[2] + 17), 'boitier_jonction'));
@@ -1551,15 +1709,12 @@ function buildDelta(M, K) {
     // Presse-étoupe : écrou hexagonal contre la paroi du capot, corps moleté, le câble le traverse (axe y local = sortie du capot)
     const gland = (p, d, r) => { const g = at(new THREE.Group(), ...p); g.quaternion.setFromUnitVectors(yAx, V3(...d).normalize());
       g.add(at(new THREE.Mesh(geo(`pe-ecrou|${r}`, () => new THREE.CylinderGeometry(r + 4.5, r + 4.5, 5, 6)), M.metal), 0, 1.5, 0), at(cyl('y', r + 2.2, 11, M.accent, { f: 1.5 }), 0, 3, 0)); root.add(fi(g, 'presse_etoupe')); };
-    for (let i = 0; i < 3; i++) {
-      const ux = DELTA_U[i][0], uy = DELTA_U[i][1], tx = -uy, ty = ux, Q = (u, t, z) => [u * ux + t * tx, u * uy + t * ty, z];        // repère du bras : u radial, t le long de l'axe du moteur
-      const Rb = R.Rb, cu = capC[i][0] * ux + capC[i][1] * uy, ct = capC[i][0] * tx + capC[i][1] * ty, du = Rb - cu, dt = 124 - ct, dn = Math.hypot(du, dt), su = cu + 60 * du / dn, st = ct + 60 * dt / dn;   // point du capot face au connecteur du moteur
-      root.add(tube([Q(Rb, cab[0][0], cab[0][1]), Q(Rb, cab[1][0], cab[1][1]), Q(Rb, cab[2][0], cab[2][1]), Q(Rb, cab[3][0], cab[3][1]), Q(Rb - 6, 160, 94), Q(su + 22 * du / dn, st + 22 * dt / dn, 108), Q(su, st, 108), Q(su - 16 * du / dn, st - 16 * dt / dn, 105)], 5, M.cable, 32));
-      gland(Q(su, st, 108), [du * ux + dt * tx, du * uy + dt * ty, 0], 5);
-    }
-    const nb = V3(capC[2][1] - capC[1][1], capC[1][0] - capC[2][0], 0).normalize(), xb = (capC[1][0] * nb.x + capC[1][1] * nb.y + 60) / nb.x;   // paroi arrière du capot sur l'axe y = 0 (normale nb, vers −X)
-    root.add(tube([[-70, 0, 104], [xb + 6, 0, 104], [xb - 34, 0, 103], [-230, 0, 94], [-420, 0, 91], [-626, 0, 94], [-648, 0, 150], [-652, 0, 246]], 9, M.cable, 32));
-    gland([xb, 0, 104], [nb.x, nb.y, 0], 9);
+    // Les câbles des moteurs restent sous le capot (piecesDelta : des prises R3.MP / R3.FB au boîtier de jonction) ; le câble de la baie sort par la paroi arrière, sur l'axe y = 0
+    let xb = -200, nb = [-1, 0];
+    D.C.forEach((p, j) => { const q = D.C[(j + 1) % D.C.length]; if (p[0] < 0 && (p[1] <= 0) !== (q[1] <= 0)) { const f = p[1] / (p[1] - q[1]); xb = p[0] + f * (q[0] - p[0]); nb = D.N[j]; } });
+    const zg = 114;
+    root.add(tube([[-70, 0, zg], [xb + 6, 0, zg], [xb - 30, 0, zg - 2], [xb - 60, 0, 98], [Math.min(xb - 100, -470), 0, 91], [-626, 0, 94], [-648, 0, 150], [-652, 0, 246]], 9, M.cable, 32));      // descend du presse-étoupe sur le bord du plancher, puis sur la patte
+    gland([xb, 0, zg], [nb[0], nb[1], 0], 9);
   }
   // Kit de vide (2026-12-08), montré avec la ventouse des ateliers, comme le kit en option des Delta industriels : bloc éjecteur vissé sous le bâti (corps,
   // silencieux en bronze fritté, deux électrovannes, vacuostat, arrivée d'air comprimé) et tuyau de vide qui descend au centre jusqu'au raccord du moyeu de

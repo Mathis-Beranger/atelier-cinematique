@@ -198,7 +198,7 @@ function selfTestAnim(out) {
       const a = compte(), b = compte();
       return [a > 0 && a === b, a + ' puis ' + b + ' géométries en mémoire'];
     }));
-    // Écorché : deux roues en prise tournent dans le rapport inverse de leurs nombres de dents (renvoi conique 13 / 28 / 13, premier étage du RV 34 / 30)
+    // Écorché : deux roues en prise tournent dans le rapport inverse de leurs nombres de dents (renvoi conique 13 / 28 / 13, bloc ABB du Delta 16 / 90 puis 13 / 66)
     const roues = (id, noms, bouge) => {
       ecorche = true; const R = selfTestPret(id), lire = () => noms.map(n => R.kit.spin.filter(s => s.nom === n).map(s => s.o.rotation[s.axe || 'z']));
       const a = lire(); bouge(R); R.qv = null; selfTestImage(16); const b = lire();
@@ -210,12 +210,13 @@ function selfTestAnim(out) {
         const [p, r, s] = roues('r6', ['conique.pignon', 'conique.roue', 'conique.sortie'], R => { R.q = R.q.map((v, i) => i === 5 ? v + 10 : v); }).map(l => Math.abs(l[0]));
         return [p > 0.01 && Math.abs(13 * p - 28 * r) < 1e-9 && Math.abs(28 * r - 13 * s) < 1e-9, 'pignon ' + (p / DEG).toFixed(2) + '°, roue ' + (r / DEG).toFixed(2) + '°, sortie ' + (s / DEG).toFixed(2) + '°'];
       });
-      essai('Écorché', 'Réducteur RV : soleil et roues du premier étage en prise', () => {
-        const [e, s, r] = roues('delta', ['rv.entree', 'rv.sortie', 'rv.roue'], R => { R.q = R.q.map(v => v + 4); });
-        // trois réducteurs, plusieurs mailles par organe : à chaque roue, le soleil et le porte-satellites du même réducteur
-        const du = (l, k) => l[k * l.length / 3], parRed = r.length / 3;
-        const ok = parRed >= 1 && e.length % 3 === 0 && s.length % 3 === 0 && r.every((v, j) => { const k = Math.floor(j / parRed), soleil = du(e, k) - du(s, k), roue = v - du(s, k); return Math.abs(soleil) > 0.01 && Math.abs(30 * roue + 34 * soleil) < 1e-9; });
-        return [ok, r.length + ' roues sur 3 réducteurs'];
+      essai('Écorché', 'Bloc ABB du Delta : les deux étages d’engrenages droits en prise', () => {
+        const [e, m, s] = roues('delta', ['bloc.in', 'bloc.inter', 'bloc.out'], R => { R.q = R.q.map(v => v + 4); });
+        // trois blocs, plusieurs pièces par arbre ; les trois bras tournent de 4° : chaque arbre a le même angle dans les trois blocs.
+        // Engrènements extérieurs : Z1·Δ(moteur) = −Z2·Δ(intermédiaire), Z3·Δ(intermédiaire) = −Z4·Δ(sortie)
+        const B = MECA.bloc, un = l => l.length && l.length % 3 === 0 && l.every(v => Math.abs(v - l[0]) < 1e-9);
+        const ok = un(e) && un(m) && un(s) && Math.abs(s[0]) > 0.01 && Math.abs(B.Z1 * e[0] + B.Z2 * m[0]) < 1e-9 && Math.abs(B.Z3 * m[0] + B.Z4 * s[0]) < 1e-9;
+        return [ok, `${e.length} pièces du moteur, ${m.length} de l’arbre intermédiaire, ${s.length} de la sortie ; sortie ${(s[0] / DEG).toFixed(2)}°, moteur ${((e[0] || 0) / DEG).toFixed(1)}°`];
       });
     } finally { ecorche = ec0; selfTestImage(16); }
   } finally { T.dt = dt0; remettre(); }
