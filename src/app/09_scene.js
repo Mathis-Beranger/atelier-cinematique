@@ -905,6 +905,65 @@ function cablesScara(K, M, P) {
 }
 // SCARA : FANUC SR-3iA (bras 1 allongé de 200 à 250 mm par outils/modeles/faire_atelier_glb.py) sur une rehausse en acier de 216 mm.
 // Sa bride tombe 66 mm au-dessus du point piloté : la pince (ou la visseuse) de l'atelier s'y fixe. La tige cannelée coulisse (d3) et tourne (q4).
+// Gaine extérieure des câbles du SR-3iA (du coffret au capot du bras 2, par-dessus l'axe 1). La CAO la donne figée, coupée en deux au sommet, sur l'axe 1 : les deux moitiés
+// pivotaient l'une sur l'autre (un pli au sommet, puis un croisement près des butées). La partie souple (φ 20, du tube droit sorti du coffret au manchon annelé du bras 2) est
+// retirée des deux mailles et redessinée à chaque pose : une courbe de Bézier tangente aux deux embouts, de longueur constante (celle de la pose q1 = 0, proche de la CAO) ;
+// quand les embouts se rapprochent, la boucle monte. DÉDUIT : FANUC ne publie pas le tracé de la gaine en mouvement. s0, s1 : groupes des segments 0 et 1. Rend maj(q1).
+function gaineScara(K, root, j1, s0, s1) {
+  const A = V3(-105.2, 0, 596), B = V3(176, 0, 707 - j1.position.z), tB = V3(-0.947, 0, 0.322), R = 10;
+  const mats = [];
+  const rogne = (g, dans) => g.traverse(m => {
+    if (!m.isMesh || !m.geometry.index) return;
+    const g0 = m.geometry, P = g0.attributes.position.array, I = g0.index.array, a = g0.drawRange.start, n = Math.min(g0.drawRange.count, I.length - a), reste = [];
+    let ote = -1;
+    for (let i = a; i < a + n; i += 3) if (![0, 1, 2].every(k => dans(P[3 * I[i + k]], P[3 * I[i + k] + 1], P[3 * I[i + k] + 2]))) reste.push(I[i], I[i + 1], I[i + 2]);
+      else for (let k = 0; k < 3; k++) if (ote < 0 || P[3 * I[i + k] + 2] > P[3 * ote + 2]) ote = I[i + k];      // sommet ôté le plus haut : sur le dessus de la gaine, à découvert
+    if (reste.length === n) return;
+    m.geometry = geo('gaine-scara|' + g0.uuid + '|' + a, () => { const s = new THREE.BufferGeometry(); for (const k in g0.attributes) s.setAttribute(k, g0.attributes[k]);
+      s.setIndex(reste); s.computeBoundingBox(); s.computeBoundingSphere(); return s; });
+    const uv = g0.attributes.uv; mats.push({ m: m.material, uv: uv ? [uv.array[2 * ote], uv.array[2 * ote + 1]] : null });
+  });
+  rogne(s0, (x, y, z) => z > A.z && x < 20); rogne(s1, (x, y, z) => x < B.x && z > B.z - 20);
+  if (!mats.length) return null;
+  // Matières de la CAO, telles quelles (le fantôme n'en a qu'une) : elles suivent ainsi le Schéma, l'écorché et le projecteur des leçons. Leurs cartes cuites se lisent par des UV :
+  // toute la gaine redessinée prend celles d'un point de l'ancienne. Les pièces vont dans root et j1, hors des groupes coupés par l'écorché : la gaine reste entière.
+  const cao = mats.find(e => /^caoutchouc/.test(e.m.name)) || mats[0], bague = mats.find(e => /^jaune/.test(e.m.name)), mat = cao.m;
+  const uvFixe = (g, e) => { if (!e.uv) return g; const a = new Float32Array(g.attributes.position.count * 2); for (let i = 0; i < a.length; i += 2) { a[i] = e.uv[0]; a[i + 1] = e.uv[1]; }
+    g.setAttribute('uv', new THREE.BufferAttribute(a, 2)); g.setAttribute('uv2', new THREE.BufferAttribute(a, 2)); return g; };
+  // colliers aux deux raccords (ils couvrent la coupe des mailles de la CAO)
+  const collier = () => { const c = pxRev([[R + 0.05, -4.5], [R + 1.2, -4.5], [R + 1.2, 4.5], [R + 0.05, 4.5], [R + 0.05, -4.5]], mat, { open: true, f: 0.4, seg: 28 });
+    c.geometry = geo('gaine-scara-collier|' + cao.uv, () => uvFixe(c.geometry.clone(), cao)); return c; };
+  root.add(fi(at(collier(), A.x, A.y, A.z), 'gaine_cables'));
+  j1.add(fi(at(pxDir(collier(), tB.toArray()), B.x, B.y, B.z), 'gaine_cables'));
+  const n = 44, T = tuyauVif(n, 14, R, mat), Bw = V3(), tw = V3(), P1 = V3(), P2 = V3(), a = V3(), b = V3(), c = V3(), t = V3();
+  T.mesh.name = 'gaine_souple'; uvFixe(T.mesh.geometry, cao); root.add(fi(T.mesh, 'gaine_cables'));
+  // bague jaune de la CAO (20 mm, au sommet) : elle suit le milieu de la gaine
+  const nb = 6, Bg = bague ? tuyauVif(nb, 14, R + 0.35, bague.m) : null;
+  if (Bg) { uvFixe(Bg.mesh.geometry, bague); root.add(fi(Bg.mesh, 'gaine_cables')); }
+  const bez = (s, o) => { const u = 1 - s; return o.copy(A).multiplyScalar(u * u * u).addScaledVector(P1, 3 * u * u * s).addScaledVector(P2, 3 * u * s * s).addScaledVector(Bw, s * s * s); };
+  const longueur = h => { P1.copy(A); P1.z += h; P2.copy(Bw).addScaledVector(tw, h); let L = 0; bez(0, a); for (let i = 1; i <= n; i++) { L += a.distanceTo(bez(i / n, b)); a.copy(b); } return L; };
+  const bouts = q1 => { const co = Math.cos(q1 * DEG), si = Math.sin(q1 * DEG); Bw.set(co * B.x, si * B.x, B.z + j1.position.z); tw.set(co * tB.x, si * tB.x, tB.z); };
+  bouts(0); const L0 = longueur(185);
+  let vu = null;
+  return q1 => {
+    if (q1 === vu) return;
+    bouts(vu = q1);
+    let h0 = 20, h1 = 800; for (let k = 0; k < 24; k++) { const h = (h0 + h1) / 2; if (longueur(h) < L0) h0 = h; else h1 = h; }
+    longueur((h0 + h1) / 2);
+    const tang = s => { const u = 1 - s; return t.copy(P1).sub(A).multiplyScalar(u * u).addScaledVector(b.copy(P2).sub(P1), 2 * u * s).addScaledVector(b.copy(Bw).sub(P2), s * s).multiplyScalar(3); };
+    const trace = (tu, s0, s1, k) => {                                     // repère transporté le long de la courbe : pas de vrille
+      a.set(0, 1, 0);
+      for (let i = 0; i <= k; i++) {
+        const s = s0 + (s1 - s0) * i / k; bez(s, c); tang(s).normalize();
+        a.addScaledVector(t, -a.dot(t)).normalize(); b.copy(t).cross(a);
+        tu.anneau(i, c.x, c.y, c.z, a.x, a.y, a.z, b.x, b.y, b.z);
+      }
+      tu.fin();
+    };
+    trace(T, 0, 1, n);
+    if (Bg) { const d = 10 / tang(0.5).length(); trace(Bg, 0.5 - d, 0.5 + d, nb); }
+  };
+}
 function buildScara(M, K) {
   const R = SCARA, root = new THREE.Group(), H = 392, J2Z = 30, Hr = 216; root.userData.seg = 0; K.mot = [];
   const P = (k, g) => glbPiece(K, M, 'scara', 'seg' + k, g);
@@ -916,7 +975,8 @@ function buildScara(M, K) {
     addFi(root, 'rehausse', at(decalV(72, 36, M.plate, plateUV('scara'), 0, -1), -62, -75.4, 130), at(decalV(30, 30, M.warn, null, 0, -1), 14, -75.4, 130));
   }
   // Quatre vis M8 × 30 et leurs rondelles sur la semelle, aux places du manuel (fig. 1.2 (a)) ; les têtes de la CAO sont retirées (visSemelle)
-  visSemelle(K, M, P(0, root), root, { mod: 'scara', d: 8, L: 30, z: 228, pts: [[-60, -60], [-60, 60], [60, -60], [60, 60]], cao: [[-64, -58], [-64, 58], [60, -58], [60, 58]], rc: 7, hc: 6, fi: 'scara_', up: 80 });
+  const seg0 = P(0, root);
+  visSemelle(K, M, seg0, root, { mod: 'scara', d: 8, L: 30, z: 228, pts: [[-60, -60], [-60, 60], [60, -60], [60, 60]], cao: [[-64, -58], [-64, 58], [60, -58], [60, 58]], rc: 7, hc: 6, fi: 'scara_', up: 80 });
   // Socle (étape 7, 2026-12-10). Site : le fût du socle, son coffret arrière et la plaque de raccordement de l'axe 1 sont de vraies coques de fonderie de
   // 3,2 mm, ouvertes là où la CAO les assemble (outils/modeles/faire_atelier_glb.py, socle_bras1_sr3ia) ; la plaque, vissée à l'arrière du coffret avec
   // ses raccords d'air et la prise des câbles, part vers l'arrière dans la vue éclatée. Le fichier autonome garde les carters pleins de la CAO, dans le segment.
@@ -1004,7 +1064,9 @@ function buildScara(M, K) {
     [-48, 6].forEach(y => vs.add(pxVis(2.75, [X0 + 3, y, 341.5], [1, 0, 0], M.metal), at(cyl('x', 1.5, 8, M.metal, { f: 0.2 }), X0 - 5, y, 341.5)));
   }
   K.joint(0, root, { pos: [0, 0, H + 60], axis: [0, 0, 1], d0: [1, 0, 0], r: 150, lab: [-70, -110, H + 90] });
-  const j1 = at(new THREE.Group(), 0, 0, H); j1.userData.seg = 1; root.add(j1); P(1, j1);
+  const j1 = at(new THREE.Group(), 0, 0, H); j1.userData.seg = 1; root.add(j1);
+  const gaine = gaineScara(K, root, j1, seg0, P(1, j1));
+  if (gaine) { gaine(0); K.spin.push({ maj: q => gaine(q[0]) }); }        // inspecteur et écorché : par K.spin ; atelier : par set()
   // Bras 1 (étape 7). Site : coque de fonderie de 3,2 mm, percée sous l'axe 1 (câbles) et de part et d'autre de l'axe 2 ; le capot de l'axe 1 (disque noir
   // de la CAO, joint torique, quatre vis) se lève de 130 mm, le couvercle du réducteur J2 (godet de fonderie) descend de 110 mm après ses quatre vis (170 mm).
   // Le bouchon de graissage du J1 suit le capot, celui du J2 le couvercle. Fichier autonome : la CAO pleine, dans le segment.
@@ -1160,6 +1222,7 @@ function buildScara(M, K) {
   K.bone(j3, [0, 0, 470], [0, 0, 0]); K.sym(j3, [0, 0, 90], [0, 0, 1]);
   return { root, tcp, grip, broche: visseuse.userData.rotor, tool(k) { PG.g.visible = k !== 'screw'; drv.visible = k === 'screw'; }, set(q) {
     j1.rotation.z = q[0] * DEG; j2.rotation.z = q[1] * DEG; j3.position.z = R.Z0 - (H + J2Z) - q[2]; j4.rotation.z = q[3] * DEG;
+    if (gaine) gaine(q[0]);
   } };
 }
 // Écorché du 6 axes (atelier, 2026-12-08) : ce que le manuel du LR Mate 200iD (B-83494EN) place dans le robot en plus des actionneurs. Socle : l'arrière du
