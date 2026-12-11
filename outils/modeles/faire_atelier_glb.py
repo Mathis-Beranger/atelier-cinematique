@@ -796,15 +796,27 @@ def socle_bras1_sr3ia(g, p=SOCLE_SR3IA):
 #   - nez : REFAIT, la forme de la CAO ne tient pas. Le cône de la CAO (r 16 en z −14 à r 30 en z 20) est plus étroit que le roulement de l'écrou de vis (THK BNS 2020 : corps φ 62,
 #     z 4 à 32, bride φ 78 de 6 mm). Il devient un logement : cylindre r 34,2 de z 1 à la dalle, alésé à φ 62,1 pour le corps du roulement, sur un cône de r 16 (z −14, comme la CAO)
 #     à r 34,2 ; percé pour la tige (r 11,5) ; une portée annulaire (r 31,05 à 41, jusqu'à z 32) prolonge l'alésage sous la bride φ 78 ;
-#   - six bossages (φ 11, jusqu'à z 49) sous les vis de la plaque du moteur J3 ; deux colonnettes (φ 9, jusqu'à z 94,5) sous les deux trous de bride du moteur J4 (β0.2iS, sur φ 46,
+#   - six bossages taraudés sous les vis de la plaque du moteur J3 (PLAQUE_J3) ; deux colonnettes (φ 9, jusqu'à z 94,5) sous les deux trous de bride du moteur J4 (β0.2iS, sur φ 46,
 #     dans l'axe du bras, entre les brins de sa courroie) ; quatre bossages traversés
 #     par les vis du capot ; palier de l'écrou de cannelure : couronne (r 23 à 45,5, z 91 à 99) sur deux colonnes (φ 8) de part et d'autre des poulies ;
 #   - joint du capot : un cordon de 4 mm de large sur le bord de la cuve, au lieu de la plaque pleine.
 # Reste : l'écrou de cannelure (z 87 à 150) dépasse du nez du capot (plafond à z 115 autour de la tige) : voir l'audit.
+# Plaque du moteur J3 (fiche plaque_moteur_j3_sr3ia.json : six vis M5 aux places mesurées sur la fig. 3 (b) de FANUC, repère de la plaque, x vers J2). Lue telle quelle, sa vis B
+# tombait dans un brin de la courroie de l'axe 3 (poulies Gates de 16 et 40 dents, moteur décalé de 26 mm). DÉDUIT : le y de la figure est compté vers l'autre flanc du bras (plaque en
+# miroir, comme dans le générateur de la fiche) : les six vis et leurs bossages dégagent la courroie de 1,8 mm au moins, la plaque reste à 5 mm des parois.
+# Les bossages (φ 9) montent jusque sous la plaque (z 62,97) ; trous borgnes M5 de 14,5 mm (les vis descendent de 14 mm sous la plaque).
+PLAQUE_J3 = dict(axe=(97.432, 26.0), vis=[(-43.75, -18.0), (-43.75, 10.0), (27.75, -16.75), (27.75, 17.0), (43.75, -12.25), (43.75, 12.5)], r=4.5, z=62.97, trou=(2.5, 14.5))          # z : dessous de la plaque (poulie motrice à z 49 du bras 2, large de 13,97)
+
+
+def _vis_plaque_j3(p=PLAQUE_J3):
+    """Places des six vis de la plaque du moteur J3 dans le repère du bras 2 (la plaque regarde J2 : demi-tour)."""
+    return [(p['axe'][0] - x, p['axe'][1] - y) for x, y in p['vis']]
+
+
 BRAS2_SR3IA = dict(ep=SOCLE_EP, z_dalle=(18.0, 44.5), j2=dict(r=61.5, vis=[(-16.263, 16.263), (16.263, -16.263)], trou=(2.0, 6.0), fond=13.2, centrage=(15.05, 2.7), alesage=14.2, portee=(46.5, -0.8)),
                    nez=dict(c=(200.0, 0.0), tige=11.5, r_bas=16.0, z_bas=-14.0, r=34.2, z_cyl=1.0, alesage=31.05, portee=(41.0, 32.0)),
-                   bossages=[((69.7, 9.2), 5.5, 49.0), ((69.7, 43.0), 5.5, 49.0), ((141.2, 36.0), 5.5, 49.0), ((53.7, 13.7), 5.5, 49.0), ((53.7, 38.5), 5.5, 49.0),
-                             ((141.2, 8.0), 5.5, 49.0), ((120.432, -26.0), 4.5, 94.5, 6.0), ((74.432, -26.0), 4.5, 94.5, 6.0), ((200.0, 43.5), 4.0, 91.5), ((200.0, -43.5), 4.0, 91.5)]
+                   bossages=[(v, PLAQUE_J3['r'], PLAQUE_J3['z'], PLAQUE_J3['trou'][1], PLAQUE_J3['trou'][0]) for v in _vis_plaque_j3()] + [
+                             ((120.432, -26.0), 4.5, 94.5, 6.0), ((74.432, -26.0), 4.5, 94.5, 6.0), ((200.0, 43.5), 4.0, 91.5), ((200.0, -43.5), 4.0, 91.5)]
                             + [(v, 4.5, 44.5) for v in CAPOT_VIS],
                    palier=((200.0, 0.0), 23.0, 45.5, 91.0, 99.0), joint=(44.5, 47.5, 4.0))
 
@@ -868,7 +880,7 @@ def bras2_sr3ia(g, p=BRAS2_SR3IA):
     pieces = [inte, dedans_j2, dedans_nez, revolution(cn, [(ra, zf - 0.4), (pr1, zf - 0.4), (pr1, pz), (ra, pz)], 64)]
     for (x, y), r, zh, *trou in p['bossages']:                    # trou : profondeur du trou borgne M4 d'une colonnette (vis de bride du moteur J4)
         b = _goujon((x, y, zf - 0.4), (0, 0, 1), r, zh - zf + 0.4, 24)
-        pieces.append(_percer_trous(b, [(x, y, 2.0, zh, zh - trou[0], True)]) if trou else b)
+        pieces.append(_percer_trous(b, [(x, y, trou[1] if len(trou) > 1 else 2.0, zh, zh - trou[0], True)]) if trou else b)
     cp, ra, rb, za, zb = p['palier']
     pieces.append(revolution(cp, [(ra, za), (rb, za), (rb, zb), (ra, zb)], 64))
     Pi, Ni, Fi = _assembler(pieces)

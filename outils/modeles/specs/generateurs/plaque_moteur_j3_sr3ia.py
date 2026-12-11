@@ -7,7 +7,7 @@ cotes sont mesurées sur cette figure, à l'échelle de la largeur du bras J2 (1
 bien 44 × 41 mm, celui d'un moteur de bride 40.
 
 Repère : axe du moteur J3 = z, face d'appui de la bride du moteur en z = 0 (la plaque dessous, de −e_pl à 0) ; x le long du
-bras, vers le coude (J2), y en travers. Les deux manuels FANUC sont cités par leur numéro (remis aux clients).
+bras, vers le coude (J2), y en travers, opposé au y mesuré sur la figure (sens déduit : les vis doivent dégager la courroie). Les deux manuels FANUC sont cités par leur numéro (remis aux clients).
 
 Usage : py -3.12 outils/modeles/specs/generateurs/plaque_moteur_j3_sr3ia.py
 """
@@ -98,6 +98,10 @@ def fiche():
                ['x_o', 'y_oh - ch_pl'], ['x_o - ch_pl', 'y_oh'], ['x_d', 'y_oh'], ['x_d', 'y_h'], ['x_g', 'y_h'],
                ['x_g', 'y_b + ch_pl']]
 
+    # sens de y : la figure est une vue de dessus sans repère ; lue telle quelle, la vis B tombait dans un brin de la courroie de l'axe 3.
+    # DÉDUIT : la plaque est posée en miroir (y de la figure compté vers l'autre flanc du bras), seul sens où les six vis dégagent la courroie.
+    contour = [[x, f'-({y})'] for x, y in reversed(contour)]
+
     def fente(x, y):
         # lumière allongée le long de x : enveloppe de deux cercles (passage M5) à ± c_fente
         return {'prisme': {'contours': [{'entoure': {'cercles': [[f'{x} - c_fente', y, 'd_pass / 2'],
@@ -128,24 +132,24 @@ def fiche():
              {'percer': [{'cylindre': {'r': 'D_c / 2 + jeu_c', 'z': ['-e_pl - 1', 1]}},
                          {'motif': {'forme': {'taraudage': {'M': 'M_t', 'z': ['-e_pl', 0]}}, 'nombre': 2, 'rayon': 'P_t / 2',
                                     'depart': 'a_t', 'pas': 180, 'tourner': False}},
-                         fente('x_A', 'y_A'), fente('x_E', 'y_E'), fente('x_E', 'y_F'),
-                         trou('x_B', 'y_B'), trou('x_C', 'y_C'), trou('x_D', 'y_D')]}]},
+                         fente('x_A', '-y_A'), fente('x_E', '-y_E'), fente('x_E', '-y_F'),
+                         trou('x_B', '-y_B'), trou('x_C', '-y_C'), trou('x_D', '-y_D')]}]},
         {'nom': 'vis_reglage', 'groupe': 'plaque_j3', 'matiere': 'acier_phosphate',
          'matiere_source': {'deduite': 'vis CHC en acier noirci (ISO 4762, classe 12.9 : finition non publiée)'},
          'role': '{n_desserre} vis CHC M5 dans des lumières : à desserrer pour libérer ou tendre la courroie (fig. 3 (b))',
          'animation': 'fixe', 'eclate': [0, 1.0], 'fiche': 'plaque_j3_vis_reglage', 'carter': False,
-         'construction': [{'fusion': [place(vis(0, 0), 'x_A', 'y_A'), place(vis(0, 0), 'x_E', 'y_E'),
-                                      place(vis(0, 0), 'x_E', 'y_F')]},
-                          {'percer': [place(six_pans, 'x_A', 'y_A'), place(six_pans, 'x_E', 'y_E'),
-                                      place(six_pans, 'x_E', 'y_F')]}]},
+         'construction': [{'fusion': [place(vis(0, 0), 'x_A', '-y_A'), place(vis(0, 0), 'x_E', '-y_E'),
+                                      place(vis(0, 0), 'x_E', '-y_F')]},
+                          {'percer': [place(six_pans, 'x_A', '-y_A'), place(six_pans, 'x_E', '-y_E'),
+                                      place(six_pans, 'x_E', '-y_F')]}]},
         {'nom': 'vis_fixes', 'groupe': 'plaque_j3', 'matiere': 'acier_phosphate',
          'matiere_source': {'deduite': 'vis CHC en acier noirci (ISO 4762, classe 12.9 : finition non publiée)'},
          'role': 'trois autres vis CHC M5 de la plaque, qu’on ne desserre pas pour la tension (rôle non publié)',
          'animation': 'fixe', 'eclate': [0, 1.0], 'fiche': 'plaque_j3_vis_fixe', 'carter': False,
-         'construction': [{'fusion': [place(vis(0, 0), 'x_B', 'y_B'), place(vis(0, 0), 'x_C', 'y_C'),
-                                      place(vis(0, 0), 'x_D', 'y_D')]},
-                          {'percer': [place(six_pans, 'x_B', 'y_B'), place(six_pans, 'x_C', 'y_C'),
-                                      place(six_pans, 'x_D', 'y_D')]}]},
+         'construction': [{'fusion': [place(vis(0, 0), 'x_B', '-y_B'), place(vis(0, 0), 'x_C', '-y_C'),
+                                      place(vis(0, 0), 'x_D', '-y_D')]},
+                          {'percer': [place(six_pans, 'x_B', '-y_B'), place(six_pans, 'x_C', '-y_C'),
+                                      place(six_pans, 'x_D', '-y_D')]}]},
     ]
     F = {
         'format': 'fiche-composant/1',
@@ -193,7 +197,7 @@ def fiche():
                                  'pour tendre la courroie, puis on resserre.'}],
         'apercu': {'facteur_eclate': 1.5},
         'controle': {'tolerance': 0.05,
-                     'boite': {'x_min': 'x_g', 'x_max': 'x_o', 'y_min': 'y_b', 'y_max': 'y_h', 'z_min': '-e_pl - L_v + 2',
+                     'boite': {'x_min': 'x_g', 'x_max': 'x_o', 'y_min': '-y_h', 'y_max': '-y_b', 'z_min': '-e_pl - L_v + 2',
                                'z_max': 'k_v'},
                      'mesures': [{'piece': 'vis_reglage', 'composantes': 'n_desserre'},
                                  {'piece': 'vis_fixes', 'composantes': 'n_vis - n_desserre'},

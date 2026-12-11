@@ -314,48 +314,48 @@
        {
         "polygone": [
          [
+          "x_g",
+          "-(y_b + ch_pl)"
+         ],
+         [
+          "x_g",
+          "-(y_h)"
+         ],
+         [
+          "x_d",
+          "-(y_h)"
+         ],
+         [
+          "x_d",
+          "-(y_oh)"
+         ],
+         [
+          "x_o - ch_pl",
+          "-(y_oh)"
+         ],
+         [
+          "x_o",
+          "-(y_oh - ch_pl)"
+         ],
+         [
+          "x_o",
+          "-(y_ob + ch_pl)"
+         ],
+         [
+          "x_o - ch_pl",
+          "-(y_ob)"
+         ],
+         [
+          "x_d",
+          "-(y_ob)"
+         ],
+         [
+          "x_d",
+          "-(y_b)"
+         ],
+         [
           "x_g + ch_pl",
-          "y_b"
-         ],
-         [
-          "x_d",
-          "y_b"
-         ],
-         [
-          "x_d",
-          "y_ob"
-         ],
-         [
-          "x_o - ch_pl",
-          "y_ob"
-         ],
-         [
-          "x_o",
-          "y_ob + ch_pl"
-         ],
-         [
-          "x_o",
-          "y_oh - ch_pl"
-         ],
-         [
-          "x_o - ch_pl",
-          "y_oh"
-         ],
-         [
-          "x_d",
-          "y_oh"
-         ],
-         [
-          "x_d",
-          "y_h"
-         ],
-         [
-          "x_g",
-          "y_h"
-         ],
-         [
-          "x_g",
-          "y_b + ch_pl"
+          "-(y_b)"
          ]
         ]
        }
@@ -407,12 +407,12 @@
            "cercles": [
             [
              "x_A - c_fente",
-             "y_A",
+             "-y_A",
              "d_pass / 2"
             ],
             [
              "x_A + c_fente",
-             "y_A",
+             "-y_A",
              "d_pass / 2"
             ]
            ]
@@ -437,12 +437,12 @@
            "cercles": [
             [
              "x_E - c_fente",
-             "y_E",
+             "-y_E",
              "d_pass / 2"
             ],
             [
              "x_E + c_fente",
-             "y_E",
+             "-y_E",
              "d_pass / 2"
             ]
            ]
@@ -467,12 +467,12 @@
            "cercles": [
             [
              "x_E - c_fente",
-             "y_F",
+             "-y_F",
              "d_pass / 2"
             ],
             [
              "x_E + c_fente",
-             "y_F",
+             "-y_F",
              "d_pass / 2"
             ]
            ]
@@ -498,7 +498,7 @@
         ],
         "centre": [
          "x_B",
-         "y_B"
+         "-y_B"
         ]
        }
       },
@@ -511,7 +511,7 @@
         ],
         "centre": [
          "x_C",
-         "y_C"
+         "-y_C"
         ]
        }
       },
@@ -524,7 +524,7 @@
         ],
         "centre": [
          "x_D",
-         "y_D"
+         "-y_D"
         ]
        }
       }
@@ -593,7 +593,7 @@
         },
         "translation": [
          "x_A",
-         "y_A",
+         "-y_A",
          0
         ]
        }
@@ -641,7 +641,7 @@
         },
         "translation": [
          "x_E",
-         "y_E",
+         "-y_E",
          0
         ]
        }
@@ -689,7 +689,7 @@
         },
         "translation": [
          "x_E",
-         "y_F",
+         "-y_F",
          0
         ]
        }
@@ -711,7 +711,7 @@
         },
         "translation": [
          "x_A",
-         "y_A",
+         "-y_A",
          0
         ]
        }
@@ -729,7 +729,7 @@
         },
         "translation": [
          "x_E",
-         "y_E",
+         "-y_E",
          0
         ]
        }
@@ -747,7 +747,7 @@
         },
         "translation": [
          "x_E",
-         "y_F",
+         "-y_F",
          0
         ]
        }
@@ -817,7 +817,7 @@
         },
         "translation": [
          "x_B",
-         "y_B",
+         "-y_B",
          0
         ]
        }
@@ -865,7 +865,7 @@
         },
         "translation": [
          "x_C",
-         "y_C",
+         "-y_C",
          0
         ]
        }
@@ -913,7 +913,7 @@
         },
         "translation": [
          "x_D",
-         "y_D",
+         "-y_D",
          0
         ]
        }
@@ -935,7 +935,7 @@
         },
         "translation": [
          "x_B",
-         "y_B",
+         "-y_B",
          0
         ]
        }
@@ -953,7 +953,7 @@
         },
         "translation": [
          "x_C",
-         "y_C",
+         "-y_C",
          0
         ]
        }
@@ -971,7 +971,7 @@
         },
         "translation": [
          "x_D",
-         "y_D",
+         "-y_D",
          0
         ]
        }
@@ -1040,8 +1040,8 @@
   "boite": {
    "x_min": "x_g",
    "x_max": "x_o",
-   "y_min": "y_b",
-   "y_max": "y_h",
+   "y_min": "-y_h",
+   "y_max": "-y_b",
    "z_min": "-e_pl - L_v + 2",
    "z_max": "k_v"
   },

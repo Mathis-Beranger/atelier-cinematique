@@ -586,7 +586,7 @@
   "categorie": "interieurs/proceduraux",
   "nom": "plaque_moteur_j3_sr3ia_entier",
   "mo": 0.15,
-  "triangles": 4996,
+  "triangles": 5016,
   "dims_m": [
    0.106,
    0.025,
@@ -922,7 +922,7 @@
   "categorie": "interieurs/proceduraux_site",
   "nom": "plaque_moteur_j3_sr3ia_entier",
   "mo": 0.29,
-  "triangles": 9408,
+  "triangles": 9436,
   "dims_m": [
    0.106,
    0.025,

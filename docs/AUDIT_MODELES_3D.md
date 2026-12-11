@@ -226,7 +226,7 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 | `proceduraux/harmonic_drive_ecorche.glb` | 0.51 | 30 k | 15 k | 18 | 6 | aucune | aucune | — | 0-0.95 / 0.25-0.7 | 0.068 × 0.044 × 0.068 | 640 k | 29.8 | 100 | libre (fait pour toi) |
 | `proceduraux/harmonic_drive_entier.glb` | 0.56 | 33 k | 17 k | 18 | 6 | aucune | aucune | — | 0-0.95 / 0.25-0.7 | 0.068 × 0.044 × 0.068 | 590 k | 30.1 | 100 | libre (fait pour toi) |
 | `proceduraux/micromoteur_faulhaber_2232_bx4_entier.glb` | 0.42 | 15 k | 13 k | 31 | 12 | toutes | aucune | — | 0-1 / 0.16-0.6 | 0.022 × 0.072 × 0.022 | 720 k | 18.2 | 0 | libre (fait pour toi) |
-| `proceduraux/plaque_moteur_j3_sr3ia_entier.glb` | 0.15 | 5,0 k | 5,1 k | 3 | 2 | toutes | aucune | — | 0.65-0.75 / 0.4-0.45 | 0.106 × 0.025 × 0.048 | 343 k | 13.8 | 0 | libre (fait pour toi) |
+| `proceduraux/plaque_moteur_j3_sr3ia_entier.glb` | 0.15 | 5,0 k | 5,1 k | 3 | 2 | toutes | aucune | — | 0.65-0.75 / 0.4-0.45 | 0.106 × 0.025 × 0.048 | 345 k | 13.8 | 0 | libre (fait pour toi) |
 | `proceduraux/reducteur_harmonique_csf11_50_entier.glb` | 2.09 | 78 k | 67 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.04 × 0.026 × 0.04 | 5394 k | 13.8 | 0.4 | libre (fait pour toi) |
 | `proceduraux/reducteur_harmonique_csf14_50_entier.glb` | 2.14 | 81 k | 68 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.05 × 0.029 × 0.05 | 3696 k | 13.1 | 0.4 | libre (fait pour toi) |
 | `proceduraux/reducteur_harmonique_csf20_entier.glb` | 2.84 | 103 k | 92 k | 24 | 6 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.093 × 0.046 × 0.093 | 1148 k | 10.7 | 0.3 | libre (fait pour toi) |
@@ -247,7 +247,7 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 | `proceduraux_site/actionneur_harmonic_fha11c_entier.glb` | 0.81 | 27 k | 27 k | 9 | 5 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.072 × 0.056 × 0.075 | 568 k | 11.9 | 0 | libre (fait pour toi) |
 | `proceduraux_site/actionneur_harmonic_fha8c_entier.glb` | 0.69 | 23 k | 23 k | 9 | 5 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.067 × 0.049 × 0.065 | 646 k | 12.9 | 0 | libre (fait pour toi) |
 | `proceduraux_site/micromoteur_faulhaber_2232_bx4_entier.glb` | 0.9 | 37 k | 28 k | 31 | 12 | toutes | aucune | — | 0-1 / 0.16-0.6 | 0.022 × 0.072 × 0.022 | 1787 k | 13.5 | 0 | libre (fait pour toi) |
-| `proceduraux_site/plaque_moteur_j3_sr3ia_entier.glb` | 0.29 | 9,4 k | 9,5 k | 3 | 2 | toutes | aucune | — | 0.65-0.75 / 0.4-0.45 | 0.106 × 0.025 × 0.048 | 646 k | 13.4 | 0 | libre (fait pour toi) |
+| `proceduraux_site/plaque_moteur_j3_sr3ia_entier.glb` | 0.29 | 9,4 k | 9,5 k | 3 | 2 | toutes | aucune | — | 0.65-0.75 / 0.4-0.45 | 0.106 × 0.025 × 0.048 | 648 k | 13.5 | 0 | libre (fait pour toi) |
 | `proceduraux_site/reducteur_harmonique_csf11_50_entier.glb` | 4.37 | 178 k | 137 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.04 × 0.026 × 0.04 | 12312 k | 11.1 | 0.3 | libre (fait pour toi) |
 | `proceduraux_site/reducteur_harmonique_csf14_50_entier.glb` | 4.69 | 194 k | 146 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.05 × 0.029 × 0.05 | 8818 k | 10.2 | 0.3 | libre (fait pour toi) |
 | `proceduraux_site/reducteur_harmonique_csf20_entier.glb` | 6.23 | 251 k | 196 k | 24 | 6 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.093 × 0.046 × 0.093 | 2804 k | 8.2 | 0.2 | libre (fait pour toi) |
@@ -495,7 +495,7 @@ Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 | `interieurs/proceduraux/frein_j3_sr3ia_entier.glb` | 0.5 | 13 k | 14 k | 9 | 7 | toutes | aucune | — | 0-1 / 0.16-0.92 | 0.044 × 0.037 × 0.044 | 557 k | 29.1 | 1.8 | libre (fait pour toi) |
 | `interieurs/proceduraux/harmonic_drive_entier.glb` | 1.23 | 33 k | 34 k | 18 | 6 | toutes | aucune | — | 0-0.95 / 0.25-0.7 | 0.068 × 0.044 × 0.068 | 590 k | 30.1 | 17.5 | libre (fait pour toi) |
 | `interieurs/proceduraux/micromoteur_faulhaber_2232_bx4_entier.glb` | 0.51 | 15 k | 13 k | 31 | 12 | toutes | aucune | — | 0-1 / 0.16-0.6 | 0.022 × 0.072 × 0.022 | 720 k | 18.2 | 1.2 | libre (fait pour toi) |
-| `interieurs/proceduraux/plaque_moteur_j3_sr3ia_entier.glb` | 0.18 | 5,0 k | 5,1 k | 3 | 2 | toutes | aucune | — | 0.65-0.75 / 0.4-0.45 | 0.106 × 0.025 × 0.048 | 343 k | 13.8 | 0 | libre (fait pour toi) |
+| `interieurs/proceduraux/plaque_moteur_j3_sr3ia_entier.glb` | 0.19 | 5,0 k | 5,1 k | 3 | 2 | toutes | aucune | — | 0.65-0.75 / 0.4-0.45 | 0.106 × 0.025 × 0.048 | 345 k | 13.8 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux/reducteur_harmonique_csf11_50_entier.glb` | 2.6 | 78 k | 69 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.04 × 0.026 × 0.04 | 5394 k | 13.8 | 5.3 | libre (fait pour toi) |
 | `interieurs/proceduraux/reducteur_harmonique_csf14_50_entier.glb` | 2.72 | 81 k | 72 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.05 × 0.029 × 0.05 | 3696 k | 13.1 | 8.8 | libre (fait pour toi) |
 | `interieurs/proceduraux/reducteur_harmonique_csf20_entier.glb` | 3.48 | 103 k | 93 k | 24 | 6 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.093 × 0.046 × 0.093 | 1148 k | 10.7 | 5 | libre (fait pour toi) |
@@ -513,7 +513,7 @@ Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 | `interieurs/proceduraux_site/actionneur_harmonic_fha11c_entier.glb` | 0.96 | 27 k | 27 k | 9 | 5 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.072 × 0.056 × 0.075 | 568 k | 11.9 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux_site/actionneur_harmonic_fha8c_entier.glb` | 0.83 | 23 k | 23 k | 9 | 5 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.067 × 0.049 × 0.065 | 646 k | 12.9 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux_site/micromoteur_faulhaber_2232_bx4_entier.glb` | 1.14 | 37 k | 28 k | 31 | 12 | toutes | aucune | — | 0-1 / 0.16-0.6 | 0.022 × 0.072 × 0.022 | 1787 k | 13.5 | 0.8 | libre (fait pour toi) |
-| `interieurs/proceduraux_site/plaque_moteur_j3_sr3ia_entier.glb` | 0.34 | 9,4 k | 9,5 k | 3 | 2 | toutes | aucune | — | 0.65-0.75 / 0.4-0.45 | 0.106 × 0.025 × 0.048 | 646 k | 13.4 | 0 | libre (fait pour toi) |
+| `interieurs/proceduraux_site/plaque_moteur_j3_sr3ia_entier.glb` | 0.34 | 9,4 k | 9,5 k | 3 | 2 | toutes | aucune | — | 0.65-0.75 / 0.4-0.45 | 0.106 × 0.025 × 0.048 | 648 k | 13.5 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux_site/reducteur_harmonique_csf11_50_entier.glb` | 5.5 | 178 k | 140 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.04 × 0.026 × 0.04 | 12312 k | 11.1 | 3.5 | libre (fait pour toi) |
 | `interieurs/proceduraux_site/reducteur_harmonique_csf14_50_entier.glb` | 5.9 | 194 k | 149 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.05 × 0.029 × 0.05 | 8818 k | 10.2 | 2.8 | libre (fait pour toi) |
 | `interieurs/proceduraux_site/reducteur_harmonique_csf20_entier.glb` | 7.8 | 251 k | 199 k | 24 | 6 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.093 × 0.046 × 0.093 | 2804 k | 8.2 | 2.3 | libre (fait pour toi) |
