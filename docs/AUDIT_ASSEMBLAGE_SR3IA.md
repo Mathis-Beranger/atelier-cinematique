@@ -110,6 +110,30 @@ connus, toujours absents.
 5. **Câbles** : tracés sans traversée, fiches du moteur J1 hors de la paroi.
 6. **Trous taraudés** sous les vis : à traiter une fois pour toutes dans la chaîne, pour tous les robots.
 
+## État après corrections (2026-12-11, soir)
+
+Mesures refaites dans `captures/2026-12-11_audit_sr3ia/axe1/` et `bras2/` (`mesures.txt`), coupes regardées.
+
+**Chantier 1, axe 1 : fait.** Un moyeu sous le bras 1 descend à la bride de sortie du réducteur et s'y visse (8 × M6 sur φ 32,
+contact 940 mm²) ; la bride d'adaptation porte sur une collerette du fût (contact 3 507 mm², 6 × M4) ; le moteur est reculé de
+5 mm hors du réducteur ; ses fiches sont tournées dans l'angle du fût ; les câbles ne traversent plus la paroi.
+
+**Chantier 2, bras 2 : fait pour le corps.** Le corps plein de la CAO devient une cuve de fonderie de 3,2 mm (groupe `bras2`,
+site seul) : le fond du moyeu porte la bride du moteur J2 (contact 1 051 mm², deux vis M4) et son dessous se centre sur la
+couronne du réducteur ; le moteur J2 est reculé de 7,5 mm ; le nez conique de la CAO, plus étroit que le roulement de l'écrou de
+vis, est refait en logement alésé (contact 7 118 mm²) ; six bossages sous les vis de la plaque du moteur J3, deux colonnettes
+sous le moteur J4, un palier sur deux colonnes sous l'écrou de cannelure.
+
+**Reste ouvert**
+
+- **L'écrou de cannelure dépasse du capot** : l'empilement du BNS 2020 monte à z 150 (repère du bras 2), le plafond du capot au
+  nez est à z 115. Il faut rehausser le nez du capot d'environ 35 mm (étirer le modèle) ou accepter l'écart : **à décider par
+  Mathis**.
+- Arbres moteurs J1 (φ 9) et J2 (φ 8) flottants dans l'alésage φ 12 du moyeu d'entrée des réducteurs : il manque une douille.
+- Moteurs J3 et J4 encore en blocs pleins (chantier 3) ; câbles du bras 2 qui se traversent et percent le capot (chantier 5) ;
+  pas de trous sous les vis (chantier 6) ; la courroie passe à travers les vis fixes de la plaque J3 ; l'arbre du frein J3 dans
+  la poulie.
+
 ## Limites de la mesure
 
 - Une seule posture : les collisions sur la course restent à balayer.

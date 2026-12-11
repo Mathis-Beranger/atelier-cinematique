@@ -27,7 +27,7 @@ INSP_SEG.r3 = [INSP_SEG.scara[0], INSP_SEG.scara[1], INSP_SEG.scara[2], INSP_SEG
 const INSP_GRP = { scara: { capot2: { _: 'scara_capot_bras2' }, capot2_dessus: { _: 'scara_connectique', noir_mat: 'scara_panneau_bras2', vis_acier: 'vis_panneau' },
   socle: { _: 'scara_fut' }, coffret: { _: 'scara_coffret' },
   plaque_ar: { _: 'scara_plaque_ar', noir_mat: 'scara_panneau', acier: 'scara_raccords_air', vis_acier: 'vis_plaque' },
-  bras1: { _: 'scara_bras1', caoutchouc: 'joint_capot_j1' }, capot_j1: { _: 'scara_capot_j1', acier: 'vis_capot_j1', vis_acier: 'vis_capot_j1' }, couvercle_j2: { _: 'scara_carter_j2' } },
+  bras1: { _: 'scara_bras1', caoutchouc: 'joint_capot_j1' }, capot_j1: { _: 'scara_capot_j1', acier: 'vis_capot_j1', vis_acier: 'vis_capot_j1' }, couvercle_j2: { _: 'scara_carter_j2' }, bras2: { _: 'scara_bras2', noir_mat: 'joint_capot' } },
   // Plan 3R (site) : le carénage du SR-3iA × 0,75, mêmes groupes ; fiches propres (parois, ouvertures et vis de taille 3R)
   r3: { capot2: { _: 'r3_capot_bras2' }, capot2_dessus: { _: 'r3_connectique', noir_mat: 'r3_panneau_bras2', vis_acier: 'r3_vis_panneau' },
         socle: { _: 'r3_fut' }, coffret: { _: 'r3_coffret' },

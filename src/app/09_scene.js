@@ -928,8 +928,22 @@ function buildScara(M, K) {
       vy.add(t, at(cyl('z', 3, 25, M.metal, { f: 0.3 }), x, y, 6 - 12.5)); }
   }
   ringAt(K, M, 0, j1, 'z', 66, [0, 0, -8]);
-  axe(K, M, 1, j1, { pos: [R.L1, 0, -10], dir: [0, 0, 1], rg: 40, lg: 16, rm: 30, lm: 60, rad: 80, bs: 50, red: 'hd20', mot: 'servo40' });
+  // Le moteur de l'axe 2 est reculé de 7,5 mm derrière le moyeu d'entrée du réducteur (ym) : son collet φ 20 (7 mm) et son centrage restent au-dessus du moyeu, l'arbre y entre de 17,5 mm.
+  // Site : sa bride se pose sur le fond épais du moyeu du bras 2 (faire_atelier_glb.py, BRAS2_SR3IA), dont le dessous porte sur la couronne du réducteur.
+  const RECUL_J2 = 7.5;
+  axe(K, M, 1, j1, { pos: [R.L1, 0, -10], dir: [0, 0, 1], rg: 40, lg: 16, rm: 30, lm: 60, rad: 80, bs: 50, red: 'hd20', mot: 'servo40', yr: 0, ym: ORG.hd20.z[1] - ORG.hd20.z[0] + RECUL_J2 });
   const j2 = at(new THREE.Group(), R.L1, 0, J2Z); j2.userData.seg = 2; j1.add(j2); P(2, j2);
+  // Corps du bras 2. Site : cuve de fonderie de 3,2 mm (groupe « bras2 »), ouverte sous le capot, avec le siège du moteur J2, la portée de l'écrou de vis, les bossages de la
+  // plaque du moteur J3, les colonnettes du moteur J4 et le palier de l'écrou de cannelure. Fichier autonome : le corps plein de la CAO, dans le segment.
+  const fonteBras2 = glbGroupe('scara', 'bras2').length > 0;
+  if (fonteBras2) glbPiece(K, M, 'scara', 'bras2', j2).userData.coupe = 'fonte';
+  // Vis du moteur J2 : deux M4 × 12 (ISO 4762, tête φ 7 × 4) par les deux trous φ 4,5 de sa bride, sur φ 46 à 45° ([FANUC-BIS] fig. 3 (a)), vissées dans le fond du moyeu.
+  const mj2 = K.live && fonteBras2 && K.mot.find(m => m.i === 1);
+  if (mj2) {
+    const vm2 = fi(new THREE.Group(), 'scara_vis_moteur_j2'); vm2.position.copy(mj2.g.position); vm2.quaternion.copy(mj2.g.quaternion); vm2.userData.ex = [[0, 0, 1], ORG.servo40.L + 40, 1]; mj2.g.parent.add(vm2);
+    const eb2 = 13.1 - 5.7, d2 = 23 / Math.SQRT2;
+    [[d2, d2], [-d2, -d2]].forEach(([x, y]) => { const t = pxVis(3.5, [x, y, eb2], [0, 0, 1], M.metal); t.scale.z = 4 / 3.85; vm2.add(t, at(cyl('z', 2, 12, M.metal, { f: 0.2 }), x, y, eb2 - 6)); });
+  }
   ringAt(K, M, 1, j2, 'z', 64, [0, 0, -10]);
   // Capot du bras 2 (A290-7116-X402). Site : une vraie coque de 3 mm, ouverte en dessous (outils/modeles/faire_atelier_glb.py, capot_sr3ia), et ce
   // qu'elle emporte (presse-étoupe, connecteurs, bague de la tige, panneau des connecteurs) ; la vue éclatée la lève. Le fichier autonome garde le
@@ -955,7 +969,8 @@ function buildScara(M, K) {
     const v2 = fi(new THREE.Group(), 'vis_couvercle_j2'); v2.userData.coupe = 'pose'; if (fonteBras) v2.userData.ex = [[0, 0, -1], 170, 0]; j1.add(v2);
     [-19, 70, 161, -109].forEach(a => v2.add(visM4(pol(40, a, -13, R.L1), [0, 0, -1])));
     trait(root, 66, 385.4, 390.9); trait(j1, 64, 3.5, 8.5); trait(j1, 58, 17.5, 22.5, R.L1); trait(j2, 61.5, 1, 6);
-    trait(j2, 16 + 3 * 14 / 34, -14, -8, R.L2, Math.atan2(14, 34));       // nez : le trait suit la génératrice du cône (r au milieu du trait)
+    // nez : le trait suit la génératrice du cône (r au milieu du trait) ; site : le nez est un logement plus large (BRAS2_SR3IA : r 16 à 34,2 de z −14 à 1)
+    if (glbGroupe('scara', 'bras2').length > 0) trait(j2, 16 + 3 * 18.2 / 15, -14, -8, R.L2, Math.atan2(18.2, 15)); else trait(j2, 16 + 3 * 14 / 34, -14, -8, R.L2, Math.atan2(14, 34));
     // Butée de l'axe 1 ([FANUC-SR] fig. 3.3 (a), « J1-axis mechanical stopper », goupille élastique A6-PS-8X30S) : la figure ne dessine que la goupille, enfoncée sous
     // le bras 1 (elle tourne avec lui) et dépassant de 12 mm sous sa face (lu sur la figure ; φ 8 × 30 lus dans la référence). DÉDUIT : sa contre-butée et son azimut, que
     // FANUC ne donne pas. La goupille est dans l'axe du bras 1 (course symétrique) ; elle bute sur le flanc plat du bossage arrière du socle (CAO : plan y = ±52, de

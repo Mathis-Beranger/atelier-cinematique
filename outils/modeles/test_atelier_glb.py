@@ -223,6 +223,31 @@ class SiteGlb(unittest.TestCase):
         # les quatre têtes de vis de la semelle dessinées par la CAO sont retirées avant l'occlusion (sans quoi la cuisson grave leurs disques sombres dans l'atlas)
         self.assertGreater(min(P[:, 2].min() for m, P in g['seg0'] if m.split('#')[0] == 'acier'), 300.0)
 
+    def test_cuve_du_bras2_du_scara(self):
+        # Corps du bras 2 (bras2_sr3ia) : groupe à part, le segment 2 de la CAO est vidé ; siège du moteur J2 et centrage sur la couronne du réducteur aux cotes
+        # de BRAS2_SR3IA, logement du roulement de l'écrou de vis alésé au nez, palier de l'écrou de cannelure
+        js, b = self.glb['robots/scara.glb']
+        g = modele(js, b, 'scara')
+        self.assertIn('bras2', g)
+        self.assertFalse({m.split('#')[0] for m, _ in g.get('seg2', [])} & {'jaune_fanuc', 'acier', 'noir_mat'})
+        p = F.BRAS2_SR3IA
+        Pf = np.concatenate([P for m, P in g['bras2'] if m.startswith('fonte_brute')])
+        r = np.hypot(Pf[:, 0], Pf[:, 1])
+        J = p['j2']
+        siege = Pf[(np.abs(Pf[:, 2] - J['fond']) < 1e-3) & (r < J['r'])]
+        self.assertAlmostEqual(float(np.hypot(siege[:, 0], siege[:, 1]).min()), J['centrage'][0], places=3)
+        self.assertAlmostEqual(float(r[np.abs(Pf[:, 2] - (J['fond'] - J['centrage'][1])) < 1e-3].min()), J['alesage'], places=3)
+        Pa = np.concatenate([P for m, P in g['bras2'] if m.split('#')[0] == 'acier'])
+        ra = np.hypot(Pa[:, 0], Pa[:, 1])
+        self.assertAlmostEqual(float(ra[np.abs(Pa[:, 2] - J['portee'][1]) < 1e-3].max()), J['portee'][0], places=3)
+        N = p['nez']
+        rn = np.hypot(Pf[:, 0] - N['c'][0], Pf[:, 1] - N['c'][1])
+        self.assertAlmostEqual(float(rn[np.abs(Pf[:, 2] - N['portee'][1]) < 1e-3].min()), N['alesage'], places=3)
+        self.assertAlmostEqual(float(Pf[rn < N['r'], 2].min()), N['z_bas'], places=3)
+        c, r0, r1, z0, z1 = p['palier']
+        self.assertAlmostEqual(float(Pf[:, 2].max()), z1, places=3)
+        self.assertAlmostEqual(float(rn[np.abs(Pf[:, 2] - z1) < 1e-3].min()), r0, places=3)
+
     def test_coques_de_fonderie_du_r3(self):
         # Le 3R : le carénage du SR-3iA × 0,75, mêmes fonctions (socle_bras1_sr3ia, capot_sr3ia) avec les cotes de socle_3r et capot_3r. Mêmes groupes, creux, intérieur en fonte brute
         # (en résine pour le capot du bras 2) dans l'enveloppe de leur peau ; les carters pleins de la CAO ont quitté les segments 0, 1 et 2.
