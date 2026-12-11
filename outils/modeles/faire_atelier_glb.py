@@ -488,6 +488,9 @@ PLAQUE_AIR = [(-22.0, 358.0, 6.0), (-22.0, 335.0, 4.0), (-22.0, 316.0, 4.0)]
 PLAQUE_PILES = dict(y=0.0, z=262.0, cote=72.4, r=4.9, maille=10.0)
 BRAS1_J1, BRAS1_J2 = ((0.0, 0.0), 28.0), ((250.0, 0.0), 48.0)
 SOCLE_PORTEE = (43.5, 63.2, 322.77, 329.27)     # collerette du fût sous la bride d'adaptation du moteur J1 : r intérieur, r (noyé de 0,4 dans la paroi), z bas, z haut
+# Trous des vis (rayon du cercle, azimut de la première, nombre, rayon du trou = rayon nominal de la vis) : six M4 de la bride d'adaptation dans la portée du fût, débouchants ;
+# huit M6 du moyeu du bras 1, trous de passage vers les taraudages de la bride de sortie du réducteur. Places : celles des vis de la scène (buildScara).
+PORTEE_VIS, MOYEU_VIS = (50.5, 48.0, 6, 2.0), (16.0, 22.5, 8, 3.0)
 BRAS1_MOYEU = (24.3, 12.2, 26.0, 6.0)          # moyeu du bras 1 : r de la bride de sortie du réducteur, descente sous le plancher, r et hauteur du bossage du dessus
 FONTE = {'name': 'fonte_brute', 'pbrMetallicRoughness': {'baseColorFactor': [0.30, 0.305, 0.315, 1], 'metallicFactor': 0.1,
          'roughnessFactor': 0.82}, 'sans_atlas': True}
@@ -497,7 +500,7 @@ FONTE = {'name': 'fonte_brute', 'pbrMetallicRoughness': {'baseColorFactor': [0.3
 # de la plaque ; bossage_coffret, tige_plaque (r, L), tete_plaque (r, h) : vis de la plaque (tetes : False si la scène les dessine, comme au 3R) ; air : raccords d'air
 # de la plaque ; bras : z_rayon (cavité), bossage (r, L, noyé), joint (z, R, section), capot_tige (r, L), zj2 (plan du couvercle J2).
 SOCLE_SR3IA = dict(ep=SOCLE_EP, fut=dict(r=66.0, boite=(-80.0, -52.0, -14.0, 52.0), conge=8.0, z=(228.0, 391.2)), semelle_zmax=228.5, raccord_zmin=700.0, poche=56.0, fen=SOCLE_FEN,
-                   portee=SOCLE_PORTEE, moyeu=BRAS1_MOYEU,
+                   portee=SOCLE_PORTEE, moyeu=BRAS1_MOYEU, portee_vis=PORTEE_VIS, moyeu_vis=MOYEU_VIS,
                    x_plaque=SOCLE_X_PLAQUE, presse_etoupe=COFFRET_PRESSE_ETOUPE, plaque_vis=PLAQUE_VIS, air=PLAQUE_AIR, piles=PLAQUE_PILES, tetes=True, entree_x=-150.0,
                    bossage_coffret=(4.5, 14.0), tige_plaque=(2.0, 15.0), tete_plaque=(3.5, 2.8), j1=BRAS1_J1, j2=BRAS1_J2, z_rayon=20.0, bossage_bras=(4.5, 9.0, 0.4),
                    joint=(54.6, 31.5, 1.2), capot_tige=(2.5, 14.5), zj2=0.0)
@@ -534,6 +537,22 @@ def _vers(piece, a, d):
 def _goujon(a, d, r, L, n=18):
     """Cylindre plein de rayon r et de longueur L, de a le long de d (tige de vis, bossage)."""
     return _vers(revolution((0, 0), [(0, 0), (r, 0), (r, L), (0, L)], n), a, d)
+
+
+def _percer_trous(piece, trous):
+    """Trous de vis verticaux dans une pièce de fonderie (P, N, F) prise seule (bossage, moyeu, portée : une seule face du dessus et une seule du dessous dans la colonne du
+    trou). trous : [(x, y, r, z_haut, z_bas, borgne)] ; le trou est au diamètre nominal de la vis (filet non dessiné : la tige y est en contact). Borgne : percé par le
+    dessus, fond plat ; sinon débouchant. La paroi du trou a les 16 sommets du perçage. Rend (P, N, F)."""
+    from shapely.geometry import Point
+    P, N, F = piece
+    parois = []
+    for x, y, r, zh, zb, borgne in trous:
+        f = Point(x, y).buffer(r, quad_segs=4)
+        P, N, F = percer_forme(P, N, F, f, axe=2, sens=1)
+        if not borgne:
+            P, N, F = percer_forme(P, N, F, f, axe=2, sens=-1)
+        parois.append(revolution((x, y), [(r, zh), (r, zb)] + ([(0.0, zb)] if borgne else []), 16, ferme=False))
+    return _assembler([(P, N, F)] + parois)
 
 
 def _raccord_air(a, d, phi):
@@ -672,7 +691,10 @@ def socle_bras1_sr3ia(g, p=SOCLE_SR3IA):
     ext = propre(ext)
     if p.get('portee'):                                         # collerette où se visse la bride d'adaptation du moteur de l'axe 1
         r0, r1, za, zb = p['portee']
-        inte = _assembler([inte, revolution((0.0, 0.0), [(r0, za), (r1, za), (r1, zb), (r0, zb)], 64)])
+        rv, a0, nv, rt = p['portee_vis']                         # trous des vis de la bride d'adaptation (scène : scara_vis_portee_j1)
+        aa = np.radians(a0 + 360.0 / nv * np.arange(nv))
+        collerette = _percer_trous(revolution((0.0, 0.0), [(r0, za), (r1, za), (r1, zb), (r0, zb)], 64), [(rv * np.cos(a), rv * np.sin(a), rt, zb, za, False) for a in aa])
+        inte = _assembler([inte, collerette])
     socle = [(ext[0], ext[1], ext[2].ravel(), jaune), (inte[0], inte[1], inte[2].ravel(), FONTE)]
 
     # ----- coffret et plaque arrière -----
@@ -732,7 +754,10 @@ def socle_bras1_sr3ia(g, p=SOCLE_SR3IA):
     if p.get('moyeu'):                                          # moyeu : bouche l'ouverture du plancher (mêmes 64 sommets que percer_forme) et descend à la bride de sortie
         (cx, cy), rt = p['j1']
         rb, hb, rd, hd = p['moyeu']
-        pieces.append(revolution((cx, cy), [(0, -hb), (rb, -hb), (rb, 0), (rt, 0), (rt, ep), (rd, ep), (rd, hd), (0, hd)], 64))
+        rv, a0, nv, rtv = p['moyeu_vis']                          # trous de passage des vis du moyeu (scène : vis_moyeu_j1)
+        aa = np.radians(a0 + 360.0 / nv * np.arange(nv))
+        pieces.append(_percer_trous(revolution((cx, cy), [(0, -hb), (rb, -hb), (rb, 0), (rt, 0), (rt, ep), (rd, ep), (rd, hd), (0, hd)], 64),
+                                    [(cx + rv * np.cos(a), cy + rv * np.sin(a), rtv, hd, -hb, False) for a in aa]))
     Pi, Ni, Fi = _assembler(pieces)
     zj, Rj, tj = p['joint']
     joint = _tore((0.0, 0.0, zj), Rj, tj)
@@ -775,10 +800,10 @@ def socle_bras1_sr3ia(g, p=SOCLE_SR3IA):
 #     par les vis du capot ; palier de l'écrou de cannelure : couronne (r 23 à 45,5, z 91 à 99) sur deux colonnes (φ 8) de part et d'autre des poulies ;
 #   - joint du capot : un cordon de 4 mm de large sur le bord de la cuve, au lieu de la plaque pleine.
 # Reste : l'écrou de cannelure (z 87 à 150) dépasse du nez du capot (plafond à z 115 autour de la tige) : voir l'audit.
-BRAS2_SR3IA = dict(ep=SOCLE_EP, z_dalle=(18.0, 44.5), j2=dict(r=61.5, fond=13.2, centrage=(15.05, 2.7), alesage=14.2, portee=(46.5, -0.8)),
+BRAS2_SR3IA = dict(ep=SOCLE_EP, z_dalle=(18.0, 44.5), j2=dict(r=61.5, vis=[(-16.263, 16.263), (16.263, -16.263)], trou=(2.0, 6.0), fond=13.2, centrage=(15.05, 2.7), alesage=14.2, portee=(46.5, -0.8)),
                    nez=dict(c=(200.0, 0.0), tige=11.5, r_bas=16.0, z_bas=-14.0, r=34.2, z_cyl=1.0, alesage=31.05, portee=(41.0, 32.0)),
                    bossages=[((69.7, 9.2), 5.5, 49.0), ((69.7, 43.0), 5.5, 49.0), ((141.2, 36.0), 5.5, 49.0), ((53.7, 13.7), 5.5, 49.0), ((53.7, 38.5), 5.5, 49.0),
-                             ((141.2, 8.0), 5.5, 49.0), ((120.432, -26.0), 4.5, 94.5), ((74.432, -26.0), 4.5, 94.5), ((200.0, 43.5), 4.0, 91.5), ((200.0, -43.5), 4.0, 91.5)]
+                             ((141.2, 8.0), 5.5, 49.0), ((120.432, -26.0), 4.5, 94.5, 6.0), ((74.432, -26.0), 4.5, 94.5, 6.0), ((200.0, 43.5), 4.0, 91.5), ((200.0, -43.5), 4.0, 91.5)]
                             + [(v, 4.5, 44.5) for v in CAPOT_VIS],
                    palier=((200.0, 0.0), 23.0, 45.5, 91.0, 99.0), joint=(44.5, 47.5, 4.0))
 
@@ -826,6 +851,8 @@ def bras2_sr3ia(g, p=BRAS2_SR3IA):
     ri = J['r'] - ep
     # peau intérieure (normales vers la cavité) : paroi, siège du moteur, lamage du centrage, alésage ; dessous : centrage plat sur la couronne (normales vers le bas)
     dedans_j2 = revolution((0.0, 0.0), [(ri, zf), (ri, J['fond']), (rc, J['fond']), (rc, J['fond'] - hc), (J['alesage'], J['fond'] - hc), (J['alesage'], zp)], 64, ferme=False)
+    rtj, ptj = J['trou']                                           # deux trous borgnes M4 dans le siège : vis de bride du moteur J2 (scène, ROLL_J2)
+    dedans_j2 = _percer_trous(dedans_j2, [(x, y, rtj, J['fond'], J['fond'] - ptj, True) for x, y in J['vis']])
     sous_j2 = revolution((0.0, 0.0), [(J['alesage'], zp), (rp, zp), (rp, 0.0)], 64, ferme=False)
     # nez : logement du roulement de l'écrou de vis, à la place du cône de la CAO (peau extérieure : normales dehors ; peau intérieure : vers la cavité)
     ra, zb, rn, zc, tg = Nz['alesage'], Nz['z_bas'], Nz['r'], Nz['z_cyl'], Nz['tige']
@@ -838,7 +865,9 @@ def bras2_sr3ia(g, p=BRAS2_SR3IA):
     # ----- portées et bossages, posés sur le plancher (noyés de 0,4 mm) -----
     pr1, pz = Nz['portee']
     pieces = [inte, dedans_j2, dedans_nez, revolution(cn, [(ra, zf - 0.4), (pr1, zf - 0.4), (pr1, pz), (ra, pz)], 64)]
-    pieces += [_goujon((x, y, zf - 0.4), (0, 0, 1), r, zh - zf + 0.4, 24) for (x, y), r, zh in p['bossages']]
+    for (x, y), r, zh, *trou in p['bossages']:                    # trou : profondeur du trou borgne M4 d'une colonnette (vis de bride du moteur J4)
+        b = _goujon((x, y, zf - 0.4), (0, 0, 1), r, zh - zf + 0.4, 24)
+        pieces.append(_percer_trous(b, [(x, y, 2.0, zh, zh - trou[0], True)]) if trou else b)
     cp, ra, rb, za, zb = p['palier']
     pieces.append(revolution(cp, [(ra, za), (rb, za), (rb, zb), (ra, zb)], 64))
     Pi, Ni, Fi = _assembler(pieces)

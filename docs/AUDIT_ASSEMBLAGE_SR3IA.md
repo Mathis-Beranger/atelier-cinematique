@@ -141,13 +141,26 @@ câbles, ni avec le capot, les moteurs ou la plaque (mesure `q0b/`, posture zér
 plafonnées à z 160 (`CAPOT_NEZ`) : dessus presque plat, sous le dôme des moteurs. L'écrou de cannelure et son roulement y
 tiennent avec 5,6 mm de marge. Site seul ; le Plan 3R garde la forme de la CAO.
 
+**Douilles d'arbre (J1, J2) : fait.** Une douille de réduction relie l'arbre de chaque moteur (φ 9, φ 8) à l'alésage φ 12 du
+moyeu d'entrée du réducteur et tourne avec le rotor : les générateurs d'onde ne flottent plus.
+
+**Chantier 6, trous sous les vis : fait pour les pièces de fonderie du SR-3iA.** `_percer_trous` perce les six trous M4 de la
+portée du fût, les huit passages M6 du moyeu du bras 1, deux trous borgnes M4 dans le siège du moteur J2 et dans les colonnettes
+du J4 ; les oreilles de la lanterne du frein sont des bagues. Les trous sont au diamètre nominal de la vis (filet non dessiné).
+
+**Vis des β0.2iS corrigées.** D'après la figure FANUC, les deux trous de fixation traversent tout le moteur et les têtes logent
+dans les poches du flasque arrière : les vis courtes posées sur la bride sont remplacées par des M4 × 45 passées par l'arrière
+(longueur déduite). Plus aucune vis dans la matière d'un moteur.
+
 **Reste ouvert**
 
-- Arbres moteurs J1 (φ 9) et J2 (φ 8) flottants dans l'alésage φ 12 du moyeu d'entrée des réducteurs : il manque une douille.
-- Pas de trous sous les vis (chantier 6), et le carter des β0.2iS n'a pas les dégagements d'angle des têtes de vis de bride ;
-  la courroie J3 passe à travers les vis fixes de sa plaque ; les billes des écrous mordent la tige de 1 mm.
-- L'outil d'audit classe « dedans » une petite face posée sous un trou de bride (oreilles de la lanterne, colonnettes du J4) :
-  à corriger dans `assemblage.py`.
+- **La courroie de l'axe 3 croise une vis fixe de la plaque du moteur J3** (112 mm²). La place de la vis est relevée sur la
+  figure 3 (b) de FANUC ; le tracé de la courroie vient de poulies déduites du catalogue Gates (16 et 40 dents). L'un des deux
+  est faux : relire la figure (sens de la plaque, entraxe) avant de bouger quoi que ce soit. Les six vis de la plaque
+  s'arrêtent aussi au ras de leurs bossages, sans filet en prise.
+- Trous non percés : la bride d'adaptation du moteur J1 (pièce de la scène, 375 mm² avec ses vis), les autres robots.
+- Les billes des écrous mordent la tige de 1 mm ; la bague de la tige est noyée dans le capot (CAO).
+- L'outil d'audit classe « dedans » une petite face posée sous un trou de bride : à corriger dans `assemblage.py`.
 - Une seule posture mesurée : le balayage des courses reste à faire.
 
 ## Limites de la mesure

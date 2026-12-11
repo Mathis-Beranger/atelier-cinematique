@@ -623,6 +623,7 @@ function organ(K, M, key, parent, o) {
   // inspecteur : toutes les pièces ; key : la famille (fiches, éclaté, sous-ensembles, animation), mod : le modèle (rôles, cotes, rapport)
   if (o.detail && !K.insp) glbPiece(K, M, key, 'detail', inner);
   if (K.insp) { glbPiece(K, M, key, 'detail', inner); glbPiece(K, M, key, 'detail_tourne', rot); g.userData.orgInst = { key: fam, mod: key, i: o.i }; }
+  g.userData.rot = rot;                                                   // groupe tournant de l'organe (rotor d'un moteur) : ce qu'on y ajoute tourne avec lui
   if (o.tourne && K.live) K.spin.push({ nom: fam + '.tourne', o: rot, f: o.tourne });
   else if (vif || (K.insp && fam === 'fha' && o.i !== undefined)) ecoOrgane(K, key, i, g, inner, rot, o.inv);      // inspecteur : la sortie d'un actionneur creux suit l'axe
   else if (K.insp && o.i !== undefined) K.spin.push({ i: o.i, o: rot, k: (o.k || 8) * (o.sgn || 1) });
@@ -798,14 +799,23 @@ function build2R(M, K) {
 // de la gaine au moteur J1 et au bornier du boîtier à piles. Bras 2 : du bout de la gaine aux moteurs J3 et J4 (connecteurs sur leur face tournée vers
 // l'axe J2, près de l'arrière : le modèle de la vis n'a pas les leurs), et, le long de l'axe J2, jusqu'au moteur J2 que porte le bras 1 : sur l'axe,
 // les deux tronçons restent bout à bout quel que soit l'angle. Moteurs J1 et J2 : leurs points de branchement (ORG.cx). Puissance en noir, codeur en gris.
-// Vis de bride d'un β0.2/5000iS : deux M4 × 12 (ISO 4762, tête φ 7 × 4) par les deux trous φ 4,5 de sa bride de 7,4 mm, sur φ 46 à 45° ([FANUC-BIS] fig. 3 (a)). g : le moteur (organ).
+// Vis de fixation d'un β0.2/5000iS : deux M4 × 45 (ISO 4762, tête φ 7 × 4) par ses deux trous φ 4,5, sur φ 46 à 45° ([FANUC-BIS] fig. 3 (a)). Les trous traversent tout le moteur
+// (flasque arrière, carter, bride de 7,4 mm) ; les têtes logent dans les poches du flasque arrière (fond à 39,7 mm de la face de bride : fiche servomoteur_fanuc_b02is.json,
+// z_fl − p_cb) et les vis dépassent de 5,3 mm sous la bride, dans le taraudage du support. Longueur déduite. g : le moteur (organ).
 function visBrideB02(M, g, fiche) {
-  const v = fi(new THREE.Group(), fiche); v.position.copy(g.position); v.quaternion.copy(g.quaternion); v.userData.ex = [[0, 0, 1], ORG.servo40.L + 40, 1]; g.parent.add(v);
-  const eb = 7.4, d = 23 / Math.SQRT2;
-  [[d, d], [-d, -d]].forEach(([x, y]) => { const t = pxVis(3.5, [x, y, eb], [0, 0, 1], M.metal); t.scale.z = 4 / 3.85; v.add(t, at(cyl('z', 2, 12, M.metal, { f: 0.2 }), x, y, eb - 6)); });
+  const v = fi(new THREE.Group(), fiche); v.position.copy(g.position); v.quaternion.copy(g.quaternion); v.userData.ex = [[0, 0, 1], ORG.servo40.L + 70, 1]; g.parent.add(v);
+  const zt = 39.7, L = 45, d = 23 / Math.SQRT2;
+  [[d, d], [-d, -d]].forEach(([x, y]) => { const t = pxVis(3.5, [x, y, zt], [0, 0, 1], M.metal); t.scale.z = 4 / 3.85; v.add(t, at(cyl('z', 2, L, M.metal, { f: 0.2 }), x, y, zt - L / 2)); });
   return v;
 }
 const ROLL_J2 = 90, COLLET_B02 = 7.5;
+// Douille de réduction entre l'arbre d'un moteur (rayon rs) et l'alésage φ 12 du moyeu d'entrée du CSF-20-30-2UH ([HD-CSF-C]) : du bout de l'arbre au ras du moyeu (le moteur
+// est reculé de `recul` derrière lui). DÉDUITE : FANUC ne dessine pas l'accouplement. Elle tourne avec le rotor. mo : le moteur (organ), mod : sa clé.
+function douilleArbre(M, mo, mod, rs, recul) {
+  const z0 = ORG[mod].z[0], L = -recul - 0.3 - z0, pr = [[rs, 0], [6, 0], [6, L], [rs, L], [rs, 0]];
+  const m = new THREE.Mesh(geo('douille|' + rs + '|' + L, () => new THREE.LatheGeometry(pr.flatMap((p, k) => k && k < 4 ? [p, p] : [p]).map(([r, z]) => new THREE.Vector2(r, z)), 32).rotateX(Math.PI / 2)), M.metal);
+  mo.userData.rot.add(fi(at(m, 0, 0, z0), 'douille_arbre'));
+}
 function cablesScara(K, M, P) {
   const mats = [M.gaine || M.cable, M.gaineG || M.cable], A = new THREE.Matrix4();
   const fil = (p, pts, k) => p.add(fi(tube(pts.map(v => v.isVector3 ? v.toArray() : v), 2.4, mats[k % 2], 32), 'cable'));
@@ -883,6 +893,7 @@ function buildScara(M, K) {
   // M5 × 12 (ISO 4762, tête φ 8,5 × 5) traversent la bride du moteur depuis ses dégagements d'angle et se vissent dans la bride d'adaptation. La bride tient au réducteur par les douze trous φ 3,5 de sa
   // couronne (φ 62, M3, [HD-CSF-C] tab. 041-1), vis côté sortie : cachées dans le socle, non dessinées. Vue éclatée : les vis sortent en arrière, le moteur les suit, la bride part avec le réducteur.
   const mj = K.live && K.mot.find(m => m.i === 0);
+  if (mj && fonteSocle) douilleArbre(M, mj.g, 'servo60', 4.5, RECUL_J1);
   if (mj) {
     const br = new THREE.Group(); br.position.copy(mj.g.position); br.quaternion.copy(mj.g.quaternion); mj.g.parent.add(br);      // repère du moteur (z : de la bride vers l'arrière)
     const bride = fi(new THREE.Group(), 'scara_bride_j1'), vm = fi(new THREE.Group(), 'scara_vis_bride_j1'), a = 35 / Math.SQRT2;
@@ -967,7 +978,7 @@ function buildScara(M, K) {
   if (fonteBras2) glbPiece(K, M, 'scara', 'bras2', j2).userData.coupe = 'fonte';
   // Vis du moteur J2 : deux M4 × 12 (ISO 4762, tête φ 7 × 4) par les deux trous φ 4,5 de sa bride, sur φ 46 à 45° ([FANUC-BIS] fig. 3 (a)), vissées dans le fond du moyeu.
   const mj2 = K.live && fonteBras2 && K.mot.find(m => m.i === 1);
-  if (mj2) visBrideB02(M, mj2.g, 'scara_vis_moteur_j2');
+  if (mj2) { visBrideB02(M, mj2.g, 'scara_vis_moteur_j2'); douilleArbre(M, mj2.g, 'servo40', 4, RECUL_J2); }
   ringAt(K, M, 1, j2, 'z', 64, [0, 0, -10]);
   // Capot du bras 2 (A290-7116-X402). Site : une vraie coque de 3 mm, ouverte en dessous (outils/modeles/faire_atelier_glb.py, capot_sr3ia), et ce
   // qu'elle emporte (presse-étoupe, connecteurs, bague de la tige, panneau des connecteurs) ; la vue éclatée la lève. Le fichier autonome garde le
@@ -1041,7 +1052,9 @@ function buildScara(M, K) {
       const anneau = pr.flatMap((p, k) => k && k < pr.length - 1 ? [p, p] : [p]);      // coins doublés : arêtes vives
       fr.add(fi(at(new THREE.Mesh(geo('frein-entretoise|' + he, () => new THREE.LatheGeometry(anneau.map(([r, z]) => new THREE.Vector2(r, z)), 48)
         .rotateX(Math.PI / 2)), M.alu), 0, 0, L2), 'frein_entretoise'));
-      { const d = 23 / Math.SQRT2; [[d, -d], [-d, d]].forEach(([x, y]) => fr.add(fi(at(cyl('z', 5, 5, M.alu, { f: 0.3 }), x, y, L2 + he - 2.5), 'frein_entretoise'))); }
+      // oreilles : bagues taraudées M4 (trou au diamètre nominal de la vis)
+      { const d = 23 / Math.SQRT2, og = geo('frein-oreille', () => new THREE.LatheGeometry([[2, 0], [5, 0], [5, 0], [5, 5], [5, 5], [2, 5], [2, 5], [2, 0]].map(([r, z]) => new THREE.Vector2(r, z)), 24).rotateX(Math.PI / 2));
+        [[d, -d], [-d, d]].forEach(([x, y]) => fr.add(fi(at(new THREE.Mesh(og, M.alu), x, y, L2 + he - 5), 'frein_entretoise'))); }
       // rallonge d'arbre : de la poulie (z 64 de la vis) au bout de l'arbre du moteur (25 mm sous sa bride, à travers le moyeu du frein)
       fr.add(fi(at(cyl('z', 4, hf + ORG.servo40.z[0] + zf - 64, M.metal, { f: 0.3 }), 0, 0, 64 - zf), 'frein_arbre'));
     }
