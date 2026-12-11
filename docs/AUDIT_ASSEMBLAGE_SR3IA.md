@@ -161,7 +161,17 @@ dans les poches du flasque arrière : les vis courtes posées sur la bride sont 
 - Trous non percés : la bride d'adaptation du moteur J1 (pièce de la scène, 375 mm² avec ses vis), les autres robots.
 - Les billes des écrous mordent la tige de 1 mm ; la bague de la tige est noyée dans le capot (CAO).
 - L'outil d'audit classe « dedans » une petite face posée sous un trou de bride : à corriger dans `assemblage.py`.
-- Une seule posture mesurée : le balayage des courses reste à faire.
+
+**Balayage des courses (2026-12-11).** Sept postures aux butées (q1 ±142°, q2 ±145°, d3 0 et 250 mm, q4 137°), comparées à
+la posture zéro par `outils/audit/comparer_mesures.py` (`captures/2026-12-11_audit_sr3ia/courses/`, `courses2/`) : aucune
+collision nouvelle entre pièces de structure, moteurs, câbles intérieurs et carters. Deux écarts apparaissent en bougeant :
+
+- à q1 = ±142°, la gaine extérieure se croise elle-même (476 mm²) : elle est rigide, coupée en deux morceaux attachés au
+  socle et au bras 1, alors qu'une vraie gaine fléchit ;
+- dans l'inspecteur, la courroie ne défile pas : quand les poulies tournent, leurs dents croisent celles de la courroie
+  (730 mm² à q4 = 137°).
+
+Positions intermédiaires et combinaisons d'axes non balayées.
 
 ## Limites de la mesure
 

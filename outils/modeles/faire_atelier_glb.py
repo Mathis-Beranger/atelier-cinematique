@@ -547,6 +547,7 @@ def _percer_trous(piece, trous):
     P, N, F = piece
     parois = []
     for x, y, r, zh, zb, borgne in trous:
+        r = r / np.cos(np.pi / 16)                                # 16 pans circonscrits : les plats sont tangents à la tige, qui ne mord pas la matière
         f = Point(x, y).buffer(r, quad_segs=4)
         P, N, F = percer_forme(P, N, F, f, axe=2, sens=1)
         if not borgne:
