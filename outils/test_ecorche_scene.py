@@ -31,8 +31,10 @@ CONTROLES = {
     'strobo': """(() => Object.fromEntries(ROBOTS.map(R => { const somme = {}; R.joints.forEach((j, i) => {
         const K = R.kit; ecorcheAnime(K, E.un(R.id, i, R.vmax[i] / 30));
         K.spin.forEach((s, n) => { if (s.o) somme[n] = (somme[n] || 0) + Math.abs(s.o.rotation[s.axe || 'z']) / DEG; }); });
-        return [R.id, Math.max(...Object.values(somme))]; })))()""",
-    'delta_monde': "(() => [0, 1, 2].map(i => ({ rotor: E.monde('delta', 'servo.rotor', E.un('delta', i, 10)), entree: E.monde('delta', 'rv.entree', E.un('delta', i, 10)), sortie: E.monde('delta', 'rv.sortie', E.un('delta', i, 10)) })))()",
+        const parNom = {}; R.kit.spin.forEach((s, n) => { if (s.o) { const k = s.nom || '-'; parNom[k] = Math.max(parNom[k] || 0, somme[n]); } });
+        return [R.id, parNom]; })))()""",
+    'delta_monde': "(() => [0, 1, 2].map(i => ({ moteur: E.monde('delta', 'bloc.in', E.un('delta', i, 10)), inter: E.monde('delta', 'bloc.inter', E.un('delta', i, 10)), sortie: E.monde('delta', 'bloc.out', E.un('delta', i, 10)) })))()",
+    'bloc': "(() => ({ Z1: MECA.bloc.Z1, Z2: MECA.bloc.Z2, Z3: MECA.bloc.Z3, Z4: MECA.bloc.Z4, N: MECA.bloc.N, vmax: byId.delta.vmax[0] }))()",
     'r2_monde': "(() => [0, 1].map(i => ({ rotor: E.monde('r2', 'servo.rotor', E.un('r2', i, 10)), onde: E.monde('r2', 'hd.onde', E.un('r2', i, 10)), sortie: E.monde('r2', 'hd.sortie', E.un('r2', i, 10)) })))()",
     # repères du dos des courroies : avance par image au pire cas, rapportée à leur espacement (au-delà d'un quart, ils sembleraient reculer)
     'strobo_courroies': """(() => ['r6', 'scara'].flatMap(id => { const R = byId[id]; return R.kit.courroies.filter(c => c.repere).map(c => {
@@ -120,11 +122,13 @@ class Scene(unittest.TestCase):
             self.assertEqual(noms[robot].count('hd.bague_souple'), n, robot)
             for nom in ('servo.rotor', 'hd.onde'):
                 self.assertEqual(noms[robot].count(nom), n, (robot, nom))
-        self.assertEqual(noms['delta'].count('servo.rotor'), 3)
-        for nom, n in (('rv.entree', 6), ('rv.roue', 3), ('rv.disque', 6), ('rv.sortie', None)):
-            if n:
-                self.assertGreaterEqual(noms['delta'].count(nom), n // 2, nom)
-        self.assertIn('rv.sortie', noms['delta'])
+        # Delta (2026-12-11) : trois blocs moteur + réducteur ABB, chacun avec ses trois arbres (moteur, intermédiaire, sortie) ; plus de RV ni de
+        # servomoteur séparé
+        for nom in ('bloc.in', 'bloc.inter', 'bloc.out'):
+            n = noms['delta'].count(nom)
+            self.assertTrue(n >= 3 and n % 3 == 0, (nom, n))
+        for nom in noms['delta']:
+            self.assertFalse(nom and nom.startswith(('rv.', 'servo.')), nom)
 
     def test_HarmonicDrive_GenerateurInverseDeLaSortie_RotorSolidaire(self):
         for i, v in enumerate(self.val('r2_monde')):
@@ -134,23 +138,25 @@ class Scene(unittest.TestCase):
                 self.assertAlmostEqual(onde[k], -8 * sortie[k], places=6)
             self.assertAlmostEqual(sortie[2], 10, places=6)       # la sortie tourne comme l'articulation (axe +z)
 
-    def test_RV_EntreeDansLeSensDeLaSortie_RotorSolidaire(self):
+    def test_BlocABB_MoteurDansLeSensDeLaSortie_IntermediaireEnSensInverse(self):
+        # deux engrènements extérieurs, aux rapports vrais des dents : Z1 / Z2 relevés dans le manuel d'ABB, Z3 / Z4 déduits (MECA.bloc)
+        B = self.val('bloc')
+        self.assertAlmostEqual(B['N'], B['Z2'] / B['Z1'] * B['Z4'] / B['Z3'], places=9)
         for i, v in enumerate(self.val('delta_monde')):
-            rotor, entree, sortie = v['rotor'][i]['v'], v['entree'][i * len(v['entree']) // 3]['v'], v['sortie'][i * len(v['sortie']) // 3]['v']
-            self.assertAlmostEqual(sum(x * x for x in sortie) ** 0.5, 10, places=6)
+            moteur, inter, sortie = (v[k][i * len(v[k]) // 3]['v'] for k in ('moteur', 'inter', 'sortie'))
+            self.assertAlmostEqual(sum(x * x for x in sortie) ** 0.5, 10, places=6)       # la sortie tourne comme le bras
             for k in range(3):
-                self.assertAlmostEqual(entree[k], 5 * sortie[k], places=6)
-                self.assertAlmostEqual(rotor[k], entree[k], places=6)
+                self.assertAlmostEqual(moteur[k], B['N'] * sortie[k], places=6)
+                self.assertAlmostEqual(inter[k], -B['Z4'] / B['Z3'] * sortie[k], places=6)
 
-    def test_RV_PignonEtRoues_RapportInverseDesDents(self):
+    def test_BlocABB_LesTroisArbresDuMemeBlocSeulsTournent(self):
         for i in range(3):
             pieces = self.val('unitaire')['delta'][i]
-            entree = [a for n, a, _ in pieces if n == 'rv.entree' and abs(a) > 1e-9]
-            sortie = [a for n, a, _ in pieces if n == 'rv.sortie' and abs(a) > 1e-9]
-            roue = [a for n, a, _ in pieces if n == 'rv.roue' and abs(a) > 1e-9]
-            self.assertTrue(entree and sortie and roue)
-            # repère du porte-satellites : pignon soleil 34 dents, roue 30 dents
-            self.assertAlmostEqual((roue[0] - sortie[0]) / (entree[0] - sortie[0]), -34 / 30, places=6)
+            for nom in ('bloc.in', 'bloc.inter', 'bloc.out'):
+                angles = [a for n, a, _ in pieces if n == nom]
+                mobiles = [a for a in angles if abs(a) > 1e-9]
+                self.assertEqual(len(mobiles) * 3, len(angles), (i, nom))                 # un bloc sur trois, celui du bras tourné
+                self.assertTrue(all(abs(a - mobiles[0]) < 1e-9 for a in mobiles), (i, nom))
 
     def test_Axe6_CourroieEtCouplesConiques_RapportsDesDents(self):
         for axe in (4, 5):
@@ -178,9 +184,20 @@ class Scene(unittest.TestCase):
         self.assertAlmostEqual(self.piece('scara', 2, 'vis.mot3')[0], 2.5 * montee, places=6)
 
     def test_Stroboscope_JamaisPlusDUnQuartDeTourParImage(self):
-        for robot, maxi in self.val('strobo').items():
-            self.assertGreater(maxi, 5, robot)
-            self.assertLessEqual(maxi, 90 + 1e-6, robot)
+        # Exception décidée le 2026-12-11 : les arbres rapides du bloc ABB du Delta tournent aux rapports vrais (trois arbres engrènent : seuls
+        # les rapports des dents les gardent en prise). À la vitesse maximale, ils dépassent donc le quart de tour par image ; la sortie, non.
+        rapides = ('bloc.in', 'bloc.inter', 'bloc.interhalf')
+        strobo = self.val('strobo')
+        for robot, par_nom in strobo.items():
+            self.assertGreater(max(par_nom.values()), 5, robot)
+            for nom, maxi in par_nom.items():
+                if nom not in rapides:
+                    self.assertLessEqual(maxi, 90 + 1e-6, (robot, nom))
+        B = self.val('bloc')
+        pas = B['vmax'] / 30
+        self.assertAlmostEqual(strobo['delta']['bloc.out'], pas, places=6)
+        self.assertAlmostEqual(strobo['delta']['bloc.inter'], pas * B['Z4'] / B['Z3'], places=6)
+        self.assertAlmostEqual(strobo['delta']['bloc.in'], pas * B['N'], places=6)
 
     def test_Stroboscope_ReperesDeCourroie_UnQuartDEspacementAuPlus(self):
         v = self.val('strobo_courroies')

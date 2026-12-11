@@ -104,7 +104,7 @@ plafonné pour qu’à la vitesse maximale de `DYN` et à **30 images/s**, rien 
 |---|---|
 | 2R, 3R ; SCARA axe 1 ; 6 axes 1 à 5 | 8 |
 | SCARA axe 2 (450 °/s) | 6 |
-| Delta, RV (500 °/s) | 5 |
+| Delta, bloc ABB (500 °/s) | **rapports vrais** : moteur 28,56, arbre intermédiaire 5,08 en sens inverse (exception, voir plus bas) |
 | 6 axes, axe 6 | moteur 4, générateur d’onde 8/3 (courroie 16/24) |
 | SCARA, vis à billes (800 mm/s) | 0,6 ° par mm au lieu de 18 (pas de 20 mm, THK BNS 2020) ; cannelure 1:1 ; poulies 2,5 |
 
@@ -116,7 +116,13 @@ Entre pièces en prise, les rapports des dents sont exacts :
   sans tourner avec la came ; l’inspecteur fait aussi rouler billes et peigne à la vitesse de cage (0,43 × la came). Lois et
   sources : `docs/PHYSIQUE.md` § 3.4, « Cinématique interne ». Le rapport affiché étant plafonné, les dents ne sont pas en
   phase avec la couronne dans l’écorché ; elles le sont dans l’inspecteur (rapport 30).
-- RV (Delta) : entrée dans le sens de la sortie ; dans le repère du porte-satellites, roue / pignon soleil = −34/30. Les
+- Bloc ABB (Delta, depuis le 2026-12-11) : deux étages d’engrenages droits, trois arbres qui engrènent. Seuls les rapports des dents
+  les gardent en prise : le rapport n’est donc **pas plafonné** (moteur = 90/16 × 66/13 = 28,56 fois la sortie, même sens ; arbre
+  intermédiaire = 66/13 fois la sortie, sens inverse). À la vitesse maximale (500 °/s), le moteur fait 476° par image à 30 images/s
+  et l’arbre intermédiaire 85° : le rotor et le disque de frein, de révolution, ne le montrent pas ; le pignon de 16 dents scintille,
+  comme toute denture fine (voir « Limites »). La sortie tourne comme le bras. Test : `outils/test_ecorche_scene.py`
+  (`test_BlocABB_*`, et l’exception écrite dans `test_Stroboscope_JamaisPlusDUnQuartDeTourParImage`).
+- RV (labo et inspecteur ; il n’est plus dans le Delta) : entrée dans le sens de la sortie ; dans le repère du porte-satellites, roue / pignon soleil = −34/30. Les
   vilebrequins orbitent avec la sortie, les disques orbitent et tournent. Le premier étage et les disques, jusque-là réservés
   à l’inspecteur, sont chargés dans l’écorché. Avec un rapport affiché différent du vrai, les disques ne roulent pas
   exactement sur les broches (les broches ne sont pas affichées).
