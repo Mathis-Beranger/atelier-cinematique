@@ -428,7 +428,7 @@ class SiteGlb(unittest.TestCase):
         dedans = np.concatenate([P for m, P in g['bras1'] if m.startswith('fonte_brute')])
         self.assertTrue((dedans.min(0) >= ext.min(0) - 0.5).all() and (dedans.max(0) <= ext.max(0) + 0.5).all())
         dans = lambda m: len(ext[m])
-        self.assertEqual(dans((np.abs(ext[:, 0]) < 12.2) & (ext[:, 1] > -53.5) & (ext[:, 1] < -42.5) & (ext[:, 2] > 180.0) & (ext[:, 2] < 195.0)), 0)               # courroie
+        self.assertEqual(dans((np.abs(ext[:, 0]) < 12.2) & (ext[:, 1] > -59.0) & (ext[:, 1] < -48.0) & (ext[:, 2] > 180.0) & (ext[:, 2] < 195.0)), 0)               # courroie
         self.assertEqual(dans((ext[:, 1] > 76.0) & (ext[:, 1] < 77.5) & (ext[:, 2] > 76.0) & (ext[:, 2] < 93.0) & (ext[:, 0] > -31.0) & (ext[:, 0] < -28.0)), 0)     # flanc +y du moyeu
         self.assertEqual(dans((ext[:, 1] > 67.5) & (ext[:, 1] < 69.0) & (ext[:, 2] > 268.0) & (ext[:, 2] < 276.0) & (ext[:, 0] > -17.0) & (ext[:, 0] < -10.0)), 0)     # joue +y
         self.assertEqual(dans((ext[:, 1] < -84.0) & (ext[:, 1] > -87.5) & (np.abs(ext[:, 2]) < 25.0) & (np.abs(ext[:, 0]) < 25.0)), 0)                             # bride du moteur de l'axe 2

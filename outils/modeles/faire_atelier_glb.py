@@ -1154,7 +1154,7 @@ def embase_lrmate(g):
 #   - seg3         : le joint torique du couvercle, déduit (φ 2,4 comme celui du capot de l'axe 1 du SR-3iA, au milieu de la paroi, dans le plan de joint).
 # Ouvertures : là où une pièce traverse la paroi, et seulement là (règle de l'étape 7). Chacune est l'enveloppe convexe de la pièce prise à mi-épaisseur de la paroi, plus 1,5 mm de jeu
 # (déduit) : le faisceau (gaine, câbles, tuyaux de `faisceau6R`) entre par le flanc +y et sort par la face avant ; la courroie de l'axe 3 (poulies de 9,55 de rayon, courroie
-# de 9 mm de large dans le plan y = −48, `courroieJ3`) traverse le fond. Les organes (réducteurs CSF-14 et CSF-11, moteur de l'axe 4) sont entièrement dans le carter : aucune
+# de 9 mm de large dans le plan y = −53,5, `courroieJ3`) traverse le fond. Les organes (réducteurs CSF-14 et CSF-11, moteur de l'axe 4) sont entièrement dans le carter : aucune
 # ouverture pour eux.
 LR_J3_PLOTS = 46.319                                 # d = −n·p des quatre plots, n = (−cos 10°, 0, sin 10°) : MESURÉ
 LR_J3_COUPE = 41.67                                  # plan de joint : 4,65 sous les plots, à plus de 30 µm de tout sommet des deux peaux (une CAO en a partout)
@@ -1166,7 +1166,7 @@ LR_J3_PASSAGE_Y = [(-33.7, -18.7), (-38.6, -17.0), (-36.6, -12.3), (-29.4, -7.5)
 LR_J3_PASSAGE_AV = [(0.0, -10.7), (-5.0, -9.4), (-9.0, -5.9), (-10.6, -1.3), (-10.4, 2.8), (-9.0, 5.9), (-7.2, 7.9), (1.5, 14.8), (6.8, 14.9), (11.4, 9.4), (10.4, -2.8), (9.0, -5.9),
                    (7.2, -7.9), (4.3, -9.6)]
 LR_J3_AV_X = 86.9                                    # plan médian de la paroi avant
-LR_J3_COURROIE = (-12.05, -54.0, 12.05, -42.0)       # fond, repère (x, y) : poulies de 9,55 + courroie de 1 + 1,5 de jeu ; 9 de large + 2 × 1,5
+LR_J3_COURROIE = (-12.05, -59.5, 12.05, -47.5)       # fond, repère (x, y) : poulies de 9,55 + courroie de 1 + 1,5 de jeu ; 9 de large + 2 × 1,5
 LR_J3_JOINT = 1.2                                    # rayon de la section du joint torique (φ 2,4, déduit)
 CAOUTCHOUC = {'name': 'caoutchouc', 'pbrMetallicRoughness': {'baseColorFactor': [0.02, 0.02, 0.022, 1], 'metallicFactor': 0.0, 'roughnessFactor': 0.72}, 'sans_atlas': True}
 
@@ -1334,7 +1334,7 @@ def tourelle_lrmate(g):
 #   - flanc +y du moyeu (face plane y = 77 ; plan y = 75,4) : le faisceau qui vient de la tourelle ;
 #   - face intérieure de la joue +y (face plane y = 68 ; plan y = 69,6) : le faisceau et le tuyau d'air qui montent vers le carter J3 ;
 #   - face −y du moyeu (face plane y = −87 ; plan y = −85,4) : la bride du moteur de l'axe 2 (servo40f / servo60f, 60 × 60 à pans coupés), qui est dans l'oreille −y de la tourelle.
-LR_B1_COURROIE = [(-11.2, -52.5), (-11.2, -43.5), (11.2, -43.5), (11.2, -52.5)]                          # (x, y), plan z = 186,4
+LR_B1_COURROIE = [(-11.2, -58.0), (-11.2, -49.0), (11.2, -49.0), (11.2, -58.0)]                          # (x, y), plan z = 186,4 ; courroie dans le plan y = −53,5
 LR_B1_FLANC = [(95.1, -32.6), (86.3, -31.7), (74.3, -28.4), (95.5, -26.7)]                                # (z, x), plan y = 75,4
 LR_B1_JOUE = [(256.7, -22.6), (251.3, -20.8), (253.8, -16.1), (262.0, -11.2), (282.6, -4.5), (285.9, -5.9), (286.8, -7.8), (286.4, -10.1), (283.6, -12.3), (266.1, -20.4)]     # (z, x), plan y = 69,6
 LR_B1_MOTEUR = [(-22.8, -30.0), (-30.0, -22.8), (-30.0, 22.8), (-22.8, 30.0), (22.8, 30.0), (30.0, 22.8), (30.0, -22.8), (22.8, -30.0)]          # (z, x), plan y = −85,4

@@ -78,3 +78,12 @@ outils/.venv/Scripts/python.exe outils/audit/rapport_assemblage.py captures/2026
   le moyeu du bras 1 et le moteur y passent. Tourelle × moteur de 4 361 à 49 mm² (un coin de la fiche de puissance), tourelle × bras 1 de 2 283 à 0.
   Mesure : `captures/2026-12-12_audit_r6_r2/r6_j2`. Restent en J2 : les trois câbles du moteur qui traversent cette paroi sous l'ouverture (469 mm²), les fiches du moteur
   dans le moyeu tournant du bras 1 (une fiche droite demande 64 mm de rayon, le moyeu en offre 52 : à remplacer par des sorties de câble), la bride d'adaptation.
+- **2026-12-12, axe 3** : les deux poulies de la courroie étaient **couchées** (axe selon z au lieu de y : un disque de 19 mm qui basculait en tournant) et pleines. Elles
+  sont redressées, alésées (φ 8 sur l'arbre du moteur ; φ 6 sur un nouvel arbre qui entre dans le moyeu du CSF-14), et le plan de la courroie passe de y −48 à −53,5 pour
+  dégager l'épaulement de la bride du moteur ; les passages de la courroie dans le carter J3 et le bras 1 suivent. Poulie × moteur : de 849 mm² à 0 ; la poulie motrice
+  porte sur l'arbre (251 mm² de contact), l'arbre de la poulie menée sur le moyeu (179). Mesure : `captures/2026-12-12_audit_r6_r2/r6_j3`. Reste en J3 : le faisceau
+  qui traverse le connecteur du codeur du moteur (chantier des câbles), le CSF-14 tenu par son seul moyeu.
+- **Axe 4, mesuré, pas corrigé** : entre le couvercle arrière du carter J3 (x −55,7) et sa paroi avant (73,2), 129 mm ; il en faut 143 pour le moteur avec frein (109,
+  imposé : un frein à chaque axe, [FANUC-LR] § 7.1), l'épaulement de sa bride (7) et le CSF-11 (≈ 26). Le modèle absorbe les 14 mm par deux recouvrements (épaulement dans
+  le moyeu, cloche du réducteur dans la paroi avant). Pistes : moteur parallèle à l'axe avec un renvoi (le faisceau, qui passe déjà dans l'axe 4, y gagnerait sa place),
+  ou ouverture de la paroi avant pour la cloche (−10 mm) plus 4 mm à trouver. À trancher avec une source sur la disposition réelle.

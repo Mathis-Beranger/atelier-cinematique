@@ -1392,15 +1392,28 @@ function poignet6R(K, M, b, J4, J5, courroie) {
 }
 // Axe 3 du LR Mate : le moteur est dans le bras J2, à 190 mm sous l'axe 3 ([FANUC-LR] fig. 3.1 (a) ; place mesurée : ligne J3_moteur de
 // places_libres.json, r ≥ 28,5 de y = −72 à 70), et entraîne l'entrée du réducteur par une courroie crantée. Déduit (non publié) : poulies de 20 dents
-// au pas de 3 mm (rapport 1), plan de la courroie à y = −48, juste derrière l'entrée du réducteur. Moteur : FANUC β0.3iS avec frein (□40 × 109, déduit).
-function courroieJ3(K, M, j2, A2) {
-  const h = ecorcheSeul(K, 2, j2), yb = -48, zm = A2 - 190, r = 9.55, n = 20, Mo = ORG.servo40f;
-  moteurNote(K, 2, 'servo40f', organ(K, M, 'servo40f', h, { pos: [0, yb + 8 - Mo.appui, zm], dir: [0, 1, 0], i: 2, k: -8, roll: 90 }));
-  const k = K.insp ? 8 : ecoRapport(DYN.r6.vmax[2]), angle = q => -k * q[2] * DEG;            // poulies et courroie au rythme de l'entrée
-  [zm, A2].forEach((z, j) => {
-    const m = new THREE.Mesh(geo('j3-poulie', () => inspGearG(r, r, 10, n, 1.2).rotateX(Math.PI / 2)), M.alu);        // axe de la poulie : y
-    m.position.set(0, yb, z); h.add(fi(m, 'poulie_crantee')); K.spin.push({ nom: 'courroie3.' + j, o: m, axe: 'y', f: angle });
+// au pas de 3 mm (rapport 1), larges de 10, plan de la courroie à y = −53,5 : la poulie motrice (y −58,5 à −48,5) est sur l'arbre φ 8 du moteur, à 1,5 mm de l'épaulement
+// de sa bride (y −47) ; la poulie menée est sur un arbre φ 6 qui entre de 10 mm dans l'alésage standard du générateur d'onde du CSF-14 ([HDC] tab. 041-1 : φV = 6),
+// dont le moyeu finit à y −38,5. Moteur : FANUC β0.3iS avec frein (□40 × 109, déduit), face d'appui à y = −40.
+function poulieAlesee(r, h, n, depth, rb) {
+  // poulie crantée d'axe y, centrée en y = 0 : 2n sommets sur le contour (un sur deux rentré de depth, comme inspGearG), alésage débouchant de rayon rb
+  return geo(`poulie|${r}|${h}|${n}|${depth}|${rb}`, () => {
+    const sh = new THREE.Shape(), N = 2 * n;
+    for (let i = 0; i <= N; i++) { const t = i * Math.PI / n, rr = i % 2 ? r - depth : r; i ? sh.lineTo(rr * Math.cos(t), rr * Math.sin(t)) : sh.moveTo(rr, 0); }
+    const tr = new THREE.Path(); tr.absarc(0, 0, rb, 0, 2 * Math.PI, true); sh.holes.push(tr);
+    return new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: 24 }).rotateX(-Math.PI / 2).translate(0, -h / 2, 0);
   });
+}
+function courroieJ3(K, M, j2, A2) {
+  const h = ecorcheSeul(K, 2, j2), yb = -53.5, yf = -40, zm = A2 - 190, r = 9.55, n = 20, Mo = ORG.servo40f;
+  moteurNote(K, 2, 'servo40f', organ(K, M, 'servo40f', h, { pos: [0, yf - Mo.appui, zm], dir: [0, 1, 0], i: 2, k: -8, roll: 90 }));
+  const k = K.insp ? 8 : ecoRapport(DYN.r6.vmax[2]), angle = q => -k * q[2] * DEG;            // poulies et courroie au rythme de l'entrée
+  [[zm, 4], [A2, 3]].forEach(([z, rb], j) => {
+    const m = new THREE.Mesh(poulieAlesee(r, 10, n, 1.2, rb), M.alu);
+    m.position.set(0, yb, z); h.add(fi(m, 'lr_poulie_j3')); K.spin.push({ nom: 'courroie3.' + j, o: m, axe: 'y', f: angle });
+  });
+  const ap = at(cyl('y', 3, 30, M.metal, { f: 0.3 }), 0, yb - 5, A2);          // arbre de la poulie menée : de la face −y de la poulie (y −58,5) à 10 mm dans le moyeu (y −28,5)
+  h.add(fi(ap, 'lr_arbre_poulie_j3')); K.spin.push({ nom: 'courroie3.arbre', o: ap, axe: 'y', f: angle });
   const C = A2 - zm, mat = M.gaine || M.dark;
   h.add(fi(at(new THREE.Mesh(geo('j3-courroie', () => courroieG(r, r, C, 9)), mat), 0, yb, zm), 'courroie'));
   const o = { axe: [0, 1, 0], origine: V3(0, yb, zm), plan: (u, v) => V3(v, 0, u) };
