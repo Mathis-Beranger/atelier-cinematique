@@ -1067,3 +1067,14 @@ posture zéro.
 
 DÉDUIT : [FANUC-LR] ne montre que les entrées et sorties du faisceau (fig. 5.1), pas son passage dans les articulations. Le tracé suit la règle de l'étape 7 : il passe
 par la place libre mesurée sur les coques (`traversee`, `outils/audit/`), à plus de 1 mm de tout organe. Mesures : `captures/2026-12-12_faisceau/`.
+
+### Moteur de l'axe 2 du 6 axes : fiches coudées (2026-12-12)
+
+Le β0.5iS avec frein de l'axe 2 (`servo60f`) est coaxial à l'axe 2 : la tourelle le tient, et le moyeu du bras 1 tourne autour de lui. Ses fiches droites de puissance et de frein
+([FANUC-BIS] fig. 3(i) : 63,8 et 64,4 mm de l'axe, φ 17,8) traversaient le moyeu. `brancherJ2` (`src/app/09_scene.js`, cotes dans `LR_J2_FICHES`) les remplace par des
+**fiches coudées** : un corps de φ 17,8 sur l'embase (jusqu'à 46,5 de l'axe), puis un serre-câble de r 5,5 tourné vers l'arrière du moteur, à 43,5 de l'axe. DÉDUIT : la figure
+cote le « straight type » sans dessiner le coudé. L'inspecteur retire les fiches droites de l'organe. Les câbles (φ 4,8) longent le moteur à moins de 48 mm de l'axe et sortent par
+la face −y du moyeu, percée d'un rond de r 49,5 sur l'axe (`LR_B1_MOTEUR`, au lieu d'un carré qui, en tournant, coupait le moteur). Ils descendent ensuite dans l'oreille creuse −y
+de la tourelle, la puissance à y −90,5 et x +7, le frein à y −99,7 et x −15 : un bossage occupe le côté +x de z 232 à 258. Ils se rangent à y −80 sous le toit, à z 228,
+dans trois couloirs à 7 mm d'écart, et rejoignent le faisceau. La fiche du codeur, sur le capot arrière, est dans l'oreille : elle reste droite. Fiche d'inspecteur :
+`lr_fiche_coudee`.

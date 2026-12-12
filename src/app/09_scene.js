@@ -1489,6 +1489,19 @@ function courroieG(r1, r2, C, w) {
 // de l'organe : embases des □60, presse-étoupes des □40 ; dans l'inspecteur, bout de la fiche engagée ou de l'amorce) jusqu'au tronçon du faisceau qui longe le même segment (CIBLE, repère du segment). Les connecteurs sont du côté +y du moteur : le
 // câble en part sur 6 mm (2 mm dans l'inspecteur : l'amorce de l'organe, 8 mm sur le β0.3iS avec frein, est déjà dessinée), puis rejoint le faisceau ; les moteurs J3 à J6 sont tournés sur leur axe (roll) pour présenter
 // leurs connecteurs au faisceau et à l'intérieur de leur coque (site : tubes à 14 mm de la paroi pour J4, 5 mm pour J3, 4 mm pour J6 et 1,7 mm pour J5 ; amorces à plus de 5 mm : test_scene_lrmate.py). Tracé déduit ([FANUC-LR] ne publie que les entrées et sorties du faisceau, fig. 5.1).
+// Moteur J2 (servo60f, coaxial à l'axe 2) : il est dans le moyeu du bras 1, qui tourne autour de lui, et ses fiches droites (63,8 et 64,4 mm de l'axe, [FANUC-BIS]
+// fig. 3(i)) traverseraient le moyeu. Les fiches de puissance et de frein sont donc coudées vers l'arrière du moteur (repère de l'organe : y vers les connecteurs, z de
+// la bride vers le codeur). DÉDUIT : la figure ne cote que le type droit (« straight type ») ; le corps du coudé reprend son φ 17,8 et le serre-câble son rayon de 5,5,
+// sortie à 43,5 mm de l'axe. Les câbles longent le moteur à moins de 48 mm de l'axe. Ils sortent du moyeu par l'ouverture ronde de sa face −y (r 49,5 ;
+// faire_atelier_glb.py, LR_B1_MOTEUR ; face à 89,3 de la bride du moteur), descendent dans l'oreille creuse −y de la tourelle, côté −x (un bossage occupe le côté +x de
+// z 232 à 258) : puissance à y −90,5 et x +7, entre la face du moyeu et la fiche du codeur ; frein à y −99,7 et x −15 ; puis sous le toit (z 230) jusqu'au faisceau. La
+// fiche du codeur, sur le capot arrière, est déjà dans l'oreille : elle reste droite. z, x : profondeur de la descente et décalage (repère de l'organe : +x = −x du robot).
+// couloir : x du câble sous le toit et à son arrivée au faisceau (repère du segment), 7 mm d'écart pour des câbles de φ 4,8 ; ya : y où les trois câbles se rangent
+const LR_J2_FICHES = { corps: [8.9, 46.5], sortie: [5.5, 43.5, 10.5], z: [92.8, 0, 102], x: [-7, 0, 15], y: 100, couloir: [7, 0, -7], ya: -80 };
+function cylAB(a, b, r, mat) {
+  const d = b.clone().sub(a), L = d.length(), c = new THREE.Mesh(geo(`cylAB|${r}|${L.toFixed(2)}`, () => new THREE.CylinderGeometry(r, r, L, 24)), mat);
+  c.position.copy(a).add(b).multiplyScalar(0.5); c.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); return c;
+}
 function brancher6R(K, m, P, G) {
   const CIBLE = [[P.root, [-50, -60, 108]], [P.j1, [-46, 8, 212]], [P.j2, [-32, 28, 100]], [P.j3, [48, 34, -20]], [P.j4, [-12, -6, 29]], [P.j4, [-12, 2, 29]]];
   const A = new THREE.Matrix4();
@@ -1497,10 +1510,34 @@ function brancher6R(K, m, P, G) {
     seg.updateWorldMatrix(true, false); g.updateWorldMatrix(true, false);
     A.copy(seg.matrixWorld).invert().multiply(g.matrixWorld);                  // repère de l'organe (cotes déjà à son échelle) → repère du segment
     const grp = G(i, seg);
+    if (i === 1) { brancherJ2(K, m, g, A, grp, cx, c); return; }
     cx.forEach((p, k) => {
       const y0 = K.insp && p[3] ? p[3] : p[1], a = V3(p[0], y0, p[2]).applyMatrix4(A), b = V3(p[0], y0 + (K.insp && p[3] ? 2 : 6), p[2]).applyMatrix4(A), t = V3(c[0], c[1] + 4 * k, c[2]), mi = b.clone().lerp(t, 0.45);
       const c1 = fi(tube([a, b, mi, t].map(v => v.toArray()), 2.4, m.noir, 24), 'cable'); c1.userData.moteur = i; grp.add(c1);      // userData.moteur : le test du dégagement des câbles (test_scene_lrmate.py)
     });
+  });
+}
+// Moteur J2 (voir LR_J2_FICHES) ; cx : [puissance, codeur, frein] de l'organe ; c : point du faisceau (repère du segment)
+function brancherJ2(K, m, g, A, grp, cx, c) {
+  const F = LR_J2_FICHES, o = (x, y, z) => V3(x, y, z).applyMatrix4(A);
+  if (K.insp) {                                                                   // l'inspecteur retire les fiches droites de l'organe
+    const droites = []; g.traverse(e => { const ip = e.userData.ip; if (ip && /^fiche_(puissance|frein)$/.test(ip.piece)) droites.push(e); }); droites.forEach(e => e.parent.remove(e));
+  }
+  cx.forEach((p, k) => {
+    const x = F.x[k], z = F.z[k], L = F.couloir[k], t = V3(c[0] + L, c[1], c[2]);
+    let q;
+    if (k === 1) {                                                                // codeur : fiche droite (inspecteur) ou embase (atelier), puis droit vers le bas
+      const y0 = K.insp && p[3] ? p[3] : p[1];
+      q = [o(0, y0, p[2]), o(0, y0 + 4, p[2]), o(0, F.y, p[2])];
+    } else {
+      const z0 = p[2], z1 = z0 + F.sortie[2], h = F.sortie[1];
+      const fc = fi(new THREE.Group(), 'lr_fiche_coudee'); grp.add(fc);           // corps sur l'embase, serre-câble vers l'arrière : une pièce
+      fc.add(cylAB(o(0, p[1], z0), o(0, F.corps[1], z0), F.corps[0], m.noir), cylAB(o(0, h, z0), o(0, h, z1), F.sortie[0], m.noir));
+      q = k === 0 ? [o(0, h, z1), o(x / 2, h + 0.5, (z1 + z) / 2), o(x, h + 0.5, z), o(x, 70, z), o(x, F.y, z)]
+        : [o(0, h, z1), o(x / 2, h, z1 + 10), o(x, h - 0.5, z1 + 25), o(x, h - 0.5, z - 6), o(x, h - 0.5, z), o(x, 70, z), o(x, F.y, z)];
+    }
+    const bas = q[q.length - 1], v = V3(L, F.ya, bas.z - 2);                       // sous le toit : rangés à y = ya, chacun dans son couloir, jusqu'au faisceau
+    const c1 = fi(tube([...q, v, v.clone().lerp(t, 0.5), t].map(e => e.toArray()), 2.4, m.noir, 32), 'cable'); c1.userData.moteur = 1; grp.add(c1);
   });
 }
 // Écorché du 6 axes de l'atelier : tout est dans des groupes ecorcheSeul, en matières opaques, pour rester lisible derrière les carters en verre. Rend la gaine en hélice.

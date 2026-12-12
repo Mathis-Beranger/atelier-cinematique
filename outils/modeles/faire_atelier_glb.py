@@ -1443,11 +1443,13 @@ def tourelle_lrmate(g):
 #   - face intérieure de la joue +y (face plane y = 68 ; plan y = 69,6) : le passe-câble du faisceau sur l'axe 3 (rond de rayon LR_PASSE_CABLE plus le jeu, coaxial au trou
 #     du flanc +y du carter J3) ; le faisceau descend dans la joue creuse jusqu'à l'axe. Seules les faces de y > 0 sont percées (la face extérieure de la joue −y regarde aussi
 #     vers −y) ;
-#   - face −y du moyeu (face plane y = −87 ; plan y = −85,4) : la bride du moteur de l'axe 2 (servo40f / servo60f, 60 × 60 à pans coupés), qui est dans l'oreille −y de la tourelle.
+#   - face −y du moyeu (face plane y = −87 ; plan y = −85,4) : le moteur de l'axe 2 (servo60f, 60 × 60 à pans coupés, coins à 37,7 de l'axe), qui est dans l'oreille −y de la
+#     tourelle, et les câbles de ses fiches coudées (brancherJ2, 09_scene.js : jusqu'à 47,9 de l'axe). Rond de rayon 48 plus le jeu, sur l'axe 2 : le bras tourne autour du
+#     moteur, qui est tenu par la tourelle. (Jusqu'au 2026-12-12, un carré de 63 mm : en tournant de 45°, ses bords coupaient les coins du moteur.)
 LR_B1_COURROIE = [(-11.2, -58.0), (-11.2, -49.0), (11.2, -49.0), (11.2, -58.0)]                          # (x, y), plan z = 186,4 ; courroie dans le plan y = −53,5
 LR_B1_PASSAGE = ((0.0, 0.0), LR_PASSE_CABLE)                                                              # ((z, x), rayon), plan y = 75,4
 LR_B1_JOUE = ((300.0, 0.0), LR_PASSE_CABLE)                                                                # ((z, x), rayon), plan y = 69,6 : axe 3 (a2 = 300)
-LR_B1_MOTEUR = [(-22.8, -30.0), (-30.0, -22.8), (-30.0, 22.8), (-22.8, 30.0), (22.8, 30.0), (30.0, 22.8), (30.0, -22.8), (22.8, -30.0)]          # (z, x), plan y = −85,4
+LR_B1_MOTEUR = ((0.0, 0.0), 48.0)                                                                          # ((z, x), rayon), plan y = −85,4
 
 
 def bras1_lrmate(g):
@@ -1458,7 +1460,7 @@ def bras1_lrmate(g):
     P, N, F = jaune[0], jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
     # (forme, axe, sens, nz_min, côté) : le dessus du corps bas est courbe, donc nz_min bas pour percer aussi ses flancs raides ; côté +1 : seules les faces de y > 0
     rond = lambda c: Point(*c[0]).buffer(c[1], quad_segs=16)
-    formes = [(Polygon(LR_B1_COURROIE), 2, +1, 0.02, 0), (rond(LR_B1_PASSAGE), 1, +1, 0.3, 0), (rond(LR_B1_JOUE), 1, -1, 0.3, +1), (Polygon(LR_B1_MOTEUR), 1, -1, 0.3, 0)]
+    formes = [(Polygon(LR_B1_COURROIE), 2, +1, 0.02, 0), (rond(LR_B1_PASSAGE), 1, +1, 0.3, 0), (rond(LR_B1_JOUE), 1, -1, 0.3, +1), (rond(LR_B1_MOTEUR), 1, -1, 0.3, -1)]
     Pb, Nb, Fb = P, N, F
     trous = []
     for f, axe, sens, nz, cote in formes:

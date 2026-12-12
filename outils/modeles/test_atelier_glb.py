@@ -482,8 +482,9 @@ class SiteGlb(unittest.TestCase):
         self.assertTrue(any(abs(v + 64.0) < 0.05 for v in y) and any(abs(v + 113.5) < 0.05 for v in y))                                # la joue −y reste pleine
         self.assertTrue(any(abs(v - 68.0) < 0.05 for v in ray(1, 300.0, 20.0)))
         self.assertTrue(any(abs(v - 76.9) < 0.1 for v in ray(1, 85.0, -30.0)))                                                       # l'ancienne lumière du flanc +y est refermée
-        self.assertEqual(dans((ext[:, 1] < -84.0) & (ext[:, 1] > -87.5) & (np.abs(ext[:, 2]) < 25.0) & (np.abs(ext[:, 0]) < 25.0)), 0)                             # bride du moteur de l'axe 2
-        self.assertGreater(dans((ext[:, 1] < -86.0) & (np.abs(ext[:, 2]) > 40.0)), 0)                                                                              # …mais la face −y du moyeu reste là
+        r2 = np.hypot(ext[:, 0], ext[:, 2])
+        self.assertEqual(dans((ext[:, 1] < -84.0) & (ext[:, 1] > -87.5) & (r2 < 49.4)), 0)                                              # moteur de l'axe 2 et ses câbles : rond sur l'axe 2
+        self.assertGreater(dans((ext[:, 1] < -86.0) & (r2 > 50.0) & (r2 < 56.0)), 0)                                                     # …mais la face −y du moyeu reste là, en couronne
 
 
 if __name__ == '__main__':

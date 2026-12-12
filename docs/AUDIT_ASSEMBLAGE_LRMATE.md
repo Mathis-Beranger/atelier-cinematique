@@ -112,3 +112,10 @@ outils/.venv/Scripts/python.exe outils/audit/rapport_assemblage.py captures/2026
   rejoignent le faisceau, tuyaux sur leurs raccords). Vérifié aussi en postures (0, 60, −70, 90, 0, 0) et (0, −50, 30, −120, 90, 0). Mesures :
   `captures/2026-12-12_faisceau/r6_f9` et `r6_q_*`. Restent : les trois câbles du moteur J2, dont les fiches de puissance et de frein sont dans le moyeu tournant du
   bras 1 (tourelle × câbles 143 mm², bras 1 × câbles 36, fiches × bras 1 702) : chantier suivant.
+- **2026-12-12, moteur J2 (câbles et fiches)** : le moteur est coaxial à l'axe 2, tenu par la tourelle, dans le moyeu du bras 1 qui tourne autour de lui. Ses fiches
+  droites de puissance et de frein (63,8 et 64,4 mm de l'axe, [FANUC-BIS] fig. 3(i)) traversaient le moyeu, et leurs câbles le fond de l'oreille −y. Elles deviennent des
+  **fiches coudées** vers l'arrière du moteur (`brancherJ2`, `LR_J2_FICHES` ; DÉDUIT : la figure ne cote que le type droit). Les câbles longent le moteur à moins de 48 mm de
+  l'axe et sortent par la face −y du moyeu. Celle-ci n'est plus percée d'un carré de 63 mm (qui, en tournant de 45°, coupait les coins du moteur, à 37,7 de l'axe) mais
+  d'un rond de r 49,5 sur l'axe (`LR_B1_MOTEUR`). Ils descendent ensuite dans l'oreille creuse −y, côté −x (un bossage occupe le côté +x), se rangent sous le toit, chacun
+  dans son couloir, et rejoignent le faisceau. Fiches × bras 1 de 702 à 0 ; câbles × tourelle de 143 à 0 ; câbles × bras 1 de 36 à 0. Vérifié aussi dans les deux postures
+  du faisceau. Mesure : `captures/2026-12-12_faisceau/r6_j2d`. Reste en J2 : la bride d'adaptation (moyeu d'entrée du CSF-20 × centrage du moteur, 435 mm²).
