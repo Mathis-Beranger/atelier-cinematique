@@ -44,7 +44,20 @@ function demarrer() {
   { let start = 'r2'; const h = location.hash.slice(1); if (byId[h]) start = h; else { try { const s = localStorage.getItem('atelier2-tab'); if (byId[s]) start = s; } catch (e) {} } selectRobot(start); }
   if (new URLSearchParams(location.search).has('debug')) debugTCP();
   if (new URLSearchParams(location.search).has('test')) selfTest();
-  { const p = new URLSearchParams(location.search); if (p.has('inspecter')) inspOpen(byId[p.get('inspecter')] || cur); }     // ?inspecter=r6 : ouvre l'inspecteur
+  // ?inspecter=r6 : ouvre l'inspecteur ; &ensemble=servo : sur le premier ensemble de cette famille ; &ferme : carters opaques ;
+  // &miroir : la caméra de l'inspecteur est envoyée à la page qui contient celle-ci (postMessage) et suit celle qu'elle reçoit :
+  // deux ateliers côte à côte dans une page de comparaison tournent ensemble.
+  { const p = new URLSearchParams(location.search); if (p.has('inspecter')) inspOpen(byId[p.get('inspecter')] || cur, () => {
+      const u = p.has('ensemble') && INSP.units.find(u => u.org && orgFam(u.org.key) === p.get('ensemble')); if (u) inspFocus(u.org);
+      if (p.has('ferme')) INSP.peelTo = { from: INSP.peel, to: 0, t0: performance.now(), dur: 1 };
+      if (!p.has('miroir') || window.parent === window) return;
+      // celle que la souris survole mène (elle seule envoie) ; celle qui reçoit suit, vol de caméra en cours compris
+      let mene = false; const cam = INSP.camera, ctl = INSP.controls;
+      ['pointermove', 'pointerdown', 'wheel'].forEach(t => window.addEventListener(t, () => { mene = true; }, { passive: true, capture: true }));
+      ctl.addEventListener('change', () => { if (mene) window.parent.postMessage({ inspCam: [...cam.position.toArray(), ...ctl.target.toArray()] }, '*'); });
+      window.addEventListener('message', e => { const c = e.data && e.data.inspCam; if (!Array.isArray(c) || c.length !== 6 || !c.every(Number.isFinite)) return;
+        mene = false; INSP.cam = null; cam.position.fromArray(c); ctl.target.fromArray(c, 3); ctl.update(); });
+    }); }
   { const b = $('inspbtn'); if (b) b.addEventListener('click', () => inspOpen(cur)); }
   // Guide en quatre étapes à la première ouverture (13_ecran.js) ; « Passer » ou la dernière étape le ferme pour de bon (mémorisé dans le navigateur)
   { let seen = false; try { seen = !!localStorage.getItem('atelier2-guide') || !!localStorage.getItem('atelier2-tour'); } catch (e) {} if (!seen) guideStart(); }
