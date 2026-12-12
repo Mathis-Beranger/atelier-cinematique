@@ -643,7 +643,11 @@ def percer_trous_vis(g, robot, T=None):
                         morceaux.append(m)
                 P2, N2, F2 = _assembler(morceaux + ([reste] if reste is not None else []))
                 q[0], q[1], q[2] = P2, N2, np.asarray(F2).ravel()
-            coupes.sort(key=lambda e: sens * e[0])
+            vus, uniques = set(), []                                     # axe de la vis sur l'arête commune de deux triangles d'une même face : une seule coupe
+            for t, e, iq in coupes:
+                if (round(t, 2), e) not in vus:
+                    vus.add((round(t, 2), e)); uniques.append((t, e, iq))
+            coupes = sorted(uniques, key=lambda e: sens * e[0])
             pointe, ring = t0 + sens * lon, np.array(forme.exterior.coords)[:-1]
             # traversées de matière : de l'entrée où la vis passe du vide à la matière jusqu'à la sortie qui la rend au vide (les solides emboîtés,
             # bossage noyé dans un toit, comptent pour un) ; sans sortie avant la pointe, le trou est borgne

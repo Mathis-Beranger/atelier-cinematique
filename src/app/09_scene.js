@@ -80,6 +80,36 @@ function slab(circles, t, mat, bev = 8, xz = false) {
     return g;
   }), mat);
 }
+// Même carter, percé de trous débouchants le long de z (taraudages d'une platine) : trous [x, y, r], r = rayon nominal de la vis. Les flancs sont ceux de slab ; les deux
+// faces sont refaites avec les trous, à n pans circonscrits (la tige y est en contact sans mordre la matière, le filet n'est pas dessiné), et chaque trou reçoit sa paroi.
+function slabPerce(circles, t, mat, bev, trous, n = 24) {
+  return new THREE.Mesh(geo(`sp|${circles}|${t}|${bev}|${trous}|${n}`, () => {
+    const pts = [];
+    circles.forEach(([cx, cy, r]) => { for (let i = 0; i < 56; i++) { const a = i / 56 * Math.PI * 2; pts.push([cx + (r - bev) * Math.cos(a), cy + (r - bev) * Math.sin(a)]); } });
+    const sh = new THREE.Shape(hull2(pts).map(p => new THREE.Vector2(p[0], p[1])));
+    const ex = new THREE.ExtrudeGeometry(sh, { depth: t - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 4, curveSegments: 12 });
+    ex.translate(0, 0, -(t - 2 * bev) / 2);
+    const fl = ex.groups.find(g => g.materialIndex === 1), A = ex.attributes;          // géométrie non indexée : groupe 0, les deux faces ; groupe 1, les flancs
+    const part = (a, k) => Array.from(a.array.subarray(fl.start * k, (fl.start + fl.count) * k));
+    const pos = part(A.position, 3), nor = part(A.normal, 3), uv = part(A.uv, 2);
+    const ring = ([x, y, r]) => Array.from({ length: n }, (_, k) => [x + r / Math.cos(Math.PI / n) * Math.cos(k / n * 2 * Math.PI), y + r / Math.cos(Math.PI / n) * Math.sin(k / n * 2 * Math.PI)]);
+    trous.forEach(h => sh.holes.push(new THREE.Path(ring(h).map(p => new THREE.Vector2(p[0], p[1])))));
+    const C = new THREE.ShapeGeometry(sh).toNonIndexed().attributes.position.array;
+    for (const s of [1, -1]) for (let i = 0; i < C.length; i += 9) for (const k of (s > 0 ? [0, 1, 2] : [0, 2, 1])) { pos.push(C[i + 3 * k], C[i + 3 * k + 1], s * t / 2); nor.push(0, 0, s); uv.push(C[i + 3 * k], C[i + 3 * k + 1]); }
+    trous.forEach(h => {
+      const P = ring(h), R = h[2] / Math.cos(Math.PI / n);
+      for (let k = 0; k < n; k++) {
+        const a = P[k], b = P[(k + 1) % n];
+        [[a, 1, k], [b, 1, k + 1], [a, -1, k], [b, 1, k + 1], [b, -1, k + 1], [a, -1, k]].forEach(([p, s, j]) => {
+          pos.push(p[0], p[1], s * t / 2); nor.push((h[0] - p[0]) / R, (h[1] - p[1]) / R, 0); uv.push(j / n * 2 * Math.PI * R, s * t / 2);
+        });
+      }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    return g;
+  }), mat);
+}
 // Même carter, mais dressé dans le plan vertical XZ : cercles [cx, cz, r], épaisseur le long de y
 const slabXZ = (circles, t, mat, bev = 8) => slab(circles, t, mat, bev, true);
 // Trièdre x rouge, y vert, z bleu. xray : visible à travers les carters (repères d'articulation du niveau « Approfondi »)
@@ -967,16 +997,18 @@ function gaineScara(K, root, j1, s0, s1) {
 function buildScara(M, K) {
   const R = SCARA, root = new THREE.Group(), H = 392, J2Z = 30, Hr = 216; root.userData.seg = 0; K.mot = [];
   const P = (k, g) => glbPiece(K, M, 'scara', 'seg' + k, g);
-  // Rehausse : semelle vissée à l'établi, fût, platine sous l'embase du robot
-  const sem = [[-200, -125], [-200, 125], [110, -125], [110, 125]];
-  addFi(root, 'rehausse', at(slab(sem.map(c => [...c, 16]), 20, M.dark, 5), 0, 0, 10), box(196, 150, Hr - 40, M.dark, -45, 0, 20 + (Hr - 40) / 2), at(slab([[-150, -62, 18], [-150, 62, 18], [55, -62, 18], [55, 62, 18]], 20, M.dark, 5), 0, 0, Hr - 10));
+  // Rehausse : semelle vissée à l'établi, fût, platine sous l'embase du robot. La platine (20 mm) est taraudée M8 de part en part aux quatre places des vis de l'embase
+  // (120 × 120 mm, FANUC B-84024EN fig. 1.2 (a)) : les M8 × 30 y prennent 16,4 mm de filet, soit deux diamètres (taraudages débouchants : DÉDUIT, la rehausse n'est pas de FANUC)
+  const sem = [[-200, -125], [-200, 125], [110, -125], [110, 125]], visEmb = [[-60, -60], [-60, 60], [60, -60], [60, 60]];
+  addFi(root, 'rehausse', at(slab(sem.map(c => [...c, 16]), 20, M.dark, 5), 0, 0, 10), box(196, 150, Hr - 40, M.dark, -45, 0, 20 + (Hr - 40) / 2),
+    at(slabPerce([[-150, -62, 18], [-150, 62, 18], [55, -62, 18], [55, 62, 18]], 20, M.dark, 5, visEmb.map(p => [...p, 4])), 0, 0, Hr - 10));
   bolts(root, sem, 20, M.metal, 10, 7);
   if (K.live) {                                                            // plaque constructeur et triangle « attention » sur les faces du fût
     addFi(root, 'rehausse', at(decalV(72, 36, M.plate, plateUV('scara'), 0, -1), -62, -75.4, 130), at(decalV(30, 30, M.warn, null, 0, -1), 14, -75.4, 130));
   }
   // Quatre vis M8 × 30 et leurs rondelles sur la semelle, aux places du manuel (fig. 1.2 (a)) ; les têtes de la CAO sont retirées (visSemelle)
   const seg0 = P(0, root);
-  visSemelle(K, M, seg0, root, { mod: 'scara', d: 8, L: 30, z: 228, pts: [[-60, -60], [-60, 60], [60, -60], [60, 60]], cao: [[-64, -58], [-64, 58], [60, -58], [60, 58]], rc: 7, hc: 6, fi: 'scara_', up: 80 });
+  visSemelle(K, M, seg0, root, { mod: 'scara', d: 8, L: 30, z: 228, pts: visEmb, cao: [[-64, -58], [-64, 58], [60, -58], [60, 58]], rc: 7, hc: 6, fi: 'scara_', up: 80 });
   // Socle (étape 7, 2026-12-10). Site : le fût du socle, son coffret arrière et la plaque de raccordement de l'axe 1 sont de vraies coques de fonderie de
   // 3,2 mm, ouvertes là où la CAO les assemble (outils/modeles/faire_atelier_glb.py, socle_bras1_sr3ia) ; la plaque, vissée à l'arrière du coffret avec
   // ses raccords d'air et la prise des câbles, part vers l'arrière dans la vue éclatée. Le fichier autonome garde les carters pleins de la CAO, dans le segment.

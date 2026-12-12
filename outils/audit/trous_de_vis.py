@@ -1,11 +1,12 @@
 """Relève, sur une mesure d'assemblage, les vis dont la tige est dans la matière d'une pièce sans trou, et écrit de quoi percer ces trous.
 
-    outils/.venv/Scripts/python.exe outils/audit/trous_de_vis.py <dossier mesuré> [<dossier>…] [--ecrire]
+    outils/.venv/Scripts/python.exe outils/audit/trous_de_vis.py <dossier mesuré> [<dossier>…] [--ecrire [--ajouter]]
 
 Pour chaque paire « pièce × vis » en pénétration (assemblage.json), chaque vis (composante connexe de la pièce de vis) est réduite à sa tige :
 axe (un des trois axes de la pièce percée), point sous la tête, sens (de la tête vers la pointe), rayon, longueur, rayon de la tête. Les cotes sont rendues dans
 le repère de la maille percée (celui de son groupe dans le modèle). Ne sont gardées que les pièces de CIBLES : les groupes de fonderie que
-faire_atelier_glb.py sait percer (percer_trous_vis). --ecrire : met à jour outils/modeles/trous_vis.json, lu par faire_atelier_glb.py.
+faire_atelier_glb.py sait percer (percer_trous_vis). --ecrire : met à jour outils/modeles/trous_vis.json, lu par faire_atelier_glb.py
+(le relevé du robot est remplacé ; avec --ajouter, les trous de la mesure s'ajoutent à ceux du relevé). PASSAGE : vis qui traversent avec du jeu.
 Les vis obliques (ni x, ni y, ni z de la pièce) sont signalées et laissées.
 """
 import json
@@ -22,9 +23,12 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 SORTIE = os.path.join(os.path.dirname(ICI), 'modeles', 'trous_vis.json')
 # fiche de la pièce percée → groupe du modèle (faire_atelier_glb.py, GROUPES_SITE)
 CIBLES = {'scara': {'scara_capot_j1': 'capot_j1', 'scara_bras1': 'bras1', 'scara_coffret': 'coffret', 'scara_plaque_ar': 'plaque_ar', 'scara_fut': 'socle',
-                    'scara_carter_j2': 'couvercle_j2'},
+                    'scara_carter_j2': 'couvercle_j2', 'scara_embase': 'seg0'},
           'r3': {'r3_capot_j1': 'capot_j1', 'r3_bras1': 'bras1', 'r3_coffret': 'coffret', 'r3_plaque_ar': 'plaque_ar', 'r3_fut': 'socle',
-                 'r3_carter_j2': 'couvercle_j2'}}
+                 'r3_carter_j2': 'couvercle_j2', 'scara_embase': 'seg0'}}
+# Trous de passage : la vis ne se visse pas dans la pièce, elle la traverse avec du jeu (fiche de la vis → rayon du trou). Semelle du SR-3iA : quatre trous φ 9
+# débouchants pour les M8 (FANUC B-84024EN, fig. 1.2 (a)) ; 3R (DÉDUIT : le SR-3iA × 0,75 donnerait φ 6,75) : φ 6,6, le trou de passage moyen d'une M6 (ISO 273).
+PASSAGE = {'scara_vis_semelle': 4.5, 'r3_vis_semelle': 3.3}
 VIS = re.compile(r'(^|_)(vis|goupille)(_|$)')
 
 
@@ -118,6 +122,7 @@ def relever(dossier):
                     print(f'  vis oblique laissée : {vis["nom"]} dans {piece["nom"]}')
                     continue
                 axe, sens, pt, ray, lon, tete = r
+                ray = PASSAGE.get(vis['fiche'], ray)
                 out.setdefault(g, []).append([round(float(x), 2) for x in pt] + [axe, sens, round(ray, 2), round(lon, 2), vis['fiche'] or vis['nom'].split('/')[-1], round(tete, 2)])
     for g in out:
         out[g] = sorted({json.dumps(t) for t in out[g]})
@@ -133,6 +138,9 @@ def principal(a):
             tout = json.load(f)
     for d in [x for x in a if not x.startswith('--')]:
         robot, out = relever(d)
+        if '--ajouter' in a:                                                # mesure prise après un premier perçage : les trous déjà percés n'y sont plus, ceux du relevé sont gardés
+            for g, L in tout.get(robot, {}).items():
+                out[g] = [json.loads(t) for t in sorted({json.dumps(t) for t in L + out.get(g, [])})]
         tout[robot] = out
         print(f'{robot} : ' + ', '.join(f'{g} {len(L)} trous' for g, L in out.items()))
         for g, L in out.items():
