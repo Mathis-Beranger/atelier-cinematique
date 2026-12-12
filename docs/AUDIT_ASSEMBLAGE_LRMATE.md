@@ -66,7 +66,7 @@ outils/.venv/Scripts/python.exe outils/audit/rapport_assemblage.py captures/2026
 2. **Axes 3 et 4** : poulie motrice et moyeu d'entrée du CSF-11 alésés ; CSF-14 et CSF-11 tenus par une portée ; faisceau
    dévié hors du CSF-11.
 3. **Axe 1** : après la question 1 ; bride d'adaptation entre moteur et réducteur (comme au SR-3iA), aussi pour l'axe 2.
-4. **Poignet** : fait le 2026-12-12 (voir plus bas) ; restent les recouvrements de la bride de sortie et de la pince.
+4. **Poignet** : fait le 2026-12-12 (voir plus bas).
 5. Câbles : tri des recouvrements aux articulations.
 
 ## Corrections faites
@@ -95,3 +95,8 @@ outils/.venv/Scripts/python.exe outils/audit/rapport_assemblage.py captures/2026
   extérieure de la joue +y. Avant-bras × poignet : de 7 821 à 0 ; poignet × couronne du CSF-8 du nez : de 1 918 à 41 ; moyeu d'entrée du CSF-8 du nez × pignon
   conique : de 188 à 0. Mesure : `captures/2026-12-12_poignet/r6_v3`. Restent : poignet × bride de sortie (869 mm², emboîtement de la CAO, 472 avant la coque),
   poignet × corps de la pince (96).
+- **2026-12-12, nez du poignet** : la bride de sortie (r 20,4, tournante) était logée sans jeu dans un lamage de r 20,0 : lamage porté à r 20,9 et fond reculé de
+  0,5 mm (poignet × bride : 869 → 0). La peau intérieure coupait la couronne du CSF-8 du nez (41 → 0). Les tuyaux d'air de la pince remontaient 10 mm derrière sa face
+  de montage, à travers le plateau, la bride et le nez : ils finissent contre le plateau (poignet × pince 96 → 0, plateau × pince 52 → 2). Les douze vis et goupilles
+  du nez, enterrées dans la paroi de la CAO, chevauchaient la peau intérieure : bossages (peau ramenée à r 29,45 près de chaque vis) ; elles restent comptées dedans
+  (799 mm²), leurs trous n'étant pas modélisés. Mesure : `captures/2026-12-12_poignet/r6_v9`.

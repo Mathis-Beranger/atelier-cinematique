@@ -431,6 +431,9 @@ class SiteGlb(unittest.TestCase):
         self.assertFalse(any(q < 0 for q in ray('jaune_fanuc', 1, 10.0, 0.0)))     # face −y ouverte sur r 16,5, face +y sur r 4,5 seulement
         self.assertTrue(any(abs(q - 29.95) < 0.05 for q in ray('jaune_fanuc', 1, 10.0, 0.0)))
         self.assertFalse(any(q > 0 for q in ray('jaune_fanuc', 0, 0.0, 0.0)))      # axe 6 : fond du nez percé
+        r6 = np.hypot(ext[:, 1], ext[:, 2])                                          # lamage de la bride de sortie (r 20,4, tournante) : 0,5 mm de jeu radial et axial
+        self.assertEqual(int(((ext[:, 0] > 42.4) & (ext[:, 0] < 45.85) & (r6 > 16.6) & (r6 < 20.85)).sum()), 0)
+        self.assertTrue((np.abs(ext[:, 0] - 42.3) < 0.01).any())
         fonte = ray('fonte_brute', 1, 0.0, 6.5)
         for q in (-10.7, -9.1, 26.6, 35.6):                                          # fond de la cuvette (y −10,7 à −9,1), moyeu (y 26,6 à 35,6)
             self.assertTrue(any(abs(v - q) < 0.05 for v in fonte), (q, fonte))

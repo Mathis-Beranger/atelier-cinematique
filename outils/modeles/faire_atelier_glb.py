@@ -51,7 +51,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from glbio import charger, accesseur, Ecrivain
 from visserie import poser_vis, tete_chc
 from cuisson import cuire
-from carters import allonger, contour_plan, coque, composantes, couper, extruder, faces_dans_forme, fermer, garder, nervure, orienter, percer, percer_forme, reparer_trous, revolution
+from carters import allonger, contour_plan, coque, composantes, couper, extruder, faces_dans_forme, fermer, garder, nervure, orienter, percer, percer_forme, reparer_trous, revolution, souder
 
 ICI = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))           # racine du projet
 SRC = os.path.join(ICI, 'glb_realiste')
@@ -1301,6 +1301,21 @@ def avant_bras_lrmate(g):
 #   - Dedans, de la même fonte : la cuvette du CSF-8 de l'axe 5 (alésage r 16,6 de la face −y à y = −10,7, où sa sortie est vissée sur un fond de 1,6 mm ; paroi de 1,5 mm,
 #     r 18,1 : le pignon de sortie de 13 dents, à r ≥ 16,2 de l'axe 5, ne descend qu'à y −8,6) et le moyeu du roulement 61803 (r 8,5, alésé à r 4,5, de la paroi à
 #     y = 35,6).
+#   - Lèvre du nez : la CAO y loge la bride de sortie (r 20,4, de x 42,8 à 48,5) dans un lamage de r 20,0 sur 3 mm, à fond contre la face x = 42,8 : 0,4 mm
+#     d'interférence sur une pièce qui tourne avec l'axe 6 (869 mm² relevés). Les sommets du lamage sont écartés à r 20,9 et sa face recule à x = 42,3 : 0,5 mm de jeu
+#     de rotation (déduit), sans toucher à la topologie.
+#   - Logement du CSF-8 de l'axe 6 : la peau intérieure, décalée de la face y = 17,2 du disque, forme au pied du tambour un plan y ≈ 14 qui coupait de 1 mm la couronne
+#     du réducteur (r 15 autour de l'axe 6, x de 25 à 29,5 : 41 mm² relevés). Ses sommets en face de la couronne reculent à y = 16,5 (jeu de 1,5 mm), dans le tambour.
+#   - Bossages des vis du nez : les douze vis et goupilles d'acier de la CAO (cercle de r 32 autour de l'axe 6, tiges de r 1,23, têtes de r 1,75, de x 30,45 à 40,9)
+#     courent dans l'épaisseur de la paroi, parallèles à elle : dans la coque, elles chevauchaient la peau intérieure (576 mm² relevés). Autour de chacune, la peau
+#     intérieure est ramenée à r ≤ 29,45 de l'axe 6 (32 − 1,75 − 0,8 de jeu, déduit) partout où elle passe à moins de r + 2,8 mm de l'axe d'une vis : un bossage
+#     par vis, qui porte le taraudage. Pousser seulement ce qui est dans le cylindre de la vis laissait des cordes de la peau la recouper (maillage de 1,2 mm) ; épaissir
+#     tout le tour repliait la peau au pied du tambour et sur les côtés rognés. Les trous ne sont pas modélisés : les vis sont enterrées dans la paroi, sans face à
+#     traverser (percer_trous_vis n'y peut rien), et l'audit les compte dedans.
+LR_PG_BOSSAGE = 0.8
+LR_PG_LOGEMENT6 = ((22.0, 33.0), 16.5)                                          # x de la zone, r autour de l'axe 6 (couronne r 15 + jeu)
+LR_PG_LAMAGE = (42.8, 45.9, 20.0, 20.4)                                         # x du fond, x de la lèvre, r du lamage de la CAO, r de la bride
+LR_PG_JEU_BRIDE = 0.5
 LR_PG_RAS = 29.95                                                               # ±30 tombait sur un cas dégénéré de couper (52 arêtes libres)
 LR_PG_NEZ = 29.0
 LR_PG_CSF = 15.0
@@ -1309,12 +1324,33 @@ LR_PG_CUVETTE = [(0.0, -10.7), (16.6, -10.7), (16.6, -27.6), (18.1, -27.6), (18.
 LR_PG_MOYEU = [(4.5, 26.6), (8.5, 26.6), (8.5, 35.6), (4.5, 35.6)]                                             # (r, y)
 
 
+def _vis_du_nez(seg5):
+    """Vis et goupilles d'acier du nez du poignet (primitive acier du segment 5, repère de j5) : [((x min, x max), centre (y, z), rayon)], groupées par angle autour de l'axe 6."""
+    P = np.concatenate([p[0] for p in seg5 if p[3].get('name') == 'acier'])
+    th = np.degrees(np.arctan2(P[:, 2], P[:, 1])) % 360
+    o = np.argsort(th)
+    G = np.split(o, np.where(np.diff(th[o]) > 6.0)[0] + 1)
+    if len(G) > 1 and th[o[0]] + 360.0 - th[o[-1]] < 6.0:
+        G[0] = np.r_[G[0], G[-1]]; G = G[:-1]
+    vis = []
+    for k in G:
+        Q = P[k]; c = Q[:, 1:].mean(0)
+        vis.append(((Q[:, 0].min(), Q[:, 0].max()), c, np.hypot(Q[:, 1] - c[0], Q[:, 2] - c[1]).max()))
+    return vis
+
+
 def poignet_lrmate(g):
     """Remplace le poignet plein du LR Mate (segment 5 des groupes g, modifiés en place) par une coque rognée et percée comme ci-dessus. Rend un résumé."""
     from shapely.geometry import Point
     jaune = [p for p in g['seg5'] if p[3].get('name') == 'jaune_fanuc'][0]
     nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
-    P, N, F = jaune[0], jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
+    P, N, F = jaune[0].copy(), jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
+    x0, x1, rl, rb = LR_PG_LAMAGE
+    r = np.hypot(P[:, 1], P[:, 2])
+    fond = (np.abs(P[:, 0] - x0) < 0.01) & (r < rb + 0.05)
+    levre = (P[:, 0] > x0 - 0.1) & (P[:, 0] < x1) & (r > rl - 0.1) & (r < rb + 0.1)
+    P[levre, 1:] *= ((rb + LR_PG_JEU_BRIDE) / r[levre])[:, None]
+    P[fond, 0] = x0 - LR_PG_JEU_BRIDE
     for s in (+1, -1):
         Pc, Nc, Fc = couper(P, N, np.asarray(F, np.int64).reshape(-1, 3), s * LR_PG_RAS, axe=1)
         P, N, F = fermer(*garder(Pc, Nc, Fc, lambda c: s * c[:, 1] < LR_PG_RAS), 1, s * LR_PG_RAS, s)
@@ -1331,6 +1367,21 @@ def poignet_lrmate(g):
         Fb = np.concatenate([np.asarray(Fo, np.int64).reshape(-1, 3), Fb[~cote]])
     ext, inte = coque(Pb, Nb, Fb, LR_EP, trous=[(0, f_nez), (1, f_csf), (1, f_ar6)], cone=0.4, dedans=(plein[0], plein[2]))
     e = _sous_maillage(ext[0], ext[1], np.asarray(ext[2], np.int64).reshape(-1, 3), np.ones(len(ext[2]), bool))
+    (xa, xb), rl = LR_PG_LOGEMENT6
+    Pi = np.array(inte[0], float)
+    W0 = souder(Pi)                                                              # les sommets soudés bougent ensemble (sinon deux copies voisines changent de case)
+    lg = (Pi[:, 0] > xa) & (Pi[:, 0] < xb) & (np.abs(Pi[:, 2]) < rl) & (Pi[:, 1] > 0) & (np.hypot(Pi[:, 1], Pi[:, 2]) < rl)
+    Pi[lg, 1] = np.sqrt(rl ** 2 - Pi[lg, 2] ** 2)
+    vis = _vis_du_nez(g['seg5'])
+    rlim = min(np.hypot(*v[1]) - v[2] for v in vis) - LR_PG_BOSSAGE                # sous le cercle de vis, tête comprise
+    r6 = np.hypot(Pi[:, 1], Pi[:, 2])
+    pres = np.zeros(len(Pi), bool)
+    for (x0v, x1v), c, rv in vis:                                                # près d'une vis seulement (bossage, jupe de 2 mm) : ailleurs la paroi garde sa forme
+        pres |= (Pi[:, 0] > x0v - 0.3) & (Pi[:, 0] < x1v + 0.3) & (np.hypot(Pi[:, 1] - c[0], Pi[:, 2] - c[1]) < rv + LR_PG_BOSSAGE + 2.0)
+    k = pres & (r6 > rlim)
+    Pi[k, 1:] *= (rlim / r6[k])[:, None]
+    rep = np.zeros((int(W0.max()) + 1, 3)); rep[W0] = Pi
+    inte = (rep[W0], inte[1], inte[2])
     dedans = _assembler([inte, _vers(revolution((0.0, 0.0), LR_PG_CUVETTE, 48), (0, 0, 0), (0, 1, 0)), _vers(revolution((0.0, 0.0), LR_PG_MOYEU, 32), (0, 0, 0), (0, 1, 0))])
     g['poignet'] = [(e[0], e[1], e[2].ravel(), jaune[3]), (dedans[0], dedans[1], dedans[2].ravel(), FONTE)]
     g['seg5'] = [p for p in g['seg5'] if p[3].get('name') != 'jaune_fanuc']

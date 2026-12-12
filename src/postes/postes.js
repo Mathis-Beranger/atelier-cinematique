@@ -125,9 +125,11 @@ function pxGripper(live, M, P) {
   if (live) {
     const lab = new THREE.MeshStandardMaterial({ map: pxTex('lab-pince', 128, 48, (x, w, h) => { x.fillStyle = '#1F5FA8'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = 'bold 22px sans-serif'; x.fillText('MHZ2-20D', 6, 22); x.font = '13px sans-serif'; x.fillText('0.1~0.7 MPa', 6, 40); }), roughness: 0.5 });
     const p = pxPlan(Math.min(22, W * 0.3), Math.min(8, P.bodyH * 0.5), lab, 0, -D / 2 - 0.12, zb0 + P.bodyH * 0.5); p.rotation.x = Math.PI / 2; body.add(p);
-    // deux raccords d'air (ouverture, fermeture) et leurs tuyaux, sur la face arrière
+    // deux raccords d'air (ouverture, fermeture) et leurs tuyaux, sur la face arrière ; les tuyaux finissent contre la face de montage (z = H), où la plaque
+    // d'adaptation reprend l'air : avant, ils remontaient 10 mm plus haut, à travers le plateau, la bride et le nez du poignet
     [-1, 1].forEach((s, k) => { const x = s * Math.min(9, W * 0.12), z = zb0 + P.bodyH * 0.5; body.add(pxRaccord([x, D / 2, z], [0, 1, 0], mat, { r: 2.2, ring: k ? 'pp' : 'absG' }));
-      body.add(pxTuyau([[x, D / 2 + 6, z], [x, D / 2 + 13, z + 2], [x * 0.8, D / 2 + 15, z + 12], [x * 0.5, D / 2 + 9, H + 10]], 1.5, mat(k ? 'pu' : 'puN'))); });
+      const zm = Math.min(z + 2, H - 5);
+      body.add(pxTuyau([[x, D / 2 + 6, z], [x, D / 2 + 11, zm], [x * 0.7, D / 2 + 11, H - 3], [x * 0.5, D / 2 + 9, H - 0.6]], 1.5, mat(k ? 'pu' : 'puN'))); });
   }
   const fingers = [1, -1].map(s => {
     const f = new THREE.Group(), ft = P.ft, fd = P.fingD, top = zj0, jw = P.jawW;
