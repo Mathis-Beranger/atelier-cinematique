@@ -8,7 +8,8 @@ Ce script :
      réservées à l'inspecteur, absentes, pivots, occlusion, niveau de chargement du site, et les champs de l'atelier (table ORG) tirés de la
      fiche (rapport, genres d'animation, rayons des anneaux souples, fiches, sous-ensembles, éclaté) et du GLB (encombrement le long de l'axe) ;
   3. réécrit src/app/09_organes.js (table ORG, lue par 09_scene.js, meca.js, insp.js, fiches.js) ;
-  4. avec --chaine : realiser_glb.py <cle> (et <cle>_site), puis faire_atelier_glb.py pour les deux qualités.
+  4. avec --chaine : realiser_glb.py <cle> (et <cle>_site), puis faire_atelier_glb.py pour les deux qualités, puis auditer_modeles.py
+     (le relevé docs/AUDIT_MODELES_3D.md doit citer chaque GLB, test_verif_audit le contrôle ; seuls les nouveaux fichiers sont analysés).
 Organe du site seul (--site-seul <nœud>:<échelle>) : chaque organe propre coûte ≈ 2 Mo au fichier autonome (géométrie et atlas cuits), dont
 le GLB est plafonné. Le registre le marque « qualites »: ["site"] avec un « repli » : le fichier autonome ne l'embarque pas et pose à sa place
 le nœud d'un organe qu'il a déjà, à l'échelle uniforme (alias de taille) ; le site reçoit le modèle réel. --site-seul aucun : sans repli, le
@@ -259,7 +260,7 @@ def chaine(cle):
         venv = os.path.join(RACINE, 'outils', '.venv', 'bin', 'python')
     cles = [cle] + ([cle + '_site'] if os.path.exists(os.path.join(PROCEDURAUX['site'], lire_registre()['organes'][cle]['fichier'])) else [])
     for cmd in ([sys.executable, os.path.join(ICI, 'realiser_glb.py')] + cles, [venv, os.path.join(ICI, 'faire_atelier_glb.py')],
-                [venv, os.path.join(ICI, 'faire_atelier_glb.py'), '--qualite', 'site']):
+                [venv, os.path.join(ICI, 'faire_atelier_glb.py'), '--qualite', 'site'], [venv, os.path.join(ICI, 'auditer_modeles.py')]):
         print('$', ' '.join(os.path.relpath(c, RACINE) if os.path.isabs(c) else c for c in cmd))
         subprocess.run(cmd, check=True, cwd=RACINE)
 

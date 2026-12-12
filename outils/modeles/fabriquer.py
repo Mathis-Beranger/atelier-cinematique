@@ -16,7 +16,8 @@ Ce que la commande enchaîne, pour chaque fiche demandée :
   4. --integrer : integrer_composant.py pour chaque clé du registre qui cite la fiche, avec les choix déjà au registre (famille,
      niveau, site seul, repli, finesse du site). Une fiche encore hors du registre s'intègre une première fois à la main
      (integrer_composant.py : --cle, --famille sont des décisions) ;
-  5. --chaine : realiser_glb.py pour toutes les clés touchées, puis faire_atelier_glb.py pour les deux qualités, une seule fois ;
+  5. --chaine : realiser_glb.py pour toutes les clés touchées, puis faire_atelier_glb.py pour les deux qualités, une seule fois, puis
+     auditer_modeles.py (le relevé docs/AUDIT_MODELES_3D.md cite chaque GLB : test_verif_audit le contrôle) ;
   6. --verifier : outils/verifier.py.
 Rien n'est intégré ni vérifié si le contrôle d'un composant du registre échoue (l'échec d'une fiche d'essai, hors du registre, est
 rapporté sans bloquer les autres). Code de sortie : 0 si tout est vert, 1 sinon.
@@ -394,7 +395,7 @@ def principal(argv=None):
             R = lire_json(REGISTRE)
             site = [k + '_site' for k in cles if os.path.exists(os.path.join(CHAINE[2], R['organes'][k]['fichier']))]
             for cmd in ([sys.executable, os.path.join(ICI, 'realiser_glb.py')] + cles + site, [sys.executable, os.path.join(ICI, 'faire_atelier_glb.py')],
-                        [sys.executable, os.path.join(ICI, 'faire_atelier_glb.py'), '--qualite', 'site']):
+                        [sys.executable, os.path.join(ICI, 'faire_atelier_glb.py'), '--qualite', 'site'], [sys.executable, os.path.join(ICI, 'auditer_modeles.py')]):
                 if lancer(cmd):
                     return 1
     if a.verifier:
