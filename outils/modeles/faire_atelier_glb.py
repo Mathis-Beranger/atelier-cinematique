@@ -1290,17 +1290,21 @@ def avant_bras_lrmate(g):
 # la coque. Elle n'a pas de fond : le dessous (plan de joint avec l'embase, z = 170, face plane de 22 610 mm²) reste ouvert et laisse voir le moyeu du réducteur de l'axe 1 et la
 # plaque de l'embase, comme la coque de l'embase est ouverte dessus. Ouverture : là où une pièce traverse la paroi, et seulement là (règle de l'étape 7) ; enveloppe convexe de la
 # pièce à mi-épaisseur de la paroi, plus 1,5 mm de jeu (déduit), mesurée sur les maillages du modèle en posture zéro :
-#   - dessus (z = 246,4) : le faisceau et le tuyau d'air, qui montent de la tourelle vers le bras 1 par une fente de 175 mm² près de la face arrière.
+#   - dessus (z = 246,4) : le faisceau et le tuyau d'air, qui montent de la tourelle vers le bras 1 par une fente de 175 mm² près de la face arrière ;
+#   - paroi intérieure de l'oreille −y (face plane y = −78 ; plan y = −79,6) : le moyeu du bras 1 (rayon 55 autour de l'axe 2, il entre de 9 mm dans l'oreille), le moteur de
+#     l'axe 2 et sa fiche de puissance (jusqu'à 55,9 de l'axe). Un seul rond, de rayon 55 plus le jeu. Seules les faces de y < 0 sont percées : la face extérieure de l'oreille
+#     +y regarde aussi vers +y.
 # Les réducteurs CSF-20 de l'axe 1 (dessous) et de l'axe 2 (dans le moyeu du bras 1) et les moteurs des axes 1 et 2 sont dans la coque ou sous son fond ; le capuchon du moteur de
 # l'axe 2 est à 3,8 mm de la peau extérieure de l'oreille −y (jeu de 0,6 mm sur la peau intérieure, mesuré).
 LR_TOUR_FOND = 170.0
+LR_TOUR_OREILLE = ((330.0, 0.0), 55.0)                                                           # ((z, x), rayon), plan y = −79,6
 LR_TOUR_TOIT = [(-57.7, -25.8), (-61.4, -23.9), (-63.0, -19.4), (-61.1, -4.9), (-60.8, -4.0), (-58.1, -2.6), (-55.4, -4.2), (-54.2, -7.8), (-53.0, -19.9), (-54.3, -24.2)]     # (x, y)
 
 
 def tourelle_lrmate(g):
     """Remplace la tourelle pleine du LR Mate (segment 1 des groupes g, modifiés en place) par une coque de 3,2 mm, ouverte sous le plan de joint z = 170 et percée
-    du passage LR_TOUR_TOIT. La CAO est réparée d'abord (orienter, reparer_trous). Groupe `tourelle`. Rend un résumé."""
-    from shapely.geometry import Polygon
+    des passages LR_TOUR_TOIT et LR_TOUR_OREILLE. La CAO est réparée d'abord (orienter, reparer_trous). Groupe `tourelle`. Rend un résumé."""
+    from shapely.geometry import Point, Polygon
     jaune = [p for p in g['seg1'] if p[3].get('name') == 'jaune_fanuc'][0]
     nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
     P, N, F = jaune[0], jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
@@ -1309,7 +1313,13 @@ def tourelle_lrmate(g):
     F = orienter(P, F)[0]
     f_to = Polygon(LR_TOUR_TOIT).buffer(LR_J3_JEU, quad_segs=8)
     Pb, Nb, Fb = percer_forme(P, N, F, f_to, axe=2, sens=+1)
-    ext, inte = coque(Pb, Nb, Fb, LR_EP, fond=(2, -1, LR_TOUR_FOND), trous=[(2, f_to)], cone=0.4, dedans=(P, F))
+    (zc, xc), ro = LR_TOUR_OREILLE
+    f_or = Point(zc, xc).buffer(ro + LR_J3_JEU, quad_segs=16)
+    Fb = np.asarray(Fb, np.int64).reshape(-1, 3)
+    cote = Pb[Fb].mean(1)[:, 1] < 0                                 # l'oreille −y seule
+    Pb, Nb, Fo = percer_forme(Pb, Nb, Fb[cote], f_or, axe=1, sens=+1)
+    Fb = np.concatenate([np.asarray(Fo, np.int64).reshape(-1, 3), Fb[~cote]])
+    ext, inte = coque(Pb, Nb, Fb, LR_EP, fond=(2, -1, LR_TOUR_FOND), trous=[(2, f_to), (1, f_or)], cone=0.4, dedans=(P, F))
     e = _sous_maillage(ext[0], ext[1], np.asarray(ext[2], np.int64).reshape(-1, 3), np.ones(len(ext[2]), bool))
     g['tourelle'] = [(e[0], e[1], e[2].ravel(), jaune[3]), (inte[0], inte[1], np.asarray(inte[2], np.int64).ravel(), FONTE)]
     g['seg1'] = [p for p in g['seg1'] if p[3].get('name') != 'jaune_fanuc']

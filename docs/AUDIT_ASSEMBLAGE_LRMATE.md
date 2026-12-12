@@ -74,3 +74,7 @@ outils/.venv/Scripts/python.exe outils/audit/rapport_assemblage.py captures/2026
 - **2026-12-12, axe 1** : le moteur est le **β0.4iS avec frein** (`servo60f4`, 101,5 mm), celui que `NOMENCLATURES.md` avait déduit, à la place du β0.5iS (116 mm). Son capot de
   codeur finit à z 20,8, soit 5,3 mm au-dessus du pied : pénétration embase × moteur de 8 316 à 26 mm² (raccords de câbles). La question 1 est close sans rien percer.
   Mesure : `captures/2026-12-12_audit_r6_r2/r6_j1`. Reste en J1 : la bride d'adaptation entre moteur et réducteur.
+- **2026-12-12, axe 2** : la paroi intérieure de l'oreille −y de la tourelle est ouverte d'un rond de rayon 56,5 autour de l'axe 2 (`LR_TOUR_OREILLE`, `tourelle_lrmate`) :
+  le moyeu du bras 1 et le moteur y passent. Tourelle × moteur de 4 361 à 49 mm² (un coin de la fiche de puissance), tourelle × bras 1 de 2 283 à 0.
+  Mesure : `captures/2026-12-12_audit_r6_r2/r6_j2`. Restent en J2 : les trois câbles du moteur qui traversent cette paroi sous l'ouverture (469 mm²), les fiches du moteur
+  dans le moyeu tournant du bras 1 (une fiche droite demande 64 mm de rayon, le moyeu en offre 52 : à remplacer par des sorties de câble), la bride d'adaptation.
