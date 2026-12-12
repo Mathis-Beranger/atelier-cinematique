@@ -98,11 +98,12 @@ def encoder(d, R):
     return {'normales': b.getvalue(), 'occlusion': c.getvalue()}
 
 
-def cuire(nom, groupes, famille, places=None, sol=None, pied='seg0', res_max=None):
+def cuire(nom, groupes, famille, places=None, sol=None, pied='seg0', res_max=None, rayon=None):
     """groupes : {enfant: [prims (pos, nor, ix, mat, extras)]} d'un modèle ; l'occlusion des sommets (extras['ao'], 0 caché … 1 libre)
     sert de visibilité pour l'atlas, extras['plancher_ao'] (facultatif, par sommet) relève l'occlusion cuite. L'occlusion fine ne voit
     que l'unité rigide de chaque surface : le groupe (segment d'un robot) ou, pour un organe que l'inspecteur éclate, la pièce. Le sol
     fait de l'ombre au groupe « pied ». res_max : plafond de l'atlas propre à ce modèle (registre : « atlas_site »), sous celui de la famille.
+    rayon : rayon des arêtes arrondies propre à ce modèle (mm ; registre : « rayon_aretes »), à la place de celui de la famille.
     Rend (groupes réindexés, {'normales', 'occlusion'} en WebP), ou (groupes, None) sans Blender."""
     exe = blender()
     if not exe:
@@ -111,6 +112,8 @@ def cuire(nom, groupes, famille, places=None, sol=None, pied='seg0', res_max=Non
     R = dict(REGLAGES[famille])
     if res_max:
         R['res_max'] = min(R['res_max'], int(res_max))
+    if rayon:
+        R['rayon_normales'] = float(rayon)
     places = {g: np.asarray(v, np.float32) for g, v in (places or {}).items()}
     morceaux, Ps, Ns, Fs, As, Us, Bs, unites, v0 = [], [], [], [], [], [], [], {}, 0
     for enf, prims in groupes.items():

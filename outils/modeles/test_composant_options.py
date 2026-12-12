@@ -286,12 +286,12 @@ class Integration(unittest.TestCase):
     def test_etat_de_surface(self):
         def mod(d):
             p = copy.deepcopy(d['pieces'][0])
-            p.update(nom='joint', matiere='caoutchouc')
+            p.update(nom='joint', matiere='graisse')
             d['pieces'].append(p)
         es = spec_extraits.etat_de_surface(fiche(mod), RACINE)
         self.assertIsNotNone(es, 'ORG_GRAIN / ORG_NOEUDS introuvables dans src/app/09_scene.js : mettre à jour etat_de_surface()')
         self.assertIn(('acier', 'tourne'), es['avec'])
-        self.assertEqual(es['sans'], ['caoutchouc'])
+        self.assertEqual(es['sans'], ['graisse'])
         self.assertIn('rectifie', es['types'])
         self.assertEqual(es['inconnues'], [])
         self.assertIn('hd', es['noeuds'])

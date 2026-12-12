@@ -349,6 +349,12 @@ const GRAIN = {
   tourne: { c: 0.06, r: 0.09, h: 0.0035, p: 0.15, e: [0.9, 0.27, 1], tour: true },        // e : périodes des bandes (mm)
   rectifie: { c: 0.03, r: 0.05, h: 0, p: 0.05, e: [0.5, 0.16, 1], tour: true },
   brut: { c: 0.04, r: 0.08, h: 0.012, p: 1.0, e: [1, 1, 1] },                              // alliage moulé sous pression, non usiné
+  texture: { c: 0.05, r: 0.12, h: 0.016, p: 0.3, e: [1, 1, 1] },                           // peinture texturée des carters de moteur : grain serré, qui accroche la lumière
+  moule: { c: 0.03, r: 0.1, h: 0.008, p: 0.2, e: [1, 1, 1] },                             // plastique moulé (capots, connecteurs) : grain d'érosion du moule, très fin
+  // « raie » : matière faite de couches empilées, une raie par couche de pas p (mm) ; e = [0 : empilées le long de l'axe z de l'organe, 1 : autour de
+  // l'axe (rayon) ; exposant du profil : 2 = fil rond, 8 = tôle plate à joint fin ; inutilisé]
+  toles: { c: 0.16, r: 0.12, h: 0.02, p: 0.35, e: [0, 8, 1], raie: 'z' },                   // paquet de tôles magnétiques de 0,35 mm (épaisseur courante, IEC 60404-8-4)
+  fil: { c: 0.12, r: 0.08, h: 0.09, p: 0.45, e: [1, 2, 1], raie: 'r' },                    // bobine concentrée : spires de fil émaillé, couches empilées le long de la dent (rayon)
 };
 // Finition des matières des organes (servomoteur, réducteurs, vis) : leurs pièces de révolution sont tournées ou rectifiées, les carters
 // de fonderie restent bruts. Seulement pour les matières propres aux organes (les robots ont aussi un « acier », sans repère d'axe).
@@ -359,10 +365,25 @@ const orgFam = k => (ORG[k] || {}).f || k, orgNoeud = k => (ORG[k] || {}).n || k
 // organe qu'il embarque, à l'échelle uniforme s ; cotes z, r, appui, L, eu du nœud mises à l'échelle) ; fiches, éclaté et animation : ceux du nœud.
 // Sans repli (site : 1), l'organe est retiré : l'axe garde son organe type (axe(), o.fha).
 if (DONNEES.livraison !== 'site') Object.keys(ORG).forEach(k => { const r = ORG[k].repli; if (r) ORG[k] = Object.assign({}, ORG[r.n], r, { f: ORG[k].f }); else if (ORG[k].site) delete ORG[k]; });
-const ORG_GRAIN = { acier: 'tourne', acier_sombre: 'tourne', alu: 'tourne', acier_rectifie: 'rectifie', fonte: 'fonte', alu_brut: 'brut' }, ORG_NOEUDS = new Set(['servo', 'hd', 'rv', 'vis', 'bloc_abb']);   // familles
+const ORG_GRAIN = { acier: 'tourne', acier_sombre: 'tourne', alu: 'tourne', acier_rectifie: 'rectifie', fonte: 'fonte', alu_brut: 'brut', peinture_noire: 'texture', puce: 'moule',
+  caoutchouc: 'moule', polyamide: 'moule', plastique: 'moule', courroie: 'moule', alu_noir: 'tourne', friction: 'brut',
+  toles: 'toles', cuivre_emaille: 'fil', aimant_n: 'brut', aimant_s: 'brut' }, ORG_NOEUDS = new Set(['servo', 'hd', 'rv', 'vis', 'bloc', 'fha', 'piles', 'plaque', 'frein']),   // familles
+  ORG_SANS_TOUR = new Set(['piles', 'plaque', 'bloc']);                         // sans axe commun (pièces fraisées ou moulées, arbres parallèles du bloc) : ni tournage, ni raies autour de l'axe
+// Finition des peintures et des plastiques noirs des organes : un noir pur ne renvoie rien, les faces se confondent et les arêtes arrondies
+// (cartes cuites) ne prennent pas leur filet de lumière. Noir satiné un peu relevé, reflets du studio renforcés. Réglé à l'œil sur des captures.
+const ORG_FINI = { peinture_noire: { c: '#25282C', r: 0.5, m: 0, env: 1.5 }, puce: { c: '#202327', r: 0.44, m: 0, env: 1.5 },
+  caoutchouc: { c: '#222325', r: 0.72, m: 0, env: 1.3 }, courroie: { c: '#24282C', r: 0.78, m: 0, env: 1.3 }, acier_brunit: { env: 1.25 }, alu_noir: { env: 1.25 },
+  pcb: { r: 0.3, cc: 0.6, ccr: 0.15, env: 1.1 },                                // vernis épargne brillant sur le verre-époxy
+  aimant_n: { r: 0.62, m: 0.15, env: 1 }, aimant_s: { r: 0.62, m: 0.15, env: 1 } };   // aimants frittés revêtus : mats (couleurs des pôles gardées)
+function orgFinish(m) {
+  const f = ORG_FINI[m.name.replace(/\|carter$/, '')]; if (!f) return;
+  if (f.c) m.color.copy(col(f.c)); if (f.r !== undefined) m.roughness = f.r; if (f.m !== undefined) m.metalness = f.m;
+  if (f.cc !== undefined) { m.clearcoat = f.cc; m.clearcoatRoughness = f.ccr; if (m.normalMap) { m.clearcoatNormalMap = m.normalMap; m.clearcoatNormalScale.set(1, -1); } }
+  m.envMapIntensity = f.env; m.userData.envK = f.env;
+}
 function grainer(m, type) {
   if (T.renderer && !T.renderer.capabilities.isWebGL2) return;                // dérivées d'écran : WebGL 2
-  const g = GRAIN[type], avant = m.onBeforeCompile, cle = m.userData.cle = (m.userData.cle || '') + '|grain' + (g.tour ? '-tour' : ''), def = g.tour ? '#define GR_TOUR\n' : '';
+  const g = GRAIN[type], avant = m.onBeforeCompile, cle = m.userData.cle = (m.userData.cle || '') + '|grain' + (g.tour ? '-tour' : g.raie ? '-raie' : ''), def = g.tour ? '#define GR_TOUR\n' : g.raie ? '#define GR_RAIE\n' : '';
   m.userData.grain = type;
   m.onBeforeCompile = (sh, r) => {
     if (avant) avant.call(m, sh, r);
@@ -390,6 +411,10 @@ function grainer(m, type) {
         float grLent = grRev * ((grN(vec3(grU / grainE.x, 0.5, 0.5)) - 0.5) * 0.6 * (1.0 - smoothstep(0.2, 0.6, grDu / grainE.x))
                               + (grN(vec3(grU / grainE.y, 7.5, 1.5)) - 0.5) * 0.4 * (1.0 - smoothstep(0.2, 0.6, grDu / grainE.y)));
         float grNet = grRev * (1.0 - smoothstep(0.15, 0.45, grDu / grainA.w));
+      #elif defined(GR_RAIE)
+        float grU = mix(vGrain.z, length(vGrain.xy), grainE.x) / grainA.w;                                 // numéro de couche
+        float grNet = 1.0 - smoothstep(0.08, 0.3, fwidth(grU));
+        float grLent = grNet * (grN(vec3(floor(grU) * 7.31, 3.5, 0.5)) - 0.5);                             // chaque tôle, chaque spire a sa teinte
       #else
         vec3 grP = vGrain * grainE;
         float grLent = grN(grP / 47.0) * 0.65 + grN(grP / 13.0 + 7.3) * 0.35 - 0.5;
@@ -399,12 +424,16 @@ function grainer(m, type) {
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       #ifdef GR_TOUR
         roughnessFactor = clamp(roughnessFactor + grainK * grainA.y * (grLent + 0.3 * (grRev - grNet)), 0.04, 1.0);   // sillons trop fins : rugosité
+      #elif defined(GR_RAIE)
+        roughnessFactor = clamp(roughnessFactor + grainK * grainA.y * (grLent + 0.5 * (1.0 - grNet)), 0.04, 1.0);   // couches trop fines : rugosité
       #else
         roughnessFactor = clamp(roughnessFactor + grainK * grainA.y * (grLent + grNet * (grN(grP / 1.3) - 0.5)), 0.04, 1.0);
       #endif`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       #ifdef GR_TOUR
         float grF = fract(grU / grainA.w) * 2.0 - 1.0, grRelief = grainK * grainA.z * grNet * grF * grF;          // sillon parabolique du bec
+      #elif defined(GR_RAIE)
+        float grF = abs(fract(grU) * 2.0 - 1.0), grRelief = grainK * grainA.z * grNet * (1.0 - pow(grF, grainE.y));   // dos rond du fil, ou tôle plate à joint fin
       #else
         float grRelief = grainK * grainA.z * grNet * grN(grP / grainA.w);
       #endif
@@ -522,8 +551,10 @@ function glbLire(bin, nom, base) {
   });
   // état de surface (ORG_GRAIN) : seulement les matières des organes que ne partage aucun autre modèle du fichier
   const parNoeud = k => new Set(Object.values(noeuds[k] || {}).flatMap(L => L.map(e => e.m))), organes = new Set(), autres = new Set();
-  Object.keys(noeuds).forEach(k => parNoeud(k).forEach(m => (ORG_NOEUDS.has(orgFam(k)) ? organes : autres).add(m)));
-  organes.forEach(m => { const t = ORG_GRAIN[m.name.replace(/\|carter$/, '')]; if (t && !autres.has(m) && !m.userData.grain) { grainer(m, t); grainer(GLB.dim.get(m), t); } });
+  const sansTour = new Set();
+  Object.keys(noeuds).forEach(k => parNoeud(k).forEach(m => { (ORG_NOEUDS.has(orgFam(k)) ? organes : autres).add(m); if (ORG_SANS_TOUR.has(orgFam(k))) sansTour.add(m); }));
+  organes.forEach(m => { const t = ORG_GRAIN[m.name.replace(/\|carter$/, '')]; if (autres.has(m)) return; if (!m.userData.fini) { m.userData.fini = true; orgFinish(m); orgFinish(GLB.dim.get(m)); }
+    if (t && !m.userData.grain && !((GRAIN[t].tour || GRAIN[t].raie === 'r') && sansTour.has(m))) { grainer(m, t); grainer(GLB.dim.get(m), t); } });
 }
 // Une pièce d'un modèle (géométries et matériaux partagés) ; le fantôme (kit non « vivant ») prend le matériau du fantôme
 function glbPiece(K, M, mod, nom, parent) {

@@ -257,7 +257,7 @@ def extraits(fiche, boite=None, racine=None, glb_atelier=None, sortie_rel='glb/i
         L += [f'- `{m}` : {t}' for m, t in es['avec']]
         if es['sans']:
             L += [f'- **sans finition** : ' + ', '.join(f'`{m}`' for m in es['sans']) + ' : rendues lisses. Normal pour une matière '
-                  'souple ou peinte (caoutchouc, courroie, graisse, anodisé noir) ; pour un métal usiné, ajouter la matière à ORG_GRAIN '
+                  'sans grain propre (graisse, verre, ressort) ; pour un métal usiné, ajouter la matière à ORG_GRAIN '
                   '(tourne, rectifie, fonte, brut…) après avoir vérifié qu’aucun autre modèle du fichier ne la partage.']
         if es['inconnues']:
             L += ['- finitions d’ORG_GRAIN absentes de GRAIN : ' + ', '.join(es['inconnues'])]

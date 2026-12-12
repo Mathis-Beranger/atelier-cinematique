@@ -107,6 +107,7 @@
   "servo60f": {
    "fichier": "servomoteur_fanuc_b05is_frein_entier.glb",
    "famille": "servo",
+   "rayon_aretes": 0.6,
    "fiche": "outils/modeles/specs/servomoteur_fanuc_b05is_frein.json",
    "mobiles": {
     "tourne": [
@@ -491,6 +492,7 @@
   "servo60": {
    "fichier": "servomoteur_fanuc_b04is_entier.glb",
    "famille": "servo",
+   "rayon_aretes": 0.6,
    "fiche": "outils/modeles/specs/servomoteur_fanuc_b04is.json",
    "mobiles": {
     "tourne": [
@@ -809,6 +811,7 @@
   "servo40": {
    "fichier": "servomoteur_fanuc_b02is_entier.glb",
    "famille": "servo",
+   "rayon_aretes": 0.6,
    "fiche": "outils/modeles/specs/servomoteur_fanuc_b02is.json",
    "mobiles": {
     "tourne": [
@@ -1137,6 +1140,7 @@
   "servo40f": {
    "fichier": "servomoteur_fanuc_b03is_frein_entier.glb",
    "famille": "servo",
+   "rayon_aretes": 0.6,
    "fiche": "outils/modeles/specs/servomoteur_fanuc_b03is_frein.json",
    "mobiles": {
     "tourne": [
@@ -3701,6 +3705,7 @@
   "bloc_abb": {
    "fichier": "bloc_moteur_reducteur_abb_irb360_axes13_entier.glb",
    "famille": "bloc",
+   "rayon_aretes": 0.6,
    "fiche": "outils/modeles/specs/bloc_moteur_reducteur_abb_irb360_axes13.json",
    "mobiles": {},
    "carters": [
@@ -4036,6 +4041,7 @@
   "servo60f4": {
    "fichier": "servomoteur_fanuc_b04is_frein_entier.glb",
    "famille": "servo",
+   "rayon_aretes": 0.6,
    "fiche": "outils/modeles/specs/servomoteur_fanuc_b04is_frein.json",
    "mobiles": {
     "tourne": [

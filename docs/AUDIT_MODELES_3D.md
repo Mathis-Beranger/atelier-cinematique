@@ -468,7 +468,7 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 
 | Fichier | Mo | Tri. | Som. | Nœuds | Mat. | Normales | UV | Textures | Métal / rugosité | Dimensions (m) | Tri./m² | Vives % | Non liss. % | Licence |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `atelier_modeles.glb` | 22.88 | 728 k | 594 k | 35 | 91 | toutes | toutes | N84 O84 ≤2048 | 0-1 / 0.05-0.92 +vernis | repères locaux | 195 k | 8.8 | 7.4 | Apache-2.0 (LR Mate) + CC0-1.0 (SR-3iA) + organes du projet : voir CREDITS.md |
+| `atelier_modeles.glb` | 23.37 | 728 k | 594 k | 35 | 91 | toutes | toutes | N84 O84 ≤2048 | 0-1 / 0.05-0.92 +vernis | repères locaux | 195 k | 8.8 | 7.4 | Apache-2.0 (LR Mate) + CC0-1.0 (SR-3iA) + organes du projet : voir CREDITS.md |
 
 Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 

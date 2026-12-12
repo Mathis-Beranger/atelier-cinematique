@@ -19,6 +19,8 @@ Sans argument de fiche (--js) : réécrit seulement src/app/09_organes.js depuis
 --finesse-site 1 : le site prend aussi la finesse 1 (petit organe, que la finesse 2 alourdirait sans rien montrer de plus) ; le registre le
 garde (« finesse_site »: 1) et la copie de la finesse 2 est retirée de la chaîne (glb/interieurs/proceduraux_site/, glb_realiste/…).
 « atlas_site »: <px> (posé à la main dans le registre, gardé) : plafond de l'atlas cuit du site (cuisson.py) pour un petit organe.
+« rayon_aretes »: <mm> (posé à la main dans le registre, gardé) : rayon des arêtes arrondies cuites (cuisson.py) d'un organe à carter
+moulé et peint, à la place de celui de la famille (0,3 mm, arêtes usinées).
 Les champs posés à la main dans le registre (js : appui, roll, L, eu, note ; retires_plus : pièces laissées à l'inspecteur) sont gardés d'une
 intégration à l'autre.
 
@@ -183,7 +185,7 @@ def entree(fiche, cle, famille, niveau, glb, ancien):
          'niveau': niveau}
     if I.get('absentes'):
         e['absentes'] = list(I['absentes'])
-    for a in ('qualites', 'repli', 'finesse_site', 'atlas_site'):         # site seul, finesse et atlas du site : gardés d'une intégration à l'autre
+    for a in ('qualites', 'repli', 'finesse_site', 'atlas_site', 'rayon_aretes'):         # site seul, finesse et atlas du site : gardés d'une intégration à l'autre
         if a in ancien:
             e[a] = ancien[a]
     if ancien.get('retires_plus'):                                        # posé à la main : pièces que l'atelier laisse à l'inspecteur
