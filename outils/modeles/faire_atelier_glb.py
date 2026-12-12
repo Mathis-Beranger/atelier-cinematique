@@ -1153,16 +1153,16 @@ def embase_lrmate(g):
 #   - couvercle_j3 : le dôme arrière avec ses quatre lamages, en coque ; il part dans la direction de la normale du plan, après ses quatre vis ;
 #   - seg3         : le joint torique du couvercle, déduit (φ 2,4 comme celui du capot de l'axe 1 du SR-3iA, au milieu de la paroi, dans le plan de joint).
 # Ouvertures : là où une pièce traverse la paroi, et seulement là (règle de l'étape 7). Chacune est l'enveloppe convexe de la pièce prise à mi-épaisseur de la paroi, plus 1,5 mm de jeu
-# (déduit) : le faisceau (gaine, câbles, tuyaux de `faisceau6R`) entre par le flanc +y et sort par la face avant ; la courroie de l'axe 3 (poulies de 9,55 de rayon, courroie
+# (déduit) : le faisceau (gaine, câbles, tuyaux de `faisceau6R`) entre par le flanc +y, sur l'axe 3 (passe-câble, rond de rayon LR_PASSE_CABLE plus le jeu, coaxial au trou
+# de la joue +y du bras 1 : il ne se décale pas quand le carter tourne), et sort par la face avant ; la courroie de l'axe 3 (poulies de 9,55 de rayon, courroie
 # de 9 mm de large dans le plan y = −53,5, `courroieJ3`) traverse le fond. Les organes (réducteurs CSF-14 et CSF-11, moteur de l'axe 4) sont entièrement dans le carter : aucune
 # ouverture pour eux.
 LR_J3_PLOTS = 46.319                                 # d = −n·p des quatre plots, n = (−cos 10°, 0, sin 10°) : MESURÉ
 LR_J3_COUPE = 41.67                                  # plan de joint : 4,65 sous les plots, à plus de 30 µm de tout sommet des deux peaux (une CAO en a partout)
 LR_J3_ANGLE = 10.0
 LR_J3_JEU = 1.5                                      # jeu autour de la pièce qui traverse la paroi (déduit)
-# Enveloppes convexes (simplifiées à 0,4) de la coupe du faisceau (gaine, câbles, tuyaux d'air de `faisceau6R`, posture zéro) par le plan médian de chaque paroi : mesurées sur
-# les maillages du tracé. Flanc +y (y = 65,4), points (z, x) : le faisceau y passe en biais, d'où une fente ; face avant (x = 86,9), points (y, z).
-LR_J3_PASSAGE_Y = [(-33.7, -18.7), (-38.6, -17.0), (-36.6, -12.3), (-29.4, -7.5), (-16.3, -2.9), (-0.3, 0.8), (0.7, 0.5), (0.5, -0.7), (-10.4, -9.4), (-25.3, -16.6)]
+# Face avant : enveloppe convexe (simplifiée à 0,4) de la coupe du faisceau (gaine, câbles, tuyaux d'air de `faisceau6R`, posture zéro) par le plan médian de la paroi
+# (x = 86,9), points (y, z), mesurée sur les maillages du tracé. Flanc +y : le passe-câble de l'axe 3 (LR_PASSE_CABLE, défini avec la tourelle).
 LR_J3_PASSAGE_AV = [(0.0, -10.7), (-5.0, -9.4), (-9.0, -5.9), (-10.6, -1.3), (-10.4, 2.8), (-9.0, 5.9), (-7.2, 7.9), (1.5, 14.8), (6.8, 14.9), (11.4, 9.4), (10.4, -2.8), (9.0, -5.9),
                    (7.2, -7.9), (4.3, -9.6)]
 LR_J3_AV_X = 86.9                                    # plan médian de la paroi avant
@@ -1199,7 +1199,7 @@ def carter_j3_lrmate(g):
     ci-dessus. On coupe le volume plein au plan de joint (repère tourné de 10° autour de y : le plan devient x' = −d), on ferme chaque moitié par un plat, puis on creuse
     chacune (coque, fond = le plat) : le chant de la paroi reste dans le plan de joint et rejoint exactement les deux peaux. Rend un résumé."""
     import trimesh
-    from shapely.geometry import LineString, Polygon, box
+    from shapely.geometry import LineString, Point, Polygon, box
     from shapely.ops import polygonize, unary_union
     jaune = [p for p in g['seg3'] if p[3].get('name') == 'jaune_fanuc'][0]
     nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
@@ -1209,7 +1209,7 @@ def carter_j3_lrmate(g):
     F = np.asarray(jaune[2], np.int64).reshape(-1, 3)
     # ----- ouvertures, dans le repère tourné (x' = c x − s z, z' = s x + c z) : le trou garde l'axe du repère tourné, à 10° près de celui de la paroi (écart de 0,6 mm sur 3,2)
     x0, y0, x1, y1 = LR_J3_COURROIE
-    f_y = Polygon([(s10 * x + c10 * z, c10 * x - s10 * z) for z, x in LR_J3_PASSAGE_Y]).buffer(LR_J3_JEU, quad_segs=8)           # flanc +y, forme en (z', x')
+    f_y = Point(0.0, 0.0).buffer(LR_PASSE_CABLE + LR_J3_JEU, quad_segs=16)                                                      # flanc +y : rond sur l'axe 3, le même en (z', x')
     f_av = Polygon([(y, s10 * LR_J3_AV_X + c10 * z) for y, z in LR_J3_PASSAGE_AV]).buffer(LR_J3_JEU, quad_segs=8)                # face avant, forme en (y, z')
     xs = -s10 * (-50.0)                                                                              # le fond est à z = −50 : x' de son point x = 0
     f_c = box(xs + c10 * x0 + 4.0, y0 + 4.0, xs + c10 * x1 - 4.0, y1 - 4.0).buffer(4.0, quad_segs=8)       # fond, forme en (x', y)
@@ -1393,7 +1393,9 @@ def poignet_lrmate(g):
 # la coque. Elle n'a pas de fond : le dessous (plan de joint avec l'embase, z = 170, face plane de 22 610 mm²) reste ouvert et laisse voir le moyeu du réducteur de l'axe 1 et la
 # plaque de l'embase, comme la coque de l'embase est ouverte dessus. Ouverture : là où une pièce traverse la paroi, et seulement là (règle de l'étape 7) ; enveloppe convexe de la
 # pièce à mi-épaisseur de la paroi, plus 1,5 mm de jeu (déduit), mesurée sur les maillages du modèle en posture zéro :
-#   - dessus (z = 246,4) : le faisceau et le tuyau d'air, qui montent de la tourelle vers le bras 1 par une fente de 175 mm² près de la face arrière ;
+#   - paroi intérieure de l'oreille +y (face plane y = 78 ; plan y = 79,6) : le passe-câble du faisceau, sur l'axe 2 (rayon 11,5 plus le jeu). Le faisceau monte du socle
+#     dans l'oreille creuse +y et passe dans le bras 1 sur l'axe de l'articulation : le trou est coaxial à l'axe 2, il ne se décale pas quand le bras tourne (un passage par le
+#     toit de la tourelle, comme avant le 2026-12-12, arrivait dans le fond du bras 1, qui tourne). Seules les faces de y > 0 sont percées ;
 #   - paroi intérieure de l'oreille −y (face plane y = −78 ; plan y = −79,6) : le moyeu du bras 1 (rayon 55 autour de l'axe 2, il entre de 9 mm dans l'oreille), le moteur de
 #     l'axe 2 et sa fiche de puissance (jusqu'à 55,9 de l'axe). Un seul rond, de rayon 55 plus le jeu. Seules les faces de y < 0 sont percées : la face extérieure de l'oreille
 #     +y regarde aussi vers +y.
@@ -1401,28 +1403,30 @@ def poignet_lrmate(g):
 # l'axe 2 est à 3,8 mm de la peau extérieure de l'oreille −y (jeu de 0,6 mm sur la peau intérieure, mesuré).
 LR_TOUR_FOND = 170.0
 LR_TOUR_OREILLE = ((330.0, 0.0), 55.0)                                                           # ((z, x), rayon), plan y = −79,6
-LR_TOUR_TOIT = [(-57.7, -25.8), (-61.4, -23.9), (-63.0, -19.4), (-61.1, -4.9), (-60.8, -4.0), (-58.1, -2.6), (-55.4, -4.2), (-54.2, -7.8), (-53.0, -19.9), (-54.3, -24.2)]     # (x, y)
+LR_PASSE_CABLE = 11.5                                                                            # rayon du serre-câble à rotule du faisceau sur l'axe 2 (faisceau6R, 09_scene.js)
+LR_TOUR_PASSAGE = ((330.0, 0.0), LR_PASSE_CABLE)                                                 # ((z, x), rayon), plan y = +79,6
 
 
 def tourelle_lrmate(g):
     """Remplace la tourelle pleine du LR Mate (segment 1 des groupes g, modifiés en place) par une coque de 3,2 mm, ouverte sous le plan de joint z = 170 et percée
-    des passages LR_TOUR_TOIT et LR_TOUR_OREILLE. La CAO est réparée d'abord (orienter, reparer_trous). Groupe `tourelle`. Rend un résumé."""
-    from shapely.geometry import Point, Polygon
+    des passages LR_TOUR_OREILLE et LR_TOUR_PASSAGE. La CAO est réparée d'abord (orienter, reparer_trous). Groupe `tourelle`. Rend un résumé."""
+    from shapely.geometry import Point
     jaune = [p for p in g['seg1'] if p[3].get('name') == 'jaune_fanuc'][0]
     nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
     P, N, F = jaune[0], jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
     F = orienter(P, F)[0]
     P, N, F = reparer_trous(P, N, F)
     F = orienter(P, F)[0]
-    f_to = Polygon(LR_TOUR_TOIT).buffer(LR_J3_JEU, quad_segs=8)
-    Pb, Nb, Fb = percer_forme(P, N, F, f_to, axe=2, sens=+1)
-    (zc, xc), ro = LR_TOUR_OREILLE
-    f_or = Point(zc, xc).buffer(ro + LR_J3_JEU, quad_segs=16)
-    Fb = np.asarray(Fb, np.int64).reshape(-1, 3)
-    cote = Pb[Fb].mean(1)[:, 1] < 0                                 # l'oreille −y seule
-    Pb, Nb, Fo = percer_forme(Pb, Nb, Fb[cote], f_or, axe=1, sens=+1)
-    Fb = np.concatenate([np.asarray(Fo, np.int64).reshape(-1, 3), Fb[~cote]])
-    ext, inte = coque(Pb, Nb, Fb, LR_EP, fond=(2, -1, LR_TOUR_FOND), trous=[(2, f_to), (1, f_or)], cone=0.4, dedans=(P, F))
+    Pb, Nb, Fb = P, N, F
+    trous = []
+    for ((zc, xc), ro), signe in ((LR_TOUR_OREILLE, -1), (LR_TOUR_PASSAGE, +1)):
+        f = Point(zc, xc).buffer(ro + LR_J3_JEU, quad_segs=16)
+        Fb = np.asarray(Fb, np.int64).reshape(-1, 3)
+        cote = signe * Pb[Fb].mean(1)[:, 1] > 0                     # une oreille à la fois : sa paroi intérieure regarde vers l'autre (sens −signe)
+        Pb, Nb, Fo = percer_forme(Pb, Nb, Fb[cote], f, axe=1, sens=-signe)
+        Fb = np.concatenate([np.asarray(Fo, np.int64).reshape(-1, 3), Fb[~cote]])
+        trous.append((1, f))
+    ext, inte = coque(Pb, Nb, Fb, LR_EP, fond=(2, -1, LR_TOUR_FOND), trous=trous, cone=0.4, dedans=(P, F))
     e = _sous_maillage(ext[0], ext[1], np.asarray(ext[2], np.int64).reshape(-1, 3), np.ones(len(ext[2]), bool))
     g['tourelle'] = [(e[0], e[1], e[2].ravel(), jaune[3]), (inte[0], inte[1], np.asarray(inte[2], np.int64).ravel(), FONTE)]
     g['seg1'] = [p for p in g['seg1'] if p[3].get('name') != 'jaune_fanuc']
@@ -1434,28 +1438,35 @@ def tourelle_lrmate(g):
 # ±113,5) qui montent à z 351 de part et d'autre du carter J3. Le moteur de l'axe 3 (servo40f) et ses câbles sont entièrement dedans, à plus de 4,2 mm de la peau : pas d'ouverture pour eux.
 # Ouvertures : là où une pièce traverse la paroi, et seulement là ; enveloppe convexe de la pièce à mi-épaisseur de la paroi, plus 1,5 mm de jeu (déduit), mesurée sur les maillages du modèle en posture zéro :
 #   - dessus du corps bas (plan z = 186,4 ; le dessus est courbe, z de 177 à 191,5) : la courroie de l'axe 3 ;
-#   - flanc +y du moyeu (face plane y = 77 ; plan y = 75,4) : le faisceau qui vient de la tourelle ;
-#   - face intérieure de la joue +y (face plane y = 68 ; plan y = 69,6) : le faisceau et le tuyau d'air qui montent vers le carter J3 ;
+#   - flanc +y du moyeu (face plane y = 77 ; plan y = 75,4) : le passe-câble du faisceau qui vient de la tourelle, sur l'axe 2 (rond de rayon LR_PASSE_CABLE plus le jeu,
+#     coaxial au trou de la paroi de l'oreille +y de la tourelle) ;
+#   - face intérieure de la joue +y (face plane y = 68 ; plan y = 69,6) : le passe-câble du faisceau sur l'axe 3 (rond de rayon LR_PASSE_CABLE plus le jeu, coaxial au trou
+#     du flanc +y du carter J3) ; le faisceau descend dans la joue creuse jusqu'à l'axe. Seules les faces de y > 0 sont percées (la face extérieure de la joue −y regarde aussi
+#     vers −y) ;
 #   - face −y du moyeu (face plane y = −87 ; plan y = −85,4) : la bride du moteur de l'axe 2 (servo40f / servo60f, 60 × 60 à pans coupés), qui est dans l'oreille −y de la tourelle.
 LR_B1_COURROIE = [(-11.2, -58.0), (-11.2, -49.0), (11.2, -49.0), (11.2, -58.0)]                          # (x, y), plan z = 186,4 ; courroie dans le plan y = −53,5
-LR_B1_FLANC = [(95.1, -32.6), (86.3, -31.7), (74.3, -28.4), (95.5, -26.7)]                                # (z, x), plan y = 75,4
-LR_B1_JOUE = [(256.7, -22.6), (251.3, -20.8), (253.8, -16.1), (262.0, -11.2), (282.6, -4.5), (285.9, -5.9), (286.8, -7.8), (286.4, -10.1), (283.6, -12.3), (266.1, -20.4)]     # (z, x), plan y = 69,6
+LR_B1_PASSAGE = ((0.0, 0.0), LR_PASSE_CABLE)                                                              # ((z, x), rayon), plan y = 75,4
+LR_B1_JOUE = ((300.0, 0.0), LR_PASSE_CABLE)                                                                # ((z, x), rayon), plan y = 69,6 : axe 3 (a2 = 300)
 LR_B1_MOTEUR = [(-22.8, -30.0), (-30.0, -22.8), (-30.0, 22.8), (-22.8, 30.0), (22.8, 30.0), (30.0, 22.8), (30.0, -22.8), (22.8, -30.0)]          # (z, x), plan y = −85,4
 
 
 def bras1_lrmate(g):
     """Remplace le bras 1 plein du LR Mate (segment 2 des groupes g, modifiés en place) par une coque de 3,2 mm percée des quatre passages ci-dessus. Groupe `bras1`. Rend un résumé."""
-    from shapely.geometry import Polygon
+    from shapely.geometry import Point, Polygon
     jaune = [p for p in g['seg2'] if p[3].get('name') == 'jaune_fanuc'][0]
     nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
     P, N, F = jaune[0], jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
-    # (forme, axe, sens, nz_min) : le dessus du corps bas est courbe, donc nz_min bas pour percer aussi ses flancs raides
-    formes = [(Polygon(LR_B1_COURROIE), 2, +1, 0.02), (Polygon(LR_B1_FLANC), 1, +1, 0.3), (Polygon(LR_B1_JOUE), 1, -1, 0.3), (Polygon(LR_B1_MOTEUR), 1, -1, 0.3)]
+    # (forme, axe, sens, nz_min, côté) : le dessus du corps bas est courbe, donc nz_min bas pour percer aussi ses flancs raides ; côté +1 : seules les faces de y > 0
+    rond = lambda c: Point(*c[0]).buffer(c[1], quad_segs=16)
+    formes = [(Polygon(LR_B1_COURROIE), 2, +1, 0.02, 0), (rond(LR_B1_PASSAGE), 1, +1, 0.3, 0), (rond(LR_B1_JOUE), 1, -1, 0.3, +1), (Polygon(LR_B1_MOTEUR), 1, -1, 0.3, 0)]
     Pb, Nb, Fb = P, N, F
     trous = []
-    for f, axe, sens, nz in formes:
+    for f, axe, sens, nz, cote in formes:
         f = f.buffer(LR_J3_JEU, quad_segs=8)
-        Pb, Nb, Fb = percer_forme(Pb, Nb, Fb, f, axe=axe, sens=sens, nz_min=nz)
+        Fb = np.asarray(Fb, np.int64).reshape(-1, 3)
+        k = Pb[Fb].mean(1)[:, 1] * cote >= 0
+        Pb, Nb, Fk = percer_forme(Pb, Nb, Fb[k], f, axe=axe, sens=sens, nz_min=nz)
+        Fb = np.concatenate([np.asarray(Fk, np.int64).reshape(-1, 3), Fb[~k]])
         trous.append((axe, f))
     # les parois raides du dessus qu'aucune face tournée vers +z ne recouvre : leurs faces dont le centre est dans le passage de la courroie (la CAO a une seule peau au dessus de z 150)
     f_co = trous[0][1]

@@ -386,8 +386,9 @@ class SiteGlb(unittest.TestCase):
         ext = np.concatenate([P for m, P in g['carter_j3'] if m == 'jaune_fanuc'])
         av = ext[(ext[:, 0] > 85.0) & (np.abs(ext[:, 1] - 0.4) < 3.0) & (np.abs(ext[:, 2] - 2.1) < 3.0)]
         self.assertEqual(len(av), 0)                                              # face avant : passage du faisceau
-        lat = ext[(ext[:, 1] > 64.0) & (np.abs(ext[:, 0] + 8.0) < 2.0) & (np.abs(ext[:, 2] + 19.0) < 2.0)]
-        self.assertEqual(len(lat), 0)                                             # flanc +y : passage du faisceau (fente en biais)
+        r3, flanc = np.hypot(ext[:, 0], ext[:, 2]), ext[:, 1] > 64.0
+        self.assertEqual(int((flanc & (r3 < 12.9)).sum()), 0)                     # flanc +y : passe-câble du faisceau, sur l'axe 3
+        self.assertGreater(int((flanc & (r3 > 14.0) & (r3 < 30.0)).sum()), 0)     # …dans un flanc qui reste (plus de fente en biais)
 
 
     def test_avant_bras_en_coque_du_lrmate(self):
@@ -439,7 +440,8 @@ class SiteGlb(unittest.TestCase):
             self.assertTrue(any(abs(v - q) < 0.05 for v in fonte), (q, fonte))
 
     def test_tourelle_en_coque_du_lrmate(self):
-        # Tourelle (tourelle_lrmate) : CAO réparée (orienter, reparer_trous), coque de 3,2 mm ouverte sous le plan de joint z = 170, percée de la fente du faisceau au toit.
+        # Tourelle (tourelle_lrmate) : CAO réparée (orienter, reparer_trous), coque de 3,2 mm ouverte sous le plan de joint z = 170, percée du
+        # passe-câble du faisceau sur l'axe 2 (paroi intérieure de l'oreille +y) ; le toit reste fermé.
         js, b = self.glb['robots/r6.glb']
         g = modele(js, b, 'r6')
         self.assertIn('tourelle', g)
@@ -451,10 +453,15 @@ class SiteGlb(unittest.TestCase):
         self.assertAlmostEqual(dedans[:, 2].min(), 170.0, delta=0.3)              # la peau intérieure s'arrête sur lui
         dans = lambda m: len(ext[m])
         self.assertEqual(dans((ext[:, 2] < 175.0) & (np.abs(ext[:, 0]) < 40.0) & (np.abs(ext[:, 1]) < 40.0)), 0)                    # dessous ouvert : le moyeu du réducteur de l'axe 1 se voit
-        self.assertEqual(dans((ext[:, 2] > 240.0) & (ext[:, 0] > -62.0) & (ext[:, 0] < -54.0) & (ext[:, 1] > -24.0) & (ext[:, 1] < -6.0)), 0)   # toit : fente du faisceau
+        r2 = np.hypot(ext[:, 0], ext[:, 2] - 330.0)
+        self.assertEqual(dans((ext[:, 1] > 77.5) & (ext[:, 1] < 81.5) & (r2 < 12.9)), 0)                                               # passe-câble (rayon 13) sur l'axe 2…
+        ray = lambda axe, u, v: traversee(js, b, 'r6', 'tourelle', 'jaune_fanuc', axe, u, v)
+        self.assertFalse(any(abs(v - 78.0) < 0.05 for v in ray(1, 330.0, 0.0)))
+        self.assertTrue(any(abs(v - 78.0) < 0.05 for v in ray(1, 330.0, 20.0)))                                                       # …dans une paroi qui reste
+        self.assertTrue(any(240.0 < v < 250.0 for v in ray(2, -58.0, -14.0)))                                                         # toit fermé (l'ancienne fente)
 
     def test_bras1_en_coque_du_lrmate(self):
-        # Bras 1 (bras1_lrmate) : coque fermée de 3,2 mm, percée de quatre passages (courroie de l'axe 3 au dessus du corps bas, faisceau au flanc +y du moyeu et à la face
+        # Bras 1 (bras1_lrmate) : coque fermée de 3,2 mm, percée de quatre passages (courroie de l'axe 3 au dessus du corps bas, passe-câble du faisceau sur l'axe 2 au flanc +y du moyeu, passe-câble sur l'axe 3 à la face
         # intérieure de la joue +y, bride du moteur de l'axe 2 sur la face −y du moyeu) ; le segment 2 n'a plus de peau jaune.
         js, b = self.glb['robots/r6.glb']
         g = modele(js, b, 'r6')
@@ -465,8 +472,16 @@ class SiteGlb(unittest.TestCase):
         self.assertTrue((dedans.min(0) >= ext.min(0) - 0.5).all() and (dedans.max(0) <= ext.max(0) + 0.5).all())
         dans = lambda m: len(ext[m])
         self.assertEqual(dans((np.abs(ext[:, 0]) < 12.2) & (ext[:, 1] > -59.0) & (ext[:, 1] < -48.0) & (ext[:, 2] > 180.0) & (ext[:, 2] < 195.0)), 0)               # courroie
-        self.assertEqual(dans((ext[:, 1] > 76.0) & (ext[:, 1] < 77.5) & (ext[:, 2] > 76.0) & (ext[:, 2] < 93.0) & (ext[:, 0] > -31.0) & (ext[:, 0] < -28.0)), 0)     # flanc +y du moyeu
-        self.assertEqual(dans((ext[:, 1] > 67.5) & (ext[:, 1] < 69.0) & (ext[:, 2] > 268.0) & (ext[:, 2] < 276.0) & (ext[:, 0] > -17.0) & (ext[:, 0] < -10.0)), 0)     # joue +y
+        r2 = np.hypot(ext[:, 0], ext[:, 2])
+        self.assertEqual(dans((ext[:, 1] > 76.0) & (ext[:, 1] < 77.5) & (r2 < 12.9)), 0)                                               # flanc +y du moyeu : passe-câble
+        r3 = np.hypot(ext[:, 0], ext[:, 2] - 300.0)
+        self.assertEqual(dans((ext[:, 1] > 67.5) & (ext[:, 1] < 69.0) & (r3 < 12.9)), 0)                                               # joue +y : passe-câble de l'axe 3
+        ray = lambda axe, u, v: traversee(js, b, 'r6', 'bras1', 'jaune_fanuc', axe, u, v)
+        y = ray(1, 300.0, 0.0)
+        self.assertFalse(any(abs(v - 68.0) < 0.05 for v in y))
+        self.assertTrue(any(abs(v + 64.0) < 0.05 for v in y) and any(abs(v + 113.5) < 0.05 for v in y))                                # la joue −y reste pleine
+        self.assertTrue(any(abs(v - 68.0) < 0.05 for v in ray(1, 300.0, 20.0)))
+        self.assertTrue(any(abs(v - 76.9) < 0.1 for v in ray(1, 85.0, -30.0)))                                                       # l'ancienne lumière du flanc +y est refermée
         self.assertEqual(dans((ext[:, 1] < -84.0) & (ext[:, 1] > -87.5) & (np.abs(ext[:, 2]) < 25.0) & (np.abs(ext[:, 0]) < 25.0)), 0)                             # bride du moteur de l'axe 2
         self.assertGreater(dans((ext[:, 1] < -86.0) & (np.abs(ext[:, 2]) > 40.0)), 0)                                                                              # …mais la face −y du moyeu reste là
 

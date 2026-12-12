@@ -1308,7 +1308,10 @@ function buildScara(M, K) {
 // conique jusqu'à la bride (schéma type : FANUC ne publie pas le plan du poignet). L'atelier (ecorche6R) et l'inspecteur (inspExtras6R) partagent ces
 // tracés ; ils ne diffèrent que par les matières m et le groupe d'accueil G(axe, segment).
 // Le faisceau change de segment SUR l'axe de l'articulation (axes 2, 3 et 4), dans un serre-câble à rotule : les deux tronçons y restent bout à bout quel que
-// soit l'angle. L'axe 1 est occupé par son actionneur : une gaine souple monte en hélice autour de lui, du socle à l'épaule, et s'enroule quand l'axe tourne.
+// soit l'angle. Axe 2 : le faisceau monte dans l'oreille creuse +y de la tourelle et passe dans le bras 1 par un passe-câble sur l'axe (y = 79,5), au travers de la
+// paroi de l'oreille (y 78 à 81) et du flanc du bras (y 74 à 77), percées d'un rond coaxial (faire_atelier_glb.py, LR_PASSE_CABLE ; DÉDUIT : le manuel ne montre pas
+// le passage). Axe 3 de même : le faisceau descend dans la joue creuse +y du bras 1 et entre dans le carter J3 par un passe-câble sur l'axe (y = 67,5), au travers de la
+// face intérieure de la joue (y 68 à 71) et du flanc du carter (y 64 à 67). L'axe 1 est occupé par son actionneur : une gaine souple monte en hélice autour de lui, du socle à l'épaule, et s'enroule quand l'axe tourne.
 // Rend helice(q1, levee) (levee : hauteur dont la tourelle est soulevée, vue éclatée) et les trois liens [accueil, segment suivant, point côté accueil, point
 // côté suivant], confondus robot assemblé.
 function faisceau6R(M, P, m, G, ouvert) {
@@ -1354,11 +1357,16 @@ function faisceau6R(M, P, m, G, ouvert) {
   const H = { rho: 56, f0: 229 * DEG, z0: 150, z1: 198, r: 8.5, n: 28, m: 10 }, hA = [H.rho * Math.cos(H.f0), H.rho * Math.sin(H.f0)], S1 = G(0, P.j1), S2 = G(1, P.j2), S3 = G(2, P.j3), J4 = G(4, P.j4);
   run(R0, [[-74, -27, 84], [-60, -42, 96], [-50, -60, 108], [hA[0], hA[1], H.z0, 0.4]], [[-86, -33, 80], [-86, -21, 80], [-90, 26.6, 56], [-90, 26.6, 86]]);      // du dos du connecteur (câbles) et des raccords (tuyaux)
   S1.add(fi(box(16, 12, 12, M.metal, 0, 72, 164), 'lr_ergot_j1'));
-  run(S1, [[hA[0], hA[1], H.z1, 0.4], [-58, -14, 246], [-46, 34, 292], [-22, 56, 318], [0, 56, P.D1, 0.4]]);
-  run(S2, [[0, 56, 0, 0.4], [-22, 62, 26], [-30, 68, 100], [-32, 84, 170], [-24, 84, 240], [0, 54, P.A2, 0.4]]);      // en haut, dans le flasque +y du bras
-  run(S3, [[0, 54, 0, 0.4], [12, 42, 30], [50, 28, 40], [76, 10, 18], [91, 0, 0, 0.4]]);
-  run(J4, [[91 - P.a, 0, 0, 0.4], [-24, 10, 24], [0, 18, 34], [24, 16, 37], [44, 10, 36]]);      // sous la tôle de l'avant-bras (z = 50)
-  serre(R0, [hA[0], hA[1], H.z0]); serre(S1, [hA[0], hA[1], H.z1]); serre(S1, [0, 56, P.D1]); serre(S2, [0, 54, P.A2]); serre(S3, [91, 0, 0]);
+  // tourelle : de la gaine de l'axe 1 à l'oreille creuse +y (y 81 à 114), sous le toit (z ≥ 238 pour |y| < 82), puis sur l'axe 2 jusqu'au passe-câble
+  run(S1, [[hA[0], hA[1], H.z1, 0.4], [-46, 8, 212], [-40, 62, 222], [-34, 97, 240], [-20, 98, 285], [0, 97, P.D1 - 6, 0.7], [0, 90, P.D1, 0.5], [0, 79.5, P.D1, 0.4]]);
+  // bras J2 : le long du moteur de l'axe 3 (□40, z 90 à 130, de y −40 à 69), contre sa face −x, entre ses deux connecteurs (y ≤ 13,6 et ≥ 51,8) ; puis dans la joue creuse +y
+  // (y 76 à 110, ouverte vers le corps sous z 190) jusqu'à l'axe 3
+  run(S2, [[0, 79.5, 0, 0.4], [-12, 64, 12, 0.6], [-24, 58, 34], [-32, 32, 82, 0.6], [-32, 32, 136, 0.6], [-30, 88, 170], [-22, 90, 235], [-10, 90, 280], [0, 88, P.A2 - 6, 0.7], [0, 80, P.A2, 0.5], [0, 67.5, P.A2, 0.4]]);
+  // carter J3 : sous le moteur et le CSF-11 de l'axe 4 (z ≥ 15, axe 4 de la CAO), du côté +y (le CSF-14 de l'axe 3 est du côté −y)
+  run(S3, [[0, 67.5, 0, 0.4], [3, 59, -4, 0.55], [18, 46, -15], [48, 34, -20], [70, 12, -10], [83, 0, 0, 0.5], [91, 0, 0, 0.4]]);
+  // avant-bras : monte derrière les moteurs J5 et J6, puis file resserré dans le creux entre leurs connecteurs (|y| ≥ 11,4, z 20 à 31), au-dessus des carters (z ≤ 20)
+  run(J4, [[91 - P.a, 0, 0, 0.4], [-36, 0, 8, 0.45], [-28, 0, 25, 0.6], [-10, 0, 26, 0.6], [12, 0, 26, 0.6], [44, 4, 34, 0.6]]);
+  serre(R0, [hA[0], hA[1], H.z0]); serre(S1, [hA[0], hA[1], H.z1]); serre(S1, [0, 79.5, P.D1]); serre(S2, [0, 67.5, P.A2]); serre(S3, [91, 0, 0]);
   // Gaine en hélice de l'axe 1 : tube à n × m facettes dont les sommets sont recalculés quand q1 change. Angle f = f0 + q1·s(t), s adouci (tangente verticale
   // aux deux serre-câbles) ; section portée par la direction radiale N1 et par T × N1 (la tangente T n'a pas de composante radiale : rayon constant).
   const hv = tuyauVif(H.n, H.m, H.r, m.noir), helice = (q1, levee = 0) => {
@@ -1370,7 +1378,7 @@ function faisceau6R(M, P, m, G, ouvert) {
     hv.fin();
   };
   helice(0); R0.add(fi(hv.mesh, 'faisceau'));
-  return { helice, J4, liens: [[S1, P.j2, [0, 56, P.D1], [0, 56, 0]], [S2, P.j3, [0, 54, P.A2], [0, 54, 0]], [S3, P.j4, [91, 0, 0], [91 - P.a, 0, 0]]] };
+  return { helice, J4, liens: [[S1, P.j2, [0, 79.5, P.D1], [0, 79.5, 0]], [S2, P.j3, [0, 67.5, P.A2], [0, 67.5, 0]], [S3, P.j4, [91, 0, 0], [91 - P.a, 0, 0]]] };
 }
 // Poignet du LR Mate, commun à l'écorché et à l'inspecteur. Moteurs J5 et J6 côte à côte dans l'avant-bras ([FANUC-LR] fig. 3.1 (a)) : FANUC β0.3iS avec frein
 // (□40 × 109), axes à y = ∓22, brides à x = 82 (place mesurée : r ≥ 46,5 de x = −40 à 85, coins à 46,5). Schéma DÉDUIT (FANUC ne le publie pas) : le mouvement
@@ -1482,7 +1490,7 @@ function courroieG(r1, r2, C, w) {
 // câble en part sur 6 mm (2 mm dans l'inspecteur : l'amorce de l'organe, 8 mm sur le β0.3iS avec frein, est déjà dessinée), puis rejoint le faisceau ; les moteurs J3 à J6 sont tournés sur leur axe (roll) pour présenter
 // leurs connecteurs au faisceau et à l'intérieur de leur coque (site : tubes à 14 mm de la paroi pour J4, 5 mm pour J3, 4 mm pour J6 et 1,7 mm pour J5 ; amorces à plus de 5 mm : test_scene_lrmate.py). Tracé déduit ([FANUC-LR] ne publie que les entrées et sorties du faisceau, fig. 5.1).
 function brancher6R(K, m, P, G) {
-  const CIBLE = [[P.root, [-50, -60, 108]], [P.j1, [-58, -14, 238]], [P.j2, [-30, 68, 100]], [P.j3, [12, 42, 30]], [P.j4, [-24, 10, 24]], [P.j4, [-24, 10, 24]]];
+  const CIBLE = [[P.root, [-50, -60, 108]], [P.j1, [-46, 8, 212]], [P.j2, [-32, 28, 100]], [P.j3, [48, 34, -20]], [P.j4, [-12, -6, 29]], [P.j4, [-12, 2, 29]]];
   const A = new THREE.Matrix4();
   (K.mot || []).forEach(({ i, mod, g }) => {
     const [seg, c] = CIBLE[i], cx = (ORG[mod] || {}).cx; if (!cx) return;

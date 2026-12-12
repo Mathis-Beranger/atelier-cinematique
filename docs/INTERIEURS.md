@@ -727,7 +727,8 @@ ne coupe aucun sommet des deux peaux à moins de 30 µm. Plus haut (46,67), le p
 | `couvercle_j3` | dôme arrière avec ses quatre lamages, en coque ; part le long de la normale du plan (110 mm), après ses quatre vis (60 mm) |
 | `seg3` | le joint torique, déduit : section φ 2,4, au milieu de la paroi, dans le plan de joint ; il reste sur le carter |
 
-Ouvertures du carter J3 (plan médian de la paroi) : flanc +y (y = 65,4), fente en biais de 40 × 13 mm où le faisceau (gaine, câbles, tuyaux d'air) traverse en diagonale ; face avant
+Ouvertures du carter J3 (plan médian de la paroi) : flanc +y (y = 65,4), rond de rayon 13 sur l'axe 3 pour le passe-câble du faisceau (jusqu'au 2026-12-12, une fente en biais de
+40 × 13 mm, juste en posture zéro seulement : voir « Passe-câbles du faisceau » plus bas) ; face avant
 (x = 86,9), passage de 24 × 26 mm du faisceau ; fond (z = −50), fente de 26 × 12 mm (largeur de la courroie de l'axe 3, 9 mm, et de ses poulies, plus le jeu). Les deux câbles du moteur de
 l'axe 4 (`servo40f`, pièces `cable_codeur` et `cable_puissance`) montaient jusqu'à z 86, au-dessus du toit du carter (z 78 à 85) : **corrigé** (voir « Câbles des moteurs » plus bas).
 
@@ -758,12 +759,12 @@ bras J2, couvercles ovales vissés) ; les formes sont celles des CAO.
 - **Tourelle** : la CAO (`jaune_fanuc`, 5 507 triangles, x de −94,7 à 85, y ±117,5, z de 170 à 394) n'est pas étanche (487 arêtes libres en 67 groupes : des trous d'un triangle, des fentes de
   0,1 mm, 17 triangles à l'envers). `carters.orienter` (parcours en largeur sur les arêtes à deux faces, puis volume signé positif) et `carters.reparer_trous` (chaque boucle d'arêtes libres
   comblée par earcut, en éventail depuis son barycentre si elle est pincée) la ferment : 0 arête libre, 3 181 cm³. Elle n'a pas de fond : le plan de joint avec l'embase (z = 170, face plane de
-  22 610 mm²) reste ouvert et laisse voir le moyeu du réducteur de l'axe 1 et la plaque d'embase. Une ouverture, au toit (plan z = 246,4, 175 mm²) : le faisceau et le tuyau d'air qui montent vers
-  le bras 1. Les moteurs des axes 1 et 2 et les réducteurs sont dans la coque ou sous son fond ; le capuchon du moteur de l'axe 2 est à 3,8 mm de la peau extérieure de l'oreille −y.
+  22 610 mm²) reste ouvert et laisse voir le moyeu du réducteur de l'axe 1 et la plaque d'embase. Deux ouvertures : la paroi intérieure de l'oreille −y (rond de rayon 56,5 sur l'axe 2 :
+  moyeu du bras 1 et moteur de l'axe 2) et celle de l'oreille +y (rond de rayon 13 sur l'axe 2 : passe-câble du faisceau ; jusqu'au 2026-12-12, une fente au toit, refermée). Les moteurs des axes 1 et 2 et les réducteurs sont dans la coque ou sous son fond ; le capuchon du moteur de l'axe 2 est à 3,8 mm de la peau extérieure de l'oreille −y.
 - **Bras 1** : la CAO (13 748 sommets, 22 290 triangles, 5,87 dm³) est étanche, en fourche (corps bas de y −87 à 77 et z −66 à 190, plaque de y ±113,5, deux joues de y ±64 à ±113,5 qui montent à
   z 351 de part et d'autre du carter J3) : une seule coque fermée, sans coupe. Quatre ouvertures, enveloppes convexes des pièces au plan médian de la paroi : dessus du corps bas (plan z = 186,4 ; le
-  dessus est courbe, de z 177 à 191,5 : `nz_min` 0,02, plus les faces raides retirées) pour la courroie de l'axe 3 ; flanc +y du moyeu (y = 75,4) et face intérieure de la joue +y (y = 69,6) pour le
-  faisceau et le tuyau d'air ; face −y du moyeu (y = −85,4) pour la bride du moteur de l'axe 2 (60 × 60 à pans coupés), qui est dans l'oreille −y de la tourelle. Le moteur de l'axe 3 (`servo40f`) et ses
+  dessus est courbe, de z 177 à 191,5 : `nz_min` 0,02, plus les faces raides retirées) pour la courroie de l'axe 3 ; flanc +y du moyeu (y = 75,4, sur l'axe 2) et face intérieure de la joue +y (y = 69,6,
+  sur l'axe 3) : ronds de rayon 13 pour les passe-câbles du faisceau ; face −y du moyeu (y = −85,4) pour la bride du moteur de l'axe 2 (60 × 60 à pans coupés), qui est dans l'oreille −y de la tourelle. Le moteur de l'axe 3 (`servo40f`) et ses
   câbles sont entièrement dedans (à plus de 4,2 mm de la peau) : pas d'ouverture.
 - **Taille** : tourelle 11 916 triangles (CAO : 5 507), bras 1 45 864 (22 290) ; `robots/r6.glb` 3,86 → 4,62 Mo ; modèles du site 98,89 → 99,66 Mo ; niveau « atelier » + décor 45,42 → 46,15 Mo
   (plafond de départ 49,5 Mo, total 109 Mo) ; GLB autonome inchangé (24 111 512 octets).
@@ -791,7 +792,7 @@ du moteur voisin.
     leur pourtour). La CAO du bras 1 a bien les deux ovales (bossages de 78 × 200 mm, y de ±96,5 à ±113,5, face plate à y = ±113,5, 3 512 triangles par côté) mais ni lamage ni trou de vis : les vis
     seraient entièrement déduites d'une figure oblique. Ils restent dans la coque, non démontables. À faire : `fermer` le bossage à y = ±96,5, le creuser (`coque`, fond côté bras), ouvrir la fenêtre dans le
     flanc, `userData.ex` dans `build6R` ;
-  - le faisceau de l'avant-bras (4 lignes, `faisceau6R`, passant par (−24, 10, 24) dans le repère de l'avant-bras) touche les connecteurs du moteur du J6 (0,03 mm ; connecteur du codeur : x de −27 à −10, y de 11 à 33, z de 16 à 31) : tracé du faisceau, non touché ;
+  - le faisceau de l'avant-bras (4 lignes, `faisceau6R`, passant par (−24, 10, 24) dans le repère de l'avant-bras) touchait les connecteurs du moteur du J6 (0,03 mm ; connecteur du codeur : x de −27 à −10, y de 11 à 33, z de 16 à 31) : retracé le 2026-12-12, il passe resserré entre les connecteurs des moteurs J5 et J6 (|y| ≥ 11,4), au-dessus de leurs carters ;
   - le tube du J5 vers le faisceau finit contre le capot du codeur du J6 (cible `CIBLE[4]` = `CIBLE[5]`, au faisceau) : à 1,7 mm du toit de l'avant-bras, il n'en sort pas.
 
 ### Plan 2R : connecteurs, câbles, butées, visserie, repères (étape 7, 2026-12-10)
@@ -1049,3 +1050,20 @@ Documentation et brevets consultés :
 - SCARA : [entraînement de SCARA](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/9399288), [vis à billes cannelée](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11660743), [mécanisme linéaire de SCARA](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12479086).
 - Delta : [ABB IRB 360](https://www.abb.com/global/en/areas/robotics/products/robots/delta-robots/irb-360), [manuel Clemson, robots Delta](https://opentextbooks.clemson.edu/me8930/chapter/delta-robots-and-their-applications-to-manufacturing/), [engineering.com](https://www.engineering.com/story/the-what-why-and-how-of-delta-robots), [Wikipédia](https://en.wikipedia.org/wiki/Delta_robot).
 - Servomoteurs et codeurs : [Oriental Motor, référence technique](https://www.orientalmotor.com/products/pdfs/2018-2019/technical-reference/Technical_Reference_Servo_Motors.pdf), [codeur absolu à pile (brevet)](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11342818).
+
+### Passe-câbles du faisceau du 6 axes (2026-12-12)
+
+Le faisceau (`faisceau6R`) change de segment sur l'axe des articulations 2, 3 et 4 (serre-câble à rotule, rayon 11,5). Aux axes 2 et 3, ce raccord est entre deux pièces
+creuses qui tournent l'une par rapport à l'autre : il les traverse par un **passe-câble coaxial**, un rond de rayon 13 (11,5 plus 1,5 de jeu) percé dans chacune des deux
+parois (`LR_PASSE_CABLE`, `faire_atelier_glb.py`). Comme le trou est centré sur l'axe, il reste en face du faisceau à tout angle. Avant, il y avait une fente au toit de la
+tourelle (le faisceau arrivait ensuite dans le fond du bras 1, sans ouverture) et une fente en biais dans le flanc du carter J3. Ces deux fentes n'étaient justes qu'en
+posture zéro.
+
+| Axe | Raccord | Parois percées (rond de r 13 sur l'axe) | Tracé de part et d'autre |
+|---|---|---|---|
+| 2 | y = 79,5 | paroi intérieure de l'oreille +y de la tourelle (y 78 à 81) ; flanc +y du moyeu du bras 1 (y 74 à 77) | tourelle : de la gaine de l'axe 1, sous le toit (z ≥ 238 pour \|y\| < 82), puis dans l'oreille creuse +y (y 81 à 114) ; bras 1 : derrière le CSF-20, puis le long de la face −x du moteur de l'axe 3, entre ses deux connecteurs |
+| 3 | y = 67,5 | face intérieure de la joue +y du bras 1 (y 68 à 71) ; flanc +y du carter J3 (y 64 à 67) | bras 1 : dans la joue creuse +y (y 76 à 110), ouverte vers le corps sous z 190 ; carter J3 : sous le moteur et le CSF-11 de l'axe 4, du côté +y |
+| 4 | x = 91 (carter J3) | face avant du carter J3 (déjà coaxiale à l'axe 4) | avant-bras : derrière les moteurs J5 et J6, puis entre leurs connecteurs |
+
+DÉDUIT : [FANUC-LR] ne montre que les entrées et sorties du faisceau (fig. 5.1), pas son passage dans les articulations. Le tracé suit la règle de l'étape 7 : il passe
+par la place libre mesurée sur les coques (`traversee`, `outils/audit/`), à plus de 1 mm de tout organe. Mesures : `captures/2026-12-12_faisceau/`.

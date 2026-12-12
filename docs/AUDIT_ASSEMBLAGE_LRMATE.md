@@ -64,10 +64,10 @@ outils/.venv/Scripts/python.exe outils/audit/rapport_assemblage.py captures/2026
 1. **Axe 2** : ouverture de la paroi intérieure de l'oreille −y de la tourelle (moyeu du bras 1, moteur, fiche), puis les
    fiches du moteur dans le bras 1. Bien défini, même recette que les autres passages (`percer_forme`, `coque`).
 2. **Axes 3 et 4** : poulie motrice et moyeu d'entrée du CSF-11 alésés ; CSF-14 et CSF-11 tenus par une portée ; faisceau
-   dévié hors du CSF-11.
+   dévié hors du CSF-11 (fait le 2026-12-12, avec le faisceau).
 3. **Axe 1** : après la question 1 ; bride d'adaptation entre moteur et réducteur (comme au SR-3iA), aussi pour l'axe 2.
 4. **Poignet** : fait le 2026-12-12 (voir plus bas).
-5. Câbles : tri des recouvrements aux articulations.
+5. Câbles : faisceau fait le 2026-12-12 (voir plus bas) ; restent les câbles et les fiches du moteur J2.
 
 ## Corrections faites
 
@@ -100,3 +100,15 @@ outils/.venv/Scripts/python.exe outils/audit/rapport_assemblage.py captures/2026
   de montage, à travers le plateau, la bride et le nez : ils finissent contre le plateau (poignet × pince 96 → 0, plateau × pince 52 → 2). Les douze vis et goupilles
   du nez, enterrées dans la paroi de la CAO, chevauchaient la peau intérieure : bossages (peau ramenée à r 29,45 près de chaque vis) ; elles restent comptées dedans
   (799 mm²), leurs trous n'étant pas modélisés. Mesure : `captures/2026-12-12_poignet/r6_v9`.
+- **2026-12-12, faisceau** : le faisceau changeait de segment aux axes 2 et 3 en traversant les parois. À l'axe 2, il sortait de la tourelle par une fente du toit puis
+  entrait dans le fond du bras 1 sans ouverture ; à l'axe 3, il traversait le flanc +y du carter J3 par une fente en biais. Ces deux ouvertures n'étaient justes qu'en
+  posture zéro, parce qu'elles tournaient avec la pièce. Chaque raccord est maintenant un passe-câble **sur l'axe** (serre-câble à rotule de rayon 11,5,
+  `LR_PASSE_CABLE`), qui traverse deux parois percées d'un rond coaxial (rayon 13). Axe 2 : paroi intérieure de l'oreille +y de la tourelle et flanc +y du moyeu du
+  bras 1 (y = 79,5) ; le faisceau monte du socle sous le toit, puis dans l'oreille creuse +y. Axe 3 : face intérieure de la joue +y du bras 1 et flanc +y du carter J3
+  (y = 67,5) ; le faisceau descend dans la joue creuse jusqu'à l'axe. La fente du toit et la lumière du flanc du bras sont refermées. Plus loin, le tracé contourne le moteur
+  de l'axe 3 entre ses deux connecteurs, passe sous le moteur et le CSF-11 de l'axe 4 dans le carter J3, puis file entre les connecteurs des moteurs J5 et J6 dans
+  l'avant-bras. Recouvrements faisceau × pièces : CSF-11 et moteur de l'axe 4 (≈ 1 400 mm²), connecteur du codeur J3 (≈ 550), connecteur J6 (≈ 400), CSF-20 de l'axe 2
+  (≈ 300), bras 1 (≈ 830), carter J3 (≈ 125) : tous à 0. Il reste moins de 1 mm de profondeur contre le bras 1 (20 mm²), plus les départs voulus (câbles qui
+  rejoignent le faisceau, tuyaux sur leurs raccords). Vérifié aussi en postures (0, 60, −70, 90, 0, 0) et (0, −50, 30, −120, 90, 0). Mesures :
+  `captures/2026-12-12_faisceau/r6_f9` et `r6_q_*`. Restent : les trois câbles du moteur J2, dont les fiches de puissance et de frein sont dans le moyeu tournant du
+  bras 1 (tourelle × câbles 143 mm², bras 1 × câbles 36, fiches × bras 1 702) : chantier suivant.
