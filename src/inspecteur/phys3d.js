@@ -43,7 +43,7 @@ function pmTex(txt, col, bg) {
 // (hachurée nettement dans le quart enlevé, à peine au milieu). X : code en plus (k clé, d déclarations, f faces avant, c sections, u uniformes).
 function pmMat(hex, o = {}, X = {}, planes = PM3.planes) {
   const m = new THREE.MeshStandardMaterial(Object.assign({ color: pmLin(hex), metalness: 0.3, roughness: 0.5, side: THREE.DoubleSide }, o));
-  m.clippingPlanes = planes; m.clipIntersection = true;
+  m.clippingPlanes = planes; m.clipIntersection = true; m.clipShadows = true;      // la partie coupée ne porte pas d'ombre
   const cc = new THREE.Color(hex), cap = m.userData.cap = { value: new THREE.Vector3(cc.r, cc.g, cc.b) }, mix = m.userData.mix = { value: 0.15 };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { capCol: cap, capMix: mix, uHatch: PM3.uHatch, uBg: PM3.uBg }, X.u || {});
@@ -122,9 +122,7 @@ const PM3_NC = 16;   // flèches de courant par bobine
 function pm3Build() {
   const g = PM_G, sc = new THREE.Scene(), G = { sc, F: [0, 0, 0], face: [], cut: null }, Z = V3(0, 0, 1);
   sc.environment = (INSP.scene && INSP.scene.environment) || (T.scene && T.scene.environment) || null;
-  sc.add(new THREE.HemisphereLight(0xffffff, 0x8d8a84, 0.6));
-  const key = new THREE.DirectionalLight(0xfff6ea, 1.15); key.position.set(3, 4, 6); sc.add(key);
-  const rim = new THREE.DirectionalLight(0xdfe9ff, 0.55); rim.position.set(-4, -2, 2); sc.add(rim);
+  l3Studio(sc, 1.6, [0, 0, 0], [1.6, 1.4, 3.4]);                             // même studio que les autres labos (labos3d.js)
   G.cam = new THREE.PerspectiveCamera(30, 1, 0.05, 60);
   // face(objet, z si on coupe au milieu, z sinon) : les repères se posent sur la face coupée ou sur la face avant
   const face = (o, zm, zq) => { G.face.push([o, zm, zq]); return o; };
@@ -193,6 +191,7 @@ function pm3Build() {
   // Plan de la coupe 2D : cercle pointillé au milieu de la longueur
   const ring = []; for (let i = 0; i <= 120; i++) { const a = i / 120 * 2 * Math.PI; ring.push(V3(1.06 * Math.cos(a), 1.06 * Math.sin(a), 0)); }
   const rl = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring), new THREE.LineDashedMaterial({ color: 0x8a919a, dashSize: 0.05, gapSize: 0.04 })); rl.computeLineDistances(); sc.add(rl);
+  l3Shadows(G);
   return G;
 }
 // Coupe : 'mid' (moitié avant enlevée), 'quart' (x > 0 et y > 0), 'non'

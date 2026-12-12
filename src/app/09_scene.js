@@ -301,7 +301,10 @@ function glbAOInject(sh, us) {
     { float o = mix( 1.0, clamp( vAO, 0.0, 1.0 ), aoK * smoothstep( 0.2, 1.0, opacity ) )${us ? ' * mix( 1.0, usO, usB.w )' : ''}, dNVo = saturate( dot( geometry.normal, geometry.viewDir ) );
       reflectedLight.indirectDiffuse *= o;
       reflectedLight.indirectSpecular *= computeSpecularOcclusion( dNVo, o, material.specularRoughness );
-      reflectedLight.directDiffuse *= mix( 1.0, o, 0.45 ); reflectedLight.directSpecular *= mix( 1.0, o, 0.3 ); }`);
+      reflectedLight.directDiffuse *= mix( 1.0, o, 0.45 ); reflectedLight.directSpecular *= mix( 1.0, o, 0.3 );
+      // Une lampe directionnelle n'a pas de surface : sur une face plane de métal poli, son reflet couvre toute la face d'un blanc pur. La vraie
+      // source (boîte à lumière, verrière) est déjà dans la carte d'environnement : sur un métal, le reflet direct est plafonné à sa teinte.
+      if ( metalnessFactor > 0.5 ) reflectedLight.directSpecular = min( reflectedLight.directSpecular, material.specularColor * 0.4 ); }`);
 }
 function glbAO(m) {
   const us = GLB_US.get(m), cle = us ? 'glb-ao-us' : 'glb-ao';

@@ -92,7 +92,7 @@ const INSP_STUDIO = {
   ciel: [[-1, 0.26], [-0.35, 0.32], [-0.08, 0.2], [0.04, 0.11], [0.3, 0.42], [0.9, 0.75], [1, 0.75]],   // [sin(élévation), luminance] : sol éclairé, bande sombre de l'horizon, zénith
   boite: [[-0.12, -0.62, 0.78], [0.62, 0.42], 7],
   debouchage: [[0.9, -0.36, 0.25], [0.42, 0.7], 1.6],
-  contre: [[-0.52, 0.72, 0.46], [0.09, 0.85], 14],
+  contre: [[-0.52, 0.72, 0.46], [0.09, 0.85], 6],
   reflecteur: [[0.55, -0.62, -0.56], [1.1, 0.4], 1],                         // carton blanc devant, en bas : faces tournées vers l'objectif
 };
 // Lampes directes et exposition propres à l'inspecteur (l'atelier garde les siennes, rendues autour de chaque image)

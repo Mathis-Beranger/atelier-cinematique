@@ -8,6 +8,8 @@
 // Le rendu passe par le moteur de rendu de l'atelier (T.renderer), comme pour le moteur : son canevas vient dans le labo, puis retourne à l'inspecteur.
 const L3 = { planes: [new THREE.Plane(new THREE.Vector3(-1, 0, 0), 1e6), new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e6)], lab: null, host: null, ctl: null, w: 0, h: 0, user: false, cut: null,
   cc: new THREE.Color(), sz: new THREE.Vector2(), v: new THREE.Vector3(), els: [], n: 0 };
+// Éclairage des modèles des labos : la lampe clé domine (ombres lisibles), le studio ne donne que les reflets et le débouchage
+const L3_LUM = { hemi: 0.3, cle: 2.4, contre: 0.6, env: 0.45 };
 const l3Mat = (hex, o, X) => pmMat(hex, o, X, L3.planes);
 const l3Plain = (hex, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: pmLin(hex), metalness: 0.2, roughness: 0.5 }, o));
 const l3Glow = (hex, k = 0.45) => l3Plain(hex, { emissive: pmLin(hex), emissiveIntensity: k, roughness: 0.4, side: THREE.DoubleSide });
@@ -71,17 +73,34 @@ function l3Attach(lab, host, noms) {
   if (!M.G) {
     const sc = new THREE.Scene(), G = M.G = { sc };
     sc.environment = (INSP.scene && INSP.scene.environment) || (T.scene && T.scene.environment) || null;
-    sc.add(new THREE.HemisphereLight(0xffffff, 0x8d8a84, 0.6));
-    const key = new THREE.DirectionalLight(0xfff6ea, 1.15); key.position.set(3, 4, 6); sc.add(key);
-    const rim = new THREE.DirectionalLight(0xdfe9ff, 0.55); rim.position.set(-4, -2, 2); sc.add(rim);
+    l3Studio(sc, M.R, M.tgt || [0, 0, 0], (M.dir && M.dir.non) || [1.6, 1.4, 3.4]);
     G.cam = new THREE.PerspectiveCamera(30, 1, M.R * 0.05, M.R * 60);
-    M.build(G);
+    M.build(G); l3Shadows(G);
   }
   host.prepend(T.renderer.domElement); L3.lab = lab; L3.host = host; L3.noms = noms; L3.w = L3.h = 0; L3.cut = null; L3.els = []; L3.n = -1; noms.innerHTML = '';
   if (L3.ctl) L3.ctl.dispose();
   const c = L3.ctl = new THREE.OrbitControls(M.G.cam, host); c.enableDamping = true; c.dampingFactor = 0.12; c.enablePan = false; c.rotateSpeed = 0.8;
   c.addEventListener('start', () => { L3.user = true; });
   host.addEventListener('dblclick', l3Fit);
+}
+// Éclairage de studio d'un modèle de labo (rayon R, centre t, direction de la vue de départ) : ciel diffus retenu (les creux restent sombres), lampe
+// clé qui porte des ombres douces d'une pièce sur l'autre, contre-jour. La clé vient d'en haut à gauche de la vue de départ (et non de l'objectif) :
+// les ombres tombent sur les pièces, du côté qu'on regarde.
+function l3Studio(sc, R, t, dir) {
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x8d8a84, L3_LUM.hemi));
+  const key = new THREE.DirectionalLight(0xfff6ea, L3_LUM.cle), sh = key.shadow;
+  const d = new THREE.Vector3(...dir).normalize(), rt = new THREE.Vector3(0, 1, 0).cross(d).normalize(), up = d.clone().cross(rt);
+  key.position.copy(d).multiplyScalar(0.62).addScaledVector(up, 0.66).addScaledVector(rt, -0.42).normalize().multiplyScalar(R * 4).add(L3.v.set(t[0], t[1], t[2]));
+  key.target.position.set(t[0], t[1], t[2]); sc.add(key, key.target);
+  key.castShadow = true; sh.mapSize.set(2048, 2048); sh.bias = -0.0004; sh.normalBias = R * 0.004; sh.radius = SOFT_K;
+  Object.assign(sh.camera, { left: -R * 1.3, right: R * 1.3, top: R * 1.3, bottom: -R * 1.3, near: R * 0.5, far: R * 8 }); sh.camera.updateProjectionMatrix();
+  const rim = new THREE.DirectionalLight(0xdfe9ff, L3_LUM.contre); rim.position.set(-4, -2, 2); sc.add(rim);
+}
+// Ombres : les pièces opaques en portent et en reçoivent ; ni les flèches et les repères lumineux, ni les pièces translucides
+function l3Shadows(G) {
+  let n = 0; G.sc.traverse(o => { n++; if (!o.isMesh || !o.material || !o.material.isMeshStandardMaterial) return; const m = o.material, ok = !m.transparent && !(m.emissiveIntensity > 0 && m.emissive.getHex());
+    o.castShadow = ok; o.receiveShadow = ok; m.envMapIntensity = L3_LUM.env; });
+  G.nObj = n;
 }
 function l3Detach() {
   if (L3.ctl) { L3.ctl.dispose(); L3.ctl = null; }
