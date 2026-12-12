@@ -1,0 +1,70 @@
+# Audit d'assemblage du LR Mate 200iD (2026-12-12)
+
+Deuxième audit « en profondeur », après celui du SR-3iA (`AUDIT_ASSEMBLAGE_SR3IA.md`, même méthode, même définition d'un axe
+« fini »). C'est un **état des lieux mesuré** : rien n'est encore corrigé sur ce robot.
+
+## Méthode
+
+Mesuré sur le site, dans l'inspecteur, vue non éclatée, **posture zéro** (toutes les articulations à 0) :
+
+```
+py -3.12 outils/audit/extraire_assemblage.py r6 captures/2026-12-12_audit_r6_r2/r6_zero site "0,0,0,0,0,0"
+outils/.venv/Scripts/python.exe outils/audit/assemblage.py captures/2026-12-12_audit_r6_r2/r6_zero
+outils/.venv/Scripts/python.exe outils/audit/rapport_assemblage.py captures/2026-12-12_audit_r6_r2/r6_zero > …/mesures.txt
+```
+
+607 pièces, 2,86 millions de triangles, 2 822 mesures entre pièces voisines. Relevé complet :
+`captures/2026-12-12_audit_r6_r2/r6_zero/mesures.txt` (et `r6/` : la posture par défaut de l'inspecteur).
+
+## Ce qui est déjà en place
+
+- Embase, tourelle, bras 1, carter J3 et avant-bras sont des **coques de fonderie** de 3,2 mm sur le site (étape 7) ; le
+  poignet est le dernier bloc plein.
+- Les six moteurs (βiS □60 aux axes 1 et 2, □40 aux axes 3 à 6) et les six réducteurs (CSF-20, 20, 14, 11, 8, 8) sont de vrais
+  modèles ; chaque pièce mobile tourne (rapports non recontrôlés ici).
+- Un groupe de 530 pièces se tient ; les autres sont pour la plupart des billes, des cages et des ressorts à moins de 0,2 mm de
+  leur voisin (jeux de modèle, pas des défauts de montage).
+
+## Écarts, axe par axe (aires de pénétration, mm²)
+
+| Axe | Écart mesuré | Aire |
+|---|---|---|
+| **J1** | Le moteur (116 mm de long avec son frein, z 6,3 à 122,3) descend de 9,2 mm **dans la semelle** (z 0 à 15,5) : capot du codeur, sa plaque, ses quatre vis ; la fiche du codeur (z 6,9 à 25,7) sort à y −81, au ras de la semelle | 8 316 |
+| | Le centrage (φ 50 × 3) et le joint d'arbre du moteur sont **dans le moyeu d'entrée** du CSF-20 ; rien ne relie la bride du moteur (z 122,3) à la couronne du réducteur (z 128,8) : pas de bride d'adaptation (le SR-3iA en a une) | 592 |
+| | Ergot de butée de la tourelle dans le haut de l'embase ; goupille de butée dans l'embase | 367 ; 95 |
+| **J2** | Le moteur traverse la **paroi intérieure de l'oreille −y de la tourelle** (y −81,2 à −78) : carter, flasque arrière, connecteur, fiche de puissance, arbre | 4 361 |
+| | Le moyeu du bras 1 (jusqu'à y −87) entre de 9 mm dans cette même oreille (face à y −78) | 2 283 |
+| | Fiches de puissance et de frein du moteur, et son capot de codeur, dans le bras 1 | 1 100 |
+| | Même défaut qu'en J1 entre le moteur et le moyeu d'entrée du CSF-20 | 592 |
+| **J3** | La poulie motrice n'est **pas alésée** : l'épaulement de bride, l'arbre et le joint du moteur sont dedans | 765 |
+| | Le CSF-14 ne touche le bras 1 que sur 1 mm² : il n'est pas tenu | — |
+| **J4** | Le moyeu d'entrée du CSF-11 n'est **pas alésé** pour l'arbre du moteur (arbre, joint, épaulement) | 980 |
+| | Le faisceau passe **à travers** la couronne, la flexspline et la jupe du CSF-11 | 826 |
+| | CSF-11 contre le carter J3 : 29 mm² de contact pour 1 252 de pénétration | 1 252 |
+| **J5** | Le CSF-8 est noyé dans le **poignet plein** | 1 383 |
+| **J6** | Le CSF-8 du nez est noyé dans le poignet plein, sans aucun contact avec lui | 3 966 |
+| **Poignet** | Les renvois coniques, l'arbre J6 et l'arbre J5 (pièces de l'avant-bras) sont dans le poignet plein | 8 283 |
+| | Avant-bras × poignet (chape et corps du poignet se recouvrent) ; poignet × bride de sortie | 8 614 ; 472 |
+| **Câbles** | Tronçons du faisceau qui se recouvrent d'un segment à l'autre (raccords aux articulations : à trier entre voulu et réel) ; faisceau × connecteurs des moteurs J3, J6 | 200 à 400 chacun |
+
+## Deux questions de fond (à trancher avant de modéliser)
+
+1. **Place du moteur de l'axe 1.** Tel quel (moteur vertical sous le réducteur, dans l'embase de 170 mm), il manque 9 mm. Trois
+   issues : ouvrir la semelle sous le moteur, raccourcir la pile (bride d'adaptation plus mince, moteur sans frein : le LR Mate
+   freine tous ses axes), ou reprendre la disposition réelle. [FANUC-LR] fig. 3.1 (a) donne la place des moteurs J2 et J3,
+   pas celle du J1 : à rechercher dans le manuel de maintenance avant de choisir.
+2. **Schéma du poignet.** Les arbres des axes 5 et 6 entrent dans le poignet **par l'arrière**, le long de l'avant-bras
+   (schéma déduit du 2026-12-09). Si le poignet devient une coque, sa paroi arrière balaie ces arbres quand l'axe 5 tourne : il
+   faudrait une fente sur presque tout le tour. Les poignets réels font passer le mouvement **le long de l'axe 5, par les joues
+   de la chape** (arbres concentriques, pignons coniques sur l'axe 5). Refaire la coque du poignet suppose donc de reprendre
+   d'abord ce schéma (pièces, `MECA`, labo du renvoi conique).
+
+## Chantiers proposés, dans l'ordre
+
+1. **Axe 2** : ouverture de la paroi intérieure de l'oreille −y de la tourelle (moyeu du bras 1, moteur, fiche), puis les
+   fiches du moteur dans le bras 1. Bien défini, même recette que les autres passages (`percer_forme`, `coque`).
+2. **Axes 3 et 4** : poulie motrice et moyeu d'entrée du CSF-11 alésés ; CSF-14 et CSF-11 tenus par une portée ; faisceau
+   dévié hors du CSF-11.
+3. **Axe 1** : après la question 1 ; bride d'adaptation entre moteur et réducteur (comme au SR-3iA), aussi pour l'axe 2.
+4. **Poignet** : après la question 2 ; coque du poignet (`poignet_lrmate`), réducteurs tenus.
+5. Câbles : tri des recouvrements aux articulations.
