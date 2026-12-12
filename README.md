@@ -1,3 +1,6 @@
+![Illustration : un bras 6 axes jaune et un robot SCARA blanc sur un établi de laboratoire, devant un écran qui montre un bras en fil de fer et ses axes](docs/images/00_banniere.jpg)
+<sub>Illustration générée par IA (Gemini). Toutes les autres images de cette page sont des captures de l'atelier.</sub>
+
 # Atelier cinématique
 
 **Un atelier interactif pour comprendre et programmer les robots industriels, en 3D, dans le navigateur.**

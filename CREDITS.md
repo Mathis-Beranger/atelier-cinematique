@@ -37,6 +37,11 @@ sont modélisés pour ce projet (`outils/modeles/interieurs_proceduraux.py`, `sr
 
 Modèles Gazebo Fuel : © OpenRobotics, CC BY 4.0. Modifiés (géométrie simplifiée, textures réduites, conversion en millimètres).
 
+## Illustration du README
+
+`docs/images/00_banniere.jpg` : image générée avec Gemini (Google), sans marque ni logo. Elle illustre le projet et ne montre pas
+l'atelier ; les autres images du README sont des captures de l'atelier.
+
 ## Marques
 
 FANUC, LR Mate, SR-3iA, DAIHEN, Welbee et les autres marques citées appartiennent à leurs propriétaires. Elles servent ici à
