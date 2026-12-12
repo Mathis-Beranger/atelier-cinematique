@@ -1085,7 +1085,9 @@ function buildScara(M, K) {
     const grp = k => { const g = fi(new THREE.Group(), k); hv.add(g); return g; };
     const bloc = grp('scara_bloc_vannes'), rac = grp('scara_raccords_vannes'), con = grp('scara_connecteurs_vannes'), vs = grp('scara_vis_vannes');
     const B = (g, x0, x1, y0, y1, z0, z1, mat) => g.add(box(x1 - x0, y1 - y0, z1 - z0, mat, X0 + (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
-    B(bloc, 0, 3, -51, 9, 327, 356, M.alu); B(bloc, 3, 14, -44, 2, 327, 356, M.alu);                      // pied et embase
+    // pied (percé de deux trous de passage φ 3,4 pour les M3 : ISO 273, série moyenne) et embase
+    bloc.add(at(pxExt([[-30, -14.5], [30, -14.5], [30, 14.5], [-30, 14.5]], 3, M.alu, { plane: 'yz', b: 0.3, holes: [[-27, 0, 1.7], [27, 0, 1.7]] }), X0 + 1.5, -21, 341.5));
+    B(bloc, 3, 14, -44, 2, 327, 356, M.alu);
     [[330.2, 340.8], [342.4, 353]].forEach(([z0, z1]) => {
       const zc = (z0 + z1) / 2;
       B(bloc, 14, 31, -38, -4, z0, z1, M.dark); B(bloc, 14, 29, -46.5, -38, z0, z1, gm); B(bloc, 14, 29, -4, 4.5, z0, z1, gm);      // corps et deux bobines
