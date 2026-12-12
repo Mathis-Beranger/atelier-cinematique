@@ -28,13 +28,19 @@ def modele(j, b, nom):
 
 def verticale(j, b, nom, groupe, mat, x, y):
     """Altitudes z où la droite verticale (x, y) coupe les triangles de matière mat du groupe de robot (repère du groupe) : un trou ou une paroi se lit là."""
+    return traversee(j, b, nom, groupe, mat, 2, x, y)
+
+
+def traversee(j, b, nom, groupe, mat, axe, x, y):
+    """Comme verticale, pour une droite parallèle à l'axe donné (0, 1 ou 2) : (x, y) sont les deux autres coordonnées, dans l'ordre (y, z), (z, x) ou (x, y)."""
     racine = next(n for n in (j['nodes'][i] for i in j['scenes'][0]['nodes']) if n['name'] == nom)
     n = next(j['nodes'][c] for c in racine['children'] if j['nodes'][c]['name'] == groupe)
+    ordre = [(1, 2, 0), (2, 0, 1), (0, 1, 2)][axe]
     zs = []
     for p in j['meshes'][n['mesh']]['primitives']:
         if j['materials'][p['material']]['name'] != mat:
             continue
-        P = accesseur(j, b, p['attributes']['POSITION']); T = P[accesseur(j, b, p['indices']).reshape(-1, 3)]
+        P = accesseur(j, b, p['attributes']['POSITION'])[:, ordre]; T = P[accesseur(j, b, p['indices']).reshape(-1, 3)]
         a, e1, e2 = T[:, 0], T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
         det = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]
         ok = np.abs(det) > 1e-12
@@ -400,7 +406,34 @@ class SiteGlb(unittest.TestCase):
             z = verticale(js, b, 'r6', 'avant_bras', 'jaune_fanuc', x, 21.0)
             self.assertTrue(any(abs(q - 49.5) < 1.0 for q in z), (x, z))
         self.assertEqual(dans(((ext[:, 0] - 165.0) ** 2 + ext[:, 2] ** 2 < 14.0 ** 2) & (ext[:, 1] < -28.0) & (ext[:, 1] > -36.0)), 0)   # joue −y : réducteur de l'axe 5
-        self.assertEqual(dans((ext[:, 0] > 107.0) & (ext[:, 0] < 112.0) & (np.abs(ext[:, 2]) < 5.0) & (ext[:, 1] > 0.0) & (ext[:, 1] < 15.0)), 0)   # fond de la chape : courroie
+        for y in (-20.0, 10.0, 20.0):                                              # fond de la chape fermé : les courroies du poignet longent les joues
+            x = traversee(js, b, 'r6', 'avant_bras', 'jaune_fanuc', 0, y, 0.0)
+            self.assertTrue(any(abs(q - 111.6) < 1.0 for q in x), (y, x))
+        y = traversee(js, b, 'r6', 'avant_bras', 'jaune_fanuc', 1, 0.0, 165.0)    # sur l'axe 5 : paroi intérieure percée de chaque côté (CSF-8 de l'axe 5, roulement 61803),
+        self.assertFalse(any(-33.0 < q < -29.0 or 30.0 < q < 34.0 for q in y), y)  # paroi extérieure entière, côté −y et côté +y
+        self.assertTrue(any(q < -45.0 for q in y) and any(q > 53.0 for q in y), y)
+
+    def test_poignet_en_coque_du_lrmate(self):
+        # Poignet (poignet_lrmate, repère de j5) : coque de 3,2 mm rognée aux plans y = ±29,95 (dégagement de la joue +y de l'avant-bras), percée face −y (CSF-8 de l'axe 5),
+        # face +y (arbre de l'axe 6) et au fond du nez (sortie du CSF-8 de l'axe 6) ; dedans, la cuvette du CSF-8 de l'axe 5 et le moyeu du roulement 61803 ; le segment garde l'acier du nez.
+        js, b = self.glb['robots/r6.glb']
+        g = modele(js, b, 'r6')
+        self.assertIn('poignet', g)
+        self.assertEqual(sorted({m for m, _ in g['seg5']}), ['acier'])
+        ext = np.concatenate([P for m, P in g['poignet'] if m == 'jaune_fanuc'])
+        dedans = np.concatenate([P for m, P in g['poignet'] if m.startswith('fonte_brute')])
+        self.assertAlmostEqual(ext[:, 1].max(), 29.95, delta=0.01)
+        self.assertAlmostEqual(ext[:, 1].min(), -29.95, delta=0.01)
+        self.assertTrue((dedans.min(0) >= ext.min(0) - 0.5).all() and (dedans.max(0)[[0, 2]] <= ext.max(0)[[0, 2]] + 0.5).all())
+        self.assertAlmostEqual(dedans[:, 1].max(), 35.6, delta=0.01)                # le moyeu du roulement sort de la face +y, dans la joue
+        ray = lambda mat, axe, u, v: traversee(js, b, 'r6', 'poignet', mat, axe, u, v)
+        self.assertEqual(ray('jaune_fanuc', 1, 0.0, 0.0), [])                       # axe 5 : percé des deux côtés
+        self.assertFalse(any(q < 0 for q in ray('jaune_fanuc', 1, 10.0, 0.0)))     # face −y ouverte sur r 16,5, face +y sur r 4,5 seulement
+        self.assertTrue(any(abs(q - 29.95) < 0.05 for q in ray('jaune_fanuc', 1, 10.0, 0.0)))
+        self.assertFalse(any(q > 0 for q in ray('jaune_fanuc', 0, 0.0, 0.0)))      # axe 6 : fond du nez percé
+        fonte = ray('fonte_brute', 1, 0.0, 6.5)
+        for q in (-10.7, -9.1, 26.6, 35.6):                                          # fond de la cuvette (y −10,7 à −9,1), moyeu (y 26,6 à 35,6)
+            self.assertTrue(any(abs(v - q) < 0.05 for v in fonte), (q, fonte))
 
     def test_tourelle_en_coque_du_lrmate(self):
         # Tourelle (tourelle_lrmate) : CAO réparée (orienter, reparer_trous), coque de 3,2 mm ouverte sous le plan de joint z = 170, percée de la fente du faisceau au toit.

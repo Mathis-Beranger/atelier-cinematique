@@ -80,7 +80,7 @@ QUALITES = {
 QUALITE = QUALITES['autonome']
 ROBOTS = ('r6', 'scara', 'r3')
 # Origines des groupes de l'atelier à q = 0 (build6R, buildScara, build3R de src/app/09_scene.js) ; segment absent : origine (0, 0, 0)
-PLACES = {'r6': {'seg2': (0, 0, 330), 'seg3': (0, 0, 630), 'carter_j3': (0, 0, 630), 'couvercle_j3': (0, 0, 630), 'seg4': (135, 0, 630), 'avant_bras': (135, 0, 630), 'bras1': (0, 0, 330), 'seg5': (300, 0, 630), 'seg6': (300, 0, 630)},
+PLACES = {'r6': {'seg2': (0, 0, 330), 'seg3': (0, 0, 630), 'carter_j3': (0, 0, 630), 'couvercle_j3': (0, 0, 630), 'seg4': (135, 0, 630), 'avant_bras': (135, 0, 630), 'bras1': (0, 0, 330), 'seg5': (300, 0, 630), 'poignet': (300, 0, 630), 'seg6': (300, 0, 630)},
           'scara': {'seg1': (0, 0, 392), 'seg2': (250, 0, 422), 'capot2': (250, 0, 422), 'capot2_dessus': (250, 0, 422), 'seg4': (450, 0, 300),
                     'bras1': (0, 0, 392), 'capot_j1': (0, 0, 392), 'couvercle_j2': (0, 0, 392)},
           'r3': {'seg2': (170, 0, 0), 'capot2': (170, 0, 0), 'capot2_dessus': (170, 0, 0), 'seg3': (300, 0, 0)}}
@@ -228,7 +228,7 @@ TIGE_VIS = [(-14.9, -11.0, 100.0), (-14.9, -11.0, 469.0 + TIGE_ALLONGE)]       #
 # Groupes des robots que seul le site a (test_atelier_glb.py)
 GROUPES_SITE = {'scara': ('capot2', 'capot2_dessus', 'socle', 'coffret', 'plaque_ar', 'bras1', 'capot_j1', 'couvercle_j2', 'bras2'),
                 'r3': ('capot2', 'capot2_dessus', 'socle', 'coffret', 'plaque_ar', 'bras1', 'capot_j1', 'couvercle_j2'),
-                'r6': ('embase', 'couv_piles', 'panneau_conn', 'tourelle', 'bras1', 'carter_j3', 'couvercle_j3', 'avant_bras')}
+                'r6': ('embase', 'couv_piles', 'panneau_conn', 'tourelle', 'bras1', 'carter_j3', 'couvercle_j3', 'avant_bras', 'poignet')}
 
 
 def sr3ia_scara():
@@ -1250,16 +1250,17 @@ def carter_j3_lrmate(g):
 # de la CAO est à −44,5, avec un liseré de 1,5 mm jusqu'à −48,5). Ouvertures : là où une pièce traverse la paroi, et seulement là (règle de l'étape 7) ; chacune est l'enveloppe
 # convexe de la pièce prise à mi-épaisseur de la paroi, plus 1,5 mm de jeu (déduit), mesurée sur les maillages du modèle en posture zéro :
 #   - face arrière (x = −40,35) : le faisceau et le tuyau d'air, qui passent dans l'axe de l'avant-bras ;
-#   - fond de la chape du poignet (x = 109,4) : la courroie de l'axe 6 et ses deux poulies ;
-#   - joue −y de la chape (y = −30,8) : le réducteur CSF-8 de l'axe 5, de rayon 15 centré à x = 165 ;
+#   - paroi intérieure de la joue −y de la chape (y = −30,8) : le corps du réducteur CSF-8 de l'axe 5, de rayon 15 centré à x = 165 ;
+#   - paroi intérieure de la joue +y (face plane y = 30,6 ; plan y = 32,2) : le roulement du poignet (61803, φ 26), dans un alésage à sa cote, sans jeu.
+# Le fond de la chape (x = 109,4) n'est plus percé (2026-12-12) : la courroie de l'axe 6 le traversait ; les courroies des axes 5 et 6 passent maintenant dans les joues
+# creuses (poignet6R, 09_scene.js), qui s'ouvrent sur le tube de l'avant-bras.
 # Pas de passage au dessus : les moteurs des axes 5 et 6 sont entièrement dans la coque. Leurs amorces de câble (8 mm, ORG.servo40f.cx) finissent à z 39 sous la peau
 # intérieure du toit (46,8) ; elles passaient au travers du toit avec les 20 mm de l'ancienne amorce, que la fente du toit laissait sortir (retirée le 2026-12-10).
 LR_AB_COUPE = -41.95
 LR_AB_ARRIERE = [(0.0, -10.9), (-5.0, -9.6), (-9.0, -6.1), (-10.5, -2.6), (-10.5, 2.6), (-9.0, 6.1), (-4.0, 10.6), (1.2, 14.0), (5.5, 14.0), (9.6, 9.4), (10.8, 1.2), (10.5, -2.6), (9.0, -6.1),
                  (7.2, -8.1), (5.0, -9.6)]                                                      # (y, z)
-LR_AB_CHAPE = [(-0.1, -10.9), (-3.9, -10.2), (-6.9, -8.4), (-9.3, -5.8), (-10.7, -2.1), (-10.8, 1.7), (-9.7, 5.1), (-7.5, 7.9), (-4.6, 9.9), (0.4, 11.2), (23.2, 7.6), (26.3, 6.4), (28.8, 3.6),
-               (29.7, 0.8), (29.4, -2.2), (28.0, -4.8), (25.7, -6.7), (23.3, -7.6)]             # (y, z)
 LR_AB_JOUE = ((0.0, 165.0), 15.0)                                                               # ((z, x), rayon)
+LR_AB_PALIER = ((0.0, 165.0), 13.0)                                                             # ((z, x), rayon) : alésage du roulement 61803, sans jeu
 
 
 def avant_bras_lrmate(g):
@@ -1272,17 +1273,68 @@ def avant_bras_lrmate(g):
     plein = fermer(*garder(Pc, Nc, Fc, lambda c: c[:, 0] > LR_AB_COUPE), 0, LR_AB_COUPE, -1)
     jeu = LR_J3_JEU
     f_ar = Polygon(LR_AB_ARRIERE).buffer(jeu, quad_segs=8)
-    f_ch = Polygon(LR_AB_CHAPE).buffer(jeu, quad_segs=8)
     (zc, xc), rj = LR_AB_JOUE
     f_jo = Point(zc, xc).buffer(rj + jeu, quad_segs=16)
-    Pb, Nb, Fb = plein
-    for forme, axe, sens in ((f_ar, 0, -1), (f_ch, 0, +1), (f_jo, 1, +1)):
-        Pb, Nb, Fb = percer_forme(Pb, Nb, Fb, forme, axe=axe, sens=sens)
-    ext, inte = coque(Pb, Nb, Fb, LR_EP, trous=[(0, f_ar), (0, f_ch), (1, f_jo)], cone=0.4, dedans=(plein[0], plein[2]))
+    (zp, xp), rp = LR_AB_PALIER
+    f_pa = Point(zp, xp).buffer(rp, quad_segs=16)
+    Pb, Nb, Fb = percer_forme(*plein, f_ar, axe=0, sens=-1)
+    # chaque joue seule : la face extérieure de l'autre joue regarde du même côté (jusqu'au 2026-12-12, le passage du CSF-8 trouait aussi la face extérieure de la joue +y)
+    for forme, sens, garde in ((f_jo, +1, lambda y: y < 0), (f_pa, -1, lambda y: y > 0)):
+        Fb = np.asarray(Fb, np.int64).reshape(-1, 3)
+        cote = garde(Pb[Fb].mean(1)[:, 1])
+        Pb, Nb, Fo = percer_forme(Pb, Nb, Fb[cote], forme, axe=1, sens=sens)
+        Fb = np.concatenate([np.asarray(Fo, np.int64).reshape(-1, 3), Fb[~cote]])
+    ext, inte = coque(Pb, Nb, Fb, LR_EP, trous=[(0, f_ar), (1, f_jo), (1, f_pa)], cone=0.4, dedans=(plein[0], plein[2]))
     e = _sous_maillage(ext[0], ext[1], np.asarray(ext[2], np.int64).reshape(-1, 3), np.ones(len(ext[2]), bool))
     g['avant_bras'] = [(e[0], e[1], e[2].ravel(), jaune[3]), (inte[0], inte[1], np.asarray(inte[2], np.int64).ravel(), FONTE)]
     g['seg4'] = [p for p in g['seg4'] if p[3].get('name') != 'jaune_fanuc']
     return f'avant-bras {nt(g["avant_bras"])} tri'
+
+
+# Poignet du LR Mate (segment 5, repère de j5 : origine au centre W, axe 5 selon y, axe 6 selon x ; site seul, 2026-12-12) : la CAO pleine devient une coque de fonderie
+# de 3,2 mm (déduite), intérieur en fonte brute, groupe `poignet` ; le segment garde la bague d'acier du nez. Le schéma du poignet est déduit (poignet6R, 09_scene.js).
+#   - Rogné aux plans y = ±29,95 : côté +y, la CAO pose un tambour (r 36,4, de y 17,2 à 33,7) et un moyeu (r 29,3, jusqu'à 35,7) qui entraient de 4,4 mm dans la joue +y
+#     de l'avant-bras (face plane à y = 30,6 ; 7 821 mm² relevés par l'audit d'assemblage) ; jeu de 0,65 mm avec la joue. Le tambour touche les deux pattes du nez (de x 29
+#     à 45, y jusqu'à ±35, z ±18) au-dessus de y = 30 : elles sont rognées avec lui, et celle de −y aussi, pour garder le nez symétrique (60 mm de large au lieu de 70).
+#   - Ouvertures (règle de l'étape 7 : là où une pièce traverse la paroi, 1,5 mm de jeu) : face −y (y = −28,5) pour le corps du CSF-8 de l'axe 5 (r 15) ; nouvelle face +y
+#     (y = 29,95) pour l'arbre de l'axe 6 (r 3) ; fond du nez (face x = 42,8) pour la sortie du CSF-8 de l'axe 6 (r 15), vissée à la bride.
+#   - Dedans, de la même fonte : la cuvette du CSF-8 de l'axe 5 (alésage r 16,6 de la face −y à y = −10,7, où sa sortie est vissée sur un fond de 1,6 mm ; paroi de 1,5 mm,
+#     r 18,1 : le pignon de sortie de 13 dents, à r ≥ 16,2 de l'axe 5, ne descend qu'à y −8,6) et le moyeu du roulement 61803 (r 8,5, alésé à r 4,5, de la paroi à
+#     y = 35,6).
+LR_PG_RAS = 29.95                                                               # ±30 tombait sur un cas dégénéré de couper (52 arêtes libres)
+LR_PG_NEZ = 29.0
+LR_PG_CSF = 15.0
+LR_PG_ARBRE6 = 3.0
+LR_PG_CUVETTE = [(0.0, -10.7), (16.6, -10.7), (16.6, -27.6), (18.1, -27.6), (18.1, -9.1), (0.0, -9.1)]        # (r, y) autour de l'axe 5
+LR_PG_MOYEU = [(4.5, 26.6), (8.5, 26.6), (8.5, 35.6), (4.5, 35.6)]                                             # (r, y)
+
+
+def poignet_lrmate(g):
+    """Remplace le poignet plein du LR Mate (segment 5 des groupes g, modifiés en place) par une coque rognée et percée comme ci-dessus. Rend un résumé."""
+    from shapely.geometry import Point
+    jaune = [p for p in g['seg5'] if p[3].get('name') == 'jaune_fanuc'][0]
+    nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
+    P, N, F = jaune[0], jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
+    for s in (+1, -1):
+        Pc, Nc, Fc = couper(P, N, np.asarray(F, np.int64).reshape(-1, 3), s * LR_PG_RAS, axe=1)
+        P, N, F = fermer(*garder(Pc, Nc, Fc, lambda c: s * c[:, 1] < LR_PG_RAS), 1, s * LR_PG_RAS, s)
+    plein = (P, N, np.asarray(F, np.int64).reshape(-1, 3))
+    jeu = LR_J3_JEU
+    f_csf = Point(0.0, 0.0).buffer(LR_PG_CSF + jeu, quad_segs=16)                # plan (z, x)
+    f_ar6 = Point(0.0, 0.0).buffer(LR_PG_ARBRE6 + jeu, quad_segs=8)              # plan (z, x)
+    f_nez = Point(0.0, 0.0).buffer(LR_PG_CSF + jeu, quad_segs=16)                # plan (y, z)
+    Pb, Nb, Fb = percer_forme(*plein, f_nez, axe=0, sens=+1)
+    for forme, sens, garde in ((f_csf, -1, lambda y: y < 0), (f_ar6, +1, lambda y: y > 0)):
+        Fb = np.asarray(Fb, np.int64).reshape(-1, 3)
+        cote = garde(Pb[Fb].mean(1)[:, 1])
+        Pb, Nb, Fo = percer_forme(Pb, Nb, Fb[cote], forme, axe=1, sens=sens)
+        Fb = np.concatenate([np.asarray(Fo, np.int64).reshape(-1, 3), Fb[~cote]])
+    ext, inte = coque(Pb, Nb, Fb, LR_EP, trous=[(0, f_nez), (1, f_csf), (1, f_ar6)], cone=0.4, dedans=(plein[0], plein[2]))
+    e = _sous_maillage(ext[0], ext[1], np.asarray(ext[2], np.int64).reshape(-1, 3), np.ones(len(ext[2]), bool))
+    dedans = _assembler([inte, _vers(revolution((0.0, 0.0), LR_PG_CUVETTE, 48), (0, 0, 0), (0, 1, 0)), _vers(revolution((0.0, 0.0), LR_PG_MOYEU, 32), (0, 0, 0), (0, 1, 0))])
+    g['poignet'] = [(e[0], e[1], e[2].ravel(), jaune[3]), (dedans[0], dedans[1], dedans[2].ravel(), FONTE)]
+    g['seg5'] = [p for p in g['seg5'] if p[3].get('name') != 'jaune_fanuc']
+    return f'poignet {nt(g["poignet"])} tri'
 
 
 # Tourelle du LR Mate (segment 1 ; étape 7, site seul) : la CAO pleine devient une coque de fonderie de 3,2 mm (déduite), intérieur en fonte brute, groupe `tourelle`. La CAO n'est pas
@@ -1789,6 +1841,7 @@ def principal(qualite='autonome', seuls=None):
         print('  ' + bras1_lrmate(brut6))
         print('  ' + carter_j3_lrmate(brut6))
         print('  ' + avant_bras_lrmate(brut6))
+        print('  ' + poignet_lrmate(brut6))
     r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0) if veut('r6') else brut6
     brut_s = sg(sr3ia_scara())
     if site:

@@ -12,7 +12,7 @@ sys.path.insert(0, ICI)
 sys.path.insert(0, os.path.dirname(ICI))          # outils/ : serveur_local
 from test_scene_robots import PY, RACINE        # le Python à lancer et la racine du dépôt
 
-GROUPES = ('embase', 'tourelle', 'bras1', 'carter_j3', 'couvercle_j3', 'avant_bras')
+GROUPES = ('embase', 'tourelle', 'bras1', 'carter_j3', 'couvercle_j3', 'avant_bras', 'poignet')
 
 # Distance (mm) des sommets de câbles de chaque moteur à fer (J3 : indice 2 ; J4 : 3 ; J5 : 4 ; J6 : 5) :
 #   « amorce » : pièces cable_* de l'organe servo40f ; « tube » : tubes de brancher6R (userData.moteur) ;

@@ -105,7 +105,7 @@ plafonné pour qu’à la vitesse maximale de `DYN` et à **30 images/s**, rien 
 | 2R, 3R ; SCARA axe 1 ; 6 axes 1 à 5 | 8 |
 | SCARA axe 2 (450 °/s) | 6 |
 | Delta, bloc ABB (500 °/s) | **rapports vrais** : moteur 28,56, arbre intermédiaire 5,08 en sens inverse (exception, voir plus bas) |
-| 6 axes, axe 6 | moteur 4, générateur d’onde 8/3 (courroie 16/24) |
+| 6 axes, axe 6 | moteur k ≤ 8 (borné par la vitesse affichée), générateur d’onde k × 35/16 × 28/13 ≈ 4,7 k (courroie 16/35, couple conique 28/13) |
 | SCARA, vis à billes (800 mm/s) | 0,6 ° par mm au lieu de 18 (pas de 20 mm, THK BNS 2020) ; cannelure 1:1 ; poulies 2,5 |
 
 Entre pièces en prise, les rapports des dents sont exacts :
@@ -126,10 +126,11 @@ Entre pièces en prise, les rapports des dents sont exacts :
   vilebrequins orbitent avec la sortie, les disques orbitent et tournent. Le premier étage et les disques, jusque-là réservés
   à l’inspecteur, sont chargés dans l’écorché. Avec un rapport affiché différent du vrai, les disques ne roulent pas
   exactement sur les broches (les broches ne sont pas affichées).
-- Poignet du 6 axes : courroie 16/24, couples coniques 13/28 puis 28/13. La roue est folle sur l’axe 5 : quand l’axe 5 tourne
+- Poignet du 6 axes (2026-12-12) : renvoi conique 1:1 au bout de chaque moteur, courroie dans la joue de la chape (axe 5 : 16/16 ; axe 6 :
+  16/35), puis, pour l’axe 6, couple conique 28/13. La roue de 28 dents est sur un arbre qui suit l’axe 5 : quand l’axe 5 tourne
   seul, le moteur 6 tourne aussi pour que la bride reste posée (compensation du couplage 5-6).
 - Courroies (axe 6, SCARA) : repères sur le dos, d’autant plus espacés que la courroie va vite (au plus un quart d’espacement
-  par image). Les crans de l’axe 6 (pas 2,5 mm) défilent avec les poulies.
+  par image). Les crans des axes 5 et 6 (GT2, pas 2 mm) défilent avec les poulies.
 
 Limites : le critère porte sur la rotation. Les dentures fines et les crans de courroie (période de quelques degrés ou
 millimètres) peuvent encore scintiller près de la vitesse maximale. Au-dessous de 30 images/s, ou si le curseur du Delta (non
@@ -229,14 +230,18 @@ Ce sont des **organes du site seul** (registre : `"qualites": ["site"]`) : chacu
 |---|---|---|---|---|
 | LR Mate J3 | CSF-14-50 (`hd14`, φ50 × 28,5) | β0.3iS avec frein (`servo40f`, □40 × 109) dans le bras J2 | inchangé (courroie 1:1) | moteur de y = −40 à 69 sur la ligne J3_moteur (r ≥ 30 de t = −69 à 55) |
 | LR Mate J4 | CSF-11-50 (`hd11`, φ40 × 25,8) | `servo40f` | sur l'axe 4 de la CAO (z = 35) : bride à t = −70, corps jusqu'à t = 39, réducteur devant (t de −96 à −70) | ligne J4 : r ≥ 28 de t = −69 à 34, 22 à 16 de t = −80 à −96 (couronne φ40 côté bride, coupelle plus fine devant) |
-| LR Mate J5 | CSF-8-50 (`hd8`, φ30 × 22,1) **sur l'axe 5**, côté −y du poignet, sortie à y = −44 | `servo40f` dans l'avant-bras, axe à y = −22, bride à x = 82 | arbre le long de l'avant-bras, renvoi conique 1:1, 16 / 16 dents (déduit) vers la roue posée sur l'axe 5 | ligne J5 : r ≥ 29,5 de y = −15 à −45 ; avant-bras : r ≥ 46,5 de x = −40 à 85 (coins des deux moteurs côte à côte à 46,5) |
-| LR Mate J6 | CSF-8-50 (`hd8`) dans le nez du poignet, sortie à x = 42 du centre W | `servo40f` dans l'avant-bras, axe à y = 22, bride à x = 82 | courroie 16 / 24 (entraxe 22 au lieu de 28) et couples coniques 13 / 28 inchangés | ligne J6 : r ≥ 28,5 de x = −24 à 26, 30 à 35 jusqu'à 42 |
+| LR Mate J5 | CSF-8-50 (`hd8`, φ30 × 22,1) **sur l'axe 5**, côté −y du poignet : entrée à y = −32,8 (dans la joue), sortie vers +y, vissée au fond d'une cuvette du poignet | `servo40f` dans l'avant-bras, axe à y = −22, bride à x = 82 | renvoi conique 1:1 au bout du moteur, arbre transversal dans la joue −y, courroie GT2 16 / 16 (y = −38) jusqu'au générateur d'onde (déduit, 2026-12-12) | ligne J5 : r ≥ 29,5 de y = −15 à −45 ; avant-bras : r ≥ 46,5 de x = −40 à 85 (coins des deux moteurs côte à côte à 46,5) |
+| LR Mate J6 | CSF-8-50 (`hd8`) dans le nez du poignet, sortie à x = 42 du centre W | `servo40f` dans l'avant-bras, axe à y = 22, bride à x = 82 | renvoi conique 1:1 au bout du moteur, courroie GT2 16 / 35 dans la joue +y (y = 43), arbre φ 6 le long de l'axe 5, couple conique 28 / 13 (taille 0,8) vers le générateur d'onde (déduit, 2026-12-12) | ligne J6 : r ≥ 28,5 de x = −24 à 26, 30 à 35 jusqu'à 42 |
 | SR-3iA J2 | `hd20` | β0.2iS (`servo40`, □40 × 59,5) | inchangé | t de 0 à 106 sur 142 libres |
 
 - **Déduit** : le schéma du poignet (non publié par [FANUC-LR]). Les moteurs J5 et J6 sont côte à côte dans l'avant-bras (fig. 3.1 (a)) ;
-  posés le long de l'avant-bras, ils ne peuvent entraîner l'axe 5 (transversal) que par un renvoi d'angle : un arbre et un couple
-  conique 1:1 (16 / 16 dents), dont la roue est sur l'axe 5 entre le centre du poignet et le CSF-8. Le CSF-8 de l'axe 5 est posé du côté −y, où la
-  place mesurée (r ≥ 29,5 sur 30 mm) le loge ; le côté +y garde la roue folle du renvoi de l'axe 6.
+  posés le long de l'avant-bras, ils ne peuvent entraîner l'axe 5 (transversal) que par un renvoi d'angle. Refait le 2026-12-12 : le renvoi
+  est au bout de chaque moteur (couple conique 1:1 de 16 dents, sommet à x = 97 du repère de l'avant-bras), puis un arbre transversal
+  porte la poulie motrice dans le creux de la joue ; la courroie longe la joue jusqu'à l'axe 5. Axe 5 : courroie 16 / 16 côté −y, sur le
+  générateur d'onde du CSF-8, retourné (entrée dans la joue, sortie vissée au fond d'une cuvette du poignet). Axe 6 : courroie 16 / 35 côté
+  +y, sur l'arbre qui suit l'axe 5 jusqu'au couple conique 28 / 13 du poignet. Le poignet tient côté +y par un roulement 61803
+  (17 × 26 × 5) logé dans la paroi intérieure de la joue. Avant, la courroie de l'axe 6 traversait le fond de la chape (il était percé)
+  et les poulies sur les arbres φ 8 des moteurs n'avaient pas la place d'un GT2 de 16 dents.
 - **Compromis gardé** : le moteur J4 et son réducteur sont sur l'axe 4 de la CAO, 35 au-dessus de l'axe 4 de l'atelier (l'arrière du
   carter J3 n'a pas été abaissé avec l'avant-bras) ; la sortie du CSF-11 n'est donc pas coaxiale à l'avant-bras de l'atelier.
 - **Faisceau branché** (`brancher6R`, `src/app/09_scene.js`) : chaque moteur du 6 axes reçoit ses câbles, des embases (βiS □60) ou des
@@ -728,12 +733,20 @@ l'axe 4 (`servo40f`, pièces `cable_codeur` et `cable_puissance`) montaient jusq
 
 **Avant-bras** : le groupe `avant_bras` remplace `jaune_fanuc` du segment 4 (qui garde le bouchon d'acier). La CAO a un défaut local au bout arrière (feuillets de moins de 1 mm entre x −47 et −42,
 y −3, z −49 : 132 arêtes libres, 5 arêtes multiples) que la soudure ne referme pas, même à 0,1 mm : l'avant-bras est coupé à x = −41,95 et refermé par un plat (2,5 mm de moins à
-l'arrière, sur un liseré de 1,5 mm qui allait jusqu'à −48,5). Trois ouvertures : face arrière (faisceau et tuyau d'air, enveloppe de 22 × 25 mm), fond de la chape du poignet (courroie de l'axe 6 et ses
-deux poulies, 41 × 24 mm), joue −y de la chape (réducteur CSF-8 de l'axe 5 : cercle de r 16,5 centré à x 165). La fente du dessus (62 × 12 mm, pour les câbles des moteurs
+l'arrière, sur un liseré de 1,5 mm qui allait jusqu'à −48,5). Trois ouvertures : face arrière (faisceau et tuyau d'air, enveloppe de 22 × 25 mm), joue −y de la chape (réducteur CSF-8 de l'axe 5 : cercle de r 16,5 centré à x 165),
+joue +y (roulement 61803 du poignet : r 13). Chacune ne perce que la paroi intérieure de sa joue (2026-12-12 : le cercle de la joue −y perçait aussi la face
+extérieure de la joue +y). Le fond de la chape n'est plus percé : les courroies du poignet longent les joues. La fente du dessus (62 × 12 mm, pour les câbles des moteurs
 des axes 5 et 6) **est refermée** (2026-12-10, étape 7 suite) : les amorces de câble des moteurs, raccourcies à 8 mm, finissent à z 39, sous la peau intérieure du toit (46,8).
 
 Valeurs **déduites** : la paroi (3,2 mm) ; le jeu de 1,5 mm autour de chaque passage ; le plan de joint du couvercle ; le joint torique (section φ 2,4) ; la matière (fonte d'aluminium, brute dedans) ;
-la coupe de l'avant-bras à −41,95. Dans l'inspecteur : `lr_carter_j3`, `lr_couvercle_j3`, `lr_joint_couvercle_j3` (`INSP_SEG.r6[3]`, matière `caoutchouc`) et `r6_avant_bras` (`INSP_GRP.r6`).
+la coupe de l'avant-bras à −41,95. Dans l'inspecteur : `lr_carter_j3`, `lr_couvercle_j3`, `lr_joint_couvercle_j3` (`INSP_SEG.r6[3]`, matière `caoutchouc`), `r6_avant_bras` et `r6_poignet` (`INSP_GRP.r6`).
+
+**Poignet** (2026-12-12, `poignet_lrmate`) : le groupe `poignet` remplace `jaune_fanuc` du segment 5 (qui garde la bague d'acier du nez). La CAO est rognée aux plans
+y = ±29,95 : son tambour (r 36,4) et son moyeu (r 29,3) du côté +y entraient de 4,4 mm dans la joue +y de l'avant-bras (7 821 mm² relevés par l'audit) ; les pattes du nez
+sont rognées avec eux (le nez fait 60 mm de large au lieu de 70). La coupe à y = 30 tout juste tombait sur un cas dégénéré de `couper` (52 arêtes libres) : 29,95 la referme.
+Trois ouvertures : face −y (corps du CSF-8 de l'axe 5, r 16,5), face +y (arbre de l'axe 6, r 4,5), fond du nez (sortie du CSF-8 de l'axe 6, r 16,5). Dedans, de la même
+fonte : la cuvette du CSF-8 de l'axe 5 (alésage r 16,6, fond de 1,6 mm à y −10,7) et le moyeu du roulement 61803 (r 8,5, alésé à r 4,5, jusqu'à y = 35,6). Tout cela
+est **déduit** (paroi, jeux, cuvette, moyeu).
 
 ### LR Mate 200iD : tourelle et bras 1 en coques de fonderie ; câbles des moteurs sous la peau (étape 7, suite, 2026-12-10)
 

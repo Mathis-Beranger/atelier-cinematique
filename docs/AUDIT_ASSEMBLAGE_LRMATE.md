@@ -66,7 +66,7 @@ outils/.venv/Scripts/python.exe outils/audit/rapport_assemblage.py captures/2026
 2. **Axes 3 et 4** : poulie motrice et moyeu d'entrée du CSF-11 alésés ; CSF-14 et CSF-11 tenus par une portée ; faisceau
    dévié hors du CSF-11.
 3. **Axe 1** : après la question 1 ; bride d'adaptation entre moteur et réducteur (comme au SR-3iA), aussi pour l'axe 2.
-4. **Poignet** : après la question 2 ; coque du poignet (`poignet_lrmate`), réducteurs tenus.
+4. **Poignet** : fait le 2026-12-12 (voir plus bas) ; restent les recouvrements de la bride de sortie et de la pince.
 5. Câbles : tri des recouvrements aux articulations.
 
 ## Corrections faites
@@ -87,3 +87,11 @@ outils/.venv/Scripts/python.exe outils/audit/rapport_assemblage.py captures/2026
   imposé : un frein à chaque axe, [FANUC-LR] § 7.1), l'épaulement de sa bride (7) et le CSF-11 (≈ 26). Le modèle absorbe les 14 mm par deux recouvrements (épaulement dans
   le moyeu, cloche du réducteur dans la paroi avant). Pistes : moteur parallèle à l'axe avec un renvoi (le faisceau, qui passe déjà dans l'axe 4, y gagnerait sa place),
   ou ouverture de la paroi avant pour la cloche (−10 mm) plus 4 mm à trouver. À trancher avec une source sur la disposition réelle.
+- **2026-12-12, poignet (question 2 close)** : le schéma est refait (déduit, `poignet6R`) : renvoi conique 1:1 au bout de chaque moteur, arbre transversal dans le creux
+  de la joue, courroie GT2 le long de la joue (axe 5 : 16/16 à y −38 ; axe 6 : 16/35 à y 43) jusqu'à l'axe 5. Le CSF-8 de l'axe 5 est retourné (entrée dans la joue −y,
+  sortie dans une cuvette du poignet) ; l'arbre de l'axe 6 suit l'axe 5 jusqu'au couple conique 28/13, réduit à 0,8 pour que le pignon finisse devant le moyeu
+  d'entrée du CSF-8 du nez ; le poignet tient côté +y par un roulement 61803 dans la paroi de la joue. Le poignet devient une coque (`poignet_lrmate`, rognée à
+  y = ±29,95, percée face −y, face +y et au nez) ; le fond de la chape de l'avant-bras n'est plus percé, et le trou de la joue −y ne perce plus, par erreur, la face
+  extérieure de la joue +y. Avant-bras × poignet : de 7 821 à 0 ; poignet × couronne du CSF-8 du nez : de 1 918 à 41 ; moyeu d'entrée du CSF-8 du nez × pignon
+  conique : de 188 à 0. Mesure : `captures/2026-12-12_poignet/r6_v3`. Restent : poignet × bride de sortie (869 mm², emboîtement de la CAO, 472 avant la coque),
+  poignet × corps de la pince (96).

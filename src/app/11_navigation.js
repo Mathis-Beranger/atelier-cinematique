@@ -198,7 +198,7 @@ function selfTestAnim(out) {
       const a = compte(), b = compte();
       return [a > 0 && a === b, a + ' puis ' + b + ' géométries en mémoire'];
     }));
-    // Écorché : deux roues en prise tournent dans le rapport inverse de leurs nombres de dents (renvoi conique 13 / 28 / 13, bloc ABB du Delta 16 / 90 puis 13 / 66)
+    // Écorché : deux roues en prise tournent dans le rapport inverse de leurs nombres de dents (couple conique 28 / 13 du poignet, bloc ABB du Delta 16 / 90 puis 13 / 66)
     const roues = (id, noms, bouge) => {
       ecorche = true; const R = selfTestPret(id), lire = () => noms.map(n => R.kit.spin.filter(s => s.nom === n).map(s => s.o.rotation[s.axe || 'z']));
       const a = lire(); bouge(R); R.qv = null; selfTestImage(16); const b = lire();
@@ -207,8 +207,10 @@ function selfTestAnim(out) {
     const ec0 = ecorche;
     try {
       essai('Écorché', 'Renvoi conique : rapport inverse des dents', () => {
-        const [p, r, s] = roues('r6', ['conique.pignon', 'conique.roue', 'conique.sortie'], R => { R.q = R.q.map((v, i) => i === 5 ? v + 10 : v); }).map(l => Math.abs(l[0]));
-        return [p > 0.01 && Math.abs(13 * p - 28 * r) < 1e-9 && Math.abs(28 * r - 13 * s) < 1e-9, 'pignon ' + (p / DEG).toFixed(2) + '°, roue ' + (r / DEG).toFixed(2) + '°, sortie ' + (s / DEG).toFixed(2) + '°'];
+        // axe 6 seul : renvoi 1:1 du moteur, courroie 16/35, roue de 28 dents de l'arbre de l'axe 6 contre le pignon de sortie de 13
+        const [p, a, m, n, r, s] = roues('r6', ['conique6.pignon', 'conique6.roue', 'courroie6.motrice', 'courroie6.menee', 'conique.roue', 'conique.sortie'], R => { R.q = R.q.map((v, i) => i === 5 ? v + 10 : v); }).map(l => Math.abs(l[0]));
+        const ok = p > 0.01 && Math.abs(p - a) < 1e-9 && Math.abs(a - m) < 1e-9 && Math.abs(16 * m - 35 * n) < 1e-9 && Math.abs(n - r) < 1e-9 && Math.abs(28 * r - 13 * s) < 1e-9;
+        return [ok, 'moteur ' + (p / DEG).toFixed(2) + '°, poulie de 35 dents ' + (n / DEG).toFixed(2) + '°, roue ' + (r / DEG).toFixed(2) + '°, sortie ' + (s / DEG).toFixed(2) + '°'];
       });
       essai('Écorché', 'Bloc ABB du Delta : les deux étages d’engrenages droits en prise', () => {
         const [e, m, s] = roues('delta', ['bloc.in', 'bloc.inter', 'bloc.out'], R => { R.q = R.q.map(v => v + 4); });

@@ -159,20 +159,35 @@ class Scene(unittest.TestCase):
                 self.assertTrue(all(abs(a - mobiles[0]) < 1e-9 for a in mobiles), (i, nom))
 
     def test_Axe6_CourroieEtCouplesConiques_RapportsDesDents(self):
+        # moteur 6 → renvoi conique 1:1 → arbre de renvoi → courroie 16/35 (joue +y) → arbre de l'axe 5 et roue de 28 dents → pignon de sortie de 13 dents
         for axe in (4, 5):
             m, p = self.piece('r6', axe, 'courroie6.motrice')[0], self.piece('r6', axe, 'courroie6.menee')[0]
-            self.assertAlmostEqual(m * 16, p * 24, places=6)
-            pin = self.piece('r6', axe, 'conique.pignon')[0]
+            self.assertAlmostEqual(m * 16, p * 35, places=6)
+            pin, rr = self.piece('r6', axe, 'conique6.pignon')[0], self.piece('r6', axe, 'conique6.roue')[0]
+            self.assertAlmostEqual(pin, rr, places=6)
+            self.assertAlmostEqual(rr, m, places=6)
+            self.assertAlmostEqual(self.piece('r6', axe, 'arbre6.renvoi')[0], m, places=6)
             roue = self.piece('r6', axe, 'conique.roue')[0]
             sortie = self.piece('r6', axe, 'conique.sortie')[0]
-            self.assertAlmostEqual(pin, p, places=6)
-            self.assertAlmostEqual(roue * 28, pin * 13, places=6)
+            self.assertAlmostEqual(roue, p, places=6)
+            self.assertAlmostEqual(self.piece('r6', axe, 'arbre6.axe5')[0], p, places=6)
             self.assertAlmostEqual((roue - (1 if axe == 4 else 0)) * 28, -sortie * 13, places=6)
         self.assertNotEqual(self.piece('r6', 5, 'conique.sortie')[0], 0)
         # le pignon de sortie, le générateur d'onde du poignet et la bride (sortie du réducteur) se suivent
         onde = self.piece('r6', 5, 'hd.onde')[5]
         self.assertAlmostEqual(onde, self.piece('r6', 5, 'conique.sortie')[0], places=6)
         self.assertAlmostEqual(self.piece('r6', 5, 'hd.sortie')[-1], 1, places=6)
+
+    def test_Axe5_RenvoiEtCourroieJusquAuGenerateurDOnde(self):
+        # moteur 5 → renvoi conique 1:1 (la roue tourne en sens contraire du pignon) → arbre de renvoi → courroie 16/16 (joue −y) → arbre de l'axe 5 → générateur d'onde du CSF-8
+        pin, roue = self.piece('r6', 4, 'conique5.pignon')[0], self.piece('r6', 4, 'conique5.roue')[0]
+        self.assertGreater(abs(pin), 1)
+        self.assertAlmostEqual(roue, -pin, places=6)
+        for nom in ('arbre5.renvoi', 'courroie5.motrice', 'courroie5.menee', 'arbre5.axe5'):
+            self.assertAlmostEqual(self.piece('r6', 4, nom)[0], roue, places=6, msg=nom)
+        self.assertAlmostEqual(self.piece('r6', 4, 'hd.onde')[4], roue, places=6)
+        for nom in ('conique5.pignon', 'courroie5.menee'):           # l'axe 6 ne les entraîne pas
+            self.assertAlmostEqual(self.piece('r6', 5, nom)[0], 0, places=9, msg=nom)
 
     def test_Scara_VisCanneleeSelonQ4EtD3(self):
         self.assertAlmostEqual(self.piece('scara', 3, 'vis.cannelure')[0], 1, places=6)
@@ -207,7 +222,7 @@ class Scene(unittest.TestCase):
 
     def test_Courroies_DefilentAvecLeursPoulies(self):
         listes = self.val('courroies')
-        self.assertEqual([len(x) for x in listes], [3, 2])     # 6 axes : crans et repères de l'axe 6, crans de l'axe 3 ; SCARA : deux courroies
+        self.assertEqual([len(x) for x in listes], [4, 2])     # 6 axes : crans et repères de l'axe 6, crans de l'axe 5, crans de l'axe 3 ; SCARA : deux courroies
         for robot in listes:
             for c in robot:
                 if c['attendu'] > 1e-9:

@@ -537,15 +537,17 @@ function glbPiece(K, M, mod, nom, parent) {
 // affichés sont donc plafonnés pour qu'à la vitesse maximale de DYN, et à 30 images/s, rien ne tourne de plus d'un quart de tour par image
 // (docs/INTERIEURS.md). Entre pièces en prise, en revanche, les rapports des dents sont exacts.
 // @ecorche
-const ECO = { img: 30, tour: 90, k: 8, zs: 34, zp: 30, zc: 13, zr: 28, poulies: 16 / 24, vis: 2.5, pas: 20 };      // pas : THK BNS 2020
+const ECO = { img: 30, tour: 90, k: 8, zs: 34, zp: 30, zc: 13, zr: 28, poulies: 16 / 35, vis: 2.5, pas: 20 };      // pas : THK BNS 2020 ; poulies : courroie de l'axe 6 du LR Mate
 const ecoRapport = vmax => Math.max(1, Math.min(ECO.k, Math.floor(ECO.tour * ECO.img / vmax)));      // moteur / articulation
 // RV : entrée et sortie de même sens ; « roue » = roue du 1er étage dans le repère du porte-satellites (soleil 34 dents, roue 30)
 const ecoRV = (q, k) => ({ entree: k * q, sortie: q, roue: -(ECO.zs / ECO.zp) * (k - 1) * q });
-// Poignet du 6 axes : moteur 6 → courroie 16/24 → arbre et pignon 13 dents → roue 28 dents folle sur l'axe 5 → pignon de sortie 13 dents (porté par
-// le poignet), qui entraîne le générateur d'onde. Quand l'axe 5 tourne seul, la roue roule : le moteur 6 doit tourner pour que la bride reste posée.
-const ecoPoignet = (q5, q6, km) => { const sortie = -ECO.poulies * km * q6, arbre = ECO.zr / ECO.zc * q5 - sortie;
-  return { moteur: arbre / ECO.poulies, arbre, roue: q5 - ECO.zc / ECO.zr * sortie, sortie }; };
-const ecoPoignetK = (v5, v6) => Math.max(1, Math.min(ECO.k, Math.floor((ECO.tour * ECO.img - ECO.zr / ECO.zc / ECO.poulies * v5) / v6)));
+// Poignet du 6 axes (poignet6R) : moteur 6 → renvoi conique 1:1 → arbre transversal → courroie 16/35 → arbre de l'axe 5 et roue conique de 28 dents → pignon de
+// sortie de 13 dents (porté par le poignet), qui entraîne le générateur d'onde. Quand l'axe 5 tourne seul, la roue roule autour de son pignon : le moteur 6 doit
+// tourner pour que la bride reste posée. ecoPoignetR : générateur d'onde / moteur, l'axe 5 arrêté (35/16 × 13/28 ≈ 0,98).
+const ecoPoignetR = ECO.zr / ECO.zc * ECO.poulies;
+const ecoPoignet = (q5, q6, km) => { const sortie = -ecoPoignetR * km * q6, roue = q5 - ECO.zc / ECO.zr * sortie, arbre = roue / ECO.poulies;
+  return { moteur: arbre, arbre, roue, sortie }; };
+const ecoPoignetK = (v5, v6) => Math.max(1, Math.min(ECO.k, Math.floor((ECO.tour * ECO.img - v5 / ECO.poulies) / v6)));
 // Vis à billes cannelée du SCARA : l'écrou de cannelure tourne comme la tige (1:1), l'écrou de vis ajoute la montée (kv degrés par mm), poulies 16 → 40
 const ecoVisK = (v3, v4) => Math.min(360 / ECO.pas, (ECO.tour * ECO.img / ECO.vis - v4) / v3);
 const ecoVis = (d3, q4, kv) => ({ cannelure: q4, vis: q4 + kv * d3, mot4: ECO.vis * q4, mot3: ECO.vis * (q4 + kv * d3) });
@@ -1370,25 +1372,57 @@ function faisceau6R(M, P, m, G, ouvert) {
   helice(0); R0.add(fi(hv.mesh, 'faisceau'));
   return { helice, J4, liens: [[S1, P.j2, [0, 56, P.D1], [0, 56, 0]], [S2, P.j3, [0, 54, P.A2], [0, 54, 0]], [S3, P.j4, [91, 0, 0], [91 - P.a, 0, 0]]] };
 }
-// Poignet commun : moteur de l'axe 6, courroie crantée, arbre, renvoi conique. train(q) : angles du train (ecoPoignet), rendu par courroie6.
-// Renvoi conique : pignon de l'arbre 6, roue libre sur l'axe 5, pignon de sortie dans l'axe de la bride ; sommets des trois cônes au centre W du poignet.
-// Moteurs J5 et J6 côte à côte dans l'avant-bras ([FANUC-LR] fig. 3.1 (a)) : FANUC β0.3iS avec frein (□40 × 109), axes à y = ∓22, brides à x = 82
-// (place mesurée : r ≥ 46,5 de x = −40 à 85, coins à 46,5). Schéma du poignet déduit (non publié) : le moteur J5 attaque par un arbre et un renvoi
-// conique 1:1 (16 dents, sommets des cônes sur l'axe 5) la roue posée sur l'axe 5, qui entraîne le générateur d'onde du CSF-8 de l'axe 5, côté −y du
-// poignet (sortie à y = −44 ; posé par build6R).
+// Poignet du LR Mate, commun à l'écorché et à l'inspecteur. Moteurs J5 et J6 côte à côte dans l'avant-bras ([FANUC-LR] fig. 3.1 (a)) : FANUC β0.3iS avec frein
+// (□40 × 109), axes à y = ∓22, brides à x = 82 (place mesurée : r ≥ 46,5 de x = −40 à 85, coins à 46,5). Schéma DÉDUIT (FANUC ne le publie pas) : le mouvement
+// n'entre dans le poignet que par l'axe 5, qui ne bouge pas quand le poignet tourne ; les deux joues de la chape sont creuses (joue −y de y −43,4 à −32,6, joue +y
+// de 33,9 à 50,3, mesurées sur la coque du site). Pour chaque moteur :
+//   - un renvoi conique 1:1 (16 dents, module 0,8, cônes à 45°) sur son arbre φ 8 : pignon à 1,5 mm de l'épaulement de la bride (x 89), de x 90,6 à 92,7 ; sommets
+//     des cônes à x = 97 ; roue du côté de sa joue, sur un arbre transversal φ 6 (axe y) ;
+//   - une courroie crantée GT2 (pas de 2 mm, large de 6) dans le plan de la joue, de cet arbre à une poulie posée sur l'axe 5 (entraxe 68).
+// Axe 5 (plan y = −38) : poulies de 16 dents (1:1) ; celle de l'axe 5 entraîne, par un arbre φ 5, le générateur d'onde du CSF-8, dont le corps traverse la paroi
+// intérieure de la joue (posé par build6R : entrée à y = −32,8, sortie vers +y vissée au fond d'une cuvette du poignet). Axe 6 (plan y = 43) : poulies de 16 et
+// 35 dents ; celle de 35 est sur l'arbre de l'axe 6 (φ 6), qui suit l'axe 5 jusqu'à la roue conique de 28 dents du poignet ; elle mène le pignon de sortie de
+// 13 dents (axe 6), sur le générateur d'onde du CSF-8 de l'axe 6 ; sommets de ces deux cônes au centre W du poignet. Le poignet tient côté +y par un roulement
+// 61803 (17 × 26 × 5) logé dans la paroi intérieure de la joue, sur son moyeu, que l'arbre de l'axe 6 traverse. train(q) : angles du train de l'axe 6 (ecoPoignet).
+const LR_POIGNET = { xa: 97, rc: 6.4, y5: -38, y6: 43, z16: 16, z35: 35, pas: 2, larg: 6, palier: [8.5, 13, 30.6, 35.6], cp: 0.8 };
 function poignet6R(K, M, b, J4, J5, courroie) {
-  const servo = moteurNote(K, 5, 'servo40f', organ(K, M, 'servo40f', J4, { pos: [82, 22, 0], dir: [-1, 0, 0], i: 5, roll: -90 }));
+  const W = LR_POIGNET, servo = moteurNote(K, 5, 'servo40f', organ(K, M, 'servo40f', J4, { pos: [82, 22, 0], dir: [-1, 0, 0], i: 5, roll: -90 }));
   const k5 = K.insp ? mecaP('hd8').N : ecoRapport(DYN.r6.vmax[4]);        // au rythme du générateur d'onde de l'axe 5
-  J4.add(fi(at(cyl('x', 4, 48, M.metal, { f: 0.8 }), 131, -22, 0), 'arbre_j5'));
-  const p5 = new THREE.Mesh(geo('j5-conique', () => inspGearG(10, 5.6, 4.4, 16, 1.1)), M.metal), r5 = new THREE.Mesh(geo('j5-conique', () => inspGearG(10, 5.6, 4.4, 16, 1.1)), M.metal);
-  p5.rotation.order = 'ZYX'; p5.rotation.z = -Math.PI / 2; p5.position.set(b - 8, -22, 0); r5.position.set(b, -14, 0); J4.add(fi(p5, 'renvoi_conique'), fi(r5, 'renvoi_conique'));
-  K.spin.push({ nom: 'conique5.pignon', o: p5, axe: 'y', f: q => k5 * q[4] * DEG }, { nom: 'conique5.roue', o: r5, axe: 'y', f: q => -k5 * q[4] * DEG });
-  const train = courroie6(K, M, J4, courroie);
-  J4.add(fi(at(cyl('x', 4, 44, M.metal, { f: 0.8 }), 120, 0, 0), 'arbre_j6'));
-  const cone = (nom, k, ra, rb, h, n, x, y, g, couche) => { const c = new THREE.Mesh(geo(k, () => inspGearG(ra, rb, h, n, 1.3)), M.metal); if (couche) { c.rotation.order = 'ZYX'; c.rotation.z = -Math.PI / 2; } c.position.set(x, y, 0); g.add(fi(c, 'renvoi_conique'));
-    K.spin.push({ nom: 'conique.' + nom, o: c, axe: 'y', f: q => train(q)[nom === 'pignon' ? 'arbre' : nom] * DEG }); };       // chacun tourne sur son propre axe (y local)
-  cone('pignon', 'insp-pin', 11.6, 7.7, 8.1, ECO.zc, b - 24.3, 0, J4, true); cone('roue', 'insp-roue', 16.2, 24.3, 3.9, ECO.zr, b, 7.7, J4, false); cone('sortie', 'insp-pout', 7.7, 11.6, 8.1, ECO.zc, 16.2, 0, J5, true);
-  return { servo, train };
+  const m5 = q => k5 * q[4] * DEG, a5 = q => -k5 * q[4] * DEG;           // axe 5 : rotor et pignon autour de +x ; roue, arbres et poulies autour de +y, comme le générateur d'onde
+  const t6 = courroie6(K, M, J4, courroie), moteur6 = q => t6(q).moteur * DEG, arbre6 = q => t6(q).arbre * DEG, roue6 = q => t6(q).roue * DEG;
+  // renvois coniques des moteurs : pignon d'axe +x (couché), roue d'axe y ; la roue de l'axe 6 est du côté +y du sommet (même sens que le pignon), celle de l'axe 5 du côté −y (sens contraire)
+  const cone = (nom, ra, rb, x, y, couche, f) => { const c = new THREE.Mesh(coneAlese(ra, rb, W.rc - 4.28, 16, 0.9, couche ? 4 : 3), M.metal);     // alésés à l'arbre φ 8 du moteur, φ 6 du renvoi
+    if (couche) { c.rotation.order = 'ZYX'; c.rotation.z = -Math.PI / 2; } c.position.set(x, y, 0); J4.add(fi(c, 'lr_renvoi_moteur')); K.spin.push({ nom, o: c, axe: 'y', f }); };
+  cone('conique6.pignon', W.rc, 4.28, W.xa - W.rc, 22, true, moteur6); cone('conique6.roue', 4.28, W.rc, W.xa, 22 + 4.28, false, arbre6);
+  cone('conique5.pignon', W.rc, 4.28, W.xa - W.rc, -22, true, m5); cone('conique5.roue', W.rc, 4.28, W.xa, -22 - W.rc, false, a5);
+  const arbre = (nom, fiche, r, x, y0, y1, f) => { const m = at(cyl('y', r, y1 - y0, M.metal, { f: 0.3 }), x, y0, 0); J4.add(fi(m, fiche)); K.spin.push({ nom, o: m, axe: 'y', f }); };
+  arbre('arbre6.renvoi', 'lr_arbre_renvoi', 3, W.xa, 26.5, W.y6 + 4.5, arbre6); arbre('arbre5.renvoi', 'lr_arbre_renvoi', 3, W.xa, W.y5 - 4.5, -26.5, a5);
+  arbre('arbre6.axe5', 'arbre_j6', 3, b, 7.7 * W.cp, W.y6 + 4.5, roue6); arbre('arbre5.axe5', 'lr_arbre_j5', 2.5, b, W.y5 - 4.5, -32.8, a5);
+  courroieJoue(K, M, J4, courroie, 'courroie5', W.y5, [W.xa, W.z16, 3, a5], [b, W.z16, 2.5, a5], false);
+  // roulement du moyeu +y du poignet (61803 : 17 × 26 × 5), bague extérieure dans la paroi de la joue : il ne tourne qu'avec l'axe 5
+  const [ri, re, y0, y1] = W.palier, pal = new THREE.Mesh(geo('lr-61803', () => { const s = new THREE.Shape(); s.absarc(0, 0, re, 0, 2 * Math.PI); const t = new THREE.Path(); t.absarc(0, 0, ri, 0, 2 * Math.PI, true); s.holes.push(t);
+    return new THREE.ExtrudeGeometry(s, { depth: y1 - y0, bevelEnabled: false, curveSegments: 32 }).rotateX(-Math.PI / 2); }), M.metal);
+  pal.position.set(b, y0, 0); J4.add(fi(pal, 'lr_roulement_poignet'));
+  // couple conique du poignet : roue de 28 dents sur l'arbre de l'axe 6 (repère de l'avant-bras), pignon de sortie de 13 dents (repère du poignet), sur le moyeu
+  // d'entrée du CSF-8 de l'axe 6 ; sommets au centre W. Taille 0,8 de l'ancien renvoi (pignon de x 13 à 19,4) : le pignon finit devant le moyeu (x 19,9)
+  const conePoignet = (nom, ra, rb, h, n, rr, x, y, g, couche) => { const c = new THREE.Mesh(coneAlese(ra, rb, h, n, 1.1, rr), M.metal); if (couche) { c.rotation.order = 'ZYX'; c.rotation.z = -Math.PI / 2; } c.position.set(x, y, 0); g.add(fi(c, 'renvoi_conique'));
+    K.spin.push({ nom: 'conique.' + nom, o: c, axe: 'y', f: q => t6(q)[nom] * DEG }); };       // chacun tourne sur son propre axe (y local)
+  const s = W.cp;
+  conePoignet('roue', 16.2 * s, 24.3 * s, 3.9 * s, ECO.zr, 3, b, 7.7 * s, J4, false); conePoignet('sortie', 7.7 * s, 11.6 * s, 8.1 * s, ECO.zc, 2, 16.2 * s, 0, J5, true);
+  return { servo, train: t6 };
+}
+// Courroie crantée GT2 dans le plan x-z d'une joue de la chape du LR Mate (y = y0) : poulies d'axe y en p1 = [x, dents, rayon d'alésage, angle(q)] et p2 (même sens de rotation),
+// courroie lisse (courroieG) et crans qui défilent ; reperes : aussi les repères du dos. Noms des poulies : nom.motrice (p1) et nom.menee (p2).
+function courroieJoue(K, M, J4, mat, nom, y0, p1, p2, reperes) {
+  const W = LR_POIGNET, r = n => n * W.pas / (2 * Math.PI), [x1, n1] = p1, [x2, n2] = p2, C = x2 - x1;
+  [[p1, 'motrice'], [p2, 'menee']].forEach(([[x, n, rb, f], s]) => {
+    const m = new THREE.Mesh(poulieAlesee(r(n), W.larg + 1, n, 0.75, rb), M.alu); m.position.set(x, y0, 0); J4.add(fi(m, 'poulie_crantee')); K.spin.push({ nom: nom + '.' + s, o: m, axe: 'y', f });
+  });
+  const lisse = new THREE.Mesh(geo(`lr-courroie|${n1}|${n2}|${C}`, () => courroieG(r(n1), r(n2), C, W.larg)), mat || M.dark); lisse.rotation.y = Math.PI / 2; lisse.position.set(x1, y0, 0); J4.add(fi(lisse, 'courroie'));
+  // plan (u, v) = (z, x) : le sens direct va de z vers x, autour de +y, comme les poulies ; la courroie avance du rayon primitif × l'angle de la poulie p1
+  const o = { axe: [0, 1, 0], origine: V3(0, y0, 0), plan: (u, v) => V3(v, 0, u) }, avance = q => r(n1) * p1[3](q), L = 2 * C + Math.PI * (r(n1) + r(n2));
+  courroieVive(K, J4, [0, x1], r(n1), [0, x2], r(n2), { ...o, n: Math.round(L / W.pas), e: -0.3, lg: 1, ep: 0.75, large: W.larg, mat: mat || M.dark }, avance);
+  if (reperes) courroieVive(K, J4, [0, x1], r(n1), [0, x2], r(n2), { ...o, repere: true, e: 1.1, lg: 2, ep: 0.6, large: W.larg + 0.6, mat: M.alu }, avance);
 }
 // Axe 3 du LR Mate : le moteur est dans le bras J2, à 190 mm sous l'axe 3 ([FANUC-LR] fig. 3.1 (a) ; place mesurée : ligne J3_moteur de
 // places_libres.json, r ≥ 28,5 de y = −72 à 70), et entraîne l'entrée du réducteur par une courroie crantée. Déduit (non publié) : poulies de 20 dents
@@ -1402,6 +1436,18 @@ function poulieAlesee(r, h, n, depth, rb) {
     for (let i = 0; i <= N; i++) { const t = i * Math.PI / n, rr = i % 2 ? r - depth : r; i ? sh.lineTo(rr * Math.cos(t), rr * Math.sin(t)) : sh.moveTo(rr, 0); }
     const tr = new THREE.Path(); tr.absarc(0, 0, rb, 0, 2 * Math.PI, true); sh.holes.push(tr);
     return new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: 24 }).rotateX(-Math.PI / 2).translate(0, -h / 2, 0);
+  });
+}
+function coneAlese(ra, rb, h, n, depth, rr) {
+  // roue dentée conique (ou droite) d'axe y, de y = 0 (rayon ra) à y = h (rayon rb), comme inspGearG, mais alésée de part en part au rayon rr : 2n côtés, un sommet
+  // de la denture sur deux rentré de depth
+  return geo(`cone|${ra}|${rb}|${h}|${n}|${depth}|${rr}`, () => {
+    const v = (a, b) => new THREE.Vector2(a, b), g = new THREE.LatheGeometry([v(rr, 0), v(ra, 0), v(rb, h), v(rr, h), v(rr, 0)], n * 2), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < rr + 1e-3) continue;
+      const k = Math.round(Math.atan2(z, x) / (Math.PI / n)), f = ((k % 2) + 2) % 2 ? 1 - depth / r : 1; p.setX(i, x * f); p.setZ(i, z * f);
+    }
+    const ng = g.toNonIndexed(); ng.computeVertexNormals(); return ng;
   });
 }
 function courroieJ3(K, M, j2, A2) {
@@ -1587,15 +1633,20 @@ function build6R(M, K) {
   axe(K, M, 3, j3, { pos: [-14, 0, 35], dir: [-1, 0, 0], rg: 26, lg: 12, rm: 22, lm: 40, sgn: -1, rad: 70, red: 'hd11', mot: 'servo40f', ym: -70, roll: -90 });   // CSF-11 devant la bride ; roll −90 : amorces vers +y, au faisceau (+z traversait le dôme du carter, −z et −y touchaient le CSF-14)
   K.joint(3, j3, { pos: [a, 0, 0], axis: [1, 0, 0], d0: [0, 0, 1], r: 92, lab: [a, 0, 110] });
   const j4 = at(new THREE.Group(), a, 0, 0); j4.userData.seg = 4; j3.add(j4); P(4, j4);
-  // Avant-bras (étape 7, site) : coque de fonderie de 3,2 mm, percée là où le faisceau, la courroie, le réducteur de l'axe 5 et les câbles des moteurs la traversent
+  // Avant-bras (étape 7, site) : coque de fonderie de 3,2 mm, percée là où le faisceau, le réducteur de l'axe 5 et le roulement du poignet la traversent
   // (outils/modeles/faire_atelier_glb.py, avant_bras_lrmate). Le segment ne garde que le bouchon d'acier. Fichier autonome : la CAO pleine, dans le segment.
   pieceLR(K, M, 'avant_bras', j4);
   ringAt(K, M, 3, j4, 'x', 52, [-44, 0, 0]);
   axe(K, M, 4, j4, { pos: [82, -22, 0], dir: [-1, 0, 0], rg: 22, lg: 10, rm: 18, lm: 40, rad: 70, bs: 36, mot: 'servo40f', ym: 0, train: true, roll: -180 });   // renvoi : poignet6R ; roll −180 : amorces vers +z, sous le toit (vers +y elles traversaient le moteur de l'axe 6)
-  if (K.live) organ(K, M, 'hd8', ecorcheSeul(K, 4, j4), { pos: [b, -44 + ORG.hd8.z[1], 0], dir: [0, -1, 0], i: 4, k: -8 });     // CSF-8 sur l'axe 5, côté −y
+  // CSF-8 de l'axe 5 (poignet6R) : entrée (moyeu du générateur d'onde) à y = −32,8, dans la joue −y, mené par la poulie de l'axe 5 ; corps dans l'alésage de la paroi
+  // intérieure de la joue ; sortie vers +y (y = −10,7), vissée au fond d'une cuvette du poignet (coque du site, poignet_lrmate).
+  if (K.live) organ(K, M, 'hd8', ecorcheSeul(K, 4, j4), { pos: [b, -32.8 - ORG.hd8.z[0], 0], dir: [0, 1, 0], i: 4, k: -8 });
   K.joint(4, j4, { pos: [b, -72, 0], axis: [0, 1, 0], d0: [1, 0, 0], r: 100, lab: [b, -105, -70] });
   // Poignet : son centre W est l'origine de j5. L'axe 6 fait tourner la bride.
   const j5 = at(new THREE.Group(), b, 0, 0); j5.userData.seg = 5; j4.add(j5); P(5, j5);
+  // Poignet (site) : coque de fonderie de 3,2 mm, percée pour le CSF-8 de l'axe 5, l'arbre de l'axe 6 et la sortie du CSF-8 de l'axe 6 ; flanc +y rogné à y = 30, cuvette
+  // du CSF-8 de l'axe 5, moyeu du roulement (faire_atelier_glb.py, poignet_lrmate). Fichier autonome : la CAO pleine, dans le segment.
+  pieceLR(K, M, 'poignet', j5);
   ringAt(K, M, 4, j5, 'y', 34, [0, -38, 0]);
   if (K.live) organ(K, M, 'hd8', ecorcheSeul(K, 5, j5), { pos: [42 - ORG.hd8.z[1], 0, 0], dir: [1, 0, 0], i: 5, k: -8 });     // CSF-8, sortie vers la bride K.badge(5, j5, [26, 0, 0], 46, 36); K.wristMark(j5);
   const j6 = new THREE.Group(); j6.userData.seg = 6; j5.add(j6); P(6, j6);

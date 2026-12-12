@@ -40,13 +40,13 @@ class Lois(unittest.TestCase):
         r = self.js('ecoRV(0, 5)')
         self.assertTrue(all(v == 0 for v in r.values()), r)
 
-    def test_Poignet_CouplesConiquesRapport13Sur28(self):
+    def test_Poignet_RenvoiCourroieEtCoupleConique(self):
         for q5, q6 in ((0, 10), (20, 0), (-35, 70)):
             r = self.js(f'ecoPoignet({q5}, {q6}, 4)')
-            # roue folle contre pignon de l'arbre (repère de l'avant-bras), puis contre pignon de sortie (repère du poignet)
-            self.assertAlmostEqual(r['roue'] * 28, r['arbre'] * 13, places=9)
+            # renvoi conique 1:1 du moteur, courroie 16/35 jusqu'à l'arbre de l'axe 5 (repère de l'avant-bras), roue de 28 dents contre le pignon de sortie de 13 (repère du poignet)
+            self.assertAlmostEqual(r['moteur'], r['arbre'], places=9)
+            self.assertAlmostEqual(r['roue'] * 35, r['arbre'] * 16, places=9)
             self.assertAlmostEqual((r['roue'] - q5) * 28, -r['sortie'] * 13, places=9)
-            self.assertAlmostEqual(r['moteur'] * 16, r['arbre'] * 24, places=9)
 
     def test_Poignet_Axe5Seul_LeMoteur6CompenseEtLaSortieRestePosee(self):
         r = self.js('ecoPoignet(30, 0, 4)')

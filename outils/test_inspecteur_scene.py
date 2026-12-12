@@ -76,11 +76,11 @@ CONTROLES = {
         return { inn, out, cage: mecaCage(inn, out), dA, rayon, ring: it('ring').f.last, cageF: it('cage').f.last, balls: it('balls').f.last, eps, epsR, rb: MECA.hd.rb, d }; })()""",
     'train6': """(() => { I.ouvre('r6'); const q = INSP.q0.slice(); q[5] += 2; I.pose(q);
         const lire = () => { const O = INSP.meca.find(o => o.key === 'hd' && o.i === 5), S = INSP.meca.find(o => o.key === 'servo' && o.i === 5);
-          return { onde: I.vec(O.rot), moteur: I.vec(S.rot), motrice: I.vec(I.spin('courroie6.motrice').o), menee: I.vec(I.spin('courroie6.menee').o),
-            pignon: I.spin('conique.pignon') && I.vec(I.spin('conique.pignon').o, 'y'), sortie: I.spin('conique.sortie') && I.vec(I.spin('conique.sortie').o, 'y'), roue: I.spin('conique.roue') && I.spin('conique.roue').o.rotation.y / DEG }; };
+          return { onde: I.vec(O.rot), moteur: I.vec(S.rot), motrice: I.vec(I.spin('courroie6.motrice').o, 'y'), menee: I.vec(I.spin('courroie6.menee').o, 'y'),
+            pignon: I.spin('conique6.roue') && I.vec(I.spin('conique6.roue').o, 'y'), sortie: I.spin('conique.sortie') && I.vec(I.spin('conique.sortie').o, 'y'), roue: I.spin('conique.roue') && I.spin('conique.roue').o.rotation.y / DEG }; };
         const a6 = lire(); const q5 = INSP.q0.slice(); q5[4] += 2; I.pose(q5); const a5 = lire();
-        const c = INSP.K.courroies.map(c => { const m = new THREE.Matrix4(); c.marques.getMatrixAt(0, m); return m.elements[13]; }); I.pose(INSP.q0.map((v, i) => i === 5 ? v + 1 : v));
-        return { a6, a5, courroies: INSP.K.courroies.length, bouge: INSP.K.courroies.some((c0, k) => { const m = new THREE.Matrix4(); c0.marques.getMatrixAt(0, m); return Math.abs(m.elements[13] - c[k]) > 1e-3; }) }; })()""",
+        const c = INSP.K.courroies.map(c => { const m = new THREE.Matrix4(); c.marques.getMatrixAt(0, m); return m.elements.slice(12, 15); }); I.pose(INSP.q0.map((v, i) => i === 5 ? v + 1 : v));      // position du premier cran (les courroies du poignet sont dans des plans y = constante)
+        return { a6, a5, courroies: INSP.K.courroies.length, bouge: INSP.K.courroies.some((c0, k) => { const m = new THREE.Matrix4(); c0.marques.getMatrixAt(0, m); return [12, 13, 14].some(j => Math.abs(m.elements[j] - c[k][j - 12]) > 1e-3); }) }; })()""",
     'vis': """(() => { I.ouvre('scara'); const q = [0, 0, 100, 30]; I.pose(q); const a = n => I.spin('vis.' + n).o.rotation.z / DEG;
         return { cannelure: a('cannelure'), ecrou: a('ecrou') }; })()""",
     # arrêt progressif : vitesse (norme) à chaque image après « Arrêter »
@@ -240,16 +240,17 @@ class InspecteurScene(unittest.TestCase):
         for nom, a in (('axe 6', v['a6']), ('axe 5', v['a5'])):
             for p in ('pignon', 'sortie', 'roue'):
                 self.assertIsNotNone(a[p], (nom, p, 'fixe'))
-            self.memes(a['moteur'], a['motrice'], 1e-6, (nom, 'moteur / poulie motrice', a))
-            self.memes(a['menee'], [x * 16 / 24 for x in a['motrice']], 1e-6, (nom, 'courroie 16/24', a))
-            self.memes(a['pignon'], a['menee'], 1e-6, (nom, 'même arbre', a))
-        # axe 6 seul : le pignon de sortie est sur l'entrée du réducteur, au rapport 30 ; le moteur tourne 45 fois plus que l'articulation
+            # renvoi conique 1:1 : la roue (axe y) tourne de l'angle du moteur ; même arbre que la poulie motrice ; courroie 16/35
+            self.assertAlmostEqual(norme(a['pignon']), norme(a['moteur']), 6, (nom, 'renvoi 1:1', a))
+            self.memes(a['pignon'], a['motrice'], 1e-6, (nom, 'même arbre', a))
+            self.memes(a['menee'], [x * 16 / 35 for x in a['motrice']], 1e-6, (nom, 'courroie 16/35', a))
+        # axe 6 seul : le pignon de sortie est sur l'entrée du réducteur, au rapport 30 ; le moteur tourne 30 × 35/16 × 13/28 ≈ 30,5 fois plus que l'articulation
         self.memes(v['a6']['sortie'], v['a6']['onde'], 1e-6)
-        self.assertAlmostEqual(norme(v['a6']['moteur']), 90, 6)
+        self.assertAlmostEqual(norme(v['a6']['moteur']), 2 * 30 * 35 * 13 / (16 * 28), 6)
         # axe 5 seul : la bride reste immobile sur le poignet, le moteur 6 compense
         self.assertAlmostEqual(norme(v['a5']['sortie']), 0, 6)
         self.assertGreater(norme(v['a5']['moteur']), 1)
-        self.assertEqual(v['courroies'], 3)                    # axe 6 : crans et repères ; axe 3 : crans (moteur dans le bras J2)
+        self.assertEqual(v['courroies'], 4)                    # axe 6 : crans et repères ; axe 5 : crans (joues de la chape) ; axe 3 : crans (moteur dans le bras J2)
         self.assertTrue(v['bouge'])
 
     def test_VisScara_EcrouxAuPasDe20mm(self):
