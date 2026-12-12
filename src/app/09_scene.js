@@ -769,11 +769,20 @@ const ringAt = (K, M, i, parent, axis, r, pos, h = 4) => {                 // ba
   const m = at(new THREE.Mesh(geo(`ring|${axis}|${r}|${h}`, () => orient(new THREE.CylinderGeometry(r, r, h, 64, 1, true), axis, h, true)), K.ring(i, M)), ...pos); parent.add(m); return m;
 };
 // Plat d'aluminium « stade » d'entraxe L, rayon r, épaisseur t, posé sur z = 0, avec trous d'allègement
-function platAlu(L, r, t, mat) {
-  return new THREE.Mesh(geo(`plat|${L}|${r}|${t}`, () => {
+// trous : alésages débouchants à arête vive [x, y, r] (centrage d'un réducteur) ; les deux faces sont alors refaites avec eux (facesPercees, 48 pans)
+function platAlu(L, r, t, mat, trous = []) {
+  return new THREE.Mesh(geo(`plat|${L}|${r}|${t}|${trous}`, () => {
     const sh = new THREE.Shape(); sh.absarc(0, 0, r, Math.PI / 2, 3 * Math.PI / 2, false); sh.absarc(L, 0, r, -Math.PI / 2, Math.PI / 2, false);
     if (L > 4 * r) { const n = Math.floor((L - 2.4 * r) / (2.2 * r)); for (let i = 0; i < n; i++) { const h = new THREE.Path(); h.absarc(r * 1.6 + (L - 3.2 * r) * (i + 0.5) / n, 0, r * 0.45, 0, Math.PI * 2, true); sh.holes.push(h); } }
-    return new THREE.ExtrudeGeometry(sh, { depth: t - 2.4, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 1.2, bevelSegments: 2, curveSegments: 24 }).translate(0, 0, 1.2);
+    const ex = new THREE.ExtrudeGeometry(sh, { depth: t - 2.4, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 1.2, bevelSegments: 2, curveSegments: 24 }).translate(0, 0, 1.2);
+    if (!trous.length) return ex;
+    const fl = ex.groups.find(g => g.materialIndex === 1), A = ex.attributes, part = (a, k) => Array.from(a.array.subarray(fl.start * k, (fl.start + fl.count) * k));
+    const pos = part(A.position, 3), nor = part(A.normal, 3), uv = part(A.uv, 2), n0 = pos.length;
+    // contour des faces en points (ShapeGeometry découpe les arcs en 12 par défaut, l'extrusion en 24 : mêmes sommets que les flancs)
+    const sh2 = new THREE.Shape(sh.getPoints(24)); sh.holes.forEach(h => sh2.holes.push(new THREE.Path(h.getPoints(24))));
+    facesPercees(sh2, trous, t, 48, pos, nor, uv);
+    for (let i = n0 + 2; i < pos.length; i += 3) pos[i] += t / 2;                  // faces en z = 0 et z = t
+    return geoTri(pos, nor, uv);
   }), mat);
 }
 // Câblage du 2R (modèle vivant : atelier et inspecteur). Chaque servomoteur β0.2iS sort deux câbles de ≈ 300 mm, φ 6,4, puissance et codeur, qui finissent par des fiches AMP
@@ -844,7 +853,8 @@ function cablage2R(K, M, root, j1, Hp, z1, mo1, mo2) {
 // sur le plat porteur (dessus en P0, épaisseur e), sa bride de sortie sous le plat mené (Pup) ; servomoteur FANUC β0.2iS (□40) suspendu sous le plat porteur
 // par une lanterne (r2Lanterne : plaque vissée aux deux trous φ 4,5 de la bride du moteur, quatre colonnes). Catalogue CSF mini, tab. 184-1 : 24,5 de la face de sortie à la face côté moteur de la bride carrée ; bride de sortie φ20.
 // Déduit : l'alésage du générateur d'onde (φ3 H7) ne reçoit pas l'arbre φ8 du moteur, un accouplement à soufflet les relie ; s'il manque de la place
-// (axe 2 : 23,2 pour 24,5), la bride carrée est noyée dans un lamage du plat porteur ; s'il en reste (axe 1), une cale φ20 la comble sous le plat mené.
+// (moins de 24,5 entre les deux plats), la bride carrée descend dans le plat porteur (cas gardé par le calcul, plus utilisé : build2R met le plat 2 à 24,5) ; s'il en reste
+// (axe 1), une cale φ20 la comble sous le plat mené. Le plat porteur est alésé φ 26 : centrage du carter, passage du moyeu d'entrée et de l'accouplement, qui est creux.
 // Site : organes réels (hd8xh, servo40) ; fichier autonome : leurs replis (CSF-20-30-2UH × 0,55, β0.4iS × 2/3), aux mêmes faces de montage.
 function axe2R(K, M, i, porteur, mene, x, P0, e, Pup) {
   const H = ORG.hd8xh, Mo = ORG.servo40, C = 24.5, hL = 32, k = ecoRapport(DYN.r2.vmax[i]);
@@ -858,7 +868,9 @@ function axe2R(K, M, i, porteur, mene, x, P0, e, Pup) {
   const a0 = fl - Mo.z[0] - 9, a1 = onde - 1, L = a1 - a0, soufflet = [[7.5, 0], [7.5, 6]];
   for (let s = 0; s < 6; s++) soufflet.push([6.2, 6 + (s + 0.5) * (L - 12) / 6], [7.4, 6 + (s + 1) * (L - 12) / 6]);
   soufflet.push([7.5, L - 6], [7.5, L]);
-  const acc = at(new THREE.Group(), x, 0, a0); acc.add(fi(turn('z', soufflet, M.metal), 'accouplement'), fi(at(cyl('z', 1.5, 7, M.metal, { f: 0.2 }), 0, 0, L - 1), 'accouplement')); porteur.add(acc);
+  // creux : alésage φ 8 du moyeu bas pour l'arbre du moteur, φ 3 du moyeu haut pour la queue du générateur d'onde, soufflet vide entre les deux
+  const creux = [[4, 0], ...soufflet, [1.5, L], [1.5, L - 6], [5.2, L - 6], [5.2, 6], [4, 6], [4, 0]];
+  const acc = at(new THREE.Group(), x, 0, a0); acc.add(fi(pxRev(creux, M.metal, { open: true, f: 0, seg: 48 }), 'accouplement'), fi(at(cyl('z', 1.5, 7, M.metal, { f: 0.2 }), 0, 0, L - 1), 'accouplement')); porteur.add(acc);
   if (K.live && !K.insp) K.spin.push({ nom: 'accouplement', o: acc, f: q => -k * q[i] * DEG });
   return mo;
 }
@@ -866,7 +878,9 @@ function axe2R(K, M, i, porteur, mene, x, P0, e, Pup) {
 // deux plats d'aluminium de L1 et L2 ; porte-stylo à ressort dont la pointe touche z = 0. Dans l'écorché, les carters des servomoteurs passent en verre (rotor, aimants, bobinage).
 function build2R(M, K) {
   const R = R2, root = new THREE.Group(), Hp = 170, s1 = 0.72, s2 = 0.61, corners = [[-70, -70], [70, -70], [-70, 70], [70, 70]]; root.userData.seg = 0;
-  const z1 = Hp + 10 + 38 * s1, z2 = z1 + 12 + 38 * s2;                 // dessous du plat 1, dessous du plat 2 (hauteurs d'origine, gardées)
+  // dessous du plat 1 (hauteur d'origine) et du plat 2 : 24,5 mm au-dessus du plat 1, la hauteur du CSF-8-50-2XH-F entre ses deux faces de montage (catalogue CSF mini,
+  // tab. 184-1). La hauteur d'origine (23,2) noyait sa bride carrée de 1,3 mm dans le plat 1.
+  const z1 = Hp + 10 + 38 * s1, z2 = z1 + 12 + Math.max(38 * s2, 24.5);
   pxSocle2R(root, M, Hp, corners);
   bolts(root, [[-88, -88], [88, -88], [-88, 88], [88, 88]], 12, M.metal, 6, 4); bolts(root, corners, Hp + 10, M.metal, 5, 3);
   const j1 = new THREE.Group(); j1.userData.seg = 1; root.add(j1);
@@ -875,7 +889,7 @@ function build2R(M, K) {
   ringAt(K, M, 0, root, 'z', 34 * s1 + 2, [0, 0, Hp + 10 + 5 * s1]);
   K.badge(0, root, [0, 0, Hp - 55], 44, 34);
   K.joint(0, root, { pos: [0, 0, z1 + 18], axis: [0, 0, 1], d0: [1, 0, 0], r: 96, lab: [-30, -80, z1 + 40] });
-  j1.add(fi(at(platAlu(R.L1, 30, 12, M.alu), 0, 0, z1), 'plat_alu'));
+  j1.add(fi(at(platAlu(R.L1, 30, 12, M.alu, [[R.L1, 0, 13]]), 0, 0, z1), 'plat_alu'));        // alésé φ 26 sous le réducteur de l'axe 2 (centrage du carter, passage de l'accouplement)
   ringAt(K, M, 1, j1, 'z', 34 * s2 + 2, [R.L1, 0, z1 + 12 + 5 * s2]);
   K.badge(1, j1, [R.L1, 0, z1 - 50], 36, 30);
   K.joint(1, j1, { pos: [R.L1, 0, z2 + 16], axis: [0, 0, 1], d0: [1, 0, 0], r: 82, lab: [R.L1, -70, z2 + 36] });

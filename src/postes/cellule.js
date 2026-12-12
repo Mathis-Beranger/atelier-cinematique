@@ -93,8 +93,11 @@ POSTES.palette = function (c, g) {
 };
 
 // Socle du bras plan 2R : semelle et platine usinées (coins arrondis, chanfreins), colonnettes épaulées à méplats, plaque constructeur (matières du robot : fantôme et écorché suivent)
+// La platine est alésée φ 26 au centre : le centrage du carter du CSF-8-50-2XH-F (φ 26 × 1,5, mesuré sur le modèle hd8xh) s'y emboîte, le moyeu d'entrée et l'accouplement
+// la traversent. Chanfrein de 1 mm : le joint torique de la bride (φ 28,2 à 30,2) porte sur la face, au-delà du chanfrein.
 function pxSocle2R(root, M, Hp, corners) {
-  root.add(fi(at(pxExt(pxRR(200, 200, 14), 12, M.dark, { b: 1.6 }), 0, 0, 6), 'semelle'), fi(at(pxExt(pxRR(170, 170, 12), 10, M.dark, { b: 1.4, holes: [[0, 62, 4], [0, -62, 4], [62, 0, 4], [-62, 0, 5.2]] }), 0, 0, Hp + 5), 'platine'));
+  root.add(fi(at(pxExt(pxRR(200, 200, 14), 12, M.dark, { b: 1.6 }), 0, 0, 6), 'semelle'),
+    fi(at(pxExt(pxRR(170, 170, 12), 10, M.dark, { b: 1, seg: 48, holes: [[0, 62, 4], [0, -62, 4], [62, 0, 4], [-62, 0, 5.2], [0, 0, 13]] }), 0, 0, Hp + 5), 'platine'));
   corners.forEach(([x, y]) => root.add(fi(at(pxRev([[10, 12], [10, 24, 1], [7, 26], [7, Hp - 14], [10, Hp - 12], [10, Hp - 0.2]], M.alu, { f: 0.5, seg: 24 }), x, y, 0), 'colonnette')));
   const pl = new THREE.MeshStandardMaterial({ map: pxTex('lab-2r', 256, 96, (c, w, h) => { c.fillStyle = '#C9CED4'; c.fillRect(0, 0, w, h); c.fillStyle = '#1E2126'; c.font = 'bold 26px sans-serif'; c.fillText('AC-2R/350', 10, 34); c.font = '16px sans-serif'; c.fillText('bras plan 2 axes · 1 kg', 10, 60); c.fillText('n° 24-0107', 10, 82); }), roughness: 0.4, metalness: 0.5 });
   if (M.dark.opacity === 1 && !M.dark.transparent) root.add(fi(at(pxPlan(64, 24, pl, 0, 0, 0), 62, -62, 12.15), 'semelle'));
