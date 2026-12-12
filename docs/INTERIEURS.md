@@ -198,7 +198,7 @@ la ligne mesurée depuis son origine (repère de l'axe dans l'atelier).
 
 | Robot, axe | Réducteur | Moteur | Placement | Place utilisée |
 |---|---|---|---|---|
-| LR Mate J1 | CSF-20-30-2UH (`hd20`, φ93 × 45,7) | FANUC β0.5iS avec frein (`servo60f`, □60 × 116) | face de sortie à `t` = −8 (sous le plan de joint), moteur derrière | t de −8 à 154 sur 165 libres à r ≥ 46,5 |
+| LR Mate J1 | CSF-20-30-2UH (`hd20`, φ93 × 45,7) | FANUC β0.4iS avec frein (`servo60f4`, □60 × 101,5 ; site, depuis le 2026-12-12) | face de sortie à `t` = −8 (sous le plan de joint), moteur derrière | t de −8 à 139,5 sur 154,5 libres au-dessus du pied |
 | LR Mate J2 | `hd20` | `servo60f` | réducteur dans le moyeu du bras (t de −88 à −42), moteur dans la tourelle (jusqu'à t = 74) | 162 sur 190 libres à r ≥ 46,5 |
 | LR Mate J3 | taille 14 d'attente (`hd14` : le 2UH à 0,7, φ65 × 32) | `servo40` dans le bras J2, 190 sous l'axe 3 | réducteur de t = −20 à 12 ; courroie crantée dans le plan y = −48, poulies de 20 dents (r 9,55), rapport 1 (déduit) | moteur de y = −57 à 28 sur la ligne J3_moteur (r ≥ 28,5 de −72 à 70) |
 | SR-3iA J1 | `hd20` | FANUC β0.4iS sans frein (`servo60`, □60 × 75) | sortie au plan de joint, moteur vers le bas du socle | t de 0 à 121 sur 224 libres |

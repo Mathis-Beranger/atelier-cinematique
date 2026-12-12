@@ -4032,6 +4032,392 @@
     ],
     "appui": 0.0
    }
+  },
+  "servo60f4": {
+   "fichier": "servomoteur_fanuc_b04is_frein_entier.glb",
+   "famille": "servo",
+   "fiche": "outils/modeles/specs/servomoteur_fanuc_b04is_frein.json",
+   "mobiles": {
+    "tourne": [
+     "servo_rotor"
+    ]
+   },
+   "carters": [
+    "bride",
+    "centrage",
+    "carter",
+    "frein_carter",
+    "flasque_arriere",
+    "capot_codeur",
+    "capot_codeur_dessus",
+    "plaque",
+    "connecteur",
+    "connecteur_codeur",
+    "connecteur_frein"
+   ],
+   "retires": [],
+   "apart": {},
+   "ao": {
+    "autonome": [
+     16.0,
+     4.0
+    ],
+    "site": [
+     16.0,
+     2.0
+    ]
+   },
+   "niveau": "interieur",
+   "js": {
+    "ref": "β0.4/5000iS avec frein (A06B-0114-B□0□)",
+    "z": [
+     -25.0,
+     101.5
+    ],
+    "r": 81.19,
+    "eu": 10.0,
+    "L": 91.1,
+    "fi": {
+     "bride": "servo_bride",
+     "centrage": "servo_bride",
+     "joint_arbre": "joint_levre",
+     "carter": "servo_carter",
+     "frein_carter": "servo_carter",
+     "flasque_arriere": "servo_flasque",
+     "capot_codeur": "servo_capot",
+     "capot_codeur_dessus": "servo_capot",
+     "plaque": "servo_plaque",
+     "vis_capot": "servo_vis_capot",
+     "connecteur": "connecteur",
+     "connecteur_codeur": "connecteur",
+     "connecteur_frein": "connecteur",
+     "fiche_puissance": "servo_fiche",
+     "fiche_codeur": "servo_fiche",
+     "fiche_frein": "servo_fiche",
+     "roulement_avant_bague_ext": "roulement_billes",
+     "roulement_avant_bague_int": "roulement_billes",
+     "roulement_avant_billes": "roulement_billes",
+     "roulement_avant_cage": "roulement_billes",
+     "roulement_arriere_bague_ext": "roulement_billes",
+     "roulement_arriere_bague_int": "roulement_billes",
+     "roulement_arriere_billes": "roulement_billes",
+     "roulement_arriere_cage": "roulement_billes",
+     "stator": "stator",
+     "bobinage": "bobinage",
+     "tete_bobines": "bobinage",
+     "arbre": "arbre_moteur",
+     "culasse_rotor": "culasse_rotor",
+     "aimant": "aimant",
+     "frein_moyeu": "frein_moyeu",
+     "frein_disque": "frein_disque",
+     "frein_garniture": "frein_garniture",
+     "frein_armature": "frein_armature",
+     "frein_electroaimant": "frein_electroaimant",
+     "frein_bobine": "frein_electroaimant",
+     "frein_colonnette": "frein_colonnette",
+     "frein_ressort": "frein_ressort",
+     "codeur_embase": "codeur_tete",
+     "codeur_moyeu": "codeur_disque",
+     "codeur_disque": "codeur_disque",
+     "codeur_piste": "codeur_disque",
+     "codeur_tete": "codeur_tete",
+     "codeur_del": "codeur_del",
+     "codeur_reticule": "codeur_reticule",
+     "codeur_photodiodes": "codeur_photodiodes",
+     "codeur_carte": "codeur_carte",
+     "codeur_puce": "codeur_carte"
+    },
+    "ex": {
+     "bride": [
+      -1.6
+     ],
+     "centrage": [
+      -1.9
+     ],
+     "joint_arbre": [
+      -2.3
+     ],
+     "carter": [
+      0.0,
+      1.0
+     ],
+     "frein_carter": [
+      -0.5,
+      1.0
+     ],
+     "flasque_arriere": [
+      1.9
+     ],
+     "capot_codeur": [
+      3.2
+     ],
+     "capot_codeur_dessus": [
+      3.6
+     ],
+     "plaque": [
+      3.8
+     ],
+     "vis_capot": [
+      4.4
+     ],
+     "connecteur": [
+      0.0,
+      1.7
+     ],
+     "connecteur_codeur": [
+      3.2,
+      1.7
+     ],
+     "connecteur_frein": [
+      0.0,
+      1.7
+     ],
+     "fiche_puissance": [
+      0.0,
+      2.6
+     ],
+     "fiche_codeur": [
+      0.0,
+      2.6
+     ],
+     "fiche_frein": [
+      0.0,
+      2.6
+     ],
+     "roulement_avant_bague_ext": [
+      -1.2
+     ],
+     "roulement_avant_bague_int": [
+      -1.2
+     ],
+     "roulement_avant_billes": [
+      -1.2
+     ],
+     "roulement_avant_cage": [
+      -1.2
+     ],
+     "roulement_arriere_bague_ext": [
+      2.2
+     ],
+     "roulement_arriere_bague_int": [
+      2.2
+     ],
+     "roulement_arriere_billes": [
+      2.2
+     ],
+     "roulement_arriere_cage": [
+      2.2
+     ],
+     "stator": [
+      0.0,
+      0.6
+     ],
+     "bobinage": [
+      0.0,
+      0.45
+     ],
+     "tete_bobines": [
+      0.4,
+      0.45
+     ],
+     "arbre": [
+      -0.7
+     ],
+     "culasse_rotor": [
+      -0.7
+     ],
+     "aimant": [
+      -0.7,
+      0.38
+     ],
+     "frein_moyeu": [
+      -0.9
+     ],
+     "frein_disque": [
+      -1.0
+     ],
+     "frein_garniture": [
+      -1.15
+     ],
+     "frein_armature": [
+      -0.6
+     ],
+     "frein_electroaimant": [
+      -0.25
+     ],
+     "frein_bobine": [
+      -0.4
+     ],
+     "frein_colonnette": [
+      -0.45
+     ],
+     "frein_ressort": [
+      -0.35
+     ],
+     "codeur_embase": [
+      2.6
+     ],
+     "codeur_moyeu": [
+      2.5
+     ],
+     "codeur_disque": [
+      2.7
+     ],
+     "codeur_piste": [
+      2.75
+     ],
+     "codeur_tete": [
+      3.0
+     ],
+     "codeur_del": [
+      2.9
+     ],
+     "codeur_reticule": [
+      3.05
+     ],
+     "codeur_photodiodes": [
+      3.1
+     ],
+     "codeur_carte": [
+      3.35
+     ],
+     "codeur_puce": [
+      3.45
+     ]
+    },
+    "fiches": {
+     "servo_vis_capot": {
+      "t": "Vis du capot du codeur",
+      "cat": "struct",
+      "s": "M3 à tête hexagonale",
+      "r": "Quatre vis M3 tiennent le capot en plastique du codeur sur le carter (manuel FANUC, p. 11)."
+     },
+     "servo_fiche": {
+      "t": "Fiche de câble",
+      "cat": "energie",
+      "s": "Type droit",
+      "r": "La fiche du câble du robot, engagée sur l’embase du moteur : puissance (U, V, W, terre), codeur (liaison série) ou frein (24 V).",
+      "c": "Le plan FANUC des moteurs « engagés » donne l’encombrement des fiches : jusqu’à 81 mm de l’axe pour la fiche du codeur."
+     },
+     "org_servo60f4": {
+      "t": "Servomoteur FANUC β0.4/5000iS avec frein (bride □60)",
+      "cat": "act",
+      "s": "β0.4/5000iS",
+      "r": "Moteur synchrone à aimants permanents, bride carrée de 60 mm, codeur absolu intégré, frein de maintien à l’avant.",
+      "k": "Référence de la taille déduite des vitesses et des couples des axes (docs/NOMENCLATURES.md) : FANUC ne la publie pas pour le robot.",
+      "n": [
+       [
+        "Couple à l’arrêt",
+        "0,4 N·m"
+       ],
+       [
+        "Couple maximal",
+        "1 N·m"
+       ],
+       [
+        "Vitesse maximale",
+        "5000 tr/min"
+       ],
+       [
+        "Inertie du rotor",
+        "0,19 kg·cm²"
+       ],
+       [
+        "Masse",
+        "1,2 kg"
+       ],
+       [
+        "Roulement avant",
+        "6902 (15 × 28 × 7)"
+       ],
+       [
+        "Frein",
+        "0,65 N·m, 24 V, 12 W"
+       ]
+      ]
+     }
+    },
+    "subs": [
+     {
+      "id": "stator",
+      "t": "Stator bobiné",
+      "cat": "act",
+      "r": "Paquet de tôles de 10,44 mm à 12 dents, une bobine par dent.",
+      "re": "^(stator|bobinage|tete_bobines)$"
+     },
+     {
+      "id": "rotor",
+      "t": "Rotor à aimants",
+      "cat": "act",
+      "r": "Rotor de φ29,324 mm, 8 aimants NdFeB.",
+      "re": "^(arbre|culasse_rotor|aimant)$"
+     },
+     {
+      "id": "paliers",
+      "t": "Paliers",
+      "cat": "struct",
+      "r": "Roulement avant 6902 (référence FANUC), roulement arrière 606 (déduit).",
+      "re": "^(roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage)$"
+     },
+     {
+      "id": "frein",
+      "t": "Frein de maintien",
+      "cat": "act",
+      "r": "Frein à manque de courant à l’avant du moteur : 0,65 N·m, 24 V.",
+      "re": "^(frein_carter|frein_moyeu|frein_disque|frein_garniture|frein_armature|frein_electroaimant|frein_bobine|frein_colonnette|frein_ressort)$"
+     },
+     {
+      "id": "codeur",
+      "t": "Codeur",
+      "cat": "capteur",
+      "r": "Codeur absolu sous le capot arrière en plastique.",
+      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_carte|codeur_puce)$"
+     },
+     {
+      "id": "carter",
+      "t": "Carter et connectique",
+      "cat": "struct",
+      "r": "Bride, carter, capot du codeur ; embases et fiches des câbles.",
+      "re": "^(bride|centrage|joint_arbre|carter|frein_carter|flasque_arriere|capot_codeur|capot_codeur_dessus|plaque|vis_capot|connecteur|connecteur_codeur|connecteur_frein|fiche_puissance|fiche_codeur|fiche_frein)$"
+     }
+    ],
+    "l1": [
+     "connecteur",
+     "servo_bride",
+     "servo_capot",
+     "servo_carter",
+     "servo_flasque",
+     "servo_plaque"
+    ],
+    "appui": 0.0,
+    "cx": [
+     [
+      0.0,
+      37.6,
+      61.0,
+      63.8
+     ],
+     [
+      0.0,
+      37.7,
+      91.5,
+      81.0
+     ],
+     [
+      0.0,
+      38.2,
+      14.0,
+      64.4
+     ]
+    ]
+   },
+   "qualites": [
+    "site"
+   ],
+   "repli": {
+    "n": "servo60f",
+    "s": 1.0
+   }
   }
  },
  "note_alias": "alias : tailles posées en attendant leur composant réel, sans nœud propre dans le GLB (n : nœud partagé ; s : échelle uniforme). integrer_composant.py --cle <alias> remplace l'alias par le composant livré.",

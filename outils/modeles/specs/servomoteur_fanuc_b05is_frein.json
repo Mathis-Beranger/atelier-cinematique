@@ -7,7 +7,7 @@
   "fabricant": "FANUC",
   "reference": "β0.5/5000iS avec frein (A06B-0115-B□0□)",
   "type": "servomoteur synchrone à aimants permanents, codeur absolu intégré, frein de maintien à manque de courant",
-  "demande": "Remodéliser les servomoteurs des robots d'après la documentation FANUC (plan des fiches, n° 1) : LR Mate 200iD J2 (et J1) (déduit : β0.5iS avec frein, docs/NOMENCLATURES.md § 2.2)"
+  "demande": "Remodéliser les servomoteurs des robots d'après la documentation FANUC (plan des fiches, n° 1) : LR Mate 200iD J2 (déduit : β0.5iS avec frein, docs/NOMENCLATURES.md § 2.2)"
  },
  "sources": [
   {

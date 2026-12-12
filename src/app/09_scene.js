@@ -1548,7 +1548,7 @@ function build6R(M, K) {
   // Embase (étape 7, site) : coque de fonderie de 3,2 mm sur le pied (segment 0), couvercle du boîtier de piles (face +y) et panneau de connecteurs (arrière) qui s'en
   // vont dans la vue éclatée (outils/modeles/faire_atelier_glb.py, embase_lrmate). Fichier autonome : la CAO pleine, dans le segment.
   pieceLR(K, M, 'embase', root); pieceLR(K, M, 'couv_piles', root, [[0, 1, 0], 130, 0]); pieceLR(K, M, 'panneau_conn', root, [[-1, 0, 0], 110, 0]);
-  axe(K, M, 0, root, { pos: [0, 0, 160], dir: [0, 0, -1], rg: 42, lg: 18, rm: 30, lm: 66, rad: 120, red: 'hd20', mot: 'servo60f', yr: -8 });          // socle : 165 libres sous le plan de joint
+  axe(K, M, 0, root, { pos: [0, 0, 160], dir: [0, 0, -1], rg: 42, lg: 18, rm: 30, lm: 66, rad: 120, red: 'hd20', mot: 'servo60f4', yr: -8 });         // socle : β0.4iS avec frein (101,5 de long ; le β0.5iS, 116, entrait de 9 mm dans le pied)
   K.joint(0, root, { pos: [0, 0, 24], axis: [0, 0, 1], d0: [1, 0, 0], r: 230, lab: [120, -120, 60] });
   const j1 = new THREE.Group(); j1.userData.seg = 1; root.add(j1); P(1, j1);
   // Tourelle (étape 7, site) : coque de fonderie de 3,2 mm, CAO réparée, ouverte sous son plan de joint avec l'embase (z 170) et percée du passage du faisceau au toit

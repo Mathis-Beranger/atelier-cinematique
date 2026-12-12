@@ -1,7 +1,7 @@
 # Audit d'assemblage du LR Mate 200iD (2026-12-12)
 
 Deuxième audit « en profondeur », après celui du SR-3iA (`AUDIT_ASSEMBLAGE_SR3IA.md`, même méthode, même définition d'un axe
-« fini »). C'est un **état des lieux mesuré** : rien n'est encore corrigé sur ce robot.
+« fini »). C'est un **état des lieux mesuré** au 2026-12-12 matin ; les corrections faites depuis sont notées en fin de document.
 
 ## Méthode
 
@@ -68,3 +68,9 @@ outils/.venv/Scripts/python.exe outils/audit/rapport_assemblage.py captures/2026
 3. **Axe 1** : après la question 1 ; bride d'adaptation entre moteur et réducteur (comme au SR-3iA), aussi pour l'axe 2.
 4. **Poignet** : après la question 2 ; coque du poignet (`poignet_lrmate`), réducteurs tenus.
 5. Câbles : tri des recouvrements aux articulations.
+
+## Corrections faites
+
+- **2026-12-12, axe 1** : le moteur est le **β0.4iS avec frein** (`servo60f4`, 101,5 mm), celui que `NOMENCLATURES.md` avait déduit, à la place du β0.5iS (116 mm). Son capot de
+  codeur finit à z 20,8, soit 5,3 mm au-dessus du pied : pénétration embase × moteur de 8 316 à 26 mm² (raccords de câbles). La question 1 est close sans rien percer.
+  Mesure : `captures/2026-12-12_audit_r6_r2/r6_j1`. Reste en J1 : la bride d'adaptation entre moteur et réducteur.

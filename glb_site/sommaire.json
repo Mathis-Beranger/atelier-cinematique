@@ -482,6 +482,25 @@
    "groupes": [
     "bloc_abb/detail"
    ]
+  },
+  {
+   "chemin": "organes/servo60f4_normales.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/servo60f4_occlusion.webp",
+   "niveau": "interieur",
+   "genre": "image"
+  },
+  {
+   "chemin": "organes/servo60f4.glb",
+   "niveau": "interieur",
+   "genre": "glb",
+   "groupes": [
+    "servo60f4/fixe",
+    "servo60f4/tourne"
+   ]
   }
  ]
 }

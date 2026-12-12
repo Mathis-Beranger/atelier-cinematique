@@ -51,7 +51,12 @@ V60 = {
                   robots='SR-3iA J1 (déduit : β0.4iS sans frein, docs/NOMENCLATURES.md § 3.2)'),
     'b05is_frein': dict(bride=60, modele='β0.5/5000iS', spec='A06B-0115-B□0□', frein=True, A=116, B=106, C=75.5, Asf=89.5, masse=1.4,
                         Jm=0.000027, p_ds=116, Ts=0.65, Tmax=2.5, Pr=0.2, Kt=0.223, cle='servo60f',
-                        robots='LR Mate 200iD J2 (et J1) (déduit : β0.5iS avec frein, docs/NOMENCLATURES.md § 2.2)'),
+                        robots='LR Mate 200iD J2 (déduit : β0.5iS avec frein, docs/NOMENCLATURES.md § 2.2)'),
+    # β0.4iS avec frein : A = 101,5 est publié (colonne « with brake » du tableau) ; B, C, la masse et l'inertie sont ceux du β0.4iS sans frein plus ce que le frein
+    # ajoute (26,5 mm, 0,4 kg, 0,000009 kg·m² : I-6.1, p. 98), d'où « calcule » : ces cotes sont notées déduites dans la fiche.
+    'b04is_frein': dict(bride=60, modele='β0.4/5000iS', spec='A06B-0114-B□0□', frein=True, A=101.5, B=91.5, C=61, Asf=75, masse=1.2,
+                        Jm=0.000019, p_ds=115, Ts=0.4, Tmax=1, Pr=0.13, Kt=0.112, cle='servo60f4', calcule=True,
+                        robots='LR Mate 200iD J1 (déduit : β0.4iS avec frein, docs/NOMENCLATURES.md § 2.2 ; 101,5 de long, tient dans le socle)'),
 }
 
 
@@ -74,8 +79,10 @@ def ext_60(v):
         'd_a': s(9, 'mm', f'{fig}, détail de l\'arbre « β0.4iS, β0.5iS » : φ9 (0 / −0,009)'),
         'L_a': s(25, 'mm', f'{fig}, même détail : longueur de l\'arbre depuis la face d\'appui, 25'),
         'A': s(v['A'], 'mm', f'{fig}, tableau : A du {v["modele"]} (longueur hors arbre, de la face d\'appui à l\'arrière)'),
-        'B': s(v['B'], 'mm', f'{fig}, tableau : B du {v["modele"]} (axe du connecteur du codeur)'),
-        'C': s(v['C'], 'mm', f'{fig}, tableau : C du {v["modele"]} (axe du connecteur de puissance)'),
+        'B': (d(v['B'], 'mm', f'axe du connecteur du codeur : B du {v["modele"]} sans frein (fig. 3(d), p. 127) plus les 26,5 du frein')
+              if v.get('calcule') else s(v['B'], 'mm', f'{fig}, tableau : B du {v["modele"]} (axe du connecteur du codeur)')),
+        'C': (d(v['C'], 'mm', f'axe du connecteur de puissance : C du {v["modele"]} sans frein (fig. 3(d), p. 127) plus les 26,5 du frein')
+              if v.get('calcule') else s(v['C'], 'mm', f'{fig}, tableau : C du {v["modele"]} (axe du connecteur de puissance)')),
         'R_pw': s(37.6, 'mm', f'{fig}, vue de côté : 37,6 de l\'axe à la face du connecteur de puissance'),
         'W_pw': s(15.8, 'mm', f'{fig}, vue de côté : largeur 15,8 du connecteur de puissance le long de l\'axe'),
         'R_cod': s(37.7, 'mm', f'{fig}, vue de côté : 37,7 de l\'axe au connecteur du codeur'),
@@ -169,8 +176,10 @@ def cotes(v):
     """Cotes communes aux βiS ; celles de la bride viennent de ext_60 / ext_40 (appliquées en dernier)."""
     C = {
         # ----- fiches techniques -----
-        'masse': s(v['masse'], 'kg', f'Data sheet {v["spec"]}, p. {v["p_ds"]} : Weight' + (' (with Brake)' if v['frein'] else '')),
-        'Jm': s(v['Jm'], 'kg·m²', f'Data sheet {v["spec"]}, p. {v["p_ds"]} : Rotor Inertia' + (' (with Brake)' if v['frein'] else '')),
+        'masse': (d(v['masse'], 'kg', f'Data sheet {v["spec"]}, p. {v["p_ds"]} : Weight sans frein, plus ce que le frein ajoute (I-6.1, p. 98)')
+              if v.get('calcule') else s(v['masse'], 'kg', f'Data sheet {v["spec"]}, p. {v["p_ds"]} : Weight' + (' (with Brake)' if v['frein'] else ''))),
+        'Jm': (d(v['Jm'], 'kg·m²', f'Data sheet {v["spec"]}, p. {v["p_ds"]} : Rotor Inertia sans frein, plus ce que le frein ajoute (I-6.1, p. 98)')
+              if v.get('calcule') else s(v['Jm'], 'kg·m²', f'Data sheet {v["spec"]}, p. {v["p_ds"]} : Rotor Inertia' + (' (with Brake)' if v['frein'] else ''))),
         'Ts': s(v['Ts'], 'N·m', f'Data sheet p. {v["p_ds"]} : Stall Torque'),
         'Tmax': s(v['Tmax'], 'N·m', f'Data sheet p. {v["p_ds"]} : Maximum Torque'),
         'Kt': s(v['Kt'], '-', f'Data sheet p. {v["p_ds"]} : Torque constant (N·m/A eff.)'),
@@ -1062,7 +1071,7 @@ def fiche(nom, v):
                   '((r_lip + e_sh) / 1000) ** 4) * t_gar + rho_acier * ((r_moy / 1000) ** 4 - (r_mfi / 1000) ** 4) * L_moy)',
              'b': 'J_fr', 'tol': 0.3, 'relative': True},
             {'titre': 'Rotor Inertia avec frein − sans frein (data sheets) = Inertia increase du frein (p. 98)',
-             'a': 'Jm - J_g', 'b': 'J_fr', 'tol': 0.000000001},
+             'a': 'Jm - ' + ('J_p' if v.get('calcule') else 'J_g'), 'b': 'J_fr', 'tol': 0.000000001},
             {'titre': 'Le frein tient dans sa tranche', 'a': 'k_lip + 2 * t_gar + t_dq + t_arm + e_air + L_ea', 'b': 'z_fr1', 'tol': 0,
              'comparaison': 'inferieur'},
             {'titre': 'Le disque du frein passe sous les colonnettes', 'a': 'r_dq + w_dk', 'b': 'r_col - d_col / 2', 'tol': 0, 'comparaison': 'inferieur'},
