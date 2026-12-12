@@ -714,6 +714,40 @@ function ecorcheAnime(K, q) { K.spin.forEach(s => { if (s.maj) s.maj(q); else s.
 // le CSF-20-30-2UH modélisé d'après le catalogue fait r 46,5 (collerette φ93), z de −15 (moyeu d'entrée) à 30,5 (face de sortie). Ses sommets restent
 // en millimètres réels : la flexion de la flexspline (meca.js, MECA.hd.d) s'y applique telle quelle.
 const ORG_CADRE = { hd: { r: 34 / 46.5, z: 44 / 45.5, dz: -6 + 15 * 44 / 45.5 } };
+// Bride d'adaptation d'un βiS □60 au dos d'un CSF-20-30-2UH (DÉDUITE : FANUC ne dessine ni les moteurs des robots ni leur fixation). Bride du moteur : carrée 60 × 6,
+// quatre trous φ 5,5 sur φ 70 à 45°, centrage φ 50 ([FANUC-BIS] B-65302EN/01, fig. 3 (d), p. 127 du PDF). Disque d'aluminium de rayon o.R et d'épaisseur o.eb (les 6,5 mm du
+// moyeu d'entrée du réducteur, plus le recul du moteur, pour que son centrage et son joint d'arbre restent sous le moyeu) ; lamage φ 50 de 3,3 pour le centrage, alésage
+// φ 30 pour le moyeu. Quatre vis M5 × 12 (ISO 4762, tête φ 8,5 × 5) traversent la bride du moteur depuis ses dégagements d'angle et se vissent dans la bride d'adaptation.
+// o.portee : six passages φ 4,5 sur φ 101 (vis de la portée du fût du SR-3iA) ; o.meplat = [direction, distance] (repère du robot, robot à q = 0) : la bride est coupée à cette
+// distance de l'axe (place d'une pièce voisine). Deux couches extrudées et percées, normales des parois refaites rondes. Repère du moteur
+// (z : de la bride vers l'arrière) ; vue éclatée : la bride part avec le réducteur, les vis en arrière. Rend le groupe (repère du moteur).
+function brideMoteur60(M, mj, o) {
+  const br = new THREE.Group(); br.position.copy(mj.g.position); br.quaternion.copy(mj.g.quaternion); mj.g.parent.add(br);
+  const bride = fi(new THREE.Group(), o.fiche), vm = fi(new THREE.Group(), o.ficheVis), a = 35 / Math.SQRT2, R = o.R, eb = o.eb;
+  bride.userData.ex = [[0, 0, -1], ORG.hd20.L, 1]; vm.userData.ex = [[0, 0, 1], (ORG[mj.mod] || ORG.servo60).L + 40, 1]; br.add(bride, vm);
+  const trous = [[a, a], [-a, a], [a, -a], [-a, -a]].map(([x, y]) => [x, y, 2.52]);
+  if (o.portee) for (let n = 0; n < 6; n++) trous.push([50.5 * Math.cos((n * 60 + 15) * DEG), 50.5 * Math.sin((n * 60 + 15) * DEG), 2.25]);
+  let mp = null;
+  if (o.meplat) { br.updateWorldMatrix(true, false); const d = V3(...o.meplat[0]).transformDirection(new THREE.Matrix4().copy(br.matrixWorld).invert()); mp = [Math.atan2(d.y, d.x), Math.acos(o.meplat[1] / R)]; }
+  const couche = (ri, z0, z1) => geo(`bride60|${R}|${ri}|${z0}|${z1}|${trous.length}|${mp ? mp.map(v => v.toFixed(4)).join(',') : ''}`, () => {
+    const sh = new THREE.Shape(), C = [[0, 0, R, 1], [0, 0, ri, -1], ...trous.map(t => [...t, -1])];
+    if (mp) { sh.absarc(0, 0, R, mp[0] + mp[1], mp[0] - mp[1] + 2 * Math.PI, false); sh.closePath(); } else sh.absarc(0, 0, R, 0, 2 * Math.PI, false);
+    C.slice(1).forEach(([x, y, r]) => { const p = new THREE.Path(); p.absarc(x, y, r, 0, 2 * Math.PI, true); sh.holes.push(p); });
+    const g = new THREE.ExtrudeGeometry(sh, { depth: z1 - z0, bevelEnabled: false, curveSegments: 48 }).translate(0, 0, z0), P = g.attributes.position.array, N = g.attributes.normal.array;
+    for (let i = 0; i < P.length; i += 3) {
+      if (Math.abs(N[i + 2]) > 0.5) continue;
+      const c = C.find(c => Math.abs(Math.hypot(P[i] - c[0], P[i + 1] - c[1]) - c[2]) < 0.02);
+      if (c) { N[i] = c[3] * (P[i] - c[0]) / c[2]; N[i + 1] = c[3] * (P[i + 1] - c[1]) / c[2]; N[i + 2] = 0; }
+    }
+    return g;
+  });
+  bride.add(new THREE.Mesh(couche(15, -eb, -3.3), M.alu), new THREE.Mesh(couche(25.05, -3.3, 0), M.alu));
+  [[a, a], [-a, a], [a, -a], [-a, -a]].forEach(([x, y]) => {
+    const t = pxVis(4.25, [x, y, 6], [0, 0, 1], M.metal); t.scale.z = 5 / (1.1 * 4.25);
+    vm.add(t, at(cyl('z', 2.5, 11, M.metal, { f: 0.2 }), x, y, -5.5));      // tige : s'arrête au dos de la bride d'adaptation
+  });
+  return br;
+}
 function organ(K, M, key, parent, o) {
   const g = at(new THREE.Group(), ...o.pos), ech = new THREE.Group(), s = o.s || (ORG[key] || {}).s; Array.isArray(s) ? ech.scale.set(...s) : ech.scale.setScalar(s || 1); g.add(ech);
   const c = ORG_CADRE[key] || (ORG[key] || {}).cadre, inner = c ? new THREE.Group() : ech, fam = orgFam(key);      // cadre : organe type ramené à l'enveloppe d'avant
@@ -1075,34 +1109,12 @@ function buildScara(M, K) {
   const mj = K.live && K.mot.find(m => m.i === 0);
   if (mj && fonteSocle) douilleArbre(M, mj.g, 'servo60', 4.5, RECUL_J1);
   if (mj) {
-    const br = new THREE.Group(); br.position.copy(mj.g.position); br.quaternion.copy(mj.g.quaternion); mj.g.parent.add(br);      // repère du moteur (z : de la bride vers l'arrière)
-    const bride = fi(new THREE.Group(), 'scara_bride_j1'), vm = fi(new THREE.Group(), 'scara_vis_bride_j1'), a = 35 / Math.SQRT2;
-    bride.userData.ex = [[0, 0, -1], ORG.hd20.L, 1]; vm.userData.ex = [[0, 0, 1], ORG.servo60.L + 40, 1]; br.add(bride, vm);
-    const eb = 6.5 + RECUL_J1;
-    // Deux couches extrudées et percées : quatre taraudages M5 (vis du moteur) et, sur le site, six passages φ 4,5 (vis de la portée du fût). Normales des parois refaites rondes.
-    const trous = [[a, a], [-a, a], [a, -a], [-a, -a]].map(([x, y]) => [x, y, 2.52]);
-    if (fonteSocle) for (let n = 0; n < 6; n++) trous.push([50.5 * Math.cos((n * 60 + 15) * DEG), 50.5 * Math.sin((n * 60 + 15) * DEG), 2.25]);
-    const couche = (ri, z0, z1) => geo(`bride_j1|${ri}|${z0}|${z1}|${trous.length}`, () => {
-      const sh = new THREE.Shape(), C = [[0, 0, 54.5, 1], [0, 0, ri, -1], ...trous.map(t => [...t, -1])]; sh.absarc(0, 0, 54.5, 0, 2 * Math.PI, false);
-      C.slice(1).forEach(([x, y, r]) => { const p = new THREE.Path(); p.absarc(x, y, r, 0, 2 * Math.PI, true); sh.holes.push(p); });
-      const g = new THREE.ExtrudeGeometry(sh, { depth: z1 - z0, bevelEnabled: false, curveSegments: 48 }).translate(0, 0, z0), P = g.attributes.position.array, N = g.attributes.normal.array;
-      for (let i = 0; i < P.length; i += 3) {
-        if (Math.abs(N[i + 2]) > 0.5) continue;
-        const c = C.find(c => Math.abs(Math.hypot(P[i] - c[0], P[i + 1] - c[1]) - c[2]) < 0.02);
-        if (c) { N[i] = c[3] * (P[i] - c[0]) / c[2]; N[i + 1] = c[3] * (P[i + 1] - c[1]) / c[2]; N[i + 2] = 0; }
-      }
-      return g;
-    });
-    bride.add(new THREE.Mesh(couche(15, -eb, -3.3), M.alu), new THREE.Mesh(couche(25.05, -3.3, 0), M.alu));
+    const eb = 6.5 + RECUL_J1, br = brideMoteur60(M, mj, { R: 54.5, eb, fiche: 'scara_bride_j1', ficheVis: 'scara_vis_bride_j1', portee: fonteSocle });
     if (fonteSocle) {
       const vp = fi(new THREE.Group(), 'scara_vis_portee_j1'); vp.userData.ex = [[0, 0, -1], ORG.hd20.L + 70, 1]; br.add(vp);
       for (let n = 0; n < 6; n++) { const x = 50.5 * Math.cos((n * 60 + 15) * DEG), y = 50.5 * Math.sin((n * 60 + 15) * DEG), t = pxVis(3.5, [x, y, -eb], [0, 0, -1], M.metal); t.scale.z = 4 / 3.85;
         vp.add(t, at(cyl('z', 2, 16, M.metal, { f: 0.2 }), x, y, 8 - eb)); }
     }
-    [[a, a], [-a, a], [a, -a], [-a, -a]].forEach(([x, y]) => {
-      const t = pxVis(4.25, [x, y, 6], [0, 0, 1], M.metal); t.scale.z = 5 / (1.1 * 4.25);
-      vm.add(t, at(cyl('z', 2.5, 11, M.metal, { f: 0.2 }), x, y, -5.5));      // tige : s'arrête au dos de la bride d'adaptation
-    });
   }
   // Boîtier à 4 piles C des codeurs (FANUC A98L-0031-0027, [FANUC-SR] § 7.3.1, fig. 7.3.1 (a)), tel que la vue A de la fig. 5.2 (b) le montre : sa bride et son
   // capuchon (89,7 × 77,0 mm, calés sur la hauteur de la plaque, fiche boitier_piles_4c_fanuc.json) à fleur de la face arrière de la plaque (x = −132), son corps
@@ -1361,7 +1373,7 @@ function faisceau6R(M, P, m, G, ouvert) {
   run(S1, [[hA[0], hA[1], H.z1, 0.4], [-46, 8, 212], [-40, 62, 222], [-34, 97, 240], [-20, 98, 285], [0, 97, P.D1 - 6, 0.7], [0, 90, P.D1, 0.5], [0, 79.5, P.D1, 0.4]]);
   // bras J2 : le long du moteur de l'axe 3 (□40, z 90 à 130, de y −40 à 69), contre sa face −x, entre ses deux connecteurs (y ≤ 13,6 et ≥ 51,8) ; puis dans la joue creuse +y
   // (y 76 à 110, ouverte vers le corps sous z 190) jusqu'à l'axe 3
-  run(S2, [[0, 79.5, 0, 0.4], [-12, 64, 12, 0.6], [-24, 58, 34], [-32, 32, 82, 0.6], [-32, 32, 136, 0.6], [-30, 88, 170], [-22, 90, 235], [-10, 90, 280], [0, 88, P.A2 - 6, 0.7], [0, 80, P.A2, 0.5], [0, 67.5, P.A2, 0.4]]);
+  run(S2, [[0, 79.5, 0, 0.4], [-12, 64, 12, 0.6], [-26, 60, 38], [-32, 32, 82, 0.6], [-32, 32, 136, 0.6], [-30, 88, 170], [-22, 90, 235], [-10, 90, 280], [0, 88, P.A2 - 6, 0.7], [0, 80, P.A2, 0.5], [0, 67.5, P.A2, 0.4]]);
   // carter J3 : sous le moteur et le CSF-11 de l'axe 4 (z ≥ 15, axe 4 de la CAO), du côté +y (le CSF-14 de l'axe 3 est du côté −y)
   run(S3, [[0, 67.5, 0, 0.4], [3, 59, -4, 0.55], [18, 46, -15], [48, 34, -20], [70, 12, -10], [83, 0, 0, 0.5], [91, 0, 0, 0.4]]);
   // avant-bras : monte derrière les moteurs J5 et J6, puis file resserré dans le creux entre leurs connecteurs (|y| ≥ 11,4, z 20 à 31), au-dessus des carters (z ≤ 20)
@@ -1640,6 +1652,7 @@ function pieceLR(K, M, nom, parent, ex) {
 }
 // 6 axes : FANUC LR Mate 200iD, ramené aux cotes de l'atelier par outils/modeles/faire_atelier_glb.py (bras 300, avant-bras 300 ; épaule et coude sans décalage ;
 // bride à 48,5 mm du centre W du poignet, où se fixe la pince de l'atelier). Groupes et repères inchangés : MGD, MGI et leçons ne bougent pas.
+const LR_RECUL = 4;                                                             // recul des moteurs □60 des axes 1 et 2 (brideMoteur60 : centrage 3, joint 3,5, plus 0,5 de jeu)
 function build6R(M, K) {
   const R = R6, root = new THREE.Group(), a = 0.45 * R.A3, b = 0.55 * R.A3, D1 = R.D1, A2 = R.A2; root.userData.seg = 0; K.mot = [];
   const P = (k, g) => glbPiece(K, M, 'r6', 'seg' + k, g);
@@ -1652,14 +1665,19 @@ function build6R(M, K) {
   // Embase (étape 7, site) : coque de fonderie de 3,2 mm sur le pied (segment 0), couvercle du boîtier de piles (face +y) et panneau de connecteurs (arrière) qui s'en
   // vont dans la vue éclatée (outils/modeles/faire_atelier_glb.py, embase_lrmate). Fichier autonome : la CAO pleine, dans le segment.
   pieceLR(K, M, 'embase', root); pieceLR(K, M, 'couv_piles', root, [[0, 1, 0], 130, 0]); pieceLR(K, M, 'panneau_conn', root, [[-1, 0, 0], 110, 0]);
-  axe(K, M, 0, root, { pos: [0, 0, 160], dir: [0, 0, -1], rg: 42, lg: 18, rm: 30, lm: 66, rad: 120, red: 'hd20', mot: 'servo60f4', yr: -8 });         // socle : β0.4iS avec frein (101,5 de long ; le β0.5iS, 116, entrait de 9 mm dans le pied)
+  // Axes 1 et 2 : le moteur □60 recule de LR_RECUL du moyeu d'entrée du CSF-20, et une bride d'adaptation (brideMoteur60) comble le jour. Axe 1 : le moteur descend (il restait
+  // 5,3 mm sous son capot) ; axe 2 : le moteur ne peut pas reculer (son capot est à 0,6 mm de la paroi de l'oreille −y de la tourelle), le réducteur avance vers le bras.
+  const Lhd = ORG.hd20 ? ORG.hd20.z[1] - ORG.hd20.z[0] : 0;
+  axe(K, M, 0, root, { pos: [0, 0, 160], dir: [0, 0, -1], rg: 42, lg: 18, rm: 30, lm: 66, rad: 120, red: 'hd20', mot: 'servo60f4', yr: -8, ym: -8 + Lhd + LR_RECUL });         // socle : β0.4iS avec frein (101,5 de long ; le β0.5iS, 116, entrait de 9 mm dans le pied)
   K.joint(0, root, { pos: [0, 0, 24], axis: [0, 0, 1], d0: [1, 0, 0], r: 230, lab: [120, -120, 60] });
   const j1 = new THREE.Group(); j1.userData.seg = 1; root.add(j1); P(1, j1);
   // Tourelle (étape 7, site) : coque de fonderie de 3,2 mm, CAO réparée, ouverte sous son plan de joint avec l'embase (z 170) et percée du passage du faisceau au toit
   // (outils/modeles/faire_atelier_glb.py, tourelle_lrmate). Fichier autonome : la CAO pleine, dans le segment.
   pieceLR(K, M, 'tourelle', j1);
   ringAt(K, M, 1, j1, 'y', 60, [0, -118, D1]);
-  axe(K, M, 1, j1, { pos: [0, -40, D1], dir: [0, -1, 0], rg: 46, lg: 18, rm: 32, lm: 52, sgn: -1, rad: 100, red: 'hd20', mot: 'servo60f', yr: -88 });   // réducteur dans le moyeu du bras, moteur dans la tourelle
+  axe(K, M, 1, j1, { pos: [0, -40, D1], dir: [0, -1, 0], rg: 46, lg: 18, rm: 32, lm: 52, sgn: -1, rad: 100, red: 'hd20', mot: 'servo60f', yr: -88 - LR_RECUL, ym: -88 + Lhd });   // réducteur dans le moyeu du bras, moteur dans la tourelle
+  // axe 1 : méplat à y = 30,5, contre le bac des piles du socle (paroi à y = 32)
+  if (K.live && ORG.hd20) K.mot.filter(m => m.i <= 1).forEach(m => brideMoteur60(M, m, { R: 46.5, eb: 6.5 + LR_RECUL, fiche: 'lr_bride_moteur', ficheVis: 'lr_vis_bride_moteur', meplat: m.i === 0 ? [[0, 1, 0], 30.5] : null }));
   K.joint(1, j1, { pos: [0, -140, D1], axis: [0, 1, 0], d0: [0, 0, 1], r: 150, lab: [0, -170, D1 - 40] });
   const j2 = at(new THREE.Group(), 0, 0, D1); j2.userData.seg = 2; j1.add(j2); P(2, j2);
   // Bras 1 (étape 7, site) : coque de fonderie de 3,2 mm fermée, percée là où la courroie de l'axe 3, le faisceau et la bride du moteur de l'axe 2 la traversent

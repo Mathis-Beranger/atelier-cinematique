@@ -1078,3 +1078,12 @@ la face −y du moyeu, percée d'un rond de r 49,5 sur l'axe (`LR_B1_MOTEUR`, au
 de la tourelle, la puissance à y −90,5 et x +7, le frein à y −99,7 et x −15 : un bossage occupe le côté +x de z 232 à 258. Ils se rangent à y −80 sous le toit, à z 228,
 dans trois couloirs à 7 mm d'écart, et rejoignent le faisceau. La fiche du codeur, sur le capot arrière, est dans l'oreille : elle reste droite. Fiche d'inspecteur :
 `lr_fiche_coudee`.
+
+### Brides d'adaptation des moteurs des axes 1 et 2 du 6 axes (2026-12-12)
+
+Les moteurs □60 des axes 1 et 2 étaient posés au ras du moyeu d'entrée de leur CSF-20-30-2UH, qui dépasse de 6,5 mm du dos du réducteur : le centrage du moteur (φ 50 × 3) et son
+joint d'arbre (3,5 mm) entraient dans ce moyeu. Comme à l'axe 1 du SR-3iA, chaque moteur recule (de 4 mm : `LR_RECUL`, `build6R`), et une bride d'adaptation d'aluminium comble le
+jour : φ 93 (le dos du réducteur) × 10,5, lamage φ 50 de 3,3 pour le centrage, alésage φ 30 pour le moyeu, quatre vis M5 × 12 depuis les dégagements d'angle de la bride du
+moteur ([FANUC-BIS] fig. 3 (d) : trous φ 5,5 sur φ 70). Tout est DÉDUIT : FANUC ne dessine pas la fixation des moteurs du LR Mate. Le dessin est commun avec le SR-3iA
+(`brideMoteur60`, `src/app/09_scene.js`). Axe 1 : le moteur descend (1,3 mm restent sous son capot) ; méplat à y = 30,5 contre le bac des piles du socle. Axe 2 : le capot du moteur
+est à 0,6 mm de la paroi de l'oreille −y, donc c'est le réducteur qui avance de 4 mm vers le bras.

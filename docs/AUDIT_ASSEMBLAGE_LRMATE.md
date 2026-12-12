@@ -65,7 +65,7 @@ outils/.venv/Scripts/python.exe outils/audit/rapport_assemblage.py captures/2026
    fiches du moteur dans le bras 1. Bien défini, même recette que les autres passages (`percer_forme`, `coque`).
 2. **Axes 3 et 4** : poulie motrice et moyeu d'entrée du CSF-11 alésés ; CSF-14 et CSF-11 tenus par une portée ; faisceau
    dévié hors du CSF-11 (fait le 2026-12-12, avec le faisceau).
-3. **Axe 1** : après la question 1 ; bride d'adaptation entre moteur et réducteur (comme au SR-3iA), aussi pour l'axe 2.
+3. **Axe 1** : question 1 close ; brides d'adaptation des axes 1 et 2 faites le 2026-12-12 (voir plus bas).
 4. **Poignet** : fait le 2026-12-12 (voir plus bas).
 5. Câbles : faisceau fait le 2026-12-12 (voir plus bas) ; restent les câbles et les fiches du moteur J2.
 
@@ -119,3 +119,10 @@ outils/.venv/Scripts/python.exe outils/audit/rapport_assemblage.py captures/2026
   d'un rond de r 49,5 sur l'axe (`LR_B1_MOTEUR`). Ils descendent ensuite dans l'oreille creuse −y, côté −x (un bossage occupe le côté +x), se rangent sous le toit, chacun
   dans son couloir, et rejoignent le faisceau. Fiches × bras 1 de 702 à 0 ; câbles × tourelle de 143 à 0 ; câbles × bras 1 de 36 à 0. Vérifié aussi dans les deux postures
   du faisceau. Mesure : `captures/2026-12-12_faisceau/r6_j2d`. Reste en J2 : la bride d'adaptation (moyeu d'entrée du CSF-20 × centrage du moteur, 435 mm²).
+- **2026-12-12, brides d'adaptation des axes 1 et 2** : le moyeu d'entrée des CSF-20 dépasse de 6,5 mm du dos du réducteur. Il venait au ras de la face des moteurs □60,
+  dont le centrage (φ 50 × 3) et le joint d'arbre (3,5 mm) le recouvraient (moyeu × centrage 435 mm², × joint 252, à chaque axe). Chaque moteur recule donc de 4 mm
+  (`LR_RECUL`), et une bride d'adaptation d'aluminium φ 93 × 10,5 comble le jour : lamage φ 50 de 3,3, alésage φ 30, quatre vis M5 × 12. La fonction commune
+  `brideMoteur60` reprend le dessin de la bride de l'axe 1 du SR-3iA (fiches `lr_bride_moteur`, `lr_vis_bride_moteur`). Axe 1 : le moteur descend (il restait 5,3 mm sous son
+  capot, il en reste 1,3), et la bride a un méplat à y = 30,5 contre le bac des piles. Axe 2 : le moteur ne peut pas reculer (capot à 0,6 mm de la paroi de l'oreille), donc
+  le réducteur avance de 4 mm vers le bras ; un point du faisceau suit. Moyeu × moteur : 0 aux deux axes. Mesure : `captures/2026-12-12_faisceau/r6_br2`. Pas modélisé :
+  ce qui tient le moteur et la couronne de l'axe 2 à la tourelle à travers le moyeu du bras (FANUC ne publie pas l'arrangement des paliers de l'axe 2).
