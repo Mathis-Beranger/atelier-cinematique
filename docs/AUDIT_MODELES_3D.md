@@ -165,7 +165,7 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 | Famille | Fichiers | Illisibles | Triangles (médiane) | Avec texture couleur | Avec normal map | Avec rugosité | Sans normales |
 |---|---|---|---|---|---|---|---|
 | `glb/cellule` | 20 | 0 | 4,5 k | 0 | 0 | 0 | 7 |
-| `glb/interieurs` | 49 | 0 | 78 k | 0 | 0 | 0 | 18 |
+| `glb/interieurs` | 51 | 0 | 78 k | 0 | 0 | 0 | 18 |
 | `glb/outils` | 40 | 0 | 5,3 k | 1 | 0 | 1 | 4 |
 | `glb/pieces` | 9 | 0 | 16 k | 9 | 0 | 0 | 0 |
 | `glb/postes` | 15 | 0 | 9,0 k | 0 | 0 | 0 | 1 |
@@ -173,7 +173,7 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 | `glb/robots_urdf` | 8 | 0 | 27 k | 0 | 0 | 0 | 8 |
 | `glb/sketchfab` | 84 | 0 | 30 k | 58 | 39 | 37 | 0 |
 | `glb_atelier` | 1 | 0 | 728 k | 0 | 1 | 0 | 0 |
-| `glb_realiste` | 45 | 0 | 59 k | 0 | 0 | 0 | 0 |
+| `glb_realiste` | 47 | 0 | 59 k | 0 | 0 | 0 | 0 |
 
 ### Fichiers en défaut
 
@@ -243,6 +243,7 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 | `proceduraux/servomoteur_fanuc_b02is_entier.glb` | 0.97 | 35 k | 30 k | 49 | 16 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.04 × 0.085 × 0.071 | 579 k | 20.7 | 0 | libre (fait pour toi) |
 | `proceduraux/servomoteur_fanuc_b03is_frein_entier.glb` | 1.28 | 45 k | 41 k | 59 | 18 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.04 × 0.134 × 0.059 | 455 k | 23.7 | 0 | libre (fait pour toi) |
 | `proceduraux/servomoteur_fanuc_b04is_entier.glb` | 1.04 | 38 k | 33 k | 48 | 17 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.06 × 0.1 × 0.111 | 330 k | 19.5 | 0 | libre (fait pour toi) |
+| `proceduraux/servomoteur_fanuc_b04is_frein_entier.glb` | 1.39 | 50 k | 45 k | 60 | 19 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.06 × 0.127 × 0.111 | 317 k | 22.7 | 0 | libre (fait pour toi, d'après la documentation FANUC, fiche outils/modeles/specs/servomoteur_fanuc_b04is_frein.json) |
 | `proceduraux/servomoteur_fanuc_b05is_frein_entier.glb` | 1.39 | 50 k | 45 k | 60 | 19 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.06 × 0.141 × 0.111 | 275 k | 22.7 | 0 | libre (fait pour toi) |
 | `proceduraux_site/actionneur_harmonic_fha11c_entier.glb` | 0.81 | 27 k | 27 k | 9 | 5 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.072 × 0.056 × 0.075 | 568 k | 11.9 | 0 | libre (fait pour toi) |
 | `proceduraux_site/actionneur_harmonic_fha8c_entier.glb` | 0.69 | 23 k | 23 k | 9 | 5 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.067 × 0.049 × 0.065 | 646 k | 12.9 | 0 | libre (fait pour toi) |
@@ -256,6 +257,7 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 | `proceduraux_site/servomoteur_fanuc_b02is_entier.glb` | 2.1 | 84 k | 65 k | 49 | 16 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.04 × 0.085 × 0.071 | 1410 k | 15.6 | 0 | libre (fait pour toi) |
 | `proceduraux_site/servomoteur_fanuc_b03is_frein_entier.glb` | 2.97 | 113 k | 94 k | 59 | 18 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.04 × 0.134 × 0.059 | 1137 k | 15.5 | 0 | libre (fait pour toi) |
 | `proceduraux_site/servomoteur_fanuc_b04is_entier.glb` | 2.37 | 98 k | 73 k | 48 | 17 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.06 × 0.1 × 0.111 | 857 k | 13.6 | 0 | libre (fait pour toi) |
+| `proceduraux_site/servomoteur_fanuc_b04is_frein_entier.glb` | 3.28 | 129 k | 104 k | 60 | 19 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.06 × 0.127 × 0.111 | 823 k | 14.6 | 0 | libre (fait pour toi, d'après la documentation FANUC, fiche outils/modeles/specs/servomoteur_fanuc_b04is_frein.json) |
 | `proceduraux_site/servomoteur_fanuc_b05is_frein_entier.glb` | 3.28 | 129 k | 104 k | 60 | 19 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.06 × 0.141 × 0.111 | 713 k | 14.6 | 0 | libre (fait pour toi) |
 
 ### `glb/outils`
@@ -509,6 +511,7 @@ Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 | `interieurs/proceduraux/servomoteur_fanuc_b02is_entier.glb` | 1.17 | 35 k | 30 k | 49 | 16 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.04 × 0.085 × 0.071 | 579 k | 20.7 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux/servomoteur_fanuc_b03is_frein_entier.glb` | 1.57 | 45 k | 41 k | 59 | 18 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.04 × 0.134 × 0.059 | 455 k | 23.7 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux/servomoteur_fanuc_b04is_entier.glb` | 1.26 | 38 k | 32 k | 48 | 17 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.06 × 0.1 × 0.111 | 330 k | 19.5 | 0 | libre (fait pour toi) |
+| `interieurs/proceduraux/servomoteur_fanuc_b04is_frein_entier.glb` | 1.7 | 50 k | 44 k | 60 | 19 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.06 × 0.127 × 0.111 | 317 k | 22.7 | 0 | libre (fait pour toi, d'après la documentation FANUC, fiche outils/modeles/specs/servomoteur_fanuc_b04is_frein.json) |
 | `interieurs/proceduraux/servomoteur_fanuc_b05is_frein_entier.glb` | 1.7 | 50 k | 44 k | 60 | 19 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.06 × 0.141 × 0.111 | 275 k | 22.7 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux_site/actionneur_harmonic_fha11c_entier.glb` | 0.96 | 27 k | 27 k | 9 | 5 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.072 × 0.056 × 0.075 | 568 k | 11.9 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux_site/actionneur_harmonic_fha8c_entier.glb` | 0.83 | 23 k | 23 k | 9 | 5 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.067 × 0.049 × 0.065 | 646 k | 12.9 | 0 | libre (fait pour toi) |
@@ -522,6 +525,7 @@ Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 | `interieurs/proceduraux_site/servomoteur_fanuc_b02is_entier.glb` | 2.61 | 84 k | 65 k | 49 | 16 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.04 × 0.085 × 0.071 | 1410 k | 15.6 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux_site/servomoteur_fanuc_b03is_frein_entier.glb` | 4.18 | 113 k | 116 k | 59 | 18 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.04 × 0.134 × 0.059 | 1137 k | 15.5 | 17.7 | libre (fait pour toi) |
 | `interieurs/proceduraux_site/servomoteur_fanuc_b04is_entier.glb` | 2.96 | 98 k | 73 k | 48 | 17 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.06 × 0.1 × 0.111 | 857 k | 13.6 | 0 | libre (fait pour toi) |
+| `interieurs/proceduraux_site/servomoteur_fanuc_b04is_frein_entier.glb` | 4.55 | 129 k | 123 k | 60 | 19 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.06 × 0.127 × 0.111 | 823 k | 14.6 | 13.3 | libre (fait pour toi, d'après la documentation FANUC, fiche outils/modeles/specs/servomoteur_fanuc_b04is_frein.json) |
 | `interieurs/proceduraux_site/servomoteur_fanuc_b05is_frein_entier.glb` | 4.55 | 129 k | 123 k | 60 | 19 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.06 × 0.141 × 0.111 | 713 k | 14.6 | 13.3 | libre (fait pour toi) |
 | `robots_articules/6axes/fanuc_lrmate200id.glb` | 2.43 | 82 k | 60 k | 7 | 3 | toutes | aucune | — | 0-0.85 / 0.22-0.48 +vernis | 0.61 × 0.759 × 0.235 | 86 k | 7.5 | 7.1 | Apache-2.0 |
 | `robots_articules/6axes/kuka_kr6-r900-2.glb` | 1.36 | 39 k | 37 k | 7 | 4 | toutes | aucune | — | 0-0.85 / 0.22-0.5 +vernis | 1.373 × 0.49 × 0.269 | 26 k | 16.6 | 12.3 | Apache-2.0 |
