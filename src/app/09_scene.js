@@ -80,10 +80,10 @@ function slab(circles, t, mat, bev = 8, xz = false) {
     return g;
   }), mat);
 }
-// Même carter, percé de trous débouchants le long de z (taraudages d'une platine) : trous [x, y, r], r = rayon nominal de la vis. Les flancs sont ceux de slab ; les deux
+// Même carter, percé de trous débouchants le long de son épaisseur (taraudages d'une platine) : trous [x, y, r] ([x, z, r] avec xz), r = rayon nominal de la vis. Les flancs sont ceux de slab ; les deux
 // faces sont refaites avec les trous, à n pans circonscrits (la tige y est en contact sans mordre la matière, le filet n'est pas dessiné), et chaque trou reçoit sa paroi.
-function slabPerce(circles, t, mat, bev, trous, n = 24) {
-  return new THREE.Mesh(geo(`sp|${circles}|${t}|${bev}|${trous}|${n}`, () => {
+function slabPerce(circles, t, mat, bev, trous, n = 24, xz = false) {
+  return new THREE.Mesh(geo(`sp|${circles}|${t}|${bev}|${trous}|${n}|${xz}`, () => {
     const pts = [];
     circles.forEach(([cx, cy, r]) => { for (let i = 0; i < 56; i++) { const a = i / 56 * Math.PI * 2; pts.push([cx + (r - bev) * Math.cos(a), cy + (r - bev) * Math.sin(a)]); } });
     const sh = new THREE.Shape(hull2(pts).map(p => new THREE.Vector2(p[0], p[1])));
@@ -92,22 +92,48 @@ function slabPerce(circles, t, mat, bev, trous, n = 24) {
     const fl = ex.groups.find(g => g.materialIndex === 1), A = ex.attributes;          // géométrie non indexée : groupe 0, les deux faces ; groupe 1, les flancs
     const part = (a, k) => Array.from(a.array.subarray(fl.start * k, (fl.start + fl.count) * k));
     const pos = part(A.position, 3), nor = part(A.normal, 3), uv = part(A.uv, 2);
-    const ring = ([x, y, r]) => Array.from({ length: n }, (_, k) => [x + r / Math.cos(Math.PI / n) * Math.cos(k / n * 2 * Math.PI), y + r / Math.cos(Math.PI / n) * Math.sin(k / n * 2 * Math.PI)]);
-    trous.forEach(h => sh.holes.push(new THREE.Path(ring(h).map(p => new THREE.Vector2(p[0], p[1])))));
-    const C = new THREE.ShapeGeometry(sh).toNonIndexed().attributes.position.array;
-    for (const s of [1, -1]) for (let i = 0; i < C.length; i += 9) for (const k of (s > 0 ? [0, 1, 2] : [0, 2, 1])) { pos.push(C[i + 3 * k], C[i + 3 * k + 1], s * t / 2); nor.push(0, 0, s); uv.push(C[i + 3 * k], C[i + 3 * k + 1]); }
-    trous.forEach(h => {
-      const P = ring(h), R = h[2] / Math.cos(Math.PI / n);
-      for (let k = 0; k < n; k++) {
-        const a = P[k], b = P[(k + 1) % n];
-        [[a, 1, k], [b, 1, k + 1], [a, -1, k], [b, 1, k + 1], [b, -1, k + 1], [a, -1, k]].forEach(([p, s, j]) => {
-          pos.push(p[0], p[1], s * t / 2); nor.push((h[0] - p[0]) / R, (h[1] - p[1]) / R, 0); uv.push(j / n * 2 * Math.PI * R, s * t / 2);
-        });
-      }
-    });
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    facesPercees(sh, trous, t, n, pos, nor, uv);
+    const g = geoTri(pos, nor, uv);
+    if (xz) g.rotateX(Math.PI / 2);
     return g;
+  }), mat);
+}
+// Les deux faces planes d'une pièce d'épaisseur t (en z = ±t / 2, contour sh) percées de trous débouchants [x, y, r], et la paroi de chaque trou ; n pans circonscrits au
+// rayon r. Les triangles (non indexés) s'ajoutent à pos, nor, uv.
+function facesPercees(sh, trous, t, n, pos, nor, uv) {
+  const ring = ([x, y, r]) => Array.from({ length: n }, (_, k) => [x + r / Math.cos(Math.PI / n) * Math.cos(k / n * 2 * Math.PI), y + r / Math.cos(Math.PI / n) * Math.sin(k / n * 2 * Math.PI)]);
+  trous.forEach(h => sh.holes.push(new THREE.Path(ring(h).map(p => new THREE.Vector2(p[0], p[1])))));
+  const C = new THREE.ShapeGeometry(sh).toNonIndexed().attributes.position.array;
+  for (const s of [1, -1]) for (let i = 0; i < C.length; i += 9) for (const k of (s > 0 ? [0, 1, 2] : [0, 2, 1])) { pos.push(C[i + 3 * k], C[i + 3 * k + 1], s * t / 2); nor.push(0, 0, s); uv.push(C[i + 3 * k], C[i + 3 * k + 1]); }
+  trous.forEach(h => {
+    const P = ring(h), R = h[2] / Math.cos(Math.PI / n);
+    for (let k = 0; k < n; k++) {
+      const a = P[k], b = P[(k + 1) % n];
+      [[a, 1, k], [b, 1, k + 1], [a, -1, k], [b, 1, k + 1], [b, -1, k + 1], [a, -1, k]].forEach(([p, s, j]) => {
+        pos.push(p[0], p[1], s * t / 2); nor.push((h[0] - p[0]) / R, (h[1] - p[1]) / R, 0); uv.push(j / n * 2 * Math.PI * R, s * t / 2);
+      });
+    }
+  });
+}
+const geoTri = (pos, nor, uv) => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return g;
+};
+// Cylindre à arêtes arrondies d'axe y, centré (le même que cyl('y', r, h, mat, { c: 1, f })), percé de trous débouchants parallèles à son axe : trous [x, z, r].
+// Le flanc et ses arrondis sont ceux de cyl (révolution, 48 pans) ; les deux faces planes (rayon r − f) sont refaites avec les trous.
+function cylPerce(r, h, mat, f, trous, n = 24) {
+  return new THREE.Mesh(geo(`cp|${r}|${h}|${f}|${trous}|${n}`, () => {
+    const p = [];
+    for (let i = 0; i <= 6; i++) { const a = -Math.PI / 2 + i / 6 * Math.PI / 2; p.push(new THREE.Vector2(r - f + f * Math.cos(a), -h / 2 + f + f * Math.sin(a))); }
+    for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI / 2; p.push(new THREE.Vector2(r - f + f * Math.cos(a), h / 2 - f + f * Math.sin(a))); }
+    const L = new THREE.LatheGeometry(p, 48).toNonIndexed(), pos = [], nor = [], uv = [];
+    // faces dans le plan (u, v) puis tournées d'un quart de tour autour de x : (u, v, w) → (u, w, −v) ; le contour reprend les 48 sommets de la révolution
+    const sh = new THREE.Shape(Array.from({ length: 48 }, (_, k) => new THREE.Vector2((r - f) * Math.sin(k / 48 * 2 * Math.PI), -(r - f) * Math.cos(k / 48 * 2 * Math.PI))));
+    facesPercees(sh, trous.map(([x, z, q]) => [x, -z, q]), h, n, pos, nor, uv);
+    const F = geoTri(pos, nor, uv).rotateX(-Math.PI / 2);
+    const cat = k => Array.from(L.attributes[k].array).concat(Array.from(F.attributes[k].array));
+    return geoTri(cat('position'), cat('normal'), cat('uv'));
   }), mat);
 }
 // Même carter, mais dressé dans le plan vertical XZ : cercles [cx, cz, r], épaisseur le long de y
@@ -1801,7 +1827,8 @@ function piecesDelta(K, M, P) {
     const yH = -S.hub.h / 2, g = grp(sw, 'delta_vis_bras', [[0, -1, 0], 95, 0]);
     for (let n = 0; n < 6; n++) { const a = (n + 0.5) * Math.PI / 3, x = 24 * Math.cos(a), z = 24 * Math.sin(a);
       g.add(pose(bague(3.2, 6, 1.6, M.metal), [x, yH, z], [0, -1, 0])); vis(g, [x, yH - 1.6, z], [0, -1, 0], 10, 6, 6, 40); }
-    const cv = fi(at(cyl('y', 30.5, 9.5, M.accent, { c: 1, f: 3 }), 0, yH - 4.75, 0), 'delta_cache_vk'); cv.userData.ex = [[0, -1, 0], 150, 0]; sw.add(cv);
+    // cache : coiffe creuse (fond de 1,5, jupe de 0,5 autour des rondelles : DÉDUITS), les têtes de vis logent dessous
+    const cv = fi(pose(pxRev([[30, 0], [30.5, 0], [30.5, 9.5, 3], [0, 9.5], [0, 8], [30, 8], [30, 0]], M.accent, { f: 0.15, seg: 48, open: true }), [0, yH, 0], [0, -1, 0]), 'delta_cache_vk'); cv.userData.ex = [[0, -1, 0], 150, 0]; sw.add(cv);
   });
   // ----- 3. Fixation du robot [ABB-MAN] § 2.4.5, p. 62-65, fig. p. 64 : vis M12, rondelle d'étanchéité caoutchouc / métal, 70 N·m, à travers une platine de 20 mm -----
   // Le robot réel pend à trois vis M12 (cercle de R 370), qui traversent la platine du cadre du client (« 20 +5/0 ») et se vissent dans trois bossages de sa base. L'atelier le tient par une
@@ -1886,10 +1913,12 @@ function buildDelta(M, K) {
     ringAt(K, M, i, piv, 'y', 36.5 * kB, [0, 20 + 12 * kB, 0], 5); K.badge(i, piv, [0, 20 - 35.5 * kB, 145.25 * kB], 62 * kB, 40);
     // Siège du bloc, venu de fonte avec le bâti (DÉDUIT) : voile vertical derrière le pied du bloc, sous les quatre vis M10 × 30 (20 mm de filet dans le voile de 25)
     const sg = DELTA_BLOC.siege;
-    piv.add(fi(at(slabXZ(sg.oreilles.flatMap(([x, z]) => [[x * kB, z * kB, sg.r * kB], [-x * kB, z * kB, sg.r * kB]]), (sg.t1 - sg.t0) * kB, M.shell, 4 * kB), 0, 20 + (sg.t0 + sg.t1) / 2 * kB, 0), 'delta_carter'));
+    // Le voile est taraudé M10 de part en part au centre de chaque oreille (taraudages débouchants : DÉDUIT), le moyeu du bras percé de ses six passages de vis M6
+    const oreilles = sg.oreilles.flatMap(([x, z]) => [[x * kB, z * kB], [-x * kB, z * kB]]);
+    piv.add(fi(at(slabPerce(oreilles.map(c => [...c, sg.r * kB]), (sg.t1 - sg.t0) * kB, M.shell, 4 * kB, oreilles.map(c => [...c, 5 * kB]), 24, true), 0, 20 + (sg.t0 + sg.t1) / 2 * kB, 0), 'delta_carter'));
     // Bras : moyeu, longeron effilé de longueur La, barre de coude selon tᵢ avec une rotule à chaque bout
     const sw = new THREE.Group(); sw.userData.seg = i + 1; piv.add(sw); swings.push(sw);
-    sw.add(fi(cyl('y', S.hub.r, S.hub.h, M.accent, { c: 1, f: S.hub.f }), 'delta_moyeu'), fi(slabXZ([[0, 0, S.arm.r0], [R.La, 0, S.arm.r1]], S.arm.t, M.carbonTissu || M.alu, S.arm.bev), 'delta_bras'), fi(at(cyl('y', S.bar.r, S.bar.len, M.alu, { c: 1, f: 2 }), R.La, 0, 0), 'delta_barre'));
+    sw.add(fi(cylPerce(S.hub.r, S.hub.h, M.accent, S.hub.f, [0, 1, 2, 3, 4, 5].map(n => [24 * Math.cos((n + 0.5) * Math.PI / 3), 24 * Math.sin((n + 0.5) * Math.PI / 3), 3])), 'delta_moyeu'), fi(slabXZ([[0, 0, S.arm.r0], [R.La, 0, S.arm.r1]], S.arm.t, M.carbonTissu || M.alu, S.arm.bev), 'delta_bras'), fi(at(cyl('y', S.bar.r, S.bar.len, M.alu, { c: 1, f: 2 }), R.La, 0, 0), 'delta_barre'));
     const el = at(new THREE.Object3D(), R.La, 0, 0); sw.add(el); elbows.push(el);                // le coude Eᵢ lui-même
     [-1, 1].forEach(s => { const b = at(new THREE.Mesh(ball, M.metal), R.La, s * hw, 0); sw.add(fi(b, 'rotule')); ballsE.push(b); });
     // Plateforme : barre d'attache selon tᵢ à Rp de l'axe, une rotule à chaque bout (les attaches Pᵢ ± (w/2)·tᵢ)
