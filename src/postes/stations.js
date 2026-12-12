@@ -1,21 +1,8 @@
 // ---------- Briques communes des postes (src/postes/stations.js) ----------
-// pxExt avec découpes polygonales (o.cuts) en plus des trous ronds ; o.plane comme pxExt
-function pxExtC(pts, d, mat, o = {}) {
-  if (!o.cuts || !o.cuts.length) return pxExt(pts, d, mat, o);
-  return new THREE.Mesh(geo(`pc|${pts}|${d}|${o.b}|${o.holes || ''}|${o.cuts}|${o.plane || ''}`, () => {
-    const b = Math.max(0, Math.min(o.b ?? 0.8, d / 2 - 0.01)), sh = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
-    (o.holes || []).forEach(h => { const pa = new THREE.Path(); pa.absarc(h[0], h[1], h[2], 0, Math.PI * 2, true); sh.holes.push(pa); });
-    o.cuts.forEach(P => sh.holes.push(new THREE.Path(P.slice().reverse().map(p => new THREE.Vector2(p[0], p[1])))));
-    const g = new THREE.ExtrudeGeometry(sh, { depth: d - 2 * b, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 14 });
-    g.translate(0, 0, -(d - 2 * b) / 2);
-    if (o.plane === 'xz') g.rotateX(Math.PI / 2);
-    return g;
-  }), mat);
-}
 // Plaque (coins arrondis) entre x0..x1, y0..y1, z0..z1 ; o.holes [[x, y, r]] et o.cuts [polygone] en coordonnées de l'atelier (vrais perçages)
 function pxPl(b, mat, o = {}) {
   const [x0, x1, y0, y1, z0, z1] = b, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  return at(pxExtC(pxRR(x1 - x0, y1 - y0, o.r ?? 3), z1 - z0, mat, { b: o.b ?? 0.8, holes: (o.holes || []).map(h => [h[0] - cx, h[1] - cy, h[2]]), cuts: (o.cuts || []).map(P => P.map(p => [p[0] - cx, p[1] - cy])) }), cx, cy, (z0 + z1) / 2);
+  return at(pxExt(pxRR(x1 - x0, y1 - y0, o.r ?? 3), z1 - z0, mat, { b: o.b ?? 0.8, holes: (o.holes || []).map(h => [h[0] - cx, h[1] - cy, h[2]]), cuts: (o.cuts || []).map(P => P.map(p => [p[0] - cx, p[1] - cy])) }), cx, cy, (z0 + z1) / 2);
 }
 // Rectangle tourné (centre, demi-longueur, demi-largeur, angle en degrés), coins arrondis
 function pxRect(cx, cy, hl, hw, yaw = 0, r = 2) { const c = Math.cos(yaw * DEG), s = Math.sin(yaw * DEG); return pxRR(2 * hl, 2 * hw, r, 3).map(p => [cx + c * p[0] - s * p[1], cy + s * p[0] + c * p[1]]); }
@@ -33,8 +20,8 @@ function pxPied(A, x, y, z0, h = 26) { A(at(pxRev([[22, 0], [23, 1.5], [23, 6], 
 // Bac de manutention gerbable (type KLT) : parois nervurées, rebord, fond ; bord de 10 mm comme les surfaces de l'atelier
 function pxBac(A, x0, x1, y0, y1, zTop, zFloor, k, z0 = 0) {
   const m = pxm(k), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, W = x1 - x0, D = y1 - y0;
-  A(at(pxExtC(pxRR(W, D, 7), zTop - z0 - 3, m, { b: 0.8, cuts: [pxRR(W - 20, D - 20, 5, 3)] }), cx, cy, (z0 + zTop - 3) / 2));
-  A(at(pxExtC(pxRR(W + 3, D + 3, 8), 3.6, m, { b: 1.2, cuts: [pxRR(W - 17, D - 17, 5, 3)] }), cx, cy, zTop - 1.8));
+  A(at(pxExt(pxRR(W, D, 7), zTop - z0 - 3, m, { b: 0.8, cuts: [pxRR(W - 20, D - 20, 5, 3)] }), cx, cy, (z0 + zTop - 3) / 2));
+  A(at(pxExt(pxRR(W + 3, D + 3, 8), 3.6, m, { b: 1.2, cuts: [pxRR(W - 17, D - 17, 5, 3)] }), cx, cy, zTop - 1.8));
   A(at(pxExt(pxRR(W - 19, D - 19, 5, 3), Math.max(2, zFloor - z0), m, { b: 0.5 }), cx, cy, (z0 + zFloor) / 2), false);
   const zr0 = z0 + 3, zr1 = zTop - 6; if (zr1 - zr0 > 10) {
     for (let x = x0 + 14; x < x1 - 8; x += 22) [y0 - 0.6, y1 + 0.6].forEach(y => A(pxBox(2.4, 1.6, zr1 - zr0, m, x, y, (zr0 + zr1) / 2, 0.5), false));
@@ -147,7 +134,7 @@ POSTES.poteau = function (c, g) {
   [[225, -5], [275, -5], [225, 45], [275, 45]].forEach(([x, y]) => { A(at(new THREE.Mesh(geo('pxnutA', () => new THREE.CylinderGeometry(4.6, 4.6, 4, 6).rotateX(Math.PI / 2)), pxm('tin')), x, y, 6)); A(at(pxRev([[2.2, 4], [2.2, 11]], pxm('tin'), { f: 0.3, seg: 10 }), x, y, 0)); });
   const tx = pxTex('lab-chevron', 128, 128, (x, w, h) => { x.fillStyle = '#EDB200'; x.fillRect(0, 0, w, h); x.fillStyle = '#1B1D20'; for (let k = -4; k < 8; k++) { x.beginPath(); x.moveTo(k * 32, 0); x.lineTo(k * 32 + 16, 0); x.lineTo(k * 32 + 16 + h, h); x.lineTo(k * 32 + h, h); x.fill(); } });
   tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(0.03, 0.03);
-  A(at(pxExtC(pxRR(48, 48, 5), 70, new THREE.MeshStandardMaterial({ map: tx, roughness: 0.6 }), { b: 1, cuts: [pxRR(41, 41, 3, 2)] }), 250, 20, 40)); c.tag(250, 20, 250, 'poteau');
+  A(at(pxExt(pxRR(48, 48, 5), 70, new THREE.MeshStandardMaterial({ map: tx, roughness: 0.6 }), { b: 1, cuts: [pxRR(41, 41, 3, 2)] }), 250, 20, 40)); c.tag(250, 20, 250, 'poteau');
   pxBac(A, 0, 120, -310, -190, 14, 3, 'paintG');
 };
 POSTES.peinture = function (c, g) {
@@ -213,7 +200,7 @@ POSTES.tour = function (c, g) {
   A(pxBox(500, 6, 8, pxm('steelS'), -95, 322, 517, 1)); A(pxBox(500, 6, 6, pxm('steelS'), -95, 322, 183, 1));                   // rails de la porte
   // Porte coulissante (ouverte à gauche au départ) : cadre de tôle, vitre, poignée
   const door = new THREE.Group(), spin = at(new THREE.Group(), 0, 0, 330); g.add(door, spin);
-  door.add(at(pxExtC(pxRR(188, 326, 6), 12, S, { plane: 'xz', b: 1.5, cuts: [pxRR(132, 200, 8, 3).map(p => [p[0], p[1] + 22])] }), -246, 311, 350));
+  door.add(at(pxExt(pxRR(188, 326, 6), 12, S, { plane: 'xz', b: 1.5, cuts: [pxRR(132, 200, 8, 3).map(p => [p[0], p[1] + 22])] }), -246, 311, 350));
   { const v = pxBox(134, 3, 202, G, -246, 311, 372, 1); v.renderOrder = 2; door.add(v); }
   door.add(pxBox(10, 12, 70, pxm('aluD'), -166, 299, 372, 3));
   pxOmbres(door);

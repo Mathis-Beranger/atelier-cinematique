@@ -63,12 +63,13 @@ function pxRev(prof, mat, o = {}) {
     return g;
   }), mat);
 }
-// Tôle ou plaque extrudée : contour [[x, y], …] (sens trigonométrique), épaisseur d centrée, biseau o.b, trous ronds o.holes [[x, y, r], …].
+// Tôle ou plaque extrudée : contour [[x, y], …] (sens trigonométrique), épaisseur d centrée, biseau o.b, trous ronds o.holes [[x, y, r], …], découpes polygonales o.cuts [[[x, y], …], …].
 // o.seg : nombre de pans des trous (14 par défaut ; 48 pour un alésage de centrage). o.plane : 'xy' (défaut, épaisseur le long de z), 'xz' (contour dans le plan vertical XZ, épaisseur le long de y), 'yz' (épaisseur le long de x).
 function pxExt(pts, d, mat, o = {}) {
-  return new THREE.Mesh(geo(`pe|${pts}|${d}|${o.b}|${o.holes || ''}|${o.plane || ''}|${o.seg || ''}`, () => {
+  return new THREE.Mesh(geo(`pe|${pts}|${d}|${o.b}|${o.holes || ''}|${o.plane || ''}|${o.seg || ''}|${o.cuts || ''}`, () => {
     const b = Math.max(0, Math.min(o.b ?? 0.8, d / 2 - 0.01)), sh = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
     (o.holes || []).forEach(h => { const pa = new THREE.Path(); pa.absarc(h[0], h[1], h[2], 0, Math.PI * 2, true); sh.holes.push(pa); });
+    (o.cuts || []).forEach(P => sh.holes.push(new THREE.Path(P.slice().reverse().map(p => new THREE.Vector2(p[0], p[1])))));
     const g = new THREE.ExtrudeGeometry(sh, { depth: d - 2 * b, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: o.seg || 14 });
     g.translate(0, 0, -(d - 2 * b) / 2);
     if (o.plane === 'xz') g.rotateX(Math.PI / 2); else if (o.plane === 'yz') { g.rotateX(Math.PI / 2); g.rotateZ(Math.PI / 2); }

@@ -69,12 +69,16 @@ function hull2(pts) {
   for (const p of pts.slice().reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
   return lo.slice(0, -1).concat(up.slice(0, -1));
 }
+// Contour d'un carter : enveloppe convexe des cercles [cx, cy, r], rentrée du biseau
+function slabContour(circles, bev) {
+  const pts = [];
+  circles.forEach(([cx, cy, r]) => { for (let i = 0; i < 56; i++) { const a = i / 56 * Math.PI * 2; pts.push([cx + (r - bev) * Math.cos(a), cy + (r - bev) * Math.sin(a)]); } });
+  return new THREE.Shape(hull2(pts).map(p => new THREE.Vector2(p[0], p[1])));
+}
 // Carter : enveloppe de cercles [cx, cy, r] dans le plan XY, extrudée sur l'épaisseur t (centrée en z), bords adoucis
 function slab(circles, t, mat, bev = 8, xz = false) {
   return new THREE.Mesh(geo(`s|${circles}|${t}|${bev}|${xz}`, () => {
-    const pts = [];
-    circles.forEach(([cx, cy, r]) => { for (let i = 0; i < 56; i++) { const a = i / 56 * Math.PI * 2; pts.push([cx + (r - bev) * Math.cos(a), cy + (r - bev) * Math.sin(a)]); } });
-    const g = new THREE.ExtrudeGeometry(new THREE.Shape(hull2(pts).map(p => new THREE.Vector2(p[0], p[1]))), { depth: t - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 4, curveSegments: 12 });
+    const g = new THREE.ExtrudeGeometry(slabContour(circles, bev), { depth: t - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 4, curveSegments: 12 });
     g.translate(0, 0, -(t - 2 * bev) / 2);
     if (xz) g.rotateX(Math.PI / 2);
     return g;
@@ -84,9 +88,7 @@ function slab(circles, t, mat, bev = 8, xz = false) {
 // faces sont refaites avec les trous, à n pans circonscrits (la tige y est en contact sans mordre la matière, le filet n'est pas dessiné), et chaque trou reçoit sa paroi.
 function slabPerce(circles, t, mat, bev, trous, n = 24, xz = false) {
   return new THREE.Mesh(geo(`sp|${circles}|${t}|${bev}|${trous}|${n}|${xz}`, () => {
-    const pts = [];
-    circles.forEach(([cx, cy, r]) => { for (let i = 0; i < 56; i++) { const a = i / 56 * Math.PI * 2; pts.push([cx + (r - bev) * Math.cos(a), cy + (r - bev) * Math.sin(a)]); } });
-    const sh = new THREE.Shape(hull2(pts).map(p => new THREE.Vector2(p[0], p[1])));
+    const sh = slabContour(circles, bev);
     const ex = new THREE.ExtrudeGeometry(sh, { depth: t - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 4, curveSegments: 12 });
     ex.translate(0, 0, -(t - 2 * bev) / 2);
     const fl = ex.groups.find(g => g.materialIndex === 1), A = ex.attributes;          // géométrie non indexée : groupe 0, les deux faces ; groupe 1, les flancs
@@ -1831,13 +1833,15 @@ function balayage(C, N, ids, chaines, ferme) {
     ids.forEach(j => ch.forEach(p => { const [d, z] = typeof p === 'function' ? p(j) : p; pos.push(C[j][0] + d * N[j][0], C[j][1] + d * N[j][1], z); }));
     for (let a = 0; a < (ferme ? n : n - 1); a++) { const b = (a + 1) % n; for (let q = 0; q < m - 1; q++) { const A = base + a * m + q, B = base + b * m + q; ix.push(A, B, B + 1, A, B + 1, A + 1); } }
   });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
+  return geoMaille(pos, ix);
 }
+// Maillage indexé (positions à plat, triangles) avec ses normales
+function geoMaille(pos, ix) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; }
 // Face plane d'un contour (points [x, y]) à la hauteur z, tournée vers le haut (haut = true) ou vers le bas
 function facePlane(P, z, haut) {
   const f = THREE.ShapeUtils.triangulateShape(P.map(p => new THREE.Vector2(p[0], p[1])), []), pos = [], ix = [], cw = THREE.ShapeUtils.isClockWise(P.map(p => new THREE.Vector2(p[0], p[1])));
   P.forEach(p => pos.push(p[0], p[1], z)); f.forEach(([a, b, c]) => { if ((!cw) === haut) ix.push(a, b, c); else ix.push(a, c, b); });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
+  return geoMaille(pos, ix);
 }
 // Géométrie du bâti et du capot pour un rayon de base Rb et une butée basse qMin (degrés) : contour extérieur de la paroi du capot (C, normales N), pied de la paroi
 // (zb : 80, ou l'arcade au-dessus d'un bras), indices des trois tronçons de collerette, contour du plancher (fentes) et ses trous, siège des vis M10 de chaque bloc.

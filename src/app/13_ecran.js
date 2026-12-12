@@ -160,6 +160,7 @@ function esInterne(R) {
   let hi = p0, lo = p0; while (hi < p0 + 150 && ok(hi + 2)) hi += 2; while (lo > p0 - 150 && ok(lo - 2)) lo -= 2;
   BD.next = [p0 + 0.8 * (hi - p0), p0 + 0.8 * (lo - p0), p0].map(v => () => { setPhi(R, wrap180(v)); if (R.redMsg) R.msg = { bad: true, text: R.redMsg }; });
 }
+const ES_JL = { n: 'MoveJ contre MoveL', s: 'deux chemins de A à B', go: R => { abDefaut(R, true); trRun(R, ['J', 'L']); } };      // le même pour les cinq robots
 const ESSAIS = {
   r2: [
     { n: 'Position de départ', s: 'θ₁ = 25°, θ₂ = 70°', go: R => esQ(R, R.q0) },
@@ -167,7 +168,7 @@ const ESSAIS = {
     { n: 'Changer de coude', s: 'même pose, autres angles', go: esCfg },
     { n: 'Butée d’un axe', s: 'θ₁ bloqué à 170°', go: R => esQ(R, [170, -60]) },
     { n: 'Hors de portée', s: 'le MGI n’a pas de solution', go: R => esOut(R, [-330, 250]) },
-    { n: 'MoveJ contre MoveL', s: 'deux chemins de A à B', go: R => { abDefaut(R, true); trRun(R, ['J', 'L']); } },
+    ES_JL,
     { n: 'Ligne droite impossible', s: 'MoveL à travers le centre', go: R => esLine(R, [-170, 70], [170, 70], { elbow: 1 }, '<b>MoveL impossible</b> : la ligne droite de A à B traverse le trou central, que l’outil ne peut pas atteindre.') },
   ],
   r3: [
@@ -176,7 +177,7 @@ const ESSAIS = {
     { n: 'Changer de coude', s: 'même pointe, autres angles', go: esCfg },
     { n: 'Butée d’un axe', s: 'θ₁ bloqué à 170°', go: R => esQ(R, [170, -60, -40]) },
     { n: 'Hors de portée', s: 'le MGI n’a pas de solution', go: R => esOut(R, [-330, 250]) },
-    { n: 'MoveJ contre MoveL', s: 'deux chemins de A à B', go: R => { abDefaut(R, true); trRun(R, ['J', 'L']); } },
+    ES_JL,
     { n: 'Mouvement interne', s: 'le bras bouge, la pointe reste', go: esInterne },
   ],
   scara: [
@@ -185,7 +186,7 @@ const ESSAIS = {
     { n: 'Changer de bras', s: 'même pose, autres angles', go: R => esCfg(R, 'arm') },
     { n: 'Butée d’un axe', s: 'q₁ bloqué à 142°', go: R => esQ(R, [142, -60, 90, 0]) },
     { n: 'Hors de portée', s: 'le MGI n’a pas de solution', go: R => esOut(R, [-380, 300]) },
-    { n: 'MoveJ contre MoveL', s: 'deux chemins de A à B', go: R => { abDefaut(R, true); trRun(R, ['J', 'L']); } },
+    ES_JL,
     { n: 'Ligne droite impossible', s: 'MoveL à travers le centre', go: R => { const z = fkSafe(R, R.q).op[2]; esLine(R, [-250, 80, z, 0], [250, 80, z, 0], { arm: 1 }, '<b>MoveL impossible</b> : la ligne droite de A à B passe trop près de la colonne, dans le trou central que l’outil ne peut pas atteindre.'); } },
   ],
   r6: [
@@ -194,7 +195,7 @@ const ESSAIS = {
     { n: 'Retourner le poignet', s: 'même pose, autres angles', go: R => esCfg(R, 'wrist') },
     { n: 'Butée d’un axe', s: 'q₁ bloqué à 170°', go: R => esQ(R, [170, 15, 5, 0, 55, 0]) },
     { n: 'Hors de portée', s: 'le MGI n’a pas de solution', go: R => esOut(R, [760, 300, 400]) },
-    { n: 'MoveJ contre MoveL', s: 'deux chemins de A à B', go: R => { abDefaut(R, true); trRun(R, ['J', 'L']); } },
+    ES_JL,
     { n: 'Ligne droite impossible', s: 'MoveL par l’axe 1', go: R => { const o = fkSafe(R, R.q0).op; esLine(R, [300, -300, 500, o[3], o[4], o[5]], [-300, 300, 500, o[3], o[4], o[5]], null, '<b>MoveL impossible</b> : la ligne droite passe par l’axe 1, où le poignet devrait tourner d’un demi-tour d’un coup (singularité de l’épaule).'); } },
   ],
   delta: [
@@ -202,7 +203,7 @@ const ESSAIS = {
     { n: 'Plateforme au plus bas', s: 'bras presque tendus : singularité', go: R => esQ(R, [93, 93, 93]) },
     { n: 'Butée d’un axe', s: 'θ₁ bloqué à 95°', go: R => esQ(R, [95, 30, 30]) },
     { n: 'Hors de portée', s: 'le MGI n’a pas de solution', go: R => esOut(R, [480, 420, -500]) },
-    { n: 'MoveJ contre MoveL', s: 'deux chemins de A à B', go: R => { abDefaut(R, true); trRun(R, ['J', 'L']); } },
+    ES_JL,
     { n: 'Cycle 25-305-25', s: 'le cycle de référence du Delta', go: R => { bdGoQ(R, R.q0); BD.next = [() => runCycle(R)]; } },
   ],
 };

@@ -41,15 +41,19 @@ function coupePrep(R) {
     const s = o.userData.seg, a = s !== undefined && D.segs[s];
     if (a && !segs.has(s)) { const c = { g: o, o: V3(...a[0]), d: V3(...a[1]).normalize(), n: V3(0, -1, 0), plane: new THREE.Plane(), U: { value: new THREE.Vector4(0, 0, 1, 1e7) } }; segs.set(s, c); C.segs.push(c); }
   });
+  // Pour une maille : sa nature de pièce coupée (userData.coupe du plus proche parent, null dans un organe : jamais coupé) et le plan de son segment
+  const ou = o => {
+    let piece = null;
+    for (let x = o; x; x = x.parent) {
+      if (orgs.has(x)) return [null, null];
+      if (!piece && x.userData.coupe) piece = x.userData.coupe;
+      if (x.userData.seg !== undefined) return [piece, segs.get(x.userData.seg) || null];
+    }
+    return [piece, null];
+  };
   const verre = new Set([...LOOK_VERRE].map(k => T.M[k]).filter(Boolean));
   R.parts.forEach(p => {
-    let piece = null, c = null;
-    for (let x = p.o; x; x = x.parent) {
-      if (orgs.has(x)) { piece = null; break; }                              // organe : jamais coupé
-      if (!piece && x.userData.coupe) piece = x.userData.coupe;
-      if (x.userData.seg !== undefined) { c = segs.get(x.userData.seg) || null; break; }
-    }
-    const m = p.m0, nom = (m.name || '').replace(/\|carter$/, '');
+    const [piece, c] = ou(p.o), m = p.m0, nom = (m.name || '').replace(/\|carter$/, '');
     if (piece && c && !(piece === 'cao' && COUPE_ENTIER.has(nom))) {
       const fonte = COUPE_FONTE.has(nom), eclaire = m.isMeshStandardMaterial || m.isMeshPhongMaterial;      // section : il faut la normale (vNormal)
       const mode = !eclaire || /^decal\||^noir_marquage/.test(nom) ? 'surface' : piece === 'cao' && fonte ? 'creux' : 'plein';
@@ -62,13 +66,7 @@ function coupePrep(R) {
   const dans = new Set(R.parts.map(p => p.o));
   R.body.root.traverse(o => {
     if (!o.isMesh || dans.has(o) || Array.isArray(o.material)) return;
-    let piece = null, c = null;
-    for (let x = o; x; x = x.parent) {
-      if (orgs.has(x)) { piece = null; break; }
-      if (!piece && x.userData.coupe) piece = x.userData.coupe;
-      if (x.userData.seg !== undefined) { c = segs.get(x.userData.seg) || null; break; }
-    }
-    if (!piece || !c) return;
+    const [piece, c] = ou(o); if (!piece || !c) return;
     const m = o.material, k = m.uuid + '|' + C.segs.indexOf(c) + '|surface|null';
     if (!faits.has(k)) { const cm = coupeMat(m, c, 'surface', null, D.paroi); faits.set(k, cm); C.mats.push(cm); }
     C.extra.push({ o, m0: m, c0: faits.get(k) });
