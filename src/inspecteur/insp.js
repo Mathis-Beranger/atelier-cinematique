@@ -965,6 +965,7 @@ function inspFrame(now) {
     if (u) { const n = inspUnitName(u); tip.innerHTML = `<b>${n.t}</b>${n.ctx ? `<span>${n.ctx}</span>` : ''}`; tip.hidden = false; tip.style.transform = `translate(${INSP.ptr.x + 16}px,${INSP.ptr.y + 14}px)`; $('inspGl').style.cursor = 'pointer'; }
     else { tip.hidden = true; $('inspGl').style.cursor = ''; }
   } else if (!INSP.ptr && INSP.hov) { INSP.hov = null; $('inspTip').hidden = true; inspMats(); }
+  if (!chauffePrete(INSP.scene, INSP.camera, INSP.root.uuid)) return;       // programmes d'ombrage en cours de compilation, en tâche de fond (09_chauffe.js)
   const expo = T.renderer.toneMappingExposure; T.renderer.toneMappingExposure = INSP_LUM.expo;
   T.renderer.render(INSP.scene, INSP.camera);
   T.renderer.toneMappingExposure = expo;

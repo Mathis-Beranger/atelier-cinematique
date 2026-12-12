@@ -225,6 +225,10 @@ function decorStart() {
   T.decorL0 = { hemi: T.hemi.intensity, key: T.key.intensity, rim: T.rim.intensity, fill: T.fill.intensity, expo: T.renderer.toneMappingExposure, fog: T.scene.fog };
   const b = document.getElementById('decorbtn');
   if (b) b.addEventListener('click', () => { DECOR.photo = !DECOR.photo; try { localStorage.setItem('atelier2-decor', DECOR.photo ? 'photo' : 'studio'); } catch (e) {} decorMode(); });
-  if (!decorHead()) { if (b) b.disabled = true; return; }
-  decorLoad().catch(e => console.error('Décor réaliste illisible', e));
+  const fin = () => setTimeout(chauffeAtelier, 400);         // scène dans son état final : programmes d'ombrage des autres robots et de l'écorché, en tâche de fond (09_chauffe.js)
+  if (!decorHead()) { if (b) b.disabled = true; fin(); return; }
+  // Usine réelle attendue : pas de brouillard dès la première image. Sinon chaque programme d'ombrage est compilé deux fois de suite,
+  // avec le brouillard du studio puis sans (≈ 3 s de gel au chargement) ; il revient si le décor ne se lit pas.
+  if (DECOR.photo) T.scene.fog = null;
+  decorLoad().catch(e => console.error('Décor réaliste illisible', e)).then(() => { if (!DECOR.ok) T.scene.fog = T.decorL0.fog; fin(); });
 }

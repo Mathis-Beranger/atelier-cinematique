@@ -81,7 +81,7 @@ function donneesInterieur(fait) {
   const premier = !DON.niv.interieur;
   if (premier) donMontrer('Chargement des organes internes', false, donNoms('interieur'));
   donneesNiveau('interieur').then(() => {
-    if (premier) { donCacher(); glbInit(); if (T.ok) ROBOTS.forEach(R => { if (R.incomplet) rebuildBody(R); }); }
+    if (premier) { donCacher(); glbInit(); if (T.ok) ROBOTS.forEach(R => { if (R.incomplet) rebuildBody(R); }); chauffeAtelier(); }      // organes lus : leurs programmes d'ombrage partent en compilation parallèle (09_chauffe.js)
     if (fait) fait();
   }, e => { donCacher(); console.error('Organes internes illisibles', e); });
 }

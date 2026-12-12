@@ -114,6 +114,7 @@ function l3Render(lab, K, dt) {
   if (L3.cut !== S.cut) l3Cut(M, S.cut);
   PM3.uBg.value.set(...(lab.C && lab.C.dark ? [0.16, 0.18, 0.2] : [1, 1, 1])); PM3.uHatch.value = 0.5;
   M.update(G, S, K, dt, lab.C || {});
+  if (!chauffePrete(G.sc, G.cam)) return;
   if (w !== L3.w || h !== L3.h || L3.cut !== S.cut) { const nc = L3.cut !== S.cut; L3.w = w; L3.h = h; L3.cut = S.cut; G.cam.aspect = w / h; G.cam.updateProjectionMatrix(); if (nc || !L3.user) l3Fit(); }
   R.getSize(L3.sz); if (L3.sz.x !== w || L3.sz.y !== h) R.setSize(w, h, false);
   L3.ctl.update();

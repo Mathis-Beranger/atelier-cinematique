@@ -293,6 +293,7 @@ function pm3Render(L, K, dt) {
   if (w !== PM3V.w || h !== PM3V.h || PM3V.cut !== G.cut) { const nc = PM3V.cut !== G.cut; PM3V.w = w; PM3V.h = h; PM3V.cut = G.cut; G.cam.aspect = w / h; G.cam.updateProjectionMatrix(); if (nc || !PM3V.user) pm3Fit(); }
   R.getSize(PM3V.sz); if (PM3V.sz.x !== w || PM3V.sz.y !== h) R.setSize(w, h, false);   // l'atelier ou l'inspecteur ont pu le redimensionner
   PM3V.ctl.update();
+  if (!chauffePrete(G.sc, G.cam)) return;
   R.getClearColor(PM3V.cc); const ca = R.getClearAlpha(); R.setClearColor(0x000000, 0);
   R.render(G.sc, G.cam); R.setClearColor(PM3V.cc, ca);
   pm3NomsPlace(L, G, w, h);
