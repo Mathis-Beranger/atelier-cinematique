@@ -9,7 +9,7 @@
 // Sans l'extension, ou si three.js n'a pas la forme attendue, rien n'est fait.
 // Première image (chauffeDepart) : la même passe, sous l'écran de chargement, pour ce qui est affiché ; le reste suit en tâche de fond (chauffeAtelier).
 // CHAUFFE.depart : vrai jusqu'à ce que la première image soit décidée (le décor réel qui arrive avant est posé sans attendre) ; CHAUFFE.vue : elle est dessinée.
-const CHAUFFE = { ok: undefined, ext: null, WU: null, geo: null, file: Promise.resolve(), vus: new WeakMap(), faits: new WeakMap(), vol: new Set(), volP: new Set(), blanc: false, reflets: new Set(), refl: 0, depart: true, vue: false, apres: false, robots: 0, bilan: [], NOP: ['clear', 'drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'] };
+const CHAUFFE = { ok: undefined, ext: null, WU: null, geo: null, file: Promise.resolve(), vus: new WeakMap(), faits: new WeakMap(), aspects: new WeakMap(), vol: new Set(), volP: new Set(), blanc: false, reflets: new Set(), refl: 0, depart: true, vue: false, apres: false, robots: 0, bilan: [], NOP: ['clear', 'drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'] };
 // La forme de three.js se lit sur un programme : un programme existant ou, avant tout rendu, un programme témoin minuscule lancé sans attendre le
 // pilote (on lui répond « ni uniforme, ni attribut » : il ne sert jamais à dessiner). Aucun rendu n'est nécessaire : la première image, et même
 // la carte d'environnement d'init3D, peuvent donc être préparées en parallèle.
@@ -215,20 +215,40 @@ async function chauffeDepart() {
 // Après la première image : ce qui attendait (chauffeAtelier appelé trop tôt) part en tâche de fond
 function chauffeVue() {
   CHAUFFE.depart = false; CHAUFFE.vue = true; chauffeRefletsFin(false);
-  if (cur && cur.construit) cur.chaud = cur.own;          // le robot de la première image vient d'être dessiné : rien à attendre pour lui (chauffeRobot)
+  if (cur && cur.construit) { cur.chaud = cur.own; CHAUFFE.aspects.set(cur.own, new Set([T.look])); }      // le robot de la première image vient d'être dessiné : rien à attendre pour lui (chauffeRobot)
   if (CHAUFFE.apres) { CHAUFFE.apres = false; setTimeout(chauffeAtelier, 300); }      // une fois l'écran de chargement fondu : pas dans la tâche de la première image
+}
+// Libère des matières (dispose). Celles dont le programme d'ombrage compile encore (lancé à blanc, pas encore prêt) attendent qu'il ait fini, 6 s au plus :
+// le navigateur suit chaque compilation lancée, et un programme détruit en route lui fait écrire un avertissement par programme dans la console
+// (« glGetProgramiv: Program object expected »). Cas réel : l'écorché ouvert, ses matières en coupe partent en compilation, les organes arrivent
+// 0,2 s après et le robot est reconstruit (releaseBody, 09_scene.js).
+function chauffeJeter(mats) {
+  const R = T.renderer, gl = R && chauffeOk() ? R.getContext() : null;
+  const cours = m => { const q = R.properties.get(m), p = q.program || q.currentProgram; return !!(p && p.program && !gl.getProgramParameter(p.program, CHAUFFE.ext.COMPLETION_STATUS_KHR)); };
+  const tard = gl ? mats.filter(cours) : [], t0 = performance.now();
+  mats.forEach(m => { if (!tard.includes(m)) m.dispose(); });
+  const voir = () => { if (performance.now() - t0 > 6000 || !tard.some(cours)) tard.forEach(m => m.dispose()); else setTimeout(voir, 50); };
+  if (tard.length) setTimeout(voir, 50);
 }
 // Robot affiché alors que ses programmes ne sont pas compilés (choisi avant que la tâche de fond l'ait préchauffé, ou reconstruit à l'arrivée de ses
 // modèles ou de ses organes) : ils compilent en parallèle et l'image précédente reste à l'écran quelques dixièmes de seconde, au lieu d'une page figée
 // près d'une seconde. frame ne dessine pas tant que c'est faux ; les étiquettes de la scène sont cachées pendant ce temps (body.rchauffe).
 // R.own change à chaque construction (assembleBody). Rien de neuf à compiler : la promesse est tenue dans l'instant, une image au plus est sautée.
+// De même pour un aspect montré pour la première fois sur cette construction (T.look : Écorché, Schéma, niveau), qui pose des matières neuves : le
+// premier écorché d'un robot dont la coupe n'a pas été préparée (site : organes pas encore lus, ou clic dans les premières secondes) figeait la
+// page 2 à 3 s. CHAUFFE.aspects : construction → aspects déjà dessinés ; R.chaud === R.own : cette construction a été dessinée au moins une fois.
 // Sans l'extension de compilation parallèle, ou avant la première image : rendu direct, comme avant.
 function chauffeRobot(R) {
-  if (R.chaud === R.own || !CHAUFFE.vue || !chauffeOk()) return true;
-  if (R.chauffe !== R.own) {
-    const o = R.chauffe = R.own, fin = () => { if (R.own === o) R.chaud = o; donTravail(-1); if (!--CHAUFFE.robots) document.body.classList.remove('rchauffe'); };
-    donTravail(1); CHAUFFE.robots++; document.body.classList.add('rchauffe');      // atelierCalme : les captures attendent le robot dessiné
-    chauffer(T.scene, T.camera, () => chauffeMats(T.scene, [], true)).then(fin, fin);
+  if (!CHAUFFE.vue || !chauffeOk()) return true;
+  const o = R.own, l = T.look; let A = CHAUFFE.aspects.get(o); if (!A) CHAUFFE.aspects.set(o, A = new Set());
+  if (A.has(l)) return true;
+  if (R.chauffe !== o || R.chauffeL !== l) {
+    R.chauffe = o; R.chauffeL = l; let vu = null;
+    const fin = () => { if (vu !== null) A.add(vu); if (vu !== l && R.chauffe === o) R.chauffe = null; if (R.own === o) R.chaud = o; donPasses(1).then(() => donTravail(-1)); if (!--CHAUFFE.robots) document.body.classList.remove('rchauffe'); };
+    donTravail(1); CHAUFFE.robots++; document.body.classList.add('rchauffe');      // atelierCalme : les captures attendent le robot dessiné (donPasses : l'image qui suit la compilation)
+    // vu : l'aspect réellement passé (la passe attend son tour dans CHAUFFE.file : l'aspect ou le robot affiché ont pu changer entre-temps ; l'aspect
+    // demandé sera alors repassé la prochaine fois qu'on le montrera)
+    chauffer(T.scene, T.camera, () => { vu = cur === R && R.own === o ? T.look : null; return chauffeMats(T.scene, [], true); }).then(fin, fin);
   }
   return false;
 }
@@ -246,8 +266,8 @@ function chauffeAtelier() {
   if (!chauffeOk()) return;
   ROBOTS.forEach(R => chauffer(T.scene, T.camera, () => {
     if (!R.kit || !R.parts || !R.g3) return [];                 // robot pas encore construit
-    const plus = [], organes = DON.pret.interieur || !donNoms('interieur').length;
-    if (organes && COUPE[R.id] && !R.incomplet) coupePrep(R);        // site : organes pas encore lus, l'écorché en coupe sera compilé à sa première ouverture
+    const plus = [];
+    if (COUPE[R.id] && !R.incomplet) coupePrep(R);        // site : organes de ce robot pas encore lus, son écorché en coupe sera préparé à leur arrivée (donChauffe, 09_donnees.js)
     R.parts.forEach(p => { if (p.m1) plus.push([p.m1, p.o]); if (p.c0) plus.push([p.c0, p.o]); });
     if (R.kit.coupe) R.kit.coupe.extra.forEach(e => plus.push([e.c0, e.o]));
     return chauffeMats(R.g3, plus);

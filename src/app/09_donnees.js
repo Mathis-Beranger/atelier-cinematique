@@ -11,17 +11,20 @@
 // Niveaux : « atelier » (robots, organes de l'atelier) et « interieur » (pièces que seuls l'écorché et l'inspecteur montrent). Le fichier
 // autonome n'a qu'un GLB, lu avant de construire la scène. Site, robot par robot (2026-12-18) :
 //  - au départ, seuls les modèles que le robot affiché montre (DON_VISIBLES) sont lus, puis la scène est construite avec ce seul robot ;
-//  - après la première image, en tâche de fond : les modèles des autres robots, un fichier à la fois, chaque robot construit dans un
-//    moment libre (donneesFond), puis le reste du niveau « atelier » ; les cartes cuites (normales, occlusion) suivent leur modèle ;
-//  - un robot choisi avant son tour passe devant (robotMontrer, robotPret) : il apparaît dès que ses fichiers sont lus ;
-//  - l'écorché et l'inspecteur lisent tout le reste, dont le niveau « interieur » (donneesInterieur), puis les robots construits sans
-//    ces pièces sont reconstruits (rebuildBody).
+//  - après la première image, en tâche de fond (donneesFond, donFondSuite), un fichier à la fois : les organes internes du robot affiché
+//    (pour que son écorché s'ouvre sans attente), puis les modèles des autres robots, chacun construit dans un moment libre, puis le reste
+//    du niveau « atelier » ; les cartes cuites (normales, occlusion) suivent leur modèle ;
+//  - un robot choisi avant son tour passe devant (robotMontrer, robotPret) : il apparaît dès que ses fichiers sont lus ; la tâche de fond
+//    lit alors ses organes internes à lui ;
+//  - l'écorché et l'inspecteur ne lisent que les organes du robot ouvert (donneesInterieur), devant la tâche de fond, et lui seul est
+//    reconstruit (rebuildBody) ; les organes des robots qu'on n'a jamais affichés ne sont jamais lus (le niveau « interieur » pèse 67 Mo).
 // Signaux pour les outils (outils/captures/ouvrir.py) : window.atelierPret (le robot de départ est affiché), robotPret(id) (promesse :
-// ce robot est construit et complet) et window.atelierCalme (plus rien n'est en cours de lecture ni de construction).
+// ce robot est construit et complet ; robotPret(id, 1) : son écorché aussi) et window.atelierCalme (plus rien n'est en cours de lecture ni
+// de construction, et ce qui a été construit est dessiné).
 // À savoir : tant qu'un robot n'est pas construit, son R.kit et ses R.parts sont vides (robotAttente, 09_scene.js). Le robot affiché
 // l'est toujours ; un outil ou un test qui lit ceux d'un autre robot attend d'abord robotPret(id) ou atelierCalme.
 const DONNEES = window.DONNEES || { livraison: 'autonome', fichiers: {}, decor: null };
-const DON = { niv: {}, pret: {}, tampons: [], images: new Map(), recu: {}, suivi: null, att: null, F: {}, file: [], pompe: false, cours: null, vites: 0, travaux: 0, batis: 0, urls: null, tout: false, fond: false };
+const DON = { niv: {}, pret: {}, tampons: [], images: new Map(), recu: {}, suivi: null, att: null, F: {}, file: [], pompe: false, cours: null, vites: 0, travaux: 0, batis: 0, urls: null, de: null, rates: new Set(), tout: false, fond: false };
 const donUrl = nom => new URL(DONNEES.fichiers[nom].url, location.href).href;
 // Octets d'un fichier du sommaire (ArrayBuffer). Autonome : la chaîne base64 est libérée une fois décodée (elle n'est lue qu'une fois).
 function donnee(nom, signal) {
@@ -137,35 +140,65 @@ function robotDepart() {
   if (byId[h]) id = h; else { try { const s = localStorage.getItem('atelier2-tab'); if (byId[s]) id = s; } catch (e) {} }
   return byId[id];
 }
-// Promesse : le robot est construit et montre tout ce qu'il doit montrer hors de l'écorché. Ses fichiers passent devant les autres ; fond : ils
-// attendent leur tour, et le robot est construit dans un moment libre. Si la construction demande un fichier que DON_VISIBLES n'annonce pas,
-// il est lu et le robot reconstruit. C'est ce qu'attendent les outils après selectRobot (outils/captures/ouvrir.py).
-// fond : les organes du niveau « atelier » que seul l'écorché montre (R.caches, connus une fois le robot construit) sont lus ensuite et le
-// robot reconstruit avec eux : la tâche de fond finie, chaque robot est aussi complet qu'il l'était quand tout était lu d'avance.
-async function robotPret(id, fond) {
-  const R = byId[id], reste = () => R.manque.length + (fond ? R.caches.length : 0);
+// Organes internes (écorché, inspecteur), robot par robot. Pas de table ici : un robot construit a dit tout ce qu'il demande (glbGroupe note
+// chaque groupe : R.dem, 09_scene.js), et le sommaire dit quel fichier porte quel groupe.
+//  - écorché : les fichiers des groupes demandés (donEcorche) ; ceux qui n'étaient pas lus quand le robot a été construit sont dans R.organes ;
+//  - inspecteur : tous les fichiers des mêmes modèles (donInspecteur). Il reconstruit le robot pièce par pièce et demande en plus leurs groupes
+//    de détail (« hd/detail » : billes, cage… rangés dans un fichier à part). Si sa construction demande malgré tout un fichier que cette règle
+//    n'a pas prévu, il est lu, l'inspecteur est reconstruit et la console avertit (donOublis) : outils/verifier.py échoue.
+// Rien de tout cela dans le fichier autonome : son seul GLB contient tout, aucun robot n'y est jamais incomplet.
+function donDe(cle) {
+  if (!DON.de) { DON.de = new Map(); Object.entries(DONNEES.fichiers).forEach(([k, f]) => { if (f.genre === 'glb' && f.groupes) f.groupes.forEach(g => DON.de.set(g, k)); }); }
+  return DON.de.get(cle);
+}
+const donEcorche = R => [...new Set(R.dem.map(donDe).filter(Boolean))];
+function donInspecteur(R) {
+  const N = new Set(R.dem.map(g => g.split('/')[0]));
+  return Object.keys(DONNEES.fichiers).filter(k => donGlb(k) && (DONNEES.fichiers[k].groupes || []).some(g => N.has(g.split('/')[0])));
+}
+// Plus rien à lire ni à reconstruire pour l'écorché de ce robot (niv 1) ou pour son inspecteur (niv 2). Un robot pas encore construit n'a
+// rien demandé : il n'est complet que là où il n'y a rien à lire à la demande (fichier autonome).
+const robotComplet = (R, niv = 1) => R.construit ? !R.incomplet && (niv < 2 || donInspecteur(R).every(donLu)) : !Object.values(DONNEES.fichiers).some(f => f.groupes);
+// Promesse : le robot est construit et montre tout ce qu'il doit montrer hors de l'écorché ; organes = 1 : son écorché est complet aussi ;
+// 2 : et tout ce que son inspecteur demande est lu. Ses fichiers passent devant la tâche de fond (donFichier, « vite »). Si la construction
+// demande un fichier que DON_VISIBLES n'annonce pas, il est lu et le robot reconstruit. C'est ce qu'attendent les outils après selectRobot
+// (outils/captures/ouvrir.py). Les GLB arrivés sont décodés un par un, la main rendue entre deux (donDecoder) : la construction qui suit n'a
+// plus qu'à assembler.
+async function robotPret(id, organes = 0) {
+  const R = byId[id], attend = () => R.manque.concat(organes ? R.organes : []), plus = () => organes > 1 && R.construit ? donInspecteur(R) : [];
   for (;;) {
-    const noms = [...new Set(donRobot(id).concat(R.manque, fond ? R.caches : []))].filter(k => !donLu(k));
-    if (noms.length) await Promise.all(noms.map(k => donFichier(k, fond ? 'fond' : 'vite')));
+    const noms = [...new Set(donRobot(id).concat(attend(), plus()))].filter(k => !donLu(k)), c = DON.cours && DON.cours.k;
+    if (noms.includes(c)) donFichier(c);              // le fichier que la tâche de fond est en train de lire est gardé avant toute autre demande (sinon elle l'interromprait)
+    if (noms.length) await Promise.all(noms.map(k => donFichier(k)));
     if (!T.ok) return R;
-    if (fond) await donLibre();
-    if (!R.construit) { robotConstruire(R); DON.batis++; } else if (reste()) { rebuildBody(R); DON.batis++; }
-    if (!reste()) return R;
+    await donDecoder();
+    if (!R.construit) { robotConstruire(R); DON.batis++; } else if (attend().length) { rebuildBody(R); DON.batis++; }
+    if (!attend().length && plus().every(donLu)) return R;
     if (R.manque.length) console.warn(`DON_VISIBLES.${id} (09_donnees.js) est périmée : le robot montre aussi ${R.manque.join(', ')}`);
   }
 }
 // Le robot qu'on va afficher : construit tout de suite s'il ne l'est pas (selectRobot en a besoin dans l'instant). Site, fichiers pas encore
 // lus : il est construit sans ses modèles et reste voilé (assembleBody), la pastille de chargement s'affiche, il apparaît à leur arrivée.
+// La tâche de fond, si elle avait fini, repart pour lui : ses organes internes sont lus d'avance (donneesFond).
 function robotMontrer(R) {
   if (!T.ok) return;
   robotConstruire(R);
+  donneesFond();
   const noms = [...new Set(donRobot(R.id).concat(R.manque))].filter(k => !donLu(k)); if (!noms.length) return;
   const s = donMontrer('Chargement du robot ' + R.name, false, noms);
   donTravail(1);
   robotPret(R.id).then(donChauffe, e => { console.error('Modèles du robot illisibles', e); if (R.manque.length) robotVoile(R, false); })      // illisibles : montré avec ses formes de repli, comme si le fichier manquait
-    .finally(() => { donCacher(s); donTravail(-1); });
+    .finally(() => { donCacher(s); donPasses().then(() => donTravail(-1)); });
 }
 const donLibre = () => new Promise(r => { if (window.requestIdleCallback) requestIdleCallback(() => r(), { timeout: 1500 }); else setTimeout(r, 80); });
+// Promesse tenue quand la boucle d'images (frame, 14_demarrage.js) est passée n fois, ou au bout d'une seconde (onglet caché : aucune image).
+// Ce qui vient d'être construit a alors été vu par syncScene, puis dessiné, ou retenu par chauffeRobot qui tient à son tour atelierCalme à
+// faux : entre la fin d'une lecture et l'image qui la montre, atelierCalme ne passe jamais à vrai (captures, tests, mesures).
+function donPasses(n = 2) {
+  return new Promise(f => { const t0 = performance.now(); let v = T.fcap; const voir = () => { if (T.fcap !== v) { v = T.fcap; n--; } if (n <= 0 || performance.now() - t0 > 1000) f(); else setTimeout(voir, 8); }; voir(); });
+}
+// Décode les GLB arrivés (glbInit, 09_scene.js) un par un, la main rendue entre deux ; doux : chacun dans un moment libre
+async function donDecoder(doux) { while (DON.tampons.length) { if (doux) await donLibre(); glbInit(1); await souffle(8); } }
 // Le décor réel est dans son état final (decor.js : usine affichée, sa lumière posée sur les matières des robots), ou il n'y en a pas,
 // ou il ne s'est pas lu (au bout d'une minute)
 const donDecorPret = () => typeof DECOR === 'undefined' || DECOR.head === false || DECOR.ok || performance.now() > 60000;
@@ -178,9 +211,30 @@ function donChauffe(maintenant) {
   if (maintenant !== true) DON.tc = setTimeout(donChauffe, 400, true);
   else if (!donDecorPret() || (typeof INSP !== 'undefined' && INSP.on)) DON.tc = setTimeout(donChauffe, 1000, true); else chauffeAtelier();
 }
-// Tâche de fond, lancée par init3D : après la première image et le décor réel, les organes de l'écorché du robot affiché, puis les autres robots dans l'ordre
-// des leçons à partir de lui (lus un fichier à la fois, construits un par un dans un moment libre, organes de l'écorché compris), puis
-// ce qui reste du niveau « atelier », lu d'avance comme avant. Rien n'est fait pour les tests (DON.tout : tout est déjà là).
+// Ce que la tâche de fond a de mieux à faire maintenant : { k } un fichier à lire, { R } un robot à construire ou à reconstruire (ses fichiers
+// sont lus), ou rien. Dans l'ordre :
+//  1. le robot affiché : ses organes internes (R.organes, les deux niveaux), pour que son écorché s'ouvre sans attente ;
+//  2. les autres robots dans l'ordre des leçons à partir de lui : leurs modèles, puis les organes du niveau « atelier » que leur écorché
+//     montre (R.caches, connus une fois le robot construit) ;
+//  3. ce qui reste du niveau « atelier » ;
+//  4. les fichiers de détail que seul l'inspecteur du robot affiché demande.
+// Relu après chaque fichier : si le robot affiché change, c'est le nouveau qui est servi, et les organes des autres ne sont pas lus pour rien
+// (le niveau « interieur » pèse 67 Mo : on ne lit que celui des robots qu'on regarde). Un fichier illisible (DON.rates) est laissé, et le
+// robot qui l'attend avec : ils seront redemandés si on choisit ce robot ou si on ouvre son écorché.
+function donFondSuite() {
+  const i = ROBOTS.indexOf(cur), reste = k => !donLu(k) && !DON.rates.has(k);
+  for (const R of ROBOTS.slice(i).concat(ROBOTS.slice(0, i))) {
+    if (DON.rates.has(R)) continue;
+    const plus = R === cur ? R.organes : R.caches, L = donRobot(R.id).concat(R.manque, plus), k = L.find(reste);
+    if (k) return { k };
+    if (L.every(donLu) && (!R.construit || R.manque.length || plus.length)) return { R };
+  }
+  const k = donNoms('atelier').find(k => donGlb(k) && reste(k)) || donInspecteur(cur).find(reste);
+  return k ? { k } : null;
+}
+// Tâche de fond, lancée par init3D, puis relancée à chaque robot choisi (robotMontrer) : après la première image et le décor réel, elle fait
+// ce que dit donFondSuite, un fichier à la fois (les lectures pressées passent devant : donFichier), chaque robot construit ou reconstruit
+// dans un moment libre, ses GLB décodés un par un avant. Rien n'est fait pour les tests (DON.tout : tout est déjà là).
 async function donneesFond() {
   if (DON.fond || DON.tout || !T.ok) return;
   DON.fond = true; donTravail(1);
@@ -188,26 +242,29 @@ async function donneesFond() {
     while (!CHAUFFE.vue) await new Promise(r => setTimeout(r, 50));      // la première image est dessinée (chauffeVue, 09_chauffe.js) : jusque-là, ni débit ni temps de calcul pour autre chose
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     while (!donDecorPret()) await new Promise(r => setTimeout(r, 100));      // l'usine autour du robot affiché d'abord : tout le débit pour elle, puis le fil d'exécution
-    const i = ROBOTS.indexOf(cur);
-    for (const R of ROBOTS.slice(i).concat(ROBOTS.slice(0, i))) {
-      const n = DON.batis;
-      try { await robotPret(R.id, true); if (DON.batis > n) donChauffe(); } catch (e) { console.error('Modèles du robot illisibles', e); }
+    for (let S; (S = donFondSuite());) {
+      try {
+        if (S.k) { await donFichier(S.k, 'fond'); continue; }
+        await donDecoder(true); await donLibre();
+        const R = S.R, S2 = donFondSuite(); if (!S2 || S2.R !== R) continue;      // entre-temps : robot choisi et servi (robotPret), ou un autre robot affiché
+        if (!R.construit) robotConstruire(R); else rebuildBody(R);
+        DON.batis++; donChauffe();
+        if (R.manque.length && donRobot(R.id).every(donLu)) console.warn(`DON_VISIBLES.${R.id} (09_donnees.js) est périmée : le robot montre aussi ${R.manque.join(', ')}`);
+      } catch (e) { console.error(S.k ? 'Modèle illisible' : 'Robot impossible à construire', e); DON.rates.add(S.k || S.R); }
     }
-    for (const k of donNoms('atelier')) {
-      if (!donGlb(k) || donLu(k)) continue;
-      try { await donFichier(k, 'fond'); await donLibre(); glbInit(); } catch (e) { console.error('Modèle illisible', e); }
-    }
+    await donDecoder(true);                                              // fichiers lus d'avance sans construction derrière : décodés au calme
     while (DON.pompe) await new Promise(r => setTimeout(r, 50));      // les dernières cartes cuites
     DON.pret.atelier = donNoms('atelier').every(k => !donGlb(k) || donLu(k));
-  } finally { donTravail(-1); }
+  } finally { DON.fond = false; donTravail(-1); }
+  if (DON.pret.atelier && !DON.tout && donFondSuite()) donneesFond();      // le robot affiché a changé pendant les dernières cartes
 }
-// Contrôle de DON_VISIBLES (outils/verifier.py, site) : pour chaque robot construit, les modèles du niveau « atelier » dont il a demandé une
-// pièce visible (vus), ce que dit la table (dit), et leur accord
+// Contrôle (outils/verifier.py, site), pour chaque robot construit : les modèles du niveau « atelier » dont il a demandé une pièce visible
+// (vus), ce que dit DON_VISIBLES (dit) et leur accord ; les fichiers de son écorché et de son inspecteur, d'après ses demandes ; s'il est complet
 function donControle() {
   const mod = {}; Object.keys(DONNEES.fichiers).forEach(k => { if (donGlb(k, 'atelier')) (DONNEES.fichiers[k].groupes || []).forEach(g => { mod[g] = g.split('/')[0]; }); });
   return ROBOTS.filter(R => R.construit).map(R => {
     const vus = [...new Set(R.vus.map(g => mod[g]).filter(Boolean))].sort(), dit = (DON_VISIBLES[R.id] || []).slice().sort();
-    return { id: R.id, vus, dit, ok: vus.join() === dit.join() };
+    return { id: R.id, vus, dit, ok: vus.join() === dit.join(), ecorche: donEcorche(R), inspecteur: donInspecteur(R), incomplet: !!R.incomplet };
   });
 }
 
@@ -241,17 +298,30 @@ function donneesDemarrer() {
   donTravail(1);
   return (DON.tout ? Promise.all(niv.map(donneesNiveau)) : Promise.all(noms.map(k => donFichier(k)))).finally(() => { donCacher(); donTravail(-1); });
 }
-// Tout le reste, à la demande (écorché, inspecteur) : le niveau « interieur », et ce que la tâche de fond n'a pas encore lu du niveau
-// « atelier ». Une fois lus, les robots construits sans ces pièces sont reconstruits. fait : rappelé quand tout est prêt (tout de suite
-// si c'est déjà le cas).
-function donneesInterieur(fait) {
-  const noms = DON.pret.interieur ? [] : donNoms('atelier').concat(donNoms('interieur')).filter(k => !donLu(k));
-  if (!noms.length) { DON.pret.interieur = true; if (fait) fait(); return; }
-  const premier = !DON.niv.tout; let s;
-  if (premier) { s = donMontrer('Chargement des organes internes', false, noms); donTravail(1); DON.niv.tout = Promise.all(noms.map(k => donFichier(k))); }
-  DON.niv.tout.then(() => {
-    if (premier) try { DON.pret.atelier = DON.pret.interieur = true; donCacher(s); glbInit(); if (T.ok) ROBOTS.forEach(R => { if (R.construit && R.incomplet) rebuildBody(R); }); chauffeAtelier(); }      // organes lus : leurs programmes d'ombrage partent en compilation parallèle (09_chauffe.js)
-      finally { donTravail(-1); }
-    if (fait) fait();
-  }, e => { if (premier) { donCacher(s); donTravail(-1); DON.niv.tout = null; } console.error('Organes internes illisibles', e); });
+// Organes internes d'un robot, à la demande : son écorché, ou son inspecteur (tous les fichiers de ses organes, détail compris). Ce qu'il lui
+// manque est lu tout de suite, devant la tâche de fond (robotPret), sous la pastille de chargement qui en annonce le total ; puis lui seul
+// est reconstruit. Les cartes cuites de ces modèles suivent (donImage) : les organes s'affichent d'abord. fait : rappelé quand tout est
+// prêt (tout de suite si c'est déjà le cas ; jamais si la lecture échoue : la console le dit, la prochaine ouverture réessaie).
+// Une seule lecture en cours par robot (R.lect) ; l'inspecteur ouvert pendant celle de l'écorché lance la sienne, plus large.
+function donneesInterieur(R, fait, inspecteur) {
+  const niv = inspecteur ? 2 : 1;
+  if (robotComplet(R, niv)) { if (fait) fait(); return; }
+  let L = R.lect;
+  if (!L || L.niv < niv) {
+    const noms = [...new Set(donRobot(R.id).concat(R.manque, R.organes, niv > 1 && R.construit ? donInspecteur(R) : []))].filter(k => !donLu(k));
+    const s = noms.length ? donMontrer('Chargement des organes internes', false, noms) : null;
+    donTravail(1);
+    L = R.lect = { niv, p: robotPret(R.id, niv) };
+    L.p.then(donChauffe, e => console.error('Organes internes illisibles', e))      // organes lus : leurs programmes d'ombrage partent en compilation parallèle (09_chauffe.js)
+      .finally(() => { if (s) donCacher(s); if (R.lect === L) R.lect = null; donPasses().then(() => donTravail(-1)); });
+  }
+  if (fait) L.p.then(fait, () => {});
+}
+// Filet de l'inspecteur : sa construction a demandé des pièces à des fichiers pas encore lus, que donInspecteur n'avait pas prévus. Ils sont
+// lus, puis « refaire » reconstruit l'inspecteur ; la console avertit, et outils/verifier.py échoue.
+function donOublis(R, noms, refaire) {
+  console.warn(`donInspecteur (09_donnees.js) n'a pas prévu ${noms.join(', ')} pour l'inspecteur du robot ${R.name}`);
+  const s = donMontrer('Chargement des organes internes', false, noms);
+  donTravail(1);
+  Promise.all(noms.map(k => donFichier(k))).then(refaire, e => console.error('Organes internes illisibles', e)).finally(() => { donCacher(s); donPasses().then(() => donTravail(-1)); });
 }

@@ -11,9 +11,13 @@ Mêmes contrôles que le fichier autonome, plus le chargement à la demande, rob
 sont lus (un tiers au plus du niveau « atelier », pour chacun des 5 robots) et lui seul est construit ; les autres suivent en tâche de
 fond ; un robot choisi avant l'arrivée de ses fichiers passe devant, reste voilé sous la pastille de chargement, puis apparaît complet ;
 la table DON_VISIBLES (src/app/09_donnees.js), qui dit quels modèles lire pour quel robot, est comparée à ce que chaque robot demande
-vraiment quand on le construit. L'écorché lit le niveau « interieur » et reconstruit les robots qui l'attendaient (vis du SCARA,
-réducteurs RV du Delta) ; l'inspecteur montre alors les pièces de détail. Sur les deux livraisons, l'inspecteur de chaque robot s'ouvre, puis chacun de ses ensembles et la
-nomenclature, sans erreur. Le fichier autonome doit rester sous 50 Mo.
+vraiment quand on le construit. Organes internes (niveau « interieur », 67 Mo) : la tâche de fond lit ceux du robot affiché avant les
+autres robots ; l'écorché d'un robot ne lit que ses organes à lui, devant la tâche de fond, sous une pastille qui annonce le bon total,
+et lui seul est reconstruit ; un autre robot ouvert ensuite lit les siens ; les organes des robots jamais affichés ne sont pas lus.
+Les fichiers attendus sont recalculés ici, à partir du sommaire et de ce que chaque robot a demandé à sa construction (R.dem), sans les
+fonctions de la page. L'inspecteur d'un robot lit tous les fichiers de ses modèles, ni plus ni moins que ce que sa construction demande,
+et montre les mêmes pièces et les mêmes ensembles que si tout le niveau « interieur » avait été lu d'abord. Sur les deux livraisons,
+l'inspecteur de chaque robot s'ouvre, puis chacun de ses ensembles et la nomenclature, sans erreur. Le fichier autonome doit rester sous 50 Mo.
 Les erreurs de la console sont ramenées à leur fichier source (src/…:ligne) quand elles citent une ligne du HTML.
 Code de sortie 0 = tout est bon. Ne remplace pas les captures (outils/captures/) : il faut toujours REGARDER le rendu.
 """
@@ -135,12 +139,20 @@ DEMANDE_JS = {
     'fond': """() => ({ construits: ROBOTS.filter(R => R.construit).map(R => R.id), controle: donControle(), atelier: !!DON.pret.atelier,
         juste: JSON.stringify(Object.fromEntries(donControle().map(c => [c.id, c.vus]))).replace(/"/g, "'") })""",
     'niveaux': """() => { const N = {}; Object.entries(DONNEES.fichiers).forEach(([k, f]) => { if (f.url) (N[f.niveau] = N[f.niveau] || []).push(f.url); }); return N; }""",
-    'robots': """() => ROBOTS.map(R => [R.id, !!R.incomplet])""",
-    'ecorche': """() => { const s = (id, n) => byId[id].kit.spin.some(x => x.nom === n);
-        return { pret: !!DON.pret.interieur, incomplets: ROBOTS.filter(R => R.incomplet).map(R => R.id), vis: s('scara', 'vis.ecrou'),
-                 bloc: s('delta', 'bloc.inter'), charge: document.getElementById('charge').hidden }; }""",
+    # sommaire : niveau, genre, taille et contenu de chaque fichier (les fichiers attendus pour un robot sont recalculés ici, sans les fonctions de la page)
+    'fichiers': """() => Object.fromEntries(Object.entries(DONNEES.fichiers).map(([k, f]) => [k, { url: f.url, niveau: f.niveau, genre: f.genre, octets: f.octets || 0, groupes: f.groupes || [] }]))""",
+    # un robot : construit, complet, ce qu'il a demandé à sa construction (R.dem), ce qu'on en voit, la pastille, les fichiers lus
+    'robot': """(id) => { const R = byId[id], c = document.getElementById('charge'), s = n => R.kit.spin.some(x => x.nom === n);
+        return { construit: R.construit, incomplet: !!R.incomplet, dem: R.dem, voile: R.construit && !R.body.root.visible, lus: Object.keys(DON.F).filter(k => DON.F[k].etat === 2),
+                 pastille: c.hidden ? '' : document.getElementById('charge-t').textContent, total: c.hidden ? '' : document.getElementById('charge-n').textContent,
+                 vis: s('vis.ecrou'), bloc: s('bloc.inter'), onde: s('hd.onde'), construits: ROBOTS.filter(X => X.construit).map(X => X.id),
+                 incomplets: ROBOTS.filter(X => X.construit && X.incomplet).map(X => X.id) }; }""",
+    'ecorche': """(id) => { selectRobot(id); if (!ecorche) document.getElementById('ecbtn').click(); }""",
+    'complet': """(id) => robotPret(id, 1).then(() => donPasses()).then(() => true)""",
     'inspecteur': """() => ({ on: INSP.on, billes: INSP.units.some(u => u.org && u.org.key === 'hd' && /billes/.test(u.base || '')),
-        pieces: INSP.units.length })""",
+        pieces: INSP.units.length, dem: INSP.dem, robot: INSP.R.dem })""",
+    # tout lire d'un coup, comme avant le chargement robot par robot, et reconstruire les cinq robots
+    'tout': """() => Promise.all(['atelier', 'interieur'].map(donneesNiveau)).then(() => { glbInit(); ROBOTS.forEach(R => rebuildBody(R)); return donPasses(); }).then(() => true)""",
 }
 
 
@@ -153,8 +165,10 @@ INSP_TOUS_JS = """(id) => { if (INSP.on) inspClose(); inspOpen(byId[id]); if (!I
 ROBOTS_INSP = ('r2', 'r3', 'scara', 'r6', 'delta')
 
 
-def inspecteurs(pg, verdict, errs, source=True):
-    """Ouvre l'inspecteur de chaque robot (page déjà prête ; site : le niveau « interieur » est lu à la première ouverture)."""
+def inspecteurs(pg, verdict, errs, source=True, apres=None):
+    """Ouvre l'inspecteur de chaque robot (page déjà prête ; site : les organes internes du robot sont lus à la première ouverture).
+    Rend { robot : « pièces | ensembles » } ; apres(robot) : rappelé une fois son inspecteur ouvert et parcouru."""
+    vus = {}
     for rid in ROBOTS_INSP:
         avant = len(errs)
         try:
@@ -169,7 +183,10 @@ def inspecteurs(pg, verdict, errs, source=True):
         verdict(r and r['pieces'] > 0 and not vides and len(errs) == avant,
                 f"inspecteur {rid} : {r['pieces'] if r else 0} pièces, ensembles {', '.join(r['ensembles']) if r else '—'}"
                 + (f" (vides : {', '.join(vides)})" if vides else '') + (' ; erreurs ci-dessous' if len(errs) > avant else ''))
+        vus[rid] = f"{r['pieces']} | {', '.join(r['ensembles'])}" if r else '—'
+        if apres and r: apres(rid)
     pg.evaluate('() => inspClose()')
+    return vus
 
 
 def inspecteurs_page(url, source):
@@ -214,6 +231,24 @@ def a_la_demande(base):
         pg.add_init_script(SONDE_DEPART)
         ecouter(pg, msgs, errs, True)
         return pg
+
+    FICH = {}                                                # sommaire de la page : nom → { url, niveau, genre, octets, groupes }
+
+    def glb_de(dem, modeles=False):
+        """GLB du sommaire qui portent un des groupes demandés (modeles : un groupe du même modèle, « hd/detail » pour « hd/fixe »)."""
+        cle = (lambda g: g.split('/')[0]) if modeles else (lambda g: g)
+        D = {cle(g) for g in dem}
+        return sorted(k for k, f in FICH.items() if f['genre'] == 'glb' and D & {cle(g) for g in f['groupes']})
+
+    def cartes_de(glbs):
+        """Cartes cuites (normales, occlusion) des modèles de ces GLB."""
+        return sorted(k for k, f in FICH.items() if f['genre'] == 'image' and any(k.startswith(re.sub(r'(_interieur)?\.glb$', '_', g)) for g in glbs))
+
+    def url(noms): return [FICH[k]['url'] for k in noms]
+    def court(noms): return ', '.join(sorted(k.rsplit('/', 1)[-1].replace('.glb', '') for k in noms)) or 'aucun'
+    def interieur(noms): return sorted(k for k in noms if FICH[k]['niveau'] == 'interieur')
+    def demandes(depuis=0): return sorted(k for k, f in FICH.items() if f['url'] in lus[depuis:])
+    def etat(rid): return pg.evaluate(DEMANDE_JS['robot'], rid)
 
     def depart(pg, plan, rid):
         """À l'instant de atelierPret : seuls les modèles du robot de départ ont été demandés, lui seul est construit."""
@@ -289,37 +324,112 @@ def a_la_demande(base):
         verdict(S['complet'] and S['visible'] and S['pieces'] > 0 and not S['pastille'] and sorted(S['construits']) == ['delta', 'r2'],
                 f"Delta servi avant les autres (la tâche de fond attendait {fond1.rsplit('/', 1)[-1]}) : complet {S['complet']}, affiché {S['visible']}, {S['pieces']} pièces, "
                 f"pastille retirée {not S['pastille']}, robots construits : {', '.join(S['construits'])}")
-        # tout passe : la tâche de fond lit et construit le reste
+        # 3. La tâche de fond finit le fichier qu'elle lisait, puis lit les organes internes du robot affiché (le Delta) avant les autres robots
+        FICH.update(pg.evaluate(DEMANDE_JS['fichiers']))
+        E = etat('delta')
+        org_d = [k for k in glb_de(E['dem']) if k not in E['lus']]
+        lacher([fond1])
+        suite = attendre_retenu(lambda u: u != fond1, 'tâche de fond, après son fichier en cours')
+        suivant = next((u for u, _ in retenus if u != fond1), '—')
+        verdict(suite and org_d and suivant in url(org_d), f"tâche de fond : après {court([fond1])}, les organes internes du robot affiché ({court(org_d)}) avant les autres robots "
+                f"(fichier demandé : {court([suivant])})")
+        lacher(url(org_d + cartes_de(org_d)))
+        pg.wait_for_function('() => !byId.delta.incomplet', timeout=delai)
+        E = etat('delta')
+        verdict(E['bloc'] and not E['incomplet'], "Delta reconstruit en tâche de fond avec le train d'engrenages des blocs ABB")
+
+        # 4. Écorché du 6 axes, choisi et ouvert pendant que la tâche de fond attend le fichier d'un autre robot (retenu)
+        attendre_retenu(lambda u: True, 'tâche de fond, robot suivant')
+        fond2 = retenus[0][0] if retenus else '—'
+        n0 = len(lus)
+        pg.evaluate(DEMANDE_JS['ecorche'], 'r6')
+        pg.wait_for_function("() => !document.getElementById('charge').hidden && /organes/.test(document.getElementById('charge-t').textContent)", timeout=delai)
+        E = etat('r6')
+        att = [k for k in glb_de(E['dem']) if k not in E['lus']]
+        for _ in range(100):
+            if set(url(att)) <= set(lus[n0:]): break
+            pg.wait_for_timeout(50)
+        total = f"{sum(FICH[k]['octets'] for k in att) / 1e6:.1f} Mo".replace('.', ',')
+        verdict(demandes(n0) == att and len(att) > 4, f"écorché du 6 axes avant ses fichiers : {len(demandes(n0))} fichiers demandés, les siens seulement ({court(att)})"
+                + ('' if demandes(n0) == att else f" ; demandés : {court(demandes(n0))}"))
+        verdict(E['voile'] and E['incomplet'] and E['total'].endswith('/ ' + total), f"  en attendant : robot voilé {E['voile']}, pastille « {E['pastille']} », {E['total']} (attendu : {total})")
+        lacher(url(att + cartes_de(att)))
+        pg.evaluate(DEMANDE_JS['complet'], 'r6')
+        E = etat('r6')
+        nom2 = next((k for k, f in FICH.items() if f['url'] == fond2), fond2)
+        trop = [k for k in interieur(demandes()) if k not in att + cartes_de(att) + org_d + cartes_de(org_d)]
+        verdict(not E['incomplet'] and not E['voile'] and E['onde'] and not E['pastille'] and nom2 not in E['lus'] and not trop,
+                f"6 axes servi devant la tâche de fond (elle attend toujours {court([fond2])}) : complet {not E['incomplet']}, affiché {not E['voile']}, réducteurs en place {E['onde']}, "
+                f"pastille retirée {not E['pastille']}" + (f" ; lus en trop au niveau « interieur » : {court(trop)}" if trop else ''))
+
+        # 5. Tout passe : la tâche de fond lit et construit le reste du niveau « atelier », et rien d'autre du niveau « interieur » que les
+        #    organes des robots affichés (le Delta, puis le 6 axes : son écorché, et les fichiers de détail de son inspecteur)
         lacher()
         pg.wait_for_function('() => window.atelierCalme === true', timeout=delai)
         pg.wait_for_timeout(500)
         N = pg.evaluate(DEMANDE_JS['niveaux'])
-        atelier, interieur = set(N.get('atelier', [])), set(N.get('interieur', []))
+        atelier, niv_int = set(N.get('atelier', [])), set(N.get('interieur', []))
         F = pg.evaluate(DEMANDE_JS['fond'])
         verdict(atelier <= set(lus) and F['atelier'] and len(F['construits']) == 5,
                 f"tâche de fond : les {len(atelier)} fichiers du niveau « atelier » sont lus, {len(F['construits'])} robots construits sur 5")
         faux = [c for c in F['controle'] if not c['ok']]
         verdict(not faux and len(F['controle']) == 5, 'table DON_VISIBLES (src/app/09_donnees.js) : ' + ('chaque robot montre exactement les modèles annoncés' if not faux else
                 '; '.join(f"{c['id']} montre {c['vus']}, la table dit {c['dit']}" for c in faux) + ' ; table juste : ' + F['juste']))
-        verdict(not (interieur & set(lus)), f'tâche de fond : aucun des {len(interieur)} fichiers du niveau « interieur » n’est lu')
-        inc = [r for r, i in pg.evaluate(DEMANDE_JS['robots']) if i]
-        # le 6 axes et le SCARA ont des organes du site seul (βiS □40, CSF-14 / 11 / 8, niveau « interieur ») ; la vis du SCARA, les RV du Delta
-        verdict(set(inc) == {'scara', 'r6', 'delta', 'r3'}, f'robots en attente des organes internes : {", ".join(inc) or "aucun"} (attendu : scara, r6, delta, r3)')
-        pg.evaluate("() => { selectRobot('scara'); document.getElementById('ecbtn').click(); }")
-        pg.wait_for_function('() => DON.pret.interieur && !ROBOTS.some(R => R.incomplet)', timeout=600000 if LOGICIEL else 60000)
-        pg.wait_for_timeout(800)
-        E = pg.evaluate(DEMANDE_JS['ecorche'])
-        verdict(interieur <= set(lus), 'écorché : le niveau « interieur » est lu')
-        verdict(not E['incomplets'] and E['vis'] and E['bloc'], 'écorché : SCARA et Delta reconstruits avec la vis à billes et le train d\'engrenages des blocs ABB')
-        verdict(E['charge'], 'écorché : la pastille de chargement est retirée')
+        E = etat('r6')
+        insp6 = glb_de(E['dem'], True)
+        prevus = interieur(set(org_d + cartes_de(org_d) + insp6 + cartes_de(insp6)))
+        verdict(interieur(demandes()) == prevus, f"tâche de fond : au niveau « interieur », seuls les organes des robots affichés sont lus ({len(prevus)} fichiers sur {len(niv_int)} : "
+                f"{court(k for k in prevus if k.endswith('.glb'))})" + ('' if interieur(demandes()) == prevus else f" ; lus : {court(interieur(demandes()))}"))
+        # le SCARA et le 3R ont des organes du niveau « interieur » (vis à billes, βiS, CSF mini, actionneurs creux) : jamais affichés, ils les attendent
+        verdict(set(E['incomplets']) == {'scara', 'r3'}, f"robots en attente de leurs organes internes : {', '.join(E['incomplets']) or 'aucun'} (attendu : scara, r3)")
+
+        # 6. Un autre robot, l'écorché resté ouvert : le SCARA lit les siens (puis, en tâche de fond, les fichiers de détail de son inspecteur)
+        n0 = len(lus)
+        pg.evaluate(DEMANDE_JS['ecorche'], 'scara')
+        E = etat('scara')
+        att = [k for k in glb_de(E['dem'], True) if k not in E['lus']]
+        att += [k for k in cartes_de(att) if FICH[k]['url'] not in lus[:n0]]
+        pg.evaluate(DEMANDE_JS['complet'], 'scara')
+        pg.wait_for_function('() => window.atelierCalme === true', timeout=delai)
+        pg.wait_for_timeout(500)
+        E = etat('scara')
+        verdict(demandes(n0) == sorted(att) and len(att) > 4, f"écorché du SCARA ensuite : {len(demandes(n0))} fichiers lus, les siens seulement ({court(k for k in att if k.endswith('.glb'))})"
+                + ('' if demandes(n0) == sorted(att) else f" ; lus : {court(demandes(n0))}"))
+        verdict(not E['incomplet'] and E['vis'] and not E['pastille'] and E['incomplets'] == ['r3'],
+                f"SCARA reconstruit avec la vis à billes : complet {not E['incomplet']}, pastille retirée {not E['pastille']} ; robots encore en attente : {', '.join(E['incomplets']) or 'aucun'} (attendu : r3)")
+
+        # 7. Inspecteurs : celui du 6 axes n'a plus rien à lire ; celui du 3R lit ses organes ; chacun demande exactement les fichiers de ses modèles
+        n0 = len(lus)
         pg.evaluate("() => { document.getElementById('ecbtn').click(); inspOpen(byId.r6); }")
-        pg.wait_for_function('() => INSP.on', timeout=600000 if LOGICIEL else 60000)
+        pg.wait_for_function('() => INSP.on', timeout=delai)
         pg.wait_for_timeout(1500)
         I = pg.evaluate(DEMANDE_JS['inspecteur'])
-        verdict(I['on'] and I['billes'], f'inspecteur du 6 axes : {I["pieces"]} pièces, billes du roulement souple du réducteur harmonique')
+        verdict(I['on'] and I['billes'] and not demandes(n0), f'inspecteur du 6 axes : {I["pieces"]} pièces, billes du roulement souple du réducteur harmonique, rien à lire de plus')
         pg.evaluate('() => inspClose()')
         pg.wait_for_timeout(500)
-        inspecteurs(pg, verdict, errs, True)
+        E3 = etat('r3')
+        att = [k for k in glb_de(E3['dem'], True) if k not in E3['lus']]
+        att = sorted(att + cartes_de(att))
+
+        def regle(rid):
+            """L'inspecteur a demandé à sa construction les fichiers que la règle de la page prévoit (tous ceux des modèles du robot) : ni plus, ni moins."""
+            I = pg.evaluate(DEMANDE_JS['inspecteur'])
+            veut, prevu = glb_de(I['dem']), glb_de(I['robot'], True)
+            verdict(veut == prevu, f"  fichiers de l'inspecteur {rid} : {len(veut)} demandés par sa construction, {len(prevu)} prévus par donInspecteur (src/app/09_donnees.js)"
+                    + ('' if veut == prevu else f" ; en trop : {court(set(prevu) - set(veut))} ; oubliés : {court(set(veut) - set(prevu))}"))
+
+        V1 = inspecteurs(pg, verdict, errs, True, regle)
+        pg.wait_for_function('() => window.atelierCalme === true', timeout=delai)
+        verdict(demandes(n0) == att and len(att) > 4, f"inspecteur du 3R : {len(att)} fichiers lus à son ouverture, les siens seulement ({court(k for k in att if k.endswith('.glb'))})"
+                + ('' if demandes(n0) == att else f" ; lus : {court(demandes(n0))}"))
+        reste = len(niv_int) - len(interieur(demandes()))
+        # référence : tout le niveau « interieur » lu d'un coup, robots reconstruits ; les inspecteurs doivent montrer la même chose
+        pg.evaluate(DEMANDE_JS['tout'])
+        pg.wait_for_function('() => window.atelierCalme === true', timeout=delai)
+        V2 = inspecteurs(pg, lambda c, t: None, errs, True)
+        verdict(V1 == V2 and niv_int <= set(lus), 'inspecteurs : mêmes pièces et mêmes ensembles une fois tout le niveau « interieur » lu ('
+                + (f'{reste} fichiers de plus, que nul robot ne demande)' if reste else f'ses {len(niv_int)} fichiers sont tous demandés par un robot)')
+                + ('' if V1 == V2 else ' ; ' + ' ; '.join(f"{r} : {V1[r]} à la demande, {V2[r]} tout lu" for r in V1 if V1[r] != V2.get(r))))
         b.close()
     errs = filtrer(errs)
     for e in errs[:15]:

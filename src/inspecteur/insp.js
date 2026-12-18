@@ -180,12 +180,16 @@ function inspBuild(R) {
     INSP.root.traverse(o => { const g = o.geometry; if (g && !keep.has(g) && !done.has(g)) { done.add(g); g.dispose(); } });
     INSP.scene.remove(INSP.root); INSP.root = null;
   }
-  const K = inspKit(R), body = BUILD[R.id](T.M, K);
-  K.motors.forEach(m => { m.grp.visible = true; });
-  // Organes ajoutés (faisceau, piles, panneau, poignet…) : dans le repère de chaque segment
-  const SG = []; body.root.traverse(o => { const k = o.userData.seg; if (k !== undefined && !SG[k]) SG[k] = o; });
-  INSP.lier = R.id !== 'r6' ? null : inspExtras6R(K, T.M, { root: SG[0], j1: SG[1], j2: SG[2], j3: SG[3], j4: SG[4], j5: SG[5], a: 0.45 * R.A3, b: 0.55 * R.A3, D1: R.D1, A2: R.A2 });
-  if ((R.id === 'scara' || R.id === 'r3') && typeof inspExtrasScara === 'function') inspExtrasScara(K, T.M, SG, R);
+  // glbSuivi (09_scene.js) note ce que cette construction demande aux modèles : INSP.dem (groupes), INSP.tard (fichiers du site pas encore lus : inspOpen les rattrape)
+  const K = inspKit(R), SG = []; let body;
+  Object.assign(INSP, glbSuivi(() => {
+    body = BUILD[R.id](T.M, K);
+    K.motors.forEach(m => { m.grp.visible = true; });
+    // Organes ajoutés (faisceau, piles, panneau, poignet…) : dans le repère de chaque segment
+    body.root.traverse(o => { const k = o.userData.seg; if (k !== undefined && !SG[k]) SG[k] = o; });
+    INSP.lier = R.id !== 'r6' ? null : inspExtras6R(K, T.M, { root: SG[0], j1: SG[1], j2: SG[2], j3: SG[3], j4: SG[4], j5: SG[5], a: 0.45 * R.A3, b: 0.55 * R.A3, D1: R.D1, A2: R.A2 });
+    if ((R.id === 'scara' || R.id === 'r3') && typeof inspExtrasScara === 'function') inspExtrasScara(K, T.M, SG, R);
+  }));
   const rings = []; body.root.traverse(o => { if (o.isMesh && o.material === INSP_RING) rings.push(o); }); rings.forEach(o => o.parent.remove(o));
   if (body.tool) body.tool(R.id === 'delta' ? 'cup' : undefined);
   INSP.q0 = (R.q0 || R.joints.map(() => 0)).slice(); body.set(INSP.q0);
@@ -942,14 +946,16 @@ function inspJogOut() {
   P.querySelectorAll('input[data-i]').forEach(r => { const v = INSP.qj[+r.dataset.i]; if (+r.value !== v) r.value = v; });
   P.querySelectorAll('output[data-o]').forEach(o => { const i = +o.dataset.o; o.textContent = fr(INSP.qj[i], 0) + (mecaPrism(INSP.R.joints[i]) ? ' mm' : '°'); });
 }
-// apres : rappelé une fois l'inspecteur ouvert (site : les organes internes sont lus à la première ouverture, l'ouverture attend)
+// apres : rappelé une fois l'inspecteur ouvert (site : les organes internes de ce robot sont lus à sa première ouverture, l'ouverture attend)
 function inspOpen(R = cur, apres) {
   if (!T.ok) return;
-  if (!DON.pret.interieur && donNoms('interieur').length) { donneesInterieur(() => { if (!INSP.on) inspOpen(R); if (apres && INSP.on) apres(); }); return; }
+  if (!robotComplet(R, 2)) { donneesInterieur(R, () => { if (!INSP.on) inspOpen(R); if (apres && INSP.on) apres(); }, true); return; }
   inspDom();
   const cv = T.renderer.domElement; if (!INSP.on) INSP.home = cv.parentNode; $('inspGl').appendChild(cv); cv.style.pointerEvents = 'none';
   INSP.el.hidden = false; INSP.on = true; document.documentElement.classList.add('insp-on'); inspResize();
   if (!INSP.R || INSP.R.id !== R.id || !INSP.root) { INSP.ex = 0; INSP.peel = 0; inspBuild(R); }
+  // filet : la construction a demandé des fichiers que la couche de données n'avait pas prévus pour ce robot ; ils sont lus, puis l'inspecteur est reconstruit
+  if (INSP.tard.length) donOublis(R, INSP.tard.splice(0), () => { if (INSP.on && INSP.R && INSP.R.id === R.id) { INSP.R = null; inspOpen(R); } });
   inspEnv(true);
   inspRobotsSync(); inspCutUi(); inspSetEx(INSP.ex); inspPeelSync(); inspCutSync(); inspSteps(); inspLabels(); inspResize(); inspView('iso', false);
   // Ouverture : le robot entier un instant, puis le carénage s'efface (on voit ses moteurs)

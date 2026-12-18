@@ -266,8 +266,9 @@ function kit(R, live) {
 // nodes : { modèle : { groupe : [{ g, m, pieces }] } }, complété fichier par fichier ; manque : un groupe promis par un fichier pas encore lu
 // a été demandé pendant la construction en cours (assembleBody le note : R.incomplet). vus : groupes demandés pour une pièce visible hors de
 // l'écorché ; attendus : fichiers du niveau « atelier » pas encore lus qui promettent l'un d'eux ; caches : ceux qui promettent une pièce
-// que seul l'écorché montre (assembleBody : R.vus, R.manque, R.caches).
-const GLB = { nodes: null, mats: [], dim: new Map(), aoK: { value: 1.3 }, matCle: new Map(), manque: false, vus: null, attendus: null, caches: null };
+// que seul l'écorché montre (assembleBody : R.vus, R.manque, R.caches). dem : tous les groupes demandés, visibles ou non ; tard : les
+// fichiers pas encore lus qui en promettent un, quel que soit leur niveau (glbSuivi : R.dem et R.organes, INSP.dem et INSP.tard).
+const GLB = { nodes: null, mats: [], dim: new Map(), aoK: { value: 1.3 }, matCle: new Map(), manque: false, vus: null, attendus: null, caches: null, dem: null, tard: null };
 const GLB_CARTER = new Set(['jaune_fanuc', 'noir_moteur', 'caoutchouc', 'noir_mat', 'gris_fonte', 'noir_marquage', 'vis_acier', 'resine_brute', 'fonte_brute']);       // carters des FANUC (et l'intérieur des coques creuses) : en verre dans l'écorché
 // Occlusion ambiante précalculée (attribut « ao », 0 = creux fermé, 1 = rien autour ; outils/modeles/faire_atelier_glb.py) : elle éteint la lumière
 // indirecte (ciel, reflets de la halle) dans les creux et aux jonctions des segments, et un peu la lumière directe. GLB.aoK règle sa force.
@@ -497,9 +498,10 @@ function glbFinish(mat) {
   if (f.env !== undefined) mat.envMapIntensity = f.env;
 }
 // Lit les GLB arrivés (DON.tampons, couche de données) et rend les modèles connus. Appelé par init3D, puis par chaque pièce demandée.
-function glbInit() {
+// n : nombre de fichiers à lire au plus (donDecoder en lit un à la fois, la main rendue entre deux).
+function glbInit(n = Infinity) {
   if (!GLB.nodes) GLB.nodes = {};
-  while (DON.tampons.length) { const t = DON.tampons.shift(); glbLire(t.b, t.nom, t.f.url ? donUrl(t.nom) : location.href); }
+  while (DON.tampons.length && n-- > 0) { const t = DON.tampons.shift(); glbLire(t.b, t.nom, t.f.url ? donUrl(t.nom) : location.href); }
   return GLB.nodes;
 }
 // Groupe d'un modèle (« hd », « detail ») ; s'il manque mais qu'un fichier pas encore lu le promet, la construction en cours le note.
@@ -510,8 +512,17 @@ function glbGroupe(mod, grp, parent) {
   const nd = orgNoeud(mod), cle = nd + '/' + grp, L = (glbInit()[nd] || {})[grp], k = L ? null : donAttendu(cle);
   let vu = !!GLB.vus; for (let o = parent; vu && o; o = o.parent) vu = o.visible;
   if (vu) GLB.vus.add(cle);
-  if (k) { GLB.manque = true; if (GLB.vus && DONNEES.fichiers[k].niveau === 'atelier') (vu ? GLB.attendus : GLB.caches).add(k); }
+  if (GLB.dem) GLB.dem.add(cle);
+  if (k) { GLB.manque = true; if (GLB.tard) GLB.tard.add(k); if (GLB.vus && DONNEES.fichiers[k].niveau === 'atelier') (vu ? GLB.attendus : GLB.caches).add(k); }
   return L || [];
+}
+// Exécute « faire » (la construction d'un robot, dans l'atelier ou dans l'inspecteur) en notant ce qu'elle demande : rend { dem : les groupes
+// demandés, tard : les fichiers pas encore lus qui en promettent un }. C'est de là que la couche de données sait quels organes lire pour quel
+// robot (09_donnees.js : donEcorche, donInspecteur), sans table à tenir.
+function glbSuivi(faire) {
+  const d0 = GLB.dem, t0 = GLB.tard, d = GLB.dem = new Set(), t = GLB.tard = new Set();
+  try { faire(); } finally { GLB.dem = d0; GLB.tard = t0; }
+  return { dem: [...d], tard: [...t] };
 }
 // Un GLB : matières (une seule par contenu, d'un fichier à l'autre : le site coupe un organe en deux fichiers qui partagent son atlas),
 // géométries dans le cache GEO, nœuds rangés par modèle et par groupe. base : URL d'où résoudre les images à part.
@@ -634,7 +645,7 @@ function ecoOrgane(K, key, i, g, inner, rot, inv) {
     const mene = b => ['flex', 'cone', 'out'].includes(KD[b]);
     ecoPieces(key, 'tourne', rot, b => KD[b] !== 'ring' && !mene(b));
     K.spin.push({ nom: 'hd.onde', o: rot, f: entree });
-    const souple = (m, c, base, nom) => { let F = null; K.spin.push({ nom, o: m, maj: q => { if (!F) F = mecaFlex(m, [], c, P.rn[base], P); mecaDeform(F, m.geometry, sortie(q), entree(q)); } }); };
+    const souple = (m, c, base, nom) => { let F = null; K.spin.push({ nom, o: m, lourd: true, maj: q => { if (!F) F = mecaFlex(m, [], c, P.rn[base], P); mecaDeform(F, m.geometry, sortie(q), entree(q)); } }); };
     ecoPieces(key, 'tourne', inner, b => KD[b] === 'ring').forEach(({ m, base }) => souple(m, 'ring', base, 'hd.bague_souple'));
     ecoPieces(key, 'fixe', inner).concat(ecoPieces(key, 'tourne', inner, mene)).forEach(({ m, base }) => {
       const c = KD[base]; if (!c) return;
@@ -754,15 +765,23 @@ function courroieVive(K, parent, c1, r1, c2, r2, o, avance) {
   maj([0, 0, 0, 0, 0, 0]); K.courroies.push({ marques, avance, L, repere: !!o.repere, rayon: (r1 + o.e) / r1 }); K.spin.push({ maj });
 }
 // Écorché vivant : tout ce qui tourne suit la posture affichée (appelé par syncScene seulement quand l'écorché est actif)
-function ecorcheAnime(K, q) {
+// budget (ms, donné par syncScene) : la première déformation d'une pièce souple (s.lourd : flexspline, bague du roulement souple) crée sa géométrie
+// propre (mecaFlex), quelques dizaines de millisecondes par pièce avec les modèles du site, 0,25 s d'un coup pour les six réducteurs du 6 axes. Passé
+// ce temps dans une image, les créations qui restent sont remises aux images suivantes (K._eq reste vide : on y revient).
+function ecorcheAnime(K, q, budget = Infinity) {
   const prev = K._eq;
   if (prev && prev.length === q.length) {
     let same = true;
     for (let i = 0; i < q.length; i++) if (prev[i] !== q[i]) { same = false; break; }
     if (same) return;
   }
-  K._eq = q.slice();
-  K.spin.forEach(s => { if (s.maj) s.maj(q); else s.o.rotation[s.axe || 'z'] = s.f ? s.f(q) : q[s.i] * DEG * s.k; });
+  const t0 = performance.now(); let reste = false;
+  K.spin.forEach(s => {
+    if (!s.maj) { s.o.rotation[s.axe || 'z'] = s.f ? s.f(q) : q[s.i] * DEG * s.k; return; }
+    if (s.lourd && !s.fait) { if (performance.now() - t0 > budget) { reste = true; return; } s.fait = true; }
+    s.maj(q);
+  });
+  K._eq = reste ? null : q.slice();
 }
 // Organe (servo, hd, rv) : son axe (z local, sortie vers +z) orienté selon dir, échelle s, posé en pos. Dans l'écorché, ses pièces suivent l'axe i
 // (ou o.eco, pour un organe que l'inspecteur n'anime pas avec la règle simple). s : un nombre, ou [rayon, rayon, longueur] dans le repère de l'organe.
@@ -2888,12 +2907,14 @@ function qualityTic(now) {
 // scoped = vrai pour une reconstruction (rebuildBody) : les géométries nouvelles (hors cache GEO) et les étiquettes créées pendant la construction sont notées dans R.own,
 // pour être libérées avec ce modèle. Au démarrage, scoped est faux : les géométries entrent dans le cache comme toujours.
 // Site : R.incomplet (des pièces promises par un fichier pas encore lu : le robot sera reconstruit), R.vus (groupes des pièces visibles hors
-// de l'écorché, pour le contrôle de DON_VISIBLES), R.manque (fichiers pas encore lus de ces pièces) et R.caches (fichiers du niveau
-// « atelier » pas encore lus des organes que seul l'écorché montre). Tant qu'il manque une pièce visible, le robot est voilé (corps, repère
-// de base, pastilles et étiquettes des axes cachés) : on ne montre pas un robot sans ses carters. rebuildBody le dévoile.
+// de l'écorché, pour le contrôle de DON_VISIBLES), R.manque (fichiers pas encore lus de ces pièces), R.caches (fichiers du niveau
+// « atelier » pas encore lus des organes que seul l'écorché montre), R.organes (les mêmes, des deux niveaux : ce qu'il reste à lire pour
+// son écorché) et R.dem (tous les groupes demandés : la couche de données en déduit les fichiers de ses organes, 09_donnees.js). Tant qu'il
+// manque une pièce visible, le robot est voilé (corps, repère de base, pastilles et étiquettes des axes cachés) : on ne montre pas un robot
+// sans ses carters. rebuildBody le dévoile.
 function assembleBody(R, scoped) {
   const M = T.M, MD = T.MD, G = T.G, keyOf = new Map(Object.keys(M).map(k => [M[k], k]));
-  labelSink = []; geoScope = scoped ? new Map() : null; GLB.manque = false; GLB.vus = new Set(); GLB.attendus = new Set(); GLB.caches = new Set();
+  labelSink = []; geoScope = scoped ? new Map() : null; GLB.manque = false; GLB.vus = new Set(); GLB.attendus = new Set(); GLB.caches = new Set(); GLB.dem = new Set(); GLB.tard = new Set();
   try {
     R.kit = kit(R, true); R.body = BUILD[R.id](M, R.kit); R.g3.add(R.body.root); addFrames(R);
     R.incomplet = GLB.manque;                               // site : des organes internes pas encore lus (donneesInterieur reconstruira)
@@ -2906,7 +2927,8 @@ function assembleBody(R, scoped) {
       if (!o.material.isMeshBasicMaterial && k !== 'glass') { o.castShadow = !o.userData.decal; o.receiveShadow = true; }
     });
     R.ghost = BUILD[R.id](G, kit(R, false)); R.ghost.root.visible = false; R.g3.add(R.ghost.root);
-  } finally { R.own = { labels: labelSink, geos: geoScope }; labelSink = geoScope = null; R.vus = [...GLB.vus]; R.manque = [...GLB.attendus]; R.caches = [...GLB.caches].filter(k => !GLB.attendus.has(k)); GLB.vus = GLB.attendus = GLB.caches = null; }
+  } finally { R.own = { labels: labelSink, geos: geoScope }; labelSink = geoScope = null; R.vus = [...GLB.vus]; R.manque = [...GLB.attendus]; R.caches = [...GLB.caches].filter(k => !GLB.attendus.has(k));
+    R.dem = [...GLB.dem]; R.organes = [...GLB.tard].filter(k => !GLB.attendus.has(k)); GLB.vus = GLB.attendus = GLB.caches = GLB.dem = GLB.tard = null; }
   if (R.manque.length) robotVoile(R, true);                // site : modèles pas encore lus, le robot reste caché jusqu'à leur arrivée (robotPret, 09_donnees.js)
 }
 // Voile d'un robot construit sans ses modèles (les constructeurs ont mis leurs formes de repli) : corps, repère de base, pastilles et étiquettes
@@ -2921,14 +2943,15 @@ function releaseBody(R, old) {
   R.frmTool = null; R.hitMats = null;
   if (typeof FB !== 'undefined' && FB.body === old.body) { FB.body = null; FB.skin = []; }
   R.g3.remove(old.body.root, old.ghost.root, old.frameBase);
-  old.kit.badges.forEach(b => { R.g3.remove(b.sp); b.sp.material.dispose(); });          // pastilles de numéro d'axe : sprites posés hors du modèle
+  const jet = [];                                                                        // matières à libérer : pas avant la fin de leur compilation (chauffeJeter, 09_chauffe.js)
+  old.kit.badges.forEach(b => { R.g3.remove(b.sp); jet.push(b.sp.material); });          // pastilles de numéro d'axe : sprites posés hors du modèle
   for (const L of old.own.labels) {
     L.el.remove();
     const i = T.labels.indexOf(L); if (i >= 0) T.labels.splice(i, 1);
     const j = T.frm.indexOf(L); if (j >= 0) T.frm.splice(j, 1);
   }
   const cache = new Set(GEO.values()), shared = sharedMaterials(), done = new Set();
-  const free = (x, cond) => { if (x && !done.has(x) && cond(x)) { done.add(x); x.dispose(); } };
+  const free = (x, cond) => { if (x && !done.has(x) && cond(x)) { done.add(x); if (x.isMaterial) jet.push(x); else x.dispose(); } };
   const freeObj = o => {
     free(o.geometry, g => !cache.has(g));
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) free(m, m => !shared.has(m));
@@ -2937,6 +2960,7 @@ function releaseBody(R, old) {
   old.kit.rings.forEach(m => free(m, m => !shared.has(m)));
   if (old.kit.coupe) old.kit.coupe.mats.forEach(m => free(m, () => true));                     // matières coupées de l'écorché (09_coupe.js)
   if (old.own.geos) old.own.geos.forEach(g => free(g, () => true));
+  chauffeJeter(jet);
 }
 // Reconstruit le modèle 3D du robot avec ses dimensions actuelles (R.Rb…) : appelé quand l'étudiant change un paramètre (applyParams).
 // Le nouveau modèle est construit AVANT de libérer l'ancien : si la construction échouait, la scène ne serait pas laissée vide.
@@ -2979,7 +3003,7 @@ function themeKit(R) { R.kit.arcs.forEach(a => { a.mat.color.copy(T.colQ); a.lm.
 // paresseux : y toucher construit le robot (filet : aucun chemin ne trouve un robot à moitié là).
 const ROBOT_TARD = ['body', 'ghost', 'own', 'frameBase', 'frameTool', 'env', 'decor', 'station'];
 function robotAttente(R) {
-  Object.assign(R, { construit: false, incomplet: true, manque: [], caches: [], vus: [], parts: [], kit: kit(R, true), gridMat: new THREE.MeshBasicMaterial() });
+  Object.assign(R, { construit: false, incomplet: true, manque: [], caches: [], organes: [], dem: [], vus: [], parts: [], kit: kit(R, true), gridMat: new THREE.MeshBasicMaterial() });
   ROBOT_TARD.forEach(k => Object.defineProperty(R, k, { configurable: true, enumerable: true, get() { robotConstruire(R); return R[k]; },
     set(v) { Object.defineProperty(R, k, { configurable: true, enumerable: true, writable: true, value: v }); } }));
 }
@@ -4200,7 +4224,8 @@ function syncScene() {
   // Projecteur : quand la leçon en cours vise des segments précis, le reste du robot s'atténue
   const ms = MISSIONS[R.id][MS[R.id].i], spot = ms && ms.focus && !MS[R.id].done && !schema && R.tab !== 'wk' ? ms.focus : null;
   const look = (schema ? 1 : 0) + (ecorche ? 2 : 0) + (level === 'sup' ? 4 : 0);
-  if (T.look !== look) { T.look = look; applyLook(); if (ecorche && !DON.pret.interieur) donneesInterieur(); }     // site : organes internes lus à la première ouverture de l'écorché
+  if (T.look !== look) { T.look = look; T.orgVu = null; applyLook(); }
+  if (ecorche && R.incomplet && T.orgVu !== R.own) { T.orgVu = R.own; donneesInterieur(R); }      // site : les organes internes de ce robot sont lus à la première ouverture de son écorché (une demande par construction ; rouvrir l'écorché réessaie)
   const coupe = coupeOn(R), pk = (spot ? spot.join() : '') + (coupe ? '|coupe' : '');
   if (R.spot !== spot || R.partsK !== pk) { R.spot = spot; R.partsK = pk; partsMat(R); }      // projecteur des leçons, écorché en coupe (09_coupe.js)
   if (coupe) coupeSync(R);                                                                      // plans de coupe face à la caméra
@@ -4234,7 +4259,7 @@ function syncScene() {
   });
   const kf = CALM.matches ? 1 : 1 - Math.exp(-T.dt / 110);
   K.arrows.forEach((a, i) => { if (!a) return; a.o += ((i === lit ? 1 : 0) - a.o) * kf; a.g.visible = a.o > 0.02; a.mat.opacity = a.o * 0.95; if (a.rot) a.g.rotation.z = (R.qv[i] + 5) * DEG; });
-  if (ecorche) ecorcheAnime(K, R.qv);            // rotors, réducteurs, courroies et renvoi conique : rien n'est calculé hors écorché
+  if (ecorche) ecorcheAnime(K, R.qv, 10);        // rotors, réducteurs, courroies et renvoi conique : rien n'est calculé hors écorché
   K.badges.forEach(b => { b.anchor.getWorldPosition(b.sp.position); _cam.copy(T.camera.position).sub(b.sp.position).normalize(); b.sp.position.addScaledVector(_cam, b.rad); });
   if (R.body.grip) {                                           // pendant un programme, la course de la pince suit l'horloge du cycle (prgTick) ; sinon elle avance ici
     if (!(playing && playing.prog && playing.R === R)) { if (pinceSuivre(R, dt, CALM.matches)) T.busy = true; gripFin(R); }
