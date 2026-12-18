@@ -66,21 +66,40 @@ décor) et, dans le fichier autonome, `<!-- @octets -->` par les octets en base6
 script démarre avant qu'ils soient lus). `src/app/09_donnees.js` lit les deux de la même façon
 (promesses) ; `glbInit` lit les GLB arrivés un par un (`glbLire` : matières partagées par contenu, cartes par `bufferView` ou
 `uri`) ; `glbGroupe` note un groupe promis mais pas encore lu (`R.incomplet`, reconstruit par `rebuildBody`). Le site a deux
-niveaux : « atelier » (robots, groupes `fixe`, `tourne`, `bornier` des organes) au départ, « interieur » (groupes `detail*`,
-vis du SCARA) à la première ouverture de l'écorché ou de l'inspecteur. Le démarrage est asynchrone (`donneesDemarrer`, puis
-`demarrer`, puis `window.atelierPret`). Les modèles du site viennent de `faire_atelier_glb.py --qualite site` → `glb_site/`
-(un fichier par modèle et par niveau, `sommaire.json`, budget gardé par `test_atelier_glb.py`, classe `SiteGlb`).
+niveaux : « atelier » (robots, groupes `fixe`, `tourne`, `bornier` des organes) et « interieur » (groupes `detail*`, vis du
+SCARA) ; les organes internes d'un robot (les fichiers des deux niveaux que seuls son écorché et son inspecteur montrent) sont
+lus à la première ouverture de son écorché ou de son inspecteur, ou d'avance par la tâche de fond. Le démarrage est asynchrone
+(`donneesDemarrer`, puis `demarrer`, puis `window.atelierPret`). Les modèles du site viennent de `faire_atelier_glb.py --qualite
+site` → `glb_site/` (un fichier par modèle et par niveau, `sommaire.json`, budget gardé par `test_atelier_glb.py`, classe
+`SiteGlb`). `construire.py --site` écrit aussi chaque GLB comprimé (`x.glb.gz`, gzip, 77,7 Mo → 40,4 Mo) : la page lit cette
+forme et la décomprime au fil de l'eau (`DecompressionStream`, `donLire`), car GitHub Pages ne comprime pas les fichiers
+binaires ; `x.glb` reste pour un navigateur qui ne sait pas. Les cartes cuites (WebP) et le décor ne se compriment pas.
 
 **Robot par robot.** Au départ, la page ne lit et ne construit que le robot affiché (`robotDepart` : ancre de l'URL, sinon le
 dernier affiché, sinon le 2R). Sur le site, `DON_VISIBLES` dit quels modèles du niveau « atelier » chaque robot montre hors de
 l'écorché : 1,3 à 5,0 Mo de GLB avant la première image au lieu de 39,2 Mo. Chaque fichier a son état (`DON.F`, `donFichier`) :
 lu tout de suite (« vite »), ou à son tour dans une file servie un fichier à la fois (`donPomper`), en tête (« devant » : les
 cartes cuites d'un modèle, demandées par `glbTex` une fois le modèle affiché) ou en queue (« fond »). Une lecture pressée a
-tout le débit : la file attend, et son fichier en cours est interrompu s'il n'en est pas à la moitié. Après la première image,
-`donneesFond` lit les organes de l'écorché du robot affiché (`R.caches` : fichiers du niveau « atelier » des pièces que seul
-l'écorché montre, connus une fois le robot construit), puis lit et construit les autres robots un par un, dans un moment libre
-(`requestIdleCallback`), puis lit le reste du niveau « atelier » : la tâche de fond finie, la page est dans l'état où elle
-était quand tout était lu d'avance. Un robot pas encore construit (`robotAttente`) a de quoi traverser les boucles sur `ROBOTS`
+tout le débit : la file attend, et son fichier en cours est interrompu s'il n'en est pas à la moitié.
+
+**Organes internes, robot par robot.** Aucune table ne dit quels organes a un robot : sa construction le dit. `glbGroupe` note
+chaque groupe demandé (`R.dem`) et les fichiers pas encore lus des pièces cachées (`R.organes`, les deux niveaux). L'écorché
+demande les fichiers de ces groupes (`donEcorche`), l'inspecteur tous les fichiers des mêmes modèles (`donInspecteur` : sa
+construction demande en plus les groupes `detail*`). `donneesInterieur(R)` (premier écorché, `syncScene`) et `inspOpen` ne
+lisent que ceux du robot ouvert, en « vite » (devant toute la file, modèles d'abord, cartes cuites ensuite), sous la pastille
+« Chargement des organes internes » qui annonce leur total, et seul ce robot est reconstruit. L'inspecteur compte ce que sa
+construction a réellement demandé (`glbSuivi` → `INSP.dem`, `INSP.tard`) : un fichier que `donInspecteur` n'aurait pas prévu
+est lu quand même, l'inspecteur reconstruit et un avertissement écrit en console (`donOublis`), ce qui fait échouer
+`verifier.py`. La tâche de fond (`donneesFond`) n'a pas de liste figée : après chaque fichier, `donFondSuite` relit l'état et
+choisit la suite, dans l'ordre : organes de l'écorché du robot affiché, puis les autres robots (lus et construits un par un,
+dans un moment libre, `requestIdleCallback`, avec les organes du niveau « atelier » de chacun), puis le reste du niveau
+« atelier », puis les fichiers de détail de l'inspecteur du robot affiché. Changer de robot relance ce choix : le nouveau
+passe devant. Les organes d'un robot qu'on n'a jamais affiché ne sont pas lus d'office : une visite « le 6 axes et son
+écorché » télécharge 59 Mo au lieu de 117 Mo. Les organes arrivent sans figer la page : les matières en coupe et
+les organes compilent en parallèle (`chauffeRobot`, un passage par aspect `T.look` et par construction), les pièces souples
+des réducteurs sont créées par tranches de 10 ms dans l'écorché (`ecorcheAnime`) et une par tâche après l'ouverture de
+l'inspecteur (`mecaSuite`, `meca.js`), et une matière dont le programme compile encore n'est libérée qu'après
+(`chauffeJeter`). Un robot pas encore construit (`robotAttente`) a de quoi traverser les boucles sur `ROBOTS`
 (kit vide, aucune pièce : un outil qui lit `R.kit` ou `R.parts` d'un robot non affiché attend d'abord `robotPret` ou
 `atelierCalme`) ; ses champs posés par la construction (`body`, `ghost`, `env`, `station`…) sont paresseux : y toucher le
 construit (`robotConstruire`). `selectRobot` appelle `robotMontrer` : le robot est construit dans l'instant ; si ses fichiers
@@ -88,8 +107,10 @@ ne sont pas lus, il reste voilé sous la pastille de chargement, ils passent dev
 (`robotPret`). `DON_VISIBLES` ne fait qu'annoncer : `glbGroupe` note ce que chaque robot demande vraiment (`R.vus`, `R.manque`),
 un fichier oublié est lu et le robot reconstruit (avertissement en console), et `verifier.py` compare la table aux demandes
 réelles (`donControle`). `?test` et `?debug` lisent et construisent tout d'abord (`DON.tout`). Signaux pour les outils :
-`window.atelierPret` (robot de départ affiché), `robotPret(id)` (promesse : ce robot est construit et complet) et
-`window.atelierCalme` (plus rien en cours de lecture ni de construction) ; `outils/captures/ouvrir.py` (`attendre`) les réunit.
+`window.atelierPret` (robot de départ affiché), `robotPret(id, organes)` (promesse : ce robot est construit et complet ;
+`organes` : 1 avec les organes de son écorché, 2 avec ceux de son inspecteur) et `window.atelierCalme` (plus rien en cours de
+lecture, de construction ni de compilation, organes internes compris, et l'image qui suit est dessinée : `donPasses`) ;
+`outils/captures/ouvrir.py` (`attendre`) les réunit.
 
 ## Données embarquées
 

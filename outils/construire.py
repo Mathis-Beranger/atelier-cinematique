@@ -4,7 +4,9 @@
     (glb_atelier/atelier_modeles.glb) et décor embarqués en base64 ;
   - le site (--site) : dist/index.html + dist/modeles/… (modèles en pleine qualité de glb_site/, un fichier par modèle et par
     niveau, lus par fetch, les organes internes à la demande) + dist/decor/decor.bin. Servi par GitHub Pages ou, en local, par
-    « python -m http.server » lancé dans dist/ (fetch ne marche pas en file://).
+    « python -m http.server » lancé dans dist/ (fetch ne marche pas en file://). Chaque GLB y est aussi écrit comprimé (« x.glb.gz »,
+    gzip : moitié moins d'octets à télécharger) : la page lit cette forme-là et la décomprime elle-même (DecompressionStream,
+    src/app/09_donnees.js), car l'hébergeur ne comprime pas les fichiers binaires ; « x.glb » reste pour les navigateurs qui ne savent pas.
 
     py -3.12 outils/construire.py              # écrit atelier_autonome.html à la racine
     py -3.12 outils/construire.py -o autre.html
@@ -22,7 +24,7 @@ Tout le reste du gabarit est recopié tel quel. Les fichiers de src/ sont concat
 principal, donc une seule portée globale (const, let et fonctions se voient d'un fichier à l'autre). Python standard seulement.
 Construction déterministe : mêmes sources, mêmes octets.
 """
-import argparse, base64, filecmp, hashlib, json, os, re, shutil, struct, sys, time
+import argparse, base64, filecmp, gzip, hashlib, json, os, re, shutil, struct, sys, time
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(RACINE, 'src')
@@ -87,6 +89,7 @@ def donnees(site):
         if not os.path.isfile(p): sys.exit(f'{rel(p)} introuvable (listé par glb_site/sommaire.json)')
         url = 'modeles/' + f['chemin']
         fichiers[url] = {k: v for k, v in f.items() if k != 'chemin'} | {'octets': os.path.getsize(p), 'url': url}
+        if f.get('genre') == 'glb': fichiers[url]['gz'] = 1         # écrit aussi comprimé à côté (construire_site) ; « octets » reste la taille décomprimée
         copies.append((p, url))
     fichiers['decor/decor.bin'] = {'niveau': 'decor', 'genre': 'decor', 'octets': os.path.getsize(os.path.join(RACINE, DECOR)), 'url': 'decor/decor.bin'}
     copies.append((os.path.join(RACINE, DECOR), 'decor/decor.bin'))
@@ -141,19 +144,25 @@ def ecrire(chemin, octets):
 
 def construire_site(dossier):
     """dossier/index.html, dossier/modeles/… et dossier/decor/decor.bin. Les fichiers de dossier/modeles/ que le sommaire ne liste plus
-    sont retirés (un modèle renommé ne traîne pas) ; rien d'autre n'est effacé."""
+    sont retirés (un modèle renommé ne traîne pas) ; rien d'autre n'est effacé. Chaque GLB est aussi écrit comprimé (« .glb.gz », gzip sans
+    date : mêmes octets d'une construction à l'autre), refait seulement quand le GLB a changé."""
     html, lus, copies = construire(site=True)
     octets = html.encode('utf-8')
     ecrire(os.path.join(dossier, 'index.html'), octets)
-    total, gros = len(octets), []
+    total, gros, gz = len(octets), [], []
     for src, dst in copies:
         d = os.path.join(dossier, *dst.split('/'))
         os.makedirs(os.path.dirname(d), exist_ok=True)
-        if not (os.path.isfile(d) and os.path.getsize(d) == os.path.getsize(src) and filecmp.cmp(src, d, shallow=False)):
-            shutil.copyfile(src, d)
+        neuf = not (os.path.isfile(d) and os.path.getsize(d) == os.path.getsize(src) and filecmp.cmp(src, d, shallow=False))
+        if neuf: shutil.copyfile(src, d)
         total += os.path.getsize(src)
         if os.path.getsize(src) > SITE_MAX: gros.append(dst)
-    voulus = {os.path.normcase(os.path.join(dossier, *dst.split('/'))) for _, dst in copies}
+        if dst.endswith('.glb'):
+            if neuf or not os.path.isfile(d + '.gz') or os.path.getmtime(d + '.gz') < os.path.getmtime(d):
+                with open(src, 'rb') as f:
+                    ecrire(d + '.gz', gzip.compress(f.read(), compresslevel=6, mtime=0))
+            gz.append(d + '.gz'); total += os.path.getsize(d + '.gz')
+    voulus = {os.path.normcase(os.path.join(dossier, *dst.split('/'))) for _, dst in copies} | {os.path.normcase(z) for z in gz}
     for r, _, fs in os.walk(os.path.join(dossier, 'modeles')):
         for f in fs:
             if os.path.normcase(os.path.join(r, f)) not in voulus: os.remove(os.path.join(r, f))
@@ -173,7 +182,7 @@ def main():
     if a.site:
         octets, n, total, lus = construire_site(a.site)
         print(f'{rel(os.path.join(a.site, "index.html"))} : {len(octets) / 1e6:.2f} Mo + {n} fichiers de données, '
-              f'{total / 1e6:.1f} Mo en tout, sha256 {hashlib.sha256(octets).hexdigest()[:12]}, {time.time() - t0:.1f} s')
+              f'{total / 1e6:.1f} Mo en tout (GLB comprimés compris), sha256 {hashlib.sha256(octets).hexdigest()[:12]}, {time.time() - t0:.1f} s')
         return 0
     html, lus, _ = construire()
     octets = html.encode('utf-8')
