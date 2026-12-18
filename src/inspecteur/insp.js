@@ -999,7 +999,7 @@ function inspFrame(now) {
   } else if ((!INSP.ptr || INSP.drag) && INSP.hov) { INSP.hov = null; INSP._pickK = ''; $('inspTip').hidden = true; $('inspGl').style.cursor = ''; inspMats(); }
   if (!chauffePrete(INSP.scene, INSP.camera, INSP.root.uuid)) return;       // programmes d'ombrage en cours de compilation, en tâche de fond (09_chauffe.js)
   const expo = T.renderer.toneMappingExposure; T.renderer.toneMappingExposure = INSP_LUM.expo;
-  T.renderer.render(INSP.scene, INSP.camera);
+  if (aRendre(now)) T.renderer.render(INSP.scene, INSP.camera);        // rendu allégé : au repos, deux images par seconde (14_demarrage.js)
   T.renderer.toneMappingExposure = expo;
   inspLabelsPlace();
 }

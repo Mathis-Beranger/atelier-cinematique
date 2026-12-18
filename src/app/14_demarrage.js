@@ -1,10 +1,11 @@
 // Au repos, 30 images/s au lieu de 60 : la carte graphique (et les ventilateurs d'un portable) soufflent. « Au repos » = aucune action depuis 2 s,
 // aucune trajectoire, aucun mouvement lissé ni course de pince (T.busy), aucun labo, et ni le robot ni la caméra n'ont bougé. Les animations d'ambiance sont réglées sur l'horloge : même vitesse.
-// Rendu allégé (machine sans carte graphique : REPOS.leger, posé par applyQuality) : le repos vient après 0,7 s et ne garde que 2 images/s (pas), autant dire que
-// l'image n'est refaite que si quelque chose change ; le pointeur qui survole l'interface sans bouton enfoncé ne réveille pas la scène.
+// Rendu allégé (machine sans carte graphique : REPOS.leger, posé par applyQuality) : le repos vient après 0,7 s et l'image n'y est refaite que deux fois par seconde
+// (REPOS.img, aRendre), autant dire seulement quand quelque chose change ; la boucle, elle, garde ses 30 passages par seconde (manette, mouvements enchaînés).
+// Le pointeur qui survole l'interface sans bouton enfoncé ne réveille pas la scène.
 // REPOS.r : au repos à cette image ; REPOS.tm : dernier instant où le robot ou la caméra ont bougé (le régulateur de qualité remonte d'un palier quand rien ne bouge) ;
 // REPOS.ts : dernier instant où la scène elle-même a pu changer (robot, programme, clic, touche : tout sauf la caméra), pour ne refaire les ombres qu'alors.
-const REPOS = { t: 0, i: false, id: '', n: 0, q: new Float64Array(8), c: new Float64Array(8), r: false, tm: 0, ts: 0, leger: false, pas: 29, duree: 2000 };
+const REPOS = { t: 0, i: false, id: '', n: 0, q: new Float64Array(8), c: new Float64Array(8), r: false, tm: 0, ts: 0, tr: 0, leger: false, img: 0, duree: 2000 };
 ['pointerdown', 'pointermove', 'wheel', 'keydown', 'input', 'click'].forEach(ev => window.addEventListener(ev, e => {
   if (REPOS.leger && ev === 'pointermove' && !e.buttons && !(e.target && e.target.tagName === 'CANVAS')) return;
   REPOS.t = performance.now(); if (ev !== 'pointermove' && ev !== 'wheel') REPOS.ts = REPOS.t; }, { capture: true, passive: true }));
@@ -33,9 +34,11 @@ function auRepos(now) {
   if (mvt) REPOS.tm = now;
   return REPOS.r = now - REPOS.t > REPOS.duree;
 }
+// Faut-il refaire l'image ? Toujours, sauf au repos en rendu allégé : deux fois par seconde suffisent (un modèle arrivé entre-temps finit par s'afficher).
+function aRendre(now) { if (REPOS.r && now - REPOS.tr < REPOS.img) return false; REPOS.tr = now; return true; }
 function frame(now) {
   requestAnimationFrame(frame);
-  if (now - (T.fcap || 0) < (auRepos(now) ? REPOS.pas : 12)) return qualityEcran(now); T.fcap = now;      // rappel sans rendu : il donne la période de l'écran
+  if (now - (T.fcap || 0) < (auRepos(now) ? 29 : 12)) return qualityEcran(now); T.fcap = now;      // rappel sans rendu : il donne la période de l'écran
   qualityTic(now);                                        // mode Auto : régulateur de qualité, sur le temps réel de chaque image (09_scene.js)
   if (INSP.on) { inspFrame(now); return; }                // inspecteur ouvert : l'atelier est en pause dessous
   if (playing) stepPlay(now);
@@ -57,7 +60,7 @@ function frame(now) {
   if (T.dbgQ) dbgQuality(now, raw);
   if (T.op) opStep(now); else { if (T.cam.on) stepView(now); T.controls.update(); }
   if (T.fovTo !== undefined && Math.abs(T.camera.fov - T.fovTo) > 0.02) { T.camera.fov += (T.fovTo - T.camera.fov) * (CALM.matches ? 1 : Math.min(1, T.dt / 90)); T.camera.updateProjectionMatrix(); }
-  syncScene(); gizmoSync(); T.renderer.render(T.scene, T.camera); placeLabels();
+  syncScene(); gizmoSync(); if (aRendre(now)) T.renderer.render(T.scene, T.camera); placeLabels();
 }
 // Démarrage : la couche de données (09_donnees.js) lit d'abord le niveau « atelier » des modèles (fichier autonome : embarqué, quelques
 // millisecondes ; site : téléchargé, sous un écran de chargement), puis la scène est construite. atelierPret : page prête (tests, captures).

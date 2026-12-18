@@ -2706,7 +2706,7 @@ const pxRatio = () => T.qs ? T.qs.pixelRatio : 2;
 // ----- Régulateur du mode Auto : fonctions pures sur un état E (ni DOM ni THREE), testées par selfTestRun -----
 // qualityPas reçoit la durée réelle de chaque image mesurée (dt, en ms : aucune n'est écartée parce qu'elle est lente) et le temps que le fil principal y
 // a passé (cpu), et rend le palier à prendre, ou −1. Il juge par fenêtres de 0,7 s d'images (3 au moins, 48 au plus) : moyenne sans le dixième le plus lent
-// (un à-coup isolé ne compte pas), comparée à E.per, la durée d'une image quand la machine suit : la boucle rend au plus une image toutes les 12 ms, donc
+// (une image au moins : un à-coup isolé ne compte pas), comparée à E.per, la durée d'une image quand la machine suit : la boucle rend au plus une image toutes les 12 ms, donc
 // le premier multiple de la période de l'écran qui les atteint (16,7 ms à 60 Hz, 13,9 ms à 144 Hz, 20 ms à 50 Hz). La période de l'écran E.aff est mesurée
 // par qualityEcran ; tant qu'elle ne l'est pas, E.per est la plus courte durée d'image typique vue, 16,7 ms au plus.
 //   descente  moyenne au-dessus de max(1,3 E.per, 20 ms) (moins de 50 images/s) sur deux fenêtres de suite, ou une seule si elle est franche ; d'un cran,
@@ -2753,7 +2753,7 @@ function qualityPas(E, dt, t, calme, cpu) {
   if (E.n < 3) return -1;
   if (E.n < 8) { let m = Infinity; for (let k = 0; k < E.n; k++) m = Math.min(m, E.d[k]); if (m > K.URG) { E.moy = m; return descendre(m, 'urgence : images de plus de ' + K.URG + ' ms'); } }
   if (E.tv < K.FEN && E.n < E.d.length) return -1;
-  const d = E.d.subarray(0, E.n).sort(), garde = E.n - Math.floor(E.n / 10), duree = E.tv; let moy = 0;
+  const d = E.d.subarray(0, E.n).sort(), garde = E.n - Math.max(1, Math.floor(E.n / 10)), duree = E.tv; let moy = 0;      // la plus lente n'est jamais comptée : un à-coup isolé, même de 3 s
   for (let k = 0; k < garde; k++) moy += d[k]; moy /= garde;
   if (E.aff > 0) { const k = 12 / E.aff, r = Math.round(k); E.per = (r >= 1 && Math.abs(k - r) < 0.05 * k ? r + 0.5 : Math.ceil(k)) * E.aff; }      // à la limite des 12 ms, un rappel sur deux passe
   else E.per = Math.min(E.per || 16.7, Math.max(12, d[Math.min(2, E.n - 1)]));
@@ -2812,7 +2812,7 @@ function qualityContexte(r) {
     document.body.appendChild(el);
   };
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); T.perdu = true; dire('L’affichage 3D s’est interrompu', 'Le navigateur a repris la carte graphique (pilote relancé, mise en veille, trop d’onglets 3D ouverts). L’affichage reprend seul dès qu’il la rend ; sinon, recharge la page.', false); });
-  cv.addEventListener('webglcontextrestored', () => { T.perdu = false; if (T.key && T.key.shadow.map) { T.key.shadow.map.dispose(); T.key.shadow.map = null; } r.shadowMap.needsUpdate = true; if (T.reg) T.reg.ign = 30;
+  cv.addEventListener('webglcontextrestored', () => { T.perdu = false; r.shadowMap.needsUpdate = true; if (T.reg) T.reg.ign = 30;
     dire('L’affichage 3D a repris', 'Les reflets de la scène ont été perdus avec la carte graphique : recharge la page pour retrouver le rendu complet (ta progression est gardée).', true); });
 }
 // Carte d'ombres d'une lampe au palier courant : sa taille (plafonnée à max) et son type. shadow.radius = 0 demande les ombres simples (softShadows) : un
@@ -2830,10 +2830,10 @@ function applyQuality() {
   if (!old || old.aniso !== s.aniso) ROBOTS.forEach(R => { if (R.gridMat && R.gridMat.map) { R.gridMat.map.anisotropy = s.aniso; R.gridMat.map.needsUpdate = true; } });
   if (T.screwTex && (!old || old.screwAniso !== s.screwAniso)) { T.screwTex.anisotropy = s.screwAniso; T.screwTex.needsUpdate = true; }
   resize3D();
-  // Rendu allégé : panneaux sans flou d'arrière-plan (classe « leger », 15_verre.css), accessoires du décor masqués, image refaite seulement quand quelque chose change (REPOS)
-  document.body.classList.toggle('leger', s.leger); REPOS.leger = s.leger; REPOS.pas = s.leger ? 500 : 29; REPOS.duree = s.leger ? 700 : 2000;
+  // Rendu allégé : panneaux sans flou d'arrière-plan (classe « leger », 15_verre.css), accessoires du décor masqués, image refaite seulement quand quelque chose change (REPOS, aRendre)
+  document.body.classList.toggle('leger', s.leger); REPOS.leger = s.leger; REPOS.img = s.leger ? 500 : 0; REPOS.duree = s.leger ? 700 : 2000;
   if (typeof DECOR !== 'undefined' && DECOR.propsG && (s.leger ? DECOR.propsG.visible : G.props)) { DECOR.propsG.visible = !s.leger; G.props = s.leger; }
-  G.ign = Math.max(G.ign, 5);
+  G.ign = Math.max(G.ign, 3);
   const sel = $('quality');
   if (sel) {
     const a = T.quality === 'auto' && s.palier < G.E.top;

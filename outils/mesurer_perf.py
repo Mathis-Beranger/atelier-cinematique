@@ -30,7 +30,7 @@ SONDE = """() => { const R = T.renderer, gl = R.getContext(), rendre = R.render.
 LIRE = """() => { const S = window.__perf, R = T.renderer, i = R.info, q = (a, p) => { const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(b.length * p))]; };
   const f = S.f.slice(-150), r = S.r.slice(-150); R.getSize(S.sz = new THREE.Vector2());
   return { n: f.length, med: q(f, 0.5), p95: q(f, 0.95), rendu: q(r, 0.5), appels: i.render.calls, tri: i.render.triangles, prog: i.programs.length, tex: i.memory.textures, geo: i.memory.geometries,
-    px: Math.round(S.sz.x * R.getPixelRatio()) + ' x ' + Math.round(S.sz.y * R.getPixelRatio()), q: typeof qualityLevel === 'function' ? qualityLevel() : '' }; }"""
+    px: Math.round(S.sz.x * R.getPixelRatio()) + ' x ' + Math.round(S.sz.y * R.getPixelRatio()), q: T.quality + (T.qs && T.qs.level !== T.quality ? ' (' + T.qs.level + ')' : '') }; }"""
 
 res = []
 with sync_playwright() as p:

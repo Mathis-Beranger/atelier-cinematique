@@ -122,14 +122,14 @@ function selfTestQualite(add0) {
     const E = qualityRegInit(depart), per = 1000 / (o.hz || 60), suite = [depart]; let t = 1000, k = 0, bas = 0, lent = 0;
     if (o.mesure) E.aff = per;
     while (t < 1000 + duree) {
-      const c = cout(t - 1000, P[E.i].ratio * P[E.i].ratio * 2.0736) + (o.acoup && k++ % 120 === 60 ? 300 : 0), dt = Math.max(Math.ceil(12 / per - 1e-9), Math.ceil(c / per - 1e-9)) * per;
+      const c = cout(t - 1000, P[E.i].ratio * P[E.i].ratio * 2.0736) + (o.acoup && k++ % 120 === 60 ? o.acoup : 0), dt = Math.max(Math.ceil(12 / per - 1e-9), Math.ceil(c / per - 1e-9)) * per;
       t += dt; if (E.i < top) bas += dt; if (dt > 34 && t - 1000 > (o.apres || 0)) lent += dt;
       if (qualityPas(E, dt, t, true, o.cpu || 2) >= 0) suite.push(E.i);
     }
     return { E, suite, bas, lent, n: suite.length - 1 };
   };
-  { const a = jouer(top, 120000, (t, mp) => 2 + 0.4 * mp), b = jouer(top, 120000, (t, mp) => 2 + 0.4 * mp, { acoup: true });
-    add('Régulateur : une machine forte reste au rendu d’origine', !a.n && !a.E.cal && !b.n, 'aucun changement en 2 min, même avec un à-coup de 300 ms toutes les 2 s'); }
+  { const f = (t, mp) => 2 + 0.4 * mp, a = jouer(top, 120000, f), b = jouer(top, 120000, f, { acoup: 300 }), c = jouer(top, 240000, f, { acoup: 3000 }), d = jouer(3, 240000, (t, mp) => 9 + 0.4 * mp, { acoup: 3000, hz: 144, mesure: true });
+    add('Régulateur : une machine forte reste au rendu d’origine', !a.n && !a.E.cal && !b.n && !c.n && d.suite.every((v, i) => !i || v > d.suite[i - 1]), 'aucun changement en 2 min, même avec un à-coup de 300 ms ou de 3 s toutes les 2 s'); }
   { const a = jouer(0, 60000, (t, mp) => 40 + 300 * mp);
     add('Régulateur : rendu logiciel, on reste au plancher', !a.n && !a.E.cal, 'aucun changement en 1 min'); }
   { const a = jouer(top, 600000, (t, mp) => 3 + 8 * mp, { apres: 5000 }), i = a.suite[1], tard = a.E.hist.filter(h => h.t > 61000).length;
