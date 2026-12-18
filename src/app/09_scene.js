@@ -2858,7 +2858,7 @@ function qualityTic(now) {
   if (G.charge) { const b = T.renderer.getDrawingBufferSize(G.v2), fin = performance.now() + G.charge[0] * b.x * b.y / 1e6; while (performance.now() < fin); }      // carte lente simulée
   G.c0 = performance.now(); queueMicrotask(G.fin);
   if (G.charge && G.charge[1]) { const fin = G.c0 + G.charge[1]; while (performance.now() < fin); }      // processeur lent simulé
-  if (T.qs.leger && !G.props && typeof DECOR !== 'undefined' && DECOR.propsG && DECOR.propsG.visible) { DECOR.propsG.visible = false; G.props = true; }   // décor arrivé après coup
+  if (T.qs.leger && typeof DECOR !== 'undefined' && DECOR.propsG && DECOR.propsG.visible) { DECOR.propsG.visible = false; G.props = true; }   // décor arrivé (ou remontré) après coup
   const np = T.renderer.info.programs ? T.renderer.info.programs.length : 0, ng = T.renderer.info.memory.geometries, sm = T.renderer.shadowMap;
   // Rendu allégé : la carte d'ombres n'est refaite que si la scène a pu changer depuis 1,2 s (robot, programme, clic, modèles arrivés), pas quand seule la caméra tourne
   if (T.qs.leger) { if (!G.fige) { G.fige = true; sm.autoUpdate = false; sm.needsUpdate = true; } if (now - REPOS.ts < 1200 || np !== G.np || ng !== G.ng) sm.needsUpdate = true; }
