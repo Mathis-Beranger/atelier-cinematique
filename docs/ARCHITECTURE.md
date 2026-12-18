@@ -71,9 +71,10 @@ SCARA) ; les organes internes d'un robot (les fichiers des deux niveaux que seul
 lus à la première ouverture de son écorché ou de son inspecteur, ou d'avance par la tâche de fond. Le démarrage est asynchrone
 (`donneesDemarrer`, puis `demarrer`, puis `window.atelierPret`). Les modèles du site viennent de `faire_atelier_glb.py --qualite
 site` → `glb_site/` (un fichier par modèle et par niveau, `sommaire.json`, budget gardé par `test_atelier_glb.py`, classe
-`SiteGlb`). `construire.py --site` écrit aussi chaque GLB comprimé (`x.glb.gz`, gzip, 77,7 Mo → 40,4 Mo) : la page lit cette
-forme et la décomprime au fil de l'eau (`DecompressionStream`, `donLire`), car GitHub Pages ne comprime pas les fichiers
-binaires ; `x.glb` reste pour un navigateur qui ne sait pas. Les cartes cuites (WebP) et le décor ne se compriment pas.
+`SiteGlb`). GitHub Pages comprime les GLB en transit (gzip, vérifié le 2026-12-19 sur un site qu'il sert : `Content-Encoding: gzip`
+pour `model/gltf-binary`) : sur le réseau ils pèsent à peu près la moitié de leur taille (77,7 Mo → environ 40 Mo), sans rien faire
+côté page. Un serveur local (`outils/serveur_local.py`, `verifier.py`, les mesures à débit bridé) ne comprime pas : les temps mesurés
+en local sont donc pessimistes pour les modèles. Les cartes cuites (WebP) et le décor ne se compriment pas.
 
 **Robot par robot.** Au départ, la page ne lit et ne construit que le robot affiché (`robotDepart` : ancre de l'URL, sinon le
 dernier affiché, sinon le 2R). Sur le site, `DON_VISIBLES` dit quels modèles du niveau « atelier » chaque robot montre hors de

@@ -217,7 +217,7 @@ def inspecteurs_page(url, source):
 def a_la_demande(base):
     """Site seulement : ce qui est lu et construit au départ (robot par robot), en tâche de fond, pour un robot choisi avant l'arrivée de ses
     fichiers, puis à l'ouverture de l'écorché et de l'inspecteur. Rend True si tout est bon."""
-    msgs, errs, lus, bruts = [], [], [], []                  # lus : fichiers demandés, sous leur nom du sommaire ; bruts : adresses réellement demandées
+    msgs, errs, lus = [], [], []                             # lus : fichiers demandés, sous leur nom du sommaire
     ok = True
     delai = 600000 if LOGICIEL else 120000
 
@@ -227,9 +227,8 @@ def a_la_demande(base):
         ok = ok and bool(c)
 
     def nom_url(u):
-        """Adresse d'un fichier du site, telle que le sommaire la donne : les GLB sont lus sous leur forme comprimée (« .glb.gz »)."""
-        u = u[len(base):]
-        return u[:-3] if u.endswith('.glb.gz') else u
+        """Adresse d'un fichier du site, telle que le sommaire la donne."""
+        return u[len(base):]
 
     def ouvrir(b):
         pg = b.new_page(viewport={'width': 1400, 'height': 900})      # un contexte neuf : pas de robot retenu d'une visite précédente
@@ -282,7 +281,7 @@ def a_la_demande(base):
 
         # 2. Départ sur le 2R ; les fichiers des autres robots sont retenus ici (aucun délai : l'ordre des demandes est donc certain)
         pg = ouvrir(b)
-        pg.on('request', lambda r: (bruts.append(r.url[len(base):]), lus.append(nom_url(r.url))) if r.url.startswith(base) else None)
+        pg.on('request', lambda r: lus.append(nom_url(r.url)) if r.url.startswith(base) else None)
         passe, retenus, libre = set(plan['url'][k] for k in plan['robots']['r2']['glb'] + plan['robots']['r2']['cartes']), [], [False]
 
         def route(r):
@@ -435,8 +434,6 @@ def a_la_demande(base):
         verdict(V1 == V2 and niv_int <= set(lus), 'inspecteurs : mêmes pièces et mêmes ensembles une fois tout le niveau « interieur » lu ('
                 + (f'{reste} fichiers de plus, que nul robot ne demande)' if reste else f'ses {len(niv_int)} fichiers sont tous demandés par un robot)')
                 + ('' if V1 == V2 else ' ; ' + ' ; '.join(f"{r} : {V1[r]} à la demande, {V2[r]} tout lu" for r in V1 if V1[r] != V2.get(r))))
-        gz, nus = [u for u in bruts if u.endswith('.glb.gz')], [u for u in bruts if u.endswith('.glb')]
-        verdict(gz and not nus, f"modèles lus sous leur forme comprimée : {len(gz)} demandes de « .glb.gz », {len(nus)} de « .glb » (attendu : aucune)")
         b.close()
     errs = filtrer(errs)
     for e in errs[:15]:

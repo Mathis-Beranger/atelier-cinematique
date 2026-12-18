@@ -3,11 +3,11 @@
 //  - fichier autonome (atelier_autonome.html, s'ouvre en double-clic) : les octets sont embarqués en base64 dans des blocs inertes à la fin de
 //    la page (<script type="application/octet-stream" id="don-…">, directive @octets de construire.py), décodés une fois la page lue ;
 //  - site (dist/index.html, GitHub Pages ou python -m http.server) : fichiers à côté de la page (modeles/…, decor/…), en pleine
-//    qualité, lus par fetch et gardés par le cache du navigateur. Les GLB y sont lus sous leur forme comprimée (« x.glb.gz », moitié
-//    moins d'octets) et décomprimés ici au fil de l'eau (donLire).
+//    qualité, lus par fetch et gardés par le cache du navigateur. GitHub Pages comprime les GLB en transit (gzip : à peu près moitié
+//    moins d'octets sur le réseau que les tailles du sommaire, qui sont celles des fichiers) ; un serveur local ne le fait pas.
 // Sommaire window.DONNEES (écrit par construire.py) :
 //   { livraison: 'autonome' | 'site',
-//     fichiers: { nom: { niveau, genre: 'glb' | 'image' | 'decor', octets, url? (site), gz? (site : existe aussi en « url.gz »), b64? (autonome),
+//     fichiers: { nom: { niveau, genre: 'glb' | 'image' | 'decor', octets, url? (site), b64? (autonome),
 //                        groupes?: ['modèle/groupe', …] } },
 //     decor: { fichier: nom, entete: { … }, base } }        // en-tête du pack DCR1 du décor, lu dès la construction des ateliers
 // Niveaux : « atelier » (robots, organes de l'atelier) et « interieur » (pièces que seuls l'écorché et l'inspecteur montrent). Le fichier
@@ -45,26 +45,14 @@ function donnee(nom, signal) {
       return typeof Uint8Array.fromBase64 === 'function' ? Uint8Array.fromBase64(s).buffer : fetch('data:application/octet-stream;base64,' + s).then(r => r.arrayBuffer());
     }).then(b => { DON.recu[nom] = b.byteLength; donSuivi(); return b; });
   }
-  return donLire(donUrl(nom), n => { DON.recu[nom] = n; donSuivi(); }, signal, f.gz);
+  return donLire(donUrl(nom), n => { DON.recu[nom] = n; donSuivi(); }, signal);
 }
-// fetch avec avancement (octets reçus, après décompression : comparables aux octets du sommaire) ; signal : pour l'interrompre.
-// gz : le fichier existe aussi comprimé à côté (« url.gz », écrit par construire.py --site). Un GLB y pèse moitié moins, et l'hébergeur
-// (GitHub Pages) ne comprime pas lui-même les fichiers binaires : c'est cette forme qui est lue, décomprimée au fil de l'eau par le
-// navigateur (DecompressionStream). Navigateur qui ne sait pas, ou flux illisible (serveur qui l'aurait déjà décomprimé, fichier
-// absent) : le fichier d'origine est lu à la place.
-async function donLire(url, prog, signal, gz) {
-  const o = signal ? { signal } : undefined;
-  if (gz && typeof DecompressionStream === 'function') {
-    try { return await donFlux(await fetch(url + '.gz', o), url + '.gz', prog, true); }
-    catch (e) { if (signal && signal.aborted) throw e; prog(0); }
-  }
-  return donFlux(await fetch(url, o), url, prog);
-}
-async function donFlux(r, url, prog, gz) {
+// fetch avec avancement (octets reçus, après décompression du transport : comparables aux octets du sommaire) ; signal : pour l'interrompre
+async function donLire(url, prog, signal) {
+  const r = await fetch(url, signal ? { signal } : undefined);
   if (!r.ok) throw new Error(`${url} : HTTP ${r.status}`);
-  const flux = gz ? r.body.pipeThrough(new DecompressionStream('gzip')) : r.body;
-  if (!flux || !flux.getReader) { const b = await r.arrayBuffer(); prog(b.byteLength); return b; }
-  const rd = flux.getReader(), L = []; let n = 0;
+  if (!r.body || !r.body.getReader) { const b = await r.arrayBuffer(); prog(b.byteLength); return b; }
+  const rd = r.body.getReader(), L = []; let n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; L.push(value); n += value.length; prog(n); }
   const u8 = new Uint8Array(n); let o = 0; L.forEach(m => { u8.set(m, o); o += m.length; });
   return u8.buffer;
