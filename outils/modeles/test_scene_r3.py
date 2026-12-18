@@ -57,6 +57,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: erreurs.append(str(e)))
     pg.on('console', lambda m: erreurs.append(m.text[:300]) if m.type == 'error' else None)
     pg.goto(sys.argv[1]); pg.wait_for_function('() => window.atelierPret === true', timeout=120000)
+    pg.wait_for_function('() => window.atelierCalme !== false', timeout=120000)      # le 3R n'est pas le robot de départ : ses modèles arrivent en tâche de fond
     out = {}
     for nom, js in controles.items():
         try:

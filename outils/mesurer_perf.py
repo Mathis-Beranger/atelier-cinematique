@@ -45,6 +45,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(3500 if url else 1500)
         if js:
             pg.evaluate('() => { ' + js + ' }')
+            attendre(pg)                                    # robot choisi, écorché : plus rien en cours de lecture ni de construction
         pg.wait_for_timeout(2500)
         pg.evaluate(SONDE)
         pg.wait_for_timeout(4000)

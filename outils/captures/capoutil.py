@@ -33,8 +33,8 @@ with sync_playwright() as p:
     for k, plan in enumerate(plans):
         r, wk, d, js = (plan.split(':', 3) + ['', ''])[:4]
         code = f"selectRobot('{r}'); const R = byId['{r}'];" + (f" wkOpen(R, {wk});" if wk not in ('-', '') else '')
-        pg.evaluate('() => { ' + code + ' }'); pg.wait_for_timeout(1500)
-        if js: pg.evaluate(f"() => {{ const R = byId['{r}']; {js} }}"); pg.wait_for_timeout(600)
+        pg.evaluate('() => { ' + code + ' }'); attendre(pg, r); pg.wait_for_timeout(1500)
+        if js: pg.evaluate(f"() => {{ const R = byId['{r}']; {js} }}"); attendre(pg); pg.wait_for_timeout(600)
         dx, dy, dz = [float(x) for x in d.split(',')]
         pg.evaluate(f"""() => {{ const R = byId['{r}'], v = new THREE.Vector3(); R.body.tcp.getWorldPosition(v); R.g3.worldToLocal(v);
             goView({{ pos: [v.x + {dx}, v.y + {dy}, v.z + {dz}], target: [v.x, v.y, v.z + 12] }}, true);

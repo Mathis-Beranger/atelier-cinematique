@@ -19,6 +19,7 @@ with sync_playwright() as p:
         if js:
             r = pg.evaluate('() => { ' + js + ' }')
             if r is not None: print(nom, '→', r)
+            attendre(pg)                                    # le js a pu changer de robot ou faire lire des modèles
         pg.wait_for_timeout(1500)
         pg.screenshot(path=os.path.join(out, f'{rob}_{nom}.png'))
     print('erreurs :', errs[:10] or 'aucune')
