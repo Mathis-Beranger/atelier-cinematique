@@ -17,7 +17,7 @@ with sync_playwright() as p:
         r, i, *v = a.split(':')
         js = f"selectRobot('{r}'); const R = byId['{r}']; wkOpen(R, {i}); " + (f"goView('{v[0]}', true);" if v else '') + " return WORKS['{r}'][{i}].title;".replace('{r}', r).replace('{i}', i)
         print(a, '→', pg.evaluate('() => { ' + js + ' }'))
-        pg.wait_for_timeout(2500)
+        attendre(pg, r); pg.wait_for_timeout(2500)
         pg.screenshot(path=os.path.join(out, f'{pre}_{r}_{i}.png'))
     print('erreurs :', errs[:10] or 'aucune')
     b.close()

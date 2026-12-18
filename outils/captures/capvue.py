@@ -46,7 +46,7 @@ with sync_playwright() as p:
         if js == '-': js = ''
         code = f"selectRobot('{r}'); const R = byId['{r}'];"
         if wk not in ('-', ''): code += f" wkOpen(R, {wk});"
-        pg.evaluate('() => { ' + code + ' }'); pg.wait_for_timeout(1200)
+        pg.evaluate('() => { ' + code + ' }'); attendre(pg, r); pg.wait_for_timeout(1200)
         if vue not in ('-', ''):
             if ',' in vue:
                 v = [float(x) for x in vue.split(',')]
@@ -56,6 +56,7 @@ with sync_playwright() as p:
         if js:
             r_ = pg.evaluate('() => { ' + js + ' }')
             if r_ is not None: print(plan, '→', r_)
+            attendre(pg)                                    # le js a pu ouvrir l'écorché ou l'inspecteur (site : organes internes lus à la demande)
         pg.wait_for_timeout(2200)
         nom = f"{pre}_{k}_{r}_{wk}_{vue if ',' not in vue else 'cam'}.png".replace('-', 'x')
         pg.screenshot(path=os.path.join(out, nom)); print('→', nom)

@@ -3,6 +3,7 @@ py -3.12 outils/captures/tournent.py [atelier_autonome.html] ; code de sortie 0 
 (il reconstruit le HTML)."""
 import os, sys
 from playwright.sync_api import sync_playwright
+from ouvrir import attendre
 
 # (robot, organe ou None pour le robot entier, noms de pièces ou de fiches attendus en mouvement)
 CAS = [
@@ -42,6 +43,7 @@ with sync_playwright() as p:
         pg.on('pageerror', lambda e: erreurs.append(str(e)))
         pg.goto(base + '?inspecter=' + robot)
         pg.wait_for_function('typeof INSP !== "undefined" && INSP.units && INSP.units.length > 0', timeout=60000)
+        attendre(pg)                                        # les autres robots sont construits en tâche de fond : on mesure au calme
         pg.evaluate('() => tourShow(-1)')
         if org:
             pg.evaluate('k => inspFocus(INSP.units.find(u => u.org && u.org.key === k).org)', org)

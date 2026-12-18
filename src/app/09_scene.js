@@ -264,8 +264,10 @@ function kit(R, live) {
 // Les robots y sont DÉJÀ déformés aux cotes de l'atelier : un nœud par segment (seg0…seg6), en mm, Z vers le haut, dans le repère du groupe de l'atelier à q = 0.
 // Lecture sans GLTFLoader : les fichiers ne contiennent que des maillages indexés (positions float32, normales int8 normalisées).
 // nodes : { modèle : { groupe : [{ g, m, pieces }] } }, complété fichier par fichier ; manque : un groupe promis par un fichier pas encore lu
-// a été demandé pendant la construction en cours (assembleBody le note : R.incomplet).
-const GLB = { nodes: null, mats: [], dim: new Map(), aoK: { value: 1.3 }, matCle: new Map(), manque: false };
+// a été demandé pendant la construction en cours (assembleBody le note : R.incomplet). vus : groupes demandés pour une pièce visible hors de
+// l'écorché ; attendus : fichiers du niveau « atelier » pas encore lus qui promettent l'un d'eux ; caches : ceux qui promettent une pièce
+// que seul l'écorché montre (assembleBody : R.vus, R.manque, R.caches).
+const GLB = { nodes: null, mats: [], dim: new Map(), aoK: { value: 1.3 }, matCle: new Map(), manque: false, vus: null, attendus: null, caches: null };
 const GLB_CARTER = new Set(['jaune_fanuc', 'noir_moteur', 'caoutchouc', 'noir_mat', 'gris_fonte', 'noir_marquage', 'vis_acier', 'resine_brute', 'fonte_brute']);       // carters des FANUC (et l'intérieur des coques creuses) : en verre dans l'écorché
 // Occlusion ambiante précalculée (attribut « ao », 0 = creux fermé, 1 = rien autour ; outils/modeles/faire_atelier_glb.py) : elle éteint la lumière
 // indirecte (ciel, reflets de la halle) dans les creux et aux jonctions des segments, et un peu la lumière directe. GLB.aoK règle sa force.
@@ -318,7 +320,8 @@ function glbAO(m) {
 }
 // Texture d'une image du GLB (WebP), décodée en asynchrone comme le décor ; en attendant, un pixel neutre (couleur css « neutre »).
 // L'image est dans le GLB (bufferView : fichier autonome) ou à côté (uri : site, partagée par les fichiers d'un même modèle ; ses octets
-// ont été lus avec le niveau, sinon on va les chercher). Clé : l'URL de l'image, ou le fichier et l'indice de la texture.
+// viennent de la couche de données, donImage : après le modèle, qui s'affiche d'abord avec le pixel neutre). Clé : l'URL de l'image, ou le
+// fichier et l'indice de la texture.
 const GLB_TEX = new Map();
 function glbTexCle(S, i) {
   const tx = S.J.textures[i], src = tx.extensions && tx.extensions.EXT_texture_webp ? tx.extensions.EXT_texture_webp.source : tx.source, im = S.J.images[src];
@@ -331,10 +334,10 @@ function glbTex(S, i, neutre) {
   const t = new THREE.Texture(c); Object.assign(t, { flipY: false, encoding: THREE.LinearEncoding, anisotropy: (T.caps && T.caps.maxAniso) || 1, needsUpdate: true });
   if (typeof createImageBitmap !== 'undefined') {
     const v = im.bufferView !== undefined ? S.J.bufferViews[im.bufferView] : null;
-    const octets = v ? Promise.resolve(new Uint8Array(S.bin, S.b0 + (v.byteOffset || 0), v.byteLength))
-      : DON.images.has(cle) ? Promise.resolve(DON.images.get(cle)) : fetch(cle).then(r => { if (!r.ok) throw new Error(cle + ' : HTTP ' + r.status); return r.arrayBuffer(); });
+    const octets = v ? Promise.resolve(new Uint8Array(S.bin, S.b0 + (v.byteOffset || 0), v.byteLength)) : donImage(cle);
+    donTravail(1);
     octets.then(o => createImageBitmap(new Blob([o], { type: im.mimeType || 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
-      .then(b => { t.image = b; t.needsUpdate = true; DON.images.delete(cle); }, e => console.warn('Carte de détail illisible :', e));
+      .then(b => { t.image = b; t.needsUpdate = true; }, e => console.warn('Carte de détail illisible :', e)).finally(() => donTravail(-1));
   }
   GLB_TEX.set(cle, t); return t;
 }
@@ -499,10 +502,15 @@ function glbInit() {
   while (DON.tampons.length) { const t = DON.tampons.shift(); glbLire(t.b, t.nom, t.f.url ? donUrl(t.nom) : location.href); }
   return GLB.nodes;
 }
-// Groupe d'un modèle (« hd », « detail ») ; s'il manque mais qu'un fichier pas encore lu le promet, la construction en cours le note
-function glbGroupe(mod, grp) {
-  const nd = orgNoeud(mod), L = (glbInit()[nd] || {})[grp];
-  if (!L && donAttendu(nd + '/' + grp)) GLB.manque = true;
+// Groupe d'un modèle (« hd », « detail ») ; s'il manque mais qu'un fichier pas encore lu le promet, la construction en cours le note.
+// parent : là où la pièce sera posée. Sous un groupe caché (ecorcheSeul : organes que seul l'écorché montre), elle n'est pas attendue
+// pour afficher le robot (son fichier du niveau « atelier », s'il manque : GLB.caches, la tâche de fond le lira) ; sinon son groupe est
+// noté (GLB.vus) et, s'il manque, son fichier du niveau « atelier » aussi (GLB.attendus).
+function glbGroupe(mod, grp, parent) {
+  const nd = orgNoeud(mod), cle = nd + '/' + grp, L = (glbInit()[nd] || {})[grp], k = L ? null : donAttendu(cle);
+  let vu = !!GLB.vus; for (let o = parent; vu && o; o = o.parent) vu = o.visible;
+  if (vu) GLB.vus.add(cle);
+  if (k) { GLB.manque = true; if (GLB.vus && DONNEES.fichiers[k].niveau === 'atelier') (vu ? GLB.attendus : GLB.caches).add(k); }
   return L || [];
 }
 // Un GLB : matières (une seule par contenu, d'un fichier à l'autre : le site coupe un organe en deux fichiers qui partagent son atlas),
@@ -566,7 +574,7 @@ function glbLire(bin, nom, base) {
 }
 // Une pièce d'un modèle (géométries et matériaux partagés) ; le fantôme (kit non « vivant ») prend le matériau du fantôme
 function glbPiece(K, M, mod, nom, parent) {
-  const g = new THREE.Group(), L = glbGroupe(mod, nom);
+  const g = new THREE.Group(), L = glbGroupe(mod, nom, parent);
   if (K.insp) L.forEach(e => inspPieces(e, mod, nom, g)); else L.forEach(({ g: geom, m }) => g.add(new THREE.Mesh(geom, K.live ? m : M.shell)));      // inspecteur : une maille par pièce
   if (COUPE[mod]) g.userData.coupe = 'cao';                                 // carter de robot : coupé dans l'écorché (09_coupe.js)
   if (parent) parent.add(g); return g;
@@ -594,7 +602,7 @@ const ecoVis = (d3, q4, kv) => ({ cannelure: q4, vis: q4 + kv * d3, mot4: ECO.vi
 // Maillages d'un groupe d'organe, un par pièce (tampons partagés, seule la plage d'indices change) : [{ m, base: nom sans son numéro }]
 function ecoPieces(mod, grp, parent, garder) {
   const out = [];
-  glbGroupe(mod, grp).forEach(e => (e.pieces || []).forEach(([nom, a, n]) => {
+  glbGroupe(mod, grp, parent).forEach(e => (e.pieces || []).forEach(([nom, a, n]) => {
     const base = nom.replace(/_\d+$/, ''); if (garder && !garder(base)) return;
     const m = new THREE.Mesh(geo(`piece|${e.g.uuid}|${a}`, () => {
       const g = new THREE.BufferGeometry(), P = e.g.attributes.position, I = e.g.index.array, b = new THREE.Box3(), v = new THREE.Vector3();
@@ -2866,7 +2874,7 @@ function qualityTic(now) {
   G.ng = ng;
   if (np !== G.np) { G.np = np; G.ign = Math.max(G.ign, 3); }
   if (typeof CHAUFFE !== 'undefined' && CHAUFFE.file !== G.cf) { G.cf = CHAUFFE.file; G.nc++; G.tc = now; const fin = () => { G.nc--; G.ign = Math.max(G.ign, 3); }; CHAUFFE.file.then(fin, fin); }
-  if (REPOS.r || document.hidden || T.perdu || (G.nc > 0 && now - G.tc < 8000)) G.ign = Math.max(G.ign, 2);
+  if (REPOS.r || document.hidden || T.perdu || DON.travaux > 0 || (G.nc > 0 && now - G.tc < 8000)) G.ign = Math.max(G.ign, 2);      // DON.travaux : lecture ou construction différée d'un robot en cours (09_donnees.js)
   if (G.ign > 0 || !(dt > 0)) { G.ign--; E.n = 0; E.tv = 0; return; }
   G.ema = G.ema ? G.ema + (Math.min(dt, 400) - G.ema) * 0.12 : dt;
   if (T.quality !== 'auto') return;
@@ -2878,9 +2886,13 @@ function qualityTic(now) {
 // Assemble le modèle 3D d'un robot (corps, repères base et outil, pièces du projecteur, fantôme) et le range dans R.
 // scoped = vrai pour une reconstruction (rebuildBody) : les géométries nouvelles (hors cache GEO) et les étiquettes créées pendant la construction sont notées dans R.own,
 // pour être libérées avec ce modèle. Au démarrage, scoped est faux : les géométries entrent dans le cache comme toujours.
+// Site : R.incomplet (des pièces promises par un fichier pas encore lu : le robot sera reconstruit), R.vus (groupes des pièces visibles hors
+// de l'écorché, pour le contrôle de DON_VISIBLES), R.manque (fichiers pas encore lus de ces pièces) et R.caches (fichiers du niveau
+// « atelier » pas encore lus des organes que seul l'écorché montre). Tant qu'il manque une pièce visible, le robot est voilé (corps, repère
+// de base, pastilles et étiquettes des axes cachés) : on ne montre pas un robot sans ses carters. rebuildBody le dévoile.
 function assembleBody(R, scoped) {
   const M = T.M, MD = T.MD, G = T.G, keyOf = new Map(Object.keys(M).map(k => [M[k], k]));
-  labelSink = []; geoScope = scoped ? new Map() : null; GLB.manque = false;
+  labelSink = []; geoScope = scoped ? new Map() : null; GLB.manque = false; GLB.vus = new Set(); GLB.attendus = new Set(); GLB.caches = new Set();
   try {
     R.kit = kit(R, true); R.body = BUILD[R.id](M, R.kit); R.g3.add(R.body.root); addFrames(R);
     R.incomplet = GLB.manque;                               // site : des organes internes pas encore lus (donneesInterieur reconstruira)
@@ -2893,8 +2905,11 @@ function assembleBody(R, scoped) {
       if (!o.material.isMeshBasicMaterial && k !== 'glass') { o.castShadow = !o.userData.decal; o.receiveShadow = true; }
     });
     R.ghost = BUILD[R.id](G, kit(R, false)); R.ghost.root.visible = false; R.g3.add(R.ghost.root);
-  } finally { R.own = { labels: labelSink, geos: geoScope }; labelSink = geoScope = null; }
+  } finally { R.own = { labels: labelSink, geos: geoScope }; labelSink = geoScope = null; R.vus = [...GLB.vus]; R.manque = [...GLB.attendus]; R.caches = [...GLB.caches].filter(k => !GLB.attendus.has(k)); GLB.vus = GLB.attendus = GLB.caches = null; }
+  if (R.manque.length) robotVoile(R, true);                // site : modèles pas encore lus, le robot reste caché jusqu'à leur arrivée (robotPret, 09_donnees.js)
 }
+// Voile d'un robot construit sans ses modèles (les constructeurs ont mis leurs formes de repli) : corps, repère de base, pastilles et étiquettes
+function robotVoile(R, v) { R.body.root.visible = R.frameBase.visible = !v; R.kit.badges.forEach(b => { b.sp.visible = !v; }); R.own.labels.forEach(L => { if (!L.frm) L.off = v; }); }
 // Matériaux partagés entre robots (ou avec les contrôles) : une reconstruction n'y touche jamais
 function sharedMaterials() {
   return new Set([...Object.values(T.M), ...Object.values(T.MD), T.ghostMat, T.skBone, T.skJoint, T.skC1, T.skC2, T.skAxis, T.rangeMat, T.stopMat, T.wMat, T.inner.motor, T.inner.gear, ...(T.triM[0] || []), ...(T.triM[1] || []), ...GLB.mats, ...GLB.dim.values(), ...COUPE_OPAQUE.values(), ...(typeof PX !== 'undefined' ? Object.values(PX.mats) : []), ...(typeof FB !== 'undefined' && FB.tMat ? [FB.tMat] : [])]);
@@ -2956,6 +2971,33 @@ function robotEnv(o = {}) {
 }
 function robotEnvMat(m, k = T.envRK) { if (!m || !('envMap' in m)) return; m.envMap = T.envR; if (m.userData.envK === undefined) m.userData.envK = m.envMapIntensity ?? 1; m.envMapIntensity = m.userData.envK * k; m.needsUpdate = true; }
 function themeKit(R) { R.kit.arcs.forEach(a => { a.mat.color.copy(T.colQ); a.lm.color.copy(T.colQ); }); R.kit.arrows.forEach(a => { if (a) a.mat.color.copy(T.colQ); }); }
+// Construction différée (2026-12-18) : init3D ne construit que le robot de départ ; les autres le sont en tâche de fond (donneesFond,
+// 09_donnees.js), ou dans l'instant si on les choisit (selectRobot → robotMontrer). Un robot pas encore construit a de quoi traverser
+// toutes les boucles sur ROBOTS : son groupe R.g3 (vide), un kit vide, aucune pièce (R.parts), une matière de quadrillage provisoire
+// (applyTheme y dessine déjà le quadrillage, buildEnv pose la vraie), R.incomplet. Les champs que seule la construction pose sont
+// paresseux : y toucher construit le robot (filet : aucun chemin ne trouve un robot à moitié là).
+const ROBOT_TARD = ['body', 'ghost', 'own', 'frameBase', 'frameTool', 'env', 'decor', 'station'];
+function robotAttente(R) {
+  Object.assign(R, { construit: false, incomplet: true, manque: [], caches: [], vus: [], parts: [], kit: kit(R, true), gridMat: new THREE.MeshBasicMaterial() });
+  ROBOT_TARD.forEach(k => Object.defineProperty(R, k, { configurable: true, enumerable: true, get() { robotConstruire(R); return R[k]; },
+    set(v) { Object.defineProperty(R, k, { configurable: true, enumerable: true, writable: true, value: v }); } }));
+}
+// Corps, décor de cellule et poste opérateur d'un robot, s'il ne les a pas encore. Dans init3D, avant les postes (T.postes), la halle, le
+// poste et le thème viennent après, dans l'ordre d'avant ; plus tard, tout est fait ici, comme init3D et applyTheme l'ont fait pour les autres.
+function robotConstruire(R) {
+  if (R.construit || !T.ok) return;
+  R.construit = true; ROBOT_TARD.forEach(k => { delete R[k]; });
+  const nl = T.labels.length, ns = (T.surf || []).length, g0 = R.gridMat;
+  assembleBody(R, false);
+  const env = buildEnv(R); R.g3.add(env.group); R.decor = env.items; R.env = env.group;
+  R.gridMat.map = g0.map; g0.dispose();                     // le quadrillage déjà dessiné passe à la vraie matière
+  { const e = robotContractErrors(R, true); if (e.length) throw new Error(e.join('\n')); }      // le décor a fixé floorZ : contrat complet
+  if (!T.postes) return;
+  R.station = buildStation(R);
+  if (T.colQ) { T.surf.slice(ns).forEach(s => s.m.color.copy(theme === 'dark' ? s.night : s.day)); themeKit(R); } T.look = -1;
+  if (T.toolLab) T.labels.slice(nl).forEach(L => { if (!L.frm) T.toolLab.el.parentNode.insertBefore(L.el, T.toolLab.el); });      // ses étiquettes avant celles de la scène, comme au départ
+  decorUpgrade();
+}
 function init3D() {
   const host = $('stage'), fail = t => host.insertAdjacentHTML('beforeend', `<div class="nogl">${t}</div>`);
   if (!window.THREE) return fail('La bibliothèque 3D n’a pas pu démarrer. Recharge la page.');
@@ -3043,19 +3085,19 @@ function init3D() {
   Object.assign(T, { renderer, scene, camera, controls, M, MD, G, ghostMat: gm, ok: true }); _cam = new THREE.Vector3();
   try { glbInit(); } catch (e) { console.error('Modèles réalistes illisibles', e); }
   robotEnv();
+  const depart = robotDepart();                             // seul ce robot est construit ici (tous pour les tests : DON.tout), les autres après la première image
   ROBOTS.forEach(R => {
     R.g3 = new THREE.Group(); R.g3.visible = false; scene.add(R.g3);
-    assembleBody(R, false);
-    const env = buildEnv(R); R.g3.add(env.group); R.decor = env.items; R.env = env.group;
+    robotAttente(R); if (DON.tout || R === depart) robotConstruire(R);
     R.trGroup = new THREE.Group(); R.g3.add(R.trGroup);
     R.mks = []; poseMark(R, 0); poseMark(R, 1);
   });
-  checkRobots(true);                                        // les décors ont fixé floorZ : on vérifie le contrat complet
   // Halle commune (posée sous le robot affiché), poste opérateur de chaque robot : pupitre, écran, arrêt d'urgence, barrière
   T.hallG = buildHall(); T.hall = T.hallG.g; scene.add(T.hall); hmiInit();
   { const gm = new THREE.MeshStandardMaterial({ color: col('#E6DCC9'), roughness: 1, metalness: 0 }), gd = at(new THREE.Mesh(new THREE.CircleGeometry(40000, 72), gm), 0, 0, -3); gd.receiveShadow = true; T.hall.add(gd); T.horizon = gd; (T.surf = T.surf || []).push({ m: gm, day: gm.color.clone(), night: col('#2B2F35') }); }   // sol prolongé jusqu'à l'horizon
   scene.fog = new THREE.Fog(0xefe9df, 7000, 26000);
-  ROBOTS.forEach(R => { R.station = buildStation(R); });
+  ROBOTS.forEach(R => { if (R.construit) R.station = buildStation(R); }); T.postes = true;
+  donneesFond();
   // Pièce à saisir du SCARA : posée dans le bac, elle suit la pince quand celle-ci se referme dessus
   {
     const m = new THREE.Group(), body = cyl('z', 11, PIECE_H, new THREE.MeshStandardMaterial({ color: col('#EEF0F3'), roughness: 0.4, metalness: 0.3 }), { f: 2 }), tag = at(new THREE.Object3D(), 0, 0, PIECE_H + 6);

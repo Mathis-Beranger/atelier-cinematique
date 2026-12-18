@@ -7,9 +7,12 @@
     py -3.12 outils/verifier.py --logiciel      # sans carte graphique (rendu logiciel, plus lent) : intégration continue
 
 Site : construit dans dist/ (outils/construire.py --site), servi par un petit serveur HTTP lancé ici (fetch ne marche pas en file://).
-Mêmes contrôles que le fichier autonome, plus le chargement à la demande : au départ, seuls les fichiers du niveau « atelier » sont lus ;
-l'écorché lit le niveau « interieur » et reconstruit les robots qui l'attendaient (vis du SCARA, réducteurs RV du Delta) ; l'inspecteur
-montre alors les pièces de détail. Sur les deux livraisons, l'inspecteur de chaque robot s'ouvre, puis chacun de ses ensembles et la
+Mêmes contrôles que le fichier autonome, plus le chargement à la demande, robot par robot : au départ, seuls les modèles du robot affiché
+sont lus (un tiers au plus du niveau « atelier », pour chacun des 5 robots) et lui seul est construit ; les autres suivent en tâche de
+fond ; un robot choisi avant l'arrivée de ses fichiers passe devant, reste voilé sous la pastille de chargement, puis apparaît complet ;
+la table DON_VISIBLES (src/app/09_donnees.js), qui dit quels modèles lire pour quel robot, est comparée à ce que chaque robot demande
+vraiment quand on le construit. L'écorché lit le niveau « interieur » et reconstruit les robots qui l'attendaient (vis du SCARA,
+réducteurs RV du Delta) ; l'inspecteur montre alors les pièces de détail. Sur les deux livraisons, l'inspecteur de chaque robot s'ouvre, puis chacun de ses ensembles et la
 nomenclature, sans erreur. Le fichier autonome doit rester sous 50 Mo.
 Les erreurs de la console sont ramenées à leur fichier source (src/…:ligne) quand elles citent une ligne du HTML.
 Code de sortie 0 = tout est bon. Ne remplace pas les captures (outils/captures/) : il faut toujours REGARDER le rendu.
@@ -116,7 +119,21 @@ def tests(url, source):
 
 
 # Chargement à la demande (site) : ce que la page a lu au départ, puis après l'écorché, puis dans l'inspecteur
+# Posé avant le premier script de la page : à l'instant de atelierPret, les fichiers demandés et les robots construits
+SONDE_DEPART = """{ let pret; Object.defineProperty(window, 'atelierPret', { configurable: true, get() { return pret; }, set(v) { pret = v;
+    if (v && !window.__depart) window.__depart = { demandes: Object.keys(DON.F), construits: ROBOTS.filter(R => R.construit).map(R => R.id) }; } }); }"""
 DEMANDE_JS = {
+    # ce que la table annonce pour chaque robot de départ : ses GLB, leurs cartes cuites (lues après la première image), les octets
+    'plan': """() => { const F = DONNEES.fichiers, at = donNoms('atelier'), o = L => L.reduce((s, k) => s + (F[k].octets || 0), 0),
+        cartes = k => at.filter(x => F[x].genre === 'image' && x.startsWith(k.replace(/\\.glb$/, '_')));
+        return { total: o(at), glbTotal: o(at.filter(k => F[k].genre === 'glb')), url: Object.fromEntries(at.map(k => [k, F[k].url])),
+                 robots: Object.fromEntries(ROBOTS.map(R => { const g = donDepart(R.id), c = g.flatMap(cartes); return [R.id, { nom: R.name, glb: g, cartes: c, octets: o(g), octetsCartes: o(c) }]; })) }; }""",
+    'choisi': """(id) => { selectRobot(id); const R = byId[id], c = document.getElementById('charge');
+        return { construit: R.construit, manque: R.manque.length, voile: !R.body.root.visible, pastille: c.hidden ? '' : document.getElementById('charge-t').textContent }; }""",
+    'servi': """(id) => robotPret(id).then(R => new Promise(r => setTimeout(() => r({ complet: R.construit && !R.manque.length, visible: R.body.root.visible,
+        pieces: R.parts.length, construits: ROBOTS.filter(X => X.construit).map(X => X.id), pastille: !document.getElementById('charge').hidden }), 100)))""",
+    'fond': """() => ({ construits: ROBOTS.filter(R => R.construit).map(R => R.id), controle: donControle(), atelier: !!DON.pret.atelier,
+        juste: JSON.stringify(Object.fromEntries(donControle().map(c => [c.id, c.vus]))).replace(/"/g, "'") })""",
     'niveaux': """() => { const N = {}; Object.entries(DONNEES.fichiers).forEach(([k, f]) => { if (f.url) (N[f.niveau] = N[f.niveau] || []).push(f.url); }); return N; }""",
     'robots': """() => ROBOTS.map(R => [R.id, !!R.incomplet])""",
     'ecorche': """() => { const s = (id, n) => byId[id].kit.spin.some(x => x.nom === n);
@@ -181,30 +198,113 @@ def inspecteurs_page(url, source):
 
 
 def a_la_demande(base):
-    """Site seulement : niveaux lus au départ, à l'ouverture de l'écorché, puis de l'inspecteur. Rend True si tout est bon."""
+    """Site seulement : ce qui est lu et construit au départ (robot par robot), en tâche de fond, pour un robot choisi avant l'arrivée de ses
+    fichiers, puis à l'ouverture de l'écorché et de l'inspecteur. Rend True si tout est bon."""
     msgs, errs, lus = [], [], []
     ok = True
+    delai = 600000 if LOGICIEL else 120000
 
     def verdict(c, texte):
         nonlocal ok
         print(('  ' if c else '  ✗ ') + texte)
         ok = ok and bool(c)
+
+    def ouvrir(b):
+        pg = b.new_page(viewport={'width': 1400, 'height': 900})      # un contexte neuf : pas de robot retenu d'une visite précédente
+        pg.add_init_script(SONDE_DEPART)
+        ecouter(pg, msgs, errs, True)
+        return pg
+
+    def depart(pg, plan, rid):
+        """À l'instant de atelierPret : seuls les modèles du robot de départ ont été demandés, lui seul est construit."""
+        D, P = pg.evaluate('() => window.__depart'), plan['robots'][rid]
+        glb = sorted(k for k in D['demandes'] if k.endswith('.glb'))
+        autres = [k for k in D['demandes'] if k not in P['glb'] and k not in P['cartes']]
+        verdict(glb == sorted(P['glb']) and not autres and D['construits'] == [rid],
+                f"départ sur le {P['nom']} : {len(glb)} modèle(s) lu(s) ({', '.join(k.rsplit('/', 1)[-1] for k in glb)} : {P['octets'] / 1e6:.1f} Mo sur les "
+                f"{plan['total'] / 1e6:.1f} Mo du niveau « atelier »), robots construits : {', '.join(D['construits']) or 'aucun'}"
+                + (f" ; lus en trop : {', '.join(autres)}" if autres else ''))
+
     print('— chargement à la demande —')
     with sync_playwright() as p:
         b = navigateur(p)
-        pg = b.new_page(viewport={'width': 1400, 'height': 900})
-        ecouter(pg, msgs, errs, True)
+        # 1. Départ sur le 6 axes (ancre de l'URL), et ce que la table annonce pour chacun des 5 robots
+        pg = ouvrir(b)
+        pg.goto(base + 'index.html#r6', timeout=delai)
+        pg.wait_for_function('() => window.atelierPret === true', timeout=delai)
+        plan = pg.evaluate(DEMANDE_JS['plan'])
+        depart(pg, plan, 'r6')
+        for rid, P in plan['robots'].items():
+            n = P['octets'] + P['octetsCartes']
+            verdict(3 * n <= plan['total'], f"  {rid:6s} : {P['octets'] / 1e6:4.1f} Mo de modèles avant la première image, {P['octetsCartes'] / 1e6:4.1f} Mo de cartes cuites ensuite"
+                    f" = {100 * n / plan['total']:4.1f} % du niveau « atelier » (un tiers au plus)")
+        pg.close()
+
+        # 2. Départ sur le 2R ; les fichiers des autres robots sont retenus ici (aucun délai : l'ordre des demandes est donc certain)
+        pg = ouvrir(b)
         pg.on('request', lambda r: lus.append(r.url[len(base):]) if r.url.startswith(base) else None)
-        pg.goto(base + 'index.html', timeout=600000 if LOGICIEL else 120000)
-        pg.wait_for_function('() => window.atelierPret === true', timeout=600000 if LOGICIEL else 120000)
-        pg.wait_for_timeout(1500)
+        passe, retenus, libre = set(plan['url'][k] for k in plan['robots']['r2']['glb'] + plan['robots']['r2']['cartes']), [], [False]
+
+        def route(r):
+            u = r.request.url[len(base):]
+            if libre[0] or u in passe: r.continue_()
+            else: retenus.append((u, r))
+
+        def lacher(urls=None):
+            """Laisse passer ces fichiers (tous, sans argument), y compris leurs demandes retenues."""
+            if urls is None: libre[0] = True
+            else: passe.update(urls)
+            for u, r in retenus[:]:
+                if libre[0] or u in passe:
+                    retenus.remove((u, r))
+                    try: r.continue_()
+                    except Exception: pass                   # demande abandonnée par la page entre-temps (lecture de fond interrompue)
+
+        def attendre_retenu(cond, quoi):
+            for _ in range(delai // 50):
+                if any(cond(u) for u, _ in retenus): return True
+                pg.wait_for_timeout(50)
+            verdict(False, quoi + ' : demande jamais faite')
+            return False
+
+        pg.route(base + 'modeles/**', route)
+        pg.goto(base + 'index.html', timeout=delai)
+        try:
+            pg.wait_for_function('() => window.atelierPret === true', timeout=delai)
+        except Exception:
+            verdict(False, 'départ sur le 2R : la page attend des fichiers qui ne sont pas ceux du 2R : ' + ', '.join(u for u, _ in retenus))
+            lacher()
+            pg.wait_for_function('() => window.atelierPret === true', timeout=delai)
+        depart(pg, plan, 'r2')
+        # la tâche de fond demande un fichier d'un autre robot (retenu) ; on choisit alors le Delta, le dernier de son ordre
+        attendre_retenu(lambda u: True, 'tâche de fond')
+        fond1 = retenus[0][0] if retenus else '—'
+        D = plan['robots']['delta']
+        C = pg.evaluate(DEMANDE_JS['choisi'], 'delta')
+        verdict(C['construit'] and C['manque'] and C['voile'] and 'Delta' in C['pastille'],
+                f"Delta choisi avant ses fichiers : construit {C['construit']}, voilé {C['voile']}, pastille « {C['pastille']} »")
+        prio = attendre_retenu(lambda u: u in [plan['url'][k] for k in D['glb']], 'modèles du Delta')
+        lacher([plan['url'][k] for k in D['glb'] + D['cartes']])
+        S = pg.evaluate(DEMANDE_JS['servi'], 'delta') if prio else {'complet': False, 'visible': False, 'pieces': 0, 'construits': [], 'pastille': True}
+        verdict(S['complet'] and S['visible'] and S['pieces'] > 0 and not S['pastille'] and sorted(S['construits']) == ['delta', 'r2'],
+                f"Delta servi avant les autres (la tâche de fond attendait {fond1.rsplit('/', 1)[-1]}) : complet {S['complet']}, affiché {S['visible']}, {S['pieces']} pièces, "
+                f"pastille retirée {not S['pastille']}, robots construits : {', '.join(S['construits'])}")
+        # tout passe : la tâche de fond lit et construit le reste
+        lacher()
+        pg.wait_for_function('() => window.atelierCalme === true', timeout=delai)
+        pg.wait_for_timeout(500)
         N = pg.evaluate(DEMANDE_JS['niveaux'])
         atelier, interieur = set(N.get('atelier', [])), set(N.get('interieur', []))
-        verdict(atelier <= set(lus), f'départ : les {len(atelier)} fichiers du niveau « atelier » sont lus')
-        verdict(not (interieur & set(lus)), f'départ : aucun des {len(interieur)} fichiers du niveau « interieur » n’est lu')
+        F = pg.evaluate(DEMANDE_JS['fond'])
+        verdict(atelier <= set(lus) and F['atelier'] and len(F['construits']) == 5,
+                f"tâche de fond : les {len(atelier)} fichiers du niveau « atelier » sont lus, {len(F['construits'])} robots construits sur 5")
+        faux = [c for c in F['controle'] if not c['ok']]
+        verdict(not faux and len(F['controle']) == 5, 'table DON_VISIBLES (src/app/09_donnees.js) : ' + ('chaque robot montre exactement les modèles annoncés' if not faux else
+                '; '.join(f"{c['id']} montre {c['vus']}, la table dit {c['dit']}" for c in faux) + ' ; table juste : ' + F['juste']))
+        verdict(not (interieur & set(lus)), f'tâche de fond : aucun des {len(interieur)} fichiers du niveau « interieur » n’est lu')
         inc = [r for r, i in pg.evaluate(DEMANDE_JS['robots']) if i]
         # le 6 axes et le SCARA ont des organes du site seul (βiS □40, CSF-14 / 11 / 8, niveau « interieur ») ; la vis du SCARA, les RV du Delta
-        verdict(set(inc) == {'scara', 'r6', 'delta', 'r3'}, f'départ : robots en attente des organes internes : {", ".join(inc) or "aucun"} (attendu : scara, r6, delta, r3)')
+        verdict(set(inc) == {'scara', 'r6', 'delta', 'r3'}, f'robots en attente des organes internes : {", ".join(inc) or "aucun"} (attendu : scara, r6, delta, r3)')
         pg.evaluate("() => { selectRobot('scara'); document.getElementById('ecbtn').click(); }")
         pg.wait_for_function('() => DON.pret.interieur && !ROBOTS.some(R => R.incomplet)', timeout=600000 if LOGICIEL else 60000)
         pg.wait_for_timeout(800)
