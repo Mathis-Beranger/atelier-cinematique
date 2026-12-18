@@ -7,6 +7,7 @@ function selectRobot(id) {
   if (cur && cur.hitOn) hitFx(cur, null);
   if (playing) { playing.t0 = -1e9; stepPlay(performance.now()); }
   cur = byId[id]; hot = null; hoverCfg = null; JOG.dir = null; JOG.info = null; NULLRUN = null;
+  robotMontrer(cur);                                         // pas encore construit : il l'est ici ; site : ses modèles passent devant les autres (09_donnees.js)
   cur.qv = null; cur.gripV = cur.grip;                       // on arrive sur la posture actuelle : pas de reste d'un mouvement quitté en route
   document.querySelectorAll('[data-robot]').forEach(t => t.setAttribute('aria-selected', t.dataset.robot === id));
   setView(cur); buildPanel(cur); refresh();

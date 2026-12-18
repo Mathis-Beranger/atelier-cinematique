@@ -56,6 +56,26 @@ vis du SCARA) à la première ouverture de l'écorché ou de l'inspecteur. Le d�
 `demarrer`, puis `window.atelierPret`). Les modèles du site viennent de `faire_atelier_glb.py --qualite site` → `glb_site/`
 (un fichier par modèle et par niveau, `sommaire.json`, budget gardé par `test_atelier_glb.py`, classe `SiteGlb`).
 
+**Robot par robot.** Au départ, la page ne lit et ne construit que le robot affiché (`robotDepart` : ancre de l'URL, sinon le
+dernier affiché, sinon le 2R). Sur le site, `DON_VISIBLES` dit quels modèles du niveau « atelier » chaque robot montre hors de
+l'écorché : 1,3 à 5,0 Mo de GLB avant la première image au lieu de 39,2 Mo. Chaque fichier a son état (`DON.F`, `donFichier`) :
+lu tout de suite (« vite »), ou à son tour dans une file servie un fichier à la fois (`donPomper`), en tête (« devant » : les
+cartes cuites d'un modèle, demandées par `glbTex` une fois le modèle affiché) ou en queue (« fond »). Une lecture pressée a
+tout le débit : la file attend, et son fichier en cours est interrompu s'il n'en est pas à la moitié. Après la première image,
+`donneesFond` lit les organes de l'écorché du robot affiché (`R.caches` : fichiers du niveau « atelier » des pièces que seul
+l'écorché montre, connus une fois le robot construit), puis lit et construit les autres robots un par un, dans un moment libre
+(`requestIdleCallback`), puis lit le reste du niveau « atelier » : la tâche de fond finie, la page est dans l'état où elle
+était quand tout était lu d'avance. Un robot pas encore construit (`robotAttente`) a de quoi traverser les boucles sur `ROBOTS`
+(kit vide, aucune pièce : un outil qui lit `R.kit` ou `R.parts` d'un robot non affiché attend d'abord `robotPret` ou
+`atelierCalme`) ; ses champs posés par la construction (`body`, `ghost`, `env`, `station`…) sont paresseux : y toucher le
+construit (`robotConstruire`). `selectRobot` appelle `robotMontrer` : le robot est construit dans l'instant ; si ses fichiers
+ne sont pas lus, il reste voilé sous la pastille de chargement, ils passent devant les autres, et il apparaît à leur arrivée
+(`robotPret`). `DON_VISIBLES` ne fait qu'annoncer : `glbGroupe` note ce que chaque robot demande vraiment (`R.vus`, `R.manque`),
+un fichier oublié est lu et le robot reconstruit (avertissement en console), et `verifier.py` compare la table aux demandes
+réelles (`donControle`). `?test` et `?debug` lisent et construisent tout d'abord (`DON.tout`). Signaux pour les outils :
+`window.atelierPret` (robot de départ affiché), `robotPret(id)` (promesse : ce robot est construit et complet) et
+`window.atelierCalme` (plus rien en cours de lecture ni de construction) ; `outils/captures/ouvrir.py` (`attendre`) les réunit.
+
 ## Données embarquées
 
 | Fichier | Fabriqué par | Contenu |
