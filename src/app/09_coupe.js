@@ -89,8 +89,11 @@ function coupeOpaque(base) {
 // Matière coupée par le plan d'un segment. mode : « creux » (carter de fonderie dessiné plein), « plein », « surface » (marquage : coupé, sans section)
 function coupeMat(base, c, mode, sec, paroi) {
   const m = base.clone(); m.userData = Object.assign({}, base.userData);
-  if (mode === 'surface') { const po = base.userData.po0; if (po) { m.polygonOffset = po[0]; m.polygonOffsetFactor = po[1]; m.polygonOffsetUnits = po[2]; } }
-  else { coupeEtat(m, base); m.side = THREE.DoubleSide; }
+  // « surface » : la copie garde l'état de la matière, sauf pour un marquage de carter (userData.carter : applyLook le rend translucide dans
+  // l'écorché), remis dans son état d'origine. Sinon la copie dépendait du moment où elle était faite : opaque si la coupe était préparée d'avance
+  // (chauffeAtelier), à 30 % d'opacité si elle l'était l'écorché déjà affiché (site, organes pas encore lus).
+  if (mode === 'surface' && !base.userData.carter) { const po = base.userData.po0; if (po) { m.polygonOffset = po[0]; m.polygonOffsetFactor = po[1]; m.polygonOffsetUnits = po[2]; } }
+  else { coupeEtat(m, base); if (mode !== 'surface') m.side = THREE.DoubleSide; }
   m.clippingPlanes = [c.plane]; m.clipShadows = true;                       // la lumière entre aussi par la coupe
   if (mode !== 'surface') m.extensions = { derivatives: true, fragDepth: true };
   const k0 = (base.color || new THREE.Color(1, 1, 1)).clone().convertLinearToSRGB();
