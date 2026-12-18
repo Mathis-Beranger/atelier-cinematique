@@ -52,6 +52,10 @@ function mecaSetup() {
   const orgs = []; root.traverse(o => { if (o.userData.orgInst) orgs.push(o); });
   const byOrg = new Map(); INSP.units.forEach(u => { if (u.org && u.base) { if (!byOrg.has(u.org)) byOrg.set(u.org, []); byOrg.get(u.org).push(u); } });
   const rel = (g, S) => new THREE.Matrix4().copy(g.matrixWorld).invert().multiply(S.matrixWorld), qt = new THREE.Quaternion();
+  // Pièce souple : sa géométrie déformable (copie propre, place au repos de chaque sommet : 10 à 30 ms par pièce sur le site, 270 ms pour les six
+  // réducteurs du 6 axes) n'est préparée qu'à sa première lecture (it.f), ou d'avance, une par tâche, juste après l'ouverture (mecaSuite) : elle
+  // ne fige plus l'ouverture de l'inspecteur. D'ici là (it.tard), la pièce garde la géométrie du modèle, qui est sa forme au repos.
+  const geo = MECA.geo, souple = (it, faire) => { it.tard = true; Object.defineProperty(it, 'f', { configurable: true, enumerable: true, get() { const f = faire(geo); it.tard = false; Object.defineProperty(it, 'f', { value: f, enumerable: true }); return f; } }); };
   root.updateMatrixWorld(true);
   orgs.forEach(g => {
     const oi = g.userData.orgInst, inner = g.children[0];
@@ -87,8 +91,8 @@ function mecaSetup() {
       }
       if (P.piv) it.c = P.piv[k === 'inter' || k === 'interhalf' ? 'inter' : k === 'in' ? 'in' : 'out'];            // bloc : chaque arbre tourne sur son axe, hors de celui de l'organe
       if (k === 'disc') it.sd = c.z < 17 ? 1 : -1;                                     // disque 1 décalé de +e, disque 2 de −e
-      if (['flex', 'cone', 'ring', 'cage'].includes(k)) it.f = mecaFlex(m, MECA.geo, k, P.rn[u.base], P);
-      if (k === 'balls') it.f = mecaBilles(m, MECA.geo, P);
+      if (['flex', 'cone', 'ring', 'cage'].includes(k)) souple(it, liste => mecaFlex(m, liste, k, P.rn[u.base], P));
+      if (k === 'balls') souple(it, liste => mecaBilles(m, liste, P));
       // pièce portée par le générateur d'onde (bague extérieure, billes, peigne) : ses angles sont comptés dans son repère, qui tourne déjà de l'entrée
       for (let p = m.parent; p; p = p.parent) if (p === O.rot) it.wg = true;
       O.items.push(it);
@@ -110,6 +114,13 @@ function mecaSetup() {
   });
   // Les rotors et générateurs d'onde pris en charge ici ne suivent plus la règle simple de inspSpin (× 30)
   INSP.K.spin.forEach(s => { s.meca = L.some(O => O.on && O.rot === s.o); });
+  mecaSuite(L);
+}
+// Prépare d'avance les pièces souples du robot inspecté, une par tâche, la main rendue entre deux ; atelierCalme attend la fin (captures, tests)
+async function mecaSuite(L) {
+  const reste = L.flatMap(O => O.items).filter(it => it.tard); if (!reste.length) return;
+  donTravail(1);
+  try { for (const it of reste) { await souffle(0); if (INSP.meca !== L) return; if (it.tard) void it.f; } } finally { donTravail(-1); }
 }
 // Anneau souple à fibre neutre inextensible (rayon rn), ovalisé d'une amplitude radiale a au grand axe. Un point de la fibre à l'angle φ du grand axe
 // se déplace de w = a cos 2φ vers l'extérieur et de v = −(a/2) sin 2φ le long de l'anneau (dv/dφ = −w : la fibre garde sa longueur) ; la section
@@ -222,6 +233,7 @@ function mecaPivote(it, a) {
 // q : angles des axes (degrés ou mm) ; Δq par rapport à la pose de repos INSP.q0
 function mecaApply(q) {
   if (!INSP.meca) return; const q0 = INSP.q0;
+  const repos = (it, mat, ell) => it.tard && !mat && !ell;      // pièce souple pas encore préparée et mécanisme au repos : la géométrie du modèle est déjà la bonne
   INSP.meca.forEach(O => {
     if (!O.on || O.key === 'servo' || O.key === 'vis') return;
     const RV = O.P, out = O.s * (q[O.i] - q0[O.i]) * DEG, inn = O.key === 'hd' ? -RV.N * out : RV.N * out, phi = -RV.Np * out, cg = O.key === 'hd' ? mecaCage(inn, out, RV) : 0;
@@ -232,9 +244,9 @@ function mecaApply(q) {
       else if (it.k === 'out') m.rotation.z = out;
       else if (it.k === 'half') m.rotation.z = out / 2;
       else if (it.k === 'in') m.rotation.z = inn;
-      else if (it.k === 'flex' || it.k === 'cone' || it.k === 'ring') { if (m.visible) mecaDeform(it.f, m.geometry, out - f, inn - f); }    // la bague extérieure suit la flexspline
-      else if (it.k === 'cage') { if (m.visible) mecaDeform(it.f, m.geometry, cg - f, inn - f); }
-      else if (it.k === 'balls') { if (m.visible) mecaBillesMaj(it.f, m.geometry, cg - f, inn - f); }
+      else if (it.k === 'flex' || it.k === 'cone' || it.k === 'ring') { if (m.visible && !repos(it, out - f, inn - f)) mecaDeform(it.f, m.geometry, out - f, inn - f); }    // la bague extérieure suit la flexspline
+      else if (it.k === 'cage') { if (m.visible && !repos(it, cg - f, inn - f)) mecaDeform(it.f, m.geometry, cg - f, inn - f); }
+      else if (it.k === 'balls') { if (m.visible && !repos(it, cg - f, inn - f)) mecaBillesMaj(it.f, m.geometry, cg - f, inn - f); }
       else if (it.k === 'crank') {                                                     // tourne de φ sur son axe, et orbite avec le porte-satellites
         const a = out + phi, [cx, cy] = it.c, co = Math.cos(out), so = Math.sin(out), ca = Math.cos(a), sa = Math.sin(a);
         m.rotation.z = a; mecaBase(it, _mb); m.position.set(_mb.x + co * cx - so * cy - (ca * cx - sa * cy), _mb.y + so * cx + co * cy - (sa * cx + ca * cy), _mb.z);
