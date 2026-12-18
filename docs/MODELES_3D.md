@@ -466,9 +466,11 @@ livraisons construites depuis le même `src/`.
 
 **Une seule couche d'accès aux données** (`src/app/09_donnees.js`), asynchrone dans les deux cas. `construire.py` remplace la
 directive `<!-- @donnees -->` de `src/page.html` par le sommaire `window.DONNEES` (fichiers, niveau, octets, groupes de modèles
-qu'ils contiennent, en-tête du pack du décor) et, dans le fichier autonome seulement, les octets en base64 (`window.DONNEES_B64`,
-lus par `fetch` d'une URL `data:`). Le démarrage (`14_demarrage.js`, `demarrer`) attend le niveau « atelier », puis construit la
-scène ; `window.atelierPret` dit que la page est prête (tests, captures). `glbInit` lit les GLB arrivés un par un (`glbLire` :
+qu'ils contiennent, en-tête du pack du décor) et, dans le fichier autonome seulement, la directive `<!-- @octets -->` par les octets
+en base64, dans des blocs inertes `<script type="application/octet-stream" id="don-…">` placés après le script principal (lus par
+`textContent` et `Uint8Array.fromBase64` ; sur un navigateur plus ancien, par `fetch` d'une URL `data:`). Le démarrage
+(`14_demarrage.js`, `demarrer`) crée le moteur de rendu sans attendre, attend le niveau « atelier », puis construit la scène en
+rendant la main entre les étapes ; `window.atelierPret` dit que la première image peut être dessinée sans gel (tests, captures). `glbInit` lit les GLB arrivés un par un (`glbLire` :
 une matière par contenu, même d'un fichier à l'autre ; cartes embarquées ou désignées par leur `uri`).
 
 **Niveaux du site** (`niveau_site` dans `faire_atelier_glb.py`) : « atelier » = les trois robots et les groupes `fixe`, `tourne`,

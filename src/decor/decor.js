@@ -2,8 +2,10 @@
 // (béton, carton ondulé, bois de palette, aluminium brossé, caoutchouc, tôle larmée), modèles d'atelier (Poly Haven CC0, Gazebo Fuel).
 // Données : glb_decor/decor.bin (outils/modeles/faire_decor.py), lu par la couche de données (09_donnees.js) : embarqué en base64 dans le
 // fichier autonome, à côté de la page dans le site ; son en-tête est recopié dans le sommaire (DONNEES.decor), lu dès la construction.
-// Tout arrive en asynchrone après init3D (fetch, DecompressionStream, createImageBitmap) : la scène s'affiche d'abord
-// avec ses textures dessinées, puis passe à la lumière et aux matières photo. Sans le pack, ou sur un navigateur trop ancien, rien ne change.
+// Tout arrive en asynchrone (fetch, DecompressionStream, createImageBitmap). La lecture part pendant init3D (decorAvance), dès que les modèles
+// sont lus : le décor lu avant la première image est posé tout de suite (une seule compilation des programmes d'ombrage, 09_chauffe.js) ; s'il
+// arrive après (site, réseau lent), la scène s'affiche d'abord avec ses textures dessinées, puis passe à la lumière et aux matières photo.
+// Sans le pack, ou sur un navigateur trop ancien, rien ne change.
 // Réglages → Décor : « Usine réelle » (fond photo, murs de la halle masqués) ou « Studio clair » (la halle dessinée, le brouillard) ;
 // la lumière HDRI et les matières photo restent dans les deux. ?decor=studio force le studio.
 const DECOR = { ok: false, photo: true, head: null, mats: {}, wait: [], props: [], models: {}, uC: { value: null }, uK: { value: 1 } };
@@ -62,10 +64,13 @@ function uvWorld(g, tile, grain, off = 0) {
 // ---------- Lecture du pack ----------
 const decorInflate = async u8 => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
 async function decorLoad() {
-  const J = decorHead(); if (!J || !T.ok || typeof DecompressionStream === 'undefined' || typeof createImageBitmap === 'undefined') return;
+  const J = decorHead(); if (!J || !T.renderer || typeof DecompressionStream === 'undefined' || typeof createImageBitmap === 'undefined') return;
   const buf = await donnee(DONNEES.decor.fichier);
   const view = i => new Uint8Array(buf, DECOR.base + J.vues[i][0], J.vues[i][1]), aniso = Math.min(8, (T.caps && T.caps.maxAniso) || 1);
   const bmp = {}, image = i => bmp[i] || (bmp[i] = createImageBitmap(new Blob([view(J.images[i].vue)], { type: J.images[i].mime }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+  // Tout ce qui se décode hors du fil principal part d'un coup (128 images, 54 maillages) : les étapes ci-dessous ne s'attendent plus l'une l'autre
+  J.images.forEach((_, i) => { image(i).catch(() => {}); });
+  const gonfle = new Map(); Object.values(J.modeles).forEach(M => M.prims.forEach(p => { const d = decorInflate(view(p.vue)); d.catch(() => {}); gonfle.set(p, d); }));
   const texCache = new Map();
   const tex = (i, srgb, o = {}) => {
     if (i === undefined || i === null) return Promise.resolve(null);
@@ -84,7 +89,10 @@ async function decorLoad() {
   { const E = J.env, raw = await decorInflate(view(E.vue)), n = E.w * E.h, d = new Uint8Array(n * 4);
     for (let i = 0; i < n; i++) { d[4 * i] = raw[i]; d[4 * i + 1] = raw[n + i]; d[4 * i + 2] = raw[2 * n + i]; d[4 * i + 3] = raw[3 * n + i]; }
     const t = new THREE.DataTexture(d, E.w, E.h, THREE.RGBAFormat, THREE.UnsignedByteType); Object.assign(t, { encoding: THREE.RGBEEncoding, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, generateMipmaps: false, flipY: false }); t.needsUpdate = true;
-    const pm = new THREE.PMREMGenerator(T.renderer); pm.compileEquirectangularShader(); DECOR.env = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose(); }
+    // programmes de la conversion compilés en parallèle d'abord (chauffeReflets, 09_chauffe.js), puis la carte est rendue
+    const para = typeof chauffeReflets === 'function' && chauffeOk(); if (para) await chauffeReflets(pm => pm.fromEquirectangular(t));
+    const pm = para ? chauffeGenerateur() : new THREE.PMREMGenerator(T.renderer); if (!para) pm.compileEquirectangularShader();
+    try { DECOR.env = pm.fromEquirectangular(t).texture; } finally { pm.dispose(); t.dispose(); if (para) chauffeRefletsFin(); } }
   // Matières répétables, grain des ateliers, fond
   await Promise.all(Object.entries(J.matieres).map(async ([k, e]) => { DECOR.mats[k] = { map: await tex(e.map, true), normal: await tex(e.normal), arm: await tex(e.arm), metal: !!e.metal, taille: e.taille }; }));
   if (J.grain !== undefined) { const g = wkGrain(); g.image = await image(J.grain); g.flipY = false; g.needsUpdate = true; }
@@ -101,7 +109,7 @@ async function decorLoad() {
       return m;
     }));
     const parts = await Promise.all(M.prims.map(async p => {
-      const d = await decorInflate(view(p.vue)), b = d.buffer, nv = p.nv, pad = x => (x + 3) & ~3; let o = 0;
+      const d = await gonfle.get(p), b = d.buffer, nv = p.nv, pad = x => (x + 3) & ~3; let o = 0;
       const qp = new Int16Array(b, o, nv * 3); o += pad(nv * 6); const qn = new Int8Array(b, o, nv * 3); o += pad(nv * 3);
       const qu = new Uint16Array(b, o, nv * 2); o += nv * 4; const qi = p.i32 ? new Uint32Array(b, o, p.ni) : new Uint16Array(b, o, p.ni);
       const pos = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
@@ -113,8 +121,14 @@ async function decorLoad() {
     }));
     DECOR.models[nom] = { parts, dim: M.dim };
   }));
-  decorFond(false); decorProps(false);
-  if (typeof chauffer === 'function' && !(typeof INSP !== 'undefined' && INSP.on)) {
+  await DECOR.scene;                                        // la halle est construite (decorStart, à la fin d'init3D)
+  // Sous l'écran de chargement (première image pas encore décidée), la main est rendue entre les étapes : rien n'est affiché, rien ne fige.
+  // Ensuite, tout est posé d'un bloc : aucune image ne doit montrer un décor à moitié appliqué.
+  const pause = () => typeof souffle === 'function' && CHAUFFE.depart ? souffle(8) : null;
+  await pause(); decorFond(false); await pause(); decorProps(false); await pause();
+  // Première image déjà décidée : les programmes du décor sont compilés en tâche de fond avant qu'il s'affiche. Sinon il est posé tout de suite, et
+  // la première image est préparée avec lui (chauffeDepart).
+  if (typeof chauffer === 'function' && !CHAUFFE.depart && !(typeof INSP !== 'undefined' && INSP.on)) {
     while (T.ok && !(T.renderer.info.programs && T.renderer.info.programs.length)) await new Promise(r => requestAnimationFrame(r));
     if (chauffeOk() && !(typeof INSP !== 'undefined' && INSP.on)) {
       const waitSet = new Set(DECOR.wait), waitClone = new Map();
@@ -132,6 +146,7 @@ async function decorLoad() {
   DECOR.wait.forEach(photoApply); DECOR.wait = [];
   decorEnv(); decorUpgrade(); decorMode();
   if (DECOR.propsG) DECOR.propsG.visible = true;
+  await pause();
   if (typeof postesReady === 'function') postesReady();      // modèles réels attendus par les postes (src/postes/stations.js)
 }
 
@@ -247,6 +262,18 @@ function decorVis() {
   _dc.copy(cp); _dc.z -= z; _dt.copy(ct); _dt.z -= z;
   DECOR.props.forEach(p => { p.g.visible = !(p.box.containsPoint(_dc) || segBox(_dc, _dt.x, _dt.y, _dt.z, p.box)); });
 }
+// Lecture du pack lancée par init3D dès que les modèles sont lus, pendant la construction des robots (sans la scène : decorLoad l'attend pour poser le décor)
+function decorAvance() {
+  if (DECOR.fini || !decorHead()) return;
+  DECOR.scene = new Promise(f => { DECOR.pose = f; });
+  DECOR.fini = decorLoad().catch(e => console.error('Décor réaliste illisible', e)).then(() => { DECOR.fait = true; });
+}
+// Le décor est-il lu, ou sur le point de l'être ? Fichier autonome : il est dans la page. Site : quand tous ses octets sont arrivés (sur un réseau
+// lent, la première image ne l'attend pas).
+function decorProche() {
+  const d = DONNEES.decor, f = d && DONNEES.fichiers[d.fichier];
+  return !!(DECOR.fini && !DECOR.fait && f && (f.b64 !== undefined || (DON.recu[d.fichier] || 0) >= f.octets));
+}
 function decorStart() {
   if (!T.ok) return;
   T.decorL0 = { hemi: T.hemi.intensity, key: T.key.intensity, rim: T.rim.intensity, fill: T.fill.intensity, expo: T.renderer.toneMappingExposure, fog: T.scene.fog };
@@ -257,5 +284,6 @@ function decorStart() {
   // Usine réelle attendue : pas de brouillard dès la première image. Sinon chaque programme d'ombrage est compilé deux fois de suite,
   // avec le brouillard du studio puis sans (≈ 3 s de gel au chargement) ; il revient si le décor ne se lit pas.
   if (DECOR.photo) T.scene.fog = null;
-  decorLoad().catch(e => console.error('Décor réaliste illisible', e)).then(() => { if (!DECOR.ok) T.scene.fog = T.decorL0.fog; fin(); });
+  decorAvance(); DECOR.pose();
+  DECOR.fini.then(() => { if (!DECOR.ok) T.scene.fog = T.decorL0.fog; fin(); });
 }

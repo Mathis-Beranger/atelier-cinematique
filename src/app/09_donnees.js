@@ -1,7 +1,7 @@
 // ===== Données binaires : modèles 3D et décor (2026-12-09) =====
 // Une seule couche d'accès aux octets, asynchrone, pour les deux livraisons construites depuis src/ par outils/construire.py :
-//  - fichier autonome (atelier_autonome.html, s'ouvre en double-clic) : les octets sont embarqués en base64 dans la page
-//    (window.DONNEES_B64) et lus par fetch d'une URL data: ; tout est là dès le départ ;
+//  - fichier autonome (atelier_autonome.html, s'ouvre en double-clic) : les octets sont embarqués en base64 dans des blocs inertes à la fin de
+//    la page (<script type="application/octet-stream" id="don-…">, directive @octets de construire.py), décodés une fois la page lue ;
 //  - site (dist/index.html, GitHub Pages ou python -m http.server) : fichiers à côté de la page (modeles/…, decor/…), en pleine
 //    qualité, lus par fetch et gardés par le cache du navigateur.
 // Sommaire window.DONNEES (écrit par construire.py) :
@@ -29,8 +29,16 @@ function donnee(nom, signal) {
   if (!f) return Promise.reject(new Error('donnée absente du sommaire : ' + nom));
   const B = window.DONNEES_B64 || {};
   if (f.b64 !== undefined) {
-    const s = B[f.b64]; if (s === undefined) return Promise.reject(new Error('données embarquées absentes : ' + nom));
-    return fetch('data:application/octet-stream;base64,' + s).then(r => r.arrayBuffer()).then(b => { delete B[f.b64]; DON.recu[nom] = b.byteLength; donSuivi(); return b; });
+    // Bloc inerte <script type="application/octet-stream" id="don-…"> à la fin de la page (construire.py, directive @octets) : le navigateur ne
+    // l'analyse pas, et le script démarre avant qu'il soit lu. On attend donc la fin de la page. Décodage direct (Uint8Array.fromBase64 : quelques
+    // millisecondes pour 35 Mo) ou, sur un navigateur plus ancien, par une URL data:. Le bloc est retiré une fois lu.
+    const page = document.readyState === 'loading' ? new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true })) : Promise.resolve();
+    return page.then(() => {
+      const el = document.getElementById('don-' + f.b64), s = el ? el.textContent : B[f.b64];
+      if (s === undefined) throw new Error('données embarquées absentes : ' + nom);
+      if (el) el.remove(); else delete B[f.b64];
+      return typeof Uint8Array.fromBase64 === 'function' ? Uint8Array.fromBase64(s).buffer : fetch('data:application/octet-stream;base64,' + s).then(r => r.arrayBuffer());
+    }).then(b => { DON.recu[nom] = b.byteLength; donSuivi(); return b; });
   }
   return donLire(donUrl(nom), n => { DON.recu[nom] = n; donSuivi(); }, signal);
 }
@@ -123,7 +131,7 @@ const donGlb = (k, niv) => { const f = DONNEES.fichiers[k]; return f.genre === '
 const donRobot = id => Object.keys(DONNEES.fichiers).filter(k => donGlb(k, 'atelier') && (DONNEES.fichiers[k].groupes || []).some(g => (DON_VISIBLES[id] || []).includes(g.split('/')[0])));
 // Fichiers à lire avant de construire la scène : ceux du robot de départ, et les GLB dont le sommaire ne dit pas le contenu (fichier autonome : un seul, tout y est)
 const donDepart = id => Object.keys(DONNEES.fichiers).filter(k => donGlb(k, 'atelier') && !DONNEES.fichiers[k].groupes).concat(donRobot(id));
-// Robot affiché au départ : l'ancre de l'URL, sinon le dernier affiché, sinon le 2R (la même règle que demarrer, 14_demarrage.js)
+// Robot affiché au départ : l'ancre de l'URL (#r6), sinon le dernier affiché, sinon le 2R (demarrer et le préchauffage de départ s'en servent)
 function robotDepart() {
   let id = 'r2'; const h = location.hash.slice(1);
   if (byId[h]) id = h; else { try { const s = localStorage.getItem('atelier2-tab'); if (byId[s]) id = s; } catch (e) {} }
@@ -177,6 +185,7 @@ async function donneesFond() {
   if (DON.fond || DON.tout || !T.ok) return;
   DON.fond = true; donTravail(1);
   try {
+    while (!CHAUFFE.vue) await new Promise(r => setTimeout(r, 50));      // la première image est dessinée (chauffeVue, 09_chauffe.js) : jusque-là, ni débit ni temps de calcul pour autre chose
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     while (!donDecorPret()) await new Promise(r => setTimeout(r, 100));      // l'usine autour du robot affiché d'abord : tout le débit pour elle, puis le fil d'exécution
     const i = ROBOTS.indexOf(cur);

@@ -10,3 +10,22 @@
 .charge.depart .charge-b{width:240px}
 .charge.depart small{text-align:center}
 @media (prefers-reduced-motion:reduce){.charge-b u{transition:none}}
+/* Écran de chargement des deux livraisons (#voile, premier élément de la page : peint avant l'analyse des scripts et des données). Fond de l'atelier,
+   nom, filet animé par transformation seule (le compositeur l'anime même quand le script travaille), thème mémorisé (script de l'en-tête).
+   Retiré en fondu court à la première image 3D (voileOter, 14_demarrage.js). Sous #charge, au-dessus de l'inspecteur. */
+.voile{position:fixed;inset:0;z-index:45;display:grid;place-items:center;background:var(--bg);color:var(--ink);transition:opacity .2s ease}
+.voile.fin{opacity:0;pointer-events:none}
+.voile-c{display:flex;flex-direction:column;align-items:center;gap:14px}
+.voile-c b{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.voile-c span{font-size:12.5px;font-weight:500;color:var(--mute)}
+.voile-b{display:block;position:relative;width:240px;height:3px;border-radius:2px;background:var(--creux);overflow:hidden}
+.voile-b::after{content:"";position:absolute;left:0;top:0;width:36%;height:100%;border-radius:2px;background:var(--ink);opacity:.55;will-change:transform;animation:voile 1.3s cubic-bezier(.4,.1,.6,.9) infinite}
+@keyframes voile{from{transform:translateX(-105%)}to{transform:translateX(285%)}}
+/* Site, pendant le téléchargement des modèles : la carte de #charge devient le texte et la barre de l'écran de chargement (un seul filet à la fois) */
+body:has(.voile:not(.fin)) .charge.depart{top:calc(50% - 6px);transform:translateX(-50%);padding:0;gap:10px;border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:12.5px;font-weight:500;color:var(--mute)}
+body:has(.charge.depart:not([hidden])) .voile-b,body:has(.charge.depart:not([hidden])) .voile-c span{visibility:hidden}
+/* Sous l'écran de chargement, l'interface est mise en page mais pas peinte tant qu'elle n'a pas sa forme finale (peinte plus tôt puis déplacée
+   par le script, ses textes resteraient légèrement flous : le navigateur garde leur premier tracé). Elle est peinte d'un coup quand elle est en
+   place (.pose, posé par demarrer pendant que les programmes d'ombrage compilent) ; les étiquettes de la scène, placées par la première image, avec elle. */
+body:has(.voile:not(.pose):not(.fin))>:not(.voile):not(.charge),body:has(.voile:not(.fin)) #labels{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.voile{transition:none} .voile-b::after{animation:none;width:100%;opacity:.22}}

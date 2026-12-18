@@ -11,10 +11,12 @@
     py -3.12 outils/construire.py --controle   # n'écrit rien : code 1 si atelier_autonome.html n'est pas à jour
     py -3.12 outils/construire.py --site       # écrit le site dans dist/ (--site _site : ailleurs)
 
-Gabarit : src/page.html. Trois directives, chacune seule sur sa ligne :
+Gabarit : src/page.html. Quatre directives, chacune seule sur sa ligne :
     <!-- @inclure chemin -->          remplacée par le fichier src/chemin (texte UTF-8, fins de ligne LF, un saut de ligne final)
-    <!-- @donnees -->                 remplacée, sur une seule ligne, par le sommaire des données (window.DONNEES) et, dans le fichier
-                                      autonome, leurs octets en base64 (window.DONNEES_B64) ; lu par src/app/09_donnees.js
+    <!-- @donnees -->                 remplacée, sur une seule ligne, par le sommaire des données (window.DONNEES) ; lu par src/app/09_donnees.js
+    <!-- @octets -->                  après le script principal. Fichier autonome : les octets des données, en base64, dans des blocs inertes
+                                      <script type="application/octet-stream" id="don-NOM"> (ni analysés ni exécutés : la page s'affiche et
+                                      démarre avant qu'ils soient lus). Site : rien (fichiers à côté de la page)
     <!-- @base64 NOM chemin -->       remplacée par « window.NOM = '<base64 du fichier chemin>'; » (chemin depuis la racine)
 Tout le reste du gabarit est recopié tel quel. Les fichiers de src/ sont concaténés dans l'ordre du gabarit : un seul <script>
 principal, donc une seule portée globale (const, let et fonctions se voient d'un fichier à l'autre). Python standard seulement.
@@ -24,7 +26,8 @@ import argparse, base64, filecmp, hashlib, json, os, re, shutil, struct, sys, ti
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(RACINE, 'src')
-DIRECTIVE = re.compile(r'^<!-- @(inclure|base64|donnees) ?([^>]*?) -->$')
+DIRECTIVE = re.compile(r'^<!-- @(inclure|base64|donnees|octets) ?([^>]*?) -->$')
+OCTETS = []                           # fichier autonome : blocs inertes des données (écrits par donnees, posés par la directive @octets)
 DECOR = 'glb_decor/decor.bin'
 # Fichier autonome : un seul GLB (tous les modèles, qualité allégée), tout au niveau « atelier » (lu avant la construction de la scène)
 AUTONOME = [('modeles', 'glb_atelier/atelier_modeles.glb', 'atelier', 'glb'), ('decor', DECOR, 'decor', 'decor')]
@@ -72,7 +75,10 @@ def donnees(site):
             fichiers[nom] = {'niveau': niveau, 'genre': genre, 'octets': len(octets), 'b64': nom}
             b64[nom] = base64.b64encode(octets).decode('ascii')
         D = {'livraison': 'autonome', 'fichiers': fichiers, 'decor': {'fichier': 'decor', 'entete': entete, 'base': base}}
-        ligne = 'window.DONNEES = ' + js(D) + '; window.DONNEES_B64 = {' + ', '.join(f"{k}: '{v}'" for k, v in b64.items()) + '};\n'
+        # Octets : un bloc inerte par fichier, posé après le script principal (directive @octets). En littéral JavaScript, le moteur devait
+        # analyser 47 Mo avant de lancer la page (0,3 s, 1,3 s sur un processeur quatre fois plus lent).
+        OCTETS[:] = [f'<script type="application/octet-stream" id="don-{k}">{v}</script>\n' for k, v in b64.items()]
+        ligne = 'window.DONNEES = ' + js(D) + ';\n'
         return ligne, [c for _, c, _, _ in AUTONOME], []
     S = sommaire_site()
     fichiers, copies = {}, []
@@ -95,6 +101,7 @@ def construire(site=False):
     if '\r' in gabarit: sys.exit('src/page.html contient des fins de ligne CRLF : le repasser en LF')
     if not gabarit.endswith('\n'): sys.exit('src/page.html doit finir par un saut de ligne LF')
     sortie, lus, copies = [], [], []
+    OCTETS.clear()
     for n, ligne in enumerate(gabarit.split('\n')[:-1], 1):
         m = DIRECTIVE.match(ligne)
         if not m:
@@ -112,6 +119,8 @@ def construire(site=False):
         elif genre == 'donnees':
             l, f, copies = donnees(site)
             sortie.append(l); lus += f
+        elif genre == 'octets':
+            sortie.append(''.join(OCTETS))
         else:
             nom, chemin_rel = arg.split(' ', 1)
             chemin = os.path.join(RACINE, chemin_rel)

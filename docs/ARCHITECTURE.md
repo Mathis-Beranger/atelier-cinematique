@@ -45,10 +45,25 @@ lue au chargement.
 
 ## Données et livraisons
 
+**Démarrage sans gel** (`demarrer`, `14_demarrage.js`). L'écran de chargement `#voile` est le premier élément de la page : il
+est peint avant l'analyse des scripts, son filet est animé par le compositeur (il bouge même quand le script travaille), et
+l'interface n'est pas peinte dessous tant qu'elle n'a pas sa forme finale. `init3D` est asynchrone : elle rend la main entre
+ses étapes (`souffle`, `09_chauffe.js`) et pose des jalons `performance.mark('atelier : …')` (script, contexte, rendu,
+matières, données, modèles, reflets, robots, halle, postes, scène, interface, décor, programmes, textures, image). Les
+programmes d'ombrage de la première image sont compilés en parallèle par des passes à blanc (`chauffeDepart` ; carte
+d'environnement : `chauffeReflets` ; robot de départ dès qu'il est construit : `chauffeTot`), le décor réel est lu pendant
+la construction des robots (`decorAvance`) et posé avant la première image s'il est prêt, les textures sont envoyées une
+à une (`chauffeTextures`). `window.atelierPret` passe à vrai juste avant la première image, qui est dessinée sans gel ;
+le reste (robots cachés, écorché en coupe) est préchauffé ensuite par petits lots (`chauffeAtelier`). Sans l'extension
+`KHR_parallel_shader_compile`, le chemin d'origine est suivi (compilation au premier rendu). La scène existe (`T.ok`) avant
+d'être complète : un outil ou un test attend `window.atelierPret`, jamais `T.ok`.
+
 Deux livraisons sortent des mêmes sources : le fichier autonome (`atelier_autonome.html`, modèles allégés embarqués en
 base64, ≤ 50 Mo) et le site (`construire.py --site` → `dist/` : `index.html`, `modeles/`, `decor/`, publié sur GitHub Pages).
 `construire.py` remplace `<!-- @donnees -->` par `window.DONNEES` (fichiers, niveau, octets, groupes, en-tête du pack du
-décor) et, dans le fichier autonome, par `window.DONNEES_B64`. `src/app/09_donnees.js` lit les deux de la même façon
+décor) et, dans le fichier autonome, `<!-- @octets -->` par les octets en base64 dans des blocs inertes
+(`<script type="application/octet-stream" id="don-…">`, après le script principal : le navigateur ne les analyse pas, et le
+script démarre avant qu'ils soient lus). `src/app/09_donnees.js` lit les deux de la même façon
 (promesses) ; `glbInit` lit les GLB arrivés un par un (`glbLire` : matières partagées par contenu, cartes par `bufferView` ou
 `uri`) ; `glbGroupe` note un groupe promis mais pas encore lu (`R.incomplet`, reconstruit par `rebuildBody`). Le site a deux
 niveaux : « atelier » (robots, groupes `fixe`, `tourne`, `bornier` des organes) au départ, « interieur » (groupes `detail*`,

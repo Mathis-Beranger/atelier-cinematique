@@ -150,7 +150,7 @@ with sync_playwright() as p:
     erreurs = []
     pg.on('pageerror', lambda e: erreurs.append(str(e)))
     pg.on('console', lambda m: erreurs.append(m.text[:300]) if m.type == 'error' else None)
-    pg.goto(sys.argv[1]); pg.wait_for_function('() => typeof T !== "undefined" && T.ok', timeout=60000)
+    pg.goto(sys.argv[1]); pg.wait_for_function('() => window.atelierPret === true', timeout=60000)
     out = {}
     for nom, js in controles.items():
         try:
