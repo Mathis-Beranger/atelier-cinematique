@@ -190,7 +190,7 @@ La consigne `R.q` (calculs, courbes, tests) est distincte de la posture dessiné
 - **`?debug`** : 500 postures aléatoires par robot. Le point piloté calculé par le MGD est comparé à la position du nœud outil
   dans la scène 3D. Écart attendu : ~1e-13 mm, l'erreur d'arrondi des flottants. Pour le Delta, on contrôle aussi chaque
   contrainte mécanique (longueur et parallélisme des tiges, rotules, plateforme horizontale), à moins de 1e-12 mm.
-- **`?test`** : 109 tests intégrés (`selfTest`). Pour chaque robot : MGD puis MGI sur 2 000 postures aléatoires (même pose de
+- **`?test`** : 125 tests intégrés (`selfTest`). Pour chaque robot : MGD puis MGI sur 2 000 postures aléatoires (même pose de
   l'outil, et même posture si on garde la configuration d'origine), refus hors de portée, repère outil orthonormé, MoveJ sous
   les vitesses et accélérations maximales. Aussi : déterminant de la jacobienne du 2R, conversions d'orientation (Rz-Ry-Rx,
   quaternions), lois de mouvement (trapèze, triangle), et l'exécution complète des 15 programmes exemples des ateliers. Enfin, les animations (`selfTestAnim`), image par image sur
@@ -212,11 +212,30 @@ thème sombre, inspecteur, labos.
 | `?test` | tests intégrés (console) |
 | `?inspecter=r6` | ouvre directement l'inspecteur sur un robot (`r2`, `r3`, `scara`, `r6`, `delta`) |
 | `?decor=studio` | halle dessinée au lieu de l'usine photographiée |
+| `?qualite=mini` | qualité imposée pour la session (`mini`, `basse`, `moyenne`, `haute`, `ultra`) : le mode Auto ne règle plus rien |
+| `?machine=integree` | mise au point : simule une classe de machine (`logiciel`, `faible`, `integree`, `forte`) |
+| `?charge=5` | mise au point : charge artificielle par image (ms par mégapixel, puis ms fixes après une virgule), pour voir le mode Auto descendre et remonter |
 | `#r6` | robot affiché au démarrage |
 
 ## Performances
 
 Mesurées sur RTX 4080 SUPER, en 1600×900 avec un rendu ×2 : 1 à 4 ms par image. L'affichage passe à 30 images/s au repos
-(rien ne bouge depuis 2 s) au lieu de 60. Démarrage en ~1,9 s la première fois, surtout pour compiler les shaders, puis ~0,9 s.
+(rien ne bouge depuis 2 s) au lieu de 60.
+
+**Chargement** (`outils/mesurer_chargement.py`, fenêtre 1920 × 1080). Fichier autonome : première image 1,5 s après le
+double-clic la première fois, 0,9 s ensuite, sans tâche de plus de 150 ms (la page n'est jamais figée : les programmes
+d'ombrage de la première image sont compilés en parallèle sous l'écran de chargement). Site à 20 Mbit/s : première image en
+4 à 6 s selon le robot, pour 2 à 7 Mo téléchargés (seuls les modèles du robot affiché ; les autres robots suivent en tâche
+de fond, un fichier à la fois, et passent devant dès qu'on les choisit).
+
+**Qualité adaptative.** Avant la première image, la machine est classée d'après ce que le navigateur en dit (`machineClass` :
+rendu logiciel, puce intégrée ancienne, puce intégrée ou carte inconnue, carte dédiée) et le mode Auto part d'un palier adapté
+au nombre de pixels à calculer (`qualityDepart`). Ensuite un régulateur (`qualityPas`) suit le temps réel de chaque image sur
+neuf paliers (`QUALITY_PALIERS`) : descente rapide, remontée lente quand rien ne bouge, pas d'aller-retour répété. Le dernier
+palier est le rendu de référence (résolution × 2, ombres douces 4096²) ; les autres ne changent que des uniformes (résolution,
+taille et type d'ombres), donc aucun changement ne recompile de programme. Sans carte graphique (SwiftShader), l'atelier part
+au plancher (960 × 540, ombres simples, panneaux sans flou d'arrière-plan, décor allégé) : une douzaine d'images par seconde
+en mouvement, et l'image n'est refaite que lorsque quelque chose change. Un choix explicite dans Réglages coupe le régulateur.
+La perte du contexte WebGL affiche un message et la reprise est automatique.
 Les surfaces confondues (z-fighting) ont été traquées par un détecteur : chaque vue est rendue trois fois avec un plan proche
 légèrement différent, et on compare les pixels.

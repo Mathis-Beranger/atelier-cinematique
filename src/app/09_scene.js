@@ -2874,7 +2874,8 @@ function qualityTic(now) {
   G.ng = ng;
   if (np !== G.np) { G.np = np; G.ign = Math.max(G.ign, 3); }
   if (typeof CHAUFFE !== 'undefined' && CHAUFFE.file !== G.cf) { G.cf = CHAUFFE.file; G.nc++; G.tc = now; const fin = () => { G.nc--; G.ign = Math.max(G.ign, 3); }; CHAUFFE.file.then(fin, fin); }
-  if (REPOS.r || document.hidden || T.perdu || DON.travaux > 0 || (G.nc > 0 && now - G.tc < 8000)) G.ign = Math.max(G.ign, 2);      // DON.travaux : lecture ou construction différée d'un robot en cours (09_donnees.js)
+  if (DON.batis !== G.nb) { G.nb = DON.batis; G.ign = Math.max(G.ign, 3); }      // un robot vient d'être construit ou reconstruit en tâche de fond (09_donnees.js) : cette image-là ne dit rien de la machine
+  if (REPOS.r || document.hidden || T.perdu || (G.nc > 0 && now - G.tc < 8000)) G.ign = Math.max(G.ign, 2);
   if (G.ign > 0 || !(dt > 0)) { G.ign--; E.n = 0; E.tv = 0; return; }
   G.ema = G.ema ? G.ema + (Math.min(dt, 400) - G.ema) * 0.12 : dt;
   if (T.quality !== 'auto') return;

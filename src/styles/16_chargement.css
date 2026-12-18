@@ -28,4 +28,7 @@ body:has(.charge.depart:not([hidden])) .voile-b,body:has(.charge.depart:not([hid
    par le script, ses textes resteraient légèrement flous : le navigateur garde leur premier tracé). Elle est peinte d'un coup quand elle est en
    place (.pose, posé par demarrer pendant que les programmes d'ombrage compilent) ; les étiquettes de la scène, placées par la première image, avec elle. */
 body:has(.voile:not(.pose):not(.fin))>:not(.voile):not(.charge),body:has(.voile:not(.fin)) #labels{visibility:hidden}
+/* Changement de robot : tant que ses programmes d'ombrage compilent (chauffeRobot, 09_chauffe.js), l'image du robot d'avant reste à l'écran ;
+   les étiquettes de la scène, déjà celles du nouveau, attendent avec elle. */
+body.rchauffe #labels{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.voile{transition:none} .voile-b::after{animation:none;width:100%;opacity:.22}}

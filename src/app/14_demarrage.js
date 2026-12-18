@@ -60,7 +60,9 @@ function frame(now) {
   if (T.dbgQ) dbgQuality(now, raw);
   if (T.op) opStep(now); else { if (T.cam.on) stepView(now); T.controls.update(); }
   if (T.fovTo !== undefined && Math.abs(T.camera.fov - T.fovTo) > 0.02) { T.camera.fov += (T.fovTo - T.camera.fov) * (CALM.matches ? 1 : Math.min(1, T.dt / 90)); T.camera.updateProjectionMatrix(); }
-  syncScene(); gizmoSync(); if (aRendre(now)) T.renderer.render(T.scene, T.camera); placeLabels();
+  syncScene(); gizmoSync();
+  if (!chauffeRobot(cur)) return;                          // robot affiché pour la première fois : ses programmes compilent en parallèle, l'image d'avant reste (09_chauffe.js)
+  if (aRendre(now)) T.renderer.render(T.scene, T.camera); placeLabels();
 }
 // Démarrage, sous l'écran de chargement (#voile, en tête de la page : peint avant que les scripts ne soient analysés). La couche de données
 // (09_donnees.js) lit le niveau « atelier » des modèles (fichier autonome : blocs à la fin de la page ; site : téléchargés) pendant que le moteur de

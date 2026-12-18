@@ -9,7 +9,7 @@
 // Sans l'extension, ou si three.js n'a pas la forme attendue, rien n'est fait.
 // Première image (chauffeDepart) : la même passe, sous l'écran de chargement, pour ce qui est affiché ; le reste suit en tâche de fond (chauffeAtelier).
 // CHAUFFE.depart : vrai jusqu'à ce que la première image soit décidée (le décor réel qui arrive avant est posé sans attendre) ; CHAUFFE.vue : elle est dessinée.
-const CHAUFFE = { ok: undefined, ext: null, WU: null, geo: null, file: Promise.resolve(), vus: new WeakMap(), faits: new WeakMap(), vol: new Set(), volP: new Set(), blanc: false, reflets: new Set(), refl: 0, depart: true, vue: false, apres: false, bilan: [], NOP: ['clear', 'drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'] };
+const CHAUFFE = { ok: undefined, ext: null, WU: null, geo: null, file: Promise.resolve(), vus: new WeakMap(), faits: new WeakMap(), vol: new Set(), volP: new Set(), blanc: false, reflets: new Set(), refl: 0, depart: true, vue: false, apres: false, robots: 0, bilan: [], NOP: ['clear', 'drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'] };
 // La forme de three.js se lit sur un programme : un programme existant ou, avant tout rendu, un programme témoin minuscule lancé sans attendre le
 // pilote (on lui répond « ni uniforme, ni attribut » : il ne sert jamais à dessiner). Aucun rendu n'est nécessaire : la première image, et même
 // la carte d'environnement d'init3D, peuvent donc être préparées en parallèle.
@@ -215,7 +215,22 @@ async function chauffeDepart() {
 // Après la première image : ce qui attendait (chauffeAtelier appelé trop tôt) part en tâche de fond
 function chauffeVue() {
   CHAUFFE.depart = false; CHAUFFE.vue = true; chauffeRefletsFin(false);
+  if (cur && cur.construit) cur.chaud = cur.own;          // le robot de la première image vient d'être dessiné : rien à attendre pour lui (chauffeRobot)
   if (CHAUFFE.apres) { CHAUFFE.apres = false; setTimeout(chauffeAtelier, 300); }      // une fois l'écran de chargement fondu : pas dans la tâche de la première image
+}
+// Robot affiché alors que ses programmes ne sont pas compilés (choisi avant que la tâche de fond l'ait préchauffé, ou reconstruit à l'arrivée de ses
+// modèles ou de ses organes) : ils compilent en parallèle et l'image précédente reste à l'écran quelques dixièmes de seconde, au lieu d'une page figée
+// près d'une seconde. frame ne dessine pas tant que c'est faux ; les étiquettes de la scène sont cachées pendant ce temps (body.rchauffe).
+// R.own change à chaque construction (assembleBody). Rien de neuf à compiler : la promesse est tenue dans l'instant, une image au plus est sautée.
+// Sans l'extension de compilation parallèle, ou avant la première image : rendu direct, comme avant.
+function chauffeRobot(R) {
+  if (R.chaud === R.own || !CHAUFFE.vue || !chauffeOk()) return true;
+  if (R.chauffe !== R.own) {
+    const o = R.chauffe = R.own, fin = () => { if (R.own === o) R.chaud = o; donTravail(-1); if (!--CHAUFFE.robots) document.body.classList.remove('rchauffe'); };
+    donTravail(1); CHAUFFE.robots++; document.body.classList.add('rchauffe');      // atelierCalme : les captures attendent le robot dessiné
+    chauffer(T.scene, T.camera, () => chauffeMats(T.scene, [], true)).then(fin, fin);
+  }
+  return false;
 }
 // Scène à n'afficher que prête (inspecteur, labos) : faux tant que ses programmes compilent. « cle » change quand la scène est reconstruite.
 function chauffePrete(scene, camera, cle = 0) {

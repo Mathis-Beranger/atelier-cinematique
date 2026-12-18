@@ -64,7 +64,7 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
   sans dépendance, l'assemble à l'octet près ([architecture](docs/ARCHITECTURE.md)).
 - **Une cinématique vérifiée.** Sur 500 postures aléatoires par robot, le point piloté calculé par le MGD et l'outil du modèle
   3D coïncident à 10⁻¹³ mm près. Pour le Delta, chaque contrainte mécanique est contrôlée (tiges, rotules, plateforme). Les
-  109 tests intégrés incluent l'exécution des 15 programmes d'atelier et le contrôle des animations. Ils tournent à chaque envoi (GitHub Actions).
+  125 tests intégrés incluent l'exécution des 15 programmes d'atelier et le contrôle des animations. Ils tournent à chaque envoi (GitHub Actions).
 - **Des modèles réels, aux cotes des leçons.** Les FANUC LR Mate 200iD et SR-3iA viennent de modèles CAO libres. Une chaîne
   Python (numpy, trimesh, Embree) les étire pour tomber exactement sur les longueurs des leçons. La déformation est affine par
   morceaux, ce qui garde les moyeux ronds, et les normales sont recalculées. La chaîne précalcule aussi l'occlusion ambiante
@@ -88,6 +88,11 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
   [`docs/MODELISER_UN_COMPOSANT.md`](docs/MODELISER_UN_COMPOSANT.md).
 - **Un rendu soigné et sobre.** Éclairage par image d'un vrai entrepôt, matières PBR photographiées, traque des surfaces
   confondues par un détecteur automatique, 1 à 4 ms par image, 30 images/s au repos pour épargner le portable.
+- **Un chargement court, sur toutes les machines.** Première image 1,5 s après le double-clic, sans que la page se fige :
+  les programmes d'ombrage sont compilés en parallèle sous l'écran de chargement. En ligne, seuls les modèles du robot affiché
+  sont téléchargés d'abord (2 à 7 Mo au lieu de 39), les autres suivent en tâche de fond. La machine est classée avant la
+  première image et un régulateur ajuste ensuite résolution et ombres sur neuf paliers, jusqu'à un rendu allégé qui reste
+  utilisable sans carte graphique ([détails](docs/ARCHITECTURE.md#performances)).
 - **Une interface pensée pour la classe.** Scène 3D en plein écran sous des panneaux en verre translucide, thème clair et sombre, mode projection pour le vidéoprojecteur, vue opérateur
   derrière la barrière, guide en quatre étapes au premier lancement, essais en un clic (singularité, butée, hors de portée,
   MoveJ contre MoveL), jauge de singularité en direct, comparatif chiffré MoveJ / MoveL (durée, longueur du chemin) et
@@ -112,7 +117,7 @@ python outils/construire.py --site   # src/ → dist/ (page + modèles en pleine
 python outils/serveur_local.py       # puis http://127.0.0.1:8000/index.html
 
 pip install playwright && python -m playwright install chromium
-python outils/verifier.py            # construit les deux versions, contrôle MGD, 109 tests et console : OK / ÉCHEC
+python outils/verifier.py            # construit les deux versions, contrôle MGD, 125 tests et console : OK / ÉCHEC
 ```
 
 Paramètres utiles : `?inspecter=r6` ouvre directement l'inspecteur, `?debug&test` lance les contrôles dans la console.
