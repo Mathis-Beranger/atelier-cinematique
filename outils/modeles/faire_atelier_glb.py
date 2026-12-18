@@ -44,7 +44,7 @@ Deux qualités (2026-12-09), mêmes modèles, mêmes cotes :
 
 Usage : outils/.venv/Scripts/python.exe outils/modeles/faire_atelier_glb.py [--qualite site]     (≈ 1 min ; 5 à 10 min la première fois : cuisson)
 """
-import base64, json, os, re, sys
+import json, os, re, sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -1889,6 +1889,11 @@ def ecrire(modeles, chemin, cartes=None, externes=None):
 def principal(qualite='autonome', seuls=None):
     """seuls (site) : noms des modèles à refaire (robots ou organes) ; les autres ne sont ni calculés ni réécrits, et le sommaire garde leurs lignes."""
     global QUALITE
+    if seuls:
+        connus = set(ROBOTS) | set(ORGANES)
+        inconnus = sorted(seuls - connus)
+        if inconnus:
+            raise SystemExit(f'--seuls : modèles inconnus ({", ".join(inconnus)}) ; attendus : {", ".join(sorted(connus))}')
     veut = lambda k: not seuls or k in seuls
     QUALITE, site = QUALITES[qualite], qualite == 'site'
     print(f'qualité « {qualite} »')
@@ -1897,36 +1902,43 @@ def principal(qualite='autonome', seuls=None):
     # Occlusion calculée sur tout le robot à q = 0 (les segments voisins comptent), avec le sol ou la platine sous l'embase.
     print('occlusion ambiante...')
     P6, PS, P3 = PLACES['r6'], PLACES['scara'], PLACES['r3']
-    brut6 = sg(lrmate())
-    print(f"  visserie du LR Mate : {poser_vis(brut6, ('jaune_fanuc',), axe_encoches=1)} vis")      # avant l'occlusion : les têtes l'ont aussi
-    if site:
-        print('  ' + embase_lrmate(brut6))
-        print('  ' + tourelle_lrmate(brut6))
-        print('  ' + bras1_lrmate(brut6))
-        print('  ' + carter_j3_lrmate(brut6))
-        print('  ' + avant_bras_lrmate(brut6))
-        print('  ' + poignet_lrmate(brut6))
-    r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0) if veut('r6') else brut6
-    brut_s = sg(sr3ia_scara())
-    if site:
-        print('  SCARA, ' + sans_tetes_semelle(brut_s, 228.0, 6.0, 7.0, [(-64, -58), (-64, 58), (60, -58), (60, 58)]))
-        print('  ' + capot_sr3ia(brut_s))
-        print('  ' + bras2_sr3ia(brut_s))
-        print('  ' + socle_bras1_sr3ia(brut_s))
-        print('  SCARA, ' + percer_trous_vis(brut_s, 'scara'))
-        print('  SCARA, ' + tige_thk_sr3ia(brut_s))
-    scara = avec_occlusion(brut_s, 90, places=PS, sol=(216.0, -150, 55, -62, 62)) if veut('scara') else brut_s
-    brut_3 = sg(sr3ia_3r())
-    if site:                                                       # le 3R : le carénage du SR-3iA × 0,75, mêmes fonctions, cotes de socle_3r / capot_3r
-        print('  3R, ' + sans_tetes_semelle(brut_3, 9.0, 4.5, 5.25, [(-48, -43.5), (-48, 43.5), (45, -43.5), (45, 43.5)]))
-        print('  3R, ' + capot_sr3ia(brut_3, capot_3r()))
-        print('  3R, ' + socle_bras1_sr3ia(brut_3, socle_3r()))
-        print('  3R, ' + percer_trous_vis(brut_3, 'r3'))
-    r3 = avec_occlusion(brut_3, 70, places=P3, sol=0.0) if veut('r3') else brut_3
+    if veut('r6'):
+        brut6 = sg(lrmate())
+        print(f"  visserie du LR Mate : {poser_vis(brut6, ('jaune_fanuc',), axe_encoches=1)} vis")      # avant l'occlusion : les têtes l'ont aussi
+        if site:
+            print('  ' + embase_lrmate(brut6))
+            print('  ' + tourelle_lrmate(brut6))
+            print('  ' + bras1_lrmate(brut6))
+            print('  ' + carter_j3_lrmate(brut6))
+            print('  ' + avant_bras_lrmate(brut6))
+            print('  ' + poignet_lrmate(brut6))
+        r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0)
+    else:
+        r6 = {}
     if veut('scara'):
+        brut_s = sg(sr3ia_scara())
+        if site:
+            print('  SCARA, ' + sans_tetes_semelle(brut_s, 228.0, 6.0, 7.0, [(-64, -58), (-64, 58), (60, -58), (60, 58)]))
+            print('  ' + capot_sr3ia(brut_s))
+            print('  ' + bras2_sr3ia(brut_s))
+            print('  ' + socle_bras1_sr3ia(brut_s))
+            print('  SCARA, ' + percer_trous_vis(brut_s, 'scara'))
+            print('  SCARA, ' + tige_thk_sr3ia(brut_s))
+        scara = avec_occlusion(brut_s, 90, places=PS, sol=(216.0, -150, 55, -62, 62))
         plancher_ao(scara, 'seg4', 11.0)
+    else:
+        scara = {}
     if veut('r3'):
+        brut_3 = sg(sr3ia_3r())
+        if site:                                                       # le 3R : le carénage du SR-3iA × 0,75, mêmes fonctions, cotes de socle_3r / capot_3r
+            print('  3R, ' + sans_tetes_semelle(brut_3, 9.0, 4.5, 5.25, [(-48, -43.5), (-48, 43.5), (45, -43.5), (45, 43.5)]))
+            print('  3R, ' + capot_sr3ia(brut_3, capot_3r()))
+            print('  3R, ' + socle_bras1_sr3ia(brut_3, socle_3r()))
+            print('  3R, ' + percer_trous_vis(brut_3, 'r3'))
+        r3 = avec_occlusion(brut_3, 70, places=P3, sol=0.0)
         plancher_ao(r3, 'seg3', 8.3)               # tige : rayon 10,8 (échelle 0,75 sur le 3R)
+    else:
+        r3 = {}
     # Marquages : « FANUC » le long du bras du LR Mate (de bas en haut) et sur les flancs du capot du bras 2 des SR-3iA ; désignations
     try:
         import trimesh  # noqa: F401
@@ -1939,7 +1951,7 @@ def principal(qualite='autonome', seuls=None):
     marq = lambda m, *a, **k: marquage(m, *a, **k) if any(m is x and veut(n) for x, n in ((r6, 'r6'), (scara, 'scara'), (r3, 'r3'))) else None
     for s in (-1, 1):
         if veut('r6'):
-            lettrage(r6, 'seg4', s, 3, 141, -6.5, 6.5)                  # « FANUC Robot LR Mate » : relief du modèle CAO, peint
+            lettrage(r6, 'avant_bras' if 'avant_bras' in r6 else 'seg4', s, 3, 141, -6.5, 6.5)  # « FANUC Robot LR Mate » : relief du modèle CAO, peint
         if not embree:
             continue
         marq(r6, 'bras1' if 'bras1' in r6 else 'seg2', (-12, s * 400, 195), (0, -s, 0), (s, 0, 0), 150, 33, 'FANUC')
@@ -1985,11 +1997,10 @@ def principal(qualite='autonome', seuls=None):
     assert not seuls, '--seuls : site seulement (le fichier autonome est un seul GLB)'
     chemin = os.path.join(OUT, 'atelier_modeles.glb')
     stats = ecrire(modeles, chemin, cartes)
-    brut = open(chemin, 'rb').read()
-    open(chemin.replace('.glb', '.b64.txt'), 'w', encoding='ascii').write(base64.b64encode(brut).decode('ascii'))
+    taille = os.path.getsize(chemin)
     for k, v in stats.items():
         print(f'  {k:6s} {v:7d} sommets')
-    print(f'{chemin} : {len(brut) / 1e6:.2f} Mo ({len(brut) * 4 / 3 / 1e6:.2f} Mo en base64)')
+    print(f'{chemin} : {taille / 1e6:.2f} Mo ({taille * 4 / 3 / 1e6:.2f} Mo en base64)')
 
 
 def ecrire_site(modeles, cartes, dossier=OUT_SITE, partiel=False):
@@ -2003,8 +2014,14 @@ def ecrire_site(modeles, cartes, dossier=OUT_SITE, partiel=False):
     def poser(chemin, octets):
         p = os.path.join(dossier, *chemin.split('/'))
         os.makedirs(os.path.dirname(p), exist_ok=True)
-        if not (os.path.exists(p) and open(p, 'rb').read() == octets):
-            open(p, 'wb').write(octets); ecrits.append(chemin)
+        identique = False
+        if os.path.exists(p) and os.path.getsize(p) == len(octets):
+            with open(p, 'rb') as fh:
+                identique = fh.read() == octets
+        if not identique:
+            with open(p, 'wb') as fh:
+                fh.write(octets)
+            ecrits.append(chemin)
 
     for k, groupes in modeles:
         sous = 'robots' if k in ROBOTS else 'organes'
@@ -2022,11 +2039,14 @@ def ecrire_site(modeles, cartes, dossier=OUT_SITE, partiel=False):
             nom = f'{sous}/{k}.glb' if n == ordre[0] else f'{sous}/{k}_{n}.glb'
             tmp = os.path.join(dossier, '_tmp.glb')
             ecrire([(k, par_niveau[n])], tmp, cartes, externes)
-            octets = open(tmp, 'rb').read(); os.remove(tmp)
+            with open(tmp, 'rb') as fh:
+                octets = fh.read()
+            os.remove(tmp)
             poser(nom, octets)
             fichiers.append({'chemin': nom, 'niveau': n, 'genre': 'glb', 'groupes': [f'{k}/{g}' for g in par_niveau[n]]})
     if partiel:
-        anciens = json.load(open(os.path.join(dossier, 'sommaire.json'), encoding='utf-8'))['fichiers']
+        with open(os.path.join(dossier, 'sommaire.json'), encoding='utf-8') as fh:
+            anciens = json.load(fh)['fichiers']
         neufs = {f['chemin']: f for f in fichiers}
         assert set(neufs) <= {f['chemin'] for f in anciens}, '--seuls : un fichier nouveau, refaire la chaîne entière'
         refaits = {f'{sous}/{k}' for k, _ in modeles for sous in ('robots', 'organes')}

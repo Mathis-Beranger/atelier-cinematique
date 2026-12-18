@@ -82,20 +82,38 @@ def reindexer(prim, ok, uv, nom):
     ex.pop('plancher_ao', None)                                    # sert à la cuisson seulement
     ex['uv'] = np.c_[u[prem, 0], 1 - u[prem, 1]].astype(np.float32)
     m = dict(mat); m['_cuisson'] = nom
-    return pos[vid], nor[vid], inv.reshape(-1).astype(ix.dtype), m, ex
+    dt = np.uint32 if (ix.dtype == np.uint16 and len(vid) > 65535) else ix.dtype
+    return pos[vid], nor[vid], inv.reshape(-1).astype(dt), m, ex
 
 
 def encoder(d, R):
-    """Images de Blender → WebP de l'atelier (voir l'en-tête)."""
-    from PIL import Image
-    n = np.asarray(Image.open(os.path.join(d, 'normales.png')).convert('RGB'), np.float32) / 127.5 - 1
-    pente = np.clip(n[..., :2] / np.maximum(n[..., 2:3], 0.7071), -1, 1)
-    rgb = np.dstack([np.round(pente * 127.5 + 127.5), np.full(n.shape[:2], 255.0)]).astype(np.uint8)
-    b = io.BytesIO(); Image.fromarray(rgb).save(b, 'WEBP', lossless=True, method=6, quality=100)
-    o = Image.open(os.path.join(d, 'occlusion.png')).convert('L')
-    o = o.resize((o.width // 2, o.height // 2), Image.LANCZOS)
-    c = io.BytesIO(); o.save(c, 'WEBP', quality=R['qualite_occlusion'], method=6)
-    return {'normales': b.getvalue(), 'occlusion': c.getvalue()}
+    """Images de Blender → WebP de l'atelier (voir l'en-tête). Cache les WebP encodés à côté des PNG."""
+    fn_src, fo_src = os.path.join(d, 'normales.png'), os.path.join(d, 'occlusion.png')
+    fn_w, fo_w = os.path.join(d, 'normales.webp'), os.path.join(d, f"occlusion_q{R['qualite_occlusion']}.webp")
+    if os.path.exists(fn_w) and os.path.getmtime(fn_w) >= os.path.getmtime(fn_src):
+        with open(fn_w, 'rb') as fh:
+            bn = fh.read()
+    else:
+        from PIL import Image
+        n = np.asarray(Image.open(fn_src).convert('RGB'), np.float32) / 127.5 - 1
+        pente = np.clip(n[..., :2] / np.maximum(n[..., 2:3], 0.7071), -1, 1)
+        rgb = np.dstack([np.round(pente * 127.5 + 127.5), np.full(n.shape[:2], 255.0)]).astype(np.uint8)
+        b = io.BytesIO(); Image.fromarray(rgb).save(b, 'WEBP', lossless=True, method=6, quality=100)
+        bn = b.getvalue()
+        with open(fn_w, 'wb') as fh:
+            fh.write(bn)
+    if os.path.exists(fo_w) and os.path.getmtime(fo_w) >= os.path.getmtime(fo_src):
+        with open(fo_w, 'rb') as fh:
+            bo = fh.read()
+    else:
+        from PIL import Image
+        o = Image.open(fo_src).convert('L')
+        o = o.resize((o.width // 2, o.height // 2), Image.LANCZOS)
+        c = io.BytesIO(); o.save(c, 'WEBP', quality=R['qualite_occlusion'], method=6)
+        bo = c.getvalue()
+        with open(fo_w, 'wb') as fh:
+            fh.write(bo)
+    return {'normales': bn, 'occlusion': bo}
 
 
 def cuire(nom, groupes, famille, places=None, sol=None, pied='seg0', res_max=None, rayon=None):
@@ -137,7 +155,7 @@ def cuire(nom, groupes, famille, places=None, sol=None, pied='seg0', res_max=Non
     tableaux = dict(P=P, N=N, F=F, A=A, U=U, **({'B': B} if B.any() else {}))
     aire = 0.5 * np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1).sum()
     cote = np.sqrt(aire / 0.62) / R['texel']                       # l'atlas rangé est rempli à ≈ 62 %
-    R['resolution'] = int(min(R['res_max'], max(512, 2 ** int(np.ceil(np.log2(cote))))))
+    R['resolution'] = int(min(R['res_max'], max(512, 2 ** int(np.ceil(np.log2(max(cote, 1.0)))))))
     if sol is not None:
         tableaux['sol'] = coins_sol(P, sol).astype(np.float32)
         tableaux['sol_u'] = np.int32(next((i for (g, _), i in unites.items() if g == pied), 0))
@@ -145,22 +163,28 @@ def cuire(nom, groupes, famille, places=None, sol=None, pied='seg0', res_max=Non
     h = hashlib.sha1()
     for k in sorted(tableaux):
         h.update(k.encode()); h.update(np.ascontiguousarray(tableaux[k]).tobytes())
-    h.update(json.dumps(R, sort_keys=True).encode()); h.update(open(SCRIPT, 'rb').read())
+    with open(SCRIPT, 'rb') as fh:
+        h.update(json.dumps(R, sort_keys=True).encode()); h.update(fh.read())
     d = os.path.join(CACHE, f'{nom}_{h.hexdigest()[:12]}')
     if not os.path.exists(os.path.join(d, 'uv.npz')):
         os.makedirs(d, exist_ok=True)
         np.savez(os.path.join(d, 'maillage.npz'), **tableaux)
-        json.dump(R, open(os.path.join(d, 'reglages.json'), 'w', encoding='utf-8'), indent=1)
+        with open(os.path.join(d, 'reglages.json'), 'w', encoding='utf-8') as fh:
+            json.dump(R, fh, indent=1)
         print(f'  cuisson de « {nom} » dans Blender : {len(F)} triangles, atlas {R["resolution"]} px ({aire / 1e6:.2f} m²)...')
         r = subprocess.run([exe, '-b', '--factory-startup', '-P', SCRIPT, '--', os.path.join(d, 'maillage.npz'), d,
                             os.path.join(d, 'reglages.json')], capture_output=True, text=True, encoding='utf-8', errors='replace')
-        open(os.path.join(d, 'blender.log'), 'w', encoding='utf-8').write(r.stdout + r.stderr)
+        with open(os.path.join(d, 'blender.log'), 'w', encoding='utf-8') as fh:
+            fh.write(r.stdout + r.stderr)
         if r.returncode or not os.path.exists(os.path.join(d, 'uv.npz')):
             print(r.stdout[-3000:], r.stderr[-3000:])
             raise RuntimeError(f'cuisson de {nom} : Blender a échoué (voir {d}/blender.log)')
         os.remove(os.path.join(d, 'maillage.npz'))
-        print('   ', [l for l in r.stdout.splitlines() if l.startswith('[cuisson')][-1])
-    uv = np.load(os.path.join(d, 'uv.npz'))['uv'].reshape(-1, 3, 2)
+        lignes_c = [l for l in r.stdout.splitlines() if l.startswith('[cuisson')]
+        if lignes_c:
+            print('   ', lignes_c[-1])
+    with np.load(os.path.join(d, 'uv.npz')) as z:
+        uv = z['uv'].reshape(-1, 3, 2)
 
     out = {enf: list(prims) for enf, prims in groupes.items()}
     f0, n0, n1 = 0, 0, 0

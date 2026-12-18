@@ -18,8 +18,11 @@ PHYS_LABS.frottement.m3 = {
     const zt = G.zt, cx = FT.c[0] / 100, cy = FT.c[1] / 100, R = FT.R / 100, g = 0.3 * R / K.full, A = G.tr.geometry.attributes.position.array, b0 = Math.floor(S.ph / (2 * Math.PI) * 360) % 360; let n = 0;
     G.arm.set(S.q);
     // Trace : le dernier tour, de la plus ancienne mesure à la plus récente (les cases vides sont sautées)
-    for (let k = 6; k <= 360; k++) { const b = (b0 + k) % 360, e = S.bins[b]; if (e !== e) continue; const r = R + clamp(e, -1.45 * K.full, 1.45 * K.full) * g, ph = (b + 0.5) * Math.PI / 180; A[3 * n] = cx + r * Math.cos(ph); A[3 * n + 1] = cy + r * Math.sin(ph); A[3 * n + 2] = zt + 0.02; n++; }
-    G.tr.geometry.setDrawRange(0, n); G.tr.geometry.attributes.position.needsUpdate = true;
+    if (G._ph !== S.ph || G._er !== S.er || G._full !== K.full) {
+      G._ph = S.ph; G._er = S.er; G._full = K.full;
+      for (let k = 6; k <= 360; k++) { const b = (b0 + k) % 360, e = S.bins[b]; if (e !== e) continue; const r = R + clamp(e, -1.45 * K.full, 1.45 * K.full) * g, ph = (b + 0.5) * Math.PI / 180; A[3 * n] = cx + r * Math.cos(ph); A[3 * n + 1] = cy + r * Math.sin(ph); A[3 * n + 2] = zt + 0.02; n++; }
+      G.tr.geometry.setDrawRange(0, n); G.tr.geometry.attributes.position.needsUpdate = true;
+    }
     const rn = R + clamp(S.er, -1.45 * K.full, 1.45 * K.full) * g; G.dot.position.set(cx + rn * Math.cos(S.ph), cy + rn * Math.sin(S.ph), zt + 0.03);
     G.col.forEach((m, i) => { m.visible = S.col[i]; m.position.set(K.P[i][0] / 100, K.P[i][1] / 100, 0.24 + 0.09 * i); });
   },

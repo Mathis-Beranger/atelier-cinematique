@@ -7,7 +7,12 @@ function pxPl(b, mat, o = {}) {
 // Rectangle tourné (centre, demi-longueur, demi-largeur, angle en degrés), coins arrondis
 function pxRect(cx, cy, hl, hw, yaw = 0, r = 2) { const c = Math.cos(yaw * DEG), s = Math.sin(yaw * DEG); return pxRR(2 * hl, 2 * hw, r, 3).map(p => [cx + c * p[0] - s * p[1], cy + s * p[0] + c * p[1]]); }
 // Coordonnées de texture d'une plaque extrudée : la texture couvre sx × sy (une fois)
-function pxUV(m, sx, sy) { const g = m.geometry; if (g.userData.uvm) return m; g.userData.uvm = true; const p = g.attributes.position.array, uv = g.attributes.uv.array; for (let i = 0; i < uv.length / 2; i++) { uv[2 * i] = p[3 * i] / sx + 0.5; uv[2 * i + 1] = p[3 * i + 1] / sy + 0.5; } g.attributes.uv.needsUpdate = true; return m; }
+function pxUV(m, sx, sy) {
+  const key = sx + '|' + sy; if (m.geometry.userData.uvm === key) return m;
+  const g = m.geometry.clone(), p = g.attributes.position.array, uv = g.attributes.uv.array;
+  for (let i = 0; i < uv.length / 2; i++) { uv[2 * i] = p[3 * i] / sx + 0.5; uv[2 * i + 1] = p[3 * i + 1] / sy + 0.5; }
+  g.attributes.uv.needsUpdate = true; g.userData.uvm = key; m.geometry = g; return m;
+}
 // Profilé d'aluminium à rainures entre deux points alignés sur un axe
 function pxProfil(A, p, q, s = 30) {
   const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], ax = Math.abs(d[0]) > 1 ? 0 : Math.abs(d[1]) > 1 ? 1 : 2, L = Math.abs(d[ax]), dim = [s, s, s]; dim[ax] = L;
@@ -46,12 +51,12 @@ function pxDoseur(A, x, y, o = {}) {
   A(at(pxRev([[r + 2.5, h + 3], [r + 2.5, h + 14], [8, h + 18], [8, h + 26]], pxm('aluB'), { f: 1, seg: 40 }), x, y, 0));
   A(pxRaccord([x, y, h + 26], [0, 0, 1], pxm, { r: 2.6, ring: 'absG' })); A(pxTuyau([[x, y, h + 32], [x + 4, y, h + 52], [x + 34, y + 4, h + 50], [x + 40, y + 12, h + 22]], 2, pxm('pu')));
   A(pxBox(26, 22, 30, pxm('abs'), x + 40, y + 22, h + 6, 3)); A(at(pxDir(pxRev([[11, 0], [11, 5], [9.5, 6]], pxm('tin'), { f: 0.4, seg: 28 }), [0, -1, 0]), x + 40, y + 11, h + 8));
-  const gt = pxTex('lab-mano', 96, 96, (c) => { c.fillStyle = '#F6F6F2'; c.beginPath(); c.arc(48, 48, 46, 0, 7); c.fill(); c.strokeStyle = '#222'; c.lineWidth = 2; for (let k = 0; k <= 10; k++) { const a = Math.PI * (0.75 + 1.5 * k / 10); c.beginPath(); c.moveTo(48 + 36 * Math.cos(a), 48 + 36 * Math.sin(a)); c.lineTo(48 + 43 * Math.cos(a), 48 + 43 * Math.sin(a)); c.stroke(); } c.strokeStyle = '#C8262C'; c.lineWidth = 3; c.beginPath(); c.moveTo(48, 48); c.lineTo(70, 30); c.stroke(); c.fillStyle = '#222'; c.font = '12px sans-serif'; c.fillText('bar', 38, 76); });
-  const gp = new THREE.Mesh(new THREE.CircleGeometry(9.4, 28), new THREE.MeshStandardMaterial({ map: gt, roughness: 0.3 })); gp.rotation.x = Math.PI / 2; A(at(gp, x + 40, y + 4.9, h + 8), false);
+  const gm = pxTexMat('lab-mano', 96, 96, (c) => { c.fillStyle = '#F6F6F2'; c.beginPath(); c.arc(48, 48, 46, 0, 7); c.fill(); c.strokeStyle = '#222'; c.lineWidth = 2; for (let k = 0; k <= 10; k++) { const a = Math.PI * (0.75 + 1.5 * k / 10); c.beginPath(); c.moveTo(48 + 36 * Math.cos(a), 48 + 36 * Math.sin(a)); c.lineTo(48 + 43 * Math.cos(a), 48 + 43 * Math.sin(a)); c.stroke(); } c.strokeStyle = '#C8262C'; c.lineWidth = 3; c.beginPath(); c.moveTo(48, 48); c.lineTo(70, 30); c.stroke(); c.fillStyle = '#222'; c.font = '12px sans-serif'; c.fillText('bar', 38, 76); }, { roughness: 0.3 });
+  const gp = new THREE.Mesh(pxCirc(9.4, 28), gm); gp.rotation.x = Math.PI / 2; A(at(gp, x + 40, y + 4.9, h + 8), false);
 }
 // Barrière immatérielle : deux colonnes jaunes (émetteur, récepteur) face à face, fenêtre optique, voyants
 function pxBarriere(A, pa, pb, h) {
-  const leds = ['#F5A524', '#3BE37A'].map(c => pxLed(c, 1.1));                      // émetteur, récepteur
+  const leds = [pxLed('#F5A524', 1.1), pxLed('#3BE37A', 1.1, true)];                      // émetteur, récepteur (muté par wkAnim)
   [pa, pb].forEach((p, k) => { const s = k ? -1 : 1;
     A(pxBox(12, 14, h, pxm('paintY'), p[0], p[1], h / 2, 2.5)); A(pxBox(5, 1.2, h - 30, pxm('hole'), p[0], p[1] + s * 6.6, h / 2, 0.3), false);
     A(pxBox(16, 18, 6, pxm('abs'), p[0], p[1], 3, 1.5)); A(pxBox(13, 15, 5, pxm('abs'), p[0], p[1], h + 1, 1.5));
@@ -59,7 +64,12 @@ function pxBarriere(A, pa, pb, h) {
   return leds[1];
 }
 // Écran d'un pupitre de machine (texture émissive)
-function pxEcran(key, w, h, draw) { const t = pxTex(key, w, h, draw), m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.25 }); m.emissive = col('#FFFFFF'); m.emissiveMap = t; m.emissiveIntensity = 0.6; return m; }
+function pxEcran(key, w, h, draw) {
+  const mk = 'ec|' + key; if (PX.mats[mk]) return PX.mats[mk];
+  const t = pxTex(key, w, h, draw), m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.25 });
+  m.emissive = col('#FFFFFF'); m.emissiveMap = t; m.emissiveIntensity = 0.6;
+  m.userData.px = mk; return PX.mats[mk] = m;
+}
 // Plan vertical tourné vers −y (façade) ou −x
 function pxFace(w, h, mat, x, y, z, vers = 'y') { const p = pxPlan(w, h, mat, x, y, z); if (vers === 'y') p.rotation.x = Math.PI / 2; else p.rotation.set(Math.PI / 2, -Math.PI / 2, 0); return p; }
 
@@ -83,7 +93,7 @@ POSTES.presse = function (c, g) {
     A(at(pxRev([[20, 8], [20, 22, 1.5], [17, 24]], pxm('oxide'), { f: 0.6, seg: 6 }), x, y, 0)); A(at(pxRev([[17, 354], [20, 356, 1.5], [20, 372]], pxm('oxide'), { f: 0.6, seg: 6 }), x, y, 0));
     A(at(pxRev([[20, 410], [20, 422, 1.5], [10, 424], [10, 430]], pxm('oxide'), { f: 0.6, seg: 6 }), x, y, 0)); });
   A(pxPl([240, 420, -60, 170, 372, 410], pxm('paintB'), { r: 8, b: 2.5 }));
-  { const pl = new THREE.MeshStandardMaterial({ map: pxTex('lab-presse', 256, 64, (x, w, h) => { x.fillStyle = '#E9EBEE'; x.fillRect(0, 0, w, h); x.fillStyle = '#1E2126'; x.font = 'bold 30px sans-serif'; x.fillText('PH 40', 10, 40); x.font = '14px sans-serif'; x.fillText('400 kN · course 220 mm', 106, 28); x.fillText('n° 24-0731', 106, 48); }), roughness: 0.45, metalness: 0.3 });
+  { const pl = pxTexMat('lab-presse', 256, 64, (x, w, h) => { x.fillStyle = '#E9EBEE'; x.fillRect(0, 0, w, h); x.fillStyle = '#1E2126'; x.font = 'bold 30px sans-serif'; x.fillText('PH 40', 10, 40); x.font = '14px sans-serif'; x.fillText('400 kN · course 220 mm', 106, 28); x.fillText('n° 24-0731', 106, 48); }, { roughness: 0.45, metalness: 0.3 });
     A(pxFace(70, 17, pl, 239.6, 55, 391, 'x'), false); }
   A(at(pxRev([[40, 410], [40, 414, 1], [34, 416], [34, 462, 2], [26, 468], [26, 474]], pxm('paintD'), { f: 1, seg: 40 }), 330, 52, 0));
   A(pxRaccord([330, 86, 430], [0, 1, 0], pxm, { r: 3.4, ring: 'tin' })); A(pxRaccord([330, 86, 452], [0, 1, 0], pxm, { r: 3.4, ring: 'tin' }));
@@ -132,9 +142,9 @@ POSTES.poteau = function (c, g) {
   const H = [[-20, -20], [20, -20], [20, -14], [3, -14], [3, 14], [20, 14], [20, 20], [-20, 20], [-20, 14], [-3, 14], [-3, -14], [-20, -14]];
   A(at(pxExt(H, 236, pxm('steelS'), { b: 0.8 }), 250, 20, 122)); A(pxPl([218, 282, -12, 52, 0, 4], pxm('steelS'), { r: 3, b: 0.6 }));
   [[225, -5], [275, -5], [225, 45], [275, 45]].forEach(([x, y]) => { A(at(new THREE.Mesh(geo('pxnutA', () => new THREE.CylinderGeometry(4.6, 4.6, 4, 6).rotateX(Math.PI / 2)), pxm('tin')), x, y, 6)); A(at(pxRev([[2.2, 4], [2.2, 11]], pxm('tin'), { f: 0.3, seg: 10 }), x, y, 0)); });
-  const tx = pxTex('lab-chevron', 128, 128, (x, w, h) => { x.fillStyle = '#EDB200'; x.fillRect(0, 0, w, h); x.fillStyle = '#1B1D20'; for (let k = -4; k < 8; k++) { x.beginPath(); x.moveTo(k * 32, 0); x.lineTo(k * 32 + 16, 0); x.lineTo(k * 32 + 16 + h, h); x.lineTo(k * 32 + h, h); x.fill(); } });
-  tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(0.03, 0.03);
-  A(at(pxExt(pxRR(48, 48, 5), 70, new THREE.MeshStandardMaterial({ map: tx, roughness: 0.6 }), { b: 1, cuts: [pxRR(41, 41, 3, 2)] }), 250, 20, 40)); c.tag(250, 20, 250, 'poteau');
+  const ch = pxTexMat('lab-chevron', 128, 128, (x, w, h) => { x.fillStyle = '#EDB200'; x.fillRect(0, 0, w, h); x.fillStyle = '#1B1D20'; for (let k = -4; k < 8; k++) { x.beginPath(); x.moveTo(k * 32, 0); x.lineTo(k * 32 + 16, 0); x.lineTo(k * 32 + 16 + h, h); x.lineTo(k * 32 + h, h); x.fill(); } }, { roughness: 0.6 });
+  ch.map.wrapS = ch.map.wrapT = THREE.RepeatWrapping; ch.map.repeat.set(0.03, 0.03);
+  A(at(pxExt(pxRR(48, 48, 5), 70, ch, { b: 1, cuts: [pxRR(41, 41, 3, 2)] }), 250, 20, 40)); c.tag(250, 20, 250, 'poteau');
   pxBac(A, 0, 120, -310, -190, 14, 3, 'paintG');
 };
 POSTES.peinture = function (c, g) {
@@ -195,7 +205,7 @@ POSTES.tour = function (c, g) {
   pan([130, 150, 350, 366, 150, 540], S); pan([130, 150, 568, 600, 150, 540], S); pan([130, 150, 350, 600, 150, 192], S); pan([130, 150, 350, 600, 506, 540], S);
   pan([-150, 150, 330, 352, 520, 540], S); pan([-150, 150, 568, 600, 520, 540], S); pan([-150, -128, 330, 600, 520, 540], S); pan([128, 150, 330, 600, 520, 540], S);
   A(pxBox(340, 40, 460, S, 0, 620, 380, 4)); A(pxBox(300, 8, 34, pxm('paintB'), 0, 327, 520, 2));
-  { const lg = new THREE.MeshStandardMaterial({ map: pxTex('lab-tour', 256, 48, (x, w, h) => { x.fillStyle = '#2468A8'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = 'bold 30px sans-serif'; x.fillText('TC 200', 10, 34); x.font = '14px sans-serif'; x.fillText('tour CN · banc incliné', 116, 30); }), roughness: 0.45 });
+  { const lg = pxTexMat('lab-tour', 256, 48, (x, w, h) => { x.fillStyle = '#2468A8'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = 'bold 30px sans-serif'; x.fillText('TC 200', 10, 34); x.font = '14px sans-serif'; x.fillText('tour CN · banc incliné', 116, 30); }, { roughness: 0.45 });
     A(pxFace(150, 28, lg, -60, 322.8, 520), false); }
   A(pxBox(500, 6, 8, pxm('steelS'), -95, 322, 517, 1)); A(pxBox(500, 6, 6, pxm('steelS'), -95, 322, 183, 1));                   // rails de la porte
   // Porte coulissante (ouverte à gauche au départ) : cadre de tôle, vitre, poignée
@@ -225,7 +235,7 @@ POSTES.tour = function (c, g) {
   { const e = pxEcran('lab-cn', 256, 192, (x, w, h) => { x.fillStyle = '#0B1E2C'; x.fillRect(0, 0, w, h); x.fillStyle = '#1F6FB5'; x.fillRect(0, 0, w, 24); x.fillStyle = '#fff'; x.font = 'bold 15px monospace'; x.fillText('AUTO   O0118  N0240', 8, 17);
       x.fillStyle = '#9FE2FF'; x.font = 'bold 26px monospace'; x.fillText('X   42.000', 12, 62); x.fillText('Z -118.350', 12, 94); x.font = '15px monospace'; x.fillStyle = '#D5E9F5'; ['G01 X42. Z-118.35 F0.2', 'G00 X80. Z5.', 'M05 M09', 'M30'].forEach((t, k) => x.fillText(t, 12, 122 + k * 18)); x.fillStyle = '#3BE37A'; x.fillText('S1800', 190, 60); });
     A(pxBox(64, 1.6, 50, pxm('abs'), 196, 296.6, 432, 1), false); A(pxFace(58, 44, e, 196, 295.7, 432), false);
-    const kb = new THREE.MeshStandardMaterial({ map: pxTex('lab-clav', 192, 160, (x, w, h) => { x.fillStyle = '#2C3035'; x.fillRect(0, 0, w, h); for (let i = 0; i < 7; i++) for (let j = 0; j < 6; j++) { x.fillStyle = (i + j) % 5 ? '#C9CED4' : '#E9A23B'; x.fillRect(8 + i * 26, 8 + j * 25, 20, 19); } }), roughness: 0.6 });
+    const kb = pxTexMat('lab-clav', 192, 160, (x, w, h) => { x.fillStyle = '#2C3035'; x.fillRect(0, 0, w, h); for (let i = 0; i < 7; i++) for (let j = 0; j < 6; j++) { x.fillStyle = (i + j) % 5 ? '#C9CED4' : '#E9A23B'; x.fillRect(8 + i * 26, 8 + j * 25, 20, 19); } }, { roughness: 0.6 });
     A(pxFace(58, 48, kb, 196, 295.9, 376), false); }
   A(at(pxDir(pxRev([[13, 0], [13, 1]], pxm('paintY'), { f: 0.2, seg: 28 }), [0, -1, 0]), 214, 296, 328), false);
   A(at(pxDir(pxRev([[5, 1], [5, 7], [9, 8, 1], [9, 11, 2], [3, 13]], pxm('paintR'), { f: 0.5, seg: 28 }), [0, -1, 0]), 214, 296, 328));
@@ -274,16 +284,16 @@ POSTES.chocolats = function (c, g) {
   A(pxPl([120, 260, -80, 80, -862, -852], pxm('paintR'), { r: 6, b: 1 }));
   A(pxPl([120, 260, -80, 80, -852, -838], pxm('paintR'), { r: 6, b: 0.8, cuts: [pxRR(132, 152, 3, 2).map(p => [p[0] + 190, p[1]])] }));
   A(pxPl([124, 256, -76, 76, -852, -840.2], pxm('gold'), { r: 3, b: 0.4, holes: cells.map(p => [p[0], p[1], 17]) }));
-  cells.forEach(p => { A(at(pxRev([[14.5, -851.9], [16.8, -841.5], [17.6, -840]], pxc('carton', '#5A3A24'), { f: 0, open: true, seg: 22 }), p[0], p[1], 0), false); A(at(new THREE.Mesh(new THREE.CircleGeometry(16.9, 28), pxc('carton', '#4A2C1A')), p[0], p[1], -851.95), false); });
+  cells.forEach(p => { A(at(pxRev([[14.5, -851.9], [16.8, -841.5], [17.6, -840]], pxc('carton', '#5A3A24'), { f: 0, open: true, seg: 22 }), p[0], p[1], 0), false); A(at(new THREE.Mesh(pxCirc(16.9, 28), pxc('carton', '#4A2C1A')), p[0], p[1], -851.95), false); });
   { const lid = new THREE.Group(); lid.add(pxBox(140, 5, 146, pxm('paintR'), 0, 0, 73, 2), pxBox(141, 5.6, 12, pxm('gold'), 0, 0, 78, 0.5), pxBox(12, 5.6, 147, pxm('gold'), -30, 0, 73, 0.5));
-    const tx = new THREE.MeshStandardMaterial({ map: pxTex('lab-choc', 256, 128, (x, w, h) => { x.fillStyle = '#B8262C'; x.fillRect(0, 0, w, h); x.fillStyle = '#E8C56A'; x.font = 'italic bold 40px serif'; x.textAlign = 'center'; x.fillText('Chocolats', w / 2, 62); x.font = '18px serif'; x.fillText('assortiment · 4 pièces', w / 2, 96); }), roughness: 0.5 });
+    const tx = pxTexMat('lab-choc', 256, 128, (x, w, h) => { x.fillStyle = '#B8262C'; x.fillRect(0, 0, w, h); x.fillStyle = '#E8C56A'; x.font = 'italic bold 40px serif'; x.textAlign = 'center'; x.fillText('Chocolats', w / 2, 62); x.font = '18px serif'; x.fillText('assortiment · 4 pièces', w / 2, 96); }, { roughness: 0.5 });
     lid.add(pxFace(80, 40, tx, 22, -2.9, 112)); lid.position.set(190, 87, -862); lid.rotation.x = -7 * DEG; pxOmbres(lid); g.add(lid); }
   c.tag(190, 0, -836, 'boîte');
 };
 // Caméra industrielle : boîtier à ailettes, objectif, éclairage annulaire à LED (allumé), câble
 function pxCamera(A, x, y, z) {
   A(pxBox(44, 44, 58, pxm('aluB'), x, y, z + 45, 4)); for (let k = 0; k < 6; k++) A(pxBox(45, 45, 1.4, pxm('aluD'), x, y, z + 28 + k * 6.5, 0.5), false);
-  A(at(pxRev([[14, z - 4], [15, z - 2], [15, z + 14], [17, z + 16]], pxm('aluD'), { f: 0.6, seg: 32 }), x, y, 0)); A(at(new THREE.Mesh(new THREE.CircleGeometry(11, 28), pxm('glass')), x, y, z - 4.1).rotateX(Math.PI), false);
+  A(at(pxRev([[14, z - 4], [15, z - 2], [15, z + 14], [17, z + 16]], pxm('aluD'), { f: 0.6, seg: 32 }), x, y, 0)); A(at(new THREE.Mesh(pxCirc(11, 28), pxm('glass')), x, y, z - 4.1).rotateX(Math.PI), false);
   A(at(pxRev([[20, z - 12], [34, z - 12, 1.5], [34, z - 3, 1.5], [20, z - 3], [20, z - 12]], pxm('aluD'), { f: 0.8, open: true, seg: 40 }), x, y, 0));
   const led = pxLed('#F4F8FF', 1.6); for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; A(at(new THREE.Mesh(geo('pxled', () => new THREE.CircleGeometry(2.4, 10).rotateX(Math.PI)), led), x + 27 * Math.cos(a), y + 27 * Math.sin(a), z - 12.1), false); }
   A(pxRaccord([x, y + 10, z + 74], [0, 0, 1], pxm, { r: 3, ring: 'abs' })); A(pxTuyau([[x, y + 10, z + 82], [x - 6, y + 12, z + 104], [x - 60, y + 10, z + 112], [x - 105, y, z + 100]], 2.4, pxm('puN')));
@@ -305,7 +315,7 @@ POSTES.cms = function (c, g) {
   SMD.forEach(p => { [-1, 1].forEach(k => A(pxBox(5.2, 15, 0.5, pxm('tin'), p[0] + k * 10.4, p[1], -845.8, 0.2), false)); c.mark(p[0], p[1], -848, 15, 10); });
   [[190, -70], [190, 70], [262, 0], [136, 0]].forEach(([x, y], k) => A(pxBox(k < 2 ? 12 : 8, k < 2 ? 5 : 12, 3, pxm(k === 2 ? 'epoxy' : 'bronze'), x, y, -844.5, 0.6)));
   pxSellette(A, [-250, -150, -130, 130], -856);
-  const tr = new THREE.MeshStandardMaterial({ map: pxTex('lab-jedec', 256, 512, (x, w, h) => { x.fillStyle = '#17191C'; x.fillRect(0, 0, w, h); x.strokeStyle = '#2E3237'; x.lineWidth = 3; for (let i = 0; i < 3; i++) for (let j = 0; j < 8; j++) x.strokeRect(22 + i * 74, 26 + j * 59, 62, 46); x.fillStyle = '#3A3F45'; x.font = '14px sans-serif'; x.fillText('ESD · JEDEC', 8, 16); }), roughness: 0.7 });
+  const tr = pxTexMat('lab-jedec', 256, 512, (x, w, h) => { x.fillStyle = '#17191C'; x.fillRect(0, 0, w, h); x.strokeStyle = '#2E3237'; x.lineWidth = 3; for (let i = 0; i < 3; i++) for (let j = 0; j < 8; j++) x.strokeRect(22 + i * 74, 26 + j * 59, 62, 46); x.fillStyle = '#3A3F45'; x.font = '14px sans-serif'; x.fillText('ESD · JEDEC', 8, 16); }, { roughness: 0.7 });
   A(pxUV(pxPl([-250, -150, -130, 130, -856, -850], tr, { r: 3, b: 0.6 }), 100, 260)); [-90, -30, 30, 90].forEach(y => c.pocket(-200, y, -850, 13, 8, 0));
   c.tag(200, -98, -842, 'carte'); c.tag(-200, -146, -846, 'plateau');
 };

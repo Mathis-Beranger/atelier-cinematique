@@ -107,15 +107,15 @@ function graspFind(R, W, objs, q) {
   return { i: best.i, rel: PZ.mul(PZ.inv(T0), best.P) };
 }
 // Distance d'un segment 2D à un rectangle [x0, x1, y0, y1] (0 s'ils se coupent)
+const _srPs = (px, py, x0, y0, x1, y1) => { const dx = x1 - x0, dy = y1 - y0, l = dx * dx + dy * dy, t = l ? clamp(((px - x0) * dx + (py - y0) * dy) / l, 0, 1) : 0; return Math.hypot(px - x0 - t * dx, py - y0 - t * dy); };
+const _srCr = (ax, ay, bx, by, cx, cy, dx, dy) => { const d = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx); if (Math.abs(d) < 1e-12) return false; const u = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / d, v = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d; return u >= 0 && u <= 1 && v >= 0 && v <= 1; };
 function segRect(ax, ay, bx, by, r) {
-  const inR = (x, y) => x >= r[0] && x <= r[1] && y >= r[2] && y <= r[3];
-  if (inR(ax, ay) || inR(bx, by)) return 0;
-  const ps = (px, py, x0, y0, x1, y1) => { const dx = x1 - x0, dy = y1 - y0, l = dx * dx + dy * dy, t = l ? clamp(((px - x0) * dx + (py - y0) * dy) / l, 0, 1) : 0; return Math.hypot(px - x0 - t * dx, py - y0 - t * dy); };
-  const cr = (ax, ay, bx, by, cx, cy, dx, dy) => { const d = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx); if (Math.abs(d) < 1e-12) return false; const u = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / d, v = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d; return u >= 0 && u <= 1 && v >= 0 && v <= 1; };
-  const C = [[r[0], r[2]], [r[1], r[2]], [r[1], r[3]], [r[0], r[3]]];
-  for (let k = 0; k < 4; k++) if (cr(ax, ay, bx, by, ...C[k], ...C[(k + 1) % 4])) return 0;
-  return Math.min(...C.map(c => ps(c[0], c[1], ax, ay, bx, by)), ps(ax, ay, r[0], r[2], r[1], r[2]), ps(ax, ay, r[1], r[2], r[1], r[3]), ps(ax, ay, r[1], r[3], r[0], r[3]), ps(ax, ay, r[0], r[3], r[0], r[2]),
-    ps(bx, by, r[0], r[2], r[1], r[2]), ps(bx, by, r[1], r[2], r[1], r[3]), ps(bx, by, r[1], r[3], r[0], r[3]), ps(bx, by, r[0], r[3], r[0], r[2]));
+  const x0 = r[0], x1 = r[1], y0 = r[2], y1 = r[3];
+  if ((ax >= x0 && ax <= x1 && ay >= y0 && ay <= y1) || (bx >= x0 && bx <= x1 && by >= y0 && by <= y1)) return 0;
+  if (_srCr(ax, ay, bx, by, x0, y0, x1, y0) || _srCr(ax, ay, bx, by, x1, y0, x1, y1) || _srCr(ax, ay, bx, by, x1, y1, x0, y1) || _srCr(ax, ay, bx, by, x0, y1, x0, y0)) return 0;
+  return Math.min(_srPs(x0, y0, ax, ay, bx, by), _srPs(x1, y0, ax, ay, bx, by), _srPs(x1, y1, ax, ay, bx, by), _srPs(x0, y1, ax, ay, bx, by),
+    _srPs(ax, ay, x0, y0, x1, y0), _srPs(ax, ay, x1, y0, x1, y1), _srPs(ax, ay, x1, y1, x0, y1), _srPs(ax, ay, x0, y1, x0, y0),
+    _srPs(bx, by, x0, y0, x1, y0), _srPs(bx, by, x1, y0, x1, y1), _srPs(bx, by, x1, y1, x0, y1), _srPs(bx, by, x0, y1, x0, y0));
 }
 // Segments du bras d'un robot plan (vue de dessus) et leur demi-largeur, pour les obstacles verticaux (poteaux)
 function armSegs(R, q) {
@@ -131,10 +131,18 @@ const segNear = (s, r) => { const c = [(r[0] + r[1]) / 2, (r[2] + r[3]) / 2], u 
 // Collision dans la posture q : message, ou null. held : indice de la pièce tenue (−1 sinon). Tolérance : 2 mm d'enfoncement.
 function collideAt(R, W, objs, q, held) {
   const D = W.def, tk = toolOf(R), T = toolPose(R, q); if (!T) return null;
+  const obst = D.obst || [];
   if (held >= 0) {
-    const o = objs[held], P = heldPose(R, o, q);
-    for (const p of footPts(o)) { const w = PZ.at(P, p), S = pointSupport(W, objs, w[0], w[1], held); if (w[2] < S.z - 2) return (HIT_P = w, `La pièce tenue heurte ${S.what} (elle passe ${frInt(S.z - w[2])} mm dessous).`); }
-    for (const ob of D.obst || []) if (ob.b) for (const p of [...footPts(o), ...topPts(o)]) { const w = PZ.at(P, p); if (inBox(ob.b, w)) return (HIT_P = w, `La pièce tenue heurte ${ob.name}.`); }
+    const o = objs[held], P = PZ.mul(T, o.rel); if (R.floorTool) P.p[2] = LIFT - o.h;
+    const fp = footPts(o), fw = fp.map(p => PZ.at(P, p));
+    for (let i = 0; i < fw.length; i++) { const w = fw[i], S = pointSupport(W, objs, w[0], w[1], held); if (w[2] < S.z - 2) return (HIT_P = w, `La pièce tenue heurte ${S.what} (elle passe ${frInt(S.z - w[2])} mm dessous).`); }
+    if (obst.length) {
+      const tw = fp.map(p => PZ.at(P, [p[0], p[1], o.h]));
+      for (const ob of obst) if (ob.b) {
+        for (let i = 0; i < fw.length; i++) if (inBox(ob.b, fw[i])) return (HIT_P = fw[i], `La pièce tenue heurte ${ob.name}.`);
+        for (let i = 0; i < tw.length; i++) if (inBox(ob.b, tw[i])) return (HIT_P = tw[i], `La pièce tenue heurte ${ob.name}.`);
+      }
+    }
   }
   const zt = [T.R[2], T.R[5], T.R[8]];
   if (!R.floorTool) {
@@ -143,12 +151,16 @@ function collideAt(R, W, objs, q, held) {
     else if (tk === 'grip') { const H = HAND[R.id], cl = [T.R[H.axis], T.R[3 + H.axis], T.R[6 + H.axis]], w = held >= 0 ? (objs[held].shape === 'box' ? Math.min(objs[held].sx, objs[held].sy) : 2 * objs[held].r) / 2 + 2 : H.open / 2 + 2; pts.push(T.p.map((v, k) => v + w * cl[k]), T.p.map((v, k) => v - w * cl[k])); }
     else if (tk === 'screw') pts.push(T.p.slice());
     for (const p of pts) { const S = pointSupport(W, objs, p[0], p[1], held); if (p[2] < S.z - 2) return (HIT_P = p, `${tk === 'cup' ? 'La ventouse' : tk === 'screw' ? 'La visseuse' : 'Un doigt de la pince'} heurte ${S.what} (${frInt(S.z - p[2])} mm dedans).`); }
-    const F = R.id === 'r6' ? R.frames(q) : null;
-    for (const ob of D.obst || []) if (ob.b) {
-      for (const p of pts.concat([T.p])) if (inBox(ob.b, p)) return (HIT_P = p, `L’outil heurte ${ob.name}.`);
-      if (F) { if (inBox(ob.b, F.wr, 45)) return (HIT_P = F.wr, `Le poignet heurte ${ob.name}.`); const m = F.wr.map((v, k) => (v + F.el[k]) / 2); if (inBox(ob.b, m, 40) || inBox(ob.b, F.el, 45)) return (HIT_P = m, `L’avant-bras heurte ${ob.name}.`); }
+    const F = obst.length && R.id === 'r6' ? R.frames(q) : null;
+    for (const ob of obst) if (ob.b) {
+      for (const p of pts) if (inBox(ob.b, p)) return (HIT_P = p, `L’outil heurte ${ob.name}.`);
+      if (inBox(ob.b, T.p)) return (HIT_P = T.p, `L’outil heurte ${ob.name}.`);
+      if (F) { if (inBox(ob.b, F.wr, 45)) return (HIT_P = F.wr, `Le poignet heurte ${ob.name}.`); const m = [(F.wr[0] + F.el[0]) / 2, (F.wr[1] + F.el[1]) / 2, (F.wr[2] + F.el[2]) / 2]; if (inBox(ob.b, m, 40) || inBox(ob.b, F.el, 45)) return (HIT_P = m, `L’avant-bras heurte ${ob.name}.`); }
     }
-  } else for (const ob of D.obst || []) if (ob.r2) for (const s of armSegs(R, q)) if (segRect(s.a[0], s.a[1], s.b[0], s.b[1], ob.r2) < s.r) return (HIT_P = segNear(s, ob.r2), `${SEG_NAME[s.k][0].toUpperCase() + SEG_NAME[s.k].slice(1)} heurte ${ob.name}.`);
+  } else if (obst.length) {
+    const segs = armSegs(R, q);
+    for (const ob of obst) if (ob.r2) for (const s of segs) if (segRect(s.a[0], s.a[1], s.b[0], s.b[1], ob.r2) < s.r) return (HIT_P = segNear(s, ob.r2), `${SEG_NAME[s.k][0].toUpperCase() + SEG_NAME[s.k].slice(1)} heurte ${ob.name}.`);
+  }
   return null;
 }
 // Texte d'une ligne de programme (liste du pupitre, messages)
@@ -242,7 +254,9 @@ const yawOk = (a, b, tol, per = 180) => { const d = Math.abs(((a - b) % per + pe
 const cnt = (arr, f) => arr.filter(f).length;
 // Rotation dont l'axe z local va selon ax (vecteur unitaire), x local le plus proche de hint
 function frameZ(ax, hint = [1, 0, 0]) {
-  const d = hint[0] * ax[0] + hint[1] * ax[1] + hint[2] * ax[2]; let x = hint.map((v, i) => v - d * ax[i]); const lx = Math.hypot(...x); x = x.map(v => v / lx);
+  let d = hint[0] * ax[0] + hint[1] * ax[1] + hint[2] * ax[2], x = hint.map((v, i) => v - d * ax[i]), lx = Math.hypot(...x);
+  if (lx < 1e-9) { const h = Math.abs(ax[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]; d = h[0] * ax[0] + h[1] * ax[1] + h[2] * ax[2]; x = h.map((v, i) => v - d * ax[i]); lx = Math.hypot(...x) || 1; }
+  x = x.map(v => v / lx);
   const y = [ax[1] * x[2] - ax[2] * x[1], ax[2] * x[0] - ax[0] * x[2], ax[0] * x[1] - ax[1] * x[0]];
   return [x[0], y[0], ax[0], x[1], y[1], ax[1], x[2], y[2], ax[2]];
 }
@@ -251,9 +265,10 @@ const GLUE_C = [[150, -60], [300, -60], [300, 80], [150, 80]];
 const GLUE_S = (() => { const s = []; for (let k = 0; k < 4; k++) { const a = GLUE_C[k], b = GLUE_C[(k + 1) % 4], n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5); for (let i = 0; i < n; i++) s.push([lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)]); } return s; })();
 const distC = (x, y) => Math.min(...GLUE_C.map((a, k) => { const b = GLUE_C[(k + 1) % 4], dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); }));
 function glueStats(W) {
-  const B = W.bead || [], cov = GLUE_S.filter(s => B.some(b => Math.abs(b[0] - s[0]) < 4 && Math.abs(b[1] - s[1]) < 4 && Math.hypot(b[0] - s[0], b[1] - s[1]) < 4)).length / GLUE_S.length;
-  const off = B.filter(b => distC(b[0], b[1]) > 6).length;
-  return { cov, off, n: B.length };
+  const B = W.bead || [], c = W._st; if (c && c.b === B && c.n === B.length) return c.v;
+  const cov = GLUE_S.filter(s => B.some(b => Math.abs(b[0] - s[0]) < 4 && Math.abs(b[1] - s[1]) < 4 && Math.hypot(b[0] - s[0], b[1] - s[1]) < 4)).length / GLUE_S.length;
+  const off = B.filter(b => distC(b[0], b[1]) > 6).length, v = { cov, off, n: B.length };
+  W._st = { b: B, n: B.length, v }; return v;
 }
 // Programme exemple des bras plans : la ventouse prend chaque pièce et la pose à sa place (le vérin fait la descente)
 function planarPick(R, W, pairs, opts = {}) {
@@ -281,22 +296,28 @@ const SMD = [[160, -40], [220, -40], [160, 40], [220, 40]];
 const PRESS = { c: [[250, 290, 120, 160], [250, 290, -50, -15]], r: [[370, 410, 120, 160], [370, 410, -50, -15]], die: [290, 40] };
 const SCREWS = [[255, -155], [345, -155], [345, -245], [255, -245]];
 function pasteStats(W) {
-  const B = W.bead || [], d = b => Math.min(...PADS.map(p => Math.hypot(b[0] - p[0], b[1] - p[1])));
-  return { n: PADS.filter(p => B.some(b => Math.hypot(b[0] - p[0], b[1] - p[1]) <= 5)).length, off: B.filter(b => d(b) > 8).length, k: B.length };
+  const B = W.bead || [], c = W._st; if (c && c.b === B && c.n === B.length) return c.v;
+  const d = b => Math.min(...PADS.map(p => Math.hypot(b[0] - p[0], b[1] - p[1])));
+  const v = { n: PADS.filter(p => B.some(b => Math.hypot(b[0] - p[0], b[1] - p[1]) <= 5)).length, off: B.filter(b => d(b) > 8).length, k: B.length };
+  W._st = { b: B, n: B.length, v }; return v;
 }
 function paintStats(W) {
-  const B = W.bead || [], [x0, x1, y0, y1] = PAINT; let n = 0, c = 0;
+  const B = W.bead || [], cc = W._st; if (cc && cc.b === B && cc.n === B.length) return cc.v;
+  const [x0, x1, y0, y1] = PAINT; let n = 0, c = 0;
   for (let x = x0 + 5; x < x1; x += 10) for (let y = y0 + 5; y < y1; y += 10) { n++; if (B.some(b => Math.abs(b[0] - x) <= 15 && Math.abs(b[1] - y) <= 15 && Math.hypot(b[0] - x, b[1] - y) <= 15)) c++; }
-  return { cov: c / n, off: B.filter(b => b[0] < x0 - 20 || b[0] > x1 + 20 || b[1] < y0 - 20 || b[1] > y1 + 20).length, n: B.length };
+  const v = { cov: c / n, off: B.filter(b => b[0] < x0 - 20 || b[0] > x1 + 20 || b[1] < y0 - 20 || b[1] > y1 + 20).length, n: B.length };
+  W._st = { b: B, n: B.length, v }; return v;
 }
 function segDist3(p, a, b) { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = u[0] * u[0] + u[1] * u[1] + u[2] * u[2], t = clamp(((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1] + (p[2] - a[2]) * u[2]) / l, 0, 1); return Math.hypot(p[0] - a[0] - t * u[0], p[1] - a[1] - t * u[1], p[2] - a[2] - t * u[2]); }
 const seamAng = (z, s) => Math.acos(clamp(z[0] * s.d[0] + z[1] * s.d[1] + z[2] * s.d[2], -1, 1)) / DEG;
 function weldStats(W) {
-  const B = (W.bead || []).filter(b => b.length >= 6);
+  const B0 = W.bead || [], cc = W._st; if (cc && cc.b === B0 && cc.n === B0.length) return cc.v;
+  const B = B0.filter(b => b.length >= 6);
   const cov = SEAMS.map(s => { let n = 0, c = 0; for (let k = 0; k <= 24; k++) { n++; const p = s.a.map((v, i) => lerp(v, s.b[i], k / 24)); if (B.some(b => Math.hypot(b[0] - p[0], b[1] - p[1], b[2] - p[2]) <= 4)) c++; } return c / n; });
   let on = 0, good = 0, off = 0;
   B.forEach(b => { const d = SEAMS.map(s => segDist3(b, s.a, s.b)), k = d[0] <= d[1] ? 0 : 1; if (d[k] > 6) { off++; return; } on++; if (seamAng([b[3], b[4], b[5]], SEAMS[k]) <= 10) good++; });
-  return { cov, on, ang: on ? good / on : 0, off, n: B.length };
+  const v = { cov, on, ang: on ? good / on : 0, off, n: B.length };
+  W._st = { b: B0, n: B0.length, v }; return v;
 }
 const WORKS = {
   r2: [
@@ -333,7 +354,7 @@ const WORKS = {
         const p = W.objs.find(o => o.kind === 'part'), b = W.objs.find(o => o.kind === 'blank'), d = Math.hypot(b.x - PRESS.die[0], b.y - PRESS.die[1]), onDie = !b.held && b.z === 12 && d < 30;
         return [{ ok: !p.held && inRect(p, [10, 110, -300, -200]), t: 'Pièce emboutie dans le bac de sortie' }, { ok: onDie && d <= 3, t: onDie ? `Flan sur la matrice, décalé de <b>${fr(d, 1)} mm</b> (3 au plus)` : 'Flan centré sur la matrice' }, { ok: !!(R.wkRan && R.wkRan.ok), t: 'Programme exécuté sans toucher la presse' }];
       },
-      live(R, W) { const m = collideAt(R, W, W.objs, R.q, W.objs.findIndex(o => o.held)); return m ? `<b class="bad">${m}</b>` : `Coude <b>${R.q[1] >= 0 ? 'droit' : 'gauche'}</b> · le bras ne touche pas la presse.`; },
+      live(R, W) { const H = R.hitStop || R.hit, m = H ? H.msg : playing ? null : collideAt(R, W, W.objs, R.q, W.objs.findIndex(o => o.held)); return m ? `<b class="bad">${m}</b>` : `Coude <b>${R.q[1] >= 0 ? 'droit' : 'gauche'}</b> · le bras ne touche pas la presse.`; },
       demo(R) { const D = demoKit(R), G = { elbow: -1 }; D.J([60, 250], G); D.J([200, 40], G); D.J(PRESS.die, G); D.G(); D.J([200, 40], G); D.J([60, -250], G); D.O(); D.J([200, 40], G); D.J([120, 260], G); D.G(); D.J([200, 40], G); D.J(PRESS.die, G); D.O(); D.J([200, 40], G); D.J([200, 180], G); return D; } },
     { id: 'pate', ideaK: 'J', idea: 'Tâche point à point : le chemin entre deux plots n’a pas d’importance, le MoveJ suffit.',
       tool: 'paste', title: 'Pâte à braser sur un circuit imprimé', sector: 'Électronique · cartes et composants', view: 'dessus', beadCol: '#A3ABB5', beadSc: [5, 5, 1.6],
@@ -381,7 +402,7 @@ const WORKS = {
       objs: [{ shape: 'cyl', r: 18, h: 8, x: 330, y: 60, z: 0, yaw: 0, color: COL.green, label: 'la pastille' }],
       build(c) { c.slab(230, 270, 0, 6, 0, 240, '#7D858F'); c.slab(230, 270, 34, 40, 0, 240, '#7D858F'); c.slab(247, 253, 6, 34, 0, 240, '#6E7680'); for (let k = 0; k < 4; k++) c.slab(226, 274, -4, 44, k * 18, k * 18 + 18, k % 2 ? '#23272C' : '#F2C200'); c.bin(0, 120, -310, -190, 14, 3, COL.green); c.tag(250, 20, 250, 'poteau'); },
       goals(R, W) { const o = W.objs[0]; return [{ ok: !o.held && inRect(o, [10, 110, -300, -200]), t: 'Pastille dans le bac de sortie' }, { ok: !!(R.wkRan && R.wkRan.ok), t: 'Programme exécuté sans toucher le poteau' }]; },
-      live(R, W) { const m = collideAt(R, W, W.objs, R.q, W.objs.findIndex(o => o.held)); return m ? `<b class="bad">${m}</b>` : 'Le bras ne touche pas le poteau.'; },
+      live(R, W) { const H = R.hitStop || R.hit, m = H ? H.msg : playing ? null : collideAt(R, W, W.objs, R.q, W.objs.findIndex(o => o.held)); return m ? `<b class="bad">${m}</b>` : 'Le bras ne touche pas le poteau.'; },
       demo(R, W) { return planarPick(R, W, [[0, 60, -250, -40, -120, { b: [[185, 53, -5, 1]] }]], { elbow: 1 }); } },
     { id: 'peinture', ideaK: 'L', idea: 'Des passes parallèles en MoveL, à vitesse constante : l’épaisseur de peinture dépend de la vitesse du pistolet.',
       tool: 'spray', title: 'Peinture d’un capot', sector: 'Automobile · peinture', view: 'dessus', beadCol: '#C8343C', beadSc: [15, 15, 0.5], beadZ: 4.6,
@@ -436,7 +457,7 @@ const WORKS = {
       cells: [310, 350, 390],
       build(c) { c.belt(-60, 420, -345, -255, 60); c.slab(280, 420, 95, 165, 0, 49, COL.tray); [12, 24, 36].forEach(z => c.slab(278, 422, 93, 167, z, z + 2, '#D3CCBC')); c.slab(278, 422, 93, 167, 47, 49, '#EFEBE1'); this.cells.forEach(x => c.pocket(x, 130, 49, 24, 14, 90)); c.tag(350, 180, 52, 'plateau'); },
       goals(R, W) { const n = cnt(this.cells, x => W.objs.some(o => !o.held && o.z === 45 && near(o, x, 130, 5) && yawOk(o.yaw, 90, 6))); return [{ ok: n === 3, t: `Blocs rangés : <b>${n}/3</b>` }]; },
-      live(R, W) { const op = R.fk(R.q).op, h = W.objs.find(o => o.held); return `φ = <b>${frInt(op[3])}°</b> · Z = ${frInt(op[2])} mm${h ? ` · bloc en main, à ${frInt(wrap180(Math.atan2(heldPose(R, h, R.q).R[3], heldPose(R, h, R.q).R[0]) / DEG))}°` : ''}.`; },
+      live(R, W) { const op = R.fk(R.q).op, h = W.objs.find(o => o.held), P = h && heldPose(R, h, R.q); return `φ = <b>${frInt(op[3])}°</b> · Z = ${frInt(op[2])} mm${P ? ` · bloc en main, à ${frInt(wrap180(Math.atan2(P.R[3], P.R[0]) / DEG))}°` : ''}.`; },
       demo(R, W) {
         const D = demoKit(R), cfg = { arm: 1 };
         W.objs.forEach((o, i) => { const x = this.cells[i]; D.J([o.x, o.y, 150, 90], cfg); D.L([o.x, o.y, 68, 90], cfg); D.G(); D.L([o.x, o.y, 150, 90], cfg); D.J([x, 130, 150, 180], cfg); D.L([x, 130, 53, 180], cfg); D.O(); D.L([x, 130, 150, 180], cfg); });

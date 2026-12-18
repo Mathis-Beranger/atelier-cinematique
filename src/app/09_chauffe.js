@@ -33,10 +33,10 @@ function chauffeMats(racine, plus = []) {
 }
 const chauffeAttrs = (gl, p) => { const A = {}, n = gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); for (let i = 0; i < n; i++) { const nom = gl.getActiveAttrib(p, i).name; A[nom] = gl.getAttribLocation(p, nom); } return A; };
 // Passe à blanc : les matières de « mats » sont rendues dans la scène (ses lampes, son brouillard, son environnement) sans rien dessiner. Rend les programmes lancés.
-function chauffePasse(scene, camera, mats) {
-  const R = T.renderer, gl = R.getContext(), WU = CHAUFFE.WU, neufs = new Set(), listes = [], vrai = {}, lum = [], inst = [], g = new THREE.Group();
-  const err = R.debug.checkShaderErrors, masque = camera.layers.mask, seq0 = WU.seqWithValue, omb = R.shadowMap.needsUpdate;
-  const pose = (k, f) => { vrai[k] = gl[k]; gl[k] = f; };
+function chauffePasse(scene, camera, mats, env) {
+  const R = T.renderer, gl = R.getContext(), WU = CHAUFFE.WU, neufs = new Set(), listes = [], vrai = {}, own = {}, lum = [], inst = [], g = new THREE.Group();
+  const err = R.debug.checkShaderErrors, masque = camera.layers.mask, seq0 = WU.seqWithValue, omb = R.shadowMap.needsUpdate, env0 = scene.environment;
+  const pose = (k, f) => { own[k] = Object.prototype.hasOwnProperty.call(gl, k); vrai[k] = gl[k]; gl[k] = f; };
   mats.forEach(e => {
     const o = e.inst ? new THREE.InstancedMesh(CHAUFFE.geo[+e.a], e.m, 1) : new THREE.Mesh(CHAUFFE.geo[+e.a], e.m);
     if (e.inst) { inst.push(o); if (e.ic) o.setColorAt(0, new THREE.Color()); }
@@ -49,7 +49,7 @@ function chauffePasse(scene, camera, mats) {
   pose('useProgram', p => { if (!neufs.has(p)) vrai.useProgram.call(gl, p); });
   CHAUFFE.NOP.forEach(k => { if (gl[k]) pose(k, () => {}); });
   WU.seqWithValue = (seq, valeurs) => { const liste = seq0(seq, valeurs); listes.push({ seq, valeurs, liste }); return liste; };
-  R.debug.checkShaderErrors = false; R.shadowMap.needsUpdate = true; camera.layers.set(31); scene.add(g);
+  R.debug.checkShaderErrors = false; R.shadowMap.needsUpdate = true; if (env !== undefined) scene.environment = env; camera.layers.set(31); scene.add(g);
   try {
     R.render(scene, camera);
     // Programmes nés à blanc : leurs vrais uniformes et attributs seront lus à la première demande, et les listes d'uniformes des matières complétées sur place
@@ -59,17 +59,18 @@ function chauffePasse(scene, camera, mats) {
       p.getAttributes = () => A || (A = chauffeAttrs(gl, p.program));
     });
   } finally {
-    scene.remove(g); camera.layers.mask = masque; lum.forEach(o => o.layers.disable(31)); inst.forEach(o => o.dispose());
-    WU.seqWithValue = seq0; R.debug.checkShaderErrors = err; R.shadowMap.needsUpdate = omb || R.shadowMap.needsUpdate; Object.keys(vrai).forEach(k => { delete gl[k]; });
+    scene.remove(g); if (env !== undefined) scene.environment = env0; camera.layers.mask = masque; lum.forEach(o => o.layers.disable(31)); inst.forEach(o => o.dispose());
+    WU.seqWithValue = seq0; R.debug.checkShaderErrors = err; R.shadowMap.needsUpdate = omb || R.shadowMap.needsUpdate;
+    Object.keys(vrai).forEach(k => { if (own[k]) gl[k] = vrai[k]; else delete gl[k]; });
     if (R.resetState) R.resetState(); else R.state.reset();
   }
   return neufs;
 }
 // Préchauffe ces matières dans la scène (une passe à la fois) ; la promesse est tenue quand leurs programmes sont prêts, ou au bout de 6 s
-function chauffer(scene, camera, mats) {
+function chauffer(scene, camera, mats, env) {
   return CHAUFFE.file = CHAUFFE.file.then(() => new Promise(fin => {
     if (!chauffeOk()) return fin();
-    let neufs; try { const M = typeof mats === 'function' ? mats() : mats; neufs = chauffePasse(scene, camera, M); CHAUFFE.bilan.push({ t: Math.round(performance.now()), mats: M.length, prog: neufs.size }); }      // bilan : lu par outils/mesurer_perf.py
+    let neufs; try { const M = typeof mats === 'function' ? mats() : mats; neufs = chauffePasse(scene, camera, M, env); CHAUFFE.bilan.push({ t: Math.round(performance.now()), mats: M.length, prog: neufs.size }); }      // bilan : lu par outils/mesurer_perf.py
     catch (e) { console.error('Préchauffage abandonné', e); CHAUFFE.ok = false; return fin(); }
     const gl = T.renderer.getContext(), t0 = performance.now();
     const voir = () => { if (performance.now() - t0 > 6000 || [...neufs].every(p => gl.getProgramParameter(p, CHAUFFE.ext.COMPLETION_STATUS_KHR))) fin(); else requestAnimationFrame(voir); };

@@ -30,13 +30,20 @@ const PXM = {
 function pxm(k) {
   if (PX.mats[k]) return PX.mats[k];
   const d = PXM[k] || PXM.alu, o = Object.assign({}, d[3] || {}), grain = o.grain; delete o.grain;
-  const m = new THREE.MeshPhysicalMaterial(Object.assign({ color: col(d[0]), roughness: d[1], metalness: d[2] }, o));
+  const C = o.clearcoat !== undefined ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
+  const m = new C(Object.assign({ color: col(d[0]), roughness: d[1], metalness: d[2] }, o));
   if (grain) m.roughnessMap = wkGrain();
   m.userData.px = k; return PX.mats[k] = m;
 }
 // Matière d'une couleur donnée sur le modèle d'une matière de la table (pièces de couleur : bouchons, étuis)
-function pxc(k, hex) { const key = k + hex; if (PX.mats[key]) return PX.mats[key]; const m = pxm(k).clone(); m.color.copy(col(hex)); return PX.mats[key] = m; }
-function pxLed(hex, k = 1) { const m = new THREE.MeshStandardMaterial({ color: col(hex), emissive: col(hex), emissiveIntensity: k, roughness: 0.35 }); return m; }
+function pxc(k, hex) { const key = k + hex; if (PX.mats[key]) return PX.mats[key]; const m = pxm(k).clone(); m.color.copy(col(hex)); m.userData.px = key; return PX.mats[key] = m; }
+function pxLed(hex, k = 1, unique = false) {
+  const key = 'led|' + hex + '|' + k;
+  if (!unique && PX.mats[key]) return PX.mats[key];
+  const m = new THREE.MeshStandardMaterial({ color: col(hex), emissive: col(hex), emissiveIntensity: k, roughness: 0.35 });
+  if (!unique) { m.userData.px = key; PX.mats[key] = m; }
+  return m;
+}
 // mat(k) : la matière k sur le robot vivant ; sur le fantôme, sa matière de fantôme
 const pxLive = (live, M) => k => live ? pxm(k) : M.shell;
 
@@ -87,9 +94,9 @@ const pxBox = (lx, ly, lz, mat, x = 0, y = 0, z = 0, r = 1.2) => at(new THREE.Me
 // Oriente un objet construit le long de +Z vers la direction d
 const pxDir = (o, d) => { o.quaternion.setFromUnitVectors(V3(0, 0, 1), V3(d[0], d[1], d[2]).normalize()); return o; };
 // Vis à tête cylindrique six pans creux (diamètre de tête 2 r), tête posée en p, sortant le long de d
-function pxVis(r, p, d = [0, 0, 1], mat) {
+function pxVis(r, p, d = [0, 0, 1], mat, holeMat) {
   const g = new THREE.Group(), h = r * 1.1;
-  g.add(pxRev([[r, 0], [r, h, r * 0.18]], mat || pxm('oxide'), { f: 0.05, seg: 16 }), at(new THREE.Mesh(geo(`pxhex|${r}`, () => new THREE.CircleGeometry(r * 0.56, 6)), pxm('hole')), 0, 0, h + 0.02));
+  g.add(pxRev([[r, 0], [r, h, r * 0.18]], mat || pxm('oxide'), { f: 0.05, seg: 16 }), at(new THREE.Mesh(geo(`pxhex|${r}`, () => new THREE.CircleGeometry(r * 0.56, 6)), holeMat || pxm('hole')), 0, 0, h + 0.02));
   return at(pxDir(g, d), p[0], p[1], p[2]);
 }
 // Raccord instantané (laiton nickelé, bague de couleur) en p, sortant le long de d, puis tuyau passant par pts
@@ -107,7 +114,13 @@ function pxTex(key, w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return PX.tex[key] = t;
 }
-const pxPlan = (w, h, mat, x, y, z) => at(new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat), x, y, z);
+function pxTexMat(key, w, h, draw, o = {}) {
+  const mk = 'tm|' + key; if (PX.mats[mk]) return PX.mats[mk];
+  const m = new THREE.MeshStandardMaterial(Object.assign({ map: pxTex(key, w, h, draw), roughness: 0.5 }, o));
+  m.userData.px = mk; return PX.mats[mk] = m;
+}
+const pxPlan = (w, h, mat, x, y, z) => at(new THREE.Mesh(geo(`pxpl|${w}|${h}`, () => new THREE.PlaneGeometry(w, h)), mat), x, y, z);
+const pxCirc = (r, seg = 28) => geo(`pxc|${r}|${seg}`, () => new THREE.CircleGeometry(r, seg));
 
 // ---------- Outils des robots ----------
 // Repère de construction d'un outil : point piloté à l'origine, +Z vers la bride du robot, les doigts se ferment le long de X.
@@ -116,15 +129,15 @@ const pxPlan = (w, h, mat, x, y, z) => at(new THREE.Mesh(new THREE.PlaneGeometry
 function pxGripper(live, M, P) {
   const mat = pxLive(live, M), g = new THREE.Group(), H = P.H, zb1 = H - (P.ad || 0), zb0 = zb1 - P.bodyH, zj0 = zb0 - P.jawH, W = P.bodyW, D = P.bodyD;
   const body = new THREE.Group(); g.add(fi(body, 'pince_corps'));
-  if (P.ad) { body.add(at(pxRev([[P.adR, 0], [P.adR, P.ad]], mat('alu'), { f: 0.5 }), 0, 0, zb1)); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; body.add(pxVis(1.9, [0.7 * P.adR * Math.cos(a), 0.7 * P.adR * Math.sin(a), zb1 - 0.2], [0, 0, -1])); } }
+  if (P.ad) { body.add(at(pxRev([[P.adR, 0], [P.adR, P.ad]], mat('alu'), { f: 0.5 }), 0, 0, zb1)); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; body.add(pxVis(1.9, [0.7 * P.adR * Math.cos(a), 0.7 * P.adR * Math.sin(a), zb1 - 0.2], [0, 0, -1], mat('oxide'), mat('hole'))); } }
   body.add(pxBox(W, D, P.bodyH, mat('alu'), 0, 0, (zb0 + zb1) / 2, 1.6));
   body.add(pxBox(W - 6, D * 0.46, 1.6, mat('oxide'), 0, 0, zb0 + 0.3, 0.3));                                             // glissière des mors (rainure en T)
   [-1, 1].forEach(s => {                                                                                                // rainures des capteurs de position, vis de fermeture
     [0.3, 0.68].forEach(f => body.add(pxBox(W - 10, 0.8, 2, mat('oxide'), 0, s * (D / 2 + 0.02), zb0 + P.bodyH * f, 0.2)));
-    body.add(pxVis(1.6, [s * (W / 2 - 5), -D / 2 - 0.1, zb0 + P.bodyH * 0.5], [0, -1, 0]), pxVis(1.6, [s * (W / 2 - 5), D / 2 + 0.1, zb0 + P.bodyH * 0.5], [0, 1, 0]));
+    body.add(pxVis(1.6, [s * (W / 2 - 5), -D / 2 - 0.1, zb0 + P.bodyH * 0.5], [0, -1, 0], mat('oxide'), mat('hole')), pxVis(1.6, [s * (W / 2 - 5), D / 2 + 0.1, zb0 + P.bodyH * 0.5], [0, 1, 0], mat('oxide'), mat('hole')));
   });
   if (live) {
-    const lab = new THREE.MeshStandardMaterial({ map: pxTex('lab-pince', 128, 48, (x, w, h) => { x.fillStyle = '#1F5FA8'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = 'bold 22px sans-serif'; x.fillText('MHZ2-20D', 6, 22); x.font = '13px sans-serif'; x.fillText('0.1~0.7 MPa', 6, 40); }), roughness: 0.5 });
+    const lab = pxTexMat('lab-pince', 128, 48, (x, w, h) => { x.fillStyle = '#1F5FA8'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = 'bold 22px sans-serif'; x.fillText('MHZ2-20D', 6, 22); x.font = '13px sans-serif'; x.fillText('0.1~0.7 MPa', 6, 40); }, { roughness: 0.5 });
     const p = pxPlan(Math.min(22, W * 0.3), Math.min(8, P.bodyH * 0.5), lab, 0, -D / 2 - 0.12, zb0 + P.bodyH * 0.5); p.rotation.x = Math.PI / 2; body.add(p);
     // deux raccords d'air (ouverture, fermeture) et leurs tuyaux, sur la face arrière ; les tuyaux finissent contre la face de montage (z = H), où la plaque
     // d'adaptation reprend l'air : avant, ils remontaient 10 mm plus haut, à travers le plateau, la bride et le nez du poignet
@@ -140,8 +153,8 @@ function pxGripper(live, M, P) {
     const pts = [[i, 0], [o - s * ch, 0], [o, ch * 1.4], [o, top - 3], [s * (jw / 2), top - 3], [s * (jw / 2), top], [i, top]];
     f.add(fi(pxExt(s > 0 ? pts : pts.slice().reverse(), fd, mat('aluD'), { plane: 'xz', b: 0.5 }), 'doigt'));
     f.add(fi(pxBox(P.padT, fd - 2, P.padH, mat('nbr'), i - s * P.padT / 2, 0, P.depth, 0.5), 'patin'));
-    [0.32, 0.72].forEach(k => f.add(pxVis(1.5, [o + s * 0.05, 0, P.depth - P.padH / 2 + P.padH * k], [s, 0, 0])));
-    f.add(pxVis(1.7, [s * 1.5, 0, top + 0.1 - (P.jawH + 3)], [0, 0, -1]));
+    [0.32, 0.72].forEach(k => f.add(pxVis(1.5, [o + s * 0.05, 0, P.depth - P.padH / 2 + P.padH * k], [s, 0, 0], mat('oxide'), mat('hole'))));
+    f.add(pxVis(1.7, [s * 1.5, 0, top + 0.1 - (P.jawH + 3)], [0, 0, -1], mat('oxide'), mat('hole')));
     g.add(f); return f;
   });
   return { g, fingers };
@@ -156,7 +169,7 @@ function pxVisseuse(live, M, H) {
   const rotor = new THREE.Group(); g.add(rotor); g.userData.rotor = rotor;                                   // ce qui tourne : porte-embout et embout
   rotor.add(pxRev([[3.4, 5.5], [4.6, 6.2], [4.6, 9.5]], mat('steel'), { f: 0.2, seg: 24 }), pxBox(1.4, 2.6, 2.8, mat('oxide'), 4.4, 0, 7.8, 0.3));   // plat d'entraînement : la rotation se voit
   rotor.add(at(new THREE.Mesh(geo('pxbit', () => { const p = [new THREE.Vector2(0, 0), new THREE.Vector2(0.9, 0), new THREE.Vector2(1.9, 1.6), new THREE.Vector2(1.9, 6), new THREE.Vector2(0, 6)]; return new THREE.LatheGeometry(p, 6).rotateX(Math.PI / 2); }), mat('oxide')), 0, 0, 0));
-  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; g.add(pxVis(1.9, [15.5 * Math.cos(a), 15.5 * Math.sin(a), H - 4.2], [0, 0, -1])); }
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; g.add(pxVis(1.9, [15.5 * Math.cos(a), 15.5 * Math.sin(a), H - 4.2], [0, 0, -1], mat('oxide'), mat('hole'))); }
   if (live) {   // presse-étoupe et câble moteur, voyant d'état
     g.add(at(pxDir(pxRev([[4.2, 0], [4.2, 4], [3.2, 5], [3.2, 8]], mat('abs'), { f: 0.3, seg: 16 }), [0, 1, 0]), 0, 13.4, 47), pxTuyau([[0, 21, 47], [0, 27, 49], [0, 29, 58], [0, 24, H + 14]], 2.4, mat('puN')));
     g.add(at(pxRev([[14.3, 0], [14.3, 1.6]], pxLed('#3BE37A', 0.8), { f: 0.2, open: true }), 0, 0, 44));
@@ -167,7 +180,7 @@ function pxVisseuse(live, M, H) {
 function pxTorche(live, M, H) {
   const mat = pxLive(live, M), g = new THREE.Group();
   g.add(pxRev([[20.5, H - 7], [21.5, H - 6], [21.5, H]], mat('aluD'), { f: 0.5 }), pxRev([[19, H - 9], [19, H - 7]], mat('paintO'), { f: 0.3 }));
-  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; g.add(pxVis(1.8, [16.5 * Math.cos(a), 16.5 * Math.sin(a), H - 7.2], [0, 0, -1])); }
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; g.add(pxVis(1.8, [16.5 * Math.cos(a), 16.5 * Math.sin(a), H - 7.2], [0, 0, -1], mat('oxide'), mat('hole'))); }
   g.add(pxRev([[10, H - 16], [13, H - 15], [13, H - 9]], mat('aluD'), { f: 0.6 }));
   g.add(pxRev([[6.4, 13], [6.4, H - 16]], mat('inox'), { f: 0.2, seg: 24 }));
   g.add(pxRev([[8.6, 11.5], [9, 12.2], [9, 15], [7, 16]], mat('abs'), { f: 0.3, seg: 28 }));
@@ -230,7 +243,7 @@ function pxTubeSang(o) {
   for (let k = 0; k <= n; k++) { const a = k / n * Math.PI / 2; arc.push([r * Math.sin(a), r - r * Math.cos(a), 0]); }
   const inner = (f, z0, z1, m) => { const P = []; if (z0 < r * f) for (let k = 0; k <= n; k++) { const a = k / n * Math.PI / 2; P.push([r * f * Math.sin(a), r - r * f * Math.cos(a) + (1 - f) * 0.2, 0]); } else P.push([r * f, z0, 0]); P.push([r * f, z1, 0]); return pxRev(P, m, { f: 0, seg: 24 }); };
   g.add(inner(0.86, 0, h * 0.42, pxm('blood')), inner(0.86, h * 0.42 + 0.2, h * 0.6, pxm('serum')));
-  const lab = new THREE.Mesh(geo(`pxlab|${r}|${h}`, () => new THREE.CylinderGeometry(r + 0.12, r + 0.12, h * 0.42, 28, 1, true, 0.5, 4.3).rotateX(Math.PI / 2)), new THREE.MeshStandardMaterial({ map: pxLabelTube(), roughness: 0.75, side: THREE.DoubleSide }));
+  const lab = new THREE.Mesh(geo(`pxlab|${r}|${h}`, () => new THREE.CylinderGeometry(r + 0.12, r + 0.12, h * 0.42, 28, 1, true, 0.5, 4.3).rotateX(Math.PI / 2)), PX.mats['tm|lab-tube'] || (PX.mats['tm|lab-tube'] = Object.assign(new THREE.MeshStandardMaterial({ map: pxLabelTube(), roughness: 0.75, side: THREE.DoubleSide }), { userData: { px: 'tm|lab-tube' } })));
   g.add(at(lab, 0, 0, h * 0.2 + h * 0.21));
   const gl = pxRev(arc.concat([[r, h - hc + 3, 0]]), pxm('glass'), { f: 0, seg: 32 }); gl.renderOrder = 4; g.add(gl);
   const cm = pxc('absW', o.cap || '#D6409F');
@@ -250,10 +263,11 @@ function pxChocolat(o) {
 }
 // Biscuit sec : contour festonné, bords biseautés, dessus imprimé (texture de l'atelier)
 function pxBiscuit(o) {
-  const g = new THREE.Group(), pts = [], n = 6, a = o.sx / 2 - 1.2, b = o.sy / 2 - 1.2;
-  const side = (x0, y0, x1, y1) => { for (let k = 0; k < n * 8; k++) { const t = k / (n * 8), s = 1.1 * Math.abs(Math.sin(t * n * Math.PI)), dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); pts.push([x0 + dx * t + dy / L * s, y0 + dy * t - dx / L * s]); } };
-  side(-a, -b, a, -b); side(a, -b, a, b); side(a, b, -a, b); side(-a, b, -a, -b);
+  const g = new THREE.Group();
   const m = new THREE.Mesh(geo(`pxbis|${o.sx}|${o.sy}|${o.h}`, () => {
+    const pts = [], n = 6, a = o.sx / 2 - 1.2, b = o.sy / 2 - 1.2;
+    const side = (x0, y0, x1, y1) => { for (let k = 0; k < n * 8; k++) { const t = k / (n * 8), s = 1.1 * Math.abs(Math.sin(t * n * Math.PI)), dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); pts.push([x0 + dx * t + dy / L * s, y0 + dy * t - dx / L * s]); } };
+    side(-a, -b, a, -b); side(a, -b, a, b); side(a, b, -a, b); side(-a, b, -a, -b);
     const e = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1]))), { depth: o.h - 2.4, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 1.2, bevelOffset: -1.2, bevelSegments: 3, curveSegments: 4 });
     e.translate(0, 0, 1.2); const p = e.attributes.position.array, uv = e.attributes.uv.array;
     for (let i = 0; i < uv.length / 2; i++) { uv[2 * i] = p[3 * i] / o.sx + 0.5; uv[2 * i + 1] = p[3 * i + 1] / o.sy + 0.5; }
@@ -266,8 +280,8 @@ function pxCMS(o) {
   const g = new THREE.Group(), tw = 3.6;
   g.add(pxBox(o.sx - 2 * tw + 0.6, o.sy - 0.6, o.h - 0.3, pxm('epoxy'), 0, 0, o.h / 2 - 0.15, 0.8));
   [-1, 1].forEach(s => g.add(pxBox(tw, o.sy, o.h, pxm('tin'), s * (o.sx / 2 - tw / 2), 0, o.h / 2, 0.7)));
-  const t = pxTex('lab-cms', 128, 64, (x, w, h) => { x.fillStyle = '#1C1E21'; x.fillRect(0, 0, w, h); x.fillStyle = '#C9CED4'; x.font = 'bold 34px sans-serif'; x.textAlign = 'center'; x.fillText('4R7', w / 2, 44); x.fillRect(8, 8, 10, 48); });
-  g.add(pxPlan(o.sx - 2 * tw - 2, o.sy - 3, new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }), 0, 0, o.h - 0.25));
+  const mt = pxTexMat('lab-cms', 128, 64, (x, w, h) => { x.fillStyle = '#1C1E21'; x.fillRect(0, 0, w, h); x.fillStyle = '#C9CED4'; x.font = 'bold 34px sans-serif'; x.textAlign = 'center'; x.fillText('4R7', w / 2, 44); x.fillRect(8, 8, 10, 48); }, { roughness: 0.6 });
+  g.add(pxPlan(o.sx - 2 * tw - 2, o.sy - 3, mt, 0, 0, o.h - 0.25));
   return g;
 }
 // Barrette usinée (anodisée) : deux alésages, chanfreins
@@ -279,7 +293,7 @@ function pxPieceTour(o) {
   const g = new THREE.Group(), r = o.r, h = o.h;
   if (o.kind === 'fini') {
     g.add(pxRev([[r - 1.2, 0], [r, 1.2, 0.2], [r, h * 0.52, 0.3], [r - 2.2, h * 0.52, 0.3], [r - 2.2, h * 0.58, 0.3], [r - 0.6, h * 0.58, 0.3], [r - 0.6, h * 0.76, 0.3], [r - 5, h * 0.8, 0.6], [r - 5, h - 1, 0.2], [r - 6, h]], pxm('steel'), { f: 0.4, seg: 48 }));
-    g.add(at(new THREE.Mesh(new THREE.CircleGeometry(2.2, 20), pxm('hole')), 0, 0, h + 0.03));
+    g.add(at(new THREE.Mesh(pxCirc(2.2, 20), pxm('hole')), 0, 0, h + 0.03));
   } else g.add(pxRev([[r - 0.4, 0], [r, 0.4, 0.1], [r, h - 0.4, 0.1], [r - 0.4, h]], pxm('bronze'), { f: 0.2, seg: 48 }));
   return g;
 }
@@ -292,9 +306,9 @@ function pxTole(o) {
 }
 // Étui (cosmétique, pharmacie) : carton couché, bandeau de couleur, étiquette
 function pxEtui(o) {
-  const g = new THREE.Group(), t = pxTex('lab-etui', 128, 96, (x, w, h) => { x.fillStyle = '#F4F2EC'; x.fillRect(0, 0, w, h); x.fillStyle = '#1F4FB8'; x.fillRect(0, 0, w, 30); x.fillStyle = '#fff'; x.font = 'bold 20px sans-serif'; x.fillText('SÉRUM', 10, 22); x.fillStyle = '#3A3F46'; x.font = '13px sans-serif'; x.fillText('30 mL', 10, 52); for (let k = 0; k < 3; k++) x.fillRect(10, 62 + k * 9, 80 - k * 16, 3); });
+  const g = new THREE.Group(), mt = pxTexMat('lab-etui', 128, 96, (x, w, h) => { x.fillStyle = '#F4F2EC'; x.fillRect(0, 0, w, h); x.fillStyle = '#1F4FB8'; x.fillRect(0, 0, w, 30); x.fillStyle = '#fff'; x.font = 'bold 20px sans-serif'; x.fillText('SÉRUM', 10, 22); x.fillStyle = '#3A3F46'; x.font = '13px sans-serif'; x.fillText('30 mL', 10, 52); for (let k = 0; k < 3; k++) x.fillRect(10, 62 + k * 9, 80 - k * 16, 3); }, { roughness: 0.55 });
   g.add(pxBox(o.sx, o.sy, o.h, pxc('carton', o.color), 0, 0, o.h / 2, 1), pxBox(o.sx + 0.3, o.sy + 0.3, o.h * 0.22, pxm('carton'), 0, 0, o.h * 0.6, 0.3));
-  const p = pxPlan(o.sx * 0.72, o.h * 0.5, new THREE.MeshStandardMaterial({ map: t, roughness: 0.55 }), 0, -o.sy / 2 - 0.2, o.h * 0.46); p.rotation.x = Math.PI / 2; g.add(p);
+  const p = pxPlan(o.sx * 0.72, o.h * 0.5, mt, 0, -o.sy / 2 - 0.2, o.h * 0.46); p.rotation.x = Math.PI / 2; g.add(p);
   const q = p.clone(); q.rotation.set(Math.PI / 2, Math.PI, 0); q.position.y = o.sy / 2 + 0.2; g.add(q);
   g.add(pxBox(o.sx - 3, 0.4, 0.3, pxm('hole'), 0, 0, o.h + 0.05, 0.1));
   return g;
@@ -338,17 +352,17 @@ POSTES.centri = function (c, g) {
   A(at(pxRev([[22, 14], [60, 17, 4], [78, 38, 6], [78, 63.5, 0.5]], pxm('aluS'), { f: 1, seg: 72 }), cx, cy, 0));
   A(at(pxExt(pxDisc(78, 72), 7, pxm('aluS'), { b: 1.2, holes }), cx, cy, 66.5));
   ROTOR.holes.forEach((h, k) => {
-    A(at(pxRev([[11, 63.4], [11, 40]], pxm('steelS'), { f: 0, open: true, seg: 28 }), h[0], h[1], 0), false); A(at(new THREE.Mesh(new THREE.CircleGeometry(11, 28), pxm('hole')), h[0], h[1], 40.05), false);
+    A(at(pxRev([[11, 63.4], [11, 40]], pxm('steelS'), { f: 0, open: true, seg: 28 }), h[0], h[1], 0), false); A(at(new THREE.Mesh(pxCirc(11, 28), pxm('hole')), h[0], h[1], 40.05), false);
     A(at(pxRev([[11, 70.02], [11.2, 70.4], [12.6, 70.4], [12.8, 70.02]], pxm('steel'), { f: 0.1, open: true, seg: 28 }), h[0], h[1], 0), false);
     c.tag(cx + 64 * Math.cos(k * Math.PI / 3), cy + 64 * Math.sin(k * Math.PI / 3), 72, String(k + 1));
   });
   A(at(pxRev([[15, 70], [15, 73, 0.6], [12.5, 74.5], [12.5, 76, 0.8], [5, 76.6]], pxm('oxide'), { f: 0.4, seg: 24 }), cx, cy, 0));
-  A(at(new THREE.Mesh(new THREE.CircleGeometry(3.2, 6), pxm('hole')), cx, cy, 76.7), false);
+  A(at(new THREE.Mesh(pxCirc(3.2, 6), pxm('hole')), cx, cy, 76.7), false);
   // Façade (côté −y, vers le pupitre) : bandeau sombre, afficheur, touches, voyant ; ouïes sur le flanc +x
-  const fy = y0 - 0.2, disp = new THREE.MeshStandardMaterial({ map: pxTex('lab-centri', 256, 96, (x, w, h) => {
+  const fy = y0 - 0.2, disp = pxEcran('lab-centri', 256, 96, (x, w, h) => {
     x.fillStyle = '#06131A'; x.fillRect(0, 0, w, h); x.fillStyle = '#7FE3FF'; x.font = 'bold 44px monospace'; x.fillText('4000', 12, 50); x.font = '18px monospace'; x.fillText('rpm', 130, 50);
     x.fillText('05:00', 178, 34); x.fillText('20 °C', 178, 60); x.fillStyle = '#2B6F86'; x.fillRect(12, 70, 232, 3); x.fillStyle = '#7FE3FF'; x.fillRect(12, 70, 96, 3); x.font = '14px monospace'; x.fillText('ROTOR 6×15 mL · PRÊT', 12, 90);
-  }), roughness: 0.25 }); disp.emissive = col('#FFFFFF'); disp.emissiveMap = disp.map; disp.emissiveIntensity = 0.55;
+  });
   A(pxBox(150, 2.4, 30, pxm('abs'), mx - 20, fy - 0.8, 24, 1.2));
   { const p = pxPlan(62, 23, disp, mx - 58, fy - 2.1, 24); p.rotation.x = Math.PI / 2; A(p, false); }
   [0, 1, 2, 3].forEach(k => A(at(pxDir(pxRev([[5, 0], [5, 1.6, 0.6], [4, 2.2]], pxm(k === 3 ? 'paintG' : 'absG'), { f: 0.3, seg: 24 }), [0, -1, 0]), mx - 10 + k * 15, fy - 2, 24)));
@@ -357,7 +371,7 @@ POSTES.centri = function (c, g) {
   // Couvercle ouvert (charnières côté +x, loin du robot) : cadre peint, hublot en polycarbonate, vérin à gaz
   { const L = new THREE.Group(), lw = D - 8, lh = W - 18, cadre = pxRR(lw, lh, 14);
     const fr = pxExt(cadre, 9, pxm('paint'), { b: 2, holes: [[0, 0, Math.min(lw, lh) / 2 - 11]] }); L.add(fr);
-    L.add(at(new THREE.Mesh(new THREE.CircleGeometry(Math.min(lw, lh) / 2 - 10, 64), pxm('pcF')), 0, 0, 0));
+    L.add(at(new THREE.Mesh(pxCirc(Math.min(lw, lh) / 2 - 10, 64), pxm('pcF')), 0, 0, 0));
     L.add(pxBox(60, 7, 10, pxm('abs'), 0, lh / 2 - 5, 7, 2));                                              // poignée
     // repère du couvercle : x le long de la charnière (y monde), y du bas vers le haut du couvercle, z la normale
     const inc = 24 * DEG; L.matrixAutoUpdate = false; L.matrix.makeBasis(V3(0, 1, 0), V3(Math.sin(inc), 0, Math.cos(inc)), V3(Math.cos(inc), 0, -Math.sin(inc))).setPosition(x1 - 10 + Math.sin(inc) * lh / 2, my, 56 + Math.cos(inc) * lh / 2);

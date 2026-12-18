@@ -5,7 +5,7 @@
 // Les deux premières cartes sont actives ensemble : un curseur bleu passe en articulaire (MGD), un curseur orange en opérationnel (MGI).
 // Le pupitre complet (#panel), la télécommande (#pad) et le programme (#drawer) restent construits comme avant : ils s'ouvrent depuis Plus ou les ateliers.
 let ellOn = false, essaiCur = null, tourI = -1;
-const BD = { key: '', jog: null, next: [], nextT: 0, sg: '', es: '', dragSeen: false };
+const BD = { key: '', jog: null, next: [], nextT: 0, sg: '', es: '', dragSeen: false, rows: {}, chips: [], trBtns: [], act: null, sgDom: null };
 const PHI_J = { label: 'φ', unit: '°', min: -180, max: 180, step: 0.5 };     // 3R : orientation du dernier segment (mouvement interne)
 const qsa = s => [...document.querySelectorAll(s)];
 const bdUnit = J => J.unit === '°' ? '°' : 'mm';
@@ -43,19 +43,31 @@ function bandBuild(R) {
     <div class="tr-run" id="tr-run" hidden><div class="tr-bar"><i id="tr-bi"></i></div><div class="tr-st"><span id="tr-s1"></span><span id="tr-s2"></span></div></div>
     <p class="tr-msg" id="tr-msg" aria-live="polite"></p>`;
   const n2 = R.joints.length; $('sleg-q').textContent = n2 === 2 ? 'moteurs 1 et 2' : `moteurs 1 à ${n2}`;
+  BD.rows = {};
+  qsa('#band .dk').forEach(row => {
+    const k = `${row.dataset.sp}-${row.dataset.i}`;
+    BD.rows[k] = { row, el: $(`bd-${k}`), nb: $(`bd-${k}-v`), jbs: [...row.querySelectorAll('.jb')], em: row.querySelector('em'), lo: '', hi: '', z: '' };
+  });
+  BD.chips = [...cx.querySelectorAll('.chip')];
+  BD.trBtns = [$('trJ'), $('trL'), $('trC'), ...ct.querySelectorAll('[data-take]'), $('trCy')].filter(Boolean);
+  BD.tr0 = $('tr-0'); BD.tr1 = $('tr-1'); BD.trMsg = $('tr-msg');
   if (window.layoutSync) layoutSync();
 }
 // Une ligne : curseur, saisie, pastille « butée » ou « tendu »
 function bdSet(sp, i, J, v, busy, tag) {
-  const el = $(`bd-${sp}-${i}`); if (!el) return; const row = el.closest('.dk');
+  const d = BD.rows[`${sp}-${i}`]; if (!d || !d.el) return;
+  const { el, row, nb, jbs, em } = d;
   if (+el.min !== J.min) el.min = J.min; if (+el.max !== J.max) el.max = J.max;
   if (+el.value !== v) el.value = v; el.disabled = busy;
   const pc = x => clamp((x - J.min) / (J.max - J.min), 0, 1) * 100, z = sp === 'q' ? pc(0) : clamp(pc(0), 0, 100), a = pc(v);
-  el.style.setProperty('--lo', Math.min(z, a) + '%'); el.style.setProperty('--hi', Math.max(z, a) + '%'); el.style.setProperty('--z', z + '%');
-  const nb = $(`bd-${sp}-${i}-v`); nb.disabled = busy;
+  const lo = Math.min(z, a) + '%', hi = Math.max(z, a) + '%', zs = z + '%';
+  if (d.lo !== lo) { d.lo = lo; el.style.setProperty('--lo', lo); }
+  if (d.hi !== hi) { d.hi = hi; el.style.setProperty('--hi', hi); }
+  if (d.z !== zs) { d.z = zs; el.style.setProperty('--z', zs); }
+  nb.disabled = busy;
   if (document.activeElement !== nb) { const s = fr(v, J.unit === '°' ? 1 : 0); if (nb.value !== s) nb.value = s; }
-  row.querySelectorAll('.jb').forEach(b => { b.disabled = busy; });
-  const t = tag || '', em = row.querySelector('em'); if (em.textContent !== t) em.textContent = t;
+  for (let k = 0; k < jbs.length; k++) jbs[k].disabled = busy;
+  const t = tag || ''; if (em.textContent !== t) em.textContent = t;
   row.classList.toggle('lim', t === 'butée'); row.classList.toggle('sing', !!t && t !== 'butée');
   row.classList.toggle('hot', sp === 'q' && (hot === i || padHot(i)));
 }
@@ -278,17 +290,27 @@ function bandSync(R) {
   $('bc-x').classList.toggle('err', op && !!R.err);
   // Coude, bras, épaule, poignet : la configuration actuelle, et celles qui n'existent pas pour cette pose (barrées)
   const tg = op ? R.target : f.op, cfgNow = op ? R.cfg : R.detectCfg(R.q), ck = R.id + tg.map(v => v.toFixed(1)).join() + JSON.stringify(cfgNow);
-  if (BD.ck !== ck) { BD.ck = ck; const ok = validCfgs(R, tg); $('bc-x').querySelectorAll('.chip').forEach(c => { const k = c.dataset.key, v = +c.dataset.v, on = cfgNow[k] === v; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); c.classList.toggle('nope', !ok.some(o => sameCfg({ ...cfgNow, [k]: v }, o))); }); }
-  $('bc-x').querySelectorAll('.chip').forEach(c => { c.disabled = busy; });
-  // Jauge de singularité
-  const sg = `<div class="sg-h"><span>Singularité</span><em class="${si.cls}">${si.st}</em></div><div class="sg-bar"><i style="width:${(si.v * 100).toFixed(1)}%;background:${si.bar}"></i></div><span class="sg-f">${si.line}</span>`;
-  if (BD.sg !== sg) { BD.sg = sg; $('sgauge').innerHTML = sg; }
+  if (BD.ck !== ck) { BD.ck = ck; const ok = validCfgs(R, tg); BD.chips.forEach(c => { const k = c.dataset.key, v = +c.dataset.v, on = cfgNow[k] === v; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); c.classList.toggle('nope', !ok.some(o => sameCfg({ ...cfgNow, [k]: v }, o))); }); }
+  BD.chips.forEach(c => { c.disabled = busy; });
+  // Jauge de singularité (mise à jour sur place pour préserver la transition CSS de la barre)
+  if (!BD.sgDom) {
+    const g = $('sgauge'); g.innerHTML = '<div class="sg-h"><span>Singularité</span><em></em></div><div class="sg-bar"><i></i></div><span class="sg-f"></span>';
+    BD.sgDom = { em: g.querySelector('em'), bar: g.querySelector('.sg-bar i'), f: g.querySelector('.sg-f') };
+  }
+  const sgW = (si.v * 100).toFixed(1) + '%', sgK = `${si.cls}|${si.st}|${sgW}|${si.bar}|${si.line}`;
+  if (BD.sg !== sgK) {
+    BD.sg = sgK; const D = BD.sgDom;
+    if (D.em.className !== si.cls) D.em.className = si.cls;
+    if (D.em.textContent !== si.st) D.em.textContent = si.st;
+    D.bar.style.width = sgW; D.bar.style.background = si.bar;
+    if (D.f._h !== si.line) { D.f._h = si.line; D.f.innerHTML = si.line; }
+  }
   // Essais
   const es = R.id + '|' + essaiCur + '|' + busy;
   if (BD.es !== es) { BD.es = es; $('essais').innerHTML = ESSAIS[R.id].map((E, i) => `<button type="button" data-es="${i}" aria-pressed="${essaiCur === i}"${busy ? ' disabled' : ''}><b>${E.n}</b><span>${E.s}</span></button>`).join(''); }
   $('wsbtn').setAttribute('aria-pressed', showWS); $('ellbtn').setAttribute('aria-pressed', ellOn);
   // Carte trajectoire
-  [0, 1].forEach(k => { const p = R.poses[k], b = $('tr-' + k), h = p ? poseTxt(R, p) : 'pas encore posé'; if (b.innerHTML !== h) b.innerHTML = h; b.classList.toggle('no', !p); });
+  [BD.tr0, BD.tr1].forEach((b, k) => { if (!b) return; const p = R.poses[k], h = p ? poseTxt(R, p) : 'pas encore posé'; if (b._h !== h) { b._h = h; b.innerHTML = h; } b.classList.toggle('no', !p); });
   const P = playing && playing.R === R ? playing : null, tr = P && P.trace, run = !!tr && !P.prog;
   const cmp = run ? '' : trCmp(R), ce = $('tr-cmp');
   if (BD.cmp !== cmp) { BD.cmp = cmp; ce.innerHTML = cmp; ce.classList.toggle('deux', cmp.includes('tr-v')); }
@@ -299,13 +321,14 @@ function bandSync(R) {
     $('tr-s1').textContent = tr.kind === 'C' ? tr.label : `${tr.label} · en route vers ${to ? to.name : 'B'}`;
     $('tr-s2').textContent = `${fr(tr.tNow || 0, 1)} s / ${fr(tr.law.T, 1)} s${tr.slow > 1.05 && !CALM.matches ? ` · ralenti ×${fr(tr.slow, 1)}` : ''}`;
   }
-  ['trJ', 'trL', 'trC'].forEach(id => { $(id).disabled = busy; }); qsa('#bc-tr [data-take]').forEach(b => { b.disabled = busy; }); const cy = $('trCy'); if (cy) cy.disabled = busy;
-  const m = $('tr-msg'), mt = !run && R.msg && !R.msg.bad ? R.msg.text : ''; if (m.innerHTML !== mt) m.innerHTML = mt;
+  for (let k = 0; k < BD.trBtns.length; k++) BD.trBtns[k].disabled = busy;
+  const m = BD.trMsg, mt = !run && R.msg && !R.msg.bad ? R.msg.text : ''; if (m && m._h !== mt) { m._h = mt; m.innerHTML = mt; }
   // Menu Plus, panneaux posés sur la scène
-  qsa('#settings [data-act="ws"]').forEach(b => b.setAttribute('aria-pressed', showWS));
-  qsa('#settings [data-act="ell"]').forEach(b => b.setAttribute('aria-pressed', ellOn));
-  qsa('#settings [data-act="panel"]').forEach(b => b.setAttribute('aria-pressed', !panel.hidden));
-  qsa('#settings [data-act="pad"]').forEach(b => b.setAttribute('aria-pressed', document.body.classList.contains('padon')));
+  if (!BD.act) BD.act = { ws: qsa('#settings [data-act="ws"]'), ell: qsa('#settings [data-act="ell"]'), panel: qsa('#settings [data-act="panel"]'), pad: qsa('#settings [data-act="pad"]') };
+  BD.act.ws.forEach(b => b.setAttribute('aria-pressed', showWS));
+  BD.act.ell.forEach(b => b.setAttribute('aria-pressed', ellOn));
+  BD.act.panel.forEach(b => b.setAttribute('aria-pressed', !panel.hidden));
+  BD.act.pad.forEach(b => b.setAttribute('aria-pressed', document.body.classList.contains('padon')));
   const wp = $('wk-prgtog'); if (wp) wp.setAttribute('aria-pressed', prgShow);
   if (drawer.hidden === prgShow) drawer.hidden = !prgShow;
   guideSync();

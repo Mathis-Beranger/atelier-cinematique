@@ -91,7 +91,7 @@ function physMake(id, D) {
         else if ('play' in d) S.play = !S.play;
         else if (d.t) S.show[d.t] = !S.show[d.t];
         else if (d.a) D.acts[+d.a][1](S);
-        else if (d.p) { Object.assign(S, D.pre[+d.p][1]); S.play = true; S.pi = +d.p; if (D.reset) D.reset(S); }
+        else if (d.p) { const pr = D.pre[+d.p][1]; Object.assign(S, pr); if (pr.show) S.show = { ...pr.show }; S.play = true; S.pi = +d.p; if (D.reset) D.reset(S); }
         else if (d.tab) { S.tab = d.tab; this.text(true); }
         this.sync(); if (m === 'view') this.resize();
       });
@@ -127,10 +127,10 @@ function physMake(id, D) {
       if (S.view !== '3d') { this.cv.x.clearRect(0, 0, this.cv.w, this.cv.h); this.cv.x.save(); D.scene(this.cv.x, this.cv.w, this.cv.h, S, K, C, now); this.cv.x.restore(); }
       if (S.view !== '2d' && this.m3) l3Render(this, K, S.play ? dt : 0);
       D.graphs(S, K, C).forEach((o, i) => physPlot(this.g[i], o, C));
-      S.tv += dt; if (S.tv > 0.15) { S.tv = 0; this.C = physTheme(); this.text(false); }
+      S.tv += dt; if (S.tv > 0.15) { S.tv = 0; this.C = physTheme(); this.text(false, K); }
     },
-    text(full) {
-      const S = this.S, b = this.box; if (!b) return; const K = D.calc ? D.calc(S) : {};
+    text(full, K0) {
+      const S = this.S, b = this.box; if (!b) return; const K = K0 || (D.calc ? D.calc(S) : {});
       const val = D.vals(S, K).map(([a, v, c]) => `<div class="${c === true ? 'bad' : c || ''}"><span>${a}</span><b>${v}</b></div>`).join('') + (D.notes ? D.notes(S, K) : '');
       if (val !== this.val0) { b.querySelector('.pm-val').innerHTML = val; this.val0 = val; }
       const pi = D.pills ? D.pills(S, K).map(([c, t]) => `<span style="--c:${c}">${t}</span>`).join('') : '';

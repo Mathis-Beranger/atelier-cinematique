@@ -40,15 +40,21 @@ PHYS_LABS.ventouse.m3 = {
     G.piece.scale.set(wp, hp, 0.9); G.piece.position.set(px + ppx, py + hp / 2, 0);
     // Air comprimé : vitesse selon la pression ; il se resserre dans la buse puis s'élargit dans le diffuseur
     const air = !!S.show.air, on = S.vac === 'on' && S.ps > 0.05, half = x => x < -0.45 ? 0.07 : x < -0.25 ? 0.07 - 0.055 * (x + 0.45) / 0.2 : x < 0.2 ? 0.035 : 0.035 + 0.08 * (x - 0.2) / 0.6;
-    G.fa = (G.fa + dt * (on ? 0.25 + 0.12 * S.ps : 0)) % 1; G.airA.visible = air && on;
-    for (let i = 0; i < G.NA; i++) { const s = (i / G.NA + G.fa) % 1, x = -1.7 + 3.0 * s; P.set(x, E + G.rnd[i] * half(x), -0.02 + 0.03 * G.rnd[i + 30]); Sc.setScalar(1); M4.compose(P, Q.identity(), Sc); G.airA.setMatrixAt(i, M4); }
-    G.airA.instanceMatrix.needsUpdate = true;
-    const q = on ? clamp((S.Qs || 0) / Math.max(vtQ0(S.ps), 1e-6), 0, 1) : 0; G.fb = (G.fb + dt * 0.5 * q) % 1; G.airB.visible = air && q > 0.02;
-    const Lh = y1 - hp, Lt = Lh + 0.16 + 0.9;
-    for (let i = 0; i < G.NB; i++) { const s = ((i / G.NB + G.fb) % 1) * Lt; let x, y;
-      if (s < Lh) { x = px + 0.03 * G.rnd[i + 7]; y = hp + s; } else if (s < Lh + 0.16) { x = px + 0.03 * G.rnd[i + 7] + (s - Lh) * 0.6; y = y1 + (s - Lh) * 1.6; } else { x = px + 0.1 + (s - Lh - 0.16); y = E + G.rnd[i + 7] * half(x) * 0.9; }
-      P.set(x, y, 0.0); Sc.setScalar(0.9); M4.compose(P, Q.identity(), Sc); G.airB.setMatrixAt(i, M4); }
-    G.airB.instanceMatrix.needsUpdate = true;
+    G.airA.visible = air && on;
+    if (G.airA.visible && (dt > 0 || !G._aInit)) {
+      G._aInit = true; G.fa = (G.fa + dt * (0.25 + 0.12 * S.ps)) % 1;
+      for (let i = 0; i < G.NA; i++) { const s = (i / G.NA + G.fa) % 1, x = -1.7 + 3.0 * s; P.set(x, E + G.rnd[i] * half(x), -0.02 + 0.03 * G.rnd[i + 30]); Sc.setScalar(1); M4.compose(P, Q.identity(), Sc); G.airA.setMatrixAt(i, M4); }
+      G.airA.instanceMatrix.needsUpdate = true;
+    }
+    const q = on ? clamp((S.Qs || 0) / Math.max(vtQ0(S.ps), 1e-6), 0, 1) : 0; G.airB.visible = air && q > 0.02;
+    if (G.airB.visible && (dt > 0 || !G._bInit || G._bHp !== hp)) {
+      G._bInit = true; G._bHp = hp; G.fb = (G.fb + dt * 0.5 * q) % 1;
+      const Lh = y1 - hp, Lt = Lh + 0.16 + 0.9;
+      for (let i = 0; i < G.NB; i++) { const s = ((i / G.NB + G.fb) % 1) * Lt; let x, y;
+        if (s < Lh) { x = px + 0.03 * G.rnd[i + 7]; y = hp + s; } else if (s < Lh + 0.16) { x = px + 0.03 * G.rnd[i + 7] + (s - Lh) * 0.6; y = y1 + (s - Lh) * 1.6; } else { x = px + 0.1 + (s - Lh - 0.16); y = E + G.rnd[i + 7] * half(x) * 0.9; }
+        P.set(x, y, 0.0); Sc.setScalar(0.9); M4.compose(P, Q.identity(), Sc); G.airB.setMatrixAt(i, M4); }
+      G.airB.instanceMatrix.needsUpdate = true;
+    }
     // Forces, à la même échelle
     const f = S.show.f, ref = Math.max(S.F || 0, S.need || 0, 15), LT = 0.95 * (S.F || 0) / ref, LN = 0.95 * (S.need || 0) / ref, X = px + ppx, Y = py + hp;
     if (f && held && LT > 0.03) l3Aim(G.fT, X + wp / 2 + 0.12, Y, 0, X + wp / 2 + 0.12, Y + LT, 0); else G.fT.visible = false;

@@ -8,8 +8,8 @@ from playwright.sync_api import sync_playwright
 CAS = [
     ('r6', 'servo', ['arbre', 'aimant', 'frein_disque', 'codeur_disque']),
     ('r6', 'hd', ['came_elliptique', 'roulement_souple_billes', 'oldham', 'flexspline_dents', 'bride_sortie']),
-    ('delta', 'rv', ['pignon_entree', 'roue_1er_etage', 'came_excentrique', 'disque_cycloidal', 'plateau_sortie',
-                     'roulement_principal_avant_cage']),
+    ('delta', 'bloc', ['arbre_moteur', 'moteur_aimants', 'frein_disque', 'roue_z2', 'arbre_intermediaire', 'roue_z4',
+                       'arbre_sortie']),
     ('scara', 'vis', ['poulie_vis', 'poulie_moteur', 'ecrou_vis', 'poulie_cannelure', 'ecrou_cannelure']),
     ('r6', None, ['poulie_crantee']),
 ]

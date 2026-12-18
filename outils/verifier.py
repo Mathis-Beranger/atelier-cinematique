@@ -33,7 +33,7 @@ def situer(t, source):
     """Ajoute l'emplacement dans src/ aux numéros de ligne du HTML cités dans un message (seulement pour le HTML construit)."""
     if not source: return t
     vus = []
-    for m in re.finditer(r'(?:atelier_autonome|index)\.html:(\d+)', t):
+    for m in re.finditer(r'(?:atelier_autonome|index)\.html(?:\?[^:\s)]*)?:(\d+)', t):
         loc = carte.ligne_html(int(m.group(1)))
         if loc not in vus: vus.append(loc)
     return t + ('  [' + ' ; '.join(vus[:3]) + ']' if vus else '')
@@ -80,14 +80,18 @@ def tests(url, source):
         b.close()
     ok = True
     print('— ?debug —')
-    pire = 0.0
+    pire, n_tcp = 0.0, 0
     for t in msgs:
         if t.startswith('TCP ') or 'écart max' in t or 'ignorées' in t:
             print('  ' + t[:220])
             m = re.search(r'écart max ([0-9.eE+-]+)', t)
             if m and t.startswith('TCP '):
                 pire = max(pire, float(m.group(1)))
-    if pire > 1e-9:
+                n_tcp += 1
+    if n_tcp == 0:
+        ok = False
+        print('  ✗ aucune mesure TCP reçue (?debug manquant ?)')
+    elif pire > 1e-9:
         ok = False
         print(f'  ✗ écart nœud outil ↔ MGD trop grand : {pire:.2e} mm (attendu ≈ 1e-13)')
     print('— ?test —')
@@ -98,7 +102,7 @@ def tests(url, source):
     for t in res:
         print('  ' + t)
         m = re.search(r'(\d+) / (\d+) réussis', t)
-        if not m or m.group(1) != m.group(2):
+        if not m or int(m.group(2)) == 0 or m.group(1) != m.group(2):
             ok = False
     errs = filtrer(errs)
     print('— console —')
@@ -132,7 +136,7 @@ INSP_TOUS_JS = """(id) => { if (INSP.on) inspClose(); inspOpen(byId[id]); if (!I
 ROBOTS_INSP = ('r2', 'r3', 'scara', 'r6', 'delta')
 
 
-def inspecteurs(pg, verdict, errs):
+def inspecteurs(pg, verdict, errs, source=True):
     """Ouvre l'inspecteur de chaque robot (page déjà prête ; site : le niveau « interieur » est lu à la première ouverture)."""
     for rid in ROBOTS_INSP:
         avant = len(errs)
@@ -142,7 +146,7 @@ def inspecteurs(pg, verdict, errs):
                 pg.wait_for_function('() => INSP.on', timeout=600000 if LOGICIEL else 60000)
                 r = pg.evaluate(INSP_TOUS_JS, rid)
         except Exception as e:                               # une exception dans la page arrête l'évaluation : on la compte comme erreur
-            errs.append(situer('inspecteur ' + rid + ' : ' + str(e).splitlines()[0][:400], True)); r = None
+            errs.append(situer('inspecteur ' + rid + ' : ' + str(e).splitlines()[0][:400], source)); r = None
         pg.wait_for_timeout(300)
         vides = [e for e in (r or {}).get('ensembles', []) if e.endswith(':0')]
         verdict(r and r['pieces'] > 0 and not vides and len(errs) == avant,
@@ -168,7 +172,7 @@ def inspecteurs_page(url, source):
         pg.goto(url, timeout=600000 if LOGICIEL else 120000)
         pg.wait_for_function('() => window.atelierPret === true', timeout=600000 if LOGICIEL else 120000)
         pg.wait_for_timeout(1000)
-        inspecteurs(pg, verdict, errs)
+        inspecteurs(pg, verdict, errs, source)
         b.close()
     errs = filtrer(errs)
     for e in errs[:15]:
@@ -209,13 +213,13 @@ def a_la_demande(base):
         verdict(not E['incomplets'] and E['vis'] and E['bloc'], 'écorché : SCARA et Delta reconstruits avec la vis à billes et le train d\'engrenages des blocs ABB')
         verdict(E['charge'], 'écorché : la pastille de chargement est retirée')
         pg.evaluate("() => { document.getElementById('ecbtn').click(); inspOpen(byId.r6); }")
-        pg.wait_for_function('() => INSP.on', timeout=60000)
+        pg.wait_for_function('() => INSP.on', timeout=600000 if LOGICIEL else 60000)
         pg.wait_for_timeout(1500)
         I = pg.evaluate(DEMANDE_JS['inspecteur'])
         verdict(I['on'] and I['billes'], f'inspecteur du 6 axes : {I["pieces"]} pièces, billes du roulement souple du réducteur harmonique')
         pg.evaluate('() => inspClose()')
         pg.wait_for_timeout(500)
-        inspecteurs(pg, verdict, errs)
+        inspecteurs(pg, verdict, errs, True)
         b.close()
     errs = filtrer(errs)
     for e in errs[:15]:

@@ -32,7 +32,7 @@ function drStep(S, h) {
   if (S.meth === 'phi') { const r = [1, -1].map(e => R3.ikPhi(g1[0], g1[1], S.phi, e)).filter(Boolean).map(a => a.map(v => v * DEG)).sort((a, b) => Math.hypot(a[0] - S.q[0], a[1] - S.q[1]) - Math.hypot(b[0] - S.q[0], b[1] - S.q[1]))[0]; dq = r ? r.map((v, i) => (v - S.q[i]) / h) : [0, 0, 0]; }
   else { const r = drRate(k.J, [(g1[0] - g0[0]) / h + DR.K * (g0[0] - k.T[0]), (g1[1] - g0[1]) / h + DR.K * (g0[1] - k.T[1])], S.meth === 'noy' ? S.q.map((v, i) => -S.k * (v - S.qr[i])) : [0, 0, 0]); dq = r.dq; zn = r.zn; }
   S.q = S.q.map((v, i) => v + dq[i] * h); S.wn = Math.hypot(dq[0], dq[1], dq[2]) / DEG; S.zn = Math.hypot(zn[0], zn[1], zn[2]) / DEG; S.err = Math.hypot(g0[0] - k.T[0], g0[1] - k.T[1]); S.t += h; S.u = u1;
-  if (S.u >= 1 - 1e-9) { S.u = 0; S.lap++; S.laps.push(S.q.map((v, i) => (v - S.qr[i]) / DEG)); }
+  if (S.u >= 1 - 1e-9) { S.u = Math.max(0, S.u - 1); S.lap++; S.laps.push(S.q.map((v, i) => (v - S.qr[i]) / DEG)); }
   S.but = S.q.findIndex((v, i) => v / DEG < R3.joints[i].min || v / DEG > R3.joints[i].max);
   if (S.t - S.tp >= 0.02) { S.tp = S.t; const P = drKin(S.q).P; S.H.push(S.t, [S.q[0] / DEG, S.q[1] / DEG, S.q[2] / DEG, S.wn]); S.tr.push([P[1][0], P[1][1], P[2][0], P[2][1], S.q[1] / DEG, S.q[2] / DEG]); if (S.tr.length > 2400) S.tr.splice(0, 400); }
 }
@@ -86,7 +86,7 @@ physMake('derive', {
     physTxt(x, 'θ₂', jx + js * 0.25, y0 + js + 11, LB.f, C, 11.5, 'center', 800); physTxt(x, 'θ₃', x0 - 5, jy - js * 0.25, LB.ok, C, 11.5, 'right', 800);
     x.save(); x.beginPath(); x.rect(x0, y0, js, js); x.clip();
     x.strokeStyle = LB.vio; x.lineWidth = 1.5; x.globalAlpha = 0.85; x.beginPath(); S.tr.forEach((r, i) => { const p = Q(r[4], r[5]); i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); x.stroke(); x.globalAlpha = 1;
-    S.laps.forEach((d, i) => { const p = Q(c2 + d[1], c3 + d[2]); x.beginPath(); x.arc(p[0], p[1], i ? 3.4 : 4.6, 0, 2 * Math.PI); x.fillStyle = i ? LB.bad : ink; x.fill(); });
+    S.laps.forEach((d, i) => { const p = Q(S.qr[1] / DEG + d[1], S.qr[2] / DEG + d[2]); x.beginPath(); x.arc(p[0], p[1], i ? 3.4 : 4.6, 0, 2 * Math.PI); x.fillStyle = i ? LB.bad : ink; x.fill(); });
     const now = Q(S.q[1] / DEG, S.q[2] / DEG); x.beginPath(); x.arc(now[0], now[1], 4, 0, 2 * Math.PI); x.fillStyle = LB.vio; x.fill(); x.strokeStyle = C.dark ? '#14171A' : '#fff'; x.lineWidth = 1.5; x.stroke();
     x.restore();
     physTxt(x, 'point noir : départ · points rouges : retours', jx, y0 + js + 28, C.mute, C, 10.5, 'center', 500);

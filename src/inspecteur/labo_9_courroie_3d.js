@@ -30,7 +30,7 @@ PHYS_LABS.courroie.m3 = {
     const caout = l3Plain('#23272C', { metalness: 0.05, roughness: 0.85 }), bx = new THREE.BoxGeometry(1, 1, 1), im = n => { const m = new THREE.InstancedMesh(bx, caout, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; sc.add(m); return m; };
     G.NB = 220; G.band = im(G.NB); G.teeth = im(140);
     // Tensions des deux brins, sens de rotation
-    G.aH = pm3Arrow(l3Glow(LB.f, 0.45), G, 0.1); G.aB = pm3Arrow(l3Glow(LB.f, 0.45), G, 0.1); G.mT = G.aH.children[0].material; G.mM = l3Glow(LB.vio, 0.45); sc.add(G.aH, G.aB);
+    const mT = l3Glow(LB.f, 0.45); G.aH = pm3Arrow(mT, G, 0.1); G.aB = pm3Arrow(mT, G, 0.1); G.mT = mT; G.mM = l3Glow(LB.vio, 0.45); sc.add(G.aH, G.aB);
     G.c1 = pm3Curl(l3Glow(LB.in, 0.35), r1 + 0.75, 0.05); G.c1.position.z = 1.2; G.c1.rotation.z = 2.4; G.c1.userData.set(1.3); P1.add(G.c1);
     G.c2 = pm3Curl(l3Glow(LB.out, 0.35), 1, 0.02); G.c2.position.z = 1.2; G.c2.rotation.z = -0.5; G.c2.userData.set(0.7); P2.add(G.c2);
   },
@@ -39,7 +39,8 @@ PHYS_LABS.courroie.m3 = {
     if (G.z2 !== S.Z2) {   // nouvelle grande poulie
       G.z2 = S.Z2; G.g2.children.filter(m => m !== G.wh).forEach(m => { G.g2.remove(m); m.geometry.dispose(); });
       const holes = [[0, 0, 0.62]]; if (r2 > 1.4) for (let k = 0; k < 6; k++) holes.push([r2 * 0.58 * Math.cos(k * Math.PI / 3), r2 * 0.58 * Math.sin(k * Math.PI / 3), r2 * 0.17]);
-      l3Mesh(l3Extr(l3Gear(S.Z2, r2 - 0.155, r2 - 0.03, 0, holes), 0, 1.0, 10), G.m2, G.g2); l3Mesh(l3Ring(0.62, 0.9, 1.0, 1.35, 32), G.m2, G.g2);
+      const p2a = l3Mesh(l3Extr(l3Gear(S.Z2, r2 - 0.155, r2 - 0.03, 0, holes), 0, 1.0, 10), G.m2, G.g2), p2b = l3Mesh(l3Ring(0.62, 0.9, 1.0, 1.35, 32), G.m2, G.g2);
+      p2a.castShadow = p2a.receiveShadow = p2b.castShadow = p2b.receiveShadow = true;
       G.wh.scale.x = r2 - 1.15; G.wh.position.x = (r2 + 0.75) / 2; G.nd.scale.x = r2 + 0.3;
     }
     G.p1.position.x = -c; G.p2.position.x = c;
@@ -49,10 +50,14 @@ PHYS_LABS.courroie.m3 = {
     const ai = S.th * CR.Z1 / S.Z2; G.nd.rotation.z = ai; G.nd.position.set((r2 + 0.3) / 2 * Math.cos(ai), (r2 + 0.3) / 2 * Math.sin(ai), 1.2);
     { const a = th2 + K.dth * (S.show.x20 ? 20 : 1) - G.g2.rotation.z; G.wh.rotation.z = a; G.wh.position.set((r2 + 0.75) / 2 * Math.cos(a), (r2 + 0.75) / 2 * Math.sin(a), 1.02); }
     // Courroie
-    const put = (im, i, s, off, lx, ly) => { crPos(g, s, o); const d = off + (o[3] & 1 ? crBow(S, K, o[3], o[4]) : 0), a = o[2] - Math.PI / 2;
-      P.set((o[0] + d * Math.cos(a)) / 10, (o[1] + d * Math.sin(a)) / 10, 0.5); Q.setFromAxisAngle(G.Z, o[2]); Sc.set(lx, ly, 0.9); M4.compose(P, Q, Sc); im.setMatrixAt(i, M4); };
-    for (let i = 0; i < G.NB; i++) put(G.band, i, i * g.L / G.NB, 0.55, g.L / G.NB / 10 * 1.25, 0.09); G.band.instanceMatrix.needsUpdate = true;
-    G.teeth.count = Math.min(140, g.n); for (let i = 0; i < G.teeth.count; i++) put(G.teeth, i, g.r1 * S.th + i * CR.p, -0.45, 0.15, 0.125); G.teeth.instanceMatrix.needsUpdate = true;
+    const bk = [S.Z2, S.th, S.Cm, S.T0, S.sj, K.slack ? S.tr : 0, S.tpk >= 0 ? S.tpk : -1].join(',');
+    if (G._bk !== bk) {
+      G._bk = bk;
+      const put = (im, i, s, off, lx, ly) => { crPos(g, s, o); const d = off + (o[3] & 1 ? crBow(S, K, o[3], o[4]) : 0), a = o[2] - Math.PI / 2;
+        P.set((o[0] + d * Math.cos(a)) / 10, (o[1] + d * Math.sin(a)) / 10, 0.5); Q.setFromAxisAngle(G.Z, o[2]); Sc.set(lx, ly, 0.9); M4.compose(P, Q, Sc); im.setMatrixAt(i, M4); };
+      for (let i = 0; i < G.NB; i++) put(G.band, i, i * g.L / G.NB, 0.55, g.L / G.NB / 10 * 1.25, 0.09); G.band.instanceMatrix.needsUpdate = true;
+      G.teeth.count = Math.min(140, g.n); for (let i = 0; i < G.teeth.count; i++) put(G.teeth, i, g.r1 * S.th + i * CR.p, -0.45, 0.15, 0.125); G.teeth.instanceMatrix.needsUpdate = true;
+    }
     // Flèches de tension : du milieu de chaque brin vers la poulie motrice, longueur selon la tension
     const sa = Math.sin(g.al), ca = Math.cos(g.al), f = !!S.show.f;
     [[G.aH, K.Th, 1, K.Te >= 0], [G.aB, K.Tb, -1, K.Te < 0]].forEach(([A, T, sg, tendu]) => {

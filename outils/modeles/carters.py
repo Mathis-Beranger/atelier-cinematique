@@ -387,12 +387,16 @@ def contour_plan(P, F, axe, sel, simplifier=0.02):
 def faces_dans_forme(P, F, forme, axe, marge=0.05):
     """Masque des triangles dont le centre se projette dans la forme (polygone shapely élargi de marge), dans le plan de percer_forme : les
     parois d'une rainure, que percer_forme ne coupe pas (elles ne regardent pas l'axe), s'y retirent avec les faces du dessus."""
-    from shapely.geometry import Point
-    from shapely.prepared import prep
+    import shapely
     P = np.asarray(P, float); F = np.asarray(F, np.int64).reshape(-1, 3)
     a, b = _PERM[axe][:2]
     c = P[F].mean(1)
-    pf = prep(forme.buffer(marge))
+    zone = forme.buffer(marge)
+    if hasattr(shapely, 'contains_xy'):
+        return np.asarray(shapely.contains_xy(zone, c[:, a], c[:, b]), bool)
+    from shapely.geometry import Point
+    from shapely.prepared import prep
+    pf = prep(zone)
     return np.array([pf.contains(Point(q[a], q[b])) for q in c], bool)
 
 
@@ -511,7 +515,9 @@ def orienter(P, F, tol=1e-3):
         nc += 1
     G2 = np.where(flip[:, None], G[:, ::-1], G)
     Pw = np.zeros((nv, 3)); Pw[W] = P
-    vol = np.einsum('ij,ij->i', Pw[G2[:, 0]], np.cross(Pw[G2[:, 1]], Pw[G2[:, 2]])) / 6
+    c0 = Pw.mean(0) if nv else np.zeros(3)
+    Q = Pw - c0
+    vol = np.einsum('ij,ij->i', Q[G2[:, 0]], np.cross(Q[G2[:, 1]], Q[G2[:, 2]])) / 6
     for c in range(nc):
         if vol[comp == c].sum() < 0:
             flip[comp == c] ^= True

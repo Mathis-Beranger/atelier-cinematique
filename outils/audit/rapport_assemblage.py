@@ -35,11 +35,12 @@ def flottants(S, U, sym):
     for (a, b), q in sym.items():
         if lie(q):
             adj[a].add(b); adj[b].add(a)
+    jeu_max = S.get('reglages', {}).get('jeu', 1.0)
     print('--- pièces qui ne touchent rien')
     for u in S['unites']:
         if not adj[u['id']]:
             v = sorted((q['jeu'], U[b if a == u['id'] else a]['nom']) for (a, b), q in sym.items() if u['id'] in (a, b) and q['jeu'] is not None)
-            print(f"  {u['nom']:46s} aire {u['aire']:8.0f} mm² ; plus proche : " + (f'{v[0][1]} à {v[0][0]:.2f} mm' if v else 'rien à moins de 1 mm'))
+            print(f"  {u['nom']:46s} aire {u['aire']:8.0f} mm² ; plus proche : " + (f'{v[0][1]} à {v[0][0]:.2f} mm' if v else f'rien à moins de {jeu_max:g} mm'))
     vu, comp = set(), []
     for u in U:
         if u in vu:
@@ -109,8 +110,12 @@ def mouvement(S, D):
 def piece(S, U, nom):
     print('===', nom)
     for p in S['paires']:
-        if U[p['a']]['nom'] == nom and (p['contact'] > 1 or p['dedans'] > 1):
-            print(f"   {U[p['b']]['nom']:46s} contact {p['contact']:7.0f} mm², dedans {p['dedans']:7.0f} mm² (profondeur {p['profondeur']:.2f}), jeu le plus faible {p['jeu']}")
+        if p['contact'] <= 1 and p['dedans'] <= 1:
+            continue
+        if U[p['a']]['nom'] == nom:
+            print(f"   → {U[p['b']]['nom']:46s} contact {p['contact']:7.0f} mm², dedans {p['dedans']:7.0f} mm² (profondeur {p['profondeur']:.2f}), jeu {p['jeu']}")
+        elif U[p['b']]['nom'] == nom:
+            print(f"   ← {U[p['a']]['nom']:46s} contact {p['contact']:7.0f} mm², dedans {p['dedans']:7.0f} mm² (profondeur {p['profondeur']:.2f}), jeu {p['jeu']}")
 
 
 def principal(a):

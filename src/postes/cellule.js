@@ -30,9 +30,9 @@ function pxArmoire(g, a0, b0, zb, z, ch) {
       A(at(pxDir(pxRev([[10, 0], [10, 2.4, 0.6]], pxm('tin'), { f: 0.3, seg: 20 }), [0, -1, 0]), xi, yf, zc - 84)); A(at(pxDir(pxRev([[7.5, 2], [7.5, 7, 1.5], [5, 8]], on ? pxLed(k, 0.9) : pxc('absW', k), { f: 0.5, seg: 20 }), [0, -1, 0]), xi, yf, zc - 84)); }); }
   { const x = a0 + 105, zc = z1 + 120;                                                                          // ouïe de ventilation filtrée
     A(pxBox(130, 5, 130, pxm('absG'), x, b0 - 6, zc, 4)); for (let k = 0; k < 8; k++) A(pxBox(112, 3, 6, pxm('abs'), x, b0 - 9, zc - 49 + k * 14, 1), false); }
-  face(64, 56, new THREE.MeshStandardMaterial({ map: pxTex('lab-elec', 128, 112, (c, w, h) => { c.fillStyle = '#F2F2EE'; c.fillRect(0, 0, w, h); c.fillStyle = '#F2C200'; c.strokeStyle = '#111'; c.lineWidth = 6; c.lineJoin = 'round'; c.beginPath(); c.moveTo(64, 10); c.lineTo(118, 100); c.lineTo(10, 100); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = '#111'; c.beginPath(); c.moveTo(70, 34); c.lineTo(52, 66); c.lineTo(64, 66); c.lineTo(56, 92); c.lineTo(80, 56); c.lineTo(67, 56); c.closePath(); c.fill(); }), roughness: 0.5 }), a0 + 70, zt - 90);
-  face(120, 44, new THREE.MeshStandardMaterial({ map: pxTex('lab-arm', 240, 88, (c, w, h) => { c.fillStyle = '#D9DCDF'; c.fillRect(0, 0, w, h); c.fillStyle = '#1E2126'; c.font = 'bold 17px sans-serif'; c.fillText('ARMOIRE DE COMMANDE', 8, 26); c.font = '15px sans-serif'; c.fillText('3 × 400 V  50 Hz  16 A  ·  IP 54', 8, 50); c.fillText('n° AC-24-0312', 8, 72); }), roughness: 0.4, metalness: 0.4 }), a0 + 105, zm + 40);
+  face(64, 56, pxTexMat('lab-elec', 128, 112, (c, w, h) => { c.fillStyle = '#F2F2EE'; c.fillRect(0, 0, w, h); c.fillStyle = '#F2C200'; c.strokeStyle = '#111'; c.lineWidth = 6; c.lineJoin = 'round'; c.beginPath(); c.moveTo(64, 10); c.lineTo(118, 100); c.lineTo(10, 100); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#111'; c.beginPath(); c.moveTo(70, 34); c.lineTo(52, 66); c.lineTo(64, 66); c.lineTo(56, 92); c.lineTo(80, 56); c.lineTo(67, 56); c.closePath(); c.fill(); }, { roughness: 0.5 }), a0 + 70, zt - 90);
+  face(120, 44, pxTexMat('lab-arm', 240, 88, (c, w, h) => { c.fillStyle = '#D9DCDF'; c.fillRect(0, 0, w, h); c.fillStyle = '#1E2126'; c.font = 'bold 17px sans-serif'; c.fillText('ARMOIRE DE COMMANDE', 8, 26); c.font = '15px sans-serif'; c.fillText('3 × 400 V  50 Hz  16 A  ·  IP 54', 8, 50); c.fillText('n° AC-24-0312', 8, 72); }, { roughness: 0.4, metalness: 0.4 }), a0 + 105, zm + 40);
   [-40, 20].forEach(dy => A(pxTuyau([[a0 + W - 2, cy + dy, z1 + 70], [a0 + W + 46, cy + dy, z1 + 60], [a0 + W + 70, cy + dy, zb + 60], [a0 + W + 120, cy + dy - 30, zb + 15], [a0 + W + 260, cy + dy - 60, zb + 15]], 13, pxm('rubber'))));
 }
 // Pupitre de l'opérateur (face opérateur : +y) : socle, corps aux arêtes arrondies, porte en retrait et sa poignée, ouïes, plaque, commutateur à clé
@@ -42,7 +42,7 @@ function pxPupitre(add, m) {
   add(pxBox(16, 14, 120, m.black, 222, 224, 520, 5)); [300, 470, 640].forEach(zc => add(pxBox(8, 6, 44, m.alu, -252, 219, zc, 2), false));
   for (let k = 0; k < 7; k++) add(pxBox(300, 3, 6, m.dark, -60, 218.4, 190 + k * 14, 1), false);
   [-1, 1].forEach(s => { for (let k = 0; k < 6; k++) add(pxBox(3, 220, 6, m.dark, s * 290.4, -20, 620 + k * 14, 1), false); });
-  const pl = new THREE.MeshStandardMaterial({ map: pxTex('lab-rc5', 300, 80, (c, w, h) => { c.fillStyle = '#23272C'; c.fillRect(0, 0, w, h); c.fillStyle = '#E9EDF0'; c.font = 'bold 26px sans-serif'; c.fillText('AC ROBOTIQUE', 12, 34); c.fillStyle = '#F5A524'; c.font = 'bold 22px sans-serif'; c.fillText('RC-5', 12, 64); c.fillStyle = '#93A0AD'; c.font = '15px sans-serif'; c.fillText('baie de commande', 82, 63); }), roughness: 0.45, metalness: 0.3 });
+  const pl = pxTexMat('lab-rc5', 300, 80, (c, w, h) => { c.fillStyle = '#23272C'; c.fillRect(0, 0, w, h); c.fillStyle = '#E9EDF0'; c.font = 'bold 26px sans-serif'; c.fillText('AC ROBOTIQUE', 12, 34); c.fillStyle = '#F5A524'; c.font = 'bold 22px sans-serif'; c.fillText('RC-5', 12, 64); c.fillStyle = '#93A0AD'; c.font = '15px sans-serif'; c.fillText('baie de commande', 82, 63); }, { roughness: 0.45, metalness: 0.3 });
   add(at(new THREE.Mesh(planeY(150, 40), pl), -150, 218.2, 745), false);
   add(at(pxDir(pxRev([[12, 0], [12, 3, 0.8], [8, 4], [8, 9, 1.5]], pxm('tin'), { f: 0.4, seg: 24 }), [0, 1, 0]), 170, 218, 745)); add(pxBox(3, 12, 14, m.black, 170, 232, 745, 1));
 }
@@ -70,7 +70,7 @@ function pxPortique(put, grp, FLOOR) {
 function pxPalette(A, x0, x1, y0, y1, zt, z0 = 0) {
   const w = wkMat('#C9C2B5', { map: wkTex('wood'), r: 0.85 }), d = wkMat('#ADA392', { map: wkTex('wood'), r: 0.9 }), h = zt - z0, Z = f => z0 + h * f, xm = (x0 + x1) / 2, ym = (y0 + y1) / 2;
   const bx = (a0, a1, b0, b1, c0, c1, m) => A(pxBox(a1 - a0, b1 - b0, c1 - c0, m, (a0 + a1) / 2, (b0 + b1) / 2, (c0 + c1) / 2, 1.6));
-  const st = new THREE.MeshStandardMaterial({ map: pxTex('lab-epal', 96, 64, (c, W, H) => { c.fillStyle = '#B9A98C'; c.fillRect(0, 0, W, H); c.strokeStyle = '#3B2A1C'; c.lineWidth = 4; c.beginPath(); c.ellipse(48, 32, 40, 24, 0, 0, 7); c.stroke(); c.fillStyle = '#3B2A1C'; c.font = 'bold 22px sans-serif'; c.textAlign = 'center'; c.fillText('EPAL', 48, 40); }), roughness: 0.9 });
+  const st = pxTexMat('lab-epal', 96, 64, (c, W, H) => { c.fillStyle = '#B9A98C'; c.fillRect(0, 0, W, H); c.strokeStyle = '#3B2A1C'; c.lineWidth = 4; c.beginPath(); c.ellipse(48, 32, 40, 24, 0, 0, 7); c.stroke(); c.fillStyle = '#3B2A1C'; c.font = 'bold 22px sans-serif'; c.textAlign = 'center'; c.fillText('EPAL', 48, 40); }, { roughness: 0.9 });
   [y0 + 15, ym, y1 - 15].forEach(y => bx(x0, x1, y - 15, y + 15, z0, Z(0.14), w));
   [x0 + 15, xm, x1 - 15].forEach(x => [y0 + 15, ym, y1 - 15].forEach(y => { bx(x - 15, x + 15, y - 15, y + 15, Z(0.14), Z(0.72), d); if (y < ym - 1) A(pxFace(22, 15, st, x, y0 - 0.25, Z(0.43)), false); }));
   [x0 + 15, xm, x1 - 15].forEach(x => bx(x - 15, x + 15, y0, y1, Z(0.72), Z(0.86), w));
@@ -87,8 +87,8 @@ POSTES.palette = function (c, g) {
   [[541, -239], [719, -239], [541, -61], [719, -61]].forEach(([x, y]) => A(pxBox(9, 9, 158, pxc('carton', '#A58C62'), x, y, 219, 1)));
   const film = pxm('film'), f = pxBox(186, 186, 164, film, 630, -150, 221, 7); f.renderOrder = 2; A(f, false);
   [176, 221, 262].forEach(z => { const b = pxBox(187, 187, 5, film, 630, -150, z, 2); b.renderOrder = 2; A(b, false); });
-  A(pxFace(64, 46, new THREE.MeshStandardMaterial({ map: pxTex('lab-exp', 256, 184, (x, w, h) => { x.fillStyle = '#FAFAF7'; x.fillRect(0, 0, w, h); x.fillStyle = '#111'; x.font = 'bold 26px sans-serif'; x.fillText('EXPÉDITION', 12, 34); x.font = '17px sans-serif'; x.fillText('Lot 24-0731 · 8 colis', 12, 62); x.fillText('Quai 3', 12, 86);
-    for (let k = 0; k < 44; k++) { const wd = 1 + (k * 7 % 4); x.fillRect(12 + k * 5.2, 104, wd, 62); } }), roughness: 0.6 }), 536.4, -150, 230, 'x'), false);
+  A(pxFace(64, 46, pxTexMat('lab-exp', 256, 184, (x, w, h) => { x.fillStyle = '#FAFAF7'; x.fillRect(0, 0, w, h); x.fillStyle = '#111'; x.font = 'bold 26px sans-serif'; x.fillText('EXPÉDITION', 12, 34); x.font = '17px sans-serif'; x.fillText('Lot 24-0731 · 8 colis', 12, 62); x.fillText('Quai 3', 12, 86);
+    for (let k = 0; k < 44; k++) { const wd = 1 + (k * 7 % 4); x.fillRect(12 + k * 5.2, 104, wd, 62); } }, { roughness: 0.6 }), 536.4, -150, 230, 'x'), false);
   c.tag(630, -150, 320, 'palette filmée'); this.spots.forEach(s => c.mark(s[0], s[1], 140, 35, 35));
 };
 
@@ -99,8 +99,10 @@ function pxSocle2R(root, M, Hp, corners) {
   root.add(fi(at(pxExt(pxRR(200, 200, 14), 12, M.dark, { b: 1.6 }), 0, 0, 6), 'semelle'),
     fi(at(pxExt(pxRR(170, 170, 12), 10, M.dark, { b: 1, seg: 48, holes: [[0, 62, 4], [0, -62, 4], [62, 0, 4], [-62, 0, 5.2], [0, 0, 13]] }), 0, 0, Hp + 5), 'platine'));
   corners.forEach(([x, y]) => root.add(fi(at(pxRev([[10, 12], [10, 24, 1], [7, 26], [7, Hp - 14], [10, Hp - 12], [10, Hp - 0.2]], M.alu, { f: 0.5, seg: 24 }), x, y, 0), 'colonnette')));
-  const pl = new THREE.MeshStandardMaterial({ map: pxTex('lab-2r', 256, 96, (c, w, h) => { c.fillStyle = '#C9CED4'; c.fillRect(0, 0, w, h); c.fillStyle = '#1E2126'; c.font = 'bold 26px sans-serif'; c.fillText('AC-2R/350', 10, 34); c.font = '16px sans-serif'; c.fillText('bras plan 2 axes · 1 kg', 10, 60); c.fillText('n° 24-0107', 10, 82); }), roughness: 0.4, metalness: 0.5 });
-  if (M.dark.opacity === 1 && !M.dark.transparent) root.add(fi(at(pxPlan(64, 24, pl, 0, 0, 0), 62, -62, 12.15), 'semelle'));
+  if (M.dark.opacity === 1 && !M.dark.transparent) {
+    const pl = pxTexMat('lab-2r', 256, 96, (c, w, h) => { c.fillStyle = '#C9CED4'; c.fillRect(0, 0, w, h); c.fillStyle = '#1E2126'; c.font = 'bold 26px sans-serif'; c.fillText('AC-2R/350', 10, 34); c.font = '16px sans-serif'; c.fillText('bras plan 2 axes · 1 kg', 10, 60); c.fillText('n° 24-0107', 10, 82); }, { roughness: 0.4, metalness: 0.5 });
+    root.add(fi(at(pxPlan(64, 24, pl, 0, 0, 0), 62, -62, 12.15), 'semelle'));
+  }
 }
 
 // ---------- Plan 2R, étape 7 : butées, visserie des brides, repères de zéro, fiches et colliers de câble (2026-12-10) ----------

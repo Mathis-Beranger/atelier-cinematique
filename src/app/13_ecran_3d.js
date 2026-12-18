@@ -5,7 +5,7 @@
 // ellipse de vitesse (2R, 3R, SCARA : dans le plan de travail ; 6 axes, Delta : ellipsoïde), anneau qui pulse sur l'outil tant qu'on
 // ne l'a jamais attrapé, points A et B qu'on déplace à la souris, une trace par geste fait à la main (bleu : moteurs, orange : outil).
 // Tout est créé à la première image (fbInit) et mis à jour par fbSync, appelé à la fin de syncScene.
-const FB = { handT: -1e9, handK: 'q', ok: false, k: 0, want: null, skin: [], body: null, v: [0, 0, 0], vt: -1e9, vShow: false, tip: null, rid: null, g: null, gp: null, gT: 0, ab: -1, abBad: false };
+const FB = { handT: -1e9, handK: 'q', ok: false, k: 0, want: null, skin: [], body: null, v: [0, 0, 0], vt: -1e9, vShow: false, tip: [0, 0, 0], hasTip: false, vd: [0, 0, 0], hasVd: false, rid: null, g: null, gp: null, gT: 0, ab: -1, abBad: false, singK: '', singCls: 'ok', ellK: '', abK: '' };
 const FB_V = { min: 8, k: 0.2, lo: 30, hi: 150 };                // Ẋ : visible au-delà de 8 mm/s ; longueur |Ẋ| × 0,2 px bornée à 30…150 px à l'écran
 const FB_TINT = { x: 0.3, bad: 0.38 };                            // opacité du voile posé sur le bras : près d'une singularité, en butée / hors de portée
 const FB_ELL = { r2: 0.35, r3: 0.35, scara: 0.4, r6: 0.45, delta: 0.4 };   // demi-axes de l'ellipse : √λ (mm/rad) × k → mm dans la scène (≈ 30 % de la portée)
@@ -50,17 +50,22 @@ function fbTheme() {
 function fbSkin(R) {
   if (FB.body === R.body) return FB.skin;
   FB.body = R.body; FB.k = 0; FB.want = null;
+  if (R.body._fbSkin) return FB.skin = R.body._fbSkin;
   const lit = m => m && !Array.isArray(m) && (m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial);
   const mobile = o => { for (let p = o; p; p = p.parent) if (p.userData.seg !== undefined) return p.userData.seg >= 1; return false; };
   const L = []; R.body.root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.userData.fbSkin && lit(o.material) && mobile(o)) L.push(o); });
-  FB.skin = L.map(o => { const s = new THREE.Mesh(o.geometry, FB.tMat); s.userData.fbSkin = true; s.raycast = () => {}; s.visible = false; s.renderOrder = 2; o.add(s); return s; });
-  return FB.skin;
+  return FB.skin = R.body._fbSkin = L.map(o => { const s = new THREE.Mesh(o.geometry, FB.tMat); s.userData.fbSkin = true; s.raycast = () => {}; s.visible = false; s.renderOrder = 2; o.add(s); return s; });
 }
 function fbTint(R, q, dt) {
   const skin = fbSkin(R), show = v => { if (skin.length && skin[0].visible !== v) skin.forEach(s => { s.visible = v; }); };
   if (R.hitOn || T.op || schema || ecorche) { FB.k = 0; show(false); return; }   // choc : hitFx a la main ; vue opérateur, Schéma, Écorché : robot tel quel
   const lim = R.joints.some((J, i) => q[i] <= J.min + 0.25 || q[i] >= J.max - 0.25);
-  const want = (R.mode === 'op' && R.err) || lim ? 'bad' : singInfo(R, q).cls !== 'ok' ? 'x' : null;      // mêmes seuils que la jauge
+  let want = (R.mode === 'op' && R.err) || lim ? 'bad' : null;
+  if (!want) {
+    const sk = R.id + '|' + q.join(',');
+    if (FB.singK !== sk) { FB.singK = sk; FB.singCls = singInfo(R, q).cls; }
+    if (FB.singCls !== 'ok') want = 'x';      // mêmes seuils que la jauge
+  }
   if (want) FB.want = want;
   FB.k = clamp(FB.k + (want ? 1 : -1) * (CALM.matches ? 1 : dt / 0.15), 0, 1);
   if (!FB.k) { FB.want = null; show(false); return; }
@@ -92,9 +97,16 @@ function eig3(A) {
 const _fbM = { m: null };
 function fbEllipse(R, q, tip) {
   const plan = R.id === 'r2' || R.id === 'r3' || R.id === 'scara', on = ellOn && !playing;
+  if (!on) { FB.eLine.visible = false; FB.e3.visible = false; FB.ellK = ''; return; }
+  const ek = R.id + '|' + q.join(',') + '|' + tip.join(',');
+  if (FB.ellK === ek && !(plan && calcOpen && level === 'sup')) {
+    if (plan) { T.ell.visible = true; FB.eLine.visible = true; FB.e3.visible = false; }
+    else { FB.eLine.visible = false; FB.e3.visible = true; }
+    return;
+  }
   FB.eLine.visible = false; FB.e3.visible = false;
-  if (!on) return;
-  const J = fbJac(R, q); if (!J) return;
+  const J = fbJac(R, q); if (!J) { FB.ellK = ''; return; }
+  FB.ellK = ek;
   const dot = (u, v) => u.reduce((s, x, i) => s + x * v[i], 0);
   if (plan) {
     const M00 = dot(J[0], J[0]), M01 = dot(J[0], J[1]), M11 = dot(J[1], J[1]), tr = M00 + M11, d = Math.sqrt(Math.max(0, tr * tr / 4 - (M00 * M11 - M01 * M01)));
@@ -113,11 +125,14 @@ function fbEllipse(R, q, tip) {
 // ---------- Vecteur vitesse de l'outil Ẋ (dérivée lissée de la pose affichée), dessiné en pixels d'écran ----------
 const _fbY = { a: null, b: null, c: null, d: null };
 function fbVelocity(R, tip, dt, now) {
-  if (FB.rid !== R.id) { FB.rid = R.id; FB.tip = null; FB.v = [0, 0, 0]; FB.g = null; FB.gp = null; FB.vt = -1e9; }
-  if (FB.tip && dt > 0) { const o = [0, 1, 2].map(i => (tip[i] - FB.tip[i]) / dt); FB.v = FB.v.map((w, i) => o[i] * 0.6 + w * 0.4); }
-  FB.tip = tip.slice();
-  const sp = Math.hypot(FB.v[0], FB.v[1], FB.v[2]); if (sp > FB_V.min) { FB.vt = now; FB.vs = sp; FB.vd = FB.v.map(x => x / sp); }
-  const show = FB.vShow = now - FB.vt < 180 && !!FB.vd && !T.op;
+  if (FB.rid !== R.id) { FB.rid = R.id; FB.hasTip = false; FB.hasVd = false; FB.v[0] = FB.v[1] = FB.v[2] = 0; FB.g = null; FB.gp = null; FB.vt = -1e9; }
+  if (FB.hasTip && dt > 0) {
+    for (let i = 0; i < 3; i++) FB.v[i] = ((tip[i] - FB.tip[i]) / dt) * 0.6 + FB.v[i] * 0.4;
+  }
+  FB.tip[0] = tip[0]; FB.tip[1] = tip[1]; FB.tip[2] = tip[2]; FB.hasTip = true;
+  const sp = Math.hypot(FB.v[0], FB.v[1], FB.v[2]);
+  if (sp > FB_V.min) { FB.vt = now; FB.vs = sp; FB.vd[0] = FB.v[0] / sp; FB.vd[1] = FB.v[1] / sp; FB.vd[2] = FB.v[2] / sp; FB.hasVd = true; }
+  const show = FB.vShow = now - FB.vt < 180 && FB.hasVd && !T.op;
   FB.vArrow.visible = show; FB.vLab.off = !show;
   if (!show) return;
   const cam = T.camera, y = _fbY.a || (_fbY.a = V3(0, 1, 0)), dv = _fbY.b || (_fbY.b = V3()), pa = _fbY.c || (_fbY.c = V3()), pb = _fbY.d || (_fbY.d = V3());
@@ -184,9 +199,13 @@ function abMove(R, k, hit) {
 function fbMarks(R) {
   const A = R.poses[0], B = R.poses[1], on = !!(A && B) && !T.op; FB.abLine.visible = on;
   if (on) {
-    const P = FB.abLine.geometry.attributes.position, z = R.floorTool ? 1.5 : 0;
-    P.setXYZ(0, A.tip[0], A.tip[1], A.tip[2] + z); P.setXYZ(1, B.tip[0], B.tip[1], B.tip[2] + z); P.needsUpdate = true;
-    FB.abMat.dashSize = FB.abMat.gapSize = R.id === 'r6' || R.id === 'delta' ? 12 : 6; FB.abLine.computeLineDistances();
+    const z = R.floorTool ? 1.5 : 0, ak = `${R.id}|${A.tip[0]}|${A.tip[1]}|${A.tip[2]}|${B.tip[0]}|${B.tip[1]}|${B.tip[2]}|${z}`;
+    if (FB.abK !== ak) {
+      FB.abK = ak;
+      const P = FB.abLine.geometry.attributes.position;
+      P.setXYZ(0, A.tip[0], A.tip[1], A.tip[2] + z); P.setXYZ(1, B.tip[0], B.tip[1], B.tip[2] + z); P.needsUpdate = true;
+      FB.abMat.dashSize = FB.abMat.gapSize = R.id === 'r6' || R.id === 'delta' ? 12 : 6; FB.abLine.computeLineDistances();
+    }
   }
   R.mks.forEach((m, i) => { const L = m.userData.lab || (m.userData.lab = T.labels.find(l => l.obj === m)); if (L) { L.el.classList.toggle('drag', FB.ab === i); L.el.classList.toggle('bad', FB.ab === i && FB.abBad); } });
 }

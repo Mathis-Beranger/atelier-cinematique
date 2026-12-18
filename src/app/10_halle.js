@@ -145,6 +145,7 @@ const PLATES = {
 const PLATE_I = { r2: 0, r3: 1, scara: 2, r6: 3, delta: 4 };
 const plateUV = id => { const i = PLATE_I[id] || 0, c = i % 2, r = Math.floor(i / 2); return [c / 2, 1 - (r + 1) / 3, (c + 1) / 2, 1 - r / 3]; };
 function plateTex() {
+  if (T.plateTex) return T.plateTex;
   const W = 512, H = 256, [c, x] = mkCanvas(W * 2, H * 3), r = seeded(5), F = 'Inter, system-ui, sans-serif';
   Object.values(PLATES).forEach((d, i) => {
     const ox = (i % 2) * W, oy = Math.floor(i / 2) * H, g = x.createLinearGradient(ox, oy, ox + W, oy + H);
@@ -159,7 +160,7 @@ function plateTex() {
       x.font = `600 15px ${F}`; x.fillStyle = '#4A5058'; x.fillText(k, X, Y); x.font = `700 21px ${F}`; x.fillStyle = '#16191D'; x.fillText(v, X, Y + 21);
     });
   });
-  return canvasTex(c, { wrap: false });
+  return T.plateTex = canvasTex(c, { wrap: false });
 }
 function beltTex() {
   const [c, x] = mkCanvas(128, 128), r = seeded(31);

@@ -54,8 +54,9 @@ class Unite:
         self.bords = int((n != 2).sum())
         # jonctions en T (arêtes recoupées d'un seul côté par le raffinement de l'occlusion) : la surface reste close, la parité des rayons vaut
         self.clos = bool(len(F)) and self.bords <= 0.05 * len(n)
+        c0 = V.mean(0) if len(V) else np.zeros(3)
         a, b, c = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
-        self.volume = float(np.einsum('ij,ij->i', a, np.cross(b, c)).sum() / 6)
+        self.volume = float(np.einsum('ij,ij->i', a - c0, np.cross(b - c0, c - c0)).sum() / 6)
         if self.clos and self.volume < 0:                                           # copie en miroir : faces retournées
             F = F[:, ::-1]; a, b, c = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]; self.volume = -self.volume
         self.mesh = trimesh.Trimesh(V, F, process=False)
@@ -124,7 +125,7 @@ def rotation(D):
     """Angle (degrés, signé selon l'axe dont la plus grande composante est positive), axe et translation d'un déplacement 4 × 4."""
     R = D[:3, :3]
     s = np.cbrt(np.linalg.det(R))
-    R = R / s if s > 1e-9 else R
+    R = R / s if abs(s) > 1e-9 else R
     c = np.clip((np.trace(R) - 1) / 2, -1, 1)
     a = np.degrees(np.arccos(c))
     ax = np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]])
@@ -144,14 +145,15 @@ def mouvements(D):
     for k, m in enumerate(D['mailles']):
         if not m['organe'] and m['seg'] not in porteur and m['fiche'] not in ('cable', 'marquage', 'piece'):
             porteur[m['seg']] = k
+    inv0 = [np.linalg.inv(m[0]) for m in M]
     out = []
     for j in range(len(D['articulations'])):
+        ref_inv = {seg: np.linalg.inv(M[p][j + 1] @ inv0[p]) for seg, p in porteur.items()}
+        ident = np.eye(4)
         L = []
         for k, m in enumerate(D['mailles']):
-            dep = M[k][j + 1] @ np.linalg.inv(M[k][0])
-            p = porteur.get(m['seg'])
-            ref = M[p][j + 1] @ np.linalg.inv(M[p][0]) if p is not None else np.eye(4)
-            a, ax, t = rotation(np.linalg.inv(ref) @ dep)
+            dep = M[k][j + 1] @ inv0[k]
+            a, ax, t = rotation(ref_inv.get(m['seg'], ident) @ dep)
             a0, _, t0 = rotation(dep)
             L.append({'k': k, 'angle': round(a, 5), 'axe': ax, 'glisse': round(float(np.linalg.norm(t)) if abs(a) < 1e-6 else 0.0, 4),
                       'angle_abs': round(a0, 5), 'trans_abs': round(float(np.linalg.norm(t0)), 4)})

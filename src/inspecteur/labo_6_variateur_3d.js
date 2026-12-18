@@ -7,7 +7,7 @@ PHYS_LABS.variateur.m3 = {
   build(G) {
     const sc = G.sc, steel = { metalness: 0.7, roughness: 0.4 }, box = (w, h, d, m, x, y, z) => l3Mesh(new THREE.BoxGeometry(w, h, d), m, sc, x, y, z), XS = [-0.9, 0, 0.9], cols = PM_PH.map(n => PM_COL[n]);
     const alu = l3Plain('#AEB5BD', steel); box(3.1, 0.14, 2.1, alu, 0, 0.21, 0); for (let k = 0; k < 14; k++) box(0.05, 0.3, 2.1, alu, -1.43 + k * 0.22, 0, 0);
-    const red = l3Plain('#D9480F', { metalness: 0.6, roughness: 0.35 }), blue = l3Plain('#1971C2', { metalness: 0.6, roughness: 0.35 });
+    const blue = l3Plain('#1971C2', { metalness: 0.6, roughness: 0.35 });
     box(3.7, 0.07, 0.12, l3Plain(LB.bad, { metalness: 0.6, roughness: 0.35 }), -0.3, 0.42, -0.86); box(3.7, 0.07, 0.12, blue, -0.3, 0.42, 0.86);
     [-0.33, 0.33].forEach(z => { const c = l3Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.8, 40), l3Plain('#23405C', { metalness: 0.3, roughness: 0.4 }), sc, -1.95, 0.6, z); l3Mesh(new THREE.CylinderGeometry(0.262, 0.262, 0.06, 40), l3Plain('#C9CED4', steel), c, 0, 0.4, 0); });
     box(0.1, 0.07, 1.72, l3Plain('#8A919A', steel), -1.95, 1.02, 0);
@@ -43,12 +43,16 @@ PHYS_LABS.variateur.m3 = {
   update(G, S, K, dt) {
     const th = S.n ? Math.sign(K.W.we) * 2 * Math.PI * K.j / VA.M : 0.6, M4 = _pm.m, Q = _pm.q, P = _pm.p, D = _pm.d, Sc = _pm.s, Y = _pm.Y;
     G.tr.forEach(([hi, lo], k) => { const g = K.g[k]; hi.material.emissiveIntensity = g ? 0.95 : 0; lo.material.emissiveIntensity = g ? 0 : 0.95; hi.position.y = g ? 0.38 : 0.38; G.node[k].material.color.set(g ? '#E03131' : '#1971C2'); G.node[k].material.emissive.set(g ? '#E03131' : '#1971C2'); });
-    G.paths.forEach((pa, k) => {
-      const i = K.i[k] / PM.Imax, on = S.show.cour && Math.abs(i) > 0.03, Lt = pa.L[3], sc = on ? 0.6 + 0.6 * Math.abs(i) : 0; pa.f = ((pa.f + dt * 0.9 * i / Lt) % 1 + 1) % 1;
-      for (let c = 0; c < G.NC; c++) { const s = ((c / G.NC + pa.f) % 1) * Lt; let j = 0; while (j < 2 && s > pa.L[j + 1]) j++;
-        D.copy(pa.P[j + 1]).sub(pa.P[j]).normalize(); P.copy(pa.P[j]).addScaledVector(D, s - pa.L[j]); if (i < 0) D.negate(); Q.setFromUnitVectors(Y, D); Sc.set(sc, sc, sc); M4.compose(P, Q, Sc); G.cones.setMatrixAt(k * G.NC + c, M4); }
-    });
-    G.cones.instanceMatrix.needsUpdate = true;
+    G.cones.visible = !!S.show.cour;
+    if (G.cones.visible && (dt > 0 || !G._cInit || G._cJ !== K.j)) {
+      G._cInit = true; G._cJ = K.j;
+      G.paths.forEach((pa, k) => {
+        const i = K.i[k] / PM.Imax, on = Math.abs(i) > 0.03, Lt = pa.L[3], sc = on ? 0.6 + 0.6 * Math.abs(i) : 0; pa.f = ((pa.f + dt * 0.9 * i / Lt) % 1 + 1) % 1;
+        for (let c = 0; c < G.NC; c++) { const s = ((c / G.NC + pa.f) % 1) * Lt; let j = 0; while (j < 2 && s > pa.L[j + 1]) j++;
+          D.copy(pa.P[j + 1]).sub(pa.P[j]).normalize(); P.copy(pa.P[j]).addScaledVector(D, s - pa.L[j]); if (i < 0) D.negate(); Q.setFromUnitVectors(Y, D); Sc.set(sc, sc, sc); M4.compose(P, Q, Sc); G.cones.setMatrixAt(k * G.NC + c, M4); }
+      });
+      G.cones.instanceMatrix.needsUpdate = true;
+    }
     G.rotor.rotation.z = th + Math.PI / 2;
     let bx = 0, by = 0; K.i.forEach((i, k) => { const a = Math.PI / 2 + k * 2 * Math.PI / 3; bx += i * Math.cos(a); by += i * Math.sin(a); });
     const L = Math.hypot(bx, by) / (1.5 * PM.Imax) * 0.5; if (S.show.vec && L > 0.02) l3Aim(G.fld, G.mc[0], G.mc[1], 0.36, G.mc[0] + bx / Math.hypot(bx, by) * L, G.mc[1] + by / Math.hypot(bx, by) * L, 0.36); else G.fld.visible = false;

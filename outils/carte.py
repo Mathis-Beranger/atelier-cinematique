@@ -11,7 +11,7 @@ import os, re, sys
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(RACINE, 'src')
-DIRECTIVE = re.compile(r'^<!-- @(inclure|base64) ([^>]+?) -->$')
+DIRECTIVE = re.compile(r'^<!-- @(inclure|base64|donnees) ?([^>]*?) -->$')
 BANDEAU = re.compile(r'^//\s*=+\s*$')
 SECT = re.compile(r'^(?://|/\*)\s*=+\s*(.+?)\s*=*\s*(?:\*/)?$')
 DEF = re.compile(r'^(?:async\s+)?(?:function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=)')
@@ -20,14 +20,22 @@ DEF = re.compile(r'^(?:async\s+)?(?:function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(|(?:
 def ordre():
     """[(chemin relatif à src/ ou None pour une ligne du gabarit, n° de ligne du gabarit)] dans l'ordre de construction."""
     r = []
-    for n, l in enumerate(open(os.path.join(SRC, 'page.html'), encoding='utf-8').read().split('\n')[:-1], 1):
+    with open(os.path.join(SRC, 'page.html'), encoding='utf-8') as f:
+        lignes = f.read().split('\n')[:-1]
+    for n, l in enumerate(lignes, 1):
         m = DIRECTIVE.match(l)
-        r.append((m.group(2) if m and m.group(1) == 'inclure' else ('@' + m.group(2) if m else None), n))
+        if m and m.group(1) == 'inclure':
+            r.append((m.group(2), n))
+        elif m:
+            r.append(('@' + (m.group(2) or m.group(1)), n))
+        else:
+            r.append((None, n))
     return r
 
 
 def lire(rel):
-    return open(os.path.join(SRC, rel), encoding='utf-8').read().split('\n')[:-1]
+    with open(os.path.join(SRC, rel), encoding='utf-8') as f:
+        return f.read().split('\n')[:-1]
 
 
 def fichiers():
@@ -67,14 +75,28 @@ def chercher(motif):
                 print(f'src/{f}:{i}  {t.strip()[:200]}')
 
 
+_LIGNES = {}
+
+
+def _nb_lignes(rel):
+    p = os.path.join(SRC, rel)
+    mt = os.path.getmtime(p)
+    c = _LIGNES.get(rel)
+    if c and c[0] == mt:
+        return c[1]
+    n = len(lire(rel))
+    _LIGNES[rel] = (mt, n)
+    return n
+
+
 def ligne_html(cible):
     """Ligne du HTML construit → fichier de src/ et ligne."""
     n = 0
     for f, g in ordre():
-        k = 1 if (f is None or f.startswith('@')) else len(lire(f))
+        k = 1 if (f is None or f.startswith('@')) else _nb_lignes(f)
         if n < cible <= n + k:
             if f is None: return f'src/page.html:{g}'
-            if f.startswith('@'): return f'src/page.html:{g} (données base64 {f[1:]} : NE PAS LIRE)'
+            if f.startswith('@'): return f'src/page.html:{g} (données {f[1:]} : NE PAS LIRE)'
             return f'src/{f}:{cible - n}'
         n += k
     return 'au-delà de la fin du fichier'

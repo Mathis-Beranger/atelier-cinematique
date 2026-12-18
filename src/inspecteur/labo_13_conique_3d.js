@@ -7,7 +7,7 @@
 function bvGear(ra, rb, h, n, depth) {
   const g = new THREE.CylinderGeometry(rb, ra, h, n * 2, 1, true).translate(0, h / 2, 0), p = g.attributes.position, A = p.array;
   for (let i = 0; i < p.count; i++) { const x = A[3 * i], z = A[3 * i + 2], rr = Math.hypot(x, z), k = Math.round(Math.atan2(z, x) / (Math.PI / n)), f = ((k % 2) + 2) % 2 ? 1 - depth / rr : 1; A[3 * i] = x * f; A[3 * i + 2] = z * f; }
-  const ng = g.toNonIndexed(); ng.computeVertexNormals(); return ng;
+  const ng = g.toNonIndexed(); g.dispose(); ng.computeVertexNormals(); return ng;
 }
 PHYS_LABS.conique.m3 = {
   R: 3.5, tgt: [-0.55, -0.1, 0], view: '2', dir: { non: [0.25, 0.85, 2.3] },
@@ -46,6 +46,7 @@ PHYS_LABS.conique.m3 = {
       const gj = new THREE.ExtrudeGeometry(jante, { depth: 0.07, bevelEnabled: false, curveSegments: 40 }); gj.rotateX(-Math.PI / 2); l3Mesh(gj, G.wm, G.wh, 0, rp, 0);
       for (let k = 0; k < 3; k++) { const m = l3Mesh(new THREE.BoxGeometry(0.72 * r2, 0.07, 0.13), G.wm, G.wh, 0.36 * r2 * Math.cos(k * 2.0944 + 0.5), rp + 0.035, -0.36 * r2 * Math.sin(k * 2.0944 + 0.5)); m.rotation.y = k * 2.0944 + 0.5; }
       l3Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.3, 24), G.wm, G.wh, 0, rp - 0.08, 0); G.mk.position.set(-(0.85 * r2), rp + 0.08, 0);
+      G.wh.children.forEach(m => { if (m !== G.mk) m.castShadow = m.receiveShadow = true; });
     }
     G.in.rotation.x = K.a * DEG; G.p1.h.position.x = -r2; G.p1.m.scale.y = G.p3.m.scale.y = r2; G.wh.rotation.y = K.wr * DEG; G.rav.visible = !ap;
     G.w.rotation.y = K.q5 * DEG; G.arm.scale.x = r2 + 0.6; G.arm.position.set((r2 + 0.6) / 2, -0.83, 0); G.pal.position.x = r2 + 0.35;

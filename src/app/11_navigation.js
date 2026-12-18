@@ -21,7 +21,7 @@ window.addEventListener('keydown', e => {
   const k = '12345'.indexOf(e.key); if (k >= 0 && e.key.length === 1) { goView(k === 4 ? 'operateur' : VIEW_KEYS[k]); e.preventDefault(); }
   if (e.key === 'Escape' && T.op && tourI < 0 && !$('settings').open) goView('iso');
 });
-function setTheme(t) { theme = t; document.documentElement.dataset.theme = t; $('themebtn').setAttribute('aria-pressed', t === 'dark'); applyTheme(); refresh(); }
+function setTheme(t) { theme = t; document.documentElement.dataset.theme = t; tokClear(); $('themebtn').setAttribute('aria-pressed', t === 'dark'); applyTheme(); refresh(); }
 $('themebtn').setAttribute('aria-pressed', theme === 'dark');
 $('themebtn').addEventListener('click', () => { setTheme(theme === 'dark' ? 'light' : 'dark'); try { localStorage.setItem('atelier2-theme', theme); } catch (e) {} });
 $('keepbtn').addEventListener('click', () => $('keep').showModal());

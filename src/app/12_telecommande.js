@@ -187,6 +187,7 @@ function padSync(R) {
   if (!PD) return; padInit();
   if (PD.rid !== R.id) { PD.rid = R.id; PD.teach = PD.frame === 'util' && !R.uframe ? 0 : null; PD.tp = []; PD.msg = null; PD.hotJ = 0; PD.hov = null; PD.whRot = 0; }
   if (PD.frame === 'util' && !R.uframe && PD.teach == null) PD.teach = 0;
+  if (!document.body.classList.contains('padon')) return;
   const el = $('pad'), key = [R.id, PD.frame, PD.variant, PD.open, PD.teach, !!R.uframe, PD.rax, PD.speed].join('|');
   if (PD.key !== key) { PD.key = key; el.innerHTML = padHTML(R); el.classList.toggle('min', !PD.open); PD.hold = null; PD.holdEl = null; if (window.layoutSync) layoutSync(); }
   el.classList.toggle('busy', !!playing);

@@ -25,6 +25,7 @@ PHYS_LABS.couple.m3 = {
     l3Mesh(l3Ring(0.47, 0.62, -0.08, 0.1, 56), bm, ar); l3Mesh(l3Extr(pmRR(new THREE.Shape(), -0.13, 0.45, 0.26, 1.85, 0.12), -0.06, 0.08, 12), bm, ar); l3Mesh(new THREE.BoxGeometry(0.3, 0.16, 0.14), bm, ar, 0, 0.56, 0.01);
     // Consigne de départ (silhouette), partie du corps, mur
     G.body = l3Mesh(new THREE.BoxGeometry(1, 1, 1), l3Plain('#D8C3AE', { metalness: 0, roughness: 0.85 }), sc); G.wall = l3Mesh(new THREE.BoxGeometry(0.08, 1.0, 0.7), l3Plain('#8A919A', { metalness: 0.3, roughness: 0.7 }), sc);
+    G.cBodyD = pmLin('#B59C85'); G.cBodyL = pmLin('#D8C3AE'); G.cBad = pmLin(LB.bad); G.cOut = pmLin(LB.out);
     G.fc = pm3Arrow(l3Glow(LB.bad, 0.5), G, 0.03); G.tq = pm3Curl(l3Glow(LB.f, 0.45), 0.36, 0.018); G.tq.rotation.z = Math.PI / 2; sc.add(G.fc, G.tq);
   },
   update(G, S, K, dt, C) {
@@ -33,12 +34,12 @@ PHYS_LABS.couple.m3 = {
     G.fl.rotation.z = G.cp.rotation.z = G.arm.rotation.z = al;
     // Partie du corps : devant le bras, écrasée (grossi 6 fois) au contact ; mur derrière si elle est coincée
     const cmp = clamp((S.xR - S.xH) * 4 * 6, 0, 0.12), th = 0.3 - cmp, q = P(r, ah, 0.13 + 0.3 - th / 2 + clamp((S.xR - S.xH) * 4, 0, 0.03));
-    G.body.scale.set(th, 0.6, 0.34); G.body.position.set(q[0], q[1], 0.01); G.body.rotation.z = ah; G.body.material.color.copy(pmLin(C.dark ? '#B59C85' : '#D8C3AE'));
+    G.body.scale.set(th, 0.6, 0.34); G.body.position.set(q[0], q[1], 0.01); G.body.rotation.z = ah; G.body.material.color.copy(C.dark ? G.cBodyD : G.cBodyL);
     const qw = P(r, a0 + CT.D / L, 0.13 + 0.3 + 0.045); G.wall.visible = S.ct === 'c'; G.wall.position.set(qw[0], qw[1], 0.01); G.wall.rotation.z = a0 + CT.D / L;
     if (S.F > 1) { const p0 = P(r, al, 0.13), p1 = P(r, al, 0.13 + 0.25 + 0.5 * clamp(S.F / K.lim, 0, 2)); l3Aim(G.fc, p0[0], p0[1], 0.2, p1[0], p1[1], 0.2); } else G.fc.visible = false;
     // Jauges et couple transmis
     const t = clamp(S.tJ / CT.Tfs, -1, 1), on = Math.min(1, Math.abs(t) * 3); G.jm[t >= 0 ? 0 : 1].emissiveIntensity = 0.15 + 0.85 * on; G.jm[t >= 0 ? 1 : 0].emissiveIntensity = 0.15 + 0.85 * on;
-    G.jm[0].color.copy(pmLin(t >= 0 ? LB.bad : LB.out)); G.jm[0].emissive.copy(G.jm[0].color); G.jm[1].color.copy(pmLin(t >= 0 ? LB.out : LB.bad)); G.jm[1].emissive.copy(G.jm[1].color);
+    G.jm[0].color.copy(t >= 0 ? G.cBad : G.cOut); G.jm[0].emissive.copy(G.jm[0].color); G.jm[1].color.copy(t >= 0 ? G.cOut : G.cBad); G.jm[1].emissive.copy(G.jm[1].color);
     G.tq.position.z = G.cp.position.z - 0.1; G.tq.visible = Math.abs(t) > 0.03; if (G.tq.visible) { G.tq.userData.set(0.4 + 2.2 * Math.abs(t)); G.tq.scale.y = t < 0 ? -1 : 1; }
   },
   noms(S, K, G) {

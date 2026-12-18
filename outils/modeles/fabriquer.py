@@ -176,6 +176,7 @@ def marquer(fiche, finesse, verdict, resume='', sorties=SORTIES, **k):
 def construire(fiche, finesse, apercu=None):
     """Lance faire_composant.py (un Blender) ; rend (verdict ou None si rien n'a été construit, résumé, lignes à montrer, durée)."""
     glb, marque, _ = chemins(fiche, finesse)
+    avant = os.stat(glb).st_mtime_ns if os.path.exists(glb) else None
     t0 = time.time()
     cmd = [sys.executable, os.path.join(ICI, 'faire_composant.py'), fiche, '--finesse', str(finesse)] + (['--apercu', apercu] if apercu else [])
     r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', cwd=RACINE,
@@ -183,7 +184,7 @@ def construire(fiche, finesse, apercu=None):
     lignes = (r.stdout + r.stderr).splitlines()
     resume = next((l.strip() for l in reversed(lignes) if l.startswith(('contrôle :', 'fiche refusée'))), 'Blender a échoué')
     garder = [l for l in lignes if re.match(r'\s+(ERREUR|ÉCHEC|ATTENTION|attention)\b', l) or 'Traceback' in l]
-    if not (os.path.exists(glb) and os.path.getmtime(glb) >= t0 - 2):               # fiche refusée, Blender en échec : l'ancien GLB n'est pas celui de la fiche
+    if not os.path.exists(glb) or (avant is not None and os.stat(glb).st_mtime_ns == avant):  # fiche refusée, Blender en échec : l'ancien GLB n'est pas celui de la fiche
         if os.path.exists(marque):
             os.remove(marque)
         return None, resume, garder or lignes[-25:], time.time() - t0
@@ -286,8 +287,11 @@ def etat():
         if cles:                                                                      # la chaîne a-t-elle la dernière construction ?
             ok = []
             for n in fs:
-                src, dst = chemins(f, n)[0], os.path.join(CHAINE[n], R['organes'][cles[0]]['fichier'])
-                ok.append(os.path.exists(src) and os.path.exists(dst) and sha(src) == sha(dst))
+                src = chemins(f, n)[0]
+                sh = sha(src) if os.path.exists(src) else None
+                for k in cles:
+                    dst = os.path.join(CHAINE[n], R['organes'][k]['fichier'])
+                    ok.append(sh is not None and os.path.exists(dst) and sh == sha(dst))
             livre = 'à jour' if all(ok) else 'en retard'
         lignes.append((nom, ('-' if not g else g['generateur'][:-3] + ('' if g['a_jour'] else ' : FICHE PÉRIMÉE')), MOTS[e[1]],
                        MOTS[e[2]] if 2 in e else 'finesse 1', ', '.join(cles) or '-', livre))
@@ -354,6 +358,8 @@ def principal(argv=None):
     print(f'{len(fiches)} fiche(s) : {len(taches)} construction(s) à faire, {len(verdicts)} à jour', flush=True)
 
     # 3. un Blender par tâche, en parallèle
+    if taches:
+        matieres()                                                                    # charge la table avant les threads
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, a.taches)) as ex:
         futurs = {ex.submit(construire, f, n, vues): (f, n, vues) for f, n, vues in taches}
         for fut in concurrent.futures.as_completed(futurs):

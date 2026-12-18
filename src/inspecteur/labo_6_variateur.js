@@ -8,7 +8,7 @@ function vaWave(S) {
   const key = [S.n, S.I, S.fs, S.inj].join(); if (S.W && S.W.key === key) return S.W;
   const we = PM.p * S.n * Math.PI / 30, Te = S.n ? 2 * Math.PI / Math.abs(we) : 0.02, M = VA.M, dt = Te / M, E = we * PM.psi, th0 = S.n ? 0 : 0.6;
   const fund = (th, k) => { const a = th - k * VA.k3; return { e: -E * Math.sin(a), i: -S.I * Math.sin(a), v: -(E + PM.R * S.I) * Math.sin(a) - we * PM.L * S.I * Math.cos(a) }; };
-  const W = { key, Te, we, E, t: [], tri: [], d: [[], [], []], g: [[], [], []], u: [], uf: [], i: [[], [], []], Vm: Math.hypot(E + PM.R * S.I, we * PM.L * S.I) };
+  const W = { key, Te, we, E, t: [], tri: [], d: [[], [], []], g: [[], [], []], u: [], uf: [], i: [[], [], []], ptTri: [], ptD: [[], [], []], ptU: [], ptUf: [], ptI: [[], [], []], Vm: Math.hypot(E + PM.R * S.I, we * PM.L * S.I) };
   W.m = W.Vm / (PM.Udc / 2); W.mmax = S.inj === 'oui' ? 2 / Math.sqrt(3) : 1;
   const ic = [0, 1, 2].map(k => fund(th0, k).i); let rip = 0;
   for (let pass = 0; pass < 2; pass++) for (let j = 0; j < M; j++) {
@@ -16,7 +16,12 @@ function vaWave(S) {
     if (S.inj === 'oui') { const z = -(Math.max(...d) + Math.min(...d)) / 2; d.forEach((v, k) => d[k] = v + z); }
     const fr_ = (pass * Te + t) * S.fs * 1000 % 1, tri = 4 * Math.abs(fr_ - 0.5) - 1, g = d.map(v => v > tri ? 1 : 0), gm = (g[0] + g[1] + g[2]) / 3;
     for (let k = 0; k < 3; k++) ic[k] += (PM.Udc * (g[k] - gm) - F[k].e - PM.R * ic[k]) / PM.L * dt;
-    if (pass) { W.t.push(t * 1000); W.tri.push(tri); for (let k = 0; k < 3; k++) { W.d[k].push(clamp(d[k], -1.3, 1.3)); W.g[k].push(g[k]); W.i[k].push(ic[k]); } W.u.push(PM.Udc * (g[0] - gm)); W.uf.push(F[0].v); rip = Math.max(rip, Math.abs(ic[0] - F[0].i)); }
+    if (pass) {
+      const tm = t * 1000, u0 = PM.Udc * (g[0] - gm), uf0 = F[0].v;
+      W.t.push(tm); W.tri.push(tri); W.ptTri.push([tm, tri]);
+      for (let k = 0; k < 3; k++) { const dc = clamp(d[k], -1.3, 1.3); W.d[k].push(dc); W.ptD[k].push([tm, dc]); W.g[k].push(g[k]); W.i[k].push(ic[k]); W.ptI[k].push([tm, ic[k]]); }
+      W.u.push(u0); W.ptU.push([tm, u0]); W.uf.push(uf0); W.ptUf.push([tm, uf0]); rip = Math.max(rip, Math.abs(ic[0] - F[0].i));
+    }
   }
   W.rip = 2 * rip; return S.W = W;
 }
@@ -71,11 +76,11 @@ physMake('variateur', {
       if (S.show.noms) physTxt(x, 'vecteur tension', ox, oy + R + 12 * u, C.mute, C, 10.5); }
   },
   graphs(S, K, C) {
-    const W = K.W, T = W.Te * 1000, P = a => a.map((v, j) => [W.t[j], v]), xf = v => fr(v, T < 12 ? 1 : 0) + ' ms', at = a => a[K.j], iy = [1, 2, 5, 10, 15, 20].find(v => v >= S.I * 1.1 + W.rip / 2) || 20;
+    const W = K.W, T = W.Te * 1000, xf = v => fr(v, T < 12 ? 1 : 0) + ' ms', at = a => a[K.j], iy = [1, 2, 5, 10, 15, 20].find(v => v >= S.I * 1.1 + W.rip / 2) || 20;
     return [
-      { t: 'Porteuse et consignes des trois bras', y: 1.3, x0: 0, x1: T, xf, cur: K.tc, s: [{ c: C.mute, n: 'porteuse', thin: true, dot: false, pts: P(W.tri) }, ...[0, 1, 2].map(k => ({ c: PM_COL[PM_PH[k]], n: PM_PH[k], lw: 2.2, dot: false, pts: P(W.d[k]) }))], marks: [0, 1, 2].map(k => ({ x: K.tc, y: at(W.d[k]), c: PM_COL[PM_PH[k]], r: 4 })), lim: [1, -1], limT: 'au-delà : saturation' },
-      { t: 'Tension de la phase U', u: 'V', y: 260, x0: 0, x1: T, xf, cur: K.tc, s: [{ c: PM_COL.U, n: 'créneaux réels', thin: true, dot: false, pts: P(W.u) }, { c: C.ink, n: 'ce que « voit » le moteur', lw: 3, dot: false, pts: P(W.uf) }], marks: [{ x: K.tc, y: at(W.uf), c: C.ink, r: 4 }] },
-      { t: 'Courants des trois phases', u: 'A', y: iy, x0: 0, x1: T, xf, cur: K.tc, s: [0, 1, 2].map(k => ({ c: PM_COL[PM_PH[k]], n: PM_PH[k], dot: false, pts: P(W.i[k]) })), marks: [0, 1, 2].map(k => ({ x: K.tc, y: K.i[k], c: PM_COL[PM_PH[k]], r: 4 })) },
+      { t: 'Porteuse et consignes des trois bras', y: 1.3, x0: 0, x1: T, xf, cur: K.tc, s: [{ c: C.mute, n: 'porteuse', thin: true, dot: false, pts: W.ptTri }, ...[0, 1, 2].map(k => ({ c: PM_COL[PM_PH[k]], n: PM_PH[k], lw: 2.2, dot: false, pts: W.ptD[k] }))], marks: [0, 1, 2].map(k => ({ x: K.tc, y: at(W.d[k]), c: PM_COL[PM_PH[k]], r: 4 })), lim: [1, -1], limT: 'au-delà : saturation' },
+      { t: 'Tension de la phase U', u: 'V', y: 260, x0: 0, x1: T, xf, cur: K.tc, s: [{ c: PM_COL.U, n: 'créneaux réels', thin: true, dot: false, pts: W.ptU }, { c: C.ink, n: 'ce que « voit » le moteur', lw: 3, dot: false, pts: W.ptUf }], marks: [{ x: K.tc, y: at(W.uf), c: C.ink, r: 4 }] },
+      { t: 'Courants des trois phases', u: 'A', y: iy, x0: 0, x1: T, xf, cur: K.tc, s: [0, 1, 2].map(k => ({ c: PM_COL[PM_PH[k]], n: PM_PH[k], dot: false, pts: W.ptI[k] })), marks: [0, 1, 2].map(k => ({ x: K.tc, y: K.i[k], c: PM_COL[PM_PH[k]], r: 4 })) },
     ];
   },
   vals: (S, K) => [['Fréquence des courants', fr(K.fe, 0) + ' Hz'], ['Fréquence de découpage', S.fs + ' kHz'], ['Tension demandée (crête)', frInt(K.W.Vm) + ' V', K.sat], ['Taux de modulation', frInt(K.W.m * 100) + ' % (plafond ' + frInt(K.W.mmax * 100) + ' %)', K.sat],

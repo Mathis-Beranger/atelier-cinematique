@@ -67,9 +67,9 @@ def _faces_planes(P, F):
     return pos, G, fn, aire, faces
 
 
-def lamages(P, F, rmin=2.0, rmax=8.0, prof_min=1.0, prof_max=14.0):
+def lamages(P, F, rmin=2.0, rmax=8.0, prof_min=1.0, prof_max=14.0, _fp=None):
     """Rend [{'centre', 'normale', 'rayon', 'profondeur'}] pour chaque fond de lamage du maillage (mm)."""
-    pos, G, _, aire, faces = _faces_planes(P, F)
+    pos, G, _, aire, faces = _fp if _fp is not None else _faces_planes(P, F)
     out = []
     for tris, bord, n in faces:
         if len(tris) < 6 or len(bord) < 8:
@@ -109,10 +109,10 @@ def lamages(P, F, rmin=2.0, rmax=8.0, prof_min=1.0, prof_max=14.0):
     return out
 
 
-def encoches(P, F, axe=1, aire_min=48.0, aire_max=80.0, rmax=6.8):
+def encoches(P, F, axe=1, aire_min=48.0, aire_max=80.0, rmax=6.8, _fp=None):
     """Fonds des encoches des capots du LR Mate : petite face plane en D, perpendiculaire à l'axe `axe`, bordée par une
     paroi (souvent un congé) qui remonte. Rend la même structure que lamages() ; la tête tient dans la partie plate."""
-    pos, G, _, aire, faces = _faces_planes(P, F)
+    pos, G, _, aire, faces = _fp if _fp is not None else _faces_planes(P, F)
     out = []
     for tris, bord, n in faces:
         S = aire[tris].sum() if tris else 0
@@ -207,9 +207,10 @@ def poser_vis(groupes, peinture, axe_encoches=None, **kw):
             F.append(np.asarray(p[2]).reshape(-1, 3) + o); o += len(p[0])
         vP, vN, vI, o = [], [], [], 0
         F = np.concatenate(F)
-        logements = lamages(P, F, **kw)
+        fp = _faces_planes(P, F)
+        logements = lamages(P, F, _fp=fp, **kw)
         if axe_encoches is not None:
-            for E in encoches(P, F, axe_encoches):
+            for E in encoches(P, F, axe_encoches, _fp=fp):
                 if all(np.linalg.norm(E['centre'] - L['centre']) > E['rayon'] + L['rayon'] for L in logements):
                     logements.append(E)
         for L in logements:

@@ -6,9 +6,9 @@ const FR = { R: 48, L0: 2.4, g0: 1e-4, Fs: 150, k: 4e4, m: 0.04, rm: 0.02, J: 2e
 const frL = x => FR.L0 * FR.g0 / (FR.g0 + x), frFs = (S, x) => FR.Fs + FR.k * (S.g * 1e-3 - x);
 const frIrel = S => Math.sqrt(2 * FR.L0 * FR.g0 * FR.Fs) / frL(S.g * 1e-3);       // courant qui décolle l'armature
 physMake('frein', {
-  org: 'servo', nav: 'Frein de maintien', t: 'Comment serre un frein à manque de courant', s: 'Électroaimant contre ressorts · temps de réponse · couple de maintien',
+  nav: 'Frein de maintien', t: 'Comment serre un frein à manque de courant', s: 'Électroaimant contre ressorts · temps de réponse · couple de maintien',
   btn: 'L’électroaimant qui décolle l’armature, les ressorts qui la plaquent, le courant de la bobine, le bras qui tombe si on se trompe',
-  keys: ['frein_electroaimant', 'frein_armature', 'frein_disque', 'frein_ressort'], slow: 20, slows: [1, 5, 20, 100],
+  keys: ['org_frein', 'frein_electroaimant', 'frein_armature', 'frein_disque', 'frein_ressort', 'frein_colonnette', 'frein_moyeu', 'frein_garniture'], slow: 20, slows: [1, 5, 20, 100],
   init: () => ({ U: 24, g: 0.25, TL: 1, n0: 0, mu: 0.4, sw: 'off', mot: 'oui', ext: 'var', _st: 'clamp', H: physHist(FR.W) }),
   sliders: [
     { k: 'U', t: 'Tension de la bobine <b>U</b>', min: 0, max: 30, step: 0.5, f: v => fr(v, 1) + ' V' },

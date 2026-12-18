@@ -12,7 +12,7 @@
 // (pièces que seuls l'écorché et l'inspecteur montrent) est lu à la demande, à la première ouverture de l'un ou de l'autre, puis les
 // robots qui l'attendaient sont reconstruits (rebuildBody). Le fichier autonome n'a que le niveau « atelier » : rien n'y change.
 const DONNEES = window.DONNEES || { livraison: 'autonome', fichiers: {}, decor: null };
-const DON = { niv: {}, pret: {}, tampons: [], images: new Map(), recu: {}, suivi: null };
+const DON = { niv: {}, pret: {}, tampons: [], images: new Map(), recu: {}, suivi: null, att: null };
 const donUrl = nom => new URL(DONNEES.fichiers[nom].url, location.href).href;
 // Octets d'un fichier du sommaire (ArrayBuffer). Autonome : la chaîne base64 est libérée une fois décodée (elle n'est lue qu'une fois).
 function donnee(nom) {
@@ -43,27 +43,37 @@ function donneesNiveau(niv) {
   const noms = donNoms(niv);
   DON.niv[niv] = Promise.all(noms.map(k => donnee(k).then(b => [k, b]))).then(L => {
     L.forEach(([k, b]) => { const f = DONNEES.fichiers[k]; if (f.genre === 'glb') DON.tampons.push({ b, f, nom: k }); else if (f.genre === 'image') DON.images.set(f.url ? donUrl(k) : k, b); });
-    DON.pret[niv] = true;
+    DON.pret[niv] = true; DON.att = null;
   });
   return DON.niv[niv];
 }
 // Un groupe de modèle (« hd/detail ») absent pour l'instant mais promis par un fichier pas encore lu : la pièce sera là après
 // donneesInterieur (le robot qui l'a demandé est alors reconstruit)
-const donAttendu = cle => Object.values(DONNEES.fichiers).some(f => f.genre === 'glb' && !DON.pret[f.niveau] && (f.groupes || []).includes(cle));
+function donAttendu(cle) {
+  if (!DON.att) {
+    DON.att = new Set();
+    Object.values(DONNEES.fichiers).forEach(f => { if (f.genre === 'glb' && !DON.pret[f.niveau] && f.groupes) f.groupes.forEach(g => DON.att.add(g)); });
+  }
+  return DON.att.has(cle);
+}
 
 // ---------- Avancement : écran de chargement (site), puis pastille discrète pour les lectures à la demande ----------
-function donSuivi() {
+function donSuivi(force) {
   const s = DON.suivi; if (!s) return;
-  const tot = s.noms.reduce((t, k) => t + (DONNEES.fichiers[k].octets || 0), 0), n = s.noms.reduce((t, k) => t + (DON.recu[k] || 0), 0);
+  const now = performance.now();
+  if (!force && now - s.t < 50) return;
+  s.t = now;
+  const tot = s.tot, n = s.noms.reduce((t, k) => t + (DON.recu[k] || 0), 0);
   const f = tot ? Math.min(1, n / tot) : 0, el = document.getElementById('charge');
   if (!el || el.hidden) return;
   document.getElementById('charge-u').style.width = (100 * f).toFixed(1) + '%';
   document.getElementById('charge-n').textContent = `${(n / 1e6).toFixed(1).replace('.', ',')} / ${(tot / 1e6).toFixed(1).replace('.', ',')} Mo`;
 }
 function donMontrer(texte, depart, noms) {
-  DON.suivi = { noms };
+  const tot = noms.reduce((t, k) => t + (DONNEES.fichiers[k].octets || 0), 0);
+  DON.suivi = { noms, tot, t: -1e9 };
   const el = document.getElementById('charge'); if (!el) return;
-  document.getElementById('charge-t').textContent = texte; el.classList.toggle('depart', !!depart); el.hidden = false; donSuivi();
+  document.getElementById('charge-t').textContent = texte; el.classList.toggle('depart', !!depart); el.hidden = false; donSuivi(true);
 }
 function donCacher() { DON.suivi = null; const el = document.getElementById('charge'); if (el) el.hidden = true; }
 

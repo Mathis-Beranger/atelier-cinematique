@@ -1,14 +1,27 @@
 // Au repos, 30 images/s au lieu de 60 : la carte graphique (et les ventilateurs d'un portable) soufflent. « Au repos » = aucune action depuis 2 s,
 // aucune trajectoire, aucun mouvement lissé ni course de pince (T.busy), aucun labo, et ni le robot ni la caméra n'ont bougé. Les animations d'ambiance sont réglées sur l'horloge : même vitesse.
-const REPOS = { t: 0, sig: '' };
+const REPOS = { t: 0, i: false, id: '', n: 0, q: new Float64Array(8), c: new Float64Array(8) };
 ['pointerdown', 'pointermove', 'wheel', 'keydown', 'input', 'click'].forEach(ev => window.addEventListener(ev, () => { REPOS.t = performance.now(); }, { capture: true, passive: true }));
 function auRepos(now) {
   const I = INSP.on, c = I ? INSP.camera : T.camera;
   const occupe = I ? PHYS.on || INSP.anim || INSP.an || INSP.exTo || INSP.peelTo || INSP.cam : playing || T.busy || (T.cam && T.cam.on) || T.op || (!T.qDone && T.quality === 'auto');
-  let sig = I ? 'i' : cur.id + cur.q.map(v => v.toFixed(3));
-  if (I && INSP.qc) sig += INSP.qc.map(v => v.toFixed(3));
-  if (c) sig += c.position.x.toFixed(1) + ',' + c.position.y.toFixed(1) + ',' + c.position.z.toFixed(1) + ',' + c.quaternion.x.toFixed(4) + ',' + c.quaternion.w.toFixed(4) + ',' + c.fov.toFixed(1);
-  if (occupe || sig !== REPOS.sig) { REPOS.sig = sig; REPOS.t = now; }
+  const q = I ? INSP.qc : cur.q, id = I ? '' : cur.id, n = q ? q.length : 0;
+  let chg = occupe || REPOS.i !== I || REPOS.id !== id || REPOS.n !== n;
+  if (!chg) {
+    for (let k = 0; k < n; k++) if (Math.abs(q[k] - REPOS.q[k]) > 5e-4) { chg = true; break; }
+  }
+  if (!chg && c) {
+    const p = c.position, u = c.quaternion, C = REPOS.c;
+    if (Math.abs(p.x - C[0]) > 0.05 || Math.abs(p.y - C[1]) > 0.05 || Math.abs(p.z - C[2]) > 0.05 ||
+        Math.abs(u.x - C[3]) > 5e-5 || Math.abs(u.y - C[4]) > 5e-5 || Math.abs(u.z - C[5]) > 5e-5 || Math.abs(u.w - C[6]) > 5e-5 ||
+        Math.abs(c.fov - C[7]) > 0.05) chg = true;
+  }
+  if (chg) {
+    REPOS.i = I; REPOS.id = id; REPOS.n = n;
+    for (let k = 0; k < n; k++) REPOS.q[k] = q[k];
+    if (c) { const p = c.position, u = c.quaternion, C = REPOS.c; C[0] = p.x; C[1] = p.y; C[2] = p.z; C[3] = u.x; C[4] = u.y; C[5] = u.z; C[6] = u.w; C[7] = c.fov; }
+    REPOS.t = now;
+  }
   return now - REPOS.t > 2000;
 }
 function frame(now) {
@@ -17,8 +30,11 @@ function frame(now) {
   if (INSP.on) { inspFrame(now); return; }                // inspecteur ouvert : l'atelier est en pause dessous
   if (playing) stepPlay(now);
   if (now - (T.lastRec || 0) > 33) {
-    T.lastRec = now; const R = cur, pr = R.rec[R.rec.length - 1], q = R.q.slice();
-    R.rec.push({ t: now, q, qd: pr && now > pr.t ? q.map((v, i) => (v - pr.q[i]) * 1000 / (now - pr.t)) : q.map(() => 0), x: fkSafe(R, R.q).op.slice() });
+    T.lastRec = now; const R = cur, pr = R.rec[R.rec.length - 1], q = R.q.slice(), ver = R._pver || 0;
+    const same = pr && pr.ver === ver && q.length === pr.q.length && q.every((v, i) => v === pr.q[i]);
+    const qd = same ? q.map(() => 0) : (pr && now > pr.t ? q.map((v, i) => (v - pr.q[i]) * 1000 / (now - pr.t)) : q.map(() => 0));
+    const x = same && pr.x ? pr.x : fkSafe(R, R.q).op.slice();
+    R.rec.push({ t: now, q, qd, x, ver });
     while (R.rec.length && now - R.rec[0].t > 10200) R.rec.shift();
     if (curvesOpen && chartMode === 'live') drawCharts();
   }

@@ -10,7 +10,7 @@ const hdEk = th => 0.5 * Math.sin(2 * th) + 0.12 * Math.sin(4 * th + 1);        
 physMake('hd', {
   org: 'hd', nav: 'Réducteur harmonique', t: 'Comment réduit un réducteur harmonique', s: 'Onde de déformation · 2 dents d’écart · raideur et hystérésis',
   btn: 'La flexspline qui s’ovalise et recule de 2 dents par tour, sa raideur de ressort, son hystérésis, le courant moteur qu’il faut',
-  keys: ['org_hd', 'hd_couronne', 'hd_flexspline', 'hd_came', 'hd_roulement_souple', 'hd_moyeu_entree'], slow: 10, slows: [1, 10, 100],
+  keys: ['org_hd', 'hd_couronne', 'hd_flexspline', 'hd_came', 'hd_roulement_souple', 'hd_moyeu_entree', 'hd_oldham', 'hd_cage'], slow: 10, slows: [1, 10, 100],
   init: () => ({ n: 600, T: 8, alt: 'non', th: 0, td: 0, z: 0, Tc: 8, tr: [] }),
   sliders: [
     { k: 'n', t: 'Vitesse d’entrée <b>n</b>', min: -3000, max: 3000, step: 50, f: v => frInt(v) + ' tr/min' },
@@ -19,6 +19,7 @@ physMake('hd', {
       zleg: `<b style="--c:var(--ok)">nominal ${fr(HD.Tn, 1)}</b><b style="--c:var(--x)">crête répétée ${HD.Tr}</b><b style="--c:var(--bad)">au-delà</b>` },
   ],
   modes: [{ k: 'alt', t: 'Charge', o: [['non', 'Constante'], ['oui', 'Alternée (± T)']] }],
+  tog: [['dent', 'Dent suivie'], ['zone', 'Zones d’engrènement'], ['noms', 'Noms']],
   pre: [['À vide', { n: 600, T: 0, alt: 'non' }], ['Charge nominale', { n: 2000, T: 9, alt: 'non' }], ['Trace la boucle d’hystérésis', { n: 600, T: 14, alt: 'oui' }],
     ['Petits couples : le ressort mou', { n: 300, T: 3, alt: 'oui' }], ['À l’arrêt, il tient la charge', { n: 0, T: 9, alt: 'non' }], ['Surcharge', { n: 600, T: 24, alt: 'non' }]],
   leg: [['var(--x)', 'came · entrée rapide'], ['var(--q)', 'flexspline · sortie lente'], [HD_SCH.dent, 'couronne · fixe'], [HD_SCH.suivie, 'dent suivie']],
@@ -48,16 +49,18 @@ physMake('hd', {
     x.strokeStyle = C.ink; x.lineWidth = Math.max(2, 3.5 * k); x.lineCap = 'round'; x.beginPath(); x.moveTo(cx, cy - 0.9 * R); x.lineTo(cx, cy - 1.09 * R); x.stroke(); x.lineCap = 'butt';
     // Flexspline : ellipse qui tourne avec la came, zones d'engrènement aux deux bouts du grand axe
     ell(HD_SCH.fa, HD_SCH.fb, th); x.fillStyle = dk ? 'rgba(90,150,255,.14)' : 'rgba(22,104,245,.08)'; x.fill(); x.strokeStyle = C.q; x.lineWidth = 8 * k; x.stroke();
-    [0, Math.PI].forEach(o => { x.beginPath(); x.arc(cx, cy, 0.86 * R, -(th + o) - 0.17, -(th + o) + 0.17); x.strokeStyle = HD_SCH.zone; x.lineWidth = 0.13 * R; x.lineCap = 'round'; x.stroke(); x.lineCap = 'butt'; });
+    if (S.show.zone !== false) [0, Math.PI].forEach(o => { x.beginPath(); x.arc(cx, cy, 0.86 * R, -(th + o) - 0.17, -(th + o) + 0.17); x.strokeStyle = HD_SCH.zone; x.lineWidth = 0.13 * R; x.lineCap = 'round'; x.stroke(); x.lineCap = 'butt'; });
     // Came elliptique : grand axe en pointillés blancs, moyeu
     ell(HD_SCH.ca, HD_SCH.cb, th); x.fillStyle = C.x; x.fill();
     x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = Math.max(1.5, 2 * k); x.setLineDash([6 * k + 2, 6 * k + 2]); x.beginPath();
     x.moveTo(cx + HD_SCH.ca * R * Math.cos(th), cy - HD_SCH.ca * R * Math.sin(th)); x.lineTo(cx - HD_SCH.ca * R * Math.cos(th), cy + HD_SCH.ca * R * Math.sin(th)); x.stroke(); x.setLineDash([]);
     x.beginPath(); x.arc(cx, cy, 0.11 * R, 0, 2 * Math.PI); x.fillStyle = dk ? '#1E2226' : '#3A4047'; x.fill();
     // Dent suivie : sur la flexspline, à l'angle −θ/30 (part du repère fixe), reliée au centre
-    const ph = Math.PI / 2 - th / HD.N, u = ph - th, rr = HD_SCH.fa * HD_SCH.fb / Math.hypot(HD_SCH.fb * Math.cos(u), HD_SCH.fa * Math.sin(u)) * R, px = cx + rr * Math.cos(ph), py = cy - rr * Math.sin(ph);
-    x.strokeStyle = HD_SCH.suivie; x.lineWidth = Math.max(1.5, 2 * k); x.setLineDash([3, 4]); x.beginPath(); x.moveTo(cx, cy); x.lineTo(px, py); x.stroke(); x.setLineDash([]);
-    x.beginPath(); x.arc(px, py, Math.max(5, 8 * k), 0, 2 * Math.PI); x.fillStyle = HD_SCH.suivie; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.stroke();
+    if (S.show.dent !== false) {
+      const ph = Math.PI / 2 - th / HD.N, u = ph - th, rr = HD_SCH.fa * HD_SCH.fb / Math.hypot(HD_SCH.fb * Math.cos(u), HD_SCH.fa * Math.sin(u)) * R, px = cx + rr * Math.cos(ph), py = cy - rr * Math.sin(ph);
+      x.strokeStyle = HD_SCH.suivie; x.lineWidth = Math.max(1.5, 2 * k); x.setLineDash([3, 4]); x.beginPath(); x.moveTo(cx, cy); x.lineTo(px, py); x.stroke(); x.setLineDash([]);
+      x.beginPath(); x.arc(px, py, Math.max(5, 8 * k), 0, 2 * Math.PI); x.fillStyle = HD_SCH.suivie; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.stroke();
+    }
     // Compteur
     const tc = th / (2 * Math.PI), y0 = Math.min(h - 34, cy + R + 30);
     const cpt = `came : ${fr(tc, 2)} tr · dent suivie : ${fr(-tc / HD.N, 2)} tr`; x.font = `700 15px ${C.font}`; const cw = x.measureText(cpt).width;

@@ -25,7 +25,7 @@ function inspGearG(r1, r2, h, n, depth) {
     const x = p.getX(i), z = p.getZ(i), rr = Math.hypot(x, z); if (rr < 1e-3) continue;
     const k = Math.round(Math.atan2(z, x) / (Math.PI / n)), f = ((k % 2) + 2) % 2 ? 1 - depth / rr : 1; p.setX(i, x * f); p.setZ(i, z * f);
   }
-  const ng = g.toNonIndexed(); ng.computeVertexNormals(); return ng;
+  const ng = g.toNonIndexed(); g.dispose(); ng.computeVertexNormals(); return ng;
 }
 // Courroie crantée de l'axe 6 du LR Mate (poignet6R, 09_scene.js) : dans la joue +y de la chape (plan y = 43), poulie de 16 dents sur l'arbre du renvoi du moteur,
 // de 35 dents sur l'arbre de l'axe 5. Train du poignet (ecoPoignet), qui compense aussi l'axe 5. Inspecteur : générateur d'onde au rapport du réducteur (30),
@@ -39,7 +39,7 @@ function courroie6(K, M, J4, matiere) {
 // Faisceau et poignet : tracés partagés avec l'écorché de l'atelier (faisceau6R, poignet6R, 09_scene.js). Vue éclatée : les segments s'écartent, un tronçon
 // de gaine (« pont ») s'étire entre les deux côtés de chaque passage d'axe. Rend la mise à jour du faisceau, à appeler après chaque pose.
 function inspExtras6R(K, M, P) {
-  const xm = INSP.xm || (INSP.xm = {}), mk = (k, c, r, m, cc = 0) => xm[k] || (xm[k] = new THREE.MeshPhysicalMaterial({ color: col(c), roughness: r, metalness: m, clearcoat: cc, envMap: T.envR, envMapIntensity: 0.85 }));
+  const xm = INSP.xm || (INSP.xm = {}), mk = (k, c, r, m, cc = 0) => xm[k] || (xm[k] = new THREE.MeshPhysicalMaterial({ color: col(c), roughness: r, metalness: m, clearcoat: cc, envMap: INSP.env || T.envR, envMapIntensity: 0.85 }));
   const m = { panneau: M.dark, boite: mk('plast', '#3A3F46', 0.62, 0, 0.1), noir: M.cable, gris: mk('gris', '#5B626B', 0.55, 0, 0.1), air: mk('bleu', '#2E6FD6', 0.32, 0, 0.6),
     laiton: mk('laiton', '#C9A452', 0.32, 1), pile: mk('pile', '#24324D', 0.42, 0.1, 0.5) };
   const F = faisceau6R(M, P, m, (i, p) => p);

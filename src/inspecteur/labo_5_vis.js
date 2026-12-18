@@ -73,7 +73,9 @@ physMake('vis', {
   },
   graphs(S, K, C) {
     const W = 2 * S.Tc, at = tau => vbDyn(S, S.t + tau), pk = VB.A / 1000 / (0.4 * S.Tc) * 1.875 * 2 * Math.PI / (S.p / 1000) * 30 / Math.PI + (S.mv !== 'z' ? 60 / (0.4 * S.Tc) : 0);
-    let im = 0.2; for (let i = 0; i < 60; i++) { const d = vbDyn(S, i / 60 * S.Tc); im = Math.max(im, Math.abs(d.I3), Math.abs(d.I4)); }
+    const ik = [S.Tc, S.p, S.m, S.mu, S.mv].join();
+    if (!S._im || S._im.k !== ik) { let v = 0.2; for (let i = 0; i < 60; i++) { const d = vbDyn(S, i / 60 * S.Tc); v = Math.max(v, Math.abs(d.I3), Math.abs(d.I4)); } S._im = { k: ik, v }; }
+    const im = S._im.v;
     return [
       { t: 'Vitesse des écrous', u: 'tr/min', y: [100, 200, 500, 1000, 2000, 5000, 10000].find(v => v >= pk * 1.05) || 10000, x0: -W, x1: 0, xf: physTime('s'), s: [{ c: LB.in, n: 'écrou de vis', lw: 2.5, f: tau => at(tau).wv * 30 / Math.PI }, { c: LB.vio, n: 'écrou de cannelure', f: tau => at(tau).wq * 30 / Math.PI }] },
       { t: 'Rendement de la vis selon son pas', u: '%', y0: 0, y1: 100, x0: 4, x1: 25, xu: 'mm', noCur: true, s: [{ c: LB.out, n: 'pour monter', lw: 2.5, dot: false, f: p => vbEta(p, S.mu)[0] * 100 }, { c: LB.bad, n: 'quand la charge entraîne', dash: [5, 4], dot: false, f: p => vbEta(p, S.mu)[1] * 100 }], marks: [{ x: S.p, y: K.e1 * 100, c: LB.out }, { x: S.p, y: K.e2 * 100, c: LB.bad }] },

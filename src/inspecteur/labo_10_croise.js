@@ -16,6 +16,7 @@ const XR = { T: { 14: [35, 4.74, 6.07, 41, 4.38e4], 17: [42.5, 5.29, 7.55, 64, 7
 // Profils (rayon, hauteur) en Ø primitif = 1 : bague intérieure (une pièce, gorge en V vers l'extérieur), demi-bague extérieure du haut (celle du bas : miroir)
 const xrProf = () => { const hd = XR.s / Math.SQRT2 + 0.004, g = XR.g, t = hd - g;
   return { hd, t, int: [[0.3, -0.14], [0.5 - g, -0.14], [0.5 - g, -t], [0.5 - hd, 0], [0.5 - g, t], [0.5 - g, 0.14], [0.3, 0.14]], ext: [[0.5 + g, t], [0.5 + g, 0.14], [0.72, 0.14], [0.72, 0.003], [0.5 + hd, 0.003]] }; };
+const XR_PROF = xrProf();
 physMake('croise', {
   nav: 'Roulement à rouleaux croisés', t: 'Comment un seul roulement tient tout un bras', s: 'Rouleaux croisés à 90° · moment de basculement · raideur',
   btn: 'Les rouleaux croisés un sur deux, le bras qui bascule sous la charge, le déplacement en bout, la comparaison avec deux roulements à billes',
@@ -40,7 +41,7 @@ physMake('croise', {
   },
   scene(x, w, h, S, K, C) {
     const [st, ed, dk] = lbSteel(C), ink = C.dark ? '#fff' : '#14171A', en = S.e / K.dp, bil = K.bil, zo = !bil && h > w * 0.95, hm = zo ? h * 0.47 : h, u0 = Math.min(w * 0.33, (hm - 150) / (bil ? Math.max(1.3, en + 1.0) : 1.3)), cx0 = Math.max(0.88 * u0 + 12, w * 0.3), cy0 = hm * 0.56 + (bil ? 0 : 0.14 * u0);
-    const a = clamp(K.th * XR.gx, 0, 0.09), P = xrProf(), zf = bil ? en / 2 + 0.2 : 0.14;
+    const a = clamp(K.th * XR.gx, 0, 0.09), P = XR_PROF, zf = bil ? en / 2 + 0.2 : 0.14;
     const draw = (u, cx, cy, xe) => {
     const poly = (Q, sx, col, sz = 1) => { x.beginPath(); Q.forEach(([r, z], i) => i ? x.lineTo(sx * r * u, -sz * z * u) : x.moveTo(sx * r * u, -sz * z * u)); x.closePath(); x.fillStyle = col; x.fill(); x.strokeStyle = ed; x.lineWidth = 1; x.stroke(); };
     const rect = (r0, z0, r1, z1, col) => { x.fillStyle = col; x.strokeStyle = ed; x.lineWidth = 1; x.beginPath(); x.rect(r0 * u, -z1 * u, (r1 - r0) * u, (z1 - z0) * u); x.fill(); x.stroke(); };

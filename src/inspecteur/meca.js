@@ -117,28 +117,46 @@ function mecaSetup() {
 // radial ρ + w, tangentiel s = v + (ρ − rn) β. En crémaillère, c'est la trajectoire des dents du brevet Harmonic Drive Systems US 7 694 607
 // (x = ½mn(η − κ sin η), y = κmn(1 − cos η), η = 2φ, κ = 1) ; même loi dans Blender (meca_blender.anneau_souple). Rend [w, s, β].
 function mecaOnde(a, rn, rho, phi) { const s2 = Math.sin(2 * phi), b = 1.5 * a / rn * s2; return [a * Math.cos(2 * phi), -0.5 * a * s2 + (rho - rn) * b, b]; }
-// Géométrie propre d'une pièce d'organe (positions, et normales si nrm, en flottants), qui partage le reste avec la pièce d'origine
+// Géométrie propre et compacte d'une pièce d'organe : seuls les sommets utilisés par son drawRange sont copiés (positions, et normales si nrm, en flottants)
 function mecaCopie(m, nrm) {
-  const s = m.geometry, P = s.attributes.position, N = s.attributes.normal;
-  const g = new THREE.BufferGeometry(); g.setIndex(s.index); for (const k in s.attributes) g.setAttribute(k, s.attributes[k]);
-  const pa = new Float32Array(P.array.length); pa.set(P.array); g.setAttribute('position', new THREE.BufferAttribute(pa, 3));
-  if (nrm) {
-    const na = new Float32Array(P.count * 3), D = N.isInterleavedBufferAttribute ? N.data : null, st = D ? D.stride : 3, of = D ? N.offset : 0, src = D ? D.array : N.array, ns = src instanceof Int8Array ? 127 : 1;
-    for (let i = 0; i < P.count; i++) for (let c = 0; c < 3; c++) na[i * 3 + c] = src[i * st + of + c] / ns;
-    g.setAttribute('normal', new THREE.BufferAttribute(na, 3));
+  const s = m.geometry, P = s.attributes.position, N = s.attributes.normal, I = s.index.array;
+  const start = s.drawRange.start, count = Math.min(s.drawRange.count, I.length - start);
+  const map = new Int32Array(P.count).fill(-1), orig = [], tmp = new Uint32Array(count);
+  let M = 0;
+  for (let k = 0; k < count; k++) {
+    const oi = I[start + k]; let ni = map[oi];
+    if (ni < 0) { ni = M++; map[oi] = ni; orig.push(oi); }
+    tmp[k] = ni;
   }
-  g.setDrawRange(s.drawRange.start, s.drawRange.count); g.boundingBox = s.boundingBox.clone(); g.boundingSphere = s.boundingSphere.clone();
-  const seen = new Set(), I = s.index.array; for (let k = s.drawRange.start; k < s.drawRange.start + s.drawRange.count; k++) seen.add(I[k]);
-  return { g, pa, na: g.attributes.normal.array, ix: Int32Array.from(seen) };
+  const g = new THREE.BufferGeometry();
+  g.setIndex(new THREE.BufferAttribute(M > 65535 ? tmp : new Uint16Array(tmp), 1));
+  const copyAttr = (A, toFloat, div) => {
+    const D = A.isInterleavedBufferAttribute ? A.data : null, src = D ? D.array : A.array, st = D ? D.stride : A.itemSize, of = D ? A.offset : 0, sz = A.itemSize;
+    const dst = toFloat ? new Float32Array(M * sz) : new src.constructor(M * sz);
+    if (div !== 1) { for (let j = 0; j < M; j++) { const o = orig[j] * st + of, d = j * sz; for (let c = 0; c < sz; c++) dst[d + c] = src[o + c] / div; } }
+    else { for (let j = 0; j < M; j++) { const o = orig[j] * st + of, d = j * sz; for (let c = 0; c < sz; c++) dst[d + c] = src[o + c]; } }
+    return new THREE.BufferAttribute(dst, sz, toFloat ? false : A.normalized);
+  };
+  for (const k in s.attributes) {
+    if (k === 'position') g.setAttribute('position', copyAttr(P, true, 1));
+    else if (k === 'normal' && nrm) {
+      const D = N.isInterleavedBufferAttribute ? N.data : null, src = D ? D.array : N.array;
+      g.setAttribute('normal', copyAttr(N, true, src instanceof Int8Array ? 127 : 1));
+    } else g.setAttribute(k, copyAttr(s.attributes[k], false, 1));
+  }
+  g.setDrawRange(0, count);
+  if (s.boundingBox) g.boundingBox = s.boundingBox.clone();
+  if (s.boundingSphere) g.boundingSphere = s.boundingSphere.clone();
+  return { g, pa: g.attributes.position.array, na: g.attributes.normal ? g.attributes.normal.array : null, M };
 }
 // Anneau souple (flexspline, bague extérieure du roulement souple, peigne) : le modèle est posé déformé, grand axe sur x. On retrouve, pour chaque sommet,
 // sa place au repos (rayon ρ, angle θ) en inversant mecaOnde par itérations, et la part w de la flexion qu'il reçoit (1 ; sur la jupe de la flexspline, de 1
 // au bord denté à 0 au fond : elle se déforme en cône). liste : géométries à libérer au prochain robot inspecté.
 function mecaFlex(m, liste = MECA.geo, k = 'flex', rn = MECA.hd.rn.flexspline_dents, P = MECA.hd) {
-  const { g, pa, na, ix } = mecaCopie(m, true), M = ix.length, ru = new Float32Array(M), t0 = new Float32Array(M), nr = new Float32Array(M), nt = new Float32Array(M), w = new Float32Array(M), d = P.d;
+  const { g, pa, na, M } = mecaCopie(m, true), ru = new Float32Array(M), t0 = new Float32Array(M), nr = new Float32Array(M), nt = new Float32Array(M), w = new Float32Array(M), d = P.d;
   const [zt, zd, rf, rp] = P.cone;
   for (let j = 0; j < M; j++) {
-    const v = ix[j] * 3, x = pa[v], y = pa[v + 1];
+    const v = j * 3, x = pa[v], y = pa[v + 1];
     let t = Math.atan2(y, x), r = Math.hypot(x, y), o;
     w[j] = k !== 'cone' ? 1 : Math.min(1, Math.max(0, (zd - pa[v + 2]) / (zd - zt))) * Math.min(1, Math.max(0, (r - rf) / (rp - rf)));
     for (let it = 0; it < 5; it++) {
@@ -148,14 +166,14 @@ function mecaFlex(m, liste = MECA.geo, k = 'flex', rn = MECA.hd.rn.flexspline_de
     o = mecaOnde(d * w[j], rn, r, t);
     t0[j] = t; ru[j] = r; nr[j] = Math.hypot(na[v], na[v + 1]); nt[j] = Math.atan2(na[v + 1], na[v]) - t - o[2];
   }
-  m.geometry = g; liste.push(g); return { ix, ru, t0, nr, nt, w, rn, d, last: null };
+  m.geometry = g; liste.push(g); return { M, ru, t0, nr, nt, w, rn, d, last: null };
 }
 // mat : rotation de la matière de l'anneau ; ell : angle du grand axe (tous deux dans le repère du parent de la pièce)
 function mecaDeform(F, g, mat, ell) {
   if (F.last && F.last[0] === mat && F.last[1] === ell) return; F.last = [mat, ell];
-  const pa = g.attributes.position.array, na = g.attributes.normal.array, d = F.d, rn = F.rn;
-  for (let j = 0; j < F.ix.length; j++) {
-    const v = F.ix[j] * 3, t = F.t0[j] + mat, r = F.ru[j], a = d * F.w[j], s2 = Math.sin(2 * (t - ell)), b = 1.5 * a / rn * s2;
+  const pa = g.attributes.position.array, na = g.attributes.normal.array, d = F.d, rn = F.rn, M = F.M;
+  for (let j = 0; j < M; j++) {
+    const v = j * 3, t = F.t0[j] + mat, r = F.ru[j], a = d * F.w[j], s2 = Math.sin(2 * (t - ell)), b = 1.5 * a / rn * s2;
     const R = r + a * Math.cos(2 * (t - ell)), s = -0.5 * a * s2 + (r - rn) * b, c = Math.cos(t), sn = Math.sin(t), tn = t + b + F.nt[j];
     pa[v] = R * c - s * sn; pa[v + 1] = R * sn + s * c; na[v] = F.nr[j] * Math.cos(tn); na[v + 1] = F.nr[j] * Math.sin(tn);
   }
@@ -163,25 +181,31 @@ function mecaDeform(F, g, mat, ell) {
 }
 // Billes du roulement souple : chacune reste ronde (simple translation) ; son centre est le point du peigne au rayon des billes, sur l'ellipse
 function mecaBilles(m, liste = MECA.geo, P = MECA.hd) {
-  const { g, pa, ix } = mecaCopie(m, false), n = P.nb, pas = 2 * Math.PI / n, d = P.d, rb = P.rb;
-  const kb = new Int16Array(ix.length), lo = Array.from({ length: n }, () => [Infinity, Infinity]), hi = Array.from({ length: n }, () => [-Infinity, -Infinity]);
-  ix.forEach((i, j) => { const x = pa[i * 3], y = pa[i * 3 + 1], k = ((Math.round(Math.atan2(y, x) / pas) % n) + n) % n; kb[j] = k;
-    lo[k][0] = Math.min(lo[k][0], x); lo[k][1] = Math.min(lo[k][1], y); hi[k][0] = Math.max(hi[k][0], x); hi[k][1] = Math.max(hi[k][1], y); });
+  const { g, pa, M } = mecaCopie(m, false), n = P.nb, pas = 2 * Math.PI / n, d = P.d, rb = P.rb;
+  const kb = new Int16Array(M), lo = Array.from({ length: n }, () => [Infinity, Infinity]), hi = Array.from({ length: n }, () => [-Infinity, -Infinity]);
+  for (let j = 0; j < M; j++) {
+    const x = pa[j * 3], y = pa[j * 3 + 1], k = ((Math.round(Math.atan2(y, x) / pas) % n) + n) % n; kb[j] = k;
+    lo[k][0] = Math.min(lo[k][0], x); lo[k][1] = Math.min(lo[k][1], y); hi[k][0] = Math.max(hi[k][0], x); hi[k][1] = Math.max(hi[k][1], y);
+  }
   const cx = lo.map((l, k) => (l[0] + hi[k][0]) / 2), cy = lo.map((l, k) => (l[1] + hi[k][1]) / 2), rho = new Float32Array(n), th = new Float32Array(n);
   for (let k = 0; k < n; k++) {
     let t = Math.atan2(cy[k], cx[k]), r = Math.hypot(cx[k], cy[k]);
     for (let it = 0; it < 5; it++) { const o = mecaOnde(d, rb, r, t), c = Math.cos(t), s = Math.sin(t), ex = cx[k] - ((r + o[0]) * c - o[1] * s), ey = cy[k] - ((r + o[0]) * s + o[1] * c); r += ex * c + ey * s; t += (ey * c - ex * s) / (r + o[0]); }
     rho[k] = r; th[k] = t;
   }
-  const ox = new Float32Array(ix.length), oy = new Float32Array(ix.length);
-  ix.forEach((i, j) => { ox[j] = pa[i * 3] - cx[kb[j]]; oy[j] = pa[i * 3 + 1] - cy[kb[j]]; });
-  m.geometry = g; liste.push(g); return { ix, kb, ox, oy, rho, th, d, rb, last: null };
+  const ox = new Float32Array(M), oy = new Float32Array(M);
+  for (let j = 0; j < M; j++) { ox[j] = pa[j * 3] - cx[kb[j]]; oy[j] = pa[j * 3 + 1] - cy[kb[j]]; }
+  m.geometry = g; liste.push(g); return { M, kb, ox, oy, rho, th, d, rb, X: new Float32Array(n), Y: new Float32Array(n), last: null };
 }
 function mecaBillesMaj(F, g, mat, ell) {
   if (F.last && F.last[0] === mat && F.last[1] === ell) return; F.last = [mat, ell];
-  const pa = g.attributes.position.array, d = F.d, rb = F.rb, n = F.rho.length, X = new Float32Array(n), Y = new Float32Array(n);
-  for (let k = 0; k < n; k++) { const t = F.th[k] + mat, o = mecaOnde(d, rb, F.rho[k], t - ell), c = Math.cos(t), s = Math.sin(t); X[k] = (F.rho[k] + o[0]) * c - o[1] * s; Y[k] = (F.rho[k] + o[0]) * s + o[1] * c; }
-  for (let j = 0; j < F.ix.length; j++) { const v = F.ix[j] * 3, k = F.kb[j]; pa[v] = X[k] + F.ox[j]; pa[v + 1] = Y[k] + F.oy[j]; }
+  const pa = g.attributes.position.array, d = F.d, rb = F.rb, n = F.rho.length, X = F.X, Y = F.Y, M = F.M;
+  for (let k = 0; k < n; k++) {
+    const t = F.th[k] + mat, r = F.rho[k], ph = t - ell, s2 = Math.sin(2 * ph), b = 1.5 * d / rb * s2;
+    const R = r + d * Math.cos(2 * ph), s = -0.5 * d * s2 + (r - rb) * b, c = Math.cos(t), sn = Math.sin(t);
+    X[k] = R * c - s * sn; Y[k] = R * sn + s * c;
+  }
+  for (let j = 0; j < M; j++) { const v = j * 3, k = F.kb[j]; pa[v] = X[k] + F.ox[j]; pa[v + 1] = Y[k] + F.oy[j]; }
   g.attributes.position.needsUpdate = true;
 }
 // Position d'une pièce avant le mouvement du mécanisme : sa place, plus l'écart de la vue éclatée du moment
@@ -208,9 +232,9 @@ function mecaApply(q) {
       else if (it.k === 'out') m.rotation.z = out;
       else if (it.k === 'half') m.rotation.z = out / 2;
       else if (it.k === 'in') m.rotation.z = inn;
-      else if (it.k === 'flex' || it.k === 'cone' || it.k === 'ring') mecaDeform(it.f, m.geometry, out - f, inn - f);    // la bague extérieure suit la flexspline
-      else if (it.k === 'cage') mecaDeform(it.f, m.geometry, cg - f, inn - f);
-      else if (it.k === 'balls') mecaBillesMaj(it.f, m.geometry, cg - f, inn - f);
+      else if (it.k === 'flex' || it.k === 'cone' || it.k === 'ring') { if (m.visible) mecaDeform(it.f, m.geometry, out - f, inn - f); }    // la bague extérieure suit la flexspline
+      else if (it.k === 'cage') { if (m.visible) mecaDeform(it.f, m.geometry, cg - f, inn - f); }
+      else if (it.k === 'balls') { if (m.visible) mecaBillesMaj(it.f, m.geometry, cg - f, inn - f); }
       else if (it.k === 'crank') {                                                     // tourne de φ sur son axe, et orbite avec le porte-satellites
         const a = out + phi, [cx, cy] = it.c, co = Math.cos(out), so = Math.sin(out), ca = Math.cos(a), sa = Math.sin(a);
         m.rotation.z = a; mecaBase(it, _mb); m.position.set(_mb.x + co * cx - so * cy - (ca * cx - sa * cy), _mb.y + so * cx + co * cy - (sa * cx + ca * cy), _mb.z);

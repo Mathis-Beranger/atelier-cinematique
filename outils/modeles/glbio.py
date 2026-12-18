@@ -3,7 +3,7 @@ Utilisé par realiser_glb.py. Ne gère que ce dont nos fichiers ont besoin : acc
 import json, struct
 import numpy as np
 
-_DT = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}
+_DT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 _NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 
 
@@ -21,15 +21,19 @@ def charger(chemin):
 def accesseur(j, binaire, i):
     a = j['accessors'][i]
     bv = j['bufferViews'][a['bufferView']]
-    dt, nc = _DT[a['componentType']], _NC[a['type']]
+    dt, nc = np.dtype(_DT[a['componentType']]), _NC[a['type']]
     o = bv.get('byteOffset', 0) + a.get('byteOffset', 0)
     stride = bv.get('byteStride')
-    taille = np.dtype(dt).itemsize * nc
-    if stride and stride != taille:
-        brut = np.frombuffer(binaire, np.uint8, a['count'] * stride, o).reshape(a['count'], stride)[:, :taille]
-        arr = np.frombuffer(brut.tobytes(), dt).reshape(a['count'], nc)
+    taille = dt.itemsize * nc
+    n = a['count']
+    if stride and stride != taille and n:
+        brut = np.frombuffer(binaire, np.uint8, (n - 1) * stride + taille, o)
+        brut = brut[(np.arange(n)[:, None] * stride + np.arange(taille)).ravel()]
+        arr = np.frombuffer(brut.tobytes(), dt).reshape(n, nc)
     else:
-        arr = np.frombuffer(binaire, dt, a['count'] * nc, o).reshape(a['count'], nc)
+        arr = np.frombuffer(binaire, dt, n * nc, o).reshape(n, nc)
+    if a.get('normalized'):
+        arr = np.maximum(arr.astype(np.float32) / np.iinfo(dt).max, -1.0)
     return arr[:, 0] if nc == 1 else arr
 
 

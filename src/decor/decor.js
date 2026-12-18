@@ -66,12 +66,19 @@ async function decorLoad() {
   const buf = await donnee(DONNEES.decor.fichier);
   const view = i => new Uint8Array(buf, DECOR.base + J.vues[i][0], J.vues[i][1]), aniso = Math.min(8, (T.caps && T.caps.maxAniso) || 1);
   const bmp = {}, image = i => bmp[i] || (bmp[i] = createImageBitmap(new Blob([view(J.images[i].vue)], { type: J.images[i].mime }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
-  const tex = async (i, srgb, o = {}) => {
-    if (i === undefined || i === null) return null;
-    const t = new THREE.Texture(await image(i)); t.flipY = false; t.encoding = srgb ? THREE.sRGBEncoding : THREE.LinearEncoding;
-    t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.anisotropy = o.aniso ?? aniso;
-    if (o.nomip) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
-    t.needsUpdate = true; return t;
+  const texCache = new Map();
+  const tex = (i, srgb, o = {}) => {
+    if (i === undefined || i === null) return Promise.resolve(null);
+    const cl = !!o.clamp, nm = !!o.nomip, an = o.aniso ?? aniso;
+    const key = `${i}|${srgb ? 1 : 0}|${cl ? 1 : 0}|${nm ? 1 : 0}|${an}`;
+    if (texCache.has(key)) return texCache.get(key);
+    const p = image(i).then(im => {
+      const t = new THREE.Texture(im); t.flipY = false; t.encoding = srgb ? THREE.sRGBEncoding : THREE.LinearEncoding;
+      t.wrapS = t.wrapT = cl ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.anisotropy = an;
+      if (nm) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
+      t.needsUpdate = true; return t;
+    });
+    texCache.set(key, p); return p;
   };
   // Lumière : HDRI déjà tournée pour Z en haut (plans R, G, B, E) → PMREM
   { const E = J.env, raw = await decorInflate(view(E.vue)), n = E.w * E.h, d = new Uint8Array(n * 4);
@@ -106,9 +113,25 @@ async function decorLoad() {
     }));
     DECOR.models[nom] = { parts, dim: M.dim };
   }));
+  decorFond(false); decorProps(false);
+  if (typeof chauffer === 'function' && !(typeof INSP !== 'undefined' && INSP.on)) {
+    while (T.ok && !(T.renderer.info.programs && T.renderer.info.programs.length)) await new Promise(r => requestAnimationFrame(r));
+    if (chauffeOk() && !(typeof INSP !== 'undefined' && INSP.on)) {
+      const waitSet = new Set(DECOR.wait), waitClone = new Map();
+      const cloneWait = m => { let c = waitClone.get(m); if (!c) { c = m.clone(); photoApply(c); waitClone.set(m, c); } return c; };
+      await chauffer(T.scene, T.camera, () => {
+        const plus = [], defO = { castShadow: true, receiveShadow: true };
+        T.scene.traverse(o => { const m = o.material; if (m && !Array.isArray(m) && waitSet.has(m)) plus.push([cloneWait(m), o]); });
+        DECOR.wait.forEach(m => { if (!waitClone.has(m)) plus.push([cloneWait(m), defO]); });
+        DECOR.waitClones = [...waitClone.values()];
+        return chauffeMats(T.scene, plus);
+      }, DECOR.env);
+    }
+  }
   DECOR.ok = true;
   DECOR.wait.forEach(photoApply); DECOR.wait = [];
-  decorEnv(); decorFond(); decorProps(); decorUpgrade(); decorMode();
+  decorEnv(); decorUpgrade(); decorMode();
+  if (DECOR.propsG) DECOR.propsG.visible = true;
   if (typeof postesReady === 'function') postesReady();      // modèles réels attendus par les postes (src/postes/stations.js)
 }
 
@@ -128,16 +151,17 @@ const DECOR_GLSL = `
 		return texture2D( fMap, vec2( fract( 0.5 - az * 0.15915494 ), 0.5 + el * 0.31830989 ) ).rgb * fK;
 	}`;
 function decorUniforms() { return { fMap: { value: DECOR.fondTex }, fC: DECOR.uC, fK: DECOR.uK, fLacet: { value: DECOR.fond.lacet } }; }
-function decorFond() {
+function decorFond(vis = true) {
   const F = DECOR.fond, h = F.hauteur, R = F.rayon, g = new THREE.SphereGeometry(R, 128, 64).rotateX(Math.PI / 2), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) if (p.getZ(i) < -h) p.setZ(i, -h - 4);                     // sous l'horizon de l'appareil : le sol de l'entrepôt, à plat
   DECOR.uC.value = new THREE.Vector3(0, 0, h);
   const m = new THREE.ShaderMaterial({ uniforms: decorUniforms(), side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vW;\nvoid main() { vec4 w = modelMatrix * vec4( position, 1.0 ); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: 'uniform sampler2D fMap; uniform vec3 fC; uniform float fK, fLacet; varying vec3 vW;' + DECOR_GLSL + '\nvoid main() { gl_FragColor = vec4( decorFond( vW ), 1.0 ); }' });
-  const dome = at(new THREE.Mesh(g, m), 0, 0, h); dome.frustumCulled = false; dome.renderOrder = -10; T.hall.add(dome); DECOR.dome = dome;
+  const dome = at(new THREE.Mesh(g, m), 0, 0, h); dome.frustumCulled = false; dome.renderOrder = -10; dome.visible = vis; T.hall.add(dome); DECOR.dome = dome;
   // Sol en béton photo autour des cellules, qui se fond dans le sol de la photo entre 3,2 et 7,5 m du robot
   const sm = photoMat('beton', { c: '#E9E7E3' }), sol = new THREE.Mesh(uvWorld(new THREE.CircleGeometry(R * 0.6, 96), photoTile('beton')), sm);
+  if (!DECOR.ok && DECOR.mats.beton) { photoApply(sm); const idx = DECOR.wait.indexOf(sm); if (idx >= 0) DECOR.wait.splice(idx, 1); }
   sm.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, decorUniforms(), { fR: { value: new THREE.Vector2(3200, 7500) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFw;').replace('#include <project_vertex>', '#include <project_vertex>\n\tvFw = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
@@ -145,7 +169,7 @@ function decorFond() {
       .replace('#include <encodings_fragment>', '#include <encodings_fragment>\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, decorFond( vFw ), smoothstep( fR.x, fR.y, length( vFw.xy - fC.xy ) ) );');
   };
   sm.customProgramCacheKey = () => 'decor-sol';
-  sol.receiveShadow = true; sol.position.z = -0.6; T.hall.add(sol); DECOR.sol = sol;
+  sol.receiveShadow = true; sol.position.z = -0.6; sol.visible = vis; T.hall.add(sol); DECOR.sol = sol;
   (T.surf = T.surf || []).push({ m: sm, day: sm.color.clone(), night: col('#6A6C70') });
 }
 
@@ -169,13 +193,14 @@ function contactTex() {
   x.filter = 'blur(14px)'; x.fillStyle = 'rgba(16,18,20,0.62)'; x.fillRect(26, 26, S - 52, S - 52);
   const t = new THREE.CanvasTexture(c); return DECOR.ctex = t;
 }
-function decorProps() {
-  const G = new THREE.Group(); T.hall.add(G); DECOR.propsG = G;
+function decorProps(vis = true) {
+  const G = new THREE.Group(); G.visible = vis; T.hall.add(G); DECOR.propsG = G;
   const cm = new THREE.MeshBasicMaterial({ map: contactTex(), transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const cgeo = new THREE.PlaneGeometry(1, 1);
   DECOR_PLACES.forEach(([nom, x, y, rz, z = 0]) => {
     const M = DECOR.models[nom]; if (!M) return;
     const g = new THREE.Group(); M.parts.forEach(({ g: geo, m }) => { const me = new THREE.Mesh(geo, m); me.castShadow = me.receiveShadow = true; g.add(me); });
-    if (!z) { const [a, b] = M.dim, s = at(new THREE.Mesh(new THREE.PlaneGeometry(a * 1.5 + 160, b * 1.5 + 160), cm), 0, 0, 0.9); s.renderOrder = 1; g.add(s); }   // ombre de contact
+    if (!z) { const [a, b] = M.dim, s = at(new THREE.Mesh(cgeo, cm), 0, 0, 0.9); s.scale.set(a * 1.5 + 160, b * 1.5 + 160, 1); s.renderOrder = 1; g.add(s); }   // ombre de contact
     g.position.set(x, y, z); g.rotation.z = rz * DEG; G.add(g); g.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(g); box.translate(V3(0, 0, -T.hall.position.z));   // boîte dans le repère de la halle
     DECOR.props.push({ g, box });
@@ -211,13 +236,15 @@ function decorMode() {
 function decorInk() { return DECOR.ok && DECOR.photo ? (theme === 'dark' ? 'rgba(255,255,255,.45)' : 'rgba(16,18,21,.55)') : tok('--grid'); }
 function decorTheme() { DECOR.uK.value = theme === 'dark' ? DECOR_LUM.fondSombre : DECOR_LUM.fond; }
 // À chaque image (hallVis) : murs de la halle masqués devant la photo, centre de projection du fond, accessoires entre la caméra et le robot masqués
-const _dc = new THREE.Vector3(), _dt = new THREE.Vector3();
+const _dc = new THREE.Vector3(), _dt = new THREE.Vector3(), _dv = { ok: false, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, hz: 0, ph: false };
 function decorVis() {
   if (!DECOR.ok) return;
-  const H = T.hallG, z = T.hall.position.z;
+  const H = T.hallG, z = T.hall.position.z, cp = T.camera.position, ct = T.controls.target;
   if (DECOR.photo && H) { H.walls.forEach(w => { w.g.visible = false; }); H.ceil.visible = false; }
+  if (_dv.ok && _dv.x === cp.x && _dv.y === cp.y && _dv.z === cp.z && _dv.tx === ct.x && _dv.ty === ct.y && _dv.tz === ct.z && _dv.hz === z && _dv.ph === DECOR.photo) return;
+  _dv.ok = true; _dv.x = cp.x; _dv.y = cp.y; _dv.z = cp.z; _dv.tx = ct.x; _dv.ty = ct.y; _dv.tz = ct.z; _dv.hz = z; _dv.ph = DECOR.photo;
   if (DECOR.uC.value) DECOR.uC.value.set(0, 0, z + DECOR.fond.hauteur);
-  _dc.copy(T.camera.position); _dc.z -= z; _dt.copy(T.controls.target); _dt.z -= z;
+  _dc.copy(cp); _dc.z -= z; _dt.copy(ct); _dt.z -= z;
   DECOR.props.forEach(p => { p.g.visible = !(p.box.containsPoint(_dc) || segBox(_dc, _dt.x, _dt.y, _dt.z, p.box)); });
 }
 function decorStart() {

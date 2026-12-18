@@ -25,7 +25,8 @@ body{display:block;padding:0;height:100vh;overflow:hidden;background:var(--bg);f
 body[data-rows="6"]{--bandh:330px}
 body[data-rows="6"] .scol{gap:6px} body[data-rows="6"] .essais{gap:5px} body[data-rows="6"] .essais button{padding:4px 11px}
 /* Panneaux posés sur la scène : ateliers (à gauche), programme du poste (en bas), pupitre complet (à droite) */
-.side,.panel,.drawer,.hud.card,.pad.card:not(.min),.wsleg.card{background:var(--glass);box-shadow:var(--lift)}
+.side,.panel,.drawer,.hud.card,.pad.card:not(.min),.wsleg.card{box-shadow:var(--lift)}
+.drawer,.hud.card,.pad.card:not(.min),.wsleg.card{background:var(--glass)}
 .side,.panel{background:var(--card)}
 .side{position:fixed;left:30px;top:90px;width:390px;max-height:calc(100vh - var(--bandm,var(--bandh)) - 132px);overflow:auto;z-index:5;border-radius:22px;padding:16px 18px}
 .side[hidden],.panel[hidden],.drawer[hidden]{display:none}
@@ -61,4 +62,4 @@ body.proj .guide{display:none}
   .band .bcard.tr{grid-column:1 / -1}
   .side{width:340px} .panel{width:380px} body.wkon .drawer{left:30px}
 }
-@media (max-width:760px){ .top{left:8px;right:8px;top:8px} .side{left:8px;width:calc(100vw - 16px)} .panel{right:8px} #stage{left:8px;right:8px} .band{left:8px;right:8px;grid-template-columns:1fr} .band .bcard.tr{grid-column:auto} }
+@media (max-width:760px){ .top{left:8px;right:8px;top:8px} .side{left:8px;width:calc(100vw - 16px)} .panel{right:8px;max-width:calc(100vw - 16px)} #stage{left:8px;right:8px} .band{left:8px;right:8px;grid-template-columns:1fr} .band .bcard.tr{grid-column:auto} }

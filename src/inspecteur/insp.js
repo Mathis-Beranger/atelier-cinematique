@@ -170,7 +170,16 @@ function inspVar(base, kind) {
 
 // ----- Construction du robot inspecté -----
 function inspBuild(R) {
-  if (INSP.root) { INSP.scene.remove(INSP.root); INSP.root = null; }
+  if (INSP.root) {
+    const keep = new Set(GEO.values());
+    INSP.sub.forEach(g => keep.add(g));
+    Object.values(GLB.nodes || {}).forEach(mod => Object.values(mod || {}).forEach(L => Array.isArray(L) && L.forEach(e => { if (e && e.g) keep.add(e.g); })));
+    Object.values(DECOR.models || {}).forEach(M => M && M.parts && M.parts.forEach(p => { if (p && p.g) keep.add(p.g); }));
+    (MECA.geo || []).forEach(g => keep.add(g));
+    const done = new Set();
+    INSP.root.traverse(o => { const g = o.geometry; if (g && !keep.has(g) && !done.has(g)) { done.add(g); g.dispose(); } });
+    INSP.scene.remove(INSP.root); INSP.root = null;
+  }
   const K = inspKit(R), body = BUILD[R.id](T.M, K);
   K.motors.forEach(m => { m.grp.visible = true; });
   // Organes ajoutés (faisceau, piles, panneau, poignet…) : dans le repère de chaque segment
@@ -225,8 +234,8 @@ function inspBuild(R) {
   inspSpin(INSP.q0);
   INSP.box0 = inspBox(INSP.units); inspPose(1); INSP.box1 = inspBox(INSP.units); inspPose(INSP.ex);
   // Sol : ombre de contact douce sous le robot
-  if (INSP.blob) INSP.scene.remove(INSP.blob);
-  INSP.blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), T.blobMat); INSP.blob.renderOrder = -1; INSP.scene.add(INSP.blob); inspBlob(INSP.box0);
+  if (!INSP.blob) { INSP.blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), T.blobMat); INSP.blob.renderOrder = -1; INSP.scene.add(INSP.blob); }
+  inspBlob(INSP.box0);
   inspMats(); inspTree(); inspFiche(); inspCount(); inspJogUi();
 }
 // Ombre de contact (tache douce, comme l'ombre d'une grande boîte à lumière) sous une boîte : le robot posé au sol, ou l'ensemble
@@ -304,6 +313,7 @@ function inspMats() {
     u.meshes.forEach(m => { m.visible = !hid; m.material = inspVar(m.userData.m0, kind); });
   });
   inspMatParams();
+  if (INSP.meca) mecaApply(INSP.qm || INSP.q0);
 }
 function inspMatParams() {
   const ops = [0, 1, 2].map(inspLayerOp), cut = !!INSP.cut;
@@ -323,7 +333,7 @@ function inspMatParams() {
     m.polygonOffset = p[0] || tr || r > 0; m.polygonOffsetFactor = p[0] ? p[1] : tr ? 4 * v : r * 0.2; m.polygonOffsetUnits = p[0] ? p[2] : tr ? 200 * v : r * 8;      // p[0] : décalque, il garde son avance
     m.opacity = op; u.cap.value = cut && !tr && !u.decal ? 1 : 0;
     // Ensemble ouvert et coupé : le shader écrit la profondeur pour avancer la section (variante INSP_SEC) ; polygonOffset reste actif.
-    const sec = !!cut && !!INSP.foc;
+    const sec = !!cut && !!INSP.foc && k !== 'G';
     if (sec !== ('INSP_SEC' in m.defines)) { if (sec) m.defines.INSP_SEC = ''; else delete m.defines.INSP_SEC; m.needsUpdate = true; }
   }));
   // Plaque signalétique : une tôle nue. Sur un carter vitré elle ferait un carré gris qui flotte : on l'efface avec lui.
@@ -339,6 +349,7 @@ function inspCutSync() {
   }
   INSP.U.cutP.value.set(P.normal.x, P.normal.y, P.normal.z, P.constant);
   inspMatParams();
+  if (INSP.meca) mecaApply(INSP.qm || INSP.q0);
 }
 
 // ----- Interface -----
@@ -437,7 +448,8 @@ function inspDom() {
   });
   // Choix à la souris : un clic bref (pas un glisser de la vue) ; survol : nom de la pièce sous le pointeur
   const gl = $('inspGl'); let down = null;
-  gl.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; INSP.cam = null; });
+  gl.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; INSP.drag = true; INSP.cam = null; });
+  window.addEventListener('pointerup', () => { INSP.drag = false; }); window.addEventListener('pointercancel', () => { INSP.drag = false; });
   gl.addEventListener('pointerup', e => { if (!down || e.button !== 0 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5 || performance.now() - down.t > 450) return; down = null;
     const u = inspPick(e); if (!u) inspSelect(null); else if (INSP.sel && INSP.sel.units.length === 1 && INSP.sel.units[0] === u) inspFrameTo(inspBox([u]), 2.2); else inspSelect([u], u, false); });
   gl.addEventListener('pointermove', e => { INSP.ptr = { x: e.clientX, y: e.clientY }; });
@@ -450,7 +462,7 @@ function inspDom() {
     if (e.key === 'Escape') { e.preventDefault(); if (!$('inspRobots').hidden) inspMenu(false); else if (PHYS.on) physClose(); else if (INSP.sel) inspSelect(null); else if (INSP.foc) inspFocus(null); else inspClose(); }
     e.stopImmediatePropagation();                                             // l'atelier, dessous, ne reçoit plus le clavier
   }, true);
-  window.addEventListener('resize', () => { if (INSP.on) inspResize(); });
+  window.addEventListener('resize', () => { if (INSP.on && !PHYS.on) inspResize(); });
   // Scène propre : lumière de studio et reflets de studio (inspStudio), échangés avec ceux de l'atelier à l'ouverture (inspEnv)
   // Les reflets portent l'essentiel (ciel en dégradé, boîte à lumière) ; les lampes directes, dans l'axe des mêmes sources, ne font que
   // poser un reflet net sur les métaux et un ombré franc sur les peintures. Plus de lumière d'ambiance uniforme : c'est elle qui aplatissait.
@@ -484,7 +496,8 @@ function inspStudio() {
     const plan = ([d, [w, h], k], c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w * 9, h * 9), new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0] * k, c[1] * k, c[2] * k), side: THREE.DoubleSide }));
       m.position.set(...d).multiplyScalar(9); m.up.set(0, 0, 1); m.lookAt(0, 0, 0); es.add(m); };
     plan(S.boite, [1, 0.97, 0.94]); plan(S.debouchage, [0.92, 0.96, 1]); plan(S.contre, [1, 1, 1]); plan(S.reflecteur, [1, 0.98, 0.95]);
-    INSP.env = pm.fromScene(es, 0.015).texture; pm.dispose(); ciel.dispose();
+    INSP.env = pm.fromScene(es, 0.015).texture; pm.dispose();
+    es.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); });
   } catch (e) { INSP.env = null; }
   return INSP.env;
 }
@@ -582,6 +595,7 @@ function inspPeelSync() {
   $('inspPeel').value = Math.round(INSP.peel * 100);
   $('inspPeelV').textContent = INSP.peel < 0.12 ? 'complet' : INSP.peel < 0.62 ? 'sans carénage' : 'mécanismes seuls';
   inspMatParams();
+  if (INSP.meca) mecaApply(INSP.qm || INSP.q0);
 }
 function inspReset() {
   INSP.hidden.clear(); INSP.ghost.clear(); INSP.cut = ''; inspCutUi(); inspCutSync(); INSP.peelTo = { from: INSP.peel, to: INSP.foc ? INSP_FOC_PEEL : 0, t0: performance.now(), dur: 700 };
@@ -778,16 +792,24 @@ function inspLabels() {
     box.appendChild(el); INSP.lab.push({ el, units: isO ? p.units : [p], w: 0, pri: !s ? 2 : s.org === p.org ? 0 : 1 });
   });
 }
+const _ilV = new THREE.Vector3(), _ilB = new THREE.Box3();
 function inspLabelsPlace() {
   if (!INSP.lab || !INSP.lab.length) return;
-  const w = INSP.w, h = INSP.h, rects = [], v = V3(), b = new THREE.Box3();
-  INSP.lab.map(L => { inspBox(L.units, b); b.getCenter(v); const d = v.distanceTo(INSP.camera.position); v.project(INSP.camera); return { L, x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h, z: v.z, d }; })
-    .sort((a, c) => a.L.pri - c.L.pri || a.d - c.d).forEach(o => {
-      const el = o.L.el; if (!o.L.w) { o.L.w = el.offsetWidth; o.L.h = el.offsetHeight; }
-      const r = { x0: o.x - o.L.w / 2, x1: o.x + o.L.w / 2, y0: o.y - o.L.h - 10, y1: o.y - 6 };
-      const ok = o.z < 1 && o.L.units.some(u => !INSP.hidden.has(u)) && !rects.some(q => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0);
-      el.style.display = ok ? '' : 'none'; if (!ok) return; rects.push(r);
-      el.style.transform = `translate(${Math.round(r.x0)}px,${Math.round(r.y0)}px)`;
+  const c = INSP.camera, p = c.position, u = c.quaternion;
+  const k = `${INSP.w}|${INSP.h}|${INSP.ex}|${INSP.hidden.size}|${INSP.lab.length}|${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}|${u.x.toFixed(4)},${u.y.toFixed(4)},${u.z.toFixed(4)},${u.w.toFixed(4)}|${INSP.qm ? INSP.qm.join(',') : ''}`;
+  if (INSP._labK === k && INSP._labRef === INSP.lab) return;
+  INSP._labK = k; INSP._labRef = INSP.lab;
+  const w = INSP.w, h = INSP.h, rects = [], v = _ilV, b = _ilB;
+  for (let i = 0; i < INSP.lab.length; i++) { const L = INSP.lab[i]; if (!L.w) { L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; } }
+  INSP.lab.map(L => { inspBox(L.units, b); b.getCenter(v); const d = v.distanceTo(p); v.project(c); return { L, x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h, z: v.z, d }; })
+    .sort((a, q) => a.L.pri - q.L.pri || a.d - q.d).forEach(o => {
+      const L = o.L, el = L.el;
+      const r = { x0: o.x - L.w / 2, x1: o.x + L.w / 2, y0: o.y - L.h - 10, y1: o.y - 6 };
+      const ok = o.z < 1 && L.units.some(u0 => !INSP.hidden.has(u0)) && !rects.some(q => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0);
+      if (L._disp !== ok) { L._disp = ok; el.style.display = ok ? '' : 'none'; }
+      if (!ok) return; rects.push(r);
+      const tr = `translate(${Math.round(r.x0)}px,${Math.round(r.y0)}px)`;
+      if (L._tr !== tr) { L._tr = tr; el.style.transform = tr; }
     });
 }
 // La zone libre est à gauche du panneau, entre la barre des étapes et la barre d'outils : le centre de la vue y est décalé (setViewOffset).
@@ -807,13 +829,13 @@ function inspDist(r) {
   return r / Math.sin(Math.atan(t * k));
 }
 // Rotors et écrous : les mécanismes de meca.js (réducteurs et moteurs accouplés) ; les autres, angle moteur = angle de l'axe × 30, dans le sens du réducteur
-function inspSpin(q) {
+function inspSpin(q, skipMeca) {
   INSP.qm = q;
   INSP.K.spin.forEach(s => { if (s.meca) return; if (s.maj) s.maj(q); else if (s.f) s.o.rotation[s.axe || 'z'] = s.f(q); else if (s.i !== undefined) s.o.rotation.z = (q[s.i] - INSP.q0[s.i]) * 30 * Math.sign(s.k || 1) * DEG; });
-  mecaApply(q);
+  if (!skipMeca) mecaApply(q);
 }
 // Mettre le robot dans la pose q (degrés ou mm) ; ensemble ouvert : le robot ne bouge pas, seuls les mécanismes de l'ensemble suivent q
-function inspDrive(q) { INSP.qm = q; if (!INSP.foc) inspPose(INSP.ex, q); inspSpin(q); }
+function inspDrive(q) { INSP.qm = q; if (!INSP.foc) { inspPose(INSP.ex, q); inspSpin(q, true); } else inspSpin(q); }
 function inspAnimLabel() { $('inspAnim').textContent = INSP.anim ? '❚❚ Arrêter' : INSP.foc ? '▶ Faire tourner' : '▶ Animer le robot'; }
 // ----- Mouvement : « Animer » et curseurs partent et s'arrêtent en rampe (mouvement réduit : sans rampe) -----
 // rampe : durée de mise en régime ou d'arrêt de l'animation (s) ; a, amm : amplitude du va-et-vient (°, mm) ; tour : ensemble ouvert (°/s) ;
@@ -857,6 +879,9 @@ function inspStepMouvement(dt) {
     if (!INSP.anim && A.k === 0) inspAnimFin();
     return;
   }
+  let idle = true;
+  for (let i = 0; i < INSP.qc.length; i++) if (INSP.qc[i] !== INSP.qj[i] || INSP.qd[i] !== 0) { idle = false; break; }
+  if (idle) return;
   // Curseurs : le suiveur borné de l'atelier (suivre, 02_etat.js), qui accélère, freine et arrive sans dépasser
   const vmax = J.map(j => (mecaPrism(j) ? ANIM.vmm : ANIM.v) / SUIVI.v), S = { joints: J, vmax, amax: vmax.map(v => v * SUIVI.v / SUIVI.a / ANIM.montee), q: INSP.qj, qv: INSP.qc, qvd: INSP.qd };
   const av = INSP.qc.join(); suivre(S, dt, CALM.matches); INSP.qc = S.qv; INSP.qd = S.qvd;
@@ -922,7 +947,7 @@ function inspOpen(R = cur, apres) {
   if (!T.ok) return;
   if (!DON.pret.interieur && donNoms('interieur').length) { donneesInterieur(() => { if (!INSP.on) inspOpen(R); if (apres && INSP.on) apres(); }); return; }
   inspDom();
-  const cv = T.renderer.domElement; INSP.home = cv.parentNode; $('inspGl').appendChild(cv); cv.style.pointerEvents = 'none';
+  const cv = T.renderer.domElement; if (!INSP.on) INSP.home = cv.parentNode; $('inspGl').appendChild(cv); cv.style.pointerEvents = 'none';
   INSP.el.hidden = false; INSP.on = true; document.documentElement.classList.add('insp-on'); inspResize();
   if (!INSP.R || INSP.R.id !== R.id || !INSP.root) { INSP.ex = 0; INSP.peel = 0; inspBuild(R); }
   inspEnv(true);
@@ -957,14 +982,21 @@ function inspFrame(now) {
   if (INSP.cam) { const a = INSP.cam, t = part(a), k = ease(t); INSP.camera.position.lerpVectors(a.p0, a.p1, k); INSP.controls.target.lerpVectors(a.c0, a.c1, k); if (t >= 1) INSP.cam = null; }
   INSP.controls.update();
   // Pièce choisie : elle pulse doucement ; survol : nom au bout du pointeur
-  const pulse = 0.3 + 0.14 * Math.sin(now / 260);
-  INSP.vars.forEach(V => { if (V.S) V.S.emissiveIntensity = pulse; });
-  if (INSP.ptr && !INSP.cam && now - (INSP.tHov || 0) > 40) {
-    INSP.tHov = now; const u = inspPick({ clientX: INSP.ptr.x, clientY: INSP.ptr.y }), tip = $('inspTip');
-    if (u !== INSP.hov) { INSP.hov = u; inspMats(); }
-    if (u) { const n = inspUnitName(u); tip.innerHTML = `<b>${n.t}</b>${n.ctx ? `<span>${n.ctx}</span>` : ''}`; tip.hidden = false; tip.style.transform = `translate(${INSP.ptr.x + 16}px,${INSP.ptr.y + 14}px)`; $('inspGl').style.cursor = 'pointer'; }
-    else { tip.hidden = true; $('inspGl').style.cursor = ''; }
-  } else if (!INSP.ptr && INSP.hov) { INSP.hov = null; $('inspTip').hidden = true; inspMats(); }
+  if (INSP.sel) {
+    const pulse = 0.3 + 0.14 * Math.sin(now / 260);
+    INSP.vars.forEach(V => { if (V.S) V.S.emissiveIntensity = pulse; });
+  }
+  if (INSP.ptr && !INSP.cam && !INSP.drag && now - (INSP.tHov || 0) > 40) {
+    const cp = INSP.camera.position, cq = INSP.camera.quaternion;
+    const pk = `${INSP.ptr.x}|${INSP.ptr.y}|${cp.x.toFixed(1)},${cp.y.toFixed(1)},${cp.z.toFixed(1)}|${cq.x.toFixed(3)},${cq.y.toFixed(3)},${cq.z.toFixed(3)},${cq.w.toFixed(3)}|${INSP.ex}|${INSP.qm ? INSP.qm.join(',') : ''}`;
+    if (INSP._pickK !== pk) {
+      INSP._pickK = pk; INSP.tHov = now;
+      const u = inspPick({ clientX: INSP.ptr.x, clientY: INSP.ptr.y }), tip = $('inspTip');
+      if (u !== INSP.hov) { INSP.hov = u; inspMats(); }
+      if (u) { const n = inspUnitName(u), h = `<b>${n.t}</b>${n.ctx ? `<span>${n.ctx}</span>` : ''}`; if (tip._h !== h) { tip._h = h; tip.innerHTML = h; } tip.hidden = false; tip.style.transform = `translate(${INSP.ptr.x + 16}px,${INSP.ptr.y + 14}px)`; $('inspGl').style.cursor = 'pointer'; }
+      else { tip.hidden = true; $('inspGl').style.cursor = ''; }
+    }
+  } else if ((!INSP.ptr || INSP.drag) && INSP.hov) { INSP.hov = null; INSP._pickK = ''; $('inspTip').hidden = true; $('inspGl').style.cursor = ''; inspMats(); }
   if (!chauffePrete(INSP.scene, INSP.camera, INSP.root.uuid)) return;       // programmes d'ombrage en cours de compilation, en tâche de fond (09_chauffe.js)
   const expo = T.renderer.toneMappingExposure; T.renderer.toneMappingExposure = INSP_LUM.expo;
   T.renderer.render(INSP.scene, INSP.camera);

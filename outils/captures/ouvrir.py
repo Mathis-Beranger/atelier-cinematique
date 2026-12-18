@@ -6,14 +6,22 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(os.path.dirname(ICI))
 
 
+_SERVEURS = {}
+
+
 def adresse(html=None, site=False):
     """html : chemin d'une copie du fichier autonome (atelier_autonome.html par défaut), ou « site »."""
     if site or html == 'site':
-        sys.path.insert(0, os.path.dirname(ICI))
-        from serveur_local import servir
-        cm = servir(os.path.join(RACINE, 'dist'))
-        base = cm.__enter__()
-        atexit.register(cm.__exit__, None, None, None)
+        dossier = os.path.normcase(os.path.abspath(os.path.join(RACINE, 'dist')))
+        base = _SERVEURS.get(dossier)
+        if base is None:
+            if os.path.dirname(ICI) not in sys.path:
+                sys.path.insert(0, os.path.dirname(ICI))
+            from serveur_local import servir
+            cm = servir(dossier)
+            base = cm.__enter__()
+            atexit.register(cm.__exit__, None, None, None)
+            _SERVEURS[dossier] = base
         return base + 'index.html'
     return 'file:///' + os.path.abspath(html or os.path.join(RACINE, 'atelier_autonome.html')).replace(os.sep, '/')
 

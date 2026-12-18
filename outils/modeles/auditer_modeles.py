@@ -147,13 +147,26 @@ def taille_image(d):
     if d[:8] == b'\x89PNG\r\n\x1a\n' and len(d) >= 24:
         return struct.unpack('>II', d[16:24])
     if d[:2] == b'\xff\xd8':
-        o = 2
-        while o + 9 <= len(d) and d[o] == 0xFF:
-            m, n = d[o + 1], struct.unpack('>H', d[o + 2:o + 4])[0]
-            if 0xC0 <= m <= 0xCF and m not in (0xC4, 0xC8, 0xCC):
-                h, w = struct.unpack('>HH', d[o + 5:o + 9])
+        o, L = 2, len(d)
+        while o + 2 <= L:
+            while o < L and d[o] == 0xFF:
+                o += 1
+            if o >= L:
+                break
+            m = d[o]; o += 1
+            if m == 0xD9 or m == 0xDA:
+                break
+            if 0xD0 <= m <= 0xD8 or m == 0x01:
+                continue
+            if o + 2 > L:
+                break
+            n = struct.unpack('>H', d[o:o + 2])[0]
+            if 0xC0 <= m <= 0xCF and m not in (0xC4, 0xC8, 0xCC) and n >= 7 and o + 7 <= L:
+                h, w = struct.unpack('>HH', d[o + 3:o + 7])
                 return w, h
-            o += 2 + n
+            if n < 2 or o + n > L:
+                break
+            o += n
     if d[:4] == b'RIFF' and d[8:12] == b'WEBP' and len(d) >= 30:
         if d[12:16] == b'VP8X':
             return 1 + int.from_bytes(d[24:27], 'little'), 1 + int.from_bytes(d[27:30], 'little')
@@ -204,7 +217,16 @@ def echelle_probable(d):
 
 def analyser(chemin, par_racine=False, unite=None):
     """Mesures d'un GLB. unite = (nom, facteur) quand elle est connue (modèles d'atelier : mm)."""
-    j, b = charger(chemin)
+    with open(chemin, 'rb') as h:
+        raw = h.read()
+    assert raw[:4] == b'glTF', chemin
+    nj = struct.unpack('<I', raw[12:16])[0]
+    vues = []
+    j = json.loads(raw[20:20 + nj], parse_constant=lambda c: vues.append(c) or 0)
+    o = 20 + nj
+    bn = struct.unpack('<I', raw[o:o + 4])[0] if o < len(raw) else 0
+    b = raw[o + 8:o + 8 + bn]
+    faux = sorted(set(vues))
     cache, tot = {}, collections.defaultdict(lambda: {'triangles': 0, 'sommets': 0, 'surface': 0.0, 'aretes': np.zeros(4, np.int64)})
     lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
     n_inst, lignes, avec_n, avec_uv, n_prim = 0, 0, 0, 0, 0
@@ -258,7 +280,6 @@ def analyser(chemin, par_racine=False, unite=None):
              dims=[round(float(v), 4) for v in dims], unite=nom_u, dims_m=[round(float(v) * f, 3) for v in dims],
              extensions=j.get('extensionsUsed', []))
     r.update(matieres(j, b))
-    faux = hors_norme(chemin)
     if faux:
         r['alerte'] = f"JSON non conforme ({', '.join(faux)}) : refusé par les navigateurs"
     if par_racine:
@@ -278,6 +299,7 @@ class Licences:
             L = []
         self.catalogue = {'glb/' + e['fichier']: e['licence'] for e in L if e.get('licence') not in (None, '', '?')}
         self.fiches = {}                                            # organes construits depuis une fiche de composant : nom -> fiche
+        self._credits = {}
         for f in glob.glob(os.path.join(racine, 'outils', 'modeles', 'specs', '*.json')):
             try:
                 ident = json.loads(texte(f))['identite']
@@ -310,14 +332,17 @@ class Licences:
         return '?'
 
     def _credit(self, dossier, nom):
-        f = os.path.join(self.racine, dossier, 'CREDITS.md')
-        if not os.path.exists(f):
-            return None
-        for ligne in texte(f).splitlines():
-            if f'**{nom}**' in ligne:
-                m = re.search(r' par (.+?) \(https?://.*?licence ([^,]+?)(?:,|\.\s|$)', ligne)
-                return f'{m.group(2).strip()} ({m.group(1).strip()})' if m else None
-        return None
+        if dossier not in self._credits:
+            f = os.path.join(self.racine, dossier, 'CREDITS.md')
+            c = {}
+            if os.path.exists(f):
+                for ligne in texte(f).splitlines():
+                    nm = re.search(r'\*\*([^*]+)\*\*', ligne)
+                    m = re.search(r' par (.+?) \(https?://.*?licence ([^,]+?)(?:,|\.\s|$)', ligne) if nm else None
+                    if nm and m:
+                        c[nm.group(1)] = f'{m.group(2).strip()} ({m.group(1).strip()})'
+            self._credits[dossier] = c
+        return self._credits[dossier].get(nom)
 
 
 # ----- parcours -----
@@ -349,12 +374,14 @@ def auditer(racine, sortie, refaire=False, journal=None):
         vieux = {}
     lic, res, n = Licences(racine), {}, 0
     liste = lister(racine)
+    liste_set = set(liste)
     for i, rel in enumerate(liste):
         f = os.path.join(racine, rel)
         st = os.stat(f)
         signature = [st.st_size, st.st_mtime_ns]
         e = vieux.get(rel)
-        if not e or 'erreur' in e or e.get('signature') != signature:
+        analyse = not e or 'erreur' in e or e.get('signature') != signature
+        if analyse:
             n += 1
             try:
                 atelier = rel.startswith('glb_atelier/')
@@ -368,8 +395,8 @@ def auditer(racine, sortie, refaire=False, journal=None):
         e['licence'] = lic.de(rel)
         res[rel] = e
         # les entrées pas encore revues restent dans le JSON : une coupure ne les perd pas
-        if n and 'signature' in e:
-            sauver(sortie, {**{k: v for k, v in vieux.items() if k in liste}, **res})
+        if analyse:
+            sauver(sortie, {**{k: v for k, v in vieux.items() if k in liste_set}, **res})
     sauver(sortie, res)
     return res, n
 

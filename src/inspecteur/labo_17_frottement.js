@@ -94,7 +94,9 @@ physMake('frottement', {
     const col = [0, 1].filter(i => S.col[i]); physTxt(x, col.length ? 'axe ' + col.map(i => i + 1).join(' et ') + ' collé' : 'les deux axes glissent', px, py + 11, col.length ? LB.bad : C.mute, C, 11.5, 'center', 700);
   },
   graphs(S, K, C) {
-    const H = S.H, W = FT.W, em = Math.max(4, ...H.v.map(a => Math.abs(a[0]))), ty = lbNice(Math.max(4, K.ts * 1.5, ...H.v.map(a => Math.max(Math.abs(a[1]), Math.abs(a[3]))))), vx = lbNice(Math.max(0.2, K.wpk * 1.15));
+    const H = S.H, W = FT.W; let em = 4, tm = Math.max(4, K.ts * 1.5);
+    for (let i = 0; i < H.v.length; i++) { const a = H.v[i], e0 = Math.abs(a[0]), t1 = Math.abs(a[1]), t2 = Math.abs(a[3]); if (e0 > em) em = e0; if (t1 > tm) tm = t1; if (t2 > tm) tm = t2; }
+    const ty = lbNice(tm), vx = lbNice(Math.max(0.2, K.wpk * 1.15));
     return [
       { t: 'Écart au cercle', u: 'µm', y: lbNice(em * 1.05), x0: -W, x1: 0, xf: physTime('s'), s: [{ c: LB.bad, n: 'vers l’extérieur : positif', lw: 2.5, pts: H.pts(0, S.t) }] },
       { t: 'Couple des moteurs et frottement', u: 'N·m', y: ty, x0: -W, x1: 0, xf: physTime('s'), s: [{ c: LB.in, n: 'moteur 1', lw: 2.5, pts: H.pts(1, S.t) }, { c: LB.in, n: 'frottement 1', thin: true, dash: [4, 3], pts: H.pts(2, S.t) }, { c: LB.out, n: 'moteur 2', lw: 2.5, pts: H.pts(3, S.t) }, { c: LB.out, n: 'frottement 2', thin: true, dash: [4, 3], pts: H.pts(4, S.t) }] },

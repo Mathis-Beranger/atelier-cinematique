@@ -6,12 +6,23 @@
 const RV = { Np: 40, R: 60, rp: 3, e: 1.3, rc: 32, Zs: 34, Zp: 30, N: 1 + 30 / 34 * 40, K: 49, lm: 0.5, Tn: 167, Ta: 412, eta: 0.85, T0: 0.05, pin: 10 };
 const RV_PROF = (() => { const P = [], n = 1560, { Np, R, rp, e } = RV; for (let i = 0; i < n; i++) { const t = i / n * 2 * Math.PI, psi = Math.atan2(Math.sin((1 - Np) * t), R / (e * Np) - Math.cos((1 - Np) * t));
   P.push([R * Math.cos(t) - rp * Math.cos(t + psi) - e * Math.cos(Np * t), -R * Math.sin(t) + rp * Math.sin(t + psi) + e * Math.sin(Np * t)]); } return P; })();
+const RV_BX = new Float64Array(RV.Np), RV_BY = new Float64Array(RV.Np);
+for (let i = 0; i < RV.Np; i++) { const a = i * 2 * Math.PI / RV.Np; RV_BX[i] = RV.R * Math.cos(a); RV_BY[i] = RV.R * Math.sin(a); }
 // Forces des 40 broches sur un disque (N) pour l'angle d'excentrique al et le couple de sortie T (N·m) : la moitié du couple par disque
 function rvForces(al, T) {
-  const { Np, R, e } = RV, cx = e * Math.cos(al), cy = e * Math.sin(al), px = Np * cx, py = Np * cy, L = [], U = []; let sum = 0, lmax = 1e-9;
-  for (let i = 0; i < Np; i++) { const a = i * 2 * Math.PI / Np, bx = R * Math.cos(a), by = R * Math.sin(a), d = Math.hypot(px - bx, py - by), ux = (px - bx) / d, uy = (py - by) / d, m = ((bx - cx) * uy - (by - cy) * ux) / 1000;
-    const l = m * Math.sign(T) > 0 ? Math.abs(m) : 0; L.push(l); U.push([ux, uy]); sum += l * l; if (l > lmax) lmax = l; }
-  const Fm = sum ? Math.abs(T) / 2 / (sum / lmax) : 0; return { F: L.map(l => Fm * l / lmax), U, Fm, P: [px, py], n: L.filter(l => l > lmax * 0.05).length };
+  const { Np, e } = RV, cx = e * Math.cos(al), cy = e * Math.sin(al), px = Np * cx, py = Np * cy, sg = Math.sign(T), L = new Array(Np), U = new Array(Np); let sum = 0, lmax = 1e-9;
+  for (let i = 0; i < Np; i++) { const bx = RV_BX[i], by = RV_BY[i], dx = px - bx, dy = py - by, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d, m = ((bx - cx) * uy - (by - cy) * ux) / 1000;
+    const l = m * sg > 0 ? Math.abs(m) : 0; L[i] = l; U[i] = [ux, uy]; sum += l * l; if (l > lmax) lmax = l; }
+  const Fm = sum ? Math.abs(T) / 2 / (sum / lmax) : 0, F = new Array(Np); let n = 0;
+  for (let i = 0; i < Np; i++) { F[i] = Fm * L[i] / lmax; if (L[i] > lmax * 0.05) n++; }
+  return { F, U, Fm, P: [px, py], n };
+}
+function rvPinForce(al, T, pin) {
+  if (!T) return 0;
+  const { Np, e } = RV, cx = e * Math.cos(al), cy = e * Math.sin(al), px = Np * cx, py = Np * cy, sg = Math.sign(T); let sum = 0, lp = 0;
+  for (let i = 0; i < Np; i++) { const bx = RV_BX[i], by = RV_BY[i], dx = px - bx, dy = py - by, d = Math.hypot(dx, dy), m = ((bx - cx) * dy - (by - cy) * dx) / (d * 1000);
+    if (m * sg > 0) { const l = Math.abs(m); sum += l * l; if (i === pin) lp = l; } }
+  return sum ? Math.abs(T) * 0.5 * lp / sum : 0;
 }
 const rvTw = T => T / RV.K + RV.lm * Math.tanh(T / 5);                 // torsion en minutes d'angle : raideur + jeu perdu (lost motion)
 physMake('rv', {
@@ -81,7 +92,7 @@ physMake('rv', {
     const w = S.n * 2 * Math.PI / 60, W = S.n ? clamp(2.2 * 60000 / Math.abs(S.n) * RV.N / (RV.Np - 1), 5, 2000) : 1000, Fy = [100, 200, 400, 800, 1600].find(v => v > K.Fo.Fm * 1.1) || 1600;
     const steps = []; K.Fo.F.forEach((F, i) => steps.push([i - 0.5, F], [i + 0.5, F]));
     return [
-      { t: 'Force sur la broche jaune', u: 'N', y0: 0, y1: Fy, x0: -W, x1: 0, xf: physTime('ms'), s: [{ c: LB.f, n: 'un contact par orbite du disque', lw: 3, f: tau => rvForces(-(RV.Np - 1) * (S.th + w * tau / 1000) / RV.N, S.T).F[RV.pin] }] },
+      { t: 'Force sur la broche jaune', u: 'N', y0: 0, y1: Fy, x0: -W, x1: 0, xf: physTime('ms'), s: [{ c: LB.f, n: 'un contact par orbite du disque', lw: 3, f: tau => rvPinForce(-(RV.Np - 1) * (S.th + w * tau / 1000) / RV.N, S.T, RV.pin) }] },
       { t: 'Partage de la charge entre les 40 broches', u: 'N', y0: 0, y1: Fy, x0: -0.5, x1: 39.5, xf: v => 'broche ' + Math.round(v + 0.5 > 39 ? 40 : v + 1.5), noCur: true, s: [{ c: LB.out, n: K.Fo.n + ' broches en charge', lw: 2.5, pts: steps, dot: false }], marks: [{ x: RV.pin, y: K.Fo.F[RV.pin], c: LB.f }] },
       { t: 'Torsion de la sortie selon le couple', u: 'min d’angle', y: 30, x0: -420, x1: 420, xu: 'N·m', noCur: true, s: [{ c: C.mute, n: 'harmonique de même couple', dash: [5, 4], dot: false, f: T => { const a = Math.abs(T); return Math.sign(T) * (a <= 29 ? a / 19.5 : a <= 108 ? 1.49 + (a - 29) / 32 : 3.96 + (a - 108) / 34.9) + 0.5 * Math.tanh(T / 8); } }, { c: LB.out, n: 'RV', lw: 3, dot: false, f: rvTw }], marks: [{ x: S.T, y: K.tw, c: LB.out }] },
     ];

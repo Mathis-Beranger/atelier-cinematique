@@ -20,7 +20,7 @@ Tout le reste du gabarit est recopié tel quel. Les fichiers de src/ sont concat
 principal, donc une seule portée globale (const, let et fonctions se voient d'un fichier à l'autre). Python standard seulement.
 Construction déterministe : mêmes sources, mêmes octets.
 """
-import argparse, base64, hashlib, json, os, re, shutil, struct, sys, time
+import argparse, base64, filecmp, hashlib, json, os, re, shutil, struct, sys, time
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(RACINE, 'src')
@@ -50,7 +50,8 @@ def entete_decor(chemin):
 def sommaire_site():
     s = os.path.join(SITE, 'sommaire.json')
     if not os.path.isfile(s): sys.exit(f'{rel(s)} introuvable : outils/.venv/Scripts/python.exe outils/modeles/faire_atelier_glb.py --qualite site')
-    return json.load(open(s, encoding='utf-8'))
+    with open(s, encoding='utf-8') as f:
+        return json.load(f)
 
 
 def js(v):
@@ -66,7 +67,8 @@ def donnees(site):
         for nom, chemin, niveau, genre in AUTONOME:
             p = os.path.join(RACINE, chemin)
             if not os.path.isfile(p): sys.exit(f'données introuvables {chemin} (voir docs/MODELES_3D.md, chaîne des modèles)')
-            octets = open(p, 'rb').read()
+            with open(p, 'rb') as f:
+                octets = f.read()
             fichiers[nom] = {'niveau': niveau, 'genre': genre, 'octets': len(octets), 'b64': nom}
             b64[nom] = base64.b64encode(octets).decode('ascii')
         D = {'livraison': 'autonome', 'fichiers': fichiers, 'decor': {'fichier': 'decor', 'entete': entete, 'base': base}}
@@ -88,8 +90,10 @@ def donnees(site):
 
 def construire(site=False):
     """Renvoie (texte du HTML, liste des fichiers lus, fichiers à copier à côté de la page [(source, chemin)] pour le site)."""
-    gabarit = open(os.path.join(SRC, 'page.html'), encoding='utf-8', newline='').read()
+    with open(os.path.join(SRC, 'page.html'), encoding='utf-8', newline='') as f:
+        gabarit = f.read()
     if '\r' in gabarit: sys.exit('src/page.html contient des fins de ligne CRLF : le repasser en LF')
+    if not gabarit.endswith('\n'): sys.exit('src/page.html doit finir par un saut de ligne LF')
     sortie, lus, copies = [], [], []
     for n, ligne in enumerate(gabarit.split('\n')[:-1], 1):
         m = DIRECTIVE.match(ligne)
@@ -99,7 +103,8 @@ def construire(site=False):
         if genre == 'inclure':
             chemin = os.path.join(SRC, arg)
             if not os.path.isfile(chemin): sys.exit(f'src/page.html:{n} : fichier introuvable src/{arg}')
-            texte = open(chemin, encoding='utf-8', newline='').read()
+            with open(chemin, encoding='utf-8', newline='') as f:
+                texte = f.read()
             if '\r' in texte: sys.exit(f'src/{arg} contient des fins de ligne CRLF : le repasser en LF')
             if not texte.endswith('\n') or texte.endswith('\n\n'):
                 sys.exit(f'src/{arg} doit finir par exactement un saut de ligne (les lignes vides vont dans src/page.html)')
@@ -111,14 +116,17 @@ def construire(site=False):
             nom, chemin_rel = arg.split(' ', 1)
             chemin = os.path.join(RACINE, chemin_rel)
             if not os.path.isfile(chemin): sys.exit(f'src/page.html:{n} : données introuvables {chemin_rel} (voir docs/MODELES_3D.md, chaîne des modèles)')
-            sortie.append(f"window.{nom} = '" + base64.b64encode(open(chemin, 'rb').read()).decode('ascii') + "';\n"); lus.append(chemin_rel)
+            with open(chemin, 'rb') as f:
+                raw = f.read()
+            sortie.append(f"window.{nom} = '" + base64.b64encode(raw).decode('ascii') + "';\n"); lus.append(chemin_rel)
     return ''.join(sortie), lus, copies
 
 
 def ecrire(chemin, octets):
     os.makedirs(os.path.dirname(os.path.abspath(chemin)), exist_ok=True)
     tmp = chemin + '.tmp'
-    open(tmp, 'wb').write(octets)
+    with open(tmp, 'wb') as f:
+        f.write(octets)
     os.replace(tmp, chemin)
 
 
@@ -132,7 +140,7 @@ def construire_site(dossier):
     for src, dst in copies:
         d = os.path.join(dossier, *dst.split('/'))
         os.makedirs(os.path.dirname(d), exist_ok=True)
-        if not (os.path.isfile(d) and os.path.getsize(d) == os.path.getsize(src) and open(d, 'rb').read() == open(src, 'rb').read()):
+        if not (os.path.isfile(d) and os.path.getsize(d) == os.path.getsize(src) and filecmp.cmp(src, d, shallow=False)):
             shutil.copyfile(src, d)
         total += os.path.getsize(src)
         if os.path.getsize(src) > SITE_MAX: gros.append(dst)
@@ -161,7 +169,11 @@ def main():
     html, lus, _ = construire()
     octets = html.encode('utf-8')
     if a.controle:
-        actuel = open(a.sortie, 'rb').read() if os.path.isfile(a.sortie) else b''
+        if os.path.isfile(a.sortie):
+            with open(a.sortie, 'rb') as f:
+                actuel = f.read()
+        else:
+            actuel = b''
         if actuel == octets:
             print(f'{rel(a.sortie)} est à jour'); return 0
         print(f'{rel(a.sortie)} n\'est PAS à jour : lancer py -3.12 outils/construire.py'); return 1

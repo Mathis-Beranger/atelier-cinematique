@@ -28,15 +28,15 @@ body.padon .wsleg{top:120px;right:270px}
 body.wkon .drawer{left:422px}
 body.wkon .sleg{display:none}
 @media (max-width:1180px){ #stage .guide{top:116px;left:16px} body.wkon .drawer{left:16px} }
-@media (max-width:760px){ #stage{left:0;right:0} #stage .views,.sleg,#hud,.ophint{left:8px} .scol{right:8px} .side{left:8px} .panel{right:8px} .drawer{left:8px;right:8px} }
+@media (max-width:760px){ #stage{left:0;right:0} #stage .views,.sleg,#hud,.ophint{left:8px} .scol{right:8px} .side{left:8px} .panel{right:8px} .drawer,body.wkon .drawer{left:8px;right:8px} }
 /* Le verre */
-.top h1,.top .robots,.top .ghostbtn,.bcard,#stage .views,.scol-t button,.sgauge,.ess-h,.essais,.sleg,.side,.panel,.drawer,.hud.card,.pad.card:not(.min),.wsleg.card,.ophint,.dbg,#alerts .pill{
-  background:var(--verre);-webkit-backdrop-filter:var(--flou);backdrop-filter:var(--flou)}
-.top h1,.top .robots,.top .ghostbtn,.bcard,#stage .views,.scol-t button,.sgauge,.sleg,.side,.panel,.drawer,.hud.card,.pad.card:not(.min),.wsleg.card{box-shadow:inset 0 0 0 1px var(--verre-bord),var(--pose)}
+.top h1,.top .robots,.top .ghostbtn,.bcard,#stage .views,.scol-t button,.sgauge,.ess-h,.essais,.sleg,.side,.panel,.drawer,.hud.card,.pad.card:not(.min),.wsleg.card,.ophint,.dbg,#alerts .pill,.plus-pop{
+  -webkit-backdrop-filter:var(--flou);backdrop-filter:var(--flou)}
+.top h1,.top .robots,.top .ghostbtn,.bcard,#stage .views,.scol-t button,.sgauge,.ess-h,.essais,.sleg,.hud.card,.pad.card:not(.min),.wsleg.card,.ophint,.dbg{background:var(--verre)}
+.top h1,.top .robots,.top .ghostbtn,.bcard,#stage .views,.scol-t button,.sgauge,.sleg,.side,.panel,.drawer,.hud.card,.pad.card:not(.min),.wsleg.card,.plus-pop{box-shadow:inset 0 0 0 1px var(--verre-bord),var(--pose)}
 .essais{box-shadow:var(--pose)}
 /* Ce qui se lit longtemps (fiche d'atelier, pupitre, programme, menu) : un verre plus dense */
 .side,.panel,.drawer,.plus-pop,#alerts .pill{background:var(--verre2)}
-.plus-pop{-webkit-backdrop-filter:var(--flou);backdrop-filter:var(--flou);box-shadow:inset 0 0 0 1px var(--verre-bord),var(--pose)}
 /* États pleins : ils restent opaques */
 .top .ghostbtn[aria-pressed="true"],.top .ghostbtn[aria-expanded="true"]{background:var(--ink);box-shadow:var(--pose)}
 .scol-t button[aria-pressed="true"]{background:var(--x)}

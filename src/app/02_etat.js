@@ -2,7 +2,9 @@
 // 2. État de l'atelier
 // =====================================================================
 const $ = id => document.getElementById(id);
-const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const _tokC = Object.create(null);
+const tok = n => _tokC[n] ?? (_tokC[n] = getComputedStyle(document.documentElement).getPropertyValue(n).trim());
+function tokClear() { for (const k in _tokC) delete _tokC[k]; }
 const ROBOTS = [R2, R3, SCARA, R6, DELTA], byId = Object.fromEntries(ROBOTS.map(R => [R.id, R]));
 ROBOTS.forEach(R => Object.assign(R, DYN[R.id])); DELTA.cycle = true; R2.jog = true;          // vitesses et accélérations maximales des axes (profils de vitesse) ; cycle 25-305-25 du Delta
 ROBOTS.forEach(R => Object.assign(R, { q: R.q0.slice(), mode: 'joint', cfg: R.detectCfg(R.q0), target: (R.fk(R.q0).op || []).slice(), err: null, A: null, B: null, traces: [], msg: null, ghostQ: null, rec: [] }));

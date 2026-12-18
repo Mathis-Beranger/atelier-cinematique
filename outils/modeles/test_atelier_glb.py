@@ -160,7 +160,8 @@ class SiteGlb(unittest.TestCase):
         seuls = {k for k, e in F.REG.items() if 'autonome' not in e.get('qualites', F.QUALITES)}
         self.assertEqual([g for g in site if g.split('/')[0] not in seuls], autonome)     # chaque groupe une seule fois, aucun ne manque
         self.assertEqual({g.split('/')[0] for g in site} & seuls, seuls)                   # le site a chaque organe du site seul
-        alias = F.registre.__globals__['json'].load(open(F.REGISTRE, encoding='utf-8')).get('alias', {})
+        with open(F.REGISTRE, encoding='utf-8') as fh:
+            alias = F.registre.__globals__['json'].load(fh).get('alias', {})
         for k in seuls - {k for k in seuls if 'repli' not in F.REG[k]}:      # sans repli : l'axe garde son organe type (FHA du 3R)
             n = F.REG[k]['repli']['n']
             self.assertIn(alias.get(n, {}).get('n', n), racines(j), k)                     # et le fichier autonome son repli (nœud d'un alias : hd20 → hd)

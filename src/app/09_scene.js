@@ -56,7 +56,7 @@ function tuyauVif(n, m, r, mat) {
       if (g.boundingBox) g.computeBoundingBox(); if (g.boundingSphere) g.computeBoundingSphere(); } };      // inspecteur : coupe, pointage, cadrage
 }
 // Gaine de câbles (fixe) passant par des points, ressort hélicoïdal, vis à tête hexagonale
-function tube(pts, r, mat, seg = 28) { return new THREE.Mesh(geo(`g|${pts}|${r}`, () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p)), false, 'centripetal'), seg, r, 8, false)), mat); }
+function tube(pts, r, mat, seg = 28) { return new THREE.Mesh(geo(`g|${pts}|${r}|${seg}`, () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p)), false, 'centripetal'), seg, r, 8, false)), mat); }
 function helix(r, h, turns, wire, mat) {
   return new THREE.Mesh(geo(`h|${r}|${h}|${turns}|${wire}`, () => { const c = new THREE.Curve(); c.getPoint = t => V3(r * Math.cos(t * turns * 2 * Math.PI), r * Math.sin(t * turns * 2 * Math.PI), h * t); return new THREE.TubeGeometry(c, turns * 14, wire, 6, false); }), mat);
 }
@@ -203,7 +203,10 @@ function kit(R, live) {
         const e3 = V3(...o.axis), e1 = V3(...o.d0), e2 = e3.clone().cross(e1), g = at(new THREE.Group(), ...o.pos), J = R.joints[i];
         g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(e1, e2, e3));
         const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
-        const mesh = new THREE.Mesh(new THREE.CircleGeometry(o.r, 8, 0, 0.01), mat), lm = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.8, toneMapped: false });
+        const ag = new THREE.BufferGeometry(), ap = new Float32Array(50 * 3), aix = [];
+        for (let k = 0; k < 48; k++) aix.push(0, k + 1, k + 2);
+        ag.setAttribute('position', new THREE.BufferAttribute(ap, 3)); ag.setIndex(aix); ag.boundingSphere = new THREE.Sphere(V3(), o.r);
+        const mesh = new THREE.Mesh(ag, mat), lm = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.8, toneMapped: false });
         const zero = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(0, 0, 0), V3(o.r * 1.12, 0, 0)]), lm);
         // Toute la plage autorisée en gris clair, avec un trait à chaque butée ; la valeur actuelle se dessine par-dessus
         const span = Math.min(360, J.max - J.min) * DEG, range = new THREE.Mesh(new THREE.RingGeometry(o.r * 0.84, o.r, 64, 1, J.min * DEG, span), T.rangeMat);
@@ -728,8 +731,11 @@ function courroieVive(K, parent, c1, r1, c2, r2, o, avance) {
   const V = DYN[K.id].vmax, nul = avance(V.map(() => 0)), pire = V.reduce((t, v, i) => t + Math.abs(avance(V.map((x, j) => i === j ? v / ECO.img : 0)) - nul), 0), n = o.repere ? Math.max(1, Math.floor(L / (4 * pire))) : o.n;
   const marques = new THREE.InstancedMesh(geo('eco-marque', () => new THREE.BoxGeometry(1, 1, 1)), o.mat, n), m4 = new THREE.Matrix4(), X = V3(), Y = V3(), Z = V3(...o.axe).multiplyScalar(o.large);
   marques.frustumCulled = false; parent.add(fi(marques, 'courroie'));
+  let vu = NaN;
   const maj = q => {
     const d = avance(q);
+    if (Math.abs(d - vu) < 1e-6) return;
+    vu = d;
     for (let k = 0; k < n; k++) {
       const [u, v, t] = point(((d + k * L / n) % L + L) % L), nu = Math.cos(t), nv = Math.sin(t);
       X.copy(o.plan(-nv, nu)).multiplyScalar(o.lg); Y.copy(o.plan(nu, nv)).multiplyScalar(o.ep);
@@ -740,7 +746,16 @@ function courroieVive(K, parent, c1, r1, c2, r2, o, avance) {
   maj([0, 0, 0, 0, 0, 0]); K.courroies.push({ marques, avance, L, repere: !!o.repere, rayon: (r1 + o.e) / r1 }); K.spin.push({ maj });
 }
 // Écorché vivant : tout ce qui tourne suit la posture affichée (appelé par syncScene seulement quand l'écorché est actif)
-function ecorcheAnime(K, q) { K.spin.forEach(s => { if (s.maj) s.maj(q); else s.o.rotation[s.axe || 'z'] = s.f ? s.f(q) : q[s.i] * DEG * s.k; }); }
+function ecorcheAnime(K, q) {
+  const prev = K._eq;
+  if (prev && prev.length === q.length) {
+    let same = true;
+    for (let i = 0; i < q.length; i++) if (prev[i] !== q[i]) { same = false; break; }
+    if (same) return;
+  }
+  K._eq = q.slice();
+  K.spin.forEach(s => { if (s.maj) s.maj(q); else s.o.rotation[s.axe || 'z'] = s.f ? s.f(q) : q[s.i] * DEG * s.k; });
+}
 // Organe (servo, hd, rv) : son axe (z local, sortie vers +z) orienté selon dir, échelle s, posé en pos. Dans l'écorché, ses pièces suivent l'axe i
 // (ou o.eco, pour un organe que l'inspecteur n'anime pas avec la règle simple). s : un nombre, ou [rayon, rayon, longueur] dans le repère de l'organe.
 // bornier: false retire le boîtier de connexion du servomoteur. o.tourne(q) : angle (rad) de sa partie tournante, pour un organe mené autrement que
@@ -907,14 +922,19 @@ function cablage2R(K, M, root, j1, Hp, z1, mo1, mo2) {
   cab(j1, [[92, 0, zc], [80, 0, zc], [66, 0, zc], [55, 0, zc]], 4.5, 'cable');
   [[80, -1], [66, 1]].forEach(([x, s]) => j1.add(fi(r2Rep(r2Agrafe(M, 4.5), [x, 0, zc], [s, 0, 0], [0, 0, 1]), 'r2_collier_cable')));
   // Boucle : angle de 180° (passage de la platine) à θ1 (serre-câble du bras), toujours du même côté ; le mou la gonfle quand l'arc est court
-  const n = 48, m = 8, boucle = tuyauVif(n, m, 4.5, N), z0 = Hp + 15;      // z0 : le câble sort du presse-étoupe, à 0,5 mm au-dessus de la platine (dessous du câble : z0 − 4,5)
-  const point = (q, t) => { const f = Math.PI + (q * DEG - Math.PI) * t, court = 1 - Math.abs(q * DEG - Math.PI) / (2 * Math.PI), rho = 62 - 7 * t + 16 * court * Math.sin(Math.PI * t), u = Math.min(1, t * 2.2), e = u * u * (3 - 2 * u);
-    return V3(rho * Math.cos(f), rho * Math.sin(f), z0 + (zc - z0) * e); };
+  const n = 48, m = 8, boucle = tuyauVif(n, m, 4.5, N), z0 = Hp + 15, p0 = [0, 0, 0], p1 = [0, 0, 0], p2 = [0, 0, 0];      // z0 : le câble sort du presse-étoupe, à 0,5 mm au-dessus de la platine (dessous du câble : z0 − 4,5)
   const maj = q => {
+    const dRad = q * DEG - Math.PI, court = 1 - Math.abs(dRad) / (2 * Math.PI);
+    const pt = (t, out) => {
+      const f = Math.PI + dRad * t, rho = 62 - 7 * t + 16 * court * Math.sin(Math.PI * t), u = t * 2.2 < 1 ? t * 2.2 : 1, e = u * u * (3 - 2 * u);
+      out[0] = rho * Math.cos(f); out[1] = rho * Math.sin(f); out[2] = z0 + (zc - z0) * e;
+    };
     for (let i = 0; i <= n; i++) {
-      const t = i / n, c = point(q, t), T3 = point(q, Math.min(1, t + 1e-4)).sub(point(q, Math.max(0, t - 1e-4))).normalize();
-      const a = V3(0, 0, 1).cross(T3).normalize(), b = T3.clone().cross(a);                  // N1 horizontal (la boucle n'est jamais verticale), N2 = T × N1
-      boucle.anneau(i, c.x, c.y, c.z, a.x, a.y, a.z, b.x, b.y, b.z);
+      const t = i / n; pt(t, p0); pt(t + 1e-4 < 1 ? t + 1e-4 : 1, p1); pt(t - 1e-4 > 0 ? t - 1e-4 : 0, p2);
+      let tx = p1[0] - p2[0], ty = p1[1] - p2[1], tz = p1[2] - p2[2], tl = Math.hypot(tx, ty, tz) || 1;
+      tx /= tl; ty /= tl; tz /= tl;
+      let ax = -ty, ay = tx, al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al;
+      boucle.anneau(i, p0[0], p0[1], p0[2], ax, ay, 0, -tz * ay, tz * ax, tx * ay - ty * ax);
     }
     boucle.fin();
   };
@@ -1759,7 +1779,6 @@ function build6R(M, K) {
   const fing = PG.fingers.map((f, k) => ({ f, s: k ? -1 : 1 }));
   // Torche de soudage (atelier « Soudure d'angle ») : corps, col, buse en cuivre, tube contact ; la pointe du fil est le point piloté
   const torch = new THREE.Group(); torch.visible = false; j6.add(fi(torch, 'torche'));
-  const cu = new THREE.MeshStandardMaterial({ color: col('#B87333'), roughness: 0.35, metalness: 0.9 });
   { const tg = pxTorche(K.live, M, R.D6 - 53); tg.matrixAutoUpdate = false; tg.matrix.copy(toolM()); torch.add(tg); }
   const grip = v => { const w = R.gripW > 0 ? R.gripW / 2 + 5.6 : 12; fing.forEach(({ f, s }) => { f.position.x = s * (44 - (44 - w) * v); }); }; grip(0);
   const tcp = at(new THREE.Object3D(), R.D6, 0, 0); tcp.name = 'tcp'; j6.add(tcp);
@@ -2202,11 +2221,15 @@ function buildDelta(M, K) {
   // Vecteurs de travail, créés une fois : set() tourne à chaque image
   const _a = V3(), _b = V3(), _d = V3(), _m = V3();
   const place = (m, a, b) => { _d.subVectors(b, a); const len = _d.length(); m.position.addVectors(a, b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(yAx, _d.divideScalar(len)); m.scale.set(1, len, 1); };
+  let lq0 = NaN, lq1 = NaN, lq2 = NaN, lvv = false;
   return {
     root, tcp, rods, plat, pivs, swings, ears, tab, souffle: ventouse.userData.ecrase, tool: k => { cupG.visible = k === 'cup'; if (vide) vide.visible = videP.visible = k === 'cup'; },                         // exposés pour les tests de la scène (tests/delta-scene.js) : tiges, plateforme, pivots des moteurs, bras (qu'on peut tourner sans passer par le MGD), cercles du carter et de la patte
     // Place tout à partir de q. Si le MGD échoue (pose impossible, ce qui n'arrive pas dans les butées livrées), on garde la dernière pose valide.
     set(q) {
+      const vv = !!(vide && vide.visible);
+      if (q[0] === lq0 && q[1] === lq1 && q[2] === lq2 && vv === lvv) return;
       const F = R.fk(q); if (F.err) return;
+      lq0 = q[0]; lq1 = q[1]; lq2 = q[2]; lvv = vv;
       const P = F.tip;
       for (let i = 0; i < 3; i++) {
         const th = q[i] * DEG, rr = R.Rb + R.La * Math.cos(th), ux = DELTA_U[i][0], uy = DELTA_U[i][1], tx = -uy, ty = ux;
@@ -2215,7 +2238,12 @@ function buildDelta(M, K) {
         for (let k = 0; k < 2; k++) {
           const s = (2 * k - 1) * hw; _a.set(ex + s * tx, ey + s * ty, ez); _b.set(px + s * tx, py + s * ty, P[2]);
           place(rods[2 * i + k], _a, _b); if (fb.length) place(fb[2 * i + k], _a, _b);
-          if (cups.length) { _d.subVectors(_b, _a).normalize(); [[_a, 1], [_b, -1]].forEach(([p, sg], e) => { const c = cups[4 * i + 2 * k + e]; c.position.copy(p).addScaledVector(_d, sg * cupH * 0.42); c.quaternion.setFromUnitVectors(yAx, _m.copy(_d).multiplyScalar(sg)); const o = cols[4 * i + 2 * k + e]; o.position.copy(p).addScaledVector(_d, sg * springD); o.quaternion.copy(c.quaternion); }); }     // bout étroit vers la tige, bout large sur la bille
+          if (cups.length) {
+            _d.subVectors(_b, _a).normalize();
+            const base = 4 * i + 2 * k;
+            const c0 = cups[base], o0 = cols[base]; c0.position.copy(_a).addScaledVector(_d, cupH * 0.42); c0.quaternion.setFromUnitVectors(yAx, _d); o0.position.copy(_a).addScaledVector(_d, springD); o0.quaternion.copy(c0.quaternion);
+            const c1 = cups[base + 1], o1 = cols[base + 1]; _m.copy(_d).negate(); c1.position.copy(_b).addScaledVector(_d, -cupH * 0.42); c1.quaternion.setFromUnitVectors(yAx, _m); o1.position.copy(_b).addScaledVector(_d, -springD); o1.quaternion.copy(c1.quaternion);
+          }     // bout étroit vers la tige, bout large sur la bille
         }
         if (springs.length) {                                       // milieu des deux tiges, à springD de chaque bout
           _a.set(ex, ey, ez); _b.set(px, py, P[2]); _d.subVectors(_b, _a).normalize();
@@ -2223,7 +2251,7 @@ function buildDelta(M, K) {
         }
       }
       plat.position.set(P[0], P[1], P[2]);
-      if (vide && vide.visible) majVide(P);
+      if (vv) majVide(P);
     },
     // Contrôle ?debug : lit la scène (matrices monde, à jour) et la compare à des positions recalculées d'après les formules. Rend des écarts nommés.
     check(q) {
@@ -2705,11 +2733,13 @@ function assembleBody(R, scoped) {
 }
 // Matériaux partagés entre robots (ou avec les contrôles) : une reconstruction n'y touche jamais
 function sharedMaterials() {
-  return new Set([...Object.values(T.M), ...Object.values(T.MD), T.ghostMat, T.skBone, T.skJoint, T.skC1, T.skC2, T.skAxis, T.rangeMat, T.stopMat, T.wMat, T.inner.motor, T.inner.gear, ...(T.triM[0] || []), ...(T.triM[1] || []), ...GLB.mats, ...GLB.dim.values(), ...COUPE_OPAQUE.values()]);
+  return new Set([...Object.values(T.M), ...Object.values(T.MD), T.ghostMat, T.skBone, T.skJoint, T.skC1, T.skC2, T.skAxis, T.rangeMat, T.stopMat, T.wMat, T.inner.motor, T.inner.gear, ...(T.triM[0] || []), ...(T.triM[1] || []), ...GLB.mats, ...GLB.dim.values(), ...COUPE_OPAQUE.values(), ...(typeof PX !== 'undefined' ? Object.values(PX.mats) : []), ...(typeof FB !== 'undefined' && FB.tMat ? [FB.tMat] : [])]);
 }
 // Libère l'ancien modèle d'un robot : le retire de la scène, retire ses étiquettes (DOM, T.labels, T.frm) et fait dispose() de tout ce qui lui appartient.
 // Ne touche jamais aux géométries du cache GEO (partagées) ni aux matériaux partagés (sharedMaterials).
 function releaseBody(R, old) {
+  R.frmTool = null; R.hitMats = null;
+  if (typeof FB !== 'undefined' && FB.body === old.body) { FB.body = null; FB.skin = []; }
   R.g3.remove(old.body.root, old.ghost.root, old.frameBase);
   old.kit.badges.forEach(b => { R.g3.remove(b.sp); b.sp.material.dispose(); });          // pastilles de numéro d'axe : sprites posés hors du modèle
   for (const L of old.own.labels) {
@@ -2754,6 +2784,7 @@ function robotEnv(o = {}) {
     es.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.2, 7, 6), bm(o.soleil ?? 1.2, [1, 0.95, 0.86])), 9.6, -3, 1.5));                           // tache de soleil sur un mur
     es.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.2, 4, 3), bm(o.boite ?? 3.5, [1, 0.97, 0.93])), 9.6, 4, 4));                               // grand panneau lumineux côté vues
     const t = pm.fromScene(es, o.flou ?? 0.02).texture; pm.dispose();
+    es.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); });
     if (T.envR) T.envR.dispose(); T.envR = t;
   } catch (e) { return; }
   const k = T.envRK = o.intensite ?? 0.85, mats = [...GLB.mats, ...GLB.mats.map(m => GLB.dim.get(m)), ...Object.values(T.M || {}), ...Object.values(T.MD || {})];
@@ -2782,6 +2813,7 @@ function init3D() {
     [[0, 0, -9.7, 19.6, 19.6, 0.2, 0x5f646b], [0, 0, 9.8, 19.6, 19.6, 0.2, 0xc3c8ce], ...[-5.5, 0, 5.5].map(y => [0, y, 9.6, 15, 1.1, 0.2, 0xffffff]), [-9.7, 0, 4.6, 0.2, 15, 2.6, 0xe4edf8], [0, 9.7, 4.6, 15, 0.2, 2.6, 0xe4edf8], [9.6, -3, 1.5, 0.2, 7, 6, 0xf4efe8]]
       .forEach(([x, y, z, a, b, c, k]) => es.add(at(new THREE.Mesh(new THREE.BoxGeometry(a, b, c), bm(k)), x, y, z)));
     scene.environment = pm.fromScene(es, 0.04).texture; pm.dispose();
+    es.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); });
   } catch (e) {}
   T.renderer = renderer;
   // Lumière de plafond : les rampes LED de la halle. La clé, presque verticale, porte des ombres douces (softShadows) ; ciel diffus, jour froid des fenêtres hautes, débouchage.
@@ -3868,7 +3900,7 @@ function hitFx(R, H, dt) {
   const on = !!H;
   if (on !== !!R.hitOn) {
     R.hitOn = on;
-    if (!R.hitMats) { const S = new Set(); R.body.root.traverse(o => { if (o.isMesh && o.material && o.material.emissive) S.add(o.material); }); R.hitMats = [...S]; }
+    if (!R.hitMats) { const S = new Set(); R.body.root.traverse(o => { if (o.isMesh && o.material && o.material.emissive && !o.material.userData.px) S.add(o.material); }); R.hitMats = [...S]; }
     R.hitMats.forEach(m => { if (on) { m.userData.e0 = m.emissive.clone(); m.userData.i0 = m.emissiveIntensity; } else if (m.userData.e0) { m.emissive.copy(m.userData.e0); m.emissiveIntensity = m.userData.i0; } });
   }
   const pulse = on && !CALM.matches && R.hitT < ALERTE_S, onde = pulse ? Math.sin(R.hitT * 9) : 0;
@@ -3948,18 +3980,33 @@ function syncScene() {
   const coupe = coupeOn(R), pk = (spot ? spot.join() : '') + (coupe ? '|coupe' : '');
   if (R.spot !== spot || R.partsK !== pk) { R.spot = spot; R.partsK = pk; partsMat(R); }      // projecteur des leçons, écorché en coupe (09_coupe.js)
   if (coupe) coupeSync(R);                                                                      // plans de coupe face à la caméra
-  const P = T.pj.geometry.attributes.position, gz = R.gridZ, z0 = 1.6 + gz;      // gz : hauteur du quadrillage (0 sauf Delta)
-  [[tip[0], tip[1], tip[2]], [tip[0], tip[1], z0], [tip[0], tip[1], z0], [tip[0], 0, z0], [tip[0], tip[1], z0], [0, tip[1], z0]].forEach((p, i) => P.setXYZ(i, p[0], p[1], p[2]));
-  P.needsUpdate = true; T.pj.computeLineDistances(); T.pj.visible = schema;
-  T.pjL[0].obj.position.set(tip[0], 0, gz); T.pjL[1].obj.position.set(0, tip[1], gz); T.pjL[2].obj.position.set(tip[0], tip[1], (tip[2] + gz) / 2); T.pjL[2].obj.visible = !R.floorTool && tip[2] - gz > 70;
-  T.pjL.forEach((L, i) => { if (i === 2 && R.floorTool) return; const h = `${R.ops[i].label} ${fr(tip[i], 0)}`; if (L.html !== h) { L.html = h; L.el.textContent = h; } });
+  T.pj.visible = schema;
+  if (schema) {
+    const gz = R.gridZ, pjK = `${R.id}|${tip[0].toFixed(2)}|${tip[1].toFixed(2)}|${tip[2].toFixed(2)}|${gz}`;
+    if (T._pjK !== pjK) {
+      T._pjK = pjK;
+      const P = T.pj.geometry.attributes.position, z0 = 1.6 + gz;      // gz : hauteur du quadrillage (0 sauf Delta)
+      P.setXYZ(0, tip[0], tip[1], tip[2]); P.setXYZ(1, tip[0], tip[1], z0);
+      P.setXYZ(2, tip[0], tip[1], z0); P.setXYZ(3, tip[0], 0, z0);
+      P.setXYZ(4, tip[0], tip[1], z0); P.setXYZ(5, 0, tip[1], z0);
+      P.needsUpdate = true; T.pj.computeLineDistances();
+      T.pjL[0].obj.position.set(tip[0], 0, gz); T.pjL[1].obj.position.set(0, tip[1], gz); T.pjL[2].obj.position.set(tip[0], tip[1], (tip[2] + gz) / 2); T.pjL[2].obj.visible = !R.floorTool && tip[2] - gz > 70;
+      T.pjL.forEach((L, i) => { if (i === 2 && R.floorTool) return; const h = `${R.ops[i].label} ${fr(tip[i], 0)}`; if (L.html !== h) { L.html = h; L.el.textContent = h; } });
+    }
+  }
   const lit = !op && !playing ? hot : null;
   K.rings.forEach((m, i) => { m.color.copy(T.colQ); m.emissive.copy(T.colQ); m.emissiveIntensity = i === lit ? 2.2 : 0.7; });
   K.arcs.forEach((a, i) => {
     if (!a) return;
     const J = R.joints[i], f = (R.qv[i] - J.min) / (J.max - J.min), near = f < 0.05 || f > 0.95;      // à moins de 5 % d'une butée : rouge
     a.g.visible = !op; a.mat.opacity = i === lit || near ? 0.5 : 0.24; a.mat.color.copy(near ? T.colBad : T.colQ);
-    const d = Math.round(R.qv[i] * 2) / 2; if (d !== a.last) { a.last = d; a.mesh.geometry.dispose(); a.mesh.geometry = new THREE.CircleGeometry(a.r, 48, 0, (d || 0.01) * DEG); }
+    const d = Math.round(R.qv[i] * 2) / 2;
+    if (d !== a.last) {
+      a.last = d;
+      const rad = (d || 0.01) * DEG, P = a.mesh.geometry.attributes.position, arr = P.array, r = a.r;
+      for (let k = 0; k <= 48; k++) { const ang = k / 48 * rad, o = (k + 1) * 3; arr[o] = r * Math.cos(ang); arr[o + 1] = r * Math.sin(ang); }
+      P.needsUpdate = true;
+    }
   });
   const kf = CALM.matches ? 1 : 1 - Math.exp(-T.dt / 110);
   K.arrows.forEach((a, i) => { if (!a) return; a.o += ((i === lit ? 1 : 0) - a.o) * kf; a.g.visible = a.o > 0.02; a.mat.opacity = a.o * 0.95; if (a.rot) a.g.rotation.z = (R.qv[i] + 5) * DEG; });
@@ -3998,7 +4045,15 @@ function syncScene() {
   } else T.ell.visible = false;
   const hp = op ? [R.target[0], R.target[1], R.floorTool ? 0 : R.target[2]] : tip, bad = op && !!R.err;
   T.handle.position.set(...hp); T.hMat.color.copy(bad ? T.colBad : T.colX); T.hRing.material.color.copy(bad ? T.colBad : T.colX); T.hRing.material.opacity = op ? 0.95 : 0.55;
-  T.miss.visible = bad; if (bad) { T.miss.geometry.setFromPoints([V3(...tip), V3(...hp)]); T.miss.computeLineDistances(); }
+  T.miss.visible = bad;
+  if (bad) {
+    const mk = `${tip[0].toFixed(2)}|${tip[1].toFixed(2)}|${tip[2].toFixed(2)}|${hp[0].toFixed(2)}|${hp[1].toFixed(2)}|${hp[2].toFixed(2)}`;
+    if (T._missK !== mk) {
+      T._missK = mk;
+      const mp = T.miss.geometry.attributes.position;
+      mp.setXYZ(0, tip[0], tip[1], tip[2]); mp.setXYZ(1, hp[0], hp[1], hp[2]); mp.needsUpdate = true; T.miss.computeLineDistances();
+    }
+  }
   const JI = R.jog && JOG.dir && JOG.info && performance.now() - JOG.info.t < 250 ? JOG.info : null;
   T.jogA.forEach((a, k) => { const v = JI && (k ? JI.xr : JI.xd), len = v ? Math.hypot(v[0], v[1]) : 0; a.visible = len > 1; if (a.visible) { a.position.set(tip[0], tip[1], (R.floorTool ? 0 : tip[2]) + 8 + 2 * k); a.setDirection(V3(v[0] / len, v[1] / len, 0)); a.setLength(Math.max(30, len * 0.9), 22, 13); } });
   const goal = msTarget(R); T.goal.visible = !!goal;
@@ -4038,32 +4093,47 @@ function updateLabels(R) {
   if (FB.ok) fbToolLab(R);                                     // étiquette de l'outil : 13_ecran_3d.js
 }
 const _v = { p: null };
+function _labDisp(L, vis) { if (L._disp !== vis) { L._disp = vis; L.el.style.display = vis ? '' : 'none'; } }
+function _labPos(L, x, y) { const t = `translate(-50%,-50%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; if (L._tr !== t) { L._tr = t; L.el.style.transform = t; } }
 function placeLabels() {
   const v = _v.p || (_v.p = new THREE.Vector3());
+  // 1. visibilité et projection de toutes les étiquettes (écritures display d'abord)
   for (const L of T.labels) {
     if (L.frm) continue;                                    // les étiquettes de repère sont placées après toutes les autres (placeFrameLabels)
     let vis = !L.off && labShow(L) && (!L.rid || L.rid === cur.id) && (!L.sk || schema) && L.obj.visible !== false && (L.obj.parent ? L.obj.parent.visible !== false : true);
     if (vis && L.ws) { vis = showWS; for (let o = L.obj.parent; vis && o; o = o.parent) vis = o.visible; }
     else if (vis && L.deep) for (let o = L.obj.parent; vis && o; o = o.parent) vis = o.visible;           // étiquettes d'un atelier : visibles seulement si son décor l'est      // cotes de l’espace de travail
     if (vis) { L.obj.getWorldPosition(v).project(T.camera); vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && !labCovered((v.x + 1) / 2 * T.w, (1 - v.y) / 2 * T.h); }
-    L.vis = vis;
-    L.el.style.display = vis ? '' : 'none';
+    L.vis = vis; _labDisp(L, vis);
     if (vis) {
-      const dy = L === T.toolLab || L === T.goalLab ? -34 : -(L.dy || 0), px = (v.x + 1) / 2 * T.w + (L.dx || 0), py = (1 - v.y) / 2 * T.h + dy;
-      L.cx = px; L.cy = py;                                 // centre écran, pour que placeFrameLabels sache où sont les autres étiquettes
-      L.el.style.transform = `translate(-50%,-50%) translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
+      const dy = L === T.toolLab || L === T.goalLab ? -34 : -(L.dy || 0);
+      L.cx = (v.x + 1) / 2 * T.w + (L.dx || 0); L.cy = (1 - v.y) / 2 * T.h + dy;
     }
   }
-  // L'étiquette de l'outil (et celle de la cible) ne recouvre jamais celle d'un angle : on la décale verticalement jusqu'à une place libre
-  const box = L => { if (L._tk !== L.el.textContent) { L._tk = L.el.textContent; L._w = L.el.offsetWidth; L._h = L.el.offsetHeight; } return [L.cx - L._w / 2, L.cy - L._h / 2, L.cx + L._w / 2, L.cy + L._h / 2]; };
+  for (const L of T.frm) {
+    let vis = L.rid === cur.id && LBL !== 'aucune' && !L.off;
+    for (let o = L.obj; vis && o; o = o.parent) vis = o.visible !== false;
+    if (vis) {
+      L.org.getWorldPosition(v).project(T.camera); L.ox = (v.x + 1) / 2 * T.w; L.oy = (1 - v.y) / 2 * T.h;
+      let any = false;
+      for (let a = 0; a < 3; a++) { L.ends[a].getWorldPosition(v).project(T.camera); L.ok[a] = v.z < 1; L.sx[a] = (v.x + 1) / 2 * T.w; L.sy[a] = (1 - v.y) / 2 * T.h; any = any || L.ok[a]; }
+      vis = any;
+    }
+    L.vis = vis; _labDisp(L, vis);
+  }
+  // 2. mesure unique des tailles périmées (aucune écriture de style pendant les lectures : au plus une mise en page)
+  for (const L of T.labels) if (L.vis && L.mk !== L.html.length) { L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; L.mk = L.html.length; }
+  // 3. décalage vertical de l'étiquette de l'outil (et de la cible) pour ne pas recouvrir un angle, puis écriture des transforms
+  const box = L => [L.cx - L.w / 2, L.cy - L.h / 2, L.cx + L.w / 2, L.cy + L.h / 2];
   [T.toolLab, T.goalLab].forEach(M => {
     if (!M || !M.vis) return;
     const others = T.labels.filter(L => L !== M && L.vis && !L.frm).map(box), b0 = box(M), y0 = M.cy;
     const hit = d => others.some(o => b0[0] < o[2] + 4 && b0[2] > o[0] - 4 && b0[1] + d < o[3] + 3 && b0[3] + d > o[1] - 3);
     const d = [0, -16, -32, -48, 16, 32, 48, -64].find(x => !hit(x)) || 0;
-    if (d) { M.cy = y0 + d; M.el.style.transform = `translate(-50%,-50%) translate(${M.cx.toFixed(1)}px,${M.cy.toFixed(1)}px)`; }
+    if (d) M.cy = y0 + d;
   });
-  if (T.frm.length) placeFrameLabels(v);
+  for (const L of T.labels) if (L.vis && !L.frm) _labPos(L, L.cx, L.cy);
+  if (T.frm.length) placeFrameLabels();
   labFade();
 }
 // Étiquettes de repère (« Base », « Outil ») : elles ne doivent jamais en recouvrir une autre, même partiellement.
@@ -4093,26 +4163,12 @@ function frmFree(L, n) {
   for (let i = 0; i < n; i++) if (x + hw > o[4*i] && x - hw < o[4*i + 2] && y + hh > o[4*i + 1] && y - hh < o[4*i + 3]) return false;
   return true;
 }
-function placeFrameLabels(v) {
-  // 1. visibilité et projection des bouts d'axes (les écritures de style d'abord, les lectures de taille ensuite : une seule mise en page)
-  for (const L of T.frm) {
-    let vis = L.rid === cur.id && LBL !== 'aucune' && !L.off;
-    for (let o = L.obj; vis && o; o = o.parent) vis = o.visible !== false;
-    if (vis) {
-      L.org.getWorldPosition(v).project(T.camera); L.ox = (v.x + 1) / 2 * T.w; L.oy = (1 - v.y) / 2 * T.h;
-      let any = false;
-      for (let a = 0; a < 3; a++) { L.ends[a].getWorldPosition(v).project(T.camera); L.ok[a] = v.z < 1; L.sx[a] = (v.x + 1) / 2 * T.w; L.sy[a] = (1 - v.y) / 2 * T.h; any = any || L.ok[a]; }
-      vis = any;
-    }
-    L.vis = vis; L.el.style.display = vis ? '' : 'none';
-  }
-  // 2. taille des étiquettes affichées : relue seulement quand le texte change de longueur (celui des étiquettes de repère ne change jamais)
-  for (const L of T.labels) if (L.vis && L.mk !== L.html.length) { L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; L.mk = L.html.length; }
-  // 3. rectangles occupés par les étiquettes ordinaires (tampon réutilisé, agrandi seulement si de nouvelles étiquettes sont apparues)
+function placeFrameLabels() {
+  // rectangles occupés par les étiquettes ordinaires (tampon réutilisé, agrandi seulement si de nouvelles étiquettes sont apparues)
   if (!T.occ || T.occ.length < 4 * T.labels.length) T.occ = new Float64Array(4 * T.labels.length);
   const o = T.occ; let n = 0;
   for (const L of T.labels) if (L.vis && !L.frm) { o[4*n] = L.cx - L.w / 2; o[4*n + 1] = L.cy - L.h / 2; o[4*n + 2] = L.cx + L.w / 2; o[4*n + 3] = L.cy + L.h / 2; n++; }
-  // 4. placement des étiquettes de repère, l'une après l'autre (la première posée devient un obstacle pour la suivante)
+  // placement des étiquettes de repère, l'une après l'autre (la première posée devient un obstacle pour la suivante)
   for (const L of T.frm) {
     if (!L.vis) continue;
     let ci = L.ci;
@@ -4121,9 +4177,9 @@ function placeFrameLabels(v) {
       for (let c = 0; c < FRM_CAND; c++) if (frmCand(L, c) && frmFree(L, n)) { ci = c; break; }
       L.ci = ci < 0 ? 0 : ci;                               // sans place, on repart du premier choix à l'image suivante
     }
-    if (ci < 0) { L.vis = false; L.el.style.display = 'none'; continue; }
+    if (ci < 0) { L.vis = false; _labDisp(L, false); continue; }
     frmCand(L, ci);                                         // remet _fc sur le candidat retenu
-    if (_fc.x !== L.lx || _fc.y !== L.ly) { L.lx = _fc.x; L.ly = _fc.y; L.el.style.transform = `translate(-50%,-50%) translate(${_fc.x.toFixed(1)}px,${_fc.y.toFixed(1)}px)`; }
+    _labPos(L, _fc.x, _fc.y);
     L.cx = _fc.x; L.cy = _fc.y;
     o[4*n] = L.cx - L.w / 2; o[4*n + 1] = L.cy - L.h / 2; o[4*n + 2] = L.cx + L.w / 2; o[4*n + 3] = L.cy + L.h / 2; n++;
   }

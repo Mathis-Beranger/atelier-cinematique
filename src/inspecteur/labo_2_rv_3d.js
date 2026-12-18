@@ -45,14 +45,25 @@ PHYS_LABS.rv.m3 = {
     G.d2.position.x = -e * Math.cos(al); G.d2.position.y = -e * Math.sin(al); G.d2.rotation.z = tho - Math.PI / (Np - 1); G.d2.visible = !!S.show.d2;
     G.car.rotation.z = tho; G.pin.rotation.z = S.th; G.pin.visible = !!S.show.et1;
     G.cr.forEach((c, k) => { c.rotation.z = al - tho; const u = tho + k * k3; G.pl[k].rotation.z = u + Math.PI + (RV.Zs * (u - S.th) - Math.PI) / RV.Zp - 0.68 * 2 * Math.PI / RV.Zp - al; G.pl[k].visible = !!S.show.et1; });
-    const on = S.show.f && Math.abs(S.T) > 1, Fref = RV.Ta / 2 / 0.6, P = G.ln.geometry.attributes.position.array; let n = 0;
-    G.fa.forEach((A, i) => {
-      const F = Fo.F[i]; A.visible = on && F >= Fo.Fm * 0.05; if (!A.visible) return;
-      const a = i * 2 * Math.PI / Np, bx = R * Math.cos(a), by = R * Math.sin(a), L = 30 * F / Fref + 4, U = Fo.U[i];
-      l3Aim(A, bx - U[0] * L, by - U[1] * L, zf, bx + U[0] * 2.5, by + U[1] * 2.5, zf);
-      P[n++] = bx; P[n++] = by; P[n++] = zf; P[n++] = Fo.P[0]; P[n++] = Fo.P[1]; P[n++] = zf;
-    });
-    G.ln.visible = G.roll.visible = on; G.ln.geometry.setDrawRange(0, n / 3); G.ln.geometry.attributes.position.needsUpdate = true; G.roll.position.set(Fo.P[0], Fo.P[1], zf);
+    const on = !!(S.show.f && Math.abs(S.T) > 1);
+    if (on) {
+      if (G._fAl !== al || G._fT !== S.T || !G._fOn) {
+        G._fAl = al; G._fT = S.T;
+        const Fref = RV.Ta / 2 / 0.6, P = G.ln.geometry.attributes.position.array; let n = 0;
+        for (let i = 0; i < Np; i++) {
+          const A = G.fa[i], F = Fo.F[i]; A.visible = F >= Fo.Fm * 0.05; if (!A.visible) continue;
+          const bx = RV_BX[i], by = RV_BY[i], L = 30 * F / Fref + 4, U = Fo.U[i];
+          l3Aim(A, bx - U[0] * L, by - U[1] * L, zf, bx + U[0] * 2.5, by + U[1] * 2.5, zf);
+          P[n++] = bx; P[n++] = by; P[n++] = zf; P[n++] = Fo.P[0]; P[n++] = Fo.P[1]; P[n++] = zf;
+        }
+        G.ln.geometry.setDrawRange(0, n / 3); G.ln.geometry.attributes.position.needsUpdate = true; G.roll.position.set(Fo.P[0], Fo.P[1], zf);
+      }
+      G.ln.visible = G.roll.visible = true;
+    } else if (G._fOn !== false) {
+      for (let i = 0; i < Np; i++) G.fa[i].visible = false;
+      G.ln.visible = G.roll.visible = false;
+    }
+    G._fOn = on;
     G.aIn.visible = !!S.n && !!S.show.et1; G.aOut.visible = !!S.n; G.aIn.scale.y = G.aOut.scale.y = S.n < 0 ? -1 : 1;
   },
   noms(S, K) {

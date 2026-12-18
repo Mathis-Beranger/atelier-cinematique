@@ -136,14 +136,15 @@ def lumiere(P, J):
     f2 = hdr.lire(os.path.join(RES, 'hdri', HDRI + '_2k.hdr'))
     env = hdr.zup(f2, ENV_W, ENV_H, LACET)
     brut = np.ascontiguousarray(hdr.vers_rgbe(env).transpose(2, 0, 1)).tobytes()     # plans R, G, B, E à la suite : se compresse mieux
-    J['env'] = {'vue': P.vue(zlib.compress(brut, 9)), 'w': ENV_W, 'h': ENV_H, 'plans': True, 'nom': HDRI, 'lacet': LACET}
+    zb = zlib.compress(brut, 9)
+    J['env'] = {'vue': P.vue(zb), 'w': ENV_W, 'h': ENV_H, 'plans': True, 'nom': HDRI, 'lacet': LACET}
     src = os.path.join(RES, 'hdri', HDRI + '_4k.hdr')
     f = hdr.lire(src) if os.path.exists(src) else f2
     if f.shape[1] != FOND_W: f = hdr.reduire(f, FOND_W, FOND_W // 2)
     ldr = srgb(aces(f.astype(np.float64) * EXPO_FOND))
     im = Image.fromarray((ldr * 255 + 0.5).astype(np.uint8)).transpose(Image.FLIP_TOP_BOTTOM)
     J['fond'] = {'image': P.image(im, 84), 'lacet': LACET, 'hauteur': HAUTEUR_PRISE, 'rayon': RAYON_FOND, 'expo': EXPO_FOND}
-    print(f'lumière : env {ENV_W}×{ENV_H} ({len(zlib.compress(brut, 9)) / 1e6:.2f} Mo), fond {FOND_W}×{FOND_W // 2}')
+    print(f'lumière : env {ENV_W}×{ENV_H} ({len(zb) / 1e6:.2f} Mo), fond {FOND_W}×{FOND_W // 2}')
 
 
 # ---------------------------------------------------------------- matières répétables
@@ -160,13 +161,12 @@ def matieres(P, J):
         c, n, r, ao, m = (carte(d, s) for s in ('_Color.jpg', '_NormalGL.jpg', '_Roughness.jpg', '_AmbientOcclusion.jpg', '_Metalness.jpg'))
         haut = lambda im: im.transpose(Image.FLIP_TOP_BOTTOM)          # rangée du bas d'abord (v = 0 en bas)
         e = {'taille': carreau}
-        if c: e['map'] = P.image(haut(carre(Image.open(c).convert('RGB'), S)), 82)
+        if c and nom != 'usure': e['map'] = P.image(haut(carre(Image.open(c).convert('RGB'), S)), 82)
         if n: e['normal'] = P.image(haut(carre(Image.open(n).convert('RGB'), S)), 88)
         if nom == 'usure':                                                  # rugosité tirée des taches de la carte de couleur : de 0,62 à 1 × la rugosité de la matière
             l = np.asarray(carre(Image.open(c).convert('L'), S), float); l = (l - np.percentile(l, 2)) / max(1, np.percentile(l, 98) - np.percentile(l, 2))
             r_img = Image.fromarray((255 * (1 - 0.38 * np.clip(l, 0, 1))).astype(np.uint8))
             e['arm'] = P.image(haut(Image.merge('RGB', (Image.new('L', r_img.size, 255), r_img, Image.new('L', r_img.size, 0)))), 90); e['metal'] = False
-            e.pop('map', None)
         elif r:                                                             # R = occlusion, G = rugosité, B = métal (comme glTF)
             R_ = carre(Image.open(r).convert('L'), S)
             A_ = carre(Image.open(ao).convert('L'), S) if ao else Image.new('L', R_.size, 255)
@@ -190,12 +190,16 @@ _NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 def charger_gltf(chemin):
     """Rend (json, binaire, lire_image(i) → PIL)."""
     if chemin.endswith('.glb'):
-        b = open(chemin, 'rb').read()
+        with open(chemin, 'rb') as fh:
+            b = fh.read()
         n = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + n]); o = 20 + n
         bn = struct.unpack('<I', b[o:o + 4])[0]; binaire = b[o + 8:o + 8 + bn]; base = os.path.dirname(chemin)
     else:
-        J = json.load(open(chemin, encoding='utf-8')); base = os.path.dirname(chemin)
-        binaire = open(os.path.join(base, J['buffers'][0]['uri']), 'rb').read()
+        with open(chemin, encoding='utf-8') as fh:
+            J = json.load(fh)
+        base = os.path.dirname(chemin)
+        with open(os.path.join(base, J['buffers'][0]['uri']), 'rb') as fh:
+            binaire = fh.read()
 
     def img(i):
         im = J['images'][i]
@@ -207,16 +211,17 @@ def charger_gltf(chemin):
 
 def acc(J, B, i):
     a = J['accessors'][i]; v = J['bufferViews'][a['bufferView']]
-    dt, nc = _DT[a['componentType']], _NC[a['type']]
-    o = v.get('byteOffset', 0) + a.get('byteOffset', 0); st = v.get('byteStride'); t = np.dtype(dt).itemsize * nc
-    if st and st != t:
-        brut = np.frombuffer(B, np.uint8, a['count'] * st, o).reshape(a['count'], st)[:, :t]
-        x = np.frombuffer(brut.tobytes(), dt).reshape(a['count'], nc)
+    dt, nc = np.dtype(_DT[a['componentType']]), _NC[a['type']]
+    o = v.get('byteOffset', 0) + a.get('byteOffset', 0); st = v.get('byteStride'); t = dt.itemsize * nc; n = a['count']
+    if st and st != t and n:
+        brut = np.frombuffer(B, np.uint8, (n - 1) * st + t, o)
+        brut = brut[(np.arange(n)[:, None] * st + np.arange(t)).ravel()]
+        x = np.frombuffer(brut.tobytes(), dt).reshape(n, nc)
     else:
-        x = np.frombuffer(B, dt, a['count'] * nc, o).reshape(a['count'], nc)
+        x = np.frombuffer(B, dt, n * nc, o).reshape(n, nc)
     x = x.astype(np.float64)
     if a.get('normalized'):
-        x = x / {5121: 255, 5123: 65535, 5120: 127, 5122: 32767}.get(a['componentType'], 1)
+        x = np.maximum(x / {5121: 255, 5123: 65535, 5120: 127, 5122: 32767}.get(a['componentType'], 1), -1.0)
     return x[:, 0] if nc == 1 else x
 
 
@@ -316,7 +321,9 @@ def main():
     for k, v in som.get('modeles', {}).items():
         v = dict(v); v['octets'] = sum(P.vues[p['vue']][1] for p in v['prims']) + sum(P.vues[P.images[i]['vue']][1] for m in v['mats'] for i in {m.get(x) for x in ('map', 'normal', 'arm', 'ao')} if i is not None)
         v.pop('prims'); v.pop('mats'); som['modeles'][k] = v
-    json.dump(som, open(os.path.join(SORTIE, 'decor.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    with open(os.path.join(SORTIE, 'decor.json'), 'w', encoding='utf-8', newline='\n') as fh:
+        json.dump(som, fh, ensure_ascii=False, indent=1)
+        fh.write('\n')
     print(f'→ {chemin} : {os.path.getsize(chemin) / 1e6:.2f} Mo ({len(P.images)} images, {len(P.vues)} vues)')
 
 

@@ -183,7 +183,8 @@ class Licences(unittest.TestCase):
     def poser(self, rel, texte):
         p = os.path.join(self.r, rel)
         os.makedirs(os.path.dirname(p), exist_ok=True)
-        open(p, 'w', encoding='utf-8').write(texte)
+        with open(p, 'w', encoding='utf-8') as h:
+            h.write(texte)
 
     def test_CataloguePuisDossierPuisCredits(self):
         self.poser('glb/catalogue.json', json.dumps([{'fichier': 'a/x.glb', 'licence': 'CC0-1.0'}]))
@@ -203,7 +204,8 @@ class Parcours(unittest.TestCase):
         self.r = self.d.name
         os.makedirs(os.path.join(self.r, 'glb', 'pieces'))
         ecrire_glb(os.path.join(self.r, 'glb', 'pieces', 'bon.glb'), [(CUBE_P, CUBE_F, None, None, 4)])
-        open(os.path.join(self.r, 'glb', 'pieces', 'casse.glb'), 'wb').write(b'pas un glb')
+        with open(os.path.join(self.r, 'glb', 'pieces', 'casse.glb'), 'wb') as h:
+            h.write(b'pas un glb')
         self.js = os.path.join(self.r, 'glb', 'audit.json')
 
     def tearDown(self):
@@ -214,7 +216,8 @@ class Parcours(unittest.TestCase):
         self.assertEqual(n, 2)
         self.assertIn('erreur', res['glb/pieces/casse.glb'])
         self.assertEqual(res['glb/pieces/bon.glb']['triangles'], 12)
-        self.assertEqual(json.load(open(self.js, encoding='utf-8'))['fichiers'].keys(), res.keys())
+        with open(self.js, encoding='utf-8') as h:
+            self.assertEqual(json.load(h)['fichiers'].keys(), res.keys())
 
     def test_ReprendSansRecalculer_MaisRefaitSiLeFichierChange(self):
         A.auditer(self.r, self.js)
@@ -224,15 +227,18 @@ class Parcours(unittest.TestCase):
         self.assertEqual((n, res['glb/pieces/bon.glb']['triangles']), (2, 24))
 
     def test_RepartDeZero_QuandJsonCorrompu(self):
-        open(self.js, 'w').write('{coupé')
+        with open(self.js, 'w', encoding='utf-8') as h:
+            h.write('{coupé')
         self.assertEqual(A.auditer(self.r, self.js)[1], 2)
 
     def test_RemplaceSeulementLAnnexe_EtEcritEnLF(self):
         res, _ = A.auditer(self.r, self.js)
         doc = os.path.join(self.r, 'doc.md')
-        open(doc, 'w', encoding='utf-8', newline='\n').write(f'avant\n{A.DEBUT}\nvieux\n{A.FIN}\naprès\n')
+        with open(doc, 'w', encoding='utf-8', newline='\n') as h:
+            h.write(f'avant\n{A.DEBUT}\nvieux\n{A.FIN}\naprès\n')
         A.ecrire_annexe(res, doc)
-        brut = open(doc, 'rb').read()
+        with open(doc, 'rb') as h:
+            brut = h.read()
         t = brut.decode('utf-8')
         self.assertNotIn(b'\r', brut)
         self.assertTrue(t.startswith('avant\n') and t.endswith('après\n'))

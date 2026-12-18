@@ -35,10 +35,14 @@ function dyTau(S, Q) {
 // Tout le cycle, échantillonné une fois par réglage : lignes [t, τ1 total, rotor, bras, couplage, vitesses, poids, τ2 …, q̇1, q̇2], pointes et valeurs efficaces
 function dyCyc(S) {
   const key = [S.iN, S.mc, S.T, S.plan, S.mvt].join(); if (S.cy && S.cy.key === key) return S.cy;
-  const c = 2 * (S.T + DY.tp), n = 320, R = [], pk = [0, 0], pw = [0, 0], ef = [0, 0], T = ['tot', 'rot', 'bras', 'cpl', 'vit', 'pes'];
-  for (let i = 0; i <= n; i++) { const t = c * i / n, Q = dyQ(S, Math.min(t, c - 1e-9)), D = dyTau(S, Q); R.push([t, ...T.map(k => D.t1[k]), ...T.map(k => D.t2[k]), Q[0][1], Q[1][1]]);
-    [D.t1.tot, D.t2.tot].forEach((v, j) => { pk[j] = Math.max(pk[j], Math.abs(v)); ef[j] += v * v / (n + 1); pw[j] = Math.max(pw[j], Math.abs(Q[j][1])); }); }
-  return S.cy = { key, c, R, pk, pw, ef: ef.map(Math.sqrt) };
+  const c = 2 * (S.T + DY.tp), n = 320, R = [], pts = Array.from({ length: 12 }, () => []), yMax = [0.01, 0.01], pk = [0, 0], pw = [0, 0], ef = [0, 0], T = ['tot', 'rot', 'bras', 'cpl', 'vit', 'pes'];
+  for (let i = 0; i <= n; i++) {
+    const t = c * i / n, Q = dyQ(S, Math.min(t, c - 1e-9)), D = dyTau(S, Q), row = [t, ...T.map(k => D.t1[k]), ...T.map(k => D.t2[k]), Q[0][1], Q[1][1]];
+    R.push(row);
+    for (let j = 0; j < 12; j++) { const v = row[1 + j]; pts[j].push([t, v]); const ax = j < 6 ? 0 : 1; if (Math.abs(v) > yMax[ax]) yMax[ax] = Math.abs(v); }
+    [D.t1.tot, D.t2.tot].forEach((v, j) => { pk[j] = Math.max(pk[j], Math.abs(v)); ef[j] += v * v / (n + 1); pw[j] = Math.max(pw[j], Math.abs(Q[j][1])); });
+  }
+  return S.cy = { key, c, R, pts, yMax, pk, pw, ef: ef.map(Math.sqrt) };
 }
 physMake('dyn2r', {
   nav: 'Dynamique du bras 2R', t: 'Quel couple pour ce mouvement ?', s: 'Bras 2R · inertie qui change avec la posture · couplage des axes · rapport de réduction',
@@ -92,11 +96,11 @@ physMake('dyn2r', {
     (gw > 300 ? ['vert : en continu · jaune : en pointe · rouge : hors limite · triangle : pointe du cycle'] : ['vert : en continu · jaune : en pointe', 'rouge : hors limite · triangle : pointe du cycle']).forEach((s, i) => physTxt(x, s, gx, gy + 30 + 4 * 50 + i * 14, C.mute, C, 10, 'left', 500));
   },
   graphs(S, K, C) {
-    const R = K.cy.R, dec = S.show.dec, ser = o => [['rotor', LB.f, 2], ['bras', LB.in, 3], ['couplage', LB.out, 4], ['vitesses', LB.vio, 5], ['poids', LB.fix, 6]].filter(() => dec).map(([n, c, i]) => ({ c, n, thin: true, pts: R.map(r => [r[0], r[o + i - 1]]) })).concat([{ c: C.ink, n: 'total', lw: 3, pts: R.map(r => [r[0], r[o]]) }]);
-    const ax = j => { const m = Math.max(0.01, ...R.map(r => Math.max(...r.slice(1 + 6 * j, 7 + 6 * j).map(Math.abs)))); return { u: 'N·m', y: lbNice(m * 1.05), x0: 0, x1: K.cy.c, xf: v => fr(v, 2) + ' s', cur: K.tc }; };
+    const pts = K.cy.pts, dec = S.show.dec, ser = o => (dec ? [['rotor', LB.f, 1], ['bras', LB.in, 2], ['couplage', LB.out, 3], ['vitesses', LB.vio, 4], ['poids', LB.fix, 5]].map(([n, c, i]) => ({ c, n, thin: true, pts: pts[o + i] })) : []).concat([{ c: C.ink, n: 'total', lw: 3, pts: pts[o] }]);
+    const ax = j => ({ u: 'N·m', y: lbNice(K.cy.yMax[j] * 1.05), x0: 0, x1: K.cy.c, xf: v => fr(v, 2) + ' s', cur: K.tc });
     const [L1] = DY.L, m11 = d => K.A1 + K.A2 + 2 * L1 * K.S2 * Math.cos(d * DEG), q2 = wrap180(K.q[1] / DEG);
     return [
-      Object.assign({ t: 'Couple à l’axe 1', s: ser(1) }, ax(0)), Object.assign({ t: 'Couple à l’axe 2', s: ser(7) }, ax(1)),
+      Object.assign({ t: 'Couple à l’axe 1', s: ser(0) }, ax(0)), Object.assign({ t: 'Couple à l’axe 2', s: ser(6) }, ax(1)),
       { t: 'Inertie vue par l’axe 1, selon l’angle du coude', u: 'kg·m²', y0: 0, y1: lbNice((K.Jr + m11(0)) * 1.1), x0: -180, x1: 180, xu: '°', cur: q2,
         s: [{ c: LB.f, n: 'rotor seul', dash: [5, 4], f: () => K.Jr }, { c: LB.in, n: 'bras seul', f: m11 }, { c: C.ink, n: 'total', lw: 3, f: d => K.Jr + m11(d) }] },
     ];

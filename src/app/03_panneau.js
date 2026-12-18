@@ -119,7 +119,7 @@ function applyParams(R, p) {
     const rp = R.restPose(p); if (rp) R.q = rp;
     notes.push(`La posture précédente n’est plus possible avec ces paramètres : le robot est passé à ${R.joints.map((J, i) => `${J.label} = ${fr(R.q[i], 0)}°`).join(', ')}.`);
   }
-  R.err = null; R.lastF = null; R.qv = null; R.ghostQ = null; R.cfg = R.detectCfg(R.q); R.rec.length = 0;
+  R.err = null; R.lastF = null; R.qv = null; R.ghostQ = null; R.cfg = R.detectCfg(R.q); R.rec.length = 0; R._pver = (R._pver || 0) + 1;
   const f = fkSafe(R, R.q); R.target = f.op.slice();
   const lost = [];
   R.poses = R.poses.filter(P => { const F = inside(P.q) ? fkOK(R, P.q) : null; if (F) { P.op = F.op.slice(); P.cfg = R.detectCfg(P.q); P.tip = F.tip; return true; } lost.push(P.name); return false; });
@@ -245,22 +245,27 @@ function fillRange(el, J, v, joint) {
 const val = (v, u) => u === '°' ? `${fr(v)}°` : `${fr(v, 0)}<u>mm</u>`;
 function refresh() {
   const R = cur, f = fkSafe(R, R.q), op = R.mode === 'op', busy = !!playing;
-  const sp = op ? 'x' : 'q', setV = op ? R.target : R.q, setJ = op ? R.ops : R.joints, getV = op ? R.q : f.op, getJ = op ? R.joints : R.ops;
-  setJ.forEach((J, i) => { const el = $(`${R.id}-${sp}-${i}`); if (+el.value !== setV[i]) el.value = setV[i]; el.disabled = busy; fillRange(el, J, setV[i], !op); const nb = $(`${R.id}-${sp}-${i}-o`); nb.disabled = busy; if (document.activeElement !== nb) { const s = numVal(setV[i], J); if (nb.value !== s) nb.value = s; } });
-  getJ.forEach((J, i) => { $(`get-${i}`).innerHTML = val(getV[i], J.unit); });
-  $('getblk').classList.toggle('err', op && !!R.err);
-  if (op) {
-    const ok = validCfgs(R, R.target);
-    qa('.chip').forEach(c => { const k = c.dataset.key, v = +c.dataset.v; c.classList.toggle('on', R.cfg[k] === v); c.setAttribute('aria-pressed', R.cfg[k] === v); c.classList.toggle('nope', !ok.some(o => sameCfg({ ...R.cfg, [k]: v }, o))); c.disabled = busy; });
-    $('count').textContent = `${ok.length} sur ${allCfgs(R).length}`;
+  if (!panel.hidden) {
+    const sp = op ? 'x' : 'q', setV = op ? R.target : R.q, setJ = op ? R.ops : R.joints, getV = op ? R.q : f.op, getJ = op ? R.joints : R.ops;
+    setJ.forEach((J, i) => { const el = $(`${R.id}-${sp}-${i}`); if (+el.value !== setV[i]) el.value = setV[i]; el.disabled = busy; fillRange(el, J, setV[i], !op); const nb = $(`${R.id}-${sp}-${i}-o`); nb.disabled = busy; if (document.activeElement !== nb) { const s = numVal(setV[i], J); if (nb.value !== s) nb.value = s; } });
+    getJ.forEach((J, i) => { const g = $(`get-${i}`), h = val(getV[i], J.unit); if (g._h !== h) { g._h = h; g.innerHTML = h; } });
+    $('getblk').classList.toggle('err', op && !!R.err);
+    if (op) {
+      const ok = validCfgs(R, R.target);
+      qa('.chip').forEach(c => { const k = c.dataset.key, v = +c.dataset.v; c.classList.toggle('on', R.cfg[k] === v); c.setAttribute('aria-pressed', R.cfg[k] === v); c.classList.toggle('nope', !ok.some(o => sameCfg({ ...R.cfg, [k]: v }, o))); c.disabled = busy; });
+      $('count').textContent = `${ok.length} sur ${allCfgs(R).length}`;
+    }
+    if (calcOpen && ptab === 'ana') { const ch = eqContent(R), ce = $('calc'); if (ce._h !== ch) { ce._h = ch; ce.innerHTML = ch; } qa('[data-level]').forEach(b => b.setAttribute('aria-pressed', b.dataset.level === level)); }
+    if (qpOpen && ptab === 'ana' && hasQP(R) && $('cvC')) drawC();
+    if (curvesOpen && ptab === 'ana') { $('cv-live').setAttribute('aria-pressed', chartMode === 'live'); $('cv-cmp').setAttribute('aria-pressed', chartMode === 'compare'); drawCharts(); }
+    ['setP', 'runJ', 'runL', 'clear'].forEach(id => { const e = $(id); if (e) e.disabled = busy; });
+    syncToolUI(R);
+    const tm = $('trajmsg'); if (tm) { const th = R.msg ? R.msg.text : ''; if (tm._h !== th) { tm._h = th; tm.innerHTML = th; } tm.classList.toggle('bad', !!(R.msg && R.msg.bad)); }
+    const cb = $('cutbox');
+    if (cb) { cb.hidden = !showWS; const el = $('cutz'); if (+el.min !== (R.cutMin || 0)) el.min = R.cutMin || 0; if (+el.max !== R.cutMax) el.max = R.cutMax; if (+el.value !== R.cut) el.value = R.cut; $('cutz-o').textContent = frInt(R.cut) + ' mm'; el.style.setProperty('--lo', '0%'); el.style.setProperty('--hi', (R.cut - el.min) / (el.max - el.min) * 100 + '%'); el.style.setProperty('--z', '0%'); }
+    syncMotionUI(R); syncParamUI(R); syncLawUI(R);
   }
-  if (calcOpen && ptab === 'ana') { $('calc').innerHTML = eqContent(R); qa('[data-level]').forEach(b => b.setAttribute('aria-pressed', b.dataset.level === level)); }
-  if (qpOpen && ptab === 'ana' && hasQP(R) && $('cvC')) drawC();
-  if (curvesOpen && ptab === 'ana') { $('cv-live').setAttribute('aria-pressed', chartMode === 'live'); $('cv-cmp').setAttribute('aria-pressed', chartMode === 'compare'); drawCharts(); }
-  ['setP', 'runJ', 'runL', 'clear'].forEach(id => { const e = $(id); if (e) e.disabled = busy; });
-  syncToolUI(R);
   syncPts(R, busy);
-  const tm = $('trajmsg'); if (tm) { tm.innerHTML = R.msg ? R.msg.text : ''; tm.classList.toggle('bad', !!(R.msg && R.msg.bad)); }
   const pills = [], W0 = R.wk;
   if (R.hitStop && R.hitStop.q.some((v, k) => Math.abs(v - R.q[k]) > 1e-6)) R.hitStop = null;
   if (!playing) { R.hit = null; if (W0 && !R.hitStop) { const m = collideAt(R, W0, W0.objs, R.q, W0.objs.findIndex(o => o.held)); if (m) R.hit = { msg: m, p: HIT_P && HIT_P.slice() }; } }
@@ -273,10 +278,8 @@ function refresh() {
   if (!pills.length) R.sing(R.q).forEach(s => pills.push(`<div class="pill warn">${s}</div>`));      // une alerte rouge passe avant la singularité
   const lg = $('wsleg'); lg.hidden = !showWS;
   if (showWS) { const h = wsLegend(R); if (T.legend !== h) { T.legend = h; lg.innerHTML = h; } }
-  const cb = $('cutbox');
-  if (cb) { cb.hidden = !showWS; const el = $('cutz'); if (+el.min !== (R.cutMin || 0)) el.min = R.cutMin || 0; if (+el.max !== R.cutMax) el.max = R.cutMax; if (+el.value !== R.cut) el.value = R.cut; $('cutz-o').textContent = frInt(R.cut) + ' mm'; el.style.setProperty('--lo', '0%'); el.style.setProperty('--hi', (R.cut - el.min) / (el.max - el.min) * 100 + '%'); el.style.setProperty('--z', '0%'); }
-  $('alerts').innerHTML = pills.join('');
-  syncMotionUI(R); syncParamUI(R); syncPrgUI(R); syncLawUI(R);
+  const al = $('alerts'), ah = pills.join(''); if (al._h !== ah) { al._h = ah; al.innerHTML = ah; }
+  syncPrgUI(R);
   updateGhost(R); updateMission(); updateLabels(R); padSync(R); bandSync(R);
 }
 

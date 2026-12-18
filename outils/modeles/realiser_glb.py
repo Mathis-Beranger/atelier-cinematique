@@ -13,7 +13,7 @@ Usage (depuis « fichier 3D robot ») :
   py -3.12 outils/modeles/realiser_glb.py kr6 lrmate      # quelques-uns
   py -3.12 outils/modeles/realiser_glb.py --composantes kr6   # GLB de contrôle : une couleur par composante (glb_realiste/_controle/)
 """
-import json, os, shutil, sys
+import copy, json, os, shutil, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glbio
@@ -190,8 +190,8 @@ def realiser(cle, controle=False):
     proprio = {}
     for ni, nd in enumerate(j['nodes']):
         if 'mesh' in nd: proprio.setdefault(nd['mesh'], []).append(ni)
+    j_src = copy.deepcopy(j)
     nouv = glbio.Ecrivain(j)   # vide bufferViews/accessors : on réécrit tout (le binaire d'origine reste lisible via b)
-    j_src, _ = glbio.charger(src)
 
     def mat_index(nom):
         if nom not in mats_utilises:

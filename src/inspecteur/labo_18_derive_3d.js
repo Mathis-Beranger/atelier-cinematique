@@ -18,8 +18,15 @@ PHYS_LABS.derive.m3 = {
     if (key !== G.key) { G.key = key; const A = G.path.geometry.attributes.position.array; for (let i = 0; i < 120; i++) { const p = drPath(S, i / 120); A[3 * i] = p[0] / 100; A[3 * i + 1] = p[1] / 100; A[3 * i + 2] = zt + 0.016; } G.path.geometry.attributes.position.needsUpdate = true;
       const s = drPath(S, 0); G.st.position.set(s[0] / 100, s[1] / 100, zt + 0.03); }
     // Traces du coude et du poignet, projetées sur la table
-    [[G.t2, 0], [G.t3, 2]].forEach(([l, o]) => { const A = l.geometry.attributes.position.array, n = Math.min(S.tr.length, 2400); for (let i = 0; i < n; i++) { const r = S.tr[i]; A[3 * i] = r[o] / 100; A[3 * i + 1] = r[o + 1] / 100; A[3 * i + 2] = zt + 0.012; }
-      l.geometry.setDrawRange(0, n); l.geometry.attributes.position.needsUpdate = true; l.visible = !!S.show.tr; });
+    const showTr = !!S.show.tr, n = Math.min(S.tr.length, 2400), lastTr = n ? S.tr[n - 1] : null;
+    G.t2.visible = G.t3.visible = showTr;
+    if (showTr && (G._trN !== n || G._trLast !== lastTr)) {
+      G._trN = n; G._trLast = lastTr;
+      const A2 = G.t2.geometry.attributes.position.array, A3 = G.t3.geometry.attributes.position.array;
+      for (let i = 0; i < n; i++) { const r = S.tr[i]; A2[3 * i] = r[0] / 100; A2[3 * i + 1] = r[1] / 100; A2[3 * i + 2] = zt + 0.012; A3[3 * i] = r[2] / 100; A3[3 * i + 1] = r[3] / 100; A3[3 * i + 2] = zt + 0.012; }
+      G.t2.geometry.setDrawRange(0, n); G.t2.geometry.attributes.position.needsUpdate = true;
+      G.t3.geometry.setDrawRange(0, n); G.t3.geometry.attributes.position.needsUpdate = true;
+    }
   },
   noms(S, K, G) {
     const W = (x, y, z) => V3(x / 100, z, -y / 100), zt = G.zt, s = drPath(S, 0), h = S.cote / 2;

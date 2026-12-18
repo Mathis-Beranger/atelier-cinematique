@@ -36,7 +36,7 @@ function physOpen(key, ctx = {}) {
   L.build($('physB'), ctx); if (L.resize) L.resize(); PHYS.last = performance.now();
   $('physX').focus({ preventScroll: true });
 }
-function physClose() { if (!PHYS.on) return; PHYS.on = false; PHYS.el.hidden = true; if (PHYS.lab && PHYS.lab.close) PHYS.lab.close(); const b = INSP.el && INSP.el.querySelector('[data-do="phys"]'); if (b) b.focus({ preventScroll: true }); }
+function physClose() { if (!PHYS.on) return; PHYS.on = false; PHYS.el.hidden = true; if (PHYS.lab && PHYS.lab.close) PHYS.lab.close(); const b = INSP.el && INSP.el.querySelector('[data-do^="phys:"]'); if (b) b.focus({ preventScroll: true }); }
 function physFrame(now) { const dt = Math.min(0.05, (now - PHYS.last) / 1000); PHYS.last = now; if (PHYS.lab) PHYS.lab.frame(dt, now); }
 // Canevas net sur les écrans haute densité ; couleurs prises au thème
 function physCanvas(c) {
@@ -44,10 +44,12 @@ function physCanvas(c) {
   c.width = Math.max(1, Math.round(r.width * d)); c.height = Math.max(1, Math.round(r.height * d));
   const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c, x, w: r.width, h: r.height };
 }
+let _ptK = null, _ptV = null;
 function physTheme() {
-  const s = getComputedStyle(document.documentElement), g = k => s.getPropertyValue(k).trim();
-  return { ink: g('--ink') || '#14171A', mute: g('--mute') || '#6B7280', line: g('--line') || '#DDD', card: g('--card') || '#fff', bg: g('--bg') || '#F4F2EE', dark: theme === 'dark',
-    q: g('--q') || '#1668F5', x: g('--x') || '#F0641E', xi: g('--x-ink') || '#C2470A', bad: g('--bad') || '#E5484D', ok: g('--ok') || '#12A06A',
+  if (_ptK === theme && _ptV) return _ptV;
+  _ptK = theme;
+  return _ptV = { ink: tok('--ink') || '#14171A', mute: tok('--mute') || '#6B7280', line: tok('--line') || '#DDD', card: tok('--card') || '#fff', bg: tok('--bg') || '#F4F2EE', dark: theme === 'dark',
+    q: tok('--q') || '#1668F5', x: tok('--x') || '#F0641E', xi: tok('--x-ink') || '#C2470A', bad: tok('--bad') || '#E5484D', ok: tok('--ok') || '#12A06A',
     font: getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif' };
 }
 function physArrow(x, x0, y0, x1, y1, col, lw = 2, hd = 7) {
@@ -150,9 +152,9 @@ PHYS_LABS.servo = {
     const K = pmCalc(S);
     if (S.play) S.th = (S.th + K.wm * dt / S.slow) % (2 * Math.PI * 1000);
     if (S.view !== '3d') this.coupe(K);
-    if (S.view !== '2d') { pm3Render(this, K, dt); if (S.view === '3d') { this.vc.x.clearRect(0, 0, this.vc.w, this.vc.h); this.vecteurs(this.vc.x, this.vR, 1, 1, PM.p * S.th, this.C); } }
+    if (S.view !== '2d') { pm3Render(this, K, S.play ? dt : 0); if (S.view === '3d') { this.vc.x.clearRect(0, 0, this.vc.w, this.vc.h); this.vecteurs(this.vc.x, this.vR, 1, 1, PM.p * S.th, this.C); } }
     this.graphs(K);
-    S.tv += dt; if (S.tv > 0.15) { S.tv = 0; this.C = physTheme(); this.text(false); }
+    S.tv += dt; if (S.tv > 0.15) { S.tv = 0; this.C = physTheme(); this.text(false, K); }
   },
   // ----- Coupe du moteur -----
   coupe(K) {
@@ -279,8 +281,8 @@ PHYS_LABS.servo = {
     x.strokeStyle = C.ink; x.globalAlpha = 0.35; x.beginPath(); x.moveTo(X(0), t); x.lineTo(X(0), h - b); x.stroke(); x.globalAlpha = 1;
   },
   // ----- Valeurs du moment et textes -----
-  text(full) {
-    const S = this.S, K = pmCalc(S), b = this.box; if (!b) return;
+  text(full, K0) {
+    const S = this.S, K = K0 || pmCalc(S), b = this.box; if (!b) return;
     const sat = K.U > K.Ulim, gen = K.P < -0.5, eta = K.P > 0.5 ? K.P / (K.P + K.Pj) : null;
     const val = `<div><span>Couple</span><b>${fr(K.T, 2)} N·m</b></div><div><span>Vitesse</span><b>${frInt(S.n)} tr/min</b></div>
       <div><span>Fréquence des courants</span><b>${fr(K.fe, 0)} Hz</b></div><div><span>Courant</span><b>${fr(S.I, 1)} A crête · ${fr(S.I / Math.SQRT2, 1)} A eff.</b></div>

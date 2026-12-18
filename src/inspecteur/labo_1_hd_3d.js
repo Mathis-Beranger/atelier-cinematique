@@ -45,14 +45,31 @@ PHYS_LABS.hd.m3 = {
     const w0 = 0.022, r0 = 0.752, thw = S.th, thf = -S.th / HD.N + (K.tw + K.ek) * AMIN * 40, be = thw - thf;
     G.wg.rotation.z = thw; G.flex.rotation.z = thf;
     // anneau inextensible (fibre neutre de rayon r0) : même loi que l'inspecteur (meca.js, mecaOnde), dents inclinées de β
-    G.def.forEach(({ g, B }) => { const p = g.attributes.position.array;
-      for (let i = 0, n = B.length; i < n; i += 3) { const [w, s] = mecaOnde(w0 * B[i + 2], r0, B[i], B[i + 1] - be), r = B[i] + w, a = B[i + 1] + s / r; p[i] = r * Math.cos(a); p[i + 1] = r * Math.sin(a); }
-      g.attributes.position.needsUpdate = true; });
-    const def = (r, a, rn = r0) => { const [w, s, b] = mecaOnde(w0, rn, r, a - thw), rr = r + w, q = a + s / rr; return [rr * Math.cos(q), rr * Math.sin(q), q + b]; };
-    // billes : vitesse de cage (moyenne des vitesses des bagues pondérée par les diamètres de contact, billes φ0,072 sur φ1,364 ; meca.js, mecaCage)
-    const g = 0.072 / 1.364, cage = 0.5 * ((1 - g) * thw + (1 + g) * thf);
-    G.balls.forEach((b, i) => { const q = def(0.682, cage + i * 2 * Math.PI / 22, 0.682); b.position.x = q[0]; b.position.y = q[1]; });
-    G.dent.visible = !!S.show.dent; { const q = def(r0 + 0.012, thf + 0.35 * 2 * Math.PI / HD.Zf + Math.PI / 2); G.dent.position.x = q[0]; G.dent.position.y = q[1]; G.dent.rotation.z = q[2] + Math.PI / 2; }
+    if (G._be !== be) {
+      G._be = be;
+      for (let d = 0; d < G.def.length; d++) {
+        const { g, B } = G.def[d], p = g.attributes.position.array;
+        for (let i = 0, n = B.length; i < n; i += 3) {
+          const ri = B[i], ai = B[i + 1], a = w0 * B[i + 2], ph = ai - be, s2 = Math.sin(2 * ph);
+          const b = 1.5 * a / r0 * s2, w = a * Math.cos(2 * ph), s = -0.5 * a * s2 + (ri - r0) * b, r = ri + w, ang = ai + s / r;
+          p[i] = r * Math.cos(ang); p[i + 1] = r * Math.sin(ang);
+        }
+        g.attributes.position.needsUpdate = true;
+      }
+    }
+    if (G._thw !== thw || G._thf !== thf) {
+      G._thw = thw; G._thf = thf;
+      // billes : vitesse de cage (moyenne des vitesses des bagues pondérée par les diamètres de contact, billes φ0,072 sur φ1,364 ; meca.js, mecaCage)
+      const g = 0.072 / 1.364, cage = 0.5 * ((1 - g) * thw + (1 + g) * thf), step = 2 * Math.PI / 22;
+      for (let i = 0; i < 22; i++) {
+        const a = cage + i * step, ph = a - thw, r = 0.682 + w0 * Math.cos(2 * ph), q = a - 0.5 * w0 * Math.sin(2 * ph) / r;
+        G.balls[i].position.x = r * Math.cos(q); G.balls[i].position.y = r * Math.sin(q);
+      }
+      const ad = thf + 0.35 * 2 * Math.PI / HD.Zf + Math.PI / 2, ph = ad - thw, s2 = Math.sin(2 * ph);
+      const b = 1.5 * w0 / r0 * s2, w = w0 * Math.cos(2 * ph), s = -0.5 * w0 * s2 + 0.012 * b, rr = r0 + 0.012 + w, q = ad + s / rr;
+      G.dent.position.x = rr * Math.cos(q); G.dent.position.y = rr * Math.sin(q); G.dent.rotation.z = q + b + Math.PI / 2;
+    }
+    G.dent.visible = !!S.show.dent;
     G.zone.visible = !!S.show.zone;
     G.aIn.visible = G.aOut.visible = !!S.n; G.aIn.scale.y = S.n < 0 ? -1 : 1; G.aOut.scale.y = S.n < 0 ? 1 : -1;
   },

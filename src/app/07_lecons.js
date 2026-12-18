@@ -269,9 +269,12 @@ const MS = {}; let msKey = '', msMin = false, msAll = false;
 { let saved = {}; try { saved = JSON.parse(localStorage.getItem('atelier2-ms')) || {}; } catch (e) {}
   ROBOTS.forEach(R => { MS[R.id] = { i: clamp(saved[R.id] | 0, 0, MISSIONS[R.id].length), done: false, pick: null, help: false, wait: false, ref: null, seen: [], entered: false }; }); }
 const msCount = R => MS[R.id].i + (MS[R.id].done ? 1 : 0);
+let _progKey = '';
 function progUI() {
-  let n = 0, t = 0;
-  ROBOTS.forEach(o => { const c = wkCount(o), l = WORKS[o.id].length, el = $('prog-' + o.id), b = $('bar-' + o.id); n += c; t += l; if (el) el.textContent = `${c}/${l}`; if (b) b.style.width = (l ? c / l * 100 : 0) + '%'; });
+  let n = 0, t = 0, k = '';
+  const cs = ROBOTS.map(o => { const c = wkCount(o), l = WORKS[o.id].length; n += c; t += l; k += c + ','; return [o.id, c, l]; });
+  if (_progKey === k) return; _progKey = k;
+  cs.forEach(([id, c, l]) => { const el = $('prog-' + id), b = $('bar-' + id); if (el) el.textContent = `${c}/${l}`; if (b) b.style.width = (l ? c / l * 100 : 0) + '%'; });
   const a = $('prog-all'); if (a) a.textContent = `${n}/${t}`;
 }
 // Les trois temps d'une leçon : pronostic (ou calcul), essai, idée à retenir. On n'affiche que l'étape en cours.
@@ -349,6 +352,7 @@ $('mission').addEventListener('click', e => {
   else if (b.id === 'ms-next' || b.id === 'ms-skip') msGoto(R, st.i + 1);
   else if (b.id === 'ms-reset') msGoto(R, 0);
   else if (b.id === 'ms-go') { selectRobot(b.dataset.go); return; }
+  else return;
   refresh();
   const f = $('ms-next') || $('ms-go'); if (f) f.focus({ preventScroll: true });
 });

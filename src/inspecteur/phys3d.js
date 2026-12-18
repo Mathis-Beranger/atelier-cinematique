@@ -109,12 +109,17 @@ function pm3Arrow(mat, G, rad = 0.016) {
 }
 // Flèche courbe autour de l'axe z (couple, sens de rotation) : arc de rayon r, ouverture variable, pointe au bout
 function pm3Curl(mat, r, tube) {
-  const g = new THREE.Group(), arcM = new THREE.Mesh(new THREE.BufferGeometry(), mat), tip = new THREE.Mesh(new THREE.ConeGeometry(tube * 2.4, tube * 7, 16), mat);
+  const N = 64, R = 8, tg = new THREE.TorusGeometry(r, tube, R, N, Math.PI * 2), idx = tg.index.array, re = new Uint16Array(idx.length);
+  let p = 0;
+  for (let i = 0; i < N; i++) for (let j = 0; j < R; j++) { const o = (j * N + i) * 6; for (let k = 0; k < 6; k++) re[p++] = idx[o + k]; }
+  tg.setIndex(new THREE.BufferAttribute(re, 1)); tg.setDrawRange(0, 0);
+  const g = new THREE.Group(), arcM = new THREE.Mesh(tg, mat), tip = new THREE.Mesh(new THREE.ConeGeometry(tube * 2.4, tube * 7, 16), mat);
   g.add(arcM, tip); g.userData.arc = -1;
   g.userData.set = arc => {
     if (Math.abs(arc - g.userData.arc) < 0.02) return; g.userData.arc = arc;
-    arcM.geometry.dispose(); arcM.geometry = new THREE.TorusGeometry(r, tube, 8, 48, arc);
-    tip.position.set(r * Math.cos(arc), r * Math.sin(arc), 0); tip.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(-Math.sin(arc), Math.cos(arc), 0));
+    const seg = clamp(Math.round(arc / (Math.PI * 2) * N), 1, N), a = seg / N * Math.PI * 2;
+    tg.setDrawRange(0, seg * R * 6);
+    tip.position.set(r * Math.cos(a), r * Math.sin(a), 0); tip.quaternion.setFromUnitVectors(_pm.Y, _pm.d.set(-Math.sin(a), Math.cos(a), 0));
   };
   return g;
 }
@@ -203,7 +208,7 @@ function pm3Cut(G, cut) {
   PM3.uMid.value = cut === 'mid' ? 1 : 0; PM3.uQ.value = cut === 'quart' ? 1 : 0; PM3.uHatch.value = cut === 'mid' ? 0.3 : 0.55;
   G.face.forEach(([o, zm, zq]) => { o.position.z = cut === 'mid' ? zm : zq; });
 }
-const _pm = { m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), d: new THREE.Vector3(), s: new THREE.Vector3(), Y: new THREE.Vector3(0, 1, 0) };
+const _pm = { m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), d: new THREE.Vector3(), s: new THREE.Vector3(), Y: new THREE.Vector3(0, 1, 0), cN: new THREE.Color(PM_COL.N), cS: new THREE.Color(PM_COL.S), cG: new THREE.Color('#9AA0A8'), cT: new THREE.Color() };
 // Une image : tout suit l'état du labo (angle du rotor, courants, couple), comme la coupe 2D
 function pm3Update(G, S, K, dt, C) {
   const g = PM_G, sh = S.show, the = PM.p * S.th, Tn = K.T / K.Tmax, ik = [0, 1, 2].map(k => pmI(S, the, k) / PM.Imax), mid = S.cut === 'mid';
@@ -226,24 +231,34 @@ function pm3Update(G, S, K, dt, C) {
     if (sy.visible) { sy.material.map = pmTex((i > 0) === (sy.userData.sd > 0) ? '⊙' : '⊗', '#14171A'); sy.material.opacity = Math.min(1, 0.35 + Math.abs(i)); }
   });
   // Courant qui circule : chaque phase avance de i / Imax × 0,4 tour de bobine par seconde, dans le sens du courant
-  const A = g.T0 + g.c + 0.022, B = g.h + 0.01 + g.c + 0.022, Lp = 4 * (A + B), rr = 0.775, { m: M4, q: Q, p: P, d: D, s: Sc, Y } = _pm;
-  for (let k = 0; k < 3; k++) G.F[k] = ((G.F[k] + dt * 0.4 * ik[k] * (2.6 / Lp)) % 1 + 1) % 1;
-  G.basis.forEach(({ R, T }, j) => {
-    const i = ik[j % 3], on = sh.cour && Math.abs(i) > 0.04, sg = i < 0 ? -1 : 1, k = on ? 0.75 + 0.5 * Math.abs(i) : 0;
-    for (let c = 0; c < PM3_NC; c++) {
-      const s = ((c / PM3_NC + G.F[j % 3]) % 1) * Lp; let t, z;
-      if (s < 2 * B) { t = A; z = -B + s; D.set(0, 0, 1); }
-      else if (s < 2 * B + 2 * A) { t = A - (s - 2 * B); z = B; D.copy(T).negate(); }
-      else if (s < 4 * B + 2 * A) { t = -A; z = B - (s - 2 * B - 2 * A); D.set(0, 0, -1); }
-      else { t = -A + (s - 4 * B - 2 * A); z = -B; D.copy(T); }
-      P.copy(R).multiplyScalar(rr).addScaledVector(T, t).setZ(z); D.multiplyScalar(sg); Q.setFromUnitVectors(Y, D);
-      Sc.set(k, k, k); M4.compose(P, Q, Sc); G.cones.setMatrixAt(j * PM3_NC + c, M4);
+  G.cones.visible = !!sh.cour;
+  if (sh.cour) {
+    const A = g.T0 + g.c + 0.022, B = g.h + 0.01 + g.c + 0.022, Lp = 4 * (A + B), rr = 0.775, { m: M4, q: Q, p: P, d: D, s: Sc, Y } = _pm;
+    for (let k = 0; k < 3; k++) G.F[k] = ((G.F[k] + dt * 0.4 * ik[k] * (2.6 / Lp)) % 1 + 1) % 1;
+    const ck = `${ik[0].toFixed(3)}|${ik[1].toFixed(3)}|${ik[2].toFixed(3)}|${G.F[0].toFixed(4)}|${G.F[1].toFixed(4)}|${G.F[2].toFixed(4)}`;
+    if (G._ck !== ck) {
+      G._ck = ck;
+      G.basis.forEach(({ R, T }, j) => {
+        const i = ik[j % 3], on = Math.abs(i) > 0.04, sg = i < 0 ? -1 : 1, k = on ? 0.75 + 0.5 * Math.abs(i) : 0;
+        for (let c = 0; c < PM3_NC; c++) {
+          const s = ((c / PM3_NC + G.F[j % 3]) % 1) * Lp; let t, z;
+          if (s < 2 * B) { t = A; z = -B + s; D.set(0, 0, 1); }
+          else if (s < 2 * B + 2 * A) { t = A - (s - 2 * B); z = B; D.copy(T).negate(); }
+          else if (s < 4 * B + 2 * A) { t = -A; z = B - (s - 2 * B - 2 * A); D.set(0, 0, -1); }
+          else { t = -A + (s - 4 * B - 2 * A); z = -B; D.copy(T); }
+          P.copy(R).multiplyScalar(rr).addScaledVector(T, t).setZ(z); D.multiplyScalar(sg); Q.setFromUnitVectors(Y, D);
+          Sc.set(k, k, k); M4.compose(P, Q, Sc); G.cones.setMatrixAt(j * PM3_NC + c, M4);
+        }
+      });
+      G.cones.instanceMatrix.needsUpdate = true;
     }
-  });
-  G.cones.instanceMatrix.needsUpdate = true;
+  }
   // Aimants : lettres toujours droites ; ternes si on masque les aimants (comme la coupe)
   G.magL.forEach(l => { l.rotation.z = -S.th; });
-  G.magM.forEach((m, k) => { const c = new THREE.Color(k ? PM_COL.S : PM_COL.N); if (!sh.aim) c.lerp(new THREE.Color('#9AA0A8'), 0.65); m.color.copy(c).convertSRGBToLinear(); m.userData.cap.value.set(c.r, c.g, c.b); });
+  if (G._aim !== !!sh.aim) {
+    G._aim = !!sh.aim;
+    G.magM.forEach((m, k) => { const c = _pm.cT.copy(k ? _pm.cS : _pm.cN); if (!sh.aim) c.lerp(_pm.cG, 0.65); m.color.copy(c).convertSRGBToLinear(); m.userData.cap.value.set(c.r, c.g, c.b); });
+  }
   // Forces sur les aimants (tangentes) et couple sur l'arbre
   const fOn = sh.f && Math.abs(Tn) > 0.01;
   G.fArr.forEach(f => { f.visible = fOn; if (fOn) { f.rotation.z = f.userData.a + Math.sign(Tn) * Math.PI / 2; f.userData.set(0.07 + 0.3 * Math.abs(Tn)); } });
@@ -281,10 +296,11 @@ function pm3Attach(host, noms) {
   PM3V.noms = [...noms.querySelectorAll('.pm-nom')]; PM3V.lead = [...noms.querySelectorAll('line')]; PM3V.dots = [...noms.querySelectorAll('circle')]; PM3V.nomW = [];
 }
 function pm3Detach() {
+  if (PM3V.G) PM3V.G.sc.traverse(o => { if (o.isLight && o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } });
   if (PM3V.ctl) { PM3V.ctl.dispose(); PM3V.ctl = null; }
   const cv = T.renderer.domElement, gl = $('inspGl');
   if (PM3V.host && cv.parentNode === PM3V.host && gl) { gl.appendChild(cv); inspResize(); }
-  PM3V.host = null;
+  PM3V.host = null; PM3V.nomK = '';
 }
 function pm3Render(L, K, dt) {
   const G = PM3V.G, host = PM3V.host; if (!G || !host) return;
@@ -300,7 +316,10 @@ function pm3Render(L, K, dt) {
 }
 // Noms autour du moteur : au-dessus ou au-dessous de sa silhouette, rangés par rangées sans se chevaucher, reliés à leur point par un trait
 function pm3NomsPlace(L, G, w, h) {
-  const v = _pm.p, cam = G.cam, NM = pm3Noms(G.cut), on = L.S.show.noms, sx = () => (v.x + 1) / 2 * w, sy = () => (1 - v.y) / 2 * h;
+  const cam = G.cam, cp = cam.position, cq = cam.quaternion, on = !!L.S.show.noms;
+  const nk = `${G.cut}|${on ? 1 : 0}|${L.S.view}|${w}|${h}|${cp.x.toFixed(3)},${cp.y.toFixed(3)},${cp.z.toFixed(3)}|${cq.x.toFixed(4)},${cq.y.toFixed(4)},${cq.z.toFixed(4)},${cq.w.toFixed(4)}`;
+  if (PM3V.nomK === nk) return; PM3V.nomK = nk;
+  const v = _pm.p, NM = pm3Noms(G.cut), sx = () => (v.x + 1) / 2 * w, sy = () => (1 - v.y) / 2 * h;
   let top = Infinity, bot = -Infinity;
   for (const z of [-PM_G.h, PM_G.h]) for (let k = 0; k < 24; k++) { const a = k / 24 * 2 * Math.PI; v.set(Math.cos(a), Math.sin(a), z).project(cam); top = Math.min(top, sy()); bot = Math.max(bot, sy()); }
   const mid = (top + bot) / 2, it = [], vec = L.S.view === '3d' && L.vc ? { r: 10 + L.vc.w + 8, b: 10 + L.vc.h + 4 } : null;

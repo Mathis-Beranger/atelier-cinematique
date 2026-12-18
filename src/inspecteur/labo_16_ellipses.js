@@ -97,10 +97,20 @@ physMake('ellipses', {
     if (K.sing) physTxt(x, 'Singularité : une direction est perdue', w - 14, 16, LB.bad, C, 12, 'right', 800);
   },
   graphs(S, K, C) {
-    const H = S.H, col = [LB.in, LB.f, LB.ok], F = S.F, tm = lbNice(Math.max(0.1, F * K.L.reduce((s, v) => s + v, 0) / 1000) * 0.9), wq = d => { const k = elKin(Object.assign({}, S, { q2: d })), J = k.J, a = J[0].reduce((s, v) => s + v * v, 0), b = J[0].reduce((s, v, i) => s + v * J[1][i], 0), e = J[1].reduce((s, v) => s + v * v, 0); return Math.sqrt(Math.max(0, a * e - b * b)) / 100; };
-    const wm = Math.max(...[-90, 90, -60, 60, -120, 120].map(wq));
+    const H = S.H, col = [LB.in, LB.f, LB.ok], F = S.F, tm = lbNice(Math.max(0.1, F * K.L.reduce((s, v) => s + v, 0) / 1000) * 0.9);
+    const wk = S.rob + ',' + (S.rob === '3' ? S.q3 : 0);
+    if (!S._wq || S._wq.k !== wk) {
+      const pts = [], probe = { rob: S.rob, q1: 0, q2: 0, q3: S.q3 }; let wm = 0;
+      for (let i = 0; i <= 240; i++) {
+        const d = -150 + 300 * i / 240; probe.q2 = d;
+        const J = elKin(probe).J; let a = 0, b = 0, e = 0;
+        for (let j = 0; j < J[0].length; j++) { const j0 = J[0][j], j1 = J[1][j]; a += j0 * j0; b += j0 * j1; e += j1 * j1; }
+        const w = Math.sqrt(Math.max(0, a * e - b * b)) / 100; pts.push([d, w]); if (w > wm) wm = w;
+      }
+      S._wq = { k: wk, pts, wm };
+    }
     return [
-      { t: 'Manipulabilité w, selon l’angle du coude', u: 'cm²', y0: 0, y1: lbNice(wm * 1.05), x0: -150, x1: 150, xu: '°', cur: clamp(S.q2, -150, 150), s: [{ c: C.ink, n: 'w = σ₁ · σ₂', lw: 3, f: wq }] },
+      { t: 'Manipulabilité w, selon l’angle du coude', u: 'cm²', y0: 0, y1: lbNice(S._wq.wm * 1.05), x0: -150, x1: 150, xu: '°', cur: clamp(S.q2, -150, 150), s: [{ c: C.ink, n: 'w = σ₁ · σ₂', lw: 3, dot: false, pts: S._wq.pts }], marks: [{ x: clamp(S.q2, -150, 150), y: K.w, c: C.ink, r: 4 }] },
       { t: 'Couples pour tenir la force, selon sa direction', u: 'N·m', y: tm, x0: 0, x1: 360, xu: '°', cur: S.psi, s: K.tau.map((v, i) => ({ c: col[i], n: 'axe ' + (i + 1), lw: 2.5, f: d => (K.J[0][i] * Math.cos(d * DEG) + K.J[1][i] * Math.sin(d * DEG)) * F / 1000 })) },
       { t: 'Demi-axes de l’ellipse des vitesses', u: 'mm/s pour 1 rad/s', y0: 0, y1: 500, x0: -EL.W, x1: 0, xf: physTime('s'), s: [{ c: LB.out, n: 'grand σ₁', lw: 3, pts: H.pts(0, S.t) }, { c: LB.out, n: 'petit σ₂', thin: true, pts: H.pts(1, S.t) }] },
     ];

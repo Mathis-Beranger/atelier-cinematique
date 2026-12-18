@@ -63,7 +63,7 @@ function l3Cut(M, cut) {
   else { P[0].normal.set(-1, 0, 0); P[1].normal.set(0, -1, 0); P[0].constant = P[1].constant = cut === 'quart' ? 0 : far; }
 }
 function l3Fit() {
-  const lab = L3.lab; if (!lab) return; const M = lab.m3, G = M.G, a = L3.w / Math.max(1, L3.h), d = M.R / Math.tan(15 * DEG) / Math.min(1, a * 0.95);
+  const lab = L3.lab; if (!lab || !L3.w || !L3.h) return; const M = lab.m3, G = M.G, a = L3.w / Math.max(1, L3.h), d = M.R / Math.tan(15 * DEG) / Math.min(1, a * 0.95);
   const dir = (M.dir && (M.dir[lab.S.cut] || M.dir.non)) || [1.6, 1.4, 3.4], t = M.tgt || [0, 0, 0];
   G.cam.position.set(dir[0], dir[1], dir[2]).normalize().multiplyScalar(d).add(L3.v.set(t[0], t[1], t[2])); G.cam.lookAt(t[0], t[1], t[2]);
   if (L3.ctl) { L3.ctl.target.set(t[0], t[1], t[2]); L3.ctl.minDistance = d * 0.35; L3.ctl.maxDistance = d * 2.2; L3.ctl.update(); } L3.user = false;
@@ -103,19 +103,21 @@ function l3Shadows(G) {
   G.nObj = n;
 }
 function l3Detach() {
+  if (L3.lab && L3.lab.m3 && L3.lab.m3.G) L3.lab.m3.G.sc.traverse(o => { if (o.isLight && o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } });
   if (L3.ctl) { L3.ctl.dispose(); L3.ctl = null; }
   const cv = T.renderer.domElement, gl = $('inspGl');
   if (L3.host && cv.parentNode === L3.host && gl) { gl.appendChild(cv); inspResize(); }
-  L3.host = null; L3.lab = null;
+  L3.host = null; L3.lab = null; L3.nomK = '';
 }
 function l3Render(lab, K, dt) {
   const M = lab.m3, G = M.G, host = L3.host, S = lab.S; if (!G || !host || L3.lab !== lab) return;
   const w = host.clientWidth, h = host.clientHeight, R = T.renderer; if (w < 4 || h < 4) return;
-  if (L3.cut !== S.cut) l3Cut(M, S.cut);
+  const nc = L3.cut !== S.cut;
+  if (nc) l3Cut(M, S.cut);
+  if (w !== L3.w || h !== L3.h || nc) { L3.w = w; L3.h = h; L3.cut = S.cut; G.cam.aspect = w / h; G.cam.updateProjectionMatrix(); if (nc || !L3.user) l3Fit(); }
   PM3.uBg.value.set(...(lab.C && lab.C.dark ? [0.16, 0.18, 0.2] : [1, 1, 1])); PM3.uHatch.value = 0.5;
   M.update(G, S, K, dt, lab.C || {});
   if (!chauffePrete(G.sc, G.cam)) return;
-  if (w !== L3.w || h !== L3.h || L3.cut !== S.cut) { const nc = L3.cut !== S.cut; L3.w = w; L3.h = h; L3.cut = S.cut; G.cam.aspect = w / h; G.cam.updateProjectionMatrix(); if (nc || !L3.user) l3Fit(); }
   R.getSize(L3.sz); if (L3.sz.x !== w || L3.sz.y !== h) R.setSize(w, h, false);
   L3.ctl.update();
   R.getClearColor(L3.cc); const ca = R.getClearAlpha(); R.setClearColor(0x000000, 0);
@@ -125,9 +127,14 @@ function l3Render(lab, K, dt) {
 // Noms : à gauche ou à droite du modèle, sur une colonne, reliés à leur point par un trait
 function l3Noms(lab, K, w, h) {
   const M = lab.m3, G = M.G, S = lab.S, on = S.show.noms !== false && M.noms, N = on ? M.noms(S, K, G) : [], v = L3.v, box = L3.noms;
-  if (N.length !== L3.n) { L3.n = N.length; box.innerHTML = `<svg>${N.map(() => '<line/><circle r="3.2"/>').join('')}</svg>` + N.map(() => '<span class="pm-nom"></span>').join('');
-    L3.els = [...box.querySelectorAll('.pm-nom')].map((el, i) => ({ el, ln: box.querySelectorAll('line')[i], dot: box.querySelectorAll('circle')[i], t: null, w: 0 })); }
+  if (N.length !== L3.n) { L3.n = N.length; L3.nomK = ''; box.innerHTML = `<svg>${N.map(() => '<line/><circle r="3.2"/>').join('')}</svg>` + N.map(() => '<span class="pm-nom"></span>').join('');
+    const lns = box.querySelectorAll('line'), dots = box.querySelectorAll('circle');
+    L3.els = [...box.querySelectorAll('.pm-nom')].map((el, i) => ({ el, ln: lns[i], dot: dots[i], t: null, w: 0 })); }
   if (!N.length) return;
+  const cp = G.cam.position, cq = G.cam.quaternion;
+  let nk = `${w}|${h}|${cp.x.toFixed(3)},${cp.y.toFixed(3)},${cp.z.toFixed(3)}|${cq.x.toFixed(4)},${cq.y.toFixed(4)},${cq.z.toFixed(4)},${cq.w.toFixed(4)}`;
+  for (let i = 0; i < N.length; i++) nk += `|${N[i][0]}:${N[i][1].x.toFixed(3)},${N[i][1].y.toFixed(3)},${N[i][1].z.toFixed(3)}`;
+  if (L3.nomK === nk) return; L3.nomK = nk;
   const t = M.tgt || [0, 0, 0]; v.set(t[0], t[1], t[2]).project(G.cam); const cx = (v.x + 1) / 2 * w, it = [];
   N.forEach(([txt, P], i) => {
     const e = L3.els[i]; if (e.t !== txt) { e.el.textContent = txt; e.t = txt; e.w = e.el.offsetWidth; }

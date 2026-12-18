@@ -41,6 +41,7 @@ function rpEtal(S, rnd) {
       for (let i = 0; i < 3; i++) { B[i] += J[0][i] * r[0] + J[1][i] * r[1]; for (let j = 0; j < 3; j++) A[i][j] += J[0][i] * J[0][j] + J[1][i] * J[1][j]; }
     });
     const det = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]), d = det(A);
+    if (Math.abs(d) < 1e-12) break;
     for (let i = 0; i < 3; i++) M[i] += det(A.map((row, a) => row.map((v, b) => b === i ? B[a] : v))) / d;          // règle de Cramer
   }
   return M;
