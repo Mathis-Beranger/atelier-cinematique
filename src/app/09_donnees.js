@@ -20,8 +20,16 @@ function donnee(nom) {
   if (!f) return Promise.reject(new Error('donnée absente du sommaire : ' + nom));
   const B = window.DONNEES_B64 || {};
   if (f.b64 !== undefined) {
-    const s = B[f.b64]; if (s === undefined) return Promise.reject(new Error('données embarquées absentes : ' + nom));
-    return fetch('data:application/octet-stream;base64,' + s).then(r => r.arrayBuffer()).then(b => { delete B[f.b64]; DON.recu[nom] = b.byteLength; donSuivi(); return b; });
+    // Bloc inerte <script type="application/octet-stream" id="don-…"> à la fin de la page (construire.py, directive @octets) : le navigateur ne
+    // l'analyse pas, et le script démarre avant qu'il soit lu. On attend donc la fin de la page. Décodage direct (Uint8Array.fromBase64 : quelques
+    // millisecondes pour 35 Mo) ou, sur un navigateur plus ancien, par une URL data:. Le bloc est retiré une fois lu.
+    const page = document.readyState === 'loading' ? new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true })) : Promise.resolve();
+    return page.then(() => {
+      const el = document.getElementById('don-' + f.b64), s = el ? el.textContent : B[f.b64];
+      if (s === undefined) throw new Error('données embarquées absentes : ' + nom);
+      if (el) el.remove(); else delete B[f.b64];
+      return typeof Uint8Array.fromBase64 === 'function' ? Uint8Array.fromBase64(s).buffer : fetch('data:application/octet-stream;base64,' + s).then(r => r.arrayBuffer());
+    }).then(b => { DON.recu[nom] = b.byteLength; donSuivi(); return b; });
   }
   return donLire(donUrl(nom), n => { DON.recu[nom] = n; donSuivi(); });
 }

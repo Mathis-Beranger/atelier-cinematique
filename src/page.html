@@ -9,6 +9,10 @@
 <meta name="author" content="Mathis Beranger">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2317191c'/%3E%3Cpath d='M14 50h22' stroke='%236b7280' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M22 48 30 26' stroke='%232563eb' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M30 26 48 20' stroke='%23ea580c' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='30' cy='26' r='4.5' fill='%23fff'/%3E%3Ccircle cx='22' cy='48' r='4.5' fill='%23fff'/%3E%3Ccircle cx='48' cy='20' r='3.5' fill='%23ea580c'/%3E%3C/svg%3E">
+<script>/* Avant tout affichage : thème mémorisé (l'écran de chargement le respecte) ; clavier retenu tant que l'écran de chargement est là (la page se construit dessous) */
+try { var t = localStorage.getItem('atelier2-theme'); document.documentElement.dataset.theme = t === 'dark' || t === 'light' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) {}
+['keydown', 'keyup', 'keypress'].forEach(function (k) { window.addEventListener(k, function (e) { var v = document.getElementById('voile'); if (!v || v.classList.contains('fin')) return; e.stopImmediatePropagation(); if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ') e.preventDefault(); }, true); });
+</script>
 <style>/* Polices embarquées (Inter, STIX Two Text ; latin, latin étendu, grec) */
 <!-- @inclure vendor/polices.css -->
 </style>
@@ -40,6 +44,7 @@
 </style>
 </head>
 <body>
+<div class="voile" id="voile" role="status" aria-live="polite"><div class="voile-c"><b>Atelier cinématique</b><i class="voile-b" aria-hidden="true"></i><span>Préparation de l’atelier</span></div></div>
 <header class="top">
   <h1>Atelier cinématique<small><i class="d q"></i>angles des moteurs<i class="d x"></i>pose de l’outil</small></h1>
   <nav class="robots" role="tablist" aria-label="Choix du robot"><span class="rthumb" id="rthumb" aria-hidden="true"></span>
@@ -154,7 +159,7 @@
 <!-- @inclure vendor/OrbitControls.r128.js -->
 
 </script>
-<script id="donnees">/* Données binaires (modèles 3D des robots et des organes, usine réelle) : sommaire window.DONNEES et, dans le fichier autonome, octets en base64 (window.DONNEES_B64) ; dans le site, fichiers à côté de la page. Écrit par outils/construire.py (gabarit src/page.html), lu par src/app/09_donnees.js */
+<script id="donnees">/* Données binaires (modèles 3D des robots et des organes, usine réelle) : sommaire window.DONNEES. Les octets sont, dans le fichier autonome, dans des blocs inertes à la fin de la page (directive @octets) ; dans le site, dans des fichiers à côté de la page. Écrit par outils/construire.py (gabarit src/page.html), lu par src/app/09_donnees.js. */
 <!-- @donnees -->
 </script>
 <script>
@@ -285,5 +290,6 @@
 // ===== INSPECTEUR (fin) =====
 <!-- @inclure app/14_demarrage.js -->
 </script>
+<!-- @octets -->
 </body>
 </html>

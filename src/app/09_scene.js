@@ -2792,7 +2792,9 @@ function robotEnv(o = {}) {
 }
 function robotEnvMat(m, k = T.envRK) { if (!m || !('envMap' in m)) return; m.envMap = T.envR; if (m.userData.envK === undefined) m.userData.envK = m.envMapIntensity ?? 1; m.envMapIntensity = m.userData.envK * k; m.needsUpdate = true; }
 function themeKit(R) { R.kit.arcs.forEach(a => { a.mat.color.copy(T.colQ); a.lm.color.copy(T.colQ); }); R.kit.arrows.forEach(a => { if (a) a.mat.color.copy(T.colQ); }); }
-function init3D() {
+// Asynchrone : la construction rend la main entre ses étapes (souffle, 09_chauffe.js), pour que l'écran de chargement reste animé et que la page ne soit
+// jamais figée longtemps. pret : promesse des données du niveau « atelier » ; le moteur de rendu, la lumière et les matières sont faits sans l'attendre.
+async function init3D(pret) {
   const host = $('stage'), fail = t => host.insertAdjacentHTML('beforeend', `<div class="nogl">${t}</div>`);
   if (!window.THREE) return fail('La bibliothèque 3D n’a pas pu démarrer. Recharge la page.');
   let renderer; try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { return fail('WebGL n’est pas disponible sur ce navigateur.'); }
@@ -2806,16 +2808,26 @@ function init3D() {
   bindHandle(renderer.domElement);                         // avant OrbitControls : la poignée a la priorité sur la rotation de la vue
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
   Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, minDistance: 400, maxDistance: 6000, maxPolarAngle: Math.PI * 0.495 });
+  jalon('contexte'); await souffle(0);
   // Reflets : une halle simplifiée (murs gris, sol plus sombre, rampes lumineuses au plafond, bandeaux vitrés), rendue une fois en carte d'environnement (Z vers le haut)
+  // Ses programmes d'ombrage partent d'abord en compilation parallèle (chauffeReflets, 09_chauffe.js : à froid, 0,4 s avec le démarrage du processus
+  // graphique, pendant lesquelles la page continue à lire ses données) ; la carte est rendue plus bas, avant les reflets des robots (await envPret).
+  // Sans compilation parallèle : rendue ici, comme avant.
+  let envPret = null;
   try {
-    const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(), bm = c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide });
+    const es = new THREE.Scene(), bm = c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide });
     es.add(new THREE.Mesh(new THREE.BoxGeometry(20, 20, 20), bm(0x8c939c)));
     [[0, 0, -9.7, 19.6, 19.6, 0.2, 0x5f646b], [0, 0, 9.8, 19.6, 19.6, 0.2, 0xc3c8ce], ...[-5.5, 0, 5.5].map(y => [0, y, 9.6, 15, 1.1, 0.2, 0xffffff]), [-9.7, 0, 4.6, 0.2, 15, 2.6, 0xe4edf8], [0, 9.7, 4.6, 15, 0.2, 2.6, 0xe4edf8], [9.6, -3, 1.5, 0.2, 7, 6, 0xf4efe8]]
       .forEach(([x, y, z, a, b, c, k]) => es.add(at(new THREE.Mesh(new THREE.BoxGeometry(a, b, c), bm(k)), x, y, z)));
-    scene.environment = pm.fromScene(es, 0.04).texture; pm.dispose();
-    es.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); });
+    const rendre = () => {
+      const pm = chauffeGenerateur(renderer); scene.environment = pm.fromScene(es, 0.04).texture; pm.dispose();
+      es.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); });
+    };
+    try { if (chauffeOk(renderer)) { envPret = chauffeReflets(pm => pm.fromScene(es, 0.04), renderer).then(rendre).catch(() => {}).then(chauffeRefletsFin); } }
+    catch (e) { envPret = null; }
+    if (!envPret) rendre();
   } catch (e) {}
-  T.renderer = renderer;
+  T.renderer = renderer; jalon('rendu'); await souffle();
   // Lumière de plafond : les rampes LED de la halle. La clé, presque verticale, porte des ombres douces (softShadows) ; ciel diffus, jour froid des fenêtres hautes, débouchage.
   // Sa position et sa caméra d'ombre suivent la cellule du robot affiché (hallPlace).
   T.hemi = new THREE.HemisphereLight(0xfbf6ee, 0x7a6f60, 0.55); scene.add(T.hemi);
@@ -2876,8 +2888,10 @@ function init3D() {
   T.ellMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
   T.ell = new THREE.Mesh(new THREE.CircleGeometry(1, 64), T.ellMat); T.ell.visible = false; scene.add(T.ell); T.skAxis = new THREE.LineDashedMaterial({ dashSize: 10, gapSize: 8, depthTest: false, transparent: true, toneMapped: false });
   const gm = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.2, depthWrite: false, roughness: 0.6, metalness: 0 }), G = Object.fromEntries(Object.keys(M).map(k => [k, gm]));   // fantôme : exactement les clés de M
+  jalon('matières'); await pret; jalon('données'); decorAvance(); await souffle();      // modèles lus (site : téléchargés) ; le décor réel est lu pendant la construction des robots
   Object.assign(T, { renderer, scene, camera, controls, M, MD, G, ghostMat: gm, ok: true }); _cam = new THREE.Vector3();
   try { glbInit(); } catch (e) { console.error('Modèles réalistes illisibles', e); }
+  jalon('modèles'); await souffle(); await envPret; await souffle(0); jalon('reflets');      // la carte d'environnement vient d'être rendue : une tâche à elle
   robotEnv();
   ROBOTS.forEach(R => {
     R.g3 = new THREE.Group(); R.g3.visible = false; scene.add(R.g3);
@@ -2888,8 +2902,10 @@ function init3D() {
   });
   checkRobots(true);                                        // les décors ont fixé floorZ : on vérifie le contrat complet
   // Halle commune (posée sous le robot affiché), poste opérateur de chaque robot : pupitre, écran, arrêt d'urgence, barrière
+  jalon('robots'); chauffeTot(); await souffle();
   T.hallG = buildHall(); T.hall = T.hallG.g; scene.add(T.hall); hmiInit();
   { const gm = new THREE.MeshStandardMaterial({ color: col('#E6DCC9'), roughness: 1, metalness: 0 }), gd = at(new THREE.Mesh(new THREE.CircleGeometry(40000, 72), gm), 0, 0, -3); gd.receiveShadow = true; T.hall.add(gd); T.horizon = gd; (T.surf = T.surf || []).push({ m: gm, day: gm.color.clone(), night: col('#2B2F35') }); }   // sol prolongé jusqu'à l'horizon
+  jalon('halle'); await souffle();
   scene.fog = new THREE.Fog(0xefe9df, 7000, 26000);
   ROBOTS.forEach(R => { R.station = buildStation(R); });
   // Pièce à saisir du SCARA : posée dans le bac, elle suit la pince quand celle-ci se referme dessus
@@ -2899,6 +2915,7 @@ function init3D() {
     m.add(body, at(cyl('z', 11.7, 8, T.pieceBand, { c: 1, f: 1 }), 0, 0, 14), tag); SCARA.g3.add(m);
     T.piece = { mesh: m, x: TRAY[0], y: TRAY[1], z: 40, held: false, prev: 0 }; label('goal', 'pièce', tag, 'scara').dy = 16;
   }
+  jalon('postes'); await souffle();
   // Poignée de l'outil (orange), cible des leçons (violette), trait d'encre du 2R, lien vers une cible hors de portée
   T.hMat = new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, toneMapped: false });
   T.handle = new THREE.Group(); const hs = new THREE.Mesh(new THREE.SphereGeometry(11, 20, 14), T.hMat); hs.renderOrder = 21; T.hRing = ringSprite(); T.hRing.scale.set(70, 70, 1); T.handle.add(hs, T.hRing); scene.add(T.handle);

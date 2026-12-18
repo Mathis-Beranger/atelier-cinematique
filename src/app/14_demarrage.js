@@ -52,10 +52,22 @@ function frame(now) {
   if (T.fovTo !== undefined && Math.abs(T.camera.fov - T.fovTo) > 0.02) { T.camera.fov += (T.fovTo - T.camera.fov) * (CALM.matches ? 1 : Math.min(1, T.dt / 90)); T.camera.updateProjectionMatrix(); }
   syncScene(); gizmoSync(); T.renderer.render(T.scene, T.camera); placeLabels();
 }
-// Démarrage : la couche de données (09_donnees.js) lit d'abord le niveau « atelier » des modèles (fichier autonome : embarqué, quelques
-// millisecondes ; site : téléchargé, sous un écran de chargement), puis la scène est construite. atelierPret : page prête (tests, captures).
-function demarrer() {
-  init3D();
+// Démarrage, sous l'écran de chargement (#voile, en tête de la page : peint avant que les scripts ne soient analysés). La couche de données
+// (09_donnees.js) lit le niveau « atelier » des modèles (fichier autonome : blocs à la fin de la page ; site : téléchargés) pendant que le moteur de
+// rendu, la lumière et les matières sont créés ; puis la scène est construite, par étapes (init3D rend la main entre deux). La première image est
+// préparée sans figer la page (chauffeDepart, 09_chauffe.js : décor réel, programmes d'ombrage compilés en parallèle, textures une à une).
+// atelierPret : la première image complète peut être dessinée sans gel, et va l'être (tests, captures, mesures).
+function voileOter() {
+  const v = $('voile'); if (!v || v.classList.contains('fin')) return;
+  v.classList.add('fin'); setTimeout(() => v.remove(), CALM.matches ? 0 : 260);      // fondu court (16_chargement.css)
+  // l'interface n'était pas peinte jusque-là, donc pas focalisable : l'inspecteur ouvert par l'adresse (?inspecter=) retrouve son bouton de fermeture
+  if (typeof INSP !== 'undefined' && INSP.on) { const b = $('inspClose'); if (b) b.focus({ preventScroll: true }); }
+}
+async function demarrer(pret) {
+  jalon('script'); await souffle(0);
+  // Polices des textures dessinées (plaques constructeur, pastilles d'axe, écran du pupitre) : lues avant de dessiner, pas « quand la page les aura affichées »
+  try { if (document.fonts) await Promise.race([Promise.all(['600', '700', '800'].map(w => document.fonts.load(w + ' 16px Inter', 'Aéœθ'))), new Promise(f => setTimeout(f, 1500))]); } catch (e) {}
+  await init3D(pret); jalon('scène'); await souffle();
   if (T.ok) applyQuality(); else $("quality").disabled = true;   // sans WebGL le choix est sans effet . Synchronise le <select> (et le libellé « Auto (allégé) »)
   { let start = 'r2'; const h = location.hash.slice(1); if (byId[h]) start = h; else { try { const s = localStorage.getItem('atelier2-tab'); if (byId[s]) start = s; } catch (e) {} } selectRobot(start); }
   if (new URLSearchParams(location.search).has('debug')) debugTCP();
@@ -97,7 +109,11 @@ function demarrer() {
     window.addEventListener('resize', hs); window.layoutSync = hs;
     apply(); hs();
   })();
+  jalon('interface'); { const v = $('voile'); if (v) v.classList.add('pose'); }      // l'interface a sa forme : elle est peinte sous l'écran de chargement (16_chargement.css)
+  await souffle();
+  await chauffeDepart();
   requestAnimationFrame(frame);
   window.atelierPret = true;
+  requestAnimationFrame(() => { jalon('image'); voileOter(); chauffeVue(); });      // après la première image (frame est servie d'abord)
 }
-donneesDemarrer().then(demarrer, e => { console.error('Données illisibles', e); demarrer(); });
+demarrer(donneesDemarrer().catch(e => { console.error('Données illisibles', e); })).catch(e => { console.error('Démarrage interrompu', e); voileOter(); });
