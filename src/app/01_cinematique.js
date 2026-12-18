@@ -1052,21 +1052,80 @@ function planL(R, A, B) {
   return { qs };
 }
 
-// Qualité du rendu 3D : fonction pure (ni DOM ni THREE) pour pouvoir la tester sous Node.
+// Qualité du rendu 3D : fonctions pures (ni DOM ni THREE) pour pouvoir les tester sous Node.
 // dpr = devicePixelRatio, cssWidth = largeur de la scène en pixels CSS, caps = { maxTex, maxAniso } du GPU, cssHeight (facultative) = hauteur de la scène.
-// « haute » reproduit exactement le rendu d'origine ; un niveau inconnu est traité comme « haute ».
-const QUALITY_LEVELS = [['auto', 'Auto'], ['basse', 'Basse'], ['moyenne', 'Moyenne'], ['haute', 'Haute'], ['ultra', 'Ultra 4K']].map(([key, label]) => ({ key, label }));
+// « haute » reproduit exactement le rendu d'origine ; un niveau inconnu est traité comme « haute ». Un niveau numérique est un palier du mode Auto.
+const QUALITY_LEVELS = [['auto', 'Auto'], ['mini', 'Minimale'], ['basse', 'Basse'], ['moyenne', 'Moyenne'], ['haute', 'Haute'], ['ultra', 'Ultra 4K']].map(([key, label]) => ({ key, label }));
+// Paliers du mode Auto, du plancher (0) au rendu d'origine (le dernier : « haute », à l'identique). Deux voisins ne diffèrent que d'un cran fin de résolution, et
+// aucun passage ne recompile un programme d'ombrage (résolution, taille de la carte d'ombres et type d'ombres sont des uniformes : voir softShadows).
+//   ratio  : pixels calculés par pixel d'écran (pixel CSS), dans chaque direction ;   ombres : côté de la carte d'ombres ;
+//   douces : ombres à pénombre (PCSS, 28 lectures par pixel) ou simples (4 lectures) ;   aniso : filtrage anisotrope du quadrillage ;
+//   leger  : scène et interface allégées (panneaux sans flou d'arrière-plan, accessoires du décor masqués, image refaite seulement quand quelque chose change).
+// Le plancher ne calcule jamais plus de PLANCHER_PX pixels (960 × 540, soit × 0,5 d'une fenêtre de 1920 × 1080), quelle que soit la taille de la fenêtre.
+const PLANCHER_PX = 520000;
+const QUALITY_PALIERS = [[0.5, 1024, 0, 2, 1], [0.625, 2048, 0, 2, 1], [0.75, 2048, 0, 2, 1], [0.875, 2048, 0, 8, 0], [1, 2048, 1, 8, 0], [1.25, 2048, 1, 8, 0], [1.5, 2048, 1, 8, 0], [1.75, 4096, 1, 16, 0], [2, 4096, 1, 16, 0]]
+  .map(([ratio, ombres, douces, aniso, leger]) => ({ ratio, ombres, douces: !!douces, aniso, leger: !!leger }));
 function qualitySettings(level, dpr, cssWidth, caps, cssHeight) {
   const maxTex = caps && caps.maxTex > 0 ? caps.maxTex : 4096, maxAniso = caps && caps.maxAniso >= 1 ? caps.maxAniso : 1;
   const d = dpr > 0 ? dpr : 1, w = cssWidth > 0 ? cssWidth : 1, hMax = cssHeight > 0 ? maxTex / cssHeight : Infinity;
-  let pixelRatio, shadow, aniso;
-  if (level === 'basse') { pixelRatio = Math.min(d, 1); shadow = 1024; aniso = 2; }
+  let pixelRatio, shadow, aniso, douces = true, leger = false;
+  if (typeof level === 'number' || level === 'mini') {         // « mini » : le plancher du mode Auto, choisi à la main
+    const P = QUALITY_PALIERS[level > 0 ? Math.min(QUALITY_PALIERS.length - 1, Math.round(level)) : 0];
+    pixelRatio = P.ratio; shadow = P.ombres; aniso = P.aniso; douces = P.douces; leger = P.leger;
+    if (!(level > 0) && cssHeight > 0) pixelRatio = Math.min(pixelRatio, Math.sqrt(PLANCHER_PX / (w * cssHeight)));       // grande fenêtre : le plancher descend sous × 0,5
+  }
+  else if (level === 'basse') { pixelRatio = Math.min(d, 1); shadow = 1024; aniso = 2; }
   else if (level === 'moyenne') { pixelRatio = Math.min(d, 1.5); shadow = 2048; aniso = 8; }
   else if (level === 'ultra') {
     // Au moins 3840 pixels de large, sans dépasser 4 pixels par pixel d'écran ni la taille maximale de texture du GPU (largeur et hauteur)
     pixelRatio = Math.min(Math.max(2, 3840 / w), 4, maxTex / w, hMax); shadow = 8192; aniso = maxAniso;
   } else { pixelRatio = 2; shadow = 4096; aniso = 16; }
-  return { pixelRatio: Math.max(pixelRatio, 0.25), shadowSize: Math.min(shadow, maxTex), aniso: Math.max(1, Math.min(aniso, maxAniso)) };
+  return { pixelRatio: Math.max(pixelRatio, 0.25), shadowSize: Math.min(shadow, maxTex), aniso: Math.max(1, Math.min(aniso, maxAniso)), douces, leger };
+}
+// Classe de la machine, connue avant la première image d'après ce que le navigateur en dit (fonction pure).
+// m = { gpu : chaîne de WEBGL_debug_renderer_info ('' si le navigateur la masque), coeurs : navigator.hardwareConcurrency, memoire : navigator.deviceMemory
+//       (Go, Chromium seulement), maxTex : taille maximale de texture, mobile : téléphone ou tablette }. Rend { classe, budget, pourquoi } :
+//   logiciel  rendu calculé par le processeur (SwiftShader, llvmpipe, « Microsoft Basic Render Driver ») : plancher dès la première image ;
+//   faible    carte de machine virtuelle ou puce intégrée très ancienne, ou puce intégrée sur une machine à 2 cœurs ou 2 Go ;
+//   integree  puce intégrée (Intel HD / UHD / Iris, AMD Radeon Graphics, téléphone), carte ancienne ou d'entrée de gamme, carte inconnue : départ prudent ;
+//   forte     carte dédiée récente (GeForce GTX 950 et plus, RTX, Radeon RX 460 et plus, Arc A / B, Apple M) : le rendu d'origine tout de suite si l'écran
+//             n'est pas trop grand pour elle (budget de 4,2 Mpx en entrée de gamme, 9 en milieu de gamme, 34 en haut de gamme).
+// budget : mégapixels que le mode Auto s'autorise à la première image (qualityDepart). Ce n'est qu'un point de départ : le régulateur corrige ensuite.
+const MACHINE_BUDGET = { logiciel: 0.5, faible: 0.9, integree: 1.6, forte: 9 }, MACHINE_CLASSES = Object.keys(MACHINE_BUDGET);
+function machineClass(m) {
+  const g = String((m && m.gpu) || '').toLowerCase(), num = re => { const x = re.exec(g); return x ? +x[1] : -1; };
+  let c = 'integree', b = 0, p = g ? 'carte graphique inconnue' : 'carte graphique masquée par le navigateur', n, x;
+  if (/swiftshader|llvmpipe|softpipe|lavapipe|swrast|software|basic render|\bwarp\b/.test(g)) return { classe: 'logiciel', budget: MACHINE_BUDGET.logiciel, pourquoi: 'rendu logiciel, sans carte graphique' };
+  const forte = (budget, quoi) => { c = 'forte'; b = budget; p = 'carte dédiée (' + quoi + ')'; };
+  if (/vmware|virtualbox|svga|parallels|virgl|qxl|citrix|remote/.test(g)) { c = 'faible'; p = 'carte de machine virtuelle'; }
+  else if ((n = num(/rtx\s*a?\s*(\d{4})/)) >= 0) forte((/rtx\s*a/.test(g) ? n >= 4000 : n % 100 >= 70) ? 34 : 9, 'RTX');
+  else if ((n = num(/gtx\s*(\d{3,4})/)) >= 0) { if (n >= 950) forte(n === 1070 || n === 1080 || n === 1660 ? 9 : 4.2, 'GTX'); else p = 'carte dédiée ancienne'; }
+  else if (/titan/.test(g)) forte(9, 'Titan');
+  else if (/geforce|nvidia|quadro/.test(g)) p = 'carte NVIDIA ancienne ou d’entrée de gamme';
+  else if ((n = num(/\brx\s*(\d{3,4})/)) >= 0) { if (n >= 460) forte(n < 5000 ? 4.2 : n % 1000 >= 800 || (n >= 9000 && n % 100 >= 70) ? 34 : n % 1000 >= 600 || n >= 9000 ? 9 : 4.2, 'Radeon RX'); else p = 'carte dédiée ancienne'; }
+  else if (/rx vega|radeon pro/.test(g)) forte(9, 'Radeon');
+  else if (/radeon|amd|\bati\b/.test(g)) p = /\bhd\b|\br[579]\b/.test(g) ? 'carte Radeon ancienne' : 'puce graphique intégrée (Radeon)';
+  else if ((x = /arc(?:\(tm\))?\s*([ab])(\d{3})/.exec(g))) forte(x[1] === 'b' || +x[2] >= 700 ? 9 : 4.2, 'Arc');
+  else if (/intel/.test(g)) {
+    x = /(?:^|[^u])hd graphics\s*p?\s*(\d{3,4})?/.exec(g); n = x && x[1] ? +x[1] : -1;       // HD Graphics sans numéro, 400 ou 2000 à 4000 : avant 2014, ou Atom
+    c = /gma|\bg4[15]\b|\bq45\b|\b9[46]5\b/.test(g) || (x && (n < 500 || (n >= 2000 && n < 4400))) ? 'faible' : 'integree'; p = 'puce graphique intégrée' + (c === 'faible' ? ' ancienne' : '') + ' (Intel)';
+  }
+  else if (/apple m\d/.test(g)) forte(/max|ultra/.test(g) ? 34 : 9, 'Apple M');
+  else if (/apple/.test(g)) p = 'puce Apple (modèle masqué)';
+  else if (/adreno|mali|powervr|videocore|tegra/.test(g)) { n = num(/adreno[^0-9]*(\d{3})/); c = /mali-?(4|t)|videocore/.test(g) || (n >= 0 && n < 600) ? 'faible' : 'integree'; p = 'puce graphique de téléphone ou de tablette'; }
+  // Indices matériels : ils ne font que rétrograder d'une classe (une carte dédiée dans une machine à 2 cœurs, un téléphone qui annonce une carte de bureau)
+  const co = m && m.coeurs > 0 ? m.coeurs : 0, me = m && m.memoire > 0 ? m.memoire : 0, mt = m && m.maxTex > 0 ? m.maxTex : 0;
+  const petit = (co && co <= 2) ? co + ' cœurs' : (me && me <= 2) ? me + ' Go de mémoire' : (mt && mt < 4096) ? 'textures limitées à ' + mt + ' px' : (m && m.mobile && c === 'forte') ? 'appareil mobile' : '';
+  if (petit) { c = MACHINE_CLASSES[Math.max(1, MACHINE_CLASSES.indexOf(c) - 1)]; b = 0; p += ', ' + petit; }
+  return { classe: c, budget: b || MACHINE_BUDGET[c], pourquoi: p };
+}
+// Palier de départ du mode Auto : le plus haut dont le tampon (largeur × hauteur de la scène en pixels CSS, × ratio²) tient dans le budget de la classe.
+// Un écran 4K à × 2 n'est pas un écran 1080p à × 2 : c'est le nombre de pixels à calculer qui compte. Rendu logiciel : toujours le plancher.
+function qualityDepart(machine, cssWidth, cssHeight) {
+  const mp = Math.max(1, cssWidth) * Math.max(1, cssHeight) / 1e6, b = machine && machine.budget > 0 ? machine.budget : MACHINE_BUDGET.integree;
+  let i = 0;
+  if (!machine || machine.classe !== 'logiciel') QUALITY_PALIERS.forEach((P, k) => { if (P.ratio * P.ratio * mp <= b) i = k; });
+  return i;
 }
 // Contrat des propriétés facultatives d'un robot : rend la liste des messages d'erreur (vide = conforme).
 // Le reste du code lit ces propriétés sans les vérifier ; on échoue donc une fois au démarrage, avec un message clair,

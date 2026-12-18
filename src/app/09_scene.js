@@ -2678,38 +2678,202 @@ function ringSprite() {
   x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 64, 20, 0, Math.PI * 2); x.fill();
   const m = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true, toneMapped: false }); const s = new THREE.Sprite(m); s.renderOrder = 20; return s;
 }
-// Netteté : la scène est calculée en 2 pixels par pixel d'écran (suréchantillonnage), même sur un écran ordinaire.
-// Si la machine ne suit pas (voir frame), on revient à la résolution de l'écran.
-// Qualité : « auto » = rendu « haute », avec un seul repli automatique (voir frame) vers « moyenne ».
-// Un choix explicite (select, mémorisé) ou ?qualite=… (session seulement) désactive ce repli.
+// Netteté et fluidité. Le rendu d'origine (« haute ») calcule la scène en 2 pixels par pixel d'écran (suréchantillonnage), même sur un écran ordinaire.
+// Qualité : cinq choix explicites (« mini », « basse », « moyenne », « haute », « ultra » : <select> mémorisé, ou ?qualite=… pour la session seulement) et le mode Auto.
+// En Auto, le rendu se règle seul sur l'échelle QUALITY_PALIERS (01_cinematique.js), dont le dernier palier est « haute » à l'identique :
+//   1. avant la première image, la machine est classée (machineClass : carte graphique annoncée par le navigateur, cœurs, mémoire) et le palier de départ est pris
+//      d'après le nombre de pixels à calculer (qualityDepart) : rendu logiciel → plancher tout de suite, puce intégrée ou carte inconnue → départ prudent,
+//      carte dédiée → rendu d'origine ;
+//   2. ensuite le régulateur (qualityPas, nourri à chaque image par qualityTic) suit le temps d'image réel : descente rapide, remontée lente, pas d'aller-retour répété.
+// Un choix explicite désactive le régulateur. L'inspecteur et les labos rendent avec le même moteur : ils héritent du palier courant, et le régulateur y tourne aussi.
+// Mise au point (paramètres d'URL) :
+//   ?machine=logiciel|faible|integree|forte   simule une classe de machine (palier de départ et réglages pris à la création du rendu) ;
+//   ?charge=<ms par mégapixel>[,<ms fixes>]   charge artificielle à chaque image (une carte lente ; un processeur lent) ; à la console : T.reg.charge = [4, 0], ou null ;
+//   ?debug                                     affiche le palier, le temps d'image lissé et la raison du dernier changement ; T.reg.E.hist garde la trace des changements.
 const QUALITY_KEYS = QUALITY_LEVELS.map(q => q.key);
 T.quality = 'auto'; T.qForced = false;
 { const u = new URLSearchParams(location.search).get('qualite');
   if (QUALITY_KEYS.includes(u) && u !== 'auto') { T.quality = u; T.qForced = true; }
   else { try { const s = localStorage.getItem('atelier2-quality'); if (QUALITY_KEYS.includes(s)) T.quality = s; } catch (e) {} } }
-const qualityLevel = () => T.quality !== 'auto' ? T.quality : (T.lowQ ? 'moyenne' : 'haute');
+const qualityLevel = () => T.quality !== 'auto' ? T.quality : T.reg ? T.reg.E.i : QUALITY_PALIERS.length - 1;
 function qualityNow() {
-  const l = qualityLevel(), s = qualitySettings(l, window.devicePixelRatio || 1, $('stage').clientWidth || window.innerWidth, T.caps, $('stage').clientHeight);
-  s.level = l; s.screwAniso = l === 'ultra' ? s.aniso : Math.min(s.aniso, 8);   // la vis a toujours eu la moitié de l'anisotropie du quadrillage
+  const l = qualityLevel(), top = QUALITY_PALIERS.length - 1, s = qualitySettings(l, window.devicePixelRatio || 1, $('stage').clientWidth || window.innerWidth, T.caps, $('stage').clientHeight);
+  s.palier = typeof l === 'number' ? l : -1; s.level = typeof l !== 'number' ? l : l === top ? 'haute' : 'palier ' + l + ' / ' + top;
+  s.screwAniso = l === 'ultra' ? s.aniso : Math.min(s.aniso, 8);   // la vis a toujours eu la moitié de l'anisotropie du quadrillage
   return s;
 }
 const pxRatio = () => T.qs ? T.qs.pixelRatio : 2;
-// Applique le niveau courant : résolution, carte d'ombres, anisotropie. Appelé aussi par le repli automatique.
+// ----- Régulateur du mode Auto : fonctions pures sur un état E (ni DOM ni THREE), testées par selfTestRun -----
+// qualityPas reçoit la durée réelle de chaque image mesurée (dt, en ms : aucune n'est écartée parce qu'elle est lente) et le temps que le fil principal y
+// a passé (cpu), et rend le palier à prendre, ou −1. Il juge par fenêtres de 0,7 s d'images (3 au moins, 48 au plus) : moyenne sans le dixième le plus lent
+// (un à-coup isolé ne compte pas), comparée à E.per, la durée d'une image quand la machine suit : la boucle rend au plus une image toutes les 12 ms, donc
+// le premier multiple de la période de l'écran qui les atteint (16,7 ms à 60 Hz, 13,9 ms à 144 Hz, 20 ms à 50 Hz). La période de l'écran E.aff est mesurée
+// par qualityEcran ; tant qu'elle ne l'est pas, E.per est la plus courte durée d'image typique vue, 16,7 ms au plus.
+//   descente  moyenne au-dessus de max(1,3 E.per, 20 ms) (moins de 50 images/s) sur deux fenêtres de suite, ou une seule si elle est franche ; d'un cran,
+//             ou de plusieurs d'un coup au prorata du retard (le coût suit à peu près le nombre de pixels ; une image affichée à la k-ième période en coûte
+//             au moins k − 1 : on divise les pixels par k − 1, pas plus). Urgence : toutes les images au-dessus de 60 ms dès la troisième, descente immédiate ;
+//   remontée  moyenne sous 1,12 période pendant 4 s d'images, d'un seul cran, à un instant où rien ne bouge (au plus tard après 10 s d'attente), et jamais
+//             dans les 8 s qui suivent une descente ;
+//   retenue   une descente dans la minute qui suit une remontée désigne le plafond de la machine : retour au palier d'avant, qui n'est retenté qu'après 30 s,
+//             puis 1, 2, 4… 10 min, avec 8, 16… 128 s d'images bonnes ; la retenue s'efface d'un cran toutes les 10 min sans changement ;
+//   processeur  si le fil principal occupe à lui seul plus de 70 % de l'image, alléger le rendu n'y changerait rien : on ne descend pas ;
+//   garde     arrivé au plancher, l'image n'est pas 10 % plus rapide qu'à un palier vu dans la minute avec 2,2 fois plus de pixels : ce n'est pas le nombre
+//             de pixels qui limite (géométrie, pilote), on retourne à ce palier et on y reste 2 min, puis 8, 32 min, 1 h ;
+//   départ    tant que E.cal est vrai (15 s au plus), un cran toutes les 0,7 s d'images bonnes : une machine partie prudemment trouve vite son palier.
+const QREG = { URG: 60, FEN: 700, BAS: 1.3, BAS_MIN: 20, BON: 1.12, MONTE: 4000, MONTE_CAL: 700, ATTENTE: 10000, GEL: 8000, RETENUE: 30000, CAL: 15000, GARDE: 120000, CPU: 0.7 };
+function qualityRegInit(i, top = QUALITY_PALIERS.length - 1) {
+  return { i, top, bas: 0, tBas: 0, gardes: 0, per: 0, aff: 0, d: new Float32Array(48), n: 0, tv: 0, cpu: 0, ema: 0, moy: 0, mauvais: 0, bon: 0, plaf: top, tPlaf: 0, echecs: 0, iMonte: -1, tMonte: -1e9, tChg: 0, tGel: 0,
+    cal: true, t0: -1, vu: new Float32Array(top + 1), tVu: new Float64Array(top + 1), note: '', hist: [] };
+}
+function qualityPas(E, dt, t, calme, cpu) {
+  const P = QUALITY_PALIERS, K = QREG, px = j => P[j].ratio * P[j].ratio;
+  const va = (j, raison) => { E.hist.push({ t: Math.round(t), de: E.i, a: j, ms: Math.round(E.moy * 10) / 10, raison }); if (E.hist.length > 80) E.hist.shift(); E.i = j; E.tChg = t; E.n = 0; E.tv = 0; E.bon = 0; E.mauvais = 0; E.note = ''; return j; };
+  // Image trop lente au palier courant (ms) : on descend, à moins que descendre ne serve à rien
+  const descendre = (ms, raison) => {
+    E.bon = 0;
+    if (E.cpu / E.n > K.CPU * ms) { E.mauvais = 0; E.cal = false; E.note = 'processeur limitant : le rendu n’est pas allégé'; return -1; }
+    E.vu[E.i] = ms; E.tVu[E.i] = t;
+    if (E.i <= E.bas) {
+      let h = E.top; while (h > E.i && !(E.vu[h] > 0 && t - E.tVu[h] < 60000 && px(E.i) <= 0.45 * px(h) && ms > 0.9 * E.vu[h])) h--;      // plus haut palier récent qui n'était pas plus lent
+      E.mauvais = 0; E.cal = false; if (h <= E.i) return -1;
+      E.bas = h; E.gardes++; E.tBas = t + Math.min(3600000, K.GARDE * Math.pow(4, E.gardes - 1)); return va(h, 'le nombre de pixels n’est pas ce qui limite');
+    }
+    const f = ms / Math.max(12, E.per || 16.7) - 1; let j = E.i - 1;
+    if (E.i === E.iMonte && t - E.tMonte < 60000) { E.plaf = j; E.echecs = Math.min(6, E.echecs + 1); E.tPlaf = t + Math.min(600000, K.RETENUE * Math.pow(2, E.echecs - 1)); E.cal = false; }
+    else if (f > 1.6) while (j > E.bas && px(j) > px(E.i) / f) j--;
+    E.tGel = t + K.GEL;
+    return va(Math.max(j, E.bas), raison);
+  };
+  if (E.t0 < 0) E.t0 = E.tChg = t;
+  if (E.cal && t - E.t0 > K.CAL) E.cal = false;
+  if (E.tBas && t > E.tBas) { E.bas = 0; E.tBas = 0; }
+  E.ema = E.ema ? E.ema + (Math.min(dt, 400) - E.ema) * 0.12 : dt;
+  if (!E.n) E.cpu = 0;
+  if (E.n < E.d.length) { E.d[E.n++] = dt; E.cpu += cpu > 0 ? cpu : 0; } E.tv += dt;
+  if (E.n < 3) return -1;
+  if (E.n < 8) { let m = Infinity; for (let k = 0; k < E.n; k++) m = Math.min(m, E.d[k]); if (m > K.URG) { E.moy = m; return descendre(m, 'urgence : images de plus de ' + K.URG + ' ms'); } }
+  if (E.tv < K.FEN && E.n < E.d.length) return -1;
+  const d = E.d.subarray(0, E.n).sort(), garde = E.n - Math.floor(E.n / 10), duree = E.tv; let moy = 0;
+  for (let k = 0; k < garde; k++) moy += d[k]; moy /= garde;
+  if (E.aff > 0) { const k = 12 / E.aff, r = Math.round(k); E.per = (r >= 1 && Math.abs(k - r) < 0.05 * k ? r + 0.5 : Math.ceil(k)) * E.aff; }      // à la limite des 12 ms, un rappel sur deux passe
+  else E.per = Math.min(E.per || 16.7, Math.max(12, d[Math.min(2, E.n - 1)]));
+  E.moy = moy;
+  if (moy > Math.max(E.per * K.BAS, K.BAS_MIN)) {
+    const v = ++E.mauvais < 2 && moy < 1.9 * E.per && E.i > E.bas ? -1 : descendre(moy, 'trop lent');
+    E.bon = 0; E.n = 0; E.tv = 0; return v;
+  }
+  E.n = 0; E.tv = 0; E.mauvais = 0; E.note = '';
+  if (moy > E.per * K.BON) { E.bon = 0; E.cal = false; return -1; }          // ni trop lent, ni assez d'avance pour monter : on est au bon palier
+  E.bon += duree;
+  if (E.echecs && t - E.tChg > 600000) { E.echecs--; E.tChg = t; }
+  if (E.i >= (t < E.tPlaf ? E.plaf : E.top)) { E.cal = false; return -1; }
+  if (t < E.tGel || E.bon < (E.cal ? K.MONTE_CAL : K.MONTE * Math.pow(2, E.echecs))) return -1;
+  if (!E.cal && !calme && E.bon < K.MONTE * Math.pow(2, E.echecs) + K.ATTENTE) return -1;
+  E.iMonte = E.i + 1; E.tMonte = t; return va(E.i + 1, 'la machine suit');
+}
+// Période de l'écran : durée entre deux rappels d'animation dont le premier n'a rien rendu (cadence plafonnée, repos). Ni le processeur ni la carte graphique
+// n'y sont pour rien : c'est l'écran, même quand la machine ne tient jamais sa cadence. Médiane des 9 dernières : suit un changement d'écran. Appelé par frame.
+function qualityEcran(now, rendu) {
+  const G = T.reg; if (!G) return;
+  const d = now - G.saut; G.saut = rendu ? 0 : now;
+  if (!(d > 2.5 && d < 45) || document.hidden) return;
+  G.ecr[G.ne++ % 9] = d; if (G.ne < 9) return;
+  G.tri.set(G.ecr); G.tri.sort(); G.E.aff = G.tri[4];
+}
+// Création du rendu. La machine est classée ici, avant la première image (T.machine), et le régulateur créé à son palier de départ (T.reg).
+// powerPreference : sur un portable à deux cartes, la carte dédiée. Pas de failIfMajorPerformanceCaveat : on tourne partout, même lentement.
+// Rendu logiciel : le moteur est recréé sans anticrénelage (3,5 fois plus rapide sous SwiftShader, mesuré) et le filtrage anisotrope est plafonné à 2.
+function qualityRenderer() {
+  const mk = aa => new THREE.WebGLRenderer({ antialias: aa, alpha: true, powerPreference: 'high-performance' });
+  let r = mk(true), gpu = '';
+  try { const gl = r.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String((e && gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || ''); } catch (e) {}
+  const nav = navigator, U = new URLSearchParams(location.search), sim = U.get('machine');
+  const M = machineClass({ gpu, coeurs: nav.hardwareConcurrency, memoire: nav.deviceMemory, maxTex: r.capabilities.maxTextureSize, mobile: /Android|iPhone|iPad|Mobile/i.test(nav.userAgent) });
+  if (MACHINE_CLASSES.includes(sim)) Object.assign(M, { classe: sim, budget: MACHINE_BUDGET[sim], pourquoi: 'classe simulée par ?machine=' + sim });
+  M.gpu = gpu;
+  if (M.classe === 'logiciel') { try { const r2 = mk(false); r.dispose(); r.forceContextLoss(); r = r2; } catch (e) {} }
+  const aniso = r.capabilities.getMaxAnisotropy(), st = $('stage'), c = (U.get('charge') || '').split(',').map(Number);
+  T.machine = M; T.caps = { maxTex: r.capabilities.maxTextureSize, maxAniso: M.classe === 'logiciel' ? Math.min(aniso, 2) : aniso };
+  const G = T.reg = { fige: false, ng: 0, saut: 0, ne: 0, ecr: new Float32Array(9), tri: new Float32Array(9), E: qualityRegInit(qualityDepart(M, st.clientWidth || window.innerWidth, st.clientHeight || window.innerHeight)), t: 0, c0: 0, cpu: 0, ema: 0, ign: 0, np: 0, nc: 0, cf: null, tc: 0, props: false,
+    charge: c[0] > 0 || c[1] > 0 ? [c[0] || 0, c[1] || 0] : null, v2: new THREE.Vector2(), fin: () => { G.cpu = performance.now() - G.c0; } };
+  qualityContexte(r);
+  return r;
+}
+// Perte du contexte graphique (pilote relancé, veille, trop d'onglets 3D) : three.js suspend le rendu, puis le reprend seul quand le navigateur rend le contexte.
+// Pas d'écran noir muet : un message sobre propose de recharger. À la reprise, les reflets (cartes d'environnement calculées une fois par la carte graphique)
+// sont perdus : le message le dit et laisse le choix de continuer ainsi.
+function qualityContexte(r) {
+  const cv = r.domElement; let el = null;
+  const dire = (titre, texte, continuer) => {
+    if (el) el.remove();
+    el = document.createElement('div'); el.className = 'glperdu'; el.setAttribute('role', 'alert');
+    el.innerHTML = `<div class="card"><b>${titre}</b><p>${texte}</p><div><button type="button" class="ghostbtn" data-a="r">Recharger la page</button>${continuer ? '<button type="button" class="ghostbtn" data-a="c">Continuer ainsi</button>' : ''}</div></div>`;
+    el.addEventListener('click', e => { const a = e.target.dataset && e.target.dataset.a; if (a === 'r') location.reload(); else if (a === 'c') { el.remove(); el = null; } });
+    document.body.appendChild(el);
+  };
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); T.perdu = true; dire('L’affichage 3D s’est interrompu', 'Le navigateur a repris la carte graphique (pilote relancé, mise en veille, trop d’onglets 3D ouverts). L’affichage reprend seul dès qu’il la rend ; sinon, recharge la page.', false); });
+  cv.addEventListener('webglcontextrestored', () => { T.perdu = false; if (T.key && T.key.shadow.map) { T.key.shadow.map.dispose(); T.key.shadow.map = null; } r.shadowMap.needsUpdate = true; if (T.reg) T.reg.ign = 30;
+    dire('L’affichage 3D a repris', 'Les reflets de la scène ont été perdus avec la carte graphique : recharge la page pour retrouver le rendu complet (ta progression est gardée).', true); });
+}
+// Carte d'ombres d'une lampe au palier courant : sa taille (plafonnée à max) et son type. shadow.radius = 0 demande les ombres simples (softShadows) : un
+// uniforme, donc aucune recompilation. Sert à la lampe de l'atelier et à celle des labos (labos3d.js).
+function qualityOmbre(l, max) {
+  const sh = l.shadow, n = Math.min(max, T.qs.shadowSize), r = T.qs.douces ? SOFT_K : 0;
+  if (sh.mapSize.x !== n) { sh.mapSize.set(n, n); if (sh.map) { sh.map.dispose(); sh.map = null; } T.renderer.shadowMap.needsUpdate = true; }   // r128 recrée la carte au prochain rendu
+  if (sh.radius !== r) sh.radius = r;
+}
+// Applique le niveau courant : résolution, carte d'ombres, anisotropie, allègement de la scène et de l'interface. Appelé aussi par le régulateur.
 function applyQuality() {
   if (!T.ok) return;
-  const s = qualityNow(), old = T.qs; T.qs = s;
-  const sh = T.key.shadow;
-  if (sh.mapSize.x !== s.shadowSize) { sh.mapSize.set(s.shadowSize, s.shadowSize); if (sh.map) { sh.map.dispose(); sh.map = null; } }   // r128 recrée la carte au prochain rendu
-  if (!old || old.aniso !== s.aniso) ROBOTS.forEach(R => { if (R.gridMat.map) { R.gridMat.map.anisotropy = s.aniso; R.gridMat.map.needsUpdate = true; } });
+  const s = qualityNow(), old = T.qs, G = T.reg; T.qs = s;
+  qualityOmbre(T.key, Infinity);
+  if (!old || old.aniso !== s.aniso) ROBOTS.forEach(R => { if (R.gridMat && R.gridMat.map) { R.gridMat.map.anisotropy = s.aniso; R.gridMat.map.needsUpdate = true; } });
   if (T.screwTex && (!old || old.screwAniso !== s.screwAniso)) { T.screwTex.anisotropy = s.screwAniso; T.screwTex.needsUpdate = true; }
   resize3D();
-  const sel = $('quality'); if (sel) { sel.value = T.quality; sel.options[0].textContent = T.quality === 'auto' && T.lowQ ? 'Auto (allégé)' : 'Auto'; }
+  // Rendu allégé : panneaux sans flou d'arrière-plan (classe « leger », 15_verre.css), accessoires du décor masqués, image refaite seulement quand quelque chose change (REPOS)
+  document.body.classList.toggle('leger', s.leger); REPOS.leger = s.leger; REPOS.pas = s.leger ? 500 : 29; REPOS.duree = s.leger ? 700 : 2000;
+  if (typeof DECOR !== 'undefined' && DECOR.propsG && (s.leger ? DECOR.propsG.visible : G.props)) { DECOR.propsG.visible = !s.leger; G.props = s.leger; }
+  G.ign = Math.max(G.ign, 5);
+  const sel = $('quality');
+  if (sel) {
+    const a = T.quality === 'auto' && s.palier < G.E.top;
+    if (G.titre === undefined) G.titre = sel.title;
+    sel.value = T.quality; sel.options[0].textContent = !a ? 'Auto' : s.leger ? 'Auto (minimal)' : 'Auto (allégé)';
+    sel.title = G.titre + ` Maintenant : résolution × ${fr(s.pixelRatio, 2)}, ombres ${s.shadowSize}² ${s.douces ? 'douces' : 'simples'}${s.leger ? ', interface et décor allégés' : ''}${a ? ' (ta machine ne tient pas le rendu complet à 50 images par seconde)' : ''}.`;
+  }
 }
 function setQuality(level) {
   if (!QUALITY_KEYS.includes(level)) return;
   T.quality = level; T.qForced = false;
   try { localStorage.setItem('atelier2-quality', level); } catch (e) {}
+  if (level === 'auto' && T.reg) { const E = T.reg.E; E.cal = true; E.t0 = -1; E.tGel = 0; T.qDone = false; }      // retour en Auto : le régulateur repart de son palier et se recale vite
   applyQuality();
+}
+// Régulateur, côté atelier : appelé par frame au début de chaque image rendue (atelier, inspecteur, labos), il juge l'image précédente. Ne lui sont pas données
+// les images qui ne disent rien de la machine : onglet caché, repos (cadence réduite exprès), programmes d'ombrage en cours de compilation, changement de palier.
+function qualityTic(now) {
+  const G = T.reg; if (!G || !T.ok) return;
+  const dt = now - G.t, E = G.E; G.t = now; qualityEcran(now, true);
+  const cpu = G.cpu;                                       // temps passé par le fil principal dans l'image précédente (relevé juste après elle, par une microtâche)
+  if (G.charge) { const b = T.renderer.getDrawingBufferSize(G.v2), fin = performance.now() + G.charge[0] * b.x * b.y / 1e6; while (performance.now() < fin); }      // carte lente simulée
+  G.c0 = performance.now(); queueMicrotask(G.fin);
+  if (G.charge && G.charge[1]) { const fin = G.c0 + G.charge[1]; while (performance.now() < fin); }      // processeur lent simulé
+  if (T.qs.leger && !G.props && typeof DECOR !== 'undefined' && DECOR.propsG && DECOR.propsG.visible) { DECOR.propsG.visible = false; G.props = true; }   // décor arrivé après coup
+  const np = T.renderer.info.programs ? T.renderer.info.programs.length : 0, ng = T.renderer.info.memory.geometries, sm = T.renderer.shadowMap;
+  // Rendu allégé : la carte d'ombres n'est refaite que si la scène a pu changer depuis 1,2 s (robot, programme, clic, modèles arrivés), pas quand seule la caméra tourne
+  if (T.qs.leger) { if (!G.fige) { G.fige = true; sm.autoUpdate = false; sm.needsUpdate = true; } if (now - REPOS.ts < 1200 || np !== G.np || ng !== G.ng) sm.needsUpdate = true; }
+  else if (G.fige) { G.fige = false; sm.autoUpdate = true; }
+  G.ng = ng;
+  if (np !== G.np) { G.np = np; G.ign = Math.max(G.ign, 3); }
+  if (typeof CHAUFFE !== 'undefined' && CHAUFFE.file !== G.cf) { G.cf = CHAUFFE.file; G.nc++; G.tc = now; const fin = () => { G.nc--; G.ign = Math.max(G.ign, 3); }; CHAUFFE.file.then(fin, fin); }
+  if (REPOS.r || document.hidden || T.perdu || (G.nc > 0 && now - G.tc < 8000)) G.ign = Math.max(G.ign, 2);
+  if (G.ign > 0 || !(dt > 0)) { G.ign--; E.n = 0; E.tv = 0; return; }
+  G.ema = G.ema ? G.ema + (Math.min(dt, 400) - G.ema) * 0.12 : dt;
+  if (T.quality !== 'auto') return;
+  if (T.qDone) E.cal = false;
+  const v = qualityPas(E, dt, now, now - REPOS.tm > 350, cpu);
+  if (!E.cal) T.qDone = true;
+  if (v >= 0) applyQuality();
 }
 // Assemble le modèle 3D d'un robot (corps, repères base et outil, pièces du projecteur, fantôme) et le range dans R.
 // scoped = vrai pour une reconstruction (rebuildBody) : les géométries nouvelles (hors cache GEO) et les étiquettes créées pendant la construction sont notées dans R.own,
@@ -2795,8 +2959,8 @@ function themeKit(R) { R.kit.arcs.forEach(a => { a.mat.color.copy(T.colQ); a.lm.
 function init3D() {
   const host = $('stage'), fail = t => host.insertAdjacentHTML('beforeend', `<div class="nogl">${t}</div>`);
   if (!window.THREE) return fail('La bibliothèque 3D n’a pas pu démarrer. Recharge la page.');
-  let renderer; try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { return fail('WebGL n’est pas disponible sur ce navigateur.'); }
-  T.caps = { maxTex: renderer.capabilities.maxTextureSize, maxAniso: renderer.capabilities.getMaxAnisotropy() }; T.qs = qualityNow();
+  let renderer; try { renderer = qualityRenderer(); } catch (e) { return fail('WebGL n’est pas disponible sur ce navigateur.'); }      // classe la machine : T.machine, T.caps, T.reg
+  T.qs = qualityNow();
   renderer.setPixelRatio(pxRatio()); renderer.setClearColor(0, 0);
   renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; softShadows(renderer.capabilities.isWebGL2);

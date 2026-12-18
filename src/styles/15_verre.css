@@ -57,3 +57,14 @@ body.wkon .sleg{display:none}
 .bc-h small,.bc-f,.tr-leg,.tr-msg,.tr-v,.sg-f,.essais span,.sleg{color:color-mix(in srgb,var(--ink) 72%,transparent)}
 /* Sans flou d'arrière-plan (vieux navigateur) : on revient à des panneaux presque opaques */
 @supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){ :root{--verre:rgba(255,255,255,.93);--verre2:rgba(255,255,255,.97)} :root[data-theme="dark"]{--verre:rgba(24,28,34,.93);--verre2:rgba(24,28,34,.97)} }
+/* Rendu allégé (body.leger, posé par applyQuality : paliers bas du mode Auto, qualité « Minimale ») : sans carte graphique, le flou d'arrière-plan est recalculé
+   par le processeur à chaque image de la scène. Les panneaux deviennent presque opaques (mêmes jetons que sans backdrop-filter), les animations d'ambiance s'arrêtent. */
+body.leger{--flou:none;--verre:rgba(255,255,255,.93);--verre2:rgba(255,255,255,.97)}
+:root[data-theme="dark"] body.leger{--flou:none;--verre:rgba(24,28,34,.93);--verre2:rgba(24,28,34,.97)}
+body.leger dialog::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}
+body.leger .flow i{animation:none}
+/* Contexte graphique perdu (qualityContexte) : un message sobre par-dessus la scène, jamais un écran noir muet */
+.glperdu{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,var(--bg) 78%,transparent)}
+.glperdu .card{max-width:440px;padding:20px 22px;text-align:center;background:var(--verre2);box-shadow:inset 0 0 0 1px var(--verre-bord),var(--pose)}
+.glperdu p{margin:8px 0 14px;color:var(--mute);font-size:14px;line-height:1.45}
+.glperdu .card > div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}

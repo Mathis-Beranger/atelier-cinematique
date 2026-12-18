@@ -1,15 +1,22 @@
 // Au repos, 30 images/s au lieu de 60 : la carte graphique (et les ventilateurs d'un portable) soufflent. « Au repos » = aucune action depuis 2 s,
 // aucune trajectoire, aucun mouvement lissé ni course de pince (T.busy), aucun labo, et ni le robot ni la caméra n'ont bougé. Les animations d'ambiance sont réglées sur l'horloge : même vitesse.
-const REPOS = { t: 0, i: false, id: '', n: 0, q: new Float64Array(8), c: new Float64Array(8) };
-['pointerdown', 'pointermove', 'wheel', 'keydown', 'input', 'click'].forEach(ev => window.addEventListener(ev, () => { REPOS.t = performance.now(); }, { capture: true, passive: true }));
+// Rendu allégé (machine sans carte graphique : REPOS.leger, posé par applyQuality) : le repos vient après 0,7 s et ne garde que 2 images/s (pas), autant dire que
+// l'image n'est refaite que si quelque chose change ; le pointeur qui survole l'interface sans bouton enfoncé ne réveille pas la scène.
+// REPOS.r : au repos à cette image ; REPOS.tm : dernier instant où le robot ou la caméra ont bougé (le régulateur de qualité remonte d'un palier quand rien ne bouge) ;
+// REPOS.ts : dernier instant où la scène elle-même a pu changer (robot, programme, clic, touche : tout sauf la caméra), pour ne refaire les ombres qu'alors.
+const REPOS = { t: 0, i: false, id: '', n: 0, q: new Float64Array(8), c: new Float64Array(8), r: false, tm: 0, ts: 0, leger: false, pas: 29, duree: 2000 };
+['pointerdown', 'pointermove', 'wheel', 'keydown', 'input', 'click'].forEach(ev => window.addEventListener(ev, e => {
+  if (REPOS.leger && ev === 'pointermove' && !e.buttons && !(e.target && e.target.tagName === 'CANVAS')) return;
+  REPOS.t = performance.now(); if (ev !== 'pointermove' && ev !== 'wheel') REPOS.ts = REPOS.t; }, { capture: true, passive: true }));
 function auRepos(now) {
   const I = INSP.on, c = I ? INSP.camera : T.camera;
   const occupe = I ? PHYS.on || INSP.anim || INSP.an || INSP.exTo || INSP.peelTo || INSP.cam : playing || T.busy || (T.cam && T.cam.on) || T.op || (!T.qDone && T.quality === 'auto');
   const q = I ? INSP.qc : cur.q, id = I ? '' : cur.id, n = q ? q.length : 0;
-  let chg = occupe || REPOS.i !== I || REPOS.id !== id || REPOS.n !== n;
+  let chg = REPOS.i !== I || REPOS.id !== id || REPOS.n !== n, mvt = I ? !!occupe : !!(playing || T.busy || (T.cam && T.cam.on) || T.op);
   if (!chg) {
     for (let k = 0; k < n; k++) if (Math.abs(q[k] - REPOS.q[k]) > 5e-4) { chg = true; break; }
   }
+  if (chg || I || playing || T.busy || T.op) REPOS.ts = now;
   if (!chg && c) {
     const p = c.position, u = c.quaternion, C = REPOS.c;
     if (Math.abs(p.x - C[0]) > 0.05 || Math.abs(p.y - C[1]) > 0.05 || Math.abs(p.z - C[2]) > 0.05 ||
@@ -20,13 +27,16 @@ function auRepos(now) {
     REPOS.i = I; REPOS.id = id; REPOS.n = n;
     for (let k = 0; k < n; k++) REPOS.q[k] = q[k];
     if (c) { const p = c.position, u = c.quaternion, C = REPOS.c; C[0] = p.x; C[1] = p.y; C[2] = p.z; C[3] = u.x; C[4] = u.y; C[5] = u.z; C[6] = u.w; C[7] = c.fov; }
-    REPOS.t = now;
+    REPOS.tm = now;
   }
-  return now - REPOS.t > 2000;
+  if (chg || occupe) REPOS.t = now;
+  if (mvt) REPOS.tm = now;
+  return REPOS.r = now - REPOS.t > REPOS.duree;
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  if (now - (T.fcap || 0) < (auRepos(now) ? 29 : 12)) return; T.fcap = now;
+  if (now - (T.fcap || 0) < (auRepos(now) ? REPOS.pas : 12)) return qualityEcran(now); T.fcap = now;      // rappel sans rendu : il donne la période de l'écran
+  qualityTic(now);                                        // mode Auto : régulateur de qualité, sur le temps réel de chaque image (09_scene.js)
   if (INSP.on) { inspFrame(now); return; }                // inspecteur ouvert : l'atelier est en pause dessous
   if (playing) stepPlay(now);
   if (now - (T.lastRec || 0) > 33) {
@@ -44,9 +54,6 @@ function frame(now) {
   stepMotion(Math.min(50, raw) / 1000);                    // pilotage en vitesse, mouvement interne
   padStep(Math.min(50, raw) / 1000);                       // télécommande : pavé, clavier, manette
   bdTick(now);                                             // cartes du bandeau : mouvements enchaînés (essais, MoveJ puis MoveL)
-  // Mesure de fluidité, une seule fois : 90 images après 2 s. Sous 25 images/s, on allège le rendu.
-  // Uniquement en mode Auto : un choix explicite de qualité désactive ce repli.
-  if (!T.qDone && T.quality === 'auto' && now > 2000 && raw > 0 && raw < 250) { T.qSum = (T.qSum || 0) + raw; T.qN = (T.qN || 0) + 1; if (T.qN >= 90) { T.qDone = true; if (T.qSum / T.qN > 40) { T.lowQ = true; applyQuality(); } } }
   if (T.dbgQ) dbgQuality(now, raw);
   if (T.op) opStep(now); else { if (T.cam.on) stepView(now); T.controls.update(); }
   if (T.fovTo !== undefined && Math.abs(T.camera.fov - T.fovTo) > 0.02) { T.camera.fov += (T.fovTo - T.camera.fov) * (CALM.matches ? 1 : Math.min(1, T.dt / 90)); T.camera.updateProjectionMatrix(); }

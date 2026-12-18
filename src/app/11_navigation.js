@@ -88,7 +88,69 @@ function selfTestRun() {
     add('Orientations', 'Matrice → quaternion → matrice', e2 < 1e-9, 'écart max ' + e2.toExponential(1)); }
   { let e = 0; for (let n = 0; n < 300; n++) { const q = randQ(R2), J = jacXY(R2, q), d = J[0][0] * J[1][1] - J[0][1] * J[1][0], th = R2.L1 * R2.L2 * Math.sin(q[1] * DEG); e = Math.max(e, Math.abs(d - th) / (R2.L1 * R2.L2)); }
     add('Jacobienne', 'Plan 2R : det J = L₁·L₂·sin θ₂', e < 1e-5, 'écart relatif max ' + e.toExponential(1)); }
+  selfTestQualite(add);
   return { out, ms: performance.now() - t0 };
+}
+// Qualité du rendu : réglages par niveau, classe de machine, palier de départ, et le régulateur du mode Auto joué sur des machines simulées (fonctions pures).
+function selfTestQualite(add0) {
+  const add = (nom, ok, detail) => add0('Qualité du rendu', nom, ok, detail), P = QUALITY_PALIERS, top = P.length - 1, caps = { maxTex: 16384, maxAniso: 16 }, J = JSON.stringify;
+  { const dprs = [1, 1.25, 1.5, 2, 3], egal = dprs.every(d => J(qualitySettings(top, d, 1920, caps, 1080)) === J(qualitySettings('haute', d, 1920, caps, 1080)));
+    const h = qualitySettings('haute', 1, 1920, caps, 1080), b = qualitySettings('basse', 2, 1920, caps, 1080), m = qualitySettings('moyenne', 2, 1920, caps, 1080), u = qualitySettings('ultra', 1, 1920, caps, 1080);
+    add('Dernier palier du mode Auto = « haute », à l’identique', egal && h.pixelRatio === 2 && h.shadowSize === 4096 && h.aniso === 16 && h.douces && !h.leger, J(h));
+    add('Niveaux explicites inchangés', b.pixelRatio === 1 && b.shadowSize === 1024 && b.aniso === 2 && m.pixelRatio === 1.5 && m.shadowSize === 2048 && u.pixelRatio === 2 && u.shadowSize === 8192 && [b, m, u].every(x => x.douces && !x.leger), 'basse × ' + b.pixelRatio + ', moyenne × ' + m.pixelRatio + ', ultra × ' + u.pixelRatio);
+    const mono = P.every((x, i) => !i || (x.ratio > P[i - 1].ratio && x.ombres >= P[i - 1].ombres && x.aniso >= P[i - 1].aniso && x.douces >= P[i - 1].douces && x.leger <= P[i - 1].leger));
+    const fin = P.every((x, i) => !i || x.ratio * x.ratio / (P[i - 1].ratio * P[i - 1].ratio) < 1.6), mini = qualitySettings('mini', 2, 1920, caps, 1080);
+    add('Paliers croissants, par crans fins, plancher allégé', mono && fin && P[0].leger && !P[0].douces && P[0].ratio <= 0.5 && J(mini) === J(qualitySettings(0, 1, 1920, caps, 1080)), P.map(x => x.ratio).join(' · ')); }
+  { const cas = [['ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 SUPER (0x00002702) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'forte', 34], ['ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)', 'forte', 9],
+      ['ANGLE (NVIDIA, NVIDIA GeForce GTX 1650 Direct3D11 vs_5_0 ps_5_0, D3D11)', 'forte', 4.2], ['ANGLE (NVIDIA, NVIDIA GeForce GT 710 Direct3D11 vs_5_0 ps_5_0, D3D11)', 'integree'], ['ANGLE (NVIDIA, NVIDIA GeForce MX150 Direct3D11 vs_5_0 ps_5_0, D3D11)', 'integree'],
+      ['ANGLE (AMD, AMD Radeon RX 7900 XT Direct3D11 vs_5_0 ps_5_0, D3D11)', 'forte', 34], ['ANGLE (AMD, Radeon RX 580 Series Direct3D11 vs_5_0 ps_5_0, D3D11)', 'forte', 4.2], ['ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164E) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'integree'],
+      ['ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00003EA0) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'integree'], ['ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x000046A6) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'integree'], ['ANGLE (Intel, Intel(R) UHD Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)', 'integree'],
+      ['ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11 vs_5_0 ps_5_0, D3D11)', 'faible'], ['ANGLE (Intel, Intel(R) Arc(TM) A770 Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)', 'forte', 9],
+      ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)', 'logiciel'], ['ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'logiciel'], ['llvmpipe (LLVM 15.0.7, 256 bits)', 'logiciel'],
+      ['ANGLE (VMware, VMware SVGA 3D Direct3D11 vs_4_0 ps_4_0, D3D11)', 'faible'], ['ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)', 'forte', 9], ['Apple GPU', 'integree'], ['Mali-G72', 'integree'], ['Adreno (TM) 506', 'faible'], ['', 'integree'], ['Carte Inconnue 3000', 'integree']];
+    const ko = cas.filter(([g, c, b]) => { const m = machineClass({ gpu: g, coeurs: 8, memoire: 8, maxTex: 16384 }); return m.classe !== c || (b && m.budget !== b) || !m.pourquoi; }).map(c => c[0].slice(0, 40));
+    add('Classe de machine d’après la carte graphique annoncée', !ko.length, ko.length ? 'mal classées : ' + ko.join(' ; ') : cas.length + ' cartes');
+    const r = (g, o) => machineClass(Object.assign({ gpu: g, coeurs: 8, memoire: 8, maxTex: 16384 }, o)).classe, rtx = cas[0][0], uhd = cas[8][0];
+    add('Indices matériels : rétrogradent d’une classe, jamais le rendu logiciel', r(rtx, { coeurs: 2 }) === 'integree' && r(uhd, { memoire: 2 }) === 'faible' && r(uhd, { maxTex: 2048 }) === 'faible' && r(rtx, { mobile: true }) === 'integree' && r(cas[13][0], { coeurs: 2 }) === 'logiciel' && r('', { coeurs: 2 }) === 'faible' && r(rtx, {}) === 'forte' && machineClass(null).classe === 'integree');
+    const dep = (c, b, w, h) => qualityDepart({ classe: c, budget: b || MACHINE_BUDGET[c] }, w, h), i1 = dep('integree', 0, 1920, 1080);
+    add('Palier de départ : d’après le nombre de pixels à calculer', dep('logiciel', 0, 800, 600) === 0 && dep('logiciel', 0, 3840, 2160) === 0 && dep('forte', 34, 3840, 2160) === top && dep('forte', 0, 1920, 1080) === top && dep('forte', 0, 3840, 2160) < top
+      && P[i1].ratio <= 1 && !P[i1].leger && dep('integree', 0, 3840, 2160) < i1 && dep('integree', 0, 1280, 720) > i1 && dep('faible', 0, 1920, 1080) < i1 && qualityDepart(null, 1920, 1080) === i1,
+      'intégrée : × ' + P[i1].ratio + ' en 1920 × 1080, × ' + P[dep('integree', 0, 3840, 2160)].ratio + ' en 3840 × 2160 ; forte : × ' + P[dep('forte', 0, 3840, 2160)].ratio + ' en 3840 × 2160'); }
+  // Machine simulée : une image coûte fixe + parMp × mégapixels du tampon (fenêtre de 1920 × 1080), affichée au rafraîchissement suivant (o.hz, 60 Hz par défaut ;
+  // au plus une image toutes les 12 ms, comme frame). o.mesure : la période de l'écran est connue du régulateur (E.aff). Rend l'état et la suite des paliers.
+  const jouer = (depart, duree, cout, o = {}) => {
+    const E = qualityRegInit(depart), per = 1000 / (o.hz || 60), suite = [depart]; let t = 1000, k = 0, bas = 0, lent = 0;
+    if (o.mesure) E.aff = per;
+    while (t < 1000 + duree) {
+      const c = cout(t - 1000, P[E.i].ratio * P[E.i].ratio * 2.0736) + (o.acoup && k++ % 120 === 60 ? 300 : 0), dt = Math.max(Math.ceil(12 / per - 1e-9), Math.ceil(c / per - 1e-9)) * per;
+      t += dt; if (E.i < top) bas += dt; if (dt > 34 && t - 1000 > (o.apres || 0)) lent += dt;
+      if (qualityPas(E, dt, t, true, o.cpu || 2) >= 0) suite.push(E.i);
+    }
+    return { E, suite, bas, lent, n: suite.length - 1 };
+  };
+  { const a = jouer(top, 120000, (t, mp) => 2 + 0.4 * mp), b = jouer(top, 120000, (t, mp) => 2 + 0.4 * mp, { acoup: true });
+    add('Régulateur : une machine forte reste au rendu d’origine', !a.n && !a.E.cal && !b.n, 'aucun changement en 2 min, même avec un à-coup de 300 ms toutes les 2 s'); }
+  { const a = jouer(0, 60000, (t, mp) => 40 + 300 * mp);
+    add('Régulateur : rendu logiciel, on reste au plancher', !a.n && !a.E.cal, 'aucun changement en 1 min'); }
+  { const a = jouer(top, 600000, (t, mp) => 3 + 8 * mp, { apres: 5000 }), i = a.suite[1], tard = a.E.hist.filter(h => h.t > 61000).length;
+    add('Régulateur : carte trop lente, descente rapide puis stable', a.E.hist[0] && a.E.hist[0].t < 2500 && 3 + 8 * P[a.E.i].ratio * P[a.E.i].ratio * 2.0736 <= 1000 / 60 && a.lent < 12000 && tard <= 10 && Math.max(...a.suite.slice(1)) <= a.E.i + 1,
+      'paliers ' + a.suite.slice(0, 8).join(' → ') + (a.n > 7 ? ' …' : '') + ' ; première descente à ' + (a.E.hist[0] ? fr((a.E.hist[0].t - 1000) / 1000, 2) : '?') + ' s ; ' + a.n + ' changements en 10 min, dont ' + tard + ' après la première minute'); }
+  { const d = qualityDepart({ classe: 'integree', budget: MACHINE_BUDGET.integree }, 1920, 1080), a = jouer(d, 60000, (t, mp) => 2 + 0.4 * mp), mono = a.suite.every((v, i) => !i || v === a.suite[i - 1] + 1);
+    add('Régulateur : départ prudent sur une machine qui suit, montée jusqu’au rendu d’origine', a.E.i === top && mono && a.E.hist[a.E.hist.length - 1].t < 12000, 'paliers ' + a.suite.join(' → ') + ' en ' + fr((a.E.hist[a.E.hist.length - 1].t - 1000) / 1000, 1) + ' s'); }
+  { const a = jouer(top, 400000, (t, mp) => 2 + (t > 30000 && t < 120000 ? 9 : 0.4) * mp), pendant = a.E.hist.filter(h => h.t > 31000 && h.t < 121000), apres = a.E.hist.filter(h => h.t >= 121000);
+    add('Régulateur : charge passagère, descente puis retour au rendu d’origine sans oscillation', a.E.i === top && pendant.length <= 7 && apres.every(h => h.a === h.de + 1) && apres.length && apres[apres.length - 1].t < 121000 + 150000,
+      'paliers ' + a.suite.join(' → ') + ' ; retour ' + (apres.length ? fr((apres[apres.length - 1].t - 121000) / 1000, 0) : '?') + ' s après la fin de la charge'); }
+  { const a = jouer(top, 300000, () => 45, { cpu: 40 }), b = jouer(top, 300000, () => 45), c = jouer(top, 300000, (t, mp) => 10 + 2.4 * mp);
+    add('Régulateur : processeur limitant, le rendu n’est pas allégé', !a.n && !!a.E.note, a.E.note);
+    add('Régulateur : géométrie limitante, descendre ne sert à rien, on revient', b.E.i === top && b.bas < 10000 && b.n <= 12, 'paliers ' + b.suite.join(' → ') + ' ; ' + fr(b.bas / 1000, 1) + ' s sous le rendu d’origine en 5 min');
+    const mono = c.suite.slice(0, top - c.E.i + 1).every((v, i) => !i || v === c.suite[i - 1] - 1);
+    add('Régulateur : coût fixe et coût par pixel, palier trouvé sans détour', mono && 10 + 2.4 * P[c.E.i].ratio * P[c.E.i].ratio * 2.0736 <= 1000 / 60 && 10 + 2.4 * P[Math.min(top, c.E.i + 2)].ratio * P[Math.min(top, c.E.i + 2)].ratio * 2.0736 > 1000 / 60, 'paliers ' + c.suite.slice(0, 9).join(' → ') + (c.n > 8 ? ' …' : '') + ' ; ' + c.n + ' changements en 5 min'); }
+  // Écrans : la cadence visée suit l'écran. 144 Hz : la boucle rend une image toutes les 13,9 ms ; une machine qui n'y arrive jamais ne doit pas rester à 36 images/s.
+  // 50 Hz et 30 Hz : une image par rafraîchissement, c'est tout ce que l'écran permet : ne pas en accuser la machine.
+  { const f = (t, mp) => 10 + 2.4 * mp, a = jouer(top, 300000, f, { hz: 144, mesure: true }), b = jouer(top, 300000, f, { hz: 144 }), img = E => Math.ceil(f(0, P[E.i].ratio * P[E.i].ratio * 2.0736) * 0.144 - 1e-9) / 0.144;
+    add('Régulateur : écran à 144 Hz, la machine est ramenée au-dessus de 50 images/s', img(a.E) <= 20 && img(b.E) <= 21, 'période mesurée : palier ' + a.E.i + ', ' + fr(1000 / img(a.E), 0) + ' images/s ; avant la mesure (premier repos) : palier ' + b.E.i + ', ' + fr(1000 / img(b.E), 0) + ' images/s');
+    const c = jouer(top, 120000, (t, mp) => 2 + 0.4 * mp, { hz: 50, mesure: true }), d = jouer(top, 120000, (t, mp) => 2 + 0.4 * mp, { hz: 30, mesure: true }), e = jouer(3, 60000, (t, mp) => 2 + 0.4 * mp, { hz: 50, mesure: true }), g = jouer(top, 120000, (t, mp) => 2 + 0.4 * mp, { hz: 279, mesure: true });
+    add('Régulateur : écrans à 50, 30 et 279 Hz, la cadence de l’écran n’est pas prise pour une lenteur', !c.n && !d.n && !g.n && e.E.i === top, 'aucun changement ; départ prudent à 50 Hz : montée jusqu’au palier ' + e.E.i); }
 }
 // Ateliers : pour chacun, le programme exemple est joué sur une horloge simulée (pas de 20 ms, collisions vérifiées à chaque pas), puis les objectifs sont relus.
 // L'état de l'élève (programmes, ateliers réussis, postures, atelier ouvert) est sauvegardé avant et remis après.
@@ -306,13 +368,16 @@ function debugTCP() {
     + '<br><span id="dbgq"></span>';
   T.dbgQ = true;
 }
-// ?debug : une ligne de qualité, rafraîchie une fois par seconde (le calcul n'existe que si ?debug est présent)
+// ?debug : la qualité, rafraîchie une fois par seconde (le calcul n'existe que si ?debug est présent) : niveau ou palier du mode Auto, résolution, ombres,
+// cadence et temps d'image lissé, classe de la machine, dernier changement de palier et sa raison
 function dbgQuality(now, raw) {
   T.dbgN = (T.dbgN || 0) + 1;
   if (now - (T.dbgT || now) < 1000) { if (!T.dbgT) T.dbgT = now; return; }
   const fps = T.dbgN * 1000 / (now - T.dbgT); T.dbgN = 0; T.dbgT = now;
-  const b = T.renderer.getDrawingBufferSize(T.dbgV || (T.dbgV = new THREE.Vector2())), s = T.qs;
-  $('dbgq').textContent = `qualité ${s.level}${T.quality === 'auto' ? ' (auto)' : T.qForced ? ' (URL)' : ''} · pixelRatio ${s.pixelRatio.toFixed(2)} · tampon ${b.x}×${b.y} px · ombres ${s.shadowSize}² · ${fps.toFixed(0)} img/s`;
+  const b = T.renderer.getDrawingBufferSize(T.dbgV || (T.dbgV = new THREE.Vector2())), s = T.qs, G = T.reg, E = G.E, h = E.hist[E.hist.length - 1], auto = T.quality === 'auto';
+  $('dbgq').innerHTML = `qualité ${auto ? 'auto, palier ' + E.i + ' / ' + E.top + (E.cal ? ' (réglage de départ)' : '') : s.level + (T.qForced ? ' (URL)' : ' (choisie)')} · résolution × ${s.pixelRatio.toFixed(2)} · tampon ${b.x}×${b.y} px · ombres ${s.shadowSize}² ${s.douces ? 'douces' : 'simples'}${s.leger ? ' · allégé' : ''}`
+    + `<br>${fps.toFixed(0)} img/s · image lissée ${G.ema.toFixed(1)} ms${E.per ? ' (écran ' + E.per.toFixed(1) + ' ms)' : ''} · machine ${T.machine.classe} : ${T.machine.pourquoi}`
+    + '<br>' + (h ? `dernier changement : palier ${h.de} → ${h.a}, ${h.raison} (${h.ms} ms), il y a ${Math.round((now - h.t) / 1000)} s` : auto ? 'aucun changement de palier' : 'régulateur arrêté (choix explicite)');
 }
 $('quality').addEventListener('change', e => setQuality(e.target.value));
 window.addEventListener('resize', resize3D);

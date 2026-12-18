@@ -85,14 +85,14 @@ function l3Attach(lab, host, noms) {
 }
 // Éclairage de studio d'un modèle de labo (rayon R, centre t, direction de la vue de départ) : ciel diffus retenu (les creux restent sombres), lampe
 // clé qui porte des ombres douces d'une pièce sur l'autre, contre-jour. La clé vient d'en haut à gauche de la vue de départ (et non de l'objectif) :
-// les ombres tombent sur les pièces, du côté qu'on regarde.
+// les ombres tombent sur les pièces, du côté qu'on regarde. Taille et type de sa carte d'ombres suivent le palier de qualité courant (qualityOmbre, à chaque image).
 function l3Studio(sc, R, t, dir) {
   sc.add(new THREE.HemisphereLight(0xffffff, 0x8d8a84, L3_LUM.hemi));
   const key = new THREE.DirectionalLight(0xfff6ea, L3_LUM.cle), sh = key.shadow;
   const d = new THREE.Vector3(...dir).normalize(), rt = new THREE.Vector3(0, 1, 0).cross(d).normalize(), up = d.clone().cross(rt);
   key.position.copy(d).multiplyScalar(0.62).addScaledVector(up, 0.66).addScaledVector(rt, -0.42).normalize().multiplyScalar(R * 4).add(L3.v.set(t[0], t[1], t[2]));
   key.target.position.set(t[0], t[1], t[2]); sc.add(key, key.target);
-  key.castShadow = true; sh.mapSize.set(2048, 2048); sh.bias = -0.0004; sh.normalBias = R * 0.004; sh.radius = SOFT_K;
+  key.castShadow = true; sh.mapSize.set(2048, 2048); sh.bias = -0.0004; sh.normalBias = R * 0.004; sh.radius = SOFT_K; sc.userData.cle = key;
   Object.assign(sh.camera, { left: -R * 1.3, right: R * 1.3, top: R * 1.3, bottom: -R * 1.3, near: R * 0.5, far: R * 8 }); sh.camera.updateProjectionMatrix();
   const rim = new THREE.DirectionalLight(0xdfe9ff, L3_LUM.contre); rim.position.set(-4, -2, 2); sc.add(rim);
 }
@@ -119,6 +119,7 @@ function l3Render(lab, K, dt) {
   M.update(G, S, K, dt, lab.C || {});
   if (!chauffePrete(G.sc, G.cam)) return;
   R.getSize(L3.sz); if (L3.sz.x !== w || L3.sz.y !== h) R.setSize(w, h, false);
+  if (G.sc.userData.cle) qualityOmbre(G.sc.userData.cle, 2048);
   L3.ctl.update();
   R.getClearColor(L3.cc); const ca = R.getClearAlpha(); R.setClearColor(0x000000, 0);
   R.render(G.sc, G.cam); R.setClearColor(L3.cc, ca);

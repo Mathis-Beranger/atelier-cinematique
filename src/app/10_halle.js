@@ -16,6 +16,9 @@ const decorStripe = () => T.stripeD || (T.stripeD = new THREE.MeshStandardMateri
 // Ombres douces de plafond (PCSS) : on remplace le filtrage « PCF doux » de three.js r128. Recherche des bloqueurs autour du point, puis filtrage
 // sur un rayon proportionnel à leur distance : l'ombre est nette au contact (pied du robot) et s'adoucit avec la hauteur (bras, outil, pièces tenues).
 // shadow.radius porte la taille apparente de la source (rayon de filtrage, en UV de la carte d'ombre, par unité de profondeur de la caméra d'ombre).
+// shadow.radius = 0 : ombres simples (paliers légers du mode Auto, qualityOmbre) : quatre lectures interpolées sur un texel (pcssSimple) au lieu de vingt-huit.
+// C'est un uniforme : passer des unes aux autres ne recompile rien, et pcssShadow est inchangée. WebGL 1 (ni dérivées ni textureLod) : même code, le biais
+// de pente y est remplacé par un cône plus large (PCSS_CONE).
 const SOFT_K = 0.062;
 function softShadows(webgl2) {
   const C = THREE.ShaderChunk, key = '#elif defined( SHADOWMAP_TYPE_PCF_SOFT )', src = C.shadowmap_pars_fragment;
@@ -47,10 +50,17 @@ function softShadows(webgl2) {
 		}
 		return lit / float( PCSS_PCF );
 	}
+	float pcssSimple( sampler2D map, vec2 mapSize, vec4 c ) {
+		vec2 g = pcssG, uv = c.xy * mapSize - 0.5, f = fract( uv ), b = ( floor( uv ) + 0.5 ) / mapSize - c.xy, e = vec2( 1.0 / mapSize.x, 0.0 );
+		vec4 s = step( vec4( c.z - 1.5 * PCSS_CONE / mapSize.x ) + vec4( dot( g, b ), dot( g, b + e.xy ), dot( g, b + e.yx ), dot( g, b + e.xx ) ), vec4(
+			unpackRGBAToDepth( PCSS_TEX( map, c.xy + b ) ), unpackRGBAToDepth( PCSS_TEX( map, c.xy + b + e.xy ) ),
+			unpackRGBAToDepth( PCSS_TEX( map, c.xy + b + e.yx ) ), unpackRGBAToDepth( PCSS_TEX( map, c.xy + b + e.xx ) ) ) );
+		return mix( mix( s.x, s.y, f.x ), mix( s.z, s.w, f.x ), f.y );
+	}
 `;
   C.shadowmap_pars_fragment = src.replace('float getShadow(', fn + '\tfloat getShadow(')
     .replace('shadowCoord.z += shadowBias;', 'shadowCoord.z += shadowBias;' + (webgl2 ? '\n\t\tpcssGrad( shadowCoord.xyz );' : ''))
-    .replace(key, key + '\n\t\t\tshadow = pcssShadow( shadowMap, shadowMapSize, shadowRadius, shadowCoord );\n\t\t#elif defined( PCSS_UNUSED )');
+    .replace(key, key + '\n\t\t\tif ( shadowRadius < 1e-5 ) shadow = pcssSimple( shadowMap, shadowMapSize, shadowCoord );\n\t\t\telse shadow = pcssShadow( shadowMap, shadowMapSize, shadowRadius, shadowCoord );\n\t\t#elif defined( PCSS_UNUSED )');
   return true;
 }
 
