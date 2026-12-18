@@ -141,7 +141,7 @@ function decorEnv() {
   T.scene.environment = e;
   const mats = [...GLB.mats, ...GLB.mats.map(m => GLB.dim.get(m)), ...Object.values(T.M || {}), ...Object.values(T.MD || {})];
   mats.forEach(m => { if (!m || !('envMap' in m)) return; m.envMap = e; if (m.userData.envK === undefined) m.userData.envK = m.envMapIntensity ?? 1; m.envMapIntensity = m.userData.envK * DECOR_LUM.robots; m.needsUpdate = true; });
-  T.envR = e;
+  T.envR = e; T.envRK = DECOR_LUM.robots;                 // une matière créée plus tard (robot ou organe lu à la demande : robotEnvMat) prend la même intensité
 }
 
 // ---------- Fond : la photo de l'entrepôt sur un dôme dont le bas est aplati en sol (projection depuis le point de prise de vue) ----------
