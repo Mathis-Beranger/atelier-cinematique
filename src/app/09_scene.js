@@ -33,13 +33,6 @@ function cyl(axis, r, h, mat, o = {}) {
     return orient(new THREE.LatheGeometry(p, r < 12 ? 20 : 48), axis, h, o.c);
   }), mat);
 }
-// Solide de révolution le long d'un axe, pour les segments qui s'affinent : profil [[rayon, cote], …]
-function turn(axis, prof, mat) {
-  return new THREE.Mesh(geo(`t|${axis}|${prof}`, () => {
-    const p = [new THREE.Vector2(0, prof[0][1])].concat(prof.map(([r, y]) => new THREE.Vector2(r, y)), [new THREE.Vector2(0, prof[prof.length - 1][1])]);
-    const g = new THREE.LatheGeometry(p, 48); if (axis === 'x') g.rotateZ(-Math.PI / 2); else if (axis === 'z') g.rotateX(Math.PI / 2); return g;
-  }), mat);
-}
 // Tuyau souple (gaine du 6 axes, tuyau de vide du Delta) : tube de n tronçons à m facettes, sans cache, dont les sommets sont réécrits quand le robot bouge.
 // anneau(i, centre, N1, N2) pose l'anneau i ; N1 et N2 sont unitaires, perpendiculaires à la tangente T, avec N2 = T × N1 (faces tournées vers l'extérieur).
 function tuyauVif(n, m, r, mat) {
@@ -160,7 +153,6 @@ function badgeTex(n) {
   x.fillStyle = '#fff'; x.font = '700 78px Inter, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n), 64, 70);
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return (T.badgeTex[n] = t);
 }
-// Tige du SCARA : rainure hélicoïdale (vis à billes) et cannelures droites, en texture répétée
 // Carbone pultrudé : stries fines et irrégulières dans le sens des fibres (u = tour de la tige, v = longueur)
 function carbonTex() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 8; const x = c.getContext('2d');
@@ -169,6 +161,7 @@ function carbonTex() {
   for (let i = 0; i < 900; i++) { const u = rnd() * 512, l = 22 + rnd() * 34; x.fillStyle = `rgba(${l},${l + 2},${l + 6},${0.35 + rnd() * 0.5})`; x.fillRect(u, 0, 0.6 + rnd() * 1.4, 8); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
 }
+// Tige du SCARA : rainure hélicoïdale (vis à billes) et cannelures droites, en texture répétée
 function screwTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
   x.fillStyle = '#fff'; x.fillRect(0, 0, 64, 64);
@@ -493,7 +486,7 @@ const GLB_FINI = {
 function glbFinish(mat) {
   const f = GLB_FINI[mat.name]; if (!f) return;
   if (f.c) mat.color.copy(col(f.c));
-  if (f.r !== undefined) mat.roughness = f.r; if (f.m !== undefined) mat.metalness = f.m;
+  if (f.r !== undefined) mat.roughness = f.r;
   if (f.cc !== undefined) mat.clearcoat = f.cc; if (f.ccr !== undefined) mat.clearcoatRoughness = f.ccr;
   if (f.env !== undefined) mat.envMapIntensity = f.env;
 }
@@ -665,20 +658,20 @@ function ecoOrgane(K, key, i, g, inner, rot, inv) {
       K.spin.push({ nom: 'bloc.' + c, o: m, maj: q => { const a = f(q), ca = Math.cos(a), sa = Math.sin(a); m.rotation.z = a; m.position.set(cx - (ca * cx - sa * cy), cy - (sa * cx + ca * cy), 0); } });
     });
   } else {
-    const RV = P, roue = q => s * ecoRV(q[i], k).roue * DEG, K_rv = KD;
-    const pieces = ecoPieces(key, 'fixe', inner).concat(ecoPieces(key, 'detail', ecorcheSeul(K, i, inner), b => ['in', 'out', 'crank', 'disc'].includes(K_rv[b])));
+    const roue = q => s * ecoRV(q[i], k).roue * DEG;
+    const pieces = ecoPieces(key, 'fixe', inner).concat(ecoPieces(key, 'detail', ecorcheSeul(K, i, inner), b => ['in', 'out', 'crank', 'disc'].includes(KD[b])));
     pieces.forEach(({ m, base }) => {
-      const c = K_rv[base], p = m.geometry.boundingBox.getCenter(V3());
+      const c = KD[base], p = m.geometry.boundingBox.getCenter(V3());
       if (c === 'in') K.spin.push({ nom: 'rv.entree', o: m, f: entree });
       else if (c === 'out') K.spin.push({ nom: 'rv.sortie', o: m, f: sortie });
       else if (c === 'crank') {                            // tourne sur son vilebrequin (3 à 120°, rayon rc), qui orbite avec la sortie
-        const t = Math.round(Math.atan2(p.y, p.x) / (2 * Math.PI / 3)) * 2 * Math.PI / 3, cx = RV.rc * Math.cos(t), cy = RV.rc * Math.sin(t);
+        const t = Math.round(Math.atan2(p.y, p.x) / (2 * Math.PI / 3)) * 2 * Math.PI / 3, cx = P.rc * Math.cos(t), cy = P.rc * Math.sin(t);
         K.spin.push({ nom: base === 'roue_1er_etage' ? 'rv.roue' : 'rv.vilebrequin', o: m, maj: q => {
           const o = sortie(q), a = o + roue(q), co = Math.cos(o), so = Math.sin(o), ca = Math.cos(a), sa = Math.sin(a);
           m.rotation.z = a; m.position.set(co * cx - so * cy - (ca * cx - sa * cy), so * cx + co * cy - (sa * cx + ca * cy), 0);
         } });
       } else if (c === 'disc') {                           // disques déphasés de 180° : orbite d'excentricité e, rotation avec la sortie
-        const e = (p.z < 17 ? 1 : -1) * RV.e;
+        const e = (p.z < 17 ? 1 : -1) * P.e;
         K.spin.push({ nom: 'rv.disque', o: m, maj: q => {
           const o = sortie(q), f = roue(q), tx = e * (Math.cos(f) - 1), ty = e * Math.sin(f);
           m.rotation.z = o; m.position.set(Math.cos(o) * tx - Math.sin(o) * ty, Math.sin(o) * tx + Math.cos(o) * ty, 0);
@@ -1098,7 +1091,7 @@ function cablesScara(K, M, P) {
 // pivotaient l'une sur l'autre (un pli au sommet, puis un croisement près des butées). La partie souple (φ 20, du tube droit sorti du coffret au manchon annelé du bras 2) est
 // retirée des deux mailles et redessinée à chaque pose : une courbe de Bézier tangente aux deux embouts, de longueur constante (celle de la pose q1 = 0, proche de la CAO) ;
 // quand les embouts se rapprochent, la boucle monte. DÉDUIT : FANUC ne publie pas le tracé de la gaine en mouvement. s0, s1 : groupes des segments 0 et 1. Rend maj(q1).
-function gaineScara(K, root, j1, s0, s1) {
+function gaineScara(root, j1, s0, s1) {
   const A = V3(-105.2, 0, 596), B = V3(176, 0, 707 - j1.position.z), tB = V3(-0.947, 0, 0.322), R = 10;
   const mats = [];
   const rogne = (g, dans) => g.traverse(m => {
@@ -1236,7 +1229,7 @@ function buildScara(M, K) {
   }
   K.joint(0, root, { pos: [0, 0, H + 60], axis: [0, 0, 1], d0: [1, 0, 0], r: 150, lab: [-70, -110, H + 90] });
   const j1 = at(new THREE.Group(), 0, 0, H); j1.userData.seg = 1; root.add(j1);
-  const gaine = gaineScara(K, root, j1, seg0, P(1, j1));
+  const gaine = gaineScara(root, j1, seg0, P(1, j1));
   if (gaine) { gaine(0); K.spin.push({ maj: q => gaine(q[0]) }); }        // inspecteur et écorché : par K.spin ; atelier : par set()
   // Bras 1 (étape 7). Site : coque de fonderie de 3,2 mm, percée sous l'axe 1 (câbles) et de part et d'autre de l'axe 2 ; le capot de l'axe 1 (disque noir
   // de la CAO, joint torique, quatre vis) se lève de 130 mm, le couvercle du réducteur J2 (godet de fonderie) descend de 110 mm après ses quatre vis (170 mm).
@@ -1423,7 +1416,7 @@ function faisceau6R(M, P, m, G, ouvert) {
   // centre z 78,8). Derrière, dans l'ordre : joint A290-7142-X249 (91 × 117), couvercle du boîtier (2 vis à tête fraisée M4 × 12), quatre piles C A98L-0031-0027
   // (2 × 2, debout : les axes sont selon y comme sur la figure ; deux bornes + de chaque côté, déduit des sens de la figure) et la languette qui les sort.
   // DÉDUIT : épaisseurs (joint 1, couvercle 4, parois du bac 2), piles IEC LR14 (φ 26,2 × 50, norme), place de la languette (dans le creux entre les quatre piles).
-  const zb = 78.8, yp = 58, grp = (k, ex) => { const g = fi(new THREE.Group(), k); if (ex) g.userData.ex = ex; R0.add(g); return g; };
+  const zb = 78.8, grp = (k, ex) => { const g = fi(new THREE.Group(), k); if (ex) g.userData.ex = ex; R0.add(g); return g; };
   const bac = grp('boite_piles');
   bac.add(box(74, 2, 94, m.boite, 0, 32, zb), box(2, 51, 94, m.boite, -36, 57.5, zb), box(2, 51, 94, m.boite, 36, 57.5, zb), box(70, 51, 2, m.boite, 0, 57.5, zb - 46), box(70, 51, 2, m.boite, 0, 57.5, zb + 46));
   const pil = grp('pile_c', [[0, 1, 0], 35, 0]);
@@ -1647,7 +1640,7 @@ function ecorche6R(K, M, P) {
 // ronde du J2, butée du J3, repères de calage. D'après [FANUC-LR] (B-83494EN/06) ; ce que le manuel ne donne pas est DÉDUIT (docs/INTERIEURS.md). Les places sont
 // données dans le repère de chaque segment, relevées sur la CAO (sondes de surface) ; les têtes de vis ISO 4762 (M4 : φ 7 × 4 ; M8 : φ 13 × 8) viennent de la norme.
 // Chaque groupe est « posé » : l'écorché en coupe (09_coupe.js) le coupe avec le carter qui le porte. userData.ex : la vue éclatée de l'inspecteur le sort.
-function pieces6R(K, M, P) {
+function pieces6R(M, P) {
   const { root, j1, j2, j3, j4, j5, j6, D1 } = P;
   const grp = (parent, k, ex) => { const g = fi(new THREE.Group(), k); g.userData.coupe = 'pose'; if (ex) g.userData.ex = ex; parent.add(g); return g; };
   // Vis à six pans creux : tête de rayon r et de hauteur h posée en p, sortant le long de d. Comme pxVis, mais le six pans est en M.dark, matière du robot : l'écorché
@@ -1796,7 +1789,7 @@ function build6R(M, K) {
   ringAt(K, M, 4, j5, 'y', 34, [0, -38, 0]);
   if (K.live) organ(K, M, 'hd8', ecorcheSeul(K, 5, j5), { pos: [42 - ORG.hd8.z[1], 0, 0], dir: [1, 0, 0], i: 5, k: -8 });     // CSF-8, sortie vers la bride K.badge(5, j5, [26, 0, 0], 46, 36); K.wristMark(j5);
   const j6 = new THREE.Group(); j6.userData.seg = 6; j5.add(j6); P(6, j6);
-  if (K.live) pieces6R(K, M, { root, j1, j2, j3, j4, j5, j6, D1 });                       // petites pièces sur les carters (étape 7)
+  if (K.live) pieces6R(M, { root, j1, j2, j3, j4, j5, j6, D1 });                       // petites pièces sur les carters (étape 7)
   // Plateau adaptateur sur la bride, puis pince à deux doigts : le point piloté est entre les bouts des doigts
   j6.add(at(cyl('x', 22, 4, K.ring(5, M), { c: 1, f: 1 }), 44, 0, 0), fi(at(cyl('x', 30, 4.5, M.alu, { f: 1.2 }), 48.5, 0, 0), 'plateau_adaptateur'));
   for (let k = 0; k < 4; k++) { const t = k * Math.PI / 2 + Math.PI / 4; j6.add(fi(at(cyl('x', 3, 1.2, M.metal, { f: 0.4 }), 53, 22 * Math.cos(t), 22 * Math.sin(t)), 'vis_fixation')); }
@@ -1843,13 +1836,6 @@ const DELTA_BLOC = {
 const deltaK = Rb => Math.min(1, Rb / 200);
 // Point [x, t] du bloc (repère du pivot à k = 1) mis à l'échelle autour de la face de sa bride de sortie (t = 20)
 const deltaBlocP = (k, x, t) => [x * k, 20 + (t - 20) * k];
-// Polygone fermé rééchantillonné à pas à peu près constant ; le nombre de points est un multiple de 3 : un contour symétrique d'ordre 3 le reste
-function polyPas(P, pas) {
-  const L = [0]; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; L.push(L[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); });
-  const T = L[P.length], n = 3 * Math.max(1, Math.round(T / pas / 3)), out = []; let i = 0;
-  for (let k = 0; k < n; k++) { const s = k * T / n; while (L[i + 1] < s) i++; const p = P[i], q = P[(i + 1) % P.length], f = (s - L[i]) / (L[i + 1] - L[i] || 1); out.push([p[0] + f * (q[0] - p[0]), p[1] + f * (q[1] - p[1])]); }
-  return out;
-}
 const polyAire = P => P.reduce((a, p, i) => { const q = P[(i + 1) % P.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
 const polyCCW = P => polyAire(P) < 0 ? P.slice().reverse() : P;
 // Normales sortantes d'un contour fermé tourné dans le sens trigonométrique
@@ -2014,7 +2000,7 @@ function deltaLeLong(D, ids, n, d) {
 // docs/INTERIEURS.md (« Delta : étape 7 »). Chaque groupe porte sa fiche (fi) et, s'il part seul dans la vue éclatée, userData.ex = [direction, distance, temps].
 // Le bloc moteur + réducteur porte lui-même ses vis M10 de fixation, ses bouchons d'huile et les embases de ses connecteurs (organe bloc_abb).
 // P : racine, groupe du capot G, bâti D (deltaBati), pivots, bras.
-function piecesDelta(K, M, P) {
+function piecesDelta(M, P) {
   const { root, G, D, pivs, swings, S } = P, B = DELTA_BLOC, k = D.k;
   const grp = (parent, n, ex) => { const g = fi(new THREE.Group(), n); if (ex) g.userData.ex = ex; parent.add(g); return g; };
   const pose = (o, p, d) => at(pxDir(o, d), p[0], p[1], p[2]);                         // objet construit le long de +z : posé en p, tourné vers d
@@ -2171,7 +2157,7 @@ function buildDelta(M, K) {
     ...oeils.map(c => at(new THREE.Mesh(geo('delta-oeil', () => new THREE.TorusGeometry(8, 2.6, 8, 20).rotateX(Math.PI / 2)), M.metal), c[0], c[1], zH + 7)),
     ...oeils.map(c => at(cyl('z', 5, 5, M.metal, { f: 1 }), c[0], c[1], zH - 1)));
   bolts(G, [0, 1, 2, 3, 4, 5].map(k => [44 * Math.cos(k * Math.PI / 3 + 0.5), 44 * Math.sin(k * Math.PI / 3 + 0.5)]), zH + 5, M.metal, 3.2, 2.4);
-  if (K.live) piecesDelta(K, M, { root, G, D, pivs, swings, S });
+  if (K.live) piecesDelta(M, { root, G, D, pivs, swings, S });
   // Plateforme : plaque mince à six lobes (un par rotule), moyeu dessus. Rien ne dépasse dessous : le point piloté est le centre P de la plaque.
   addFi(plat, 'plateforme', slab(earsP, 2 * S.plate.half, M.shell, S.plate.bev), at(cyl('z', S.plate.hubR, S.plate.hubH, M.accent, { f: S.plate.hubF }), 0, 0, S.plate.hubZ));
   const tcp = new THREE.Object3D(); tcp.name = 'tcp'; plat.add(tcp);
@@ -2394,7 +2380,7 @@ function visSemelle(K, M, seg0, root, o) {
 // butée de l'axe 1 : le bras 1 repose sur le socle sans jour (z 132) et, à ±170°, le dos est pris par le coffret et la gaine.
 // Les positions sont celles du SR-3iA × 0,75, vérifiées sur le modèle r3 par sondes de surface ; le bras 2 est raccourci de 20 mm au-delà de x = 102 (J2_link,
 // faire_atelier_glb.py) : x 123 → 103. Chaque groupe est « posé » : l'écorché en coupe (09_coupe.js) le coupe avec son carter ; userData.ex : la vue éclatée de l'inspecteur le sort.
-function pieces3R(K, M, P) {
+function pieces3R(M, P) {
   const { root, j1, j2, j3 } = P, L1 = R3.L1, L2 = R3.L2;
   const grp = (parent, k, ex) => { const g = fi(new THREE.Group(), k); g.userData.coupe = 'pose'; if (ex) g.userData.ex = ex; parent.add(g); return g; };
   // Vis à six pans creux M3 : ISO 4762, tête φ 5,5 × 3, soit la M4 du SR-3iA × 0,75 ramenée à la taille normalisée voisine. Tête posée en p sur la face, sortant le long de d
@@ -2462,7 +2448,7 @@ function build3R(M, K) {
   K.joint(1, j1, { pos: [R.L1, 0, 330], axis: [0, 0, 1], d0: [1, 0, 0], r: 82, lab: [R.L1, -70, 350] });
   const j3 = at(new THREE.Group(), R.L2, 0, 0); j3.userData.seg = 3; j2.add(j3); P(3, j3);
   ringAt(K, M, 2, j3, 'z', 18, [0, 0, zf + 32]);
-  if (K.live) pieces3R(K, M, { root, j1, j2, j3 });                          // visserie, repères de calage (étape 7)
+  if (K.live) pieces3R(M, { root, j1, j2, j3 });                          // visserie, repères de calage (étape 7)
   K.joint(2, j2, { pos: [R.L2, 0, zf + 6], axis: [0, 0, 1], d0: [1, 0, 0], r: 60, lab: [R.L2 + 10, -58, zf + 30] });
   // Équerre d'aluminium sous la bride, porte-stylo au bout (à L3 de l'axe), stylo dont la pointe touche la feuille
   addFi(j3, 'equerre', box(R.L3 + 36, 24, 8, M.alu, R.L3 / 2 + 2, 0, zf - 4), at(cyl('z', 14, 6, M.alu, { f: 1.5 }), 0, 0, zf - 8));
@@ -2588,7 +2574,7 @@ const ENV = {
       box(18, BELT.w + 15, 30, foot, BELT.x0 + 70, BELT.y, 15), box(18, BELT.w + 15, 30, foot, BELT.x1 - 70, BELT.y, 15)), true).userData.prop = true;
     R.floorZ = -800;
   },
-  r6({ R, dm, grp, put, surf, legs, rect }) {
+  r6({ R, dm, grp, put, surf, rect }) {
     // Cellule : sol, palette, barrière basse sur l'arrière et sur un côté (jamais devant les vues prédéfinies)
     put(grp(at(slab(rect(-1310, -1310, 1310, 1310, 60), 24, surf(photoUp(dm('#E2E4E7', false, 0.92), 'beton', { r: 1 }), '#3B4048'), 4), 0, 0, -12)));
     // Demi-palette en bois (semelles, 9 dés, traverses, 5 planches clouées) et trois cartons fermés au ruban adhésif, avec leur étiquette d'expédition
@@ -3221,7 +3207,7 @@ function rebuildTraces(R) {
 function clearInk() { if (T.ok) { T.inkN = 0; T.inkGeo.setDrawRange(0, 0); } }
 // ---------- Espace de travail ----------
 // 2R : feuille colorée par |det J|. SCARA : volume extrudé sur la course de d₃.
-// 6 axes et Delta : volumes « en verre » (presque transparents de face, plus denses sur la silhouette), lignes de niveau, coupes nettes et cotées.
+// 6 axes et Delta : nuages de points, lignes de niveau, coupes nettes et cotées.
 const WS_NOTE = {
   r2: 'Trait plein : bras tendu. Pointillé : limite d’un bras replié à fond, que la butée de θ₂ empêche d’atteindre.',
   r3: 'Couleur : part des orientations φ du dernier segment possibles en ce point, butées comprises. Pointillé : zone de dextérité, où le stylo peut arriver sous tous les angles.',
@@ -3260,61 +3246,6 @@ function blurGrid(g, nx, ny, passes = 2) {
   return srcG;
 }
 function chaikin(pts, it = 2) { for (let k = 0; k < it; k++) { const out = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; out.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } pts = out; } return pts; }
-const loopArea = pts => pts.reduce((sm, p, i) => { const q = pts[(i + 1) % pts.length]; return sm + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
-// Flou 3×3×3 (moyenne) d'un champ sur une grille nx×ny×nz, en trois passes séparées (x, puis y, puis z)
-function blur3(f, nx, ny, nz) {
-  const st = [1, nx, nx * ny], dims = [nx, ny, nz]; let a = f;
-  for (let ax = 0; ax < 3; ax++) {
-    const b = new Float32Array(a.length), s = st[ax], n = dims[ax];
-    for (let k = 0, p = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, p++) {
-      const c = ax === 0 ? i : ax === 1 ? j : k; let sm = a[p], w = 1;
-      if (c > 0) { sm += a[p - s]; w++; } if (c < n - 1) { sm += a[p + s]; w++; }
-      b[p] = sm / w;
-    }
-    a = b;
-  }
-  return a;
-}
-// Surface d'un champ scalaire (« surface nets ») : un sommet par cube que l'isosurface traverse (moyenne des points de passage sur ses arêtes),
-// un quadrilatère par arête de la grille qui traverse la surface, orienté vers l'extérieur. X, Y, Z : indice (éventuellement fractionnaire) → mm.
-function wsNets(f, nx, ny, nz, iso, X, Y, Z) {
-  const id = (i, j, k) => i + nx * (j + ny * k), cx = nx - 1, cy = ny - 1, cid = (i, j, k) => i + cx * (j + cy * k);
-  const vmap = new Int32Array(cx * cy * (nz - 1)).fill(-1), pos = [], idx = [], v = new Float32Array(8);
-  const CO = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]], ED = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
-  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++) {
-    let m = 0; for (let c = 0; c < 8; c++) { v[c] = f[id(i + CO[c][0], j + CO[c][1], k + CO[c][2])]; if (v[c] > iso) m |= 1 << c; }
-    if (m === 0 || m === 255) continue;
-    let sx = 0, sy = 0, sz = 0, s = 0;
-    for (const [a, b] of ED) {
-      if ((v[a] > iso) === (v[b] > iso)) continue;
-      const t = (iso - v[a]) / (v[b] - v[a]), A = CO[a], B = CO[b];
-      sx += A[0] + t * (B[0] - A[0]); sy += A[1] + t * (B[1] - A[1]); sz += A[2] + t * (B[2] - A[2]); s++;
-    }
-    vmap[cid(i, j, k)] = pos.length / 3; pos.push(X(i + sx / s), Y(j + sy / s), Z(k + sz / s));
-  }
-  const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d); };
-  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {          // arêtes selon x
-    const in0 = f[id(i, j, k)] > iso; if (in0 === (f[id(i + 1, j, k)] > iso)) continue;
-    quad(vmap[cid(i, j - 1, k - 1)], vmap[cid(i, j, k - 1)], vmap[cid(i, j, k)], vmap[cid(i, j - 1, k)], !in0);
-  }
-  for (let k = 1; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {          // arêtes selon y
-    const in0 = f[id(i, j, k)] > iso; if (in0 === (f[id(i, j + 1, k)] > iso)) continue;
-    quad(vmap[cid(i - 1, j, k - 1)], vmap[cid(i - 1, j, k)], vmap[cid(i, j, k)], vmap[cid(i, j, k - 1)], !in0);
-  }
-  for (let k = 0; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {          // arêtes selon z
-    const in0 = f[id(i, j, k)] > iso; if (in0 === (f[id(i, j, k + 1)] > iso)) continue;
-    quad(vmap[cid(i - 1, j - 1, k)], vmap[cid(i, j - 1, k)], vmap[cid(i, j, k)], vmap[cid(i - 1, j, k)], !in0);
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
-  // Lissage de Taubin (6 passes, alternativement +0,5 et −0,53) : efface les marches de la grille sans rétrécir le volume
-  const P = g.attributes.position.array, n = P.length / 3, nb = Array.from({ length: n }, () => new Set());
-  for (let t = 0; t < idx.length; t += 3) for (let e = 0; e < 3; e++) { const a = idx[t + e], b = idx[t + (e + 1) % 3]; nb[a].add(b); nb[b].add(a); }
-  for (let r = 0; r < 6; r++) {
-    const Q = Float32Array.from(P), f = r & 1 ? -0.53 : 0.5;
-    for (let w = 0; w < n; w++) { const c = nb[w].size; if (!c) continue; let sx = 0, sy = 0, sz = 0; for (const u of nb[w]) { sx += Q[3 * u]; sy += Q[3 * u + 1]; sz += Q[3 * u + 2]; } P[3 * w] += f * (sx / c - Q[3 * w]); P[3 * w + 1] += f * (sy / c - Q[3 * w + 1]); P[3 * w + 2] += f * (sz / c - Q[3 * w + 2]); }
-  }
-  g.computeVertexNormals(); return g;
-}
 // Valeurs d'une grille prolongées hors du masque M (moyenne des voisins déjà connus, passes successives) : une ligne de niveau ne longe alors plus le bord de la zone
 function wsExtend(K, M, nx, ny, passes = 6) {
   let v = Float32Array.from(K), m = Uint8Array.from(M);
@@ -3329,7 +3260,6 @@ function wsExtend(K, M, nx, ny, passes = 6) {
   }
   return v;
 }
-// Couleur d'un matériau de la zone, lue dans le thème : 'x' (orange, l'outil), 'bad' (rouge), 'ink' (encre)
 // Point rond (bord adouci) pour les nuages de points de l'espace de travail : une seule texture, partagée
 let _wsDot = null;
 function wsDot() {
@@ -3339,17 +3269,8 @@ function wsDot() {
   return _wsDot = new THREE.CanvasTexture(c);
 }
 const wsPts = (tint, o, size, key) => tint(new THREE.PointsMaterial({ size, map: wsDot(), alphaTest: 0.35, transparent: true, opacity: o, depthWrite: false, toneMapped: false }), key);
+// Couleur d'un matériau de la zone, lue dans le thème : 'x' (orange, l'outil), 'bad' (rouge), 'ink' (encre)
 function wsPaint(m, key) { const c = key === 'bad' ? T.colBad : key === 'ink' ? col(tok('--ink')) : T.colX; (m.uniforms ? m.uniforms.color.value : m.color).copy(c); }
-// Verre : presque transparent de face, plus dense sur la silhouette (effet de Fresnel). On lit la forme d'un volume sans qu'il cache le robot.
-// base : opacité de face ; rim : opacité ajoutée sur la silhouette ; uniforms.fade : fondu d'apparition (0 à 1).
-function wsGlass(base, rim, pw = 2.2) {
-  return new THREE.ShaderMaterial({
-    uniforms: { color: { value: new THREE.Color() }, base: { value: base }, rim: { value: rim }, pw: { value: pw }, fade: { value: 1 } },
-    vertexShader: 'varying vec3 vN; varying vec3 vV; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }',
-    fragmentShader: 'uniform vec3 color; uniform float base, rim, pw, fade; varying vec3 vN; varying vec3 vV; void main() { vec3 n = normalize(vN); float f = 1.0 - abs(dot(n, normalize(vV))); gl_FragColor = linearToOutputTexel(vec4(color * (0.9 + 0.1 * abs(n.y)), (base + rim * pow(f, pw)) * fade)); }',
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
-  });
-}
 // Traits regroupés en un seul objet : add(a, b) ajoute le segment [a, b], poly(points, fermé) une ligne brisée ; mesh(ordre) rend l'objet à poser dans la scène
 function wsSegs(mat) {
   const p = [];
@@ -3361,17 +3282,6 @@ function wsSegs(mat) {
 function wsArc(r, z, a0, a1) { const n = Math.max(2, Math.ceil((a1 - a0) / 3)), pts = []; for (let k = 0; k <= n; k++) { const a = (a0 + (a1 - a0) * k / n) * DEG; pts.push([r * Math.cos(a), r * Math.sin(a), z]); } return pts; }
 // Rayons où des contours (r, z) coupent l'horizontale z, triés : entre le 1er et le 2e, le 3e et le 4e…, on est dans la zone
 function wsCross(loops, z) { const rs = []; for (const l of loops) for (let i = 0; i < l.length; i++) { const p = l[i], q = l[(i + 1) % l.length]; if ((p[1] <= z) !== (q[1] <= z)) rs.push(p[0] + (q[0] - p[0]) * (z - p[1]) / (q[1] - p[1])); } return rs.sort((a, b) => a - b); }
-// Contours → formes pleines avec leurs trous : un contour contenu dans un nombre impair d'autres est un trou du plus petit d'entre eux. map : [r, z] → [x, y] de la forme.
-function wsShapes(loops, map) {
-  const inside = (p, l) => { let c = false; for (let i = 0, j = l.length - 1; i < l.length; j = i++) { const a = l[i], b = l[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
-  const vec = l => l.map(p => new THREE.Vector2(...map(p))), sorted = loops.slice().sort((a, b) => Math.abs(loopArea(b)) - Math.abs(loopArea(a))), shapes = [];
-  sorted.forEach((l, k) => {
-    const hosts = sorted.slice(0, k).filter(o => inside(l[0], o));
-    if (hosts.length % 2) { const h = shapes.find(s => s.l === hosts[hosts.length - 1]); if (h) h.s.holes.push(new THREE.Path(vec(l))); }
-    else shapes.push({ l, s: new THREE.Shape(vec(l)) });
-  });
-  return shapes.map(s => s.s);
-}
 // Fondu d'un groupe de matériaux : opacité de départ × c
 function wsFade(mats, c) { mats.forEach(m => { if (m.userData.o0 === undefined) m.userData.o0 = m.opacity; m.opacity = m.userData.o0 * c; }); }
 // Cercles limites d'un bras plan, tracés et cotés à la hauteur z : r = L1 + L2 (bras tendu) et r = |L1 − L2| (bras replié, limite théorique sans butée)
@@ -3423,7 +3333,7 @@ function wsNearPlanar(R, F) {
 // Espace de travail de chaque robot, appelée par buildWS : WS[id](R, g, outils). Elle remplit le groupe g et fixe g.userData.sweep (balayage),
 // et facultativement section / inCut / zone (plan de coupe), near(F) (frontière qui pulse : renvoie le rayon, ou 0),
 // work(ms) (calcul découpé en tranches, appelé à chaque image jusqu'à done), repaint (après un changement de thème) et dispose (textures).
-// Outils : ph (phase du balayage), tint (matériau → couleur du thème), vol, edge, flat, line, glass (matériaux), tag (cote HTML). Un robot sans entrée n'a pas de zone.
+// Outils : ph (phase du balayage), tint (matériau → couleur du thème), vol, edge, flat, line (matériaux), tag (cote HTML). Un robot sans entrée n'a pas de zone.
 const WS = {
   r2(R, g, { ph, tint, tag }) {
     const U = g.userData;
@@ -3470,7 +3380,7 @@ const WS = {
     }
     const loops = gridContours(blurGrid(grid, nx, ny, 1), nx, ny).map(l => chaikin(l, 1).map(([gx, gy]) => [x0 + gx * cell, x0 + gy * cell]));
     if (loops.length) {
-      loops.sort((p, q) => Math.abs(loopArea(q)) - Math.abs(loopArea(p)));
+      loops.sort((p, q) => Math.abs(polyAire(q)) - Math.abs(polyAire(p)));
       const shape = new THREE.Shape(loops[0].map(p => new THREE.Vector2(p[0], p[1])));
       loops.slice(1).forEach(l => shape.holes.push(new THREE.Path(l.map(p => new THREE.Vector2(p[0], p[1])))));
       volG.add(new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: zHi - zLo, bevelEnabled: false, curveSegments: 1 }), vol(0.09)));
@@ -3480,7 +3390,7 @@ const WS = {
     U.sweep = p => { const c = ph(p, 0, 1); volG.visible = c > 0; volG.scale.z = Math.max(0.001, c); rings.visible = p >= 1; };
     U.near = F => wsNearPlanar(R, F);
   },
-  r6(R, g, { ph, tint, flat, line, glass, tag }) {
+  r6(R, g, { ph, tint, flat, line, tag }) {
     const U = g.userData;
     // 1) Centre du poignet dans le plan vertical du bras, devant (F) et derrière (B) l'axe 1
     const cell = 10, nr = 80, nz = 120, rc = Math.round(R.D6 / cell), Fw = new Uint8Array(nr * nz), Bw = new Uint8Array(nr * nz), J1 = R.joints[0], J2 = R.joints[1], J3 = R.joints[2];
@@ -3566,7 +3476,7 @@ const WS = {
   // Delta : pas de forme fermée simple, on teste chaque point d'une grille de 15 mm. Le calcul est découpé en tranches (work) et se voit :
   // un plan de balayage descend couche par couche, et chaque couche de 60 mm laisse sa ligne de niveau. À la fin, le volume en verre (surface nets),
   // la part rognée par les collisions (rouge), le cylindre utile, et la coupe horizontale colorée par l'indice de conditionnement.
-  delta(R, g, { ph, tint, flat, line, glass, tag }) {
+  delta(R, g, { ph, tint, flat, line, tag }) {
     const U = g.userData, Rb = R.Rb, Rp = R.Rp, La = R.La, Lb = R.Lb, qMin = R.joints[0].min, qMax = R.joints[0].max, cell = 15, pad = 2;
     // Grille : la boîte des curseurs X, Y, Z (opsBox), élargie de deux mailles pour que la surface se referme. Nœud (i, j, k) en (X(i), Y(j), Z(k)).
     const b0 = R.ops.map(o => o.min - pad * cell), [nx, ny, nz] = R.ops.map((o, a) => Math.ceil((o.max + pad * cell - b0[a]) / cell) + 1), N = nx * ny * nz;
@@ -3676,11 +3586,10 @@ function buildWS(R) {
   const edge = (o = 0.85) => tint(new THREE.LineBasicMaterial({ transparent: true, opacity: o, toneMapped: false }));
   const flat = (o, key) => tint(new THREE.MeshBasicMaterial({ transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }), key);
   const line = (o, key, dash) => tint(dash ? new THREE.LineDashedMaterial({ transparent: true, opacity: o, dashSize: dash[0], gapSize: dash[1], depthWrite: false, toneMapped: false }) : new THREE.LineBasicMaterial({ transparent: true, opacity: o, depthWrite: false, toneMapped: false }), key);
-  const glass = (base, rim, key, pw) => tint(wsGlass(base, rim, pw), key);
   const tag = (html, obj, cls) => { const L = label('ws' + (cls ? ' ' + cls : ''), html, obj, R.id); L.ws = true; labels.push(L); return L; };
   U.recolor = () => { reg.forEach(([m, k]) => wsPaint(m, k)); if (U.repaint) U.repaint(); };
   const zone = WS[R.id];
-  if (zone) zone(R, g, { ph, tint, vol, edge, flat, line, glass, tag });
+  if (zone) zone(R, g, { ph, tint, vol, edge, flat, line, tag });
   else { console.error(`Pas de espace de travail pour le robot « ${R.id} » : ajoute WS.${R.id}.`); U.sweep = () => {}; }
   R.ws = g; R.g3.add(g);
 }
@@ -3735,7 +3644,6 @@ function wsLegend(R) {
   const lg = WS_LEGEND[R.id];
   return (lg ? lg(R, cut) : '<b>Espace de travail</b><p>Pas d’espace de travail calculé pour ce robot.</p>') + (R.wk ? wkReachHTML(R) : '');
 }
-// Crochets de scène propres à un robot, appelés à chaque image par syncScene : SYNC[id](R, F, kf) ; F = fk de la posture affichée, kf = lissage de l'image.
 // ---------- Ateliers industriels : décor, pièces, cordon de colle, points du programme ----------
 // Le décor d'un atelier est construit à sa première ouverture, dans un groupe du robot ; les accessoires du décor ordinaire (bac du SCARA, palette du 6 axes) sont masqués pendant l'atelier.
 // Textures des ateliers, dessinées sur un canvas une seule fois : bois, carton kraft, métal brossé, circuit imprimé, biscuits, étiquette de colis
@@ -3870,7 +3778,7 @@ function wkCtx(R, g) {
       }
       if (rollers) for (let u = (along ? x0 : y0) + 25; u < (along ? x1 : y1) - 10; u += 50) { const m = along ? at(cyl('y', 9, y1 - y0, roll, { c: 1, f: 1 }), u, (y0 + y1) / 2, zt - 4) : at(cyl('x', 9, x1 - x0, roll, { c: 1, f: 1 }), (x0 + x1) / 2, u, zt - 4); m.userData.r = 9; B.rolls.push(add(m, false)); }
       // Tambours aux deux bouts (la bande s'y enroule), motoréducteur, guides latéraux
-      const drum = wkMat(COL.steel, { r: 0.35, m: 0.85 }), mot = wkMat('#2F5D9A', { r: 0.45, m: 0.4 }), gd = wkMat('#E0E3E7', { r: 0.4, m: 0.5 }), wd = along ? y1 - y0 : x1 - x0;
+      const mot = wkMat('#2F5D9A', { r: 0.45, m: 0.4 }), gd = wkMat('#E0E3E7', { r: 0.4, m: 0.5 }), wd = along ? y1 - y0 : x1 - x0;
       [along ? x0 : y0, along ? x1 : y1].forEach(u => B.rolls.push(add(along ? at(cyl('y', 16, wd, roll, { c: 1, f: 2 }), u, (y0 + y1) / 2, zt - 16) : at(cyl('x', 16, wd, roll, { c: 1, f: 2 }), (x0 + x1) / 2, u, zt - 16), false)));
       B.rolls.forEach(m => { m.userData.r = m.userData.r || 16; });
       wkGearMotor(add, along, x1, y1, zt, mot);
@@ -3926,7 +3834,6 @@ function wkObjMesh(o) {
   g.matrixAutoUpdate = false; return g;
 }
 const setPose = (g, P) => { const r = P.R, p = P.p; g.matrix.set(r[0], r[1], r[2], p[0], r[3], r[4], r[5], p[1], r[6], r[7], r[8], p[2], 0, 0, 0, 1); g.matrixWorldNeedsUpdate = true; };
-// Montre le décor de l'atelier ouvert (et lui seul), masque les accessoires du décor ordinaire
 // Cellule : grillage de protection et armoire de commande derrière le robot, colonne lumineuse (vert : programme en cours ; orange : à l'arrêt ; rouge : collision)
 const WK_CELL = { scara: { x0: -480, x1: 760, y0: -560, y1: 600, h: 760, z: 0, poly: true }, r6: { x0: -800, x1: 1150, y0: -820, y1: 960, h: 1500, z: 0 }, delta: { x0: -520, x1: 560, y0: -560, y1: 520, h: 1500, z: -1000, poly: true } };
 function fenceTex() {
@@ -3966,6 +3873,7 @@ function cellDecor(R, W) {
   pxArmoire(g, a0, b0, Math.min(z, hallZ(R)), z, ch);
   tower(a0 + 360, b0 + 150, z + ch);
 }
+// Montre le décor de l'atelier ouvert (et lui seul), masque les accessoires du décor ordinaire
 function wkScene(R) {
   if (!T.ok) return;
   const W = R.wk;
@@ -4160,7 +4068,7 @@ function hitFx(R, H, dt) {
   }
   if (R.hitM) { R.hitM.visible = on && !!H.p; if (R.hitM.visible) { R.hitM.position.set(H.p[0], H.p[1], H.p[2]); const k = 1 + 0.3 * onde; R.hitM.scale.set(k, k, k); R.hitM.children[1].lookAt(T.camera.position); } }
 }
-function syncWk(R, F, kf) {
+function syncWk(R, F) {
   const W = R.wk, tk = toolOf(R);
   if (R.body.tool && R.body.toolK !== tk) { R.body.tool(tk); if (R.ghost.tool) R.ghost.tool(tk); R.body.toolK = tk; }
   const dt = Math.min(0.1, T.dt / 1000) || 0;                  // horloge des animations (s)
@@ -4186,6 +4094,7 @@ function planarTools(M, x, pen, parent, live = true, zh = 200) {
   Object.values(noz).forEach(n => { g.add(fi(n, 'buse_colle')); n.visible = false; }); g.add(fi(cup, 'ventouse')); cup.visible = false;
   return { set(k) { pen.visible = !k || k === 'pen'; Object.keys(noz).forEach(n => { noz[n].visible = n === k; }); cup.visible = k === 'cup'; }, cupZ(z) { cup.position.z = z; }, souffle: cup.userData.ecrase };
 }
+// Crochets de scène propres à un robot, appelés à chaque image par syncScene : SYNC[id](R, F, kf) ; F = fk de la posture affichée, kf = lissage de l'image.
 const SYNC = {
   r2(R, F) {
     if (toolOf(R) !== 'pen') return;                           // buse de colle ou ventouse : pas d'encre (la colle a son propre cordon)
@@ -4316,7 +4225,7 @@ function syncScene() {
   // Ce qui est propre à un robot (trace du stylo, pièce, repère du poignet) : son crochet SYNC, s'il en a un
   T.ink.visible = false;
   const sy = SYNC[R.id]; if (sy) sy(R, F, kf);
-  syncWk(R, F, kf);                                            // atelier : outil, pièces, cordon de colle, points du programme
+  syncWk(R, F);                                                // atelier : outil, pièces, cordon de colle, points du programme
   fbSync(R, F);                                                // écran principal : teinte du bras, Ẋ, ellipse de vitesse, traces des gestes (13_ecran_3d.js)
 }
 // Aspect du robot : normal, Schéma (tout en transparence, squelette visible) ou Écorché (carters en transparence, moteurs visibles)
