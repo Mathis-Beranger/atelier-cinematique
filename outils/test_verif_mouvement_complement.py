@@ -4,11 +4,11 @@ et commandes manuelles de la pince interrompues avant la fin de la course.
 
 Même horloge virtuelle que test_verif_mouvement.py (la vraie boucle frame() est jouée image par image).
 """
-import json, os, shutil, subprocess, sys, tempfile, unittest
+import json, os, shutil, sys, unittest
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
-from test_verif_mouvement import HORLOGE, OUTILS
+from test_verif_mouvement import HORLOGE, OUTILS, jouer, principal
 
 OUTILS2 = """
 window.W = {
@@ -146,16 +146,7 @@ def scenarios(html):
 class Complement(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        py = ['py', '-3.12'] if shutil.which('py') else ['python3']
-        if subprocess.run(py + ['-c', 'import playwright'], capture_output=True).returncode:
-            raise unittest.SkipTest('Playwright absent : scénarios navigateur non exécutés')
-        d = tempfile.mkdtemp(prefix='verif_mouvement2_')
-        cls.addClassCleanup(shutil.rmtree, d, True)
-        html, sortie = os.path.join(d, 'a.html'), os.path.join(d, 'r.json')
-        subprocess.run(py + [os.path.join(ICI, 'construire.py'), '-o', html], check=True, capture_output=True)
-        p = subprocess.run(py + [os.path.abspath(__file__), '--navigateur', html, sortie], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900)
-        if p.returncode:
-            raise RuntimeError(p.stderr[-3000:])
+        sortie = jouer(cls, __file__, 'verif_mouvement2_')
         with open(sortie, encoding='utf-8') as f:
             cls.r = json.load(f)
         if os.environ.get('VERIF_DUMP'):
@@ -274,9 +265,4 @@ class Complement(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) > 1 and sys.argv[1] == '--navigateur':
-        r = scenarios(sys.argv[2])
-        with open(sys.argv[3], 'w', encoding='utf-8') as f:
-            json.dump(r, f, ensure_ascii=False)
-    else:
-        unittest.main()
+    principal(scenarios)

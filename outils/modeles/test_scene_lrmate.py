@@ -2,15 +2,15 @@
 tubes de brancher6R) doivent rester dedans. Le site est reconstruit, servi en local, puis des contrôles sont évalués dans Chromium (inspecteur ouvert sur le LR Mate, posture zéro).
 
 Le fichier autonome garde les carters pleins de la CAO : ces contrôles ne valent que pour le site (dist/, modèles de glb_site/).
-Playwright n'est pas dans outils/.venv : le navigateur est piloté par le Python du système (py -3.12), comme test_scene_robots.py, dont on reprend l'outillage.
+Playwright n'est pas dans outils/.venv : le navigateur est piloté par le Python du système (py -3.12), avec l'outillage commun des tests de scène (outils/pilote_chromium.py).
 Les tests sont sautés s'il n'y a pas de Playwright ou pas de glb_site/.
 """
-import json, os, subprocess, sys, unittest
+import json, os, sys, unittest
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
-sys.path.insert(0, os.path.dirname(ICI))          # outils/ : serveur_local
-from test_scene_robots import PY, RACINE        # le Python à lancer et la racine du dépôt
+sys.path.insert(0, os.path.dirname(ICI))          # outils/ : pilote_chromium, serveur_local
+from pilote_chromium import ScenePage
 
 GROUPES = ('embase', 'tourelle', 'bras1', 'carter_j3', 'couvercle_j3', 'avant_bras', 'poignet')
 
@@ -70,55 +70,9 @@ CONTROLES = {
         return out; })()""",
 }
 
-PILOTE = r"""
-import json, sys
-from playwright.sync_api import sync_playwright
-controles = json.loads(sys.stdin.read())
-with sync_playwright() as p:
-    b = p.chromium.launch(headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] if sys.platform == 'win32' else [])
-    pg = b.new_page(viewport={'width': 1200, 'height': 800})
-    erreurs = []
-    pg.on('pageerror', lambda e: erreurs.append(str(e)))
-    pg.on('console', lambda m: erreurs.append(m.text[:300]) if m.type == 'error' else None)
-    pg.goto(sys.argv[1] + '?inspecter=r6'); pg.wait_for_function('() => window.atelierPret === true', timeout=120000)
-    pg.wait_for_timeout(4000)
-    out = {}
-    for nom, js in controles.items():
-        try:
-            out[nom] = pg.evaluate(js)
-        except Exception as e:
-            out[nom] = {'erreur': str(e)[:400]}
-    out['erreurs_console'] = erreurs
-    b.close()
-print('@@' + json.dumps(out))
-"""
 
-
-class SceneLRMate(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        if not os.path.isfile(os.path.join(RACINE, 'glb_site', 'sommaire.json')):
-            raise unittest.SkipTest('glb_site/ absent : faire_atelier_glb.py --qualite site')
-        if subprocess.run(PY + ['-c', 'import playwright'], capture_output=True).returncode:
-            raise unittest.SkipTest('pas de Playwright sur ce poste')
-        subprocess.run(PY + [os.path.join(RACINE, 'outils', 'construire.py'), '--site'], check=True, capture_output=True)
-        from serveur_local import servir
-        with servir(os.path.join(RACINE, 'dist')) as base:
-            r = subprocess.run(PY + ['-X', 'utf8', '-c', PILOTE, base + 'index.html'], input=json.dumps(CONTROLES), capture_output=True,
-                               text=True, encoding='utf-8', timeout=600)
-        ligne = next((l for l in r.stdout.splitlines() if l.startswith('@@')), None)
-        if ligne is None:
-            raise RuntimeError(r.stderr[-1500:])
-        cls.res = json.loads(ligne[2:])
-
-    def val(self, nom):
-        v = self.res[nom]
-        if isinstance(v, dict) and 'erreur' in v:
-            self.fail(v['erreur'])
-        return v
-
-    def test_aucune_erreur_console(self):
-        self.assertEqual(self.res['erreurs_console'], [])
+class SceneLRMate(ScenePage, unittest.TestCase):
+    CONTROLES, SITE, PARAMS, PRET, PAUSE, DELAI = CONTROLES, True, '?inspecter=r6', 120000, 4000, 600
 
     def test_coques_presentes(self):
         g = dict(self.val('groupes'))

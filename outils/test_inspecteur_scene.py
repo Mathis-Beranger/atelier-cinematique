@@ -3,11 +3,9 @@
 La boucle d'affichage est gelée (T.fcap) : le temps n'avance que par les pas demandés ici, les mesures sont rejouables.
 Comme test_ecorche_scene.py, le navigateur est piloté par le Python du système (Playwright n'est pas dans outils/.venv).
 """
-import json, math, os, shutil, subprocess, unittest
+import math, unittest
 
-ICI = os.path.dirname(os.path.abspath(__file__))
-RACINE = os.path.dirname(ICI)
-PY = ['py', '-3.12'] if shutil.which('py') else ['python3']
+from pilote_chromium import ScenePage
 
 PREPARE = r"""
 tourShow(-1); T.fcap = 1e15;
@@ -120,61 +118,16 @@ CONTROLES = {
         out.eclate = INSP.ex; out.fini = !INSP.exTo && !INSP.cam; return out; })()""",
 }
 
-PILOTE = r"""
-import json, sys
-from playwright.sync_api import sync_playwright
-data = json.loads(sys.stdin.read())
-with sync_playwright() as p:
-    b = p.chromium.launch(headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] if sys.platform == 'win32' else [])
-    pg = b.new_page(viewport={'width': 1200, 'height': 800})
-    erreurs = []
-    pg.on('pageerror', lambda e: erreurs.append(str(e)))
-    pg.on('console', lambda m: erreurs.append(m.text[:300]) if m.type == 'error' else None)
-    pg.goto(sys.argv[1]); pg.wait_for_function('() => window.atelierPret === true', timeout=60000)
-    pg.evaluate('() => {' + data['prepare'] + '}')
-    out = {}
-    for nom, js in data['controles'].items():
-        if nom == 'calme':
-            pg.emulate_media(reduced_motion='reduce')
-        try:
-            out[nom] = pg.evaluate(js)
-        except Exception as e:
-            out[nom] = {'erreur': str(e)[:600]}
-    out['erreurs_console'] = erreurs
-    b.close()
-print('@@' + json.dumps(out))
-"""
-
 
 def norme(v):
     return sum(x * x for x in v) ** 0.5
 
 
-class InspecteurScene(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        if subprocess.run(PY + ['-c', 'import playwright'], capture_output=True).returncode:
-            raise unittest.SkipTest('pas de Playwright sur ce poste')
-        subprocess.run(PY + [os.path.join(RACINE, 'outils', 'construire.py')], check=True, capture_output=True)
-        url = 'file:///' + os.path.join(RACINE, 'atelier_autonome.html').replace(os.sep, '/').lstrip('/')
-        r = subprocess.run(PY + ['-X', 'utf8', '-c', PILOTE, url], input=json.dumps({'prepare': PREPARE, 'controles': CONTROLES}),
-                           capture_output=True, text=True, encoding='utf-8', timeout=300)
-        ligne = next((l for l in r.stdout.splitlines() if l.startswith('@@')), None)
-        if ligne is None:
-            raise AssertionError('pas de résultat du navigateur :\n' + r.stdout[-2000:] + r.stderr[-2000:])
-        cls.out = json.loads(ligne[2:])
-
-    def val(self, nom):
-        v = self.out[nom]
-        if isinstance(v, dict) and 'erreur' in v:
-            self.fail(v['erreur'])
-        return v
+class InspecteurScene(ScenePage, unittest.TestCase):
+    CONTROLES, PREPARE, REDUIT, TRONQUE, DELAI = CONTROLES, PREPARE, 'calme', 600, 300
 
     def memes(self, a, b, tol=1e-6, msg=None):
         self.assertLess(norme([x - y for x, y in zip(a, b)]), tol, msg or (a, b))
-
-    def test_AucuneErreurConsole(self):
-        self.assertEqual(self.out['erreurs_console'], [])
 
     def test_Faisceau_UneSeulePieceDansToutesLesPoses(self):
         v = self.val('faisceau')
