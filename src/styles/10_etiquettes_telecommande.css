@@ -3,7 +3,7 @@
 html[data-theme="dark"]{--ax-x:#FF7A7E;--ax-y:#4CD38A;--ax-z:#86AEFF}
 .lab.q.cmp{font-size:12px;padding:2px 7px}
 .lab.fd{opacity:.25}
-.hud{position:absolute;left:12px;bottom:12px;z-index:2;padding:9px 12px 10px;border-radius:16px;font-size:12.5px;line-height:1.35;display:flex;flex-direction:column;gap:7px;max-width:min(290px,calc(100% - 24px))}
+.hud{position:absolute;z-index:2;padding:9px 12px 10px;border-radius:16px;font-size:12.5px;line-height:1.35;display:flex;flex-direction:column;gap:7px;max-width:min(290px,calc(100% - 24px))}
 .hud-q{display:grid;gap:2px 12px}
 .hud-r{display:grid;grid-template-columns:18px auto minmax(46px,1fr);align-items:center;gap:6px;padding:2px 5px;margin:0 -5px;border-radius:8px}
 .hud-r.on{background:var(--q-soft)}
@@ -12,10 +12,9 @@ html[data-theme="dark"]{--ax-x:#FF7A7E;--ax-y:#4CD38A;--ax-z:#86AEFF}
 .hud-x{display:flex;flex-wrap:wrap;gap:1px 10px;border-top:1px solid var(--line);padding-top:6px}
 .hud-x .hud-h{flex-basis:100%;font-size:12px;font-weight:600;color:var(--mute)}
 .hud-x i{font-style:normal;color:var(--mute)} .hud-x b{font-weight:600;color:var(--x-ink)}
-.pad{position:absolute;right:12px;bottom:12px;z-index:3;width:min(300px,calc(100% - 24px));max-height:calc(100% - 64px);overflow-y:auto;overscroll-behavior:contain;padding:10px;border-radius:20px;display:flex;flex-direction:column;gap:8px;font-size:13px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pad{position:absolute;z-index:3;width:min(300px,calc(100% - 24px));overflow-y:auto;overscroll-behavior:contain;padding:10px;border-radius:20px;display:flex;flex-direction:column;gap:8px;font-size:13px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .pad.min{width:auto;padding:0;overflow:visible;background:none;box-shadow:none}
 .pad.busy .pj,.pad.busy .pd-wheel,.pad.busy [data-pact="home"],.pad.busy [data-pact="undo"],.pad.busy [data-pact="redo"]{opacity:.4;pointer-events:none}
-#pad:not(.min) ~ .wsleg{right:auto;left:12px}
 .pd-h{display:flex;align-items:center;gap:6px} .pd-h > b{font-size:13.5px;margin-right:auto;padding-left:4px}
 .pd-x{width:32px;height:32px;flex:none;border:0;border-radius:50%;background:var(--soft);font-size:17px;line-height:1;color:var(--mute)} .pd-x:hover{color:var(--ink)}
 .pad .seg{display:flex;box-shadow:none;background:var(--soft);padding:3px}

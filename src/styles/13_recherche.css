@@ -3,7 +3,7 @@
 .findbtn{display:inline-flex;align-items:center;gap:8px}
 .findbtn svg{flex:none;opacity:.7}
 .findbtn kbd,.find kbd{font:inherit;font-size:11px;font-weight:600;line-height:1;color:var(--mute);padding:4px 6px;border-radius:6px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap}
-@media (max-width:1360px){ .findbtn span,.findbtn kbd{display:none} .findbtn{padding:10px 12px} }
+@media (max-width:1360px){ .findbtn span,.findbtn kbd{display:none} }
 /* Palette */
 dialog.find{border:0;padding:0;margin:11vh auto auto;width:min(640px,calc(100vw - 24px));max-height:78vh;border-radius:20px;background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(20,23,26,.08),0 40px 80px -30px rgba(20,23,26,.55);overflow:hidden}
 dialog.find[open]{display:flex;flex-direction:column;animation:fd-in .16s cubic-bezier(.22,1,.36,1)}
@@ -52,7 +52,6 @@ dialog.find::backdrop{background:rgba(20,23,26,.32);backdrop-filter:blur(2px)}
 /* Un appui se voit : le bouton s'enfonce un peu */
 .ghostbtn,.essais button,.tr-go button,.scol-t button,.wk-see,.wk-prg,.chip{transition:transform .1s,background .12s,border-color .12s,opacity .12s}
 .ghostbtn:active,.essais button:active,.tr-go button:active,.scol-t button:active,.wk-see:active,.wk-prg:active,.chip:active{transform:scale(.97)}
-.essais button:hover{background:var(--soft)} .essais button[aria-pressed="true"]:hover{background:var(--ink)}
 /* 6 axes : six lignes entières dans chaque carte ; s'il en reste sous le bord (écran étroit), la dernière s'estompe */
 body[data-rows="6"]{--bandh:336px}
 body[data-rows="6"] .bcard{gap:7px;padding-top:12px;padding-bottom:12px}
@@ -77,10 +76,10 @@ body[data-rows="6"] .bc-cfg2 span{gap:3px} body[data-rows="6"] .bc-cfg2 .chip{pa
 .tr-cmp{display:flex;flex-direction:column;gap:6px;flex:none}
 .tr-c{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:10px;font-size:13px}
 .tr-c > b{font-weight:700} .tr-c.q{--c:var(--q)} .tr-c.q > b{color:var(--q)} .tr-c.x{--c:var(--x)} .tr-c.x > b{color:var(--x-ink)}
-.tr-c .bar{height:8px;border-radius:9px;background:var(--track);overflow:hidden}
+.tr-c .bar{height:8px;border-radius:9px;overflow:hidden}
 .tr-c .bar i{display:block;height:100%;border-radius:9px;background:var(--c);transition:width .5s cubic-bezier(.22,1,.36,1)}
 .tr-c .v{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap} .tr-c .v b{color:var(--ink);font-weight:700}
 .tr-c.bad .v{color:var(--bad-ink)} .tr-c.bad .bar i{background:var(--bad)}
-.tr-v{margin:0;font-size:12.5px;color:var(--mute);line-height:1.4} .tr-v b{color:var(--ink)}
+.tr-v{margin:0;font-size:12.5px;line-height:1.4} .tr-v b{color:var(--ink)}
 body:not([data-rows="6"]) .tr-cmp.deux ~ .tr-msg{display:none}
 @media (prefers-reduced-motion:reduce){ dialog.find[open]{animation:none} }
