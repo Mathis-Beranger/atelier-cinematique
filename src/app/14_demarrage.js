@@ -57,7 +57,7 @@ function frame(now) {
   stepMotion(Math.min(50, raw) / 1000);                    // pilotage en vitesse, mouvement interne
   padStep(Math.min(50, raw) / 1000);                       // télécommande : pavé, clavier, manette
   bdTick(now);                                             // cartes du bandeau : mouvements enchaînés (essais, MoveJ puis MoveL)
-  if (T.dbgQ) dbgQuality(now, raw);
+  if (T.dbgQ) dbgQuality(now);
   if (T.op) opStep(now); else { if (T.cam.on) stepView(now); T.controls.update(); }
   if (T.fovTo !== undefined && Math.abs(T.camera.fov - T.fovTo) > 0.02) { T.camera.fov += (T.fovTo - T.camera.fov) * (CALM.matches ? 1 : Math.min(1, T.dt / 90)); T.camera.updateProjectionMatrix(); }
   syncScene(); gizmoSync();

@@ -29,7 +29,6 @@ const ordOf = (R, list) => list === R.ops && R.opOrder ? R.opOrder : list.map((_
 const qpLab = (R, i) => R.joints[i].label.replace('1', '₁').replace('2', '₂');
 // Valeur d'une coordonnée pour un champ numérique (point décimal, sans zéros inutiles)
 const numVal = (v, J) => String(+v.toFixed(J.unit === '°' ? 1 : 0));
-const ARROW = '<svg viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1v19M2 15l5 5 5-5"/></svg>';
 // Les longues explications restent disponibles, mais repliées : un clic sur « Explication » les ouvre
 function tuckNotes(root) { root.querySelectorAll('p.foldnote:not([id])').forEach(p => { if (p.closest('details.why')) return; const d = document.createElement('details'); d.className = 'why'; d.innerHTML = '<summary>Explication</summary>'; p.replaceWith(d); d.appendChild(p); }); }
 function buildPanel(R) {

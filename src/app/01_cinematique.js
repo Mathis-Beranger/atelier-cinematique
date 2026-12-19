@@ -320,7 +320,7 @@ function svdValues3(m) {
 }
 // ---------------------------------------------------------------------
 // Delta : ce que la validation des paramètres doit connaître du site (tout en mm). Source UNIQUE : le décor (ENV.delta) et le modèle 3D (buildDelta)
-// lisent ces nombres ici, donc ce que le calcul vérifie est exactement ce que la scène dessine (tests/delta-scene.js le contrôle).
+// lisent ces nombres ici, donc ce que le calcul vérifie est exactement ce que la scène dessine.
 // ---------------------------------------------------------------------
 const DELTA_W = 76;                                                   // écartement des deux tiges d'un même avant-bras, constant
 const DELTA_SITE = {
@@ -337,7 +337,7 @@ const DELTA_SITE = {
   // Portique, boîtes [x0, x1, y0, y1, z0, z1] : deux montants à l'arrière, poutre haute, poutre basse (celle qui porte la patte du carter)
   boxes: [[-735, -665, -675, -605, -1300, 305], [-735, -665, 605, 675, -1300, 305], [-735, -665, -675, 675, 245, 305], [-735, -665, -675, 675, 40, 100]],
   // Marges exigées par DELTA.paramErrors (mm). margeCarter est NÉGATIVE parce que le robot d'ORIGINE lui-même s'enfonce de 1,8 mm dans le carter quand les bras sont à la butée
-  // basse (θ = −40° : la tranche du longeron entre dans l'arrondi d'une oreille ; mesuré sur les triangles du maillage par tests/delta-scene.js). C'est invisible (c'est caché dans le carter)
+  // basse (θ = −40° : la tranche du longeron entre dans l'arrondi d'une oreille ; mesuré sur les triangles du maillage). C'est invisible (c'est caché dans le carter)
   // et le jeu d'origine doit rester valide : aucun réglage ne peut s'enfoncer de plus de 2 mm. Les autres marges sont de vraies distances libres.
   margeTable: 20, margePortique: 20, margeCarter: -2, travailMin: 100,
   // Les pièces mobiles entre elles (bras contre bras, tige contre moteur ou longeron ou plaque…) n'ont pas de marge ici : elles sont contrôlées à CHAQUE posture, exactement, par DELTA.poseContacts / poseErr (marge 0).
@@ -398,14 +398,12 @@ function segSegDist(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz) {
 }
 // ---------------------------------------------------------------------
 // MATRICE DES PAIRES de pièces du Delta (tâche 2.4b, deuxième relecture). Dix pièces ; pour chaque paire, deux colonnes : [dans un même bras, entre deux bras différents].
-// « C:… » = paire contrôlée par la règle indiquée ; « X:… » = paire exclue, avec la raison. Les raisons « prouvé » sont vérifiées numériquement par tests/delta.test.js.
+// « C:… » = paire contrôlée par la règle indiquée ; « X:… » = paire exclue, avec la raison.
 //   règles : bras, volumes = deltaContacts, à chaque posture. Volumes : capsules (distance segment ↔ segment à formule fermée) pour les tiges, barres et rotules ; longeron et plaque en prismes à arêtes
 //            adoucies comme buildDelta les dessine (distance signée à « intérieur ⊕ boule de rayon bev ») ; moteur, réducteur, bague, ailettes et moyeu en cylindres à arêtes adoucies ;
-//            une tige contre un volume sans formule fermée : échantillons de la tige puis recherche ternaire. Ces volumes sont comparés au maillage réel par tests/delta-scene.js ;
+//            une tige contre un volume sans formule fermée : échantillons de la tige puis recherche ternaire. ;
 //            carter, portique, table = DELTA.clearances.
-// Une pièce de deltaParts / deltaContacts qui n'apparaît pas ici fait échouer tests/delta.test.js : c'est le garde-fou contre une pièce oubliée.
 // ---------------------------------------------------------------------
-const DELTA_PIECES = ['longeron', 'barre', 'tige', 'plateforme', 'moyeu', 'reducteur', 'moteur', 'carter', 'portique', 'table'];
 const DELTA_MATRICE = [
   ['longeron', 'longeron', 'X:une seule pièce par bras', 'C:bras'],
   ['longeron', 'barre', 'X:liées (la barre est dans le longeron, au coude)', 'C:bras'],
@@ -451,7 +449,6 @@ const DELTA_MATRICE = [
 ];
 // Contexte géométrique d'un jeu (Rb, Rp, La) pour deltaContacts : volumes des moteurs en cylindres d'axe y (rayon, y0, y1, nature), enveloppe convexe de la plaque de la plateforme
 const DELTA_K = { longeron: 0, barre: 1, tige: 2, plateforme: 3, moyeu: 4, reducteur: 5, moteur: 6 };
-const DELTA_K_NOM = ['le bras', 'le coude', 'une tige', 'la plateforme', 'le moyeu', 'le réducteur', 'le moteur'];
 function deltaPiecesCtx(p) {
   const S = DELTA_SITE, m = S.motor, hw = DELTA_W / 2, yc = m.y0 + m.lg;
   // Cylindres d'axe y du moteur d'un bras, tels que buildDelta les dessine (réducteur RV, puis servomoteur) : [rayon, y0, y1, nature, arrondi des arêtes]
@@ -495,7 +492,7 @@ function deltaLobeGap(ctx, P, k, x, y, z) {
 // Écart signé à la plaque de la plateforme en P, comme buildDelta la dessine : prisme de 12 mm d'épaisseur (arête adoucie de 4 mm) sur l'enveloppe convexe des six lobes, plus les trois barres
 // d'attache (cylindres de rayon 7,5 qui dépassent de 1,5 mm) et le moyeu de la plaque. own ≥ 0 : la plaque privée du lobe own (enveloppe des cinq autres) et de la barre de son bras.
 function deltaPlateGap(ctx, P, x, y, z, own = -1) {
-  const S = DELTA_SITE, pl = S.plate, hw = DELTA_W / 2, poly = own < 0 ? ctx.hull : ctx.sans[own];
+  const S = DELTA_SITE, pl = S.plate, poly = own < 0 ? ctx.hull : ctx.sans[own];
   let d = deltaPrisme(polyDist(x - P[0], y - P[1], poly) - (S.platR - pl.bev), Math.abs(z - P[2]), pl.half, pl.bev);
   for (let i = 0; i < 3; i++) {
     if (own >= 0 && i === (own >> 1)) continue;                                // barre d'attache du bras qui porte la tige : elle tient la rotule, comme le lobe
@@ -574,7 +571,6 @@ function deltaContacts(p, q, P, ctx, stop) {
     if (stop && out.length) return out;
   }
   // 2. dans un même bras : tige contre son longeron (volume à arêtes adoucies, sans exclusion) et contre sa barre (arbre et rotules ; seule sa propre rotule est exclue, voir plus bas)
-  const s0 = S.ballR + S.rodR + 2.5;
   for (const A of arms) for (const rod of A.rods) {
     for (const tr of A.el) if (tr[7] === 0) {
       const m = tr[6] + rod[6]; if (segSegDist(tr[0], tr[1], tr[2], tr[3], tr[4], tr[5], rod[0], rod[1], rod[2], rod[3], rod[4], rod[5]) < m) add(2, A.i, 0, A.i, slabPen(A, rod, rod[6]));
@@ -661,7 +657,7 @@ const DELTA = {
   // Seuils de singularité (voir sing) : série en degrés, parallèle sans dimension.
   singSerieDeg: 5, singParaMin: 0.1,
   joints: [1, 2, 3].map(i => ({ label: 'θ' + i, unit: '°', min: -40, max: 95, step: 0.5, R: true })),
-  ops: [{ label: 'X', unit: 'mm', min: -540, max: 580, step: 1 }, { label: 'Y', unit: 'mm', min: -550, max: 550, step: 1 },        // = opsBox(origin) : même règle pour tous les jeux (tests/delta.test.js)
+  ops: [{ label: 'X', unit: 'mm', min: -540, max: 580, step: 1 }, { label: 'Y', unit: 'mm', min: -550, max: 550, step: 1 },        // = opsBox(origin) : même règle pour tous les jeux
         { label: 'Z', unit: 'mm', min: -950, max: -240, step: 1 }],
   cfgDefs: [],                                                        // une seule configuration : coudes vers l'extérieur
   get cutMin() { return this.ops[2].min; }, get cutMax() { return this.ops[2].max; },   // plage du plan de coupe de l’espace de travail : celle du curseur Z (elle suit les paramètres)
@@ -928,7 +924,7 @@ const DELTA = {
   // qui n'existe qu'à une posture extrême, et coûte moins cher (pas de recherche de contact sur tout l'espace des angles : ~2,5 s avec, ~0,2 s sans).
   // Garantie des règles 4 à 6 : échantillonnage dense avec marge (voir clearances), pas un calcul exact : grille 9×9×9 de postures, axe fin, puis raffinement par recherche locale à partir des pires
   // postures de la grille (la table et le bras-contre-bras sont des extrêmes de bord, atteints hors grille). Ce que ni la grille ni la recherche locale ne voient (un contact qui n'existerait que
-  // dans une poche étroite de l'espace des angles) n'est pas garanti ; tests/delta.test.js compare à des milliers de postures tirées au hasard et mesurées indépendamment.
+  // dans une poche étroite de l'espace des angles) n'est pas garanti.
   paramErrors(p) {
     const err = [], S = DELTA_SITE;
     for (const d of this.params) {

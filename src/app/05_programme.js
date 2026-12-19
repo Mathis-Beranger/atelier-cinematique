@@ -35,11 +35,9 @@ const actsOf = R => { const t = TOOLS[toolOf(R)]; return t && t.on ? t : null; }
 function toolPose(R, q) { const f = R.fk(q); return f.err ? null : { R: R.toolR(q), p: f.tip.slice() }; }
 const objPose = o => o.Rm ? { R: o.Rm, p: [o.x, o.y, o.z] } : PZ.up(o.x, o.y, o.z, o.yaw || 0);
 function heldPose(R, o, q) { const T = toolPose(R, q); if (!T) return objPose(o); const P = PZ.mul(T, o.rel); if (R.floorTool) P.p[2] = LIFT - o.h; return P; }
-const poseOf = (R, o, q) => o.held ? heldPose(R, o, q) : objPose(o);
 // Points du dessous d'une pièce, dans son repère (origine au centre du dessous, z vers le haut)
 const footPts = o => o.shape === 'box' ? [[0, 0, 0], [o.sx / 2, o.sy / 2, 0], [-o.sx / 2, o.sy / 2, 0], [o.sx / 2, -o.sy / 2, 0], [-o.sx / 2, -o.sy / 2, 0]]
   : [[0, 0, 0], [o.r, 0, 0], [-o.r, 0, 0], [0, o.r, 0], [0, -o.r, 0]];
-const topPts = o => footPts(o).map(p => [p[0], p[1], o.h]);
 // Le point (x, y) est-il sur l'empreinte de la pièce posée o ?
 function inFoot(o, x, y, m = 0) {
   const c = Math.cos((o.yaw || 0) * DEG), s = Math.sin((o.yaw || 0) * DEG), dx = x - o.x, dy = y - o.y, lx = c * dx + s * dy, ly = -s * dx + c * dy;
@@ -62,7 +60,7 @@ function pointSupport(W, objs, x, y, skip) {
 }
 // Où retombe une pièce lâchée : debout, à la verticale du point où on l'a lâchée, sur l'appui le plus haut sous l'un de ses points d'appui.
 // Un support qui tient la pièce (mandrin, étau : W.def.holders) la garde exactement à sa place si elle y arrive assez juste.
-function restOf(R, W, objs, i, P) {
+function restOf(W, objs, i, P) {
   const o = objs[i], x = P.p[0], y = P.p[1], yaw = wrap180(Math.atan2(P.R[3], P.R[0]) / DEG), az = [P.R[2], P.R[5], P.R[8]];
   for (const h of W.def.holders || []) if (Math.hypot(x - h.p[0], y - h.p[1], P.p[2] - h.p[2]) <= h.tol && az[0] * h.ax[0] + az[1] * h.ax[1] + az[2] * h.ax[2] >= h.tolA)
     return { x: h.p[0], y: h.p[1], z: h.p[2], yaw, Rm: frameZ(h.ax, [P.R[0], P.R[3], P.R[6]]), holder: h.name };
@@ -193,7 +191,7 @@ function compileProg(R, lines) {
       else if (L.k === 'G') {
         if (held >= 0) e.why = 'Il y a déjà une pièce en main.';
         else { const g = graspFind(R, W, objs, q); if (g.i >= 0) { held = g.i; Object.assign(objs[held], { held: true, rel: g.rel, holder: null }); e.obj = held; e.rel = g.rel; } else e.why = g.why; }
-      } else if (held >= 0) { const rest = restOf(R, W, objs, held, heldPose(R, objs[held], q)); Object.assign(objs[held], rest, { held: false, rel: null }); e.obj = held; e.rest = rest; held = -1; }
+      } else if (held >= 0) { const rest = restOf(W, objs, held, heldPose(R, objs[held], q)); wkDrop(objs[held], rest); e.obj = held; e.rest = rest; held = -1; }
       e.grip = L.k === 'G' ? 1 : 0;
       steps.push({ li, act: e, dwell: tool.dwell || 0.2 });
     }
@@ -218,22 +216,11 @@ function progLaw(R, steps, prof) {
   if (!samples.length) push({ t: 0, gi: 0, q: q.slice(), qd: z, qdd: z }, 0);
   return { T: t0, prof, samples, lim: null, events, tAct };
 }
-// Cordon de colle déposé pendant un programme : points de l'outil (tous les 2 mm au plus) aux instants où la colle est ouverte
-function progBead(R, law, from = 0, to = law.samples.length - 1, on0 = false, last = null) {
-  const out = []; let e = 0, on = on0;
-  const ev = law.events.filter(x => x.glue !== undefined);
-  for (let j = from; j <= to; j++) {
-    const s = law.samples[j]; while (e < ev.length && ev[e].t <= s.t + 1e-9) on = ev[e++].glue;
-    if (!on) { last = null; continue; }
-    const p = R.fk(s.q).tip; if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) >= 2) { out.push([p[0], p[1]]); last = p; }
-  }
-  return out;
-}
 // ---------------------------------------------------------------------
 // Ateliers industriels : trois postes réels par robot. Chaque atelier est une description (données) :
 //   tool : l'outil monté ('glue', 'cup', 'grip') ; surf : surfaces d'appui (logements d'abord) ; objs : pièces { shape 'cyl' | 'box', r | sx, sy, h, x, y, z, yaw, Rm?, color, label } ;
 //   obst : obstacles { b: [x0, x1, y0, y1, z0, z1] } (6 axes) ou { r2: [x0, x1, y0, y1] } (bras plans, vue de dessus) ; holders : supports qui tiennent la pièce (mandrin) ;
-//   build(c) : le décor 3D (c : petites fonctions de construction, section 6) ; goals(R, W) : [{ ok, t }] ; live(R, W) : état en une ligne ; demo(R, W) : programme exemple.
+//   le décor 3D du poste : POSTES[id] (src/postes/) ; goals(R, W) : [{ ok, t }] ; live(R, W) : état en une ligne ; demo(R, W) : programme exemple.
 // Les programmes exemples sont calculés (MGI) : demoKit ajoute une ligne par point, avec la posture trouvée depuis la précédente.
 // ---------------------------------------------------------------------
 function demoKit(R) {
@@ -247,7 +234,7 @@ function demoKit(R) {
   };
   return { J: (op, cfg) => add('J', op, cfg), L: (op, cfg) => add('L', op, cfg), G: () => { lines.push({ k: 'G' }); }, O: () => { lines.push({ k: 'O' }); }, lines, get err() { return err; } };
 }
-const COL = { steel: '#C9CFD6', alu: '#A9B1BB', dark: '#3A3F46', frame: '#2C3036', belt: '#23272C', wood: '#CDBF9F', carton: '#C9A574', blue: '#2258C9', orange: '#D9621A', choco: '#5A3A24', biscuit: '#D9B26F', burnt: '#6B4A2A', yellow: '#C98A1E', plate: '#B6BCC5', green: '#2EA866', tray: '#E7E2D6' };
+const COL = { steel: '#C9CFD6', dark: '#3A3F46', frame: '#2C3036', carton: '#C9A574', blue: '#2258C9', choco: '#5A3A24', biscuit: '#D9B26F', burnt: '#6B4A2A', yellow: '#C98A1E', plate: '#B6BCC5', green: '#2EA866' };
 const inRect = (o, r) => o.x >= r[0] && o.x <= r[1] && o.y >= r[2] && o.y <= r[3];
 const near = (o, x, y, d) => Math.hypot(o.x - x, o.y - y) <= d;
 const yawOk = (a, b, tol, per = 180) => { const d = Math.abs(((a - b) % per + per * 1.5) % per - per / 2); return d <= tol; };
@@ -278,11 +265,10 @@ function planarPick(R, W, pairs, opts = {}) {
     if (R.id === 'r3') { (via && via.a || []).forEach(v => D.J([v[0], v[1], v[2]], { elbow: v[3], strict: true })); D.J([o.x, o.y, phiG], { elbow: el, strict: true }); }
     else D.J([o.x, o.y]);
     D.G();
-    if (R.id === 'r3') { (via && via.b || []).forEach(v => D.J([v[0], v[1], v[2]], { elbow: v[3], strict: true })); D.J([x, y, phiP], { elbow: opts.elbowP || el, strict: true }); }
+    if (R.id === 'r3') { (via && via.b || []).forEach(v => D.J([v[0], v[1], v[2]], { elbow: v[3], strict: true })); D.J([x, y, phiP], { elbow: el, strict: true }); }
     else D.J([x, y]);
     D.O();
   }
-  if (opts.home) D.J(opts.home, opts.homeCfg);
   return D;
 }
 // Plots de cuivre (2R), capot à peindre (3R), rotor de centrifugeuse (SCARA), joints de soudure (6 axes), empreintes CMS (Delta)
@@ -329,7 +315,6 @@ const WORKS = {
       hint: 'Programme : MoveJ jusqu’à un coin, Colle ON, puis MoveL vers chacun des trois autres coins et de nouveau vers le premier, Colle OFF. Un MoveJ entre deux coins ferait une courbe, hors du contour.',
       learn: 'Une tâche de <b>suivi de contour</b> se programme en MoveL : l’outil va tout droit d’un point au suivant. Ici le robot s’arrête à chaque coin ; un vrai robot de dépose arrondit les coins (zone de passage) ou règle le débit sur la vitesse de l’outil, sinon le cordon est plus épais aux coins.',
       surf: [], objs: [],
-      build(c) { c.slab(140, 310, -70, 90, 0, 1.6, '#2A2E34'); c.slab(150, 300, -60, 80, 1.6, 1.8, '#3A3F46'); c.disc(-130, -340, 0, 130, 24, '#ECE6D6'); c.disc(-130, -340, 130, 140, 15, '#5B636D', true); c.disc(-130, -340, 140, 190, 4, '#23272C'); c.tag(-130, -300, 140, 'cartouche de colle'); c.outline(GLUE_C, 0.8); GLUE_C.forEach((p, k) => c.tag(p[0] + (k === 1 || k === 2 ? 18 : -18), p[1] + (k >= 2 ? 16 : -16), 2, `coin ${k + 1}`)); },
       goals(R, W) { const s = glueStats(W); return [{ ok: s.cov >= 0.97, t: `Contour couvert : <b>${Math.round(s.cov * 100)} %</b> (97 % au moins)` }, { ok: s.n > 0 && s.off <= Math.max(2, 0.02 * s.n), t: `Colle hors du contour : <b>${s.off}</b> point${s.off > 1 ? 's' : ''}` }, { ok: !R.grip, t: 'Colle coupée à la fin' }]; },
       live(R, W) { return R.grip ? 'La colle coule : chaque déplacement de la buse laisse un cordon.' : 'Colle coupée : la buse se déplace sans rien déposer.'; },
       demo(R) { const D = demoKit(R); D.J(GLUE_C[0]); D.G(); GLUE_C.slice(1).concat([GLUE_C[0]]).forEach(p => D.L(p)); D.O(); D.J([200, 180]); return D; } },
@@ -344,12 +329,6 @@ const WORKS = {
       surf: [{ r: [250, 330, -10, 90], z: 12, name: 'la matrice' }, { r: [80, 160, 230, 290], z: 20, name: 'le magasin de flans' }, { r: [10, 110, -300, -200], z: 3, name: 'le fond du bac' }, { r: [0, 120, -310, -190], z: 14, name: 'le bord du bac' }],
       obst: PRESS.c.map(r2 => ({ r2, name: 'le montant de la presse' })),
       objs: [{ shape: 'box', sx: 60, sy: 40, h: 6, x: 290, y: 40, z: 12, yaw: 0, color: '#6E7781', metal: true, kind: 'part', label: 'la pièce emboutie' }, { shape: 'box', sx: 60, sy: 40, h: 2, x: 120, y: 260, z: 20, yaw: 0, color: COL.steel, metal: true, kind: 'blank', label: 'le flan' }],
-      build(c) {
-        c.slab(240, 420, -60, 170, 0, 8, '#4A5058'); c.slab(250, 330, -10, 90, 8, 12, '#8C949E');
-        PRESS.c.concat(PRESS.r).forEach(r => c.slab(r[0], r[1], r[2], r[3], 0, 372, '#D9621A')); c.press();
-        c.slab(226, 236, -78, -68, 0, 200, '#F2C200'); c.slab(226, 236, 178, 188, 0, 200, '#F2C200'); c.seg([231, -68, 150], [231, 178, 150]);
-        c.slab(80, 160, 230, 290, 0, 20, COL.plate); c.tag(120, 302, 22, 'flans'); c.bin(0, 120, -310, -190, 14, 3, COL.green); c.tag(60, -322, 16, 'sortie'); c.tag(330, 178, 424, 'presse');
-      },
       goals(R, W) {
         const p = W.objs.find(o => o.kind === 'part'), b = W.objs.find(o => o.kind === 'blank'), d = Math.hypot(b.x - PRESS.die[0], b.y - PRESS.die[1]), onDie = !b.held && b.z === 12 && d < 30;
         return [{ ok: !p.held && inRect(p, [10, 110, -300, -200]), t: 'Pièce emboutie dans le bac de sortie' }, { ok: onDie && d <= 3, t: onDie ? `Flan sur la matrice, décalé de <b>${fr(d, 1)} mm</b> (3 au plus)` : 'Flan centré sur la matrice' }, { ok: !!(R.wkRan && R.wkRan.ok), t: 'Programme exécuté sans toucher la presse' }];
@@ -364,7 +343,6 @@ const WORKS = {
       hint: 'Pour chaque plot : MoveJ sur son centre, Pâte ON, Pâte OFF. La pâte est coupée entre deux plots : un MoveJ suffit, le chemin ne compte pas. Parcours les plots en « S » (une rangée à l’aller, l’autre au retour) pour gagner du temps.',
       learn: 'Une tâche <b>point à point</b> ne regarde que les arrivées : MoveJ, plus rapide que MoveL, convient. Le temps de cycle dépend alors surtout de l’<b>ordre</b> des points (c’est le problème du voyageur de commerce) et du nombre d’arrêts.',
       surf: [], objs: [],
-      build(c) { c.tslab(140, 320, -90, 90, 0, 1.6, 'pcb'); c.disc(-130, -340, 0, 40, 30, '#5B636D', true); c.disc(-130, -340, 40, 170, 12, '#E8ECEF'); c.disc(-130, -340, 170, 180, 16, '#2F5D9A'); c.tag(-130, -300, 160, 'seringue de pâte'); PADS.forEach(p => c.slab(p[0] - 7, p[0] + 7, p[1] - 7, p[1] + 7, 1.6, 2.2, '#C58B3C')); [[150, -80], [310, -80], [150, 80], [310, 80]].forEach(p => c.hole(p[0], p[1], 1.6, 4, '#D5DAE0')); c.tag(230, 0, 3, 'circuit imprimé'); },
       goals(R, W) { const s = pasteStats(W); return [{ ok: s.n === 6, t: `Plots servis : <b>${s.n}/6</b>` }, { ok: s.off === 0, t: `Pâte hors des plots : <b>${s.off}</b> goutte${s.off > 1 ? 's' : ''}` }, { ok: !R.grip && s.k > 0, t: 'Pâte coupée à la fin' }]; },
       live(R, W) { const s = pasteStats(W); return R.grip ? 'Pâte ouverte : la seringue dépose tant qu’elle reste ouverte.' : `Pâte coupée · plots servis : <b>${s.n}/6</b>.`; },
       demo(R) { const D = demoKit(R); [0, 1, 2, 5, 4, 3].forEach(i => { D.J(PADS[i]); D.G(); D.O(); }); D.J([200, 180]); return D; } },
@@ -381,7 +359,6 @@ const WORKS = {
              { r: [140, 350, -260, 130], z: 10, name: 'le montage' }, { r: [-130, 150, 215, 295], z: 5, name: 'le râtelier' }],
       objs: [-70, 15, 100].map(x => ({ shape: 'box', sx: 70, sy: 22, h: 16, x, y: 255, z: 5, yaw: 0, color: COL.yellow, label: 'une barrette' })),
       slots: [[270, 60, 90, 'A'], [280, -70, 45, 'B'], [190, -190, -30, 'C']],
-      build(c) { c.slab(-130, 150, 215, 295, 0, 5, COL.plate); c.tslab(140, 350, -260, 130, 0, 10, 'brushed', { r: 0.38, m: 0.7 }); [[152, -248], [338, -248], [152, 118], [338, 118]].forEach(([x, y]) => c.disc(x, y, 10, 13, 6, '#3A3F46', true)); this.slots.forEach(s => { c.pocket(s[0], s[1], 10, 39, 15, s[2]); c.tag(s[0], s[1], 12, `${s[3]} · ${frInt(s[2])}°`); }); },
       goals(R, W) { const n = cnt(this.slots, s => W.objs.some(o => !o.held && o.z === 4 && near(o, s[0], s[1], 4) && yawOk(o.yaw, s[2], 5))); return [{ ok: n === 3, t: `Barrettes en place : <b>${n}/3</b> (à 4 mm et 5° près)` }]; },
       live(R, W) { const h = W.objs.find(o => o.held); if (!h) return 'Ventouse au repos.'; const P = heldPose(R, h, R.q); return `En main : une barrette, à <b>${frInt(wrap180(Math.atan2(P.R[3], P.R[0]) / DEG))}°</b> (φ = ${frInt(R.fk(R.q).op[2])}°).`; },
       demo(R, W) {
@@ -400,7 +377,6 @@ const WORKS = {
       surf: [{ r: [10, 110, -300, -200], z: 3, name: 'le fond du bac' }, { r: [0, 120, -310, -190], z: 14, name: 'le bord du bac' }],
       obst: [{ r2: [230, 270, 0, 40], name: 'le poteau' }],
       objs: [{ shape: 'cyl', r: 18, h: 8, x: 330, y: 60, z: 0, yaw: 0, color: COL.green, label: 'la pastille' }],
-      build(c) { c.slab(230, 270, 0, 6, 0, 240, '#7D858F'); c.slab(230, 270, 34, 40, 0, 240, '#7D858F'); c.slab(247, 253, 6, 34, 0, 240, '#6E7680'); for (let k = 0; k < 4; k++) c.slab(226, 274, -4, 44, k * 18, k * 18 + 18, k % 2 ? '#23272C' : '#F2C200'); c.bin(0, 120, -310, -190, 14, 3, COL.green); c.tag(250, 20, 250, 'poteau'); },
       goals(R, W) { const o = W.objs[0]; return [{ ok: !o.held && inRect(o, [10, 110, -300, -200]), t: 'Pastille dans le bac de sortie' }, { ok: !!(R.wkRan && R.wkRan.ok), t: 'Programme exécuté sans toucher le poteau' }]; },
       live(R, W) { const H = R.hitStop || R.hit, m = H ? H.msg : playing ? null : collideAt(R, W, W.objs, R.q, W.objs.findIndex(o => o.held)); return m ? `<b class="bad">${m}</b>` : 'Le bras ne touche pas le poteau.'; },
       demo(R, W) { return planarPick(R, W, [[0, 60, -250, -40, -120, { b: [[185, 53, -5, 1]] }]], { elbow: 1 }); } },
@@ -412,7 +388,6 @@ const WORKS = {
       hint: 'Cinq passes horizontales espacées de 28 mm (y = −56, −28, 0, 28, 56), de x = 180 à x = 360 : MoveJ au début de la première passe, Peinture ON, puis des MoveL en zigzag, Peinture OFF. Garde φ constant (0° par exemple). Choisis le profil « Trapèze » avant d’exécuter : son palier est à vitesse constante.',
       learn: 'Une trajectoire de peinture est un <b>balayage</b> : passes parallèles, recouvrement, entrée et sortie juste hors de la pièce. Le profil de vitesse compte autant que le chemin : sur le <b>palier</b> du trapèze, la vitesse est constante et chaque point reçoit la même quantité de peinture ; seuls les débuts et fins de passe, plus lents, reçoivent un peu plus. En triangle, la vitesse varie tout le long de la passe.',
       surf: [], objs: [],
-      build(c) { c.slab(PAINT[0], PAINT[1], PAINT[2], PAINT[3], 0, 4, '#8FA3B8'); c.outline([[PAINT[0], PAINT[2]], [PAINT[1], PAINT[2]], [PAINT[1], PAINT[3]], [PAINT[0], PAINT[3]]], 4); [PAINT[2] - 14, PAINT[3] + 14].forEach(y => c.slab(PAINT[0] + 10, PAINT[1] - 10, y - 4, y + 4, 0, 6, '#5B636D')); c.tag(270, PAINT[3] + 26, 6, 'capot'); },
       goals(R, W) {
         const s = paintStats(W), run = R.wkRan;
         return [{ ok: s.cov >= 0.95, t: `Capot peint : <b>${Math.round(s.cov * 100)} %</b> (95 % au moins)` }, { ok: s.n > 0 && s.off <= 0.04 * s.n, t: `Peinture à côté : <b>${s.n ? Math.round(s.off / s.n * 100) : 0} %</b> du jet (4 % au plus)` },
@@ -431,12 +406,6 @@ const WORKS = {
       learn: 'L’ordre des points fait partie de la tâche : l’ordre <b>en croix</b> répartit le serrage. La descente sur la vis se fait en MoveL, dans l’axe ; les déplacements d’une vis à l’autre se font à une <b>hauteur de dégagement</b>, au-dessus de tout obstacle. C’est le schéma de presque tous les programmes d’assemblage.',
       surf: [...SCREWS.map(p => ({ c: [p[0], p[1], 6], z: 56, name: 'la tête de vis' })), { c: [300, -200, 34], z: 110, name: 'le bossage du couvercle' }, { r: [240, 360, -260, -140], z: 44, name: 'le couvercle' }, { r: [210, 390, -290, -110], z: 20, name: 'le gabarit' }],
       objs: [],
-      build(c) {
-        c.slab(210, 390, -290, -110, 0, 20, '#3A3F46'); c.slab(240, 360, -260, -140, 20, 44, '#B7BCC3'); c.disc(300, -200, 44, 110, 30, '#9AA2AB', true); c.disc(300, -200, 110, 112, 22, '#23272C');
-        [[222, -272], [378, -272], [222, -128], [378, -128]].forEach(([x, y]) => c.disc(x, y, 20, 34, 7, '#D9621A'));
-        SCREWS.forEach((p, k) => c.tag(p[0] + (k === 1 || k === 2 ? 24 : -24), p[1] + (k < 2 ? 20 : -20), 46, String(k + 1)));
-        c.slab(420, 480, -60, 20, 0, 90, '#2F5D9A'); c.slab(430, 470, -50, 10, 90, 96, '#23272C'); c.tag(450, -20, 104, 'distributeur de vis');
-      },
       goals(R, W) {
         const S = W.scr, n = S.length, opp = (a, b) => Math.abs(a - b) === 2, cross = n >= 2 && opp(S[0], S[1]) && (n < 4 || opp(S[2], S[3]));
         return [{ ok: n === 4, t: `Vis serrées : <b>${n}/4</b>${n ? ` (ordre ${S.map(i => i + 1).join(', ')})` : ''}` }, { ok: n === 4 && cross, t: n >= 2 && !cross ? '<b>Pas en croix</b> : les deux premières vis serrées doivent être opposées, les deux dernières aussi' : 'Serrage en croix : vis opposées deux par deux' },
@@ -455,7 +424,6 @@ const WORKS = {
              { r: [280, 420, 95, 165], z: 49, name: 'le plateau' }, { r: [-60, 420, -345, -255], z: 60, name: 'le convoyeur' }],
       objs: [120, 190, 260].map(x => ({ shape: 'box', sx: 44, sy: 20, h: 30, x, y: -300, z: 60, yaw: 0, color: COL.blue, band: '#F4F1EA', label: 'un bloc' })),
       cells: [310, 350, 390],
-      build(c) { c.belt(-60, 420, -345, -255, 60); c.slab(280, 420, 95, 165, 0, 49, COL.tray); [12, 24, 36].forEach(z => c.slab(278, 422, 93, 167, z, z + 2, '#D3CCBC')); c.slab(278, 422, 93, 167, 47, 49, '#EFEBE1'); this.cells.forEach(x => c.pocket(x, 130, 49, 24, 14, 90)); c.tag(350, 180, 52, 'plateau'); },
       goals(R, W) { const n = cnt(this.cells, x => W.objs.some(o => !o.held && o.z === 45 && near(o, x, 130, 5) && yawOk(o.yaw, 90, 6))); return [{ ok: n === 3, t: `Blocs rangés : <b>${n}/3</b>` }]; },
       live(R, W) { const op = R.fk(R.q).op, h = W.objs.find(o => o.held), P = h && heldPose(R, h, R.q); return `φ = <b>${frInt(op[3])}°</b> · Z = ${frInt(op[2])} mm${P ? ` · bloc en main, à ${frInt(wrap180(Math.atan2(P.R[3], P.R[0]) / DEG))}°` : ''}.`; },
       demo(R, W) {
@@ -473,14 +441,6 @@ const WORKS = {
       surf: [...ROTOR.holes.map(h => ({ c: [h[0], h[1], 11], z: 40, name: 'le fond du godet' })), ...TUBES_X.map(x => ({ c: [x, 200, 11], z: 30, name: 'le fond du logement' })),
              { c: [300, -170, 78], z: 70, name: 'le rotor' }, { r: [190, 410, -280, -60], z: 50, name: 'la centrifugeuse' }, { r: [195, 365, 175, 225], z: 60, name: 'le portoir' }],
       objs: TUBES_X.map((x, k) => ({ shape: 'cyl', r: 8, h: 60, x, y: 200, z: 30, yaw: 0, color: '#DCE3EA', cap: ['#D6409F', '#1668F5', '#E8A93A', '#12A06A'][k], label: 'un tube' })),
-      build(c) {
-        c.slab(195, 365, 175, 225, 0, 60, '#E9ECEF'); TUBES_X.forEach(x => c.hole(x, 200, 60, 11)); c.tag(280, 240, 62, 'portoir');
-        c.slab(190, 410, -280, -60, 0, 50, '#F1F2F4'); c.disc(300, -170, 50, 70, 78, COL.steel, true); c.disc(300, -170, 70, 76, 14, COL.dark, true);
-        ROTOR.holes.forEach((h, k) => { c.hole(h[0], h[1], 70, 11); c.tag(300 + 64 * Math.cos(k * Math.PI / 3), -170 + 64 * Math.sin(k * Math.PI / 3), 72, String(k + 1)); });
-        c.slab(380, 404, -110, -76, 50, 56, '#23272C'); c.slab(384, 400, -104, -82, 56, 57, '#3FA9F5'); c.disc(392, -130, 50, 54, 5, '#12A06A'); c.disc(392, -146, 50, 54, 5, '#E5484D');
-        [-250, -220, -190, -160, -130, -100].forEach(y => c.slab(408, 411, y, y + 18, 12, 40, '#9AA2AB')); [[200, -270], [400, -270], [200, -70], [400, -70]].forEach(([x, y]) => c.disc(x, y, 0, 4, 9, '#23272C'));
-        c.disc(300, -170, 49, 51, 92, '#C9CED4', true);
-      },
       goals(R, W) {
         const In = W.objs.filter(o => !o.held && o.z === 40 && ROTOR.holes.some(h => near(o, h[0], h[1], 3))), sx = In.reduce((a, o) => a + o.x - ROTOR.c[0], 0), sy = In.reduce((a, o) => a + o.y - ROTOR.c[1], 0), bal = Math.hypot(sx, sy);
         return [{ ok: In.length === 4, t: `Tubes dans le rotor : <b>${In.length}/4</b>` }, { ok: In.length === 4 && bal <= 12, t: In.length ? `Déséquilibre : <b>${frInt(bal)} mm</b> (12 au plus)` : 'Rotor équilibré' }];
@@ -503,8 +463,6 @@ const WORKS = {
       surf: [{ r: [290, 470, 170, 350], z: 140, name: 'la palette' }, { r: [40, 380, -430, -330], z: 300, name: 'le convoyeur' }],
       objs: [100, 180, 260, 340].map(x => ({ shape: 'box', sx: 70, sy: 70, h: 60, x, y: -380, z: 300, yaw: 0, color: COL.carton, label: 'un carton' })),
       spots: [[342, 222], [418, 222], [342, 298], [418, 298]],
-      build(c) { c.belt(40, 380, -430, -330, 300, true); c.pallet(290, 470, 170, 350, 140); c.pallet(540, 720, 380, 560, 140); c.pallet(540, 720, 380, 560, 280, 140); c.pallet(540, 720, 380, 560, 420, 280);
-        c.pallet(540, 720, -240, -60, 140); [[585, -195], [675, -195], [585, -105], [675, -105]].forEach(([x, y]) => [140, 220].forEach(z => c.tslab(x - 40, x + 40, y - 40, y + 40, z, z + 78, 'kraft', { r: 0.85 }))); c.screen(538, 722, -242, -58, 140, 300, '#DCE6EE'); c.tag(630, -150, 320, 'palette filmée'); this.spots.forEach(s => c.mark(s[0], s[1], 140, 35, 35)); },
       goals(R, W) { const n = cnt(this.spots, s => W.objs.some(o => !o.held && o.z === 140 && near(o, s[0], s[1], 10) && yawOk(o.yaw, 0, 8, 90))); return [{ ok: n === 4, t: `Cartons sur leur marque : <b>${n}/4</b> (à 10 mm près)` }]; },
       live(R, W) { const op = R.fk(R.q).op; return `Outil : Z = <b>${frInt(op[2])} mm</b>, A = ${frInt(op[3])}°, B = ${frInt(op[4])}°, C = ${frInt(op[5])}°${W.objs.some(o => o.held) ? ' · carton en main' : ''}.`; },
       demo(R, W) {
@@ -526,7 +484,6 @@ const WORKS = {
       holders: [{ p: [0, 520, 330], ax: [0, -1, 0], tol: 5, tolA: 0.97, name: 'le mandrin' }],
       objs: [{ shape: 'cyl', r: 20, h: 60, x: 0, y: 520, z: 330, Rm: frameZ([0, -1, 0]), holder: 'le mandrin', color: COL.steel, metal: true, kind: 'fini', label: 'la pièce usinée' },
              { shape: 'cyl', r: 20, h: 60, x: 360, y: -300, z: 250, yaw: 0, color: '#8A6A4A', kind: 'brut', label: 'la pièce brute' }],
-      build(c) { c.table(130, 470, -380, -220, 250, COL.plate); c.mark(240, -300, 250, 24, 24, true); c.tag(240, -300, 252, 'sortie'); c.lathe(this.obst); c.tag(0, 330, 560, 'tour'); },
       goals(R, W) {
         const f = W.objs[0], b = W.objs[1], T = toolPose(R, R.q), F = R.frames(R.q), out = T && T.p[1] < 320 && F.wr[1] < 300 && F.el[1] < 300;
         return [{ ok: !f.held && !f.holder && near(f, 240, -300, 15) && f.z === 250, t: 'Pièce usinée sur la marque de sortie' }, { ok: !b.held && b.holder === 'le mandrin', t: 'Pièce brute engagée dans le mandrin' }, { ok: !!out && !W.objs.some(o => o.held), t: 'Bras sorti de la machine (porte fermable)' }];
@@ -547,13 +504,6 @@ const WORKS = {
       learn: 'Une tâche de <b>suivi de trajectoire avec orientation</b> : la pointe suit le joint (MoveL) et l’axe de la torche reste à 45°. Les deux cordons ne diffèrent que par C : changer de côté, c’est tourner l’outil autour de X. Un robot à 4 axes ne peut pas tenir cet angle.',
       surf: [], objs: [],
       obst: [{ b: [300, 560, -150, 150, 0, 200], name: 'la table de soudage' }, { b: [340, 520, -90, 90, 200, 208], name: 'la tôle de base' }, { b: [360, 500, -4, 4, 208, 288], name: 'la tôle verticale' }],
-      build(c) {
-        c.table(300, 560, -150, 150, 200, '#59616B'); c.slab(340, 520, -90, 90, 200, 208, '#8C949E'); c.slab(360, 500, -4, 4, 208, 288, '#9AA2AB');
-        [[350, -82], [350, 62], [490, -82], [490, 62]].forEach(([x, y]) => { c.slab(x, x + 20, y, y + 20, 208, 222, '#D9621A'); c.slab(x + 6, x + 14, y + 6, y + 14, 222, 250, '#3A3F46'); });
-        SEAMS.forEach(s => c.seg(s.a, s.b));
-        c.disc(-330, 430, 0, 1050, 95, '#3E6B55', true); c.disc(-330, 430, 1050, 1110, 40, '#9AA2AB', true); c.disc(-330, 430, 1110, 1150, 14, '#5B636D', true);   // bouteille de gaz de protection (argon / CO₂)
-        c.slab(-240, -60, 320, 560, 0, 520, '#2F5D9A'); c.slab(-230, -70, 318, 320, 300, 470, '#23272C'); c.disc(-150, 440, 520, 620, 70, '#5B636D', true);   // poste de soudage et dévidoir de fil c.screen(240, 640, 200, 206, 0, 620, '#E06A1E'); c.tag(430, -50, 300, 'joint Y−'); c.tag(430, 50, 300, 'joint Y+');
-      },
       goals(R, W) {
         const s = weldStats(W);
         return [{ ok: s.cov[0] >= 0.95, t: `Cordon côté Y− : <b>${Math.round(s.cov[0] * 100)} %</b>` }, { ok: s.cov[1] >= 0.95, t: `Cordon côté Y+ : <b>${Math.round(s.cov[1] * 100)} %</b>` },
@@ -581,7 +531,6 @@ const WORKS = {
       floor: -1000,
       objs: [-120, -40, 40, 120].map((y, k) => ({ shape: 'cyl', r: 14, h: 12, x: -200, y, z: -840, yaw: 0, dome: true, color: [COL.choco, '#4A2418', '#E9DCC4', COL.choco][k], label: 'un chocolat' })),
       cells: [[160, -30], [220, -30], [160, 30], [220, 30]],
-      build(c) { c.belt(-260, -140, -300, 300, -840, false, -1000); c.slab(130, 250, -70, 70, -1000, -862, COL.plate); c.slab(120, 260, -80, 80, -862, -840, '#B8323A'); [[120, 260, -80, -75], [120, 260, 75, 80], [120, 125, -75, 75], [255, 260, -75, 75]].forEach(r => c.slab(r[0], r[1], r[2], r[3], -840, -837, '#D4A84A')); c.slab(120, 260, 84, 90, -862, -716, '#B8323A'); c.slab(120, 260, 83, 84, -800, -790, '#D4A84A'); this.cells.forEach(p => c.hole(p[0], p[1], -840, 17, '#4A2C1A')); c.tag(190, 0, -836, 'boîte'); },
       goals(R, W) { const n = cnt(this.cells, p => W.objs.some(o => !o.held && o.z === -852 && near(o, p[0], p[1], 3))); return [{ ok: n === 4, t: `Chocolats dans la boîte : <b>${n}/4</b>` }, { ok: n === 4 && !!(R.wkRan && R.wkRan.ok), t: R.wkRan ? `Temps de cycle du programme : <b>${fr(R.wkRan.T, 2)} s</b>, soit ${fr(R.wkRan.T / 4, 2)} s par chocolat` : 'Fais-le avec un programme, pour mesurer le temps de cycle' }]; },
       live(R, W) { const z = R.fk(R.q).op[2]; return `Plateforme à Z = <b>${frInt(z)} mm</b> · bout de la ventouse à ${frInt(z - HAND.delta.len)} mm${W.objs.some(o => o.held) ? ' · chocolat en main' : ''}.`; },
       demo(R, W) {
@@ -599,8 +548,6 @@ const WORKS = {
       surf: [{ r: [140, 240, -220, -120], z: -960, name: 'le fond du bac de rebut' }, { r: [130, 250, -230, -110], z: -880, name: 'le bord du bac de rebut' }, { r: [-260, -140, -300, 300], z: -840, name: 'le convoyeur' }],
       floor: -1000,
       objs: [[-225, -110], [-175, -110], [-225, 0], [-175, 0], [-225, 110], [-175, 110]].map(([x, y], k) => ({ shape: 'box', sx: 36, sy: 36, h: 10, x, y, z: -840, yaw: 0, x0: x, y0: y, color: k === 1 || k === 4 ? COL.burnt : COL.biscuit, tex: k === 1 || k === 4 ? 'burnt' : 'biscuit', kind: k === 1 || k === 4 ? 'brûlé' : 'bon', label: k === 1 || k === 4 ? 'un biscuit brûlé' : 'un bon biscuit' })),
-      build(c) { c.belt(-260, -140, -300, 300, -840, false, -1000); c.bin(130, 250, -230, -110, -880, -960, '#7C8794', -1000);
-        c.slab(-330, -310, 250, 270, -1000, -640, '#5B636D'); c.slab(-330, -200, 250, 270, -660, -640, '#5B636D'); c.slab(-232, -168, 236, 284, -700, -660, '#23272C'); c.disc(-200, 260, -716, -700, 14, '#3A3F46', true); c.disc(-200, 260, -722, -716, 26, '#E8F4FF'); c.tag(-200, 300, -650, 'caméra de vision'); c.tag(190, -170, -876, 'rebut'); },
       goals(R, W) { const bad = cnt(W.objs, o => o.kind === 'brûlé' && !o.held && inRect(o, [140, 240, -220, -120])), good = cnt(W.objs, o => o.kind === 'bon' && !o.held && near(o, o.x0, o.y0, 3) && o.z === -840); return [{ ok: bad === 2, t: `Biscuits brûlés au rebut : <b>${bad}/2</b>` }, { ok: good === 4, t: `Bons biscuits restés en place : <b>${good}/4</b>` }]; },
       live(R, W) { const z = R.fk(R.q).op[2]; return `Plateforme à Z = <b>${frInt(z)} mm</b> · bout de la ventouse à ${frInt(z - HAND.delta.len)} mm.`; },
       demo(R, W) {
@@ -618,11 +565,6 @@ const WORKS = {
       surf: [{ r: [120, 280, -80, 80], z: -846, name: 'la carte' }, { r: [-250, -150, -130, 130], z: -850, name: 'le plateau' }],
       floor: -1000,
       objs: [-90, -30, 30, 90].map(y => ({ shape: 'box', sx: 24, sy: 14, h: 6, x: -200, y, z: -850, yaw: 0, color: '#2A2E34', leads: true, label: 'un composant' })),
-      build(c) {
-        c.slab(110, 290, -90, 90, -1000, -850, '#8E969F'); c.tslab(120, 280, -80, 80, -850, -846, 'pcb');
-        SMD.forEach(p => { [-1, 1].forEach(k => c.slab(p[0] + k * 10.4 - 2.6, p[0] + k * 10.4 + 2.6, p[1] - 7.5, p[1] + 7.5, -846, -845.6, '#C58B3C')); c.mark(p[0], p[1], -848, 15, 10); });
-        c.slab(-250, -150, -130, 130, -1000, -850, '#3A3F46'); [-90, -30, 30, 90].forEach(y => c.pocket(-200, y, -850, 13, 8, 0)); c.tag(200, -98, -842, 'carte'); c.tag(-200, -146, -846, 'plateau');
-      },
       goals(R, W) {
         const on = p => W.objs.find(o => !o.held && o.z === -846 && near(o, p[0], p[1], 8)), n = cnt(SMD, p => { const o = on(p); return !!o && near(o, p[0], p[1], 1.5); }), off = cnt(SMD, p => { const o = on(p); return !!o && !near(o, p[0], p[1], 1.5); });
         return [{ ok: n === 4, t: `Composants bien posés : <b>${n}/4</b> (à 1,5 mm près)${off ? ` · ${off} décalé${off > 1 ? 's' : ''}` : ''}` }, { ok: n === 4 && !!(R.wkRan && R.wkRan.ok), t: R.wkRan ? `Temps de cycle : <b>${fr(R.wkRan.T, 2)} s</b>, soit ${fr(R.wkRan.T / 4, 2)} s par composant` : 'Fais-le avec un programme, pour mesurer le temps de cycle' }];

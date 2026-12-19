@@ -137,7 +137,6 @@ async function decorLoad() {
         const plus = [], defO = { castShadow: true, receiveShadow: true };
         T.scene.traverse(o => { const m = o.material; if (m && !Array.isArray(m) && waitSet.has(m)) plus.push([cloneWait(m), o]); });
         DECOR.wait.forEach(m => { if (!waitClone.has(m)) plus.push([cloneWait(m), defO]); });
-        DECOR.waitClones = [...waitClone.values()];
         return chauffeMats(T.scene, plus);
       }, DECOR.env);
     }

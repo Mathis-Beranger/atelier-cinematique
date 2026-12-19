@@ -197,7 +197,6 @@ function pendantTex() {
 // ---------- Autocollants et plaques : plans minces collés à une face, ou bandes sur un cylindre d'axe Z ----------
 function decal(w, h, mat, uv, rz = 0) { const g = new THREE.PlaneGeometry(w, h); if (uv) uvMap(g, ...uv); const m = new THREE.Mesh(g, mat); m.rotation.z = rz; m.userData.decal = true; return m; }
 function decalV(w, h, mat, uv, nx, ny) { const g = new THREE.PlaneGeometry(w, h); if (uv) uvMap(g, ...uv); g.rotateX(Math.PI / 2).rotateZ(Math.atan2(ny, nx) + Math.PI / 2); const m = new THREE.Mesh(g, mat); m.userData.decal = true; return m; }
-function bandDecal(r, h, mat, a0, da, uv) { const g = new THREE.CylinderGeometry(r, r, h, Math.max(12, Math.ceil(da / (Math.PI * 2) * 72)), 1, true, a0 + Math.PI / 2, da).rotateX(Math.PI / 2); if (uv) uvMap(g, ...uv); const m = new THREE.Mesh(g, mat); m.userData.decal = true; return m; }
 
 // ---------- Halle : sol en béton lissé, murs (soubassement en parpaings peints, bardage), fenêtres hautes, poteaux, plafond en bac acier, rampes LED ----------
 // Taches d'huile sur le béton : brillantes, posées hors des cellules (passage des chariots, devant la porte)
