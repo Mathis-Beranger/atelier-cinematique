@@ -389,7 +389,7 @@ function inspDom() {
   document.body.appendChild(el); INSP.el = el; INSP.meta = el.querySelector('.if-meta');
   $('inspRobots').innerHTML = ROBOTS.map(R => `<button type="button" role="tab" data-r="${R.id}">${INSP_NAME[R.id] || R.name}</button>`).join('');
   $('inspRobots').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (!b) return; inspMenu(false);
-    if (b.dataset.r !== INSP.R.id) { INSP.nomen = false; INSP.gopen.clear(); $('inspQ').value = ''; inspBuild(byId[b.dataset.r]); inspRobotsSync(); inspCutSync(); inspLabels(); inspView('iso', false); } });
+    INSP.vers = b.dataset.r; if (b.dataset.r !== INSP.R.id) inspChanger(byId[b.dataset.r]); });
   // Fil des étapes : revenir en arrière, changer de robot (étape 1), ouvrir le labo (étape 4)
   $('inspSteps').addEventListener('click', e => {
     const b = e.target.closest('button[data-step]'); if (!b || b.disabled) return;
@@ -946,9 +946,19 @@ function inspJogOut() {
   P.querySelectorAll('input[data-i]').forEach(r => { const v = INSP.qj[+r.dataset.i]; if (+r.value !== v) r.value = v; });
   P.querySelectorAll('output[data-o]').forEach(o => { const i = +o.dataset.o; o.textContent = fr(INSP.qj[i], 0) + (mecaPrism(INSP.R.joints[i]) ? ' mm' : '°'); });
 }
+// Autre robot, par les onglets de l'inspecteur. Site : ses organes internes ne sont lus qu'à ce moment-là (donneesInterieur, sous la pastille de
+// chargement) ; l'inspecteur garde le robot d'avant jusqu'à leur arrivée, puis bascule, sauf si l'on a choisi un autre robot (INSP.vers) ou fermé
+// entre-temps. Même filet que inspOpen pour un fichier que la couche de données n'aurait pas prévu.
+function inspChanger(R) {
+  if (!robotComplet(R, 2)) { donneesInterieur(R, () => { if (INSP.on && INSP.vers === R.id && INSP.R.id !== R.id) inspChanger(R); }, true); return; }
+  const faire = () => { INSP.nomen = false; INSP.gopen.clear(); $('inspQ').value = ''; inspBuild(R); inspRobotsSync(); inspCutSync(); inspLabels(); inspView('iso', false); };
+  faire();
+  if (INSP.tard.length) donOublis(R, INSP.tard.splice(0), () => { if (INSP.on && INSP.R && INSP.R.id === R.id) faire(); });
+}
 // apres : rappelé une fois l'inspecteur ouvert (site : les organes internes de ce robot sont lus à sa première ouverture, l'ouverture attend)
 function inspOpen(R = cur, apres) {
   if (!T.ok) return;
+  INSP.vers = R.id;
   if (!robotComplet(R, 2)) { donneesInterieur(R, () => { if (!INSP.on) inspOpen(R); if (apres && INSP.on) apres(); }, true); return; }
   inspDom();
   const cv = T.renderer.domElement; if (!INSP.on) INSP.home = cv.parentNode; $('inspGl').appendChild(cv); cv.style.pointerEvents = 'none';

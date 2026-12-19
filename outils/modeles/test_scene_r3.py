@@ -21,7 +21,7 @@ CONTROLES = {
     # x de −60 à −10,5, |y| ≤ 39 − 2,4) ; FHA-8C (axe 2) : la partie sous le toit du bras 1 (z de 134,4 à 152,1), dans le cercle intérieur de rayon 43,5 − 2,4 autour de l'axe 2 (x = 170).
     # excès : plus grande distance d'un sommet au-delà de la paroi (0 : tout est dedans).
     'actionneurs': """(async () => {
-        await new Promise(r => donneesInterieur(() => setTimeout(r, 2500)));              // niveau « interieur » du site : les organes
+        await robotPret('r3', 1); await new Promise(r => setTimeout(r, 2500));            // site : les organes internes du 3R, lus à la demande
         const R = ROBOTS.find(r => r.id === 'r3'), root = R.body.root, K = R.kit; R.body.set([0, 0, 0]); root.updateMatrixWorld(true);
         const inv = root.matrixWorld.clone().invert(), v = new THREE.Vector3();
         const verts = (o, f) => o.traverse(m => { if (m.isMesh && m.geometry.attributes.position) { const P = m.geometry.attributes.position;

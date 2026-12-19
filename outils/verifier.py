@@ -434,6 +434,21 @@ def a_la_demande(base):
         verdict(V1 == V2 and niv_int <= set(lus), 'inspecteurs : mêmes pièces et mêmes ensembles une fois tout le niveau « interieur » lu ('
                 + (f'{reste} fichiers de plus, que nul robot ne demande)' if reste else f'ses {len(niv_int)} fichiers sont tous demandés par un robot)')
                 + ('' if V1 == V2 else ' ; ' + ' ; '.join(f"{r} : {V1[r]} à la demande, {V2[r]} tout lu" for r in V1 if V1[r] != V2.get(r))))
+        pg.close()
+
+        # 8. Page neuve : inspecteur du 6 axes, puis les autres robots par les onglets de l'inspecteur (inspChanger) : chacun lit ses organes avant de s'afficher
+        pg = ouvrir(b)
+        pg.goto(base + 'index.html#r6', timeout=delai)
+        pg.wait_for_function('() => window.atelierPret === true', timeout=delai)
+        pg.evaluate('() => inspOpen(byId.r6)')
+        pg.wait_for_function('() => INSP.on', timeout=delai)
+        O = {}
+        for rid in ROBOTS_INSP:
+            pg.evaluate("""(id) => document.querySelector('#inspRobots button[data-r="' + id + '"]').click()""", rid)
+            pg.wait_for_function('(id) => INSP.R && INSP.R.id === id && window.atelierCalme === true', arg=rid, timeout=delai)
+            O[rid] = pg.evaluate('() => INSP.units.length')
+        faux = [f"{r} : {O[r]} au lieu de {V1[r].split(' | ')[0]}" for r in ROBOTS_INSP if str(O[r]) != V1[r].split(' | ')[0]]
+        verdict(not faux, "onglets de l'inspecteur : chaque robot affiché avec toutes ses pièces (" + (' ; '.join(faux) if faux else ', '.join(f'{r} {O[r]}' for r in ROBOTS_INSP)) + ')')
         b.close()
     errs = filtrer(errs)
     for e in errs[:15]:

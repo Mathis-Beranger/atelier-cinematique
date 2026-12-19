@@ -52,7 +52,7 @@ def principal(robot, sortie, html='site', pose=None):
         erreurs = []
         pg.on('pageerror', lambda e: erreurs.append(str(e)))
         pg.goto(url); attendre(pg)
-        pg.wait_for_function('() => typeof INSP !== "undefined" && INSP.on && INSP.units && INSP.units.length > 0 && (!DON || !DON.pret || DON.pret.interieur || DONNEES.livraison !== "site") && !ROBOTS.some(R => R.incomplet)', timeout=120000)
+        pg.wait_for_function('() => typeof INSP !== "undefined" && INSP.on && INSP.units && INSP.units.length > 0 && robotComplet(INSP.R, 2) && window.atelierCalme === true', timeout=120000)
         pg.wait_for_timeout(500)
         D = pg.evaluate(PREPARE, [float(v) for v in pose.split(',')] if pose else None)
         debut = 0

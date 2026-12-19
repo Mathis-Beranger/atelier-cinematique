@@ -21,7 +21,8 @@ GROUPES = ('embase', 'tourelle', 'bras1', 'carter_j3', 'couvercle_j3', 'avant_br
 CONTROLES = {
     'groupes': "(() => " + json.dumps(list(GROUPES)) + ".map(n => [n, glbGroupe('r6', n).length]))()",
     'cables': """(async () => {
-        await new Promise(r => donneesInterieur(() => setTimeout(r, 2500)));              // niveau « interieur » du site : les organes
+        await robotPret('r6', 2); while (!INSP.on) await new Promise(r => setTimeout(r, 100));      // site : les organes internes du 6 axes, lus à l'ouverture de l'inspecteur
+        await new Promise(r => setTimeout(r, 2500));
         INSP.body.set(INSP.q0.map(() => 0)); INSP.root.updateMatrixWorld(true);
         const segDe = o => { for (let p = o; p; p = p.parent) if (p.userData && p.userData.seg !== undefined && p.isGroup) return p.userData.seg; return -1; };
         const orgDe = (m, i) => { for (let p = m; p; p = p.parent) if (p.userData && p.userData.orgInst && p.userData.orgInst.mod === 'servo40f' && p.userData.orgInst.i === i) return p; return null; };

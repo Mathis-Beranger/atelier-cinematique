@@ -476,9 +476,9 @@ une matière par contenu, même d'un fichier à l'autre ; cartes embarquées ou 
 **Niveaux du site** (`niveau_site` dans `faire_atelier_glb.py`) : « atelier » = les trois robots et les groupes `fixe`, `tourne`,
 `bornier` du servomoteur et du réducteur harmonique, et le bloc moteur + réducteur du Delta (`bloc_abb` : son carter se voit sous le bâti ; finesse 1, atlas de 2048 px) ; « interieur » = la vis à
 billes du SCARA (l'écorché seul la montre) et les groupes `detail*` (billes, cages, visserie… : inspecteur, et l'écorché du Delta pour
-le train d'engrenages de ses blocs). Le niveau « interieur » est lu à la première ouverture de l'écorché (`syncScene`) ou de l'inspecteur (`inspOpen`, qui attend ;
+le train d'engrenages de ses blocs). Les organes internes d'un robot sont lus à la première ouverture de son écorché (`syncScene`) ou de son inspecteur (`inspOpen`, `inspChanger`, qui attendent ;
 `inspOpen(R, apres)` rappelle `apres` une fois ouvert). Pendant la construction, `glbGroupe` note qu'un groupe promis par un fichier pas
-encore lu manque (`R.incomplet`) ; à l'arrivée du niveau, `donneesInterieur` reconstruit ces robots (`rebuildBody`). Sous `?test`, tout
+encore lu manque (`R.incomplet`) ; à leur arrivée, `donneesInterieur(R)` reconstruit ce robot-là (`rebuildBody`). Sous `?test`, tout
 est lu au départ (les tests parcourent l'écorché et l'inspecteur).
 
 **Deux qualités dans la chaîne** :
