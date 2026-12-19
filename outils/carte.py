@@ -7,7 +7,7 @@
 
 Les numéros donnés sont ceux des fichiers de src/ : Read avec offset = numéro. Ne jamais lire atelier_autonome.html (31 Mo).
 """
-import os, re, sys
+import functools, os, re, sys
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(RACINE, 'src')
@@ -75,18 +75,9 @@ def chercher(motif):
                 print(f'src/{f}:{i}  {t.strip()[:200]}')
 
 
-_LIGNES = {}
-
-
+@functools.cache
 def _nb_lignes(rel):
-    p = os.path.join(SRC, rel)
-    mt = os.path.getmtime(p)
-    c = _LIGNES.get(rel)
-    if c and c[0] == mt:
-        return c[1]
-    n = len(lire(rel))
-    _LIGNES[rel] = (mt, n)
-    return n
+    return len(lire(rel))
 
 
 def ligne_html(cible):
