@@ -1,7 +1,6 @@
 /* ===== Inspecteur : ouvrir le robot (vue éclatée, pelure, coupe, fiches) ===== */
-.inspbtn{background:var(--ink);color:var(--on-ink)} .inspbtn:hover{filter:brightness(1.15)}
+.inspbtn:hover{filter:brightness(1.15)}
 .insp{position:fixed;inset:0;z-index:40;background:radial-gradient(75% 70% at 34% 45%,var(--bg2),var(--bg) 80%);color:var(--ink);font-size:14px}
-.insp[hidden]{display:none}
 .insp-gl{position:absolute;inset:0;touch-action:none}
 .insp-gl canvas{display:block;width:100%;height:100%}
 .insp-labs{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -55,7 +54,7 @@
 .if-tabs.tight{column-gap:2px} .if-tabs.tight button{padding-left:5px;padding-right:5px;font-size:13.5px} .if-tabs.tight button:first-child{padding-left:0}
 .if-tabs.six button{padding-left:3px;padding-right:3px;font-size:13px} .if-tabs.six button:first-child{padding-left:0}
 .if-body{font-size:16.5px;text-wrap:pretty}
-.if-tabs+.if-body h4,.if-body h4{margin:12px 0 3px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.if-body h4{margin:12px 0 3px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
 .if-body table{border-collapse:collapse;width:100%;font-size:14.5px}
 .if-body th{text-align:left;font-weight:500;color:var(--mute);padding:5px 10px 5px 0;vertical-align:top;width:48%} .if-body td{padding:5px 0;font-weight:600}
 .if-body tr+tr th,.if-body tr+tr td{border-top:1px solid var(--line)}
@@ -153,8 +152,8 @@ html.insp-on body{overflow:hidden}
   .if-tabs.tight button{padding-left:3px;padding-right:3px;font-size:12.5px}
 }
 @media (max-width:860px){
-  .insp-pan{left:0;top:auto;width:auto;height:46vh;padding:14px 18px 12px} .insp-top,.insp-vues,.insp-ctl{left:12px;right:12px} .insp-top{top:12px} .insp-vues{top:80px}
-  .insp-pan{overflow:auto} .ip-fiche,.ip-next{flex:none;min-height:0;overflow:visible} .ip-foot{position:sticky;bottom:-12px;background:var(--card);padding:10px 0 12px}
+  .insp-pan{left:0;top:auto;width:auto;height:46vh;padding:14px 18px 12px;overflow:auto} .insp-top,.insp-vues,.insp-ctl{left:12px;right:12px} .insp-top{top:12px} .insp-vues{top:80px}
+  .ip-fiche,.ip-next{flex:none;min-height:0;overflow:visible} .ip-foot{position:sticky;bottom:-12px;background:var(--card);padding:10px 0 12px}
   .insp-ctl{bottom:calc(46vh + 8px);padding:10px 14px;grid-template-columns:1fr 1fr 1fr auto;gap:10px 14px} .ic-go{min-width:0;padding:8px 12px}
   .ip-phys small{display:none}
 }
