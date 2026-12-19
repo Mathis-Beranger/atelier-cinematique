@@ -10,7 +10,7 @@ drawer.addEventListener('click', e => { const b = e.target.closest('#prgtog'); i
 function setPane(p, quiet) {
   if (!panel.querySelector(`[data-pane="${p}"]`)) p = 'pilot';
   const ch = p !== ptab; ptab = p; lawOpen = p === 'vit';
-  try { localStorage.setItem('atelier2-ptab', p); } catch (e) {}
+  memoriser('atelier2-ptab', p);
   panel.querySelectorAll('[data-pane]').forEach(d => { d.hidden = d.dataset.pane !== p; });
   panel.querySelectorAll('[data-ptab]').forEach(b => b.setAttribute('aria-selected', b.dataset.ptab === p));
   if (p === 'rob') { const d = $('parbox'); if (d && !d.open) d.open = true; }
@@ -29,7 +29,6 @@ const ordOf = (R, list) => list === R.ops && R.opOrder ? R.opOrder : list.map((_
 const qpLab = (R, i) => R.joints[i].label.replace('1', '₁').replace('2', '₂');
 // Valeur d'une coordonnée pour un champ numérique (point décimal, sans zéros inutiles)
 const numVal = (v, J) => String(+v.toFixed(J.unit === '°' ? 1 : 0));
-const ARROW = '<svg viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1v19M2 15l5 5 5-5"/></svg>';
 // Les longues explications restent disponibles, mais repliées : un clic sur « Explication » les ouvre
 function tuckNotes(root) { root.querySelectorAll('p.foldnote:not([id])').forEach(p => { if (p.closest('details.why')) return; const d = document.createElement('details'); d.className = 'why'; d.innerHTML = '<summary>Explication</summary>'; p.replaceWith(d); d.appendChild(p); }); }
 function buildPanel(R) {
@@ -193,26 +192,19 @@ desk.addEventListener('click', e => {
   if (b.dataset.prof) { profile = b.dataset.prof; refresh(); return; }
   if (b.dataset.lk) { lawKind = b.dataset.lk; refresh(); return; }
   if (b.id === 'law-reset') { LAWK.forEach(([k]) => { delete LAWS[k]; }); lawSave(); refresh(); return; }
-  if (b.id === 'lawgo') { lawShow(); return; }
   if (b.id === 'optbtn') { const L = limitsInfo(R, R.q); JOG.dir = null; NULLRUN = { R, xy: R.fk(R.q).op.slice(0, 2), t: 0, H0: L.H, m0: L.marge }; R.redMsg = null; R.msg = null; refresh(); return; }
-  if (b.id === 'runC') { runCycle(R); return; }
-  if (b.dataset.level) { level = b.dataset.level; try { localStorage.setItem('atelier2-level', level); } catch (e) {} refresh(); return; }
+  if (b.dataset.level) { level = b.dataset.level; memoriser('atelier2-level', level); refresh(); return; }
   if (b.id === 'cv-live' || b.id === 'cv-cmp') { chartMode = b.id === 'cv-live' ? 'live' : 'compare'; refresh(); return; }
   if (b.dataset.mode) { setMode(R, b.dataset.mode); refresh(); return; }
   if (b.id === 'gripbtn') { gripCmd(R, !R.grip); refresh(); return; }
   if (b.dataset.add) { prgAdd(R, b.dataset.add); refresh(); return; }
-  if (b.dataset.pgo !== undefined) { const L = progOf(R)[+b.dataset.pgo]; if (L && L.p) { R.q = L.p.q.slice(); R.err = null; if (R.mode === 'op') { R.target = fkSafe(R, R.q).op.slice(); R.cfg = R.detectCfg(R.q); } R.msg = null; } refresh(); return; }
+  if (b.dataset.pgo !== undefined) { const L = progOf(R)[+b.dataset.pgo]; if (L && L.p) { poserQ(R, L.p.q); R.msg = null; } refresh(); return; }
   if (b.dataset.pmod !== undefined) { const L = progOf(R)[+b.dataset.pmod], p = L && L.p && prgPoint(R, L.p.name); if (p) { L.p = p; R.prgVer++; R.prgMsg = { text: `${p.name} remplacé par la pose actuelle.` }; } refresh(); return; }
   if (b.dataset.pdel !== undefined) { progOf(R).splice(+b.dataset.pdel, 1); R.prgVer++; R.prgBad = -1; R.prgMsg = null; refresh(); return; }
   if (b.id === 'prgrun') { runProg(R); return; }
   if (b.id === 'prgclr') { R.progs[pkey(R)] = []; R.ptN[pkey(R)] = 0; R.prgVer++; R.prgBad = -1; R.prgMsg = null; R.traces = R.traces.filter(t => t.kind !== 'P'); rebuildTraces(R); refresh(); return; }
   if (b.classList.contains('chip')) { R.cfg = { ...R.cfg, [b.dataset.key]: +b.dataset.v }; solveCurrent(R); R.msg = null; refresh(); return; }
-  if (b.id === 'setP') { const f = fkOK(R, R.q); if (f.err) { R.msg = { bad: true, text: f.err }; refresh(); return; } R.poses.push({ q: R.q.slice(), op: f.op.slice(), cfg: R.detectCfg(R.q), tip: f.tip }); posNames(R); R.seg = Math.max(0, R.poses.length - 2); R.traces = []; R.msg = null; rebuildTraces(R); refresh(); return; }
-  if (b.dataset.ptgo !== undefined) { const p = R.poses[+b.dataset.ptgo]; if (p) { R.q = p.q.slice(); R.err = null; if (R.mode === 'op') { R.target = fkSafe(R, R.q).op.slice(); R.cfg = R.detectCfg(R.q); } R.msg = null; } refresh(); return; }
-  if (b.dataset.ptdel !== undefined) { R.poses.splice(+b.dataset.ptdel, 1); posNames(R); R.seg = segOf(R); R.traces = []; R.msg = null; rebuildTraces(R); refresh(); return; }
   if (b.dataset.seg !== undefined) { R.seg = +b.dataset.seg; refresh(); return; }
-  if (b.id === 'runJ' || b.id === 'runL') { runChain(R, b.id === 'runJ' ? 'J' : 'L'); return; }
-  if (b.id === 'clear') { R.traces = []; R.A = R.B = null; R.msg = null; rebuildTraces(R); clearInk(); refresh(); }
 });
 function qpApply(e) {
   const cv = $('cvC'); if (!cv) return;
@@ -258,14 +250,11 @@ function refresh() {
     if (calcOpen && ptab === 'ana') { const ch = eqContent(R), ce = $('calc'); if (ce._h !== ch) { ce._h = ch; ce.innerHTML = ch; } qa('[data-level]').forEach(b => b.setAttribute('aria-pressed', b.dataset.level === level)); }
     if (qpOpen && ptab === 'ana' && hasQP(R) && $('cvC')) drawC();
     if (curvesOpen && ptab === 'ana') { $('cv-live').setAttribute('aria-pressed', chartMode === 'live'); $('cv-cmp').setAttribute('aria-pressed', chartMode === 'compare'); drawCharts(); }
-    ['setP', 'runJ', 'runL', 'clear'].forEach(id => { const e = $(id); if (e) e.disabled = busy; });
     syncToolUI(R);
-    const tm = $('trajmsg'); if (tm) { const th = R.msg ? R.msg.text : ''; if (tm._h !== th) { tm._h = th; tm.innerHTML = th; } tm.classList.toggle('bad', !!(R.msg && R.msg.bad)); }
     const cb = $('cutbox');
     if (cb) { cb.hidden = !showWS; const el = $('cutz'); if (+el.min !== (R.cutMin || 0)) el.min = R.cutMin || 0; if (+el.max !== R.cutMax) el.max = R.cutMax; if (+el.value !== R.cut) el.value = R.cut; $('cutz-o').textContent = frInt(R.cut) + ' mm'; el.style.setProperty('--lo', '0%'); el.style.setProperty('--hi', (R.cut - el.min) / (el.max - el.min) * 100 + '%'); el.style.setProperty('--z', '0%'); }
     syncMotionUI(R); syncParamUI(R); syncLawUI(R);
   }
-  syncPts(R, busy);
   const pills = [], W0 = R.wk;
   if (R.hitStop && R.hitStop.q.some((v, k) => Math.abs(v - R.q[k]) > 1e-6)) R.hitStop = null;
   if (!playing) { R.hit = null; if (W0 && !R.hitStop) { const m = collideAt(R, W0, W0.objs, R.q, W0.objs.findIndex(o => o.held)); if (m) R.hit = { msg: m, p: HIT_P && HIT_P.slice() }; } }
@@ -667,11 +656,6 @@ const lawHTML = R => `<section class="lawsec" id="lawbox" aria-label="Loi de vit
       <p class="mg-say" id="mg-say" aria-live="polite"></p><p class="mg-key" id="mg-key"></p></section>
     <div class="lawcalc" id="law-calc"></div>
     <p class="foldnote">Les réglages valent pour MoveJ, MoveL, le programme et le cycle. <b>MoveJ</b> : chaque moteur est limité à ce pourcentage de sa vitesse et de son accélération maximales. L’axe le plus long à faire son trajet impose la loi ; les autres la suivent, à l’échelle, et tous arrivent ensemble. <b>MoveL</b> : l’outil va en ligne droite de A à B sans dépasser V<sub>max</sub> ni A. Si un moteur ne peut pas suivre, le contrôleur ralentit tout le mouvement, et le calcul le signale. <b>Trapèze</b> : si D &gt; D<sub>lim</sub> = V<sub>max</sub>²/A, l’outil atteint V<sub>max</sub> ; sinon le profil est triangulaire. Pointillés rouges : les valeurs réglées.</p></section>`;
-// Bouton « Vmax · A » du tiroir : ouvre la section et la fait défiler jusqu'en haut du pupitre
-function lawShow() {
-  setPane('vit');
-  const p = $('pbody'); if (p && p.scrollHeight <= p.clientHeight + 4) requestAnimationFrame(() => window.scrollTo({ top: window.scrollY + panel.getBoundingClientRect().top - 12, behavior: 'smooth' }));   // pupitre sous la scène (écran étroit)
-}
 function setLaw(k, v, el) {
   const R = cur, [lo, hi] = lawBound(R, k);
   if (!playing && Number.isFinite(v)) { LAWS[k] = clamp(Math.round(v), lo, hi); lawSave(); }
@@ -692,7 +676,6 @@ function syncLawUI(R) {
     const h = np < 3 ? '' : R.poses.slice(1).map((p, i) => `<button type="button" data-seg="${i}" aria-pressed="${i === s}">${R.poses[i].name} → ${p.name}</button>`).join('');
     if (sb._h !== h) { sb._h = h; sb.innerHTML = h; } sb.querySelectorAll('button').forEach(b => { b.disabled = busy; }); }
   $('law-reset').disabled = busy || !LAWK.some(([k]) => Number.isFinite(LAWS[k]));
-  const lg = $('lawgo'), ls = `Vitesse : MoveJ ${R.law.vJ} % · MoveL ${frInt(R.law.vL)} mm/s`; if (lg && lg.textContent !== ls) lg.textContent = ls;
   const c = lawCalc(R), dot = $('pdot'); if (dot) dot.classList.toggle('on', !!c.L && !c.demo && lawGauge(R, c).say.cls === 'bad');
   if (lawOpen) drawLaw(R);
 }

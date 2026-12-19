@@ -45,7 +45,7 @@ function frame(now) {
   if (now - (T.lastRec || 0) > 33) {
     T.lastRec = now; const R = cur, pr = R.rec[R.rec.length - 1], q = R.q.slice(), ver = R._pver || 0;
     const same = pr && pr.ver === ver && q.length === pr.q.length && q.every((v, i) => v === pr.q[i]);
-    const qd = same ? q.map(() => 0) : (pr && now > pr.t ? q.map((v, i) => (v - pr.q[i]) * 1000 / (now - pr.t)) : q.map(() => 0));
+    const qd = !same && pr && now > pr.t ? q.map((v, i) => (v - pr.q[i]) * 1000 / (now - pr.t)) : q.map(() => 0);
     const x = same && pr.x ? pr.x : fkSafe(R, R.q).op.slice();
     R.rec.push({ t: now, q, qd, x, ver });
     while (R.rec.length && now - R.rec[0].t > 10200) R.rec.shift();
@@ -57,7 +57,7 @@ function frame(now) {
   stepMotion(Math.min(50, raw) / 1000);                    // pilotage en vitesse, mouvement interne
   padStep(Math.min(50, raw) / 1000);                       // télécommande : pavé, clavier, manette
   bdTick(now);                                             // cartes du bandeau : mouvements enchaînés (essais, MoveJ puis MoveL)
-  if (T.dbgQ) dbgQuality(now, raw);
+  if (T.dbgQ) dbgQuality(now);
   if (T.op) opStep(now); else { if (T.cam.on) stepView(now); T.controls.update(); }
   if (T.fovTo !== undefined && Math.abs(T.camera.fov - T.fovTo) > 0.02) { T.camera.fov += (T.fovTo - T.camera.fov) * (CALM.matches ? 1 : Math.min(1, T.dt / 90)); T.camera.updateProjectionMatrix(); }
   syncScene(); gizmoSync();
@@ -77,17 +77,18 @@ function voileOter() {
 }
 async function demarrer(pret) {
   jalon('script'); await souffle(0);
+  const p = new URLSearchParams(location.search);
   // Polices des textures dessinées (plaques constructeur, pastilles d'axe, écran du pupitre) : lues avant de dessiner, pas « quand la page les aura affichées »
   try { if (document.fonts) await Promise.race([Promise.all(['600', '700', '800'].map(w => document.fonts.load(w + ' 16px Inter', 'Aéœθ'))), new Promise(f => setTimeout(f, 1500))]); } catch (e) {}
   await init3D(pret); jalon('scène'); await souffle();
   if (T.ok) applyQuality(); else $("quality").disabled = true;   // sans WebGL le choix est sans effet . Synchronise le <select> (et le libellé « Auto (allégé) »)
   selectRobot(robotDepart().id);                           // l'ancre de l'URL, sinon le dernier affiché, sinon le 2R (09_donnees.js)
-  if (new URLSearchParams(location.search).has('debug')) debugTCP();
-  if (new URLSearchParams(location.search).has('test')) selfTest();
+  if (p.has('debug')) debugTCP();
+  if (p.has('test')) selfTest();
   // ?inspecter=r6 : ouvre l'inspecteur ; &ensemble=servo : sur le premier ensemble de cette famille ; &ferme : carters opaques ;
   // &miroir : la caméra de l'inspecteur est envoyée à la page qui contient celle-ci (postMessage) et suit celle qu'elle reçoit :
   // deux ateliers côte à côte dans une page de comparaison tournent ensemble.
-  { const p = new URLSearchParams(location.search); if (p.has('inspecter')) inspOpen(byId[p.get('inspecter')] || cur, () => {
+  if (p.has('inspecter')) inspOpen(byId[p.get('inspecter')] || cur, () => {
       const u = p.has('ensemble') && INSP.units.find(u => u.org && orgFam(u.org.key) === p.get('ensemble')); if (u) inspFocus(u.org);
       if (p.has('ferme')) INSP.peelTo = { from: INSP.peel, to: 0, t0: performance.now(), dur: 1 };
       if (!p.has('miroir') || window.parent === window) return;
@@ -97,7 +98,7 @@ async function demarrer(pret) {
       ctl.addEventListener('change', () => { if (mene) window.parent.postMessage({ inspCam: [...cam.position.toArray(), ...ctl.target.toArray()] }, '*'); });
       window.addEventListener('message', e => { const c = e.data && e.data.inspCam; if (!Array.isArray(c) || c.length !== 6 || !c.every(Number.isFinite)) return;
         mene = false; INSP.cam = null; cam.position.fromArray(c); ctl.target.fromArray(c, 3); ctl.update(); });
-    }); }
+    });
   { const b = $('inspbtn'); if (b) b.addEventListener('click', () => inspOpen(cur)); }
   // Guide en quatre étapes à la première ouverture (13_ecran.js) ; « Passer » ou la dernière étape le ferme pour de bon (mémorisé dans le navigateur)
   { let seen = false; try { seen = !!localStorage.getItem('atelier2-guide') || !!localStorage.getItem('atelier2-tour'); } catch (e) {} if (!seen) guideStart(); }
@@ -105,7 +106,7 @@ async function demarrer(pret) {
   // rectangles des pastilles posées sur la scène (T.covers : les étiquettes 3D dont l'ancre est dessous ne s'affichent pas)
   (() => {
     let C = {}; try { C = JSON.parse(localStorage.getItem('atelier2-cards') || '{}') || {}; } catch (e) {}
-    const save = () => { try { localStorage.setItem('atelier2-cards', JSON.stringify(C)); } catch (e) {} };
+    const save = () => memoriser('atelier2-cards', JSON.stringify(C));
     const apply = () => { document.body.classList.toggle('proj', !!C.proj); $('projbtn').setAttribute('aria-pressed', !!C.proj); if (window.layoutSync) layoutSync(); };
     $('projbtn').addEventListener('click', () => { C.proj = !C.proj; apply(); save(); updateLabels(cur); });
     const stage = $('stage'), band = $('band'), scol = $('scol');

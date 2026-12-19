@@ -71,7 +71,6 @@ const jogHTML = R => !R.jog ? '' : `<details class="fold" id="jogbox" ${jogOpen 
 function syncMotionUI(R) {
   const busy = !!playing;
   qa('[data-prof]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.prof === profile); b.disabled = busy; });
-  if ($('runC')) $('runC').disabled = busy;
   const rng = (el, v, lo) => { const pc = x => clamp((x - el.min) / (el.max - el.min), 0, 1) * 100; el.style.setProperty('--lo', Math.min(pc(lo), pc(v)) + '%'); el.style.setProperty('--hi', Math.max(pc(lo), pc(v)) + '%'); el.style.setProperty('--z', pc(lo) + '%'); };
   if ($('phi')) {
     const phi = R.fk(R.q).op[2], el = $('phi'), L = limitsInfo(R, R.q);

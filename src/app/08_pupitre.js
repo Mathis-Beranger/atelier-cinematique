@@ -105,7 +105,7 @@ function gripCmd(R, on) {
 function gripEffect(R, on) {
   const W = R.wk; if (!W) return;
   if (on) { if (W.objs.some(o => o.held)) return; const g = graspFind(R, W, W.objs, R.q); if (g.i >= 0) Object.assign(W.objs[g.i], { held: true, rel: g.rel, holder: null }); else R.gripMsg = `Rien de saisi : ${g.why}`; }
-  else { const i = W.objs.findIndex(o => o.held); if (i >= 0) wkDrop(R, W.objs[i], restOf(R, W, W.objs, i, heldPose(R, W.objs[i], R.q))); }
+  else { const i = W.objs.findIndex(o => o.held); if (i >= 0) wkDrop(W.objs[i], restOf(W, W.objs, i, heldPose(R, W.objs[i], R.q))); }
 }
 // Fin de la course de la pince commandée au pupitre (appelée à chaque image, hors programme) : l'effet en attente s'applique
 function gripFin(R) {
@@ -113,7 +113,7 @@ function gripFin(R) {
   R.gripFx = null; gripEffect(R, F.on); refresh();
 }
 // Pièce lâchée : l'état passe tout de suite à son appui ; l'affichage (syncPieces) la fait rejoindre depuis là où elle était tenue
-function wkDrop(R, o, rest) { Object.assign(o, rest, { held: false, rel: null }); }
+function wkDrop(o, rest) { Object.assign(o, rest, { held: false, rel: null }); }
 function runProg(R) {
   if (R.estop) { R.prgMsg = { bad: true, text: '<b>Arrêt d’urgence enclenché</b> : réarme-le en cliquant sur le bouton rouge du pupitre.' }; refresh(); return; }
   const P = progOf(R);
@@ -122,7 +122,7 @@ function runProg(R) {
   const d = P.map(() => 0); for (let j = 1; j < law.samples.length; j++) { const sj = law.samples[j]; if (sj.li >= 0 && sj.li < d.length) d[sj.li] += sj.t - law.samples[j - 1].t; }
   R.prgChrono = { key: pkey(R) + ':' + R.prgVer, T: law.T, d, bad: c.fail ? c.fail.li : -1, prof: profile };
   c.steps.forEach(s => { if (s.qs) for (let j = 1; j < s.qs.length; j++) qs.push(s.qs[j]); });
-  const others = Object.keys(PROFILES).filter(p => p !== profile).map(p => [p, progLaw(R, c.steps, p).T]);
+  const others = autresProfils(p => progLaw(R, c.steps, p));
   R.prgBad = -1; R.prgWhy = []; R.prgMsg = null; R.gripMsg = null; R.gripFx = null; R.hitStop = null;
   play(R, makeTrace(R, qs, 'P', 'Programme', law, others, c.fail ? { t: 1, msg: c.fail.msg, li: c.fail.li, hit: c.fail.hit, p: c.fail.p } : null));
   Object.assign(playing, { prog: true, ev: 0, si: -1, pince: null });      // si = −1 : une action en première ligne part à t = 0
@@ -157,7 +157,7 @@ function prgPince(R, P, t) {
 function prgEffect(R, e) {
   const W = R.wk;
   if (W && e.screw !== undefined) screwDo(W, e.screw);
-  if (W && e.obj !== undefined) { const o = W.objs[e.obj]; if (e.rel) Object.assign(o, { held: true, rel: e.rel, holder: null }); else if (e.rest) wkDrop(R, o, e.rest); }
+  if (W && e.obj !== undefined) { const o = W.objs[e.obj]; if (e.rel) Object.assign(o, { held: true, rel: e.rel, holder: null }); else if (e.rest) wkDrop(o, e.rest); }
 }
 function prgDone(R, tr) {
   const L = tr.law, P = progOf(R), f = tr.fail, n = P.length;
@@ -182,7 +182,7 @@ function wkOpen(R, i) {
   wkLeave(R);
   let W = R.wkState[def.id]; const fresh = !W; if (fresh) W = R.wkState[def.id] = wkFresh(def);
   R.wk = W; R.grip = W.objs.some(o => o.held) ? 1 : 0; R.gripV = R.grip; R.wkRan = W.ran;
-  if (fresh) { R.q = (def.q0 || R.q0).slice(); R.err = null; if (R.mode === 'op') { R.target = fkSafe(R, R.q).op.slice(); R.cfg = R.detectCfg(R.q); } }
+  if (fresh) poserQ(R, def.q0 || R.q0);
   prgOpen = true; prgShow = true; R.prgVer++; wkScene(R); buildPanel(R); if (T.op) opEnter(); else if (def.view) goView(def.view);
 }
 function wkClose(R) {
@@ -194,7 +194,7 @@ function wkClose(R) {
 function wkReset(R) {
   const W = R.wk; if (!W) return; wkLeave(R);
   W.objs = W.def.objs.map(o => ({ ...o, held: false, rel: null })); W.bead = []; W.scr = []; W.scrT = []; R.hitStop = null; W.ran = null; R.wkRan = null; R.grip = 0; R.gripV = 0;
-  R.q = (W.def.q0 || R.q0).slice(); R.err = null; if (R.mode === 'op') { R.target = fkSafe(R, R.q).op.slice(); R.cfg = R.detectCfg(R.q); }
+  poserQ(R, W.def.q0 || R.q0);
   beadReload(R);
 }
 function wkDemo(R) {
@@ -206,10 +206,8 @@ function wkDemo(R) {
   R.prgMsg = { text: `<b>Programme exemple chargé</b> : ${D.lines.length} lignes. Lance-le avec ▶ Exécuter, puis modifie-le (vitesse, points, ordre) pour gagner du temps de cycle.` };
   buildPanel(R);
 }
-// Carte de gauche : onglets Leçons / Ateliers industriels
+// Nombre d'ateliers réussis du robot
 const wkCount = R => (WK_DONE[R.id] || []).filter(id => WORKS[R.id].some(d => d.id === id)).length;
-const tabsHTML = R => '';
-const tabsHTML_old = R => `<div class="ms-tabs seg mini" role="tablist" aria-label="Leçons ou ateliers"><button type="button" role="tab" data-tab="ms" aria-selected="${R.tab === 'ms'}">Leçons <small>${msCount(R)}/${MISSIONS[R.id].length}</small></button><button type="button" role="tab" data-tab="wk" aria-selected="${R.tab === 'wk'}">Ateliers industriels <small>${wkCount(R)}/${WORKS[R.id].length}</small></button></div>`;
 function wkHTML(R, goals) {
   const W = R.wk, list = WORKS[R.id], done = WK_DONE[R.id] || [], nd = list.filter(d => done.includes(d.id)).length;
   const head = `<div class="wk-h"><span>Ateliers · ${R.name}</span><span class="num">${nd} / ${list.length} réussis</span><button type="button" class="cmin" id="wk-x" aria-label="Fermer les ateliers" title="Fermer">×</button></div>`;
@@ -242,10 +240,10 @@ function updateWorkshop(R) {
   if (W && (!playing || now - (R.wkGt || 0) > 250)) { R.wkGt = now; goals = R.wkGoals = W.def.goals(R, W); }
   if (W && !playing && goals.length && goals.every(g => g.ok) && !W.done) {
     W.done = true; const l = WK_DONE[R.id] = WK_DONE[R.id] || []; if (!l.includes(W.def.id)) l.push(W.def.id);
-    try { localStorage.setItem('atelier2-wk', JSON.stringify(WK_DONE)); } catch (e) {}
+    memoriser('atelier2-wk', JSON.stringify(WK_DONE));
   }
   const key = ['wk', R.id, W ? W.def.id : '-', W && W.done, W && W.help, msMin, msCount(R), wkCount(R)].join('|');
-  if (key !== msKey) { msKey = key; $('mission').innerHTML = tabsHTML(R) + wkHTML(R, goals); $('mission').classList.toggle('min', msMin); }
+  if (key !== msKey) { msKey = key; $('mission').innerHTML = wkHTML(R, goals); $('mission').classList.toggle('min', msMin); }
   else if (W) { const g = wkGoalsHTML(W, goals); if (W.goalsH !== g) { W.goalsH = g; $('wk-goals').innerHTML = g; } }
   const live = $('ms-live'); if (live && W) { const h = W.def.live(R, W); if (live.innerHTML !== h) live.innerHTML = h; }
   progUI();
@@ -253,7 +251,6 @@ function updateWorkshop(R) {
 $('mission').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const R = cur;
-  if (b.dataset.tab) { if (playing) return; const t = b.dataset.tab; if (t === R.tab) return; if (t === 'ms') wkClose(R); R.tab = t; msKey = ''; refresh(); return; }
   if (playing && (b.dataset.wk !== undefined || /^wk-/.test(b.id))) return;
   if (b.dataset.wk !== undefined) { wkOpen(R, +b.dataset.wk); refresh(); return; }
   if (b.id === 'wk-back') { wkClose(R); refresh(); return; }

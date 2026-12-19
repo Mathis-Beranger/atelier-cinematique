@@ -197,7 +197,6 @@ function pendantTex() {
 // ---------- Autocollants et plaques : plans minces collés à une face, ou bandes sur un cylindre d'axe Z ----------
 function decal(w, h, mat, uv, rz = 0) { const g = new THREE.PlaneGeometry(w, h); if (uv) uvMap(g, ...uv); const m = new THREE.Mesh(g, mat); m.rotation.z = rz; m.userData.decal = true; return m; }
 function decalV(w, h, mat, uv, nx, ny) { const g = new THREE.PlaneGeometry(w, h); if (uv) uvMap(g, ...uv); g.rotateX(Math.PI / 2).rotateZ(Math.atan2(ny, nx) + Math.PI / 2); const m = new THREE.Mesh(g, mat); m.userData.decal = true; return m; }
-function bandDecal(r, h, mat, a0, da, uv) { const g = new THREE.CylinderGeometry(r, r, h, Math.max(12, Math.ceil(da / (Math.PI * 2) * 72)), 1, true, a0 + Math.PI / 2, da).rotateX(Math.PI / 2); if (uv) uvMap(g, ...uv); const m = new THREE.Mesh(g, mat); m.userData.decal = true; return m; }
 
 // ---------- Halle : sol en béton lissé, murs (soubassement en parpaings peints, bardage), fenêtres hautes, poteaux, plafond en bac acier, rampes LED ----------
 // Taches d'huile sur le béton : brillantes, posées hors des cellules (passage des chariots, devant la porte)
@@ -205,7 +204,7 @@ function oilTex() { const [c, x] = mkCanvas(256, 256), r = seeded(41); for (let 
 // Arrêt d'urgence du pupitre (cliquable) : le robot s'arrête sur place, la colonne lumineuse et l'écran passent au rouge ; un second clic le réarme
 function estopToggle(R) {
   R.estop = !R.estop;
-  if (R.estop) { if (playing && playing.R === R) { if (playing.prog) prgPince(R, playing, Infinity); playing = null; R.prgCur = -1; if (R.mode === 'op') { R.target = fkSafe(R, R.q).op.slice(); R.cfg = R.detectCfg(R.q); R.err = null; } } JOG.dir = null; R.prgMsg = { bad: true, text: '<b>Arrêt d’urgence</b> : le cycle est coupé, le robot reste où il est. Programmes et trajectoires sont bloqués jusqu’au réarmement : clique de nouveau sur le bouton rouge du pupitre.' }; }
+  if (R.estop) { if (playing && playing.R === R) { if (playing.prog) prgPince(R, playing, Infinity); playing = null; R.prgCur = -1; if (R.mode === 'op') { cibleSuit(R); R.err = null; } } JOG.dir = null; R.prgMsg = { bad: true, text: '<b>Arrêt d’urgence</b> : le cycle est coupé, le robot reste où il est. Programmes et trajectoires sont bloqués jusqu’au réarmement : clique de nouveau sur le bouton rouge du pupitre.' }; }
   else R.prgMsg = { text: 'Arrêt d’urgence réarmé : tu peux relancer le programme.' };
   refresh();
 }

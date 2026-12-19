@@ -11,7 +11,7 @@ function selectRobot(id) {
   cur.qv = null; cur.gripV = cur.grip;                       // on arrive sur la posture actuelle : pas de reste d'un mouvement quitté en route
   document.querySelectorAll('[data-robot]').forEach(t => t.setAttribute('aria-selected', t.dataset.robot === id));
   setView(cur); buildPanel(cur); refresh();
-  try { localStorage.setItem('atelier2-tab', id); } catch (e) {}
+  memoriser('atelier2-tab', id);
 }
 document.querySelectorAll('[data-robot]').forEach(t => t.addEventListener('click', () => selectRobot(t.dataset.robot)));
 $('wsbtn').addEventListener('click', () => { showWS = !showWS; $('wsbtn').setAttribute('aria-pressed', showWS); refresh(); });
@@ -20,11 +20,11 @@ document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click'
 window.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range') return;
   const k = '12345'.indexOf(e.key); if (k >= 0 && e.key.length === 1) { goView(k === 4 ? 'operateur' : VIEW_KEYS[k]); e.preventDefault(); }
-  if (e.key === 'Escape' && T.op && tourI < 0 && !$('settings').open) goView('iso');
+  if (e.key === 'Escape' && T.op && !$('settings').open) goView('iso');
 });
 function setTheme(t) { theme = t; document.documentElement.dataset.theme = t; tokClear(); $('themebtn').setAttribute('aria-pressed', t === 'dark'); applyTheme(); refresh(); }
 $('themebtn').setAttribute('aria-pressed', theme === 'dark');
-$('themebtn').addEventListener('click', () => { setTheme(theme === 'dark' ? 'light' : 'dark'); try { localStorage.setItem('atelier2-theme', theme); } catch (e) {} });
+$('themebtn').addEventListener('click', () => { setTheme(theme === 'dark' ? 'light' : 'dark'); memoriser('atelier2-theme', theme); });
 $('keepbtn').addEventListener('click', () => $('keep').showModal());
 document.addEventListener('click', e => { const st = $('settings'); if (st.open && !st.contains(e.target)) st.open = false; });
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && $('settings').open) $('settings').open = false; });
@@ -361,7 +361,6 @@ function debugTCP() {
     if (R.body.check) { out[R.id].controles = ck; for (const id in ck) console.log(`${R.name} : ${ck[id].label} : écart max ${ck[id].max.toExponential(2)}${ck[id].unit ? ' ' + ck[id].unit : ''}`); }
     console.log(`TCP ${R.name} : écart max ${mx.toExponential(2)} mm, moyenne ${moy.toExponential(2)} mm sur ${ok} postures ; repère outil : position ${px.toExponential(2)} mm, orientation ${rx.toExponential(2)}`);
   });
-  window.__debug = out;
   const el = $('dbg'); el.hidden = false;
   el.innerHTML = '<b>?debug</b> · écart nœud tcp ↔ fk(q) sur 500 postures<br>' + ROBOTS.map(R => `${R.name} : max <b class="${out[R.id].max < 1 ? '' : 'bad'}">${out[R.id].max.toExponential(1)} mm</b>, moy. ${out[R.id].moy.toExponential(1)} mm${out[R.id].ignorees ? ` (${out[R.id].ignorees} postures impossibles ignorées)` : ''}`).join('<br>')
     + '<br>repère outil ↔ fk(q).tip et toolR(q)<br>' + ROBOTS.map(R => `${R.name} : position <b class="${out[R.id].outilPos < 1 ? '' : 'bad'}">${out[R.id].outilPos.toExponential(1)} mm</b>, orientation <b class="${out[R.id].outilRot < 1e-6 ? '' : 'bad'}">${out[R.id].outilRot.toExponential(1)}</b>`).join('<br>')
@@ -371,7 +370,7 @@ function debugTCP() {
 }
 // ?debug : la qualité, rafraîchie une fois par seconde (le calcul n'existe que si ?debug est présent) : niveau ou palier du mode Auto, résolution, ombres,
 // cadence et temps d'image lissé, classe de la machine, dernier changement de palier et sa raison
-function dbgQuality(now, raw) {
+function dbgQuality(now) {
   T.dbgN = (T.dbgN || 0) + 1;
   if (now - (T.dbgT || now) < 1000) { if (!T.dbgT) T.dbgT = now; return; }
   const fps = T.dbgN * 1000 / (now - T.dbgT); T.dbgN = 0; T.dbgT = now;

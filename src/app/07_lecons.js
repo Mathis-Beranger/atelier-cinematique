@@ -279,15 +279,7 @@ function progUI() {
 }
 // Les trois temps d'une leçon : pronostic (ou calcul), essai, idée à retenir. On n'affiche que l'étape en cours.
 function msStepNow(m, st) { if (st.done) return 'À retenir'; if (m.ask && st.pick === null) return 'Pronostic'; if (m.num && !st.numOk) return 'Calcul'; return 'Essai'; }
-function msSteps(m, st) {
-  const s = [];
-  if (m.ask) s.push(['Pronostic', st.pick !== null]);
-  if (m.num) s.push(['Calcul', !!st.numOk]);
-  s.push(['Essai', st.done || st.wait], ['À retenir', st.done]);
-  const on = s.findIndex(x => !x[1]), c = on < 0 ? s.length - 1 : on;
-  return `<div class="ms-steps" aria-label="Étapes de la leçon">${s.map(([t, ok], k) => `${k ? '<i></i>' : ''}<span class="${k === c ? 'on' : ok ? 'ok' : ''}"><b>${ok && k !== c ? '✓' : k + 1}</b>${t}</span>`).join('')}</div>`;
-}
-function msSave() { try { localStorage.setItem('atelier2-ms', JSON.stringify(Object.fromEntries(ROBOTS.map(R => [R.id, msCount(R)])))); } catch (e) {} }
+function msSave() { memoriser('atelier2-ms', JSON.stringify(Object.fromEntries(ROBOTS.map(R => [R.id, msCount(R)])))); }
 function msGoto(R, i) { Object.assign(MS[R.id], { i, done: false, pick: null, help: false, wait: false, ref: null, seen: [], entered: false, grabbed: false, numOk: false, numTry: 0, numBad: null, numVals: null }); msSave(); }
 const parseNum = s => parseFloat(String(s).replace(/\s/g, '').replace(',', '.').replace(/[−–]/g, '-'));
 function msTarget(R) { if (R.tab === 'wk') return null; const st = MS[R.id], m = MISSIONS[R.id][st.i]; return m && m.goal && !st.done ? m.goal : null; }
@@ -327,7 +319,7 @@ function updateMission() {
     if (ok && (!m.ask || st.pick !== null)) { st.done = true; msSave(); } st.wait = ok && !st.done;
   }
   const key = [R.id, st.i, st.done, st.pick, st.help, msMin, !!st.numOk, st.numTry | 0].join('|');
-  if (key !== msKey) { msKey = key; $('mission').innerHTML = tabsHTML(R) + missionHTML(R, st, list, m); $('mission').classList.toggle('min', msMin); }
+  if (key !== msKey) { msKey = key; $('mission').innerHTML = missionHTML(R, st, list, m); $('mission').classList.toggle('min', msMin); }
   progUI();
   const live = $('ms-live');
   if (live) { const h = st.wait ? 'Objectif atteint : donne ton pronostic pour valider.' : m.live ? m.live(R, st) : ''; if (live.innerHTML !== h) live.innerHTML = h; live.classList.toggle('wait', st.wait); }

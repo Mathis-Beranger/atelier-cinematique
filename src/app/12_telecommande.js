@@ -15,8 +15,8 @@ var GZ = null, GZD = null;
   const okF = u => u && Array.isArray(u.o) && u.o.length === 3 && u.o.every(Number.isFinite) && Array.isArray(u.ax) && u.ax.length === 3 && u.ax.every(a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite));
   try { const u = JSON.parse(localStorage.getItem('atelier2-uframe') || '{}') || {}; ROBOTS.forEach(R => { if (okF(u[R.id])) R.uframe = u[R.id]; }); } catch (e) {}
 })();
-function padSave() { try { localStorage.setItem('atelier2-pad', JSON.stringify({ variant: PD.variant, frame: PD.frame, speed: PD.speed, open: PD.open })); } catch (e) {} }
-function ufSave() { const o = {}; ROBOTS.forEach(R => { if (R.uframe) o[R.id] = R.uframe; }); try { localStorage.setItem('atelier2-uframe', JSON.stringify(o)); } catch (e) {} }
+function padSave() { memoriser('atelier2-pad', JSON.stringify({ variant: PD.variant, frame: PD.frame, speed: PD.speed, open: PD.open })); }
+function ufSave() { const o = {}; ROBOTS.forEach(R => { if (R.uframe) o[R.id] = R.uframe; }); memoriser('atelier2-uframe', JSON.stringify(o)); }
 const pdIs2D = R => R.ops.length === 2;
 const pdRots = R => R.id === 'r6' ? [1, 1, 1] : (R.id === 'scara' || R.redundant) ? [0, 0, 1] : [0, 0, 0];
 const pdSub = (a, b) => a.map((v, i) => v - b[i]), pdDot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], pdLen = a => Math.hypot(a[0], a[1], a[2]);
@@ -62,12 +62,12 @@ function padJoint(R, i, dv) {
   const J = R.joints[i], v0 = R.q[i], v1 = clamp(v0 + dv, J.min, J.max), u = J.unit === '°' ? '°' : ' mm';
   if (Math.abs(v1 - v0) < 1e-9) return `${J.label} en butée (${fr(dv > 0 ? J.max : J.min, 0)}${u}).`;
   if (!tryQ(R, q => { q[i] = v1; })) { const e = R.err; R.err = null; return e; }
-  if (R.mode === 'op') { R.target = fkSafe(R, R.q).op.slice(); R.cfg = R.detectCfg(R.q); }
+  cibleSuit(R);
   R.msg = null; return Math.abs(v1 - (v0 + dv)) > 1e-9 ? `${J.label} en butée (${fr(v1, 0)}${u}).` : null;
 }
 function padMark(R) { if (!R.undo) { R.undo = []; R.redo = []; } const top = R.undo[R.undo.length - 1]; if (!top || !pdSame(top, R.q)) { R.undo.push(R.q.slice()); if (R.undo.length > 80) R.undo.shift(); } R.redo.length = 0; }
 const padCanUndo = R => !!(R.undo && R.undo.some(s => !pdSame(s, R.q)));
-function padSetQ(R, q) { tryQ(R, Q => { q.forEach((v, i) => { Q[i] = v; }); }); if (R.mode === 'op') { R.target = fkSafe(R, R.q).op.slice(); R.cfg = R.detectCfg(R.q); } R.err = null; R.msg = null; }
+function padSetQ(R, q) { tryQ(R, Q => { q.forEach((v, i) => { Q[i] = v; }); }); cibleSuit(R); R.err = null; R.msg = null; }
 function padUndo() { const R = cur; if (playing) return; if (!R.undo) { R.undo = []; R.redo = []; } let s; while ((s = R.undo.pop()) && pdSame(s, R.q)); if (!s) padSay('Rien à annuler.'); else { R.redo.push(R.q.slice()); padSetQ(R, s); padSay('Déplacement annulé.'); } refresh(); }
 function padRedo() { const R = cur; if (playing || !R.redo || !R.redo.length) return; const s = R.redo.pop(); R.undo.push(R.q.slice()); padSetQ(R, s); padSay('Déplacement refait.'); refresh(); }
 function padHome() { const R = cur; if (playing) return; padMark(R); padSetQ(R, R.q0); padSay('Retour à la posture de départ.'); refresh(); }
@@ -382,7 +382,7 @@ function padInit() {
   hud.addEventListener('click', e => { const r = e.target.closest('[data-hq]'); if (r && PD.frame === 'axes') { PD.hotJ = +r.dataset.hq; refresh(); } });
   const KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'q', 'd', 'z', 's', 'PageUp', 'PageDown', 'a', 'e']);
   window.addEventListener('keydown', e => {
-    if (document.querySelector('dialog[open]') || (typeof tourI !== 'undefined' && tourI >= 0)) return;
+    if (document.querySelector('dialog[open]')) return;
     const tg = e.target; if (tg && tg.closest && tg.closest('input,select,textarea,[contenteditable="true"],[role="tab"],[role="slider"],[role="tablist"]')) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if ((e.ctrlKey || e.metaKey) && !e.altKey) { if (k === 'z' && !e.shiftKey) { e.preventDefault(); padUndo(); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); padRedo(); } return; }
@@ -392,6 +392,6 @@ function padInit() {
     PD.keys.add((e.shiftKey ? 'S+' : '') + k);
   });
   window.addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; PD.keys.delete(k); PD.keys.delete('S+' + k); if (e.key === 'Shift') [...PD.keys].forEach(x => { if (x.startsWith('S+')) PD.keys.delete(x); }); });
-  $('lblbtn').addEventListener('click', () => { LBL = { essentielles: 'toutes', toutes: 'aucune', aucune: 'essentielles' }[LBL]; lblSync(); try { localStorage.setItem('atelier2-labels', LBL); } catch (e) {} updateLabels(cur); });
+  $('lblbtn').addEventListener('click', () => { LBL = { essentielles: 'toutes', toutes: 'aucune', aucune: 'essentielles' }[LBL]; lblSync(); memoriser('atelier2-labels', LBL); updateLabels(cur); });
   lblSync();
 })();

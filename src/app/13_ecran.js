@@ -4,7 +4,7 @@
 // =====================================================================
 // Les deux premières cartes sont actives ensemble : un curseur bleu passe en articulaire (MGD), un curseur orange en opérationnel (MGI).
 // Le pupitre complet (#panel), la télécommande (#pad) et le programme (#drawer) restent construits comme avant : ils s'ouvrent depuis Plus ou les ateliers.
-let ellOn = false, essaiCur = null, tourI = -1;
+let ellOn = false, essaiCur = null;
 const BD = { key: '', jog: null, next: [], nextT: 0, sg: '', es: '', dragSeen: false, rows: {}, chips: [], trBtns: [], act: null, sgDom: null };
 const PHI_J = { label: 'φ', unit: '°', min: -180, max: 180, step: 0.5 };     // 3R : orientation du dernier segment (mouvement interne)
 const qsa = s => [...document.querySelectorAll(s)];
@@ -152,7 +152,6 @@ function bdTick(now) {
   const f = BD.next.shift(); f(); BD.nextT = now + 120; refresh();
 }
 // ---------- Essais en un clic ----------
-const esQ = (R, q) => bdGoQ(R, q);
 function esCfg(R, pref) {
   setMode(R, 'op'); if (R.mode !== 'op') return;
   const keys = R.cfgDefs.map(d => d.key), first = pref || (keys.includes('elbow') ? 'elbow' : keys[0]);
@@ -175,45 +174,45 @@ function esInterne(R) {
 const ES_JL = { n: 'MoveJ contre MoveL', s: 'deux chemins de A à B', go: R => { abDefaut(R, true); trRun(R, ['J', 'L']); } };      // le même pour les cinq robots
 const ESSAIS = {
   r2: [
-    { n: 'Position de départ', s: 'θ₁ = 25°, θ₂ = 70°', go: R => esQ(R, R.q0) },
-    { n: 'Bras tendu', s: 'singularité : l’ellipse s’aplatit', go: R => { esQ(R, [40, 0]); ellSet(true); } },
+    { n: 'Position de départ', s: 'θ₁ = 25°, θ₂ = 70°', go: R => bdGoQ(R, R.q0) },
+    { n: 'Bras tendu', s: 'singularité : l’ellipse s’aplatit', go: R => { bdGoQ(R, [40, 0]); ellSet(true); } },
     { n: 'Changer de coude', s: 'même pose, autres angles', go: esCfg },
-    { n: 'Butée d’un axe', s: 'θ₁ bloqué à 170°', go: R => esQ(R, [170, -60]) },
+    { n: 'Butée d’un axe', s: 'θ₁ bloqué à 170°', go: R => bdGoQ(R, [170, -60]) },
     { n: 'Hors de portée', s: 'le MGI n’a pas de solution', go: R => esOut(R, [-330, 250]) },
     ES_JL,
     { n: 'Ligne droite impossible', s: 'MoveL à travers le centre', go: R => esLine(R, [-170, 70], [170, 70], { elbow: 1 }, '<b>MoveL impossible</b> : la ligne droite de A à B traverse le trou central, que l’outil ne peut pas atteindre.') },
   ],
   r3: [
-    { n: 'Position de départ', s: 'θ₁ = 10°, θ₂ = 60°, θ₃ = 50°', go: R => esQ(R, R.q0) },
-    { n: 'Bras tendu', s: 'singularité : les trois segments alignés', go: R => { esQ(R, [30, 0, 0]); ellSet(true); } },
+    { n: 'Position de départ', s: 'θ₁ = 10°, θ₂ = 60°, θ₃ = 50°', go: R => bdGoQ(R, R.q0) },
+    { n: 'Bras tendu', s: 'singularité : les trois segments alignés', go: R => { bdGoQ(R, [30, 0, 0]); ellSet(true); } },
     { n: 'Changer de coude', s: 'même pointe, autres angles', go: esCfg },
-    { n: 'Butée d’un axe', s: 'θ₁ bloqué à 170°', go: R => esQ(R, [170, -60, -40]) },
+    { n: 'Butée d’un axe', s: 'θ₁ bloqué à 170°', go: R => bdGoQ(R, [170, -60, -40]) },
     { n: 'Hors de portée', s: 'le MGI n’a pas de solution', go: R => esOut(R, [-330, 250]) },
     ES_JL,
     { n: 'Mouvement interne', s: 'le bras bouge, la pointe reste', go: esInterne },
   ],
   scara: [
-    { n: 'Position de départ', s: 'q₁ = −20°, q₂ = 75°', go: R => esQ(R, R.q0) },
-    { n: 'Bras tendu', s: 'singularité : l’ellipse s’aplatit', go: R => { esQ(R, [20, 0, 90, 0]); ellSet(true); } },
+    { n: 'Position de départ', s: 'q₁ = −20°, q₂ = 75°', go: R => bdGoQ(R, R.q0) },
+    { n: 'Bras tendu', s: 'singularité : l’ellipse s’aplatit', go: R => { bdGoQ(R, [20, 0, 90, 0]); ellSet(true); } },
     { n: 'Changer de bras', s: 'même pose, autres angles', go: R => esCfg(R, 'arm') },
-    { n: 'Butée d’un axe', s: 'q₁ bloqué à 142°', go: R => esQ(R, [142, -60, 90, 0]) },
+    { n: 'Butée d’un axe', s: 'q₁ bloqué à 142°', go: R => bdGoQ(R, [142, -60, 90, 0]) },
     { n: 'Hors de portée', s: 'le MGI n’a pas de solution', go: R => esOut(R, [-380, 300]) },
     ES_JL,
     { n: 'Ligne droite impossible', s: 'MoveL à travers le centre', go: R => { const z = fkSafe(R, R.q).op[2]; esLine(R, [-250, 80, z, 0], [250, 80, z, 0], { arm: 1 }, '<b>MoveL impossible</b> : la ligne droite de A à B passe trop près de la colonne, dans le trou central que l’outil ne peut pas atteindre.'); } },
   ],
   r6: [
-    { n: 'Position de départ', s: 'q₁ … q₆ de départ', go: R => esQ(R, R.q0) },
-    { n: 'Poignet aligné', s: 'singularité : q₅ = 0, axes 4 et 6 alignés', go: R => esQ(R, [10, 15, 5, 0, 0, 0]) },
+    { n: 'Position de départ', s: 'q₁ … q₆ de départ', go: R => bdGoQ(R, R.q0) },
+    { n: 'Poignet aligné', s: 'singularité : q₅ = 0, axes 4 et 6 alignés', go: R => bdGoQ(R, [10, 15, 5, 0, 0, 0]) },
     { n: 'Retourner le poignet', s: 'même pose, autres angles', go: R => esCfg(R, 'wrist') },
-    { n: 'Butée d’un axe', s: 'q₁ bloqué à 170°', go: R => esQ(R, [170, 15, 5, 0, 55, 0]) },
+    { n: 'Butée d’un axe', s: 'q₁ bloqué à 170°', go: R => bdGoQ(R, [170, 15, 5, 0, 55, 0]) },
     { n: 'Hors de portée', s: 'le MGI n’a pas de solution', go: R => esOut(R, [760, 300, 400]) },
     ES_JL,
     { n: 'Ligne droite impossible', s: 'MoveL par l’axe 1', go: R => { const o = fkSafe(R, R.q0).op; esLine(R, [300, -300, 500, o[3], o[4], o[5]], [-300, 300, 500, o[3], o[4], o[5]], null, '<b>MoveL impossible</b> : la ligne droite passe par l’axe 1, où le poignet devrait tourner d’un demi-tour d’un coup (singularité de l’épaule).'); } },
   ],
   delta: [
-    { n: 'Position de départ', s: 'θ₁ = θ₂ = θ₃ = 30°', go: R => esQ(R, R.q0) },
-    { n: 'Plateforme au plus bas', s: 'bras presque tendus : singularité', go: R => esQ(R, [93, 93, 93]) },
-    { n: 'Butée d’un axe', s: 'θ₁ bloqué à 95°', go: R => esQ(R, [95, 30, 30]) },
+    { n: 'Position de départ', s: 'θ₁ = θ₂ = θ₃ = 30°', go: R => bdGoQ(R, R.q0) },
+    { n: 'Plateforme au plus bas', s: 'bras presque tendus : singularité', go: R => bdGoQ(R, [93, 93, 93]) },
+    { n: 'Butée d’un axe', s: 'θ₁ bloqué à 95°', go: R => bdGoQ(R, [95, 30, 30]) },
     { n: 'Hors de portée', s: 'le MGI n’a pas de solution', go: R => esOut(R, [480, 420, -500]) },
     ES_JL,
     { n: 'Cycle 25-305-25', s: 'le cycle de référence du Delta', go: R => { bdGoQ(R, R.q0); BD.next = [() => runCycle(R)]; } },
@@ -234,7 +233,7 @@ function robotReset(R) {
   if (playing) return;
   bdJogStop(); BD.next = []; essaiCur = null; NULLRUN = null; JOG.dir = null;
   if (R.wk) wkReset(R);
-  else { bdGoQ(R, R.q0); abDefaut(R, true); R.traces = []; rebuildTraces(R); clearInk(); bdTrClear(R); }
+  else { bdGoQ(R, R.q0); abDefaut(R, true); R.traces = []; bdTrClear(R); }
   R.err = null; R.msg = null; R.hitStop = null;
 }
 function bdTrClear(R) { R.traces = R.traces.filter(t => t.kind === 'P'); rebuildTraces(R); clearInk(); gestClear(R); }
@@ -255,7 +254,7 @@ function ideaRun(R) {
 const GUIDE_T = ['Glisse le point orange : le robot calcule ses angles', 'Bouge un moteur : curseur bleu ou − / + sous la scène', 'Clique un essai, à droite de la scène', 'Rejoue la trajectoire A → B, en bas à droite'];
 const GUIDE = { on: false, ok: [false, false, false, false] };
 function guideStart() { GUIDE.on = true; GUIDE.ok = [false, false, false, false]; BD.dragSeen = !!T.dragged; guideSync(); }
-function guideClose() { GUIDE.on = false; try { localStorage.setItem('atelier2-guide', '1'); } catch (e) {} guideSync(); }
+function guideClose() { GUIDE.on = false; memoriser('atelier2-guide', '1'); guideSync(); }
 function guideMark(k) { const i = ['drag', 'jog', 'essai', 'traj'].indexOf(k); if (i < 0 || !GUIDE.on || GUIDE.ok[i]) return; GUIDE.ok[i] = true; guideSync(); }
 function guideSync() {
   const el = $('guide'); el.hidden = !GUIDE.on; if (!GUIDE.on) return;
@@ -375,9 +374,8 @@ function bandSync(R) {
       if (R.poses.length < 2) abDefaut(R, true);
       R.poses[k] = p; posNames(R); R.seg = 0; R.traces = R.traces.filter(t => t.kind === 'P'); rebuildTraces(R); R.msg = null; refresh(); return;
     }
-    if (b.id === 'trJ') { trRun(R, ['J']); refresh(); return; }
-    if (b.id === 'trL') { trRun(R, ['L']); refresh(); return; }
-    if (b.id === 'trC') { trRun(R, ['J', 'L']); refresh(); return; }
+    const kinds = { trJ: ['J'], trL: ['L'], trC: ['J', 'L'] }[b.id];
+    if (kinds) { trRun(R, kinds); refresh(); return; }
     if (b.id === 'trCy') { bdGeste(); runCycle(R); }
   });
   $('essais').addEventListener('click', e => { const b = e.target.closest('[data-es]'); if (b) essaiGo(+b.dataset.es); });
