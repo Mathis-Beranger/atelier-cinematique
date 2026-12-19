@@ -1157,8 +1157,7 @@ def embase_lrmate(g):
 # de la joue +y du bras 1 : il ne se décale pas quand le carter tourne), et sort par la face avant ; la courroie de l'axe 3 (poulies de 9,55 de rayon, courroie
 # de 9 mm de large dans le plan y = −53,5, `courroieJ3`) traverse le fond. Les organes (réducteurs CSF-14 et CSF-11, moteur de l'axe 4) sont entièrement dans le carter : aucune
 # ouverture pour eux.
-LR_J3_PLOTS = 46.319                                 # d = −n·p des quatre plots, n = (−cos 10°, 0, sin 10°) : MESURÉ
-LR_J3_COUPE = 41.67                                  # plan de joint : 4,65 sous les plots, à plus de 30 µm de tout sommet des deux peaux (une CAO en a partout)
+LR_J3_COUPE = 41.67                                  # plan de joint (d = −n·p, n = (−cos 10°, 0, sin 10°)) : 4,65 sous les quatre plots (d = 46,319, MESURÉ), à plus de 30 µm de tout sommet des deux peaux (une CAO en a partout)
 LR_J3_ANGLE = 10.0
 LR_J3_JEU = 1.5                                      # jeu autour de la pièce qui traverse la paroi (déduit)
 # Face avant : enveloppe convexe (simplifiée à 0,4) de la coupe du faisceau (gaine, câbles, tuyaux d'air de `faisceau6R`, posture zéro) par le plan médian de la paroi
@@ -1317,7 +1316,6 @@ LR_PG_LOGEMENT6 = ((22.0, 33.0), 16.5)                                          
 LR_PG_LAMAGE = (42.8, 45.9, 20.0, 20.4)                                         # x du fond, x de la lèvre, r du lamage de la CAO, r de la bride
 LR_PG_JEU_BRIDE = 0.5
 LR_PG_RAS = 29.95                                                               # ±30 tombait sur un cas dégénéré de couper (52 arêtes libres)
-LR_PG_NEZ = 29.0
 LR_PG_CSF = 15.0
 LR_PG_ARBRE6 = 3.0
 LR_PG_CUVETTE = [(0.0, -10.7), (16.6, -10.7), (16.6, -27.6), (18.1, -27.6), (18.1, -9.1), (0.0, -9.1)]        # (r, y) autour de l'axe 5

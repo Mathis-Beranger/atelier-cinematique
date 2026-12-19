@@ -207,7 +207,6 @@ class Empreintes(unittest.TestCase):
     def test_contour_plan_d_une_face(self):
         P, N, F = boite(100, 60, 40, z0=0, n=4)
         fn, _ = C.normales_faces(P, F)
-        cen = P[F].mean(1)
         for axe, (a, b), (la, lb) in ((0, (1, 2), (60, 40)), (1, (2, 0), (40, 100)), (2, (0, 1), (100, 60))):
             sel = (fn[:, axe] > 0.99)
             poly = C.contour_plan(P, F, axe, sel)

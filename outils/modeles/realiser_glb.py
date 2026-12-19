@@ -143,7 +143,6 @@ def normales_pli(V, F, angle=32.0):
     debut = np.searchsorted(vs, vs, side='left'); fin = np.searchsorted(vs, vs, side='right'); k = fin - debut
     cosmin = np.cos(np.radians(angle))
     acc = np.zeros((nc, 3))
-    total = int((k.astype(np.int64)).sum())
     bloc = 4_000_000
     # parcours par morceaux de coins (triés) pour borner la mémoire
     i0 = 0

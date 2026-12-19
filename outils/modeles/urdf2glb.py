@@ -100,28 +100,24 @@ roots = [n for n in links if n not in child_set]
 scene = trimesh.Scene()
 zup = rotation_matrix(-math.pi / 2, [1, 0, 0])
 scene.graph.update(frame_from=scene.graph.base_frame, frame_to='zup_to_yup', matrix=zup)
-used = set(); missing = []
+missing = []
 
 def add_link(name, parent, T):
     node = name + "_link" if name == scene.graph.base_frame else name
     scene.graph.update(frame_from=parent, frame_to=node, matrix=T)
     for i, vis in enumerate(links[name].findall('visual')):
         try:
-            mesh, src = load_geom(vis.find('geometry'))
+            mesh, _ = load_geom(vis.find('geometry'))
         except FileNotFoundError as e:
             missing.append(str(e)); continue
         if mesh is None:
             continue
-        if vis.find('material') is None and getattr(mesh.visual, 'kind', None) in ('texture', 'face', 'vertex'):
-            pass  # garder les couleurs du fichier (OBJ + MTL, DAE)
-        else:
-          mesh.visual = trimesh.visual.TextureVisuals(material=PBRMaterial(
-            baseColorFactor=[int(255 * min(1, max(0, v))) for v in color_of(vis)],
-              metallicFactor=0.3, roughnessFactor=0.55))
+        if vis.find('material') is not None or getattr(mesh.visual, 'kind', None) not in ('texture', 'face', 'vertex'):   # sinon : couleurs du fichier (OBJ + MTL, DAE)
+            mesh.visual = trimesh.visual.TextureVisuals(material=PBRMaterial(
+                baseColorFactor=[int(255 * min(1, max(0, v))) for v in color_of(vis)], metallicFactor=0.3, roughnessFactor=0.55))
         Tv, _, _ = origin(vis)
         scene.add_geometry(mesh, node_name=f'{name}__visual{i}', geom_name=f'{name}__visual{i}',
                            parent_node_name=node, transform=Tv)
-        used.add(src)
     for j in children.get(name, []):
         c = j.find('child').get('link')
         Tj, _, _ = origin(j)

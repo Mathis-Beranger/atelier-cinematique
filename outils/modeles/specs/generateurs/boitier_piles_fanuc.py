@@ -58,8 +58,6 @@ PAN = 'p. 1, « Industry Standard Dimensions », ligne '
 # échelle de la plaque arrière (relevés sur les tracés vectoriels des pages 16, 17, 69 et 72 du PDF, en points de page, 1 pt = 1/72 in)
 F12A = 'p. 4, fig. 1.2 (a) (SR-3iA, page 16 du PDF), vue de côté : '
 F12B = 'p. 5, fig. 1.2 (b) (SR-6iA, page 17 du PDF), vue de côté : '
-VUE_A = 'p. 57, fig. 5.2 (b), vue A (SR-3iA, câble A05B-1116-H201, page 69 du PDF) : '
-VUE_A6 = 'p. 60, fig. 5.2 (e), vue A (SR-6iA, câble A05B-1117-H201, page 72 du PDF) : '
 
 
 def s(v, u, ou, src=S1):

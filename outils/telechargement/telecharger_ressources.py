@@ -20,7 +20,7 @@ def get(url, tries=3):
     for i in range(tries):
         try:
             return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=300).read()
-        except Exception as e:
+        except Exception:
             if i == tries - 1:
                 raise
             time.sleep(2 + 3 * i)

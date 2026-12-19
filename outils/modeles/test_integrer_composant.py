@@ -2,7 +2,7 @@
 
 outils/.venv/Scripts/python.exe -m unittest discover -s outils/modeles -p test_integrer_composant.py
 """
-import json, os, re, sys, unittest
+import os, re, sys, unittest
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)

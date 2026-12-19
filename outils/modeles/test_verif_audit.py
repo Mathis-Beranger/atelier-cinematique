@@ -4,7 +4,7 @@ Lancer : outils/.venv/Scripts/python.exe -B -m unittest discover -s outils/model
 La classe Reel relit tous les GLB (variable VERIF_RAPIDE=1 pour la sauter).
 Les livrables texte (audit, journal) sont contrôlés par des assertions, sans afficher leur contenu.
 """
-import datetime, json, math, os, re, struct, subprocess, sys, tempfile, unittest
+import json, math, os, re, struct, subprocess, sys, tempfile, unittest
 from pathlib import Path
 import numpy as np
 

@@ -3,7 +3,7 @@ Unités : la sortie est en mètres, Y vers le haut si --zup (le STEP est en Z-ha
 Usage : python step2glb.py entree.step sortie.glb [--tol 0.2] [--zup] [--echelle 0.001]
   --tol : flèche de maillage en mm (plus petit = plus fin et plus lourd).
 Il faut cadquery-ocp et trimesh."""
-import sys, argparse, math, collections
+import argparse, math, collections
 import numpy as np
 import trimesh
 from trimesh.visual.material import PBRMaterial
@@ -84,7 +84,6 @@ if a.zup:
 n_parts = 0
 
 def walk(lab, M, inherited):
-    global n_parts
     if st.IsReference_s(lab):
         ref = TDF_Label(); st.GetReferredShape_s(lab, ref)
         loc = st.GetLocation_s(lab)
@@ -105,7 +104,6 @@ def walk_def(lab, M, inherited, nm):
                 walk(k, M, col)
             it.Next()
         return
-    key = lab.Tag(), id(lab)
     if lab.Tag() not in cache:
         cache[lab.Tag()] = mesh_of(shape)
     m = cache[lab.Tag()]
