@@ -1,4 +1,4 @@
-# Construit les deux livraisons de l'atelier depuis src/, les vérifie (MGD ↔ modèle 3D, 109 tests intégrés, console ; site : chargement
+# Construit les deux livraisons de l'atelier depuis src/, les vérifie (MGD ↔ modèle 3D, 125 tests intégrés, console ; site : chargement
 # à la demande), publie le site sur GitHub Pages et garde le fichier autonome en artefact (atelier_autonome.html, s'ouvre en double-clic).
 name: Vérifier et publier
 
@@ -31,7 +31,7 @@ jobs:
           name: atelier_autonome
           path: atelier_autonome.html
           if-no-files-found: error
-      - name: Publier le site vérifié (dist/ : page et modèles en pleine qualité)
+      - name: 'Publier le site vérifié (dist/ : page et modèles en pleine qualité)'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
