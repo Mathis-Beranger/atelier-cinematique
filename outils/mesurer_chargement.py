@@ -23,7 +23,7 @@ import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'captures'))
 from playwright.sync_api import sync_playwright  # noqa: E402
-from ouvrir import adresse  # noqa: E402
+from ouvrir import GPU, adresse  # noqa: E402
 
 
 def option(nom, defaut=None):
@@ -74,8 +74,7 @@ SUIVI = """() => { const i = T.renderer.info.render, S = window.__suivi = { t0: 
 SUIVI_FIN = """() => { const S = window.__suivi; clearInterval(S.tic); __stop(); return { l: S.l, t0: S.t0, hist: T.reg.E.hist, per: T.reg.E.per, top: T.reg.E.top }; }"""
 
 with sync_playwright() as p:
-    args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] if logiciel else ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']
-    b = p.chromium.launch(headless=True, args=args)
+    b = p.chromium.launch(headless=True, args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] if logiciel else GPU)
     ctx = b.new_context(viewport={'width': taille[0], 'height': taille[1]})
     ctx.add_init_script(SONDE)
     url = adresse(html) + ('?' + params if params else '') + ('#' + robot if robot else '')

@@ -318,7 +318,7 @@ def bague(pref, grp, d_, D_, B_, Z_, Dw_, z0, fiche_ext, fiche_int):
     """Roulement rigide à billes (bagues avec gorges, billes, cage), mêmes noms que l'organe de l'atelier (roulement_avant_…)."""
     dm, rg, zc = f'({d_} + {D_}) / 2 / 2', f'k_g * {Dw_}', f'({z0}) + {B_} / 2'
     ris, ros = f'{dm} - k_ep * {Dw_}', f'{dm} + k_ep * {Dw_}'
-    phi = f'degrees(acos(k_ep / k_g))'
+    phi = 'degrees(acos(k_ep / k_g))'
     ext = {'nom': f'{pref}_bague_ext', 'groupe': grp, 'matiere': 'acier_rectifie',
            'matiere_source': {'deduite': 'acier à roulement, pistes rectifiées (roulement rigide à billes du commerce)'},
            'role': f'roulement {{{D_}}} × {{{B_}}} : bague extérieure', 'animation': 'fixe', 'fiche': fiche_ext,
@@ -1007,7 +1007,6 @@ def famille_60(v):
 
 
 def famille_40(v):
-    fr = v['frein']
     return {
         'coherence': [
             {'titre': 'Les dégagements des coins gardent de la paroi autour de l\'alésage', 'a': 'R_al + e_sh', 'b': 'P_t / 2 - r_pm', 'tol': 0,
@@ -1080,7 +1079,6 @@ def fiche(nom, v):
         {'titre': 'Rotor de rayon r_rot sur l\'allongement A_g − A_p contre l\'écart d\'inertie publié entre les deux tailles', 'a': 'J_cyl', 'b': 'J_g - J_p',
          'tol': 0.001, 'relative': True},
     ] + F['coherence']
-    rotor = ['arbre', 'culasse_rotor', 'aimant', 'codeur_moyeu', 'codeur_disque', 'codeur_piste'] + (['frein_moyeu', 'frein_disque', 'frein_garniture'] if fr else [])
     titre = f'Servomoteur FANUC {v["modele"]}' + (' avec frein' if fr else '') + f' (bride □{bride})'
     fiche = {
         'format': 'fiche-composant/1',

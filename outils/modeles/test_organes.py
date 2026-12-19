@@ -57,8 +57,7 @@ class Engrenements(unittest.TestCase):
 
     def test_harmonique_en_prise_sur_le_grand_axe_seulement(self):
         trou, flex = ip.hd_dentures(62, 0.8)
-        rf = polaire(flex)[0]; rt = polaire(trou)[0]
-        sommet_couronne = rt.min()
+        sommet_couronne = polaire(trou)[0].min()
         r, t = polaire(flex)
         self.assertGreater(r[np.abs(t) < 0.06].max(), sommet_couronne + 0.5)           # grand axe : dents engagées
         self.assertLess(r[np.abs(t - math.pi / 2) < 0.06].max(), sommet_couronne)       # petit axe : dégagées
@@ -152,7 +151,7 @@ class Courroies(unittest.TestCase):
         self.assertEqual({parents['poulie_moteur'], parents['poulie_moteur_2']}, {'scara_j3j4_poulie_moteur_3', 'scara_j3j4_poulie_moteur_4'})
 
     def test_courroie_crantee_sans_penetrer_les_poulies_au_repos(self):
-        for courroie, poulies in (('courroie_crantee', ('poulie_vis', 'poulie_moteur')), ('courroie_crantee_2', ('poulie_cannelure', 'poulie_moteur_2'))):
+        for courroie in ('courroie_crantee', 'courroie_crantee_2'):                     # autour de poulie_vis et poulie_moteur, de poulie_cannelure et poulie_moteur_2
             V = self.monde(courroie)
             plan = V[np.isclose(V[:, 2], V[:, 2].min(), atol=0.01)][:, :2]
             for centre, rp, n in (((0.0, 0.0), 24.0, 40), ((92.0, -26.0 if courroie == 'courroie_crantee' else 26.0), 9.6, 16)):

@@ -1,13 +1,12 @@
 """Scène 3D des robots dans Chromium : reconstruit le HTML, puis évalue des contrôles dans la page.
 
-Playwright n'est pas dans outils/.venv : le navigateur est piloté par le Python du système (py -3.12), comme verifier.py.
+Playwright n'est pas dans outils/.venv : le navigateur est piloté par le Python du système (py -3.12, outils/pilote_chromium.py).
 Les tests sont sautés s'il n'y en a pas.
 """
-import json, os, shutil, subprocess, sys, unittest
+import os, sys, unittest
 
-ICI = os.path.dirname(os.path.abspath(__file__))
-RACINE = os.path.dirname(os.path.dirname(ICI))
-PY = ['py', '-3.12'] if shutil.which('py') else ['python3']
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))          # outils/ : pilote_chromium
+from pilote_chromium import ScenePage  # noqa: E402
 
 # Chaque contrôle est une expression JS évaluée dans la page ; elle rend des valeurs vérifiées côté Python.
 CONTROLES = {
@@ -140,51 +139,9 @@ CONTROLES = {
         return out; })()""",
 }
 
-PILOTE = r"""
-import json, sys
-from playwright.sync_api import sync_playwright
-controles = json.loads(sys.stdin.read())
-with sync_playwright() as p:
-    b = p.chromium.launch(headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] if sys.platform == 'win32' else [])
-    pg = b.new_page(viewport={'width': 1200, 'height': 800})
-    erreurs = []
-    pg.on('pageerror', lambda e: erreurs.append(str(e)))
-    pg.on('console', lambda m: erreurs.append(m.text[:300]) if m.type == 'error' else None)
-    pg.goto(sys.argv[1]); pg.wait_for_function('() => window.atelierPret === true', timeout=60000)
-    out = {}
-    for nom, js in controles.items():
-        try:
-            out[nom] = pg.evaluate(js)
-        except Exception as e:
-            out[nom] = {'erreur': str(e)[:400]}
-    out['erreurs_console'] = erreurs
-    b.close()
-print('@@' + json.dumps(out))
-"""
 
-
-class Scene(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        if subprocess.run(PY + ['-c', 'import playwright'], capture_output=True).returncode:
-            raise unittest.SkipTest('pas de Playwright sur ce poste')
-        subprocess.run(PY + [os.path.join(RACINE, 'outils', 'construire.py')], check=True, capture_output=True)
-        url = 'file:///' + os.path.join(RACINE, 'atelier_autonome.html').replace(os.sep, '/').lstrip('/')
-        r = subprocess.run(PY + ['-X', 'utf8', '-c', PILOTE, url], input=json.dumps(CONTROLES), capture_output=True,
-                           text=True, encoding='utf-8', timeout=240)
-        ligne = next((l for l in r.stdout.splitlines() if l.startswith('@@')), None)
-        if ligne is None:
-            raise RuntimeError(r.stderr[-1500:])
-        cls.res = json.loads(ligne[2:])
-
-    def val(self, nom):
-        v = self.res[nom]
-        if isinstance(v, dict) and 'erreur' in v:
-            self.fail(v['erreur'])
-        return v
-
-    def test_aucune_erreur_console(self):
-        self.assertEqual(self.res['erreurs_console'], [])
+class Scene(ScenePage, unittest.TestCase):
+    CONTROLES = CONTROLES
 
     def test_plaques_a_bords_transparents(self):
         L = self.val('bords_decals')

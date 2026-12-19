@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'captures'))
 from playwright.sync_api import sync_playwright  # noqa: E402
-from ouvrir import adresse, attendre  # noqa: E402
+from ouvrir import GPU, adresse, attendre  # noqa: E402
 
 args = sys.argv[1:]
 site = 'site' in args
@@ -34,7 +34,7 @@ LIRE = """() => { const S = window.__perf, R = T.renderer, i = R.info, q = (a, p
 
 res = []
 with sync_playwright() as p:
-    b = p.chromium.launch(headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-vsync', '--disable-frame-rate-limit'])
+    b = p.chromium.launch(headless=True, args=GPU + ['--disable-gpu-vsync', '--disable-frame-rate-limit'])
     for nom, url, js in SCENES:
         if filtres and not any(f in nom for f in filtres):
             continue

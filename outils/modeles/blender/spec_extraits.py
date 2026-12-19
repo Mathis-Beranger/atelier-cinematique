@@ -131,7 +131,7 @@ def extraits(fiche, boite=None, racine=None, glb_atelier=None, sortie_rel='glb/i
          'Les numéros de ligne sont ceux du jour de la génération.', '']
     # ----- étapes -----
     L += ['## Étapes', '',
-          f'1. Construire le modèle là où la chaîne l’attend :',
+          '1. Construire le modèle là où la chaîne l’attend :',
           f'   `outils/.venv/Scripts/python.exe outils/modeles/faire_composant.py {_lisible(fiche.chemin) if fiche.chemin else "<fiche>"} --sortie glb/interieurs/proceduraux`',
           f'   (écrit `{n}_entier.glb` et `{n}.json` ; par défaut la sortie est `{sortie_rel}/`, hors de la chaîne).',
           '2. Coller les extraits Python ci-dessous (realiser_glb.py, faire_atelier_glb.py).',
@@ -249,14 +249,14 @@ def extraits(fiche, boite=None, racine=None, glb_atelier=None, sortie_rel='glb/i
     for k, x in fiche.rapports.items():
         L.append(f'- {k} : entrée `{x.get("entree")}`, sortie `{x.get("sortie")}`, fixe `{x.get("fixe", "-")}`, rapport {sc.nombre_fr(x["rapport"], 4)}, '
                  f'sens {x.get("sens", "meme")}')
-    L += [f'- pièces animées : ' + ', '.join(f'{a} ({k})' for a, k in kinds) if kinds else '- aucune pièce animée', '']
+    L += ['- pièces animées : ' + ', '.join(f'{a} ({k})' for a, k in kinds) if kinds else '- aucune pièce animée', '']
     es = etat_de_surface(fiche, racine) if racine else None
     if es:
         L += ['## État de surface (ORG_GRAIN)', '',
               f'Finitions lues dans `src/app/09_scene.js:{es["ligne"]}` (types de GRAIN : {", ".join(es["types"]) or "?"}).', '']
         L += [f'- `{m}` : {t}' for m, t in es['avec']]
         if es['sans']:
-            L += [f'- **sans finition** : ' + ', '.join(f'`{m}`' for m in es['sans']) + ' : rendues lisses. Normal pour une matière '
+            L += ['- **sans finition** : ' + ', '.join(f'`{m}`' for m in es['sans']) + ' : rendues lisses. Normal pour une matière '
                   'sans grain propre (graisse, verre, ressort) ; pour un métal usiné, ajouter la matière à ORG_GRAIN '
                   '(tourne, rectifie, fonte, brut…) après avoir vérifié qu’aucun autre modèle du fichier ne la partage.']
         if es['inconnues']:

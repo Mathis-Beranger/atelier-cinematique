@@ -56,7 +56,6 @@ TAU = 2 * math.pi
 m, Zc, Zf = 0.8, 62, 60
 d = m * (Zc - Zf) / 2                     # flexion radiale 0,8 mm (grand axe sur x)
 Z_ENTREE, Z_SORTIE = -7.5, 30.5           # faces du carter [U] C = 38
-Z_A = 0.0                                 # face A de la couronne [C]
 Z_DENTS = (-7.5, 3.0)                     # denture de la couronne : F + E = 10,5 [C]
 Z_FS = (-7.4, 3.0)                        # couronne de dents de la flexspline
 Z_FOND, Z_MOYEU = 18.5, 21.5              # fond de la flexspline, face de son moyeu (C1 = 21,5 ; D = 3) [C]
@@ -67,7 +66,6 @@ R_INT_FS = 22.44                          # intérieur de la couronne de dents (
 GRAISSE = 0.3                             # graisse au fond des creux des dentures (modules : 0,24 mm) [déduit]
 ZB, RB, RBILLE, NBILLES = -3.0, 19.84, 2.0, 24     # billes du roulement souple
 RC, ZRC, RROUL, NROUL = 27.2, 21.7, 1.8, 42        # rouleaux croisés
-A28 = math.radians(28)
 # Anneaux souples (fibre neutre inextensible, mb.anneau_souple) : rayon de la fibre neutre, au milieu de la paroi. Mêmes valeurs dans
 # src/inspecteur/meca.js (MECA.hd.rn), qui rejoue la déformation pendant l'animation (outils/modeles/test_organes.py les compare).
 RN = {'flexspline_dents': (R_INT_FS + R_PIED_FS) / 2,       # couronne de dents : paroi de 22,44 au pied des dents (23,10)
@@ -271,7 +269,7 @@ for k in range(NBILLES):
     V = boule[0].copy()
     V += [cx, cy, ZB]
     billes.append((V, boule[1]))
-bl = piece('roulement_souple_billes', mb.fusion(*billes), 'acier_rectifie', go,
+piece('roulement_souple_billes', mb.fusion(*billes), 'acier_rectifie', go,
            f'roulement souple : {NBILLES} billes φ4 (avec le peigne, elles tournent à 0,43 fois la vitesse de la came)')
 pas = TAU / NBILLES
 doigts = [tourne(boite(18.7, 21.0, -0.5, 0.5, -5.0, 0.2), (k + 0.5) * pas) for k in range(NBILLES)]

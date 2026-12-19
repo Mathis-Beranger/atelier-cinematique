@@ -1,12 +1,10 @@
 """Écorché vivant dans Chromium : reconstruit le HTML puis mesure, dans la page, les rotations des pièces en prise.
 
-Playwright n'est pas dans outils/.venv : le navigateur est piloté par le Python du système, comme test_scene_robots.py.
+Playwright n'est pas dans outils/.venv : le navigateur est piloté par le Python du système (pilote_chromium.py).
 """
-import json, os, shutil, subprocess, unittest
+import unittest
 
-ICI = os.path.dirname(os.path.abspath(__file__))
-RACINE = os.path.dirname(ICI)
-PY = ['py', '-3.12'] if shutil.which('py') else ['python3']
+from pilote_chromium import ScenePage
 
 PREPARE = """
 tourShow(-1);
@@ -56,59 +54,15 @@ CONTROLES = {
         const m = T.renderer.info.memory.geometries; ecorche = false; return [n, m]; })()""",
 }
 
-PILOTE = r"""
-import json, sys
-from playwright.sync_api import sync_playwright
-data = json.loads(sys.stdin.read())
-with sync_playwright() as p:
-    b = p.chromium.launch(headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] if sys.platform == 'win32' else [])
-    pg = b.new_page(viewport={'width': 1200, 'height': 800})
-    erreurs = []
-    pg.on('pageerror', lambda e: erreurs.append(str(e)))
-    pg.on('console', lambda m: erreurs.append(m.text[:300]) if m.type == 'error' else None)
-    pg.goto(sys.argv[1]); pg.wait_for_function('() => window.atelierPret === true', timeout=60000)
-    pg.wait_for_function('() => window.atelierCalme !== false', timeout=120000)      # les 5 robots sont construits (les autres que celui de départ le sont en tâche de fond)
-    pg.evaluate('() => {' + data['prepare'] + '}')
-    out = {}
-    for nom, js in data['controles'].items():
-        try:
-            out[nom] = pg.evaluate(js)
-        except Exception as e:
-            out[nom] = {'erreur': str(e)[:600]}
-    out['erreurs_console'] = erreurs
-    b.close()
-print('@@' + json.dumps(out))
-"""
 
-
-class Scene(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        if subprocess.run(PY + ['-c', 'import playwright'], capture_output=True).returncode:
-            raise unittest.SkipTest('pas de Playwright sur ce poste')
-        subprocess.run(PY + [os.path.join(RACINE, 'outils', 'construire.py')], check=True, capture_output=True)
-        url = 'file:///' + os.path.join(RACINE, 'atelier_autonome.html').replace(os.sep, '/').lstrip('/')
-        r = subprocess.run(PY + ['-X', 'utf8', '-c', PILOTE, url], input=json.dumps({'prepare': PREPARE, 'controles': CONTROLES}),
-                           capture_output=True, text=True, encoding='utf-8', timeout=240)
-        ligne = next((l for l in r.stdout.splitlines() if l.startswith('@@')), None)
-        if ligne is None:
-            raise AssertionError('pas de résultat du navigateur :\n' + r.stdout[-2000:] + r.stderr[-2000:])
-        cls.out = json.loads(ligne[2:])
-
-    def val(self, nom):
-        v = self.out[nom]
-        if isinstance(v, dict) and 'erreur' in v:
-            self.fail(v['erreur'])
-        return v
+class Scene(ScenePage, unittest.TestCase):
+    CONTROLES, PREPARE, CALME, TRONQUE = CONTROLES, PREPARE, True, 600       # les 5 robots sont construits (les autres que celui de départ le sont en tâche de fond)
 
     def piece(self, robot, axe, nom):
         """Angles (degrés) des pièces `nom` quand l'axe `axe` tourne seul de 1°."""
         v = [a for n, a, _ in self.val('unitaire')[robot][axe] if n == nom]
         self.assertTrue(v, f'pas de pièce {nom} sur {robot}')
         return v
-
-    def test_AucuneErreurConsole(self):
-        self.assertEqual(self.out['erreurs_console'], [])
 
     def test_CinqRobots_RotorEtReducteurNommes(self):
         noms = self.val('noms')

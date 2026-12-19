@@ -12,7 +12,7 @@ import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'captures'))
 from playwright.sync_api import sync_playwright  # noqa: E402
-from ouvrir import adresse, attendre  # noqa: E402
+from ouvrir import GPU, adresse, attendre  # noqa: E402
 
 html = sys.argv[1] if len(sys.argv) > 1 else None
 
@@ -31,7 +31,7 @@ def ligne(nom, r):
 
 
 with sync_playwright() as p:
-    b = p.chromium.launch(headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
+    b = p.chromium.launch(headless=True, args=GPU)
     pg = b.new_page(viewport={'width': 1920, 'height': 1080})
     t0 = time.time()
     pg.goto(adresse(html))

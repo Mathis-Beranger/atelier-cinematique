@@ -6,9 +6,8 @@ import json, struct, sys
 
 def lire(path):
     b = open(path, 'rb').read()
-    magic, ver, _ = struct.unpack_from('<III', b, 0)
-    assert magic == 0x46546C67, 'pas un GLB'
-    n, typ = struct.unpack_from('<II', b, 12)
+    assert b[:4] == b'glTF', 'pas un GLB'
+    n = struct.unpack_from('<I', b, 12)[0]
     js = json.loads(b[20:20 + n].decode('utf-8'))
     reste = b[20 + n:]  # chunk BIN éventuel, recopié tel quel
     return js, reste

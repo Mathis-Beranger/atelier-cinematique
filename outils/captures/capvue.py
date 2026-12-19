@@ -15,27 +15,15 @@ Exemple : py -3.12 outils/captures/capvue.py captures/2026-12-07_x avant r6:0 r6
 import sys, os
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 from playwright.sync_api import sync_playwright
-from ouvrir import adresse, attendre
+from ouvrir import CACHE, adresse, attendre, page_atelier
 
 args = sys.argv[1:]
 ui = '--ui' in args; sombre = '--sombre' in args
 args = [a for a in args if not a.startswith('--')]
 out, pre, plans = args[0], args[1], args[2:]
 os.makedirs(out, exist_ok=True)
-racine = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-url = adresse(site='--site' in sys.argv)
-CACHE = """
-header.top, aside, #drawer, #hud, #pad, #labels, #alerts, .band, #stage > .views, #scol, .guide, .sleg, .tour, .coach, .toast, [class*="tour"] { display: none !important; }
-#stage { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; z-index: 1; margin: 0 !important; border-radius: 0 !important; }
-body { overflow: hidden !important; }
-"""
 with sync_playwright() as p:
-    b = p.chromium.launch(headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
-    pg = b.new_page(viewport={'width': 1600, 'height': 940})
-    errs = []
-    pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
-    pg.on('console', lambda m: errs.append(m.type + ': ' + m.text[:300]) if m.type in ('error', 'warning') else None)
-    pg.goto(url); attendre(pg); pg.wait_for_timeout(6000)
+    b, pg, errs = page_atelier(p, adresse(site='--site' in sys.argv))
     if not ui:
         pg.add_style_tag(content=CACHE)
         pg.evaluate("() => window.dispatchEvent(new Event('resize'))")

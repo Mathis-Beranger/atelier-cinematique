@@ -12,9 +12,6 @@ Usage : outils/.venv/Scripts/python.exe outils/modeles/auditer_modeles.py [--ref
 import collections, glob, json, os, re, struct, sys
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from glbio import charger
-
 ICI = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))           # racine du projet
 DOSSIERS = ('glb', 'glb_realiste', 'glb_atelier')
 VERSION = 3                                                          # à augmenter quand une mesure change : tout est refait

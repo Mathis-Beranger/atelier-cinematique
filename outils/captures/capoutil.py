@@ -10,25 +10,13 @@ Les repères, poignées et étiquettes sont masqués pour voir l'outil.
 import sys, os
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 from playwright.sync_api import sync_playwright
-from ouvrir import adresse, attendre
+from ouvrir import CACHE, adresse, attendre, page_atelier
 
 arg = [a for a in sys.argv[1:] if a != '--site']
 out, pre, plans = arg[0], arg[1], arg[2:]
 os.makedirs(out, exist_ok=True)
-racine = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-url = adresse(site='--site' in sys.argv)
-CACHE = """
-header.top, aside, #drawer, #hud, #pad, #labels, #alerts, .band, #stage > .views, #scol, .guide, .sleg, .tour, .coach, .toast, [class*="tour"] { display: none !important; }
-#stage { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; z-index: 1; margin: 0 !important; border-radius: 0 !important; }
-body { overflow: hidden !important; }
-"""
 with sync_playwright() as p:
-    b = p.chromium.launch(headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
-    pg = b.new_page(viewport={'width': 1400, 'height': 900})
-    errs = []
-    pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
-    pg.on('console', lambda m: errs.append(m.type + ': ' + m.text[:300]) if m.type in ('error', 'warning') else None)
-    pg.goto(url); attendre(pg); pg.wait_for_timeout(6000)
+    b, pg, errs = page_atelier(p, adresse(site='--site' in sys.argv), 1400, 900)
     pg.add_style_tag(content=CACHE); pg.evaluate("() => window.dispatchEvent(new Event('resize'))")
     for k, plan in enumerate(plans):
         r, wk, d, js = (plan.split(':', 3) + ['', ''])[:4]

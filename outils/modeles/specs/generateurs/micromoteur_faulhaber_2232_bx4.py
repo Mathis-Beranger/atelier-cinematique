@@ -65,7 +65,6 @@ def d(v, u, pourquoi):
 P1 = 'p. 1, colonne « 024 BX4 » : '
 P2 = 'p. 2, « Dimensional drawing 2232 S … BX4 » : '
 PE = 'p. 4, « Dimensional drawing E » (combinaison avec le 2232 … BX4), mesuré sur le dessin vectoriel (140,6 pt pour L1 = 49,6) : '
-VE = 'vue éclatée de la p. 10 (F4)'
 
 
 def cotes():

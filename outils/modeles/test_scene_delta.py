@@ -1,6 +1,6 @@
 """Delta à blocs moteur + réducteur ABB (étape 7, 2026-12-11) dans Chromium : bâti, capot, visserie, connecteurs (src/app/09_scene.js : deltaBati, buildDelta, piecesDelta).
 
-Reconstruit le HTML, puis évalue des contrôles dans la page (le pilote et ses outils viennent de test_scene_robots.py, qu'on ne modifie pas).
+Reconstruit le HTML, puis évalue des contrôles dans la page (outils/pilote_chromium.py).
 Les tests sont sautés s'il n'y a pas de Playwright.
 
 Ce qu'on vérifie :
@@ -17,10 +17,10 @@ Ce qu'on vérifie :
   - le portique (DELTA_SITE.boxes) reste à 10 mm au moins du capot, des blocs, des connecteurs et des câbles des moteurs ;
   - sous le capot, les blocs, les prises, les câbles et le boîtier de jonction ne touchent pas sa paroi ; dans l'épaisseur du plancher, les blocs passent dans ses trous.
 """
-import json, os, subprocess, sys, unittest
+import json, os, sys, unittest
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from test_scene_robots import PILOTE, PY, RACINE
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))          # outils/ : pilote_chromium
+from pilote_chromium import ScenePage  # noqa: E402
 
 DELTA_MARGE_CARTER = -2
 FICHES = ['delta_vis_capot', 'delta_joint_vis_capot', 'delta_joint_creux', 'delta_vis_bras', 'delta_cache_vk', 'delta_platine_cadre', 'delta_vis_m12',
@@ -214,27 +214,8 @@ CONTROLES = {
 }
 
 
-class SceneDelta(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        if subprocess.run(PY + ['-c', 'import playwright'], capture_output=True).returncode:
-            raise unittest.SkipTest('pas de Playwright sur ce poste')
-        subprocess.run(PY + [os.path.join(RACINE, 'outils', 'construire.py')], check=True, capture_output=True)
-        url = 'file:///' + os.path.join(RACINE, 'atelier_autonome.html').replace(os.sep, '/').lstrip('/')
-        r = subprocess.run(PY + ['-X', 'utf8', '-c', PILOTE, url], input=json.dumps(CONTROLES), capture_output=True, text=True, encoding='utf-8', timeout=1500)
-        ligne = next((l for l in r.stdout.splitlines() if l.startswith('@@')), None)
-        if ligne is None:
-            raise RuntimeError(r.stderr[-1500:])
-        cls.res = json.loads(ligne[2:])
-
-    def val(self, nom):
-        v = self.res[nom]
-        if isinstance(v, dict) and 'erreur' in v:
-            self.fail(v['erreur'])
-        return v
-
-    def test_aucune_erreur_console(self):
-        self.assertEqual(self.res['erreurs_console'], [])
+class SceneDelta(ScenePage, unittest.TestCase):
+    CONTROLES, DELAI = CONTROLES, 1500
 
     def test_nombre_de_pieces_a_tous_les_rayons_de_base(self):
         c = self.val('comptes')

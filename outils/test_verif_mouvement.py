@@ -231,20 +231,35 @@ def scenarios(html):
     return res
 
 
+def jouer(cls, fichier, prefixe):
+    """setUpClass commun à ce fichier et à test_verif_mouvement_complement.py : la page est construite dans un dossier temporaire, puis
+    « py -3.12 <fichier> --navigateur » y joue les scénarios du fichier (Playwright n'est pas dans outils/.venv). Rend le chemin des résultats."""
+    py = ['py', '-3.12'] if shutil.which('py') else ['python3']
+    if subprocess.run(py + ['-c', 'import playwright'], capture_output=True).returncode:
+        raise unittest.SkipTest('Playwright absent : scénarios navigateur non exécutés')
+    d = tempfile.mkdtemp(prefix=prefixe)
+    cls.addClassCleanup(shutil.rmtree, d, True)
+    html, sortie = os.path.join(d, 'a.html'), os.path.join(d, 'r.json')
+    subprocess.run(py + [os.path.join(ICI, 'construire.py'), '-o', html], check=True, capture_output=True)
+    p = subprocess.run(py + [os.path.abspath(fichier), '--navigateur', html, sortie], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900)
+    if p.returncode:
+        raise RuntimeError(p.stderr[-3000:])
+    return sortie
+
+
+def principal(scenarios):
+    """« --navigateur html sortie » : joue les scénarios dans la page html et écrit leurs résultats (JSON) dans sortie ; sinon, les tests."""
+    if len(sys.argv) > 1 and sys.argv[1] == '--navigateur':
+        with open(sys.argv[3], 'w', encoding='utf-8') as f:
+            json.dump(scenarios(sys.argv[2]), f, ensure_ascii=False)
+    else:
+        unittest.main()
+
+
 class Mouvement(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        py = ['py', '-3.12'] if shutil.which('py') else ['python3']
-        if subprocess.run(py + ['-c', 'import playwright'], capture_output=True).returncode:
-            raise unittest.SkipTest('Playwright absent : scénarios navigateur non exécutés')
-        d = tempfile.mkdtemp(prefix='verif_mouvement_')
-        cls.addClassCleanup(shutil.rmtree, d, True)
-        html, sortie = os.path.join(d, 'a.html'), os.path.join(d, 'r.json')
-        subprocess.run(py + [os.path.join(ICI, 'construire.py'), '-o', html], check=True, capture_output=True)
-        p = subprocess.run(py + [os.path.abspath(__file__), '--navigateur', html, sortie], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900)
-        if p.returncode:
-            raise RuntimeError(p.stderr[-3000:])
-        with open(sortie, encoding='utf-8') as f:
+        with open(jouer(cls, __file__, 'verif_mouvement_'), encoding='utf-8') as f:
             cls.r = json.load(f)
 
     def test_aucune_erreur_console(self):
@@ -449,9 +464,4 @@ class Mouvement(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) > 1 and sys.argv[1] == '--navigateur':
-        r = scenarios(sys.argv[2])
-        with open(sys.argv[3], 'w', encoding='utf-8') as f:
-            json.dump(r, f, ensure_ascii=False)
-    else:
-        unittest.main()
+    principal(scenarios)
