@@ -86,7 +86,8 @@ tout le débit : la file attend, et son fichier en cours est interrompu s'il n'e
 **Organes internes, robot par robot.** Aucune table ne dit quels organes a un robot : sa construction le dit. `glbGroupe` note
 chaque groupe demandé (`R.dem`) et les fichiers pas encore lus des pièces cachées (`R.organes`, les deux niveaux). L'écorché
 demande les fichiers de ces groupes (`donEcorche`), l'inspecteur tous les fichiers des mêmes modèles (`donInspecteur` : sa
-construction demande en plus les groupes `detail*`). `donneesInterieur(R)` (premier écorché, `syncScene`) et `inspOpen` ne
+construction demande en plus les groupes `detail*`). `donneesInterieur(R)` (premier écorché, `syncScene`), `inspOpen` et
+`inspChanger` (autre robot choisi par les onglets de l'inspecteur : il garde le robot d'avant jusqu'à l'arrivée des organes) ne
 lisent que ceux du robot ouvert, en « vite » (devant toute la file, modèles d'abord, cartes cuites ensuite), sous la pastille
 « Chargement des organes internes » qui annonce leur total, et seul ce robot est reconstruit. L'inspecteur compte ce que sa
 construction a réellement demandé (`glbSuivi` → `INSP.dem`, `INSP.tard`) : un fichier que `donInspecteur` n'aurait pas prévu
