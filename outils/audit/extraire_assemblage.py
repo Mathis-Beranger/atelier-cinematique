@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(ICI), 'captures'))
-from ouvrir import adresse, attendre  # noqa: E402
+from ouvrir import GPU, adresse, attendre  # noqa: E402
 
 PREPARE = """pose => {
   const Q0 = pose || INSP.q0.slice();
@@ -47,7 +47,7 @@ def principal(robot, sortie, html='site', pose=None):
     os.makedirs(sortie, exist_ok=True)
     url = adresse(html) + '?inspecter=' + robot
     with sync_playwright() as p:
-        b = p.chromium.launch(headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] if sys.platform == 'win32' else [])
+        b = p.chromium.launch(headless=True, args=GPU if sys.platform == 'win32' else [])
         pg = b.new_page(viewport={'width': 1200, 'height': 800})
         erreurs = []
         pg.on('pageerror', lambda e: erreurs.append(str(e)))

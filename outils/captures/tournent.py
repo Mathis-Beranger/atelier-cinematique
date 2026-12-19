@@ -3,7 +3,7 @@ py -3.12 outils/captures/tournent.py [atelier_autonome.html] ; code de sortie 0 
 (il reconstruit le HTML)."""
 import os, sys
 from playwright.sync_api import sync_playwright
-from ouvrir import attendre
+from ouvrir import GPU, attendre
 
 # (robot, organe ou None pour le robot entier, noms de pièces ou de fiches attendus en mouvement)
 CAS = [
@@ -36,7 +36,7 @@ html = sys.argv[1] if len(sys.argv) > 1 else 'atelier_autonome.html'
 base = 'file:///' + os.path.abspath(html).replace(os.sep, '/')
 echec = False
 with sync_playwright() as p:
-    b = p.chromium.launch(headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
+    b = p.chromium.launch(headless=True, args=GPU)
     for robot, org, noms in CAS:
         pg = b.new_page(viewport={'width': 1200, 'height': 800})
         erreurs = []

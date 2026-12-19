@@ -1,10 +1,17 @@
 """Adresse de l'atelier pour les scripts de captures : le fichier autonome (file://) ou le site (dist/, servi en HTTP local, car fetch
-ne lit pas les fichiers en file://). Le site doit être construit : py -3.12 outils/construire.py --site."""
+ne lit pas les fichiers en file://). Le site doit être construit : py -3.12 outils/construire.py --site. Aussi : réglages de Chromium
+et ouverture d'une page qui relève ses erreurs (page_atelier), communs aux captures et aux mesures."""
 import atexit, os, sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(os.path.dirname(ICI))
-
+GPU = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']           # Chromium sans fenêtre, rendu par la carte graphique
+# Interface masquée : la scène seule, plein cadre (capvue.py, capoutil.py)
+CACHE = """
+header.top, aside, #drawer, #hud, #pad, #labels, #alerts, .band, #stage > .views, #scol, .guide, .sleg, .tour, .coach, .toast, [class*="tour"] { display: none !important; }
+#stage { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; z-index: 1; margin: 0 !important; border-radius: 0 !important; }
+body { overflow: hidden !important; }
+"""
 
 _SERVEURS = {}
 
@@ -44,3 +51,15 @@ def attendre(pg, robot=None, calme=True, delai=120000):
     if calme:
         pg.evaluate("() => typeof donPasses === 'function' ? donPasses().then(() => true) : true")
         pg.wait_for_function('() => window.atelierCalme !== false', timeout=delai)
+
+
+def page_atelier(p, url, largeur=1600, hauteur=940):
+    """Chromium (GPU), une page de largeur × hauteur qui relève ses erreurs et avertissements, ouverte sur url, l'atelier attendu au
+    calme puis 6 s de plus (textures, ombres). Rend (navigateur, page, erreurs)."""
+    b = p.chromium.launch(headless=True, args=GPU)
+    pg = b.new_page(viewport={'width': largeur, 'height': hauteur})
+    errs = []
+    pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+    pg.on('console', lambda m: errs.append(m.type + ': ' + m.text[:300]) if m.type in ('error', 'warning') else None)
+    pg.goto(url); attendre(pg); pg.wait_for_timeout(6000)
+    return b, pg, errs
