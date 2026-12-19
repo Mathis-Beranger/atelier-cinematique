@@ -50,7 +50,7 @@ function mecaSetup() {
   const B = INSP.body, root = B.root, q0 = INSP.q0, R = INSP.R, L = INSP.meca = [];
   const SG = []; root.traverse(o => { if (o.userData.seg !== undefined) SG.push(o); });     // tous les repères de segment (Delta : le bras tourne dans son support)
   const orgs = []; root.traverse(o => { if (o.userData.orgInst) orgs.push(o); });
-  const byOrg = new Map(); INSP.units.forEach(u => { if (u.org && u.base) { if (!byOrg.has(u.org)) byOrg.set(u.org, []); byOrg.get(u.org).push(u); } });
+  const byOrg = inspGroupe(INSP.units.filter(u => u.org && u.base), u => u.org);
   const rel = (g, S) => new THREE.Matrix4().copy(g.matrixWorld).invert().multiply(S.matrixWorld), qt = new THREE.Quaternion();
   // Pièce souple : sa géométrie déformable (copie propre, place au repos de chaque sommet : 10 à 30 ms par pièce sur le site, 270 ms pour les six
   // réducteurs du 6 axes) n'est préparée qu'à sa première lecture (it.f), ou d'avance, une par tâche, juste après l'ouverture (mecaSuite) : elle
@@ -128,6 +128,12 @@ async function mecaSuite(L) {
 // radial ρ + w, tangentiel s = v + (ρ − rn) β. En crémaillère, c'est la trajectoire des dents du brevet Harmonic Drive Systems US 7 694 607
 // (x = ½mn(η − κ sin η), y = κmn(1 − cos η), η = 2φ, κ = 1) ; même loi dans Blender (meca_blender.anneau_souple). Rend [w, s, β].
 function mecaOnde(a, rn, rho, phi) { const s2 = Math.sin(2 * phi), b = 1.5 * a / rn * s2; return [a * Math.cos(2 * phi), -0.5 * a * s2 + (rho - rn) * b, b]; }
+// Place au repos [rayon, angle] du point (x, y) d'un anneau ovalisé d'amplitude a : mecaOnde inversée par itérations
+function mecaRepos(x, y, a, rn) {
+  let t = Math.atan2(y, x), r = Math.hypot(x, y);
+  for (let it = 0; it < 5; it++) { const o = mecaOnde(a, rn, r, t), c = Math.cos(t), s = Math.sin(t), ex = x - ((r + o[0]) * c - o[1] * s), ey = y - ((r + o[0]) * s + o[1] * c); r += ex * c + ey * s; t += (ey * c - ex * s) / (r + o[0]); }
+  return [r, t];
+}
 // Géométrie propre et compacte d'une pièce d'organe : seuls les sommets utilisés par son drawRange sont copiés (positions, et normales si nrm, en flottants)
 function mecaCopie(m, nrm) {
   const s = m.geometry, P = s.attributes.position, N = s.attributes.normal, I = s.index.array;
@@ -144,8 +150,7 @@ function mecaCopie(m, nrm) {
   const copyAttr = (A, toFloat, div) => {
     const D = A.isInterleavedBufferAttribute ? A.data : null, src = D ? D.array : A.array, st = D ? D.stride : A.itemSize, of = D ? A.offset : 0, sz = A.itemSize;
     const dst = toFloat ? new Float32Array(M * sz) : new src.constructor(M * sz);
-    if (div !== 1) { for (let j = 0; j < M; j++) { const o = orig[j] * st + of, d = j * sz; for (let c = 0; c < sz; c++) dst[d + c] = src[o + c] / div; } }
-    else { for (let j = 0; j < M; j++) { const o = orig[j] * st + of, d = j * sz; for (let c = 0; c < sz; c++) dst[d + c] = src[o + c]; } }
+    for (let j = 0; j < M; j++) { const o = orig[j] * st + of, d = j * sz; for (let c = 0; c < sz; c++) dst[d + c] = src[o + c] / div; }
     return new THREE.BufferAttribute(dst, sz, toFloat ? false : A.normalized);
   };
   for (const k in s.attributes) {
@@ -168,13 +173,8 @@ function mecaFlex(m, liste = MECA.geo, k = 'flex', rn = MECA.hd.rn.flexspline_de
   const [zt, zd, rf, rp] = P.cone;
   for (let j = 0; j < M; j++) {
     const v = j * 3, x = pa[v], y = pa[v + 1];
-    let t = Math.atan2(y, x), r = Math.hypot(x, y), o;
-    w[j] = k !== 'cone' ? 1 : Math.min(1, Math.max(0, (zd - pa[v + 2]) / (zd - zt))) * Math.min(1, Math.max(0, (r - rf) / (rp - rf)));
-    for (let it = 0; it < 5; it++) {
-      o = mecaOnde(d * w[j], rn, r, t); const c = Math.cos(t), s = Math.sin(t), ex = x - ((r + o[0]) * c - o[1] * s), ey = y - ((r + o[0]) * s + o[1] * c);
-      r += ex * c + ey * s; t += (ey * c - ex * s) / (r + o[0]);
-    }
-    o = mecaOnde(d * w[j], rn, r, t);
+    w[j] = k !== 'cone' ? 1 : Math.min(1, Math.max(0, (zd - pa[v + 2]) / (zd - zt))) * Math.min(1, Math.max(0, (Math.hypot(x, y) - rf) / (rp - rf)));
+    const [r, t] = mecaRepos(x, y, d * w[j], rn), o = mecaOnde(d * w[j], rn, r, t);
     t0[j] = t; ru[j] = r; nr[j] = Math.hypot(na[v], na[v + 1]); nt[j] = Math.atan2(na[v + 1], na[v]) - t - o[2];
   }
   m.geometry = g; liste.push(g); return { M, ru, t0, nr, nt, w, rn, d, last: null };
@@ -199,11 +199,7 @@ function mecaBilles(m, liste = MECA.geo, P = MECA.hd) {
     lo[k][0] = Math.min(lo[k][0], x); lo[k][1] = Math.min(lo[k][1], y); hi[k][0] = Math.max(hi[k][0], x); hi[k][1] = Math.max(hi[k][1], y);
   }
   const cx = lo.map((l, k) => (l[0] + hi[k][0]) / 2), cy = lo.map((l, k) => (l[1] + hi[k][1]) / 2), rho = new Float32Array(n), th = new Float32Array(n);
-  for (let k = 0; k < n; k++) {
-    let t = Math.atan2(cy[k], cx[k]), r = Math.hypot(cx[k], cy[k]);
-    for (let it = 0; it < 5; it++) { const o = mecaOnde(d, rb, r, t), c = Math.cos(t), s = Math.sin(t), ex = cx[k] - ((r + o[0]) * c - o[1] * s), ey = cy[k] - ((r + o[0]) * s + o[1] * c); r += ex * c + ey * s; t += (ey * c - ex * s) / (r + o[0]); }
-    rho[k] = r; th[k] = t;
-  }
+  for (let k = 0; k < n; k++) [rho[k], th[k]] = mecaRepos(cx[k], cy[k], d, rb);
   const ox = new Float32Array(M), oy = new Float32Array(M);
   for (let j = 0; j < M; j++) { ox[j] = pa[j * 3] - cx[kb[j]]; oy[j] = pa[j * 3 + 1] - cy[kb[j]]; }
   m.geometry = g; liste.push(g); return { M, kb, ox, oy, rho, th, d, rb, X: new Float32Array(n), Y: new Float32Array(n), last: null };

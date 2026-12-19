@@ -103,6 +103,8 @@ const INSP = { on: false, sub: new Map(), vars: new Map(), U: { cutP: { value: n
   tab: 'r', tabOf: '', nomen: false, physSeen: false };                       // labs null : repères A, B… à l'étape 1 seulement, tant qu'on n'a pas touché « Noms »
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+// Regroupe une liste par clé : Map clé → éléments, dans l'ordre où ils viennent
+const inspGroupe = (L, cle) => { const M = new Map(); L.forEach(v => { const k = cle(v); if (!M.has(k)) M.set(k, []); M.get(k).push(v); }); return M; };
 
 // Pièces d'un organe : une maille par pièce, qui partage les sommets de la primitive et n'en dessine que les triangles de la pièce (drawRange).
 function inspPieces(e, mod, grp, parent) {
@@ -188,7 +190,6 @@ function inspBuild(R) {
     // Organes ajoutés (faisceau, piles, panneau, poignet…) : dans le repère de chaque segment
     body.root.traverse(o => { const k = o.userData.seg; if (k !== undefined && !SG[k]) SG[k] = o; });
     INSP.lier = R.id !== 'r6' ? null : inspExtras6R(K, T.M, { root: SG[0], j1: SG[1], j2: SG[2], j3: SG[3], j4: SG[4], j5: SG[5], a: 0.45 * R.A3, b: 0.55 * R.A3, D1: R.D1, A2: R.A2 });
-    if ((R.id === 'scara' || R.id === 'r3') && typeof inspExtrasScara === 'function') inspExtrasScara(K, T.M, SG, R);
   }));
   const rings = []; body.root.traverse(o => { if (o.isMesh && o.material === INSP_RING) rings.push(o); }); rings.forEach(o => o.parent.remove(o));
   if (body.tool) body.tool(R.id === 'delta' ? 'cup' : undefined);
@@ -231,8 +232,7 @@ function inspBuild(R) {
   });
   INSP.units = [...U.values()]; INSP.meshes = INSP.units.flatMap(u => u.meshes);
   // Noms des pièces répétées dans un même organe (aimant 3 / 8)
-  const rep = new Map(); INSP.units.forEach(u => { if (!u.org || !u.base) return; const k = u.org.uid + '|' + u.base; if (!rep.has(k)) rep.set(k, []); rep.get(k).push(u); });
-  rep.forEach(L => { if (L.length > 1) L.forEach((u, i) => { u.nth = [i + 1, L.length]; }); });
+  inspGroupe(INSP.units.filter(u => u.org && u.base), u => u.org.uid + '|' + u.base).forEach(L => { if (L.length > 1) L.forEach((u, i) => { u.nth = [i + 1, L.length]; }); });
   inspExplodeSetup(R, body);
   mecaSetup();                                                              // engrenages, cames, disques : ce qui tourne quand l'axe bouge (meca.js)
   inspSpin(INSP.q0);
@@ -290,7 +290,7 @@ function inspExplodeSetup(R, body) {
   });
   E.forEach(e => { e.o0 = e.obj.position.clone(); });
 }
-function inspW(e) { const x = INSP.exNow ?? INSP.ex; return [ss(0, 0.42, x), ss(0.28, 0.72, x), ss(0.55, 1, x)]; }
+function inspW() { const x = INSP.exNow ?? INSP.ex; return [ss(0, 0.42, x), ss(0.28, 0.72, x), ss(0.55, 1, x)]; }
 // Part de l'éclaté pour un objet : les trois temps du robot ; dans un ensemble ouvert, seules ses pièces s'écartent, sur toute la course du curseur
 function inspExW(e, w) { return INSP.foc ? (e.foc ? 1.6 * ss(0, 1, INSP.exNow ?? INSP.ex) : 0) : w[e.st]; }      // seul, l'ensemble s'écarte plus
 // Pose : on remet chaque objet à sa place, on rejoue la pose des articulations (le Delta replace tiges et plateforme), puis on ajoute les écarts de l'éclaté
@@ -421,20 +421,19 @@ function inspDom() {
     const row = e.target.closest('[data-k]'); if (!row) return;
     if (row.dataset.k === 'back') { inspFocus(null); return; }
     if (row.dataset.k === 'f:') { inspSelect(null); return; }
-    const units = inspRowUnits(row.dataset.k), act = e.target.closest('button');
-    if (row.dataset.k.startsWith('g:') && !(act && (act.dataset.a === 'eye' || act.dataset.a === 'gh'))) {
-      const k = INSP.foc.org.key + '|' + row.dataset.k;
-      if (act && act.dataset.a === 'tw') { INSP.gopen.has(k) ? INSP.gopen.delete(k) : INSP.gopen.add(k); inspTree(); return; }
-      inspSelect(units, null, true, null, INSP.foc.subs[+row.dataset.k.slice(2)]); return;
+    const k = row.dataset.k, units = inspRowUnits(k), act = e.target.closest('button'), a = act && act.dataset.a, vue = a === 'eye' || a === 'gh';
+    if (k.startsWith('g:') && !vue) {
+      const kg = INSP.foc.org.key + '|' + k;
+      if (a === 'tw') { INSP.gopen.has(kg) ? INSP.gopen.delete(kg) : INSP.gopen.add(kg); inspTree(); return; }
+      inspSelect(units, null, true, null, INSP.foc.subs[+k.slice(2)]); return;
     }
-    if (act && act.dataset.a === 'tw') { const k = row.dataset.k; INSP.open.has(k) ? INSP.open.delete(k) : INSP.open.add(k); inspTree(); return; }
-    if (act && (act.dataset.a === 'eye' || act.dataset.a === 'gh')) {
-      const S = act.dataset.a === 'eye' ? INSP.hidden : INSP.ghost, all = units.every(u => S.has(u)); units.forEach(u => all ? S.delete(u) : S.add(u));
+    if (vue) {
+      const S = a === 'eye' ? INSP.hidden : INSP.ghost, all = units.every(u => S.has(u)); units.forEach(u => all ? S.delete(u) : S.add(u));
       if (S === INSP.hidden && !all && INSP.sel) INSP.sel.units = INSP.sel.units.filter(u => !S.has(u));
       inspMats(); inspTree(); inspFiche(); return;
     }
-    if (row.dataset.k.startsWith('c:')) { const k = row.dataset.k; INSP.open.has(k) ? INSP.open.delete(k) : INSP.open.add(k); inspTree(); return; }
-    inspSelect(units, row.dataset.k.startsWith('u:') ? units[0] : null, true);
+    if (a === 'tw' || k.startsWith('c:')) { INSP.open.has(k) ? INSP.open.delete(k) : INSP.open.add(k); inspTree(); return; }
+    inspSelect(units, k.startsWith('u:') ? units[0] : null, true);
   });
   // Panneau (fiche, cartes d'ensembles, pied) : tout ce qui porte data-do
   el.querySelector('.insp-pan').addEventListener('click', e => {
@@ -564,8 +563,7 @@ function inspSteps() {
 }
 // Les ensembles ouvrables du robot : un par sorte d'organe, le servomoteur d'abord (celui de l'axe 2, le mieux visible), chacun sa lettre
 function inspStarts() {
-  const by = new Map();
-  [...new Set(INSP.units.map(u => u.org).filter(Boolean))].sort((a, b) => (a.i ?? 99) - (b.i ?? 99)).forEach(o => { if (!by.has(o.key)) by.set(o.key, []); by.get(o.key).push(o); });
+  const by = inspGroupe([...new Set(INSP.units.map(u => u.org).filter(Boolean))].sort((a, b) => (a.i ?? 99) - (b.i ?? 99)), o => o.key);
   return [...by.entries()].sort((a, b) => (b[0] === 'servo') - (a[0] === 'servo') || (a[1][0].i ?? 99) - (b[1][0].i ?? 99))
     .map(([key, L], n) => ({ key, org: key === 'servo' && L.find(o => o.i === 1) || L[0], l: String.fromCharCode(65 + n) }));
 }
@@ -633,8 +631,7 @@ function inspTree() {
   if (INSP.foc) {
     const F = INSP.foc, o = F.org, cur = INSP.sel && INSP.sel.sub;
     F.subs.forEach((G, gi) => {
-      const types = new Map(); G.units.forEach(u => { if (!types.has(u.key)) types.set(u.key, []); types.get(u.key).push(u); });
-      const tl = [...types.entries()].filter(([k]) => !q || fold(G.t + ' ' + FICHES[k].t + ' ' + k).includes(q)); if (q && !tl.length) return;
+      const tl = [...inspGroupe(G.units, u => u.key).entries()].filter(([k]) => !q || fold(G.t + ' ' + FICHES[k].t + ' ' + k).includes(q)); if (q && !tl.length) return;
       const open = !!q || INSP.gopen.has(o.key + '|g:' + gi), C = INSP_CAT[G.cat] || INSP_CAT.struct;
       let kids = '';
       if (open) tl.forEach(([k, TL]) => {
@@ -655,8 +652,7 @@ function inspTree() {
   }
   Object.entries(INSP_CAT).forEach(([c, C]) => {
     const L = INSP.units.filter(u => u.cat === c); if (!L.length) return;
-    const types = new Map(); L.forEach(u => { if (!types.has(u.key)) types.set(u.key, []); types.get(u.key).push(u); });
-    const tl = [...types.entries()].filter(([k]) => !q || fold(FICHES[k].t + ' ' + (FICHES[k].s || '') + ' ' + k).includes(q));
+    const tl = [...inspGroupe(L, u => u.key).entries()].filter(([k]) => !q || fold(FICHES[k].t + ' ' + (FICHES[k].s || '') + ' ' + k).includes(q));
     if (q && !tl.length) return;
     const open = q || INSP.open.has('c:' + c);
     h += `<div class="it-row it-cat" data-k="c:${c}" style="--c:${C.c}"><button type="button" data-a="tw" class="it-tw" aria-expanded="${!!open}">›</button><i></i><span>${C.t}</span><em>${L.length}</em>${btns(L)}</div>`;
@@ -790,7 +786,7 @@ function inspLabels() {
     const el = document.createElement('div'), isO = !!p.units && !p.key;
     el.className = 'insp-lab'; el.dataset.u = isO ? p.units[0].id : p.id;
     el.textContent = isO ? INSP_ORG[p.org.key] + (p.org.i !== undefined ? ' ' + (p.org.i + 1) : '') : FICHES[p.key].t;
-    if (!isO) el.style.setProperty('--c', INSP_CAT[p.cat].c); else el.style.setProperty('--c', INSP_CAT.act.c);
+    el.style.setProperty('--c', INSP_CAT[isO ? 'act' : p.cat].c);
     const s = isO && starts.find(x => x.key === p.org.key);
     if (s) { el.classList.add('let'); el.dataset.foc = p.org.uid; el.innerHTML = `<i>${s.l}</i>${inspCap(INSP_ORG[p.org.key])}${p.org.i !== undefined ? ' · axe ' + (p.org.i + 1) : ''}`; }
     box.appendChild(el); INSP.lab.push({ el, units: isO ? p.units : [p], w: 0, pri: !s ? 2 : s.org === p.org ? 0 : 1 });
@@ -804,7 +800,7 @@ function inspLabelsPlace() {
   if (INSP._labK === k && INSP._labRef === INSP.lab) return;
   INSP._labK = k; INSP._labRef = INSP.lab;
   const w = INSP.w, h = INSP.h, rects = [], v = _ilV, b = _ilB;
-  for (let i = 0; i < INSP.lab.length; i++) { const L = INSP.lab[i]; if (!L.w) { L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; } }
+  INSP.lab.forEach(L => { if (!L.w) { L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; } });
   INSP.lab.map(L => { inspBox(L.units, b); b.getCenter(v); const d = v.distanceTo(p); v.project(c); return { L, x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h, z: v.z, d }; })
     .sort((a, q) => a.L.pri - q.L.pri || a.d - q.d).forEach(o => {
       const L = o.L, el = L.el;
@@ -822,14 +818,14 @@ function inspResize() {
   const gl = $('inspGl'), w = gl.clientWidth, h = gl.clientHeight; if (!w || !h) return;
   T.renderer.setSize(w, h, false); INSP.camera.aspect = w / h; INSP.w = w; INSP.h = h;
   const pr = INSP.el.querySelector('.insp-pan').getBoundingClientRect(), cr = INSP.el.querySelector('.insp-ctl').getBoundingClientRect(), side = pr.left > w / 4;
-  const x0 = 0, x1 = side ? pr.left - 8 : w, y0 = 88, y1 = Math.min(h, cr.top - 6);
-  INSP.free = { w: Math.max(200, x1 - x0), h: Math.max(200, y1 - y0) };
-  INSP.camera.setViewOffset(w, h, -((x0 + x1) / 2 - w / 2), -((y0 + y1) / 2 - h / 2), w, h); INSP.camera.updateProjectionMatrix();
+  const x1 = side ? pr.left - 8 : w, y0 = 88, y1 = Math.min(h, cr.top - 6);
+  INSP.free = { w: Math.max(200, x1), h: Math.max(200, y1 - y0) };
+  INSP.camera.setViewOffset(w, h, -(x1 / 2 - w / 2), -((y0 + y1) / 2 - h / 2), w, h); INSP.camera.updateProjectionMatrix();
   $('inspJog').style.bottom = h - cr.top + 14 + 'px';                         // le panneau des axes reste au-dessus des outils
 }
 // Distance de caméra qui fait tenir une sphère de rayon r dans la zone libre (le plus étroit des deux champs de vision)
 function inspDist(r) {
-  const t = Math.tan(INSP.camera.fov * DEG / 2), f = INSP.free || { w: INSP.w, h: INSP.h }, k = Math.min(1, f.h / INSP.h, (f.w / INSP.h) * 1);
+  const t = Math.tan(INSP.camera.fov * DEG / 2), f = INSP.free || { w: INSP.w, h: INSP.h }, k = Math.min(1, f.h / INSP.h, f.w / INSP.h);
   return r / Math.sin(Math.atan(t * k));
 }
 // Rotors et écrous : les mécanismes de meca.js (réducteurs et moteurs accouplés) ; les autres, angle moteur = angle de l'axe × 30, dans le sens du réducteur
@@ -883,9 +879,7 @@ function inspStepMouvement(dt) {
     if (!INSP.anim && A.k === 0) inspAnimFin();
     return;
   }
-  let idle = true;
-  for (let i = 0; i < INSP.qc.length; i++) if (INSP.qc[i] !== INSP.qj[i] || INSP.qd[i] !== 0) { idle = false; break; }
-  if (idle) return;
+  if (INSP.qc.every((v, i) => v === INSP.qj[i] && INSP.qd[i] === 0)) return;
   // Curseurs : le suiveur borné de l'atelier (suivre, 02_etat.js), qui accélère, freine et arrive sans dépasser
   const vmax = J.map(j => (mecaPrism(j) ? ANIM.vmm : ANIM.v) / SUIVI.v), S = { joints: J, vmax, amax: vmax.map(v => v * SUIVI.v / SUIVI.a / ANIM.montee), q: INSP.qj, qv: INSP.qc, qvd: INSP.qd };
   const av = INSP.qc.join(); suivre(S, dt, CALM.matches); INSP.qc = S.qv; INSP.qd = S.qvd;
