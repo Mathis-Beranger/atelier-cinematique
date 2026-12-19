@@ -17,18 +17,24 @@ const at = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); return o; };
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const fi = (o, k) => { o.userData.fi = k; return o; };                       // nom de fiche d'une pièce (inspecteur)
 const addFi = (p, k, ...o) => { o.forEach(x => p.add(fi(x, k))); };
+// Groupe de petites pièces (fiche k) posé dans parent : l'écorché en coupe (09_coupe.js) le coupe avec le carter qui le porte ; ex : sa place dans la vue éclatée de l'inspecteur
+const groupePose = (parent, k, ex) => { const g = fi(new THREE.Group(), k); g.userData.coupe = 'pose'; if (ex) g.userData.ex = ex; parent.add(g); return g; };
 function orient(g, axis, h, c) {
   if (axis === 'x') g.rotateZ(-Math.PI / 2); else if (axis === 'z') g.rotateX(Math.PI / 2);
   if (!c) { const t = h / 2; g.translate(axis === 'x' ? t : 0, axis === 'y' ? t : 0, axis === 'z' ? t : 0); }
   return g;
 }
+// Flanc d'un cylindre de rayon r et de hauteur h (centré) aux arêtes arrondies de rayon f, ajouté au profil p : congé du bas (à partir du pas i0 sur 6), puis celui du haut
+function flancArrondi(r, h, f, i0, p = []) {
+  for (let i = i0; i <= 6; i++) { const a = -Math.PI / 2 + i / 6 * Math.PI / 2; p.push(new THREE.Vector2(r - f + f * Math.cos(a), -h / 2 + f + f * Math.sin(a))); }
+  for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI / 2; p.push(new THREE.Vector2(r - f + f * Math.cos(a), h / 2 - f + f * Math.sin(a))); }
+  return p;
+}
 // Cylindre à arêtes arrondies, le long de l'axe donné (posé sur son origine, ou centré avec c)
 function cyl(axis, r, h, mat, o = {}) {
   const f = Math.min(o.f ?? Math.min(r, h) * 0.2, r * 0.95, h / 2 - 0.01);
   return new THREE.Mesh(geo(`c|${axis}|${r}|${h}|${f}|${o.c ? 1 : 0}`, () => {
-    const p = [new THREE.Vector2(0, -h / 2), new THREE.Vector2(r - f, -h / 2)];
-    for (let i = 1; i <= 6; i++) { const a = -Math.PI / 2 + i / 6 * Math.PI / 2; p.push(new THREE.Vector2(r - f + f * Math.cos(a), -h / 2 + f + f * Math.sin(a))); }
-    for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI / 2; p.push(new THREE.Vector2(r - f + f * Math.cos(a), h / 2 - f + f * Math.sin(a))); }
+    const p = flancArrondi(r, h, f, 1, [new THREE.Vector2(0, -h / 2), new THREE.Vector2(r - f, -h / 2)]);
     p.push(new THREE.Vector2(0, h / 2));
     return orient(new THREE.LatheGeometry(p, r < 12 ? 20 : 48), axis, h, o.c);
   }), mat);
@@ -69,10 +75,11 @@ function slabContour(circles, bev) {
   return new THREE.Shape(hull2(pts).map(p => new THREE.Vector2(p[0], p[1])));
 }
 // Carter : enveloppe de cercles [cx, cy, r] dans le plan XY, extrudée sur l'épaisseur t (centrée en z), bords adoucis
+const slabExtrude = (sh, t, bev) => new THREE.ExtrudeGeometry(sh, { depth: t - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 4, curveSegments: 12 })
+  .translate(0, 0, -(t - 2 * bev) / 2);
 function slab(circles, t, mat, bev = 8, xz = false) {
   return new THREE.Mesh(geo(`s|${circles}|${t}|${bev}|${xz}`, () => {
-    const g = new THREE.ExtrudeGeometry(slabContour(circles, bev), { depth: t - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 4, curveSegments: 12 });
-    g.translate(0, 0, -(t - 2 * bev) / 2);
+    const g = slabExtrude(slabContour(circles, bev), t, bev);
     if (xz) g.rotateX(Math.PI / 2);
     return g;
   }), mat);
@@ -81,17 +88,17 @@ function slab(circles, t, mat, bev = 8, xz = false) {
 // faces sont refaites avec les trous, à n pans circonscrits (la tige y est en contact sans mordre la matière, le filet n'est pas dessiné), et chaque trou reçoit sa paroi.
 function slabPerce(circles, t, mat, bev, trous, n = 24, xz = false) {
   return new THREE.Mesh(geo(`sp|${circles}|${t}|${bev}|${trous}|${n}|${xz}`, () => {
-    const sh = slabContour(circles, bev);
-    const ex = new THREE.ExtrudeGeometry(sh, { depth: t - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 4, curveSegments: 12 });
-    ex.translate(0, 0, -(t - 2 * bev) / 2);
-    const fl = ex.groups.find(g => g.materialIndex === 1), A = ex.attributes;          // géométrie non indexée : groupe 0, les deux faces ; groupe 1, les flancs
-    const part = (a, k) => Array.from(a.array.subarray(fl.start * k, (fl.start + fl.count) * k));
-    const pos = part(A.position, 3), nor = part(A.normal, 3), uv = part(A.uv, 2);
+    const sh = slabContour(circles, bev), [pos, nor, uv] = flancs(slabExtrude(sh, t, bev));
     facesPercees(sh, trous, t, n, pos, nor, uv);
     const g = geoTri(pos, nor, uv);
     if (xz) g.rotateX(Math.PI / 2);
     return g;
   }), mat);
+}
+// Flancs d'une extrusion (géométrie non indexée : groupe 0, les deux faces ; groupe 1, les flancs) : [positions, normales, uv], en tableaux à plat
+function flancs(ex) {
+  const fl = ex.groups.find(g => g.materialIndex === 1), part = (a, k) => Array.from(a.array.subarray(fl.start * k, (fl.start + fl.count) * k));
+  return [part(ex.attributes.position, 3), part(ex.attributes.normal, 3), part(ex.attributes.uv, 2)];
 }
 // Les deux faces planes d'une pièce d'épaisseur t (en z = ±t / 2, contour sh) percées de trous débouchants [x, y, r], et la paroi de chaque trou ; n pans circonscrits au
 // rayon r. Les triangles (non indexés) s'ajoutent à pos, nor, uv.
@@ -119,10 +126,7 @@ const geoTri = (pos, nor, uv) => {
 // Le flanc et ses arrondis sont ceux de cyl (révolution, 48 pans) ; les deux faces planes (rayon r − f) sont refaites avec les trous.
 function cylPerce(r, h, mat, f, trous, n = 24) {
   return new THREE.Mesh(geo(`cp|${r}|${h}|${f}|${trous}|${n}`, () => {
-    const p = [];
-    for (let i = 0; i <= 6; i++) { const a = -Math.PI / 2 + i / 6 * Math.PI / 2; p.push(new THREE.Vector2(r - f + f * Math.cos(a), -h / 2 + f + f * Math.sin(a))); }
-    for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI / 2; p.push(new THREE.Vector2(r - f + f * Math.cos(a), h / 2 - f + f * Math.sin(a))); }
-    const L = new THREE.LatheGeometry(p, 48).toNonIndexed(), pos = [], nor = [], uv = [];
+    const L = new THREE.LatheGeometry(flancArrondi(r, h, f, 0), 48).toNonIndexed(), pos = [], nor = [], uv = [];
     // faces dans le plan (u, v) puis tournées d'un quart de tour autour de x : (u, v, w) → (u, w, −v) ; le contour reprend les 48 sommets de la révolution
     const sh = new THREE.Shape(Array.from({ length: 48 }, (_, k) => new THREE.Vector2((r - f) * Math.sin(k / 48 * 2 * Math.PI), -(r - f) * Math.cos(k / 48 * 2 * Math.PI))));
     facesPercees(sh, trous.map(([x, z, q]) => [x, -z, q]), h, n, pos, nor, uv);
@@ -883,8 +887,7 @@ function platAlu(L, r, t, mat, trous = []) {
     if (L > 4 * r) { const n = Math.floor((L - 2.4 * r) / (2.2 * r)); for (let i = 0; i < n; i++) { const h = new THREE.Path(); h.absarc(r * 1.6 + (L - 3.2 * r) * (i + 0.5) / n, 0, r * 0.45, 0, Math.PI * 2, true); sh.holes.push(h); } }
     const ex = new THREE.ExtrudeGeometry(sh, { depth: t - 2.4, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 1.2, bevelSegments: 2, curveSegments: 24 }).translate(0, 0, 1.2);
     if (!trous.length) return ex;
-    const fl = ex.groups.find(g => g.materialIndex === 1), A = ex.attributes, part = (a, k) => Array.from(a.array.subarray(fl.start * k, (fl.start + fl.count) * k));
-    const pos = part(A.position, 3), nor = part(A.normal, 3), uv = part(A.uv, 2), n0 = pos.length;
+    const [pos, nor, uv] = flancs(ex), n0 = pos.length;
     // contour des faces en points (ShapeGeometry découpe les arcs en 12 par défaut, l'extrusion en 24 : mêmes sommets que les flancs)
     const sh2 = new THREE.Shape(sh.getPoints(24)); sh.holes.forEach(h => sh2.holes.push(new THREE.Path(h.getPoints(24))));
     facesPercees(sh2, trous, t, 48, pos, nor, uv);
@@ -1167,8 +1170,8 @@ function buildScara(M, K) {
   const fonteSocle = glbGroupe('scara', 'socle').length > 0;
   let plaqueAr = null;                                                     // groupe de la plaque arrière (site) : le bloc d'électrovannes y est vissé
   if (fonteSocle) {
-    ['socle', 'coffret'].forEach(n => { glbPiece(K, M, 'scara', n, root).userData.coupe = 'fonte'; });
-    const pq = plaqueAr = new THREE.Group(); pq.userData.ex = [[-1, 0, 0], 170, 0]; root.add(pq); glbPiece(K, M, 'scara', 'plaque_ar', pq).userData.coupe = 'fonte';
+    ['socle', 'coffret'].forEach(n => piecePosee(K, M, 'scara', n, root, 'fonte'));
+    plaqueAr = piecePosee(K, M, 'scara', 'plaque_ar', root, 'fonte', [[-1, 0, 0], 170, 0]);
   }
   // Le moteur est reculé de 5 mm derrière le moyeu d'entrée du réducteur (ym) : son centrage (3 mm) et son joint d'arbre (3,5 mm) restent sous le moyeu, l'arbre y entre de 20 mm.
   // roll : les connecteurs regardent l'angle arrière +y du fût, à 27° de l'arrière, seule place où la fiche du codeur (81 mm de l'axe) tient sans toucher ni la paroi (r 62,8),
@@ -1237,14 +1240,14 @@ function buildScara(M, K) {
   const fonteBras = glbGroupe('scara', 'bras1').length > 0;
   let capJ1 = j1, couvJ2 = j1;
   if (fonteBras) {
-    glbPiece(K, M, 'scara', 'bras1', j1).userData.coupe = 'fonte';
-    capJ1 = new THREE.Group(); capJ1.userData.ex = [[0, 0, 1], 130, 0]; j1.add(capJ1); glbPiece(K, M, 'scara', 'capot_j1', capJ1).userData.coupe = 'coque';
-    couvJ2 = new THREE.Group(); couvJ2.userData.ex = [[0, 0, -1], 110, 0]; j1.add(couvJ2); glbPiece(K, M, 'scara', 'couvercle_j2', couvJ2).userData.coupe = 'fonte';
+    piecePosee(K, M, 'scara', 'bras1', j1, 'fonte');
+    capJ1 = piecePosee(K, M, 'scara', 'capot_j1', j1, 'coque', [[0, 0, 1], 130, 0]);
+    couvJ2 = piecePosee(K, M, 'scara', 'couvercle_j2', j1, 'fonte', [[0, 0, -1], 110, 0]);
   }
   // Moyeu du bras 1 (site : venu de fonderie avec la coque, faire_atelier_glb.py, BRAS1_MOYEU) : huit vis M6 × 25 (ISO 4762, tête φ 10 × 6), posées par le dessus sous le capot
   // de l'axe 1, le traversent et se vissent dans les huit trous taraudés M6 sur φ 32 de la bride de sortie du réducteur (blender/reducteur_harmonique.py : à 22,5° + k × 45°).
   if (K.live && fonteBras) {
-    const vy = fi(new THREE.Group(), 'vis_moyeu_j1'); vy.userData.ex = [[0, 0, 1], 60, 0]; vy.userData.coupe = 'pose'; j1.add(vy);
+    const vy = groupePose(j1, 'vis_moyeu_j1', [[0, 0, 1], 60, 0]);
     for (let n = 0; n < 8; n++) { const x = 16 * Math.cos((n * 45 + 22.5) * DEG), y = 16 * Math.sin((n * 45 + 22.5) * DEG), t = pxVis(5, [x, y, 6], [0, 0, 1], M.metal); t.scale.z = 6 / 5.5;
       vy.add(t, at(cyl('z', 3, 25, M.metal, { f: 0.3 }), x, y, 6 - 12.5)); }
   }
@@ -1274,19 +1277,19 @@ function buildScara(M, K) {
   // Rayons et hauteurs : ceux de la CAO à ces places (socle r 66, bras 1 r 64 et r 58, moyeu du bras 2 r 61,5, nez conique r 16 → 30, butée r 19).
   const trait = (parent, r, z0, z1, x0 = 0, pente = 0) => { const L = (z1 - z0) / Math.cos(pente), m = box(0.9, 0.4, L, M.dark);
     m.position.set(x0, r, (z0 + z1) / 2); m.rotation.x = -pente; m.userData.coupe = 'pose'; parent.add(fi(m, 'repere_calage')); };
-  if (capot) { const c = new THREE.Group(); c.userData.ex = [[0, 0, 1], 230, 0]; j2.add(c); glbPiece(K, M, 'scara', 'capot2', c).userData.coupe = 'coque'; glbPiece(K, M, 'scara', 'capot2_dessus', c).userData.coupe = 'pose'; }
+  if (capot) piecePosee(K, M, 'scara', 'capot2_dessus', piecePosee(K, M, 'scara', 'capot2', j2, 'coque', [[0, 0, 1], 230, 0]), 'pose');
   // Vis M4 à six pans creux, tête φ 7 de 3 mm, du même acier clair que les vis du capot de l'axe 1 dessinées par la CAO
   const visM4 = (p, d) => { const v = pxVis(3.5, p, d, M.metal); v.scale.z = 3 / 3.85; return v; };
   if (K.live) {
-    const vc = fi(new THREE.Group(), 'vis_capot'); if (capot) vc.userData.ex = [[0, 0, -1], 50, 0]; vc.userData.coupe = 'pose'; j2.add(vc);
+    const vc = groupePose(j2, 'vis_capot', capot && [[0, 0, -1], 50, 0]);
     [[43.9, 52], [43.9, -52], [164, 47.8], [164, -47.8]].forEach(([x, y]) => vc.add(visM4([x, y, 18], [0, 0, -1])));
     // Bouchons de graissage des réducteurs J1 et J2 (« seal bolt » M4 × 6, A97L-0218-0417#040606, joint collé sous la tête ; [FANUC-SR] tab. 7.3.2 (c))
     // et vis du couvercle du réducteur J2, sous le bras 1 : places relevées sur la fig. 7.3.2 (a) (vue A). Le capot de l'axe 1 a déjà ses vis (CAO).
-    const bouchon = (parent, p, d) => { const g = fi(new THREE.Group(), 'bouchon_graisse'); g.userData.coupe = 'pose'; parent.add(g);
+    const bouchon = (parent, p, d) => { const g = groupePose(parent, 'bouchon_graisse');
       g.add(visM4([p[0], p[1], p[2] + 0.8 * d[2]], d), at(pxDir(pxRev([[2.1, 0], [4.4, 0], [4.4, 0.8], [2.1, 0.8]], M.rubber, { f: 0.1, seg: 24 }), d), ...p)); };
     const pol = (r, a, z, x0 = 0) => [x0 + r * Math.cos(a * DEG), r * Math.sin(a * DEG), z];
     bouchon(capJ1, pol(27, 69, 58), [0, 0, 1]); bouchon(couvJ2, pol(28.7, 24, -13, R.L1), [0, 0, -1]);
-    const v2 = fi(new THREE.Group(), 'vis_couvercle_j2'); v2.userData.coupe = 'pose'; if (fonteBras) v2.userData.ex = [[0, 0, -1], 170, 0]; j1.add(v2);
+    const v2 = groupePose(j1, 'vis_couvercle_j2', fonteBras && [[0, 0, -1], 170, 0]);
     [-19, 70, 161, -109].forEach(a => v2.add(visM4(pol(40, a, -13, R.L1), [0, 0, -1])));
     trait(root, 66, 385.4, 390.9); trait(j1, 64, 3.5, 8.5); trait(j1, 58, 17.5, 22.5, R.L1); trait(j2, 61.5, 1, 6);
     // nez : le trait suit la génératrice du cône (r au milieu du trait) ; site : le nez est un logement plus large (BRAS2_SR3IA : r 16 à 34,2 de z −14 à 1)
@@ -1297,8 +1300,7 @@ function buildScara(M, K) {
     // x −80 à −47, jusqu'au dessus du socle), qu'elle touche quand son centre est à y = 56, soit à q1 = 180° − asin(56 / r). Pour ±142°, r = 91 mm (jeu de 0,03 mm à 142°).
     // Sur la figure, r vaut ≈ 82,5 mm (lu avec le rayon de 66 du socle et la cote de 132 mm à l'arrière) : la goupille y toucherait le bossage dès ±137,3°. Elle passe
     // à 0,3 mm du coffret arrière (face x = −76) sans le toucher. La coque du bras 1 du site n'a pas le bossage de fonderie qui la tient : la goupille en traverse la paroi.
-    const gj = fi(new THREE.Group(), 'goupille_j1'); gj.userData.coupe = 'pose'; j1.add(gj);
-    gj.add(at(cyl('z', 4, 30, M.metal, { f: 0.7 }), 91, 0, -12));
+    groupePose(j1, 'goupille_j1').add(at(cyl('z', 4, 30, M.metal, { f: 0.7 }), 91, 0, -12));
   }
   // Axes 3 et 4 : vis à billes cannelée autour de la tige (écorché). Le moteur 3 tourne l'écrou de vis par courroie : la tige monte ou descend.
   // Le moteur 4 tourne l'écrou de cannelure : la tige tourne. Pour tourner sans monter, l'écrou de vis suit : son angle vaut q4 + 360° × d3 / pas (20 mm, THK BNS 2020).
@@ -1642,7 +1644,6 @@ function ecorche6R(K, M, P) {
 // Chaque groupe est « posé » : l'écorché en coupe (09_coupe.js) le coupe avec le carter qui le porte. userData.ex : la vue éclatée de l'inspecteur le sort.
 function pieces6R(M, P) {
   const { root, j1, j2, j3, j4, j5, j6, D1 } = P;
-  const grp = (parent, k, ex) => { const g = fi(new THREE.Group(), k); g.userData.coupe = 'pose'; if (ex) g.userData.ex = ex; parent.add(g); return g; };
   // Vis à six pans creux : tête de rayon r et de hauteur h posée en p, sortant le long de d. Comme pxVis, mais le six pans est en M.dark, matière du robot : l'écorché
   // en coupe (09_coupe.js) ne coupe que ces matières, et laisserait flotter la matière « hole » de pxVis
   const vis = (g, p, d, r = 3.5, h = 4) => {
@@ -1653,7 +1654,7 @@ function pieces6R(M, P) {
   // Bouchon de graissage (« seal bolt » : vis à joint d'étanchéité sous la tête) : M4 × 6 (tête φ 7 × 4, joint φ 8,8 × 0,8) ou M8 × 10 (tête φ 13 × 8, joint
   // φ 15,6 × 1,2 : proportions de la fig. M4). Il sort de 25 mm dans l'axe de son trou dans la vue éclatée.
   const bouchon = (parent, k, p, d, M8) => {
-    const r = M8 ? 6.5 : 3.5, h = M8 ? 8 : 4, e = M8 ? 1.2 : 0.8, g = grp(parent, k, [d, 25, 0]), n = V3(...d).normalize();
+    const r = M8 ? 6.5 : 3.5, h = M8 ? 8 : 4, e = M8 ? 1.2 : 0.8, g = groupePose(parent, k, [d, 25, 0]), n = V3(...d).normalize();
     vis(g, [p[0] + e * n.x, p[1] + e * n.y, p[2] + e * n.z], d, r, h);
     g.add(at(pxDir(pxRev([[r * 0.6, 0], [r * 1.26, 0], [r * 1.26, e], [r * 0.6, e]], M.rubber, { f: 0.1, seg: 24 }), d), ...p));
   };
@@ -1667,10 +1668,10 @@ function pieces6R(M, P) {
   // Panneau de raccordement de l'axe 1 ([FANUC-LR] fig. 8.1 (a)) : 5 vis M4 × 12, 2,0 N·m, quatre aux coins de la plaque, une au milieu du bas. Hauteurs mesurées sur la
   // figure (± 1 mm : 16 et 144), ramenées à 17,5 et 142,5 pour que la tête de φ 7 repose entièrement sur la plaque de la CAO (z 13,5 à 146,5), comme y ± 52,5 (la figure ne
   // donne pas y, et ± 56,5 est le bord de la plaque). Elles sont sur la face de la plaque (x −103,2) : dans la vue éclatée, elles partent avant le panneau (160 au lieu de 110).
-  const vp = grp(root, 'lr_vis_panneau_j1', [[-1, 0, 0], 160, 0]);
+  const vp = groupePose(root, 'lr_vis_panneau_j1', [[-1, 0, 0], 160, 0]);
   [[-52.5, 17.5], [52.5, 17.5], [-52.5, 142.5], [52.5, 142.5], [3, 17.5]].forEach(([y, z]) => vis(vp, [-103.2, y, z], [-1, 0, 0]));
   // Couvercle du boîtier de piles ([FANUC-LR] fig. 7.3.1 (a)) : 4 vis M4 × 20, aux coins du couvercle de la CAO (face y = 92 ; places mesurées sur la figure)
-  const vc = grp(root, 'lr_vis_couvercle_piles', [[0, 1, 0], 190, 0]);
+  const vc = groupePose(root, 'lr_vis_couvercle_piles', [[0, 1, 0], 190, 0]);
   [-37.7, 37.7].forEach(x => [27.1, 130.5].forEach(z => vis(vc, [x, 92, z], [0, 1, 0])));
   // Bouchon du réducteur J1 (M8 × 10, A97L-0318-0410#081010S, fig. 7.3.2) : le trou est dans la CAO, sur le dessus de la caisse arrière du socle, côté +y
   bouchon(root, 'lr_bouchon_graisse_j1', [-93, 46, 152], [0, 0, 1], true);
@@ -1681,10 +1682,10 @@ function pieces6R(M, P) {
   // Plaque ronde du J2 (fig. 7.3.2 : φ 91,5, 4 vis, bouchon à 27 mm au-dessus de l'axe ; mesuré). La CAO laisse un plat circulaire de r 46 à y = 117,5. DÉDUIT :
   // 3 mm d'épaisseur, peinte en jaune comme les carters (un disque d'aluminium nu virait au cuivre sous les reflets de la halle), vis M4 (taille non imprimée ;
   // le bouchon est M4 × 6).
-  const pj = grp(j1, 'lr_plaque_j2', [[0, 1, 0], 70, 0]);
+  const pj = groupePose(j1, 'lr_plaque_j2', [[0, 1, 0], 70, 0]);
   pj.add(at(cyl('y', 45.75, 3, M.jaune, { f: 0.6 }), 0, 117.5, D1));
   bouchon(pj, 'lr_bouchon_graisse', [0, 120.5, D1 + 27], [0, 1, 0]);
-  const vj = grp(j1, 'lr_vis_plaque_j2', [[0, 1, 0], 120, 0]);
+  const vj = groupePose(j1, 'lr_vis_plaque_j2', [[0, 1, 0], 120, 0]);
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([i, j]) => vis(vj, [27.5 * i, 120.5, D1 + 27.5 * j], [0, 1, 0]));
   // Repère de l'axe 2 : trait horizontal de 13 mm selon y, à la hauteur de l'axe, de part et d'autre du jour oreille / bras (moitié fixe sur l'oreille, moitié mobile
   // sur le bras 1, qui est en retrait de 23 mm dans la CAO)
@@ -1698,10 +1699,10 @@ function pieces6R(M, P) {
   // ----- Carter J3 (seg3) -----
   // Butée de l'axe 3 (fig. 3.3 (a)) : goupille élastique A6-PS-8X20S (φ 8 × 20, lue dans la référence) et butée A290-7142-X427 (non cotée), sur le carter J3, au
   // creux en goutte de la CAO (x 56, z −8 par rapport à l'axe 3), face +y. Le manuel ne montre pas la contre-butée du bras 1 : non modélisée.
-  const bj = grp(j3, 'lr_butee_j3', [[0, 1, 0], 40, 0]);
+  const bj = groupePose(j3, 'lr_butee_j3', [[0, 1, 0], 40, 0]);
   bj.add(at(cyl('y', 4, 18, M.metal, { f: 0.5 }), 56, 62, -8), at(cyl('y', 6.3, 8, M.dark, { f: 1 }), 56, 71, -8));
   // Couvercle J3 (fig. 8.1 (b)) : 4 vis M4 × 10, 2,0 N·m, sur les quatre lamages de la CAO (plan arrière incliné de 10°)
-  const dj = [-0.9848, 0, 0.1736], vj3 = grp(j3, 'lr_vis_couvercle_j3', [dj, 60, 0]);
+  const dj = [-0.9848, 0, 0.1736], vj3 = groupePose(j3, 'lr_vis_couvercle_j3', [dj, 60, 0]);
   [[-54.8, 50, -43.5], [-54.8, -50, -43.5], [-33.3, 54, 78], [-33.3, -54, 78]].forEach(p => vis(vj3, p, dj));
   // Bouchon du réducteur J4 : dessus du carter J3, côté +y, près du jour de l'avant-bras (fig. 7.3.2). Place DÉDUITE (± 15 mm)
   bouchon(j3, 'lr_bouchon_graisse', [80, 30, 51], [0.13, 0, 0.99]);
@@ -1721,10 +1722,12 @@ function pieces6R(M, P) {
 // Coques de fonderie du LR Mate (site seul, étape 7) : le groupe `nom` du modèle r6, étiqueté « fonte » (09_coupe.js : section en aluminium brut, intérieur en fonte brute), posé
 // dans parent ; ex : sa place dans la vue éclatée de l'inspecteur ([direction, distance, délai]), pour une pièce que FANUC démonte. Rend le groupe de la pièce, ou null si le
 // fichier autonome n'a pas ce groupe (la CAO pleine reste alors dans le segment).
-function pieceLR(K, M, nom, parent, ex) {
-  if (!glbGroupe('r6', nom).length) return null;
+function pieceLR(K, M, nom, parent, ex) { return glbGroupe('r6', nom).length ? piecePosee(K, M, 'r6', nom, parent, 'fonte', ex) : null; }
+// Pièce nom du modèle mod posée dans parent, étiquetée pour l'écorché en coupe (coupe : « fonte », « coque » ou « pose », 09_coupe.js) ; ex : sa place dans la vue éclatée
+// de l'inspecteur : elle a alors son propre groupe. Rend le groupe qui la porte.
+function piecePosee(K, M, mod, nom, parent, coupe, ex) {
   let h = parent; if (ex) { h = new THREE.Group(); h.userData.ex = ex; parent.add(h); }
-  glbPiece(K, M, 'r6', nom, h).userData.coupe = 'fonte'; return h;
+  glbPiece(K, M, mod, nom, h).userData.coupe = coupe; return h;
 }
 // 6 axes : FANUC LR Mate 200iD, ramené aux cotes de l'atelier par outils/modeles/faire_atelier_glb.py (bras 300, avant-bras 300 ; épaule et coude sans décalage ;
 // bride à 48,5 mm du centre W du poignet, où se fixe la pince de l'atelier). Groupes et repères inchangés : MGD, MGI et leçons ne bougent pas.
@@ -2364,8 +2367,7 @@ function visSemelle(K, M, seg0, root, o) {
   });
   if (!K.live) return;
   const { dk, k, w } = { 10: { dk: 16, k: 10, w: [10.5, 20, 2] }, 8: { dk: 13, k: 8, w: [8.4, 16, 1.6] }, 6: { dk: 10, k: 6, w: [6.4, 12, 1.6] } }[o.d], zt = o.z + w[2];      // zt : dessous de la tête
-  const ex = (g, d) => { g.userData.coupe = 'pose'; g.userData.ex = [[0, 0, 1], d, 0]; root.add(g); return g; };
-  const vis = ex(fi(new THREE.Group(), o.fi + 'vis_semelle'), o.up), rondelles = ex(fi(new THREE.Group(), o.fi + 'rondelle_semelle'), o.up / 2);
+  const vis = groupePose(root, o.fi + 'vis_semelle', [[0, 0, 1], o.up, 0]), rondelles = groupePose(root, o.fi + 'rondelle_semelle', [[0, 0, 1], o.up / 2, 0]);
   o.pts.forEach(([x, y]) => {
     rondelles.add(at(pxRev([[w[0] / 2, 0], [w[1] / 2, 0], [w[1] / 2, w[2]], [w[0] / 2, w[2]], [w[0] / 2, 0]], M.metal, { open: true, f: 0.15, seg: 40 }), x, y, o.z));
     const t = pxVis(dk / 2, [x, y, zt], [0, 0, 1], M.metal); t.scale.z = k / (1.1 * dk / 2);       // pxVis a une tête de 1,1 r : mise à la hauteur de la norme
@@ -2382,7 +2384,6 @@ function visSemelle(K, M, seg0, root, o) {
 // faire_atelier_glb.py) : x 123 → 103. Chaque groupe est « posé » : l'écorché en coupe (09_coupe.js) le coupe avec son carter ; userData.ex : la vue éclatée de l'inspecteur le sort.
 function pieces3R(M, P) {
   const { root, j1, j2, j3 } = P, L1 = R3.L1, L2 = R3.L2;
-  const grp = (parent, k, ex) => { const g = fi(new THREE.Group(), k); g.userData.coupe = 'pose'; if (ex) g.userData.ex = ex; parent.add(g); return g; };
   // Vis à six pans creux M3 : ISO 4762, tête φ 5,5 × 3, soit la M4 du SR-3iA × 0,75 ramenée à la taille normalisée voisine. Tête posée en p sur la face, sortant le long de d
   // (unitaire), enfoncée de 0,2 mm dans la face pour qu'aucun jour ne se voie sur les arrondis
   const vis = (g, p, d) => g.add(pxVis(2.75, [p[0] - 0.2 * d[0], p[1] - 0.2 * d[1], p[2] - 0.2 * d[2]], d, M.metal));
@@ -2393,15 +2394,15 @@ function pieces3R(M, P) {
     m.position.set(0, r, (z0 + z1) / 2); m.rotation.x = -pente; m.userData.coupe = 'pose'; pivot.rotation.z = (az - 90) * DEG; pivot.add(fi(m, 'r3_repere_calage')); parent.add(pivot);
   };
   // Vis du capot du bras 2 (SR-3iA : quatre vis A290-7116-X409 par-dessous, fig. 7.3.2 (a) vue A) : SR-3iA [43,9 ; ±52] et [164 ; ±47,8] × 0,75, sous le dessus plat du bras (z 168)
-  const vc = grp(j2, 'r3_vis_capot', [[0, 0, -1], 40, 0]);                    // le capot (site) monte de 172,5 : les vis descendent
+  const vc = groupePose(j2, 'r3_vis_capot', [[0, 0, -1], 40, 0]);                    // le capot (site) monte de 172,5 : les vis descendent
   [[32.9, 39], [32.9, -39], [103, 35.85], [103, -35.85]].forEach(([x, y]) => vis(vc, [x, y, 168], [0, 0, -1]));
   // Vis du couvercle du réducteur J2, sous le bras 1 (SR-3iA : quatre vis sur r 40, à −19°, 70°, 161° et −109° autour de l'axe J2) : r 30, sous le disque de fonderie (z 122,25)
-  const v2 = grp(j1, 'r3_vis_couvercle_j2', [[0, 0, -1], glbGroupe('r3', 'couvercle_j2').length ? 127.5 : 60, 0]);     // site : plus loin que le couvercle (82,5), qui descend après elles
+  const v2 = groupePose(j1, 'r3_vis_couvercle_j2', [[0, 0, -1], glbGroupe('r3', 'couvercle_j2').length ? 127.5 : 60, 0]);     // site : plus loin que le couvercle (82,5), qui descend après elles
   [-19, 70, 161, -109].forEach(a => vis(v2, [L1 + 30 * Math.cos(a * DEG), 30 * Math.sin(a * DEG), 122.25], [0, 0, -1]));
   // Vis de la plaque arrière du coffret (SR-3iA : quatre vis M4 × 12 à 50,3 mm de l'axe, z 237 et 372 du repère de la rehausse, déduites) : y ±37,7 ; z 15,75 et 117, sur la face plane (x −99)
   // Site : la plaque est une pièce à part, qui porte ses vis (têtes et tiges M3 × 10, faites avec elle : socle_bras1_sr3ia) et part avec elles ; seul le fichier autonome les dessine ici
   if (!glbGroupe('r3', 'plaque_ar').length) {
-    const vp = grp(root, 'r3_vis_plaque_ar', [[-1, 0, 0], 60, 0]);
+    const vp = groupePose(root, 'r3_vis_plaque_ar', [[-1, 0, 0], 60, 0]);
     [[37.7, 15.75], [-37.7, 15.75], [37.7, 117], [-37.7, 117]].forEach(([y, z]) => vis(vp, [-99, y, z], [-1, 0, 0]));
   }
   // Repères de calage : J1 (socle r 49,5 / bras 1 r 48), J2 (bras 1 r 43,5 / moyeu du bras 2 r 46,1), côté +y comme le SR-3iA ; J3 (nez conique du bras 2, de r 12 à 13,9 / collier noir de
@@ -2422,8 +2423,8 @@ function build3R(M, K) {
   // × 0,75, déduites). Le fichier autonome garde les carters pleins de la CAO, dans les segments. Les pièces démontables partent comme celles du SR-3iA (buildScara), aux distances × 0,75.
   const fonte3 = glbGroupe('r3', 'socle').length > 0;
   if (fonte3) {
-    ['socle', 'coffret'].forEach(n => { glbPiece(K, M, 'r3', n, root).userData.coupe = 'fonte'; });
-    const pq = new THREE.Group(); pq.userData.ex = [[-1, 0, 0], 127.5, 0]; root.add(pq); glbPiece(K, M, 'r3', 'plaque_ar', pq).userData.coupe = 'fonte';
+    ['socle', 'coffret'].forEach(n => piecePosee(K, M, 'r3', n, root, 'fonte'));
+    piecePosee(K, M, 'r3', 'plaque_ar', root, 'fonte', [[-1, 0, 0], 127.5, 0]);
   }
   // Site : actionneurs creux Harmonic Drive FHA-11C-50 (axe 1) et FHA-8C-50 (axe 2), les câbles passent par leur arbre creux ; axe 3 : courroie3R. Le FHA-11C est tourné de 110° sur son
   // axe : la boîte de ses câbles, qui dépasse du carré de 60 jusqu'à r 57,7, loge alors dans le bossage arrière du socle (jeu de 6 mm à la paroi ; à 0°, elle traversait la paroi de 10,6 mm)
@@ -2431,16 +2432,15 @@ function build3R(M, K) {
   K.joint(0, root, { pos: [0, 0, 300], axis: [0, 0, 1], d0: [1, 0, 0], r: 96, lab: [-30, -80, 320] });
   const j1 = new THREE.Group(); j1.userData.seg = 1; root.add(j1); P(1, j1);
   if (glbGroupe('r3', 'bras1').length > 0) {                               // bras 1 (coque de fonderie), capot de l'axe 1 (se lève de 97,5) et couvercle de l'axe 2 (descend de 82,5, après ses vis)
-    glbPiece(K, M, 'r3', 'bras1', j1).userData.coupe = 'fonte';
-    const cj = new THREE.Group(); cj.userData.ex = [[0, 0, 1], 97.5, 0]; j1.add(cj); glbPiece(K, M, 'r3', 'capot_j1', cj).userData.coupe = 'coque';
-    const vj = new THREE.Group(); vj.userData.ex = [[0, 0, -1], 82.5, 0]; j1.add(vj); glbPiece(K, M, 'r3', 'couvercle_j2', vj).userData.coupe = 'fonte';
+    piecePosee(K, M, 'r3', 'bras1', j1, 'fonte');
+    piecePosee(K, M, 'r3', 'capot_j1', j1, 'coque', [[0, 0, 1], 97.5, 0]);
+    piecePosee(K, M, 'r3', 'couvercle_j2', j1, 'fonte', [[0, 0, -1], 82.5, 0]);
   }
   ringAt(K, M, 0, j1, 'z', 50, [0, 0, 126]);
   axe(K, M, 1, j1, { pos: [R.L1, 0, 140], dir: [0, 0, 1], rg: 30, lg: 12, rm: 22, lm: 44, rad: 60, bs: 30, fha: 'fha8' });
   const j2 = at(new THREE.Group(), R.L1, 0, 0); j2.userData.seg = 2; j1.add(j2); P(2, j2);
   if (glbGroupe('r3', 'capot2').length > 0) {                              // capot du bras 2 (coque) et ce qu'il emporte : se lève de 172,5 après ses quatre vis
-    const c = new THREE.Group(); c.userData.ex = [[0, 0, 1], 172.5, 0]; j2.add(c);
-    glbPiece(K, M, 'r3', 'capot2', c).userData.coupe = 'coque'; glbPiece(K, M, 'r3', 'capot2_dessus', c).userData.coupe = 'pose';
+    piecePosee(K, M, 'r3', 'capot2_dessus', piecePosee(K, M, 'r3', 'capot2', j2, 'coque', [[0, 0, 1], 172.5, 0]), 'pose');
   }
   ringAt(K, M, 1, j2, 'z', 48, [0, 0, 146]);
   axe(K, M, 2, j2, { pos: [R.L2 - 52, 0, 175], dir: [0, 0, 1], rg: 16, lg: 7, rm: 13, lm: 32, rad: 50, bs: 26, red: 'hd5xh', mot: 'servo22', yr: C3R.zs - 175, ym: C3R.zs - 175 + 15.7 + C3R.ep });
