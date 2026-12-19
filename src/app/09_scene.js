@@ -2239,7 +2239,7 @@ function buildDelta(M, K) {
   const place = (m, a, b) => { _d.subVectors(b, a); const len = _d.length(); m.position.addVectors(a, b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(yAx, _d.divideScalar(len)); m.scale.set(1, len, 1); };
   let lq0 = NaN, lq1 = NaN, lq2 = NaN, lvv = false;
   return {
-    root, tcp, rods, plat, pivs, swings, ears, tab, souffle: ventouse.userData.ecrase, tool: k => { cupG.visible = k === 'cup'; if (vide) vide.visible = videP.visible = k === 'cup'; },                         // exposés pour les tests de la scène (tests/delta-scene.js) : tiges, plateforme, pivots des moteurs, bras (qu'on peut tourner sans passer par le MGD), cercles du carter et de la patte
+    root, tcp, rods, plat, pivs, swings, ears, tab, souffle: ventouse.userData.ecrase, tool: k => { cupG.visible = k === 'cup'; if (vide) vide.visible = videP.visible = k === 'cup'; },                         // exposés pour les tests de la scène : tiges, plateforme, pivots des moteurs, bras (qu'on peut tourner sans passer par le MGD), cercles du carter et de la patte
     // Place tout à partir de q. Si le MGD échoue (pose impossible, ce qui n'arrive pas dans les butées livrées), on garde la dernière pose valide.
     set(q) {
       const vv = !!(vide && vide.visible);
@@ -2607,14 +2607,14 @@ const ENV = {
   delta({ R, dm, grp, put, surf, legs, rect }) {
     // Cellule du Delta : il travaille suspendu, à un bâti OUVERT SUR L'AVANT (comme le décor du 6 axes, rien devant les vues prédéfinies).
     // Deux montants à l'arrière (x = −700), une poutre en haut et une poutre basse entre eux ; la poutre basse reçoit la patte du carter (porte-à-faux de 550 mm).
-    // Face (caméra à +X), Côté (−Y), Dessus et Iso (+X, −Y) ne voient donc jamais le bâti entre elles et le robot : tests/delta-scene.js le vérifie.
+    // Face (caméra à +X), Côté (−Y), Dessus et Iso (+X, −Y) ne voient donc jamais le bâti entre elles et le robot.
     // Sous le robot, une table dont le plateau est à z = −1000 : la plateforme descend au plus à −937 (butées), moins 6 mm d'épaisseur.
     // Les montants sont à 700 mm de l'axe, plus loin que tout ce que la plateforme atteint dans les butées (|x| ≤ 566, |y| ≤ 534, rayon de plaque 63).
     const top = photoUp(surf(dm('#E4E7EA', false, 1, 1), '#4B515A'), 'alu', { grain: true }), frame = photoUp(dm('#2C3036', false, 0.6, 0.3), 'usure', { nomap: true }), ZT = CELL.delta.z, FLOOR = DELTA_SITE.floorZ;
     put(grp(at(slab(rect(-620, -620, 620, 620, 46), 40, top, 5), 0, 0, ZT - 20), ...legs([[-560, -560], [560, -560], [-560, 560], [560, 560]], 60, ZT - 40 - FLOOR, ZT - 40, frame)));
     // Un matériau par pièce : chacune passe en transparence seule si elle se trouve entre la caméra et le robot (vue libre à la souris)
     const alu = () => photoUp(dm('#8B939E', true, 0.5, 0.6), 'alu', { grain: true, c: '#C3C8CE', r: 1, m: 1 });
-    // Chaque pièce est un objet de décor distinct (sa boîte englobante est donc exacte : tests/delta-scene.js s'en sert)
+    // Chaque pièce est un objet de décor distinct (sa boîte englobante est donc exacte)
     // Les quatre pièces du portique viennent de DELTA_SITE.boxes (montant, montant, poutre haute, poutre basse : z de 40 à 100, comme la patte du carter) : ce sont les mêmes boîtes
     // que celles dont DELTA.paramErrors garde ses distances
     put(grp(...[-640, 640].map(y => box(150, 150, 14, frame, -700, y, FLOOR + 7))));
@@ -3720,12 +3720,10 @@ function wkCtx(R, g) {
   return {
     slab(x0, x1, y0, y1, z0, z1, hex) { bx(x0, x1, y0, y1, z0, z1, typeof hex === 'string' ? wkMat(hex) : hex); },
     tslab(x0, x1, y0, y1, z0, z1, kind, o = {}) { bx(x0, x1, y0, y1, z0, z1, wkMat(o.tint || '#FFFFFF', { map: wkTex(kind), r: o.r ?? 0.7, m: o.m ?? 0.1 })); },
-    bin(x0, x1, y0, y1, zTop, zFloor, hex, z0 = 0) { const m = wkMat(hex, { r: 0.55 }), t = 10; bx(x0, x1, y0, y1, z0, zFloor, wkMat('#DADDE1', { r: 0.8 })); bx(x0, x1, y0, y0 + t, zFloor, zTop, m); bx(x0, x1, y1 - t, y1, zFloor, zTop, m); bx(x0, x0 + t, y0 + t, y1 - t, zFloor, zTop, m); bx(x1 - t, x1, y0 + t, y1 - t, zFloor, zTop, m); },
     pocket(cx, cy, z, hl, hw, yaw) {
       const sh = new THREE.Shape([[-hl - 3, -hw - 3], [hl + 3, -hw - 3], [hl + 3, hw + 3], [-hl - 3, hw + 3]].map(p => new THREE.Vector2(...p))); sh.holes.push(new THREE.Path([[-hl, -hw], [-hl, hw], [hl, hw], [hl, -hw]].map(p => new THREE.Vector2(...p))));
       const m = at(new THREE.Mesh(new THREE.ShapeGeometry(sh), dark), cx, cy, z + 1.2); m.rotation.z = yaw * DEG; m.receiveShadow = true; g.add(m);
     },
-    hole(x, y, z, r, hex) { const m = at(new THREE.Mesh(new THREE.CircleGeometry(r, 36), hex ? wkMat(hex, { r: 0.9 }) : dark), x, y, z + 1.2); m.receiveShadow = true; g.add(m); },
     mark(x, y, z, hx, hy, dashed) { loop([[x - hx, y - hy], [x + hx, y - hy], [x + hx, y + hy], [x - hx, y + hy]], z + 2.5, dashed); },
     outline(pts, z) { loop(pts, z + 2, true); },
     tag(x, y, z, html) { const o = at(new THREE.Object3D(), x, y, z); g.add(o); label('wk', html, o, R.id).deep = true; },
@@ -3784,37 +3782,6 @@ function wkCtx(R, g) {
       wkGearMotor(add, along, x1, y1, zt, mot);
       if (along) { bx(x0, x1, y0 + 2, y0 + 6, zt + 6, zt + 20, gd, false); bx(x0, x1, y1 - 6, y1 - 2, zt + 6, zt + 20, gd, false); }
       else { bx(x0 + 2, x0 + 6, y0, y1, zt + 6, zt + 20, gd, false); bx(x1 - 6, x1 - 2, y0, y1, zt + 6, zt + 20, gd, false); }
-    },
-    // Presse : chapeau sur les quatre montants, vérin, coulisseau et poinçon guidés entre les montants (ils descendent sur le flan : voir wkAnim)
-    press() {
-      const head = wkMat('#D9621A', { r: 0.5, m: 0.2 }), cylm = wkMat('#3A3F46', { r: 0.5, m: 0.45 }), chrome = wkMat('#E6EAEE', { r: 0.16, m: 1 }), plat = wkMat('#5B636D', { r: 0.5, m: 0.5 }), punch = wkMat(COL.steel, { r: 0.3, m: 0.85 });
-      bx(240, 420, -60, 170, 372, 410, head); add(at(cyl('z', 36, 56, cylm, { f: 4 }), 330, 52, 410));
-      const ram = new THREE.Group(); g.add(ram);
-      [box(164, 128, 26, plat, 330, 52.5, 259), box(72, 92, 14, punch, 290, 40, 239)].forEach(m => { m.castShadow = m.receiveShadow = true; ram.add(m); });
-      const rod = add(at(cyl('z', 13, 1, chrome, { f: 0.3 }), 330, 52, 272)); rod.scale.z = 138;
-      g.userData.press = { ram, rod, top: 272, travel: 218, u: 0, ph: 0, t: 0, key: null };
-    },
-    // Palette en bois : trois semelles, des plots, un plancher de planches (dessus à zt)
-    pallet(x0, x1, y0, y1, zt, z0 = 0) {
-      const w = wkMat('#C9C2B5', { map: wkTex('wood'), r: 0.85 }), d = wkMat('#ADA392', { map: wkTex('wood'), r: 0.9 }), h = zt - z0, Z = f => z0 + h * f;
-      [y0 + 15, (y0 + y1) / 2, y1 - 15].forEach(y => bx(x0, x1, y - 15, y + 15, z0, Z(0.14), w));
-      [x0 + 15, (x0 + x1) / 2, x1 - 15].forEach(x => [y0 + 15, (y0 + y1) / 2, y1 - 15].forEach(y => bx(x - 15, x + 15, y - 15, y + 15, Z(0.14), Z(0.72), d)));
-      [x0 + 15, (x0 + x1) / 2, x1 - 15].forEach(x => bx(x - 15, x + 15, y0, y1, Z(0.72), Z(0.86), w));
-      [[0, 22], [0.25, 15], [0.5, 22], [0.75, 15], [1, 22]].forEach(([f, hw]) => { const y = lerp(y0 + 22, y1 - 22, f); bx(x0, x1, y - hw, y + hw, Z(0.86), zt, w); });
-    },
-    // Tour CN : bâti et bac à copeaux, tôlerie (les boîtes de collision), côté droit et toit vitrés pour voir dedans, porte coulissante ouverte, poupée, mandrin, tourelle, pupitre
-    lathe(obst) {
-      const glass = wkMat('#A9BCCD', { r: 0.1, m: 0.2, op: 0.2 }), sheet = wkMat('#E4E7EB', { r: 0.45, m: 0.25 }), dark = wkMat('#3A3F46', { r: 0.6, m: 0.4 }), frame = wkMat('#5B636D', { r: 0.5, m: 0.4 }), chuck = wkMat(COL.steel, { r: 0.35, m: 0.85 });
-      bx(-170, 170, 320, 640, 0, 150, dark); bx(-130, 130, 350, 570, 150, 156, wkMat('#1E2126', { r: 0.9 }));
-      obst.forEach(o => { const b = o.b; if (o.name === 'le mandrin') return; const see = (b[0] >= 100 && b[3] - b[2] > 200) || /toit/.test(o.name), m = bx(b[0], b[1], b[2], b[3], Math.max(b[4], 150), b[5], see ? glass : sheet, false); if (see) m.renderOrder = 2; });
-      bx(130, 152, 330, 348, 150, 540, sheet); bx(130, 152, 582, 600, 150, 540, sheet); bx(130, 152, 330, 600, 150, 176, sheet); bx(-152, 152, 330, 600, 540, 556, frame);
-      bx(-170, 170, 600, 640, 150, 610, sheet); bx(-150, 150, 326, 332, 500, 540, wkMat('#2F5D9A', { r: 0.45, m: 0.3 }));
-      const door = new THREE.Group(), spin = at(new THREE.Group(), 0, 0, 330), into = (grp, m, sh = true) => { m.castShadow = sh; m.receiveShadow = true; grp.add(m); return m; }; g.add(door, spin);
-      into(door, box(188, 14, 376, sheet, -246, 311, 348)); into(door, box(128, 2, 200, glass, -246, 303, 370), false).renderOrder = 2; into(door, box(12, 8, 50, frame, -194, 300, 375));
-      bx(-90, 90, 548, 600, 220, 440, sheet); add(at(cyl('y', 70, 40, frame, { c: 1, f: 4 }), 0, 585, 330)); into(spin, at(cyl('y', 52, 45, chuck, { c: 1, f: 3 }), 0, 547, 0));
-      [0, 120, 240].forEach(a => into(spin, at(box(14, 18, 26, wkMat(COL.dark, { m: 0.5 })), 34 * Math.cos(a * DEG), 520, 34 * Math.sin(a * DEG))));
-      add(at(cyl('y', 26, 30, frame, { c: 1, f: 3 }), 96, 450, 250)); [0, 72, 144, 216, 288].forEach(a => add(at(box(8, 12, 22, chuck), 96 + 30 * Math.cos(a * DEG), 438, 250 + 30 * Math.sin(a * DEG))));
-      bx(160, 232, 296, 330, 250, 480, dark); bx(166, 226, 293, 296, 390, 466, wkMat('#3FA9F5', { r: 0.3 })); const lamp = wkMat('#12A06A'); lamp.emissive = col('#12A06A'); lamp.emissiveIntensity = 0.05; bx(172, 186, 293, 296, 300, 314, lamp); g.userData.lathe = { door, spin, lamp, s: 0, t: 0, done: false, w: 0 }; bx(204, 218, 293, 296, 300, 314, wkMat('#E5484D'));
     },
   };
 }
@@ -3881,7 +3848,7 @@ function wkScene(R) {
   Object.values(R.wkState).forEach(S => { if (S.g) S.g.visible = S === W; });
   if (W && !W.g) {
     W.g = new THREE.Group(); R.g3.add(W.g);
-    (POSTES[W.def.id] || W.def.build).call(W.def, wkCtx(R, W.g), W.g, R);
+    POSTES[W.def.id].call(W.def, wkCtx(R, W.g), W.g, R);
     W.meshes = W.objs.map(o => { const m = posteObj(o) || wkObjMesh(o); W.g.add(m); return m; });
     cellDecor(R, W);
     if (W.def.screws) { const sm = wkMat(COL.steel, { r: 0.3, m: 0.85 }), hg = geo('screwHead', () => new THREE.CylinderGeometry(5.5, 5.5, 4, 6).rotateX(Math.PI / 2).translate(0, 0, 2)); W.scrM = W.def.screws.map(p => { const g = new THREE.Group(); g.add(new THREE.Mesh(hg, sm), at(cyl('z', 2.4, 8, sm, { f: 0.5 }), 0, 0, -8)); g.position.set(p[0], p[1], W.def.screwZ - 4); W.g.add(g); return g; }); }
@@ -4081,7 +4048,7 @@ function syncWk(R, F) {
   const q = R.qv || R.q, hi = W.objs.findIndex(o => o.held), G = playing && playing.R === R && playing.pince;
   const prise = hi >= 0 ? W.objs[hi] : G && G.e.rel ? { ...W.objs[G.e.obj], held: true, rel: G.e.rel } : !G && R.gripFx && R.gripFx.rel ? { ...W.objs[R.gripFx.i], held: true, rel: R.gripFx.rel } : null;     // pièce tenue, ou sur laquelle les doigts se ferment (programme ou pupitre)
   if (prise && tk === 'grip') { const o = prise, H = HAND[R.id], Tp = toolPose(R, q), P = heldPose(R, o, q); if (Tp) { const cl = M3.v(M3.tr(P.R), [Tp.R[H.axis], Tp.R[3 + H.axis], Tp.R[6 + H.axis]]); R.gripW = o.shape === 'box' ? Math.abs(cl[0]) * o.sx + Math.abs(cl[1]) * o.sy : 2 * o.r; } } else if (tk !== 'grip' || !(R.gripV > 0)) R.gripW = 0;      // en s'ouvrant, les doigts repartent de la largeur de la pièce
-  const gl = wkAnim(R, W, F, q);                              // convoyeurs, presse, tour : ce qui bouge pendant le cycle (gl : produits qui arrivent sur la bande)
+  const gl = wkAnim(R, W, q);                              // convoyeurs, presse, tour : ce qui bouge pendant le cycle (gl : produits qui arrivent sur la bande)
   syncPieces(R, W, q, gl, dt);
   if (TRACE[tk] && R.grip && !playing) beadAdd(R, F.tip, q);
   syncCellule(R, W, dt); syncOutil(R, W, F.tip, dt);

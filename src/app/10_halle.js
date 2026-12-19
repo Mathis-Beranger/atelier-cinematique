@@ -395,7 +395,7 @@ function opStep(now) {
 // qu'un produit attend au poste de prise (cellule photoélectrique) ; vide, elle tourne en continu pendant le programme. Presse : le coulisseau descend sur le flan posé, bras sorti (rideau lumineux).
 // Tour : porte fermée et broche en rotation quand la pièce brute est serrée et le bras sorti ; la porte se rouvre à la fin de l'usinage ou si le bras revient.
 // Arrêt d'urgence : tout se fige (la broche finit de tourner). Mouvement réduit : pas de défilement ni de course, les états changent d'un coup.
-function wkAnim(R, W, F, q) {
+function wkAnim(R, W, q) {
   const A = W.g && W.g.userData; if (!A || !(A.belts || A.press || A.lathe)) return null;
   const dt = Math.min(0.1, T.dt / 1000) || 0, calme = CALM.matches, arret = !!R.estop, dtm = arret ? 0 : dt, run = !!(playing && playing.R === R && playing.prog); let gl = null;
   if (A.belts) {

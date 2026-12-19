@@ -274,7 +274,7 @@ function progUI() {
   let n = 0, t = 0, k = '';
   const cs = ROBOTS.map(o => { const c = wkCount(o), l = WORKS[o.id].length; n += c; t += l; k += c + ','; return [o.id, c, l]; });
   if (_progKey === k) return; _progKey = k;
-  cs.forEach(([id, c, l]) => { const el = $('prog-' + id), b = $('bar-' + id); if (el) el.textContent = `${c}/${l}`; if (b) b.style.width = (l ? c / l * 100 : 0) + '%'; });
+  cs.forEach(([id, c, l]) => { const el = $('prog-' + id); if (el) el.textContent = `${c}/${l}`; });
   const a = $('prog-all'); if (a) a.textContent = `${n}/${t}`;
 }
 // Les trois temps d'une leçon : pronostic (ou calcul), essai, idée à retenir. On n'affiche que l'étape en cours.

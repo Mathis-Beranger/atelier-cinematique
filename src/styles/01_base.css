@@ -113,7 +113,6 @@ canvas.plot{display:block;width:100%;aspect-ratio:1/1;touch-action:none;cursor:c
 .btn{border:1px solid var(--line);background:none;border-radius:99px;padding:7px 4px;font-size:13px;font-weight:600;text-align:center}
 .btn:hover:not(:disabled){background:var(--soft)} .btn:disabled{opacity:.45;cursor:default}
 .btn.set{border-color:var(--ink)} .btn.q{color:var(--q);border-color:var(--q)} .btn.x{color:var(--x-ink);border-color:var(--x)}
-#trajmsg{font-size:13px;color:var(--mute);margin:0} #trajmsg:empty{display:none} #trajmsg.bad{color:var(--bad-ink)}
 
 /* Leçon */
 .lesson{display:flex;flex-direction:column;gap:10px}
