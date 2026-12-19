@@ -112,7 +112,7 @@ réelles (`donControle`). `?test` et `?debug` lisent et construisent tout d'abor
 `window.atelierPret` (robot de départ affiché), `robotPret(id, organes)` (promesse : ce robot est construit et complet ;
 `organes` : 1 avec les organes de son écorché, 2 avec ceux de son inspecteur) et `window.atelierCalme` (plus rien en cours de
 lecture, de construction ni de compilation, organes internes compris, et l'image qui suit est dessinée : `donPasses`) ;
-`outils/captures/ouvrir.py` (`attendre`) les réunit.
+`outils/captures/ouvrir.py` (`attendre`, `page_atelier`) les réunit ; les tests de scène passent par `outils/pilote_chromium.py`.
 
 ## Données embarquées
 
