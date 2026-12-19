@@ -9,11 +9,15 @@ function makeTrace(R, qs, kind, label, law, others, fail) {
   law.xs = law.samples.map(s => fkSafe(R, s.q).op);                        // poses de l'outil aux instants de la loi horaire (courbes)
   return { kind, label, qs, pts, xs, cum, len, fail, progress: 0, law, others, tNow: 0 };
 }
+// Durée du même chemin avec les deux autres profils : loi(p) rend la loi horaire du profil p
+const autresProfils = loi => Object.keys(PROFILES).filter(p => p !== profile).map(p => [p, loi(p).T]);
+// Postures des morceaux mises bout à bout (chaque morceau commence là où finit le précédent)
+const boutABout = legs => legs[0].concat(...legs.slice(1).map(l => l.slice(1)));
 function startPlay(R, plan, kind) {
   const qs = plan.qs, bad = qs.map(q => fkOK(R, q)).find(f => f.err);
   // Aucune pose, ou un point impossible : trajectoire refusée avec un message, sans rien lancer (les plans en tiennent compte déjà ; ceci est la garde)
   if (!qs.length || bad) { R.msg = { bad: true, text: `<b>Trajectoire impossible.</b> ${bad ? bad.err : plan.fail ? plan.fail.msg : 'Le point de départ n’est pas atteignable.'}` }; refresh(); return; }
-  const others = Object.keys(PROFILES).filter(p => p !== profile).map(p => [p, timeLaw(R, qs, p, kind).T]);
+  const others = autresProfils(p => timeLaw(R, qs, p, kind));
   lawKind = kind;
   play(R, makeTrace(R, qs, kind, kind === 'J' ? 'MoveJ' : 'MoveL', timeLaw(R, qs, profile, kind), others, plan.fail));
 }
@@ -37,7 +41,7 @@ function stepPlay(now) {
   if (p >= 1) {
     R.q = tr.qs[nn].slice(); R.qv = null; tr.progress = nn; tr.tNow = tr.law.T; playing = null;      // qv = null : la fin d'une trajectoire n'est pas lissée
     if (P.prog) prgTick(R, P, S.length - 1);
-    if (R.mode === 'op') { R.target = fkSafe(R, R.q).op.slice(); R.cfg = R.detectCfg(R.q); R.err = null; }
+    if (R.mode === 'op') { cibleSuit(R); R.err = null; }
     const key = tr.kind + ':' + tr.law.prof; R.played = R.played || {}; R.played[key] = (R.played[key] || 0) + 1;     // pour les leçons
     const L = tr.law, lim = L.lim ? ` (limité par ${L.lim.kind === 'vitesse' ? 'la vitesse' : 'l’accélération'} ${L.lim.tool ? 'de l’outil' : 'de ' + sub(R.joints[L.lim.axe].label)})` : '';
     const time = `${PROFILES[L.prof]} : <b>${fr(L.T, 2)} s</b>${lim}${tr.others && tr.others.length ? ' · ' + tr.others.map(([pr, T]) => `${PROFILES[pr]} : ${fr(T, 2)} s`).join(' · ') : ''}${tr.slow > 1.05 && !CALM.matches ? ` · vu au ralenti ×${fr(tr.slow, 1)}` : ''}.`;
@@ -84,15 +88,14 @@ function runChain(R, k) {
     via.push(P[i + 1].name);
   }
   if (!legs.length) { R.msg = { bad: true, text: `<b>${nm} impossible entre ${P[0].name} et ${P[1].name}.</b> ${fail && fail.msg ? fail.msg : ''}` }; refresh(); return; }
-  const qs = legs[0].concat(...legs.slice(1).map(l => l.slice(1))), bad = qs.map(x => fkOK(R, x)).find(f => f.err);
+  const qs = boutABout(legs), bad = qs.map(x => fkOK(R, x)).find(f => f.err);
   if (bad) { R.msg = { bad: true, text: `<b>Trajectoire impossible.</b> ${bad.err}` }; refresh(); return; }
   lawKind = k; R.seg = 0;
-  const tr = makeTrace(R, qs, k, nm, cycleLaw(R, legs, profile, k), Object.keys(PROFILES).filter(p => p !== profile).map(p => [p, cycleLaw(R, legs, p, k).T]), fail);
+  const tr = makeTrace(R, qs, k, nm, cycleLaw(R, legs, profile, k), autresProfils(p => cycleLaw(R, legs, p, k)), fail);
   tr.via = via; play(R, tr);
 }
 function runCycle(R) {
   const c = planCycle(R);
   if (c.err) { R.msg = { bad: true, text: `<b>Cycle impossible.</b> ${c.err}` }; refresh(); return; }
-  const qs = c.legs[0].concat(...c.legs.slice(1).map(l => l.slice(1)));
-  play(R, makeTrace(R, qs, 'C', 'Cycle 25-305-25', cycleLaw(R, c.legs, profile, 'L', 2), Object.keys(PROFILES).filter(p => p !== profile).map(p => [p, cycleLaw(R, c.legs, p, 'L', 2).T])));
+  play(R, makeTrace(R, boutABout(c.legs), 'C', 'Cycle 25-305-25', cycleLaw(R, c.legs, profile, 'L', 2), autresProfils(p => cycleLaw(R, c.legs, p, 'L', 2))));
 }

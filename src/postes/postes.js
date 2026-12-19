@@ -194,11 +194,13 @@ function pxTorche(live, M, H) {
 // Soufflet écrasé de c mm : le haut reste fixe, la lèvre remonte
 const pxEcrase = (m, z0) => c => { const k = 1 - c / SOUFFLET.h; m.scale.z = k; m.position.z = (z0 + SOUFFLET.h) * (1 - k); };
 const pxSoufflet = (r, z0, mat) => pxRev([[r, z0], [r, z0 + 0.8], [r * 0.7, z0 + 2.6, 0.5], [r * 0.88, z0 + 5.2, 0.9], [r * 0.54, z0 + 7.6, 0.6], [r * 0.74, z0 + 9.8, 0.9], [r * 0.46, z0 + 11.8, 0.5], [r * 0.46, z0 + 13]], mat, { f: 0.3, seg: 36 });
+// Bague et écrou six pans au-dessus du soufflet d'une ventouse (bas du soufflet à z0)
+const pxEcrouVentouse = (r, z0, m) => [pxRev([[r, z0 + 13], [r, z0 + 15]], m, { f: 0.2, seg: 16 }), at(new THREE.Mesh(geo('pxnut6', () => new THREE.CylinderGeometry(5.6, 5.6, 3, 6).rotateX(Math.PI / 2)), m), 0, 0, z0 + 16.5)];
 // Ventouse du Delta : soufflet silicone alimentaire (bleu, détectable), écrou, compensateur de niveau à ressort, bloc sous la plateforme ; lèvre à z = −len
 function pxVentouseDelta(live, M, len) {
   const mat = pxLive(live, M), g = new THREE.Group(), z = -len;
   const sf = pxSoufflet(12.5, z, mat('sil')); g.add(sf); g.userData.ecrase = pxEcrase(sf, z);
-  g.add(pxRev([[3.6, z + 13], [3.6, z + 15]], mat('tin'), { f: 0.2, seg: 16 }), at(new THREE.Mesh(geo('pxnut6', () => new THREE.CylinderGeometry(5.6, 5.6, 3, 6).rotateX(Math.PI / 2)), mat('tin')), 0, 0, z + 16.5));
+  g.add(...pxEcrouVentouse(3.6, z, mat('tin')));
   g.add(pxRev([[2.8, z + 18], [2.8, -7]], mat('chrome'), { f: 0.1, seg: 16 }), at(helix(4.3, len - 27, 6, 0.7, mat('steelS')), 0, 0, z + 18.5));
   g.add(pxRev([[7.5, -9], [8.5, -8], [8.5, -3.2], [6, -2.6]], mat('alu'), { f: 0.4, seg: 28 }));
   return g;
@@ -224,7 +226,7 @@ function pxOutilsPlans(live, M, zh) {
   hose(spray, 14.6, 20, 'pu');
   const cup = mk();      // ventouse à soufflet (nitrile noir) au bout de la tige chromée du vérin
   const sf = pxSoufflet(13, 0, mat('nbr')); cup.userData.ecrase = pxEcrase(sf, 0);
-  cup.add(sf, pxRev([[3.8, 13], [3.8, 15]], mat('tin'), { f: 0.2, seg: 16 }), at(new THREE.Mesh(geo('pxnut6', () => new THREE.CylinderGeometry(5.6, 5.6, 3, 6).rotateX(Math.PI / 2)), mat('tin')), 0, 0, 16.5),
+  cup.add(sf, ...pxEcrouVentouse(3.8, 0, mat('tin')),
     pxRev([[3.2, 18], [3.2, 46]], mat('chrome'), { f: 0.1, seg: 16 }));
   return { glue, paste, spray, cup };
 }

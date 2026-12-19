@@ -277,7 +277,7 @@ function decorStart() {
   if (!T.ok) return;
   T.decorL0 = { hemi: T.hemi.intensity, key: T.key.intensity, rim: T.rim.intensity, fill: T.fill.intensity, expo: T.renderer.toneMappingExposure, fog: T.scene.fog };
   const b = document.getElementById('decorbtn');
-  if (b) b.addEventListener('click', () => { DECOR.photo = !DECOR.photo; try { localStorage.setItem('atelier2-decor', DECOR.photo ? 'photo' : 'studio'); } catch (e) {} decorMode(); });
+  if (b) b.addEventListener('click', () => { DECOR.photo = !DECOR.photo; memoriser('atelier2-decor', DECOR.photo ? 'photo' : 'studio'); decorMode(); });
   const fin = () => setTimeout(chauffeAtelier, 400);         // scène dans son état final : programmes d'ombrage des autres robots et de l'écorché, en tâche de fond (09_chauffe.js)
   if (!decorHead()) { if (b) b.disabled = true; fin(); return; }
   // Usine réelle attendue : pas de brouillard dès la première image. Sinon chaque programme d'ombrage est compilé deux fois de suite,

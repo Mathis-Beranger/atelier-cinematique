@@ -5,6 +5,8 @@ const $ = id => document.getElementById(id);
 const _tokC = Object.create(null);
 const tok = n => _tokC[n] ?? (_tokC[n] = getComputedStyle(document.documentElement).getPropertyValue(n).trim());
 function tokClear() { for (const k in _tokC) delete _tokC[k]; }
+// Réglage gardé dans le navigateur (rien ne se passe si le stockage est refusé)
+function memoriser(cle, v) { try { localStorage.setItem(cle, v); } catch (e) {} }
 const ROBOTS = [R2, R3, SCARA, R6, DELTA], byId = Object.fromEntries(ROBOTS.map(R => [R.id, R]));
 ROBOTS.forEach(R => Object.assign(R, DYN[R.id])); DELTA.cycle = true; R2.jog = true;          // vitesses et accélérations maximales des axes (profils de vitesse) ; cycle 25-305-25 du Delta
 ROBOTS.forEach(R => Object.assign(R, { q: R.q0.slice(), mode: 'joint', cfg: R.detectCfg(R.q0), target: (R.fk(R.q0).op || []).slice(), err: null, A: null, B: null, traces: [], msg: null, ghostQ: null, rec: [] }));
@@ -20,7 +22,7 @@ const lawBound = (R, k) => k === 'vJ' || k === 'aJ' ? [5, 100, 5, 100] : LAWB[R.
 // une valeur réglée vaut pour tous, ramenée dans les bornes de chacun (500 mm/s réglés sur le Delta donnent 500 mm/s au 6 axes, 1 000 au 2R au plus).
 const LAWS = (() => { try { const s = JSON.parse(localStorage.getItem('atelier2-law')); return s && typeof s === 'object' ? s : {}; } catch (e) { return {}; } })();
 function applyLaw() { ROBOTS.forEach(R => { R.law = R.law || {}; ['vJ', 'aJ', 'vL', 'aL'].forEach(k => { const [lo, hi, , d] = lawBound(R, k), v = LAWS[k]; R.law[k] = Number.isFinite(v) ? clamp(Math.round(v), lo, hi) : d; }); }); }
-function lawSave() { applyLaw(); try { localStorage.setItem('atelier2-law', JSON.stringify(LAWS)); } catch (e) {} }
+function lawSave() { applyLaw(); memoriser('atelier2-law', JSON.stringify(LAWS)); }
 applyLaw();
 // Points de trajectoire : autant qu'on veut, nommés A, B, C… dans l'ordre (renommés si on en supprime un). R.A et R.B désignent le segment
 // affiché dans l'onglet Vitesse (R.seg) : le calcul et les courbes de la loi restent ceux d'un mouvement d'un point à l'autre.
@@ -33,14 +35,6 @@ ROBOTS.forEach(R => {
   Object.defineProperty(R, 'A', { configurable: true, get() { return this.poses[segOf(this)] || null; }, set: clr });
   Object.defineProperty(R, 'B', { configurable: true, get() { return this.poses.length > 1 ? this.poses[segOf(this) + 1] : null; }, set: clr });
 });
-function syncPts(R, busy) {
-  const P = R.poses, s = segOf(R), bt = $('setP'), lb = `+ Poser ${posName(P.length)}`, box = $('dwpts');
-  if (!bt || !box) return;                                         // écran à cartes : A et B sont dans la carte Trajectoire
-  if (bt.textContent !== lb) bt.textContent = lb;
-  const h = P.length ? `<span>Points</span>${P.map((p, i) => `${i ? `<i class="arr${P.length > 2 && i - 1 === s ? ' on' : ''}" aria-hidden="true">→</i>` : ''}<span class="pt"><button type="button" data-ptgo="${i}" title="Placer le robot sur ${p.name}">${p.name}</button><button type="button" data-ptdel="${i}" title="Supprimer ${p.name}" aria-label="Supprimer le point ${p.name}">×</button></span>`).join('')}` : '';
-  if (box._h !== h) { box._h = h; box.innerHTML = h; }
-  box.querySelectorAll('button').forEach(b => { b.disabled = busy; });
-}
 let cur = R2, playing = null, hot = null, hoverCfg = null, showWS = false, calcOpen = false, schema = false, ecorche = false, curvesOpen = false, qpOpen = false, chartMode = 'live', qpDrag = false;
 R6.cut = 400; DELTA.cut = -650;                                      // hauteur du plan de coupe horizontal de l’espace de travail (mm)
 SCARA.grip = 0; SCARA.gripV = 0;                                   // pince du SCARA : 0 = ouverte, 1 = fermée (consigne et valeur animée)
@@ -109,6 +103,10 @@ function tryQ(R, edit) {
   for (let k = 0; k < keep.length; k++) R.q[k] = keep[k];
   R.err = f.err; return false;
 }
+// Posture changée directement : en mode opérationnel, la cible et la configuration la suivent
+function cibleSuit(R) { if (R.mode === 'op') { R.target = fkSafe(R, R.q).op.slice(); R.cfg = R.detectCfg(R.q); } }
+// Place le robot sur la posture q (copiée)
+function poserQ(R, q) { R.q = q.slice(); R.err = null; cibleSuit(R); }
 const tipOf = R => fkSafe(R, R.q).tip;
 const allCfgs = R => R.cfgDefs.reduce((l, d) => l.flatMap(c => d.options.map(o => ({ ...c, [d.key]: o.v }))), [{}]);
 const sameCfg = (a, b) => Object.keys(a).every(k => a[k] === b[k]);
@@ -118,6 +116,6 @@ function setMode(R, m) {
   if (R.mode === m) return;
   if (m === 'op') { const f = fkOK(R, R.q); if (f.err) { R.err = f.err; return; } }   // posture impossible : on reste en articulaire, avec le message
   R.mode = m; R.err = null; R.msg = null; hot = null; hoverCfg = null;
-  if (m === 'op') { R.target = fkSafe(R, R.q).op.slice(); R.cfg = R.detectCfg(R.q); }
+  cibleSuit(R);
   if (R === cur) buildPanel(R);
 }

@@ -279,7 +279,7 @@ function progUI() {
 }
 // Les trois temps d'une leçon : pronostic (ou calcul), essai, idée à retenir. On n'affiche que l'étape en cours.
 function msStepNow(m, st) { if (st.done) return 'À retenir'; if (m.ask && st.pick === null) return 'Pronostic'; if (m.num && !st.numOk) return 'Calcul'; return 'Essai'; }
-function msSave() { try { localStorage.setItem('atelier2-ms', JSON.stringify(Object.fromEntries(ROBOTS.map(R => [R.id, msCount(R)])))); } catch (e) {} }
+function msSave() { memoriser('atelier2-ms', JSON.stringify(Object.fromEntries(ROBOTS.map(R => [R.id, msCount(R)])))); }
 function msGoto(R, i) { Object.assign(MS[R.id], { i, done: false, pick: null, help: false, wait: false, ref: null, seen: [], entered: false, grabbed: false, numOk: false, numTry: 0, numBad: null, numVals: null }); msSave(); }
 const parseNum = s => parseFloat(String(s).replace(/\s/g, '').replace(',', '.').replace(/[−–]/g, '-'));
 function msTarget(R) { if (R.tab === 'wk') return null; const st = MS[R.id], m = MISSIONS[R.id][st.i]; return m && m.goal && !st.done ? m.goal : null; }

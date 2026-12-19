@@ -251,12 +251,15 @@ function frameZ(ax, hint = [1, 0, 0]) {
 const GLUE_C = [[150, -60], [300, -60], [300, 80], [150, 80]];
 const GLUE_S = (() => { const s = []; for (let k = 0; k < 4; k++) { const a = GLUE_C[k], b = GLUE_C[(k + 1) % 4], n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5); for (let i = 0; i < n; i++) s.push([lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)]); } return s; })();
 const distC = (x, y) => Math.min(...GLUE_C.map((a, k) => { const b = GLUE_C[(k + 1) % 4], dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); }));
-function glueStats(W) {
+// Mesures du cordon d'un poste, recalculées seulement quand il a changé : calcul(B) sur ses points
+function cordonStats(W, calcul) {
   const B = W.bead || [], c = W._st; if (c && c.b === B && c.n === B.length) return c.v;
-  const cov = GLUE_S.filter(s => B.some(b => Math.abs(b[0] - s[0]) < 4 && Math.abs(b[1] - s[1]) < 4 && Math.hypot(b[0] - s[0], b[1] - s[1]) < 4)).length / GLUE_S.length;
-  const off = B.filter(b => distC(b[0], b[1]) > 6).length, v = { cov, off, n: B.length };
-  W._st = { b: B, n: B.length, v }; return v;
+  const v = calcul(B); W._st = { b: B, n: B.length, v }; return v;
 }
+const glueStats = W => cordonStats(W, B => {
+  const cov = GLUE_S.filter(s => B.some(b => Math.abs(b[0] - s[0]) < 4 && Math.abs(b[1] - s[1]) < 4 && Math.hypot(b[0] - s[0], b[1] - s[1]) < 4)).length / GLUE_S.length;
+  return { cov, off: B.filter(b => distC(b[0], b[1]) > 6).length, n: B.length };
+});
 // Programme exemple des bras plans : la ventouse prend chaque pièce et la pose à sa place (le vérin fait la descente)
 function planarPick(R, W, pairs, opts = {}) {
   const D = demoKit(R);
@@ -281,30 +284,24 @@ const SMD = [[160, -40], [220, -40], [160, 40], [220, 40]];
 // Presse (2R) : montants avant (obstacles) et arrière (décor) ; vis du couvercle (SCARA), numérotées en tournant : 1 et 3, 2 et 4 sont opposées
 const PRESS = { c: [[250, 290, 120, 160], [250, 290, -50, -15]], r: [[370, 410, 120, 160], [370, 410, -50, -15]], die: [290, 40] };
 const SCREWS = [[255, -155], [345, -155], [345, -245], [255, -245]];
-function pasteStats(W) {
-  const B = W.bead || [], c = W._st; if (c && c.b === B && c.n === B.length) return c.v;
+const pasteStats = W => cordonStats(W, B => {
   const d = b => Math.min(...PADS.map(p => Math.hypot(b[0] - p[0], b[1] - p[1])));
-  const v = { n: PADS.filter(p => B.some(b => Math.hypot(b[0] - p[0], b[1] - p[1]) <= 5)).length, off: B.filter(b => d(b) > 8).length, k: B.length };
-  W._st = { b: B, n: B.length, v }; return v;
-}
-function paintStats(W) {
-  const B = W.bead || [], cc = W._st; if (cc && cc.b === B && cc.n === B.length) return cc.v;
+  return { n: PADS.filter(p => B.some(b => Math.hypot(b[0] - p[0], b[1] - p[1]) <= 5)).length, off: B.filter(b => d(b) > 8).length, k: B.length };
+});
+const paintStats = W => cordonStats(W, B => {
   const [x0, x1, y0, y1] = PAINT; let n = 0, c = 0;
   for (let x = x0 + 5; x < x1; x += 10) for (let y = y0 + 5; y < y1; y += 10) { n++; if (B.some(b => Math.abs(b[0] - x) <= 15 && Math.abs(b[1] - y) <= 15 && Math.hypot(b[0] - x, b[1] - y) <= 15)) c++; }
-  const v = { cov: c / n, off: B.filter(b => b[0] < x0 - 20 || b[0] > x1 + 20 || b[1] < y0 - 20 || b[1] > y1 + 20).length, n: B.length };
-  W._st = { b: B, n: B.length, v }; return v;
-}
+  return { cov: c / n, off: B.filter(b => b[0] < x0 - 20 || b[0] > x1 + 20 || b[1] < y0 - 20 || b[1] > y1 + 20).length, n: B.length };
+});
 function segDist3(p, a, b) { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = u[0] * u[0] + u[1] * u[1] + u[2] * u[2], t = clamp(((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1] + (p[2] - a[2]) * u[2]) / l, 0, 1); return Math.hypot(p[0] - a[0] - t * u[0], p[1] - a[1] - t * u[1], p[2] - a[2] - t * u[2]); }
 const seamAng = (z, s) => Math.acos(clamp(z[0] * s.d[0] + z[1] * s.d[1] + z[2] * s.d[2], -1, 1)) / DEG;
-function weldStats(W) {
-  const B0 = W.bead || [], cc = W._st; if (cc && cc.b === B0 && cc.n === B0.length) return cc.v;
+const weldStats = W => cordonStats(W, B0 => {
   const B = B0.filter(b => b.length >= 6);
   const cov = SEAMS.map(s => { let n = 0, c = 0; for (let k = 0; k <= 24; k++) { n++; const p = s.a.map((v, i) => lerp(v, s.b[i], k / 24)); if (B.some(b => Math.hypot(b[0] - p[0], b[1] - p[1], b[2] - p[2]) <= 4)) c++; } return c / n; });
   let on = 0, good = 0, off = 0;
   B.forEach(b => { const d = SEAMS.map(s => segDist3(b, s.a, s.b)), k = d[0] <= d[1] ? 0 : 1; if (d[k] > 6) { off++; return; } on++; if (seamAng([b[3], b[4], b[5]], SEAMS[k]) <= 10) good++; });
-  const v = { cov, on, ang: on ? good / on : 0, off, n: B.length };
-  W._st = { b: B0, n: B0.length, v }; return v;
-}
+  return { cov, on, ang: on ? good / on : 0, off, n: B.length };
+});
 const WORKS = {
   r2: [
     { id: 'colle', ideaK: 'L', idea: 'Un suivi de contour se programme en MoveL : l’outil va tout droit d’un coin au suivant.',
