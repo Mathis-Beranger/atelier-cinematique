@@ -42,7 +42,7 @@ physMake('codeur', {
     const Rd = Math.min(w * 0.44, h * 0.4), cx = w / 2, cy = h * 0.56, [st, ed, dk] = lbSteel(C), abs = S.mode !== 'inc', th = S.th, chrome = C.dark ? '#1D2228' : '#3A414A';
     const ring = (r1, r2, a1, a2) => { x.beginPath(); x.arc(cx, cy, r2 * Rd, -a1, -a2, true); x.arc(cx, cy, r1 * Rd, -a2, -a1, false); x.closePath(); };
     // Disque de verre, moyeu
-    x.beginPath(); x.arc(cx, cy, Rd, 0, 2 * Math.PI); x.fillStyle = C.dark ? 'rgba(160,200,235,.16)' : 'rgba(120,170,215,.22)'; x.fill(); x.strokeStyle = ed; x.lineWidth = 1.5; x.stroke();
+    physDisc(x, cx, cy, Rd, C.dark ? 'rgba(160,200,235,.16)' : 'rgba(120,170,215,.22)'); x.strokeStyle = ed; x.lineWidth = 1.5; x.stroke();
     // Piste incrémentale : N traits opaques
     const p = 2 * Math.PI / S.N; x.fillStyle = chrome;
     for (let k = 0; k < S.N; k++) { ring(0.86, 0.975, th + (k + 0.25) * p, th + (k + 0.75) * p); x.fill(); }
@@ -52,16 +52,16 @@ physMake('codeur', {
       for (let j = 0; j < CD.nb; j++) { const r2 = 0.82 - (CD.nb - 1 - j) * 0.085, r1 = r2 - 0.07; let s0 = -1;
         for (let s = 0; s <= n; s++) { const c = S.mode === 'gray' ? s ^ (s >> 1) : s, on = s < n && !(c >> j & 1);               // bit 0 : opaque
           if (on && s0 < 0) s0 = s; if (!on && s0 >= 0) { ring(r1, r2, th + s0 * q, th + s * q); x.fill(); s0 = -1; } } } }
-    x.beginPath(); x.arc(cx, cy, (abs ? 0.2 : 0.3) * Rd, 0, 2 * Math.PI); x.fillStyle = st; x.fill(); x.strokeStyle = ed; x.stroke();
-    { const a = th + Math.PI / 2; x.strokeStyle = dk; x.lineWidth = 3; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + 0.18 * Rd * Math.cos(a), cy - 0.18 * Rd * Math.sin(a)); x.stroke(); }
+    physDisc(x, cx, cy, (abs ? 0.2 : 0.3) * Rd, st); x.strokeStyle = ed; x.stroke();
+    { const a = th + Math.PI / 2; x.strokeStyle = dk; x.lineWidth = 3; physSeg(x, cx, cy, cx + 0.18 * Rd * Math.cos(a), cy - 0.18 * Rd * Math.sin(a)); }
     // Tête de lecture : une barrette au-dessus du disque, une cellule par piste
     const cell = (r, a, v, col) => { const px = cx + r * Rd * Math.cos(a), py = cy - r * Rd * Math.sin(a), rr = Math.max(4, Rd * 0.028);
-      if (S.show.lum && v > 0.02) { const g = x.createRadialGradient(px, py, 0, px, py, rr * 3.2); g.addColorStop(0, `rgba(242,184,7,${0.75 * v})`); g.addColorStop(1, 'rgba(242,184,7,0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, rr * 3.2, 0, 2 * Math.PI); x.fill(); }
+      if (S.show.lum && v > 0.02) { const g = x.createRadialGradient(px, py, 0, px, py, rr * 3.2); g.addColorStop(0, `rgba(242,184,7,${0.75 * v})`); g.addColorStop(1, 'rgba(242,184,7,0)'); physDisc(x, px, py, rr * 3.2, g); }
       x.beginPath(); x.arc(px, py, rr, 0, 2 * Math.PI); if (v > 0.5) { x.fillStyle = '#F2B807'; x.fill(); } x.strokeStyle = col; x.lineWidth = 2.5; x.stroke(); return [px, py]; };
     x.strokeStyle = C.ink; x.globalAlpha = 0.5; x.lineWidth = 1; x.strokeRect(cx - Rd * 0.13, cy - Rd * 1.04, Rd * 0.26, Rd * (abs ? 0.78 : 0.24)); x.globalAlpha = 1;
     const qA = cell(0.918, CD.aA + p / 8, (1 + Math.cos(K.ph + S.N * p / 8)) / 2, PM_COL.U), qB = cell(0.918, CD.aA - p / 8, (1 + Math.cos(K.ph - S.N * p / 8)) / 2, PM_COL.V);
     if (S.show.noms) { physTxt(x, 'A', qA[0] - 16, qA[1] - 16, PM_COL.U, C, 13, 'center', 800); physTxt(x, 'B', qB[0] + 16, qB[1] - 16, PM_COL.V, C, 13, 'center', 800); }
-    const ink = C.dark ? '#fff' : '#14171A';
+    const ink = C.encre;
     if (abs) for (let j = 0; j < CD.nb; j++) cell(0.785 - (CD.nb - 1 - j) * 0.085, CD.aA + (j - 2.5) * 0.5 * DEG, K.ab.w >> j & 1, C.ink);
     // Ce que lit l'électronique
     const y0 = Math.max(18, cy - Rd * 1.04 - 44);
@@ -74,7 +74,7 @@ physMake('codeur', {
   graphs(S, K, C) {
     const w = S.n * 2 * Math.PI / 60, W = K.f ? clamp(3000 / K.f, 0.5, 2000) : 1000, at = tau => S.th + w * tau / 1000, D = cdDef(S), L = [];
     for (let i = 0; i <= 90; i++) { const a = i * Math.PI / 45; L.push([D.oa + (1 + D.ga) * Math.cos(a), D.ob + Math.sin(a + D.pe)]); }
-    const inc = S.mode === 'inc', Wa = S.n ? clamp(60000 / Math.abs(S.n) * 0.2, 1, 4000) : 1000, e = Math.abs(K.err);
+    const inc = S.mode === 'inc', Wa = S.n ? clamp(60000 / Math.abs(S.n) * 0.2, 1, 4000) : 1000;
     return [
       { t: 'Signaux des deux cellules', y: 1.4, x0: -W, x1: 0, xf: physTime('ms'), s: [{ c: PM_COL.U, n: 'A', f: tau => cdAB(S, at(tau)).A }, { c: PM_COL.V, n: 'B', f: tau => cdAB(S, at(tau)).B },
         { c: PM_COL.U, n: 'A numérique', thin: true, dash: [3, 3], dot: false, f: tau => cdAB(S, at(tau)).A > 0 ? 1.25 : -1.25 }] },
@@ -86,7 +86,7 @@ physMake('codeur', {
   },
   vals: (S, K) => [['Résolution', frInt(K.res) + ' points par tour'], ['Soit', fr(Math.log2(K.res), 1) + ' bits · pas de ' + fr(K.pas, K.pas < 0.1 ? 4 : 2) + '°'], ['Fréquence des signaux', K.f >= 1000 ? fr(K.f / 1000, 1) + ' kHz' : frInt(K.f) + ' Hz'],
     ['Erreur à cet instant', fr(K.err, Math.abs(K.err) < 1 ? 3 : 1) + '°', Math.abs(K.err) > 6], ['Bruit de vitesse (1 pas en 125 µs)', frInt(K.dn) + ' tr/min'], ['Un vrai codeur de robot', '2²⁰ à 2²⁴ points par tour']],
-  notes: (S, K) => (S.mode === 'bin' ? '<p class="pm-warn">En binaire pur, plusieurs pistes changent au même endroit (de 31 à 32 : les six). Les cellules ne basculent jamais exactement ensemble : pendant un instant, le mot lu est faux, parfois d’un demi-tour.</p>' : '')
+  notes: S => (S.mode === 'bin' ? '<p class="pm-warn">En binaire pur, plusieurs pistes changent au même endroit (de 31 à 32 : les six). Les cellules ne basculent jamais exactement ensemble : pendant un instant, le mot lu est faux, parfois d’un demi-tour.</p>' : '')
     + (S.mode === 'inc' && S.d > 0.3 && S.b > 2 ? '<p class="pm-note">L’interpolation suppose un cercle parfait. Avec un signal décalé ou déformé, la mesure ondule à chaque trait : interpoler davantage ajoute des chiffres, pas de la précision.</p>' : ''),
   text: {
     voir: (S) => `<p>Le disque de verre est collé sur l’arbre du moteur. Une diode l’éclaire par derrière ; devant, des cellules reçoivent la lumière quand un trait de chrome ne la cache pas.</p>

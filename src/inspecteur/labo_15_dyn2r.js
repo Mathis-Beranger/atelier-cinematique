@@ -68,17 +68,17 @@ physMake('dyn2r', {
       pkm: cy.pk.map(v => v / N), efm: cy.ef.map(v => v / N), pwm: cy.pw.map(v => v * N * rpm), Nopt: Math.sqrt(D.Mb / DY.Jm) });
   },
   scene(x, w, h, S, K, C) {
-    const ink = C.dark ? '#fff' : '#14171A', wide = w > h * 1.15, aw = wide ? w * 0.6 : w, ah = wide ? h : h * 0.58, u = Math.min((aw - 30) / 0.66, (ah - 66) / 0.54), ox = 15 + 0.23 * u + (aw - 30 - 0.66 * u) / 2, oy = 52 + 0.38 * u + (ah - 66 - 0.54 * u) / 2;
+    const ink = C.encre, wide = w > h * 1.15, aw = wide ? w * 0.6 : w, ah = wide ? h : h * 0.58, u = Math.min((aw - 30) / 0.66, (ah - 66) / 0.54), ox = 15 + 0.23 * u + (aw - 30 - 0.66 * u) / 2, oy = 52 + 0.38 * u + (ah - 66 - 0.54 * u) / 2;
     const [L1, L2] = DY.L, P = (a, b) => [ox + a * u, oy - b * u], arm = q => [P(0, 0), P(L1 * Math.cos(q[0]), L1 * Math.sin(q[0])), P(L1 * Math.cos(q[0]) + L2 * Math.cos(q[0] + q[1]), L1 * Math.sin(q[0]) + L2 * Math.sin(q[0] + q[1]))];
     const vert = S.plan === 'v', A = arm(K.q), wa = Math.max(7, 0.04 * u), pkMax = Math.max(K.cy.pk[0], K.cy.pk[1], 1e-6);
     physTxt(x, vert ? 'Le bras vu de côté : plan vertical, le poids compte' : 'Le bras vu de dessus : plan horizontal, pas de poids', 14, 16, C.mute, C, 11.5, 'left', 700);
     if (vert) { x.fillStyle = C.dark ? '#3D434B' : '#C9CED4'; x.fillRect(ox - wa * 1.2, oy, wa * 2.4, Math.min(0.15 * u, h - oy - 4)); }          // colonne qui porte le bras
     lbArm(x, arm(DY.M[S.mvt][K.back ? 0 : 1].map(v => v * DEG)), C, { ghost: true });
     lbArm(x, A, C, { w: wa, pen: false });
-    const rc = 4 + 9 * Math.cbrt(S.mc); if (S.mc > 0) { x.beginPath(); x.arc(A[2][0], A[2][1], rc, 0, 2 * Math.PI); x.fillStyle = C.dark ? '#8A929C' : '#59606A'; x.fill(); x.strokeStyle = ink; x.lineWidth = 1; x.stroke(); }
+    const rc = 4 + 9 * Math.cbrt(S.mc); if (S.mc > 0) { physDisc(x, A[2][0], A[2][1], rc, C.dark ? '#8A929C' : '#59606A'); x.strokeStyle = ink; x.lineWidth = 1; x.stroke(); }
     if (vert) { const kN = 2.6; [[A[1], DY.ma], [A[2], S.mc]].forEach(([p, m]) => { if (m > 0) physArrow(x, p[0], p[1], p[0], p[1] + m * DY.g * kN, LB.fix, 3, 8); }); }
     // Couples : arcs aux deux articulations, à l'échelle de la plus grande pointe du cycle
-    [[A[0], K.t1.tot, K.q[0], wa * 1.5 + 12, 'τ₁'], [A[1], K.t2.tot, K.q[0] + K.q[1], wa * 0.6 + 16, 'τ₂']].forEach(([p, tq, a0, r, nom], i) => {
+    [[A[0], K.t1.tot, K.q[0], wa * 1.5 + 12, 'τ₁'], [A[1], K.t2.tot, K.q[0] + K.q[1], wa * 0.6 + 16, 'τ₂']].forEach(([p, tq, a0, r, nom]) => {
       const d = 1.9 * tq / pkMax; if (Math.abs(d) > 0.06) lbArc(x, p[0], p[1], r, a0 + 0.3 * Math.sign(d), a0 + 0.3 * Math.sign(d) + d, LB.in, 3.5, 9);
       const ae = a0 + 0.3 * Math.sign(d || 1) + d + 0.22 * Math.sign(d || 1); physTxt(x, nom, p[0] + (r + 4) * Math.cos(ae), p[1] - (r + 4) * Math.sin(ae), LB.in, C, 12.5, 'center', 800);
     });
@@ -118,7 +118,7 @@ physMake('dyn2r', {
     return o.join('');
   },
   text: {
-    voir: (S, K) => `<p>Le bras 2R de l’atelier fait un aller et retour entre deux postures. La baie sait où il doit être à chaque instant. Ce labo calcule le <b>couple</b> que chaque articulation doit recevoir pour y arriver : les arcs orange.</p>
+    voir: () => `<p>Le bras 2R de l’atelier fait un aller et retour entre deux postures. La baie sait où il doit être à chaque instant. Ce labo calcule le <b>couple</b> que chaque articulation doit recevoir pour y arriver : les arcs orange.</p>
       <p>Les deux premiers graphes découpent ce couple, axe par axe :</p>
       <ul><li><b>rotor</b> (jaune) : accélérer le rotor du moteur, qui tourne N fois plus vite que le bras ;</li><li><b>inertie du bras</b> (orange) : accélérer les masses du bras ;</li>
       <li><b>couplage</b> (bleu) : quand l’autre axe accélère, il pousse sur celui-ci ;</li><li><b>vitesses</b> (violet) : effets centrifuge et de Coriolis ;</li><li><b>poids</b> (gris) : tenir le bras contre la pesanteur.</li></ul>
@@ -132,7 +132,7 @@ physMake('dyn2r', {
       <p>Côté moteur : couple = τ / N, vitesse = N·q̇. À couple moteur donné, l’accélération du bras est maximale pour N = √(J / J<sub>m</sub>), ici ${frInt(K.Nopt)} : l’adaptation d’inertie.</p>
       <h4>Le poids</h4><p>${S.plan === 'v' ? `g₁ = (S₁·cos q₁ + S₂·cos(q₁ + q₂))·g = ${fr(K.t1.pes, 2)} N·m en ce moment. Il ne dépend pas de la vitesse : le moteur le fournit même à l’arrêt.` : 'Dans un plan horizontal, le poids est repris par les roulements : il ne demande aucun couple aux moteurs.'}</p>
       <p class="pm-note">Équations : Lynch et Park, <i>Modern Robotics</i>, éq. (8.9) et (8.10). Moteur : Yaskawa SGM7J-04A (400 W), rotor de ${fr(DY.Jm * 1e4, 3)} × 10⁻⁴ kg·m², ${fr(DY.Tn, 2)} N·m en continu, ${fr(DY.Tm, 2)} N·m en pointe, ${frInt(DY.wm)} tr/min au plus. Masses du bras : plats d’aluminium de 40 × 8 mm calculés (${frInt(DY.mb[0] * 1000)} et ${frInt(DY.mb[1] * 1000)} g) ; actionneur du coude ${fr(DY.ma, 1)} kg, ordre de grandeur non sourcé. Frottement et rendement des réducteurs négligés.</p>`,
-    robot: (S, K) => `<h4>Pourquoi une baie peut régler chaque axe à part</h4><p>Avec des rapports de 50 à 160, l’inertie des rotors écrase celle des bras. Sur un PUMA 560 démonté et mesuré pièce par pièce (Armstrong, 1986), les moteurs pèsent ${fr(DY.puma[0], 2)} kg·m² sur l’axe 2, contre ${fr(DY.puma[1], 3)} kg·m² pour le bras lui-même : presque neuf fois plus. Chaque axe voit donc une inertie à peu près constante, et un asservissement simple par axe marche.</p>
+    robot: () => `<h4>Pourquoi une baie peut régler chaque axe à part</h4><p>Avec des rapports de 50 à 160, l’inertie des rotors écrase celle des bras. Sur un PUMA 560 démonté et mesuré pièce par pièce (Armstrong, 1986), les moteurs pèsent ${fr(DY.puma[0], 2)} kg·m² sur l’axe 2, contre ${fr(DY.puma[1], 3)} kg·m² pour le bras lui-même : presque neuf fois plus. Chaque axe voit donc une inertie à peu près constante, et un asservissement simple par axe marche.</p>
       <h4>Ce que la baie calcule quand même</h4><p>Pour aller vite et suivre la trajectoire de près, la baie calcule ce modèle à chaque milliseconde (algorithme de Newton-Euler récursif) et envoie le couple prévu directement au variateur : l’asservissement n’a plus qu’à corriger les petites erreurs.</p>
       <p>C’est pour cela qu’il faut déclarer la <b>charge</b> de l’outil, sa masse et son centre de gravité : une charge fausse fausse le modèle, le robot vibre ou se met en défaut de collision.</p>
       <h4>Des masses réelles</h4><p>Les constructeurs ne publient presque jamais les masses de leurs segments. Exception : Universal Robots donne ${fr(DY.ur[0], 3)} kg pour le bras et ${fr(DY.ur[1], 3)} kg pour l’avant-bras de l’UR5e.</p>

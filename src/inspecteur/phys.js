@@ -44,20 +44,26 @@ function physCanvas(c) {
   c.width = Math.max(1, Math.round(r.width * d)); c.height = Math.max(1, Math.round(r.height * d));
   const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c, x, w: r.width, h: r.height };
 }
+// Couleurs du thème (encre : noir ou blanc pur, traits et noms forts des schémas)
 let _ptK = null, _ptV = null;
 function physTheme() {
   if (_ptK === theme && _ptV) return _ptV;
   _ptK = theme;
-  return _ptV = { ink: tok('--ink') || '#14171A', mute: tok('--mute') || '#6B7280', line: tok('--line') || '#DDD', card: tok('--card') || '#fff', bg: tok('--bg') || '#F4F2EE', dark: theme === 'dark',
+  return _ptV = { ink: tok('--ink') || '#14171A', mute: tok('--mute') || '#6B7280', line: tok('--line') || '#DDD', card: tok('--card') || '#fff', bg: tok('--bg') || '#F4F2EE', dark: theme === 'dark', encre: theme === 'dark' ? '#fff' : '#14171A',
     q: tok('--q') || '#1668F5', x: tok('--x') || '#F0641E', xi: tok('--x-ink') || '#C2470A', bad: tok('--bad') || '#E5484D', ok: tok('--ok') || '#12A06A',
     font: getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif' };
 }
 function physArrow(x, x0, y0, x1, y1, col, lw = 2, hd = 7) {
   const a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return; hd = Math.min(hd, L * 0.6);
   x.strokeStyle = x.fillStyle = col; x.lineWidth = lw; x.lineCap = 'round';
-  x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1 - Math.cos(a) * hd * 0.7, y1 - Math.sin(a) * hd * 0.7); x.stroke();
+  physSeg(x, x0, y0, x1 - Math.cos(a) * hd * 0.7, y1 - Math.sin(a) * hd * 0.7);
   x.beginPath(); x.moveTo(x1, y1); x.lineTo(x1 - hd * Math.cos(a - 0.42), y1 - hd * Math.sin(a - 0.42)); x.lineTo(x1 - hd * Math.cos(a + 0.42), y1 - hd * Math.sin(a + 0.42)); x.closePath(); x.fill();
 }
+// Petits tracés communs des schémas : disque plein, segment, rectangle à coins arrondis (simple rectangle si le navigateur ne sait pas), ligne brisée (sans beginPath)
+function physDisc(x, cx, cy, r, col) { x.beginPath(); x.arc(cx, cy, r, 0, 2 * Math.PI); x.fillStyle = col; x.fill(); }
+function physSeg(x, x0, y0, x1, y1) { x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); }
+const physRRect = (x, X, Y, w, h, r) => x.roundRect ? x.roundRect(X, Y, w, h, r) : x.rect(X, Y, w, h);
+const physPoly = (x, P) => P.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]));
 
 // ===== Labo 1 : servomoteur synchrone à aimants permanents =====
 // Valeurs typiques d'un servomoteur de 400 W (ordres de grandeur, pas la fiche d'un modèle précis) ; 4 paires de pôles et 12 encoches comme le modèle 3D.
@@ -161,7 +167,7 @@ PHYS_LABS.servo = {
     const { x, w, h } = this.cv, S = this.S, C = this.C, p = PM.p, th = S.th, the = p * th, Rs = Math.min(w * 0.4, h * 0.38), cx = w * 0.55, cy = h * 0.57;
     const P = (r, a) => [cx + r * Rs * Math.cos(a), cy - r * Rs * Math.sin(a)], pt = (rho, a, off) => [cx + Rs * (rho * Math.cos(a) - off * Math.sin(a)), cy - Rs * (rho * Math.sin(a) + off * Math.cos(a))];
     const r = { out: 1, sb: 0.86, tt: 0.665, bore: 0.62, rot: 0.598, mag: 0.52, sh: 0.16 }, hw = 0.075, D30 = Math.PI / 6, a0 = Math.PI / 2;
-    const rho = rr => Math.sqrt(rr * rr - hw * hw), line = pts => { x.beginPath(); pts.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); };
+    const rho = rr => Math.sqrt(rr * rr - hw * hw), line = pts => { x.beginPath(); physPoly(x, pts); };
     const arc = (rr, a1, a2, n = 14) => { const L = []; for (let s = 0; s <= n; s++) L.push(P(rr, a1 + (a2 - a1) * s / n)); return L; };
     x.clearRect(0, 0, w, h);
     const lam = C.dark ? '#5F6670' : '#B9C0C8', lamE = C.dark ? '#7B838D' : '#98A1AB', iron = C.dark ? '#3D434B' : '#59606A';
@@ -171,7 +177,7 @@ PHYS_LABS.servo = {
     // Dents : tôles, puis teinte du pôle que crée le courant (rouge : nord tourné vers le rotor ; bleu : sud)
     const mm = []; for (let j = 0; j < PM.Z; j++) mm.push(pmI(S, the, j % 3) / PM.Imax);
     for (let j = 0; j < PM.Z; j++) {
-      const a = a0 + j * D30, s1 = a - D30 + 0.05, s2 = a + D30 - 0.05, sh1 = a - 0.21, sh2 = a + 0.21;
+      const a = a0 + j * D30, sh1 = a - 0.21, sh2 = a + 0.21;
       line([...arc(r.bore, sh1, sh2, 8), P(r.tt, sh2), pt(rho(r.tt), a, hw), pt(rho(r.sb) + 0.012, a, hw), pt(rho(r.sb) + 0.012, a, -hw), pt(rho(r.tt), a, -hw), P(r.tt, sh1)]); x.closePath();
       x.fillStyle = lam; x.fill(); x.strokeStyle = lamE; x.lineWidth = 0.8; x.stroke();
       const m = mm[j];
@@ -188,7 +194,7 @@ PHYS_LABS.servo = {
           const [sx, sy] = P((r1 + r2) / 2, a + sd * D30 * 0.33), rs = Math.max(3.5, Rs * 0.026), out = (i > 0) === (sd > 0);
           x.globalAlpha = Math.min(1, 0.35 + Math.abs(i) / PM.Imax); x.fillStyle = '#fff'; x.strokeStyle = C.ink; x.lineWidth = 1.2;
           x.beginPath(); x.arc(sx, sy, rs, 0, 2 * Math.PI); x.fill(); x.stroke();
-          if (out) { x.fillStyle = C.ink; x.beginPath(); x.arc(sx, sy, rs * 0.32, 0, 2 * Math.PI); x.fill(); }
+          if (out) { physDisc(x, sx, sy, rs * 0.32, C.ink); }
           else { const e = rs * 0.62; x.beginPath(); x.moveTo(sx - e, sy - e); x.lineTo(sx + e, sy + e); x.moveTo(sx + e, sy - e); x.lineTo(sx - e, sy + e); x.stroke(); }
           x.globalAlpha = 1;
         }
@@ -202,8 +208,8 @@ PHYS_LABS.servo = {
       if (Math.abs(m) > 0.2) { const [lx, ly] = P(r.bore + 0.025, a); x.fillStyle = '#fff'; x.font = `700 ${Math.round(Rs * 0.05)}px ${C.font}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(m > 0 ? 'S' : 'N', lx, ly); }
     }
     // Entrefer et rotor
-    x.beginPath(); x.arc(cx, cy, r.bore * Rs, 0, 2 * Math.PI); x.fillStyle = C.dark ? 'rgba(255,255,255,.04)' : 'rgba(20,23,26,.04)'; x.fill();
-    x.beginPath(); x.arc(cx, cy, r.mag * Rs, 0, 2 * Math.PI); x.fillStyle = iron; x.fill();
+    physDisc(x, cx, cy, r.bore * Rs, C.dark ? 'rgba(255,255,255,.04)' : 'rgba(20,23,26,.04)');
+    physDisc(x, cx, cy, r.mag * Rs, iron);
     for (let k = 0; k < 2 * p; k++) {
       const a = a0 + th + k * Math.PI / p, a1 = a - Math.PI / (2 * p) + 0.035, a2 = a + Math.PI / (2 * p) - 0.035, N_ = k % 2 === 0;
       x.beginPath(); x.arc(cx, cy, r.rot * Rs, -a1, -a2, true); x.arc(cx, cy, r.mag * Rs, -a2, -a1, false); x.closePath();
@@ -222,8 +228,8 @@ PHYS_LABS.servo = {
       x.restore();
     }
     // Arbre (un repère pour voir tourner)
-    x.beginPath(); x.arc(cx, cy, r.sh * Rs, 0, 2 * Math.PI); x.fillStyle = C.dark ? '#AEB5BD' : '#CDD2D8'; x.fill(); x.strokeStyle = iron; x.lineWidth = 1; x.stroke();
-    { const [ax, ay] = P(0.02, a0 + th), [bx, by] = P(r.sh * 0.9, a0 + th); x.strokeStyle = iron; x.lineWidth = 3; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); }
+    physDisc(x, cx, cy, r.sh * Rs, C.dark ? '#AEB5BD' : '#CDD2D8'); x.strokeStyle = iron; x.lineWidth = 1; x.stroke();
+    { const [ax, ay] = P(0.02, a0 + th), [bx, by] = P(r.sh * 0.9, a0 + th); x.strokeStyle = iron; x.lineWidth = 3; physSeg(x, ax, ay, bx, by); }
     // Forces sur le rotor et couple
     const Tn = K.T / K.Tmax;
     if (S.show.f && Math.abs(Tn) > 0.01) {
@@ -232,23 +238,23 @@ PHYS_LABS.servo = {
         physArrow(x, ax, ay, bx, by, '#FFFFFF', Math.max(2, Rs * 0.014), Rs * 0.045);
       }
       const s = Math.sign(Tn), A1 = a0 + 0.35, A2 = A1 + s * (0.5 + 1.6 * Math.abs(Tn)), L = arc(0.29, A1, A2, 24);
-      x.strokeStyle = '#FFD43B'; x.lineWidth = Math.max(3, Rs * 0.02); x.beginPath(); L.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke();
+      x.strokeStyle = '#FFD43B'; x.lineWidth = Math.max(3, Rs * 0.02); x.beginPath(); physPoly(x, L); x.stroke();
       const [ex, ey] = L[L.length - 1], [fx, fy] = L[L.length - 3]; physArrow(x, fx, fy, ex, ey, '#FFD43B', Math.max(3, Rs * 0.02), Rs * 0.07);
     }
     // Sens de rotation, à l'extérieur
-    if (Math.abs(S.n) > 0) { const s = Math.sign(S.n), A1 = a0 + 2.3, L = arc(1.07, A1, A1 + s * 0.5, 16); x.strokeStyle = C.mute; x.lineWidth = 2; x.beginPath(); L.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke(); physArrow(x, ...L[L.length - 3], ...L[L.length - 1], C.mute, 2, 9);
+    if (Math.abs(S.n) > 0) { const s = Math.sign(S.n), A1 = a0 + 2.3, L = arc(1.07, A1, A1 + s * 0.5, 16); x.strokeStyle = C.mute; x.lineWidth = 2; x.beginPath(); physPoly(x, L); x.stroke(); physArrow(x, ...L[L.length - 3], ...L[L.length - 1], C.mute, 2, 9);
       const [tx, ty] = P(1.15, A1 + s * 0.25); x.fillStyle = C.mute; x.font = `600 12px ${C.font}`; x.textAlign = 'center'; x.fillText('rotation', tx, ty); }
     // Vecteurs, vus en angle électrique : axes des phases, ψ des aimants, courant i (ses projections sont les trois courants)
     this.vecteurs(x, Math.min(w * 0.13, h * 0.14), 16, 16, the, C);
   },
   vecteurs(x, R, ox, oy, the, C) {
     const S = this.S, cx = ox + R + 4, cy = oy + R + 26, P = (r, a) => [cx + r * R * Math.cos(a), cy - r * R * Math.sin(a)], a0 = Math.PI / 2;
-    x.fillStyle = C.card; x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); x.roundRect ? x.roundRect(ox, oy, 2 * R + 8, 2 * R + 36, 12) : x.rect(ox, oy, 2 * R + 8, 2 * R + 36); x.fill(); x.stroke();
+    x.fillStyle = C.card; x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); physRRect(x, ox, oy, 2 * R + 8, 2 * R + 36, 12); x.fill(); x.stroke();
     x.fillStyle = C.mute; x.font = `600 11px ${C.font}`; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('Vecteurs (angle électrique)', ox + 8, oy + 7);
     x.beginPath(); x.arc(cx, cy, R * 0.92, 0, 2 * Math.PI); x.strokeStyle = C.line; x.stroke();
     PM_PH.forEach((n, k) => {
-      const a = a0 + k * PM_K, [ex, ey] = P(0.92, a), [fx, fy] = P(-0.92, a); x.strokeStyle = PM_COL[n]; x.globalAlpha = 0.45; x.lineWidth = 1; x.beginPath(); x.moveTo(fx, fy); x.lineTo(ex, ey); x.stroke(); x.globalAlpha = 1;
-      const v = pmI(S, the, k) / PM.Imax * 0.85, [px, py] = P(v, a); x.fillStyle = PM_COL[n]; x.beginPath(); x.arc(px, py, 3.6, 0, 2 * Math.PI); x.fill();
+      const a = a0 + k * PM_K, [ex, ey] = P(0.92, a), [fx, fy] = P(-0.92, a); x.strokeStyle = PM_COL[n]; x.globalAlpha = 0.45; x.lineWidth = 1; physSeg(x, fx, fy, ex, ey); x.globalAlpha = 1;
+      const v = pmI(S, the, k) / PM.Imax * 0.85, [px, py] = P(v, a); physDisc(x, px, py, 3.6, PM_COL[n]);
       const [lx, ly] = P(1.04, a); x.font = `700 11px ${C.font}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, lx, ly);
     });
     const [ax, ay] = P(0.62, a0 + the); physArrow(x, cx, cy, ax, ay, PM_COL.N, 2.4, 8);
@@ -268,17 +274,17 @@ PHYS_LABS.servo = {
     const { x, w, h } = G, C = this.C, l = 46, r = 12, b = 22, pw = w - l - r;
     x.clearRect(0, 0, w, h); const t = physHead(x, w, r, o.t + ' (' + o.u + ')', o.s, C), phh = h - t - b, y0 = t + phh / 2, Y = v => y0 - clamp(v / o.y, -1.08, 1.08) * phh / 2, X = tau => l + pw * (1 + tau / o.W);
     x.strokeStyle = C.line; x.lineWidth = 1; x.fillStyle = C.mute; x.textAlign = 'right';
-    [-1, -0.5, 0, 0.5, 1].forEach(f => { const yy = Y(f * o.y); x.globalAlpha = f === 0 ? 1 : 0.55; x.beginPath(); x.moveTo(l, yy); x.lineTo(w - r, yy); x.stroke(); x.globalAlpha = 1; x.fillText(frInt(f * o.y), l - 6, yy); });
+    [-1, -0.5, 0, 0.5, 1].forEach(f => { const yy = Y(f * o.y); x.globalAlpha = f === 0 ? 1 : 0.55; physSeg(x, l, yy, w - r, yy); x.globalAlpha = 1; x.fillText(frInt(f * o.y), l - 6, yy); });
     const st = o.W > 30 ? 10 : o.W > 12 ? 5 : o.W > 6 ? 2 : 1; x.textAlign = 'center'; x.textBaseline = 'top';
     for (let tau = 0; tau >= -o.W; tau -= st) { const xx = X(tau); x.textAlign = tau === 0 ? 'right' : 'center'; x.fillText(tau === 0 ? 'maintenant' : frInt(tau) + ' ms', tau === 0 ? xx + 4 : xx, h - b + 5); }
-    if (o.lim) { x.setLineDash([3, 4]); x.strokeStyle = '#C4262C'; o.lim.forEach(v => { if (Math.abs(v) > o.y * 1.05) return; x.beginPath(); x.moveTo(l, Y(v)); x.lineTo(w - r, Y(v)); x.stroke(); }); x.setLineDash([]); x.fillStyle = '#C4262C'; x.textAlign = 'left'; x.textBaseline = 'bottom'; if (Math.abs(o.lim[0]) <= o.y * 1.05) x.fillText(o.limT, l + 4, Y(o.lim[0]) - 2); }
+    if (o.lim) { x.setLineDash([3, 4]); x.strokeStyle = '#C4262C'; o.lim.forEach(v => { if (Math.abs(v) > o.y * 1.05) return; physSeg(x, l, Y(v), w - r, Y(v)); }); x.setLineDash([]); x.fillStyle = '#C4262C'; x.textAlign = 'left'; x.textBaseline = 'bottom'; if (Math.abs(o.lim[0]) <= o.y * 1.05) x.fillText(o.limT, l + 4, Y(o.lim[0]) - 2); }
     o.s.forEach(s => {
       x.strokeStyle = s.c; x.lineWidth = s.lw || (s.thin ? 1.4 : 2); x.setLineDash(s.dash || []); x.globalAlpha = s.thin ? 0.75 : 1; x.beginPath();
       for (let i = 0; i <= 220; i++) { const tau = -o.W + o.W * i / 220, v = s.f(tau); i ? x.lineTo(X(tau), Y(v)) : x.moveTo(X(tau), Y(v)); }
       x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
-      const v = s.f(0); x.fillStyle = s.c; x.beginPath(); x.arc(X(0), Y(v), 3.4, 0, 2 * Math.PI); x.fill();
+      const v = s.f(0); physDisc(x, X(0), Y(v), 3.4, s.c);
     });
-    x.strokeStyle = C.ink; x.globalAlpha = 0.35; x.beginPath(); x.moveTo(X(0), t); x.lineTo(X(0), h - b); x.stroke(); x.globalAlpha = 1;
+    x.strokeStyle = C.ink; x.globalAlpha = 0.35; physSeg(x, X(0), t, X(0), h - b); x.globalAlpha = 1;
   },
   // ----- Valeurs du moment et textes -----
   text(full, K0) {

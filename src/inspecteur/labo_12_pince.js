@@ -65,12 +65,12 @@ physMake('pince', {
     return { F0, forme, cap, pk, sec: forme ? Infinity : cap / pk, amax: cap / S.m - 9.81, amaxS: cap / (S.m * PN.S) - 9.81, mrec: cap / (9.81 * PN.S), held: S.st !== 'chute', der: 1 - PN.kl * Math.max(0, S.l - PN.l0) };
   },
   scene(x, w, h, S, K, C) {
-    const u = Math.min(w / 310, h / 455), cx = w / 2, [st, ed, dk] = lbSteel(C), ink = C.dark ? '#fff' : '#14171A', pn = S.type === 'p', yT = h / 2 + 172 * u, lf = (26 + S.l * 0.62) * u, mh = (26 + S.m * 9) * u, pw = 46 * u, HL = 84 * u;
+    const u = Math.min(w / 310, h / 455), cx = w / 2, [st, ed, dk] = lbSteel(C), pn = S.type === 'p', yT = h / 2 + 172 * u, lf = (26 + S.l * 0.62) * u, mh = (26 + S.m * 9) * u, pw = 46 * u, HL = 84 * u;
     const lift = S.zg * HL, yb = yT - mh / 2 - lf - 96 * u - lift, op = (pn ? 9 : 20) * u * (1 - S.cl), xj = pw / 2 + op, yF = yb + 96 * u + lf;
     const py = S.st === 'chute' ? yT - mh - S.zf * HL : S.st === 'move' ? yT - mh - lift + S.s / PN.Z * HL : yT - mh;
-    const R = (a, b, c, d, col, r = 0) => { x.fillStyle = col; x.strokeStyle = ed; x.lineWidth = 1; x.beginPath(); r && x.roundRect ? x.roundRect(a, b, c, d, r) : x.rect(a, b, c, d); x.fill(); x.stroke(); };
+    const R = (a, b, c, d, col, r = 0) => { x.fillStyle = col; x.strokeStyle = ed; x.lineWidth = 1; x.beginPath(); r ? physRRect(x, a, b, c, d, r) : x.rect(a, b, c, d); x.fill(); x.stroke(); };
     // Table et posage (la pièce repose sur une cale étroite : les épaulements passent de chaque côté)
-    x.strokeStyle = C.line; x.lineWidth = 2; x.beginPath(); x.moveTo(cx - 140 * u, yT + 12 * u); x.lineTo(cx + 140 * u, yT + 12 * u); x.stroke(); R(cx - 9 * u, yT, 18 * u, 12 * u, C.dark ? '#3D434B' : '#DADEE3');
+    x.strokeStyle = C.line; x.lineWidth = 2; physSeg(x, cx - 140 * u, yT + 12 * u, cx + 140 * u, yT + 12 * u); R(cx - 9 * u, yT, 18 * u, 12 * u, C.dark ? '#3D434B' : '#DADEE3');
     // Bride du robot, corps
     R(cx - 16 * u, yb - 26 * u, 32 * u, 26 * u, st); R(cx - 74 * u, yb, 148 * u, 64 * u, st, 6 * u);
     // Dedans : piston et coin (pneumatique), ou moteur et vis (électrique)
@@ -79,8 +79,8 @@ physMake('pince', {
       if (S.show.res) { x.strokeStyle = dk; x.lineWidth = 1.5; x.beginPath(); for (let k = 0; k <= 12; k++) { const q = [cx + 38 * u + (k % 2 ? 7 : -7) * u, yb + 9 * u + (9 * u + d) * k / 12]; k ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); } x.stroke(); }
       R(cx - 58 * u, yb + 18 * u + d, 116 * u, 9 * u, C.dark ? '#727A84' : '#98A1AB'); x.beginPath(); x.moveTo(cx - 20 * u, yb + 27 * u + d); x.lineTo(cx + 20 * u, yb + 27 * u + d); x.lineTo(cx + 5 * u, yb + 46 * u + d); x.lineTo(cx - 5 * u, yb + 46 * u + d); x.closePath(); x.fillStyle = LB.in; x.fill(); x.stroke();
       physArrow(x, cx - 98 * u, yb + 13 * u, cx - 77 * u, yb + 13 * u, S.sig > 0.05 && !S.coupe ? LB.out : C.mute, 3, 8); }
-    else { R(cx - 56 * u, yb + 13 * u, 40 * u, 20 * u, LB.in, 3 * u); R(cx - 14 * u, yb + 17 * u, 5 * u, 12 * u, dk); R(cx - 14 * u, yb + 34 * u, 5 * u, 20 * u, dk); x.strokeStyle = dk; x.lineWidth = 5 * u; x.beginPath(); x.moveTo(cx - 54 * u, yb + 46 * u); x.lineTo(cx + 54 * u, yb + 46 * u); x.stroke();
-      x.strokeStyle = C.card; x.lineWidth = 1; for (let i = -17; i <= 17; i++) { if (Math.abs(i) < 1) continue; const q = cx + i * 3 * u + ((S.cl * 6) % 1) * 3 * u * (i < 0 ? 1 : -1); x.beginPath(); x.moveTo(q - u, yb + 43.5 * u); x.lineTo(q + u, yb + 48.5 * u); x.stroke(); } }
+    else { R(cx - 56 * u, yb + 13 * u, 40 * u, 20 * u, LB.in, 3 * u); R(cx - 14 * u, yb + 17 * u, 5 * u, 12 * u, dk); R(cx - 14 * u, yb + 34 * u, 5 * u, 20 * u, dk); x.strokeStyle = dk; x.lineWidth = 5 * u; physSeg(x, cx - 54 * u, yb + 46 * u, cx + 54 * u, yb + 46 * u);
+      x.strokeStyle = C.card; x.lineWidth = 1; for (let i = -17; i <= 17; i++) { if (Math.abs(i) < 1) continue; const q = cx + i * 3 * u + ((S.cl * 6) % 1) * 3 * u * (i < 0 ? 1 : -1); physSeg(x, q - u, yb + 43.5 * u, q + u, yb + 48.5 * u); } }
     // Mors, doigts, patins (et épaulement pour la prise par forme)
     [1, -1].forEach(sd => { const X0 = cx + sd * xj, ext = K.forme ? mh / 2 + 9 * u : 9 * u;
       R(Math.min(X0, X0 + sd * 34 * u), yb + 60 * u, 34 * u, 24 * u, C.dark ? '#727A84' : '#98A1AB', 3 * u); if (!pn) R(Math.min(X0 + sd * 2 * u, X0 + sd * 18 * u), yb + 38 * u, 16 * u, 22 * u, C.dark ? '#727A84' : '#98A1AB');
@@ -118,7 +118,7 @@ physMake('pince', {
     + (S.en === 'off' ? (S.type === 'p' ? (S.show.res ? `<p class="pm-note">Air coupé : le ressort de maintien garde environ ${frInt(PN.kr * 100)} % de la force (ordre de grandeur).</p>` : '<p class="pm-warn">Air coupé, pas de ressort de maintien : la force disparaît et la pièce tombe. Coche « Ressort de maintien ».</p>')
       : '<p class="pm-note">Courant coupé : la vis ne tourne pas à l’envers, les mors restent serrés. Le manuel de la pince le dit : elle est autobloquante.</p>') : ''),
   text: {
-    voir: (S, K) => `<p>Une pince à deux mors parallèles, vue de face. Elle se ferme sur la pièce, puis le robot la lève et la repose, en accélérant et en freinant.</p>
+    voir: S => `<p>Une pince à deux mors parallèles, vue de face. Elle se ferme sur la pièce, puis le robot la lève et la repose, en accélérant et en freinant.</p>
       <ul><li><b>Flèches vertes</b> : l’effort des mors. Il ne porte rien : il est horizontal, le poids est vertical.</li>
       <li><b>Flèches jaunes</b> : le <b>frottement</b>. C’est lui qui retient la pièce. Il ne peut pas dépasser μ fois l’effort des mors.</li>
       <li><b>Flèche rouge</b> : ce qu’il faut retenir, le poids plus l’inertie m·a quand le robot accélère vers le haut.</li></ul>

@@ -40,7 +40,7 @@ physMake('croise', {
     return { dp, C, C0, Ma, Km, Kb, K, bil, M, Fa, P, P0, th, d: th * S.L, L10, hrs: S.n ? L10 * 1e6 / (60 * S.n) : Infinity, fs: P0 > 1 ? C0 * 1000 / P0 : Infinity, eq: Math.sqrt(2 * Km / XR.kr) * 1000, Fb: M / (S.e / 1000) };
   },
   scene(x, w, h, S, K, C) {
-    const [st, ed, dk] = lbSteel(C), ink = C.dark ? '#fff' : '#14171A', en = S.e / K.dp, bil = K.bil, zo = !bil && h > w * 0.95, hm = zo ? h * 0.47 : h, u0 = Math.min(w * 0.33, (hm - 150) / (bil ? Math.max(1.3, en + 1.0) : 1.3)), cx0 = Math.max(0.88 * u0 + 12, w * 0.3), cy0 = hm * 0.56 + (bil ? 0 : 0.14 * u0);
+    const [st, ed, dk] = lbSteel(C), ink = C.encre, en = S.e / K.dp, bil = K.bil, zo = !bil && h > w * 0.95, hm = zo ? h * 0.47 : h, u0 = Math.min(w * 0.33, (hm - 150) / (bil ? Math.max(1.3, en + 1.0) : 1.3)), cx0 = Math.max(0.88 * u0 + 12, w * 0.3), cy0 = hm * 0.56 + (bil ? 0 : 0.14 * u0);
     const a = clamp(K.th * XR.gx, 0, 0.09), P = XR_PROF, zf = bil ? en / 2 + 0.2 : 0.14;
     const draw = (u, cx, cy, xe) => {
     const poly = (Q, sx, col, sz = 1) => { x.beginPath(); Q.forEach(([r, z], i) => i ? x.lineTo(sx * r * u, -sz * z * u) : x.moveTo(sx * r * u, -sz * z * u)); x.closePath(); x.fillStyle = col; x.fill(); x.strokeStyle = ed; x.lineWidth = 1; x.stroke(); };
@@ -48,20 +48,20 @@ physMake('croise', {
     const bleu = C.dark ? '#2F7FCB' : '#4C92D6', fixe = C.dark ? '#59606A' : '#AEB6BF';
     x.save(); x.translate(cx, cy);
     // Axe du roulement, position du bras sans charge (pointillé)
-    x.strokeStyle = C.mute; x.setLineDash([8, 4, 2, 4]); x.lineWidth = 1; x.beginPath(); x.moveTo(0, -(zf + 0.5) * u); x.lineTo(0, (zf + 0.42) * u); x.stroke();
-    x.setLineDash([5, 4]); x.beginPath(); x.moveTo(0.3 * u, -(zf + 0.14) * u); x.lineTo(xe, -(zf + 0.14) * u); x.stroke(); x.setLineDash([]);
+    x.strokeStyle = C.mute; x.setLineDash([8, 4, 2, 4]); x.lineWidth = 1; physSeg(x, 0, -(zf + 0.5) * u, 0, (zf + 0.42) * u);
+    x.setLineDash([5, 4]); physSeg(x, 0.3 * u, -(zf + 0.14) * u, xe, -(zf + 0.14) * u); x.setLineDash([]);
     // Partie fixe : socle, puis bague extérieure en deux moitiés (ou fourreau et bagues extérieures des deux roulements à billes)
     if (!bil) { rect(-0.86, -0.4, 0.86, -0.3, fixe); [1, -1].forEach(sx => { poly([[0.56, -0.3], [0.8, -0.3], [0.8, -0.14], [0.56, -0.14]], sx, fixe); poly(P.ext, sx, st); poly(P.ext, sx, C.dark ? '#727A84' : '#C7CDD4', -1); }); }
     else { rect(-0.7, -en / 2 - 0.3, 0.7, -en / 2 - 0.2, fixe); [1, -1].forEach(sx => { poly([[0.34, -en / 2 - 0.2], [0.52, -en / 2 - 0.2], [0.52, en / 2 + 0.1], [0.34, en / 2 + 0.1]], sx, fixe);
-      [1, -1].forEach(sz => { poly([[0.27, sz * en / 2 - 0.06], [0.34, sz * en / 2 - 0.06], [0.34, sz * en / 2 + 0.06], [0.27, sz * en / 2 + 0.06]], sx, st); x.beginPath(); x.arc(sx * 0.23 * u, -sz * en / 2 * u, 0.042 * u, 0, 2 * Math.PI); x.fillStyle = C.dark ? '#AEB5BD' : '#E3E6EA'; x.fill(); x.stroke(); }); }); }
+      [1, -1].forEach(sz => { poly([[0.27, sz * en / 2 - 0.06], [0.34, sz * en / 2 - 0.06], [0.34, sz * en / 2 + 0.06], [0.27, sz * en / 2 + 0.06]], sx, st); physDisc(x, sx * 0.23 * u, -sz * en / 2 * u, 0.042 * u, C.dark ? '#AEB5BD' : '#E3E6EA'); x.stroke(); }); }); }
     // Rouleaux : ils défilent dans le plan de coupe, un sur deux croisé. Celui dont la ligne de contact s'oppose au basculement est chargé.
     if (!bil) { const ph = S.th / 2 * XR.N / (2 * Math.PI), f = ((ph % 1) + 1) % 1, A = ((Math.floor(ph) % 2) + 2) % 2 === 0, t = (f - 0.5) / 0.43, cw = Math.abs(t) < 1 ? Math.sqrt(1 - t * t) : 0, s = XR.s * u;
       x.save(); x.rotate(a / 2);
       [1, -1].forEach(sx => { x.save(); x.translate(sx * 0.5 * u, 0); x.scale(sx, 1); const porte = (sx > 0) === A && K.M > 0.05;
         if (cw > 0.05) { x.save(); x.rotate(A ? -Math.PI / 4 : Math.PI / 4); x.fillStyle = C.dark ? '#AEB5BD' : '#E3E6EA'; x.strokeStyle = dk; x.lineWidth = 1; x.beginPath(); x.rect(-s / 2, -s * cw / 2, s, s * cw); x.fill(); x.stroke();
-          x.setLineDash([6, 3, 1, 3]); x.beginPath(); x.moveTo(-s * 0.75, 0); x.lineTo(s * 0.75, 0); x.stroke(); x.setLineDash([]);
-          if (S.show.ct && porte) { x.strokeStyle = LB.f; x.lineWidth = 3.5; x.beginPath(); x.moveTo(0, -s * 0.72); x.lineTo(0, s * 0.72); x.stroke(); } x.restore(); }
-        if (S.show.ct && !(porte && cw > 0.05) && K.M > 0.05) { x.save(); x.rotate(sx > 0 ? -Math.PI / 4 : Math.PI / 4); x.strokeStyle = LB.f; x.globalAlpha = 0.5; x.lineWidth = 2; x.setLineDash([4, 4]); x.beginPath(); x.moveTo(0, -s * 0.72); x.lineTo(0, s * 0.72); x.stroke(); x.restore(); }
+          x.setLineDash([6, 3, 1, 3]); physSeg(x, -s * 0.75, 0, s * 0.75, 0); x.setLineDash([]);
+          if (S.show.ct && porte) { x.strokeStyle = LB.f; x.lineWidth = 3.5; physSeg(x, 0, -s * 0.72, 0, s * 0.72); } x.restore(); }
+        if (S.show.ct && !(porte && cw > 0.05) && K.M > 0.05) { x.save(); x.rotate(sx > 0 ? -Math.PI / 4 : Math.PI / 4); x.strokeStyle = LB.f; x.globalAlpha = 0.5; x.lineWidth = 2; x.setLineDash([4, 4]); physSeg(x, 0, -s * 0.72, 0, s * 0.72); x.restore(); }
         x.restore(); });
       x.restore(); }
     // Partie mobile, basculée de θ (grossi) : bague intérieure (ou arbre et bagues intérieures), bride, bras, charge
@@ -69,7 +69,7 @@ physMake('croise', {
     if (!bil) { [1, -1].forEach(sx => poly(P.int, sx, bleu)); rect(-0.488, 0.14, 0.488, 0.2, bleu); }
     else { rect(-0.12, -en / 2 - 0.1, 0.12, en / 2 + 0.14, bleu); [1, -1].forEach(sx => [1, -1].forEach(sz => poly([[0.12, sz * en / 2 - 0.06], [0.19, sz * en / 2 - 0.06], [0.19, sz * en / 2 + 0.06], [0.12, sz * en / 2 + 0.06]], sx, st))); rect(-0.45, en / 2 + 0.14, 0.45, en / 2 + 0.2, bleu); }
     x.fillStyle = bleu; x.strokeStyle = ed; x.beginPath(); x.rect(-0.3 * u, -(zf + 0.2) * u, 0.3 * u + xe, 0.12 * u); x.fill(); x.stroke();
-    { const bx = xe * 0.62, by = -(zf + 0.14) * u; x.strokeStyle = C.card; x.lineWidth = 7; x.beginPath(); x.moveTo(bx - 4, by + 0.1 * u); x.lineTo(bx + 4, by - 0.1 * u); x.stroke(); x.strokeStyle = ed; x.lineWidth = 1; [-4, 4].forEach(o => { x.beginPath(); x.moveTo(bx - 4 + o, by + 0.1 * u); x.lineTo(bx + 4 + o, by - 0.1 * u); x.stroke(); }); }
+    { const bx = xe * 0.62, by = -(zf + 0.14) * u; x.strokeStyle = C.card; x.lineWidth = 7; physSeg(x, bx - 4, by + 0.1 * u, bx + 4, by - 0.1 * u); x.strokeStyle = ed; x.lineWidth = 1; [-4, 4].forEach(o => { physSeg(x, bx - 4 + o, by + 0.1 * u, bx + 4 + o, by - 0.1 * u); }); }
     if (S.m > 0) { const mw = 26 + S.m * 1.6, mh = 18 + S.m * 1.3, my = -(zf + 0.08) * u; x.fillStyle = C.dark ? '#6C7783' : '#8A95A1'; x.strokeStyle = ed; x.beginPath(); x.rect(xe - mw / 2, my, mw, mh); x.fill(); x.stroke(); physTxt(x, fr(S.m, 1) + ' kg', xe, my + mh / 2, '#fff', C, 11.5, 'center', 700);
       physArrow(x, xe, my + mh + 4, xe, my + mh + 14 + S.m * 2.2, LB.bad, 3.5, 10); }
     x.restore();
@@ -90,14 +90,14 @@ physMake('croise', {
     if (zo) {   // zoom sur la section de droite : la gorge en V, le rouleau, son axe, sa ligne de contact
       const zy = hm + 24, zh = h - zy - 8, uz = Math.min((w - 24) / 0.66, zh / 0.46), zx = w / 2 - 0.5 * uz, zc = zy + zh / 2;
       physTxt(x, 'Zoom sur la section de droite : les rouleaux défilent dans le plan de coupe', 16, zy - 11, C.mute, C, 11.5, 'left', 700);
-      x.save(); x.beginPath(); x.roundRect ? x.roundRect(12, zy, w - 24, zh, 12) : x.rect(12, zy, w - 24, zh); x.fillStyle = C.dark ? '#22262B' : '#F6F7F9'; x.fill(); x.strokeStyle = C.line; x.lineWidth = 1; x.stroke(); x.clip();
+      x.save(); x.beginPath(); physRRect(x, 12, zy, w - 24, zh, 12); x.fillStyle = C.dark ? '#22262B' : '#F6F7F9'; x.fill(); x.strokeStyle = C.line; x.lineWidth = 1; x.stroke(); x.clip();
       draw(uz, zx, zc, 4 * w); x.restore();
       if (S.show.noms) { const Z = (s, r, z, al, col) => physTxt(x, s, zx + r * uz, zc - z * uz, col || C.mute, C, 11.5, al || 'center', 600);
         Z('bague extérieure : moitié du haut', 0.645, 0.105, 'center', ink); Z('moitié du bas', 0.645, -0.105, 'center', ink); Z('bague intérieure', 0.385, -0.1, 'center', '#fff'); Z('bride de sortie', 0.385, 0.17, 'center', '#fff');
         physTxt(x, 'trait mixte : axe du rouleau', 24, zy + zh - 32, ink, C, 11.5, 'left', 600); if (S.show.ct) physTxt(x, 'trait jaune : la direction dans laquelle il porte', 24, zy + zh - 15, C.dark ? LB.f : '#9A7400', C, 11.5, 'left', 600); }
     }
   },
-  graphs(S, K, C) {
+  graphs(S, K) {
     const g = 9.81, Mx = [50, 100, 200, 400, 600].find(v => v >= 1.25 * K.Ma) || 600, ty = [0.5, 1, 2, 5, 10, 20, 50, 100].find(v => v >= Mx / Math.min(K.Km, K.Kb) / AMIN * 1.05) || 100;
     const dmax = S.m * g * 0.64 / Math.min(K.Km, K.Kb) * 1e6, dy = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find(v => v >= dmax * 1.05) || 10000, ky = [10, 20, 40, 80, 160].find(v => v >= Math.max(K.Km / 1e4 * 1.25, 25)) || 160;
     return [

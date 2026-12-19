@@ -5,12 +5,12 @@ PHYS_LABS.hd.m3 = {
   R: 1.12, tgt: [0, 0, -0.12], view: '2', cut: 'quart', zc: 0.13, cuts: [['quart', 'Quart enlevé'], ['mid', 'Coupé dans les dents'], ['non', 'Entier']],
   dir: { quart: [2.3, 1.7, 3.0], mid: [0.5, 0.45, 3.8], non: [1.5, 1.1, 3.4] },
   build(G) {
-    const sc = G.sc, w0 = 0.022, r0 = 0.752, ht = 0.024, zt = 0.26, zb = -0.62, pf = 2 * Math.PI / HD.Zf, steel = { metalness: 0.75, roughness: 0.34 };
+    const sc = G.sc, w0 = 0.022, r0 = 0.752, ht = 0.024, zt = 0.26, zb = -0.62, steel = { metalness: 0.75, roughness: 0.34 };
     const gear = (n, r1, r2, a0) => { const P = [], p = 2 * Math.PI / n; for (let i = 0; i < n; i++) [[0, r1], [0.18, r2], [0.5, r2], [0.68, r1]].forEach(([f, r]) => P.push(new THREE.Vector2(r * Math.cos(a0 + (i + f) * p), r * Math.sin(a0 + (i + f) * p)))); return P; };
     const circ = (r, n = 120) => { const P = []; for (let i = 0; i < n; i++) P.push(new THREE.Vector2(r * Math.cos(i / n * 2 * Math.PI), r * Math.sin(i / n * 2 * Math.PI))); return P; };
     // Couronne fixe : 62 dents intérieures, 8 trous de fixation, un repère
     const cs = l3Disc(1); cs.holes.push(new THREE.Path(gear(HD.Zc, 0.803, 0.777, Math.PI / 2 - 0.34 * 2 * Math.PI / HD.Zc)));
-    for (let k = 0; k < 8; k++) { const h = new THREE.Path(); h.absarc(0.91 * Math.cos(k * Math.PI / 4 + 0.39), 0.91 * Math.sin(k * Math.PI / 4 + 0.39), 0.024, 0, 2 * Math.PI, true); cs.holes.push(h); }
+    for (let k = 0; k < 8; k++) l3Holes(cs, [[0.91 * Math.cos(k * Math.PI / 4 + 0.39), 0.91 * Math.sin(k * Math.PI / 4 + 0.39), 0.024]]);
     l3Mesh(l3Extr(cs, 0, zt, 48), l3Mat('#B4BBC4', steel), sc);
     l3Mesh(new THREE.BoxGeometry(0.03, 0.13, 0.012), l3Plain('#14171A'), sc, 0, 0.9, zt + 0.006);
     // Flexspline : jante dentée (60 dents), paroi mince, fond rigide et bride de sortie
@@ -28,7 +28,7 @@ PHYS_LABS.hd.m3 = {
     // Générateur d'onde : came elliptique, 22 billes, moyeu et arbre d'entrée
     const wg = G.wg = new THREE.Group(); sc.add(wg);
     const cam = new THREE.Shape(); for (let i = 0; i < 160; i++) { const a = i / 160 * 2 * Math.PI, r = 0.642 + w0 * Math.cos(2 * a); i ? cam.lineTo(r * Math.cos(a), r * Math.sin(a)) : cam.moveTo(r * Math.cos(a), r * Math.sin(a)); }
-    cam.closePath(); const hc = new THREE.Path(); hc.absarc(0, 0, 0.17, 0, 2 * Math.PI, true); cam.holes.push(hc);
+    cam.closePath(); l3Holes(cam, [[0, 0, 0.17]]);
     l3Mesh(l3Extr(cam, 0.03, 0.23, 8), l3Mat(LB.in, { metalness: 0.4, roughness: 0.45 }), wg);
     l3Mesh(l3Cyl(0.172, -0.1, 0.62, 48), l3Mat('#C9CED4', { metalness: 0.85, roughness: 0.28 }), wg);
     l3Mesh(new THREE.BoxGeometry(0.05, 0.035, 0.22), l3Mat('#7E8690', steel), wg, 0, 0.18, 0.48);

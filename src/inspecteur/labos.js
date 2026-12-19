@@ -3,7 +3,8 @@
 // des curseurs, des essais tout prêts, les valeurs du moment et trois onglets de texte (ce que tu vois, les lois, dans le robot).
 // D = { org, nav, t, s, btn, keys, slow, slows, init(), sliders [{k, t, min, max, step, f}], modes [{k, t, o [[v, t]]}], tog [[k, t]],
 //       acts [[t, f(S)]], pre [[t, {…}]], reset(S), leg [[couleur, t]], step(S, dt), calc(S), scene(x, w, h, S, K, C), graphs(S, K, C),
-//       vals(S, K) → [[libellé, valeur, alerte ou classe 'q' | 'x' | 'bad']], notes(S, K), pills(S, K) → [[couleur, texte]], text { voir, lois, robot }(S, K, ctx) }
+//       vals(S, K) → [[libellé, valeur, alerte ou classe 'q' | 'x' | 'bad']], notes(S, K), pills(S, K) → [[couleur, texte]], change(S, clé), text { voir, lois, robot }(S, K, ctx) }
+// Facultatifs : org, modes, acts, reset, change, pills. Chaque labo a aussi son modèle 3D (PHYS_LABS[id].m3, gabarit en tête de labos3d.js).
 // Un curseur peut porter une bande de zones sous sa piste : zones [[|v| max, 'ok' | 'x' | 'bad']…], zleg (légende), zn(S) (mention en bleu).
 // Disposition : le modèle (3D et schéma) en vedette avec ses commandes dessous (curseurs à gauche, essais en un clic à droite),
 // les courbes au milieu, les valeurs et le texte à droite.
@@ -31,12 +32,12 @@ function physPlot(G, o, C) {
   (o.zones || []).forEach(([a, b2, c]) => { const u = X(Math.max(a, x0)), v = X(Math.min(b2, x1)); if (v > u) { x.fillStyle = c; x.fillRect(u, t, v - u, ph); } });
   const dy = y1 - y0, dd = dy < 0.5 ? 2 : dy < 12 ? 1 : 0;
   x.strokeStyle = C.line; x.lineWidth = 1; x.fillStyle = C.mute; x.textAlign = 'right';
-  for (let k = 0; k <= 4; k++) { const v = y0 + dy * k / 4, yy = Y(v); x.globalAlpha = Math.abs(v) < dy * 1e-6 ? 1 : 0.55; x.beginPath(); x.moveTo(l, yy); x.lineTo(w - r, yy); x.stroke(); x.globalAlpha = 1; x.fillText(fr(v, dd), l - 6, yy); }
-  if (y0 < 0 && y1 > 0 && (-y0 / dy * 4) % 1 > 1e-6) { x.beginPath(); x.moveTo(l, Y(0)); x.lineTo(w - r, Y(0)); x.stroke(); }
+  for (let k = 0; k <= 4; k++) { const v = y0 + dy * k / 4, yy = Y(v); x.globalAlpha = Math.abs(v) < dy * 1e-6 ? 1 : 0.55; physSeg(x, l, yy, w - r, yy); x.globalAlpha = 1; x.fillText(fr(v, dd), l - 6, yy); }
+  if (y0 < 0 && y1 > 0 && (-y0 / dy * 4) % 1 > 1e-6) { physSeg(x, l, Y(0), w - r, Y(0)); }
   const dx = x1 - x0, xd = dx < 0.5 ? 2 : dx < 12 ? 1 : 0; x.textBaseline = 'top';
   // graduations de l'axe x (trois seulement sur un graphe étroit)
   for (let k = 0; k <= 4; k += pw < 330 ? 2 : 1) { const v = x0 + dx * k / 4; x.textAlign = k === 0 ? 'left' : k === 4 ? 'right' : 'center'; x.fillText(o.xf ? o.xf(v) : fr(v, xd) + (o.xu ? ' ' + o.xu : ''), X(v) + (k === 4 ? 4 : k === 0 ? -4 : 0), h - b + 5); }
-  if (o.lim) { x.setLineDash([3, 4]); x.strokeStyle = '#C4262C'; o.lim.forEach(v => { if (v < y0 || v > y1) return; x.beginPath(); x.moveTo(l, Y(v)); x.lineTo(w - r, Y(v)); x.stroke(); }); x.setLineDash([]);
+  if (o.lim) { x.setLineDash([3, 4]); x.strokeStyle = '#C4262C'; o.lim.forEach(v => { if (v < y0 || v > y1) return; physSeg(x, l, Y(v), w - r, Y(v)); }); x.setLineDash([]);
     if (o.limT && o.lim[0] >= y0 && o.lim[0] <= y1) { x.fillStyle = '#C4262C'; x.textAlign = 'left'; x.textBaseline = 'bottom'; x.fillText(o.limT, l + 4, Y(o.lim[0]) - 2); } }
   x.save(); x.beginPath(); x.rect(l - 1, t - 6, pw + 6, ph + 12); x.clip();
   o.s.forEach(s => {
@@ -46,18 +47,18 @@ function physPlot(G, o, C) {
     x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
     if (s.dot === false) return;
     const q = s.pts ? (s.pts.length ? s.pts[s.pts.length - 1] : null) : [cur, s.f(cur)];
-    if (q) { x.fillStyle = s.c; x.beginPath(); x.arc(X(q[0]), Y(q[1]), 3.4, 0, 2 * Math.PI); x.fill(); }
+    if (q) { physDisc(x, X(q[0]), Y(q[1]), 3.4, s.c); }
   });
-  (o.marks || []).forEach(m => { if (m.vl) { x.setLineDash([3, 3]); x.strokeStyle = m.c || C.ink; x.lineWidth = 1.5; x.beginPath(); x.moveTo(X(m.x), Y(m.y)); x.lineTo(X(m.x), t + ph); x.stroke(); x.setLineDash([]); }
+  (o.marks || []).forEach(m => { if (m.vl) { x.setLineDash([3, 3]); x.strokeStyle = m.c || C.ink; x.lineWidth = 1.5; physSeg(x, X(m.x), Y(m.y), X(m.x), t + ph); x.setLineDash([]); }
     x.fillStyle = m.c || C.ink; x.strokeStyle = C.card; x.lineWidth = 2; x.beginPath(); x.arc(X(m.x), Y(m.y), m.r || 5, 0, 2 * Math.PI); x.fill(); x.stroke(); });
   x.restore();
-  if (o.cur !== undefined || !o.noCur) { x.strokeStyle = C.ink; x.globalAlpha = 0.35; x.lineWidth = 1; x.beginPath(); x.moveTo(X(cur), t); x.lineTo(X(cur), h - b); x.stroke(); x.globalAlpha = 1; }
+  if (o.cur !== undefined || !o.noCur) { x.strokeStyle = C.ink; x.globalAlpha = 0.35; x.lineWidth = 1; physSeg(x, X(cur), t, X(cur), h - b); x.globalAlpha = 1; }
 }
 function physMake(id, D) {
   PHYS_LABS[id] = { id, org: D.org, nav: D.nav, t: D.t, s: D.s, btn: D.btn, keys: D.keys, S: null,
     build(box, ctx) {
-      const M = this.m3, S = this.S = this.S || Object.assign({ slow: D.slow || 1, play: true, tab: 'voir', show: {}, tv: 0, view: M ? M.view || '3d' : '2d', cut: M && M.cut || 'non' }, D.init());
-      (D.tog || []).forEach(([k, , on]) => { if (S.show[k] === undefined) S.show[k] = on !== false; });
+      const M = this.m3, S = this.S = this.S || Object.assign({ slow: D.slow, play: true, tab: 'voir', show: {}, tv: 0, view: M.view, cut: M.cut || 'non' }, D.init());
+      D.tog.forEach(([k, , on]) => { if (S.show[k] === undefined) S.show[k] = on !== false; });
       this.ctx = ctx; this.box = box; this.val0 = this.tx0 = this.pi0 = null;
       const chips = (a, at) => a.map(([t], i) => `<button type="button" class="chip" data-${at}="${i}">${t}</button>`).join('');
       const zone = (sl, v) => (sl.zones.find(([m]) => Math.abs(v) <= m) || sl.zones[sl.zones.length - 1])[1];
@@ -67,17 +68,17 @@ function physMake(id, D) {
       this.zone = zone;
       box.innerHTML = `<div class="pm lb">
         <div class="pm-coupe pm-card" data-v="${S.view}">
-          <div class="pm-vh">${M ? '<div class="seg ic-seg" data-m="view"><button type="button" data-v="2">3D et schéma</button><button type="button" data-v="3d">Modèle 3D</button><button type="button" data-v="2d">Schéma animé</button></div>' : ''}
-            <div class="pm-slow">${D.slows ? `<span class="pm-l">Ralenti</span><div class="seg ic-seg" data-m="slow">${D.slows.map(k => `<button type="button" data-v="${k}">×${frInt(k)}</button>`).join('')}</div>` : ''}<button type="button" class="chip pm-play" data-play></button></div></div>
-          <div class="pm-vw">${M ? `<div class="pm3" aria-label="Modèle 3D animé" title="Glisser : tourner · molette : zoom · double-clic : vue de départ">${M.cuts ? `<div class="seg ic-seg pm-cut" data-m="cut" title="Où couper le modèle">${M.cuts.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('')}</div>` : ''}<div class="pm-noms"></div></div>` : ''}<canvas class="lb-c" aria-label="Schéma animé"></canvas></div>
-          <div class="pm-foot"><div class="pm-leg">${(D.leg || []).map(([c, t]) => c ? `<span style="--c:${c}">${t}</span>` : `<span class="pm-sym">${t}</span>`).join('')}</div><div class="pm-pills"></div></div>
+          <div class="pm-vh"><div class="seg ic-seg" data-m="view"><button type="button" data-v="2">3D et schéma</button><button type="button" data-v="3d">Modèle 3D</button><button type="button" data-v="2d">Schéma animé</button></div>
+            <div class="pm-slow"><span class="pm-l">Ralenti</span><div class="seg ic-seg" data-m="slow">${D.slows.map(k => `<button type="button" data-v="${k}">×${frInt(k)}</button>`).join('')}</div><button type="button" class="chip pm-play" data-play></button></div></div>
+          <div class="pm-vw"><div class="pm3" aria-label="Modèle 3D animé" title="Glisser : tourner · molette : zoom · double-clic : vue de départ">${M.cuts ? `<div class="seg ic-seg pm-cut" data-m="cut" title="Où couper le modèle">${M.cuts.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('')}</div>` : ''}<div class="pm-noms"></div></div><canvas class="lb-c" aria-label="Schéma animé"></canvas></div>
+          <div class="pm-foot"><div class="pm-leg">${D.leg.map(([c, t]) => c ? `<span style="--c:${c}">${t}</span>` : `<span class="pm-sym">${t}</span>`).join('')}</div><div class="pm-pills"></div></div>
           <div class="pm-ctl">
             <div class="pm-ctl-l">
               ${D.sliders.map(sl => `<label class="pm-s${sl.zones ? ' pm-z' : ''}"><span>${sl.t}</span><input type="range" data-k="${sl.k}" min="${sl.min}" max="${sl.max}" step="${sl.step}"><output></output>${sl.zones ? `<i class="pm-band" style="background:${band(sl)}"></i><small class="pm-zl">${sl.zleg || ''}<em></em></small>` : ''}</label>`).join('')}
               ${(D.modes || []).map(m => `<div class="pm-row"><span class="pm-l">${m.t}</span><div class="seg ic-seg" data-m="${m.k}">${m.o.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('')}</div></div>`).join('')}
-              ${D.tog || D.acts ? `<div class="pm-row pm-tog">${(D.tog || []).map(([k, t]) => `<button type="button" class="chip" data-t="${k}">${t}</button>`).join('')}${chips(D.acts || [], 'a')}</div>` : ''}
+              <div class="pm-row pm-tog">${D.tog.map(([k, t]) => `<button type="button" class="chip" data-t="${k}">${t}</button>`).join('')}${chips(D.acts || [], 'a')}</div>
             </div>
-            ${D.pre ? `<div class="pm-ess"><span class="pm-l">Essais en un clic</span><div class="pm-pre">${chips(D.pre, 'p')}</div></div>` : ''}
+            <div class="pm-ess"><span class="pm-l">Essais en un clic</span><div class="pm-pre">${chips(D.pre, 'p')}</div></div>
           </div></div>
         <div class="pm-gr"><canvas class="pm-card"></canvas><canvas class="pm-card"></canvas><canvas class="pm-card"></canvas></div>
         <div class="pm-side"><div class="pm-card pm-valc"><div class="pm-val"></div></div>
@@ -95,7 +96,7 @@ function physMake(id, D) {
         else if (d.tab) { S.tab = d.tab; this.text(true); }
         this.sync(); if (m === 'view') this.resize();
       });
-      if (M) l3Attach(this, root.querySelector('.pm3'), root.querySelector('.pm-noms'));
+      l3Attach(this, root.querySelector('.pm3'), root.querySelector('.pm-noms'));
       const cut = root.querySelector('.pm-cut'); if (cut) ['pointerdown', 'dblclick', 'wheel'].forEach(t => cut.addEventListener(t, e => e.stopPropagation()));   // le choix de coupe ne fait pas tourner le modèle
       if (D.reset && !S.ready) { D.reset(S); S.ready = true; }
       this.sync(); this.text(true);
@@ -117,21 +118,21 @@ function physMake(id, D) {
       b.querySelectorAll('button[data-tab]').forEach(x => x.setAttribute('aria-pressed', x.dataset.tab === S.tab));
       this.text(false);
     },
-    close() { if (this.m3) l3Detach(); },
+    close() { l3Detach(); },
     resize() { const b = this.box; if (!b) return; this.C = physTheme(); const vw = b.querySelector('.pm-vw'); vw.style.flexDirection = vw.clientWidth > vw.clientHeight * 1.25 ? 'row' : 'column'; this.cv = physCanvas(b.querySelector('.lb-c')); this.g = [...b.querySelectorAll('.pm-gr canvas')].map(physCanvas); },
     frame(dt, now) {
       const S = this.S; if (!this.cv) return;
       if (S.play) D.step(S, dt / S.slow, dt);
       if (S.dirty) { S.dirty = false; this.sync(); }          // le pas de simulation a déplacé une grandeur réglée par un curseur : les curseurs suivent
-      const K = this.K = D.calc ? D.calc(S) : {}, C = this.C;
+      const K = D.calc(S), C = this.C;
       if (S.view !== '3d') { this.cv.x.clearRect(0, 0, this.cv.w, this.cv.h); this.cv.x.save(); D.scene(this.cv.x, this.cv.w, this.cv.h, S, K, C, now); this.cv.x.restore(); }
-      if (S.view !== '2d' && this.m3) l3Render(this, K, S.play ? dt : 0);
+      if (S.view !== '2d') l3Render(this, K, S.play ? dt : 0);
       D.graphs(S, K, C).forEach((o, i) => physPlot(this.g[i], o, C));
       S.tv += dt; if (S.tv > 0.15) { S.tv = 0; this.C = physTheme(); this.text(false, K); }
     },
     text(full, K0) {
-      const S = this.S, b = this.box; if (!b) return; const K = K0 || (D.calc ? D.calc(S) : {});
-      const val = D.vals(S, K).map(([a, v, c]) => `<div class="${c === true ? 'bad' : c || ''}"><span>${a}</span><b>${v}</b></div>`).join('') + (D.notes ? D.notes(S, K) : '');
+      const S = this.S, b = this.box; if (!b) return; const K = K0 || D.calc(S);
+      const val = D.vals(S, K).map(([a, v, c]) => `<div class="${c === true ? 'bad' : c || ''}"><span>${a}</span><b>${v}</b></div>`).join('') + D.notes(S, K);
       if (val !== this.val0) { b.querySelector('.pm-val').innerHTML = val; this.val0 = val; }
       const pi = D.pills ? D.pills(S, K).map(([c, t]) => `<span style="--c:${c}">${t}</span>`).join('') : '';
       if (pi !== this.pi0) { b.querySelector('.pm-pills').innerHTML = pi; this.pi0 = pi; }
@@ -157,17 +158,17 @@ function lbArc(x, cx, cy, r, a1, a2, col, lw = 3, hd = 9) {
   x.strokeStyle = col; x.lineWidth = lw; x.lineCap = 'round'; x.beginPath(); for (let k = 0; k <= n - 4; k++) { const q = P(k); k ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); } x.stroke();
   physArrow(x, ...P(n - 5), ...P(n), col, lw, hd);
 }
-// Bras plan (2R, 3R) des labos « robot entier », en pixels : P = [[x, y]…], de la base à la pointe. o = { w largeur du premier segment, a opacité,
-// ghost (silhouette en pointillé : posture de référence), base (false : pas de socle), pen (false : pas de pointe) }
+// Bras plan (2R, 3R) des labos « robot entier », en pixels : P = [[x, y]…], de la base à la pointe. o = { w largeur du premier segment,
+// ghost (silhouette en pointillé : posture de référence), pen (false : pas de pointe) }
 function lbArm(x, P, C, o = {}) {
   const w = o.w || 10, n = P.length - 1, [st, ed, dk] = lbSteel(C);
-  x.save(); x.globalAlpha = o.a || 1; x.lineCap = 'round'; x.lineJoin = 'round';
-  if (o.ghost) { x.strokeStyle = C.mute; x.lineWidth = 1.5; x.setLineDash([5, 4]); x.beginPath(); P.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke(); x.setLineDash([]);
-    P.forEach((q, i) => { x.beginPath(); x.arc(q[0], q[1], i < n ? 3 : 2, 0, 2 * Math.PI); x.fillStyle = C.mute; x.fill(); }); x.restore(); return; }
-  if (o.base !== false) { x.beginPath(); x.arc(P[0][0], P[0][1], w * 1.5, 0, 2 * Math.PI); x.fillStyle = C.dark ? '#3D434B' : '#59606A'; x.fill(); x.strokeStyle = dk; x.lineWidth = 1; x.stroke(); }
+  x.save(); x.globalAlpha = 1; x.lineCap = 'round'; x.lineJoin = 'round';
+  if (o.ghost) { x.strokeStyle = C.mute; x.lineWidth = 1.5; x.setLineDash([5, 4]); x.beginPath(); physPoly(x, P); x.stroke(); x.setLineDash([]);
+    P.forEach((q, i) => { physDisc(x, q[0], q[1], i < n ? 3 : 2, C.mute); }); x.restore(); return; }
+  physDisc(x, P[0][0], P[0][1], w * 1.5, C.dark ? '#3D434B' : '#59606A'); x.strokeStyle = dk; x.lineWidth = 1; x.stroke();
   for (let i = 0; i < n; i++) { const ww = w * (1 - 0.13 * i);
-    [[ed, ww + 2], [i % 2 ? (C.dark ? '#8A929C' : '#D3D8DE') : st, ww]].forEach(([c, lw]) => { x.strokeStyle = c; x.lineWidth = lw; x.beginPath(); x.moveTo(P[i][0], P[i][1]); x.lineTo(P[i + 1][0], P[i + 1][1]); x.stroke(); }); }
-  for (let i = 0; i < n; i++) { const r = w * (0.44 - 0.04 * i); x.beginPath(); x.arc(P[i][0], P[i][1], r, 0, 2 * Math.PI); x.fillStyle = LB.in; x.fill(); x.strokeStyle = C.dark ? '#14171A' : '#fff'; x.lineWidth = 1.2; x.stroke(); }
-  if (o.pen !== false) { x.beginPath(); x.arc(P[n][0], P[n][1], w * 0.24, 0, 2 * Math.PI); x.fillStyle = C.dark ? '#fff' : '#14171A'; x.fill(); }
+    [[ed, ww + 2], [i % 2 ? (C.dark ? '#8A929C' : '#D3D8DE') : st, ww]].forEach(([c, lw]) => { x.strokeStyle = c; x.lineWidth = lw; physSeg(x, P[i][0], P[i][1], P[i + 1][0], P[i + 1][1]); }); }
+  for (let i = 0; i < n; i++) { const r = w * (0.44 - 0.04 * i); physDisc(x, P[i][0], P[i][1], r, LB.in); x.strokeStyle = C.dark ? '#14171A' : '#fff'; x.lineWidth = 1.2; x.stroke(); }
+  if (o.pen !== false) { physDisc(x, P[n][0], P[n][1], w * 0.24, C.encre); }
   x.restore();
 }

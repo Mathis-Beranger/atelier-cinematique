@@ -1,6 +1,6 @@
 // ----- Labos de physique : socle des modèles 3D -----
 // Un labo fabriqué par physMake reçoit son modèle 3D par PHYS_LABS[id].m3 = { … } (fichiers labo_N_nom_3d.js, chargés juste après le labo) :
-//   R        rayon de la sphère qui contient le modèle (cadrage) ; tgt [x, y, z] point visé ; dir { non, quart, mid } direction de la caméra selon la coupe
+//   R        rayon de la sphère qui contient le modèle (cadrage) ; tgt [x, y, z] point visé ; dir { non, quart, mid } direction de la caméra selon la coupe (non : vue de départ, toujours donnée)
 //   view     vue de départ : '3d' (modèle seul), '2' (modèle et schéma), '2d' ; cuts [[clé, libellé]…] coupes proposées (clés non, quart, mid) ; cut : celle de départ
 //   planes   { quart: [[nx, ny, nz, c], [nx, ny, nz, c]], mid: […] } plans de coupe si l'axe du modèle n'est pas z (ce qui est enlevé : n·P > c pour les deux)
 //   build(G) ajoute les pièces à G.sc (matériaux l3Mat : coupés, section peinte à plat ; l3Plain : jamais coupés) et range ce qui bouge dans G
@@ -22,9 +22,11 @@ function l3Extr(sh, z0, z1, cs = 24, steps = 1) { const g = new THREE.ExtrudeGeo
 function l3Gear(n, r1, r2, a0 = 0, holes = []) {
   const s = new THREE.Shape(), p = 2 * Math.PI / n;
   for (let i = 0; i < n; i++) [[0, r1], [0.18, r2], [0.5, r2], [0.68, r1]].forEach(([f, r], j) => { const u = a0 + (i + f) * p; i || j ? s.lineTo(r * Math.cos(u), r * Math.sin(u)) : s.moveTo(r * Math.cos(u), r * Math.sin(u)); });
-  s.closePath(); holes.forEach(([x, y, r]) => { const h = new THREE.Path(); h.absarc(x, y, r, 0, 2 * Math.PI, true); s.holes.push(h); }); return s;
+  s.closePath(); return l3Holes(s, holes);
 }
-const l3Disc = (r, holes = []) => { const s = new THREE.Shape(); s.absarc(0, 0, r, 0, 2 * Math.PI, false); holes.forEach(([x, y, q]) => { const h = new THREE.Path(); h.absarc(x, y, q, 0, 2 * Math.PI, true); s.holes.push(h); }); return s; };
+// Trous ronds [[x, y, r]…] percés dans une forme (rend la forme)
+const l3Holes = (s, holes) => { holes.forEach(([x, y, r]) => { const h = new THREE.Path(); h.absarc(x, y, r, 0, 2 * Math.PI, true); s.holes.push(h); }); return s; };
+const l3Disc = (r, holes = []) => { const s = new THREE.Shape(); s.absarc(0, 0, r, 0, 2 * Math.PI, false); return l3Holes(s, holes); };
 const l3Mesh = (geo, mat, par, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (par) par.add(m); return m; };
 // Flèche droite entre deux points (repris à chaque image) ; A = pm3Arrow(...)
 const _l3 = { a: new THREE.Vector3(), b: new THREE.Vector3(), X: new THREE.Vector3(1, 0, 0) };
@@ -38,10 +40,10 @@ function l3Tag(txt, col, s) {
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); sp.scale.set(4 * s, s, 1); sp.renderOrder = 5; return sp;
 }
 // Bras plan procédural (2R, 3R) des labos « robot entier » : il travaille dans le plan x-y, les axes des articulations sont selon z.
-// L : longueurs des segments ; o = { w demi-largeur du premier segment, pen (false : pas de stylo), ghost (silhouette translucide d'une posture de référence) }.
+// L : longueurs des segments ; o = { pen (false : pas de stylo), ghost (silhouette translucide d'une posture de référence) }.
 // Rend { g : groupe à poser dans la scène, j : groupes des articulations, tip : groupe de la pointe, zt : cote de la table (pointe du stylo), set(q) : angles en radians }.
 function l3Arm(L, o = {}) {
-  const w = o.w || 0.2, th = 0.07, n = L.length, g = new THREE.Group(), steel = { metalness: 0.75, roughness: 0.34 }, zt = -0.62;
+  const w = 0.2, th = 0.07, n = L.length, g = new THREE.Group(), steel = { metalness: 0.75, roughness: 0.34 }, zt = -0.62;
   const gm = o.ghost ? new THREE.MeshBasicMaterial({ color: 0x14171a, transparent: true, opacity: 0.3, depthWrite: false }) : null, mat = (hex, p) => gm || l3Plain(hex, p);
   const alu = mat('#C9CED4', { metalness: 0.65, roughness: 0.38 }), alu2 = mat('#AEB6BF', { metalness: 0.65, roughness: 0.38 }), noir = mat('#3A414A', steel), or = mat(LB.in, { metalness: 0.4, roughness: 0.45 });
   if (!o.ghost) { l3Mesh(l3Cyl(w * 1.7, zt, zt + 0.12, 40), mat('#7D8794', steel), g); l3Mesh(l3Cyl(w * 1.25, zt + 0.12, -0.02, 40), noir, g); }
@@ -64,7 +66,7 @@ function l3Cut(M, cut) {
 }
 function l3Fit() {
   const lab = L3.lab; if (!lab || !L3.w || !L3.h) return; const M = lab.m3, G = M.G, a = L3.w / Math.max(1, L3.h), d = M.R / Math.tan(15 * DEG) / Math.min(1, a * 0.95);
-  const dir = (M.dir && (M.dir[lab.S.cut] || M.dir.non)) || [1.6, 1.4, 3.4], t = M.tgt || [0, 0, 0];
+  const dir = M.dir[lab.S.cut] || M.dir.non, t = M.tgt;
   G.cam.position.set(dir[0], dir[1], dir[2]).normalize().multiplyScalar(d).add(L3.v.set(t[0], t[1], t[2])); G.cam.lookAt(t[0], t[1], t[2]);
   if (L3.ctl) { L3.ctl.target.set(t[0], t[1], t[2]); L3.ctl.minDistance = d * 0.35; L3.ctl.maxDistance = d * 2.2; L3.ctl.update(); } L3.user = false;
 }
@@ -72,21 +74,26 @@ function l3Attach(lab, host, noms) {
   const M = lab.m3;
   if (!M.G) {
     const sc = new THREE.Scene(), G = M.G = { sc };
-    sc.environment = (INSP.scene && INSP.scene.environment) || (T.scene && T.scene.environment) || null;
-    l3Studio(sc, M.R, M.tgt || [0, 0, 0], (M.dir && M.dir.non) || [1.6, 1.4, 3.4]);
+    l3Studio(sc, M.R, M.tgt, M.dir.non);
     G.cam = new THREE.PerspectiveCamera(30, 1, M.R * 0.05, M.R * 60);
     M.build(G); l3Shadows(G);
   }
   host.prepend(T.renderer.domElement); L3.lab = lab; L3.host = host; L3.noms = noms; L3.w = L3.h = 0; L3.cut = null; L3.els = []; L3.n = -1; noms.innerHTML = '';
-  if (L3.ctl) L3.ctl.dispose();
-  const c = L3.ctl = new THREE.OrbitControls(M.G.cam, host); c.enableDamping = true; c.dampingFactor = 0.12; c.enablePan = false; c.rotateSpeed = 0.8;
-  c.addEventListener('start', () => { L3.user = true; });
-  host.addEventListener('dblclick', l3Fit);
+  l3Commandes(L3, M.G.cam, host, l3Fit);
+}
+// Commandes de la caméra d'une vue 3D de labo (V : L3, ou PM3V pour le moteur) : glisser, molette ; double-clic : vue de départ
+function l3Commandes(V, cam, host, fit) {
+  if (V.ctl) V.ctl.dispose();
+  const c = V.ctl = new THREE.OrbitControls(cam, host); c.enableDamping = true; c.dampingFactor = 0.12; c.enablePan = false; c.rotateSpeed = 0.8;
+  c.addEventListener('start', () => { V.user = true; });
+  host.addEventListener('dblclick', fit);
+  return c;
 }
 // Éclairage de studio d'un modèle de labo (rayon R, centre t, direction de la vue de départ) : ciel diffus retenu (les creux restent sombres), lampe
 // clé qui porte des ombres douces d'une pièce sur l'autre, contre-jour. La clé vient d'en haut à gauche de la vue de départ (et non de l'objectif) :
 // les ombres tombent sur les pièces, du côté qu'on regarde. Taille et type de sa carte d'ombres suivent le palier de qualité courant (qualityOmbre, à chaque image).
 function l3Studio(sc, R, t, dir) {
+  sc.environment = (INSP.scene && INSP.scene.environment) || (T.scene && T.scene.environment) || null;
   sc.add(new THREE.HemisphereLight(0xffffff, 0x8d8a84, L3_LUM.hemi));
   const key = new THREE.DirectionalLight(0xfff6ea, L3_LUM.cle), sh = key.shadow;
   const d = new THREE.Vector3(...dir).normalize(), rt = new THREE.Vector3(0, 1, 0).cross(d).normalize(), up = d.clone().cross(rt);
@@ -102,12 +109,14 @@ function l3Shadows(G) {
     o.castShadow = ok; o.receiveShadow = ok; m.envMapIntensity = L3_LUM.env; });
   G.nObj = n;
 }
-function l3Detach() {
-  if (L3.lab && L3.lab.m3 && L3.lab.m3.G) L3.lab.m3.G.sc.traverse(o => { if (o.isLight && o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } });
-  if (L3.ctl) { L3.ctl.dispose(); L3.ctl = null; }
+function l3Detach() { const G = L3.lab && L3.lab.m3.G; l3Rendre(L3, G && G.sc); L3.lab = null; }
+// Fermeture d'une vue 3D de labo (V : L3 ou PM3V) : cartes d'ombres libérées, commandes rendues, canevas renvoyé à l'inspecteur
+function l3Rendre(V, sc) {
+  if (sc) sc.traverse(o => { if (o.isLight && o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } });
+  if (V.ctl) { V.ctl.dispose(); V.ctl = null; }
   const cv = T.renderer.domElement, gl = $('inspGl');
-  if (L3.host && cv.parentNode === L3.host && gl) { gl.appendChild(cv); inspResize(); }
-  L3.host = null; L3.lab = null; L3.nomK = '';
+  if (V.host && cv.parentNode === V.host && gl) { gl.appendChild(cv); inspResize(); }
+  V.host = null; V.nomK = '';
 }
 function l3Render(lab, K, dt) {
   const M = lab.m3, G = M.G, host = L3.host, S = lab.S; if (!G || !host || L3.lab !== lab) return;
@@ -127,7 +136,7 @@ function l3Render(lab, K, dt) {
 }
 // Noms : à gauche ou à droite du modèle, sur une colonne, reliés à leur point par un trait
 function l3Noms(lab, K, w, h) {
-  const M = lab.m3, G = M.G, S = lab.S, on = S.show.noms !== false && M.noms, N = on ? M.noms(S, K, G) : [], v = L3.v, box = L3.noms;
+  const M = lab.m3, G = M.G, S = lab.S, N = S.show.noms !== false ? M.noms(S, K, G) : [], v = L3.v, box = L3.noms;
   if (N.length !== L3.n) { L3.n = N.length; L3.nomK = ''; box.innerHTML = `<svg>${N.map(() => '<line/><circle r="3.2"/>').join('')}</svg>` + N.map(() => '<span class="pm-nom"></span>').join('');
     const lns = box.querySelectorAll('line'), dots = box.querySelectorAll('circle');
     L3.els = [...box.querySelectorAll('.pm-nom')].map((el, i) => ({ el, ln: lns[i], dot: dots[i], t: null, w: 0 })); }
@@ -136,7 +145,7 @@ function l3Noms(lab, K, w, h) {
   let nk = `${w}|${h}|${cp.x.toFixed(3)},${cp.y.toFixed(3)},${cp.z.toFixed(3)}|${cq.x.toFixed(4)},${cq.y.toFixed(4)},${cq.z.toFixed(4)},${cq.w.toFixed(4)}`;
   for (let i = 0; i < N.length; i++) nk += `|${N[i][0]}:${N[i][1].x.toFixed(3)},${N[i][1].y.toFixed(3)},${N[i][1].z.toFixed(3)}`;
   if (L3.nomK === nk) return; L3.nomK = nk;
-  const t = M.tgt || [0, 0, 0]; v.set(t[0], t[1], t[2]).project(G.cam); const cx = (v.x + 1) / 2 * w, it = [];
+  const t = M.tgt; v.set(t[0], t[1], t[2]).project(G.cam); const cx = (v.x + 1) / 2 * w, it = [];
   N.forEach(([txt, P], i) => {
     const e = L3.els[i]; if (e.t !== txt) { e.el.textContent = txt; e.t = txt; e.w = e.el.offsetWidth; }
     v.copy(P).project(G.cam); const vis = v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02;

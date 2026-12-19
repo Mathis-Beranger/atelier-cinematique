@@ -46,7 +46,7 @@ physMake('hd', {
     x.strokeStyle = HD_SCH.dent; x.lineWidth = Math.max(1, 1.6 * k); x.beginPath();
     for (let i = 0; i < HD.Zc; i++) { const a = i * 2 * Math.PI / HD.Zc; x.moveTo(cx + 0.875 * R * Math.cos(a), cy - 0.875 * R * Math.sin(a)); x.lineTo(cx + 0.935 * R * Math.cos(a), cy - 0.935 * R * Math.sin(a)); }
     x.stroke();
-    x.strokeStyle = C.ink; x.lineWidth = Math.max(2, 3.5 * k); x.lineCap = 'round'; x.beginPath(); x.moveTo(cx, cy - 0.9 * R); x.lineTo(cx, cy - 1.09 * R); x.stroke(); x.lineCap = 'butt';
+    x.strokeStyle = C.ink; x.lineWidth = Math.max(2, 3.5 * k); x.lineCap = 'round'; physSeg(x, cx, cy - 0.9 * R, cx, cy - 1.09 * R); x.lineCap = 'butt';
     // Flexspline : ellipse qui tourne avec la came, zones d'engrènement aux deux bouts du grand axe
     ell(HD_SCH.fa, HD_SCH.fb, th); x.fillStyle = dk ? 'rgba(90,150,255,.14)' : 'rgba(22,104,245,.08)'; x.fill(); x.strokeStyle = C.q; x.lineWidth = 8 * k; x.stroke();
     if (S.show.zone !== false) [0, Math.PI].forEach(o => { x.beginPath(); x.arc(cx, cy, 0.86 * R, -(th + o) - 0.17, -(th + o) + 0.17); x.strokeStyle = HD_SCH.zone; x.lineWidth = 0.13 * R; x.lineCap = 'round'; x.stroke(); x.lineCap = 'butt'; });
@@ -54,12 +54,12 @@ physMake('hd', {
     ell(HD_SCH.ca, HD_SCH.cb, th); x.fillStyle = C.x; x.fill();
     x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = Math.max(1.5, 2 * k); x.setLineDash([6 * k + 2, 6 * k + 2]); x.beginPath();
     x.moveTo(cx + HD_SCH.ca * R * Math.cos(th), cy - HD_SCH.ca * R * Math.sin(th)); x.lineTo(cx - HD_SCH.ca * R * Math.cos(th), cy + HD_SCH.ca * R * Math.sin(th)); x.stroke(); x.setLineDash([]);
-    x.beginPath(); x.arc(cx, cy, 0.11 * R, 0, 2 * Math.PI); x.fillStyle = dk ? '#1E2226' : '#3A4047'; x.fill();
+    physDisc(x, cx, cy, 0.11 * R, dk ? '#1E2226' : '#3A4047');
     // Dent suivie : sur la flexspline, à l'angle −θ/30 (part du repère fixe), reliée au centre
     if (S.show.dent !== false) {
       const ph = Math.PI / 2 - th / HD.N, u = ph - th, rr = HD_SCH.fa * HD_SCH.fb / Math.hypot(HD_SCH.fb * Math.cos(u), HD_SCH.fa * Math.sin(u)) * R, px = cx + rr * Math.cos(ph), py = cy - rr * Math.sin(ph);
-      x.strokeStyle = HD_SCH.suivie; x.lineWidth = Math.max(1.5, 2 * k); x.setLineDash([3, 4]); x.beginPath(); x.moveTo(cx, cy); x.lineTo(px, py); x.stroke(); x.setLineDash([]);
-      x.beginPath(); x.arc(px, py, Math.max(5, 8 * k), 0, 2 * Math.PI); x.fillStyle = HD_SCH.suivie; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.stroke();
+      x.strokeStyle = HD_SCH.suivie; x.lineWidth = Math.max(1.5, 2 * k); x.setLineDash([3, 4]); physSeg(x, cx, cy, px, py); x.setLineDash([]);
+      physDisc(x, px, py, Math.max(5, 8 * k), HD_SCH.suivie); x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.stroke();
     }
     // Compteur
     const tc = th / (2 * Math.PI), y0 = Math.min(h - 34, cy + R + 30);

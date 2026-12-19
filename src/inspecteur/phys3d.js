@@ -31,10 +31,10 @@ const pmLin = hex => new THREE.Color(hex).convertSRGBToLinear();
 function pmTex(txt, col, bg) {
   const k = txt + col + (bg || ''); if (PM3.tex[k]) return PM3.tex[k];
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
-  if (bg) { x.fillStyle = bg; x.beginPath(); x.arc(64, 64, 60, 0, 2 * Math.PI); x.fill(); }
+  if (bg) { physDisc(x, 64, 64, 60, bg); }
   if (txt === '⊙' || txt === '⊗') {   // sens du courant, dessiné comme dans la coupe 2D
     x.fillStyle = '#fff'; x.strokeStyle = col; x.lineWidth = 9; x.beginPath(); x.arc(64, 64, 52, 0, 2 * Math.PI); x.fill(); x.stroke();
-    if (txt === '⊙') { x.fillStyle = col; x.beginPath(); x.arc(64, 64, 17, 0, 2 * Math.PI); x.fill(); }
+    if (txt === '⊙') { physDisc(x, 64, 64, 17, col); }
     else { x.lineCap = 'round'; x.beginPath(); x.moveTo(34, 34); x.lineTo(94, 94); x.moveTo(94, 34); x.lineTo(34, 94); x.stroke(); }
   } else { x.fillStyle = col; x.font = '800 86px Inter, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 64, 70); }
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return (PM3.tex[k] = t);
@@ -126,7 +126,6 @@ function pm3Curl(mat, r, tube) {
 const PM3_NC = 16;   // flèches de courant par bobine
 function pm3Build() {
   const g = PM_G, sc = new THREE.Scene(), G = { sc, F: [0, 0, 0], face: [], cut: null }, Z = V3(0, 0, 1);
-  sc.environment = (INSP.scene && INSP.scene.environment) || (T.scene && T.scene.environment) || null;
   l3Studio(sc, 1.6, [0, 0, 0], [1.6, 1.4, 3.4]);                             // même studio que les autres labos (labos3d.js)
   G.cam = new THREE.PerspectiveCamera(30, 1, 0.05, 60);
   // face(objet, z si on coupe au milieu, z sinon) : les repères se posent sur la face coupée ou sur la face avant
@@ -134,8 +133,7 @@ function pm3Build() {
   const lettre = (map, s) => { const mt = new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false, depthWrite: false }); mt.clippingPlanes = PM3.planesQ; mt.clipIntersection = true;
     const m = new THREE.Mesh(G.plane || (G.plane = new THREE.PlaneGeometry(1, 1)), mt); m.scale.setScalar(s); return m; };
   // Stator feuilleté
-  const st = new THREE.ExtrudeGeometry(pm3Stator(), { depth: 2 * g.h, bevelEnabled: false, curveSegments: 72 }); st.translate(0, 0, -g.h);
-  sc.add(new THREE.Mesh(st, pmMat('#A7AFB8', { metalness: 0.55, roughness: 0.42 }, PM3_STATOR)));
+  sc.add(new THREE.Mesh(l3Extr(pm3Stator(), -g.h, g.h, 72), pmMat('#A7AFB8', { metalness: 0.55, roughness: 0.42 }, PM3_STATOR)));
   // Bobines : U, V, W, U… autour des 12 dents ; cuivre teinté de la couleur de sa phase, qui s'allume avec le courant
   G.coilM = PM_PH.map(n => pmMat('#' + new THREE.Color('#B87333').lerp(new THREE.Color(PM_COL[n]), 0.6).getHexString(), { metalness: 0.45, roughness: 0.36, emissive: pmLin(PM_COL[n]), emissiveIntensity: 0 }));
   G.coilM.forEach((m, k) => pmCap(m, PM_COL[PM_PH[k]]));
@@ -159,9 +157,7 @@ function pm3Build() {
   G.bArr = G.basis.map(() => { const A = face(pm3Arrow(G.white, G), 0.03, g.h + 0.16); sc.add(A); return A; });
   // Rotor : culasse, 8 aimants N / S, arbre, clavette ; lettres des aimants, forces, lignes de champ : tout tourne avec lui
   const ro = G.rotor = new THREE.Group(); sc.add(ro);
-  const core = new THREE.Shape(); core.absarc(0, 0, g.mag, 0, 2 * Math.PI, false); const hole = new THREE.Path(); hole.absarc(0, 0, g.sh, 0, 2 * Math.PI, true); core.holes.push(hole);
-  const cgeo = new THREE.ExtrudeGeometry(core, { depth: 2 * g.h, bevelEnabled: false, curveSegments: 64 }); cgeo.translate(0, 0, -g.h);
-  ro.add(new THREE.Mesh(cgeo, pmMat('#737B85', { metalness: 0.6, roughness: 0.45 })));
+  ro.add(new THREE.Mesh(l3Extr(l3Disc(g.mag, [[0, 0, g.sh]]), -g.h, g.h, 64), pmMat('#737B85', { metalness: 0.6, roughness: 0.45 })));
   const hp = Math.PI / (2 * PM.p) - 0.035, ms = new THREE.Shape(); ms.absarc(0, 0, g.rot, -hp, hp, false); ms.absarc(0, 0, g.mag + 0.002, hp, -hp, true);
   const mgeo = new THREE.ExtrudeGeometry(ms, { depth: 2 * g.h - 0.02, bevelEnabled: false, curveSegments: 16 }); mgeo.translate(0, 0, -g.h + 0.01);
   G.magM = [pmMat(PM_COL.N, { metalness: 0.25, roughness: 0.38 }), pmMat(PM_COL.S, { metalness: 0.25, roughness: 0.38 })]; G.magM.forEach(m => { m.userData.mix.value = 0; });
@@ -288,20 +284,11 @@ function pm3Fit() {
 function pm3Attach(host, noms) {
   const G = PM3V.G || (PM3V.G = pm3Build());
   host.prepend(T.renderer.domElement); PM3V.host = host; PM3V.w = PM3V.h = 0;
-  if (PM3V.ctl) PM3V.ctl.dispose();
-  const c = PM3V.ctl = new THREE.OrbitControls(G.cam, host); c.enableDamping = true; c.dampingFactor = 0.12; c.enablePan = false; c.minDistance = 2.4; c.maxDistance = 11; c.rotateSpeed = 0.8;
-  c.addEventListener('start', () => { PM3V.user = true; });
-  host.addEventListener('dblclick', pm3Fit);
+  const c = l3Commandes(PM3V, G.cam, host, pm3Fit); c.minDistance = 2.4; c.maxDistance = 11;
   const NM = pm3Noms('mid'); noms.innerHTML = `<svg>${NM.map(() => '<line/><circle r="3.2"/>').join('')}</svg>` + NM.map(n => `<span class="pm-nom">${n[0]}</span>`).join('');
   PM3V.noms = [...noms.querySelectorAll('.pm-nom')]; PM3V.lead = [...noms.querySelectorAll('line')]; PM3V.dots = [...noms.querySelectorAll('circle')]; PM3V.nomW = [];
 }
-function pm3Detach() {
-  if (PM3V.G) PM3V.G.sc.traverse(o => { if (o.isLight && o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } });
-  if (PM3V.ctl) { PM3V.ctl.dispose(); PM3V.ctl = null; }
-  const cv = T.renderer.domElement, gl = $('inspGl');
-  if (PM3V.host && cv.parentNode === PM3V.host && gl) { gl.appendChild(cv); inspResize(); }
-  PM3V.host = null; PM3V.nomK = '';
-}
+const pm3Detach = () => l3Rendre(PM3V, PM3V.G && PM3V.G.sc);
 function pm3Render(L, K, dt) {
   const G = PM3V.G, host = PM3V.host; if (!G || !host) return;
   const w = host.clientWidth, h = host.clientHeight, R = T.renderer; if (w < 4 || h < 4) return;

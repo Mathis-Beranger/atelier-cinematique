@@ -34,7 +34,7 @@ PHYS_LABS.pince.m3 = {
     G.scr = new THREE.Group(); G.scr.position.set(0, 1.85, 0); el.add(G.scr); rx(l3Mesh(cylY(0.2, 5.7, 20), l3Plain('#C9CED4', { metalness: 0.9, roughness: 0.25 }), G.scr)); rx(l3Mesh(cylY(0.78, 0.28, 20), l3Plain('#3A414A', steel), G.scr, -0.1, 0, 0));
     const tg = new THREE.TorusGeometry(0.21, 0.035, 5, 14), tm = l3Plain('#7D8794', steel);
     for (let k = -13; k <= 13; k++) { if (!k) continue; const m = rx(l3Mesh(tg, tm, G.scr, k * 0.2, 0, 0)); m.rotation.set(0, Math.PI / 2 + (k > 0 ? 0.2 : -0.2), 0); }
-    G.nut = [1, -1].map(sd => l3Mesh(box(0.8, 1.3, 1.0), mm, el, 0, 1.7, 0)); l3Mesh(cylY(0.22, 0.6, 16), l3Plain('#23272C', { roughness: 0.8 }), el, 2.4, 4.25, 0);
+    G.nut = [1, -1].map(() => l3Mesh(box(0.8, 1.3, 1.0), mm, el, 0, 1.7, 0)); l3Mesh(cylY(0.22, 0.6, 16), l3Plain('#23272C', { roughness: 0.8 }), el, 2.4, 4.25, 0);
     // Pièce
     G.pc = l3Mesh(box(2, 1, 2.4), l3Plain('#8A95A1', { metalness: 0.55, roughness: 0.42 }), sc);
     // Flèches : effort des mors (vert), frottement (jaune), poids et inertie (rouge)

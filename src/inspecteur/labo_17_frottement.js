@@ -72,7 +72,7 @@ physMake('frottement', {
     return { em, full: lbNice(Math.max(em, 0.004)), ts: S.tc * S.rs, P: [[0, 0], [R2.L1 * Math.cos(S.q[0]), R2.L1 * Math.sin(S.q[0])], ftFK(S.q)], rev: ftRev(), wpk: FT.wpk / S.T };
   },
   scene(x, w, h, S, K, C) {
-    const ink = C.dark ? '#fff' : '#14171A', wide = w > h * 1.15, ps = Math.max(80, Math.min(wide ? w * 0.52 : w - 40, (wide ? h : h * 0.6) - 50)), px = wide ? w - ps / 2 - 16 : w / 2, py = wide ? h / 2 + 12 : h - ps / 2 - 14, Rp = ps * 0.28;
+    const ink = C.encre, wide = w > h * 1.15, ps = Math.max(80, Math.min(wide ? w * 0.52 : w - 40, (wide ? h : h * 0.6) - 50)), px = wide ? w - ps / 2 - 16 : w / 2, py = wide ? h / 2 + 12 : h - ps / 2 - 14, Rp = ps * 0.28;
     const rw = wide ? w - ps - 40 : w - 24, rh = wide ? h - 50 : h - ps - 70, u = Math.min(rw / 400, rh / 330), ox = 12 + 50 * u + (rw - 400 * u) / 2, oy = 38 + 240 * u + (rh - 330 * u) / 2, P = p => [ox + p[0] * u, oy - p[1] * u];
     // Le robot vu de dessus et son cercle
     physTxt(x, 'Le robot, vu de dessus', 14, 16, C.mute, C, 11.5, 'left', 700);
@@ -86,10 +86,10 @@ physMake('frottement', {
     x.strokeStyle = C.line; x.lineWidth = 1; x.setLineDash([4, 4]); [0.7, 1.3].forEach(k => { x.beginPath(); x.arc(px, py, Rp * k, 0, 2 * Math.PI); x.stroke(); }); x.setLineDash([]);
     x.strokeStyle = ink; x.lineWidth = 1.3; x.beginPath(); x.arc(px, py, Rp, 0, 2 * Math.PI); x.stroke();
     physTxt(x, '+ ' + lbMm(K.full), px, py - Rp * 1.3 - 9, C.mute, C, 10.5); physTxt(x, '− ' + lbMm(K.full), px, py - Rp * 0.7 + 10, C.mute, C, 10.5);
-    if (S.show.inv) K.rev.forEach(([ph, i]) => { const a = A(Rp * 1.38, ph), b = A(Rp * 1.48, ph), t = A(Rp * 1.48 + 15, ph), col = i ? LB.out : LB.in; x.strokeStyle = col; x.lineWidth = 3; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); physTxt(x, 'axe ' + (i + 1), t[0], t[1], col, C, 11, 'center', 700); });
+    if (S.show.inv) K.rev.forEach(([ph, i]) => { const a = A(Rp * 1.38, ph), b = A(Rp * 1.48, ph), t = A(Rp * 1.48 + 15, ph), col = i ? LB.out : LB.in; x.strokeStyle = col; x.lineWidth = 3; physSeg(x, a[0], a[1], b[0], b[1]); physTxt(x, 'axe ' + (i + 1), t[0], t[1], col, C, 11, 'center', 700); });
     const b0 = Math.floor(S.ph / (2 * Math.PI) * 360) % 360; x.strokeStyle = LB.bad; x.lineWidth = 2.4; x.lineJoin = 'round'; x.beginPath(); let pen = false;
     for (let k = 6; k <= 360; k++) { const b = (b0 + k) % 360, e = S.bins[b]; if (e !== e) { pen = false; continue; } const p = A(Rp + clamp(e, -1.45 * K.full, 1.45 * K.full) * g, (b + 0.5) * Math.PI / 180); pen ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); pen = true; }
-    x.stroke(); const now = A(Rp + clamp(S.er, -1.45 * K.full, 1.45 * K.full) * g, S.ph); x.beginPath(); x.arc(now[0], now[1], 4.5, 0, 2 * Math.PI); x.fillStyle = LB.bad; x.fill(); x.strokeStyle = C.dark ? '#14171A' : '#fff'; x.lineWidth = 1.5; x.stroke();
+    x.stroke(); const now = A(Rp + clamp(S.er, -1.45 * K.full, 1.45 * K.full) * g, S.ph); physDisc(x, now[0], now[1], 4.5, LB.bad); x.strokeStyle = C.dark ? '#14171A' : '#fff'; x.lineWidth = 1.5; x.stroke();
     physTxt(x, 'écart : ' + (S.er > 0 ? '+ ' : '') + lbMm(S.er), px, py - 9, Math.abs(S.er) > 0.02 ? LB.bad : ink, C, 13, 'center', 800);
     const col = [0, 1].filter(i => S.col[i]); physTxt(x, col.length ? 'axe ' + col.map(i => i + 1).join(' et ') + ' collé' : 'les deux axes glissent', px, py + 11, col.length ? LB.bad : C.mute, C, 11.5, 'center', 700);
   },
@@ -112,7 +112,7 @@ physMake('frottement', {
     : S.comp === 'oui' ? `<p class="pm-note">La baie ajoute ± ${fr(S.tc, 1)} N·m dans le sens du mouvement voulu : la bosse d’inversion fond. Il reste le surcroît de décollement (τ<sub>s</sub> − τ<sub>c</sub> = ${fr(K.ts - S.tc, 2)} N·m), que cette compensation simple ne connaît pas.</p>`
     : `<p class="pm-warn">À chaque point d’inversion, un axe s’arrête, colle, puis repart quand le moteur a dépassé ${fr(K.ts, 1)} N·m : la pointe sort du cercle de ${lbMm(K.em)} au pire.</p>`,
   text: {
-    voir: (S, K) => `<p>Le bras 2R trace un cercle de ${FT.R * 2} mm de diamètre, lentement. D’abord le robot, vu de dessus. À côté, le même cercle où l’<b>écart</b> est fortement grossi : la trace rouge devrait suivre le cercle noir.</p>
+    voir: () => `<p>Le bras 2R trace un cercle de ${FT.R * 2} mm de diamètre, lentement. D’abord le robot, vu de dessus. À côté, le même cercle où l’<b>écart</b> est fortement grossi : la trace rouge devrait suivre le cercle noir.</p>
       <p>Elle fait des <b>bosses</b>, toujours aux mêmes endroits : les quatre points où un axe change de sens (traits orange pour l’axe 1, bleus pour l’axe 2).</p>
       <ul><li>En arrivant à un point d’inversion, l’axe ralentit, s’arrête, et <b>colle</b> (anneau rouge sur l’articulation).</li><li>Le moteur doit faire monter son couple jusqu’au décollement avant qu’il reparte. Pendant ce temps, l’autre axe continue : la pointe quitte le cercle.</li></ul>
       <p>« Raideur de la commande » règle la bande passante de l’asservissement : plus elle est haute, plus vite il rattrape un écart.</p>
@@ -126,7 +126,7 @@ physMake('frottement', {
       <h4>La compensation</h4><p>La baie connaît le sens voulu. Elle ajoute τ̂<sub>c</sub>·sgn(q̇ voulue) au couple, au bon instant. Si τ̂<sub>c</sub> est juste, il ne reste que l’effet du décollement. S’il est trop grand, l’axe part trop tôt.</p>
       <p>Le frottement change avec la température, la charge et l’usure : τ̂<sub>c</sub> doit être identifié, et il dérive.</p>
       <p class="pm-note">Modèle : Lynch et Park, § 8.9.4 ; forme identifiée par Bittencourt et Gunnarsson sur un axe d’ABB IRB 6620. Réglage de départ : τ<sub>s</sub> = 2,9 N·m, le couple de démarrage d’un Harmonic Drive CSF-17 de rapport 100 ramené à sa sortie (réversibilité annoncée : ${fr(FT.hd[0], 1)} à ${fr(FT.hd[1], 1)} N·m). Frottement visqueux : fourchette basse d’une identification sur un HFUS de taille 25. Vitesse de Stribeck et exposant : ceux de l’axe d’ABB (réducteur RV), ramenés côté bras ; aucune valeur n’est publiée pour un harmonique, ce sont des réglages.</p>`,
-    robot: (S, K) => `<h4>Un défaut connu des machines</h4><p>Les machines-outils le mesurent avec un essai de circularité : la machine décrit un cercle, un capteur relève l’écart au rayon, et l’on voit une pointe à chaque changement de quadrant. Sur un robot, il se voit sur un cordon de colle, une soudure ou une découpe au laser.</p>
+    robot: () => `<h4>Un défaut connu des machines</h4><p>Les machines-outils le mesurent avec un essai de circularité : la machine décrit un cercle, un capteur relève l’écart au rayon, et l’on voit une pointe à chaque changement de quadrant. Sur un robot, il se voit sur un cordon de colle, une soudure ou une découpe au laser.</p>
       <h4>Des ordres de grandeur réels</h4><ul><li>Harmonic Drive CSF-17 : il faut ${fr(FT.hd[0], 1)} à ${fr(FT.hd[1], 1)} N·m sur la sortie pour faire tourner le réducteur à l’envers.</li>
       <li>PUMA 560 : couples de décollement mesurés de ${fr(FT.puma[0], 1)} et ${fr(FT.puma[1], 1)} N·m sur les axes 1 et 2, soit ${fr(100 * FT.puma[0] / FT.puma[2], 0)} % et ${fr(100 * FT.puma[1] / FT.puma[3], 0)} % de leur couple maximal (Armstrong, 1986).</li>
       <li>ABB IRB 6620, axe 2 : frottement à l’arrêt environ ${fr(FT.bitt, 2)} fois le frottement de Coulomb ; il grandit avec la charge et change avec la température.</li><li>À froid, le frottement d’un réducteur harmonique est nettement plus grand qu’à chaud : + 80 % mesurés (Tuttle, 1992).</li></ul>

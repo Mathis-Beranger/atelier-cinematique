@@ -21,7 +21,7 @@ PHYS_LABS.vis.m3 = {
       l3Mesh(new THREE.BoxGeometry(0.2, 0.03, 0.012), l3Plain('#FFFFFF'), g, 0.27, 0, zp1 + 0.006); return g; };
     G.n3 = nut(LB.in, 0.52, 0.8, 0.8, 0.9); G.n4 = nut(LB.vio, 0.1, 0.38, 0, 0.1);
     // Platine du bras (fixe), entre les deux écrous
-    const pl = new THREE.Shape(); pmRR(pl, -1.75, -0.5, 3.5, 1, 0.3); [[0, 0, 0.24], [-dx, 0, 0.1], [dx, 0, 0.1]].forEach(([x, y, r]) => { const h = new THREE.Path(); h.absarc(x, y, r, 0, 2 * Math.PI, true); pl.holes.push(h); });
+    const pl = pmRR(new THREE.Shape(), -1.75, -0.5, 3.5, 1, 0.3); l3Holes(pl, [[0, 0, 0.24], [-dx, 0, 0.1], [dx, 0, 0.1]]);
     l3Mesh(l3Extr(pl, 0.41, 0.49, 24), l3Mat('#B4BBC4', { metalness: 0.6, roughness: 0.45 }), root);
     // Moteurs, petites poulies de 16 dents, courroies
     const mot = (col, x, zp0, zp1, zb0, zb1) => { const g = new THREE.Group(); g.position.x = x; root.add(g);

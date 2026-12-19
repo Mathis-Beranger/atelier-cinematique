@@ -97,7 +97,7 @@ physMake('repet', {
     return Object.assign(st, { xc, yc, qc, q, fini, H });
   },
   scene(x, w, h, S, K, C) {
-    const ink = C.dark ? '#fff' : '#14171A', wide = w > h * 1.15, zs = Math.max(60, Math.min(wide ? w * 0.48 : w - 60, (wide ? h : h * 0.56) - 64)), zx = wide ? w - zs / 2 - 26 : w / 2, zy = wide ? h / 2 + 8 : h - zs / 2 - 34;
+    const ink = C.encre, wide = w > h * 1.15, zs = Math.max(60, Math.min(wide ? w * 0.48 : w - 60, (wide ? h : h * 0.56) - 64)), zx = wide ? w - zs / 2 - 26 : w / 2, zy = wide ? h / 2 + 8 : h - zs / 2 - 34;
     const rw = wide ? w - zs - 64 : w - 24, rh = wide ? h - 50 : h - zs - 92, u = Math.min(rw / 450, rh / 395), ox = 12 + 75 * u + (rw - 450 * u) / 2, oy = 34 + 295 * u + (rh - 395 * u) / 2, wa = Math.max(7, 26 * u), P = (a, b) => [ox + a * u, oy - b * u];
     const arm = q => [P(0, 0), P(R2.L1 * Math.cos(q[0]), R2.L1 * Math.sin(q[0])), P(R2.L1 * Math.cos(q[0]) + R2.L2 * Math.cos(q[0] + q[1]), R2.L1 * Math.sin(q[0]) + R2.L2 * Math.sin(q[0] + q[1]))];
     // Le robot vu de dessus : limite du domaine, reculs, bras, pose visée
@@ -120,10 +120,10 @@ physMake('repet', {
     const B = Z(K.bx, K.by), iso = S.show.iso && K.n > 1;
     if (iso) { x.beginPath(); x.arc(B[0], B[1], K.RP * k, 0, 2 * Math.PI); x.fillStyle = LB.vio; x.globalAlpha = 0.1; x.fill(); x.globalAlpha = 1; x.strokeStyle = LB.vio; x.lineWidth = 2; x.stroke(); }
     S.pts.forEach((p, i) => { const q = Z(p[0], p[1]), last = i === K.n - 1 && !K.fini; x.beginPath(); x.arc(q[0], q[1], last ? 4.6 : 3.1, 0, 2 * Math.PI); x.fillStyle = p[2] > 0 ? LB.out : LB.in; x.globalAlpha = last ? 1 : 0.8; x.fill(); x.globalAlpha = 1; if (last) { x.strokeStyle = ink; x.lineWidth = 1.2; x.stroke(); } });
-    if (iso) { if (K.AP * k > 14) physArrow(x, zx, zy, B[0], B[1], LB.bad, 2.5, 9); x.beginPath(); x.arc(B[0], B[1], 4.2, 0, 2 * Math.PI); x.fillStyle = LB.bad; x.fill(); x.strokeStyle = C.dark ? '#14171A' : '#fff'; x.lineWidth = 1.5; x.stroke(); }
-    x.beginPath(); x.arc(zx, zy, 3.2, 0, 2 * Math.PI); x.fillStyle = ink; x.fill();
+    if (iso) { if (K.AP * k > 14) physArrow(x, zx, zy, B[0], B[1], LB.bad, 2.5, 9); physDisc(x, B[0], B[1], 4.2, LB.bad); x.strokeStyle = C.dark ? '#14171A' : '#fff'; x.lineWidth = 1.5; x.stroke(); }
+    physDisc(x, zx, zy, 3.2, ink);
     if (iso) {   // étiquettes : AP du côté opposé au nuage par rapport à la flèche, RP sur le bord du cercle le plus loin du centre de la loupe
-      const a = Math.atan2(B[1] - zy, B[0] - zx), ok = K.AP * k > 14, r = K.RP * k, Q = S.pts.map(p => Z(p[0], p[1])).concat([B, [zx, zy]]);
+      const a = Math.atan2(B[1] - zy, B[0] - zx), r = K.RP * k, Q = S.pts.map(p => Z(p[0], p[1])).concat([B, [zx, zy]]);
       const near = (px, py, hw) => Q.reduce((n, q) => n + (Math.abs(q[0] - px) < hw + 5 && Math.abs(q[1] - py) < 12 ? 1 : 0), 0);          // points sous une étiquette
       physTxt(x, 'RP = ' + lbMm(K.RP), clamp(B[0], x0 + 46, x0 + zs - 46), B[1] - r - 11 > y0 + 10 ? B[1] - r - 11 : B[1] + r + 11 < y0 + zs - 10 ? B[1] + r + 11 : y0 + 14, LB.vio, C, 12, 'center', 800);
       if (K.AP * k > 44) { const c = [1, -1].map(sg => [clamp((zx + B[0]) / 2 - sg * Math.sin(a) * 16 - sg * Math.sign(Math.sin(a) || 1) * 34, x0 + 50, x0 + zs - 50), clamp((zy + B[1]) / 2 + sg * Math.cos(a) * 16, y0 + 12, y0 + zs - 12)]), p = near(c[0][0], c[0][1], 40) <= near(c[1][0], c[1][1], 40) ? c[0] : c[1];
@@ -172,7 +172,7 @@ physMake('repet', {
       <h4>L’étalonnage</h4><p>On mesure la pointe dans ${RP.cal.length} postures avec un laser de poursuite. Pour de petites erreurs Δπ des paramètres, l’écart mesuré vaut Δx = J<sub>π</sub>·Δπ. On résout aux moindres carrés, et la baie corrige son modèle. Ce labo fait vraiment ce calcul, sur trois paramètres : les deux zéros et L₁.${S.etal === 'oui' ? ` Il trouve ${fr(S.M[1] / DEG, 3)}° pour le zéro de l’axe 2 (vrai : ${fr(S.dz, 2)}°) et ${fr(S.M[2], 2)} mm pour L₁ (vrai : ${fr(S.dL, 2)} mm).` : ''}</p>
       <p>Ce qui reste après : ce que le modèle ne contient pas. Ici, l’erreur de transmission des réducteurs (${RP.et}″, ordre de grandeur).</p>
       <p class="pm-note">Formules : ISO 9283, reprises du rapport NIST IR 4478. Jeu de départ : 1′, le <i>lost motion</i> d’un réducteur Nabtesco RV-25N. Bruit et erreur de transmission : ordres de grandeur, non sourcés pour ce bras.</p>`,
-    robot: (S, K) => `<h4>Ce que disent les fiches techniques</h4><p>Les constructeurs annoncent la <b>répétabilité</b>, mesurée en arrivant toujours du même côté : ± ${fr(RP.cat.lr, 2)} mm pour un FANUC LR Mate 200iD, ± ${fr(RP.cat.ur, 2)} mm pour un UR5e. L’exactitude, elle, n’est presque jamais écrite.</p>
+    robot: () => `<h4>Ce que disent les fiches techniques</h4><p>Les constructeurs annoncent la <b>répétabilité</b>, mesurée en arrivant toujours du même côté : ± ${fr(RP.cat.lr, 2)} mm pour un FANUC LR Mate 200iD, ± ${fr(RP.cat.ur, 2)} mm pour un UR5e. L’exactitude, elle, n’est presque jamais écrite.</p>
       <h4>Des mesures réelles</h4><p>Sur un ABB IRB 1600 mesuré au laser de poursuite (mémoire d’A. Nubiola, ÉTS Montréal) :</p>
       <ul><li>répétabilité annoncée ${frInt(RP.cat.abb * 1000)} µm, mesurée ${frInt(RP.cat.abbM[0] * 1000)} à ${frInt(RP.cat.abbM[1] * 1000)} µm selon la pose ;</li><li>sans temps de stabilisation et dans un ordre quelconque : ${frInt(RP.cat.abbD[0] * 1000)} à ${frInt(RP.cat.abbD[1] * 1000)} µm ;</li>
       <li>erreur de position avant étalonnage : ${fr(RP.cat.av[0], 2)} mm en moyenne, ${fr(RP.cat.av[1], 2)} mm au pire ;</li><li>après étalonnage (34 paramètres) : ${fr(RP.cat.ap[0], 2)} mm en moyenne, ${fr(RP.cat.ap[1], 2)} mm au pire.</li></ul>
