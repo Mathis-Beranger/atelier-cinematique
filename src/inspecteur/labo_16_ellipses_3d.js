@@ -23,7 +23,7 @@ PHYS_LABS.ellipses.m3 = {
     G.tq.forEach((c, i) => { const tq = K.tau[i]; if (tq === undefined) { c.visible = false; return; } a0 += K.q[i]; const d = 2.2 * tq / tref; c.visible = Math.abs(d) > 0.08; if (!c.visible) return;
       c.position.set(K.P[i][0] / 100, K.P[i][1] / 100, 0.32 + 0.09 * i); c.scale.y = d < 0 ? -1 : 1; c.rotation.z = a0 + 0.3 * Math.sign(d); c.userData.set(Math.abs(d)); });
   },
-  noms(S, K, G) {
+  noms(S, K) {
     const W = (x, y, z) => V3(x / 100, z, -y / 100), T = K.T, a = K.th, b = a + Math.PI / 2, fb = Math.min(EL.fmax, EL.kv * EL.c * EL.c / Math.max(K.s2, 1e-6));
     return [['Axe 1', W(0, 0, 0.2)], ['Axe 2 (coude)', W(K.P[1][0], K.P[1][1], 0.3)], ...(K.n > 2 ? [['Axe 3', W(K.P[2][0], K.P[2][1], 0.4)]] : []),
       ...(S.show.vit ? [['Vitesses possibles', W(T[0] + EL.kv * K.s1 * Math.cos(a), T[1] + EL.kv * K.s1 * Math.sin(a), 0.36)]] : []), ...(S.show.for ? [['Forces tenues', W(T[0] - fb * Math.cos(b), T[1] - fb * Math.sin(b), 0.34)]] : []),

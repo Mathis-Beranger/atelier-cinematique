@@ -42,7 +42,7 @@ PHYS_LABS.conique.m3 = {
     if (G.z2 !== S.Z2) {   // nouvelle roue libre : bande de dents, jante, trois bras, moyeu
       G.z2 = S.Z2; G.wh.children.filter(m => m !== G.mk).forEach(m => { G.wh.remove(m); m.geometry.dispose(); });
       const g = bvGear(0.66 * r2 + 0.02, r2 + 0.03, 0.34 * rp, S.Z2, 0.07); if (S.Z2 % 2) g.rotateY(Math.PI / S.Z2); l3Mesh(g, G.wm, G.wh, 0, 0.66 * rp, 0);
-      const jante = new THREE.Shape(); jante.absarc(0, 0, r2 + 0.03, 0, 2 * Math.PI, false); { const t = new THREE.Path(); t.absarc(0, 0, 0.7 * r2, 0, 2 * Math.PI, true); jante.holes.push(t); }
+      const jante = l3Disc(r2 + 0.03, [[0, 0, 0.7 * r2]]);
       const gj = new THREE.ExtrudeGeometry(jante, { depth: 0.07, bevelEnabled: false, curveSegments: 40 }); gj.rotateX(-Math.PI / 2); l3Mesh(gj, G.wm, G.wh, 0, rp, 0);
       for (let k = 0; k < 3; k++) { const m = l3Mesh(new THREE.BoxGeometry(0.72 * r2, 0.07, 0.13), G.wm, G.wh, 0.36 * r2 * Math.cos(k * 2.0944 + 0.5), rp + 0.035, -0.36 * r2 * Math.sin(k * 2.0944 + 0.5)); m.rotation.y = k * 2.0944 + 0.5; }
       l3Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.3, 24), G.wm, G.wh, 0, rp - 0.08, 0); G.mk.position.set(-(0.85 * r2), rp + 0.08, 0);

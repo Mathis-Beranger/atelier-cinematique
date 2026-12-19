@@ -12,7 +12,7 @@ PHYS_LABS.derive.m3 = {
     G.path = line(120, 0x14171A, true); G.t2 = line(2400, LB.f); G.t3 = line(2400, LB.ok); G.key = '';
     G.st = l3Mesh(new THREE.SphereGeometry(0.04, 16, 10), l3Glow(LB.bad, 0.6), root);
   },
-  update(G, S, K) {
+  update(G, S) {
     const zt = G.zt, key = S.traj + S.cote;
     G.arm.set(S.q); G.gh.set(S.qr); G.gh.g.visible = !!S.show.gh;
     if (key !== G.key) { G.key = key; const A = G.path.geometry.attributes.position.array; for (let i = 0; i < 120; i++) { const p = drPath(S, i / 120); A[3 * i] = p[0] / 100; A[3 * i + 1] = p[1] / 100; A[3 * i + 2] = zt + 0.016; } G.path.geometry.attributes.position.needsUpdate = true;

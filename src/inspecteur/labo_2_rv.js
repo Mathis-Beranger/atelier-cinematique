@@ -51,7 +51,7 @@ physMake('rv', {
     for (let k = 0; k < 8; k++) { x.beginPath(); circ((RV.R + 11) * Math.cos(k * Math.PI / 4 + 0.39), (RV.R + 11) * Math.sin(k * Math.PI / 4 + 0.39), 2.2); x.fillStyle = dk; x.fill(); }
     // Disques : profil exact, tourné de l'angle de sortie, décalé de e dans la direction de l'excentrique (le second : à l'opposé, d'un demi-lobe)
     const disc = (a, b, col, alpha) => {
-      x.save(); x.translate(cx + s * e * Math.cos(a), cy - s * e * Math.sin(a)); x.rotate(-b); x.scale(s, -s); x.beginPath(); RV_PROF.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath();
+      x.save(); x.translate(cx + s * e * Math.cos(a), cy - s * e * Math.sin(a)); x.rotate(-b); x.scale(s, -s); x.beginPath(); physPoly(x, RV_PROF); x.closePath();
       x.moveTo(13, 0); x.arc(0, 0, 13, 0, 2 * Math.PI);
       for (let k = 0; k < 3; k++) { const u = k * 2 * Math.PI / 3, v = u + Math.PI / 3; x.moveTo(RV.rc * Math.cos(u) + 9.5, RV.rc * Math.sin(u)); x.arc(RV.rc * Math.cos(u), RV.rc * Math.sin(u), 9.5, 0, 2 * Math.PI); x.moveTo(36 * Math.cos(v) + 8.5, 36 * Math.sin(v)); x.arc(36 * Math.cos(v), 36 * Math.sin(v), 8.5, 0, 2 * Math.PI); }
       x.globalAlpha = alpha; x.fillStyle = col; x.fill('evenodd'); x.restore(); x.globalAlpha = 1;
@@ -65,7 +65,7 @@ physMake('rv', {
     for (let k = 0; k < 3; k++) { const u = tho + k * 2 * Math.PI / 3, mx = RV.rc * Math.cos(u), my = RV.rc * Math.sin(u);
       x.beginPath(); circ(mx + e * Math.cos(al), my + e * Math.sin(al), 8); x.fillStyle = LB.in; x.fill();
       x.beginPath(); circ(mx, my, 4.2); x.fillStyle = dk; x.fill();
-      const q0 = X(mx, my), q1 = X(mx + 7.2 * Math.cos(al), my + 7.2 * Math.sin(al)); x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(q0[0], q0[1]); x.lineTo(q1[0], q1[1]); x.stroke(); }
+      const q0 = X(mx, my), q1 = X(mx + 7.2 * Math.cos(al), my + 7.2 * Math.sin(al)); x.strokeStyle = '#fff'; x.lineWidth = 2; physSeg(x, q0[0], q0[1], q1[0], q1[1]); }
     // 1er étage : pignon d'entrée (34 dents) et trois roues (30 dents), en transparence
     if (S.show.et1) {
       x.globalAlpha = 0.72; lbGear(x, cx, cy, 15.8 * s, 18 * s, RV.Zs, S.th, 5 * s); x.fillStyle = LB.in; x.fill('evenodd');
@@ -73,20 +73,20 @@ physMake('rv', {
         lbGear(x, q[0], q[1], 13.8 * s, 16 * s, RV.Zp, ap, 4.2 * s); x.fillStyle = C.dark ? '#F6B48A' : '#F29A60'; x.fill('evenodd'); }
       x.globalAlpha = 1;
     }
-    { const q = X(0, 0), q1 = X(4.6 * Math.cos(S.th), 4.6 * Math.sin(S.th)); x.beginPath(); x.arc(q[0], q[1], 5 * s, 0, 2 * Math.PI); x.fillStyle = C.dark ? '#AEB5BD' : '#CDD2D8'; x.fill(); x.strokeStyle = dk; x.lineWidth = 3; x.beginPath(); x.moveTo(q[0], q[1]); x.lineTo(q1[0], q1[1]); x.stroke(); }
-    { const q0 = X(40 * Math.cos(tho + Math.PI / 2), 40 * Math.sin(tho + Math.PI / 2)), q1 = X(52 * Math.cos(tho + Math.PI / 2), 52 * Math.sin(tho + Math.PI / 2)); x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.moveTo(q0[0], q0[1]); x.lineTo(q1[0], q1[1]); x.stroke(); }
+    { const q = X(0, 0), q1 = X(4.6 * Math.cos(S.th), 4.6 * Math.sin(S.th)); physDisc(x, q[0], q[1], 5 * s, C.dark ? '#AEB5BD' : '#CDD2D8'); x.strokeStyle = dk; x.lineWidth = 3; physSeg(x, q[0], q[1], q1[0], q1[1]); }
+    { const q0 = X(40 * Math.cos(tho + Math.PI / 2), 40 * Math.sin(tho + Math.PI / 2)), q1 = X(52 * Math.cos(tho + Math.PI / 2), 52 * Math.sin(tho + Math.PI / 2)); x.strokeStyle = '#fff'; x.lineWidth = 3; physSeg(x, q0[0], q0[1], q1[0], q1[1]); }
     // Forces : chaque broche chargée pousse le disque vers le point de roulement
     if (S.show.f && Math.abs(S.T) > 1) {
       const Fo = K.Fo, P = X(Fo.P[0], Fo.P[1]), Fref = RV.Ta / 2 / 0.6;
       x.setLineDash([3, 5]); x.strokeStyle = LB.f; x.globalAlpha = 0.55; x.lineWidth = 1;
-      Fo.F.forEach((F, i) => { if (F < Fo.Fm * 0.05) return; const a = i * 2 * Math.PI / RV.Np, q = X(RV.R * Math.cos(a), RV.R * Math.sin(a)); x.beginPath(); x.moveTo(q[0], q[1]); x.lineTo(P[0], P[1]); x.stroke(); });
+      Fo.F.forEach((F, i) => { if (F < Fo.Fm * 0.05) return; const a = i * 2 * Math.PI / RV.Np, q = X(RV.R * Math.cos(a), RV.R * Math.sin(a)); physSeg(x, q[0], q[1], P[0], P[1]); });
       x.setLineDash([]); x.globalAlpha = 1;
       Fo.F.forEach((F, i) => { if (F < Fo.Fm * 0.05) return; const a = i * 2 * Math.PI / RV.Np, L = 30 * F / Fref + 4, bx = RV.R * Math.cos(a), by = RV.R * Math.sin(a), q0 = X(bx - Fo.U[i][0] * L, by - Fo.U[i][1] * L), q1 = X(bx + Fo.U[i][0] * 2.5, by + Fo.U[i][1] * 2.5); physArrow(x, q0[0], q0[1], q1[0], q1[1], LB.f, 2.6, 8); });
-      x.beginPath(); x.arc(P[0], P[1], 5, 0, 2 * Math.PI); x.fillStyle = LB.f; x.fill(); x.strokeStyle = C.ink; x.lineWidth = 1.5; x.stroke();
-      if (S.show.noms) physTxt(x, 'point de roulement', P[0], P[1] + (P[1] > cy ? 15 : -15), C.dark ? '#fff' : '#14171A', C, 11.5, 'center', 700);
+      physDisc(x, P[0], P[1], 5, LB.f); x.strokeStyle = C.ink; x.lineWidth = 1.5; x.stroke();
+      if (S.show.noms) physTxt(x, 'point de roulement', P[0], P[1] + (P[1] > cy ? 15 : -15), C.encre, C, 11.5, 'center', 700);
     }
     if (S.n) { const sg = Math.sign(S.n); lbArc(x, cx, cy, (Ro + 5) * s, 2.2, 2.2 + sg * 0.3, LB.out, 3, 10); }
-    if (S.show.noms) { physTxt(x, 'sortie ÷ 36,3', cx - (Ro + 6) * s * 0.62, cy - (Ro + 8) * s * 0.84, LB.out, C, 12, 'right', 700); physTxt(x, 'boîtier fixe · 40 broches', cx, cy + (Ro - 7) * s, C.dark ? '#fff' : '#14171A', C, 12); }
+    if (S.show.noms) { physTxt(x, 'sortie ÷ 36,3', cx - (Ro + 6) * s * 0.62, cy - (Ro + 8) * s * 0.84, LB.out, C, 12, 'right', 700); physTxt(x, 'boîtier fixe · 40 broches', cx, cy + (Ro - 7) * s, C.encre, C, 12); }
   },
   graphs(S, K, C) {
     const w = S.n * 2 * Math.PI / 60, W = S.n ? clamp(2.2 * 60000 / Math.abs(S.n) * RV.N / (RV.Np - 1), 5, 2000) : 1000, Fy = [100, 200, 400, 800, 1600].find(v => v > K.Fo.Fm * 1.1) || 1600;

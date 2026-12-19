@@ -29,7 +29,7 @@ PHYS_LABS.croise.m3 = {
     G.ref = l3Mesh(new THREE.BoxGeometry(1.85, 0.004, 0.26), new THREE.MeshBasicMaterial({ color: 0x14171a, transparent: true, opacity: 0.35, depthWrite: false }), rot, 0.625, 0, 0);
   },
   update(G, S, K, dt, C) {
-    const bil = K.bil, en = S.e / K.dp, a = clamp(K.th * XR.gx, 0, 0.09), zf = bil ? en / 2 + 0.2 : 0.2, th = S.th, Q = _pm.q, d = _pm.d, s2 = Math.SQRT1_2;
+    const bil = K.bil, en = S.e / K.dp, a = clamp(K.th * XR.gx, 0, 0.09), zf = bil ? en / 2 + 0.2 : 0.2, th = S.th, d = _pm.d, s2 = Math.SQRT1_2;
     G.A.visible = G.mA.visible = G.half.visible = !bil; G.B.visible = G.mB.visible = bil;
     G.rot.rotation.y = th; G.tilt.rotation.z = -a; G.half.rotation.z = -a / 2;
     G.arm.position.y = zf; G.ref.position.y = zf + 0.125; G.ref.material.color.set(C.dark ? '#FFFFFF' : '#14171A');
@@ -39,7 +39,7 @@ PHYS_LABS.croise.m3 = {
     else { G.sleeve.scale.y = en + 0.3; G.sleeve.position.y = -0.05; G.baseB.position.y = -en / 2 - 0.25; G.shaft.scale.y = en + 0.24; G.shaft.position.y = 0.02; G.flB.position.y = en / 2 + 0.17;
       G.bb.forEach(b => { b.f.position.y = b.m.position.y = b.sz * en / 2; b.f.rotation.y = th / 2; }); }
   },
-  noms(S, K, G) {
+  noms(S, K) {
     const th = S.th, bil = K.bil, en = S.e / K.dp, zf = bil ? en / 2 + 0.2 : 0.2, T = (r, y) => V3(r * Math.cos(th), y, -r * Math.sin(th));
     return (bil ? [['Fourreau (fixe)', V3(-0.52, 0, 0.1)], ['Roulement à billes du haut', V3(0, en / 2, 0.3)], ['Roulement à billes du bas', V3(0.3, -en / 2, 0)], ['Arbre', V3(0, 0, 0.12)]]
       : [['Bague extérieure : deux moitiés, fixe', V3(-0.7, 0.1, 0.1)], ['Rouleau : axe à 45°, le suivant est croisé', V3(0.5, 0, 0)], ['Gorge en V', V3(0, -0.03, 0.57)], ['Bague intérieure : c’est la bride de sortie', V3(0, 0.1, 0.36)]])

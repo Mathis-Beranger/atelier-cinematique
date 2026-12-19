@@ -68,14 +68,14 @@ physMake('courroie', {
     return Object.assign(q, { g, Kt, fres: Math.sqrt(Kt / CR.J) / (2 * Math.PI), zm: CR.Z1 * (Math.PI - 2 * g.al) / (2 * Math.PI), Th: q.Te >= 0 ? q.Tt : q.Tm, Tb: q.Te >= 0 ? q.Tm : q.Tt, fh: fb(q.Te >= 0 ? q.Tt : q.Tm), f0: fb(S.T0), i: S.Z2 / CR.Z1, Fa: q.Tt + q.Tm });
   },
   scene(x, w, h, S, K, C) {
-    const g = K.g, tall = h > w * 0.95, hm = tall ? h * 0.48 : h, u0 = Math.min((w - 30) / (g.C + g.r1 + g.r2 + 22), (hm - 96) / (2 * g.r2 + 26)), ink = C.dark ? '#fff' : '#14171A', o = [0, 0, 0, 0, 0];
+    const g = K.g, tall = h > w * 0.95, hm = tall ? h * 0.48 : h, u0 = Math.min((w - 30) / (g.C + g.r1 + g.r2 + 22), (hm - 96) / (2 * g.r2 + 26)), ink = C.encre, o = [0, 0, 0, 0, 0];
     const c = g.C / 2, pz = 2 * Math.PI / S.Z2, th2 = S.th * CR.Z1 / S.Z2 + S.sj * pz, gx = S.show.x20 ? 20 : 1;
     const draw = (u, cx, cy, main) => {
     const X = v => cx + v * u, Y = v => cy - v * u;
     const pt = (s, off) => { crPos(g, s, o); const d = off + (o[3] & 1 ? crBow(S, K, o[3], o[4]) : 0), a = o[2] - Math.PI / 2; return [X(o[0] + d * Math.cos(a)), Y(o[1] + d * Math.sin(a))]; };
     // Platine à lumières
     x.fillStyle = C.dark ? '#2A2F36' : '#EEF0F3'; x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); const px = X(-c - g.r1 - 12), py = Y(g.r2 + 9), pw = (g.C + g.r1 + g.r2 + 24) * u, phh = (2 * g.r2 + 18) * u;
-    x.roundRect ? x.roundRect(px, py, pw, phh, 10) : x.rect(px, py, pw, phh); x.fill(); x.stroke();
+    physRRect(x, px, py, pw, phh, 10); x.fill(); x.stroke();
     [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, b]) => { x.beginPath(); x.lineCap = 'round'; x.strokeStyle = C.dark ? '#14171A' : '#C9CED4'; x.lineWidth = 2.6 * u; x.moveTo(X(-c + a * (g.r1 + 4.5) - 2.5), Y(b * (g.r1 + 4.5))); x.lineTo(X(-c + a * (g.r1 + 4.5) + 2.5), Y(b * (g.r1 + 4.5))); x.stroke(); });
     // Courroie : dos, puis dents (elles avancent avec la poulie motrice)
     x.lineCap = 'butt'; x.lineJoin = 'round'; x.strokeStyle = C.dark ? '#6B737D' : '#2B3036'; x.lineWidth = Math.max(2.5, 1.5 * u); x.beginPath(); for (let i = 0; i <= 200; i++) { const q = pt(i * g.L / 200, 0.55); i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); } x.stroke();
@@ -88,9 +88,9 @@ physMake('courroie', {
     P(-c, g.r1, CR.Z1, S.th + Math.PI / 2 + g.al - g.Ls / g.r1, LB.in);
     P(c, g.r2, S.Z2, th2 - Math.PI / 2 - g.al - (2 * g.Ls + g.r1 * (Math.PI - 2 * g.al)) / g.r2, LB.out);
     for (let k = 0; k < 6 && g.r2 > 14; k++) { const a = th2 + k * Math.PI / 3; x.beginPath(); x.arc(X(c + g.r2 * 0.56 * Math.cos(a)), Y(g.r2 * 0.56 * Math.sin(a)), g.r2 * 0.17 * u, 0, 2 * Math.PI); x.fillStyle = C.card; x.globalAlpha = 0.55; x.fill(); x.globalAlpha = 1; }
-    [[-c, 3.2], [c, 4.4]].forEach(([q, r]) => { x.beginPath(); x.arc(X(q), cy, r * u, 0, 2 * Math.PI); x.fillStyle = C.dark ? '#AEB5BD' : '#CDD2D8'; x.fill(); x.strokeStyle = C.dark ? '#3D434B' : '#59606A'; x.lineWidth = 1; x.stroke(); });
+    [[-c, 3.2], [c, 4.4]].forEach(([q, r]) => { physDisc(x, X(q), cy, r * u, C.dark ? '#AEB5BD' : '#CDD2D8'); x.strokeStyle = C.dark ? '#3D434B' : '#59606A'; x.lineWidth = 1; x.stroke(); });
     // Repères : trait blanc de la poulie motrice ; sur la menée, position idéale (pointillé) et position réelle (trait plein)
-    const ray = (q, a, r0, r1, col, lw, dash) => { x.strokeStyle = col; x.lineWidth = lw; x.setLineDash(dash || []); x.beginPath(); x.moveTo(X(q + r0 * Math.cos(a)), Y(r0 * Math.sin(a))); x.lineTo(X(q + r1 * Math.cos(a)), Y(r1 * Math.sin(a))); x.stroke(); x.setLineDash([]); };
+    const ray = (q, a, r0, r1, col, lw, dash) => { x.strokeStyle = col; x.lineWidth = lw; x.setLineDash(dash || []); physSeg(x, X(q + r0 * Math.cos(a)), Y(r0 * Math.sin(a)), X(q + r1 * Math.cos(a)), Y(r1 * Math.sin(a))); x.setLineDash([]); };
     ray(-c, S.th, 3.4, g.r1 - 2.2, '#fff', 2.5);
     ray(c, S.th * CR.Z1 / S.Z2, 4.6, g.r2 + 5, ink, 1.5, [5, 4]); ray(c, th2 + K.dth * gx, 4.6, g.r2 - 2.4, '#fff', 3);
     if (S.n) { const s = Math.sign(S.n); lbArc(x, X(-c), cy, (g.r1 + 5) * u, 2.4, 2.4 + s * 1.3, LB.in, 3, 9); lbArc(x, X(c), cy, (g.r2 + 5) * u, -0.5, -0.5 + s * 0.7, LB.out, 3, 9); }
@@ -108,7 +108,7 @@ physMake('courroie', {
     draw(u0, w / 2 + (g.r1 - g.r2) / 2 * u0, hm / 2 + 4, true);
     if (tall) {   // zoom sur l'engrènement, en haut de la poulie motrice
       const zy = hm + 22, zh = h - zy - 8, uz = Math.min(w / 34, zh / 20); physTxt(x, 'Zoom sur la poulie motrice : pas de ' + CR.p + ' mm, ' + CR.Z1 + ' dents, Ø primitif ' + fr(2 * g.r1, 1) + ' mm', 16, zy - 10, C.mute, C, 11.5, 'left', 700);
-      x.save(); x.beginPath(); x.roundRect ? x.roundRect(12, zy, w - 24, zh, 12) : x.rect(12, zy, w - 24, zh); x.fillStyle = C.dark ? '#22262B' : '#F6F7F9'; x.fill(); x.strokeStyle = C.line; x.lineWidth = 1; x.stroke(); x.clip();
+      x.save(); x.beginPath(); physRRect(x, 12, zy, w - 24, zh, 12); x.fillStyle = C.dark ? '#22262B' : '#F6F7F9'; x.fill(); x.strokeStyle = C.line; x.lineWidth = 1; x.stroke(); x.clip();
       draw(uz, w / 2 - (-c - 3) * uz, zy + zh / 2 + g.r1 * 0.55 * uz, false); x.restore();    }
   },
   graphs(S, K, C) {

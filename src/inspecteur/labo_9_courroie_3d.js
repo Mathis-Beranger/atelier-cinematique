@@ -5,12 +5,12 @@
 PHYS_LABS.courroie.m3 = {
   R: 7.3, tgt: [0.5, 0, -1.2], view: '3d', dir: { non: [1.5, 1.05, 2.5] },
   build(G) {
-    const sc = G.sc, steel = { metalness: 0.75, roughness: 0.34 }, alu = { metalness: 0.6, roughness: 0.42 }, P1 = G.p1 = new THREE.Group(), P2 = G.p2 = new THREE.Group(); sc.add(P1, P2);
+    const sc = G.sc, steel = { metalness: 0.75, roughness: 0.34 }, P1 = G.p1 = new THREE.Group(), P2 = G.p2 = new THREE.Group(); sc.add(P1, P2);
     G.Z = V3(0, 0, 1); G.o = [0, 0, 0, 0, 0];
     // Platine : lumière centrale et quatre lumières de vis côté moteur, alésage côté axe entraîné
     const pl = pmRR(new THREE.Shape(), -7.6, -3.6, 15.4, 7.2, 0.7);
     pl.holes.push(pmRR(new THREE.Path(), -5.9, -1.15, 3.6, 2.3, 1.1)); [[-1.5, 1.5], [1.5, 1.5], [-1.5, -1.5], [1.5, -1.5]].forEach(([a, b]) => pl.holes.push(pmRR(new THREE.Path(), -4.1 + a - 0.75, b - 0.2, 1.5, 0.4, 0.19)));
-    { const h = new THREE.Path(); h.absarc(4, 0, 1.0, 0, 2 * Math.PI, true); pl.holes.push(h); }
+    l3Holes(pl, [[4, 0, 1.0]]);
     l3Mesh(l3Extr(pl, -1.1, -0.8, 16), l3Plain('#98A1AB', steel), sc);
     // Moteur (derrière la platine), bossage, arbre, vis dans les lumières
     const noir = l3Plain('#2E343B', { metalness: 0.45, roughness: 0.5 });

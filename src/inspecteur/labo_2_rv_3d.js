@@ -11,8 +11,7 @@ PHYS_LABS.rv.m3 = {
     for (let i = 0; i < Np; i++) l3Mesh(pg, i === RV.pin ? py : pm, sc, R * Math.cos(i * 2 * Math.PI / Np), R * Math.sin(i * 2 * Math.PI / Np), 0);
     // Disques cycloïdaux
     const prof = new THREE.Shape(RV_PROF.filter((_, i) => i % 2 === 0).map(q => new THREE.Vector2(q[0], q[1])));
-    const hole = (x, y, r) => { const h = new THREE.Path(); h.absarc(x, y, r, 0, 2 * Math.PI, true); prof.holes.push(h); };
-    hole(0, 0, 13); for (let k = 0; k < 3; k++) { hole(rc * Math.cos(k * k3), rc * Math.sin(k * k3), 9.5); hole(36 * Math.cos(k * k3 + Math.PI / 3), 36 * Math.sin(k * k3 + Math.PI / 3), 8.5); }
+    l3Holes(prof, [[0, 0, 13]]); for (let k = 0; k < 3; k++) l3Holes(prof, [[rc * Math.cos(k * k3), rc * Math.sin(k * k3), 9.5], [36 * Math.cos(k * k3 + Math.PI / 3), 36 * Math.sin(k * k3 + Math.PI / 3), 8.5]]);
     const dg = l3Extr(prof, -4.5, 4.5, 20);
     G.d1 = l3Mesh(dg, l3Mat(LB.out, { metalness: 0.45, roughness: 0.4 }), sc, 0, 0, 5.5); G.d2 = l3Mesh(dg, l3Mat('#8FB0D2', { metalness: 0.45, roughness: 0.4 }), sc, 0, 0, -5.5);
     // Porte-satellites (sortie) : flasque arrière, trois colonnes, repère ; il porte les trois vilebrequins
@@ -40,7 +39,7 @@ PHYS_LABS.rv.m3 = {
     G.aIn = pm3Curl(l3Glow('#FFFFFF', 0.35), 9, 0.9); G.aIn.position.z = 30; G.aIn.rotation.z = 0.5; G.aIn.userData.set(1.6); sc.add(G.aIn);
   },
   update(G, S, K) {
-    const { Np, R, e, rc } = RV, { al, tho, Fo } = K, k3 = 2 * Math.PI / 3, zf = 14.6;
+    const { Np, e } = RV, { al, tho, Fo } = K, k3 = 2 * Math.PI / 3, zf = 14.6;
     G.d1.position.x = e * Math.cos(al); G.d1.position.y = e * Math.sin(al); G.d1.rotation.z = tho;
     G.d2.position.x = -e * Math.cos(al); G.d2.position.y = -e * Math.sin(al); G.d2.rotation.z = tho - Math.PI / (Np - 1); G.d2.visible = !!S.show.d2;
     G.car.rotation.z = tho; G.pin.rotation.z = S.th; G.pin.visible = !!S.show.et1;

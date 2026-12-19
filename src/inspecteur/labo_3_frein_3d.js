@@ -45,7 +45,7 @@ PHYS_LABS.frein.m3 = {
     G.rot.visible = Math.abs(S.om) > 0.5; G.rot.scale.y = S.om < 0 ? -1 : 1;
   },
   noms(S, K) {
-    const q = S.cut === 'quart', za = G => G.arm.position.z;
+    const q = S.cut === 'quart';
     return q ? [['Corps de l’électroaimant (fer)', V3(0, 0.93, -0.5)], ['Bobine', V3(0.66, 0, -0.23)], ['Ressort', V3(0, 0.4, -0.2)], [K.rel ? 'Entrefer fermé : armature collée' : 'Entrefer (grossi)', V3(0.91, 0, 0.02)],
       ['Armature mobile', V3(0, 0.75, 0.09)], ['Disque de friction et garnitures', V3(0.7, 0, 0.25)], ['Contre-plaque fixe', V3(0, 0.8, 0.36)], ['Moyeu cannelé', V3(0.33, 0, 0.42)], ['Arbre du moteur', V3(0, 0.2, 0.8)]]
       : [['Corps de l’électroaimant (fer)', V3(-0.7, 0.7, -0.3)], ['Armature mobile', V3(-0.71, 0.71, 0.08)], ['Contre-plaque fixe', V3(-0.6, 0.6, 0.4)], ['Disque de friction', V3(-0.3, -0.25, 0.3)], ['Arbre du moteur', V3(0, 0.2, 0.8)]];

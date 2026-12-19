@@ -55,7 +55,7 @@ physMake('frein', {
     // Arbre (rayures qui défilent quand il tourne), moyeu cannelé
     x.fillStyle = C.dark ? '#AEB5BD' : '#CDD2D8'; x.fillRect(ox - 150 * u, cy - 14 * u, 285 * u, 28 * u); x.strokeStyle = dk; x.lineWidth = 1; x.strokeRect(ox - 150 * u, cy - 14 * u, 285 * u, 28 * u);
     x.save(); x.beginPath(); x.rect(ox - 150 * u, cy - 14 * u, 285 * u, 28 * u); x.clip(); x.strokeStyle = dk; x.globalAlpha = 0.35; x.lineWidth = 2;
-    for (let k = 0; k < 9; k++) { const ph = ((S.ang / (2 * Math.PI) + k / 9) % 1 + 1) % 1, yy = cy - 14 * u + ph * 28 * u; x.beginPath(); x.moveTo(ox - 150 * u, yy); x.lineTo(ox + 135 * u, yy); x.stroke(); } x.restore();
+    for (let k = 0; k < 9; k++) { const ph = ((S.ang / (2 * Math.PI) + k / 9) % 1 + 1) % 1, yy = cy - 14 * u + ph * 28 * u; physSeg(x, ox - 150 * u, yy, ox + 135 * u, yy); } x.restore();
     R(-108, -52, 14, 24, st, ed);
     // Flasque fixe (face de friction), disque et garnitures, armature, corps de l'électroaimant, bobine, ressorts
     R(-122, -100, 26, 100, st, ed);
@@ -63,16 +63,16 @@ physMake('frein', {
     R(aL, aR, 30, 96, C.dark ? '#8F98A3' : '#8A939E', ed);
     R(xm, xm + 92, 28, 100, st, ed); R(xm + 10, xm + 62, 48, 76, '#C77B30'); R(xm, xm + 46, 82, 94, C.card);
     [1, -1].forEach(sg => { const y0 = cy - sg * 88 * u, x0 = ox + aR * u, x1 = ox + (xm + 46) * u, n = 9; x.strokeStyle = LB.ok; x.lineWidth = 2; x.beginPath(); x.moveTo(x0, y0); for (let k = 1; k < n; k++) x.lineTo(x0 + (x1 - x0) * k / n, y0 + (k % 2 ? -5 : 5) * u); x.lineTo(x1, y0); x.stroke(); });
-    for (let k = 0; k < 5; k++) for (let j = 0; j < 9; j++) { [1, -1].forEach(sg => { x.beginPath(); x.arc(ox + (xm + 14 + j * 5.5) * u, cy - sg * (52 + k * 5) * u, 1.6 * u, 0, 2 * Math.PI); x.fillStyle = 'rgba(255,255,255,.35)'; x.fill(); }); }
+    for (let k = 0; k < 5; k++) for (let j = 0; j < 9; j++) { [1, -1].forEach(sg => { physDisc(x, ox + (xm + 14 + j * 5.5) * u, cy - sg * (52 + k * 5) * u, 1.6 * u, 'rgba(255,255,255,.35)'); }); }
     // Flux : boucle autour de la bobine, à travers l'armature
-    if (S.show.flux && S.i > 0.01) { x.save(); x.strokeStyle = C.dark ? '#fff' : '#14171A'; x.globalAlpha = Math.min(0.9, S.i / 0.5); x.lineWidth = 1.6; x.setLineDash([5, 6]); x.lineDashOffset = -performance.now() / 40; x.lineJoin = 'round';
+    if (S.show.flux && S.i > 0.01) { x.save(); x.strokeStyle = C.encre; x.globalAlpha = Math.min(0.9, S.i / 0.5); x.lineWidth = 1.6; x.setLineDash([5, 6]); x.lineDashOffset = -performance.now() / 40; x.lineJoin = 'round';
       [1, -1].forEach(sg => [[38, 80, 77], [42, 78.5, 71]].forEach(([r1, r2, xb]) => { x.beginPath(); [[xm + xb, r1], [aR - 7, r1], [aR - 7, r2], [xm + xb, r2]].forEach(([px, pr], k) => { const X = ox + px * u, Y = cy - sg * pr * u; k ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath(); x.stroke(); })); x.restore(); }
     // Forces sur l'armature : l'aimant tire vers la droite (en haut), les ressorts poussent vers la gauche (en bas)
     if (S.show.f) { const y1 = cy - 62 * u, y2 = cy + 62 * u, Lm = Math.min(S.Fm, 420) / 420 * 60 * u, Ls = S.Fsv / 420 * 60 * u;
       if (Lm > 3) physArrow(x, ox + (aL - 4) * u, y1, ox + (aL - 4) * u + Lm, y1, LB.bad, 4, 11); physArrow(x, ox + (aR + 4) * u, y2, ox + (aR + 4) * u - Ls, y2, LB.ok, 4, 11); }
     // Couple de friction et sens de rotation, sur le bout d'arbre
     if (Math.abs(S.om) > 0.5) { const s = Math.sign(S.om); physArrow(x, ox + 118 * u, cy + s * 24 * u, ox + 118 * u, cy - s * 24 * u, C.mute, 3, 10); physTxt(x, frInt(S.om * 30 / Math.PI) + ' tr/min', ox + 118 * u, cy + 40 * u, C.mute, C, 12); }
-    const ink = C.dark ? '#fff' : '#14171A';
+    const ink = C.encre;
     physTxt(x, K.rel ? 'DESSERRÉ' : K.clamp ? (K.slip ? 'SERRÉ · il glisse' : 'SERRÉ') : 'armature en mouvement', ox - 20 * u, cy - 116 * u, K.rel ? LB.ok : K.slip ? LB.bad : ink, C, 14, 'center', 800);
     physTxt(x, S.sw === 'on' ? `bobine sous ${fr(S.U, 0)} V` : 'bobine coupée', ox + 80 * u, cy - 116 * u, S.sw === 'on' ? '#C77B30' : C.mute, C, 12, 'center', 700);
     if (S.show.noms) { const t = (s, px, pr, al) => physTxt(x, s, ox + px * u, cy + pr * u, ink, C, 11.5, al || 'center');
@@ -109,7 +109,7 @@ physMake('frein', {
       <h4>Couple de maintien</h4><p>T = μ · F · r<sub>moyen</sub> · 2 faces = ${fr(S.mu, 2)} × ${FR.Fs} N × ${FR.rm * 1000} mm × 2 = <b>${fr(K.cap0, 2)} N·m</b>. Il doit dépasser le couple de la charge ramené au moteur, avec une marge.</p>
       <h4>Énergie d’un arrêt d’urgence</h4><p>Les garnitures absorbent ½ · J · ω² (plus le travail de la charge pendant l’arrêt). Un frein de maintien n’en supporte qu’un nombre limité : ce n’est pas un frein de service.</p>
       <p class="pm-note">Valeurs : ordres de grandeur d’un frein 24 V de petit servomoteur, pas la fiche d’une référence précise.</p>`,
-    robot: (S, K, c) => `<p>Chaque axe d’un robot qui peut tomber sous son poids a un frein comme celui-ci, à l’arrière de son moteur, entre le rotor et le codeur.</p>
+    robot: () => `<p>Chaque axe d’un robot qui peut tomber sous son poids a un frein comme celui-ci, à l’arrière de son moteur, entre le rotor et le codeur.</p>
       <h4>La séquence normale</h4><p>Mise en puissance : le variateur prend l’axe en couple, <b>puis</b> le frein est alimenté, <b>puis</b> le mouvement part. À l’arrêt prolongé : le frein retombe, puis le moteur est relâché. Le frein ne freine jamais un mouvement normal : c’est le moteur qui ralentit le bras.</p>
       <h4>Arrêt d’urgence et coupure de courant</h4><p>Tout est coupé : les ressorts serrent seuls. La norme des robots (ISO 10218) impose que le robot s’arrête et tienne sans énergie. Le ralenti du labo montre la distance parcourue pendant le temps de serrage : c’est la « distance d’arrêt » que l’on mesure pour placer les barrières.</p>
       <h4>Desserrer à la main</h4><p>Pour dégager quelqu’un ou sortir d’une butée, on peut alimenter un frein seul (boîtier de déblocage). Le bras tombe alors sous son poids : on le soutient d’abord. C’est l’essai « Desserré, moteur coupé ».</p>

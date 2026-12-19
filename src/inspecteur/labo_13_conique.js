@@ -49,11 +49,11 @@ physMake('conique', {
     return Object.assign(q, { d1, d2: Math.PI / 2 - d1, q6, e: q6 - q.q6d, cpl: q.k / (q.ap ? S.N6 : 1), jb, j6: jb / (q.ap ? S.N6 : 1), a: -q.th, wr: -q.th * BV.Z1 / S.Z2, r2: S.Z2 / (2 * BV.Z1) });
   },
   scene(x, w, h, S, K, C) {
-    const [st, ed, dk] = lbSteel(C), ink = C.dark ? '#fff' : '#14171A', tall = h > w * 0.95, r2 = K.r2, rp = 0.5, hm = tall ? h * 0.62 : h, wm = tall ? w : w * 0.62, u = Math.min((wm - 30) / (r2 + 4.5), (hm - 56) / (2 * r2 + 3.3)), cx = 16 + 2.75 * u + (wm - 30 - (r2 + 4.5) * u) / 2, cy = hm * 0.5 + 16, q5 = K.q5 * DEG, gx = S.show.x10 ? 10 : 1;
+    const [st, ed, dk] = lbSteel(C), ink = C.encre, tall = h > w * 0.95, r2 = K.r2, rp = 0.5, hm = tall ? h * 0.62 : h, wm = tall ? w : w * 0.62, u = Math.min((wm - 30) / (r2 + 4.5), (hm - 56) / (2 * r2 + 3.3)), cx = 16 + 2.75 * u + (wm - 30 - (r2 + 4.5) * u) / 2, cy = hm * 0.5 + 16, q5 = K.q5 * DEG, gx = S.show.x10 ? 10 : 1;
     physTxt(x, 'Schéma de principe, vu dans l’axe 5', 14, 16, C.mute, C, 11.5, 'left', 700);
     // Pignon conique vu de côté (grande base à gauche en −r2, sommet vers W) : les dents défilent selon l'angle a (rad)
     const pin = (a, col, n) => { x.beginPath(); x.moveTo(-r2 * u, -rp * u); x.lineTo(-0.66 * r2 * u, -0.66 * rp * u); x.lineTo(-0.66 * r2 * u, 0.66 * rp * u); x.lineTo(-r2 * u, rp * u); x.closePath(); x.fillStyle = col; x.fill(); x.strokeStyle = ed; x.lineWidth = 1; x.stroke();
-      x.strokeStyle = C.dark ? '#14171A' : '#fff'; x.globalAlpha = 0.75; x.lineWidth = 1.2; for (let k = 0; k < n; k++) { const f = a + k * 2 * Math.PI / n; if (Math.cos(f) < 0.05) continue; const s = Math.sin(f); x.beginPath(); x.moveTo(-r2 * u, s * rp * u); x.lineTo(-0.66 * r2 * u, s * 0.66 * rp * u); x.stroke(); } x.globalAlpha = 1; };
+      x.strokeStyle = C.dark ? '#14171A' : '#fff'; x.globalAlpha = 0.75; x.lineWidth = 1.2; for (let k = 0; k < n; k++) { const f = a + k * 2 * Math.PI / n; if (Math.cos(f) < 0.05) continue; const s = Math.sin(f); physSeg(x, -r2 * u, s * rp * u, -0.66 * r2 * u, s * 0.66 * rp * u); } x.globalAlpha = 1; };
     x.save(); x.translate(cx, cy);
     // Avant-bras (fixe) : carter, réducteur éventuel, arbre de l'axe 6, pignon
     x.fillStyle = C.dark ? '#2A2F36' : '#EEF0F3'; x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); x.rect(-2.75 * u, -0.8 * u, (2.75 - r2 - 0.28) * u, 1.6 * u); x.fill(); x.stroke();
@@ -66,18 +66,18 @@ physMake('conique', {
     x.fillStyle = LB.out; x.fillRect(-(r2 + 1.35) * u, -0.07 * u, 1.35 * u, 0.14 * u); pin((K.ap ? K.q6 * S.N6 : K.q6) * DEG, LB.out, BV.Z3);
     if (K.ap) { x.fillStyle = C.dark ? '#727A84' : '#98A1AB'; x.strokeStyle = ed; x.beginPath(); x.rect(-(r2 + 1.15) * u, -0.42 * u, 0.6 * u, 0.84 * u); x.fill(); x.stroke(); }
     x.fillStyle = LB.out; x.strokeStyle = ed; x.beginPath(); x.rect(-(r2 + 1.55) * u, -0.55 * u, 0.2 * u, 1.1 * u); x.fill(); x.stroke();
-    x.strokeStyle = C.mute; x.lineWidth = 1; x.setLineDash([8, 4, 2, 4]); x.beginPath(); x.moveTo(-(r2 + 1.55) * u, 0); x.lineTo(-(r2 + 2.3) * u, 0); x.stroke(); x.setLineDash([]);
+    x.strokeStyle = C.mute; x.lineWidth = 1; x.setLineDash([8, 4, 2, 4]); physSeg(x, -(r2 + 1.55) * u, 0, -(r2 + 2.3) * u, 0); x.setLineDash([]);
     if (S.show.cones) { x.strokeStyle = LB.out; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(-r2 * u, -rp * u); x.lineTo(0, 0); x.lineTo(-r2 * u, rp * u); x.stroke(); x.setLineDash([]); }
     x.restore();
     if (K.ap) { const a = -q5; physTxt(x, 'N₆', (r2 + 0.85) * u * Math.cos(a), (r2 + 0.85) * u * Math.sin(a), '#fff', C, 11, 'center', 800); }
     // Roue libre, au-dessus : couronne dentée translucide, graduée, qui tourne de wr
     x.beginPath(); x.arc(0, 0, r2 * u, 0, 2 * Math.PI); x.arc(0, 0, 0.66 * r2 * u, 0, 2 * Math.PI, true); x.fillStyle = st; x.globalAlpha = 0.5; x.fill('evenodd'); x.globalAlpha = 1; x.strokeStyle = ed; x.lineWidth = 1; x.stroke();
     x.strokeStyle = dk; x.lineWidth = 1.2; x.beginPath(); for (let k = 0; k < S.Z2; k++) { const f = -K.wr * DEG + k * 2 * Math.PI / S.Z2; x.moveTo(0.7 * r2 * u * Math.cos(f), 0.7 * r2 * u * Math.sin(f)); x.lineTo(0.97 * r2 * u * Math.cos(f), 0.97 * r2 * u * Math.sin(f)); } x.stroke();
-    { const f = -K.wr * DEG; x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.moveTo(0.68 * r2 * u * Math.cos(f), 0.68 * r2 * u * Math.sin(f)); x.lineTo(0.99 * r2 * u * Math.cos(f), 0.99 * r2 * u * Math.sin(f)); x.stroke(); }
-    x.beginPath(); x.arc(0, 0, 0.16 * u, 0, 2 * Math.PI); x.fillStyle = st; x.fill(); x.strokeStyle = ed; x.lineWidth = 1; x.stroke(); x.beginPath(); x.arc(0, 0, 0.05 * u, 0, 2 * Math.PI); x.fillStyle = dk; x.fill();
+    { const f = -K.wr * DEG; x.strokeStyle = '#fff'; x.lineWidth = 3; physSeg(x, 0.68 * r2 * u * Math.cos(f), 0.68 * r2 * u * Math.sin(f), 0.99 * r2 * u * Math.cos(f), 0.99 * r2 * u * Math.sin(f)); }
+    physDisc(x, 0, 0, 0.16 * u, st); x.strokeStyle = ed; x.lineWidth = 1; x.stroke(); physDisc(x, 0, 0, 0.05 * u, dk);
     if (S.show.cones) { x.strokeStyle = LB.in; x.setLineDash([5, 4]); x.lineWidth = 1.2; x.beginPath(); x.moveTo(-r2 * u, -rp * u); x.lineTo(0, 0); x.lineTo(-r2 * u, rp * u); x.stroke(); x.setLineDash([]); physTxt(x, 'δ₁ = ' + fr(K.d1 / DEG, 1) + '°', -0.5 * r2 * u, -0.5 * rp * u - 15, LB.in, C, 11, 'center', 700); }
     // Angle de l'axe 5
-    x.strokeStyle = C.mute; x.lineWidth = 1; x.setLineDash([3, 4]); x.beginPath(); x.moveTo(0, 0); x.lineTo((r2 + 2.3) * u, 0); x.stroke(); x.setLineDash([]);
+    x.strokeStyle = C.mute; x.lineWidth = 1; x.setLineDash([3, 4]); physSeg(x, 0, 0, (r2 + 2.3) * u, 0); x.setLineDash([]);
     if (Math.abs(q5) > 0.03) lbArc(x, 0, 0, (r2 + 1.85) * u, 0, q5, LB.out, 2.5, 8);
     if (S.show.noms) { const T = (s, px, py, al, col) => physTxt(x, s, px * u, py * u, col || C.mute, C, 11, al || 'center', 600); T('avant-bras', -2.2, -0.95); T('arbre de l’axe 6', -2.2, 0.62, 'center', LB.in); T('roue libre · ' + S.Z2 + ' dents', 0, -r2 - 0.16); T('W', 0.13, 0.2, 'left');
       T('pignons : ' + BV.Z1 + ' dents', -r2 - 0.32, 0.97, 'right'); const a = -q5, d = 0.72 * u + 12; physTxt(x, 'bride', (r2 + 1.45) * u * Math.cos(a) - d * Math.sin(a), (r2 + 1.45) * u * Math.sin(a) + d * Math.cos(a), LB.out, C, 11, 'center', 700); }
@@ -86,10 +86,10 @@ physMake('conique', {
     // Bride vue de face : aiguille pleine = angle réel de l'axe 6, pointillé = consigne ; matrice moteurs → articulations
     const bx = tall ? w * 0.27 : wm + (w - wm) * 0.5, by = tall ? hm + (h - hm) * 0.5 : h * 0.3, R = Math.min(tall ? (h - hm) * 0.36 : (w - wm) * 0.34, 92), ar = (90 + K.q6d + (K.q6 - K.q6d) * gx) * DEG, ad = (90 + K.q6d) * DEG;
     x.beginPath(); x.arc(bx, by, R, 0, 2 * Math.PI); x.fillStyle = LB.out; x.globalAlpha = 0.14; x.fill(); x.globalAlpha = 1; x.strokeStyle = LB.out; x.lineWidth = 2; x.stroke();
-    x.strokeStyle = C.mute; x.lineWidth = 1; for (let k = 0; k < 36; k++) { const f = k * 10 * DEG, r0 = k % 9 ? 0.92 : 0.84; x.beginPath(); x.moveTo(bx + R * r0 * Math.cos(f), by - R * r0 * Math.sin(f)); x.lineTo(bx + R * Math.cos(f), by - R * Math.sin(f)); x.stroke(); }
-    for (let k = 0; k < 4; k++) { const f = ar + k * Math.PI / 2 + Math.PI / 4; x.beginPath(); x.arc(bx + R * 0.55 * Math.cos(f), by - R * 0.55 * Math.sin(f), R * 0.06, 0, 2 * Math.PI); x.fillStyle = C.card; x.fill(); x.strokeStyle = LB.out; x.stroke(); }
-    x.strokeStyle = C.mute; x.setLineDash([5, 4]); x.lineWidth = 1.5; x.beginPath(); x.moveTo(bx, by); x.lineTo(bx + R * 1.12 * Math.cos(ad), by - R * 1.12 * Math.sin(ad)); x.stroke(); x.setLineDash([]);
-    x.strokeStyle = ink; x.lineWidth = 3.5; x.lineCap = 'round'; x.beginPath(); x.moveTo(bx, by); x.lineTo(bx + R * 0.95 * Math.cos(ar), by - R * 0.95 * Math.sin(ar)); x.stroke(); x.beginPath(); x.arc(bx, by, R * 0.09, 0, 2 * Math.PI); x.fillStyle = ink; x.fill();
+    x.strokeStyle = C.mute; x.lineWidth = 1; for (let k = 0; k < 36; k++) { const f = k * 10 * DEG, r0 = k % 9 ? 0.92 : 0.84; physSeg(x, bx + R * r0 * Math.cos(f), by - R * r0 * Math.sin(f), bx + R * Math.cos(f), by - R * Math.sin(f)); }
+    for (let k = 0; k < 4; k++) { const f = ar + k * Math.PI / 2 + Math.PI / 4; physDisc(x, bx + R * 0.55 * Math.cos(f), by - R * 0.55 * Math.sin(f), R * 0.06, C.card); x.strokeStyle = LB.out; x.stroke(); }
+    x.strokeStyle = C.mute; x.setLineDash([5, 4]); x.lineWidth = 1.5; physSeg(x, bx, by, bx + R * 1.12 * Math.cos(ad), by - R * 1.12 * Math.sin(ad)); x.setLineDash([]);
+    x.strokeStyle = ink; x.lineWidth = 3.5; x.lineCap = 'round'; physSeg(x, bx, by, bx + R * 0.95 * Math.cos(ar), by - R * 0.95 * Math.sin(ar)); physDisc(x, bx, by, R * 0.09, ink);
     const bad = Math.abs(K.e) > 0.05; physTxt(x, 'Bride de l’axe 6, vue de face', bx, by - R - 16, C.mute, C, 11.5, 'center', 700);
     physTxt(x, 'écart : ' + fr(K.e, Math.abs(K.e) < 1 ? 2 : 1) + '°' + (gx > 1 ? ' (grossi 10 fois)' : ''), bx, by + R + 18, bad ? LB.bad : LB.ok, C, 13, 'center', 800);
     const mx = tall ? w * 0.56 : wm + 8, my = tall ? by - 34 : h * 0.3 + R + 62, L = (s, i, col, wt) => physTxt(x, s, mx, my + i * 20, col || ink, C, 12.5, 'left', wt || 600);
@@ -112,7 +112,7 @@ physMake('conique', {
     + (S.comp !== 'oui' && S.mvt !== '6' && S.A5 > 0 ? `<p class="pm-warn">Sans compensation, la bride tourne de ${fr(K.cpl, K.cpl < 0.2 ? 3 : 2)}° par degré d’axe 5 alors qu’on ne lui demande rien : l’outil vrille.</p>` : '')
     + (S.comp === 'oui' && K.j6 * 60 > 3 ? `<p class="pm-warn">Le couplage est compensé, mais le jeu des dentures reste : ${fr(K.j6 * 60, 1)} min d’angle sur la bride à chaque changement de sens. ${K.ap ? '' : 'Mets le réducteur après le renvoi : il divise ce jeu par N₆.'}</p>` : ''),
   text: {
-    voir: (S, K) => `<p>Le poignet vu de dessus, dans l’axe 5. À gauche, l’avant-bras et l’arbre de l’axe 6 (orange), qui vient du moteur. Au centre, le point W où se coupent les axes 4, 5 et 6. À droite, le corps du poignet (bleu) : il pivote autour de W quand l’axe 5 tourne.</p>
+    voir: () => `<p>Le poignet vu de dessus, dans l’axe 5. À gauche, l’avant-bras et l’arbre de l’axe 6 (orange), qui vient du moteur. Au centre, le point W où se coupent les axes 4, 5 et 6. À droite, le corps du poignet (bleu) : il pivote autour de W quand l’axe 5 tourne.</p>
       <ul><li>Le pignon orange entraîne une <b>roue libre</b> (grise, au-dessus) qui tourne sur l’axe 5 sans y être liée. Elle entraîne à son tour le pignon bleu, dans l’axe de la bride. Le mouvement a tourné deux fois de 90° : il a traversé l’articulation.</li>
       <li>Fais bouger <b>l’axe 5 seul</b> : le pignon bleu roule sur la roue libre, donc il tourne, et la bride aussi. Personne n’a commandé l’axe 6, et pourtant il bouge : c’est le <b>couplage</b>.</li>
       <li><b>Avec compensation</b>, la baie fait tourner le moteur 6 en sens inverse, juste ce qu’il faut (graphe du bas) : la bride ne bouge plus.</li></ul>

@@ -19,10 +19,10 @@ PHYS_LABS.asserv.m3 = {
       l3Mesh(new THREE.BoxGeometry(0.03, 0.02, 0.04), l3Plain('#FFFFFF'), g, 0, 0.13, -0.51 + i * 0.044); return g; });
     // Bras, moyeu, charge
     const ar = G.arm = new THREE.Group(); sc.add(ar); const bm = l3Plain(LB.out, { metalness: 0.35, roughness: 0.45 });
-    l3Mesh(l3Cyl(0.26, 0, 0.14, 40), bm, ar); const sh = new THREE.Shape(); pmRR(sh, -0.12, 0, 0.24, 2.0, 0.1); l3Mesh(l3Extr(sh, 0.02, 0.12, 12), bm, ar);
+    l3Mesh(l3Cyl(0.26, 0, 0.14, 40), bm, ar); const sh = pmRR(new THREE.Shape(), -0.12, 0, 0.24, 2.0, 0.1); l3Mesh(l3Extr(sh, 0.02, 0.12, 12), bm, ar);
     G.load = l3Mesh(l3Cyl(1, 0.0, 1, 32), l3Plain('#59606A', steel), ar, 0, 2.0, 0.12);
     // Consigne : silhouette fine, derrière le bras
-    G.ref = new THREE.Group(); sc.add(G.ref); const sr = new THREE.Shape(); pmRR(sr, -0.14, 0, 0.28, 2.06, 0.12);
+    G.ref = new THREE.Group(); sc.add(G.ref); const sr = pmRR(new THREE.Shape(), -0.14, 0, 0.28, 2.06, 0.12);
     l3Mesh(l3Extr(sr, -0.03, -0.01, 12), new THREE.MeshBasicMaterial({ color: 0x14171a, transparent: true, opacity: 0.3, depthWrite: false }), G.ref);
     // Couple du moteur, poussée sur le bras
     G.tq = pm3Curl(l3Glow(LB.f, 0.45), 0.62, 0.022); G.tq.position.z = -0.58; G.tq.rotation.z = Math.PI / 2; sc.add(G.tq);

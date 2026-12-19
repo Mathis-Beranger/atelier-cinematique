@@ -48,25 +48,25 @@ physMake('asserv', {
     return { Jl, R, fr: Math.sqrt(K * (1 / AS.Jm + 1 / Jl)) / (2 * Math.PI), fa: Math.sqrt(K / Jl) / (2 * Math.PI), em, tm, osc: zc > 40, sat: tm >= AS.Tmax * 0.995, eb: (R.th - S.tl) * AS.L, ec: (R.th - S.tm) * AS.L };
   },
   scene(x, w, h, S, K, C) {
-    const sch = S.show.sch, hh = sch ? h * 0.62 : h, La = Math.min(w * 0.62, hh * 1.05), ox = w * 0.16, oy = hh * 0.62, g = S.show.x20 ? 20 : 1, [st, ed, dk] = lbSteel(C), ink = C.dark ? '#fff' : '#14171A', a0 = -AS.A / 2;
+    const sch = S.show.sch, hh = sch ? h * 0.62 : h, La = Math.min(w * 0.62, hh * 1.05), ox = w * 0.16, oy = hh * 0.62, g = S.show.x20 ? 20 : 1, [st, ed, dk] = lbSteel(C), ink = C.encre, a0 = -AS.A / 2;
     const ar = K.R.th, am = ar + (S.tm - ar) * g, al = ar + (S.tl - ar) * g, tip = a => [ox + La * Math.cos(a + a0), oy - La * Math.sin(a + a0)];
     // Secteur balayé, consigne (pointillé), moteur (trait orange), bras (bleu)
     x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); x.arc(ox, oy, La, -(AS.A + a0), -a0); x.stroke();
     [[0, '0°'], [AS.A, '30°']].forEach(([a, t]) => { const q = tip(a); physTxt(x, t, q[0] + 16, q[1], C.mute, C, 11, 'left'); });
-    { const q = tip(ar); x.setLineDash([6, 5]); x.strokeStyle = ink; x.globalAlpha = 0.6; x.lineWidth = 2; x.beginPath(); x.moveTo(ox, oy); x.lineTo(q[0], q[1]); x.stroke(); x.setLineDash([]); x.globalAlpha = 1; }
+    { const q = tip(ar); x.setLineDash([6, 5]); x.strokeStyle = ink; x.globalAlpha = 0.6; x.lineWidth = 2; physSeg(x, ox, oy, q[0], q[1]); x.setLineDash([]); x.globalAlpha = 1; }
     { const q = tip(al), nx = -(q[1] - oy) / La, ny = (q[0] - ox) / La, wd = 13; x.beginPath(); x.moveTo(ox + nx * wd, oy + ny * wd); x.lineTo(q[0] + nx * wd * 0.6, q[1] + ny * wd * 0.6); x.lineTo(q[0] - nx * wd * 0.6, q[1] - ny * wd * 0.6); x.lineTo(ox - nx * wd, oy - ny * wd); x.closePath(); x.fillStyle = LB.out; x.globalAlpha = 0.9; x.fill(); x.globalAlpha = 1;
-      if (S.m > 0) { x.beginPath(); x.arc(q[0], q[1], 8 + S.m * 2.2, 0, 2 * Math.PI); x.fillStyle = C.dark ? '#6C7783' : '#8A95A1'; x.fill(); x.strokeStyle = ed; x.stroke(); physTxt(x, fr(S.m, 1) + ' kg', q[0], q[1] - 16 - S.m * 2.2, C.mute, C, 11); } }
-    { const q = tip(am); x.strokeStyle = LB.in; x.lineWidth = 3; x.beginPath(); x.moveTo(ox, oy); x.lineTo(ox + (q[0] - ox) * 0.55, oy + (q[1] - oy) * 0.55); x.stroke(); }
+      if (S.m > 0) { physDisc(x, q[0], q[1], 8 + S.m * 2.2, C.dark ? '#6C7783' : '#8A95A1'); x.strokeStyle = ed; x.stroke(); physTxt(x, fr(S.m, 1) + ' kg', q[0], q[1] - 16 - S.m * 2.2, C.mute, C, 11); } }
+    { const q = tip(am); x.strokeStyle = LB.in; x.lineWidth = 3; physSeg(x, ox, oy, ox + (q[0] - ox) * 0.55, oy + (q[1] - oy) * 0.55); }
     // Articulation : rotor du moteur (orange) et ressort spiral du réducteur
-    x.beginPath(); x.arc(ox, oy, 30, 0, 2 * Math.PI); x.fillStyle = st; x.fill(); x.strokeStyle = ed; x.lineWidth = 1; x.stroke();
+    physDisc(x, ox, oy, 30, st); x.strokeStyle = ed; x.lineWidth = 1; x.stroke();
     x.strokeStyle = dk; x.lineWidth = 2; x.beginPath(); for (let i = 0; i <= 60; i++) { const f = i / 60, a = am + a0 + f * (4 * Math.PI + (al - am)), r = 8 + f * 18; i ? x.lineTo(ox + r * Math.cos(a), oy - r * Math.sin(a)) : x.moveTo(ox + r * Math.cos(a), oy - r * Math.sin(a)); } x.stroke();
-    x.beginPath(); x.arc(ox, oy, 8, 0, 2 * Math.PI); x.fillStyle = LB.in; x.fill();
+    physDisc(x, ox, oy, 8, LB.in);
     if (K.sat) physTxt(x, 'couple au maximum', ox, oy + 48, LB.bad, C, 12, 'center', 800);
     physTxt(x, `écart en bout de bras : ${fr(K.eb, 2)} mm`, w - 14, 18, Math.abs(K.eb) > 1 ? LB.bad : ink, C, 13, 'right', 700);
     physTxt(x, `vu par le codeur : ${fr(K.ec, 2)} mm`, w - 14, 36, LB.in, C, 12, 'right', 600);
     if (g > 1) physTxt(x, 'écarts grossis 20 fois', w - 14, 53, C.mute, C, 11, 'right');
     // Schéma des boucles
-    if (sch) { const y = h * 0.82, bw = w / 8.2, bh = 34, B = (i, t, s, col) => { const bx = w * 0.035 + i * bw * 1.14; x.fillStyle = C.card; x.strokeStyle = col || C.mute; x.lineWidth = 1.6; x.beginPath(); x.roundRect ? x.roundRect(bx, y - bh / 2, bw, bh, 8) : x.rect(bx, y - bh / 2, bw, bh); x.fill(); x.stroke();
+    if (sch) { const y = h * 0.82, bw = w / 8.2, bh = 34, B = (i, t, s, col) => { const bx = w * 0.035 + i * bw * 1.14; x.fillStyle = C.card; x.strokeStyle = col || C.mute; x.lineWidth = 1.6; x.beginPath(); physRRect(x, bx, y - bh / 2, bw, bh, 8); x.fill(); x.stroke();
         physTxt(x, t, bx + bw / 2, y - 6, col || ink, C, 11.5, 'center', 700); physTxt(x, s, bx + bw / 2, y + 8, C.mute, C, 10); if (i) physArrow(x, bx - bw * 0.14, y, bx - 1, y, C.mute, 1.6, 6); return bx; };
       B(0, 'consigne', 'MGI, loi en S'); const b1 = B(1, 'position', 'Kp = ' + S.Kp), b2 = B(2, 'vitesse', S.fv + ' Hz'); B(3, 'courant', 'MLI'); const b4 = B(4, 'moteur', 'couple', LB.in); B(5, 'réducteur', 'ressort K'); B(6, 'bras', fr(K.Jl, 2) + ' kg·m²', LB.out);
       const yb = y + bh / 2 + 16; x.strokeStyle = LB.in; x.lineWidth = 1.6; x.beginPath(); x.moveTo(b4 + bw / 2, y + bh / 2); x.lineTo(b4 + bw / 2, yb); x.lineTo(b1 + bw / 2, yb); x.stroke(); physArrow(x, b1 + bw / 2, yb, b1 + bw / 2, y + bh / 2 + 1, LB.in, 1.6, 6); physArrow(x, b2 + bw / 2, yb, b2 + bw / 2, y + bh / 2 + 1, LB.in, 1.6, 6);

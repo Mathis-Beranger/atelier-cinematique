@@ -61,7 +61,7 @@ physMake('derive', {
     return Object.assign(k, { last, d, dm: Math.hypot(d[0], d[1], d[2]), mar: Math.min(...S.q.map((v, i) => Math.min(v / DEG - R3.joints[i].min, R3.joints[i].max - v / DEG))) });
   },
   scene(x, w, h, S, K, C) {
-    const ink = C.dark ? '#fff' : '#14171A', wide = w > h * 1.15, js = Math.max(80, Math.min(wide ? w * 0.4 : w - 90, (wide ? h : h * 0.5) - 76)), jx = wide ? w - js / 2 - 22 : w / 2 + 14, jy = wide ? h / 2 + 4 : h - js / 2 - 40;
+    const ink = C.encre, wide = w > h * 1.15, js = Math.max(80, Math.min(wide ? w * 0.4 : w - 90, (wide ? h : h * 0.5) - 76)), jx = wide ? w - js / 2 - 22 : w / 2 + 14, jy = wide ? h / 2 + 4 : h - js / 2 - 40;
     const rw = wide ? w - js - 70 : w - 24, rh = wide ? h - 46 : h - js - 112, u = Math.min(rw / 400, rh / 290), ox = 12 + 110 * u + (rw - 400 * u) / 2, oy = 36 + 205 * u + (rh - 290 * u) / 2, P = p => [ox + p[0] * u, oy - p[1] * u], wa = Math.max(7, 26 * u);
     physTxt(x, 'Le plan 3R, vu de dessus', 14, 16, C.mute, C, 11.5, 'left', 700);
     // Trajet de la pointe, traces du coude et du poignet, posture de départ, bras
@@ -69,7 +69,7 @@ physMake('derive', {
     if (S.show.tr) [[0, LB.f], [2, LB.ok]].forEach(([o, col]) => { x.strokeStyle = col; x.globalAlpha = 0.7; x.lineWidth = 1.2; x.beginPath(); S.tr.forEach((r, i) => { const p = P([r[o], r[o + 1]]); i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); x.stroke(); x.globalAlpha = 1; });
     if (S.show.gh) lbArm(x, drKin(S.qr).P.map(P), C, { ghost: true });
     lbArm(x, K.P.map(P), C, { w: wa });
-    const st = P(drPath(S, 0)); x.beginPath(); x.arc(st[0], st[1], 4, 0, 2 * Math.PI); x.fillStyle = LB.bad; x.fill();
+    const st = P(drPath(S, 0)); physDisc(x, st[0], st[1], 4, LB.bad);
     if (S.show.noms) { physTxt(x, 'départ', st[0] + 9, st[1] + 12, LB.bad, C, 11, 'left', 700); // noms des axes : du côté extérieur du pli du bras
       [['axe 1', 0, LB.in], ['axe 2', 1, LB.f], ['axe 3', 2, LB.ok]].forEach(([s, i, col]) => { const p = P(K.P[i]), a = i ? P(K.P[i - 1]) : null, b = P(K.P[i + 1]), ub = [b[0] - p[0], b[1] - p[1]], nb = Math.hypot(ub[0], ub[1]) || 1; let dx = -ub[0] / nb, dy = -ub[1] / nb;
         if (a) { const na = Math.hypot(a[0] - p[0], a[1] - p[1]) || 1; dx -= (a[0] - p[0]) / na; dy -= (a[1] - p[1]) / na; } const n = Math.hypot(dx, dy); if (n < 0.2) { dx = ub[1] / nb; dy = -ub[0] / nb; } else { dx /= n; dy /= n; }
@@ -86,8 +86,8 @@ physMake('derive', {
     physTxt(x, 'θ₂', jx + js * 0.25, y0 + js + 11, LB.f, C, 11.5, 'center', 800); physTxt(x, 'θ₃', x0 - 5, jy - js * 0.25, LB.ok, C, 11.5, 'right', 800);
     x.save(); x.beginPath(); x.rect(x0, y0, js, js); x.clip();
     x.strokeStyle = LB.vio; x.lineWidth = 1.5; x.globalAlpha = 0.85; x.beginPath(); S.tr.forEach((r, i) => { const p = Q(r[4], r[5]); i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); x.stroke(); x.globalAlpha = 1;
-    S.laps.forEach((d, i) => { const p = Q(S.qr[1] / DEG + d[1], S.qr[2] / DEG + d[2]); x.beginPath(); x.arc(p[0], p[1], i ? 3.4 : 4.6, 0, 2 * Math.PI); x.fillStyle = i ? LB.bad : ink; x.fill(); });
-    const now = Q(S.q[1] / DEG, S.q[2] / DEG); x.beginPath(); x.arc(now[0], now[1], 4, 0, 2 * Math.PI); x.fillStyle = LB.vio; x.fill(); x.strokeStyle = C.dark ? '#14171A' : '#fff'; x.lineWidth = 1.5; x.stroke();
+    S.laps.forEach((d, i) => { const p = Q(S.qr[1] / DEG + d[1], S.qr[2] / DEG + d[2]); physDisc(x, p[0], p[1], i ? 3.4 : 4.6, i ? LB.bad : ink); });
+    const now = Q(S.q[1] / DEG, S.q[2] / DEG); physDisc(x, now[0], now[1], 4, LB.vio); x.strokeStyle = C.dark ? '#14171A' : '#fff'; x.lineWidth = 1.5; x.stroke();
     x.restore();
     physTxt(x, 'point noir : départ · points rouges : retours', jx, y0 + js + 28, C.mute, C, 10.5, 'center', 500);
     if (S.but >= 0) physTxt(x, 'Axe ' + (S.but + 1) + ' en butée : arrêt', w - 14, 16, LB.bad, C, 12, 'right', 800);
@@ -109,7 +109,7 @@ physMake('derive', {
     : S.meth === 'noy' ? `<p class="pm-note">Le rappel tire la posture vers celle du départ, sans déranger la pointe : après un tour ou deux, chaque retour se fait au même endroit.${S.k === 0 ? ' Avec k = 0, il n’y a plus de rappel : c’est la pseudo-inverse seule.' : ''}</p>`
     : '<p class="pm-note">L’angle de l’outil est imposé : il y a autant de consignes que d’axes, une seule posture par point. Plus de dérive, mais plus de liberté non plus : regarde la norme des vitesses, elle monte plus haut qu’avec la pseudo-inverse.</p>',
   text: {
-    voir: (S, K) => `<p>Le plan 3R trace le même trajet, tour après tour. Il a trois axes pour placer un point : un de trop. La baie doit donc choisir, à chaque instant, comment répartir le mouvement.</p>
+    voir: () => `<p>Le plan 3R trace le même trajet, tour après tour. Il a trois axes pour placer un point : un de trop. La baie doit donc choisir, à chaque instant, comment répartir le mouvement.</p>
       <ul><li><b>Pseudo-inverse</b> : elle prend les vitesses d’axes les plus petites possible. Regarde la silhouette en pointillé (la posture de départ) : à chaque retour au point rouge, le bras n’est plus tout à fait dessus. La posture <b>dérive</b>.</li>
       <li><b>Avec rappel</b> : un ressort virtuel ramène la posture vers celle du départ, dans la seule direction qui ne bouge pas la pointe.</li><li><b>Outil imposé</b> : on fixe aussi l’angle de l’outil. Plus de choix à faire.</li></ul>
       <p>Le carré de droite montre les axes 2 et 3 l’un contre l’autre. Posture répétable : une boucle fermée. Posture qui dérive : une boucle qui glisse, et des points rouges qui s’alignent.</p>
@@ -120,7 +120,7 @@ physMake('derive', {
       <h4>Le rappel dans le noyau</h4><p>z = −k·(q − q<sub>départ</sub>) : c’est le gradient du critère H = ½·‖q − q<sub>départ</sub>‖². Projeté, il ramène la posture sans toucher à la pointe. On peut mettre un autre critère à la place : distance aux butées, manipulabilité, distance à un obstacle.</p>
       <h4>Une consigne de plus</h4><p>Imposer φ = θ₁ + θ₂ + θ₃ donne trois équations pour trois inconnues : le MGI redevient exact, la posture ne dépend plus du chemin parcouru.</p>
       <p class="pm-note">Formules : Lynch et Park, <i>Modern Robotics</i>, éq. (6.7) ; projecteur du noyau et gradient projeté : Liégeois (1977), repris par Buss. La non-répétabilité de la pseudo-inverse a été montrée par Klein et Huang (1983). Le gain k, le gain K = ${DR.K} s⁻¹ qui tient la pointe sur son trajet et la dérive par tour ne viennent d’aucune publication : ce sont les réglages et les résultats de ce labo.</p>`,
-    robot: (S, K) => `<h4>Où l’on rencontre la redondance</h4><p>Les cobots à 7 axes, les robots sur rail ou sur portique, les bras montés sur une base mobile : tous ont plus d’axes que la tâche n’en demande. Même un 6 axes est redondant quand l’outil est de révolution (soudure, fraisage, perçage) : la rotation autour de l’outil est libre.</p>
+    robot: () => `<h4>Où l’on rencontre la redondance</h4><p>Les cobots à 7 axes, les robots sur rail ou sur portique, les bras montés sur une base mobile : tous ont plus d’axes que la tâche n’en demande. Même un 6 axes est redondant quand l’outil est de révolution (soudure, fraisage, perçage) : la rotation autour de l’outil est libre.</p>
       <h4>Pourquoi la dérive gêne</h4><p>Une cellule est réglée pour un cycle : câbles, encombrement, distance aux butées. Si la posture change de cycle en cycle, le robot finit par toucher une butée, tendre un câble ou heurter un montage. Laisse tourner la pseudo-inverse assez longtemps : la marge aux butées fond.</p>
       <h4>Ce que font les baies</h4><p>Elles ajoutent une consigne (l’angle du coude sur un 7 axes, appelé angle de bras) ou un critère dans le noyau, pour que la même pose de l’outil redonne toujours la même posture.</p>
       <h4>Dans l’atelier</h4><p>Les leçons du plan 3R montrent le mouvement interne et l’éloignement des butées. Ce labo montre ce qui se passe si l’on ne s’en occupe pas.</p>`,

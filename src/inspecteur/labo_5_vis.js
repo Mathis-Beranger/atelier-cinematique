@@ -38,24 +38,24 @@ physMake('vis', {
   step(S, dt) { S.t += dt; },
   calc(S) { const K = vbDyn(S, S.t), [e1, e2] = vbEta(S.p, S.mu); return Object.assign(K, { e1, e2, rev: e2 > 0 }); },
   scene(x, w, h, S, K, C) {
-    const u = Math.min(w / 330, h / 440), cx = w / 2, Y0 = h / 2 - 95 * u, [st, ed, dk] = lbSteel(C), ink = C.dark ? '#fff' : '#14171A', k = 0.85 * u, yF = Y0 + 290 * u, yT = yF - 14 * u - K.z * 1000 * k, r = 9 * u;
+    const u = Math.min(w / 330, h / 440), cx = w / 2, Y0 = h / 2 - 95 * u, [st, ed, dk] = lbSteel(C), ink = C.encre, k = 0.85 * u, yF = Y0 + 290 * u, yT = yF - 14 * u - K.z * 1000 * k, r = 9 * u;
     const thv = K.q + 2 * Math.PI * K.z * 1000 / S.p, thc = K.q, P = S.p * k * 1.6;
     // Table, échelle des hauteurs
-    x.strokeStyle = C.line; x.lineWidth = 2; x.beginPath(); x.moveTo(cx - 150 * u, yF); x.lineTo(cx + 150 * u, yF); x.stroke();
+    x.strokeStyle = C.line; x.lineWidth = 2; physSeg(x, cx - 150 * u, yF, cx + 150 * u, yF);
     x.fillStyle = C.mute; x.font = `600 10.5px ${C.font}`; x.textAlign = 'left'; x.textBaseline = 'middle';
     for (let z = 0; z <= 200; z += 50) { const y = yF - 14 * u - z * k; x.fillRect(cx + 128 * u, y, 8 * u, 1); x.fillText(z + ' mm', cx + 139 * u, y); }
     physArrow(x, cx + 122 * u, yT + 0.01, cx + 127 * u, yT, C.ink, 2, 6);
     // Tige : gorge hélicoïdale (traits obliques) et cannelures (traits droits) ; elle monte de z et tourne de q4
     const top = yT - 300 * u; x.fillStyle = C.dark ? '#AEB5BD' : '#D5D9DE'; x.fillRect(cx - r, top, 2 * r, yT - top); x.strokeStyle = dk; x.lineWidth = 1; x.strokeRect(cx - r, top, 2 * r, yT - top);
     x.save(); x.beginPath(); x.rect(cx - r, top, 2 * r, yT - top); x.clip(); x.strokeStyle = dk; x.lineWidth = 1.6; x.globalAlpha = 0.75;
-    const off = (K.q / (2 * Math.PI) % 1) * P; for (let y = yT + off; y > top - P; y -= P) { x.beginPath(); x.moveTo(cx - r, y); x.lineTo(cx + r, y - P / 2); x.stroke(); }
-    x.globalAlpha = 0.5; for (let j = 0; j < 3; j++) { const a = K.q + j * 2 * Math.PI / 3; if (Math.cos(a) > 0) { x.beginPath(); x.moveTo(cx + r * Math.sin(a), top); x.lineTo(cx + r * Math.sin(a), yT); x.stroke(); } } x.restore();
+    const off = (K.q / (2 * Math.PI) % 1) * P; for (let y = yT + off; y > top - P; y -= P) { physSeg(x, cx - r, y, cx + r, y - P / 2); }
+    x.globalAlpha = 0.5; for (let j = 0; j < 3; j++) { const a = K.q + j * 2 * Math.PI / 3; if (Math.cos(a) > 0) { physSeg(x, cx + r * Math.sin(a), top, cx + r * Math.sin(a), yT); } } x.restore();
     // Bras 2 (fixe) : il porte les deux écrous sur roulements et les deux moteurs
     x.fillStyle = C.dark ? 'rgba(255,255,255,.07)' : 'rgba(20,23,26,.06)'; x.strokeStyle = ed; x.lineWidth = 1; x.beginPath(); x.rect(cx - 150 * u, Y0 - 62 * u, 270 * u, 124 * u); x.fill(); x.stroke();
     const drum = (yc, hh, ww, col, th, n) => { x.fillStyle = col; x.fillRect(cx - ww, yc - hh, 2 * ww, 2 * hh); x.save(); x.beginPath(); x.rect(cx - ww, yc - hh, 2 * ww, 2 * hh); x.clip(); x.strokeStyle = '#fff'; x.globalAlpha = 0.55; x.lineWidth = 2;
-      for (let j = 0; j < n; j++) { const a = th + j * 2 * Math.PI / n; if (Math.cos(a) > 0) { x.beginPath(); x.moveTo(cx + ww * Math.sin(a), yc - hh); x.lineTo(cx + ww * Math.sin(a), yc + hh); x.stroke(); } } x.restore(); };
+      for (let j = 0; j < n; j++) { const a = th + j * 2 * Math.PI / n; if (Math.cos(a) > 0) { physSeg(x, cx + ww * Math.sin(a), yc - hh, cx + ww * Math.sin(a), yc + hh); } } x.restore(); };
     const motor = (sx, yc, col, th, lab, I) => { const mx = cx + sx * 112 * u, pw = 13 * u, nw = 34 * u;
-      x.strokeStyle = C.dark ? '#D0D4D9' : '#30353B'; x.lineWidth = 3 * u; x.setLineDash([4 * u, 3 * u]); x.lineDashOffset = -th * VB.belt * 6 * u; x.beginPath(); x.moveTo(cx + sx * nw, yc); x.lineTo(mx, yc); x.stroke(); x.setLineDash([]);
+      x.strokeStyle = C.dark ? '#D0D4D9' : '#30353B'; x.lineWidth = 3 * u; x.setLineDash([4 * u, 3 * u]); x.lineDashOffset = -th * VB.belt * 6 * u; physSeg(x, cx + sx * nw, yc, mx, yc); x.setLineDash([]);
       x.fillStyle = col; x.fillRect(mx - pw, yc - 6 * u, 2 * pw, 12 * u); x.fillStyle = st; x.strokeStyle = ed; x.lineWidth = 1; const my = yc - 6 * u - 56 * u; x.fillRect(mx - 20 * u, my, 40 * u, 56 * u); x.strokeRect(mx - 20 * u, my, 40 * u, 56 * u);
       const L = clamp(Math.abs(I) / 6, 0, 1) * 40 * u; x.fillStyle = col; x.globalAlpha = 0.85; x.fillRect(mx - 14 * u, my + 50 * u - L, 28 * u, L); x.globalAlpha = 1;
       if (S.show.noms) { physTxt(x, lab, mx, my - 18 * u, col, C, 12, 'center', 700); physTxt(x, fr(I, 1) + ' A', mx, my - 6 * u, ink, C, 11.5); } };
@@ -64,14 +64,14 @@ physMake('vis', {
     drum(Y0 + 30 * u, 6 * u, 34 * u, LB.vio, thc, 10); drum(Y0 + 8 * u + 0.01, 16 * u, 22 * u, LB.vio, thc, 6); x.clearRect(0, 0, 0, 0);
     // Outil : bride, barre de la pince (vue tourner : sa largeur est sa projection), pièce
     x.fillStyle = st; x.strokeStyle = ed; x.fillRect(cx - 16 * u, yT, 32 * u, 7 * u); const bw = 34 * u * Math.cos(K.q), mh = (8 + S.m * 4) * u;
-    x.fillStyle = dk; x.fillRect(cx - Math.abs(bw), yT + 7 * u, 2 * Math.abs(bw), 6 * u); x.fillStyle = LB.bad; x.beginPath(); x.arc(cx + bw, yT + 10 * u, 3 * u, 0, 2 * Math.PI); x.fill();
+    x.fillStyle = dk; x.fillRect(cx - Math.abs(bw), yT + 7 * u, 2 * Math.abs(bw), 6 * u); physDisc(x, cx + bw, yT + 10 * u, 3 * u, LB.bad);
     if (S.m > 0) { x.fillStyle = C.dark ? '#6C7783' : '#9AA5B1'; x.fillRect(cx - (10 + S.m * 3) * u, yT + 13 * u, (20 + S.m * 6) * u, mh); x.strokeStyle = ed; x.strokeRect(cx - (10 + S.m * 3) * u, yT + 13 * u, (20 + S.m * 6) * u, mh); }
     if (S.show.f) { const L = K.F / 40 * 46 * u, W = (S.m + VB.m0) * 9.81 / 40 * 46 * u;
       physArrow(x, cx - 44 * u, yT + 12 * u, cx - 44 * u, yT + 12 * u + W, LB.f, 4, 10); physTxt(x, 'poids', cx - 50 * u, yT + 14 * u + W / 2, ink, C, 11, 'right');
       physArrow(x, cx + 44 * u, Y0 - 8 * u, cx + 44 * u, Y0 - 8 * u - Math.sign(L) * Math.max(4, Math.abs(L)), LB.f, 4, 10); physTxt(x, 'effort de la vis ' + frInt(K.F) + ' N', cx + 52 * u, Y0 - 76 * u, ink, C, 11, 'left'); }
     if (S.show.noms) { physTxt(x, 'écrou de vis', cx - 40 * u, Y0 - 46 * u, LB.in, C, 11.5, 'right', 700); physTxt(x, 'écrou de cannelure', cx + 40 * u, Y0 + 48 * u, LB.vio, C, 11.5, 'left', 700); physTxt(x, 'bras 2 (fixe)', cx - 146 * u, Y0 + 53 * u, C.mute, C, 11, 'left'); physTxt(x, 'tige', cx + 14 * u, Y0 + 90 * u, C.mute, C, 11, 'left'); }
   },
-  graphs(S, K, C) {
+  graphs(S, K) {
     const W = 2 * S.Tc, at = tau => vbDyn(S, S.t + tau), pk = VB.A / 1000 / (0.4 * S.Tc) * 1.875 * 2 * Math.PI / (S.p / 1000) * 30 / Math.PI + (S.mv !== 'z' ? 60 / (0.4 * S.Tc) : 0);
     const ik = [S.Tc, S.p, S.m, S.mu, S.mv].join();
     if (!S._im || S._im.k !== ik) { let v = 0.2; for (let i = 0; i < 60; i++) { const d = vbDyn(S, i / 60 * S.Tc); v = Math.max(v, Math.abs(d.I3), Math.abs(d.I4)); } S._im = { k: ik, v }; }

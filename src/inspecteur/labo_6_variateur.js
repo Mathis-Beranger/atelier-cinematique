@@ -46,7 +46,7 @@ physMake('variateur', {
     return { W, tc: tc * 1000, j, g: [0, 1, 2].map(k => W.g[k][j]), i: [0, 1, 2].map(k => W.i[k][j]), sat: W.m > W.mmax + 0.005, Psw: 3 * S.fs * 1000 * VA.Esw * S.I * 2 / Math.PI, fe: Math.abs(W.we) / (2 * Math.PI) };
   },
   scene(x, w, h, S, K, C) {
-    const u = Math.min(w / 392, h / 330), cx = w / 2 - 30 * u, cy = h / 2 + 6 * u, ink = C.dark ? '#fff' : '#14171A', [st, ed, dk] = lbSteel(C), off = C.dark ? '#4A5059' : '#C9CED4', ph = [PM_COL.U, PM_COL.V, PM_COL.W];
+    const u = Math.min(w / 392, h / 330), cx = w / 2 - 30 * u, cy = h / 2 + 6 * u, ink = C.encre, [, ed] = lbSteel(C), off = C.dark ? '#4A5059' : '#C9CED4', ph = [PM_COL.U, PM_COL.V, PM_COL.W];
     const X = v => cx + v * u, Y = v => cy + v * u, ln = (pts, col, lw) => { x.strokeStyle = col; x.lineWidth = lw; x.lineJoin = 'round'; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(X(a), Y(b)) : x.moveTo(X(a), Y(b))); x.stroke(); };
     // Bus continu : rail +, rail −, condensateur
     ln([[-135, -100], [70, -100]], LB.bad, 3); ln([[-135, 100], [70, 100]], LB.out, 3); ln([[-120, -100], [-120, -8]], C.mute, 2); ln([[-120, 8], [-120, 100]], C.mute, 2); ln([[-134, -8], [-106, -8]], ink, 3); ln([[-134, 8], [-106, 8]], ink, 3);
@@ -57,7 +57,7 @@ physMake('variateur', {
       ln([[lx, -100], [lx, -72]], on ? c : off, on ? 4 : 2); ln([[lx, -28], [lx, 28]], C.mute, 2); ln([[lx, 72], [lx, 100]], !on ? c : off, !on ? 4 : 2);
       [[-50, on], [50, !on]].forEach(([yc, cond]) => { x.fillStyle = cond ? c : off; x.strokeStyle = cond ? c : ed; x.lineWidth = 1.5; x.beginPath(); x.rect(X(lx - 13), Y(yc - 22), 26 * u, 44 * u); x.fill(); x.stroke();
         physTxt(x, cond ? 'ON' : 'off', X(lx), Y(yc), cond ? '#fff' : C.mute, C, 11, 'center', 800); });
-      ln([[lx, yo], [112, yo]], c, 2.5); x.fillStyle = c; x.beginPath(); x.arc(X(lx), Y(yo), 3.5 * u, 0, 2 * Math.PI); x.fill();
+      ln([[lx, yo], [112, yo]], c, 2.5); physDisc(x, X(lx), Y(yo), 3.5 * u, c);
       // Bobine de la phase et point neutre
       x.strokeStyle = c; x.lineWidth = 2.5; x.beginPath(); for (let j = 0; j <= 40; j++) { const px = 112 + j * 1.6, py = yo - Math.abs(Math.sin(j / 40 * Math.PI * 5)) * 7; j ? x.lineTo(X(px), Y(py)) : x.moveTo(X(px), Y(py)); } x.stroke(); ln([[176, yo], [196, yo], [196, 0]], c, 2.5);
       physTxt(x, PM_PH[k], X(144), Y(yo + 9), c, C, 11, 'center', 800);
@@ -65,13 +65,13 @@ physMake('variateur', {
       const d = (K.W.d[k][K.j] + 1) / 2; x.fillStyle = off; x.fillRect(X(lx - 13), Y(112), 26 * u, 5 * u); x.fillStyle = c; x.fillRect(X(lx - 13), Y(112), 26 * u * clamp(d, 0, 1), 5 * u); physTxt(x, frInt(clamp(d, 0, 1) * 100) + ' %', X(lx), Y(126), C.mute, C, 10.5);
       if (S.show.cour && Math.abs(K.i[k]) > 0.15) { const L = clamp(Math.abs(K.i[k]) / PM.Imax, 0.12, 1) * 34, s = Math.sign(K.i[k]), mx = 78 + k * 4; physArrow(x, X(mx - s * L / 2), Y(yo - 5), X(mx + s * L / 2), Y(yo - 5), ink, 2.5, 8); }
     });
-    x.fillStyle = ink; x.beginPath(); x.arc(X(196), Y(0), 4 * u, 0, 2 * Math.PI); x.fill();
+    physDisc(x, X(196), Y(0), 4 * u, ink);
     if (S.show.noms) { physTxt(x, 'rapport cyclique', X(-98), Y(126), C.mute, C, 10.5, 'right'); physTxt(x, 'neutre', X(204), Y(0), C.mute, C, 10.5, 'left'); }
     // Vecteur tension : les 8 états de l'onduleur (6 sommets + 2 nuls), celui du moment, et la consigne qui tourne
     if (S.show.vec) { const R = 40 * u, ox = X(160), oy = Y(92), V = k => [ox + R * Math.cos(k * Math.PI / 3), oy - R * Math.sin(k * Math.PI / 3)];
       x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); for (let k = 0; k <= 6; k++) { const q = V(k); k ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); } x.stroke();
       const vx = (2 * K.g[0] - K.g[1] - K.g[2]) / 2, vy = (K.g[1] - K.g[2]) * Math.sqrt(3) / 2;
-      if (vx || vy) physArrow(x, ox, oy, ox + R * vx, oy - R * vy, LB.bad, 3, 9); else { x.fillStyle = LB.bad; x.beginPath(); x.arc(ox, oy, 4, 0, 2 * Math.PI); x.fill(); }
+      if (vx || vy) physArrow(x, ox, oy, ox + R * vx, oy - R * vy, LB.bad, 3, 9); else { physDisc(x, ox, oy, 4, LB.bad); }
       const D = [0, 1, 2].map(k => K.W.d[k][K.j]); physArrow(x, ox, oy, ox + R * (2 * D[0] - D[1] - D[2]) / 4, oy - R * Math.sqrt(3) / 4 * (D[1] - D[2]), ink, 2, 7);
       if (S.show.noms) physTxt(x, 'vecteur tension', ox, oy + R + 12 * u, C.mute, C, 10.5); }
   },

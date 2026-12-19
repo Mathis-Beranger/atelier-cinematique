@@ -75,7 +75,7 @@ physMake('ellipses', {
     return Object.assign(k, { s1, s2, th, w: s1 * s2 / 100, tau: J[0].map((v, i) => (v * Fx + J[1][i] * Fy) / 1000), Fx, Fy, sing: s2 < 12 });
   },
   scene(x, w, h, S, K, C) {
-    const ink = C.dark ? '#fff' : '#14171A', u = Math.min((w - 20) / 720, (h - 48) / 610), ox = 10 + 290 * u + (w - 20 - 720 * u) / 2, oy = 38 + 440 * u + (h - 48 - 610 * u) / 2, P = (a, b) => [ox + a * u, oy - b * u];
+    const u = Math.min((w - 20) / 720, (h - 48) / 610), ox = 10 + 290 * u + (w - 20 - 720 * u) / 2, oy = 38 + 440 * u + (h - 48 - 610 * u) / 2, P = (a, b) => [ox + a * u, oy - b * u];
     const A = K.P.map(p => P(p[0], p[1])), T = A[K.n], reach = K.L.reduce((s, v) => s + v, 0), wa = Math.max(7, 28 * u);
     physTxt(x, (S.rob === '2' ? 'Le bras 2R' : 'Le plan 3R') + ', vu de dessus', 14, 16, C.mute, C, 11.5, 'left', 700);
     physTxt(x, K.tau.map((v, i) => 'τ' + '₁₂₃'[i] + ' = ' + fr(v, 2)).join(' · ') + ' N·m', 14, 35, LB.in, C, 12.5, 'left', 800);
@@ -123,7 +123,7 @@ physMake('ellipses', {
     + (S.mvt === 'int' && S.rob === '3' ? '<p class="pm-note">La pointe ne bouge pas, la posture change : les ellipses aussi. Avec un axe de plus, on choisit la posture qui va vite ou qui pousse fort dans la direction utile.</p>' : '')
     + (S.F > 0 && !K.sing && Math.hypot(...K.tau) < 0.04 * S.F * K.L.reduce((s, v) => s + v, 0) / 1000 ? '<p class="pm-note">Cette force passe presque par les axes : les moteurs ne sentent presque rien.</p>' : ''),
   text: {
-    voir: (S, K) => `<p>Le robot vu de dessus, immobile dans une posture. Au bout du bras, deux ellipses.</p>
+    voir: () => `<p>Le robot vu de dessus, immobile dans une posture. Au bout du bras, deux ellipses.</p>
       <ul><li>L’<b>ellipse bleue</b> : les vitesses que la pointe peut prendre si les axes tournent à 1 rad/s au total. Elle est longue là où le robot va vite.</li>
       <li>L’<b>ellipse violette</b> : les forces que la pointe peut tenir avec 1 N·m de couple au total. Elle est longue là où le robot pousse fort.</li></ul>
       <p>Regarde : elles sont <b>croisées</b>. Là où le robot va vite, il pousse peu, et inversement. C’est un levier.</p>
@@ -137,7 +137,7 @@ physMake('ellipses', {
       <h4>Ellipse des forces</h4><p>Les forces tenues avec ‖τ‖ ≤ 1 vérifient fᵀ·(J·Jᵀ)·f ≤ 1 : mêmes axes, demi-longueurs 1/σ. D’où le croisement. En singularité, σ₂ = 0 : une force dans la direction perdue ne demande aucun couple.</p>
       <h4>Limites par axe</h4><p>Un vrai moteur a sa propre limite : |q̇ᵢ| ≤ q̇<sub>max</sub>, |τᵢ| ≤ τ<sub>max</sub>. Les zones exactes sont alors des polygones (bouton « Limites par axe »). Les ellipses en sont la version lisse, plus simple à calculer.</p>
       <p class="pm-note">Définitions : Lynch et Park, <i>Modern Robotics</i>, § 5.4 et éq. (5.26) ; Yoshikawa, 1984. Échelles du dessin choisies pour la lisibilité : l’ellipse bleue vaut ${fr(EL.kv, 1)} s de mouvement, les deux ellipses ont la même taille quand σ = ${EL.c} mm.</p>`,
-    robot: (S, K) => `<h4>Choisir où travailler</h4><p>On place la pièce là où l’ellipse convient à la tâche : ronde pour suivre un contour à vitesse régulière, allongée dans le bon sens pour pousser (vissage, emmanchement) ou pour aller vite (prise et dépose).</p>
+    robot: () => `<h4>Choisir où travailler</h4><p>On place la pièce là où l’ellipse convient à la tâche : ronde pour suivre un contour à vitesse régulière, allongée dans le bon sens pour pousser (vissage, emmanchement) ou pour aller vite (prise et dépose).</p>
       <h4>Loin des singularités</h4><p>Près d’une singularité, une petite vitesse de pointe dans la mauvaise direction demande une vitesse d’axe énorme : la baie ralentit ou s’arrête en défaut. C’est ce que mesure la marge σ₂.</p>
       <h4>Vérifier une charge</h4><p>τ = Jᵀ·F sert aussi à l’envers : un FANUC SR-3iA pousse ${EL.sr} N avec son axe vertical ; un LR Mate 200iD porte ${EL.lr[0]} kg, mais son poignet n’admet que ${fr(EL.lr[1], 1)} et ${fr(EL.lr[2], 1)} N·m. Le centre de gravité de l’outil ne doit donc pas dépasser ${fr(EL.lr[1] / (EL.lr[0] * 9.81), 2)} m de l’axe 5.</p>
       <h4>Redondance</h4><p>Un cobot à 7 axes, ou le plan 3R de l’atelier, a un axe de trop pour la tâche : il s’en sert pour garder une bonne ellipse, s’éloigner des butées ou contourner un obstacle. Voir le labo « Dérive de la pseudo-inverse ».</p>`,

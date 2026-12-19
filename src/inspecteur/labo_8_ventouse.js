@@ -43,7 +43,7 @@ physMake('ventouse', {
   },
   calc(S) { const A = vtA(S), pk = vtNeed(S, S.a), pm = vtMax(S.ps); return { A, pk, pm, Fss: S.pv * 1000 * A, k: pk > 0 ? S.pv * 1000 * A / pk : 0, pmin: pk / A / 1000, Qc: vtQc(S.ps), held: S.st === 'move' || S.st === 'prise' }; },
   scene(x, w, h, S, K, C) {
-    const u = Math.min(w / 330, h / 420), cx = w / 2, ey = h / 2 - 140 * u, [st, ed, dk] = lbSteel(C), ink = C.dark ? '#fff' : '#14171A', now = performance.now() / 1000, on = S.vac === 'on' && S.ps > 0.05;
+    const u = Math.min(w / 330, h / 420), cx = w / 2, ey = h / 2 - 140 * u, [st, ed] = lbSteel(C), now = performance.now() / 1000, on = S.vac === 'on' && S.ps > 0.05;
     const yT = ey + 300 * u, ph = S.st === 'move' ? S.ph : 0, zo = S.mv === 'v' ? -ph * 110 * u : 0, xo = S.mv === 'h' ? (ph - 0.5) * 150 * u * (S.st === 'move' ? 1 : 0) : 0, cxp = cx + xo, cyc = yT - (18 + S.m * 5) * u + zo, rc = clamp(S.d * 0.9, 10, 54) * u;
     // Éjecteur : corps, buse convergente, chambre, diffuseur
     x.fillStyle = st; x.strokeStyle = ed; x.lineWidth = 1; x.beginPath(); x.rect(cx - 120 * u, ey - 30 * u, 240 * u, 60 * u); x.fill(); x.stroke();
@@ -59,7 +59,7 @@ physMake('ventouse', {
         const bx = b * b * b * tx + 3 * b * b * t * tx + 3 * b * t * t * cxp + t * t * t * cxp, by = b * b * b * ty + 3 * b * b * t * (ty + 70 * u) + 3 * b * t * t * (cyc - 110 * u) + t * t * t * (cyc - 26 * u); x.fillStyle = '#7FB7E6'; x.globalAlpha = 0.4 + 0.6 * q; x.beginPath(); x.arc(bx, by, 2.2 * u, 0, 2 * Math.PI); x.fill(); }
       x.globalAlpha = 1; }
     // Table, ventouse (soufflet), pièce
-    x.strokeStyle = C.line; x.lineWidth = 2; x.beginPath(); x.moveTo(cx - 150 * u, yT); x.lineTo(cx + 150 * u, yT); x.stroke();
+    x.strokeStyle = C.line; x.lineWidth = 2; physSeg(x, cx - 150 * u, yT, cx + 150 * u, yT);
     const ph0 = (18 + S.m * 5) * u, pw = (40 + S.m * 9) * u, held = K.held, py = held ? cyc : S.st === 'chute' ? Math.min(yT - ph0, yT - ph0 - S.zf * 110 * u * (S.mv === 'v' ? 1 : 0)) : yT - ph0, pxc = held ? cxp : S.st === 'chute' && S.mv === 'h' ? cx + (S.zf - 0.5) * 150 * u : cx;
     x.fillStyle = C.dark ? '#33383F' : '#3A4048'; x.beginPath(); x.moveTo(cxp - 7 * u, cyc - 28 * u); x.lineTo(cxp + 7 * u, cyc - 28 * u); x.lineTo(cxp + rc * 0.55, cyc - 14 * u); x.lineTo(cxp + rc * 0.4, cyc - 8 * u); x.lineTo(cxp + rc, cyc); x.lineTo(cxp - rc, cyc); x.lineTo(cxp - rc * 0.4, cyc - 8 * u); x.lineTo(cxp - rc * 0.55, cyc - 14 * u); x.closePath(); x.fill();
     x.fillStyle = C.dark ? '#6C7783' : '#9AA5B1'; x.strokeStyle = ed; x.lineWidth = 1; x.beginPath(); x.rect(pxc - pw / 2, py, pw, ph0); x.fill(); x.stroke(); physTxt(x, fr(S.m, 1) + ' kg', pxc, py + ph0 / 2, '#fff', C, 11.5, 'center', 700);
@@ -69,7 +69,7 @@ physMake('ventouse', {
     if (S.show.noms) { const t = (s, px, py2, al) => physTxt(x, s, cx + px * u, ey + py2 * u, C.mute, C, 11, al || 'center'); t('air comprimé', -118, -40, 'left'); t('buse', -52, -40); t('chambre', -14, -40); t('diffuseur', 70, -40); t('échappement', 118, 40, 'right'); t('aspiration', -30, 44, 'right'); }
     if (on) physArrow(x, cx - 150 * u, ey, cx - 124 * u, ey, LB.out, 3, 8);
   },
-  graphs(S, K, C) {
+  graphs(S, K) {
     const H = S.H, W = VT.W, fy = [20, 50, 100, 200, 400].find(v => v >= Math.max(K.pk, S.F || 0) * 1.15) || 400;
     return [
       { t: 'Vide dans la ventouse', u: 'kPa sous l’atmosphère', y0: 0, y1: 100, x0: -W, x1: 0, xf: physTime('s'), s: [{ c: LB.out, n: 'vide', lw: 3, pts: H.pts(0, S.t) }], lim: K.pmin <= 100 ? [K.pmin] : [], limT: 'minimum pour tenir à cette accélération' },

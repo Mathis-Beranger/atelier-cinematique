@@ -71,24 +71,24 @@ physMake('couple', {
     return { Z, mR, mu, lim, k, hK, lib, R, err: S.est === 'c' ? S.ef / 100 * CT.Tf : S.est === 'e' ? hK : 0.1, vmax: lim / Math.sqrt(mu * k), Fth: S.v * Math.sqrt(mu * k), mV: CT.kj * CT.eps * 1000 * (S.tJ || 0) / CT.Tfs };
   },
   scene(x, w, h, S, K, C) {
-    const tall = h > w * 0.95, [st, ed, dk] = lbSteel(C), ink = C.dark ? '#fff' : '#14171A', A = tall ? [0, 0, w, h * 0.58] : [w * 0.38, 0, w * 0.62, h], B = tall ? [0, h * 0.58, w, h * 0.42] : [0, 0, w * 0.38, h], R = K.R, L = CT.Lb;
+    const tall = h > w * 0.95, [st, ed, dk] = lbSteel(C), ink = C.encre, A = tall ? [0, 0, w, h * 0.58] : [w * 0.38, 0, w * 0.62, h], B = tall ? [0, h * 0.58, w, h * 0.42] : [0, 0, w * 0.38, h], R = K.R, L = CT.Lb;
     // Bras vu de dessus : il tourne vers la partie du corps ; jauge de la force de contact à gauche
     { const [ax, ay, aw, ah] = A, La = Math.min(aw * 0.5, ah * 0.72), jx = ax + aw * 0.6, jy = ay + ah - 58, a0 = 1.95 - CT.D / L, al = a0 + S.xR / L, wd = 11, P = (r, a) => [jx + r * Math.cos(a), jy - r * Math.sin(a)], pm = La / L;
       x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); x.arc(jx, jy, La, -2.2, -(a0 - 0.08)); x.stroke();
       // Partie du corps : un bloc qui s'écrase (grossi 6 fois), libre ou appuyé contre un mur
       const bt = 30, cmp = clamp((S.xR - S.xH) * pm * 6, 0, bt * 0.45), ah2 = a0 + S.xH / L + (wd + 1) / (La * 0.9), q0 = P(La * 0.9, ah2);
       x.save(); x.translate(q0[0], q0[1]); x.rotate(-(ah2 + Math.PI / 2)); x.fillStyle = C.dark ? '#9C8672' : '#D8C3AE'; x.strokeStyle = C.dark ? '#5E5144' : '#A8927C'; x.lineWidth = 1.2; x.beginPath();
-      { const pp = clamp((S.xR - S.xH) * pm, 0, 6); x.roundRect ? x.roundRect(pp, -26, bt - cmp, 52, 9) : x.rect(pp, -26, bt - cmp, 52); } x.fill(); x.stroke();
-      if (S.ct === 'c') { x.strokeStyle = C.mute; x.lineWidth = 2; x.beginPath(); x.moveTo(bt + 2, -36); x.lineTo(bt + 2, 36); x.stroke(); x.lineWidth = 1; for (let i = -4; i <= 4; i++) { x.beginPath(); x.moveTo(bt + 2, i * 8); x.lineTo(bt + 9, i * 8 - 7); x.stroke(); } }
+      { const pp = clamp((S.xR - S.xH) * pm, 0, 6); physRRect(x, pp, -26, bt - cmp, 52, 9); } x.fill(); x.stroke();
+      if (S.ct === 'c') { x.strokeStyle = C.mute; x.lineWidth = 2; physSeg(x, bt + 2, -36, bt + 2, 36); x.lineWidth = 1; for (let i = -4; i <= 4; i++) { physSeg(x, bt + 2, i * 8, bt + 9, i * 8 - 7); } }
       x.restore(); { const q = P(La * 0.9 + 44, ah2 + 0.11); physTxt(x, K.Z[0].replace(/^(la |le |l’)/, ''), q[0], q[1], C.mute, C, 11.5, 'center', 700); }
       // Bras, articulation (moteur, réducteur, capteur en jaune)
       { const q = P(La, al), nx = Math.sin(al), ny = Math.cos(al); x.beginPath(); x.moveTo(jx + nx * wd * 1.3, jy + ny * wd * 1.3); x.lineTo(q[0] + nx * wd, q[1] + ny * wd); x.arc(q[0], q[1], wd, Math.PI / 2 - al, -Math.PI / 2 - al, true); x.lineTo(jx - nx * wd * 1.3, jy - ny * wd * 1.3); x.closePath(); x.fillStyle = LB.out; x.globalAlpha = 0.92; x.fill(); x.globalAlpha = 1; }
-      x.beginPath(); x.arc(jx, jy, 27, 0, 2 * Math.PI); x.fillStyle = st; x.fill(); x.strokeStyle = ed; x.lineWidth = 1; x.stroke(); x.beginPath(); x.arc(jx, jy, 18, 0, 2 * Math.PI); x.strokeStyle = S.est === 's' ? LB.ok : C.mute; x.lineWidth = 5; x.stroke(); x.beginPath(); x.arc(jx, jy, 8, 0, 2 * Math.PI); x.fillStyle = LB.in; x.fill();
+      physDisc(x, jx, jy, 27, st); x.strokeStyle = ed; x.lineWidth = 1; x.stroke(); x.beginPath(); x.arc(jx, jy, 18, 0, 2 * Math.PI); x.strokeStyle = S.est === 's' ? LB.ok : C.mute; x.lineWidth = 5; x.stroke(); physDisc(x, jx, jy, 8, LB.in);
       if (S.F > 1) { const q = P(La * 0.9, al + wd / (La * 0.9)), t = [-Math.sin(al), -Math.cos(al)], Lf = 16 + clamp(S.F / K.lim, 0, 2) * 34; physArrow(x, q[0], q[1], q[0] + t[0] * Lf, q[1] + t[1] * Lf, LB.bad, 4, 11); }
       // Jauge de force : force en ce moment, maximum du dernier contact, limite de la zone
       const gx = ax + 30, g0 = ay + ah - 34, g1 = ay + 64, sc = (g0 - g1) / (K.lim * 1.6), Y = v => g0 - clamp(v, 0, K.lim * 1.6) * sc;
       x.fillStyle = C.dark ? '#2A2F36' : '#EEF0F3'; x.fillRect(gx - 7, g1, 14, g0 - g1); x.fillStyle = S.F > K.lim ? LB.bad : C.dark ? '#AEB5BD' : '#59606A'; x.fillRect(gx - 7, Y(S.F), 14, g0 - Y(S.F));
-      x.strokeStyle = LB.bad; x.lineWidth = 2; x.setLineDash([4, 3]); x.beginPath(); x.moveTo(gx - 12, Y(K.lim)); x.lineTo(gx + 46, Y(K.lim)); x.stroke(); x.setLineDash([]); physTxt(x, 'limite ' + frInt(K.lim) + ' N', gx + 14, Y(K.lim) - 9, LB.bad, C, 11, 'left', 700);
+      x.strokeStyle = LB.bad; x.lineWidth = 2; x.setLineDash([4, 3]); physSeg(x, gx - 12, Y(K.lim), gx + 46, Y(K.lim)); x.setLineDash([]); physTxt(x, 'limite ' + frInt(K.lim) + ' N', gx + 14, Y(K.lim) - 9, LB.bad, C, 11, 'left', 700);
       if (R.Fpk > 0.5) { x.fillStyle = ink; x.beginPath(); x.moveTo(gx + 9, Y(R.Fpk)); x.lineTo(gx + 17, Y(R.Fpk) - 5); x.lineTo(gx + 17, Y(R.Fpk) + 5); x.closePath(); x.fill(); physTxt(x, 'max ' + frInt(R.Fpk) + ' N', gx + 21, Y(R.Fpk), R.Fpk > K.lim ? LB.bad : ink, C, 11.5, 'left', 700); }
       physTxt(x, 'force de contact', gx - 8, g1 - 12, C.mute, C, 11, 'left');
       const msg = R.faux ? ['FAUSSE ALERTE : le robot s’arrête sans avoir rien touché', LB.bad] : R.nd ? ['CONTACT NON DÉTECTÉ : le robot continue de pousser', LB.bad]
@@ -98,12 +98,12 @@ physMake('couple', {
     // Capteur vu de face : moyeu, quatre rayons qui fléchissent (grossi), jauges, pont
     { const [bx, by, bw, bh] = B, Rr = Math.min(bw * (tall ? 0.2 : 0.36), bh * (tall ? 0.36 : 0.29)), cx = bx + (tall ? bw * 0.27 : bw / 2), cy = by + (tall ? bh * 0.52 : bh * 0.36), t = clamp(S.tJ / CT.Tfs, -1.2, 1.2), g = t * 0.16, on = Math.min(1, Math.abs(t) * 2.5);
       x.beginPath(); x.arc(cx, cy, Rr, 0, 2 * Math.PI); x.arc(cx, cy, Rr * 0.8, 0, 2 * Math.PI, true); x.fillStyle = st; x.fill('evenodd'); x.strokeStyle = ed; x.lineWidth = 1; x.stroke();
-      for (let k = 0; k < 8; k++) { x.beginPath(); x.arc(cx + Rr * 0.9 * Math.cos(k * Math.PI / 4 + 0.39), cy - Rr * 0.9 * Math.sin(k * Math.PI / 4 + 0.39), Rr * 0.03, 0, 2 * Math.PI); x.fillStyle = dk; x.fill(); }
+      for (let k = 0; k < 8; k++) { physDisc(x, cx + Rr * 0.9 * Math.cos(k * Math.PI / 4 + 0.39), cy - Rr * 0.9 * Math.sin(k * Math.PI / 4 + 0.39), Rr * 0.03, dk); }
       for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, a2 = a + g, p0 = [cx + Rr * 0.3 * Math.cos(a2), cy - Rr * 0.3 * Math.sin(a2)], p1 = [cx + Rr * 0.82 * Math.cos(a), cy - Rr * 0.82 * Math.sin(a)];
         x.strokeStyle = st; x.lineWidth = Rr * 0.13; x.lineCap = 'butt'; x.beginPath(); x.moveTo(p0[0], p0[1]); x.bezierCurveTo(p0[0] + Rr * 0.2 * Math.cos(a2), p0[1] - Rr * 0.2 * Math.sin(a2), p1[0] - Rr * 0.2 * Math.cos(a), p1[1] + Rr * 0.2 * Math.sin(a), p1[0], p1[1]); x.stroke();
         [1, -1].forEach(sd => { const r = Rr * 0.46, aa = a2 * 0.75 + a * 0.25, ox = -Math.sin(aa) * sd * Rr * 0.085, oy = -Math.cos(aa) * sd * Rr * 0.085; x.save(); x.translate(cx + r * Math.cos(aa) + ox, cy - r * Math.sin(aa) + oy); x.rotate(-aa);
           x.fillStyle = C.dark ? '#59606A' : '#C9CED4'; x.fillRect(-Rr * 0.09, -Rr * 0.022, Rr * 0.18, Rr * 0.044); x.fillStyle = sd * t > 0 ? LB.bad : LB.out; x.globalAlpha = on; x.fillRect(-Rr * 0.09, -Rr * 0.022, Rr * 0.18, Rr * 0.044); x.restore(); }); }
-      x.beginPath(); x.arc(cx, cy, Rr * 0.32, 0, 2 * Math.PI); x.fillStyle = C.dark ? '#727A84' : '#C7CDD4'; x.fill(); x.strokeStyle = ed; x.lineWidth = 1; x.stroke(); x.beginPath(); x.arc(cx, cy, Rr * 0.12, 0, 2 * Math.PI); x.fillStyle = C.card; x.fill(); x.stroke();
+      physDisc(x, cx, cy, Rr * 0.32, C.dark ? '#727A84' : '#C7CDD4'); x.strokeStyle = ed; x.lineWidth = 1; x.stroke(); physDisc(x, cx, cy, Rr * 0.12, C.card); x.stroke();
       if (Math.abs(t) > 0.02) lbArc(x, cx, cy, Rr * 0.22, 0.6, 0.6 + Math.sign(t) * (0.6 + 2.4 * Math.min(1, Math.abs(t))), LB.f, 3, 8);
       const tx = tall ? bx + bw * 0.52 : bx + 14, ty = tall ? cy - 44 : cy + Rr + 24, Lg = (s, i, col, wt) => physTxt(x, s, tx, ty + i * 19, col || ink, C, i ? 12 : 12.5, 'left', wt || 600);
       Lg('Capteur de couple, vu de face', 0, C.mute, 700); Lg('couple transmis au bras : ' + fr(S.tJ, 1) + ' N·m', 1); Lg('signal du pont : ' + fr(K.mV, 2) + ' mV/V', 2, LB.ok, 700); Lg('étendue : ± ' + CT.Tfs + ' N·m', 3, C.mute);
