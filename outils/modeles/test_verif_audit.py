@@ -413,6 +413,8 @@ def compter(chemin):
     with open(chemin, 'rb') as f:
         tete = f.read(20)
         j = json.loads(f.read(struct.unpack('<I', tete[12:16])[0]))
+    if 'ATELIER_compact' in j.get('extensionsRequired', ()):       # GLB de l'atelier : son glTF est dans le bloc comprimé
+        j = glbio.charger(str(chemin))[0]
     noeuds = j.get('nodes', [])
     pile = list(j['scenes'][j.get('scene', 0)].get('nodes', []))
     tri = porteurs = 0

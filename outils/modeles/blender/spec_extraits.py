@@ -140,9 +140,9 @@ def extraits(fiche, boite=None, racine=None, glb_atelier=None, sortie_rel='glb/i
           '4. Coller les extraits JavaScript (tables), écrire le code signalé plus bas (animation, placement), ajouter les fiches.',
           '5. `py -3.12 outils/verifier.py` (OK attendu, aucune erreur console), puis captures de l’inspecteur '
           f'(`py -3.12 outils/captures/cap.py atelier_autonome.html captures/<date>_{c} r6 "x=…"`) et les regarder.',
-          '6. Budget : GLB de l’atelier < 24,5 Mo, HTML < 50 Mo (test_taille, verifier.py).', '']
+          '6. Budget : GLB de l’atelier < 14 Mo, HTML < 50 Mo (test_taille, verifier.py).', '']
     if glb_atelier and os.path.exists(glb_atelier):
-        L += [f'Poids actuel de `glb_atelier/atelier_modeles.glb` : {os.path.getsize(glb_atelier) / 1e6:.1f} Mo sur 24,5. '
+        L += [f'Poids actuel de `glb_atelier/atelier_modeles.glb` : {os.path.getsize(glb_atelier) / 1e6:.1f} Mo sur 14. '
               f'Ce composant : {sum(1 for _ in P)} pièces ; voir les triangles dans le rapport de contrôle.', '']
     # ----- Python -----
     mobiles = I.get('mobiles') or ({'tourne': I['tourne']} if I.get('tourne') else {})
