@@ -88,17 +88,25 @@ const INSP_SEGNAME = {
 };
 const INSP_RING = new THREE.MeshBasicMaterial({ visible: false });
 // Studio de l'inspecteur (inspStudio) : directions (unitaires), tailles (radians), luminances (linéaires) des sources des aperçus Cycles
+// Un objet noir ne se voit que par ce qu'il reflète (4 % de la lumière) : chaque face visible de la vue 3/4 (dessus, avant, droite) a donc sa grande
+// surface claire, de luminance différente, pour que les trois se détachent l'une de l'autre et du fond.
 const INSP_STUDIO = {
-  ciel: [[-1, 0.26], [-0.35, 0.32], [-0.08, 0.2], [0.04, 0.11], [0.3, 0.42], [0.9, 0.75], [1, 0.75]],   // [sin(élévation), luminance] : sol éclairé, bande sombre de l'horizon, zénith
-  boite: [[-0.12, -0.62, 0.78], [0.62, 0.42], 7],
-  debouchage: [[0.9, -0.36, 0.25], [0.42, 0.7], 1.6],
-  contre: [[-0.52, 0.72, 0.46], [0.09, 0.85], 6],
-  reflecteur: [[0.55, -0.62, -0.56], [1.1, 0.4], 1],                         // carton blanc devant, en bas : faces tournées vers l'objectif
+  ciel: [[-1, 0.36], [-0.35, 0.36], [-0.08, 0.2], [0.04, 0.1], [0.3, 0.42], [0.9, 0.74], [1, 0.74]],   // [sin(élévation), luminance] : sol clair, bande sombre de l'horizon, zénith
+  boite: [[-0.12, -0.62, 0.78], [0.7, 0.5], 6],
+  debouchage: [[0.9, -0.36, 0.25], [0.42, 0.7], 1.8],
+  contre: [[-0.52, 0.72, 0.46], [0.16, 1], 5],
+  fond: [[-0.6, 0.66, 0.42], [1.1, 0.5], 1.2],                                // grand panneau derrière, sous le contre-jour : dessus des carters
+  reflecteur: [[-0.52, -0.66, -0.5], [1.2, 0.6], 2.4],                       // carton blanc devant, en bas à gauche : faces avant
+  carton: [[0.6, 0.62, -0.5], [0.8, 0.5], 0.9],                              // carton gris, en bas à droite : faces droites, plus sombres
 };
 // Lampes directes et exposition propres à l'inspecteur (l'atelier garde les siennes, rendues autour de chaque image)
 const INSP_LUM = { hemi: 0.16, boite: 0.95, contre: 0.5, debouchage: 0.18, expo: 1.08, env: 1 };
+// Pièces vitrées (pelure, fantômes) : la face tournée vers l'objectif s'efface presque, le bord se teinte, comme un verre teinté vu par la tranche.
+// face, bord : part de l'opacité gardée au centre, opacité du bord ; p : finesse du bord ; teinte : part de la teinte du bord sur les faces, pour
+// qu'un carter blanc se lise encore sur un fond clair ; clair, sombre : teinte du bord selon le thème (à l'écran), puis part de la couleur du carter
+const INSP_VERRE = { face: 0.5, bord: 0.95, p: 2.2, teinte: 0.24, clair: [0.24, 0.27, 0.31, 0.55], sombre: [0.7, 0.75, 0.82, 1.2] };
 
-const INSP = { on: false, sub: new Map(), vars: new Map(), U: { cutP: { value: new THREE.Vector4(0, 0, 1, 1e7) } }, ex: 0, exTo: null, peel: 0, peelTo: null, cut: '', cutP: 0.5, cutFlip: false, hidden: new Set(), ghost: new Set(),
+const INSP = { on: false, sub: new Map(), vars: new Map(), U: { cutP: { value: new THREE.Vector4(0, 0, 1, 1e7) }, bord: { value: new THREE.Vector4(...INSP_VERRE.clair) } }, ex: 0, exTo: null, peel: 0, peelTo: null, cut: '', cutP: 0.5, cutFlip: false, hidden: new Set(), ghost: new Set(),
   sel: null, hov: null, labs: null, anim: false, t0: 0, open: new Set(['act']), foc: null, gopen: new Set(), jog: false,
   tab: 'r', tabOf: '', nomen: false, physSeen: false };                       // labs null : repères A, B… à l'étape 1 seulement, tant qu'on n'a pas touché « Noms »
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -146,19 +154,29 @@ function inspVar(base, kind) {
   }
   if (kind === 'G') { m.transparent = true; m.opacity = 0.1; m.depthWrite = false; }
   const c = (base.color || new THREE.Color(1, 1, 1)).clone().convertLinearToSRGB();
-  m.userData.cap = { value: 0 }; m.userData.capCol = { value: new THREE.Vector3(c.r, c.g, c.b) };
+  // Reflets du studio pour toute la vie de la variante (la matière d'origine, elle, peut porter ceux de la halle ou de la photo du décor)
+  if (m.envMap && inspStudio()) { m.envMap = INSP.env; m.envMapIntensity = (base.userData.envK ?? 1) * INSP_LUM.env; }
+  m.userData.verre = { value: 0 }; m.userData.cap = { value: 0 }; m.userData.capCol = { value: new THREE.Vector3(c.r, c.g, c.b) };
   const us = glb && GLB_US.get(base);                                        // usure cuite (masques) : la même que dans l'atelier
   m.onBeforeCompile = sh => {
-    if (glb) glbAOInject(sh, us);
+    if (glb) { glbAOInject(sh, us, base); sh.uniforms.apK = GLB.ap0; }          // le studio a ses propres panneaux : pas la lumière d'appoint de l'écorché
+    sh.uniforms.verre = m.userData.verre; sh.uniforms.bordC = INSP.U.bord;
     sh.uniforms.capOn = m.userData.cap; sh.uniforms.capCol = m.userData.capCol; sh.uniforms.cutP = INSP.U.cutP;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvWP = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-    const fs = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float capOn;\nuniform vec3 capCol;\nuniform vec4 cutP;\nvarying vec3 vWP;');
+    const fs = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float capOn;\nuniform vec3 capCol;\nuniform vec4 cutP;\nuniform float verre;\nuniform vec4 bordC;\nvarying vec3 vWP;')
+      // pièce vitrée entière : ses faces arrière ne sont pas dessinées (une seule épaisseur de verre, pas de voile laiteux) ; coupée, elles restent
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif ( verre > 0.5 && verre < 1.5 && ! gl_FrontFacing ) discard;');
     // Section : face arrière vue à travers la coupe → aplat clair de la couleur de la pièce, hachures à 45° (comme sur un plan de coupe)
     sh.fragmentShader = fs.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      #ifdef STANDARD
+      if ( verre > 0.5 ) { float vB = pow( 1.0 - abs( dot( normal, normalize( vViewPosition ) ) ), ${INSP_VERRE.p.toFixed(1)} ), vO = gl_FragColor.a;
+        gl_FragColor.a = vO * mix( mix( ${INSP_VERRE.face.toFixed(2)}, 1.0, smoothstep( 0.5, 1.0, vO ) ), 1.0, vB ) + ( sqrt( vO ) * ${INSP_VERRE.bord.toFixed(2)} - vO ) * vB * ( 1.0 - vO );
+        gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( capCol * bordC.w, bordC.rgb, 0.55 ), mix( ${INSP_VERRE.teinte.toFixed(2)}, 0.75, vB ) * ( 1.0 - vO * vO ) ); }
+      #endif
       if ( capOn > 0.5 && !gl_FrontFacing ) { float h = step( 0.62, fract( ( gl_FragCoord.x + gl_FragCoord.y ) / 7.0 ) );
         vec3 b = mix( capCol, vec3( 1.0 ), 0.18 ), sec = mix( b, b * 0.5, h );
         ${hollow ? `float d = dot( cutP.xyz, vWP ) + cutP.w, g = dot( gl_FragColor.rgb, vec3( 0.3, 0.59, 0.11 ) );
-        vec3 inside = mix( vec3( g ) * vec3( 1.0, 0.97, 0.92 ), gl_FragColor.rgb, 0.25 ) * 0.78;
+        vec3 inside = mix( vec3( g ) * vec3( 0.97, 0.985, 1.0 ), gl_FragColor.rgb, 0.1 ) * 0.92 + 0.05;
         gl_FragColor = vec4( d < 3.2 ? sec : inside, 1.0 ); }` : 'gl_FragColor = vec4( sec, 1.0 ); }'}
       #if defined( INSP_SEC ) && __VERSION__ >= 300
       gl_FragDepth = gl_FragCoord.z - ( capOn > 0.5 && !gl_FrontFacing${hollow ? ' && dot( cutP.xyz, vWP ) + cutP.w < 3.2' : ''} ? 2e-6 : 0.0 );   // la section devant la pièce collée derrière elle
@@ -237,17 +255,87 @@ function inspBuild(R) {
   mecaSetup();                                                              // engrenages, cames, disques : ce qui tourne quand l'axe bouge (meca.js)
   inspSpin(INSP.q0);
   INSP.box0 = inspBox(INSP.units); inspPose(1); INSP.box1 = inspBox(INSP.units); inspPose(INSP.ex);
-  // Sol : ombre de contact douce sous le robot
-  if (!INSP.blob) { INSP.blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), T.blobMat); INSP.blob.renderOrder = -1; INSP.scene.add(INSP.blob); }
-  inspBlob(INSP.box0);
+  inspOmbreSemis(); INSP.sol = inspSol();
   inspMats(); inspTree(); inspFiche(); inspCount(); inspJogUi();
 }
-// Ombre de contact (tache douce, comme l'ombre d'une grande boîte à lumière) sous une boîte : le robot posé au sol, ou l'ensemble
-// ouvert, comme s'il était posé sur la table du studio
-function inspBlob(b) {
-  if (!INSP.blob) return;
-  const c = b.getCenter(V3()), sz = b.getSize(V3()), robot = b === INSP.box0, r = Math.max(sz.x, sz.y) * (robot ? 0.75 : 0.55) + (robot ? 120 : 0.1 * sz.z);
-  INSP.blob.position.set(c.x, c.y, b.min.z - (robot ? 1 : 0.02 * sz.z)); INSP.blob.scale.set(r * 2, r * 2, 1);
+// ----- Ombre au sol : celle du robot (ou de l'ensemble ouvert) sous un ciel de studio -----
+// Un point du sol perd la part de ciel que le robot lui cache : une matière à la hauteur h y compte sur un disque de rayon ≈ h (noyau h² / π (r² + h²)²).
+// L'ombre est donc nette et dense au contact, large et pâle sous un bras en l'air. Calcul sur une grille, sans rendu de plus ni lampe à ombre : des
+// points semés une fois sur les pièces (inspOmbreSemis) suivent leur maille, tombent dans la couche de leur hauteur, et chaque couche est floutée de son
+// rayon. n : côté de la grille ; h : hauteurs des couches et flou : écart type du flou, en parts de h ; force : ombre la plus dense ; vitre : part d'une pièce vitrée
+const INSP_OMBRE = { n: 144, h: [0, 0.06, 0.18, 0.42, 0.9], flou: 0.8, force: 0.52, vitre: 0.5, points: 14000,
+  nuit: 0.44, encre: { clair: [2, 2, 3], sombre: [24, 27, 33] } };                                         // sombre : une ombre ne se voit pas sur un fond noir. Le sol reçoit un rond de lumière (nuit : sa force), et l'ombre y est découpée. encre : couleur linéaire
+// Hauteur du sol : les pieds du robot (ses vis de fixation entrent dans le sol) ; sinon le plus bas de la boîte
+const inspSol = () => { const z = (INSP.foc ? INSP.foc.b0 : INSP.box0).min.z; return !INSP.foc && z > -40 ? 0 : z; };
+// Semis : un point tous les « pas » mm² de surface, dans le repère de la maille ; les triangles d'une grosse maille sont pris de k en k
+function inspOmbreSemis() {
+  const b = INSP.box0.getSize(V3()), pas = b.lengthSq() / INSP_OMBRE.points * 1.6, S = INSP.semis = [];
+  INSP.meshes.forEach(m => {
+    if (m.isInstancedMesh || m.userData.m0.name && m.userData.m0.name.startsWith('decal|')) return;
+    const g = m.geometry, P = g.attributes.position, I = g.index && g.index.array, a0 = g.drawRange.start, n = Math.min(I ? I.length : P.count, a0 + g.drawRange.count) - a0, k = 3 * Math.max(1, Math.ceil(n / 3 / 1200)), L = [];
+    const A = P.isInterleavedBufferAttribute ? null : P.array, s = P.itemSize; if (!A) return;
+    let acc = pas / 2, t = 0;
+    for (let i = a0; i + 2 < a0 + n; i += k) {
+      const a = (I ? I[i] : i) * s, c = (I ? I[i + 1] : i + 1) * s, d = (I ? I[i + 2] : i + 2) * s;
+      const ux = A[c] - A[a], uy = A[c + 1] - A[a + 1], uz = A[c + 2] - A[a + 2], vx = A[d] - A[a], vy = A[d + 1] - A[a + 1], vz = A[d + 2] - A[a + 2];
+      for (acc += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2 * k / 3; acc >= pas; acc -= pas) {
+        t++; let p = (t * 0.754877666) % 1, q = (t * 0.569840291) % 1; if (p + q > 1) { p = 1 - p; q = 1 - q; }      // suite à faible discrépance : points bien répartis
+        L.push(A[a] + p * ux + q * vx, A[a + 1] + p * uy + q * vy, A[a + 2] + p * uz + q * vz);
+      }
+    }
+    if (L.length) S.push({ m, p: new Float32Array(L) });
+  });
+  INSP.semisPas = pas; INSP.semisN = S.reduce((v, e) => v + e.p.length / 3, 0); INSP.ombre0 = true;
+  if (INSP.blob) return;                                                    // le sol, une fois : ici, pour que son programme soit compilé avec les autres (chauffePrete)
+  const n = INSP_OMBRE.n, t = new THREE.DataTexture(new Uint8Array(4 * n * n), n, n, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter;
+  INSP.blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); INSP.blob.renderOrder = -1; INSP.scene.add(INSP.blob);
+  INSP.omb = { W: new Float32Array(0), C: INSP_OMBRE.h.map(() => new Float32Array(n * n)), T: new Float32Array(n * n) };
+}
+function inspOmbre() {
+  const O = INSP_OMBRE, n = O.n, K = O.h.length, B = INSP.blob; INSP.ombre0 = false;
+  const D = INSP.omb, C = D.C; if (D.W.length < 4 * INSP.semisN) D.W = new Float32Array(4 * INSP.semisN);
+  const W = D.W, pc = INSP.plane.normal, pd = INSP.plane.constant; let N = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, zb = INSP.sol, z1 = -1e9;
+  INSP.semis.forEach(({ m, p }) => {
+    if (!m.visible) return;
+    const e = m.matrixWorld.elements, w = m.material.transparent ? O.vitre : 1;
+    for (let i = 0; i < p.length; i += 3) {
+      const x = e[0] * p[i] + e[4] * p[i + 1] + e[8] * p[i + 2] + e[12], y = e[1] * p[i] + e[5] * p[i + 1] + e[9] * p[i + 2] + e[13], z = e[2] * p[i] + e[6] * p[i + 1] + e[10] * p[i + 2] + e[14];
+      if (pc.x * x + pc.y * y + pc.z * z + pd < 0) continue;                 // moitié enlevée par la coupe
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < zb - 40) zb = z; if (z > z1) z1 = z;
+      W[N++] = x; W[N++] = y; W[N++] = z; W[N++] = w;
+    }
+  });
+  B.visible = N > 0; if (!N) return;
+  // Grille carrée : l'emprise des pièces, plus la place des flous (l'ombre s'éteint avant le bord)
+  const H = Math.max(z1 - zb, 0.1 * (x1 - x0), 0.1 * (y1 - y0), 1), cote = Math.max(x1 - x0, y1 - y0) + 1.7 * H, c = cote / n, gx = (x0 + x1 - cote) / 2, gy = (y0 + y1 - cote) / 2, pas = INSP.semisPas / (c * c);
+  C.forEach(G => G.fill(0));
+  for (let i = 0; i < N; i += 4) {
+    const h = clamp((W[i + 2] - zb) / H, 0, O.h[K - 1]); let k = 0; while (k < K - 2 && h > O.h[k + 1]) k++;
+    const f = (h - O.h[k]) / (O.h[k + 1] - O.h[k]), u = (W[i] - gx) / c - 0.5, v = (W[i + 1] - gy) / c - 0.5, a = u | 0, b = v | 0, s = u - a, r = v - b, j = b * n + a, w = W[i + 3] * pas;
+    for (let q = 0; q < 2; q++) { const G = C[k + q], x = w * (q ? f : 1 - f); G[j] += x * (1 - s) * (1 - r); G[j + 1] += x * s * (1 - r); G[j + n] += x * (1 - s) * r; G[j + n + 1] += x * s * r; }
+  }
+  // Matière → part cachée (deux feuilles superposées ne cachent pas deux fois), puis flou de chaque couche (trois moyennes glissantes ≈ une gaussienne)
+  C.forEach((G, k) => {
+    for (let i = 0; i < G.length; i++) if (G[i] > 0) G[i] = 1 - Math.exp(-1.6 * G[i]);
+    const r = Math.max(1, Math.round(O.flou * O.h[k] * H / c)); for (let q = 0; q < 3; q++) { inspFlou(G, D.T, n, r); inspFlou(D.T, G, n, r); }
+  });
+  const A = B.material.map.image.data, nuit = theme === 'dark', E = O.encre[nuit ? 'sombre' : 'clair'];
+  for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i++) {
+    let v = 1; for (let k = 0; k < K; k++) v *= 1 - C[k][i];
+    const g = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453, bo = Math.min(x, y, n - 1 - x, n - 1 - y) / (0.12 * n);      // grain d'un demi-niveau : pas de paliers dans le dégradé
+    const a = nuit ? O.nuit * (1 - ss(0.05, 1, Math.hypot(x / n - 0.5, y / n - 0.5) * 2)) * Math.max(0, 1 - 1.25 * (1 - v)) : O.force * (1 - v) * ss(0, 1, bo);
+    A[4 * i] = E[0]; A[4 * i + 1] = E[1]; A[4 * i + 2] = E[2]; A[4 * i + 3] = clamp(255 * a + (a > 0.002 ? g - Math.floor(g) - 0.5 : 0), 0, 255);
+  }
+  B.material.map.needsUpdate = true;
+  B.position.set(gx + cote / 2, gy + cote / 2, zb - 0.5); B.scale.set(cote, cote, 1);
+}
+// Moyenne glissante de rayon r (en cellules) le long des lignes de A, rangée en colonnes dans Z : deux appels floutent dans les deux sens
+function inspFlou(A, Z, n, r) {
+  const k = 1 / (2 * r + 1);
+  for (let y = 0; y < n; y++) {
+    const l = y * n; let s = 0; for (let x = 0; x <= Math.min(r, n - 1); x++) s += A[l + x];
+    for (let x = 0; x < n; x++) { Z[x * n + y] = s * k; if (x + r + 1 < n) s += A[l + x + r + 1]; if (x - r >= 0) s -= A[l + x - r]; }
+  }
 }
 // Repère et taille d'une unité, dans le monde (pose et éclatement du moment)
 function inspBox(units, out = new THREE.Box3()) {
@@ -302,7 +390,7 @@ function inspPose(x, q) {
   INSP.exE.forEach(e => e.obj.position.addScaledVector(e.dir, e.dist * inspExW(e, w)));
   mecaApply(INSP.qm || INSP.q0);
   if (INSP.lier) INSP.lier();                                               // faisceau : suit les axes et l'éclaté
-  INSP.root.updateMatrixWorld(true); INSP.exNow = null;
+  INSP.root.updateMatrixWorld(true); INSP.exNow = null; INSP.ombre0 = true;
 }
 // Boîtes de référence (coupe, vues) : le robot, ou l'ensemble ouvert
 const inspB0 = () => INSP.foc ? INSP.foc.b0 : INSP.box0, inspB1 = () => INSP.foc ? INSP.foc.b1 : INSP.box1;
@@ -314,13 +402,13 @@ function inspMats() {
   INSP.units.forEach(u => {
     const L = 'L' + u.layer + (u.hollow ? 'h' : ''), hid = INSP.hidden.has(u) || !!INSP.foc && !INSP.foc.set.has(u);
     const kind = sel && sel.has(u) ? (foc ? L : 'S') : INSP.hov === u ? 'H' : INSP.ghost.has(u) || foc || po && (u.org !== po || u.layer === 1) ? 'G' : L;
-    u.meshes.forEach(m => { m.visible = !hid; m.material = inspVar(m.userData.m0, kind); });
+    u.meshes.forEach(m => { m.visible = !hid; m.material = inspVar(m.userData.m0, kind); m.renderOrder = 2 - u.layer; });      // verre : l'organe d'abord, puis son carter, puis le carénage
   });
   inspMatParams();
   if (INSP.meca) mecaApply(INSP.qm || INSP.q0);
 }
 function inspMatParams() {
-  const ops = [0, 1, 2].map(inspLayerOp), cut = !!INSP.cut;
+  const ops = [0, 1, 2].map(inspLayerOp), cut = !!INSP.cut; INSP.ombre0 = true;      // pièces cachées, vitrées ou coupées : l'ombre change
   INSP.vars.forEach(V => Object.values(V).forEach(m => {
     const u = m.userData, k = u.kind;
     let op = k === 'G' ? 0.1 : k[0] === 'L' ? u.o0 * ops[+k[1]] : u.o0;
@@ -335,7 +423,7 @@ function inspMatParams() {
     const p = u.po0, c = u.capCol.value, vif = Math.max(c.x, c.y, c.z) - Math.min(c.x, c.y, c.z) > 0.18, v = INSP.foc ? 1.5 : 1;
     const r = INSP.foc && !tr && !vif ? 1 + Math.round(20 * (1 - (c.x + c.y + c.z) / 3)) : 0;
     m.polygonOffset = p[0] || tr || r > 0; m.polygonOffsetFactor = p[0] ? p[1] : tr ? 4 * v : r * 0.2; m.polygonOffsetUnits = p[0] ? p[2] : tr ? 200 * v : r * 8;      // p[0] : décalque, il garde son avance
-    m.opacity = op; u.cap.value = cut && !tr && !u.decal ? 1 : 0;
+    m.opacity = op; u.verre.value = tr && !u.decal ? (cut ? 2 : 1) : 0; u.cap.value = cut && !tr && !u.decal ? 1 : 0;
     // Ensemble ouvert et coupé : le shader écrit la profondeur pour avancer la section (variante INSP_SEC) ; polygonOffset reste actif.
     const sec = !!cut && !!INSP.foc && k !== 'G';
     if (sec !== ('INSP_SEC' in m.defines)) { if (sec) m.defines.INSP_SEC = ''; else delete m.defines.INSP_SEC; m.needsUpdate = true; }
@@ -498,7 +586,7 @@ function inspStudio() {
     es.add(new THREE.Mesh(ciel, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
     const plan = ([d, [w, h], k], c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w * 9, h * 9), new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0] * k, c[1] * k, c[2] * k), side: THREE.DoubleSide }));
       m.position.set(...d).multiplyScalar(9); m.up.set(0, 0, 1); m.lookAt(0, 0, 0); es.add(m); };
-    plan(S.boite, [1, 0.97, 0.94]); plan(S.debouchage, [0.92, 0.96, 1]); plan(S.contre, [1, 1, 1]); plan(S.reflecteur, [1, 0.98, 0.95]);
+    plan(S.boite, [1, 0.97, 0.94]); plan(S.debouchage, [0.92, 0.96, 1]); plan(S.contre, [1, 1, 1]); plan(S.fond, [0.96, 0.98, 1]); plan(S.reflecteur, [1, 0.98, 0.95]); plan(S.carton, [0.97, 0.98, 1]);
     INSP.env = pm.fromScene(es, 0.015).texture; pm.dispose();
     es.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); });
   } catch (e) { INSP.env = null; }
@@ -512,7 +600,6 @@ function inspEnv(on) {
     if (INSP.envWas) return;
     INSP.envWas = new Map();
     const mats = new Set([...GLB.mats, ...GLB.mats.map(m => GLB.dim.get(m)), ...Object.values(T.M || {}), ...Object.values(T.MD || {})]);
-    INSP.vars.forEach(V => Object.values(V).forEach(m => mats.add(m)));
     mats.forEach(m => { if (m && m.envMap && m.envMap !== e) { INSP.envWas.set(m, [m.envMap, m.envMapIntensity]); m.envMap = e; m.envMapIntensity = (m.userData.envK ?? m.envMapIntensity) * INSP_LUM.env; } });
   } else if (INSP.envWas) { INSP.envWas.forEach(([w, k], m) => { m.envMap = w; m.envMapIntensity = k; }); INSP.envWas = null; }
 }
@@ -908,12 +995,12 @@ function inspFocus(org) {
     if (O && (org.key === 'hd' || org.key === 'rv')) { const p = iso.clone().addScaledVector(O.z, -iso.dot(O.z)).normalize(); dir.copy(p).multiplyScalar(0.85).addScaledVector(O.z, -1).normalize(); }
     else if (O) dir.addScaledVector(O.z, -0.8 * iso.dot(O.z)).normalize();
     INSP.foc = { org, units, set, subs: [...G, rest].filter(s => s.units.length), dir };
-    inspPose(0); INSP.foc.b0 = inspBox(units); inspPose(1); INSP.foc.b1 = inspBox(units); inspBlob(INSP.foc.b0);
+    inspPose(0); INSP.foc.b0 = inspBox(units); inspPose(1); INSP.foc.b1 = inspBox(units); INSP.sol = inspSol();
     inspSetEx(0); INSP.cut = ''; inspCutUi(); inspCutSync();
     INSP.peelTo = { from: INSP.peel, to: INSP_FOC_PEEL, t0: now, dur: 700 };
   } else {
     const B = INSP.focBack || { ex: 0, peel: 0.5, cut: '', cutP: 0.5, cutFlip: false };
-    INSP.foc = null; INSP.sel = null; INSP.exE.forEach(e => { e.foc = false; }); inspBlob(INSP.box0);
+    INSP.foc = null; INSP.sel = null; INSP.exE.forEach(e => { e.foc = false; }); INSP.sol = inspSol();
     inspDrive(INSP.qc); inspSetEx(B.ex);
     Object.assign(INSP, { cut: B.cut, cutP: B.cutP, cutFlip: B.cutFlip }); $('inspCutP').value = Math.round(B.cutP * 100); inspCutUi(); inspCutSync();
     INSP.peelTo = { from: INSP.peel, to: B.peel, t0: now, dur: 700 };
@@ -1008,7 +1095,9 @@ function inspFrame(now) {
     }
   } else if ((!INSP.ptr || INSP.drag) && INSP.hov) { INSP.hov = null; INSP._pickK = ''; $('inspTip').hidden = true; $('inspGl').style.cursor = ''; inspMats(); }
   if (!chauffePrete(INSP.scene, INSP.camera, INSP.root.uuid)) return;       // programmes d'ombrage en cours de compilation, en tâche de fond (09_chauffe.js)
+  if (INSP.theme !== theme) { INSP.theme = theme; INSP.ombre0 = true; INSP.U.bord.value.set(...INSP_VERRE[theme === 'dark' ? 'sombre' : 'clair']); }
   const expo = T.renderer.toneMappingExposure; T.renderer.toneMappingExposure = INSP_LUM.expo;
+  if (INSP.ombre0 && now - (INSP.ombreT || 0) >= 10 * (INSP.ombreMs || 0)) { INSP.ombreT = now; const t = performance.now(); inspOmbre(); INSP.ombreMs = performance.now() - t; }      // pendant un mouvement : un dixième du temps au plus
   if (aRendre(now)) T.renderer.render(INSP.scene, INSP.camera);        // rendu allégé : au repos, deux images par seconde (14_demarrage.js)
   T.renderer.toneMappingExposure = expo;
   inspLabelsPlace();
