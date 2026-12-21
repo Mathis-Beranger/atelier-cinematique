@@ -83,13 +83,14 @@ LIVREES = {
 }
 # Organes de l'écorché (déjà peints par interieurs_proceduraux.py, Blender ou faire_composant.py) : seulement la géométrie. Liste : le registre
 # outils/modeles/organes_atelier.json (integrer_composant.py y inscrit les composants réels)
+# « normales_faces » du registre : normales pondérées par l'aire des faces (grands plats sans dégradé au bord des congés)
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'organes_atelier.json'), encoding='utf-8') as _r:
-    _ORGANES = {k: e['fichier'][:-len('.glb')] for k, e in json.load(_r)['organes'].items()}
-for _k, _f in _ORGANES.items():
-    LIVREES[_k] = dict(src=f'interieurs/proceduraux/{_f}.glb', garder=True, segments={})
+    _ORGANES = {k: (e['fichier'][:-len('.glb')], bool(e.get('normales_faces'))) for k, e in json.load(_r)['organes'].items()}
+for _k, (_f, _nf) in _ORGANES.items():
+    LIVREES[_k] = dict(src=f'interieurs/proceduraux/{_f}.glb', garder=True, segments={}, normales_faces=_nf)
     # qualité « site » (faire_organes_blender.py --site) : version plus fine, lue par faire_atelier_glb.py --qualite site
     if os.path.isfile(os.path.join(SRC, 'interieurs', 'proceduraux_site', _f + '.glb')):
-        LIVREES[_k + '_site'] = dict(src=f'interieurs/proceduraux_site/{_f}.glb', garder=True, segments={})
+        LIVREES[_k + '_site'] = dict(src=f'interieurs/proceduraux_site/{_f}.glb', garder=True, segments={}, normales_faces=_nf)
 UR_LIENS = {'base_link_inertia': 'base', 'shoulder_link': 'shoulder', 'upper_arm_link': 'upperarm', 'forearm_link': 'forearm',
             'wrist_1_link': 'wrist1', 'wrist_2_link': 'wrist2', 'wrist_3_link': 'wrist3'}
 
@@ -123,9 +124,26 @@ def composantes(F, nv):
     return lab[F[:, 0]]
 
 
-def normales_pli(V, F, angle=32.0):
+def aires_des_faces(P, F, fn, ln):
+    """Aire de la face plane (triangles voisins et coplanaires) à laquelle appartient chaque triangle."""
+    aretes = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), axis=1); qui = np.tile(np.arange(len(F)), 3)
+    ordre = np.lexsort((aretes[:, 1], aretes[:, 0])); a, q = aretes[ordre], qui[ordre]
+    i = np.flatnonzero((a[1:] == a[:-1]).all(1)); g, d = q[i], q[i + 1]
+    plan = np.einsum('ij,ij->i', fn[g], fn[d]) > 1 - 1e-6; g, d = g[plan], d[plan]
+    lab = np.arange(len(F))
+    while True:
+        m = np.minimum(lab[g], lab[d]); old = lab.copy()
+        np.minimum.at(lab, g, m); np.minimum.at(lab, d, m)
+        lab = lab[lab]
+        if (lab == old).all():
+            break
+    return np.bincount(lab, weights=ln / 2, minlength=len(F))[lab]
+
+
+def normales_pli(V, F, angle=32.0, faces=False):
     """Normale par coin (n,3,3) : moyenne, pondérée par l'angle au sommet, des faces voisines
-    dont la normale s'écarte de moins de `angle` degrés de celle de la face du coin."""
+    dont la normale s'écarte de moins de `angle` degrés de celle de la face du coin.
+    faces : pondérée aussi par l'aire de la face plane entière, un grand plat garde sa normale jusqu'au bord de son congé."""
     P = V[F]                                            # (n,3,3)
     fn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
     ln = np.linalg.norm(fn, axis=1); ok = ln > 1e-14
@@ -137,6 +155,8 @@ def normales_pli(V, F, angle=32.0):
         na, nb = np.linalg.norm(a, axis=1), np.linalg.norm(b, axis=1)
         cs = np.einsum('ij,ij->i', a, b) / np.maximum(na * nb, 1e-20)
         ang[:, k] = np.arccos(np.clip(cs, -1, 1))
+    if faces:
+        ang *= aires_des_faces(P, F, fn, ln)[:, None]
     nc = F.size
     cv = F.ravel(); cf = np.repeat(np.arange(len(F)), 3); ca = ang.ravel()
     ordre = np.argsort(cv, kind='stable'); vs = cv[ordre]
@@ -156,7 +176,7 @@ def normales_pli(V, F, angle=32.0):
         contrib = fn[fj] * ca[ordre[jj]][:, None] * garde[:, None]
         np.add.at(acc, ordre[ii], contrib)
         i0 = min(i1, nc)
-    l = np.linalg.norm(acc, axis=1); bon = l > 1e-12
+    l = np.linalg.norm(acc, axis=1); bon = l > (0 if faces else 1e-12)
     acc[bon] /= l[bon, None]
     acc[~bon] = fn[cf[~bon]]
     return acc.reshape(-1, 3, 3), fn
@@ -239,7 +259,7 @@ def realiser(cle, controle=False):
                 mats = np.array([seg] * len(F), dtype=object)
         if controle:
             mats = np.array([f'c{min(r, len(palette) - 1)}' for r in rang], dtype=object)
-        N, _ = normales_pli(V, F)
+        N, _ = normales_pli(V, F, faces=bool(cfg.get('normales_faces')))
         prims = []
         for nom in dict.fromkeys(mats.tolist()):
             sel = np.array([m == nom for m in mats], bool)
