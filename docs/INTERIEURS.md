@@ -130,7 +130,7 @@ Entre pièces en prise, les rapports des dents sont exacts :
   16/35), puis, pour l’axe 6, couple conique 28/13. La roue de 28 dents est sur un arbre qui suit l’axe 5 : quand l’axe 5 tourne
   seul, le moteur 6 tourne aussi pour que la bride reste posée (compensation du couplage 5-6).
 - Courroies (axe 6, SCARA) : repères sur le dos, d’autant plus espacés que la courroie va vite (au plus un quart d’espacement
-  par image). Les crans des axes 5 et 6 (GT2, pas 2 mm) défilent avec les poulies.
+  par image). Les crans des axes 3, 5 et 6 (GT, pas 3 et 2 mm) défilent avec les poulies, et tombent dans leurs creux (`courroiePhases`).
 
 Limites : le critère porte sur la rotation. Les dentures fines et les crans de courroie (période de quelques degrés ou
 millimètres) peuvent encore scintiller près de la vitesse maximale. Au-dessous de 30 images/s, ou si le curseur du Delta (non
@@ -242,6 +242,16 @@ Ce sont des **organes du site seul** (registre : `"qualites": ["site"]`) : chacu
   +y, sur l'arbre qui suit l'axe 5 jusqu'au couple conique 28 / 13 du poignet. Le poignet tient côté +y par un roulement 61803
   (17 × 26 × 5) logé dans la paroi intérieure de la joue. Avant, la courroie de l'axe 6 traversait le fond de la chape (il était percé)
   et les poulies sur les arbres φ 8 des moteurs n'avaient pas la place d'un GT2 de 16 dents.
+- **Dentures, courroies et arbres dessinés d'après les catalogues** (2026-12-21, `coneAlese`, `poulieAlesee`, `courroieG`, `cranG`, `arbreG`, `roulementG` ; test :
+  `outils/test_transmissions_scene.py`). Rayons, nombres de dents et places inchangés.
+  - Roues coniques : denture **Gleason droite à 20°** ([KHK] tableau 4.16) : saillie de la roue 0,540 m + 0,460 m / i², de l'autre 2 m − ha, creux 2,188 m − ha ;
+    épaisseur de dent de l'éq. 5.5 ; flancs en développante du cylindre complémentaire (Tredgold), réduits vers le sommet du cône. Modules : 0,8 (16 / 16) et
+    ≈ 1,4 (28 / 13), déduits des rayons déjà en place. Le couple du poignet garde ses rayons : 1,389 côté roue, 1,428 côté pignon (2,8 % d'écart, absorbés par le jeu).
+    Mesuré : moins de 0,1 mm de pénétration sur un pas entier, aux trois couples ; avant, une dent tombait sur une dent.
+  - Courroies et poulies : profil **Gates PowerGrip GT** ([GATES-L] p. 14 : 2MGT haute de 1,52, dents de 0,76 ; 3MGT 2,41 et 1,14) ; ligne primitive à 0,254 et 0,381 du
+    fond (p. 29 et 32) ; flasques à 16° (tableau 22, p. 78), aux deux bords d'une seule des deux poulies (p. 62), ici celle de 20 dents ou moins.
+  - Anneaux élastiques **DIN 471** (arbre φ 6 : 0,7 d'épaisseur, gorge φ 5,7) ; goupille élastique φ 1,5 dans les moyeux, vis M2 à six pans creux et rondelle au bout du pignon
+    du poignet, roulement à flasques en retrait : **déduits** (le poignet réel n'est pas publié).
 - **Compromis gardé** : le moteur J4 et son réducteur sont sur l'axe 4 de la CAO, 35 au-dessus de l'axe 4 de l'atelier (l'arrière du
   carter J3 n'a pas été abaissé avec l'avant-bras) ; la sortie du CSF-11 n'est donc pas coaxiale à l'avant-bras de l'atelier.
 - **Faisceau branché** (`brancher6R`, `src/app/09_scene.js`) : chaque moteur du 6 axes reçoit ses câbles, des embases (βiS □60) ou des
@@ -1050,6 +1060,10 @@ Documentation et brevets consultés :
 - SCARA : [entraînement de SCARA](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/9399288), [vis à billes cannelée](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11660743), [mécanisme linéaire de SCARA](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12479086).
 - Delta : [ABB IRB 360](https://www.abb.com/global/en/areas/robotics/products/robots/delta-robots/irb-360), [manuel Clemson, robots Delta](https://opentextbooks.clemson.edu/me8930/chapter/delta-robots-and-their-applications-to-manufacturing/), [engineering.com](https://www.engineering.com/story/the-what-why-and-how-of-delta-robots), [Wikipédia](https://en.wikipedia.org/wiki/Delta_robot).
 - Servomoteurs et codeurs : [Oriental Motor, référence technique](https://www.orientalmotor.com/products/pdfs/2018-2019/technical-reference/Technical_Reference_Servo_Motors.pdf), [codeur absolu à pile (brevet)](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11342818).
+
+[KHK] Kohara Gear Industry, *Gear Technical Reference* (engrenages coniques droits : tableaux 4.16 et 4.17, éq. 5.5), https://khkgears.net
+
+[GATES-L] Gates, *Light Power and Precision Drive Design Manual* (courroies PowerGrip GT 2, 3 et 5 mm : p. 14, 29, 32, 62 et 78)
 
 ### Passe-câbles du faisceau du 6 axes (2026-12-12)
 
