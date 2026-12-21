@@ -164,10 +164,8 @@ taraudés M5 : les vis y sont en prise.
 (`courroieDefile`) : chaque sommet garde son écart à la ligne primitive et avance avec la poulie, d'un nombre de dents et non du
 rayon primitif arrondi du catalogue. Plus de dents qui se croisent, à toute posture.
 
-**Gaine extérieure : souple.** La CAO la donnait figée, coupée en deux au sommet, sur l'axe 1 : un pli à chaque rotation, un
-croisement près des butées. `gaineScara` retire la partie souple des deux mailles et la redessine à chaque pose : courbe de
-Bézier tangente aux deux embouts, de longueur constante (déduit : FANUC ne publie pas le tracé en mouvement). Près des butées de
-l'axe 1, les embouts sont à 113 mm l'un de l'autre et la gaine fait une boucle haute et serrée (rayon ≈ 56 mm) : à juger à l'œil.
+**Gaine extérieure : souple.** La CAO la donnait figée, coupée en deux au sommet, sur l'axe 1 : un pli à chaque rotation, un croisement près des butées. Refaite le 2026-12-21 (`gaineSR`, voir `INTERIEURS.md`) :
+gaine lisse de longueur constante, spirale et presse-étoupe à chaque bout ; rayon de courbure d'au moins trois rayons de gaine jusqu'aux butées.
 
 **Balayage des courses (2026-12-11).** Postures aux butées (q1 ±142°, q2 ±145°, d3 0 et 250 mm, q4 137°) et quelconques,
 comparées à la posture zéro par `outils/audit/comparer_mesures.py` (`captures/2026-12-11_audit_sr3ia/courses*/`) : aucune
@@ -198,7 +196,29 @@ part, sous « recouvrements voulus ».
 - Vis encore sans trou : semelle (embase et rehausse), bloc de vannes, visserie interne du réducteur (bague des rouleaux
   croisés, bride de sortie), et les autres robots (2R : vis des moteurs ; Delta ; 6 axes), mesurés dans
   `captures/2026-12-11_audit_autres/`.
-- Le capot du bras 2 et son dessus (presse-étoupe, prises) se recouvrent encore (801 mm², pièces noyées de la CAO).
+- Joint torique du capot de l'axe 1 : noyé dans le capot (1 010 mm²), dont la gorge n'est pas creusée ; il ne se voit qu'en vue éclatée.
+- Bras 2 replié derrière le socle (q1 et q2 aux butées, de même signe) : il traverse la gaine, le coffret et la rehausse, comme la CAO d'origine. L'atelier ne limite pas cette
+  combinaison ; aucun programme exemple ne la demande.
+
+## Reprise du 2026-12-21 : SR-3iA et Plan 3R
+
+Mêmes outils, posture de référence, site. Aire de recouvrement entre deux pièces, en mm² :
+
+| Robot | Recouvrement | Avant | Après |
+|---|---|---|---|
+| SR-3iA | coffret dans le fût | 8 523 | 0 |
+| SR-3iA | capot de l'axe 1 dans le bras 1 | 3 515 | 0 |
+| SR-3iA | coffret dans l'embase | 1 326 | 0 |
+| SR-3iA | capot du bras 2 et prises | 789 (jusqu'à 5 mm) | 265 (0,5 mm au plus : embases posées sur un dessus bombé) |
+| SR-3iA | plaque arrière et raccords d'air | 291 | 0 |
+| 3R | actionneur FHA-8C (huit pièces) dans le bras 2 | 17 427 | 0 |
+| 3R | bras 2 et joint du capot | 17 532 | 0 |
+
+Au 3R, 133 pièces sur 137 se tiennent d'un seul tenant (108 sur 119 avant, l'actionneur de l'axe 1 isolé). Les deux câbles de l'axe 3 dans le bras 2, le capuchon du codeur et les vis du panneau restent à
+moins de 0,2 mm de leur appui sans le toucher. Recouvrements restants du 3R : têtes de vis enfoncées dans la fonte, spirale de la gaine moulée avec l'écrou du presse-étoupe (voulu).
+
+Butées croisées du SR-3iA (q1 142° et q2 −145° ; q1 142°, q2 60° et tige en bas ; q1 −60° et q2 145°) : aucune collision nouvelle. Au 3R, à θ1 = ±170°, le bras 1 passe dans le presse-étoupe du toit du coffret
+(507 mm²) : le raccord de la CAO y était déjà (z 159, sous un bras à z 132), la course de l'atelier n'est pas celle du SR-3iA (±142°).
 
 ## Limites de la mesure
 
