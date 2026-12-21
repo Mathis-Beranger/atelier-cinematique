@@ -167,6 +167,7 @@ function inspVar(base, kind) {
   const cle = 'insp' + (glb ? '-ao' : '') + (us ? '-us' : '') + (hollow ? '-h' : '');
   m.userData.cle = cle; m.customProgramCacheKey = () => cle;
   if (base.userData.grain) grainer(m, base.userData.grain);               // grain et peau d'orange, comme dans l'atelier
+  if (PHM.on) phmPoser(m);                                                 // état de surface photo, sur une machine forte (09_matieres_photo.js)
   V[kind] = m; return m;
 }
 
