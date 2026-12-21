@@ -19,7 +19,7 @@ C’est juste comme principe (moteur rapide → réducteur → axe lent), mais c
 | **6 axes, axes 4 à 6** (poignet) | Moteurs logés à l’arrière de l’avant-bras (déjà le cas pour l’axe 4 dans l’atelier) ; le mouvement va au poignet par **arbres creux concentriques et pignons coniques**, avec de petits réducteurs (souvent Harmonic Drive, rapport de l’ordre de 100) ; les trois axes se coupent au centre W. Tout est creux pour passer les câbles. | `harmonic_drive` (fait ici), `bras_alto_harmonic_drive` (vrais CSF-8 et CSF-11) ; **à faire** : renvoi conique et arbres concentriques |
 | **SCARA, axes 1 et 2** | Moteur dans le socle (axe 1) et dans le bras 1 (axe 2), réducteur à chaque axe. | `articulation_cobot` ou `servomoteur_ac` + `harmonic_drive` |
 | **SCARA, axes 3 et 4** | **Vis à billes cannelée** : une seule tige avec une gorge hélicoïdale et des cannelures ; l’écrou de vis la fait monter et descendre, l’écrou de cannelure la fait tourner ; deux moteurs côte à côte dans le bras 2, chacun avec sa **courroie crantée**. Pour tourner sans monter, il faut tourner les deux écrous ensemble. | `scara_vis_a_billes_cannelee` (fait ici) |
-| **Delta** | Trois moteurs et réducteurs dans le carter fixe en haut ; bras d’épaule légers ; avant-bras en **parallélogramme de tiges carbone** sur **rotules** (coupelles tenues sur les billes par des ressorts, à vérifier sur photo d’IRB 360) ; souvent un 4e axe : **arbre télescopique cannelé à deux cardans** depuis le carter jusqu’à la plateforme. | `delta_rotules_et_axe4` (fait ici) ; réducteur : `actionneur_planetaire_opentorque` |
+| **Delta** | Trois moteurs et réducteurs dans le carter fixe en haut ; bras d’épaule légers ; avant-bras en **parallélogramme de tiges carbone** sur **rotules** (chapes à bague blanche tenues sur les billes par deux ressorts sous soufflet : vérifié sur les figures du manuel d’ABB, p. 108 à 117) ; souvent un 4e axe : **arbre télescopique cannelé à deux cardans** depuis le carter jusqu’à la plateforme. | `delta_rotules_et_axe4` (fait ici) ; réducteur : `actionneur_planetaire_opentorque` |
 | **Plan 2R / 3R** (bras pédagogiques) | Pas d’équivalent industriel exact ; un vrai bras de ce genre utilise une **articulation intégrée** de cobot : moteur couple sans carcasse sur arbre creux, frein, codeur moteur, Harmonic Drive, roulement à rouleaux croisés, codeur de sortie (double codeur), électronique dans le bras. | `articulation_cobot` (fait ici) |
 | Cobots (UR, CRX…) | Même articulation intégrée à chaque axe : moteurs logés directement dans les articulations, réducteur Harmonic Drive, double codeur, frein de sécurité. | `articulation_cobot` |
 
@@ -77,7 +77,7 @@ L’occlusion ambiante des organes est calculée organe monté : leurs pièces i
 2. **Équilibreur de l’axe 2** (vérin à ressort ou hydropneumatique) : seulement pour un gros 6 axes ; inutile à la taille du 6 axes de l’atelier.
 3. **Outils** : pince à deux doigts (vérin et crémaillère, ou moteur et vis), ventouse avec éjecteur à effet Venturi, visseuse (moteur, embrayage, embout), torche de soudage (tube contact, buse gaz, gaine du fil), buse de colle (piston, clapet).
 4. **Harnais de câbles** qui traverse les arbres creux. *Fait le 2026-12-07 dans l’inspecteur du LR Mate* : faisceau, tuyaux d’air, panneau arrière, boîte à piles.
-5. **Delta** (`PHYSIQUE.md` § 4.3). *Fait le 2026-12-07 dans `buildDelta` (`src/app/09_scene.js`)* : capot peint au-dessus du bâti (plan de joint, trappe de visite vissée, anneaux de levage), trois presse-étoupes pour les câbles des moteurs et un pour le câble de la baie, **carte de mesure** des codeurs avec sa pile sous le capot (visible dans l’écorché et l’inspecteur), colliers d’accroche des ressorts sur les tiges. *Ajout du 2026-12-08* : kit de vide montré avec la ventouse des ateliers (bloc éjecteur sous le bâti : corps, silencieux, deux électrovannes, vacuostat ; tuyau de vide jusqu’au moyeu de la plateforme, qui suit le mouvement). Reste à faire : arbre télescopique à cardans de l’axe 4 (le Delta de l’atelier n’a que 3 axes : il ne servirait qu’à l’inspecteur).
+5. **Delta** (`PHYSIQUE.md` § 4.3). *Fait le 2026-12-07 dans `buildDelta` (`src/app/09_scene.js`)* : capot peint au-dessus du bâti (plan de joint, trappe de visite vissée, anneaux de levage), trois presse-étoupes pour les câbles des moteurs et un pour le câble de la baie, **carte de mesure** des codeurs avec sa pile sous le capot (visible dans l’écorché et l’inspecteur), colliers d’accroche des ressorts sur les tiges (remplacés le 2026-12-21 par les ergots des chapes). *Ajout du 2026-12-08* : kit de vide montré avec la ventouse des ateliers (bloc éjecteur sous le bâti : corps, silencieux, deux électrovannes, vacuostat ; tuyau de vide jusqu’au moyeu de la plateforme, qui suit le mouvement). Reste à faire : arbre télescopique à cardans de l’axe 4 (le Delta de l’atelier n’a que 3 axes : il ne servirait qu’à l’inspecteur).
 6. **Toujours absents** : capteur de couple à rayons sur `articulation_cobot` (l’organe n’est pas embarqué dans l’atelier), tige creuse du SCARA (la tige du modèle n’est jamais affichée : celle de l’atelier la remplace). Le roulement à rouleaux croisés en sortie de l’harmonique, lui, est fait (`rouleaux_croises_*`, 2026-12-07).
 7. **Écorché du 6 axes dans l’atelier.** *Fait le 2026-12-08 (`ecorche6R`, `src/app/09_scene.js`)* : l’écorché de l’atelier montre maintenant ce que l’inspecteur montrait seul : panneau de raccordement, boîte à 4 piles C, butée de l’axe 1, faisceau (puissance, codeurs) et deux tuyaux d’air du socle à l’avant-bras, moteur de l’axe 6 dans l’avant-bras à côté de celui de l’axe 5, courroie crantée, arbre et renvoi conique jusqu’à la bride (schéma type). Mêmes pièces, mêmes cotes et mêmes fiches que `inspExtras6R` (`src/inspecteur/extras.js`) ; groupes `ecorcheSeul`, matières opaques `gaine`, `gaineG`, `tuyau`, `pile`, `laiton` ajoutées à `T.M`. Le faisceau suit le robot : il change de segment **sur l’axe** des articulations 2, 3 et 4, dans un serre-câble à rotule (les deux tronçons restent bout à bout à tout angle), et autour de l’axe 1, occupé par son actionneur, une gaine souple monte **en hélice** du socle à l’épaule et s’enroule quand l’axe tourne (géométrie recalculée par `set(q)` quand q1 change). L’inspecteur utilise le même tracé (`faisceau6R`) et étire un tronçon de gaine à chaque passage d’axe en vue éclatée.
 
@@ -879,7 +879,7 @@ mises en garde de montage) et [FANUC-LR] § 8.3 (repères). Les valeurs qu'aucun
 
 ### Delta : visserie, joints, bouchons, platines (étape 7, 2026-12-10)
 
-> Remplacé en partie le 2026-12-11 (section suivante) : le capot, les vis M10 sur les oreilles, les bouchons d'huile, la bride et la bague du bras et les embases des connecteurs ont changé avec les blocs moteur + réducteur ABB. Le reste (vis du capot et leurs joints, fixation au portique, carbone) vaut toujours.
+> Remplacé en partie le 2026-12-11 (section suivante) : le capot, les vis M10 sur les oreilles, les bouchons d'huile, la bride et la bague du bras et les embases des connecteurs ont changé avec les blocs moteur + réducteur ABB. Puis le 2026-12-21 (« Delta : pièces au niveau de l'IRB 360 ») : bras, barres, rotules, ressorts, plateau, bâti, capot, joints, connecteurs, et l'écorché en coupe. Restent valables ici : l'échelle, les sources, les comptes de vis et la fixation au portique.
 
 Même démarche que pour les autres robots : pièces codées, une fiche chacune (`delta_*` dans `src/inspecteur/fiches.js`), dessinées dans l'atelier, l'écorché et l'inspecteur
 (modèle vivant, `K.live`). Code : `piecesDelta` (juste avant `buildDelta`, `src/app/09_scene.js`) et le bloc « capot » de `buildDelta`. Source unique : [ABB-MAN] (3HAC030005-001
@@ -954,7 +954,7 @@ construction et la visserie de l'IRB 360, pas ses dimensions.
   sans moiré (voir `captures/2026-12-10_etape7_delta/`).
 - **Vue éclatée** : les vis sortent d'abord (temps 0 : vis du capot, vis des blocs, vis M12, vis du bras avec leur cache, qui partent à 150 de la face du moyeu), puis le capot, les bouchons, la
   bague et la bride (temps 1) ; les embases des connecteurs suivent le servomoteur (temps 1), puis son capot arrière (114 mm, temps 2), alors que les prises restent sur le faisceau. Dans l'écorché les nouvelles pièces suivent le traitement du Delta : matières de la liste « verre » (peinture, caoutchouc, plastique) en verre à 30 %, visserie
-  en acier opaque. Le Delta n'a pas d'écorché en coupe (`COUPE` n'a pas de `delta`) : il reste en verre.
+  en acier opaque. (Depuis le 2026-12-21, l'écorché du Delta est en coupe : § 7.)
 - **Contrôles** (`outils/modeles/test_scene_delta.py`, 8 tests dans Chromium) : nombre de pièces de chaque fiche (les 15 de l'étape 7, avec les connecteurs) à Rb = 200, 120 et 300 (le modèle se reconstruit sans erreur) ; les douze vis du
   capot à 68 ± 0,05 du contour, à égale distance, tournées de 120° elles retombent sur elles-mêmes ; les vis M10 dans le cercle de leur oreille, hors de la collerette ; les vis M12 dans la patte,
   sur les platines, platines posées sur la patte et contre la poutre. **Balayage** : sur 766 postures acceptées par `DELTA.poseErr` (grille de 10 valeurs de θ de −40° à 95°), la distance de chaque
@@ -968,6 +968,8 @@ construction et la visserie de l'IRB 360, pas ses dimensions.
   `docs/NOMENCLATURES.md` § 4.1, non revérifiées.
 
 ### Delta : blocs moteur + réducteur ABB, capot haut (étape 7, 2026-12-11)
+
+> Mis à jour le 2026-12-21 (section suivante) : `deltaPlancher`, `deltaCapotCoque` et `deltaCollerette` sont devenus `deltaFonte` et `deltaCapot` ; la pose des blocs, le contour du capot, les arcades, les fentes et les trous du plancher n'ont pas changé.
 
 Remplace, dans la section précédente, le réducteur RV et le servomoteur séparés, les vis M10 sur les oreilles, les bouchons d'huile, la bride et la bague du bras et
 les embases des connecteurs : tout cela est maintenant dans le **bloc moteur + réducteur** des axes 1 à 3 de l'IRB 360 (organe `bloc_abb`, fiche
@@ -1022,15 +1024,59 @@ train (`ecoOrgane`, famille `bloc`). Rien ne change dans `DELTA` ni `DELTA_SITE`
 - **Pas fait** : la forme réelle du couvercle de l'IRB 360 hors de son diamètre (le manuel ne montre que le dessus) ; les bouchons d'huile du bloc (les deux bouchons de la
   fiche sont dans le modèle du bloc, sous le capot, mais non vérifiés sur une figure cotée).
 
+### Delta : pièces au niveau de l'IRB 360, écorché en coupe (2026-12-21)
+
+Reprend toutes les pièces dessinées en code du Delta, d'après les figures de [ABB-MAN] (3HAC030005-001 rév. AD) : fig. p. 108 à 110 (barres et rotules), p. 117 (ressort),
+p. 176 (bras, panneau de connecteurs), p. 185 (plateau), et p. 254 pour les matières. Le manuel ne cote aucune de ces pièces : **toutes les cotes ci-dessous sont DÉDUITES**, sauf mention
+contraire, et tiennent dans les volumes que contrôle `DELTA.poseContacts` (`DELTA_SITE` : moyeu r 32 × 40, longeron r 28 à 20 × 30, chape r 11, barre r 5,5, plateau). `DELTA`, `DELTA_SITE`, le MGD, le MGI
+et les contacts n'ont pas changé. Code (`src/app/09_scene.js`) : `deltaFonte`, `deltaCapot`, `deltaBras`, `deltaAxe`, `deltaTige`, `deltaRessort`, `deltaPlateau`, `piecesDelta`, `buildDelta`.
+
+- **Bras supérieur** : trois pièces au lieu d'une plaque extrudée. *Moyeu* d'aluminium Ø 64 × 40, à lamage Ø 60 × 11 où sont les six vis M6 × 40 (**lu**, p. 176-178), sous un cache embouti
+  qui affleure. *Tube* de carbone fuselé (paroi 2,6), tissu posé en mm, le tour ajusté à un nombre entier de tuiles. *Tête de coude* d'aluminium, alésage Ø 17. Le tube est collé sur deux tenons creux
+  de 26. Les vis traversent le fond du moyeu (29) et entrent de 9,4 dans les taraudages de la bride de sortie du bloc (six M6 sur Ø 48, 14 de profondeur). Avant, le longeron plein passait à travers
+  les vis (3 039 mm² par bras) et le moyeu (9 475 mm²).
+- **Dégagement sous le coude** : sur les 18 163 postures permises (pas de 5°), l'angle entre bras et avant-bras descend à 14,2° (trois bras à θ = −40°). Le ressort des rotules, à 36 mm du coude, y
+  entrait dans le longeron ; la tête de coude est entaillée jusqu'à 0,8 mm sous l'axe du bras, sur 24 mm, pour le laisser passer.
+- **Axes à deux billes** (fig. p. 110 et 185) : acier, deux collets, billes Ø 17. Ils tournent le long de la direction tᵢ du bras ; même entraxe (`DELTA_W` = 80) au coude et au plateau.
+- **Barres d'avant-bras** (« tube bars : carbon fiber », p. 254) : tube Ø 11, chapes collées, aplaties sur le côté ; la bague blanche (« bearing ring », 3HAC028087-001, **lu**) prend la bille par l'intérieur du
+  parallélogramme. Elle porte sur la bille ; rien ne la retient de l'autre côté, sinon les ressorts, comme sur le robot réel.
+- **Ressorts** (§ 3.3.9, fig. p. 117 : crochets, ressort, soufflet, **lu**) : deux par avant-bras, à 36 mm des billes, crochets de 2,2 sur les ergots des chapes, soufflet Ø 12,8. Dans l'écorché le
+  soufflet reste en verre et laisse voir le ressort.
+- **Plateau mobile** (fig. p. 185) : pièce moulée de 11, bords creusés entre les bras, trois ajours, moyeu Ø 40, trois bossages Ø 15 où passent les axes. Dessous, centrage Ø 17,6 et trois taraudages M4 pour l'outil ;
+  dessus, le raccord du tuyau de vide. Rien ne descend sous z = −6 : le point piloté est le centre de la plaque.
+- **Bâti** : une seule pièce de fonte. Contour arrondi de 3, lobes allégés de 26 sous le capot, sièges des vis M10 raidis de deux nervures, taraudages M6 et M12 modelés, gorge du joint torique (8,4 × 4,4 : le
+  joint Ø 6 y est écrasé à 4,4). Avant, les voiles étaient noyés dans le plancher (16 400 mm² par bras) et les vis dans la matière.
+- **Capot** : une seule coque fermée (paroi, dessus percé d'un regard de Ø 80, bossages, collerette percée). La **collerette** (z 80 à 86, débord 22) s'arrête où le plancher la porte encore : 64 mm avant le
+  bord d'une arcade à Rb = 200, 34 à 120, 76 à 300 (calculé dans `deltaBati`) ; elle passait jusqu'à 10 mm au-dessus du vide de la fente. Le joint torique est à 16 mm de la paroi. Rondelles et joints des vis : Ø 12
+  comme une rondelle M6 ISO 7089. Regard : Ø 108, six M4. Anneaux de levage : **DIN 580, M10** (Ø 45 dehors, 25 dedans, 45 de haut, embase Ø 25).
+- **Panneau de connecteurs** (fig. p. 176, **lu** : une platine à quatre vis au bord de la base, avec R1.MP, la prise du client, le vide et l'air). Ici à l'arrière du capot, vers le portique ; le câble de la baie va du
+  boîtier de jonction au dos du panneau, puis de sa prise à la poutre, posé sur la patte. Il traversait la paroi du capot et la fonte (1 692 mm²).
+- **Boîtier de jonction** : couvercle vissé, trois presse-étoupes M16 et trois M12 sur le dessus (LAPP SKINTOP MS-M, comme sur le 2R) ; un presse-étoupe par câble. Prises R3.MP et R3.FB creuses, qui coiffent les embases du bloc.
+- **Kit de vide** ([ABB-MAN] § 4.3.15, p. 215 : le tuyau va de la base au raccord du plateau) : toujours monté, et non plus seulement avec la ventouse. Il n'est pas dans l'inspecteur, où les pièces s'écartent.
+- **Écorché en coupe** : § 7.
+- **Inspecteur** : au repos, les arbres du bloc sont à l'angle vrai de l'axe (`mecaApply`) ; à 30°, les taraudages de la bride de sortie étaient décalés de 30° des vis du bras.
+- **Mesures** (`outils/audit/`, site, posture de l'inspecteur) : 413 → 277 maillages, 621 250 → 616 718 triangles, organes compris. Les recouvrements entre pièces dessinées allaient
+  jusqu'à 16 400 mm² (voile × plancher), 9 475 (longeron × moyeu), 3 900 (capot × joint), 3 039 (longeron × vis), 2 351 (bâti × M12), 1 692 (bâti × câble), 1 325 (prise × embase). Il reste les vis
+  de bras dans leurs taraudages, percés au Ø 5 de l'avant-trou (1 253 mm² : les filets en prise, sur 9,4), et des contacts de moins de 60 mm² : câbles serrés dans leur presse-étoupe, cols des axes dans
+  leurs billes. Les autres lignes du rapport sont dans l'organe `bloc_abb` (vis du couvercle, bouchons).
+- **Contrôles** (`outils/modeles/test_scene_delta.py`, 10 tests) : les vis fondues en un seul maillage sont comptées et placées d'après leurs sommets ; les ressorts entrent dans le balayage (cylindre de r 10,6 d'une barre à
+  l'autre) ; panneau, regard, anneaux, presse-étoupes et
+  kit de vide sont contrôlés avec les pièces fixes. Jeux les plus faibles sur 18 163 postures : 13,2 mm au capot, 15,0 aux blocs, 20,6 au plancher, 5,0 à la bride de sortie (qui tourne avec le bras), 14,5 au kit
+  de vide, 0,6 aux oreilles d'origine (marge admise : −2).
+- **Pas fait** : l'arbre télescopique de l'axe 4 et la carte SMB (le Delta de l'atelier n'a que trois axes) ; la rondelle de montage et le joint EPDM des vis M12 (p. 64), toujours sans place entre la platine et la patte.
+
 ## 7. Écorché en coupe (2026-12-10)
 
 L'écorché des trois robots FANUC (SR-3iA, sa réduction à 0,75 du Plan 3R, LR Mate 200iD) ne passe plus les carters en verre : il les coupe
-(`src/app/09_coupe.js`). Le bras 2R et le Delta gardent le verre ; le Schéma reste translucide ; le projecteur des leçons garde ses doubles
-atténués.
+(`src/app/09_coupe.js`). Le bras 2R et le Delta, dessinés en code, sont coupés de même depuis le 2026-12-21 (leurs pièces sont vraiment pleines
+ou creuses : la section est la vraie, sans paroi supposée). Le Schéma reste translucide ; le projecteur des leçons garde ses doubles atténués.
 - **Le plan** : un par segment, qui contient l'axe principal du segment (`COUPE` : un point et une direction dans son repère) et fait face à la
   caméra. La moitié tournée vers la caméra disparaît, et le plan suit la caméra à chaque image (`coupeSync`). Les ombres sont coupées aussi.
 - **Ce qui est coupé** : les pièces des modèles des robots (`glbPiece`) et les petites pièces posées sur les carters (vis du capot, bouchons de
   graissage, vis du couvercle J2, repères de calage). Les organes et la gaine annelée des câbles restent entiers, et opaques.
+- **Delta** : le bâti et le capot sont coupés par un plan vertical qui contient l'axe du robot, les carters des trois blocs par l'axe de leur bras, et chaque
+  bras par son propre plan (`userData.coupeAxe` : il suit le bras). Les barres, les rotules, la plaque et les câbles restent entiers ; seul le soufflet
+  des ressorts passe en verre. Section des tubes : gris foncé (`COUPE_CARBONE`).
 - **La section** (face arrière vue par la coupe) :
   - carter de fonderie que la CAO dessine plein : bande de paroi en aluminium brut, de 3,2 mm (2,4 mm à 0,75), la même que dans l'inspecteur
     (§ 6, déduite), puis l'intérieur de fonderie brut, mat, plus sombre à mesure qu'on s'éloigne de la coupe (couleur déduite) ;

@@ -266,7 +266,7 @@ function inspExplodeSetup(R, body) {
     body.pivs.forEach((p, i) => add(p, V3(DELTA_U[i][0], DELTA_U[i][1], 0), 150, 0));
     body.swings.forEach(s => add(s, V3(0, -1, 0), 55, 0));
     add(body.plat, V3(0, 0, -1), 230, 0);
-    body.root.children.forEach(o => { const f = o.userData.fi; if (f === 'tige_carbone' || f === 'coupelle' || f === 'ressort_traction') add(o, V3(0, 0, -1), 115, 0); });
+    body.root.children.forEach(o => { const f = o.userData.fi; if (f === 'tige_carbone' || f === 'ressort_traction') add(o, V3(0, 0, -1), 115, 0); });
   } else {
     const T6 = INSP_SEGX[R.id] || {};
     body.root.traverse(o => { const s = o.userData.seg; if (o !== body.root && o.isGroup && s && T6[s] && o.parent && o.parent.userData.seg !== s) add(o, V3(...T6[s][0]), T6[s][1], 0); });

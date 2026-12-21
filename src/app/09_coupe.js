@@ -1,8 +1,9 @@
-// ---------- Écorché en coupe : les carters des robots FANUC sont coupés au lieu de passer en verre (2026-12-10) ----------
+// ---------- Écorché en coupe : les carters sont coupés au lieu de passer en verre (robots FANUC le 2026-12-10, bras 2R et Delta le 2026-12-21) ----------
 // Chaque segment (groupe userData.seg) est coupé par le plan qui contient son axe principal (COUPE : un point et une direction dans le
 // repère du segment) et qui fait face à la caméra : la moitié du côté de la caméra disparaît, et le plan suit la caméra à chaque image.
-// Ne sont coupées que les pièces des modèles des robots (glbPiece : userData.coupe) et les petites pièces posées sur les carters (vis,
-// bouchons, repères : « pose »). Les organes, la gaine annelée des câbles et le reste demeurent entiers, et opaques : rien n'est en verre.
+// Un groupe qui a son propre plan le donne dans userData.coupeAxe (les bras du Delta : chacun est coupé par son axe).
+// Ne sont coupées que les pièces des modèles des robots (glbPiece : userData.coupe), celles des robots dessinés en code (« alu », « carbone ») et
+// les petites pièces posées sur les carters (vis, bouchons, repères : « pose »). Les organes, la gaine annelée des câbles et le reste demeurent entiers, et opaques : rien n'est en verre.
 // Section : face arrière vue à travers la coupe.
 //   - carter de fonderie dessiné plein par la CAO (« cao ») : bande de paroi de COUPE[id].paroi mm (déduite, la même que dans l'inspecteur,
 //     docs/INTERIEURS.md § 6) en aluminium brut, puis l'intérieur de fonderie brut (déduit), mat : éclairé par la normale géométrique (ni la
@@ -15,6 +16,7 @@
 // Le Schéma garde la main (tout translucide) ; le projecteur des leçons garde ses doubles atténués, entiers.
 const COUPE = {
   r2: { paroi: 0, segs: { 0: [[0, 0, 90], [0, 0, 1]], 1: [[100, 0, 213.4], [1, 0, 0]], 2: [[75, 0, 248.9], [1, 0, 0]] } },         // bras 2R : pièces usinées pleines (« alu »)
+  delta: { paroi: 0, segs: { 0: [[0, 0, 60], [0, 0, 1]], 1: [[0, 0, 0], [0, 1, 0]], 2: [[0, 0, 0], [0, 1, 0]], 3: [[0, 0, 0], [0, 1, 0]] } },   // bâti et capot ; blocs, par l'axe des bras (chaque bras a son plan : coupeAxe)
   scara: { paroi: 3.2, segs: { 0: [[0, 0, 300], [0, 0, 1]], 1: [[125, 0, 27], [1, 0, 0]], 2: [[100, 0, 106], [1, 0, 0]] } },
   r3: { paroi: 2.4, segs: { 0: [[0, 0, 66], [0, 0, 1]], 1: [[90, 0, 152], [1, 0, 0]], 2: [[75, 0, 234], [1, 0, 0]] } },           // SR-3iA à 0,75
   r6: { paroi: 3.2, segs: { 0: [[0, 0, 85], [0, 0, 1]], 1: [[0, 0, 280], [0, 0, 1]], 2: [[0, 0, 142], [0, 0, 1]], 3: [[7, 0, 12], [1, 0, 0]],
@@ -22,7 +24,7 @@ const COUPE = {
 };
 const COUPE_FONTE = new Set(['jaune_fanuc', 'gris_fonte', 'noir_mat', 'noir_moteur']);  // carters de fonderie peints : paroi et intérieur brut
 const COUPE_ENTIER = new Set(['caoutchouc']);       // dans la CAO d'un segment (« cao »), c'est la gaine annelée des câbles : jamais coupée (joints, bouchons : coupés)
-const COUPE_ALU = [0.71, 0.72, 0.74], COUPE_RESINE = [0.3, 0.31, 0.33], COUPE_DEDANS = [0.6, 0.59, 0.56];  // à l'écran (sRGB) : section en aluminium brut, en résine ; intérieur de fonderie
+const COUPE_ALU = [0.71, 0.72, 0.74], COUPE_CARBONE = [0.2, 0.21, 0.23], COUPE_RESINE = [0.3, 0.31, 0.33], COUPE_DEDANS = [0.6, 0.59, 0.56];  // à l'écran (sRGB) : section en aluminium brut, en carbone, en résine ; intérieur de fonderie
 const COUPE_OPAQUE = new Map();                                                         // matière d'origine → double opaque (partagé entre robots)
 const coupeOn = R => ecorche && !schema && !!COUPE[R.id];
 
@@ -37,10 +39,10 @@ function partsMat(R) {
 // posées sur un carter coupé mais absentes de R.parts (six pans creux des vis pxVis, en matière des postes) sont coupées aussi, sans section (C.extra).
 function coupePrep(R) {
   const K = R.kit; if (K.coupe) return;
-  const D = COUPE[R.id], segs = new Map(), orgs = new Set(K.motors.map(m => m.grp)), C = K.coupe = { segs: [], mats: [], extra: [] }, faits = new Map();
+  const D = COUPE[R.id], segs = new Map(), axes = new Map(), orgs = new Set(K.motors.map(m => m.grp)), C = K.coupe = { segs: [], mats: [], extra: [] }, faits = new Map();
   R.body.root.traverse(o => {
-    const s = o.userData.seg, a = s !== undefined && D.segs[s];
-    if (a && !segs.has(s)) { const c = { g: o, o: V3(...a[0]), d: V3(...a[1]).normalize(), n: V3(0, -1, 0), plane: new THREE.Plane(), U: { value: new THREE.Vector4(0, 0, 1, 1e7) } }; segs.set(s, c); C.segs.push(c); }
+    const s = o.userData.seg, x = o.userData.coupeAxe, a = x || (s !== undefined && !segs.has(s) && D.segs[s]);      // coupeAxe : plan propre à un groupe, à la place de celui de son segment
+    if (a) { const c = { g: o, o: V3(...a[0]), d: V3(...a[1]).normalize(), n: V3(0, -1, 0), plane: new THREE.Plane(), U: { value: new THREE.Vector4(0, 0, 1, 1e7) } }; if (x) axes.set(o, c); else segs.set(s, c); C.segs.push(c); }
   });
   // Pour une maille : sa nature de pièce coupée (userData.coupe du plus proche parent, null dans un organe : jamais coupé) et le plan de son segment
   const ou = o => {
@@ -48,6 +50,7 @@ function coupePrep(R) {
     for (let x = o; x; x = x.parent) {
       if (orgs.has(x)) return [null, null];
       if (!piece && x.userData.coupe) piece = x.userData.coupe;
+      if (axes.has(x)) return [piece, axes.get(x)];
       if (x.userData.seg !== undefined) return [piece, segs.get(x.userData.seg) || null];
     }
     return [piece, null];
@@ -55,10 +58,11 @@ function coupePrep(R) {
   const verre = new Set([...LOOK_VERRE].map(k => T.M[k]).filter(Boolean));
   R.parts.forEach(p => {
     const [piece, c] = ou(p.o), m = p.m0, nom = (m.name || '').replace(/\|carter$/, '');
-    if (piece && c && !(piece === 'cao' && COUPE_ENTIER.has(nom))) {
+    if (piece === 'verre') p.c0 = null;                                       // reste en verre : le soufflet des ressorts du Delta, qui cache son ressort
+    else if (piece && c && !(piece === 'cao' && COUPE_ENTIER.has(nom))) {
       const fonte = COUPE_FONTE.has(nom), eclaire = m.isMeshStandardMaterial || m.isMeshPhongMaterial;      // section : il faut la normale (vNormal)
       const mode = !eclaire || /^decal\||^noir_marquage/.test(nom) ? 'surface' : piece === 'cao' && fonte ? 'creux' : 'plein';
-      const sec = piece === 'alu' ? COUPE_ALU : piece === 'coque' && (fonte || nom === 'resine_brute') ? COUPE_RESINE : piece === 'cao' && fonte || piece === 'fonte' && (fonte || nom === 'fonte_brute') ? COUPE_ALU : null;
+      const sec = piece === 'alu' ? COUPE_ALU : piece === 'carbone' ? COUPE_CARBONE : piece === 'coque' && (fonte || nom === 'resine_brute') ? COUPE_RESINE : piece === 'cao' && fonte || piece === 'fonte' && (fonte || nom === 'fonte_brute') ? COUPE_ALU : null;
       const k = m.uuid + '|' + C.segs.indexOf(c) + '|' + mode + '|' + sec;
       if (!faits.has(k)) { const cm = coupeMat(m, c, mode, sec, D.paroi); faits.set(k, cm); C.mats.push(cm); }
       p.c0 = faits.get(k);

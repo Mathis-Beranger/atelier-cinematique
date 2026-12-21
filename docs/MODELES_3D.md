@@ -408,7 +408,7 @@ avant en haut, après en bas). Aucun modèle tiers nouveau : tout est procédura
   le robot bouge : passage sur l’axe des articulations 2, 3, 4 dans un serre-câble à rotule, gaine en hélice autour de l’axe 1
   (tube dont les sommets sont recalculés par `set(q)`). Captures : `pl_av_ec6.png`, `pl_ap_ec6.png`, `pl_cmp_ec6_zoom.png`,
   `pl_ap_ec6_poses.png` (q1 = 120° et −150°).
-- **Kit de vide du Delta** (`buildDelta`, montré avec la ventouse des ateliers : `tool('cup')`) : bloc éjecteur vissé sous le
+- **Kit de vide du Delta** (`buildDelta` ; d'abord montré avec la seule ventouse des ateliers, toujours monté depuis le 2026-12-21) : bloc éjecteur vissé sous le
   bâti (corps en aluminium, silencieux en bronze fritté, deux électrovannes, vacuostat, arrivée d’air) et tuyau de vide qui
   descend au centre jusqu’au raccord du moyeu de la plateforme. Le tuyau est une courbe de Bézier à tangentes verticales,
   réécrite par `set(q)` : il suit la plateforme. Avant, la ventouse n’était reliée à rien. Captures : `pl_av3_wk.png` (avant,

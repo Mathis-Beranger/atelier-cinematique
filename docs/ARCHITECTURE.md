@@ -165,7 +165,8 @@ src/ + glb_atelier/ + glb_decor/  ──construire.py──▶  atelier_autonome
 - Delta : chaque bras est mené par le bloc moteur + réducteur de l'IRB 360 (`bloc_abb`, famille `bloc` : deux étages droits, chaque arbre sur son
   axe, `MECA.bloc.piv` ; écorché : `ecoOrgane`, rapports vrais). Le bâti et le capot se calculent pour le rayon de base et la butée basse
   (`deltaBati` : capot en disque, arcade au-dessus de chaque bras, plancher fendu et percé ; `DELTA_BLOC`), le balayage de
-  `test_scene_delta.py` (pas de 5°) en contrôle les jeux. Le modèle du RV n'est plus dans le registre ; son labo est procédural.
+  `test_scene_delta.py` (pas de 5°) en contrôle les jeux. Bâti, capot, bras, barres et plateau sont dessinés en code avec la classe `Usinage`
+  (`deltaFonte`, `deltaCapot`, `deltaBras`, `deltaTige`, `deltaPlateau`, `piecesDelta`) : des peaux fermées, avec leurs trous, qui se coupent dans l'écorché. Le modèle du RV n'est plus dans le registre ; son labo est procédural.
 - `integrer_composant.py <fiche> --cle k --famille servo|hd|rv|vis|fha|piles|plaque|frein|bloc [--site-seul <nœud>:<échelle> | --site-seul aucun]` :
   un organe trop lourd pour le fichier autonome est « site seul » ; le fichier autonome se replie sur un autre organe mis à
   l'échelle (ou garde l'organe type avec `aucun`). Les qualités `["site"]` et `["autonome"]` se lisent dans
