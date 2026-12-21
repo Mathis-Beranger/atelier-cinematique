@@ -4003,11 +4003,11 @@
    "ao": {
     "autonome": [
      8.0,
-     2.0
+     40.0
     ],
     "site": [
      8.0,
-     2.0
+     20.0
     ]
    },
    "niveau": "interieur",
@@ -4018,6 +4018,8 @@
     "n": "servo60",
     "s": 0.37
    },
+   "atlas_site": 2048,
+   "normales_faces": true,
    "js": {
     "ref": "2232 S 024 BX4 IE3-1024",
     "z": [
@@ -4341,11 +4343,11 @@
    "ao": {
     "autonome": [
      6.0,
-     3.0
+     40.0
     ],
     "site": [
      6.0,
-     2.0
+     20.0
     ]
    },
    "niveau": "atelier",
@@ -4354,6 +4356,7 @@
    ],
    "finesse_site": 1,
    "atlas_site": 1024,
+   "normales_faces": true,
    "js": {
     "ref": "A98L-0031-0027 (4 × LR14) ; boîtier B-84024EN fig. 7.3.1 (a)",
     "z": [
@@ -4437,17 +4440,19 @@
    "ao": {
     "autonome": [
      6.0,
-     3.0
+     40.0
     ],
     "site": [
      6.0,
-     2.0
+     20.0
     ]
    },
    "niveau": "interieur",
    "qualites": [
     "site"
    ],
+   "atlas_site": 2048,
+   "normales_faces": true,
    "js": {
     "ref": "J3 unit (B-84024EN, fig. 3 (b))",
     "z": [
@@ -4534,11 +4539,11 @@
    "ao": {
     "autonome": [
      6.0,
-     3.0
+     40.0
     ],
     "site": [
      6.0,
-     2.0
+     20.0
     ]
    },
    "niveau": "interieur",
@@ -4547,6 +4552,7 @@
    ],
    "finesse_site": 1,
    "atlas_site": 2048,
+   "normales_faces": true,
    "js": {
     "ref": "Servo Line 04, type 101, moyeu 1.0",
     "z": [

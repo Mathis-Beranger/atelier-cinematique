@@ -222,7 +222,7 @@ def fiche():
                     {'nom': 'frein_rotor', 'parent': 'frein', 'role': 'moyeu et disque garni : tournent avec l’arbre du moteur'}],
         'pieces': pieces,
         'rapports': {},
-        'integration': {'titre': 'frein de l’axe 3', 'titre_de': 'le frein de l’axe 3', 'u': 8, 'ao': 6, 'lmin': 3,
+        'integration': {'titre': 'frein de l’axe 3', 'titre_de': 'le frein de l’axe 3', 'u': 8, 'ao': 6, 'lmin': 40,
                         'tourne': ['frein_rotor'], 'appui': 0},
         'fiches': {},
         'sous_ensembles': [{'id': 'frein', 't': 'Frein à ressorts', 'cat': 'act',

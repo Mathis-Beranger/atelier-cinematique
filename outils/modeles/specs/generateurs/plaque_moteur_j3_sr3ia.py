@@ -171,7 +171,7 @@ def fiche():
         'groupes': [{'nom': 'plaque_j3', 'parent': None, 'role': 'plaque du moteur J3 et ses vis : fixes'}],
         'pieces': pieces,
         'rapports': {},
-        'integration': {'titre': 'plaque du moteur J3', 'titre_de': 'la plaque du moteur J3', 'u': 8, 'ao': 6, 'lmin': 3,
+        'integration': {'titre': 'plaque du moteur J3', 'titre_de': 'la plaque du moteur J3', 'u': 8, 'ao': 6, 'lmin': 40,
                         'appui': 0},
         'fiches': {
             'org_plaque_j3': {'t': 'Plaque du moteur J3', 'cat': 'struct', 's': 'FANUC SR-3iA · « J3 unit »',

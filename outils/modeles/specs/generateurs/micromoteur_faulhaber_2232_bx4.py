@@ -554,7 +554,7 @@ def fiche():
         'groupes': [{'nom': 'servo', 'parent': None, 'role': titre + ' (fixe)'},
                     {'nom': 'servo_rotor', 'parent': 'servo', 'role': 'rotor : tourne à la vitesse du moteur (rapport du réducteur)'}],
         'pieces': lp,
-        'integration': {'titre': 'micromoteur', 'titre_de': 'le micromoteur', 'u': 5, 'ao': 8, 'lmin': 2, 'tourne': ['servo_rotor'],
+        'integration': {'titre': 'micromoteur', 'titre_de': 'le micromoteur', 'u': 5, 'ao': 8, 'lmin': 40, 'tourne': ['servo_rotor'],
                         'enveloppe': {'r': 'R_c', 'z': ['-L_a', 'L1 + L_cab']}, 'appui': 0},
         'fiches': fiches,
         'sous_ensembles': [

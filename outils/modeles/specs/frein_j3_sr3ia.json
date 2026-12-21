@@ -955,7 +955,7 @@
   "titre_de": "le frein de l’axe 3",
   "u": 8,
   "ao": 6,
-  "lmin": 3,
+  "lmin": 40,
   "tourne": [
    "frein_rotor"
   ],

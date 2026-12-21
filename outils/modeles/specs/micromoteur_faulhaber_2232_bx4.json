@@ -2421,7 +2421,7 @@
   "titre_de": "le micromoteur",
   "u": 5,
   "ao": 8,
-  "lmin": 2,
+  "lmin": 40,
   "tourne": [
    "servo_rotor"
   ],
