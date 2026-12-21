@@ -25,6 +25,8 @@ outils/.venv/Scripts/python.exe outils/audit/rapport_assemblage.py captures/2026
 - Un groupe de 530 pièces se tient ; les autres sont pour la plupart des billes, des cages et des ressorts à moins de 0,2 mm de
   leur voisin (jeux de modèle, pas des défauts de montage).
 
+Mesures reprises le 2026-12-21 dans trois postures : voir la dernière section.
+
 ## Écarts, axe par axe (aires de pénétration, mm²)
 
 | Axe | Écart mesuré | Aire |
@@ -83,7 +85,7 @@ outils/.venv/Scripts/python.exe outils/audit/rapport_assemblage.py captures/2026
   dégager l'épaulement de la bride du moteur ; les passages de la courroie dans le carter J3 et le bras 1 suivent. Poulie × moteur : de 849 mm² à 0 ; la poulie motrice
   porte sur l'arbre (251 mm² de contact), l'arbre de la poulie menée sur le moyeu (179). Mesure : `captures/2026-12-12_audit_r6_r2/r6_j3`. Reste en J3 : le faisceau
   qui traverse le connecteur du codeur du moteur (chantier des câbles), le CSF-14 tenu par son seul moyeu.
-- **Axe 4, mesuré, pas corrigé** : entre le couvercle arrière du carter J3 (x −55,7) et sa paroi avant (73,2), 129 mm ; il en faut 143 pour le moteur avec frein (109,
+- **Axe 4, mesuré le 2026-12-12, corrigé le 2026-12-21 (voir plus bas)** : entre le couvercle arrière du carter J3 (x −55,7) et sa paroi avant (73,2), 129 mm ; il en faut 143 pour le moteur avec frein (109,
   imposé : un frein à chaque axe, [FANUC-LR] § 7.1), l'épaulement de sa bride (7) et le CSF-11 (≈ 26). Le modèle absorbe les 14 mm par deux recouvrements (épaulement dans
   le moyeu, cloche du réducteur dans la paroi avant). Pistes : moteur parallèle à l'axe avec un renvoi (le faisceau, qui passe déjà dans l'axe 4, y gagnerait sa place),
   ou ouverture de la paroi avant pour la cloche (−10 mm) plus 4 mm à trouver. À trancher avec une source sur la disposition réelle.
@@ -125,4 +127,39 @@ outils/.venv/Scripts/python.exe outils/audit/rapport_assemblage.py captures/2026
   `brideMoteur60` reprend le dessin de la bride de l'axe 1 du SR-3iA (fiches `lr_bride_moteur`, `lr_vis_bride_moteur`). Axe 1 : le moteur descend (il restait 5,3 mm sous son
   capot, il en reste 1,3), et la bride a un méplat à y = 30,5 contre le bac des piles. Axe 2 : le moteur ne peut pas reculer (capot à 0,6 mm de la paroi de l'oreille), donc
   le réducteur avance de 4 mm vers le bras ; un point du faisceau suit. Moyeu × moteur : 0 aux deux axes. Mesure : `captures/2026-12-12_faisceau/r6_br2`. Pas modélisé :
-  ce qui tient le moteur et la couronne de l'axe 2 à la tourelle à travers le moyeu du bras (FANUC ne publie pas l'arrangement des paliers de l'axe 2).
+  ce qui tient le moteur et la couronne de l'axe 2 à la tourelle à travers le moyeu du bras (FANUC ne publie pas l'arrangement des paliers de l'axe 2) ; fait le 2026-12-21.
+- **2026-12-21, structure intérieure des axes 1 à 4** : les coques n'avaient que leur peau. Chaque couronne et chaque moteur est maintenant vissé à une paroi coulée avec son carter, et chaque
+  sortie à un moyeu du segment qu'elle mène (formes DÉDUITES des faces d'appui et des cercles de vis des catalogues ; détail et sources : `INTERIEURS.md`, « Structure intérieure du 6 axes »).
+  - Axe 2 : un fourreau de la tourelle (r 43,5 à 47) passe autour du moteur, dans le rond du moyeu du bras 1, et porte la bride d'adaptation, donc la couronne.
+  - Axe 3 : le CSF-14 est dans l'articulation, couronne vissée dans la joue −y du bras 1, flexspline sur le moyeu du carter J3, un roulement à rouleaux croisés entre les deux. Le moteur est un
+    □60 (cadre de la fig. 3.1 (a) de [FANUC-LR], à l'échelle), et la courroie est toute dans la joue.
+  - Axe 4 : les 14 mm manquants venaient du choix du moteur. Le cadre de la figure fait 60 × 75, soit un β0.4iS sans frein, et non un β0.3iS avec frein (109 de long). Moteur et CSF-11 sont de
+    part et d'autre d'une cloison. Un étage d'engrenages 22 / 48 (DÉDUIT) rejoint l'axe 4 de l'atelier, 35 mm plus bas, par un arbre creux où passe le faisceau.
+  - Faisceau : les quatre brins sont toronnés à place fixe et ne se traversent plus ; un manchon à chaque articulation.
+- **2026-12-21, artefact `seg2/courroie#2`** : les dents de courroie sont des instances (`InstancedMesh`) que l'extracteur lisait comme une seule dent à l'origine. Il les déplie.
+- **2026-12-21, peau** : dans les languettes minces de la tourelle et du bras 1, la peau intérieure traversait la peau extérieure et se voyait en éclats noirs. `_sous_peau` retire ces faces, et
+  les voiles suivent l'intersection de leurs deux sections.
+
+### Mesures avant et après le 2026-12-21
+
+Recouvrements entre organes et segments (aire cumulée ; même outil, extracteur corrigé pour « après ») :
+
+| Posture | Avant | Après | dont câbles et tuyaux, avant → après |
+|---|---|---|---|
+| 0, 0, 0, 0, 0, 0 | 73 couples, 6 997 mm² | 32 couples, 833 mm² | 3 491 → 385 |
+| 0, 60, −70, 90, 0, 0 | 72 couples, 7 256 mm² | 35 couples, 870 mm² | 3 439 → 365 |
+| 0, −50, 30, −120, 90, 0 | 65 couples, 7 527 mm² | 30 couples, 1 122 mm² | 3 316 → 332 |
+
+À l'intérieur d'un même segment ou organe (posture zéro) : 35 435 → 12 949 mm².
+
+Ce qui reste, classé :
+
+1. **Joint torique du couvercle J3** (1 777 et 1 578 mm²) : posé dans le plan de joint sans gorge ; il faudrait la creuser dans le chant du carter.
+2. **Nez du poignet** (799 mm²) : vis et goupilles de la CAO enterrées, leurs trous ne sont pas modélisés.
+3. **Prises de l'avant-bras** (698 mm²) : corps des orifices dans la paroi, sans trou percé.
+4. **Vis des CSF-20** (766 et 694 mm² par réducteur) : filets en prise, propres au modèle de l'organe.
+5. Couronne du CSF-11, bride et centrage du moteur J4 × cloison (346 mm²) : faces en contact à x 36,0 et 46,3, comptées comme pénétration ; le jeu réel de la bride à la paroi est de 1,7 mm.
+6. En posture 0, −50, 30, −120, 90, 0 seulement, et inchangés : chape de l'avant-bras × poignet à q5 = 90° (377 mm², formes de la CAO) ; butée de l'axe 3 × joue +y du bras 1 à q3 = 30°
+   (102 mm² ; sa contre-butée n'est pas modélisée).
+7. Raccords de câbles aux articulations (moins de 130 mm² chacun) : départs voulus.
+8. **Hors mesure** : la fig. 3.1 (a) montre les moteurs J5 et J6 l'un derrière l'autre, en travers de l'avant-bras ; l'atelier les a côte à côte. À reprendre avec le schéma du poignet.
