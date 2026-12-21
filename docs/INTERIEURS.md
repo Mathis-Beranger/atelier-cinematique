@@ -855,8 +855,9 @@ mises en garde de montage) et [FANUC-LR] § 8.3 (repères). Les valeurs qu'aucun
   - Le β0.2iS a **deux trous φ 4,5 sur φ 46**, sur une diagonale, avec un centrage φ 30 de 2,5 mm de saillie ([FANUC-BIS] fig. 3 (a) ; fiche `servomoteur_fanuc_b02is.json` : `n_t`, `d_t`,
     `P_t`, `a_t`, `D_c`, `L_c`). Dans le repère du moteur, les trous sont à 45° et 225° ; le moteur est retourné (arbre vers le haut) : dans la scène, à **135° et 315°** (r = 23).
     Les deux autres coins reçoivent les vis d'assemblage M3 du carter (à 45° et 225° dans la scène).
-  - **Plaque** : disque d'aluminium φ 58 × 8 (déduit), de la face de la bride (fl) à fl + 8, alésage φ 30 (le centrage du moteur), taraudée M4 aux deux trous. **Deux vis M4 × 14** à six pans
-    creux (têtes φ 7 × 4, posées sur la face arrière de la bride, dans le dégagement de rayon 4,5 que le carter laisse autour des vis) traversent la bride (7,4) et entrent de 6,6 dans la plaque.
+  - **Plaque** : disque d'aluminium φ 58 × 8 (déduit), de la face de la bride (fl) à fl + 8, alésage φ 30 (le centrage du moteur), taraudée M4 aux deux trous. **Deux vis M4 × 10** à six pans
+    creux (têtes φ 7 × 4, posées sur la face arrière de la bride, dans les deux coins dégagés en équerre) traversent la bride (5) et entrent de 5 dans la plaque
+    (B-65302EN/08, § 1.3.3.1, p. 50 ; longueur déduite ; M4 × 14 avant le 2026-12-21, d'après la figure de l'édition 01).
   - **Quatre colonnes** φ 7 × 24 (acier, goujons M4 dans le plat) de la plaque (fl + 8) au dessous du plat (fl + 32, soit 32 sous le plat : la place de l'accouplement, inchangée), sur les
     axes x et y à ρ = 24,5. Elles ne gênent ni les vis du moteur (135° et 315°, rayon 23) ni les vis a-b de la bride du réducteur (45° et 225°, rayon 18,75, têtes sous le plat) : les
     quatre colonnes sont sur les axes, les vis sur les diagonales. Vis M4 × 14 de chaque colonne par-dessous, têtes sous la plaque, hors de l'emprise □ 40 du moteur (la tête commence à

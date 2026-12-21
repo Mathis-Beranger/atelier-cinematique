@@ -1030,12 +1030,12 @@ function build2R(M, K) {
 // de la gaine au moteur J1 et au bornier du boîtier à piles. Bras 2 : du bout de la gaine aux moteurs J3 et J4 (connecteurs sur leur face tournée vers
 // l'axe J2, près de l'arrière : le modèle de la vis n'a pas les leurs), et, le long de l'axe J2, jusqu'au moteur J2 que porte le bras 1 : sur l'axe,
 // les deux tronçons restent bout à bout quel que soit l'angle. Moteurs J1 et J2 : leurs points de branchement (ORG.cx). Puissance en noir, codeur en gris.
-// Vis de fixation d'un β0.2/5000iS : deux M4 × 45 (ISO 4762, tête φ 7 × 4) par ses deux trous φ 4,5, sur φ 46 à 45° ([FANUC-BIS] fig. 3 (a)). Les trous traversent tout le moteur
-// (flasque arrière, carter, bride de 7,4 mm) ; les têtes logent dans les poches du flasque arrière (fond à 39,7 mm de la face de bride : fiche servomoteur_fanuc_b02is.json,
-// z_fl − p_cb) et les vis dépassent de 5,3 mm sous la bride, dans le taraudage du support. Longueur déduite. g : le moteur (organ).
+// Vis de fixation d'un β0.2/5000iS : deux M4 × 10 (ISO 4762, tête φ 7 × 4) par ses deux trous φ 4,5, sur φ 46 à 45°. [FANUC-BIS] éd. 08, § 1.3.3.1, p. 50, vue de côté : les deux
+// coins du corps sont dégagés en équerre sur toute sa longueur, à 5 mm de la face d'appui (cote « 5 ») : la tête y descend et serre 5 mm de bride (z_en de la fiche
+// servomoteur_fanuc_b02is.json). La vis dépasse de 5 mm sous la bride, dans le taraudage du support. Longueur déduite. g : le moteur (organ).
 function visBrideB02(M, g, fiche) {
   const v = fi(new THREE.Group(), fiche); v.position.copy(g.position); v.quaternion.copy(g.quaternion); v.userData.ex = [[0, 0, 1], ORG.servo40.L + 70, 1]; g.parent.add(v);
-  const zt = 39.7, L = 45, d = 23 / Math.SQRT2;
+  const zt = 5, L = 10, d = 23 / Math.SQRT2;
   [[d, d], [-d, -d]].forEach(([x, y]) => { const t = pxVis(3.5, [x, y, zt], [0, 0, 1], M.metal); t.scale.z = 4 / 3.85; v.add(t, at(cyl('z', 2, L, M.metal, { f: 0.2 }), x, y, zt - L / 2)); });
   return v;
 }
@@ -1264,7 +1264,7 @@ function buildScara(M, K) {
   // plaque du moteur J3, les colonnettes du moteur J4 et le palier de l'écrou de cannelure. Fichier autonome : le corps plein de la CAO, dans le segment.
   const fonteBras2 = glbGroupe('scara', 'bras2').length > 0;
   if (fonteBras2) glbPiece(K, M, 'scara', 'bras2', j2).userData.coupe = 'fonte';
-  // Vis du moteur J2 : deux M4 × 12 (ISO 4762, tête φ 7 × 4) par les deux trous φ 4,5 de sa bride, sur φ 46 à 45° ([FANUC-BIS] fig. 3 (a)), vissées dans le fond du moyeu.
+  // Vis du moteur J2 : deux M4 × 10 (visBrideB02) par les deux trous φ 4,5 de sa bride, vissées dans le fond du moyeu.
   const mj2 = K.live && fonteBras2 && K.mot.find(m => m.i === 1);
   if (mj2) { visBrideB02(M, mj2.g, 'scara_vis_moteur_j2'); douilleArbre(M, mj2.g, 'servo40', 4, RECUL_J2); }
   ringAt(K, M, 1, j2, 'z', 64, [0, 0, -10]);
