@@ -496,13 +496,13 @@ function glbDecal(mat, name) {
 }
 function glbDecalMat(mat, c, hex) {
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = (T.caps && T.caps.maxAniso) || 1; t.encoding = THREE.sRGBEncoding;   // v vers le bas : convention glTF
-  Object.assign(mat, { map: t, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.2 });
+  Object.assign(mat, { map: t, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: 0.4, clearcoat: 0.3, clearcoatRoughness: 0.2, envMapIntensity: 0.45 });
   mat.color.copy(col(hex || '#111111')); mat.userData.carter = true;
 }
 // Finition des matières des modèles réalistes (peinture des FANUC, aciers, caoutchouc) : réglée à l'œil sur des captures (voir README)
 const GLB_FINI = {
   jaune_fanuc: { c: '#F2B400', r: 0.4, cc: 0.45, ccr: 0.12, env: 0.75 },             // jaune FANUC : vernis assez tendu, reflets de la halle modérés
-  noir_marquage: { c: '#151617', r: 0.42, cc: 0.45, ccr: 0.12 },                    // lettrage en relief du LR Mate, peint en noir sous le même vernis
+  noir_marquage: { c: '#131415', r: 0.42, cc: 0.3, ccr: 0.12, env: 0.45 },          // lettrage en relief du LR Mate, peint en noir sous le même vernis ; reflets baissés : il doit rester noir dans le studio de l'inspecteur
   // Peaux intérieures des carters (site) : aluminium brut de fonderie, clair et mat ; résine du capot, grise (teinte déduite, FANUC ne la donne pas)
   fonte_brute: { c: '#929495', r: 0.66, m: 0.35 }, resine_brute: { c: '#6E7073', r: 0.6 },
   noir_mat: { c: '#26282B', r: 0.64 },                                              // joints et panneaux noirs des carters : une peinture mate, pas un trou
@@ -3098,7 +3098,7 @@ async function init3D(pret) {
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); }
   const phys = (c, r, m, cc) => new THREE.MeshPhysicalMaterial({ color: col(c), roughness: r, metalness: m, clearcoat: cc, clearcoatRoughness: 0.25 });
   // Matériaux du robot : carter satiné, graphite, acier poli, outil orange, réducteur gris, caoutchouc mat, aluminium brossé, verre, vis rainurée
-  const M = { shell: phys('#CFD1D3', 0.42, 0, 0.5), dark: phys('#25282D', 0.5, 0.1, 0.3), metal: phys('#C9CFD6', 0.3, 1, 0), tool: phys('#F0641E', 0.38, 0.05, 0.6),
+  const M = { shell: phys('#CFD1D3', 0.42, 0, 0.5), dark: phys('#1E2125', 0.52, 0.1, 0.2), metal: phys('#C9CFD6', 0.3, 1, 0), tool: phys('#F0641E', 0.38, 0.05, 0.6),
     accent: phys('#A4ABB5', 0.5, 0.4, 0.2), rubber: phys('#252628', 0.88, 0, 0), alu: phys('#D3D8DE', 0.5, 0.92, 0), glass: phys('#DDE8F0', 0.08, 0, 1), screw: phys('#DCE0E5', 0.34, 0.9, 0) };
   // Carbone pultrudé (tiges du Delta) : noir très vernis, fibres dans le sens de la tige (texture : stries le long de v, donc sans étirement)
   M.carbon = new THREE.MeshPhysicalMaterial({ color: col('#FFFFFF'), map: carbonTex(), roughness: 0.34, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.06 });
