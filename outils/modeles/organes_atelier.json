@@ -4615,21 +4615,36 @@
   "bloc_abb": {
    "fichier": "bloc_moteur_reducteur_abb_irb360_axes13_entier.glb",
    "famille": "bloc",
-   "rayon_aretes": 0.6,
    "fiche": "outils/modeles/specs/bloc_moteur_reducteur_abb_irb360_axes13.json",
    "mobiles": {},
    "carters": [
     "carter",
-    "couvercle"
+    "couvercle",
+    "moteur_corps",
+    "moteur_arriere",
+    "moteur_capot"
    ],
    "retires": [
+    "^moteur_broches",
     "^moteur_stator",
     "^moteur_bobinage",
     "^arbre_moteur",
+    "^moteur_culasse",
     "^moteur_aimants",
+    "^moteur_aimants_s",
+    "^moteur_joint",
     "^frein_disque",
+    "^frein_moyeu",
     "^frein_armature",
     "^frein_electroaimant",
+    "^frein_bobine",
+    "^capteur_stator",
+    "^capteur_bobinage",
+    "^capteur_rotor",
+    "^moteur_roulement_bague_ext",
+    "^moteur_roulement_bague_int",
+    "^moteur_roulement_billes",
+    "^moteur_roulement_cage",
     "^roue_z2",
     "^roue_z4",
     "^arbre_intermediaire",
@@ -4644,16 +4659,27 @@
    "ao": {
     "autonome": [
      16.0,
-     12.0
+     40.0
     ],
     "site": [
      16.0,
-     6.0
+     20.0
     ]
    },
    "niveau": "atelier",
    "finesse_site": 1,
    "atlas_site": 2048,
+   "rayon_aretes": 0.6,
+   "sans_atlas": [
+    "moteur_broches",
+    "moteur_vis_capot",
+    "moteur_roulement_",
+    "roulement_sortie_billes",
+    "roulement_inter_billes",
+    "vis_",
+    "bouchons"
+   ],
+   "normales_faces": true,
    "js": {
     "ref": "Motor and Gear unit ax 1-3, 3HAC028017-001 (IRB 360, 3HAC030005-001 rév. AD)",
     "z": [
@@ -4668,8 +4694,13 @@
     },
     "kind": {
      "arbre_moteur": "in",
+     "moteur_culasse": "in",
      "moteur_aimants": "in",
+     "moteur_aimants_s": "in",
      "frein_disque": "in",
+     "frein_moyeu": "in",
+     "capteur_rotor": "in",
+     "moteur_roulement_bague_int": "in",
      "roue_z2": "inter",
      "roue_z4": "out",
      "arbre_intermediaire": "inter",
@@ -4694,13 +4725,27 @@
      "moteur_arriere": "abb_moteur_arriere",
      "moteur_capot": "abb_moteur_arriere",
      "moteur_connecteurs": "abb_moteur_arriere",
+     "moteur_vis_capot": "abb_vis",
+     "moteur_broches": "abb_moteur_arriere",
      "moteur_stator": "abb_moteur_actif",
      "moteur_bobinage": "abb_moteur_actif",
      "arbre_moteur": "abb_arbre_moteur",
+     "moteur_culasse": "abb_moteur_actif",
      "moteur_aimants": "abb_moteur_actif",
+     "moteur_aimants_s": "abb_moteur_actif",
+     "moteur_joint": "abb_joint",
      "frein_disque": "abb_frein",
+     "frein_moyeu": "abb_frein",
      "frein_armature": "abb_frein",
      "frein_electroaimant": "abb_frein",
+     "frein_bobine": "abb_frein",
+     "capteur_stator": "abb_capteur",
+     "capteur_bobinage": "abb_capteur",
+     "capteur_rotor": "abb_capteur",
+     "moteur_roulement_bague_ext": "abb_roulement",
+     "moteur_roulement_bague_int": "abb_roulement",
+     "moteur_roulement_billes": "abb_roulement",
+     "moteur_roulement_cage": "abb_roulement",
      "roue_z2": "abb_roue",
      "roue_z4": "abb_roue",
      "arbre_intermediaire": "abb_arbre_inter",
@@ -4757,19 +4802,37 @@
      "moteur_connecteurs": [
       10.0
      ],
+     "moteur_vis_capot": [
+      13.5
+     ],
+     "moteur_broches": [
+      10.0
+     ],
      "moteur_stator": [
       5.0
      ],
      "moteur_bobinage": [
-      6.0
+      5.0
      ],
      "arbre_moteur": [
       -3.0
      ],
+     "moteur_culasse": [
+      -1.0
+     ],
      "moteur_aimants": [
       -1.0
      ],
+     "moteur_aimants_s": [
+      -1.0
+     ],
+     "moteur_joint": [
+      3.6
+     ],
      "frein_disque": [
+      -2.0
+     ],
+     "frein_moyeu": [
       -2.0
      ],
      "frein_armature": [
@@ -4777,6 +4840,30 @@
      ],
      "frein_electroaimant": [
       11.0
+     ],
+     "frein_bobine": [
+      10.0
+     ],
+     "capteur_stator": [
+      11.4
+     ],
+     "capteur_bobinage": [
+      11.4
+     ],
+     "capteur_rotor": [
+      -2.5
+     ],
+     "moteur_roulement_bague_ext": [
+      5.0
+     ],
+     "moteur_roulement_bague_int": [
+      -0.5
+     ],
+     "moteur_roulement_billes": [
+      5.0
+     ],
+     "moteur_roulement_cage": [
+      5.0
      ],
      "roue_z2": [
       0.5
@@ -4880,6 +4967,13 @@
       "s": "À manque de courant (forme déduite)",
       "r": "Sans courant, des ressorts serrent le disque garni : le bras tient sa position à l'arrêt."
      },
+     "abb_capteur": {
+      "t": "Capteur de position du moteur",
+      "cat": "act",
+      "s": "Recopie R3.FB (forme déduite)",
+      "r": "Au bout de l'arbre, il donne l'angle du moteur à la commande, par le connecteur R3.FB du manuel.",
+      "k": "ABB ne donne pas son type dans ce manuel : un stator et un rotor bobinés sont dessinés."
+     },
      "abb_arbre_moteur": {
       "t": "Arbre et pignon du moteur",
       "cat": "struct",
@@ -4914,10 +5008,17 @@
     "subs": [
      {
       "id": "abb_moteur",
-      "t": "Moteur à frein",
+      "t": "Moteur",
       "cat": "act",
-      "r": "Moteur synchrone à aimants au néodyme dans un carter en aluminium, frein de maintien à l'arrière, pignon Z1 de 16 dents.",
-      "re": "^(moteur_bride|moteur_corps|moteur_arriere|moteur_capot|moteur_connecteurs|moteur_stator|moteur_bobinage|moteur_aimants|arbre_moteur|frein_disque|frein_armature|frein_electroaimant|vis_moteur|rondelles_moteur)$"
+      "r": "Moteur synchrone à aimants au néodyme dans un carter en aluminium, pignon Z1 de 16 dents taillé dans l'arbre.",
+      "re": "^(moteur_bride|moteur_corps|moteur_arriere|moteur_capot|moteur_vis_capot|moteur_connecteurs|moteur_broches|moteur_stator|moteur_bobinage|moteur_culasse|moteur_aimants|moteur_aimants_s|arbre_moteur|moteur_roulement_bague_ext|moteur_roulement_bague_int|moteur_roulement_billes|moteur_roulement_cage|moteur_joint|vis_moteur|rondelles_moteur)$"
+     },
+     {
+      "id": "abb_frein",
+      "t": "Frein et capteur de position",
+      "cat": "act",
+      "r": "Dans le bloc arrière : sans courant, le frein serre l'arbre ; le capteur mesure son angle.",
+      "re": "^(frein_disque|frein_moyeu|frein_armature|frein_electroaimant|frein_bobine|capteur_stator|capteur_bobinage|capteur_rotor)$"
      },
      {
       "id": "abb_train",
@@ -4943,7 +5044,9 @@
     ],
     "l1": [
      "abb_carter",
-     "abb_couvercle"
+     "abb_couvercle",
+     "abb_moteur_arriere",
+     "abb_moteur_carcasse"
     ],
     "appui": 0.0
    }
