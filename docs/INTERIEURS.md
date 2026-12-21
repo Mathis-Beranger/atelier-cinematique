@@ -356,8 +356,8 @@ couvercle de l'axe 2 descend de 82,5 (ses vis, de 127,5), plaque arrière recule
 - À chaque axe, le réducteur harmonique Harmonic Drive CSF-8-50-2XH-F (CSF mini à bride carrée □32, organe `hd8xh`, fiche
   `reducteur_harmonique_csf8_50_2xh_f.json`) est posé sur le plat porteur, bride carrée dessus, centrage φS 26 et générateur d'onde
   (saillie D = 6,5) dans l'alésage du plat ; sa bride de sortie porte le plat mené. Dessous, le servomoteur FANUC β0.2iS (`servo40`)
-  est suspendu par une lanterne : une plaque ronde φ 58 × 8 (alésage φ 30, le centrage du moteur) tenue par les deux trous φ 4,5 de sa bride, et quatre colonnes
-  jusque sous le plat (voir « Lanterne » plus bas). Fonctions `axe2R` (`src/app/09_scene.js`) et `r2Lanterne` (`src/postes/cellule.js`).
+  est suspendu par une lanterne d'aluminium φ 60 × 32 tenue par les deux trous φ 4,5 de sa bride et vissée sous le plat (voir « Lanterne » plus
+  bas). Fonctions `axe2R` (`src/app/09_scene.js`) et `r2Lanterne` (`src/postes/cellule.js`).
 - **Alésage d'entrée** (le « à vérifier » de `NOMENCLATURES.md` § 5.2) : le générateur d'onde du CSF-8-2XH-F est alésé à φ3 H7
   ([HD-MINI] tab. 184-1, φT ; clés des sources : `NOMENCLATURES.md` § 7), son moyeu ne reçoit pas l'arbre φ8 du β0.2iS ([FANUC-BIS] fig. 3 (a)). **Déduit** : un accouplement à
   soufflet (moyeux à serrage φ8 et φ3, φ15, 17 à 19 mm de long) les relie, logé dans la lanterne (32 mm, déduite : la place de
@@ -804,7 +804,7 @@ mises en garde de montage) et [FANUC-LR] § 8.3 (repères). Les valeurs qu'aucun
 
 - **Corrections de ce que le code posait** :
   - `butee` (deux plots de caoutchouc cylindriques, contact à limite + 4°) est retirée, remplacée par une goupille et un plot d'acier (ci-dessous) ;
-  - les deux « serre-câbles » (boîtes de 7 × 12 × 5 en x = 62 et 125) deviennent des colliers à agrafe ; la gaine passe de φ 7 à φ 9 (elle porte maintenant les deux rallonges du
+  - les deux « serre-câbles » (boîtes de 7 × 12 × 5 en x = 62 et 125) deviennent des colliers à agrafe (celui de l'axe 1, un renvoi d'angle) ; la gaine passe de φ 7 à φ 9 (elle porte maintenant les deux rallonges du
     moteur 2), le passage de la platine de φ 8 à φ 10,4 et sa rondelle de φ 11 à φ 13 ;
   - les câbles allaient du presse-étoupe du moteur au boîtier : ils finissent maintenant par les fiches AMP de [FANUC-BIS], puis des rallonges. Le texte « aucun câble » de
     l'audit est périmé depuis `cablage2R` (2026-12-09) ;
@@ -821,56 +821,58 @@ mises en garde de montage) et [FANUC-LR] § 8.3 (repères). Les valeurs qu'aucun
     liquide ni projection : aucune fiche n'a de risque d'eau, et le sens des fiches est donc libre. **Décidé** : elles restent couchées (une fiche vers le bas ferait remonter la rallonge
     qui la prolonge, et le câble du moteur 2 pendrait sous le plat 1), et chaque câble de moteur fait quand même une boucle d'égouttage avant la fiche : c'est ce que la mise en garde
     demande quand la fiche ne regarde pas vers le bas, et cela coûte une courbe. Si le bras travaillait sous un arrosage, il faudrait retourner les moteurs et couvrir les fiches.
-  - Moteur 1 : fiches à plat sur la semelle, une bride en oméga derrière le verrou de chaque fiche ; prises dans deux presse-étoupe de la face +x du boîtier de raccordement (ramené
-    de 28 à 22 mm en x pour laisser la place). Moteur 2 : fiches pendues à la hauteur des sorties, côté +y du plat 1 ; chaque rallonge monte à ρ > 124 (hors de l'aplomb de la
-    platine, qui tourne dessous), revient sous le plat 1 (collier à agrafe), et les deux entrent dans un embout d'acier où commence la gaine φ 9 jusqu'à la boucle de l'axe 1.
+  - Moteur 1 : fiches à plat sur la semelle, une bride en oméga à côté du verrou de chaque fiche ; rallonges dans deux presse-étoupe de la face +x du boîtier de raccordement (22 × 56 × 26).
+    Moteur 2 (2026-12-21) : fiches sanglées sur une équerre de 3 mm vissée sous le plat 1, elles ne pendent plus ; chaque rallonge monte à ρ > 116 (hors de l'aplomb de la platine, dont
+    le coin est à 115), revient sous le plat 1 (collier à agrafe), et les deux entrent dans un embout moulé où commence la gaine φ 9.
   - Les câbles dessinés (≈ 40 mm de trajet visible) sont plus courts que les 300 mm réels : le surplus serait lové (déduit).
-  - **Passage de la platine** : le câble de la boucle de l'axe 1 descend par le trou φ 10,4 de la platine (le câble φ 9 y passe droit, à 0,7 mm du bord) ; il en sort par un presse-étoupe
-    coudé (de Hp + 10 à Hp + 16, φ 13), à l'horizontale à z = Hp + 15, le dessous du câble à 0,5 mm au-dessus de la platine. L'ancien tracé (axe à Hp + 13,6) la traversait sur 0,9 mm : trouvé
-    par `test_cable_2r_suit_l_axe_1` (`outils/modeles/test_scene_robots.py`), qui vérifie maintenant le jeu au bord du trou (≥ 0,3 mm), au large du réducteur (ρ > 40) et des butées de l'axe 1
-    (≥ 1 mm, goupille et plot), sous le plat 1, et le bout du câble sur le serre-câble. `test_butees_2r_touchent_aux_limites` vérifie le contact (jeu < 0,3 mm, même hauteur) à ± 173° et ± 153°,
-    plus de 1 mm à ± 170° et ± 150°, plus de 5 mm dans la course.
+  - **Boucle de l'axe 1** : la gaine descend droite par le trou φ 10,4 de la platine (0,7 mm au bord). Un renvoi d'angle moulé (déduit) la tient à chaque bout, sur la platine et sous
+    le plat 1 : la boucle y entre dans un vrai trou, tangente à son cercle. Vérifié par `test_cable_2r_suit_l_axe_1` (`outils/modeles/test_scene_robots.py`) : jeu au bord du trou
+    (≥ 0,3 mm), au large du réducteur (ρ > 40) et des butées de l'axe 1 (≥ 1 mm), sous le plat 1, bout de la boucle sur le renvoi. `test_butees_2r_touchent_aux_limites` vérifie le contact
+    (jeu < 0,3 mm, même hauteur) à ± 173° et ± 153°, plus de 1 mm à ± 170° et ± 150°, plus de 5 mm dans la course.
+  - **Presse-étoupe** : LAPP SKINTOP MS-M, creux ([LAPP], catalogue en ligne « SKINTOP MS-M », products.lappgroup.com) : M12 × 1,5, câbles φ 3,5 à 7, clé 16, longueur 26,5 dont 6,5 de filet ;
+    M16 × 1,5, φ 4,5 à 10, clé 20, 33 dont 7. Partage entre corps, écrou et dôme : déduit de la photo.
   - Le fichier autonome pose le β0.4iS × 2/3 : ses sorties sont à y = 25,1 et plus haut (z 152 et 132 au moteur 2) que celles du β0.2iS du site (y 31, z 144 et 124,5). Les fiches
     suivent la sortie du modèle (`ORG.servo40.cx` ; dans l'inspecteur, le bout de l'amorce de 20 mm que dessine le moteur).
   - Contrôle fait dans les deux livraisons, à θ = 0 : aucune ligne médiane de câble à moins de 3 mm d'une autre (sauf à l'entrée de l'embout), des colonnes de la lanterne ou du corps des
     moteurs. Les fiches et rallonges du moteur 2 restent à ρ > 124 de l'axe 1.
 - **Butées** : une goupille d'acier fixe et un plot d'acier tournant, à l'opposé du zéro, qui se touchent à **± 173°** (axe 1) et **± 153°** (axe 2), soit 3° au-delà des limites de l'atelier
   (± 170° et ± 150°, inchangées ; la marge de 3° est déduite). Face plane du plot contre goupille ronde : demi-largeur du plot = ρ · sin(180° − contact) − rayon de la goupille.
-  - Axe 1 : goupille φ 4, plantée de 6 mm dans la platine (−x, ρ = 42, hauteur libre 22) ; plot de 6,2 × 10 × 12 sous le plat 1 (radialement de 37 à 47), deux vis M3 par-dessus.
-    Demi-largeur 42 · sin 7° − 2 = 3,1 mm.
-  - Axe 2 : goupille φ 8, plantée de 6 mm dans le plat 1 (ρ = 32 du côté du bras 1, hauteur libre 18,7 : elle s'arrête 4,5 mm sous le plat 2) ; plot de 21 × 11 × 14 sous le plat 2, deux vis
-    M3. Demi-largeur 32 · sin 27° − 4 = 10,5 mm.
-  - Mesuré sur la scène (jeu entre la goupille et la face du plot) : 2,2 mm à θ1 = ± 170°, 0,0 à ± 173° ; 1,5 mm à θ2 = ± 150°, 0,0 à ± 153° ; recouvrement en hauteur de 6,6 mm (axe 1)
-    et 9,5 mm (axe 2). Aucune collision sur toute la plage de l'atelier, ni aux limites combinées (± 170°, ± 150°).
+  - Le plot (acier) porte **deux vis sans tête opposées** (ISO 4026) freinées par un contre-écrou bas (ISO 4035 : M4, clé 7, 2,2 ; M5, clé 8, 2,7) : la butée se règle (déduit, 2026-12-21).
+    Le bout de la vis remplace la face du plot dans la formule.
+  - Axe 1 : goupille φ 6, plantée de 6 mm dans la platine à ρ = 79, 165° ; plot de 14 × 6,8 × 20 sous le plat 1, à − 15° du bras (la boucle de câble n'y passe jamais) ; vis M4.
+    Demi-largeur 79 · sin 7° − 3 = 6,6 mm. À ce rayon, un tour de vis (0,7 mm) vaut 0,5°, et l'effort de butée est moitié moindre qu'à ρ = 42 (valeur d'avant). La goupille s'arrête 1,5 mm
+    sous la gaine du plat 1, qu'elle croise à θ1 = 165°.
+  - Axe 2 : goupille φ 8, plantée de 6 mm dans le plat 1 (ρ = 32 du côté du bras 1, elle s'arrête 4,5 mm sous le plat 2) ; plot de 16 × 11 × 14 sous le plat 2, vis M5.
+    Demi-largeur 32 · sin 27° − 4 = 10,5 mm.
   - Même principe que la goupille et l'ergot de l'axe 1 du LR Mate 200iD (FANUC B-83494EN, fig. 3.3 (a)) ; rayons, diamètres et longueurs déduits.
-- **Visserie des deux CSF-8-50-2XH-F** : vis à six pans creux, classe 12.9 (JIS B 1176 recommandé), tête φ 5,5 × 3 (`pxVis`).
-  - Bride de sortie ([HD-MINI] tab. 193-1) : 4 × M3 sur φ 15,5, 2,0 N·m, couple transmissible 13 N·m ; têtes sur le dessus du plat mené, qui les traverse (et la cale de 2,86 mm de l'axe 1).
-    Longueur déduite : M3 × 18 (plat de 12 + cale + 3 d'engagement) à l'axe 1, M3 × 14 (plat de 10 + 4) à l'axe 2.
+- **Visserie des deux CSF-8-50-2XH-F** : vis à six pans creux, classe 12.9 (JIS B 1176 recommandé), tête φ 5,5 × 3 (`lotVis`). Les tiges sont dessinées jusqu'à la face du réducteur
+  seulement : le modèle de l'organe n'a pas de taraudage.
+  - Bride de sortie ([HD-MINI] tab. 193-1) : 4 × M3 sur φ 15,5, 2,0 N·m, couple transmissible 13 N·m ; têtes noyées dans le dessus du plat mené (lamage φ 6 × 3,4), qui les traverse
+    (et la cale de 2,86 mm de l'axe 1). Longueur déduite : M3 × 16 à l'axe 1, M3 × 10 à l'axe 2.
   - Bride carrée ([HD-MINI] tab. 192-1, version 2XH ; fig. 193-1, « Part A ») : 2 × M3 sur φ 37,5, 0,85 N·m, filet utile 3,6 mm, couple transmissible 7 N·m (le couple de crête du CSF-8-50
     est de 6,6 N·m : deux vis suffisent). **Montage du catalogue** : dans les taraudages a-b (45° et 225°), **par-dessous**, têtes sous le plat porteur, dans la lanterne (le plat est entre la
     bride et la lanterne). Longueur déduite : M3 × 14 à l'axe 1 (plat de 10 + 4 dans la bride) ; à l'axe 2, la bride est noyée de 1,3 dans le plat 1 (12) : 10,7 + 5,3, M3 × 16.
     **Deux vis de plus** (déduit) dans les trous lisses c-d (135° et 315°, φ 3,4, tab. 184-1), par-dessus, M3 × 10 (bride de 5,5 + 4,5 dans le plat), pour tenir la bride par ses deux
     diagonales ; tête sur la bride (face moteur + F = 5,5 ; à l'axe 2, le lamage de 1,3 laisse la bride à 4,2 au-dessus du plat 1).
-- **Lanterne** (2026-12-10, `r2Lanterne` dans `src/postes/cellule.js`, appelée par `axe2R`) : le moteur est tenu comme sur la machine, par les trous de sa bride.
+- **Lanterne** (`r2Lanterne` dans `src/postes/cellule.js`, appelée par `axe2R` ; d'une seule pièce depuis le 2026-12-21, elle avait une plaque et quatre colonnes) : le moteur est tenu comme sur
+  la machine, par les trous de sa bride.
   - Le β0.2iS a **deux trous φ 4,5 sur φ 46**, sur une diagonale, avec un centrage φ 30 de 2,5 mm de saillie ([FANUC-BIS] fig. 3 (a) ; fiche `servomoteur_fanuc_b02is.json` : `n_t`, `d_t`,
     `P_t`, `a_t`, `D_c`, `L_c`). Dans le repère du moteur, les trous sont à 45° et 225° ; le moteur est retourné (arbre vers le haut) : dans la scène, à **135° et 315°** (r = 23).
-    Les deux autres coins reçoivent les vis d'assemblage M3 du carter (à 45° et 225° dans la scène).
-  - **Plaque** : disque d'aluminium φ 58 × 8 (déduit), de la face de la bride (fl) à fl + 8, alésage φ 30 (le centrage du moteur), taraudée M4 aux deux trous. **Deux vis M4 × 14** à six pans
-    creux (têtes φ 7 × 4, posées sur la face arrière de la bride, dans le dégagement de rayon 4,5 que le carter laisse autour des vis) traversent la bride (7,4) et entrent de 6,6 dans la plaque.
-  - **Quatre colonnes** φ 7 × 24 (acier, goujons M4 dans le plat) de la plaque (fl + 8) au dessous du plat (fl + 32, soit 32 sous le plat : la place de l'accouplement, inchangée), sur les
-    axes x et y à ρ = 24,5. Elles ne gênent ni les vis du moteur (135° et 315°, rayon 23) ni les vis a-b de la bride du réducteur (45° et 225°, rayon 18,75, têtes sous le plat) : les
-    quatre colonnes sont sur les axes, les vis sur les diagonales. Vis M4 × 14 de chaque colonne par-dessous, têtes sous la plaque, hors de l'emprise □ 40 du moteur (la tête commence à
-    21 de l'axe, la bride finit à 20). Plaque φ 58 : elle reste dans le rayon 30 du bout du plat 1.
-  - **Fichier autonome** : le moteur de remplacement (β0.4iS réduit aux 2/3, `ORG.servo40.s`) a **quatre trous** φ 3,7 sur φ 46,7 à 45° (bride de 4, centrage φ 33,3). La lanterne suit les
-    données du moteur posé : alésage φ 33,3, quatre vis M3 (têtes φ 5,5 × 3) à 45°, 135°, 225° et 315°. Les colonnes et leurs vis sont les mêmes. Les cotes du β0.2iS sont celles de la
-    fiche ; seul le moteur de remplacement s'en écarte.
-  - Les vis ne se dessinent qu'en modèle vivant (atelier et inspecteur) ; la plaque et les colonnes, partout. Fiches : `r2_plaque_moteur`, `r2_colonne_lanterne`, `r2_vis_moteur`,
-    `r2_vis_colonne` (l'ancienne fiche `lanterne` est supprimée).
-  - Contrôle (boîtes englobantes de toutes les pièces de la lanterne, deux axes, deux livraisons) : aucun recouvrement entre la plaque, les colonnes et les têtes de vis (a-b, c-d, moteur,
-    colonnes), aucune ligne médiane de câble à moins de son rayon + 1 mm d'une de ces pièces. Ce qui est **déduit** : le disque, ses cotes, les colonnes (φ, ρ), les vis des colonnes et les
-    longueurs ; ce qui est **imprimé** : les trous du moteur (nombre, diamètre, cercle, angle, centrage).
+  - Pièce d'aluminium φ 60 × 32, tournée puis fraisée (déduit) : fond de 8 (alésage φ 30, deux taraudages M4), quatre piliers de 40° sur les axes x et y (rayons 22 à 30), couronne de 4 contre
+    le plat. Quatre fenêtres : on voit l'accouplement et on le serre. **Quatre vis M4 × 35** par-dessous, sur φ 50, têtes noyées, 7,4 mm de prise dans le plat. Les piliers ne gênent ni les vis du
+    moteur (135° et 315°) ni les vis a-b de la bride du réducteur (45° et 225°, têtes jusqu'à r 21,5).
+  - **Fichier autonome** : le moteur de remplacement (β0.4iS réduit aux 2/3, `ORG.servo40.s`) a **quatre trous** φ 3,7 sur φ 46,7 à 45° (bride de 4, centrage φ 33,3) : alésage φ 33,3, quatre vis M3.
+- **Banc usiné** (2026-12-21) : le 2R n'a pas de fabricant, ses formes sont **déduites** de l'usage des bancs de laboratoire ; aucune hauteur ni longueur de la cinématique n'a changé.
+  - Semelle 200 × 200 × 12 et platine 170 × 170 × 10, anodisées noires ; **deux flasques** 156 × 158 × 12 à la place des quatre colonnettes (voile de 8 autour d'une fenêtre de 98 × 100). Vis
+    ISO 4762 noyées : M6 (semelle), M5 × 14 (platine sur les chants des flasques).
+  - **Plats 1 et 2** : enveloppes de deux moyeux (rayons 34 et 30, puis 27 et 23), épaisseurs 12 et 10 (inchangées), poches en treillis de triangles (nervures de 5, coins de fraise r 4, fond de 4
+    et 3,5). `brasUsine`, `Usinage` (plaque, tour, secteur, vis) dans `src/app/09_scene.js` : chaque pièce est une seule maille, chaque lot de vis en fait deux.
+  - **Porte-stylo** : douille à billes à bride **THK LMF12UU** ([THK-LMF], cotes reprises par les distributeurs du catalogue LMF : φ 21 × 30, bride φ 42 × 6, 4 trous 4,5 / 8 × 4,4 sur φ 32), bride
+    sur le plat 2, corps au travers ; tige rectifiée φ 12, deux bagues d'arrêt DIN 705 A12 (φ 22 × 12, la norme), ressort entre la bague basse et la douille, écrou moleté. La pointe n'a pas bougé.
+  - **Mesuré** (`outils/audit/`, site) : recouvrements de câblage de 13 à 249 mm² avant ; après, 1 à 29 mm² dans des presse-étoupe dont l'alésage est plus grand que le câble (rayons
+    relevés sur les mailles : 4,57 contre 4,5) : c'est l'incertitude de l'outil sur un tube ouvert. 332 mailles avant, 258 après.
 - **Repères de zéro** : un trait de 0,9 mm de chaque côté de chaque articulation, côté +y, alignés quand l'angle est nul (pratique FANUC § 8.3, « scribe marks »). Axe 1 : trait clair sur
-  la platine (r 32 à 41), trait sombre sur le plat 1 (r 21 à 28). Axe 2 : trait sombre sur le plat 1 (r 23 à 28) et sur le plat 2 (r 17 à 22). Places et longueurs déduites.
+  la platine (r 35 à 44), trait sombre sur le plat 1 (r 25 à 32). Axe 2 : trait sombre sur le plat 1 (r 23 à 28) et sur le plat 2 (r 19 à 24). Places et longueurs déduites.
 - **Pas fait** :
   - les câbles de frein : les moteurs du 2R n'ont pas de frein ; le blindage et les repères de câbles ne sont pas dessinés ;
   - la longueur réelle des amorces (300 mm) et la position verticale des fiches (FANUC) : voir ci-dessus.

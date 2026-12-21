@@ -14,6 +14,7 @@
 // face de dos est avancée d'un cheveu (gl_FragDepth, comme polygonOffset) : la paroi l'emporte, sans moirage.
 // Le Schéma garde la main (tout translucide) ; le projecteur des leçons garde ses doubles atténués, entiers.
 const COUPE = {
+  r2: { paroi: 0, segs: { 0: [[0, 0, 90], [0, 0, 1]], 1: [[100, 0, 213.4], [1, 0, 0]], 2: [[75, 0, 248.9], [1, 0, 0]] } },         // bras 2R : pièces usinées pleines (« alu »)
   scara: { paroi: 3.2, segs: { 0: [[0, 0, 300], [0, 0, 1]], 1: [[125, 0, 27], [1, 0, 0]], 2: [[100, 0, 106], [1, 0, 0]] } },
   r3: { paroi: 2.4, segs: { 0: [[0, 0, 66], [0, 0, 1]], 1: [[90, 0, 152], [1, 0, 0]], 2: [[75, 0, 234], [1, 0, 0]] } },           // SR-3iA à 0,75
   r6: { paroi: 3.2, segs: { 0: [[0, 0, 85], [0, 0, 1]], 1: [[0, 0, 280], [0, 0, 1]], 2: [[0, 0, 142], [0, 0, 1]], 3: [[7, 0, 12], [1, 0, 0]],
@@ -57,7 +58,7 @@ function coupePrep(R) {
     if (piece && c && !(piece === 'cao' && COUPE_ENTIER.has(nom))) {
       const fonte = COUPE_FONTE.has(nom), eclaire = m.isMeshStandardMaterial || m.isMeshPhongMaterial;      // section : il faut la normale (vNormal)
       const mode = !eclaire || /^decal\||^noir_marquage/.test(nom) ? 'surface' : piece === 'cao' && fonte ? 'creux' : 'plein';
-      const sec = piece === 'coque' && (fonte || nom === 'resine_brute') ? COUPE_RESINE : piece === 'cao' && fonte || piece === 'fonte' && (fonte || nom === 'fonte_brute') ? COUPE_ALU : null;
+      const sec = piece === 'alu' ? COUPE_ALU : piece === 'coque' && (fonte || nom === 'resine_brute') ? COUPE_RESINE : piece === 'cao' && fonte || piece === 'fonte' && (fonte || nom === 'fonte_brute') ? COUPE_ALU : null;
       const k = m.uuid + '|' + C.segs.indexOf(c) + '|' + mode + '|' + sec;
       if (!faits.has(k)) { const cm = coupeMat(m, c, mode, sec, D.paroi); faits.set(k, cm); C.mats.push(cm); }
       p.c0 = faits.get(k);
