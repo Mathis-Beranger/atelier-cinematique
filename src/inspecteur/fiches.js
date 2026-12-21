@@ -64,7 +64,7 @@ const FICHES = {
     e: 'Grande longévité ; on contrôle la graisse et le jeu angulaire en sortie.' },
   org_fha: { t: 'Actionneur creux', cat: 'act', s: 'Harmonic Drive FHA-C mini : moteur, réducteur et codeur en un bloc',
     r: 'Tout un axe dans un seul boîtier : le moteur, le réducteur harmonique (50:1), le codeur et le roulement de sortie. Le centre est creux, et les câbles des axes suivants y passent.',
-    c: 'Le moteur plat entraîne directement le générateur d’onde du réducteur ; la bride de sortie tourne sur un roulement à rouleaux croisés qui porte seul les efforts du bras. Harmonic Drive ne publie pas l’intérieur : le modèle le montre plein.',
+    c: 'Le moteur plat entraîne directement le générateur d’onde du réducteur ; la bride de sortie tourne sur un roulement à rouleaux croisés qui porte seul les efforts du bras. Harmonic Drive nomme ces organes sans en publier la coupe : l’extérieur est coté, l’intérieur du modèle est déduit (réducteur aux cotes du CSF de même taille).',
     n: [['Axe 1 du 3R', 'FHA-11C-50 : □60 × 56, 8,3 N·m'], ['Axe 2 du 3R', 'FHA-8C-50 : □50 × 48,5, 3,3 N·m']],
     k: 'Rapport 50 : la bride de sortie tourne 50 fois moins vite que le moteur, avec un couple 50 fois plus grand, moins les pertes.' },
   org_vis: { t: 'Vis à billes cannelée', cat: 'act', s: 'Axes 3 et 4 du SCARA',
@@ -124,7 +124,7 @@ const FICHES = {
   rouleaux_croises: { t: 'Roulement à rouleaux croisés', cat: 'act', s: 'Palier de sortie', r: 'Porter les efforts du bras, radiaux, axiaux et le moment de renversement, avec un seul roulement très compact.', c: 'Des rouleaux cylindriques disposés en V alterné, un sur deux tourné de 90°, roulent entre deux bagues à pistes en V : chacun reprend la charge dans un sens.', n: [['Rouleaux (ici)', '42']], e: 'Le jeu de ce roulement devient du jeu en bout de bras : on le contrôle en poussant le bras.' },
   // Actionneurs creux Harmonic Drive FHA-C mini du 3R (site) : cotes et couples du catalogue (docs/NOMENCLATURES.md § 5, [HD-FHA])
   fha_carter: { t: 'Boîtier de l’actionneur creux', cat: 'act', s: 'Harmonic Drive FHA-C mini', r: 'Il loge le moteur, le réducteur harmonique et le codeur, porte la bague extérieure du roulement de sortie et se fixe au bras par sa bride carrée.',
-    c: 'Harmonic Drive ne publie pas l’intérieur : il est montré plein. Le passage creux traverse tout l’actionneur, et les câbles de l’axe suivant y passent.',
+    c: 'Aluminium usiné ; les encoches des coins laissent passer les têtes des vis de fixation. Le passage creux traverse tout l’actionneur, et les câbles de l’axe suivant y passent.',
     n: [['FHA-8C-50', '□50 × 48,5 ; 0,40 kg'], ['FHA-11C-50', '□60 × 56 ; 0,62 kg']] },
   fha_sortie: { t: 'Bride de sortie', cat: 'act', s: 'Harmonic Drive FHA-C mini', r: 'Le segment suivant s’y visse : elle tourne à la vitesse de l’axe, 50 fois moins vite que le moteur.',
     c: 'Elle est creuse au centre (φ6,2 sur le FHA-8C, φ8 sur le FHA-11C) : les câbles traversent l’axe sans se tordre autour.', n: [['Rapport', '50:1'], ['Couple maximal', '3,3 N·m (FHA-8C), 8,3 N·m (FHA-11C)']] },

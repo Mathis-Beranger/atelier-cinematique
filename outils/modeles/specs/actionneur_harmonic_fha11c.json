@@ -20,11 +20,27 @@
   },
   {
    "id": "HDC",
-   "titre": "CSG/CSF Component Sets : Rating Table (tableau 038-2)",
+   "titre": "CSG/CSF Component Sets : Rating Table (tableau 038-2), cotes (tableau 041-1)",
    "editeur": "Harmonic Drive LLC",
    "nature": "fabricant",
    "url": "https://www.harmonicdrive.net/_hd/content/documents/CSG-CSF_Component.pdf",
    "consulte": "2026-12-09"
+  },
+  {
+   "id": "HDN",
+   "titre": "New Product News Vol. 41 : Compact flat AC servo actuator FHA-C mini series (n° 2109-2R-FHA-Cmini-A6-news41_E), p. 1 et 2 : photographies légendées (réducteur CSF, roulement à rouleaux croisés, moteur, codeur)",
+   "editeur": "Harmonic Drive Systems Inc.",
+   "nature": "fabricant",
+   "url": "https://www.hds.co.jp/Portals/0/files/english/products/news/newproduct/pdf/news_vol41_en.pdf",
+   "consulte": "2026-12-21"
+  },
+  {
+   "id": "HDG",
+   "titre": "AC Servo Actuators FHA-C, Engineering Data (1018853, 11/2019, V03), p. 12 : tableau 12.1, FHA-17C",
+   "editeur": "Harmonic Drive SE",
+   "nature": "fabricant",
+   "url": "https://harmonicdrive.de/fileadmin/Downloads/Produkte/Projektierungsanleitungen/ED_FHA_C_E_1018853_11_2019_V03.pdf",
+   "consulte": "2026-12-21"
   }
  ],
  "cotes": {
@@ -297,11 +313,6 @@
    "unite": "-",
    "deduite": "longueur des rouleaux : 0,9 d_w, plus courts que leur diamètre (pas de contact en bout)"
   },
-  "ch_w": {
-   "valeur": 0.2,
-   "unite": "mm",
-   "deduite": "chanfrein des rouleaux"
-  },
   "j_r": {
    "valeur": 0.5,
    "unite": "mm",
@@ -316,11 +327,6 @@
    "valeur": 0.05,
    "unite": "mm",
    "deduite": "jeu entre rouleaux et pistes, et entre les bagues"
-  },
-  "e_r": {
-   "valeur": 2,
-   "unite": "mm",
-   "deduite": "paroi radiale de la bague extérieure (non publiée)"
   },
   "e_w": {
    "valeur": 1,
@@ -341,6 +347,806 @@
    "valeur": 0.5,
    "unite": "mm",
    "deduite": "chanfreins des arêtes extérieures (non cotés)"
+  },
+  "r_en": {
+   "valeur": 4,
+   "unite": "mm",
+   "deduite": "arrondi du fond des encoches des coins (HDN, photographies)"
+  },
+  "e_lev": {
+   "valeur": 2.3,
+   "unite": "mm",
+   "deduite": "bord clair du centrage autour de la bague extérieure noire (HDN, p. 2 : ≈ 4 % de son diamètre)"
+  },
+  "p_rb": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "retrait de la bague extérieure sous la face du centrage (HDN, p. 2)"
+  },
+  "e_tu": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "paroi du tube du passage creux"
+  },
+  "e_col": {
+   "valeur": 1.6,
+   "unite": "mm",
+   "deduite": "collerette claire du tube, visible au centre de la bride (HDN, p. 1 et 2)"
+  },
+  "e_jb": {
+   "valeur": 1,
+   "unite": "mm",
+   "deduite": "joint noir sous la boîte des câbles (HDN, p. 2)"
+  },
+  "e_cvb": {
+   "valeur": 4,
+   "unite": "mm",
+   "deduite": "couvercle de la boîte des câbles (HDN, p. 2 : trait à cette hauteur sous le dessus)"
+  },
+  "r_bx": {
+   "valeur": 1.5,
+   "unite": "mm",
+   "deduite": "arrondi des coins de la boîte"
+  },
+  "c_vb": {
+   "valeur": 5,
+   "unite": "mm",
+   "deduite": "encoches des vis aux coins du couvercle (HDN, p. 2)"
+  },
+  "p_vb": {
+   "valeur": 2.2,
+   "unite": "mm",
+   "deduite": "profondeur de ces encoches"
+  },
+  "r_vb": {
+   "valeur": 1.9,
+   "unite": "mm",
+   "deduite": "têtes des vis du couvercle (M2, bombées)"
+  },
+  "k_vb": {
+   "valeur": 1.3,
+   "unite": "mm",
+   "deduite": "hauteur de ces têtes"
+  },
+  "l_gt": {
+   "valeur": 9,
+   "unite": "mm",
+   "deduite": "manchon thermorétractable à la sortie de chaque câble (HDN, p. 2)"
+  },
+  "e_gt": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "son épaisseur"
+  },
+  "l_eq": {
+   "valeur": 16,
+   "unite": "mm",
+   "deduite": "étiquette grise sur le flanc +x, entre la bride et le capot : largeur (HDN, p. 2)"
+  },
+  "L_eq": {
+   "valeur": 32,
+   "unite": "mm",
+   "deduite": "étiquette : longueur (HDN, p. 2)"
+  },
+  "e_et": {
+   "valeur": 0.15,
+   "unite": "mm",
+   "deduite": "épaisseur de l’étiquette"
+  },
+  "e_tx": {
+   "valeur": 0.05,
+   "unite": "mm",
+   "deduite": "épaisseur dessinée de l’encre"
+  },
+  "h_t1": {
+   "valeur": 1.7,
+   "unite": "mm",
+   "deduite": "étiquette : hauteur de la première ligne"
+  },
+  "h_t2": {
+   "valeur": 1.2,
+   "unite": "mm",
+   "deduite": "étiquette : hauteur des autres lignes"
+  },
+  "p_tx": {
+   "expr": "l_eq / (2 + 2)",
+   "unite": "mm",
+   "deduite": "interligne de l’étiquette"
+  },
+  "A": {
+   "valeur": 40,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : φA h6, diamètre extérieur de la couronne"
+  },
+  "F_c": {
+   "valeur": 5,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : F, de la face A à la face de montage"
+  },
+  "E_c": {
+   "valeur": 2,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : E, saillie du centrage φI"
+  },
+  "C_1": {
+   "valeur": 14.5,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : C1, de la face A au bout du moyeu de la flexspline"
+  },
+  "D_c1": {
+   "valeur": 2,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : D, saillie du moyeu de la flexspline"
+  },
+  "J_c": {
+   "valeur": 17.8,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : φJ, moyeu de la flexspline"
+  },
+  "Q_c": {
+   "valeur": 35,
+   "unite": "mm",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : Q, cercle des trous de la couronne"
+  },
+  "n_c": {
+   "valeur": 8,
+   "unite": "-",
+   "source": "HDC",
+   "ou": "tableau 041-1, colonne 11 (CSF) : L, nombre de trous φM de la couronne"
+  },
+  "dZ": {
+   "valeur": 2,
+   "unite": "-",
+   "source": "HDC",
+   "ou": "p. 3, « Operating Principle » : la flexspline a deux dents de moins que la couronne"
+  },
+  "Z_f": {
+   "expr": "2 * N",
+   "unite": "-",
+   "deduite": "dents de la flexspline : rapport N = Zf / (Zc − Zf)"
+  },
+  "Z_c": {
+   "expr": "Z_f + dZ",
+   "unite": "-",
+   "deduite": "dents de la couronne"
+  },
+  "k_e": {
+   "valeur": 0.55,
+   "unite": "-",
+   "deduite": "facteur de similitude des pièces non publiées (taille / 20), comme les fiches CSF de l’atelier"
+  },
+  "d_p": {
+   "valeur": 26.4,
+   "unite": "mm",
+   "deduite": "diamètre primitif de la flexspline : 2,4 × taille, comme les fiches CSF de l’atelier"
+  },
+  "m_d": {
+   "expr": "d_p / Z_f",
+   "unite": "mm",
+   "deduite": "module : diamètre primitif / nombre de dents"
+  },
+  "r_pf": {
+   "expr": "d_p / 2",
+   "unite": "mm",
+   "deduite": "rayon primitif de la flexspline"
+  },
+  "r_pc": {
+   "expr": "m_d * Z_c / 2",
+   "unite": "mm",
+   "deduite": "rayon primitif de la couronne"
+  },
+  "a_t": {
+   "valeur": 0.92,
+   "unite": "-",
+   "deduite": "saillie des dents, en modules"
+  },
+  "a_p": {
+   "valeur": 1.12,
+   "unite": "-",
+   "deduite": "creux des dents, en modules"
+  },
+  "l_dt": {
+   "valeur": 0.18,
+   "unite": "-",
+   "deduite": "demi-largeur d’une dent à sa tête, en modules"
+  },
+  "l_dp": {
+   "valeur": 1.15,
+   "unite": "-",
+   "deduite": "demi-largeur d’une dent à son pied, en modules"
+  },
+  "r_fp": {
+   "expr": "r_pf - a_p * m_d",
+   "unite": "mm",
+   "deduite": "fond des creux de la flexspline"
+  },
+  "r_fi": {
+   "expr": "r_fp - 0.66 * k_e",
+   "unite": "mm",
+   "deduite": "intérieur de la couronne de dents de la flexspline (paroi des fiches CSF)"
+  },
+  "e_ju": {
+   "expr": "0.5 * k_e",
+   "unite": "mm",
+   "deduite": "paroi de la jupe de la flexspline (fiches CSF)"
+  },
+  "e_fd": {
+   "expr": "k_e",
+   "unite": "mm",
+   "deduite": "fond de la flexspline, avec le raccord du moyeu"
+  },
+  "e_mf": {
+   "expr": "2.5 * k_e",
+   "unite": "mm",
+   "deduite": "moyeu de la flexspline, serré par les vis"
+  },
+  "z_c1": {
+   "expr": "z_b - w_r",
+   "unite": "mm",
+   "deduite": "couronne rigide juste derrière la bague extérieure du roulement"
+  },
+  "z_c0": {
+   "expr": "z_c1 - F_c - E_c",
+   "unite": "mm",
+   "deduite": "son autre face : largeur publiée F + E"
+  },
+  "z_f0": {
+   "expr": "z_c0 + 0.1",
+   "unite": "mm",
+   "deduite": "bout ouvert de la flexspline (retrait G des fiches CSF)"
+  },
+  "z_f1": {
+   "expr": "z_c1 - 0.5 * k_e",
+   "unite": "mm",
+   "deduite": "fin de la denture de la flexspline"
+  },
+  "z_fd": {
+   "expr": "z_f0 + F_c + C_1 - D_c1",
+   "unite": "mm",
+   "deduite": "face extérieure du fond de la flexspline : longueur publiée F + C1 − D"
+  },
+  "r_cv": {
+   "expr": "r_fp + 2 * j_n",
+   "unite": "mm",
+   "deduite": "logement de la flexspline dans la bride de sortie"
+  },
+  "r_ta": {
+   "expr": "d_h / 2 + e_tu",
+   "unite": "mm",
+   "deduite": "extérieur du tube du passage creux"
+  },
+  "r_hf": {
+   "expr": "r_ta + j_n",
+   "unite": "mm",
+   "deduite": "alésage du moyeu de la flexspline : le tube y passe"
+  },
+  "M_vf": {
+   "valeur": 2,
+   "unite": "mm",
+   "deduite": "vis du fond de la flexspline sur la bride de sortie (non publiées)"
+  },
+  "n_vf": {
+   "valeur": 6,
+   "unite": "-",
+   "deduite": "leur nombre (tableau 041-1 : six trous φS au moyeu du CSF-11)"
+  },
+  "r_vf": {
+   "expr": "(J_c - M_vf) / 2",
+   "unite": "mm",
+   "deduite": "leur cercle : les têtes passent à côté du tube central"
+  },
+  "k_dk": {
+   "valeur": 1.9,
+   "unite": "-",
+   "deduite": "tête des petites vis : 1,9 fois le diamètre (ISO 4762, M1,6 à M2,5)"
+  },
+  "M_c": {
+   "valeur": 2,
+   "unite": "mm",
+   "deduite": "vis de la couronne rigide, têtes noyées"
+  },
+  "k_nc": {
+   "valeur": 0.2,
+   "unite": "mm",
+   "deduite": "têtes noyées de cette valeur sous la face de la couronne"
+  },
+  "L_bo": {
+   "expr": "7.6 * k_e",
+   "unite": "mm",
+   "deduite": "largeur de la came et du roulement souple (fiches CSF)"
+  },
+  "z_o0": {
+   "expr": "z_f0 + 0.6 * k_e",
+   "unite": "mm",
+   "deduite": "came : face côté moteur"
+  },
+  "z_o1": {
+   "expr": "z_o0 + L_bo",
+   "unite": "mm",
+   "deduite": "came : face côté sortie"
+  },
+  "z_ob": {
+   "expr": "(z_o0 + z_o1) / 2",
+   "unite": "mm",
+   "deduite": "plan des billes du roulement souple"
+  },
+  "R_ob": {
+   "expr": "r_fi - 2.6 * k_e",
+   "unite": "mm",
+   "deduite": "cercle des billes du roulement souple (fiches CSF)"
+  },
+  "d_ob": {
+   "expr": "2 * 2 * k_e",
+   "unite": "mm",
+   "deduite": "billes du roulement souple (fiches CSF)"
+  },
+  "n_ob": {
+   "valeur": 24,
+   "unite": "-",
+   "deduite": "nombre de billes (fiches CSF)"
+  },
+  "r_og": {
+   "expr": "d_ob / 2 + 0.08 * k_e",
+   "unite": "mm",
+   "deduite": "rayon des gorges"
+  },
+  "e_bg": {
+   "expr": "1.5 * k_e",
+   "unite": "mm",
+   "deduite": "épaulements des bagues du roulement souple, de part et d’autre du cercle des billes (fiches CSF)"
+  },
+  "a_og": {
+   "expr": "degrees(acos(e_bg / r_og))",
+   "unite": "deg",
+   "deduite": "bord des gorges"
+  },
+  "r_rc": {
+   "expr": "r_oi - 1.24 * k_e",
+   "unite": "mm",
+   "deduite": "la came et sa bague ne s’ovalisent qu’au-delà de ce rayon"
+  },
+  "r_oi": {
+   "expr": "R_ob - 2.6 * k_e",
+   "unite": "mm",
+   "deduite": "came : profil extérieur, sous la bague intérieure"
+  },
+  "n_pp": {
+   "valeur": 6,
+   "unite": "-",
+   "source": "HDG",
+   "ou": "tableau 12.1, FHA-17C : « Number of pole pairs » ; repris pour les tailles 8 et 11, dont il n’est pas publié"
+  },
+  "Z_en": {
+   "valeur": 18,
+   "unite": "-",
+   "deduite": "encoches du stator : 18 pour 12 pôles, bobinage concentré à une bobine par dent (non publié)"
+  },
+  "tau_e": {
+   "expr": "180 / Z_en",
+   "unite": "deg",
+   "deduite": "demi-pas d’encoche"
+  },
+  "R_al": {
+   "valeur": 26,
+   "unite": "mm",
+   "deduite": "alésage du boîtier = extérieur du stator : ≈ 3 de paroi au droit des encoches des coins"
+  },
+  "r_si": {
+   "valeur": 17,
+   "unite": "mm",
+   "deduite": "alésage du stator"
+  },
+  "g_e": {
+   "valeur": 0.4,
+   "unite": "mm",
+   "deduite": "entrefer du moteur (non publié)"
+  },
+  "w_d": {
+   "valeur": 2.6,
+   "unite": "mm",
+   "deduite": "largeur des dents"
+  },
+  "b_o": {
+   "valeur": 1,
+   "unite": "mm",
+   "deduite": "ouverture d’encoche"
+  },
+  "h_be": {
+   "valeur": 0.8,
+   "unite": "mm",
+   "deduite": "épaisseur des becs"
+  },
+  "h_ch": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "pente du bec vers la dent"
+  },
+  "e_cs": {
+   "expr": "w_d + e_iso",
+   "unite": "mm",
+   "deduite": "culasse du stator, un peu plus épaisse que les dents"
+  },
+  "e_iso": {
+   "valeur": 0.4,
+   "unite": "mm",
+   "deduite": "isolant sous les têtes de bobines"
+  },
+  "r_be": {
+   "expr": "r_si + h_be",
+   "unite": "mm",
+   "deduite": "dos des becs"
+  },
+  "r_fo": {
+   "expr": "R_al - e_cs",
+   "unite": "mm",
+   "deduite": "fond des encoches"
+  },
+  "t_f": {
+   "expr": "sqrt(r_fo ** 2 - (w_d / 2) ** 2)",
+   "unite": "mm",
+   "deduite": "où le flanc de la dent rejoint le fond d’encoche"
+  },
+  "th_f": {
+   "expr": "tau_e - degrees(atan(w_d / 2 / t_f))",
+   "unite": "deg",
+   "deduite": "angle du coin du fond d’encoche"
+  },
+  "j_b": {
+   "valeur": 0.12,
+   "unite": "mm",
+   "deduite": "isolant entre bobine et tôles"
+  },
+  "x_b0": {
+   "expr": "r_be + h_ch + j_b",
+   "unite": "mm",
+   "deduite": "début radial des bobines"
+  },
+  "e_bo": {
+   "expr": "(x_b0 * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e))) / cos(radians(tau_e)) - j_b",
+   "unite": "mm",
+   "deduite": "épaisseur d’une bobine de chaque côté de la dent : la moitié de l’encoche"
+  },
+  "x_b1": {
+   "expr": "sqrt(r_fo ** 2 - (w_d / 2 + e_bo) ** 2) - j_b",
+   "unite": "mm",
+   "deduite": "fin radiale des bobines"
+  },
+  "h_tb": {
+   "valeur": 2.4,
+   "unite": "mm",
+   "deduite": "saillie des têtes de bobines"
+  },
+  "r_tb": {
+   "expr": "e_bo - j_b",
+   "unite": "mm",
+   "deduite": "arrondi des têtes de bobines"
+  },
+  "e_cl": {
+   "valeur": 2.5,
+   "unite": "mm",
+   "deduite": "cloison du boîtier entre le réducteur et le moteur"
+  },
+  "e_fl": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "flasque arrière, qui porte le second roulement"
+  },
+  "j_t": {
+   "valeur": 0.4,
+   "unite": "mm",
+   "deduite": "jeu des têtes de bobines à la cloison et au flasque"
+  },
+  "z_cl": {
+   "expr": "z_c0 - e_cl",
+   "unite": "mm",
+   "deduite": "face arrière de la cloison"
+  },
+  "z_cv": {
+   "expr": "-L_b + e_cov",
+   "unite": "mm",
+   "deduite": "plan de joint du boîtier et du capot du codeur"
+  },
+  "z_fl": {
+   "expr": "z_cv + e_fl",
+   "unite": "mm",
+   "deduite": "face avant du flasque arrière"
+  },
+  "z_s1": {
+   "expr": "z_cl - j_t - h_tb",
+   "unite": "mm",
+   "deduite": "paquet de tôles : bout côté réducteur"
+  },
+  "z_s0": {
+   "expr": "z_fl + j_t + h_tb",
+   "unite": "mm",
+   "deduite": "paquet de tôles : bout côté codeur"
+  },
+  "r_ro": {
+   "expr": "r_si - g_e",
+   "unite": "mm",
+   "deduite": "rayon du rotor"
+  },
+  "r_cul": {
+   "valeur": 14.5,
+   "unite": "mm",
+   "deduite": "culasse du rotor, sous les aimants"
+  },
+  "a_pole": {
+   "expr": "180 / n_pp",
+   "unite": "deg",
+   "deduite": "pas polaire du rotor"
+  },
+  "a_aim": {
+   "expr": "a_pole - 2 * j_a",
+   "unite": "deg",
+   "deduite": "ouverture d’un aimant"
+  },
+  "j_a": {
+   "valeur": 1.5,
+   "unite": "deg",
+   "deduite": "demi-écart entre deux aimants"
+  },
+  "d_r": {
+   "valeur": 12,
+   "unite": "mm",
+   "deduite": "arbre creux et alésage des deux roulements : série 67 (ISO 15), la plus fine, seule à loger autour du passage creux"
+  },
+  "D_r": {
+   "valeur": 18,
+   "unite": "mm",
+   "deduite": "roulements : diamètre extérieur (ISO 15)"
+  },
+  "B_r": {
+   "valeur": 4,
+   "unite": "mm",
+   "deduite": "roulements : largeur (ISO 15)"
+  },
+  "Z_r": {
+   "valeur": 12,
+   "unite": "-",
+   "deduite": "roulements : nombre de billes (non publié ici)"
+  },
+  "Dw_r": {
+   "valeur": 1.8,
+   "unite": "mm",
+   "deduite": "roulements : diamètre des billes, la moitié de la section"
+  },
+  "e_ep": {
+   "valeur": 0.8,
+   "unite": "mm",
+   "deduite": "épaulement des logements des roulements"
+  },
+  "r_mo": {
+   "expr": "D_r / 2 + e_tu + e_ep",
+   "unite": "mm",
+   "deduite": "moyeux de la cloison et du flasque, autour des roulements"
+  },
+  "z_ra": {
+   "expr": "z_c0 - e_cl / 2 - B_r",
+   "unite": "mm",
+   "deduite": "roulement avant : face arrière"
+  },
+  "z_rr": {
+   "expr": "z_cv + e_ep",
+   "unite": "mm",
+   "deduite": "roulement arrière : face arrière"
+  },
+  "r_je": {
+   "expr": "r_mo + j_t",
+   "unite": "mm",
+   "deduite": "intérieur de la jante du rotor"
+  },
+  "e_vo": {
+   "expr": "B_r / 2",
+   "unite": "mm",
+   "deduite": "voile du rotor"
+  },
+  "r_ar": {
+   "expr": "r_ta + j_n",
+   "unite": "mm",
+   "deduite": "alésage de l’arbre creux : il tourne autour du tube"
+  },
+  "k_g": {
+   "valeur": 0.52,
+   "unite": "-",
+   "deduite": "rayon de gorge : 0,52 Dw"
+  },
+  "k_ep": {
+   "valeur": 0.32,
+   "unite": "-",
+   "deduite": "hauteur des épaulements : 0,32 Dw sous le centre de la bille"
+  },
+  "j_cg": {
+   "valeur": 0.08,
+   "unite": "mm",
+   "deduite": "jeu des alvéoles de la cage"
+  },
+  "e_cg": {
+   "valeur": 0.36,
+   "unite": "-",
+   "deduite": "épaisseur radiale de la cage : 0,36 Dw"
+  },
+  "k_cb": {
+   "valeur": 0.62,
+   "unite": "-",
+   "deduite": "fond de la cage"
+  },
+  "k_ch": {
+   "valeur": 0.2,
+   "unite": "-",
+   "deduite": "doigts de la cage"
+  },
+  "ch_r": {
+   "valeur": 0.2,
+   "unite": "mm",
+   "deduite": "arrondis des bagues"
+  },
+  "e_cc": {
+   "valeur": 2,
+   "unite": "mm",
+   "deduite": "paroi du capot du codeur"
+  },
+  "M_cv": {
+   "valeur": 2.5,
+   "unite": "mm",
+   "deduite": "vis du capot du codeur (non cotées)"
+  },
+  "L_cv": {
+   "valeur": 16,
+   "unite": "mm",
+   "deduite": "leur longueur"
+  },
+  "e_vc": {
+   "valeur": 3.4,
+   "unite": "mm",
+   "deduite": "leurs axes, à cette distance des bords"
+  },
+  "p_cv": {
+   "expr": "M_cv + 0.4",
+   "unite": "mm",
+   "deduite": "profondeur de leurs lamages"
+  },
+  "z_cd": {
+   "expr": "z_cv - 4",
+   "unite": "mm",
+   "deduite": "disque du codeur : face arrière"
+  },
+  "t_cd": {
+   "valeur": 0.8,
+   "unite": "mm",
+   "deduite": "épaisseur du disque de verre"
+  },
+  "r_cd": {
+   "expr": "R_al - 2 * e_vc",
+   "unite": "mm",
+   "deduite": "rayon du disque du codeur"
+  },
+  "r_cm": {
+   "expr": "d_r / 2 + 2",
+   "unite": "mm",
+   "deduite": "moyeu du disque"
+  },
+  "n_gr": {
+   "valeur": 60,
+   "unite": "-",
+   "deduite": "traits dessinés (un vrai disque en porte des milliers)"
+  },
+  "w_gr": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "largeur d’un trait"
+  },
+  "l_gr": {
+   "valeur": 2,
+   "unite": "mm",
+   "deduite": "longueur d’un trait"
+  },
+  "e_gr": {
+   "valeur": 0.06,
+   "unite": "mm",
+   "deduite": "épaisseur dessinée du dépôt de chrome"
+  },
+  "e_pc": {
+   "valeur": 1.2,
+   "unite": "mm",
+   "deduite": "épaisseur de la carte"
+  },
+  "z_pc": {
+   "expr": "z_cd - 2.2",
+   "unite": "mm",
+   "deduite": "carte du codeur : face avant"
+  },
+  "r_pc1": {
+   "expr": "R_al - j_t",
+   "unite": "mm",
+   "deduite": "carte : rayon extérieur"
+  },
+  "r_pc0": {
+   "expr": "r_cm + 1",
+   "unite": "mm",
+   "deduite": "carte : alésage"
+  },
+  "h_te": {
+   "valeur": 2.4,
+   "unite": "mm",
+   "deduite": "demi-largeur de la tête de lecture"
+  },
+  "h_ci": {
+   "valeur": 0.9,
+   "unite": "mm",
+   "deduite": "hauteur des circuits"
+  },
+  "a_ci": {
+   "valeur": 5,
+   "unite": "mm",
+   "deduite": "circuit principal"
+  },
+  "b_ci": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "circuits d’interface"
+  },
+  "r_fil": {
+   "valeur": 0.6,
+   "unite": "mm",
+   "deduite": "rayon des fils de phase isolés"
+  },
+  "p_fil": {
+   "valeur": 2,
+   "unite": "mm",
+   "deduite": "leur entraxe"
+  },
+  "w_fn": {
+   "valeur": 8,
+   "unite": "mm",
+   "deduite": "fenêtre des fils sous la boîte"
+  },
+  "h_fn": {
+   "expr": "h_tb + j_t",
+   "unite": "mm",
+   "deduite": "hauteur de cette fenêtre"
+  },
+  "z_fn": {
+   "expr": "z_fl + h_fn / 2",
+   "unite": "mm",
+   "deduite": "sa cote : au droit des têtes de bobines arrière"
+  },
+  "e_fi": {
+   "valeur": 0.02,
+   "unite": "mm",
+   "deduite": "filet entre deux corps empilés d’une même pièce"
+  },
+  "rho_toles": {
+   "valeur": 7.65,
+   "unite": "g/cm³",
+   "deduite": "tôles magnétiques"
+  },
+  "rho_cu": {
+   "valeur": 5.5,
+   "unite": "g/cm³",
+   "deduite": "bobines : cuivre et émail, l’air entre les fils compris"
+  },
+  "rho_aim": {
+   "valeur": 7.5,
+   "unite": "g/cm³",
+   "deduite": "aimants NdFeB"
+  },
+  "rho_pcb": {
+   "valeur": 1.85,
+   "unite": "g/cm³",
+   "deduite": "circuit imprimé"
+  },
+  "rho_verre": {
+   "valeur": 2.5,
+   "unite": "g/cm³",
+   "deduite": "verre du disque du codeur"
   },
   "rho_alu": {
    "valeur": 2.7,
@@ -398,9 +1204,9 @@
    "deduite": "demi-largeur du roulement"
   },
   "r_e": {
-   "expr": "dp / 2 + a_v + e_r",
+   "expr": "D_n / 2 - e_lev",
    "unite": "mm",
-   "deduite": "rayon extérieur de la bague extérieure"
+   "deduite": "rayon extérieur de la bague extérieure : elle affleure dans le centrage (HDN, p. 2)"
   },
   "L_w": {
    "expr": "k_w * d_w",
@@ -486,7 +1292,12 @@
   {
    "nom": "fha_sortie",
    "parent": "fha",
-   "role": "bride de sortie : tourne à la vitesse de sortie (1/{N} du moteur)"
+   "role": "bride de sortie, jupe de la flexspline et tube central : tournent à la vitesse de sortie (1/{N} du moteur)"
+  },
+  {
+   "nom": "fha_rotor",
+   "parent": "fha",
+   "role": "arbre creux, rotor, came du générateur d’onde et disque du codeur : tournent à la vitesse du moteur, en sens inverse de la sortie"
   }
  ],
  "pieces": [
@@ -495,15 +1306,16 @@
    "groupe": "fha",
    "matiere": "alu",
    "matiere_source": {
-    "deduite": "boîtier en aluminium (non publié)"
+    "source": "HDN",
+    "ou": "p. 1 et 2, photographies : boîtier en aluminium usiné nu"
    },
-   "role": "boîtier □{H} de l’actionneur FHA-11C : bride percée de {n_f} trous φ{d_f} sur φ{P_f}, encoches des têtes de vis ; intérieur (moteur, réducteur de taille 11, codeur) non publié, montré plein",
+   "role": "boîtier □{H} de l’actionneur FHA-11C : bride percée de {n_f} trous φ{d_f} sur φ{P_f}, encoches des têtes de vis ; il porte la couronne rigide, le stator et le roulement avant du moteur (intérieur déduit)",
    "animation": "fixe",
    "eclate": [
     -1.0
    ],
    "fiche": "fha_carter",
-   "carter": false,
+   "carter": true,
    "construction": [
     {
      "prisme": {
@@ -559,7 +1371,7 @@
       ],
       "couches": [
        {
-        "z": "-L_b + e_cov"
+        "z": "-e_f"
        },
        {
         "z": 0
@@ -568,47 +1380,114 @@
      }
     },
     {
+     "unir": [
+      {
+       "prisme": {
+        "contours": [
+         {
+          "repete": {
+           "motif": [
+            [
+             "h",
+             "n0"
+            ],
+            [
+             "n0",
+             "n0",
+             {
+              "conge": "r_en",
+              "pas": 6
+             }
+            ],
+            [
+             "n0",
+             "h"
+            ]
+           ],
+           "nombre": "n_f"
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "z_cv"
+         },
+         {
+          "z": "-e_f / 2"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
      "percer": [
       {
        "revolution": {
         "profil": [
          [
           0,
-          "z_b - w_r - j_ax"
-         ],
-         [
-          "r_e",
-          "z_b - w_r - j_ax"
+          1
          ],
          [
           "r_e",
           1
          ],
          [
-          0,
-          1
-         ]
-        ]
-       }
-      },
-      {
-       "revolution": {
-        "profil": [
-         [
-          0,
-          "-L_b - 1"
+          "r_e",
+          "z_c1"
          ],
          [
-          "d_h / 2",
-          "-L_b - 1"
+          "A / 2",
+          "z_c1"
          ],
          [
-          "d_h / 2",
-          1
+          "A / 2",
+          "z_c0"
+         ],
+         [
+          "r_pc",
+          "z_c0"
+         ],
+         [
+          "r_pc",
+          "z_c0 - e_cl / 2 / 2"
+         ],
+         [
+          "D_r / 2 - e_ep",
+          "z_c0 - e_cl / 2 / 2"
+         ],
+         [
+          "D_r / 2 - e_ep",
+          "z_ra + B_r"
+         ],
+         [
+          "D_r / 2",
+          "z_ra + B_r"
+         ],
+         [
+          "D_r / 2",
+          "z_ra"
+         ],
+         [
+          "r_mo",
+          "z_ra"
+         ],
+         [
+          "r_mo",
+          "z_cl"
+         ],
+         [
+          "R_al",
+          "z_cl"
+         ],
+         [
+          "R_al",
+          "z_cv - 1"
          ],
          [
           0,
-          1
+          "z_cv - 1"
          ]
         ]
        }
@@ -633,234 +1512,94 @@
       {
        "boite": {
         "x": [
-         "n0",
-         "h + 1"
+         "-w_fn / 2",
+         "w_fn / 2"
         ],
         "y": [
-         "n0",
+         "R_al - 1",
          "h + 1"
         ],
         "z": [
-         "-L_b - 1",
-         "-e_f"
+         "z_fl",
+         "z_fl + h_fn"
         ]
        }
       },
       {
-       "boite": {
-        "x": [
-         "n0",
-         "h + 1"
-        ],
-        "y": [
-         "-h - 1",
-         "-n0"
-        ],
-        "z": [
-         "-L_b - 1",
-         "-e_f"
-        ]
-       }
-      },
-      {
-       "boite": {
-        "x": [
-         "-h - 1",
-         "-n0"
-        ],
-        "y": [
-         "n0",
-         "h + 1"
-        ],
-        "z": [
-         "-L_b - 1",
-         "-e_f"
-        ]
-       }
-      },
-      {
-       "boite": {
-        "x": [
-         "-h - 1",
-         "-n0"
-        ],
-        "y": [
-         "-h - 1",
-         "-n0"
-        ],
-        "z": [
-         "-L_b - 1",
-         "-e_f"
-        ]
-       }
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "nom": "capot_codeur",
-   "groupe": "fha",
-   "matiere": "alu",
-   "matiere_source": {
-    "deduite": "capot en aluminium (non publié)"
-   },
-   "role": "capot arrière, sur le codeur ; le passage creux φ{d_h} traverse tout l’actionneur",
-   "animation": "fixe",
-   "eclate": [
-    -2.0
-   ],
-   "fiche": "fha_carter",
-   "carter": false,
-   "construction": [
-    {
-     "prisme": {
-      "contours": [
-       {
-        "polygone": [
-         {
-          "arc": {
-           "centre": [
-            0,
-            0
-           ],
-           "rayon": "Dc / 2",
-           "de": "a_c",
-           "a": "90 - a_c"
-          }
-         },
-         {
-          "arc": {
-           "centre": [
-            0,
-            0
-           ],
-           "rayon": "Dc / 2",
-           "de": "90 + a_c",
-           "a": "180 - a_c"
-          }
-         },
-         {
-          "arc": {
-           "centre": [
-            0,
-            0
-           ],
-           "rayon": "Dc / 2",
-           "de": "180 + a_c",
-           "a": "180 + 90 - a_c"
-          }
-         },
-         {
-          "arc": {
-           "centre": [
-            0,
-            0
-           ],
-           "rayon": "Dc / 2",
-           "de": "-90 + a_c",
-           "a": "-a_c"
-          }
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "M_c + e_fi",
+          "z": [
+           "z_cl",
+           "z_c0"
+          ],
+          "segments": 12
          }
-        ]
-       }
-      ],
-      "couches": [
-       {
-        "z": "-L_b"
-       },
-       {
-        "z": "-L_b + e_cov"
-       }
-      ]
-     }
-    },
-    {
-     "percer": [
-      {
-       "revolution": {
-        "profil": [
-         [
-          0,
-          "-L_b - 1"
-         ],
-         [
-          "d_h / 2",
-          "-L_b - 1"
-         ],
-         [
-          "d_h / 2",
-          1
-         ],
-         [
-          0,
-          1
-         ]
-        ]
+        },
+        "nombre": "n_c",
+        "rayon": "Q_c / 2",
+        "tourner": false
        }
       },
       {
-       "boite": {
-        "x": [
-         "n0",
-         "h + 1"
-        ],
-        "y": [
-         "n0",
-         "h + 1"
-        ],
+       "trou": {
+        "d": "M_cv + e_fi",
         "z": [
-         "-L_b - 1",
-         "-e_f"
-        ]
+         "z_cv",
+         "-L_b + p_cv + L_cv + 1"
+        ],
+        "fond": "conique_haut",
+        "centre": [
+         "(h - e_vc)",
+         "(n0 - e_vc)"
+        ],
+        "segments": 12
        }
       },
       {
-       "boite": {
-        "x": [
-         "n0",
-         "h + 1"
-        ],
-        "y": [
-         "-h - 1",
-         "-n0"
-        ],
+       "trou": {
+        "d": "M_cv + e_fi",
         "z": [
-         "-L_b - 1",
-         "-e_f"
-        ]
+         "z_cv",
+         "-L_b + p_cv + L_cv + 1"
+        ],
+        "fond": "conique_haut",
+        "centre": [
+         "-(h - e_vc)",
+         "(n0 - e_vc)"
+        ],
+        "segments": 12
        }
       },
       {
-       "boite": {
-        "x": [
-         "-h - 1",
-         "-n0"
-        ],
-        "y": [
-         "n0",
-         "h + 1"
-        ],
+       "trou": {
+        "d": "M_cv + e_fi",
         "z": [
-         "-L_b - 1",
-         "-e_f"
-        ]
+         "z_cv",
+         "-L_b + p_cv + L_cv + 1"
+        ],
+        "fond": "conique_haut",
+        "centre": [
+         "-(h - e_vc)",
+         "-(n0 - e_vc)"
+        ],
+        "segments": 12
        }
       },
       {
-       "boite": {
-        "x": [
-         "-h - 1",
-         "-n0"
-        ],
-        "y": [
-         "-h - 1",
-         "-n0"
-        ],
+       "trou": {
+        "d": "M_cv + e_fi",
         "z": [
-         "-L_b - 1",
-         "-e_f"
-        ]
+         "z_cv",
+         "-L_b + p_cv + L_cv + 1"
+        ],
+        "fond": "conique_haut",
+        "centre": [
+         "(h - e_vc)",
+         "-(n0 - e_vc)"
+        ],
+        "segments": 12
        }
       }
      ]
@@ -872,7 +1611,8 @@
    "groupe": "fha",
    "matiere": "alu",
    "matiere_source": {
-    "deduite": "aluminium (non publié)"
+    "source": "HDN",
+    "ou": "p. 1 et 2, photographies : boîtier en aluminium usiné nu"
    },
    "role": "centrage fixe φ{D_n} h7 : il entre dans l’alésage du bras et porte la bague extérieure du roulement",
    "animation": "fixe",
@@ -880,7 +1620,7 @@
     0.0
    ],
    "fiche": "fha_carter",
-   "carter": false,
+   "carter": true,
    "construction": [
     {
      "revolution": {
@@ -901,16 +1641,11 @@
         }
        ],
        [
-        "D_o / 2 + j_n",
-        "L_n"
-       ],
-       [
-        "D_o / 2 + j_n",
-        "z_b + w_r"
-       ],
-       [
         "r_e",
-        "z_b + w_r"
+        "L_n",
+        {
+         "chanfrein": "j_ax"
+        }
        ]
       ]
      }
@@ -918,11 +1653,482 @@
    ]
   },
   {
+   "nom": "flasque_arriere",
+   "groupe": "fha",
+   "matiere": "alu",
+   "matiere_source": {
+    "deduite": "aluminium (non publié)"
+   },
+   "role": "flasque arrière du moteur : porte le second roulement et la diode du codeur",
+   "animation": "fixe",
+   "eclate": [
+    -2.3
+   ],
+   "fiche": "servo_flasque",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "D_r / 2 - e_ep",
+        "z_cv"
+       ],
+       [
+        "R_al - j_v",
+        "z_cv"
+       ],
+       [
+        "R_al - j_v",
+        "z_fl"
+       ],
+       [
+        "r_mo",
+        "z_fl"
+       ],
+       [
+        "r_mo",
+        "z_rr + B_r"
+       ],
+       [
+        "D_r / 2",
+        "z_rr + B_r"
+       ],
+       [
+        "D_r / 2",
+        "z_rr"
+       ],
+       [
+        "D_r / 2 - e_ep",
+        "z_rr"
+       ]
+      ]
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "capot_codeur",
+   "groupe": "fha",
+   "matiere": "alu",
+   "matiere_source": {
+    "source": "HDN",
+    "ou": "p. 1 et 2, photographies : boîtier en aluminium usiné nu"
+   },
+   "role": "capot du codeur ; le passage creux φ{d_h} traverse tout l’actionneur",
+   "animation": "fixe",
+   "eclate": [
+    -3.6
+   ],
+   "fiche": "fha_carter",
+   "carter": true,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "repete": {
+         "motif": [
+          [
+           "h",
+           "n0"
+          ],
+          [
+           "n0",
+           "n0",
+           {
+            "conge": "r_en",
+            "pas": 6
+           }
+          ],
+          [
+           "n0",
+           "h"
+          ]
+         ],
+         "nombre": "n_f"
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "-L_b"
+       },
+       {
+        "z": "z_cv"
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "-L_b + e_cc"
+         ],
+         [
+          "R_al",
+          "-L_b + e_cc"
+         ],
+         [
+          "R_al",
+          "z_cv + 1"
+         ],
+         [
+          0,
+          "z_cv + 1"
+         ]
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "2 * (r_ta + j_ax)",
+        "z": [
+         "-L_b",
+         "-L_b + e_cc"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "M_cv + 2 * k_nc",
+        "z": [
+         "-L_b + p_cv",
+         "z_cv"
+        ],
+        "centre": [
+         "(h - e_vc)",
+         "(n0 - e_vc)"
+        ],
+        "segments": 10
+       }
+      },
+      {
+       "trou": {
+        "d": "M_cv + 2 * k_nc",
+        "z": [
+         "-L_b + p_cv",
+         "z_cv"
+        ],
+        "centre": [
+         "-(h - e_vc)",
+         "(n0 - e_vc)"
+        ],
+        "segments": 10
+       }
+      },
+      {
+       "trou": {
+        "d": "M_cv + 2 * k_nc",
+        "z": [
+         "-L_b + p_cv",
+         "z_cv"
+        ],
+        "centre": [
+         "-(h - e_vc)",
+         "-(n0 - e_vc)"
+        ],
+        "segments": 10
+       }
+      },
+      {
+       "trou": {
+        "d": "M_cv + 2 * k_nc",
+        "z": [
+         "-L_b + p_cv",
+         "z_cv"
+        ],
+        "centre": [
+         "(h - e_vc)",
+         "-(n0 - e_vc)"
+        ],
+        "segments": 10
+       }
+      },
+      {
+       "trou": {
+        "d": "2 * M_cv",
+        "z": [
+         "-L_b",
+         "-L_b + p_cv"
+        ],
+        "centre": [
+         "(h - e_vc)",
+         "(n0 - e_vc)"
+        ],
+        "segments": 16
+       }
+      },
+      {
+       "trou": {
+        "d": "2 * M_cv",
+        "z": [
+         "-L_b",
+         "-L_b + p_cv"
+        ],
+        "centre": [
+         "-(h - e_vc)",
+         "(n0 - e_vc)"
+        ],
+        "segments": 16
+       }
+      },
+      {
+       "trou": {
+        "d": "2 * M_cv",
+        "z": [
+         "-L_b",
+         "-L_b + p_cv"
+        ],
+        "centre": [
+         "-(h - e_vc)",
+         "-(n0 - e_vc)"
+        ],
+        "segments": 16
+       }
+      },
+      {
+       "trou": {
+        "d": "2 * M_cv",
+        "z": [
+         "-L_b",
+         "-L_b + p_cv"
+        ],
+        "centre": [
+         "(h - e_vc)",
+         "-(n0 - e_vc)"
+        ],
+        "segments": 16
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "vis_capot",
+   "groupe": "fha",
+   "matiere": "acier_brunit",
+   "matiere_source": {
+    "deduite": "vis à six pans creux ISO 4762, acier à l’oxyde noir"
+   },
+   "role": "vis M{M_cv} × {L_cv} du capot du codeur (4)",
+   "animation": "fixe",
+   "eclate": [
+    -4.6
+   ],
+   "fiche": "fha_carter",
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "(-L_b + p_cv) + (L_cv)"
+           ],
+           [
+            "M_cv / 2",
+            "(-L_b + p_cv) + (L_cv)"
+           ],
+           [
+            "M_cv / 2",
+            "(-L_b + p_cv)"
+           ],
+           [
+            "k_dk * M_cv / 2",
+            "(-L_b + p_cv)"
+           ],
+           [
+            "k_dk * M_cv / 2",
+            "(-L_b + p_cv) + (-M_cv)"
+           ],
+           [
+            "M_cv / 2",
+            "(-L_b + p_cv) + (-M_cv)"
+           ],
+           [
+            "M_cv / 2",
+            "(-L_b + p_cv) + (-M_cv / 2)"
+           ],
+           [
+            0,
+            "(-L_b + p_cv) + (-M_cv / 2)"
+           ]
+          ],
+          "segments": 12
+         }
+        },
+        "translation": [
+         "(h - e_vc)",
+         "(n0 - e_vc)",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "(-L_b + p_cv) + (L_cv)"
+           ],
+           [
+            "M_cv / 2",
+            "(-L_b + p_cv) + (L_cv)"
+           ],
+           [
+            "M_cv / 2",
+            "(-L_b + p_cv)"
+           ],
+           [
+            "k_dk * M_cv / 2",
+            "(-L_b + p_cv)"
+           ],
+           [
+            "k_dk * M_cv / 2",
+            "(-L_b + p_cv) + (-M_cv)"
+           ],
+           [
+            "M_cv / 2",
+            "(-L_b + p_cv) + (-M_cv)"
+           ],
+           [
+            "M_cv / 2",
+            "(-L_b + p_cv) + (-M_cv / 2)"
+           ],
+           [
+            0,
+            "(-L_b + p_cv) + (-M_cv / 2)"
+           ]
+          ],
+          "segments": 12
+         }
+        },
+        "translation": [
+         "-(h - e_vc)",
+         "(n0 - e_vc)",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "(-L_b + p_cv) + (L_cv)"
+           ],
+           [
+            "M_cv / 2",
+            "(-L_b + p_cv) + (L_cv)"
+           ],
+           [
+            "M_cv / 2",
+            "(-L_b + p_cv)"
+           ],
+           [
+            "k_dk * M_cv / 2",
+            "(-L_b + p_cv)"
+           ],
+           [
+            "k_dk * M_cv / 2",
+            "(-L_b + p_cv) + (-M_cv)"
+           ],
+           [
+            "M_cv / 2",
+            "(-L_b + p_cv) + (-M_cv)"
+           ],
+           [
+            "M_cv / 2",
+            "(-L_b + p_cv) + (-M_cv / 2)"
+           ],
+           [
+            0,
+            "(-L_b + p_cv) + (-M_cv / 2)"
+           ]
+          ],
+          "segments": 12
+         }
+        },
+        "translation": [
+         "-(h - e_vc)",
+         "-(n0 - e_vc)",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "(-L_b + p_cv) + (L_cv)"
+           ],
+           [
+            "M_cv / 2",
+            "(-L_b + p_cv) + (L_cv)"
+           ],
+           [
+            "M_cv / 2",
+            "(-L_b + p_cv)"
+           ],
+           [
+            "k_dk * M_cv / 2",
+            "(-L_b + p_cv)"
+           ],
+           [
+            "k_dk * M_cv / 2",
+            "(-L_b + p_cv) + (-M_cv)"
+           ],
+           [
+            "M_cv / 2",
+            "(-L_b + p_cv) + (-M_cv)"
+           ],
+           [
+            "M_cv / 2",
+            "(-L_b + p_cv) + (-M_cv / 2)"
+           ],
+           [
+            0,
+            "(-L_b + p_cv) + (-M_cv / 2)"
+           ]
+          ],
+          "segments": 12
+         }
+        },
+        "translation": [
+         "(h - e_vc)",
+         "-(n0 - e_vc)",
+         0
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "carter": false
+  },
+  {
    "nom": "roulement_bague_ext",
    "groupe": "fha",
-   "matiere": "acier_rectifie",
+   "matiere": "acier_brunit",
    "matiere_source": {
-    "deduite": "acier à roulement rectifié"
+    "source": "HDN",
+    "ou": "p. 2 : bague extérieure noire, marquée, affleurant dans le centrage"
    },
    "role": "bague extérieure du roulement à rouleaux croisés (dp {dp} : C {C_dyn} N, C0 {C_0} N, moment admissible {Mc} N·m)",
    "animation": "fixe",
@@ -930,7 +2136,6 @@
     1.0
    ],
    "fiche": "roulement_rouleaux_croises",
-   "carter": false,
    "construction": [
     {
      "revolution": {
@@ -945,11 +2150,17 @@
        ],
        [
         "r_e",
-        "z_b + w_r"
+        "L_n - p_rb",
+        {
+         "chanfrein": "j_ax"
+        }
        ],
        [
         "dp / 2 + j_v",
-        "z_b + w_r"
+        "L_n - p_rb",
+        {
+         "chanfrein": "j_ax"
+        }
        ],
        [
         "dp / 2 + j_v",
@@ -966,7 +2177,8 @@
       ]
      }
     }
-   ]
+   ],
+   "carter": false
   },
   {
    "nom": "roulement_rouleaux",
@@ -981,7 +2193,6 @@
     1.5
    ],
    "fiche": "roulement_rouleaux_croises",
-   "carter": false,
    "construction": [
     {
      "motif": {
@@ -994,23 +2205,18 @@
          ],
          [
           "d_w / 2",
-          "-L_w / 2",
-          {
-           "chanfrein": "ch_w"
-          }
+          "-L_w / 2"
          ],
          [
           "d_w / 2",
-          "L_w / 2",
-          {
-           "chanfrein": "ch_w"
-          }
+          "L_w / 2"
          ],
          [
           0,
           "L_w / 2"
          ]
-        ]
+        ],
+        "segments": 12
        }
       },
       "nombre": "Z",
@@ -1036,32 +2242,81 @@
       ]
      }
     }
-   ]
+   ],
+   "carter": false
   },
   {
-   "nom": "sortie",
-   "groupe": "fha_sortie",
-   "matiere": "acier",
+   "nom": "joint_sortie",
+   "groupe": "fha",
+   "matiere": "caoutchouc",
    "matiere_source": {
-    "deduite": "bride de sortie en acier (non publiée)"
+    "deduite": "joint à lèvre en élastomère (le manuel ne le nomme pas)"
    },
-   "role": "bride de sortie φ{D_o} h7, creuse φ{d_h} : {n_s} taraudages M{M_s} sur φ{P_s} ; elle porte la piste intérieure du roulement (couple maximal {T_max} N·m, {n_max} tr/min)",
+   "role": "joint à lèvre entre la bride de sortie et la bague extérieure",
    "animation": "fixe",
    "eclate": [
-    2.0
+    1.2
    ],
-   "fiche": "fha_sortie",
-   "carter": false,
+   "fiche": "joint_levre",
    "construction": [
     {
      "revolution": {
       "profil": [
        [
-        "d_h / 2",
-        "z_o",
-        {
-         "chanfrein": "ch"
-        }
+        "D_o / 2 + j_v",
+        "L_n - p_rb - l_gl"
+       ],
+       [
+        "dp / 2",
+        "L_n - p_rb - l_gl"
+       ],
+       [
+        "dp / 2",
+        "L_n - p_rb - j_ax"
+       ],
+       [
+        "D_o / 2 + j_v",
+        "L_n - p_rb - j_ax - j_ax"
+       ]
+      ]
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "sortie",
+   "groupe": "fha_sortie",
+   "matiere": "acier_brunit",
+   "matiere_source": {
+    "source": "HDN",
+    "ou": "p. 1 et 2, photographies : bride de sortie noire"
+   },
+   "role": "bride de sortie φ{D_o} h7, creuse φ{d_h} : {n_s} taraudages M{M_s} sur φ{P_s} ; elle porte la piste intérieure du roulement et le fond de la flexspline (couple maximal {T_max} N·m, {n_max} tr/min)",
+   "animation": "fixe",
+   "eclate": [
+    2.4
+   ],
+   "fiche": "fha_sortie",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_ta + j_v",
+        "z_fd"
+       ],
+       [
+        "r_ta + j_v",
+        "z_o - e_col"
+       ],
+       [
+        "r_ta + e_col + j_v",
+        "z_o - e_col"
+       ],
+       [
+        "r_ta + e_col + j_v",
+        "z_o"
        ],
        [
         "D_o / 2",
@@ -1092,11 +2347,15 @@
        ],
        [
         "dp / 2 - j_v",
-        "z_b - w_r"
+        "z_b - w_r + j_ax"
        ],
        [
-        "d_h / 2",
-        "z_b - w_r"
+        "r_cv",
+        "z_b - w_r + j_ax"
+       ],
+       [
+        "r_cv",
+        "z_fd"
        ]
       ]
      }
@@ -1136,17 +2395,2046 @@
         "depart": 0,
         "tourner": false
        }
+      },
+      {
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "M_vf + e_fi",
+          "z": [
+           "z_fd",
+           "z_fd + 2 * M_vf"
+          ],
+          "segments": 12
+         }
+        },
+        "nombre": "n_vf",
+        "rayon": "r_vf",
+        "tourner": false
+       }
       }
      ]
     }
-   ]
+   ],
+   "carter": false
+  },
+  {
+   "nom": "tube_central",
+   "groupe": "fha_sortie",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "source": "HDN",
+    "ou": "p. 1 et 2 : bague claire au bord du passage creux"
+   },
+   "role": "tube du passage creux φ{d_h} : il isole les câbles de l’arbre du moteur (longueur déduite)",
+   "animation": "fixe",
+   "eclate": [
+    3.2
+   ],
+   "fiche": "fha_sortie",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "d_h / 2",
+        "-L_b"
+       ],
+       [
+        "r_ta",
+        "-L_b"
+       ],
+       [
+        "r_ta",
+        "z_o - e_col"
+       ],
+       [
+        "r_ta + e_col",
+        "z_o - e_col"
+       ],
+       [
+        "r_ta + e_col",
+        "z_o",
+        {
+         "chanfrein": "j_ax"
+        }
+       ],
+       [
+        "d_h / 2",
+        "z_o",
+        {
+         "chanfrein": "j_ax"
+        }
+       ]
+      ]
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "couronne_dentee",
+   "groupe": "fha",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "acier allié trempé (matière non publiée)"
+   },
+   "role": "couronne rigide du réducteur : {Z_c} dents intérieures, φ{A} × {F_c + E_c}, vissée dans le boîtier",
+   "animation": "fixe",
+   "eclate": [
+    0.2
+   ],
+   "fiche": "hd_couronne",
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "cercle": {
+         "r": "A / 2"
+        }
+       },
+       {
+        "repete": {
+         "motif": [
+          [
+           "r_pc + a_p * m_d",
+           "-l_dp * m_d"
+          ],
+          [
+           "r_pc - a_t * m_d",
+           "-l_dt * m_d"
+          ],
+          [
+           "r_pc - a_t * m_d",
+           "l_dt * m_d"
+          ],
+          [
+           "r_pc + a_p * m_d",
+           "l_dp * m_d"
+          ]
+         ],
+         "nombre": "Z_c",
+         "depart": "180 / Z_c"
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_c0"
+       },
+       {
+        "z": "z_c1"
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "M_c + k_nc",
+          "z": [
+           "z_c0",
+           "z_c1"
+          ],
+          "segments": 10
+         }
+        },
+        "nombre": "n_c",
+        "rayon": "Q_c / 2",
+        "tourner": false
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "cylindre": {
+          "r": "M_c",
+          "z": [
+           "z_c1 - k_nc - M_c",
+           "z_c1 + 1"
+          ],
+          "segments": 14
+         }
+        },
+        "nombre": "n_c",
+        "rayon": "Q_c / 2",
+        "tourner": false
+       }
+      }
+     ]
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "vis_couronne",
+   "groupe": "fha",
+   "matiere": "acier_brunit",
+   "matiere_source": {
+    "deduite": "vis à six pans creux ISO 4762"
+   },
+   "role": "vis M{M_c} de la couronne rigide ({n_c}), têtes noyées",
+   "animation": "fixe",
+   "eclate": [
+    0.7
+   ],
+   "fiche": "hd_couronne",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "(z_c1 - k_nc - M_c) - (z_c1 - k_nc - M_c - z_c0 + e_cl - 0.5)"
+         ],
+         [
+          "M_c / 2",
+          "(z_c1 - k_nc - M_c) - (z_c1 - k_nc - M_c - z_c0 + e_cl - 0.5)"
+         ],
+         [
+          "M_c / 2",
+          "(z_c1 - k_nc - M_c)"
+         ],
+         [
+          "k_dk * M_c / 2",
+          "(z_c1 - k_nc - M_c)"
+         ],
+         [
+          "k_dk * M_c / 2",
+          "(z_c1 - k_nc - M_c) - (-M_c)"
+         ],
+         [
+          "M_c / 2",
+          "(z_c1 - k_nc - M_c) - (-M_c)"
+         ],
+         [
+          "M_c / 2",
+          "(z_c1 - k_nc - M_c) - (-M_c / 2)"
+         ],
+         [
+          0,
+          "(z_c1 - k_nc - M_c) - (-M_c / 2)"
+         ]
+        ],
+        "segments": 12
+       }
+      },
+      "nombre": "n_c",
+      "rayon": "Q_c / 2",
+      "tourner": false
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "flexspline_dents",
+   "groupe": "fha_rotor",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "acier allié trempé (matière non publiée)"
+   },
+   "role": "flexspline : {Z_f} dents de module {m_d}, en prise aux deux bouts du grand axe de l’ellipse",
+   "animation": "fixe",
+   "eclate": [
+    1.6
+   ],
+   "fiche": "hd_flexspline",
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "repete": {
+         "motif": [
+          [
+           "r_fp",
+           "-l_dp * m_d"
+          ],
+          [
+           "r_pf + a_t * m_d",
+           "-l_dt * m_d"
+          ],
+          [
+           "r_pf + a_t * m_d",
+           "l_dt * m_d"
+          ],
+          [
+           "r_fp",
+           "l_dp * m_d"
+          ]
+         ],
+         "nombre": "Z_f",
+         "depart": 0
+        }
+       },
+       {
+        "cercle": {
+         "r": "r_fi"
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_f0"
+       },
+       {
+        "z": "z_f1"
+       }
+      ]
+     }
+    },
+    {
+     "deformer": {
+      "d": "m_d",
+      "rn": "(r_fi + r_fp) / 2"
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "flexspline_jupe",
+   "groupe": "fha_sortie",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "acier allié trempé (matière non publiée)"
+   },
+   "role": "flexspline : jupe mince et fond, vissés sur la bride de sortie",
+   "animation": "fixe",
+   "eclate": [
+    1.6
+   ],
+   "fiche": "hd_flexspline",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_fp - e_ju",
+        "z_f1 + j_v"
+       ],
+       [
+        "r_fp",
+        "z_f1 + j_v"
+       ],
+       [
+        "r_fp",
+        "z_fd",
+        {
+         "chanfrein": "k_e"
+        }
+       ],
+       [
+        "r_hf",
+        "z_fd"
+       ],
+       [
+        "r_hf",
+        "z_fd - e_mf"
+       ],
+       [
+        "J_c / 2",
+        "z_fd - e_mf"
+       ],
+       [
+        "J_c / 2 + k_e",
+        "z_fd - e_fd"
+       ],
+       [
+        "r_fp - e_ju",
+        "z_fd - e_fd",
+        {
+         "chanfrein": "k_e"
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "trou": {
+          "d": "M_vf + k_nc",
+          "z": [
+           "z_fd - e_mf",
+           "z_fd"
+          ],
+          "segments": 10
+         }
+        },
+        "nombre": "n_vf",
+        "rayon": "r_vf",
+        "tourner": false
+       }
+      }
+     ]
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "vis_flexspline",
+   "groupe": "fha_sortie",
+   "matiere": "acier_brunit",
+   "matiere_source": {
+    "deduite": "vis à six pans creux ISO 4762"
+   },
+   "role": "vis M{M_vf} du fond de la flexspline sur la bride de sortie ({n_vf})",
+   "animation": "fixe",
+   "eclate": [
+    0.9
+   ],
+   "fiche": "hd_flexspline",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "(z_fd - e_mf) + (e_mf + 2 * M_vf - 0.5)"
+         ],
+         [
+          "M_vf / 2",
+          "(z_fd - e_mf) + (e_mf + 2 * M_vf - 0.5)"
+         ],
+         [
+          "M_vf / 2",
+          "(z_fd - e_mf)"
+         ],
+         [
+          "k_dk * M_vf / 2",
+          "(z_fd - e_mf)"
+         ],
+         [
+          "k_dk * M_vf / 2",
+          "(z_fd - e_mf) + (-M_vf)"
+         ],
+         [
+          "M_vf / 2",
+          "(z_fd - e_mf) + (-M_vf)"
+         ],
+         [
+          "M_vf / 2",
+          "(z_fd - e_mf) + (-M_vf / 2)"
+         ],
+         [
+          0,
+          "(z_fd - e_mf) + (-M_vf / 2)"
+         ]
+        ],
+        "segments": 12
+       }
+      },
+      "nombre": "n_vf",
+      "rayon": "r_vf",
+      "tourner": false
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "roulement_souple_bague_ext",
+   "groupe": "fha_rotor",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "acier à roulement rectifié"
+   },
+   "role": "roulement souple : bague extérieure mince, frettée dans la flexspline",
+   "animation": "fixe",
+   "eclate": [
+    -0.2
+   ],
+   "fiche": "hd_roulement_souple",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "R_ob + e_bg",
+        "z_o0"
+       ],
+       [
+        "r_fi",
+        "z_o0"
+       ],
+       [
+        "r_fi",
+        "z_o1"
+       ],
+       [
+        "R_ob + e_bg",
+        "z_o1"
+       ],
+       {
+        "arc": {
+         "centre": [
+          "R_ob",
+          "z_ob"
+         ],
+         "rayon": "r_og",
+         "de": "a_og",
+         "a": "-a_og",
+         "pas": 45
+        }
+       }
+      ]
+     }
+    },
+    {
+     "deformer": {
+      "d": "m_d",
+      "rn": "(R_ob + e_bg + r_fi) / 2"
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "roulement_souple_bague_int",
+   "groupe": "fha_rotor",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "acier à roulement rectifié"
+   },
+   "role": "roulement souple : bague intérieure, sur la came",
+   "animation": "fixe",
+   "eclate": [
+    -0.2
+   ],
+   "fiche": "hd_roulement_souple",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_oi",
+        "z_o0"
+       ],
+       [
+        "R_ob - e_bg",
+        "z_o0"
+       ],
+       {
+        "arc": {
+         "centre": [
+          "R_ob",
+          "z_ob"
+         ],
+         "rayon": "r_og",
+         "de": "180 + a_og",
+         "a": "180 - a_og",
+         "pas": 45
+        }
+       },
+       [
+        "R_ob - e_bg",
+        "z_o1"
+       ],
+       [
+        "r_oi",
+        "z_o1"
+       ]
+      ]
+     }
+    },
+    {
+     "deformer": {
+      "d": "m_d",
+      "rmin": "r_rc",
+      "rmax": "r_oi"
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "roulement_souple_billes",
+   "groupe": "fha_rotor",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "billes en acier à roulement"
+   },
+   "role": "roulement souple : {n_ob} billes φ{d_ob}",
+   "animation": "fixe",
+   "eclate": [
+    -0.2
+   ],
+   "fiche": "hd_roulement_souple",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "sphere": {
+        "r": "d_ob / 2",
+        "segments": 12
+       }
+      },
+      "nombre": "n_ob",
+      "rayon": "R_ob",
+      "z": "z_ob",
+      "onde": {
+       "d": "m_d",
+       "rn": "R_ob"
+      }
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "came_elliptique",
+   "groupe": "fha_rotor",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "acier allié trempé"
+   },
+   "role": "came elliptique du générateur d’onde, montée sur l’arbre creux du moteur",
+   "animation": "fixe",
+   "eclate": [
+    -0.6
+   ],
+   "fiche": "hd_came",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "d_r / 2",
+        "z_o0"
+       ],
+       [
+        "r_oi - 2 * e_fi",
+        "z_o0",
+        {
+         "chanfrein": "j_ax"
+        }
+       ],
+       [
+        "r_oi - 2 * e_fi",
+        "z_o1",
+        {
+         "chanfrein": "j_ax"
+        }
+       ],
+       [
+        "d_r / 2",
+        "z_o1"
+       ]
+      ]
+     }
+    },
+    {
+     "deformer": {
+      "d": "m_d",
+      "rmin": "r_rc",
+      "rmax": "r_oi"
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "ecrou_came",
+   "groupe": "fha_rotor",
+   "matiere": "acier_brunit",
+   "matiere_source": {
+    "deduite": "écrou à encoches, acier à l’oxyde noir"
+   },
+   "role": "écrou de la came sur l’arbre creux",
+   "animation": "fixe",
+   "eclate": [
+    -0.1
+   ],
+   "fiche": "hd_circlip",
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "cercle": {
+         "r": "d_r / 2 + e_col"
+        }
+       },
+       {
+        "cercle": {
+         "r": "d_r / 2"
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_o1 + e_fi"
+       },
+       {
+        "z": "z_o1 + e_col"
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "boite": {
+          "x": [
+           "d_r / 2 + e_col / 2",
+           "d_r / 2 + 2 * e_col"
+          ],
+          "y": [
+           "-e_ep",
+           "e_ep"
+          ],
+          "z": [
+           "z_o1 - 1",
+           "z_o1 + 2 * e_col"
+          ]
+         }
+        },
+        "nombre": "(2 * 2 + 0)"
+       }
+      }
+     ]
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "roulement_avant_bague_ext",
+   "groupe": "fha",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "acier à roulement, pistes rectifiées (roulement rigide à billes du commerce)"
+   },
+   "role": "roulement {D_r} × {B_r} : bague extérieure",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "(d_r + D_r) / 2 / 2 + k_ep * Dw_r",
+        "z_ra",
+        {
+         "chanfrein": "ch_r"
+        }
+       ],
+       [
+        "D_r / 2",
+        "z_ra",
+        {
+         "conge": "ch_r",
+         "pas": 1
+        }
+       ],
+       [
+        "D_r / 2",
+        "z_ra + B_r",
+        {
+         "conge": "ch_r",
+         "pas": 1
+        }
+       ],
+       [
+        "(d_r + D_r) / 2 / 2 + k_ep * Dw_r",
+        "z_ra + B_r",
+        {
+         "chanfrein": "ch_r"
+        }
+       ],
+       {
+        "arc": {
+         "centre": [
+          "(d_r + D_r) / 2 / 2",
+          "(z_ra) + B_r / 2"
+         ],
+         "rayon": "k_g * Dw_r",
+         "de": "degrees(acos(k_ep / k_g))",
+         "a": "-degrees(acos(k_ep / k_g))",
+         "pas": 4
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    -0.8
+   ],
+   "carter": false
+  },
+  {
+   "nom": "roulement_avant_bague_int",
+   "groupe": "fha_rotor",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "acier à roulement, pistes rectifiées"
+   },
+   "role": "roulement : bague intérieure (alésage {d_r})",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "d_r / 2",
+        "z_ra",
+        {
+         "conge": "ch_r",
+         "pas": 1
+        }
+       ],
+       [
+        "(d_r + D_r) / 2 / 2 - k_ep * Dw_r",
+        "z_ra",
+        {
+         "chanfrein": "ch_r"
+        }
+       ],
+       {
+        "arc": {
+         "centre": [
+          "(d_r + D_r) / 2 / 2",
+          "(z_ra) + B_r / 2"
+         ],
+         "rayon": "k_g * Dw_r",
+         "de": "180 + degrees(acos(k_ep / k_g))",
+         "a": "180 - degrees(acos(k_ep / k_g))",
+         "pas": 4
+        }
+       },
+       [
+        "(d_r + D_r) / 2 / 2 - k_ep * Dw_r",
+        "z_ra + B_r",
+        {
+         "chanfrein": "ch_r"
+        }
+       ],
+       [
+        "d_r / 2",
+        "z_ra + B_r",
+        {
+         "conge": "ch_r",
+         "pas": 1
+        }
+       ]
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    -0.8
+   ],
+   "carter": false
+  },
+  {
+   "nom": "roulement_avant_billes",
+   "groupe": "fha",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "billes en acier à roulement"
+   },
+   "role": "roulement : {Z_r} billes de φ{Dw_r}",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "sphere": {
+        "r": "Dw_r / 2",
+        "segments": 12
+       }
+      },
+      "nombre": "Z_r",
+      "rayon": "(d_r + D_r) / 2 / 2",
+      "z": "(z_ra) + B_r / 2"
+     }
+    }
+   ],
+   "eclate": [
+    -0.8
+   ],
+   "carter": false
+  },
+  {
+   "nom": "roulement_avant_cage",
+   "groupe": "fha",
+   "matiere": "polyamide",
+   "matiere_source": {
+    "deduite": "cage à encliqueter en polyamide renforcé, une des deux cages de série des roulements rigides de cette taille"
+   },
+   "role": "roulement : cage à encliqueter (tient l'écart entre les billes)",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "(d_r + D_r) / 2 / 2 - e_cg * Dw_r / 2",
+        "(z_ra) + B_r / 2 - k_cb * Dw_r"
+       ],
+       [
+        "(d_r + D_r) / 2 / 2 + e_cg * Dw_r / 2",
+        "(z_ra) + B_r / 2 - k_cb * Dw_r"
+       ],
+       [
+        "(d_r + D_r) / 2 / 2 + e_cg * Dw_r / 2",
+        "(z_ra) + B_r / 2 + k_ch * Dw_r"
+       ],
+       [
+        "(d_r + D_r) / 2 / 2 - e_cg * Dw_r / 2",
+        "(z_ra) + B_r / 2 + k_ch * Dw_r"
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "sphere": {
+          "r": "Dw_r / 2 + j_cg",
+          "segments": 8
+         }
+        },
+        "nombre": "Z_r",
+        "rayon": "(d_r + D_r) / 2 / 2",
+        "z": "(z_ra) + B_r / 2"
+       }
+      }
+     ]
+    }
+   ],
+   "eclate": [
+    -0.8
+   ],
+   "carter": false
+  },
+  {
+   "nom": "roulement_arriere_bague_ext",
+   "groupe": "fha",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "acier à roulement, pistes rectifiées (roulement rigide à billes du commerce)"
+   },
+   "role": "roulement {D_r} × {B_r} : bague extérieure",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "(d_r + D_r) / 2 / 2 + k_ep * Dw_r",
+        "z_rr",
+        {
+         "chanfrein": "ch_r"
+        }
+       ],
+       [
+        "D_r / 2",
+        "z_rr",
+        {
+         "conge": "ch_r",
+         "pas": 1
+        }
+       ],
+       [
+        "D_r / 2",
+        "z_rr + B_r",
+        {
+         "conge": "ch_r",
+         "pas": 1
+        }
+       ],
+       [
+        "(d_r + D_r) / 2 / 2 + k_ep * Dw_r",
+        "z_rr + B_r",
+        {
+         "chanfrein": "ch_r"
+        }
+       ],
+       {
+        "arc": {
+         "centre": [
+          "(d_r + D_r) / 2 / 2",
+          "(z_rr) + B_r / 2"
+         ],
+         "rayon": "k_g * Dw_r",
+         "de": "degrees(acos(k_ep / k_g))",
+         "a": "-degrees(acos(k_ep / k_g))",
+         "pas": 4
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    -2.0
+   ],
+   "carter": false
+  },
+  {
+   "nom": "roulement_arriere_bague_int",
+   "groupe": "fha_rotor",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "acier à roulement, pistes rectifiées"
+   },
+   "role": "roulement : bague intérieure (alésage {d_r})",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "d_r / 2",
+        "z_rr",
+        {
+         "conge": "ch_r",
+         "pas": 1
+        }
+       ],
+       [
+        "(d_r + D_r) / 2 / 2 - k_ep * Dw_r",
+        "z_rr",
+        {
+         "chanfrein": "ch_r"
+        }
+       ],
+       {
+        "arc": {
+         "centre": [
+          "(d_r + D_r) / 2 / 2",
+          "(z_rr) + B_r / 2"
+         ],
+         "rayon": "k_g * Dw_r",
+         "de": "180 + degrees(acos(k_ep / k_g))",
+         "a": "180 - degrees(acos(k_ep / k_g))",
+         "pas": 4
+        }
+       },
+       [
+        "(d_r + D_r) / 2 / 2 - k_ep * Dw_r",
+        "z_rr + B_r",
+        {
+         "chanfrein": "ch_r"
+        }
+       ],
+       [
+        "d_r / 2",
+        "z_rr + B_r",
+        {
+         "conge": "ch_r",
+         "pas": 1
+        }
+       ]
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    -2.0
+   ],
+   "carter": false
+  },
+  {
+   "nom": "roulement_arriere_billes",
+   "groupe": "fha",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "billes en acier à roulement"
+   },
+   "role": "roulement : {Z_r} billes de φ{Dw_r}",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "sphere": {
+        "r": "Dw_r / 2",
+        "segments": 12
+       }
+      },
+      "nombre": "Z_r",
+      "rayon": "(d_r + D_r) / 2 / 2",
+      "z": "(z_rr) + B_r / 2"
+     }
+    }
+   ],
+   "eclate": [
+    -2.0
+   ],
+   "carter": false
+  },
+  {
+   "nom": "roulement_arriere_cage",
+   "groupe": "fha",
+   "matiere": "polyamide",
+   "matiere_source": {
+    "deduite": "cage à encliqueter en polyamide renforcé, une des deux cages de série des roulements rigides de cette taille"
+   },
+   "role": "roulement : cage à encliqueter (tient l'écart entre les billes)",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "(d_r + D_r) / 2 / 2 - e_cg * Dw_r / 2",
+        "(z_rr) + B_r / 2 - k_cb * Dw_r"
+       ],
+       [
+        "(d_r + D_r) / 2 / 2 + e_cg * Dw_r / 2",
+        "(z_rr) + B_r / 2 - k_cb * Dw_r"
+       ],
+       [
+        "(d_r + D_r) / 2 / 2 + e_cg * Dw_r / 2",
+        "(z_rr) + B_r / 2 + k_ch * Dw_r"
+       ],
+       [
+        "(d_r + D_r) / 2 / 2 - e_cg * Dw_r / 2",
+        "(z_rr) + B_r / 2 + k_ch * Dw_r"
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "sphere": {
+          "r": "Dw_r / 2 + j_cg",
+          "segments": 8
+         }
+        },
+        "nombre": "Z_r",
+        "rayon": "(d_r + D_r) / 2 / 2",
+        "z": "(z_rr) + B_r / 2"
+       }
+      }
+     ]
+    }
+   ],
+   "eclate": [
+    -2.0
+   ],
+   "carter": false
+  },
+  {
+   "nom": "stator",
+   "groupe": "fha",
+   "matiere": "toles",
+   "matiere_source": {
+    "deduite": "paquet de tôles magnétiques au silicium (non publié)"
+   },
+   "role": "stator du moteur plat : paquet de tôles de {z_s1 - z_s0} ({Z_en} dents)",
+   "animation": "fixe",
+   "eclate": [
+    -1.3
+   ],
+   "fiche": "stator",
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "cercle": {
+         "r": "R_al"
+        }
+       },
+       {
+        "repete": {
+         "motif": [
+          {
+           "arc": {
+            "centre": [
+             0,
+             0
+            ],
+            "rayon": "r_si",
+            "de": "-2 * tau_e + degrees(asin(b_o / 2 / r_si))",
+            "a": "-(degrees(asin(b_o / 2 / r_si)))",
+            "pas": 4
+           }
+          },
+          [
+           "r_be",
+           "-b_o / 2"
+          ],
+          [
+           "(r_be + h_ch) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+           "-((r_be + h_ch) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+          ],
+          [
+           "(t_f) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+           "-((t_f) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+          ],
+          {
+           "arc": {
+            "centre": [
+             0,
+             0
+            ],
+            "rayon": "r_fo",
+            "de": "-th_f",
+            "a": "th_f",
+            "pas": 4
+           }
+          },
+          [
+           "(t_f) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+           "((t_f) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+          ],
+          [
+           "(r_be + h_ch) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+           "((r_be + h_ch) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+          ],
+          [
+           "r_be",
+           "b_o / 2"
+          ]
+         ],
+         "nombre": "Z_en"
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_s0"
+       },
+       {
+        "z": "z_s1"
+       }
+      ]
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "bobinage",
+   "groupe": "fha",
+   "matiere": "cuivre_emaille",
+   "matiere_source": {
+    "deduite": "fil de cuivre émaillé (non publié)"
+   },
+   "role": "bobinage triphasé concentré : une bobine autour de chaque dent",
+   "animation": "fixe",
+   "eclate": [
+    -1.3
+   ],
+   "fiche": "bobinage",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "prisme": {
+        "axe": "x",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-(w_d / 2 + e_bo)",
+            "z_s0 - h_tb",
+            {
+             "conge": "r_tb"
+            }
+           ],
+           [
+            "w_d / 2 + e_bo",
+            "z_s0 - h_tb",
+            {
+             "conge": "r_tb"
+            }
+           ],
+           [
+            "w_d / 2 + e_bo",
+            "z_s1 + h_tb",
+            {
+             "conge": "r_tb"
+            }
+           ],
+           [
+            "-(w_d / 2 + e_bo)",
+            "z_s1 + h_tb",
+            {
+             "conge": "r_tb"
+            }
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "-(w_d / 2 + j_b)",
+            "z_s0 - e_iso"
+           ],
+           [
+            "w_d / 2 + j_b",
+            "z_s0 - e_iso"
+           ],
+           [
+            "w_d / 2 + j_b",
+            "z_s1 + e_iso"
+           ],
+           [
+            "-(w_d / 2 + j_b)",
+            "z_s1 + e_iso"
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "x_b0"
+         },
+         {
+          "z": "x_b1"
+         }
+        ]
+       }
+      },
+      "nombre": "Z_en",
+      "depart": "tau_e"
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "fil_phase",
+   "groupe": "fha",
+   "matiere": "gaine_rouge",
+   "matiere_source": {
+    "deduite": "fils isolés ; couleurs déduites (HDN, p. 2 : fils rouges, noirs, verts et jaunes à la sortie du câble)"
+   },
+   "role": "fils des phases U, V, W : des bobines à la boîte des câbles",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "bobinage",
+   "exemplaires": [
+    {
+     "translation": [
+      "p_fil",
+      0,
+      0
+     ],
+     "matiere": "plastique"
+    },
+    {
+     "translation": [
+      "2 * p_fil",
+      0,
+      0
+     ],
+     "matiere": "caoutchouc"
+    }
+   ],
+   "construction": [
+    {
+     "tube": {
+      "chemin": [
+       [
+        "-p_fil",
+        "x_b1 + r_fil + j_b",
+        "z_fn"
+       ],
+       [
+        "-p_fil",
+        "h + h_bx / 2",
+        "z_fn"
+       ],
+       [
+        "-p_fil",
+        "h + h_bx / 2",
+        "z_fn + l_gt / 2"
+       ]
+      ],
+      "r": "r_fil",
+      "pli": "2 * r_fil",
+      "segments_section": 5,
+      "pas": 3
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "arbre",
+   "groupe": "fha_rotor",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "arbre en acier rectifié"
+   },
+   "role": "arbre creux du moteur φ{d_r}, autour du tube central ; il porte la came, le rotor et le disque du codeur",
+   "animation": "fixe",
+   "eclate": [
+    -1.7
+   ],
+   "fiche": "arbre_moteur",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_ar",
+        "z_cd - j_ax"
+       ],
+       [
+        "d_r / 2",
+        "z_cd - j_ax"
+       ],
+       [
+        "d_r / 2",
+        "z_o1 + 2 * e_col",
+        {
+         "chanfrein": "j_ax"
+        }
+       ],
+       [
+        "r_ar",
+        "z_o1 + 2 * e_col",
+        {
+         "chanfrein": "j_ax"
+        }
+       ]
+      ]
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "culasse_rotor",
+   "groupe": "fha_rotor",
+   "matiere": "acier_sombre",
+   "matiere_source": {
+    "deduite": "culasse en acier doux"
+   },
+   "role": "culasse du rotor : jante sous les aimants et voile sur l’arbre",
+   "animation": "fixe",
+   "eclate": [
+    -1.7
+   ],
+   "fiche": "culasse_rotor",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "d_r / 2",
+        "(z_s0 + z_s1) / 2 - e_vo / 2"
+       ],
+       [
+        "r_je",
+        "(z_s0 + z_s1) / 2 - e_vo / 2"
+       ],
+       [
+        "r_je",
+        "z_s0"
+       ],
+       [
+        "r_cul",
+        "z_s0"
+       ],
+       [
+        "r_cul",
+        "z_s1"
+       ],
+       [
+        "r_je",
+        "z_s1"
+       ],
+       [
+        "r_je",
+        "(z_s0 + z_s1) / 2 + e_vo / 2"
+       ],
+       [
+        "d_r / 2",
+        "(z_s0 + z_s1) / 2 + e_vo / 2"
+       ]
+      ],
+      "segments": 48
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "aimant",
+   "groupe": "fha_rotor",
+   "matiere": "aimant_n",
+   "matiere_source": {
+    "deduite": "aimants NdFeB en tuiles, pôles N et S alternés"
+   },
+   "role": "aimant permanent en tuile ({2 * n_pp} pôles)",
+   "animation": "fixe",
+   "eclate": [
+    -1.7
+   ],
+   "fiche": "aimant",
+   "exemplaires": [
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": "1 * a_pole"
+      }
+     ],
+     "matiere": "aimant_s"
+    },
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": "2 * a_pole"
+      }
+     ]
+    },
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": "(2 * 1 + 1) * a_pole"
+      }
+     ],
+     "matiere": "aimant_s"
+    },
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": "(2 * 2 + 0) * a_pole"
+      }
+     ]
+    },
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": "(2 * 2 + 1) * a_pole"
+      }
+     ],
+     "matiere": "aimant_s"
+    },
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": "(2 * (2 * 1 + 1) + 0) * a_pole"
+      }
+     ]
+    },
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": "(2 * (2 * 1 + 1) + 1) * a_pole"
+      }
+     ],
+     "matiere": "aimant_s"
+    },
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": "(2 * (2 * 2 + 0) + 0) * a_pole"
+      }
+     ]
+    },
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": "(2 * (2 * 2 + 0) + 1) * a_pole"
+      }
+     ],
+     "matiere": "aimant_s"
+    },
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": "(2 * (2 * 2 + 1) + 0) * a_pole"
+      }
+     ]
+    },
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": "(2 * (2 * 2 + 1) + 1) * a_pole"
+      }
+     ],
+     "matiere": "aimant_s"
+    }
+   ],
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         {
+          "arc": {
+           "centre": [
+            0,
+            0
+           ],
+           "rayon": "r_ro",
+           "de": "-a_aim / 2",
+           "a": "a_aim / 2",
+           "pas": 6
+          }
+         },
+         [
+          "(r_cul + 2 * e_fi) * cos(radians(a_aim / 2))",
+          "(r_cul + 2 * e_fi) * sin(radians(a_aim / 2))"
+         ],
+         {
+          "arc": {
+           "centre": [
+            0,
+            0
+           ],
+           "rayon": "r_cul + 2 * e_fi",
+           "de": "a_aim / 2",
+           "a": "-a_aim / 2",
+           "pas": 6
+          }
+         }
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_s0"
+       },
+       {
+        "z": "z_s1"
+       }
+      ]
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "codeur_moyeu",
+   "groupe": "fha_rotor",
+   "matiere": "alu",
+   "matiere_source": {
+    "deduite": "moyeu en aluminium"
+   },
+   "role": "codeur : moyeu du disque",
+   "animation": "fixe",
+   "eclate": [
+    -2.6
+   ],
+   "fiche": "codeur_disque",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "d_r / 2",
+        "z_cd"
+       ],
+       [
+        "r_cm",
+        "z_cd"
+       ],
+       [
+        "r_cm",
+        "z_cv - j_t"
+       ],
+       [
+        "d_r / 2",
+        "z_cv - j_t"
+       ]
+      ]
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "codeur_disque",
+   "groupe": "fha_rotor",
+   "matiere": "verre",
+   "matiere_source": {
+    "deduite": "disque de verre gravé (codeur incrémental optique ; type non publié)"
+   },
+   "role": "codeur incrémental : disque gradué φ{2 * r_cd}",
+   "animation": "fixe",
+   "eclate": [
+    -2.6
+   ],
+   "fiche": "codeur_disque",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_cm",
+        "z_cd"
+       ],
+       [
+        "r_cd",
+        "z_cd"
+       ],
+       [
+        "r_cd",
+        "z_cd + t_cd"
+       ],
+       [
+        "r_cm",
+        "z_cd + t_cd"
+       ]
+      ]
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "codeur_piste",
+   "groupe": "fha_rotor",
+   "matiere": "acier_sombre",
+   "matiere_source": {
+    "deduite": "piste chromée déposée sur le verre"
+   },
+   "role": "codeur : piste incrémentale ({n_gr} traits dessinés ; un vrai disque en porte des milliers)",
+   "animation": "fixe",
+   "eclate": [
+    -2.6
+   ],
+   "fiche": "codeur_disque",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "boite": {
+        "x": [
+         "r_cd - p_rb - l_gr",
+         "r_cd - p_rb"
+        ],
+        "y": [
+         "-w_gr / 2",
+         "w_gr / 2"
+        ],
+        "z": [
+         "z_cd - e_gr",
+         "z_cd"
+        ]
+       }
+      },
+      "nombre": "n_gr"
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "codeur_del",
+   "groupe": "fha",
+   "matiere": "plastique",
+   "matiere_source": {
+    "deduite": "support de diode en plastique"
+   },
+   "role": "codeur : support de la diode, en face de la tête de lecture",
+   "animation": "fixe",
+   "eclate": [
+    -2.45
+   ],
+   "fiche": "codeur_del",
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         [
+          "r_cd - 2 * l_gr",
+          "-h_te",
+          {
+           "conge": "p_rb"
+          }
+         ],
+         [
+          "r_cd",
+          "-h_te",
+          {
+           "conge": "p_rb"
+          }
+         ],
+         [
+          "r_cd",
+          "h_te",
+          {
+           "conge": "p_rb"
+          }
+         ],
+         [
+          "r_cd - 2 * l_gr",
+          "h_te",
+          {
+           "conge": "p_rb"
+          }
+         ]
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_cd + t_cd + p_rb"
+       },
+       {
+        "z": "z_cv"
+       }
+      ]
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "codeur_tete",
+   "groupe": "fha",
+   "matiere": "puce",
+   "matiere_source": {
+    "deduite": "boîtier de composant en résine noire"
+   },
+   "role": "codeur : tête de lecture (réticule et photodiodes)",
+   "animation": "fixe",
+   "eclate": [
+    -2.9
+   ],
+   "fiche": "codeur_tete",
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         [
+          "r_cd - 2 * l_gr",
+          "-h_te",
+          {
+           "conge": "p_rb"
+          }
+         ],
+         [
+          "r_cd",
+          "-h_te",
+          {
+           "conge": "p_rb"
+          }
+         ],
+         [
+          "r_cd",
+          "h_te",
+          {
+           "conge": "p_rb"
+          }
+         ],
+         [
+          "r_cd - 2 * l_gr",
+          "h_te",
+          {
+           "conge": "p_rb"
+          }
+         ]
+        ]
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_pc"
+       },
+       {
+        "z": "z_cd - e_gr - p_rb"
+       }
+      ]
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "codeur_carte",
+   "groupe": "fha",
+   "matiere": "pcb",
+   "matiere_source": {
+    "deduite": "circuit imprimé verre-époxy"
+   },
+   "role": "codeur : carte électronique",
+   "animation": "fixe",
+   "eclate": [
+    -3.0
+   ],
+   "fiche": "codeur_carte",
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "cercle": {
+         "r": "r_pc1"
+        }
+       },
+       {
+        "cercle": {
+         "r": "r_pc0"
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_pc - e_pc"
+       },
+       {
+        "z": "z_pc"
+       }
+      ]
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "codeur_puce",
+   "groupe": "fha",
+   "matiere": "puce",
+   "matiere_source": {
+    "deduite": "composants de la carte du codeur"
+   },
+   "role": "codeur : circuits de la carte (implantation non publiée)",
+   "animation": "fixe",
+   "eclate": [
+    -3.1
+   ],
+   "fiche": "codeur_carte",
+   "construction": [
+    {
+     "fusion": [
+      {
+       "boite": {
+        "x": [
+         "-(r_pc0 + r_pc1) / 2 - a_ci / 2",
+         "-(r_pc0 + r_pc1) / 2 + a_ci / 2"
+        ],
+        "y": [
+         "0 - a_ci / 2",
+         "0 + a_ci / 2"
+        ],
+        "z": [
+         "z_pc - e_pc - h_ci",
+         "z_pc - e_pc"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "0 - a_ci / 2",
+         "0 + a_ci / 2"
+        ],
+        "y": [
+         "-(r_pc0 + r_pc1) / 2 - b_ci / 2",
+         "-(r_pc0 + r_pc1) / 2 + b_ci / 2"
+        ],
+        "z": [
+         "z_pc - e_pc - h_ci",
+         "z_pc - e_pc"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "(r_pc0 + r_pc1) / 2 - b_ci / 2",
+         "(r_pc0 + r_pc1) / 2 + b_ci / 2"
+        ],
+        "y": [
+         "0 - a_ci / 2",
+         "0 + a_ci / 2"
+        ],
+        "z": [
+         "z_pc - e_pc - h_ci",
+         "z_pc - e_pc"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-(r_pc0 + r_pc1) / 2 * cos(radians(a_f)) - b_ci / 2",
+         "-(r_pc0 + r_pc1) / 2 * cos(radians(a_f)) + b_ci / 2"
+        ],
+        "y": [
+         "(r_pc0 + r_pc1) / 2 * sin(radians(a_f)) - b_ci / 2 / 2",
+         "(r_pc0 + r_pc1) / 2 * sin(radians(a_f)) + b_ci / 2 / 2"
+        ],
+        "z": [
+         "z_pc - e_pc - h_ci",
+         "z_pc - e_pc"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-(r_pc0 + r_pc1) / 2 * cos(radians(a_f)) - b_ci / 2",
+         "-(r_pc0 + r_pc1) / 2 * cos(radians(a_f)) + b_ci / 2"
+        ],
+        "y": [
+         "-(r_pc0 + r_pc1) / 2 * sin(radians(a_f)) - b_ci / 2 / 2",
+         "-(r_pc0 + r_pc1) / 2 * sin(radians(a_f)) + b_ci / 2 / 2"
+        ],
+        "z": [
+         "z_pc - e_pc - h_ci",
+         "z_pc - e_pc"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "carter": false
   },
   {
    "nom": "boite_cables",
    "groupe": "fha",
-   "matiere": "alu",
+   "matiere": "alu_brut",
    "matiere_source": {
-    "deduite": "aluminium (non publié)"
+    "source": "HDN",
+    "ou": "p. 1 et 2, photographies : boîte moulée à couvercle, quatre vis noires dans les coins, joint noir"
    },
    "role": "boîte de sortie des câbles du moteur et du codeur ({w_bx} × {l_bx} × {h_bx})",
    "animation": "fixe",
@@ -1154,40 +4442,520 @@
     -1.0
    ],
    "fiche": "fha_carter",
-   "carter": false,
+   "carter": true,
    "construction": [
     {
-     "boite": {
-      "x": [
-       "-w_bx / 2",
-       "w_bx / 2"
+     "fusion": [
+      {
+       "prisme": {
+        "axe": "y",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-w_bx / 2",
+            "-z_bx - l_bx",
+            {
+             "conge": "r_bx"
+            }
+           ],
+           [
+            "w_bx / 2",
+            "-z_bx - l_bx",
+            {
+             "conge": "r_bx"
+            }
+           ],
+           [
+            "w_bx / 2",
+            "-z_bx",
+            {
+             "conge": "r_bx"
+            }
+           ],
+           [
+            "-w_bx / 2",
+            "-z_bx",
+            {
+             "conge": "r_bx"
+            }
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "-w_bx / 2 + e_cc",
+            "-z_bx - l_bx + e_cc",
+            {
+             "conge": "r_bx"
+            }
+           ],
+           [
+            "w_bx / 2 - e_cc",
+            "-z_bx - l_bx + e_cc",
+            {
+             "conge": "r_bx"
+            }
+           ],
+           [
+            "w_bx / 2 - e_cc",
+            "-z_bx - e_cc",
+            {
+             "conge": "r_bx"
+            }
+           ],
+           [
+            "-w_bx / 2 + e_cc",
+            "-z_bx - e_cc",
+            {
+             "conge": "r_bx"
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-(h + h_bx - e_cvb)"
+         },
+         {
+          "z": "-(h + e_jb)"
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "axe": "y",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-w_bx / 2",
+            "-z_bx - l_bx",
+            {
+             "conge": "r_bx"
+            }
+           ],
+           [
+            "w_bx / 2",
+            "-z_bx - l_bx",
+            {
+             "conge": "r_bx"
+            }
+           ],
+           [
+            "w_bx / 2",
+            "-z_bx",
+            {
+             "conge": "r_bx"
+            }
+           ],
+           [
+            "-w_bx / 2",
+            "-z_bx",
+            {
+             "conge": "r_bx"
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-(h + h_bx - p_vb)"
+         },
+         {
+          "z": "-(h + h_bx - e_cvb + e_fi)"
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "axe": "y",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-w_bx / 2 + c_vb",
+            "-z_bx - l_bx"
+           ],
+           [
+            "w_bx / 2 - c_vb",
+            "-z_bx - l_bx"
+           ],
+           [
+            "w_bx / 2 - c_vb",
+            "-z_bx - l_bx + c_vb",
+            {
+             "conge": "ch"
+            }
+           ],
+           [
+            "w_bx / 2",
+            "-z_bx - l_bx + c_vb"
+           ],
+           [
+            "w_bx / 2",
+            "-z_bx - c_vb"
+           ],
+           [
+            "w_bx / 2 - c_vb",
+            "-z_bx - c_vb",
+            {
+             "conge": "ch"
+            }
+           ],
+           [
+            "w_bx / 2 - c_vb",
+            "-z_bx"
+           ],
+           [
+            "-w_bx / 2 + c_vb",
+            "-z_bx"
+           ],
+           [
+            "-w_bx / 2 + c_vb",
+            "-z_bx - c_vb",
+            {
+             "conge": "ch"
+            }
+           ],
+           [
+            "-w_bx / 2",
+            "-z_bx - c_vb"
+           ],
+           [
+            "-w_bx / 2",
+            "-z_bx - l_bx + c_vb"
+           ],
+           [
+            "-w_bx / 2 + c_vb",
+            "-z_bx - l_bx + c_vb",
+            {
+             "conge": "ch"
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-(h + h_bx)"
+         },
+         {
+          "z": "-(h + h_bx - p_vb + e_fi)"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "joint_boite",
+   "groupe": "fha",
+   "matiere": "caoutchouc",
+   "matiere_source": {
+    "source": "HDN",
+    "ou": "p. 1 et 2, photographies : boîte moulée à couvercle, quatre vis noires dans les coins, joint noir"
+   },
+   "role": "joint de la boîte des câbles",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "fha_carter",
+   "carter": true,
+   "construction": [
+    {
+     "prisme": {
+      "axe": "y",
+      "contours": [
+       {
+        "polygone": [
+         [
+          "-w_bx / 2 - j_ax",
+          "-z_bx - l_bx - j_ax",
+          {
+           "conge": "r_bx"
+          }
+         ],
+         [
+          "w_bx / 2 + j_ax",
+          "-z_bx - l_bx - j_ax",
+          {
+           "conge": "r_bx"
+          }
+         ],
+         [
+          "w_bx / 2 + j_ax",
+          "-z_bx + j_ax",
+          {
+           "conge": "r_bx"
+          }
+         ],
+         [
+          "-w_bx / 2 - j_ax",
+          "-z_bx + j_ax",
+          {
+           "conge": "r_bx"
+          }
+         ]
+        ]
+       },
+       {
+        "polygone": [
+         [
+          "-w_bx / 2 + e_cc",
+          "-z_bx - l_bx + e_cc",
+          {
+           "conge": "r_bx"
+          }
+         ],
+         [
+          "w_bx / 2 - e_cc",
+          "-z_bx - l_bx + e_cc",
+          {
+           "conge": "r_bx"
+          }
+         ],
+         [
+          "w_bx / 2 - e_cc",
+          "-z_bx - e_cc",
+          {
+           "conge": "r_bx"
+          }
+         ],
+         [
+          "-w_bx / 2 + e_cc",
+          "-z_bx - e_cc",
+          {
+           "conge": "r_bx"
+          }
+         ]
+        ]
+       }
       ],
-      "y": [
-       "h",
-       "h + h_bx"
-      ],
-      "z": [
-       "-z_bx - l_bx",
-       "-z_bx"
+      "couches": [
+       {
+        "z": "-(h + e_jb)"
+       },
+       {
+        "z": "-(h)"
+       }
       ]
      }
     }
    ]
   },
   {
-   "nom": "presse_etoupe",
+   "nom": "vis_boite",
    "groupe": "fha",
-   "matiere": "plastique",
+   "matiere": "acier_brunit",
    "matiere_source": {
-    "deduite": "presse-étoupe en polyamide"
+    "source": "HDN",
+    "ou": "p. 1 et 2, photographies : boîte moulée à couvercle, quatre vis noires dans les coins, joint noir"
    },
-   "role": "deux presse-étoupe : câble du moteur (connecteur AMP) et câble du codeur (connecteur Hirose HR25)",
+   "role": "vis du couvercle de la boîte (4)",
    "animation": "fixe",
    "eclate": [
     -1.0
    ],
    "fiche": "fha_carter",
-   "carter": false,
+   "carter": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            0
+           ],
+           [
+            "r_vb",
+            0
+           ],
+           [
+            "r_vb",
+            "k_vb / 2"
+           ],
+           [
+            "r_vb / 2",
+            "k_vb"
+           ],
+           [
+            0,
+            "k_vb"
+           ]
+          ],
+          "segments": 12
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         "w_bx / 2 - r_vb + p_rb",
+         "h + h_bx - p_vb",
+         "-z_bx - r_vb + p_rb"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            0
+           ],
+           [
+            "r_vb",
+            0
+           ],
+           [
+            "r_vb",
+            "k_vb / 2"
+           ],
+           [
+            "r_vb / 2",
+            "k_vb"
+           ],
+           [
+            0,
+            "k_vb"
+           ]
+          ],
+          "segments": 12
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         "w_bx / 2 - r_vb + p_rb",
+         "h + h_bx - p_vb",
+         "-z_bx - l_bx + r_vb + p_rb"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            0
+           ],
+           [
+            "r_vb",
+            0
+           ],
+           [
+            "r_vb",
+            "k_vb / 2"
+           ],
+           [
+            "r_vb / 2",
+            "k_vb"
+           ],
+           [
+            0,
+            "k_vb"
+           ]
+          ],
+          "segments": 12
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         "-(w_bx / 2 - r_vb + p_rb)",
+         "h + h_bx - p_vb",
+         "-z_bx - r_vb + p_rb"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            0
+           ],
+           [
+            "r_vb",
+            0
+           ],
+           [
+            "r_vb",
+            "k_vb / 2"
+           ],
+           [
+            "r_vb / 2",
+            "k_vb"
+           ],
+           [
+            0,
+            "k_vb"
+           ]
+          ],
+          "segments": 12
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         "-(w_bx / 2 - r_vb + p_rb)",
+         "h + h_bx - p_vb",
+         "-z_bx - l_bx + r_vb + p_rb"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "presse_etoupe",
+   "groupe": "fha",
+   "matiere": "caoutchouc",
+   "matiere_source": {
+    "source": "HDN",
+    "ou": "p. 2 : passe-fils noirs"
+   },
+   "role": "deux passe-fils : câble du moteur (connecteur AMP) et câble du codeur (connecteur Hirose HR25)",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "fha_carter",
    "construction": [
     {
      "fusion": [
@@ -1241,14 +5009,16 @@
       }
      ]
     }
-   ]
+   ],
+   "carter": false
   },
   {
    "nom": "cables",
    "groupe": "fha",
    "matiere": "caoutchouc",
    "matiere_source": {
-    "deduite": "gaine de câble noire"
+    "source": "HDN",
+    "ou": "p. 2 : câbles noirs, manchon thermorétractable à la sortie"
    },
    "role": "départ des câbles (300 et 260 mm au catalogue, coupés ici)",
    "animation": "fixe",
@@ -1256,18 +5026,41 @@
     -1.0
    ],
    "fiche": "fha_carter",
-   "carter": false,
    "construction": [
     {
      "fusion": [
       {
        "transformer": {
         "forme": {
-         "cylindre": {
-          "r": "d_cab / 2",
-          "z": [
-           "l_gl",
-           "l_gl + l_cab"
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "l_gl"
+           ],
+           [
+            "d_cab / 2 + e_gt",
+            "l_gl"
+           ],
+           [
+            "d_cab / 2 + e_gt",
+            "l_gl + l_gt",
+            {
+             "chanfrein": "j_ax"
+            }
+           ],
+           [
+            "d_cab / 2",
+            "l_gl + l_gt"
+           ],
+           [
+            "d_cab / 2",
+            "l_gl + l_cab"
+           ],
+           [
+            0,
+            "l_gl + l_cab"
+           ]
           ]
          }
         },
@@ -1287,11 +5080,35 @@
       {
        "transformer": {
         "forme": {
-         "cylindre": {
-          "r": "d_cab / 2",
-          "z": [
-           "l_gl",
-           "l_gl + l_cab"
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "l_gl"
+           ],
+           [
+            "d_cab / 2 + e_gt",
+            "l_gl"
+           ],
+           [
+            "d_cab / 2 + e_gt",
+            "l_gl + l_gt",
+            {
+             "chanfrein": "j_ax"
+            }
+           ],
+           [
+            "d_cab / 2",
+            "l_gl + l_gt"
+           ],
+           [
+            "d_cab / 2",
+            "l_gl + l_cab"
+           ],
+           [
+            0,
+            "l_gl + l_cab"
+           ]
           ]
          }
         },
@@ -1309,6 +5126,161 @@
        }
       }
      ]
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "plaque",
+   "groupe": "fha",
+   "matiere": "alu_brut",
+   "matiere_source": {
+    "source": "HDN",
+    "ou": "p. 2, photographie : étiquette grise à texte noir sur le flanc, entre la bride et le capot"
+   },
+   "role": "étiquette signalétique (place : photographies ; format et texte réduits)",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "servo_plaque",
+   "carter": true,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "prisme": {
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-L_eq / 2",
+            "-l_eq / 2",
+            {
+             "conge": "ch"
+            }
+           ],
+           [
+            "L_eq / 2",
+            "-l_eq / 2",
+            {
+             "conge": "ch"
+            }
+           ],
+           [
+            "L_eq / 2",
+            "l_eq / 2",
+            {
+             "conge": "ch"
+            }
+           ],
+           [
+            "-L_eq / 2",
+            "l_eq / 2",
+            {
+             "conge": "ch"
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": 0
+         },
+         {
+          "z": "e_et"
+         }
+        ]
+       }
+      },
+      "rotation": [
+       {
+        "axe": "y",
+        "angle": 90
+       },
+       {
+        "axe": "x",
+        "angle": -90
+       }
+      ],
+      "translation": [
+       "h",
+       0,
+       "(z_cv - e_f) / 2"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "plaque_texte",
+   "groupe": "fha",
+   "matiere": "encre",
+   "matiere_source": {
+    "source": "HDN",
+    "ou": "p. 2, photographie : étiquette grise à texte noir sur le flanc, entre la bride et le capot"
+   },
+   "role": "étiquette : HARMONIC DRIVE SYSTEMS, TYPE FHA-11C-50 (mentions réduites)",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "servo_plaque",
+   "carter": true,
+   "detail": true,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "fusion": [
+        {
+         "texte": {
+          "t": "HARMONIC DRIVE SYSTEMS",
+          "h": "h_t1",
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ],
+          "place": [
+           "r_bx - L_eq / 2",
+           "p_tx - ch"
+          ],
+          "largeur": "L_eq - 2 * r_bx"
+         }
+        },
+        {
+         "texte": {
+          "t": "TYPE FHA-11C-50",
+          "h": "h_t2",
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ],
+          "place": [
+           "r_bx - L_eq / 2",
+           "-p_tx"
+          ]
+         }
+        }
+       ]
+      },
+      "rotation": [
+       {
+        "axe": "y",
+        "angle": 90
+       },
+       {
+        "axe": "x",
+        "angle": -90
+       }
+      ],
+      "translation": [
+       "h",
+       0,
+       "(z_cv - e_f) / 2"
+      ]
+     }
     }
    ]
   }
@@ -1318,31 +5290,107 @@
   "titre": "actionneur FHA-11C",
   "titre_de": "l’actionneur FHA-11C",
   "u": 8,
-  "ao": 6,
-  "lmin": 3,
-  "tourne": [
-   "fha_sortie"
-  ],
+  "ao": 8,
+  "lmin": 40,
+  "mobiles": {
+   "tourne": [
+    "fha_sortie"
+   ],
+   "rotor": [
+    "fha_rotor"
+   ]
+  },
   "appui": 0
  },
  "fiches": {},
  "sous_ensembles": [
   {
-   "id": "fha",
-   "t": "Actionneur creux",
+   "id": "fha_sortie",
+   "t": "Sortie",
+   "cat": "act",
+   "pieces": [
+    "sortie",
+    "tube_central",
+    "roulement_bague_ext",
+    "roulement_rouleaux",
+    "joint_sortie"
+   ],
+   "r": "La bride de sortie tourne sur un roulement à rouleaux croisés, qui porte seul la charge et le moment du bras. Le tube central, creux (φ{d_h}), laisse passer les câbles."
+  },
+  {
+   "id": "fha_reducteur",
+   "t": "Réducteur harmonique {N}:1",
+   "cat": "act",
+   "pieces": [
+    "couronne_dentee",
+    "vis_couronne",
+    "flexspline_dents",
+    "flexspline_jupe",
+    "vis_flexspline",
+    "roulement_souple_bague_ext",
+    "roulement_souple_bague_int",
+    "roulement_souple_billes",
+    "came_elliptique",
+    "ecrou_came"
+   ],
+   "r": "La came ovale, entraînée par le moteur, déforme la flexspline : ses {Z_f} dents engrènent aux deux bouts de l’ovale dans les {Z_c} dents de la couronne fixe. Un tour de came la fait reculer de deux dents."
+  },
+  {
+   "id": "fha_moteur",
+   "t": "Moteur plat",
+   "cat": "act",
+   "pieces": [
+    "stator",
+    "bobinage",
+    "fil_phase",
+    "arbre",
+    "culasse_rotor",
+    "aimant",
+    "roulement_avant_bague_ext",
+    "roulement_avant_bague_int",
+    "roulement_avant_billes",
+    "roulement_avant_cage",
+    "roulement_arriere_bague_ext",
+    "roulement_arriere_bague_int",
+    "roulement_arriere_billes",
+    "roulement_arriere_cage",
+    "flasque_arriere"
+   ],
+   "r": "Moteur synchrone à aimants, court et large : son arbre creux porte directement la came du réducteur."
+  },
+  {
+   "id": "fha_codeur",
+   "t": "Codeur incrémental",
+   "cat": "act",
+   "pieces": [
+    "codeur_moyeu",
+    "codeur_disque",
+    "codeur_piste",
+    "codeur_del",
+    "codeur_tete",
+    "codeur_carte",
+    "codeur_puce"
+   ],
+   "r": "Le disque gradué tourne avec l’arbre du moteur ; la tête de lecture compte ses traits."
+  },
+  {
+   "id": "fha_boitier",
+   "t": "Boîtier et câbles",
    "cat": "act",
    "pieces": [
     "carter",
-    "capot_codeur",
     "centrage",
-    "roulement_bague_ext",
-    "roulement_rouleaux",
-    "sortie",
+    "capot_codeur",
+    "vis_capot",
     "boite_cables",
+    "joint_boite",
+    "vis_boite",
     "presse_etoupe",
-    "cables"
+    "cables",
+    "plaque",
+    "plaque_texte"
    ],
-   "r": "Moteur, réducteur harmonique ({N}:1) et codeur dans un même boîtier, creux au centre (φ{d_h}) pour passer des câbles ; la bride de sortie tourne sur un roulement à rouleaux croisés."
+   "r": "Boîtier en aluminium : la bride carrée se visse au bras, le centrage φ{D_n} l’aligne. Les câbles du moteur et du codeur sortent par la boîte du dessus."
   }
  ],
  "apercu": {
@@ -1359,15 +5407,27 @@
     ],
     "vues": [
      {
-      "nom": "coupe_roulement",
+      "nom": "coupe",
       "cible": [
-       "dp / 2",
        0,
-       "z_b"
+       0,
+       "-L_b / 2 + e_o"
       ],
       "azimut": -90,
       "elevation": 2,
-      "distance": 0.05,
+      "distance": 0.3,
+      "focale": 85
+     },
+     {
+      "nom": "coupe_reducteur",
+      "cible": [
+       "r_pf",
+       0,
+       "z_c0"
+      ],
+      "azimut": -90,
+      "elevation": 2,
+      "distance": 0.09,
       "focale": 85
      }
     ]
@@ -1387,6 +5447,10 @@
    },
    {
     "piece": "sortie",
+    "z_max": "z_o"
+   },
+   {
+    "piece": "tube_central",
     "z_max": "z_o",
     "rayon_min": "d_h / 2"
    }
@@ -1396,15 +5460,28 @@
    "tol": 0.3,
    "masses_volumiques": {
     "alu": "rho_alu",
+    "alu_brut": "rho_alu",
     "acier": "rho_acier",
     "acier_rectifie": "rho_acier",
+    "acier_brunit": "rho_acier",
+    "acier_sombre": "rho_acier",
+    "toles": "rho_toles",
+    "cuivre_emaille": "rho_cu",
+    "gaine_rouge": "rho_cab",
+    "aimant_n": "rho_aim",
+    "aimant_s": "rho_aim",
+    "verre": "rho_verre",
+    "pcb": "rho_pcb",
+    "puce": "rho_pcb",
+    "encre": "rho_cab",
+    "polyamide": "rho_pl",
     "plastique": "rho_pl",
     "caoutchouc": "rho_cab"
    }
   }
  },
  "budget": {
-  "corde": 0.02,
+  "corde": 0.06,
   "triangles": 60000,
   "piece": 30000
  }

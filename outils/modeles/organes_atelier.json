@@ -2897,27 +2897,53 @@
    "mobiles": {
     "tourne": [
      "fha_sortie"
+    ],
+    "rotor": [
+     "fha_rotor"
     ]
    },
-   "carters": [],
+   "carters": [
+    "carter",
+    "centrage",
+    "capot_codeur",
+    "boite_cables",
+    "joint_boite",
+    "vis_boite",
+    "plaque",
+    "plaque_texte"
+   ],
    "retires": [
+    "^plaque_texte",
     "^cables"
    ],
    "apart": {},
    "ao": {
     "autonome": [
-     6.0,
-     3.0
+     8.0,
+     40.0
     ],
     "site": [
-     6.0,
-     2.0
+     8.0,
+     20.0
     ]
    },
    "niveau": "interieur",
    "qualites": [
     "site"
    ],
+   "finesse_site": 1,
+   "atlas_site": 2048,
+   "sans_atlas": [
+    "plaque_texte",
+    "fil_phase",
+    "codeur_piste",
+    "codeur_puce",
+    "roulement_avant_billes",
+    "roulement_arriere_billes",
+    "roulement_souple_billes",
+    "vis_boite"
+   ],
+   "normales_faces": true,
    "retires_plus": [
     "^cables"
    ],
@@ -2930,26 +2956,77 @@
     "r": 57.66,
     "eu": 8.0,
     "L": 44.8,
+    "meca": {
+     "rn": {
+      "flexspline_dents": 12.7228,
+      "roulement_souple_bague_ext": 12.2388
+     }
+    },
     "fi": {
      "carter": "fha_carter",
-     "capot_codeur": "fha_carter",
      "centrage": "fha_carter",
+     "flasque_arriere": "servo_flasque",
+     "capot_codeur": "fha_carter",
+     "vis_capot": "fha_carter",
      "roulement_bague_ext": "roulement_rouleaux_croises",
      "roulement_rouleaux": "roulement_rouleaux_croises",
+     "joint_sortie": "joint_levre",
      "sortie": "fha_sortie",
+     "tube_central": "fha_sortie",
+     "couronne_dentee": "hd_couronne",
+     "vis_couronne": "hd_couronne",
+     "flexspline_dents": "hd_flexspline",
+     "flexspline_jupe": "hd_flexspline",
+     "vis_flexspline": "hd_flexspline",
+     "roulement_souple_bague_ext": "hd_roulement_souple",
+     "roulement_souple_bague_int": "hd_roulement_souple",
+     "roulement_souple_billes": "hd_roulement_souple",
+     "came_elliptique": "hd_came",
+     "ecrou_came": "hd_circlip",
+     "roulement_avant_bague_ext": "roulement_billes",
+     "roulement_avant_bague_int": "roulement_billes",
+     "roulement_avant_billes": "roulement_billes",
+     "roulement_avant_cage": "roulement_billes",
+     "roulement_arriere_bague_ext": "roulement_billes",
+     "roulement_arriere_bague_int": "roulement_billes",
+     "roulement_arriere_billes": "roulement_billes",
+     "roulement_arriere_cage": "roulement_billes",
+     "stator": "stator",
+     "bobinage": "bobinage",
+     "fil_phase": "bobinage",
+     "arbre": "arbre_moteur",
+     "culasse_rotor": "culasse_rotor",
+     "aimant": "aimant",
+     "codeur_moyeu": "codeur_disque",
+     "codeur_disque": "codeur_disque",
+     "codeur_piste": "codeur_disque",
+     "codeur_del": "codeur_del",
+     "codeur_tete": "codeur_tete",
+     "codeur_carte": "codeur_carte",
+     "codeur_puce": "codeur_carte",
      "boite_cables": "fha_carter",
+     "joint_boite": "fha_carter",
+     "vis_boite": "fha_carter",
      "presse_etoupe": "fha_carter",
-     "cables": "fha_carter"
+     "cables": "fha_carter",
+     "plaque": "servo_plaque",
+     "plaque_texte": "servo_plaque"
     },
     "ex": {
      "carter": [
       -1.0
      ],
-     "capot_codeur": [
-      -2.0
-     ],
      "centrage": [
       0.0
+     ],
+     "flasque_arriere": [
+      -2.3
+     ],
+     "capot_codeur": [
+      -3.6
+     ],
+     "vis_capot": [
+      -4.6
      ],
      "roulement_bague_ext": [
       1.0
@@ -2957,10 +3034,115 @@
      "roulement_rouleaux": [
       1.5
      ],
+     "joint_sortie": [
+      1.2
+     ],
      "sortie": [
-      2.0
+      2.4
+     ],
+     "tube_central": [
+      3.2
+     ],
+     "couronne_dentee": [
+      0.2
+     ],
+     "vis_couronne": [
+      0.7
+     ],
+     "flexspline_dents": [
+      1.6
+     ],
+     "flexspline_jupe": [
+      1.6
+     ],
+     "vis_flexspline": [
+      0.9
+     ],
+     "roulement_souple_bague_ext": [
+      -0.2
+     ],
+     "roulement_souple_bague_int": [
+      -0.2
+     ],
+     "roulement_souple_billes": [
+      -0.2
+     ],
+     "came_elliptique": [
+      -0.6
+     ],
+     "ecrou_came": [
+      -0.1
+     ],
+     "roulement_avant_bague_ext": [
+      -0.8
+     ],
+     "roulement_avant_bague_int": [
+      -0.8
+     ],
+     "roulement_avant_billes": [
+      -0.8
+     ],
+     "roulement_avant_cage": [
+      -0.8
+     ],
+     "roulement_arriere_bague_ext": [
+      -2.0
+     ],
+     "roulement_arriere_bague_int": [
+      -2.0
+     ],
+     "roulement_arriere_billes": [
+      -2.0
+     ],
+     "roulement_arriere_cage": [
+      -2.0
+     ],
+     "stator": [
+      -1.3
+     ],
+     "bobinage": [
+      -1.3
+     ],
+     "fil_phase": [
+      -1.0
+     ],
+     "arbre": [
+      -1.7
+     ],
+     "culasse_rotor": [
+      -1.7
+     ],
+     "aimant": [
+      -1.7
+     ],
+     "codeur_moyeu": [
+      -2.6
+     ],
+     "codeur_disque": [
+      -2.6
+     ],
+     "codeur_piste": [
+      -2.6
+     ],
+     "codeur_del": [
+      -2.45
+     ],
+     "codeur_tete": [
+      -2.9
+     ],
+     "codeur_carte": [
+      -3.0
+     ],
+     "codeur_puce": [
+      -3.1
      ],
      "boite_cables": [
+      -1.0
+     ],
+     "joint_boite": [
+      -1.0
+     ],
+     "vis_boite": [
       -1.0
      ],
      "presse_etoupe": [
@@ -2968,16 +3150,54 @@
      ],
      "cables": [
       -1.0
+     ],
+     "plaque": [
+      -1.0
+     ],
+     "plaque_texte": [
+      -1.0
      ]
     },
     "subs": [
      {
-      "id": "fha",
-      "t": "Actionneur creux",
+      "id": "fha_sortie",
+      "t": "Sortie",
       "cat": "act",
-      "r": "Moteur, réducteur harmonique (50:1) et codeur dans un même boîtier, creux au centre (φ8) pour passer des câbles ; la bride de sortie tourne sur un roulement à rouleaux croisés.",
-      "re": "^(carter|capot_codeur|centrage|roulement_bague_ext|roulement_rouleaux|sortie|boite_cables|presse_etoupe|cables)$"
+      "r": "La bride de sortie tourne sur un roulement à rouleaux croisés, qui porte seul la charge et le moment du bras. Le tube central, creux (φ8), laisse passer les câbles.",
+      "re": "^(sortie|tube_central|roulement_bague_ext|roulement_rouleaux|joint_sortie)$"
+     },
+     {
+      "id": "fha_reducteur",
+      "t": "Réducteur harmonique 50:1",
+      "cat": "act",
+      "r": "La came ovale, entraînée par le moteur, déforme la flexspline : ses 100 dents engrènent aux deux bouts de l’ovale dans les 102 dents de la couronne fixe. Un tour de came la fait reculer de deux dents.",
+      "re": "^(couronne_dentee|vis_couronne|flexspline_dents|flexspline_jupe|vis_flexspline|roulement_souple_bague_ext|roulement_souple_bague_int|roulement_souple_billes|came_elliptique|ecrou_came)$"
+     },
+     {
+      "id": "fha_moteur",
+      "t": "Moteur plat",
+      "cat": "act",
+      "r": "Moteur synchrone à aimants, court et large : son arbre creux porte directement la came du réducteur.",
+      "re": "^(stator|bobinage|fil_phase|arbre|culasse_rotor|aimant|roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|flasque_arriere)$"
+     },
+     {
+      "id": "fha_codeur",
+      "t": "Codeur incrémental",
+      "cat": "act",
+      "r": "Le disque gradué tourne avec l’arbre du moteur ; la tête de lecture compte ses traits.",
+      "re": "^(codeur_moyeu|codeur_disque|codeur_piste|codeur_del|codeur_tete|codeur_carte|codeur_puce)$"
+     },
+     {
+      "id": "fha_boitier",
+      "t": "Boîtier et câbles",
+      "cat": "act",
+      "r": "Boîtier en aluminium : la bride carrée se visse au bras, le centrage φ59 l’aligne. Les câbles du moteur et du codeur sortent par la boîte du dessus.",
+      "re": "^(carter|centrage|capot_codeur|vis_capot|boite_cables|joint_boite|vis_boite|presse_etoupe|cables|plaque|plaque_texte)$"
      }
+    ],
+    "l1": [
+     "fha_carter",
+     "servo_plaque"
     ],
     "appui": 0.0
    }
@@ -2989,27 +3209,53 @@
    "mobiles": {
     "tourne": [
      "fha_sortie"
+    ],
+    "rotor": [
+     "fha_rotor"
     ]
    },
-   "carters": [],
+   "carters": [
+    "carter",
+    "centrage",
+    "capot_codeur",
+    "boite_cables",
+    "joint_boite",
+    "vis_boite",
+    "plaque",
+    "plaque_texte"
+   ],
    "retires": [
+    "^plaque_texte",
     "^cables"
    ],
    "apart": {},
    "ao": {
     "autonome": [
-     6.0,
-     3.0
+     8.0,
+     40.0
     ],
     "site": [
-     6.0,
-     2.0
+     8.0,
+     20.0
     ]
    },
    "niveau": "interieur",
    "qualites": [
     "site"
    ],
+   "finesse_site": 1,
+   "atlas_site": 2048,
+   "sans_atlas": [
+    "plaque_texte",
+    "fil_phase",
+    "codeur_piste",
+    "codeur_puce",
+    "roulement_avant_billes",
+    "roulement_arriere_billes",
+    "roulement_souple_billes",
+    "vis_boite"
+   ],
+   "normales_faces": true,
    "retires_plus": [
     "^cables"
    ],
@@ -3022,26 +3268,77 @@
     "r": 54.35,
     "eu": 8.0,
     "L": 38.8,
+    "meca": {
+     "rn": {
+      "flexspline_dents": 9.253,
+      "roulement_souple_bague_ext": 8.901
+     }
+    },
     "fi": {
      "carter": "fha_carter",
-     "capot_codeur": "fha_carter",
      "centrage": "fha_carter",
+     "flasque_arriere": "servo_flasque",
+     "capot_codeur": "fha_carter",
+     "vis_capot": "fha_carter",
      "roulement_bague_ext": "roulement_rouleaux_croises",
      "roulement_rouleaux": "roulement_rouleaux_croises",
+     "joint_sortie": "joint_levre",
      "sortie": "fha_sortie",
+     "tube_central": "fha_sortie",
+     "couronne_dentee": "hd_couronne",
+     "vis_couronne": "hd_couronne",
+     "flexspline_dents": "hd_flexspline",
+     "flexspline_jupe": "hd_flexspline",
+     "vis_flexspline": "hd_flexspline",
+     "roulement_souple_bague_ext": "hd_roulement_souple",
+     "roulement_souple_bague_int": "hd_roulement_souple",
+     "roulement_souple_billes": "hd_roulement_souple",
+     "came_elliptique": "hd_came",
+     "ecrou_came": "hd_circlip",
+     "roulement_avant_bague_ext": "roulement_billes",
+     "roulement_avant_bague_int": "roulement_billes",
+     "roulement_avant_billes": "roulement_billes",
+     "roulement_avant_cage": "roulement_billes",
+     "roulement_arriere_bague_ext": "roulement_billes",
+     "roulement_arriere_bague_int": "roulement_billes",
+     "roulement_arriere_billes": "roulement_billes",
+     "roulement_arriere_cage": "roulement_billes",
+     "stator": "stator",
+     "bobinage": "bobinage",
+     "fil_phase": "bobinage",
+     "arbre": "arbre_moteur",
+     "culasse_rotor": "culasse_rotor",
+     "aimant": "aimant",
+     "codeur_moyeu": "codeur_disque",
+     "codeur_disque": "codeur_disque",
+     "codeur_piste": "codeur_disque",
+     "codeur_del": "codeur_del",
+     "codeur_tete": "codeur_tete",
+     "codeur_carte": "codeur_carte",
+     "codeur_puce": "codeur_carte",
      "boite_cables": "fha_carter",
+     "joint_boite": "fha_carter",
+     "vis_boite": "fha_carter",
      "presse_etoupe": "fha_carter",
-     "cables": "fha_carter"
+     "cables": "fha_carter",
+     "plaque": "servo_plaque",
+     "plaque_texte": "servo_plaque"
     },
     "ex": {
      "carter": [
       -1.0
      ],
-     "capot_codeur": [
-      -2.0
-     ],
      "centrage": [
       0.0
+     ],
+     "flasque_arriere": [
+      -2.3
+     ],
+     "capot_codeur": [
+      -3.6
+     ],
+     "vis_capot": [
+      -4.6
      ],
      "roulement_bague_ext": [
       1.0
@@ -3049,10 +3346,115 @@
      "roulement_rouleaux": [
       1.5
      ],
+     "joint_sortie": [
+      1.2
+     ],
      "sortie": [
-      2.0
+      2.4
+     ],
+     "tube_central": [
+      3.2
+     ],
+     "couronne_dentee": [
+      0.2
+     ],
+     "vis_couronne": [
+      0.7
+     ],
+     "flexspline_dents": [
+      1.6
+     ],
+     "flexspline_jupe": [
+      1.6
+     ],
+     "vis_flexspline": [
+      0.9
+     ],
+     "roulement_souple_bague_ext": [
+      -0.2
+     ],
+     "roulement_souple_bague_int": [
+      -0.2
+     ],
+     "roulement_souple_billes": [
+      -0.2
+     ],
+     "came_elliptique": [
+      -0.6
+     ],
+     "ecrou_came": [
+      -0.1
+     ],
+     "roulement_avant_bague_ext": [
+      -0.8
+     ],
+     "roulement_avant_bague_int": [
+      -0.8
+     ],
+     "roulement_avant_billes": [
+      -0.8
+     ],
+     "roulement_avant_cage": [
+      -0.8
+     ],
+     "roulement_arriere_bague_ext": [
+      -2.0
+     ],
+     "roulement_arriere_bague_int": [
+      -2.0
+     ],
+     "roulement_arriere_billes": [
+      -2.0
+     ],
+     "roulement_arriere_cage": [
+      -2.0
+     ],
+     "stator": [
+      -1.3
+     ],
+     "bobinage": [
+      -1.3
+     ],
+     "fil_phase": [
+      -1.0
+     ],
+     "arbre": [
+      -1.7
+     ],
+     "culasse_rotor": [
+      -1.7
+     ],
+     "aimant": [
+      -1.7
+     ],
+     "codeur_moyeu": [
+      -2.6
+     ],
+     "codeur_disque": [
+      -2.6
+     ],
+     "codeur_piste": [
+      -2.6
+     ],
+     "codeur_del": [
+      -2.45
+     ],
+     "codeur_tete": [
+      -2.9
+     ],
+     "codeur_carte": [
+      -3.0
+     ],
+     "codeur_puce": [
+      -3.1
      ],
      "boite_cables": [
+      -1.0
+     ],
+     "joint_boite": [
+      -1.0
+     ],
+     "vis_boite": [
       -1.0
      ],
      "presse_etoupe": [
@@ -3060,16 +3462,54 @@
      ],
      "cables": [
       -1.0
+     ],
+     "plaque": [
+      -1.0
+     ],
+     "plaque_texte": [
+      -1.0
      ]
     },
     "subs": [
      {
-      "id": "fha",
-      "t": "Actionneur creux",
+      "id": "fha_sortie",
+      "t": "Sortie",
       "cat": "act",
-      "r": "Moteur, réducteur harmonique (50:1) et codeur dans un même boîtier, creux au centre (φ6,2) pour passer des câbles ; la bride de sortie tourne sur un roulement à rouleaux croisés.",
-      "re": "^(carter|capot_codeur|centrage|roulement_bague_ext|roulement_rouleaux|sortie|boite_cables|presse_etoupe|cables)$"
+      "r": "La bride de sortie tourne sur un roulement à rouleaux croisés, qui porte seul la charge et le moment du bras. Le tube central, creux (φ6,2), laisse passer les câbles.",
+      "re": "^(sortie|tube_central|roulement_bague_ext|roulement_rouleaux|joint_sortie)$"
+     },
+     {
+      "id": "fha_reducteur",
+      "t": "Réducteur harmonique 50:1",
+      "cat": "act",
+      "r": "La came ovale, entraînée par le moteur, déforme la flexspline : ses 100 dents engrènent aux deux bouts de l’ovale dans les 102 dents de la couronne fixe. Un tour de came la fait reculer de deux dents.",
+      "re": "^(couronne_dentee|vis_couronne|flexspline_dents|flexspline_jupe|vis_flexspline|roulement_souple_bague_ext|roulement_souple_bague_int|roulement_souple_billes|came_elliptique|ecrou_came)$"
+     },
+     {
+      "id": "fha_moteur",
+      "t": "Moteur plat",
+      "cat": "act",
+      "r": "Moteur synchrone à aimants, court et large : son arbre creux porte directement la came du réducteur.",
+      "re": "^(stator|bobinage|fil_phase|arbre|culasse_rotor|aimant|roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|flasque_arriere)$"
+     },
+     {
+      "id": "fha_codeur",
+      "t": "Codeur incrémental",
+      "cat": "act",
+      "r": "Le disque gradué tourne avec l’arbre du moteur ; la tête de lecture compte ses traits.",
+      "re": "^(codeur_moyeu|codeur_disque|codeur_piste|codeur_del|codeur_tete|codeur_carte|codeur_puce)$"
+     },
+     {
+      "id": "fha_boitier",
+      "t": "Boîtier et câbles",
+      "cat": "act",
+      "r": "Boîtier en aluminium : la bride carrée se visse au bras, le centrage φ49 l’aligne. Les câbles du moteur et du codeur sortent par la boîte du dessus.",
+      "re": "^(carter|centrage|capot_codeur|vis_capot|boite_cables|joint_boite|vis_boite|presse_etoupe|cables|plaque|plaque_texte)$"
      }
+    ],
+    "l1": [
+     "fha_carter",
+     "servo_plaque"
     ],
     "appui": 0.0
    }

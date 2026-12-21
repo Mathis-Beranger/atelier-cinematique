@@ -633,7 +633,7 @@ function ecoOrgane(K, key, i, g, inner, rot, inv) {
   const V = DYN[K.id].vmax, rv = K.id === 'delta', poignet = K.id === 'r6' && i === 5, k = poignet ? ecoPoignetK(V[4], V[5]) : ecoRapport(V[i]);
   const entree = poignet ? q => s * ecoPoignet(q[4], q[5], k)[fam === 'servo' ? 'moteur' : 'sortie'] * DEG : q => s * (rv ? k : -k) * q[i] * DEG, sortie = q => s * q[i] * DEG;
   if (fam === 'servo') K.spin.push({ nom: 'servo.rotor', o: rot, f: entree });
-  else if (fam === 'fha') K.spin.push({ nom: 'fha.sortie', o: rot, f: sortie });       // actionneur creux : sa bride de sortie suit le segment mené
+  else if (fam === 'fha') K.spin.push({ nom: 'fha.sortie', o: rot, f: sortie }, { nom: 'fha.rotor', o: g.userData.rotor, f: entree });       // actionneur creux : sa bride de sortie suit le segment mené, l'arbre creux (rotor, came, disque du codeur) tourne à la vitesse du moteur
   else if (fam === 'hd') {
     // générateur d'onde : came, bague intérieure et moyeu tournent avec l'entrée ; la bague extérieure du roulement souple, frettée dans la flexspline,
     // prend l'ellipse mais sa matière suit la sortie (anneau souple, meca.js)
@@ -836,6 +836,7 @@ function organ(K, M, key, parent, o) {
   // inspecteur : toutes les pièces ; key : la famille (fiches, éclaté, sous-ensembles, animation), mod : le modèle (rôles, cotes, rapport)
   if (o.detail && !K.insp) glbPiece(K, M, key, 'detail', inner);
   if (K.insp) { glbPiece(K, M, key, 'detail', inner); glbPiece(K, M, key, 'detail_tourne', rot); g.userData.orgInst = { key: fam, mod: key, i: o.i }; }
+  if (fam === 'fha') g.userData.rotor = glbPiece(K, M, key, 'rotor', inner);
   g.userData.rot = rot;                                                   // groupe tournant de l'organe (rotor d'un moteur) : ce qu'on y ajoute tourne avec lui
   if (o.tourne && K.live) K.spin.push({ nom: fam + '.tourne', o: rot, f: o.tourne });
   else if (vif || (K.insp && fam === 'fha' && o.i !== undefined)) ecoOrgane(K, key, i, g, inner, rot, o.inv);      // inspecteur : la sortie d'un actionneur creux suit l'axe
