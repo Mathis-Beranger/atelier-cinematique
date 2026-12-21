@@ -460,14 +460,16 @@ const GLB_GRAIN = { jaune_fanuc: 'peinture', noir_marquage: 'peinture', noir_mot
 // La texture a les proportions du rectangle du marquage (ses coordonnées de texture couvrent ce rectangle) ; bords transparents.
 // « @plaque:<robot> » : la case de ce robot dans la texture des plaques constructeur ; « @danger » : le triangle « attention » (10_halle.js).
 function glbDecal(mat, name) {
-  const [, text, hex, dims] = name.split('|'), [w, h] = (dims || '150x33').split('x').map(Number), H = 160, W = Math.round(H * w / h);
+  const [, text, hex, dims] = name.split('|'), [w, h] = (dims || '150x33').split('x').map(Number), H = text === '@orifices' || text === '@plaque:r6' ? 320 : 160, W = Math.round(H * w / h);
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   if (text[0] === '@') {
     const m = 3;                                       // marge transparente : les grandes faces de CAO débordent du rectangle et répètent le bord
     if (text === '@danger') x.drawImage(signTex('warn').image, m, m, W - 2 * m, H - 2 * m);
+    else if (text === '@plaque:r6') plaqueLR(x, m, m, W - 2 * m, H - 2 * m);
+    else if (text === '@orifices') orificesLR(x, W / 50);
     else { const i = PLATE_I[text.split(':')[1]] || 0; x.drawImage(plateTex().image, (i % 2) * 512, Math.floor(i / 2) * 256, 512, 256, m, m, W - 2 * m, H - 2 * m); }
     glbDecalMat(mat, c, hex);
-    if (text !== '@danger') Object.assign(mat, { metalness: 0.45, roughness: 0.34 });
+    if (text !== '@danger' && text !== '@orifices') Object.assign(mat, { metalness: 0.45, roughness: 0.34 });
     return;
   }
   const logo = text === 'FANUC', fam = logo ? '"Arial Black","Segoe UI Black",Arial,sans-serif' : '"Segoe UI",Arial,sans-serif', wt = logo ? 900 : 700;
@@ -476,6 +478,25 @@ function glbDecal(mat, name) {
   if (logo) { x.save(); x.translate(W / 2, H / 2 + fs * 0.04); x.transform(1, 0, -0.06, 1, 0, 0); x.fillText(text, 0, 0); x.restore(); }   // logotype : capitales grasses, à peine penchées
   else x.fillText(text, W / 2, H / 2 + fs * 0.05);
   glbDecalMat(mat, c, hex);
+}
+// Étiquette du LR Mate 200iD ([FANUC-LR] p. p-2 et son tableau 1 : modèle, TYPE, masse), dans le rectangle X, Y, W, H. Numéro et date restent vides : le manuel ne les donne pas.
+function plaqueLR(x, X, Y, W, H) {
+  const u = H / 85, t = (s, a, b, f, al = 'left') => { x.font = f; x.textAlign = al; x.fillText(s, X + a * u, Y + b * u); }, F = 'Arial, Helvetica, sans-serif', L = W / u;
+  x.fillStyle = '#DADDE0'; x.fillRect(X, Y, W, H); x.strokeStyle = x.fillStyle = '#121416'; x.lineWidth = 1.4 * u; x.strokeRect(X + 2 * u, Y + 2 * u, W - 4 * u, H - 4 * u); x.textBaseline = 'alphabetic';
+  t('FANUC Robot LR Mate 200iD', L / 2, 18, `700 ${14 * u}px ${F}`, 'center');
+  const f = `600 ${12 * u}px ${F}`; t('TYPE', 13, 37, f); t('A05B-1142-B201', 62, 37, f); t('NO.', 13, 51, f); t('DATE', 13, 65, f); t('WEIGHT', L - 58, 51, f); t('25 kg', L - 50, 65, f);
+  x.lineWidth = 0.5 * u; [[58, 40, 74], [58, 54, 58]].forEach(([a, b, l]) => x.strokeRect(X + a * u, Y + (b + 0.5) * u, l * u, 11.5 * u));
+  t('FANUC CORPORATION', 11, 79, `900 ${9.5 * u}px "Arial Black", ${F}`); t('MADE IN JAPAN', L - 12, 78, `700 ${6 * u}px ${F}`, 'right');
+}
+// Désignations des orifices d'air de l'avant-bras ([FANUC-LR] fig. 5.1 (b)) : deux cartouches à coins ronds, « 3A 2A 1A » et « AIR1 3B 2B 1B ». k : points par millimètre ; décalque de 50 × 40 centré en (−2, 15)
+function orificesLR(x, k) {
+  const px = v => (v + 27) * k, py = v => (35 - v) * k, s = 145 / 180, X = d => 46.3 + d * s;
+  x.strokeStyle = x.fillStyle = '#fff'; x.lineWidth = 0.55 * k; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 ${3.3 * k}px Arial, Helvetica, sans-serif`;
+  [[29.4, 41, [['3A', -76], ['2A', -60], ['1A', -44]]], [0.6, 58.5, [['AIR1', -84], ['3B', -68], ['2B', -52], ['1B', -36]]]].forEach(([y, l, T]) => {
+    const a = px(X(-60) - l * s / 2), b = py(y + 3.2), w = l * s * k, h = 6.4 * k, r = 1.6 * k;
+    x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); x.stroke();
+    T.forEach(([n, d]) => x.fillText(n, px(X(d)), py(y) + 0.1 * k));
+  });
 }
 function glbDecalMat(mat, c, hex) {
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = (T.caps && T.caps.maxAniso) || 1; t.encoding = THREE.sRGBEncoding;   // v vers le bas : convention glTF
@@ -1816,7 +1837,7 @@ function build6R(M, K) {
   // = rondelle 2 + pied 15 + prise de 1,5 d dans le support, soit 32, arrondie à la longueur normalisée 35. Le pied de la CAO est déjà percé de ces trous, mais ne porte
   // aucune tête de vis : rien à retirer (cao: []). La tige traverse le pied et sort dessous, dans le support, que l'atelier ne dessine pas.
   visSemelle(K, M, P(0, root), root, { mod: 'r6', d: 10, L: 35, z: 15, pts: [[-82.5, -82.5], [-82.5, 82.5], [82.5, -82.5], [82.5, 82.5]], cao: [], rc: 0, hc: 0, fi: 'lr_', up: 80 });
-  ringAt(K, M, 0, root, 'z', 86, [0, 0, 168]);
+  ringAt(K, M, 0, root, 'z', 88.2, [0, 0, 168]);
   // Embase (étape 7, site) : coque de fonderie de 3,2 mm sur le pied (segment 0), couvercle du boîtier de piles (face +y) et panneau de connecteurs (arrière) qui s'en
   // vont dans la vue éclatée (outils/modeles/faire_atelier_glb.py, embase_lrmate). Fichier autonome : la CAO pleine, dans le segment.
   pieceLR(K, M, 'embase', root); pieceLR(K, M, 'couv_piles', root, [[0, 1, 0], 130, 0]); pieceLR(K, M, 'panneau_conn', root, [[-1, 0, 0], 110, 0]);

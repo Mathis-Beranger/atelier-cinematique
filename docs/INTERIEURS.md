@@ -1109,3 +1109,12 @@ des parois de 3 à 8 mm, dans la place que laissent les pièces voisines. Consta
   donc un renvoi d'entraxe 35. L'arbre mené est creux et laisse passer le faisceau. Rapport total 50 × 48 / 22 = 109 : au-delà des 55 que permettent 550 °/s et 5 000 tr/min. C'est le prix du
   décalage pédagogique, pas une donnée du robot réel.
 - **Écart connu, axes 5 et 6** : la figure montre les deux moteurs du poignet l'un derrière l'autre, en travers de l'avant-bras ; l'atelier les garde côte à côte, le long.
+
+### Extérieur du 6 axes (2026-12-21)
+
+- **Prises de l'avant-bras** ([FANUC-LR] fig. 5.1 (b), mesurée à 2,116 mm par point) : connecteur EE φ 27,6 à 9 mm de l'axe, platine 55 × 59 et quatre vis (M4, DÉDUIT de l'empreinte de 7) ;
+  orifices 1B, 2B, 3B, AIR1 à 10 mm de l'axe, 1A, 2A, 3A à 20 mm, au pas de 16, fermés à la livraison par des bouchons à fente (p. 75, note 1). Les abscisses suivent l'avant-bras
+  raccourci de l'atelier (145 / 180). Hauteurs des têtes : DÉDUITES.
+- **Étiquette** (p. p-2, tableau 1) : modèle, TYPE A05B-1142-B201, 25 kg ; numéro et date laissés vides. Elle est sur le pan incliné −y de l'embase.
+- **Visserie des carters de l'avant-bras** : les douze encoches de la CAO reçoivent leur vis (40 vis CHC sur le robot, 28 avant).
+- **Tuyaux d'air** : deux φ 4 des orifices 1A et 1B à la pince, le long du flanc +y, avec un pli sur l'axe 5 et une spire autour de l'axe 6. Chemin DÉDUIT (FANUC le laisse à l'intégrateur).

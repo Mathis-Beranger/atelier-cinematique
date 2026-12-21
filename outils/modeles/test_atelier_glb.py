@@ -67,7 +67,7 @@ class AtelierGlb(unittest.TestCase):
     def test_vis_dans_l_encombrement_du_segment(self):
         for seg in ('seg0', 'seg2'):
             prims = modele(self.j, self.b, 'r6')[seg]
-            peint = np.concatenate([p for m, p in prims if m == 'jaune_fanuc'])
+            peint = np.concatenate([p for m, p in prims if m in ('jaune_fanuc', 'acier')])            # acier : les prises du dos de l'embase (finitions_lrmate)
             vis = np.concatenate([p for m, p in prims if m == 'vis_acier'])
             self.assertTrue((vis.min(0) >= peint.min(0) - 0.1).all() and (vis.max(0) <= peint.max(0) + 0.1).all(), seg)
 
@@ -398,7 +398,7 @@ class SiteGlb(unittest.TestCase):
         js, b = self.glb['robots/r6.glb']
         g = modele(js, b, 'r6')
         self.assertIn('avant_bras', g)
-        self.assertEqual(sorted({m for m, _ in g['seg4']}), ['acier'])
+        self.assertEqual(sorted({m for m, _ in g['seg4']}), ['acier', 'vis_acier'])          # platine et bouchons du dessus ; vis des douze encoches
         ext = np.concatenate([P for m, P in g['avant_bras'] if m == 'jaune_fanuc'])
         dedans = np.concatenate([P for m, P in g['avant_bras'] if m.startswith('fonte_brute')])
         self.assertTrue((dedans.min(0) >= ext.min(0) - 0.5).all() and (dedans.max(0) <= ext.max(0) + 0.5).all())

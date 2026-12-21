@@ -1653,6 +1653,83 @@ def bras1_lrmate(g):
     return f'bras 1 {nt(g["bras1"])} tri'
 
 
+# Finitions extérieures du LR Mate (2026-12-21), sur la CAO pleine du fichier autonome comme sur les coques du site.
+# Prises de l'avant-bras ([FANUC-LR] fig. 5.1 (b), mesurée en vectoriel à 2,116 mm par point) : connecteur EE φ 27,6 à 9 mm de l'axe, sur une platine de 55 × 59 tenue par quatre vis à
+# six pans de 7 (M4, DÉDUIT de l'empreinte) sur rondelles de φ 9 ; derrière, les sept orifices M5 des électrovannes et de l'air : 1B, 2B, 3B, AIR1 à 10 mm de l'axe, le premier à 36 mm du
+# connecteur, au pas de 16 ; 1A, 2A, 3A à 20 mm de l'axe, en quinconce. À la livraison, chacun est fermé par un bouchon hexagonal à fente (page 75, note 1). Les abscisses suivent l'avant-bras
+# raccourci de l'atelier (145 / 180 entre x = −25 et 120). Hauteurs des têtes et des bouchons : DÉDUITES.
+LR_EE = dict(centre=(46.3, 9.0), z=50.0, r=15.0, vis=(16.4, 23.6), k=145.0 / 180.0, bouchons=[(-36, 10), (-52, 10), (-68, 10), (-84, 10), (-44, 20), (-60, 20), (-76, 20)])
+
+
+def _teindre(prims, test, mat):
+    """Passe à la matière mat les faces jaunes d'une liste de prims dont le centre vérifie test(centres) ; rend la liste."""
+    out = []
+    for p in prims:
+        F = np.asarray(p[2], np.int64).reshape(-1, 3)
+        k = test(p[0][F].mean(1)) if p[3].get('name') == 'jaune_fanuc' else np.zeros(len(F), bool)
+        for q, m in ((~k, p[3]), (k, mat)):
+            if q.any():
+                a, b, f = _sous_maillage(p[0], p[1], F, q)
+                out.append((a, b, f.ravel(), m))
+    return out
+
+
+def _peau_nette(P, N, F, seuil=0.5, angle=45.0):
+    """Refait les normales aberrantes d'une peau de CAO bien orientée (la tourelle du LR Mate a 315 faces à coin faux, dont 206 à l'envers : éclats noirs à l'écran) : un coin dont la
+    normale s'écarte de plus de 60° de celle de sa face reçoit la moyenne, pondérée par les aires, des faces de ce point à moins de `angle` de la sienne. Rend (P, N, F à plat)."""
+    F = np.asarray(F, np.int64).reshape(-1, 3).copy()
+    n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
+    u = n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-12)
+    W = souder(P)
+    faux = (np.einsum('ijk,ik->ij', N[F], u) < seuil) & (np.linalg.norm(n, axis=1) > 1e-6)[:, None]
+    voisins, Pn, Nn = {}, [], []
+    for f, w in enumerate(W[F]):
+        for k in w:
+            voisins.setdefault(int(k), []).append(f)
+    c = np.cos(np.radians(angle))
+    for f, k in zip(*np.nonzero(faux)):
+        v = np.array(voisins[int(W[F[f, k]])])
+        m = n[v[(u[v] @ u[f]) > c]].sum(0)
+        Pn.append(P[F[f, k]]); Nn.append(m / (np.linalg.norm(m) + 1e-12)); F[f, k] = len(P) + len(Pn) - 1
+    if Pn:
+        P, N = np.concatenate([P, Pn]), np.concatenate([N, Nn])
+    return P, N, F.ravel()
+
+
+def finitions_lrmate(g):
+    """Connecteur EE et ses vis, bouchons des orifices d'air, prises du dos de l'embase en acier, normales de la tourelle (groupes g, modifiés en place). Rend un résumé."""
+    from shapely.geometry import Point, Polygon, box
+    acier = [p for p in g['seg4'] if p[3].get('name') == 'acier'][0][3]
+    E, bras = LR_EE, 'avant_bras' if 'avant_bras' in g else 'seg4'
+    (cx, cy), z = E['centre'], E['z']
+    g[bras] = _teindre(g[bras], lambda c: (c[:, 2] > z + 0.25) & (np.hypot(c[:, 0] - cx, c[:, 1] - cy) < E['r']), acier)
+    for i, p in enumerate(g[bras]):                                                  # la coque creusait aussi le connecteur (CAO d'un seul tenant) : il est plein
+        if p[3].get('name') == 'fonte_brute':
+            F = np.asarray(p[2], np.int64).reshape(-1, 3); T = p[0][F]
+            dans = (T[..., 2] > z - 1.0).all(1) & (np.hypot(T[..., 0] - cx, T[..., 1] - cy) < E['r']).all(1)
+            e = _sous_maillage(p[0], p[1], F, ~dans)
+            g[bras][i] = (e[0], e[1], e[2].ravel(), p[3])
+    six = lambda x, y, plats: Polygon([(x + plats / np.sqrt(3) * np.sin(np.radians(60 * k)), y + plats / np.sqrt(3) * np.cos(np.radians(60 * k))) for k in range(6)])      # une pointe vers +y
+    L = []
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = cx + sx * E['vis'][0], cy + sy * E['vis'][1]
+            L += [_voile(Point(x, y).buffer(4.5, quad_segs=5), [], 2, z - 0.1, z + 0.8), _voile(six(x, y, 7.0), [], 2, z + 0.7, z + 3.6)]
+    for dx, y in E['bouchons']:                                                       # base hexagonale, puis deux moitiés de part et d'autre de la fente
+        x = cx + dx * E['k']; h = six(x, y, 7.0)
+        L.append(_voile(h, [], 2, z - 0.1, z + 1.9))
+        L += [_voile(h.intersection(box(x - 9, y + s * 5.0 - 4.4, x + 9, y + s * 5.0 + 4.4)), [], 2, z + 1.9, z + 3.0) for s in (-1, 1)]
+    P, N, F = _assembler([(p, n, np.asarray(f, np.int64).reshape(-1, 3)) for p, n, f in L])
+    g[bras].append((P, N, F.ravel(), acier))
+    if 'seg0' in g and 'embase' not in g:                                             # fichier autonome : la CAO pleine a ses prises dans la peinture
+        g['seg0'] = _teindre(g['seg0'], lambda c: (c[:, 0] < LR_PAN_FACE - 0.05) & (c[:, 2] > LR_SEMELLE_Z), acier)
+    seg = 'tourelle' if 'tourelle' in g else 'seg1'
+    for i, p in enumerate(g[seg]):
+        if p[3].get('name') == 'jaune_fanuc':
+            F = orienter(p[0], np.asarray(p[2], np.int64).reshape(-1, 3))[0] if seg == 'seg1' else p[2]
+            g[seg][i] = (*_peau_nette(p[0], p[1], F), p[3])
+    return f'finitions : {len(F)} faces de tourelle, {sum(len(f) for _, _, f in L)} de visserie et de bouchons'
+
 def sr3ia_3r():
     # Échelle 0,75 ; bras 150 → 170 et 150 → 130 ; la bride (tool0) est figée à 70 mm au-dessus de la feuille.
     # Groupes de l'atelier : j1 (0,0,0) ; j2 (170,0,0) ; j3 (300,0,0) ; le stylo est à 80 mm de l'axe de j3.
@@ -1849,10 +1926,11 @@ def tranches(L, n=65535):
         yield t
 
 
-def avec_occlusion(groupes, portee, places=None, sol=None, Lmin=None, seuil=0.1):
+def avec_occlusion(groupes, portee, places=None, sol=None, Lmin=None, seuil=0.1, reglages=None):
     """groupes : {nom: [prims]} d'un même modèle (calculés ensemble) ; rend la même structure, chaque prim raffinée et avec {'ao': …}.
     places : {nom: (x, y, z)} origine de chaque groupe dans le repère du robot à q = 0 (les segments sont stockés dans le repère
-    de leur propre groupe : il faut les remettre à leur place pour que chacun voie ses voisins)."""
+    de leur propre groupe : il faut les remettre à leur place pour que chacun voie ses voisins).
+    reglages : {matière: (Lmin, seuil)} pour raffiner moins une matière (l'intérieur des coques, qu'on ne voit qu'en écorché)."""
     try:
         import trimesh  # noqa: F401
         from trimesh.ray.ray_pyembree import RayMeshIntersector  # noqa: F401
@@ -1873,7 +1951,7 @@ def avec_occlusion(groupes, portee, places=None, sol=None, Lmin=None, seuil=0.1)
         for p in L:
             P, N, F = p[0].astype(float), p[1].astype(float), p[2]
             A = occ(P + off(g), N)
-            P2, N2, F2, A2 = raffiner(P, N, F, A, lambda X, Nn, g=g: occ(X + off(g), Nn), Lmin, seuil)
+            P2, N2, F2, A2 = raffiner(P, N, F, A, lambda X, Nn, g=g: occ(X + off(g), Nn), *(reglages or {}).get(p[3].get('name'), (Lmin, seuil)))
             ex = dict(p[4]) if len(p) > 4 else {}
             ex['ao'] = lisser(A2, F2, 2)
             out[g].append((P2, N2, F2, p[3], ex)); n0 += len(P); n1 += len(P2)
@@ -2077,7 +2155,7 @@ def principal(qualite='autonome', seuls=None):
     P6, PS, P3 = PLACES['r6'], PLACES['scara'], PLACES['r3']
     if veut('r6'):
         brut6 = sg(lrmate())
-        print(f"  visserie du LR Mate : {poser_vis(brut6, ('jaune_fanuc',), axe_encoches=1)} vis")      # avant l'occlusion : les têtes l'ont aussi
+        print(f"  visserie du LR Mate : {poser_vis(brut6, ('jaune_fanuc',), axe_encoches=1, encoche=dict(aire_max=125.0, rmax=9.0, paroi=0.38))} vis")      # avant l'occlusion : les têtes l'ont aussi
         if site:
             print('  ' + embase_lrmate(brut6))
             print('  ' + tourelle_lrmate(brut6))
@@ -2085,7 +2163,8 @@ def principal(qualite='autonome', seuls=None):
             print('  ' + carter_j3_lrmate(brut6))
             print('  ' + avant_bras_lrmate(brut6))
             print('  ' + poignet_lrmate(brut6))
-        r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0)
+        print('  ' + finitions_lrmate(brut6))
+        r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0, reglages={'jaune_fanuc': (8.0, 0.15), 'acier': (4.5, 0.3), 'vis_acier': (4.5, 0.3), 'fonte_brute': (45.0, 0.45)})      # l'occlusion fine est dans l'atlas
     else:
         r6 = {}
     if veut('scara'):
@@ -2133,7 +2212,9 @@ def principal(qualite='autonome', seuls=None):
         marq(r3, 'capot2' if 'capot2' in r3 else 'seg2', (79, s * 400, 234), (0, -s, 0), (0, 0, 1), 112, 25, 'FANUC')
     # Plaques signalétiques et triangles « attention » : mêmes lancers de rayon, la texture est dessinée par l'atelier (glbDecal)
     if embree:
-        marq(r6, 'couv_piles' if 'couv_piles' in r6 else 'seg0', (-12, 400, 92), (0, -1, 0), (0, 0, 1), 56, 28, '@plaque:r6', '#ffffff', decol=0.35)
+        # étiquette du LR Mate : au bas du flanc −y de l'embase, sur le pan incliné de 26,5° ([FANUC-LR] p. p-2) ; désignations des orifices d'air, sur l'avant-bras (fig. 5.1 (b))
+        marq(r6, 'embase' if 'embase' in r6 else 'seg0', (-187.8, -344.5, 40), (0.4462, 0.8949, 0), (0, 0, 1), 60, 24, '@plaque:r6', '#ffffff', decol=0.35)
+        marq(r6, 'avant_bras' if 'avant_bras' in r6 else 'seg4', (-2, 15, 400), (0, 0, -1), (0, 1, 0), 50, 40, '@orifices', '#17181A')
         marq(r6, 'tourelle' if 'tourelle' in r6 else 'seg1', (-14, -400, 280), (0, 1, 0), (0, 0, 1), 34, 30, '@danger', '#ffffff')
         marq(r3, 'socle' if 'socle' in r3 else 'seg0', (-45, -400, 52), (0, 1, 0), (0, 0, 1), 22, 11, '@plaque:r3', '#ffffff', decol=0.35)
         marq(r3, 'socle' if 'socle' in r3 else 'seg0', (-45, -400, 80), (0, 1, 0), (0, 0, 1), 20, 18, '@danger', '#ffffff')
