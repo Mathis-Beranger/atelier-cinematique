@@ -3,12 +3,11 @@
 // Rendu allégé (machine sans carte graphique : REPOS.leger, posé par applyQuality) : le repos vient après 0,7 s et l'image n'y est refaite que deux fois par seconde
 // (REPOS.img, aRendre), autant dire seulement quand quelque chose change ; la boucle, elle, garde ses 30 passages par seconde (manette, mouvements enchaînés).
 // Le pointeur qui survole l'interface sans bouton enfoncé ne réveille pas la scène.
-// REPOS.r : au repos à cette image ; REPOS.tm : dernier instant où le robot ou la caméra ont bougé (le régulateur de qualité remonte d'un palier quand rien ne bouge) ;
-// REPOS.ts : dernier instant où la scène elle-même a pu changer (robot, programme, clic, touche : tout sauf la caméra), pour ne refaire les ombres qu'alors.
-const REPOS = { t: 0, i: false, id: '', n: 0, q: new Float64Array(8), c: new Float64Array(8), r: false, tm: 0, ts: 0, tr: 0, leger: false, img: 0, duree: 2000 };
+// REPOS.r : au repos à cette image ; REPOS.tm : dernier instant où le robot ou la caméra ont bougé (le régulateur de qualité remonte d'un palier quand rien ne bouge).
+const REPOS = { t: 0, i: false, id: '', n: 0, q: new Float64Array(8), c: new Float64Array(8), r: false, tm: 0, tr: 0, leger: false, img: 0, duree: 2000 };
 ['pointerdown', 'pointermove', 'wheel', 'keydown', 'input', 'click'].forEach(ev => window.addEventListener(ev, e => {
   if (REPOS.leger && ev === 'pointermove' && !e.buttons && !(e.target && e.target.tagName === 'CANVAS')) return;
-  REPOS.t = performance.now(); if (ev !== 'pointermove' && ev !== 'wheel') REPOS.ts = REPOS.t; }, { capture: true, passive: true }));
+  REPOS.t = performance.now(); }, { capture: true, passive: true }));
 function auRepos(now) {
   const I = INSP.on, c = I ? INSP.camera : T.camera;
   const occupe = I ? PHYS.on || INSP.anim || INSP.an || INSP.exTo || INSP.peelTo || INSP.cam : playing || T.busy || (T.cam && T.cam.on) || T.op || (!T.qDone && T.quality === 'auto');
@@ -17,7 +16,6 @@ function auRepos(now) {
   if (!chg) {
     for (let k = 0; k < n; k++) if (Math.abs(q[k] - REPOS.q[k]) > 5e-4) { chg = true; break; }
   }
-  if (chg || I || playing || T.busy || T.op) REPOS.ts = now;
   if (!chg && c) {
     const p = c.position, u = c.quaternion, C = REPOS.c;
     if (Math.abs(p.x - C[0]) > 0.05 || Math.abs(p.y - C[1]) > 0.05 || Math.abs(p.z - C[2]) > 0.05 ||

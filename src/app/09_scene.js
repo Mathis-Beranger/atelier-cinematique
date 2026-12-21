@@ -394,11 +394,12 @@ function grainer(m, type) {
   if (T.renderer && !T.renderer.capabilities.isWebGL2) return;                // dérivées d'écran : WebGL 2
   const g = GRAIN[type], avant = m.onBeforeCompile, cle = m.userData.cle = (m.userData.cle || '') + '|grain' + (g.tour ? '-tour' : g.raie ? '-raie' : ''), def = g.tour ? '#define GR_TOUR\n' : g.raie ? '#define GR_RAIE\n' : '';
   m.userData.grain = type;
+  // grainP, grainN : place et normale d'origine d'une pièce fondue dans un lot (09_lots.js). Une géométrie qui n'a pas ces attributs donne w = 1 (valeur par défaut de WebGL)
   m.onBeforeCompile = (sh, r) => {
     if (avant) avant.call(m, sh, r);
     Object.assign(sh.uniforms, { grainK: GRAIN_K, grainA: { value: new THREE.Vector4(g.c, g.r, g.h, g.p) }, grainE: { value: new THREE.Vector3(...g.e) } });
-    sh.vertexShader = def + sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGrain;\n#ifdef GR_TOUR\nvarying vec3 vGrainN;\n#endif')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGrain = position;\n#ifdef GR_TOUR\nvGrainN = normal;\n#endif');
+    sh.vertexShader = def + sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGrain; attribute vec4 grainP;\n#ifdef GR_TOUR\nvarying vec3 vGrainN; attribute vec4 grainN;\n#endif')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGrain = grainP.w > 0.5 ? position : grainP.xyz;\n#ifdef GR_TOUR\nvGrainN = grainP.w > 0.5 ? normal : grainN.xyz;\n#endif');
     sh.fragmentShader = def + sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vGrain; uniform float grainK; uniform vec4 grainA; uniform vec3 grainE;
       #ifdef GR_TOUR
@@ -2633,7 +2634,7 @@ function buildEnv(R) {
   const put = (g, fade) => {
     env.add(g); g.updateMatrixWorld(true);
     const mats = []; g.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = o.material.userData.o0 === 1; if (!mats.includes(o.material)) mats.push(o.material); } });
-    if (fade) items.push({ box: new THREE.Box3().setFromObject(g), mats, o: 1, last: 1 });
+    if (fade) items.push({ box: new THREE.Box3().setFromObject(g), mats, o: 1, last: 0 });      // last : pas encore appliqué (syncScene)
     return g;
   };
   // Grandes surfaces (sol, plateaux) : une teinte de jour et une teinte de nuit, appliquées par applyTheme
@@ -2807,7 +2808,7 @@ function qualityRenderer() {
   if (M.classe === 'logiciel') { try { const r2 = mk(false); r.dispose(); r.forceContextLoss(); r = r2; } catch (e) {} }
   const aniso = r.capabilities.getMaxAnisotropy(), st = $('stage'), c = (U.get('charge') || '').split(',').map(Number);
   T.machine = M; T.caps = { maxTex: r.capabilities.maxTextureSize, maxAniso: M.classe === 'logiciel' ? Math.min(aniso, 2) : aniso };
-  const G = T.reg = { fige: false, ng: 0, saut: 0, ne: 0, ecr: new Float32Array(9), tri: new Float32Array(9), E: qualityRegInit(qualityDepart(M, st.clientWidth || window.innerWidth, st.clientHeight || window.innerHeight)), t: 0, c0: 0, cpu: 0, ema: 0, ign: 0, np: 0, nc: 0, cf: null, tc: 0, props: false,
+  const G = T.reg = { saut: 0, ne: 0, ecr: new Float32Array(9), tri: new Float32Array(9), E: qualityRegInit(qualityDepart(M, st.clientWidth || window.innerWidth, st.clientHeight || window.innerHeight)), t: 0, c0: 0, cpu: 0, ema: 0, ign: 0, np: 0, nc: 0, cf: null, tc: 0, props: false,
     charge: c[0] > 0 || c[1] > 0 ? [c[0] || 0, c[1] || 0] : null, v2: new THREE.Vector2(), fin: () => { G.cpu = performance.now() - G.c0; } };
   qualityContexte(r);
   return r;
@@ -2835,6 +2836,8 @@ function qualityOmbre(l, max) {
   if (sh.mapSize.x !== n) { sh.mapSize.set(n, n); if (sh.map) { sh.map.dispose(); sh.map = null; } T.renderer.shadowMap.needsUpdate = true; }   // r128 recrée la carte au prochain rendu
   if (sh.radius !== r) sh.radius = r;
 }
+// Écart permis (en pixels calculés) aux niveaux de détail des lots (09_lots.js) : 0 au rendu « haute » et sur une carte dédiée, où le modèle est dessiné tel quel
+const qualityLod = s => s.leger ? 0.7 : s.level === 'haute' || s.level === 'ultra' || T.machine.classe === 'forte' ? 0 : 0.5;
 // Applique le niveau courant : résolution, carte d'ombres, anisotropie, allègement de la scène et de l'interface. Appelé aussi par le régulateur.
 function applyQuality() {
   if (!T.ok) return;
@@ -2842,6 +2845,7 @@ function applyQuality() {
   qualityOmbre(T.key, Infinity);
   if (!old || old.aniso !== s.aniso) ROBOTS.forEach(R => { if (R.gridMat && R.gridMat.map) { R.gridMat.map.anisotropy = s.aniso; R.gridMat.map.needsUpdate = true; } });
   if (T.screwTex && (!old || old.screwAniso !== s.screwAniso)) { T.screwTex.anisotropy = s.screwAniso; T.screwTex.needsUpdate = true; }
+  LOTS.lod = qualityLod(s); OMBRES.pas = !s.leger ? 1 : T.machine.classe === 'logiciel' ? 3 : 2;      // niveaux de détail, ombres en mouvement (09_lots.js)
   resize3D();
   // Rendu allégé : panneaux sans flou d'arrière-plan (classe « leger », 15_verre.css), accessoires du décor masqués, image refaite seulement quand quelque chose change (REPOS, aRendre)
   document.body.classList.toggle('leger', s.leger); REPOS.leger = s.leger; REPOS.img = s.leger ? 500 : 0; REPOS.duree = s.leger ? 700 : 2000;
@@ -2872,11 +2876,7 @@ function qualityTic(now) {
   G.c0 = performance.now(); queueMicrotask(G.fin);
   if (G.charge && G.charge[1]) { const fin = G.c0 + G.charge[1]; while (performance.now() < fin); }      // processeur lent simulé
   if (T.qs.leger && typeof DECOR !== 'undefined' && DECOR.propsG && DECOR.propsG.visible) { DECOR.propsG.visible = false; G.props = true; }   // décor arrivé (ou remontré) après coup
-  const np = T.renderer.info.programs ? T.renderer.info.programs.length : 0, ng = T.renderer.info.memory.geometries, sm = T.renderer.shadowMap;
-  // Rendu allégé : la carte d'ombres n'est refaite que si la scène a pu changer depuis 1,2 s (robot, programme, clic, modèles arrivés), pas quand seule la caméra tourne
-  if (T.qs.leger) { if (!G.fige) { G.fige = true; sm.autoUpdate = false; sm.needsUpdate = true; } if (now - REPOS.ts < 1200 || np !== G.np || ng !== G.ng) sm.needsUpdate = true; }
-  else if (G.fige) { G.fige = false; sm.autoUpdate = true; }
-  G.ng = ng;
+  const np = T.renderer.info.programs ? T.renderer.info.programs.length : 0;
   if (np !== G.np) { G.np = np; G.ign = Math.max(G.ign, 3); }
   if (typeof CHAUFFE !== 'undefined' && CHAUFFE.file !== G.cf) { G.cf = CHAUFFE.file; G.nc++; G.tc = now; const fin = () => { G.nc--; G.ign = Math.max(G.ign, 3); }; CHAUFFE.file.then(fin, fin); }
   if (DON.batis !== G.nb) { G.nb = DON.batis; G.ign = Math.max(G.ign, 3); }      // un robot vient d'être construit ou reconstruit en tâche de fond (09_donnees.js) : cette image-là ne dit rien de la machine
@@ -3049,7 +3049,7 @@ async function init3D(pret) {
   // Sa position et sa caméra d'ombre suivent la cellule du robot affiché (hallPlace).
   T.hemi = new THREE.HemisphereLight(0xfbf6ee, 0x7a6f60, 0.55); scene.add(T.hemi);
   const key = new THREE.DirectionalLight(0xfff8ef, 1.2); key.castShadow = true; T.key = key; key.shadow.mapSize.set(T.qs.shadowSize, T.qs.shadowSize);
-  key.shadow.bias = -0.00025; key.shadow.normalBias = 0.8; key.shadow.radius = SOFT_K; scene.add(key, key.target);
+  key.shadow.bias = -0.00025; key.shadow.normalBias = 0.8; key.shadow.radius = SOFT_K; scene.add(key, key.target); ombresSuivies(scene, key);      // carte refaite seulement si ce qui projette a changé (09_lots.js)
   const rim = new THREE.DirectionalLight(0xdbe7ff, 0.34); rim.position.set(-1600, 1400, 1300); scene.add(rim);
   const fill = new THREE.DirectionalLight(0xfff4e6, 0.22); fill.position.set(-500, -1200, 600); scene.add(fill); T.rim = rim; T.fill = fill;
   T.arc = new THREE.PointLight(0xcfe0ff, 0, 1100, 2); scene.add(T.arc);                    // arc de soudage : allumé seulement quand la torche soude
@@ -4095,6 +4095,7 @@ function syncScene() {
   const dt = T.dt > 0 ? T.dt / 1000 : 0; T.busy = suivre(R, dt, CALM.matches || !!playing);
   const F = fkSafe(R, R.qv), tip = F.tip;                      // si le MGD échoue, on garde la dernière pose valide (jamais le cas pour les trois premiers robots)
   ROBOTS.forEach(o => o.g3.visible = o === R);
+  lotsPreparer(R);                                               // pièces fixes fondues par matière (09_lots.js)
   R.body.set(R.qv);
   R.g3.updateMatrixWorld();
   // Projecteur : quand la leçon en cours vise des segments précis, le reste du robot s'atténue
@@ -4145,8 +4146,9 @@ function syncScene() {
   const C = T.camera.position, zc = R.view.target[2];
   R.decor.forEach(it => {
     const hide = !T.op && (segBox(C, 0, 0, zc, it.box) || segBox(C, tip[0], tip[1], tip[2], it.box) || segBox(C, tip[0] / 2, tip[1] / 2, (tip[2] + zc) / 2, it.box));   // vue opérateur : la barrière reste opaque
-    it.o += ((hide ? 0.14 : 1) - it.o) * kf;
-    if (Math.abs(it.o - it.last) > 0.004) { it.last = it.o; it.mats.forEach(m => { m.opacity = it.o * m.userData.o0; m.depthWrite = it.o > 0.9; }); }
+    it.o += ((hide ? 0.14 : 1) - it.o) * kf; if (!hide && it.o > 0.995) it.o = 1;
+    // pleine, une matière quitte la file des matières translucides (triées, mélangées, jamais fondues dans un lot) : même image, sans recompilation
+    if (it.o !== it.last && (it.o === 1 || Math.abs(it.o - it.last) > 0.004)) { it.last = it.o; it.mats.forEach(m => { m.opacity = it.o * m.userData.o0; m.transparent = m.opacity < 1; m.depthWrite = it.o > 0.9; }); }
   });
   if (T.hallFor !== R) hallPlace(R);
   hallVis(); hmiSync(R); T.arc.intensity = 0;
@@ -4194,6 +4196,7 @@ function syncScene() {
   const sy = SYNC[R.id]; if (sy) sy(R, F, kf);
   syncWk(R, F);                                                // atelier : outil, pièces, cordon de colle, points du programme
   fbSync(R, F);                                                // écran principal : teinte du bras, Ẋ, ellipse de vitesse, traces des gestes (13_ecran_3d.js)
+  lotsSync(R);                                                 // en dernier : tout ce qui pouvait bouger ou changer de matière l'a fait
 }
 // Aspect du robot : normal, Schéma (tout en transparence, squelette visible) ou Écorché (carters en transparence, moteurs visibles)
 // Matières de T.M qui passent en verre dans l'écorché (avec les carters des modèles réalistes, m.userData.carter)

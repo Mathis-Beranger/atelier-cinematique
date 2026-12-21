@@ -477,7 +477,7 @@ function inspDom() {
   INSP.controls = new THREE.OrbitControls(INSP.camera, gl);
   Object.assign(INSP.controls, { enableDamping: true, dampingFactor: 0.09, screenSpacePanning: true, minDistance: 60, maxDistance: 9000, rotateSpeed: 0.8 });
   INSP.plane = new THREE.Plane(V3(0, 0, 1), 1e7); T.renderer.localClippingEnabled = true;
-  INSP.ray = new THREE.Raycaster();
+  INSP.ray = new THREE.Raycaster(); INSP.ray.layers.enable(LOTS.calque);      // les pièces dessinées par un lot (09_lots.js) se visent toujours
 }
 // Reflets de studio (Z vers le haut), ceux des aperçus Cycles des organes (outils/modeles/blender/apercu.py : _monde, _lumiere) :
 // la luminance ne dépend que de la hauteur de la direction regardée, presque noire sous l'horizon (sol sombre), grise à l'horizon,
@@ -1009,7 +1009,7 @@ function inspFrame(now) {
   } else if ((!INSP.ptr || INSP.drag) && INSP.hov) { INSP.hov = null; INSP._pickK = ''; $('inspTip').hidden = true; $('inspGl').style.cursor = ''; inspMats(); }
   if (!chauffePrete(INSP.scene, INSP.camera, INSP.root.uuid)) return;       // programmes d'ombrage en cours de compilation, en tâche de fond (09_chauffe.js)
   const expo = T.renderer.toneMappingExposure; T.renderer.toneMappingExposure = INSP_LUM.expo;
-  if (aRendre(now)) T.renderer.render(INSP.scene, INSP.camera);        // rendu allégé : au repos, deux images par seconde (14_demarrage.js)
+  if (aRendre(now)) { lotsInsp(); T.renderer.render(INSP.scene, INSP.camera); }        // pièces fondues et niveaux de détail : 09_lots.js ; rendu allégé : au repos, deux images par seconde (14_demarrage.js)
   T.renderer.toneMappingExposure = expo;
   inspLabelsPlace();
 }
