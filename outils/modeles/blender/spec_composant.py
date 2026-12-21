@@ -71,7 +71,7 @@ LITTERAUX_PERMIS = (0, 0.5, 1, 2, 90, 180, 360)  # facteurs et angles droits ; t
 # ISO 261, pas gros : diamètre nominal -> pas (perçage avant taraudage = d − p)
 PAS_ISO = {2: 0.4, 2.5: 0.45, 3: 0.5, 4: 0.7, 5: 0.8, 6: 1.0, 8: 1.25, 10: 1.5, 12: 1.75, 16: 2.0}
 # ISO 4762, vis à tête cylindrique à six pans creux : d -> (dk, k, s)
-ISO_4762 = {2.5: (4.5, 2.5, 2.0), 3: (5.5, 3.0, 2.5), 4: (7.0, 4.0, 3.0), 5: (8.5, 5.0, 4.0), 6: (10.0, 6.0, 5.0),
+ISO_4762 = {1.6: (3.0, 1.6, 1.5), 2: (3.8, 2.0, 1.5), 2.5: (4.5, 2.5, 2.0), 3: (5.5, 3.0, 2.5), 4: (7.0, 4.0, 3.0), 5: (8.5, 5.0, 4.0), 6: (10.0, 6.0, 5.0),
             8: (13.0, 8.0, 6.0), 10: (16.0, 10.0, 8.0), 12: (18.0, 12.0, 10.0)}
 
 
@@ -540,7 +540,7 @@ class Fiche:
             if isinstance(ms, dict):
                 self._cles(ms, {'source', 'ou', 'deduite'}, ou + '.matiere_source')
                 self._source_ou_deduite(ms, ou + '.matiere_source', 'matière')
-            if p.get('matiere') == 'graisse' and not (isinstance(ms, dict) and 'source' in ms):
+            if str(p.get('matiere')).startswith('graisse') and not (isinstance(ms, dict) and 'source' in ms):
                 self._err(ou, 'graisse : sa quantité et ses emplacements suivent le document du fabricant (manuel de '
                               'lubrification) : matiere_source.source obligatoire, pas de « deduite »')
             anim = p.get('animation', 'fixe')

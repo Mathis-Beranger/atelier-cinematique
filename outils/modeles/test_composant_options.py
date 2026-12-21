@@ -23,7 +23,7 @@ import spec_extraits  # noqa: E402
 from controler_composant import topologie  # noqa: E402
 from test_composant_spec import MATS, fiche_min  # noqa: E402
 
-MATS2 = MATS | {'graisse', 'alu'}
+MATS2 = MATS | {'graisse', 'graisse_sk2', 'alu'}
 
 
 def triangles(F):
@@ -90,14 +90,16 @@ class DentureEtGraisse(unittest.TestCase):
             self.f.forme({'graisse_denture': {'N': 62, 'm': 0.5, 'cote': 'int', 'niveau': 0, 'z': [0, 3]}}, 'g')
 
     def test_graisse_sourcee(self):
-        def graisse(ms):
+        def graisse(ms, matiere='graisse'):
             def mod(d):
                 p = copy.deepcopy(d['pieces'][0])
-                p.update(nom='graisse_creux', matiere='graisse', matiere_source=ms, animation='fixe')
+                p.update(nom='graisse_creux', matiere=matiere, matiere_source=ms, animation='fixe')
                 d['pieces'].append(p)
             return mod
-        self.assertIn('matiere_source.source obligatoire', erreurs(graisse({'deduite': 'une pellicule régulière me paraît vraisemblable'})))
-        self.assertEqual(erreurs(graisse({'source': 'S1', 'ou': 'p. 1, lubrification'})), '')
+        for matiere in ('graisse', 'graisse_sk2'):
+            self.assertIn('matiere_source.source obligatoire',
+                          erreurs(graisse({'deduite': 'une pellicule régulière me paraît vraisemblable'}, matiere)), matiere)
+            self.assertEqual(erreurs(graisse({'source': 'S1', 'ou': 'p. 1, lubrification'}, matiere)), '', matiere)
 
 
 class Deformations(unittest.TestCase):

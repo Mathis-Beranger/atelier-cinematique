@@ -502,6 +502,8 @@ py -3.12 outils/verifier.py                                                     
   `sommaire.json`, ne réécrit que les fichiers dont le contenu change et retire ceux que le sommaire ne liste plus.
 - `cuisson.py` : famille `organe_site` (texel 0,06 mm, atlas jusqu'à 4096 px, au lieu de 0,12 mm et 2048 px). Registre :
   `"atlas_site": <px>` plafonne l'atlas d'un petit organe (frein de l'axe J3 du SR-3iA : 2048 px, 0,55 Mo de normales au lieu de 1,1).
+  `"rayon_aretes": 0` : pas de carte de normales (une image neutre de 8 × 8 px) pour un organe dont les chanfreins sont modélisés
+  (réducteurs harmoniques, vis BNS 2020).
 - `faire_organes_blender.py` + `blender/reducteur_harmonique.py` : finesse (`--finesse`, `--site`), voir `docs/INTERIEURS.md`.
 - Budget du site, gardé par `test_atelier_glb.py` (`SiteGlb`) : aucun fichier au-delà de 25 Mo, modèles en tout sous 110 Mo, niveau
   « atelier » et décor sous 50 Mo (relevés au fil des organes réels : l'historique est dans le test) ; le test vérifie aussi que chaque groupe du fichier autonome est dans un seul fichier du site, au

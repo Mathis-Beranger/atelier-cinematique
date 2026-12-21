@@ -328,6 +328,11 @@
    "unite": "mm",
    "deduite": "petits chanfreins des pièces du générateur d'onde ; non publié : 0,5 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
   },
+  "ch_t": {
+   "expr": "0.5 * k_e",
+   "unite": "mm",
+   "deduite": "fraisure à 45° à l'entrée des perçages : les trous φM et φS du catalogue sont ébavurés (fig. 040-1), cote non donnée ; non publié : 0,5 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
   "a_nc": {
    "valeur": 67.5,
    "unite": "deg",
@@ -578,30 +583,30 @@
    "unite": "mm",
    "deduite": "bout des doigts, au niveau du bas des billes"
   },
-  "z_ga": {
-   "expr": "ZB - 2.6 * k_e",
-   "unite": "mm",
-   "deduite": "amas de graisse entre les billes, sous le bout des doigts"
-  },
   "r_ga": {
-   "expr": "1 * k_e",
+   "expr": "1.46 * k_e",
    "unite": "mm",
-   "deduite": "amas de graisse entre deux billes (fig. 048-2 : « pack with grease ») ; non publié : 1 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+   "deduite": "demi-largeur du bourrelet de graisse : il remplit l'intervalle entre les deux bagues (± 1,5) ; non publié : 1,46 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
   },
-  "ga_r": {
-   "valeur": 1.05,
-   "unite": "-",
-   "deduite": "amas aplati : rayon relatif radial"
+  "z_ga": {
+   "expr": "ZB - k_e",
+   "unite": "mm",
+   "deduite": "surface de la graisse au cercle des billes : les billes en sortent d'un quart de leur diamètre (« pack with grease », fig. 048-2 ; épaisseur non publiée)"
   },
-  "ga_t": {
-   "valeur": 0.8,
-   "unite": "-",
-   "deduite": "amas aplati : rayon relatif tangentiel"
+  "h_ga": {
+   "expr": "0.7 * k_e",
+   "unite": "mm",
+   "deduite": "creux du ménisque : la graisse remonte le long des deux bagues ; non publié : 0,7 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
   },
-  "ga_z": {
-   "valeur": 0.55,
-   "unite": "-",
-   "deduite": "amas aplati : rayon relatif axial"
+  "R_ga": {
+   "expr": "(r_ga ** 2 + h_ga ** 2) / (2 * h_ga)",
+   "unite": "mm",
+   "deduite": "rayon du ménisque"
+  },
+  "a_ga": {
+   "expr": "degrees(asin(r_ga / R_ga))",
+   "unite": "deg",
+   "deduite": "demi-angle du ménisque"
   },
   "r_pl_i": {
    "expr": "U1 / 2 + 0.5 * k_e",
@@ -865,6 +870,11 @@
    "source": "HDC",
    "ou": "tableau 041-1, colonne 11 (CSF) : T1, cercle des trous φS"
   },
+  "ch_S": {
+   "expr": "min(ch_t, 0.8 * ((T1 - S - K) / 2 - d3))",
+   "unite": "mm",
+   "deduite": "fraisure des trous φS : au plus 0,8 fois le bord qui reste entre le trou et le chanfrein d3 de l'alésage"
+  },
   "r_hi": {
    "expr": "max(J / 2 - k_e, T1 / 2 + S / 2 + 0.6 * k_e)",
    "unite": "mm",
@@ -1034,7 +1044,8 @@
          "cote": "int",
          "jeu": "jeu_d",
          "fond": "fond",
-         "relief": "relief"
+         "relief": "relief",
+         "k": 3
         }
        }
       ],
@@ -1136,7 +1147,9 @@
           "z": [
            "-F",
            0
-          ]
+          ],
+          "chanfrein_bas": "ch_t",
+          "chanfrein_haut": "ch_t"
          }
         },
         "nombre": "n_M",
@@ -1188,7 +1201,7 @@
   {
    "nom": "graisse_couronne",
    "groupe": "hd_couronne",
-   "matiere": "graisse",
+   "matiere": "graisse_sk2",
    "matiere_source": {
     "source": "HDC",
     "ou": "fig. 048-2, p. 48 : « Fill toothbed with grease » ; Harmonic Grease SK-2, graisse standard (tableau 016-6 (rapports 50 et plus)), « Green » (tableau 016-4)"
@@ -1211,7 +1224,8 @@
        "E - ch_s"
       ],
       "jeu": "jeu_d",
-      "fond": "fond"
+      "fond": "fond",
+      "k": 3
      }
     }
    ]
@@ -1240,7 +1254,8 @@
          "cote": "ext",
          "jeu": "jeu_d",
          "fond": "fond",
-         "relief": "relief"
+         "relief": "relief",
+         "k": 3
         }
        },
        {
@@ -1288,7 +1303,7 @@
   {
    "nom": "flexspline_graisse",
    "groupe": "hd_flexspline",
-   "matiere": "graisse",
+   "matiere": "graisse_sk2",
    "matiere_source": {
     "source": "HDC",
     "ou": "fig. 048-2, p. 48 : « Fill toothbed with grease » ; Harmonic Grease SK-2, graisse standard (tableau 016-6 (rapports 50 et plus)), « Green » (tableau 016-4)"
@@ -1311,7 +1326,8 @@
        "E - ch_s"
       ],
       "jeu": "jeu_d",
-      "fond": "fond"
+      "fond": "fond",
+      "k": 3
      }
     },
     {
@@ -1432,9 +1448,11 @@
          "trou": {
           "d": "S",
           "z": [
-           "z_hi - 1",
-           "C1 + 1"
-          ]
+           "z_hi",
+           "C1"
+          ],
+          "chanfrein_bas": "ch_S",
+          "chanfrein_haut": "ch_S"
          }
         },
         "nombre": "n_S",
@@ -1609,7 +1627,8 @@
      "motif": {
       "forme": {
        "sphere": {
-        "r": "Dw / 2"
+        "r": "Dw / 2",
+        "segments": 12
        }
       },
       "nombre": "nb",
@@ -1696,7 +1715,7 @@
   {
    "nom": "roulement_souple_cage_graisse",
    "groupe": "hd_generateur_onde",
-   "matiere": "graisse",
+   "matiere": "graisse_sk2",
    "matiere_source": {
     "source": "HDC",
     "ou": "fig. 048-2, p. 48 : « Pack with grease while slowly rotating bearing » (SK-2)"
@@ -1709,25 +1728,28 @@
    "fiche": "hd_graisse",
    "construction": [
     {
-     "motif": {
-      "forme": {
-       "transformer": {
-        "forme": {
-         "sphere": {
-          "r": "r_ga"
-         }
-        },
-        "echelle": [
-         "ga_r",
-         "ga_t",
-         "ga_z"
-        ]
-       }
-      },
-      "nombre": "nb",
-      "rayon": "RB",
-      "z": "z_ga",
-      "depart": "180 / nb"
+     "revolution": {
+      "profil": [
+       [
+        "RB - r_ga",
+        "ZB"
+       ],
+       {
+        "arc": {
+         "centre": [
+          "RB",
+          "z_ga - R_ga"
+         ],
+         "rayon": "R_ga",
+         "de": "90 + a_ga",
+         "a": "90 - a_ga"
+        }
+       },
+       [
+        "RB + r_ga",
+        "ZB"
+       ]
+      ]
      }
     },
     {
@@ -2287,7 +2309,7 @@
   "titre_de": "le réducteur harmonique",
   "u": 6.6,
   "ao": 12,
-  "lmin": 3,
+  "lmin": 16,
   "tourne": [
    "hd_generateur_onde",
    "hd_flexspline"
@@ -2525,7 +2547,8 @@
     "acier_rectifie": "rho_acier",
     "acier_brunit": "rho_acier",
     "polyamide": "rho_pa",
-    "graisse": "rho_gr"
+    "graisse": "rho_gr",
+    "graisse_sk2": "rho_gr"
    }
   },
   "contacts_serres": [
@@ -2552,6 +2575,14 @@
    [
     "graisse_couronne",
     "flexspline_dents"
+   ],
+   [
+    "roulement_souple_cage_graisse",
+    "roulement_souple_billes"
+   ],
+   [
+    "roulement_souple_cage_graisse",
+    "roulement_souple_cage"
    ]
   ]
  },
@@ -2560,8 +2591,9 @@
   "triangles": 200000,
   "piece": 50000,
   "site": {
-   "triangles": 800000,
-   "piece": 200000
+   "corde": 0.005,
+   "triangles": 200000,
+   "piece": 60000
   }
  }
 }

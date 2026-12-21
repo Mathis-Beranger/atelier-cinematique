@@ -32,7 +32,9 @@
     ]
    },
    "niveau": "atelier",
-   "js": {}
+   "js": {},
+   "rayon_aretes": 0,
+   "atlas_site": 2048
   },
   "vis": {
    "fichier": "scara_vis_a_billes_cannelee_entier.glb",
@@ -1533,11 +1535,11 @@
    "ao": {
     "autonome": [
      12.0,
-     3.0
+     16.0
     ],
     "site": [
      12.0,
-     2.0
+     8.0
     ]
    },
    "niveau": "interieur",
@@ -1548,6 +1550,8 @@
     "n": "hd20",
     "s": 0.55
    },
+   "atlas_site": 2048,
+   "rayon_aretes": 0,
    "js": {
     "ref": "CSF-14-50-2A-GR",
     "z": [
@@ -1751,11 +1755,11 @@
    "ao": {
     "autonome": [
      12.0,
-     3.0
+     16.0
     ],
     "site": [
      12.0,
-     2.0
+     8.0
     ]
    },
    "niveau": "interieur",
@@ -1766,6 +1770,8 @@
     "n": "hd20",
     "s": 0.43
    },
+   "atlas_site": 2048,
+   "rayon_aretes": 0,
    "js": {
     "ref": "CSF-11-50-2A-GR",
     "z": [
@@ -1969,11 +1975,11 @@
    "ao": {
     "autonome": [
      12.0,
-     3.0
+     16.0
     ],
     "site": [
      12.0,
-     2.0
+     8.0
     ]
    },
    "niveau": "interieur",
@@ -1984,6 +1990,8 @@
     "n": "hd20",
     "s": 0.32
    },
+   "atlas_site": 2048,
+   "rayon_aretes": 0,
    "js": {
     "ref": "CSF-8-50-2A-GR",
     "z": [
@@ -2623,11 +2631,11 @@
    "ao": {
     "autonome": [
      12.0,
-     3.0
+     16.0
     ],
     "site": [
      12.0,
-     2.0
+     8.0
     ]
    },
    "niveau": "atelier",
@@ -2639,6 +2647,8 @@
     "s": 0.55
    },
    "finesse_site": 1,
+   "atlas_site": 2048,
+   "rayon_aretes": 0,
    "js": {
     "ref": "CSF-8-50-2XH-F",
     "z": [
@@ -2679,7 +2689,8 @@
      "roulement_souple_billes": "balls",
      "roulement_souple_cage": "cage",
      "roulement_souple_cage_graisse": "cage",
-     "sortie": "out"
+     "sortie": "out",
+     "vis_sortie": "out"
     },
     "fi": {
      "couronne_dentee": "hd_couronne",
@@ -2699,6 +2710,9 @@
      "circlip": "hd_circlip",
      "carter": "hd_carter",
      "sortie": "hd_bride_sortie",
+     "vis_sortie": "hdm_vis_sortie",
+     "joint_levre": "joint_levre",
+     "roulement_bague_ext": "roulement",
      "roulement_billes": "roulement",
      "joint_torique": "joint_levre"
     },
@@ -2753,6 +2767,15 @@
      ],
      "sortie": [
       8.0
+     ],
+     "vis_sortie": [
+      10.4
+     ],
+     "joint_levre": [
+      9.2
+     ],
+     "roulement_bague_ext": [
+      5.9
      ],
      "roulement_billes": [
       6.8,
@@ -2799,6 +2822,13 @@
         "0,1 kg"
        ]
       ]
+     },
+     "hdm_vis_sortie": {
+      "t": "Vis de la bride de sortie",
+      "cat": "struct",
+      "s": "M1,6, tête noyée",
+      "r": "Serre la bride de sortie sur la bague intérieure du roulement : le constructeur la pose, on n’y touche pas.",
+      "m": "Acier, oxyde noir (déduit)."
      }
     },
     "subs": [
@@ -2828,7 +2858,7 @@
       "t": "Carter et roulement de sortie",
       "cat": "act",
       "r": "Carter à bride carrée, roulement à quatre points de contact et bride de sortie vissée au moyeu de la flexspline.",
-      "re": "^(carter|roulement_billes|joint_torique|sortie)$"
+      "re": "^(carter|roulement_bague_ext|roulement_billes|joint_levre|joint_torique|sortie|vis_sortie)$"
      }
     ],
     "l1": [
@@ -2857,11 +2887,11 @@
    "ao": {
     "autonome": [
      12.0,
-     3.0
+     16.0
     ],
     "site": [
      12.0,
-     2.0
+     8.0
     ]
    },
    "niveau": "interieur",
@@ -2873,6 +2903,8 @@
     "s": 0.4
    },
    "finesse_site": 1,
+   "atlas_site": 2048,
+   "rayon_aretes": 0,
    "js": {
     "ref": "CSF-5-30-2XH-F",
     "z": [
@@ -2913,7 +2945,8 @@
      "roulement_souple_billes": "balls",
      "roulement_souple_cage": "cage",
      "roulement_souple_cage_graisse": "cage",
-     "sortie": "out"
+     "sortie": "out",
+     "vis_sortie": "out"
     },
     "fi": {
      "couronne_dentee": "hd_couronne",
@@ -2933,6 +2966,9 @@
      "circlip": "hd_circlip",
      "carter": "hd_carter",
      "sortie": "hd_bride_sortie",
+     "vis_sortie": "hdm_vis_sortie",
+     "joint_levre": "joint_levre",
+     "roulement_bague_ext": "roulement",
      "roulement_billes": "roulement",
      "joint_torique": "joint_levre"
     },
@@ -2988,6 +3024,15 @@
      "sortie": [
       8.0
      ],
+     "vis_sortie": [
+      10.4
+     ],
+     "joint_levre": [
+      9.2
+     ],
+     "roulement_bague_ext": [
+      5.9
+     ],
      "roulement_billes": [
       6.8,
       0.6
@@ -3033,6 +3078,13 @@
         "0,025 kg"
        ]
       ]
+     },
+     "hdm_vis_sortie": {
+      "t": "Vis de la bride de sortie",
+      "cat": "struct",
+      "s": "M1,6, tête noyée",
+      "r": "Serre la bride de sortie sur la bague intérieure du roulement : le constructeur la pose, on n’y touche pas.",
+      "m": "Acier, oxyde noir (déduit)."
      }
     },
     "subs": [
@@ -3062,7 +3114,7 @@
       "t": "Carter et roulement de sortie",
       "cat": "act",
       "r": "Carter à bride carrée, roulement à quatre points de contact et bride de sortie vissée au moyeu de la flexspline.",
-      "re": "^(carter|roulement_billes|joint_torique|sortie)$"
+      "re": "^(carter|roulement_bague_ext|roulement_billes|joint_levre|joint_torique|sortie|vis_sortie)$"
      }
     ],
     "l1": [

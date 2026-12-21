@@ -51,6 +51,8 @@ APERCU = argv[3] if len(argv) > 3 and argv[3] else None
 # autonome (96 segments sur la collerette φ93 : écart de corde ≈ 0,02 mm) ; 2 : site (≈ 0,006 mm). faire_organes_blender.py --finesse.
 FIN = float(argv[4]) if len(argv) > 4 and argv[4] else 1.0
 TAU = 2 * math.pi
+K_DENT = 6 if FIN == 1 else 8             # points par flanc de dent (denture S : écart de corde < 0,01 mm sur des dents de 1,6 mm de haut)
+N_BOULE = (18, 10) if FIN == 1 else (24, 13)   # segments et points de méridien d'une bille φ4
 
 # ----- cotes -----
 m, Zc, Zf = 0.8, 62, 60
@@ -119,6 +121,22 @@ def tourne(VF, a):
     return V, VF[1]
 
 
+def trou(r, z0, z1, x, y, c, n=24):
+    """Perçage débouchant de rayon r entre les faces z0 et z1, ébavuré par une fraisure à 45° de c à chaque bout (cote non publiée : déduite)."""
+    V, F = mb.revolution([(0, z0 - 1), (r + c + 1, z0 - 1), (r, z0 + c), (r, z1 - c), (r + c + 1, z1 + 1), (0, z1 + 1)], n_(n))
+    V[:, 0] += x
+    V[:, 1] += y
+    return V, F
+
+
+def lamage(r, R, z_bas, z_fond, z_face, x, y, c, n=24):
+    """Trou de passage de rayon r depuis z_bas, lamage de rayon R de z_fond à la face z_face (vers +z), arête d'entrée cassée de c à 45°."""
+    V, F = mb.revolution([(0, z_bas), (r, z_bas), (r, z_fond), (R, z_fond), (R, z_face - c), (R + c + 0.6, z_face + 0.6), (0, z_face + 0.6)], n_(n))
+    V[:, 0] += x
+    V[:, 1] += y
+    return V, F
+
+
 def taraudage(r, z_fond, z_face, x, y, sens=1, n=24):
     """Trou taraudé (diamètre de perçage 2r) avec son chanfrein d'entrée, ouvert sur la face z_face (sens +1 : face vers +z)."""
     e = 0.35 * r
@@ -160,7 +178,7 @@ def vis_chc(nom, d_, L, z_appui, sens, positions, parent, role, mat='acier_bruni
 
 # =====================================================================================================================
 # 1) Couronne rigide intégrée au carter (fixe) [U] : collerette φ93 × 10, col φ73, centrage d'entrée φ56, denture intérieure
-dents_cs = mb.oriente(ds.profil(Zc, m, 'int', jeu=JEU, fond=FOND, relief=RELIEF, k=n_(7)), ccw=False)
+dents_cs = mb.oriente(ds.profil(Zc, m, 'int', jeu=JEU, fond=FOND, relief=RELIEF, k=K_DENT), ccw=False)
 r_tete_cs, r_pied_cs = ds.rayons(Zc, m, 'int', fond=FOND, relief=RELIEF)
 anneau = mb.prisme([mb.cercle(26.5, n_(186)), dents_cs],
                    [(Z_DENTS[0], mb.chanfrein_radial(0.3, r_tete_cs, r_pied_cs, vers_axe=False)), (Z_DENTS[0] + 0.3, None),
@@ -170,26 +188,26 @@ corps = rev([(26.2, -8.5), (27.6, -8.5), (28.0, -8.1), (28.0, Z_ENTREE), (46.0, 
              (26.2, -7.7)], 96)
 couronne = piece('couronne_dentee', corps, 'acier', cs, f'couronne rigide : {Zc} dents intérieures, carter à collerette φ93 (fixe)')
 mb.unir(couronne, anneau)
-trous = [mb.cylindre(2.75, -8, 3, n_(24), 41 * math.cos(a), 41 * math.sin(a)) for a in np.arange(6) * TAU / 6 + TAU / 12]
+trous = [trou(2.75, Z_ENTREE, 2.5, 41 * math.cos(a), 41 * math.sin(a), 0.4) for a in np.arange(6) * TAU / 6 + TAU / 12]
 trous += [taraudage(1.25, -1.0, 7.5, 32.5 * math.cos(a), 32.5 * math.sin(a), n=14) for a in np.arange(12) * TAU / 12 + TAU / 24]
 trous += [rev([(33.8, Z_ENTREE - 0.1), (35.8, Z_ENTREE - 0.1), (35.8, Z_ENTREE + 1.3), (33.8, Z_ENTREE + 1.3)], 96)]
 mb.percer(couronne, *trous)
 piece('graisse_couronne', mb.fusion(*[mb.prisme([mb.oriente(P, ccw=True)], [(Z_DENTS[0] + 0.25, None), (Z_DENTS[1] - 0.25, None)])
-                                       for P in ds.graisse(Zc, m, 'int', GRAISSE, jeu=JEU, fond=FOND, k=n_(7))]), 'graisse', cs,
+                                       for P in ds.graisse(Zc, m, 'int', GRAISSE, jeu=JEU, fond=FOND, k=K_DENT)]), 'graisse', cs,
       'graisse SK-1A au fond des creux de la couronne (« remplir la denture », fig. 048-2)')
 piece('joint_torique_entree', rev(arc(34.8, Z_ENTREE + 0.95, 0.95, 0, TAU, 10)[:-1], 96), 'caoutchouc', cs,
       'joint torique côté moteur (i : S67) : étanchéité du carter')
 
 # 2) Flexspline (sortie) : couronne de 60 dents ovalisée, jupe mince, fond et moyeu [C]
 r_tete_fs, r_pied_fs = ds.rayons(Zf, m, 'ext', fond=FOND, relief=RELIEF)
-dents_fs = mb.oriente(ds.profil(Zf, m, 'ext', jeu=JEU, fond=FOND, relief=RELIEF, k=n_(7)), ccw=True)
+dents_fs = mb.oriente(ds.profil(Zf, m, 'ext', jeu=JEU, fond=FOND, relief=RELIEF, k=K_DENT), ccw=True)
 ch = mb.chanfrein_radial(0.3, r_pied_fs, r_tete_fs, vers_axe=True)
 fsd = piece('flexspline_dents', mb.prisme([dents_fs, mb.oriente(mb.cercle(R_INT_FS, n_(180)), ccw=False)],
                                           [(Z_FS[0], ch), (Z_FS[0] + 0.3, None), (Z_FS[1] - 0.3, None), (Z_FS[1], ch)]),
             'acier', fs, f'flexspline : {Zf} dents, en prise aux deux bouts du grand axe de l’ellipse')
 mb.deformer(fsd, d, rn=RN['flexspline_dents'])
 fsg = piece('flexspline_graisse', mb.fusion(*[mb.prisme([mb.oriente(P, ccw=True)], [(Z_FS[0] + 0.25, None), (Z_FS[1] - 0.25, None)])
-                                              for P in ds.graisse(Zf, m, 'ext', GRAISSE, jeu=JEU, fond=FOND, k=n_(7))]), 'graisse', fs,
+                                              for P in ds.graisse(Zf, m, 'ext', GRAISSE, jeu=JEU, fond=FOND, k=K_DENT)]), 'graisse', fs,
             'graisse SK-1A au fond des creux de la flexspline (« remplir la denture », fig. 048-2)')
 mb.deformer(fsg, d, rn=RN['flexspline_graisse'])
 zs = [3.6, 16.0]                          # conicité linéaire en z : une paroi droite reste droite, inutile de la recouper
@@ -226,9 +244,8 @@ bext = piece('rouleaux_croises_bague_ext', rev([(27.4, 7.5), (35.6, 7.5), (36.0,
                                                 (28.4, ZRC + (RC + g - 28.4)), (RC + g, ZRC), (28.4, ZRC - (RC + g - 28.4)),
                                                 (28.4, 19.9), (27.0, 18.5), (27.0, 7.9)], 120), 'acier_rectifie', cs,
              'roulement à rouleaux croisés : bague extérieure φ72, vissée sur le carter (fixe)')
-mb.percer(bext, *[mb.fusion(mb.cylindre(1.7, 7.0, 30.0, n_(20), 32.5 * math.cos(a), 32.5 * math.sin(a)),
-                            mb.cylindre(2.8, 26.2, 30.0, n_(24), 32.5 * math.cos(a), 32.5 * math.sin(a)))
-                  for a in np.arange(12) * TAU / 12 + TAU / 24])
+# trou de passage et lamage d'un seul outil : deux cylindres superposés laissaient la moitié des lamages non percés (têtes de vis noyées dans l'acier)
+mb.percer(bext, *[lamage(1.7, 2.8, 7.0, 26.2, 29.4, 32.5 * math.cos(a), 32.5 * math.sin(a), 0.3) for a in np.arange(12) * TAU / 12 + TAU / 24])
 rl = []
 for k in range(NROUL):
     t = k * TAU / NROUL
@@ -261,7 +278,7 @@ bi = piece('roulement_souple_bague_int', rev([(17.54, z0), (18.04, z0), (18.34, 
                                                 (17.24, z0 + 0.3)], 120), 'acier_rectifie', go,
            'roulement souple : bague intérieure mince, frettée sur la came (tourne avec l’entrée)')
 # billes : chacune reste ronde, son centre suit l'ellipse comme un point du peigne au rayon RB (fibre neutre : pas de rotation β)
-boule = mb.revolution(arc(0, 0, RBILLE, -math.pi / 2, math.pi / 2, 10), n_(18))
+boule = mb.revolution([(RBILLE * math.cos(a), RBILLE * math.sin(a)) for a in np.linspace(-math.pi / 2, math.pi / 2, N_BOULE[1])], N_BOULE[0])
 billes = []
 for k in range(NBILLES):
     t = k * TAU / NBILLES
@@ -282,17 +299,14 @@ came = piece('came_elliptique', rev([(11.3, z0), (16.94, z0), (17.24, z0 + 0.3),
 mb.percer(came, boite(11.6, 15.6, -2.1, 2.1, -1.3, 1.0), boite(-15.6, -11.6, -2.1, 2.1, -1.3, 1.0))
 # bague extérieure et peigne : anneaux souples (la matière glisse le long de l'ellipse) ; bague intérieure et came : solidaires de
 # l'entrée, simplement ovales
-# graisse bourrée dans le roulement (fig. 048-2 : « pack with grease ») : un amas entre deux billes, côté entrée (le peigne est côté
-# sortie) ; il suit le peigne
-amas = mb.revolution(arc(0, 0, 1.0, -math.pi / 2, math.pi / 2, 6), n_(10))
-graisse_r = []
-for k in range(NBILLES):
-    V = amas[0].copy() * [1.05, 0.8, 0.55]
-    t = (k + 0.5) * pas
-    V[:, :2] = V[:, :2] @ np.array([[math.cos(t), math.sin(t)], [-math.sin(t), math.cos(t)]]) + [RB * math.cos(t), RB * math.sin(t)]
-    V[:, 2] += ZB - 2.1
-    graisse_r.append((V, amas[1]))
-cg = piece('roulement_souple_cage_graisse', mb.fusion(*graisse_r), 'graisse', go,
+# graisse bourrée dans le roulement (fig. 048-2 : « pack with grease ») : un bourrelet continu entre les deux bagues, côté entrée (le
+# peigne est côté sortie) ; les billes en sortent d'un quart de leur diamètre, la graisse remonte le long des bagues (ménisque : creux de
+# 0,7 mm sur ± 1,46 mm) ; il suit le peigne. Épaisseur non publiée, déduite
+L_GR, H_GR, Z_GR = 1.46, 0.7, ZB - 1.0
+R_GR = (L_GR ** 2 + H_GR ** 2) / (2 * H_GR)
+A_GR = math.asin(L_GR / R_GR)
+cg = piece('roulement_souple_cage_graisse', rev([(RB - L_GR, ZB)] + arc(RB, Z_GR - R_GR, R_GR, math.pi / 2 + A_GR, math.pi / 2 - A_GR, 6)
+                                                + [(RB + L_GR, ZB)], 120), 'graisse', go,
            'graisse SK-1A bourrée entre les billes du roulement souple (fig. 048-2)')
 mb.deformer(be, d, rn=RN['roulement_souple_bague_ext'])
 mb.deformer(cage, d, rn=RN['roulement_souple_cage'])

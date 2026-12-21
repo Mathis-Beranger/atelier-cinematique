@@ -361,6 +361,20 @@ couvercle de l'axe 2 descend de 82,5 (ses vis, de 127,5), plaque arrière recule
 - **Pas fait** : les butées de l'axe 3 (sans objet, voir plus haut) ; la butée de l'axe 1 (le bras 1 repose sur le socle sans jour, voir plus haut) ; l'ouverture de la plaque pour un boîtier à piles
   (le 3R n'en a pas : codeurs incrémentaux, sa plaque garde le couvercle noir de la CAO ; celle du SR-3iA est ouverte, voir « SR-3iA : boîtier à piles et plaque arrière »).
 
+### Réducteurs harmoniques : ce qui est commun aux cinq tailles (2026-12-21)
+
+Générateurs `hd_csf_composants.py` (jeux CSF-14, 11, 8), `hd_csf_mini_2xh_f.py` (CSF-8 et CSF-5 en carter) et `blender/reducteur_harmonique.py` (CSF-20-30-2UH).
+
+- **Graisse** : un bourrelet continu à ménisque entre les deux bagues du roulement souple, au lieu de 24 gouttes ovales. Couleur du catalogue *Component Sets*, tableau 016-4 :
+  SK-1A **jaune** (taille 20), SK-2 **verte** (tailles 8, 11, 14 : tableaux 016-5 et 016-6). Teintes exactes, brillant et forme du ménisque **déduits**.
+- **Trous** : entrées des φM, φS et φ 5,5 chanfreinées (0,5 mm en taille 20, à l'échelle ; **déduit**, non coté), plus de tranche vive. CSF-20 : les douze vis M3 de la bague extérieure ont
+  toutes leur lamage (la moitié n'était pas percée : têtes noyées dans l'acier).
+- **CSF-8 et CSF-5-2XH-F** : carter à épaulement, nez, joint à lèvre noir et vis de sortie noyée au dos de la bride, d'après la coupe de la fig. 171-1 et le dessin de la fig. 184-1
+  (*CSF mini Gear Units*). Le catalogue ne cote que les faces de montage ; diamètres du corps (0,492 φP), du nez (0,47) et du joint (0,442) mesurés sur la figure, vis M1,6 : **déduits**.
+- **Poids** : la carte de normales ne portait que le filet des arêtes, et ses texels se voyaient en halos dentelés autour des trous et des dents. Les arêtes étant maintenant
+  modélisées, elle n'est plus cuite (`"rayon_aretes": 0` du registre). Billes en 24 segments, dentures en 6 segments par flanc, occlusion des sommets à 16 (`lmin`), écart de corde du
+  site 0,008 mm (0,005 en tailles 8 et 11).
+
 ### 2R : CSF-8-50-2XH-F et β0.2iS (2026-12-09)
 
 - À chaque axe, le réducteur harmonique Harmonic Drive CSF-8-50-2XH-F (CSF mini à bride carrée □32, organe `hd8xh`, fiche
