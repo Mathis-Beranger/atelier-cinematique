@@ -211,7 +211,7 @@ Formes :
 | Forme | Clés | Remarque |
 |---|---|---|
 | `revolution` | `profil` (points `[r, z]`), `segments` (`auto`), `depart` (°) | profil fermé dans le demi-plan r ≥ 0, orienté tout seul |
-| `prisme` | `contours` (le premier est l'extérieur, les suivants des trous), `couches` [`{z, chanfrein_radial}`], `axe` x, y ou z | contours : `cercle` {r, n, ovale, centre}, `polygone` (points), `rectangle` {x, y}, `developpante` {N, m, phase, add, ded, jeu, alpha, deform}, `denture_s` {N, m, cote, jeu, fond, relief, k, phase}, `entoure` {cercles [[x, y, r]…], n}, `crantee` (courroie et pignons crantés, ci-dessous). Bouchons triangulés puis vérifiés (`meca_blender.bouchon_verifie` : refaits sur le contour tourné si une denture très fine trompe la triangulation) |
+| `prisme` | `contours` (le premier est l'extérieur, les suivants des trous), `couches` [`{z, chanfrein_radial}`], `axe` x, y ou z | contours : `cercle` {r, n, ovale, centre}, `polygone` (points), `rectangle` {x, y}, `developpante` {N, m, phase, add, ded, jeu, alpha, deform}, `denture_s` {N, m, cote, jeu, fond, relief, k, phase}, `entoure` {cercles [[x, y, r]…], n}, `crantee` (courroie et pignons crantés, ci-dessous), `repete` {motif (points et arcs d'une période), nombre, depart} (encoches d'un stator, six pans, moletage). Bouchons triangulés puis vérifiés (`meca_blender.bouchon_verifie` : refaits sur le contour tourné si une denture très fine trompe la triangulation) |
 | `cylindre` | `r`, `z` [a, b], `centre` | |
 | `boite` | `x`, `y`, `z` ([a, b] chacun) | |
 | `hexagone` | `s` (sur plats), `z`, `centre`, `angle` | |

@@ -141,6 +141,17 @@ class Formes(unittest.TestCase):
         with self.assertRaises(sc.ErreurFiche):
             self.f.forme(f, 't')
 
+    def test_contour_repete(self):
+        hexa = self.f._contour({'repete': {'motif': [['D / 2', 0, {'conge': 1}]], 'nombre': 6, 'depart': 90}}, 't')['points']
+        R = self.f.cotes['D'] / 2
+        self.assertLess(max(math.hypot(*p) for p in hexa), R)
+        self.assertGreater(sc.aire(hexa), 0.98 * 1.5 * math.sqrt(3) * R * R)
+        n = len(self.f.avertissements)
+        enc = self.f._contour({'repete': {'motif': [{'arc': {'centre': [0, 0], 'rayon': 'D / 2', 'de': '-20 / 2', 'a': '20 / 2'}},
+                                                    {'arc': {'centre': [0, 0], 'rayon': 'D', 'de': '20 / 2', 'a': '50 / 2'}}], 'nombre': 8}}, 't')['points']
+        self.assertEqual({round(math.hypot(*p), 6) for p in enc}, {R, 2 * R})
+        self.assertEqual(len(self.f.avertissements) - n, 5)                       # 20 (trois fois), 50 et 20 du motif, jamais les points calculés
+
     def test_texte(self):
         h = self.f.forme({'texte': {'t': 'FANUC {D}', 'h': 2, 'z': [0, 1], 'centre': [0, 0], 'largeur': 'D / 2'}}, 't')
         P = np.concatenate([np.asarray(g['contours'][0]['points']) for g in h['formes']])

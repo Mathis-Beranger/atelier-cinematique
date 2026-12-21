@@ -757,7 +757,7 @@ class Fiche:
     def _contour(self, c, ou):
         if not isinstance(c, dict) or len([k for k in c if k not in _IGNORES]) != 1:
             raise ErreurFiche(f'{ou} : contour attendu ({{"cercle"}}, {{"polygone"}}, {{"rectangle"}}, {{"developpante"}}, '
-                              f'{{"denture_s"}}, {{"entoure"}}, {{"crantee"}})')
+                              f'{{"denture_s"}}, {{"entoure"}}, {{"crantee"}}, {{"repete"}})')
         k = [x for x in c if x not in _IGNORES][0]
         d = c[k]
         if k == 'cercle':
@@ -800,7 +800,34 @@ class Fiche:
             return {'type': 'points', 'points': entourer(C, self._n(d['n']) if 'n' in d else None, self.corde).tolist()}
         if k == 'crantee':
             return {'type': 'points', 'points': self._crantee(d, ou + '.crantee').tolist()}
+        if k == 'repete':
+            return {'type': 'points', 'points': self._repete(d, ou + '.repete')}
         raise ErreurFiche(f'{ou} : contour « {k} » inconnu')
+
+    def _repete(self, d, ou):
+        """Contour d'un motif répété en tournant autour de l'axe : motif (points et arcs d'un polygone, une période), nombre, depart (°) :
+        encoches d'un stator, six pans, moletage. Congés et chanfreins valent aussi à la jonction de deux périodes."""
+        self._cles(d, {'motif', 'nombre', 'depart'}, ou, ('motif', 'nombre'))
+        n, a0 = int(round(self.v(d['nombre'], ou + '.nombre'))), self.v(d.get('depart', 0), ou + '.depart')
+        if n < 2 or not isinstance(d['motif'], list) or not d['motif']:
+            raise ErreurFiche(f'{ou} : motif (liste de points) et nombre ≥ 2')
+        v, L = lambda x: self.v(x, ou + '.motif'), []
+        lus = [{'arc': {k: [v(x) for x in q] if k == 'centre' else q if k == 'pas' else v(q) for k, q in p['arc'].items()}} if isinstance(p, dict)
+               else [v(p[0]), v(p[1])] + [{k: q if k == 'pas' else v(q) for k, q in o.items()} for o in p[2:]] for p in d['motif']]
+        for i in range(n):
+            a = a0 + 360 * i / n
+            c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+            tour = lambda x, y: [c * x - s * y, s * x + c * y]
+            for p in lus:
+                if isinstance(p, dict):
+                    q = p['arc']
+                    L.append({'arc': dict(q, centre=tour(*q['centre']), de=q['de'] + a, a=q['a'] + a)})
+                else:
+                    L.append(tour(p[0], p[1]) + p[2:])
+        k = len(self.avertissements)
+        P = self.trace(L, ou)
+        del self.avertissements[k:]                       # nombres déjà lus (et signalés) ci-dessus : ceux-ci sont calculés
+        return [list(p) for p in P]
 
     def _crantee(self, d, ou):
         """Poulie ou courroie crantée : {cercles [[x, y, R primitif]…] (sens direct), dents, profil [[u, h]…] (une période, de
