@@ -1816,6 +1816,43 @@ function pieces6R(M, P) {
   rep(j5, [40.9, 0, 35], [1, 0, 0], [0, 0, 1], 3.2);                                     // repère J6 (goujon de la bride en haut à J6 = 0), moitié du poignet
   rep(j6, [45.8, 0, 20.3], [1, 0, 0], [0, 0, 1], 3.4);                                   // repère J6, moitié du nez
 }
+// Air de la pince du 6 axes (2026-12-21) : deux tuyaux φ 4 vont des orifices 1A et 1B de l'avant-bras ([FANUC-LR] fig. 5.1 (b) : l'électrovanne du robot les alimente) aux deux coudes de la
+// pince. Ils suivent le flanc +y, passent le poignet sur l'axe 5, là où il ne fait que les plier, puis s'enroulent autour de l'axe 6. Chemin DÉDUIT (FANUC laisse ce câblage à l'intégrateur) ;
+// la longueur dessinée varie un peu avec q6, alors qu'un vrai tuyau prendrait du mou. Repère de j4 ; b : abscisse du poignet ; ports : bouches des coudes, repère de la pince ; D6 : du poignet au
+// point piloté. Rend { g, maj(q5, q6) } (radians).
+function tuyauxPince6R(j4, b, ports, D6) {
+  const g = new THREE.Group(), mat = pxm, N = 60, th = [NaN, NaN]; j4.add(g);
+  const bouches = [[46.3 - 44 * 145 / 180, 19], [46.3 - 36 * 145 / 180, 9]];                                          // 1A, 1B (LR_EE, faire_atelier_glb.py)
+  const fixe = new THREE.Group();
+  bouches.forEach(([x, y]) => fixe.add(at(pxRev([[4.7, 0], [4.7, 4.6], [3.9, 5]], mat('tin'), { f: 0.2, seg: 6 }), x, y, 50), at(pxRev([[4, 0], [4, 6.4], [3.2, 7], [3.2, 8.4], [2.5, 9]], mat('abs'), { f: 0.25, seg: 20 }), x, y, 55)));
+  [[62, 31], [112, 29]].forEach(([x, z]) => fixe.add(pxBox(9, 1.6, 17, mat('abs'), x, 50.4, z, 0.6), pxBox(5, 5.4, 11.5, mat('abs'), x, 53.4, z, 1.6)));      // embases adhésives et leurs colliers
+  g.add(pxFondre(fixe));
+  const tuyaux = ports.map((p, k) => {
+    const s = k ? -1 : 1, [x, y] = bouches[k], m = pxTuyauVif(N, 2, mat(k ? 'puN' : 'pu')); m.castShadow = true; g.add(m);
+    // partie fixe : de l'orifice au point d'où le tuyau plonge vers l'axe 5
+    const C = new THREE.CatmullRomCurve3([V3(x, y, 62), V3(x + 2, y + 3, 74), V3(x + 12, 44, 72 + 2 * s), V3(38, 54.5, 48 + 2.4 * s), V3(62, 54, 31 + 2.4 * s), V3(90, 54, 30 + 2.4 * s), V3(112, 54, 29 + 2.4 * s), V3(131, 55, 23 + 2.4 * s)], false, 'centripetal');
+    return { m, s, p, A: C.getSpacedPoints(26), r0: Math.hypot(p[0], p[1]), f0: Math.atan2(-p[1], p[0]), x1: D6 - p[2] };
+  });
+  const P = Array.from({ length: N + 1 }, () => V3()), a = V3(), c = V3();
+  // du poignet (repère de j5, angle q5) au repère de j4
+  const pose = (o, x, y, z, q) => o.set(b + x * Math.cos(q) + z * Math.sin(q), y, z * Math.cos(q) - x * Math.sin(q));
+  const maj = (q5, q6) => {
+    if (q5 === th[0] && q6 === th[1]) return; th[0] = q5; th[1] = q6;
+    tuyaux.forEach(({ m, s, A, r0, f0, x1 }) => {
+      A.forEach((p, i) => P[i].copy(p));
+      // pli sur l'axe 5 : courbe de Bézier entre le bout de la partie fixe et le départ, 20 mm après l'axe, dans le repère du poignet
+      const e = A[26], t = a.subVectors(e, A[25]).normalize().multiplyScalar(22).add(e).clone(), y0 = 61, z0 = 2.4 * s, u = pose(V3(), 4, y0, z0, q5), v = pose(V3(), 20, y0, z0, q5);
+      for (let i = 1; i <= 14; i++) { const w = i / 14, n = 1 - w; P[26 + i].set(0, 0, 0).addScaledVector(e, n * n * n).addScaledVector(t, 3 * n * n * w).addScaledVector(u, 3 * n * w * w).addScaledVector(v, w * w * w); }
+      const r1 = Math.hypot(y0, z0), f1 = Math.atan2(z0, y0);
+      for (let i = 1; i <= 20; i++) {                                                                                  // enroulement autour de l'axe 6, départ et arrivée le long de l'axe
+        const w = i / 20, h = w * w * (3 - 2 * w), r = r1 + (r0 - r1) * h, f = f1 + (f0 + q6 - f1) * h;
+        pose(P[40 + i], 20 + (x1 - 20) * w, r * Math.cos(f), r * Math.sin(f), q5);
+      }
+      m.userData.maj(P);
+    });
+  };
+  maj(0, 0); return { g, maj };
+}
 // Coques de fonderie du LR Mate (site seul, étape 7) : le groupe `nom` du modèle r6, étiqueté « fonte » (09_coupe.js : section en aluminium brut, intérieur en fonte brute), posé
 // dans parent ; ex : sa place dans la vue éclatée de l'inspecteur ([direction, distance, délai]), pour une pièce que FANUC démonte. Rend le groupe de la pièce, ou null si le
 // fichier autonome n'a pas ce groupe (la CAO pleine reste alors dans le segment).
@@ -1892,17 +1929,18 @@ function build6R(M, K) {
   K.badge(5, j5, [26, 0, 0], 46, 36); K.wristMark(j5);
   const j6 = new THREE.Group(); j6.userData.seg = 6; j5.add(j6); P(6, j6);
   if (K.live) pieces6R(M, { root, j1, j2, j3, j4, j5, j6, D1 });                       // petites pièces sur les carters (étape 7)
-  // Plateau adaptateur sur la bride, puis pince à deux doigts : le point piloté est entre les bouts des doigts
-  j6.add(at(cyl('x', 22, 4, K.ring(5, M), { c: 1, f: 1 }), 44, 0, 0), fi(at(cyl('x', 30, 4.5, M.alu, { f: 1.2 }), 48.5, 0, 0), 'plateau_adaptateur'));
-  for (let k = 0; k < 4; k++) { const t = k * Math.PI / 2 + Math.PI / 4; j6.add(fi(at(cyl('x', 3, 1.2, M.metal, { f: 0.4 }), 53, 22 * Math.cos(t), 22 * Math.sin(t)), 'vis_fixation')); }
-  // Paume large et deux doigts qui coulissent (ouverture 77 mm) : ils se referment jusqu'à toucher la pièce tenue (R.gripW, sa largeur entre les doigts)
+  // Pince à deux doigts vissée sur la bride (torche : par un plateau adaptateur) : le point piloté est entre les bouts des doigts
+  j6.add(at(cyl('x', 22, 4, K.ring(5, M), { c: 1, f: 1 }), 44, 0, 0));
+  // Pince extra-plate (pxPincePlate) : deux doigts qui coulissent (ouverture HAND.r6.open, 77 mm) et se referment jusqu'à toucher la pièce tenue (R.gripW, sa largeur entre les doigts)
   const hand = new THREE.Group(), toolM = () => new THREE.Matrix4().makeBasis(V3(0, 1, 0), V3(0, 0, -1), V3(-1, 0, 0)).setPosition(R.D6, 0, 0); j6.add(hand); hand.matrixAutoUpdate = false; hand.matrix.copy(toolM());
-  const PG = pxGripper(K.live, M, { H: R.D6 - 53, bodyW: 104, bodyD: 26, bodyH: 12, jawH: 5, jawW: 14, ft: 8, fingD: 22, padT: 1.6, padH: 18, depth: 11 }); hand.add(PG.g);
+  const PG = pxPincePlate(K.live, M, { H: R.D6 - 48.5, bas: 30.2 }); hand.add(PG.g);
   const fing = PG.fingers.map((f, k) => ({ f, s: k ? -1 : 1 }));
   // Torche de soudage (atelier « Soudure d'angle ») : corps, col, buse en cuivre, tube contact ; la pointe du fil est le point piloté
   const torch = new THREE.Group(); torch.visible = false; j6.add(fi(torch, 'torche'));
+  torch.add(fi(at(cyl('x', 30, 4.5, M.alu, { f: 1.2 }), 48.5, 0, 0), 'plateau_adaptateur'));
+  for (let k = 0; k < 4; k++) { const t = k * Math.PI / 2 + Math.PI / 4; torch.add(fi(at(cyl('x', 3, 1.2, M.metal, { f: 0.4 }), 53, 24.5 * Math.cos(t), 24.5 * Math.sin(t)), 'vis_fixation')); }
   { const tg = pxTorche(K.live, M, R.D6 - 53); tg.matrixAutoUpdate = false; tg.matrix.copy(toolM()); torch.add(tg); }
-  const grip = v => { const w = R.gripW > 0 ? R.gripW / 2 + 5.6 : 12; fing.forEach(({ f, s }) => { f.position.x = s * (44 - (44 - w) * v); }); }; grip(0);
+  const grip = v => { const o = HAND.r6.open / 2, w = R.gripW > 0 ? R.gripW / 2 : 16.6; fing.forEach(({ f, s }) => { f.position.x = s * (PG.e + o - (o - w) * v); }); }; grip(0);
   const tcp = at(new THREE.Object3D(), R.D6, 0, 0); tcp.name = 'tcp'; j6.add(tcp);
   [j1, j2, j3, j4, j5].forEach(g => K.triad(g, 90));
   K.joint(5, j5, { pos: [56, 0, 0], axis: [1, 0, 0], d0: [0, 0, 1], r: 70, lab: [R.D6 + 30, 60, 60] });
@@ -1911,8 +1949,10 @@ function build6R(M, K) {
   K.bone(j3, [0, 0, 0], [a, 0, 0]); K.sym(j3, [a * 0.55, 0, 0], [1, 0, 0]);
   K.bone(j4, [0, 0, 0], [b, 0, 0]); K.sym(j4, [b, 0, 0], [0, 1, 0]); K.dim(j4, [b * 0.45, 0, 0], 'avant-bras · 300 mm');
   K.bone(j6, [0, 0, 0], [R.D6, 0, 0]); K.sym(j5, [42, 0, 0], [1, 0, 0]);
+  const air = K.live && !K.insp ? tuyauxPince6R(j4, b, PG.ports, R.D6) : null;
   const helice = K.live && !K.insp ? ecorche6R(K, M, { root, j1, j2, j3, j4, j5, a, b, D1, A2 }) : null; let hq = 0;      // l'inspecteur pose les siens (inspExtras6R)
-  return { root, tcp, grip, tool(k) { hand.visible = k !== 'torch'; torch.visible = k === 'torch'; }, set(q) { j1.rotation.z = q[0] * DEG; j2.rotation.y = q[1] * DEG; j3.rotation.y = q[2] * DEG; j4.rotation.x = q[3] * DEG; j5.rotation.y = q[4] * DEG; j6.rotation.x = q[5] * DEG;
+  return { root, tcp, grip, tool(k) { hand.visible = k !== 'torch'; torch.visible = k === 'torch'; if (air) air.g.visible = hand.visible; }, set(q) { j1.rotation.z = q[0] * DEG; j2.rotation.y = q[1] * DEG; j3.rotation.y = q[2] * DEG; j4.rotation.x = q[3] * DEG; j5.rotation.y = q[4] * DEG; j6.rotation.x = q[5] * DEG;
+    if (air) air.maj(q[4] * DEG, q[5] * DEG);
     if (helice && q[0] !== hq) helice(hq = q[0]); } };                                       // gaine en hélice de l'axe 1 (écorché)
 }
 // ----- Bâti et capot du Delta à blocs moteur + réducteur ABB (2026-12-11) -----

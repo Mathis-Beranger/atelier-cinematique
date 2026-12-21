@@ -336,6 +336,7 @@ Le 3R reprend le SR-3iA à l'échelle 0,75 (bras de 170 et 130). Enveloppes actu
 | [HD-CSD] | Harmonic Drive LLC, *CSD Gear Units* | — | https://www.harmonicdrive.net/_hd/content/documents1/CSD_GearUnits.pdf |
 | [HD-MINI] | Harmonic Drive LLC, *CSF Mini Gear Units* | — | https://www.harmonicdrive.net/_hd/content/documents/CSF-Mini_GearUnits.pdf |
 | [HD-FHA] | Harmonic Drive LLC, *FHA-C mini series AC servo actuator* | — | https://www.harmonicdrive.net/_hd/content/documents1/FHA_MINI.pdf |
+| [SMC-MHF2] | SMC, *Low Profile Air Gripper, MHF2 series* (pince à deux doigts extra-plate), p. 465-484 du catalogue | 6-3-p0465-0496 | https://www.smcworld.com/catalog/en/rotary_airchuck/MHF2-E/6-3-p0465-0496-mhf2_en/data/6-3-p0465-0496-mhf2_en.pdf |
 | [THK-BNS] | THK, catalogue général, « BNS Heavy Load Type » | A15-306 (515-1E) | https://tech.thk.com/en/products/pdfs/en_a15_306.pdf |
 | [ABB-MAN] | ABB, *Product manual IRB 360* (copie Carolina Motion Controls) | 3HAC030005-001 rév. AD | https://carolinamotioncontrols.com/content/abb-robotics/IRB-360/ABB-IRB-360-Manual.pdf |
 | [ABB-PS] | ABB, *Product specification IRB 360* (copie Université de Liège) | 3HAC029963-001 rév. Z | https://matheo.ulg.ac.be/bitstream/2268.2/19593/46/3HAC029963%20PS%20IRB%20360%20on%20IRC5-en.pdf |

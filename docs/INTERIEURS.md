@@ -1118,3 +1118,9 @@ des parois de 3 à 8 mm, dans la place que laissent les pièces voisines. Consta
 - **Étiquette** (p. p-2, tableau 1) : modèle, TYPE A05B-1142-B201, 25 kg ; numéro et date laissés vides. Elle est sur le pan incliné −y de l'embase.
 - **Visserie des carters de l'avant-bras** : les douze encoches de la CAO reçoivent leur vis (40 vis CHC sur le robot, 28 avant).
 - **Tuyaux d'air** : deux φ 4 des orifices 1A et 1B à la pince, le long du flanc +y, avec un pli sur l'axe 5 et une spire autour de l'axe 6. Chemin DÉDUIT (FANUC le laisse à l'intégrateur).
+
+### Pince du 6 axes : pince parallèle extra-plate (2026-12-21)
+
+Architecture de la série MHF2 de SMC ([SMC-MHF2]) : corps d'aluminium plat, deux vérins opposés dans l'épaisseur, table en T sur guidage linéaire, doigts rapportés, deux orifices sur le
+petit côté. **DÉDUIT** (aucune taille du catalogue ne couvre l'ouverture de l'atelier) : corps 120 × 50 × 11,3, pistons φ 8 à ±19,5, course 2 × 22 ; la MHF2-12D2 fait 104 × 40 × 25 pour 48 de course.
+L'épaisseur vient des ateliers : les pièces saisies montent à 30 mm au-dessus du point piloté et la bride est à 41,5 ; l'ancienne pince, plus haute, entrait de 5 mm dans la pièce.
