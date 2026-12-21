@@ -175,9 +175,14 @@ plastique ou une anodisation noire, la mesure donne la réflectance totale (diff
 | `peinture_noire`, `puce` | peintures noires en bombe : 4 à 5 % [MARSHALL] | diffus 2 à 2,6 %, reflet de surface 4 % | de même |
 | `caoutchouc`, `courroie` | ruban adhésif d'électricien noir : 4,5 % [MARSHALL] (élastomère le plus proche mesuré) | diffus 2,4 à 2,7 %, reflet de surface 4 %, rugosité 0,82 à 0,86 | caoutchouc nitrile et polyuréthane : DÉDUIT |
 | `acier_sombre` | pas de source | 0,25 | DÉDUIT |
+| `fonte_brute`, `resine_brute` (peaux intérieures des carters, site) | pas de source : FANUC ne donne ni l'état de surface ni la teinte | gris clair mat, gris moyen | DÉDUIT |
 
 Une matière noire ne se voit donc que par son reflet de surface : sa part de reflets (`env`, 1,1 à 1,9) est réglée à l'œil, au-dessus de 1, parce que le
 studio et la halle sont plus sombres qu'une vraie salle de prise de vue. Les rugosités sont réglées à l'œil dans le même ordre que les R_a ci-dessus.
+
+Écorché : l'occlusion précalculée d'une peau intérieure est celle d'un carter fermé, donc presque noire. Le carter ouvert, elle est réduite
+(`GLB.aoPeau`), et une lumière d'appoint douce, dans l'axe de la vue, éclaire les organes et les peaux intérieures (`ECO_APPOINT`, `GLB.apK`). Elle est nulle
+hors de l'écorché. L'intérieur brut des carters dessinés pleins (`COUPE_DEDANS`, `09_coupe.js`) reçoit deux sources dans le repère de la vue.
 
 Sources : [JC74] P. B. Johnson, R. W. Christy, *Optical constants of transition metals*, Phys. Rev. B 9, 5056 (1974) ; [RAKIC] A. D. Rakić et al., *Optical
 properties of metallic films for vertical-cavity optoelectronic devices*, Appl. Opt. 37, 5271 (1998) ; [QUERRY] M. R. Querry, *Optical constants*, rapport
