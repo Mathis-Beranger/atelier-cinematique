@@ -27,6 +27,9 @@ import argparse, base64, filecmp, hashlib, json, os, re, shutil, struct, sys, ti
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(RACINE, 'src')
 DIRECTIVE = re.compile(r'^<!-- @(inclure|base64|donnees|octets) ?([^>]*?) -->$')
+MATIERES = os.path.join('glb_site', 'matieres')     # cartes des matières photo (outils/modeles/matieres_photo.py) : non versionnées, la page s'en passe si elles manquent
+MATIERES_BIN = os.path.join('glb_atelier', 'matieres.bin')
+AUTONOME_MAX = 50e6                   # le fichier autonome reste sous 50 Mo : les cartes des matières n'y entrent que s'il y a la place
 OCTETS = []                           # fichier autonome : blocs inertes des données (écrits par donnees, posés par la directive @octets)
 DECOR = 'glb_decor/decor.bin'
 # Fichier autonome : un seul GLB (tous les modèles, qualité allégée), tout au niveau « atelier » (lu avant la construction de la scène)
@@ -57,6 +60,14 @@ def sommaire_site():
         return json.load(f)
 
 
+def cartes_matieres():
+    """Sommaire des cartes des matières photo (glb_site/matieres/cartes.json), ou None si elles n'ont pas été calculées."""
+    p = os.path.join(RACINE, MATIERES, 'cartes.json')
+    if not os.path.isfile(p): return None
+    with open(p, encoding='utf-8') as f:
+        return json.load(f)
+
+
 def js(v):
     """JSON compact, sûr dans un <script> (pas de « </ »)."""
     return json.dumps(v, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
@@ -75,6 +86,17 @@ def donnees(site):
             fichiers[nom] = {'niveau': niveau, 'genre': genre, 'octets': len(octets), 'b64': nom}
             b64[nom] = base64.b64encode(octets).decode('ascii')
         D = {'livraison': 'autonome', 'fichiers': fichiers, 'decor': {'fichier': 'decor', 'entete': entete, 'base': base}}
+        M, p = cartes_matieres(), os.path.join(RACINE, MATIERES_BIN)
+        if M and os.path.isfile(p):
+            with open(p, 'rb') as f:
+                octets = f.read()
+            place = AUTONOME_MAX - 3e6 - sum(map(len, b64.values()))      # 3 Mo : le code de la page
+            if len(octets) * 4 / 3 <= place:
+                fichiers['matieres'] = {'niveau': 'matieres', 'genre': 'matieres', 'octets': len(octets), 'b64': 'matieres'}
+                b64['matieres'] = base64.b64encode(octets).decode('ascii')
+                D['matieres'] = {'ordre': M['ordre'], 'cartes': M['autonome']}
+            else:
+                print(f'matières photo laissées hors du fichier autonome : il dépasserait {AUTONOME_MAX / 1e6:.0f} Mo', file=sys.stderr)
         # Octets : un bloc inerte par fichier, posé après le script principal (directive @octets). En littéral JavaScript, le moteur devait
         # analyser 47 Mo avant de lancer la page (0,3 s, 1,3 s sur un processeur quatre fois plus lent).
         OCTETS[:] = [f'<script type="application/octet-stream" id="don-{k}">{v}</script>\n' for k, v in b64.items()]
@@ -91,6 +113,10 @@ def donnees(site):
     fichiers['decor/decor.bin'] = {'niveau': 'decor', 'genre': 'decor', 'octets': os.path.getsize(os.path.join(RACINE, DECOR)), 'url': 'decor/decor.bin'}
     copies.append((os.path.join(RACINE, DECOR), 'decor/decor.bin'))
     D = {'livraison': 'site', 'fichiers': fichiers, 'decor': {'fichier': 'decor/decor.bin', 'entete': entete, 'base': base}}
+    M = cartes_matieres()
+    if M:                                                   # lues à la demande, une carte à la fois, sur une machine forte seulement (09_matieres_photo.js)
+        D['matieres'] = {'ordre': M['ordre'], 'cartes': M['site']}
+        copies += [(os.path.join(RACINE, MATIERES, n + '.webp'), f'modeles/matieres/{n}.webp') for n in M['ordre']]
     return 'window.DONNEES = ' + js(D) + ';\n', ['glb_site/sommaire.json', DECOR], copies
 
 
