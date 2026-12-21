@@ -373,7 +373,7 @@ class SiteGlb(unittest.TestCase):
         c, s = np.cos(np.radians(10.0)), np.sin(np.radians(10.0))
         xp = lambda P: c * P[:, 0] - s * P[:, 2]
         joint = 41.67
-        corps, couv = (np.concatenate([P for m, P in g[n]]) for n in ('carter_j3', 'couvercle_j3'))
+        corps, couv = (np.concatenate([P for m, P in g[n]]) for n in ('carter_j3', 'couvercle_j3'))         # (moyeu de l'axe 3 compris : r 41,5, il ne touche pas le couvercle)
         self.assertTrue((xp(corps) > -joint - 0.01).all())                       # le corps est en avant du plan de joint, le couvercle derrière
         self.assertTrue((xp(couv) < -joint + 0.01).all())
         self.assertAlmostEqual(xp(corps).min(), -joint, delta=0.01)             # et chacun y a son chant
@@ -383,6 +383,7 @@ class SiteGlb(unittest.TestCase):
         for n in ('carter_j3', 'couvercle_j3'):
             ext = np.concatenate([P for m, P in g[n] if not m.startswith('fonte_brute')])
             dedans = np.concatenate([P for m, P in g[n] if m.startswith('fonte_brute')])
+            dedans = dedans[(dedans[:, 1] > -60.0) | (np.hypot(dedans[:, 0], dedans[:, 2]) > 42.5)]      # sans le moyeu mené de l'axe 3, qui entre dans la joue du bras 1
             self.assertTrue((dedans.min(0) >= ext.min(0) - 0.5).all() and (dedans.max(0) <= ext.max(0) + 0.5).all())
         ext = np.concatenate([P for m, P in g['carter_j3'] if m == 'jaune_fanuc'])
         av = ext[(ext[:, 0] > 85.0) & (np.abs(ext[:, 1] - 0.4) < 3.0) & (np.abs(ext[:, 2] - 2.1) < 3.0)]
@@ -393,7 +394,7 @@ class SiteGlb(unittest.TestCase):
 
 
     def test_avant_bras_en_coque_du_lrmate(self):
-        # Avant-bras (avant_bras_lrmate) : coque de 3,2 mm coupée à x = −41,95, percée de trois passages (pas de fente au toit : les amorces des moteurs J5 et J6 restent dessous) ; le segment ne garde que le bouchon d'acier.
+        # Avant-bras (avant_bras_lrmate) : coque de 3,2 mm coupée à x = −41,95, percée de trois passages (pas de fente au toit : les amorces des moteurs J5 et J6 restent dessous) ; le segment ne garde que l'acier (connecteur EE, bouchons des prises d'air) et la visserie.
         js, b = self.glb['robots/r6.glb']
         g = modele(js, b, 'r6')
         self.assertIn('avant_bras', g)
@@ -449,9 +450,12 @@ class SiteGlb(unittest.TestCase):
         self.assertNotIn('jaune_fanuc', {m for m, _ in g['seg1']})
         ext = np.concatenate([P for m, P in g['tourelle'] if m == 'jaune_fanuc'])
         dedans = np.concatenate([P for m, P in g['tourelle'] if m.startswith('fonte_brute')])
-        self.assertTrue((dedans.min(0) >= ext.min(0) - 0.5).all() and (dedans.max(0) <= ext.max(0) + 0.5).all())
+        moyeu = np.hypot(dedans[:, 0], dedans[:, 1]) < 45.0                          # moyeu mené de l'axe 1 : son fût descend sous le plan de joint, vers la sortie du CSF-20
+        paroi = dedans[~moyeu]
+        self.assertTrue((paroi.min(0) >= ext.min(0) - 0.01).all() and (paroi.max(0) <= ext.max(0) + 0.01).all())         # la fonte ne perce pas la peau (_sous_peau)
         self.assertAlmostEqual(ext[:, 2].min(), 170.0, delta=0.05)                # le plan de joint avec l'embase
-        self.assertAlmostEqual(dedans[:, 2].min(), 170.0, delta=0.3)              # la peau intérieure s'arrête sur lui
+        self.assertAlmostEqual(paroi[:, 2].min(), 170.0, delta=0.3)               # la peau intérieure s'arrête sur lui
+        self.assertAlmostEqual(dedans[moyeu][:, 2].min(), 168.0, delta=0.05)
         dans = lambda m: len(ext[m])
         self.assertEqual(dans((ext[:, 2] < 175.0) & (np.abs(ext[:, 0]) < 40.0) & (np.abs(ext[:, 1]) < 40.0)), 0)                    # dessous ouvert : le moyeu du réducteur de l'axe 1 se voit
         r2 = np.hypot(ext[:, 0], ext[:, 2] - 330.0)
@@ -461,9 +465,18 @@ class SiteGlb(unittest.TestCase):
         self.assertTrue(any(abs(v - 78.0) < 0.05 for v in ray(1, 330.0, 20.0)))                                                       # …dans une paroi qui reste
         self.assertTrue(any(240.0 < v < 250.0 for v in ray(2, -58.0, -14.0)))                                                         # toit fermé (l'ancienne fente)
 
+    def test_peau_interieure_sans_face_dehors(self):
+        # _sous_peau : dans un pavé de 40 × 40 × 10, une face intérieure posée dedans reste ; une face dont un coin sort de 0,5 mm (languette trop mince) est retirée
+        P = np.array([[x, y, z] for x in (0, 40) for y in (0, 40) for z in (0, 10)], float)
+        T = np.array([[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]])
+        Pi = np.array([[5, 5, 3], [30, 5, 3], [5, 30, 3], [5, 5, 6], [30, 5, 6], [5, 30, 10.5]], float)
+        N = np.tile([0.0, 0.0, 1.0], (6, 1))
+        peau = F._sous_peau((Pi, N, np.array([[0, 1, 2], [3, 4, 5]])), (P, T))
+        self.assertEqual(peau[2].tolist(), [[0, 1, 2]])
+
     def test_bras1_en_coque_du_lrmate(self):
-        # Bras 1 (bras1_lrmate) : coque fermée de 3,2 mm, percée de quatre passages (courroie de l'axe 3 au dessus du corps bas, passe-câble du faisceau sur l'axe 2 au flanc +y du moyeu, passe-câble sur l'axe 3 à la face
-        # intérieure de la joue +y, bride du moteur de l'axe 2 sur la face −y du moyeu) ; le segment 2 n'a plus de peau jaune.
+        # Bras 1 (bras1_lrmate) : coque fermée de 3,2 mm, percée de quatre passages (passe-câble du faisceau sur l'axe 2 au flanc +y du moyeu, passe-câble sur l'axe 3 à la face intérieure de la joue +y,
+        # bossage du carter J3 à la face intérieure de la joue −y, bride du moteur de l'axe 2 sur la face −y du moyeu) ; la courroie de l'axe 3 est toute dans la joue −y ; le segment 2 n'a plus de peau jaune.
         js, b = self.glb['robots/r6.glb']
         g = modele(js, b, 'r6')
         self.assertIn('bras1', g)
@@ -472,7 +485,7 @@ class SiteGlb(unittest.TestCase):
         dedans = np.concatenate([P for m, P in g['bras1'] if m.startswith('fonte_brute')])
         self.assertTrue((dedans.min(0) >= ext.min(0) - 0.5).all() and (dedans.max(0) <= ext.max(0) + 0.5).all())
         dans = lambda m: len(ext[m])
-        self.assertEqual(dans((np.abs(ext[:, 0]) < 12.2) & (ext[:, 1] > -59.0) & (ext[:, 1] < -48.0) & (ext[:, 2] > 180.0) & (ext[:, 2] < 195.0)), 0)               # courroie
+        self.assertTrue(any(abs(v - 189.2) < 0.3 for v in verticale(js, b, 'r6', 'bras1', 'jaune_fanuc', 0.0, -53.5)))                                       # l'ancienne lumière de la courroie est refermée
         r2 = np.hypot(ext[:, 0], ext[:, 2])
         self.assertEqual(dans((ext[:, 1] > 76.0) & (ext[:, 1] < 77.5) & (r2 < 12.9)), 0)                                               # flanc +y du moyeu : passe-câble
         r3 = np.hypot(ext[:, 0], ext[:, 2] - 300.0)
@@ -480,7 +493,8 @@ class SiteGlb(unittest.TestCase):
         ray = lambda axe, u, v: traversee(js, b, 'r6', 'bras1', 'jaune_fanuc', axe, u, v)
         y = ray(1, 300.0, 0.0)
         self.assertFalse(any(abs(v - 68.0) < 0.05 for v in y))
-        self.assertTrue(any(abs(v + 64.0) < 0.05 for v in y) and any(abs(v + 113.5) < 0.05 for v in y))                                # la joue −y reste pleine
+        self.assertFalse(any(abs(v + 64.0) < 0.05 for v in ray(1, 300.0, 41.0)))                                                       # joue −y : bossage du carter J3 (r 42,5)…
+        self.assertTrue(any(abs(v + 64.0) < 0.05 for v in ray(1, 300.0, 44.0)) and any(abs(v + 113.5) < 0.05 for v in y))              # …dans une paroi qui reste ; dehors, la joue est fermée
         self.assertTrue(any(abs(v - 68.0) < 0.05 for v in ray(1, 300.0, 20.0)))
         self.assertTrue(any(abs(v - 76.9) < 0.1 for v in ray(1, 85.0, -30.0)))                                                       # l'ancienne lumière du flanc +y est refermée
         r2 = np.hypot(ext[:, 0], ext[:, 2])

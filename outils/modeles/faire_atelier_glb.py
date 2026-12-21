@@ -1067,6 +1067,90 @@ def sans_tetes_semelle(g, z, hc, rc, cao, seg='seg0'):
     return f'têtes de vis de la semelle : {retire} triangles retirés'
 
 
+# Structure intérieure des coques du LR Mate (2026-12-21, site seul). Les coques creusées depuis la CAO ne tenaient ni les réducteurs ni les moteurs : rien ne reliait la couronne d'un
+# réducteur au segment qui la porte, ni sa sortie au segment qu'elle mène. Chaque articulation reçoit donc les voiles et les moyeux que la fonderie coule avec le carter. FANUC ne publie pas
+# ces formes : elles sont DÉDUITES des faces d'appui et des cercles de vis des réducteurs ([HD-CSF-C] tableau 041-1 ; [HD-CSF-U]), avec la paroi des coques (3 à 6 mm), et de la place que laissent
+# les pièces voisines. Toutes sont de la même fonte que la peau intérieure et partent, dans la vue éclatée, avec leur carter.
+def _section(P, F, axe, a):
+    """Contour extérieur (polygone shapely, repère de percer_forme) de la section d'un volume plein par le plan axe = a."""
+    import trimesh
+    from shapely.geometry import LineString, Polygon
+    from shapely.ops import unary_union
+    n, o = np.zeros(3), np.zeros(3)
+    n[axe], o[axe] = 1.0, a
+    u = {0: [1, 2], 1: [2, 0], 2: [0, 1]}[axe]
+    L = trimesh.intersections.mesh_plane(trimesh.Trimesh(P, np.asarray(F).reshape(-1, 3), process=False), n, o)
+    t = unary_union([LineString(s_[:, u]) for s_ in L if np.linalg.norm(s_[0] - s_[1]) > 1e-4]).buffer(0.1, quad_segs=2)       # les fentes de moins de 0,2 mm de la CAO se referment
+    q = max(t.geoms, key=lambda g: Polygon(g.exterior).area) if t.geom_type == 'MultiPolygon' else t
+    return Polygon(q.exterior).buffer(-0.1, join_style=2).simplify(0.02)
+
+
+def _voile(poly, ronds, axe, a0, a1):
+    """Voile plan de a0 à a1 le long de l'axe : le polygone (repère de percer_forme) moins des trous ronds [((u, v), rayon)]. Rend (P, N, F)."""
+    from carters import extruder_axe
+    from shapely.geometry import Point
+    for c, r in ronds:
+        poly = poly.difference(Point(*c).buffer(r, quad_segs=16 if r > 6 else 6))
+    if poly.geom_type != 'Polygon':
+        poly = max(poly.geoms, key=lambda g: g.area)
+    return extruder_axe(poly.simplify(0.05), axe, a0, a1)
+
+
+def _secteur(profil, a0, a1, n):
+    """Secteur de révolution fermé, d'axe z, de a0 à a1 degrés en n pas : profil [(r, z)] simple, parcouru dans le sens trigonométrique, r > 0. Rend (P, N, F)."""
+    import mapbox_earcut as earcut
+    a = np.radians(np.linspace(a0, a1, n + 1))
+    P, N, F, o = [], [], [], 0
+    for (r0, z0), (r1, z1) in zip(profil, profil[1:] + profil[:1]):
+        L = np.hypot(r1 - r0, z1 - z0); nr, nz = (z1 - z0) / L, -(r1 - r0) / L
+        nn = np.c_[nr * np.cos(a), nr * np.sin(a), np.full(n + 1, nz)]
+        P += [np.c_[r0 * np.cos(a), r0 * np.sin(a), np.full(n + 1, z0)], np.c_[r1 * np.cos(a), r1 * np.sin(a), np.full(n + 1, z1)]]; N += [nn, nn]
+        i = np.arange(n) + o; m = n + 1
+        F += [np.c_[i, i + 1, i + m + 1], np.c_[i, i + m + 1, i + m]]; o += 2 * m
+    q = np.asarray(profil, float)
+    T = np.asarray(earcut.triangulate_float64(q, np.array([len(q)], np.uint32)), np.int64).reshape(-1, 3)
+    e = lambda t: np.cross(q[t[:, 1]] - q[t[:, 0]], q[t[:, 2]] - q[t[:, 0]])
+    T[e(T) < 0] = T[e(T) < 0][:, ::-1]
+    for t, s in ((a[0], +1), (a[-1], -1)):                                        # plats des deux bouts : normale vers l'extérieur du secteur
+        P.append(np.c_[q[:, 0] * np.cos(t), q[:, 0] * np.sin(t), q[:, 1]]); N.append(np.tile([s * np.sin(t), -s * np.cos(t), 0.0], (len(q), 1)))
+        F.append((T if s > 0 else T[:, ::-1]) + o); o += len(q)
+    return np.concatenate(P), np.concatenate(N), np.concatenate(F)
+
+
+def _axe_y(piece, x=0.0, z=0.0):
+    """Pièce modélisée le long de +z, couchée le long de +y, son axe passant par (x, z) : un angle a de la révolution devient la direction (cos a, sin a) du plan (x, −z)."""
+    return _vers(piece, (x, 0.0, z), (0, 1, 0))
+
+
+def _sous_peau(peau, plein):
+    """Peau intérieure (P, N, F) d'une coque, sans les faces qui sortent du volume plein = (P, F) : dans une languette plus mince que deux parois, la peau intérieure
+    d'un côté traverse la peau extérieure de l'autre et s'y voit en éclats sombres. Une face est retirée si l'un de ses dix points, reculé de 0,05 mm vers la matière, est dehors."""
+    import trimesh
+    m = trimesh.Trimesh(np.asarray(plein[0], float), np.asarray(plein[1], np.int64).reshape(-1, 3), process=False)
+    np.random.seed(0)                                                              # contains tire au sort la direction des rayons douteux
+    q = np.array([[1, 1, 1], [1.8, .6, .6], [.6, 1.8, .6], [.6, .6, 1.8], [1.38, 1.38, .24], [1.38, .24, 1.38], [.24, 1.38, 1.38], [2.94, .03, .03], [.03, 2.94, .03], [.03, .03, 2.94]]) / 3
+    F = np.asarray(peau[2], np.int64).reshape(-1, 3); T = np.asarray(peau[0], float)[F]
+    n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); L = np.linalg.norm(n, axis=1)
+    S = np.einsum('qk,fkj->fqj', q, T) - 0.05 * (n / (L[:, None] + 1e-12))[:, None]
+    dedans = m.contains(S.reshape(-1, 3)).reshape(len(F), -1).all(1)
+    return peau[0], peau[1], F[dedans | (L < 1e-6)]
+
+
+def _avec(peau, pieces):
+    """Peau intérieure (P, N, F) d'une coque réunie à ses voiles et moyeux, sommets de même place et de même normale (à 18° près) réunis. Rend (P, N, F à plat)."""
+    from carters import souder
+    P, N, F = _assembler([(peau[0], peau[1], np.asarray(peau[2], np.int64).reshape(-1, 3))] + [(p, n, np.asarray(f, np.int64).reshape(-1, 3)) for p, n, f in pieces])
+    W = souder(P); o = np.argsort(W, kind='stable'); vers = np.arange(len(P))
+    for g in np.split(o, np.nonzero(np.diff(W[o]))[0] + 1):
+        reste = list(g)
+        while len(reste) > 1:
+            a = reste[0]; pris = [b for b in reste if N[a] @ N[b] > 0.95]
+            vers[pris] = a; reste = [b for b in reste[1:] if b not in pris]
+    F = vers[F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 2] != F[:, 0])]
+    u, i = np.unique(F, return_inverse=True)
+    return P[u], N[u], i.ravel()
+
+
 # Embase du LR Mate 200iD (étape 7, site seul). Le modèle CAO est un volume plein, fermé, dont la fonderie ne fait qu'une coque. Sur le site, l'embase
 # devient une coque de fonderie de 3,2 mm (déduite, la même que celle du SR-3iA et que la bande de paroi de l'écorché en coupe, docs/INTERIEURS.md § 6) ;
 # sa peau extérieure est celle de la CAO. Trois groupes de plus, démontables :
@@ -1086,8 +1170,14 @@ LR_COUV_FOND = 88.0                                  # dessous du couvercle des 
 LR_PAN_FOND = -99.0                                  # dessous du panneau de connecteurs (x) ; sa face est à x = −103,2
 LR_PAN_FACE = -103.2
 LR_PAN_Z0 = 16.5                                     # bas du panneau (la plaque de la CAO commence à 13,5)
-LR_POCHE = ((0.0, 0.0), 45.0)                        # ouverture du dessus de l'embase : logement du réducteur de l'axe 1
-LR_PASSAGE = ((56.0 * np.cos(np.radians(229.0)), 56.0 * np.sin(np.radians(229.0))), 9.5)       # gaine en hélice (faisceau6R : H.rho, H.f0)
+LR_POCHE = ((0.0, 0.0), 66.0)                        # ouverture du dessus de l'embase : le réducteur de l'axe 1 et, autour de lui, tout l'anneau que balaie la gaine en hélice (rayon 56, gaine
+                                                     # de 8,5, jeu de 1,5) quand l'axe 1 va d'une butée à l'autre ; une ouverture à la place de la gaine à q1 = 0 la laissait couper la tôle
+LR_GAINE = (56.0 * np.cos(np.radians(229.0)), 56.0 * np.sin(np.radians(229.0)))              # axe des deux serre-câbles de la gaine (faisceau6R : H.rho, H.f0)
+LR_RACCORDS = (26.6, (56.0, 86.0), 4.95)              # y, z, rayon : tiges des deux raccords d'air Rc1/4 au travers du panneau
+LR_GOUPILLE = ((0.0, -72.0), 4.0)                    # (x, y), rayon : goupille élastique de la butée de l'axe 1, plantée dans le dessus du socle
+LR_SERRE = 11.5                                      # rayon des serre-câbles à rotule (faisceau6R)
+# Voile qui porte le CSF-20-30-2UH de l'axe 1 : posé sur sa collerette (φ 93, face à z 140 ; six vis M5 sur φ 82, [HD-CSF-U]), il va jusqu'à la paroi du fût et tient la rotule basse de la gaine
+LR_S0_VOILE = dict(z=(140.0, 146.0), bord=84.0, alesage=38.6, vis=(41.0, 2.5, 30.0), rotule=150.0)
 
 
 def embase_lrmate(g):
@@ -1123,19 +1213,30 @@ def embase_lrmate(g):
     # ----- corps : retire les parois des rainures et la quincaillerie, perce les faces du dessus des fenêtres, du logement du réducteur et du passage
     u, inv = np.unique(F[~(lat_c | lat_p | quinc)].ravel(), return_inverse=True)
     Pb, Nb, Fb = P[u], N[u], inv.reshape(-1, 3)
-    poche, passage = (Point(*c).buffer(r, quad_segs=16) for c, r in (LR_POCHE, LR_PASSAGE))
-    for forme, axe, sens in ((fen_c, 1, +1), (fen_p, 0, -1), (poche, 2, +1), (passage, 2, +1)):
+    poche = Point(*LR_POCHE[0]).buffer(LR_POCHE[1], quad_segs=24)
+    goup = Point(*LR_GOUPILLE[0]).buffer(LR_GOUPILLE[1], quad_segs=8)
+    for forme, axe, sens in ((fen_c, 1, +1), (fen_p, 0, -1), (poche, 2, +1), (goup, 2, +1)):
         Pb, Nb, Fb = percer_forme(Pb, Nb, Fb, forme, axe=axe, sens=sens)
-    ext, inte = coque(Pb, Nb, Fb, LR_EP, fond=(2, -1, LR_SEMELLE_Z), trous=[(2, poche), (2, passage), (1, fen_c), (0, fen_p)])
+    ext, inte = coque(Pb, Nb, Fb, LR_EP, fond=(2, -1, LR_SEMELLE_Z), trous=[(2, poche), (2, goup), (1, fen_c), (0, fen_p)])
     # La peau intérieure ne descend pas sous la semelle (les sommets voisins du plan de coupe, décalés de la paroi, descendaient jusqu'à 3 mm plus bas : sur les arêtes
     # de la CAO qui y finissent en pente) et ne dépasse pas la boîte de la peau extérieure (un sommet de l'arrondi du cadre du panneau, décalé de 1 mm en dehors).
     lo, hi = ext[0].min(0), ext[0].max(0)
     inte = (np.clip(inte[0], np.maximum(lo, [-1e9, -1e9, LR_SEMELLE_Z]), hi), inte[1], inte[2])
     ext = _sous_maillage(*ext, np.ones(len(ext[2]), bool))
-    fut = [(ext[0], ext[1], ext[2].ravel(), jaune[3]), (inte[0], inte[1], inte[2].ravel(), FONTE)]
+    V = LR_S0_VOILE
+    z0, z1 = V['z']; rv, tv, av = V['vis']
+    rot = np.sqrt(LR_SERRE ** 2 - (V['rotule'] - z1) ** 2)                                   # la rotule repose sur l'arête haute de son trou
+    vis6 = [(rv * np.cos(np.radians(av + 60 * k)), rv * np.sin(np.radians(av + 60 * k))) for k in range(6)]
+    contour = _section(jaune[0], jaune[2], 2, (z0 + z1) / 2).buffer(-LR_EP / 2).intersection(Point(0, 0).buffer(V['bord'], quad_segs=24))
+    voile = _voile(contour, [((0, 0), V['alesage']), (LR_GAINE, rot)] + [(c, tv) for c in vis6], 2, z0, z1)
+    tetes = [tete_chc((x, y, z1), (0, 0, 1), 4.25, 5.0) for x, y in vis6]
+    dedans = _avec(inte, [voile])
+    T = _assembler([(np.asarray(t[0]), np.asarray(t[1]), np.asarray(t[2]).reshape(-1, 3)) for t in tetes])
+    fut = [(ext[0], ext[1], ext[2].ravel(), jaune[3]), (*dedans, FONTE), (T[0], T[1], T[2].ravel(), VIS_ACIER)]
     # ----- couvercle et panneau : prismes des empreintes
     cp = extruder_axe(cov, 1, LR_COUV_FOND, 92.0)
-    pp = extruder_axe(pan, 0, LR_PAN_FACE, LR_PAN_FOND)
+    yr, zr, rr = LR_RACCORDS
+    pp = _voile(pan, [((yr, z), rr) for z in zr], 0, LR_PAN_FACE, LR_PAN_FOND)
     couv = [(cp[0], cp[1], cp[2].ravel(), jaune[3])]
     panneau = [(pp[0], pp[1], pp[2].ravel(), jaune[3]), (Pq, Nq, Fq.ravel(), acier), (vis[0], vis[1], np.asarray(vis[2]).ravel(), vis[3])]
     g['seg0'] = [(sem[0], sem[1], sem[2].ravel(), jaune[3])]
@@ -1154,18 +1255,24 @@ def embase_lrmate(g):
 #   - seg3         : le joint torique du couvercle, déduit (φ 2,4 comme celui du capot de l'axe 1 du SR-3iA, au milieu de la paroi, dans le plan de joint).
 # Ouvertures : là où une pièce traverse la paroi, et seulement là (règle de l'étape 7). Chacune est l'enveloppe convexe de la pièce prise à mi-épaisseur de la paroi, plus 1,5 mm de jeu
 # (déduit) : le faisceau (gaine, câbles, tuyaux de `faisceau6R`) entre par le flanc +y, sur l'axe 3 (passe-câble, rond de rayon LR_PASSE_CABLE plus le jeu, coaxial au trou
-# de la joue +y du bras 1 : il ne se décale pas quand le carter tourne), et sort par la face avant ; la courroie de l'axe 3 (poulies de 9,55 de rayon, courroie
-# de 9 mm de large dans le plan y = −53,5, `courroieJ3`) traverse le fond. Les organes (réducteurs CSF-14 et CSF-11, moteur de l'axe 4) sont entièrement dans le carter : aucune
-# ouverture pour eux.
+# de la joue +y du bras 1 : il ne se décale pas quand le carter tourne), et sort par la face avant, dans l'arbre creux de l'axe 4 (LR_J4_PALIER). Au flanc −y,
+# le bossage est alésé pour le moyeu mené (LR_J3_MOYEU) ; au flanc +y, la goupille de la butée a son trou (LR_J3_BUTEE). Le CSF-11 et le moteur de l'axe 4 sont entièrement dans
+# le carter ; le CSF-14 et sa courroie sont dans la joue −y du bras 1 depuis le 2026-12-21, et le fond du carter est refermé.
 LR_J3_COUPE = 41.67                                  # plan de joint (d = −n·p, n = (−cos 10°, 0, sin 10°)) : 4,65 sous les quatre plots (d = 46,319, MESURÉ), à plus de 30 µm de tout sommet des deux peaux (une CAO en a partout)
 LR_J3_ANGLE = 10.0
 LR_J3_JEU = 1.5                                      # jeu autour de la pièce qui traverse la paroi (déduit)
-# Face avant : enveloppe convexe (simplifiée à 0,4) de la coupe du faisceau (gaine, câbles, tuyaux d'air de `faisceau6R`, posture zéro) par le plan médian de la paroi
-# (x = 86,9), points (y, z), mesurée sur les maillages du tracé. Flanc +y : le passe-câble de l'axe 3 (LR_PASSE_CABLE, défini avec la tourelle).
-LR_J3_PASSAGE_AV = [(0.0, -10.7), (-5.0, -9.4), (-9.0, -5.9), (-10.6, -1.3), (-10.4, 2.8), (-9.0, 5.9), (-7.2, 7.9), (1.5, 14.8), (6.8, 14.9), (11.4, 9.4), (10.4, -2.8), (9.0, -5.9),
-                   (7.2, -7.9), (4.3, -9.6)]
-LR_J3_AV_X = 86.9                                    # plan médian de la paroi avant
-LR_J3_COURROIE = (-12.05, -59.5, 12.05, -47.5)       # fond, repère (x, y) : poulies de 9,55 + courroie de 1 + 1,5 de jeu ; 9 de large + 2 × 1,5
+LR_J3_AV_X = 86.9                                    # plan médian de la paroi avant ; le trou y est celui de l'arbre creux de l'axe 4 (LR_J4_PALIER)
+LR_J3_BUTEE = ((56.0, -8.0), 4.0)                     # (x, z), rayon : goupille de la butée de l'axe 3 dans le flanc +y (pieces6R, 09_scene.js), serrée dans son trou
+# Moyeu mené de l'axe 3 (2026-12-21) : le bossage −y du carter (φ 84, y −64 à −72) entre de 4,8 mm dans la joue du bras 1 ; il est alésé, et un moyeu de fonte y reçoit le moyeu de la flexspline
+# du CSF-14 (face à y = −66, six vis M4 sur φ 17, [HD-CSF-C] tableau 041-1) et porte la bague intérieure du roulement de l'articulation (φ 70). Profil (r, y) autour de l'axe 3 ; DÉDUIT.
+LR_J3_MOYEU = [(0.0, -66.0), (12.0, -66.0), (12.0, -67.9), (19.5, -67.9), (19.5, -79.8), (35.0, -79.8), (35.0, -72.0), (41.5, -72.0), (41.5, -61.5), (0.0, -61.5)]
+LR_J3_FLANC = -63.05                                 # flanc −y du carter : le bossage de la CAO, étiré avec le bras, n'est plus rond et tournerait dans la lèvre du bras 1
+LR_J3_ALESAGE = 34.8                                 # trou du bossage : la paroi du moyeu (r 35) le remplit
+# Cloison de l'axe 4 : le βiS 0.4 (sans frein, [FANUC-LR] fig. 3.1 (a) : 60 × 75) est vissé derrière elle (centrage φ 50, quatre vis M5 sur φ 70), la couronne du CSF-11 devant (huit vis
+# M2,5 sur φ 35). x : face du moteur, fond du centrage, face de la couronne ; z au-dessus de z0 seulement : le faisceau passe dessous.
+LR_J4_CLOISON = dict(x=(36.0, 39.5, 46.3), z=35.0, z0=1.0, centrage=25.05, passage=12.0, vis_m=(35.0, 2.5, 35.0), vis_c=(17.5, 1.25, 8, 0.0))       # vis : rayon du cercle, rayon du trou, …, angle du premier (y vers z)
+# Palier de l'arbre creux de l'axe 4 (roulement 6807, φ 35 × 47 × 7) : bossage de la face avant, dedans, sur l'axe 4 de l'atelier (z = 0)
+LR_J4_PALIER = dict(r=(23.5, 27.0), x=(77.5, 86.0), trou=18.2)
 LR_J3_JOINT = 1.2                                    # rayon de la section du joint torique (φ 2,4, déduit)
 CAOUTCHOUC = {'name': 'caoutchouc', 'pbrMetallicRoughness': {'baseColorFactor': [0.02, 0.02, 0.022, 1], 'metallicFactor': 0.0, 'roughnessFactor': 0.72}, 'sans_atlas': True}
 
@@ -1198,7 +1305,8 @@ def carter_j3_lrmate(g):
     ci-dessus. On coupe le volume plein au plan de joint (repère tourné de 10° autour de y : le plan devient x' = −d), on ferme chaque moitié par un plat, puis on creuse
     chacune (coque, fond = le plat) : le chant de la paroi reste dans le plan de joint et rejoint exactement les deux peaux. Rend un résumé."""
     import trimesh
-    from shapely.geometry import LineString, Point, Polygon, box
+    from carters import revolution
+    from shapely.geometry import LineString, Point, box
     from shapely.ops import polygonize, unary_union
     jaune = [p for p in g['seg3'] if p[3].get('name') == 'jaune_fanuc'][0]
     nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
@@ -1206,21 +1314,23 @@ def carter_j3_lrmate(g):
     d = LR_J3_COUPE
     P, N = _tourner_y(jaune[0], jaune[1], LR_J3_ANGLE)
     F = np.asarray(jaune[2], np.int64).reshape(-1, 3)
+    P, N, F = fermer(*garder(*couper(P, N, F, LR_J3_FLANC, axe=1), lambda c: c[:, 1] > LR_J3_FLANC), 1, LR_J3_FLANC, -1)          # sans le bossage étiré : LR_J3_MOYEU le refait rond
+    F = np.asarray(F, np.int64).reshape(-1, 3)
     # ----- ouvertures, dans le repère tourné (x' = c x − s z, z' = s x + c z) : le trou garde l'axe du repère tourné, à 10° près de celui de la paroi (écart de 0,6 mm sur 3,2)
-    x0, y0, x1, y1 = LR_J3_COURROIE
     f_y = Point(0.0, 0.0).buffer(LR_PASSE_CABLE + LR_J3_JEU, quad_segs=16)                                                      # flanc +y : rond sur l'axe 3, le même en (z', x')
-    f_av = Polygon([(y, s10 * LR_J3_AV_X + c10 * z) for y, z in LR_J3_PASSAGE_AV]).buffer(LR_J3_JEU, quad_segs=8)                # face avant, forme en (y, z')
-    xs = -s10 * (-50.0)                                                                              # le fond est à z = −50 : x' de son point x = 0
-    f_c = box(xs + c10 * x0 + 4.0, y0 + 4.0, xs + c10 * x1 - 4.0, y1 - 4.0).buffer(4.0, quad_segs=8)       # fond, forme en (x', y)
+    f_av = Point(0.0, s10 * LR_J3_AV_X).buffer(LR_J4_PALIER['trou'], quad_segs=16)                                               # face avant : l'arbre creux de l'axe 4, forme en (y, z')
+    f_c = Point(0.0, 0.0).buffer(LR_J3_ALESAGE, quad_segs=16)                                                                    # bossage −y : le moyeu mené, forme en (z', x')
+    (xb, zb), rb = LR_J3_BUTEE
+    f_bu = Point(s10 * xb + c10 * zb, c10 * xb - s10 * zb).buffer(rb, quad_segs=8)                                               # butée, forme en (z', x')
     # ----- coupe du volume plein en deux moitiés fermées
     Pc, Nc, Fc = couper(P, N, F, -d, axe=0)
     corps = fermer(*garder(Pc, Nc, Fc, lambda c: c[:, 0] > -d), 0, -d, -1)
     couv = fermer(*garder(Pc, Nc, Fc, lambda c: c[:, 0] < -d), 0, -d, +1)
     # ----- le corps est percé puis creusé, le couvercle creusé ; chaque chant reste dans le plan de joint
     Pb, Nb, Fb = corps
-    for forme, axe, sens in ((f_y, 1, +1), (f_av, 0, +1), (f_c, 2, -1)):
+    for forme, axe, sens in ((f_y, 1, +1), (f_bu, 1, +1), (f_av, 0, +1), (f_c, 1, -1)):
         Pb, Nb, Fb = percer_forme(Pb, Nb, Fb, forme, axe=axe, sens=sens)
-    cp = coque(Pb, Nb, Fb, LR_EP, fond=(0, -1, -d), trous=[(1, f_y), (0, f_av), (2, f_c)], cone=0.4, dedans=(corps[0], corps[2]))
+    cp = coque(Pb, Nb, Fb, LR_EP, fond=(0, -1, -d), trous=[(1, f_y), (1, f_bu), (0, f_av), (1, f_c)], cone=0.4, dedans=(corps[0], corps[2]))
     cv = coque(*couv, LR_EP, fond=(0, +1, -d), cone=0.4, dedans=(couv[0], couv[2]))
     morceaux = {}
     for nom, (e, i) in (('corps', cp), ('couvercle', cv)):
@@ -1238,6 +1348,24 @@ def carter_j3_lrmate(g):
     Pj, Nj = _tourner_y(Pj, Nj, -LR_J3_ANGLE)
     if np.einsum('ij,ij->i', Pj[Fj[:, 0]], np.cross(Pj[Fj[:, 1]], Pj[Fj[:, 2]])).sum() < 0:         # normales vers l'extérieur
         Fj = Fj[:, ::-1]
+    # ----- moyeu de l'axe 3, cloison et palier de l'axe 4 (repère du segment)
+    C = LR_J4_CLOISON
+    xa, xb, xc = C['x']; zc = C['z']; rm, tm, am = C['vis_m']
+    cont = _section(jaune[0], jaune[2], 0, xa).intersection(_section(jaune[0], jaune[2], 0, xc)).buffer(-LR_EP / 2).intersection(box(-200, C['z0'], 200, 200))      # le toit descend vers l'avant
+    vm = [((rm * np.cos(np.radians(am + 90 * k)), zc + rm * np.sin(np.radians(am + 90 * k))), tm) for k in range(4)]
+    rc, tc, nc, ac = C['vis_c']
+    ang = [np.radians(ac + 360 * k / nc) for k in range(nc)]
+    vc = [((rc * np.cos(t), zc + rc * np.sin(t)), tc) for t in ang]
+    cloison = [_voile(cont, [((0, zc), C['centrage'])] + vm, 0, xa, xb), _voile(cont, [((0, zc), C['passage'])] + vm + vc, 0, xb, xc)]
+    pal = revolution((0.0, 0.0), [(LR_J4_PALIER['r'][0], LR_J4_PALIER['x'][0]), (LR_J4_PALIER['r'][1], LR_J4_PALIER['x'][0]), (LR_J4_PALIER['r'][1], LR_J4_PALIER['x'][1]),
+                                  (LR_J4_PALIER['r'][0], LR_J4_PALIER['x'][1])], 48)
+    moyeu = _axe_y(revolution((0.0, 0.0), LR_J3_MOYEU, 64))
+    P_, N_, F_, m_ = morceaux['corps'][1]
+    morceaux['corps'][1] = (*_avec((P_, N_, F_), cloison + [_vers(pal, (0, 0, 0), (1, 0, 0)), moyeu]), m_)
+    tetes = [tete_chc((8.5 * np.cos(np.radians(60 * k + 5)), LR_J3_MOYEU[-1][1], 8.5 * np.sin(np.radians(60 * k + 5))), (0, 1, 0), 3.5, 4.0) for k in range(6)]
+    tetes += [tete_chc((xc + 5.0, rc * np.cos(t), zc + rc * np.sin(t)), (1, 0, 0), 2.25, 2.5) for t in ang]
+    T = _assembler([(np.asarray(t[0]), np.asarray(t[1]), np.asarray(t[2]).reshape(-1, 3)) for t in tetes])
+    morceaux['corps'].append((T[0], T[1], T[2].ravel(), VIS_ACIER))
     g['carter_j3'], g['couvercle_j3'] = morceaux['corps'], morceaux['couvercle']
     g['seg3'] = [(Pj, Nj, Fj.ravel(), CAOUTCHOUC)]
     return f'carter {nt(g["carter_j3"])} tri, couvercle {nt(g["couvercle_j3"])}, joint {nt(g["seg3"])}'
@@ -1248,7 +1376,7 @@ def carter_j3_lrmate(g):
 # y −3, z −49, dont les arêtes ne se referment pas) : l'avant-bras est coupé à x = −41,95 et refermé par un plat, ce qui le raccourcit de 2,5 mm à l'arrière (la face arrière
 # de la CAO est à −44,5, avec un liseré de 1,5 mm jusqu'à −48,5). Ouvertures : là où une pièce traverse la paroi, et seulement là (règle de l'étape 7) ; chacune est l'enveloppe
 # convexe de la pièce prise à mi-épaisseur de la paroi, plus 1,5 mm de jeu (déduit), mesurée sur les maillages du modèle en posture zéro :
-#   - face arrière (x = −40,35) : le faisceau et le tuyau d'air, qui passent dans l'axe de l'avant-bras ;
+#   - face arrière (x = −40,35) : l'arbre creux de l'axe 4, vissé contre elle, et le toron qui passe dedans ;
 #   - paroi intérieure de la joue −y de la chape (y = −30,8) : le corps du réducteur CSF-8 de l'axe 5, de rayon 15 centré à x = 165 ;
 #   - paroi intérieure de la joue +y (face plane y = 30,6 ; plan y = 32,2) : le roulement du poignet (61803, φ 26), dans un alésage à sa cote, sans jeu.
 # Le fond de la chape (x = 109,4) n'est plus percé (2026-12-12) : la courroie de l'axe 6 le traversait ; les courroies des axes 5 et 6 passent maintenant dans les joues
@@ -1256,22 +1384,21 @@ def carter_j3_lrmate(g):
 # Pas de passage au dessus : les moteurs des axes 5 et 6 sont entièrement dans la coque. Leurs amorces de câble (8 mm, ORG.servo40f.cx) finissent à z 39 sous la peau
 # intérieure du toit (46,8) ; elles passaient au travers du toit avec les 20 mm de l'ancienne amorce, que la fente du toit laissait sortir (retirée le 2026-12-10).
 LR_AB_COUPE = -41.95
-LR_AB_ARRIERE = [(0.0, -10.9), (-5.0, -9.6), (-9.0, -6.1), (-10.5, -2.6), (-10.5, 2.6), (-9.0, 6.1), (-4.0, 10.6), (1.2, 14.0), (5.5, 14.0), (9.6, 9.4), (10.8, 1.2), (10.5, -2.6), (9.0, -6.1),
-                 (7.2, -8.1), (5.0, -9.6)]                                                      # (y, z)
+LR_AB_ARRIERE = 11.6                                                                             # rayon, sur l'axe 4 : le trou (13,1 avec le jeu) prolonge l'arbre creux de l'axe 4 (φ 26, arbreJ4, 09_scene.js)
 LR_AB_JOUE = ((0.0, 165.0), 15.0)                                                               # ((z, x), rayon)
 LR_AB_PALIER = ((0.0, 165.0), 13.0)                                                             # ((z, x), rayon) : alésage du roulement 61803, sans jeu
 
 
 def avant_bras_lrmate(g):
     """Remplace l'avant-bras plein du LR Mate (segment 4 des groupes g, modifiés en place) par une coque percée des trois passages ci-dessus. Rend un résumé."""
-    from shapely.geometry import Point, Polygon
+    from shapely.geometry import Point
     jaune = [p for p in g['seg4'] if p[3].get('name') == 'jaune_fanuc'][0]
     nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
     P, N, F = jaune[0], jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
     Pc, Nc, Fc = couper(P, N, F, LR_AB_COUPE, axe=0)
     plein = fermer(*garder(Pc, Nc, Fc, lambda c: c[:, 0] > LR_AB_COUPE), 0, LR_AB_COUPE, -1)
     jeu = LR_J3_JEU
-    f_ar = Polygon(LR_AB_ARRIERE).buffer(jeu, quad_segs=8)
+    f_ar = Point(0.0, 0.0).buffer(LR_AB_ARRIERE + jeu, quad_segs=16)
     (zc, xc), rj = LR_AB_JOUE
     f_jo = Point(zc, xc).buffer(rj + jeu, quad_segs=16)
     (zp, xp), rp = LR_AB_PALIER
@@ -1388,8 +1515,8 @@ def poignet_lrmate(g):
 
 # Tourelle du LR Mate (segment 1 ; étape 7, site seul) : la CAO pleine devient une coque de fonderie de 3,2 mm (déduite), intérieur en fonte brute, groupe `tourelle`. La CAO n'est pas
 # étanche (487 arêtes libres en 67 groupes : des trous d'un seul triangle, des fentes de 0,1 mm, 17 triangles à l'envers) : orienter, puis reparer_trous (carters.py) la ferment avant
-# la coque. Elle n'a pas de fond : le dessous (plan de joint avec l'embase, z = 170, face plane de 22 610 mm²) reste ouvert et laisse voir le moyeu du réducteur de l'axe 1 et la
-# plaque de l'embase, comme la coque de l'embase est ouverte dessus. Ouverture : là où une pièce traverse la paroi, et seulement là (règle de l'étape 7) ; enveloppe convexe de la
+# la coque. Le dessous (plan de joint avec l'embase, z = 170, face plane de 22 610 mm²) est ouvert, comme le dessus de l'embase ; le moyeu mené et son
+# voile (LR_S1_MOYEU, plus haut) relient la coque à la sortie du réducteur de l'axe 1. Ouverture : là où une pièce traverse la paroi, et seulement là (règle de l'étape 7) ; enveloppe convexe de la
 # pièce à mi-épaisseur de la paroi, plus 1,5 mm de jeu (déduit), mesurée sur les maillages du modèle en posture zéro :
 #   - paroi intérieure de l'oreille +y (face plane y = 78 ; plan y = 79,6) : le passe-câble du faisceau, sur l'axe 2 (rayon 11,5 plus le jeu). Le faisceau monte du socle
 #     dans l'oreille creuse +y et passe dans le bras 1 sur l'axe de l'articulation : le trou est coaxial à l'axe 2, il ne se décale pas quand le bras tourne (un passage par le
@@ -1403,6 +1530,13 @@ LR_TOUR_FOND = 170.0
 LR_TOUR_OREILLE = ((330.0, 0.0), 55.0)                                                           # ((z, x), rayon), plan y = −79,6
 LR_PASSE_CABLE = 11.5                                                                            # rayon du serre-câble à rotule du faisceau sur l'axe 2 (faisceau6R, 09_scene.js)
 LR_TOUR_PASSAGE = ((330.0, 0.0), LR_PASSE_CABLE)                                                 # ((z, x), rayon), plan y = +79,6
+# Moyeu mené de l'axe 1 : disque vissé sur la sortie du CSF-20 (face à z 168, huit taraudages M5 sur φ 32, [HD-CSF-U]), fût de r 40 à 44 qui monte à l'intérieur de la gaine en hélice (r ≥ 47,5),
+# voile z 196 à 200 jusqu'aux parois, qui tient la rotule haute de la gaine ; dessous, une patte porte l'ergot de la butée (faisceau6R : z 171 à 183).
+LR_S1_MOYEU = dict(face=168.0, disque=5.5, fut=(40.0, 44.0), voile=(196.0, 200.0), vis=(16.0, 2.5, 12.4), rotule=198.0, ergot=(14.0, 10.0, 72.0, 183.0))
+# Support du moteur et de la couronne de l'axe 2 : fourreau de r 43,5 à 47 autour du moteur, coulé avec la paroi extérieure de l'oreille −y, qui traverse sans la toucher la face du moyeu du
+# bras 1 (r 49,5) et porte la bride d'adaptation (brideMoteur60) sur sa collerette (r 40,4 à 47, dégagée des angles abattus de la bride du moteur : 40,1). Ouvert dessous de 70° : les connecteurs et leurs câbles.
+# y : fond contre la paroi (le haut finit plus tôt : la paroi y rentre), collerette, face de la bride.
+LR_S1_FOURREAU = dict(r=(40.4, 43.5, 47.0), y=(-111.0, -108.0, -10.0, 2.0), secteurs=((-55.0, 48.0, 0), (48.0, 132.0, 1), (132.0, 235.0, 0)))
 
 
 def tourelle_lrmate(g):
@@ -1425,17 +1559,36 @@ def tourelle_lrmate(g):
         Fb = np.concatenate([np.asarray(Fo, np.int64).reshape(-1, 3), Fb[~cote]])
         trous.append((1, f))
     ext, inte = coque(Pb, Nb, Fb, LR_EP, fond=(2, -1, LR_TOUR_FOND), trous=trous, cone=0.4, dedans=(P, F))
+    inte = _sous_peau(inte, (P, F))
     e = _sous_maillage(ext[0], ext[1], np.asarray(ext[2], np.int64).reshape(-1, 3), np.ones(len(ext[2]), bool))
-    g['tourelle'] = [(e[0], e[1], e[2].ravel(), jaune[3]), (inte[0], inte[1], np.asarray(inte[2], np.int64).ravel(), FONTE)]
+    from carters import revolution
+    from shapely.geometry import box
+    M, V = LR_S1_MOYEU, LR_S1_FOURREAU
+    zf, zd, (r0, r1), (z0, z1) = M['face'], M['face'] + M['disque'], M['fut'], M['voile']
+    rv, tv, av = M['vis']
+    vis8 = [(rv * np.cos(np.radians(av + 45 * k)), rv * np.sin(np.radians(av + 45 * k))) for k in range(8)]
+    lx, ly, ye, zp = M['ergot']
+    rot = np.sqrt(LR_SERRE ** 2 - ((z1 - z0) / 2) ** 2)
+    pieces = [_voile(Point(0, 0).buffer(r0 + 0.2, quad_segs=16), [((0, 0), 6.5)] + [(c, tv) for c in vis8], 2, zf, zd),
+              revolution((0.0, 0.0), [(r0, zf), (r1, zf), (r1, z1), (r0, z1)], 64),
+              _voile(_section(P, F, 2, z0).intersection(_section(P, F, 2, z1)).buffer(-LR_EP / 2), [((0, 0), r1 - 0.2), (LR_GAINE, rot)], 2, z0, z1),
+              _voile(box(-lx / 2, ye - ly / 2, lx / 2, ye + ly / 2).buffer(1.5, quad_segs=4), [], 2, zp, z0 + 0.2)]
+    (rc, ri, re), (yf, yh, yc, yb) = V['r'], V['y']
+    for a0, a1, haut in V['secteurs']:                                          # angles comptés de +x vers +z ; _axe_y retourne le sens de z
+        fond = yh if haut else yf
+        pieces.append(_axe_y(_secteur([(ri, fond), (re, fond), (re, yb), (rc, yb), (rc, yc), (ri, yc)], -a1, -a0, max(6, int((a1 - a0) / 6))), 0.0, LR_TOUR_PASSAGE[0][0]))
+    tetes = [tete_chc((x, y, zd), (0, 0, 1), 4.25, 5.0) for x, y in vis8]
+    T = _assembler([(np.asarray(t[0]), np.asarray(t[1]), np.asarray(t[2]).reshape(-1, 3)) for t in tetes])
+    g['tourelle'] = [(e[0], e[1], e[2].ravel(), jaune[3]), (*_avec(inte, pieces), FONTE), (T[0], T[1], T[2].ravel(), VIS_ACIER)]
     g['seg1'] = [p for p in g['seg1'] if p[3].get('name') != 'jaune_fanuc']
     return f'tourelle {nt(g["tourelle"])} tri'
 
 
 # Bras 1 du LR Mate (segment 2 ; étape 7, site seul) : la CAO étanche (13 748 sommets, 22 290 triangles, 5,87 dm³) devient une coque de fonderie de 3,2 mm (déduite) fermée, intérieur en fonte brute,
 # groupe `bras1`, repère du segment 2 (origine sur l'axe de J2, z = 330). Le bras est en fourche : un corps bas (y de −87 à 77, z de −66 à 190), une plaque (y ±113,5) et deux joues pleines (y de ±64 à
-# ±113,5) qui montent à z 351 de part et d'autre du carter J3. Le moteur de l'axe 3 (servo40f) et ses câbles sont entièrement dedans, à plus de 4,2 mm de la peau : pas d'ouverture pour eux.
+# ±113,5) qui montent à z 351 de part et d'autre du carter J3. Le moteur de l'axe 3 (servo60f4), sa courroie (dans la joue −y) et ses câbles sont entièrement dedans : pas d'ouverture pour eux.
 # Ouvertures : là où une pièce traverse la paroi, et seulement là ; enveloppe convexe de la pièce à mi-épaisseur de la paroi, plus 1,5 mm de jeu (déduit), mesurée sur les maillages du modèle en posture zéro :
-#   - dessus du corps bas (plan z = 186,4 ; le dessus est courbe, z de 177 à 191,5) : la courroie de l'axe 3 ;
+#   - face intérieure de la joue −y (face plane y = −64 ; plan y = −65,6) : le bossage −y du carter J3, sur l'axe 3 (LR_B1_LOGEMENT) ;
 #   - flanc +y du moyeu (face plane y = 77 ; plan y = 75,4) : le passe-câble du faisceau qui vient de la tourelle, sur l'axe 2 (rond de rayon LR_PASSE_CABLE plus le jeu,
 #     coaxial au trou de la paroi de l'oreille +y de la tourelle) ;
 #   - face intérieure de la joue +y (face plane y = 68 ; plan y = 69,6) : le passe-câble du faisceau sur l'axe 3 (rond de rayon LR_PASSE_CABLE plus le jeu, coaxial au trou
@@ -1444,7 +1597,14 @@ def tourelle_lrmate(g):
 #   - face −y du moyeu (face plane y = −87 ; plan y = −85,4) : le moteur de l'axe 2 (servo60f, 60 × 60 à pans coupés, coins à 37,7 de l'axe), qui est dans l'oreille −y de la
 #     tourelle, et les câbles de ses fiches coudées (brancherJ2, 09_scene.js : jusqu'à 47,9 de l'axe). Rond de rayon 48 plus le jeu, sur l'axe 2 : le bras tourne autour du
 #     moteur, qui est tenu par la tourelle. (Jusqu'au 2026-12-12, un carré de 63 mm : en tournant de 45°, ses bords coupaient les coins du moteur.)
-LR_B1_COURROIE = [(-11.2, -58.0), (-11.2, -49.0), (11.2, -49.0), (11.2, -58.0)]                          # (x, y), plan z = 186,4 ; courroie dans le plan y = −53,5
+LR_B1_LOGEMENT = ((300.0, 0.0), 41.5)                                                                      # ((z, x), rayon), plan y = −65,6 : bossage −y du carter J3 (r 42), jeu de 1 mm
+# Moyeu mené de l'axe 2 : disque vissé sur la sortie du CSF-20-30-2UH (face à y 51,8), fût jusqu'au flanc +y du moyeu du bras, ouvert de 72° du côté où sort le faisceau.
+LR_S2_MOYEU = dict(face=51.8, r_sortie=24.0, disque=(53.4, 57.2), fut=(36.0, 40.5), fond=74.6, ouvert=(88.0, 160.0), vis=(16.0, 2.5, 12.4))
+# Logement du CSF-14 de l'axe 3, coulé avec la joue −y : la couronne (φ 50, face de montage à y = −83,5) y est vissée du côté de la courroie, la bague extérieure du roulement (φ 86) est dans
+# l'alésage. Profil (r, y) autour de l'axe 3.
+LR_S2_LOGEMENT = [(19.5, -83.5), (46.4, -83.5), (46.4, -66.0), (43.0, -66.0), (43.0, -80.0), (19.5, -80.0)]
+# Cloison du moteur de l'axe 3 (βiS 0.4 avec frein, à 172 mm sous l'axe 3 et 14 mm en arrière, courroieJ3 dans 09_scene.js) : plan y −83,5 à −75,5, centrage φ 50, quatre vis M5 sur φ 70
+LR_S2_CLOISON = dict(y=(-83.5, -75.5), centre=(128.0, -14.0), z=(88.0, 170.0), centrage=25.05, vis=(35.0, 2.5, 60.0))       # vis : cercle, trou, angle de la première (x vers z)
 LR_B1_PASSAGE = ((0.0, 0.0), LR_PASSE_CABLE)                                                              # ((z, x), rayon), plan y = 75,4
 LR_B1_JOUE = ((300.0, 0.0), LR_PASSE_CABLE)                                                                # ((z, x), rayon), plan y = 69,6 : axe 3 (a2 = 300)
 LR_B1_MOTEUR = ((0.0, 0.0), 48.0)                                                                          # ((z, x), rayon), plan y = −85,4
@@ -1452,13 +1612,13 @@ LR_B1_MOTEUR = ((0.0, 0.0), 48.0)                                               
 
 def bras1_lrmate(g):
     """Remplace le bras 1 plein du LR Mate (segment 2 des groupes g, modifiés en place) par une coque de 3,2 mm percée des quatre passages ci-dessus. Groupe `bras1`. Rend un résumé."""
-    from shapely.geometry import Point, Polygon
+    from shapely.geometry import Point
     jaune = [p for p in g['seg2'] if p[3].get('name') == 'jaune_fanuc'][0]
     nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
     P, N, F = jaune[0], jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
-    # (forme, axe, sens, nz_min, côté) : le dessus du corps bas est courbe, donc nz_min bas pour percer aussi ses flancs raides ; côté +1 : seules les faces de y > 0
+    # (forme, axe, sens, nz_min, côté) ; côté +1 (−1) : seules les faces de y > 0 (y < 0)
     rond = lambda c: Point(*c[0]).buffer(c[1], quad_segs=16)
-    formes = [(Polygon(LR_B1_COURROIE), 2, +1, 0.02, 0), (rond(LR_B1_PASSAGE), 1, +1, 0.3, 0), (rond(LR_B1_JOUE), 1, -1, 0.3, +1), (rond(LR_B1_MOTEUR), 1, -1, 0.3, -1)]
+    formes = [(rond(LR_B1_PASSAGE), 1, +1, 0.3, 0), (rond(LR_B1_JOUE), 1, -1, 0.3, +1), (rond(LR_B1_MOTEUR), 1, -1, 0.3, -1), (rond(LR_B1_LOGEMENT), 1, +1, 0.3, -1)]
     Pb, Nb, Fb = P, N, F
     trous = []
     for f, axe, sens, nz, cote in formes:
@@ -1468,12 +1628,27 @@ def bras1_lrmate(g):
         Pb, Nb, Fk = percer_forme(Pb, Nb, Fb[k], f, axe=axe, sens=sens, nz_min=nz)
         Fb = np.concatenate([np.asarray(Fk, np.int64).reshape(-1, 3), Fb[~k]])
         trous.append((axe, f))
-    # les parois raides du dessus qu'aucune face tournée vers +z ne recouvre : leurs faces dont le centre est dans le passage de la courroie (la CAO a une seule peau au dessus de z 150)
-    f_co = trous[0][1]
-    Fb = Fb[~(faces_dans_forme(Pb, Fb, f_co, 2, marge=0.0) & (Pb[Fb].mean(1)[:, 2] > 150.0))]
     ext, inte = coque(Pb, Nb, Fb, LR_EP, trous=trous, cone=0.4, dedans=(P, F))
+    inte = _sous_peau(inte, (P, F))
     e = _sous_maillage(ext[0], ext[1], np.asarray(ext[2], np.int64).reshape(-1, 3), np.ones(len(ext[2]), bool))
-    g['bras1'] = [(e[0], e[1], e[2].ravel(), jaune[3]), (inte[0], inte[1], np.asarray(inte[2], np.int64).ravel(), FONTE)]
+    from carters import revolution
+    from shapely.geometry import box
+    M, C, a2 = LR_S2_MOYEU, LR_S2_CLOISON, LR_B1_LOGEMENT[0][0]
+    yf, (y0, y1), (r0, r1), (o0, o1) = M['face'], M['disque'], M['fut'], M['ouvert']
+    rv, tv, av = M['vis']
+    vis8 = [(rv * np.sin(np.radians(av + 45 * k)), rv * np.cos(np.radians(av + 45 * k))) for k in range(8)]          # (z, x)
+    disque = Point(0, 0).buffer(r1, quad_segs=16)
+    pieces = [_voile(Point(0, 0).buffer(M['r_sortie'], quad_segs=16), [(c, tv) for c in vis8], 1, yf, y0 + 0.1), _voile(disque, [(c, tv) for c in vis8], 1, y0, y0 + 0.8),
+              _voile(disque, [(c, 4.6) for c in vis8], 1, y0 + 0.7, y1),                                             # têtes M5 noyées : le toron passe juste au-dessus
+              _axe_y(_secteur([(r0, y1 - 0.1), (r1, y1 - 0.1), (r1, M['fond']), (r0, M['fond'])], -o0, 360.0 - o1, 48)),
+              _axe_y(revolution((0.0, 0.0), LR_S2_LOGEMENT, 64), 0.0, a2)]
+    (yc0, yc1), (zc, xc), (za, zb), (d, tm, am) = C['y'], C['centre'], C['z'], C['vis']
+    cont = _section(P, F, 1, yc0).intersection(_section(P, F, 1, yc1)).buffer(-LR_EP / 2).intersection(box(za, -200, zb, 200))
+    pieces.append(_voile(cont, [((zc, xc), C['centrage'])] + [((zc + d * np.sin(np.radians(am + 90 * k)), xc + d * np.cos(np.radians(am + 90 * k))), tm) for k in range(4)], 1, yc0, yc1))
+    tetes = [tete_chc((22.0 * np.cos(np.radians(60 * k)), -89.5, a2 + 22.0 * np.sin(np.radians(60 * k))), (0, -1, 0), 2.75, 3.0) for k in range(6)]      # M3 : couronne du CSF-14
+    tetes += [tete_chc((x, y0 + 0.8, z), (0, 1, 0), 4.25, y1 - y0 - 0.9) for z, x in vis8]
+    T = _assembler([(np.asarray(t[0]), np.asarray(t[1]), np.asarray(t[2]).reshape(-1, 3)) for t in tetes])
+    g['bras1'] = [(e[0], e[1], e[2].ravel(), jaune[3]), (*_avec(inte, pieces), FONTE), (T[0], T[1], T[2].ravel(), VIS_ACIER)]
     g['seg2'] = [p for p in g['seg2'] if p[3].get('name') != 'jaune_fanuc']
     return f'bras 1 {nt(g["bras1"])} tri'
 
