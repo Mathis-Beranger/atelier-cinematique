@@ -130,20 +130,38 @@ def aires_des_faces(P, F, fn, ln):
     ordre = np.lexsort((aretes[:, 1], aretes[:, 0])); a, q = aretes[ordre], qui[ordre]
     i = np.flatnonzero((a[1:] == a[:-1]).all(1)); g, d = q[i], q[i + 1]
     plan = np.einsum('ij,ij->i', fn[g], fn[d]) > 1 - 1e-6; g, d = g[plan], d[plan]
-    lab = np.arange(len(F))
+    lab = composantes_union(len(F), g, d)
+    return np.bincount(lab, weights=ln / 2, minlength=len(F))[lab]
+
+
+def nappes(F, fn, angle):
+    """Étiquette de nappe par coin de triangle : autour d'un sommet, deux triangles voisins sont de la même nappe si l'arête qu'ils partagent
+    plie de moins de `angle` degrés. Une bille à 12 côtés n'a ainsi qu'une normale par sommet, au lieu de quatre."""
+    n = len(F); t = np.arange(n)
+    aretes = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); qui = np.tile(t, 3)
+    coin = np.concatenate([np.stack([3 * t + k, 3 * t + (k + 1) % 3], 1) for k in range(3)])         # coins aux deux bouts de l'arête
+    inv = aretes[:, 0] > aretes[:, 1]; aretes[inv] = aretes[inv][:, ::-1]; coin[inv] = coin[inv][:, ::-1]
+    ordre = np.lexsort((aretes[:, 1], aretes[:, 0])); a, q, c = aretes[ordre], qui[ordre], coin[ordre]
+    i = np.flatnonzero((a[1:] == a[:-1]).all(1)); i = i[np.einsum('ij,ij->i', fn[q[i]], fn[q[i + 1]]) >= np.cos(np.radians(angle))]
+    return composantes_union(3 * n, c[i].ravel(), c[i + 1].ravel())
+
+
+def composantes_union(n, g, d):
+    """Étiquette (le plus petit indice) de chaque élément, les couples (g, d) étant réunis."""
+    lab = np.arange(n)
     while True:
         m = np.minimum(lab[g], lab[d]); old = lab.copy()
         np.minimum.at(lab, g, m); np.minimum.at(lab, d, m)
         lab = lab[lab]
         if (lab == old).all():
-            break
-    return np.bincount(lab, weights=ln / 2, minlength=len(F))[lab]
+            return lab
 
 
 def normales_pli(V, F, angle=32.0, faces=False):
     """Normale par coin (n,3,3) : moyenne, pondérée par l'angle au sommet, des faces voisines
     dont la normale s'écarte de moins de `angle` degrés de celle de la face du coin.
-    faces : pondérée aussi par l'aire de la face plane entière, un grand plat garde sa normale jusqu'au bord de son congé."""
+    faces : moyenne par nappe (pli de moins de 37° d'une face à la suivante), pondérée aussi par l'aire de la face plane entière :
+    un grand plat garde sa normale jusqu'au bord de son congé."""
     P = V[F]                                            # (n,3,3)
     fn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
     ln = np.linalg.norm(fn, axis=1); ok = ln > 1e-14
@@ -157,6 +175,11 @@ def normales_pli(V, F, angle=32.0, faces=False):
         ang[:, k] = np.arccos(np.clip(cs, -1, 1))
     if faces:
         ang *= aires_des_faces(P, F, fn, ln)[:, None]
+        lab = nappes(F, fn, 37.0); poids = np.repeat(fn, 3, 0) * ang.ravel()[:, None]
+        acc = np.stack([np.bincount(lab, weights=poids[:, k], minlength=F.size) for k in range(3)], 1)[lab]
+        l = np.linalg.norm(acc, axis=1); bon = l > 0
+        acc[bon] /= l[bon, None]; acc[~bon] = np.repeat(fn, 3, 0)[~bon]
+        return acc.reshape(-1, 3, 3), fn
     nc = F.size
     cv = F.ravel(); cf = np.repeat(np.arange(len(F)), 3); ca = ang.ravel()
     ordre = np.argsort(cv, kind='stable'); vs = cv[ordre]
@@ -176,7 +199,7 @@ def normales_pli(V, F, angle=32.0, faces=False):
         contrib = fn[fj] * ca[ordre[jj]][:, None] * garde[:, None]
         np.add.at(acc, ordre[ii], contrib)
         i0 = min(i1, nc)
-    l = np.linalg.norm(acc, axis=1); bon = l > (0 if faces else 1e-12)
+    l = np.linalg.norm(acc, axis=1); bon = l > 1e-12
     acc[bon] /= l[bon, None]
     acc[~bon] = fn[cf[~bon]]
     return acc.reshape(-1, 3, 3), fn

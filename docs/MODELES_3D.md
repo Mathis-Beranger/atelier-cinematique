@@ -557,8 +557,8 @@ py -3.12 outils/verifier.py                                                     
   - `"sans_atlas": ["plaque_texte", "codeur_pattes", …]` (débuts de noms de pièces) : ces pièces ne sont pas dépliées dans l'atlas. Des centaines de
     petits îlots (lettres, soudures, pattes, billes, spires) le remplissaient, dédoublaient leurs sommets et faisaient grossir la carte de normales
     (β0.4iS du fichier autonome : 1,27 Mo au lieu de 0,87) ; elles gardent l'occlusion par sommet ;
-  - `"normales_faces": true` : `realiser_glb.normales_pli` pondère aussi la normale d'un sommet par l'aire de la face plane entière à laquelle le
-    triangle appartient. Un grand plat garde sa normale jusqu'au bord de son congé ; sans cela, le premier pan du congé la fait pencher de 7,5° et un
+  - `"normales_faces": true` : `realiser_glb.normales_pli` lisse par nappe (deux triangles voisins qui plient de moins de 37° : une bille à
+    12 côtés garde 62 sommets au lieu de 242) et pondère la normale d'un sommet par l'aire de la face plane entière à laquelle le triangle appartient. Un grand plat garde sa normale jusqu'au bord de son congé ; sans cela, le premier pan du congé la fait pencher de 7,5° et un
     dégradé en triangle se voit sur les flancs du capot. Aucun triangle de plus.
 - `"lmin": 40` dans la fiche (`integration`) : un organe qui a un atlas cuit n'a pas besoin que ses faces soient redécoupées pour l'occlusion par
   sommet ; le découpage à 3 ou 10 mm doublait ses triangles (β0.5iS avec frein, site : 198 822 affichés avant, voir `docs/INTERIEURS.md`).
