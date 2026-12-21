@@ -273,6 +273,12 @@ Ce sont des **organes du site seul** (registre : `"qualites": ["site"]`) : chacu
 - L'arbre du β0.2iS (φ8) dépasse l'alésage maxi du pignon P16 de catalogue (7,95) : la poulie motrice réelle est propre à FANUC
   (dit dans la fiche « Poulies crantées » de l'inspecteur).
 
+- **Visserie des poulies, chanfreins, poids** (2026-12-21, `finitions`, `specs/generateurs/vis_bns2020.py`). THK perce la face de l'écrou de vis de 4 × M5 × 16 sur φ 31
+  et celle de l'écrou de cannelure de 6 × M5 × 8 sur φ 36 (p. A15-306), pour y visser une poulie : les deux poulies ont maintenant leurs vis ISO 4762
+  (`poulie_vis_visserie`, `poulie_cannelure_visserie`). **Déduits** : têtes noyées dans des lamages φ 9 × 5,2, sur les faces en regard (les poulies sont à 10 mm l'une
+  de l'autre et ne tournent pas ensemble), longueurs M5 × 20 (9 mm en prise) et M5 × 16 (7 mm en prise pour 8 taraudés), alésage des poulies ramené de φ 25,4 à φ 21,2
+  pour que les têtes portent, chanfreins (0,3 à 1 mm). Les trous φ 4,5 des deux brides restent sans vis : leurs taraudages seraient dans le bras 2, qui n'est pas modélisé là.
+
 ### 3R : actionneurs creux FHA-C mini (2026-12-09)
 
 - Nouvelle famille d'organes `fha` (moteur, réducteur harmonique, codeur et roulement de sortie en un bloc) : groupe fixe et

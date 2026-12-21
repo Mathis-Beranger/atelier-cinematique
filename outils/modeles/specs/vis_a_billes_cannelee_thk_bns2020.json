@@ -603,9 +603,9 @@
    "ou": "p. 10, tableau « 5MGT Stock Belt Widths », code 09"
   },
   "r_bp": {
-   "valeur": 12.7,
+   "valeur": 10.6,
    "unite": "mm",
-   "deduite": "alésage des poulies menées : au-dessus des joints (r_j) et sous les trous de fixation"
+   "deduite": "alésage des poulies menées : 0,6 mm autour de la tige φ20, ce qui laisse un appui entier aux têtes des vis S sur P2 = 31"
   },
   "d_tp": {
    "valeur": 5.5,
@@ -1015,6 +1015,46 @@
    "valeur": 59.5,
    "unite": "mm",
    "deduite": "longueur du β0.2/5000iS derrière sa face de bride (fiche servomoteur_fanuc_b02is.json, FANUC B-65302EN/01 fig. 3 (a))"
+  },
+  "D_lp": {
+   "valeur": 9,
+   "unite": "mm",
+   "deduite": "lamage des vis M5 des poulies (tête dk = 8,5, ISO 4762, plus 0,5)"
+  },
+  "p_lp": {
+   "valeur": 5.2,
+   "unite": "mm",
+   "deduite": "profondeur de ce lamage : tête (k = 5) noyée de 0,2 ; l’autre poulie est à 10 mm"
+  },
+  "L_pv": {
+   "valeur": 20,
+   "unite": "mm",
+   "deduite": "vis de la poulie de l’écrou de vis : M5 × 20, 9 mm en prise dans les 16 mm taraudés (t)"
+  },
+  "L_pc": {
+   "valeur": 16,
+   "unite": "mm",
+   "deduite": "vis de la poulie de l’écrou de cannelure : M5 × 16, 7 mm en prise dans les 8 mm taraudés (t1)"
+  },
+  "c_b": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "chanfrein des arêtes des écrous, des bagues et des poulies (non coté)"
+  },
+  "c_e": {
+   "valeur": 1,
+   "unite": "mm",
+   "deduite": "chanfrein d’entrée des bagues extérieures dans leur logement (non coté)"
+  },
+  "c_d": {
+   "valeur": 0.4,
+   "unite": "mm",
+   "deduite": "fraisure des trous des brides et des dents des poulies (non cotée)"
+  },
+  "r_fd": {
+   "expr": "r_p - pld - ht_c - j_g",
+   "unite": "mm",
+   "deduite": "fond des creux des poulies menées"
   }
  },
  "coherence": [
@@ -1161,6 +1201,34 @@
    "titre": "Le moteur J3, sur sa plaque et son unité de frein, reste sous le capot du bras 2",
    "a": "z_p3 + z_br + L_b02",
    "b": "z_capot",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Lamages des vis de poulie hors de l’alésage",
+   "a": "P2 / 2 - D_lp / 2",
+   "b": "r_bp",
+   "tol": 0,
+   "comparaison": "superieur"
+  },
+  {
+   "titre": "Lamages des vis de poulie sous le fond des creux",
+   "a": "P4 / 2 + D_lp / 2",
+   "b": "r_fd",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Vis de la poulie de vis : prise d’au moins 1,5 d",
+   "a": "L_pv - (b_p - p_lp + Te)",
+   "b": "1.5 * S",
+   "tol": 0,
+   "comparaison": "superieur"
+  },
+  {
+   "titre": "Vis de la poulie de cannelure : prise dans la longueur taraudée t1",
+   "a": "L_pc - (b_p - p_lp)",
+   "b": "t1",
    "tol": 0,
    "comparaison": "inferieur"
   }
@@ -1476,7 +1544,10 @@
        ],
        [
         "BE / 2",
-        "z_ev0"
+        "z_ev0",
+        {
+         "chanfrein": "c_b"
+        }
        ],
        [
         "BE / 2",
@@ -1484,15 +1555,24 @@
        ],
        [
         "D3 / 2",
-        "z_fv1"
+        "z_fv1",
+        {
+         "chanfrein": "c_b"
+        }
        ],
        [
         "D3 / 2",
-        "z_ev1"
+        "z_ev1",
+        {
+         "chanfrein": "c_b"
+        }
        ],
        [
         "D4 / 2",
-        "z_ev1"
+        "z_ev1",
+        {
+         "chanfrein": "c_b"
+        }
        ],
        [
         "D4 / 2",
@@ -1502,8 +1582,7 @@
         "r_al",
         "z_ev1 - Te"
        ]
-      ],
-      "segments": 96
+      ]
      }
     },
     {
@@ -1518,8 +1597,8 @@
         ],
         "r_section": "rg",
         "depart": "360 * ((z_ev0 - 2) - z_g0) / Ph",
-        "segments": 40,
-        "segments_section": 12
+        "segments": 32,
+        "segments_section": 8
        }
       },
       {
@@ -1550,8 +1629,7 @@
         "centre": [
          "r_ret",
          0
-        ],
-        "segments": 20
+        ]
        }
       },
       {
@@ -1594,7 +1672,7 @@
       "forme": {
        "sphere": {
         "r": "Dw / 2",
-        "segments": 16
+        "segments": 10
        }
       },
       "nombre": "n_bv",
@@ -1693,10 +1771,28 @@
       ],
       "couches": [
        {
-        "z": "z_p3"
+        "z": "z_p3",
+        "chanfrein_radial": {
+         "c": "c_d",
+         "rin": "r_fd",
+         "rout": "r_p - pld",
+         "vers_axe": true
+        }
        },
        {
-        "z": "z_p3 + b_p"
+        "z": "z_p3 + c_d"
+       },
+       {
+        "z": "z_p3 + b_p - c_d"
+       },
+       {
+        "z": "z_p3 + b_p",
+        "chanfrein_radial": {
+         "c": "c_d",
+         "rin": "r_fd",
+         "rout": "r_p - pld",
+         "vers_axe": true
+        }
        }
       ]
      }
@@ -1722,8 +1818,7 @@
           "r_bp",
           "z_p3 + 1"
          ]
-        ],
-        "segments": 96
+        ]
        }
       }
      ]
@@ -1733,18 +1828,39 @@
       {
        "motif": {
         "forme": {
-         "trou": {
+         "lamage": {
           "d": "d_tp",
           "z": [
            "z_p3 - Te",
            "z_p3 + b_p"
-          ]
+          ],
+          "D": "D_lp",
+          "profondeur": "p_lp",
+          "cote": "haut"
          }
         },
         "nombre": "n_S",
         "rayon": "P2 / 2",
         "depart": "a_S",
         "tourner": false
+       }
+      },
+      {
+       "revolution": {
+        "profil": [
+         [
+          "r_bp - 1",
+          "z_p3 + b_p - (c_b + 1)"
+         ],
+         [
+          "r_bp + c_b + 1",
+          "z_p3 + b_p + 1"
+         ],
+         [
+          "r_bp - 1",
+          "z_p3 + b_p + 1"
+         ]
+        ]
        }
       }
      ]
@@ -1754,6 +1870,37 @@
     -0.35
    ],
    "fiche": "poulie_crantee"
+  },
+  {
+   "nom": "poulie_vis_visserie",
+   "groupe": "scara_j3j4_ecrou_vis",
+   "matiere": "acier_brunit",
+   "matiere_source": {
+    "deduite": "vis ISO 4762 à l’oxyde noir"
+   },
+   "animation": "fixe",
+   "eclate": [
+    -0.12
+   ],
+   "fiche": "vis_poulie",
+   "role": "{n_S} vis M{S} × {L_pv} : fixent la poulie dans les taraudages de l’écrou",
+   "carter": false,
+   "construction": [
+    {
+     "vis_iso4762": {
+      "d": "S",
+      "L": "L_pv",
+      "z_appui": "z_p3 + b_p - p_lp",
+      "sens": -1,
+      "segments": 12,
+      "cercle": {
+       "nombre": "n_S",
+       "rayon": "P2 / 2",
+       "depart": "a_S"
+      }
+     }
+    }
+   ]
   },
   {
    "nom": "ecrou_vis_joint",
@@ -1784,8 +1931,7 @@
         "d / 2 + j_j",
         "z_ev0 + e_j"
        ]
-      ],
-      "segments": 96
+      ]
      }
     }
    ],
@@ -1831,8 +1977,7 @@
           "r_rti",
           "z_b0 + tours_v * Ph"
          ]
-        ],
-        "segments": 20
+        ]
        }
       },
       "translation": [
@@ -1864,11 +2009,17 @@
        ],
        [
         "D6 / 2",
-        "z_ec0"
+        "z_ec0",
+        {
+         "chanfrein": "c_b"
+        }
        ],
        [
         "D6 / 2",
-        "z_fc0"
+        "z_fc0",
+        {
+         "chanfrein": "c_b"
+        }
        ],
        [
         "BE1 / 2",
@@ -1876,14 +2027,16 @@
        ],
        [
         "BE1 / 2",
-        "z_ec1"
+        "z_ec1",
+        {
+         "chanfrein": "c_b"
+        }
        ],
        [
         "r_al",
         "z_ec1"
        ]
-      ],
-      "segments": 96
+      ]
      }
     },
     {
@@ -2028,10 +2181,28 @@
       ],
       "couches": [
        {
-        "z": "z_p4"
+        "z": "z_p4",
+        "chanfrein_radial": {
+         "c": "c_d",
+         "rin": "r_fd",
+         "rout": "r_p - pld",
+         "vers_axe": true
+        }
        },
        {
-        "z": "z_p4 + b_p"
+        "z": "z_p4 + c_d"
+       },
+       {
+        "z": "z_p4 + b_p - c_d"
+       },
+       {
+        "z": "z_p4 + b_p",
+        "chanfrein_radial": {
+         "c": "c_d",
+         "rin": "r_fd",
+         "rout": "r_p - pld",
+         "vers_axe": true
+        }
        }
       ]
      }
@@ -2041,18 +2212,39 @@
       {
        "motif": {
         "forme": {
-         "trou": {
+         "lamage": {
           "d": "d_tp",
           "z": [
            "z_p4",
            "z_p4 + b_p"
-          ]
+          ],
+          "D": "D_lp",
+          "profondeur": "p_lp",
+          "cote": "bas"
          }
         },
         "nombre": "n_S1",
         "rayon": "P4 / 2",
         "depart": "a_S1",
         "tourner": false
+       }
+      },
+      {
+       "revolution": {
+        "profil": [
+         [
+          "r_bp - 1",
+          "z_p4 + (c_b + 1)"
+         ],
+         [
+          "r_bp + c_b + 1",
+          "z_p4 - 1"
+         ],
+         [
+          "r_bp - 1",
+          "z_p4 - 1"
+         ]
+        ]
        }
       }
      ]
@@ -2062,6 +2254,37 @@
     0.35
    ],
    "fiche": "poulie_crantee"
+  },
+  {
+   "nom": "poulie_cannelure_visserie",
+   "groupe": "scara_j3j4_ecrou_cannelure",
+   "matiere": "acier_brunit",
+   "matiere_source": {
+    "deduite": "vis ISO 4762 à l’oxyde noir"
+   },
+   "animation": "fixe",
+   "eclate": [
+    0.12
+   ],
+   "fiche": "vis_poulie",
+   "role": "{n_S1} vis M{S1} × {L_pc} : fixent la poulie dans les taraudages de l’écrou",
+   "carter": false,
+   "construction": [
+    {
+     "vis_iso4762": {
+      "d": "S1",
+      "L": "L_pc",
+      "z_appui": "z_p4 + p_lp",
+      "sens": 1,
+      "segments": 12,
+      "cercle": {
+       "nombre": "n_S1",
+       "rayon": "P4 / 2",
+       "depart": "a_S1"
+      }
+     }
+    }
+   ]
   },
   {
    "nom": "ecrou_cannelure_joint",
@@ -2092,8 +2315,7 @@
         "d / 2 + j_j",
         "z_ec0 + e_j"
        ]
-      ],
-      "segments": 96
+      ]
      }
     }
    ],
@@ -2125,7 +2347,7 @@
         "forme": {
          "sphere": {
           "r": "Dw / 2",
-          "segments": 16
+          "segments": 10
          }
         },
         "nombre": "n_bs",
@@ -2159,11 +2381,17 @@
       "profil": [
        [
         "D / 2 - e_bev",
-        "z_rv0"
+        "z_rv0",
+        {
+         "chanfrein": "c_b"
+        }
        ],
        [
         "D / 2",
-        "z_rv0"
+        "z_rv0",
+        {
+         "chanfrein": "c_e"
+        }
        ],
        [
         "D / 2",
@@ -2171,18 +2399,27 @@
        ],
        [
         "D1 / 2",
-        "z_fv0"
+        "z_fv0",
+        {
+         "chanfrein": "c_b"
+        }
        ],
        [
         "D1 / 2",
-        "z_fv1"
+        "z_fv1",
+        {
+         "chanfrein": "c_b"
+        }
        ],
        [
         "D / 2 - e_bev",
-        "z_fv1"
+        "z_fv1",
+        {
+         "chanfrein": "c_b"
+        }
        ]
       ],
-      "segments": 128
+      "segments": 64
      }
     },
     {
@@ -2195,7 +2432,9 @@
           "z": [
            "z_fv0",
            "z_fv1"
-          ]
+          ],
+          "chanfrein_bas": "c_d",
+          "chanfrein_haut": "c_d"
          }
         },
         "nombre": "n_d1",
@@ -2208,8 +2447,8 @@
         "R": "r_crv",
         "r": "f_g * Dw_rv",
         "z": "z_rv - dz_rv",
-        "segments": 96,
-        "segments_section": 12
+        "segments_section": 8,
+        "segments": 64
        }
       },
       {
@@ -2217,8 +2456,8 @@
         "R": "r_crv",
         "r": "f_g * Dw_rv",
         "z": "z_rv + dz_rv",
-        "segments": 96,
-        "segments_section": 12
+        "segments_section": 8,
+        "segments": 64
        }
       }
      ]
@@ -2243,22 +2482,34 @@
       "profil": [
        [
         "BE / 2",
-        "z_rv0"
+        "z_rv0",
+        {
+         "chanfrein": "c_b"
+        }
        ],
        [
         "r_biv",
-        "z_rv0"
+        "z_rv0",
+        {
+         "chanfrein": "c_b"
+        }
        ],
        [
         "r_biv",
-        "z_fv1"
+        "z_fv1",
+        {
+         "chanfrein": "c_b"
+        }
        ],
        [
         "BE / 2",
-        "z_fv1"
+        "z_fv1",
+        {
+         "chanfrein": "c_b"
+        }
        ]
       ],
-      "segments": 128
+      "segments": 64
      }
     },
     {
@@ -2268,8 +2519,8 @@
         "R": "r_crv",
         "r": "f_g * Dw_rv",
         "z": "z_rv - dz_rv",
-        "segments": 96,
-        "segments_section": 12
+        "segments_section": 8,
+        "segments": 64
        }
       },
       {
@@ -2277,8 +2528,8 @@
         "R": "r_crv",
         "r": "f_g * Dw_rv",
         "z": "z_rv + dz_rv",
-        "segments": 96,
-        "segments_section": 12
+        "segments_section": 8,
+        "segments": 64
        }
       }
      ]
@@ -2305,7 +2556,7 @@
         "forme": {
          "sphere": {
           "r": "Dw_rv / 2",
-          "segments": 16
+          "segments": 10
          }
         },
         "nombre": "n_brv",
@@ -2354,8 +2605,7 @@
         "r_crv - e_cg / 2",
         "z_rv + dz_rv + Dw_rv"
        ]
-      ],
-      "segments": 128
+      ]
      }
     },
     {
@@ -2367,7 +2617,7 @@
           "forme": {
            "sphere": {
             "r": "Dw_rv / 2 + j_cg",
-            "segments": 16
+            "segments": 10
            }
           },
           "nombre": "n_brv",
@@ -2402,15 +2652,24 @@
       "profil": [
        [
         "D7 / 2 - e_be",
-        "z_fc0"
+        "z_fc0",
+        {
+         "chanfrein": "c_b"
+        }
        ],
        [
         "D5 / 2",
-        "z_fc0"
+        "z_fc0",
+        {
+         "chanfrein": "c_b"
+        }
        ],
        [
         "D5 / 2",
-        "z_fc1"
+        "z_fc1",
+        {
+         "chanfrein": "c_b"
+        }
        ],
        [
         "D7 / 2",
@@ -2418,14 +2677,20 @@
        ],
        [
         "D7 / 2",
-        "z_rc1"
+        "z_rc1",
+        {
+         "chanfrein": "c_e"
+        }
        ],
        [
         "D7 / 2 - e_be",
-        "z_rc1"
+        "z_rc1",
+        {
+         "chanfrein": "c_b"
+        }
        ]
       ],
-      "segments": 128
+      "segments": 64
      }
     },
     {
@@ -2438,7 +2703,9 @@
           "z": [
            "z_fc0",
            "z_fc1"
-          ]
+          ],
+          "chanfrein_bas": "c_d",
+          "chanfrein_haut": "c_d"
          }
         },
         "nombre": "n_ds1",
@@ -2451,8 +2718,8 @@
         "R": "r_cr",
         "r": "f_g * Dw_r",
         "z": "z_rc - dz_r",
-        "segments": 96,
-        "segments_section": 12
+        "segments_section": 8,
+        "segments": 64
        }
       },
       {
@@ -2460,8 +2727,8 @@
         "R": "r_cr",
         "r": "f_g * Dw_r",
         "z": "z_rc + dz_r",
-        "segments": 96,
-        "segments_section": 12
+        "segments_section": 8,
+        "segments": 64
        }
       }
      ]
@@ -2486,22 +2753,34 @@
       "profil": [
        [
         "BE1 / 2",
-        "z_fc0"
+        "z_fc0",
+        {
+         "chanfrein": "c_b"
+        }
        ],
        [
         "r_bi",
-        "z_fc0"
+        "z_fc0",
+        {
+         "chanfrein": "c_b"
+        }
        ],
        [
         "r_bi",
-        "z_rc1"
+        "z_rc1",
+        {
+         "chanfrein": "c_b"
+        }
        ],
        [
         "BE1 / 2",
-        "z_rc1"
+        "z_rc1",
+        {
+         "chanfrein": "c_b"
+        }
        ]
       ],
-      "segments": 128
+      "segments": 64
      }
     },
     {
@@ -2511,8 +2790,8 @@
         "R": "r_cr",
         "r": "f_g * Dw_r",
         "z": "z_rc - dz_r",
-        "segments": 96,
-        "segments_section": 12
+        "segments_section": 8,
+        "segments": 64
        }
       },
       {
@@ -2520,8 +2799,8 @@
         "R": "r_cr",
         "r": "f_g * Dw_r",
         "z": "z_rc + dz_r",
-        "segments": 96,
-        "segments_section": 12
+        "segments_section": 8,
+        "segments": 64
        }
       }
      ]
@@ -2548,7 +2827,7 @@
         "forme": {
          "sphere": {
           "r": "Dw_r / 2",
-          "segments": 16
+          "segments": 10
          }
         },
         "nombre": "n_br",
@@ -2597,8 +2876,7 @@
         "r_cr - e_cg / 2",
         "z_rc + dz_r + Dw_r"
        ]
-      ],
-      "segments": 128
+      ]
      }
     },
     {
@@ -2610,7 +2888,7 @@
           "forme": {
            "sphere": {
             "r": "Dw_r / 2 + j_cg",
-            "segments": 16
+            "segments": 10
            }
           },
           "nombre": "n_br",
@@ -3025,7 +3303,7 @@
   "titre_de": "la vis à billes cannelée",
   "u": 22,
   "ao": 12,
-  "lmin": 4,
+  "lmin": 16,
   "mobiles": {
    "vis": [
     "scara_j3j4_ecrou_vis"
@@ -3132,6 +3410,14 @@
      "φ{D5}, 6 trous φ{ds1} sur φ{P3}"
     ]
    ]
+  },
+  "vis_poulie": {
+   "t": "Vis des poulies",
+   "cat": "struct",
+   "s": "M5 × 20 (4) et M5 × 16 (6), longueurs déduites",
+   "r": "Serrent chaque poulie crantée sur la face de son écrou : tout le couple du moteur passe par elles.",
+   "c": "THK perce ces taraudages dans la face des écrous (4 × M5 sur φ31, 6 × M5 sur φ36) pour y visser une poulie. Les têtes sont noyées : les deux poulies, à 10 mm l’une de l’autre, ne tournent pas à la même vitesse.",
+   "m": "Acier, oxyde noir (déduit)."
   }
  },
  "sous_ensembles": [
@@ -3146,6 +3432,7 @@
     "ecrou_vis_recirculation",
     "ecrou_vis_joint",
     "poulie_vis",
+    "poulie_vis_visserie",
     "roulement_ecrou_vis_bague_ext",
     "roulement_ecrou_vis_bague_int",
     "roulement_ecrou_vis_billes",
@@ -3163,6 +3450,7 @@
     "ecrou_cannelure_billes",
     "ecrou_cannelure_joint",
     "poulie_cannelure",
+    "poulie_cannelure_visserie",
     "roulement_ecrou_cannelure_bague_ext",
     "roulement_ecrou_cannelure_bague_int",
     "roulement_ecrou_cannelure_billes",
@@ -3343,6 +3631,14 @@
    [
     "cannelure_3",
     "gorge_helicoidale"
+   ],
+   [
+    "poulie_vis_visserie",
+    "ecrou_vis"
+   ],
+   [
+    "poulie_cannelure_visserie",
+    "ecrou_cannelure"
    ]
   ]
  },
@@ -3351,8 +3647,9 @@
   "triangles": 260000,
   "piece": 60000,
   "site": {
-   "triangles": 900000,
-   "piece": 220000
+   "corde": 0.008,
+   "triangles": 450000,
+   "piece": 150000
   }
  }
 }

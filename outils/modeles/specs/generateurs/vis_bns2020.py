@@ -308,6 +308,109 @@ def moteurs_reels(F):
                       'sans le faire monter.')
 
 
+def finitions(F):
+    """Visserie des poulies, arêtes cassées, et maillage du site mieux dépensé.
+    - Les 4-S M5 × 16 de l'écrou de vis et les 6-S1 M5 × 8 de l'écrou de cannelure (THK, p. A15-306) sont là pour visser une poulie : elles
+      reçoivent leurs vis ISO 4762, têtes noyées parce que les deux poulies, à 10 mm l'une de l'autre, ne tournent pas ensemble.
+    - Chanfreins (non cotés par THK, déduits) sur les écrous, les bagues, les trous de bride et le bout des dents des poulies.
+    - Billes, cages et bagues étaient facettées bien plus fin que l'écart de corde du reste : nombre de segments ramené à ce qui se voit."""
+    c = F['cotes']
+    c['r_bp'] = {'valeur': 10.6, 'unite': 'mm', 'deduite': 'alésage des poulies menées : 0,6 mm autour de la tige φ20, ce qui laisse un appui entier '
+                 'aux têtes des vis S sur P2 = 31'}
+    c['D_lp'] = {'valeur': 9, 'unite': 'mm', 'deduite': 'lamage des vis M5 des poulies (tête dk = 8,5, ISO 4762, plus 0,5)'}
+    c['p_lp'] = {'valeur': 5.2, 'unite': 'mm', 'deduite': 'profondeur de ce lamage : tête (k = 5) noyée de 0,2 ; l’autre poulie est à 10 mm'}
+    c['L_pv'] = {'valeur': 20, 'unite': 'mm', 'deduite': 'vis de la poulie de l’écrou de vis : M5 × 20, 9 mm en prise dans les 16 mm taraudés (t)'}
+    c['L_pc'] = {'valeur': 16, 'unite': 'mm', 'deduite': 'vis de la poulie de l’écrou de cannelure : M5 × 16, 7 mm en prise dans les 8 mm taraudés (t1)'}
+    c['c_b'] = {'valeur': 0.5, 'unite': 'mm', 'deduite': 'chanfrein des arêtes des écrous, des bagues et des poulies (non coté)'}
+    c['c_e'] = {'valeur': 1, 'unite': 'mm', 'deduite': 'chanfrein d’entrée des bagues extérieures dans leur logement (non coté)'}
+    c['c_d'] = {'valeur': 0.4, 'unite': 'mm', 'deduite': 'fraisure des trous des brides et des dents des poulies (non cotée)'}
+    c['r_fd'] = {'expr': 'r_p - pld - ht_c - j_g', 'unite': 'mm', 'deduite': 'fond des creux des poulies menées'}
+    P = {p['nom']: p for p in F['pieces']}
+
+    def casser(nom, coins):
+        """Chanfreins sur les sommets du profil tourné de la pièce : {rang du sommet: cote}."""
+        profil = P[nom]['construction'][0]['revolution']['profil']
+        for i, ch in coins.items():
+            assert len(profil[i]) == 2, (nom, i)
+            profil[i].append({'chanfrein': ch})
+    casser('ecrou_vis', {1: 'c_b', 3: 'c_b', 4: 'c_b', 5: 'c_b'})
+    casser('ecrou_cannelure', {1: 'c_b', 2: 'c_b', 4: 'c_b'})
+    casser('roulement_ecrou_vis_bague_ext', {0: 'c_b', 1: 'c_e', 3: 'c_b', 4: 'c_b', 5: 'c_b'})
+    casser('roulement_ecrou_cannelure_bague_ext', {0: 'c_b', 1: 'c_b', 2: 'c_b', 4: 'c_e', 5: 'c_b'})
+    for n in ('roulement_ecrou_vis_bague_int', 'roulement_ecrou_cannelure_bague_int'):
+        casser(n, dict.fromkeys(range(4), 'c_b'))
+    for n in ('roulement_ecrou_vis_bague_ext', 'roulement_ecrou_cannelure_bague_ext'):
+        P[n]['construction'][1]['percer'][0]['motif']['forme']['trou'].update(chanfrein_bas='c_d', chanfrein_haut='c_d')
+
+    def poulie(nom, z0, cote, vis, n, rayon, depart, L, ecrou, eclate):
+        """Poulie menée : dents ébavurées aux deux bouts, alésage chanfreiné du côté des têtes, trous lamés ; puis ses vis."""
+        z1, haut = f'{z0} + b_p', cote == 'haut'
+        ch = {'c': 'c_d', 'rin': 'r_fd', 'rout': 'r_p - pld', 'vers_axe': True}
+        p = P[nom]
+        p['construction'][0]['prisme']['couches'] = [{'z': z0, 'chanfrein_radial': ch}, {'z': f'{z0} + c_d'}, {'z': f'{z1} - c_d'},
+                                                     {'z': z1, 'chanfrein_radial': ch}]
+        percer = p['construction'][-1]['percer']
+        t = percer[0]['motif']['forme'].pop('trou')
+        percer[0]['motif']['forme']['lamage'] = {'d': t['d'], 'z': t['z'], 'D': 'D_lp', 'profondeur': 'p_lp', 'cote': cote}
+        zf, s = (z1, 1) if haut else (z0, -1)
+        dz = lambda e: f'{zf} + {e}' if s > 0 else f'{zf} - {e}'
+        dzi = lambda e: f'{zf} - {e}' if s > 0 else f'{zf} + {e}'
+        percer.append({'revolution': {'profil': [['r_bp - 1', dzi('(c_b + 1)')], ['r_bp + c_b + 1', dz('1')], ['r_bp - 1', dz('1')]]}})
+        F['pieces'].insert(F['pieces'].index(p) + 1, {
+            'nom': nom + '_visserie', 'groupe': p['groupe'], 'matiere': 'acier_brunit',
+            'matiere_source': {'deduite': 'vis ISO 4762 à l’oxyde noir'}, 'animation': 'fixe', 'eclate': [eclate], 'fiche': 'vis_poulie',
+            'role': f'{{{n}}} vis M{{{vis}}} × {{{L}}} : fixent la poulie dans les taraudages de l’écrou', 'carter': False,
+            'construction': [{'vis_iso4762': {'d': vis, 'L': L, 'z_appui': dzi('p_lp'), 'sens': -s, 'segments': 12,
+                                              'cercle': {'nombre': n, 'rayon': rayon, 'depart': depart}}}]})
+        for e in F['sous_ensembles']:
+            if nom in e['pieces']:
+                e['pieces'].insert(e['pieces'].index(nom) + 1, nom + '_visserie')
+        F['controle']['contacts_serres'].append([nom + '_visserie', ecrou])
+    poulie('poulie_vis', 'z_p3', 'haut', 'S', 'n_S', 'P2 / 2', 'a_S', 'L_pv', 'ecrou_vis', -0.12)
+    poulie('poulie_cannelure', 'z_p4', 'bas', 'S1', 'n_S1', 'P4 / 2', 'a_S1', 'L_pc', 'ecrou_cannelure', 0.12)
+    F['fiches']['vis_poulie'] = {
+        't': 'Vis des poulies', 'cat': 'struct', 's': 'M5 × 20 (4) et M5 × 16 (6), longueurs déduites',
+        'r': 'Serrent chaque poulie crantée sur la face de son écrou : tout le couple du moteur passe par elles.',
+        'c': 'THK perce ces taraudages dans la face des écrous (4 × M5 sur φ31, 6 × M5 sur φ36) pour y visser une poulie. Les têtes sont noyées : '
+             'les deux poulies, à 10 mm l’une de l’autre, ne tournent pas à la même vitesse.', 'm': 'Acier, oxyde noir (déduit).'}
+    F['coherence'] += [
+        {'titre': 'Lamages des vis de poulie hors de l’alésage', 'a': 'P2 / 2 - D_lp / 2', 'b': 'r_bp', 'tol': 0, 'comparaison': 'superieur'},
+        {'titre': 'Lamages des vis de poulie sous le fond des creux', 'a': 'P4 / 2 + D_lp / 2', 'b': 'r_fd', 'tol': 0, 'comparaison': 'inferieur'},
+        {'titre': 'Vis de la poulie de vis : prise d’au moins 1,5 d', 'a': 'L_pv - (b_p - p_lp + Te)', 'b': '1.5 * S', 'tol': 0,
+         'comparaison': 'superieur'},
+        {'titre': 'Vis de la poulie de cannelure : prise dans la longueur taraudée t1', 'a': 'L_pc - (b_p - p_lp)', 'b': 't1', 'tol': 0,
+         'comparaison': 'inferieur'}]
+
+    # maillage : segments écrits dans la fiche (× 2 sur le site)
+    for n, p in P.items():
+        if n in ('tige', 'gorge_helicoidale') or n.startswith('cannelure'):
+            continue                                                  # la tige est celle du robot (faire_atelier_glb.py) : contrôles seuls
+        for f in formes(p['construction']):
+            for genre, seg in (('sphere', 10), ('tore', 64), ('revolution', None), ('cylindre', None)):
+                if genre in f and 'segments' in f[genre] and not (genre == 'cylindre' and f[genre].get('r') == 'rg'):
+                    f[genre].pop('segments')
+                    if seg or '_bague_' in n:                         # bague et gorge : mêmes méridiens, soustraction sans arête double
+                        f[genre]['segments'] = seg or 64
+            if 'tore' in f:
+                f['tore']['segments_section'] = 8
+            if 'helice' in f:
+                f['helice'].update(segments=32, segments_section=8)
+    # la tige et sa gorge (215 000 triangles à elles deux) ne servent qu'aux contrôles : l'atelier garde la tige du robot
+    F['budget']['site'] = {'corde': 0.008, 'triangles': 450000, 'piece': 150000}
+    F['integration']['lmin'] = 16
+
+
+def formes(o):
+    """Tous les objets JSON d'une construction, dans l'ordre."""
+    if isinstance(o, dict):
+        yield o
+        for v in o.values():
+            yield from formes(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from formes(v)
+
+
 def fiche():
     A = json.load(open(SOURCE, encoding='utf-8'))
     F = copy.deepcopy(A)
@@ -384,6 +487,7 @@ def fiche():
     plaque_j3(F)
     frein_j3(F)
     moteurs_reels(F)
+    finitions(F)
     return F
 
 

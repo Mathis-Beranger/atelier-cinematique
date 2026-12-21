@@ -2214,11 +2214,11 @@
    "ao": {
     "autonome": [
      12.0,
-     4.0
+     16.0
     ],
     "site": [
      12.0,
-     2.0
+     8.0
     ]
    },
    "niveau": "interieur",
@@ -2236,6 +2236,8 @@
     "n": "vis",
     "s": 1.0
    },
+   "atlas_site": 2048,
+   "rayon_aretes": 0,
    "pivots": {
     "mot3": [
      102.568,
@@ -2264,8 +2266,10 @@
      "ecrou_vis": "vis_ecrou",
      "billes_vis": "vis_billes",
      "poulie_vis": "poulie_crantee",
+     "poulie_vis_visserie": "vis_poulie",
      "ecrou_cannelure": "cannelure_ecrou",
      "poulie_cannelure": "poulie_crantee",
+     "poulie_cannelure_visserie": "vis_poulie",
      "poulie_moteur": "poulie_crantee",
      "poulie_moteur_flasques": "poulie_crantee",
      "courroie_crantee": "courroie"
@@ -2281,11 +2285,17 @@
      "poulie_vis": [
       -0.35
      ],
+     "poulie_vis_visserie": [
+      -0.12
+     ],
      "ecrou_cannelure": [
       1.7
      ],
      "poulie_cannelure": [
       0.35
+     ],
+     "poulie_cannelure_visserie": [
+      0.12
      ],
      "roulement_ecrou_vis_bague_ext": [
       -0.95
@@ -2390,6 +2400,14 @@
         "φ72, 6 trous φ4,5 sur φ64"
        ]
       ]
+     },
+     "vis_poulie": {
+      "t": "Vis des poulies",
+      "cat": "struct",
+      "s": "M5 × 20 (4) et M5 × 16 (6), longueurs déduites",
+      "r": "Serrent chaque poulie crantée sur la face de son écrou : tout le couple du moteur passe par elles.",
+      "c": "THK perce ces taraudages dans la face des écrous (4 × M5 sur φ31, 6 × M5 sur φ36) pour y visser une poulie. Les têtes sont noyées : les deux poulies, à 10 mm l’une de l’autre, ne tournent pas à la même vitesse.",
+      "m": "Acier, oxyde noir (déduit)."
      }
     },
     "subs": [
@@ -2399,7 +2417,7 @@
       "cat": "act",
       "phys": true,
       "r": "Un écrou à billes que la courroie fait tourner : la tige, qui ne peut pas tourner seule, monte ou descend d’un pas (20 mm) par tour.",
-      "re": "^(ecrou_vis|billes_vis|ecrou_vis_recirculation|ecrou_vis_joint|poulie_vis|roulement_ecrou_vis_bague_ext|roulement_ecrou_vis_bague_int|roulement_ecrou_vis_billes|roulement_ecrou_vis_cage)$"
+      "re": "^(ecrou_vis|billes_vis|ecrou_vis_recirculation|ecrou_vis_joint|poulie_vis|poulie_vis_visserie|roulement_ecrou_vis_bague_ext|roulement_ecrou_vis_bague_int|roulement_ecrou_vis_billes|roulement_ecrou_vis_cage)$"
      },
      {
       "id": "cannelure",
@@ -2407,7 +2425,7 @@
       "cat": "act",
       "phys": true,
       "r": "Un écrou cannelé fait tourner la tige sans l’empêcher de coulisser : c’est l’axe 4, la rotation de l’outil.",
-      "re": "^(ecrou_cannelure|ecrou_cannelure_billes|ecrou_cannelure_joint|poulie_cannelure|roulement_ecrou_cannelure_bague_ext|roulement_ecrou_cannelure_bague_int|roulement_ecrou_cannelure_billes|roulement_ecrou_cannelure_cage)$"
+      "re": "^(ecrou_cannelure|ecrou_cannelure_billes|ecrou_cannelure_joint|poulie_cannelure|poulie_cannelure_visserie|roulement_ecrou_cannelure_bague_ext|roulement_ecrou_cannelure_bague_int|roulement_ecrou_cannelure_billes|roulement_ecrou_cannelure_cage)$"
      },
      {
       "id": "moteurs",
