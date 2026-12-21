@@ -150,7 +150,7 @@ class Formes(unittest.TestCase):
         enc = self.f._contour({'repete': {'motif': [{'arc': {'centre': [0, 0], 'rayon': 'D / 2', 'de': '-20 / 2', 'a': '20 / 2'}},
                                                     {'arc': {'centre': [0, 0], 'rayon': 'D', 'de': '20 / 2', 'a': '50 / 2'}}], 'nombre': 8}}, 't')['points']
         self.assertEqual({round(math.hypot(*p), 6) for p in enc}, {R, 2 * R})
-        self.assertEqual(len(self.f.avertissements) - n, 5)                       # 20 (trois fois), 50 et 20 du motif, jamais les points calculés
+        self.assertEqual(len(self.f.avertissements) - n, 5)                       # 8, 20 (trois fois) et 50, une fois chacun : jamais les points calculés
 
     def test_texte(self):
         h = self.f.forme({'texte': {'t': 'FANUC {D}', 'h': 2, 'z': [0, 1], 'centre': [0, 0], 'largeur': 'D / 2'}}, 't')

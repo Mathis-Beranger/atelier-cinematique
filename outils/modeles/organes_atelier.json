@@ -107,7 +107,6 @@
   "servo60f": {
    "fichier": "servomoteur_fanuc_b05is_frein_entier.glb",
    "famille": "servo",
-   "rayon_aretes": 0.6,
    "fiche": "outils/modeles/specs/servomoteur_fanuc_b05is_frein.json",
    "mobiles": {
     "tourne": [
@@ -120,28 +119,65 @@
     "carter",
     "frein_carter",
     "flasque_arriere",
+    "joint_capot",
     "capot_codeur",
-    "capot_codeur_dessus",
+    "capot_logo",
     "plaque",
+    "plaque_texte",
     "connecteur",
     "connecteur_codeur",
     "connecteur_frein"
    ],
    "retires": [
+    "^capot_logo",
+    "^plaque_texte",
+    "^broches_puissance",
+    "^broches_codeur",
+    "^broches_frein",
+    "^connexion_soudures",
+    "^codeur_vis",
+    "^codeur_pattes",
+    "^codeur_fils",
     "^fiche_"
    ],
    "apart": {},
    "ao": {
     "autonome": [
      16.0,
-     4.0
+     40.0
     ],
     "site": [
      16.0,
-     2.0
+     20.0
     ]
    },
    "niveau": "atelier",
+   "atlas_site": 2048,
+   "rayon_aretes": 0.6,
+   "sans_atlas": [
+    "plaque_texte",
+    "connexion_soudures",
+    "isolants",
+    "codeur_pattes",
+    "codeur_vis",
+    "codeur_fils",
+    "codeur_piste",
+    "codeur_puce",
+    "codeur_prise",
+    "codeur_entretoises",
+    "codeur_del",
+    "broches",
+    "fil_phase",
+    "frein_fil",
+    "cable_",
+    "roulement_avant_billes",
+    "roulement_arriere_billes",
+    "frein_ressort",
+    "frein_colonnette",
+    "joint_arbre",
+    "capot_logo"
+   ],
+   "normales_faces": true,
    "retires_plus": [
     "^fiche_"
    ],
@@ -151,23 +187,30 @@
      -25.0,
      116.0
     ],
-    "r": 81.19,
+    "r": 81.14,
     "eu": 10.0,
     "L": 101.5,
     "fi": {
      "bride": "servo_bride",
      "centrage": "servo_bride",
      "joint_arbre": "joint_levre",
+     "vis_bride": "servo_vis_bride",
      "carter": "servo_carter",
      "frein_carter": "servo_carter",
      "flasque_arriere": "servo_flasque",
+     "joint_capot": "servo_joint_capot",
      "capot_codeur": "servo_capot",
-     "capot_codeur_dessus": "servo_capot",
+     "capot_logo": "servo_capot",
      "plaque": "servo_plaque",
+     "plaque_texte": "servo_plaque",
      "vis_capot": "servo_vis_capot",
      "connecteur": "connecteur",
+     "broches_puissance": "connecteur",
      "connecteur_codeur": "connecteur",
+     "broches_codeur": "connecteur",
+     "vis_platine": "servo_vis_capot",
      "connecteur_frein": "connecteur",
+     "broches_frein": "connecteur",
      "fiche_puissance": "servo_fiche",
      "fiche_codeur": "servo_fiche",
      "fiche_frein": "servo_fiche",
@@ -181,7 +224,10 @@
      "roulement_arriere_cage": "roulement_billes",
      "stator": "stator",
      "bobinage": "bobinage",
-     "tete_bobines": "bobinage",
+     "isolants": "servo_isolant",
+     "connexion_carte": "servo_connexion",
+     "connexion_soudures": "servo_connexion",
+     "fil_phase": "servo_fils",
      "arbre": "arbre_moteur",
      "culasse_rotor": "culasse_rotor",
      "aimant": "aimant",
@@ -193,6 +239,7 @@
      "frein_bobine": "frein_electroaimant",
      "frein_colonnette": "frein_colonnette",
      "frein_ressort": "frein_ressort",
+     "frein_fil": "servo_fils",
      "codeur_embase": "codeur_tete",
      "codeur_moyeu": "codeur_disque",
      "codeur_disque": "codeur_disque",
@@ -201,8 +248,13 @@
      "codeur_del": "codeur_del",
      "codeur_reticule": "codeur_reticule",
      "codeur_photodiodes": "codeur_photodiodes",
+     "codeur_entretoises": "codeur_carte",
      "codeur_carte": "codeur_carte",
-     "codeur_puce": "codeur_carte"
+     "codeur_vis": "codeur_carte",
+     "codeur_puce": "codeur_carte",
+     "codeur_pattes": "codeur_carte",
+     "codeur_prise": "codeur_carte",
+     "codeur_fils": "servo_fils"
     },
     "ex": {
      "bride": [
@@ -213,6 +265,9 @@
      ],
      "joint_arbre": [
       -2.3
+     ],
+     "vis_bride": [
+      -2.0
      ],
      "carter": [
       0.0,
@@ -225,14 +280,22 @@
      "flasque_arriere": [
       1.9
      ],
+     "joint_capot": [
+      3.0
+     ],
      "capot_codeur": [
       3.2
      ],
-     "capot_codeur_dessus": [
-      3.6
+     "capot_logo": [
+      3.2
      ],
      "plaque": [
-      3.8
+      0.0,
+      1.4
+     ],
+     "plaque_texte": [
+      0.0,
+      1.4
      ],
      "vis_capot": [
       4.4
@@ -241,11 +304,27 @@
       0.0,
       1.7
      ],
+     "broches_puissance": [
+      0.0,
+      1.7
+     ],
      "connecteur_codeur": [
       3.2,
       1.7
      ],
+     "broches_codeur": [
+      3.2,
+      1.7
+     ],
+     "vis_platine": [
+      3.2,
+      2.0
+     ],
      "connecteur_frein": [
+      0.0,
+      1.7
+     ],
+     "broches_frein": [
       0.0,
       1.7
      ],
@@ -293,9 +372,19 @@
       0.0,
       0.45
      ],
-     "tete_bobines": [
-      0.4,
+     "isolants": [
+      0.25,
       0.45
+     ],
+     "connexion_carte": [
+      0.8
+     ],
+     "connexion_soudures": [
+      0.8
+     ],
+     "fil_phase": [
+      0.8,
+      0.6
      ],
      "arbre": [
       -0.7
@@ -331,6 +420,10 @@
      "frein_ressort": [
       -0.35
      ],
+     "frein_fil": [
+      -0.25,
+      0.6
+     ],
      "codeur_embase": [
       2.6
      ],
@@ -355,19 +448,70 @@
      "codeur_photodiodes": [
       3.1
      ],
+     "codeur_entretoises": [
+      2.9
+     ],
      "codeur_carte": [
       3.35
      ],
+     "codeur_vis": [
+      3.6
+     ],
      "codeur_puce": [
       3.45
+     ],
+     "codeur_pattes": [
+      3.45
+     ],
+     "codeur_prise": [
+      3.45
+     ],
+     "codeur_fils": [
+      3.45,
+      0.6
      ]
     },
     "fiches": {
+     "servo_isolant": {
+      "t": "Embouts isolants",
+      "cat": "act",
+      "s": "Plastique moulé",
+      "r": "Coiffent les bouts des dents : ils gardent le fil de cuivre à distance des tôles et retiennent la bobine.",
+      "c": "Sans eux, l’arête d’une tôle finirait par percer l’émail du fil : ce serait un défaut d’isolement, donc un arrêt du variateur."
+     },
+     "servo_connexion": {
+      "t": "Carte de connexion",
+      "cat": "act",
+      "s": "Circuit imprimé en anneau",
+      "r": "Relie les douze bobines en trois phases et porte le départ des fils U, V et W.",
+      "k": "Forme déduite : FANUC ne publie pas l’intérieur de ses moteurs."
+     },
+     "servo_fils": {
+      "t": "Fils internes",
+      "cat": "energie",
+      "s": "Phases, frein, codeur",
+      "r": "Vont des bobines, du frein et de la carte du codeur aux connecteurs, par une fenêtre du carter.",
+      "k": "Couleurs déduites : le manuel ne les donne pas."
+     },
      "servo_vis_capot": {
       "t": "Vis du capot du codeur",
       "cat": "struct",
-      "s": "M3 à tête hexagonale",
-      "r": "Quatre vis M3 tiennent le capot en plastique du codeur sur le carter (manuel FANUC, p. 11)."
+      "s": "M3 à six pans creux",
+      "r": "Quatre vis M3 tiennent le capot en plastique du codeur sur le carter, au fond de canaux ouverts vers l’arrière.",
+      "c": "On change le codeur sans démonter le moteur du robot : ces quatre vis restent accessibles par l’arrière."
+     },
+     "servo_vis_bride": {
+      "t": "Vis de la bride",
+      "cat": "struct",
+      "s": "M3 à six pans creux",
+      "r": "Quatre vis serrent la bride en aluminium sur le corps du moteur ; leurs têtes sont noyées sous la face d’appui.",
+      "c": "La face doit rester plane : c’est elle qui aligne l’arbre sur le réducteur."
+     },
+     "servo_joint_capot": {
+      "t": "Joint du capot",
+      "cat": "struct",
+      "s": "Élastomère, 1 mm",
+      "r": "Joint plat entre le corps et le capot du codeur : il garde la poussière et l’huile hors du codeur."
      },
      "servo_fiche": {
       "t": "Fiche de câble",
@@ -419,8 +563,8 @@
       "id": "stator",
       "t": "Stator bobiné",
       "cat": "act",
-      "r": "Paquet de tôles de 24,94 mm à 12 dents, une bobine par dent.",
-      "re": "^(stator|bobinage|tete_bobines)$"
+      "r": "Paquet de tôles de 24,955 mm à 12 dents, une bobine par dent ; une carte en anneau relie les bobines en trois phases.",
+      "re": "^(stator|bobinage|isolants|connexion_carte|connexion_soudures|fil_phase)$"
      },
      {
       "id": "rotor",
@@ -441,21 +585,21 @@
       "t": "Frein de maintien",
       "cat": "act",
       "r": "Frein à manque de courant à l’avant du moteur : 0,65 N·m, 24 V.",
-      "re": "^(frein_carter|frein_moyeu|frein_disque|frein_garniture|frein_armature|frein_electroaimant|frein_bobine|frein_colonnette|frein_ressort)$"
+      "re": "^(frein_carter|frein_moyeu|frein_disque|frein_garniture|frein_armature|frein_electroaimant|frein_bobine|frein_colonnette|frein_ressort|frein_fil)$"
      },
      {
       "id": "codeur",
       "t": "Codeur",
       "cat": "capteur",
       "r": "Codeur absolu sous le capot arrière en plastique.",
-      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_carte|codeur_puce)$"
+      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_entretoises|codeur_carte|codeur_vis|codeur_puce|codeur_pattes|codeur_prise|codeur_fils)$"
      },
      {
       "id": "carter",
       "t": "Carter et connectique",
       "cat": "struct",
-      "r": "Bride, carter, capot du codeur ; embases et fiches des câbles.",
-      "re": "^(bride|centrage|joint_arbre|carter|frein_carter|flasque_arriere|capot_codeur|capot_codeur_dessus|plaque|vis_capot|connecteur|connecteur_codeur|connecteur_frein|fiche_puissance|fiche_codeur|fiche_frein)$"
+      "r": "Bride en aluminium nu, corps noir, capot du codeur en plastique ; embases et fiches des câbles.",
+      "re": "^(bride|centrage|joint_arbre|vis_bride|carter|frein_carter|flasque_arriere|joint_capot|capot_codeur|capot_logo|plaque|plaque_texte|vis_capot|connecteur|broches_puissance|connecteur_codeur|broches_codeur|vis_platine|connecteur_frein|broches_frein|fiche_puissance|fiche_codeur|fiche_frein)$"
      }
     ],
     "l1": [
@@ -464,6 +608,7 @@
      "servo_capot",
      "servo_carter",
      "servo_flasque",
+     "servo_joint_capot",
      "servo_plaque"
     ],
     "appui": 0.0,
@@ -492,7 +637,6 @@
   "servo60": {
    "fichier": "servomoteur_fanuc_b04is_entier.glb",
    "famille": "servo",
-   "rayon_aretes": 0.6,
    "fiche": "outils/modeles/specs/servomoteur_fanuc_b04is.json",
    "mobiles": {
     "tourne": [
@@ -504,27 +648,63 @@
     "centrage",
     "carter",
     "flasque_arriere",
+    "joint_capot",
     "capot_codeur",
-    "capot_codeur_dessus",
+    "capot_logo",
     "plaque",
+    "plaque_texte",
     "connecteur",
     "connecteur_codeur"
    ],
    "retires": [
+    "^capot_logo",
+    "^plaque_texte",
+    "^broches_puissance",
+    "^broches_codeur",
+    "^connexion_soudures",
+    "^codeur_vis",
+    "^codeur_pattes",
+    "^codeur_fils",
     "^fiche_"
    ],
    "apart": {},
    "ao": {
     "autonome": [
      16.0,
-     4.0
+     40.0
     ],
     "site": [
      16.0,
-     2.0
+     20.0
     ]
    },
    "niveau": "interieur",
+   "atlas_site": 2048,
+   "rayon_aretes": 0.6,
+   "sans_atlas": [
+    "plaque_texte",
+    "connexion_soudures",
+    "isolants",
+    "codeur_pattes",
+    "codeur_vis",
+    "codeur_fils",
+    "codeur_piste",
+    "codeur_puce",
+    "codeur_prise",
+    "codeur_entretoises",
+    "codeur_del",
+    "broches",
+    "fil_phase",
+    "frein_fil",
+    "cable_",
+    "roulement_avant_billes",
+    "roulement_arriere_billes",
+    "frein_ressort",
+    "frein_colonnette",
+    "joint_arbre",
+    "capot_logo"
+   ],
+   "normales_faces": true,
    "retires_plus": [
     "^fiche_"
    ],
@@ -534,21 +714,27 @@
      -25.0,
      75.0
     ],
-    "r": 81.19,
+    "r": 81.14,
     "eu": 10.0,
     "L": 72.0,
     "fi": {
      "bride": "servo_bride",
      "centrage": "servo_bride",
      "joint_arbre": "joint_levre",
+     "vis_bride": "servo_vis_bride",
      "carter": "servo_carter",
      "flasque_arriere": "servo_flasque",
+     "joint_capot": "servo_joint_capot",
      "capot_codeur": "servo_capot",
-     "capot_codeur_dessus": "servo_capot",
+     "capot_logo": "servo_capot",
      "plaque": "servo_plaque",
+     "plaque_texte": "servo_plaque",
      "vis_capot": "servo_vis_capot",
      "connecteur": "connecteur",
+     "broches_puissance": "connecteur",
      "connecteur_codeur": "connecteur",
+     "broches_codeur": "connecteur",
+     "vis_platine": "servo_vis_capot",
      "fiche_puissance": "servo_fiche",
      "fiche_codeur": "servo_fiche",
      "roulement_avant_bague_ext": "roulement_billes",
@@ -561,7 +747,10 @@
      "roulement_arriere_cage": "roulement_billes",
      "stator": "stator",
      "bobinage": "bobinage",
-     "tete_bobines": "bobinage",
+     "isolants": "servo_isolant",
+     "connexion_carte": "servo_connexion",
+     "connexion_soudures": "servo_connexion",
+     "fil_phase": "servo_fils",
      "arbre": "arbre_moteur",
      "culasse_rotor": "culasse_rotor",
      "aimant": "aimant",
@@ -573,8 +762,13 @@
      "codeur_del": "codeur_del",
      "codeur_reticule": "codeur_reticule",
      "codeur_photodiodes": "codeur_photodiodes",
+     "codeur_entretoises": "codeur_carte",
      "codeur_carte": "codeur_carte",
-     "codeur_puce": "codeur_carte"
+     "codeur_vis": "codeur_carte",
+     "codeur_puce": "codeur_carte",
+     "codeur_pattes": "codeur_carte",
+     "codeur_prise": "codeur_carte",
+     "codeur_fils": "servo_fils"
     },
     "ex": {
      "bride": [
@@ -586,6 +780,9 @@
      "joint_arbre": [
       -2.3
      ],
+     "vis_bride": [
+      -2.0
+     ],
      "carter": [
       0.0,
       1.0
@@ -593,14 +790,22 @@
      "flasque_arriere": [
       1.9
      ],
+     "joint_capot": [
+      3.0
+     ],
      "capot_codeur": [
       3.2
      ],
-     "capot_codeur_dessus": [
-      3.6
+     "capot_logo": [
+      3.2
      ],
      "plaque": [
-      3.8
+      0.0,
+      1.4
+     ],
+     "plaque_texte": [
+      0.0,
+      1.4
      ],
      "vis_capot": [
       4.4
@@ -609,9 +814,21 @@
       0.0,
       1.7
      ],
+     "broches_puissance": [
+      0.0,
+      1.7
+     ],
      "connecteur_codeur": [
       3.2,
       1.7
+     ],
+     "broches_codeur": [
+      3.2,
+      1.7
+     ],
+     "vis_platine": [
+      3.2,
+      2.0
      ],
      "fiche_puissance": [
       0.0,
@@ -653,9 +870,19 @@
       0.0,
       0.45
      ],
-     "tete_bobines": [
-      0.4,
+     "isolants": [
+      0.25,
       0.45
+     ],
+     "connexion_carte": [
+      0.8
+     ],
+     "connexion_soudures": [
+      0.8
+     ],
+     "fil_phase": [
+      0.8,
+      0.6
      ],
      "arbre": [
       -0.7
@@ -691,19 +918,70 @@
      "codeur_photodiodes": [
       3.1
      ],
+     "codeur_entretoises": [
+      2.9
+     ],
      "codeur_carte": [
       3.35
      ],
+     "codeur_vis": [
+      3.6
+     ],
      "codeur_puce": [
       3.45
+     ],
+     "codeur_pattes": [
+      3.45
+     ],
+     "codeur_prise": [
+      3.45
+     ],
+     "codeur_fils": [
+      3.45,
+      0.6
      ]
     },
     "fiches": {
+     "servo_isolant": {
+      "t": "Embouts isolants",
+      "cat": "act",
+      "s": "Plastique moulé",
+      "r": "Coiffent les bouts des dents : ils gardent le fil de cuivre à distance des tôles et retiennent la bobine.",
+      "c": "Sans eux, l’arête d’une tôle finirait par percer l’émail du fil : ce serait un défaut d’isolement, donc un arrêt du variateur."
+     },
+     "servo_connexion": {
+      "t": "Carte de connexion",
+      "cat": "act",
+      "s": "Circuit imprimé en anneau",
+      "r": "Relie les douze bobines en trois phases et porte le départ des fils U, V et W.",
+      "k": "Forme déduite : FANUC ne publie pas l’intérieur de ses moteurs."
+     },
+     "servo_fils": {
+      "t": "Fils internes",
+      "cat": "energie",
+      "s": "Phases, frein, codeur",
+      "r": "Vont des bobines, du frein et de la carte du codeur aux connecteurs, par une fenêtre du carter.",
+      "k": "Couleurs déduites : le manuel ne les donne pas."
+     },
      "servo_vis_capot": {
       "t": "Vis du capot du codeur",
       "cat": "struct",
-      "s": "M3 à tête hexagonale",
-      "r": "Quatre vis M3 tiennent le capot en plastique du codeur sur le carter (manuel FANUC, p. 11)."
+      "s": "M3 à six pans creux",
+      "r": "Quatre vis M3 tiennent le capot en plastique du codeur sur le carter, au fond de canaux ouverts vers l’arrière.",
+      "c": "On change le codeur sans démonter le moteur du robot : ces quatre vis restent accessibles par l’arrière."
+     },
+     "servo_vis_bride": {
+      "t": "Vis de la bride",
+      "cat": "struct",
+      "s": "M3 à six pans creux",
+      "r": "Quatre vis serrent la bride en aluminium sur le corps du moteur ; leurs têtes sont noyées sous la face d’appui.",
+      "c": "La face doit rester plane : c’est elle qui aligne l’arbre sur le réducteur."
+     },
+     "servo_joint_capot": {
+      "t": "Joint du capot",
+      "cat": "struct",
+      "s": "Élastomère, 1 mm",
+      "r": "Joint plat entre le corps et le capot du codeur : il garde la poussière et l’huile hors du codeur."
      },
      "servo_fiche": {
       "t": "Fiche de câble",
@@ -751,8 +1029,8 @@
       "id": "stator",
       "t": "Stator bobiné",
       "cat": "act",
-      "r": "Paquet de tôles de 12,456 mm à 12 dents, une bobine par dent.",
-      "re": "^(stator|bobinage|tete_bobines)$"
+      "r": "Paquet de tôles de 12,472 mm à 12 dents, une bobine par dent ; une carte en anneau relie les bobines en trois phases.",
+      "re": "^(stator|bobinage|isolants|connexion_carte|connexion_soudures|fil_phase)$"
      },
      {
       "id": "rotor",
@@ -773,14 +1051,14 @@
       "t": "Codeur",
       "cat": "capteur",
       "r": "Codeur absolu sous le capot arrière en plastique.",
-      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_carte|codeur_puce)$"
+      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_entretoises|codeur_carte|codeur_vis|codeur_puce|codeur_pattes|codeur_prise|codeur_fils)$"
      },
      {
       "id": "carter",
       "t": "Carter et connectique",
       "cat": "struct",
-      "r": "Bride, carter, capot du codeur ; embases et fiches des câbles.",
-      "re": "^(bride|centrage|joint_arbre|carter|flasque_arriere|capot_codeur|capot_codeur_dessus|plaque|vis_capot|connecteur|connecteur_codeur|fiche_puissance|fiche_codeur)$"
+      "r": "Bride en aluminium nu, corps noir, capot du codeur en plastique ; embases et fiches des câbles.",
+      "re": "^(bride|centrage|joint_arbre|vis_bride|carter|flasque_arriere|joint_capot|capot_codeur|capot_logo|plaque|plaque_texte|vis_capot|connecteur|broches_puissance|connecteur_codeur|broches_codeur|vis_platine|fiche_puissance|fiche_codeur)$"
      }
     ],
     "l1": [
@@ -789,6 +1067,7 @@
      "servo_capot",
      "servo_carter",
      "servo_flasque",
+     "servo_joint_capot",
      "servo_plaque"
     ],
     "appui": 0.0,
@@ -811,7 +1090,6 @@
   "servo40": {
    "fichier": "servomoteur_fanuc_b02is_entier.glb",
    "famille": "servo",
-   "rayon_aretes": 0.6,
    "fiche": "outils/modeles/specs/servomoteur_fanuc_b02is.json",
    "mobiles": {
     "tourne": [
@@ -825,22 +1103,28 @@
     "carter",
     "flasque_arriere",
     "capot_codeur",
-    "capot_codeur_dessus",
+    "plaque",
+    "plaque_texte",
     "connecteur",
     "connecteur_codeur"
    ],
    "retires": [
+    "^plaque_texte",
+    "^connexion_soudures",
+    "^codeur_vis",
+    "^codeur_pattes",
+    "^codeur_fils",
     "^cable_"
    ],
    "apart": {},
    "ao": {
     "autonome": [
      16.0,
-     4.0
+     40.0
     ],
     "site": [
      16.0,
-     2.0
+     20.0
     ]
    },
    "niveau": "atelier",
@@ -851,6 +1135,32 @@
     "n": "servo60",
     "s": 0.6667
    },
+   "atlas_site": 2048,
+   "rayon_aretes": 0.6,
+   "sans_atlas": [
+    "plaque_texte",
+    "connexion_soudures",
+    "isolants",
+    "codeur_pattes",
+    "codeur_vis",
+    "codeur_fils",
+    "codeur_piste",
+    "codeur_puce",
+    "codeur_prise",
+    "codeur_entretoises",
+    "codeur_del",
+    "broches",
+    "fil_phase",
+    "frein_fil",
+    "cable_",
+    "roulement_avant_billes",
+    "roulement_arriere_billes",
+    "frein_ressort",
+    "frein_colonnette",
+    "joint_arbre",
+    "capot_logo"
+   ],
+   "normales_faces": true,
    "retires_plus": [
     "^cable_"
    ],
@@ -872,7 +1182,8 @@
      "flasque_arriere": "servo_flasque",
      "vis_tirant": "servo_vis_tirant",
      "capot_codeur": "servo_capot",
-     "capot_codeur_dessus": "servo_capot",
+     "plaque": "servo_plaque",
+     "plaque_texte": "servo_plaque",
      "vis_capot": "servo_vis_capot",
      "connecteur": "connecteur",
      "connecteur_codeur": "connecteur",
@@ -888,7 +1199,10 @@
      "roulement_arriere_cage": "roulement_billes",
      "stator": "stator",
      "bobinage": "bobinage",
-     "tete_bobines": "bobinage",
+     "isolants": "servo_isolant",
+     "connexion_carte": "servo_connexion",
+     "connexion_soudures": "servo_connexion",
+     "fil_phase": "servo_fils",
      "arbre": "arbre_moteur",
      "culasse_rotor": "culasse_rotor",
      "aimant": "aimant",
@@ -900,8 +1214,13 @@
      "codeur_del": "codeur_del",
      "codeur_reticule": "codeur_reticule",
      "codeur_photodiodes": "codeur_photodiodes",
+     "codeur_entretoises": "codeur_carte",
      "codeur_carte": "codeur_carte",
-     "codeur_puce": "codeur_carte"
+     "codeur_vis": "codeur_carte",
+     "codeur_puce": "codeur_carte",
+     "codeur_pattes": "codeur_carte",
+     "codeur_prise": "codeur_carte",
+     "codeur_fils": "servo_fils"
     },
     "ex": {
      "bride": [
@@ -929,8 +1248,13 @@
      "capot_codeur": [
       3.2
      ],
-     "capot_codeur_dessus": [
-      3.6
+     "plaque": [
+      0.0,
+      1.4
+     ],
+     "plaque_texte": [
+      0.0,
+      1.4
      ],
      "vis_capot": [
       4.4
@@ -983,9 +1307,19 @@
       0.0,
       0.45
      ],
-     "tete_bobines": [
-      0.4,
+     "isolants": [
+      0.25,
       0.45
+     ],
+     "connexion_carte": [
+      0.8
+     ],
+     "connexion_soudures": [
+      0.8
+     ],
+     "fil_phase": [
+      0.8,
+      0.6
      ],
      "arbre": [
       -0.7
@@ -1021,14 +1355,51 @@
      "codeur_photodiodes": [
       3.1
      ],
+     "codeur_entretoises": [
+      2.9
+     ],
      "codeur_carte": [
       3.35
      ],
+     "codeur_vis": [
+      3.6
+     ],
      "codeur_puce": [
       3.45
+     ],
+     "codeur_pattes": [
+      3.45
+     ],
+     "codeur_prise": [
+      3.45
+     ],
+     "codeur_fils": [
+      3.45,
+      0.6
      ]
     },
     "fiches": {
+     "servo_isolant": {
+      "t": "Embouts isolants",
+      "cat": "act",
+      "s": "Plastique moulé",
+      "r": "Coiffent les bouts des dents : ils gardent le fil de cuivre à distance des tôles et retiennent la bobine.",
+      "c": "Sans eux, l’arête d’une tôle finirait par percer l’émail du fil : ce serait un défaut d’isolement, donc un arrêt du variateur."
+     },
+     "servo_connexion": {
+      "t": "Carte de connexion",
+      "cat": "act",
+      "s": "Circuit imprimé en anneau",
+      "r": "Relie les douze bobines en trois phases et porte le départ des fils U, V et W.",
+      "k": "Forme déduite : FANUC ne publie pas l’intérieur de ses moteurs."
+     },
+     "servo_fils": {
+      "t": "Fils internes",
+      "cat": "energie",
+      "s": "Phases, frein, codeur",
+      "r": "Vont des bobines, du frein et de la carte du codeur aux connecteurs, par une fenêtre du carter.",
+      "k": "Couleurs déduites : le manuel ne les donne pas."
+     },
      "servo_vis_capot": {
       "t": "Vis du capot du codeur",
       "cat": "struct",
@@ -1040,7 +1411,7 @@
       "cat": "struct",
       "s": "M3 à six pans creux",
       "r": "Deux vis traversent le flasque arrière et le carter et se vissent dans la bride : elles serrent le moteur.",
-      "c": "Leurs têtes sont au fond des lamages des coins ; les deux autres coins portent les trous de fixation."
+      "c": "Leurs têtes sont au fond des encoches de deux coins ; les deux autres coins portent les trous de fixation."
      },
      "org_servo40": {
       "t": "Servomoteur FANUC β0.2/5000iS (bride □40)",
@@ -1081,8 +1452,8 @@
       "id": "stator",
       "t": "Stator bobiné",
       "cat": "act",
-      "r": "Paquet de tôles de 13,873 mm à 12 dents, une bobine par dent.",
-      "re": "^(stator|bobinage|tete_bobines)$"
+      "r": "Paquet de tôles de 13,873 mm à 12 dents, une bobine par dent ; une carte en anneau relie les bobines en trois phases.",
+      "re": "^(stator|bobinage|isolants|connexion_carte|connexion_soudures|fil_phase)$"
      },
      {
       "id": "rotor",
@@ -1103,14 +1474,14 @@
       "t": "Codeur",
       "cat": "capteur",
       "r": "Codeur absolu sous le capot arrière en plastique.",
-      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_carte|codeur_puce)$"
+      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_entretoises|codeur_carte|codeur_vis|codeur_puce|codeur_pattes|codeur_prise|codeur_fils)$"
      },
      {
       "id": "carter",
       "t": "Carter et connectique",
       "cat": "struct",
-      "r": "Bride, carter, capot du codeur ; embases et fiches des câbles.",
-      "re": "^(bride|centrage|joint_arbre|carter|flasque_arriere|vis_tirant|capot_codeur|capot_codeur_dessus|vis_capot|connecteur|connecteur_codeur|cable_puissance|cable_codeur)$"
+      "r": "Bride en aluminium nu, corps noir, capot du codeur en plastique ; embases et fiches des câbles.",
+      "re": "^(bride|centrage|bride_epaulement|joint_arbre|carter|flasque_arriere|vis_tirant|capot_codeur|plaque|plaque_texte|vis_capot|connecteur|connecteur_codeur|cable_puissance|cable_codeur)$"
      }
     ],
     "l1": [
@@ -1118,7 +1489,8 @@
      "servo_bride",
      "servo_capot",
      "servo_carter",
-     "servo_flasque"
+     "servo_flasque",
+     "servo_plaque"
     ],
     "appui": 0.0,
     "cx": [
@@ -1131,7 +1503,7 @@
      [
       0.0,
       31.0,
-      50.9,
+      51.3,
       51.0
      ]
     ]
@@ -1140,7 +1512,6 @@
   "servo40f": {
    "fichier": "servomoteur_fanuc_b03is_frein_entier.glb",
    "famille": "servo",
-   "rayon_aretes": 0.6,
    "fiche": "outils/modeles/specs/servomoteur_fanuc_b03is_frein.json",
    "mobiles": {
     "tourne": [
@@ -1155,22 +1526,28 @@
     "flasque_arriere",
     "frein_carter",
     "capot_codeur",
-    "capot_codeur_dessus",
+    "plaque",
+    "plaque_texte",
     "connecteur",
     "connecteur_codeur"
    ],
    "retires": [
+    "^plaque_texte",
+    "^connexion_soudures",
+    "^codeur_vis",
+    "^codeur_pattes",
+    "^codeur_fils",
     "^cable_"
    ],
    "apart": {},
    "ao": {
     "autonome": [
      16.0,
-     4.0
+     40.0
     ],
     "site": [
      16.0,
-     2.0
+     20.0
     ]
    },
    "niveau": "interieur",
@@ -1181,6 +1558,32 @@
     "n": "servo60f",
     "s": 0.6667
    },
+   "atlas_site": 2048,
+   "rayon_aretes": 0.6,
+   "sans_atlas": [
+    "plaque_texte",
+    "connexion_soudures",
+    "isolants",
+    "codeur_pattes",
+    "codeur_vis",
+    "codeur_fils",
+    "codeur_piste",
+    "codeur_puce",
+    "codeur_prise",
+    "codeur_entretoises",
+    "codeur_del",
+    "broches",
+    "fil_phase",
+    "frein_fil",
+    "cable_",
+    "roulement_avant_billes",
+    "roulement_arriere_billes",
+    "frein_ressort",
+    "frein_colonnette",
+    "joint_arbre",
+    "capot_logo"
+   ],
+   "normales_faces": true,
    "retires_plus": [
     "^cable_"
    ],
@@ -1203,7 +1606,8 @@
      "vis_tirant": "servo_vis_tirant",
      "frein_carter": "servo_carter",
      "capot_codeur": "servo_capot",
-     "capot_codeur_dessus": "servo_capot",
+     "plaque": "servo_plaque",
+     "plaque_texte": "servo_plaque",
      "vis_capot": "servo_vis_capot",
      "connecteur": "connecteur",
      "connecteur_codeur": "connecteur",
@@ -1219,7 +1623,10 @@
      "roulement_arriere_cage": "roulement_billes",
      "stator": "stator",
      "bobinage": "bobinage",
-     "tete_bobines": "bobinage",
+     "isolants": "servo_isolant",
+     "connexion_carte": "servo_connexion",
+     "connexion_soudures": "servo_connexion",
+     "fil_phase": "servo_fils",
      "arbre": "arbre_moteur",
      "culasse_rotor": "culasse_rotor",
      "aimant": "aimant",
@@ -1231,6 +1638,7 @@
      "frein_bobine": "frein_electroaimant",
      "frein_colonnette": "frein_colonnette",
      "frein_ressort": "frein_ressort",
+     "frein_fil": "servo_fils",
      "codeur_embase": "codeur_tete",
      "codeur_moyeu": "codeur_disque",
      "codeur_disque": "codeur_disque",
@@ -1239,8 +1647,13 @@
      "codeur_del": "codeur_del",
      "codeur_reticule": "codeur_reticule",
      "codeur_photodiodes": "codeur_photodiodes",
+     "codeur_entretoises": "codeur_carte",
      "codeur_carte": "codeur_carte",
-     "codeur_puce": "codeur_carte"
+     "codeur_vis": "codeur_carte",
+     "codeur_puce": "codeur_carte",
+     "codeur_pattes": "codeur_carte",
+     "codeur_prise": "codeur_carte",
+     "codeur_fils": "servo_fils"
     },
     "ex": {
      "bride": [
@@ -1272,8 +1685,13 @@
      "capot_codeur": [
       3.2
      ],
-     "capot_codeur_dessus": [
-      3.6
+     "plaque": [
+      0.0,
+      1.4
+     ],
+     "plaque_texte": [
+      0.0,
+      1.4
      ],
      "vis_capot": [
       4.4
@@ -1326,9 +1744,19 @@
       0.0,
       0.45
      ],
-     "tete_bobines": [
-      0.4,
+     "isolants": [
+      0.25,
       0.45
+     ],
+     "connexion_carte": [
+      0.8
+     ],
+     "connexion_soudures": [
+      0.8
+     ],
+     "fil_phase": [
+      0.8,
+      0.6
      ],
      "arbre": [
       -0.7
@@ -1364,6 +1792,10 @@
      "frein_ressort": [
       -0.35
      ],
+     "frein_fil": [
+      -0.25,
+      0.6
+     ],
      "codeur_embase": [
       2.6
      ],
@@ -1388,14 +1820,51 @@
      "codeur_photodiodes": [
       3.1
      ],
+     "codeur_entretoises": [
+      2.9
+     ],
      "codeur_carte": [
       3.35
      ],
+     "codeur_vis": [
+      3.6
+     ],
      "codeur_puce": [
       3.45
+     ],
+     "codeur_pattes": [
+      3.45
+     ],
+     "codeur_prise": [
+      3.45
+     ],
+     "codeur_fils": [
+      3.45,
+      0.6
      ]
     },
     "fiches": {
+     "servo_isolant": {
+      "t": "Embouts isolants",
+      "cat": "act",
+      "s": "Plastique moulé",
+      "r": "Coiffent les bouts des dents : ils gardent le fil de cuivre à distance des tôles et retiennent la bobine.",
+      "c": "Sans eux, l’arête d’une tôle finirait par percer l’émail du fil : ce serait un défaut d’isolement, donc un arrêt du variateur."
+     },
+     "servo_connexion": {
+      "t": "Carte de connexion",
+      "cat": "act",
+      "s": "Circuit imprimé en anneau",
+      "r": "Relie les douze bobines en trois phases et porte le départ des fils U, V et W.",
+      "k": "Forme déduite : FANUC ne publie pas l’intérieur de ses moteurs."
+     },
+     "servo_fils": {
+      "t": "Fils internes",
+      "cat": "energie",
+      "s": "Phases, frein, codeur",
+      "r": "Vont des bobines, du frein et de la carte du codeur aux connecteurs, par une fenêtre du carter.",
+      "k": "Couleurs déduites : le manuel ne les donne pas."
+     },
      "servo_vis_capot": {
       "t": "Vis du capot du codeur",
       "cat": "struct",
@@ -1407,7 +1876,7 @@
       "cat": "struct",
       "s": "M3 à six pans creux",
       "r": "Deux vis traversent le flasque arrière et le carter et se vissent dans la bride : elles serrent le moteur.",
-      "c": "Leurs têtes sont au fond des lamages des coins ; les deux autres coins portent les trous de fixation."
+      "c": "Leurs têtes sont au fond des encoches de deux coins ; les deux autres coins portent les trous de fixation."
      },
      "org_servo40f": {
       "t": "Servomoteur FANUC β0.3/5000iS avec frein (bride □40)",
@@ -1452,8 +1921,8 @@
       "id": "stator",
       "t": "Stator bobiné",
       "cat": "act",
-      "r": "Paquet de tôles de 26,114 mm à 12 dents, une bobine par dent.",
-      "re": "^(stator|bobinage|tete_bobines)$"
+      "r": "Paquet de tôles de 26,114 mm à 12 dents, une bobine par dent ; une carte en anneau relie les bobines en trois phases.",
+      "re": "^(stator|bobinage|isolants|connexion_carte|connexion_soudures|fil_phase)$"
      },
      {
       "id": "rotor",
@@ -1474,21 +1943,21 @@
       "t": "Frein de maintien",
       "cat": "act",
       "r": "Frein à manque de courant à l’arrière du moteur, entre le flasque et le codeur : 0,32 N·m, 24 V.",
-      "re": "^(frein_carter|frein_moyeu|frein_disque|frein_garniture|frein_armature|frein_electroaimant|frein_bobine|frein_colonnette|frein_ressort)$"
+      "re": "^(frein_carter|frein_moyeu|frein_disque|frein_garniture|frein_armature|frein_electroaimant|frein_bobine|frein_colonnette|frein_ressort|frein_fil)$"
      },
      {
       "id": "codeur",
       "t": "Codeur",
       "cat": "capteur",
       "r": "Codeur absolu sous le capot arrière en plastique.",
-      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_carte|codeur_puce)$"
+      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_entretoises|codeur_carte|codeur_vis|codeur_puce|codeur_pattes|codeur_prise|codeur_fils)$"
      },
      {
       "id": "carter",
       "t": "Carter et connectique",
       "cat": "struct",
-      "r": "Bride, carter, capot du codeur ; embases et fiches des câbles.",
-      "re": "^(bride|centrage|joint_arbre|carter|flasque_arriere|vis_tirant|frein_carter|capot_codeur|capot_codeur_dessus|vis_capot|connecteur|connecteur_codeur|cable_puissance|cable_codeur)$"
+      "r": "Bride en aluminium nu, corps noir, capot du codeur en plastique ; embases et fiches des câbles.",
+      "re": "^(bride|centrage|bride_epaulement|joint_arbre|carter|flasque_arriere|vis_tirant|frein_carter|capot_codeur|plaque|plaque_texte|vis_capot|connecteur|connecteur_codeur|cable_puissance|cable_codeur)$"
      }
     ],
     "l1": [
@@ -1496,7 +1965,8 @@
      "servo_bride",
      "servo_capot",
      "servo_carter",
-     "servo_flasque"
+     "servo_flasque",
+     "servo_plaque"
     ],
     "appui": 0.0,
     "cx": [
@@ -1509,7 +1979,7 @@
      [
       0.0,
       31.0,
-      100.4,
+      100.8,
       39.0
      ]
     ]
@@ -4041,7 +4511,6 @@
   "servo60f4": {
    "fichier": "servomoteur_fanuc_b04is_frein_entier.glb",
    "famille": "servo",
-   "rayon_aretes": 0.6,
    "fiche": "outils/modeles/specs/servomoteur_fanuc_b04is_frein.json",
    "mobiles": {
     "tourne": [
@@ -4054,49 +4523,101 @@
     "carter",
     "frein_carter",
     "flasque_arriere",
+    "joint_capot",
     "capot_codeur",
-    "capot_codeur_dessus",
+    "capot_logo",
     "plaque",
+    "plaque_texte",
     "connecteur",
     "connecteur_codeur",
     "connecteur_frein"
    ],
-   "retires": [],
+   "retires": [
+    "^capot_logo",
+    "^plaque_texte",
+    "^broches_puissance",
+    "^broches_codeur",
+    "^broches_frein",
+    "^connexion_soudures",
+    "^codeur_vis",
+    "^codeur_pattes",
+    "^codeur_fils"
+   ],
    "apart": {},
    "ao": {
     "autonome": [
      16.0,
-     4.0
+     40.0
     ],
     "site": [
      16.0,
-     2.0
+     20.0
     ]
    },
    "niveau": "interieur",
+   "qualites": [
+    "site"
+   ],
+   "repli": {
+    "n": "servo60f",
+    "s": 1.0
+   },
+   "atlas_site": 2048,
+   "rayon_aretes": 0.6,
+   "sans_atlas": [
+    "plaque_texte",
+    "connexion_soudures",
+    "isolants",
+    "codeur_pattes",
+    "codeur_vis",
+    "codeur_fils",
+    "codeur_piste",
+    "codeur_puce",
+    "codeur_prise",
+    "codeur_entretoises",
+    "codeur_del",
+    "broches",
+    "fil_phase",
+    "frein_fil",
+    "cable_",
+    "roulement_avant_billes",
+    "roulement_arriere_billes",
+    "frein_ressort",
+    "frein_colonnette",
+    "joint_arbre",
+    "capot_logo"
+   ],
+   "normales_faces": true,
    "js": {
     "ref": "β0.4/5000iS avec frein (A06B-0114-B□0□)",
     "z": [
      -25.0,
      101.5
     ],
-    "r": 81.19,
+    "r": 81.14,
     "eu": 10.0,
     "L": 91.1,
     "fi": {
      "bride": "servo_bride",
      "centrage": "servo_bride",
      "joint_arbre": "joint_levre",
+     "vis_bride": "servo_vis_bride",
      "carter": "servo_carter",
      "frein_carter": "servo_carter",
      "flasque_arriere": "servo_flasque",
+     "joint_capot": "servo_joint_capot",
      "capot_codeur": "servo_capot",
-     "capot_codeur_dessus": "servo_capot",
+     "capot_logo": "servo_capot",
      "plaque": "servo_plaque",
+     "plaque_texte": "servo_plaque",
      "vis_capot": "servo_vis_capot",
      "connecteur": "connecteur",
+     "broches_puissance": "connecteur",
      "connecteur_codeur": "connecteur",
+     "broches_codeur": "connecteur",
+     "vis_platine": "servo_vis_capot",
      "connecteur_frein": "connecteur",
+     "broches_frein": "connecteur",
      "fiche_puissance": "servo_fiche",
      "fiche_codeur": "servo_fiche",
      "fiche_frein": "servo_fiche",
@@ -4110,7 +4631,10 @@
      "roulement_arriere_cage": "roulement_billes",
      "stator": "stator",
      "bobinage": "bobinage",
-     "tete_bobines": "bobinage",
+     "isolants": "servo_isolant",
+     "connexion_carte": "servo_connexion",
+     "connexion_soudures": "servo_connexion",
+     "fil_phase": "servo_fils",
      "arbre": "arbre_moteur",
      "culasse_rotor": "culasse_rotor",
      "aimant": "aimant",
@@ -4122,6 +4646,7 @@
      "frein_bobine": "frein_electroaimant",
      "frein_colonnette": "frein_colonnette",
      "frein_ressort": "frein_ressort",
+     "frein_fil": "servo_fils",
      "codeur_embase": "codeur_tete",
      "codeur_moyeu": "codeur_disque",
      "codeur_disque": "codeur_disque",
@@ -4130,8 +4655,13 @@
      "codeur_del": "codeur_del",
      "codeur_reticule": "codeur_reticule",
      "codeur_photodiodes": "codeur_photodiodes",
+     "codeur_entretoises": "codeur_carte",
      "codeur_carte": "codeur_carte",
-     "codeur_puce": "codeur_carte"
+     "codeur_vis": "codeur_carte",
+     "codeur_puce": "codeur_carte",
+     "codeur_pattes": "codeur_carte",
+     "codeur_prise": "codeur_carte",
+     "codeur_fils": "servo_fils"
     },
     "ex": {
      "bride": [
@@ -4142,6 +4672,9 @@
      ],
      "joint_arbre": [
       -2.3
+     ],
+     "vis_bride": [
+      -2.0
      ],
      "carter": [
       0.0,
@@ -4154,14 +4687,22 @@
      "flasque_arriere": [
       1.9
      ],
+     "joint_capot": [
+      3.0
+     ],
      "capot_codeur": [
       3.2
      ],
-     "capot_codeur_dessus": [
-      3.6
+     "capot_logo": [
+      3.2
      ],
      "plaque": [
-      3.8
+      0.0,
+      1.4
+     ],
+     "plaque_texte": [
+      0.0,
+      1.4
      ],
      "vis_capot": [
       4.4
@@ -4170,11 +4711,27 @@
       0.0,
       1.7
      ],
+     "broches_puissance": [
+      0.0,
+      1.7
+     ],
      "connecteur_codeur": [
       3.2,
       1.7
      ],
+     "broches_codeur": [
+      3.2,
+      1.7
+     ],
+     "vis_platine": [
+      3.2,
+      2.0
+     ],
      "connecteur_frein": [
+      0.0,
+      1.7
+     ],
+     "broches_frein": [
       0.0,
       1.7
      ],
@@ -4222,9 +4779,19 @@
       0.0,
       0.45
      ],
-     "tete_bobines": [
-      0.4,
+     "isolants": [
+      0.25,
       0.45
+     ],
+     "connexion_carte": [
+      0.8
+     ],
+     "connexion_soudures": [
+      0.8
+     ],
+     "fil_phase": [
+      0.8,
+      0.6
      ],
      "arbre": [
       -0.7
@@ -4260,6 +4827,10 @@
      "frein_ressort": [
       -0.35
      ],
+     "frein_fil": [
+      -0.25,
+      0.6
+     ],
      "codeur_embase": [
       2.6
      ],
@@ -4284,19 +4855,70 @@
      "codeur_photodiodes": [
       3.1
      ],
+     "codeur_entretoises": [
+      2.9
+     ],
      "codeur_carte": [
       3.35
      ],
+     "codeur_vis": [
+      3.6
+     ],
      "codeur_puce": [
       3.45
+     ],
+     "codeur_pattes": [
+      3.45
+     ],
+     "codeur_prise": [
+      3.45
+     ],
+     "codeur_fils": [
+      3.45,
+      0.6
      ]
     },
     "fiches": {
+     "servo_isolant": {
+      "t": "Embouts isolants",
+      "cat": "act",
+      "s": "Plastique moulé",
+      "r": "Coiffent les bouts des dents : ils gardent le fil de cuivre à distance des tôles et retiennent la bobine.",
+      "c": "Sans eux, l’arête d’une tôle finirait par percer l’émail du fil : ce serait un défaut d’isolement, donc un arrêt du variateur."
+     },
+     "servo_connexion": {
+      "t": "Carte de connexion",
+      "cat": "act",
+      "s": "Circuit imprimé en anneau",
+      "r": "Relie les douze bobines en trois phases et porte le départ des fils U, V et W.",
+      "k": "Forme déduite : FANUC ne publie pas l’intérieur de ses moteurs."
+     },
+     "servo_fils": {
+      "t": "Fils internes",
+      "cat": "energie",
+      "s": "Phases, frein, codeur",
+      "r": "Vont des bobines, du frein et de la carte du codeur aux connecteurs, par une fenêtre du carter.",
+      "k": "Couleurs déduites : le manuel ne les donne pas."
+     },
      "servo_vis_capot": {
       "t": "Vis du capot du codeur",
       "cat": "struct",
-      "s": "M3 à tête hexagonale",
-      "r": "Quatre vis M3 tiennent le capot en plastique du codeur sur le carter (manuel FANUC, p. 11)."
+      "s": "M3 à six pans creux",
+      "r": "Quatre vis M3 tiennent le capot en plastique du codeur sur le carter, au fond de canaux ouverts vers l’arrière.",
+      "c": "On change le codeur sans démonter le moteur du robot : ces quatre vis restent accessibles par l’arrière."
+     },
+     "servo_vis_bride": {
+      "t": "Vis de la bride",
+      "cat": "struct",
+      "s": "M3 à six pans creux",
+      "r": "Quatre vis serrent la bride en aluminium sur le corps du moteur ; leurs têtes sont noyées sous la face d’appui.",
+      "c": "La face doit rester plane : c’est elle qui aligne l’arbre sur le réducteur."
+     },
+     "servo_joint_capot": {
+      "t": "Joint du capot",
+      "cat": "struct",
+      "s": "Élastomère, 1 mm",
+      "r": "Joint plat entre le corps et le capot du codeur : il garde la poussière et l’huile hors du codeur."
      },
      "servo_fiche": {
       "t": "Fiche de câble",
@@ -4348,8 +4970,8 @@
       "id": "stator",
       "t": "Stator bobiné",
       "cat": "act",
-      "r": "Paquet de tôles de 10,44 mm à 12 dents, une bobine par dent.",
-      "re": "^(stator|bobinage|tete_bobines)$"
+      "r": "Paquet de tôles de 10,455 mm à 12 dents, une bobine par dent ; une carte en anneau relie les bobines en trois phases.",
+      "re": "^(stator|bobinage|isolants|connexion_carte|connexion_soudures|fil_phase)$"
      },
      {
       "id": "rotor",
@@ -4370,21 +4992,21 @@
       "t": "Frein de maintien",
       "cat": "act",
       "r": "Frein à manque de courant à l’avant du moteur : 0,65 N·m, 24 V.",
-      "re": "^(frein_carter|frein_moyeu|frein_disque|frein_garniture|frein_armature|frein_electroaimant|frein_bobine|frein_colonnette|frein_ressort)$"
+      "re": "^(frein_carter|frein_moyeu|frein_disque|frein_garniture|frein_armature|frein_electroaimant|frein_bobine|frein_colonnette|frein_ressort|frein_fil)$"
      },
      {
       "id": "codeur",
       "t": "Codeur",
       "cat": "capteur",
       "r": "Codeur absolu sous le capot arrière en plastique.",
-      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_carte|codeur_puce)$"
+      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_entretoises|codeur_carte|codeur_vis|codeur_puce|codeur_pattes|codeur_prise|codeur_fils)$"
      },
      {
       "id": "carter",
       "t": "Carter et connectique",
       "cat": "struct",
-      "r": "Bride, carter, capot du codeur ; embases et fiches des câbles.",
-      "re": "^(bride|centrage|joint_arbre|carter|frein_carter|flasque_arriere|capot_codeur|capot_codeur_dessus|plaque|vis_capot|connecteur|connecteur_codeur|connecteur_frein|fiche_puissance|fiche_codeur|fiche_frein)$"
+      "r": "Bride en aluminium nu, corps noir, capot du codeur en plastique ; embases et fiches des câbles.",
+      "re": "^(bride|centrage|joint_arbre|vis_bride|carter|frein_carter|flasque_arriere|joint_capot|capot_codeur|capot_logo|plaque|plaque_texte|vis_capot|connecteur|broches_puissance|connecteur_codeur|broches_codeur|vis_platine|connecteur_frein|broches_frein|fiche_puissance|fiche_codeur|fiche_frein)$"
      }
     ],
     "l1": [
@@ -4393,6 +5015,7 @@
      "servo_capot",
      "servo_carter",
      "servo_flasque",
+     "servo_joint_capot",
      "servo_plaque"
     ],
     "appui": 0.0,
@@ -4416,13 +5039,6 @@
       64.4
      ]
     ]
-   },
-   "qualites": [
-    "site"
-   ],
-   "repli": {
-    "n": "servo60f",
-    "s": 1.0
    }
   }
  },

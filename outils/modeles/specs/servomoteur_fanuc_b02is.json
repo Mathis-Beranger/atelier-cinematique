@@ -20,6 +20,23 @@
    "note": "manuel remis par FANUC à ses clients (pas de copie publique sur le site du fabricant) : cité par son numéro"
   },
   {
+   "id": "F8",
+   "titre": "FANUC AC SERVO MOTOR βi-B / βi series, Descriptions : 1.3.3.1 Models βiS 0.2 and βiS 0.3 (p. 50 à 55), annexe C, plans des βiS 0.4 à 1 (p. 192 et 193), 1.3.4.2 Brake connectors (p. 77), 1.4.1.2 Connecting Pulsecoder (p. 84), 1.4.2.5 Example of nameplate (p. 88), 3.1.2 (p. 162 et 163, capot en plastique)",
+   "editeur": "FANUC",
+   "nature": "fabricant",
+   "document": "B-65302EN/08",
+   "consulte": "2026-12-21",
+   "note": "même manuel, édition 08 : plans vectoriels, sur lesquels sont mesurées les formes non cotées (± 0,1 mm)"
+  },
+  {
+   "id": "F2",
+   "titre": "αi-B series SERVO, βi-B series SERVO (Servo_alphai(E)-21), p. 2 et 5 : photographies de la gamme : bride et arbre en métal nu, corps et connecteurs noirs, plaque signalétique jaune près de la bride",
+   "editeur": "FANUC",
+   "nature": "fabricant",
+   "url": "https://www.fanuc.com/fmm/my/product/catalog/Servo_alphai(E)-21.pdf",
+   "consulte": "2026-12-21"
+  },
+  {
    "id": "N1",
    "titre": "Extra Small Ball Bearings and Miniature Ball Bearings, CAT. No. E126h, tableau des roulements métriques (série 60, 69), p. 19 du PDF",
    "editeur": "NSK",
@@ -243,7 +260,17 @@
   "e_bob": {
    "valeur": 1.2,
    "unite": "mm",
-   "deduite": "épaisseur d'une bobine de chaque côté de la dent"
+   "deduite": "épaisseur d'une bobine de chaque côté de la dent, près du bec"
+  },
+  "e_bo2": {
+   "valeur": 1.75,
+   "unite": "mm",
+   "deduite": "épaisseur de la bobine côté culasse"
+  },
+  "x_bm": {
+   "expr": "(x_b0 + x_b1) / 2",
+   "unite": "mm",
+   "deduite": "gradin de la bobine, à mi-profondeur de l'encoche"
   },
   "j_b": {
    "valeur": 0.12,
@@ -256,7 +283,7 @@
    "deduite": "début radial de la bobine, derrière le bec"
   },
   "x_b1": {
-   "expr": "sqrt(r_fond ** 2 - (w_d / 2 + e_bob) ** 2) - j_b",
+   "expr": "sqrt(r_fond ** 2 - (w_d / 2 + e_bo2) ** 2) - j_b",
    "unite": "mm",
    "deduite": "fin radiale de la bobine, contre le fond d'encoche"
   },
@@ -266,19 +293,244 @@
    "deduite": "saillie des têtes de bobines"
   },
   "r_tb": {
-   "valeur": 0.8,
+   "valeur": 1.1,
    "unite": "mm",
    "deduite": "arrondi des têtes de bobines"
+  },
+  "r_ti": {
+   "valeur": 0.25,
+   "unite": "mm",
+   "deduite": "arrondi intérieur des bobines"
+  },
+  "e_iso": {
+   "valeur": 0.6,
+   "unite": "mm",
+   "deduite": "embout isolant : épaisseur entre les tôles et la tête de bobine"
+  },
+  "e_lev": {
+   "valeur": 0.6,
+   "unite": "mm",
+   "deduite": "embout isolant : épaisseur des joues"
+  },
+  "l_ji": {
+   "valeur": 2.1,
+   "unite": "mm",
+   "deduite": "embout isolant : demi-largeur de la joue intérieure"
+  },
+  "l_je": {
+   "valeur": 2.8,
+   "unite": "mm",
+   "deduite": "embout isolant : demi-largeur de la joue extérieure"
+  },
+  "e_lis": {
+   "valeur": 0.3,
+   "unite": "mm",
+   "deduite": "dépassement des joues au-delà de la bobine"
+  },
+  "z_cx0": {
+   "expr": "z_fer1 + h_tb + e_lis",
+   "unite": "mm",
+   "deduite": "carte de connexion : posée sur les joues des embouts, côté codeur"
+  },
+  "e_cx": {
+   "valeur": 1,
+   "unite": "mm",
+   "deduite": "épaisseur de la carte de connexion"
+  },
+  "z_cx1": {
+   "expr": "z_cx0 + e_cx",
+   "unite": "mm",
+   "deduite": "dessus de la carte de connexion"
+  },
+  "r_cx0": {
+   "expr": "r_si + 0.5",
+   "unite": "mm",
+   "deduite": "rayon intérieur de la carte de connexion"
+  },
+  "r_cx1": {
+   "expr": "r_fond + e_iso",
+   "unite": "mm",
+   "deduite": "rayon extérieur de la carte de connexion"
+  },
+  "r_sd": {
+   "valeur": 0.4,
+   "unite": "mm",
+   "deduite": "rayon des points de soudure"
+  },
+  "h_sd": {
+   "valeur": 0.35,
+   "unite": "mm",
+   "deduite": "hauteur des points de soudure"
+  },
+  "y_f0": {
+   "valeur": 13.4,
+   "unite": "mm",
+   "deduite": "départ des fils de phase sur la carte"
+  },
+  "h_fil": {
+   "valeur": 1.1,
+   "unite": "mm",
+   "deduite": "hauteur de l'axe des fils au-dessus de la carte"
+  },
+  "z_fil": {
+   "expr": "z_cx1 + h_fil",
+   "unite": "mm",
+   "deduite": "les trois fils de phase sortent à cette hauteur, sous l'embase de puissance"
+  },
+  "r_fil": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "rayon des fils de phase isolés"
+  },
+  "p_fil": {
+   "valeur": 2.4,
+   "unite": "mm",
+   "deduite": "entraxe des fils de phase"
+  },
+  "pli_f": {
+   "valeur": 0.9,
+   "unite": "mm",
+   "deduite": "rayon de pliage des fils"
+  },
+  "h_ff": {
+   "valeur": 2.4,
+   "unite": "mm",
+   "deduite": "hauteur de la fenêtre des fils de phase"
   },
   "ch_a": {
    "valeur": 0.5,
    "unite": "mm",
    "deduite": "chanfreins de l'arbre"
   },
+  "e_fi": {
+   "valeur": 0.02,
+   "unite": "mm",
+   "deduite": "filet entre deux corps empilés d'une même pièce : ils ne partagent pas leurs arêtes (maillage fermé)"
+  },
+  "e_jl": {
+   "valeur": 0.9,
+   "unite": "mm",
+   "deduite": "joint à lèvre : épaisseur de l'armature et des lèvres"
+  },
+  "e_jx": {
+   "valeur": 0.8,
+   "unite": "mm",
+   "deduite": "largeur d'une empreinte cruciforme ; arrondi des coins de la plaque"
+  },
+  "e_et": {
+   "valeur": 0.2,
+   "unite": "mm",
+   "deduite": "épaisseur de la plaque (feuille collée)"
+  },
+  "e_tx": {
+   "valeur": 0.06,
+   "unite": "mm",
+   "deduite": "épaisseur dessinée de l'encre"
+  },
+  "x_tx": {
+   "expr": "e_jx + e_jx - L_et / 2",
+   "unite": "mm",
+   "deduite": "marge gauche des textes"
+  },
+  "h_t1": {
+   "valeur": 2.2,
+   "unite": "mm",
+   "deduite": "hauteur du nom FANUC"
+  },
+  "h_t2": {
+   "valeur": 1.1,
+   "unite": "mm",
+   "deduite": "hauteur des autres lignes"
+  },
+  "p_tx": {
+   "valeur": 2.2,
+   "unite": "mm",
+   "deduite": "interligne des textes de la plaque"
+  },
+  "y_t4": {
+   "expr": "e_jx - l_et / 2 + e_jx / 2",
+   "unite": "mm",
+   "deduite": "ligne de base de la dernière ligne"
+  },
+  "y_t3": {
+   "expr": "y_t4 + p_tx",
+   "unite": "mm",
+   "deduite": "troisième ligne"
+  },
+  "y_t2": {
+   "expr": "y_t3 + p_tx",
+   "unite": "mm",
+   "deduite": "deuxième ligne"
+  },
+  "y_t1": {
+   "expr": "y_t2 + p_tx",
+   "unite": "mm",
+   "deduite": "première ligne"
+  },
+  "m_qr": {
+   "valeur": 0.48,
+   "unite": "mm",
+   "deduite": "côté d'un module du code 2D"
+  },
+  "x_qr": {
+   "expr": "L_et / 2 - e_jx - e_jx - (2 * (2 * 2) + 1) * m_qr",
+   "unite": "mm",
+   "deduite": "code 2D : bord gauche (9 modules)"
+  },
+  "y_qr": {
+   "expr": "y_t2 + 0.5",
+   "unite": "mm",
+   "deduite": "code 2D : bord bas"
+  },
   "r_cd": {
    "valeur": 13,
    "unite": "mm",
    "deduite": "rayon du disque du codeur (sous le capot φ39)"
+  },
+  "n_gr": {
+   "valeur": 60,
+   "unite": "-",
+   "deduite": "traits de la piste incrémentale : dessinés gros pour se voir ; un vrai codeur en a des milliers"
+  },
+  "w_gr": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "largeur d'un trait"
+  },
+  "l_gr": {
+   "valeur": 1.3,
+   "unite": "mm",
+   "deduite": "longueur radiale d'un trait"
+  },
+  "j_gr": {
+   "valeur": 0.35,
+   "unite": "mm",
+   "deduite": "intervalle entre deux pistes"
+  },
+  "e_gr": {
+   "valeur": 0.06,
+   "unite": "mm",
+   "deduite": "épaisseur dessinée du dépôt de chrome"
+  },
+  "r_en": {
+   "valeur": 15.4,
+   "unite": "mm",
+   "deduite": "cercle des trois entretoises de la carte du codeur"
+  },
+  "s_en": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "entretoises hexagonales : cote sur plats"
+  },
+  "r_ve": {
+   "valeur": 1.6,
+   "unite": "mm",
+   "deduite": "têtes des vis des entretoises : rayon"
+  },
+  "k_ve": {
+   "valeur": 1,
+   "unite": "mm",
+   "deduite": "hauteur de ces têtes"
   },
   "t_cd": {
    "valeur": 1,
@@ -301,9 +553,164 @@
    "deduite": "épaisseur de la carte (circuit imprimé courant)"
   },
   "r_pcb": {
-   "valeur": 16.5,
+   "valeur": 17.3,
    "unite": "mm",
    "deduite": "rayon de la carte du codeur"
+  },
+  "z_cp": {
+   "expr": "z_pcb + e_pcb",
+   "unite": "mm",
+   "deduite": "face des composants de la carte"
+  },
+  "e_bt": {
+   "valeur": 0.15,
+   "unite": "mm",
+   "deduite": "hauteur des boîtiers au-dessus de la carte"
+  },
+  "a_qf": {
+   "valeur": 7,
+   "unite": "mm",
+   "deduite": "circuit principal, boîtier carré à pattes sur quatre côtés"
+  },
+  "x_qf": {
+   "valeur": -8.9,
+   "unite": "mm",
+   "deduite": "circuit principal : place, hors du trou central"
+  },
+  "y_qf": {
+   "valeur": -3.8,
+   "unite": "mm",
+   "deduite": "circuit principal : place, à l'opposé de la prise"
+  },
+  "p_qf": {
+   "valeur": 0.65,
+   "unite": "mm",
+   "deduite": "pas de ces pattes"
+  },
+  "a_so": {
+   "valeur": 5,
+   "unite": "mm",
+   "deduite": "boîtiers SO-8 : longueur"
+  },
+  "b_so": {
+   "valeur": 3.6,
+   "unite": "mm",
+   "deduite": "boîtiers SO-8 : largeur"
+  },
+  "p_so": {
+   "valeur": 1.27,
+   "unite": "mm",
+   "deduite": "boîtiers SO-8 : pas des pattes"
+  },
+  "x_so": {
+   "valeur": 7,
+   "unite": "mm",
+   "deduite": "boîtiers SO-8 : place"
+  },
+  "y_so": {
+   "valeur": 4.2,
+   "unite": "mm",
+   "deduite": "boîtiers SO-8 : place"
+  },
+  "l_pa": {
+   "valeur": 0.8,
+   "unite": "mm",
+   "deduite": "saillie d'une patte"
+  },
+  "w_pa": {
+   "valeur": 0.35,
+   "unite": "mm",
+   "deduite": "largeur d'une patte"
+  },
+  "e_pa": {
+   "valeur": 0.2,
+   "unite": "mm",
+   "deduite": "épaisseur d'une patte"
+  },
+  "h_bo": {
+   "valeur": 1.1,
+   "unite": "mm",
+   "deduite": "hauteur des boîtiers"
+  },
+  "a_cm": {
+   "valeur": 1.6,
+   "unite": "mm",
+   "deduite": "condensateurs et résistances : longueur (format 0603)"
+  },
+  "b_cm": {
+   "valeur": 0.8,
+   "unite": "mm",
+   "deduite": "condensateurs et résistances : largeur (format 0603)"
+  },
+  "h_cm8": {
+   "valeur": 0.6,
+   "unite": "mm",
+   "deduite": "condensateurs et résistances : hauteur"
+  },
+  "r_cp": {
+   "valeur": 12.8,
+   "unite": "mm",
+   "deduite": "cercle où ils sont dessinés"
+  },
+  "n_cp": {
+   "valeur": 9,
+   "unite": "-",
+   "deduite": "nombre de petits composants dessinés"
+  },
+  "a_pr": {
+   "valeur": 8,
+   "unite": "mm",
+   "deduite": "prise du câble du codeur sur la carte : longueur"
+  },
+  "y_pr0": {
+   "valeur": 10,
+   "unite": "mm",
+   "deduite": "prise : bord côté axe"
+  },
+  "y_pr1": {
+   "valeur": 13.4,
+   "unite": "mm",
+   "deduite": "prise : face des fils"
+  },
+  "h_pr": {
+   "valeur": 1.7,
+   "unite": "mm",
+   "deduite": "prise : hauteur (1,9 libre sous le capot)"
+  },
+  "z_pr": {
+   "expr": "z_cp + h_pr / 2",
+   "unite": "mm",
+   "deduite": "axe des fils du codeur à la prise"
+  },
+  "r_fc": {
+   "valeur": 0.35,
+   "unite": "mm",
+   "deduite": "rayon des fils du codeur"
+  },
+  "p_fc": {
+   "valeur": 1.4,
+   "unite": "mm",
+   "deduite": "leur entraxe"
+  },
+  "a_fc": {
+   "valeur": 1.5,
+   "unite": "mm",
+   "deduite": "leur départ droit"
+  },
+  "n_en": {
+   "valeur": 3,
+   "unite": "-",
+   "deduite": "entretoises de la carte"
+  },
+  "a_mp": {
+   "valeur": 20,
+   "unite": "deg",
+   "deduite": "demi-angle du méplat de la carte (détrompeur)"
+  },
+  "a_c0": {
+   "valeur": 50,
+   "unite": "deg",
+   "deduite": "petits composants : rangée centrée du côté opposé à la prise, à partir de 50° de l'axe x"
   },
   "k_g": {
    "valeur": 0.52,
@@ -315,25 +722,30 @@
    "unite": "-",
    "deduite": "hauteur des épaulements : 0,32 Dw sous le centre de la bille"
   },
-  "k_cg": {
-   "valeur": 0.7,
-   "unite": "-",
-   "deduite": "largeur de la cage : 0,7 Dw"
-  },
   "j_cg": {
    "valeur": 0.1,
    "unite": "mm",
    "deduite": "jeu des alvéoles de la cage autour des billes"
   },
   "w_pst": {
-   "valeur": 3.5,
+   "valeur": 4.8,
    "unite": "mm",
    "deduite": "largeur radiale des pistes et de la tête"
   },
-  "t_cg": {
-   "valeur": 0.5,
-   "unite": "mm",
-   "deduite": "épaisseur de la cage en tôle"
+  "e_cg": {
+   "valeur": 0.36,
+   "unite": "-",
+   "deduite": "épaisseur radiale de la cage : 0,36 Dw, entre les épaulements des deux bagues (0,64 Dw)"
+  },
+  "k_cb": {
+   "valeur": 0.62,
+   "unite": "-",
+   "deduite": "fond de la cage : 0,62 Dw sous le centre des billes"
+  },
+  "k_ch": {
+   "valeur": 0.2,
+   "unite": "-",
+   "deduite": "doigts de la cage : 0,2 Dw au-dessus du centre des billes (cage à encliqueter)"
   },
   "ch_r": {
    "valeur": 0.3,
@@ -389,6 +801,16 @@
    "valeur": 1.2,
    "unite": "g/cm³",
    "deduite": "élastomère du joint"
+  },
+  "rho_pa": {
+   "valeur": 1.14,
+   "unite": "g/cm³",
+   "deduite": "polyamide des cages"
+  },
+  "rho_lai": {
+   "valeur": 8.4,
+   "unite": "g/cm³",
+   "deduite": "laiton des broches et des entretoises"
   },
   "z_bav": {
    "expr": "e_sh + B_ra + e_sh",
@@ -451,7 +873,7 @@
    "deduite": "épaulement de la bride devant le roulement avant"
   },
   "r_epc": {
-   "valeur": 15.2,
+   "valeur": 15.8,
    "unite": "mm",
    "deduite": "épaulement du carter où bute la culasse du stator"
   },
@@ -485,6 +907,27 @@
    "valeur": 2,
    "unite": "mm",
    "deduite": "arrondi des arêtes du corps carré : 2,3 ± 0,3, mesuré à l'échelle sur la fig. 3(a) (□40 = 205 px à 200 ppp), vue arrière"
+  },
+  "R_cc": {
+   "valeur": 3.8,
+   "unite": "mm",
+   "deduite": "congé rentrant des encoches des coins, centré sur le trou ; mesuré sur les tracés vectoriels de B-65302EN/08, p. 50 et 51"
+  },
+  "y_en": {
+   "expr": "P_t / 2 * cos(radians(a_t)) - R_cc",
+   "unite": "mm",
+   "deduite": "parois des encoches des coins, à 12,5 des axes (7,5 du bord : mesuré)"
+  },
+  "r_ca": {
+   "valeur": 1.2,
+   "unite": "mm",
+   "deduite": "arrondi des arêtes entre les flancs et les encoches ; mesuré sur les tracés vectoriels de B-65302EN/08, p. 50 et 51"
+  },
+  "z_en": {
+   "valeur": 5,
+   "unite": "mm",
+   "source": "F8",
+   "ou": "1.3.3.1, p. 50 et 51, vue de côté : « 5 », de la face d'appui au fond des deux encoches des vis de fixation"
   },
   "r_env": {
    "expr": "c_b / 2 * sqrt(2)",
@@ -671,9 +1114,9 @@
    "deduite": "longueur du capot rond du codeur : 19,2 (mesuré à l'échelle sur la fig. 3(a) (□40 = 205 px à 200 ppp)) et 19,8 (fig. 3(b)) ; moyenne"
   },
   "R_cap": {
-   "valeur": 19.5,
+   "valeur": 19.4,
    "unite": "mm",
-   "deduite": "capot du codeur φ39 (le cercle de la vue arrière touche presque le carré), mesuré à l'échelle sur la fig. 3(a) (□40 = 205 px à 200 ppp)"
+   "deduite": "capot du codeur φ38,8 (vue arrière) ; mesuré sur les tracés vectoriels de B-65302EN/08, p. 50 et 51"
   },
   "e_cpw": {
    "valeur": 1.5,
@@ -685,10 +1128,15 @@
    "unite": "mm",
    "deduite": "rayon intérieur du capot du codeur"
   },
-  "e_lev": {
-   "valeur": 1,
+  "e_sml": {
+   "valeur": 3,
    "unite": "mm",
-   "deduite": "semelle carrée du capot, sous les vis (vue arrière : vis hors du cercle du capot)"
+   "deduite": "semelle carrée du capot, sous les vis (75,6 à 78,6 pour A = 95) ; mesuré sur les tracés vectoriels de B-65302EN/08, p. 50 et 51"
+  },
+  "r_ar": {
+   "valeur": 2,
+   "unite": "mm",
+   "deduite": "arrondi de l'arête arrière du capot ; mesuré sur les tracés vectoriels de B-65302EN/08, p. 50 et 51"
   },
   "A_mot": {
    "expr": "A",
@@ -737,19 +1185,9 @@
    "deduite": "alésage du moyeu du frein : le frein est à l'arrière, sur l'arbre φ5 du roulement arrière"
   },
   "p_cb": {
-   "valeur": 3.3,
-   "unite": "mm",
-   "deduite": "lamages des coins : têtes de vis entre 37,0 et 40,3 (mesuré à l'échelle sur la fig. 3(a) (□40 = 205 px à 200 ppp)), fond à 36,8 sur la fig. 3(b)"
-  },
-  "r_pm": {
-   "valeur": 4.5,
-   "unite": "mm",
-   "deduite": "dégagement des vis de fixation (M4, tête φ7) : 7,5 du bord mesuré sur la fig. 3(b) donne 3,8, mais un rayon entre 3,74 et 4,46 laisse une lame sur les plats ; 4,5 retenu : le dégagement emporte l'arête du coin (8,2 du bord)"
-  },
-  "r_pt": {
    "valeur": 3.1,
    "unite": "mm",
-   "deduite": "dégagement des vis d'assemblage (tête φ5,5) : 6,8 du bord sur la fig. 3(b)"
+   "deduite": "encoches des vis d'assemblage : fond à 37,0 pour un corps qui finit à 40 ; mesuré sur les tracés vectoriels de B-65302EN/08, p. 50 et 51"
   },
   "M_vt": {
    "valeur": 3,
@@ -772,24 +1210,24 @@
    "deduite": "passage des vis M3 (ISO 273, série moyenne)"
   },
   "x_vc": {
-   "valeur": 10.9,
+   "valeur": 18.1,
    "unite": "mm",
-   "deduite": "vis cruciformes du capot (vue arrière) : ±10,9, mesuré à l'échelle sur la fig. 3(a) (□40 = 205 px à 200 ppp)"
+   "deduite": "vis cruciformes du capot à ± 18,1 (vers les flancs) ; mesuré sur les tracés vectoriels de B-65302EN/08, p. 50 et 51"
   },
   "y_vc": {
-   "valeur": 17.8,
+   "valeur": 10.7,
    "unite": "mm",
-   "deduite": "vis du capot : ±17,8, mesuré à l'échelle sur la fig. 3(a) (□40 = 205 px à 200 ppp)"
+   "deduite": "et ± 10,7 de l'axe ; mesuré sur les tracés vectoriels de B-65302EN/08, p. 50 et 51"
   },
   "M_vc": {
    "valeur": 2,
    "unite": "mm",
-   "deduite": "vis du capot : tête φ3,3 mesurée → M2"
+   "deduite": "vis du capot : tête φ3,5 mesurée → M2"
   },
   "dk_vc": {
-   "valeur": 3.8,
+   "valeur": 3.5,
    "unite": "mm",
-   "deduite": "tête cylindrique bombée M2 (ISO 7045 : dk = 3,8)"
+   "deduite": "tête bombée des vis du capot (ISO 7045, M2 : 3,8 au plus) ; mesuré sur les tracés vectoriels de B-65302EN/08, p. 50 et 51"
   },
   "k_vc": {
    "valeur": 1.3,
@@ -805,6 +1243,31 @@
    "valeur": 21.2,
    "unite": "mm",
    "deduite": "largeur du bloc des presse-étoupes (vue arrière), mesuré à l'échelle sur la fig. 3(a) (□40 = 205 px à 200 ppp)"
+  },
+  "W_pn": {
+   "valeur": 16.4,
+   "unite": "mm",
+   "deduite": "largeur de leur nez : le bloc se resserre au-delà de h_pn ; mesuré sur les tracés vectoriels de B-65302EN/08, p. 50 et 51"
+  },
+  "h_pn": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "hauteur du pied droit des presse-étoupes ; mesuré sur les tracés vectoriels de B-65302EN/08, p. 50 et 51"
+  },
+  "r_pn": {
+   "valeur": 1.5,
+   "unite": "mm",
+   "deduite": "arrondi du nez des presse-étoupes"
+  },
+  "d_mch": {
+   "valeur": 9.4,
+   "unite": "mm",
+   "deduite": "manchon anti-traction du câble : diamètre"
+  },
+  "h_mch": {
+   "valeur": 1.6,
+   "unite": "mm",
+   "deduite": "manchon : hauteur sur le nez"
   },
   "h_eb": {
    "valeur": 17.6,
@@ -822,9 +1285,9 @@
    "deduite": "bas du presse-étoupe de puissance"
   },
   "ch_pe": {
-   "valeur": 3,
+   "valeur": 3.9,
    "unite": "mm",
-   "deduite": "pan coupé du nez des presse-étoupes (vue de côté)"
+   "deduite": "pan coupé arrière du nez des presse-étoupes ; mesuré sur les tracés vectoriels de B-65302EN/08, p. 50 et 51"
   },
   "y_pe": {
    "expr": "sqrt(R_cap ** 2 - (W_pe / 2) ** 2)",
@@ -840,6 +1303,46 @@
    "valeur": 20,
    "unite": "mm",
    "deduite": "amorce de câble dessinée (les câbles font environ 300 mm, fig. 3(a), et finissent par des connecteurs AMP)"
+  },
+  "w_fen": {
+   "valeur": 8,
+   "unite": "mm",
+   "deduite": "largeur de cette fenêtre"
+  },
+  "z_fco": {
+   "expr": "z_pr",
+   "unite": "mm",
+   "deduite": "les fils du codeur sortent droit dans le presse-étoupe"
+  },
+  "y_fco": {
+   "expr": "R_cap - e_sh",
+   "unite": "mm",
+   "deduite": "et finissent dans la paroi du capot"
+  },
+  "d_fco": {
+   "valeur": 7,
+   "unite": "mm",
+   "deduite": "largeur de la fenêtre des fils du codeur"
+  },
+  "L_et": {
+   "valeur": 20,
+   "unite": "mm",
+   "deduite": "plaque signalétique : largeur"
+  },
+  "l_et": {
+   "valeur": 13,
+   "unite": "mm",
+   "deduite": "plaque signalétique : hauteur"
+  },
+  "j_ff": {
+   "valeur": 0.4,
+   "unite": "mm",
+   "deduite": "jeu autour des fils dans leurs passages"
+  },
+  "z_et": {
+   "expr": "(e_b + z_st1) / 2",
+   "unite": "mm",
+   "deduite": "plaque signalétique : au milieu du carter, sur le flanc (F2 : près de la bride ; le côté des câbles est pris)"
   },
   "h_fen": {
    "valeur": 6,
@@ -862,8 +1365,15 @@
   },
   {
    "titre": "Le stator et ses têtes de bobines tiennent entre les paliers",
-   "a": "L_fer + 2 * h_tb",
+   "a": "L_fer + 2 * (h_tb + e_lis)",
    "b": "z_ar - z_av",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "La carte de connexion et les fils de phase passent devant le flasque arrière",
+   "a": "z_fil + r_fil",
+   "b": "z_fl - e_fl",
    "tol": 0,
    "comparaison": "inferieur"
   },
@@ -875,8 +1385,15 @@
    "comparaison": "superieur"
   },
   {
-   "titre": "L'épaulement du carter passe au-dessus des têtes de bobines",
-   "a": "sqrt(x_b1 ** 2 + (w_d / 2 + e_bob) ** 2)",
+   "titre": "Ni au gradin, où elles s'élargissent",
+   "a": "x_bm * sin(radians(tau_e)) - (w_d / 2 + e_bo2) * cos(radians(tau_e))",
+   "b": 0,
+   "tol": 0,
+   "comparaison": "superieur"
+  },
+  {
+   "titre": "L'épaulement du carter passe au-dessus des embouts isolants",
+   "a": "sqrt((x_b1 + e_lev) ** 2 + l_je ** 2)",
    "b": "r_epc",
    "tol": 0,
    "comparaison": "inferieur"
@@ -909,15 +1426,15 @@
    "relative": true
   },
   {
-   "titre": "Les dégagements des coins gardent de la paroi autour de l'alésage",
+   "titre": "Les encoches des coins gardent de la paroi autour de l'alésage",
    "a": "R_al + e_sh",
-   "b": "P_t / 2 - r_pm",
+   "b": "P_t / 2 - R_cc",
    "tol": 0,
    "comparaison": "inferieur"
   },
   {
    "titre": "Les têtes des vis du capot tiennent sur la semelle carrée",
-   "a": "y_vc + dk_vc / 2",
+   "a": "x_vc + dk_vc / 2",
    "b": "c_b / 2",
    "tol": 0,
    "comparaison": "inferieur"
@@ -931,8 +1448,8 @@
   },
   {
    "titre": "Le presse-étoupe du codeur est sur le capot rond",
-   "a": "A - h_eb",
-   "b": "z_cap + e_lev",
+   "a": "A",
+   "b": "z_cap + e_sml + h_eb / 2",
    "tol": 0,
    "comparaison": "superieur"
   },
@@ -959,11 +1476,12 @@
   {
    "nom": "bride",
    "groupe": "servo",
-   "matiere": "peinture_noire",
+   "matiere": "alu",
    "matiere_source": {
-    "deduite": "aluminium peint (teinte non publiée par B-65302EN : noir, choix de rendu)"
+    "source": "F2",
+    "ou": "p. 2, photographies : bride en métal nu, corps noir"
    },
-   "role": "bride carrée □{c_b} : {n_t} trous φ{d_t} sur φ{P_t} ; porte le roulement avant 699",
+   "role": "bride carrée □{c_b} : {n_t} trous φ{d_t} sur φ{P_t}, {z_en} mm sous la tête des vis ; porte le roulement avant 699",
    "animation": "fixe",
    "eclate": [
     -1.6
@@ -975,36 +1493,19 @@
      "prisme": {
       "contours": [
        {
-        "polygone": [
-         [
-          "c_b / 2",
-          "-c_b / 2",
-          {
-           "conge": "r_cr"
-          }
+        "repete": {
+         "motif": [
+          [
+           "c_b / 2",
+           "c_b / 2",
+           {
+            "conge": "r_cr",
+            "pas": 3
+           }
+          ]
          ],
-         [
-          "c_b / 2",
-          "c_b / 2",
-          {
-           "conge": "r_cr"
-          }
-         ],
-         [
-          "-c_b / 2",
-          "c_b / 2",
-          {
-           "conge": "r_cr"
-          }
-         ],
-         [
-          "-c_b / 2",
-          "-c_b / 2",
-          {
-           "conge": "r_cr"
-          }
-         ]
-        ]
+         "nombre": "(2 * 2 + 0)"
+        }
        }
       ],
       "couches": [
@@ -1019,6 +1520,50 @@
     },
     {
      "percer": [
+      {
+       "motif": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "polygone": [
+             [
+              "y_en",
+              "y_en",
+              {
+               "conge": "R_cc",
+               "pas": 4
+              }
+             ],
+             [
+              "c_b / 2 + eps_o",
+              "y_en"
+             ],
+             [
+              "c_b / 2 + eps_o",
+              "c_b / 2 + eps_o"
+             ],
+             [
+              "y_en",
+              "c_b / 2 + eps_o"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "z_en"
+           },
+           {
+            "z": "e_b + eps_o"
+           }
+          ]
+         }
+        },
+        "nombre": 2,
+        "depart": 0
+       }
+      },
       {
        "revolution": {
         "profil": [
@@ -1056,7 +1601,7 @@
           "d": "d_t",
           "z": [
            0,
-           "e_b"
+           "z_en"
           ]
          }
         },
@@ -1155,7 +1700,7 @@
         "D_col / 2",
         "-L_col",
         {
-         "chanfrein": "ch_r"
+         "chanfrein": "e_sh"
         }
        ],
        [
@@ -1189,24 +1734,51 @@
      "revolution": {
       "profil": [
        [
-        "d_a / 2",
+        "d_a / 2 + e_jl / 2",
         "-L_col"
        ],
        [
         "D_ep / 2",
-        "-L_col"
+        "-L_col",
+        {
+         "chanfrein": "ch_r"
+        }
        ],
        [
         "D_ep / 2",
         "-L_col + h_jt"
        ],
        [
-        "d_a / 2 + e_sh",
+        "D_ep / 2 - e_jl",
         "-L_col + h_jt"
        ],
        [
+        "D_ep / 2 - e_jl",
+        "-L_col + e_jl"
+       ],
+       [
+        "d_a / 2 + e_jl + ch_r",
+        "-L_col + e_jl"
+       ],
+       [
+        "d_a / 2 + e_jl",
+        "-L_col + h_jt - e_jl / 2"
+       ],
+       [
+        "d_a / 2 + e_jl / 2",
+        "-L_col + h_jt - e_jl / 2"
+       ],
+       [
         "d_a / 2",
-        "-L_col + h_jt - e_sh"
+        "-L_col + h_jt - e_jl - e_jl / 2"
+       ],
+       [
+        "d_a / 2 + e_jl / 2",
+        "-L_col + e_jl"
+       ],
+       [
+        "d_a / 2",
+        "-L_col + e_jl / 2"
        ]
       ]
      }
@@ -1218,7 +1790,7 @@
    "groupe": "servo",
    "matiere": "peinture_noire",
    "matiere_source": {
-    "deduite": "aluminium peint (teinte non publiée par B-65302EN : noir, choix de rendu)"
+    "deduite": "aluminium peint en noir (F2, p. 2 et 5) ; encoches des coins : F8, p. 50 et 51"
    },
    "role": "carter carré du stator □{c_b} : le stator y est emmanché",
    "animation": "fixe",
@@ -1233,36 +1805,43 @@
      "prisme": {
       "contours": [
        {
-        "polygone": [
-         [
-          "c_b / 2",
-          "-c_b / 2",
-          {
-           "conge": "r_cr"
-          }
+        "repete": {
+         "motif": [
+          [
+           "c_b / 2",
+           "y_en",
+           {
+            "conge": "r_ca",
+            "pas": 2
+           }
+          ],
+          [
+           "y_en",
+           "y_en",
+           {
+            "conge": "R_cc",
+            "pas": 4
+           }
+          ],
+          [
+           "y_en",
+           "c_b / 2",
+           {
+            "conge": "r_ca",
+            "pas": 2
+           }
+          ],
+          [
+           "-c_b / 2",
+           "c_b / 2",
+           {
+            "conge": "r_cr",
+            "pas": 3
+           }
+          ]
          ],
-         [
-          "c_b / 2",
-          "c_b / 2",
-          {
-           "conge": "r_cr"
-          }
-         ],
-         [
-          "-c_b / 2",
-          "c_b / 2",
-          {
-           "conge": "r_cr"
-          }
-         ],
-         [
-          "-c_b / 2",
-          "-c_b / 2",
-          {
-           "conge": "r_cr"
-          }
-         ]
-        ]
+         "nombre": "n_t"
+        }
        }
       ],
       "couches": [
@@ -1311,23 +1890,6 @@
        "motif": {
         "forme": {
          "trou": {
-          "d": "d_t",
-          "z": [
-           "e_b",
-           "z_st1"
-          ]
-         }
-        },
-        "nombre": "n_t",
-        "rayon": "P_t / 2",
-        "depart": "a_t",
-        "tourner": false
-       }
-      },
-      {
-       "motif": {
-        "forme": {
-         "trou": {
           "d": "d_pvt",
           "z": [
            "e_b",
@@ -1350,9 +1912,9 @@
    "groupe": "servo",
    "matiere": "peinture_noire",
    "matiere_source": {
-    "deduite": "aluminium peint (teinte non publiée par B-65302EN : noir, choix de rendu)"
+    "deduite": "aluminium peint en noir (F2, p. 2 et 5) ; encoches des coins : F8, p. 50 et 51"
    },
-   "role": "flasque arrière carré : ferme le moteur, porte le roulement 695 ; têtes des vis dans ses lamages",
+   "role": "flasque arrière carré : ferme le moteur, porte le roulement 695 ; têtes des vis d'assemblage dans ses encoches",
    "animation": "fixe",
    "eclate": [
     1.9
@@ -1364,36 +1926,43 @@
      "prisme": {
       "contours": [
        {
-        "polygone": [
-         [
-          "c_b / 2",
-          "-c_b / 2",
-          {
-           "conge": "r_cr"
-          }
+        "repete": {
+         "motif": [
+          [
+           "c_b / 2",
+           "y_en",
+           {
+            "conge": "r_ca",
+            "pas": 2
+           }
+          ],
+          [
+           "y_en",
+           "y_en",
+           {
+            "conge": "R_cc",
+            "pas": 4
+           }
+          ],
+          [
+           "y_en",
+           "c_b / 2",
+           {
+            "conge": "r_ca",
+            "pas": 2
+           }
+          ],
+          [
+           "-c_b / 2",
+           "c_b / 2",
+           {
+            "conge": "r_cr",
+            "pas": 3
+           }
+          ]
          ],
-         [
-          "c_b / 2",
-          "c_b / 2",
-          {
-           "conge": "r_cr"
-          }
-         ],
-         [
-          "-c_b / 2",
-          "c_b / 2",
-          {
-           "conge": "r_cr"
-          }
-         ],
-         [
-          "-c_b / 2",
-          "-c_b / 2",
-          {
-           "conge": "r_cr"
-          }
-         ]
-        ]
+         "nombre": "n_t"
+        }
        }
       ],
       "couches": [
@@ -1475,18 +2044,45 @@
       {
        "motif": {
         "forme": {
-         "trou": {
-          "d": "d_t",
-          "z": [
-           "z_st1",
-           "z_fl - p_cb"
+         "prisme": {
+          "contours": [
+           {
+            "polygone": [
+             [
+              "y_en",
+              "y_en",
+              {
+               "conge": "R_cc",
+               "pas": 4
+              }
+             ],
+             [
+              "c_b / 2 + eps_o",
+              "y_en"
+             ],
+             [
+              "c_b / 2 + eps_o",
+              "c_b / 2 + eps_o"
+             ],
+             [
+              "y_en",
+              "c_b / 2 + eps_o"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "z_fl - p_cb"
+           },
+           {
+            "z": "z_fl + eps_o"
+           }
           ]
          }
         },
-        "nombre": "n_t",
-        "rayon": "P_t / 2",
-        "depart": "a_t",
-        "tourner": false
+        "nombre": 2,
+        "depart": 90
        }
       },
       {
@@ -1507,44 +2103,26 @@
        }
       },
       {
-       "motif": {
-        "forme": {
-         "cylindre": {
-          "r": "r_pm",
-          "z": [
-           "z_fl - p_cb - eps_o",
-           "z_fl + eps_o"
-          ]
-         }
-        },
-        "nombre": "n_t",
-        "rayon": "P_t / 2",
-        "depart": "a_t",
-        "tourner": false
-       }
-      },
-      {
-       "motif": {
-        "forme": {
-         "cylindre": {
-          "r": "r_pt",
-          "z": [
-           "z_fl - p_cb - eps_o",
-           "z_fl + eps_o"
-          ]
-         }
-        },
-        "nombre": "n_t",
-        "rayon": "P_t / 2",
-        "depart": "90 + a_t",
-        "tourner": false
+       "boite": {
+        "x": [
+         "-w_fen / 2",
+         "w_fen / 2"
+        ],
+        "y": [
+         "r_epc",
+         "c_b / 2 + eps_o"
+        ],
+        "z": [
+         "z_fil - h_ff / 2",
+         "z_fil + h_ff / 2"
+        ]
        }
       },
       {
        "taraudage": {
         "M": "M_vc",
         "z": [
-         "z_cap + e_lev - L_vc - e_sh",
+         "z_cap + e_sml - L_vc - e_sh",
          "z_cap"
         ],
         "centre": [
@@ -1557,7 +2135,7 @@
        "taraudage": {
         "M": "M_vc",
         "z": [
-         "z_cap + e_lev - L_vc - e_sh",
+         "z_cap + e_sml - L_vc - e_sh",
          "z_cap"
         ],
         "centre": [
@@ -1570,7 +2148,7 @@
        "taraudage": {
         "M": "M_vc",
         "z": [
-         "z_cap + e_lev - L_vc - e_sh",
+         "z_cap + e_sml - L_vc - e_sh",
          "z_cap"
         ],
         "centre": [
@@ -1583,7 +2161,7 @@
        "taraudage": {
         "M": "M_vc",
         "z": [
-         "z_cap + e_lev - L_vc - e_sh",
+         "z_cap + e_sml - L_vc - e_sh",
          "z_cap"
         ],
         "centre": [
@@ -1603,7 +2181,7 @@
    "matiere_source": {
     "deduite": "vis CHC en acier à l'oxyde noir (ISO 4762)"
    },
-   "role": "vis d'assemblage M{M_vt} : serrent flasque, carter et bride (têtes dans les lamages des coins)",
+   "role": "vis d'assemblage M{M_vt} : serrent flasque, carter et bride (têtes dans les encoches des coins)",
    "animation": "fixe",
    "eclate": [
     2.4
@@ -1644,36 +2222,40 @@
      "prisme": {
       "contours": [
        {
-        "polygone": [
-         [
-          "c_b / 2",
-          "-c_b / 2",
-          {
-           "conge": "r_cr"
-          }
+        "repete": {
+         "motif": [
+          [
+           "c_b / 2",
+           "y_en",
+           {
+            "conge": "r_ca",
+            "pas": 2
+           }
+          ],
+          [
+           "y_en",
+           "y_en",
+           {
+            "conge": "R_cc",
+            "pas": 4
+           }
+          ],
+          [
+           "y_en",
+           "c_b / 2",
+           {
+            "conge": "r_ca",
+            "pas": 2
+           }
+          ]
          ],
-         [
-          "c_b / 2",
-          "c_b / 2",
-          {
-           "conge": "r_cr"
-          }
-         ],
-         [
-          "-c_b / 2",
-          "c_b / 2",
-          {
-           "conge": "r_cr"
-          }
-         ],
-         [
-          "-c_b / 2",
-          "-c_b / 2",
-          {
-           "conge": "r_cr"
-          }
-         ]
-        ]
+         "nombre": "2 * n_t"
+        }
+       },
+       {
+        "cercle": {
+         "r": "R_ci"
+        }
        }
       ],
       "couches": [
@@ -1681,7 +2263,7 @@
         "z": "z_cap"
        },
        {
-        "z": "z_cap + e_lev"
+        "z": "z_cap + e_sml"
        }
       ]
      }
@@ -1693,14 +2275,26 @@
         "profil": [
          [
           "R_ci",
-          "z_cap + e_sh"
+          "z_cap + e_sml / 2"
          ],
          [
           "R_cap",
-          "z_cap + e_sh"
+          "z_cap + e_sml / 2"
          ],
          [
           "R_cap",
+          "A",
+          {
+           "conge": "r_ar",
+           "pas": 4
+          }
+         ],
+         [
+          0,
+          "A"
+         ],
+         [
+          0,
           "A - e_cap"
          ],
          [
@@ -1716,97 +2310,58 @@
      "percer": [
       {
        "cylindre": {
-        "r": "R_ci",
+        "r": "dk_vc / 2 + ch_r",
         "z": [
-         "z_cap - eps_o",
-         "A - e_cap + eps_o"
-        ]
-       }
-      },
-      {
-       "motif": {
-        "forme": {
-         "cylindre": {
-          "r": "r_pm",
-          "z": [
-           "z_cap - eps_o",
-           "z_cap + e_lev + eps_o"
-          ]
-         }
-        },
-        "nombre": "n_t",
-        "rayon": "P_t / 2",
-        "depart": "a_t",
-        "tourner": false
-       }
-      },
-      {
-       "motif": {
-        "forme": {
-         "cylindre": {
-          "r": "r_pt",
-          "z": [
-           "z_cap - eps_o",
-           "z_cap + e_lev + eps_o"
-          ]
-         }
-        },
-        "nombre": "n_t",
-        "rayon": "P_t / 2",
-        "depart": "90 + a_t",
-        "tourner": false
-       }
-      },
-      {
-       "cylindre": {
-        "r": "dk_vc / 2 + e_sh",
-        "z": [
-         "z_cap + e_lev - eps_o",
-         "A - e_cap + eps_o"
+         "z_cap + e_sml",
+         "A + eps_o"
         ],
         "centre": [
          "x_vc",
          "y_vc"
-        ]
+        ],
+        "segments": 16
        }
       },
       {
        "cylindre": {
-        "r": "dk_vc / 2 + e_sh",
+        "r": "dk_vc / 2 + ch_r",
         "z": [
-         "z_cap + e_lev - eps_o",
-         "A - e_cap + eps_o"
+         "z_cap + e_sml",
+         "A + eps_o"
         ],
         "centre": [
          "-x_vc",
          "y_vc"
-        ]
+        ],
+        "segments": 16
        }
       },
       {
        "cylindre": {
-        "r": "dk_vc / 2 + e_sh",
+        "r": "dk_vc / 2 + ch_r",
         "z": [
-         "z_cap + e_lev - eps_o",
-         "A - e_cap + eps_o"
+         "z_cap + e_sml",
+         "A + eps_o"
         ],
         "centre": [
          "-x_vc",
          "-y_vc"
-        ]
+        ],
+        "segments": 16
        }
       },
       {
        "cylindre": {
-        "r": "dk_vc / 2 + e_sh",
+        "r": "dk_vc / 2 + ch_r",
         "z": [
-         "z_cap + e_lev - eps_o",
-         "A - e_cap + eps_o"
+         "z_cap + e_sml",
+         "A + eps_o"
         ],
         "centre": [
          "x_vc",
          "-y_vc"
-        ]
+        ],
+        "segments": 16
        }
       },
       {
@@ -1814,7 +2369,7 @@
         "d": "M_vc + ch_r",
         "z": [
          "z_cap",
-         "z_cap + e_lev"
+         "z_cap + e_sml"
         ],
         "centre": [
          "x_vc",
@@ -1827,7 +2382,7 @@
         "d": "M_vc + ch_r",
         "z": [
          "z_cap",
-         "z_cap + e_lev"
+         "z_cap + e_sml"
         ],
         "centre": [
          "-x_vc",
@@ -1840,7 +2395,7 @@
         "d": "M_vc + ch_r",
         "z": [
          "z_cap",
-         "z_cap + e_lev"
+         "z_cap + e_sml"
         ],
         "centre": [
          "-x_vc",
@@ -1853,11 +2408,27 @@
         "d": "M_vc + ch_r",
         "z": [
          "z_cap",
-         "z_cap + e_lev"
+         "z_cap + e_sml"
         ],
         "centre": [
          "x_vc",
          "-y_vc"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-d_fco / 2",
+         "d_fco / 2"
+        ],
+        "y": [
+         "R_ci - 2 * eps_o",
+         "R_cap + eps_o"
+        ],
+        "z": [
+         "z_fco - r_fc - j_ff",
+         "z_fco + r_fc + j_ff"
         ]
        }
       }
@@ -1866,94 +2437,632 @@
    ]
   },
   {
-   "nom": "capot_codeur_dessus",
+   "nom": "plaque",
+   "matiere": "etiquette",
    "groupe": "servo",
-   "matiere": "puce",
-   "matiere_source": {
-    "deduite": "fond du capot du codeur, plastique noir"
-   },
-   "role": "fond du capot du codeur",
    "animation": "fixe",
    "eclate": [
-    3.6
+    0,
+    1.4
    ],
-   "fiche": "servo_capot",
+   "fiche": "servo_plaque",
    "carter": true,
+   "matiere_source": {
+    "source": "F2",
+    "ou": "p. 2 et 5 : plaque jaune, près de la bride, du côté des connecteurs"
+   },
+   "role": "plaque signalétique (place et couleur : brochure FANUC ; format déduit)",
    "construction": [
     {
-     "prisme": {
-      "contours": [
-       {
-        "cercle": {
-         "r": "R_cap"
-        }
+     "transformer": {
+      "forme": {
+       "prisme": {
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-L_et / 2",
+            "-l_et / 2",
+            {
+             "conge": "e_jx"
+            }
+           ],
+           [
+            "L_et / 2",
+            "-l_et / 2",
+            {
+             "conge": "e_jx"
+            }
+           ],
+           [
+            "L_et / 2",
+            "l_et / 2",
+            {
+             "conge": "e_jx"
+            }
+           ],
+           [
+            "-L_et / 2",
+            "l_et / 2",
+            {
+             "conge": "e_jx"
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": 0
+         },
+         {
+          "z": "e_et"
+         }
+        ]
        }
-      ],
-      "couches": [
+      },
+      "rotation": [
        {
-        "z": "A - e_cap"
+        "axe": "x",
+        "angle": 90
        },
        {
-        "z": "A"
+        "axe": "z",
+        "angle": 90
        }
+      ],
+      "translation": [
+       "c_b / 2",
+       0,
+       "z_et"
       ]
      }
-    },
+    }
+   ]
+  },
+  {
+   "nom": "plaque_texte",
+   "matiere": "encre",
+   "groupe": "servo",
+   "animation": "fixe",
+   "eclate": [
+    0,
+    1.4
+   ],
+   "fiche": "servo_plaque",
+   "carter": true,
+   "detail": true,
+   "matiere_source": {
+    "deduite": "impression noire ; mentions de l'exemple de plaque du manuel (F8, p. 88), disposition déduite"
+   },
+   "role": "plaque signalétique : AC SERVO MOTOR, MODEL βiS 0.2/5000, TYPE A06B-0111",
+   "construction": [
     {
-     "percer": [
-      {
-       "cylindre": {
-        "r": "dk_vc / 2 + e_sh",
-        "z": [
-         "A - e_cap - eps_o",
-         "A + eps_o"
-        ],
-        "centre": [
-         "x_vc",
-         "y_vc"
-        ]
-       }
+     "transformer": {
+      "forme": {
+       "fusion": [
+        {
+         "texte": {
+          "t": "FANUC",
+          "h": "h_t1",
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ],
+          "place": [
+           "x_tx",
+           "y_t1"
+          ]
+         }
+        },
+        {
+         "texte": {
+          "t": "AC SERVO MOTOR",
+          "h": "h_t2",
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ],
+          "place": [
+           "x_tx",
+           "y_t2"
+          ]
+         }
+        },
+        {
+         "texte": {
+          "t": "MODEL βiS 0.2/5000",
+          "h": "h_t2",
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ],
+          "place": [
+           "x_tx",
+           "y_t3"
+          ]
+         }
+        },
+        {
+         "texte": {
+          "t": "TYPE A06B-0111",
+          "h": "h_t2",
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ],
+          "place": [
+           "x_tx",
+           "y_t4"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 0 * m_qr + e_fi",
+           "x_qr + 2 * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr + e_fi",
+           "y_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * 1 + 1) * m_qr + e_fi",
+           "x_qr + (2 * 2 + 0) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr + e_fi",
+           "y_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * 2 + 1) * m_qr + e_fi",
+           "x_qr + (2 * (2 * 1 + 1) + 0) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr + e_fi",
+           "y_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi",
+           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr + e_fi",
+           "y_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 0 * m_qr + e_fi",
+           "x_qr + 1 * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi",
+           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * 1 + 1) * m_qr + e_fi",
+           "x_qr + (2 * 2 + 1) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi",
+           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 1 + 1) + 0) * m_qr + e_fi",
+           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi",
+           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 2 + 0) + 0) * m_qr + e_fi",
+           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi",
+           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 0 * m_qr + e_fi",
+           "x_qr + 1 * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr + e_fi",
+           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 2 * m_qr + e_fi",
+           "x_qr + (2 * 2 + 0) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr + e_fi",
+           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * 2 + 1) * m_qr + e_fi",
+           "x_qr + (2 * (2 * 1 + 1) + 0) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr + e_fi",
+           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi",
+           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr + e_fi",
+           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 0 * m_qr + e_fi",
+           "x_qr + 1 * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * 2 + 1) * m_qr + e_fi",
+           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * 2 + 0) * m_qr + e_fi",
+           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * 2 + 1) * m_qr + e_fi",
+           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 0 * m_qr + e_fi",
+           "x_qr + 2 * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * 2 + 0) * m_qr + e_fi",
+           "y_qr + (2 * 2 + 1) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * 1 + 1) * m_qr + e_fi",
+           "x_qr + (2 * 2 + 1) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * 2 + 0) * m_qr + e_fi",
+           "y_qr + (2 * 2 + 1) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi",
+           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * 2 + 0) * m_qr + e_fi",
+           "y_qr + (2 * 2 + 1) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 0 * m_qr + e_fi",
+           "x_qr + 1 * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * 1 + 1) * m_qr + e_fi",
+           "y_qr + (2 * 2 + 0) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 2 * m_qr + e_fi",
+           "x_qr + (2 * 1 + 1) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * 1 + 1) * m_qr + e_fi",
+           "y_qr + (2 * 2 + 0) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * 2 + 1) * m_qr + e_fi",
+           "x_qr + (2 * (2 * 2 + 0) + 0) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + (2 * 1 + 1) * m_qr + e_fi",
+           "y_qr + (2 * 2 + 0) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 0 * m_qr + e_fi",
+           "x_qr + (2 * 1 + 1) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + 2 * m_qr + e_fi",
+           "y_qr + (2 * 1 + 1) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * 2 + 0) * m_qr + e_fi",
+           "x_qr + (2 * 2 + 1) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + 2 * m_qr + e_fi",
+           "y_qr + (2 * 1 + 1) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 1 + 1) + 0) * m_qr + e_fi",
+           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + 2 * m_qr + e_fi",
+           "y_qr + (2 * 1 + 1) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 2 + 0) + 0) * m_qr + e_fi",
+           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + 2 * m_qr + e_fi",
+           "y_qr + (2 * 1 + 1) * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 0 * m_qr + e_fi",
+           "x_qr + 1 * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + 1 * m_qr + e_fi",
+           "y_qr + 2 * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * 1 + 1) * m_qr + e_fi",
+           "x_qr + (2 * 2 + 1) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + 1 * m_qr + e_fi",
+           "y_qr + 2 * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi",
+           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + 1 * m_qr + e_fi",
+           "y_qr + 2 * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 0 * m_qr + e_fi",
+           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+          ],
+          "y": [
+           "y_qr + 0 * m_qr + e_fi",
+           "y_qr + 1 * m_qr - e_fi"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        }
+       ]
       },
-      {
-       "cylindre": {
-        "r": "dk_vc / 2 + e_sh",
-        "z": [
-         "A - e_cap - eps_o",
-         "A + eps_o"
-        ],
-        "centre": [
-         "-x_vc",
-         "y_vc"
-        ]
+      "rotation": [
+       {
+        "axe": "x",
+        "angle": 90
+       },
+       {
+        "axe": "z",
+        "angle": 90
        }
-      },
-      {
-       "cylindre": {
-        "r": "dk_vc / 2 + e_sh",
-        "z": [
-         "A - e_cap - eps_o",
-         "A + eps_o"
-        ],
-        "centre": [
-         "-x_vc",
-         "-y_vc"
-        ]
-       }
-      },
-      {
-       "cylindre": {
-        "r": "dk_vc / 2 + e_sh",
-        "z": [
-         "A - e_cap - eps_o",
-         "A + eps_o"
-        ],
-        "centre": [
-         "x_vc",
-         "-y_vc"
-        ]
-       }
-      }
-     ]
+      ],
+      "translation": [
+       "c_b / 2",
+       0,
+       "z_et"
+      ]
+     }
     }
    ]
   },
@@ -1962,7 +3071,7 @@
    "groupe": "servo",
    "matiere": "acier_brunit",
    "matiere_source": {
-    "deduite": "vis cruciformes à tête cylindrique bombée (vue arrière), acier à l'oxyde noir"
+    "deduite": "vis cruciformes à tête bombée (vue arrière), acier à l'oxyde noir"
    },
    "role": "vis M{M_vc} du capot du codeur (4, vue arrière)",
    "animation": "fixe",
@@ -1974,15 +3083,146 @@
     {
      "fusion": [
       {
-       "cylindre": {
-        "r": "dk_vc / 2",
-        "z": [
-         "z_cap + e_lev",
-         "z_cap + e_lev + k_vc"
-        ],
-        "centre": [
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "z_cap + e_sml"
+           ],
+           [
+            "dk_vc / 2",
+            "z_cap + e_sml"
+           ],
+           [
+            "dk_vc / 2",
+            "z_cap + e_sml + k_vc / 2"
+           ],
+           [
+            "dk_vc / 2 / 2 + dk_vc / 2 / 2 / 2",
+            "z_cap + e_sml + k_vc"
+           ],
+           [
+            0,
+            "z_cap + e_sml + k_vc"
+           ]
+          ],
+          "segments": 10
+         }
+        },
+        "translation": [
          "x_vc",
-         "y_vc"
+         "y_vc",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "z_cap + e_sml"
+           ],
+           [
+            "dk_vc / 2",
+            "z_cap + e_sml"
+           ],
+           [
+            "dk_vc / 2",
+            "z_cap + e_sml + k_vc / 2"
+           ],
+           [
+            "dk_vc / 2 / 2 + dk_vc / 2 / 2 / 2",
+            "z_cap + e_sml + k_vc"
+           ],
+           [
+            0,
+            "z_cap + e_sml + k_vc"
+           ]
+          ],
+          "segments": 10
+         }
+        },
+        "translation": [
+         "-x_vc",
+         "y_vc",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "z_cap + e_sml"
+           ],
+           [
+            "dk_vc / 2",
+            "z_cap + e_sml"
+           ],
+           [
+            "dk_vc / 2",
+            "z_cap + e_sml + k_vc / 2"
+           ],
+           [
+            "dk_vc / 2 / 2 + dk_vc / 2 / 2 / 2",
+            "z_cap + e_sml + k_vc"
+           ],
+           [
+            0,
+            "z_cap + e_sml + k_vc"
+           ]
+          ],
+          "segments": 10
+         }
+        },
+        "translation": [
+         "-x_vc",
+         "-y_vc",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "z_cap + e_sml"
+           ],
+           [
+            "dk_vc / 2",
+            "z_cap + e_sml"
+           ],
+           [
+            "dk_vc / 2",
+            "z_cap + e_sml + k_vc / 2"
+           ],
+           [
+            "dk_vc / 2 / 2 + dk_vc / 2 / 2 / 2",
+            "z_cap + e_sml + k_vc"
+           ],
+           [
+            0,
+            "z_cap + e_sml + k_vc"
+           ]
+          ],
+          "segments": 10
+         }
+        },
+        "translation": [
+         "x_vc",
+         "-y_vc",
+         0
         ]
        }
       },
@@ -1990,38 +3230,234 @@
        "cylindre": {
         "r": "(M_vc - e_sh) / 2",
         "z": [
-         "z_cap + e_lev - L_vc",
-         "z_cap + e_lev"
+         "z_cap + e_sml - L_vc",
+         "z_cap + e_sml"
         ],
         "centre": [
          "x_vc",
          "y_vc"
-        ]
+        ],
+        "segments": 8
+       }
+      },
+      {
+       "cylindre": {
+        "r": "(M_vc - e_sh) / 2",
+        "z": [
+         "z_cap + e_sml - L_vc",
+         "z_cap + e_sml"
+        ],
+        "centre": [
+         "-x_vc",
+         "y_vc"
+        ],
+        "segments": 8
+       }
+      },
+      {
+       "cylindre": {
+        "r": "(M_vc - e_sh) / 2",
+        "z": [
+         "z_cap + e_sml - L_vc",
+         "z_cap + e_sml"
+        ],
+        "centre": [
+         "-x_vc",
+         "-y_vc"
+        ],
+        "segments": 8
+       }
+      },
+      {
+       "cylindre": {
+        "r": "(M_vc - e_sh) / 2",
+        "z": [
+         "z_cap + e_sml - L_vc",
+         "z_cap + e_sml"
+        ],
+        "centre": [
+         "x_vc",
+         "-y_vc"
+        ],
+        "segments": 8
        }
       }
      ]
-    }
-   ],
-   "exemplaires": [
-    {
-     "translation": [
-      "-2 * x_vc",
-      0,
-      0
-     ]
     },
     {
-     "translation": [
-      "-2 * x_vc",
-      "-2 * y_vc",
-      0
-     ]
-    },
-    {
-     "translation": [
-      0,
-      "-2 * y_vc",
-      0
+     "percer": [
+      {
+       "fusion": [
+        {
+         "transformer": {
+          "forme": {
+           "prisme": {
+            "contours": [
+             {
+              "repete": {
+               "motif": [
+                [
+                 "dk_vc / 2 / 2 + e_jx",
+                 "-(e_jx / 2)"
+                ],
+                [
+                 "dk_vc / 2 / 2 + e_jx",
+                 "e_jx / 2"
+                ],
+                [
+                 "e_jx / 2",
+                 "e_jx / 2"
+                ]
+               ],
+               "nombre": "(2 * 2 + 0)"
+              }
+             }
+            ],
+            "couches": [
+             {
+              "z": "z_cap + e_sml + k_vc / 2"
+             },
+             {
+              "z": "z_cap + e_sml + k_vc + eps_o"
+             }
+            ]
+           }
+          },
+          "translation": [
+           "x_vc",
+           "y_vc",
+           0
+          ]
+         }
+        },
+        {
+         "transformer": {
+          "forme": {
+           "prisme": {
+            "contours": [
+             {
+              "repete": {
+               "motif": [
+                [
+                 "dk_vc / 2 / 2 + e_jx",
+                 "-(e_jx / 2)"
+                ],
+                [
+                 "dk_vc / 2 / 2 + e_jx",
+                 "e_jx / 2"
+                ],
+                [
+                 "e_jx / 2",
+                 "e_jx / 2"
+                ]
+               ],
+               "nombre": "(2 * 2 + 0)"
+              }
+             }
+            ],
+            "couches": [
+             {
+              "z": "z_cap + e_sml + k_vc / 2"
+             },
+             {
+              "z": "z_cap + e_sml + k_vc + eps_o"
+             }
+            ]
+           }
+          },
+          "translation": [
+           "-x_vc",
+           "y_vc",
+           0
+          ]
+         }
+        },
+        {
+         "transformer": {
+          "forme": {
+           "prisme": {
+            "contours": [
+             {
+              "repete": {
+               "motif": [
+                [
+                 "dk_vc / 2 / 2 + e_jx",
+                 "-(e_jx / 2)"
+                ],
+                [
+                 "dk_vc / 2 / 2 + e_jx",
+                 "e_jx / 2"
+                ],
+                [
+                 "e_jx / 2",
+                 "e_jx / 2"
+                ]
+               ],
+               "nombre": "(2 * 2 + 0)"
+              }
+             }
+            ],
+            "couches": [
+             {
+              "z": "z_cap + e_sml + k_vc / 2"
+             },
+             {
+              "z": "z_cap + e_sml + k_vc + eps_o"
+             }
+            ]
+           }
+          },
+          "translation": [
+           "-x_vc",
+           "-y_vc",
+           0
+          ]
+         }
+        },
+        {
+         "transformer": {
+          "forme": {
+           "prisme": {
+            "contours": [
+             {
+              "repete": {
+               "motif": [
+                [
+                 "dk_vc / 2 / 2 + e_jx",
+                 "-(e_jx / 2)"
+                ],
+                [
+                 "dk_vc / 2 / 2 + e_jx",
+                 "e_jx / 2"
+                ],
+                [
+                 "e_jx / 2",
+                 "e_jx / 2"
+                ]
+               ],
+               "nombre": "(2 * 2 + 0)"
+              }
+             }
+            ],
+            "couches": [
+             {
+              "z": "z_cap + e_sml + k_vc / 2"
+             },
+             {
+              "z": "z_cap + e_sml + k_vc + eps_o"
+             }
+            ]
+           }
+          },
+          "translation": [
+           "x_vc",
+           "-y_vc",
+           0
+          ]
+         }
+        }
+       ]
+      }
      ]
     }
    ]
@@ -2031,7 +3467,7 @@
    "groupe": "servo",
    "matiere": "puce",
    "matiere_source": {
-    "deduite": "presse-étoupe en thermoplastique noir (fig. 3(a), 3(b) : câbles sortant du moteur)"
+    "deduite": "presse-étoupe en thermoplastique noir (F8, p. 50 et 51 : câbles sortant du moteur)"
    },
    "role": "presse-étoupe du câble de puissance (U, V, W, terre) : câble volant, fiche AMP D-3200M",
    "animation": "fixe",
@@ -2044,42 +3480,92 @@
    "construction": [
     {
      "prisme": {
-      "axe": "x",
       "contours": [
        {
         "polygone": [
          [
-          "c_b / 2",
-          "z_pg0"
+          "W_pe / 2",
+          "c_b / 2"
          ],
          [
+          "W_pe / 2",
+          "c_b / 2 + h_pn"
+         ],
+         [
+          "W_pn / 2",
           "c_b / 2 + s_pe",
-          "z_pg0"
+          {
+           "conge": "r_pn",
+           "pas": 3
+          }
          ],
          [
+          "-W_pn / 2",
           "c_b / 2 + s_pe",
-          "z_pg0 + h_pb - ch_pe"
+          {
+           "conge": "r_pn",
+           "pas": 3
+          }
          ],
          [
-          "c_b / 2 + s_pe - ch_pe",
-          "z_pg0 + h_pb"
+          "-W_pe / 2",
+          "c_b / 2 + h_pn"
          ],
          [
-          "c_b / 2",
-          "z_pg0 + h_pb"
+          "-W_pe / 2",
+          "c_b / 2"
          ]
         ]
        }
       ],
       "couches": [
        {
-        "z": "-W_pe / 2"
+        "z": "z_pg0"
        },
        {
-        "z": "W_pe / 2"
+        "z": "z_pg0 + h_pb"
        }
       ]
      }
+    },
+    {
+     "percer": [
+      {
+       "prisme": {
+        "axe": "x",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "c_b / 2 + s_pe - ch_pe",
+            "z_pg0 + h_pb"
+           ],
+           [
+            "c_b / 2 + s_pe + eps_o",
+            "z_pg0 + h_pb - ch_pe - eps_o"
+           ],
+           [
+            "c_b / 2 + s_pe + eps_o",
+            "z_pg0 + h_pb + eps_o"
+           ],
+           [
+            "c_b / 2 + s_pe - ch_pe",
+            "z_pg0 + h_pb + eps_o"
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-W_pe / 2 - eps_o"
+         },
+         {
+          "z": "W_pe / 2 + eps_o"
+         }
+        ]
+       }
+      }
+     ]
     }
    ]
   },
@@ -2088,7 +3574,7 @@
    "groupe": "servo",
    "matiere": "puce",
    "matiere_source": {
-    "deduite": "presse-étoupe en thermoplastique noir (fig. 3(a), 3(b) : câbles sortant du moteur)"
+    "deduite": "presse-étoupe en thermoplastique noir (F8, p. 50 et 51 : câbles sortant du moteur)"
    },
    "role": "presse-étoupe du câble du codeur : câble volant, fiche AMP D-2100D",
    "animation": "fixe",
@@ -2101,42 +3587,92 @@
    "construction": [
     {
      "prisme": {
-      "axe": "x",
       "contours": [
        {
         "polygone": [
          [
-          "y_pe",
-          "max(A - h_eb, z_cap + e_lev + k_vc)"
+          "W_pe / 2",
+          "y_pe"
          ],
          [
+          "W_pe / 2",
+          "c_b / 2 + h_pn"
+         ],
+         [
+          "W_pn / 2",
           "c_b / 2 + s_pe",
-          "max(A - h_eb, z_cap + e_lev + k_vc)"
+          {
+           "conge": "r_pn",
+           "pas": 3
+          }
          ],
          [
+          "-W_pn / 2",
           "c_b / 2 + s_pe",
-          "A - ch_pe"
+          {
+           "conge": "r_pn",
+           "pas": 3
+          }
          ],
          [
-          "c_b / 2 + s_pe - ch_pe",
-          "A"
+          "-W_pe / 2",
+          "c_b / 2 + h_pn"
          ],
          [
-          "y_pe",
-          "A"
+          "-W_pe / 2",
+          "y_pe"
          ]
         ]
        }
       ],
       "couches": [
        {
-        "z": "-W_pe / 2"
+        "z": "max(A - h_eb, z_cap + e_sml)"
        },
        {
-        "z": "W_pe / 2"
+        "z": "A"
        }
       ]
      }
+    },
+    {
+     "percer": [
+      {
+       "prisme": {
+        "axe": "x",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "c_b / 2 + s_pe - ch_pe",
+            "A"
+           ],
+           [
+            "c_b / 2 + s_pe + eps_o",
+            "A - ch_pe - eps_o"
+           ],
+           [
+            "c_b / 2 + s_pe + eps_o",
+            "A + eps_o"
+           ],
+           [
+            "c_b / 2 + s_pe - ch_pe",
+            "A + eps_o"
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-W_pe / 2 - eps_o"
+         },
+         {
+          "z": "W_pe / 2 + eps_o"
+         }
+        ]
+       }
+      }
+     ]
     },
     {
      "percer": [
@@ -2171,11 +3707,36 @@
     {
      "transformer": {
       "forme": {
-       "cylindre": {
-        "r": "d_cab / 2",
-        "z": [
-         "c_b / 2 + s_pe",
-         "c_b / 2 + s_pe + L_cab"
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "c_b / 2 + s_pe"
+         ],
+         [
+          "d_mch / 2",
+          "c_b / 2 + s_pe"
+         ],
+         [
+          "d_mch / 2",
+          "c_b / 2 + s_pe + h_mch",
+          {
+           "conge": "e_sh",
+           "pas": 2
+          }
+         ],
+         [
+          "d_cab / 2",
+          "c_b / 2 + s_pe + h_mch"
+         ],
+         [
+          "d_cab / 2",
+          "c_b / 2 + s_pe + L_cab"
+         ],
+         [
+          0,
+          "c_b / 2 + s_pe + L_cab"
+         ]
         ]
        }
       },
@@ -2212,11 +3773,36 @@
     {
      "transformer": {
       "forme": {
-       "cylindre": {
-        "r": "d_cab / 2",
-        "z": [
-         "c_b / 2 + s_pe",
-         "c_b / 2 + s_pe + L_cab"
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "c_b / 2 + s_pe"
+         ],
+         [
+          "d_mch / 2",
+          "c_b / 2 + s_pe"
+         ],
+         [
+          "d_mch / 2",
+          "c_b / 2 + s_pe + h_mch",
+          {
+           "conge": "e_sh",
+           "pas": 2
+          }
+         ],
+         [
+          "d_cab / 2",
+          "c_b / 2 + s_pe + h_mch"
+         ],
+         [
+          "d_cab / 2",
+          "c_b / 2 + s_pe + L_cab"
+         ],
+         [
+          0,
+          "c_b / 2 + s_pe + L_cab"
+         ]
         ]
        }
       },
@@ -2251,25 +3837,33 @@
       "profil": [
        [
         "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra",
-        "e_sh"
+        "e_sh",
+        {
+         "chanfrein": "ch_r"
+        }
        ],
        [
         "D_ra / 2",
         "e_sh",
         {
-         "conge": "ch_r"
+         "conge": "ch_r",
+         "pas": 1
         }
        ],
        [
         "D_ra / 2",
         "e_sh + B_ra",
         {
-         "conge": "ch_r"
+         "conge": "ch_r",
+         "pas": 1
         }
        ],
        [
         "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra",
-        "e_sh + B_ra"
+        "e_sh + B_ra",
+        {
+         "chanfrein": "ch_r"
+        }
        ],
        {
         "arc": {
@@ -2279,7 +3873,8 @@
          ],
          "rayon": "k_g * Dw_ra",
          "de": "degrees(acos(k_ep / k_g))",
-         "a": "-degrees(acos(k_ep / k_g))"
+         "a": "-degrees(acos(k_ep / k_g))",
+         "pas": 4
         }
        }
       ]
@@ -2308,12 +3903,16 @@
         "d_ra / 2",
         "e_sh",
         {
-         "conge": "ch_r"
+         "conge": "ch_r",
+         "pas": 1
         }
        ],
        [
         "(d_ra + D_ra) / 2 / 2 - k_ep * Dw_ra",
-        "e_sh"
+        "e_sh",
+        {
+         "chanfrein": "ch_r"
+        }
        ],
        {
         "arc": {
@@ -2323,18 +3922,23 @@
          ],
          "rayon": "k_g * Dw_ra",
          "de": "180 + degrees(acos(k_ep / k_g))",
-         "a": "180 - degrees(acos(k_ep / k_g))"
+         "a": "180 - degrees(acos(k_ep / k_g))",
+         "pas": 4
         }
        },
        [
         "(d_ra + D_ra) / 2 / 2 - k_ep * Dw_ra",
-        "e_sh + B_ra"
+        "e_sh + B_ra",
+        {
+         "chanfrein": "ch_r"
+        }
        ],
        [
         "d_ra / 2",
         "e_sh + B_ra",
         {
-         "conge": "ch_r"
+         "conge": "ch_r",
+         "pas": 1
         }
        ]
       ]
@@ -2360,7 +3964,8 @@
      "motif": {
       "forme": {
        "sphere": {
-        "r": "Dw_ra / 2"
+        "r": "Dw_ra / 2",
+        "segments": 10
        }
       },
       "nombre": "Z_ra",
@@ -2376,11 +3981,11 @@
   {
    "nom": "roulement_avant_cage",
    "groupe": "servo",
-   "matiere": "acier",
+   "matiere": "polyamide",
    "matiere_source": {
-    "deduite": "cage en tôle d'acier emboutie (roulements rigides de série)"
+    "deduite": "cage à encliqueter en polyamide renforcé, une des deux cages de série des roulements rigides de cette taille"
    },
-   "role": "roulement : cage (tient l'écart entre les billes)",
+   "role": "roulement : cage à encliqueter (tient l'écart entre les billes)",
    "animation": "fixe",
    "fiche": "roulement_billes",
    "construction": [
@@ -2388,20 +3993,20 @@
      "revolution": {
       "profil": [
        [
-        "(d_ra + D_ra) / 2 / 2 - t_cg / 2",
-        "(e_sh) + B_ra / 2 - k_cg * Dw_ra / 2"
+        "(d_ra + D_ra) / 2 / 2 - e_cg * Dw_ra / 2",
+        "(e_sh) + B_ra / 2 - k_cb * Dw_ra"
        ],
        [
-        "(d_ra + D_ra) / 2 / 2 + t_cg / 2",
-        "(e_sh) + B_ra / 2 - k_cg * Dw_ra / 2"
+        "(d_ra + D_ra) / 2 / 2 + e_cg * Dw_ra / 2",
+        "(e_sh) + B_ra / 2 - k_cb * Dw_ra"
        ],
        [
-        "(d_ra + D_ra) / 2 / 2 + t_cg / 2",
-        "(e_sh) + B_ra / 2 + k_cg * Dw_ra / 2"
+        "(d_ra + D_ra) / 2 / 2 + e_cg * Dw_ra / 2",
+        "(e_sh) + B_ra / 2 + k_ch * Dw_ra"
        ],
        [
-        "(d_ra + D_ra) / 2 / 2 - t_cg / 2",
-        "(e_sh) + B_ra / 2 + k_cg * Dw_ra / 2"
+        "(d_ra + D_ra) / 2 / 2 - e_cg * Dw_ra / 2",
+        "(e_sh) + B_ra / 2 + k_ch * Dw_ra"
        ]
       ]
      }
@@ -2412,7 +4017,8 @@
        "motif": {
         "forme": {
          "sphere": {
-          "r": "Dw_ra / 2 + j_cg"
+          "r": "Dw_ra / 2 + j_cg",
+          "segments": 10
          }
         },
         "nombre": "Z_ra",
@@ -2443,25 +4049,33 @@
       "profil": [
        [
         "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr",
-        "z_rr0"
+        "z_rr0",
+        {
+         "chanfrein": "ch_r"
+        }
        ],
        [
         "D_rr / 2",
         "z_rr0",
         {
-         "conge": "ch_r"
+         "conge": "ch_r",
+         "pas": 1
         }
        ],
        [
         "D_rr / 2",
         "z_rr0 + B_rr",
         {
-         "conge": "ch_r"
+         "conge": "ch_r",
+         "pas": 1
         }
        ],
        [
         "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr",
-        "z_rr0 + B_rr"
+        "z_rr0 + B_rr",
+        {
+         "chanfrein": "ch_r"
+        }
        ],
        {
         "arc": {
@@ -2471,7 +4085,8 @@
          ],
          "rayon": "k_g * Dw_rr",
          "de": "degrees(acos(k_ep / k_g))",
-         "a": "-degrees(acos(k_ep / k_g))"
+         "a": "-degrees(acos(k_ep / k_g))",
+         "pas": 4
         }
        }
       ]
@@ -2500,12 +4115,16 @@
         "d_rr / 2",
         "z_rr0",
         {
-         "conge": "ch_r"
+         "conge": "ch_r",
+         "pas": 1
         }
        ],
        [
         "(d_rr + D_rr) / 2 / 2 - k_ep * Dw_rr",
-        "z_rr0"
+        "z_rr0",
+        {
+         "chanfrein": "ch_r"
+        }
        ],
        {
         "arc": {
@@ -2515,18 +4134,23 @@
          ],
          "rayon": "k_g * Dw_rr",
          "de": "180 + degrees(acos(k_ep / k_g))",
-         "a": "180 - degrees(acos(k_ep / k_g))"
+         "a": "180 - degrees(acos(k_ep / k_g))",
+         "pas": 4
         }
        },
        [
         "(d_rr + D_rr) / 2 / 2 - k_ep * Dw_rr",
-        "z_rr0 + B_rr"
+        "z_rr0 + B_rr",
+        {
+         "chanfrein": "ch_r"
+        }
        ],
        [
         "d_rr / 2",
         "z_rr0 + B_rr",
         {
-         "conge": "ch_r"
+         "conge": "ch_r",
+         "pas": 1
         }
        ]
       ]
@@ -2552,7 +4176,8 @@
      "motif": {
       "forme": {
        "sphere": {
-        "r": "Dw_rr / 2"
+        "r": "Dw_rr / 2",
+        "segments": 10
        }
       },
       "nombre": "Z_rr",
@@ -2568,11 +4193,11 @@
   {
    "nom": "roulement_arriere_cage",
    "groupe": "servo",
-   "matiere": "acier",
+   "matiere": "polyamide",
    "matiere_source": {
-    "deduite": "cage en tôle d'acier emboutie (roulements rigides de série)"
+    "deduite": "cage à encliqueter en polyamide renforcé, une des deux cages de série des roulements rigides de cette taille"
    },
-   "role": "roulement : cage (tient l'écart entre les billes)",
+   "role": "roulement : cage à encliqueter (tient l'écart entre les billes)",
    "animation": "fixe",
    "fiche": "roulement_billes",
    "construction": [
@@ -2580,20 +4205,20 @@
      "revolution": {
       "profil": [
        [
-        "(d_rr + D_rr) / 2 / 2 - t_cg / 2",
-        "(z_rr0) + B_rr / 2 - k_cg * Dw_rr / 2"
+        "(d_rr + D_rr) / 2 / 2 - e_cg * Dw_rr / 2",
+        "(z_rr0) + B_rr / 2 - k_cb * Dw_rr"
        ],
        [
-        "(d_rr + D_rr) / 2 / 2 + t_cg / 2",
-        "(z_rr0) + B_rr / 2 - k_cg * Dw_rr / 2"
+        "(d_rr + D_rr) / 2 / 2 + e_cg * Dw_rr / 2",
+        "(z_rr0) + B_rr / 2 - k_cb * Dw_rr"
        ],
        [
-        "(d_rr + D_rr) / 2 / 2 + t_cg / 2",
-        "(z_rr0) + B_rr / 2 + k_cg * Dw_rr / 2"
+        "(d_rr + D_rr) / 2 / 2 + e_cg * Dw_rr / 2",
+        "(z_rr0) + B_rr / 2 + k_ch * Dw_rr"
        ],
        [
-        "(d_rr + D_rr) / 2 / 2 - t_cg / 2",
-        "(z_rr0) + B_rr / 2 + k_cg * Dw_rr / 2"
+        "(d_rr + D_rr) / 2 / 2 - e_cg * Dw_rr / 2",
+        "(z_rr0) + B_rr / 2 + k_ch * Dw_rr"
        ]
       ]
      }
@@ -2604,7 +4229,8 @@
        "motif": {
         "forme": {
          "sphere": {
-          "r": "Dw_rr / 2 + j_cg"
+          "r": "Dw_rr / 2 + j_cg",
+          "segments": 10
          }
         },
         "nombre": "Z_rr",
@@ -2643,8 +4269,58 @@
         }
        },
        {
-        "cercle": {
-         "r": "r_si"
+        "repete": {
+         "motif": [
+          {
+           "arc": {
+            "centre": [
+             0,
+             0
+            ],
+            "rayon": "r_si",
+            "de": "-2 * tau_e + degrees(asin(b_o / 2 / r_si))",
+            "a": "-(degrees(asin(b_o / 2 / r_si)))",
+            "pas": 3
+           }
+          },
+          [
+           "r_bec",
+           "-b_o / 2"
+          ],
+          [
+           "(r_bec + h_chf) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+           "-((r_bec + h_chf) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+          ],
+          [
+           "(t_f) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+           "-((t_f) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+          ],
+          {
+           "arc": {
+            "centre": [
+             0,
+             0
+            ],
+            "rayon": "r_fond",
+            "de": "-th_f",
+            "a": "th_f",
+            "pas": 3
+           }
+          },
+          [
+           "(t_f) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+           "((t_f) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+          ],
+          [
+           "(r_bec + h_chf) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+           "((r_bec + h_chf) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+          ],
+          [
+           "r_bec",
+           "b_o / 2"
+          ]
+         ],
+         "nombre": "Z_enc"
         }
        }
       ],
@@ -2657,76 +4333,6 @@
        }
       ]
      }
-    },
-    {
-     "percer": [
-      {
-       "motif": {
-        "forme": {
-         "prisme": {
-          "contours": [
-           {
-            "polygone": [
-             [
-              "r_si - eps_o",
-              "-b_o / 2"
-             ],
-             [
-              "r_bec",
-              "-b_o / 2"
-             ],
-             [
-              "(r_bec + h_chf) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
-              "-((r_bec + h_chf) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
-             ],
-             [
-              "(t_f) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
-              "-((t_f) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
-             ],
-             {
-              "arc": {
-               "centre": [
-                0,
-                0
-               ],
-               "rayon": "r_fond",
-               "de": "-th_f",
-               "a": "th_f"
-              }
-             },
-             [
-              "(t_f) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
-              "((t_f) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
-             ],
-             [
-              "(r_bec + h_chf) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
-              "((r_bec + h_chf) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
-             ],
-             [
-              "r_bec",
-              "b_o / 2"
-             ],
-             [
-              "r_si - eps_o",
-              "b_o / 2"
-             ]
-            ]
-           }
-          ],
-          "couches": [
-           {
-            "z": "z_fer0 - eps_o"
-           },
-           {
-            "z": "z_fer1 + eps_o"
-           }
-          ]
-         }
-        },
-        "nombre": "Z_enc"
-       }
-      }
-     ]
     }
    ]
   },
@@ -2737,7 +4343,7 @@
    "matiere_source": {
     "deduite": "fil de cuivre émaillé (isolation classe F, II-2.1 p. 110)"
    },
-   "role": "bobinage triphasé concentré : une bobine par dent, deux côtés de bobine par encoche",
+   "role": "bobinage triphasé concentré : une bobine autour de chaque dent (têtes courtes), deux côtés de bobine par encoche",
    "animation": "fixe",
    "eclate": [
     0,
@@ -2750,34 +4356,160 @@
       "forme": {
        "fusion": [
         {
-         "boite": {
-          "x": [
-           "x_b0",
-           "x_b1"
+         "prisme": {
+          "axe": "x",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "-(w_d / 2 + e_bob)",
+              "z_fer0 - h_tb",
+              {
+               "conge": "r_tb"
+              }
+             ],
+             [
+              "w_d / 2 + e_bob",
+              "z_fer0 - h_tb",
+              {
+               "conge": "r_tb"
+              }
+             ],
+             [
+              "w_d / 2 + e_bob",
+              "z_fer1 + h_tb",
+              {
+               "conge": "r_tb"
+              }
+             ],
+             [
+              "-(w_d / 2 + e_bob)",
+              "z_fer1 + h_tb",
+              {
+               "conge": "r_tb"
+              }
+             ]
+            ]
+           },
+           {
+            "polygone": [
+             [
+              "-(w_d / 2 + j_b)",
+              "z_fer0 - e_iso",
+              {
+               "conge": "r_ti"
+              }
+             ],
+             [
+              "w_d / 2 + j_b",
+              "z_fer0 - e_iso",
+              {
+               "conge": "r_ti"
+              }
+             ],
+             [
+              "w_d / 2 + j_b",
+              "z_fer1 + e_iso",
+              {
+               "conge": "r_ti"
+              }
+             ],
+             [
+              "-(w_d / 2 + j_b)",
+              "z_fer1 + e_iso",
+              {
+               "conge": "r_ti"
+              }
+             ]
+            ]
+           }
           ],
-          "y": [
-           "(w_d / 2 + j_b)",
-           "(w_d / 2 + e_bob)"
-          ],
-          "z": [
-           "z_fer0",
-           "z_fer1"
+          "couches": [
+           {
+            "z": "x_b0"
+           },
+           {
+            "z": "x_bm - e_fi"
+           }
           ]
          }
         },
         {
-         "boite": {
-          "x": [
-           "x_b0",
-           "x_b1"
+         "prisme": {
+          "axe": "x",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "-(w_d / 2 + e_bo2)",
+              "z_fer0 - h_tb",
+              {
+               "conge": "r_tb"
+              }
+             ],
+             [
+              "w_d / 2 + e_bo2",
+              "z_fer0 - h_tb",
+              {
+               "conge": "r_tb"
+              }
+             ],
+             [
+              "w_d / 2 + e_bo2",
+              "z_fer1 + h_tb",
+              {
+               "conge": "r_tb"
+              }
+             ],
+             [
+              "-(w_d / 2 + e_bo2)",
+              "z_fer1 + h_tb",
+              {
+               "conge": "r_tb"
+              }
+             ]
+            ]
+           },
+           {
+            "polygone": [
+             [
+              "-(w_d / 2 + j_b)",
+              "z_fer0 - e_iso",
+              {
+               "conge": "r_ti"
+              }
+             ],
+             [
+              "w_d / 2 + j_b",
+              "z_fer0 - e_iso",
+              {
+               "conge": "r_ti"
+              }
+             ],
+             [
+              "w_d / 2 + j_b",
+              "z_fer1 + e_iso",
+              {
+               "conge": "r_ti"
+              }
+             ],
+             [
+              "-(w_d / 2 + j_b)",
+              "z_fer1 + e_iso",
+              {
+               "conge": "r_ti"
+              }
+             ]
+            ]
+           }
           ],
-          "y": [
-           "-(w_d / 2 + j_b)",
-           "-(w_d / 2 + e_bob)"
-          ],
-          "z": [
-           "z_fer0",
-           "z_fer1"
+          "couches": [
+           {
+            "z": "x_bm"
+           },
+           {
+            "z": "x_b1"
+           }
           ]
          }
         }
@@ -2790,67 +4522,73 @@
    ]
   },
   {
-   "nom": "tete_bobines",
+   "nom": "isolants",
    "groupe": "servo",
-   "matiere": "cuivre_emaille",
+   "matiere": "plastique",
    "matiere_source": {
-    "deduite": "fil de cuivre émaillé"
+    "deduite": "embouts isolants moulés, un par bout de dent : ils écartent le fil des tôles et retiennent la bobine"
    },
-   "role": "têtes de bobines (courtes : chaque bobine entoure une seule dent)",
+   "role": "embouts isolants des dents : guident et retiennent les têtes de bobines",
    "animation": "fixe",
    "eclate": [
-    0.4,
+    0.25,
     0.45
    ],
-   "fiche": "bobinage",
+   "fiche": "servo_isolant",
    "construction": [
     {
      "motif": {
       "forme": {
-       "prisme": {
-        "contours": [
-         {
-          "polygone": [
-           [
-            "x_b0",
-            "-(w_d / 2 + e_bob)",
-            {
-             "conge": "r_tb"
-            }
-           ],
-           [
-            "x_b1",
-            "-(w_d / 2 + e_bob)",
-            {
-             "conge": "r_tb"
-            }
-           ],
-           [
-            "x_b1",
-            "w_d / 2 + e_bob",
-            {
-             "conge": "r_tb"
-            }
-           ],
-           [
-            "x_b0",
-            "w_d / 2 + e_bob",
-            {
-             "conge": "r_tb"
-            }
-           ]
+       "fusion": [
+        {
+         "boite": {
+          "x": [
+           "x_b0",
+           "x_b1"
+          ],
+          "y": [
+           "-w_d / 2",
+           "w_d / 2"
+          ],
+          "z": [
+           "z_fer1",
+           "z_fer1 + e_iso"
           ]
          }
-        ],
-        "couches": [
-         {
-          "z": "z_fer1"
-         },
-         {
-          "z": "z_fer1 + h_tb"
+        },
+        {
+         "boite": {
+          "x": [
+           "x_b0 - e_lev",
+           "x_b0"
+          ],
+          "y": [
+           "-l_ji",
+           "l_ji"
+          ],
+          "z": [
+           "z_fer1",
+           "z_cx0"
+          ]
          }
-        ]
-       }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_b1",
+           "x_b1 + e_lev"
+          ],
+          "y": [
+           "-l_je",
+           "l_je"
+          ],
+          "z": [
+           "z_fer1",
+           "z_cx0"
+          ]
+         }
+        }
+       ]
       },
       "nombre": "Z_enc",
       "depart": "tau_e"
@@ -2859,11 +4597,151 @@
    ],
    "exemplaires": [
     {
+     "rotation": [
+      {
+       "axe": "x",
+       "angle": 180
+      }
+     ],
      "translation": [
       0,
       0,
-      "-(L_fer + h_tb)"
+      "z_fer0 + z_fer1"
      ]
+    }
+   ]
+  },
+  {
+   "nom": "connexion_carte",
+   "groupe": "servo",
+   "matiere": "pcb",
+   "matiere_source": {
+    "deduite": "circuit imprimé en anneau : raccordement usuel des bobinages concentrés"
+   },
+   "role": "carte de connexion : relie les 12 bobines en trois phases et porte le départ des fils",
+   "animation": "fixe",
+   "eclate": [
+    0.8
+   ],
+   "fiche": "servo_connexion",
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "cercle": {
+         "r": "r_cx1"
+        }
+       },
+       {
+        "cercle": {
+         "r": "r_cx0"
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_cx0"
+       },
+       {
+        "z": "z_cx1"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "connexion_soudures",
+   "groupe": "servo",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "points de soudure à l'étain"
+   },
+   "role": "carte de connexion : soudures des départs de bobines (deux par bobine)",
+   "animation": "fixe",
+   "eclate": [
+    0.8
+   ],
+   "fiche": "servo_connexion",
+   "detail": true,
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "cylindre": {
+        "r": "r_sd",
+        "z": [
+         "z_cx1",
+         "z_cx1 + h_sd"
+        ],
+        "segments": 5
+       }
+      },
+      "nombre": "2 * Z_enc",
+      "rayon": "(r_cx0 + r_cx1) / 2 - r_sd",
+      "depart": "tau_e / 2"
+     }
+    }
+   ]
+  },
+  {
+   "nom": "fil_phase",
+   "groupe": "servo",
+   "matiere": "gaine_rouge",
+   "matiere_source": {
+    "deduite": "fil isolé ; couleurs des trois phases non publiées par FANUC"
+   },
+   "role": "fils des phases U, V, W : de la carte de connexion au connecteur, par la fenêtre du carter",
+   "animation": "fixe",
+   "eclate": [
+    0.8,
+    0.6
+   ],
+   "fiche": "servo_fils",
+   "construction": [
+    {
+     "tube": {
+      "chemin": [
+       [
+        "-p_fil",
+        "y_f0",
+        "z_cx1"
+       ],
+       [
+        "-p_fil",
+        "y_f0",
+        "z_fil"
+       ],
+       [
+        "-p_fil",
+        "c_b / 2",
+        "z_fil"
+       ]
+      ],
+      "r": "r_fil",
+      "pli": "pli_f",
+      "segments_section": 5,
+      "pas": 3
+     }
+    }
+   ],
+   "exemplaires": [
+    {
+     "translation": [
+      "p_fil",
+      0,
+      0
+     ],
+     "matiere": "plastique"
+    },
+    {
+     "translation": [
+      "2 * p_fil",
+      0,
+      0
+     ],
+     "matiere": "caoutchouc"
     }
    ]
   },
@@ -2974,7 +4852,8 @@
         "d_ra / 2",
         "z_fer1"
        ]
-      ]
+      ],
+      "segments": 72
      }
     }
    ]
@@ -3007,12 +4886,13 @@
            ],
            "rayon": "r_rot",
            "de": "-a_aim / 2",
-           "a": "a_aim / 2"
+           "a": "a_aim / 2",
+           "pas": 8
           }
          },
          [
-          "r_cul * cos(radians(a_aim / 2))",
-          "r_cul * sin(radians(a_aim / 2))"
+          "(r_cul) * cos(radians(a_aim / 2))",
+          "(r_cul) * sin(radians(a_aim / 2))"
          ],
          {
           "arc": {
@@ -3022,7 +4902,8 @@
            ],
            "rayon": "r_cul",
            "de": "a_aim / 2",
-           "a": "-a_aim / 2"
+           "a": "-a_aim / 2",
+           "pas": 8
           }
          }
         ]
@@ -3124,12 +5005,15 @@
         "z_cap"
        ],
        [
-        "R_ci",
+        "R_ci - j_b",
         "z_cap"
        ],
        [
-        "R_ci",
-        "z_cap + h_bfl + e_sh"
+        "R_ci - j_b",
+        "z_cap + h_bfl + e_sh",
+        {
+         "chanfrein": "ch_a"
+        }
        ],
        [
         "D_rr / 2 + e_moy + e_sh",
@@ -3223,7 +5107,7 @@
    "matiere_source": {
     "deduite": "pistes chromées déposées sur le verre"
    },
-   "role": "codeur : pistes gravées (incrémentale au bord, absolues en code de Gray)",
+   "role": "codeur : pistes gravées ({n_gr} traits au bord, trois pistes en code de Gray vers l'axe ; un vrai disque en porte des milliers)",
    "animation": "fixe",
    "eclate": [
     2.75
@@ -3231,26 +5115,176 @@
    "fiche": "codeur_disque",
    "construction": [
     {
-     "revolution": {
-      "profil": [
-       [
-        "r_cd - w_pst",
-        "z_cd + t_cd"
-       ],
-       [
-        "r_cd - e_sh",
-        "z_cd + t_cd"
-       ],
-       [
-        "r_cd - e_sh",
-        "z_cd + t_cd + j_b / 2"
-       ],
-       [
-        "r_cd - w_pst",
-        "z_cd + t_cd + j_b / 2"
-       ]
-      ]
-     }
+     "fusion": [
+      {
+       "motif": {
+        "forme": {
+         "boite": {
+          "x": [
+           "r_cd - e_sh - l_gr",
+           "r_cd - e_sh"
+          ],
+          "y": [
+           "-w_gr / 2",
+           "w_gr / 2"
+          ],
+          "z": [
+           "z_cd + t_cd",
+           "z_cd + t_cd + e_gr"
+          ]
+         }
+        },
+        "nombre": "n_gr"
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "polygone": [
+             {
+              "arc": {
+               "centre": [
+                0,
+                0
+               ],
+               "rayon": "r_cd - e_sh - l_gr - 1 * j_gr - 0 * ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr)",
+               "de": "0",
+               "a": "180 / (2 * 2 + 0)"
+              }
+             },
+             [
+              "(r_cd - e_sh - l_gr - 1 * j_gr - 0 * ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr) - ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr)) * cos(radians(180 / (2 * 2 + 0)))",
+              "(r_cd - e_sh - l_gr - 1 * j_gr - 0 * ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr) - ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr)) * sin(radians(180 / (2 * 2 + 0)))"
+             ],
+             {
+              "arc": {
+               "centre": [
+                0,
+                0
+               ],
+               "rayon": "r_cd - e_sh - l_gr - 1 * j_gr - 0 * ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr) - ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr)",
+               "de": "180 / (2 * 2 + 0)",
+               "a": "0"
+              }
+             }
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "z_cd + t_cd"
+           },
+           {
+            "z": "z_cd + t_cd + e_gr"
+           }
+          ]
+         }
+        },
+        "nombre": "(2 * 2 + 0)"
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "polygone": [
+             {
+              "arc": {
+               "centre": [
+                0,
+                0
+               ],
+               "rayon": "r_cd - e_sh - l_gr - 2 * j_gr - 1 * ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr)",
+               "de": "0",
+               "a": "180 / 2"
+              }
+             },
+             [
+              "(r_cd - e_sh - l_gr - 2 * j_gr - 1 * ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr) - ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr)) * cos(radians(180 / 2))",
+              "(r_cd - e_sh - l_gr - 2 * j_gr - 1 * ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr) - ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr)) * sin(radians(180 / 2))"
+             ],
+             {
+              "arc": {
+               "centre": [
+                0,
+                0
+               ],
+               "rayon": "r_cd - e_sh - l_gr - 2 * j_gr - 1 * ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr) - ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr)",
+               "de": "180 / 2",
+               "a": "0"
+              }
+             }
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "z_cd + t_cd"
+           },
+           {
+            "z": "z_cd + t_cd + e_gr"
+           }
+          ]
+         }
+        },
+        "nombre": "2"
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "polygone": [
+             {
+              "arc": {
+               "centre": [
+                0,
+                0
+               ],
+               "rayon": "r_cd - e_sh - l_gr - (2 * 1 + 1) * j_gr - 2 * ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr)",
+               "de": "0",
+               "a": "180 / 1"
+              }
+             },
+             [
+              "(r_cd - e_sh - l_gr - (2 * 1 + 1) * j_gr - 2 * ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr) - ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr)) * cos(radians(180 / 1))",
+              "(r_cd - e_sh - l_gr - (2 * 1 + 1) * j_gr - 2 * ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr) - ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr)) * sin(radians(180 / 1))"
+             ],
+             {
+              "arc": {
+               "centre": [
+                0,
+                0
+               ],
+               "rayon": "r_cd - e_sh - l_gr - (2 * 1 + 1) * j_gr - 2 * ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr) - ((w_pst - e_sh - l_gr) / (2 * 1 + 1) - j_gr)",
+               "de": "180 / 1",
+               "a": "0"
+              }
+             }
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "z_cd + t_cd"
+           },
+           {
+            "z": "z_cd + t_cd + e_gr"
+           }
+          ]
+         }
+        },
+        "nombre": "1"
+       }
+      }
+     ]
     }
    ]
   },
@@ -3415,6 +5449,68 @@
    ]
   },
   {
+   "nom": "codeur_entretoises",
+   "groupe": "servo",
+   "matiere": "laiton",
+   "matiere_source": {
+    "deduite": "entretoises hexagonales en laiton"
+   },
+   "role": "codeur : entretoises de la carte (3)",
+   "animation": "fixe",
+   "eclate": [
+    2.9
+   ],
+   "fiche": "codeur_carte",
+   "construction": [
+    {
+     "fusion": [
+      {
+       "hexagone": {
+        "s": "s_en",
+        "z": [
+         "z_cap + h_bfl + e_sh",
+         "z_pcb"
+        ],
+        "centre": [
+         "r_en * cos(radians(360 / n_en / 2))",
+         "r_en * sin(radians(360 / n_en / 2))"
+        ],
+        "angle": 90
+       }
+      },
+      {
+       "hexagone": {
+        "s": "s_en",
+        "z": [
+         "z_cap + h_bfl + e_sh",
+         "z_pcb"
+        ],
+        "centre": [
+         "r_en * cos(radians(180))",
+         "r_en * sin(radians(180))"
+        ],
+        "angle": 90
+       }
+      },
+      {
+       "hexagone": {
+        "s": "s_en",
+        "z": [
+         "z_cap + h_bfl + e_sh",
+         "z_pcb"
+        ],
+        "centre": [
+         "r_en * cos(radians(-360 / n_en / 2))",
+         "r_en * sin(radians(-360 / n_en / 2))"
+        ],
+        "angle": 90
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
    "nom": "codeur_carte",
    "groupe": "servo",
    "matiere": "pcb",
@@ -3429,26 +5525,316 @@
    "fiche": "codeur_carte",
    "construction": [
     {
-     "revolution": {
-      "profil": [
-       [
-        "r_cm",
-        "z_pcb"
-       ],
-       [
-        "r_pcb",
-        "z_pcb"
-       ],
-       [
-        "r_pcb",
-        "z_pcb + e_pcb"
-       ],
-       [
-        "r_cm",
-        "z_pcb + e_pcb"
-       ]
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         {
+          "arc": {
+           "centre": [
+            0,
+            0
+           ],
+           "rayon": "r_pcb",
+           "de": "-90 + a_mp",
+           "a": 90
+          }
+         },
+         [
+          0,
+          "r_pcb"
+         ],
+         {
+          "arc": {
+           "centre": [
+            0,
+            0
+           ],
+           "rayon": "r_pcb",
+           "de": 90,
+           "a": "360 - 90 - a_mp"
+          }
+         }
+        ]
+       },
+       {
+        "cercle": {
+         "r": "r_cm"
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_pcb"
+       },
+       {
+        "z": "z_cp"
+       }
       ]
      }
+    }
+   ]
+  },
+  {
+   "nom": "codeur_vis",
+   "groupe": "servo",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "vis cruciformes en acier zingué"
+   },
+   "role": "codeur : vis de la carte (3)",
+   "animation": "fixe",
+   "eclate": [
+    3.6
+   ],
+   "fiche": "codeur_carte",
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "z_cp"
+           ],
+           [
+            "r_ve",
+            "z_cp"
+           ],
+           [
+            "r_ve",
+            "z_cp + k_ve / 2"
+           ],
+           [
+            "r_ve / 2 + r_ve / 2 / 2",
+            "z_cp + k_ve"
+           ],
+           [
+            0,
+            "z_cp + k_ve"
+           ]
+          ],
+          "segments": 10
+         }
+        },
+        "translation": [
+         "r_en * cos(radians(360 / n_en / 2))",
+         "r_en * sin(radians(360 / n_en / 2))",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "z_cp"
+           ],
+           [
+            "r_ve",
+            "z_cp"
+           ],
+           [
+            "r_ve",
+            "z_cp + k_ve / 2"
+           ],
+           [
+            "r_ve / 2 + r_ve / 2 / 2",
+            "z_cp + k_ve"
+           ],
+           [
+            0,
+            "z_cp + k_ve"
+           ]
+          ],
+          "segments": 10
+         }
+        },
+        "translation": [
+         "r_en * cos(radians(180))",
+         "r_en * sin(radians(180))",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "z_cp"
+           ],
+           [
+            "r_ve",
+            "z_cp"
+           ],
+           [
+            "r_ve",
+            "z_cp + k_ve / 2"
+           ],
+           [
+            "r_ve / 2 + r_ve / 2 / 2",
+            "z_cp + k_ve"
+           ],
+           [
+            0,
+            "z_cp + k_ve"
+           ]
+          ],
+          "segments": 10
+         }
+        },
+        "translation": [
+         "r_en * cos(radians(-360 / n_en / 2))",
+         "r_en * sin(radians(-360 / n_en / 2))",
+         0
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "fusion": [
+        {
+         "transformer": {
+          "forme": {
+           "prisme": {
+            "contours": [
+             {
+              "repete": {
+               "motif": [
+                [
+                 "r_ve / 2 + e_jx",
+                 "-(e_jx / 2)"
+                ],
+                [
+                 "r_ve / 2 + e_jx",
+                 "e_jx / 2"
+                ],
+                [
+                 "e_jx / 2",
+                 "e_jx / 2"
+                ]
+               ],
+               "nombre": "(2 * 2 + 0)"
+              }
+             }
+            ],
+            "couches": [
+             {
+              "z": "z_cp + k_ve / 2"
+             },
+             {
+              "z": "z_cp + k_ve + eps_o"
+             }
+            ]
+           }
+          },
+          "translation": [
+           "r_en * cos(radians(360 / n_en / 2))",
+           "r_en * sin(radians(360 / n_en / 2))",
+           0
+          ]
+         }
+        },
+        {
+         "transformer": {
+          "forme": {
+           "prisme": {
+            "contours": [
+             {
+              "repete": {
+               "motif": [
+                [
+                 "r_ve / 2 + e_jx",
+                 "-(e_jx / 2)"
+                ],
+                [
+                 "r_ve / 2 + e_jx",
+                 "e_jx / 2"
+                ],
+                [
+                 "e_jx / 2",
+                 "e_jx / 2"
+                ]
+               ],
+               "nombre": "(2 * 2 + 0)"
+              }
+             }
+            ],
+            "couches": [
+             {
+              "z": "z_cp + k_ve / 2"
+             },
+             {
+              "z": "z_cp + k_ve + eps_o"
+             }
+            ]
+           }
+          },
+          "translation": [
+           "r_en * cos(radians(180))",
+           "r_en * sin(radians(180))",
+           0
+          ]
+         }
+        },
+        {
+         "transformer": {
+          "forme": {
+           "prisme": {
+            "contours": [
+             {
+              "repete": {
+               "motif": [
+                [
+                 "r_ve / 2 + e_jx",
+                 "-(e_jx / 2)"
+                ],
+                [
+                 "r_ve / 2 + e_jx",
+                 "e_jx / 2"
+                ],
+                [
+                 "e_jx / 2",
+                 "e_jx / 2"
+                ]
+               ],
+               "nombre": "(2 * 2 + 0)"
+              }
+             }
+            ],
+            "couches": [
+             {
+              "z": "z_cp + k_ve / 2"
+             },
+             {
+              "z": "z_cp + k_ve + eps_o"
+             }
+            ]
+           }
+          },
+          "translation": [
+           "r_en * cos(radians(-360 / n_en / 2))",
+           "r_en * sin(radians(-360 / n_en / 2))",
+           0
+          ]
+         }
+        }
+       ]
+      }
+     ]
     }
    ]
   },
@@ -3459,7 +5845,7 @@
    "matiere_source": {
     "deduite": "composants de la carte du codeur"
    },
-   "role": "codeur : composants",
+   "role": "codeur : circuit principal, circuits d'interface et petits composants (implantation non publiée)",
    "animation": "fixe",
    "eclate": [
     3.45
@@ -3471,49 +5857,2668 @@
       {
        "boite": {
         "x": [
-         "-r_cd / 2",
-         "-r_cm - e_sh"
+         "x_qf - a_qf / 2",
+         "x_qf + a_qf / 2"
         ],
         "y": [
-         "-r_cd / 2",
-         "-r_cm"
+         "y_qf - a_qf / 2",
+         "y_qf + a_qf / 2"
         ],
         "z": [
-         "z_pcb + e_pcb",
-         "z_pcb + e_pcb + e_bc"
+         "z_cp + e_bt",
+         "z_cp + e_bt + h_bo"
         ]
        }
       },
       {
        "boite": {
         "x": [
-         "r_cm + e_sh",
-         "r_cd / 2"
+         "x_so - b_so / 2",
+         "x_so + b_so / 2"
         ],
         "y": [
-         "-r_cd / 2",
-         "-r_cm"
+         "y_so - a_so / 2",
+         "y_so + a_so / 2"
         ],
         "z": [
-         "z_pcb + e_pcb",
-         "z_pcb + e_pcb + e_bc / 2"
+         "z_cp + e_bt",
+         "z_cp + e_bt + h_bo"
         ]
        }
       },
       {
        "boite": {
         "x": [
-         "-r_cm",
-         "r_cm"
+         "x_so - b_so / 2",
+         "x_so + b_so / 2"
         ],
         "y": [
-         "r_cm + e_sh",
-         "r_cd / 2 + e_sh"
+         "-y_so - a_so / 2",
+         "-y_so + a_so / 2"
         ],
         "z": [
-         "z_pcb + e_pcb",
-         "z_pcb + e_pcb + e_bc"
+         "z_cp + e_bt",
+         "z_cp + e_bt + h_bo"
         ]
+       }
+      },
+      {
+       "motif": {
+        "forme": {
+         "boite": {
+          "x": [
+           "-b_cm / 2",
+           "b_cm / 2"
+          ],
+          "y": [
+           "-a_cm / 2",
+           "a_cm / 2"
+          ],
+          "z": [
+           "z_cp",
+           "z_cp + h_cm8"
+          ]
+         }
+        },
+        "nombre": "n_cp",
+        "rayon": "r_cp",
+        "depart": "180 + a_c0",
+        "pas": "(180 - 2 * a_c0) / (n_cp - 1)"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "codeur_pattes",
+   "groupe": "servo",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "pattes étamées des boîtiers"
+   },
+   "role": "codeur : pattes soudées des circuits intégrés",
+   "animation": "fixe",
+   "eclate": [
+    3.45
+   ],
+   "fiche": "codeur_carte",
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((0 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((0 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((1 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((1 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((2 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((2 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * 1 + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * 1 + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * 2 + 0) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * 2 + 0) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * 2 + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * 2 + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * (2 * 1 + 1) + 0) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * (2 * 1 + 1) + 0) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * (2 * 1 + 1) + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * (2 * 1 + 1) + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((0 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((0 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((1 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((1 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((2 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((2 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * 1 + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * 1 + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * 2 + 0) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * 2 + 0) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * 2 + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * 2 + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * (2 * 1 + 1) + 0) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * (2 * 1 + 1) + 0) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * (2 * 1 + 1) + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * (2 * 1 + 1) + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((0 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((0 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((1 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((1 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((2 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((2 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * 1 + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * 1 + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * 2 + 0) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * 2 + 0) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * 2 + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * 2 + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * (2 * 1 + 1) + 0) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * (2 * 1 + 1) + 0) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * (2 * 1 + 1) + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * (2 * 1 + 1) + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((0 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((0 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((1 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((1 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((2 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((2 - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * 1 + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * 1 + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * 2 + 0) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * 2 + 0) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * 2 + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * 2 + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * (2 * 1 + 1) + 0) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * (2 * 1 + 1) + 0) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "a_qf / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "a_qf / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * (2 * 1 + 1) + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * (2 * 1 + 1) + 1) - ((2 * (2 * 2 + 0) + 0) - 1) / 2) * p_qf) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         "x_qf",
+         "y_qf",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((0 - ((2 * 2 + 0) - 1) / 2) * p_so) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((0 - ((2 * 2 + 0) - 1) / 2) * p_so) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ],
+        "translation": [
+         "x_so",
+         "y_so",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((1 - ((2 * 2 + 0) - 1) / 2) * p_so) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((1 - ((2 * 2 + 0) - 1) / 2) * p_so) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ],
+        "translation": [
+         "x_so",
+         "y_so",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((2 - ((2 * 2 + 0) - 1) / 2) * p_so) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((2 - ((2 * 2 + 0) - 1) / 2) * p_so) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ],
+        "translation": [
+         "x_so",
+         "y_so",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * 1 + 1) - ((2 * 2 + 0) - 1) / 2) * p_so) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * 1 + 1) - ((2 * 2 + 0) - 1) / 2) * p_so) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ],
+        "translation": [
+         "x_so",
+         "y_so",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((0 - ((2 * 2 + 0) - 1) / 2) * p_so) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((0 - ((2 * 2 + 0) - 1) / 2) * p_so) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "x_so",
+         "y_so",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((1 - ((2 * 2 + 0) - 1) / 2) * p_so) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((1 - ((2 * 2 + 0) - 1) / 2) * p_so) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "x_so",
+         "y_so",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((2 - ((2 * 2 + 0) - 1) / 2) * p_so) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((2 - ((2 * 2 + 0) - 1) / 2) * p_so) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "x_so",
+         "y_so",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * 1 + 1) - ((2 * 2 + 0) - 1) / 2) * p_so) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * 1 + 1) - ((2 * 2 + 0) - 1) / 2) * p_so) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "x_so",
+         "y_so",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((0 - ((2 * 2 + 0) - 1) / 2) * p_so) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((0 - ((2 * 2 + 0) - 1) / 2) * p_so) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ],
+        "translation": [
+         "x_so",
+         "-y_so",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((1 - ((2 * 2 + 0) - 1) / 2) * p_so) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((1 - ((2 * 2 + 0) - 1) / 2) * p_so) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ],
+        "translation": [
+         "x_so",
+         "-y_so",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((2 - ((2 * 2 + 0) - 1) / 2) * p_so) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((2 - ((2 * 2 + 0) - 1) / 2) * p_so) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ],
+        "translation": [
+         "x_so",
+         "-y_so",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * 1 + 1) - ((2 * 2 + 0) - 1) / 2) * p_so) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * 1 + 1) - ((2 * 2 + 0) - 1) / 2) * p_so) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ],
+        "translation": [
+         "x_so",
+         "-y_so",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((0 - ((2 * 2 + 0) - 1) / 2) * p_so) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((0 - ((2 * 2 + 0) - 1) / 2) * p_so) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "x_so",
+         "-y_so",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((1 - ((2 * 2 + 0) - 1) / 2) * p_so) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((1 - ((2 * 2 + 0) - 1) / 2) * p_so) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "x_so",
+         "-y_so",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-((2 - ((2 * 2 + 0) - 1) / 2) * p_so) + w_pa / 2)"
+           },
+           {
+            "z": "-(-((2 - ((2 * 2 + 0) - 1) / 2) * p_so) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "x_so",
+         "-y_so",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp + e_pa"
+             ],
+             [
+              "b_so / 2 + l_pa",
+              "z_cp"
+             ],
+             [
+              "b_so / 2",
+              "z_cp + h_bo / 2 - e_pa"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(-(((2 * 1 + 1) - ((2 * 2 + 0) - 1) / 2) * p_so) + w_pa / 2)"
+           },
+           {
+            "z": "-(-(((2 * 1 + 1) - ((2 * 2 + 0) - 1) / 2) * p_so) - w_pa / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "x_so",
+         "-y_so",
+         0
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "codeur_prise",
+   "groupe": "servo",
+   "matiere": "plastique",
+   "matiere_source": {
+    "deduite": "petite prise de carte en polyamide blanc"
+   },
+   "role": "codeur : prise des fils sur la carte",
+   "animation": "fixe",
+   "eclate": [
+    3.45
+   ],
+   "fiche": "codeur_carte",
+   "construction": [
+    {
+     "boite": {
+      "x": [
+       "-a_pr / 2",
+       "a_pr / 2"
+      ],
+      "y": [
+       "y_pr0",
+       "y_pr1"
+      ],
+      "z": [
+       "z_cp",
+       "z_cp + h_pr"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "codeur_fils",
+   "groupe": "servo",
+   "matiere": "caoutchouc",
+   "matiere_source": {
+    "deduite": "fils isolés (alimentation et liaison série)"
+   },
+   "role": "codeur : fils de la carte au connecteur (alimentation 5 V, liaison série)",
+   "animation": "fixe",
+   "eclate": [
+    3.45,
+    0.6
+   ],
+   "fiche": "servo_fils",
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "tube": {
+        "chemin": [
+         [
+          "-p_fc - p_fc / 2",
+          "y_pr1",
+          "z_pr"
+         ],
+         [
+          "-p_fc - p_fc / 2",
+          "y_pr1 + a_fc",
+          "z_pr"
+         ],
+         [
+          "-p_fc - p_fc / 2",
+          "y_fco - a_fc",
+          "z_fco"
+         ],
+         [
+          "-p_fc - p_fc / 2",
+          "y_fco",
+          "z_fco"
+         ]
+        ],
+        "r": "r_fc",
+        "pli": "pli_f",
+        "segments_section": 4,
+        "pas": 2
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "-p_fc / 2",
+          "y_pr1",
+          "z_pr"
+         ],
+         [
+          "-p_fc / 2",
+          "y_pr1 + a_fc",
+          "z_pr"
+         ],
+         [
+          "-p_fc / 2",
+          "y_fco - a_fc",
+          "z_fco"
+         ],
+         [
+          "-p_fc / 2",
+          "y_fco",
+          "z_fco"
+         ]
+        ],
+        "r": "r_fc",
+        "pli": "pli_f",
+        "segments_section": 4,
+        "pas": 2
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "p_fc / 2",
+          "y_pr1",
+          "z_pr"
+         ],
+         [
+          "p_fc / 2",
+          "y_pr1 + a_fc",
+          "z_pr"
+         ],
+         [
+          "p_fc / 2",
+          "y_fco - a_fc",
+          "z_fco"
+         ],
+         [
+          "p_fc / 2",
+          "y_fco",
+          "z_fco"
+         ]
+        ],
+        "r": "r_fc",
+        "pli": "pli_f",
+        "segments_section": 4,
+        "pas": 2
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "p_fc + p_fc / 2",
+          "y_pr1",
+          "z_pr"
+         ],
+         [
+          "p_fc + p_fc / 2",
+          "y_pr1 + a_fc",
+          "z_pr"
+         ],
+         [
+          "p_fc + p_fc / 2",
+          "y_fco - a_fc",
+          "z_fco"
+         ],
+         [
+          "p_fc + p_fc / 2",
+          "y_fco",
+          "z_fco"
+         ]
+        ],
+        "r": "r_fc",
+        "pli": "pli_f",
+        "segments_section": 4,
+        "pas": 2
        }
       }
      ]
@@ -3526,7 +8531,7 @@
   "titre_de": "le servomoteur",
   "u": 10,
   "ao": 16,
-  "lmin": 4,
+  "lmin": 40,
   "tourne": [
    "servo_rotor"
   ],
@@ -3540,6 +8545,27 @@
   "appui": 0
  },
  "fiches": {
+  "servo_isolant": {
+   "t": "Embouts isolants",
+   "cat": "act",
+   "s": "Plastique moulé",
+   "r": "Coiffent les bouts des dents : ils gardent le fil de cuivre à distance des tôles et retiennent la bobine.",
+   "c": "Sans eux, l’arête d’une tôle finirait par percer l’émail du fil : ce serait un défaut d’isolement, donc un arrêt du variateur."
+  },
+  "servo_connexion": {
+   "t": "Carte de connexion",
+   "cat": "act",
+   "s": "Circuit imprimé en anneau",
+   "r": "Relie les douze bobines en trois phases et porte le départ des fils U, V et W.",
+   "k": "Forme déduite : FANUC ne publie pas l’intérieur de ses moteurs."
+  },
+  "servo_fils": {
+   "t": "Fils internes",
+   "cat": "energie",
+   "s": "Phases, frein, codeur",
+   "r": "Vont des bobines, du frein et de la carte du codeur aux connecteurs, par une fenêtre du carter.",
+   "k": "Couleurs déduites : le manuel ne les donne pas."
+  },
   "servo_vis_capot": {
    "t": "Vis du capot du codeur",
    "cat": "struct",
@@ -3551,7 +8577,7 @@
    "cat": "struct",
    "s": "M3 à six pans creux",
    "r": "Deux vis traversent le flasque arrière et le carter et se vissent dans la bride : elles serrent le moteur.",
-   "c": "Leurs têtes sont au fond des lamages des coins ; les deux autres coins portent les trous de fixation."
+   "c": "Leurs têtes sont au fond des encoches de deux coins ; les deux autres coins portent les trous de fixation."
   },
   "org_servo40": {
    "t": "Servomoteur FANUC β0.2/5000iS (bride □40)",
@@ -3595,9 +8621,12 @@
    "pieces": [
     "stator",
     "bobinage",
-    "tete_bobines"
+    "isolants",
+    "connexion_carte",
+    "connexion_soudures",
+    "fil_phase"
    ],
-   "r": "Paquet de tôles de {L_fer} mm à 12 dents, une bobine par dent."
+   "r": "Paquet de tôles de {L_fer} mm à 12 dents, une bobine par dent ; une carte en anneau relie les bobines en trois phases."
   },
   {
    "id": "rotor",
@@ -3639,8 +8668,13 @@
     "codeur_del",
     "codeur_reticule",
     "codeur_photodiodes",
+    "codeur_entretoises",
     "codeur_carte",
-    "codeur_puce"
+    "codeur_vis",
+    "codeur_puce",
+    "codeur_pattes",
+    "codeur_prise",
+    "codeur_fils"
    ],
    "r": "Codeur absolu sous le capot arrière en plastique."
   },
@@ -3651,19 +8685,21 @@
    "pieces": [
     "bride",
     "centrage",
+    "bride_epaulement",
     "joint_arbre",
     "carter",
     "flasque_arriere",
     "vis_tirant",
     "capot_codeur",
-    "capot_codeur_dessus",
+    "plaque",
+    "plaque_texte",
     "vis_capot",
     "connecteur",
     "connecteur_codeur",
     "cable_puissance",
     "cable_codeur"
    ],
-   "r": "Bride, carter, capot du codeur ; embases et fiches des câbles."
+   "r": "Bride en aluminium nu, corps noir, capot du codeur en plastique ; embases et fiches des câbles."
   }
  ],
  "apercu": {
@@ -3735,7 +8771,7 @@
   "tolerance": 0.05,
   "boite": {
    "x_min": "-c_b / 2",
-   "x_max": "c_b / 2",
+   "x_max": "c_b / 2 + e_et + e_tx",
    "y_min": "-c_b / 2",
    "y_max": "c_b / 2 + s_pe + L_cab",
    "z_min": "-L_a",
@@ -3759,7 +8795,7 @@
     "rayon_min": 0
    },
    {
-    "piece": "capot_codeur_dessus",
+    "piece": "capot_codeur",
     "z_max": "A"
    },
    {
@@ -3769,11 +8805,9 @@
    },
    {
     "piece": "bobinage",
-    "composantes": "2 * Z_enc"
-   },
-   {
-    "piece": "tete_bobines",
-    "composantes": "Z_enc"
+    "composantes": "2 * Z_enc",
+    "z_min": "z_fer0 - h_tb",
+    "z_max": "z_fer1 + h_tb"
    },
    {
     "piece": "roulement_avant_billes",
@@ -3798,7 +8832,8 @@
    },
    {
     "piece": "capot_codeur",
-    "z_min": "z_cap"
+    "z_min": "z_cap",
+    "z_max": "A"
    },
    {
     "piece": "vis_tirant",
@@ -3832,7 +8867,12 @@
     "verre": "rho_verre",
     "del": "rho_pbt",
     "friction": "rho_frot",
-    "caoutchouc": "rho_cao"
+    "caoutchouc": "rho_cao",
+    "encre": "rho_cao",
+    "polyamide": "rho_pa",
+    "laiton": "rho_lai",
+    "etiquette": "rho_pbt",
+    "gaine_rouge": "rho_cao"
    }
   },
   "contacts_serres": [
@@ -3843,16 +8883,21 @@
    [
     "vis_tirant",
     "bride"
+   ],
+   [
+    "joint_arbre",
+    "arbre"
    ]
   ]
  },
  "budget": {
-  "corde": 0.02,
-  "triangles": 140000,
-  "piece": 30000,
+  "corde": 0.025,
+  "triangles": 60000,
+  "piece": 12000,
   "site": {
-   "triangles": 520000,
-   "piece": 110000
+   "corde": 0.012,
+   "triangles": 120000,
+   "piece": 24000
   }
  }
 }

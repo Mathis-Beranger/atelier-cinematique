@@ -139,7 +139,7 @@ function inspVar(base, kind) {
   const m = base.clone(), glb = !!base.userData.glb, o0 = base.userData.o0 ?? (!atelier && base.transparent ? base.opacity : 1), decal = !!(base.map && base.transparent) || /^decal\|/.test(base.name || '');
   const hollow = kind.endsWith('h');                                       // carter de robot : creux dans la réalité (le modèle CAO est plein)
   const po0 = base.userData.po0 || [base.polygonOffset, base.polygonOffsetFactor, base.polygonOffsetUnits];
-  m.userData = { ibase: base, kind, o0, glb, decal, po0 }; m.side = THREE.DoubleSide; m.clippingPlanes = [INSP.plane]; m.clipShadows = false;
+  m.userData = { ibase: base, kind, o0, glb, decal, po0, encre: /^encre/.test(base.name || '') }; m.side = THREE.DoubleSide; m.clippingPlanes = [INSP.plane]; m.clipShadows = false;
   if ('emissive' in m) {
     if (kind === 'S') { m.emissive = new THREE.Color(0xff6a10); m.emissiveIntensity = 0.5; }
     if (kind === 'H') { m.emissive = new THREE.Color(0x3b8bff); m.emissiveIntensity = 0.45; }
@@ -330,10 +330,10 @@ function inspMatParams() {
     // Pièces emboîtées (stator dans le carter, roulement dans la bride) : surfaces confondues. La surface translucide passe un cheveu derrière,
     // sinon elle scintille en stries sur la pièce qu'elle recouvre.
     // Deux pièces opaques aux faces confondues (organes emboîtés, faces d'une coupe) se départagent toujours de la même façon :
-    // les matières colorées (aimants, cuivre, carte, isolants) devant, puis le métal clair (arbre, pièces usinées) devant le sombre (carters).
+    // les matières colorées (aimants, cuivre, carte, isolants) et l'encre des plaques devant, puis le métal clair (arbre, pièces usinées) devant le sombre (carters).
     // Seulement pour un ensemble ouvert (vu de près) : sur le robot entier, ces décalages valent des millimètres et créeraient d'autres conflits.
     const p = u.po0, c = u.capCol.value, vif = Math.max(c.x, c.y, c.z) - Math.min(c.x, c.y, c.z) > 0.18, v = INSP.foc ? 1.5 : 1;
-    const r = INSP.foc && !tr && !vif ? 1 + Math.round(20 * (1 - (c.x + c.y + c.z) / 3)) : 0;
+    const r = INSP.foc && !tr && !vif && !u.encre ? 1 + Math.round(20 * (1 - (c.x + c.y + c.z) / 3)) : 0;
     m.polygonOffset = p[0] || tr || r > 0; m.polygonOffsetFactor = p[0] ? p[1] : tr ? 4 * v : r * 0.2; m.polygonOffsetUnits = p[0] ? p[2] : tr ? 200 * v : r * 8;      // p[0] : décalque, il garde son avance
     m.opacity = op; u.cap.value = cut && !tr && !u.decal ? 1 : 0;
     // Ensemble ouvert et coupé : le shader écrit la profondeur pour avancer la section (variante INSP_SEC) ; polygonOffset reste actif.
@@ -341,7 +341,7 @@ function inspMatParams() {
     if (sec !== ('INSP_SEC' in m.defines)) { if (sec) m.defines.INSP_SEC = ''; else delete m.defines.INSP_SEC; m.needsUpdate = true; }
   }));
   // Plaque signalétique : une tôle nue. Sur un carter vitré elle ferait un carré gris qui flotte : on l'efface avec lui.
-  INSP.units.forEach(u => { if (u.base !== 'plaque') return; const off = INSP.hidden.has(u) || !!INSP.foc && !INSP.foc.set.has(u); u.meshes.forEach(m => { m.visible = !off && !(m.material.transparent && m.material.opacity < 0.5); }); });
+  INSP.units.forEach(u => { if (!/^plaque(_texte)?$/.test(u.base)) return; const off = INSP.hidden.has(u) || !!INSP.foc && !INSP.foc.set.has(u); u.meshes.forEach(m => { m.visible = !off && !(m.material.transparent && m.material.opacity < 0.5); }); });
 }
 // Plan de coupe : X, Y ou Z ; la moitié tournée vers la caméra disparaît (⇄ garde l'autre)
 function inspCutSync() {

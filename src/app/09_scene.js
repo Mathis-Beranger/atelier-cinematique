@@ -283,7 +283,7 @@ const USURE = {
   souple: { a: 0.08, ar: 0.05, c: 0.25, cr: 0.1, p: [0.16, 0.15, 0.14], o: 0.7 },
 };
 const usureDe = name => name === 'verre' ? null : /^(acier|alu(?!_noir)|vis_acier|ressort|laiton|cuivre|fonte|toles|aimant)/.test(name) ? 'metal'
-  : /^(caoutchouc|courroie|friction|polyamide|pcb|puce|del)/.test(name) ? 'souple' : 'peinture';
+  : /^(caoutchouc|courroie|friction|polyamide|pcb|puce|del|etiquette|encre|gaine)/.test(name) ? 'souple' : 'peinture';
 const GLB_US = new WeakMap();            // matière → { t : carte d'occlusion fine, a, b : réglages de USURE } (hors de userData, que clone() recopie en JSON)
 // Occlusion (attribut « ao ») et usure (masques cuits) dans un nuanceur physique : partagé par l'atelier (glbAO) et l'inspecteur (inspVar)
 function glbAOInject(sh, us) {
@@ -382,7 +382,7 @@ const ORG_GRAIN = { acier: 'tourne', acier_sombre: 'tourne', alu: 'tourne', acie
 // (cartes cuites) ne prennent pas leur filet de lumière. Noir satiné un peu relevé, reflets du studio renforcés. Réglé à l'œil sur des captures.
 const ORG_FINI = { peinture_noire: { c: '#25282C', r: 0.5, m: 0, env: 1.5 }, puce: { c: '#202327', r: 0.44, m: 0, env: 1.5 },
   caoutchouc: { c: '#222325', r: 0.72, m: 0, env: 1.3 }, courroie: { c: '#24282C', r: 0.78, m: 0, env: 1.3 }, acier_brunit: { env: 1.25 }, alu_noir: { env: 1.25 },
-  pcb: { r: 0.3, cc: 0.6, ccr: 0.15, env: 1.1 },                                // vernis épargne brillant sur le verre-époxy
+  pcb: { r: 0.45, cc: 0.35, ccr: 0.35, env: 1 },                                // vernis épargne brillant sur le verre-époxy
   aimant_n: { r: 0.62, m: 0.15, env: 1 }, aimant_s: { r: 0.62, m: 0.15, env: 1 } };   // aimants frittés revêtus : mats (couleurs des pôles gardées)
 function orgFinish(m) {
   const f = ORG_FINI[m.name.replace(/\|carter$/, '')]; if (!f) return;
