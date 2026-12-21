@@ -217,6 +217,8 @@ Formes :
 | `hexagone` | `s` (sur plats), `z`, `centre`, `angle` | |
 | `sphere`, `tore` | `r`, `centre` · `R`, `r`, `z` | |
 | `helice` | `r`, `pas` (mm par tour, négatif : à gauche), `z` [a, b], `r_section`, `depart` (°), `segments` (par tour), `segments_section` | tube le long d'une hélice, en triangles : gorge de vis à billes (avec `percer`), ressort |
+| `tube` | `chemin` ([x, y, z]…), `r`, `pli` (rayon de pliage aux points intermédiaires), `segments_section`, `pas` (segments par pli) | fil, câble, durite : tube plein plié, bouts fermés |
+| `texte` | `t` (les `{expressions}` y sont remplacées), `h` (hauteur des capitales), `z` [a, b], `centre` ou `place` (début de la ligne de base), `largeur` (texte resserré ou élargi à cette largeur) | texte en relief, police bâton (capitales, chiffres, `i`, `β`, `. : - /`) : plaque signalétique, marquage moulé |
 | `graisse_denture` | `N`, `m`, `cote`, `niveau` (modules), `z` [a, b], `jeu`, `fond`, `k`, `phase`, `na` | graisse au fond des creux d'une denture S (`denture_s.graisse`), un prisme par creux |
 | `trou` | `d`, `z` [faces traversées], `centre`, `chanfrein_bas`, `chanfrein_haut`, `fond` (`debouchant`, `conique_bas`, `conique_haut`) | outil de perçage : dépasse les faces de 0,05 mm, pointe à 118° |
 | `taraudage` | `M`, `z`, `centre`, `fond` | perçage d − p (pas gros ISO 261), fraisé au diamètre nominal |

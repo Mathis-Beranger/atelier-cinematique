@@ -128,6 +128,40 @@ class Formes(unittest.TestCase):
         with self.assertRaises(sc.ErreurFiche):
             self.f.forme({'helice': {'r': 1, 'pas': 20, 'z': [0, 60], 'r_section': 1.5}}, 'h')
 
+    def test_tube_ferme(self):
+        f = {'tube': {'chemin': [[0, 0, 0], [0, 0, 'D / 2'], ['D / 2', 0, 'D / 2'], ['D / 2', 'D / 2', 'D / 2']], 'r': 1, 'pli': 'D / 2 / 2 / 2'}}
+        h = self.f.forme(f, 't')
+        V, F = np.asarray(h['V']), triangles(h['F'])
+        t = topologie(V, F)
+        self.assertEqual((t['bord'], t['multiple'], t['incoherent'], t['corps']), (0, 0, 0, 1))
+        L = 60 - 4 * 5 + 2 * 5 * math.pi / 2                                      # trois côtés de 20, deux coudes de rayon 5
+        self.assertLess(abs(t['volume'] / (math.pi * L) - 1), 0.05)
+        self.assertAlmostEqual(np.linalg.norm(V - [20, 20, 20], axis=1).min(), 0, delta=1e-9)
+        f['tube']['pli'] = 'D'                                                     # plus grand que les côtés
+        with self.assertRaises(sc.ErreurFiche):
+            self.f.forme(f, 't')
+
+    def test_texte(self):
+        h = self.f.forme({'texte': {'t': 'FANUC {D}', 'h': 2, 'z': [0, 1], 'centre': [0, 0], 'largeur': 'D / 2'}}, 't')
+        P = np.concatenate([np.asarray(g['contours'][0]['points']) for g in h['formes']])
+        self.assertEqual(len(h['formes']), 7)
+        self.assertAlmostEqual(P[:, 1].max() - P[:, 1].min(), 2, delta=1e-9)
+        self.assertAlmostEqual(P[:, 0].max(), -P[:, 0].min(), delta=1e-9)
+        self.assertAlmostEqual(P[:, 0].max(), 10, delta=1e-9)
+        with self.assertRaises(sc.ErreurFiche):
+            self.f.forme({'texte': {'t': '~', 'h': 2, 'z': [0, 1]}}, 't')
+
+    def test_police(self):
+        for c, corps in sc.LETTRES.items():
+            for lettre in corps:
+                with self.subTest(c):
+                    self.assertGreater(sc.aire(lettre[0]), 0)                     # contour extérieur dans le sens direct
+                    self.assertEqual([x for q in lettre for x in sc.auto_intersections(q)], [])
+                    x, y = np.asarray(lettre[0]).T
+                    for q in lettre[1:]:
+                        u, v = np.asarray(q).T
+                        self.assertTrue(x.min() < u.min() and u.max() < x.max() and y.min() < v.min() and v.max() < y.max())
+
     def test_entoure(self):
         c = self.f._contour({'entoure': {'cercles': [[0, 0, 24], [92, -26, 9.6]]}}, 'c')
         P = np.asarray(c['points'])

@@ -935,6 +935,37 @@ class Fiche:
         V, F = helice(r, pas, z0, z1, rs, n, k, math.radians(self.v(d.get('depart', 0), ou + '.depart')))
         return {'type': 'maillage', 'V': V.tolist(), 'F': F, 'M': None}
 
+    def _f_tube(self, d, ou):
+        """Tube plein de rayon r le long d'un chemin de points [x, y, z], plié au rayon « pli » à chaque point intermédiaire, bouts
+        fermés : fil, câble, durite. « pas » : segments par pli (écart de corde par défaut)."""
+        self._cles(d, {'chemin', 'r', 'pli', 'segments_section', 'pas'}, ou, ('chemin', 'r'))
+        P = [[self.v(x, ou + '.chemin') for x in p] for p in d['chemin']]
+        rs = self.v(d['r'], ou + '.r')
+        pli = self.v(d['pli'], ou + '.pli') if 'pli' in d else 0.0
+        k = self._n(d['segments_section']) if 'segments_section' in d else max(8, segments_auto(rs, self.corde, 2, 8))
+        try:
+            V, F = tube(P, rs, pli, k, self._n(d['pas']) if 'pas' in d else None, self.corde)
+        except ValueError as x:
+            raise ErreurFiche(f'{ou} : {x}')
+        return {'type': 'maillage', 'V': V.tolist(), 'F': F, 'M': None}
+
+    def _f_texte(self, d, ou):
+        """Texte en relief (police bâton, un prisme par caractère) : t, h (hauteur des capitales), z [a, b], centre [x, y] (milieu du
+        texte) ou place [x, y] (début de la ligne de base), largeur (facultative : le texte est resserré ou élargi à cette largeur)."""
+        self._cles(d, {'t', 'h', 'z', 'centre', 'place', 'largeur'}, ou, ('t', 'h', 'z'))
+        z0, z1 = sorted(self.v(z, ou + '.z') for z in d['z'])
+        try:
+            L, larg = texte_contours(self.texte(d['t'], ou + '.t'))
+        except ValueError as x:
+            raise ErreurFiche(f'{ou} : {x}')
+        e = self.v(d['h'], ou + '.h') / H_LETTRE
+        ex = self.v(d['largeur'], ou + '.largeur') / larg if 'largeur' in d else e
+        c = [self.v(x, ou) for x in d.get('place', d.get('centre', [0, 0]))]
+        dx, dy = (c[0], c[1]) if 'place' in d else (c[0] - ex * larg / 2, c[1] - e * H_LETTRE / 2)
+        return {'type': 'fusion', 'M': None, 'formes': [
+            {'type': 'prisme', 'contours': [{'type': 'points', 'points': [[dx + ex * x, dy + e * y] for x, y in q]} for q in lettre],
+             'couches': [{'z': z0, 'chanfrein': None}, {'z': z1, 'chanfrein': None}], 'M': None} for lettre in L]}
+
     def _f_graisse_denture(self, d, ou):
         """Graisse au fond des creux d'une denture S (denture_s.graisse) : un prisme par creux, de z[0] à z[1], rempli sur
         « niveau » modules depuis le fond. Matière « graisse » : quantité d'après le document du fabricant (voir _pieces)."""
@@ -1399,6 +1430,132 @@ def helice(r, pas, z0, z1, rs, n, k, a0=0.0):
     if vol < 0:
         F = [tuple(q[::-1]) for q in F]
     return V, F
+
+
+def tube(P, rs, pli, k, pas=None, corde=CORDE):
+    """(V, F) d'un tube plein de rayon rs le long de la ligne brisée P, dont chaque coin est remplacé par un arc de rayon pli ; k points
+    sur la section, repère transporté sans torsion, bouts fermés par des éventails ; triangles, faces vers l'extérieur."""
+    P = [np.asarray(p, float) for p in P]
+    if len(P) < 2 or rs <= 0 or any(np.linalg.norm(b - a) < 1e-9 for a, b in zip(P, P[1:])):
+        raise ValueError('tube : au moins deux points distincts et r > 0')
+    C, T, reste = [P[0]], [(P[1] - P[0]) / np.linalg.norm(P[1] - P[0])], np.linalg.norm(P[1] - P[0])
+    for i in range(1, len(P) - 1):
+        u, v = P[i] - P[i - 1], P[i + 1] - P[i]
+        lv = np.linalg.norm(v)
+        u, v = u / np.linalg.norm(u), v / lv
+        a = math.acos(max(-1.0, min(1.0, float(u @ v))))
+        if a < 1e-6:
+            reste += lv
+            continue
+        t = pli * math.tan(a / 2)
+        if pli <= rs or t > reste + 1e-9 or t > lv + 1e-9 or a > math.pi - 1e-3:
+            raise ValueError(f'tube : pli de rayon {pli:.3f} impossible au point {i} (r {rs:.3f}, longueurs {reste:.3f} et {lv:.3f}, il en faut {t:.3f})')
+        n = np.cross(u, v)
+        n /= np.linalg.norm(n)
+        centre = P[i] - t * u + pli * np.cross(n, u)
+        m = pas or max(2, math.ceil(a / (2 * math.acos(max(-1.0, 1 - corde / (pli + rs))))))
+        for b in np.linspace(0, a, m + 1):
+            w = math.cos(b) * u + math.sin(b) * np.cross(n, u)                     # tangente
+            q = centre + pli * (math.sin(b) * u - math.cos(b) * np.cross(n, u))
+            if np.linalg.norm(q - C[-1]) > 1e-9:
+                C.append(q)
+                T.append(w)
+        reste = lv - t
+    if np.linalg.norm(P[-1] - C[-1]) > 1e-9:
+        C.append(P[-1])
+        T.append((P[-1] - P[-2]) / np.linalg.norm(P[-1] - P[-2]))
+    N = np.cross(T[0], [1.0, 0, 0] if abs(T[0][0]) < 0.9 else [0, 1.0, 0])
+    N /= np.linalg.norm(N)
+    f, V = np.arange(k) * TAU / k, []
+    for c, t in zip(C, T):
+        N = N - (N @ t) * t                                                        # transport de proche en proche : plis de quelques degrés
+        N /= np.linalg.norm(N)
+        V.append(c + rs * (np.outer(np.cos(f), N) + np.outer(np.sin(f), np.cross(t, N))))
+    m, V = len(C) - 1, np.concatenate(V + [C[0][None], C[-1][None]])
+    a, b = len(V) - 2, len(V) - 1
+    F = [q for i in range(m) for j in range(k) for q in ((i * k + j, i * k + (j + 1) % k, (i + 1) * k + (j + 1) % k),
+                                                        (i * k + j, (i + 1) * k + (j + 1) % k, (i + 1) * k + j))]
+    F += [(a, (j + 1) % k, j) for j in range(k)] + [(b, m * k + j, m * k + (j + 1) % k) for j in range(k)]
+    return V, F
+
+
+# Police bâton des textes en relief (forme « texte ») : capitales de 7 de haut et 4,4 de large, trait de 1,1, coins coupés. Un caractère est une liste
+# de lettres (corps séparés : le point du i), une lettre un contour extérieur (sens direct) suivi de ses trous.
+H_LETTRE, _INTER, _ESPACE = 7.0, 1.3, 2.6
+_BOITE = lambda x0, y0, x1, y1: [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+_ROND = [(1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 5.9), (3.3, 7), (1.1, 7), (0, 5.9), (0, 1.1)]
+_BAS, _HAUT, _PLEIN = _BOITE(1.1, 1.1, 3.3, 2.95), _BOITE(1.1, 4.05, 3.3, 5.9), _BOITE(1.1, 1.1, 3.3, 5.9)
+LETTRES = {
+    'A': [[[(0, 0), (1.1, 0), (1.1, 2), (3.3, 2), (3.3, 0), (4.4, 0), (4.4, 5.9), (3.3, 7), (1.1, 7), (0, 5.9)], _BOITE(1.1, 3.1, 3.3, 5.9)]],
+    'B': [[[(0, 0), (3.6, 0), (4.4, 0.8), (4.4, 3), (3.9, 3.5), (4.4, 4), (4.4, 6.2), (3.6, 7), (0, 7)], _BAS, _HAUT]],
+    'C': [[[(1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 2.2), (3.3, 2.2), (3.3, 1.1), (1.1, 1.1), (1.1, 5.9), (3.3, 5.9), (3.3, 4.8), (4.4, 4.8),
+            (4.4, 5.9), (3.3, 7), (1.1, 7), (0, 5.9), (0, 1.1)]]],
+    'D': [[[(0, 0), (3.3, 0), (4.4, 1.1), (4.4, 5.9), (3.3, 7), (0, 7)], _PLEIN]],
+    'E': [[[(0, 0), (4.4, 0), (4.4, 1.1), (1.1, 1.1), (1.1, 2.95), (3.8, 2.95), (3.8, 4.05), (1.1, 4.05), (1.1, 5.9), (4.4, 5.9), (4.4, 7), (0, 7)]]],
+    'F': [[[(0, 0), (1.1, 0), (1.1, 2.75), (3.8, 2.75), (3.8, 3.85), (1.1, 3.85), (1.1, 5.9), (4.4, 5.9), (4.4, 7), (0, 7)]]],
+    'G': [[[(1.1, 0), (4.4, 0), (4.4, 3.8), (2.2, 3.8), (2.2, 2.7), (3.3, 2.7), (3.3, 1.1), (1.1, 1.1), (1.1, 5.9), (4.4, 5.9), (4.4, 7), (1.1, 7),
+            (0, 5.9), (0, 1.1)]]],
+    'H': [[[(0, 0), (1.1, 0), (1.1, 2.95), (3.3, 2.95), (3.3, 0), (4.4, 0), (4.4, 7), (3.3, 7), (3.3, 4.05), (1.1, 4.05), (1.1, 7), (0, 7)]]],
+    'I': [[_BOITE(0, 0, 1.1, 7)]],
+    'J': [[[(1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 7), (3.3, 7), (3.3, 1.1), (1.1, 1.1), (1.1, 2), (0, 2), (0, 1.1)]]],
+    'K': [[[(0, 0), (1.1, 0), (1.1, 2.7), (1.6, 3.2), (3.1, 0), (4.4, 0), (2.4, 3.9), (4.4, 7), (3.1, 7), (1.1, 4.4), (1.1, 7), (0, 7)]]],
+    'L': [[[(0, 0), (4.4, 0), (4.4, 1.1), (1.1, 1.1), (1.1, 7), (0, 7)]]],
+    'M': [[[(0, 0), (1.1, 0), (1.1, 4.6), (2.7, 2.2), (4.3, 4.6), (4.3, 0), (5.4, 0), (5.4, 7), (4.2, 7), (2.7, 4.2), (1.2, 7), (0, 7)]]],
+    'N': [[[(0, 0), (1.1, 0), (1.1, 4.4), (3.3, 0), (4.4, 0), (4.4, 7), (3.3, 7), (3.3, 2.6), (1.1, 7), (0, 7)]]],
+    'O': [[_ROND, _PLEIN]],
+    'P': [[[(0, 0), (1.1, 0), (1.1, 2.6), (3.3, 2.6), (4.4, 3.7), (4.4, 5.9), (3.3, 7), (0, 7)], _BOITE(1.1, 3.7, 3.3, 5.9)]],
+    'Q': [[_ROND, _PLEIN], [[(2.6, -1.3), (3.8, -1.3), (3, -0.1), (1.8, -0.1)]]],
+    'R': [[[(0, 0), (1.1, 0), (1.1, 2.6), (1.85, 2.6), (3.1, 0), (4.4, 0), (3.15, 2.65), (4.4, 3.7), (4.4, 5.9), (3.3, 7), (0, 7)],
+           _BOITE(1.1, 3.7, 3.3, 5.9)]],
+    'S': [[[(1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 3.25), (3.6, 4.05), (1.1, 4.05), (1.1, 5.9), (3.3, 5.9), (3.3, 5.3), (4.4, 5.3), (4.4, 5.9), (3.3, 7),
+            (1.1, 7), (0, 5.9), (0, 3.75), (0.8, 2.95), (3.3, 2.95), (3.3, 1.1), (1.1, 1.1), (1.1, 1.7), (0, 1.7), (0, 1.1)]]],
+    'T': [[[(1.65, 0), (2.75, 0), (2.75, 5.9), (4.4, 5.9), (4.4, 7), (0, 7), (0, 5.9), (1.65, 5.9)]]],
+    'U': [[[(1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 7), (3.3, 7), (3.3, 1.1), (1.1, 1.1), (1.1, 7), (0, 7), (0, 1.1)]]],
+    'V': [[[(1.6, 0), (2.8, 0), (4.4, 7), (3.2, 7), (2.2, 1.9), (1.2, 7), (0, 7)]]],
+    'W': [[[(1, 0), (2.1, 0), (3, 3.6), (3.9, 0), (5, 0), (6, 7), (4.85, 7), (4.35, 2.6), (3.5, 6), (2.5, 6), (1.65, 2.6), (1.15, 7), (0, 7)]]],
+    'X': [[[(0, 0), (1.3, 0), (2.2, 2.3), (3.1, 0), (4.4, 0), (2.95, 3.5), (4.4, 7), (3.1, 7), (2.2, 4.7), (1.3, 7), (0, 7), (1.45, 3.5)]]],
+    'Y': [[[(1.65, 0), (2.75, 0), (2.75, 2.9), (4.4, 7), (3.15, 7), (2.2, 4.3), (1.25, 7), (0, 7), (1.65, 2.9)]]],
+    'Z': [[[(0, 0), (4.4, 0), (4.4, 1.1), (1.5, 1.1), (4.4, 5.7), (4.4, 7), (0, 7), (0, 5.9), (2.9, 5.9), (0, 1.3)]]],
+    '0': [[_ROND, _PLEIN]],
+    '1': [[[(1.2, 0), (2.3, 0), (2.3, 7), (1.3, 7), (0, 5.8), (0, 4.6), (1.2, 5.5)]]],
+    '2': [[[(0, 0), (4.4, 0), (4.4, 1.1), (1.6, 1.1), (4.4, 3.9), (4.4, 5.9), (3.3, 7), (1.1, 7), (0, 5.9), (0, 5.1), (1.1, 5.1), (1.1, 5.9), (3.3, 5.9),
+            (3.3, 4.35), (0, 1.3)]]],
+    '3': [[[(1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 3), (3.8, 3.5), (4.4, 4), (4.4, 5.9), (3.3, 7), (1.1, 7), (0, 5.9), (0, 5.3), (1.1, 5.3), (1.1, 5.9),
+            (3.3, 5.9), (3.3, 4.05), (1.5, 4.05), (1.5, 2.95), (3.3, 2.95), (3.3, 1.1), (1.1, 1.1), (1.1, 1.7), (0, 1.7), (0, 1.1)]]],
+    '4': [[[(2.7, 0), (3.8, 0), (3.8, 1.6), (4.5, 1.6), (4.5, 2.7), (3.8, 2.7), (3.8, 7), (2.5, 7), (0, 2.8), (0, 1.6), (2.7, 1.6)],
+           [(1.2, 2.7), (2.7, 2.7), (2.7, 5.25)]]],
+    '5': [[[(1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 3.45), (3.3, 4.55), (1.1, 4.55), (1.1, 5.9), (4.4, 5.9), (4.4, 7), (0, 7), (0, 3.45), (3.3, 3.45),
+            (3.3, 1.1), (1.1, 1.1), (1.1, 1.7), (0, 1.7), (0, 1.1)]]],
+    '6': [[[(1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 3.15), (3.3, 4.25), (1.1, 4.25), (1.1, 5.9), (4.1, 5.9), (4.1, 7), (1.1, 7), (0, 5.9), (0, 1.1)],
+           _BOITE(1.1, 1.1, 3.3, 3.15)]],
+    '7': [[[(0.9, 0), (2.1, 0), (4.4, 5.7), (4.4, 7), (0, 7), (0, 5.9), (3.2, 5.9)]]],
+    '8': [[[(1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 3), (3.9, 3.5), (4.4, 4), (4.4, 5.9), (3.3, 7), (1.1, 7), (0, 5.9), (0, 4), (0.5, 3.5), (0, 3), (0, 1.1)],
+           _BAS, _HAUT]],
+    '9': [[[(0.3, 0), (3.3, 0), (4.4, 1.1), (4.4, 5.9), (3.3, 7), (1.1, 7), (0, 5.9), (0, 3.85), (1.1, 2.75), (3.3, 2.75), (3.3, 1.1), (0.3, 1.1)],
+           _BOITE(1.1, 3.85, 3.3, 5.9)]],
+    'i': [[_BOITE(0, 0, 1.1, 4.8)], [_BOITE(0, 5.8, 1.1, 7)]],
+    'β': [[[(0, -1.6), (1.1, -1.6), (1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 2.9), (3.8, 3.5), (4.2, 4), (4.2, 5.9), (3.1, 7), (1.1, 7), (0, 5.9)],
+           _BAS, _BOITE(1.1, 4.05, 3.1, 5.9)]],
+    '.': [[_BOITE(0, 0, 1.1, 1.1)]], ':': [[_BOITE(0, 0.8, 1.1, 1.9)], [_BOITE(0, 4, 1.1, 5.1)]], '-': [[_BOITE(0, 3, 2.6, 4.1)]],
+    '/': [[[(0, -0.4), (1.1, -0.4), (3.2, 7.4), (2.1, 7.4)]]],
+}
+
+
+def texte_contours(t):
+    """(lettres, largeur) d'un texte de la police bâton, début de la ligne de base en (0, 0) : une lettre = [contour, trous…]."""
+    out, x = [], 0.0
+    for c in t:
+        if c == ' ':
+            x += _ESPACE
+            continue
+        if c not in LETTRES:
+            raise ValueError(f'texte : caractère « {c} » absent de la police bâton ({"".join(LETTRES)})')
+        corps = LETTRES[c]
+        out += [[[(x + px, py) for px, py in q] for q in lettre] for lettre in corps]
+        x += max(px for lettre in corps for q in lettre for px, _ in q) + _INTER
+    if not out:
+        raise ValueError('texte vide')
+    return out, x - _INTER
 
 
 def entourer(cercles, n=None, corde=CORDE):
