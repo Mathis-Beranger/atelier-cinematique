@@ -81,8 +81,10 @@ un contour), rampe au-dessus, bande verticale derrière à droite pour le liser�
 de métal qui lui font face. Ouverture f/22, capteur 24 × 36, mise au point sur l'avant du sujet. Disposition et puissances : DÉDUIT (réglées à l'œil).
 
 **La table** est une plaque de granit de contrôle, calculée et non maillée (`dalle`) : la plus petite de `PHOTO_PLATEAU.dalles` qui dépasse assez du sujet (300 × 200 × 65 mm à
-2400 × 1200 × 200 mm, dimensions du commerce, granit noir de la série 517 de Mitutoyo [22]), arêtes chanfreinées, dessus rodé satiné, grains de 0,3 à 1 mm. Teinte (plus claire dans le thème
+2400 × 1200 × 200 mm), arêtes chanfreinées, dessus rodé satiné, grains de 0,3 à 1 mm. Teinte (plus claire dans le thème
 clair, pour que les pièces noires s'en détachent), grains, chanfrein et rugosité : DÉDUIT. Elle est posée devant un fond de papier gris (sol, congé, mur), plus sombre que les pièces blanches.
+Formats arrondis au voisinage de ceux du catalogue [22] : 8 × 12 pouces (203 × 305 mm, épaisseur 51 ou 76), 12 × 18 (305 × 457, 76 ou 102), 24 × 30 (610 × 762, 102 à 127), 36 × 60 (914 × 1524,
+203 à 305), 48 × 96 (1219 × 2438, 254 à 356). Nos épaisseurs sont DÉDUIT ; celles des deux grandes plaques sont plus faibles que celles du catalogue.
 
 - Robot entier : l'embase (z = 0) sur la table, ses vis de fixation dedans. Ensemble ouvert : posé sur son sommet le plus bas (`photoAppui`, au sommet près : pas de boîte englobante).
 - Composant vu par-dessous : la table n'est jamais un plafond. Il est couché sur le côté opposé à l'appareil, un réducteur sur sa tranche et face à l'appareil ; vu d'aplomb, il est retourné.
@@ -192,6 +194,6 @@ l'inspecteur prennent 8 à 24 s pour 64 échantillons et 15 à 52 s jusqu'à la 
 19. M. Born, E. Wolf, « Principles of Optics », Cambridge University Press (lame à faces parallèles).
 20. P. Bauszat, M. Eisemann, M. Magnor, « Guided image filtering for interactive high-quality global illumination », Computer Graphics Forum 30(4), 2011.
 21. B. Bitterli et al., « Nonlinearly weighted first-order regression for denoising Monte Carlo renderings », Computer Graphics Forum 35(4), 2016.
-22. Mitutoyo, « Black Granite Surface Plate, Series 517 » (ecatalog.mitutoyo.com) ; dimensions métriques relevées chez le revendeur Tester (tester.co.uk).
+22. Mitutoyo, « Black Granite Surface Plate, Series 517 », catalogue américain, p. E-45 et E-46 (cotes en pouces).
 
 Indices 14 à 17 relevés dans la base refractiveindex.info (domaine public, CC0).

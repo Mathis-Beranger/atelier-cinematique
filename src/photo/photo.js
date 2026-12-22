@@ -22,7 +22,7 @@ const PHOTO_PLATEAU = {
   // table : granit (réflectance moyenne, rugosité du rodage) ; mur : papier du fond ; fond : sans plateau (robot entier vu par-dessous)
   clair: { table: [0.125, 0.127, 0.131], r: 0.38, mur: [0.55, 0.545, 0.53], fond: [0.33, 0.33, 0.325], expo: 1.16 }, sombre: { table: [0.034, 0.035, 0.038], r: 0.36, mur: [0.05, 0.052, 0.058], fond: [0.03, 0.031, 0.035], expo: 1.25 },
   ouverture: 22, vign: 0.22, paroi: 3.5,
-  // Marbres de contrôle du commerce, en mm : longueur, largeur, épaisseur (Mitutoyo, série 517, granit noir). Le plus petit qui dépasse assez du sujet est sorti de l'armoire
+  // Marbres de contrôle, en mm : longueur, largeur, épaisseur. Formats voisins de ceux de Mitutoyo (série 517, granit noir), épaisseurs DÉDUIT. Le plus petit qui dépasse assez du sujet est sorti de l'armoire
   dalles: [[300, 200, 65], [450, 300, 75], [750, 600, 100], [1500, 1000, 150], [2400, 1200, 200]],
 };
 
