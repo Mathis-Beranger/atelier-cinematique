@@ -225,7 +225,7 @@ function lotFaire(E, port, L, simple) {
     const m = new THREE.Matrix4(); ch.forEach(n => { if (!main(n)) n.updateMatrix(); m.multiply(n.matrix); }); return { o, m, g: o.geometry, v: lotVersion(o.geometry) }; });
   const mats = [...new Set(L.map(s => s.o.material))];      // plusieurs matières de même contenu (E.equiv) : comparées à chaque image
   const X = { E, port, simple, src, nds, mats: mats.length > 1 ? mats : null, tu: false, par: nds.map(n => n.parent), man: nds.map(main), pose: new Float64Array(12 * nds.length), geos: simple ? null : new Map(), dem: new Set(), i: -1, actif: false, mort: false, tri: L.reduce((t, s) => t + (s.o.geometry.index ? Math.min(s.o.geometry.index.count, s.o.geometry.drawRange.count) : s.o.geometry.attributes.position.count) / 3, 0) };
-  nds.forEach((n, i) => { lotPose(n, X.man[i], X.pose, 12 * i, true); if (!X.man[i]) { n.matrixAutoUpdate = false; LOTS.fige.add(n); } });      // ne bouge pas : sa matrice n'est plus recalculée
+  nds.forEach((n, i) => { lotPose(n, X.man[i], X.pose, 12 * i, true); if (!X.man[i] && !E.souple) { n.matrixAutoUpdate = false; LOTS.fige.add(n); } });      // ne bouge pas : sa matrice n'est plus recalculée (souple : la vue éclatée la déplace)
   const me = X.mesh = new THREE.Mesh(o0.geometry, o0.material); me.visible = false; me.matrixAutoUpdate = false; me.raycast = () => {}; me.renderOrder = o0.renderOrder; me.castShadow = o0.castShadow; me.receiveShadow = o0.receiveShadow; me.frustumCulled = o0.frustumCulled; me.userData.lot = X; me.userData.uvw = true;
   me.updateMatrixWorld = () => { me.matrixWorld.copy(port.matrixWorld); };
   // sphère englobante dans le repère du lot : sert au choix du niveau de détail avant même que le lot soit calculé
