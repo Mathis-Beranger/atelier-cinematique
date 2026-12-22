@@ -103,7 +103,6 @@ async function demarrer(pret) {
     });
   { const b = $('inspbtn'); if (b) b.addEventListener('click', () => inspOpen(cur)); }
   // Guide en quatre étapes à la première ouverture (13_ecran.js) ; « Passer » ou la dernière étape le ferme pour de bon (mémorisé dans le navigateur)
-  { let seen = false; try { seen = !!localStorage.getItem('atelier2-guide') || !!localStorage.getItem('atelier2-tour'); } catch (e) {} if (!seen) guideStart(); }
   await souffle(0);
   // Mode Projection (gardé au rechargement) et mise en page : hauteur du bandeau (--bandm), largeur de la colonne de droite (la caméra se décale d'autant),
   // rectangles des pastilles posées sur la scène (T.covers : les étiquettes 3D dont l'ancre est dessous ne s'affichent pas)
@@ -112,16 +111,24 @@ async function demarrer(pret) {
     const save = () => memoriser('atelier2-cards', JSON.stringify(C));
     const apply = () => { document.body.classList.toggle('proj', !!C.proj); $('projbtn').setAttribute('aria-pressed', !!C.proj); if (window.layoutSync) layoutSync(); };
     $('projbtn').addEventListener('click', () => { C.proj = !C.proj; apply(); save(); updateLabels(cur); });
-    const stage = $('stage'), band = $('band'), scol = $('scol');
+    // Zone libre pour le robot : sous la phrase, au-dessus de la barre du bas, entre les deux colonnes (téléphone : au-dessus de la feuille du bas)
+    const stage = $('stage'), band = $('band'), dock = $('dock'), colG = band.querySelector('.col.col-g'), colD = band.querySelector('.col.col-d'), TEL = window.matchMedia('(max-width:760px)');
+    const vis = e => e && !e.hidden && e.offsetWidth > 0, blocs = [...band.querySelectorAll('.pan'), $('volets')], poses = [$('phrase'), dock, $('guide'), $('hud'), $('pad'), $('side'), drawer, panel];
     const hs = () => {
-      document.body.style.setProperty('--bandm', band.offsetHeight + 'px');
-      const offR = scol.offsetWidth && panel.hidden ? scol.offsetWidth + 16 : 0, top = document.querySelector('header.top');
-      const inT = top.offsetHeight ? Math.round(top.getBoundingClientRect().bottom) + 12 : 0, inB = band.offsetHeight ? band.offsetHeight + 28 : 0;
-      if (T.offR !== offR || T.inT !== inT || T.inB !== inB) { T.offR = offR; T.inT = inT; T.inB = inB; resize3D(); }
-      const sb = stage.getBoundingClientRect();
-      T.covers = [stage.querySelector('.views'), $('guide'), $('sleg'), $('hud'), $('pad'), $('side'), drawer, panel, ...scol.children, ...band.children, ...top.children].filter(e => e && !e.hidden && e.offsetWidth).map(e => { const b = e.getBoundingClientRect(); return [b.left - sb.left, b.top - sb.top, b.right - sb.left, b.bottom - sb.top]; });
+      const top = document.querySelector('header.top'), W = window.innerWidth, H = window.innerHeight, tel = TEL.matches, seul = document.body.classList.contains('seul');
+      const rect = e => e.getBoundingClientRect(), pans = seul ? [] : [...blocs, $('side'), panel, $('pad')].filter(vis).map(rect);
+      const offL = tel ? 0 : Math.round(Math.max(0, ...pans.filter(b => b.left < W / 4).map(b => b.right))), offR = tel ? 0 : Math.round(Math.max(0, ...pans.filter(b => b.left > W / 2).map(b => W - b.left)));
+      const inT = Math.round(rect(vis($('phrase')) ? $('phrase') : top).bottom) + 6, inB = Math.round(H - Math.min(rect(dock).top, ...(tel ? pans.map(b => b.top) : []), ...(!seul && vis(drawer) ? [rect(drawer).top] : []))) + 8;
+      if (T.offL !== offL || T.offR !== offR || T.inT !== inT || T.inB !== inB) { T.offL = offL; T.offR = offR; T.inT = inT; T.inB = inB; resize3D(); }
+      // La barre du bas et la phrase se centrent dans la place libre ; la barre se resserre si elle n'y tient pas
+      const st = document.body.style, libre = W - offL - offR; st.setProperty('--cx', offL + libre / 2 + 'px'); st.setProperty('--libre', libre + 'px'); document.body.classList.toggle('serre', !tel && libre < 740);
+      st.setProperty('--bandm', Math.round(H - rect(dock).top) - 20 + 'px');
+      const sb = rect(stage);
+      T.covers = [...poses, ...(seul ? [] : blocs), ...top.children].filter(vis).map(e => { const b = rect(e); return [b.left - sb.left, b.top - sb.top, b.right - sb.left, b.bottom - sb.top]; });
+      Object.values(BD.rows).forEach(d => { d.w = undefined; }); iciPlace();
     };
-    if (window.ResizeObserver) { const ro = new ResizeObserver(() => { hs(); resize3D(); }); [stage, band, scol, $('pad'), $('hud'), $('side'), drawer, panel, $('guide')].forEach(e => ro.observe(e)); }
+    if (window.ResizeObserver) { const ro = new ResizeObserver(() => { hs(); resize3D(); }); [stage, dock, colG, colD, ...blocs, ...poses].forEach(e => ro.observe(e)); }
+    [colG, colD].forEach(c => c.addEventListener('scroll', iciPlace, { passive: true }));
     window.addEventListener('resize', hs); window.layoutSync = hs;
     apply(); hs();
   })();

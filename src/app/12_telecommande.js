@@ -1,8 +1,8 @@
 // =====================================================================
 // 6 quater. Télécommande, étiquettes, cadran des valeurs, repère utilisateur
 // =====================================================================
-// Pavé (croix X/Y, Z, molette) ou poignées 3D sur l'outil ; clavier et manette dans les deux cas. Repères : Axes (articulaire), Base, Outil, Util.
-// Util. : appris en 3 points avec l'outil (origine, un point sur X, un point du plan XY côté Y+), comme sur un vrai robot ; on peut ensuite le tirer dans la scène, le robot suit.
+// Pavé (croix X/Y, Z, molette) ou poignées 3D sur l'outil ; clavier et manette dans les deux cas. Repères : Axes (articulaire), Base, Outil, Le mien (R.uframe).
+// Le mien : posé et réglé dans le panneau Placer l'outil (13_reperes.js), ou appris en 3 points avec l'outil (origine, un point sur X, un point du plan XY côté Y+), comme sur un vrai robot ; on peut ensuite le tirer dans la scène, le robot suit.
 // Les déplacements cartésiens passent par le MGI (solveIK) avec la configuration courante : un pas refusé (butée, hors de portée) arrête le mouvement, avec la raison.
 var PD = (() => {
   let s = {}; try { s = JSON.parse(localStorage.getItem('atelier2-pad') || '{}') || {}; } catch (e) {}
@@ -87,7 +87,7 @@ function padTeach(R, i) {
   if (i < 2) { PD.teach = i + 1; return padSay(i ? 'Axe X enregistré.' : 'Origine enregistrée.', 'ok'); }
   const O = PD.tp[0], X = pdNorm(pdSub(PD.tp[1], O)), Z = pdNorm(pdCross(X, pdSub(p, O))), Y = pdCross(Z, X);
   R.uframe = { o: O.slice(), ax: [X, Y, Z] }; PD.teach = null; PD.tp = []; ufSave();
-  padSay('Repère <b>Util.</b> appris : les commandes déplacent maintenant l’outil le long de ses axes.', 'ok');
+  padSay('Repère <b>Le mien</b> appris : les commandes déplacent maintenant l’outil le long de ses axes.', 'ok');
 }
 // Une image de mouvement continu : boutons tenus, touches, manette
 function padGamepad() {
@@ -146,13 +146,13 @@ function padHTML(R) {
   if (!PD.open) return `<button type="button" class="pb pd-open" data-pact="open" aria-expanded="false"><span aria-hidden="true">✥</span> Télécommande</button>`;
   const two = pdIs2D(R), rots = pdRots(R), cart = PD.frame !== 'axes', teach = PD.frame === 'util' && PD.teach != null, an = R.id === 'r6' ? ['Rx', 'Ry', 'Rz'][PD.rax] : 'φ', rax = R.id === 'r6' ? PD.rax : 2;
   const B = (k, html, lab, area) => `<button type="button" class="pj" data-pj="${k}" aria-label="${lab}"${area ? ` style="grid-area:${area}"` : ''}>${html}</button>`;
-  const FR = [['axes', 'Axes', 'Chaque moteur séparément (articulaire)'], ['base', 'Base', 'Repère fixe, au pied du robot'], ['outil', 'Outil', 'Repère attaché à l’outil : il tourne avec lui'], ['util', 'Util.', 'Repère utilisateur, appris en 3 points avec l’outil']];
+  const FR = [['axes', 'Axes', 'Chaque moteur séparément (articulaire)'], ['base', 'Base', 'Repère fixe, au pied du robot'], ['outil', 'Outil', 'Repère attaché à l’outil : il tourne avec lui'], ['util', 'Le mien', 'Ton repère, appris en 3 points avec l’outil']];
   let h = `<div class="pd-h"><b>Télécommande</b><div class="seg pd-var" role="group" aria-label="Type de télécommande"><button type="button" data-pvar="pave" aria-pressed="${PD.variant === 'pave'}">Pavé</button><button type="button" data-pvar="gizmo" aria-pressed="${PD.variant === 'gizmo'}" title="Flèches et anneaux à tirer directement sur l’outil">Poignées</button></div><button type="button" class="pd-x" data-pact="min" aria-label="Réduire la télécommande" title="Réduire">–</button></div>`;
   h += `<div class="seg pd-frm" role="group" aria-label="Repère du déplacement">${FR.map(([k, l, ti]) => `<button type="button" data-pfrm="${k}" aria-pressed="${PD.frame === k}" title="${ti}">${l}</button>`).join('')}</div>`;
   if (teach) {
     const S = [['Origine O', 'l’outil sur l’origine voulue'], ['Point sur X', 'l’outil plus loin, sur l’axe X voulu'], ['Point du plan XY', 'l’outil dans le plan voulu, du côté Y+']], k = PD.teach;
     h += `<div class="pd-teach"><b>Apprendre le repère utilisateur</b><p>Amène ${S[k][1]} avec les commandes ci-dessous (repère Base), puis enregistre.</p><ol>${S.map(([l], i) => `<li class="${i < k ? 'done' : i === k ? 'cur' : ''}"><i>${i < k ? '✓' : i + 1}</i><span>${l}${i < k && PD.tp[i] ? `<small class="num">${PD.tp[i].slice(0, two ? 2 : 3).map(frInt).join(' · ')} mm</small>` : ''}</span>${i === k ? `<button type="button" class="pb sm rec" data-pteach="${i}">Enregistrer</button>` : ''}</li>`).join('')}</ol>${R.uframe ? '<span class="pd-ufb"><button type="button" class="pb sm" data-pact="teachcancel">Garder l’ancien repère</button></span>' : ''}</div>`;
-  } else if (PD.frame === 'util') h += `<div class="pd-uf"><span>Tire le point ou l’anneau <b>violet</b> du repère Util. dans la scène : le repère bouge et le robot suit.</span><span class="pd-ufb"><button type="button" class="pb sm" data-pact="reteach">Réapprendre</button><button type="button" class="pb sm" data-pact="udel">Supprimer</button></span></div>`;
+  } else if (PD.frame === 'util') h += `<div class="pd-uf"><span>Tire le point ou l’anneau <b>violet</b> de ton repère dans la scène : le repère bouge et le robot suit.</span><span class="pd-ufb"><button type="button" class="pb sm" data-pact="reteach">Réapprendre</button><button type="button" class="pb sm" data-pact="udel">Supprimer</button></span></div>`;
   if (!cart) h += `<div class="pd-js" role="group" aria-label="Axes du robot">${R.joints.map((J, i) => { const l = J.label; return `<div class="pd-jr" id="pji-${i}">${B(`j${i}-`, '−', l + ' moins')}<span class="pd-jv"><span><i class="bn">${i + 1}</i><em>${sub(l)}</em></span><b class="num" id="pjv-${i}"></b><i class="pd-g" aria-hidden="true"><u id="pjg-${i}"></u></i></span>${B(`j${i}+`, '+', l + ' plus')}</div>`; }).join('')}</div>`;
   else if (PD.variant === 'gizmo') h += `<p class="pd-tip">Tire une <b>flèche</b> de l’outil pour le déplacer le long d’un axe${rots.some(Boolean) ? ', un <b>anneau</b> pour le tourner' : ''} : <b class="a0">X</b>, <b class="a1">Y</b>${two ? '' : ', <b class="a2">Z</b>'}. La boule au centre se déplace librement.</p>`;
   else {
@@ -178,7 +178,7 @@ function hudSync(R) {
     if (b.textContent !== t) b.textContent = t; b.classList.toggle('lim', p < 0.06 || p > 0.94); b.parentNode.classList.toggle('on', padHot(i));
   });
   const f = fkSafe(R, R.q).op, two = pdIs2D(R), p3 = two ? [f[0], f[1], 0] : f.slice(0, 3); let lab, vals;
-  if (PD.frame === 'util' && R.uframe && PD.teach == null) { const U = R.uframe, d = pdSub(p3, U.o), c = U.ax.map(a => pdDot(a, d)); lab = 'Outil dans Util.'; vals = (two ? ['X', 'Y'] : ['X', 'Y', 'Z']).map((n, i) => [n, frInt(c[i]) + ' mm']); }
+  if (PD.frame === 'util' && R.uframe && PD.teach == null) { const U = R.uframe, d = pdSub(p3, U.o), c = U.ax.map(a => pdDot(a, d)); lab = 'Outil dans Le mien'; vals = (two ? ['X', 'Y'] : ['X', 'Y', 'Z']).map((n, i) => [n, frInt(c[i]) + ' mm']); }
   else { lab = 'Outil dans Base'; vals = (R.opOrder || R.ops.map((J, i) => i)).map(i => { const J = R.ops[i]; return [J.label, J.unit === '°' ? fr(f[i], 1) + '°' : frInt(f[i]) + ' mm']; }); if (R.redundant) vals.push(['φ', fr(f[2], 1) + '°']); }
   const h = `<span class="hud-h">${lab}</span>` + vals.map(([n, v]) => `<span><i>${n}</i> <b class="num">${v}</b></span>`).join('');
   if (PD.hxs !== h) { PD.hxs = h; const x = $('hx'); if (x) x.innerHTML = h; }
@@ -249,7 +249,7 @@ function gzBuild() {
 function ufMake(R) {
   const sz = FRAME_SIZE[R.id] || FRAME_DEFAULT, len = Math.round(sz.base * 0.8), g = new THREE.Group(), t = triad(len, sz.r, true); g.add(t);
   const bouts = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(ax => { const a = at(new THREE.Object3D(), ...ax.map(v => v * len * 1.1)); t.add(a); return a; });
-  const L = label('frm', 'Util.', bouts[0], R.id);
+  const L = label('frm', 'Le mien', bouts[0], R.id);
   L.org = t; L.ends = bouts; L.ord = [0, 1, 2]; L.sx = new Float64Array(3); L.sy = new Float64Array(3); L.ok = [false, false, false]; L.ox = 0; L.oy = 0; L.ci = 0; L.lx = NaN; L.ly = NaN;
   const pm = new THREE.MeshBasicMaterial({ color: col('#7A5AF8'), depthTest: false, transparent: true, toneMapped: false }), inv = new THREE.MeshBasicMaterial({ visible: false });
   const geos = [new THREE.SphereGeometry(len * 0.08, 18, 12), new THREE.SphereGeometry(len * 0.2, 10, 8), new THREE.TorusGeometry(len * 0.6, Math.max(1.4, sz.r * 0.7), 8, 72), new THREE.TorusGeometry(len * 0.6, len * 0.07, 6, 48)];

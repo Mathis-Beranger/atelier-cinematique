@@ -3762,10 +3762,11 @@ function segBox(C, px, py, pz, b) {
 }
 // ---------- Vues prédéfinies : Face, Côté, Dessus, Iso ----------
 const VIEW_KEYS = ['face', 'cote', 'dessus', 'iso'], VIEW_DIR = { face: [1, 0, 0.16], cote: [0, -1, 0.16] };
+const VIEW_PRES = { r2: 0.74, r3: 0.74, scara: 0.62, r6: 0.68, delta: 0.88 };      // vue de départ rapprochée hors atelier : le robot remplit la place entre les panneaux
 function viewPose(R, name) {
   const t = R.view.target, d = Math.hypot(...R.view.pos.map((v, i) => v - t[i]));
   if (name === 'dessus') return R.view.dessus || { pos: [t[0], t[1] - d * 0.002, d * 1.5], target: [t[0], t[1], 0] };      // vue de dessus propre au robot si elle existe (Delta : 1,5 d dépasserait la distance maximale de la caméra)
-  const v = VIEW_DIR[name]; if (!v) return { pos: R.view.pos, target: t };
+  const v = VIEW_DIR[name]; if (!v) { const k = R.wk ? 1 : VIEW_PRES[R.id] || 1; return { pos: R.view.pos.map((p, i) => t[i] + (p - t[i]) * k), target: t }; }
   const n = Math.hypot(...v); return { pos: t.map((c, i) => c + v[i] / n * d), target: t };
 }
 // Transition d'environ 600 ms (instantanée si l'utilisateur a demandé moins d'animations)
@@ -4337,10 +4338,10 @@ function resize3D() {
   T.qs.pixelRatio = qualityNow().pixelRatio;   // « ultra » dépend de la largeur de la scène
   if (T.renderer.getPixelRatio() !== pxRatio()) T.renderer.setPixelRatio(pxRatio());
   T.renderer.setSize(w, h, false); T.camera.aspect = w / h;
-  // La scène remplit la fenêtre, sous la barre du haut (inT), les cartes du bas (inB) et la colonne de droite (offR). La caméra cadre la zone
+  // La scène remplit la fenêtre, sous la barre du haut (inT), au-dessus de la barre du bas (inB), entre les deux colonnes (offL, offR). La caméra cadre la zone
   // libre : son champ couvre fw × fh, et la fenêtre de rendu déborde autour (décalage négatif). T.vh : hauteur que couvre l'angle de champ.
-  const iT = T.inT || 0, iB = T.inB || 0, iR = T.offR || 0, fw = w - iR, fh = h - iT - iB;
-  if ((iT || iB || iR) && fw > 240 && fh > 140) { T.camera.setViewOffset(fw, fh, 0, -iT, w, h); T.vh = fh; } else { T.camera.clearViewOffset(); T.vh = h; }
+  const iT = T.inT || 0, iB = T.inB || 0, iL = T.offL || 0, iR = T.offR || 0, fw = w - iL - iR, fh = h - iT - iB;
+  if ((iT || iB || iL || iR) && fw > 240 && fh > 140) { T.camera.setViewOffset(fw, fh, -iL, -iT, w, h); T.vh = fh; } else { T.camera.clearViewOffset(); T.vh = h; }
   if (T.controls) T.controls.panSpeed = h / T.vh;       // OrbitControls compte en hauteur de canevas : le glisser reste sous le pointeur
   T.camera.updateProjectionMatrix(); T.w = w; T.h = h;
 }
@@ -4361,7 +4362,7 @@ const WS_NOTE = {
   r2: 'Trait plein : bras tendu. Pointillé : limite d’un bras replié à fond, que la butée de θ₂ empêche d’atteindre.',
   r3: 'Couleur : part des orientations φ du dernier segment possibles en ce point, butées comprises. Pointillé : zone de dextérité, où le stylo peut arriver sous tous les angles.',
   scara: 'Le volume est l’espace de travail du plan (q₁, q₂), étirée sur la course de d₃. Trait plein : bras tendu ; pointillé : bras replié sans butée. Le trou central et la part manquante à l’arrière viennent des butées.',
-  r6: 'Chaque point est une pose tirée au hasard, les 6 angles dans leurs butées, placée par le MGD. Pointillé : la portée à hauteur d’épaule. Curseur Z : coupe horizontale.',
+  r6: 'Chaque point est une pose tirée au hasard, les 6 angles dans leurs butées, placée par le MGD. Pointillé : l’espace de travail à hauteur d’épaule. Curseur Z : coupe horizontale.',
   delta: 'Un point tous les 15 mm, testé un par un : MGI des trois bras, butées, puis contacts entre pièces (tous les 30 mm). Le haut est limité par la butée basse et les collisions, le bas s’arrondit quand les avant-bras se tendent.',
 };
 function gridContours(grid, nx, ny, thr = 0.5) {
@@ -4585,7 +4586,7 @@ const WS = {
       dim.add([0, 0, R.D1], [rMax, 0, R.D1]); [0, rMax].forEach(r => dim.add([r, 0, R.D1 - 18], [r, 0, R.D1 + 18]));
       const o1 = at(new THREE.Object3D(), rMax * 0.55, 0, R.D1), o2 = at(new THREE.Object3D(), 0, 0, zMax); cutG.add(o1, o2);
       sectors.forEach(([, , a0, a1]) => rev.poly(wsArc(rMax, R.D1, a0, a1)));   // cercle de portée à hauteur d'épaule : la coupe tourne sur lui
-      tag(`portée A<sub>2</sub> + A<sub>3</sub> + D<sub>6</sub> = ${R.A2 + R.A3 + R.D6} mm`, o1); tag(`Z max = D<sub>1</sub> + A<sub>2</sub> + A<sub>3</sub> + D<sub>6</sub> = ${frInt(R.D1 + R.A2 + R.A3 + R.D6)} mm`, o2);
+      tag(`rayon A<sub>2</sub> + A<sub>3</sub> + D<sub>6</sub> = ${R.A2 + R.A3 + R.D6} mm`, o1); tag(`Z max = D<sub>1</sub> + A<sub>2</sub> + A<sub>3</sub> + D<sub>6</sub> = ${frInt(R.D1 + R.A2 + R.A3 + R.D6)} mm`, o2);
     }
     cutG.add(dim.mesh(7)); g.add(cutG); U.cut = cutG; const revM = rev.mesh(5); g.add(revM);
     // 7) Coupe horizontale réglable : à la hauteur Z, une couronne par secteur et par intervalle de rayon (clair = atteignable, dense = dextérité), contours nets

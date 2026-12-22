@@ -42,7 +42,7 @@ function slerp(a, b, t) {
 // Bras plan à deux segments : commun au 2R et au SCARA
 function planarIK(L1, L2, x, y, sign) {
   const c2 = (x*x + y*y - L1*L1 - L2*L2) / (2*L1*L2);
-  if (c2 > 1) return { err: `Trop loin : au-delà de la portée maximale (${L1 + L2} mm).` };
+  if (c2 > 1) return { err: `Trop loin : au-delà de la distance maximale (${L1 + L2} mm).` };
   if (c2 < -1) return { err: 'Trop près de la base : le bras ne peut pas se replier autant.' };
   const q2 = sign * Math.acos(c2), q1 = Math.atan2(y, x) - Math.atan2(L2*Math.sin(q2), L1 + L2*Math.cos(q2));
   return { q1: q1/DEG, q2: q2/DEG };
@@ -95,11 +95,11 @@ const R3 = {
   },
   ikRaw(op, cfg) {
     const { L1, L2, L3 } = this, x = op[0], y = op[1], phi = op[2] === undefined ? Math.atan2(y, x) / DEG : op[2], d = Math.hypot(x, y);
-    if (d > L1 + L2 + L3) return { err: `Trop loin : au-delà de la portée maximale (L₁ + L₂ + L₃ = ${L1 + L2 + L3} mm).` };
+    if (d > L1 + L2 + L3) return { err: `Trop loin : au-delà de la distance maximale (L₁ + L₂ + L₃ = ${L1 + L2 + L3} mm).` };
     for (let k = 0; k <= (cfg.strict ? 0 : 180); k++) for (const s of k ? [1, -1] : [1]) {            // φ demandé, puis de plus en plus loin de chaque côté
       const q = this.ikPhi(x, y, phi + s * k, cfg.elbow); if (q) return { q };
     }
-    return { err: cfg.strict ? `Avec φ = ${fr(phi, 0)}°, ce point demande une posture hors des butées ou hors de portée du coude : la pointe ne peut pas y rester.` : 'Hors d’atteinte avec ce coude : aucune orientation du dernier segment ne respecte les butées.' };
+    return { err: cfg.strict ? `Avec φ = ${fr(phi, 0)}°, ce point demande une posture hors des butées ou trop loin pour le coude : la pointe ne peut pas y rester.` : 'Hors d’atteinte avec ce coude : aucune orientation du dernier segment ne respecte les butées.' };
   },
   toolR(q, out) { return toolRDown(q[0] + q[1] + q[2], out); },     // X outil le long du dernier segment, Z vers la feuille
   detectCfg(q) { return { elbow: q[1] >= 0 ? 1 : -1 }; },
@@ -259,7 +259,7 @@ const R6 = {
     const q1 = Math.hypot(w[0], w[1]) < 1e-6 ? prev[0]*DEG : Math.atan2(w[1], w[0]) + (cfg.shoulder < 0 ? Math.PI : 0);
     const r = Math.cos(q1)*w[0] + Math.sin(q1)*w[1], s = w[2] - D1;
     const D = (r*r + s*s - A2*A2 - A3*A3) / (2*A2*A3);
-    if (D > 1) return { err: 'Trop loin : le poignet est hors de portée du bras (600 mm depuis l’épaule).' };
+    if (D > 1) return { err: 'Trop loin : le poignet est hors de l’espace de travail (600 mm depuis l’épaule).' };
     if (D < -1) return { err: 'Trop près : le poignet est trop proche de l’épaule.' };
     const phi2 = -cfg.shoulder * cfg.elbow * Math.acos(D);
     const phi1 = Math.atan2(s, r) - Math.atan2(A3*Math.sin(phi2), A2 + A3*Math.cos(phi2));
@@ -726,7 +726,7 @@ const DELTA = {
       const a = -2*La*e, b = 2*La*z, c = Lb*Lb - La*La - (e*e + tau*tau + z*z), R = Math.hypot(a, b);
       const B = { i, alpha: i * 120, e, tau, a, b, c, R, ratio: R > 0 ? c / R : NaN, phi: Math.atan2(b, a), arccos: NaN, theta: NaN };
       bras.push(B);
-      if (R === 0 || c < -R) { S.etape = 'loin'; S.brasErr = i + 1; S.err = `Trop loin : le bras ${i + 1} et son avant-bras sont déjà tendus, la plateforme est hors de portée.`; return S; }
+      if (R === 0 || c < -R) { S.etape = 'loin'; S.brasErr = i + 1; S.err = `Trop loin : le bras ${i + 1} et son avant-bras sont déjà tendus, la plateforme est hors de l’espace de travail.`; return S; }
       if (c > R) { S.etape = 'pres'; S.brasErr = i + 1; S.err = `Trop près : le bras ${i + 1} ne peut pas se replier assez pour amener la plateforme là.`; return S; }
       B.arccos = Math.acos(c / R); B.theta = (B.phi + B.arccos) / DEG;
       q.push(B.theta);

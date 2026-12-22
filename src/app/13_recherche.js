@@ -17,17 +17,21 @@ const FIND_IC = {
 };
 // Commandes : [nom, bouton existant, mots voisins]. Le sous-titre vient de l'infobulle du bouton, l'état de son aria-pressed.
 const FIND_ACT = [
+  ['Piloter', '#ecrans [data-ecran="piloter"]', 'écran moteurs outil placer'],
+  ['Leçons', '#ecrans [data-ecran="lecons"]', 'écran essais comprendre'],
+  ['Courbes', '#ecrans [data-ecran="courbes"]', 'écran MoveJ MoveL trajectoire comparer'],
+  ['Robot seul', '#seulbtn', 'cacher panneaux plein écran'],
   ['Ouvrir le robot', '#inspbtn', 'inspecteur éclaté pelure coupe pièces fiches moteur réducteur'],
-  ['Liste des ateliers', '#wkbtn', 'postes industriels programme'],
+  ['Liste des ateliers', '#ecrans [data-ecran="programme"]', 'postes industriels programme'],
   ['Espace de travail', '#wsbtn', 'portée atteignable zone'],
   ['Ellipse de vitesse', '#ellbtn', 'jacobienne manipulabilité'],
   ['Schéma', '#skbtn', 'squelette axes cotes'],
   ['Écorché', '#ecbtn', 'intérieur carters transparents organes'],
   ['Vue de l’opérateur', '#opbtn', 'pupitre barrière caméra'],
-  ['Vue de face', '.views [data-view="face"]', 'caméra'],
-  ['Vue de côté', '.views [data-view="cote"]', 'caméra'],
-  ['Vue de dessus', '.views [data-view="dessus"]', 'caméra'],
-  ['Vue en perspective', '.views [data-view="iso"]', 'caméra iso'],
+  ['Vue de face', '#dock [data-view="face"]', 'caméra'],
+  ['Vue de côté', '#dock [data-view="cote"]', 'caméra'],
+  ['Vue de dessus', '#dock [data-view="dessus"]', 'caméra'],
+  ['Vue en perspective', '#dock [data-view="iso"]', 'caméra iso'],
   ['Recentrer la vue', '#recenter', 'caméra'],
   ['Pupitre complet', '#settings [data-act="panel"]', 'calcul courbes loi de vitesse dimensions analyser'],
   ['Télécommande avancée', '#settings [data-act="pad"]', 'pavé jog manette repères poignées'],
@@ -42,10 +46,10 @@ const FIND_ACT = [
 const findNorm = s => [...String(s)].map(c => c.normalize('NFD')[0].toLowerCase()).join('');
 const findTxt = h => String(h || '').replace(/<[^>]+>/g, '');
 function findItems() {
-  const L = [], nom = r => document.querySelector(`.robots [data-robot="${r.id}"] b`).textContent;
+  const L = [], opt = r => document.querySelector(`#robotsel [value="${r.id}"]`), nom = r => opt(r).textContent;
   const add = (c, t, s, tag, k, go) => { t = findTxt(t); s = findTxt(s); L.push({ c, t, s, tag, go, nt: findNorm(t), nk: findNorm(s + ' ' + findTxt(tag) + ' ' + (k || '')) }); };
-  ROBOTS.forEach(r => add('robot', nom(r), document.querySelector(`.robots [data-robot="${r.id}"]`).title, r === cur ? 'affiché' : '', r.name + ' robot', () => selectRobot(r.id)));
-  ESSAIS[cur.id].forEach((E, i) => add('essai', E.n, E.s, nom(cur), 'essai', () => essaiGo(i)));
+  ROBOTS.forEach(r => add('robot', nom(r), opt(r).title, r === cur ? 'affiché' : '', r.name + ' robot', () => selectRobot(r.id)));
+  ESSAIS[cur.id].forEach((E, i) => add('essai', E.n, E.s, nom(cur), 'essai ' + (E.k || ''), () => essaiGo(i)));
   [cur, ...ROBOTS.filter(r => r !== cur)].forEach(r => WORKS[r.id].forEach((d, i) => add('atelier', d.title, d.sector, nom(r), (d.short || '') + ' atelier poste', () => { if (cur !== r) selectRobot(r.id); wkOpen(r, i); sideShow(true); })));
   Object.keys(PHYS_LABS).forEach(id => { const P = PHYS_LABS[id]; add('labo', P.nav || P.t, P.s || P.t, '', (P.t || '') + ' labo physique', () => { const go = () => physOpen(id, inspPhysCtx(null)); if (INSP.on) go(); else inspOpen(cur, go); }); });
   qsa('#keep article').forEach(a => {
@@ -103,7 +107,7 @@ function findSel(i, scroll) {
 function findOpen(q) {
   const d = $('find'); if (d.open) return;
   const autre = document.querySelector('dialog[open]'); if (autre) autre.close();
-  $('settings').open = false; bdJogStop();
+  $('settings').open = false;
   FIND.items = findItems(); FIND.cat = 'tout'; $('fd-q').value = q || '';
   d.showModal(); findRender(); $('fd-q').focus();
 }
@@ -116,7 +120,6 @@ function findGo(i) {
 function findCat(c) { FIND.cat = c; findRender(); $('fd-q').focus(); }
 {
   const d = $('find'), inp = $('fd-q'), mac = /Mac|iPhone|iPad/.test(navigator.platform || '');
-  $('findbtn').querySelector('kbd').textContent = mac ? '⌘ K' : 'Ctrl K';
   $('findbtn').addEventListener('click', () => findOpen());
   window.addEventListener('keydown', e => {
     const k = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k';

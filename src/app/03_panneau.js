@@ -324,11 +324,11 @@ const eqContent = (() => {
     if (level === 'decouverte') {
       if (two) {
         if (!op) return plain(`Épaule à <b>θ₁ = ${fr(q[0], 0)}°</b> et coude à <b>θ₂ = ${fr(q[1], 0)}°</b><br>→ la pointe arrive en <b>x = ${fr(f.op[0], 0)} mm</b>, <b>y = ${fr(f.op[1], 0)} mm</b>.`) + note('Pour des angles donnés, la pointe ne peut être qu’à un seul endroit.');
-        if (R.err) return plain(`Tu veux la pointe en <b>x = ${fr(R.target[0], 0)}</b>, <b>y = ${fr(R.target[1], 0)} mm</b>.`) + note('Impossible : ce point est hors de portée du bras (trop loin ou trop près de la base).', 'bad');
+        if (R.err) return plain(`Tu veux la pointe en <b>x = ${fr(R.target[0], 0)}</b>, <b>y = ${fr(R.target[1], 0)} mm</b>.`) + note('Impossible : ce point est hors de l’espace de travail (trop loin ou trop près de la base).', 'bad');
         return plain(`Tu places la pointe en <b>x = ${fr(R.target[0], 0)}</b>, <b>y = ${fr(R.target[1], 0)} mm</b><br>→ le robot calcule : épaule <b>θ₁ = ${fr(q[0], 0)}°</b>, coude <b>θ₂ = ${fr(q[1], 0)}°</b>.`) + note(nsol > 1 ? `Il existe ${nsol} façons d’y arriver : regarde le bras fantôme.` : 'Ici, une seule façon d’y arriver.');
       }
       if (!op) return plain(`Bras à <b>${fr(q[0], 0)}°</b> et <b>${fr(q[1], 0)}°</b>, tige descendue de <b>${fr(q[2], 0)} mm</b>, pince tournée de <b>${fr(q[3], 0)}°</b><br>→ la pince est en <b>X = ${fr(f.op[0], 0)}</b>, <b>Y = ${fr(f.op[1], 0)}</b>, <b>Z = ${fr(f.op[2], 0)} mm</b>.`);
-      if (R.err) return plain('Tu demandes une position pour la pince.') + note('Impossible : ce point est hors de portée du SCARA.', 'bad');
+      if (R.err) return plain('Tu demandes une position pour la pince.') + note('Impossible : ce point est hors de l’espace de travail du SCARA.', 'bad');
       return plain(`Tu places la pince en <b>X = ${fr(R.target[0], 0)}</b>, <b>Y = ${fr(R.target[1], 0)}</b>, <b>Z = ${fr(R.target[2], 0)} mm</b><br>→ le robot calcule ses 4 réglages : ${fr(q[0], 0)}°, ${fr(q[1], 0)}°, ${fr(q[2], 0)} mm, ${fr(q[3], 0)}°.`) + note(nsol > 1 ? `${nsol} façons d’y arriver : bras à droite ou à gauche.` : 'Une seule façon d’y arriver ici.');
     }
     let h = '';
@@ -356,7 +356,7 @@ const eqContent = (() => {
     const F = R.frames(q), D6 = R.D6, u = F.el.map((v, i) => v - F.sh[i]), fv = F.wr.map((v, i) => v - F.el[i]), av = F.tip.map((v, i) => v - F.wr[i]);
     if (level === 'decouverte') {
       if (!op) return plain(`6 moteurs → 6 angles. Ils fixent une seule pose de l’outil : position <b>(${f.op.slice(0, 3).map(v => fr(v, 0)).join(' ; ')}) mm</b>, orientation <b>(${f.op.slice(3).map(v => fr(v, 0)).join(' ; ')})°</b>.`);
-      if (R.err) return plain('Tu fixes la position et l’orientation de l’outil.') + note('Impossible : cette pose est hors de portée ou demande un angle au-delà des butées.', 'bad');
+      if (R.err) return plain('Tu fixes la position et l’orientation de l’outil.') + note('Impossible : cette pose est hors de l’espace de travail ou demande un angle au-delà des butées.', 'bad');
       return plain(`Tu fixes la position et l’orientation de l’outil → le robot trouve <b>${nsol} façon${nsol > 1 ? 's' : ''}</b> de régler ses 6 moteurs pour y arriver.`) + note('Survole les boutons de posture : l’outil ne bouge pas, mais le bras change complètement de forme.');
     }
     let h = '';
@@ -372,7 +372,7 @@ const eqContent = (() => {
       h += row(symQ(1), `atan2(${V('W', 'y')}, ${V('W', 'x')})${back ? ' + 180°' : ''} = <b>${n(wrap180(q1))}°</b>`);
       const r = Math.cos(q1 * DEG) * W[0] + Math.sin(q1 * DEG) * W[1], sv = W[2] - R.D1, D = (r * r + sv * sv - R.A2 ** 2 - R.A3 ** 2) / (2 * R.A2 * R.A3);
       h += row(`cos(${symQ(3)}+90°)`, `${frac(`${V('r')}² + ${V('s')}² − ${V('A', 2)}² − ${V('A', 3)}²`, `2·${V('A', 2)}·${V('A', 3)}`)} = <b>${n(D, 3)}</b>`, Math.abs(D) > 1 ? 'bad' : '');
-      if (Math.abs(D) > 1) h += note('|cos| &gt; 1 : le poignet est hors de portée du bras, aucune solution.', 'bad');
+      if (Math.abs(D) > 1) h += note('|cos| &gt; 1 : le poignet est hors de l’espace de travail du bras, aucune solution.', 'bad');
       else if (R.err) h += note(R.err, 'bad');
       else h += row(`${symQ(2)}, ${symQ(3)}`, `<b>${n(q[1])}°</b>, <b>${n(q[2])}°</b> <span class="muted">(Al-Kashi, comme le 2R)</span>`) + row(`${symQ(4)}, ${symQ(5)}, ${symQ(6)}`, `<b>${n(q[3])}°</b>, <b>${n(q[4])}°</b>, <b>${n(q[5])}°</b> <span class="muted">(orientation restante)</span>`);
     }

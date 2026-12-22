@@ -9,11 +9,11 @@ function selectRobot(id) {
   cur = byId[id]; hot = null; hoverCfg = null; JOG.dir = null; JOG.info = null; NULLRUN = null;
   robotMontrer(cur);                                         // pas encore construit : il l'est ici ; site : ses modèles passent devant les autres (09_donnees.js)
   cur.qv = null; cur.gripV = cur.grip;                       // on arrive sur la posture actuelle : pas de reste d'un mouvement quitté en route
-  document.querySelectorAll('[data-robot]').forEach(t => t.setAttribute('aria-selected', t.dataset.robot === id));
+  $('robotsel').value = id;
   setView(cur); buildPanel(cur); refresh();
   memoriser('atelier2-tab', id);
 }
-document.querySelectorAll('[data-robot]').forEach(t => t.addEventListener('click', () => selectRobot(t.dataset.robot)));
+$('robotsel').addEventListener('change', e => { selectRobot(e.target.value); e.target.blur(); });
 $('wsbtn').addEventListener('click', () => { showWS = !showWS; $('wsbtn').setAttribute('aria-pressed', showWS); refresh(); });
 $('recenter').addEventListener('click', () => setView(cur));
 document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => goView(b.dataset.view)));
@@ -28,8 +28,8 @@ $('themebtn').addEventListener('click', () => { setTheme(theme === 'dark' ? 'lig
 $('keepbtn').addEventListener('click', () => $('keep').showModal());
 document.addEventListener('click', e => { const st = $('settings'); if (st.open && !st.contains(e.target)) st.open = false; });
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && $('settings').open) $('settings').open = false; });
-$('skbtn').addEventListener('click', () => { schema = !schema; $('skbtn').setAttribute('aria-pressed', schema); });
-$('ecbtn').addEventListener('click', () => { ecorche = !ecorche; $('ecbtn').setAttribute('aria-pressed', ecorche); });
+$('skbtn').addEventListener('click', () => aspectSet(schema ? 'robot' : 'schema'));
+$('ecbtn').addEventListener('click', () => aspectSet(ecorche && !schema ? 'robot' : 'ecorche'));
 // ?test : tests intégrés, à lancer avant et après chaque modification. Graine fixe : les mêmes postures à chaque fois.
 // MGD → MGI, configurations, hors de portée, repères outil, lois de mouvement, orientations, jacobienne. Résultats dans une carte et dans window.__test.
 function selfTestRun() {
@@ -314,6 +314,50 @@ function selfTestLabos(out) {
     }
   } finally { window.removeEventListener('error', noter); physClose(); inspClose(); }
 }
+// Interface : les cinq onglets, l'aspect du robot, les lignes de chaque robot, les trois repères (placement et sens de +Z), Rx Ry Rz, clavier
+function selfTestEcran(out) {
+  const add = (nom, ok, detail) => out.push({ groupe: 'Interface', nom, ok: !!ok, detail: detail || '' });
+  const remettre = selfTestEtat(), S = { ecran: UI.ecran, agi: UI.agi, frame: PD.frame, teach: PD.teach, tp: PD.tp, uf: ROBOTS.map(R => R.uframe), ec: ecorche, sk: schema };
+  const ecart = (a, b, i) => i < 3 ? Math.abs(a - b) : Math.abs(wrap180(a - b));
+  try {
+    const tabs = [...qsa('#ecrans [data-ecran]')], vus = tabs.map(b => b.dataset.ecran), bon = [];
+    vus.filter(e => e !== 'interieur').forEach(e => { document.querySelector(`#ecrans [data-ecran="${e}"]`).click(); const on = tabs.filter(b => b.getAttribute('aria-current') === 'page'); bon.push(on.length === 1 && on[0].dataset.ecran === e && document.body.dataset.ecran === e); });
+    ecranSet('piloter');
+    add('Cinq onglets, un seul allumé', vus.join() === 'piloter,lecons,courbes,programme,interieur' && $('inspbtn').dataset.ecran === 'interieur' && bon.length === 4 && bon.every(Boolean), vus.join(', '));
+    const asp = [['ecbtn', () => ecorche && !schema], ['skbtn', () => schema && !ecorche], ['rbbtn', () => !schema && !ecorche]].map(([id, f]) => { $(id).click(); return f() && ['rbbtn', 'ecbtn', 'skbtn'].every(k => ($(k).getAttribute('aria-pressed') === 'true') === (k === id)); });
+    add('Robot, Écorché, Schéma : un seul à la fois', asp.every(Boolean), asp.filter(Boolean).length + ' / 3');
+    ROBOTS.forEach(R => {
+      selectRobot(R.id); if (R.wk) wkClose(R); playing = null; PD.teach = null;
+      poserQ(R, R.q0); setMode(R, 'joint'); PD.frame = 'base'; refresh();
+      const L = [...qsa('#bc-q .regle2')], X = qsa('#bc-x .rg').length;
+      add(R.name + ' : une ligne par moteur, à ses butées', L.length === R.joints.length && L.every((e, i) => +e.min === R.joints[i].min && +e.max === R.joints[i].max) && X === R.ops.length + (R.redundant ? 1 : 0), L.length + ' moteurs, ' + X + ' coordonnées');
+      const v0 = R.q[0]; L[0].value = v0 + 4; L[0].dispatchEvent(new Event('input', { bubbles: true })); L[0].dispatchEvent(new Event('change', { bubbles: true }));
+      const qOk = Math.abs(R.q[0] - v0 - 4) < 1e-9 && R.mode === 'joint' && $('role-q').textContent === 'Tu règles' && $('role-x').textContent === 'Calculé';
+      // Dans chaque repère : on déplace chaque coordonnée, elle seule change, et la pose relue par le MGD est celle demandée
+      let mx = 0, n = 0, refus = 0, sz = true; const phr = [];
+      ['base', 'outil', 'util'].forEach(f => {
+        poserQ(R, R.q0); setMode(R, 'op'); R.uframe = { o: poseBase(R).o.map((v, i) => i < 2 || !pdIs2D(R) ? v - 20 : 0), ax: mVersAx(R.id === 'r6' ? abcToR(25, 10, 160) : M3.rz(25 * DEG)) };
+        PD.frame = f; refresh();
+        const z = (f === 'base' ? 1 : f === 'util' ? R.uframe.ax[2][2] : R.toolR(R.q)[8]), mot = z > 0.7 ? 'monte' : z < -0.7 ? 'descend' : 'part de côté';
+        phr.push($('sensz').textContent); if (!$('sensz').textContent.endsWith('+Z ' + mot)) sz = false;
+        [...(pdIs2D(R) ? [0, 1] : [0, 1, 2]), ...repRots(R)].forEach(k => [6, -6].forEach(d => {
+          poserQ(R, R.q0); setMode(R, 'op'); REP.fo = f === 'outil' ? poseBase(R) : null;
+          const F = repere(R), c = poseDans(R); c[k] += d; placerDans(R, k, c[k]);
+          if (R.err) { refus++; REP.fo = null; return; }
+          const o = fkSafe(R, R.q).op, Mt = M3.tr(F.M), p = pdMv(Mt, pdSub(pdIs2D(R) ? [o[0], o[1], 0] : o.slice(0, 3), F.o)), A = rToABC(M3.mul(Mt, R.toolR(R.q))), g = [...p, A[2], A[1], A[0]];
+          // les 2R et Delta ne choisissent pas leur orientation ; le 3R garde la sienne si elle reste possible
+          g.forEach((v, i) => { if (i < 3 || R.id === 'r6' || R.id === 'scara' || R.redundant && k === 5 && i === 5) mx = Math.max(mx, ecart(v, c[i], i)); }); n++; REP.fo = null;
+        }));
+      });
+      add(R.name + ' : placer l’outil en Base, Outil, Le mien' + (R.id === 'r6' ? ' (X Y Z Rx Ry Rz)' : ''), qOk && n > 0 && !refus && mx < 1e-3, `${n} gestes, écart ${mx.toExponential(1)}${refus ? ', ' + refus + ' refusés' : ''}`);
+      add(R.name + ' : sens de +Z', sz, phr.join(' ; '));
+    });
+    selectRobot('r6'); PD.frame = 'util'; const R = cur, s = [0, 90, 180].map(a => { R.uframe = { o: [300, 0, 300], ax: mVersAx(abcToR(0, 0, a)) }; return sensZ(R).t.split('+Z ')[1]; });
+    add('Le mien basculé : +Z monte, part de côté, descend', s.join() === 'monte,part de côté,descend', s.join(', '));
+  } finally {
+    REP.fo = null; ROBOTS.forEach((R, i) => { R.uframe = S.uf[i]; }); PD.frame = S.frame; PD.teach = S.teach; PD.tp = S.tp; UI.agi = S.agi; ecorche = S.ec; schema = S.sk; ufSave(); padSave(); ecranSet(S.ecran); remettre();
+  }
+}
 function selfTest() {
   let res; const t0 = performance.now(); try { res = selfTestRun(); } catch (e) { res = { out: [{ groupe: 'Tests', nom: 'Exécution des tests', ok: false, detail: e.message }], ms: 0 }; }
   try { selfTestWorkshops(res.out); } catch (e) { res.out.push({ groupe: 'Ateliers', nom: 'Exécution des tests d’ateliers', ok: false, detail: e.message }); }
@@ -323,6 +367,7 @@ function selfTest() {
   try { selfTestLabos(res.out); } catch (e) { res.out.push({ groupe: 'Labos de physique', nom: 'Exécution des tests des labos', ok: false, detail: e.message }); }
   if (rendu) { T.renderer.setPixelRatio(rendu.px); T.renderer.shadowMap.autoUpdate = rendu.ombres; T.renderer.shadowMap.needsUpdate = true; }
   try { selfTestFind(res.out); } catch (e) { res.out.push({ groupe: 'Recherche', nom: 'Exécution du test de la recherche', ok: false, detail: e.message }); }
+  try { selfTestEcran(res.out); } catch (e) { res.out.push({ groupe: 'Interface', nom: 'Exécution des tests de l’interface', ok: false, detail: e.message }); }
   res.ms = performance.now() - t0;
   const { out, ms } = res, ko = out.filter(o => !o.ok), nb = out.length - ko.length;
   window.__test = { reussis: nb, total: out.length, ms: Math.round(ms), echecs: ko, resultats: out };

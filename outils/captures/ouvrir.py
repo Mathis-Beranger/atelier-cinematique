@@ -8,7 +8,7 @@ RACINE = os.path.dirname(os.path.dirname(ICI))
 GPU = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']           # Chromium sans fenêtre, rendu par la carte graphique
 # Interface masquée : la scène seule, plein cadre (capvue.py, capoutil.py)
 CACHE = """
-header.top, aside, #drawer, #hud, #pad, #labels, #alerts, .band, #stage > .views, #scol, .guide, .sleg, .tour, .coach, .toast, [class*="tour"] { display: none !important; }
+header.top, aside, #drawer, #hud, #pad, #labels, #alerts, .band, .dock, .phrase, .ici, .guide, .tour, .coach, .toast, [class*="tour"] { display: none !important; }
 #stage { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; z-index: 1; margin: 0 !important; border-radius: 0 !important; }
 body { overflow: hidden !important; }
 """

@@ -1,5 +1,5 @@
 /* ===== Fusion : jetons repris du premier atelier, fiche « À retenir » ===== */
-:root{--c1:#0E9F6E;--c2:#D6409F;--line2:#DDD5C8;--line-soft:#ECEEF1;--qzone:rgba(22,104,245,.07);--s1:#1668F5;--s2:#F0641E;--s3:#0E9F6E;--s4:#D6409F;--s5:#7A5AF8;--s6:#9A7B10;--on-ink:#fff;--rail:rgba(60,45,20,.14);--pj:rgba(255,255,255,.86);--hl:rgba(255,196,0,.3)}
+:root{--c1:#0E9F6E;--c2:#D6409F;--line2:#DDD5C8;--line-soft:#ECEEF1;--qzone:rgba(22,104,245,.07);--s1:#1668F5;--s2:#E8590C;--s3:#0E9F6E;--s4:#D6409F;--s5:#7A5AF8;--s6:#9A7B10;--on-ink:#fff;--rail:rgba(60,45,20,.14);--pj:rgba(255,255,255,.86);--hl:rgba(255,196,0,.3)}
 /* Mode sombre : mêmes jetons, valeurs de nuit. Le bleu et l’orange sont éclaircis pour rester lisibles sur fond foncé. */
 :root[data-theme="dark"]{
   --bg:#0E1013; --bg2:#1D2228; --ink:#ECEEF1; --mute:#9AA3AE; --line:rgba(255,255,255,.11); --soft:#262B32; --track:#2C3138;

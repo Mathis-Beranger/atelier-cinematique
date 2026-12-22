@@ -183,7 +183,7 @@ function wkOpen(R, i) {
   let W = R.wkState[def.id]; const fresh = !W; if (fresh) W = R.wkState[def.id] = wkFresh(def);
   R.wk = W; R.grip = W.objs.some(o => o.held) ? 1 : 0; R.gripV = R.grip; R.wkRan = W.ran;
   if (fresh) poserQ(R, def.q0 || R.q0);
-  prgOpen = true; prgShow = true; R.prgVer++; wkScene(R); buildPanel(R); if (T.op) opEnter(); else if (def.view) goView(def.view);
+  prgOpen = true; prgShow = true; R.prgVer++; wkScene(R); buildPanel(R); if (T.op) opEnter(); else goView(def.view || 'iso');
 }
 function wkClose(R) {
   if (!R.wk) return;

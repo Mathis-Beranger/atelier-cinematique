@@ -152,7 +152,7 @@ function fbVelocity(R, tip, dt, now) {
 // ---------- Étiquette de l'outil : « Outil · glisse-moi » jusqu'au premier geste, la position pendant qu'on le tire, « hors de portée » ----------
 // Après le premier geste, elle s'efface : l'étiquette « Outil » du repère outil suffit (elle est masquée tant que la nôtre est là).
 function fbToolLab(R) {
-  const L = T.toolLab, bad = R.mode === 'op' && !!R.err, t = bad ? 'hors de portée' : T.drag ? fbDragTxt(R) : T.dragged ? '' : 'Outil · glisse-moi';
+  const L = T.toolLab, bad = R.mode === 'op' && !!R.err, t = bad ? 'hors de l’espace de travail' : T.drag ? fbDragTxt(R) : T.dragged ? '' : 'Outil · glisse-moi';
   if (t && L.html !== t) { L.html = t; L.el.textContent = t; }
   L.el.classList.toggle('bad', bad); L.off = !t || (FB.vShow && !bad);
   const F = R.frmTool || (R.frmTool = T.frm.find(f => f.rid === R.id && f.html === 'Outil'));
