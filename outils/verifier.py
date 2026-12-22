@@ -410,6 +410,9 @@ def a_la_demande(base):
         I = pg.evaluate(DEMANDE_JS['inspecteur'])
         verdict(I['on'] and I['billes'] and not demandes(n0), f'inspecteur du 6 axes : {I["pieces"]} pièces, billes du roulement souple du réducteur harmonique, rien à lire de plus')
         pg.evaluate('() => inspClose()')
+        # l'écorché vient d'être quitté : l'image suivante rend leur opacité aux matières (applyLook). Sans carte graphique elle peut tarder plus de 500 ms,
+        # et la plaque du socle du 2R (pxSocle2R) n'est posée que si la matière sombre est opaque.
+        pg.wait_for_function('() => T.M.dark.opacity === 1 && !T.M.dark.transparent', timeout=delai)
         pg.wait_for_timeout(500)
         E3 = etat('r3')
         att = [k for k in glb_de(E3['dem'], True) if k not in E3['lus']]
