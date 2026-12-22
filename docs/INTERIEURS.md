@@ -548,6 +548,8 @@ composants et leurs cotes de montage sont ceux des catalogues. Code : `courroie3
 - **3R** (`cables3R`, refait le 2026-12-21) : les deux câbles de l'axe 3 (φ 2,8) passent par l'arbre creux des FHA (φ 8 au FHA-11C, φ 6,2 au FHA-8C, [HD-FHA]) : du serre-câble de la plaque arrière, sous le FHA-11C, dans son
   arbre, le long du bras 1, dans l'arbre du FHA-8C, jusqu'aux nappes du micromoteur. Les deux câbles propres du FHA-11C (φ 4) rejoignent le même serre-câble dans le socle ; ceux du FHA-8C, qui tourne avec le bras 2, montent au
   presse-étoupe du capot, passent dans la **gaine extérieure** et redescendent du toit du coffret au serre-câble. Tracé **déduit**. Avant, les câbles des actionneurs s'arrêtaient à 25 mm de leur boîte.
+  Bras 2 repris le 2026-12-22 : les câbles n'y passent plus dans le vide. Ceux de l'axe 3 vont à plat sur la platine du moteur (cavalier vissé M3), montent le long du micromoteur sous deux liens et font une
+  boucle jusqu'au connecteur des nappes ; ceux du FHA-8C montent côte à côte, serrés par deux liens. Cavalier, liens et connecteur **déduits** (`lienCables`).
 
 ### SR-3iA : capot creux et démontable, butées de l'axe 3, bouchons, repères (étape 7, 2026-12-10)
 
@@ -1333,6 +1335,19 @@ Aucun document ne montre ces détails ; formes courantes du commerce, cotes choi
 - **2R** : le câble de la baie, coupé net avant, est posé sur la table et finit par une fiche ronde M16 à contacts mâles ; le stylo a une pointe à bille en métal, un corps noir et une bague orange.
 - **Delta** : sans son portique (robot ouvert), le câble de la baie finit par sa fiche ; la plaque de la nacelle a trois vis M4 à tête noyée et le raccord de vide reste visible ; la plaque
   signalétique, tôle mince, suit la courbure du capot.
+
+### SR-3iA et 3R : visserie, plaques, raccords, pince (2026-12-22)
+
+- **Vis** : les têtes de la CAO (disques sans empreinte, à cheval sur le bord du capot de l'axe 1) sont retirées du modèle ; la scène pose des vis ISO 4762 entières, tête et tige (`visCarterSR`, `visTige`) :
+  capot de l'axe 1 M4 × 14 (3R : M3 × 10), panneau des prises M4 × 8 (3R : M3 × 6). Longueurs **déduites**. Robot ouvert sur une machine forte, la tige porte un vrai filet en hélice : profil ISO 68-1
+  (pas ISO 261 gros, longueur filetée 2 d + 12 de l'ISO 4762) ; ailleurs, un cylindre.
+- **Rehausse** : angles des tôles arrondis (rayon 1,6), vagues du cordon de soudure, classe 8.8 marquée sur les têtes H (ISO 898-1), plaque constructeur en tôle de 0,8 mm à quatre rivets : **déduits**. Robot
+  ouvert, ses vis et celles de la semelle restent opaques ; en vue éclatée, elles montent avec leurs rondelles.
+- **Raccords instantanés** (`raccordAir`) : corps creux, bague de déverrouillage, lèvre du joint ; ils étaient bouchés par un disque bleu. Formes **déduites** du principe commun à ces raccords.
+- **Pince du SCARA** (`pxGripper`) : même architecture que celle du 6 axes ([SMC-MHF2]) : corps extrudé à rainures de détecteurs φ 4, tables sur guidage linéaire, doigts vissés, deux raccords M5 et tubes φ 4, deux
+  détecteurs. **DÉDUIT** : toutes les cotes (les prises des ateliers fixent l'ouverture et la hauteur) ; l'étiquette (alésage 16, 0,15 à 0,7 MPa) est un exemple.
+- **Joint du capot du bras 2** (`cordon_joint`) : contour lissé et retrait de 0,4 mm ; les facettes de la CAO se voyaient une à une sur le noir.
+- **Capot du 3R** (`allonge_3r`) : le bras est raccourci par une fonction lisse ; l'étirement par morceaux laissait une encoche en travers du dessus.
 
 ### Pince du 6 axes : pince parallèle extra-plate (2026-12-21)
 
