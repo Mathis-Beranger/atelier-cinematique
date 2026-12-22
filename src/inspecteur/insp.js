@@ -779,6 +779,12 @@ function inspMoteurs() {
   const vis = inspOrgs().find(o => o.key === 'vis' && o.i !== undefined); if (vis) [vis.i, vis.i + 1].forEach(i => { if (R.joints[i] && !par.has(i)) par.set(i, vis); });
   return [...par.entries()].sort((a, b) => a[0] - b[0]).map(([i, org]) => ({ i, org, t: N[i] || 'Axe ' + (i + 1), r: F[i] || '' }));
 }
+// Le corps d'un moteur, pour y poser sa pastille : son stator ou son carter (le moteur du bloc à engrenages, les moteurs de la vis à billes), jamais ses câbles ni ses connecteurs
+function inspCorps(org) {
+  const U = INSP.units.filter(u => u.org === org), de = re => U.filter(u => re.test(u.base || u.key));
+  for (const re of [/^moteur_(corps|stator)$/, /^(stator|carter)$/]) { const L = de(re); if (L.length) return L; }
+  const L = U.filter(u => !/cable|fil|connecteur|fiche|broche|presse|gaine/.test(u.base || u.key)); return L.length ? L : U;
+}
 const INSP_NB = ['Aucun', 'Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit'];
 // Ce qui entoure l'arbre : la carte « Ouvrir … », le titre de la suite, la recherche, puis le pied (physique, retour, nomenclature)
 const inspDe = k => INSP_ORG_DE[k].replace(/^le /, 'du ').replace(/^la /, 'de la ').replace(/^l’/, 'de l’'), inspA = k => INSP_ORG_DE[k].replace(/^le /, 'au ').replace(/^la /, 'à la ').replace(/^l’/, 'à l’');
@@ -1001,7 +1007,7 @@ function inspLabels() {
   if (!on) return;
   const S = INSP.sel, pick = [];            // étape 1 : chaque moteur porte le numéro de sa ligne
   const O = S && S.unit && S.unit.org || !S && INSP.foc && INSP.foc.org;
-  if (auto) inspMoteurs().forEach(m => { const d = pick.find(p => p.org === m.org); if (d) { d.num += ' · ' + (m.i + 1); d.t += ', ' + m.t; } else pick.push({ org: m.org, units: INSP.units.filter(v => v.org === m.org), num: String(m.i + 1), t: m.t }); });
+  if (auto) inspMoteurs().forEach(m => { const d = pick.find(p => p.org === m.org); if (d) { d.num += ' · ' + (m.i + 1); d.t += ', ' + m.t; } else pick.push({ org: m.org, units: inspCorps(m.org), num: String(m.i + 1), t: m.t }); });
   else if (O) INSP.units.filter(u => u.org === O).forEach(u => { if (!pick.some(p => p.key === u.key)) pick.push(u); });
   else if (S && S.units.length > 1 && S.units[0].org && S.units.every(u => u.org === S.units[0].org)) S.units.forEach(u => { if (!pick.some(p => p.key === u.key)) pick.push(u); });
   else {
@@ -1032,7 +1038,7 @@ function inspLabelsPlace() {
       const r = L.num ? { x0: o.x - L.w / 2, x1: o.x + L.w / 2, y0: o.y - L.h / 2, y1: o.y + L.h / 2 } : { x0: o.x - L.w / 2, x1: o.x + L.w / 2, y0: o.y - L.h - 10, y1: o.y - 6 };
       const pris = () => rects.some(q => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0);
       // deux moteurs l'un derrière l'autre : la pastille se range à côté de celle qui est déjà posée
-      if (L.num) for (const dx of [L.w + 3, -2 * (L.w + 3)]) { if (!pris()) break; r.x0 += dx; r.x1 += dx; }
+      if (L.num && pris()) { const q = rects.find(q => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0), dx = o.x >= (q.x0 + q.x1) / 2 ? q.x1 + 2 - r.x0 : q.x0 - 2 - r.x1; r.x0 += dx; r.x1 += dx; }      // juste de quoi ne plus la recouvrir
       const ok = o.z < 1 && L.units.some(u0 => !INSP.hidden.has(u0)) && !pris();
       if (L._disp !== ok) { L._disp = ok; el.style.display = ok ? '' : 'none'; }
       if (!ok) return; rects.push(r);
@@ -1166,7 +1172,8 @@ function inspFocus(org) {
     const units = INSP.units.filter(u => u.org === org && (org.key !== 'vis' || u.base) && !(org.key === 'bloc' && /^(vis|rondelles)_fixation/.test(u.base || ''))).concat(tige), set = new Set(units), rest = { id: 'autres', t: 'Autres pièces', cat: 'struct', units: [] };
     const G = inspSubs(org).map(s => Object.assign({}, s, { units: [] }));
     units.forEach(u => ((tige.includes(u) ? G[0] : G.find(s => s.re.test(u.base || ''))) || rest).units.push(u));
-    if (!INSP.foc) INSP.focBack = { ex: INSP.ex, peel: INSP.peelBack ?? INSP.peel, cut: INSP.cut, cutP: INSP.cutP, cutFlip: INSP.cutFlip };
+    // la vue d'avant est notée avec le reste (un vol en cours : son arrivée), pour être rendue telle quelle au retour au robot entier
+    if (!INSP.foc) { const V = INSP.cam; INSP.focBack = { ex: INSP.ex, peel: INSP.peelBack ?? INSP.peel, cut: INSP.cut, cutP: INSP.cutP, cutFlip: INSP.cutFlip, p: (V ? V.p1 : INSP.camera.position).clone(), c: (V ? V.c1 : INSP.controls.target).clone() }; }
     INSP.peelBack = undefined; INSP.exTo = null; INSP.sel = null;
     INSP.exE.forEach(e => { e.foc = e.st === 2 && set.has(e.obj.userData.unit); });
     // Vue 3/4 de l'ensemble : un moteur (long) de biais, presque perpendiculaire à son axe, l'éclaté s'étale le long de l'axe ;
@@ -1188,7 +1195,9 @@ function inspFocus(org) {
   inspDrive(inspPosture());
   INSP.gopen.clear(); $('inspQ').value = '';                                  // blocs repliés à chaque ouverture
   inspMats(); inspTree(); inspFiche(); inspLabels(); inspJogUi();
-  if (org) inspView('iso', true); else inspFrameTo(INSP.ex > 0.3 ? INSP.box1 : INSP.box0, 0.86);
+  // Retour au robot entier : la caméra reprend la vue d'avant l'ouverture (elle gardait la direction de l'ensemble : robot vu de travers, parfois par-dessous)
+  const B = !org && INSP.focBack;
+  if (org) inspView('iso', true); else if (B && B.p) INSP.cam = { t0: performance.now(), dur: 750, p0: INSP.camera.position.clone(), p1: B.p.clone(), c0: INSP.controls.target.clone(), c1: B.c.clone() }; else inspView('iso', true);
   $('inspNext').scrollTop = 0; $('inspFiche').scrollTop = 0;
 }
 // ----- Bouger les axes à la main : un curseur par axe (ensemble ouvert : son axe seulement) ; le robot suit en rampe, à 25 °/s au plus -----
@@ -1212,10 +1221,13 @@ function inspJogOut() {
 // entre-temps. Même filet que inspOpen pour un fichier que la couche de données n'aurait pas prévu.
 function inspChanger(R) {
   if (!robotComplet(R, 2)) { donneesInterieur(R, () => { if (INSP.on && INSP.vers === R.id && INSP.R.id !== R.id) inspChanger(R); }, true); return; }
-  const faire = () => { INSP.nomen = false; INSP.gopen.clear(); $('inspQ').value = ''; inspBuild(R); inspRobotsSync(); inspCutSync(); inspLabels(); inspJogUi(); inspView('iso', false); };
+  // le robot suivant part d'un état neuf, et son carénage s'efface comme à l'ouverture
+  const faire = () => { INSP.nomen = false; INSP.gopen.clear(); $('inspQ').value = ''; inspNeuf(); inspBuild(R); inspCutUi(); inspSetEx(0); inspPeelSync(); INSP.peelTo = { from: 0, to: 0.5, t0: performance.now() + 300, dur: 1000 }; inspRobotsSync(); inspCutSync(); inspLabels(); inspJogUi(); inspView('iso', false); };
   faire();
   if (INSP.tard.length) donOublis(R, INSP.tard.splice(0), () => { if (INSP.on && INSP.R && INSP.R.id === R.id) faire(); });
 }
+// Un robot qu'on ouvre part d'un état neuf : rien ne reste du robot d'avant (éclaté, pelure, coupe et son sens, vols de caméra, retours d'ensemble)
+function inspNeuf() { Object.assign(INSP, { ex: 0, peel: 0, exTo: null, peelTo: null, peelBack: undefined, cut: '', cutP: 0.5, cutFlip: false, cam: null, focBack: null, jog: false }); const p = $('inspCutP'); if (p) p.value = 50; }
 // L'onglet Intérieur de la barre du haut : ouvre l'inspecteur du robot affiché
 function inspEntrer() { if (!INSP.on) inspOpen(cur); }
 $('inspbtn').addEventListener('click', inspEntrer);
@@ -1231,7 +1243,10 @@ function inspOpen(R = cur, apres) {
   inspDom();
   const cv = T.renderer.domElement; if (!INSP.on) { INSP.home = cv.parentNode; INSP.suivre = false; } $('inspGl').appendChild(cv); cv.style.pointerEvents = 'none';
   INSP.el.hidden = false; INSP.on = true; document.documentElement.classList.add('insp-on'); inspInerte(true); inspResize();
-  if (!INSP.R || INSP.R.id !== R.id || !INSP.root) { INSP.ex = 0; INSP.peel = 0; inspBuild(R); }
+  if (!INSP.R || INSP.R.id !== R.id || !INSP.root) { inspNeuf(); inspBuild(R); }
+  // Pièces fondues en lots (09_lots.js) : l'atelier cache les lots qui ne sont pas les siens à chaque image ; ceux de l'inspecteur sont remontrés ici,
+  // sinon les pièces qu'ils dessinent (rehausse du SCARA, visserie) manquent à la réouverture
+  [INSP.lots, INSP.lots2].forEach(E => { if (E) E.g.visible = true; });
   // filet : la construction a demandé des fichiers que la couche de données n'avait pas prévus pour ce robot ; ils sont lus, puis l'inspecteur est reconstruit
   if (INSP.tard.length) donOublis(R, INSP.tard.splice(0), () => { if (INSP.on && INSP.R && INSP.R.id === R.id) { INSP.R = null; inspOpen(R); } });
   inspEnv(true);
@@ -1333,6 +1348,17 @@ TESTS_ECRAN.push(add => {
     $('inspLabosB').click(); const bl = [...qsa('#inspLabosL [data-do^="lab:"]')], cles = Object.keys(PHYS_LABS); let nl = 0;
     bl.forEach((b, i) => { b.click(); if (PHYS.on && PHYS.lab === PHYS_LABS[cles[i]]) nl++; physClose(); }); $('inspLabosB').click();
     add('Intérieur : les labos de physique s’ouvrent tous depuis leur liste', bl.length === cles.length && nl === cles.length && $('inspLabosL').hidden, nl + ' / ' + cles.length + ' labos ouverts');
+    // retour au robot entier : la vue d'avant, même après deux ouvertures rapprochées ; pastilles posées sur le corps des moteurs
+    INSP.cam = null; inspView('iso', false); const p0 = INSP.camera.position.clone(), c0 = INSP.controls.target.clone(), St = inspStarts();
+    inspFocus(St[0].org); inspFocus(null); inspFocus(St[St.length - 1].org); inspFocus(null);
+    const V = INSP.cam, dp = V ? V.p1.distanceTo(p0) : INSP.camera.position.distanceTo(p0), dc = V ? V.c1.distanceTo(c0) : INSP.controls.target.distanceTo(c0); INSP.cam = null; inspView('iso', false);
+    add('Intérieur : le retour au robot entier rend la vue d’avant', dp < 1e-6 && dc < 1e-6 && !INSP.foc, 'écart de caméra ' + dp.toFixed(3) + ' mm, de visée ' + dc.toFixed(3) + ' mm');
+    const corps = INSP.lab.filter(l => l.num); add('Intérieur : pastilles sur le corps des moteurs, sans leurs câbles', corps.length > 0 && corps.every(l => l.units.length > 0 && l.units.every(u => !/cable|connecteur|fiche/.test(u.base || u.key))), corps.map(l => [...new Set(l.units.map(u => u.base || u.key))].join('+')).join(', '));
+    // réouverture : rien ne reste de l'ouverture d'avant, les lots de l'inspecteur sont montrés (l'atelier les cache quand il dessine)
+    lotsInsp(); INSP.cutFlip = true; INSP.cutP = 0.22; if (INSP.lots) INSP.lots.g.visible = false; const lots = !!INSP.lots; inspClose(); $('inspbtn').click();
+    const montre = !INSP.lots || INSP.lots.g.visible; { const s = $('robotsel'); s.value = r0 === 'scara' ? 'r6' : 'scara'; s.dispatchEvent(new Event('change', { bubbles: true })); }
+    add('Intérieur : un robot rouvert ou changé part d’un état neuf', INSP.on && montre && !INSP.cutFlip && INSP.cutP === 0.5 && INSP.cut === '' && INSP.ex === 0 && !INSP.focBack && !INSP.jog, (lots ? 'lots remontrés' : 'sans lots') + ', coupe remise à zéro');
+    { const s = $('robotsel'); s.value = r0; s.dispatchEvent(new Event('change', { bubbles: true })); }
     const autre = r0 === 'scara' ? 'r6' : 'scara', sel = $('robotsel'); sel.value = autre; sel.dispatchEvent(new Event('change', { bubbles: true }));
     add('Intérieur : la liste des robots change le robot ouvert', INSP.on && INSP.R.id === autre && cur.id === r0 && sel.value === autre && INSP.root && INSP.root.parent === INSP.scene, INSP.R.id + ' ouvert, atelier sur ' + cur.id);
     document.querySelector('#ecrans [data-ecran="courbes"]').click();
