@@ -1193,6 +1193,21 @@
    "unite": "mm",
    "deduite": "câbles : intérieur de la gaine"
   },
+  "r_ff": {
+   "expr": "2 * r_fil / sqrt(3)",
+   "unite": "mm",
+   "deduite": "fils de phase en faisceau de trois : cercle de leurs axes"
+  },
+  "x_fb": {
+   "expr": "w_bx / 2 - 3 * l_gl",
+   "unite": "mm",
+   "deduite": "là où les fils de phase se rejoignent, devant le câble"
+  },
+  "p_fg": {
+   "expr": "2.4 * r_fc",
+   "unite": "mm",
+   "deduite": "fils du codeur dans la gaine : entraxe"
+  },
   "r_cd1": {
    "valeur": 0.55,
    "unite": "mm",
@@ -3931,30 +3946,12 @@
    "matiere_source": {
     "deduite": "fils isolés ; couleurs déduites (HDN, p. 2 : fils rouges, noirs, verts et jaunes à la sortie du câble)"
    },
-   "role": "fils des phases U, V, W : des bobines à la boîte des câbles",
+   "role": "fils des phases U, V, W : des bobines au câble du moteur",
    "animation": "fixe",
    "eclate": [
     -1.0
    ],
    "fiche": "bobinage",
-   "exemplaires": [
-    {
-     "translation": [
-      "p_fil",
-      0,
-      0
-     ],
-     "matiere": "gaine_blanche"
-    },
-    {
-     "translation": [
-      "2 * p_fil",
-      0,
-      0
-     ],
-     "matiere": "caoutchouc"
-    }
-   ],
    "construction": [
     {
      "tube": {
@@ -3966,13 +3963,112 @@
        ],
        [
         "-p_fil",
-        "h + h_bx / 2",
+        "y_gl + -r_ff / 2",
         "z_fn"
        ],
        [
-        "-p_fil",
-        "h + h_bx / 2",
-        "z_fn + l_gt / 2"
+        "x_fb",
+        "y_gl + -r_ff / 2",
+        "-z_bx - f_gl1 * l_bx + r_fil"
+       ],
+       [
+        "w_bx / 2 - l_gl + e_jc",
+        "y_gl + -r_ff / 2",
+        "-z_bx - f_gl1 * l_bx + r_fil"
+       ]
+      ],
+      "r": "r_fil",
+      "pli": "2 * r_fil",
+      "segments_section": 10,
+      "pas": 5
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "fil_phase_v",
+   "groupe": "fha",
+   "matiere": "gaine_blanche",
+   "matiere_source": {
+    "deduite": "fils isolés ; couleurs déduites (HDN, p. 2 : fils rouges, noirs, verts et jaunes à la sortie du câble)"
+   },
+   "role": "fils des phases U, V, W : des bobines au câble du moteur",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "bobinage",
+   "construction": [
+    {
+     "tube": {
+      "chemin": [
+       [
+        "0",
+        "x_b1 + r_fil + j_b",
+        "z_fn"
+       ],
+       [
+        "0",
+        "y_gl + r_ff",
+        "z_fn"
+       ],
+       [
+        "x_fb",
+        "y_gl + r_ff",
+        "-z_bx - f_gl1 * l_bx + 0"
+       ],
+       [
+        "w_bx / 2 - l_gl + e_jc",
+        "y_gl + r_ff",
+        "-z_bx - f_gl1 * l_bx + 0"
+       ]
+      ],
+      "r": "r_fil",
+      "pli": "2 * r_fil",
+      "segments_section": 10,
+      "pas": 5
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "fil_phase_w",
+   "groupe": "fha",
+   "matiere": "caoutchouc",
+   "matiere_source": {
+    "deduite": "fils isolés ; couleurs déduites (HDN, p. 2 : fils rouges, noirs, verts et jaunes à la sortie du câble)"
+   },
+   "role": "fils des phases U, V, W : des bobines au câble du moteur",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "bobinage",
+   "construction": [
+    {
+     "tube": {
+      "chemin": [
+       [
+        "p_fil",
+        "x_b1 + r_fil + j_b",
+        "z_fn"
+       ],
+       [
+        "p_fil",
+        "y_gl + -r_ff / 2",
+        "z_fn"
+       ],
+       [
+        "x_fb",
+        "y_gl + -r_ff / 2",
+        "-z_bx - f_gl1 * l_bx + -r_fil"
+       ],
+       [
+        "w_bx / 2 - l_gl + e_jc",
+        "y_gl + -r_ff / 2",
+        "-z_bx - f_gl1 * l_bx + -r_fil"
        ]
       ],
       "r": "r_fil",
@@ -4986,38 +5082,12 @@
    "matiere_source": {
     "deduite": "fils isolés ; couleurs déduites (HDN, p. 2)"
    },
-   "role": "codeur : fils de la carte à la boîte des câbles",
+   "role": "codeur : fils de la carte au câble du codeur",
    "animation": "fixe",
    "eclate": [
     -3.0
    ],
    "fiche": "servo_fils",
-   "exemplaires": [
-    {
-     "translation": [
-      "1 * p_fc",
-      0,
-      0
-     ],
-     "matiere": "caoutchouc"
-    },
-    {
-     "translation": [
-      "2 * p_fc",
-      0,
-      0
-     ],
-     "matiere": "gaine_verte"
-    },
-    {
-     "translation": [
-      "(2 * 1 + 1) * p_fc",
-      0,
-      0
-     ],
-     "matiere": "gaine_blanche"
-    }
-   ],
    "detail": true,
    "construction": [
     {
@@ -5035,8 +5105,157 @@
        ],
        [
         "-(1 + 1 / 2) * p_fc",
-        "h + h_bx / 2",
-        "z_fc + l_mt"
+        "y_gl + p_fg / 2",
+        "-z_bx - f_gl2 * l_bx + p_fg / 2"
+       ],
+       [
+        "w_bx / 2 - l_gl + e_jc",
+        "y_gl + p_fg / 2",
+        "-z_bx - f_gl2 * l_bx + p_fg / 2"
+       ]
+      ],
+      "r": "r_fc",
+      "pli": "2 * r_fc",
+      "segments_section": 8,
+      "pas": 3
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "codeur_fils_noir",
+   "groupe": "fha",
+   "matiere": "caoutchouc",
+   "matiere_source": {
+    "deduite": "fils isolés ; couleurs déduites (HDN, p. 2)"
+   },
+   "role": "codeur : fils de la carte au câble du codeur",
+   "animation": "fixe",
+   "eclate": [
+    -3.0
+   ],
+   "fiche": "servo_fils",
+   "detail": true,
+   "construction": [
+    {
+     "tube": {
+      "chemin": [
+       [
+        "-p_fc / 2",
+        "y_pr1 - e_jc",
+        "z_fc"
+       ],
+       [
+        "-p_fc / 2",
+        "R_al",
+        "z_fc"
+       ],
+       [
+        "-p_fc / 2",
+        "y_gl + p_fg / 2",
+        "-z_bx - f_gl2 * l_bx + -p_fg / 2"
+       ],
+       [
+        "w_bx / 2 - l_gl + e_jc",
+        "y_gl + p_fg / 2",
+        "-z_bx - f_gl2 * l_bx + -p_fg / 2"
+       ]
+      ],
+      "r": "r_fc",
+      "pli": "2 * r_fc",
+      "segments_section": 8,
+      "pas": 3
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "codeur_fils_vert",
+   "groupe": "fha",
+   "matiere": "gaine_verte",
+   "matiere_source": {
+    "deduite": "fils isolés ; couleurs déduites (HDN, p. 2)"
+   },
+   "role": "codeur : fils de la carte au câble du codeur",
+   "animation": "fixe",
+   "eclate": [
+    -3.0
+   ],
+   "fiche": "servo_fils",
+   "detail": true,
+   "construction": [
+    {
+     "tube": {
+      "chemin": [
+       [
+        "p_fc / 2",
+        "y_pr1 - e_jc",
+        "z_fc"
+       ],
+       [
+        "p_fc / 2",
+        "R_al",
+        "z_fc"
+       ],
+       [
+        "p_fc / 2",
+        "y_gl + -p_fg / 2",
+        "-z_bx - f_gl2 * l_bx + p_fg / 2"
+       ],
+       [
+        "w_bx / 2 - l_gl + e_jc",
+        "y_gl + -p_fg / 2",
+        "-z_bx - f_gl2 * l_bx + p_fg / 2"
+       ]
+      ],
+      "r": "r_fc",
+      "pli": "2 * r_fc",
+      "segments_section": 8,
+      "pas": 3
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "codeur_fils_blanc",
+   "groupe": "fha",
+   "matiere": "gaine_blanche",
+   "matiere_source": {
+    "deduite": "fils isolés ; couleurs déduites (HDN, p. 2)"
+   },
+   "role": "codeur : fils de la carte au câble du codeur",
+   "animation": "fixe",
+   "eclate": [
+    -3.0
+   ],
+   "fiche": "servo_fils",
+   "detail": true,
+   "construction": [
+    {
+     "tube": {
+      "chemin": [
+       [
+        "(1 + 1 / 2) * p_fc",
+        "y_pr1 - e_jc",
+        "z_fc"
+       ],
+       [
+        "(1 + 1 / 2) * p_fc",
+        "R_al",
+        "z_fc"
+       ],
+       [
+        "(1 + 1 / 2) * p_fc",
+        "y_gl + -p_fg / 2",
+        "-z_bx - f_gl2 * l_bx + -p_fg / 2"
+       ],
+       [
+        "w_bx / 2 - l_gl + e_jc",
+        "y_gl + -p_fg / 2",
+        "-z_bx - f_gl2 * l_bx + -p_fg / 2"
        ]
       ],
       "r": "r_fc",
@@ -5597,7 +5816,7 @@
    "eclate": [
     -1.0
    ],
-   "fiche": "fha_carter",
+   "fiche": "cable",
    "construction": [
     {
      "fusion": [
@@ -5715,7 +5934,7 @@
    "eclate": [
     -1.0
    ],
-   "fiche": "fha_carter",
+   "fiche": "cable",
    "construction": [
     {
      "fusion": [
@@ -7057,6 +7276,8 @@
     "stator",
     "bobinage",
     "fil_phase",
+    "fil_phase_v",
+    "fil_phase_w",
     "arbre",
     "culasse_rotor",
     "aimant",
@@ -7096,7 +7317,10 @@
     "codeur_prise",
     "codeur_entretoises",
     "codeur_vis",
-    "codeur_fils"
+    "codeur_fils",
+    "codeur_fils_noir",
+    "codeur_fils_vert",
+    "codeur_fils_blanc"
    ],
    "r": "Le disque gradué tourne avec l’arbre du moteur ; la tête de lecture compte ses traits."
   },

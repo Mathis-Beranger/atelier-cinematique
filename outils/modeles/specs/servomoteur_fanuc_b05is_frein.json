@@ -1816,6 +1816,21 @@
    "unite": "deg",
    "deduite": "angle où la cavité ronde rejoint ses dégagements"
   },
+  "r_noy": {
+   "expr": "r_vm - p_st - 2 * e_jc",
+   "unite": "mm",
+   "deduite": "noyau isolant de la fiche du codeur"
+  },
+  "a_dt": {
+   "valeur": 10,
+   "unite": "deg",
+   "deduite": "demi-angle de la rainure du détrompeur"
+  },
+  "e_dc": {
+   "valeur": 0.35,
+   "unite": "mm",
+   "deduite": "épaisseur des douilles femelles des fiches"
+  },
   "n_ml": {
    "valeur": 36,
    "unite": "-",
@@ -8058,6 +8073,26 @@
             }
            ]
           ]
+         },
+         {
+          "polygone": [
+           [
+            "-(c_mi + e_sh) / 2",
+            "C - (c_mi + e_sh) / 2"
+           ],
+           [
+            "(c_mi + e_sh) / 2",
+            "C - (c_mi + e_sh) / 2"
+           ],
+           [
+            "(c_mi + e_sh) / 2",
+            "C + (c_mi + e_sh) / 2"
+           ],
+           [
+            "-(c_mi + e_sh) / 2",
+            "C + (c_mi + e_sh) / 2"
+           ]
+          ]
          }
         ],
         "couches": [
@@ -8066,6 +8101,121 @@
          },
          {
           "z": "-(R_pw)"
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "axe": "y",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "e_jc - c_mi / 2",
+            "C - c_mi / 2 + e_jc"
+           ],
+           [
+            "c_mi / 2 - e_jc",
+            "C - c_mi / 2 + e_jc"
+           ],
+           [
+            "c_mi / 2 - e_jc",
+            "C + c_mi / 2 - e_jc"
+           ],
+           [
+            "e_jc - c_mi / 2",
+            "C + c_mi / 2 - e_jc"
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "p_ct / 2 - c_ct / 2",
+            "C + p_ct / 2 - c_ct / 2"
+           ],
+           [
+            "p_ct / 2 + c_ct / 2",
+            "C + p_ct / 2 - c_ct / 2"
+           ],
+           [
+            "p_ct / 2 + c_ct / 2",
+            "C + p_ct / 2 + c_ct / 2"
+           ],
+           [
+            "p_ct / 2 - c_ct / 2",
+            "C + p_ct / 2 + c_ct / 2"
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "p_ct / 2 - c_ct / 2",
+            "C - p_ct / 2 - c_ct / 2"
+           ],
+           [
+            "p_ct / 2 + c_ct / 2",
+            "C - p_ct / 2 - c_ct / 2"
+           ],
+           [
+            "p_ct / 2 + c_ct / 2",
+            "C - p_ct / 2 + c_ct / 2"
+           ],
+           [
+            "p_ct / 2 - c_ct / 2",
+            "C - p_ct / 2 + c_ct / 2"
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "-p_ct / 2 - c_ct / 2",
+            "C + p_ct / 2 - c_ct / 2"
+           ],
+           [
+            "-p_ct / 2 + c_ct / 2",
+            "C + p_ct / 2 - c_ct / 2"
+           ],
+           [
+            "-p_ct / 2 + c_ct / 2",
+            "C + p_ct / 2 + c_ct / 2"
+           ],
+           [
+            "-p_ct / 2 - c_ct / 2",
+            "C + p_ct / 2 + c_ct / 2"
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "-p_ct / 2 - c_ct / 2",
+            "C - p_ct / 2 - c_ct / 2"
+           ],
+           [
+            "-p_ct / 2 + c_ct / 2",
+            "C - p_ct / 2 - c_ct / 2"
+           ],
+           [
+            "-p_ct / 2 + c_ct / 2",
+            "C - p_ct / 2 + c_ct / 2"
+           ],
+           [
+            "-p_ct / 2 - c_ct / 2",
+            "C - p_ct / 2 + c_ct / 2"
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-(y_f1 + (R_pw - R_pw) - e_jc)"
+         },
+         {
+          "z": "-(R_pw + e_jc)"
          }
         ]
        }
@@ -8331,7 +8481,7 @@
          "revolution": {
           "profil": [
            [
-            0,
+            "r_vm - p_st - e_jc",
             "R_cod"
            ],
            [
@@ -8346,7 +8496,7 @@
             "R_cod + e_jc"
            ],
            [
-            0,
+            "r_vm - p_st - e_jc",
             "R_cod + e_jc"
            ]
           ]
@@ -8392,11 +8542,170 @@
              ],
              "nombre": "n_ml"
             }
+           },
+           {
+            "cercle": {
+             "r": "r_vm - p_st - e_jc",
+             "n": 72
+            }
            }
           ],
           "couches": [
            {
             "z": "R_cod + e_jc + e_fi"
+           },
+           {
+            "z": "y_ml - e_sh"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "B"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "polygone": [
+             {
+              "arc": {
+               "centre": [
+                0,
+                0
+               ],
+               "rayon": "r_noy",
+               "de": "90 + a_dt",
+               "a": "360 + 90 - a_dt",
+               "pas": 10
+              }
+             },
+             [
+              "r_noy * sin(radians(a_dt))",
+              "r_noy - e_jc"
+             ],
+             [
+              "-r_noy * sin(radians(a_dt))",
+              "r_noy - e_jc"
+             ]
+            ]
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc",
+             "centre": [
+              "-p_px",
+              "p_py"
+             ],
+             "n": 10
+            }
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc",
+             "centre": [
+              "0",
+              "p_py"
+             ],
+             "n": 10
+            }
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc",
+             "centre": [
+              "p_px",
+              "p_py"
+             ],
+             "n": 10
+            }
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc",
+             "centre": [
+              "-p_px - p_px / 2",
+              "0"
+             ],
+             "n": 10
+            }
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc",
+             "centre": [
+              "-p_px / 2",
+              "0"
+             ],
+             "n": 10
+            }
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc",
+             "centre": [
+              "p_px / 2",
+              "0"
+             ],
+             "n": 10
+            }
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc",
+             "centre": [
+              "p_px + p_px / 2",
+              "0"
+             ],
+             "n": 10
+            }
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc",
+             "centre": [
+              "-p_px",
+              "-p_py"
+             ],
+             "n": 10
+            }
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc",
+             "centre": [
+              "0",
+              "-p_py"
+             ],
+             "n": 10
+            }
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc",
+             "centre": [
+              "p_px",
+              "-p_py"
+             ],
+             "n": 10
+            }
+           }
+          ],
+          "couches": [
+           {
+            "z": "R_cod + e_jc"
            },
            {
             "z": "y_ml - e_sh"
@@ -8658,6 +8967,26 @@
             }
            ]
           ]
+         },
+         {
+          "polygone": [
+           [
+            "-(c_mi + e_sh) / 2",
+            "z_cfr - (c_mi + e_sh) / 2"
+           ],
+           [
+            "(c_mi + e_sh) / 2",
+            "z_cfr - (c_mi + e_sh) / 2"
+           ],
+           [
+            "(c_mi + e_sh) / 2",
+            "z_cfr + (c_mi + e_sh) / 2"
+           ],
+           [
+            "-(c_mi + e_sh) / 2",
+            "z_cfr + (c_mi + e_sh) / 2"
+           ]
+          ]
          }
         ],
         "couches": [
@@ -8666,6 +8995,121 @@
          },
          {
           "z": "-(R_cfr)"
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "axe": "y",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "e_jc - c_mi / 2",
+            "z_cfr - c_mi / 2 + e_jc"
+           ],
+           [
+            "c_mi / 2 - e_jc",
+            "z_cfr - c_mi / 2 + e_jc"
+           ],
+           [
+            "c_mi / 2 - e_jc",
+            "z_cfr + c_mi / 2 - e_jc"
+           ],
+           [
+            "e_jc - c_mi / 2",
+            "z_cfr + c_mi / 2 - e_jc"
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "p_ct / 2 - c_ct / 2",
+            "z_cfr + p_ct / 2 - c_ct / 2"
+           ],
+           [
+            "p_ct / 2 + c_ct / 2",
+            "z_cfr + p_ct / 2 - c_ct / 2"
+           ],
+           [
+            "p_ct / 2 + c_ct / 2",
+            "z_cfr + p_ct / 2 + c_ct / 2"
+           ],
+           [
+            "p_ct / 2 - c_ct / 2",
+            "z_cfr + p_ct / 2 + c_ct / 2"
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "p_ct / 2 - c_ct / 2",
+            "z_cfr - p_ct / 2 - c_ct / 2"
+           ],
+           [
+            "p_ct / 2 + c_ct / 2",
+            "z_cfr - p_ct / 2 - c_ct / 2"
+           ],
+           [
+            "p_ct / 2 + c_ct / 2",
+            "z_cfr - p_ct / 2 + c_ct / 2"
+           ],
+           [
+            "p_ct / 2 - c_ct / 2",
+            "z_cfr - p_ct / 2 + c_ct / 2"
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "-p_ct / 2 - c_ct / 2",
+            "z_cfr + p_ct / 2 - c_ct / 2"
+           ],
+           [
+            "-p_ct / 2 + c_ct / 2",
+            "z_cfr + p_ct / 2 - c_ct / 2"
+           ],
+           [
+            "-p_ct / 2 + c_ct / 2",
+            "z_cfr + p_ct / 2 + c_ct / 2"
+           ],
+           [
+            "-p_ct / 2 - c_ct / 2",
+            "z_cfr + p_ct / 2 + c_ct / 2"
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "-p_ct / 2 - c_ct / 2",
+            "z_cfr - p_ct / 2 - c_ct / 2"
+           ],
+           [
+            "-p_ct / 2 + c_ct / 2",
+            "z_cfr - p_ct / 2 - c_ct / 2"
+           ],
+           [
+            "-p_ct / 2 + c_ct / 2",
+            "z_cfr - p_ct / 2 + c_ct / 2"
+           ],
+           [
+            "-p_ct / 2 - c_ct / 2",
+            "z_cfr - p_ct / 2 + c_ct / 2"
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-(y_f1 + (R_cfr - R_pw) - e_jc)"
+         },
+         {
+          "z": "-(R_cfr + e_jc)"
          }
         ]
        }
@@ -8901,6 +9345,958 @@
          0,
          0,
          "z_cfr"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "fiche_contacts",
+   "groupe": "servo",
+   "matiere": "laiton",
+   "matiere_source": {
+    "deduite": "contacts en alliage de cuivre"
+   },
+   "role": "contacts femelles des fiches de câble (au fond de leurs logements)",
+   "animation": "fixe",
+   "eclate": [
+    0,
+    2.6
+   ],
+   "fiche": "servo_fiche",
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "prisme": {
+        "axe": "y",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "p_ct / 2 - (a_br + 2 * e_dc) / 2",
+            "C + p_ct / 2 - (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "p_ct / 2 + (a_br + 2 * e_dc) / 2",
+            "C + p_ct / 2 - (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "p_ct / 2 + (a_br + 2 * e_dc) / 2",
+            "C + p_ct / 2 + (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "p_ct / 2 - (a_br + 2 * e_dc) / 2",
+            "C + p_ct / 2 + (a_br + 2 * e_dc) / 2"
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "p_ct / 2 - a_br / 2",
+            "C + p_ct / 2 - a_br / 2"
+           ],
+           [
+            "p_ct / 2 + a_br / 2",
+            "C + p_ct / 2 - a_br / 2"
+           ],
+           [
+            "p_ct / 2 + a_br / 2",
+            "C + p_ct / 2 + a_br / 2"
+           ],
+           [
+            "p_ct / 2 - a_br / 2",
+            "C + p_ct / 2 + a_br / 2"
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-(y_f1 + (R_pw - R_pw) - e_jc - e_fi)"
+         },
+         {
+          "z": "-(R_pw + 2 * e_jc)"
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "axe": "y",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "p_ct / 2 - (a_br + 2 * e_dc) / 2",
+            "C - p_ct / 2 - (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "p_ct / 2 + (a_br + 2 * e_dc) / 2",
+            "C - p_ct / 2 - (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "p_ct / 2 + (a_br + 2 * e_dc) / 2",
+            "C - p_ct / 2 + (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "p_ct / 2 - (a_br + 2 * e_dc) / 2",
+            "C - p_ct / 2 + (a_br + 2 * e_dc) / 2"
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "p_ct / 2 - a_br / 2",
+            "C - p_ct / 2 - a_br / 2"
+           ],
+           [
+            "p_ct / 2 + a_br / 2",
+            "C - p_ct / 2 - a_br / 2"
+           ],
+           [
+            "p_ct / 2 + a_br / 2",
+            "C - p_ct / 2 + a_br / 2"
+           ],
+           [
+            "p_ct / 2 - a_br / 2",
+            "C - p_ct / 2 + a_br / 2"
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-(y_f1 + (R_pw - R_pw) - e_jc - e_fi)"
+         },
+         {
+          "z": "-(R_pw + 2 * e_jc)"
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "axe": "y",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-p_ct / 2 - (a_br + 2 * e_dc) / 2",
+            "C + p_ct / 2 - (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "-p_ct / 2 + (a_br + 2 * e_dc) / 2",
+            "C + p_ct / 2 - (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "-p_ct / 2 + (a_br + 2 * e_dc) / 2",
+            "C + p_ct / 2 + (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "-p_ct / 2 - (a_br + 2 * e_dc) / 2",
+            "C + p_ct / 2 + (a_br + 2 * e_dc) / 2"
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "-p_ct / 2 - a_br / 2",
+            "C + p_ct / 2 - a_br / 2"
+           ],
+           [
+            "-p_ct / 2 + a_br / 2",
+            "C + p_ct / 2 - a_br / 2"
+           ],
+           [
+            "-p_ct / 2 + a_br / 2",
+            "C + p_ct / 2 + a_br / 2"
+           ],
+           [
+            "-p_ct / 2 - a_br / 2",
+            "C + p_ct / 2 + a_br / 2"
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-(y_f1 + (R_pw - R_pw) - e_jc - e_fi)"
+         },
+         {
+          "z": "-(R_pw + 2 * e_jc)"
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "axe": "y",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-p_ct / 2 - (a_br + 2 * e_dc) / 2",
+            "C - p_ct / 2 - (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "-p_ct / 2 + (a_br + 2 * e_dc) / 2",
+            "C - p_ct / 2 - (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "-p_ct / 2 + (a_br + 2 * e_dc) / 2",
+            "C - p_ct / 2 + (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "-p_ct / 2 - (a_br + 2 * e_dc) / 2",
+            "C - p_ct / 2 + (a_br + 2 * e_dc) / 2"
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "-p_ct / 2 - a_br / 2",
+            "C - p_ct / 2 - a_br / 2"
+           ],
+           [
+            "-p_ct / 2 + a_br / 2",
+            "C - p_ct / 2 - a_br / 2"
+           ],
+           [
+            "-p_ct / 2 + a_br / 2",
+            "C - p_ct / 2 + a_br / 2"
+           ],
+           [
+            "-p_ct / 2 - a_br / 2",
+            "C - p_ct / 2 + a_br / 2"
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-(y_f1 + (R_pw - R_pw) - e_jc - e_fi)"
+         },
+         {
+          "z": "-(R_pw + 2 * e_jc)"
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "axe": "y",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "p_ct / 2 - (a_br + 2 * e_dc) / 2",
+            "z_cfr + p_ct / 2 - (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "p_ct / 2 + (a_br + 2 * e_dc) / 2",
+            "z_cfr + p_ct / 2 - (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "p_ct / 2 + (a_br + 2 * e_dc) / 2",
+            "z_cfr + p_ct / 2 + (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "p_ct / 2 - (a_br + 2 * e_dc) / 2",
+            "z_cfr + p_ct / 2 + (a_br + 2 * e_dc) / 2"
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "p_ct / 2 - a_br / 2",
+            "z_cfr + p_ct / 2 - a_br / 2"
+           ],
+           [
+            "p_ct / 2 + a_br / 2",
+            "z_cfr + p_ct / 2 - a_br / 2"
+           ],
+           [
+            "p_ct / 2 + a_br / 2",
+            "z_cfr + p_ct / 2 + a_br / 2"
+           ],
+           [
+            "p_ct / 2 - a_br / 2",
+            "z_cfr + p_ct / 2 + a_br / 2"
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-(y_f1 + (R_cfr - R_pw) - e_jc - e_fi)"
+         },
+         {
+          "z": "-(R_cfr + 2 * e_jc)"
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "axe": "y",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "p_ct / 2 - (a_br + 2 * e_dc) / 2",
+            "z_cfr - p_ct / 2 - (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "p_ct / 2 + (a_br + 2 * e_dc) / 2",
+            "z_cfr - p_ct / 2 - (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "p_ct / 2 + (a_br + 2 * e_dc) / 2",
+            "z_cfr - p_ct / 2 + (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "p_ct / 2 - (a_br + 2 * e_dc) / 2",
+            "z_cfr - p_ct / 2 + (a_br + 2 * e_dc) / 2"
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "p_ct / 2 - a_br / 2",
+            "z_cfr - p_ct / 2 - a_br / 2"
+           ],
+           [
+            "p_ct / 2 + a_br / 2",
+            "z_cfr - p_ct / 2 - a_br / 2"
+           ],
+           [
+            "p_ct / 2 + a_br / 2",
+            "z_cfr - p_ct / 2 + a_br / 2"
+           ],
+           [
+            "p_ct / 2 - a_br / 2",
+            "z_cfr - p_ct / 2 + a_br / 2"
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-(y_f1 + (R_cfr - R_pw) - e_jc - e_fi)"
+         },
+         {
+          "z": "-(R_cfr + 2 * e_jc)"
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "axe": "y",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-p_ct / 2 - (a_br + 2 * e_dc) / 2",
+            "z_cfr + p_ct / 2 - (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "-p_ct / 2 + (a_br + 2 * e_dc) / 2",
+            "z_cfr + p_ct / 2 - (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "-p_ct / 2 + (a_br + 2 * e_dc) / 2",
+            "z_cfr + p_ct / 2 + (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "-p_ct / 2 - (a_br + 2 * e_dc) / 2",
+            "z_cfr + p_ct / 2 + (a_br + 2 * e_dc) / 2"
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "-p_ct / 2 - a_br / 2",
+            "z_cfr + p_ct / 2 - a_br / 2"
+           ],
+           [
+            "-p_ct / 2 + a_br / 2",
+            "z_cfr + p_ct / 2 - a_br / 2"
+           ],
+           [
+            "-p_ct / 2 + a_br / 2",
+            "z_cfr + p_ct / 2 + a_br / 2"
+           ],
+           [
+            "-p_ct / 2 - a_br / 2",
+            "z_cfr + p_ct / 2 + a_br / 2"
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-(y_f1 + (R_cfr - R_pw) - e_jc - e_fi)"
+         },
+         {
+          "z": "-(R_cfr + 2 * e_jc)"
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "axe": "y",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-p_ct / 2 - (a_br + 2 * e_dc) / 2",
+            "z_cfr - p_ct / 2 - (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "-p_ct / 2 + (a_br + 2 * e_dc) / 2",
+            "z_cfr - p_ct / 2 - (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "-p_ct / 2 + (a_br + 2 * e_dc) / 2",
+            "z_cfr - p_ct / 2 + (a_br + 2 * e_dc) / 2"
+           ],
+           [
+            "-p_ct / 2 - (a_br + 2 * e_dc) / 2",
+            "z_cfr - p_ct / 2 + (a_br + 2 * e_dc) / 2"
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "-p_ct / 2 - a_br / 2",
+            "z_cfr - p_ct / 2 - a_br / 2"
+           ],
+           [
+            "-p_ct / 2 + a_br / 2",
+            "z_cfr - p_ct / 2 - a_br / 2"
+           ],
+           [
+            "-p_ct / 2 + a_br / 2",
+            "z_cfr - p_ct / 2 + a_br / 2"
+           ],
+           [
+            "-p_ct / 2 - a_br / 2",
+            "z_cfr - p_ct / 2 + a_br / 2"
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-(y_f1 + (R_cfr - R_pw) - e_jc - e_fi)"
+         },
+         {
+          "z": "-(R_cfr + 2 * e_jc)"
+         }
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc - e_fi",
+             "centre": [
+              "-p_px",
+              "p_py"
+             ],
+             "n": 10
+            }
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2",
+             "centre": [
+              "-p_px",
+              "p_py"
+             ],
+             "n": 10
+            }
+           }
+          ],
+          "couches": [
+           {
+            "z": "R_cod + e_jc + e_sh"
+           },
+           {
+            "z": "y_ml - e_sh - e_fi"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "B"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc - e_fi",
+             "centre": [
+              "0",
+              "p_py"
+             ],
+             "n": 10
+            }
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2",
+             "centre": [
+              "0",
+              "p_py"
+             ],
+             "n": 10
+            }
+           }
+          ],
+          "couches": [
+           {
+            "z": "R_cod + e_jc + e_sh"
+           },
+           {
+            "z": "y_ml - e_sh - e_fi"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "B"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc - e_fi",
+             "centre": [
+              "p_px",
+              "p_py"
+             ],
+             "n": 10
+            }
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2",
+             "centre": [
+              "p_px",
+              "p_py"
+             ],
+             "n": 10
+            }
+           }
+          ],
+          "couches": [
+           {
+            "z": "R_cod + e_jc + e_sh"
+           },
+           {
+            "z": "y_ml - e_sh - e_fi"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "B"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc - e_fi",
+             "centre": [
+              "-p_px - p_px / 2",
+              "0"
+             ],
+             "n": 10
+            }
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2",
+             "centre": [
+              "-p_px - p_px / 2",
+              "0"
+             ],
+             "n": 10
+            }
+           }
+          ],
+          "couches": [
+           {
+            "z": "R_cod + e_jc + e_sh"
+           },
+           {
+            "z": "y_ml - e_sh - e_fi"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "B"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc - e_fi",
+             "centre": [
+              "-p_px / 2",
+              "0"
+             ],
+             "n": 10
+            }
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2",
+             "centre": [
+              "-p_px / 2",
+              "0"
+             ],
+             "n": 10
+            }
+           }
+          ],
+          "couches": [
+           {
+            "z": "R_cod + e_jc + e_sh"
+           },
+           {
+            "z": "y_ml - e_sh - e_fi"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "B"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc - e_fi",
+             "centre": [
+              "p_px / 2",
+              "0"
+             ],
+             "n": 10
+            }
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2",
+             "centre": [
+              "p_px / 2",
+              "0"
+             ],
+             "n": 10
+            }
+           }
+          ],
+          "couches": [
+           {
+            "z": "R_cod + e_jc + e_sh"
+           },
+           {
+            "z": "y_ml - e_sh - e_fi"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "B"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc - e_fi",
+             "centre": [
+              "p_px + p_px / 2",
+              "0"
+             ],
+             "n": 10
+            }
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2",
+             "centre": [
+              "p_px + p_px / 2",
+              "0"
+             ],
+             "n": 10
+            }
+           }
+          ],
+          "couches": [
+           {
+            "z": "R_cod + e_jc + e_sh"
+           },
+           {
+            "z": "y_ml - e_sh - e_fi"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "B"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc - e_fi",
+             "centre": [
+              "-p_px",
+              "-p_py"
+             ],
+             "n": 10
+            }
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2",
+             "centre": [
+              "-p_px",
+              "-p_py"
+             ],
+             "n": 10
+            }
+           }
+          ],
+          "couches": [
+           {
+            "z": "R_cod + e_jc + e_sh"
+           },
+           {
+            "z": "y_ml - e_sh - e_fi"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "B"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc - e_fi",
+             "centre": [
+              "0",
+              "-p_py"
+             ],
+             "n": 10
+            }
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2",
+             "centre": [
+              "0",
+              "-p_py"
+             ],
+             "n": 10
+            }
+           }
+          ],
+          "couches": [
+           {
+            "z": "R_cod + e_jc + e_sh"
+           },
+           {
+            "z": "y_ml - e_sh - e_fi"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "B"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "cercle": {
+             "r": "d_px / 2 + e_dc - e_fi",
+             "centre": [
+              "p_px",
+              "-p_py"
+             ],
+             "n": 10
+            }
+           },
+           {
+            "cercle": {
+             "r": "d_px / 2",
+             "centre": [
+              "p_px",
+              "-p_py"
+             ],
+             "n": 10
+            }
+           }
+          ],
+          "couches": [
+           {
+            "z": "R_cod + e_jc + e_sh"
+           },
+           {
+            "z": "y_ml - e_sh - e_fi"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "B"
         ]
        }
       }
@@ -13695,6 +15091,7 @@
     "fiche_puissance",
     "fiche_codeur",
     "fiche_frein",
+    "fiche_contacts",
     "vis_fiche",
     "cable_gaine",
     "cable_ame_rouge",
@@ -13871,6 +15268,7 @@
     "fiche_puissance",
     "fiche_codeur",
     "fiche_frein",
+    "fiche_contacts",
     "vis_fiche",
     "cable_gaine",
     "cable_ame_rouge",

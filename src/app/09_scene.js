@@ -2264,7 +2264,7 @@ function ficheCoudee(grp, m, o, y0, z0, s) {
 }
 // Sur le robot entier, les fiches coudées remplacent les fiches droites de l'organe et leurs vis : l'inspecteur ne montre celles-ci que dans le moteur ouvert (u.seul, insp.js)
 function retirerFiches(K, g, re) {
-  if (K.insp) g.traverse(e => { const ip = e.userData.ip; if (ip && (re.test(ip.piece) || /^vis_fiche/.test(ip.piece))) e.userData.seul = true; });
+  if (K.insp) g.traverse(e => { const ip = e.userData.ip; if (ip && (re.test(ip.piece) || /^(vis_fiche|fiche_contacts)/.test(ip.piece))) e.userData.seul = true; });
 }
 // Moteurs J3 et J4 : la paroi est à moins de 50 mm du bout des embases (une fiche droite en fait 30, et son câble devrait plier contre la paroi) : fiches coudées, tournées vers le faisceau
 function brancherCoude(K, m, g, A, grp, cx, c, i) {

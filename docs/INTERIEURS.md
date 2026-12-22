@@ -445,8 +445,8 @@ couvercle de l'axe 2 descend de 82,5 (ses vis, de 127,5), plaque arrière recule
 | Cartes : composants, tracé des pistes, repères | implantation plausible, sans croisement ; **aucun fabricant ne publie la sienne** | **déduit** |
 | Bobines des stators | spires jointives sur les flancs, foisonnement des têtes, frettage par lacet, départs soudés | **déduit** (fil, nombre de spires et liens non publiés) |
 | Roulements des moteurs | deux flasques d'acier serties (exécution ZZ) | **déduit** : ni FANUC, ni HDS, ni ABB ne donnent l'exécution ; [F8] donne la taille |
-| Fiches des βiS | écrou strié, serre-câble, gaine et conducteurs coupés net au bout | [F8] § 1.4.1.2 pour les contacts ; formes **déduites** |
-| FHA-C : codeur | disque à 240 traits, tête de lecture, carte à trois entretoises, fils vers la boîte par une fenêtre du capot | **déduit** |
+| Fiches des βiS | écrou strié, serre-câble, gaine et conducteurs coupés net au bout ; face d'accouplement creuse, noyau isolant en retrait, contacts femelles, rainure du détrompeur | [F8] § 1.4.1.2 et p. 84 pour le nombre et la place des contacts ; formes **déduites** |
+| FHA-C : codeur | disque à 240 traits, tête de lecture, carte à trois entretoises, fils par une fenêtre du capot ; fils de phase et du codeur menés jusque dans la gaine de leur câble | **déduit** |
 | 2232 BX4 : cartes | couronne de trois capteurs de Hall (SOT-23) et carte du codeur à deux faces, nappes à conducteurs ronds | nappes : fiche du fabricant ; cartes **déduites** |
 | Frein de l'axe 3 | KENDRION, 24 V DC, 8,5 W, 1,7 N·m marqués sur la culasse ; deux fils | valeurs de la fiche du frein ; place du marquage **déduite** |
 | Boîtier à piles | borniers à barrières, vis M3, cosses à œillet, fils rouge et noir ; film imprimé des piles sans marque | **déduit** |

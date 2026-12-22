@@ -136,6 +136,7 @@
     "^broches_puissance",
     "^broches_codeur",
     "^broches_frein",
+    "^fiche_contacts",
     "^vis_fiche",
     "^cable_gaine",
     "^cable_ame_rouge",
@@ -247,6 +248,7 @@
      "fiche_puissance": "servo_fiche",
      "fiche_codeur": "servo_fiche",
      "fiche_frein": "servo_fiche",
+     "fiche_contacts": "servo_fiche",
      "vis_fiche": "servo_fiche",
      "cable_gaine": "cable",
      "cable_ame_rouge": "cable",
@@ -394,6 +396,10 @@
       2.6
      ],
      "fiche_frein": [
+      0.0,
+      2.6
+     ],
+     "fiche_contacts": [
       0.0,
       2.6
      ],
@@ -734,7 +740,7 @@
       "t": "Carter et connectique",
       "cat": "struct",
       "r": "Bride en aluminium nu, corps noir, capot du codeur en plastique ; embases et fiches des câbles.",
-      "re": "^(bride|centrage|joint_arbre|vis_bride|carter|frein_carter|flasque_arriere|joint_capot|capot_codeur|capot_logo|plaque|plaque_texte|vis_capot|connecteur|broches_puissance|connecteur_codeur|broches_codeur|vis_platine|connecteur_frein|broches_frein|fiche_puissance|fiche_codeur|fiche_frein|vis_fiche|cable_gaine|cable_ame_rouge|cable_ame_blanc|cable_ame_noir|cable_ame_vert|cable_ame_bleu|cable_cuivre)$"
+      "re": "^(bride|centrage|joint_arbre|vis_bride|carter|frein_carter|flasque_arriere|joint_capot|capot_codeur|capot_logo|plaque|plaque_texte|vis_capot|connecteur|broches_puissance|connecteur_codeur|broches_codeur|vis_platine|connecteur_frein|broches_frein|fiche_puissance|fiche_codeur|fiche_frein|fiche_contacts|vis_fiche|cable_gaine|cable_ame_rouge|cable_ame_blanc|cable_ame_noir|cable_ame_vert|cable_ame_bleu|cable_cuivre)$"
      }
     ],
     "l1": [
@@ -796,6 +802,7 @@
     "^plaque_texte",
     "^broches_puissance",
     "^broches_codeur",
+    "^fiche_contacts",
     "^vis_fiche",
     "^cable_gaine",
     "^cable_ame_rouge",
@@ -902,6 +909,7 @@
      "vis_platine": "servo_vis_capot",
      "fiche_puissance": "servo_fiche",
      "fiche_codeur": "servo_fiche",
+     "fiche_contacts": "servo_fiche",
      "vis_fiche": "servo_fiche",
      "cable_gaine": "cable",
      "cable_ame_rouge": "cable",
@@ -1023,6 +1031,10 @@
       2.6
      ],
      "fiche_codeur": [
+      0.0,
+      2.6
+     ],
+     "fiche_contacts": [
       0.0,
       2.6
      ],
@@ -1322,7 +1334,7 @@
       "t": "Carter et connectique",
       "cat": "struct",
       "r": "Bride en aluminium nu, corps noir, capot du codeur en plastique ; embases et fiches des câbles.",
-      "re": "^(bride|centrage|joint_arbre|vis_bride|carter|flasque_arriere|joint_capot|capot_codeur|capot_logo|plaque|plaque_texte|vis_capot|connecteur|broches_puissance|connecteur_codeur|broches_codeur|vis_platine|fiche_puissance|fiche_codeur|vis_fiche|cable_gaine|cable_ame_rouge|cable_ame_blanc|cable_ame_noir|cable_ame_vert|cable_ame_bleu|cable_cuivre)$"
+      "re": "^(bride|centrage|joint_arbre|vis_bride|carter|flasque_arriere|joint_capot|capot_codeur|capot_logo|plaque|plaque_texte|vis_capot|connecteur|broches_puissance|connecteur_codeur|broches_codeur|vis_platine|fiche_puissance|fiche_codeur|fiche_contacts|vis_fiche|cable_gaine|cable_ame_rouge|cable_ame_blanc|cable_ame_noir|cable_ame_vert|cable_ame_bleu|cable_cuivre)$"
      }
     ],
     "l1": [
@@ -3439,6 +3451,9 @@
     "^codeur_prise",
     "^codeur_vis",
     "^codeur_fils",
+    "^codeur_fils_noir",
+    "^codeur_fils_vert",
+    "^codeur_fils_blanc",
     "^cables_ame_rouge",
     "^cables_ame_blanc",
     "^cables_ame_noir",
@@ -3543,6 +3558,8 @@
      "stator": "stator",
      "bobinage": "bobinage",
      "fil_phase": "bobinage",
+     "fil_phase_v": "bobinage",
+     "fil_phase_w": "bobinage",
      "arbre": "arbre_moteur",
      "culasse_rotor": "culasse_rotor",
      "aimant": "aimant",
@@ -3562,11 +3579,14 @@
      "codeur_entretoises": "codeur_carte",
      "codeur_vis": "codeur_carte",
      "codeur_fils": "servo_fils",
+     "codeur_fils_noir": "servo_fils",
+     "codeur_fils_vert": "servo_fils",
+     "codeur_fils_blanc": "servo_fils",
      "boite_cables": "fha_carter",
      "joint_boite": "fha_carter",
      "vis_boite": "fha_carter",
-     "presse_etoupe": "fha_carter",
-     "cables": "fha_carter",
+     "presse_etoupe": "cable",
+     "cables": "cable",
      "cables_ame_rouge": "cable",
      "cables_ame_blanc": "cable",
      "cables_ame_noir": "cable",
@@ -3682,6 +3702,12 @@
      "fil_phase": [
       -1.0
      ],
+     "fil_phase_v": [
+      -1.0
+     ],
+     "fil_phase_w": [
+      -1.0
+     ],
      "arbre": [
       -1.7
      ],
@@ -3737,6 +3763,15 @@
       -3.3
      ],
      "codeur_fils": [
+      -3.0
+     ],
+     "codeur_fils_noir": [
+      -3.0
+     ],
+     "codeur_fils_vert": [
+      -3.0
+     ],
+     "codeur_fils_blanc": [
       -3.0
      ],
      "boite_cables": [
@@ -3799,14 +3834,14 @@
       "t": "Moteur plat",
       "cat": "act",
       "r": "Moteur synchrone à aimants, court et large : son arbre creux porte directement la came du réducteur.",
-      "re": "^(stator|bobinage|fil_phase|arbre|culasse_rotor|aimant|roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_avant_flasque_avant|roulement_avant_flasque_arriere|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|roulement_arriere_flasque_avant|roulement_arriere_flasque_arriere|flasque_arriere)$"
+      "re": "^(stator|bobinage|fil_phase|fil_phase_v|fil_phase_w|arbre|culasse_rotor|aimant|roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_avant_flasque_avant|roulement_avant_flasque_arriere|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|roulement_arriere_flasque_avant|roulement_arriere_flasque_arriere|flasque_arriere)$"
      },
      {
       "id": "fha_codeur",
       "t": "Codeur incrémental",
       "cat": "act",
       "r": "Le disque gradué tourne avec l’arbre du moteur ; la tête de lecture compte ses traits.",
-      "re": "^(codeur_moyeu|codeur_disque|codeur_piste|codeur_del|codeur_tete|codeur_carte|codeur_epargne|codeur_pistes|codeur_puce|codeur_pattes|codeur_condensateurs|codeur_repere|codeur_prise|codeur_entretoises|codeur_vis|codeur_fils)$"
+      "re": "^(codeur_moyeu|codeur_disque|codeur_piste|codeur_del|codeur_tete|codeur_carte|codeur_epargne|codeur_pistes|codeur_puce|codeur_pattes|codeur_condensateurs|codeur_repere|codeur_prise|codeur_entretoises|codeur_vis|codeur_fils|codeur_fils_noir|codeur_fils_vert|codeur_fils_blanc)$"
      },
      {
       "id": "fha_boitier",
@@ -3857,6 +3892,9 @@
     "^codeur_prise",
     "^codeur_vis",
     "^codeur_fils",
+    "^codeur_fils_noir",
+    "^codeur_fils_vert",
+    "^codeur_fils_blanc",
     "^cables_ame_rouge",
     "^cables_ame_blanc",
     "^cables_ame_noir",
@@ -3961,6 +3999,8 @@
      "stator": "stator",
      "bobinage": "bobinage",
      "fil_phase": "bobinage",
+     "fil_phase_v": "bobinage",
+     "fil_phase_w": "bobinage",
      "arbre": "arbre_moteur",
      "culasse_rotor": "culasse_rotor",
      "aimant": "aimant",
@@ -3980,11 +4020,14 @@
      "codeur_entretoises": "codeur_carte",
      "codeur_vis": "codeur_carte",
      "codeur_fils": "servo_fils",
+     "codeur_fils_noir": "servo_fils",
+     "codeur_fils_vert": "servo_fils",
+     "codeur_fils_blanc": "servo_fils",
      "boite_cables": "fha_carter",
      "joint_boite": "fha_carter",
      "vis_boite": "fha_carter",
-     "presse_etoupe": "fha_carter",
-     "cables": "fha_carter",
+     "presse_etoupe": "cable",
+     "cables": "cable",
      "cables_ame_rouge": "cable",
      "cables_ame_blanc": "cable",
      "cables_ame_noir": "cable",
@@ -4100,6 +4143,12 @@
      "fil_phase": [
       -1.0
      ],
+     "fil_phase_v": [
+      -1.0
+     ],
+     "fil_phase_w": [
+      -1.0
+     ],
      "arbre": [
       -1.7
      ],
@@ -4155,6 +4204,15 @@
       -3.3
      ],
      "codeur_fils": [
+      -3.0
+     ],
+     "codeur_fils_noir": [
+      -3.0
+     ],
+     "codeur_fils_vert": [
+      -3.0
+     ],
+     "codeur_fils_blanc": [
       -3.0
      ],
      "boite_cables": [
@@ -4217,14 +4275,14 @@
       "t": "Moteur plat",
       "cat": "act",
       "r": "Moteur synchrone à aimants, court et large : son arbre creux porte directement la came du réducteur.",
-      "re": "^(stator|bobinage|fil_phase|arbre|culasse_rotor|aimant|roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_avant_flasque_avant|roulement_avant_flasque_arriere|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|roulement_arriere_flasque_avant|roulement_arriere_flasque_arriere|flasque_arriere)$"
+      "re": "^(stator|bobinage|fil_phase|fil_phase_v|fil_phase_w|arbre|culasse_rotor|aimant|roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_avant_flasque_avant|roulement_avant_flasque_arriere|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|roulement_arriere_flasque_avant|roulement_arriere_flasque_arriere|flasque_arriere)$"
      },
      {
       "id": "fha_codeur",
       "t": "Codeur incrémental",
       "cat": "act",
       "r": "Le disque gradué tourne avec l’arbre du moteur ; la tête de lecture compte ses traits.",
-      "re": "^(codeur_moyeu|codeur_disque|codeur_piste|codeur_del|codeur_tete|codeur_carte|codeur_epargne|codeur_pistes|codeur_puce|codeur_pattes|codeur_condensateurs|codeur_repere|codeur_prise|codeur_entretoises|codeur_vis|codeur_fils)$"
+      "re": "^(codeur_moyeu|codeur_disque|codeur_piste|codeur_del|codeur_tete|codeur_carte|codeur_epargne|codeur_pistes|codeur_puce|codeur_pattes|codeur_condensateurs|codeur_repere|codeur_prise|codeur_entretoises|codeur_vis|codeur_fils|codeur_fils_noir|codeur_fils_vert|codeur_fils_blanc)$"
      },
      {
       "id": "fha_boitier",
@@ -6073,6 +6131,7 @@
     "^broches_puissance",
     "^broches_codeur",
     "^broches_frein",
+    "^fiche_contacts",
     "^vis_fiche",
     "^cable_gaine",
     "^cable_ame_rouge",
@@ -6187,6 +6246,7 @@
      "fiche_puissance": "servo_fiche",
      "fiche_codeur": "servo_fiche",
      "fiche_frein": "servo_fiche",
+     "fiche_contacts": "servo_fiche",
      "vis_fiche": "servo_fiche",
      "cable_gaine": "cable",
      "cable_ame_rouge": "cable",
@@ -6334,6 +6394,10 @@
       2.6
      ],
      "fiche_frein": [
+      0.0,
+      2.6
+     ],
+     "fiche_contacts": [
       0.0,
       2.6
      ],
@@ -6674,7 +6738,7 @@
       "t": "Carter et connectique",
       "cat": "struct",
       "r": "Bride en aluminium nu, corps noir, capot du codeur en plastique ; embases et fiches des câbles.",
-      "re": "^(bride|centrage|joint_arbre|vis_bride|carter|frein_carter|flasque_arriere|joint_capot|capot_codeur|capot_logo|plaque|plaque_texte|vis_capot|connecteur|broches_puissance|connecteur_codeur|broches_codeur|vis_platine|connecteur_frein|broches_frein|fiche_puissance|fiche_codeur|fiche_frein|vis_fiche|cable_gaine|cable_ame_rouge|cable_ame_blanc|cable_ame_noir|cable_ame_vert|cable_ame_bleu|cable_cuivre)$"
+      "re": "^(bride|centrage|joint_arbre|vis_bride|carter|frein_carter|flasque_arriere|joint_capot|capot_codeur|capot_logo|plaque|plaque_texte|vis_capot|connecteur|broches_puissance|connecteur_codeur|broches_codeur|vis_platine|connecteur_frein|broches_frein|fiche_puissance|fiche_codeur|fiche_frein|fiche_contacts|vis_fiche|cable_gaine|cable_ame_rouge|cable_ame_blanc|cable_ame_noir|cable_ame_vert|cable_ame_bleu|cable_cuivre)$"
      }
     ],
     "l1": [

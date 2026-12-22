@@ -211,6 +211,9 @@ def ext_60(v):
         'h_fen': d(7, 'mm', 'largeur de la tête de lecture, et hauteur de la fenêtre du frein'),
         'e_bc': d(1.5, 'mm', 'épaisseur de la DEL et des photodiodes'),
         'a_ci': d('degrees(asin(l_ci / R_ci))', 'deg', 'angle où la cavité ronde rejoint ses dégagements'),
+        'r_noy': d('r_vm - p_st - 2 * e_jc', 'mm', 'noyau isolant de la fiche du codeur'),
+        'a_dt': d(10, 'deg', 'demi-angle de la rainure du détrompeur'),
+        'e_dc': d(0.35, 'mm', 'épaisseur des douilles femelles des fiches'),
         'n_ml': d(36, '-', 'stries de l\'écrou de la fiche du codeur'),
         'n_st': d(24, '-', 'stries des écrous des serre-câbles'),
         'p_st': d(0.35, 'mm', 'profondeur des stries'),
@@ -666,11 +669,32 @@ def broches(nom, zc, role):
                                          for sx in ('', '-') for sz in '+-']}]}
 
 
-def moletee(r, n, y0, y1, zc):
-    """Écrou à stries droites dressé le long de +y : n stries à sommet plat, profondes de p_st."""
+def moletee(r, n, y0, y1, zc, r_i=None):
+    """Écrou à stries droites dressé le long de +y : n stries à sommet plat, profondes de p_st ; r_i : alésage."""
     p = f'radians(360 / {n})'
     pts = [[f'({r}{c}) * cos({k} * {p})', f'({r}{c}) * sin({k} * {p})'] for c, k in (('', 0), ('', '1 / 2'), (' - p_st', 'k_s1'), (' - p_st', 'k_s2'))]
-    return {'transformer': {'forme': bloc([{'repete': {'motif': pts, 'nombre': n}}], y0, y1), 'rotation': [{'axe': 'x', 'angle': -90}], 'translation': [0, 0, zc]}}
+    return {'transformer': {'forme': bloc([{'repete': {'motif': pts, 'nombre': n}}] + ([{'cercle': {'r': r_i, 'n': 72}}] if r_i else []), y0, y1), 'rotation': [{'axe': 'x', 'angle': -90}], 'translation': [0, 0, zc]}}
+
+
+def carre4(sx, sz, zc, c):
+    """Carré de côté c autour d'un des quatre contacts d'une fiche ou d'une embase."""
+    return rect(f'{sx}p_ct / 2 - {c} / 2', f'{sx}p_ct / 2 + {c} / 2', f'{zc} {sz} p_ct / 2 - {c} / 2', f'{zc} {sz} p_ct / 2 + {c} / 2')
+
+
+def contacts_fiches(droites):
+    """Contacts femelles au fond des logements des fiches : douilles carrées des fiches droites, douilles rondes de la fiche du codeur (déduits des broches des embases)."""
+    f = [bloc([carre4(sx, sz, zc, '(a_br + 2 * e_dc)'), carre4(sx, sz, zc, 'a_br')], f'{R0} + 2 * e_jc', f'y_f1 + ({R0} - R_pw) - e_jc - e_fi', 'y')
+         for zc, R0 in droites for sx in ('', '-') for sz in '+-']
+    f += [{'transformer': {'forme': bloc([{'cercle': {'r': 'd_px / 2 + e_dc - e_fi', 'centre': [x, y], 'n': 10}}, {'cercle': {'r': 'd_px / 2', 'centre': [x, y], 'n': 10}}],
+                                         'R_cod + e_jc + e_sh', 'y_ml - e_sh - e_fi'), 'rotation': [{'axe': 'x', 'angle': -90}], 'translation': [0, 0, 'B']}} for x, y in contacts_codeur()]
+    return {'nom': 'fiche_contacts', 'groupe': 'servo', 'matiere': 'laiton', 'matiere_source': {'deduite': 'contacts en alliage de cuivre'},
+            'role': 'contacts femelles des fiches de câble (au fond de leurs logements)', 'animation': 'fixe', 'eclate': [0, 2.6], 'fiche': 'servo_fiche', 'detail': True,
+            'construction': [{'fusion': f}]}
+
+
+def contacts_codeur():
+    """Centres des dix contacts du connecteur du codeur (3 + 4 + 3, F8 p. 84)."""
+    return [(x, y) for y, L in (('p_py', ('-p_px', '0', 'p_px')), ('0', ('-p_px - p_px / 2', '-p_px / 2', 'p_px / 2', 'p_px + p_px / 2')), ('-p_py', ('-p_px', '0', 'p_px'))) for x in L]
 
 
 def fiche_droite(nom, zc, R0, R1, role, r_c):
@@ -680,7 +704,11 @@ def fiche_droite(nom, zc, R0, R1, role, r_c):
             'matiere_source': {'deduite': 'fiche de câble du commerce (F8, p. 192) : corps en thermoplastique noir'},
             'role': role, 'animation': 'fixe', 'eclate': [0, 2.6], 'fiche': 'servo_fiche',
             'construction': [{'fusion': [
-                bloc([rect('-L_cx / 2', 'L_cx / 2', f'{zc} - W_pw / 2', f'{zc} + W_pw / 2', 'r_pw')], R0, f'y_f1 + {dy} - e_jc', 'y'),
+                # face d'accouplement creuse : elle coiffe le bloc des alvéoles de l'embase, le noyau aux quatre logements reste en retrait
+                bloc([rect('-L_cx / 2', 'L_cx / 2', f'{zc} - W_pw / 2', f'{zc} + W_pw / 2', 'r_pw'),
+                      rect('-(c_mi + e_sh) / 2', '(c_mi + e_sh) / 2', f'{zc} - (c_mi + e_sh) / 2', f'{zc} + (c_mi + e_sh) / 2')], R0, f'y_f1 + {dy} - e_jc', 'y'),
+                bloc([rect('e_jc - c_mi / 2', 'c_mi / 2 - e_jc', f'{zc} - c_mi / 2 + e_jc', f'{zc} + c_mi / 2 - e_jc')]
+                     + [carre4(sx, sz, zc, 'c_ct') for sx in ('', '-') for sz in '+-'], f'{R0} + e_jc', f'y_f1 + {dy} - e_jc', 'y'),
                 bloc([rect('e_sh - L_cx / 2', 'L_cx / 2 - e_sh', f'{zc} - W_pw / 2 + e_sh', f'{zc} + W_pw / 2 - e_sh', 'r_pw')], f'y_f1 + {dy} - e_jc + e_fi', f'y_f1 + {dy}', 'y'),
                 bloc([rect('-c_f2 / 2', 'c_f2 / 2', f'{zc} - c_f2 / 2', f'{zc} + c_f2 / 2', 'r_pw')], f'y_f1 + {dy} + e_fi', f'y_f2 + {dy}', 'y'),
                 debout([[0, f'y_f2 + {dy} + e_fi'], ['r_f3 - 2 * e_jc', f'y_f2 + {dy} + e_fi'], ['r_f3 - 2 * e_jc', f'y_f2 + {dy} + e_jc'], [0, f'y_f2 + {dy} + e_jc']], zc),
@@ -705,8 +733,13 @@ def fiche_codeur():
             'matiere_source': {'deduite': 'fiche de câble du commerce (F8, p. 192) : corps en thermoplastique noir'},
             'role': 'fiche de câble du codeur engagée (écrou moleté ; F8, p. 192)', 'animation': 'fixe', 'eclate': [0, 2.6], 'fiche': 'servo_fiche',
             'construction': [{'fusion': [
-                debout([[0, 'R_cod'], ['r_vm - p_st', 'R_cod', {'chanfrein': 'ch_r'}], ['r_vm - p_st', 'R_cod + e_jc'], [0, 'R_cod + e_jc']], 'B'),
-                moletee('r_vm', 'n_ml', 'R_cod + e_jc + e_fi', 'y_ml - e_sh', 'B'),
+                debout([['r_vm - p_st - e_jc', 'R_cod'], ['r_vm - p_st', 'R_cod', {'chanfrein': 'ch_r'}], ['r_vm - p_st', 'R_cod + e_jc'], ['r_vm - p_st - e_jc', 'R_cod + e_jc']], 'B'),
+                moletee('r_vm', 'n_ml', 'R_cod + e_jc + e_fi', 'y_ml - e_sh', 'B', 'r_vm - p_st - e_jc'),
+                # noyau isolant en retrait dans l'écrou : dix logements et la rainure du détrompeur
+                {'transformer': {'forme': bloc([{'polygone': [{'arc': {'centre': [0, 0], 'rayon': 'r_noy', 'de': '90 + a_dt', 'a': '360 + 90 - a_dt', 'pas': 10}},
+                                                              ['r_noy * sin(radians(a_dt))', 'r_noy - e_jc'], ['-r_noy * sin(radians(a_dt))', 'r_noy - e_jc']]}]
+                                               + [{'cercle': {'r': 'd_px / 2 + e_dc', 'centre': [x, y], 'n': 10}} for x, y in contacts_codeur()], 'R_cod + e_jc', 'y_ml - e_sh'),
+                                 'rotation': [{'axe': 'x', 'angle': -90}], 'translation': [0, 0, 'B']}},
                 debout([[0, 'y_ml - e_sh + e_fi'], ['r_vm - p_st', 'y_ml - e_sh + e_fi'], ['r_vm - p_st', 'y_ml'], ['D_cod / 2', 'y_ml'], ['D_cod / 2', 'y_ml + e_sh'],
                         ['D_fcod / 2', 'y_ml + e_sh', {'chanfrein': 'e_sh'}], ['D_fcod / 2', 'y_bg', {'chanfrein': 'e_sh'}],
                         ['r_fcb', 'y_bg'], ['r_fcb', 'y_gg', {'conge': 'e_sh'}], ['r_fcb - e_jc', 'y_gg'], ['r_fcb - e_jc', 'y_ec'], [0, 'y_ec']], 'B'),
@@ -895,9 +928,7 @@ def exterieur_60(v):
     P.append({'nom': 'broches_codeur', 'groupe': 'servo', 'matiere': 'laiton', 'matiere_source': {'deduite': 'contacts en alliage de cuivre'},
               'role': 'les 10 contacts du codeur (3 + 4 + 3, F8 p. 84)', 'animation': 'fixe', 'eclate': [3.2, 1.7], 'fiche': 'connecteur', 'detail': True,
               'construction': [{'transformer': {'forme': {'fusion': [
-                  {'cylindre': {'r': 'd_px / 2', 'z': ['R_cod - p_cc', 'R_cod - ch_a'], 'centre': [x, y], 'segments': 6}}
-                  for y, L in (('p_py', ('-p_px', '0', 'p_px')), ('0', ('-p_px - p_px / 2', '-p_px / 2', 'p_px / 2', 'p_px + p_px / 2')), ('-p_py', ('-p_px', '0', 'p_px')))
-                  for x in L]}, 'rotation': [{'axe': 'x', 'angle': -90}], 'translation': [0, 0, 'B']}}]})
+                  {'cylindre': {'r': 'd_px / 2', 'z': ['R_cod - p_cc', 'R_cod - ch_a'], 'centre': [x, y], 'segments': 6}} for x, y in contacts_codeur()]}, 'rotation': [{'axe': 'x', 'angle': -90}], 'translation': [0, 0, 'B']}}]})
     trous_vp = lambda dt, z0, z1: {'transformer': {'forme': {'fusion': [{'trou': {'d': dt, 'z': [z0, z1], 'centre': [x, y]}} for x, y in quatre('x_vp', 'z_vp')]},
                                                    'rotation': [{'axe': 'x', 'angle': -90}], 'translation': [0, 0, 'B']}}
     P[-2]['construction'].append({'percer': [trous_vp('d_pvt', 'c_b / 2 - e_pt / 2', 'c_b / 2 + e_pt / 2')]})
@@ -913,7 +944,8 @@ def exterieur_60(v):
     P.append(fiche_codeur())
     if fr:
         P.append(fiche_droite('fiche_frein', 'z_cfr', 'R_cfr', 'R_ffr', 'fiche de câble du frein engagée (fig. 3(i))', 'r_cbf'))
-    P.append(vis_fiches([('C', 'R_pw')] + ([('z_cfr', 'R_cfr')] if fr else [])))
+    droites = [('C', 'R_pw')] + ([('z_cfr', 'R_cfr')] if fr else [])
+    P += [contacts_fiches(droites), vis_fiches(droites)]
     return P + cables([('puissance', 'C', 'R_fpw'), ('codeur', 'B', 'R_fcod')] + ([('frein', 'z_cfr', 'R_ffr')] if fr else []))
 
 
