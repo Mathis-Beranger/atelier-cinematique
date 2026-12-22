@@ -163,32 +163,29 @@ function signTex(kind) {
   }
   return SIGN_TEX[kind] = canvasTex(c, { wrap: false });
 }
-// Plaques constructeur (marque fictive) : les cinq dans une seule texture, chaque plaque lit sa case, dessinée quand un robot la demande (plateTex(id))
+// Plaques constructeur (marque fictive), dessinées en 512 × 256 par dessinPlaque ; une texture par plaque (plateTex) : en photo, chacune a toute une couche de l'atlas des étiquettes
 const PLATES = {
   r2: ['AC-2R/350', '2R-26-0412', '0,5 kg', '7 kg', '230 V~ 50 Hz'], r3: ['AC-3R/380', '3R-26-0238', '0,5 kg', '9 kg', '230 V~ 50 Hz'],
   scara: ['AC-S4/450', 'S4-26-1187', '3 kg', '29 kg', '230 V~ 50 Hz'], r6: ['AC-6R/690', '6R-26-0761', '5 kg', '54 kg', '400 V 3~ 50 Hz'], delta: ['AC-D3/1100', 'D3-26-0093', '1 kg', '46 kg', '400 V 3~ 50 Hz'],
 };
 const PLATE_I = { r2: 0, r3: 1, scara: 2, r6: 3, delta: 4 };
-const plateUV = id => { plateTex(id); const i = PLATE_I[id] || 0, c = i % 2, r = Math.floor(i / 2); return [c / 2, 1 - (r + 1) / 3, (c + 1) / 2, 1 - r / 3]; };
 function plateTex(id) {
-  const W = 512, H = 256, F = 'Inter, system-ui, sans-serif';
-  if (!T.plateTex) T.plateTex = Object.assign(canvasTex(mkCanvas(W * 2, H * 3)[0], { wrap: false }), { faites: new Set() });
-  if (id && !T.plateTex.faites.has(id)) {
-    const i = PLATE_I[id] || 0, d = Object.values(PLATES)[i], x = T.plateTex.image.getContext('2d'), r = seeded(5); for (let n = 0; n < 1000 * i; n++) r();      // les rayures de sa case dans la suite commune
-    T.plateTex.faites.add(id); T.plateTex.needsUpdate = true;
-    const ox = (i % 2) * W, oy = Math.floor(i / 2) * H, g = x.createLinearGradient(ox, oy, ox + W, oy + H);
-    g.addColorStop(0, '#D5D9DE'); g.addColorStop(0.5, '#BEC4CB'); g.addColorStop(1, '#D0D4D9'); x.fillStyle = g; x.fillRect(ox, oy, W, H);
-    for (let k = 0; k < 500; k++) { x.fillStyle = `rgba(255,255,255,${r() * 0.18})`; x.fillRect(ox, oy + r() * H, W, 1); }
-    x.strokeStyle = '#3A3F46'; x.lineWidth = 6; x.strokeRect(ox + 10, oy + 10, W - 20, H - 20);
-    [[22, 22], [W - 22, 22], [22, H - 22], [W - 22, H - 22]].forEach(([a, b]) => { x.fillStyle = '#8E959D'; x.beginPath(); x.arc(ox + a, oy + b, 7, 0, 7); x.fill(); x.fillStyle = '#E9ECEF'; x.beginPath(); x.arc(ox + a - 2, oy + b - 2, 3, 0, 7); x.fill(); });
-    x.fillStyle = '#1E2126'; x.fillRect(ox + 34, oy + 20, W - 68, 52); x.textBaseline = 'middle'; x.fillStyle = '#F2F3F5';
-    x.font = `800 31px ${F}`; x.fillText('AC ROBOTIQUE', ox + 50, oy + 47); x.textAlign = 'right'; x.font = `700 34px ${F}`; x.fillText('CE', ox + W - 50, oy + 47); x.textAlign = 'left';
-    [['Type', d[0]], ['N° de série', d[1]], ['Année', '2026'], ['Charge max.', d[2]], ['Masse', d[3]], ['Alimentation', d[4]]].forEach(([k, v], j) => {
-      const X = ox + 40 + (j % 2) * 236, Y = oy + 98 + (j >> 1) * 48;
-      x.font = `600 15px ${F}`; x.fillStyle = '#4A5058'; x.fillText(k, X, Y); x.font = `700 21px ${F}`; x.fillStyle = '#16191D'; x.fillText(v, X, Y + 21);
-    });
-  }
-  return T.plateTex;
+  const [c, x] = mkCanvas(512, 256), dessin = y => dessinPlaque(y, id); dessin(x);
+  return Object.assign(canvasTex(c, { wrap: false }), { dessin: [512, 256, dessin] });           // dessin : redessinée plus grande pour la photo (phmNettes)
+}
+function dessinPlaque(x, id) {
+  const W = 512, H = 256, F = 'Inter, system-ui, sans-serif', i = PLATE_I[id] || 0, d = Object.values(PLATES)[i], r = seeded(5); for (let n = 0; n < 1000 * i; n++) r();      // chacune ses rayures
+  const g = x.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#D5D9DE'); g.addColorStop(0.5, '#BEC4CB'); g.addColorStop(1, '#D0D4D9'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  for (let k = 0; k < 500; k++) { x.fillStyle = `rgba(255,255,255,${r() * 0.18})`; x.fillRect(0, r() * H, W, 1); }
+  x.strokeStyle = '#3A3F46'; x.lineWidth = 6; x.strokeRect(10, 10, W - 20, H - 20);
+  [[22, 22], [W - 22, 22], [22, H - 22], [W - 22, H - 22]].forEach(([a, b]) => { x.fillStyle = '#8E959D'; x.beginPath(); x.arc(a, b, 7, 0, 7); x.fill(); x.fillStyle = '#E9ECEF'; x.beginPath(); x.arc(a - 2, b - 2, 3, 0, 7); x.fill(); });
+  x.fillStyle = '#1E2126'; x.fillRect(34, 20, W - 68, 52); x.textBaseline = 'middle'; x.fillStyle = '#F2F3F5';
+  x.font = `800 31px ${F}`; x.fillText('AC ROBOTIQUE', 50, 47); x.textAlign = 'right'; x.font = `700 34px ${F}`; x.fillText('CE', W - 50, 47); x.textAlign = 'left';
+  [['Type', d[0]], ['N° de série', d[1]], ['Année', '2026'], ['Charge max.', d[2]], ['Masse', d[3]], ['Alimentation', d[4]]].forEach(([k, v], j) => {
+    const X = 40 + (j % 2) * 236, Y = 98 + (j >> 1) * 48;
+    x.font = `600 15px ${F}`; x.fillStyle = '#2C3137'; x.fillText(k, X, Y); x.font = `700 21px ${F}`; x.fillStyle = '#16191D'; x.fillText(v, X, Y + 21);
+  });
 }
 function beltTex() {
   const [c, x] = mkCanvas(128, 128), r = seeded(31);

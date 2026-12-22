@@ -501,14 +501,14 @@ const GLB_GRAIN = { jaune_fanuc: 'peinture', noir_marquage: 'peinture', noir_mot
 // La texture a les proportions du rectangle du marquage (ses coordonnées de texture couvrent ce rectangle) ; bords transparents.
 // « @plaque:<robot> » : la case de ce robot dans la texture des plaques constructeur ; « @danger » : le triangle « attention » (10_halle.js).
 function glbDecal(mat, name) {
-  const [, text, hex, dims] = name.split('|'), [w, h] = (dims || '150x33').split('x').map(Number), H = text === '@orifices' || text === '@plaque:r6' ? 320 : 160, W = Math.round(H * w / h);
+  const [, text, hex, dims] = name.split('|'), [w, h] = (dims || '150x33').split('x').map(Number), H = text === '@orifices' || text.startsWith('@plaque') ? 320 : 160, W = Math.round(H * w / h);
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   if (text[0] === '@') {
     const m = 3;                                       // marge transparente : les grandes faces de CAO débordent du rectangle et répètent le bord
     if (text === '@danger') x.drawImage(signTex('warn').image, m, m, W - 2 * m, H - 2 * m);
     else if (text === '@plaque:r6') plaqueLR(x, m, m, W - 2 * m, H - 2 * m);
     else if (text === '@orifices') orificesLR(x, W / 50);
-    else { const i = PLATE_I[text.split(':')[1]] || 0; x.drawImage(plateTex(text.split(':')[1]).image, (i % 2) * 512, Math.floor(i / 2) * 256, 512, 256, m, m, W - 2 * m, H - 2 * m); }
+    else { x.save(); x.translate(m, m); x.scale((W - 2 * m) / 512, (H - 2 * m) / 256); dessinPlaque(x, text.split(':')[1]); x.restore(); }
     glbDecalMat(mat, c, hex);
     if (text !== '@danger' && text !== '@orifices') Object.assign(mat, { metalness: 0.45, roughness: 0.34 });
     return;
@@ -516,6 +516,8 @@ function glbDecal(mat, name) {
   const logo = text === 'FANUC', fam = logo ? '"Arial Black","Segoe UI Black",Arial,sans-serif' : '"Segoe UI",Arial,sans-serif', wt = logo ? 900 : 700;
   let fs = H * (logo ? 0.86 : 0.74); x.font = `${wt} ${fs}px ${fam}`; const tw = x.measureText(text).width; fs = Math.min(fs, fs * W * 0.94 / tw);
   x.font = `${wt} ${fs}px ${fam}`; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  // bord fondu sur trois points, coupé net au seuil d'opacité 0,5 : tracé lisse à toute distance, sans marches (C. Green, « Improved Alpha-Tested Magnification », SIGGRAPH 2007)
+  x.filter = `blur(${1.3 * (c.phK || 1)}px)`;
   if (logo) { x.save(); x.translate(W / 2, H / 2 + fs * 0.04); x.transform(1, 0, -0.06, 1, 0, 0); x.fillText(text, 0, 0); x.restore(); }   // logotype : capitales grasses, à peine penchées
   else x.fillText(text, W / 2, H / 2 + fs * 0.05);
   glbDecalMat(mat, c, hex);
@@ -1481,7 +1483,7 @@ function gaineSR(K, M, P, o) {
 // Étiquettes des prises et des raccords : un seul dessin, partagé (M.reperes ; vide sur le fantôme). REP_SR : régions [u0, v0, u1, v1]
 function reperesSRTex() {
   return pxTex('reperes-sr', 512, 512, (x, w, h) => {
-    x.fillStyle = '#141619'; x.fillRect(0, 0, w, h); x.textBaseline = 'middle';
+    x.textBaseline = 'middle';                                                                                                                  // fond transparent : seule l'encre se voit, sur le panneau même
     const X = v => (v - 42) * 6, Y = v => (28 - v) * 6, t = (s, a, b, al = 'center') => { x.textAlign = al; x.fillText(s, X(a), Y(b)); };       // panneau du capot : disque φ 56 centré en (70, 0), 6 points par mm
     x.fillStyle = '#E4E7EA'; x.font = '600 17px Inter, Arial, sans-serif'; t('EE', 63.2, 22); [['RO1', 50, -3.2], ['RO2', 67, -3.2], ['RO3', 84, -3.2], ['RO4', 84, 12.6]].forEach(e => t(...e));
     x.font = '600 15px Inter, Arial, sans-serif'; t('AIR1 φ6', 57, -13, 'left'); t('BRAKE', 61.5, -20.5, 'left'); t('RELEASE', 61.5, -23.6, 'left');
@@ -1600,7 +1602,7 @@ function rehausseScara(K, M, root, Hr, sem, visEmb) {
   sem.forEach(([x, y], k) => { const t = at(pxExt(pxDisc(18 / Math.sqrt(3), 6), 7.5, M.metal, { b: 0.7 }), x, y, 20 + 2.5 + 3.75); t.rotation.z = 0.4 + 1.7 * k;
     v.add(t, at(pxRev([[6.5, 0], [12, 0], [12, 2.5], [6.5, 2.5], [6.5, 0]], M.metal, { open: true, f: 0.25, seg: 36 }), x, y, 20), at(cyl('z', 6, 45, M.metal, { f: 0.5 }), x, y, 22.5 - 45)); });
   fondre(K, v);
-  addFi(root, 'rehausse', at(decalV(72, 36, M.plate, plateUV('scara'), 0, -1), -62, -75.4, 130), at(decalV(30, 30, M.warn, null, 0, -1), 14, -75.4, 130));      // plaque constructeur et triangle « attention »
+  addFi(root, 'rehausse', at(decalV(72, 36, M.plate, null, 0, -1), -62, -75.4, 130), at(decalV(30, 30, M.warn, null, 0, -1), 14, -75.4, 130));      // plaque constructeur et triangle « attention »
 }
 function buildScara(M, K) {
   const R = SCARA, root = new THREE.Group(), H = 392, J2Z = 30, Hr = 216; root.userData.seg = 0; K.mot = [];
@@ -3972,13 +3974,13 @@ async function init3D(pret) {
   // Autocollants (bandes de danger, triangle « attention »), plaques constructeur, câbles : mêmes clés que les autres matériaux (fantôme, projecteur, Schéma, Écorché)
   const po = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
   Object.assign(M, { stripe: new THREE.MeshStandardMaterial(Object.assign({ map: stripeTex(), roughness: 0.5, metalness: 0 }, po)), warn: new THREE.MeshStandardMaterial(Object.assign({ map: signTex('warn'), roughness: 0.45, metalness: 0, alphaTest: 0.5 }, po)),
-    plate: new THREE.MeshStandardMaterial(Object.assign({ map: plateTex(), roughness: 0.32, metalness: 0.55 }, po)), cable: phys('#24272B', 0.62, 0, 0.15) });
+    plate: new THREE.MeshStandardMaterial(Object.assign({ map: plateTex('scara'), roughness: 0.32, metalness: 0.55 }, po)), plateD: new THREE.MeshStandardMaterial(Object.assign({ map: plateTex('delta'), roughness: 0.32, metalness: 0.55 }, po)), cable: phys('#24272B', 0.62, 0, 0.15) });
   // Intérieur du 6 axes dans l'écorché (ecorche6R) : gaine des câbles, tuyau d'air, pile, laiton. Hors de SOFT (applyLook), donc opaques derrière les carters en verre
   Object.assign(M, { gaine: phys('#2B2F35', 0.6, 0, 0.15), gaineG: phys('#6A727C', 0.55, 0, 0.1), tuyau: phys('#2E6FD6', 0.32, 0, 0.6), pile: phys('#24324D', 0.42, 0.1, 0.5), laiton: phys('#C9A452', 0.32, 1, 0),
     jaune: phys('#F2B400', 0.4, 0, 0.45) });                      // jaune FANUC des pièces codées posées sur les carters (plaque ronde de l'axe 2 du LR Mate)
   // Habillage des SR-3iA : acier peint du pied (rehausseScara), fil de terre vert et jaune, étiquettes des prises (reperesSRTex)
   Object.assign(M, { pied: phys('#3D444B', 0.5, 0.15, 0.3), terre: new THREE.MeshStandardMaterial({ map: pxTex('fil-terre', 8, 64, (x, w, h) => { x.fillStyle = '#E8C21A'; x.fillRect(0, 0, w, h); x.fillStyle = '#1E8A3C'; x.fillRect(0, 0, w, h * 0.42); }), roughness: 0.5 }),
-    reperes: new THREE.MeshStandardMaterial(Object.assign({ map: reperesSRTex(), roughness: 0.5 }, po)) });
+    reperes: new THREE.MeshStandardMaterial(Object.assign({ map: reperesSRTex(), roughness: 0.5, alphaTest: 0.35 }, po)) });
   // Doubles atténués (projecteur des leçons) : mêmes clés que M
   const MD = Object.fromEntries(Object.keys(M).map(k => [k, M[k].clone()])); Object.keys(M).forEach(k => { MD[k].userData.o0 = M[k].userData.o0; });
   // Micro-défauts des carters et des pièces usinées dessinés en code (2R, Delta, rehausse du SCARA, équerre du 3R)

@@ -81,7 +81,7 @@ const PHM_FICHES = {
 // Matière de l'atelier (nom GLB, « M. » : table T.M, « PX. » : table PXM des postes, « X. » : compléments du 6 axes) → fiche, quand les noms diffèrent
 const PHM_NOMS = {
   'M.shell': 'peinture_blanche', 'M.dark': 'noir_moteur', 'M.metal': 'zingue', 'M.tool': 'plastique_c', 'M.accent': 'peinture_fonte', 'M.rubber': 'caoutchouc', 'M.alu': 'alu', 'M.screw': 'acier_rectifie', 'M.carbon': 'carbone_tige', 'M.carbonTissu': 'carbone_tissu',
-  'M.stripe': 'imprime', 'M.warn': 'imprime', 'M.plate': 'plaque_alu', 'M.cable': 'gaine_pvc', 'M.gaine': 'gaine_pvc', 'M.gaineG': 'gaine_pvc', 'M.tuyau': 'tuyau_pu', 'M.pile': 'imprime', 'M.laiton': 'laiton', 'M.jaune': 'jaune_fanuc',
+  'M.stripe': 'imprime', 'M.warn': 'imprime', 'M.plate': 'plaque_alu', 'M.plateD': 'plaque_alu', 'M.cable': 'gaine_pvc', 'M.gaine': 'gaine_pvc', 'M.gaineG': 'gaine_pvc', 'M.tuyau': 'tuyau_pu', 'M.pile': 'imprime', 'M.laiton': 'laiton', 'M.jaune': 'jaune_fanuc',
   'X.pile': 'imprime', 'X.bleu': 'tuyau_pu', 'X.laiton': 'laiton', 'X.gris': 'gaine_pvc', 'X.plast': 'plastique_c', verre: 'verre_poli', decal: 'imprime',
   'PX.alu': 'anodise', 'PX.aluS': 'anodise', 'PX.aluD': 'alu_noir', 'PX.aluB': 'anodise', 'PX.aluY': 'anodise', 'PX.aluG': 'anodise', 'PX.aluR': 'anodise', 'PX.steel': 'acier_rectifie', 'PX.steelS': 'acier', 'PX.oxide': 'acier_brunit', 'PX.chrome': 'chrome',
   'PX.inox': 'inox', 'PX.brass': 'laiton', 'PX.copper': 'cuivre', 'PX.bronze': 'bronze', 'PX.tin': 'etain', 'PX.rubber': 'caoutchouc', 'PX.nbr': 'caoutchouc', 'PX.sil': 'silicone', 'PX.silR': 'silicone', 'PX.pom': 'plastique_c', 'PX.pp': 'plastique_c',
@@ -521,7 +521,6 @@ async function phmNettes(L) {
   const faire = async (t, k, dessiner) => { if (!t || !t.image || PHM.nettes.has(t)) return; PHM.nettes.add(t); await phmCalme();
     try { const n = phmGrand(k, dessiner); if (n && n !== t && n.image) { t.image = n.image; t.needsUpdate = true; n.dispose(); REPOS.t = performance.now(); } } catch (e) { console.warn('Étiquette :', e); } };
   for (const m of L) { const b = (m.userData && m.userData.ibase) || m, t = b.map; if (!t || PHM.nettes.has(t)) continue;
-    if (t === T.plateTex || (b.name || '').includes('@plaque')) await faire(T.plateTex, 3, () => { const v = T.plateTex; T.plateTex = null; try { let n = null; (v && v.faites ? [...v.faites] : [undefined]).forEach(id => { n = plateTex(id); }); if (n && n.faites) v.faites = n.faites; return n; } finally { T.plateTex = v; } });
     if ((b.name || '').startsWith('decal|')) { if (b.name.includes('@danger')) await faire(SIGN_TEX.warn, 3, () => phmSigne('warn'));
       await faire(t, 4, () => { const f = { color: new THREE.Color(), userData: {} }; glbDecal(f, b.name); return f.map; }); }
     else if (t === (SIGN_TEX.warn || 0)) await faire(t, 3, () => phmSigne('warn')); else if (T.M.stripe && t === T.M.stripe.map) await faire(t, 4, stripeTex);
