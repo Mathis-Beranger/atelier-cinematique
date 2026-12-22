@@ -160,7 +160,7 @@ Ce qui reste, lisible sur `<nom>_ecart.png` (bleu : page plus sombre, rouge : pl
 
 - le paquet de tôles du stator et le noyau du frein, jusqu'à deux fois plus clairs par endroits que dans Cycles : deux parois confondues ou presque (carter
   fantôme contre tôles), que chaque calcul départage à sa façon ; Cycles y montre des bandes noires, la page une surface unie ;
-- à travers les carters fantômes, 2 à 7 % de moins ;
+- à travers les carters fantômes, 2 à 7 % de moins (avant la correction du 22 décembre ; depuis, de 1 % de moins à 2 % de plus) ;
 - les marquages (« FANUC », plaques), absents du modèle donné à Cycles : ils ne disent rien du calcul.
 
 ## Temps et mémoire
