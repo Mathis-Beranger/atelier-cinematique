@@ -160,6 +160,7 @@ function* photoSeance(lieu, cam) {
   yield -1;
   // --- lumière, plan de travail, optique
   const S = lieu === 'insp' ? photoPlateau(cam, sujet) : photoAtelier(cam, sujet); if (S.attente) { while (!S.attente.fait) yield 0; S.pret(); }
+  photoViser(cam, L, S, lieu === 'insp' ? sujet : new THREE.Box3().setFromObject(cur.body && cur.body.root || T.scene));
   if (S.ciel !== P.cielSrc) { phLiberer(P.cielT); P.cielT = phTexture('f32', S.ciel.w, S.ciel.h); phEnvoi(); phEcrire(P.cielT, 0, 0, S.ciel.w, S.ciel.h, S.ciel.D); P.cielSrc = S.ciel; }
   etape('scene'); yield -1;
   // --- textures de l'image et de la tuile
@@ -243,6 +244,15 @@ function photoPlateau(cam, boite) {
   const f = PHOTO_F / 2 / Math.tan(cam.fov * Math.PI / 360), dist = cam.position.distanceTo(c), mp = Math.max(dist * 0.4, dist - 0.45 * R);      // mise au point sur l'avant du sujet
   return { sources, ciel, cielP: cp, sg, sol: [sg < 0 ? boite.max.z + 0.02 : zt, sg > 0 ? 1 : INSP.foc ? -1 : 0, 2.6 * R, 7.2 * R],
     solC: [...th.table, th.r], solR: [c.x, c.y, -v.x / (Math.hypot(v.x, v.y) || 1), -v.y / (Math.hypot(v.x, v.y) || 1)], fond: th.fond, expo: th.expo, vign: D.vign, lent: PHOTO.nu ? [0, mp] : [f / D.ouverture / 2, mp], pix: 2 * Math.tan(cam.fov * Math.PI / 360), plafond: 14 };
+}
+// Gros plan : la mise au point se fait sur la surface au centre de l'image, comme avec un appareil (une plaque visée de près sortait floue) ; un sujet vu en entier garde la sienne
+function photoViser(cam, L, S, boite) {
+  if (boite.isEmpty() || cam.position.distanceTo(boite.getCenter(V3())) * S.pix / 2 > 0.3 * boite.getSize(V3()).length()) return;
+  const ray = new THREE.Raycaster(), P = L.plans || [INSP.plane];
+  for (const [x, y] of [[0, 0], [0.06, 0], [-0.06, 0], [0, 0.1], [0, -0.1]]) {
+    const H = []; ray.setFromCamera(new THREE.Vector2(x, y), cam); L.forEach(e => { if (e.voile <= 0.5) return; const n = H.length; e.o.raycast(ray, H); if (e.plan >= 0) for (let i = H.length; i-- > n;) if (P[e.plan].distanceToPoint(H[i].point) < 0) H.splice(i, 1); });
+    if (H.length) { S.lent[1] = H.reduce((a, h) => Math.min(a, h.distance), Infinity); return; }
+  }
 }
 // ----- L'atelier : la lumière de l'entrepôt (carte HDR du décor), une verrière large à la place du soleil ponctuel du temps réel, la photo au fond -----
 function photoCielDecor() {
