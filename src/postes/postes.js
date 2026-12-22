@@ -124,7 +124,7 @@ const pxCirc = (r, seg = 28) => geo(`pxc|${r}|${seg}`, () => new THREE.CircleGeo
 
 // ---------- Outils des robots ----------
 // Repère de construction d'un outil : point piloté à l'origine, +Z vers la bride du robot, les doigts se ferment le long de X.
-// Pince pneumatique parallèle (type SMC MHZ2 / Schunk PGN-plus) : plaque d'adaptation, corps en aluminium anodisé avec rainures de capteurs,
+// Pince pneumatique parallèle du SCARA (type SMC MHZ2 / Schunk PGN-plus) : plaque d'adaptation, corps en aluminium anodisé avec rainures de capteurs,
 // mors de base en acier, doigts rapportés vissés, patins. Rend { g, fingers } ; les doigts (groupes) se déplacent le long de X.
 function pxGripper(live, M, P) {
   const mat = pxLive(live, M), g = new THREE.Group(), H = P.H, zb1 = H - (P.ad || 0), zb0 = zb1 - P.bodyH, zj0 = zb0 - P.jawH, W = P.bodyW, D = P.bodyD;
@@ -137,7 +137,7 @@ function pxGripper(live, M, P) {
     body.add(pxVis(1.6, [s * (W / 2 - 5), -D / 2 - 0.1, zb0 + P.bodyH * 0.5], [0, -1, 0], mat('oxide'), mat('hole')), pxVis(1.6, [s * (W / 2 - 5), D / 2 + 0.1, zb0 + P.bodyH * 0.5], [0, 1, 0], mat('oxide'), mat('hole')));
   });
   if (live) {
-    const lab = pxTexMat('lab-pince', 128, 48, (x, w, h) => { x.fillStyle = '#1F5FA8'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = 'bold 22px sans-serif'; x.fillText('MHZ2-20D', 6, 22); x.font = '13px sans-serif'; x.fillText('0.1~0.7 MPa', 6, 40); }, { roughness: 0.5 });
+    const lab = pxTexMat('lab-pince', 128, 48, (x, w, h) => { x.fillStyle = '#1F5FA8'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = 'bold 22px sans-serif'; x.fillText('PINCE ø20', 6, 22); x.font = '13px sans-serif'; x.fillText('0.1~0.7 MPa', 6, 40); }, { roughness: 0.5 });
     const p = pxPlan(Math.min(22, W * 0.3), Math.min(8, P.bodyH * 0.5), lab, 0, -D / 2 - 0.12, zb0 + P.bodyH * 0.5); p.rotation.x = Math.PI / 2; body.add(p);
     // deux raccords d'air (ouverture, fermeture) et leurs tuyaux, sur la face arrière ; les tuyaux finissent contre la face de montage (z = H), où la plaque
     // d'adaptation reprend l'air : avant, ils remontaient 10 mm plus haut, à travers le plateau, la bride et le nez du poignet
@@ -158,6 +158,101 @@ function pxGripper(live, M, P) {
     g.add(f); return f;
   });
   return { g, fingers };
+}
+// Pince parallèle extra-plate du 6 axes. Architecture de la série MHF2 de SMC (catalogue, p. 465 à 484 : [SMC-MHF2]) : deux pistons opposés de part et d'autre d'un rail,
+// synchronisés par un pignon et deux crémaillères, orifices M5 sur un bout, rainures φ 4 des capteurs sur les flancs ; la MHF2-12D2 a la même course (48) et la même longueur
+// de corps à 16 mm près (104). DÉDUIT : l'épaisseur du corps (11,3 au lieu de 19), imposée par les ateliers, où la pièce tenue monte à 30 mm au-dessus du point piloté ; les mors sont
+// donc noyés dans une glissière en T au lieu de saillir, et les pistons (φ 8) écartés pour laisser passer les quatre vis M5 de la bride (ISO 9409-1, cercle de 31,5).
+// P : { H : face d'appui sur la bride, bas : dessous du corps, ouv : ouverture }. Même repère et même rendu que pxGripper ; e : du centre d'un doigt à la face de son patin.
+function pxPincePlate(live, M, P) {
+  const mat = pxLive(live, M), g = new THREE.Group(), zt = P.H, zb = P.bas, W = 25, L = 60, xc = 18, zp = (zt + zb) / 2, e = 3.6;
+  const mir = R => R.concat(R.slice().reverse().filter(p => p[0] > 1e-6).map(p => [-p[0], p[1]]));
+  // demi-section du corps, du milieu du dessous au milieu du dessus : dedans (glissière en T, logement de la platine centrale ou rien), angles cassés, rainure de capteur
+  const flanc = dedans => {
+    const R = dedans.concat([[W - 1.2, zb], [W - 0.35, zb + 0.35], [W, zb + 1.2]]), zg = zt - 3.5, a0 = Math.asin(0.76);
+    for (let k = 0; k <= 8; k++) { const a = -a0 - k * (2 * Math.PI - 2 * a0) / 8; R.push([W - 1.3 + 2 * Math.cos(a), zg + 2 * Math.sin(a)]); }
+    return mir(R.concat([[W, zt - 0.8], [W - 0.8, zt], [0, zt]]));
+  };
+  const sec = (pts, x, lx, m = 'alu', b = 0) => at(pxExt(pts, lx, mat(m), { plane: 'yz', b }), x, 0, 0), vis = (r, p, d) => pxVis(r, p, d, mat('oxide'), mat('hole'));
+  const corps = new THREE.Group(), glis = flanc([[0, zb + 7.3], [12.5, zb + 7.3], [12.5, zb + 2.2], [10, zb + 2.2], [10, zb]]);
+  corps.add(sec(glis, (xc + L - 2) / 2, L - 2 - xc), sec(glis, -(xc + L - 2) / 2, L - 2 - xc), sec(flanc([[0, zb + 5], [20, zb + 5], [20, zb]]), 0, 2 * xc));
+  const vb = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => [i * 11.14, j * 11.14]);                          // vis de la bride, sur φ 31,5 à 45°
+  corps.add(at(pxExt([[-xc, -20], [xc, -20], [xc, 20], [-xc, 20]], 5, mat('alu'), { b: 0, holes: vb.map(p => [...p, 4.75]), seg: 20 }), 0, 0, zb + 2.5));
+  vb.forEach(p => corps.add(vis(4.2, [...p, zb + 4.98], [0, 0, -1])));
+  corps.add(at(pxDir(pxRev([[6.6, 0], [6.6, 0.5]], mat('steelS'), { f: 0.25, seg: 32 }), [0, 0, -1]), 0, 0, zb));        // couvercle du pignon, deux trous d'ergot
+  [-1, 1].forEach(s => corps.add(at(pxDir(new THREE.Mesh(pxCirc(0.8, 10), mat('hole')), [0, 0, -1]), 4.2 * s, 0, zb - 0.52)));
+  [-1, 1].forEach(s => {                                                                                               // flasques des bouts, couvercles des pistons
+    corps.add(sec(flanc([[0, zb]]), s * (L - 1), 2, 'alu', 0.3));
+    [-19.5, 19.5].forEach(y => {
+      corps.add(at(pxDir(pxRev([[4.3, 0], [4.3, 0.35]], mat('steelS'), { f: 0.1, seg: 28 }), [s, 0, 0]), s * L, y, zp), at(pxDir(new THREE.Mesh(pxCirc(1.9, 16), mat('hole')), [s, 0, 0]), s * (L + 0.37), y, zp));
+      if (s < 0) corps.add(at(pxDir(pxRev([[2.6, 0], [2.6, 1.4]], mat('tin'), { f: 0.2, seg: 6 }), [s, 0, 0]), s * L, y, zp));                              // orifices inutilisés : bouchons
+    });
+    [-8, 8].forEach(y => corps.add(vis(1.9, [s * L, y, zp + 1.5], [s, 0, 0])));
+  });
+  if (live) {
+    const lab = pxTexMat('lab-pince-plate', 384, 64, (x, w, h) => { x.fillStyle = '#E8EAEC'; x.fillRect(0, 0, w, h); x.fillStyle = '#15171A'; x.font = 'bold 30px Arial, sans-serif'; x.textBaseline = 'middle'; x.fillText('ø8 × 44', 14, 34); x.font = '26px Arial, sans-serif'; x.fillText('0,15 – 0,7 MPa', 176, 34); }, { roughness: 0.45 });
+    const p = pxPlan(27, 4.5, lab, 0, -W - 0.04, zb + 3.3); p.rotation.x = Math.PI / 2; corps.add(p);
+    [-19.5, 19.5].forEach(y => corps.add(pxCoude([L, y, zp], [1, 0, 0], [0, 0, 1], mat)));                              // ouverture et fermeture : coudes instantanés M5, tuyau φ 4
+  }
+  g.add(fi(pxFondre(corps), 'pince_corps'));
+  const T = mir([[0, zb + 0.35], [9.8, zb + 0.35], [9.8, zb + 2.4], [12.3, zb + 2.4], [12.3, zb + 7.1], [0, zb + 7.1]]);                                     // mors en T, dans sa glissière
+  const lame = mir([[0, 0], [9.5, 0], [11.4, 0.8], [12, 2.6], [12, zb - 4.2], [9.4, zb - 1.2], [9.4, zb + 5.6], [0, zb + 5.6]]);                         // doigt : lame de 4 mm, tenon dans le mors
+  const fingers = [1, -1].map(s => {
+    const f = new THREE.Group(), d = new THREE.Group(), dent = [[-2, 20], [-2, 2]];
+    d.add(sec(T, s * 8.8, 13.6, 'steelS', 0.25), sec(lame, 0, 4, 'steelS', 0.45));
+    [-5, 5].forEach(y => d.add(at(pxDir(new THREE.Mesh(pxCirc(1.9, 18), mat('oxide')), [0, 0, -1]), s * 9, y, zb + 0.33), at(pxDir(new THREE.Mesh(pxCirc(1, 6), mat('hole')), [0, 0, -1]), s * 9, y, zb + 0.31)));
+    [-6.5, 6.5].forEach(y => d.add(vis(1.7, [s * 2, y, 11], [s, 0, 0])));                                                // vis du patin, par le dos
+    for (let z = 2; z < 20; z += 3) dent.push([-e, z + 0.35], [-e, z + 2.3], [-e + 0.6, z + 2.65]);                          // patin rainuré tous les 3 mm
+    const pat = pxExt(s > 0 ? dent : dent.map(p => [-p[0], p[1]]).reverse(), 21, mat('nbr'), { plane: 'xz', b: 0 });
+    f.add(fi(pxFondre(d), 'doigt'), fi(pat, 'patin')); g.add(f); return f;
+  });
+  return { g, fingers, e, ports: [-19.5, 19.5].map(y => [L + 7.6, y, zp + 9.5]) };
+}
+// Coude instantané M5 (type KQ2L04-M5) en p, vissé le long de −d, sortie le long de u : embase six pans en laiton nickelé, corps en résine, bague de déverrouillage. Sortie du tuyau : 7,6 le long de d, 9,5 le long de u.
+function pxCoude(p, d, u, mat) {
+  const g = new THREE.Group(), c = d.map(v => v * 7.6), b = [[4.1, -4.1], [4.1, 7.2]];
+  g.add(pxDir(pxRev([[4, 0], [4, 2.8], [3, 2.8], [3, 4]], mat('tin'), { f: 0.2, seg: 6 }), d), at(pxDir(pxRev([[3.7, 0], [3.7, 4]], mat('abs'), { f: 0.2, seg: 20 }), d), ...d.map(v => v * 3.6)));
+  g.add(at(pxDir(pxRev(b, mat('abs'), { f: 0.7, seg: 22 }), u), ...c), at(pxDir(pxRev([[3.4, 7.2], [3.4, 8.6], [2.6, 9.2]], mat('absG'), { f: 0.2, seg: 20 }), u), ...c));
+  return at(g, ...p);
+}
+// Réunit les maillages d'un groupe, un par matière : une pince passe de cinquante appels de dessin à une dizaine. Rend un groupe.
+function pxFondre(g) {
+  const parMat = new Map(), r = new THREE.Group(), inv = new THREE.Matrix4(); g.updateMatrixWorld(true); inv.copy(g.matrixWorld).invert();
+  g.traverse(m => {
+    if (!m.isMesh) return;
+    const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); q.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+    if (!parMat.has(m.material)) parMat.set(m.material, []); parMat.get(m.material).push(q);
+  });
+  parMat.forEach((Q, mat) => {
+    const o = new THREE.BufferGeometry();
+    [['position', 3], ['normal', 3], ['uv', 2]].forEach(([k, d]) => {
+      const A = new Float32Array(d * Q.reduce((n, q) => n + q.attributes.position.count, 0)); let i = 0;
+      Q.forEach(q => { if (q.attributes[k]) A.set(q.attributes[k].array, i); i += d * q.attributes.position.count; });
+      o.setAttribute(k, new THREE.BufferAttribute(A, d));
+    });
+    Q.forEach(q => q.dispose()); r.add(new THREE.Mesh(o, mat));
+  });
+  return r;
+}
+// Tuyau souple qu'on redessine quand le robot bouge : maj(points) replace ses n + 1 anneaux de s côtés le long des points donnés (n + 1 points)
+function pxTuyauVif(n, r, mat, s = 8) {
+  const N = (n + 1) * (s + 1), pos = new Float32Array(3 * N), nor = new Float32Array(3 * N), ix = [], o = new THREE.BufferGeometry();
+  for (let i = 0; i < n; i++) for (let k = 0; k < s; k++) { const a = i * (s + 1) + k, b = a + s + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); }
+  o.setAttribute('position', new THREE.BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); o.setIndex(ix);
+  const m = new THREE.Mesh(o, mat), t = V3(), u = V3(1, 0, 0), v = V3(); m.frustumCulled = false;
+  m.userData.maj = P => {
+    for (let i = 0, j = 0; i <= n; i++) {
+      t.subVectors(P[Math.min(i + 1, n)], P[Math.max(i - 1, 0)]).normalize();
+      if (!i && Math.abs(t.x) > 0.8) u.set(0, 1, 0); else if (!i) u.set(1, 0, 0);
+      u.addScaledVector(t, -u.dot(t)).normalize(); v.crossVectors(t, u);                                                 // repère transporté le long du tuyau : il ne vrille pas
+      for (let k = 0; k <= s; k++, j += 3) {
+        const c = Math.cos(k / s * 2 * Math.PI), q = Math.sin(k / s * 2 * Math.PI), x = c * u.x + q * v.x, y = c * u.y + q * v.y, z = c * u.z + q * v.z;
+        nor[j] = x; nor[j + 1] = y; nor[j + 2] = z; pos[j] = P[i].x + r * x; pos[j + 1] = P[i].y + r * y; pos[j + 2] = P[i].z + r * z;
+      }
+    }
+    o.attributes.position.needsUpdate = o.attributes.normal.needsUpdate = true;
+  };
+  return m;
 }
 // Visseuse électrique en ligne (type Atlas Copco / Desoutter) : platine, moteur à ailettes, bague de couple, nez, porte-embout à ressort, embout six pans
 function pxVisseuse(live, M, H) {

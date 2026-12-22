@@ -15,7 +15,7 @@ from pilote_chromium import ScenePage
 GROUPES = ('embase', 'tourelle', 'bras1', 'carter_j3', 'couvercle_j3', 'avant_bras', 'poignet')
 
 # Distance (mm) des sommets de câbles de chaque moteur à fer (J3 : indice 2 ; J4 : 3 ; J5 : 4 ; J6 : 5) :
-#   « amorce » : pièces cable_* de l'organe servo40f ; « tube » : tubes de brancher6R (userData.moteur) ;
+#   « amorce » : pièces cable_* de l'organe servo40f (J5, J6), ou fiches coudées de brancherCoude (J3, J4 : moteurs □60) ; « tube » : tubes de brancher6R (userData.moteur) ;
 #   contre la peau intérieure de la coque (matière fonte_brute) du segment qui les loge, et, pour J5 et J6, contre les pièces (hors câbles) du moteur voisin.
 # Distance d'un point à un triangle (Ericson, Real-Time Collision Detection) ; les sommets sont pris de 3 en 3 (l'amorce compte 8 440 points par moteur).
 CONTROLES = {
@@ -25,7 +25,7 @@ CONTROLES = {
         await new Promise(r => setTimeout(r, 2500));
         INSP.body.set(INSP.q0.map(() => 0)); INSP.root.updateMatrixWorld(true);
         const segDe = o => { for (let p = o; p; p = p.parent) if (p.userData && p.userData.seg !== undefined && p.isGroup) return p.userData.seg; return -1; };
-        const orgDe = (m, i) => { for (let p = m; p; p = p.parent) if (p.userData && p.userData.orgInst && p.userData.orgInst.mod === 'servo40f' && p.userData.orgInst.i === i) return p; return null; };
+        const orgDe = (m, i) => { for (let p = m; p; p = p.parent) if (p.userData && p.userData.orgInst && /^servo/.test(p.userData.orgInst.mod) && p.userData.orgInst.i === i) return p; return null; };
         const piece = m => (m.userData.ip || {}).piece || '';
         const meshes = []; INSP.root.traverse(m => { if (m.isMesh && m.geometry.attributes.position) { let vis = true; for (let p = m; p; p = p.parent) if (!p.visible) vis = false; if (vis) meshes.push(m); } });
         const v = new THREE.Vector3(), W = m => { const P = m.geometry.attributes.position, M = m.matrixWorld, o = new Float32Array(P.count * 3);
@@ -84,11 +84,14 @@ class SceneLRMate(ScenePage, unittest.TestCase):
         # Amorces de câble (8 mm sur le β0.3iS avec frein : à 20 mm elles traversaient le dôme du carter J3 et le toit de l'avant-bras) et tubes qui les mènent au faisceau :
         # dans la cavité de la coque qui les loge, à plus de 3 mm de la peau intérieure pour l'amorce et 1,5 mm pour le tube (J5 : 1,7 aujourd'hui).
         c = self.val('cables')
+        # Les moteurs □60 des axes 3 et 4 (depuis le 2026-12-21) n'ont pas d'amorce : leurs fiches coudées et leurs câbles sont tous des tubes.
         for i, nom in (('2', 'axe 3, dans le bras 1'), ('3', 'axe 4, dans le carter J3'), ('4', 'axe 5, dans l\'avant-bras'), ('5', 'axe 6, dans l\'avant-bras')):
             with self.subTest(nom):
-                self.assertGreater(c[i]['n'][0], 100)
                 self.assertGreater(c[i]['n'][1], 20)
-                self.assertGreater(c[i]['amorce'], 3.0)
+                self.assertGreater(c[i]['n'][2], 0)
+                if i in '45':
+                    self.assertGreater(c[i]['n'][0], 100)
+                    self.assertGreater(c[i]['amorce'], 3.0)
                 self.assertGreater(c[i]['tube'], 1.5)
 
     def test_amorces_hors_du_moteur_voisin(self):

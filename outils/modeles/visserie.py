@@ -109,9 +109,9 @@ def lamages(P, F, rmin=2.0, rmax=8.0, prof_min=1.0, prof_max=14.0, _fp=None):
     return out
 
 
-def encoches(P, F, axe=1, aire_min=48.0, aire_max=80.0, rmax=6.8, _fp=None):
+def encoches(P, F, axe=1, aire_min=48.0, aire_max=80.0, rmax=6.8, paroi=0.7, _fp=None):
     """Fonds des encoches des capots du LR Mate : petite face plane en D, perpendiculaire à l'axe `axe`, bordée par une
-    paroi (souvent un congé) qui remonte. Rend la même structure que lamages() ; la tête tient dans la partie plate."""
+    paroi (souvent un congé) qui remonte sur la part `paroi` de ses arêtes. Rend la même structure que lamages() ; la tête tient dans la partie plate."""
     pos, G, _, aire, faces = _fp if _fp is not None else _faces_planes(P, F)
     out = []
     for tris, bord, n in faces:
@@ -124,7 +124,7 @@ def encoches(P, F, axe=1, aire_min=48.0, aire_max=80.0, rmax=6.8, _fp=None):
         if np.linalg.norm(q - milieu, axis=1).max() > rmax:
             continue
         hauts = [(pos[G[u]] - milieu) @ n for _, u in bord if u is not None]
-        if not hauts or np.mean([h.max() > 0.02 and h.min() > -0.05 for h in hauts]) < 0.7:
+        if not hauts or np.mean([h.max() > 0.02 and h.min() > -0.05 for h in hauts]) < paroi:
             continue
         g = G[tris]
         c = (pos[g].mean(1) * aire[tris, None]).sum(0) / S          # barycentre de la face
@@ -193,9 +193,9 @@ def tete_chc(centre, normale, r, h, n=18):
     return np.asarray(P) + np.asarray(centre, float), np.asarray(N, float), np.asarray(I, np.int64)
 
 
-def poser_vis(groupes, peinture, axe_encoches=None, **kw):
+def poser_vis(groupes, peinture, axe_encoches=None, encoche=None, **kw):
     """Ajoute à chaque groupe une primitive « vis_acier » : une tête dans chacun de ses lamages, et dans chacune de ses
-    encoches perpendiculaires à l'axe axe_encoches s'il est donné. Rend le nombre de vis."""
+    encoches perpendiculaires à l'axe axe_encoches s'il est donné (encoche : réglages passés à encoches()). Rend le nombre de vis."""
     total = 0
     for seg, prims in groupes.items():
         pp = [p for p in prims if p[3].get('name') in peinture]
@@ -210,7 +210,7 @@ def poser_vis(groupes, peinture, axe_encoches=None, **kw):
         fp = _faces_planes(P, F)
         logements = lamages(P, F, _fp=fp, **kw)
         if axe_encoches is not None:
-            for E in encoches(P, F, axe_encoches, _fp=fp):
+            for E in encoches(P, F, axe_encoches, _fp=fp, **(encoche or {})):
                 if all(np.linalg.norm(E['centre'] - L['centre']) > E['rayon'] + L['rayon'] for L in logements):
                     logements.append(E)
         for L in logements:

@@ -463,14 +463,16 @@ const GLB_GRAIN = { jaune_fanuc: 'peinture', noir_marquage: 'peinture', noir_mot
 // La texture a les proportions du rectangle du marquage (ses coordonnées de texture couvrent ce rectangle) ; bords transparents.
 // « @plaque:<robot> » : la case de ce robot dans la texture des plaques constructeur ; « @danger » : le triangle « attention » (10_halle.js).
 function glbDecal(mat, name) {
-  const [, text, hex, dims] = name.split('|'), [w, h] = (dims || '150x33').split('x').map(Number), H = 160, W = Math.round(H * w / h);
+  const [, text, hex, dims] = name.split('|'), [w, h] = (dims || '150x33').split('x').map(Number), H = text === '@orifices' || text === '@plaque:r6' ? 320 : 160, W = Math.round(H * w / h);
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   if (text[0] === '@') {
     const m = 3;                                       // marge transparente : les grandes faces de CAO débordent du rectangle et répètent le bord
     if (text === '@danger') x.drawImage(signTex('warn').image, m, m, W - 2 * m, H - 2 * m);
+    else if (text === '@plaque:r6') plaqueLR(x, m, m, W - 2 * m, H - 2 * m);
+    else if (text === '@orifices') orificesLR(x, W / 50);
     else { const i = PLATE_I[text.split(':')[1]] || 0; x.drawImage(plateTex().image, (i % 2) * 512, Math.floor(i / 2) * 256, 512, 256, m, m, W - 2 * m, H - 2 * m); }
     glbDecalMat(mat, c, hex);
-    if (text !== '@danger') Object.assign(mat, { metalness: 0.45, roughness: 0.34 });
+    if (text !== '@danger' && text !== '@orifices') Object.assign(mat, { metalness: 0.45, roughness: 0.34 });
     return;
   }
   const logo = text === 'FANUC', fam = logo ? '"Arial Black","Segoe UI Black",Arial,sans-serif' : '"Segoe UI",Arial,sans-serif', wt = logo ? 900 : 700;
@@ -479,6 +481,25 @@ function glbDecal(mat, name) {
   if (logo) { x.save(); x.translate(W / 2, H / 2 + fs * 0.04); x.transform(1, 0, -0.06, 1, 0, 0); x.fillText(text, 0, 0); x.restore(); }   // logotype : capitales grasses, à peine penchées
   else x.fillText(text, W / 2, H / 2 + fs * 0.05);
   glbDecalMat(mat, c, hex);
+}
+// Étiquette du LR Mate 200iD ([FANUC-LR] p. p-2 et son tableau 1 : modèle, TYPE, masse), dans le rectangle X, Y, W, H. Numéro et date restent vides : le manuel ne les donne pas.
+function plaqueLR(x, X, Y, W, H) {
+  const u = H / 85, t = (s, a, b, f, al = 'left') => { x.font = f; x.textAlign = al; x.fillText(s, X + a * u, Y + b * u); }, F = 'Arial, Helvetica, sans-serif', L = W / u;
+  x.fillStyle = '#DADDE0'; x.fillRect(X, Y, W, H); x.strokeStyle = x.fillStyle = '#121416'; x.lineWidth = 1.4 * u; x.strokeRect(X + 2 * u, Y + 2 * u, W - 4 * u, H - 4 * u); x.textBaseline = 'alphabetic';
+  t('FANUC Robot LR Mate 200iD', L / 2, 18, `700 ${14 * u}px ${F}`, 'center');
+  const f = `600 ${12 * u}px ${F}`; t('TYPE', 13, 37, f); t('A05B-1142-B201', 62, 37, f); t('NO.', 13, 51, f); t('DATE', 13, 65, f); t('WEIGHT', L - 58, 51, f); t('25 kg', L - 50, 65, f);
+  x.lineWidth = 0.5 * u; [[58, 40, 74], [58, 54, 58]].forEach(([a, b, l]) => x.strokeRect(X + a * u, Y + (b + 0.5) * u, l * u, 11.5 * u));
+  t('FANUC CORPORATION', 11, 79, `900 ${9.5 * u}px "Arial Black", ${F}`); t('MADE IN JAPAN', L - 12, 78, `700 ${6 * u}px ${F}`, 'right');
+}
+// Désignations des orifices d'air de l'avant-bras ([FANUC-LR] fig. 5.1 (b)) : deux cartouches à coins ronds, « 3A 2A 1A » et « AIR1 3B 2B 1B ». k : points par millimètre ; décalque de 50 × 40 centré en (−2, 15)
+function orificesLR(x, k) {
+  const px = v => (v + 27) * k, py = v => (35 - v) * k, s = 145 / 180, X = d => 46.3 + d * s;
+  x.strokeStyle = x.fillStyle = '#fff'; x.lineWidth = 0.55 * k; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 ${3.3 * k}px Arial, Helvetica, sans-serif`;
+  [[29.4, 41, [['3A', -76], ['2A', -60], ['1A', -44]]], [0.6, 58.5, [['AIR1', -84], ['3B', -68], ['2B', -52], ['1B', -36]]]].forEach(([y, l, T]) => {
+    const a = px(X(-60) - l * s / 2), b = py(y + 3.2), w = l * s * k, h = 6.4 * k, r = 1.6 * k;
+    x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); x.stroke();
+    T.forEach(([n, d]) => x.fillText(n, px(X(d)), py(y) + 0.1 * k));
+  });
 }
 function glbDecalMat(mat, c, hex) {
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = (T.caps && T.caps.maxAniso) || 1; t.encoding = THREE.sRGBEncoding;   // v vers le bas : convention glTF
@@ -635,10 +656,12 @@ const ecoAxe = (id, i) => id === 'delta' ? V3(-DELTA_U[i][1], DELTA_U[i][0], 0) 
 // Pièces mobiles d'un organe de l'atelier. s : sens de l'axe de l'organe par rapport à l'axe articulaire (+1 s'ils sont perpendiculaires : renvoi d'angle).
 // Harmonic Drive : générateur d'onde en sens inverse de la sortie. RV (Delta) : même sens. Axe 6 du 6 axes : train du poignet (ecoPoignet).
 // inv : l'organe est porté par le segment mené (moteur et couronne dans le bras 2 du SCARA, bride de sortie vissée au bras 1) : vus de leur porteur, la sortie et l'entrée tournent à l'envers.
+// Un nombre : rapport (signé) de l'étage d'engrenages entre la sortie de l'organe et l'articulation (axe 4 du LR Mate) ; le moteur est ralenti d'autant pour rester lisible.
 function ecoOrgane(K, key, i, g, inner, rot, inv) {
-  const z = V3(0, 0, 1).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion())).dot(ecoAxe(K.id, i)), s = (Math.abs(z) > 0.5 ? Math.sign(z) : 1) * (inv ? -1 : 1);
+  const e = typeof inv === 'number' ? inv : inv ? -1 : 1;
+  const z = V3(0, 0, 1).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion())).dot(ecoAxe(K.id, i)), s = (Math.abs(z) > 0.5 ? Math.sign(z) : 1) * e;
   const fam = orgFam(key), P = mecaP(key), KD = mecaKind(key);
-  const V = DYN[K.id].vmax, rv = K.id === 'delta', poignet = K.id === 'r6' && i === 5, k = poignet ? ecoPoignetK(V[4], V[5]) : ecoRapport(V[i]);
+  const V = DYN[K.id].vmax, rv = K.id === 'delta', poignet = K.id === 'r6' && i === 5, k = poignet ? ecoPoignetK(V[4], V[5]) : ecoRapport(V[i] * Math.abs(e));
   const entree = poignet ? q => s * ecoPoignet(q[4], q[5], k)[fam === 'servo' ? 'moteur' : 'sortie'] * DEG : q => s * (rv ? k : -k) * q[i] * DEG, sortie = q => s * q[i] * DEG;
   if (fam === 'servo') K.spin.push({ nom: 'servo.rotor', o: rot, f: entree });
   else if (fam === 'fha') K.spin.push({ nom: 'fha.sortie', o: rot, f: sortie });       // actionneur creux : sa bride de sortie suit le segment mené
@@ -1595,8 +1618,8 @@ function faisceau6R(M, P, m, G, ouvert) {
   // le manuel ne montre que la face extérieure et le profil de la plaque (fig. 8.1 (a)), pas ce qui est derrière ; profondeur de 14 mm et rayons à vue.
   // Site : le panneau de connecteurs (groupe panneau_conn) se démonte avec ce qu'il y a derrière sa plaque : le corps du connecteur et les écrous des raccords le suivent dans la vue éclatée.
   const dosPan = new THREE.Group(); if (glbGroupe('r6', 'panneau_conn').length) dosPan.userData.ex = [[-1, 0, 0], 110, 0]; R0.add(dosPan);
-  dosPan.add(fi(box(14, 46, 92, m.panneau, -93, -27, 80), 'connecteur_robot'));
-  [56, 86].forEach(z => addFi(dosPan, 'raccord_air', C('x', 5, 16, m.laiton, -101, 26.6, z, 0.8), C('x', 7.8, 4, m.laiton, -99, 26.6, z, 0.4)));
+  dosPan.add(fi(box(14, 46, 92, m.panneau, -91.9, -27, 80), 'connecteur_robot'));      // contre le dos de la plaque (x −99)
+  [56, 86].forEach(z => addFi(dosPan, 'raccord_air', C('x', 4.9, 14, m.laiton, -96.2, 26.6, z, 0.8), C('x', 7.8, 4, m.laiton, -96.9, 26.6, z, 0.4)));      // la tige passe dans la plaque (trous de r 5), l'écrou la serre par derrière
   // Boîtier de piles, derrière le couvercle de la face +y du socle ([FANUC-LR] § 7.3.1, fig. 7.3.1 (a), p. 64). La CAO a le couvercle (face à y = 92, 90 × 118,
   // centre z 78,8). Derrière, dans l'ordre : joint A290-7142-X249 (91 × 117), couvercle du boîtier (2 vis à tête fraisée M4 × 12), quatre piles C A98L-0031-0027
   // (2 × 2, debout : les axes sont selon y comme sur la figure ; deux bornes + de chaque côté, déduit des sens de la figure) et la languette qui les sort.
@@ -1613,33 +1636,52 @@ function faisceau6R(M, P, m, G, ouvert) {
   // ouvert (écorché de l'atelier) : le joint, le couvercle intérieur et ses vis sont omis, pour qu'on voie les piles sans casser le plan de coupe ; l'inspecteur les garde
   if (!ouvert) {
     const jp = grp('lr_joint_piles', [[0, 1, 0], 105, 0]);
-    jp.add(box(10.5, 1, 117, M.rubber, -40.25, 87.5, zb), box(10.5, 1, 117, M.rubber, 40.25, 87.5, zb), box(70, 1, 13.5, M.rubber, 0, 87.5, zb - 51.75), box(70, 1, 13.5, M.rubber, 0, 87.5, zb + 51.75));
-    grp('lr_couvercle_int_piles', [[0, 1, 0], 70, 0]).add(box(70, 4, 90, m.boite, 0, 85, zb));
+    // empreinte du couvercle de la CAO (84 × 113, dans l'ouverture du socle), et non les 91 × 117 lus sur la figure : à cette taille, il entrait dans la paroi du socle
+    jp.add(box(7, 1, 113, M.rubber, -38.5, 87.5, zb), box(7, 1, 113, M.rubber, 38.5, 87.5, zb), box(70, 1, 11.5, M.rubber, 0, 87.5, zb - 50.75), box(70, 1, 11.5, M.rubber, 0, 87.5, zb + 50.75));
+    // couvercle intérieur percé : deux trous des vis fraisées (à fleur), fente de la languette
+    grp('lr_couvercle_int_piles', [[0, 1, 0], 70, 0]).add(at(new THREE.Mesh(geo('lr-couv-int', () => {
+      const s = new THREE.Shape(); s.moveTo(-35, -45); s.lineTo(35, -45); s.lineTo(35, 45); s.lineTo(-35, 45); s.closePath();
+      [-38, 38].forEach(z => { const t = new THREE.Path(); t.absarc(0, z, 4.25, 0, 2 * Math.PI, true); s.holes.push(t); });
+      const f = new THREE.Path(); f.moveTo(-3.4, -0.7); f.lineTo(-3.4, 0.7); f.lineTo(3.4, 0.7); f.lineTo(3.4, -0.7); f.closePath(); s.holes.push(f);
+      return new THREE.ExtrudeGeometry(s, { depth: 4, bevelEnabled: false, curveSegments: 24 }).rotateX(Math.PI / 2);          // de y = −4 à 0
+    }), m.boite), 0, 87, zb));
     const vf = grp('lr_vis_couvercle_int', [[0, 1, 0], 100, 0]);
-    [-1, 1].forEach(j => vf.add(C('y', 4.2, 2.3, M.metal, 0, 84.7, zb + 38 * j, 0.3)));
+    [-1, 1].forEach(j => vf.add(C('y', 4.2, 2.6, M.metal, 0, 84.5, zb + 38 * j, 0.3), at(new THREE.Mesh(geo('lrhex|2.2', () => new THREE.CircleGeometry(2.2, 6)), M.dark).rotateX(-Math.PI / 2), 0, 87.12, zb + 38 * j)));
   }
   // Butée de l'axe 1 ([FANUC-LR] fig. 3.3 (a), coupe A-A ; § 7.2.4) : goupille élastique A6-PS-8X20S sur le dessus du socle, à r ≈ 72, côté −y, x ≈ 0 (mesuré
   // sur la figure). DÉDUIT : φ 8 × 20 lu dans la référence, enfoncée de 5 mm ; l'ergot sous la tourelle, du côté +y (seule place qui arrête à ±170°) : 16 mm de
-  // large, soit ±6,4° à r = 72 ; avec la goupille (±3,2°), il l'atteint à 170,4° : l'atelier (±170°) n'y touche pas. Il passe dans le jour de 1 mm entre le
-  // socle (z ≤ 169) et la tourelle (z ≥ 170).
+  // large, soit ±6,4° à r = 72 ; avec la goupille (±3,2°), il l'atteint à 170,4° : l'atelier (±170°) n'y touche pas. Il est au-dessus du socle (z ≤ 169), de z 171 à
+  // 183, sous une patte du voile de la tourelle (site : LR_S1_MOYEU, faire_atelier_glb.py) ; la goupille monte à z 185.
   R0.add(fi(C('z', 4, 20, M.metal, 0, -72, 165, 0.6), 'lr_goupille_j1'));
-  // Un tronçon par segment (points [x, y, z, resserrement])
-  const LIG = [[-6, 0, 5, m.noir, 'faisceau'], [6, 0, 3.8, m.gris, 'faisceau'], [-3, 8, 2.6, m.air, 'tuyau_air'], [4, 8, 2.6, m.air, 'tuyau_air']];
-  const run = (g, pts, lead) => LIG.forEach(([dy, dz, r, mat, k], i) => { const q = pts.map(([x, y, z, s = 1]) => [x, y + dy * s, z + dz * s]); if (lead) q.unshift(lead[i]); g.add(fi(tube(q, r, mat, 40), k)); });
-  const serre = (g, p) => g.add(fi(at(new THREE.Mesh(geo('r6-serre', () => new THREE.SphereGeometry(11.5, 20, 14)), m.boite), ...p), 'faisceau'));
+  // Un tronçon par segment : quatre brins (puissance φ 10, codeurs φ 7,6, deux tuyaux d'air) toronnés serrés, chacun à une place fixe de la section, portée perpendiculairement au tracé (repère
+  // transporté le long de la courbe) : les brins ne se traversent pas, même dans les coudes. Section [u, v, rayon, matière, fiche], rayon hors tout de 9,8 : le toron passe dans les serre-câbles
+  // (r 11,5). Après l'axe 4, il ne reste que les câbles des axes 5 et 6 et l'air de la pince : toron réduit (6,7). DÉDUIT : FANUC ne donne pas les diamètres du faisceau.
+  const LIG = [[-4.8, 0, 5, m.noir, 'faisceau'], [4.3, 0, 3.8, m.gris, 'faisceau'], [0.9, 5.5, 2.6, m.air, 'tuyau_air'], [0.9, -5.5, 2.6, m.air, 'tuyau_air']];
+  const LIG4 = [[-3.3, 0, 3.4, m.noir, 'faisceau'], [3, 0, 2.8, m.gris, 'faisceau'], [0.3, 4.7, 2, m.air, 'tuyau_air'], [0.3, -4.7, 2, m.air, 'tuyau_air']];
+  let U = V3(1, 0, 0);                                                     // direction u du toron : reprise d'un tronçon au suivant (les segments sont parallèles à q = 0)
+  const run = (g, pts, L, lead) => {
+    const c = new THREE.CatmullRomCurve3(pts.map(p => V3(...p)), false, 'centripetal'), n = Math.max(12, Math.ceil(c.getLength() / 8)), C = c.getSpacedPoints(n), q = L.map(() => []);
+    C.forEach((p, i) => {
+      const t = C[Math.min(i + 1, n)].clone().sub(C[Math.max(i - 1, 0)]).normalize(); U = U.clone().addScaledVector(t, -U.dot(t)).normalize(); const v = V3().crossVectors(t, U);
+      L.forEach(([a, b], k) => q[k].push(p.clone().addScaledVector(U, a).addScaledVector(v, b).toArray()));
+    });
+    L.forEach(([, , r, mat, k], i) => { if (lead) q[i].unshift(lead[i]); g.add(fi(tube(q[i], r, mat, 2 * n), k)); });
+  };
+  // Manchon (gaine tubulaire, r 9,9 à 11,4) à chaque articulation, sur son axe : le toron y passe et s'y tord ; il cache le raccord entre deux tronçons. a, b : bouts, de part et d'autre de p le long de d
+  const serre = (g, p, d, a = 11, b = 11) => g.add(fi(at(pxDir(pxRev([[9.9, -a], [11.4, -a], [11.4, b], [9.9, b], [9.9, -a]], m.boite, { f: 0.4, seg: 24, open: 1 }), d), ...p), 'faisceau'));
   const H = { rho: 56, f0: 229 * DEG, z0: 150, z1: 198, r: 8.5, n: 28, m: 10 }, hA = [H.rho * Math.cos(H.f0), H.rho * Math.sin(H.f0)], S1 = G(0, P.j1), S2 = G(1, P.j2), S3 = G(2, P.j3), J4 = G(4, P.j4);
-  run(R0, [[-74, -27, 84], [-60, -42, 96], [-50, -60, 108], [hA[0], hA[1], H.z0, 0.4]], [[-86, -33, 80], [-86, -21, 80], [-90, 26.6, 56], [-90, 26.6, 86]]);      // du dos du connecteur (câbles) et des raccords (tuyaux)
-  S1.add(fi(box(16, 12, 12, M.metal, 0, 72, 164), 'lr_ergot_j1'));
+  run(R0, [[-66, -32, 88], [-56, -42, 100], [-46, -50, 112], [hA[0], hA[1] - 2, 130], [hA[0], hA[1], H.z0]], LIG, [[-84.9, -33, 80], [-84.9, -21, 80], [-89.2, 26.6, 56], [-89.2, 26.6, 86]]);      // du dos du connecteur (câbles) et des raccords (tuyaux)
+  S1.add(fi(box(16, 12, 12, M.metal, 0, 72, 177), 'lr_ergot_j1'));
   // tourelle : de la gaine de l'axe 1 à l'oreille creuse +y (y 81 à 114), sous le toit (z ≥ 238 pour |y| < 82), puis sur l'axe 2 jusqu'au passe-câble
-  run(S1, [[hA[0], hA[1], H.z1, 0.4], [-46, 8, 212], [-40, 62, 222], [-34, 97, 240], [-20, 98, 285], [0, 97, P.D1 - 6, 0.7], [0, 90, P.D1, 0.5], [0, 79.5, P.D1, 0.4]]);
-  // bras J2 : le long du moteur de l'axe 3 (□40, z 90 à 130, de y −40 à 69), contre sa face −x, entre ses deux connecteurs (y ≤ 13,6 et ≥ 51,8) ; puis dans la joue creuse +y
-  // (y 76 à 110, ouverte vers le corps sous z 190) jusqu'à l'axe 3
-  run(S2, [[0, 79.5, 0, 0.4], [-12, 64, 12, 0.6], [-26, 60, 38], [-32, 32, 82, 0.6], [-32, 32, 136, 0.6], [-30, 88, 170], [-22, 90, 235], [-10, 90, 280], [0, 88, P.A2 - 6, 0.7], [0, 80, P.A2, 0.5], [0, 67.5, P.A2, 0.4]]);
-  // carter J3 : sous le moteur et le CSF-11 de l'axe 4 (z ≥ 15, axe 4 de la CAO), du côté +y (le CSF-14 de l'axe 3 est du côté −y)
-  run(S3, [[0, 67.5, 0, 0.4], [3, 59, -4, 0.55], [18, 46, -15], [48, 34, -20], [70, 12, -10], [83, 0, 0, 0.5], [91, 0, 0, 0.4]]);
+  run(S1, [[hA[0], hA[1], H.z1], [-39, -36, 209], [-45, -10, 219], [-42, 40, 222], [-36, 78, 226], [-28, 96, 244], [-10, 99, 290], [0, 98, P.D1 - 14], [0, 94, P.D1 - 3], [0, 86, P.D1], [0, 79.5, P.D1]], LIG);
+  // bras J2 : par la fenêtre du moyeu mené (faire_atelier_glb.py, LR_S2_MOYEU), derrière le moteur de l'axe 3 (y ≤ 19,5), puis dans la joue creuse +y (y 71 à 110, ouverte vers le corps
+  // sous z 190) jusqu'à l'axe 3
+  run(S2, [[0, 79.5, 0], [-2, 71, 2], [-9, 67, 12], [-20, 66, 28], [-29, 60, 52], [-33, 49, 86], [-33, 49, 116], [-27, 66, 145], [-22, 86, 178], [-15, 92, 232], [-6, 92, 272], [0, 91, P.A2 - 13], [0, 86, P.A2 - 3], [0, 78, P.A2], [0, 67.5, P.A2]], LIG);
+  // carter J3 : sous le moteur et la cloison de l'axe 4 (z ≥ 1), puis dans l'arbre creux de l'axe 4 (r 13, x 69 à 93), du côté +y (le moyeu de l'axe 3 est du côté −y)
+  run(S3, [[0, 67.5, 0], [1, 60, -2], [6, 51, -9], [18, 40, -18], [36, 24, -21], [50, 10, -14], [59, 2, -4], [68, 0, 0], [80, 0, 0], [91, 0, 0]], LIG);
   // avant-bras : monte derrière les moteurs J5 et J6, puis file resserré dans le creux entre leurs connecteurs (|y| ≥ 11,4, z 20 à 31), au-dessus des carters (z ≤ 20)
-  run(J4, [[91 - P.a, 0, 0, 0.4], [-36, 0, 8, 0.45], [-28, 0, 25, 0.6], [-10, 0, 26, 0.6], [12, 0, 26, 0.6], [44, 4, 34, 0.6]]);
-  serre(R0, [hA[0], hA[1], H.z0]); serre(S1, [hA[0], hA[1], H.z1]); serre(S1, [0, 79.5, P.D1]); serre(S2, [0, 67.5, P.A2]); serre(S3, [91, 0, 0]);
+  run(J4, [[91 - P.a, 0, 0], [-40, 0, 0.5], [-35.5, 0, 6], [-33, 0, 15], [-28, 0, 24], [-18, 0, 28.5], [0, 0, 29], [20, 0, 29], [44, 4, 33]], LIG4);
+  serre(R0, [hA[0], hA[1], H.z0], [0, 0, 1], 12, 5); serre(S1, [hA[0], hA[1], H.z1], [0, 0, 1], 5, 6); serre(S1, [0, 79.5, P.D1], [0, 1, 0], 9, 9); serre(S2, [0, 67.5, P.A2], [0, 1, 0], 7, 10); serre(S3, [91, 0, 0], [1, 0, 0], 16, 4);
   // Gaine en hélice de l'axe 1 : tube à n × m facettes dont les sommets sont recalculés quand q1 change. Angle f = f0 + q1·s(t), s adouci (tangente verticale
   // aux deux serre-câbles) ; section portée par la direction radiale N1 et par T × N1 (la tangente T n'a pas de composante radiale : rayon constant).
   const hv = tuyauVif(H.n, H.m, H.r, m.noir), helice = (q1, levee = 0) => {
@@ -1705,11 +1747,25 @@ function courroieJoue(K, M, J4, mat, nom, y0, p1, p2, reperes) {
   courroieVive(K, J4, [0, x1], r(n1), [0, x2], r(n2), { ...o, n: Math.round(L / W.pas), e: -0.3, lg: 1, ep: 0.75, large: W.larg, mat: mat || M.dark }, avance);
   if (reperes) courroieVive(K, J4, [0, x1], r(n1), [0, x2], r(n2), { ...o, repere: true, e: 1.1, lg: 2, ep: 0.6, large: W.larg + 0.6, mat: M.alu }, avance);
 }
-// Axe 3 du LR Mate : le moteur est dans le bras J2, à 190 mm sous l'axe 3 ([FANUC-LR] fig. 3.1 (a) ; place mesurée : ligne J3_moteur de
-// places_libres.json, r ≥ 28,5 de y = −72 à 70), et entraîne l'entrée du réducteur par une courroie crantée. Déduit (non publié) : poulies de 20 dents
-// au pas de 3 mm (rapport 1), larges de 10, plan de la courroie à y = −53,5 : la poulie motrice (y −58,5 à −48,5) est sur l'arbre φ 8 du moteur, à 1,5 mm de l'épaulement
-// de sa bride (y −47) ; la poulie menée est sur un arbre φ 6 qui entre de 10 mm dans l'alésage standard du générateur d'onde du CSF-14 ([HDC] tab. 041-1 : φV = 6),
-// dont le moyeu finit à y −38,5. Moteur : FANUC β0.3iS avec frein (□40 × 109, déduit), face d'appui à y = −40.
+// Axe 3 du LR Mate : le moteur est dans le bras J2, couché le long de y ([FANUC-LR] fig. 3.1 (a), à l'échelle : cadre de 60 × 60, tourné de 15°, à 174 mm sous l'axe 3 et 14 mm en
+// arrière ; ici 172 mm, pour que l'angle bas de sa bride passe dans le creux du bras), et entraîne l'entrée du réducteur par une courroie crantée. FANUC ne publie ni la courroie ni le montage du réducteur ; DÉDUIT :
+// - moteur βiS 0.4 avec frein (□60 × 101,5), bride contre la cloison du bras (face à y = −75,5) ; poulies de 20 dents au pas de 3 mm (rapport 1), larges de 7,5 (courroie de 6), à
+//   y = −98,4, dans la joue creuse −y du bras (y −110 à −67) ;
+// - le CSF-14-50 est dans l'articulation, entre la joue et le bossage du carter J3 : sa couronne est vissée dans le logement de la joue (faire_atelier_glb.py, LR_S2_LOGEMENT), sa
+//   flexspline au moyeu du carter J3 (LR_J3_MOYEU, face à y = −66), et un roulement à rouleaux croisés (φ 70 × 86 × 8) entre les deux porte le carter ;
+// - la poulie menée est sur un arbre φ 6 qui entre de 10 mm dans l'alésage standard du générateur d'onde ([HD-CSF-C] tab. 041-1 : φV = 6), dont le moyeu finit à y −94,5.
+// (Jusqu'au 2026-12-21, le réducteur et la poulie étaient dans le carter J3, et la courroie en sortait par une fente : le réducteur ne tenait que par son moyeu.)
+const LR_J3 = { xm: -14, zm: 128, yf: -75.5, yb: -98.4, ys: -66, roulis: -15, palier: [35.15, 42.9, -80, 8] };
+// Bague de roulement vue de l'extérieur : deux bagues et le jour entre elles. Axe y, de y0 à y0 + b
+function roulementBagues(M, ri, re, y0, b) {
+  const g = new THREE.Group(), e = (re - ri) * 0.36, an = (a, c, y, h, mat) => pxDir(pxRev([[a, 0], [c, 0], [c, h], [a, h], [a, 0]], mat, { f: 0.05, seg: 40, open: 1 }), [0, 1, 0]).translateZ(y);
+  g.add(an(ri, ri + e, y0, b, M.metal), an(re - e, re, y0, b, M.metal), an(ri + e, re - e, y0 + b * 0.12, b * 0.76, M.dark)); return g;
+}
+// Vis d'une bride de moteur □60 (quatre trous φ 5,5 sur φ 70, [FANUC-BIS] fig. 3 (d)) : M5, têtes dans les dégagements d'angle, tige de L derrière la face d'appui. mj : organe du moteur
+function visMoteur60(M, mj, L) {
+  const g = fi(new THREE.Group(), 'lr_vis_bride_moteur'), a = 35 / Math.SQRT2; g.position.copy(mj.position); g.quaternion.copy(mj.quaternion); g.userData.ex = [[0, 0, 1], 120, 1]; mj.parent.add(g);
+  [[a, a], [-a, a], [a, -a], [-a, -a]].forEach(([x, y]) => { const t = pxVis(4.25, [x, y, 6], [0, 0, 1], M.metal); t.scale.z = 5 / (1.1 * 4.25); g.add(t, at(cyl('z', 2.45, L + 6, M.metal, { f: 0.2 }), x, y, -L)); });
+}
 function poulieAlesee(r, h, n, depth, rb) {
   // poulie crantée d'axe y, centrée en y = 0 : 2n sommets sur le contour (un sur deux rentré de depth, comme inspGearG), alésage débouchant de rayon rb
   return geo(`poulie|${r}|${h}|${n}|${depth}|${rb}`, () => {
@@ -1732,19 +1788,57 @@ function coneAlese(ra, rb, h, n, depth, rr) {
   });
 }
 function courroieJ3(K, M, j2, A2) {
-  const h = ecorcheSeul(K, 2, j2), yb = -53.5, yf = -40, zm = A2 - 190, r = 9.55, n = 20, Mo = ORG.servo40f;
-  moteurNote(K, 2, 'servo40f', organ(K, M, 'servo40f', h, { pos: [0, yf - Mo.appui, zm], dir: [0, 1, 0], i: 2, k: -8, roll: 90 }));
+  const J = LR_J3, h = ecorcheSeul(K, 2, j2), r = 9.55, n = 20, mod = ORG.servo60f4 ? 'servo60f4' : 'servo60f', Mo = ORG[mod];
+  const mo = moteurNote(K, 2, mod, organ(K, M, mod, h, { pos: [J.xm, J.yf - Mo.appui, J.zm], dir: [0, 1, 0], i: 2, k: -8, roll: J.roulis })); visMoteur60(M, mo, 7.5);
+  h.add(at(fi(roulementBagues(M, J.palier[0], J.palier[1], J.palier[2], J.palier[3]), 'lr_roulement_j3'), 0, 0, A2));
   const k = K.insp ? 8 : ecoRapport(DYN.r6.vmax[2]), angle = q => -k * q[2] * DEG;            // poulies et courroie au rythme de l'entrée
-  [[zm, 4], [A2, 3]].forEach(([z, rb], j) => {
-    const m = new THREE.Mesh(poulieAlesee(r, 10, n, 1.2, rb), M.alu);
-    m.position.set(0, yb, z); h.add(fi(m, 'lr_poulie_j3')); K.spin.push({ nom: 'courroie3.' + j, o: m, axe: 'y', f: angle });
+  // plan de la courroie : repère p, origine sur l'arbre du moteur, z vers l'axe 3
+  const dx = -J.xm, dz = A2 - J.zm, C = Math.hypot(dx, dz), p = at(new THREE.Group(), J.xm, J.yb, J.zm), mat = M.gaine || M.dark; p.rotation.y = Math.atan2(dx, dz); h.add(p);
+  [[0, 4.5], [C, 3]].forEach(([z, rb], j) => {
+    const m = new THREE.Mesh(poulieAlesee(r, 7.5, n, 1.2, rb), M.alu);
+    m.position.set(0, 0, z); p.add(fi(m, 'lr_poulie_j3')); K.spin.push({ nom: 'courroie3.' + j, o: m, axe: 'y', f: angle });
   });
-  const ap = at(cyl('y', 3, 30, M.metal, { f: 0.3 }), 0, yb - 5, A2);          // arbre de la poulie menée : de la face −y de la poulie (y −58,5) à 10 mm dans le moyeu (y −28,5)
-  h.add(fi(ap, 'lr_arbre_poulie_j3')); K.spin.push({ nom: 'courroie3.arbre', o: ap, axe: 'y', f: angle });
-  const C = A2 - zm, mat = M.gaine || M.dark;
-  h.add(fi(at(new THREE.Mesh(geo('j3-courroie', () => courroieG(r, r, C, 9)), mat), 0, yb, zm), 'courroie'));
-  const o = { axe: [0, 1, 0], origine: V3(0, yb, zm), plan: (u, v) => V3(v, 0, u) };
-  courroieVive(K, h, [0, 0], r, [C, 0], r, { ...o, n: Math.round(2 * C / 3 + 2 * Math.PI * r / 3), e: -0.3, lg: 1.2, ep: 1, large: 9, mat }, q => r * angle(q));
+  const ap = at(cyl('y', 3, 17.65, M.metal, { f: 0.3 }), 0, -3.75, C);       // arbre de la poulie menée : de la face −y de la poulie (y −102,15) à 10 mm dans le moyeu (y −84,5)
+  p.add(fi(ap, 'lr_arbre_poulie_j3')); K.spin.push({ nom: 'courroie3.arbre', o: ap, axe: 'y', f: angle });
+  p.add(fi(new THREE.Mesh(geo('j3-courroie', () => courroieG(r, r, C, 6)), mat), 'courroie'));
+  const o = { axe: [0, 1, 0], origine: V3(0, 0, 0), plan: (u, v) => V3(v, 0, u) };
+  courroieVive(K, p, [0, 0], r, [C, 0], r, { ...o, n: Math.round(2 * C / 3 + 2 * Math.PI * r / 3), e: -0.3, lg: 1.2, ep: 1, large: 6, mat }, q => r * angle(q));
+}
+// Axe 4 du LR Mate. Moteur : βiS 0.4 SANS frein (□60 × 75) : c'est le cadre de la fig. 3.1 (a) de [FANUC-LR], qui est à l'échelle (60 × 75 mm, les cadres des autres axes font bien 60 × 60) ;
+// avec un moteur à frein (109 mm), il manquait 14 mm entre le couvercle arrière et la paroi avant. Moteur et CSF-11 sont sur l'axe 4 de la CAO (z = 35), de part et d'autre d'une cloison du
+// carter (faire_atelier_glb.py, LR_J4_CLOISON). DÉDUIT (le manuel ne montre pas la chaîne) : l'axe 4 de l'atelier est 35 mm plus bas (épaule et coude sans décalage) et le faisceau y passe ; un
+// couple d'engrenages droits au module 1 (22 et 48 dents, entraxe 35) mène l'arbre creux (φ 26 intérieur) vissé à l'avant-bras, porté par un roulement 6807 (35 × 47 × 7) de la paroi avant.
+// roue : [dents, x milieu, largeur] ; arbre : profil [r, x] ; x dans le repère du carter J3.
+const LR_J4 = { x0: 36, xs: 65.8, z: 35, roulis: 10, z1: 22, z2: 48, xr: 70, larg: 8, palier: [17.5, 23.4, 78.3, 6.7], arbre: [[13, 65], [17.4, 65], [17.4, 89.7], [24, 89.7], [24, 93], [13, 93], [13, 65]] };
+// Roue droite au module 1, d'axe y, centrée en y = 0, alésée au rayon rb : flancs en développante à 20°, saillie 1, creux 1,25 (ISO 53), jeu de 0,05 au primitif, arêtes cassées de 0,2. Une dent est
+// centrée sur l'angle 0 : à 22 et 48 dents, montées l'une au-dessus de l'autre, un creux du pignon reçoit une dent de la roue.
+function roueDroite(z, b, rb) {
+  return geo(`roueDroite|${z}|${b}|${rb}`, () => {
+    const r = z / 2, al = 20 * DEG, r0 = r * Math.cos(al), inv = x => Math.tan(x) - x, psi = q => Math.PI / (2 * z) - 0.0125 / r + inv(al) - inv(Math.acos(Math.min(1, r0 / q))), rf = r - 1.25, q0 = Math.max(r0, rf + 0.3);
+    const D = [[rf, psi(q0) + 0.2 / r], ...[0, 1, 2, 3].map(i => { const q = q0 + (r + 1 - q0) * i / 3; return [q, psi(q)]; })], sh = new THREE.Shape();
+    for (let k = 0; k < z; k++) [...D.map(([q, a]) => [q, -a]), ...D.map(([q, a]) => [q, a]).reverse()].forEach(([q, a], i) => { const t = 2 * Math.PI * k / z + a; k || i ? sh.lineTo(q * Math.cos(t), q * Math.sin(t)) : sh.moveTo(q * Math.cos(t), q * Math.sin(t)); });
+    const tr = new THREE.Path(); tr.absarc(0, 0, rb, 0, 2 * Math.PI, true); sh.holes.push(tr);
+    return new THREE.ExtrudeGeometry(sh, { depth: b - 0.4, bevelThickness: 0.2, bevelSize: 0.2, bevelOffset: -0.2, bevelSegments: 1, curveSegments: 20 }).rotateX(-Math.PI / 2).translate(0, 0.2 - b / 2, 0);
+  });
+}
+function arbreJ4(K, M, j3, j4, a) {
+  const J = LR_J4, h3 = ecorcheSeul(K, 3, j3), h4 = ecorcheSeul(K, 3, j4), roue = (n, rb) => { const m = new THREE.Mesh(roueDroite(n, J.larg, rb), M.metal); m.rotation.order = 'ZYX'; m.rotation.z = -Math.PI / 2; return m; };
+  const pg = at(roue(J.z1, 3), J.xr, 0, J.z); h3.add(fi(pg, 'lr_engrenage_j4')); K.spin.push({ nom: 'engrenage4.pignon', o: pg, axe: 'y', f: q => -J.z2 / J.z1 * q[3] * DEG });
+  h4.add(fi(at(roue(J.z2, 17.4), J.xr - a, 0, 0), 'lr_engrenage_j4'), fi(at(pxDir(pxRev(J.arbre, M.metal, { f: 0.3, seg: 40, open: 1 }), [1, 0, 0]), -a, 0, 0), 'lr_arbre_j4'));
+  const r = fi(roulementBagues(M, ...J.palier), 'lr_roulement_j4'); r.rotation.z = -Math.PI / 2; h3.add(r);
+}
+// Bout d'arbre d'un moteur retaillé : l'arbre de l'organe (φ 9) est arrêté à z = −3,4 (sous le joint d'arbre) et prolongé par un bout de rayon r jusqu'à z = −L, pour entrer dans l'alésage du
+// générateur d'onde ([HD-CSF-C] tab. 041-1 : φ 5 au CSF-11). DÉDUIT.
+function arbreTourne(M, mj, r, L) {
+  const rot = mj.userData.rot, z0 = -3.4;
+  rot.traverse(m => {
+    if (!m.isMesh) return; const g = m.geometry, A = g.attributes.position, P = A.array, I = g.index ? g.index.array : null, a = g.drawRange.start, n = Math.min(g.drawRange.count, (I ? I.length : A.count) - a), at_ = i => 3 * (I ? I[i] : i);
+    let touche = false; for (let i = a; i < a + n && !touche; i++) touche = P[at_(i) + 2] < z0 - 0.01; if (!touche) return;
+    const Q = P.slice(), c = new THREE.BufferGeometry(); for (let i = a; i < a + n; i++) { const k = at_(i); if (Q[k + 2] < z0) Q[k + 2] = z0; }
+    c.setIndex(g.index); for (const k in g.attributes) c.setAttribute(k, g.attributes[k]); c.setAttribute('position', new THREE.BufferAttribute(Q, 3, A.normalized)); c.setDrawRange(a, g.drawRange.count);
+    c.boundingBox = g.boundingBox; c.boundingSphere = g.boundingSphere; m.geometry = c;
+  });
+  rot.add(fi(at(cyl('z', r, L + z0, M.metal, { f: 0.3 }), 0, 0, -L), 'servo_arbre'));
 }
 // Courroie crantée lisse entre deux poulies (r1 en 0, r2 en C sur l'axe u), dans le plan (u = z local, v = x local), large de w le long de y, centrée
 function courroieG(r1, r2, C, w) {
@@ -1776,7 +1870,7 @@ function cylAB(a, b, r, mat) {
   c.position.copy(a).add(b).multiplyScalar(0.5); c.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); return c;
 }
 function brancher6R(K, m, P, G) {
-  const CIBLE = [[P.root, [-50, -60, 108]], [P.j1, [-46, 8, 212]], [P.j2, [-32, 28, 100]], [P.j3, [48, 34, -20]], [P.j4, [-12, -6, 29]], [P.j4, [-12, 2, 29]]];
+  const CIBLE = [[P.root, [-50, -52, 108]], [P.j1, [-45, 0, 220]], [P.j2, [-33, 43, 92]], [P.j3, [18, 36, -16]], [P.j4, [-12, -6, 29]], [P.j4, [-12, 2, 29]]];
   const A = new THREE.Matrix4();
   (K.mot || []).forEach(({ i, mod, g }) => {
     const [seg, c] = CIBLE[i], cx = (ORG[mod] || {}).cx; if (!cx) return;
@@ -1784,18 +1878,34 @@ function brancher6R(K, m, P, G) {
     A.copy(seg.matrixWorld).invert().multiply(g.matrixWorld);                  // repère de l'organe (cotes déjà à son échelle) → repère du segment
     const grp = G(i, seg);
     if (i === 1) { brancherJ2(K, m, g, A, grp, cx, c); return; }
+    if (i === 2 || i === 3) { brancherCoude(K, m, g, A, grp, cx, c, i); return; }
     cx.forEach((p, k) => {
       const y0 = K.insp && p[3] ? p[3] : p[1], a = V3(p[0], y0, p[2]).applyMatrix4(A), b = V3(p[0], y0 + (K.insp && p[3] ? 2 : 6), p[2]).applyMatrix4(A), t = V3(c[0], c[1] + 4 * k, c[2]), mi = b.clone().lerp(t, 0.45);
       const c1 = fi(tube([a, b, mi, t].map(v => v.toArray()), 2.4, m.noir, 24), 'cable'); c1.userData.moteur = i; grp.add(c1);      // userData.moteur : le test du dégagement des câbles (test_scene_lrmate.py)
     });
   });
 }
+// Fiche coudée : corps sur l'embase (depuis y0, à z = z0), puis serre-câble le long de l'axe du moteur (s : +1 vers l'arrière, −1 vers la bride). o : repère de l'organe → segment. Rend le bout
+function ficheCoudee(grp, m, o, y0, z0, s) {
+  const F = LR_J2_FICHES, h = F.sortie[1], z1 = z0 + s * F.sortie[2], fc = fi(new THREE.Group(), 'lr_fiche_coudee'); grp.add(fc);
+  fc.add(cylAB(o(0, y0, z0), o(0, F.corps[1], z0), F.corps[0], m.noir), cylAB(o(0, h, z0), o(0, h, z1), F.sortie[0], m.noir)); return z1;
+}
+// L'inspecteur montre les fiches droites de l'organe : on retire celles que les coudées remplacent
+function retirerFiches(K, g, re) {
+  if (!K.insp) return; const L = []; g.traverse(e => { const ip = e.userData.ip; if (ip && re.test(ip.piece)) L.push(e); }); L.forEach(e => e.parent.remove(e));
+}
+// Moteurs J3 et J4 : la paroi est à moins de 50 mm du bout des embases (une fiche droite en fait 30, et son câble devrait plier contre la paroi) : fiches coudées, tournées vers le faisceau
+function brancherCoude(K, m, g, A, grp, cx, c, i) {
+  const o = (x, y, z) => V3(x, y, z).applyMatrix4(A), s = i === 2 ? 1 : -1, h = LR_J2_FICHES.sortie[1]; retirerFiches(K, g, /^fiche_/);
+  cx.forEach((p, k) => {
+    const z1 = ficheCoudee(grp, m, o, p[1], p[2], s), a = o(0, h, z1), b = o(0, h, z1 + s * 7), t = V3(c[0], c[1] + 4 * k, c[2]), q = b.clone().lerp(t, 0.55), d = o(0, 1, 0).sub(o(0, 0, 0));
+    q.addScaledVector(d, i === 2 ? 3 : 6 + 5 * k);
+    const c1 = fi(tube([a, b, q, t].map(v => v.toArray()), 2.4, m.noir, 24), 'cable'); c1.userData.moteur = i; grp.add(c1);
+  });
+}
 // Moteur J2 (voir LR_J2_FICHES) ; cx : [puissance, codeur, frein] de l'organe ; c : point du faisceau (repère du segment)
 function brancherJ2(K, m, g, A, grp, cx, c) {
-  const F = LR_J2_FICHES, o = (x, y, z) => V3(x, y, z).applyMatrix4(A);
-  if (K.insp) {                                                                   // l'inspecteur retire les fiches droites de l'organe
-    const droites = []; g.traverse(e => { const ip = e.userData.ip; if (ip && /^fiche_(puissance|frein)$/.test(ip.piece)) droites.push(e); }); droites.forEach(e => e.parent.remove(e));
-  }
+  const F = LR_J2_FICHES, o = (x, y, z) => V3(x, y, z).applyMatrix4(A); retirerFiches(K, g, /^fiche_(puissance|frein)$/);
   cx.forEach((p, k) => {
     const x = F.x[k], z = F.z[k], L = F.couloir[k], t = V3(c[0] + L, c[1], c[2]);
     let q;
@@ -1803,9 +1913,7 @@ function brancherJ2(K, m, g, A, grp, cx, c) {
       const y0 = K.insp && p[3] ? p[3] : p[1];
       q = [o(0, y0, p[2]), o(0, y0 + 4, p[2]), o(0, F.y, p[2])];
     } else {
-      const z0 = p[2], z1 = z0 + F.sortie[2], h = F.sortie[1];
-      const fc = fi(new THREE.Group(), 'lr_fiche_coudee'); grp.add(fc);           // corps sur l'embase, serre-câble vers l'arrière : une pièce
-      fc.add(cylAB(o(0, p[1], z0), o(0, F.corps[1], z0), F.corps[0], m.noir), cylAB(o(0, h, z0), o(0, h, z1), F.sortie[0], m.noir));
+      const h = F.sortie[1], z1 = ficheCoudee(grp, m, o, p[1], p[2], 1);
       q = k === 0 ? [o(0, h, z1), o(x / 2, h + 0.5, (z1 + z) / 2), o(x, h + 0.5, z), o(x, 70, z), o(x, F.y, z)]
         : [o(0, h, z1), o(x / 2, h, z1 + 10), o(x, h - 0.5, z1 + 25), o(x, h - 0.5, z - 6), o(x, h - 0.5, z), o(x, 70, z), o(x, F.y, z)];
     }
@@ -1902,6 +2010,43 @@ function pieces6R(M, P) {
   rep(j5, [40.9, 0, 35], [1, 0, 0], [0, 0, 1], 3.2);                                     // repère J6 (goujon de la bride en haut à J6 = 0), moitié du poignet
   rep(j6, [45.8, 0, 20.3], [1, 0, 0], [0, 0, 1], 3.4);                                   // repère J6, moitié du nez
 }
+// Air de la pince du 6 axes (2026-12-21) : deux tuyaux φ 4 vont des orifices 1A et 1B de l'avant-bras ([FANUC-LR] fig. 5.1 (b) : l'électrovanne du robot les alimente) aux deux coudes de la
+// pince. Ils suivent le flanc +y, passent le poignet sur l'axe 5, là où il ne fait que les plier, puis s'enroulent autour de l'axe 6. Chemin DÉDUIT (FANUC laisse ce câblage à l'intégrateur) ;
+// la longueur dessinée varie un peu avec q6, alors qu'un vrai tuyau prendrait du mou. Repère de j4 ; b : abscisse du poignet ; ports : bouches des coudes, repère de la pince ; D6 : du poignet au
+// point piloté. Rend { g, maj(q5, q6) } (radians).
+function tuyauxPince6R(j4, b, ports, D6) {
+  const g = new THREE.Group(), mat = pxm, N = 60, th = [NaN, NaN]; j4.add(g);
+  const bouches = [[46.3 - 44 * 145 / 180, 19], [46.3 - 36 * 145 / 180, 9]];                                          // 1A, 1B (LR_EE, faire_atelier_glb.py)
+  const fixe = new THREE.Group();
+  bouches.forEach(([x, y]) => fixe.add(at(pxRev([[4.7, 0], [4.7, 4.6], [3.9, 5]], mat('tin'), { f: 0.2, seg: 6 }), x, y, 50), at(pxRev([[4, 0], [4, 6.4], [3.2, 7], [3.2, 8.4], [2.5, 9]], mat('abs'), { f: 0.25, seg: 20 }), x, y, 55)));
+  [[62, 31], [112, 29]].forEach(([x, z]) => fixe.add(pxBox(9, 1.6, 17, mat('abs'), x, 50.4, z, 0.6), pxBox(5, 5.4, 11.5, mat('abs'), x, 53.4, z, 1.6)));      // embases adhésives et leurs colliers
+  g.add(pxFondre(fixe));
+  const tuyaux = ports.map((p, k) => {
+    const s = k ? -1 : 1, [x, y] = bouches[k], m = pxTuyauVif(N, 2, mat(k ? 'puN' : 'pu')); m.castShadow = true; g.add(m);
+    // partie fixe : de l'orifice au point d'où le tuyau plonge vers l'axe 5
+    const C = new THREE.CatmullRomCurve3([V3(x, y, 62), V3(x + 2, y + 3, 74), V3(x + 12, 44, 72 + 2 * s), V3(38, 54.5, 48 + 2.4 * s), V3(62, 54, 31 + 2.4 * s), V3(90, 54, 30 + 2.4 * s), V3(112, 54, 29 + 2.4 * s), V3(131, 55, 23 + 2.4 * s)], false, 'centripetal');
+    return { m, s, p, A: C.getSpacedPoints(26), r0: Math.hypot(p[0], p[1]), f0: Math.atan2(-p[1], p[0]), x1: D6 - p[2] };
+  });
+  const P = Array.from({ length: N + 1 }, () => V3()), a = V3(), c = V3();
+  // du poignet (repère de j5, angle q5) au repère de j4
+  const pose = (o, x, y, z, q) => o.set(b + x * Math.cos(q) + z * Math.sin(q), y, z * Math.cos(q) - x * Math.sin(q));
+  const maj = (q5, q6) => {
+    if (q5 === th[0] && q6 === th[1]) return; th[0] = q5; th[1] = q6;
+    tuyaux.forEach(({ m, s, A, r0, f0, x1 }) => {
+      A.forEach((p, i) => P[i].copy(p));
+      // pli sur l'axe 5 : courbe de Bézier entre le bout de la partie fixe et le départ, 20 mm après l'axe, dans le repère du poignet
+      const e = A[26], t = a.subVectors(e, A[25]).normalize().multiplyScalar(22).add(e).clone(), y0 = 61, z0 = 2.4 * s, u = pose(V3(), 4, y0, z0, q5), v = pose(V3(), 20, y0, z0, q5);
+      for (let i = 1; i <= 14; i++) { const w = i / 14, n = 1 - w; P[26 + i].set(0, 0, 0).addScaledVector(e, n * n * n).addScaledVector(t, 3 * n * n * w).addScaledVector(u, 3 * n * w * w).addScaledVector(v, w * w * w); }
+      const r1 = Math.hypot(y0, z0), f1 = Math.atan2(z0, y0);
+      for (let i = 1; i <= 20; i++) {                                                                                  // enroulement autour de l'axe 6, départ et arrivée le long de l'axe
+        const w = i / 20, h = w * w * (3 - 2 * w), r = r1 + (r0 - r1) * h, f = f1 + (f0 + q6 - f1) * h;
+        pose(P[40 + i], 20 + (x1 - 20) * w, r * Math.cos(f), r * Math.sin(f), q5);
+      }
+      m.userData.maj(P);
+    });
+  };
+  maj(0, 0); return { g, maj };
+}
 // Coques de fonderie du LR Mate (site seul, étape 7) : le groupe `nom` du modèle r6, étiqueté « fonte » (09_coupe.js : section en aluminium brut, intérieur en fonte brute), posé
 // dans parent ; ex : sa place dans la vue éclatée de l'inspecteur ([direction, distance, délai]), pour une pièce que FANUC démonte. Rend le groupe de la pièce, ou null si le
 // fichier autonome n'a pas ce groupe (la CAO pleine reste alors dans le segment).
@@ -1923,7 +2068,7 @@ function build6R(M, K) {
   // = rondelle 2 + pied 15 + prise de 1,5 d dans le support, soit 32, arrondie à la longueur normalisée 35. Le pied de la CAO est déjà percé de ces trous, mais ne porte
   // aucune tête de vis : rien à retirer (cao: []). La tige traverse le pied et sort dessous, dans le support, que l'atelier ne dessine pas.
   visSemelle(K, M, P(0, root), root, { mod: 'r6', d: 10, L: 35, z: 15, pts: [[-82.5, -82.5], [-82.5, 82.5], [82.5, -82.5], [82.5, 82.5]], cao: [], rc: 0, hc: 0, fi: 'lr_', up: 80 });
-  ringAt(K, M, 0, root, 'z', 86, [0, 0, 168]);
+  ringAt(K, M, 0, root, 'z', 88.2, [0, 0, 168]);
   // Embase (étape 7, site) : coque de fonderie de 3,2 mm sur le pied (segment 0), couvercle du boîtier de piles (face +y) et panneau de connecteurs (arrière) qui s'en
   // vont dans la vue éclatée (outils/modeles/faire_atelier_glb.py, embase_lrmate). Fichier autonome : la CAO pleine, dans le segment.
   pieceLR(K, M, 'embase', root); pieceLR(K, M, 'couv_piles', root, [[0, 1, 0], 130, 0]); pieceLR(K, M, 'panneau_conn', root, [[-1, 0, 0], 110, 0]);
@@ -1946,7 +2091,7 @@ function build6R(M, K) {
   // (faire_atelier_glb.py, bras1_lrmate). Fichier autonome : la CAO pleine, dans le segment.
   pieceLR(K, M, 'bras1', j2);
   ringAt(K, M, 2, j2, 'y', 48, [0, -76, A2]);
-  axe(K, M, 2, j2, { pos: [0, -30, A2], dir: [0, -1, 0], rg: 38, lg: 14, rm: 27, lm: 40, sgn: -1, rad: 80, red: 'hd14', yr: -20 });     // moteur : courroieJ3
+  axe(K, M, 2, j2, { pos: [0, -30, A2], dir: [0, -1, 0], rg: 38, lg: 14, rm: 27, lm: 40, sgn: -1, rad: 80, red: 'hd14', yr: -30 - LR_J3.ys });     // dans l'articulation, entre la joue −y et le carter J3 ; moteur : courroieJ3
   if (K.live) courroieJ3(K, M, j2, A2);
   K.joint(2, j2, { pos: [0, -100, A2], axis: [0, 1, 0], d0: [1, 0, 0], r: 125, lab: [-60, -130, A2 + 60] });
   const j3 = at(new THREE.Group(), 0, 0, A2); j3.userData.seg = 3; j2.add(j3); const s3 = P(3, j3);
@@ -1955,9 +2100,10 @@ function build6R(M, K) {
   // 09_coupe.js laisse le caoutchouc entier, car c'est la gaine des câbles, et sa moitié avant flottait le long de la coupe). Fichier autonome : la CAO pleine, dans le segment.
   if (pieceLR(K, M, 'carter_j3', j3)) s3.userData.coupe = 'pose';
   pieceLR(K, M, 'couvercle_j3', j3, [[-0.9848, 0, 0.1736], 110, 1]);
-  axe(K, M, 3, j3, { pos: [-14, 0, 35], dir: [-1, 0, 0], rg: 26, lg: 12, rm: 22, lm: 40, sgn: -1, rad: 70, red: 'hd11', mot: 'servo40f', ym: -70, roll: -90 });   // CSF-11 devant la bride ; roll −90 : amorces vers +y, au faisceau (+z traversait le dôme du carter, −z et −y touchaient le CSF-14)
+  axe(K, M, 3, j3, { pos: [-14, 0, LR_J4.z], dir: [-1, 0, 0], rg: 26, lg: 12, rm: 22, lm: 40, rad: 70, red: 'hd11', mot: 'servo60', yr: -14 - LR_J4.xs, ym: -14 - LR_J4.x0, roll: LR_J4.roulis, inv: -LR_J4.z2 / LR_J4.z1 });   // connecteurs vers le bas ; roulis : l'angle de la bride passe sous le toit ; inv : étage d'engrenages (arbreJ4)
   K.joint(3, j3, { pos: [a, 0, 0], axis: [1, 0, 0], d0: [0, 0, 1], r: 92, lab: [a, 0, 110] });
   const j4 = at(new THREE.Group(), a, 0, 0); j4.userData.seg = 4; j3.add(j4); P(4, j4);
+  if (K.live) { arbreJ4(K, M, j3, j4, a); const mo = K.mot.find(m => m.i === 3); if (mo) { visMoteur60(M, mo.g, 9.8); arbreTourne(M, mo.g, 2.5, 19); } }
   // Avant-bras (étape 7, site) : coque de fonderie de 3,2 mm, percée là où le faisceau, le réducteur de l'axe 5 et le roulement du poignet la traversent
   // (outils/modeles/faire_atelier_glb.py, avant_bras_lrmate). Le segment ne garde que le bouchon d'acier. Fichier autonome : la CAO pleine, dans le segment.
   pieceLR(K, M, 'avant_bras', j4);
@@ -1973,20 +2119,22 @@ function build6R(M, K) {
   // du CSF-8 de l'axe 5, moyeu du roulement (faire_atelier_glb.py, poignet_lrmate). Fichier autonome : la CAO pleine, dans le segment.
   pieceLR(K, M, 'poignet', j5);
   ringAt(K, M, 4, j5, 'y', 34, [0, -38, 0]);
-  if (K.live) organ(K, M, 'hd8', ecorcheSeul(K, 5, j5), { pos: [42 - ORG.hd8.z[1], 0, 0], dir: [1, 0, 0], i: 5, k: -8 });     // CSF-8, sortie vers la bride K.badge(5, j5, [26, 0, 0], 46, 36); K.wristMark(j5);
+  if (K.live) organ(K, M, 'hd8', ecorcheSeul(K, 5, j5), { pos: [42 - ORG.hd8.z[1], 0, 0], dir: [1, 0, 0], i: 5, k: -8 });     // CSF-8, sortie vers la bride
+  K.badge(5, j5, [26, 0, 0], 46, 36); K.wristMark(j5);
   const j6 = new THREE.Group(); j6.userData.seg = 6; j5.add(j6); P(6, j6);
   if (K.live) pieces6R(M, { root, j1, j2, j3, j4, j5, j6, D1 });                       // petites pièces sur les carters (étape 7)
-  // Plateau adaptateur sur la bride, puis pince à deux doigts : le point piloté est entre les bouts des doigts
-  j6.add(at(cyl('x', 22, 4, K.ring(5, M), { c: 1, f: 1 }), 44, 0, 0), fi(at(cyl('x', 30, 4.5, M.alu, { f: 1.2 }), 48.5, 0, 0), 'plateau_adaptateur'));
-  for (let k = 0; k < 4; k++) { const t = k * Math.PI / 2 + Math.PI / 4; j6.add(fi(at(cyl('x', 3, 1.2, M.metal, { f: 0.4 }), 53, 22 * Math.cos(t), 22 * Math.sin(t)), 'vis_fixation')); }
-  // Paume large et deux doigts qui coulissent (ouverture 77 mm) : ils se referment jusqu'à toucher la pièce tenue (R.gripW, sa largeur entre les doigts)
+  // Pince à deux doigts vissée sur la bride (torche : par un plateau adaptateur) : le point piloté est entre les bouts des doigts
+  j6.add(at(cyl('x', 22, 4, K.ring(5, M), { c: 1, f: 1 }), 44, 0, 0));
+  // Pince extra-plate (pxPincePlate) : deux doigts qui coulissent (ouverture HAND.r6.open, 77 mm) et se referment jusqu'à toucher la pièce tenue (R.gripW, sa largeur entre les doigts)
   const hand = new THREE.Group(), toolM = () => new THREE.Matrix4().makeBasis(V3(0, 1, 0), V3(0, 0, -1), V3(-1, 0, 0)).setPosition(R.D6, 0, 0); j6.add(hand); hand.matrixAutoUpdate = false; hand.matrix.copy(toolM());
-  const PG = pxGripper(K.live, M, { H: R.D6 - 53, bodyW: 104, bodyD: 26, bodyH: 12, jawH: 5, jawW: 14, ft: 8, fingD: 22, padT: 1.6, padH: 18, depth: 11 }); hand.add(PG.g);
+  const PG = pxPincePlate(K.live, M, { H: R.D6 - 48.5, bas: 30.2 }); hand.add(PG.g);
   const fing = PG.fingers.map((f, k) => ({ f, s: k ? -1 : 1 }));
   // Torche de soudage (atelier « Soudure d'angle ») : corps, col, buse en cuivre, tube contact ; la pointe du fil est le point piloté
   const torch = new THREE.Group(); torch.visible = false; j6.add(fi(torch, 'torche'));
+  torch.add(fi(at(cyl('x', 30, 4.5, M.alu, { f: 1.2 }), 48.5, 0, 0), 'plateau_adaptateur'));
+  for (let k = 0; k < 4; k++) { const t = k * Math.PI / 2 + Math.PI / 4; torch.add(fi(at(cyl('x', 3, 1.2, M.metal, { f: 0.4 }), 53, 24.5 * Math.cos(t), 24.5 * Math.sin(t)), 'vis_fixation')); }
   { const tg = pxTorche(K.live, M, R.D6 - 53); tg.matrixAutoUpdate = false; tg.matrix.copy(toolM()); torch.add(tg); }
-  const grip = v => { const w = R.gripW > 0 ? R.gripW / 2 + 5.6 : 12; fing.forEach(({ f, s }) => { f.position.x = s * (44 - (44 - w) * v); }); }; grip(0);
+  const grip = v => { const o = HAND.r6.open / 2, w = R.gripW > 0 ? R.gripW / 2 : 16.6; fing.forEach(({ f, s }) => { f.position.x = s * (PG.e + o - (o - w) * v); }); }; grip(0);
   const tcp = at(new THREE.Object3D(), R.D6, 0, 0); tcp.name = 'tcp'; j6.add(tcp);
   [j1, j2, j3, j4, j5].forEach(g => K.triad(g, 90));
   K.joint(5, j5, { pos: [56, 0, 0], axis: [1, 0, 0], d0: [0, 0, 1], r: 70, lab: [R.D6 + 30, 60, 60] });
@@ -1995,8 +2143,10 @@ function build6R(M, K) {
   K.bone(j3, [0, 0, 0], [a, 0, 0]); K.sym(j3, [a * 0.55, 0, 0], [1, 0, 0]);
   K.bone(j4, [0, 0, 0], [b, 0, 0]); K.sym(j4, [b, 0, 0], [0, 1, 0]); K.dim(j4, [b * 0.45, 0, 0], 'avant-bras · 300 mm');
   K.bone(j6, [0, 0, 0], [R.D6, 0, 0]); K.sym(j5, [42, 0, 0], [1, 0, 0]);
+  const air = K.live && !K.insp ? tuyauxPince6R(j4, b, PG.ports, R.D6) : null;
   const helice = K.live && !K.insp ? ecorche6R(K, M, { root, j1, j2, j3, j4, j5, a, b, D1, A2 }) : null; let hq = 0;      // l'inspecteur pose les siens (inspExtras6R)
-  return { root, tcp, grip, tool(k) { hand.visible = k !== 'torch'; torch.visible = k === 'torch'; }, set(q) { j1.rotation.z = q[0] * DEG; j2.rotation.y = q[1] * DEG; j3.rotation.y = q[2] * DEG; j4.rotation.x = q[3] * DEG; j5.rotation.y = q[4] * DEG; j6.rotation.x = q[5] * DEG;
+  return { root, tcp, grip, tool(k) { hand.visible = k !== 'torch'; torch.visible = k === 'torch'; if (air) air.g.visible = hand.visible; }, set(q) { j1.rotation.z = q[0] * DEG; j2.rotation.y = q[1] * DEG; j3.rotation.y = q[2] * DEG; j4.rotation.x = q[3] * DEG; j5.rotation.y = q[4] * DEG; j6.rotation.x = q[5] * DEG;
+    if (air) air.maj(q[4] * DEG, q[5] * DEG);
     if (helice && q[0] !== hq) helice(hq = q[0]); } };                                       // gaine en hélice de l'axe 1 (écorché)
 }
 // ----- Bâti et capot du Delta à blocs moteur + réducteur ABB (2026-12-11) -----

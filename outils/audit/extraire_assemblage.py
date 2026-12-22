@@ -30,15 +30,16 @@ PREPARE = """pose => {
   return { robot: R.id, q0: Q0, ex: INSP.ex, articulations: R.joints.map(j => Object.fromEntries(Object.entries(j).filter(([k, v]) => typeof v !== 'object' && typeof v !== 'function'))),
     mailles: AUD.M.map((o, k) => { const u = o.userData.unit, g = o.geometry, n = g.index ? Math.min(g.drawRange.count, g.index.count - g.drawRange.start) : Math.min(g.drawRange.count, g.attributes.position.count);
       return { k, unite: u.id, fiche: u.key, base: u.base, piece: u.piece, seg: u.seg, cat: u.cat, couche: u.layer, organe: u.org ? { cle: u.org.key, modele: u.org.mod, axe: u.org.i ?? null, uid: u.org.uid } : null,
-        matiere: (o.material.userData.ibase || o.material).name || null, nom: o.name || null, chemin: chemin(o), triangles: Math.floor(n / 3), deforme: !!(o.userData.flex || o.morphTargetInfluences),
+        matiere: (o.material.userData.ibase || o.material).name || null, nom: o.name || null, chemin: chemin(o), triangles: Math.floor(n / 3) * (o.isInstancedMesh ? o.count : 1), deforme: !!(o.userData.flex || o.morphTargetInfluences),
         matrices: mats.map(m => m[k]) }; }) };
 }"""
 
-# triangles d'une maille, dans le repère du robot (mm) : base64 de float32
+# triangles d'une maille, dans le repère du robot (mm) : base64 de float32. Une maille à instances (dents d'une courroie, étiquettes de l'écorché) est dépliée : une copie par instance.
 MAILLE = """k => { const o = AUD.M[k], g = o.geometry, P = g.attributes.position, I = g.index ? g.index.array : null, a = g.drawRange.start,
-    n = I ? Math.min(g.drawRange.count, I.length - a) : Math.min(g.drawRange.count, P.count - a), m = new THREE.Matrix4().fromArray(AUD.rel(o)), v = new THREE.Vector3();
-  const out = new Float32Array(3 * Math.floor(n / 3) * 3);
-  for (let i = 0; i < out.length / 3; i++) { v.fromBufferAttribute(P, I ? I[a + i] : a + i).applyMatrix4(m); out[3 * i] = v.x; out[3 * i + 1] = v.y; out[3 * i + 2] = v.z; }
+    n = 3 * Math.floor((I ? Math.min(g.drawRange.count, I.length - a) : Math.min(g.drawRange.count, P.count - a)) / 3), R = new THREE.Matrix4().fromArray(AUD.rel(o)), v = new THREE.Vector3();
+  const copies = o.isInstancedMesh ? Array.from({ length: o.count }, (_, c) => { const m = new THREE.Matrix4(); o.getMatrixAt(c, m); return m.premultiply(R); }) : [R];
+  const out = new Float32Array(3 * n * copies.length); let j = 0;
+  for (const m of copies) for (let i = 0; i < n; i++, j += 3) { v.fromBufferAttribute(P, I ? I[a + i] : a + i).applyMatrix4(m); out[j] = v.x; out[j + 1] = v.y; out[j + 2] = v.z; }
   const b = new Uint8Array(out.buffer); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768));
   return btoa(s); }"""
 

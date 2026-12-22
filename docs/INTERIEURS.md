@@ -258,8 +258,8 @@ Ce sont des **organes du site seul** (registre : `"qualites": ["site"]`) : chacu
 
 | Robot, axe | Réducteur | Moteur | Placement | Place utilisée |
 |---|---|---|---|---|
-| LR Mate J3 | CSF-14-50 (`hd14`, φ50 × 28,5) | β0.3iS avec frein (`servo40f`, □40 × 109) dans le bras J2 | inchangé (courroie 1:1) | moteur de y = −40 à 69 sur la ligne J3_moteur (r ≥ 30 de t = −69 à 55) |
-| LR Mate J4 | CSF-11-50 (`hd11`, φ40 × 25,8) | `servo40f` | sur l'axe 4 de la CAO (z = 35) : bride à t = −70, corps jusqu'à t = 39, réducteur devant (t de −96 à −70) | ligne J4 : r ≥ 28 de t = −69 à 34, 22 à 16 de t = −80 à −96 (couronne φ40 côté bride, coupelle plus fine devant) |
+| LR Mate J3 | CSF-14-50 (`hd14`, φ50 × 28,5) | β0.3iS avec frein (`servo40f`, □40 × 109) dans le bras J2 ; **remplacé le 2026-12-21** par le β0.4iS avec frein (`servo60f4`) | courroie 1:1 ; réducteur dans l'articulation depuis le 2026-12-21 (voir la fin du document) | moteur de y = −40 à 69 sur la ligne J3_moteur (r ≥ 30 de t = −69 à 55) |
+| LR Mate J4 | CSF-11-50 (`hd11`, φ40 × 25,8) | `servo40f` ; **remplacé le 2026-12-21** par le β0.4iS sans frein (`servo60`), derrière une cloison (voir la fin du document) | sur l'axe 4 de la CAO (z = 35) : bride à t = −70, corps jusqu'à t = 39, réducteur devant (t de −96 à −70) | ligne J4 : r ≥ 28 de t = −69 à 34, 22 à 16 de t = −80 à −96 (couronne φ40 côté bride, coupelle plus fine devant) |
 | LR Mate J5 | CSF-8-50 (`hd8`, φ30 × 22,1) **sur l'axe 5**, côté −y du poignet : entrée à y = −32,8 (dans la joue), sortie vers +y, vissée au fond d'une cuvette du poignet | `servo40f` dans l'avant-bras, axe à y = −22, bride à x = 82 | renvoi conique 1:1 au bout du moteur, arbre transversal dans la joue −y, courroie GT2 16 / 16 (y = −38) jusqu'au générateur d'onde (déduit, 2026-12-12) | ligne J5 : r ≥ 29,5 de y = −15 à −45 ; avant-bras : r ≥ 46,5 de x = −40 à 85 (coins des deux moteurs côte à côte à 46,5) |
 | LR Mate J6 | CSF-8-50 (`hd8`) dans le nez du poignet, sortie à x = 42 du centre W | `servo40f` dans l'avant-bras, axe à y = 22, bride à x = 82 | renvoi conique 1:1 au bout du moteur, courroie GT2 16 / 35 dans la joue +y (y = 43), arbre φ 6 le long de l'axe 5, couple conique 28 / 13 (taille 0,8) vers le générateur d'onde (déduit, 2026-12-12) | ligne J6 : r ≥ 28,5 de x = −24 à 26, 30 à 35 jusqu'à 42 |
 | SR-3iA J2 | `hd20` | β0.2iS (`servo40`, □40 × 59,5) | inchangé | t de 0 à 106 sur 142 libres |
@@ -1165,3 +1165,40 @@ jour : φ 93 (le dos du réducteur) × 10,5, lamage φ 50 de 3,3 pour le centrag
 moteur ([FANUC-BIS] fig. 3 (d) : trous φ 5,5 sur φ 70). Tout est DÉDUIT : FANUC ne dessine pas la fixation des moteurs du LR Mate. Le dessin est commun avec le SR-3iA
 (`brideMoteur60`, `src/app/09_scene.js`). Axe 1 : le moteur descend (1,3 mm restent sous son capot) ; méplat à y = 30,5 contre le bac des piles du socle. Axe 2 : le capot du moteur
 est à 0,6 mm de la paroi de l'oreille −y, donc c'est le réducteur qui avance de 4 mm vers le bras.
+
+### Structure intérieure du 6 axes : ce qui tient les réducteurs et les moteurs (2026-12-21, site)
+
+Jusqu'ici les coques du LR Mate n'avaient que leur peau : aucune paroi ne reliait la couronne d'un réducteur au segment qui la porte, ni sa sortie au segment qu'elle mène. FANUC ne
+publie pas ces formes. Elles sont donc **DÉDUITES** des faces d'appui et des cercles de vis des réducteurs ([HD-CSF-U], [HD-CSF-C] tableau 041-1) et des moteurs ([FANUC-BIS] fig. 3), avec
+des parois de 3 à 8 mm, dans la place que laissent les pièces voisines. Constantes `LR_S0_*` à `LR_J4_*` de `faire_atelier_glb.py`, `LR_J3` et `LR_J4` de `src/app/09_scene.js`.
+
+| Axe | Ce qui porte la couronne et le moteur | Ce qui prend la sortie |
+|---|---|---|
+| J1 | voile de l'embase (z 140 à 146) posé sur la collerette φ 93 du CSF-20, six vis M5 sur φ 82 ; le moteur pend à la bride d'adaptation | disque de la tourelle sur les huit taraudages M5 (φ 32) de la sortie, fût r 40 à 44, voile z 196 à 200 jusqu'aux parois |
+| J2 | fourreau r 43,5 à 47 autour du moteur, coulé avec la paroi de l'oreille −y ; il passe dans le rond r 49,5 du moyeu du bras 1 et porte la bride d'adaptation | disque du bras 1 sur la sortie, fût r 36 à 40,5 jusqu'au flanc +y, ouvert de 72° pour le faisceau |
+| J3 | logement de la joue −y (couronne vissée à y −83,5) ; cloison y −83,5 à −75,5 pour le moteur | moyeu du carter J3 sur la flexspline (six M4 sur φ 17), roulement à rouleaux croisés φ 70 × 86 × 8 entre les deux |
+| J4 | cloison du carter J3 : moteur derrière (φ 50, quatre M5 sur φ 70), couronne du CSF-11 devant (huit M2,5 sur φ 35) | pignon 22 dents, roue 48 au module 1, arbre creux φ 26 dans un roulement 6807 (35 × 47 × 7) de la paroi avant |
+
+- **Axe 3, place du moteur (source)** : la fig. 3.1 (a) de [FANUC-LR] est à l'échelle (les cotes de la fig. 3.2 s'y retrouvent). Le cadre du moteur J3 y est un carré de 60 tourné de
+  15°, à 174 mm sous l'axe 3 et 14 mm en arrière : un □60, pas le □40 posé en 2026-12-09. Modèle : β0.4iS avec frein, à 172 mm (l'angle bas de sa bride passe ainsi dans le creux du bras).
+- **Axe 4, moteur (source)** : même figure, cadre de 60 × 75 mm, soit la longueur du β0.4iS **sans frein** (75 ; 101,5 avec, [FANUC-BIS] fig. 3). Les 14 mm qui manquaient à l'axe 4 venaient du
+  β0.3iS avec frein (109). Réserve : le § 7.1 parle de freins à chaque axe ; la figure et le texte ne s'accordent pas.
+- **Axe 4, étage 22 / 48 (DÉDUIT ; denture droite au module 1, flancs en développante à 20°, saillie 1 et creux 1,25 : profil de référence ISO 53)** : le moteur est sur l'axe 4 de la CAO, 35 mm au-dessus de celui de l'atelier (l'épaule et le coude n'ont pas de décalage dans les leçons) ; il faut
+  donc un renvoi d'entraxe 35. L'arbre mené est creux et laisse passer le faisceau. Rapport total 50 × 48 / 22 = 109 : au-delà des 55 que permettent 550 °/s et 5 000 tr/min. C'est le prix du
+  décalage pédagogique, pas une donnée du robot réel.
+- **Écart connu, axes 5 et 6** : la figure montre les deux moteurs du poignet l'un derrière l'autre, en travers de l'avant-bras ; l'atelier les garde côte à côte, le long.
+
+### Extérieur du 6 axes (2026-12-21)
+
+- **Prises de l'avant-bras** ([FANUC-LR] fig. 5.1 (b), mesurée à 2,116 mm par point) : connecteur EE φ 27,6 à 9 mm de l'axe, platine 55 × 59 et quatre vis (M4, DÉDUIT de l'empreinte de 7) ;
+  orifices 1B, 2B, 3B, AIR1 à 10 mm de l'axe, 1A, 2A, 3A à 20 mm, au pas de 16, fermés à la livraison par des bouchons à fente (p. 75, note 1). Les abscisses suivent l'avant-bras
+  raccourci de l'atelier (145 / 180). Hauteurs des têtes : DÉDUITES.
+- **Étiquette** (p. p-2, tableau 1) : modèle, TYPE A05B-1142-B201, 25 kg ; numéro et date laissés vides. Elle est sur le pan incliné −y de l'embase.
+- **Visserie des carters de l'avant-bras** : les douze encoches de la CAO reçoivent leur vis (40 vis CHC sur le robot, 28 avant).
+- **Tuyaux d'air** : deux φ 4 des orifices 1A et 1B à la pince, le long du flanc +y, avec un pli sur l'axe 5 et une spire autour de l'axe 6. Chemin DÉDUIT (FANUC le laisse à l'intégrateur).
+
+### Pince du 6 axes : pince parallèle extra-plate (2026-12-21)
+
+Architecture de la série MHF2 de SMC ([SMC-MHF2]) : corps d'aluminium plat, deux vérins opposés dans l'épaisseur, table en T sur guidage linéaire, doigts rapportés, deux orifices sur le
+petit côté. **DÉDUIT** (aucune taille du catalogue ne couvre l'ouverture de l'atelier) : corps 120 × 50 × 11,3, pistons φ 8 à ±19,5, course 2 × 22 ; la MHF2-12D2 fait 104 × 40 × 25 pour 48 de course.
+L'épaisseur vient des ateliers : les pièces saisies montent à 30 mm au-dessus du point piloté et la bride est à 41,5 ; l'ancienne pince, plus haute, entrait de 5 mm dans la pièce.
