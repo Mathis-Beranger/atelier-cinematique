@@ -60,10 +60,19 @@ function donnee(nom, signal) {
   }
   return donLire(donUrl(nom), n => { DON.recu[nom] = n; donSuivi(); }, signal);
 }
-// fetch avec avancement (octets reçus, après décompression du transport : comparables aux octets du sommaire) ; signal : pour l'interrompre
+// Une lecture ; connexion refusée ou coupée : deux nouveaux essais, après 0,4 puis 1,2 s (sans eux, une seule demande perdue privait le robot de
+// ses organes et l'inspecteur ne s'ouvrait pas). Une réponse du serveur (404…) ou une lecture interrompue par la page n'est pas retentée.
 async function donLire(url, prog, signal) {
+  for (let essai = 0; ; essai++) {
+    try { return await donLireUne(url, prog, signal); }
+    catch (e) { if (essai > 1 || e.http || (signal && signal.aborted)) throw e; }
+    await new Promise(f => setTimeout(f, essai ? 1200 : 400));
+  }
+}
+// fetch avec avancement (octets reçus, après décompression du transport : comparables aux octets du sommaire) ; signal : pour l'interrompre
+async function donLireUne(url, prog, signal) {
   const r = await fetch(url, signal ? { signal } : undefined);
-  if (!r.ok) throw new Error(`${url} : HTTP ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error(`${url} : HTTP ${r.status}`), { http: r.status });
   if (!r.body || !r.body.getReader) { const b = await r.arrayBuffer(); prog(b.byteLength); return b; }
   const rd = r.body.getReader(), L = []; let n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; L.push(value); n += value.length; prog(n); }

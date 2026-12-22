@@ -452,6 +452,29 @@ def a_la_demande(base):
             O[rid] = pg.evaluate('() => INSP.units.length')
         faux = [f"{r} : {O[r]} au lieu de {V1[r].split(' | ')[0]}" for r in ROBOTS_INSP if str(O[r]) != V1[r].split(' | ')[0]]
         verdict(not faux, "onglets de l'inspecteur : chaque robot affiché avec toutes ses pièces (" + (' ; '.join(faux) if faux else ', '.join(f'{r} {O[r]}' for r in ROBOTS_INSP)) + ')')
+        pg.close()
+
+        # 9. Connexion fragile : la première demande de chaque fichier de données est refusée ; la page doit la refaire (donLire). Sa console n'est pas
+        # écoutée : le navigateur y inscrit chaque refus.
+        pg, vues = b.new_page(viewport={'width': 1400, 'height': 900}), set()
+
+        def refuser(r):
+            u = nom_url(r.request.url)
+            if u in vues: r.continue_()
+            else:
+                vues.add(u); r.abort('connectionrefused')
+
+        pg.route(re.compile(re.escape(base) + '(modeles|decor)/'), refuser)
+        try:
+            pg.goto(base + 'index.html#r6', timeout=delai)
+            pg.wait_for_function('() => window.atelierPret === true', timeout=delai // 2)
+            pg.evaluate('() => inspOpen(byId.r6)')
+            pg.wait_for_function('() => INSP.on', timeout=delai // 2)
+            n = pg.evaluate('() => INSP.units.length')
+        except Exception:
+            n = 0
+        verdict(len(vues) > 8 and str(n) == V1['r6'].split(' | ')[0],
+                f"connexion fragile : {len(vues)} fichiers refusés à la première demande, inspecteur du 6 axes : {n} pièces")
         b.close()
     errs = filtrer(errs)
     for e in errs[:15]:
