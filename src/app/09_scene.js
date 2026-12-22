@@ -2012,7 +2012,7 @@ function courroieJoue(K, M, J4, mat, nom, y0, p1, p2, reperes) {
 //   flexspline au moyeu du carter J3 (LR_J3_MOYEU, face à y = −66), et un roulement à rouleaux croisés (φ 70 × 86 × 8) entre les deux porte le carter ;
 // - la poulie menée est sur un arbre φ 6 qui entre de 10 mm dans l'alésage standard du générateur d'onde ([HD-CSF-C] tab. 041-1 : φV = 6), dont le moyeu finit à y −94,5.
 // (Jusqu'au 2026-12-21, le réducteur et la poulie étaient dans le carter J3, et la courroie en sortait par une fente : le réducteur ne tenait que par son moyeu.)
-const LR_J3 = { xm: -14, zm: 128, yf: -75.5, yb: -99, ys: -66, roulis: -15, palier: [35.15, 42.9, -80, 8] };
+const LR_J3 = { xm: -14, zm: 128, yf: -75.5, yb: -99, ys: -66, roulis: 2, palier: [35.15, 42.9, -80, 8] };
 // Bague de roulement vue de l'extérieur : deux bagues et le jour entre elles. Axe y, de y0 à y0 + b
 function roulementBagues(M, ri, re, y0, b) {
   const g = new THREE.Group(), e = (re - ri) * 0.36, an = (a, c, y, h, mat) => pxDir(pxRev([[a, 0], [c, 0], [c, h], [a, h], [a, 0]], mat, { f: 0.05, seg: 40, open: 1 }), [0, 1, 0]).translateZ(y);
@@ -2151,7 +2151,7 @@ function coneAlese(ra, rb, h, n, depth, rr, o = {}) {
 }
 function courroieJ3(K, M, j2, A2) {
   const J = LR_J3, h = ecorcheSeul(K, 2, j2), r = 9.55, n = 20, mod = ORG.servo60f4 ? 'servo60f4' : 'servo60f', Mo = ORG[mod];
-  const mo = moteurNote(K, 2, mod, organ(K, M, mod, h, { pos: [J.xm, J.yf - Mo.appui, J.zm], dir: [0, 1, 0], i: 2, k: -8, roll: J.roulis })); visMoteur60(M, mo, 7.5);
+  const mo = moteurNote(K, 2, mod, organ(K, M, mod, h, { pos: [J.xm, J.yf - Mo.appui, J.zm], dir: [0, 1, 0], i: 2, k: -8, roll: J.roulis })); visMoteur60(M, mo, 5);       // M5 en prise sur 5 mm : plus longues, les deux vis du bas sortaient de la joue du bras
   h.add(at(fi(roulementBagues(M, J.palier[0], J.palier[1], J.palier[2], J.palier[3]), 'lr_roulement_j3'), 0, 0, A2));
   const k = K.insp ? 8 : ecoRapport(DYN.r6.vmax[2]), angle = q => -k * q[2] * DEG;            // poulies et courroie au rythme de l'entrée
   // plan de la courroie : repère p, origine sur l'arbre du moteur, z vers l'axe 3

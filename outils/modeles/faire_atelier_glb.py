@@ -1755,7 +1755,7 @@ LR_S2_MOYEU = dict(face=51.8, r_sortie=24.0, disque=(53.4, 57.2), fut=(36.0, 40.
 # l'alésage. Profil (r, y) autour de l'axe 3.
 LR_S2_LOGEMENT = [(19.5, -83.5), (46.4, -83.5), (46.4, -66.0), (43.0, -66.0), (43.0, -80.0), (19.5, -80.0)]
 # Cloison du moteur de l'axe 3 (βiS 0.4 avec frein, à 172 mm sous l'axe 3 et 14 mm en arrière, courroieJ3 dans 09_scene.js) : plan y −83,5 à −75,5, centrage φ 50, quatre vis M5 sur φ 70
-LR_S2_CLOISON = dict(y=(-83.5, -75.5), centre=(128.0, -14.0), z=(88.0, 170.0), centrage=25.05, vis=(35.0, 2.5, 60.0))       # vis : cercle, trou, angle de la première (x vers z)
+LR_S2_CLOISON = dict(y=(-83.5, -75.5), centre=(128.0, -14.0), z=(88.0, 170.0), centrage=25.05, vis=(35.0, 2.5, 43.0))       # vis : cercle, trou, angle de la première (z vers x ; 45 − LR_J3.roulis de 09_scene.js)
 LR_B1_PASSAGE = ((0.0, 0.0), LR_PASSE_CABLE)                                                              # ((z, x), rayon), plan y = 75,4
 LR_B1_JOUE = ((300.0, 0.0), LR_PASSE_CABLE)                                                                # ((z, x), rayon), plan y = 69,6 : axe 3 (a2 = 300)
 LR_B1_MOTEUR = ((0.0, 0.0), 48.0)                                                                          # ((z, x), rayon), plan y = −85,4
