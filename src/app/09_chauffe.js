@@ -230,6 +230,19 @@ async function chauffeDepart() {
   if (chauffeOk()) await chauffeFin(CHAUFFE.volP);      // tous les programmes lancés à blanc (robot de départ, passes d'attente du décor), pas seulement ceux de la dernière passe
   CHAUFFE.depart = false; jalon('programmes');      // un décor qui arrive maintenant passera par sa propre passe (decorLoad), après la première image
   await chauffeTextures(vis().map(e => e.m)); jalon('textures');
+  if (chauffeOk() && !CHAUFFE.ext) await chauffeRelire();
+}
+// Rendu logiciel : lire les uniformes d'un programme attend que le processus graphique ait fini tout ce qu'on lui a envoyé avant. Fait programme par
+// programme, la main rendue entre deux et sans attendre bloqué (un jalon d'abord), au lieu de tout d'un coup dans la première image.
+async function chauffeRelire() {
+  const R = T.renderer, gl = R.getContext(), t0 = performance.now();
+  for (const p of [null, ...R.info.programs]) {
+    if (p) { if (!CHAUFFE.volP.has(p.program)) continue; p.getUniforms(); p.getAttributes(); }
+    const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (!s) break;      // contexte perdu
+    do await new Promise(f => setTimeout(f, 0)); while (gl.getSyncParameter(s, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - t0 < 4000);
+    gl.deleteSync(s);
+  }
+  jalon('uniformes');
 }
 // Après la première image : ce qui attendait (chauffeAtelier appelé trop tôt) part en tâche de fond
 function chauffeVue() {
