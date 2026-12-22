@@ -222,7 +222,7 @@ function inspBuild(R) {
   if (body.tool) body.tool(R.id === 'delta' ? 'cup' : undefined);
   INSP.q0 = (R.q0 || R.joints.map(() => 0)).slice(); body.set(INSP.q0);
   INSP.scene.add(body.root); body.root.updateMatrixWorld(true);
-  Object.assign(INSP, { R, K, body, root: body.root, units: [], meshes: [], sel: null, hov: null, hidden: new Set(), ghost: new Set(), exE: [], foc: null, focBack: null, meca: null,
+  Object.assign(INSP, { R, K, body, root: body.root, root0: { p: body.root.position.clone(), q: body.root.quaternion.clone() }, fen: 0, units: [], meshes: [], sel: null, hov: null, hidden: new Set(), ghost: new Set(), exE: [], foc: null, focBack: null, meca: null,
     qc: INSP.q0.slice(), qj: INSP.q0.slice(), qm: INSP.q0.slice(), qd: INSP.q0.map(() => 0), off: INSP.q0.map(() => 0), an: null });
   // u.seul : montrée seulement quand son ensemble est ouvert (bout de câble coupé, fiche droite) ; sur le robot entier, le câblage de la scène prend sa place
   // Une « unité » = ce qu'on choisit d'un clic : une pièce d'organe (un aimant), une pièce étiquetée d'un montage (une pince), ou un matériau d'un segment de robot
@@ -259,7 +259,7 @@ function inspBuild(R) {
     u.meshes.push(o); o.userData.unit = u; o.userData.m0 = o.material; if (!org && (INSP_NUES.has(key) || INSP_VITREES[R.id] && !INSP_VITREES[R.id].has(key))) u.layer = 2;
     o.castShadow = o.receiveShadow = false;
   });
-  INSP.units = [...U.values()]; INSP.meshes = INSP.units.flatMap(u => u.meshes);
+  INSP.units = [...U.values()]; inspOuvrables(); INSP.meshes = INSP.units.flatMap(u => u.plein ? u.plein.concat(u.ouvert) : u.meshes);
   // Noms des pièces répétées dans un même organe (aimant 3 / 8)
   inspGroupe(INSP.units.filter(u => u.org && u.base), u => u.org.uid + '|' + u.base).forEach(L => { if (L.length > 1) L.forEach((u, i) => { u.nth = [i + 1, L.length]; }); });
   inspExplodeSetup(R, body);
@@ -269,6 +269,16 @@ function inspBuild(R) {
   inspOmbreSemis(); INSP.sol = inspSol();
   inspMats(); inspTree(); inspFiche(); inspCount(); inspJogUi();
 }
+// « carter_ecorche » (et sa « _tranche » de métal nu) : le même carter, ouvert d'une fenêtre fraisée comme sur un moteur de démonstration. Ce n'est pas une pièce de plus :
+// c'est l'autre géométrie de l'unité « carter », que inspMats met à la place de la première dans l'ensemble ouvert (un modèle sans ces pièces garde ses carters vitrés).
+function inspOuvrables() {
+  const E = INSP.units.filter(u => u.org && /_ecorche/.test(u.base || '')); INSP.units.forEach(u => { u.layer0 = u.layer; }); if (!E.length) return;
+  INSP.units = INSP.units.filter(u => !E.includes(u)); INSP.units.forEach((u, i) => { u.id = i; });
+  E.forEach(e => { const b = e.base.replace(/_ecorche(_tranche)?/, ''), u = INSP.units.find(v => v.org === e.org && v.base === b);
+    e.meshes.forEach(m => { m.visible = false; if (u) m.userData.unit = u; }); if (u) { u.plein = u.plein || u.meshes; u.ouvert = (u.ouvert || []).concat(e.meshes); } });
+}
+// Carters de l'ensemble ouvert : 0, comme ailleurs (opaques, puis vitrés selon la pelure) ; 1, ouverts d'une fenêtre ; 2, entiers et opaques, sous le plan de coupe
+const inspFenetre = () => !INSP.foc || !INSP.foc.fen || INSP.peel < 0.5 || INSP.peel > 0.9 ? 0 : INSP.cut ? 2 : 1;
 // ----- Ombre au sol : celle du robot (ou de l'ensemble ouvert) sous un ciel de studio -----
 // Un point du sol perd la part de ciel que le robot lui cache : une matière à la hauteur h y compte sur un disque de rayon ≈ h (noyau h² / π (r² + h²)²).
 // L'ombre est donc nette et dense au contact, large et pâle sous un bras en l'air. Calcul sur une grille, sans rendu de plus ni lampe à ombre : des
@@ -383,12 +393,12 @@ function inspExplodeSetup(R, body) {
     const Om = ORG[u.org.mod] || {}; let v = (Om.ex || {})[u.base] ?? X[u.base];
     const m = u.meshes[0], b = m.geometry.boundingBox, c = b.getCenter(V3()), xu = Om.eu || X.u;       // composant réel : son éclaté et son unité (fiche)
     const piv = m.parent.parent && m.parent.parent.userData.pivot; if (piv) c.add(piv);       // maille centrée sur son propre axe (poulies motrices)
-    if (/^cable_/.test(u.base)) c.x = 0;                                       // bouts de câble (sortie du côté y) : ils partent droit avec leur fiche, gaine et conducteurs ensemble
+    if (/^cable_/.test(u.base)) c.set(0, Math.abs(c.y), c.z);                  // bouts de câble (sortie du côté y) : ils partent droit avec leur fiche, gaine et conducteurs ensemble
     if (v === 'z') v = [c.z < 17 ? -0.95 : 0.95, 0.12];
     if (!v) return;
     const dir = V3(0, 0, v[0] * xu), rr = Math.hypot(c.x, c.y);
     if (v[1] && rr > 2) dir.add(V3(c.x / rr * v[1] * xu, c.y / rr * v[1] * xu, 0));
-    const d = dir.length(); if (d > 0.01) add(m, dir, d, 2);
+    const d = dir.length(); if (d > 0.01) [m, ...(u.ouvert || [])].forEach(o => add(o, dir, d, 2));
   });
   E.forEach(e => { e.o0 = e.obj.position.clone(); });
 }
@@ -412,9 +422,11 @@ const inspB0 = () => INSP.foc ? INSP.foc.b0 : INSP.box0, inspB1 = () => INSP.foc
 // ----- État des matériaux (pelure, fantôme, choix, survol, coupe) -----
 function inspLayerOp(l) { const p = INSP.peel * 2; return l === 0 ? 1 - 0.9 * ss(0, 1, p) : l === 1 ? 1 - 0.9 * ss(1, 2, p) : 1; }
 function inspMats() {
-  const S = INSP.sel, sel = S ? new Set(S.units) : null, foc = S && S.focus, po = S && !foc && S.unit && S.unit.org;
+  const S = INSP.sel, sel = S ? new Set(S.units) : null, foc = S && S.focus, po = S && !foc && S.unit && S.unit.org, F = INSP.foc, fen = INSP.fen = inspFenetre();
   INSP.units.forEach(u => {
-    const L = 'L' + u.layer + (u.hollow ? 'h' : ''), hid = INSP.hidden.has(u) || (INSP.foc ? !INSP.foc.set.has(u) : u.seul);
+    u.layer = fen && u.org === F.org ? 2 : u.layer0;
+    if (u.plein) { u.meshes = fen === 1 ? u.ouvert : u.plein; (fen === 1 ? u.plein : u.ouvert).forEach(m => { m.visible = false; }); }
+    const L = 'L' + u.layer + (u.hollow ? 'h' : ''), hid = INSP.hidden.has(u) || (F ? !F.set.has(u) || !!F.seul && !F.seul.has(u) : u.seul);
     const kind = sel && sel.has(u) ? (foc ? L : 'S') : INSP.hov === u ? 'H' : INSP.ghost.has(u) || foc || po && (u.org !== po || u.layer === 1) ? 'G' : L;
     u.meshes.forEach(m => { m.visible = !hid; m.material = inspVar(m.userData.m0, kind); m.renderOrder = 2 - u.layer; });      // verre : l'organe d'abord, puis son carter, puis le carénage
   });
@@ -422,6 +434,7 @@ function inspMats() {
   if (INSP.meca) mecaApply(INSP.qm || INSP.q0);
 }
 function inspMatParams() {
+  if (inspFenetre() !== (INSP.fen || 0)) return inspMats();                  // la pelure ou la coupe vient d'ouvrir ou de fermer la fenêtre des carters
   const ops = [0, 1, 2].map(inspLayerOp), cut = !!INSP.cut; INSP.ombre0 = true;      // pièces cachées, vitrées ou coupées : l'ombre change
   INSP.vars.forEach(V => Object.values(V).forEach(m => {
     const u = m.userData, k = u.kind;
@@ -443,7 +456,7 @@ function inspMatParams() {
     if (sec !== ('INSP_SEC' in m.defines)) { if (sec) m.defines.INSP_SEC = ''; else delete m.defines.INSP_SEC; m.needsUpdate = true; }
   }));
   // Plaque signalétique : une tôle nue. Sur un carter vitré elle ferait un carré gris qui flotte : on l'efface avec lui.
-  INSP.units.forEach(u => { if (!/^plaque(_texte)?$/.test(u.base)) return; const off = INSP.hidden.has(u) || !!INSP.foc && !INSP.foc.set.has(u); u.meshes.forEach(m => { m.visible = !off && !(m.material.transparent && m.material.opacity < 0.5); }); });
+  INSP.units.forEach(u => { if (!/^plaque(_texte)?$/.test(u.base)) return; const off = INSP.hidden.has(u) || !!INSP.foc && (!INSP.foc.set.has(u) || !!INSP.foc.seul && !INSP.foc.seul.has(u)); u.meshes.forEach(m => { m.visible = !off && !(m.material.transparent && m.material.opacity < 0.5); }); });
 }
 // Plan de coupe : X, Y ou Z ; la moitié tournée vers la caméra disparaît (⇄ garde l'autre)
 function inspCutSync() {
@@ -836,6 +849,7 @@ function inspSelect(units, unit, fly, fiche, subG) {
     INSP.sel.focus = ks.size > 1 || !!subG;                                   // un ensemble (organe, segment, sous-ensemble) : on ne montre que lui
     units.forEach(u => INSP.hidden.delete(u));
   }
+  const pose = INSP.foc && inspPoserSous(subG);
   // Un organe choisi : ses carters s'effacent aussi (pelure au maximum) ; on retrouve la pelure d'avant en le quittant (pas en mode ensemble : sa pelure est à lui)
   const org = !INSP.foc && INSP.sel && INSP.sel.focus && (INSP.sel.fiche || '').startsWith('org_');
   if (org && INSP.peelBack === undefined) { INSP.peelBack = INSP.peel; INSP.peelTo = { from: INSP.peel, to: 1, t0: performance.now(), dur: 600 }; }
@@ -843,7 +857,8 @@ function inspSelect(units, unit, fly, fiche, subG) {
   // Pièce d'un ensemble ouvert : son bloc se déplie
   if (INSP.foc && inspStep() === 3) { const gi = INSP.foc.subs.findIndex(G => G.units.includes(INSP.sel.units[0])); if (gi >= 0) INSP.gopen.add(INSP.foc.org.key + '|g:' + gi); }
   inspMats(); inspTree(); inspFiche(); inspLabels();
-  if (INSP.sel && fly) { const b = inspBox(INSP.sel.units), r = b.getSize(V3()).length() / 2; inspFrameTo(b, INSP.sel.units.length > 1 ? 1.45 : Math.max(2.2, 60 / Math.max(r, 1))); }
+  if (INSP.sel && fly) { const b = inspBox(INSP.sel.units), r = b.getSize(V3()).length() / 2; inspFrameTo(b, INSP.sel.units.length > 1 ? INSP.foc && INSP.foc.seul ? 1.15 : 1.45 : INSP.foc && INSP.foc.seul ? Math.max(1.3, 26 / Math.max(r, 1)) : Math.max(2.2, 60 / Math.max(r, 1)), pose ? INSP.foc.dir : undefined); }
+  else if (pose) inspView('iso', true);
   // La ligne choisie reste en vue : on ne fait défiler que la liste du panneau (scrollIntoView ferait aussi glisser la page)
   const row = $('inspTree').querySelector('.sel'), sc = $('inspNext');
   if (row) { const a = row.getBoundingClientRect(), c = sc.getBoundingClientRect(); if (a.top < c.top) sc.scrollTop -= c.top - a.top; else if (a.bottom > c.bottom) sc.scrollTop += a.bottom - c.bottom; }
@@ -993,6 +1008,37 @@ function inspAnimSet(on) {
 }
 // Curseur d'axe (v : consigne) : l'animation s'interrompt, le robot enchaîne sur sa lancée
 function inspJogCurseur(i, v) { inspAnimSet(false); inspAnimFin(true); if (i === null) INSP.qj = INSP.q0.slice(); else INSP.qj[i] = v; }
+// ----- Un ensemble ouvert seul est posé sur la table, comme on y poserait l'objet : il quitte la posture qu'il a dans le robot (tout le robot, caché, tourne avec lui) -----
+// Par famille ou par modèle, puis par sous-ensemble (_ : l'ensemble entier) : directions, dans le monde, des axes z (arbre : de la bride vers l'arrière) et y (connecteurs) de l'organe, puis
+// de l'appareil à l'ouverture. Un sous-ensemble cité ici s'ouvre seul lui aussi ; les autres gardent le reste de l'ensemble en fantôme autour d'eux.
+const INSP_POSE = (() => {
+  const plat = (s, v) => [[0, 0, s], [0, 1, 0], v], moteur = s => ({ _: [[-s, 0, 0], [0, 0, 1], [0.62 * s, -1, 0.55]], rotor: [[-s, 0, 0], [0, 0, 1], [0.5 * s, -1, 0.5]], stator: plat(1, [0.5, -1, 0.75]), frein: plat(-1, [0.5, -1, 0.75]), codeur: plat(1, [0.6, -1, 0.72]) });
+  const nappe = moteur(1); nappe._ = [[-1, 0, 0], [0, 0, -1], [0.62, -1, 0.55]]; nappe.stator = nappe.codeur = undefined;      // micromoteur : ses nappes sortent au ras de la table
+  return { servo: moteur(1), servo40: moteur(-1), servo40f: moteur(-1), servo22: nappe };      // s : côté de la fenêtre des carters, tourné vers l'appareil (βiS □40 : à l'opposé de sa plaque)
+})();
+const inspPoseDe = o => INSP_POSE[orgNoeud(o.mod)] || INSP_POSE[o.key];      // d'après le modèle montré : dans le fichier autonome, un β0.2iS est un □60 à l'échelle
+function inspPoser(id) {
+  const F = INSP.foc, r = INSP.root, O = F && INSP.meca && INSP.meca.find(o => o.oi === F.org), T0 = O && inspPoseDe(F.org), D = T0 && (T0[id] || T0._);
+  r.position.copy(INSP.root0.p); r.quaternion.copy(INSP.root0.q); r.updateMatrixWorld(true);
+  if (D) {
+    const z = V3(...D[0]).normalize(), y = V3(...D[1]), x = y.clone().cross(z).normalize(), W = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, z.clone().cross(x), z));
+    const c = O.g.getWorldPosition(V3()), q = W.multiply(O.g.getWorldQuaternion(new THREE.Quaternion()).invert());
+    r.quaternion.premultiply(q); r.position.sub(c).applyQuaternion(q).add(c); r.updateMatrixWorld(true); F.dir = V3(...D[2]).normalize();
+  }
+  (INSP.meca || []).forEach(o => { o.z.set(0, 0, 1).applyQuaternion(o.g.getWorldQuaternion(new THREE.Quaternion())); o.g.getWorldPosition(o.c); });
+}
+// Boîtes de référence de l'ensemble ouvert, ou du sous-ensemble seul ; les câbles posés sur la table sortent du cadre, comme sur une photo
+function inspBoites() {
+  const F = INSP.foc, L = F.units.filter(u => !/^cable_(gaine|ame|cuivre)/.test(u.base || '') && (!F.seul || F.seul.has(u)));
+  const G = F.seul ? [] : F.units.filter(u => u.base === 'cable_gaine'), h = b => { if (G.length) b.max.z += 0.5 * Math.max(0, inspBox(G).max.z - b.max.z); return b; };      // leur crosse, à moitié
+  inspPose(0); F.b0 = h(inspBox(L)); inspPose(1); F.b1 = h(inspBox(L)); INSP.sol = inspSol();
+}
+// Sous-ensemble choisi (ou une de ses pièces) : seul sur la table, dans sa pose à lui ; vrai si la pose change
+function inspPoserSous(G) {
+  const F = INSP.foc, T0 = inspPoseDe(F.org); if (!T0) return false;
+  const S = INSP.sel, g = G && T0[G.id] ? G : !G && S && F.sous && S.units.every(u => F.sous.units.includes(u)) ? F.sous : null; if (g === (F.sous || null)) return false;
+  F.sous = g; F.seul = g ? new Set(g.units) : null; inspPoser(g ? g.id : '_'); inspBoites(); inspPose(INSP.ex); inspCutSync(); return true;
+}
 // ----- Ouvrir un ensemble : l'organe seul, ses sous-ensembles, son éclaté à lui, son carter translucide -----
 function inspFocus(org) {
   const now = performance.now();
@@ -1013,13 +1059,13 @@ function inspFocus(org) {
     const O = INSP.meca && INSP.meca.find(o => o.oi === org), iso = V3(...INSP_VIEW.iso).normalize(), dir = iso.clone();
     if (O && (org.key === 'hd' || org.key === 'rv')) { const p = iso.clone().addScaledVector(O.z, -iso.dot(O.z)).normalize(); dir.copy(p).multiplyScalar(0.85).addScaledVector(O.z, -1).normalize(); }
     else if (O) dir.addScaledVector(O.z, -0.8 * iso.dot(O.z)).normalize();
-    INSP.foc = { org, units, set, subs: [...G, rest].filter(s => s.units.length), dir };
-    inspPose(0); INSP.foc.b0 = inspBox(units); inspPose(1); INSP.foc.b1 = inspBox(units); INSP.sol = inspSol();
+    INSP.foc = { org, units, set, subs: [...G, rest].filter(s => s.units.length), dir, fen: units.some(u => u.plein) };
+    inspPoser('_'); inspBoites();
     inspSetEx(0); INSP.cut = ''; inspCutUi(); inspCutSync();
     INSP.peelTo = { from: INSP.peel, to: inspFocPeel(org), t0: now, dur: 700 };
   } else {
     const B = INSP.focBack || { ex: 0, peel: 0.5, cut: '', cutP: 0.5, cutFlip: false };
-    INSP.foc = null; INSP.sel = null; INSP.exE.forEach(e => { e.foc = false; }); INSP.sol = inspSol();
+    INSP.foc = null; INSP.sel = null; INSP.exE.forEach(e => { e.foc = false; }); inspPoser(); INSP.sol = inspSol();
     inspDrive(INSP.qc); inspSetEx(B.ex);
     Object.assign(INSP, { cut: B.cut, cutP: B.cutP, cutFlip: B.cutFlip }); $('inspCutP').value = Math.round(B.cutP * 100); inspCutUi(); inspCutSync();
     INSP.peelTo = { from: INSP.peel, to: B.peel, t0: now, dur: 700 };

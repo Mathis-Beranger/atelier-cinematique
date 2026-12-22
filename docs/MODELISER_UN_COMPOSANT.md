@@ -199,7 +199,7 @@ Un écart hors tolérance fait échouer le contrôle.
   liste de repli sert, et le test `Genres.test_lus_dans_meca_js` échoue pour le signaler.
 - **`eclate`** : `[axial]` ou `[axial, radial]` en unités `u` de l'organe, comme `INSP_EXP` (`insp.js`).
 - **`fiche`** : la fiche de l'inspecteur (`INSP_PIECE`).
-- **`carter`** : couche 1 de la pelure (`INSP_L1`).
+- **`carter`** : couche 1 de la pelure (`INSP_L1`). Pièce de détail `<nom>_ecorche` (et `<nom>_ecorche_tranche`, métal nu) : `<nom>` ouvert d'une fenêtre fraisée, que l'inspecteur montre à la place du carter vitré.
 
 ### 4.6 Construction
 

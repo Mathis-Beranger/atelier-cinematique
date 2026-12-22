@@ -14,6 +14,7 @@ Repère de l'organe « servo » de l'atelier : face d'appui de la bride (face av
 vers +z ; sortie des nappes du côté +y (le côté des connecteurs des servomoteurs FANUC). Mêmes groupes que les servomoteurs
 (servo, servo_rotor) et mêmes noms de pièces partout où la pièce existe (meca.js, fiches.js : INSP_SUBS.servo).
 """
+import copy
 import json
 import os
 
@@ -234,6 +235,8 @@ def cotes():
         'w_r2': d('n_c2 * w_pas', 'mm', 'largeur de la nappe du codeur (6 conducteurs au pas de 1,27)'),
         'e_web': d(0.17, 'mm', 'nappes : demi-épaisseur du voile entre deux conducteurs'),
         'r_am1': d(0.24, 'mm', 'conducteur AWG 26 : rayon du toron de 0,14 mm²'), 'r_am2': d(0.19, 'mm', 'conducteur AWG 28 : rayon du toron de 0,09 mm²'),
+        'y_fwh': d(8.5, 'mm', 'moteur ouvert : haut des fenêtres (du côté opposé aux nappes)'), 'y_fwb': d(3.5, 'mm', 'moteur ouvert : bas des fenêtres'),
+        'k_fw': d(1.2, 'mm', 'moteur ouvert : retrait d\'une fenêtre sur la précédente'), 'r_fw': d(0.8, 'mm', 'moteur ouvert : rayon de la fraise dans les coins'),
         'L_dn': d(2.5, 'mm', 'conducteurs dénudés et étamés au bout de l\'amorce'),
         'r_gt': d(0.48, 'mm', 'soudures des nappes : rayon'), 'h_gt': d(0.5, 'mm', 'soudures des nappes : hauteur'),
         'y_g2': d('y_fl - r_gt - e_sh', 'mm', 'soudures de la nappe du codeur, au bord du méplat de la carte'),
@@ -463,7 +466,7 @@ def pieces():
           carte('codeur_carte', 'fr4', 'circuit imprimé verre-époxy (F4 repère 5 : « Encoder board »)', 'codeur : carte (F4 repère 5), méplat pour la nappe du moteur', 3.1, 'fh_codeur',
                 ('codeur', 'ame', ar, False)),
           carte('codeur_epargne', 'epargne', 'vernis épargne vert', 'codeur : vernis épargne de la carte', 3.1, 'fh_codeur', ('codeur', 'epargne', ar, False)),
-          carte('codeur_pistes', 'epargne_cuivre', 'cuivre de 35 µm sous le vernis', 'codeur : pistes et vias (tracé non publié)', 3.1, 'fh_codeur', ('codeur', 'pistes', ar, False), ('codeur_avant', 'pistes', av, True),
+          carte('codeur_cuivre', 'epargne_cuivre', 'cuivre de 35 µm sous le vernis', 'codeur : pistes et vias (tracé non publié)', 3.1, 'fh_codeur', ('codeur', 'pistes', ar, False), ('codeur_avant', 'pistes', av, True),
                 detail=True),
           carte('codeur_puce', 'puce', 'boîtiers en résine noire', 'codeur : circuits de la carte (interpolation, émetteur de ligne)', 3.1, 'fh_codeur', ('codeur', 'noir', ar, False)),
           carte('codeur_pattes', 'etain', 'pattes et soudures étamées', 'codeur : pattes, pastilles et soudures', 3.1, 'fh_codeur', ('codeur', 'etain', ar, False), ('codeur_avant', 'etain', av, True), detail=True),
@@ -497,8 +500,22 @@ def pieces():
     return P
 
 
+def ouvrir(P):
+    """Moteur ouvert : fenêtres étagées fraisées dans les tubes, comme un moteur de démonstration (DÉDUIT) : carter, culasse, bobinage, puis l'aimant ; boîtier du codeur.
+    Pièces de détail « _ecorche » (site) : l'inspecteur les met à la place des tubes vitrés. Côté −x ; les nappes (+y) sont couchées sur la table."""
+    for nom, z0, z1, m in (('carter', 'e_bf + 2 * k_fw', 'z_ct - 2 * k_fw', '0'), ('stator', 'z_fer0 + 2 * k_fw', 'z_fer1 - 2 * k_fw', 'k_fw'),
+                           ('bobinage', 'z_fer0 + 2 * k_fw + 2 * k_fw', 'z_fer1 - 2 * k_fw - 2 * k_fw', '2 * k_fw'), ('capot_codeur', 'z_cod + 2 * k_fw', 'z_cov - 2 * k_fw', '0')):
+        p = next(q for q in P if q['nom'] == nom)
+        o = {'conge': 'r_fw', 'pas': 3}
+        q = dict(copy.deepcopy(p), nom=nom + '_ecorche', detail=True, role=p['role'].split(' :')[0].split(',')[0] + ', ouvert d\'une fenêtre pour montrer l\'intérieur')
+        q['construction'].append({'percer': [{'prisme': {'axe': 'x', 'contours': [{'polygone': [[f'-y_fwh + {m}', z0, o], [f'y_fwb - {m}', z0, o], [f'y_fwb - {m}', z1, o], [f'-y_fwh + {m}', z1, o]]}],
+                                                                    'couches': [{'z': '-R_c - eps_o'}, {'z': '-r_ci / 2 / 2'}]}}]})
+        P.append(q)
+    return P
+
+
 def fiche():
-    lp = pieces()
+    lp = ouvrir(pieces())
     noms = [p['nom'] for p in lp]
     titre = 'Micromoteur FAULHABER 2232 S 024 BX4 avec codeur IE3-1024 (φ22)'
     coh = [
@@ -611,7 +628,7 @@ def fiche():
                         'enveloppe': {'r': 'R_c', 'z': ['-L_a', 'L1 + L_cab']}, 'appui': 0},
         'fiches': fiches,
         'sous_ensembles': [
-            {'id': 'stator', 't': 'Stator sans encoches', 'cat': 'act', 'pieces': ['stator', 'bobinage'],
+            {'id': 'stator', 't': 'Stator sans encoches', 'cat': 'act', 'pieces': ['stator', 'bobinage', 'stator_ecorche', 'bobinage_ecorche'],
              'r': 'Culasse lisse en tôles et bobinage autoportant de {e_bob} mm : pas de dents.'},
             {'id': 'rotor', 't': 'Rotor à aimant', 'cat': 'act', 'pieces': rotor,
              'r': 'Anneau NdFeB de φ{2 * r_rot} mm à 4 pôles sur l’arbre φ{d_a}.'},
@@ -620,7 +637,7 @@ def fiche():
             {'id': 'codeur', 't': 'Codeur et capteurs de Hall', 'cat': 'capteur', 'pieces': [n for n in noms if n.startswith('codeur_')],
              'r': 'Codeur magnétique IE3-1024 à l’arrière ; trois capteurs de Hall au dos du bobinage pour la commutation.'},
             {'id': 'carter', 't': 'Carter et nappes', 'cat': 'struct',
-             'pieces': ['bride', 'carter', 'flasque_arriere', 'capot_codeur', 'capot_codeur_dessus', 'cable_puissance', 'cable_codeur', 'cable_ames'],
+             'pieces': ['bride', 'carter', 'flasque_arriere', 'capot_codeur', 'capot_codeur_dessus', 'cable_puissance', 'cable_codeur', 'cable_ames', 'carter_ecorche', 'capot_codeur_ecorche'],
              'r': 'Bride, carter inox, flasque arrière, boîtier du codeur ; deux nappes.'},
         ],
         'apercu': {
@@ -655,13 +672,13 @@ def fiche():
                 {'piece': 'roulement_arriere_billes', 'composantes': 'Z_rr'},
                 {'piece': 'rotor_bague', 'composantes': 1},
             ],
-            'masse': {'attendu': 'masse + m_enc', 'tol': 0.3, 'exclure': ['cable_puissance', 'cable_codeur', 'cable_ames'],
+            'masse': {'attendu': 'masse + m_enc', 'tol': 0.3, 'exclure': ['cable_puissance', 'cable_codeur', 'cable_ames'] + [n for n in noms if n.endswith('_ecorche')],
                       'note': 'masse publiée du moteur (65 g) et du codeur (13,5 g, « typ. ») ; nappes exclues (amorces) ; intérieur non '
                               'publié (épaisseurs, matières des flasques et du boîtier du codeur déduites)',
                       'masses_volumiques': {'acier': 'rho_inox', 'acier_rectifie': 'rho_acier', 'ressort': 'rho_acier', 'toles': 'rho_toles',
                                             'cuivre_emaille': 'rho_bob', 'aimant_n': 'rho_aim', 'aimant_s': 'rho_aim', 'alu': 'rho_alu',
                                             'laiton': 'rho_laiton', 'fr4': 'rho_pcb', 'epargne': 'rho_pcb', 'epargne_cuivre': 'rho_pcb', 'etain': 'rho_pcb', 'ceramique': 'rho_pcb', 'serigraphie': 'rho_pcb', 'puce': 'rho_pbt', 'plastique': 'rho_pvc'}},
-            'contacts_serres': [['stator', 'carter'], ['bobinage', 'stator'], ['aimant', 'arbre'], ['cable_ames', 'cable_puissance'], ['cable_ames', 'cable_codeur'],
+            'contacts_serres': [[n, '*'] for n in noms if n.endswith('_ecorche')] + [['stator', 'carter'], ['bobinage', 'stator'], ['aimant', 'arbre'], ['cable_ames', 'cable_puissance'], ['cable_ames', 'cable_codeur'],
                                 ['cable_ames', 'codeur_hall_soudures'], ['cable_ames', 'codeur_pattes']],
         },
         'budget': {'corde': 0.02, 'triangles': 120000, 'piece': 30000, 'site': {'triangles': 450000, 'piece': 110000}},

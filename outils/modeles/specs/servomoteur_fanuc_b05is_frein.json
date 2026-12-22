@@ -1122,6 +1122,86 @@
    "unite": "kg·m²",
    "deduite": "inertie de 14,5 mm de rotor (allongement du β0.4iS au β0.5iS)"
   },
+  "d_cta": {
+   "valeur": 3.15,
+   "unite": "mm",
+   "deduite": "trou de centre à 60°, forme A (DIN 332-1, ISO 6411), taille courante pour ce diamètre d'arbre ; non coté par FANUC : avant-trou, bout avant"
+  },
+  "D_cta": {
+   "valeur": 6.7,
+   "unite": "mm",
+   "deduite": "trou de centre à 60°, forme A (DIN 332-1, ISO 6411), taille courante pour ce diamètre d'arbre ; non coté par FANUC : entrée, bout avant"
+  },
+  "t_cta": {
+   "valeur": 5,
+   "unite": "mm",
+   "deduite": "trou de centre à 60°, forme A (DIN 332-1, ISO 6411), taille courante pour ce diamètre d'arbre ; non coté par FANUC : profondeur cylindrique, bout avant"
+  },
+  "d_ctr": {
+   "valeur": 1.6,
+   "unite": "mm",
+   "deduite": "trou de centre à 60°, forme A (DIN 332-1, ISO 6411), taille courante pour ce diamètre d'arbre ; non coté par FANUC : avant-trou, bout arrière"
+  },
+  "D_ctr": {
+   "valeur": 3.35,
+   "unite": "mm",
+   "deduite": "trou de centre à 60°, forme A (DIN 332-1, ISO 6411), taille courante pour ce diamètre d'arbre ; non coté par FANUC : entrée, bout arrière"
+  },
+  "t_ctr": {
+   "valeur": 2.6,
+   "unite": "mm",
+   "deduite": "trou de centre à 60°, forme A (DIN 332-1, ISO 6411), taille courante pour ce diamètre d'arbre ; non coté par FANUC : profondeur cylindrique, bout arrière"
+  },
+  "z_fw0": {
+   "expr": "e_b + 3",
+   "unite": "mm",
+   "deduite": "fenêtre : début, derrière la bride"
+  },
+  "z_fw1": {
+   "expr": "p_vb + L_vb + 2",
+   "unite": "mm",
+   "deduite": "fenêtre : début de la partie large, après les vis de la bride"
+  },
+  "z_fw2": {
+   "expr": "z_vc - L_vc - 2",
+   "unite": "mm",
+   "deduite": "fenêtre : fin de la partie large, avant les vis du capot"
+  },
+  "z_fw3": {
+   "expr": "A - e_cap - 1",
+   "unite": "mm",
+   "deduite": "fenêtre : fin, devant le fond du capot"
+  },
+  "r_fw": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "fenêtre : rayon de la fraise dans les coins"
+  },
+  "e_fw": {
+   "valeur": 0.2,
+   "unite": "mm",
+   "deduite": "fenêtre : épaisseur de la peau de métal nu sur les tranches"
+  },
+  "y_fwe": {
+   "valeur": 10.5,
+   "unite": "mm",
+   "deduite": "fenêtre : demi-largeur entre les vis"
+  },
+  "y_fwb": {
+   "valeur": 21,
+   "unite": "mm",
+   "deduite": "fenêtre : bord bas de la partie large"
+  },
+  "y_fwh": {
+   "valeur": 21,
+   "unite": "mm",
+   "deduite": "fenêtre : bord haut de la partie large"
+  },
+  "x_fw": {
+   "valeur": 16,
+   "unite": "mm",
+   "deduite": "fenêtre : profondeur atteinte par la fraise, depuis l'axe (parois seules)"
+  },
   "r_cbp": {
    "valeur": 4.5,
    "unite": "mm",
@@ -1152,20 +1232,125 @@
    "unite": "mm",
    "deduite": "câble du codeur : rayon d'un conducteur isolé"
   },
-  "h_cb": {
-   "valeur": 21,
-   "unite": "mm",
-   "deduite": "montée du câble au-dessus de la fiche, virage compris"
+  "sx_cb": {
+   "valeur": -1,
+   "unite": "-",
+   "deduite": "côté où tombent les câbles : à l'opposé de la fenêtre des carters"
   },
-  "L_cb": {
+  "a_cb": {
    "valeur": 36,
    "unite": "mm",
-   "deduite": "longueur couchée"
+   "deduite": "demi-largeur de la crosse"
+  },
+  "h_cb": {
+   "valeur": 36,
+   "unite": "mm",
+   "deduite": "hauteur de la crosse"
+  },
+  "m_cb": {
+   "valeur": 62,
+   "unite": "mm",
+   "deduite": "tangente de la retombée, en haut"
+  },
+  "q_cb": {
+   "valeur": 62,
+   "unite": "mm",
+   "deduite": "tangente de la retombée, sur la table"
+  },
+  "X_cb": {
+   "valeur": 140,
+   "unite": "mm",
+   "deduite": "où le câble touche la table, depuis l'axe"
+  },
+  "L_cb": {
+   "valeur": 63,
+   "unite": "mm",
+   "deduite": "longueur couchée sur la table"
   },
   "pli_cb": {
-   "valeur": 16,
+   "valeur": 24,
    "unite": "mm",
-   "deduite": "rayon de courbure du câble dessiné : un seul virage, de 3,5 à 5 rayons de gaine"
+   "deduite": "rayon des raccords entre deux points de la courbe, sous sa plus petite courbure (32)"
+  },
+  "d_cb": {
+   "valeur": 14,
+   "unite": "mm",
+   "deduite": "écart de deux câbles couchés : ils ne restent pas parallèles"
+  },
+  "n_cb": {
+   "valeur": 12,
+   "unite": "-",
+   "deduite": "points par tronçon"
+  },
+  "t1_cb": {
+   "expr": "(1) / n_cb",
+   "unite": "-",
+   "deduite": "points de la courbe des câbles, répartis de 0 à 1"
+  },
+  "t2_cb": {
+   "expr": "(2) / n_cb",
+   "unite": "-",
+   "deduite": "points de la courbe des câbles, répartis de 0 à 1"
+  },
+  "t3_cb": {
+   "expr": "((2 * 1 + 1)) / n_cb",
+   "unite": "-",
+   "deduite": "points de la courbe des câbles, répartis de 0 à 1"
+  },
+  "t4_cb": {
+   "expr": "((2 * 2 + 0)) / n_cb",
+   "unite": "-",
+   "deduite": "points de la courbe des câbles, répartis de 0 à 1"
+  },
+  "t5_cb": {
+   "expr": "((2 * 2 + 1)) / n_cb",
+   "unite": "-",
+   "deduite": "points de la courbe des câbles, répartis de 0 à 1"
+  },
+  "t6_cb": {
+   "expr": "((2 * (2 * 1 + 1) + 0)) / n_cb",
+   "unite": "-",
+   "deduite": "points de la courbe des câbles, répartis de 0 à 1"
+  },
+  "t7_cb": {
+   "expr": "((2 * (2 * 1 + 1) + 1)) / n_cb",
+   "unite": "-",
+   "deduite": "points de la courbe des câbles, répartis de 0 à 1"
+  },
+  "t8_cb": {
+   "expr": "((2 * (2 * 2 + 0) + 0)) / n_cb",
+   "unite": "-",
+   "deduite": "points de la courbe des câbles, répartis de 0 à 1"
+  },
+  "t9_cb": {
+   "expr": "((2 * (2 * 2 + 0) + 1)) / n_cb",
+   "unite": "-",
+   "deduite": "points de la courbe des câbles, répartis de 0 à 1"
+  },
+  "t10_cb": {
+   "expr": "((2 * (2 * 2 + 1) + 0)) / n_cb",
+   "unite": "-",
+   "deduite": "points de la courbe des câbles, répartis de 0 à 1"
+  },
+  "t11_cb": {
+   "expr": "((2 * (2 * 2 + 1) + 1)) / n_cb",
+   "unite": "-",
+   "deduite": "points de la courbe des câbles, répartis de 0 à 1"
+  },
+  "t12_cb": {
+   "expr": "((2 * (2 * (2 * 1 + 1) + 0) + 0)) / n_cb",
+   "unite": "-",
+   "deduite": "points de la courbe des câbles, répartis de 0 à 1"
+  },
+  "b_cb": {
+   "valeur": 3,
+   "unite": "-",
+   "deduite": "trois : courbe de Bézier cubique, pente à 60° des trous de centre"
+  },
+  "c_cb": {
+   "valeur": 0.56,
+   "unite": "-",
+   "deduite": "tangente d'un quart d'ellipse, en fraction du demi-axe"
   },
   "L_am": {
    "valeur": 8,
@@ -10465,20 +10650,185 @@
           "C"
          ],
          [
-          0,
-          "R_fpw + h_cb",
+          "(1 - t1_cb) ** 2 * ((1 - t1_cb) * (0) + b_cb * t1_cb * (0)) + (t1_cb) ** 2 * (b_cb * (1 - t1_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t1_cb * (sx_cb * (a_cb)))",
+          "(1 - t1_cb) ** 2 * ((1 - t1_cb) * (R_fpw) + b_cb * t1_cb * (R_fpw + c_cb * h_cb)) + (t1_cb) ** 2 * (b_cb * (1 - t1_cb) * (R_fpw + h_cb) + t1_cb * (R_fpw + h_cb))",
           "C"
          ],
          [
-          "L_cb",
-          "R_fpw + h_cb",
+          "(1 - t2_cb) ** 2 * ((1 - t2_cb) * (0) + b_cb * t2_cb * (0)) + (t2_cb) ** 2 * (b_cb * (1 - t2_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t2_cb * (sx_cb * (a_cb)))",
+          "(1 - t2_cb) ** 2 * ((1 - t2_cb) * (R_fpw) + b_cb * t2_cb * (R_fpw + c_cb * h_cb)) + (t2_cb) ** 2 * (b_cb * (1 - t2_cb) * (R_fpw + h_cb) + t2_cb * (R_fpw + h_cb))",
           "C"
+         ],
+         [
+          "(1 - t3_cb) ** 2 * ((1 - t3_cb) * (0) + b_cb * t3_cb * (0)) + (t3_cb) ** 2 * (b_cb * (1 - t3_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t3_cb * (sx_cb * (a_cb)))",
+          "(1 - t3_cb) ** 2 * ((1 - t3_cb) * (R_fpw) + b_cb * t3_cb * (R_fpw + c_cb * h_cb)) + (t3_cb) ** 2 * (b_cb * (1 - t3_cb) * (R_fpw + h_cb) + t3_cb * (R_fpw + h_cb))",
+          "C"
+         ],
+         [
+          "(1 - t4_cb) ** 2 * ((1 - t4_cb) * (0) + b_cb * t4_cb * (0)) + (t4_cb) ** 2 * (b_cb * (1 - t4_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t4_cb * (sx_cb * (a_cb)))",
+          "(1 - t4_cb) ** 2 * ((1 - t4_cb) * (R_fpw) + b_cb * t4_cb * (R_fpw + c_cb * h_cb)) + (t4_cb) ** 2 * (b_cb * (1 - t4_cb) * (R_fpw + h_cb) + t4_cb * (R_fpw + h_cb))",
+          "C"
+         ],
+         [
+          "(1 - t5_cb) ** 2 * ((1 - t5_cb) * (0) + b_cb * t5_cb * (0)) + (t5_cb) ** 2 * (b_cb * (1 - t5_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t5_cb * (sx_cb * (a_cb)))",
+          "(1 - t5_cb) ** 2 * ((1 - t5_cb) * (R_fpw) + b_cb * t5_cb * (R_fpw + c_cb * h_cb)) + (t5_cb) ** 2 * (b_cb * (1 - t5_cb) * (R_fpw + h_cb) + t5_cb * (R_fpw + h_cb))",
+          "C"
+         ],
+         [
+          "(1 - t6_cb) ** 2 * ((1 - t6_cb) * (0) + b_cb * t6_cb * (0)) + (t6_cb) ** 2 * (b_cb * (1 - t6_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t6_cb * (sx_cb * (a_cb)))",
+          "(1 - t6_cb) ** 2 * ((1 - t6_cb) * (R_fpw) + b_cb * t6_cb * (R_fpw + c_cb * h_cb)) + (t6_cb) ** 2 * (b_cb * (1 - t6_cb) * (R_fpw + h_cb) + t6_cb * (R_fpw + h_cb))",
+          "C"
+         ],
+         [
+          "(1 - t7_cb) ** 2 * ((1 - t7_cb) * (0) + b_cb * t7_cb * (0)) + (t7_cb) ** 2 * (b_cb * (1 - t7_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t7_cb * (sx_cb * (a_cb)))",
+          "(1 - t7_cb) ** 2 * ((1 - t7_cb) * (R_fpw) + b_cb * t7_cb * (R_fpw + c_cb * h_cb)) + (t7_cb) ** 2 * (b_cb * (1 - t7_cb) * (R_fpw + h_cb) + t7_cb * (R_fpw + h_cb))",
+          "C"
+         ],
+         [
+          "(1 - t8_cb) ** 2 * ((1 - t8_cb) * (0) + b_cb * t8_cb * (0)) + (t8_cb) ** 2 * (b_cb * (1 - t8_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t8_cb * (sx_cb * (a_cb)))",
+          "(1 - t8_cb) ** 2 * ((1 - t8_cb) * (R_fpw) + b_cb * t8_cb * (R_fpw + c_cb * h_cb)) + (t8_cb) ** 2 * (b_cb * (1 - t8_cb) * (R_fpw + h_cb) + t8_cb * (R_fpw + h_cb))",
+          "C"
+         ],
+         [
+          "(1 - t9_cb) ** 2 * ((1 - t9_cb) * (0) + b_cb * t9_cb * (0)) + (t9_cb) ** 2 * (b_cb * (1 - t9_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t9_cb * (sx_cb * (a_cb)))",
+          "(1 - t9_cb) ** 2 * ((1 - t9_cb) * (R_fpw) + b_cb * t9_cb * (R_fpw + c_cb * h_cb)) + (t9_cb) ** 2 * (b_cb * (1 - t9_cb) * (R_fpw + h_cb) + t9_cb * (R_fpw + h_cb))",
+          "C"
+         ],
+         [
+          "(1 - t10_cb) ** 2 * ((1 - t10_cb) * (0) + b_cb * t10_cb * (0)) + (t10_cb) ** 2 * (b_cb * (1 - t10_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t10_cb * (sx_cb * (a_cb)))",
+          "(1 - t10_cb) ** 2 * ((1 - t10_cb) * (R_fpw) + b_cb * t10_cb * (R_fpw + c_cb * h_cb)) + (t10_cb) ** 2 * (b_cb * (1 - t10_cb) * (R_fpw + h_cb) + t10_cb * (R_fpw + h_cb))",
+          "C"
+         ],
+         [
+          "(1 - t11_cb) ** 2 * ((1 - t11_cb) * (0) + b_cb * t11_cb * (0)) + (t11_cb) ** 2 * (b_cb * (1 - t11_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t11_cb * (sx_cb * (a_cb)))",
+          "(1 - t11_cb) ** 2 * ((1 - t11_cb) * (R_fpw) + b_cb * t11_cb * (R_fpw + c_cb * h_cb)) + (t11_cb) ** 2 * (b_cb * (1 - t11_cb) * (R_fpw + h_cb) + t11_cb * (R_fpw + h_cb))",
+          "C"
+         ],
+         [
+          "(1 - t12_cb) ** 2 * ((1 - t12_cb) * (0) + b_cb * t12_cb * (0)) + (t12_cb) ** 2 * (b_cb * (1 - t12_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t12_cb * (sx_cb * (a_cb)))",
+          "(1 - t12_cb) ** 2 * ((1 - t12_cb) * (R_fpw) + b_cb * t12_cb * (R_fpw + c_cb * h_cb)) + (t12_cb) ** 2 * (b_cb * (1 - t12_cb) * (R_fpw + h_cb) + t12_cb * (R_fpw + h_cb))",
+          "C"
+         ],
+         [
+          "(1 - t1_cb) ** 2 * ((1 - t1_cb) * (sx_cb * (a_cb)) + b_cb * t1_cb * (sx_cb * (a_cb + m_cb))) + (t1_cb) ** 2 * (b_cb * (1 - t1_cb) * (sx_cb * (X_cb - q_cb)) + t1_cb * (sx_cb * (X_cb)))",
+          "(1 - t1_cb) ** 2 * ((1 - t1_cb) * (R_fpw + h_cb) + b_cb * t1_cb * (R_fpw + h_cb)) + (t1_cb) ** 2 * (b_cb * (1 - t1_cb) * (r_cbp - c_b / 2) + t1_cb * (r_cbp - c_b / 2))",
+          "C"
+         ],
+         [
+          "(1 - t2_cb) ** 2 * ((1 - t2_cb) * (sx_cb * (a_cb)) + b_cb * t2_cb * (sx_cb * (a_cb + m_cb))) + (t2_cb) ** 2 * (b_cb * (1 - t2_cb) * (sx_cb * (X_cb - q_cb)) + t2_cb * (sx_cb * (X_cb)))",
+          "(1 - t2_cb) ** 2 * ((1 - t2_cb) * (R_fpw + h_cb) + b_cb * t2_cb * (R_fpw + h_cb)) + (t2_cb) ** 2 * (b_cb * (1 - t2_cb) * (r_cbp - c_b / 2) + t2_cb * (r_cbp - c_b / 2))",
+          "C"
+         ],
+         [
+          "(1 - t3_cb) ** 2 * ((1 - t3_cb) * (sx_cb * (a_cb)) + b_cb * t3_cb * (sx_cb * (a_cb + m_cb))) + (t3_cb) ** 2 * (b_cb * (1 - t3_cb) * (sx_cb * (X_cb - q_cb)) + t3_cb * (sx_cb * (X_cb)))",
+          "(1 - t3_cb) ** 2 * ((1 - t3_cb) * (R_fpw + h_cb) + b_cb * t3_cb * (R_fpw + h_cb)) + (t3_cb) ** 2 * (b_cb * (1 - t3_cb) * (r_cbp - c_b / 2) + t3_cb * (r_cbp - c_b / 2))",
+          "C"
+         ],
+         [
+          "(1 - t4_cb) ** 2 * ((1 - t4_cb) * (sx_cb * (a_cb)) + b_cb * t4_cb * (sx_cb * (a_cb + m_cb))) + (t4_cb) ** 2 * (b_cb * (1 - t4_cb) * (sx_cb * (X_cb - q_cb)) + t4_cb * (sx_cb * (X_cb)))",
+          "(1 - t4_cb) ** 2 * ((1 - t4_cb) * (R_fpw + h_cb) + b_cb * t4_cb * (R_fpw + h_cb)) + (t4_cb) ** 2 * (b_cb * (1 - t4_cb) * (r_cbp - c_b / 2) + t4_cb * (r_cbp - c_b / 2))",
+          "C"
+         ],
+         [
+          "(1 - t5_cb) ** 2 * ((1 - t5_cb) * (sx_cb * (a_cb)) + b_cb * t5_cb * (sx_cb * (a_cb + m_cb))) + (t5_cb) ** 2 * (b_cb * (1 - t5_cb) * (sx_cb * (X_cb - q_cb)) + t5_cb * (sx_cb * (X_cb)))",
+          "(1 - t5_cb) ** 2 * ((1 - t5_cb) * (R_fpw + h_cb) + b_cb * t5_cb * (R_fpw + h_cb)) + (t5_cb) ** 2 * (b_cb * (1 - t5_cb) * (r_cbp - c_b / 2) + t5_cb * (r_cbp - c_b / 2))",
+          "C"
+         ],
+         [
+          "(1 - t6_cb) ** 2 * ((1 - t6_cb) * (sx_cb * (a_cb)) + b_cb * t6_cb * (sx_cb * (a_cb + m_cb))) + (t6_cb) ** 2 * (b_cb * (1 - t6_cb) * (sx_cb * (X_cb - q_cb)) + t6_cb * (sx_cb * (X_cb)))",
+          "(1 - t6_cb) ** 2 * ((1 - t6_cb) * (R_fpw + h_cb) + b_cb * t6_cb * (R_fpw + h_cb)) + (t6_cb) ** 2 * (b_cb * (1 - t6_cb) * (r_cbp - c_b / 2) + t6_cb * (r_cbp - c_b / 2))",
+          "C"
+         ],
+         [
+          "(1 - t7_cb) ** 2 * ((1 - t7_cb) * (sx_cb * (a_cb)) + b_cb * t7_cb * (sx_cb * (a_cb + m_cb))) + (t7_cb) ** 2 * (b_cb * (1 - t7_cb) * (sx_cb * (X_cb - q_cb)) + t7_cb * (sx_cb * (X_cb)))",
+          "(1 - t7_cb) ** 2 * ((1 - t7_cb) * (R_fpw + h_cb) + b_cb * t7_cb * (R_fpw + h_cb)) + (t7_cb) ** 2 * (b_cb * (1 - t7_cb) * (r_cbp - c_b / 2) + t7_cb * (r_cbp - c_b / 2))",
+          "C"
+         ],
+         [
+          "(1 - t8_cb) ** 2 * ((1 - t8_cb) * (sx_cb * (a_cb)) + b_cb * t8_cb * (sx_cb * (a_cb + m_cb))) + (t8_cb) ** 2 * (b_cb * (1 - t8_cb) * (sx_cb * (X_cb - q_cb)) + t8_cb * (sx_cb * (X_cb)))",
+          "(1 - t8_cb) ** 2 * ((1 - t8_cb) * (R_fpw + h_cb) + b_cb * t8_cb * (R_fpw + h_cb)) + (t8_cb) ** 2 * (b_cb * (1 - t8_cb) * (r_cbp - c_b / 2) + t8_cb * (r_cbp - c_b / 2))",
+          "C"
+         ],
+         [
+          "(1 - t9_cb) ** 2 * ((1 - t9_cb) * (sx_cb * (a_cb)) + b_cb * t9_cb * (sx_cb * (a_cb + m_cb))) + (t9_cb) ** 2 * (b_cb * (1 - t9_cb) * (sx_cb * (X_cb - q_cb)) + t9_cb * (sx_cb * (X_cb)))",
+          "(1 - t9_cb) ** 2 * ((1 - t9_cb) * (R_fpw + h_cb) + b_cb * t9_cb * (R_fpw + h_cb)) + (t9_cb) ** 2 * (b_cb * (1 - t9_cb) * (r_cbp - c_b / 2) + t9_cb * (r_cbp - c_b / 2))",
+          "C"
+         ],
+         [
+          "(1 - t10_cb) ** 2 * ((1 - t10_cb) * (sx_cb * (a_cb)) + b_cb * t10_cb * (sx_cb * (a_cb + m_cb))) + (t10_cb) ** 2 * (b_cb * (1 - t10_cb) * (sx_cb * (X_cb - q_cb)) + t10_cb * (sx_cb * (X_cb)))",
+          "(1 - t10_cb) ** 2 * ((1 - t10_cb) * (R_fpw + h_cb) + b_cb * t10_cb * (R_fpw + h_cb)) + (t10_cb) ** 2 * (b_cb * (1 - t10_cb) * (r_cbp - c_b / 2) + t10_cb * (r_cbp - c_b / 2))",
+          "C"
+         ],
+         [
+          "(1 - t11_cb) ** 2 * ((1 - t11_cb) * (sx_cb * (a_cb)) + b_cb * t11_cb * (sx_cb * (a_cb + m_cb))) + (t11_cb) ** 2 * (b_cb * (1 - t11_cb) * (sx_cb * (X_cb - q_cb)) + t11_cb * (sx_cb * (X_cb)))",
+          "(1 - t11_cb) ** 2 * ((1 - t11_cb) * (R_fpw + h_cb) + b_cb * t11_cb * (R_fpw + h_cb)) + (t11_cb) ** 2 * (b_cb * (1 - t11_cb) * (r_cbp - c_b / 2) + t11_cb * (r_cbp - c_b / 2))",
+          "C"
+         ],
+         [
+          "(1 - t12_cb) ** 2 * ((1 - t12_cb) * (sx_cb * (a_cb)) + b_cb * t12_cb * (sx_cb * (a_cb + m_cb))) + (t12_cb) ** 2 * (b_cb * (1 - t12_cb) * (sx_cb * (X_cb - q_cb)) + t12_cb * (sx_cb * (X_cb)))",
+          "(1 - t12_cb) ** 2 * ((1 - t12_cb) * (R_fpw + h_cb) + b_cb * t12_cb * (R_fpw + h_cb)) + (t12_cb) ** 2 * (b_cb * (1 - t12_cb) * (r_cbp - c_b / 2) + t12_cb * (r_cbp - c_b / 2))",
+          "C"
+         ],
+         [
+          "(1 - t2_cb) ** 2 * ((1 - t2_cb) * (sx_cb * (X_cb)) + b_cb * t2_cb * (sx_cb * (X_cb + L_cb / 2))) + (t2_cb) ** 2 * (b_cb * (1 - t2_cb) * (sx_cb * (X_cb + L_cb / 2)) + t2_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbp - c_b / 2",
+          "(1 - t2_cb) ** 2 * ((1 - t2_cb) * (C) + b_cb * t2_cb * (C)) + (t2_cb) ** 2 * (b_cb * (1 - t2_cb) * (C + (-1 / 2) * d_cb) + t2_cb * (C + (-1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t3_cb) ** 2 * ((1 - t3_cb) * (sx_cb * (X_cb)) + b_cb * t3_cb * (sx_cb * (X_cb + L_cb / 2))) + (t3_cb) ** 2 * (b_cb * (1 - t3_cb) * (sx_cb * (X_cb + L_cb / 2)) + t3_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbp - c_b / 2",
+          "(1 - t3_cb) ** 2 * ((1 - t3_cb) * (C) + b_cb * t3_cb * (C)) + (t3_cb) ** 2 * (b_cb * (1 - t3_cb) * (C + (-1 / 2) * d_cb) + t3_cb * (C + (-1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t4_cb) ** 2 * ((1 - t4_cb) * (sx_cb * (X_cb)) + b_cb * t4_cb * (sx_cb * (X_cb + L_cb / 2))) + (t4_cb) ** 2 * (b_cb * (1 - t4_cb) * (sx_cb * (X_cb + L_cb / 2)) + t4_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbp - c_b / 2",
+          "(1 - t4_cb) ** 2 * ((1 - t4_cb) * (C) + b_cb * t4_cb * (C)) + (t4_cb) ** 2 * (b_cb * (1 - t4_cb) * (C + (-1 / 2) * d_cb) + t4_cb * (C + (-1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t5_cb) ** 2 * ((1 - t5_cb) * (sx_cb * (X_cb)) + b_cb * t5_cb * (sx_cb * (X_cb + L_cb / 2))) + (t5_cb) ** 2 * (b_cb * (1 - t5_cb) * (sx_cb * (X_cb + L_cb / 2)) + t5_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbp - c_b / 2",
+          "(1 - t5_cb) ** 2 * ((1 - t5_cb) * (C) + b_cb * t5_cb * (C)) + (t5_cb) ** 2 * (b_cb * (1 - t5_cb) * (C + (-1 / 2) * d_cb) + t5_cb * (C + (-1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t6_cb) ** 2 * ((1 - t6_cb) * (sx_cb * (X_cb)) + b_cb * t6_cb * (sx_cb * (X_cb + L_cb / 2))) + (t6_cb) ** 2 * (b_cb * (1 - t6_cb) * (sx_cb * (X_cb + L_cb / 2)) + t6_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbp - c_b / 2",
+          "(1 - t6_cb) ** 2 * ((1 - t6_cb) * (C) + b_cb * t6_cb * (C)) + (t6_cb) ** 2 * (b_cb * (1 - t6_cb) * (C + (-1 / 2) * d_cb) + t6_cb * (C + (-1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t7_cb) ** 2 * ((1 - t7_cb) * (sx_cb * (X_cb)) + b_cb * t7_cb * (sx_cb * (X_cb + L_cb / 2))) + (t7_cb) ** 2 * (b_cb * (1 - t7_cb) * (sx_cb * (X_cb + L_cb / 2)) + t7_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbp - c_b / 2",
+          "(1 - t7_cb) ** 2 * ((1 - t7_cb) * (C) + b_cb * t7_cb * (C)) + (t7_cb) ** 2 * (b_cb * (1 - t7_cb) * (C + (-1 / 2) * d_cb) + t7_cb * (C + (-1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t8_cb) ** 2 * ((1 - t8_cb) * (sx_cb * (X_cb)) + b_cb * t8_cb * (sx_cb * (X_cb + L_cb / 2))) + (t8_cb) ** 2 * (b_cb * (1 - t8_cb) * (sx_cb * (X_cb + L_cb / 2)) + t8_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbp - c_b / 2",
+          "(1 - t8_cb) ** 2 * ((1 - t8_cb) * (C) + b_cb * t8_cb * (C)) + (t8_cb) ** 2 * (b_cb * (1 - t8_cb) * (C + (-1 / 2) * d_cb) + t8_cb * (C + (-1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t9_cb) ** 2 * ((1 - t9_cb) * (sx_cb * (X_cb)) + b_cb * t9_cb * (sx_cb * (X_cb + L_cb / 2))) + (t9_cb) ** 2 * (b_cb * (1 - t9_cb) * (sx_cb * (X_cb + L_cb / 2)) + t9_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbp - c_b / 2",
+          "(1 - t9_cb) ** 2 * ((1 - t9_cb) * (C) + b_cb * t9_cb * (C)) + (t9_cb) ** 2 * (b_cb * (1 - t9_cb) * (C + (-1 / 2) * d_cb) + t9_cb * (C + (-1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t10_cb) ** 2 * ((1 - t10_cb) * (sx_cb * (X_cb)) + b_cb * t10_cb * (sx_cb * (X_cb + L_cb / 2))) + (t10_cb) ** 2 * (b_cb * (1 - t10_cb) * (sx_cb * (X_cb + L_cb / 2)) + t10_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbp - c_b / 2",
+          "(1 - t10_cb) ** 2 * ((1 - t10_cb) * (C) + b_cb * t10_cb * (C)) + (t10_cb) ** 2 * (b_cb * (1 - t10_cb) * (C + (-1 / 2) * d_cb) + t10_cb * (C + (-1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t11_cb) ** 2 * ((1 - t11_cb) * (sx_cb * (X_cb)) + b_cb * t11_cb * (sx_cb * (X_cb + L_cb / 2))) + (t11_cb) ** 2 * (b_cb * (1 - t11_cb) * (sx_cb * (X_cb + L_cb / 2)) + t11_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbp - c_b / 2",
+          "(1 - t11_cb) ** 2 * ((1 - t11_cb) * (C) + b_cb * t11_cb * (C)) + (t11_cb) ** 2 * (b_cb * (1 - t11_cb) * (C + (-1 / 2) * d_cb) + t11_cb * (C + (-1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t12_cb) ** 2 * ((1 - t12_cb) * (sx_cb * (X_cb)) + b_cb * t12_cb * (sx_cb * (X_cb + L_cb / 2))) + (t12_cb) ** 2 * (b_cb * (1 - t12_cb) * (sx_cb * (X_cb + L_cb / 2)) + t12_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbp - c_b / 2",
+          "(1 - t12_cb) ** 2 * ((1 - t12_cb) * (C) + b_cb * t12_cb * (C)) + (t12_cb) ** 2 * (b_cb * (1 - t12_cb) * (C + (-1 / 2) * d_cb) + t12_cb * (C + (-1 / 2) * d_cb))"
          ]
         ],
         "r": "r_cbp",
         "pli": "pli_cb",
         "segments_section": 14,
-        "pas": 12
+        "pas": 1
        }
       },
       {
@@ -10490,20 +10840,185 @@
           "B"
          ],
          [
-          0,
-          "R_fcod + h_cb",
+          "(1 - t1_cb) ** 2 * ((1 - t1_cb) * (0) + b_cb * t1_cb * (0)) + (t1_cb) ** 2 * (b_cb * (1 - t1_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t1_cb * (sx_cb * (a_cb)))",
+          "(1 - t1_cb) ** 2 * ((1 - t1_cb) * (R_fcod) + b_cb * t1_cb * (R_fcod + c_cb * h_cb)) + (t1_cb) ** 2 * (b_cb * (1 - t1_cb) * (R_fcod + h_cb) + t1_cb * (R_fcod + h_cb))",
           "B"
          ],
          [
-          "L_cb",
-          "R_fcod + h_cb",
+          "(1 - t2_cb) ** 2 * ((1 - t2_cb) * (0) + b_cb * t2_cb * (0)) + (t2_cb) ** 2 * (b_cb * (1 - t2_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t2_cb * (sx_cb * (a_cb)))",
+          "(1 - t2_cb) ** 2 * ((1 - t2_cb) * (R_fcod) + b_cb * t2_cb * (R_fcod + c_cb * h_cb)) + (t2_cb) ** 2 * (b_cb * (1 - t2_cb) * (R_fcod + h_cb) + t2_cb * (R_fcod + h_cb))",
           "B"
+         ],
+         [
+          "(1 - t3_cb) ** 2 * ((1 - t3_cb) * (0) + b_cb * t3_cb * (0)) + (t3_cb) ** 2 * (b_cb * (1 - t3_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t3_cb * (sx_cb * (a_cb)))",
+          "(1 - t3_cb) ** 2 * ((1 - t3_cb) * (R_fcod) + b_cb * t3_cb * (R_fcod + c_cb * h_cb)) + (t3_cb) ** 2 * (b_cb * (1 - t3_cb) * (R_fcod + h_cb) + t3_cb * (R_fcod + h_cb))",
+          "B"
+         ],
+         [
+          "(1 - t4_cb) ** 2 * ((1 - t4_cb) * (0) + b_cb * t4_cb * (0)) + (t4_cb) ** 2 * (b_cb * (1 - t4_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t4_cb * (sx_cb * (a_cb)))",
+          "(1 - t4_cb) ** 2 * ((1 - t4_cb) * (R_fcod) + b_cb * t4_cb * (R_fcod + c_cb * h_cb)) + (t4_cb) ** 2 * (b_cb * (1 - t4_cb) * (R_fcod + h_cb) + t4_cb * (R_fcod + h_cb))",
+          "B"
+         ],
+         [
+          "(1 - t5_cb) ** 2 * ((1 - t5_cb) * (0) + b_cb * t5_cb * (0)) + (t5_cb) ** 2 * (b_cb * (1 - t5_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t5_cb * (sx_cb * (a_cb)))",
+          "(1 - t5_cb) ** 2 * ((1 - t5_cb) * (R_fcod) + b_cb * t5_cb * (R_fcod + c_cb * h_cb)) + (t5_cb) ** 2 * (b_cb * (1 - t5_cb) * (R_fcod + h_cb) + t5_cb * (R_fcod + h_cb))",
+          "B"
+         ],
+         [
+          "(1 - t6_cb) ** 2 * ((1 - t6_cb) * (0) + b_cb * t6_cb * (0)) + (t6_cb) ** 2 * (b_cb * (1 - t6_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t6_cb * (sx_cb * (a_cb)))",
+          "(1 - t6_cb) ** 2 * ((1 - t6_cb) * (R_fcod) + b_cb * t6_cb * (R_fcod + c_cb * h_cb)) + (t6_cb) ** 2 * (b_cb * (1 - t6_cb) * (R_fcod + h_cb) + t6_cb * (R_fcod + h_cb))",
+          "B"
+         ],
+         [
+          "(1 - t7_cb) ** 2 * ((1 - t7_cb) * (0) + b_cb * t7_cb * (0)) + (t7_cb) ** 2 * (b_cb * (1 - t7_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t7_cb * (sx_cb * (a_cb)))",
+          "(1 - t7_cb) ** 2 * ((1 - t7_cb) * (R_fcod) + b_cb * t7_cb * (R_fcod + c_cb * h_cb)) + (t7_cb) ** 2 * (b_cb * (1 - t7_cb) * (R_fcod + h_cb) + t7_cb * (R_fcod + h_cb))",
+          "B"
+         ],
+         [
+          "(1 - t8_cb) ** 2 * ((1 - t8_cb) * (0) + b_cb * t8_cb * (0)) + (t8_cb) ** 2 * (b_cb * (1 - t8_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t8_cb * (sx_cb * (a_cb)))",
+          "(1 - t8_cb) ** 2 * ((1 - t8_cb) * (R_fcod) + b_cb * t8_cb * (R_fcod + c_cb * h_cb)) + (t8_cb) ** 2 * (b_cb * (1 - t8_cb) * (R_fcod + h_cb) + t8_cb * (R_fcod + h_cb))",
+          "B"
+         ],
+         [
+          "(1 - t9_cb) ** 2 * ((1 - t9_cb) * (0) + b_cb * t9_cb * (0)) + (t9_cb) ** 2 * (b_cb * (1 - t9_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t9_cb * (sx_cb * (a_cb)))",
+          "(1 - t9_cb) ** 2 * ((1 - t9_cb) * (R_fcod) + b_cb * t9_cb * (R_fcod + c_cb * h_cb)) + (t9_cb) ** 2 * (b_cb * (1 - t9_cb) * (R_fcod + h_cb) + t9_cb * (R_fcod + h_cb))",
+          "B"
+         ],
+         [
+          "(1 - t10_cb) ** 2 * ((1 - t10_cb) * (0) + b_cb * t10_cb * (0)) + (t10_cb) ** 2 * (b_cb * (1 - t10_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t10_cb * (sx_cb * (a_cb)))",
+          "(1 - t10_cb) ** 2 * ((1 - t10_cb) * (R_fcod) + b_cb * t10_cb * (R_fcod + c_cb * h_cb)) + (t10_cb) ** 2 * (b_cb * (1 - t10_cb) * (R_fcod + h_cb) + t10_cb * (R_fcod + h_cb))",
+          "B"
+         ],
+         [
+          "(1 - t11_cb) ** 2 * ((1 - t11_cb) * (0) + b_cb * t11_cb * (0)) + (t11_cb) ** 2 * (b_cb * (1 - t11_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t11_cb * (sx_cb * (a_cb)))",
+          "(1 - t11_cb) ** 2 * ((1 - t11_cb) * (R_fcod) + b_cb * t11_cb * (R_fcod + c_cb * h_cb)) + (t11_cb) ** 2 * (b_cb * (1 - t11_cb) * (R_fcod + h_cb) + t11_cb * (R_fcod + h_cb))",
+          "B"
+         ],
+         [
+          "(1 - t12_cb) ** 2 * ((1 - t12_cb) * (0) + b_cb * t12_cb * (0)) + (t12_cb) ** 2 * (b_cb * (1 - t12_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t12_cb * (sx_cb * (a_cb)))",
+          "(1 - t12_cb) ** 2 * ((1 - t12_cb) * (R_fcod) + b_cb * t12_cb * (R_fcod + c_cb * h_cb)) + (t12_cb) ** 2 * (b_cb * (1 - t12_cb) * (R_fcod + h_cb) + t12_cb * (R_fcod + h_cb))",
+          "B"
+         ],
+         [
+          "(1 - t1_cb) ** 2 * ((1 - t1_cb) * (sx_cb * (a_cb)) + b_cb * t1_cb * (sx_cb * (a_cb + m_cb))) + (t1_cb) ** 2 * (b_cb * (1 - t1_cb) * (sx_cb * (X_cb - q_cb)) + t1_cb * (sx_cb * (X_cb)))",
+          "(1 - t1_cb) ** 2 * ((1 - t1_cb) * (R_fcod + h_cb) + b_cb * t1_cb * (R_fcod + h_cb)) + (t1_cb) ** 2 * (b_cb * (1 - t1_cb) * (r_cbc - c_b / 2) + t1_cb * (r_cbc - c_b / 2))",
+          "B"
+         ],
+         [
+          "(1 - t2_cb) ** 2 * ((1 - t2_cb) * (sx_cb * (a_cb)) + b_cb * t2_cb * (sx_cb * (a_cb + m_cb))) + (t2_cb) ** 2 * (b_cb * (1 - t2_cb) * (sx_cb * (X_cb - q_cb)) + t2_cb * (sx_cb * (X_cb)))",
+          "(1 - t2_cb) ** 2 * ((1 - t2_cb) * (R_fcod + h_cb) + b_cb * t2_cb * (R_fcod + h_cb)) + (t2_cb) ** 2 * (b_cb * (1 - t2_cb) * (r_cbc - c_b / 2) + t2_cb * (r_cbc - c_b / 2))",
+          "B"
+         ],
+         [
+          "(1 - t3_cb) ** 2 * ((1 - t3_cb) * (sx_cb * (a_cb)) + b_cb * t3_cb * (sx_cb * (a_cb + m_cb))) + (t3_cb) ** 2 * (b_cb * (1 - t3_cb) * (sx_cb * (X_cb - q_cb)) + t3_cb * (sx_cb * (X_cb)))",
+          "(1 - t3_cb) ** 2 * ((1 - t3_cb) * (R_fcod + h_cb) + b_cb * t3_cb * (R_fcod + h_cb)) + (t3_cb) ** 2 * (b_cb * (1 - t3_cb) * (r_cbc - c_b / 2) + t3_cb * (r_cbc - c_b / 2))",
+          "B"
+         ],
+         [
+          "(1 - t4_cb) ** 2 * ((1 - t4_cb) * (sx_cb * (a_cb)) + b_cb * t4_cb * (sx_cb * (a_cb + m_cb))) + (t4_cb) ** 2 * (b_cb * (1 - t4_cb) * (sx_cb * (X_cb - q_cb)) + t4_cb * (sx_cb * (X_cb)))",
+          "(1 - t4_cb) ** 2 * ((1 - t4_cb) * (R_fcod + h_cb) + b_cb * t4_cb * (R_fcod + h_cb)) + (t4_cb) ** 2 * (b_cb * (1 - t4_cb) * (r_cbc - c_b / 2) + t4_cb * (r_cbc - c_b / 2))",
+          "B"
+         ],
+         [
+          "(1 - t5_cb) ** 2 * ((1 - t5_cb) * (sx_cb * (a_cb)) + b_cb * t5_cb * (sx_cb * (a_cb + m_cb))) + (t5_cb) ** 2 * (b_cb * (1 - t5_cb) * (sx_cb * (X_cb - q_cb)) + t5_cb * (sx_cb * (X_cb)))",
+          "(1 - t5_cb) ** 2 * ((1 - t5_cb) * (R_fcod + h_cb) + b_cb * t5_cb * (R_fcod + h_cb)) + (t5_cb) ** 2 * (b_cb * (1 - t5_cb) * (r_cbc - c_b / 2) + t5_cb * (r_cbc - c_b / 2))",
+          "B"
+         ],
+         [
+          "(1 - t6_cb) ** 2 * ((1 - t6_cb) * (sx_cb * (a_cb)) + b_cb * t6_cb * (sx_cb * (a_cb + m_cb))) + (t6_cb) ** 2 * (b_cb * (1 - t6_cb) * (sx_cb * (X_cb - q_cb)) + t6_cb * (sx_cb * (X_cb)))",
+          "(1 - t6_cb) ** 2 * ((1 - t6_cb) * (R_fcod + h_cb) + b_cb * t6_cb * (R_fcod + h_cb)) + (t6_cb) ** 2 * (b_cb * (1 - t6_cb) * (r_cbc - c_b / 2) + t6_cb * (r_cbc - c_b / 2))",
+          "B"
+         ],
+         [
+          "(1 - t7_cb) ** 2 * ((1 - t7_cb) * (sx_cb * (a_cb)) + b_cb * t7_cb * (sx_cb * (a_cb + m_cb))) + (t7_cb) ** 2 * (b_cb * (1 - t7_cb) * (sx_cb * (X_cb - q_cb)) + t7_cb * (sx_cb * (X_cb)))",
+          "(1 - t7_cb) ** 2 * ((1 - t7_cb) * (R_fcod + h_cb) + b_cb * t7_cb * (R_fcod + h_cb)) + (t7_cb) ** 2 * (b_cb * (1 - t7_cb) * (r_cbc - c_b / 2) + t7_cb * (r_cbc - c_b / 2))",
+          "B"
+         ],
+         [
+          "(1 - t8_cb) ** 2 * ((1 - t8_cb) * (sx_cb * (a_cb)) + b_cb * t8_cb * (sx_cb * (a_cb + m_cb))) + (t8_cb) ** 2 * (b_cb * (1 - t8_cb) * (sx_cb * (X_cb - q_cb)) + t8_cb * (sx_cb * (X_cb)))",
+          "(1 - t8_cb) ** 2 * ((1 - t8_cb) * (R_fcod + h_cb) + b_cb * t8_cb * (R_fcod + h_cb)) + (t8_cb) ** 2 * (b_cb * (1 - t8_cb) * (r_cbc - c_b / 2) + t8_cb * (r_cbc - c_b / 2))",
+          "B"
+         ],
+         [
+          "(1 - t9_cb) ** 2 * ((1 - t9_cb) * (sx_cb * (a_cb)) + b_cb * t9_cb * (sx_cb * (a_cb + m_cb))) + (t9_cb) ** 2 * (b_cb * (1 - t9_cb) * (sx_cb * (X_cb - q_cb)) + t9_cb * (sx_cb * (X_cb)))",
+          "(1 - t9_cb) ** 2 * ((1 - t9_cb) * (R_fcod + h_cb) + b_cb * t9_cb * (R_fcod + h_cb)) + (t9_cb) ** 2 * (b_cb * (1 - t9_cb) * (r_cbc - c_b / 2) + t9_cb * (r_cbc - c_b / 2))",
+          "B"
+         ],
+         [
+          "(1 - t10_cb) ** 2 * ((1 - t10_cb) * (sx_cb * (a_cb)) + b_cb * t10_cb * (sx_cb * (a_cb + m_cb))) + (t10_cb) ** 2 * (b_cb * (1 - t10_cb) * (sx_cb * (X_cb - q_cb)) + t10_cb * (sx_cb * (X_cb)))",
+          "(1 - t10_cb) ** 2 * ((1 - t10_cb) * (R_fcod + h_cb) + b_cb * t10_cb * (R_fcod + h_cb)) + (t10_cb) ** 2 * (b_cb * (1 - t10_cb) * (r_cbc - c_b / 2) + t10_cb * (r_cbc - c_b / 2))",
+          "B"
+         ],
+         [
+          "(1 - t11_cb) ** 2 * ((1 - t11_cb) * (sx_cb * (a_cb)) + b_cb * t11_cb * (sx_cb * (a_cb + m_cb))) + (t11_cb) ** 2 * (b_cb * (1 - t11_cb) * (sx_cb * (X_cb - q_cb)) + t11_cb * (sx_cb * (X_cb)))",
+          "(1 - t11_cb) ** 2 * ((1 - t11_cb) * (R_fcod + h_cb) + b_cb * t11_cb * (R_fcod + h_cb)) + (t11_cb) ** 2 * (b_cb * (1 - t11_cb) * (r_cbc - c_b / 2) + t11_cb * (r_cbc - c_b / 2))",
+          "B"
+         ],
+         [
+          "(1 - t12_cb) ** 2 * ((1 - t12_cb) * (sx_cb * (a_cb)) + b_cb * t12_cb * (sx_cb * (a_cb + m_cb))) + (t12_cb) ** 2 * (b_cb * (1 - t12_cb) * (sx_cb * (X_cb - q_cb)) + t12_cb * (sx_cb * (X_cb)))",
+          "(1 - t12_cb) ** 2 * ((1 - t12_cb) * (R_fcod + h_cb) + b_cb * t12_cb * (R_fcod + h_cb)) + (t12_cb) ** 2 * (b_cb * (1 - t12_cb) * (r_cbc - c_b / 2) + t12_cb * (r_cbc - c_b / 2))",
+          "B"
+         ],
+         [
+          "(1 - t2_cb) ** 2 * ((1 - t2_cb) * (sx_cb * (X_cb)) + b_cb * t2_cb * (sx_cb * (X_cb + L_cb / 2))) + (t2_cb) ** 2 * (b_cb * (1 - t2_cb) * (sx_cb * (X_cb + L_cb / 2)) + t2_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbc - c_b / 2",
+          "(1 - t2_cb) ** 2 * ((1 - t2_cb) * (B) + b_cb * t2_cb * (B)) + (t2_cb) ** 2 * (b_cb * (1 - t2_cb) * (B + (0) * d_cb) + t2_cb * (B + (0) * d_cb))"
+         ],
+         [
+          "(1 - t3_cb) ** 2 * ((1 - t3_cb) * (sx_cb * (X_cb)) + b_cb * t3_cb * (sx_cb * (X_cb + L_cb / 2))) + (t3_cb) ** 2 * (b_cb * (1 - t3_cb) * (sx_cb * (X_cb + L_cb / 2)) + t3_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbc - c_b / 2",
+          "(1 - t3_cb) ** 2 * ((1 - t3_cb) * (B) + b_cb * t3_cb * (B)) + (t3_cb) ** 2 * (b_cb * (1 - t3_cb) * (B + (0) * d_cb) + t3_cb * (B + (0) * d_cb))"
+         ],
+         [
+          "(1 - t4_cb) ** 2 * ((1 - t4_cb) * (sx_cb * (X_cb)) + b_cb * t4_cb * (sx_cb * (X_cb + L_cb / 2))) + (t4_cb) ** 2 * (b_cb * (1 - t4_cb) * (sx_cb * (X_cb + L_cb / 2)) + t4_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbc - c_b / 2",
+          "(1 - t4_cb) ** 2 * ((1 - t4_cb) * (B) + b_cb * t4_cb * (B)) + (t4_cb) ** 2 * (b_cb * (1 - t4_cb) * (B + (0) * d_cb) + t4_cb * (B + (0) * d_cb))"
+         ],
+         [
+          "(1 - t5_cb) ** 2 * ((1 - t5_cb) * (sx_cb * (X_cb)) + b_cb * t5_cb * (sx_cb * (X_cb + L_cb / 2))) + (t5_cb) ** 2 * (b_cb * (1 - t5_cb) * (sx_cb * (X_cb + L_cb / 2)) + t5_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbc - c_b / 2",
+          "(1 - t5_cb) ** 2 * ((1 - t5_cb) * (B) + b_cb * t5_cb * (B)) + (t5_cb) ** 2 * (b_cb * (1 - t5_cb) * (B + (0) * d_cb) + t5_cb * (B + (0) * d_cb))"
+         ],
+         [
+          "(1 - t6_cb) ** 2 * ((1 - t6_cb) * (sx_cb * (X_cb)) + b_cb * t6_cb * (sx_cb * (X_cb + L_cb / 2))) + (t6_cb) ** 2 * (b_cb * (1 - t6_cb) * (sx_cb * (X_cb + L_cb / 2)) + t6_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbc - c_b / 2",
+          "(1 - t6_cb) ** 2 * ((1 - t6_cb) * (B) + b_cb * t6_cb * (B)) + (t6_cb) ** 2 * (b_cb * (1 - t6_cb) * (B + (0) * d_cb) + t6_cb * (B + (0) * d_cb))"
+         ],
+         [
+          "(1 - t7_cb) ** 2 * ((1 - t7_cb) * (sx_cb * (X_cb)) + b_cb * t7_cb * (sx_cb * (X_cb + L_cb / 2))) + (t7_cb) ** 2 * (b_cb * (1 - t7_cb) * (sx_cb * (X_cb + L_cb / 2)) + t7_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbc - c_b / 2",
+          "(1 - t7_cb) ** 2 * ((1 - t7_cb) * (B) + b_cb * t7_cb * (B)) + (t7_cb) ** 2 * (b_cb * (1 - t7_cb) * (B + (0) * d_cb) + t7_cb * (B + (0) * d_cb))"
+         ],
+         [
+          "(1 - t8_cb) ** 2 * ((1 - t8_cb) * (sx_cb * (X_cb)) + b_cb * t8_cb * (sx_cb * (X_cb + L_cb / 2))) + (t8_cb) ** 2 * (b_cb * (1 - t8_cb) * (sx_cb * (X_cb + L_cb / 2)) + t8_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbc - c_b / 2",
+          "(1 - t8_cb) ** 2 * ((1 - t8_cb) * (B) + b_cb * t8_cb * (B)) + (t8_cb) ** 2 * (b_cb * (1 - t8_cb) * (B + (0) * d_cb) + t8_cb * (B + (0) * d_cb))"
+         ],
+         [
+          "(1 - t9_cb) ** 2 * ((1 - t9_cb) * (sx_cb * (X_cb)) + b_cb * t9_cb * (sx_cb * (X_cb + L_cb / 2))) + (t9_cb) ** 2 * (b_cb * (1 - t9_cb) * (sx_cb * (X_cb + L_cb / 2)) + t9_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbc - c_b / 2",
+          "(1 - t9_cb) ** 2 * ((1 - t9_cb) * (B) + b_cb * t9_cb * (B)) + (t9_cb) ** 2 * (b_cb * (1 - t9_cb) * (B + (0) * d_cb) + t9_cb * (B + (0) * d_cb))"
+         ],
+         [
+          "(1 - t10_cb) ** 2 * ((1 - t10_cb) * (sx_cb * (X_cb)) + b_cb * t10_cb * (sx_cb * (X_cb + L_cb / 2))) + (t10_cb) ** 2 * (b_cb * (1 - t10_cb) * (sx_cb * (X_cb + L_cb / 2)) + t10_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbc - c_b / 2",
+          "(1 - t10_cb) ** 2 * ((1 - t10_cb) * (B) + b_cb * t10_cb * (B)) + (t10_cb) ** 2 * (b_cb * (1 - t10_cb) * (B + (0) * d_cb) + t10_cb * (B + (0) * d_cb))"
+         ],
+         [
+          "(1 - t11_cb) ** 2 * ((1 - t11_cb) * (sx_cb * (X_cb)) + b_cb * t11_cb * (sx_cb * (X_cb + L_cb / 2))) + (t11_cb) ** 2 * (b_cb * (1 - t11_cb) * (sx_cb * (X_cb + L_cb / 2)) + t11_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbc - c_b / 2",
+          "(1 - t11_cb) ** 2 * ((1 - t11_cb) * (B) + b_cb * t11_cb * (B)) + (t11_cb) ** 2 * (b_cb * (1 - t11_cb) * (B + (0) * d_cb) + t11_cb * (B + (0) * d_cb))"
+         ],
+         [
+          "(1 - t12_cb) ** 2 * ((1 - t12_cb) * (sx_cb * (X_cb)) + b_cb * t12_cb * (sx_cb * (X_cb + L_cb / 2))) + (t12_cb) ** 2 * (b_cb * (1 - t12_cb) * (sx_cb * (X_cb + L_cb / 2)) + t12_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbc - c_b / 2",
+          "(1 - t12_cb) ** 2 * ((1 - t12_cb) * (B) + b_cb * t12_cb * (B)) + (t12_cb) ** 2 * (b_cb * (1 - t12_cb) * (B + (0) * d_cb) + t12_cb * (B + (0) * d_cb))"
          ]
         ],
         "r": "r_cbc",
         "pli": "pli_cb",
         "segments_section": 14,
-        "pas": 12
+        "pas": 1
        }
       },
       {
@@ -10515,20 +11030,185 @@
           "z_cfr"
          ],
          [
-          0,
-          "R_ffr + h_cb",
+          "(1 - t1_cb) ** 2 * ((1 - t1_cb) * (0) + b_cb * t1_cb * (0)) + (t1_cb) ** 2 * (b_cb * (1 - t1_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t1_cb * (sx_cb * (a_cb)))",
+          "(1 - t1_cb) ** 2 * ((1 - t1_cb) * (R_ffr) + b_cb * t1_cb * (R_ffr + c_cb * h_cb)) + (t1_cb) ** 2 * (b_cb * (1 - t1_cb) * (R_ffr + h_cb) + t1_cb * (R_ffr + h_cb))",
           "z_cfr"
          ],
          [
-          "L_cb",
-          "R_ffr + h_cb",
+          "(1 - t2_cb) ** 2 * ((1 - t2_cb) * (0) + b_cb * t2_cb * (0)) + (t2_cb) ** 2 * (b_cb * (1 - t2_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t2_cb * (sx_cb * (a_cb)))",
+          "(1 - t2_cb) ** 2 * ((1 - t2_cb) * (R_ffr) + b_cb * t2_cb * (R_ffr + c_cb * h_cb)) + (t2_cb) ** 2 * (b_cb * (1 - t2_cb) * (R_ffr + h_cb) + t2_cb * (R_ffr + h_cb))",
           "z_cfr"
+         ],
+         [
+          "(1 - t3_cb) ** 2 * ((1 - t3_cb) * (0) + b_cb * t3_cb * (0)) + (t3_cb) ** 2 * (b_cb * (1 - t3_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t3_cb * (sx_cb * (a_cb)))",
+          "(1 - t3_cb) ** 2 * ((1 - t3_cb) * (R_ffr) + b_cb * t3_cb * (R_ffr + c_cb * h_cb)) + (t3_cb) ** 2 * (b_cb * (1 - t3_cb) * (R_ffr + h_cb) + t3_cb * (R_ffr + h_cb))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t4_cb) ** 2 * ((1 - t4_cb) * (0) + b_cb * t4_cb * (0)) + (t4_cb) ** 2 * (b_cb * (1 - t4_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t4_cb * (sx_cb * (a_cb)))",
+          "(1 - t4_cb) ** 2 * ((1 - t4_cb) * (R_ffr) + b_cb * t4_cb * (R_ffr + c_cb * h_cb)) + (t4_cb) ** 2 * (b_cb * (1 - t4_cb) * (R_ffr + h_cb) + t4_cb * (R_ffr + h_cb))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t5_cb) ** 2 * ((1 - t5_cb) * (0) + b_cb * t5_cb * (0)) + (t5_cb) ** 2 * (b_cb * (1 - t5_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t5_cb * (sx_cb * (a_cb)))",
+          "(1 - t5_cb) ** 2 * ((1 - t5_cb) * (R_ffr) + b_cb * t5_cb * (R_ffr + c_cb * h_cb)) + (t5_cb) ** 2 * (b_cb * (1 - t5_cb) * (R_ffr + h_cb) + t5_cb * (R_ffr + h_cb))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t6_cb) ** 2 * ((1 - t6_cb) * (0) + b_cb * t6_cb * (0)) + (t6_cb) ** 2 * (b_cb * (1 - t6_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t6_cb * (sx_cb * (a_cb)))",
+          "(1 - t6_cb) ** 2 * ((1 - t6_cb) * (R_ffr) + b_cb * t6_cb * (R_ffr + c_cb * h_cb)) + (t6_cb) ** 2 * (b_cb * (1 - t6_cb) * (R_ffr + h_cb) + t6_cb * (R_ffr + h_cb))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t7_cb) ** 2 * ((1 - t7_cb) * (0) + b_cb * t7_cb * (0)) + (t7_cb) ** 2 * (b_cb * (1 - t7_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t7_cb * (sx_cb * (a_cb)))",
+          "(1 - t7_cb) ** 2 * ((1 - t7_cb) * (R_ffr) + b_cb * t7_cb * (R_ffr + c_cb * h_cb)) + (t7_cb) ** 2 * (b_cb * (1 - t7_cb) * (R_ffr + h_cb) + t7_cb * (R_ffr + h_cb))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t8_cb) ** 2 * ((1 - t8_cb) * (0) + b_cb * t8_cb * (0)) + (t8_cb) ** 2 * (b_cb * (1 - t8_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t8_cb * (sx_cb * (a_cb)))",
+          "(1 - t8_cb) ** 2 * ((1 - t8_cb) * (R_ffr) + b_cb * t8_cb * (R_ffr + c_cb * h_cb)) + (t8_cb) ** 2 * (b_cb * (1 - t8_cb) * (R_ffr + h_cb) + t8_cb * (R_ffr + h_cb))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t9_cb) ** 2 * ((1 - t9_cb) * (0) + b_cb * t9_cb * (0)) + (t9_cb) ** 2 * (b_cb * (1 - t9_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t9_cb * (sx_cb * (a_cb)))",
+          "(1 - t9_cb) ** 2 * ((1 - t9_cb) * (R_ffr) + b_cb * t9_cb * (R_ffr + c_cb * h_cb)) + (t9_cb) ** 2 * (b_cb * (1 - t9_cb) * (R_ffr + h_cb) + t9_cb * (R_ffr + h_cb))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t10_cb) ** 2 * ((1 - t10_cb) * (0) + b_cb * t10_cb * (0)) + (t10_cb) ** 2 * (b_cb * (1 - t10_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t10_cb * (sx_cb * (a_cb)))",
+          "(1 - t10_cb) ** 2 * ((1 - t10_cb) * (R_ffr) + b_cb * t10_cb * (R_ffr + c_cb * h_cb)) + (t10_cb) ** 2 * (b_cb * (1 - t10_cb) * (R_ffr + h_cb) + t10_cb * (R_ffr + h_cb))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t11_cb) ** 2 * ((1 - t11_cb) * (0) + b_cb * t11_cb * (0)) + (t11_cb) ** 2 * (b_cb * (1 - t11_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t11_cb * (sx_cb * (a_cb)))",
+          "(1 - t11_cb) ** 2 * ((1 - t11_cb) * (R_ffr) + b_cb * t11_cb * (R_ffr + c_cb * h_cb)) + (t11_cb) ** 2 * (b_cb * (1 - t11_cb) * (R_ffr + h_cb) + t11_cb * (R_ffr + h_cb))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t12_cb) ** 2 * ((1 - t12_cb) * (0) + b_cb * t12_cb * (0)) + (t12_cb) ** 2 * (b_cb * (1 - t12_cb) * (sx_cb * (a_cb - c_cb * a_cb)) + t12_cb * (sx_cb * (a_cb)))",
+          "(1 - t12_cb) ** 2 * ((1 - t12_cb) * (R_ffr) + b_cb * t12_cb * (R_ffr + c_cb * h_cb)) + (t12_cb) ** 2 * (b_cb * (1 - t12_cb) * (R_ffr + h_cb) + t12_cb * (R_ffr + h_cb))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t1_cb) ** 2 * ((1 - t1_cb) * (sx_cb * (a_cb)) + b_cb * t1_cb * (sx_cb * (a_cb + m_cb))) + (t1_cb) ** 2 * (b_cb * (1 - t1_cb) * (sx_cb * (X_cb - q_cb)) + t1_cb * (sx_cb * (X_cb)))",
+          "(1 - t1_cb) ** 2 * ((1 - t1_cb) * (R_ffr + h_cb) + b_cb * t1_cb * (R_ffr + h_cb)) + (t1_cb) ** 2 * (b_cb * (1 - t1_cb) * (r_cbf - c_b / 2) + t1_cb * (r_cbf - c_b / 2))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t2_cb) ** 2 * ((1 - t2_cb) * (sx_cb * (a_cb)) + b_cb * t2_cb * (sx_cb * (a_cb + m_cb))) + (t2_cb) ** 2 * (b_cb * (1 - t2_cb) * (sx_cb * (X_cb - q_cb)) + t2_cb * (sx_cb * (X_cb)))",
+          "(1 - t2_cb) ** 2 * ((1 - t2_cb) * (R_ffr + h_cb) + b_cb * t2_cb * (R_ffr + h_cb)) + (t2_cb) ** 2 * (b_cb * (1 - t2_cb) * (r_cbf - c_b / 2) + t2_cb * (r_cbf - c_b / 2))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t3_cb) ** 2 * ((1 - t3_cb) * (sx_cb * (a_cb)) + b_cb * t3_cb * (sx_cb * (a_cb + m_cb))) + (t3_cb) ** 2 * (b_cb * (1 - t3_cb) * (sx_cb * (X_cb - q_cb)) + t3_cb * (sx_cb * (X_cb)))",
+          "(1 - t3_cb) ** 2 * ((1 - t3_cb) * (R_ffr + h_cb) + b_cb * t3_cb * (R_ffr + h_cb)) + (t3_cb) ** 2 * (b_cb * (1 - t3_cb) * (r_cbf - c_b / 2) + t3_cb * (r_cbf - c_b / 2))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t4_cb) ** 2 * ((1 - t4_cb) * (sx_cb * (a_cb)) + b_cb * t4_cb * (sx_cb * (a_cb + m_cb))) + (t4_cb) ** 2 * (b_cb * (1 - t4_cb) * (sx_cb * (X_cb - q_cb)) + t4_cb * (sx_cb * (X_cb)))",
+          "(1 - t4_cb) ** 2 * ((1 - t4_cb) * (R_ffr + h_cb) + b_cb * t4_cb * (R_ffr + h_cb)) + (t4_cb) ** 2 * (b_cb * (1 - t4_cb) * (r_cbf - c_b / 2) + t4_cb * (r_cbf - c_b / 2))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t5_cb) ** 2 * ((1 - t5_cb) * (sx_cb * (a_cb)) + b_cb * t5_cb * (sx_cb * (a_cb + m_cb))) + (t5_cb) ** 2 * (b_cb * (1 - t5_cb) * (sx_cb * (X_cb - q_cb)) + t5_cb * (sx_cb * (X_cb)))",
+          "(1 - t5_cb) ** 2 * ((1 - t5_cb) * (R_ffr + h_cb) + b_cb * t5_cb * (R_ffr + h_cb)) + (t5_cb) ** 2 * (b_cb * (1 - t5_cb) * (r_cbf - c_b / 2) + t5_cb * (r_cbf - c_b / 2))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t6_cb) ** 2 * ((1 - t6_cb) * (sx_cb * (a_cb)) + b_cb * t6_cb * (sx_cb * (a_cb + m_cb))) + (t6_cb) ** 2 * (b_cb * (1 - t6_cb) * (sx_cb * (X_cb - q_cb)) + t6_cb * (sx_cb * (X_cb)))",
+          "(1 - t6_cb) ** 2 * ((1 - t6_cb) * (R_ffr + h_cb) + b_cb * t6_cb * (R_ffr + h_cb)) + (t6_cb) ** 2 * (b_cb * (1 - t6_cb) * (r_cbf - c_b / 2) + t6_cb * (r_cbf - c_b / 2))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t7_cb) ** 2 * ((1 - t7_cb) * (sx_cb * (a_cb)) + b_cb * t7_cb * (sx_cb * (a_cb + m_cb))) + (t7_cb) ** 2 * (b_cb * (1 - t7_cb) * (sx_cb * (X_cb - q_cb)) + t7_cb * (sx_cb * (X_cb)))",
+          "(1 - t7_cb) ** 2 * ((1 - t7_cb) * (R_ffr + h_cb) + b_cb * t7_cb * (R_ffr + h_cb)) + (t7_cb) ** 2 * (b_cb * (1 - t7_cb) * (r_cbf - c_b / 2) + t7_cb * (r_cbf - c_b / 2))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t8_cb) ** 2 * ((1 - t8_cb) * (sx_cb * (a_cb)) + b_cb * t8_cb * (sx_cb * (a_cb + m_cb))) + (t8_cb) ** 2 * (b_cb * (1 - t8_cb) * (sx_cb * (X_cb - q_cb)) + t8_cb * (sx_cb * (X_cb)))",
+          "(1 - t8_cb) ** 2 * ((1 - t8_cb) * (R_ffr + h_cb) + b_cb * t8_cb * (R_ffr + h_cb)) + (t8_cb) ** 2 * (b_cb * (1 - t8_cb) * (r_cbf - c_b / 2) + t8_cb * (r_cbf - c_b / 2))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t9_cb) ** 2 * ((1 - t9_cb) * (sx_cb * (a_cb)) + b_cb * t9_cb * (sx_cb * (a_cb + m_cb))) + (t9_cb) ** 2 * (b_cb * (1 - t9_cb) * (sx_cb * (X_cb - q_cb)) + t9_cb * (sx_cb * (X_cb)))",
+          "(1 - t9_cb) ** 2 * ((1 - t9_cb) * (R_ffr + h_cb) + b_cb * t9_cb * (R_ffr + h_cb)) + (t9_cb) ** 2 * (b_cb * (1 - t9_cb) * (r_cbf - c_b / 2) + t9_cb * (r_cbf - c_b / 2))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t10_cb) ** 2 * ((1 - t10_cb) * (sx_cb * (a_cb)) + b_cb * t10_cb * (sx_cb * (a_cb + m_cb))) + (t10_cb) ** 2 * (b_cb * (1 - t10_cb) * (sx_cb * (X_cb - q_cb)) + t10_cb * (sx_cb * (X_cb)))",
+          "(1 - t10_cb) ** 2 * ((1 - t10_cb) * (R_ffr + h_cb) + b_cb * t10_cb * (R_ffr + h_cb)) + (t10_cb) ** 2 * (b_cb * (1 - t10_cb) * (r_cbf - c_b / 2) + t10_cb * (r_cbf - c_b / 2))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t11_cb) ** 2 * ((1 - t11_cb) * (sx_cb * (a_cb)) + b_cb * t11_cb * (sx_cb * (a_cb + m_cb))) + (t11_cb) ** 2 * (b_cb * (1 - t11_cb) * (sx_cb * (X_cb - q_cb)) + t11_cb * (sx_cb * (X_cb)))",
+          "(1 - t11_cb) ** 2 * ((1 - t11_cb) * (R_ffr + h_cb) + b_cb * t11_cb * (R_ffr + h_cb)) + (t11_cb) ** 2 * (b_cb * (1 - t11_cb) * (r_cbf - c_b / 2) + t11_cb * (r_cbf - c_b / 2))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t12_cb) ** 2 * ((1 - t12_cb) * (sx_cb * (a_cb)) + b_cb * t12_cb * (sx_cb * (a_cb + m_cb))) + (t12_cb) ** 2 * (b_cb * (1 - t12_cb) * (sx_cb * (X_cb - q_cb)) + t12_cb * (sx_cb * (X_cb)))",
+          "(1 - t12_cb) ** 2 * ((1 - t12_cb) * (R_ffr + h_cb) + b_cb * t12_cb * (R_ffr + h_cb)) + (t12_cb) ** 2 * (b_cb * (1 - t12_cb) * (r_cbf - c_b / 2) + t12_cb * (r_cbf - c_b / 2))",
+          "z_cfr"
+         ],
+         [
+          "(1 - t2_cb) ** 2 * ((1 - t2_cb) * (sx_cb * (X_cb)) + b_cb * t2_cb * (sx_cb * (X_cb + L_cb / 2))) + (t2_cb) ** 2 * (b_cb * (1 - t2_cb) * (sx_cb * (X_cb + L_cb / 2)) + t2_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbf - c_b / 2",
+          "(1 - t2_cb) ** 2 * ((1 - t2_cb) * (z_cfr) + b_cb * t2_cb * (z_cfr)) + (t2_cb) ** 2 * (b_cb * (1 - t2_cb) * (z_cfr + (-1 - 1 / 2) * d_cb) + t2_cb * (z_cfr + (-1 - 1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t3_cb) ** 2 * ((1 - t3_cb) * (sx_cb * (X_cb)) + b_cb * t3_cb * (sx_cb * (X_cb + L_cb / 2))) + (t3_cb) ** 2 * (b_cb * (1 - t3_cb) * (sx_cb * (X_cb + L_cb / 2)) + t3_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbf - c_b / 2",
+          "(1 - t3_cb) ** 2 * ((1 - t3_cb) * (z_cfr) + b_cb * t3_cb * (z_cfr)) + (t3_cb) ** 2 * (b_cb * (1 - t3_cb) * (z_cfr + (-1 - 1 / 2) * d_cb) + t3_cb * (z_cfr + (-1 - 1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t4_cb) ** 2 * ((1 - t4_cb) * (sx_cb * (X_cb)) + b_cb * t4_cb * (sx_cb * (X_cb + L_cb / 2))) + (t4_cb) ** 2 * (b_cb * (1 - t4_cb) * (sx_cb * (X_cb + L_cb / 2)) + t4_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbf - c_b / 2",
+          "(1 - t4_cb) ** 2 * ((1 - t4_cb) * (z_cfr) + b_cb * t4_cb * (z_cfr)) + (t4_cb) ** 2 * (b_cb * (1 - t4_cb) * (z_cfr + (-1 - 1 / 2) * d_cb) + t4_cb * (z_cfr + (-1 - 1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t5_cb) ** 2 * ((1 - t5_cb) * (sx_cb * (X_cb)) + b_cb * t5_cb * (sx_cb * (X_cb + L_cb / 2))) + (t5_cb) ** 2 * (b_cb * (1 - t5_cb) * (sx_cb * (X_cb + L_cb / 2)) + t5_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbf - c_b / 2",
+          "(1 - t5_cb) ** 2 * ((1 - t5_cb) * (z_cfr) + b_cb * t5_cb * (z_cfr)) + (t5_cb) ** 2 * (b_cb * (1 - t5_cb) * (z_cfr + (-1 - 1 / 2) * d_cb) + t5_cb * (z_cfr + (-1 - 1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t6_cb) ** 2 * ((1 - t6_cb) * (sx_cb * (X_cb)) + b_cb * t6_cb * (sx_cb * (X_cb + L_cb / 2))) + (t6_cb) ** 2 * (b_cb * (1 - t6_cb) * (sx_cb * (X_cb + L_cb / 2)) + t6_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbf - c_b / 2",
+          "(1 - t6_cb) ** 2 * ((1 - t6_cb) * (z_cfr) + b_cb * t6_cb * (z_cfr)) + (t6_cb) ** 2 * (b_cb * (1 - t6_cb) * (z_cfr + (-1 - 1 / 2) * d_cb) + t6_cb * (z_cfr + (-1 - 1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t7_cb) ** 2 * ((1 - t7_cb) * (sx_cb * (X_cb)) + b_cb * t7_cb * (sx_cb * (X_cb + L_cb / 2))) + (t7_cb) ** 2 * (b_cb * (1 - t7_cb) * (sx_cb * (X_cb + L_cb / 2)) + t7_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbf - c_b / 2",
+          "(1 - t7_cb) ** 2 * ((1 - t7_cb) * (z_cfr) + b_cb * t7_cb * (z_cfr)) + (t7_cb) ** 2 * (b_cb * (1 - t7_cb) * (z_cfr + (-1 - 1 / 2) * d_cb) + t7_cb * (z_cfr + (-1 - 1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t8_cb) ** 2 * ((1 - t8_cb) * (sx_cb * (X_cb)) + b_cb * t8_cb * (sx_cb * (X_cb + L_cb / 2))) + (t8_cb) ** 2 * (b_cb * (1 - t8_cb) * (sx_cb * (X_cb + L_cb / 2)) + t8_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbf - c_b / 2",
+          "(1 - t8_cb) ** 2 * ((1 - t8_cb) * (z_cfr) + b_cb * t8_cb * (z_cfr)) + (t8_cb) ** 2 * (b_cb * (1 - t8_cb) * (z_cfr + (-1 - 1 / 2) * d_cb) + t8_cb * (z_cfr + (-1 - 1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t9_cb) ** 2 * ((1 - t9_cb) * (sx_cb * (X_cb)) + b_cb * t9_cb * (sx_cb * (X_cb + L_cb / 2))) + (t9_cb) ** 2 * (b_cb * (1 - t9_cb) * (sx_cb * (X_cb + L_cb / 2)) + t9_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbf - c_b / 2",
+          "(1 - t9_cb) ** 2 * ((1 - t9_cb) * (z_cfr) + b_cb * t9_cb * (z_cfr)) + (t9_cb) ** 2 * (b_cb * (1 - t9_cb) * (z_cfr + (-1 - 1 / 2) * d_cb) + t9_cb * (z_cfr + (-1 - 1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t10_cb) ** 2 * ((1 - t10_cb) * (sx_cb * (X_cb)) + b_cb * t10_cb * (sx_cb * (X_cb + L_cb / 2))) + (t10_cb) ** 2 * (b_cb * (1 - t10_cb) * (sx_cb * (X_cb + L_cb / 2)) + t10_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbf - c_b / 2",
+          "(1 - t10_cb) ** 2 * ((1 - t10_cb) * (z_cfr) + b_cb * t10_cb * (z_cfr)) + (t10_cb) ** 2 * (b_cb * (1 - t10_cb) * (z_cfr + (-1 - 1 / 2) * d_cb) + t10_cb * (z_cfr + (-1 - 1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t11_cb) ** 2 * ((1 - t11_cb) * (sx_cb * (X_cb)) + b_cb * t11_cb * (sx_cb * (X_cb + L_cb / 2))) + (t11_cb) ** 2 * (b_cb * (1 - t11_cb) * (sx_cb * (X_cb + L_cb / 2)) + t11_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbf - c_b / 2",
+          "(1 - t11_cb) ** 2 * ((1 - t11_cb) * (z_cfr) + b_cb * t11_cb * (z_cfr)) + (t11_cb) ** 2 * (b_cb * (1 - t11_cb) * (z_cfr + (-1 - 1 / 2) * d_cb) + t11_cb * (z_cfr + (-1 - 1 / 2) * d_cb))"
+         ],
+         [
+          "(1 - t12_cb) ** 2 * ((1 - t12_cb) * (sx_cb * (X_cb)) + b_cb * t12_cb * (sx_cb * (X_cb + L_cb / 2))) + (t12_cb) ** 2 * (b_cb * (1 - t12_cb) * (sx_cb * (X_cb + L_cb / 2)) + t12_cb * (sx_cb * (X_cb + L_cb)))",
+          "r_cbf - c_b / 2",
+          "(1 - t12_cb) ** 2 * ((1 - t12_cb) * (z_cfr) + b_cb * t12_cb * (z_cfr)) + (t12_cb) ** 2 * (b_cb * (1 - t12_cb) * (z_cfr + (-1 - 1 / 2) * d_cb) + t12_cb * (z_cfr + (-1 - 1 / 2) * d_cb))"
          ]
         ],
         "r": "r_cbf",
         "pli": "pli_cb",
         "segments_section": 14,
-        "pas": 12
+        "pas": 1
        }
       }
      ]
@@ -10575,7 +11255,7 @@
            ]
           ],
           "r": "r_amp",
-          "pli": "pli_cb / 2",
+          "pli": "L_am",
           "segments_section": 8,
           "pas": 3
          }
@@ -10583,13 +11263,13 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_fpw + h_cb",
-         "C"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbp - c_b / 2",
+         "C + (-1 / 2) * d_cb"
         ]
        }
       },
@@ -10615,7 +11295,7 @@
            ]
           ],
           "r": "r_amc",
-          "pli": "pli_cb / 2",
+          "pli": "L_am",
           "segments_section": 8,
           "pas": 3
          }
@@ -10623,13 +11303,13 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_fcod + h_cb",
-         "B"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbc - c_b / 2",
+         "B + (0) * d_cb"
         ]
        }
       },
@@ -10655,7 +11335,7 @@
            ]
           ],
           "r": "r_amf",
-          "pli": "pli_cb / 2",
+          "pli": "L_am",
           "segments_section": 8,
           "pas": 3
          }
@@ -10663,13 +11343,13 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_ffr + h_cb",
-         "z_cfr"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbf - c_b / 2",
+         "z_cfr + (-1 - 1 / 2) * d_cb"
         ]
        }
       }
@@ -10717,7 +11397,7 @@
            ]
           ],
           "r": "r_amp",
-          "pli": "pli_cb / 2",
+          "pli": "L_am",
           "segments_section": 8,
           "pas": 3
          }
@@ -10725,13 +11405,13 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_fpw + h_cb",
-         "C"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbp - c_b / 2",
+         "C + (-1 / 2) * d_cb"
         ]
        }
       },
@@ -10757,7 +11437,7 @@
            ]
           ],
           "r": "r_amc",
-          "pli": "pli_cb / 2",
+          "pli": "L_am",
           "segments_section": 8,
           "pas": 3
          }
@@ -10765,13 +11445,13 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_fcod + h_cb",
-         "B"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbc - c_b / 2",
+         "B + (0) * d_cb"
         ]
        }
       }
@@ -10819,7 +11499,7 @@
            ]
           ],
           "r": "r_amp",
-          "pli": "pli_cb / 2",
+          "pli": "L_am",
           "segments_section": 8,
           "pas": 3
          }
@@ -10827,13 +11507,13 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_fpw + h_cb",
-         "C"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbp - c_b / 2",
+         "C + (-1 / 2) * d_cb"
         ]
        }
       },
@@ -10859,7 +11539,7 @@
            ]
           ],
           "r": "r_amc",
-          "pli": "pli_cb / 2",
+          "pli": "L_am",
           "segments_section": 8,
           "pas": 3
          }
@@ -10867,13 +11547,13 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_fcod + h_cb",
-         "B"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbc - c_b / 2",
+         "B + (0) * d_cb"
         ]
        }
       },
@@ -10899,7 +11579,7 @@
            ]
           ],
           "r": "r_amf",
-          "pli": "pli_cb / 2",
+          "pli": "L_am",
           "segments_section": 8,
           "pas": 3
          }
@@ -10907,13 +11587,13 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_ffr + h_cb",
-         "z_cfr"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbf - c_b / 2",
+         "z_cfr + (-1 - 1 / 2) * d_cb"
         ]
        }
       }
@@ -10961,7 +11641,7 @@
            ]
           ],
           "r": "r_amp",
-          "pli": "pli_cb / 2",
+          "pli": "L_am",
           "segments_section": 8,
           "pas": 3
          }
@@ -10969,13 +11649,13 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_fpw + h_cb",
-         "C"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbp - c_b / 2",
+         "C + (-1 / 2) * d_cb"
         ]
        }
       }
@@ -11023,7 +11703,7 @@
            ]
           ],
           "r": "r_amc",
-          "pli": "pli_cb / 2",
+          "pli": "L_am",
           "segments_section": 8,
           "pas": 3
          }
@@ -11031,13 +11711,13 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_fcod + h_cb",
-         "B"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbc - c_b / 2",
+         "B + (0) * d_cb"
         ]
        }
       }
@@ -11086,13 +11766,13 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_fpw + h_cb",
-         "C"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbp - c_b / 2",
+         "C + (-1 / 2) * d_cb"
         ]
        }
       },
@@ -11119,13 +11799,13 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_fpw + h_cb",
-         "C"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbp - c_b / 2",
+         "C + (-1 / 2) * d_cb"
         ]
        }
       },
@@ -11152,13 +11832,13 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_fpw + h_cb",
-         "C"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbp - c_b / 2",
+         "C + (-1 / 2) * d_cb"
         ]
        }
       },
@@ -11185,13 +11865,13 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_fpw + h_cb",
-         "C"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbp - c_b / 2",
+         "C + (-1 / 2) * d_cb"
         ]
        }
       },
@@ -11218,13 +11898,13 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_fcod + h_cb",
-         "B"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbc - c_b / 2",
+         "B + (0) * d_cb"
         ]
        }
       },
@@ -11251,13 +11931,13 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_fcod + h_cb",
-         "B"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbc - c_b / 2",
+         "B + (0) * d_cb"
         ]
        }
       },
@@ -11284,13 +11964,13 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_fcod + h_cb",
-         "B"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbc - c_b / 2",
+         "B + (0) * d_cb"
         ]
        }
       },
@@ -11317,13 +11997,13 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_fcod + h_cb",
-         "B"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbc - c_b / 2",
+         "B + (0) * d_cb"
         ]
        }
       },
@@ -11350,13 +12030,13 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_ffr + h_cb",
-         "z_cfr"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbf - c_b / 2",
+         "z_cfr + (-1 - 1 / 2) * d_cb"
         ]
        }
       },
@@ -11383,19 +12063,2481 @@
         "rotation": [
          {
           "axe": "y",
-          "angle": 90
+          "angle": "sx_cb * 90"
          }
         ],
         "translation": [
-         "L_cb",
-         "R_ffr + h_cb",
-         "z_cfr"
+         "sx_cb * (X_cb + L_cb)",
+         "r_cbf - c_b / 2",
+         "z_cfr + (-1 - 1 / 2) * d_cb"
         ]
        }
       }
      ]
     }
    ]
+  },
+  {
+   "nom": "frein_carter_ecorche",
+   "groupe": "servo",
+   "matiere": "peinture_noire",
+   "matiere_source": {
+    "deduite": "carter en aluminium peint en noir (F2, p. 2 et 5) ; encoches des coins : F8, p. 192 et 193"
+   },
+   "role": "carter du frein (tranche de {L_frein} derrière la bride, ouvert d'une fenêtre pour montrer l'intérieur",
+   "animation": "fixe",
+   "eclate": [
+    -0.5,
+    1.0
+   ],
+   "fiche": "servo_carter",
+   "carter": true,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "repete": {
+         "motif": [
+          [
+           "c_b / 2",
+           "y_en",
+           {
+            "conge": "r_ca",
+            "pas": 2
+           }
+          ],
+          [
+           "y_en",
+           "y_en",
+           {
+            "conge": "R_cc",
+            "pas": 4
+           }
+          ],
+          [
+           "y_en",
+           "c_b / 2",
+           {
+            "conge": "r_ca",
+            "pas": 2
+           }
+          ]
+         ],
+         "nombre": "n_t"
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_fr0"
+       },
+       {
+        "z": "z_fr1"
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "z_fr0 - eps_o"
+         ],
+         [
+          "r_lip",
+          "z_fr0 - eps_o"
+         ],
+         [
+          "r_lip",
+          "k_lip"
+         ],
+         [
+          "R_al",
+          "k_lip"
+         ],
+         [
+          "R_al",
+          "z_fr1 + eps_o"
+         ],
+         [
+          0,
+          "z_fr1 + eps_o"
+         ]
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-w_fen / 2",
+         "w_fen / 2"
+        ],
+        "y": [
+         "r_epc",
+         "c_b / 2 + eps_o"
+        ],
+        "z": [
+         "z_ff - h_fen / 2",
+         "z_ff + h_fen / 2"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_v",
+        "z": [
+         "e_b",
+         "p_vb + L_vb + e_sh"
+        ],
+        "centre": [
+         "x_vb",
+         "y_vb"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_v",
+        "z": [
+         "e_b",
+         "p_vb + L_vb + e_sh"
+        ],
+        "centre": [
+         "-x_vb",
+         "y_vb"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_v",
+        "z": [
+         "e_b",
+         "p_vb + L_vb + e_sh"
+        ],
+        "centre": [
+         "-x_vb",
+         "-y_vb"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_v",
+        "z": [
+         "e_b",
+         "p_vb + L_vb + e_sh"
+        ],
+        "centre": [
+         "x_vb",
+         "-y_vb"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "prisme": {
+        "axe": "x",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-(y_fwe + e_fw)",
+            "z_fw0 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + e_fw",
+            "z_fw0 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + e_fw",
+            "z_fw1 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwh + e_fw",
+            "z_fw1 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwh + e_fw",
+            "z_fw2 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + e_fw",
+            "z_fw2 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + e_fw",
+            "z_fw3 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + e_fw)",
+            "z_fw3 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + e_fw)",
+            "z_fw2 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwb - e_fw",
+            "z_fw2 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwb - e_fw",
+            "z_fw1 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + e_fw)",
+            "z_fw1 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "x_fw"
+         },
+         {
+          "z": "c_b / 2 + e_b"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "frein_carter_ecorche_tranche",
+   "groupe": "servo",
+   "matiere": "alu",
+   "matiere_source": {
+    "deduite": "aluminium nu, fraisé"
+   },
+   "role": "tranche fraisée de la fenêtre : aluminium nu",
+   "animation": "fixe",
+   "eclate": [
+    -0.5,
+    1.0
+   ],
+   "fiche": "servo_carter",
+   "carter": true,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "repete": {
+         "motif": [
+          [
+           "c_b / 2",
+           "y_en",
+           {
+            "conge": "r_ca",
+            "pas": 2
+           }
+          ],
+          [
+           "y_en",
+           "y_en",
+           {
+            "conge": "R_cc",
+            "pas": 4
+           }
+          ],
+          [
+           "y_en",
+           "c_b / 2",
+           {
+            "conge": "r_ca",
+            "pas": 2
+           }
+          ]
+         ],
+         "nombre": "n_t"
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_fr0"
+       },
+       {
+        "z": "z_fr1"
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "z_fr0 - eps_o"
+         ],
+         [
+          "r_lip",
+          "z_fr0 - eps_o"
+         ],
+         [
+          "r_lip",
+          "k_lip"
+         ],
+         [
+          "R_al",
+          "k_lip"
+         ],
+         [
+          "R_al",
+          "z_fr1 + eps_o"
+         ],
+         [
+          0,
+          "z_fr1 + eps_o"
+         ]
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-w_fen / 2",
+         "w_fen / 2"
+        ],
+        "y": [
+         "r_epc",
+         "c_b / 2 + eps_o"
+        ],
+        "z": [
+         "z_ff - h_fen / 2",
+         "z_ff + h_fen / 2"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_v",
+        "z": [
+         "e_b",
+         "p_vb + L_vb + e_sh"
+        ],
+        "centre": [
+         "x_vb",
+         "y_vb"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_v",
+        "z": [
+         "e_b",
+         "p_vb + L_vb + e_sh"
+        ],
+        "centre": [
+         "-x_vb",
+         "y_vb"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_v",
+        "z": [
+         "e_b",
+         "p_vb + L_vb + e_sh"
+        ],
+        "centre": [
+         "-x_vb",
+         "-y_vb"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_v",
+        "z": [
+         "e_b",
+         "p_vb + L_vb + e_sh"
+        ],
+        "centre": [
+         "x_vb",
+         "-y_vb"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "prisme": {
+        "axe": "x",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-(y_fwe + 0)",
+            "z_fw0 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + 0",
+            "z_fw0 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + 0",
+            "z_fw1 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwh + 0",
+            "z_fw1 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwh + 0",
+            "z_fw2 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + 0",
+            "z_fw2 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + 0",
+            "z_fw3 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + 0)",
+            "z_fw3 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + 0)",
+            "z_fw2 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwb - 0",
+            "z_fw2 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwb - 0",
+            "z_fw1 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + 0)",
+            "z_fw1 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "x_fw"
+         },
+         {
+          "z": "c_b / 2 + e_b"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "prisme": {
+        "axe": "x",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-c_b",
+            "-A"
+           ],
+           [
+            "c_b",
+            "-A"
+           ],
+           [
+            "c_b",
+            "2 * A"
+           ],
+           [
+            "-c_b",
+            "2 * A"
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "-(y_fwe + e_fw)",
+            "z_fw0 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + e_fw",
+            "z_fw0 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + e_fw",
+            "z_fw1 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwh + e_fw",
+            "z_fw1 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwh + e_fw",
+            "z_fw2 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + e_fw",
+            "z_fw2 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + e_fw",
+            "z_fw3 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + e_fw)",
+            "z_fw3 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + e_fw)",
+            "z_fw2 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwb - e_fw",
+            "z_fw2 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwb - e_fw",
+            "z_fw1 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + e_fw)",
+            "z_fw1 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "x_fw - e_fi"
+         },
+         {
+          "z": "c_b / 2 + e_b"
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "axe": "x",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-c_b",
+            "-A"
+           ],
+           [
+            "c_b",
+            "-A"
+           ],
+           [
+            "c_b",
+            "2 * A"
+           ],
+           [
+            "-c_b",
+            "2 * A"
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-(c_b / 2 + e_b)"
+         },
+         {
+          "z": "x_fw"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "carter_ecorche",
+   "groupe": "servo",
+   "matiere": "peinture_noire",
+   "matiere_source": {
+    "deduite": "carter en aluminium peint en noir (F2, p. 2 et 5) ; encoches des coins : F8, p. 192 et 193"
+   },
+   "role": "carter du stator □{c_b}, ouvert d'une fenêtre pour montrer l'intérieur",
+   "animation": "fixe",
+   "eclate": [
+    0,
+    1.0
+   ],
+   "fiche": "servo_carter",
+   "carter": true,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "repete": {
+         "motif": [
+          [
+           "c_b / 2",
+           "y_en",
+           {
+            "conge": "r_ca",
+            "pas": 2
+           }
+          ],
+          [
+           "y_en",
+           "y_en",
+           {
+            "conge": "R_cc",
+            "pas": 4
+           }
+          ],
+          [
+           "y_en",
+           "c_b / 2",
+           {
+            "conge": "r_ca",
+            "pas": 2
+           }
+          ]
+         ],
+         "nombre": "n_t"
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_st0"
+       },
+       {
+        "z": "z_st1"
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "z_st0 - eps_o"
+         ],
+         [
+          "r_epc",
+          "z_st0 - eps_o"
+         ],
+         [
+          "r_epc",
+          "z_fer0"
+         ],
+         [
+          "R_al",
+          "z_fer0"
+         ],
+         [
+          "R_al",
+          "z_st1 + eps_o"
+         ],
+         [
+          0,
+          "z_st1 + eps_o"
+         ]
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-w_fen / 2",
+         "w_fen / 2"
+        ],
+        "y": [
+         "r_epc",
+         "c_b / 2 + eps_o"
+        ],
+        "z": [
+         "z_fil - h_ff / 2",
+         "z_fil + h_ff / 2"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_v",
+        "z": [
+         "z_vc - L_vc - e_sh",
+         "z_st1"
+        ],
+        "centre": [
+         "x_vc",
+         "y_vc"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_v",
+        "z": [
+         "z_vc - L_vc - e_sh",
+         "z_st1"
+        ],
+        "centre": [
+         "-x_vc",
+         "y_vc"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_v",
+        "z": [
+         "z_vc - L_vc - e_sh",
+         "z_st1"
+        ],
+        "centre": [
+         "-x_vc",
+         "-y_vc"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_v",
+        "z": [
+         "z_vc - L_vc - e_sh",
+         "z_st1"
+        ],
+        "centre": [
+         "x_vc",
+         "-y_vc"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "prisme": {
+        "axe": "x",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-(y_fwe + e_fw)",
+            "z_fw0 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + e_fw",
+            "z_fw0 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + e_fw",
+            "z_fw1 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwh + e_fw",
+            "z_fw1 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwh + e_fw",
+            "z_fw2 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + e_fw",
+            "z_fw2 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + e_fw",
+            "z_fw3 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + e_fw)",
+            "z_fw3 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + e_fw)",
+            "z_fw2 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwb - e_fw",
+            "z_fw2 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwb - e_fw",
+            "z_fw1 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + e_fw)",
+            "z_fw1 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "x_fw"
+         },
+         {
+          "z": "c_b / 2 + e_b"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "carter_ecorche_tranche",
+   "groupe": "servo",
+   "matiere": "alu",
+   "matiere_source": {
+    "deduite": "aluminium nu, fraisé"
+   },
+   "role": "tranche fraisée de la fenêtre : aluminium nu",
+   "animation": "fixe",
+   "eclate": [
+    0,
+    1.0
+   ],
+   "fiche": "servo_carter",
+   "carter": true,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "repete": {
+         "motif": [
+          [
+           "c_b / 2",
+           "y_en",
+           {
+            "conge": "r_ca",
+            "pas": 2
+           }
+          ],
+          [
+           "y_en",
+           "y_en",
+           {
+            "conge": "R_cc",
+            "pas": 4
+           }
+          ],
+          [
+           "y_en",
+           "c_b / 2",
+           {
+            "conge": "r_ca",
+            "pas": 2
+           }
+          ]
+         ],
+         "nombre": "n_t"
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_st0"
+       },
+       {
+        "z": "z_st1"
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "z_st0 - eps_o"
+         ],
+         [
+          "r_epc",
+          "z_st0 - eps_o"
+         ],
+         [
+          "r_epc",
+          "z_fer0"
+         ],
+         [
+          "R_al",
+          "z_fer0"
+         ],
+         [
+          "R_al",
+          "z_st1 + eps_o"
+         ],
+         [
+          0,
+          "z_st1 + eps_o"
+         ]
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-w_fen / 2",
+         "w_fen / 2"
+        ],
+        "y": [
+         "r_epc",
+         "c_b / 2 + eps_o"
+        ],
+        "z": [
+         "z_fil - h_ff / 2",
+         "z_fil + h_ff / 2"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_v",
+        "z": [
+         "z_vc - L_vc - e_sh",
+         "z_st1"
+        ],
+        "centre": [
+         "x_vc",
+         "y_vc"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_v",
+        "z": [
+         "z_vc - L_vc - e_sh",
+         "z_st1"
+        ],
+        "centre": [
+         "-x_vc",
+         "y_vc"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_v",
+        "z": [
+         "z_vc - L_vc - e_sh",
+         "z_st1"
+        ],
+        "centre": [
+         "-x_vc",
+         "-y_vc"
+        ]
+       }
+      },
+      {
+       "taraudage": {
+        "M": "M_v",
+        "z": [
+         "z_vc - L_vc - e_sh",
+         "z_st1"
+        ],
+        "centre": [
+         "x_vc",
+         "-y_vc"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "prisme": {
+        "axe": "x",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-(y_fwe + 0)",
+            "z_fw0 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + 0",
+            "z_fw0 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + 0",
+            "z_fw1 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwh + 0",
+            "z_fw1 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwh + 0",
+            "z_fw2 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + 0",
+            "z_fw2 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + 0",
+            "z_fw3 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + 0)",
+            "z_fw3 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + 0)",
+            "z_fw2 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwb - 0",
+            "z_fw2 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwb - 0",
+            "z_fw1 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + 0)",
+            "z_fw1 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "x_fw"
+         },
+         {
+          "z": "c_b / 2 + e_b"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "prisme": {
+        "axe": "x",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-c_b",
+            "-A"
+           ],
+           [
+            "c_b",
+            "-A"
+           ],
+           [
+            "c_b",
+            "2 * A"
+           ],
+           [
+            "-c_b",
+            "2 * A"
+           ]
+          ]
+         },
+         {
+          "polygone": [
+           [
+            "-(y_fwe + e_fw)",
+            "z_fw0 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + e_fw",
+            "z_fw0 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + e_fw",
+            "z_fw1 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwh + e_fw",
+            "z_fw1 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwh + e_fw",
+            "z_fw2 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + e_fw",
+            "z_fw2 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + e_fw",
+            "z_fw3 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + e_fw)",
+            "z_fw3 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + e_fw)",
+            "z_fw2 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwb - e_fw",
+            "z_fw2 + e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwb - e_fw",
+            "z_fw1 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + e_fw)",
+            "z_fw1 - e_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "x_fw - e_fi"
+         },
+         {
+          "z": "c_b / 2 + e_b"
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "axe": "x",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-c_b",
+            "-A"
+           ],
+           [
+            "c_b",
+            "-A"
+           ],
+           [
+            "c_b",
+            "2 * A"
+           ],
+           [
+            "-c_b",
+            "2 * A"
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-(c_b / 2 + e_b)"
+         },
+         {
+          "z": "x_fw"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "joint_capot_ecorche",
+   "groupe": "servo",
+   "matiere": "caoutchouc",
+   "matiere_source": {
+    "deduite": "joint plat en élastomère (étanchéité IP65)"
+   },
+   "role": "joint plat du capot du codeur (F8, ouvert d'une fenêtre pour montrer l'intérieur",
+   "animation": "fixe",
+   "eclate": [
+    3.0
+   ],
+   "fiche": "servo_joint_capot",
+   "carter": true,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "repete": {
+         "motif": [
+          [
+           "c_b / 2",
+           "y_en",
+           {
+            "conge": "r_ca",
+            "pas": 2
+           }
+          ],
+          [
+           "y_en",
+           "y_en",
+           {
+            "conge": "R_cc",
+            "pas": 4
+           }
+          ],
+          [
+           "y_en",
+           "c_b / 2",
+           {
+            "conge": "r_ca",
+            "pas": 2
+           }
+          ]
+         ],
+         "nombre": "n_t"
+        }
+       },
+       {
+        "cercle": {
+         "r": "R_al"
+        }
+       },
+       {
+        "cercle": {
+         "r": "d_pvt / 2",
+         "centre": [
+          "x_vc",
+          "y_vc"
+         ],
+         "n": 10
+        }
+       },
+       {
+        "cercle": {
+         "r": "d_pvt / 2",
+         "centre": [
+          "-x_vc",
+          "y_vc"
+         ],
+         "n": 10
+        }
+       },
+       {
+        "cercle": {
+         "r": "d_pvt / 2",
+         "centre": [
+          "-x_vc",
+          "-y_vc"
+         ],
+         "n": 10
+        }
+       },
+       {
+        "cercle": {
+         "r": "d_pvt / 2",
+         "centre": [
+          "x_vc",
+          "-y_vc"
+         ],
+         "n": 10
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_st1"
+       },
+       {
+        "z": "z_cp0"
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "prisme": {
+        "axe": "x",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-(y_fwe + 0)",
+            "z_fw0 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + 0",
+            "z_fw0 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + 0",
+            "z_fw1 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwh + 0",
+            "z_fw1 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwh + 0",
+            "z_fw2 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + 0",
+            "z_fw2 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + 0",
+            "z_fw3 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + 0)",
+            "z_fw3 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + 0)",
+            "z_fw2 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwb - 0",
+            "z_fw2 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwb - 0",
+            "z_fw1 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + 0)",
+            "z_fw1 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "x_fw"
+         },
+         {
+          "z": "c_b / 2 + e_b"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "capot_codeur_ecorche",
+   "groupe": "servo",
+   "matiere": "puce",
+   "matiere_source": {
+    "source": "F1",
+    "ou": "I-2.1.3, p. 11 : « Pulsecoder cover », plastique (PBT+PC)-GF(30)FR(17) ; noir : F2, p. 5"
+   },
+   "role": "capot du codeur (plastique PBT+PC chargé de verre), ouvert d'une fenêtre pour montrer l'intérieur",
+   "animation": "fixe",
+   "eclate": [
+    3.2
+   ],
+   "fiche": "servo_capot",
+   "carter": true,
+   "construction": [
+    {
+     "prisme": {
+      "contours": [
+       {
+        "repete": {
+         "motif": [
+          [
+           "c_b / 2",
+           "y_en",
+           {
+            "conge": "r_ca",
+            "pas": 2
+           }
+          ],
+          [
+           "y_en",
+           "y_en",
+           {
+            "conge": "R_cc",
+            "pas": 4
+           }
+          ],
+          [
+           "y_en",
+           "c_b / 2",
+           {
+            "conge": "r_ca",
+            "pas": 2
+           }
+          ]
+         ],
+         "nombre": "n_t"
+        }
+       }
+      ],
+      "couches": [
+       {
+        "z": "z_cp0"
+       },
+       {
+        "z": "A"
+       }
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "prisme": {
+        "contours": [
+         {
+          "repete": {
+           "motif": [
+            [
+             "y_ci",
+             "-l_ci"
+            ],
+            [
+             "y_ci",
+             "l_ci"
+            ],
+            {
+             "arc": {
+              "centre": [
+               0,
+               0
+              ],
+              "rayon": "R_ci",
+              "de": "a_ci",
+              "a": "90 - a_ci"
+             }
+            }
+           ],
+           "nombre": "(2 * 2 + 0)"
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "z_cp0 - eps_o"
+         },
+         {
+          "z": "A - e_cap"
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "polygone": [
+           [
+            "x_can",
+            "y_can",
+            {
+             "conge": "r_can",
+             "pas": 4
+            }
+           ],
+           [
+            "c_b / 2 + eps_o",
+            "y_can"
+           ],
+           [
+            "c_b / 2 + eps_o",
+            "y_en + R_cc"
+           ],
+           [
+            "x_can",
+            "y_en + R_cc"
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "z_vc"
+         },
+         {
+          "z": "A + eps_o"
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "polygone": [
+           [
+            "x_can",
+            "-(y_can)",
+            {
+             "conge": "r_can",
+             "pas": 4
+            }
+           ],
+           [
+            "c_b / 2 + eps_o",
+            "-(y_can)"
+           ],
+           [
+            "c_b / 2 + eps_o",
+            "-(y_en + R_cc)"
+           ],
+           [
+            "x_can",
+            "-(y_en + R_cc)"
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "z_vc"
+         },
+         {
+          "z": "A + eps_o"
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-(x_can)",
+            "y_can",
+            {
+             "conge": "r_can",
+             "pas": 4
+            }
+           ],
+           [
+            "-(c_b / 2 + eps_o)",
+            "y_can"
+           ],
+           [
+            "-(c_b / 2 + eps_o)",
+            "y_en + R_cc"
+           ],
+           [
+            "-(x_can)",
+            "y_en + R_cc"
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "z_vc"
+         },
+         {
+          "z": "A + eps_o"
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-(x_can)",
+            "-(y_can)",
+            {
+             "conge": "r_can",
+             "pas": 4
+            }
+           ],
+           [
+            "-(c_b / 2 + eps_o)",
+            "-(y_can)"
+           ],
+           [
+            "-(c_b / 2 + eps_o)",
+            "-(y_en + R_cc)"
+           ],
+           [
+            "-(x_can)",
+            "-(y_en + R_cc)"
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "z_vc"
+         },
+         {
+          "z": "A + eps_o"
+         }
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_pvt",
+        "z": [
+         "z_cp0",
+         "z_vc"
+        ],
+        "centre": [
+         "x_vc",
+         "y_vc"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_pvt",
+        "z": [
+         "z_cp0",
+         "z_vc"
+        ],
+        "centre": [
+         "-x_vc",
+         "y_vc"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_pvt",
+        "z": [
+         "z_cp0",
+         "z_vc"
+        ],
+        "centre": [
+         "-x_vc",
+         "-y_vc"
+        ]
+       }
+      },
+      {
+       "trou": {
+        "d": "d_pvt",
+        "z": [
+         "z_cp0",
+         "z_vc"
+        ],
+        "centre": [
+         "x_vc",
+         "-y_vc"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-c_b / 2",
+         "c_b / 2"
+        ],
+        "y": [
+         "c_b / 2 - e_pt / 2",
+         "c_b / 2 + eps_o"
+        ],
+        "z": [
+         "A - l_pt",
+         "A + eps_o"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "d_fco / 2",
+          "z": [
+           "y_ci - eps_o",
+           "c_b / 2"
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "B"
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-L_pl / 2",
+            "y_pl - l_pl / 2",
+            {
+             "conge": "r_pl"
+            }
+           ],
+           [
+            "L_pl / 2",
+            "y_pl - l_pl / 2",
+            {
+             "conge": "r_pl"
+            }
+           ],
+           [
+            "L_pl / 2",
+            "y_pl + l_pl / 2",
+            {
+             "conge": "r_pl"
+            }
+           ],
+           [
+            "-L_pl / 2",
+            "y_pl + l_pl / 2",
+            {
+             "conge": "r_pl"
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "A - e_pl"
+         },
+         {
+          "z": "A + eps_o"
+         }
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "c_b / 2 + eps_o",
+              "A - r_ar"
+             ],
+             [
+              "c_b / 2 + eps_o",
+              "A + eps_o"
+             ],
+             [
+              "c_b / 2 - r_ar",
+              "A + eps_o"
+             ],
+             {
+              "arc": {
+               "centre": [
+                "c_b / 2 - r_ar",
+                "A - r_ar"
+               ],
+               "rayon": "r_ar",
+               "de": 90,
+               "a": 0,
+               "pas": 4
+              }
+             }
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(c_b / 2)"
+           },
+           {
+            "z": "-(-c_b / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "c_b / 2 + eps_o",
+              "A - r_ar"
+             ],
+             [
+              "c_b / 2 + eps_o",
+              "A + eps_o"
+             ],
+             [
+              "c_b / 2 - r_ar",
+              "A + eps_o"
+             ],
+             {
+              "arc": {
+               "centre": [
+                "c_b / 2 - r_ar",
+                "A - r_ar"
+               ],
+               "rayon": "r_ar",
+               "de": 90,
+               "a": 0,
+               "pas": 4
+              }
+             }
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(c_b / 2)"
+           },
+           {
+            "z": "-(-c_b / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "c_b / 2 + eps_o",
+              "A - r_ar"
+             ],
+             [
+              "c_b / 2 + eps_o",
+              "A + eps_o"
+             ],
+             [
+              "c_b / 2 - r_ar",
+              "A + eps_o"
+             ],
+             {
+              "arc": {
+               "centre": [
+                "c_b / 2 - r_ar",
+                "A - r_ar"
+               ],
+               "rayon": "r_ar",
+               "de": 90,
+               "a": 0,
+               "pas": 4
+              }
+             }
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-(c_b / 2)"
+           },
+           {
+            "z": "-(-c_b / 2)"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": -90
+         }
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "fusion": [
+          {
+           "trou": {
+            "d": "M_v - e_sh",
+            "z": [
+             "c_b / 2 - e_pt / 2 - L_vp",
+             "c_b / 2"
+            ],
+            "centre": [
+             "x_vp",
+             "z_vp"
+            ]
+           }
+          },
+          {
+           "trou": {
+            "d": "M_v - e_sh",
+            "z": [
+             "c_b / 2 - e_pt / 2 - L_vp",
+             "c_b / 2"
+            ],
+            "centre": [
+             "-x_vp",
+             "z_vp"
+            ]
+           }
+          },
+          {
+           "trou": {
+            "d": "M_v - e_sh",
+            "z": [
+             "c_b / 2 - e_pt / 2 - L_vp",
+             "c_b / 2"
+            ],
+            "centre": [
+             "-x_vp",
+             "-z_vp"
+            ]
+           }
+          },
+          {
+           "trou": {
+            "d": "M_v - e_sh",
+            "z": [
+             "c_b / 2 - e_pt / 2 - L_vp",
+             "c_b / 2"
+            ],
+            "centre": [
+             "x_vp",
+             "-z_vp"
+            ]
+           }
+          }
+         ]
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "B"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "prisme": {
+        "axe": "x",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-(y_fwe + 0)",
+            "z_fw0 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + 0",
+            "z_fw0 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + 0",
+            "z_fw1 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwh + 0",
+            "z_fw1 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwh + 0",
+            "z_fw2 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + 0",
+            "z_fw2 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwe + 0",
+            "z_fw3 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + 0)",
+            "z_fw3 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + 0)",
+            "z_fw2 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwb - 0",
+            "z_fw2 + 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwb - 0",
+            "z_fw1 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-(y_fwe + 0)",
+            "z_fw1 - 0",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "x_fw"
+         },
+         {
+          "z": "c_b / 2 + e_b"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
   },
   {
    "nom": "roulement_avant_bague_ext",
@@ -12944,6 +16086,18 @@
       "profil": [
        [
         0,
+        "-L_a + t_cta + d_cta / 2 / sqrt(b_cb)"
+       ],
+       [
+        "d_cta / 2",
+        "-L_a + t_cta"
+       ],
+       [
+        "d_cta / 2",
+        "-L_a + (D_cta - d_cta) / 2 * sqrt(b_cb)"
+       ],
+       [
+        "D_cta / 2",
         "-L_a"
        ],
        [
@@ -12991,8 +16145,20 @@
         }
        ],
        [
-        0,
+        "D_ctr / 2",
         "z_ae"
+       ],
+       [
+        "d_ctr / 2",
+        "z_ae - (D_ctr - d_ctr) / 2 * sqrt(b_cb)"
+       ],
+       [
+        "d_ctr / 2",
+        "z_ae - t_ctr"
+       ],
+       [
+        0,
+        "z_ae - t_ctr - d_ctr / 2 / sqrt(b_cb)"
        ]
       ]
      }
@@ -14610,7 +17776,7 @@
    "fiche": "codeur_carte"
   },
   {
-   "nom": "codeur_pistes",
+   "nom": "codeur_cuivre",
    "groupe": "servo",
    "matiere": "epargne_cuivre",
    "matiere_source": {
@@ -15052,7 +18218,7 @@
     "codeur_entretoises",
     "codeur_carte",
     "codeur_epargne",
-    "codeur_pistes",
+    "codeur_cuivre",
     "codeur_puce",
     "codeur_pattes",
     "codeur_condensateurs",
@@ -15099,7 +18265,13 @@
     "cable_ame_noir",
     "cable_ame_vert",
     "cable_ame_bleu",
-    "cable_cuivre"
+    "cable_cuivre",
+    "frein_carter_ecorche",
+    "frein_carter_ecorche_tranche",
+    "carter_ecorche",
+    "carter_ecorche_tranche",
+    "joint_capot_ecorche",
+    "capot_codeur_ecorche"
    ],
    "r": "Bride en aluminium nu, corps noir, capot du codeur en plastique ; embases et fiches des câbles."
   }
@@ -15189,7 +18361,7 @@
  "controle": {
   "tolerance": 0.05,
   "boite": {
-   "x_min": "-c_b / 2",
+   "x_max": "c_b / 2",
    "y_min": "-c_b / 2",
    "z_min": "-L_a",
    "z_max": "A"
@@ -15276,7 +18448,13 @@
     "cable_ame_noir",
     "cable_ame_vert",
     "cable_ame_bleu",
-    "cable_cuivre"
+    "cable_cuivre",
+    "frein_carter_ecorche",
+    "frein_carter_ecorche_tranche",
+    "carter_ecorche",
+    "carter_ecorche_tranche",
+    "joint_capot_ecorche",
+    "capot_codeur_ecorche"
    ],
    "note": "tolérance large : l'inertie publiée borne la longueur de la partie active (L_fer), le reste de la masse publiée est dans des pièces que le plan ne montre pas (matières du carter et du codeur, imprégnation des bobinages) ; l'écart est donné dans le rapport, pas comblé par des pièces inventées",
    "masses_volumiques": {
@@ -15317,6 +18495,22 @@
   },
   "contacts_serres": [
    [
+    "carter_ecorche*",
+    "*"
+   ],
+   [
+    "frein_carter_ecorche*",
+    "*"
+   ],
+   [
+    "joint_capot_ecorche*",
+    "*"
+   ],
+   [
+    "capot_codeur_ecorche*",
+    "*"
+   ],
+   [
     "stator",
     "carter"
    ],
@@ -15347,6 +18541,10 @@
    [
     "bobinage_depart",
     "bobinage"
+   ],
+   [
+    "aimant*",
+    "culasse_rotor"
    ],
    [
     "bobinage_depart",
@@ -15404,11 +18602,11 @@
  },
  "budget": {
   "corde": 0.025,
-  "triangles": 125000,
+  "triangles": 140000,
   "piece": 16000,
   "site": {
    "corde": 0.012,
-   "triangles": 240000,
+   "triangles": 262000,
    "piece": 24000
   }
  }

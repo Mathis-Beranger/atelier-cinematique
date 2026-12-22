@@ -503,13 +503,30 @@ def cotes(v):
         'J_cyl': d('pi / 2 * rho_rot * (r_rot / 1000) ** 2 * (r_rot / 1000) ** 2 * (A_g - A_p)', 'kg·m²',
                    'inertie de 14,5 mm de rotor (allongement du β0.4iS au β0.5iS)'),
     })
+    # trous de centre de l'arbre, forme A (60°) : taille courante pour le diamètre du bout d'arbre, DIN 332-1 / ISO 6411 ; ils ne sont pas cotés par FANUC
+    ct = 'trou de centre à 60°, forme A (DIN 332-1, ISO 6411), taille courante pour ce diamètre d\'arbre ; non coté par FANUC : '
+    (da, Da, ta), (dr, Dr, tr) = ((3.15, 6.7, 5), (1.6, 3.35, 2.6)) if v['bride'] == 60 else ((2, 4.25, 3.2), (1.25, 2.65, 2))
+    C.update({'d_cta': d(da, 'mm', ct + 'avant-trou, bout avant'), 'D_cta': d(Da, 'mm', ct + 'entrée, bout avant'), 't_cta': d(ta, 'mm', ct + 'profondeur cylindrique, bout avant'),
+              'd_ctr': d(dr, 'mm', ct + 'avant-trou, bout arrière'), 'D_ctr': d(Dr, 'mm', ct + 'entrée, bout arrière'), 't_ctr': d(tr, 'mm', ct + 'profondeur cylindrique, bout arrière')})
+    # fenêtre fraisée dans le flanc des carters du moteur ouvert (pièces « _ecorche », de détail) : large au droit du stator et du frein, étroite entre les vis
+    C.update({
+        'z_fw0': d('e_b + 3', 'mm', 'fenêtre : début, derrière la bride'), 'z_fw1': d('p_vb + L_vb + 2' if v['bride'] == 60 else 'e_b + 3', 'mm', 'fenêtre : début de la partie large, après les vis de la bride'),
+        'z_fw2': d('z_vc - L_vc - 2' if v['bride'] == 60 else 'z_cap - 4', 'mm', 'fenêtre : fin de la partie large, avant les vis du capot'), 'z_fw3': d('A - e_cap - 1', 'mm', 'fenêtre : fin, devant le fond du capot'),
+        'r_fw': d(3, 'mm', 'fenêtre : rayon de la fraise dans les coins'), 'e_fw': d(0.2, 'mm', 'fenêtre : épaisseur de la peau de métal nu sur les tranches'),
+        'y_fwe': d(10.5, 'mm', 'fenêtre : demi-largeur entre les vis'), 'y_fwb': d(21, 'mm', 'fenêtre : bord bas de la partie large'), 'y_fwh': d(21, 'mm', 'fenêtre : bord haut de la partie large'),
+        'x_fw': d(16, 'mm', 'fenêtre : profondeur atteinte par la fraise, depuis l\'axe (parois seules)'),
+    })
     # bouts de câble dessinés au départ des fiches (pièces de détail)
     C.update({
         'r_cbp': d(4.5, 'mm', 'câble de puissance : rayon de la gaine (quatre conducteurs)'), 'r_amp': d(1.15, 'mm', 'câble de puissance : rayon d\'un conducteur isolé'),
         'r_cbf': d(3.2, 'mm', 'câble du frein : rayon de la gaine (deux conducteurs)'), 'r_amf': d(0.95, 'mm', 'câble du frein : rayon d\'un conducteur isolé'),
         'r_cbc': d(3.3, 'mm', 'câble du codeur : rayon de la gaine'), 'r_amc': d(0.7, 'mm', 'câble du codeur : rayon d\'un conducteur isolé'),
-        'h_cb': d(21, 'mm', 'montée du câble au-dessus de la fiche, virage compris'), 'L_cb': d(36, 'mm', 'longueur couchée'),
-        'pli_cb': d(16, 'mm', 'rayon de courbure du câble dessiné : un seul virage, de 3,5 à 5 rayons de gaine'), 'L_am': d(8, 'mm', 'conducteurs dégainés'), 'L_cu': d(4, 'mm', 'cuivre dénudé'),
+        # câble posé : il sort droit de la fiche, passe une crosse, retombe et se couche sur la table (moteur couché, connecteurs en haut) ; courbures de 26 mm et plus, 3 à 5 diamètres
+        'sx_cb': d(-1, '-', 'côté où tombent les câbles : à l\'opposé de la fenêtre des carters'), 'a_cb': d(36, 'mm', 'demi-largeur de la crosse'), 'h_cb': d(36, 'mm', 'hauteur de la crosse'),
+        'm_cb': d(62, 'mm', 'tangente de la retombée, en haut'), 'q_cb': d(62, 'mm', 'tangente de la retombée, sur la table'), 'X_cb': d(140, 'mm', 'où le câble touche la table, depuis l\'axe'),
+        'L_cb': d(63, 'mm', 'longueur couchée sur la table'), 'pli_cb': d(24, 'mm', 'rayon des raccords entre deux points de la courbe, sous sa plus petite courbure (32)'), 'd_cb': d(14, 'mm', 'écart de deux câbles couchés : ils ne restent pas parallèles'),
+        'n_cb': d(12, '-', 'points par tronçon'), **{f't{k}_cb': d(f'({ent(k)}) / n_cb', '-', 'points de la courbe des câbles, répartis de 0 à 1') for k in range(1, 13)}, 'b_cb': d(3, '-', 'trois : courbe de Bézier cubique, pente à 60° des trous de centre'), 'c_cb': d(0.56, '-', 'tangente d\'un quart d\'ellipse, en fraction du demi-axe'),
+        'L_am': d(8, 'mm', 'conducteurs dégainés'), 'L_cu': d(4, 'mm', 'cuivre dénudé'),
         'k_ev': d(1.6, '-', 'évasement des conducteurs au bout du câble'), 'k_ed': d(1.05, '-', 'écart de deux conducteurs jumeaux'), 'k_cu': d(0.62, '-', 'cuivre dans son isolant'),
     })
     C.update(EXT[v['bride']](v))
@@ -754,27 +771,40 @@ CABLES = {'puissance': ('r_cbp', 'r_amp', ('gaine_rouge', 'gaine_blanche', 'caou
           'codeur': ('r_cbc', 'r_amc', ('gaine_rouge', 'caoutchouc', 'gaine_blanche', 'gaine_bleue'))}
 
 
-def conducteurs(ra, couleurs, pose, ames, cuivre):
+def conducteurs(ra, couleurs, pose, ames, cuivre, pli='pli_cb / 2'):
     """Bout de câble : conducteurs de rayon ra autour de l'axe z, évasés au-delà de la gaine, cuivre dénudé ; « pose » les amène au bout du câble. Range les formes par matière."""
     rho = f'{ra} * {"sqrt(2)" if len(couleurs) > 2 else "k_ed"}'
     for k, m in enumerate(couleurs):
         a = f'radians({ent(k)} * 360 / {ent(len(couleurs))} + a_t)'
         c, t = f'({rho}) * cos({a})', f'({rho}) * sin({a})'
         bout = [f'{c} * k_ev', f'{t} * k_ev', 'L_am']
-        ames.setdefault(m, []).append({'transformer': {'forme': {'tube': {'chemin': [[c, t, '-e_jc'], [c, t, 'L_am / 2 / 2'], bout], 'r': ra, 'pli': 'pli_cb / 2', 'segments_section': 8, 'pas': 3}}, **pose}})
+        ames.setdefault(m, []).append({'transformer': {'forme': {'tube': {'chemin': [[c, t, '-e_jc'], [c, t, 'L_am / 2 / 2'], bout], 'r': ra, 'pli': pli, 'segments_section': 8, 'pas': 3}}, **pose}})
         cuivre.append({'transformer': {'forme': {'tube': {'chemin': [bout, [f'{c} * (k_ev + (k_ev - 1) / 2)', f'{t} * (k_ev + (k_ev - 1) / 2)', 'L_am + L_cu']],
                                                           'r': f'{ra} * k_cu', 'segments_section': 8}}, **pose}})
 
 
 def cables(places):
-    """Bouts de câble des fiches ou des presse-étoupes : gaine qui monte puis se couche vers +x, coupée d'équerre, conducteurs dégainés, cuivre dénudé.
-    places : [(câble, cote z, cote y du départ)]. Pièces de détail : elles ne sont jamais lues dans l'atelier, où le câble du robot est ailleurs."""
+    """Câbles des fiches ou des presse-étoupes, posés comme sur une table (y = −c_b / 2) : crosse, retombée, bout couché coupé d'équerre, conducteurs dégainés, cuivre dénudé.
+    places : [(câble, cote z, cote y du départ, écart du bout le long du moteur)]. Pièces de détail : elles ne sont jamais lues dans l'atelier, où le câble du robot est ailleurs."""
     gaines, ames, cuivre = [], {}, []
-    for nom, zc, y0 in places:
+
+    def bezier(p0, p1, p2, p3, n0):
+        """Points n0 à n_cb (12) d'une cubique, coordonnée par coordonnée."""
+        L = []
+        for k in range(n0, 13):
+            t = f't{k}_cb'
+            L.append([a if a == b == c == e else f'(1 - {t}) ** 2 * ((1 - {t}) * ({a}) + b_cb * {t} * ({b})) + ({t}) ** 2 * (b_cb * (1 - {t}) * ({c}) + {t} * ({e}))' for a, b, c, e in zip(p0, p1, p2, p3)])
+        return L
+    for nom, zc, y0, dz in places:
         rc, ra, couleurs = CABLES[nom]
-        yh = f'{y0} + h_cb'
-        gaines.append({'tube': {'chemin': [[0, f'{y0} - e_jc', zc], [0, yh, zc], ['L_cb', yh, zc]], 'r': rc, 'pli': 'pli_cb', 'segments_section': 14, 'pas': 12}})
-        conducteurs(ra, couleurs, {'rotation': [{'axe': 'y', 'angle': 90}], 'translation': ['L_cb', yh, zc]}, ames, cuivre)
+        yh, yt, z1 = f'{y0} + h_cb', f'{rc} - c_b / 2', f'{zc} + ({dz}) * d_cb'
+        x = lambda e: f'sx_cb * ({e})'
+        P = [[0, f'{y0} - e_jc', zc]]
+        P += bezier([0, y0, zc], [0, f'{y0} + c_cb * h_cb', zc], [x('a_cb - c_cb * a_cb'), yh, zc], [x('a_cb'), yh, zc], 1)
+        P += bezier([x('a_cb'), yh, zc], [x('a_cb + m_cb'), yh, zc], [x('X_cb - q_cb'), yt, zc], [x('X_cb'), yt, zc], 1)
+        P += bezier([x('X_cb'), yt, zc], [x('X_cb + L_cb / 2'), yt, zc], [x('X_cb + L_cb / 2'), yt, z1], [x('X_cb + L_cb'), yt, z1], 2)
+        gaines.append({'tube': {'chemin': P, 'r': rc, 'pli': 'pli_cb', 'segments_section': 14, 'pas': 1}})
+        conducteurs(ra, couleurs, {'rotation': [{'axe': 'y', 'angle': 'sx_cb * 90'}], 'translation': [x('X_cb + L_cb'), yt, z1]}, ames, cuivre, 'L_am')
     commun = {'groupe': 'servo', 'animation': 'fixe', 'eclate': [0, 2.6], 'fiche': 'cable', 'detail': True}
     P = [{'nom': 'cable_gaine', 'matiere': 'caoutchouc', 'matiere_source': {'deduite': 'gaine de câble souple noire'}, **commun,
           'role': 'câbles du robot, coupés à quelques centimètres du moteur (' + ', '.join(n for n, *_ in places) + ')', 'construction': [{'fusion': gaines}]}]
@@ -946,7 +976,7 @@ def exterieur_60(v):
         P.append(fiche_droite('fiche_frein', 'z_cfr', 'R_cfr', 'R_ffr', 'fiche de câble du frein engagée (fig. 3(i))', 'r_cbf'))
     droites = [('C', 'R_pw')] + ([('z_cfr', 'R_cfr')] if fr else [])
     P += [contacts_fiches(droites), vis_fiches(droites)]
-    return P + cables([('puissance', 'C', 'R_fpw'), ('codeur', 'B', 'R_fcod')] + ([('frein', 'z_cfr', 'R_ffr')] if fr else []))
+    return P + cables([('puissance', 'C', 'R_fpw', '-1 / 2' if fr else '-1'), ('codeur', 'B', 'R_fcod', '0')] + ([('frein', 'z_cfr', 'R_ffr', '-1 - 1 / 2')] if fr else []))
 
 
 def joint_levre(z0, z1, deduite):
@@ -1112,9 +1142,11 @@ def interieur(v):
               'matiere_source': {'deduite': 'arbre en acier rectifié'},
               'role': 'arbre φ{d_a} × {L_a} (sortie), portées φ{d_ra} (roulement 6902) et φ{d_rr} (roulement 606)', 'animation': 'fixe',
               'eclate': [-0.7], 'fiche': 'arbre_moteur',
-              'construction': [{'revolution': {'profil': [
-                  [0, '-L_a'], ['d_a / 2', '-L_a', {'chanfrein': 'ch_a'}], ['d_a / 2', 0], ['d_ra / 2', 0, {'chanfrein': 'ch_r'}],
-                  ['d_ra / 2', 'z_sar', {'chanfrein': 'ch_a'}], ['r_sar', 'z_sar'], ['r_sar', 'z_rr0'], ['d_rr / 2', 'z_rr0'], ['d_rr / 2', 'z_ae', {'chanfrein': 'ch_r'}], [0, 'z_ae']]}}]})
+              'construction': [{'revolution': {'profil': [                                              # trous de centre des deux bouts : l'arbre est rectifié entre pointes
+                  [0, '-L_a + t_cta + d_cta / 2 / sqrt(b_cb)'], ['d_cta / 2', '-L_a + t_cta'], ['d_cta / 2', '-L_a + (D_cta - d_cta) / 2 * sqrt(b_cb)'], ['D_cta / 2', '-L_a'],
+                  ['d_a / 2', '-L_a', {'chanfrein': 'ch_a'}], ['d_a / 2', 0], ['d_ra / 2', 0, {'chanfrein': 'ch_r'}],
+                  ['d_ra / 2', 'z_sar', {'chanfrein': 'ch_a'}], ['r_sar', 'z_sar'], ['r_sar', 'z_rr0'], ['d_rr / 2', 'z_rr0'], ['d_rr / 2', 'z_ae', {'chanfrein': 'ch_r'}], ['D_ctr / 2', 'z_ae'], ['d_ctr / 2', 'z_ae - (D_ctr - d_ctr) / 2 * sqrt(b_cb)'],
+                  ['d_ctr / 2', 'z_ae - t_ctr'], [0, 'z_ae - t_ctr - d_ctr / 2 / sqrt(b_cb)']]}}]})
     P.append({'nom': 'culasse_rotor', 'groupe': 'servo_rotor', 'matiere': 'acier_sombre',
               'matiere_source': {'deduite': 'culasse en acier doux (retour du flux des aimants)'},
               'role': 'culasse du rotor φ{2 * r_cul} × {L_fer}', 'animation': 'fixe', 'eclate': [-0.7], 'fiche': 'culasse_rotor',
@@ -1240,7 +1272,7 @@ def interieur(v):
                           {'percer': [{'taraudage': {'M': 'M_ve', 'z': ['z_pcb - L_ve', 'z_pcb'], 'centre': c}} for c in c_en]}]},
         carte('codeur_carte', 'ame', 'fr4', 'circuit imprimé verre-époxy', 'codeur : carte électronique (compte les tours, sortie série vers le variateur)', **ce),
         carte('codeur_epargne', 'epargne', 'epargne', 'vernis épargne vert', 'codeur : vernis épargne de la carte', **ce),
-        carte('codeur_pistes', 'pistes', 'epargne_cuivre', 'cuivre de 35 µm sous le vernis', 'codeur : pistes et vias (tracé non publié par FANUC)', **ce, detail=True),
+        carte('codeur_cuivre', 'pistes', 'epargne_cuivre', 'cuivre de 35 µm sous le vernis', 'codeur : pistes et vias (tracé non publié par FANUC)', **ce, detail=True),
         carte('codeur_puce', 'noir', 'puce', 'boîtiers normalisés (JEDEC MS-026, MS-012, MO-153)',
               'codeur : circuit principal, circuits d\'interface et petits composants (implantation non publiée)', **ce),
         carte('codeur_pattes', 'etain', 'etain', 'pattes et soudures étamées', 'codeur : pattes, pastilles et soudures', **ce, detail=True),
@@ -1280,6 +1312,13 @@ def ext_40(v):
     fig = 'fig. 3(b) « with brake », p. 125' if fr else 'fig. 3(a), p. 124'
     C = {
         'c_b': s(40, 'mm', f'{fig}, vue de face : bride carrée □40'),
+        # câbles posés et fenêtre des carters : du côté opposé à la plaque signalétique, entre les encoches des coins
+        'sx_cb': d(1, '-', 'côté où tombent les câbles : à l\'opposé de la fenêtre des carters'), 'a_cb': d(30, 'mm', 'demi-largeur de la crosse'), 'h_cb': d(30, 'mm', 'hauteur de la crosse'),
+        'm_cb': d(48, 'mm', 'tangente de la retombée, en haut'), 'q_cb': d(48, 'mm', 'tangente de la retombée, sur la table'), 'X_cb': d(106, 'mm', 'où le câble touche la table, depuis l\'axe'),
+        'L_cb': d(60, 'mm', 'longueur couchée sur la table'), 'pli_cb': d(20, 'mm', 'rayon des raccords entre deux points de la courbe, sous sa plus petite courbure (28)'),
+        'y_fwe': d(7.5, 'mm', 'fenêtre : demi-largeur entre les vis du capot'), 'y_fwb': d(10, 'mm', 'fenêtre : bord bas de la partie large, au-dessus de l\'encoche du coin'),
+        'y_fwh': d(10, 'mm', 'fenêtre : bord haut de la partie large, sous la vis d\'assemblage'), 'x_fw': d(9.2, 'mm', 'fenêtre : profondeur atteinte par la fraise, au ras du logement du roulement arrière'),
+        'r_fw': d(1.2, 'mm', 'fenêtre : rayon de la fraise dans les coins'),
         'r_cr': d(2, 'mm', f'arrondi des arêtes du corps carré : 2,3 ± 0,3, {MES40}, vue arrière'),
         'R_cc': m40(3.8, 'congé rentrant des encoches des coins, centré sur le trou'),
         'y_en': d('P_t / 2 * cos(radians(a_t)) - R_cc', 'mm', 'parois des encoches des coins, à 12,5 des axes (7,5 du bord : mesuré)'),
@@ -1609,7 +1648,7 @@ def exterieur_40(v):
     porte = next(x for x in P if x['nom'] == ('frein_carter' if fr else 'flasque_arriere'))
     porte['construction'][-1]['percer'] += [{'taraudage': {'M': 'M_vc', 'z': ['z_cap + e_sml - L_vc - e_sh', 'z_cap'], 'centre': [x, y]}} for x, y in quatre('x_vc', 'y_vc')]
     zcs, y0 = ('z_pg0 + h_pb / 2', 'A - h_eb / 2'), 'c_b / 2 + s_pe + e_jc'
-    return P + [manchons(zcs)] + cables([('puissance', zcs[0], y0), ('codeur', zcs[1], y0)])
+    return P + [manchons(zcs)] + cables([('puissance', zcs[0], y0, '-1'), ('codeur', zcs[1], y0, '0')])
 
 
 def famille_60(v):
@@ -1699,8 +1738,39 @@ EXTERIEUR = {60: exterieur_60, 40: exterieur_40}
 FAMILLE = {60: famille_60, 40: famille_40}
 
 
+def ouvrir_carters(P, v):
+    """Carters du moteur ouvert : les mêmes, avec une fenêtre fraisée dans un flanc, comme un moteur de démonstration en coupe (DÉDUIT). Tranches de métal nu
+    (« _ecorche_tranche ») sur l'aluminium peint. Toutes les vis gardent leur matière. Pièces de détail (site) : l'inspecteur les met à la place des carters vitrés."""
+    import copy
+    s60, dehors = v['bride'] == 60, 'c_b / 2 + e_b'
+    dx = (lambda a, b: [a, b]) if s60 else (lambda a, b: [f'-({b})', f'-({a})'])                   # la fraise vient du côté +x (□60) ou −x (□40)
+
+    def contour(e):
+        o = {'conge': 'r_fw', 'pas': 3}
+        h, b, q, z0, z1, z2, z3 = f'y_fwh + {e}', f'-y_fwb - {e}', f'y_fwe + {e}', f'z_fw0 - {e}', f'z_fw1 - {e}', f'z_fw2 + {e}', f'z_fw3 + {e}'
+        debut = [[f'-({q})', z0, o], [q, z0, o], [q, z1, o], [h, z1, o]] if s60 else [[b, z0, o], [h, z0, o]]
+        fin = [[b, z1, o], [f'-({q})', z1, o]] if s60 else []
+        return {'polygone': debut + [[h, z2, o], [q, z2, o], [q, z3, o], [f'-({q})', z3, o], [f'-({q})', z2, o], [b, z2, o]] + fin}
+    fraise = lambda e: bloc([contour(e)], *dx('x_fw', dehors), 'x')
+    for nom in ('frein_carter', 'carter', 'flasque_arriere', 'joint_capot', 'capot_codeur'):
+        p = next((q for q in P if q['nom'] == nom), None)
+        if p is None or nom == 'flasque_arriere' and s60:                                                    # □60 : le flasque est une cloison intérieure
+            continue
+        peint = p['matiere'] == 'peinture_noire'
+        q = dict(copy.deepcopy(p), nom=nom + '_ecorche', detail=True, role=p['role'].split(' :')[0].split(',')[0] + ', ouvert d\'une fenêtre pour montrer l\'intérieur')
+        q['construction'].append({'percer': [fraise('e_fw' if peint else 0)]})
+        P.append(q)
+        if peint:
+            t = dict(copy.deepcopy(p), nom=nom + '_ecorche_tranche', detail=True, matiere='alu', matiere_source={'deduite': 'aluminium nu, fraisé'}, role='tranche fraisée de la fenêtre : aluminium nu')
+            grand = rect('-c_b', 'c_b', '-A', '2 * A')
+            t['construction'].append({'percer': [fraise(0)]})                                                # le carter ouvert, dont on ne garde que la peau des tranches
+            t['construction'].append({'percer': [bloc([grand, contour('e_fw')], *dx('x_fw - e_fi', dehors), 'x'), bloc([grand], *dx(f'-({dehors})', 'x_fw'), 'x')]})
+            P.append(t)
+    return P
+
+
 def pieces(v):
-    return EXTERIEUR[v['bride']](v) + interieur(v)
+    return ouvrir_carters(EXTERIEUR[v['bride']](v), v) + interieur(v)
 
 
 def fiche(nom, v):
@@ -1776,14 +1846,14 @@ def fiche(nom, v):
              'r': 'Rotor de φ{2 * r_rot} mm, 8 aimants NdFeB.'},
             {'id': 'paliers', 't': 'Paliers', 'cat': 'struct', 'pieces': [n for n in noms if n.startswith('roulement_')],
              'r': 'Roulement avant ' + F['roul_av'].split(' ')[0] + ' (référence FANUC), roulement arrière ' + F['roul_ar'] + ' (déduit).'},
-        ] + ([{'id': 'frein', 't': 'Frein de maintien', 'cat': 'act', 'pieces': [n for n in noms if n.startswith('frein_') and n != 'frein_carter'],
+        ] + ([{'id': 'frein', 't': 'Frein de maintien', 'cat': 'act', 'pieces': [n for n in noms if n.startswith('frein_') and not n.startswith('frein_carter')],
                'r': 'Frein à manque de courant ' + F['frein_place'] + ' : {T_fr} N·m, 24 V.'}] if fr else []) + [
             {'id': 'codeur', 't': 'Codeur', 'cat': 'capteur', 'pieces': [n for n in noms if n.startswith('codeur_')],
              'r': 'Codeur absolu sous le capot arrière en plastique.'},
             {'id': 'carter', 't': 'Carter et connectique', 'cat': 'struct',
              'pieces': [n for n in noms if n in ('bride', 'bride_epaulement', 'centrage', 'joint_arbre', 'carter', 'frein_carter', 'flasque_arriere', 'joint_capot',
                                                    'capot_codeur', 'capot_logo', 'plaque', 'plaque_texte')
-                        or n.startswith(('vis_', 'connecteur', 'broches_', 'fiche_', 'cable_'))],
+                        or n.startswith(('vis_', 'connecteur', 'broches_', 'fiche_', 'cable_')) or '_ecorche' in n],
              'r': 'Bride en aluminium nu, corps noir, capot du codeur en plastique ; embases et fiches des câbles.'},
         ],
         'apercu': {
@@ -1801,7 +1871,7 @@ def fiche(nom, v):
         },
         'controle': {
             'tolerance': 0.05,
-            'boite': {'x_min': '-c_b / 2', 'y_min': '-c_b / 2', 'z_min': '-L_a', 'z_max': 'A'},          # vers +x et +y : les bouts de câble
+            'boite': {'x_max' if bride == 60 else 'x_min': 'c_b / 2' if bride == 60 else '-c_b / 2', 'y_min': '-c_b / 2', 'z_min': '-L_a', 'z_max': 'A'},          # de l'autre côté et vers +y : les câbles
             'mesures': [
                 {'piece': 'bride', 'x_max': 'c_b / 2', 'y_min': '-c_b / 2', 'z_min': 0},
                 {'piece': 'centrage', 'rayon_max': 'D_c / 2', 'z_min': '-L_c'},
@@ -1811,7 +1881,7 @@ def fiche(nom, v):
                 {'piece': 'bobinage', 'composantes': 'Z_enc'},
                 {'piece': 'roulement_avant_billes', 'composantes': 'Z_ra'},
             ] + F['mesures'] + ([{'piece': 'frein_ressort', 'composantes': 'n_res'}] if fr else []),
-            'masse': {'attendu': 'masse', 'tol': 0.3, 'exclure': [n for n in noms if n.startswith(('fiche_', 'cable_', 'vis_fiche'))],
+            'masse': {'attendu': 'masse', 'tol': 0.3, 'exclure': [n for n in noms if n.startswith(('fiche_', 'cable_', 'vis_fiche')) or '_ecorche' in n],
                       'note': 'tolérance large : l\'inertie publiée borne la longueur de la partie active (L_fer), le reste de la masse publiée est '
                               'dans des pièces que le plan ne montre pas (matières du carter et du codeur, imprégnation des bobinages) ; '
                               'l\'écart est donné dans le rapport, pas comblé par des pièces inventées',
@@ -1823,13 +1893,13 @@ def fiche(nom, v):
                                             'cuivre': 'rho_cu', 'verre': 'rho_verre',
                                             'del': 'rho_pbt', 'friction': 'rho_frot', 'caoutchouc': 'rho_cao', 'encre': 'rho_cao', 'polyamide': 'rho_pa', 'laiton': 'rho_lai',
                                             'etiquette': 'rho_pbt', 'gaine_rouge': 'rho_cao'}},
-            'contacts_serres': [['stator', 'carter']] + F['serres'] + [[a, b] for a, b in (                # pièces emboîtées, soudées ou serties
-                ('bobinage_depart', 'bobinage'), ('bobinage_depart', 'connexion_*'), ('fil_phase*', 'connexion_soudures'), ('fil_cosse', 'fil_phase*'), ('frein_cosse', 'frein_fil*'),
+            'contacts_serres': [[n + '_ecorche*', '*'] for n in noms if n + '_ecorche' in noms] + [['stator', 'carter']] + F['serres'] + [[a, b] for a, b in (                # pièces emboîtées, soudées ou serties
+                ('bobinage_depart', 'bobinage'), ('aimant*', 'culasse_rotor'), ('bobinage_depart', 'connexion_*'), ('fil_phase*', 'connexion_soudures'), ('fil_cosse', 'fil_phase*'), ('frein_cosse', 'frein_fil*'),
                 ('fil_frette', 'fil_phase*'), ('isolants*', 'isolants_encoche'), ('bobinage', 'isolants_encoche'), ('cable_ame*', 'cable_gaine'), ('cable_ame*', 'cable_cuivre'), ('cable_gaine', 'fiche_*'), ('cable_gaine', 'cable_manchon'),
                 ('cable_manchon', 'connecteur*'), ('vis_fiche', 'fiche_*'), ('codeur_vis', 'codeur_*'), ('codeur_fils*', 'codeur_prise'))
                 if all(any(n == x or x.endswith('*') and n.startswith(x[:-1]) for n in noms) for x in (a, b))],
         },
-        'budget': {'corde': 0.025, 'triangles': 125000, 'piece': 16000, 'site': {'corde': 0.012, 'triangles': 240000, 'piece': 24000}},
+        'budget': {'corde': 0.025, 'triangles': 140000, 'piece': 16000, 'site': {'corde': 0.012, 'triangles': 262000, 'piece': 24000}},
     }
     return fiche
 

@@ -808,6 +808,26 @@
    "unite": "mm",
    "deduite": "conducteur AWG 28 : rayon du toron de 0,09 mm²"
   },
+  "y_fwh": {
+   "valeur": 8.5,
+   "unite": "mm",
+   "deduite": "moteur ouvert : haut des fenêtres (du côté opposé aux nappes)"
+  },
+  "y_fwb": {
+   "valeur": 3.5,
+   "unite": "mm",
+   "deduite": "moteur ouvert : bas des fenêtres"
+  },
+  "k_fw": {
+   "valeur": 1.2,
+   "unite": "mm",
+   "deduite": "moteur ouvert : retrait d'une fenêtre sur la précédente"
+  },
+  "r_fw": {
+   "valeur": 0.8,
+   "unite": "mm",
+   "deduite": "moteur ouvert : rayon de la fraise dans les coins"
+  },
   "L_dn": {
    "valeur": 2.5,
    "unite": "mm",
@@ -2643,7 +2663,7 @@
    ]
   },
   {
-   "nom": "codeur_pistes",
+   "nom": "codeur_cuivre",
    "groupe": "servo",
    "matiere": "epargne_cuivre",
    "matiere_source": {
@@ -3881,6 +3901,390 @@
      ]
     }
    ]
+  },
+  {
+   "nom": "carter_ecorche",
+   "groupe": "servo",
+   "matiere": "acier",
+   "matiere_source": {
+    "source": "F1",
+    "ou": "p. 1 : « Housing material stainless steel »"
+   },
+   "role": "carter, ouvert d'une fenêtre pour montrer l'intérieur",
+   "animation": "fixe",
+   "eclate": [
+    0,
+    1.0
+   ],
+   "fiche": "fh_carter",
+   "carter": true,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_ci",
+        "e_rim"
+       ],
+       [
+        "R_c",
+        "e_rim"
+       ],
+       [
+        "R_c",
+        "z_ct"
+       ],
+       [
+        "r_ci",
+        "z_ct"
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "prisme": {
+        "axe": "x",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-y_fwh + 0",
+            "e_bf + 2 * k_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwb - 0",
+            "e_bf + 2 * k_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwb - 0",
+            "z_ct - 2 * k_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwh + 0",
+            "z_ct - 2 * k_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-R_c - eps_o"
+         },
+         {
+          "z": "-r_ci / 2 / 2"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "stator_ecorche",
+   "groupe": "servo",
+   "matiere": "toles",
+   "matiere_source": {
+    "source": "F4",
+    "ou": "p. 10, repère 13 : « Steel yoke », dessinée en tôles empilées"
+   },
+   "role": "culasse en tôles d'acier, ouvert d'une fenêtre pour montrer l'intérieur",
+   "animation": "fixe",
+   "eclate": [
+    0,
+    0.6
+   ],
+   "fiche": "fh_culasse",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_be",
+        "z_fer0"
+       ],
+       [
+        "r_ci",
+        "z_fer0"
+       ],
+       [
+        "r_ci",
+        "z_fer1"
+       ],
+       [
+        "r_be",
+        "z_fer1"
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "prisme": {
+        "axe": "x",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-y_fwh + k_fw",
+            "z_fer0 + 2 * k_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwb - k_fw",
+            "z_fer0 + 2 * k_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwb - k_fw",
+            "z_fer1 - 2 * k_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwh + k_fw",
+            "z_fer1 - 2 * k_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-R_c - eps_o"
+         },
+         {
+          "z": "-r_ci / 2 / 2"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "bobinage_ecorche",
+   "groupe": "servo",
+   "matiere": "cuivre_emaille",
+   "matiere_source": {
+    "source": "F4",
+    "ou": "p. 9 : « self-supporting coil technology, FAULHABER system … three-phase winding »"
+   },
+   "role": "bobinage triphasé autoportant (sans fer), ouvert d'une fenêtre pour montrer l'intérieur",
+   "animation": "fixe",
+   "eclate": [
+    0,
+    0.4
+   ],
+   "fiche": "fh_bobinage",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_bi",
+        "z_b0"
+       ],
+       [
+        "r_be",
+        "z_b0"
+       ],
+       [
+        "r_be",
+        "z_b1"
+       ],
+       [
+        "r_bi",
+        "z_b1"
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "prisme": {
+        "axe": "x",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-y_fwh + 2 * k_fw",
+            "z_fer0 + 2 * k_fw + 2 * k_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwb - 2 * k_fw",
+            "z_fer0 + 2 * k_fw + 2 * k_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwb - 2 * k_fw",
+            "z_fer1 - 2 * k_fw - 2 * k_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwh + 2 * k_fw",
+            "z_fer1 - 2 * k_fw - 2 * k_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-R_c - eps_o"
+         },
+         {
+          "z": "-r_ci / 2 / 2"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "capot_codeur_ecorche",
+   "groupe": "servo",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "tôle d'acier inoxydable emboutie (F4 repère 2 : pattes repliées, encoches ; matière non publiée)"
+   },
+   "role": "codeur, ouvert d'une fenêtre pour montrer l'intérieur",
+   "animation": "fixe",
+   "eclate": [
+    4.0
+   ],
+   "fiche": "fh_capot",
+   "carter": true,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "r_ci_e",
+        "z_cod"
+       ],
+       [
+        "R_c",
+        "z_cod"
+       ],
+       [
+        "R_c",
+        "z_cov"
+       ],
+       [
+        "r_ci_e",
+        "z_cov"
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "prisme": {
+        "axe": "x",
+        "contours": [
+         {
+          "polygone": [
+           [
+            "-y_fwh + 0",
+            "z_cod + 2 * k_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwb - 0",
+            "z_cod + 2 * k_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "y_fwb - 0",
+            "z_cov - 2 * k_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ],
+           [
+            "-y_fwh + 0",
+            "z_cov - 2 * k_fw",
+            {
+             "conge": "r_fw",
+             "pas": 3
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "-R_c - eps_o"
+         },
+         {
+          "z": "-r_ci / 2 / 2"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
   }
  ],
  "circuits": {
@@ -4464,7 +4868,9 @@
    "cat": "act",
    "pieces": [
     "stator",
-    "bobinage"
+    "bobinage",
+    "stator_ecorche",
+    "bobinage_ecorche"
    ],
    "r": "Culasse lisse en tôles et bobinage autoportant de {e_bob} mm : pas de dents."
   },
@@ -4515,7 +4921,7 @@
     "codeur_tete",
     "codeur_carte",
     "codeur_epargne",
-    "codeur_pistes",
+    "codeur_cuivre",
     "codeur_puce",
     "codeur_pattes",
     "codeur_condensateurs",
@@ -4535,7 +4941,9 @@
     "capot_codeur_dessus",
     "cable_puissance",
     "cable_codeur",
-    "cable_ames"
+    "cable_ames",
+    "carter_ecorche",
+    "capot_codeur_ecorche"
    ],
    "r": "Bride, carter inox, flasque arrière, boîtier du codeur ; deux nappes."
   }
@@ -4719,7 +5127,11 @@
    "exclure": [
     "cable_puissance",
     "cable_codeur",
-    "cable_ames"
+    "cable_ames",
+    "carter_ecorche",
+    "stator_ecorche",
+    "bobinage_ecorche",
+    "capot_codeur_ecorche"
    ],
    "note": "masse publiée du moteur (65 g) et du codeur (13,5 g, « typ. ») ; nappes exclues (amorces) ; intérieur non publié (épaisseurs, matières des flasques et du boîtier du codeur déduites)",
    "masses_volumiques": {
@@ -4743,6 +5155,22 @@
    }
   },
   "contacts_serres": [
+   [
+    "carter_ecorche",
+    "*"
+   ],
+   [
+    "stator_ecorche",
+    "*"
+   ],
+   [
+    "bobinage_ecorche",
+    "*"
+   ],
+   [
+    "capot_codeur_ecorche",
+    "*"
+   ],
    [
     "stator",
     "carter"

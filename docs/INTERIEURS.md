@@ -463,6 +463,19 @@ Filets, marquages, soudures, flasques et conducteurs sont des pièces de détail
 le fichier autonome les porte à la finesse 1 : 33,4 Mo). Le bout de câble coupé et les fiches droites d'un moteur ne se voient que dans le moteur ouvert : sur le robot, le câblage de la scène les remplace.
 Quand on ouvre l'ensemble de la vis à billes, la tige du robot reste au milieu de ses écrous ; les câbles et les vis des moteurs voisins sont masqués.
 
+### Servomoteurs ouverts seuls : posés sur la table (2026-12-22)
+
+| Élément | Règle suivie | Origine |
+|---|---|---|
+| Pose | moteur couché sur son carter, connecteurs en haut ; stator, frein et codeur posés à plat, rotor couché ; micromoteur : nappes au ras de la table (`INSP_POSE`, `src/inspecteur/insp.js`) | choix de présentation |
+| Carters | ouverts d'une fenêtre fraisée, tranches d'aluminium nu, comme un moteur de démonstration en coupe ; toutes les vis gardent leur matière. Ils remplacent les carters vitrés, où vis, connecteurs et plaque semblaient flotter | **déduit** ; épaisseurs et vis : celles du modèle complet |
+| Câbles des βiS | sortie droite de la fiche ou du presse-étoupe, crosse, retombée, bout couché sur la table et coupé d'équerre ; courbure de 26 mm au moins, soit 3 diamètres de gaine | **déduit** (longueur montrée et courbure non publiées par FANUC) |
+| Trous de centre de l'arbre | forme A à 60° : 3,15 / 6,7 (φ14), 2 / 4,25 (φ8), 1,6 / 3,35 (φ6), 1,25 / 2,65 (φ5) : l'arbre est rectifié entre pointes | tailles courantes de DIN 332-1 / ISO 6411 ; présence **déduite**, FANUC ne les cote pas |
+| Tôles, cartes, disque et garnitures du frein | hors de l'atlas cuit : son arrondi d'arête de 0,6 mm, fait pour la fonderie, y dessinait un bourrelet | la tranche d'un paquet de tôles découpées est vive |
+
+Une pièce `<nom>_ecorche` (et sa `<nom>_ecorche_tranche`) est la même pièce que `<nom>`, ouverte : l'inspecteur l'échange avec elle, sans pièce de plus dans la nomenclature. Fenêtre des □60 du côté +x, des □40 et du
+micromoteur du côté −x (la plaque des □40 est en +x) ; les câbles tombent de l'autre côté.
+
 ### Réducteurs harmoniques : ce qui est commun aux cinq tailles (2026-12-21)
 
 Générateurs `hd_csf_composants.py` (jeux CSF-14, 11, 8), `hd_csf_mini_2xh_f.py` (CSF-8 et CSF-5 en carter) et `blender/reducteur_harmonique.py` (CSF-20-30-2UH).
