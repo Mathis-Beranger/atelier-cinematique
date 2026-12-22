@@ -3,7 +3,7 @@
 
     py -3.12 outils/captures/capmatieres.py captures/<date>_<sujet> r6 r6:servo r6:servo/codeur r2:hd "r6:servo@0.6,1,-0.8,0.5"
     options : --sans (rendu de référence : ?matieres=0, pour l'avant / après), --auto (qualité Auto au lieu d'ultra), --autonome,
-              --js "…" (exécuté après l'ouverture), --liste (ensembles et sous-ensembles de chaque robot demandé), --taille 3840x2160
+              --js "…" (exécuté après l'ouverture), --variante nom=js (une image de plus par vue, pour un réglage), --liste (ensembles et sous-ensembles de chaque robot demandé), --taille 3840x2160
 
 Vue : robot[:ensemble[/sous-ensemble]][@recul[,dx,dy,dz]] ; recul : 1 = l'objet emplit l'image ; dx, dy, dz : direction d'où l'on regarde."""
 import argparse, os, re, sys, time
@@ -21,6 +21,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0]); ap.add_argument('dossier'); ap.add_argument('vues', nargs='+')
     ap.add_argument('--sans', action='store_true'); ap.add_argument('--auto', action='store_true'); ap.add_argument('--autonome', action='store_true')
     ap.add_argument('--js', default=''); ap.add_argument('--liste', action='store_true'); ap.add_argument('--taille', default='3840x2160'); ap.add_argument('--suffixe', default='')
+    ap.add_argument('--variante', action='append', default=[], help='nom=js : une image de plus par vue, après ce js (essais de réglage)')
     a = ap.parse_args(); L, H = map(int, a.taille.split('x')); os.makedirs(a.dossier, exist_ok=True)
     vues = []
     for v in a.vues:
@@ -53,6 +54,8 @@ def main():
             if r: print(nom, ':', r); continue
             pg.wait_for_timeout(1600); pg.evaluate("() => { __cadre(); }"); pret()
             f = os.path.join(a.dossier, re.sub(r'[^\w-]+', '_', nom).strip('_') + a.suffixe + '.png'); pg.screenshot(path=f); print(f'{f} ({time.time() - t0:.0f} s)')
+            for x in a.variante:
+                n, js = x.split('=', 1); pg.evaluate(js); pret(); pg.screenshot(path=f[:-4] + '_' + n + '.png')
         print(pg.evaluate("() => { const r = T.renderer; return [r.domElement.width + 'x' + r.domElement.height, r.info.programs.length + ' programmes', typeof PHM !== 'undefined' ? 'PHM ' + PHM.etat + ', fiches ' + PHM.ids.size + ', cartes ' + PHM.lu.size + ', repères ' + (PHM.n0 || 0) : ''].join(' ; '); }"), errs[:12]); b.close()
 
 
