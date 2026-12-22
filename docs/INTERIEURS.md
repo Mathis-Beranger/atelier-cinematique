@@ -355,6 +355,30 @@ culasse en U, bobine) et un capteur de position (la recopie R3.FB, dont le manue
 
 Poids : `docs/MODELES_3D.md` (`sans_atlas`, `normales_faces`, `lmin`).
 
+#### FHA-C et bloc ABB : reprise du 2026-12-22
+
+Mêmes sources qu'au-dessus, relues : [ABB-MAN] fig. xx0700000541 (p. 202) et xx0700000616 (p. 204), p. 225 et 254 ; [HD-FHA] p. 9 ; HDS, *New Product News Vol. 41*, p. 2.
+
+| Élément | Dessiné maintenant | Origine |
+|---|---|---|
+| ABB, corps du moteur | carré de 88, quatre angles rentrants de 15 où passent les vis de la bride ; bloc arrière à pans coupés | fig. 541 et 616 : deux faces visibles de 57 et 55 mm (± 3) entre les dégagements, pour une bride de 98,4 ; les 64 mm d'avant étaient la largeur d'une face, pas celle du corps |
+| ABB, saillie du bloc arrière | 10 mm du côté des prises | 22 ± 5 mm sur la fig. 616 ; **réduit** pour que les prises restent où le capot du Delta les attend |
+| ABB, carter | fonte (p. 254 : carters de réducteur en fonte, carters de moteur en aluminium) ; dépouille, congés, arête ronde, joint de moule, creux des vis, trois nervures, bossages usinés sous les bouchons, bouchon noir au-dessus de l'arbre intermédiaire | formes lues sur les fig. 541 et 616 ; rayons, nervures et marquage « ABB 3HAC028017-001 » **déduits** |
+| ABB, bouchons d'huile | tête ronde à six pans creux, bague, bout aimanté | fig. 541, repères F, G, H (forme) ; M12 et cotes **déduits** |
+| ABB, stator et rotor | paquet de tôles φ 70 (55 avant), rotor φ 41, isolants, liaisons des bobines, noyau allégé | **déduit** de la place dans le corps carré |
+| ABB, fils | trois phases et la terre vers R3.MP, capteur (six) et frein (deux) vers R3.FB, sur les queues des broches | les deux connecteurs : p. 225 ; parcours, nombre et couleurs **déduits** |
+| ABB, capteur | stator à 12 dents bobinées, rotor à deux lobes sans fil (résolveur à réluctance variable) | **déduit** : le manuel ne donne pas le type |
+| ABB, engrenages | bouts de dents et moyeux chanfreinés, voiles à six trous, clavettes 8 et 14 mm (DIN 6885) | dents : [ABB-MAN] ; le reste **déduit** |
+| ABB, roulements et joints | 6908 et 6004 à gorges, billes et cage ; joints à lèvre (armature en U, lèvre, ressort torique) | tailles déjà déduites ; billes de 6,35 et profil des joints (forme courante, ISO 6194) **déduits** |
+| FHA, boîte des câbles | manchon serti sur chaque fil du bobinage, fil de terre et sa cosse vissée, gaines arrêtées par un collier | couleurs des fils : HDS p. 2 ; raccordement **déduit** |
+| FHA, câbles | prise AMP à quatre voies (moteur) et Hirose HR25 (codeur), câbles raccourcis, posés sur la table ; montrés seulement quand l'actionneur est ouvert seul | nom des prises : [HD-FHA] p. 9 ; formes **déduites** de leurs familles |
+| FHA, stator | flasques isolants moulés sous les bobines | **déduit** |
+| FHA, étiquette | imprimée ; texte à l'endroit quand l'actionneur est posé comme dans l'inspecteur (FHA-11C sortie en haut, FHA-8C sortie en bas) | teinte et place : HDS p. 2 ; sens du texte **déduit** |
+
+Un jeu de 0,06 mm est dessiné entre chaque alésage et la pièce qui y est serrée, et entre deux faces d'appui (`j_sr`) : deux surfaces confondues donnaient des raies à
+travers le carter vitré et trouaient de noir la face coupée des bagues, du stator, de la bride du moteur et du couvercle. Les vis, joints et connecteurs ont leur propre fiche : ils restent pleins quand le carter se vitre.
+Les quatre vis M10 du bloc ABB appartiennent à la base du robot : elles ne se montrent pas quand le bloc est ouvert seul (`inspFocus`).
+
 ### 3R : visserie, repères de calage et plaque arrière (étape 7, 2026-12-10)
 
 Le Plan 3R n'a pas de fabricant : son carénage est celui du SR-3iA à l'échelle 0,75 (modèle `r3`). Ses détails de carter sont donc **ceux du SR-3iA
@@ -450,7 +474,7 @@ couvercle de l'axe 2 descend de 82,5 (ses vis, de 127,5), plaque arrière recule
 | 2232 BX4 : cartes | couronne de trois capteurs de Hall (SOT-23) et carte du codeur à deux faces, nappes à conducteurs ronds | nappes : fiche du fabricant ; cartes **déduites** |
 | Frein de l'axe 3 | KENDRION, 24 V DC, 8,5 W, 1,7 N·m marqués sur la culasse ; deux fils | valeurs de la fiche du frein ; place du marquage **déduite** |
 | Boîtier à piles | borniers à barrières, vis M3, cosses à œillet, fils rouge et noir ; film imprimé des piles sans marque | **déduit** |
-| Bloc ABB | oreilles reliées au couvercle, profilé rainuré ; embases repérées R3.MP et R3.FB ; plaque : 3HAC023938-001, axes 1 à 3 | repères et référence : [ABB-MAN] p. 204 et 225 ; rainures, embases et mise en page **déduites** |
+| Bloc ABB | oreilles reliées au couvercle ; embases repérées R3.MP et R3.FB ; plaque : 3HAC023938-001, axes 1 à 3 | repères et référence : [ABB-MAN] p. 204 et 225 ; rainures, embases et mise en page **déduites** (corps rainuré jusqu'au 2026-12-22) |
 
 Filets, marquages, soudures, flasques et conducteurs sont des pièces de détail (« detail ») : la scène de l'atelier ne les charge pas, l'inspecteur les lit à l'ouverture (niveau « interieur » du site ;
 le fichier autonome les porte à la finesse 1 : 33,4 Mo). Le bout de câble coupé et les fiches droites d'un moteur ne se voient que dans le moteur ouvert : sur le robot, le câblage de la scène les remplace.
