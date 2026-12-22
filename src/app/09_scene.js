@@ -265,7 +265,7 @@ function kit(R, live) {
 // l'écorché ; attendus : fichiers du niveau « atelier » pas encore lus qui promettent l'un d'eux ; caches : ceux qui promettent une pièce
 // que seul l'écorché montre (assembleBody : R.vus, R.manque, R.caches). dem : tous les groupes demandés, visibles ou non ; tard : les
 // fichiers pas encore lus qui en promettent un, quel que soit leur niveau (glbSuivi : R.dem et R.organes, INSP.dem et INSP.tard).
-const GLB = { nodes: null, mats: [], dim: new Map(), aoK: { value: 1.3 }, matCle: new Map(), manque: false, vus: null, attendus: null, caches: null, dem: null, tard: null };
+const GLB = { nodes: null, mats: [], dim: new Map(), aoK: { value: 1.3 }, aoPeau: { value: 0.8 }, apK: { value: 0 }, ap0: { value: 0 }, matCle: new Map(), manque: false, vus: null, attendus: null, caches: null, dem: null, tard: null };
 const GLB_CARTER = new Set(['jaune_fanuc', 'noir_moteur', 'caoutchouc', 'noir_mat', 'gris_fonte', 'noir_marquage', 'vis_acier', 'resine_brute', 'fonte_brute']);       // carters des FANUC (et l'intérieur des coques creuses) : en verre dans l'écorché
 // Occlusion ambiante précalculée (attribut « ao », 0 = creux fermé, 1 = rien autour ; outils/modeles/faire_atelier_glb.py) : elle éteint la lumière
 // indirecte (ciel, reflets de la halle) dans les creux et aux jonctions des segments, et un peu la lumière directe. GLB.aoK règle sa force.
@@ -286,12 +286,16 @@ const usureDe = name => name === 'verre' ? null : /^(acier|alu(?!_noir)|vis_acie
   : /^(caoutchouc|courroie|friction|polyamide|pcb|puce|del)/.test(name) ? 'souple' : 'peinture';
 const GLB_US = new WeakMap();            // matière → { t : carte d'occlusion fine, a, b : réglages de USURE } (hors de userData, que clone() recopie en JSON)
 // Occlusion (attribut « ao ») et usure (masques cuits) dans un nuanceur physique : partagé par l'atelier (glbAO) et l'inspecteur (inspVar)
-function glbAOInject(sh, us) {
-  sh.uniforms.aoK = GLB.aoK;
+// base : la matière d'origine. Lumière d'appoint (apK) : une grande source douce autour de l'objectif, comme l'anneau d'un photographe, vue par les
+// seuls organes et peaux intérieures des carters (userData.appoint) ; elle relève les noirs, pas le reflet d'un métal nu (plafond 0,07) ; allumée dans l'écorché (applyLook), éteinte ailleurs. L'occlusion précalculée
+// d'une peau intérieure (GLB_PEAU) est celle d'un carter fermé, presque noire partout : une fois le carter ouvert, elle est ramenée à aoPeau.
+function glbAOInject(sh, us, base) {
+  const ub = (base && base.userData) || {};
+  sh.uniforms.aoK = ub.peau ? GLB.aoPeau : GLB.aoK; sh.uniforms.apK = ub.appoint ? GLB.apK : GLB.ap0;
   if (us) Object.assign(sh.uniforms, { usM: { value: us.t }, usA: { value: us.a }, usB: { value: us.b }, usK: USURE_K });
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float ao;\nvarying float vAO;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAO = ao;');
-  let f = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAO;\nuniform float aoK;'
+  let f = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAO;\nuniform float aoK;\nuniform float apK;'
     + (us ? '\nuniform sampler2D usM; uniform vec4 usA; uniform vec4 usB; uniform float usK;' : ''));
   if (us) f = f.replace('#include <color_fragment>', `#include <color_fragment>
     float usO = texture2D( usM, vUv ).r, usCr = usK * smoothstep( 0.92, 0.45, usO ), usAr = 0.0;
@@ -309,11 +313,12 @@ function glbAOInject(sh, us) {
       reflectedLight.directDiffuse *= mix( 1.0, o, 0.45 ); reflectedLight.directSpecular *= mix( 1.0, o, 0.3 );
       // Une lampe directionnelle n'a pas de surface : sur une face plane de métal poli, son reflet couvre toute la face d'un blanc pur. La vraie
       // source (boîte à lumière, verrière) est déjà dans la carte d'environnement : sur un métal, le reflet direct est plafonné à sa teinte.
-      if ( metalnessFactor > 0.5 ) reflectedLight.directSpecular = min( reflectedLight.directSpecular, material.specularColor * 0.4 ); }`);
+      if ( metalnessFactor > 0.5 ) reflectedLight.directSpecular = min( reflectedLight.directSpecular, material.specularColor * 0.4 );
+      reflectedLight.indirectDiffuse += apK * ( 0.25 + 0.75 * dNVo * dNVo ) * mix( 1.0, o, 0.7 ) * ( material.diffuseColor + min( material.specularColor, vec3( 0.07 ) ) ); }`);
 }
 function glbAO(m) {
   const us = GLB_US.get(m), cle = us ? 'glb-ao-us' : 'glb-ao';
-  m.onBeforeCompile = sh => glbAOInject(sh, us);
+  m.onBeforeCompile = sh => glbAOInject(sh, us, m);
   m.userData.cle = cle; m.customProgramCacheKey = () => cle;
 }
 // Texture d'une image du GLB (WebP), décodée en asynchrone comme le décor ; en attendant, un pixel neutre (couleur css « neutre »).
@@ -378,14 +383,26 @@ const ORG_GRAIN = { acier: 'tourne', acier_sombre: 'tourne', alu: 'tourne', acie
   caoutchouc: 'moule', polyamide: 'moule', plastique: 'moule', courroie: 'moule', alu_noir: 'tourne', friction: 'brut',
   toles: 'toles', cuivre_emaille: 'fil', aimant_n: 'brut', aimant_s: 'brut' }, ORG_NOEUDS = new Set(['servo', 'hd', 'rv', 'vis', 'bloc', 'fha', 'piles', 'plaque', 'frein']),   // familles
   ORG_SANS_TOUR = new Set(['piles', 'plaque', 'bloc']);                         // sans axe commun (pièces fraisées ou moulées, arbres parallèles du bloc) : ni tournage, ni raies autour de l'axe
-// Finition des peintures et des plastiques noirs des organes : un noir pur ne renvoie rien, les faces se confondent et les arêtes arrondies
-// (cartes cuites) ne prennent pas leur filet de lumière. Noir satiné un peu relevé, reflets du studio renforcés. Réglé à l'œil sur des captures.
-const ORG_FINI = { peinture_noire: { c: '#25282C', r: 0.5, m: 0, env: 1.5 }, puce: { c: '#202327', r: 0.44, m: 0, env: 1.5 },
-  caoutchouc: { c: '#222325', r: 0.72, m: 0, env: 1.3 }, courroie: { c: '#24282C', r: 0.78, m: 0, env: 1.3 }, acier_brunit: { env: 1.25 }, alu_noir: { env: 1.25 },
+// Finition des matières des organes, pour les distinguer d'un coup d'œil. c : couleur ; F : réflectance d'un métal à incidence normale (linéaire) ; r : rugosité ;
+// m : métal ; i : indice de réfraction (peinture 1,5) ; env : part des reflets. Réflectances mesurées (docs/INTERIEURS.md, « Réflectance des matières ») :
+// fer nu 0,51, aluminium nu 0,91, magnétite d'un acier bruni 0,16 ; peinture noire, caoutchouc et anodisation noire ne renvoient que 3 à 5 % en tout,
+// donc surtout le reflet de surface : c'est lui (env) qui dessine leurs faces, pas leur couleur. Rugosités et env : réglées à l'œil sur des captures.
+const ORG_FINI = {
+  acier_rectifie: { F: [0.62, 0.62, 0.62], r: 0.13, m: 1, env: 1 },              // bagues, rouleaux, arbres : miroir un peu flou
+  acier: { F: [0.52, 0.515, 0.51], r: 0.29, m: 1, env: 1 },                      // acier tourné
+  acier_sombre: { F: [0.25, 0.25, 0.255], r: 0.4, m: 1, env: 1 },                // acier noirci au traitement thermique
+  acier_brunit: { F: [0.12, 0.122, 0.13], r: 0.34, m: 1, env: 1.15 },            // visserie brunie (magnétite) : noire, avec un reflet d'acier
+  alu: { F: [0.68, 0.685, 0.695], r: 0.4, m: 1, env: 1 },                        // aluminium usiné : le plus clair des métaux gris, satiné
+  alu_brut: { F: [0.56, 0.565, 0.575], r: 0.58, m: 1, env: 1 },                  // aluminium moulé sous pression, non usiné : mat
+  alu_noir: { c: '#24262B', r: 0.36, m: 0, i: 1.7, env: 1.7 },                   // anodisation noire : couche d'alumine (indice 1,7), plus satinée qu'une peinture
+  peinture_noire: { c: '#2A2D31', r: 0.52, m: 0, env: 1.9 }, puce: { c: '#26292E', r: 0.42, m: 0, env: 1.7 },
+  caoutchouc: { c: '#2B2B2C', r: 0.86, m: 0, env: 1.1 }, courroie: { c: '#2C2E31', r: 0.82, m: 0, env: 1.2 },
   pcb: { r: 0.3, cc: 0.6, ccr: 0.15, env: 1.1 },                                // vernis épargne brillant sur le verre-époxy
   aimant_n: { r: 0.62, m: 0.15, env: 1 }, aimant_s: { r: 0.62, m: 0.15, env: 1 } };   // aimants frittés revêtus : mats (couleurs des pôles gardées)
 function orgFinish(m) {
+  m.userData.appoint = true;
   const f = ORG_FINI[m.name.replace(/\|carter$/, '')]; if (!f) return;
+  if (f.F) m.color.setRGB(...f.F); if (f.i) m.reflectivity = clamp(2.5 * (f.i - 1) / (f.i + 1), 0, 1);
   if (f.c) m.color.copy(col(f.c)); if (f.r !== undefined) m.roughness = f.r; if (f.m !== undefined) m.metalness = f.m;
   if (f.cc !== undefined) { m.clearcoat = f.cc; m.clearcoatRoughness = f.ccr; if (m.normalMap) { m.clearcoatNormalMap = m.normalMap; m.clearcoatNormalScale.set(1, -1); } }
   m.envMapIntensity = f.env; m.userData.envK = f.env;
@@ -479,18 +496,23 @@ function glbDecal(mat, name) {
 }
 function glbDecalMat(mat, c, hex) {
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = (T.caps && T.caps.maxAniso) || 1; t.encoding = THREE.sRGBEncoding;   // v vers le bas : convention glTF
-  Object.assign(mat, { map: t, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.2 });
+  Object.assign(mat, { map: t, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: 0.4, clearcoat: 0.3, clearcoatRoughness: 0.2, envMapIntensity: 0.45 });
   mat.color.copy(col(hex || '#111111')); mat.userData.carter = true;
 }
 // Finition des matières des modèles réalistes (peinture des FANUC, aciers, caoutchouc) : réglée à l'œil sur des captures (voir README)
 const GLB_FINI = {
   jaune_fanuc: { c: '#F2B400', r: 0.4, cc: 0.45, ccr: 0.12, env: 0.75 },             // jaune FANUC : vernis assez tendu, reflets de la halle modérés
-  noir_marquage: { c: '#151617', r: 0.42, cc: 0.45, ccr: 0.12 },                    // lettrage en relief du LR Mate, peint en noir sous le même vernis
+  noir_marquage: { c: '#131415', r: 0.42, cc: 0.3, ccr: 0.12, env: 0.45 },          // lettrage en relief du LR Mate, peint en noir sous le même vernis ; reflets baissés : il doit rester noir dans le studio de l'inspecteur
+  // Peaux intérieures des carters (site) : aluminium brut de fonderie, clair et mat ; résine du capot, grise (teinte déduite, FANUC ne la donne pas)
+  fonte_brute: { c: '#929495', r: 0.66, m: 0.35 }, resine_brute: { c: '#6E7073', r: 0.6 },
+  noir_mat: { c: '#26282B', r: 0.64 },                                              // joints et panneaux noirs des carters : une peinture mate, pas un trou
 };
+const GLB_PEAU = new Set(['fonte_brute', 'resine_brute']);
 function glbFinish(mat) {
+  if (GLB_PEAU.has(mat.name)) mat.userData.peau = mat.userData.appoint = true;
   const f = GLB_FINI[mat.name]; if (!f) return;
   if (f.c) mat.color.copy(col(f.c));
-  if (f.r !== undefined) mat.roughness = f.r;
+  if (f.r !== undefined) mat.roughness = f.r; if (f.m !== undefined) mat.metalness = f.m;
   if (f.cc !== undefined) mat.clearcoat = f.cc; if (f.ccr !== undefined) mat.clearcoatRoughness = f.ccr;
   if (f.env !== undefined) mat.envMapIntensity = f.env;
 }
@@ -1114,7 +1136,8 @@ function gaineScara(root, j1, s0, s1) {
   // toute la gaine redessinée prend celles d'un point de l'ancienne. Les pièces vont dans root et j1, hors des groupes coupés par l'écorché : la gaine reste entière.
   const cao = mats.find(e => /^caoutchouc/.test(e.m.name)) || mats[0], bague = mats.find(e => /^jaune/.test(e.m.name)), mat = cao.m;
   const uvFixe = (g, e) => { if (!e.uv) return g; const a = new Float32Array(g.attributes.position.count * 2); for (let i = 0; i < a.length; i += 2) { a[i] = e.uv[0]; a[i + 1] = e.uv[1]; }
-    g.setAttribute('uv', new THREE.BufferAttribute(a, 2)); g.setAttribute('uv2', new THREE.BufferAttribute(a, 2)); return g; };
+    g.setAttribute('uv', new THREE.BufferAttribute(a, 2)); g.setAttribute('uv2', new THREE.BufferAttribute(a, 2));
+    g.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(a.length / 2).fill(1), 1)); return g; };      // sans cet attribut, l'occlusion lue vaut 0 : la gaine était noire
   // colliers aux deux raccords (ils couvrent la coupe des mailles de la CAO)
   const collier = () => { const c = pxRev([[R + 0.05, -4.5], [R + 1.2, -4.5], [R + 1.2, 4.5], [R + 0.05, 4.5], [R + 0.05, -4.5]], mat, { open: true, f: 0.4, seg: 28 });
     c.geometry = geo('gaine-scara-collier|' + cao.uv, () => uvFixe(c.geometry.clone(), cao)); return c; };
@@ -3075,8 +3098,8 @@ async function init3D(pret) {
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); }
   const phys = (c, r, m, cc) => new THREE.MeshPhysicalMaterial({ color: col(c), roughness: r, metalness: m, clearcoat: cc, clearcoatRoughness: 0.25 });
   // Matériaux du robot : carter satiné, graphite, acier poli, outil orange, réducteur gris, caoutchouc mat, aluminium brossé, verre, vis rainurée
-  const M = { shell: phys('#E4E7EB', 0.4, 0, 0.7), dark: phys('#1B1E22', 0.5, 0.25, 0.25), metal: phys('#C9CFD6', 0.3, 1, 0), tool: phys('#F0641E', 0.38, 0.05, 0.6),
-    accent: phys('#A4ABB5', 0.5, 0.4, 0.2), rubber: phys('#141618', 0.95, 0, 0), alu: phys('#D3D8DE', 0.5, 0.92, 0), glass: phys('#DDE8F0', 0.08, 0, 1), screw: phys('#DCE0E5', 0.34, 0.9, 0) };
+  const M = { shell: phys('#CFD1D3', 0.42, 0, 0.5), dark: phys('#1E2125', 0.52, 0.1, 0.2), metal: phys('#C9CFD6', 0.3, 1, 0), tool: phys('#F0641E', 0.38, 0.05, 0.6),
+    accent: phys('#A4ABB5', 0.5, 0.4, 0.2), rubber: phys('#252628', 0.88, 0, 0), alu: phys('#D3D8DE', 0.5, 0.92, 0), glass: phys('#DDE8F0', 0.08, 0, 1), screw: phys('#DCE0E5', 0.34, 0.9, 0) };
   // Carbone pultrudé (tiges du Delta) : noir très vernis, fibres dans le sens de la tige (texture : stries le long de v, donc sans étirement)
   M.carbon = new THREE.MeshPhysicalMaterial({ color: col('#FFFFFF'), map: carbonTex(), roughness: 0.34, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.06 });
   // Carbone tissé des bras supérieurs du Delta : sergé 2×2 sombre sous un vernis brillant (carbonTissuTex)
@@ -4198,7 +4221,9 @@ function syncScene() {
 // Aspect du robot : normal, Schéma (tout en transparence, squelette visible) ou Écorché (carters en transparence, moteurs visibles)
 // Matières de T.M qui passent en verre dans l'écorché (avec les carters des modèles réalistes, m.userData.carter)
 const LOOK_VERRE = new Set(['shell', 'dark', 'accent', 'rubber', 'glass', 'stripe', 'warn', 'plate', 'cable']);
+const ECO_APPOINT = 0.5;                                                      // lumière d'appoint de l'écorché : luminance vue par les organes et les peaux intérieures
 function applyLook() {
+  GLB.apK.value = ecorche && !schema ? ECO_APPOINT : 0;
   const set = (m, o, dw) => {
     // translucide : un cheveu derrière, pour les pièces emboîtées (pas de stries) ; décalques et plaques gardent leur avance (po0)
     const p = m.userData.po0 || (m.userData.po0 = [m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits]), v = !p[0] && o < 1;

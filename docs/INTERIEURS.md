@@ -145,9 +145,9 @@ cylindre ; elles s’éteignent sur les faces qui ne sont pas de révolution aut
 
 | Finition | Matières | Valeur réelle | Rendu |
 |---|---|---|---|
-| tournage de finition | `acier`, `acier_sombre`, `alu` (couronne et flexspline, moyeux, arbres, écrous, poulies) | avance f = 0,15 mm, bec r_ε = 0,8 mm : R_a = 0,70 µm (tableau des plaquettes standard, valeur théorique) [SANDVIK] ; profondeur du sillon R_t = f² / 8 r_ε ≈ 3,5 µm (géométrie du bec, déduite) | sillon de pas 0,15 mm dessiné quand il couvre au moins trois pixels (gros plans de l’inspecteur), sinon un peu de rugosité ; bandes de brillance de 0,27 et 0,9 mm (période déduite, réglée à l’œil) ; rugosité 0,25 |
-| rectification | `acier_rectifie` (bagues, rouleaux, billes, chemins) | portées rectifiées 0,03 < R_a ≤ 0,6 µm, chemins superfinis R_a ≤ 0,03 µm [MINEBEA] ; portées d’arbre R_a 0,8 µm, de logement 1,6 µm (petits roulements) [JTEKT] | marques invisibles à l’œil : bandes plus fines (0,16 et 0,5 mm) et plus faibles ; rugosité 0,16, la plus basse des aciers |
-| brut de fonderie | `fonte` (boîtier du RV), `alu_brut` (bride et flasque du servomoteur) | non usiné | grain isotrope, mat (rugosité 0,34 à 0,6) |
+| tournage de finition | `acier`, `acier_sombre`, `alu` (couronne et flexspline, moyeux, arbres, écrous, poulies) | avance f = 0,15 mm, bec r_ε = 0,8 mm : R_a = 0,70 µm (tableau des plaquettes standard, valeur théorique) [SANDVIK] ; profondeur du sillon R_t = f² / 8 r_ε ≈ 3,5 µm (géométrie du bec, déduite) | sillon de pas 0,15 mm dessiné quand il couvre au moins trois pixels (gros plans de l’inspecteur), sinon un peu de rugosité ; bandes de brillance de 0,27 et 0,9 mm (période déduite, réglée à l’œil) ; rugosité 0,29 |
+| rectification | `acier_rectifie` (bagues, rouleaux, billes, chemins) | portées rectifiées 0,03 < R_a ≤ 0,6 µm, chemins superfinis R_a ≤ 0,03 µm [MINEBEA] ; portées d’arbre R_a 0,8 µm, de logement 1,6 µm (petits roulements) [JTEKT] | marques invisibles à l’œil : bandes plus fines (0,16 et 0,5 mm) et plus faibles ; rugosité 0,13, la plus basse des aciers |
+| brut de fonderie | `fonte` (boîtier du RV), `alu_brut` (bride et flasque du servomoteur) | non usiné | grain isotrope, mat (rugosité 0,58 à 0,6) |
 
 La correspondance entre R_a et le paramètre de rugosité du rendu (GGX) n’est donnée par aucune de ces sources : elle est
 déduite (classement seulement : superfini < rectifié < tourné < brut). Limite : sur une pièce déformée (flexspline, bague du
@@ -159,6 +159,36 @@ Sources : [SANDVIK] Sandvik Coromant, [*How to achieve good component quality in
 shafts and housings*](https://www.jtekt.co.jp/products/bearing/en/support/bearing-knowledge/14-1000.html), tableau 14-1 ;
 [MINEBEA] Minebea, brevet [US 8 757 886 B2](https://patents.google.com/patent/US8757886B2/en) (T. Yamamoto, H. Komiyama),
 *Rolling bearing* : chemin superfini, faces et alésage rectifiés.
+
+### Réflectance des matières (2026-12-21)
+
+Table `ORG_FINI` (`src/app/09_scene.js`), posée à la lecture des modèles : aucun binaire à refaire. Pour un métal, la couleur est la
+réflectance à incidence normale F₀ = ((n − 1)² + k²) / ((n + 1)² + k²), calculée à 0,45, 0,55 et 0,61 µm avec les indices mesurés. Pour une peinture, un
+plastique ou une anodisation noire, la mesure donne la réflectance totale (diffuse et spéculaire) entre 0,4 et 0,7 µm.
+
+| Matière | Mesure | Rendu | Écart |
+|---|---|---|---|
+| `acier`, `acier_rectifie` | fer nu : F₀ = 0,53 / 0,51 / 0,50 (rouge / vert / bleu) [JC74] | 0,52 (tourné) ; 0,62 (rectifié) | rectifié relevé pour le séparer du tourné : DÉDUIT |
+| `alu`, `alu_brut` | film d'aluminium pur : F₀ ≈ 0,91 [RAKIC] ; 6061 usiné, réflectance visible 0,55 à 0,67 [US12440924] | 0,68 (usiné) ; 0,56 (moulé) | c'est la pièce usinée qui est rendue, pas le film ; moulé : DÉDUIT |
+| `acier_brunit` (visserie) | magnétite Fe₃O₄ : n = 2,34, k = 0,10 à 0,55 µm, soit F₀ ≈ 0,16 [QUERRY] | 0,12 | couche poreuse et huilée, plus sombre : DÉDUIT |
+| `alu_noir` | aluminium anodisé noir (6061 et moulé) : 3 à 6 % [MARSHALL] | diffus 1,8 %, reflet de surface 6,7 % (indice 1,7, DÉDUIT) | un peu au-dessus, pour que les faces se lisent |
+| `peinture_noire`, `puce` | peintures noires en bombe : 4 à 5 % [MARSHALL] | diffus 2 à 2,6 %, reflet de surface 4 % | de même |
+| `caoutchouc`, `courroie` | ruban adhésif d'électricien noir : 4,5 % [MARSHALL] (élastomère le plus proche mesuré) | diffus 2,4 à 2,7 %, reflet de surface 4 %, rugosité 0,82 à 0,86 | caoutchouc nitrile et polyuréthane : DÉDUIT |
+| `acier_sombre` | pas de source | 0,25 | DÉDUIT |
+| `fonte_brute`, `resine_brute` (peaux intérieures des carters, site) | pas de source : FANUC ne donne ni l'état de surface ni la teinte | gris clair mat, gris moyen | DÉDUIT |
+
+Une matière noire ne se voit donc que par son reflet de surface : sa part de reflets (`env`, 1,1 à 1,9) est réglée à l'œil, au-dessus de 1, parce que le
+studio et la halle sont plus sombres qu'une vraie salle de prise de vue. Les rugosités sont réglées à l'œil dans le même ordre que les R_a ci-dessus.
+
+Écorché : l'occlusion précalculée d'une peau intérieure est celle d'un carter fermé, donc presque noire. Le carter ouvert, elle est réduite
+(`GLB.aoPeau`), et une lumière d'appoint douce, dans l'axe de la vue, éclaire les organes et les peaux intérieures (`ECO_APPOINT`, `GLB.apK`). Elle est nulle
+hors de l'écorché. L'intérieur brut des carters dessinés pleins (`COUPE_DEDANS`, `09_coupe.js`) reçoit deux sources dans le repère de la vue.
+
+Sources : [JC74] P. B. Johnson, R. W. Christy, *Optical constants of transition metals*, Phys. Rev. B 9, 5056 (1974) ; [RAKIC] A. D. Rakić et al., *Optical
+properties of metallic films for vertical-cavity optoelectronic devices*, Appl. Opt. 37, 5271 (1998) ; [QUERRY] M. R. Querry, *Optical constants*, rapport
+CRDC-CR-85034 (1985) ; ces trois séries sont relevées sur refractiveindex.info. [MARSHALL] J. L. Marshall et al., [*Characterization of the reflectivity of
+various black materials*](https://arxiv.org/abs/1407.8265), SPIE (2014) : valeurs lues sur les courbes, à un demi-point près. [US12440924] brevet US 12 440 924 :
+réflectance visible d'un 6061 brut et meulé.
 
 ## 6. Place libre dans les carters (2026-12-09)
 

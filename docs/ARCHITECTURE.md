@@ -133,9 +133,14 @@ construit le repère par dérivées d'écran. L'occlusion fine porte à 15 mm (r
 chaque unité rigide seule (segment d'un robot, pièce d'un organe), parce qu'une ombre portée par un voisin serait fausse dès
 qu'il bouge ou que l'inspecteur éclate l'organe. Dans l'atelier, `glbAOInject` (`09_scene.js`) en tire l'usure : peinture
 éclaircie et plus mate sur les arêtes saillantes, poussière dans les creux, profils par famille de matière (`USURE`, réglage
-global `USURE_K`). L'inspecteur éclaire les organes par le studio des aperçus Cycles (`inspStudio` : ciel en dégradé selon la hauteur, boîte à
-lumière, débouchage, contre-jour, réflecteur ; réglages `INSP_STUDIO` et `INSP_LUM`, exposition propre rendue autour de son
-image), posé à l'ouverture et retiré à la fermeture (`inspEnv`, qui rend aussi les intensités). Les matières des organes portent
+global `USURE_K`). L'inspecteur éclaire les organes par un studio (`inspStudio` : ciel en dégradé selon la hauteur, boîte à
+lumière, débouchage, contre-jour, panneau de fond, réflecteur et carton gris ; réglages `INSP_STUDIO` et `INSP_LUM`, exposition propre
+rendue autour de son image), posé à l'ouverture et retiré à la fermeture (`inspEnv`, qui rend aussi les intensités). Les variantes de matière de
+l'inspecteur (`inspVar`) gardent ces reflets, même quand le décor change ceux de l'atelier. Un carter vitré n'a qu'une
+épaisseur de verre (faces arrière écartées dans le nuanceur) et se teinte au bord (`INSP_VERRE`), sans programme d'ombrage de plus. L'ombre au sol
+est calculée sans rendu ni lampe (`inspOmbre`) : des points semés une fois sur les pièces (`inspOmbreSemis`) tombent sur une grille de 144 × 144 en couches de hauteur,
+chaque couche est floutée selon sa hauteur (part de ciel cachée au sol) ; elle suit la pose, l'éclaté, les pièces cachées et la coupe, au plus un dixième
+du temps pendant un mouvement. En thème sombre, elle est découpée dans un rond de lumière. Les matières des organes portent
 un état de surface procédural (`grainer`, mode « tour » dans le repère de l'organe ; `ORG_GRAIN`). Le réducteur harmonique est
 animé en anneau inextensible (`mecaOnde`, `mecaFlex`) avec la vitesse de cage du roulement souple (`mecaCage`).
 

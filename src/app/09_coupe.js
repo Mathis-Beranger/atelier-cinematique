@@ -21,7 +21,7 @@ const COUPE = {
 };
 const COUPE_FONTE = new Set(['jaune_fanuc', 'gris_fonte', 'noir_mat', 'noir_moteur']);  // carters de fonderie peints : paroi et intérieur brut
 const COUPE_ENTIER = new Set(['caoutchouc']);       // dans la CAO d'un segment (« cao »), c'est la gaine annelée des câbles : jamais coupée (joints, bouchons : coupés)
-const COUPE_ALU = [0.71, 0.72, 0.74], COUPE_RESINE = [0.3, 0.31, 0.33], COUPE_DEDANS = [0.6, 0.59, 0.56];  // à l'écran (sRGB) : section en aluminium brut, en résine ; intérieur de fonderie
+const COUPE_ALU = [0.71, 0.72, 0.74], COUPE_RESINE = [0.58, 0.59, 0.61], COUPE_DEDANS = [0.7, 0.71, 0.72];  // à l'écran (sRGB) : section en aluminium brut, en résine ; intérieur de fonderie
 const COUPE_OPAQUE = new Map();                                                         // matière d'origine → double opaque (partagé entre robots)
 const coupeOn = R => ecorche && !schema && !!COUPE[R.id];
 
@@ -115,8 +115,9 @@ function coupeMat(base, c, mode, sec, paroi) {
         #else
         vec3 cN = - normalize( vNormal );
         #endif
-        float cL = 0.42 + 0.58 * max( dot( cN, normalize( vec3( - 0.25, 0.55, 0.8 ) ) ), 0.0 );
-        gl_FragColor.rgb = cD < ${paroi.toFixed(2)} ? coupeC : coupeI * cL * mix( 1.0, 0.7, smoothstep( 0.0, 90.0, cD ) );` : `
+        // deux sources douces dans le repère de la vue (l'une en haut à gauche, l'autre à droite) : les fonds et les parois se distinguent
+        float cL = 0.48 + 0.42 * max( dot( cN, vec3( - 0.352, 0.553, 0.755 ) ), 0.0 ) + 0.2 * max( dot( cN, vec3( 0.72, - 0.206, 0.663 ) ), 0.0 );
+        gl_FragColor.rgb = cD < ${paroi.toFixed(2)} ? coupeC : coupeI * cL * mix( 1.0, 0.74, smoothstep( 0.0, 110.0, cD ) );` : `
         gl_FragColor.rgb = coupeC;`} }
       gl_FragDepthEXT = gl_FragCoord.z - ( gl_FrontFacing ? 0.0 : fwidth( gl_FragCoord.z ) + 5e-7 );`);
   };
