@@ -1465,7 +1465,7 @@ function gaineSR(K, M, P, o) {
       for (let k = 0; k < 3; k++) { const v = a * A[k] + b * B[k] + 3 * u * t * h * (u * (k === 2 ? 1 : 0) + t * d[k]), w = i ? v - X[3 * i - 3 + k] : 0; X[3 * i + k] = v; q += w * w; }
       L += Math.sqrt(q); }
     return L; };
-  bouts(0, 0); const L0 = bezier(o.h0), e = L0 / n;
+  bouts(0, 0); const L0 = bezier(o.h0), e0 = L0 / n, dec = [0, 0, 0]; let L = L0, e = e0;      // dec, L : l'éclaté de l'inspecteur écarte les deux presse-étoupes, la gaine s'allonge d'autant (K.lier)
   const detendre = () => {
     for (let k = 0; k < 3; k++) { X[3 + k] = A[k] + (k === 2 ? e : 0); X[3 * n - 3 + k] = B[k] + e * d[k]; X[3 * n + k] = B[k]; }
     for (let t = 0; t < 80; t++) {
@@ -1498,7 +1498,7 @@ function gaineSR(K, M, P, o) {
     const me = fi(new THREE.Mesh(g, mat), 'gaine_cables'); me.frustumCulled = false; me.name = 'gaine_spirales'; root.add(me);
     spirales = () => { let w = 0;
       for (let b = 0; b < 2; b++) for (let i = 0; i <= ns; i++) {
-        const [f0, ca, sa, rw, ro] = pre[i], f = b ? m - f0 : f0, k = Math.min(m - 1, Math.floor(f)), t = f - k, q = 3 * k, L = (V, c) => V[q + c] + t * (V[q + 3 + c] - V[q + c]);
+        const [f1, ca, sa, rw, ro] = pre[i], f0 = f1 * e0 / e, f = b ? m - f0 : f0, k = Math.min(m - 1, Math.floor(f)), t = f - k, q = 3 * k, L = (V, c) => V[q + c] + t * (V[q + 3 + c] - V[q + c]);
         const ex = L(N1, 0) * ca + L(N2, 0) * sa, ey = L(N1, 1) * ca + L(N2, 1) * sa, ez = L(N1, 2) * ca + L(N2, 2) * sa;
         let tx = C[q + 3] - C[q], ty = C[q + 4] - C[q + 1], tz = C[q + 5] - C[q + 2]; const l = 1 / Math.hypot(tx, ty, tz); tx *= l; ty *= l; tz *= l;
         const cx = L(C, 0) + ro * ex, cy = L(C, 1) + ro * ey, cz = L(C, 2) + ro * ez;
@@ -1508,14 +1508,23 @@ function gaineSR(K, M, P, o) {
       g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; if (g.boundingBox) g.computeBoundingBox(); if (g.boundingSphere) g.computeBoundingSphere(); };
   }
   let v1 = null, v2 = null;
-  return (q1, q2) => {
+  const maj = (q1, q2) => {
     if (q1 === v1 && q2 === v2) return;
-    bouts(v1 = q1, v2 = q2);
-    let h0 = 5 * s, h1 = 900 * s; for (let k = 0; k < 22; k++) { const h = (h0 + h1) / 2; if (bezier(h) < L0) h0 = h; else h1 = h; }
+    bouts(v1 = q1, v2 = q2); for (let k = 0; k < 3; k++) B[k] += dec[k];
+    let h0 = 5 * s, h1 = 900 * s; for (let k = 0; k < 22; k++) { const h = (h0 + h1) / 2; if (bezier(h) < L) h0 = h; else h1 = h; }
     detendre(); reperes();
     for (let i = 0; i <= m; i++) { const a = 3 * i; tuyau.anneau(i, C[a], C[a + 1], C[a + 2], N1[a], N1[a + 1], N1[a + 2], N2[a], N2[a + 1], N2[a + 2]); }
     tuyau.fin(); if (spirales) spirales();
   };
+  // Inspecteur, après chaque pose : l'écart entre la place réelle du presse-étoupe du capot (soulevé par l'éclaté) et sa place de service
+  K.lier = () => {
+    const q1 = j1.rotation.z / DEG, q2 = j2.rotation.z / DEG; porte.updateWorldMatrix(true, false); bouts(q1, q2);
+    const p = root.worldToLocal(porte.localToWorld(new THREE.Vector3(-si * zp, 0, o.zc + ci * zp))), w = [p.x - B[0], p.y - B[1], p.z - B[2]].map(x => Math.abs(x) < 0.01 ? 0 : x);
+    if (w.every((x, k) => Math.abs(x - dec[k]) < 0.01)) return;
+    for (let k = 0; k < 3; k++) dec[k] = w[k];
+    L = L0 + 0.9 * Math.hypot(...w); e = L / n; v1 = null; maj(q1, q2);
+  };
+  return maj;
 }
 // Étiquettes des prises et des raccords : un seul dessin, partagé (M.reperes ; vide sur le fantôme). REP_SR : régions [u0, v0, u1, v1]
 function reperesSRTex() {

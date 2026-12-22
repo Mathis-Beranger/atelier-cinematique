@@ -213,7 +213,7 @@ function inspBuild(R) {
     K.motors.forEach(m => { m.grp.visible = true; });
     // Organes ajoutés (faisceau, piles, panneau, poignet…) : dans le repère de chaque segment
     body.root.traverse(o => { const k = o.userData.seg; if (k !== undefined && !SG[k]) SG[k] = o; });
-    INSP.lier = R.id !== 'r6' ? null : inspExtras6R(K, T.M, { root: SG[0], j1: SG[1], j2: SG[2], j3: SG[3], j4: SG[4], j5: SG[5], a: 0.45 * R.A3, b: 0.55 * R.A3, D1: R.D1, A2: R.A2 });
+    INSP.lier = R.id !== 'r6' ? K.lier || null : inspExtras6R(K, T.M, { root: SG[0], j1: SG[1], j2: SG[2], j3: SG[3], j4: SG[4], j5: SG[5], a: 0.45 * R.A3, b: 0.55 * R.A3, D1: R.D1, A2: R.A2 });
   }));
   const rings = []; body.root.traverse(o => { if (o.isMesh && o.material === INSP_RING) rings.push(o); }); rings.forEach(o => o.parent.remove(o));
   if (body.tool) body.tool(R.id === 'delta' ? 'cup' : undefined);
@@ -400,7 +400,7 @@ function inspPose(x, q) {
   if (q) { INSP.body.set(q); INSP.exE.forEach(e => e.base.copy(e.obj.position)); }
   INSP.exE.forEach(e => e.obj.position.addScaledVector(e.dir, e.dist * inspExW(e, w)));
   mecaApply(INSP.qm || INSP.q0);
-  if (INSP.lier) INSP.lier();                                               // faisceau : suit les axes et l'éclaté
+  if (INSP.lier) INSP.lier();                                               // faisceau du 6 axes, gaine du SCARA et du 3R : suivent les axes et l'éclaté
   INSP.root.updateMatrixWorld(true); INSP.exNow = null; INSP.ombre0 = true;
 }
 // Boîtes de référence (coupe, vues) : le robot, ou l'ensemble ouvert
