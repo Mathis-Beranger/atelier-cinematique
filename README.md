@@ -86,6 +86,11 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
   l'atelier vérifié, et ne refait que ce qui a changé : les 21 fiches se reconstruisent en une minute, et les composants de
   l'atelier redonnent les mêmes fichiers, octet pour octet. Exemple : roulement à rouleaux croisés THK RU66UU. Procédure :
   [`docs/MODELISER_UN_COMPOSANT.md`](docs/MODELISER_UN_COMPOSANT.md).
+- **Des matières calculées comme elles sont fabriquées.** Sur un poste puissant, chaque pièce reçoit l'état de surface de son
+  procédé : sillons de tournage à l'avance et au rayon de bec réels, rectification, peau de fonderie, peau d'orange, fil
+  émaillé, tôles empilées, circuit imprimé. L'axe de chaque pièce est retrouvé sur sa forme, si bien que les stries d'une vis
+  tournent autour de cette vis. De loin, les stries deviennent un reflet étiré (LEAN mapping, GGX anisotrope), vérifié contre
+  Cycles ([matières photo](docs/MATIERES_PHOTO.md)). Les autres postes ne lisent et ne compilent rien de tout cela.
 - **Un rendu soigné et sobre.** Éclairage par image d'un vrai entrepôt, matières PBR photographiées, traque des surfaces
   confondues par un détecteur automatique, 1 à 4 ms par image, 30 images/s au repos pour épargner le portable.
 - **Un chargement court, sur toutes les machines.** Première image 1,5 s après le double-clic, sans que la page se fige :
