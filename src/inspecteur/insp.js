@@ -41,7 +41,10 @@ const INSP_ORG = { servo: 'servomoteur', hd: 'réducteur harmonique', rv: 'rédu
 const INSP_SKIP = new Set(['vis|tige', 'vis|gorge_helicoidale', 'vis|cannelure']);       // la tige du SCARA est déjà celle du modèle du robot
 // Couche de la pelure : 0 carénage du robot, 1 carters des actionneurs, 2 mécanismes
 const INSP_L1 = new Set(['servo_carter', 'servo_bride', 'servo_flasque', 'servo_capot', 'servo_plaque', 'bornier', 'connecteur', 'rv_boitier', 'hd_couronne']);
-const INSP_NUES = new Set(['equerre', 'r2_equerre', 'equerre_moteur', 'r3_vis_bride']);       // équerres et platines nues : elles ne cachent rien, la pelure ne les efface pas
+const INSP_NUES = new Set(['equerre', 'r2_equerre', 'equerre_moteur', 'r3_vis_bride',        // équerres et platines nues : elles ne cachent rien, la pelure ne les efface pas
+  'rehausse', 'rehausse_vis', 'scara_vis_semelle', 'scara_rondelle_semelle', 'r3_vis_semelle', 'r3_rondelle_semelle',      // ni le pied du SCARA, vide, ni les vis d'embase : le robot ouvert reste posé et vissé
+  'vis_moyeu_j1', 'scara_vis_bride_j1', 'scara_vis_portee_j1', 'scara_vis_moteur_j2', 'scara_vis_moteur_j3', 'scara_vis_moteur_j4', 'scara_vis_vannes',      // ni les vis du dedans, qui tiennent les mécanismes
+  'r3_vis_platine', 'r3_vis_actionneur_j1', 'r3_vis_sortie_j1', 'r3_vis_actionneur_j2', 'r3_vis_sortie_j2']);
 Object.values(ORG).forEach(o => { (o.l1 || []).forEach(k => INSP_L1.add(k)); Object.assign(FICHES, o.fiches); });   // composants réels : carters, fiches de leur fiche
 // Sous-ensembles d'un organe : ceux de sa fiche de composant s'il en a, sinon ceux de sa famille
 const INSP_SUBS_MOD = new Map();
