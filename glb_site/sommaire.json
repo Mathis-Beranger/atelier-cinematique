@@ -284,6 +284,7 @@
    "genre": "glb",
    "groupes": [
     "hd14/fixe",
+    "hd14/detail",
     "hd14/tourne"
    ]
   },
@@ -303,6 +304,7 @@
    "genre": "glb",
    "groupes": [
     "hd11/fixe",
+    "hd11/detail",
     "hd11/tourne"
    ]
   },
@@ -322,6 +324,7 @@
    "genre": "glb",
    "groupes": [
     "hd8/fixe",
+    "hd8/detail",
     "hd8/tourne"
    ]
   },
