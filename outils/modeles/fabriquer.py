@@ -46,7 +46,7 @@ CHAINE = {1: os.path.join(RACINE, 'glb', 'interieurs', 'proceduraux'), 2: os.pat
 # Ce dont dépend un modèle, en plus de sa fiche et de la table des matières : le constructeur et le contrôle. apercu.py n'y est pas (les
 # aperçus ont leur propre règle : la planche doit être plus récente que le GLB).
 CODE = ('faire_composant.py', 'controler_composant.py', 'visserie.py', 'glbio.py', 'blender/depuis_spec.py', 'blender/meca_blender.py',
-        'blender/spec_composant.py', 'blender/denture_s.py')
+        'blender/spec_composant.py', 'blender/denture_s.py', 'blender/circuit.py', 'blender/police_trait.json')
 ORDRE_VUES = ('sortie', 'entree', 'eclate', 'ecorche', 'coupe')
 
 

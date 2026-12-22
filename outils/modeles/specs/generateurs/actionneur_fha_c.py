@@ -23,7 +23,7 @@ Usage : py -3.12 outils/modeles/specs/generateurs/actionneur_fha_c.py
 import json
 import os
 
-from servo_fanuc_bis import bague, bloc, ent, quatre, rect
+from servo_fanuc_bis import COULEURS, bague, bloc, conducteurs, ent, flasques, quatre, rect
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 SPECS = os.path.dirname(ICI)
@@ -176,7 +176,7 @@ def cotes(t, n):
         'm_d': d('d_p / Z_f', 'mm', 'module : diamètre primitif / nombre de dents'),
         'r_pf': d('d_p / 2', 'mm', 'rayon primitif de la flexspline'),
         'r_pc': d('m_d * Z_c / 2', 'mm', 'rayon primitif de la couronne'),
-        'a_t': d(0.92, '-', 'saillie des dents, en modules'),
+        'a_dt': d(0.92, '-', 'saillie des dents, en modules'),
         'a_p': d(1.12, '-', 'creux des dents, en modules'),
         'l_dt': d(0.18, '-', 'demi-largeur d’une dent à sa tête, en modules'),
         'l_dp': d(1.15, '-', 'demi-largeur d’une dent à son pied, en modules'),
@@ -233,7 +233,7 @@ def cotes(t, n):
         'e_bo': d('(x_b0 * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e))) / cos(radians(tau_e)) - j_b', 'mm', 'épaisseur d’une bobine de chaque côté de la dent : la moitié de l’encoche'),
         'x_b1': d('sqrt(r_fo ** 2 - (w_d / 2 + e_bo) ** 2) - j_b', 'mm', 'fin radiale des bobines'),
         'h_tb': d(t['h_tb'], 'mm', 'saillie des têtes de bobines'),
-        'r_tb': d('e_bo - j_b', 'mm', 'arrondi des têtes de bobines'),
+        'd_feb': d(0.4, 'mm', 'fil émaillé des bobines (non publié)'),
         'e_cl': d(t['e_cl'], 'mm', 'cloison du boîtier entre le réducteur et le moteur'),
         'e_fl': d(t['e_fl'], 'mm', 'flasque arrière, qui porte le second roulement'),
         'j_t': d(0.4, 'mm', 'jeu des têtes de bobines à la cloison et au flasque'),
@@ -278,11 +278,12 @@ def cotes(t, n):
         't_cd': d(0.8, 'mm', 'épaisseur du disque de verre'),
         'r_cd': d('R_al - 2 * e_vc', 'mm', 'rayon du disque du codeur'),
         'r_cm': d('d_r / 2 + 2', 'mm', 'moyeu du disque'),
-        'n_gr': d(60, '-', 'traits dessinés (un vrai disque en porte des milliers)'),
-        'w_gr': d(0.5, 'mm', 'largeur d’un trait'),
+        'n_gr': d(240, '-', 'traits dessinés (un vrai disque en porte des milliers)'),
+        'w_gr': d('pi * (r_cd - p_rb) / n_gr', 'mm', 'largeur d’un trait : autant de plein que de vide'),
         'l_gr': d(2, 'mm', 'longueur d’un trait'),
         'e_gr': d(0.06, 'mm', 'épaisseur dessinée du dépôt de chrome'),
         'e_pc': d(1.2, 'mm', 'épaisseur de la carte'),
+        'r_cu35': d(0.04, 'mm', 'plages de la carte : cuivre de 35 µm, étamé'),
         'z_pc': d(f'z_cd - {t["a_pcb"]}', 'mm', 'carte du codeur : face avant'),
         'r_pc1': d('R_al - j_t', 'mm', 'carte : rayon extérieur'),
         'r_pc0': d('r_cm + 1', 'mm', 'carte : alésage'),
@@ -297,6 +298,24 @@ def cotes(t, n):
         'h_fn': d('h_tb + j_t', 'mm', 'hauteur de cette fenêtre'),
         'z_fn': d('z_fl + h_fn / 2', 'mm', 'sa cote : au droit des têtes de bobines arrière'),
         'e_fi': d(0.02, 'mm', 'filet entre deux corps empilés d’une même pièce'),
+        # carte du codeur, câbles : bouts dessinés
+        'M_vp': d(1.6, 'mm', 'vis de la carte du codeur (non publiées)'),
+        'L_vp': d(4, 'mm', 'leur longueur'),
+        'r_vp': d('r_pc1 - k_dk * M_vp / 2 - 2 * j_t', 'mm', 'leur cercle, au bord de la carte'),
+        'r_ep': d('M_vp', 'mm', 'rayon des entretoises de la carte'),
+        'p_fc': d(1.25, 'mm', 'prise du codeur : pas des contacts'),
+        'a_pr': d(6.4, 'mm', 'prise : longueur'),
+        'y_pr1': d('r_pc1 - 1.2', 'mm', 'prise : bord extérieur'),
+        'y_pr0': d('y_pr1 - 4', 'mm', 'prise : bord intérieur'),
+        'h_pr': d(1.5, 'mm', 'prise : hauteur, sous le capot'),
+        'r_fc': d(0.35, 'mm', 'fils du codeur : rayon'),
+        'z_fc': d('z_pc - e_pc - h_pr / 2', 'mm', 'fils du codeur : cote à la sortie de la prise'),
+        'l_mt': d(6, 'mm', 'fils du codeur : décalage vers l’avant dans la boîte des câbles'),
+        'r_cc': d('d_cab / 2 - e_tu', 'mm', 'câbles : intérieur de la gaine'),
+        'r_cd1': d(0.55, 'mm', 'câbles : rayon d’un conducteur isolé'),
+        'L_am': d(9, 'mm', 'conducteurs dégainés au bout des câbles'), 'L_cu': d(3, 'mm', 'cuivre dénudé'), 'pli_cb': d(11, 'mm', 'rayon de courbure du bout dessiné'),
+        'a_t': d(45, 'deg', 'place du premier conducteur'), 'e_jc': d(1, 'mm', 'amorce des conducteurs dans la gaine'), 'k_ev': d(1.7, '-', 'évasement des conducteurs au bout du câble'),
+        'k_ed': d(1.05, '-', 'écart de deux conducteurs jumeaux'), 'k_cu': d(0.62, '-', 'cuivre dans son isolant'),
         'rho_toles': d(7.65, 'g/cm³', 'tôles magnétiques'),
         'rho_cu': d(5.5, 'g/cm³', 'bobines : cuivre et émail, l’air entre les fils compris'),
         'rho_aim': d(7.5, 'g/cm³', 'aimants NdFeB'),
@@ -354,12 +373,38 @@ def rev(*points):
     return {'revolution': {'profil': [p if isinstance(p, dict) else list(p) for p in points]}}
 
 
-def vis_chc(M, L, za, sens=1):
-    """Vis à tête cylindrique à six pans creux M1,6 à M2,5 (ISO 4762 : tête 1,9 d × d) : appui de la tête en za, tige vers sens × z ;
-    trop petite pour que l'empreinte à six pans se voie, elle est ronde."""
-    z = lambda t: f'{za} {"+" if sens > 0 else "-"} ({t})'
-    return {'revolution': {'profil': [[0, z(L)], [f'{M} / 2', z(L)], [f'{M} / 2', za], [f'k_dk * {M} / 2', za], [f'k_dk * {M} / 2', z(f'-{M}')], [f'{M} / 2', z(f'-{M}')], [f'{M} / 2', z(f'-{M} / 2')],
-                                      [0, z(f'-{M} / 2')]], 'segments': 12}}
+def vis_chc(M, L, za, sens=1, **k):
+    """Vis à six pans creux ISO 4762, filetée : appui de la tête en za, tige vers sens × z."""
+    return {'transformer': {'forme': {'vis': {'d': M, 'L': L, **k}}, **({} if sens > 0 else {'rotation': [{'axe': 'x', 'angle': 180}]}), 'translation': [0, 0, za]}}
+
+
+# Implantation de la carte du codeur, vue de l'arrière (x vers la droite, prise vers le bas) : déduite, le schéma n'est pas publié. [boîtier, x, y, angle, repère, options]
+CARTES = {
+    8: ([['TQFP32', -14.6, 1.5, 0, 'U1', {'marque': ['HDE-08', '1807']}], ['TSSOP16', 14.3, 2.5, 0, 'U2', {'marque': ['LV31A']}], ['TSSOP8', 7.6, 14.2, 270, 'U3', {'marque': ['LM393']}],
+         ['QUARTZ', -7.4, 14.4, 0, 'Y1', {'marque': ['20.000']}], ['SOT23', 9.6, -15.6, 0, 'Q1'], ['C0805', -9.6, -15.4, 0, 'C1'], ['C0603', -13.8, -6, 0, 'C2'], ['R0603', -10.4, -8, 0, 'R1', {'marque': ['103']}],
+         ['C0603', -14.6, 9.2, 0, 'C3'], ['R0603', -10.2, 9.6, 0, 'R2', {'marque': ['472']}], ['R0603', 12.2, -6.2, 0, 'R3', {'marque': ['121']}], ['R0603', 9.8, -10.6, 0, 'R4', {'marque': ['121']}],
+         ['C0603', 13.4, 9.6, 0, 'C4'], ['R0603', 2.6, 11.2, 0, 'R5', {'marque': ['331']}], ['R0402', -2.4, 11, 0, 'R6'], ['C0402', 17.6, -4, 90, 'C5'], ['POINT', -18.6, -5.4, 0, 'TP1'], ['POINT', -6.2, -19, 0, 'TP2']],
+        [{'t': 'FHA-ENC', 'h': 1.1, 'centre': [-5, -10.6]}]),
+    11: ([['TQFP44', -17.2, 1.5, 0, 'U1', {'marque': ['HDE-11', '1807']}], ['TSSOP20', 17.4, 2.5, 0, 'U2', {'marque': ['LV31A']}], ['SO8', 9, 17, 270, 'U3', {'marque': ['LM393D']}],
+          ['QUARTZ', -8.4, 17.4, 0, 'Y1', {'marque': ['20.000']}], ['SOT23', 11.4, -18.8, 0, 'Q1'], ['C0805', -11.4, -18.4, 0, 'C1'], ['C0603', -15.6, -8, 0, 'C2'], ['R0603', -11.2, -9.8, 0, 'R1', {'marque': ['103']}],
+          ['C0805', -17, 10.4, 0, 'C3'], ['R0603', -12, 12, 0, 'R2', {'marque': ['472']}], ['R0603', 14.6, -6.6, 0, 'R3', {'marque': ['121']}], ['R0603', 11.6, -11.6, 0, 'R4', {'marque': ['121']}],
+          ['C0603', 16, 10.8, 0, 'C4'], ['R0603', 2, 13.2, 0, 'R5', {'marque': ['331']}], ['R0603', -3, 13, 0, 'R6', {'marque': ['100']}], ['C0603', 21.4, -4.4, 90, 'C5'], ['C0603', -8.2, -14, 0, 'C6'],
+          ['POINT', -21.8, -7.6, 0, 'TP1'], ['POINT', -7.4, -22.8, 0, 'TP2']],
+         [{'t': 'FHA-ENC', 'h': 1.3, 'centre': [-3.5, -11.6]}]),
+}
+
+
+def circuits(n):
+    comp, textes = CARTES[n]
+    return {'codeur': {'deduite': 'implantation d\'une petite carte de codeur incrémental : circuit de comptage, comparateurs, émetteur de ligne, quartz, découplages ; aux cotes des boîtiers normalisés',
+                       'z': 0, 'e': 'e_pc', 'contours': [{'cercle': {'r': 'r_pc1'}}, {'cercle': {'r': 'r_pc0'}}] + [{'cercle': {'r': 'M_vp / 2 + j_v', 'centre': c, 'n': 12}} for c in plots()],
+                       'composants': comp + [['PRISE', 0, '-(y_pr0 + y_pr1) / 2', 180, 'CN1', {'n': 4, 'pas': 'p_fc', 'L': 'a_pr', 'l': 'y_pr1 - y_pr0', 'h': 'h_pr'}]]
+                       + [['PLOT', *c, 0, '', {'r': 'k_dk * M_vp / 2 + j_ax', 'trou': 'M_vp / 2 + j_v'}] for c in plots()], 'textes': textes}}
+
+
+def plots(sy=-1):
+    """Les trois vis de la carte, dans le repère de la carte (retournée : y change de signe) ou de l'actionneur (sy = 1)."""
+    return [[f'r_vp * cos(radians({a}))', f'{"-" if sy < 0 else ""}r_vp * sin(radians({a}))'] for a in ('a_s', '180 - a_s', '-90')]
 
 
 def pieces(n):
@@ -395,9 +440,10 @@ def pieces(n):
           [bloc([corps()], '-L_b', 'z_cv'),
            {'percer': [rev([0, '-L_b + e_cc'], ['R_al', '-L_b + e_cc'], ['R_al', 'z_cv + 1'], [0, 'z_cv + 1']), {'trou': {'d': '2 * (r_ta + j_ax)', 'z': ['-L_b', '-L_b + e_cc']}}]
                       + [{'trou': {'d': 'M_cv + 2 * k_nc', 'z': ['-L_b + p_cv', 'z_cv'], 'centre': c, 'segments': 10}} for c in vis_capot]
-                      + [{'trou': {'d': '2 * M_cv', 'z': ['-L_b', '-L_b + p_cv'], 'centre': c, 'segments': 16}} for c in vis_capot]}], carter=True)
+                      + [{'trou': {'d': '2 * M_cv', 'z': ['-L_b', '-L_b + p_cv'], 'centre': c, 'segments': 24}} for c in vis_capot]
+                      + [{'boite': {'x': ['-2 * p_fc', '2 * p_fc'], 'y': ['R_al - 1', 'h + 1'], 'z': ['z_fc - 2 * r_fc', 'z_fc + l_mt / 2']}}]}], carter=True)
     piece('vis_capot', 'fha', 'acier_brunit', 'vis à six pans creux ISO 4762, acier à l’oxyde noir', 'vis M{M_cv} × {L_cv} du capot du codeur (4)', [-4.6], 'fha_carter',
-          [{'fusion': [{'transformer': {'forme': vis_chc('M_cv', 'L_cv', '(-L_b + p_cv)'), 'translation': [x, y, 0]}} for x, y in vis_capot]}])
+          [{'fusion': [{'transformer': {'forme': vis_chc('M_cv', 'L_cv', 0), 'rotation': [{'axe': 'z', 'angle': a}], 'translation': [x, y, '-L_b + p_cv']}} for (x, y), a in zip(vis_capot, (0, 'a_f', 'a_s / 2', 'a_s'))]}])
     # ----- roulement de sortie -----
     piece('roulement_bague_ext', 'fha', 'acier_brunit', photo('p. 2 : bague extérieure noire, marquée, affleurant dans le centrage'),
           'bague extérieure du roulement à rouleaux croisés (dp {dp} : C {C_dyn} N, C0 {C_0} N, moment admissible {Mc} N·m)', [1.0], 'roulement_rouleaux_croises',
@@ -424,13 +470,13 @@ def pieces(n):
                                     ['d_h / 2', 'z_o', {'chanfrein': 'j_ax'}])])
     # ----- réducteur : jeu de composants CSF -----
     piece('couronne_dentee', 'fha', 'acier', 'acier allié trempé (matière non publiée)', 'couronne rigide du réducteur : {Z_c} dents intérieures, φ{A} × {F_c + E_c}, vissée dans le boîtier', [0.2],
-          'hd_couronne', [bloc([{'cercle': {'r': 'A / 2'}}, denture('r_pc + a_p * m_d', 'r_pc - a_t * m_d', 'Z_c', '180 / Z_c')], 'z_c0', 'z_c1'),
+          'hd_couronne', [bloc([{'cercle': {'r': 'A / 2'}}, denture('r_pc + a_p * m_d', 'r_pc - a_dt * m_d', 'Z_c', '180 / Z_c')], 'z_c0', 'z_c1'),
                           {'percer': [{'motif': {'forme': {'trou': {'d': 'M_c + k_nc', 'z': ['z_c0', 'z_c1'], 'segments': 10}}, 'nombre': 'n_c', 'rayon': 'Q_c / 2', 'tourner': False}},
                                       {'motif': {'forme': {'cylindre': {'r': 'M_c', 'z': ['z_c1 - k_nc - M_c', 'z_c1 + 1'], 'segments': 14}}, 'nombre': 'n_c', 'rayon': 'Q_c / 2', 'tourner': False}}]}])
     piece('vis_couronne', 'fha', 'acier_brunit', 'vis à six pans creux ISO 4762', 'vis M{M_c} de la couronne rigide ({n_c}), têtes noyées', [0.7], 'hd_couronne',
           [{'motif': {'forme': vis_chc('M_c', 'z_c1 - k_nc - M_c - z_c0 + e_cl - 0.5', '(z_c1 - k_nc - M_c)', -1), 'nombre': 'n_c', 'rayon': 'Q_c / 2', 'tourner': False}}])
     piece('flexspline_dents', 'fha_rotor', 'acier', 'acier allié trempé (matière non publiée)', 'flexspline : {Z_f} dents de module {m_d}, en prise aux deux bouts du grand axe de l’ellipse', [1.6],
-          'hd_flexspline', [bloc([denture('r_fp', 'r_pf + a_t * m_d', 'Z_f'), {'cercle': {'r': 'r_fi'}}], 'z_f0', 'z_f1'), {'deformer': {'d': 'm_d', 'rn': '(r_fi + r_fp) / 2'}}])
+          'hd_flexspline', [bloc([denture('r_fp', 'r_pf + a_dt * m_d', 'Z_f'), {'cercle': {'r': 'r_fi'}}], 'z_f0', 'z_f1'), {'deformer': {'d': 'm_d', 'rn': '(r_fi + r_fp) / 2'}}])
     piece('flexspline_jupe', 'fha_sortie', 'acier', 'acier allié trempé (matière non publiée)', 'flexspline : jupe mince et fond, vissés sur la bride de sortie', [1.6], 'hd_flexspline',
           [rev(['r_fp - e_ju', 'z_f1 + j_v'], ['r_fp', 'z_f1 + j_v'], ['r_fp', 'z_fd', {'chanfrein': 'k_e'}], ['r_hf', 'z_fd'], ['r_hf', 'z_fd - e_mf'], ['J_c / 2', 'z_fd - e_mf'],
                ['J_c / 2 + k_e', 'z_fd - e_fd'], ['r_fp - e_ju', 'z_fd - e_fd', {'chanfrein': 'k_e'}]),
@@ -463,6 +509,9 @@ def pieces(n):
                 op['motif']['forme']['sphere']['segments'] = 12
             if 'percer' in op:
                 op['percer'][0]['motif']['forme']['sphere']['segments'] = 8
+    for z, F in ((-0.8, flasques('roulement_avant', 'fha', 'd_r', 'D_r', 'B_r', 'Dw_r', 'z_ra')), (-2.0, flasques('roulement_arriere', 'fha', 'd_r', 'D_r', 'B_r', 'Dw_r', 'z_rr'))):
+        F[0]['eclate'], F[1]['eclate'] = [z - 0.12], [z + 0.12]
+        P.extend(F)
     flanc = lambda t, sg: [f'({t}) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))', f'{sg}(({t}) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))']
     th_o = 'degrees(asin(b_o / 2 / r_si))'
     encoche = [arc('r_si', f'-2 * tau_e + {th_o}', f'-({th_o})', pas=4), ['r_be', '-b_o / 2'], flanc('r_be + h_ch', '-'), flanc('t_f', '-'), arc('r_fo', '-th_f', 'th_f', pas=4),
@@ -470,12 +519,12 @@ def pieces(n):
     piece('stator', 'fha', 'toles', 'paquet de tôles magnétiques au silicium (non publié)', 'stator du moteur plat : paquet de tôles de {z_s1 - z_s0} ({Z_en} dents)', [-1.3], 'stator',
           [bloc([{'cercle': {'r': 'R_al'}}, {'repete': {'motif': encoche, 'nombre': 'Z_en'}}], 'z_s0', 'z_s1')])
     piece('bobinage', 'fha', 'cuivre_emaille', 'fil de cuivre émaillé (non publié)', 'bobinage triphasé concentré : une bobine autour de chaque dent', [-1.3], 'bobinage',
-          [{'motif': {'forme': bloc([rect('-(w_d / 2 + e_bo)', 'w_d / 2 + e_bo', 'z_s0 - h_tb', 'z_s1 + h_tb', 'r_tb'),
-                                     rect('-(w_d / 2 + j_b)', 'w_d / 2 + j_b', 'z_s0 - e_iso', 'z_s1 + e_iso')], 'x_b0', 'x_b1', 'x'), 'nombre': 'Z_en', 'depart': 'tau_e'}}])
+          [{'motif': {'forme': {'bobine': {'x': ['x_b0', 'x_b1'], 'y': 'w_d / 2 + j_b', 'z': ['z_s0 - e_iso', 'z_s1 + e_iso'], 'r': 'j_t', 'epaisseur': [['x_b0', 'e_bo - j_b'], ['x_b1', 'e_bo - j_b']],
+                                           'd_fil': 'd_feb', 'tete': '(h_tb - e_iso) / (e_bo - j_b)'}}, 'nombre': 'Z_en', 'depart': 'tau_e'}}])
     piece('fil_phase', 'fha', 'gaine_rouge', 'fils isolés ; couleurs déduites (HDN, p. 2 : fils rouges, noirs, verts et jaunes à la sortie du câble)', 'fils des phases U, V, W : des bobines à la boîte des câbles',
           [-1.0], 'bobinage', [{'tube': {'chemin': [['-p_fil', 'x_b1 + r_fil + j_b', 'z_fn'], ['-p_fil', 'h + h_bx / 2', 'z_fn'], ['-p_fil', 'h + h_bx / 2', 'z_fn + l_gt / 2']], 'r': 'r_fil',
-                                           'pli': '2 * r_fil', 'segments_section': 5, 'pas': 3}}],
-          exemplaires=[{'translation': ['p_fil', 0, 0], 'matiere': 'plastique'}, {'translation': ['2 * p_fil', 0, 0], 'matiere': 'caoutchouc'}])
+                                           'pli': '2 * r_fil', 'segments_section': 10, 'pas': 5}}],
+          exemplaires=[{'translation': ['p_fil', 0, 0], 'matiere': 'gaine_blanche'}, {'translation': ['2 * p_fil', 0, 0], 'matiere': 'caoutchouc'}])
     piece('arbre', 'fha_rotor', 'acier', 'arbre en acier rectifié', 'arbre creux du moteur φ{d_r}, autour du tube central ; il porte la came, le rotor et le disque du codeur', [-1.7], 'arbre_moteur',
           [rev(['r_ar', 'z_cd - j_ax'], ['d_r / 2', 'z_cd - j_ax'], ['d_r / 2', 'z_o1 + 2 * e_col', {'chanfrein': 'j_ax'}], ['r_ar', 'z_o1 + 2 * e_col', {'chanfrein': 'j_ax'}])])
     piece('culasse_rotor', 'fha_rotor', 'acier_sombre', 'culasse en acier doux', 'culasse du rotor : jante sous les aimants et voile sur l’arbre', [-1.7], 'culasse_rotor',
@@ -495,13 +544,25 @@ def pieces(n):
           [bloc([rect('r_cd - 2 * l_gr', 'r_cd', '-h_te', 'h_te', 'p_rb')], 'z_cd + t_cd + p_rb', 'z_cv')])
     piece('codeur_tete', 'fha', 'puce', 'boîtier de composant en résine noire', 'codeur : tête de lecture (réticule et photodiodes)', [-2.9], 'codeur_tete',
           [bloc([rect('r_cd - 2 * l_gr', 'r_cd', '-h_te', 'h_te', 'p_rb')], 'z_pc', 'z_cd - e_gr - p_rb')])
-    piece('codeur_carte', 'fha', 'pcb', 'circuit imprimé verre-époxy', 'codeur : carte électronique', [-3.0], 'codeur_carte',
-          [bloc([{'cercle': {'r': 'r_pc1'}}, {'cercle': {'r': 'r_pc0'}}], 'z_pc - e_pc', 'z_pc')])
-    boitier = lambda x, y, a, b: {'boite': {'x': [f'{x} - {a} / 2', f'{x} + {a} / 2'], 'y': [f'{y} - {b} / 2', f'{y} + {b} / 2'], 'z': ['z_pc - e_pc - h_ci', 'z_pc - e_pc']}}
-    rm = '(r_pc0 + r_pc1) / 2'
-    piece('codeur_puce', 'fha', 'puce', 'composants de la carte du codeur', 'codeur : circuits de la carte (implantation non publiée)', [-3.1], 'codeur_carte',
-          [{'fusion': [boitier(f'-{rm}', 0, 'a_ci', 'a_ci'), boitier(0, f'-{rm}', 'a_ci', 'b_ci'), boitier(rm, 0, 'b_ci', 'a_ci'), boitier(f'-{rm} * cos(radians(a_f))', f'{rm} * sin(radians(a_f))', 'b_ci', 'b_ci / 2'),
-                       boitier(f'-{rm} * cos(radians(a_f))', f'-{rm} * sin(radians(a_f))', 'b_ci', 'b_ci / 2')]}])
+    dos = lambda f: {'transformer': {'forme': f, 'rotation': [{'axe': 'x', 'angle': 180}], 'translation': [0, 0, 'z_pc - e_pc']}}          # composants vers l'arrière
+    carte = lambda nom, partie, matiere, source, role, **k: piece(nom, 'fha', matiere, source, role, [-3.0], 'codeur_carte', [dos({'circuit': {'nom': 'codeur', 'partie': partie}})], **k)
+    carte('codeur_carte', 'ame', 'fr4', 'circuit imprimé verre-époxy', 'codeur : carte électronique')
+    carte('codeur_epargne', 'epargne', 'epargne', 'vernis épargne vert', 'codeur : vernis épargne de la carte')
+    carte('codeur_pistes', 'pistes', 'epargne_cuivre', 'cuivre de 35 µm sous le vernis', 'codeur : pistes et vias (tracé non publié)', detail=True)
+    carte('codeur_puce', 'noir', 'puce', 'boîtiers en résine noire', 'codeur : circuits de la carte (implantation non publiée)')
+    carte('codeur_pattes', 'etain', 'etain', 'pattes et soudures étamées', 'codeur : pattes, pastilles et soudures', detail=True)
+    carte('codeur_condensateurs', 'ceramique', 'ceramique', 'condensateurs céramiques', 'codeur : condensateurs céramiques', detail=True)
+    carte('codeur_repere', 'serigraphie', 'serigraphie', 'encre blanche', 'codeur : sérigraphie de la carte et marquage des boîtiers', detail=True)
+    carte('codeur_prise', 'prise', 'plastique', 'embase en plastique clair', 'codeur : prise du câble', detail=True)
+    piece('codeur_entretoises', 'fha', 'laiton', 'entretoises en laiton (non publiées)', 'codeur : trois entretoises entre le flasque et la carte', [-2.7], 'codeur_carte',
+          [{'fusion': [bloc([{'cercle': {'r': 'r_ep', 'centre': c, 'n': 6}}], 'z_pc + e_fi', 'z_cv - e_fi') for c in plots(1)]}])
+    piece('codeur_vis', 'fha', 'acier_brunit', 'vis à tête bombée ISO 7045', 'codeur : vis M{M_vp} × {L_vp} de la carte (3)', [-3.3], 'codeur_carte',
+          [{'fusion': [{'transformer': {'forme': {'vis': {'norme': 'vis_iso7045', 'd': 'M_vp', 'L': 'L_vp', 'k': 'M_vp / 2'}}, 'rotation': [{'axe': 'z', 'angle': a}],
+                                        'translation': [*c, 'z_pc - e_pc - r_cu35']}} for c, a in zip(plots(1), ('a_s', 0, 'a_f'))]}], detail=True)
+    piece('codeur_fils', 'fha', 'gaine_rouge', 'fils isolés ; couleurs déduites (HDN, p. 2)', 'codeur : fils de la carte à la boîte des câbles', [-3.0], 'servo_fils',
+          [{'tube': {'chemin': [['-(1 + 1 / 2) * p_fc', 'y_pr1 - e_jc', 'z_fc'], ['-(1 + 1 / 2) * p_fc', 'R_al', 'z_fc'], ['-(1 + 1 / 2) * p_fc', 'h + h_bx / 2', 'z_fc + l_mt']], 'r': 'r_fc', 'pli': '2 * r_fc',
+                     'segments_section': 8, 'pas': 3}}],
+          exemplaires=[{'translation': [f'{ent(k + 1)} * p_fc', 0, 0], 'matiere': m} for k, m in enumerate(('caoutchouc', 'gaine_verte', 'gaine_blanche'))], detail=True)
     # ----- boîte des câbles -----
     zb0, zb1, xb = '-z_bx - l_bx', '-z_bx', 'w_bx / 2'
     boite = photo('p. 1 et 2, photographies : boîte moulée à couvercle, quatre vis noires dans les coins, joint noir')
@@ -509,23 +570,32 @@ def pieces(n):
     croix = {'polygone': [[f'-{xb} + c_vb', zb0], [f'{xb} - c_vb', zb0], [f'{xb} - c_vb', f'{zb0} + c_vb', {'conge': 'ch'}], [xb, f'{zb0} + c_vb'], [xb, f'{zb1} - c_vb'],
                           [f'{xb} - c_vb', f'{zb1} - c_vb', {'conge': 'ch'}], [f'{xb} - c_vb', zb1], [f'-{xb} + c_vb', zb1], [f'-{xb} + c_vb', f'{zb1} - c_vb', {'conge': 'ch'}], [f'-{xb}', f'{zb1} - c_vb'],
                           [f'-{xb}', f'{zb0} + c_vb'], [f'-{xb} + c_vb', f'{zb0} + c_vb', {'conge': 'ch'}]]}
+    sorties = ('-z_bx - f_gl1 * l_bx', '-z_bx - f_gl2 * l_bx')
+    vers_x = lambda f, z: {'transformer': {'forme': f, 'rotation': [{'axe': 'y', 'angle': 90}], 'translation': [xb, 'y_gl', z]}}
     piece('boite_cables', 'fha', 'alu_brut', boite, 'boîte de sortie des câbles du moteur et du codeur ({w_bx} × {l_bx} × {h_bx})', [-1.0], 'fha_carter',
           [{'fusion': [bloc([rect(f'-{xb}', xb, zb0, zb1, 'r_bx'), rect(f'-{xb} + e_cc', f'{xb} - e_cc', f'{zb0} + e_cc', f'{zb1} - e_cc', 'r_bx')], y0, yc, 'y'),
-                       bloc([rect(f'-{xb}', xb, zb0, zb1, 'r_bx')], f'{yc} + e_fi', f'{y1} - p_vb', 'y'), bloc([croix], f'{y1} - p_vb + e_fi', y1, 'y')]}], carter=True)
+                       bloc([rect(f'-{xb}', xb, zb0, zb1, 'r_bx')], f'{yc} + e_fi', f'{y1} - p_vb', 'y'), bloc([croix], f'{y1} - p_vb + e_fi', y1, 'y')]},
+           {'percer': [vers_x(rev([0, '-e_cc - 1'], ['d_cab / 2 + j_ax', '-e_cc - 1'], ['d_cab / 2 + j_ax', 1], [0, 1]), z) for z in sorties]}], carter=True)
     piece('joint_boite', 'fha', 'caoutchouc', boite, 'joint de la boîte des câbles', [-1.0], 'fha_carter',
           [bloc([rect(f'-{xb} - j_ax', f'{xb} + j_ax', f'{zb0} - j_ax', f'{zb1} + j_ax', 'r_bx'), rect(f'-{xb} + e_cc', f'{xb} - e_cc', f'{zb0} + e_cc', f'{zb1} - e_cc', 'r_bx')], 'h', y0, 'y')], carter=True)
     coin = 'r_vb + p_rb'
     piece('vis_boite', 'fha', 'acier_brunit', boite, 'vis du couvercle de la boîte (4)', [-1.0], 'fha_carter',
-          [{'fusion': [{'transformer': {'forme': {'revolution': {'profil': [[0, 0], ['r_vb', 0], ['r_vb', 'k_vb / 2'], ['r_vb / 2', 'k_vb'], [0, 'k_vb']], 'segments': 12}},
-                                        'rotation': [{'axe': 'x', 'angle': -90}], 'translation': [x, f'{y1} - p_vb', z]}}
-                       for x in (f'{xb} - {coin}', f'-({xb} - {coin})') for z in (f'{zb1} - {coin}', f'{zb0} + {coin}')]}], carter=True)
-    sorties = ('-z_bx - f_gl1 * l_bx', '-z_bx - f_gl2 * l_bx')
-    vers_x = lambda f, z: {'transformer': {'forme': f, 'rotation': [{'axe': 'y', 'angle': 90}], 'translation': [xb, 'y_gl', z]}}
+          [{'fusion': [{'transformer': {'forme': {'vis': {'norme': 'vis_iso7045', 'd': ent(2), 'L': ent(4), 'dk': '2 * r_vb', 'k': 'k_vb'}},
+                                        'rotation': [{'axe': 'z', 'angle': a}, {'axe': 'x', 'angle': 90}], 'translation': [x, f'{y1} - p_vb', z]}}
+                       for (x, z), a in zip([(x, z) for x in (f'{xb} - {coin}', f'-({xb} - {coin})') for z in (f'{zb1} - {coin}', f'{zb0} + {coin}')], ('a_s', 'a_f', 'a_s / 2', 0))]}], carter=True)
     piece('presse_etoupe', 'fha', 'caoutchouc', photo('p. 2 : passe-fils noirs'), 'deux passe-fils : câble du moteur (connecteur AMP) et câble du codeur (connecteur Hirose HR25)', [-1.0], 'fha_carter',
-          [{'fusion': [vers_x({'cylindre': {'r': 'd_gl / 2', 'z': [0, 'l_gl']}}, z) for z in sorties]}])
-    piece('cables', 'fha', 'caoutchouc', photo('p. 2 : câbles noirs, manchon thermorétractable à la sortie'), 'départ des câbles (300 et 260 mm au catalogue, coupés ici)', [-1.0], 'fha_carter',
-          [{'fusion': [vers_x(rev([0, 'l_gl'], ['d_cab / 2 + e_gt', 'l_gl'], ['d_cab / 2 + e_gt', 'l_gl + l_gt', {'chanfrein': 'j_ax'}], ['d_cab / 2', 'l_gl + l_gt'], ['d_cab / 2', 'l_gl + l_cab'],
-                                    [0, 'l_gl + l_cab']), z) for z in sorties]}])
+          [{'fusion': [vers_x(rev(['d_cab / 2', 0], ['d_gl / 2', 0], ['d_gl / 2', 'l_gl / 2'], ['d_gl / 2 - j_ax', 'l_gl / 2'], ['d_gl / 2 - j_ax', 'l_gl', {'chanfrein': 'j_ax'}], ['d_cab / 2', 'l_gl']), z) for z in sorties]}])
+    noirs = photo('p. 2 : câbles noirs, manchon thermorétractable à la sortie')
+    piece('cables', 'fha', 'caoutchouc', noirs, 'départ des câbles (300 et 260 mm au catalogue, coupés ici)', [-1.0], 'fha_carter',
+          [{'fusion': [vers_x(rev(['r_cc', '-l_gl'], ['d_cab / 2', '-l_gl'], ['d_cab / 2', 'l_gl + e_fi'], ['d_cab / 2 + e_gt', 'l_gl + e_fi', {'chanfrein': 'j_ax'}], ['d_cab / 2 + e_gt', 'l_gl + l_gt', {'chanfrein': 'j_ax'}],
+                                  ['d_cab / 2', 'l_gl + l_gt'], ['d_cab / 2', 'l_gl + l_cab', {'conge': 'j_ax'}], ['r_cc', 'l_gl + l_cab']), z) for z in sorties]}])
+    ames, cuivre = {}, []
+    for z, couleurs in zip(sorties, (('gaine_rouge', 'gaine_blanche', 'caoutchouc', 'gaine_verte'), ('gaine_rouge', 'caoutchouc', 'gaine_verte', 'gaine_bleue'))):
+        conducteurs('r_cd1', couleurs, {'rotation': [{'axe': 'y', 'angle': 90}], 'translation': [f'{xb} + l_gl + l_cab', 'y_gl', z]}, ames, cuivre)
+    for m, formes in ames.items():
+        piece(f'cables_ame_{COULEURS[m]}', 'fha', m, 'conducteur isolé ; couleurs déduites (HDN, p. 2 : fils rouges, noirs, verts et jaunes)', f'conducteurs des câbles ({COULEURS[m]})', [-1.0], 'cable',
+              [{'fusion': formes}], detail=True)
+    piece('cables_cuivre', 'fha', 'cuivre', 'brins de cuivre dénudés', 'conducteurs dénudés au bout des câbles', [-1.0], 'cable', [{'fusion': cuivre}], detail=True)
     # ----- étiquette : le texte se lit le long de y, haut des lettres vers l'arrière -----
     plan = {'rotation': [{'axe': 'y', 'angle': 90}, {'axe': 'x', 'angle': -90}], 'translation': ['h', 0, '(z_cv - e_f) / 2']}
     pose = lambda f: {'transformer': {'forme': f, **plan}}
@@ -544,6 +614,8 @@ def pieces(n):
 def fiche(n):
     t = T[n]
     C = cotes(t, n)
+    P = pieces(n)
+    noms = lambda pre: [p['nom'] for p in P if p['nom'].startswith(pre)]
     return {
         'format': 'fiche-composant/1',
         'identite': {'cle': t['cle'], 'nom': t['nom'],
@@ -571,7 +643,8 @@ def fiche(n):
         'groupes': [{'nom': 'fha', 'parent': None, 'role': 'boîtier, centrage, roulement, boîte des câbles : fixes'},
                     {'nom': 'fha_sortie', 'parent': 'fha', 'role': 'bride de sortie, jupe de la flexspline et tube central : tournent à la vitesse de sortie (1/{N} du moteur)'},
                     {'nom': 'fha_rotor', 'parent': 'fha', 'role': 'arbre creux, rotor, came du générateur d’onde et disque du codeur : tournent à la vitesse du moteur, en sens inverse de la sortie'}],
-        'pieces': pieces(n),
+        'pieces': P,
+        'circuits': circuits(n),
         'rapports': {},
         'integration': {'titre': f'actionneur FHA-{n}C', 'titre_de': f'l’actionneur FHA-{n}C', 'u': 8, 'ao': 8, 'lmin': 40,
                         'mobiles': {'tourne': ['fha_sortie'], 'rotor': ['fha_rotor']}, 'appui': 0},
@@ -586,14 +659,14 @@ def fiche(n):
              'r': 'La came ovale, entraînée par le moteur, déforme la flexspline : ses {Z_f} dents engrènent aux deux bouts de l’ovale dans les {Z_c} dents de la couronne fixe. Un tour de came la fait '
                   'reculer de deux dents.'},
             {'id': 'fha_moteur', 't': 'Moteur plat', 'cat': 'act',
-             'pieces': ['stator', 'bobinage', 'fil_phase', 'arbre', 'culasse_rotor', 'aimant', 'roulement_avant_bague_ext', 'roulement_avant_bague_int', 'roulement_avant_billes', 'roulement_avant_cage',
-                        'roulement_arriere_bague_ext', 'roulement_arriere_bague_int', 'roulement_arriere_billes', 'roulement_arriere_cage', 'flasque_arriere'],
+             'pieces': ['stator', 'bobinage', 'fil_phase', 'arbre', 'culasse_rotor', 'aimant', *noms('roulement_avant'), *noms('roulement_arriere'), 'flasque_arriere'],
              'r': 'Moteur synchrone à aimants, court et large : son arbre creux porte directement la came du réducteur.'},
             {'id': 'fha_codeur', 't': 'Codeur incrémental', 'cat': 'act',
-             'pieces': ['codeur_moyeu', 'codeur_disque', 'codeur_piste', 'codeur_del', 'codeur_tete', 'codeur_carte', 'codeur_puce'],
+             'pieces': ['codeur_moyeu', 'codeur_disque', 'codeur_piste', 'codeur_del', 'codeur_tete', 'codeur_carte', 'codeur_epargne', 'codeur_pistes', 'codeur_puce', 'codeur_pattes', 'codeur_condensateurs', 'codeur_repere', 'codeur_prise',
+                        'codeur_entretoises', 'codeur_vis', 'codeur_fils'],
              'r': 'Le disque gradué tourne avec l’arbre du moteur ; la tête de lecture compte ses traits.'},
             {'id': 'fha_boitier', 't': 'Boîtier et câbles', 'cat': 'act',
-             'pieces': ['carter', 'centrage', 'capot_codeur', 'vis_capot', 'boite_cables', 'joint_boite', 'vis_boite', 'presse_etoupe', 'cables', 'plaque', 'plaque_texte'],
+             'pieces': ['carter', 'centrage', 'capot_codeur', 'vis_capot', 'boite_cables', 'joint_boite', 'vis_boite', 'presse_etoupe', 'cables', *noms('cables_'), 'plaque', 'plaque_texte'],
              'r': 'Boîtier en aluminium : la bride carrée se visse au bras, le centrage φ{D_n} l’aligne. Les câbles du moteur et du codeur sortent par la boîte du dessus.'}],
         'apercu': {'facteur_eclate': 1.5,
                    'coupes': [{'boite': [-400, -400, 400, -0.013, -400, 400],
@@ -603,12 +676,16 @@ def fiche(n):
                      'boite': {'z_min': '-L_b', 'z_max': 'z_o'},
                      'mesures': [{'piece': 'roulement_rouleaux', 'composantes': 'Z'},
                                  {'piece': 'sortie', 'z_max': 'z_o'}, {'piece': 'tube_central', 'z_max': 'z_o', 'rayon_min': 'd_h / 2'}],
+                     'contacts_serres': [['cables', 'cables_ame*'], ['cables_ame*', 'cables_cuivre'], ['vis_boite', 'boite_cables'], ['codeur_fils*', 'codeur_prise'], ['codeur_vis', 'codeur_entretoises'],
+                                         ['codeur_vis', 'codeur_pattes'], ['vis_couronne', 'carter'], ['vis_flexspline', 'sortie'], ['vis_capot', 'carter']],
                      'masse': {'attendu': 'masse', 'tol': 0.3,
                                'masses_volumiques': {'alu': 'rho_alu', 'alu_brut': 'rho_alu', 'acier': 'rho_acier', 'acier_rectifie': 'rho_acier', 'acier_brunit': 'rho_acier',
-                                                     'acier_sombre': 'rho_acier', 'toles': 'rho_toles', 'cuivre_emaille': 'rho_cu', 'gaine_rouge': 'rho_cab', 'aimant_n': 'rho_aim',
+                                                     'acier_sombre': 'rho_acier', 'toles': 'rho_toles', 'cuivre_emaille': 'rho_cu', 'gaine_rouge': 'rho_cab', 'gaine_blanche': 'rho_cab', 'gaine_verte': 'rho_cab',
+                                                     'gaine_bleue': 'rho_cab', 'cuivre': 'rho_cab', 'laiton': 'rho_acier', 'fr4': 'rho_pcb', 'epargne': 'rho_pcb', 'epargne_cuivre': 'rho_pcb', 'etain': 'rho_pcb',
+                                                     'ceramique': 'rho_pcb', 'serigraphie': 'rho_pcb', 'aimant_n': 'rho_aim',
                                                      'aimant_s': 'rho_aim', 'verre': 'rho_verre', 'pcb': 'rho_pcb', 'puce': 'rho_pcb', 'encre': 'rho_cab', 'polyamide': 'rho_pl', 'plastique': 'rho_pl',
                                                      'caoutchouc': 'rho_cab'}}},
-        'budget': {'corde': 0.06, 'triangles': 60000, 'piece': 30000},
+        'budget': {'corde': 0.03, 'triangles': 160000, 'piece': 30000},
     }
 
 

@@ -268,6 +268,11 @@
    "unite": "mm",
    "deduite": "amincissement des dents au primitif : 0,25 mm pour le module 0,8 (modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py)), proportionnel au module"
   },
+  "ir_gr": {
+   "valeur": 0.75,
+   "unite": "-",
+   "deduite": "irrégularité du film de graisse, d'un creux à l'autre et le long des dents (part de son épaisseur moyenne)"
+  },
   "niv_gr": {
    "valeur": 0.3,
    "unite": "-",
@@ -583,15 +588,10 @@
    "unite": "mm",
    "deduite": "creux du ménisque : la graisse remonte le long des deux bagues ; non publié : 0,7 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
   },
-  "R_ga": {
-   "expr": "(r_ga ** 2 + h_ga ** 2) / (2 * h_ga)",
-   "unite": "mm",
-   "deduite": "rayon du ménisque"
-  },
-  "a_ga": {
-   "expr": "degrees(asin(r_ga / R_ga))",
-   "unite": "deg",
-   "deduite": "demi-angle du ménisque"
+  "ir_ga": {
+   "valeur": 0.4,
+   "unite": "-",
+   "deduite": "bosses et manques de la surface de la graisse, en part du creux : elle est étalée à la main (« pack with grease while slowly rotating bearing », fig. 048-2)"
   },
   "r_pl_i": {
    "expr": "U1 / 2 + 0.5 * k_e",
@@ -1689,7 +1689,9 @@
       ],
       "jeu": "jeu_d",
       "fond": "fond",
-      "k": 5
+      "k": 5,
+      "irregulier": "ir_gr",
+      "graine": 1
      }
     }
    ]
@@ -1791,7 +1793,9 @@
       ],
       "jeu": "jeu_d",
       "fond": "fond",
-      "k": 5
+      "k": 5,
+      "irregulier": "ir_gr",
+      "graine": 2
      }
     },
     {
@@ -2190,28 +2194,17 @@
    "fiche": "hd_graisse",
    "construction": [
     {
-     "revolution": {
-      "profil": [
-       [
-        "RB - r_ga",
-        "ZB"
-       ],
-       {
-        "arc": {
-         "centre": [
-          "RB",
-          "z_ga - R_ga"
-         ],
-         "rayon": "R_ga",
-         "de": "90 + a_ga",
-         "a": "90 - a_ga"
-        }
-       },
-       [
-        "RB + r_ga",
-        "ZB"
-       ]
-      ]
+     "graisse_anneau": {
+      "R": "RB",
+      "l": "r_ga",
+      "z": [
+       "ZB",
+       "z_ga"
+      ],
+      "creux": "h_ga",
+      "irregulier": "ir_ga",
+      "graine": 3,
+      "segments": 72
      }
     },
     {

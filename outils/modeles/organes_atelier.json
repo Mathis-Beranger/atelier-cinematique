@@ -136,9 +136,31 @@
     "^broches_puissance",
     "^broches_codeur",
     "^broches_frein",
+    "^vis_fiche",
+    "^cable_gaine",
+    "^cable_ame_rouge",
+    "^cable_ame_blanc",
+    "^cable_ame_noir",
+    "^cable_ame_vert",
+    "^cable_ame_bleu",
+    "^cable_cuivre",
+    "^roulement_avant_flasque_avant",
+    "^roulement_avant_flasque_arriere",
+    "^roulement_arriere_flasque_avant",
+    "^roulement_arriere_flasque_arriere",
+    "^bobinage_depart",
+    "^isolants_encoche",
+    "^connexion_pistes",
     "^connexion_soudures",
-    "^codeur_vis",
+    "^connexion_repere",
+    "^fil_frette",
+    "^fil_cosse",
+    "^frein_cosse",
+    "^codeur_pistes",
     "^codeur_pattes",
+    "^codeur_condensateurs",
+    "^codeur_repere",
+    "^codeur_vis",
     "^codeur_fils",
     "^fiche_"
    ],
@@ -158,7 +180,6 @@
    "rayon_aretes": 0.6,
    "sans_atlas": [
     "plaque_texte",
-    "connexion_soudures",
     "isolants",
     "codeur_pattes",
     "codeur_vis",
@@ -169,7 +190,6 @@
     "codeur_entretoises",
     "codeur_del",
     "broches",
-    "fil_phase",
     "frein_fil",
     "cable_",
     "roulement_avant_billes",
@@ -177,7 +197,18 @@
     "frein_ressort",
     "frein_colonnette",
     "joint_arbre",
-    "capot_logo"
+    "capot_logo",
+    "fil_",
+    "connexion_soudures",
+    "connexion_pistes",
+    "connexion_repere",
+    "bobinage_depart",
+    "codeur_condensateurs",
+    "codeur_repere",
+    "frein_cosse",
+    "vis_fiche",
+    "roulement_avant_flasque",
+    "roulement_arriere_flasque"
    ],
    "normales_faces": true,
    "retires_plus": [
@@ -189,7 +220,7 @@
      -25.0,
      116.0
     ],
-    "r": 81.14,
+    "r": 114.32,
     "eu": 10.0,
     "L": 101.5,
     "fi": {
@@ -216,6 +247,14 @@
      "fiche_puissance": "servo_fiche",
      "fiche_codeur": "servo_fiche",
      "fiche_frein": "servo_fiche",
+     "vis_fiche": "servo_fiche",
+     "cable_gaine": "cable",
+     "cable_ame_rouge": "cable",
+     "cable_ame_blanc": "cable",
+     "cable_ame_noir": "cable",
+     "cable_ame_vert": "cable",
+     "cable_ame_bleu": "cable",
+     "cable_cuivre": "cable",
      "roulement_avant_bague_ext": "roulement_billes",
      "roulement_avant_bague_int": "roulement_billes",
      "roulement_avant_billes": "roulement_billes",
@@ -224,12 +263,23 @@
      "roulement_arriere_bague_int": "roulement_billes",
      "roulement_arriere_billes": "roulement_billes",
      "roulement_arriere_cage": "roulement_billes",
+     "roulement_avant_flasque_avant": "roulement_billes",
+     "roulement_avant_flasque_arriere": "roulement_billes",
+     "roulement_arriere_flasque_avant": "roulement_billes",
+     "roulement_arriere_flasque_arriere": "roulement_billes",
      "stator": "stator",
      "bobinage": "bobinage",
+     "bobinage_depart": "servo_connexion",
      "isolants": "servo_isolant",
+     "isolants_encoche": "servo_isolant",
      "connexion_carte": "servo_connexion",
+     "connexion_epargne": "servo_connexion",
+     "connexion_pistes": "servo_connexion",
      "connexion_soudures": "servo_connexion",
+     "connexion_repere": "servo_connexion",
      "fil_phase": "servo_fils",
+     "fil_frette": "servo_fils",
+     "fil_cosse": "servo_fils",
      "arbre": "arbre_moteur",
      "culasse_rotor": "culasse_rotor",
      "aimant": "aimant",
@@ -242,6 +292,7 @@
      "frein_colonnette": "frein_colonnette",
      "frein_ressort": "frein_ressort",
      "frein_fil": "servo_fils",
+     "frein_cosse": "servo_fils",
      "codeur_embase": "codeur_tete",
      "codeur_moyeu": "codeur_disque",
      "codeur_disque": "codeur_disque",
@@ -252,10 +303,14 @@
      "codeur_photodiodes": "codeur_photodiodes",
      "codeur_entretoises": "codeur_carte",
      "codeur_carte": "codeur_carte",
-     "codeur_vis": "codeur_carte",
+     "codeur_epargne": "codeur_carte",
+     "codeur_pistes": "codeur_carte",
      "codeur_puce": "codeur_carte",
      "codeur_pattes": "codeur_carte",
+     "codeur_condensateurs": "codeur_carte",
+     "codeur_repere": "codeur_carte",
      "codeur_prise": "codeur_carte",
+     "codeur_vis": "codeur_carte",
      "codeur_fils": "servo_fils"
     },
     "ex": {
@@ -342,6 +397,38 @@
       0.0,
       2.6
      ],
+     "vis_fiche": [
+      0.0,
+      3.0
+     ],
+     "cable_gaine": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_rouge": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_blanc": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_noir": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_vert": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_bleu": [
+      0.0,
+      2.6
+     ],
+     "cable_cuivre": [
+      0.0,
+      2.6
+     ],
      "roulement_avant_bague_ext": [
       -1.2
      ],
@@ -366,6 +453,18 @@
      "roulement_arriere_cage": [
       2.2
      ],
+     "roulement_avant_flasque_avant": [
+      -1.38
+     ],
+     "roulement_avant_flasque_arriere": [
+      -1.02
+     ],
+     "roulement_arriere_flasque_avant": [
+      2.02
+     ],
+     "roulement_arriere_flasque_arriere": [
+      2.3800000000000003
+     ],
      "stator": [
       0.0,
       0.6
@@ -374,19 +473,40 @@
       0.0,
       0.45
      ],
+     "bobinage_depart": [
+      0.8
+     ],
      "isolants": [
       0.25,
       0.45
      ],
+     "isolants_encoche": [
+      0.0,
+      0.52
+     ],
      "connexion_carte": [
+      0.8
+     ],
+     "connexion_epargne": [
+      0.8
+     ],
+     "connexion_pistes": [
       0.8
      ],
      "connexion_soudures": [
       0.8
      ],
+     "connexion_repere": [
+      0.8
+     ],
      "fil_phase": [
-      0.8,
-      0.6
+      0.8
+     ],
+     "fil_frette": [
+      0.8
+     ],
+     "fil_cosse": [
+      0.8
      ],
      "arbre": [
       -0.7
@@ -423,8 +543,10 @@
       -0.35
      ],
      "frein_fil": [
-      -0.25,
-      0.6
+      -0.25
+     ],
+     "frein_cosse": [
+      -0.25
      ],
      "codeur_embase": [
       2.6
@@ -454,23 +576,34 @@
       2.9
      ],
      "codeur_carte": [
-      3.35
+      3.4
      ],
-     "codeur_vis": [
-      3.6
+     "codeur_epargne": [
+      3.4
+     ],
+     "codeur_pistes": [
+      3.4
      ],
      "codeur_puce": [
-      3.45
+      3.4
      ],
      "codeur_pattes": [
-      3.45
+      3.4
+     ],
+     "codeur_condensateurs": [
+      3.4
+     ],
+     "codeur_repere": [
+      3.4
      ],
      "codeur_prise": [
-      3.45
+      3.4
+     ],
+     "codeur_vis": [
+      3.7
      ],
      "codeur_fils": [
-      3.45,
-      0.6
+      3.4
      ]
     },
     "fiches": {
@@ -566,7 +699,7 @@
       "t": "Stator bobiné",
       "cat": "act",
       "r": "Paquet de tôles de 24,955 mm à 12 dents, une bobine par dent ; une carte en anneau relie les bobines en trois phases.",
-      "re": "^(stator|bobinage|isolants|connexion_carte|connexion_soudures|fil_phase)$"
+      "re": "^(stator|bobinage|bobinage_depart|isolants|isolants_encoche|connexion_carte|connexion_epargne|connexion_pistes|connexion_soudures|connexion_repere|fil_phase|fil_frette|fil_cosse)$"
      },
      {
       "id": "rotor",
@@ -580,28 +713,28 @@
       "t": "Paliers",
       "cat": "struct",
       "r": "Roulement avant 6902 (référence FANUC), roulement arrière 606 (déduit).",
-      "re": "^(roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage)$"
+      "re": "^(roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|roulement_avant_flasque_avant|roulement_avant_flasque_arriere|roulement_arriere_flasque_avant|roulement_arriere_flasque_arriere)$"
      },
      {
       "id": "frein",
       "t": "Frein de maintien",
       "cat": "act",
       "r": "Frein à manque de courant à l’avant du moteur : 0,65 N·m, 24 V.",
-      "re": "^(frein_carter|frein_moyeu|frein_disque|frein_garniture|frein_armature|frein_electroaimant|frein_bobine|frein_colonnette|frein_ressort|frein_fil)$"
+      "re": "^(frein_moyeu|frein_disque|frein_garniture|frein_armature|frein_electroaimant|frein_bobine|frein_colonnette|frein_ressort|frein_fil|frein_cosse)$"
      },
      {
       "id": "codeur",
       "t": "Codeur",
       "cat": "capteur",
       "r": "Codeur absolu sous le capot arrière en plastique.",
-      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_entretoises|codeur_carte|codeur_vis|codeur_puce|codeur_pattes|codeur_prise|codeur_fils)$"
+      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_entretoises|codeur_carte|codeur_epargne|codeur_pistes|codeur_puce|codeur_pattes|codeur_condensateurs|codeur_repere|codeur_prise|codeur_vis|codeur_fils)$"
      },
      {
       "id": "carter",
       "t": "Carter et connectique",
       "cat": "struct",
       "r": "Bride en aluminium nu, corps noir, capot du codeur en plastique ; embases et fiches des câbles.",
-      "re": "^(bride|centrage|joint_arbre|vis_bride|carter|frein_carter|flasque_arriere|joint_capot|capot_codeur|capot_logo|plaque|plaque_texte|vis_capot|connecteur|broches_puissance|connecteur_codeur|broches_codeur|vis_platine|connecteur_frein|broches_frein|fiche_puissance|fiche_codeur|fiche_frein)$"
+      "re": "^(bride|centrage|joint_arbre|vis_bride|carter|frein_carter|flasque_arriere|joint_capot|capot_codeur|capot_logo|plaque|plaque_texte|vis_capot|connecteur|broches_puissance|connecteur_codeur|broches_codeur|vis_platine|connecteur_frein|broches_frein|fiche_puissance|fiche_codeur|fiche_frein|vis_fiche|cable_gaine|cable_ame_rouge|cable_ame_blanc|cable_ame_noir|cable_ame_vert|cable_ame_bleu|cable_cuivre)$"
      }
     ],
     "l1": [
@@ -663,9 +796,30 @@
     "^plaque_texte",
     "^broches_puissance",
     "^broches_codeur",
+    "^vis_fiche",
+    "^cable_gaine",
+    "^cable_ame_rouge",
+    "^cable_ame_blanc",
+    "^cable_ame_noir",
+    "^cable_ame_vert",
+    "^cable_ame_bleu",
+    "^cable_cuivre",
+    "^roulement_avant_flasque_avant",
+    "^roulement_avant_flasque_arriere",
+    "^roulement_arriere_flasque_avant",
+    "^roulement_arriere_flasque_arriere",
+    "^bobinage_depart",
+    "^isolants_encoche",
+    "^connexion_pistes",
     "^connexion_soudures",
-    "^codeur_vis",
+    "^connexion_repere",
+    "^fil_frette",
+    "^fil_cosse",
+    "^codeur_pistes",
     "^codeur_pattes",
+    "^codeur_condensateurs",
+    "^codeur_repere",
+    "^codeur_vis",
     "^codeur_fils",
     "^fiche_"
    ],
@@ -685,7 +839,6 @@
    "rayon_aretes": 0.6,
    "sans_atlas": [
     "plaque_texte",
-    "connexion_soudures",
     "isolants",
     "codeur_pattes",
     "codeur_vis",
@@ -696,7 +849,6 @@
     "codeur_entretoises",
     "codeur_del",
     "broches",
-    "fil_phase",
     "frein_fil",
     "cable_",
     "roulement_avant_billes",
@@ -704,7 +856,18 @@
     "frein_ressort",
     "frein_colonnette",
     "joint_arbre",
-    "capot_logo"
+    "capot_logo",
+    "fil_",
+    "connexion_soudures",
+    "connexion_pistes",
+    "connexion_repere",
+    "bobinage_depart",
+    "codeur_condensateurs",
+    "codeur_repere",
+    "frein_cosse",
+    "vis_fiche",
+    "roulement_avant_flasque",
+    "roulement_arriere_flasque"
    ],
    "normales_faces": true,
    "retires_plus": [
@@ -716,7 +879,7 @@
      -25.0,
      75.0
     ],
-    "r": 81.14,
+    "r": 114.32,
     "eu": 10.0,
     "L": 72.0,
     "fi": {
@@ -739,6 +902,14 @@
      "vis_platine": "servo_vis_capot",
      "fiche_puissance": "servo_fiche",
      "fiche_codeur": "servo_fiche",
+     "vis_fiche": "servo_fiche",
+     "cable_gaine": "cable",
+     "cable_ame_rouge": "cable",
+     "cable_ame_blanc": "cable",
+     "cable_ame_noir": "cable",
+     "cable_ame_vert": "cable",
+     "cable_ame_bleu": "cable",
+     "cable_cuivre": "cable",
      "roulement_avant_bague_ext": "roulement_billes",
      "roulement_avant_bague_int": "roulement_billes",
      "roulement_avant_billes": "roulement_billes",
@@ -747,12 +918,23 @@
      "roulement_arriere_bague_int": "roulement_billes",
      "roulement_arriere_billes": "roulement_billes",
      "roulement_arriere_cage": "roulement_billes",
+     "roulement_avant_flasque_avant": "roulement_billes",
+     "roulement_avant_flasque_arriere": "roulement_billes",
+     "roulement_arriere_flasque_avant": "roulement_billes",
+     "roulement_arriere_flasque_arriere": "roulement_billes",
      "stator": "stator",
      "bobinage": "bobinage",
+     "bobinage_depart": "servo_connexion",
      "isolants": "servo_isolant",
+     "isolants_encoche": "servo_isolant",
      "connexion_carte": "servo_connexion",
+     "connexion_epargne": "servo_connexion",
+     "connexion_pistes": "servo_connexion",
      "connexion_soudures": "servo_connexion",
+     "connexion_repere": "servo_connexion",
      "fil_phase": "servo_fils",
+     "fil_frette": "servo_fils",
+     "fil_cosse": "servo_fils",
      "arbre": "arbre_moteur",
      "culasse_rotor": "culasse_rotor",
      "aimant": "aimant",
@@ -766,10 +948,14 @@
      "codeur_photodiodes": "codeur_photodiodes",
      "codeur_entretoises": "codeur_carte",
      "codeur_carte": "codeur_carte",
-     "codeur_vis": "codeur_carte",
+     "codeur_epargne": "codeur_carte",
+     "codeur_pistes": "codeur_carte",
      "codeur_puce": "codeur_carte",
      "codeur_pattes": "codeur_carte",
+     "codeur_condensateurs": "codeur_carte",
+     "codeur_repere": "codeur_carte",
      "codeur_prise": "codeur_carte",
+     "codeur_vis": "codeur_carte",
      "codeur_fils": "servo_fils"
     },
     "ex": {
@@ -840,6 +1026,38 @@
       0.0,
       2.6
      ],
+     "vis_fiche": [
+      0.0,
+      3.0
+     ],
+     "cable_gaine": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_rouge": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_blanc": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_noir": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_vert": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_bleu": [
+      0.0,
+      2.6
+     ],
+     "cable_cuivre": [
+      0.0,
+      2.6
+     ],
      "roulement_avant_bague_ext": [
       -1.2
      ],
@@ -864,6 +1082,18 @@
      "roulement_arriere_cage": [
       2.2
      ],
+     "roulement_avant_flasque_avant": [
+      -1.38
+     ],
+     "roulement_avant_flasque_arriere": [
+      -1.02
+     ],
+     "roulement_arriere_flasque_avant": [
+      2.02
+     ],
+     "roulement_arriere_flasque_arriere": [
+      2.3800000000000003
+     ],
      "stator": [
       0.0,
       0.6
@@ -872,19 +1102,40 @@
       0.0,
       0.45
      ],
+     "bobinage_depart": [
+      0.8
+     ],
      "isolants": [
       0.25,
       0.45
      ],
+     "isolants_encoche": [
+      0.0,
+      0.52
+     ],
      "connexion_carte": [
+      0.8
+     ],
+     "connexion_epargne": [
+      0.8
+     ],
+     "connexion_pistes": [
       0.8
      ],
      "connexion_soudures": [
       0.8
      ],
+     "connexion_repere": [
+      0.8
+     ],
      "fil_phase": [
-      0.8,
-      0.6
+      0.8
+     ],
+     "fil_frette": [
+      0.8
+     ],
+     "fil_cosse": [
+      0.8
      ],
      "arbre": [
       -0.7
@@ -924,23 +1175,34 @@
       2.9
      ],
      "codeur_carte": [
-      3.35
+      3.4
      ],
-     "codeur_vis": [
-      3.6
+     "codeur_epargne": [
+      3.4
+     ],
+     "codeur_pistes": [
+      3.4
      ],
      "codeur_puce": [
-      3.45
+      3.4
      ],
      "codeur_pattes": [
-      3.45
+      3.4
+     ],
+     "codeur_condensateurs": [
+      3.4
+     ],
+     "codeur_repere": [
+      3.4
      ],
      "codeur_prise": [
-      3.45
+      3.4
+     ],
+     "codeur_vis": [
+      3.7
      ],
      "codeur_fils": [
-      3.45,
-      0.6
+      3.4
      ]
     },
     "fiches": {
@@ -1032,7 +1294,7 @@
       "t": "Stator bobiné",
       "cat": "act",
       "r": "Paquet de tôles de 12,472 mm à 12 dents, une bobine par dent ; une carte en anneau relie les bobines en trois phases.",
-      "re": "^(stator|bobinage|isolants|connexion_carte|connexion_soudures|fil_phase)$"
+      "re": "^(stator|bobinage|bobinage_depart|isolants|isolants_encoche|connexion_carte|connexion_epargne|connexion_pistes|connexion_soudures|connexion_repere|fil_phase|fil_frette|fil_cosse)$"
      },
      {
       "id": "rotor",
@@ -1046,21 +1308,21 @@
       "t": "Paliers",
       "cat": "struct",
       "r": "Roulement avant 6902 (référence FANUC), roulement arrière 606 (déduit).",
-      "re": "^(roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage)$"
+      "re": "^(roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|roulement_avant_flasque_avant|roulement_avant_flasque_arriere|roulement_arriere_flasque_avant|roulement_arriere_flasque_arriere)$"
      },
      {
       "id": "codeur",
       "t": "Codeur",
       "cat": "capteur",
       "r": "Codeur absolu sous le capot arrière en plastique.",
-      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_entretoises|codeur_carte|codeur_vis|codeur_puce|codeur_pattes|codeur_prise|codeur_fils)$"
+      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_entretoises|codeur_carte|codeur_epargne|codeur_pistes|codeur_puce|codeur_pattes|codeur_condensateurs|codeur_repere|codeur_prise|codeur_vis|codeur_fils)$"
      },
      {
       "id": "carter",
       "t": "Carter et connectique",
       "cat": "struct",
       "r": "Bride en aluminium nu, corps noir, capot du codeur en plastique ; embases et fiches des câbles.",
-      "re": "^(bride|centrage|joint_arbre|vis_bride|carter|flasque_arriere|joint_capot|capot_codeur|capot_logo|plaque|plaque_texte|vis_capot|connecteur|broches_puissance|connecteur_codeur|broches_codeur|vis_platine|fiche_puissance|fiche_codeur)$"
+      "re": "^(bride|centrage|joint_arbre|vis_bride|carter|flasque_arriere|joint_capot|capot_codeur|capot_logo|plaque|plaque_texte|vis_capot|connecteur|broches_puissance|connecteur_codeur|broches_codeur|vis_platine|fiche_puissance|fiche_codeur|vis_fiche|cable_gaine|cable_ame_rouge|cable_ame_blanc|cable_ame_noir|cable_ame_vert|cable_ame_bleu|cable_cuivre)$"
      }
     ],
     "l1": [
@@ -1112,9 +1374,29 @@
    ],
    "retires": [
     "^plaque_texte",
+    "^cable_manchon",
+    "^cable_gaine",
+    "^cable_ame_rouge",
+    "^cable_ame_blanc",
+    "^cable_ame_noir",
+    "^cable_ame_vert",
+    "^cable_ame_bleu",
+    "^cable_cuivre",
+    "^roulement_avant_flasque_avant",
+    "^roulement_avant_flasque_arriere",
+    "^roulement_arriere_flasque_avant",
+    "^roulement_arriere_flasque_arriere",
+    "^bobinage_depart",
+    "^isolants_encoche",
+    "^connexion_pistes",
     "^connexion_soudures",
-    "^codeur_vis",
+    "^connexion_repere",
+    "^fil_frette",
+    "^codeur_pistes",
     "^codeur_pattes",
+    "^codeur_condensateurs",
+    "^codeur_repere",
+    "^codeur_vis",
     "^codeur_fils",
     "^cable_"
    ],
@@ -1141,7 +1423,6 @@
    "rayon_aretes": 0.6,
    "sans_atlas": [
     "plaque_texte",
-    "connexion_soudures",
     "isolants",
     "codeur_pattes",
     "codeur_vis",
@@ -1152,7 +1433,6 @@
     "codeur_entretoises",
     "codeur_del",
     "broches",
-    "fil_phase",
     "frein_fil",
     "cable_",
     "roulement_avant_billes",
@@ -1160,7 +1440,18 @@
     "frein_ressort",
     "frein_colonnette",
     "joint_arbre",
-    "capot_logo"
+    "capot_logo",
+    "fil_",
+    "connexion_soudures",
+    "connexion_pistes",
+    "connexion_repere",
+    "bobinage_depart",
+    "codeur_condensateurs",
+    "codeur_repere",
+    "frein_cosse",
+    "vis_fiche",
+    "roulement_avant_flasque",
+    "roulement_arriere_flasque"
    ],
    "normales_faces": true,
    "retires_plus": [
@@ -1172,7 +1463,7 @@
      -25.0,
      59.5
     ],
-    "r": 51.1,
+    "r": 73.18,
     "eu": 10.0,
     "L": 60.8,
     "fi": {
@@ -1189,8 +1480,14 @@
      "vis_capot": "servo_vis_capot",
      "connecteur": "connecteur",
      "connecteur_codeur": "connecteur",
-     "cable_puissance": "cable",
-     "cable_codeur": "cable",
+     "cable_manchon": "cable",
+     "cable_gaine": "cable",
+     "cable_ame_rouge": "cable",
+     "cable_ame_blanc": "cable",
+     "cable_ame_noir": "cable",
+     "cable_ame_vert": "cable",
+     "cable_ame_bleu": "cable",
+     "cable_cuivre": "cable",
      "roulement_avant_bague_ext": "roulement_billes",
      "roulement_avant_bague_int": "roulement_billes",
      "roulement_avant_billes": "roulement_billes",
@@ -1199,12 +1496,22 @@
      "roulement_arriere_bague_int": "roulement_billes",
      "roulement_arriere_billes": "roulement_billes",
      "roulement_arriere_cage": "roulement_billes",
+     "roulement_avant_flasque_avant": "roulement_billes",
+     "roulement_avant_flasque_arriere": "roulement_billes",
+     "roulement_arriere_flasque_avant": "roulement_billes",
+     "roulement_arriere_flasque_arriere": "roulement_billes",
      "stator": "stator",
      "bobinage": "bobinage",
+     "bobinage_depart": "servo_connexion",
      "isolants": "servo_isolant",
+     "isolants_encoche": "servo_isolant",
      "connexion_carte": "servo_connexion",
+     "connexion_epargne": "servo_connexion",
+     "connexion_pistes": "servo_connexion",
      "connexion_soudures": "servo_connexion",
+     "connexion_repere": "servo_connexion",
      "fil_phase": "servo_fils",
+     "fil_frette": "servo_fils",
      "arbre": "arbre_moteur",
      "culasse_rotor": "culasse_rotor",
      "aimant": "aimant",
@@ -1218,10 +1525,14 @@
      "codeur_photodiodes": "codeur_photodiodes",
      "codeur_entretoises": "codeur_carte",
      "codeur_carte": "codeur_carte",
-     "codeur_vis": "codeur_carte",
+     "codeur_epargne": "codeur_carte",
+     "codeur_pistes": "codeur_carte",
      "codeur_puce": "codeur_carte",
      "codeur_pattes": "codeur_carte",
+     "codeur_condensateurs": "codeur_carte",
+     "codeur_repere": "codeur_carte",
      "codeur_prise": "codeur_carte",
+     "codeur_vis": "codeur_carte",
      "codeur_fils": "servo_fils"
     },
     "ex": {
@@ -1269,11 +1580,35 @@
       0.0,
       1.7
      ],
-     "cable_puissance": [
+     "cable_manchon": [
       0.0,
       2.6
      ],
-     "cable_codeur": [
+     "cable_gaine": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_rouge": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_blanc": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_noir": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_vert": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_bleu": [
+      0.0,
+      2.6
+     ],
+     "cable_cuivre": [
       0.0,
       2.6
      ],
@@ -1301,6 +1636,18 @@
      "roulement_arriere_cage": [
       2.2
      ],
+     "roulement_avant_flasque_avant": [
+      -1.38
+     ],
+     "roulement_avant_flasque_arriere": [
+      -1.02
+     ],
+     "roulement_arriere_flasque_avant": [
+      2.02
+     ],
+     "roulement_arriere_flasque_arriere": [
+      2.3800000000000003
+     ],
      "stator": [
       0.0,
       0.6
@@ -1309,19 +1656,37 @@
       0.0,
       0.45
      ],
+     "bobinage_depart": [
+      0.8
+     ],
      "isolants": [
       0.25,
       0.45
      ],
+     "isolants_encoche": [
+      0.0,
+      0.52
+     ],
      "connexion_carte": [
+      0.8
+     ],
+     "connexion_epargne": [
+      0.8
+     ],
+     "connexion_pistes": [
       0.8
      ],
      "connexion_soudures": [
       0.8
      ],
+     "connexion_repere": [
+      0.8
+     ],
      "fil_phase": [
-      0.8,
-      0.6
+      0.8
+     ],
+     "fil_frette": [
+      0.8
      ],
      "arbre": [
       -0.7
@@ -1361,23 +1726,34 @@
       2.9
      ],
      "codeur_carte": [
-      3.35
+      3.4
      ],
-     "codeur_vis": [
-      3.6
+     "codeur_epargne": [
+      3.4
+     ],
+     "codeur_pistes": [
+      3.4
      ],
      "codeur_puce": [
-      3.45
+      3.4
      ],
      "codeur_pattes": [
-      3.45
+      3.4
+     ],
+     "codeur_condensateurs": [
+      3.4
+     ],
+     "codeur_repere": [
+      3.4
      ],
      "codeur_prise": [
-      3.45
+      3.4
+     ],
+     "codeur_vis": [
+      3.7
      ],
      "codeur_fils": [
-      3.45,
-      0.6
+      3.4
      ]
     },
     "fiches": {
@@ -1455,7 +1831,7 @@
       "t": "Stator bobiné",
       "cat": "act",
       "r": "Paquet de tôles de 13,873 mm à 12 dents, une bobine par dent ; une carte en anneau relie les bobines en trois phases.",
-      "re": "^(stator|bobinage|isolants|connexion_carte|connexion_soudures|fil_phase)$"
+      "re": "^(stator|bobinage|bobinage_depart|isolants|isolants_encoche|connexion_carte|connexion_epargne|connexion_pistes|connexion_soudures|connexion_repere|fil_phase|fil_frette)$"
      },
      {
       "id": "rotor",
@@ -1469,21 +1845,21 @@
       "t": "Paliers",
       "cat": "struct",
       "r": "Roulement avant 699 (référence FANUC), roulement arrière 695 (déduit).",
-      "re": "^(roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage)$"
+      "re": "^(roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|roulement_avant_flasque_avant|roulement_avant_flasque_arriere|roulement_arriere_flasque_avant|roulement_arriere_flasque_arriere)$"
      },
      {
       "id": "codeur",
       "t": "Codeur",
       "cat": "capteur",
       "r": "Codeur absolu sous le capot arrière en plastique.",
-      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_entretoises|codeur_carte|codeur_vis|codeur_puce|codeur_pattes|codeur_prise|codeur_fils)$"
+      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_entretoises|codeur_carte|codeur_epargne|codeur_pistes|codeur_puce|codeur_pattes|codeur_condensateurs|codeur_repere|codeur_prise|codeur_vis|codeur_fils)$"
      },
      {
       "id": "carter",
       "t": "Carter et connectique",
       "cat": "struct",
       "r": "Bride en aluminium nu, corps noir, capot du codeur en plastique ; embases et fiches des câbles.",
-      "re": "^(bride|centrage|bride_epaulement|joint_arbre|carter|flasque_arriere|vis_tirant|capot_codeur|plaque|plaque_texte|vis_capot|connecteur|connecteur_codeur|cable_puissance|cable_codeur)$"
+      "re": "^(bride|centrage|bride_epaulement|joint_arbre|carter|flasque_arriere|vis_tirant|capot_codeur|plaque|plaque_texte|vis_capot|connecteur|connecteur_codeur|cable_manchon|cable_gaine|cable_ame_rouge|cable_ame_blanc|cable_ame_noir|cable_ame_vert|cable_ame_bleu|cable_cuivre)$"
      }
     ],
     "l1": [
@@ -1500,13 +1876,13 @@
       0.0,
       31.0,
       31.2,
-      51.0
+      35.8
      ],
      [
       0.0,
       31.0,
       51.3,
-      51.0
+      35.8
      ]
     ]
    }
@@ -1535,9 +1911,29 @@
    ],
    "retires": [
     "^plaque_texte",
+    "^cable_manchon",
+    "^cable_gaine",
+    "^cable_ame_rouge",
+    "^cable_ame_blanc",
+    "^cable_ame_noir",
+    "^cable_ame_vert",
+    "^cable_ame_bleu",
+    "^cable_cuivre",
+    "^roulement_avant_flasque_avant",
+    "^roulement_avant_flasque_arriere",
+    "^roulement_arriere_flasque_avant",
+    "^roulement_arriere_flasque_arriere",
+    "^bobinage_depart",
+    "^isolants_encoche",
+    "^connexion_pistes",
     "^connexion_soudures",
-    "^codeur_vis",
+    "^connexion_repere",
+    "^fil_frette",
+    "^codeur_pistes",
     "^codeur_pattes",
+    "^codeur_condensateurs",
+    "^codeur_repere",
+    "^codeur_vis",
     "^codeur_fils",
     "^cable_"
    ],
@@ -1564,7 +1960,6 @@
    "rayon_aretes": 0.6,
    "sans_atlas": [
     "plaque_texte",
-    "connexion_soudures",
     "isolants",
     "codeur_pattes",
     "codeur_vis",
@@ -1575,7 +1970,6 @@
     "codeur_entretoises",
     "codeur_del",
     "broches",
-    "fil_phase",
     "frein_fil",
     "cable_",
     "roulement_avant_billes",
@@ -1583,7 +1977,18 @@
     "frein_ressort",
     "frein_colonnette",
     "joint_arbre",
-    "capot_logo"
+    "capot_logo",
+    "fil_",
+    "connexion_soudures",
+    "connexion_pistes",
+    "connexion_repere",
+    "bobinage_depart",
+    "codeur_condensateurs",
+    "codeur_repere",
+    "frein_cosse",
+    "vis_fiche",
+    "roulement_avant_flasque",
+    "roulement_arriere_flasque"
    ],
    "normales_faces": true,
    "retires_plus": [
@@ -1595,7 +2000,7 @@
      -25.0,
      109.0
     ],
-    "r": 39.13,
+    "r": 73.18,
     "eu": 10.0,
     "L": 96.5,
     "fi": {
@@ -1613,8 +2018,14 @@
      "vis_capot": "servo_vis_capot",
      "connecteur": "connecteur",
      "connecteur_codeur": "connecteur",
-     "cable_puissance": "cable",
-     "cable_codeur": "cable",
+     "cable_manchon": "cable",
+     "cable_gaine": "cable",
+     "cable_ame_rouge": "cable",
+     "cable_ame_blanc": "cable",
+     "cable_ame_noir": "cable",
+     "cable_ame_vert": "cable",
+     "cable_ame_bleu": "cable",
+     "cable_cuivre": "cable",
      "roulement_avant_bague_ext": "roulement_billes",
      "roulement_avant_bague_int": "roulement_billes",
      "roulement_avant_billes": "roulement_billes",
@@ -1623,12 +2034,22 @@
      "roulement_arriere_bague_int": "roulement_billes",
      "roulement_arriere_billes": "roulement_billes",
      "roulement_arriere_cage": "roulement_billes",
+     "roulement_avant_flasque_avant": "roulement_billes",
+     "roulement_avant_flasque_arriere": "roulement_billes",
+     "roulement_arriere_flasque_avant": "roulement_billes",
+     "roulement_arriere_flasque_arriere": "roulement_billes",
      "stator": "stator",
      "bobinage": "bobinage",
+     "bobinage_depart": "servo_connexion",
      "isolants": "servo_isolant",
+     "isolants_encoche": "servo_isolant",
      "connexion_carte": "servo_connexion",
+     "connexion_epargne": "servo_connexion",
+     "connexion_pistes": "servo_connexion",
      "connexion_soudures": "servo_connexion",
+     "connexion_repere": "servo_connexion",
      "fil_phase": "servo_fils",
+     "fil_frette": "servo_fils",
      "arbre": "arbre_moteur",
      "culasse_rotor": "culasse_rotor",
      "aimant": "aimant",
@@ -1651,10 +2072,14 @@
      "codeur_photodiodes": "codeur_photodiodes",
      "codeur_entretoises": "codeur_carte",
      "codeur_carte": "codeur_carte",
-     "codeur_vis": "codeur_carte",
+     "codeur_epargne": "codeur_carte",
+     "codeur_pistes": "codeur_carte",
      "codeur_puce": "codeur_carte",
      "codeur_pattes": "codeur_carte",
+     "codeur_condensateurs": "codeur_carte",
+     "codeur_repere": "codeur_carte",
      "codeur_prise": "codeur_carte",
+     "codeur_vis": "codeur_carte",
      "codeur_fils": "servo_fils"
     },
     "ex": {
@@ -1706,11 +2131,35 @@
       0.0,
       1.7
      ],
-     "cable_puissance": [
+     "cable_manchon": [
       0.0,
       2.6
      ],
-     "cable_codeur": [
+     "cable_gaine": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_rouge": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_blanc": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_noir": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_vert": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_bleu": [
+      0.0,
+      2.6
+     ],
+     "cable_cuivre": [
       0.0,
       2.6
      ],
@@ -1738,6 +2187,18 @@
      "roulement_arriere_cage": [
       2.2
      ],
+     "roulement_avant_flasque_avant": [
+      -1.38
+     ],
+     "roulement_avant_flasque_arriere": [
+      -1.02
+     ],
+     "roulement_arriere_flasque_avant": [
+      2.02
+     ],
+     "roulement_arriere_flasque_arriere": [
+      2.3800000000000003
+     ],
      "stator": [
       0.0,
       0.6
@@ -1746,19 +2207,37 @@
       0.0,
       0.45
      ],
+     "bobinage_depart": [
+      0.8
+     ],
      "isolants": [
       0.25,
       0.45
      ],
+     "isolants_encoche": [
+      0.0,
+      0.52
+     ],
      "connexion_carte": [
+      0.8
+     ],
+     "connexion_epargne": [
+      0.8
+     ],
+     "connexion_pistes": [
       0.8
      ],
      "connexion_soudures": [
       0.8
      ],
+     "connexion_repere": [
+      0.8
+     ],
      "fil_phase": [
-      0.8,
-      0.6
+      0.8
+     ],
+     "fil_frette": [
+      0.8
      ],
      "arbre": [
       -0.7
@@ -1795,8 +2274,7 @@
       -0.35
      ],
      "frein_fil": [
-      -0.25,
-      0.6
+      -0.25
      ],
      "codeur_embase": [
       2.6
@@ -1826,23 +2304,34 @@
       2.9
      ],
      "codeur_carte": [
-      3.35
+      3.4
      ],
-     "codeur_vis": [
-      3.6
+     "codeur_epargne": [
+      3.4
+     ],
+     "codeur_pistes": [
+      3.4
      ],
      "codeur_puce": [
-      3.45
+      3.4
      ],
      "codeur_pattes": [
-      3.45
+      3.4
+     ],
+     "codeur_condensateurs": [
+      3.4
+     ],
+     "codeur_repere": [
+      3.4
      ],
      "codeur_prise": [
-      3.45
+      3.4
+     ],
+     "codeur_vis": [
+      3.7
      ],
      "codeur_fils": [
-      3.45,
-      0.6
+      3.4
      ]
     },
     "fiches": {
@@ -1924,7 +2413,7 @@
       "t": "Stator bobiné",
       "cat": "act",
       "r": "Paquet de tôles de 26,114 mm à 12 dents, une bobine par dent ; une carte en anneau relie les bobines en trois phases.",
-      "re": "^(stator|bobinage|isolants|connexion_carte|connexion_soudures|fil_phase)$"
+      "re": "^(stator|bobinage|bobinage_depart|isolants|isolants_encoche|connexion_carte|connexion_epargne|connexion_pistes|connexion_soudures|connexion_repere|fil_phase|fil_frette)$"
      },
      {
       "id": "rotor",
@@ -1938,28 +2427,28 @@
       "t": "Paliers",
       "cat": "struct",
       "r": "Roulement avant 699 (référence FANUC), roulement arrière 695 (déduit).",
-      "re": "^(roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage)$"
+      "re": "^(roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|roulement_avant_flasque_avant|roulement_avant_flasque_arriere|roulement_arriere_flasque_avant|roulement_arriere_flasque_arriere)$"
      },
      {
       "id": "frein",
       "t": "Frein de maintien",
       "cat": "act",
       "r": "Frein à manque de courant à l’arrière du moteur, entre le flasque et le codeur : 0,32 N·m, 24 V.",
-      "re": "^(frein_carter|frein_moyeu|frein_disque|frein_garniture|frein_armature|frein_electroaimant|frein_bobine|frein_colonnette|frein_ressort|frein_fil)$"
+      "re": "^(frein_moyeu|frein_disque|frein_garniture|frein_armature|frein_electroaimant|frein_bobine|frein_colonnette|frein_ressort|frein_fil)$"
      },
      {
       "id": "codeur",
       "t": "Codeur",
       "cat": "capteur",
       "r": "Codeur absolu sous le capot arrière en plastique.",
-      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_entretoises|codeur_carte|codeur_vis|codeur_puce|codeur_pattes|codeur_prise|codeur_fils)$"
+      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_entretoises|codeur_carte|codeur_epargne|codeur_pistes|codeur_puce|codeur_pattes|codeur_condensateurs|codeur_repere|codeur_prise|codeur_vis|codeur_fils)$"
      },
      {
       "id": "carter",
       "t": "Carter et connectique",
       "cat": "struct",
       "r": "Bride en aluminium nu, corps noir, capot du codeur en plastique ; embases et fiches des câbles.",
-      "re": "^(bride|centrage|bride_epaulement|joint_arbre|carter|flasque_arriere|vis_tirant|frein_carter|capot_codeur|plaque|plaque_texte|vis_capot|connecteur|connecteur_codeur|cable_puissance|cable_codeur)$"
+      "re": "^(bride|centrage|bride_epaulement|joint_arbre|carter|flasque_arriere|vis_tirant|frein_carter|capot_codeur|plaque|plaque_texte|vis_capot|connecteur|connecteur_codeur|cable_manchon|cable_gaine|cable_ame_rouge|cable_ame_blanc|cable_ame_noir|cable_ame_vert|cable_ame_bleu|cable_cuivre)$"
      }
     ],
     "l1": [
@@ -1976,13 +2465,13 @@
       0.0,
       31.0,
       43.8,
-      39.0
+      35.8
      ],
      [
       0.0,
       31.0,
       100.8,
-      39.0
+      35.8
      ]
     ]
    }
@@ -2939,6 +3428,23 @@
     "plaque_texte"
    ],
    "retires": [
+    "^roulement_avant_flasque_avant",
+    "^roulement_avant_flasque_arriere",
+    "^roulement_arriere_flasque_avant",
+    "^roulement_arriere_flasque_arriere",
+    "^codeur_pistes",
+    "^codeur_pattes",
+    "^codeur_condensateurs",
+    "^codeur_repere",
+    "^codeur_prise",
+    "^codeur_vis",
+    "^codeur_fils",
+    "^cables_ame_rouge",
+    "^cables_ame_blanc",
+    "^cables_ame_noir",
+    "^cables_ame_vert",
+    "^cables_ame_bleu",
+    "^cables_cuivre",
     "^plaque_texte",
     "^cables"
    ],
@@ -2957,17 +3463,30 @@
    "qualites": [
     "site"
    ],
-   "finesse_site": 1,
    "atlas_site": 2048,
    "sans_atlas": [
     "plaque_texte",
     "fil_phase",
     "codeur_piste",
     "codeur_puce",
+    "codeur_pattes",
+    "codeur_condensateurs",
+    "codeur_repere",
+    "codeur_prise",
+    "codeur_entretoises",
+    "codeur_vis",
+    "codeur_fils",
+    "codeur_del",
+    "cables_ame",
+    "cables_cuivre",
     "roulement_avant_billes",
     "roulement_arriere_billes",
     "roulement_souple_billes",
-    "vis_boite"
+    "roulement_avant_flasque",
+    "roulement_arriere_flasque",
+    "vis_",
+    "codeur_carte",
+    "codeur_epargne"
    ],
    "normales_faces": true,
    "retires_plus": [
@@ -2979,7 +3498,7 @@
      -42.5,
      13.5
     ],
-    "r": 57.66,
+    "r": 66.57,
     "eu": 8.0,
     "L": 44.8,
     "meca": {
@@ -3017,6 +3536,10 @@
      "roulement_arriere_bague_int": "roulement_billes",
      "roulement_arriere_billes": "roulement_billes",
      "roulement_arriere_cage": "roulement_billes",
+     "roulement_avant_flasque_avant": "roulement_billes",
+     "roulement_avant_flasque_arriere": "roulement_billes",
+     "roulement_arriere_flasque_avant": "roulement_billes",
+     "roulement_arriere_flasque_arriere": "roulement_billes",
      "stator": "stator",
      "bobinage": "bobinage",
      "fil_phase": "bobinage",
@@ -3029,12 +3552,27 @@
      "codeur_del": "codeur_del",
      "codeur_tete": "codeur_tete",
      "codeur_carte": "codeur_carte",
+     "codeur_epargne": "codeur_carte",
+     "codeur_pistes": "codeur_carte",
      "codeur_puce": "codeur_carte",
+     "codeur_pattes": "codeur_carte",
+     "codeur_condensateurs": "codeur_carte",
+     "codeur_repere": "codeur_carte",
+     "codeur_prise": "codeur_carte",
+     "codeur_entretoises": "codeur_carte",
+     "codeur_vis": "codeur_carte",
+     "codeur_fils": "servo_fils",
      "boite_cables": "fha_carter",
      "joint_boite": "fha_carter",
      "vis_boite": "fha_carter",
      "presse_etoupe": "fha_carter",
      "cables": "fha_carter",
+     "cables_ame_rouge": "cable",
+     "cables_ame_blanc": "cable",
+     "cables_ame_noir": "cable",
+     "cables_ame_vert": "cable",
+     "cables_ame_bleu": "cable",
+     "cables_cuivre": "cable",
      "plaque": "servo_plaque",
      "plaque_texte": "servo_plaque"
     },
@@ -3123,6 +3661,18 @@
      "roulement_arriere_cage": [
       -2.0
      ],
+     "roulement_avant_flasque_avant": [
+      -0.92
+     ],
+     "roulement_avant_flasque_arriere": [
+      -0.68
+     ],
+     "roulement_arriere_flasque_avant": [
+      -2.12
+     ],
+     "roulement_arriere_flasque_arriere": [
+      -1.88
+     ],
      "stator": [
       -1.3
      ],
@@ -3159,8 +3709,35 @@
      "codeur_carte": [
       -3.0
      ],
+     "codeur_epargne": [
+      -3.0
+     ],
+     "codeur_pistes": [
+      -3.0
+     ],
      "codeur_puce": [
-      -3.1
+      -3.0
+     ],
+     "codeur_pattes": [
+      -3.0
+     ],
+     "codeur_condensateurs": [
+      -3.0
+     ],
+     "codeur_repere": [
+      -3.0
+     ],
+     "codeur_prise": [
+      -3.0
+     ],
+     "codeur_entretoises": [
+      -2.7
+     ],
+     "codeur_vis": [
+      -3.3
+     ],
+     "codeur_fils": [
+      -3.0
      ],
      "boite_cables": [
       -1.0
@@ -3175,6 +3752,24 @@
       -1.0
      ],
      "cables": [
+      -1.0
+     ],
+     "cables_ame_rouge": [
+      -1.0
+     ],
+     "cables_ame_blanc": [
+      -1.0
+     ],
+     "cables_ame_noir": [
+      -1.0
+     ],
+     "cables_ame_vert": [
+      -1.0
+     ],
+     "cables_ame_bleu": [
+      -1.0
+     ],
+     "cables_cuivre": [
       -1.0
      ],
      "plaque": [
@@ -3204,21 +3799,21 @@
       "t": "Moteur plat",
       "cat": "act",
       "r": "Moteur synchrone à aimants, court et large : son arbre creux porte directement la came du réducteur.",
-      "re": "^(stator|bobinage|fil_phase|arbre|culasse_rotor|aimant|roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|flasque_arriere)$"
+      "re": "^(stator|bobinage|fil_phase|arbre|culasse_rotor|aimant|roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_avant_flasque_avant|roulement_avant_flasque_arriere|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|roulement_arriere_flasque_avant|roulement_arriere_flasque_arriere|flasque_arriere)$"
      },
      {
       "id": "fha_codeur",
       "t": "Codeur incrémental",
       "cat": "act",
       "r": "Le disque gradué tourne avec l’arbre du moteur ; la tête de lecture compte ses traits.",
-      "re": "^(codeur_moyeu|codeur_disque|codeur_piste|codeur_del|codeur_tete|codeur_carte|codeur_puce)$"
+      "re": "^(codeur_moyeu|codeur_disque|codeur_piste|codeur_del|codeur_tete|codeur_carte|codeur_epargne|codeur_pistes|codeur_puce|codeur_pattes|codeur_condensateurs|codeur_repere|codeur_prise|codeur_entretoises|codeur_vis|codeur_fils)$"
      },
      {
       "id": "fha_boitier",
       "t": "Boîtier et câbles",
       "cat": "act",
       "r": "Boîtier en aluminium : la bride carrée se visse au bras, le centrage φ59 l’aligne. Les câbles du moteur et du codeur sortent par la boîte du dessus.",
-      "re": "^(carter|centrage|capot_codeur|vis_capot|boite_cables|joint_boite|vis_boite|presse_etoupe|cables|plaque|plaque_texte)$"
+      "re": "^(carter|centrage|capot_codeur|vis_capot|boite_cables|joint_boite|vis_boite|presse_etoupe|cables|cables_ame_rouge|cables_ame_blanc|cables_ame_noir|cables_ame_vert|cables_ame_bleu|cables_cuivre|plaque|plaque_texte)$"
      }
     ],
     "l1": [
@@ -3251,6 +3846,23 @@
     "plaque_texte"
    ],
    "retires": [
+    "^roulement_avant_flasque_avant",
+    "^roulement_avant_flasque_arriere",
+    "^roulement_arriere_flasque_avant",
+    "^roulement_arriere_flasque_arriere",
+    "^codeur_pistes",
+    "^codeur_pattes",
+    "^codeur_condensateurs",
+    "^codeur_repere",
+    "^codeur_prise",
+    "^codeur_vis",
+    "^codeur_fils",
+    "^cables_ame_rouge",
+    "^cables_ame_blanc",
+    "^cables_ame_noir",
+    "^cables_ame_vert",
+    "^cables_ame_bleu",
+    "^cables_cuivre",
     "^plaque_texte",
     "^cables"
    ],
@@ -3269,17 +3881,30 @@
    "qualites": [
     "site"
    ],
-   "finesse_site": 1,
    "atlas_site": 2048,
    "sans_atlas": [
     "plaque_texte",
     "fil_phase",
     "codeur_piste",
     "codeur_puce",
+    "codeur_pattes",
+    "codeur_condensateurs",
+    "codeur_repere",
+    "codeur_prise",
+    "codeur_entretoises",
+    "codeur_vis",
+    "codeur_fils",
+    "codeur_del",
+    "cables_ame",
+    "cables_cuivre",
     "roulement_avant_billes",
     "roulement_arriere_billes",
     "roulement_souple_billes",
-    "vis_boite"
+    "roulement_avant_flasque",
+    "roulement_arriere_flasque",
+    "vis_",
+    "codeur_carte",
+    "codeur_epargne"
    ],
    "normales_faces": true,
    "retires_plus": [
@@ -3291,7 +3916,7 @@
      -35.5,
      13.0
     ],
-    "r": 54.35,
+    "r": 63.78,
     "eu": 8.0,
     "L": 38.8,
     "meca": {
@@ -3329,6 +3954,10 @@
      "roulement_arriere_bague_int": "roulement_billes",
      "roulement_arriere_billes": "roulement_billes",
      "roulement_arriere_cage": "roulement_billes",
+     "roulement_avant_flasque_avant": "roulement_billes",
+     "roulement_avant_flasque_arriere": "roulement_billes",
+     "roulement_arriere_flasque_avant": "roulement_billes",
+     "roulement_arriere_flasque_arriere": "roulement_billes",
      "stator": "stator",
      "bobinage": "bobinage",
      "fil_phase": "bobinage",
@@ -3341,12 +3970,27 @@
      "codeur_del": "codeur_del",
      "codeur_tete": "codeur_tete",
      "codeur_carte": "codeur_carte",
+     "codeur_epargne": "codeur_carte",
+     "codeur_pistes": "codeur_carte",
      "codeur_puce": "codeur_carte",
+     "codeur_pattes": "codeur_carte",
+     "codeur_condensateurs": "codeur_carte",
+     "codeur_repere": "codeur_carte",
+     "codeur_prise": "codeur_carte",
+     "codeur_entretoises": "codeur_carte",
+     "codeur_vis": "codeur_carte",
+     "codeur_fils": "servo_fils",
      "boite_cables": "fha_carter",
      "joint_boite": "fha_carter",
      "vis_boite": "fha_carter",
      "presse_etoupe": "fha_carter",
      "cables": "fha_carter",
+     "cables_ame_rouge": "cable",
+     "cables_ame_blanc": "cable",
+     "cables_ame_noir": "cable",
+     "cables_ame_vert": "cable",
+     "cables_ame_bleu": "cable",
+     "cables_cuivre": "cable",
      "plaque": "servo_plaque",
      "plaque_texte": "servo_plaque"
     },
@@ -3435,6 +4079,18 @@
      "roulement_arriere_cage": [
       -2.0
      ],
+     "roulement_avant_flasque_avant": [
+      -0.92
+     ],
+     "roulement_avant_flasque_arriere": [
+      -0.68
+     ],
+     "roulement_arriere_flasque_avant": [
+      -2.12
+     ],
+     "roulement_arriere_flasque_arriere": [
+      -1.88
+     ],
      "stator": [
       -1.3
      ],
@@ -3471,8 +4127,35 @@
      "codeur_carte": [
       -3.0
      ],
+     "codeur_epargne": [
+      -3.0
+     ],
+     "codeur_pistes": [
+      -3.0
+     ],
      "codeur_puce": [
-      -3.1
+      -3.0
+     ],
+     "codeur_pattes": [
+      -3.0
+     ],
+     "codeur_condensateurs": [
+      -3.0
+     ],
+     "codeur_repere": [
+      -3.0
+     ],
+     "codeur_prise": [
+      -3.0
+     ],
+     "codeur_entretoises": [
+      -2.7
+     ],
+     "codeur_vis": [
+      -3.3
+     ],
+     "codeur_fils": [
+      -3.0
      ],
      "boite_cables": [
       -1.0
@@ -3487,6 +4170,24 @@
       -1.0
      ],
      "cables": [
+      -1.0
+     ],
+     "cables_ame_rouge": [
+      -1.0
+     ],
+     "cables_ame_blanc": [
+      -1.0
+     ],
+     "cables_ame_noir": [
+      -1.0
+     ],
+     "cables_ame_vert": [
+      -1.0
+     ],
+     "cables_ame_bleu": [
+      -1.0
+     ],
+     "cables_cuivre": [
       -1.0
      ],
      "plaque": [
@@ -3516,21 +4217,21 @@
       "t": "Moteur plat",
       "cat": "act",
       "r": "Moteur synchrone à aimants, court et large : son arbre creux porte directement la came du réducteur.",
-      "re": "^(stator|bobinage|fil_phase|arbre|culasse_rotor|aimant|roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|flasque_arriere)$"
+      "re": "^(stator|bobinage|fil_phase|arbre|culasse_rotor|aimant|roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_avant_flasque_avant|roulement_avant_flasque_arriere|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|roulement_arriere_flasque_avant|roulement_arriere_flasque_arriere|flasque_arriere)$"
      },
      {
       "id": "fha_codeur",
       "t": "Codeur incrémental",
       "cat": "act",
       "r": "Le disque gradué tourne avec l’arbre du moteur ; la tête de lecture compte ses traits.",
-      "re": "^(codeur_moyeu|codeur_disque|codeur_piste|codeur_del|codeur_tete|codeur_carte|codeur_puce)$"
+      "re": "^(codeur_moyeu|codeur_disque|codeur_piste|codeur_del|codeur_tete|codeur_carte|codeur_epargne|codeur_pistes|codeur_puce|codeur_pattes|codeur_condensateurs|codeur_repere|codeur_prise|codeur_entretoises|codeur_vis|codeur_fils)$"
      },
      {
       "id": "fha_boitier",
       "t": "Boîtier et câbles",
       "cat": "act",
       "r": "Boîtier en aluminium : la bride carrée se visse au bras, le centrage φ49 l’aligne. Les câbles du moteur et du codeur sortent par la boîte du dessus.",
-      "re": "^(carter|centrage|capot_codeur|vis_capot|boite_cables|joint_boite|vis_boite|presse_etoupe|cables|plaque|plaque_texte)$"
+      "re": "^(carter|centrage|capot_codeur|vis_capot|boite_cables|joint_boite|vis_boite|presse_etoupe|cables|cables_ame_rouge|cables_ame_blanc|cables_ame_noir|cables_ame_vert|cables_ame_bleu|cables_cuivre|plaque|plaque_texte)$"
      }
     ],
     "l1": [
@@ -4068,7 +4769,19 @@
     "capot_codeur",
     "capot_codeur_dessus"
    ],
-   "retires": [],
+   "retires": [
+    "^codeur_hall_soudures",
+    "^codeur_hall_repere",
+    "^roulement_avant_flasque_avant",
+    "^roulement_avant_flasque_arriere",
+    "^roulement_arriere_flasque_avant",
+    "^roulement_arriere_flasque_arriere",
+    "^codeur_pistes",
+    "^codeur_pattes",
+    "^codeur_condensateurs",
+    "^codeur_repere",
+    "^cable_ames"
+   ],
    "apart": {},
    "ao": {
     "autonome": [
@@ -4089,12 +4802,25 @@
     "s": 0.37
    },
    "atlas_site": 2048,
+   "sans_atlas": [
+    "codeur_hall",
+    "codeur_piste",
+    "codeur_puce",
+    "codeur_pattes",
+    "codeur_condensateurs",
+    "codeur_repere",
+    "cable_ames",
+    "roulement_avant_billes",
+    "roulement_arriere_billes",
+    "roulement_avant_flasque",
+    "roulement_arriere_flasque"
+   ],
    "normales_faces": true,
    "js": {
     "ref": "2232 S 024 BX4 IE3-1024",
     "z": [
      -12.2,
-     59.6
+     62.1
     ],
     "r": 11.0,
     "eu": 5.0,
@@ -4105,7 +4831,10 @@
      "stator": "fh_culasse",
      "bobinage": "fh_bobinage",
      "codeur_hall_carte": "fh_hall",
+     "codeur_hall_epargne": "fh_hall",
      "codeur_hall": "fh_hall",
+     "codeur_hall_soudures": "fh_hall",
+     "codeur_hall_repere": "fh_hall",
      "flasque_arriere": "fh_flasque",
      "roulement_avant_bague_ext": "roulement_billes",
      "roulement_avant_bague_int": "roulement_billes",
@@ -4115,6 +4844,10 @@
      "roulement_arriere_bague_int": "roulement_billes",
      "roulement_arriere_billes": "roulement_billes",
      "roulement_arriere_cage": "roulement_billes",
+     "roulement_avant_flasque_avant": "roulement_billes",
+     "roulement_avant_flasque_arriere": "roulement_billes",
+     "roulement_arriere_flasque_avant": "roulement_billes",
+     "roulement_arriere_flasque_arriere": "roulement_billes",
      "roulement_arriere_ressort": "fh_ressort",
      "arbre": "arbre_moteur",
      "aimant": "fh_aimant",
@@ -4123,10 +4856,17 @@
      "codeur_aimant": "fh_codeur",
      "codeur_tete": "fh_codeur",
      "codeur_carte": "fh_codeur",
+     "codeur_epargne": "fh_codeur",
+     "codeur_pistes": "fh_codeur",
+     "codeur_puce": "fh_codeur",
+     "codeur_pattes": "fh_codeur",
+     "codeur_condensateurs": "fh_codeur",
+     "codeur_repere": "fh_codeur",
      "capot_codeur": "fh_capot",
      "capot_codeur_dessus": "fh_capot",
      "cable_puissance": "fh_nappe",
-     "cable_codeur": "fh_nappe"
+     "cable_codeur": "fh_nappe",
+     "cable_ames": "fh_nappe"
     },
     "ex": {
      "bride": [
@@ -4147,8 +4887,17 @@
      "codeur_hall_carte": [
       0.6
      ],
+     "codeur_hall_epargne": [
+      0.6
+     ],
      "codeur_hall": [
-      0.5
+      0.6
+     ],
+     "codeur_hall_soudures": [
+      0.6
+     ],
+     "codeur_hall_repere": [
+      0.6
      ],
      "flasque_arriere": [
       1.8
@@ -4177,6 +4926,18 @@
      "roulement_arriere_cage": [
       1.0
      ],
+     "roulement_avant_flasque_avant": [
+      -1.7000000000000002
+     ],
+     "roulement_avant_flasque_arriere": [
+      -1.5
+     ],
+     "roulement_arriere_flasque_avant": [
+      0.9
+     ],
+     "roulement_arriere_flasque_arriere": [
+      1.1
+     ],
      "roulement_arriere_ressort": [
       1.25
      ],
@@ -4197,9 +4958,27 @@
       2.6
      ],
      "codeur_tete": [
-      3.0
+      3.1
      ],
      "codeur_carte": [
+      3.1
+     ],
+     "codeur_epargne": [
+      3.1
+     ],
+     "codeur_pistes": [
+      3.1
+     ],
+     "codeur_puce": [
+      3.1
+     ],
+     "codeur_pattes": [
+      3.1
+     ],
+     "codeur_condensateurs": [
+      3.1
+     ],
+     "codeur_repere": [
       3.1
      ],
      "capot_codeur": [
@@ -4212,6 +4991,9 @@
       3.4
      ],
      "cable_codeur": [
+      3.4
+     ],
+     "cable_ames": [
       3.4
      ]
     },
@@ -4365,21 +5147,21 @@
       "t": "Paliers",
       "cat": "struct",
       "r": "Roulements 693 ZZ à l’avant, 683 AZZ à l’arrière, préchargés par une rondelle ondulée.",
-      "re": "^(roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|roulement_arriere_ressort)$"
+      "re": "^(roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|roulement_avant_flasque_avant|roulement_avant_flasque_arriere|roulement_arriere_flasque_avant|roulement_arriere_flasque_arriere|roulement_arriere_ressort)$"
      },
      {
       "id": "codeur",
       "t": "Codeur et capteurs de Hall",
       "cat": "capteur",
       "r": "Codeur magnétique IE3-1024 à l’arrière ; trois capteurs de Hall au dos du bobinage pour la commutation.",
-      "re": "^(codeur_hall_carte|codeur_hall|codeur_moyeu|codeur_aimant|codeur_tete|codeur_carte)$"
+      "re": "^(codeur_hall_carte|codeur_hall_epargne|codeur_hall|codeur_hall_soudures|codeur_hall_repere|codeur_moyeu|codeur_aimant|codeur_tete|codeur_carte|codeur_epargne|codeur_pistes|codeur_puce|codeur_pattes|codeur_condensateurs|codeur_repere)$"
      },
      {
       "id": "carter",
       "t": "Carter et nappes",
       "cat": "struct",
       "r": "Bride, carter inox, flasque arrière, boîtier du codeur ; deux nappes.",
-      "re": "^(bride|carter|flasque_arriere|capot_codeur|capot_codeur_dessus|cable_puissance|cable_codeur)$"
+      "re": "^(bride|carter|flasque_arriere|capot_codeur|capot_codeur_dessus|cable_puissance|cable_codeur|cable_ames)$"
      }
     ],
     "l1": [
@@ -4402,12 +5184,21 @@
     "capuchon"
    ],
    "retires": [
+    "^vis_fixation_filets",
+    "^vis_oreilles_filets",
     "^couvercle_boitier",
     "^tige_extraction",
     "^plateau_extraction",
     "^piles",
     "^bornier",
-    "^vis_bornier"
+    "^vis_bornier",
+    "^bornier_plages",
+    "^bornier_cosses",
+    "^bornier_fils_rouge",
+    "^bornier_fils_noir",
+    "^piles_etiquette",
+    "^piles_bande",
+    "^vis_capuchon_filet"
    ],
    "apart": {},
    "ao": {
@@ -4426,11 +5217,17 @@
    ],
    "finesse_site": 1,
    "atlas_site": 1024,
+   "sans_atlas": [
+    "vis_",
+    "bornier_",
+    "piles_etiquette",
+    "piles_bande"
+   ],
    "normales_faces": true,
    "js": {
     "ref": "A98L-0031-0027 (4 × LR14) ; boîtier B-84024EN fig. 7.3.1 (a)",
     "z": [
-     -57.9,
+     -74.48,
      14.0
     ],
     "r": 56.87,
@@ -4441,13 +5238,22 @@
      "capuchon": "boite_piles",
      "vis_capuchon": "boite_piles",
      "vis_fixation": "boite_piles",
+     "vis_fixation_filets": "boite_piles",
      "vis_oreilles": "boite_piles",
+     "vis_oreilles_filets": "boite_piles",
      "couvercle_boitier": "boite_piles",
      "tige_extraction": "boite_piles",
      "plateau_extraction": "boite_piles",
      "piles": "pile_c",
      "bornier": "boite_piles",
-     "vis_bornier": "boite_piles"
+     "vis_bornier": "boite_piles",
+     "bornier_plages": "boite_piles",
+     "bornier_cosses": "cable",
+     "bornier_fils_rouge": "cable",
+     "bornier_fils_noir": "cable",
+     "piles_etiquette": "pile_c",
+     "piles_bande": "pile_c",
+     "vis_capuchon_filet": "boite_piles"
     },
     "ex": {
      "boitier": [
@@ -4462,7 +5268,13 @@
      "vis_fixation": [
       1.5
      ],
+     "vis_fixation_filets": [
+      1.5
+     ],
      "vis_oreilles": [
+      11.5
+     ],
+     "vis_oreilles_filets": [
       11.5
      ],
      "couvercle_boitier": [
@@ -4481,7 +5293,28 @@
       -1.5
      ],
      "vis_bornier": [
-      -1.5
+      -1.9
+     ],
+     "bornier_plages": [
+      -1.6
+     ],
+     "bornier_cosses": [
+      -1.75
+     ],
+     "bornier_fils_rouge": [
+      -1.75
+     ],
+     "bornier_fils_noir": [
+      -1.75
+     ],
+     "piles_etiquette": [
+      5.5
+     ],
+     "piles_bande": [
+      5.5
+     ],
+     "vis_capuchon_filet": [
+      9.5
      ]
     },
     "subs": [
@@ -4490,7 +5323,7 @@
       "t": "Boîtier à piles",
       "cat": "energie",
       "r": "Quatre piles C de 1,5 V en série gardent la position des codeurs quand le robot est hors tension. On les change tous les ans, robot sous tension : capuchon, couvercle, puis on tire la tige.",
-      "re": "^(boitier|capuchon|vis_capuchon|vis_fixation|vis_oreilles|couvercle_boitier|tige_extraction|plateau_extraction|piles|bornier|vis_bornier)$"
+      "re": "^(boitier|capuchon|vis_capuchon|vis_fixation|vis_fixation_filets|vis_oreilles|vis_oreilles_filets|couvercle_boitier|tige_extraction|plateau_extraction|piles|bornier|vis_bornier|bornier_plages|bornier_cosses|bornier_fils_rouge|bornier_fils_noir|piles_etiquette|piles_bande|vis_capuchon_filet)$"
      }
     ],
     "l1": [
@@ -4604,7 +5437,11 @@
     "frein_electroaimant",
     "frein_flasque"
    ],
-   "retires": [],
+   "retires": [
+    "^frein_fil",
+    "^frein_ame",
+    "^frein_texte"
+   ],
    "apart": {},
    "ao": {
     "autonome": [
@@ -4622,14 +5459,20 @@
    ],
    "finesse_site": 1,
    "atlas_site": 2048,
+   "sans_atlas": [
+    "frein_fil",
+    "frein_ame",
+    "frein_texte",
+    "frein_ressort"
+   ],
    "normales_faces": true,
    "js": {
     "ref": "Servo Line 04, type 101, moyeu 1.0",
     "z": [
-     -0.0,
+     -0.04,
      36.6
     ],
-    "r": 22.0,
+    "r": 24.4,
     "eu": 8.0,
     "L": 29.3,
     "fi": {
@@ -4641,7 +5484,10 @@
      "frein_garniture": "frein_garniture",
      "frein_moyeu": "frein_moyeu",
      "frein_flasque": "frein_colonnette",
-     "frein_colonnette": "frein_colonnette"
+     "frein_colonnette": "frein_colonnette",
+     "frein_fil": "servo_fils",
+     "frein_ame": "servo_fils",
+     "frein_texte": "frein_electroaimant"
     },
     "ex": {
      "frein_electroaimant": [
@@ -4670,6 +5516,15 @@
      ],
      "frein_colonnette": [
       1.0
+     ],
+     "frein_fil": [
+      -1.0
+     ],
+     "frein_ame": [
+      -1.0
+     ],
+     "frein_texte": [
+      -1.0
      ]
     },
     "subs": [
@@ -4678,7 +5533,7 @@
       "t": "Frein à ressorts",
       "cat": "act",
       "r": "Sans courant, 6 ressorts serrent le disque garni : l’axe 3 tient sa charge. Sous tension, la bobine attire l’armature et libère le disque.",
-      "re": "^(frein_electroaimant|frein_bobine|frein_ressort|frein_armature|frein_disque|frein_garniture|frein_moyeu|frein_flasque|frein_colonnette)$"
+      "re": "^(frein_electroaimant|frein_bobine|frein_ressort|frein_armature|frein_disque|frein_garniture|frein_moyeu|frein_flasque|frein_colonnette|frein_fil|frein_ame|frein_texte)$"
      }
     ],
     "l1": [
@@ -4698,9 +5553,21 @@
     "couvercle",
     "moteur_corps",
     "moteur_arriere",
-    "moteur_capot"
+    "moteur_capot",
+    "moteur_reperes",
+    "moteur_plaque",
+    "moteur_plaque_texte"
    ],
    "retires": [
+    "^vis_couvercle_filets",
+    "^vis_fixation_filets",
+    "^vis_moteur_filets",
+    "^moteur_connecteurs_isolant",
+    "^moteur_connecteurs_vis",
+    "^moteur_reperes",
+    "^moteur_plaque",
+    "^moteur_plaque_texte",
+    "^moteur_vis_capot_filets",
     "^moteur_broches",
     "^moteur_stator",
     "^moteur_bobinage",
@@ -4721,6 +5588,8 @@
     "^moteur_roulement_bague_int",
     "^moteur_roulement_billes",
     "^moteur_roulement_cage",
+    "^moteur_roulement_flasque_avant",
+    "^moteur_roulement_flasque_arriere",
     "^roue_z2",
     "^roue_z4",
     "^arbre_intermediaire",
@@ -4753,7 +5622,10 @@
     "roulement_sortie_billes",
     "roulement_inter_billes",
     "vis_",
-    "bouchons"
+    "bouchons",
+    "moteur_connecteurs_",
+    "moteur_reperes",
+    "moteur_plaque_texte"
    ],
    "normales_faces": true,
    "js": {
@@ -4790,9 +5662,12 @@
      "carter": "abb_carter",
      "couvercle": "abb_couvercle",
      "vis_couvercle": "abb_vis",
+     "vis_couvercle_filets": "abb_vis",
      "vis_fixation": "abb_vis",
+     "vis_fixation_filets": "abb_vis",
      "rondelles_fixation": "abb_vis",
      "vis_moteur": "abb_vis",
+     "vis_moteur_filets": "abb_vis",
      "rondelles_moteur": "abb_vis",
      "joint_torique": "abb_joint",
      "bouchons": "abb_bouchons",
@@ -4801,7 +5676,13 @@
      "moteur_arriere": "abb_moteur_arriere",
      "moteur_capot": "abb_moteur_arriere",
      "moteur_connecteurs": "abb_moteur_arriere",
+     "moteur_connecteurs_isolant": "abb_moteur_arriere",
+     "moteur_connecteurs_vis": "abb_vis",
+     "moteur_reperes": "abb_moteur_arriere",
+     "moteur_plaque": "abb_moteur_carcasse",
+     "moteur_plaque_texte": "abb_moteur_carcasse",
      "moteur_vis_capot": "abb_vis",
+     "moteur_vis_capot_filets": "abb_vis",
      "moteur_broches": "abb_moteur_arriere",
      "moteur_stator": "abb_moteur_actif",
      "moteur_bobinage": "abb_moteur_actif",
@@ -4822,6 +5703,8 @@
      "moteur_roulement_bague_int": "abb_roulement",
      "moteur_roulement_billes": "abb_roulement",
      "moteur_roulement_cage": "abb_roulement",
+     "moteur_roulement_flasque_avant": "abb_roulement",
+     "moteur_roulement_flasque_arriere": "abb_roulement",
      "roue_z2": "abb_roue",
      "roue_z4": "abb_roue",
      "arbre_intermediaire": "abb_arbre_inter",
@@ -4845,13 +5728,22 @@
      "vis_couvercle": [
       3.0
      ],
+     "vis_couvercle_filets": [
+      3.0
+     ],
      "vis_fixation": [
+      2.0
+     ],
+     "vis_fixation_filets": [
       2.0
      ],
      "rondelles_fixation": [
       1.0
      ],
      "vis_moteur": [
+      3.5
+     ],
+     "vis_moteur_filets": [
       3.5
      ],
      "rondelles_moteur": [
@@ -4878,7 +5770,25 @@
      "moteur_connecteurs": [
       10.0
      ],
+     "moteur_connecteurs_isolant": [
+      10.0
+     ],
+     "moteur_connecteurs_vis": [
+      10.0
+     ],
+     "moteur_reperes": [
+      8.0
+     ],
+     "moteur_plaque": [
+      5.5
+     ],
+     "moteur_plaque_texte": [
+      5.5
+     ],
      "moteur_vis_capot": [
+      13.5
+     ],
+     "moteur_vis_capot_filets": [
       13.5
      ],
      "moteur_broches": [
@@ -4940,6 +5850,12 @@
      ],
      "moteur_roulement_cage": [
       5.0
+     ],
+     "moteur_roulement_flasque_avant": [
+      4.85
+     ],
+     "moteur_roulement_flasque_arriere": [
+      5.15
      ],
      "roue_z2": [
       0.5
@@ -5087,7 +6003,7 @@
       "t": "Moteur",
       "cat": "act",
       "r": "Moteur synchrone à aimants au néodyme dans un carter en aluminium, pignon Z1 de 16 dents taillé dans l'arbre.",
-      "re": "^(moteur_bride|moteur_corps|moteur_arriere|moteur_capot|moteur_vis_capot|moteur_connecteurs|moteur_broches|moteur_stator|moteur_bobinage|moteur_culasse|moteur_aimants|moteur_aimants_s|arbre_moteur|moteur_roulement_bague_ext|moteur_roulement_bague_int|moteur_roulement_billes|moteur_roulement_cage|moteur_joint|vis_moteur|rondelles_moteur)$"
+      "re": "^(moteur_bride|moteur_corps|moteur_arriere|moteur_capot|moteur_vis_capot|moteur_vis_capot_filets|moteur_connecteurs|moteur_connecteurs_isolant|moteur_connecteurs_vis|moteur_reperes|moteur_plaque|moteur_plaque_texte|moteur_broches|moteur_stator|moteur_bobinage|moteur_culasse|moteur_aimants|moteur_aimants_s|arbre_moteur|moteur_roulement_bague_ext|moteur_roulement_bague_int|moteur_roulement_billes|moteur_roulement_cage|moteur_roulement_flasque_avant|moteur_roulement_flasque_arriere|moteur_joint|vis_moteur|vis_moteur_filets|rondelles_moteur)$"
      },
      {
       "id": "abb_frein",
@@ -5115,7 +6031,7 @@
       "t": "Carter et fixations",
       "cat": "struct",
       "r": "Fonte, bain d'huile, bouchons magnétiques ; quatre vis M10 le tiennent sur la base.",
-      "re": "^(carter|couvercle|vis_couvercle|vis_fixation|rondelles_fixation|joint_torique|bouchons)$"
+      "re": "^(carter|couvercle|vis_couvercle|vis_couvercle_filets|vis_fixation|vis_fixation_filets|rondelles_fixation|joint_torique|bouchons)$"
      }
     ],
     "l1": [
@@ -5157,9 +6073,31 @@
     "^broches_puissance",
     "^broches_codeur",
     "^broches_frein",
+    "^vis_fiche",
+    "^cable_gaine",
+    "^cable_ame_rouge",
+    "^cable_ame_blanc",
+    "^cable_ame_noir",
+    "^cable_ame_vert",
+    "^cable_ame_bleu",
+    "^cable_cuivre",
+    "^roulement_avant_flasque_avant",
+    "^roulement_avant_flasque_arriere",
+    "^roulement_arriere_flasque_avant",
+    "^roulement_arriere_flasque_arriere",
+    "^bobinage_depart",
+    "^isolants_encoche",
+    "^connexion_pistes",
     "^connexion_soudures",
-    "^codeur_vis",
+    "^connexion_repere",
+    "^fil_frette",
+    "^fil_cosse",
+    "^frein_cosse",
+    "^codeur_pistes",
     "^codeur_pattes",
+    "^codeur_condensateurs",
+    "^codeur_repere",
+    "^codeur_vis",
     "^codeur_fils"
    ],
    "apart": {},
@@ -5185,7 +6123,6 @@
    "rayon_aretes": 0.6,
    "sans_atlas": [
     "plaque_texte",
-    "connexion_soudures",
     "isolants",
     "codeur_pattes",
     "codeur_vis",
@@ -5196,7 +6133,6 @@
     "codeur_entretoises",
     "codeur_del",
     "broches",
-    "fil_phase",
     "frein_fil",
     "cable_",
     "roulement_avant_billes",
@@ -5204,7 +6140,18 @@
     "frein_ressort",
     "frein_colonnette",
     "joint_arbre",
-    "capot_logo"
+    "capot_logo",
+    "fil_",
+    "connexion_soudures",
+    "connexion_pistes",
+    "connexion_repere",
+    "bobinage_depart",
+    "codeur_condensateurs",
+    "codeur_repere",
+    "frein_cosse",
+    "vis_fiche",
+    "roulement_avant_flasque",
+    "roulement_arriere_flasque"
    ],
    "normales_faces": true,
    "js": {
@@ -5213,7 +6160,7 @@
      -25.0,
      101.5
     ],
-    "r": 81.14,
+    "r": 114.32,
     "eu": 10.0,
     "L": 91.1,
     "fi": {
@@ -5240,6 +6187,14 @@
      "fiche_puissance": "servo_fiche",
      "fiche_codeur": "servo_fiche",
      "fiche_frein": "servo_fiche",
+     "vis_fiche": "servo_fiche",
+     "cable_gaine": "cable",
+     "cable_ame_rouge": "cable",
+     "cable_ame_blanc": "cable",
+     "cable_ame_noir": "cable",
+     "cable_ame_vert": "cable",
+     "cable_ame_bleu": "cable",
+     "cable_cuivre": "cable",
      "roulement_avant_bague_ext": "roulement_billes",
      "roulement_avant_bague_int": "roulement_billes",
      "roulement_avant_billes": "roulement_billes",
@@ -5248,12 +6203,23 @@
      "roulement_arriere_bague_int": "roulement_billes",
      "roulement_arriere_billes": "roulement_billes",
      "roulement_arriere_cage": "roulement_billes",
+     "roulement_avant_flasque_avant": "roulement_billes",
+     "roulement_avant_flasque_arriere": "roulement_billes",
+     "roulement_arriere_flasque_avant": "roulement_billes",
+     "roulement_arriere_flasque_arriere": "roulement_billes",
      "stator": "stator",
      "bobinage": "bobinage",
+     "bobinage_depart": "servo_connexion",
      "isolants": "servo_isolant",
+     "isolants_encoche": "servo_isolant",
      "connexion_carte": "servo_connexion",
+     "connexion_epargne": "servo_connexion",
+     "connexion_pistes": "servo_connexion",
      "connexion_soudures": "servo_connexion",
+     "connexion_repere": "servo_connexion",
      "fil_phase": "servo_fils",
+     "fil_frette": "servo_fils",
+     "fil_cosse": "servo_fils",
      "arbre": "arbre_moteur",
      "culasse_rotor": "culasse_rotor",
      "aimant": "aimant",
@@ -5266,6 +6232,7 @@
      "frein_colonnette": "frein_colonnette",
      "frein_ressort": "frein_ressort",
      "frein_fil": "servo_fils",
+     "frein_cosse": "servo_fils",
      "codeur_embase": "codeur_tete",
      "codeur_moyeu": "codeur_disque",
      "codeur_disque": "codeur_disque",
@@ -5276,10 +6243,14 @@
      "codeur_photodiodes": "codeur_photodiodes",
      "codeur_entretoises": "codeur_carte",
      "codeur_carte": "codeur_carte",
-     "codeur_vis": "codeur_carte",
+     "codeur_epargne": "codeur_carte",
+     "codeur_pistes": "codeur_carte",
      "codeur_puce": "codeur_carte",
      "codeur_pattes": "codeur_carte",
+     "codeur_condensateurs": "codeur_carte",
+     "codeur_repere": "codeur_carte",
      "codeur_prise": "codeur_carte",
+     "codeur_vis": "codeur_carte",
      "codeur_fils": "servo_fils"
     },
     "ex": {
@@ -5366,6 +6337,38 @@
       0.0,
       2.6
      ],
+     "vis_fiche": [
+      0.0,
+      3.0
+     ],
+     "cable_gaine": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_rouge": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_blanc": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_noir": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_vert": [
+      0.0,
+      2.6
+     ],
+     "cable_ame_bleu": [
+      0.0,
+      2.6
+     ],
+     "cable_cuivre": [
+      0.0,
+      2.6
+     ],
      "roulement_avant_bague_ext": [
       -1.2
      ],
@@ -5390,6 +6393,18 @@
      "roulement_arriere_cage": [
       2.2
      ],
+     "roulement_avant_flasque_avant": [
+      -1.38
+     ],
+     "roulement_avant_flasque_arriere": [
+      -1.02
+     ],
+     "roulement_arriere_flasque_avant": [
+      2.02
+     ],
+     "roulement_arriere_flasque_arriere": [
+      2.3800000000000003
+     ],
      "stator": [
       0.0,
       0.6
@@ -5398,19 +6413,40 @@
       0.0,
       0.45
      ],
+     "bobinage_depart": [
+      0.8
+     ],
      "isolants": [
       0.25,
       0.45
      ],
+     "isolants_encoche": [
+      0.0,
+      0.52
+     ],
      "connexion_carte": [
+      0.8
+     ],
+     "connexion_epargne": [
+      0.8
+     ],
+     "connexion_pistes": [
       0.8
      ],
      "connexion_soudures": [
       0.8
      ],
+     "connexion_repere": [
+      0.8
+     ],
      "fil_phase": [
-      0.8,
-      0.6
+      0.8
+     ],
+     "fil_frette": [
+      0.8
+     ],
+     "fil_cosse": [
+      0.8
      ],
      "arbre": [
       -0.7
@@ -5447,8 +6483,10 @@
       -0.35
      ],
      "frein_fil": [
-      -0.25,
-      0.6
+      -0.25
+     ],
+     "frein_cosse": [
+      -0.25
      ],
      "codeur_embase": [
       2.6
@@ -5478,23 +6516,34 @@
       2.9
      ],
      "codeur_carte": [
-      3.35
+      3.4
      ],
-     "codeur_vis": [
-      3.6
+     "codeur_epargne": [
+      3.4
+     ],
+     "codeur_pistes": [
+      3.4
      ],
      "codeur_puce": [
-      3.45
+      3.4
      ],
      "codeur_pattes": [
-      3.45
+      3.4
+     ],
+     "codeur_condensateurs": [
+      3.4
+     ],
+     "codeur_repere": [
+      3.4
      ],
      "codeur_prise": [
-      3.45
+      3.4
+     ],
+     "codeur_vis": [
+      3.7
      ],
      "codeur_fils": [
-      3.45,
-      0.6
+      3.4
      ]
     },
     "fiches": {
@@ -5590,7 +6639,7 @@
       "t": "Stator bobiné",
       "cat": "act",
       "r": "Paquet de tôles de 10,455 mm à 12 dents, une bobine par dent ; une carte en anneau relie les bobines en trois phases.",
-      "re": "^(stator|bobinage|isolants|connexion_carte|connexion_soudures|fil_phase)$"
+      "re": "^(stator|bobinage|bobinage_depart|isolants|isolants_encoche|connexion_carte|connexion_epargne|connexion_pistes|connexion_soudures|connexion_repere|fil_phase|fil_frette|fil_cosse)$"
      },
      {
       "id": "rotor",
@@ -5604,28 +6653,28 @@
       "t": "Paliers",
       "cat": "struct",
       "r": "Roulement avant 6902 (référence FANUC), roulement arrière 606 (déduit).",
-      "re": "^(roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage)$"
+      "re": "^(roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|roulement_avant_flasque_avant|roulement_avant_flasque_arriere|roulement_arriere_flasque_avant|roulement_arriere_flasque_arriere)$"
      },
      {
       "id": "frein",
       "t": "Frein de maintien",
       "cat": "act",
       "r": "Frein à manque de courant à l’avant du moteur : 0,65 N·m, 24 V.",
-      "re": "^(frein_carter|frein_moyeu|frein_disque|frein_garniture|frein_armature|frein_electroaimant|frein_bobine|frein_colonnette|frein_ressort|frein_fil)$"
+      "re": "^(frein_moyeu|frein_disque|frein_garniture|frein_armature|frein_electroaimant|frein_bobine|frein_colonnette|frein_ressort|frein_fil|frein_cosse)$"
      },
      {
       "id": "codeur",
       "t": "Codeur",
       "cat": "capteur",
       "r": "Codeur absolu sous le capot arrière en plastique.",
-      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_entretoises|codeur_carte|codeur_vis|codeur_puce|codeur_pattes|codeur_prise|codeur_fils)$"
+      "re": "^(codeur_embase|codeur_moyeu|codeur_disque|codeur_piste|codeur_tete|codeur_del|codeur_reticule|codeur_photodiodes|codeur_entretoises|codeur_carte|codeur_epargne|codeur_pistes|codeur_puce|codeur_pattes|codeur_condensateurs|codeur_repere|codeur_prise|codeur_vis|codeur_fils)$"
      },
      {
       "id": "carter",
       "t": "Carter et connectique",
       "cat": "struct",
       "r": "Bride en aluminium nu, corps noir, capot du codeur en plastique ; embases et fiches des câbles.",
-      "re": "^(bride|centrage|joint_arbre|vis_bride|carter|frein_carter|flasque_arriere|joint_capot|capot_codeur|capot_logo|plaque|plaque_texte|vis_capot|connecteur|broches_puissance|connecteur_codeur|broches_codeur|vis_platine|connecteur_frein|broches_frein|fiche_puissance|fiche_codeur|fiche_frein)$"
+      "re": "^(bride|centrage|joint_arbre|vis_bride|carter|frein_carter|flasque_arriere|joint_capot|capot_codeur|capot_logo|plaque|plaque_texte|vis_capot|connecteur|broches_puissance|connecteur_codeur|broches_codeur|vis_platine|connecteur_frein|broches_frein|fiche_puissance|fiche_codeur|fiche_frein|vis_fiche|cable_gaine|cable_ame_rouge|cable_ame_blanc|cable_ame_noir|cable_ame_vert|cable_ame_bleu|cable_cuivre)$"
      }
     ],
     "l1": [

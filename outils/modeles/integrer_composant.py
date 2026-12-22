@@ -147,8 +147,9 @@ def encombrement(glb, absentes=()):
 
 def branchements(glb):
     """Points où le faisceau du robot se branche sur un moteur (mm, repère de l'organe) : face extérieure des embases ou des presse-étoupes
-    (connecteur*), puis bout de la fiche engagée ou de l'amorce de câble (fiche_*, cable_* : l'inspecteur seul les montre) ; le câble part vers
-    +y (côté des connecteurs des βiS)."""
+    (connecteur*), puis bout de la fiche engagée ou du manchon du câble (fiche_*, cable_manchon* : l'inspecteur seul les montre) ; le câble part vers
+    +y (côté des connecteurs des βiS). Le bout de câble coupé (cable_gaine, cable_ame*, cable_cuivre) ne se voit que dans le moteur ouvert : le câblage
+    du robot part de la fiche ou du manchon."""
     from glbio import charger, accesseur
     from faire_atelier_glb import mat_noeud, Y2Z
     j, b = charger(glb)
@@ -172,8 +173,8 @@ def branchements(glb):
     for k, (lo, hi) in sorted(B.items()):
         if not k.startswith('connecteur'):
             continue
-        p = pt(lo, hi)                                    # embase ou presse-étoupe ; bout de la fiche engagée ou de l'amorce de câble (inspecteur)
-        f = [h[1] for kf, (l2, h) in B.items() if kf.startswith(('fiche_', 'cable_')) and l2[2] < hi[2] and h[2] > lo[2]]
+        p = pt(lo, hi)                                    # embase ou presse-étoupe ; bout de la fiche engagée ou du manchon (inspecteur)
+        f = [h[1] for kf, (l2, h) in B.items() if kf.startswith(('fiche_', 'cable_manchon')) and l2[2] < hi[2] and h[2] > lo[2]]
         L.append(p + ([round(float(max(f)), 1)] if f else []))
     return L
 

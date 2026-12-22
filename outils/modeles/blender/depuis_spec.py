@@ -243,35 +243,12 @@ def booleen_vf(ob, outils, op, solveur, journal, quoi=''):
 
 
 # ----- construction -----
-def vis_iso4762(op, nom, mat, parent, journal):
-    """Vis ISO 4762 (tête dk × k, six pans s, tige d × L), têtes en appui sur z_appui, tournées vers −sens."""
-    dk, k, s = sc.ISO_4762[op['d']]
-    rk, r = dk / 2, op['d'] / 2
-    c = 0.08 * dk
-    p = [(0, -k), (rk - c, -k), (rk, -k + c), (rk, -0.2), (rk - 0.2, 0), (r, 0), (r, op['L'] - 0.4 * r), (r - 0.4 * r, op['L']), (0, op['L'])]
-    corps = mb.revolution(p, op['segments'])
-    six = mb.hexagone(s, -k - 0.1, -k + 0.6 * k)
-    R = np.eye(4) if op['sens'] > 0 else np.diag([1.0, -1.0, -1.0, 1.0])          # sens −1 : demi-tour autour de x
-    parts, trous = [], []
-    for x, y in op['centres']:
-        M = R.copy()
-        M[:3, 3] = (x, y, op['z_appui'])
-        parts.append((sc.appliquer(M, corps[0]), corps[1]))
-        trous.append((sc.appliquer(M, six[0]), six[1]))
-    ob = mb.objet(nom, *mb.fusion(*parts), mat, parent)
-    booleen_vf(ob, trous, 'percer', 'EXACT', journal, 'six pans creux')
-    return ob
-
-
 def construire(fiche, piece, parents, rapport):
     nom, mat = piece['nom'], piece['matiere']
     journal, t0 = [], time.time()
     op0 = piece['ops'][0]
-    if op0['op'] == 'vis_iso4762':
-        ob = vis_iso4762(op0, nom, mat, parents[piece['groupe']], journal)
-    else:
-        V, F = vf(op0['forme'])
-        ob = mb.objet(nom, V, F, mat, parents[piece['groupe']])
+    V, F = vf(op0['forme'])
+    ob = mb.objet(nom, V, F, mat, parents[piece['groupe']])
     nettoyer(ob)
     for j, op in enumerate(piece['ops'][1:], 1):
         if op['op'] in ('percer', 'unir'):

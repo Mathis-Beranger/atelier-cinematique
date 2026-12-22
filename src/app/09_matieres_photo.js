@@ -61,7 +61,11 @@ const PHM_FICHES = {
   inox: { F: [0.56, 0.55, 0.53], a: 0.06, rv: ['tour', 0.8], pl: ['rectif', 1.1], au: ['rectif', 0.9], ra: 0.7, do: 0.45, po: 0.2, va: 0.5 },
   etain: { F: PHM_NICKEL, a: 0.09, rv: ['tour', 0.5], pl: ['bille', 0.3], au: ['bille', 0.25], ra: 0.5, do: 0.25, po: 0.2, va: 0.5 },
   bronze: { F: 0, a: 0.25, au: ['bille', 0.8], pl: ['bille', 0.8], po: 0.2, hu: 0.4, va: 0.5 },
-  oxyde: 'acier_brunit', aimant_s: 'aimant_n', nitrile: 'caoutchouc',
+  oxyde: 'acier_brunit', aimant_s: 'aimant_n', nitrile: 'caoutchouc', gaine_rouge: 'gaine_pvc', gaine_blanche: 'gaine_pvc', gaine_verte: 'gaine_pvc', gaine_bleue: 'gaine_pvc',
+  // cartes électroniques (outils/modeles/blender/circuit.py) : la géométrie porte les pistes et les composants, la couleur reste celle de la matière
+  epargne: { f: 0.043, a: 0.085, pl: ['orange', 0.45], au: ['orange', 0.45], ra: 0.25, do: 0.25, po: 0.3 }, epargne_cuivre: 'epargne', serigraphie: { f: 0.045, a: 0.3, po: 0.25 }, encre: 'serigraphie', etiquette: { f: 0.045, a: 0.28, pl: ['orange', 0.25], au: ['orange', 0.25], po: 0.3 }, graisse_sk2: 'graisse',
+  fr4: { f: 0.045, a: 0.3, pl: ['toles', 0.3], au: ['toles', 0.3], po: 0.3 }, ceramique: { f: 0.05, a: 0.22, pl: ['plastique', 0.5], au: ['plastique', 0.5], po: 0.3 },
+  resine: { f: 0.045, a: 0.07, pl: ['orange', 1.2], au: ['orange', 1.2], po: 0.35, do: 0.15 },
   // peintures et plastiques de couleur : la couleur reste celle de la matière de l'atelier
   peinture: { f: 0.042, a: 0.05, pl: ['orange', 2.2], au: ['orange', 2.2], ra: 0.5, do: 0.25, po: 0.4, va: 0.35, ar: [0.3, 0.05], cr: [0.3, 0.12, 0.11, 0.1] },
   peinture_blanche: { f: 0.042, d: [0.54, 0.55, 0.545], a: 0.06, pl: ['orange', 2.2], au: ['orange', 2.2], ra: 0.5, do: 0.25, po: 0.35, va: 0.35, cr: [0.3, 0.2, 0.19, 0.175] },

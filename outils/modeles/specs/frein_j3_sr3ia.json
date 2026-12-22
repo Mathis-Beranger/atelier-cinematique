@@ -323,6 +323,66 @@
    "unite": "-",
    "deduite": "garnitures de 0,6 R_r à R_r (couronne de friction, non publiée)"
   },
+  "n_sp": {
+   "valeur": 13,
+   "unite": "-",
+   "deduite": "spires de la dernière couche de la bobine (fil de 0,4 environ, non publié)"
+  },
+  "k_s1": {
+   "valeur": 0.03,
+   "unite": "-",
+   "deduite": "spires dessinées : creux entre deux fils"
+  },
+  "k_s2": {
+   "valeur": 0.3,
+   "unite": "-",
+   "deduite": "spires dessinées : bord du dessus arrondi"
+  },
+  "z_c0": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "retrait de la bobine sous la face de l’électroaimant"
+  },
+  "z_c1": {
+   "valeur": 0.62,
+   "unite": "mm",
+   "deduite": "fond des creux entre les spires"
+  },
+  "r_fi": {
+   "valeur": 0.8,
+   "unite": "mm",
+   "deduite": "fils de la bobine : rayon sur isolant (non publié)"
+  },
+  "z_fi": {
+   "expr": "z_s - h_b + 2 * r_fi",
+   "unite": "mm",
+   "deduite": "fils : cote de leur sortie, au fond de la gorge de la bobine"
+  },
+  "a_fi": {
+   "valeur": 9,
+   "unite": "deg",
+   "deduite": "écart des deux fils"
+  },
+  "L_fi": {
+   "expr": "L2 + 2",
+   "unite": "mm",
+   "deduite": "fils : bout dessiné (plusieurs centaines de millimètres en réalité)"
+  },
+  "e_tx": {
+   "valeur": 0.04,
+   "unite": "mm",
+   "deduite": "marquage : épaisseur de l’encre"
+  },
+  "h_t1": {
+   "valeur": 2.6,
+   "unite": "mm",
+   "deduite": "marquage : hauteur du nom"
+  },
+  "h_t2": {
+   "valeur": 1.8,
+   "unite": "mm",
+   "deduite": "marquage : hauteur des caractéristiques"
+  },
   "rho_acier": {
    "valeur": 7.85,
    "unite": "g/cm³",
@@ -519,6 +579,64 @@
         "depart": 0,
         "tourner": false
        }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_fi + j_b",
+          "z": [
+           "r_b1 - 1",
+           "D1 / 2 + 1"
+          ],
+          "segments": 16
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": "2 * a_res"
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "z_fi"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_fi + j_b",
+          "z": [
+           "r_b1 - 1",
+           "D1 / 2 + 1"
+          ],
+          "segments": 16
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": "2 * a_res + a_fi"
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "z_fi"
+        ]
+       }
       }
      ]
     }
@@ -551,12 +669,212 @@
         "z_s - h_b + j_b"
        ],
        [
-        "r_b1 - j_b",
-        "z_s - 0.5"
+        "r_b1 - j_b - (0 + k_s1) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
        ],
        [
-        "r_b0 + j_b",
-        "z_s - 0.5"
+        "r_b1 - j_b - (0 + k_s2) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - (0 + (1 - k_s2)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - (0 + (1 - k_s1)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - (1 + k_s1) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - (1 + k_s2) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - (1 + (1 - k_s2)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - (1 + (1 - k_s1)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - (2 + k_s1) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - (2 + k_s2) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - (2 + (1 - k_s2)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - (2 + (1 - k_s1)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * 1 + 1) + k_s1) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * 1 + 1) + k_s2) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * 1 + 1) + (1 - k_s2)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * 1 + 1) + (1 - k_s1)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * 2 + 0) + k_s1) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * 2 + 0) + k_s2) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * 2 + 0) + (1 - k_s2)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * 2 + 0) + (1 - k_s1)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * 2 + 1) + k_s1) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * 2 + 1) + k_s2) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * 2 + 1) + (1 - k_s2)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * 2 + 1) + (1 - k_s1)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 1 + 1) + 0) + k_s1) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 1 + 1) + 0) + k_s2) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 1 + 1) + 0) + (1 - k_s2)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 1 + 1) + 0) + (1 - k_s1)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 1 + 1) + 1) + k_s1) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 1 + 1) + 1) + k_s2) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 1 + 1) + 1) + (1 - k_s2)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 1 + 1) + 1) + (1 - k_s1)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 2 + 0) + 0) + k_s1) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 2 + 0) + 0) + k_s2) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 2 + 0) + 0) + (1 - k_s2)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 2 + 0) + 0) + (1 - k_s1)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 2 + 0) + 1) + k_s1) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 2 + 0) + 1) + k_s2) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 2 + 0) + 1) + (1 - k_s2)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 2 + 0) + 1) + (1 - k_s1)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 2 + 1) + 0) + k_s1) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 2 + 1) + 0) + k_s2) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 2 + 1) + 0) + (1 - k_s2)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 2 + 1) + 0) + (1 - k_s1)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 2 + 1) + 1) + k_s1) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 2 + 1) + 1) + k_s2) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 2 + 1) + 1) + (1 - k_s2)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * 2 + 1) + 1) + (1 - k_s1)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * (2 * 1 + 1) + 0) + 0) + k_s1) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * (2 * 1 + 1) + 0) + 0) + k_s2) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * (2 * 1 + 1) + 0) + 0) + (1 - k_s2)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c0"
+       ],
+       [
+        "r_b1 - j_b - ((2 * (2 * (2 * 1 + 1) + 0) + 0) + (1 - k_s1)) * (r_b1 - r_b0 - 2 * j_b) / n_sp",
+        "z_s - z_c1"
        ]
       ]
      }
@@ -911,39 +1229,239 @@
     {
      "motif": {
       "forme": {
-       "revolution": {
-        "profil": [
-         [
-          0,
-          "z_s - h_g + 0.5"
-         ],
-         [
-          "M_col / 2",
-          "z_s - h_g + 0.5"
-         ],
-         [
-          "M_col / 2",
-          "L2"
-         ],
-         [
-          "r_tc",
-          "L2"
-         ],
-         [
-          "r_tc",
-          "L2 + h_tc"
-         ],
-         [
-          0,
-          "L2 + h_tc"
-         ]
-        ]
+       "vis": {
+        "d": "M_col",
+        "L": "L2 - z_s + h_g - ch_f",
+        "dk": "2 * r_tc",
+        "k": "h_tc",
+        "filet": true
        }
       },
+      "variantes": [
+       {
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 180
+         }
+        ]
+       },
+       {
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": "a_res / 2"
+         },
+         {
+          "axe": "x",
+          "angle": 180
+         }
+        ]
+       }
+      ],
       "nombre": "n6",
       "rayon": "r_col",
       "depart": 0,
+      "z": "L2",
       "tourner": false
+     }
+    }
+   ]
+  },
+  {
+   "nom": "frein_fil",
+   "groupe": "frein",
+   "matiere": "gaine_rouge",
+   "matiere_source": {
+    "deduite": "fil souple isolé (couleurs non publiées)"
+   },
+   "role": "les deux fils de la bobine (24 V continu)",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "servo_fils",
+   "carter": false,
+   "detail": true,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "tube": {
+        "chemin": [
+         [
+          "r_b1 - 2 * r_fi",
+          0,
+          "z_fi"
+         ],
+         [
+          "D1 / 2 + 2 * r_fi",
+          0,
+          "z_fi"
+         ],
+         [
+          "D1 / 2 + 2 * r_fi",
+          0,
+          "L_fi"
+         ]
+        ],
+        "r": "r_fi",
+        "pli": "2 * r_fi - ch_f",
+        "segments_section": 12,
+        "pas": 5
+       }
+      },
+      "rotation": [
+       {
+        "axe": "z",
+        "angle": "2 * a_res"
+       }
+      ]
+     }
+    }
+   ],
+   "exemplaires": [
+    {
+     "rotation": [
+      {
+       "axe": "z",
+       "angle": "a_fi"
+      }
+     ],
+     "matiere": "caoutchouc"
+    }
+   ]
+  },
+  {
+   "nom": "frein_ame",
+   "groupe": "frein",
+   "matiere": "cuivre",
+   "matiere_source": {
+    "deduite": "toron de cuivre dénudé"
+   },
+   "role": "bouts dénudés des fils",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "servo_fils",
+   "carter": false,
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_fi / 2",
+          "z": [
+           "L_fi - ch_f",
+           "L_fi + 2 * 2 * r_fi"
+          ],
+          "segments": 10
+         }
+        },
+        "translation": [
+         "(D1 / 2 + 2 * r_fi) * cos(radians(2 * a_res))",
+         "(D1 / 2 + 2 * r_fi) * sin(radians(2 * a_res))",
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_fi / 2",
+          "z": [
+           "L_fi - ch_f",
+           "L_fi + 2 * 2 * r_fi"
+          ],
+          "segments": 10
+         }
+        },
+        "translation": [
+         "(D1 / 2 + 2 * r_fi) * cos(radians(2 * a_res + a_fi))",
+         "(D1 / 2 + 2 * r_fi) * sin(radians(2 * a_res + a_fi))",
+         0
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "frein_texte",
+   "groupe": "frein",
+   "matiere": "serigraphie",
+   "matiere_source": {
+    "deduite": "marquage blanc du corps (texte réduit aux caractéristiques publiées, p. 8 et 9)"
+   },
+   "role": "marquage : fabricant, taille, tension, puissance et couple",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "frein_electroaimant",
+   "carter": false,
+   "detail": true,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "fusion": [
+        {
+         "texte": {
+          "t": "KENDRION",
+          "h": "h_t1",
+          "z": [
+           0,
+           "e_tx"
+          ],
+          "centre": [
+           0,
+           "(D1 / 2 + D2 / 2) / 2"
+          ]
+         }
+        },
+        {
+         "texte": {
+          "t": "24 V DC  8,5 W",
+          "h": "h_t2",
+          "z": [
+           0,
+           "e_tx"
+          ],
+          "centre": [
+           0,
+           "-(D1 / 2 + D2 / 2) / 2 + h_t1"
+          ]
+         }
+        },
+        {
+         "texte": {
+          "t": "1,7 N·m",
+          "h": "h_t2",
+          "z": [
+           0,
+           "e_tx"
+          ],
+          "centre": [
+           0,
+           "-(D1 / 2 + D2 / 2) / 2 - h_t1 / 2"
+          ]
+         }
+        }
+       ]
+      },
+      "rotation": [
+       {
+        "axe": "y",
+        "angle": 180
+       }
+      ]
      }
     }
    ]
@@ -976,7 +1494,10 @@
     "frein_garniture",
     "frein_moyeu",
     "frein_flasque",
-    "frein_colonnette"
+    "frein_colonnette",
+    "frein_fil",
+    "frein_ame",
+    "frein_texte"
    ],
    "r": "Sans courant, {n_res} ressorts serrent le disque garni : l’axe 3 tient sa charge. Sous tension, la bobine attire l’armature et libère le disque."
   }
@@ -1016,17 +1537,28 @@
    [
     "frein_colonnette",
     "frein_electroaimant"
+   ],
+   [
+    "frein_fil*",
+    "frein_bobine"
+   ],
+   [
+    "frein_ame",
+    "frein_fil*"
    ]
   ],
   "boite": {
-   "rayon_max": "D1 / 2",
-   "z_min": 0,
    "z_max": "L1"
   },
   "mesures": [
    {
     "piece": "frein_ressort",
     "composantes": "n_res"
+   },
+   {
+    "piece": "frein_electroaimant",
+    "rayon_max": "D1 / 2",
+    "z_min": 0
    },
    {
     "piece": "frein_moyeu",
@@ -1048,7 +1580,11 @@
     "acier_phosphate": "rho_acier",
     "ressort": "rho_acier",
     "cuivre_emaille": "rho_cu",
-    "friction": "rho_fr"
+    "friction": "rho_fr",
+    "gaine_rouge": "rho_fr",
+    "caoutchouc": "rho_fr",
+    "cuivre": "rho_cu",
+    "serigraphie": "rho_fr"
    }
   }
  },

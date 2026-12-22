@@ -122,6 +122,7 @@ def cotes(t, taille):
         'fond': d(0.12, '-', f'jeu au fond des creux, en modules ({PILOTE} ; non publié)'),
         'relief': d(0.08, '-', f'dépouille de tête, en modules : air entre sommets au petit axe ({PILOTE})'),
         'jeu_d': d('0.3125 * m', 'mm', f'amincissement des dents au primitif : 0,25 mm pour le module 0,8 ({PILOTE}), proportionnel au module'),
+        'ir_gr': d(0.75, '-', 'irrégularité du film de graisse, d\'un creux à l\'autre et le long des dents (part de son épaisseur moyenne)'),
         'niv_gr': d(0.3, '-', 'hauteur de graisse au fond des creux, en modules : « remplir la denture » (fig. 048-2), épaisseur non publiée'),
         'rp_f': d('m * Zf / 2', 'mm', 'rayon primitif de la flexspline'),
         'rp_c': d('m * Zc / 2', 'mm', 'rayon primitif de la couronne'),
@@ -190,8 +191,8 @@ def cotes(t, taille):
         'z_ga': d('ZB - k_e', 'mm', 'surface de la graisse au cercle des billes : les billes en sortent d\'un quart de leur diamètre '
                                     '(« pack with grease », fig. 048-2 ; épaisseur non publiée)'),
         'h_ga': ech(0.7, 'mm', 'creux du ménisque : la graisse remonte le long des deux bagues'),
-        'R_ga': d('(r_ga ** 2 + h_ga ** 2) / (2 * h_ga)', 'mm', 'rayon du ménisque'),
-        'a_ga': d('degrees(asin(r_ga / R_ga))', 'deg', 'demi-angle du ménisque'),
+        'ir_ga': d(0.4, '-', 'bosses et manques de la surface de la graisse, en part du creux : elle est étalée à la main (« pack with grease while '
+                              'slowly rotating bearing », fig. 048-2)'),
         'r_pl_i': d('U1 / 2 + 0.5 * k_e', 'mm', 'alésage de la came : jeu radial de l\'accouplement d\'Oldham autour du moyeu'),
         'r_rc': d('r_bi_i - 3.74 * k_e', 'mm', 'la came ovale ne s\'ovalise qu\'au-delà de ce rayon (pièce rigide)'),
         'x_fe0': d('r_pl_i + 0.6 * k_e', 'mm', 'rainures de la came pour les tenons du croisillon'),
@@ -333,7 +334,7 @@ def pieces(t, taille):
               'role': f'graisse {gr} au fond des creux de la couronne (« remplir la denture », fig. 048-2)', 'animation': 'fixe',
               'eclate': [0], 'fiche': 'hd_graisse',
               'construction': [{'graisse_denture': {'N': 'Zc', 'm': 'm', 'cote': 'int', 'niveau': 'niv_gr', 'z': ['-F + ch_s', 'E - ch_s'],
-                                                    'jeu': 'jeu_d', 'fond': 'fond', 'k': 3}}]})
+                                                    'jeu': 'jeu_d', 'fond': 'fond', 'k': 3, 'irregulier': 'ir_gr', 'graine': 1}}]})
     # 2) Flexspline (sortie)
     ch_fs = {'c': 'ch_s', 'rin': 'r_fs_pied', 'rout': 'r_fs_tete', 'vers_axe': True}
     P.append({'nom': 'flexspline_dents', 'groupe': 'hd_flexspline', 'matiere': 'acier', 'matiere_source': acier,
@@ -348,7 +349,7 @@ def pieces(t, taille):
               'role': f'graisse {gr} au fond des creux de la flexspline (« remplir la denture », fig. 048-2)', 'animation': 'flex',
               'eclate': [3.4], 'fiche': 'hd_graisse',
               'construction': [{'graisse_denture': {'N': 'Zf', 'm': 'm', 'cote': 'ext', 'niveau': 'niv_gr', 'z': ['z_fs0 + ch_s', 'E - ch_s'],
-                                                    'jeu': 'jeu_d', 'fond': 'fond', 'k': 3}},
+                                                    'jeu': 'jeu_d', 'fond': 'fond', 'k': 3, 'irregulier': 'ir_gr', 'graine': 2}},
                                {'deformer': {'d': 'd_f', 'rn': 'rn_dents'}}]})
     jupe = [['r_fsi', 'E'], ['r_ep', 'E'], ['r_jo', 'z_ep'],
             {'arc': {'centre': ['r_fo0', 'z_fo0'], 'rayon': 'R_co', 'de': 0, 'a': 90}},
@@ -401,9 +402,7 @@ def pieces(t, taille):
               'matiere_source': {'source': HD, 'ou': f'fig. 048-2, p. 48 : « Pack with grease while slowly rotating bearing » ({gr})'},
               'role': f'graisse {gr} bourrée entre les billes du roulement souple (fig. 048-2)', 'animation': 'cage', 'eclate': [-2.2],
               'fiche': 'hd_graisse',
-              'construction': [{'revolution': {'profil': [['RB - r_ga', 'ZB'], {'arc': {'centre': ['RB', 'z_ga - R_ga'], 'rayon': 'R_ga',
-                                                                                        'de': '90 + a_ga', 'a': '90 - a_ga'}},
-                                                          ['RB + r_ga', 'ZB']]}},
+              'construction': [{'graisse_anneau': {'R': 'RB', 'l': 'r_ga', 'z': ['ZB', 'z_ga'], 'creux': 'h_ga', 'irregulier': 'ir_ga', 'graine': 2 + 1, 'segments': 72}},
                                {'deformer': {'d': 'd_f', 'rn': 'rn_cage'}}]})
     P.append({'nom': 'came_elliptique', 'groupe': 'hd_generateur_onde', 'matiere': 'acier', 'matiere_source': acier,
               'role': 'came elliptique (plug, fig. 040-3 (3)) : ovalise le roulement souple ; deux rainures pour le croisillon d’Oldham',

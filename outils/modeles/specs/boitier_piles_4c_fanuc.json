@@ -787,20 +787,81 @@
    "source": "S1",
    "ou": "p. 77, fig. 7.3.1 (d) (boîtier externe, 4 piles D) : « PAN HEAD SCREW WITH WASHER (M3, 6 pcs) (use for connecting terminals to the electrode) »"
   },
-  "dk_m3": {
-   "valeur": 5.6,
+  "M_m3": {
+   "valeur": 3,
    "unite": "mm",
-   "deduite": "tête cylindrique bombée M3 avec rondelle (ISO 7045 : dk 5,6)"
+   "source": "S1",
+   "ou": "p. 77, fig. 7.3.1 (d) (boîtier externe, 4 piles D) : vue B : « pan head screw with washer, M3, 6 pcs »"
   },
-  "r_m3": {
-   "valeur": 0.8,
+  "L_m3": {
+   "valeur": 4,
    "unite": "mm",
-   "deduite": "arrondi du dessus des têtes M3 (tête bombée, ISO 7045)"
+   "deduite": "vis M3 des bornes : longueur (non publiée)"
   },
-  "k_m3": {
+  "D_ron": {
+   "valeur": 6,
+   "unite": "mm",
+   "deduite": "rondelle étroite M3 (ISO 7092) et œillet des cosses"
+  },
+  "e_ron": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "épaisseur de la rondelle M3 (ISO 7092)"
+  },
+  "h_sem": {
    "valeur": 2.4,
    "unite": "mm",
-   "deduite": "hauteur de tête M3 (ISO 7045 : k 2,4)"
+   "deduite": "borniers : semelle isolante (forme déduite d’un bornier à barrières du commerce)"
+  },
+  "e_clo": {
+   "valeur": 1.2,
+   "unite": "mm",
+   "deduite": "borniers : épaisseur des cloisons"
+  },
+  "e_pg": {
+   "valeur": 0.8,
+   "unite": "mm",
+   "deduite": "borniers : plages de contact"
+  },
+  "e_cos": {
+   "valeur": 0.8,
+   "unite": "mm",
+   "deduite": "cosses à œillet : tôle"
+  },
+  "l_cos": {
+   "valeur": 8,
+   "unite": "mm",
+   "deduite": "cosses à œillet : de l’axe de la vis au fût"
+  },
+  "r_fb": {
+   "valeur": 0.9,
+   "unite": "mm",
+   "deduite": "fils du câble des piles : rayon"
+  },
+  "pli_fb": {
+   "valeur": 5,
+   "unite": "mm",
+   "deduite": "fils : rayon de courbure"
+  },
+  "l_fb": {
+   "valeur": 20,
+   "unite": "mm",
+   "deduite": "fils : bout dessiné"
+  },
+  "e_joint": {
+   "valeur": 0.04,
+   "unite": "mm",
+   "deduite": "jeu entre deux pièces posées l’une sur l’autre"
+  },
+  "a_vb": {
+   "valeur": 35,
+   "unite": "deg",
+   "deduite": "vis des bornes : serrées chacune où le filet s’arrête"
+  },
+  "h_bnd": {
+   "valeur": 6,
+   "unite": "mm",
+   "deduite": "étiquette des piles : bande claire côté pôle positif"
   },
   "z_ct": {
    "expr": "e_b - e_c - jeu_c",
@@ -1811,17 +1872,6 @@
           "profil": [
            [
             0,
-            1
-           ],
-           [
-            "M_vc / 2",
-            1,
-            {
-             "chanfrein": 0.5
-            }
-           ],
-           [
-            "M_vc / 2",
             "e_b + t_e"
            ],
            [
@@ -1856,17 +1906,6 @@
           "profil": [
            [
             0,
-            1
-           ],
-           [
-            "M_vc / 2",
-            1,
-            {
-             "chanfrein": 0.5
-            }
-           ],
-           [
-            "M_vc / 2",
             "e_b + t_e"
            ],
            [
@@ -2015,7 +2054,45 @@
         "x_t",
         "-y_t"
        ]
-      ]
+      ],
+      "partie": "corps"
+     }
+    }
+   ]
+  },
+  {
+   "nom": "vis_fixation_filets",
+   "groupe": "piles4c",
+   "matiere": "acier_phosphate",
+   "matiere_source": {
+    "deduite": "vis CHC en acier noirci (ISO 4762, finition non publiée)"
+   },
+   "role": "deux des quatre vis CHC M{M_f} d’angle (la vue A de la fig. 5.2 (b) en montre quatre) : fixent la bride sur la plaque arrière, dans les puits du capuchon : filets et marquage",
+   "animation": "fixe",
+   "eclate": [
+    1.5
+   ],
+   "fiche": "boite_piles",
+   "carter": false,
+   "detail": true,
+   "construction": [
+    {
+     "vis_iso4762": {
+      "d": "M_f",
+      "L": "L_f",
+      "z_appui": "e_b",
+      "sens": -1,
+      "centres": [
+       [
+        "-x_t",
+        "y_t"
+       ],
+       [
+        "x_t",
+        "-y_t"
+       ]
+      ],
+      "partie": "filets"
      }
     }
    ]
@@ -2051,7 +2128,45 @@
         "-x_t",
         "-y_t"
        ]
-      ]
+      ],
+      "partie": "corps"
+     }
+    }
+   ]
+  },
+  {
+   "nom": "vis_oreilles_filets",
+   "groupe": "piles4c",
+   "matiere": "acier_phosphate",
+   "matiere_source": {
+    "deduite": "vis CHC en acier noirci (ISO 4762, finition non publiée)"
+   },
+   "role": "les deux autres vis CHC M{M_f} d’angle : elles traversent les oreilles du capuchon et le tiennent sur la bride, sur la plaque arrière (fig. 5.2 (b), vue A) : filets et marquage",
+   "animation": "fixe",
+   "eclate": [
+    11.5
+   ],
+   "fiche": "boite_piles",
+   "carter": false,
+   "detail": true,
+   "construction": [
+    {
+     "vis_iso4762": {
+      "d": "M_f",
+      "L": "L_o",
+      "z_appui": "e_b + t_e",
+      "sens": -1,
+      "centres": [
+       [
+        "x_t",
+        "y_t"
+       ],
+       [
+        "-x_t",
+        "-y_t"
+       ]
+      ],
+      "partie": "filets"
      }
     }
    ]
@@ -2614,9 +2729,9 @@
   {
    "nom": "bornier",
    "groupe": "piles4c",
-   "matiere": "polyamide",
+   "matiere": "puce",
    "matiere_source": {
-    "deduite": "matière non publiée : borniers isolants"
+    "deduite": "matière non publiée : borniers isolants noirs à cloisons"
    },
    "role": "deux borniers au dos du boîtier, où se branche le câble des piles (par analogie avec le boîtier externe, fig. 7.3.1 (d))",
    "animation": "fixe",
@@ -2640,8 +2755,72 @@
          "-y_bo + w_bo / 2"
         ],
         "z": [
-         "-P_c - h_bo",
+         "-P_c - h_sem",
          "-P_c"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-1 * x_bo + (-1 - 1 / 2) * p_bo - e_clo / 2",
+         "-1 * x_bo + (-1 - 1 / 2) * p_bo + e_clo / 2"
+        ],
+        "y": [
+         "-y_bo - w_bo / 2",
+         "-y_bo + w_bo / 2"
+        ],
+        "z": [
+         "-P_c - h_bo",
+         "-P_c - h_sem - e_joint"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-1 * x_bo + (-1 / 2) * p_bo - e_clo / 2",
+         "-1 * x_bo + (-1 / 2) * p_bo + e_clo / 2"
+        ],
+        "y": [
+         "-y_bo - w_bo / 2",
+         "-y_bo + w_bo / 2"
+        ],
+        "z": [
+         "-P_c - h_bo",
+         "-P_c - h_sem - e_joint"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-1 * x_bo + (1 / 2) * p_bo - e_clo / 2",
+         "-1 * x_bo + (1 / 2) * p_bo + e_clo / 2"
+        ],
+        "y": [
+         "-y_bo - w_bo / 2",
+         "-y_bo + w_bo / 2"
+        ],
+        "z": [
+         "-P_c - h_bo",
+         "-P_c - h_sem - e_joint"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-1 * x_bo + (1 + 1 / 2) * p_bo - e_clo / 2",
+         "-1 * x_bo + (1 + 1 / 2) * p_bo + e_clo / 2"
+        ],
+        "y": [
+         "-y_bo - w_bo / 2",
+         "-y_bo + w_bo / 2"
+        ],
+        "z": [
+         "-P_c - h_bo",
+         "-P_c - h_sem - e_joint"
         ]
        }
       },
@@ -2656,8 +2835,72 @@
          "-y_bo + w_bo / 2"
         ],
         "z": [
-         "-P_c - h_bo",
+         "-P_c - h_sem",
          "-P_c"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "1 * x_bo + (-1 - 1 / 2) * p_bo - e_clo / 2",
+         "1 * x_bo + (-1 - 1 / 2) * p_bo + e_clo / 2"
+        ],
+        "y": [
+         "-y_bo - w_bo / 2",
+         "-y_bo + w_bo / 2"
+        ],
+        "z": [
+         "-P_c - h_bo",
+         "-P_c - h_sem - e_joint"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "1 * x_bo + (-1 / 2) * p_bo - e_clo / 2",
+         "1 * x_bo + (-1 / 2) * p_bo + e_clo / 2"
+        ],
+        "y": [
+         "-y_bo - w_bo / 2",
+         "-y_bo + w_bo / 2"
+        ],
+        "z": [
+         "-P_c - h_bo",
+         "-P_c - h_sem - e_joint"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "1 * x_bo + (1 / 2) * p_bo - e_clo / 2",
+         "1 * x_bo + (1 / 2) * p_bo + e_clo / 2"
+        ],
+        "y": [
+         "-y_bo - w_bo / 2",
+         "-y_bo + w_bo / 2"
+        ],
+        "z": [
+         "-P_c - h_bo",
+         "-P_c - h_sem - e_joint"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "1 * x_bo + (1 + 1 / 2) * p_bo - e_clo / 2",
+         "1 * x_bo + (1 + 1 / 2) * p_bo + e_clo / 2"
+        ],
+        "y": [
+         "-y_bo - w_bo / 2",
+         "-y_bo + w_bo / 2"
+        ],
+        "z": [
+         "-P_c - h_bo",
+         "-P_c - h_sem - e_joint"
         ]
        }
       }
@@ -2675,9 +2918,989 @@
    "role": "{n_bo} vis M3 à tête cylindrique et rondelle des bornes (fig. 7.3.1 (d) : « pan head screw with washer, M3, 6 pcs »)",
    "animation": "fixe",
    "eclate": [
-    -1.5
+    -1.9
    ],
    "fiche": "boite_piles",
+   "carter": false,
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "vis": {
+          "norme": "vis_iso7045",
+          "d": "M_m3",
+          "L": "L_m3",
+          "filet": true
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ],
+        "translation": [
+         "-1 * x_bo + -1 * p_bo",
+         "-y_bo",
+         "-P_c - h_sem - e_joint - e_pg - e_cos - 2 * e_joint - e_ron - e_joint"
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "cercle": {
+           "r": "D_ron / 2",
+           "centre": [
+            "-1 * x_bo + -1 * p_bo",
+            "-y_bo"
+           ]
+          }
+         },
+         {
+          "cercle": {
+           "r": "M_m3 / 2 + e_joint",
+           "centre": [
+            "-1 * x_bo + -1 * p_bo",
+            "-y_bo"
+           ]
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_cos - 2 * e_joint - e_ron"
+         },
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_cos - 2 * e_joint"
+         }
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "vis": {
+          "norme": "vis_iso7045",
+          "d": "M_m3",
+          "L": "L_m3",
+          "filet": true
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "-1 * x_bo + 0 * p_bo",
+         "-y_bo",
+         "-P_c - h_sem - e_joint - e_pg - e_cos - 2 * e_joint - e_ron - e_joint"
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "cercle": {
+           "r": "D_ron / 2",
+           "centre": [
+            "-1 * x_bo + 0 * p_bo",
+            "-y_bo"
+           ]
+          }
+         },
+         {
+          "cercle": {
+           "r": "M_m3 / 2 + e_joint",
+           "centre": [
+            "-1 * x_bo + 0 * p_bo",
+            "-y_bo"
+           ]
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_cos - 2 * e_joint - e_ron"
+         },
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_cos - 2 * e_joint"
+         }
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "vis": {
+          "norme": "vis_iso7045",
+          "d": "M_m3",
+          "L": "L_m3",
+          "filet": true
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": "a_vb"
+         }
+        ],
+        "translation": [
+         "-1 * x_bo + 1 * p_bo",
+         "-y_bo",
+         "-P_c - h_sem - e_joint - e_pg - e_cos - 2 * e_joint - e_ron - e_joint"
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "cercle": {
+           "r": "D_ron / 2",
+           "centre": [
+            "-1 * x_bo + 1 * p_bo",
+            "-y_bo"
+           ]
+          }
+         },
+         {
+          "cercle": {
+           "r": "M_m3 / 2 + e_joint",
+           "centre": [
+            "-1 * x_bo + 1 * p_bo",
+            "-y_bo"
+           ]
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_cos - 2 * e_joint - e_ron"
+         },
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_cos - 2 * e_joint"
+         }
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "vis": {
+          "norme": "vis_iso7045",
+          "d": "M_m3",
+          "L": "L_m3",
+          "filet": true
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": "2 * a_vb"
+         }
+        ],
+        "translation": [
+         "1 * x_bo + -1 * p_bo",
+         "-y_bo",
+         "-P_c - h_sem - e_joint - e_pg - e_cos - 2 * e_joint - e_ron - e_joint"
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "cercle": {
+           "r": "D_ron / 2",
+           "centre": [
+            "1 * x_bo + -1 * p_bo",
+            "-y_bo"
+           ]
+          }
+         },
+         {
+          "cercle": {
+           "r": "M_m3 / 2 + e_joint",
+           "centre": [
+            "1 * x_bo + -1 * p_bo",
+            "-y_bo"
+           ]
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_cos - 2 * e_joint - e_ron"
+         },
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_cos - 2 * e_joint"
+         }
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "vis": {
+          "norme": "vis_iso7045",
+          "d": "M_m3",
+          "L": "L_m3",
+          "filet": true
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": "-a_vb"
+         }
+        ],
+        "translation": [
+         "1 * x_bo + 0 * p_bo",
+         "-y_bo",
+         "-P_c - h_sem - e_joint - e_pg - e_cos - 2 * e_joint - e_ron - e_joint"
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "cercle": {
+           "r": "D_ron / 2",
+           "centre": [
+            "1 * x_bo + 0 * p_bo",
+            "-y_bo"
+           ]
+          }
+         },
+         {
+          "cercle": {
+           "r": "M_m3 / 2 + e_joint",
+           "centre": [
+            "1 * x_bo + 0 * p_bo",
+            "-y_bo"
+           ]
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_cos - 2 * e_joint - e_ron"
+         },
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_cos - 2 * e_joint"
+         }
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "vis": {
+          "norme": "vis_iso7045",
+          "d": "M_m3",
+          "L": "L_m3",
+          "filet": true
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "1 * x_bo + 1 * p_bo",
+         "-y_bo",
+         "-P_c - h_sem - e_joint - e_pg - e_cos - 2 * e_joint - e_ron - e_joint"
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "cercle": {
+           "r": "D_ron / 2",
+           "centre": [
+            "1 * x_bo + 1 * p_bo",
+            "-y_bo"
+           ]
+          }
+         },
+         {
+          "cercle": {
+           "r": "M_m3 / 2 + e_joint",
+           "centre": [
+            "1 * x_bo + 1 * p_bo",
+            "-y_bo"
+           ]
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_cos - 2 * e_joint - e_ron"
+         },
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_cos - 2 * e_joint"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "bornier_plages",
+   "groupe": "piles4c",
+   "matiere": "etain",
+   "matiere_source": {
+    "deduite": "plages de contact étamées (non publiées)"
+   },
+   "role": "plages de contact du bornier, sous les vis",
+   "animation": "fixe",
+   "eclate": [
+    -1.6
+   ],
+   "fiche": "boite_piles",
+   "carter": false,
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "boite": {
+        "x": [
+         "-1 * x_bo + -1 * p_bo - p_bo / 2 + e_clo",
+         "-1 * x_bo + -1 * p_bo + p_bo / 2 - e_clo"
+        ],
+        "y": [
+         "-y_bo - w_bo / 2 + e_clo / 2",
+         "-y_bo + w_bo / 2 - e_clo / 2"
+        ],
+        "z": [
+         "-P_c - h_sem - e_joint - e_pg",
+         "-P_c - h_sem - e_joint"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-1 * x_bo + 0 * p_bo - p_bo / 2 + e_clo",
+         "-1 * x_bo + 0 * p_bo + p_bo / 2 - e_clo"
+        ],
+        "y": [
+         "-y_bo - w_bo / 2 + e_clo / 2",
+         "-y_bo + w_bo / 2 - e_clo / 2"
+        ],
+        "z": [
+         "-P_c - h_sem - e_joint - e_pg",
+         "-P_c - h_sem - e_joint"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-1 * x_bo + 1 * p_bo - p_bo / 2 + e_clo",
+         "-1 * x_bo + 1 * p_bo + p_bo / 2 - e_clo"
+        ],
+        "y": [
+         "-y_bo - w_bo / 2 + e_clo / 2",
+         "-y_bo + w_bo / 2 - e_clo / 2"
+        ],
+        "z": [
+         "-P_c - h_sem - e_joint - e_pg",
+         "-P_c - h_sem - e_joint"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "1 * x_bo + -1 * p_bo - p_bo / 2 + e_clo",
+         "1 * x_bo + -1 * p_bo + p_bo / 2 - e_clo"
+        ],
+        "y": [
+         "-y_bo - w_bo / 2 + e_clo / 2",
+         "-y_bo + w_bo / 2 - e_clo / 2"
+        ],
+        "z": [
+         "-P_c - h_sem - e_joint - e_pg",
+         "-P_c - h_sem - e_joint"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "1 * x_bo + 0 * p_bo - p_bo / 2 + e_clo",
+         "1 * x_bo + 0 * p_bo + p_bo / 2 - e_clo"
+        ],
+        "y": [
+         "-y_bo - w_bo / 2 + e_clo / 2",
+         "-y_bo + w_bo / 2 - e_clo / 2"
+        ],
+        "z": [
+         "-P_c - h_sem - e_joint - e_pg",
+         "-P_c - h_sem - e_joint"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "1 * x_bo + 1 * p_bo - p_bo / 2 + e_clo",
+         "1 * x_bo + 1 * p_bo + p_bo / 2 - e_clo"
+        ],
+        "y": [
+         "-y_bo - w_bo / 2 + e_clo / 2",
+         "-y_bo + w_bo / 2 - e_clo / 2"
+        ],
+        "z": [
+         "-P_c - h_sem - e_joint - e_pg",
+         "-P_c - h_sem - e_joint"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "bornier_cosses",
+   "groupe": "piles4c",
+   "matiere": "etain",
+   "matiere_source": {
+    "deduite": "cosses à œillet étamées (non publiées)"
+   },
+   "role": "cosses à œillet du câble des piles",
+   "animation": "fixe",
+   "eclate": [
+    -1.75
+   ],
+   "fiche": "cable",
+   "carter": false,
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "prisme": {
+        "contours": [
+         {
+          "cercle": {
+           "r": "D_ron / 2",
+           "centre": [
+            "-1 * x_bo + 1 * p_bo",
+            "-y_bo"
+           ]
+          }
+         },
+         {
+          "cercle": {
+           "r": "M_m3 / 2 + e_joint",
+           "centre": [
+            "-1 * x_bo + 1 * p_bo",
+            "-y_bo"
+           ]
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_joint - e_cos"
+         },
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_joint"
+         }
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-1 * x_bo + 1 * p_bo - r_fb",
+         "-1 * x_bo + 1 * p_bo + r_fb"
+        ],
+        "y": [
+         "-y_bo - l_cos",
+         "-y_bo - D_ron / 2 + e_joint"
+        ],
+        "z": [
+         "-P_c - h_sem - e_joint - e_pg - e_joint - e_cos",
+         "-P_c - h_sem - e_joint - e_pg - e_joint"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "r_fb",
+            0
+           ],
+           [
+            "r_fb + e_cos",
+            0
+           ],
+           [
+            "r_fb + e_cos",
+            "l_cos"
+           ],
+           [
+            "r_fb",
+            "l_cos"
+           ]
+          ],
+          "segments": 16
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "-1 * x_bo + 1 * p_bo",
+         "-y_bo - l_cos + e_joint",
+         "-P_c - h_sem - e_joint - e_pg - e_joint - r_fb - e_cos"
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "cercle": {
+           "r": "D_ron / 2",
+           "centre": [
+            "1 * x_bo + 1 * p_bo",
+            "-y_bo"
+           ]
+          }
+         },
+         {
+          "cercle": {
+           "r": "M_m3 / 2 + e_joint",
+           "centre": [
+            "1 * x_bo + 1 * p_bo",
+            "-y_bo"
+           ]
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_joint - e_cos"
+         },
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_joint"
+         }
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "1 * x_bo + 1 * p_bo - r_fb",
+         "1 * x_bo + 1 * p_bo + r_fb"
+        ],
+        "y": [
+         "-y_bo - l_cos",
+         "-y_bo - D_ron / 2 + e_joint"
+        ],
+        "z": [
+         "-P_c - h_sem - e_joint - e_pg - e_joint - e_cos",
+         "-P_c - h_sem - e_joint - e_pg - e_joint"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "r_fb",
+            0
+           ],
+           [
+            "r_fb + e_cos",
+            0
+           ],
+           [
+            "r_fb + e_cos",
+            "l_cos"
+           ],
+           [
+            "r_fb",
+            "l_cos"
+           ]
+          ],
+          "segments": 16
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "1 * x_bo + 1 * p_bo",
+         "-y_bo - l_cos + e_joint",
+         "-P_c - h_sem - e_joint - e_pg - e_joint - r_fb - e_cos"
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "cercle": {
+           "r": "D_ron / 2",
+           "centre": [
+            "-1 * x_bo + -1 * p_bo",
+            "-y_bo"
+           ]
+          }
+         },
+         {
+          "cercle": {
+           "r": "M_m3 / 2 + e_joint",
+           "centre": [
+            "-1 * x_bo + -1 * p_bo",
+            "-y_bo"
+           ]
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_joint - e_cos"
+         },
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_joint"
+         }
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "-1 * x_bo + -1 * p_bo - r_fb",
+         "-1 * x_bo + -1 * p_bo + r_fb"
+        ],
+        "y": [
+         "-y_bo - l_cos",
+         "-y_bo - D_ron / 2 + e_joint"
+        ],
+        "z": [
+         "-P_c - h_sem - e_joint - e_pg - e_joint - e_cos",
+         "-P_c - h_sem - e_joint - e_pg - e_joint"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "r_fb",
+            0
+           ],
+           [
+            "r_fb + e_cos",
+            0
+           ],
+           [
+            "r_fb + e_cos",
+            "l_cos"
+           ],
+           [
+            "r_fb",
+            "l_cos"
+           ]
+          ],
+          "segments": 16
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "-1 * x_bo + -1 * p_bo",
+         "-y_bo - l_cos + e_joint",
+         "-P_c - h_sem - e_joint - e_pg - e_joint - r_fb - e_cos"
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "cercle": {
+           "r": "D_ron / 2",
+           "centre": [
+            "1 * x_bo + -1 * p_bo",
+            "-y_bo"
+           ]
+          }
+         },
+         {
+          "cercle": {
+           "r": "M_m3 / 2 + e_joint",
+           "centre": [
+            "1 * x_bo + -1 * p_bo",
+            "-y_bo"
+           ]
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_joint - e_cos"
+         },
+         {
+          "z": "-P_c - h_sem - e_joint - e_pg - e_joint"
+         }
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "1 * x_bo + -1 * p_bo - r_fb",
+         "1 * x_bo + -1 * p_bo + r_fb"
+        ],
+        "y": [
+         "-y_bo - l_cos",
+         "-y_bo - D_ron / 2 + e_joint"
+        ],
+        "z": [
+         "-P_c - h_sem - e_joint - e_pg - e_joint - e_cos",
+         "-P_c - h_sem - e_joint - e_pg - e_joint"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "r_fb",
+            0
+           ],
+           [
+            "r_fb + e_cos",
+            0
+           ],
+           [
+            "r_fb + e_cos",
+            "l_cos"
+           ],
+           [
+            "r_fb",
+            "l_cos"
+           ]
+          ],
+          "segments": 16
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "1 * x_bo + -1 * p_bo",
+         "-y_bo - l_cos + e_joint",
+         "-P_c - h_sem - e_joint - e_pg - e_joint - r_fb - e_cos"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "bornier_fils_rouge",
+   "groupe": "piles4c",
+   "matiere": "gaine_rouge",
+   "matiere_source": {
+    "deduite": "fils isolés (couleurs non publiées)"
+   },
+   "role": "câble des piles : fils + (6 V vers les codeurs), coupés ici",
+   "animation": "fixe",
+   "eclate": [
+    -1.75
+   ],
+   "fiche": "cable",
+   "carter": false,
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "tube": {
+        "chemin": [
+         [
+          "-1 * x_bo + 1 * p_bo",
+          "-y_bo - l_cos",
+          "-P_c - h_sem - e_joint - e_pg - e_joint - r_fb - e_cos"
+         ],
+         [
+          "-1 * x_bo + 1 * p_bo",
+          "-y_bo - 2 * l_cos - pli_fb",
+          "-P_c - h_sem - e_joint - e_pg - e_joint - r_fb - e_cos"
+         ],
+         [
+          "-1 * x_bo + 1 * p_bo",
+          "-y_bo - 2 * l_cos - pli_fb",
+          "-P_c - h_sem - e_joint - e_pg - e_joint - r_fb - e_cos - l_fb"
+         ]
+        ],
+        "r": "r_fb - e_joint",
+        "pli": "pli_fb",
+        "segments_section": 12,
+        "pas": 6
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "1 * x_bo + 1 * p_bo",
+          "-y_bo - l_cos",
+          "-P_c - h_sem - e_joint - e_pg - e_joint - r_fb - e_cos"
+         ],
+         [
+          "1 * x_bo + 1 * p_bo",
+          "-y_bo - 2 * l_cos - pli_fb",
+          "-P_c - h_sem - e_joint - e_pg - e_joint - r_fb - e_cos"
+         ],
+         [
+          "1 * x_bo + 1 * p_bo",
+          "-y_bo - 2 * l_cos - pli_fb",
+          "-P_c - h_sem - e_joint - e_pg - e_joint - r_fb - e_cos - l_fb"
+         ]
+        ],
+        "r": "r_fb - e_joint",
+        "pli": "pli_fb",
+        "segments_section": 12,
+        "pas": 6
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "bornier_fils_noir",
+   "groupe": "piles4c",
+   "matiere": "caoutchouc",
+   "matiere_source": {
+    "deduite": "fils isolés (couleurs non publiées)"
+   },
+   "role": "câble des piles : fils −, coupés ici",
+   "animation": "fixe",
+   "eclate": [
+    -1.75
+   ],
+   "fiche": "cable",
+   "carter": false,
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "tube": {
+        "chemin": [
+         [
+          "-1 * x_bo + -1 * p_bo",
+          "-y_bo - l_cos",
+          "-P_c - h_sem - e_joint - e_pg - e_joint - r_fb - e_cos"
+         ],
+         [
+          "-1 * x_bo + -1 * p_bo",
+          "-y_bo - 2 * l_cos - pli_fb",
+          "-P_c - h_sem - e_joint - e_pg - e_joint - r_fb - e_cos"
+         ],
+         [
+          "-1 * x_bo + -1 * p_bo",
+          "-y_bo - 2 * l_cos - pli_fb",
+          "-P_c - h_sem - e_joint - e_pg - e_joint - r_fb - e_cos - l_fb"
+         ]
+        ],
+        "r": "r_fb - e_joint",
+        "pli": "pli_fb",
+        "segments_section": 12,
+        "pas": 6
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "1 * x_bo + -1 * p_bo",
+          "-y_bo - l_cos",
+          "-P_c - h_sem - e_joint - e_pg - e_joint - r_fb - e_cos"
+         ],
+         [
+          "1 * x_bo + -1 * p_bo",
+          "-y_bo - 2 * l_cos - pli_fb",
+          "-P_c - h_sem - e_joint - e_pg - e_joint - r_fb - e_cos"
+         ],
+         [
+          "1 * x_bo + -1 * p_bo",
+          "-y_bo - 2 * l_cos - pli_fb",
+          "-P_c - h_sem - e_joint - e_pg - e_joint - r_fb - e_cos - l_fb"
+         ]
+        ],
+        "r": "r_fb - e_joint",
+        "pli": "pli_fb",
+        "segments_section": 12,
+        "pas": 6
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "piles_etiquette",
+   "groupe": "piles4c_piles",
+   "matiere": "gaine_bleue",
+   "matiere_source": {
+    "deduite": "film imprimé (teinte non publiée)"
+   },
+   "role": "film imprimé des piles",
+   "animation": "fixe",
+   "eclate": [
+    5.5
+   ],
+   "fiche": "pile_c",
    "carter": false,
    "detail": true,
    "construction": [
@@ -2689,31 +3912,28 @@
          "revolution": {
           "profil": [
            [
-            0,
-            "-P_c - h_bo - k_m3"
+            "OD / 2",
+            "ch_pile + e_clo"
            ],
            [
-            "dk_m3 / 2",
-            "-P_c - h_bo - k_m3",
-            {
-             "conge": "r_m3"
-            }
+            "OD / 2 + e_joint",
+            "ch_pile + e_clo"
            ],
            [
-            "dk_m3 / 2",
-            "-P_c - h_bo"
+            "OD / 2 + e_joint",
+            "A14 - G14 - ch_pile - e_clo"
            ],
            [
-            0,
-            "-P_c - h_bo"
+            "OD / 2",
+            "A14 - G14 - ch_pile - e_clo"
            ]
           ]
          }
         },
         "translation": [
-         "-1 * x_bo + -1 * p_bo",
-         "-y_bo",
-         0
+         "-p_c / 2",
+         "p_c / 2",
+         "z_pl"
         ]
        }
       },
@@ -2723,31 +3943,28 @@
          "revolution": {
           "profil": [
            [
-            0,
-            "-P_c - h_bo - k_m3"
+            "OD / 2",
+            "ch_pile + e_clo"
            ],
            [
-            "dk_m3 / 2",
-            "-P_c - h_bo - k_m3",
-            {
-             "conge": "r_m3"
-            }
+            "OD / 2 + e_joint",
+            "ch_pile + e_clo"
            ],
            [
-            "dk_m3 / 2",
-            "-P_c - h_bo"
+            "OD / 2 + e_joint",
+            "A14 - G14 - ch_pile - e_clo"
            ],
            [
-            0,
-            "-P_c - h_bo"
+            "OD / 2",
+            "A14 - G14 - ch_pile - e_clo"
            ]
           ]
          }
         },
         "translation": [
-         "-1 * x_bo + 0 * p_bo",
-         "-y_bo",
-         0
+         "p_c / 2",
+         "-p_c / 2",
+         "z_pl"
         ]
        }
       },
@@ -2757,31 +3974,34 @@
          "revolution": {
           "profil": [
            [
-            0,
-            "-P_c - h_bo - k_m3"
+            "OD / 2",
+            "ch_pile + e_clo"
            ],
            [
-            "dk_m3 / 2",
-            "-P_c - h_bo - k_m3",
-            {
-             "conge": "r_m3"
-            }
+            "OD / 2 + e_joint",
+            "ch_pile + e_clo"
            ],
            [
-            "dk_m3 / 2",
-            "-P_c - h_bo"
+            "OD / 2 + e_joint",
+            "A14 - G14 - ch_pile - e_clo"
            ],
            [
-            0,
-            "-P_c - h_bo"
+            "OD / 2",
+            "A14 - G14 - ch_pile - e_clo"
            ]
           ]
          }
         },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 180
+         }
+        ],
         "translation": [
-         "-1 * x_bo + 1 * p_bo",
-         "-y_bo",
-         0
+         "p_c / 2",
+         "p_c / 2",
+         "z_ct"
         ]
        }
       },
@@ -2791,31 +4011,87 @@
          "revolution": {
           "profil": [
            [
-            0,
-            "-P_c - h_bo - k_m3"
+            "OD / 2",
+            "ch_pile + e_clo"
            ],
            [
-            "dk_m3 / 2",
-            "-P_c - h_bo - k_m3",
-            {
-             "conge": "r_m3"
-            }
+            "OD / 2 + e_joint",
+            "ch_pile + e_clo"
            ],
            [
-            "dk_m3 / 2",
-            "-P_c - h_bo"
+            "OD / 2 + e_joint",
+            "A14 - G14 - ch_pile - e_clo"
            ],
            [
-            0,
-            "-P_c - h_bo"
+            "OD / 2",
+            "A14 - G14 - ch_pile - e_clo"
+           ]
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "-p_c / 2",
+         "-p_c / 2",
+         "z_ct"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "piles_bande",
+   "groupe": "piles4c_piles",
+   "matiere": "serigraphie",
+   "matiere_source": {
+    "deduite": "encre blanche"
+   },
+   "role": "bande imprimée côté pôle positif",
+   "animation": "fixe",
+   "eclate": [
+    5.5
+   ],
+   "fiche": "pile_c",
+   "carter": false,
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "OD / 2 + e_joint",
+            "A14 - G14 - h_bnd - ch_pile"
+           ],
+           [
+            "OD / 2 + 2 * e_joint",
+            "A14 - G14 - h_bnd - ch_pile"
+           ],
+           [
+            "OD / 2 + 2 * e_joint",
+            "A14 - G14 - h_bnd"
+           ],
+           [
+            "OD / 2 + e_joint",
+            "A14 - G14 - h_bnd"
            ]
           ]
          }
         },
         "translation": [
-         "1 * x_bo + -1 * p_bo",
-         "-y_bo",
-         0
+         "-p_c / 2",
+         "p_c / 2",
+         "z_pl"
         ]
        }
       },
@@ -2825,31 +4101,28 @@
          "revolution": {
           "profil": [
            [
-            0,
-            "-P_c - h_bo - k_m3"
+            "OD / 2 + e_joint",
+            "A14 - G14 - h_bnd - ch_pile"
            ],
            [
-            "dk_m3 / 2",
-            "-P_c - h_bo - k_m3",
-            {
-             "conge": "r_m3"
-            }
+            "OD / 2 + 2 * e_joint",
+            "A14 - G14 - h_bnd - ch_pile"
            ],
            [
-            "dk_m3 / 2",
-            "-P_c - h_bo"
+            "OD / 2 + 2 * e_joint",
+            "A14 - G14 - h_bnd"
            ],
            [
-            0,
-            "-P_c - h_bo"
+            "OD / 2 + e_joint",
+            "A14 - G14 - h_bnd"
            ]
           ]
          }
         },
         "translation": [
-         "1 * x_bo + 0 * p_bo",
-         "-y_bo",
-         0
+         "p_c / 2",
+         "-p_c / 2",
+         "z_pl"
         ]
        }
       },
@@ -2859,30 +4132,118 @@
          "revolution": {
           "profil": [
            [
-            0,
-            "-P_c - h_bo - k_m3"
+            "OD / 2 + e_joint",
+            "A14 - G14 - h_bnd - ch_pile"
            ],
            [
-            "dk_m3 / 2",
-            "-P_c - h_bo - k_m3",
-            {
-             "conge": "r_m3"
-            }
+            "OD / 2 + 2 * e_joint",
+            "A14 - G14 - h_bnd - ch_pile"
            ],
            [
-            "dk_m3 / 2",
-            "-P_c - h_bo"
+            "OD / 2 + 2 * e_joint",
+            "A14 - G14 - h_bnd"
            ],
            [
-            0,
-            "-P_c - h_bo"
+            "OD / 2 + e_joint",
+            "A14 - G14 - h_bnd"
            ]
           ]
          }
         },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 180
+         }
+        ],
         "translation": [
-         "1 * x_bo + 1 * p_bo",
-         "-y_bo",
+         "p_c / 2",
+         "p_c / 2",
+         "z_ct"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "OD / 2 + e_joint",
+            "A14 - G14 - h_bnd - ch_pile"
+           ],
+           [
+            "OD / 2 + 2 * e_joint",
+            "A14 - G14 - h_bnd - ch_pile"
+           ],
+           [
+            "OD / 2 + 2 * e_joint",
+            "A14 - G14 - h_bnd"
+           ],
+           [
+            "OD / 2 + e_joint",
+            "A14 - G14 - h_bnd"
+           ]
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "-p_c / 2",
+         "-p_c / 2",
+         "z_ct"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "vis_capuchon_filet",
+   "groupe": "piles4c",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "vis en acier (finition non publiée)"
+   },
+   "role": "tige filetée des deux vis du capuchon",
+   "animation": "fixe",
+   "eclate": [
+    9.5
+   ],
+   "fiche": "boite_piles",
+   "carter": false,
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "filetage": {
+        "d": "M_vc",
+        "z": [
+         1,
+         "e_b + t_e - e_joint"
+        ],
+        "centre": [
+         "-x_o",
+         0
+        ]
+       }
+      },
+      {
+       "filetage": {
+        "d": "M_vc",
+        "z": [
+         1,
+         "e_b + t_e - e_joint"
+        ],
+        "centre": [
+         "x_o",
          0
         ]
        }
@@ -2912,13 +4273,22 @@
     "capuchon",
     "vis_capuchon",
     "vis_fixation",
+    "vis_fixation_filets",
     "vis_oreilles",
+    "vis_oreilles_filets",
     "couvercle_boitier",
     "tige_extraction",
     "plateau_extraction",
     "piles",
     "bornier",
-    "vis_bornier"
+    "vis_bornier",
+    "bornier_plages",
+    "bornier_cosses",
+    "bornier_fils_rouge",
+    "bornier_fils_noir",
+    "piles_etiquette",
+    "piles_bande",
+    "vis_capuchon_filet"
    ],
    "r": "Quatre piles C de 1,5 V en série gardent la position des codeurs quand le robot est hors tension. On les change tous les ans, robot sous tension : capuchon, couvercle, puis on tire la tige."
   }
@@ -2982,14 +4352,48 @@
    [
     "vis_capuchon",
     "boitier"
+   ],
+   [
+    "vis_capuchon_filet",
+    "boitier"
+   ],
+   [
+    "vis_bornier",
+    "bornier"
+   ],
+   [
+    "vis_bornier",
+    "bornier_plages"
+   ],
+   [
+    "vis_fixation",
+    "boitier"
+   ],
+   [
+    "bornier_cosses",
+    "bornier_fils_rouge"
+   ],
+   [
+    "bornier_cosses",
+    "bornier_fils_noir"
+   ],
+   [
+    "vis_fixation_filets",
+    "boitier"
+   ],
+   [
+    "vis_fixation",
+    "vis_fixation_filets"
+   ],
+   [
+    "vis_oreilles",
+    "vis_oreilles_filets"
    ]
   ],
   "boite": {
    "x_min": "-W_b / 2",
    "x_max": "W_b / 2",
-   "y_min": "-H_b / 2",
    "y_max": "H_b / 2",
-   "z_min": "-P_c - h_bo - k_m3",
    "z_max": "z_top"
   },
   "mesures": [
@@ -3000,16 +4404,8 @@
     "z_max": "z_ct"
    },
    {
-    "piece": "vis_bornier",
+    "piece": "bornier_plages",
     "composantes": "n_bo"
-   },
-   {
-    "piece": "vis_fixation",
-    "composantes": 2
-   },
-   {
-    "piece": "vis_oreilles",
-    "composantes": 2
    },
    {
     "piece": "capuchon",
@@ -3034,7 +4430,16 @@
     "tige_extraction",
     "plateau_extraction",
     "bornier",
-    "vis_bornier"
+    "vis_bornier",
+    "bornier_plages",
+    "bornier_cosses",
+    "bornier_fils_rouge",
+    "bornier_fils_noir",
+    "piles_etiquette",
+    "piles_bande",
+    "vis_capuchon_filet",
+    "vis_fixation_filets",
+    "vis_oreilles_filets"
    ],
    "masses_volumiques": {
     "acier": "rho_pile"
@@ -3043,7 +4448,7 @@
  },
  "budget": {
   "corde": 0.02,
-  "triangles": 40000,
+  "triangles": 60000,
   "piece": 20000
  }
 }

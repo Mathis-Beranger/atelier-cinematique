@@ -22,13 +22,16 @@ MAT = {
     'aimant_s': ('#4A6FA8', 0.6, 0.4, 1), 'friction': ('#54483C', 0.0, 0.92, 1), 'pcb': ('#2E7D4F', 0.1, 0.6, 1),
     'puce': ('#1E2226', 0.2, 0.5, 1), 'verre': ('#BFD8EA', 0.1, 0.05, 0.45), 'laiton': ('#C9A24A', 0.9, 0.3, 1),
     'courroie': ('#22262B', 0.0, 0.8, 1), 'carbone': ('#1C1F23', 0.3, 0.35, 1), 'ressort': ('#9AA2AA', 0.9, 0.3, 1),
-    'graisse': ('#CDB262', 0.0, 0.35, 1), 'graisse_sk2': ('#93A878', 0.0, 0.35, 1), 'plastique': ('#E4E1DA', 0.0, 0.6, 1), 'orange': ('#D9621A', 0.2, 0.5, 1),
+    'graisse': ('#CDB262', 0.0, 0.35, 1), 'graisse_sk2': ('#B3BD9A', 0.0, 0.35, 1), 'plastique': ('#E4E1DA', 0.0, 0.6, 1), 'orange': ('#D9621A', 0.2, 0.5, 1),
     'peinture_noire': ('#1E2125', 0.1, 0.48, 1), 'alu_brut': ('#B9BEC4', 0.8, 0.34, 1), 'caoutchouc': ('#1A1B1D', 0.0, 0.7, 1),
     'acier_rectifie': ('#D3D8DE', 1.0, 0.16, 1), 'cuivre_emaille': ('#D07A3C', 0.75, 0.28, 1), 'acier_phosphate': ('#8A939E', 0.65, 0.45, 1),
     'del': ('#E9D3B0', 0.0, 0.25, 1),'polyamide': ('#C8BE9C', 0.0, 0.55, 1),      # lentille de la DEL du codeur ; cage et croisillon d'Oldham en polymère
     'acier_brunit': ('#34373B', 0.85, 0.38, 1),                                      # vis ISO 4762 à l'oxyde noir (brunissage)
     'etiquette': ('#E9BE1E', 0.0, 0.42, 1), 'encre': ('#1A1B1D', 0.0, 0.5, 1),       # plaque signalétique jaune (brochure FANUC αi-B / βi-B, p. 2 et 5) et son impression
-    'gaine_rouge': ('#9E2F28', 0.0, 0.55, 1),                                          # fil isolé
+    'gaine_rouge': ('#9E2F28', 0.0, 0.55, 1), 'gaine_blanche': ('#D9D7CE', 0.0, 0.55, 1), 'gaine_verte': ('#3E7F3B', 0.0, 0.55, 1), 'gaine_bleue': ('#2D5D9A', 0.0, 0.55, 1),      # fils isolés
+    # cartes électroniques (blender/circuit.py) : stratifié verre-époxy, vernis épargne nu et sur cuivre, étain des soudures, condensateur céramique, encre de sérigraphie
+    'fr4': ('#A39A63', 0.0, 0.6, 1), 'epargne': ('#0D4A2B', 0.0, 0.32, 1), 'epargne_cuivre': ('#1E6B3D', 0.0, 0.32, 1), 'etain': ('#C4C8CC', 0.95, 0.3, 1),
+    'ceramique': ('#9C7C58', 0.0, 0.5, 1), 'serigraphie': ('#DDDED8', 0.0, 0.55, 1), 'resine': ('#3A2A1E', 0.0, 0.4, 1),      # resine : imprégnation des bobines
 }
 # graisse : Harmonic Grease SK-1A, « jaune » ; graisse_sk2 : Harmonic Grease SK-2, « verte » (catalogue Harmonic Drive, Component Sets,
 # tableau 016-4) ; teintes exactes (graisse au savon de lithium, pâle) et brillant déduits

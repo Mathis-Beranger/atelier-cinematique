@@ -113,6 +113,74 @@ def graisse(N, m, cote, niveau, jeu=0.0, fond=0.12, k=7, phase=0.0, na=4):
     return [_enrouler(N, m, centre(i), C[:, 0], C[:, 1]) for i in range(N)]
 
 
+def ondulation(graine, theta, z=0.0):
+    """Bruit lisse et périodique en theta, reproductible, entre −1 et 1 : épaisseur irrégulière d'une graisse étalée à la spatule."""
+    rng = np.random.RandomState(graine)
+    s = 0.0
+    for k, a in ((2, 0.3), (5, 0.25), (9, 0.25), (17, 0.2), (31, 0.2)):
+        s = s + a * np.cos(k * np.asarray(theta) + rng.uniform(0, TAU) + rng.uniform(1.5, 4) * np.asarray(z))
+    return np.clip(s, -1, 1)
+
+
+def graisse_film(N, m, cote, niveau, z0, z1, irregulier=0.75, graine=1, jeu=0.0, fond=0.12, k=7, phase=0.0, na=4, nz=3):
+    """Film de graisse irrégulier au fond des creux : même empreinte que graisse(), mais son niveau varie d'un creux à l'autre et le long
+    de la dent (de niveau·(1 − irregulier) à niveau·(1 + irregulier)), s'amincit aux deux bouts et remonte le long des flancs (ménisque).
+    → (V, F) d'un maillage fermé, un cordon par creux."""
+    D = demi(m, cote, jeu, fond, 0.0, k)
+    n_mur, V, F = 4, [], []
+    rampe = np.linspace(0, 1, na + 2)[1:-1]
+    for i in range(N):
+        c = phase + (i if cote == 'int' else i + 0.5) * TAU / N
+        base = len(V)
+        for j in range(nz):
+            t = j / (nz - 1)
+            h = niveau * (1 + irregulier * float(ondulation(graine, i * TAU / N, 2.2 * t))) * (0.75 + t * (1 - t))
+            if cote == 'int':
+                y = -fond + h * np.linspace(0, 1, n_mur)
+                x = np.interp(y, D[:, 1], D[:, 0])
+                creux = -0.3 * h
+            else:
+                y = 2 + fond - h * np.linspace(0, 1, n_mur)
+                x = math.pi / 2 - np.interp(y, D[:, 1], D[:, 0])
+                creux = 0.3 * h
+            x = np.maximum(x, 1e-3)
+            u = 1 - 2 * rampe                              # surface : ménisque creux au milieu
+            X = np.r_[x, x[-1] * u, -x[::-1]]
+            Y = np.r_[y, y[-1] + creux * (1 - u * u), y[::-1]]
+            P = _enrouler(N, m, c, X, Y)
+            z = z0 + (z1 - z0) * t
+            V += [(float(a), float(b), z) for a, b in P]
+        n = 2 * n_mur + na
+        a = np.array(V[base:base + n])[:, :2]
+        sens = np.sum(a[:, 0] * np.roll(a[:, 1], -1) - a[:, 1] * np.roll(a[:, 0], -1)) > 0
+        faces = [tuple(range(n - 1, -1, -1)), tuple(range((nz - 1) * n, nz * n))]
+        faces += [(j * n + p, j * n + (p + 1) % n, (j + 1) * n + (p + 1) % n, (j + 1) * n + p) for j in range(nz - 1) for p in range(n)]
+        F += [tuple(base + q for q in (f if sens else f[::-1])) for f in faces]
+    return np.array(V), F
+
+
+def graisse_bourrelet(R, l, z_base, z_surface, creux, irregulier=0.4, graine=1, n=144, na=7):
+    """Graisse bourrée dans un roulement, entre deux bagues : anneau de demi-largeur l autour du rayon R, de z_base à une surface irrégulière
+    (z_surface au milieu, creux de plus le long des bagues : ménisque ; ± irregulier·creux de bosses et de manques). → (V, F) fermé."""
+    s = math.copysign(1.0, z_surface - z_base)
+    u = np.linspace(-1, 1, na)
+    V, F, k = [], [], na + 2
+    for i in range(n):
+        t = i * TAU / n
+        z = z_surface + s * creux * (u * u + irregulier * (ondulation(graine, t) + 0.6 * np.cos(2.2 * u + 3 * float(ondulation(graine + 1, t)))))
+        z = z if s > 0 else np.minimum(z, z_base - 0.05 * creux)
+        z = np.maximum(z, z_base + 0.05 * creux) if s > 0 else z
+        for r, h in [(R - l, z_base), *zip(R + l * u, z), (R + l, z_base)]:
+            V.append((r * math.cos(t), r * math.sin(t), float(h)))
+    for i in range(n):
+        a, b = i * k, (i + 1) % n * k
+        for p in range(k):
+            q = (p + 1) % k
+            f = (a + p, b + p, b + q, a + q)
+            F.append(f if s < 0 else f[::-1])
+    return np.array(V), F
+
+
 def rayons(N, m, cote, fond=0.12, relief=0.08):
     """(rayon du sommet des dents, rayon du fond des creux) du contour de profil()."""
     rp = m * N / 2
