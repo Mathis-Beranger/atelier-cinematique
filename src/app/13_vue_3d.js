@@ -87,11 +87,20 @@ function vuLibre(B, id, x, y, l, h, C) {
 const vuNom = J => { const m = /^(\D+)(\d+)$/.exec(J.label); return m ? '<tspan class="vu-m">' + m[1] + '</tspan><tspan class="vu-i" dy="4">' + m[2] + '</tspan><tspan dy="-4"> </tspan>' : J.label + ' '; };
 // Moteur dont on montre l'angle : celui qu'on survole, sinon le dernier réglé
 const vueQi = R => Math.min(R.joints.length - 1, PD.hov != null ? PD.hov : UI.qi);
+// Numéros des moteurs : le choix de Montrer. Dans une leçon qui n'affiche pas le panneau Montrer et qui parle des moteurs (panneau Moteurs
+// montré, ou moteur, axe, θ₂, q₃ cités dans son texte), ils sont montrés quand même : le choix mémorisé ne change pas.
+const VUE_LC = new Map();
+function vueNum(R) {
+  if (VUE.num || UI.ecran !== 'lecons') return VUE.num;
+  const st = MS[R.id], m = st && MISSIONS[R.id][st.i]; if (!m) return false;
+  if (!VUE_LC.has(m)) { const p = (m.pan || '').split(' '); VUE_LC.set(m, !p.includes('m') && (p.includes('q') || /moteur|axe [1-6]|[θq][₁-₆]/i.test([m.task, m.hint, m.learn, m.ask && m.ask.q].join(' ')))); }
+  return VUE_LC.get(m);
+}
 function vueDessin(R, F) {
   if (!T.ok || !R.body || !R.kit) return; vueInit();
   const S = VUE.s, pil = UI.ecran === 'piloter', net = pil || UI.ecran === 'courbes', vu = R.body.root.visible !== false;      // net : écrans dont le calque remplace les aides de la scène
   if (R.frameBase) R.frameBase.visible = !net && vu; if (R.frameTool) R.frameTool.visible = !net;
-  R.kit.badges.forEach(b => { b.sp.visible = VUE.num && vu; });
+  const num = vueNum(R); R.kit.badges.forEach(b => { b.sp.visible = num && vu; });
   if (net) { R.kit.arcs.forEach(a => { if (a) a.g.visible = false; }); R.kit.arrows.forEach(a => { if (a) a.g.visible = false; }); }      // l'éventail du calque remplace les secteurs de la scène
   const sansL = net && LBL === 'essentielles'; R.kit.labs.forEach(L => { if (sansL) { if (!L.off) { L.off = true; L._vu = true; } } else if (L._vu) { L.off = false; L._vu = false; } });
   const on = pil && vu && !T.op; vuShow(S.g, on); if (!on) { VUE.k = NaN; return; }
@@ -105,7 +114,7 @@ function vueDessin(R, F) {
   for (const L of T.labels) if (L.vis && !L.frm && L.w) B.push([L.cx - L.w / 2, L.cy - L.h / 2, L.cx + L.w / 2, L.cy + L.h / 2]);      // et les étiquettes de la scène (outil, A, B)
   // Robots plans et SCARA : le modèle géométrique ne dit pas à quelle hauteur est le bras ; les repères de ses moteurs sont dessinés à la hauteur de leur pastille
   if ((pdIs2D(R) || R.id === 'scara') && R.kit.badges.length === n) for (let j = 1; j <= (R.id === 'scara' ? 2 : n); j++) { R.kit.badges[j - 1].anchor.getWorldPosition(_vu.v); Fs[j].o = [Fs[j].o[0], Fs[j].o[1], _vu.v.z]; }
-  if (VUE.num) R.kit.badges.forEach(b => { const v = _vu.v.copy(b.sp.position).project(T.camera); if (v.z < 1) { const x = (v.x + 1) / 2 * T.w, y = (1 - v.y) / 2 * T.h; B.push([x - 14, y - 14, x + 14, y + 14]); } });
+  if (num) R.kit.badges.forEach(b => { const v = _vu.v.copy(b.sp.position).project(T.camera); if (v.z < 1) { const x = (v.x + 1) / 2 * T.w, y = (1 - v.y) / 2 * T.h; B.push([x - 14, y - 14, x + 14, y + 14]); } });
   const plus = (o, d, l) => [o[0] + d[0] * l, o[1] + d[1] * l, o[2] + d[2] * l];
   // Angle du moteur réglé : éventail de la référence (angle nul) à la position actuelle ; butées pendant le réglage ; axe qui glisse : un trait
   let fan = '', ar = '', rf = '', bu = '', al = null, am = null;      // am : point de l'éventail auquel l'étiquette se rattache
@@ -238,6 +247,12 @@ TESTS_ECRAN.push(add => {
     vueDessin(cur, null); let mem = ''; try { mem = localStorage.getItem('atelier2-montrer') || ''; } catch (e) {}
     const b = VUE.s.cot[0].style.display === 'none' && /"pos":false/.test(mem); $('vu-tous').click(); const c = VUE.base && VUE.axes && VUE.outil && !$('bc-mat').hidden && $('vu-tous').textContent === 'Cacher';
     add('Montrer : un clic cache les cotes, le choix est mémorisé, Tout voir ouvre la matrice', a && b && c, [a, b, c].map(v => v ? 'oui' : 'non').join(', '));
+    // Numéros coupés dans Piloter : une leçon qui parle des moteurs sans montrer le panneau Montrer les affiche quand même
+    const E0 = UI.ecran, R2 = byId.r2, i0 = MS.r2.i, vusN = () => { vueDessin(cur, null); return cur.kit.badges.length > 0 && cur.kit.badges.every(x => x.sp.visible); };
+    selectRobot('r2'); VUE.num = false; ecranSet('piloter'); refresh(); const n0 = vusN();
+    MS.r2.i = MISSIONS.r2.findIndex(x => (x.pan || '').split(' ').includes('q') && !(x.pan || '').split(' ').includes('m')); ecranSet('lecons'); refresh(); const n1 = vusN(), n2 = VUE.num;
+    MS.r2.i = i0; ecranSet(E0); refresh();
+    add('Leçons : numéros des moteurs montrés quand la leçon en parle, choix de Montrer inchangé', !n0 && n1 && n2 === false, [n0, n1, n2].join(', '));
   } finally {
     VUE_K.forEach(k => { VUE[k] = S0[k]; }); VUE.rep = S0.rep; PD.hov = S0.hov; UI.qi = S0.qi; VUE.n++;
     try { if (ls === null) localStorage.removeItem('atelier2-montrer'); else localStorage.setItem('atelier2-montrer', ls); } catch (e) {}
