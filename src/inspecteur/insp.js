@@ -42,6 +42,8 @@ const INSP_SKIP = new Set(['vis|tige', 'vis|gorge_helicoidale', 'vis|cannelure']
 // Couche de la pelure : 0 carénage du robot, 1 carters des actionneurs, 2 mécanismes
 const INSP_L1 = new Set(['servo_carter', 'servo_bride', 'servo_flasque', 'servo_capot', 'servo_plaque', 'bornier', 'connecteur', 'rv_boitier', 'hd_couronne']);
 const INSP_NUES = new Set(['equerre', 'r2_equerre', 'equerre_moteur', 'r3_vis_bride']);       // équerres et platines nues : elles ne cachent rien, la pelure ne les efface pas
+// Robots sans carénage : seules ces pièces en cachent d'autres et se vitrent. Le reste (bâti, bras, barres, vis, plateau) est la structure, pas une enveloppe : il reste opaque
+const INSP_VITREES = { r2: new Set(['r2_lanterne']), delta: new Set(['delta_capot', 'delta_trappe']) };
 Object.values(ORG).forEach(o => { (o.l1 || []).forEach(k => INSP_L1.add(k)); Object.assign(FICHES, o.fiches); });   // composants réels : carters, fiches de leur fiche
 // Sous-ensembles d'un organe : ceux de sa fiche de composant s'il en a, sinon ceux de sa famille
 const INSP_SUBS_MOD = new Map();
@@ -250,7 +252,7 @@ function inspBuild(R) {
       u = { id: U.size, key, base, piece: ip.piece || null, seg, org, cat: F.cat, layer, meshes: [], seul: !!org && (/^cable_(gaine|ame|cuivre)/.test(base) || !!o.userData.seul), box: new THREE.Box3(), hollow: layer === 0 && !!ip.mod && /^seg/.test(ip.grp || '') }; U.set(uid, u);
     }
     if (org && org.i === undefined && seg) org.i = seg - 1;                 // Delta : le réducteur RV n'a pas de numéro d'axe, son bras le donne
-    u.meshes.push(o); o.userData.unit = u; o.userData.m0 = o.material; if (!org && INSP_NUES.has(key)) u.layer = 2;
+    u.meshes.push(o); o.userData.unit = u; o.userData.m0 = o.material; if (!org && (INSP_NUES.has(key) || INSP_VITREES[R.id] && !INSP_VITREES[R.id].has(key))) u.layer = 2;
     o.castShadow = o.receiveShadow = false;
   });
   INSP.units = [...U.values()]; INSP.meshes = INSP.units.flatMap(u => u.meshes);
