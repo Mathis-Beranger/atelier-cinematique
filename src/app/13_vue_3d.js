@@ -108,20 +108,20 @@ function vueDessin(R, F) {
   if (VUE.num) R.kit.badges.forEach(b => { const v = _vu.v.copy(b.sp.position).project(T.camera); if (v.z < 1) { const x = (v.x + 1) / 2 * T.w, y = (1 - v.y) / 2 * T.h; B.push([x - 14, y - 14, x + 14, y + 14]); } });
   const plus = (o, d, l) => [o[0] + d[0] * l, o[1] + d[1] * l, o[2] + d[2] * l];
   // Angle du moteur réglé : éventail de la référence (angle nul) à la position actuelle ; butées pendant le réglage ; axe qui glisse : un trait
-  let fan = '', ar = '', rf = '', bu = '', al = null;
+  let fan = '', ar = '', rf = '', bu = '', al = null, am = null;      // am : point de l'éventail auquel l'étiquette se rattache
   if (VUE.ang) {
     const A = Fs[qi + 1], J = R.joints[qi], v = q[qi], o = P(A.o);
     if (A.pr) {
       const z = vuCol(A.M, A.ax), e = P(plus(A.o, z, A.pr * v)); ar = vuSeg(o, e);
       if (tient) bu = vuSeg(P(plus(A.o, z, A.pr * J.min)), P(plus(A.o, z, A.pr * J.max)));
-      if (o && e) al = [(o[0] + e[0]) / 2, (o[1] + e[1]) / 2, 1, 0];
+      if (o && e) { al = [(o[0] + e[0]) / 2, (o[1] + e[1]) / 2, 1, 0]; am = [al[0], al[1]]; }
     } else if (o) {
       const r = 46 * vuMm(R, A.o), pt = a => P(plus(A.o, vuDir(A, v, a), r)), m = Math.max(2, Math.ceil(Math.abs(v) / 5)), arc = [];
       for (let s = 0; s <= m; s++) arc.push(pt(v * s / m));
       const d = vuLigne(arc);
       if (d) {
         ar = d + vuSeg(o, arc[m]); rf = vuSeg(o, arc[0]); if (Math.abs(v) > 0.05) fan = 'M' + o[0].toFixed(1) + ' ' + o[1].toFixed(1) + 'L' + d.slice(1) + 'Z';
-        const mi = arc[m >> 1], ux = mi[0] - o[0], uy = mi[1] - o[1], l = Math.hypot(ux, uy) || 1; al = [o[0], o[1], ux / l, uy / l];
+        const mi = arc[m >> 1], ux = mi[0] - o[0], uy = mi[1] - o[1], l = Math.hypot(ux, uy) || 1; al = [o[0], o[1], ux / l, uy / l]; am = mi;
       }
       if (tient) {
         const lo = Math.max(J.min, v - 359), hi = Math.min(J.max, v + 359), nb = Math.max(2, Math.ceil((hi - lo) / 6)), bt = [];
@@ -132,7 +132,11 @@ function vueDessin(R, F) {
     vuShow(S.ag, !!al);
     if (al) {
       const val = J.unit === '°' ? fr(v, 1) + '°' : frInt(v) + ' mm', w = 44 + val.length * 8.6, d = 62 + Math.abs(al[2]) * w / 2 + Math.abs(al[3]) * 15;
-      const c = vuLibre(B, 'a', al[0], al[1], w, 30, [[al[2] * d, al[3] * d], [al[2] * (d + 26), al[3] * (d + 26)], [-al[3] * d, al[2] * d], [al[3] * d, -al[2] * d], [-al[2] * d, -al[3] * d], [al[2] * (d + 54), al[3] * (d + 54)]]);
+      // Places essayées : contre l'éventail, d'abord dans son axe, puis en tournant autour du moteur ; plus loin seulement si tout est pris
+      const rp = am ? Math.hypot(am[0] - al[0], am[1] - al[1]) : 0, tour = (g, plus) => { const cs = Math.cos(g * DEG), sn = Math.sin(g * DEG), ux = al[2] * cs - al[3] * sn, uy = al[2] * sn + al[3] * cs, l = rp + 12 + plus + Math.abs(ux) * w / 2 + Math.abs(uy) * 15; return [ux * l, uy * l]; };
+      const c = vuLibre(B, 'a', al[0], al[1], w, 30, [...[0, 40, -40, 80, -80, 125, -125, 180].map(g => tour(g, 0)), ...[0, 60, -60, 120, -120, 180].map(g => tour(g, 30)), [al[2] * (d + 54), al[3] * (d + 54)]]);
+      // Un trait fin relie l'étiquette à son éventail dès qu'elle en est écartée : on sait toujours de quel moteur elle parle
+      if (am) { const px = clamp(am[0], c[0] - w / 2, c[0] + w / 2), py = clamp(am[1], c[1] - 15, c[1] + 15); if (Math.hypot(px - am[0], py - am[1]) > 5) ar += vuSeg(am, [px, py]); }
       vuSet(S.agr, 'x', (c[0] - w / 2).toFixed(1)); vuSet(S.agr, 'y', (c[1] - 15).toFixed(1)); vuSet(S.agr, 'width', w.toFixed(0)); vuSet(S.agr, 'height', '30'); vuSet(S.agr, 'rx', '10');
       vuSet(S.agt, 'x', c[0].toFixed(1)); vuSet(S.agt, 'y', (c[1] + 5.5).toFixed(1)); vuTxt(S.agt, vuNom(J) + '= ' + val); S.agt.setAttribute('data-v', val);
     }

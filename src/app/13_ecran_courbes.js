@@ -26,7 +26,7 @@ function cbUn(R, k) {
 function cbCalc(R) {
   const k = cbCle(R); if (k === CB.key) return; CB.key = k; CB.J = CB.L = null; CB.t = 0; CB.n++; if (!k) return;
   CB.J = cbUn(R, 'J'); CB.L = cbUn(R, 'L');
-  const Tm = Math.max(CB.J.T, CB.L.T); CB.dt = [0.02, 0.05, 0.1, 0.2, 0.5, 1, 2].find(d => Tm / d <= 22) || 5;
+  const Tm = Math.max(CB.J.T, CB.L.T); CB.dt = CB_PAS.find(d => Tm / d <= 22) || 5;
 }
 const cbTm = () => Math.max(CB.J ? CB.J.T : 0, CB.L ? CB.L.T : 0, 1e-6);
 // Posture à l'instant t de la loi (même lecture que stepPlay), et rang de l'échantillon le plus proche
@@ -63,6 +63,7 @@ function poseTxt(R, p) {
 // ---------- Panneaux ----------
 // Gauche (#bc-tr, reconstruit avec le robot par bandBuild) : les deux mouvements, la vitesse de lecture, A et B, le cycle du robot qui l'a
 function courbesBuild(R) {
+  const g0 = $('cb-g'); if (g0 && g0.parentNode !== band) band.appendChild(g0);      // téléphone : le panneau des courbes est dans la carte, on le sort avant de la refaire
   const AB = (a, b, d) => '<svg aria-hidden="true" width="52" height="42" viewBox="0 0 52 42" fill="none"><path d="' + d + '" stroke="var(--c)" stroke-width="2.6" stroke-linecap="round"/><circle cx="' + a[0] + '" cy="' + a[1] + '" r="7.5" fill="#12161C" stroke="#fff" stroke-width="1.2"/><circle cx="' + b[0] + '" cy="' + b[1] + '" r="7.5" fill="#12161C" stroke="#fff" stroke-width="1.2"/><g font-size="9.5" font-weight="700" fill="#fff" text-anchor="middle"><text x="' + a[0] + '" y="' + (a[1] + 3.4) + '">A</text><text x="' + b[0] + '" y="' + (b[1] + 3.4) + '">B</text></g></svg>';
   const JOUE = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 22 22"><path d="M7 4.5v13l10-6.5z" fill="currentColor"/></svg>';
   const carte = (k, c, d, t, s) => '<button type="button" class="cb-carte ' + c + '" id="tr' + k + '" aria-pressed="false" title="' + t + '">' + d + '<span><strong>' + CB_NOM[k] + '</strong><em id="cb-e' + k + '">' + s + '</em></span><i>' + JOUE + '</i></button>';
@@ -76,6 +77,7 @@ function courbesBuild(R) {
     + (R.cycle ? '<button type="button" class="cb-cy" id="trCy" title="Cycle de référence des robots de prise et dépose : monter de 25 mm, traverser 305 mm, redescendre, puis revenir">Cycle 25-305-25</button>' : '')
     + '<p class="cb-msg" id="tr-msg" aria-live="polite"></p>';
   const q = s => document.querySelector('#bc-tr ' + s);
+  if (CB.place) CB.place();
   CB.el = { J: $('trJ'), L: $('trL'), eJ: $('cb-eJ'), eL: $('cb-eL'), ab: [$('tr-0'), $('tr-1')], msg: $('tr-msg'), v: [q('[data-cbv="1"]'), q('[data-cbv="3"]')], btns: [...document.querySelectorAll('#bc-tr button')] };
   CB.key = ''; CB.gk = CB.bk = CB.vk = '';
 }
@@ -116,6 +118,10 @@ function courbesBuild(R) {
   ['pointerup', 'pointercancel'].forEach(t => svg.addEventListener(t, () => { CB.tire = false; }));
   const mesure = () => { const w = $('cb-z').clientWidth; if (w && w !== CB.w) { CB.w = w; if (UI.ecran === 'courbes') refresh(); } cbIci(); };
   CB.mesure = mesure; if (window.ResizeObserver) new ResizeObserver(mesure).observe($('cb-z')); window.addEventListener('resize', mesure);
+  // Téléphone : les courbes viennent juste après « Jouer les deux », avant A et B, pour que le curseur de temps soit sous le pouce
+  const tel = window.matchMedia('(max-width:760px)');
+  CB.place = () => { const g = $('cb-g'), ab = document.querySelector('#bc-tr .cb-ab'); if (tel.matches && ab) { if (g.nextSibling !== ab) ab.parentNode.insertBefore(g, ab); } else if (g.parentNode !== band) band.appendChild(g); };
+  tel.addEventListener('change', () => { CB.place(); mesure(); }); CB.place();
 }
 // « Commence ici » : à droite de « Jouer les deux », tant qu'aucun mouvement n'a été lancé
 function cbIci() {
@@ -125,9 +131,9 @@ function cbIci() {
 // Comparaison : durée, chemin de l'outil, écart à la droite ; et pourquoi un mouvement est impossible
 function cbBars(R) {
   const J = CB.J, L = CB.L; if (!J || !L) return '<p class="cb-bad">Pose deux points A et B.</p>';
-  const u2 = v => fr(v, 2) + ' s', mm = v => frInt(v) + ' mm', mieux = (a, b, f, min) => !J.law || !L.law || L.fail || J.fail ? '' : Math.abs(a - b) < min ? '<em>égal</em>' : '<em class="' + (a < b ? 'q' : 'x') + '">− ' + f(Math.abs(a - b)) + '</em>';
-  const ligne = (m, v, mx, f) => '<div class="cb-b ' + (m.k === 'J' ? 'q' : 'x') + '"><span>' + CB_NOM[m.k] + '</span><i><u style="width:' + (m.law ? clamp(v / (mx || 1), 0.02, 1) * 100 : 0).toFixed(1) + '%"></u></i><b>' + (m.law ? f(v) : 'impossible') + '</b></div>';
-  const bloc = (t, a, b, f, min) => '<div class="cb-bt"><h3>' + t + '</h3>' + mieux(a, b, f, min) + '</div>' + ligne(J, a, Math.max(a, b), f) + ligne(L, b, Math.max(a, b), f);
+  const u2 = v => fr(v, 2) + ' s', mm = v => frInt(v) + ' mm', fini = m => !!m.law && !m.fail, mieux = (a, b, f, min) => !fini(J) || !fini(L) ? '' : Math.abs(a - b) < min ? '<em>égal</em>' : '<em class="' + (a < b ? 'q' : 'x') + '">− ' + f(Math.abs(a - b)) + '</em>';
+  const ligne = (m, v, mx, f) => '<div class="cb-b ' + (m.k === 'J' ? 'q' : 'x') + '"><span>' + CB_NOM[m.k] + '</span><i><u style="width:' + (fini(m) ? clamp(v / (mx || 1), 0.02, 1) * 100 : 0).toFixed(1) + '%"></u></i><b' + (fini(m) ? '>' + f(v) : ' class="cb-non">' + (m.law ? 'n’arrive pas à B' : 'impossible')) + '</b></div>';      // un mouvement qui s'arrête en route n'a ni durée ni longueur à comparer
+  const bloc = (t, a, b, f, min) => '<div class="cb-bt"><h3>' + t + '</h3>' + mieux(a, b, f, min) + '</div>' + ligne(J, a, Math.max(fini(J) ? a : 0, fini(L) ? b : 0), f) + ligne(L, b, Math.max(fini(J) ? a : 0, fini(L) ? b : 0), f);
   let h = bloc('Durée', J.T, L.T, u2, 0.005) + bloc('Chemin de l’outil', J.len, L.len, mm, 0.5) + bloc('Écart à la droite', J.emax, L.emax, mm, 0.5).replace(/<em class="x">[^<]*<\/em>/, '<em class="x">aucun en MoveL</em>');
   [J, L].forEach(m => { if (m.fail) h += '<p class="cb-bad"><b>' + CB_NOM[m.k] + (m.law ? ' s’arrête à ' + Math.round(m.fail.t * 100) + ' % du chemin' : ' impossible') + '.</b> ' + m.fail.msg + '</p>'; });
   return h;
@@ -142,7 +148,8 @@ function cbLignes(R) {
 }
 function cbVoir(R) {
   const m = CB[CB.sel], k = CB.sel, c = CB.courbe, J = CB.J; if (!m || !m.law) return m && m.fail ? CB_NOM[k] + ' est impossible entre ces deux points : ' + m.fail.msg : '';
-  if (m.fail) return CB_NOM[k] + ' ne va pas jusqu’à B : ' + m.fail.msg + ' Déplace A ou B, ou choisis ' + CB_NOM[k === 'L' ? 'J' : 'L'] + '.';
+  const o = CB[k === 'L' ? 'J' : 'L'];
+  if (m.fail) return CB_NOM[k] + ' s’arrête à ' + Math.round(m.fail.t * 100) + ' % du chemin, il n’arrive pas à B. ' + m.fail.msg + ' Déplace A ou B' + (o && o.law && !o.fail ? ', ou choisis ' + CB_NOM[o.k] : '') + '.';
   if (c === 'eca') return k === 'L' ? '0 mm du début à la fin : l’outil suit exactement la ligne droite de A à B.' : J.emax < 1 ? 'Ici MoveJ suit presque la ligne droite : les deux chemins se confondent.' : 'Au plus loin, l’outil passe à ' + frInt(J.emax) + ' mm de la ligne droite. S’il y a un obstacle là, il le touche.';
   if (c === 'ang') {
     if (k === 'J') return 'Chaque moteur tourne d’un trait, sans revenir en arrière. Ils partent et arrivent tous ensemble.';
@@ -186,7 +193,10 @@ function cbCurseur(R) {
 }
 // ---------- Scène : les deux chemins, leurs chevrons à intervalle de temps régulier, l'écart le plus grand ----------
 // Rangs des échantillons où tombe un chevron : un tous les CB.dt secondes
-function cbChevrons(m) { const J = [], n = m.law.samples.length - 1; for (let t = CB.dt; t < m.T - CB.dt * 0.25; t += CB.dt) J.push(Math.round(t / m.T * n)); return J; }
+function cbChevrons(m, dt = CB.dt) { const J = [], n = m.law.samples.length - 1; for (let t = dt; t < m.T - dt * 0.25; t += dt) J.push(Math.round(t / m.T * n)); return J; }
+const CB_PAS = [0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5];
+// Intervalle de temps des chevrons selon la longueur des chemins à l'écran : le même pour les deux mouvements, assez grand pour qu'ils ne se touchent pas (18 px en moyenne)
+function cbPas(L) { let d = CB.dt; ['J', 'L'].forEach(k => { const m = CB[k]; if (m.law && L[k] > 0) d = Math.max(d, CB_PAS.find(p => m.T / p <= L[k] / 18) || 99); }); return d; }
 function cbScene(R) {
   if (!VUE.s || !R.body) return;
   const c = UI.ecran === 'courbes', g = VUE.s.cb, on = c && !T.op && R.body.root.visible !== false && !!CB.J && !!CB.L && CB.key.startsWith(R.id + '|');
@@ -195,11 +205,13 @@ function cbScene(R) {
   if (!CB.sc) { const mk = VUE.mk, S = CB.sc = {}; ['hJ', 'hL', 'pJ', 'pL', 'cJ', 'cL', 'eh', 'ec', 'bad'].forEach(k => { S[k] = mk('path', 'cb-' + k, g); }); S.eg = mk('g', 'cb-eg', g); S.er = mk('rect', '', S.eg); S.et = mk('text', '', S.eg); }
   const k = vuCle(R, [CB.n, CB.sel === 'J' ? 1 : 2, CB.courbe.charCodeAt(0)]); if (k === CB.sk) return; CB.sk = k;
   const S = CB.sc, P = p => vuP(R, p), z = R.floorTool ? 2 : 0, pz = p => P(z ? [p[0], p[1], p[2] + z] : p);
+  const PR = {}, LG = {}; ['J', 'L'].forEach(kd => { const m = CB[kd]; if (!m.law) return; const pr = PR[kd] = m.pts.map(pz); let l = 0; for (let j = 4; j < pr.length; j += 4) if (pr[j] && pr[j - 4]) l += Math.hypot(pr[j][0] - pr[j - 4][0], pr[j][1] - pr[j - 4][1]); LG[kd] = l; });
+  const pas = CB.pas = cbPas(LG);
   ['J', 'L'].forEach(kd => {
     const m = CB[kd]; let d = '', ch = '';
     if (m.law) {
-      const pr = m.pts.map(pz); for (let j = 0; j < pr.length; j += 4) { const p = pr[j]; if (p) d += (d ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }
-      cbChevrons(m).forEach(j => { const p = pr[j], a = pr[Math.max(0, j - 3)], b = pr[Math.min(pr.length - 1, j + 3)]; if (!p || !a || !b) return; const ux = b[0] - a[0], uy = b[1] - a[1], l = Math.hypot(ux, uy); if (l < 0.05) return; const x = ux / l * 5, y = uy / l * 5; ch += 'M' + (p[0] - x - y).toFixed(1) + ' ' + (p[1] - y + x).toFixed(1) + 'L' + (p[0] + x * 0.4).toFixed(1) + ' ' + (p[1] + y * 0.4).toFixed(1) + 'L' + (p[0] - x + y).toFixed(1) + ' ' + (p[1] - y - x).toFixed(1); });
+      const pr = PR[kd], tc = clamp(LG[kd] / Math.max(1, m.T / pas) / 5, 3, 5); for (let j = 0; j < pr.length; j += 4) { const p = pr[j]; if (p) d += (d ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }
+      cbChevrons(m, pas).forEach(j => { const p = pr[j], a = pr[Math.max(0, j - 3)], b = pr[Math.min(pr.length - 1, j + 3)]; if (!p || !a || !b) return; const ux = b[0] - a[0], uy = b[1] - a[1], l = Math.hypot(ux, uy); if (l < 0.05) return; const x = ux / l * tc, y = uy / l * tc; ch += 'M' + (p[0] - x - y).toFixed(1) + ' ' + (p[1] - y + x).toFixed(1) + 'L' + (p[0] + x * 0.4).toFixed(1) + ' ' + (p[1] + y * 0.4).toFixed(1) + 'L' + (p[0] - x + y).toFixed(1) + ' ' + (p[1] - y - x).toFixed(1); });
     }
     vuSet(S['p' + kd], 'd', d); vuSet(S['h' + kd], 'd', d); vuSet(S['c' + kd], 'd', ch); vuSet(S['p' + kd], 'class', 'cb-p' + kd + (CB.sel === kd ? ' sel' : '')); vuSet(S['c' + kd], 'class', 'cb-c' + kd + (CB.sel === kd ? ' sel' : ''));
   });
@@ -264,6 +276,9 @@ TESTS_ECRAN.push(add => {
     selectRobot('r2'); const R = cur, pa = esPose(R, 0, [-170, 70], { elbow: 1 }) && esPose(R, 1, [170, 70], { elbow: 1 }); refresh();
     const L = CB.L, t = $('cb-bars').textContent;
     add('MoveL impossible : la raison est écrite', pa && !!L && !!L.fail && t.includes(L.fail.msg) && !!CB.J.law && /impossible|s’arrête/.test(t), L && L.fail ? L.fail.msg.slice(0, 70) : 'pas d’échec');
+    const bs = [...document.querySelectorAll('#cb-bars .cb-b.x b')].map(b => b.textContent), sansT = !$('cb-bars').querySelector('.cb-bt em') && bs.length === 3 && bs.every(x => x === 'n’arrive pas à B') && !t.includes(fr(L.T, 2) + ' s');
+    CB.sel = 'L'; CB.courbe = 'eca'; refresh(); const vo = $('cb-voir').textContent;
+    add('MoveL incomplet : aucune comparaison de durée ni de longueur affichée', pa && !!L.law && !!L.fail && sansT && /n’arrive pas à B/.test(vo) && !/exactement/.test(vo), bs.join(' | ') + ' · ' + vo.slice(0, 60));
     add('Courbes : le pupitre complet ne s’ouvre plus tout seul', panel.hidden, panel.hidden ? 'fermé' : 'ouvert');
   } finally {
     playing = null; BD.next = []; ROBOTS.forEach((R, i) => { R.poses = S0.poses[i]; R.traces = S0.traces[i]; R.msg = null; if (T.ok) rebuildTraces(R); }); CB.sel = S0.sel; CB.courbe = S0.courbe; CB.lent = S0.lent; CB.vu = S0.vu; CB.key = '';
