@@ -426,7 +426,7 @@ function bandSync(R) {
   BD.act.pad.forEach(b => b.setAttribute('aria-pressed', document.body.classList.contains('padon')));
   const wp = $('wk-prgtog'); if (wp) wp.setAttribute('aria-pressed', prgShow);
   if (FB.ok) R.gestG.visible = UI.trace;
-  $('trbtn').setAttribute('aria-pressed', UI.trace); $('lblchip').setAttribute('aria-pressed', LBL !== 'aucune'); if ($('robotsel').value !== R.id) $('robotsel').value = R.id; aspectSync();
+  $('trbtn').setAttribute('aria-pressed', UI.trace); if ($('robotsel').value !== R.id) $('robotsel').value = R.id; aspectSync();
   if (drawer.hidden === prgShow) drawer.hidden = !prgShow;
   guideSync();
   const X = ECRANS[UI.ecran]; if (X && X.sync) X.sync(R);
@@ -510,7 +510,6 @@ function bandSync(R) {
   $('seulbtn').addEventListener('click', () => { const on = document.body.classList.toggle('seul'); $('seulbtn').setAttribute('aria-pressed', on); if (window.layoutSync) layoutSync(); });
   $('departbtn').addEventListener('click', () => { robotReset(cur); refresh(); });
   $('trbtn').addEventListener('click', () => { UI.trace = !UI.trace; refresh(); });
-  $('lblchip').addEventListener('click', () => { LBL = LBL === 'aucune' ? 'essentielles' : 'aucune'; lblSync(); memoriser('atelier2-labels', LBL); refresh(); });
   $('keep2').addEventListener('click', () => $('keep').showModal()); $('guide2').addEventListener('click', () => guideStart());
   document.body.dataset.volet = 'q';
   $('volets').addEventListener('click', e => { const b = e.target.closest('[data-volet]'); if (!b) return; document.body.dataset.volet = b.dataset.volet; qsa('#volets [data-volet]').forEach(x => x.setAttribute('aria-pressed', x === b)); if (window.layoutSync) layoutSync(); });
