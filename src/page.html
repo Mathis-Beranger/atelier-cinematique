@@ -112,6 +112,8 @@ try { var t = localStorage.getItem('atelier2-theme'); document.documentElement.d
 <p class="verre phrase" id="phrase"></p>
 <section class="band" id="band" aria-label="Commandes du robot">
   <div class="col col-g">
+    <section class="verre pan" id="lc-liste" aria-label="Leçons du robot"></section>
+    <aside class="verre pg-fiche" id="side" aria-label="Postes industriels" hidden><section id="mission" aria-label="Poste"></section></aside>
     <section class="verre pan" id="bc-q" aria-label="Moteurs"></section>
     <section class="verre pan" id="bc-m" aria-label="Montrer sur le robot">
       <div class="tete"><h2>Montrer</h2><button type="button" class="ico petit" id="departbtn" aria-label="Remettre le robot au départ" title="Robot au départ, points A et B d’origine, traces effacées"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9a7 7 0 1 1-.6 4.5"/><path d="M4 4.5V9h4.5"/></svg></button></div>
@@ -131,13 +133,15 @@ try { var t = localStorage.getItem('atelier2-theme'); document.documentElement.d
       <p class="vu-xyz" id="vu-xyz" hidden><span><i style="--k:var(--ax)"></i><span class="m">x</span></span><span><i style="--k:var(--ay)"></i><span class="m">y</span></span><span><i style="--k:var(--az)"></i><span class="m">z</span></span></p>
     </section>
     <section class="verre pan" id="bc-es" aria-label="Essais en un clic">
-      <div class="tete"><div><h2>Essais en un clic</h2><p>Clique, puis regarde le robot</p></div></div>
+      <div class="tete"><div><h2>Essais en un clic</h2><p>Clique, puis regarde le robot</p></div><button type="button" class="tous" id="es-plie" aria-expanded="false" aria-controls="essais" title="Montrer ou replier la liste des essais">Voir</button></div>
       <div class="essais" id="essais" role="group" aria-label="Essais en un clic"></div>
       <div class="puces"><button type="button" class="puce" id="keep2" title="Les définitions, en une page">À retenir</button><button type="button" class="puce" id="guide2" title="Quatre gestes pour prendre l’atelier en main">Guide</button></div>
     </section>
     <section class="verre pan bcard tr" id="bc-tr" aria-label="Trajectoire A vers B"></section>
   </div>
   <div class="col col-d">
+    <section class="verre pan" id="lc-fiche" aria-label="Leçon en cours"></section>
+    <section class="verre pan" id="pg-prog" aria-label="Programme du poste"><section id="drawer" aria-label="Lignes du programme" hidden></section></section>
     <section class="verre pan" id="bc-x" aria-label="Placer l’outil"></section>
     <section class="verre pan" id="bc-u" aria-label="Mon repère" hidden></section>
     <section class="verre pan sing" id="sgauge" aria-label="Singularité"></section>
@@ -156,10 +160,6 @@ try { var t = localStorage.getItem('atelier2-theme'); document.documentElement.d
   <button type="button" class="ico" id="themebtn" aria-pressed="false" aria-label="Mode sombre" title="Basculer entre le mode clair et le mode sombre"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 13.2A7.4 7.4 0 0 1 8.8 4.5a7.4 7.4 0 1 0 8.7 8.7z"/></svg></button><button type="button" class="ico" id="seulbtn" aria-pressed="false" aria-label="Robot seul, sans les panneaux" title="Robot seul, sans les panneaux"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4H4v4M14 4h4v4M8 18H4v-4M14 18h4v-4"/><circle cx="11" cy="11" r="2.2"/></svg></button>
 </div>
 
-<aside class="side card" id="side" aria-label="Ateliers industriels" hidden>
-  <section class="lesson" id="mission" aria-label="Atelier"></section>
-</aside>
-<section class="drawer card" id="drawer" aria-label="Programme du poste" hidden></section>
 <div class="charge" id="charge" role="status" aria-live="polite" hidden><span id="charge-t">Chargement</span><i class="charge-b" aria-hidden="true"><u id="charge-u"></u></i><small id="charge-n"></small></div>
 <aside class="panel card" id="panel" aria-label="Pupitre complet" hidden></aside>
 <dialog class="find" id="find" aria-label="Rechercher dans l’atelier">
