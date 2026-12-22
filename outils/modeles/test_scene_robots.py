@@ -149,7 +149,7 @@ class Scene(ScenePage, unittest.TestCase):
         for nom, bord, plein in L:
             with self.subTest(nom):
                 self.assertEqual(bord, 0)
-                self.assertGreater(plein, 0.25)                    # le décalque n'est pas vide pour autant
+                self.assertGreater(plein, 0.03 if '@orifices' in nom else 0.25)      # le décalque n'est pas vide pour autant (@orifices : un tracé à l'encre, pas une plaque)
 
     def test_decals_gardent_couleur_et_proportions(self):
         for nom, rouge, ratio in self.val('noms_decals'):
@@ -158,7 +158,7 @@ class Scene(ScenePage, unittest.TestCase):
                 self.assertEqual(len(champs), 4)
                 l, h = map(float, champs[3].split('x'))
                 self.assertAlmostEqual(ratio, l / h, delta=0.03)
-                if champs[1].startswith('@'):
+                if champs[1].startswith('@') and champs[1] != '@orifices':             # @orifices : tracé blanc teinté par la couleur, comme un texte
                     self.assertAlmostEqual(rouge, 1.0, places=3)       # texture en couleurs : teinte blanche
 
     def test_grain_visible_mais_discret(self):

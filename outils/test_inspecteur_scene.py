@@ -20,7 +20,8 @@ window.I = {
       if (!o.isMesh || !['faisceau', 'tuyau_air'].includes(o.userData.fi)) return;
       const P = o.geometry.attributes.position, centre = (a, n) => { const c = V(); for (let k = 0; k < n; k++) c.add(V().fromBufferAttribute(P, a + k)); return c.divideScalar(n).applyMatrix4(o.matrixWorld); };
       if (o.geometry.type === 'SphereGeometry') return E.push([o.getWorldPosition(V())]);
-      const p = o.geometry.parameters, m = o.userData.m || p.radialSegments + 1, n = o.userData.m ? m : m - 1;
+      const p = o.geometry.parameters || {}, m = o.userData.m || p.radialSegments + 1, n = o.userData.m ? m : m - 1;
+      if (!m) { o.geometry.computeBoundingBox(); return E.push([o.geometry.boundingBox.getCenter(V()).applyMatrix4(o.matrixWorld)]); }      // manchon d'une articulation (pièce tournée) : son milieu
       E.push([centre(0, n), centre(P.count - m, n)]);
     });
     const père = E.map((e, i) => i), racine = i => père[i] === i ? i : (père[i] = racine(père[i]));
