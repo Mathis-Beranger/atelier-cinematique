@@ -291,7 +291,7 @@ const USURE = {
   souple: { a: 0.08, ar: 0.05, c: 0.25, cr: 0.1, p: [0.16, 0.15, 0.14], o: 0.7 },
 };
 const usureDe = name => name === 'verre' ? null : /^(acier|alu(?!_noir)|vis_acier|ressort|laiton|cuivre|fonte|toles|aimant)/.test(name) ? 'metal'
-  : /^(caoutchouc|courroie|friction|polyamide|pcb|puce|del)/.test(name) ? 'souple' : 'peinture';
+  : /^(caoutchouc|courroie|friction|polyamide|pcb|puce|del|etiquette|encre|gaine)/.test(name) ? 'souple' : 'peinture';
 const GLB_US = new WeakMap();            // matière → { t : carte d'occlusion fine, a, b : réglages de USURE } (hors de userData, que clone() recopie en JSON)
 // Occlusion (attribut « ao ») et usure (masques cuits) dans un nuanceur physique : partagé par l'atelier (glbAO) et l'inspecteur (inspVar)
 // base : la matière d'origine. Lumière d'appoint (apK) : une grande source douce autour de l'objectif, comme l'anneau d'un photographe, vue par les
@@ -417,7 +417,7 @@ const ORG_FINI = {
   alu_noir: { c: '#24262B', r: 0.36, m: 0, i: 1.7, env: 1.7 },                   // anodisation noire : couche d'alumine (indice 1,7), plus satinée qu'une peinture
   peinture_noire: { c: '#2A2D31', r: 0.52, m: 0, env: 1.9 }, puce: { c: '#26292E', r: 0.42, m: 0, env: 1.7 },
   caoutchouc: { c: '#2B2B2C', r: 0.86, m: 0, env: 1.1 }, courroie: { c: '#2C2E31', r: 0.82, m: 0, env: 1.2 },
-  pcb: { r: 0.3, cc: 0.6, ccr: 0.15, env: 1.1 },                                // vernis épargne brillant sur le verre-époxy
+  pcb: { r: 0.45, cc: 0.35, ccr: 0.35, env: 1 },                                // vernis épargne brillant sur le verre-époxy
   aimant_n: { r: 0.62, m: 0.15, env: 1 }, aimant_s: { r: 0.62, m: 0.15, env: 1 } };   // aimants frittés revêtus : mats (couleurs des pôles gardées)
 function orgFinish(m) {
   m.userData.appoint = true;
@@ -702,7 +702,7 @@ function ecoOrgane(K, key, i, g, inner, rot, inv) {
   const V = DYN[K.id].vmax, rv = K.id === 'delta', poignet = K.id === 'r6' && i === 5, k = poignet ? ecoPoignetK(V[4], V[5]) : ecoRapport(V[i] * Math.abs(e));
   const entree = poignet ? q => s * ecoPoignet(q[4], q[5], k)[fam === 'servo' ? 'moteur' : 'sortie'] * DEG : q => s * (rv ? k : -k) * q[i] * DEG, sortie = q => s * q[i] * DEG;
   if (fam === 'servo') K.spin.push({ nom: 'servo.rotor', o: rot, f: entree });
-  else if (fam === 'fha') K.spin.push({ nom: 'fha.sortie', o: rot, f: sortie });       // actionneur creux : sa bride de sortie suit le segment mené
+  else if (fam === 'fha') K.spin.push({ nom: 'fha.sortie', o: rot, f: sortie }, { nom: 'fha.rotor', o: g.userData.rotor, f: entree });       // actionneur creux : sa bride de sortie suit le segment mené, l'arbre creux (rotor, came, disque du codeur) tourne à la vitesse du moteur
   else if (fam === 'hd') {
     // générateur d'onde : came, bague intérieure et moyeu tournent avec l'entrée ; la bague extérieure du roulement souple, frettée dans la flexspline,
     // prend l'ellipse mais sa matière suit la sortie (anneau souple, meca.js)
@@ -724,7 +724,8 @@ function ecoOrgane(K, key, i, g, inner, rot, inv) {
     // de la sortie (N fois plus vite), l'arbre intermédiaire en sens inverse (Z4 / Z3 fois plus vite). Les pièces retirées (engrenages, rotor, frein) ne se
     // montrent que dans l'écorché, où le carter est coupé.
     const B = MECA.bloc, A = { out: sortie, half: q => sortie(q) / 2, in: q => sortie(q) * B.N, inter: q => -sortie(q) * B.Z4 / B.Z3, interhalf: q => -sortie(q) * B.Z4 / B.Z3 / 2 };
-    const pieces = ecoPieces(key, 'fixe', inner).concat(ecoPieces(key, 'detail', ecorcheSeul(K, i, inner), b => !!A[KD[b]]));
+    // Le corps du moteur passe en verre aussi : son stator, ses bobines et l'électroaimant du frein, fixes, se montrent avec le rotor.
+    const pieces = ecoPieces(key, 'fixe', inner).concat(ecoPieces(key, 'detail', ecorcheSeul(K, i, inner), b => !!A[KD[b]] || /^(moteur_(stator|bobinage)|frein_(armature|electroaimant)|capteur_stator)$/.test(b)));
     pieces.forEach(({ m, base }) => {
       if (/^(carter|couvercle)$/.test(base)) m.userData.coupe = 'alu'; else if (/^(vis|rondelles|bouchons|joint)/.test(base)) m.userData.coupe = 'pose';      // écorché en coupe (09_coupe.js) : le train d'engrenages reste entier
       const c = KD[base], f = A[c]; if (!f) return;
@@ -908,6 +909,7 @@ function organ(K, M, key, parent, o) {
   // inspecteur : toutes les pièces ; key : la famille (fiches, éclaté, sous-ensembles, animation), mod : le modèle (rôles, cotes, rapport)
   if (o.detail && !K.insp) glbPiece(K, M, key, 'detail', inner);
   if (K.insp) { glbPiece(K, M, key, 'detail', inner); glbPiece(K, M, key, 'detail_tourne', rot); g.userData.orgInst = { key: fam, mod: key, i: o.i }; }
+  if (fam === 'fha') g.userData.rotor = glbPiece(K, M, key, 'rotor', inner);
   g.userData.rot = rot;                                                   // groupe tournant de l'organe (rotor d'un moteur) : ce qu'on y ajoute tourne avec lui
   if (o.tourne && K.live) K.spin.push({ nom: fam + '.tourne', o: rot, f: o.tourne });
   else if (vif || (K.insp && fam === 'fha' && o.i !== undefined)) ecoOrgane(K, key, i, g, inner, rot, o.inv);      // inspecteur : la sortie d'un actionneur creux suit l'axe
@@ -1275,12 +1277,12 @@ function build2R(M, K) {
 // de la gaine au moteur J1 et au bornier du boîtier à piles. Bras 2 : du bout de la gaine aux moteurs J3 et J4 (connecteurs sur leur face tournée vers
 // l'axe J2, près de l'arrière : le modèle de la vis n'a pas les leurs), et, le long de l'axe J2, jusqu'au moteur J2 que porte le bras 1 : sur l'axe,
 // les deux tronçons restent bout à bout quel que soit l'angle. Moteurs J1 et J2 : leurs points de branchement (ORG.cx). Puissance en noir, codeur en gris.
-// Vis de fixation d'un β0.2/5000iS : deux M4 × 45 (ISO 4762, tête φ 7 × 4) par ses deux trous φ 4,5, sur φ 46 à 45° ([FANUC-BIS] fig. 3 (a)). Les trous traversent tout le moteur
-// (flasque arrière, carter, bride de 7,4 mm) ; les têtes logent dans les poches du flasque arrière (fond à 39,7 mm de la face de bride : fiche servomoteur_fanuc_b02is.json,
-// z_fl − p_cb) et les vis dépassent de 5,3 mm sous la bride, dans le taraudage du support. Longueur déduite. g : le moteur (organ).
+// Vis de fixation d'un β0.2/5000iS : deux M4 × 10 (ISO 4762, tête φ 7 × 4) par ses deux trous φ 4,5, sur φ 46 à 45°. [FANUC-BIS] éd. 08, § 1.3.3.1, p. 50, vue de côté : les deux
+// coins du corps sont dégagés en équerre sur toute sa longueur, à 5 mm de la face d'appui (cote « 5 ») : la tête y descend et serre 5 mm de bride (z_en de la fiche
+// servomoteur_fanuc_b02is.json). La vis dépasse de 5 mm sous la bride, dans le taraudage du support. Longueur déduite. g : le moteur (organ).
 function visBrideB02(M, g, fiche) {
   const v = fi(new THREE.Group(), fiche); v.position.copy(g.position); v.quaternion.copy(g.quaternion); v.userData.ex = [[0, 0, 1], ORG.servo40.L + 70, 1]; g.parent.add(v);
-  const zt = 39.7, L = 45, d = 23 / Math.SQRT2;
+  const zt = 5, L = 10, d = 23 / Math.SQRT2;
   [[d, d], [-d, -d]].forEach(([x, y]) => { const t = pxVis(3.5, [x, y, zt], [0, 0, 1], M.metal); t.scale.z = 4 / 3.85; v.add(t, at(cyl('z', 2, L, M.metal, { f: 0.2 }), x, y, zt - L)); });
   return v;
 }
@@ -1510,7 +1512,7 @@ function buildScara(M, K) {
   // plaque du moteur J3, les colonnettes du moteur J4 et le palier de l'écrou de cannelure. Fichier autonome : le corps plein de la CAO, dans le segment.
   const fonteBras2 = glbGroupe('scara', 'bras2').length > 0;
   if (fonteBras2) glbPiece(K, M, 'scara', 'bras2', j2).userData.coupe = 'fonte';
-  // Vis du moteur J2 : deux M4 × 12 (ISO 4762, tête φ 7 × 4) par les deux trous φ 4,5 de sa bride, sur φ 46 à 45° ([FANUC-BIS] fig. 3 (a)), vissées dans le fond du moyeu.
+  // Vis du moteur J2 : deux M4 × 10 (visBrideB02) par les deux trous φ 4,5 de sa bride, vissées dans le fond du moyeu.
   const mj2 = K.live && fonteBras2 && K.mot.find(m => m.i === 1);
   if (mj2) { visBrideB02(M, mj2.g, 'scara_vis_moteur_j2'); douilleArbre(M, mj2.g, 'servo40', 4, RECUL_J2); }
   ringAt(K, M, 1, j2, 'z', 64, [0, 0, -10]);

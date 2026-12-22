@@ -151,6 +151,8 @@ du J4 ; les oreilles de la lanterne du frein sont des bagues. Les trous sont au 
 **Vis des β0.2iS corrigées.** D'après la figure FANUC, les deux trous de fixation traversent tout le moteur et les têtes logent
 dans les poches du flasque arrière : les vis courtes posées sur la bride sont remplacées par des M4 × 45 passées par l'arrière
 (longueur déduite). Plus aucune vis dans la matière d'un moteur.
+**Repris le 2026-12-21** d'après l'édition 08 du manuel (B-65302EN/08, § 1.3.3.1, p. 50) : les deux coins de fixation du β0.2iS sont dégagés en équerre
+sur toute la longueur du corps, à 5 mm de la face d'appui. Ce sont donc deux vis M4 × 10 (longueur déduite), têtes sur la bride, dans ces dégagements.
 
 **Plaque du moteur J3 : fait.** La figure 3 (b) de FANUC est une vue de dessus sans repère. Lue telle quelle, la vis B tombait
 dans un brin de la courroie de l'axe 3 ; aucune rotation de la plaque ne la dégage sans que la plaque bute dans la paroi en

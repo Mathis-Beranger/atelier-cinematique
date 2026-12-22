@@ -189,7 +189,7 @@ function r2Bride(M, w, h, l = 6) {
 }
 // Lanterne du servomoteur d'un axe du 2R, sous le plat porteur (axe vertical en x, bride du moteur en fl, plat en fl + hL). Le moteur tient par les trous de sa bride, comme sur la machine
 // de FANUC (B-65302EN/01, fig. 3 (a)) : β0.2iS, 2 trous φ 4,5 sur φ 46, à 45° dans le repère du moteur (le moteur est retourné : 135° et 315° dans la scène). Deux vis M4 à six pans creux
-// traversent le moteur de part en part (site : M4 × 45, têtes dans les poches du flasque arrière) et se vissent dans le fond de la lanterne (alésage φ 30 : le centrage du moteur). La lanterne est
+// serrent la bride (site : M4 × 10, têtes au fond des encoches des coins, à 5 mm de la face d'appui ; B-65302EN/08, p. 50) et se vissent dans le fond de la lanterne (alésage φ 30 : le centrage du moteur). La lanterne est
 // une seule pièce tournée puis fraisée (aluminium, φ 60 × 32) : fond de 8, quatre piliers sur les axes x et y, loin des vis du moteur (135° et 315°) et des taraudages a-b de la bride du
 // réducteur (45° et 225°, vis M3 par-dessous), couronne de 4 contre le plat ; par ses fenêtres on voit et on serre l'accouplement. Quatre vis M4 × 35, lamées par-dessous hors de l'emprise □ 40 du
 // moteur, la traversent jusque dans le plat. Tout est déduit (le 2R n'a pas de fabricant) sauf les trous de la bride du moteur. Fichier autonome : le moteur de remplacement (β0.4iS × 2/3, Mo.s)
@@ -205,7 +205,7 @@ function r2Lanterne(M, live, parent, x, fl, hL, Mo, mo) {
     u.plaque(cercle(0, 0, ro, 64), 4, { z: hL - 4, c: 0.5, trous: [{ x: 0, y: 0, r: ri, n: 48 }, ...vis.map(({ x: px, y: py, r }) => ({ x: px, y: py, r, c: 0 }))] });
   }), x, 0, fl), 'r2_lanterne'); lant.userData.coupe = 'alu'; lant.userData.ex = [[0, 0, -1], 18, 1]; parent.add(lant);
   if (!live) return;
-  // site : deux M4 × 45 passées par l'arrière du β0.2iS, têtes dans les poches du flasque arrière, 5,3 mm dans la lanterne (visBrideB02, comme sur le SR-3iA) ;
+  // site : deux M4 × 10 dans les encoches des coins du β0.2iS, 5 mm dans la lanterne (visBrideB02, comme sur le SR-3iA) ;
   // fichier autonome : têtes sur la face arrière de la bride du moteur de remplacement
   if (sc === 1 && mo) visBrideB02(M, mo, 'r2_vis_moteur');
   else groupePose(parent, 'r2_vis_moteur').add(...lotVis(M, 3, 10, mot.ang.map(a => { const [px, py] = pol(mot.rt, a); return [x + px, py, fl - mot.eb]; }), [0, 0, -1]));

@@ -531,7 +531,7 @@ def fiche():
                                                                           'changer les piles'}],
         'pieces': pcs,
         'rapports': {},
-        'integration': {'titre': 'boîtier à piles', 'titre_de': 'le boîtier à piles', 'u': 10, 'ao': 6, 'lmin': 3, 'appui': 0},
+        'integration': {'titre': 'boîtier à piles', 'titre_de': 'le boîtier à piles', 'u': 10, 'ao': 6, 'lmin': 40, 'appui': 0},
         'fiches': {},
         'sous_ensembles': [{'id': 'piles4c', 't': 'Boîtier à piles', 'cat': 'energie',
                             'pieces': [p['nom'] for p in pcs],

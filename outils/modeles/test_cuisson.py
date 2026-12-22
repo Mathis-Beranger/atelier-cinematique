@@ -3,6 +3,7 @@
 La réindexation se teste sans Blender ; la partie GLB est à relancer après outils/modeles/faire_atelier_glb.py.
 """
 import io
+import json
 import os
 import sys
 import tempfile
@@ -78,12 +79,18 @@ class CartesDansLeGlb(unittest.TestCase):
             yield from self.j['meshes'][self.j['nodes'][c]['mesh']]['primitives']
 
     def test_robots_et_organes_ont_leurs_cartes(self):
+        with open(os.path.join(ICI, 'organes_atelier.json'), encoding='utf-8') as f:
+            registre = json.load(f)
         for modele in ('r6', 'scara', 'r3', 'servo60f', 'servo60', 'hd', 'vis', 'bloc_abb'):
             cuites = 0
             for p in self.prims(modele):
                 m = self.j['materials'][p['material']]
                 if m['name'].startswith('decal|'):
                     self.assertNotIn('normalTexture', m)
+                    continue
+                sans = tuple(registre.get('organes', registre).get(modele, {}).get('sans_atlas') or ())
+                if 'normalTexture' not in m and sans:                # pièces dispensées d'atlas (« sans_atlas » du registre)
+                    self.assertEqual([n for n, *_ in p['extras']['pieces'] if not n.startswith(sans)], [], (modele, m['name']))
                     continue
                 self.assertIn('normalTexture', m, (modele, m['name']))
                 self.assertIn('occlusionTexture', m, (modele, m['name']))

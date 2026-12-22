@@ -37,7 +37,7 @@ const MECA_KIND = {
   rv: { arbre_entree: 'in', pignon_entree: 'in', plateau_avant: 'out', plateau_sortie: 'out', colonne: 'out', roulement_principal_avant_bague_int: 'out', roulement_principal_arriere_bague_int: 'out',
     roulement_principal_avant_billes: 'half', roulement_principal_arriere_billes: 'half', roulement_principal_avant_cage: 'half', roulement_principal_arriere_cage: 'half', vilebrequin_arbre: 'crank', came_excentrique: 'crank', aiguilles: 'crank', roue_1er_etage: 'crank', disque_cycloidal: 'disc' },
   // inter : arbre intermédiaire (−Z1/Z2 de l'entrée) ; interhalf : billes de ses roulements, à la moitié de sa vitesse
-  bloc: { arbre_moteur: 'in', moteur_aimants: 'in', frein_disque: 'in', roue_z2: 'inter', arbre_intermediaire: 'inter', roulement_inter_bague_int: 'inter', roulement_inter_billes: 'interhalf',
+  bloc: { arbre_moteur: 'in', moteur_culasse: 'in', moteur_aimants: 'in', moteur_aimants_s: 'in', moteur_roulement_bague_int: 'in', frein_disque: 'in', frein_moyeu: 'in', capteur_rotor: 'in', roue_z2: 'inter', arbre_intermediaire: 'inter', roulement_inter_bague_int: 'inter', roulement_inter_billes: 'interhalf',
     roue_z4: 'out', arbre_sortie: 'out', roulement_sortie_bague_int: 'out', roulement_sortie_billes: 'half' },
 };
 const mecaKind = k => (ORG[k] && ORG[k].kind) || MECA_KIND[k] || MECA_KIND[orgFam(k)] || {};

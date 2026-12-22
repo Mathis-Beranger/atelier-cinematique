@@ -211,12 +211,14 @@ Formes :
 | Forme | Clés | Remarque |
 |---|---|---|
 | `revolution` | `profil` (points `[r, z]`), `segments` (`auto`), `depart` (°) | profil fermé dans le demi-plan r ≥ 0, orienté tout seul |
-| `prisme` | `contours` (le premier est l'extérieur, les suivants des trous), `couches` [`{z, chanfrein_radial}`], `axe` x, y ou z | contours : `cercle` {r, n, ovale, centre}, `polygone` (points), `rectangle` {x, y}, `developpante` {N, m, phase, add, ded, jeu, alpha, deform}, `denture_s` {N, m, cote, jeu, fond, relief, k, phase}, `entoure` {cercles [[x, y, r]…], n}, `crantee` (courroie et pignons crantés, ci-dessous). Bouchons triangulés puis vérifiés (`meca_blender.bouchon_verifie` : refaits sur le contour tourné si une denture très fine trompe la triangulation) |
+| `prisme` | `contours` (le premier est l'extérieur, les suivants des trous), `couches` [`{z, chanfrein_radial}`], `axe` x, y ou z | contours : `cercle` {r, n, ovale, centre}, `polygone` (points), `rectangle` {x, y}, `developpante` {N, m, phase, add, ded, jeu, alpha, deform}, `denture_s` {N, m, cote, jeu, fond, relief, k, phase}, `entoure` {cercles [[x, y, r]…], n}, `crantee` (courroie et pignons crantés, ci-dessous), `repete` {motif (points et arcs d'une période), nombre, depart} (encoches d'un stator, six pans, moletage). Bouchons triangulés puis vérifiés (`meca_blender.bouchon_verifie` : refaits sur le contour tourné si une denture très fine trompe la triangulation) |
 | `cylindre` | `r`, `z` [a, b], `centre` | |
 | `boite` | `x`, `y`, `z` ([a, b] chacun) | |
 | `hexagone` | `s` (sur plats), `z`, `centre`, `angle` | |
 | `sphere`, `tore` | `r`, `centre` · `R`, `r`, `z` | |
 | `helice` | `r`, `pas` (mm par tour, négatif : à gauche), `z` [a, b], `r_section`, `depart` (°), `segments` (par tour), `segments_section` | tube le long d'une hélice, en triangles : gorge de vis à billes (avec `percer`), ressort |
+| `tube` | `chemin` ([x, y, z]…), `r`, `pli` (rayon de pliage aux points intermédiaires), `segments_section`, `pas` (segments par pli) | fil, câble, durite : tube plein plié, bouts fermés |
+| `texte` | `t` (les `{expressions}` y sont remplacées), `h` (hauteur des capitales), `z` [a, b], `centre` ou `place` (début de la ligne de base), `largeur` (texte resserré ou élargi à cette largeur) | texte en relief, police bâton (capitales, chiffres, `i`, `β`, `. : - /`) : plaque signalétique, marquage moulé |
 | `graisse_denture` | `N`, `m`, `cote`, `niveau` (modules), `z` [a, b], `jeu`, `fond`, `k`, `phase`, `na` | graisse au fond des creux d'une denture S (`denture_s.graisse`), un prisme par creux |
 | `trou` | `d`, `z` [faces traversées], `centre`, `chanfrein_bas`, `chanfrein_haut`, `fond` (`debouchant`, `conique_bas`, `conique_haut`) | outil de perçage : dépasse les faces de 0,05 mm, pointe à 118° |
 | `taraudage` | `M`, `z`, `centre`, `fond` | perçage d − p (pas gros ISO 261), fraisé au diamètre nominal |

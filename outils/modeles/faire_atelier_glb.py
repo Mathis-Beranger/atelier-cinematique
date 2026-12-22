@@ -1783,6 +1783,8 @@ def organe(cle):
             m = dict(mat)
             if any(nom == c or nom.startswith(c + '_') for c in carter):
                 m['name'] = m.get('name', 'mat') + '|carter'
+            if nom.startswith(tuple(REG[cle].get('sans_atlas', ()))):      # marquages, soudures, billes, ressorts : occlusion par sommet, l'atlas va aux grandes surfaces
+                m['sans_atlas'] = True
             out.setdefault(groupe, []).append((pos, nor, ix, m, {'piece': nom}))
     return out
 

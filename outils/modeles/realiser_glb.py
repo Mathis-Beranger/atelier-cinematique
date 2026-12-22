@@ -83,13 +83,14 @@ LIVREES = {
 }
 # Organes de l'écorché (déjà peints par interieurs_proceduraux.py, Blender ou faire_composant.py) : seulement la géométrie. Liste : le registre
 # outils/modeles/organes_atelier.json (integrer_composant.py y inscrit les composants réels)
+# « normales_faces » du registre : normales pondérées par l'aire des faces (grands plats sans dégradé au bord des congés)
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'organes_atelier.json'), encoding='utf-8') as _r:
-    _ORGANES = {k: e['fichier'][:-len('.glb')] for k, e in json.load(_r)['organes'].items()}
-for _k, _f in _ORGANES.items():
-    LIVREES[_k] = dict(src=f'interieurs/proceduraux/{_f}.glb', garder=True, segments={})
+    _ORGANES = {k: (e['fichier'][:-len('.glb')], bool(e.get('normales_faces'))) for k, e in json.load(_r)['organes'].items()}
+for _k, (_f, _nf) in _ORGANES.items():
+    LIVREES[_k] = dict(src=f'interieurs/proceduraux/{_f}.glb', garder=True, segments={}, normales_faces=_nf)
     # qualité « site » (faire_organes_blender.py --site) : version plus fine, lue par faire_atelier_glb.py --qualite site
     if os.path.isfile(os.path.join(SRC, 'interieurs', 'proceduraux_site', _f + '.glb')):
-        LIVREES[_k + '_site'] = dict(src=f'interieurs/proceduraux_site/{_f}.glb', garder=True, segments={})
+        LIVREES[_k + '_site'] = dict(src=f'interieurs/proceduraux_site/{_f}.glb', garder=True, segments={}, normales_faces=_nf)
 UR_LIENS = {'base_link_inertia': 'base', 'shoulder_link': 'shoulder', 'upper_arm_link': 'upperarm', 'forearm_link': 'forearm',
             'wrist_1_link': 'wrist1', 'wrist_2_link': 'wrist2', 'wrist_3_link': 'wrist3'}
 
@@ -123,9 +124,44 @@ def composantes(F, nv):
     return lab[F[:, 0]]
 
 
-def normales_pli(V, F, angle=32.0):
+def aires_des_faces(P, F, fn, ln):
+    """Aire de la face plane (triangles voisins et coplanaires) à laquelle appartient chaque triangle."""
+    aretes = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), axis=1); qui = np.tile(np.arange(len(F)), 3)
+    ordre = np.lexsort((aretes[:, 1], aretes[:, 0])); a, q = aretes[ordre], qui[ordre]
+    i = np.flatnonzero((a[1:] == a[:-1]).all(1)); g, d = q[i], q[i + 1]
+    plan = np.einsum('ij,ij->i', fn[g], fn[d]) > 1 - 1e-6; g, d = g[plan], d[plan]
+    lab = composantes_union(len(F), g, d)
+    return np.bincount(lab, weights=ln / 2, minlength=len(F))[lab]
+
+
+def nappes(F, fn, angle):
+    """Étiquette de nappe par coin de triangle : autour d'un sommet, deux triangles voisins sont de la même nappe si l'arête qu'ils partagent
+    plie de moins de `angle` degrés. Une bille à 12 côtés n'a ainsi qu'une normale par sommet, au lieu de quatre."""
+    n = len(F); t = np.arange(n)
+    aretes = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); qui = np.tile(t, 3)
+    coin = np.concatenate([np.stack([3 * t + k, 3 * t + (k + 1) % 3], 1) for k in range(3)])         # coins aux deux bouts de l'arête
+    inv = aretes[:, 0] > aretes[:, 1]; aretes[inv] = aretes[inv][:, ::-1]; coin[inv] = coin[inv][:, ::-1]
+    ordre = np.lexsort((aretes[:, 1], aretes[:, 0])); a, q, c = aretes[ordre], qui[ordre], coin[ordre]
+    i = np.flatnonzero((a[1:] == a[:-1]).all(1)); i = i[np.einsum('ij,ij->i', fn[q[i]], fn[q[i + 1]]) >= np.cos(np.radians(angle))]
+    return composantes_union(3 * n, c[i].ravel(), c[i + 1].ravel())
+
+
+def composantes_union(n, g, d):
+    """Étiquette (le plus petit indice) de chaque élément, les couples (g, d) étant réunis."""
+    lab = np.arange(n)
+    while True:
+        m = np.minimum(lab[g], lab[d]); old = lab.copy()
+        np.minimum.at(lab, g, m); np.minimum.at(lab, d, m)
+        lab = lab[lab]
+        if (lab == old).all():
+            return lab
+
+
+def normales_pli(V, F, angle=32.0, faces=False):
     """Normale par coin (n,3,3) : moyenne, pondérée par l'angle au sommet, des faces voisines
-    dont la normale s'écarte de moins de `angle` degrés de celle de la face du coin."""
+    dont la normale s'écarte de moins de `angle` degrés de celle de la face du coin.
+    faces : moyenne par nappe (pli de moins de 37° d'une face à la suivante), pondérée aussi par l'aire de la face plane entière :
+    un grand plat garde sa normale jusqu'au bord de son congé."""
     P = V[F]                                            # (n,3,3)
     fn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
     ln = np.linalg.norm(fn, axis=1); ok = ln > 1e-14
@@ -137,6 +173,13 @@ def normales_pli(V, F, angle=32.0):
         na, nb = np.linalg.norm(a, axis=1), np.linalg.norm(b, axis=1)
         cs = np.einsum('ij,ij->i', a, b) / np.maximum(na * nb, 1e-20)
         ang[:, k] = np.arccos(np.clip(cs, -1, 1))
+    if faces:
+        ang *= aires_des_faces(P, F, fn, ln)[:, None]
+        lab = nappes(F, fn, 37.0); poids = np.repeat(fn, 3, 0) * ang.ravel()[:, None]
+        acc = np.stack([np.bincount(lab, weights=poids[:, k], minlength=F.size) for k in range(3)], 1)[lab]
+        l = np.linalg.norm(acc, axis=1); bon = l > 0
+        acc[bon] /= l[bon, None]; acc[~bon] = np.repeat(fn, 3, 0)[~bon]
+        return acc.reshape(-1, 3, 3), fn
     nc = F.size
     cv = F.ravel(); cf = np.repeat(np.arange(len(F)), 3); ca = ang.ravel()
     ordre = np.argsort(cv, kind='stable'); vs = cv[ordre]
@@ -239,7 +282,7 @@ def realiser(cle, controle=False):
                 mats = np.array([seg] * len(F), dtype=object)
         if controle:
             mats = np.array([f'c{min(r, len(palette) - 1)}' for r in rang], dtype=object)
-        N, _ = normales_pli(V, F)
+        N, _ = normales_pli(V, F, faces=bool(cfg.get('normales_faces')))
         prims = []
         for nom in dict.fromkeys(mats.tolist()):
             sel = np.array([m == nom for m in mats], bool)
