@@ -21,7 +21,7 @@ function pxProfil(A, p, q, s = 30) {
   [0, 1, 2].filter(a => a !== ax).forEach(a => [-1, 1].forEach(k => { const e = [s * 0.27, s * 0.27, s * 0.27]; e[ax] = L - 2; e[a] = 1; const o = c.slice(); o[a] += k * (s / 2 - 0.3); A(pxBox(e[0], e[1], e[2], pxm('hole'), o[0], o[1], o[2], 0.2), false); }));
 }
 // Pied réglable (patin, tige filetée, écrou)
-function pxPied(A, x, y, z0, h = 26) { A(at(pxRev([[22, 0], [23, 1.5], [23, 6], [9, 9]], pxm('rubber'), { f: 0.8 }), x, y, z0)); A(at(pxRev([[6, 8], [6, h]], pxm('steelS'), { f: 0.2, seg: 16 }), x, y, z0)); A(at(new THREE.Mesh(geo('pxnutP', () => new THREE.CylinderGeometry(11, 11, 6, 6).rotateX(Math.PI / 2)), pxm('tin')), x, y, z0 + h - 5)); }
+function pxPied(A, x, y, z0, h = 26) { A(at(pxRev([[22, 0], [23, 1.5], [23, 6], [9, 9]], pxm('rubber'), { f: 0.8 }), x, y, z0)); A(at(pxRev([[6, 8], [6, h]], pxm('steelS'), { f: 0.2, seg: 16 }), x, y, z0)); A(at(new THREE.Mesh(geo('pxnutP', () => hexGeo(11, 6)), pxm('tin')), x, y, z0 + h - 5)); }
 // Bac de manutention gerbable (type KLT) : parois nervurées, rebord, fond ; bord de 10 mm comme les surfaces de l'atelier
 function pxBac(A, x0, x1, y0, y1, zTop, zFloor, k, z0 = 0) {
   const m = pxm(k), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, W = x1 - x0, D = y1 - y0;
@@ -141,7 +141,7 @@ POSTES.poteau = function (c, g) {
   // Poteau de charpente (profilé en H galvanisé) sur sa platine, protection d'angle jaune et noire ; bac de sortie
   const H = [[-20, -20], [20, -20], [20, -14], [3, -14], [3, 14], [20, 14], [20, 20], [-20, 20], [-20, 14], [-3, 14], [-3, -14], [-20, -14]];
   A(at(pxExt(H, 236, pxm('steelS'), { b: 0.8 }), 250, 20, 122)); A(pxPl([218, 282, -12, 52, 0, 4], pxm('steelS'), { r: 3, b: 0.6 }));
-  [[225, -5], [275, -5], [225, 45], [275, 45]].forEach(([x, y]) => { A(at(new THREE.Mesh(geo('pxnutA', () => new THREE.CylinderGeometry(4.6, 4.6, 4, 6).rotateX(Math.PI / 2)), pxm('tin')), x, y, 6)); A(at(pxRev([[2.2, 4], [2.2, 11]], pxm('tin'), { f: 0.3, seg: 10 }), x, y, 0)); });
+  [[225, -5], [275, -5], [225, 45], [275, 45]].forEach(([x, y]) => { A(at(new THREE.Mesh(geo('pxnutA', () => hexGeo(4.6, 4)), pxm('tin')), x, y, 6)); A(at(pxRev([[2.2, 4], [2.2, 11]], pxm('tin'), { f: 0.3, seg: 10 }), x, y, 0)); });
   const ch = pxTexMat('lab-chevron', 128, 128, (x, w, h) => { x.fillStyle = '#EDB200'; x.fillRect(0, 0, w, h); x.fillStyle = '#1B1D20'; for (let k = -4; k < 8; k++) { x.beginPath(); x.moveTo(k * 32, 0); x.lineTo(k * 32 + 16, 0); x.lineTo(k * 32 + 16 + h, h); x.lineTo(k * 32 + h, h); x.fill(); } }, { roughness: 0.6 });
   ch.map.wrapS = ch.map.wrapT = THREE.RepeatWrapping; ch.map.repeat.set(0.03, 0.03);
   A(at(pxExt(pxRR(48, 48, 5), 70, ch, { b: 1, cuts: [pxRR(41, 41, 3, 2)] }), 250, 20, 40)); c.tag(250, 20, 250, 'poteau');
