@@ -1,23 +1,5 @@
 /* ===== Établi : parcours à gauche, scène au centre, pupitre à droite, tiroir sous la scène. Rien ne passe devant la scène. ===== */
-.robots button{border:0;background:none;display:flex;color:var(--mute);line-height:1.2;min-width:0}
-.robots b{font-weight:600;white-space:nowrap}
-.robots small{font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
-.robots button:hover{color:var(--ink)}
-.ms-path{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:1px}
-.ms-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:8px;padding:4px 12px;font-size:13.5px}
-.ms-row .n{font-size:12px;color:var(--mute);text-align:center;font-variant-numeric:tabular-nums}
-.ms-row .s{font-size:12px;color:var(--line2)}
-.ms-row.done{color:var(--mute)} .ms-row.done .s{color:var(--ok-ink);font-weight:700}
-.ms-cur{border-radius:16px;background:var(--soft);padding:12px;display:flex;flex-direction:column;gap:9px;margin:4px 0}
-.ms-cur h2{line-height:1.25}
-.ms-cur .ms-task{font-size:14px}
-.ms-cur .ms-ask,.ms-cur .ms-hint,.ms-cur .ms-live{background:var(--card)}
-.ms-steps{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11.5px;font-weight:600}
-.ms-steps span{display:flex;align-items:center;gap:5px;padding:2px 9px 2px 2px;border-radius:99px;background:var(--card);color:var(--mute)}
-.ms-steps span b{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--track);font-size:10px}
-.ms-steps span.ok{color:var(--ok-ink)} .ms-steps span.ok b{background:var(--ok);color:#fff}
-.ms-steps span.on{background:var(--ink);color:var(--on-ink)} .ms-steps span.on b{background:var(--on-ink);color:var(--ink)}
-.ms-steps i{width:10px;height:1.5px;background:var(--line2)}
+
 #wsbtn[aria-pressed="true"]{background:var(--x);color:#fff}
 .settings{position:relative}
 .settings > summary{list-style:none;display:block}
@@ -25,26 +7,13 @@
 .settings[open] > summary{color:var(--ink)}
 .settings-pop{position:absolute;right:0;top:calc(100% + 8px);display:flex;flex-direction:column;z-index:10}
 .set-credit a{color:inherit}
-.dw-row{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
-.dw-t{font-size:13.5px;font-weight:600;white-space:nowrap}
-.dw-prg .btn{padding:6px 12px}
-.dw-row .prof{margin-left:auto}
+
 #law-segb{display:flex;flex-wrap:wrap}
-.dw-sum{font-size:12.5px;color:var(--mute)} .dw-sum b{color:var(--ink)}
-.dw-prg{border-top:1px solid var(--line);padding-top:8px}
-.dw-prg #prgrun{margin-left:auto;font-weight:700}
-.dw-tog{border:0;background:var(--track);border-radius:99px;width:32px;height:32px;font-size:11px;color:var(--mute);display:grid;place-items:center;flex:none}
-.dw-tog:hover{color:var(--ink)}
+
 .drawer:not(.open) .dw-body{display:none}
 .dw-body{display:flex;flex-direction:column;gap:10px}
 .chrono{display:flex;flex-direction:column;gap:4px}
-.ch-bar{display:flex;gap:2px;height:24px}
-.ch-bar span{min-width:3px;display:grid;place-items:center;border-radius:5px;font-size:11px;font-weight:700;color:#fff;overflow:hidden}
-.ch-bar .q{background:var(--q)} .ch-bar .x{background:var(--x)} .ch-bar .a{background:var(--ink);color:var(--on-ink)} .ch-bar .bad{background:var(--bad);color:#fff}
-.ch-bar .cur{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--ink)}
-.ch-ax{position:relative;height:14px;font-size:11px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
-.ch-ax span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap} .ch-ax span:first-child{transform:none} .ch-ax span.end{transform:translateX(-100%)}
-.ch-empty{margin:0;font-size:12.5px;color:var(--mute);padding:7px 10px;border-radius:10px;background:var(--soft)}
+
 .prg{position:relative;margin:0;padding:2px 2px 6px;list-style:none;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;border-radius:12px;scroll-snap-type:x proximity}
 .prg li{flex:none;width:150px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:2px 6px;padding:7px 6px 4px 9px;border:1px solid var(--line);border-radius:12px;font-size:13px;scroll-snap-align:start}
 .prg li .n{padding-top:1px;color:var(--mute);font-variant-numeric:tabular-nums;text-align:left;font-size:12px}

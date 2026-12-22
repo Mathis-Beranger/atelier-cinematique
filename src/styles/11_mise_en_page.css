@@ -8,16 +8,13 @@ body{--bandh:276px}
 .top{position:fixed;left:16px;right:16px;top:16px;z-index:6;display:flex;align-items:center;gap:10px;pointer-events:none}
 .top > *{pointer-events:auto}
 .top h1{flex:none;margin:0;padding:9px 18px;border-radius:16px;font-size:18px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
-.top .robots{display:flex;flex:none;gap:3px;padding:4px;border-radius:99px}
-.top .robots button{flex-direction:row;align-items:baseline;gap:6px;padding:8px 14px;border-radius:99px}
-.top .robots b{font-size:14.5px} .top .robots small{font-size:12.5px}
-.top .robots button[aria-selected="true"]{background:var(--ink);color:var(--on-ink)} .top .robots button[aria-selected="true"] small{color:inherit;opacity:.85}
+
 .top .tools{margin-left:auto;display:flex;gap:8px;align-items:center;justify-content:flex-end}
 .top .ghostbtn{color:var(--ink);padding:10px 15px;font-size:14px}
-#wkbtn .num{font-weight:500;color:var(--mute);margin-left:2px} #wkbtn[aria-expanded="true"] .num{color:inherit;opacity:.8}
+
 /* Bandeau des trois cartes */
 .band{position:fixed;left:16px;right:16px;bottom:16px;height:var(--bandh);z-index:3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 500px;gap:12px}
-body[data-rows="6"] .scol{gap:6px}
+
 /* Panneaux posés sur la scène : ateliers (à gauche), programme du poste (en bas), pupitre complet (à droite) */
 .side{position:fixed;width:390px;overflow:auto;overscroll-behavior:contain;z-index:5;border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
 .panel{position:fixed;width:410px;z-index:6;border-radius:22px;display:grid;grid-template-columns:minmax(0,1fr) 76px;align-items:stretch;overflow:hidden;overscroll-behavior:contain}
@@ -37,7 +34,7 @@ body[data-rows="6"] .scol{gap:6px}
 body:not(.padon) #pad,body:not(.padon) #hud{display:none}
 body.proj .lab{font-size:16px}
 body.proj .guide{display:none}
-@media (max-width:1360px){ .band{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 420px} .top .robots button{padding:8px 11px} }
+@media (max-width:1360px){ .band{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 420px} }
 @media (max-width:1180px){
   .top h1{display:none}
   .band{grid-template-columns:minmax(0,1fr) minmax(0,1fr);height:auto;max-height:max(300px,44vh);overflow:auto;border-radius:22px}

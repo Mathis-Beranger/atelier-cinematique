@@ -19,11 +19,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opa
 .row .nb u{text-decoration:none;font-size:12px;font-weight:600;color:var(--mute)}
 .row.near .nb{color:var(--bad-ink)}
 .row.near .nb::after{content:"butée";position:absolute;right:0;top:100%;line-height:1;font-size:9.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
-.ms-fields{display:flex;gap:8px 14px;flex-wrap:wrap}
-.ms-fields label{display:flex;align-items:center;gap:5px;font-weight:600;font-size:14px}
-.ms-fields input{width:74px;border:1.5px solid var(--line);border-radius:8px;padding:4px 7px;font:inherit;font-variant-numeric:tabular-nums;background:var(--card);color:var(--ink)}
-.ms-fields input.good{border-color:var(--ok);color:var(--ok-ink);opacity:1} .ms-fields input.wrong{border-color:var(--bad)}
-.ms-num .ms-help{align-self:flex-start;color:var(--ink);border-color:var(--ink)}
+
 .flow i{display:block;width:2px;height:12px;background:repeating-linear-gradient(to bottom,var(--c) 0 4px,transparent 4px 8px);animation:fl .7s linear infinite}
 @keyframes fl{from{background-position:0 0}to{background-position:0 8px}}
 .fpill{font-size:12px;padding:3px 12px;border-radius:99px;background:var(--track);color:var(--mute)} .fpill b{color:var(--ink);letter-spacing:.04em}

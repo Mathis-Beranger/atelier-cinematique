@@ -260,7 +260,6 @@ function updateWorkshop(R) {
   if (key !== msKey) { msKey = key; if (W) W.liveH = null; $('mission').innerHTML = wkHTML(R, goals); }
   else if (W) { const g = wkGoalsHTML(W, goals); if (W.goalsH !== g) { W.goalsH = g; $('wk-goals').innerHTML = g; } }
   const live = $('ms-live'); if (live && W) { const h = pgRxyz(R, W.def.live(R, W)); if (W.liveH !== h) { W.liveH = h; live.innerHTML = h; } }
-  progUI();
 }
 $('mission').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
