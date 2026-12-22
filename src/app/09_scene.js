@@ -2614,8 +2614,8 @@ function porteOutil3R(K, M, j3, L3, zf) {
   C.push([L3 + 12, -9], [L3 + 21, -9], [L3 + 22, -8], [L3 + 22, -e], ...fente, [L3 + 22, e], [L3 + 22, 8], [L3 + 21, 9], [L3 + 12, 9]);
   const poche = hull2(pxDisc(7, 28).map(p => [p[0] + 31, p[1]]).concat(pxDisc(5.2, 28).map(p => [p[0] + L3 - 21, p[1]])));
   eq.add(at(pxExt(C, 8, m('alu'), { b: 0.6, seg: 24, holes: [45, 135, 225, 315].map(a => [14 * Math.cos(a * DEG), 14 * Math.sin(a * DEG), 2]), cuts: [poche] }), 0, 0, zf - 4)); j3.add(eq);
-  // porte-outil : queue φ 16 serrée dans l'équerre, collerette contre elle, nez φ 12
-  po.add(at(pxRev([[6, 30], [6, zf - 24], [13, zf - 24, 1], [13, zf - 20.5], [12.2, zf - 20], [12.2, zf - 18.6], [13, zf - 18.1], [13, zf - 8, 0.8], [rb - 0.02, zf - 8], [rb - 0.02, zf + 2.4, 0.8]], m('metal'), { f: 0.4, seg: 44 }), L3, 0, 0)); j3.add(po);
+  // porte-outil commun aux outils : queue φ 16 serrée dans l'équerre, collerette contre elle ; le nez φ 12 est au stylo (il part avec lui)
+  po.add(at(pxRev([[13, zf - 24, 1], [13, zf - 20.5], [12.2, zf - 20], [12.2, zf - 18.6], [13, zf - 18.1], [13, zf - 8, 0.8], [rb - 0.02, zf - 8], [rb - 0.02, zf + 2.4, 0.8]], m('metal'), { f: 0.4, seg: 44 }), L3, 0, 0)); j3.add(po);
   if (K.live) {
     const v = fi(new THREE.Group(), 'r3_vis_bride'); j3.add(v);
     [45, 135, 225, 315].forEach(a => { const x = 14 * Math.cos(a * DEG), y = 14 * Math.sin(a * DEG), t = pxVis(3.5, [x, y, zf + 8], [0, 0, 1], M.metal); t.scale.z = 4 / 3.85; v.add(t, at(cyl('z', 2, 14, M.metal, { f: 0.2 }), x, y, zf - 6)); });
@@ -2627,7 +2627,7 @@ function porteOutil3R(K, M, j3, L3, zf) {
     rev([[5.6, zf + 2.2], [5.6, zf + 28], [4.4, zf + 31]], 'dark', 0.6), rev([[5.8, zf + 6], [5.8, zf + 7.6]], 'tool', 0.2), rev([[2.6, zf + 30.6], [2.6, zf + 35.4, 0.8]], 'metal', 0.3, 20));
   pen.add(st);
   const dou = fi(new THREE.Group(), 'porte_stylo'); dou.add(pxRev([[5.3, 30.2], [8.6, 30.2], [8.6, zf - 25], [7.8, zf - 24], [5.3, zf - 24]], m('alu'), { f: 0.5, seg: 36, open: true }), pxRev([[5, 24.6], [7.4, 24.6], [7.4, 26], [5, 26]], m('metal'), { f: 0.2, seg: 28, open: true }));
-  if (K.live) dou.add(at(helix(6.3, 4.4, 3.5, 0.55, M.metal), 0, 0, 25.9)); pen.add(dou);
+  dou.add(pxRev([[6, 30], [6, zf - 23.8]], m('metal'), { f: 0.4, seg: 32 })); if (K.live) dou.add(at(helix(6.3, 4.4, 3.5, 0.55, M.metal), 0, 0, 25.9)); pen.add(dou);
   if (K.live) { fondre(K, st); fondre(K, dou); }
   j3.add(pen); return pen;
 }
