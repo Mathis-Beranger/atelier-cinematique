@@ -6,14 +6,14 @@ const INSP_PIECE = {
   frein_electroaimant: 'frein_electroaimant', frein_bobine: 'frein_electroaimant', frein_armature: 'frein_armature', frein_disque: 'frein_disque', frein_ressort: 'frein_ressort',
   codeur_disque: 'codeur_disque', codeur_piste: 'codeur_disque', codeur_tete: 'codeur_tete', codeur_carte: 'codeur_carte', codeur_puce: 'codeur_carte', pile_multitour: 'pile_multitour',
   bornier: 'bornier', connecteur: 'connecteur',
-  couronne_dentee: 'hd_couronne', flexspline_dents: 'hd_flexspline', flexspline_jupe: 'hd_flexspline', came_elliptique: 'hd_came', roulement_souple_bague: 'hd_roulement_souple', roulement_souple_bague_ext: 'hd_roulement_souple', roulement_souple_bague_int: 'hd_roulement_souple',
+  couronne_dentee: 'hd_couronne', couronne_marquage: 'hd_couronne', flexspline_dents: 'hd_flexspline', flexspline_jupe: 'hd_flexspline', came_elliptique: 'hd_came', roulement_souple_bague: 'hd_roulement_souple', roulement_souple_bague_ext: 'hd_roulement_souple', roulement_souple_bague_int: 'hd_roulement_souple',
   roulement_souple_billes: 'hd_roulement_souple', graisse_couronne: 'hd_graisse', flexspline_graisse: 'hd_graisse', roulement_souple_cage_graisse: 'hd_graisse',
   moyeu_entree: 'hd_moyeu_entree', bride_sortie: 'hd_sortie', joint_levre: 'joint_levre', vis_bride: 'vis_bride', joint_torique_entree: 'joint_torique',
   joint_torique_sortie: 'joint_torique', vis_bague_ext: 'hd_vis_bague', rondelle_frottement: 'hd_rondelle', circlip: 'hd_circlip',
   boitier: 'rv_boitier', bride_boitier: 'rv_boitier', broche: 'rv_broche', disque_cycloidal: 'rv_disque', vilebrequin_arbre: 'rv_vilebrequin', came_excentrique: 'rv_came', aiguilles: 'rv_aiguilles',
   roue_1er_etage: 'rv_roue', pignon_entree: 'rv_pignon', arbre_entree: 'rv_pignon', plateau_avant: 'rv_porte_satellites', plateau_sortie: 'rv_porte_satellites', colonne: 'rv_porte_satellites',
   ecrou_vis: 'vis_ecrou', billes_vis: 'vis_billes', ecrou_cannelure: 'cannelure_ecrou', poulie_vis: 'poulie_crantee', poulie_cannelure: 'poulie_crantee', poulie_moteur: 'poulie_crantee', poulie_moteur_flasques: 'poulie_crantee',
-  courroie_crantee: 'courroie', moteur_corps: 'vis_moteur', moteur_bride: 'vis_moteur',
+  courroie_crantee: 'courroie', courroie_marquage: 'courroie', moteur_corps: 'vis_moteur', moteur_bride: 'vis_moteur',
 };
 const inspPieceKey = (b, mod) => (ORG[mod] && ORG[mod].fi && ORG[mod].fi[b]) || INSP_PIECE[b] || (/^roulement_principal/.test(b) ? 'rv_roulement_principal' : /^roulement_ecrou/.test(b) ? 'roulement_ecrou' : /^rouleaux_croises/.test(b) ? 'rouleaux_croises' : /^roulement_/.test(b) ? 'roulement_billes' : 'piece');
 const INSP_SEG = {
@@ -695,7 +695,7 @@ function inspPeelSync() {
   if (INSP.meca) mecaApply(INSP.qm || INSP.q0);
 }
 function inspReset() {
-  INSP.hidden.clear(); INSP.ghost.clear(); INSP.cut = ''; inspCutUi(); inspCutSync(); INSP.peelTo = { from: INSP.peel, to: INSP.foc ? INSP_FOC_PEEL : 0, t0: performance.now(), dur: 700 };
+  INSP.hidden.clear(); INSP.ghost.clear(); INSP.cut = ''; inspCutUi(); inspCutSync(); INSP.peelTo = { from: INSP.peel, to: INSP.foc ? inspFocPeel(INSP.foc.org) : 0, t0: performance.now(), dur: 700 };
   INSP.exTo = { from: INSP.ex, to: 0, t0: performance.now(), dur: 1400 }; inspSelect(null); inspMats(); inspTree(); inspView('iso', true);
 }
 // Arbre : 5 catégories → sortes de pièces → exemplaires
@@ -776,6 +776,8 @@ function inspPhysCtx(org) {
   return x;
 }
 const INSP_FOC_PEEL = 0.8;                                                   // ensemble ouvert : son carter devient translucide
+// Réducteur harmonique : sa couronne dentée est une des trois pièces du mécanisme, pas un carter ; elle reste opaque à l'ouverture (le curseur la rend translucide)
+const inspFocPeel = org => org.key === 'hd' ? 0.5 : INSP_FOC_PEEL;
 const INSP_ORG_DE = { servo: 'le servomoteur', hd: 'le réducteur harmonique', rv: 'le réducteur RV', bloc: 'le bloc moteur et réducteur', vis: 'la vis à billes cannelée', fha: 'l’actionneur creux', piles: 'le boîtier à piles', plaque: 'la plaque du moteur', frein: 'le frein' };
 const INSP_TABS = [['r', 'Rôle'], ['c', 'Fonctionnement'], ['m', 'Matériaux'], ['n', 'Chiffres'], ['k', 'Cinématique'], ['e', 'Entretien']];
 const INSP_TYPE = { r2: 'Robot plan 2 axes', r3: 'Robot plan 3 axes', scara: 'SCARA 4 axes', r6: 'Robot 6 axes', delta: 'Robot parallèle' };
@@ -1008,7 +1010,7 @@ function inspFocus(org) {
     INSP.foc = { org, units, set, subs: [...G, rest].filter(s => s.units.length), dir };
     inspPose(0); INSP.foc.b0 = inspBox(units); inspPose(1); INSP.foc.b1 = inspBox(units); INSP.sol = inspSol();
     inspSetEx(0); INSP.cut = ''; inspCutUi(); inspCutSync();
-    INSP.peelTo = { from: INSP.peel, to: INSP_FOC_PEEL, t0: now, dur: 700 };
+    INSP.peelTo = { from: INSP.peel, to: inspFocPeel(org), t0: now, dur: 700 };
   } else {
     const B = INSP.focBack || { ex: 0, peel: 0.5, cut: '', cutP: 0.5, cutFlip: false };
     INSP.foc = null; INSP.sel = null; INSP.exE.forEach(e => { e.foc = false; }); INSP.sol = inspSol();

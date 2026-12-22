@@ -708,6 +708,21 @@
    "unite": "mm",
    "deduite": "épaisseur de la collerette du moyeu"
   },
+  "j_aj": {
+   "valeur": 0.015,
+   "unite": "mm",
+   "deduite": "jeu de dessin des bagues frettées (bague extérieure dans la flexspline, came dans la bague intérieure) : deux surfaces au même rayon se mélangent dans une vue en coupe"
+  },
+  "h_gv": {
+   "expr": "0.3 * F",
+   "unite": "mm",
+   "deduite": "marquage de la couronne : hauteur des caractères"
+  },
+  "e_gv": {
+   "valeur": 0.02,
+   "unite": "mm",
+   "deduite": "marquage de la couronne : épaisseur de dessin"
+  },
   "r_gc": {
    "expr": "U1 / 2 - 0.4 * k_e",
    "unite": "mm",
@@ -1137,6 +1152,11 @@
    "valeur": 0.3,
    "unite": "mm",
    "deduite": "chanfreins non cotés"
+  },
+  "g_gv": {
+   "expr": "0.4 * uF",
+   "unite": "mm",
+   "deduite": "marquage du carter : hauteur des caractères"
   },
   "g_zq0": {
    "expr": "-F - (uF - F) / 2",
@@ -1967,14 +1987,14 @@
         }
        ],
        [
-        "r_fsi",
+        "r_fsi - j_aj",
         "z_b0",
         {
          "chanfrein": "ch_s"
         }
        ],
        [
-        "r_fsi",
+        "r_fsi - j_aj",
         "z_b1",
         {
          "chanfrein": "ch_s"
@@ -2240,14 +2260,14 @@
         }
        ],
        [
-        "r_bi_i",
+        "r_bi_i - j_aj",
         "z_b0",
         {
          "chanfrein": "ch_s"
         }
        ],
        [
-        "r_bi_i",
+        "r_bi_i - j_aj",
         "z_b1",
         {
          "chanfrein": "ch_s"
@@ -3001,6 +3021,93 @@
    ]
   },
   {
+   "nom": "carter_marquage",
+   "groupe": "hd_couronne",
+   "matiere": "encre",
+   "matiere_source": {
+    "deduite": "marquage au laser (gris sombre) ; place et taille non publiées"
+   },
+   "role": "désignation gravée sur deux côtés de la bride carrée",
+   "animation": "fixe",
+   "eclate": [
+    5.0
+   ],
+   "fiche": "hd_carter",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "texte": {
+          "t": "CSF-5-30-2XH-F",
+          "h": "g_gv",
+          "z": [
+           "uU / 2 - e_gv",
+           "uU / 2 + e_gv"
+          ],
+          "centre": [
+           0,
+           0
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "(g_zq0 + g_zq1) / 2"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "texte": {
+          "t": "CSF-5-30-2XH-F",
+          "h": "g_gv",
+          "z": [
+           "uU / 2 - e_gv",
+           "uU / 2 + e_gv"
+          ],
+          "centre": [
+           0,
+           0
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": "180 + 90"
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "(g_zq0 + g_zq1) / 2"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
    "nom": "sortie",
    "groupe": "hd_flexspline",
    "matiere": "acier",
@@ -3169,11 +3276,11 @@
      "revolution": {
       "profil": [
        [
-        "g_rsj",
+        "g_rsj - j_aj",
         "g_zj1"
        ],
        [
-        "g_rsj",
+        "g_rsj - j_aj",
         "g_zr1"
        ],
        [
@@ -3221,28 +3328,28 @@
       "profil": [
        [
         "g_rbe",
-        "g_zr0",
+        "g_zr0 + j_aj",
         {
          "chanfrein": "g_ch"
         }
        ],
        [
-        "g_rbo",
-        "g_zr0",
+        "g_rbo - j_aj",
+        "g_zr0 + j_aj",
         {
          "chanfrein": "g_ch"
         }
        ],
        [
-        "g_rbo",
-        "g_zr1",
+        "g_rbo - j_aj",
+        "g_zr1 - j_aj",
         {
          "chanfrein": "g_ch"
         }
        ],
        [
         "g_rbe",
-        "g_zr1",
+        "g_zr1 - j_aj",
         {
          "chanfrein": "g_ch"
         }
@@ -3633,6 +3740,10 @@
    [
     "roulement_souple_cage_graisse",
     "roulement_souple_cage"
+   ],
+   [
+    "carter_marquage",
+    "carter"
    ],
    [
     "couronne_dentee",

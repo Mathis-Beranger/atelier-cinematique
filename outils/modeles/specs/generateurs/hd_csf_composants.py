@@ -216,6 +216,10 @@ def cotes(t, taille):
         'z_fl0': d('z_o1 + 0.2 * k_e', 'mm', 'collerette du moyeu, derrière le croisillon'),
         'z_top': d('H1 - C2', 'mm', 'bout du moyeu côté flexspline : H1 depuis son bout côté entrée (C2)'),
         't_fl': d('z_top - z_fl0', 'mm', 'épaisseur de la collerette du moyeu'),
+        'j_aj': d(0.015, 'mm', 'jeu de dessin des bagues frettées (bague extérieure dans la flexspline, came dans la bague intérieure) : deux surfaces au même rayon se '
+                               'mélangent dans une vue en coupe'),
+        'h_gv': d('0.3 * F', 'mm', 'marquage de la couronne : hauteur des caractères'),
+        'e_gv': d(0.02, 'mm', 'marquage de la couronne : épaisseur de dessin'),
         'r_gc': d('U1 / 2 - 0.4 * k_e', 'mm', 'gorge du circlip sur le moyeu'),
         'z_gc0': d('z_b0 - 1.35 * k_e', 'mm', 'gorge du circlip'),
         'z_gc1': d('z_b0 - 0.6 * k_e', 'mm', 'gorge du circlip'),
@@ -296,7 +300,7 @@ def paire_y(x, y0, y1, z0, z1):
     return [boite(f'-{x}', x, y0, y1, z0, z1), boite(f'-{x}', x, f'-{y1}', f'-{y0}', z0, z1)]
 
 
-def pieces(t, taille):
+def pieces(t, taille, marque=''):
     gr = t['graisse']
     src_gr = {'source': HD, 'ou': f'fig. 048-2, p. 48 : « Fill toothbed with grease » ; Harmonic Grease {gr}, graisse standard '
                                   f'(tableau {t["t_gr"]}), « {"Yellow" if gr == "SK-1A" else "Green"} » (tableau 016-4)'}
@@ -330,6 +334,11 @@ def pieces(t, taille):
                                            'couches': [{'z': '-F', 'chanfrein_radial': ch_cs}, {'z': '-F + ch_s'}, {'z': 'E - ch_s'},
                                                        {'z': 'E', 'chanfrein_radial': ch_cs}]}},
                                {'percer': [{'revolution': {'profil': avant}}, {'revolution': {'profil': arriere}}] + cs_trous}]})
+    if marque:
+        P.append({'nom': 'couronne_marquage', 'groupe': 'hd_couronne', 'matiere': 'encre', 'matiere_source': {'deduite': 'marquage au laser (gris sombre) ; place et taille non publiées'},
+                  'role': 'désignation gravée au laser sur la tranche de la couronne', 'animation': 'fixe', 'eclate': [0], 'fiche': 'hd_couronne', 'detail': True,
+                  'construction': [{'fusion': [{'transformer': {'forme': {'texte': {'t': marque, 'h': 'h_gv', 'z': ['-e_gv', 'e_gv'], 'centre': [0, '-F / 2'], 'cylindre': 'A / 2'}},
+                                                                'rotation': [{'axe': 'z', 'angle': a}]}} for a in (0, 180)]}]})
     P.append({'nom': 'graisse_couronne', 'groupe': 'hd_couronne', 'matiere': m_gr, 'matiere_source': src_gr,
               'role': f'graisse {gr} au fond des creux de la couronne (« remplir la denture », fig. 048-2)', 'animation': 'fixe',
               'eclate': [0], 'fiche': 'hd_graisse',
@@ -375,8 +384,8 @@ def pieces(t, taille):
     P.append({'nom': 'roulement_souple_bague_ext', 'groupe': 'hd_generateur_onde', 'matiere': 'acier_rectifie', 'matiere_source': roul,
               'role': 'roulement souple : bague extérieure mince, frettée dans la flexspline (prend l’ellipse, tourne avec la flexspline)',
               'animation': 'ring', 'eclate': [-2.2], 'fiche': 'hd_roulement_souple',
-              'construction': [{'revolution': {'profil': [['r_be_i', 'z_b0', {'chanfrein': 'ch_s'}], ['r_fsi', 'z_b0', {'chanfrein': 'ch_s'}],
-                                                          ['r_fsi', 'z_b1', {'chanfrein': 'ch_s'}], ['r_be_i', 'z_b1', {'chanfrein': 'ch_s'}],
+              'construction': [{'revolution': {'profil': [['r_be_i', 'z_b0', {'chanfrein': 'ch_s'}], ['r_fsi - j_aj', 'z_b0', {'chanfrein': 'ch_s'}],
+                                                          ['r_fsi - j_aj', 'z_b1', {'chanfrein': 'ch_s'}], ['r_be_i', 'z_b1', {'chanfrein': 'ch_s'}],
                                                           {'arc': {'centre': ['RB', 'ZB'], 'rayon': 'r_g', 'de': 'a_g', 'a': '-a_g'}}]}},
                                {'deformer': {'d': 'd_f', 'rn': 'rn_be'}}]})
     P.append({'nom': 'roulement_souple_bague_int', 'groupe': 'hd_generateur_onde', 'matiere': 'acier_rectifie', 'matiere_source': roul,
@@ -407,7 +416,7 @@ def pieces(t, taille):
     P.append({'nom': 'came_elliptique', 'groupe': 'hd_generateur_onde', 'matiere': 'acier', 'matiere_source': acier,
               'role': 'came elliptique (plug, fig. 040-3 (3)) : ovalise le roulement souple ; deux rainures pour le croisillon d’Oldham',
               'animation': 'fixe', 'eclate': [-2.6], 'fiche': 'hd_came',
-              'construction': [anneau('r_pl_i', 'r_bi_i', 'z_b0', 'z_b1', 'ch_s', 'ch_s'),
+              'construction': [anneau('r_pl_i', 'r_bi_i - j_aj', 'z_b0', 'z_b1', 'ch_s', 'ch_s'),
                                {'percer': paire_x('x_fe0', 'x_fe1', 'y_fe', 'z_fe0', 'z_b1 + 1')},
                                {'deformer': {'d': 'd_f', 'rmin': 'r_rc', 'rmax': 'r_bi_i'}}]})
     P.append({'nom': 'oldham', 'groupe': 'hd_generateur_onde', 'matiere': 'acier',
@@ -458,7 +467,7 @@ def fiche(taille):
     t = T[taille]
     nom = f'reducteur_harmonique_csf{taille}_{t["N"]}'
     ref = f'CSF-{taille}-{t["N"]}-2A-GR'
-    lp = pieces(t, taille)
+    lp = pieces(t, taille, ref if t.get('marque', True) else '')
     noms = [p['nom'] for p in lp]
     k = taille / 20
     coh = [
@@ -519,7 +528,7 @@ def fiche(taille):
              'r': 'Came elliptique entourée d’un roulement à billes souple, entraînée par le moyeu à travers un croisillon d’Oldham.'},
             {'id': 'flex', 't': 'Flexspline (sortie)', 'cat': 'act', 'pieces': [n for n in noms if n.startswith('flexspline')],
              'r': 'Gobelet d’acier mince, {Zf} dents : deux de moins que la couronne ; il recule d’une dent par demi-tour de la came.'},
-            {'id': 'couronne', 't': 'Couronne (fixe)', 'cat': 'act', 'pieces': ['couronne_dentee', 'graisse_couronne'],
+            {'id': 'couronne', 't': 'Couronne (fixe)', 'cat': 'act', 'pieces': [n for n in noms if 'couronne' in n],
              'r': 'Bague rigide de {Zc} dents intérieures, vissée au bras par {n_M} vis.'},
         ],
         'apercu': {
@@ -548,7 +557,7 @@ def fiche(taille):
                               'l\'écart est donné dans le rapport, pas comblé par des évidements inventés',
                       'masses_volumiques': {'acier': 'rho_acier', 'acier_rectifie': 'rho_acier', 'acier_brunit': 'rho_acier',
                                             'polyamide': 'rho_pa', 'graisse': 'rho_gr', 'graisse_sk2': 'rho_gr'}},
-            'contacts_serres': [['roulement_souple_bague_ext', 'flexspline_dents'], ['roulement_souple_bague_int', 'came_elliptique'],
+            'contacts_serres': [['couronne_marquage', 'couronne_dentee'], ['roulement_souple_bague_ext', 'flexspline_dents'], ['roulement_souple_bague_int', 'came_elliptique'],
                                 ['graisse_couronne', 'couronne_dentee'], ['flexspline_graisse', 'flexspline_dents'],
                                 ['flexspline_graisse', 'couronne_dentee'], ['graisse_couronne', 'flexspline_dents'],
                                 ['roulement_souple_cage_graisse', 'roulement_souple_billes'],

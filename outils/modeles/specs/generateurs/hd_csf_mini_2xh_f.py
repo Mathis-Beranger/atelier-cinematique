@@ -130,6 +130,7 @@ def cotes(n, u, Cj):
         'g_jb': d(0.02, 'mm', 'jeu des billes dans leurs gorges'),
         'g_j': d(0.1, 'mm', 'jeu entre pièces fixes et tournantes'),
         'g_ch': d(0.3, 'mm', 'chanfreins non cotés'),
+        'g_gv': d('0.4 * uF', 'mm', 'marquage du carter : hauteur des caractères'),
         'g_zq0': d('-F - (uF - F) / 2', 'mm', 'face côté moteur de la bride carrée : la couronne (largeur F) est centrée dans la bride'),
         'g_zq1': d('g_zq0 + uF', 'mm', 'face côté sortie de la bride carrée'),
         'g_zsp': d('g_zq0 - uG', 'mm', 'bout du centrage φS'),
@@ -176,7 +177,7 @@ def bride_carree():
     return {'prisme': {'contours': [{'polygone': pts}], 'couches': [{'z': 'g_zq0'}, {'z': 'g_zq1'}]}}
 
 
-def pieces_carter():
+def pieces_carter(ref):
     trous = [{'motif': {'forme': {'taraudage': {'M': 'uMb', 'z': ['g_zq0', 'g_zq1']}}, 'nombre': 'ua', 'rayon': 'uW / 2', 'depart': 'g_a1',
                         'pas': 180, 'tourner': False}},
              {'motif': {'forme': {'trou': {'d': 'udd', 'z': ['g_zq0', 'g_zq1']}}, 'nombre': 'uc', 'rayon': 'uW / 2', 'depart': 'g_a2',
@@ -205,10 +206,10 @@ def pieces_carter():
     ]
     vis = [{'vis_iso4762': {'d': 'g_Mvs', 'L': 'g_Lvs', 'z_appui': 'g_zout - g_pvs', 'sens': -1,
                             'cercle': {'nombre': 1, 'rayon': 'g_rvs', 'depart': 'g_avs'}}}]
-    bague = [{'revolution': {'profil': [['g_rbe', 'g_zr0', {'chanfrein': 'g_ch'}], ['g_rbo', 'g_zr0', {'chanfrein': 'g_ch'}],
-                                        ['g_rbo', 'g_zr1', {'chanfrein': 'g_ch'}], ['g_rbe', 'g_zr1', {'chanfrein': 'g_ch'}]]}},
+    bague = [{'revolution': {'profil': [['g_rbe', 'g_zr0 + j_aj', {'chanfrein': 'g_ch'}], ['g_rbo - j_aj', 'g_zr0 + j_aj', {'chanfrein': 'g_ch'}],
+                                        ['g_rbo - j_aj', 'g_zr1 - j_aj', {'chanfrein': 'g_ch'}], ['g_rbe', 'g_zr1 - j_aj', {'chanfrein': 'g_ch'}]]}},
              {'percer': [{'tore': {'R': 'u_dp / 2', 'r': 'g_Dw / 2 + g_jb', 'z': 'g_zb'}}]}]
-    levre = [{'revolution': {'profil': [['g_rsj', 'g_zj1'], ['g_rsj', 'g_zr1'], ['g_rsj - g_ej', 'g_zr1'], ['g_rsj - g_ej', 'g_zjm'],
+    levre = [{'revolution': {'profil': [['g_rsj - j_aj', 'g_zj1'], ['g_rsj - j_aj', 'g_zr1'], ['g_rsj - g_ej', 'g_zr1'], ['g_rsj - g_ej', 'g_zjm'],
                                         ['uQ / 2 + g_ej', 'g_zjm'], ['g_rjl', '(g_zj1 + g_zjm) / 2'], ['uQ / 2 + g_ej', 'g_zj1']]}}]
     billes = [{'motif': {'forme': {'sphere': {'r': 'g_Dw / 2', 'segments': 16}}, 'nombre': 'g_Zb', 'rayon': 'u_dp / 2', 'z': 'g_zb'}}]
     joint = [{'tore': {'R': 'ug_d / 2 + ug_w / 2', 'r': 'ug_w / 2', 'z': 'g_zq0 + g_por - ug_w / 2'}}]
@@ -221,6 +222,10 @@ def pieces_carter():
         P('carter', 'hd_couronne', 'alu', {'deduite': 'carter en aluminium (matière non publiée)'},
           'carter : bride carrée □{uU} (trous sur φ{uW}), centrage φ{uS} h6 et joint torique côté moteur, corps φ{uP} h7 ; '
           'logement du roulement et du joint de sortie ; la couronne y est emmanchée', 'fixe', [5.0], 'hd_carter', carter, True),
+        P('carter_marquage', 'hd_couronne', 'encre', {'deduite': 'marquage au laser (gris sombre) ; place et taille non publiées'},
+          'désignation gravée sur deux côtés de la bride carrée', 'fixe', [5.0], 'hd_carter', [{'fusion': [{'transformer': {
+              'forme': {'texte': {'t': ref, 'h': 'g_gv', 'z': ['uU / 2 - e_gv', 'uU / 2 + e_gv'], 'centre': [0, 0]}},
+              'rotation': [{'axe': 'x', 'angle': 90}, {'axe': 'z', 'angle': a}], 'translation': [0, 0, '(g_zq0 + g_zq1) / 2']}} for a in (90, '180 + 90')]}]),
         P('sortie', 'hd_flexspline', 'acier', {'deduite': 'bride de sortie en acier (bague intérieure du roulement ; matière non publiée)'},
           'bride de sortie φ{uQ} : {uX} taraudages M{uMY} sur φ{uV}, centrage φ{uR} H7 ; vissée au moyeu de la flexspline, '
           'elle tourne à 1/{N} du générateur d’onde, en sens inverse', 'out', [8.0], 'hd_bride_sortie', sortie),
@@ -258,7 +263,7 @@ def affiner(o):
 
 def fiche(n):
     u = U[n]
-    t = jeu(n, u)
+    t = dict(jeu(n, u), marque=False)                  # la couronne est dans le carter : c'est lui qui porte la désignation
     H.T[n] = t
     _, J = H.fiche(n)
     ref = f'CSF-{n}-{u["Nr"]}-2XH-F'
@@ -275,7 +280,7 @@ def fiche(n):
                     # la couronne est cachée par le carter et son bord est réduit : pas de fraisure sur les trous φM (elle mordrait d1)
                     for bout in ('chanfrein_bas', 'chanfrein_haut'):
                         f.get('motif', {}).get('forme', {}).get('trou', {}).pop(bout, None)
-    lp = J['pieces'] + pieces_carter()
+    lp = J['pieces'] + pieces_carter(ref)
     coh = [c for c in J['coherence'] if c['a'] != 'C1 + C2'] + [
         {'titre': 'C = E + F (tableau 184-1)', 'a': 'uE + uF', 'b': 'uC', 'tol': 0.001},
         {'titre': 'B = C + D (tableau 184-1)', 'a': 'uC + uD', 'b': 'uB', 'tol': 0.001},
@@ -358,7 +363,7 @@ def fiche(n):
                       'note': 'réducteur livré graissé (tableau 173-2) : graisse comprise. Carter en aluminium supposé ; intérieur '
                               'd’après les jeux de composants',
                       'masses_volumiques': dict(J['controle']['masse']['masses_volumiques'], alu='g_rho_alu', caoutchouc='g_rho_cc')},
-            'contacts_serres': J['controle']['contacts_serres'] + [['couronne_dentee', 'carter'], ['joint_torique', 'carter'], ['roulement_bague_ext', 'carter'],
+            'contacts_serres': [c for c in J['controle']['contacts_serres'] if 'couronne_marquage' not in c] + [['carter_marquage', 'carter'], ['couronne_dentee', 'carter'], ['joint_torique', 'carter'], ['roulement_bague_ext', 'carter'],
                                                                 ['joint_levre', 'carter'], ['joint_levre', 'roulement_bague_ext']],
         },
         'budget': dict(J['budget'], corde=0.012),
