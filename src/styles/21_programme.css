@@ -43,7 +43,7 @@ body.padon[data-ecran="programme"] #band .col.col-d{display:flex} body.padon[dat
 .pg-chrono{margin-top:9px;padding:0 4px} .pg-ch{display:flex;gap:1.5px;height:14px;border-radius:5px;overflow:hidden;background:var(--creux)}
 .pg-ch span{min-width:0;opacity:.62} .pg-ch .q{background:var(--b)} .pg-ch .x{background:var(--o)} .pg-ch .a{background:color-mix(in srgb,var(--n) 48%,transparent)} .pg-ch .cur{opacity:1} .pg-ch .bad{background:var(--bad);opacity:1}
 .pg-cht{display:flex;justify-content:space-between;margin-top:3px;font-size:12px;color:var(--n2)} #pg-prog .pg-vide{font-size:12.5px;line-height:1.4;color:var(--n2)}
-.pg-lignes{margin:8px 0 0;padding:1px;list-style:none;display:flex;flex-direction:column;gap:2px;max-height:max(132px,calc(100vh - 500px));overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--l) transparent}
+.pg-lignes{margin:8px 0 0;padding:1px;list-style:none;display:flex;flex-direction:column;gap:2px;max-height:max(132px,calc(100vh - 610px));overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--l) transparent}
 .pg-lignes li{flex:none;display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:34px;padding:2px 3px 2px 5px;border-radius:11px;font-size:13.5px;line-height:1.25;--c:var(--n2);--ct:var(--n)}
 .pg-lignes li.q{--c:var(--b);--ct:var(--bt)} .pg-lignes li.x{--c:var(--o);--ct:var(--ot)}
 .pg-lignes .n{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font:650 12px/1 "Chiffres",Inter,system-ui,sans-serif;color:var(--ct);background:color-mix(in srgb,var(--c) 17%,transparent)}

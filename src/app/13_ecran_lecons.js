@@ -77,7 +77,7 @@ ECRANS.lecons = {
     if (LC.gauche !== pup) { LC.gauche = pup; if (pup) $('lc-liste').after($('lc-fiche')); else $('pg-prog').before($('lc-fiche')); }
     if (LC.pan !== pan) { LC.pan = pan; document.body.dataset.lc = pan.replace('pup', '').trim(); if (window.layoutSync) layoutSync(); }
     lcPupitre(m, pup && geste);
-    const plie = !!m && (LC.plie === null ? (pup || /tr|m/.test(pan)) && innerHeight < 900 || innerWidth <= 760 : LC.plie);      // liste repliée d'elle-même quand la place manque
+    const plie = !!m && (LC.plie === null ? (pup || /tr|m/.test(pan)) && innerHeight < 960 || innerWidth <= 760 : LC.plie);      // liste repliée d'elle-même quand la place manque
     const kl = [R.id, st.i, MSF[R.id].size, plie].join('|');
     if (LC.lst !== kl) { LC.lst = kl; $('lc-liste').innerHTML = lcListeHTML(R, st, list, plie); }
     const cle = [R.id, st.i, pas, st.pick, st.help, st.done, st.numTry | 0, MSF[R.id].size].join('|');
