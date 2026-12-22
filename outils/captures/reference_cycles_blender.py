@@ -30,11 +30,11 @@ def matiere(r, v, i):
                 if isinstance(s, (int, float)): x.inputs[k].default_value = s
                 else: T.links.new(s, x.inputs[k])
             return x.outputs[0]
-        c = M('MAXIMUM', M('ABSOLUTE', d.outputs['Value']), 0.001); F = M('ADD', 0.04, M('MULTIPLY', 0.96, M('POWER', M('SUBTRACT', 1.0, c), 5.0))); R = F
-        a = M('SUBTRACT', 1.0, M('POWER', math.exp(-(0.075 + 0.2 * v * v / (1 - v ** 8 + 1e-4))), M('SUBTRACT', M('DIVIDE', 1.0, M('MAXIMUM', c, 0.09)), 0.55))); t = M('ADD', R, M('MULTIPLY', M('SUBTRACT', 1.0, R), a)); q = M('DIVIDE', R, t)
-        gl = N.new('ShaderNodeBsdfAnisotropic'); gl.inputs['Roughness'].default_value = math.sqrt(0.012); gl.inputs['Color'].default_value = (1, 1, 1, 1); df = N.new('ShaderNodeBsdfDiffuse'); df.inputs['Color'].default_value = (*[0.35 * x + 0.65 * y for x, y in zip(r[0:3], (0.34, 0.38, 0.40))], 1)
-        s1 = N.new('ShaderNodeMixShader'); T.links.new(q, s1.inputs[0]); T.links.new(df.outputs[0], s1.inputs[1]); T.links.new(gl.outputs[0], s1.inputs[2]); tr = N.new('ShaderNodeBsdfTransparent'); lp = N.new('ShaderNodeLightPath'); s2 = N.new('ShaderNodeMixShader')
-        vu = M('ADD', M('MULTIPLY', lp.outputs['Is Camera Ray'], t), M('MULTIPLY', M('SUBTRACT', 1.0, lp.outputs['Is Camera Ray']), 0.05 + 0.5 * v * v)); T.links.new(vu, s2.inputs[0]); T.links.new(tr.outputs[0], s2.inputs[1]); T.links.new(s1.outputs[0], s2.inputs[2]); T.links.new(s2.outputs[0], N['Material Output'].inputs['Surface'])
+        c = M('MAXIMUM', M('ABSOLUTE', d.outputs['Value']), 0.001); dos = g.outputs['Backfacing']; av = M('SUBTRACT', 1.0, dos); R = M('MULTIPLY', av, M('ADD', 0.04, M('MULTIPLY', 0.96, M('POWER', M('SUBTRACT', 1.0, c), 5.0))))      # reflet à l'entrée, absorption à la sortie
+        a = M('SUBTRACT', 1.0, M('EXPONENT', M('MULTIPLY', M('SUBTRACT', M('MULTIPLY', av, 0.043), 0.045 + 0.2 * v * v / (1 - v ** 8 + 1e-4)), M('SUBTRACT', M('DIVIDE', 1.0, M('MAXIMUM', c, 0.09)), 0.55)))); t = M('ADD', R, M('MULTIPLY', M('SUBTRACT', 1.0, R), a)); q = M('DIVIDE', R, t)
+        gl = N.new('ShaderNodeBsdfAnisotropic'); gl.inputs['Roughness'].default_value = math.sqrt(0.008); gl.inputs['Color'].default_value = (1, 1, 1, 1); df = N.new('ShaderNodeBsdfDiffuse'); k = min(max((v - 0.25) / 0.5, 0), 1); k *= k * (3 - 2 * k); df.inputs['Color'].default_value = (*[(1 - k) * z + k * (0.35 * x + 0.65 * y) for x, y, z in zip(r[0:3], (0.34, 0.38, 0.40), (0.15, 0.175, 0.18))], 1)
+        s1 = N.new('ShaderNodeMixShader'); T.links.new(q, s1.inputs[0]); T.links.new(df.outputs[0], s1.inputs[1]); T.links.new(gl.outputs[0], s1.inputs[2]); tr = N.new('ShaderNodeBsdfTransparent'); s2 = N.new('ShaderNodeMixShader')
+        T.links.new(t, s2.inputs[0]); T.links.new(tr.outputs[0], s2.inputs[1]); T.links.new(s1.outputs[0], s2.inputs[2]); T.links.new(s2.outputs[0], N['Material Output'].inputs['Surface'])
     return m
 mats, geos = {}, {}
 for i, e in enumerate(D['I']):

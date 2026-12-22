@@ -76,35 +76,37 @@ function phRendre() { const gl = PHG.gl; for (let i = 0; i < 16; i++) { gl.activ
 // ----- Cartes des matières : recopiées dans deux textures à couches (normales, occlusion, rugosité, métal ; couleurs) -----
 // Une carte three.js pas encore arrivée (image du site en cours de lecture) laisse sa couche à refaire (PhCartes.attente).
 class PhCartes {
-  constructor() { this.cles = new Map(); this.L = []; this.teintes = new Map(); this.Lt = []; this.T = null; this.Tt = null; }
+  constructor() { this.cles = new Map(); this.L = []; this.teintes = new Map(); this.Lt = []; this.Lg = []; this.T = null; this.Tt = null; this.Tg = null; }
   // Rang des couches d'une matière : n (normales…), mode 1 : carte cuite (normales + occlusion fine), 2 : matière photo (normales + rugosité), 3 : et métal ; c : couleur
   rang(m, us) {
     const r = { n: -1, mode: 0, c: -1, taille: 1 }, nor = m.normalMap || null, a = us ? us.t : null, rm = m.roughnessMap || null;
     if (nor || a || rm) { const k = [nor, a, rm].map(x => x ? x.uuid : '').join('|'); if (!this.cles.has(k)) { this.cles.set(k, this.L.length); this.L.push({ nor, a: a || rm, mode: a ? 1 : rm ? (m.metalnessMap ? 3 : 2) : 1, v: -1 }); } r.n = this.cles.get(k); r.mode = this.L[r.n].mode; }
-    if (m.map) { const k = m.map.uuid; if (!this.teintes.has(k)) { this.teintes.set(k, this.Lt.length); this.Lt.push({ a: m.map, v: -1 }); } r.c = this.teintes.get(k); }
+    if (m.map) { const k = m.map.uuid; if (!this.teintes.has(k)) { this.teintes.set(k, this.Lt.length); this.Lt.push({ a: m.map, v: -1 }); } r.c = this.teintes.get(k); const g = this.Lg.findIndex(e => e.a === m.map); if (g >= 0) r.c += (g + 1) / 64; }
     return r;
   }
+  // Images de plus de 1024 points (inscriptions, plaques, étiquettes) : elles ont aussi une couche de 2048 points, les plus grandes d'abord ; son rang + 1, en soixante-quatrièmes, s'ajoute au rang
+  classer() { const cote = e => { const i = e.a.image; return i ? Math.max(i.width || 0, i.height || 0) : 0; }, G = this.Lt.filter(e => cote(e) > 1024).sort((a, b) => cote(b) - cote(a)).slice(0, 14), A = this.Lg.map(e => e.a); if (G.some(e => !A.includes(e.a))) this.Lg = G.map(e => ({ a: e.a, v: -1 })); }
   // Taille des couches : la plus grande qui tienne dans le budget (Mo) ; refaites quand leur nombre ou leur taille change
   allouer() {
     const im = t => { const i = t && t.image; return i ? Math.max(i.width || 0, i.height || 0) : 0; }, taille = (L, f, mx, bud) => { let s = 256; while (s < mx && L.some(e => f(e) > s)) s *= 2; while (s > 256 && s * s * 4 * 1.33 * L.length > bud * 1e6) s /= 2; return s; };
     const faire = (nom, L, s, fmt) => { const T = this[nom]; if (T && T.w === s && T.couches >= L.length) return; phLiberer(T); this[nom] = phTexture(fmt, s, s, { couches: Math.max(1, L.length), mips: true, lineaire: true, repete: true }); L.forEach(e => { e.v = -1; }); };
-    faire('T', this.L, taille(this.L, e => Math.max(im(e.nor), im(e.a)), 4096, 420), 'u8'); faire('Tt', this.Lt, taille(this.Lt, e => im(e.a), 2048, 260), 's8');
+    faire('T', this.L, taille(this.L, e => Math.max(im(e.nor), im(e.a)), 4096, 420), 'u8'); faire('Tt', this.Lt, taille(this.Lt, e => im(e.a), 1024, 340), 's8'); if (this.Lg.length) faire('Tg', this.Lg, 2048, 's8'); else this.Tg = phLiberer(this.Tg);
   }
   // Recopie les couches qui manquent, une par appel ; rend vrai s'il en reste
   copier() {
     const gl = PHG.gl, R = T.renderer, ver = t => t ? (t.version || 0) : 0, tx = t => { if (!t) return null; R.initTexture(t); return R.properties.get(t).__webglTexture || null; };
     // couleurs : three.js r128 garde les octets sRGB tels quels, la couche SRGB8 les recode à l'écriture ; COPIE les décode donc (uK.w), et les réduit avec les niveaux de la source
-    const une = (L, X, f) => { const i = L.findIndex(e => e.v !== f(e)); if (i < 0) return false; const e = L[i], a = tx(e.nor || (X === this.Tt ? e.a : null)), b = tx(e.a), v = f(e); phEtat();
+    const une = (L, X, f) => { const i = L.findIndex(e => e.v !== f(e)); if (i < 0) return false; const e = L[i], teinte = X !== this.T, a = tx(e.nor || (teinte ? e.a : null)), b = tx(e.a), v = f(e); phEtat();
       if (X === this.T && !a) return this.uni(X, i), e.v = v, true; if (!a && !b) { e.v = v; return true; }
       const F = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, F); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, X.t, 0, i); gl.drawBuffers([gl.COLOR_ATTACHMENT0]); const P = PHG.prog.COPIE; gl.useProgram(P.p); gl.disable(gl.BLEND); gl.viewport(0, 0, X.w, X.h);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a); gl.uniform1i(P.u.uT.l, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b || a); gl.uniform1i(P.u.uT2.l, 1); gl.uniform4f(P.u.uK.l, 1 / X.w, 1 / X.h, X === this.Tt ? 0 : e.mode === 1 ? (b ? 1 : 0) : 2, X === this.Tt ? 1 : 0);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a); gl.uniform1i(P.u.uT.l, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b || a); gl.uniform1i(P.u.uT2.l, 1); gl.uniform4f(P.u.uK.l, 1 / X.w, 1 / X.h, teinte ? 0 : e.mode === 1 ? (b ? 1 : 0) : 2, teinte ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(F); e.v = v; X.sale = true; return true; };
-    if (une(this.L, this.T, e => ver(e.nor) * 1000 + ver(e.a)) || une(this.Lt, this.Tt, e => ver(e.a))) { phRendre(); return true; }
-    [this.T, this.Tt].forEach(X => { if (X && X.sale) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, X.t); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); X.sale = false; } });
+    if (une(this.L, this.T, e => ver(e.nor) * 1000 + ver(e.a)) || une(this.Lt, this.Tt, e => ver(e.a)) || une(this.Lg, this.Tg, e => ver(e.a))) { phRendre(); return true; }
+    [this.T, this.Tt, this.Tg].forEach(X => { if (X && X.sale) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, X.t); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); X.sale = false; } });
     phRendre(); return false;
   }
   uni(X, i) { const gl = PHG.gl, F = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, F); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, X.t, 0, i); gl.clearColor(0.5, 0.5, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(F); X.sale = true; }
-  liberer() { this.T = phLiberer(this.T); this.Tt = phLiberer(this.Tt); this.cles.clear(); this.teintes.clear(); this.L.length = this.Lt.length = 0; }
+  liberer() { this.T = phLiberer(this.T); this.Tt = phLiberer(this.Tt); this.Tg = phLiberer(this.Tg); this.cles.clear(); this.teintes.clear(); this.L.length = this.Lt.length = this.Lg.length = 0; }
 }
 
 // ----- Albédo directionnel de GGX (table 32 × 32 : cosinus de la vue, rugosité), par tirage des facettes visibles : E = F0 · A + B -----

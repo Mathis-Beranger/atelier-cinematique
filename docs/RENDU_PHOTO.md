@@ -42,16 +42,21 @@ mémoire prise. Il faut WebGL 2, les textures flottantes en rendu et en mélange
   seule cible ; un programme à plusieurs cibles est recompilé au premier dessin, page figée. La passe des matières, à huit cibles, gelait ainsi l'écran 3,8 s à la
   première photo. Elle est maintenant un même texte compilé en cinq programmes (lumière reçue, rayon suivant, son débit, source visée, guides du lissage), et l'état d'un chemin
   tient dans deux textures d'entiers : direction sur un octaèdre [18], débit en demi-flottants. Même temps de calcul, plus de gel.
-- Carters transparents de l'inspecteur : une paroi laisse passer le regard, sauf la part qu'elle reflète (plastique d'indice 1,5 : F0 = 4 %) et celle qu'elle absorbe, qui suit la
-  longueur du trajet dans la matière : presque rien de face, une tranche teintée en biais (`voileVu`). La première paroi a une épaisseur (`PHOTO_PLATEAU.paroi`, 3,5 mm, DÉDUIT) : le
+- Carters transparents de l'inspecteur : une paroi a deux faces. Celle où le rayon entre reflète (plastique d'indice 1,5 : 4 % de face, plus en rasant), celle où il sort absorbe
+  selon la longueur du trajet dans la matière : presque rien de face, une tranche grise en biais (`voileVu`). Un reflet par face les empilait par quatre ou huit et brouillait l'intérieur. Le reflet
+  suit la forme lisse, sans le grain de la peinture. La lumière traverse la paroi selon la même loi : l'ombre d'un carter transparent est claire, avec un bord plus sombre. Le reflet de la première paroi
+  est tiré quatre fois plus souvent que sa part et pesé d'autant (`tirage`) : même résultat, moins de grain. Les inscriptions d'un carter transparent ne sont pas dessinées. La première paroi a une épaisseur (`PHOTO_PLATEAU.paroi`, 3 mm, DÉDUIT) : le
   rayon en ressort parallèle à lui-même, décalé de e · sin θ · (1 − cos θ / √(n² − sin² θ)) (lame à faces parallèles [19]), et les pièces vues à travers un bord s'y brisent (passe
   `VERRE`, jouée seulement s'il y a des parois transparentes). Les parois suivantes ne dévient pas le rayon. Tirage stratifié par paroi et par pixel.
 - Graisse : film translucide, traversé de face par la moitié des rayons, presque opaque en biais (`photoGras`, DÉDUIT).
 - Section de coupe : trace d'une fraise à surfacer, arcs de rayon 32 mm au pas de 0,45 mm, passes de 24 mm (DÉDUIT) ; plus fine que le pixel, elle étire le reflet.
 - Décalques et grilles à canal alpha : le trou est lu dans la texture pendant la traversée de l'arbre.
 
-Biais assumés : points aberrants plafonnés (`plafond`), rugosité minimale [11], six rebonds (53 dB contre sept), carters voilés sans ombre franche (ils laissent
-voir et éclairer le mécanisme).
+- Isolants (plastique, peinture, vernis, granit) : formule exacte de Fresnel pour l'indice qui donne leur F0 (`isolant`). L'approximation de Schlick en rend jusqu'à un cinquième de moins entre 50 et 70°.
+- Matière en partie métallique (anodisation, fonte métallisée) : un mélange ; sa couleur diffuse n'est diminuée que du reflet de sa part isolante (`Ed`).
+- Textes fins : les images de plus de 1024 points (plaques, marquages, étiquettes ; 14 au plus) ont aussi une couche de 2048 points (`classer`, `Tg`). Les autres couleurs partagent des couches de 1024 points au plus.
+
+Biais assumés : points aberrants plafonnés (`plafond` pour la lumière vue directement ou d'un reflet, `plafI`, plus bas, pour les rebonds), rugosité minimale [11], six rebonds (53 dB contre sept).
 
 ## Le grain des matières
 
@@ -76,13 +81,15 @@ Le reste de la perte venait de la lumière trop enveloppante, qui éteint le rel
 
 ## La lumière
 
-Inspecteur : un plateau de prise de vue (`PHOTO_PLATEAU`), à l'échelle du sujet et tourné avec l'appareil. Boîte à lumière devant à gauche (27° vue du sujet : l'ombre a un bord, le reflet
-un contour), rampe au-dessus, bande verticale derrière à droite pour le liseré des arêtes, rampe tournée vers le fond, panneau de débouchage, carton blanc derrière l'appareil pour les faces
-de métal qui lui font face. Ouverture f/22, capteur 24 × 36, mise au point sur l'avant du sujet. Disposition et puissances : DÉDUIT (réglées à l'œil).
+Inspecteur : un plateau de prise de vue (`PHOTO_PLATEAU`), à l'échelle du sujet et tourné avec l'appareil. Principale : boîte à lumière à gauche, en haut, presque de côté (27° vue du sujet : l'ombre a un bord) ; contre-jour :
+bande verticale à droite, un peu en arrière, pour le liseré des arêtes ; débouchage : panneau blanc à droite ; rampe au-dessus, rampe tournée vers le fond, carton blanc derrière l'appareil pour les faces
+de métal qui lui font face. Les deux premières portent une grille en nid d'abeille (`grille`, demi-angle en degrés) : elles n'éclairent que le sujet et ses abords, la table s'assombrit au loin et n'en
+montre pas le reflet. Leur toile est plus claire au centre qu'au bord (`emise`). Capteur 24 × 36, mise au point sur l'avant du sujet ; diaphragme de f/5,6 à f/22, choisi pour que le flou au bord du sujet
+reste sous `flou` pixels, f/22 en gros plan sur une pièce. Disposition et puissances : DÉDUIT (réglées à l'œil).
 
 **La table** est une plaque de granit de contrôle, calculée et non maillée (`dalle`) : la plus petite de `PHOTO_PLATEAU.dalles` qui dépasse assez du sujet (300 × 200 × 65 mm à
-2400 × 1200 × 200 mm), arêtes chanfreinées, dessus rodé satiné, grains de 0,3 à 1 mm. Teinte (plus claire dans le thème
-clair, pour que les pièces noires s'en détachent), grains, chanfrein et rugosité : DÉDUIT. Elle est posée devant un fond de papier gris (sol, congé, mur), plus sombre que les pièces blanches.
+2400 × 1200 × 200 mm), arêtes chanfreinées, dessus rodé satiné, mosaïque de cristaux de 0,2 à 0,4 mm (`grC`), qui se fond dès qu'un pixel en couvre plusieurs. Elle est tournée
+avec l'appareil et prolongée hors du champ : on n'en voit que le bord arrière, horizontal (sauf sous le Delta, dont la table est celle de l'atelier). Teinte, cristaux, chanfrein et rugosité : DÉDUIT. Elle est posée devant un fond de papier gris (sol, congé, mur), plus sombre que les pièces blanches.
 Formats arrondis au voisinage de ceux du catalogue [22] : 8 × 12 pouces (203 × 305 mm, épaisseur 51 ou 76), 12 × 18 (305 × 457, 76 ou 102), 24 × 30 (610 × 762, 102 à 127), 36 × 60 (914 × 1524,
 203 à 305), 48 × 96 (1219 × 2438, 254 à 356). Nos épaisseurs sont DÉDUIT ; celles des deux grandes plaques sont plus faibles que celles du catalogue.
 
@@ -93,7 +100,8 @@ Formats arrondis au voisinage de ceux du catalogue [22] : 8 × 12 pouces (203 ×
 - Delta : pendu à son portique (les barres de `DELTA_SITE.boxes`, celles de l'atelier), sa table de travail sous la nacelle, à sa vraie hauteur.
 
 Atelier : la carte HDR de l'entrepôt (la même que le temps réel) et une verrière de 1,24 × 0,84 m dans la direction du soleil du temps réel (DÉDUIT) ; la photo
-de l'entrepôt au fond. Ouverture f/11. Le béton du sol et de la dalle reçoit un grain de sable de 1,5 à 30 mm, que la photo du sol ne montre pas (DÉDUIT).
+de l'entrepôt au fond. Au sol, cette photo est une couleur et non une lumière : divisée par l'éclairement d'un sol dégagé (`solE` et la verrière), elle reçoit les ombres des objets posés dessus. Réglages
+(`PHOTO_ATELIER`) : exposition 0,72, celle qui rend au sol la clarté du temps réel ; verrière 4,3 et ciel 0,52, pour des ombres de contact lisibles. Ouverture f/11. Le béton du sol et de la dalle reçoit un grain de sable de 1,5 à 30 mm, que la photo du sol ne montre pas (DÉDUIT).
 
 ## Les matières
 
@@ -137,14 +145,22 @@ Refait le même jour avec la plaque de granit et la nouvelle lumière (médiane 
 | servomoteur β0.4iS, carter opaque | 0,992 | 0,936 et 1,008 | 0,6 / 255 |
 | plan 2R entier | 0,976 | 0,864 et 1,008 | 1,6 / 255 |
 
-Le plan 2R est plus sombre que Cycles, jusqu'à 14 %, sur l'aluminium et dans le reflet de la table. Cause non cherchée. Les carters transparents n'ont pas été recomparés : la référence
-suit la nouvelle loi d'absorption, mais pas la réfraction de la première paroi (coupée des deux côtés par `PHOTO.nu`).
+Le plan 2R était plus sombre que Cycles, jusqu'à 14 %, sur l'aluminium et dans le reflet de la table. Ni le plafond des points aberrants ni le nombre de rebonds n'y étaient pour rien (essais sans
+plafond, à 60, et à douze rebonds : mêmes chiffres). Deux formules étaient en cause : Schlick au lieu de Fresnel pour les isolants (la table), et la couleur diffuse des matières en partie métalliques
+diminuée de tout le reflet du métal (l'aluminium anodisé). Corrigées, nouvelle lumière, 384 échantillons (les grilles et le dégradé des sources sont coupés par `PHOTO.nu`) :
+
+| Sujet | luminance moyenne, page / Cycles | 90 % des pavés de 8 px entre | écart moyen à l'écran |
+|---|---|---|---|
+| plan 2R entier | 1,004 | 0,995 et 1,020 | 0,6 / 255 |
+| 6 axes, carters transparents | 1,007 | 0,991 et 1,024 | 0,9 / 255 |
+
+La réfraction de la première paroi n'est pas dans la référence (coupée des deux côtés par `PHOTO.nu`).
 
 Ce qui reste, lisible sur `<nom>_ecart.png` (bleu : page plus sombre, rouge : plus claire) :
 
 - le paquet de tôles du stator et le noyau du frein, jusqu'à deux fois plus clairs par endroits que dans Cycles : deux parois confondues ou presque (carter
   fantôme contre tôles), que chaque calcul départage à sa façon ; Cycles y montre des bandes noires, la page une surface unie ;
-- à travers les carters fantômes, 2 à 7 % de moins ;
+- à travers les carters fantômes, 2 à 7 % de moins (avant la correction du 22 décembre ; depuis, de 1 % de moins à 2 % de plus) ;
 - les marquages (« FANUC », plaques), absents du modèle donné à Cycles : ils ne disent rien du calcul.
 
 ## Temps et mémoire
@@ -163,6 +179,10 @@ machine libre n'a été faite.
 \* Mesuré avant une correction du ciel (le studio éclairait la halle à la place de l'entrepôt). Avec le bon ciel, il n'y a de mesures que sur la machine saturée
 (processeur au-dessus de 90 %) : 64 échantillons en 8,3 à 30 s, fin en 28 à 57 s, dont 14 à 21 s de carte graphique. Dans le même état, les sujets de
 l'inspecteur prennent 8 à 24 s pour 64 échantillons et 15 à 52 s jusqu'à la fin.
+
+Coût de la lumière, de la table et du plexiglas refaits le 22 décembre, avant et après, séances entrelacées, meilleur de six essais jusqu'à 64 échantillons (temps de carte graphique ; machine
+partagée, la mesure machine libre n'a pas pu être prise) : plan 2R fermé 4,6 → 4,7 s, 6 axes transparent 12,0 → 9,8 s, servomoteur 6,7 → 5,6 s, 6 axes fermé 5,8 → 5,6 s. Un échantillon coûte
+jusqu'à 15 % de plus (plan 2R), mais les tuiles de la table sont nettes et s'arrêtent plus tôt.
 
 - Propre dès 32 échantillons à la distance normale, à 64 dans le détail (100 %). La suite ne fait que finir de lisser les reflets et les carters fantômes.
 - Pire image de la page pendant l'affinage : 16,8 ms dans l'inspecteur et dans l'atelier (écran à 60 Hz) ; 50 ms une fois, juste après l'ouverture de la page.
