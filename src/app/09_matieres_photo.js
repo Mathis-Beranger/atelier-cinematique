@@ -528,8 +528,8 @@ async function phmNettes(L) {
     else if (t.dessin) await faire(t, 3, () => { const [l, h, d] = t.dessin, c = document.createElement('canvas'); c.width = l; c.height = h; d(c.getContext('2d'), l, h); return new THREE.CanvasTexture(c); }); }
 }
 function phmSigne(k) { const v = SIGN_TEX[k]; delete SIGN_TEX[k]; try { return signTex(k); } finally { SIGN_TEX[k] = v; } }
-// Démarrage, au calme après la première image : cartes et table, puis un double équipé de chaque matière, compilé en tâche de fond ; quand tout est prêt, les vraies
-// matières prennent le même programme (déjà compilé) d'un coup.
+// Démarrage, au calme après la première image : cartes et table, puis, lot par lot, un double équipé de chaque matière, compilé en tâche de fond ; les vraies matières
+// du lot prennent ensuite le même programme, déjà compilé.
 async function phmDemarrer() {
   PHM.etat = 1; donTravail(1);
   try {
@@ -540,19 +540,30 @@ async function phmDemarrer() {
   } catch (e) { console.error('Matières photo abandonnées', e); PHM.etat = -1; } finally { donTravail(-1); }
 }
 function phmPieces() { Object.values(GLB.nodes || {}).forEach(M => Object.values(M).forEach(L => Array.isArray(L) && L.forEach(e => { if (e.pieces) PHM.pieces.set(e.g.attributes.position, e.pieces); }))); }
-function phmNeuves(racine) { const V = new Map(); racine.traverse(o => { if (o.isMesh && o.material && !o.isSprite) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.isMeshStandardMaterial && !PHM.faits.has(m) && !V.has(m) && phmNom(m)) V.set(m, o); }); }); return V; }
+function phmNeuves(racine, visibles) { const V = new Map(); racine[visibles ? 'traverseVisible' : 'traverse'](o => { if (o.isMesh && o.material && !o.isSprite) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.isMeshStandardMaterial && !PHM.faits.has(m) && !V.has(m) && phmNom(m)) V.set(m, o); }); }); return V; }
 function phmCompl() { if (INSP.xm) Object.keys(INSP.xm).forEach(k => { const m = INSP.xm[k]; if (m && m.isMaterial && !PHM.table.has(m)) PHM.table.set(m, 'X.' + k); }); }      // faisceau du 6 axes (extras.js)
 async function phmEquiper() {
   phmCompl();
-  const V = new Map(), I = new Map(); if (INSP.root) { phmNeuves(INSP.root).forEach((o, m) => I.set(m, o)); INSP.vars.forEach(L => Object.values(L).forEach(m => { if (!I.has(m) && !PHM.faits.has(m) && m.isMeshStandardMaterial && phmNom(m)) I.set(m, PHM_TEMOIN); })); }
-  ROBOTS.forEach(R => { if (R.construit === false || !R.g3) return; phmNeuves(R.g3).forEach((o, m) => V.set(m, o)); (R.parts || []).forEach(p => [p.m1, p.c0].forEach(m => { if (m && m.isMeshStandardMaterial && !PHM.faits.has(m) && phmNom(m)) V.set(m, p.o); })); if (R.kit && R.kit.coupe) R.kit.coupe.extra.forEach(e => { if (!PHM.faits.has(e.c0) && phmNom(e.c0)) V.set(e.c0, e.o); }); });
-  if (!V.size && !I.size) return;
-  const doubler = L => { const D = []; L.forEach((o, m) => { const u = m.userData; m.userData = {}; const d = m.clone(); m.userData = u; d.userData = Object.assign({}, u); d.onBeforeCompile = m.onBeforeCompile; const k = m.customProgramCacheKey(); d.customProgramCacheKey = () => k; if (m.clippingPlanes) d.clippingPlanes = m.clippingPlanes; if (phmPoser(d, phmNom(m))) D.push([m, d, o]); }); return D; }, DV = doubler(V), DI = doubler(I), D = [...DV, ...DI];
-  await Promise.all([...PHM.lu.values()].map(p => p.catch(() => {})));
-  const passer = (scene, camera, L) => L.length ? chauffer(scene, camera, () => chauffeMats(new THREE.Group(), L.map(([, d, o]) => [d, o])), undefined, true) : 0;
-  const t0 = performance.now(); await passer(T.scene, T.camera, DV); if (DI.length) await passer(INSP.scene, INSP.camera, DI); if (chauffeOk()) await chauffeFin(new Set(CHAUFFE.volP), 60000);      // de longs nuanceurs : tant qu'ils compilent, l'ancien rendu reste
-  PHM.bilan.push({ mats: D.length, ms: Math.round(performance.now() - t0) });
-  D.forEach(([m, d]) => { PHM.doubles.push(d); if (phmPoser(m, d.userData.phm)) m.needsUpdate = true; });
+  const neuve = m => m && m.isMeshStandardMaterial && !PHM.faits.has(m) && phmNom(m), lots = [], reste = new Map();
+  // Par ordre d'utilité : l'inspecteur s'il est ouvert, le robot affiché (ce qu'on en voit d'abord), l'inspecteur fermé, les autres robots, puis leurs matières de l'écorché en coupe
+  // et du projecteur des leçons
+  ROBOTS.filter(R => R.construit !== false && R.g3).sort((a, b) => (b === cur) - (a === cur)).forEach(R => { if (R === cur) lots.push([phmNeuves(R.g3, true), T.scene, T.camera]); lots.push([phmNeuves(R.g3), T.scene, T.camera]);
+    (R.parts || []).forEach(p => [p.m1, p.c0].forEach(m => { if (neuve(m)) reste.set(m, p.o); })); if (R.kit && R.kit.coupe) R.kit.coupe.extra.forEach(e => { if (neuve(e.c0)) reste.set(e.c0, e.o); }); });
+  if (INSP.root) { const I = phmNeuves(INSP.root); INSP.vars.forEach(L => Object.values(L).forEach(m => { if (!I.has(m) && neuve(m)) I.set(m, PHM_TEMOIN); })); lots.splice(INSP.on ? 0 : 1, 0, [I, INSP.scene, INSP.camera]); }
+  lots.push([reste, T.scene, T.camera]); for (const l of lots) await phmLot(...l);
+}
+// Un lot de matières : doubles équipés, compilés pendant que l'ancien rendu reste affiché, puis l'échange
+async function phmLot(L, scene, camera) {
+  const D = []; L.forEach((o, m) => { if (PHM.faits.has(m)) return; const u = m.userData; m.userData = {}; const d = m.clone(); m.userData = u; d.userData = Object.assign({}, u); d.onBeforeCompile = m.onBeforeCompile; const k = m.customProgramCacheKey(); d.customProgramCacheKey = () => k; if (m.clippingPlanes) d.clippingPlanes = m.clippingPlanes; if (phmPoser(d, phmNom(m))) D.push([m, d, o]); });
+  if (!D.length) return; await Promise.all([...PHM.lu.values()].map(p => p.catch(() => {})));
+  await chauffeTextures(D.map(d => d[1]));      // une par une : la passe à blanc enverrait d'un coup celles des robots pas encore affichés
+  // Huit matières à la fois, deux paquets en route au plus : lancés tous ensemble, ces longs nuanceurs occupent le pilote et l'atelier affiché se fige
+  const t0 = performance.now(), passe = (P, k) => chauffeMats(new THREE.Group(), P.map(d => [d[k], d[2]]));
+  for (let i = 0, av; i < D.length; i += 8) { const p = chauffer(scene, camera, () => passe(D.slice(i, i + 8), 1), undefined, true); await av; av = p; if (i + 8 >= D.length) await p; }
+  if (chauffeOk()) await chauffeFin(new Set(CHAUFFE.volP), 60000); PHM.bilan.push({ mats: D.length, ms: Math.round(performance.now() - t0) });
+  // L'échange, huit à la fois aussi : une passe à blanc refait aussitôt chacune (son programme existe déjà) ; toutes d'un coup, l'image suivante se figerait
+  for (let i = 0; i < D.length; i += 8) { const P = D.slice(i, i + 8); P.forEach(([m, d]) => { PHM.doubles.push(d); if (phmPoser(m, d.userData.phm)) m.needsUpdate = true; });
+    if (chauffeOk()) chauffePasse(scene, camera, passe(P, 0)); await new Promise(f => setTimeout(f, 16)); }
   await phmNettes(D.map(d => d[0]));
 }
 const PHM_TEMOIN = { geometry: null, castShadow: false, receiveShadow: false };
@@ -565,8 +576,10 @@ function phmTic(now) {
   const rac = INSP.on ? INSP.root : cur.g3; if (!rac) return;
   if (INSP.on) phmPieces();
   if (!PHM.equipe) { phmCompl(); const V = phmNeuves(rac); if (V.size) { PHM.equipe = true; phmEquiper().catch(e => console.warn('Matières photo :', e)).finally(() => { PHM.equipe = false; }); } }
-  const voir = o => { if (o.isMesh && o.material && !o.isSprite && PHM.faits.has(Array.isArray(o.material) ? o.material[0] : o.material)) phmMaille(o); }; rac.traverse(voir);
+  const t1 = performance.now(); let suite = false;      // copier les sommets d'un robot entier prend plus d'une image : six millisecondes, puis la suite à l'image suivante
+  const voir = o => { if (suite || !o.isMesh || !o.material || o.isSprite || !PHM.faits.has(Array.isArray(o.material) ? o.material[0] : o.material)) return; if (performance.now() - t1 > 6) suite = true; else phmMaille(o); }; rac.traverse(voir);
   if (typeof LOTS !== 'undefined') { LOT_ATT.add('phR'); LOTS.ens.forEach(E => { if (E.g.visible) E.g.children.forEach(voir); }); }      // pièces fondues en lots (09_lots.js) : le lot est rangé à part et a ses propres repères
+  if (suite) PHM.tScan = 0; if (suite !== !!PHM.suite) { PHM.suite = suite; PHM.travail += suite ? 1 : -1; }
 }
 // Interface du moteur de lumière photo (src/photo/) : fiches, cartes, repères et nuanceur, hors de three.js
 Object.assign(PHM, { veut: phmVeut, GLSL: PHM_GLSL, uniforms: { phCartes: PHM.U.phCartes, phTab: PHM.U.phTab },

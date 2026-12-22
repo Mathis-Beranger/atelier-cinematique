@@ -8,7 +8,7 @@ Code : `src/app/09_matieres_photo.js` (nuanceur, fiches, repères). Cartes : `ou
 
 | Machine, qualité | Ce qui se passe |
 |---|---|
-| Auto sur machine « forte », ou qualité « ultra » | après la première image, au calme : les cartes utiles sont lues (site : 28,3 Mo en 17 fichiers, à la demande), les programmes compilés en tâche de fond sur des doubles, puis échangés d'un coup |
+| Auto sur machine « forte », ou qualité « ultra » | après la première image, au calme : les cartes utiles sont lues (site : 28,3 Mo en 17 fichiers, à la demande), les programmes compilés en tâche de fond sur des doubles, huit matières à la fois, puis échangés ; ce qu'on voit du robot affiché passe d'abord (équipé 3,4 s après le départ au calme sur une RTX 4080 SUPER), les autres robots suivent en 10 s environ ; aucune image de plus de 25 ms pendant ce travail au calme, jusqu'à 0,2 s sur une machine chargée |
 | toute autre machine ou qualité | rien n'est lu, calculé ni compilé ; le rendu de référence ne change pas |
 | « ultra » puis « haute » | un uniforme (`phK`) rend le rendu de référence, sans recompiler |
 | `?matieres=0` | jamais de matières photo (pour comparer avant et après) |
