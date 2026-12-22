@@ -76,7 +76,7 @@ class Ultra(ScenePage, unittest.TestCase):
         'sans_fiche': """(() => { const L = {}; INSP.units.forEach(u => u.meshes.forEach(m => { const x = m.material; if (x.isMeshStandardMaterial && !PHM.faits.has(x)) L[(x.userData.ibase || x).name || x.uuid] = u.name; })); return L; })()""",
         'reperes': """(() => { let n = 0, sans = 0; INSP.units.forEach(u => u.meshes.forEach(m => { n++; if (!m.geometry.attributes.phR) sans++; })); return { n, sans, table: PHM.n0 }; })()""",
         'haute': """new Promise(ok => { const p = T.renderer.info.programs.length; T.quality = 'haute'; setTimeout(() => { const r = { k: PHM.U.phK.value, neufs: T.renderer.info.programs.length - p }; T.quality = 'ultra'; setTimeout(() => ok(Object.assign(r, { retour: PHM.U.phK.value })), 1200); }, 1200); })""",
-        'ecorche': """new Promise(ok => { inspClose(); ecorche = true; applyLook(); const gl = T.renderer.getContext(), t0 = performance.now(), v = () => performance.now() - t0 > 4000 && !PHM.travail && !PHM.equipe || performance.now() - t0 > 60000 ?
+        'ecorche': """new Promise(ok => { inspClose(); selectRobot('r6'); ecorche = true; applyLook(); const gl = T.renderer.getContext(), t0 = performance.now(), v = () => performance.now() - t0 > 4000 && cur.id === 'r6' && window.atelierCalme && !PHM.travail && !PHM.equipe || performance.now() - t0 > 90000 ?
             ok({ coupes: cur.parts.filter(p => p.c0 && PHM.faits.has(p.c0)).length, invalides: T.renderer.info.programs.filter(p => !gl.getProgramParameter(p.program, gl.LINK_STATUS)).length }) : setTimeout(v, 200); v(); })""",
         'gl': "T.renderer.getContext().getError()",
     }

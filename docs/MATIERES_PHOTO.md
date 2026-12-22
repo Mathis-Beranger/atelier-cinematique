@@ -83,7 +83,7 @@ refractiveindex.info [7]. Isolants : 0,04 à 0,05 (indice 1,5 à 1,57), DÉDUIT 
 | cuivre_emaille | bobinages | fil émaillé verni, imprégné | cuivre vu à travers un vernis ambré, DÉDUIT |
 | toles | stators, rotors | tôles magnétiques découpées, empilées | fer, DÉDUIT |
 | pcb, puce, puce_circuit | cartes, composants | verre-époxy, vernis épargne, boîtiers moulés | isolant 0,042 à 0,047 ; verts DÉDUIT |
-| plastique, plastique_c, polyamide, noir_mat, resine_brute | connecteurs, capots, cages | injection, moule étincelé | isolant 0,045 |
+| plastique, plastique_c, polyamide, noir_mat, resine_brute | connecteurs, capots, cages | injection, moule étincelé | isolant 0,045 ; noir_mat (couvercles d'axe) : rugosité alpha 0,42, DÉDUIT, un couvercle mat reste noir sous une boîte à lumière |
 | caoutchouc, courroie, silicone, gaine_pvc, tuyau_pu | joints, courroies, câbles, tuyaux | élastomère moulé, gaine extrudée | isolant 0,035 à 0,045 |
 | friction, graisse, aimant_n / s | freins, dentures, aimants | garniture, graisse, ferrite ou NdFeB peint (code couleur N / S pédagogique) | DÉDUIT |
 | carbone_tissu, carbone_tige | bras et biellettes du Delta | sergé sous résine ; tube tiré | isolant 0,05 |

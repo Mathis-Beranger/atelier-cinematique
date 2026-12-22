@@ -38,7 +38,7 @@ const PHM_FICHES = {
   peinture_noire: { f: 0.04, d: [0.017, 0.018, 0.0195], a: 0.17, pl: ['poudre', 0.5], au: ['poudre', 0.5], ra: 0.4, do: 0.2, po: 0.55, va: 0.4, ar: [0.35, 0.05], cr: [0.25, 0.12, 0.11, 0.1] },
   jaune_fanuc: { f: 0.042, a: 0.085, pl: ['orange', 1.5], au: ['orange', 1.5], ra: 0.7, do: 0.22, po: 0.4, va: 0.3, ar: [0.3, 0.05], cr: [0.3, 0.12, 0.1, 0.075] },
   noir_marquage: { f: 0.042, d: [0.014, 0.0145, 0.015], a: 0.09, pl: ['orange', 1.5], au: ['orange', 1.5], ra: 0.6, po: 0.45, va: 0.3 },
-  noir_mat: { f: 0.045, d: [0.013, 0.0135, 0.0145], a: 0.2, pl: ['plastique', 1.1], au: ['plastique', 1.1], ra: 0.5, do: 0.3, po: 0.55, va: 0.45, cr: [0.2, 0.12, 0.11, 0.1] },
+  noir_mat: { f: 0.045, d: [0.013, 0.0135, 0.0145], a: 0.42, pl: ['plastique', 1.1], au: ['plastique', 1.1], ra: 0.5, do: 0.3, po: 0.3, va: 0.2, cr: [0.2, 0.12, 0.11, 0.1] },
   noir_moteur: { f: 0.05, d: [0.015, 0.0155, 0.017], a: 0.12, rv: ['tour', 0.8], pl: ['bille', 0.45], au: ['bille', 0.45], ra: 0.6, do: 0.35, po: 0.45, va: 0.4, ar: [-0.3, 0.08] },
   resine_brute: { f: 0.045, a: 0.3, pl: ['plastique', 1.2], au: ['plastique', 1.2], po: 0.4, va: 0.5 },
   vis_acier: { F: [0.13, 0.13, 0.136], a: 0.12, rv: ['tour', 0.6], pl: ['conversion', 0.8], au: ['conversion', 0.8], ra: 0.5, po: 0.45, hu: 0.3, va: 0.5, b: 0.15, ar: [-0.5, 0.12] },

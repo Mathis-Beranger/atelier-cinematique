@@ -141,6 +141,7 @@ class SiteGlb(unittest.TestCase):
 
     def test_listes_presents_et_seuls(self):
         sur_disque = {os.path.relpath(os.path.join(r, f), SITE).replace(os.sep, '/') for r, _, fs in os.walk(SITE) for f in fs}
+        sur_disque = {f for f in sur_disque if not f.startswith('matieres/')}      # cartes des matières photo : leur sommaire est à elles (test_matieres_photo.py)
         self.assertEqual(sur_disque - {'sommaire.json'}, set(self.taille))
         self.assertTrue(all(f['niveau'] in ('atelier', 'interieur') and f['genre'] in ('glb', 'image') for f in self.F))
 
