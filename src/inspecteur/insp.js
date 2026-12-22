@@ -985,9 +985,11 @@ function inspFocus(org) {
   if (!org && !INSP.foc) return;
   inspAnimFin(); INSP.off.fill(0); INSP.qd.fill(0); INSP.qj = INSP.qc.slice();
   if (org) {
-    const units = INSP.units.filter(u => u.org === org), set = new Set(units), rest = { id: 'autres', t: 'Autres pièces', cat: 'struct', units: [] };
+    // La tige de la vis à billes est celle du modèle du robot (INSP_SKIP) : elle reste visible au milieu de ses écrous, rangée avec la vis
+    const tige = org.key === 'vis' ? INSP.units.filter(u => u.key === 'scara_tige') : [];
+    const units = INSP.units.filter(u => u.org === org).concat(tige), set = new Set(units), rest = { id: 'autres', t: 'Autres pièces', cat: 'struct', units: [] };
     const G = inspSubs(org).map(s => Object.assign({}, s, { units: [] }));
-    units.forEach(u => (G.find(s => s.re.test(u.base || '')) || rest).units.push(u));
+    units.forEach(u => ((tige.includes(u) ? G[0] : G.find(s => s.re.test(u.base || ''))) || rest).units.push(u));
     if (!INSP.foc) INSP.focBack = { ex: INSP.ex, peel: INSP.peelBack ?? INSP.peel, cut: INSP.cut, cutP: INSP.cutP, cutFlip: INSP.cutFlip };
     INSP.peelBack = undefined; INSP.exTo = null; INSP.sel = null;
     INSP.exE.forEach(e => { e.foc = e.st === 2 && set.has(e.obj.userData.unit); });
