@@ -1068,6 +1068,8 @@ function inspClose() {
   const cv = T.renderer.domElement; cv.style.pointerEvents = ''; INSP.home.prepend(cv); resize3D();
   const b = $('inspbtn'); if (b) b.focus({ preventScroll: true });
 }
+// L'image temps réel de l'inspecteur, seule (départ du fondu vers la photo)
+function inspRendu() { const R = T.renderer, x = R.toneMappingExposure; R.toneMappingExposure = INSP_LUM.expo; R.render(INSP.scene, INSP.camera); R.toneMappingExposure = x; }
 function inspFrame(now) {
   if (!INSP.root) return;
   if (PHYS.on !== INSP.physSeen) { INSP.physSeen = PHYS.on; inspSteps(); }  // labo ouvert ou fermé, d'où qu'on l'ait fait
@@ -1101,7 +1103,7 @@ function inspFrame(now) {
   if (INSP.theme !== theme) { INSP.theme = theme; INSP.ombre0 = true; INSP.U.bord.value.set(...INSP_VERRE[theme === 'dark' ? 'sombre' : 'clair']); }
   const expo = T.renderer.toneMappingExposure; T.renderer.toneMappingExposure = INSP_LUM.expo;
   if (INSP.ombre0 && now - (INSP.ombreT || 0) >= 10 * (INSP.ombreMs || 0)) { INSP.ombreT = now; const t = performance.now(); inspOmbre(); INSP.ombreMs = performance.now() - t; }      // pendant un mouvement : un dixième du temps au plus
-  if (aRendre(now)) T.renderer.render(INSP.scene, INSP.camera);        // rendu allégé : au repos, deux images par seconde (14_demarrage.js)
+  if (!photoTient('insp', now, inspRendu) && aRendre(now)) T.renderer.render(INSP.scene, INSP.camera);        // photoTient : image calculée au repos (src/photo/photo.js) ; rendu allégé : au repos, deux images par seconde (14_demarrage.js)
   T.renderer.toneMappingExposure = expo;
   inspLabelsPlace();
 }

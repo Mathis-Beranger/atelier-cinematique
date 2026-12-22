@@ -36,6 +36,7 @@ function auRepos(now) {
 }
 // Faut-il refaire l'image ? Toujours, sauf au repos en rendu allégé : deux fois par seconde suffisent (un modèle arrivé entre-temps finit par s'afficher).
 function aRendre(now) { if (REPOS.r && now - REPOS.tr < REPOS.img) return false; REPOS.tr = now; return true; }
+const atelierRendu = () => T.renderer.render(T.scene, T.camera);
 function frame(now) {
   requestAnimationFrame(frame);
   if (now - (T.fcap || 0) < (auRepos(now) ? 29 : 12)) return qualityEcran(now); T.fcap = now;      // rappel sans rendu : il donne la période de l'écran
@@ -63,7 +64,7 @@ function frame(now) {
   if (T.fovTo !== undefined && Math.abs(T.camera.fov - T.fovTo) > 0.02) { T.camera.fov += (T.fovTo - T.camera.fov) * (CALM.matches ? 1 : Math.min(1, T.dt / 90)); T.camera.updateProjectionMatrix(); }
   syncScene(); gizmoSync();
   if (!chauffeRobot(cur)) return;                          // robot affiché pour la première fois : ses programmes compilent en parallèle, l'image d'avant reste (09_chauffe.js)
-  if (aRendre(now)) T.renderer.render(T.scene, T.camera); placeLabels();
+  if (!photoTient('atelier', now, atelierRendu) && aRendre(now)) atelierRendu(); placeLabels();      // photoTient : image calculée au repos, machines fortes (src/photo/photo.js)
 }
 // Démarrage, sous l'écran de chargement (#voile, en tête de la page : peint avant que les scripts ne soient analysés). La couche de données
 // (09_donnees.js) lit le niveau « atelier » des modèles (fichier autonome : blocs à la fin de la page ; site : téléchargés) pendant que le moteur de

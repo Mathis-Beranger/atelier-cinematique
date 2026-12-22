@@ -93,6 +93,11 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
   Cycles ([matières photo](docs/MATIERES_PHOTO.md)). Les autres postes ne lisent et ne compilent rien de tout cela.
 - **Un rendu soigné et sobre.** Éclairage par image d'un vrai entrepôt, matières PBR photographiées, traque des surfaces
   confondues par un détecteur automatique, 1 à 4 ms par image, 30 images/s au repos pour épargner le portable.
+- **À l'arrêt, une image photographique.** Sur une machine forte, dès que la caméra et le robot s'arrêtent, l'image temps réel
+  laisse place en fondu à une image calculée rayon par rayon dans la page (WebGL 2, sans bibliothèque) : sources étendues de
+  studio, reflets d'une pièce dans l'autre, métaux aux indices optiques mesurés, profondeur de champ. Le calcul se fait par
+  petites tuiles, sans gêner la page, et est comparé à Blender Cycles ([détails](docs/RENDU_PHOTO.md)). Au premier mouvement,
+  le temps réel reprend.
 - **Un chargement court, sur toutes les machines.** Première image 1,4 s après le double-clic, sans que la page se fige :
   les programmes d'ombrage sont compilés en parallèle sous l'écran de chargement, les modèles dépliés dans un worker. En ligne, seuls
   les modèles du robot affiché sont téléchargés d'abord (2 à 5 Mo), les autres suivent en tâche de fond. La machine est classée avant la
