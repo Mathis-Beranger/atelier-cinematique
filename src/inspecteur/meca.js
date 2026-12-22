@@ -226,13 +226,14 @@ function mecaPivote(it, a) {
   const [cx, cy] = it.c, ca = Math.cos(a), sa = Math.sin(a);
   it.m.rotation.z = a; mecaBase(it, _mb); it.m.position.set(_mb.x + cx - (ca * cx - sa * cy), _mb.y + cy - (sa * cx + ca * cy), _mb.z);
 }
-// q : angles des axes (degrés ou mm) ; Δq par rapport à la pose de repos INSP.q0
+// q : angles des axes (degrés ou mm) ; Δq par rapport à la pose de repos INSP.q0. Bloc du Delta : angle vrai de l'axe, comme dans l'atelier (les taraudages de sa bride de
+// sortie sont en face des vis du bras)
 function mecaApply(q) {
   if (!INSP.meca) return; const q0 = INSP.q0;
   const repos = (it, mat, ell) => it.tard && !mat && !ell;      // pièce souple pas encore préparée et mécanisme au repos : la géométrie du modèle est déjà la bonne
   INSP.meca.forEach(O => {
     if (!O.on || O.key === 'servo' || O.key === 'vis') return;
-    const RV = O.P, out = O.s * (q[O.i] - q0[O.i]) * DEG, inn = O.key === 'hd' ? -RV.N * out : RV.N * out, phi = -RV.Np * out, cg = O.key === 'hd' ? mecaCage(inn, out, RV) : 0;
+    const RV = O.P, out = O.s * (O.key === 'bloc' ? q[O.i] : q[O.i] - q0[O.i]) * DEG, inn = O.key === 'hd' ? -RV.N * out : RV.N * out, phi = -RV.Np * out, cg = O.key === 'hd' ? mecaCage(inn, out, RV) : 0;
     O.tin = inn; O.tout = out; if (O.rot) O.rot.rotation.z = inn;
     O.items.forEach(it => {
       const m = it.m, f = it.wg ? inn : 0;                                            // f : rotation du repère de la pièce (générateur d'onde)
