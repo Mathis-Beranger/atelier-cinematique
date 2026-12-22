@@ -683,7 +683,7 @@ function inspRgSync(r) {
   const p = row.children[0].style, H = row.children[1], h = H.style; p.left = Math.min(z, pc).toFixed(1) + '%'; p.width = Math.abs(pc - z).toFixed(1) + '%'; h.left = pc.toFixed(1) + '%';
   // comme les lignes de Piloter : la poignée s'efface quand elle passerait sur le nom ou sur la valeur
   const n = row.querySelector('.nom'), w = row.clientWidth, x = pc / 100 * w;
-  if (w) H.classList.toggle('sous', !!n && x < n.offsetLeft + n.offsetWidth + 5 || !!o && o.offsetWidth > 0 && x > o.offsetLeft - 5);
+  if (w) H.classList.toggle('sous', !!n && x > n.offsetLeft - 5 && x < n.offsetLeft + n.offsetWidth + 5 || !!o && o.offsetWidth > 0 && x > o.offsetLeft - 5);
 }
 // Revenir d'un niveau (flèche du fil d'Ariane, Échap) : menu des robots, labo, pièce choisie, ensemble ouvert, puis l'atelier
 // La ligne « 19 labos de physique » : repliée ; dépliée, elle liste tous les labos, chacun s'ouvre d'un clic
