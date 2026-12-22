@@ -29,7 +29,7 @@ JS_SCENE = """() => { const P = PHOTO, S = P.S, L = photoPieces('insp'), G = [],
     if (!geo.has(k)) { const x = photoEntree(g).J; if (!x.n) return; const lire = (S, d) => { const R = new Float32Array(d * x.n); for (let i = 0; i < x.n; i++) for (let c = 0; c < d; c++) R[d * i + c] = S.a[S.s * i + S.o + c] * S.k; return R; };
       const n = x.idx ? x.idx.length : x.n, ix = new Uint32Array(n); for (let i = 0; i < n; i++) ix[i] = x.idx ? x.idx[i] - x.i0 : i; geo.set(k, G.length); G.push({ p: b64(lire(x.pos, 3)), n: b64(lire(x.nor, 3)), i: b64(ix) }); }
     const N = e.o.isInstancedMesh ? e.o.count : 1; for (let j = 0; j < N; j++) { mw.copy(e.o.matrixWorld); if (e.o.isInstancedMesh) { e.o.getMatrixAt(j, mi); mw.multiply(mi); } I.push({ g: geo.get(k), m: mats.get(e.m), t: mw.elements.slice(), v: e.voile, d: !!(e.m.map && e.m.transparent) || /^decal/.test(e.m.name || '') }); } });
-  const c = INSP.camera; return { G, M, I, cam: { m: c.matrixWorld.elements.slice(), p: c.projectionMatrix.elements.slice() }, W: P.tailles.W, H: P.tailles.H, sources: S.sources, sol: S.sol, solC: S.solC, solR: S.solR, fond: S.fond, ciel: PHOTO_PLATEAU.ciel, cielC: PHOTO_PLATEAU.cielC, sg: S.sg, rebonds: P.rebonds, expo: S.expo }; }"""
+  const c = INSP.camera; return { G, M, I, cam: { m: c.matrixWorld.elements.slice(), p: c.projectionMatrix.elements.slice() }, W: P.tailles.W, H: P.tailles.H, sources: S.sources, sol: S.sol, solC: S.solC, solR: S.solR, fond: S.fond, ciel: PHOTO_PLATEAU.ciel, cielC: PHOTO_PLATEAU.cielC, rep: S.rep, dalle: S.dalle, dalleZ: S.dalleZ, murC: S.murC, rebonds: P.rebonds, expo: S.expo }; }"""
 
 def courbe(c):
     f = lambda x: (x * (1.20 * x + 0.020)) / (x * (1.13 * x + 0.50) + 0.075)

@@ -332,9 +332,9 @@ void matiere() {
   if (sol) {
     vec3 p = uRep * P; vec4 g = dalleN(p); S.vernis = 0.0; S.av = 0.01;
     if (g.w < 0.02 + 2e-6 * uDalle.z) {                                    // ----- plan de travail : granit de marbre de contrôle, dressé et rodé (satiné), arêtes et chants compris -----
-      Ng = g.xyz * uRep; p -= vec3(uDalle.xy, uDalleZ.x); float dessus = step(0.9, g.z), net = 1.0 - smoothstep(0.3, 1.6, cone / 0.9), fin = 1.0 - smoothstep(0.35, 1.5, cone / 0.35), n3 = grN(p / 37.0 + 2.3) - 0.5;
+      Ng = g.xyz * uRep; p -= vec3(uDalle.xy, uDalleZ.x); float dessus = step(0.9, g.z), dt = step(1e-3, uDetail), net = dt * (1.0 - smoothstep(0.3, 1.6, cone / 0.9)), fin = dt * (1.0 - smoothstep(0.35, 1.5, cone / 0.35)), n3 = grN(p / 37.0 + 2.3) - 0.5;
       float fe = net > 0.0 ? smoothstep(0.54, 0.66, grN(p / 0.95) * 0.6 + grN(p / 0.4 + 5.0) * 0.4) - 0.24 : 0.0, py = net > 0.0 ? smoothstep(0.56, 0.68, grN(p / 0.75 + 11.0) * 0.6 + grN(p / 0.3 + 3.0) * 0.4) - 0.2 : 0.0;      // feldspaths clairs, pyroxènes et micas noirs : grains de 0,3 à 1 mm ; moins leur moyenne
-      S.diff = uSolC.rgb * (1.0 + net * (0.5 * fe - 0.42 * py) + 0.08 * fin * (grN(p / 0.2) - 0.5) + 0.04 * n3); float r = clamp(uSolC.w * (dessus > 0.5 ? 1.0 : 1.25) * (1.0 - net * (0.16 * fe - 0.12 * py)) + 0.03 * n3, 0.08, 1.0);
+      S.diff = uSolC.rgb * (1.0 + net * (0.5 * fe - 0.42 * py) + 0.08 * fin * (grN(p / 0.2) - 0.5) + 0.04 * dt * n3); float r = clamp(uSolC.w * (dessus > 0.5 ? 1.0 : 1.0 + 0.25 * dt) * (1.0 - net * (0.16 * fe - 0.12 * py)) + 0.03 * dt * n3, 0.08, 1.0);
       vec3 G = fin > 0.0 ? vec3(grN(p / 0.2 + vec3(0.25, 0, 0)) - grN(p / 0.2 - vec3(0.25, 0, 0)), grN(p / 0.2 + vec3(0, 0.25, 0)) - grN(p / 0.2 - vec3(0, 0.25, 0)), grN(p / 0.2 + vec3(0, 0, 0.25)) - grN(p / 0.2 - vec3(0, 0, 0.25))) * uRep : vec3(0.0);
       S.N = normalize(Ng - (G - Ng * dot(G, Ng)) * (dessus > 0.5 ? 0.03 : 0.12) * fin); S.F0 = vec3(0.046); S.ax = S.ay = max(r * r, 1e-3);
     } else {                                                               // fond de papier : mat, uni

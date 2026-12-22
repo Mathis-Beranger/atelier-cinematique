@@ -12,7 +12,7 @@ delai = int(A[A.index('--delai') + 1]) if '--delai' in A else 180
 A = [a for i, a in enumerate(A) if not a.startswith('--') and not (i and A[i - 1] == '--delai')]
 sortie, html = A[0], 'atelier_autonome.html' if A[1] == 'html' else A[1]
 os.makedirs(sortie, exist_ok=True)
-CACHE = '#inspGl ~ * { display: none !important; }'
+CACHE = 'html.capture #inspGl ~ * { display: none !important; }'      # pendant la prise seulement : l'inspecteur cadre le robot entre ses panneaux
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True, args=GPU)
     pg = b.new_page(viewport={'width': 1920, 'height': 1080}, device_scale_factor=2)
@@ -21,6 +21,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: errs.append(m.type + ': ' + m.text[:3000]) if m.type in ('error', 'warning') else None)
     pg.goto(adresse(html if html != 'site' else None, html == 'site') + '?photo=1'); attendre(pg)
     pg.evaluate("() => { if (typeof guideClose === 'function') guideClose(); }")
+    if opt['--nu']: pg.add_style_tag(content=CACHE)
     if opt['--sombre']: pg.evaluate("() => setTheme('dark')")
     robot = None
     for a in A[2:]:
@@ -43,8 +44,9 @@ with sync_playwright() as p:
             pg.evaluate("() => { PHOTO.erreur = null; PHOTO.q = null; }")
         try: pg.wait_for_function("() => window.photoPret === true || PHOTO.erreur", timeout=delai * 1000)
         except Exception: print(nom, ': pas prête en', delai, 's')
-        if opt['--nu']: pg.add_style_tag(content=CACHE); pg.wait_for_timeout(200)
+        pg.evaluate("() => document.documentElement.classList.add('capture')"); pg.wait_for_timeout(200)
         pg.screenshot(path=os.path.join(sortie, nom + '.png'), timeout=60000)
+        pg.evaluate("() => document.documentElement.classList.remove('capture')")
         print(nom, json.dumps(pg.evaluate("() => ({ ...PHOTO.bilan, pret: window.photoPret, erreur: PHOTO.erreur })")), flush=True)
     print('erreurs :', errs[:8] or 'aucune')
     b.close()

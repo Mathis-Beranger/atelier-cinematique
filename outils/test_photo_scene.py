@@ -40,6 +40,14 @@ class Photo(ScenePage, unittest.TestCase):
         'cibles': "() => Object.entries(photoProgs(null)).filter(([k, s]) => s.split('layout(location').length > 2).map(x => x[0])",
         # L'atelier est éclairé par la carte HDR de l'entrepôt, pas par le ciel de studio de secours (le pack embarqué ne se lit qu'une fois)
         'ciel': "async () => { " + ATTENDRE + " if (!photoVeut()) return null; await attendre(() => DECOR.fait); const C = photoCielDecor(); await attendre(() => C.fait); return C.ciel ? 'entrepôt' : String(C.erreur); }",
+        # Plateau : l'objet touche la table au sommet près ; vu par-dessous, il est couché dessus (la table est toujours sous l'objectif, jamais un plafond) ; Delta : pendu, table sous la nacelle
+        'plateau': """async () => { const o = {}, cote = (S, U) => { let b = Infinity; const v = new THREE.Vector3(); photoPieces('insp').forEach(e => { if (e.decor || e.voile <= 0.02) return; e.o.updateMatrixWorld(true); const p = e.o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.set(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(e.o.matrixWorld); b = Math.min(b, v.dot(U)); } }); return b; };
+          const pose = async d => { INSP.cam = null; const c = INSP.controls.target, k = INSP.camera.position.distanceTo(c); INSP.camera.position.copy(c).add(new THREE.Vector3(...d).normalize().multiplyScalar(k)); INSP.controls.update(); INSP.camera.updateMatrixWorld(true); };
+          const lire = () => { const L = photoPieces('insp').filter(e => !(e.o.isInstancedMesh)), X = [], bo = [], B = new THREE.Box3(), b = new THREE.Box3(); L.forEach(e => { e.o.updateMatrixWorld(true); const g = e.o.geometry; if (!g.boundingBox) g.computeBoundingBox(); b.copy(g.boundingBox).applyMatrix4(e.o.matrixWorld); X.push({ e: { ...e, g }, M: e.o.matrixWorld.elements.slice() }); bo.push(b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z); if (!e.decor && e.voile > 0.5) B.union(b); });
+            const S = photoPlateau(INSP.camera, B, X, bo), U = new THREE.Vector3(S.rep[2], S.rep[5], S.rep[8]); return { S, U, ecart: cote(S, U) - S.dalleZ[0], oeil: INSP.camera.position.dot(U) - S.dalleZ[0], h: U.toArray() }; };
+          await robotPret('r2', 2); selectRobot('r2'); inspOpen(byId.r2); inspFocus(INSP.units.find(u => u.org).org); INSP.cam = null;
+          await pose([1, -1.15, 0.75]); let r = lire(); o.pose = [r.ecart, r.oeil > 0, r.h[2]]; await pose([0.6, -0.7, -0.5]); r = lire(); o.dessous = [r.ecart, r.oeil > 0, Math.abs(r.h[2]) < 1e-6]; await pose([0.05, -0.05, -1]); r = lire(); o.aplomb = [r.ecart, r.oeil > 0, r.h[2]];
+          inspClose(); await robotPret('delta', 2); selectRobot('delta'); inspOpen(byId.delta); r = lire(); o.delta = [r.ecart > 50, r.S.dalleZ[0] < r.S.sol[0] + 1000 && r.S.dalleZ[0] > r.S.sol[0]]; inspClose(); selectRobot('r2'); inspOpen(byId.r2); return o; }""",
         'libere': "async () => { if (!photoVeut()) return null; inspClose(); PHOTO.u = null; const q = T.quality; T.quality = 'moyenne'; const v = photoVeut(), n = PHG.tex.size; T.quality = q; return { v, n }; }",
         'modeste': "() => { const m = T.machine; PHOTO.u = null; T.machine = Object.assign({}, m, { classe: 'integree' }); PHOTO.q = null; const q = T.quality; T.quality = 'auto'; const v = photoVeut(); T.machine = m; T.quality = q; PHOTO.q = null; return v; }",
     }
@@ -47,6 +55,11 @@ class Photo(ScenePage, unittest.TestCase):
         if not self.val('possible'): self.skipTest('pas de carte graphique adaptée')
     def test_surfaces(self):
         v = self.val('surfaces'); self.assertGreater(v['n'], 60, v); self.assertLessEqual(v['faux'], v['n'] * 0.01, v)
+    def test_plateau(self):
+        v = self.val('plateau')
+        for vue in ('pose', 'dessous', 'aplomb'):
+            with self.subTest(vue=vue): self.assertAlmostEqual(v[vue][0], 0.02, delta=0.02, msg=v); self.assertTrue(v[vue][1], v)
+        self.assertEqual([v['pose'][2], v['dessous'][2], v['aplomb'][2]], [1, True, -1], v); self.assertEqual(v['delta'], [True, True], v)
     def test_repos(self): self.assertEqual(self.val('repos'), 0)
     def test_retour(self):
         v = self.val('retour'); self.assertLessEqual(v['images'], 2, v); self.assertFalse(v['pret']); self.assertFalse(v['vue'])
