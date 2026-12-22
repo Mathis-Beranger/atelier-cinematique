@@ -1133,7 +1133,7 @@ function courbeCable(a, u, b, v, n = 9) {
 // Deux renvois d'angle tiennent les bouts de la boucle que la gaine fait autour de l'axe 1 (sous le plat 1, et sur le passage de la platine) ; la boucle est réécrite quand θ1
 // change (fonction rendue). Chaque câble entre dans une pièce par un vrai trou (presse-étoupe creux : presseEtoupe2R) ou finit sur sa face : rien ne se recouvre. Les longueurs
 // tracées (≈ 40 mm) sont plus courtes que les 300 mm de câble réels : le surplus serait lové (déduit).
-// mo1, mo2 : les moteurs ; leurs points de sortie viennent de ORG.servo40.cx (dans l'inspecteur, le bout de l'amorce de 20 mm que le modèle du moteur dessine).
+// mo1, mo2 : les moteurs ; leurs points de sortie viennent de ORG.servo40.cx (dans l'inspecteur, le bout du manchon que le modèle du moteur dessine).
 function cablage2R(K, M, root, j1, Hp, z1, mo1, mo2) {
   const N = M.gaine || M.cable, zc = z1 - 5.4, sem = 12, L1 = R2.L1, cx = ORG.servo40.cx || [], jeu = K.insp ? 1 : 0;     // zc : axe de la gaine, dont le dessus touche le plat 1
   const cab = (p, pts, r, k) => p.add(fi(tube(pts, r, N, 40), k)), pe = (p, o, d, g, rc) => p.add(fi(r2Rep(presseEtoupe2R(M, g, rc), o, d, Math.abs(d[2]) > 0.5 ? [1, 0, 0] : [0, 0, 1]), 'presse_etoupe'));
@@ -2158,7 +2158,7 @@ function courroiePhases(c1, r1, c2, r2, n) {
 }
 // Câbles des moteurs du 6 axes : de chaque point de branchement du moteur (ORG[mod].cx : bout des amorces des βiS □40, embases des □60, repère
 // de l'organe : embases des □60, presse-étoupes des □40 ; dans l'inspecteur, bout de la fiche engagée ou de l'amorce) jusqu'au tronçon du faisceau qui longe le même segment (CIBLE, repère du segment). Les connecteurs sont du côté +y du moteur : le
-// câble en part sur 6 mm (2 mm dans l'inspecteur : l'amorce de l'organe, 8 mm sur le β0.3iS avec frein, est déjà dessinée), puis rejoint le faisceau ; les moteurs J3 à J6 sont tournés sur leur axe (roll) pour présenter
+// câble en part sur 6 mm (2 mm dans l'inspecteur : la fiche ou le manchon de l'organe sont déjà dessinés), puis rejoint le faisceau ; les moteurs J3 à J6 sont tournés sur leur axe (roll) pour présenter
 // leurs connecteurs au faisceau et à l'intérieur de leur coque (site : tubes à 14 mm de la paroi pour J4, 5 mm pour J3, 4 mm pour J6 et 1,7 mm pour J5 ; amorces à plus de 5 mm : test_scene_lrmate.py). Tracé déduit ([FANUC-LR] ne publie que les entrées et sorties du faisceau, fig. 5.1).
 // Moteur J2 (servo60f, coaxial à l'axe 2) : il est dans le moyeu du bras 1, qui tourne autour de lui, et ses fiches droites (63,8 et 64,4 mm de l'axe, [FANUC-BIS]
 // fig. 3(i)) traverseraient le moyeu. Les fiches de puissance et de frein sont donc coudées vers l'arrière du moteur (repère de l'organe : y vers les connecteurs, z de
@@ -2194,9 +2194,9 @@ function ficheCoudee(grp, m, o, y0, z0, s) {
   const F = LR_J2_FICHES, h = F.sortie[1], z1 = z0 + s * F.sortie[2], fc = fi(new THREE.Group(), 'lr_fiche_coudee'); grp.add(fc);
   fc.add(cylAB(o(0, y0, z0), o(0, F.corps[1], z0), F.corps[0], m.noir), cylAB(o(0, h, z0), o(0, h, z1), F.sortie[0], m.noir)); return z1;
 }
-// L'inspecteur montre les fiches droites de l'organe : on retire celles que les coudées remplacent
+// Sur le robot entier, les fiches coudées remplacent les fiches droites de l'organe et leurs vis : l'inspecteur ne montre celles-ci que dans le moteur ouvert (u.seul, insp.js)
 function retirerFiches(K, g, re) {
-  if (!K.insp) return; const L = []; g.traverse(e => { const ip = e.userData.ip; if (ip && re.test(ip.piece)) L.push(e); }); L.forEach(e => e.parent.remove(e));
+  if (K.insp) g.traverse(e => { const ip = e.userData.ip; if (ip && (re.test(ip.piece) || /^vis_fiche/.test(ip.piece))) e.userData.seul = true; });
 }
 // Moteurs J3 et J4 : la paroi est à moins de 50 mm du bout des embases (une fiche droite en fait 30, et son câble devrait plier contre la paroi) : fiches coudées, tournées vers le faisceau
 function brancherCoude(K, m, g, A, grp, cx, c, i) {

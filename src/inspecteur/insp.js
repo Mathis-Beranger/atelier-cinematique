@@ -217,6 +217,7 @@ function inspBuild(R) {
   INSP.scene.add(body.root); body.root.updateMatrixWorld(true);
   Object.assign(INSP, { R, K, body, root: body.root, units: [], meshes: [], sel: null, hov: null, hidden: new Set(), ghost: new Set(), exE: [], foc: null, focBack: null, meca: null,
     qc: INSP.q0.slice(), qj: INSP.q0.slice(), qm: INSP.q0.slice(), qd: INSP.q0.map(() => 0), off: INSP.q0.map(() => 0), an: null });
+  // u.seul : montrée seulement quand son ensemble est ouvert (bout de câble coupé, fiche droite) ; sur le robot entier, le câblage de la scène prend sa place
   // Une « unité » = ce qu'on choisit d'un clic : une pièce d'organe (un aimant), une pièce étiquetée d'un montage (une pince), ou un matériau d'un segment de robot
   const U = new Map(), vis = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
   body.root.traverse(o => {
@@ -244,7 +245,7 @@ function inspBuild(R) {
     let u = U.get(uid);
     if (!u) {
       const F = FICHES[key], layer = org ? (INSP_L1.has(key) ? 1 : 2) : F.cat === 'struct' || l0 ? 0 : 2;     // le capot pèle avec ce qu'il emporte
-      u = { id: U.size, key, base, piece: ip.piece || null, seg, org, cat: F.cat, layer, meshes: [], box: new THREE.Box3(), hollow: layer === 0 && !!ip.mod && /^seg/.test(ip.grp || '') }; U.set(uid, u);
+      u = { id: U.size, key, base, piece: ip.piece || null, seg, org, cat: F.cat, layer, meshes: [], seul: !!org && (/^cable_(gaine|ame|cuivre)/.test(base) || !!o.userData.seul), box: new THREE.Box3(), hollow: layer === 0 && !!ip.mod && /^seg/.test(ip.grp || '') }; U.set(uid, u);
     }
     if (org && org.i === undefined && seg) org.i = seg - 1;                 // Delta : le réducteur RV n'a pas de numéro d'axe, son bras le donne
     u.meshes.push(o); o.userData.unit = u; o.userData.m0 = o.material;
@@ -256,7 +257,7 @@ function inspBuild(R) {
   inspExplodeSetup(R, body);
   mecaSetup();                                                              // engrenages, cames, disques : ce qui tourne quand l'axe bouge (meca.js)
   inspSpin(INSP.q0);
-  INSP.box0 = inspBox(INSP.units); inspPose(1); INSP.box1 = inspBox(INSP.units); inspPose(INSP.ex);
+  INSP.box0 = inspBox(inspVues()); inspPose(1); INSP.box1 = inspBox(inspVues()); inspPose(INSP.ex);
   inspOmbreSemis(); INSP.sol = inspSol();
   inspMats(); inspTree(); inspFiche(); inspCount(); inspJogUi();
 }
@@ -339,6 +340,8 @@ function inspFlou(A, Z, n, r) {
     for (let x = 0; x < n; x++) { Z[x * n + y] = s * k; if (x + r + 1 < n) s += A[l + x + r + 1]; if (x - r >= 0) s -= A[l + x - r]; }
   }
 }
+// Unités du robot entier : sans celles qui ne se montrent que dans leur ensemble ouvert (u.seul)
+const inspVues = () => INSP.units.filter(u => !u.seul);
 // Repère et taille d'une unité, dans le monde (pose et éclatement du moment)
 function inspBox(units, out = new THREE.Box3()) {
   out.makeEmpty(); const b = new THREE.Box3();
@@ -402,7 +405,7 @@ function inspLayerOp(l) { const p = INSP.peel * 2; return l === 0 ? 1 - 0.9 * ss
 function inspMats() {
   const S = INSP.sel, sel = S ? new Set(S.units) : null, foc = S && S.focus, po = S && !foc && S.unit && S.unit.org;
   INSP.units.forEach(u => {
-    const L = 'L' + u.layer + (u.hollow ? 'h' : ''), hid = INSP.hidden.has(u) || !!INSP.foc && !INSP.foc.set.has(u);
+    const L = 'L' + u.layer + (u.hollow ? 'h' : ''), hid = INSP.hidden.has(u) || (INSP.foc ? !INSP.foc.set.has(u) : u.seul);
     const kind = sel && sel.has(u) ? (foc ? L : 'S') : INSP.hov === u ? 'H' : INSP.ghost.has(u) || foc || po && (u.org !== po || u.layer === 1) ? 'G' : L;
     u.meshes.forEach(m => { m.visible = !hid; m.material = inspVar(m.userData.m0, kind); m.renderOrder = 2 - u.layer; });      // verre : l'organe d'abord, puis son carter, puis le carénage
   });
@@ -606,7 +609,7 @@ function inspEnv(on) {
   } else if (INSP.envWas) { INSP.envWas.forEach(([w, k], m) => { m.envMap = w; m.envMapIntensity = k; }); INSP.envWas = null; }
 }
 function inspRobotsSync() { $('inspRobots').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.r === INSP.R.id)); $('inspName').textContent = INSP_NAME[INSP.R.id] || INSP.R.name; }
-function inspCount() { const n = INSP.units.length, nc = new Set(INSP.units.map(u => u.key)).size; $('inspCount').textContent = `${n} pièces, ${nc} sortes`; }
+function inspCount() { const L = inspVues(), n = L.length, nc = new Set(L.map(u => u.key)).size; $('inspCount').textContent = `${n} pièces, ${nc} sortes`; }
 function inspCutUi() {
   $('inspCut').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cut === INSP.cut));
   const row = $('inspCutRow'), off = !INSP.cut;
@@ -665,7 +668,7 @@ function inspNext() {
   if (!Fo && S && org) h += `<button type="button" class="it-start it-open" data-do="foc:${org.uid}" style="--c:${INSP_CAT.act.c}"><span><b>Ouvrir ${INSP_ORG_DE[org.key]}</b><small>Le voir seul, le démonter, le faire tourner</small></span><em>→</em></button>`;
   if (Fo && step === 3) h += head('Autres pièces ' + inspDe(Fo.org.key), Fo.units.length + ' pièces');
   else if (Fo) h += head('Étape 3 · choisis une pièce', Fo.units.length + ' pièces · ›&nbsp;déplie un bloc');
-  else if (INSP.nomen) h += head('Toute la nomenclature', INSP.units.length + ' pièces');
+  else if (INSP.nomen) h += head('Toute la nomenclature', inspVues().length + ' pièces');
   else h += head('Étape 2 · ouvre un ensemble', 'ou clique-le sur le robot');
   $('inspNextH').innerHTML = h;
   $('inspQ').hidden = !(Fo ? step !== 3 : INSP.nomen);
@@ -740,7 +743,7 @@ function inspTree() {
     return;
   }
   Object.entries(INSP_CAT).forEach(([c, C]) => {
-    const L = INSP.units.filter(u => u.cat === c); if (!L.length) return;
+    const L = inspVues().filter(u => u.cat === c); if (!L.length) return;
     const tl = [...inspGroupe(L, u => u.key).entries()].filter(([k]) => !q || fold(FICHES[k].t + ' ' + (FICHES[k].s || '') + ' ' + k).includes(q));
     if (q && !tl.length) return;
     const open = q || INSP.open.has('c:' + c);

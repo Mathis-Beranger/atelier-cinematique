@@ -15,7 +15,7 @@ from pilote_chromium import ScenePage
 GROUPES = ('embase', 'tourelle', 'bras1', 'carter_j3', 'couvercle_j3', 'avant_bras', 'poignet')
 
 # Distance (mm) des sommets de câbles de chaque moteur à fer (J3 : indice 2 ; J4 : 3 ; J5 : 4 ; J6 : 5) :
-#   « amorce » : pièces cable_* de l'organe servo40f (J5, J6), ou fiches coudées de brancherCoude (J3, J4 : moteurs □60) ; « tube » : tubes de brancher6R (userData.moteur) ;
+#   « amorce » : pièces cable_* visibles de l'organe servo40f (J5, J6 : les manchons ; le bout de câble coupé ne se montre que dans le moteur ouvert), ou fiches coudées de brancherCoude (J3, J4 : moteurs □60) ; « tube » : tubes de brancher6R (userData.moteur) ;
 #   contre la peau intérieure de la coque (matière fonte_brute) du segment qui les loge, et, pour J5 et J6, contre les pièces (hors câbles) du moteur voisin.
 # Distance d'un point à un triangle (Ericson, Real-Time Collision Detection) ; les sommets sont pris de 3 en 3 (l'amorce compte 8 440 points par moteur).
 CONTROLES = {

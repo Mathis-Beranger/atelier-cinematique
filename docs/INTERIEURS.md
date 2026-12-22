@@ -452,7 +452,8 @@ couvercle de l'axe 2 descend de 82,5 (ses vis, de 127,5), plaque arrière recule
 | Boîtier à piles | borniers à barrières, vis M3, cosses à œillet, fils rouge et noir ; film imprimé des piles sans marque | **déduit** |
 | Bloc ABB | oreilles reliées au couvercle, profilé rainuré ; embases repérées R3.MP et R3.FB ; plaque : 3HAC023938-001, axes 1 à 3 | repères et référence : [ABB-MAN] p. 204 et 225 ; rainures, embases et mise en page **déduites** |
 
-Filets, marquages, soudures, flasques et conducteurs sont des pièces de détail (« detail ») : le premier affichage et le fichier autonome ne les lisent pas.
+Filets, marquages, soudures, flasques et conducteurs sont des pièces de détail (« detail ») : la scène de l'atelier ne les charge pas, l'inspecteur et l'écorché les lisent à l'ouverture (niveau « interieur » du site ;
+le fichier autonome les porte à la finesse 1 : 33,4 Mo).
 Quand on ouvre l'ensemble de la vis à billes, la tige du robot reste au milieu de ses écrous ; les câbles et les vis des moteurs voisins sont masqués.
 
 ### Réducteurs harmoniques : ce qui est commun aux cinq tailles (2026-12-21)
