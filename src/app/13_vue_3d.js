@@ -89,11 +89,11 @@ const vuNom = J => { const m = /^(\D+)(\d+)$/.exec(J.label); return m ? '<tspan 
 const vueQi = R => Math.min(R.joints.length - 1, PD.hov != null ? PD.hov : UI.qi);
 function vueDessin(R, F) {
   if (!T.ok || !R.body || !R.kit) return; vueInit();
-  const S = VUE.s, pil = UI.ecran === 'piloter', vu = R.body.root.visible !== false;
-  if (R.frameBase) R.frameBase.visible = !pil && vu; if (R.frameTool) R.frameTool.visible = !pil;
+  const S = VUE.s, pil = UI.ecran === 'piloter', net = pil || UI.ecran === 'courbes', vu = R.body.root.visible !== false;      // net : écrans dont le calque remplace les aides de la scène
+  if (R.frameBase) R.frameBase.visible = !net && vu; if (R.frameTool) R.frameTool.visible = !net;
   R.kit.badges.forEach(b => { b.sp.visible = VUE.num && vu; });
-  if (pil) { R.kit.arcs.forEach(a => { if (a) a.g.visible = false; }); R.kit.arrows.forEach(a => { if (a) a.g.visible = false; }); }      // l'éventail du calque remplace les secteurs de la scène
-  const sansL = pil && LBL === 'essentielles'; R.kit.labs.forEach(L => { if (sansL) { if (!L.off) { L.off = true; L._vu = true; } } else if (L._vu) { L.off = false; L._vu = false; } });
+  if (net) { R.kit.arcs.forEach(a => { if (a) a.g.visible = false; }); R.kit.arrows.forEach(a => { if (a) a.g.visible = false; }); }      // l'éventail du calque remplace les secteurs de la scène
+  const sansL = net && LBL === 'essentielles'; R.kit.labs.forEach(L => { if (sansL) { if (!L.off) { L.off = true; L._vu = true; } } else if (L._vu) { L.off = false; L._vu = false; } });
   const on = pil && vu && !T.op; vuShow(S.g, on); if (!on) { VUE.k = NaN; return; }
   const q = R.qv || R.q, n = R.joints.length, now = performance.now(), qi = vueQi(R);
   const tient = VUE.ang && !playing && (!!(UI.gl && UI.gl.va && UI.gl.sp === 'q') || FB.handK === 'q' && now - FB.handT < 900);

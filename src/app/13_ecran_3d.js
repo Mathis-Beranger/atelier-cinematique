@@ -197,7 +197,7 @@ function abMove(R, k, hit) {
   R.traces = R.traces.filter(t => t.kind === 'P'); rebuildTraces(R); R.msg = null;
 }
 function fbMarks(R) {
-  const A = R.poses[0], B = R.poses[1], on = !!(A && B) && !T.op; FB.abLine.visible = on;
+  const A = R.poses[0], B = R.poses[1], on = !!(A && B) && !T.op && UI.ecran !== 'courbes'; FB.abLine.visible = on;      // écran Courbes : le chemin MoveL est cette droite
   if (on) {
     const z = R.floorTool ? 1.5 : 0, ak = `${R.id}|${A.tip[0]}|${A.tip[1]}|${A.tip[2]}|${B.tip[0]}|${B.tip[1]}|${B.tip[2]}|${z}`;
     if (FB.abK !== ak) {
@@ -223,4 +223,5 @@ function fbSync(R, F) {
   if (pulse) { const u = (now % 1400) / 1400, s = 0.7 + 1.7 * u; FB.pulse.scale.set(46 * s, 46 * s, 1); FB.pulse.material.opacity = 0.9 * (1 - u); }
   fbMarks(R);
   vueDessin(R, F);                                              // traits de l'écran Piloter : 13_vue_3d.js
+  cbScene(R);                                                   // chemins de l'écran Courbes : 13_ecran_courbes.js
 }
