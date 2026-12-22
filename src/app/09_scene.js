@@ -3014,6 +3014,7 @@ function rebuildBody(R) {
   releaseBody(R, old);
   themeKit(R); T.look = -1; R.spot = undefined; R.partsK = undefined;             // couleurs du thème sur le nouveau kit, aspect (Schéma, Écorché) et projecteur réappliqués à la prochaine image
   R.body.set(R.q); R.g3.updateMatrixWorld(true);
+  if (R === cur) updateLabels(R);                          // les étiquettes d'axe viennent d'être recréées, vides
 }
 // Reflets des robots : la même halle que scene.environment, mais avec ses sources en HDR (rampes LED du plafond, fenêtres hautes, tache de soleil)
 // et des murs plus sombres. Ce sont les reflets nets de ces sources sur la peinture vernie et sur l'acier qui donnent le rendu « photo ».
@@ -3052,7 +3053,7 @@ function robotAttente(R) {
 }
 // Corps, décor de cellule et poste opérateur d'un robot, s'il ne les a pas encore. Dans init3D, avant les postes (T.postes), la halle, le
 // poste et le thème viennent après, dans l'ordre d'avant ; plus tard, tout est fait ici, comme init3D et applyTheme l'ont fait pour les autres.
-function robotConstruire(R) { for (const _ of robotEtapes(R)); }
+function robotConstruire(R) { for (const _ of robotEtapes(R)); if (T.ok && R === cur) updateLabels(R); }
 // Les formes d'un robot, calculées d'avance par tranches de « ms » : une construction à blanc (kit sans étiquettes ni repères), jetée, qui s'interrompt
 // quand le temps est écoulé (GEO_PAUSE) ; reprise du début après avoir rendu la main, elle retrouve ses formes dans le cache GEO. La vraie
 // construction n'a plus alors qu'à assembler : la page n'est pas figée. Six reprises au plus : chacune refait aussi ce qui n'est pas en cache.
