@@ -1533,6 +1533,32 @@ function dosSocleSR(K, M, porte, root, o) {
   pass.add(at(pxExt(tour(8 * s), 2.4 * s, M.metal, { b: 0.6 * s, cuts: [tour(3.6 * s)] }), 0, 0, 1.2 * s), at(pxExt(tour(4.2 * s), 5.5 * s, M.rubber, { b: s, cuts: [tour(0.03)] }), 0, 0, 2.75 * s)); fondre(K, pass);
   if (!K.insp) fondre(K, cab);
 }
+// Dos du socle du 6 axes ([FANUC-LR] fig. 8.1 (a)) : le connecteur multibroche et les deux entrées d'air Rc1/4 sont dans la CAO, vides. Ici, ce qui s'y branche : les contacts de l'isolant, la
+// fiche du câble de la baie (capot de fonderie, serre-câble, câble φ 14), le tube d'air sur l'entrée du haut et un bouchon sur l'autre. La CAO donne les places (isolant à x −137,2 ; ouverture du
+// boîtier 43 × 87 à x −131,7 ; bouts des raccords à x −120,2) ; les formes, la prise du haut, le nombre de contacts et le chemin jusqu'au passe-câble sont DÉDUITS. Rayon de courbure du
+// câble : 62 pour φ 14. Vue éclatée : la fiche part plus loin que le panneau et montre les contacts.
+function dosSocleLR(K, M, root) {
+  if (!K.live) return;
+  const N = M.gaine || M.cable, yc = -27, zc = 80.5, x0 = -131.7, x1 = x0 - 52, Rc = 62, xf = x1 - 38 - Rc, rc = 7, sortie = [[-1, 0, 0], 230, 0], pan = [[-1, 0, 0], 110, 0], air = [26.6, 85.5], bouche = [26.6, 55.5], xa = -120.2;
+  const co = groupePose(root, 'lr_contacts', pan), P = []; for (let i = -2; i <= 2; i++) for (let k = -5; k <= 5; k++) P.push([yc + 5 * i, zc + 5 * k]);
+  co.add(usine('lr-contacts', M.laiton || M.metal, u => P.forEach(([y, z]) => u.repere([-137.1, y, z], [-1, 0, 0]).tour([[0.85, 0], [1.6, 0], [1.6, 0.55, 0.2], [0.85, 0.55]], { n: 12 }))),
+    usine('lr-contacts-trous', M.rubber, u => P.forEach(([y, z]) => u.repere([-137.25, y, z], [-1, 0, 0]).face(cercle(0, 0, 0.95, 12), [], 0, 1))));
+  const fiche = groupePose(root, 'lr_fiche_baie', sortie);
+  fiche.add(usine('lr-fiche', M.gaineG || M.metal, u => u.repere([x0 - 1.6, yc, zc], [-1, 0, 0], [0, 1, 0]).plaque(pxRR(43, 87, 6), 9, { arr: 1.2, poches: [{ P: pxRR(34.5, 72, 4), bas: true }] })
+      .plaque(pxRR(39.5, 82, 6), 42, { z: 8.4, arr: 5, poches: [{ P: pxRR(34.5, 72, 4), h: 34, bas: true }] })),
+    usine('lr-fiche-joint', M.rubber, u => u.repere([x0, yc, zc], [-1, 0, 0], [0, 1, 0]).plaque(pxRR(41.6, 85.6, 5.4), 1.7, { c: 0.2, poches: [{ P: pxRR(34.5, 72, 4) }] })));
+  [[-14, -37], [14, -37], [-14, 37], [14, 37]].forEach(([y, z]) => fiche.add(pxVis(2.6, [x0 - 9, yc + 1.18 * y, zc + 1.08 * z], [-1, 0, 0], M.metal, M.dark)));
+  fiche.add(at(pxDir(presseEtoupeSR(K, M, 0.85, rc / 0.85), [-1, 0, 0]), x1 + 0.4, yc, zc)); fondre(K, fiche);
+  const cab = groupePose(root, 'cable_baie', sortie), arc = []; for (let k = 0; k <= 8; k++) { const a = k / 8 * Math.PI / 2; arc.push([xf + Rc - Rc * Math.sin(a), yc, zc - Rc * (1 - Math.cos(a))]); }
+  cab.add(cableRond([[x1 - 16, yc, zc], [x1 - 28, yc, zc], ...arc, [xf, yc, 9], [xf, yc, 0]], rc, N, 60));
+  const ra = groupePose(root, 'lr_raccords_air', pan), mr = k => ({ tin: M.metal, pp: M.tuyau || M.alu })[k] || N, ya = yc + rc + 4.2;
+  ra.add(pxRaccord([xa, ...air], [-1, 0, 0], mr, { r: 4 }), usine('lr-bouchon-air', M.metal, u => u.repere([xa, ...bouche], [-1, 0, 0]).tour([[0, 0], [8, 0], [8, 2.4, 0.6], [0, 2.4]], { n: 32 }).plaque(cercle(0, 0, 5.8, 6, 0.3), 5, { z: 2.4, c: 0.5 })));
+  fondre(K, ra);
+  const tu = groupePose(root, 'lr_tube_air', sortie);
+  tu.add(cableRond([[xa - 9, ...air], [xa - 26, ...air], [-172, 26, 84.5], [-215, 19, 74], [xf + 26, 2, 49], [xf + 4, ya + 2, 24], [xf, ya, 8], [xf, ya, 0]], 4, M.tuyau || N, 60));
+  const bas = [[yc, rc], [ya, 4]], tour = r => hull2(bas.flatMap(([y, q]) => pxDisc(q + r, 28).map(p => [xf + p[0], y + p[1]]))), pass = groupePose(root, 'passe_cable');
+  pass.add(at(pxExt(tour(8), 2.4, M.metal, { b: 0.6, cuts: [tour(3.6)] }), 0, 0, 1.2), at(pxExt(tour(4.2), 5.5, M.rubber, { b: 1, cuts: [tour(0.03)] }), 0, 0, 2.75)); fondre(K, pass);
+}
 // Prises de l'outil sur le dessus du capot du SR-3iA ([FANUC-SR] fig. 5.2 (b), vue C, câble H202) : connecteur EE, quatre sorties d'air RO1 à RO4 φ 4 (électrovannes), sortie AIR1 φ 6 et bouton de
 // déblocage du frein. Places lues sur la figure ; formes et tailles DÉDUITES. dz : épaisseur du panneau rapporté du site (0 dans le fichier autonome).
 function priseRonde(M, p, r) {                                             // embase ronde à visser (type M12 ou M16) : bride moletée, corps fileté, isolant à broches en retrait
@@ -2403,7 +2429,7 @@ function build6R(M, K) {
   ringAt(K, M, 0, root, 'z', 88.2, [0, 0, 168]);
   // Embase (étape 7, site) : coque de fonderie de 3,2 mm sur le pied (segment 0), couvercle du boîtier de piles (face +y) et panneau de connecteurs (arrière) qui s'en
   // vont dans la vue éclatée (outils/modeles/faire_atelier_glb.py, embase_lrmate). Fichier autonome : la CAO pleine, dans le segment.
-  pieceLR(K, M, 'embase', root); pieceLR(K, M, 'couv_piles', root, [[0, 1, 0], 130, 0]); pieceLR(K, M, 'panneau_conn', root, [[-1, 0, 0], 110, 0]);
+  pieceLR(K, M, 'embase', root); pieceLR(K, M, 'couv_piles', root, [[0, 1, 0], 130, 0]); pieceLR(K, M, 'panneau_conn', root, [[-1, 0, 0], 110, 0]); dosSocleLR(K, M, root);
   // Axes 1 et 2 : le moteur □60 recule de LR_RECUL du moyeu d'entrée du CSF-20, et une bride d'adaptation (brideMoteur60) comble le jour. Axe 1 : le moteur descend (il restait
   // 5,3 mm sous son capot) ; axe 2 : le moteur ne peut pas reculer (son capot est à 0,6 mm de la paroi de l'oreille −y de la tourelle), le réducteur avance vers le bras.
   const Lhd = ORG.hd20 ? ORG.hd20.z[1] - ORG.hd20.z[0] : 0;
@@ -3407,19 +3433,21 @@ const ENV = {
     put(grp(at(slab(rect(-1310, -1310, 1310, 1310, 60), 24, surf(photoUp(dm('#E2E4E7', false, 0.92), 'beton', { r: 1 }), '#3B4048'), 4), 0, 0, -12)));
     // Demi-palette en bois (semelles, 9 dés, traverses, 5 planches clouées) et trois cartons fermés au ruban adhésif, avec leur étiquette d'expédition
     const wood = photoUp(dm('#DDD3C0', true, 0.9), 'bois', { grain: true }), woodD = photoUp(dm('#BDB29E', true, 0.92), 'bois', { grain: true }), carton = photoUp(dm('#DDD6C8', true, 0.9), 'carton');
-    const tape = dm('#C3A374', true, 0.34), nail = dm('#8E949B', true, 0.45, 0.9), etiq = T.etiqM || (T.etiqM = new THREE.MeshStandardMaterial({ roughness: 0.7, transparent: true, map: (() => {
-      const c = document.createElement('canvas'); c.width = 192; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#F4F2EC'; x.fillRect(0, 0, 192, 128); x.fillStyle = '#1D2024';
-      x.fillRect(10, 10, 172, 3); x.fillRect(10, 70, 172, 2); [[12, 22, 84, 7], [12, 36, 60, 5], [12, 47, 72, 5], [12, 58, 44, 5], [118, 20, 64, 42]].forEach((r, k) => { x.globalAlpha = k < 4 ? 0.75 : 1; x.fillRect(...r); });
-      x.fillStyle = '#F4F2EC'; x.fillRect(122, 24, 56, 34); x.fillStyle = '#1D2024'; x.font = '700 30px sans-serif'; x.textAlign = 'center'; x.fillText('6R', 150, 52);
-      for (let i = 0, u = 12; u < 180; i++) { const w = 1 + (i * 7 % 4); x.fillRect(u, 80, w, 36); u += w + 1 + (i * 5 % 3); }                    // code à barres
-      const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; })() }));
-    etiq.userData.o0 = 1;
-    // Un carton : caisse à arêtes douces, ruban sur la fente du dessus qui retombe sur les deux petits côtés, étiquette collée sur une face
-    const colis = (lx, ly, lz, x, y, z, rz, face = 1) => { const g = at(grp(rbox(lx, ly, lz, carton, 0, 0, lz / 2, 2.5), box(lx + 0.8, 48, 0.8, tape, 0, 0, lz), box(0.8, 48, 46, tape, -lx / 2, 0, lz - 23), box(0.8, 48, 46, tape, lx / 2, 0, lz - 23)), x, y, z); const e = at(new THREE.Mesh(new THREE.PlaneGeometry(74, 49), etiq), lx * 0.14, -face * (ly / 2 + 0.35), lz * 0.56); e.rotation.set(Math.PI / 2, face > 0 ? 0 : Math.PI, 0); g.add(e); g.rotation.z = rz; return g; };
+    const tape = dm('#C3A374', true, 0.34), tapeB = dm('#E9E6DC', true, 0.3), nail = dm('#8E949B', true, 0.45, 0.9), cartonB = photoUp(dm('#C9BCA6', true, 0.92), 'carton');
+    // Étiquettes d'expédition : une par colis (numéro, adresse et code à barres différents) ; quatre fois plus de points sur une machine forte, lue de près en 4K
+    const etiqs = T.etiqM || (T.etiqM = [0, 1, 2].map(n => { const m = new THREE.MeshStandardMaterial({ roughness: 0.7, transparent: true, map: (() => {
+      const k = machineForte() ? 4 : 1, c = document.createElement('canvas'); c.width = 192 * k; c.height = 128 * k; const x = c.getContext('2d'); x.scale(k, k); x.fillStyle = '#F4F2EC'; x.fillRect(0, 0, 192, 128); x.fillStyle = '#1D2024';
+      x.fillRect(10, 10, 172, 3); x.fillRect(10, 70, 172, 2); [[12, 22, 84 - 9 * n, 7], [12, 36, 60 + 14 * n, 5], [12, 47, 72 - 16 * n, 5], [12, 58, 44 + 8 * n, 5], [118, 20, 64, 42]].forEach((r, i) => { x.globalAlpha = i < 4 ? 0.75 : 1; x.fillRect(...r); });
+      x.fillStyle = '#F4F2EC'; x.fillRect(122, 24, 56, 34); x.fillStyle = '#1D2024'; x.font = '700 22px Inter, sans-serif'; x.textAlign = 'center'; x.fillText(['A 07', 'C 12', 'B 31'][n], 150, 49);
+      for (let i = 0, u = 12; u < 180; i++) { const w = 1 + ((i * 7 + 5 * n) % 4); x.fillRect(u, 80, w, 36); u += w + 1 + ((i * 5 + n) % 3); }                    // code à barres
+      const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; })() }); m.userData.o0 = 1; return m; }));
+    // Un carton : caisse à arêtes douces, ruban sur la fente du dessus qui retombe sur les deux petits côtés, étiquette collée sur une face, jamais tout à fait droite. o : n (étiquette), r (son angle), dx (son écart), c et t (carton, ruban)
+    const colis = (lx, ly, lz, x, y, z, rz, face, o) => { const t = o.t || tape, g = at(grp(rbox(lx, ly, lz, o.c || carton, 0, 0, lz / 2, 2.5), box(lx + 0.8, 48, 0.8, t, 0, 0, lz), box(0.8, 48, 46, t, -lx / 2, 0, lz - 23), box(0.8, 48, 46, t, lx / 2, 0, lz - 23)), x, y, z);
+      const e = at(new THREE.Mesh(new THREE.PlaneGeometry(74, 49), etiqs[o.n]), lx * o.dx, -face * (ly / 2 + 0.35), lz * 0.56); e.rotation.set(Math.PI / 2, face > 0 ? 0 : Math.PI, o.r); g.add(e); g.rotation.z = rz; return g; };
     const pal = grp(...[-152, 0, 152].map(y => rbox(480, 56, 10, wood, 0, y, 5, 1.2)), ...[-212, 0, 212].flatMap(x => [-152, 0, 152].map(y => rbox(56, 56, 26, woodD, x, y, 23, 1.2))),
       ...[-212, 0, 212].map(x => rbox(56, 360, 9, wood, x, 0, 40.5, 1.2)), ...[[-152, 56], [-80, 44], [0, 56], [80, 44], [152, 56]].map(([y, w]) => rbox(480, w, 10, wood, 0, y, 50, 1.2)),
       ...[-212, 0, 212].flatMap(x => [-152, -80, 0, 80, 152].flatMap(y => [-9, 9].map(d => at(cyl('z', 1.6, 0.5, nail, { f: 0.1 }), x + d, y + d * 0.6, 55)))),
-      colis(210, 170, 150, -112, -62, 55, 0.04), colis(180, 160, 110, 124, 72, 55, -0.06), colis(150, 120, 78, -108, -58, 205, 0.3, -1));
+      colis(210, 170, 150, -112, -62, 55, 0.04, 1, { n: 0, dx: 0.14, r: 0.02 }), colis(180, 160, 110, 124, 72, 55, -0.06, 1, { n: 1, dx: -0.17, r: -0.035, c: cartonB, t: tapeB }), colis(150, 120, 78, -108, -58, 205, 0.3, -1, { n: 2, dx: 0.05, r: 0.05 }));
     pal.position.set(430, 390, 0); pal.rotation.z = 0.35; put(pal, true).userData.prop = true;
     const panel = (x0, y0, x1, y1) => {
       const post = dm('#2C3036', true, 0.6, 0.3), rail = dm('#C9CFD6', true, 0.4, 0.8), mesh = dm('#9AA3AE', true, 0.6, 0.2, 0.3), L = Math.hypot(x1 - x0, y1 - y0);
