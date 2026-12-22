@@ -1,1 +1,56 @@
-/* Écran Leçons */
+/* Écran Leçons : la liste à gauche, la leçon ouverte à droite, les panneaux de l'atelier montrés quand l'étape en a besoin (body[data-lc], 13_ecran_lecons.js).
+   Formes reprises de la maquette (2_Lecons) ; jetons de 17_interface.css. */
+body:not([data-ecran="lecons"]) :is(#lc-liste,#lc-fiche,.lc-ici){display:none!important}
+body[data-ecran="lecons"]:not([data-lc~="sg"]) #sgauge{display:none!important}
+body[data-ecran="lecons"][data-lc~="q"] #bc-q,body[data-ecran="lecons"][data-lc~="x"] :is(#bc-x,#bc-u):not([hidden]),body[data-ecran="lecons"][data-lc~="c"] #bc-c:not([hidden]),body[data-ecran="lecons"][data-lc~="m"] #bc-m{display:block!important}
+body[data-ecran="lecons"][data-lc~="tr"] #bc-tr{display:flex!important}
+body[data-ecran="lecons"] #band .col.col-g{width:284px} body[data-ecran="lecons"] #band .col.col-d{width:300px} body[data-ecran="lecons"][data-lc~="tr"] #band .col.col-g{width:300px}
+#lc-fiche{--c:var(--b);--ct:var(--bt)}
+/* La liste : une leçon par ligne, reliées par un fil */
+.lc-nb{margin-left:auto;font-size:13px;font-weight:600;color:var(--n2)} #lc-liste .tous{margin-left:8px;margin-right:0}
+.lc-lecs{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.lc-lec{position:relative;display:flex;align-items:center;gap:9px;width:100%;min-height:36px;padding:4px 7px 4px 6px;border:0;border-radius:12px;background:none;font:550 13.5px/1.25 Inter,system-ui,sans-serif;color:var(--n);text-align:left;cursor:pointer;transition:background .2s}
+.lc-lec:hover{background:var(--f1)}
+.lc-lec>i{position:relative;z-index:1;flex:none;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font:650 12.5px/1 "Chiffres",Inter,system-ui,sans-serif;font-style:normal;background:var(--f2);color:var(--n);box-shadow:0 0 0 .5px rgba(18,28,44,.16)}
+.lc-lec::after{content:"";position:absolute;left:17px;top:calc(50% + 12px);width:2px;height:calc(100% - 22px);background:var(--l)} .lc-lec:last-child::after{display:none} .lc-lec.ok::after{background:#12906A}
+.lc-lec[aria-current="true"]{background:var(--f2);box-shadow:0 0 0 .5px rgba(18,28,44,.12),0 7px 16px -9px rgba(18,28,44,.42)}
+.lc-lec[aria-current="true"]>i{background:var(--plein);color:var(--surplein)} .lc-lec.ok>i{background:#12906A;color:#fff}
+/* La leçon ouverte */
+.lc-etapes{display:flex;gap:2px;margin:8px 0 0;padding:2px;list-style:none;border-radius:12px;background:var(--creux)}
+.lc-etapes li{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;height:30px;border-radius:10px;font-size:13px;font-weight:600;color:var(--n2);white-space:nowrap}
+.lc-etapes li.on{background:var(--f2);color:var(--n);box-shadow:0 0 0 .5px rgba(18,28,44,.12),0 5px 12px -5px rgba(18,28,44,.36)} .lc-etapes li.ok{color:var(--vt)}
+#lc-fiche p{margin:0} .lc-tache{padding:10px 6px 0;font-size:14px;line-height:1.45}
+.lc-quest{padding:10px 6px 8px;font-size:14.5px;font-weight:600;line-height:1.38}
+.lc-choix{display:flex;flex-direction:column;gap:5px}
+.lc-opt{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:5px 11px 5px 9px;border:0;border-radius:12px;background:var(--f2);box-shadow:0 0 0 .5px rgba(18,28,44,.16),0 4px 12px -7px rgba(18,28,44,.35);font:550 14px/1.25 Inter,system-ui,sans-serif;color:var(--n);text-align:left;cursor:pointer;transition:box-shadow .2s,transform .2s}
+.lc-opt:not(:disabled):hover{box-shadow:0 0 0 1.5px var(--n),0 10px 20px -9px rgba(18,28,44,.4)} .lc-opt:not(:disabled):active{transform:scale(.98)} .lc-opt:disabled{cursor:default}
+.lc-opt>i{flex:none;width:23px;height:23px;border-radius:8px;display:grid;place-items:center;background:var(--creux);font:650 12.5px/1 Inter,system-ui,sans-serif;font-style:normal}
+.lc-opt.juste{box-shadow:0 0 0 2px #12906A;color:var(--vt)} .lc-opt.juste>i{background:#12906A;color:#fff}
+.lc-opt.faux{box-shadow:0 0 0 1.5px var(--bad);color:var(--bad-ink)} .lc-opt.faux>i{background:var(--bad);color:#fff} .lc-opt.pale{opacity:.6}
+#lc-fiche .lc-avis{margin:9px 0 0;padding:9px 11px 10px;border-radius:12px;font-size:13.5px;line-height:1.45;background:var(--f1)} .lc-avis.ok b{color:var(--vt)} .lc-avis.non b{color:var(--bad-ink)}
+.lc-suite{display:block;width:100%;min-height:40px;margin-top:10px;padding:6px 12px;border:0;border-radius:12px;background:var(--plein);color:var(--surplein);font:600 14px/1.2 Inter,system-ui,sans-serif;cursor:pointer} .lc-suite:hover{opacity:.9}
+.lc-autre{height:32px;padding:0 12px;border:0;border-radius:10px;background:var(--creux);color:var(--n);font:600 13px/1 Inter,system-ui,sans-serif;cursor:pointer} .lc-autre:hover{background:var(--l)} #lc-tout{display:block;width:100%;margin-top:6px}
+.lc-pied{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:0 2px 0 0} .lc-pied .link{margin-left:auto;color:var(--n2);font-size:12.5px}
+#lc-fiche .lc-live{margin:8px 0 0;padding:8px 10px;border-radius:12px;background:var(--f1);font-size:13.5px;line-height:1.4;min-height:35px;font-variant-numeric:tabular-nums} .lc-live:empty{display:none}
+#lc-fiche .lc-indice{margin:8px 0 0;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,#FFD43B 22%,transparent);font-size:13.5px;line-height:1.45} .lc-indice>b{margin-right:4px}
+.lc-appris{margin-top:10px;padding:10px 11px;border-radius:12px;background:color-mix(in srgb,#0E9F6E 13%,transparent);font-size:14px;line-height:1.46} .lc-appris strong{display:block;margin-bottom:3px;font-size:12.5px;font-weight:650;color:var(--vt)}
+.lc-champs{display:flex;flex-direction:column;gap:5px} .lc-champs label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:550} .lc-champs label>span{flex:1;text-align:right;white-space:nowrap} .lc-champs u{width:26px;text-decoration:none;font-size:13px;color:var(--n2)}
+.lc-champs input{width:92px;height:36px;box-sizing:border-box;border:0;border-radius:11px;padding:0 8px;background:var(--f2);box-shadow:0 0 0 .5px rgba(18,28,44,.16);text-align:right;font:650 15px/1 "Chiffres",Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--n)}
+.lc-champs input:focus{outline:none;box-shadow:0 0 0 2px var(--b)} .lc-champs input.faux{box-shadow:0 0 0 2px var(--bad)} .lc-champs input.juste{box-shadow:0 0 0 2px #12906A}
+.lc-bilan{margin:8px 0 0;padding:0 6px 0 22px;font-size:13.5px;line-height:1.42} .lc-bilan li+li{margin-top:5px}
+:root[data-theme="dark"] :is(.lc-lec>i,.lc-lec[aria-current="true"],.lc-opt,.lc-etapes li.on,.lc-champs input){box-shadow:inset 0 0 0 1px var(--bord)}
+:root[data-theme="dark"] .lc-opt.juste{box-shadow:0 0 0 2px #12906A} :root[data-theme="dark"] .lc-opt.faux{box-shadow:0 0 0 1.5px var(--bad)}
+/* « Commence ici », à gauche de la leçon : la pointe est à droite */
+.ici.lc-ga::before{left:auto;right:-5px}
+/* Essais en un clic : repliés tant qu'on ne les demande pas */
+#bc-es:not(.ouvert) #essais{display:none!important}
+/* ---- Écrans moins hauts ---- */
+@media (max-height:820px){ .lc-lec{min-height:32px;padding-top:3px;padding-bottom:3px} .lc-tache,.lc-appris{font-size:13.5px} .lc-opt{min-height:36px} }
+/* ---- Téléphone : la leçon et son panneau ; la liste et les essais se déplient ---- */
+@media (max-width:760px){
+  body[data-ecran="lecons"] #band.band{max-height:46vh;overflow:hidden auto;pointer-events:auto;scrollbar-width:none} body[data-ecran="lecons"] #band .pan{flex:none;overflow:visible}
+  body[data-ecran="lecons"] #lc-fiche{order:-3} body[data-ecran="lecons"] :is(#bc-q,#bc-x,#bc-u,#bc-c,#bc-m,#bc-tr,#sgauge){order:-2} body[data-ecran="lecons"] #lc-liste{order:-1}
+  /* leçon au pupitre complet : la leçon au-dessus, le pupitre en dessous, moins haut */
+  body.lc-pup #band.band{bottom:calc(36vh + 72px);max-height:24vh} body.lc-pup :is(#lc-liste,#bc-es){display:none!important} body.lc-pup .panel{max-height:36vh;overflow:hidden auto} body.lc-pup .pbody{max-height:none}
+}
+body.leger :is(.lc-lec,.lc-opt){transition:none}
