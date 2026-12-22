@@ -41,6 +41,7 @@ const INSP_ORG = { servo: 'servomoteur', hd: 'réducteur harmonique', rv: 'rédu
 const INSP_SKIP = new Set(['vis|tige', 'vis|gorge_helicoidale', 'vis|cannelure']);       // la tige du SCARA est déjà celle du modèle du robot
 // Couche de la pelure : 0 carénage du robot, 1 carters des actionneurs, 2 mécanismes
 const INSP_L1 = new Set(['servo_carter', 'servo_bride', 'servo_flasque', 'servo_capot', 'servo_plaque', 'bornier', 'connecteur', 'rv_boitier', 'hd_couronne']);
+const INSP_NUES = new Set(['equerre', 'r2_equerre', 'equerre_moteur', 'r3_vis_bride']);       // équerres et platines nues : elles ne cachent rien, la pelure ne les efface pas
 Object.values(ORG).forEach(o => { (o.l1 || []).forEach(k => INSP_L1.add(k)); Object.assign(FICHES, o.fiches); });   // composants réels : carters, fiches de leur fiche
 // Sous-ensembles d'un organe : ceux de sa fiche de composant s'il en a, sinon ceux de sa famille
 const INSP_SUBS_MOD = new Map();
@@ -243,7 +244,7 @@ function inspBuild(R) {
     if (!FICHES[key]) key = 'piece';
     let u = U.get(uid);
     if (!u) {
-      const F = FICHES[key], layer = org ? (INSP_L1.has(key) ? 1 : 2) : F.cat === 'struct' || l0 ? 0 : 2;     // le capot pèle avec ce qu'il emporte
+      const F = FICHES[key], layer = org ? (INSP_L1.has(key) ? 1 : 2) : F.cat === 'struct' && !INSP_NUES.has(key) || l0 ? 0 : 2;     // le capot pèle avec ce qu'il emporte
       u = { id: U.size, key, base, piece: ip.piece || null, seg, org, cat: F.cat, layer, meshes: [], box: new THREE.Box3(), hollow: layer === 0 && !!ip.mod && /^seg/.test(ip.grp || '') }; U.set(uid, u);
     }
     if (org && org.i === undefined && seg) org.i = seg - 1;                 // Delta : le réducteur RV n'a pas de numéro d'axe, son bras le donne

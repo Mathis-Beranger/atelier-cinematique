@@ -173,7 +173,7 @@ function carbonTex() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 8; const x = c.getContext('2d');
   x.fillStyle = '#141518'; x.fillRect(0, 0, 512, 8);
   let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 900; i++) { const u = rnd() * 512, l = 22 + rnd() * 34; x.fillStyle = `rgba(${l},${l + 2},${l + 6},${0.35 + rnd() * 0.5})`; x.fillRect(u, 0, 0.6 + rnd() * 1.4, 8); }
+  for (let i = 0; i < 900; i++) { const u = rnd() * 512, l = 15 + rnd() * 24; x.fillStyle = `rgba(${l},${l + 2},${l + 6},${0.35 + rnd() * 0.5})`; x.fillRect(u, 0, 0.6 + rnd() * 1.4, 8); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
 }
 // Tige du SCARA : rainure hélicoïdale (vis à billes) et cannelures droites, en texture répétée
@@ -1178,7 +1178,13 @@ function cablage2R(K, M, root, j1, Hp, z1, mo1, mo2) {
   // Boîtier de raccordement sur la semelle (22 × 56 × 26, x −93 à −71), son couvercle à quatre vis ; presse-étoupe : rallonges sur la face +x, câble de la baie en −x, gaine de l'axe 2 en −y
   root.add(r2Boitier(M, [-82, 20, sem], 22, 56, 26));
   const xb = -71, zb = 23, ye = [36, 2];
-  pe(root, [-93, 20, zb], [-1, 0, 0], 16, 5); cab(root, [[-93.1, 20, zb], [-121, 20, zb], ...courbeCable([-124, 20, zb], [-22, 0, 0], [-170, 36, 5.1], [22, -9, 0]), [-250, 60, 5.1]], 5, 'cable');
+  pe(root, [-93, 20, zb], [-1, 0, 0], 16, 5); cab(root, [[-93.1, 20, zb], [-121, 20, zb], ...courbeCable([-124, 20, zb], [-22, 0, 0], [-170, 36, 5.1], [22, -9, 0]), [-222, 51.6, 5.4], [-240, 57, 8.4], [-250, 60, 9.6]], 5, 'cable');
+  { // sa fiche M16 vers la baie, débranchée, posée sur la table (DÉDUITE) : manchon, corps, écrou moleté, isolant et contacts en retrait
+    const d = [-0.9578, 0.2873, 0], o = [-246, 58.8, 9.6], pose = u => u.repere(o, d, [0, 0, 1]), g = fi(new THREE.Group(), 'cable'); root.add(g);
+    g.add(usine('2r-fiche-baie', M.anod, u => { pose(u).tour([[5.05, 0], [6.4, 0], [7.4, 3, 0.8], [8, 12], [8, 26], [5.05, 26]], { n: 36 }).plaque(Array.from({ length: 72 }, (_, k) => { const a = k / 36 * Math.PI, r = k % 2 ? 9 : 9.45; return [r * Math.cos(a), r * Math.sin(a)]; }), 14, { z: 27, c: 0.5, trous: [{ x: 0, y: 0, r: 7.6, n: 36, c: 0.4 }] }); pose(u).tour([[5.05, 26], [8.2, 26], [8.2, 27.2], [5.05, 27.2]], { n: 36 }); }),
+      usine('2r-fiche-isolant', M.rubber, u => pose(u).tour([[0, 27], [6.9, 27], [6.9, 37, 0.3], [0, 37]], { n: 30 })),
+      usine('2r-fiche-contacts', M.laiton || M.metal, u => polaire(4.2, [0, 72, 144, 216, 288]).concat([[0, 0]]).forEach(([a, b]) => { pose(u); u.M.multiply(new THREE.Matrix4().makeTranslation(a, b, 37)); u.tour([[0, -1], [0.7, -1], [0.7, 2.4, 0.3], [0, 2.4]], { n: 10 }); })));
+  }
   // Moteur 1 : de ses sorties (côté +y), les câbles descendent en boucle (le câble ne remonte pas vers le moteur : l'eau s'égoutte) jusqu'aux fiches, à plat sur la semelle
   const s1 = depart(mo1), xo = 14;
   [true, false].forEach((puiss, k) => {
@@ -1278,7 +1284,7 @@ function build2R(M, K) {
     trous: [...moyeu, { x: R.L2, y: 0, r: 10.6, c: 0.5, n: 40 }, ...polaire(16, [45, 135, 225, 315]).map(([x, y]) => ({ x: R.L2 + x, y, r: 2.05, prof: 9 })), ...[27.4, 36.6].map(x => ({ x, y: 0, r: 1.55, prof: 3.3, bas: true }))] }));
   // Porte-stylo à ressort au bout du plat 2 : une tige rectifiée φ 12 coulisse dans une douille à billes à bride [THK-LMF] LMF12UU (φ 21 × 30, bride φ 42 × 6, quatre lamages 4,5 / 8 × 4,4 sur
   // φ 32) ; un ressort, entre la douille et une bague d'arrêt DIN 705 (φ 12 / 22 × 12), la pousse vers la feuille ; une seconde bague la retient en haut. Un écrou moleté serre le porte-mine.
-  // La pointe orange est l'outil : elle écrit sur la feuille. Montage déduit ; seules les cotes de la douille et des bagues sont au catalogue.
+  // Le stylo à bague orange est l'outil : il écrit sur la feuille. Montage déduit ; seules les cotes de la douille et des bagues sont au catalogue.
   const ps = at(new THREE.Group(), R.L2, 0, 0), zf = z2 + 10, zc = zf + 6 + 2.5, zb = 118; j2.add(ps);
   const bague = (u, z) => u.tour([[6.02, z], [11, z, 0.8], [11, z + 12, 0.8], [6.02, z + 12]], { n: 28 });
   const joints = at(usine('lmf12uu-joints', M.rubber, u => { [0.4, 28.4].forEach(z => u.tour([[6.1, z], [8.9, z], [8.9, z + 1.2], [6.1, z + 1.2]], { n: 28 })); }), 0, 0, zf - 24), lmf = usine('lmf12uu', M.metal, u => { u.plaque(cercle(0, 0, 21, 48), 6, { z: 24, c: 0.5, trous: [{ x: 0, y: 0, r: 8.9, n: 28 }, ...polaire(16, [45, 135, 225, 315]).map(([x, y]) => ({ x, y, r: 2.25, R: 4, h: 4.4 }))] }); u.tour([[8.9, 0], [10.5, 0, 0.6], [10.5, 24], [8.9, 24]], { n: 40 }); });
@@ -1291,7 +1297,11 @@ function build2R(M, K) {
     addFi(ps, 'porte_stylo', usine('2r-bagues-six', pxm('hole'), u => [zb, zc].forEach(z => u.repere([0, -11.03, z + 6], [0, -1, 0]).face(cercle(0, 0, 1.75, 6), [], 0, 1)))); }
   // raccord de l'air ou de la colle des ateliers, vissé sous le plat à côté de la douille : le tuyau des outils y arrive (planarTools)
   addFi(ps, 'porte_stylo', at(usine('2r-raccord', M.metal, u => { u.plaque(cercle(0, 0, 3.6, 6), 4, { z: 5, c: 0.4 }); u.tour([[0, 0], [2.9, 0, 0.5], [2.9, 5], [0, 5]], { n: 18 }); }), 0, 17, z2 - 9));
-  const pen = at(new THREE.Mesh(geo('pen', () => new THREE.ConeGeometry(6, 22, 20).rotateX(-Math.PI / 2)), M.tool), R.L2, 0, 11); j2.add(fi(pen, 'stylo'));
+  // stylo (celui du 3R) : pointe à bille, corps noir pris dans le mandrin, bague orange, la couleur de l'outil
+  const pen = at(new THREE.Group(), R.L2, 0, 0); j2.add(fi(pen, 'stylo'));
+  if (K.live) pen.add(usine('2r-mine', M.metal, u => u.tour([[0, 0], [0.35, 0], [0.8, 1], [1.15, 4], [2.1, 9.4], [2.1, 10.4], [0, 10.4]], { n: 20 })), usine('2r-corps', M.dark, u => u.tour([[0, 10.2], [2.3, 10.2], [4.5, 18.2], [4.9, 19.4], [4.9, 22], [0, 22]], { n: 28 })),
+    usine('2r-bague', M.tool, u => u.tour([[4.7, 19.6], [5.2, 19.6, 0.15], [5.2, 21, 0.15], [4.7, 21]], { n: 28 })));
+  else pen.add(at(new THREE.Mesh(geo('pen', () => new THREE.ConeGeometry(6, 22, 20).rotateX(-Math.PI / 2)), M.tool), 0, 0, 11));
   const tools = planarTools(M, R.L2, pen, j2, K.live, z2 - 11, 17);                 // ateliers : buse de colle ou ventouse à vérin à la place du stylo
   const tcp = at(new THREE.Object3D(), R.L2, 0, 0); tcp.name = 'tcp'; j2.add(tcp);
   K.triad(j1, 80); K.triad(j2, 64);
@@ -2790,6 +2800,10 @@ function piecesDelta(M, P) {
   root.add(tube([[sortie[0] - 2, sortie[1], 97], [sortie[0] - 15, sortie[1], 97], [sortie[0] - 30, sortie[1], 97], [X(0.36), -26, 94.5], [X(0.52), -31, 93], sp(pb[0] - 3, pb[1] - 7, -38), sp(pb[0], pb[1], -20), sp(pb[0], pb[1], -13), a], 9, M.cable, 36));
   const b = sp(pb[0], pb[1], 39.5), xm = Math.min(b[0] - 60, -470);
   root.add(tube([b, sp(pb[0], pb[1], 54), [(b[0] + xm) / 2 - 8, b[1] * 0.7, 96], [xm, b[1] * 0.3, 90.5], [-560, 0, 89.4], [-600, 0, 89.4], [-632, 0, 99], [-648, 0, 150], [-652, 0, 246]], 9, M.cable, 44));      // posé sur la patte, puis montant le long de la poutre
+  // Sans le portique (inspecteur), il finit par sa fiche : écrou moleté, corps et garniture, contacts en retrait (DÉDUITE, même taille que la prise du panneau)
+  if (P.seul) grp(root, 'cable', null, null).add(usine('delta-fiche-baie', M.anod, u => u.repere([-651.7, 0, 236], [-0.04, 0, 1]).tour([[9.1, 0], [10.5, 0], [14, 6, 2], [15, 16], [15, 24], [17, 24, 0.5], [17, 26], [16.4, 26.4], [16.4, 27.6], [17, 28], [17, 38, 0.8], [14.2, 38, 0.4], [14.2, 30], [9.1, 30]], { n: 40 })),
+    usine('delta-fiche-isolant', M.rubber, u => u.repere([-651.7, 0, 236], [-0.04, 0, 1]).tour([[0, 28], [14.1, 28], [14.1, 34, 0.3], [0, 34]], { n: 32 })),
+    usine('delta-fiche-contacts', M.laiton, u => polaire(8.5, [0, 60, 120, 180, 240, 300]).concat([[0, 0]]).forEach(([x, y]) => u.repere([-651.7 + x - 1.4, y, 236 + 34 + 0.04 * x], [-0.04, 0, 1]).tour([[0, -1], [1.3, -1], [1.3, 2.6, 0.6], [0, 2.6]], { n: 12 }))));
   // ----- 4. Connecteurs des moteurs R3.MPi (puissance) et R3.FBi (codeur), [ABB-MAN] § 4.3.10, p. 195-197 (« Disconnect the motor connectors, R3.FB1-3 and R3.MP1-3 ») et fig. p. 225 -----
   // La fig. p. 225 les montre au bout du faisceau, sans cote : une prise de puissance à capot rectangulaire et levier, une petite prise de codeur à capot plat (type D-sub), chacune avec sa gaine.
   // Formes et cotes DÉDUITES (capot de puissance 38 × 24 × 20, capot du codeur 30 × 16 × 14), creuses : elles coiffent les corps des embases du bloc (28 × 16 × 6 et 17 × 8 × 7), sur le dessus de son
@@ -2895,13 +2909,14 @@ function deltaRessort(K, M) {
 }
 // Plateau mobile ([ABB-MAN] § 4.3.6, fig. p. 185 : pièce moulée, moyeu central, trois barres à deux billes, ajours entre moyeu et barres ; cotes DÉDUITES). Dans l'enveloppe contrôlée (S.plate) : moyeu Ø 40,
 // voile de 11 creusé entre les barres (les barres d'avant-bras y passent), trois bossages Ø 15 où passent les axes. Dessous, un centrage Ø 17,6 et trois taraudages M4 reçoivent l'outil.
+const deltaVisPlateau = () => polaire(14, [30, 150, 270]);
 function deltaPlateau(M, Rp) {
   const S = DELTA_SITE.plate, xb = Rp - 5.6, zt = S.hubZ + S.hubH, tourne = (i, x, y) => { const [c, s] = DELTA_U[i]; return [x * c - y * s, x * s + y * c]; }, m4 = polaire(14, [90, 210, 330]);
   return usine('delta-plateau|' + Rp, M.usin, u => {
     const P = [0, 1, 2].flatMap(i => { const a = tourne(i, xb, 23), b = tourne((i + 1) % 3, xb, -23), l = Math.hypot(a[0] + b[0], a[1] + b[1]), c = [(a[0] + b[0]) / l, (a[1] + b[1]) / l].map(v => v * Math.max(8, 60 - l / 2)); return Array.from({ length: 13 }, (_, k) => { const t = k / 12, q = 1 - t; return [0, 1].map(m => q * q * a[m] + 2 * q * t * c[m] + t * t * b[m]); }); });
     const jour = i => coinsRonds([[25.5, -5], [xb - 4.5, -14], [xb - 4.5, 14], [25.5, 5]].map(p => tourne(i, ...p)), 3, 4);
     u.plaque(P, 11, { z: -5.5, arr: 1.8, trous: [{ x: 0, y: 0, r: 18, c: 0, n: 48 }], poches: [0, 1, 2].map(i => ({ P: jour(i), c: 1 })) });
-    u.plaque(cercle(0, 0, S.hubR, 64), zt + 5.5, { z: -5.5, arr: 1.6, trous: [{ x: 0, y: 0, r: 8.8, prof: 2.9, bas: true, n: 36, c: 0.4 }, ...m4.map(([x, y]) => ({ x, y, r: 1.7, prof: 8, bas: true, n: 12, c: 0.3 }))] });
+    u.plaque(cercle(0, 0, S.hubR, 64), zt + 5.5, { z: -5.5, arr: 1.6, trous: [{ x: 0, y: 0, r: 8.8, prof: 2.9, bas: true, n: 36, c: 0.4 }, ...m4.map(([x, y]) => ({ x, y, r: 1.7, prof: 8, bas: true, n: 12, c: 0.3 })), ...deltaVisPlateau().map(([x, y]) => ({ x, y, r: 3.9, prof: 4.4, c: 0.3 }))] });
     for (let i = 0; i < 3; i++) u.repere([...tourne(i, Rp, 0), 0], [-DELTA_U[i][1], DELTA_U[i][0], 0]).tour([[5.06, -24], [S.barR, -24, 0.8], [S.barR, 24, 0.8], [5.06, 24]], { n: 36 });
   });
 }
@@ -2962,7 +2977,7 @@ function buildDelta(M, K) {
   const oeils = ears.map(e => [e[0] * 0.616, e[1] * 0.616]), pan = { p: [-200, 0], n: [-1, 0], z: 122 };                // pan : milieu de la paroi arrière (y = 0), où sont les connecteurs
   D.C.forEach((p, j) => { const q = D.C[(j + 1) % D.C.length]; if (p[0] < 0 && (p[1] <= 0) !== (q[1] <= 0)) { const f = p[1] / (p[1] - q[1]); pan.p = [p[0] + f * (q[0] - p[0]), 0]; } });
   const capot = deltaCapot(D, oeils, pan, M.shell); capot.userData.coupe = 'alu'; G.add(capot);
-  if (K.live) piecesDelta(M, { root, G, D, pivs, m12, pan, oeils });
+  if (K.live) piecesDelta(M, { root, G, D, pivs, m12, pan, oeils, seul: K.insp });
   // Plateau : rien ne dépasse dessous, le point piloté est le centre P de la plaque
   plat.add(fi(deltaPlateau(M, R.Rp), 'plateforme'));
   const tcp = new THREE.Object3D(); tcp.name = 'tcp'; plat.add(tcp);
@@ -2981,7 +2996,9 @@ function buildDelta(M, K) {
     // Plaque constructeur sur la paroi du capot tournée vers les vues (direction −60°, entre deux bras), bandes de danger le long de la patte, hors du plancher ; triangles sur les bras
     const jp = D.C.reduce((b, p, j) => Math.abs(Math.atan2(p[1], p[0]) + Math.PI / 3) < Math.abs(Math.atan2(D.C[b][1], D.C[b][0]) + Math.PI / 3) ? j : b, 0), np = D.N[jp];
     const pose = o => { o.userData.coupe = 'pose'; return o; };                                    // coupés avec la pièce qui les porte dans l'écorché
-    G.add(pose(at(decalV(44, 22, M.plate, plateUV('delta'), np[0], np[1]), D.C[jp][0] + np[0] * 1.2, D.C[jp][1] + np[1] * 1.2, 175)));      // paroi courbe (R ≈ 368) : 0,7 mm de flèche sur 44
+    const pl = decalV(44, 22, M.plateD, null, np[0], np[1]), ga = new THREE.PlaneGeometry(44, 22, 12, 1), pa = ga.attributes.position;      // tôle mince rivée : elle épouse la paroi courbe (R ≈ 368, 0,7 mm de flèche sur 44)
+    for (let i = 0; i < pa.count; i++) pa.setZ(i, -(pa.getX(i) ** 2) / 736);
+    ga.rotateX(Math.PI / 2).rotateZ(Math.atan2(np[1], np[0]) + Math.PI / 2); ga.computeVertexNormals(); pl.geometry = ga; G.add(pose(at(pl, D.C[jp][0] + np[0] * 0.4, D.C[jp][1] + np[1] * 0.4, 175)));
     const yb = Math.max(...tab.map(c => c[1] + c[2])), xbord = Math.min(-200, ...D.plancher.filter(p => Math.abs(p[1] - yb) < 1e-3 && p[0] > -600).map(p => p[0])), xs0 = -640, xs1 = xbord - 12;
     if (xs1 - xs0 > 60) [1, -1].forEach(s => root.add(pose(at(decalV(xs1 - xs0, 20, M.stripe, [0, 0, (xs1 - xs0) / 44, 20 / 44], 0, s), (xs0 + xs1) / 2, s * (yb + 0.4), 60))));
     swings.forEach(sw => [1, -1].forEach(s => sw.add(pose(at(decalV(20, 20, M.warn, null, 0, s), R.La * 0.42, s * 14.5, 0)))));
@@ -2993,9 +3010,11 @@ function buildDelta(M, K) {
   // Kit de vide ([ABB-MAN] § 4.3.15, p. 215 : le tuyau de vide va de la base au raccord tournant du plateau) : bloc éjecteur vissé sous le bâti (corps, silencieux en bronze fritté, deux
   // électrovannes, vacuostat, arrivée d'air comprimé par un passe-fil ; formes DÉDUITES) et tuyau qui descend au centre jusqu'au raccord du moyeu du plateau. Le tuyau est une courbe de Bézier
   // à tangentes verticales aux deux bouts, réécrite par set() : il suit le plateau partout. Dans l'inspecteur, où les pièces s'écartent, il n'est pas dessiné.
-  let tv = null, majVide = null; const V0 = [-34, 0, 4], zr = S.plate.hubZ + S.plate.hubH, vz = zr + 7;
+  let tv = null, majVide = null; const V0 = [-34, 0, 4], zr = S.plate.hubZ + S.plate.hubH, vz = zr + 7, rac = (u, p, d) => u.repere(p, d).tour([[0, 0], [8, 0], [8, 2.6, 0.6], [6.2, 3.2], [6.2, 10, 0.8], [3.5, 10], [3.5, 7], [0, 7]], { n: 24 });
+  // raccord du moyeu et ses trois vis M4 noyées (DÉDUITES), dans deltaPlateau
+  if (K.live) { const g = fi(new THREE.Group(), 'delta_vide'); g.add(usine('delta-raccord|' + zr, M.usin, u => rac(u, [0, 0, zr], [0, 0, 1])), ...lotVis(M, 4, 0, deltaVisPlateau().map(p => [...p, zr - 4.4]))); plat.add(g); }
   if (K.live && !K.insp) {
-    const vide = fi(new THREE.Group(), 'delta_vide'), rac = (u, p, d) => u.repere(p, d).tour([[0, 0], [8, 0], [8, 2.6, 0.6], [6.2, 3.2], [6.2, 10, 0.8], [3.5, 10], [3.5, 7], [0, 7]], { n: 24 }); root.add(vide);
+    const vide = fi(new THREE.Group(), 'delta_vide'); root.add(vide);
     vide.add(usine('delta-ejecteur', M.usin, u => { u.repere([-52, 0, 16]).plaque(pxRR(66, 34, 3), 24, { c: 0.8 }); rac(u, [V0[0], V0[1], V0[2] + 7], [0, 0, -1]); u.repere([V0[0], V0[1], 16], [0, 0, -1]).tour([[0, 0], [9, 0], [9, 5], [0, 5]], { n: 24 }); u.repere([-72, -17, 28], [0, -1, 0]).tour([[0, 0], [5, 0], [5, 7, 0.6], [0, 7]], { n: 20 }); }),
       usine('delta-silencieux', M.laiton, u => u.repere([-85, 0, 28], [-1, 0, 0]).tour([[0, 0], [9, 0], [9, 4], [7.5, 4.6], [7.5, 26, 3], [0, 26]], { n: 28 })),
       usine('delta-electrovannes', M.dark, u => { [-66, -38].forEach(x => u.repere([x, 17, 28], [0, 1, 0]).plaque(pxRR(24, 20, 1.6), 13, { c: 0.6 }).plaque(pxRR(9, 9, 1), 4, { z: 13, c: 0.4 })); u.repere([-46, -17, 28], [0, -1, 0]).plaque(pxRR(22, 18, 1.6), 10, { c: 0.6 }); }),
@@ -3967,7 +3986,7 @@ async function init3D(pret) {
     accent: phys('#A4ABB5', 0.5, 0.4, 0.2), rubber: phys('#252628', 0.88, 0, 0), alu: phys('#D3D8DE', 0.5, 0.92, 0), glass: phys('#DDE8F0', 0.08, 0, 1), screw: phys('#DCE0E5', 0.34, 0.9, 0),
     usin: phys('#C3C8CE', 0.44, 0.88, 0), anod: phys('#24272B', 0.46, 0.6, 0) };           // aluminium usiné anodisé, naturel et noir (bras 2R)
   // Carbone pultrudé (tiges du Delta) : noir très vernis, fibres dans le sens de la tige (texture : stries le long de v, donc sans étirement)
-  M.carbon = new THREE.MeshPhysicalMaterial({ color: col('#FFFFFF'), map: carbonTex(), roughness: 0.34, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.06 });
+  M.carbon = new THREE.MeshPhysicalMaterial({ color: col('#FFFFFF'), map: carbonTex(), roughness: 0.34, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.06 });
   // Carbone tissé des bras supérieurs du Delta : sergé 2×2 sombre sous un vernis brillant (carbonTissuTex)
   M.carbonTissu = new THREE.MeshPhysicalMaterial({ color: col('#FFFFFF'), map: carbonTissuTex(), roughness: 0.42, metalness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 });
   M.glass.userData.o0 = 0.28; M.screw.map = T.screwTex = screwTexture();
