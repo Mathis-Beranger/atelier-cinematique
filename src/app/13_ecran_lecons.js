@@ -82,10 +82,19 @@ ECRANS.lecons = {
     if (LC.lst !== kl) { LC.lst = kl; $('lc-liste').innerHTML = lcListeHTML(R, st, list, plie); }
     const cle = [R.id, st.i, pas, st.pick, st.help, st.done, st.numTry | 0, MSF[R.id].size].join('|');
     if (LC.cle !== cle) { LC.cle = cle; LC.live = ''; $('lc-fiche').innerHTML = lcFicheHTML(R, st, list, m, pas); requestAnimationFrame(lcIci); }
+    if (/tr/.test(pan)) lcTraj(R);
     const live = $('lc-live');
     if (live) { const h = m.live ? m.live(R, st) : ''; if (LC.live !== h) { LC.live = h; live.innerHTML = h; } }
   },
 };
+// Le panneau « Choisis le mouvement » (13_ecran_courbes.js) n'est tenu à jour que par l'écran Courbes : ici, ses points A et B, son message, ses boutons pendant un mouvement
+function lcTraj(R) {
+  const E = CB.el, busy = !!playing; if (!E) return;
+  E.ab.forEach((b, k) => { const p = R.poses[k], h = p ? poseTxt(R, p) : 'pas encore posé'; if (b._h !== h) { b._h = h; b.innerHTML = h; } });
+  ['J', 'L'].forEach(k => { const b = E[k], e = E['e' + k], t = k === 'J' ? 'Au plus vite' : 'Tout droit'; if (b._p !== false) { b._p = false; b.setAttribute('aria-pressed', 'false'); } if (e.textContent !== t) e.textContent = t; });
+  if (E.btns[0].disabled !== busy) { E.btns.forEach(b => { b.disabled = busy; }); E.busy = undefined; }
+  const mt = R.msg ? R.msg.text : ''; if (E.msg._h !== mt) { E.msg._h = mt; E.msg.innerHTML = mt; }
+}
 function lcEssais(on) { const p = $('bc-es'), b = $('es-plie'); p.classList.toggle('ouvert', on); b.setAttribute('aria-expanded', on); b.textContent = on ? 'Replier' : 'Voir'; if (window.layoutSync) layoutSync(); }
 {
   const fiche = $('lc-fiche'), liste = $('lc-liste');

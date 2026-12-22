@@ -1,7 +1,7 @@
 // =====================================================================
 // 5. Leçons : on prédit, on essaie, on retient
 // =====================================================================
-// Chaque leçon dit de quels panneaux son geste a besoin (pan) : q Moteurs, x Placer l'outil, c Postures, m Montrer, tr Trajectoire A → B, sg Singularité,
+// Chaque leçon dit de quels panneaux son geste a besoin (pan) : q Moteurs, x Placer l'outil, c Postures, m Montrer, tr Choisis le mouvement (MoveJ, MoveL, de A à B), sg Singularité,
 // pup pupitre complet (ouvert sur le volet « open »). L'écran Leçons (13_ecran_lecons.js) n'affiche que ceux-là, et seulement pendant l'essai.
 const tick = b => b ? '✓' : '–';
 const TGT = '<b class="tg">cible violette</b>';
@@ -74,10 +74,10 @@ const MISSIONS = {
       hint: 'Glisse le point orange bien au-delà de la zone colorée, ou pousse X à fond dans Placer l’outil.',
       open: 'qpbox', learn: 'La zone colorée est l’<b>espace de travail</b>. Sur son bord extérieur le bras est tendu : les deux postures se confondent, c’est une <b>singularité</b> (la ligne rouge θ₂ = 0 du « Plan des angles », dans le pupitre complet). Au-delà, le MGI n’a aucune solution.' },
     { t: 'MoveJ contre MoveL', view: 'dessus', pan: 'tr', k: 'MoveJ : les angles vont tout droit. MoveL : l’outil va tout droit.',
-      task: 'Dans <b>Trajectoire A → B</b>, lance <b class="tq">MoveJ</b>, puis <b class="tx">MoveL</b>. Les points A et B se glissent sur la scène.',
+      task: 'Dans <b>Choisis le mouvement</b>, lance <b class="tq">MoveJ</b>, puis <b class="tx">MoveL</b>. Les points A et B se glissent sur la scène.',
       ask: { q: 'Lequel trace une ligne droite de A à B ?', opts: ['MoveJ', 'MoveL', 'Les deux'], ok: 1, why: 'L comme « linéaire ». Avec MoveJ, chaque moteur va droit à son angle final et l’outil décrit une courbe.' },
       ...ab,
-      hint: 'Écarte A et B : la différence saute aux yeux sur les traits laissés par le stylo. « Comparer les deux » lance les deux mouvements à la suite.',
+      hint: 'Écarte A et B : la différence saute aux yeux sur les traits laissés par le stylo. « Jouer les deux » lance les deux mouvements à la suite.',
       open: 'qpbox', learn: '<b>MoveJ</b> : droit dans le « Plan des angles » (pupitre complet), courbe sur la table. <b>MoveL</b> : droit sur la table, courbe dans le plan des angles, car le robot recalcule le MGI tout au long du trajet.' },
     { t: 'Lis la carte de mobilité', view: 'dessus', pan: 'm q', k: '|det J| = L₁·L₂·|sin θ₂| : maximal coude à angle droit, nul bras tendu.',
       task: 'Affiche l’<b>Espace de travail</b> (panneau Montrer) : plus il est orange, plus l’outil se déplace facilement. Amène la pointe là où la couleur est la plus vive.',
@@ -95,7 +95,7 @@ const MISSIONS = {
       hint: 'Les jauges montrent la vitesse que chaque moteur devrait prendre : au-delà du trait (100 %), il sature et tout ralentit. Les moindres carrés amortis se choisissent sous le curseur v.',
       learn: 'Avec <b>J⁻¹</b>, les moteurs saturent : le robot ralentit et l’outil dévie. Les <b>moindres carrés amortis</b>, J♯ = Jᵀ(JJᵀ + λ²I)⁻¹, bornent les vitesses au prix d’un petit écart de direction : c’est ainsi que les contrôleurs traversent le voisinage d’une singularité.' },
     { t: 'Trapèze ou triangle', view: 'dessus', pan: 'tr pup', k: 'Profil de vitesse : le trapèze a un palier à V<sub>max</sub>, le triangle n’en a pas.', open: 'lawbox',
-      task: 'Dans <b>Trajectoire A → B</b>, lance <b class="tq">MoveJ</b> deux fois : avec le profil <b>Trapèze</b>, puis <b>Triangle</b>. Le profil se choisit dans le pupitre complet, ouvert à droite. Compare les durées.',
+      task: 'Dans <b>Choisis le mouvement</b>, lance <b class="tq">MoveJ</b> deux fois : avec le profil <b>Trapèze</b>, puis <b>Triangle</b>. Le profil se choisit dans le pupitre complet, ouvert à droite. Compare les durées.',
       ask: { q: 'Pour les mêmes V<sub>max</sub> et A, lequel est le plus rapide sur un long trajet ?', opts: ['Trapèze', 'Triangle'], ok: 0, why: 'Le trapèze accélère avec A jusqu’à V<sub>max</sub>, puis roule au palier. Sans palier, le triangle doit accélérer moins fort (A′ = V<sub>max</sub>²/D) pour ne pas dépasser V<sub>max</sub> : il met plus longtemps. Sur un trajet court (D &lt; D<sub>lim</sub>), les deux sont identiques.' },
       enter: R => ({ old: { ...(R.played || {}) } }),
       check: (R, st) => ['trap', 'tri'].every(p => (R.played || {})['J:' + p] > (st.ref.old['J:' + p] || 0)),
@@ -235,7 +235,7 @@ const MISSIONS = {
       hint: 'q₅ est le moteur 5, « Poignet ». La carte Singularité suit ton geste.',
       learn: 'Près de ce point, une trajectoire droite oblige q₄ et q₆ à tourner très vite : les robots réels s’arrêtent en erreur.' },
     { t: 'MoveJ ou MoveL ?', view: 'iso', pan: 'tr', k: 'MoveJ pour aller vite, MoveL quand le chemin compte.',
-      task: 'Dans <b>Trajectoire A → B</b>, lance <b class="tq">MoveJ</b>, puis <b class="tx">MoveL</b>. Les points A et B se glissent sur la scène.',
+      task: 'Dans <b>Choisis le mouvement</b>, lance <b class="tq">MoveJ</b>, puis <b class="tx">MoveL</b>. Les points A et B se glissent sur la scène.',
       ask: { q: 'Pour déposer un cordon de colle bien droit ?', opts: ['MoveJ', 'MoveL', 'Peu importe'], ok: 1, why: 'Seul MoveL garantit que l’outil suit le segment AB.' },
       ...ab,
       hint: 'Si MoveL s’interrompt, la ligne droite passe par une singularité ou sort de l’espace de travail.',
@@ -257,7 +257,7 @@ const MISSIONS = {
       hint: 'Active « Schéma », dans la barre du bas : les trois bras (en vert), les trois avant-bras (en rose) et les axes des moteurs apparaissent.',
       learn: 'Trois moteurs placent la plateforme en <b>trois coordonnées</b> (X, Y, Z). Elle garde son orientation parce que chaque avant-bras est un <b>parallélogramme</b>.' },
     { t: 'Le cycle de référence', view: 'face', pan: 'tr pup', open: 'lawbox', k: 'Cycle 25-305-25 : le test de vitesse des robots de prise et dépose.',
-      task: 'Lance <b>Cycle 25-305-25</b>, en haut de <b>Trajectoire A → B</b>, avec le profil <b>Trapèze</b>, puis avec <b>Triangle</b>. Le profil se choisit dans le pupitre complet, ouvert à droite.',
+      task: 'Lance <b>Cycle 25-305-25</b>, en bas de <b>Choisis le mouvement</b>, avec le profil <b>Trapèze</b>, puis avec <b>Triangle</b>. Le profil se choisit dans le pupitre complet, ouvert à droite.',
       ask: { q: 'Le triangle est-il aussi rapide que le trapèze sur la traversée de 305 mm ?', opts: ['Oui', 'Non'], ok: 1, why: 'Sur 305 mm, le trapèze atteint V<sub>max</sub> et roule au palier. Sans palier, le triangle doit accélérer moins fort pour ne pas dépasser V<sub>max</sub> : il met plus longtemps. Sur les montées de 25 mm, trop courtes pour atteindre V<sub>max</sub>, les deux sont identiques.' },
       enter: R => ({ old: { ...(R.played || {}) } }),
       check: (R, st) => ['trap', 'tri'].every(p => (R.played || {})['C:' + p] > (st.ref.old['C:' + p] || 0)),

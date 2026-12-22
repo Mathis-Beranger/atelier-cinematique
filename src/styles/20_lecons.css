@@ -3,7 +3,9 @@
 body:not([data-ecran="lecons"]) :is(#lc-liste,#lc-fiche,.lc-ici){display:none!important}
 body[data-ecran="lecons"]:not([data-lc~="sg"]) #sgauge{display:none!important}
 body[data-ecran="lecons"][data-lc~="q"] #bc-q,body[data-ecran="lecons"][data-lc~="x"] :is(#bc-x,#bc-u):not([hidden]),body[data-ecran="lecons"][data-lc~="c"] #bc-c:not([hidden]),body[data-ecran="lecons"][data-lc~="m"] #bc-m{display:block!important}
-body[data-ecran="lecons"][data-lc~="tr"] #bc-tr{display:flex!important}
+body[data-ecran="lecons"][data-lc~="tr"] #bc-tr{display:block!important} body[data-ecran="lecons"] #band .col-g>#bc-es{order:9}
+/* Panneaux partagés avec Piloter et Courbes : ce qui n'agit que là-bas n'est pas montré ici (vitesse de lecture des courbes ; cotes, éventail et repères du calque de Piloter) */
+body[data-ecran="lecons"] :is(#bc-tr .cb-seg,#vu-pos,#vu-ang,#bc-m .vu-fil,#bc-m .tete:has(#vu-tous),#bc-m .puces.trois,#vu-xyz){display:none!important}
 body[data-ecran="lecons"] #band .col.col-g{width:284px} body[data-ecran="lecons"] #band .col.col-d{width:300px} body[data-ecran="lecons"][data-lc~="tr"] #band .col.col-g{width:300px}
 #lc-fiche{--c:var(--b);--ct:var(--bt)}
 /* La liste : une leçon par ligne, reliées par un fil */
@@ -49,7 +51,7 @@ body[data-ecran="lecons"] #band .col.col-g{width:284px} body[data-ecran="lecons"
 /* ---- Téléphone : la leçon et son panneau ; la liste et les essais se déplient ---- */
 @media (max-width:760px){
   body[data-ecran="lecons"] #band.band{max-height:46vh;overflow:hidden auto;pointer-events:auto;scrollbar-width:none} body[data-ecran="lecons"] #band .pan{flex:none;overflow:visible}
-  body[data-ecran="lecons"] #lc-fiche{order:-3} body[data-ecran="lecons"] :is(#bc-q,#bc-x,#bc-u,#bc-c,#bc-m,#bc-tr,#sgauge){order:-2} body[data-ecran="lecons"] #lc-liste{order:-1}
+  body[data-ecran="lecons"][data-lc~="tr"] #bc-tr{display:grid!important} body[data-ecran="lecons"] #lc-fiche{order:-3} body[data-ecran="lecons"] :is(#bc-q,#bc-x,#bc-u,#bc-c,#bc-m,#bc-tr,#sgauge){order:-2} body[data-ecran="lecons"] #lc-liste{order:-1}
   /* leçon au pupitre complet : la leçon au-dessus, le pupitre en dessous, moins haut */
   body.lc-pup #band.band{bottom:calc(36vh + 72px);max-height:24vh} body.lc-pup :is(#lc-liste,#bc-es){display:none!important} body.lc-pup .panel{max-height:36vh;overflow:hidden auto} body.lc-pup .pbody{max-height:none}
 }
