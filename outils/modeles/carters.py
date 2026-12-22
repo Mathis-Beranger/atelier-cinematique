@@ -617,7 +617,9 @@ def _boucles(libres, Pw):
 def _combler(cyc, Pw):
     """Triangles (indices de points soudés) qui comblent le cycle de demi-arêtes libres cyc : le comblement parcourt chaque arête à l'envers, donc le polygone est
     le cycle inversé. earcut dans le plan moyen, chaque triangle de l'orientation du polygone. Si earcut ne rend pas n − 2 triangles (boucle pincée ou
-    vrillée) : éventail depuis le barycentre. Rend (triangles, barycentre ou None) ; dans l'éventail le troisième sommet vaut −1."""
+    vrillée : une fente entre deux surfaces) : la surface d'aire minimale tendue sur le contour, sans point nouveau (programmation dynamique de Barequet et Sharir,
+    « Filling gaps in the boundary of a polyhedron », 1995), qui ne creuse pas la fente ; au-delà de 60 points, éventail depuis le barycentre. Rend (triangles,
+    barycentre ou None) ; dans l'éventail le troisième sommet vaut −1."""
     import mapbox_earcut as earcut
     poly = list(cyc[::-1]); X = Pw[poly]; c = X.mean(0)
     xy = (X - c) @ np.linalg.svd(X - c)[2][:2].T
@@ -627,6 +629,19 @@ def _combler(cyc, Pw):
         T = earcut.triangulate_float64(xy.astype(np.float64), np.array([len(xy)], dtype=np.uint32)).reshape(-1, 3)
         if len(T) == len(poly) - 2:
             return [[poly[i], poly[j], poly[k]] if aire(xy[[i, j, k]]) * A > 0 else [poly[i], poly[k], poly[j]] for i, j, k in T], None
+    n = len(poly)
+    if n <= 60:
+        cout = np.zeros((n, n)); par = np.zeros((n, n), int)
+        for e in range(2, n):
+            for i in range(n - e):
+                k = i + e; j = np.arange(i + 1, k)
+                a = cout[i, j] + cout[j, k] + np.linalg.norm(np.cross(X[j] - X[i], X[k] - X[i]), axis=1); m = int(np.argmin(a)); cout[i, k], par[i, k] = a[m], j[m]
+        T, pile = [], [(0, n - 1)]
+        while pile:
+            i, k = pile.pop()
+            if k - i > 1:
+                j = int(par[i, k]); T.append([poly[i], poly[j], poly[k]]); pile += [(i, j), (j, k)]
+        return T, None
     return [[poly[i], poly[(i + 1) % len(poly)], -1] for i in range(len(poly))], c
 
 
@@ -649,6 +664,13 @@ def reparer_trous(P, N, F, tol=1e-3):
         else:
             nP.append(centre); nN.append(np.array([0.0, 0.0, 1.0]))
             nF += [[rep[a], rep[b], len(P) + len(nP) - 1] for a, b, _ in tri]
+    garde = {}                                                               # un contour qui repasse par le même point : ni triangle plat, ni deux triangles dos à dos
+    for t in nF:
+        if len(set(t)) == 3:
+            i = t.index(min(t)); t = (t[i], t[(i + 1) % 3], t[(i + 2) % 3]); dos = (t[0], t[2], t[1])
+            if garde.get(dos): garde[dos] -= 1
+            else: garde[t] = garde.get(t, 0) + 1
+    nF = [t for t, k in garde.items() for _ in range(k)]
     return (np.vstack([P] + [np.array(nP).reshape(-1, 3)]), np.vstack([N] + [np.array(nN).reshape(-1, 3)]), np.vstack([F, np.array(nF, np.int64).reshape(-1, 3)]))
 
 

@@ -653,7 +653,8 @@ sur 8 bits, soit 0,45° par pas). Quatre corrections, toutes dans la chaîne :
 - **Contrôles** : `test_carters.py` (classe `Normales` : cylindre à bandes inégales, face plane au bord d'un congé, marches, flèches), `test_glbio.py` (aller et retour, mêmes octets dans la page).
 
 - **Marches parasites** (`carters.effacer_marches`, tourelle du LR Mate seule) : les surfaces de cette CAO ne se rejoignent pas tout à fait ; les bandes de 0,1 à 0,7 mm qui les relient (ou
-  que `reparer_trous` ajoute) dessinaient des traits noirs. Leurs coins prennent la normale de la surface qui les entoure, si elle est la même des deux côtés.
+  que `reparer_trous` ajoute) dessinaient des traits noirs. Leurs coins prennent la normale de la surface qui les entoure, si elle est la même des deux côtés. Les fentes plus larges (jusqu'à 1,3 mm) sont fermées par la surface d'aire minimale tendue
+  sur leur contour (Barequet et Sharir, 1995) et non plus par un éventail depuis leur barycentre, qui les creusait.
 
 Limites : la forme de ces marches reste (0,5 mm au plus), seule leur ombre disparaît ; une ligne fine se devine encore en très gros plan. Les seuils (22°, 0,35 et 0,5 mm, 10°) sont réglés sur
 les trois FANUC, pas tirés d'un article.

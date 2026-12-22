@@ -341,6 +341,12 @@ class Reparation(unittest.TestCase):
         self.assertEqual(self.libres_et_doubles(P2, F2), (0, 0))
         self.assertAlmostEqual(self.volume(P2, F2), 1000.0, places=6)
 
+    def test_reparer_trous_ne_creuse_pas_une_fente(self):
+        cyc = [0, 1, 2, 3, 4, 5]; Pw = np.array([[0, 0, 0], [30, 0, 0], [60, 0, 0], [60, 0.4, 1.0], [30, 0.4, 1.0], [0, 0.4, 1.0]], float); Pw[1, 2] = 0.3; Pw[4, 0] = 40        # fente de 1 mm, vrillée
+        T, c = C._combler(cyc, Pw); aire = sum(np.linalg.norm(np.cross(Pw[b] - Pw[a], Pw[d] - Pw[a])) / 2 for a, b, d in T)
+        self.assertIsNone(c); self.assertEqual(len(T), 4); self.assertLess(aire, 60 * 1.1)
+        E = [(t[k], t[(k + 1) % 3]) for t in T for k in range(3)]; self.assertEqual({(b, a) for a, b in zip(cyc, cyc[1:] + cyc[:1])}, {e for e in E if e[::-1] not in E})             # parcourt le bord à l'envers
+
     def test_reparer_trous_laisse_un_maillage_etanche_inchange(self):
         P, F = cube_ferme()
         P2, N2, F2 = C.reparer_trous(P, np.zeros_like(P), F)

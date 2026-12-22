@@ -1693,8 +1693,7 @@ def tourelle_lrmate(g):
     nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
     P, N, F = jaune[0], jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
     F = orienter(P, F)[0]
-    P, N, F = reparer_trous(P, N, F)
-    F = orienter(P, F)[0]
+    P, N, F = reparer_trous(P, N, F)                             # comblements déjà dans le bon sens
     Pb, Nb, Fb = P, N, F
     trous = []
     for ((zc, xc), ro), signe in ((LR_TOUR_OREILLE, -1), (LR_TOUR_PASSAGE, +1)):
