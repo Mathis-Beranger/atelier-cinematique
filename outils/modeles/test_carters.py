@@ -388,6 +388,13 @@ class Normales(unittest.TestCase):
         g = C._lissages(np.array([0, 0, 0, 0, 1]), np.array([n(0), n(15), n(30), n(75), n(0)]), 22.0)
         self.assertEqual(g[0], g[1]); self.assertEqual(g[1], g[2]); self.assertEqual(len({g[0], g[3], g[4]}), 3)
 
+    def test_marche_parasite_effacee(self):
+        def lisse(p):                                                       # arêtes vives : chaque face a ses sommets, comme dans la CAO
+            P, _, F = bande(p, 40.0, 2); n = C.normales_faces(P, F)[0]; return C.effacer_marches(*C.normales_ponderees(P[F].reshape(-1, 3), np.repeat(n, 3, 0), np.arange(3 * len(F))))
+        P, N, F, n = lisse([[0, 0], [30, 0], [30, 0.3], [60, 0.3]]); self.assertEqual(n, 4); np.testing.assert_allclose(np.abs(N[:, 1]), 1.0, atol=1e-6)      # deux plans décalés de 0,3 mm : un seul ton
+        P, N, F, n = lisse([[0, 0], [30, 0], [30.4, 0.4], [30.4, 30]]); self.assertEqual(n, 0)                                                             # vrai chanfrein de 0,4 : intact
+        P, N, F, n = lisse([[0, 0], [30, 0], [30, 2.0], [60, 2.0]]); self.assertEqual(n, 0)                                                                # vraie marche de 2 mm : intacte
+
     def test_fleche_d_un_cylindre(self):
         R = 60.0; a = np.radians(np.arange(0, 61, 6)); P, _, F = bande(np.c_[R * np.cos(a), R * np.sin(a)], 5.0, 3); N = np.c_[P[:, :2] / R, np.zeros(len(P))]
         W = C.souder(P); Pw = np.zeros((W.max() + 1, 3)); Pw[W] = P; D = C.fleches(Pw, W[F], N[F]); s = np.linalg.norm(D, axis=2)

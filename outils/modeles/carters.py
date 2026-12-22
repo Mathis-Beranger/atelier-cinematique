@@ -141,16 +141,36 @@ def normales_ponderees(P, N, F, angle=50.0, raccord=22.0):
     return P[coin[prem]], R[prem], inv.reshape(-1, 3)
 
 
+def effacer_marches(P, N, F, h=0.7):
+    """Marches parasites d'une CAO dont les surfaces ne se rejoignent pas tout à fait (tourelle du LR Mate : 0,1 à 0,5 mm) : un triangle de moins de h mm de haut, en travers de la surface
+    qui l'entoure alors qu'elle est la même des deux côtés, dessinait un trait noir. Ses coins prennent la normale de cette surface ; places et triangles inchangés. Rend (P, N, F, nombre)."""
+    F = np.asarray(F, np.int64).reshape(-1, 3); fn, aire = normales_faces(P, F); T = P[F]; L = np.linalg.norm(np.roll(T, -1, 1) - T, axis=2).max(1)
+    mince = 2 * aire / (L + 1e-12) < h; w = souder(P)[F].ravel(); n = w.max() + 1; ordre = np.argsort(w, kind='stable'); debut = np.searchsorted(w[ordre], np.arange(n + 1))
+    R = N[F].copy(); fait = 0
+    for f in np.nonzero(mince)[0]:
+        V = []
+        for k in range(3):
+            c = ordre[debut[w[3 * f + k]]:debut[w[3 * f + k] + 1]]; c = c[~mince[c // 3]]
+            if len(c): V.append(N[F.ravel()[c[np.argmax(aire[c // 3])]]])
+        if len(V) < 2: continue
+        V = np.array(V); m = V.sum(0); m /= np.linalg.norm(m) + 1e-12
+        if (V @ m).min() < (0.88 if fn[f] @ m > 0 else 0.5) or fn[f] @ m > 0.77: continue      # ses voisines diffèrent (vrai chanfrein ; replié sous la surface, il n'en est pas un) ou il est dans la surface
+        R[f] = m if len(V) < 3 else V; fait += 1
+    coin = F.ravel(); _, prem, inv = np.unique(np.c_[coin, np.round(R.reshape(-1, 3) * 20000).astype(np.int64)], axis=0, return_index=True, return_inverse=True)
+    return P[coin[prem]], R.reshape(-1, 3)[prem], inv.reshape(-1, 3), fait
+
+
 def fleches(Pw, G, Nc):
     """Flèche, au milieu de chaque arête, de la surface courbe que des triangles plats remplacent : D (f, 3, 3), à ajouter au milieu de l'arête (k, k + 1) du triangle f. Pw : places soudées ;
     G (f, 3) : leurs numéros ; Nc (f, 3, 3) : normales des coins. Arête lisse (même normale des deux côtés) : triangle courbe de Vlachos, Peters, Boyd et Mitchell, « Curved PN Triangles »
     (I3D 2001), pris au milieu de l'arête ; arête vive : cubique d'Hermite dont les tangentes sont celles de l'intersection des deux surfaces (produit vectoriel des deux normales). Les deux
     triangles d'une arête reçoivent la même flèche : le maillage recoupé reste jointif. Nulle sur un bord, là où les normales ne s'accordent pas avec les faces, au-delà de 0,5 mm (la CAO est
-    découpée plus fin) et sous 2,3° de tour le long de l'arête (déjà lisse à l'œil ; sur une arête longue, l'arc ne serait que l'erreur des normales).
+    découpée plus fin) sous 2,3° de tour le long de l'arête (déjà lisse à l'œil) et, sur une arête lisse, au-delà du quart de la
+    hauteur de ses triangles (longue bande fine d'un congé : l'arc ne serait que l'erreur des normales).
     decCourber (src/app/09_decodage.js) suit la même règle."""
     nv, f = len(Pw), len(G)
     a, b = G.ravel(), np.roll(G, -1, 1).ravel(); na, nb = Nc.reshape(-1, 3), np.roll(Nc, -1, 1).reshape(-1, 3)
-    fn, _ = normales_faces(Pw, G); fn = np.repeat(fn, 3, 0)
+    fn, aire = normales_faces(Pw, G); fn, aire = np.repeat(fn, 3, 0), np.repeat(aire, 3)
     D = np.zeros((3 * f, 3)); dot = lambda x, y: np.einsum('ij,ij->i', x, y); u = lambda x: x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-12)
     cle = np.minimum(a, b) * nv + np.maximum(a, b); o = np.lexsort((a > b, cle)); k, d, n = np.unique(cle[o], return_index=True, return_counts=True)
     h, g = o[d[n == 2]], o[d[n == 2] + 1]; bon = (a[h] == b[g]) & (a[h] != b[h]); h, g = h[bon], g[bon]             # deux faces, parcourues en sens contraires
@@ -161,7 +181,7 @@ def fleches(Pw, G, Nc):
     ta, tb = np.cross(A1, A2), np.cross(B1, B2); ta, tb = u(ta * np.sign(dot(ta, e))[:, None]), u(tb * np.sign(dot(tb, e))[:, None])
     vive &= (dot(ta, e) > 0.76 * L) & (dot(tb, e) > 0.76 * L); dv = (ta - tb) * L[:, None] / 8
     d = np.where(lisse[:, None], dl, np.where(vive[:, None], dv, 0.0)); s = np.linalg.norm(d, axis=1)
-    d[~sain | (s > np.minimum(0.13 * L, 0.5)) | (s < 0.005 * L)] = 0.0
+    d[~sain | (s > np.minimum(0.13 * L, 0.5)) | (s < 0.005 * L) | lisse & (s > 0.5 * np.minimum(aire[h], aire[g]) / (L + 1e-12))] = 0.0
     D[h] = d; D[g] = d
     return D.reshape(f, 3, 3)
 

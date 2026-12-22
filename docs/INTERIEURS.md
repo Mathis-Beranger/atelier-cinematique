@@ -1298,6 +1298,19 @@ des parois de 3 à 8 mm, dans la place que laissent les pièces voisines. Consta
 - **Visserie des carters de l'avant-bras** : les douze encoches de la CAO reçoivent leur vis (40 vis CHC sur le robot, 28 avant).
 - **Tuyaux d'air** : deux φ 4 des orifices 1A et 1B à la pince, le long du flanc +y, avec un pli sur l'axe 5 et une spire autour de l'axe 6. Chemin DÉDUIT (FANUC le laisse à l'intégrateur).
 
+- **Dos du socle** (2026-12-22, [FANUC-LR] fig. 8.1 (a)) : la CAO donne le connecteur multibroche et les deux entrées d'air Rc1/4, vides. Branchés ici : fiche du câble de la baie verrouillée
+  par ses leviers, câble φ 14 (rayon de courbure 62) jusqu'à un passe-câble, raccord et tube d'air sur l'entrée du haut, bouchon sur l'autre. **DÉDUIT** : forme du capot, sortie du câble,
+  55 contacts au pas de 5, entrée d'air utilisée, tube φ 8, chemin des deux. Robot ouvert, la fiche part plus loin que le panneau et montre les contacts.
+- **Poulies de l'axe 3** (contrôle du 2026-12-22, audit d'assemblage au repos) : la poulie menée (φ 21,7 sur ses flasques, plan y = −99, denture de 6,6) est à 1,05 mm du moyeu du CSF-14 et à 7,4 mm
+  de la joue du bras ; aucune pénétration avec l'arbre, la courroie, le moyeu ni le bras.
+
+### Bouts de câble, stylo du 2R, nacelle du Delta (2026-12-22, DÉDUIT)
+
+Aucun document ne montre ces détails ; formes courantes du commerce, cotes choisies à l'échelle des pièces voisines.
+- **2R** : le câble de la baie, coupé net avant, est posé sur la table et finit par une fiche ronde M16 à contacts mâles ; le stylo a une pointe à bille en métal, un corps noir et une bague orange.
+- **Delta** : sans son portique (robot ouvert), le câble de la baie finit par sa fiche ; la plaque de la nacelle a trois vis M4 à tête noyée et le raccord de vide reste visible ; la plaque
+  signalétique, tôle mince, suit la courbure du capot.
+
 ### Pince du 6 axes : pince parallèle extra-plate (2026-12-21)
 
 Architecture de la série MHF2 de SMC ([SMC-MHF2]) : corps d'aluminium plat, deux vérins opposés dans l'épaisseur, table en T sur guidage linéaire, doigts rapportés, deux orifices sur le

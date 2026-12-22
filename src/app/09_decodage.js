@@ -132,7 +132,7 @@ function decCourber(J, bin) {
         return { p, vif: o.map(() => 1), n0: n, n, W, N: Nf, O: Array.from({ length: n }, (_, i) => N[4 * i + 3]), U: U && Array.from(U), I, o, tol: tol[nom] ?? tol[''] };
       });
       const D = [0, 0, 0];
-      const facette = (d, k) => { const a = 3 * d.W[d.I[k]], b = 3 * d.W[d.I[k + 1]], e = 3 * d.W[d.I[k + 2]], ux = X[b] - X[a], uy = X[b + 1] - X[a + 1], uz = X[b + 2] - X[a + 2], vx = X[e] - X[a], vy = X[e + 1] - X[a + 1], vz = X[e + 2] - X[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.sqrt(x * x + y * y + z * z) || 1; return [x / l, y / l, z / l]; };
+      const facette = (d, k) => { const a = 3 * d.W[d.I[k]], b = 3 * d.W[d.I[k + 1]], e = 3 * d.W[d.I[k + 2]], ux = X[b] - X[a], uy = X[b + 1] - X[a + 1], uz = X[b + 2] - X[a + 2], vx = X[e] - X[a], vy = X[e + 1] - X[a + 1], vz = X[e + 2] - X[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.sqrt(x * x + y * y + z * z) || 1; return [x / l, y / l, z / l, l]; };      // normale, deux fois l'aire
       const sc = (P, i, Q, j) => P[i] * Q[j] + P[i + 1] * Q[j + 1] + P[i + 2] * Q[j + 2];
       // Flèche de l'arête a → b vue de deux faces (n1a, n1b ; n2a, n2b : normales des bouts de chaque côté) ; rend sa longueur, dans D le déplacement
       const fleche = (a, b, d1, i1a, i1b, f1, d2, i2a, i2b, f2) => {
@@ -148,7 +148,7 @@ function decCourber(J, bin) {
             const w = (t ? -1 : 1) * Math.sign(s) * L / l / 8; if (!t) { D[0] = w * x; D[1] = w * y; D[2] = w * z; } else { D[0] += w * x; D[1] += w * y; D[2] += w * z; }
           }
         } else return 0;
-        const f = Math.sqrt(D[0] * D[0] + D[1] * D[1] + D[2] * D[2]); return f > Math.min(0.13 * L, 0.5) || f < 0.005 * L ? 0 : f;
+        const f = Math.sqrt(D[0] * D[0] + D[1] * D[1] + D[2] * D[2]); return f > Math.min(0.13 * L, 0.5) || f < 0.005 * L || (sa > 0.98 && f > 0.25 * Math.min(f1[3], f2[3]) / L) ? 0 : f;
       };
       let change = false;
       for (let tour = 0; tour < 5; tour++) {

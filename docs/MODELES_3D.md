@@ -103,7 +103,7 @@ Modèles retenus, aux **cotes de l’atelier** (aucune leçon, aucun MGD/MGI ne 
 | 6 axes | FANUC LR Mate 200iD | bras 330 → 300, avant-bras 335 → 300, épaule (50) et coude (35) ramenés sur l’axe par cisaillement, nez du poignet 80 → 48,5 |
 | Delta | Delta de labo (blocs moteur + réducteur à engrenages droits de l’IRB 360, `bloc_abb`, sous un capot haut) | enveloppe du moteur (`DELTA_SITE.motor`, sert aux contacts) recalée sur les organes dessinés |
 
-- `py -3.12 outils/modeles/faire_atelier_glb.py` → `glb_atelier/atelier_modeles.glb` (3,6 Mo ; normales en int8) : un nœud par robot, un enfant par segment
+- `py -3.12 outils/modeles/faire_atelier_glb.py` → `glb_atelier/atelier_modeles.glb` (3,6 Mo à l’époque ; normales repliées sur deux fois 11 bits depuis le 2026-12-22) : un nœud par robot, un enfant par segment
   (`seg0`…`seg6`) déjà exprimé dans le repère du groupe de l’atelier à q = 0, en mm, Z vers le haut. Les étirements gardent les moyeux ronds.
 - `py -3.12 outils/construire.py` → le met en base64 dans `atelier_autonome.html` (bloc `<script id="glb-atelier">`). À relancer après chaque régénération.
 - Dans l’atelier : `glbInit()` (lecture synchrone, sans GLTFLoader), `glbPiece()`, `organ()`, `axe()` (moteur de l’écorché + pastille), `ringAt()` (anneau lumineux d’axe) ;
@@ -635,3 +635,27 @@ py -3.12 outils/verifier.py                                                     
   leur groupe. Coût : GLB autonome inchangé (24 111 512 octets) ; modèles du site 98,89 → 99,66 Mo (`robots/r6.glb` 3,86 → 4,62 Mo) ; niveau « atelier » + décor 45,42 → 46,15 Mo. Triangles :
   tourelle 11 916 (CAO : 5 507), bras 1 45 864 (22 290). Le servomoteur β0.3iS avec frein (`servo40f`) est refait avec des amorces de câble de 8 mm (`L_cab`, fiche
   `servomoteur_fanuc_b03is_frein.json`) ; les câbles de l'écorché restent dans les coques (`test_scene_lrmate.py`). Voir `docs/INTERIEURS.md`.
+
+## Peaux des carters : normales refaites et triangles courbes (2026-12-22)
+
+En 4K, les carters jaunes montraient leur maillage : bandes dans les reflets des cylindres, grandes faces planes ombrées en éventail, silhouettes en pans, reflets en escalier (normales
+sur 8 bits, soit 0,45° par pas). Quatre corrections, toutes dans la chaîne :
+
+- **Normales** (`carters.normales_ponderees`, appelée par `normales_carters` de `faire_atelier_glb.py`). La CAO donne le même poids à toutes les faces d'un sommet. Ici chaque face pèse
+  sin α / (|a| |b|), a et b étant les côtés du coin (N. Max, « Weights for Computing Vertex Normals from Facet Normals », Journal of Graphics Tools 4(2), 1999) ; au bord d'une vraie face
+  plane, la normale est celle de la face (`_plans`) ; ailleurs, la normale de la CAO reste si elle s'accorde mieux avec les voisines (bord d'un lamage, d'un plan de joint) ; enfin les arêtes
+  lisses sont accordées de proche en proche (`_accorder`) : sur une surface, une arête est la corde d'un arc, donc (na + nb) · e = 0. Les coins que la CAO sépare de moins de 22° sont lissés.
+- **Triangles courbes** (`carters.fleches`, `decCourber` de `09_decodage.js`). Milieu d'une arête pris sur le triangle courbe de Vlachos, Peters, Boyd et Mitchell (« Curved PN Triangles », I3D
+  2001), sur une cubique d'Hermite si l'arête est vive : les deux côtés reçoivent la même flèche, le maillage reste jointif. Flèche nulle au-delà de 0,5 mm (la CAO est découpée plus fin)
+  et sous 2,3° de tour ; sur une arête lisse, nulle aussi au-delà du quart de la hauteur de ses triangles (longues bandes fines d'un congé). L'affinage se fait à la lecture, sur une machine forte seulement (`extras.courbe` donne l'écart toléré par matière : 0,04 mm, 0,12 pour les intérieurs bruts) : rien de plus
+  à télécharger, rien de plus à dessiner sur un PC faible.
+- **Codage** : normales repliées sur deux fois 11 bits au lieu de trois octets (`glbio.py`, voir `docs/ARCHITECTURE.md`).
+- **Contrôles** : `test_carters.py` (classe `Normales` : cylindre à bandes inégales, face plane au bord d'un congé, marches, flèches), `test_glbio.py` (aller et retour, mêmes octets dans la page).
+
+- **Marches parasites** (`carters.effacer_marches`, tourelle du LR Mate seule) : les surfaces de cette CAO ne se rejoignent pas tout à fait ; les bandes de 0,1 à 0,7 mm qui les relient (ou
+  que `reparer_trous` ajoute) dessinaient des traits noirs. Leurs coins prennent la normale de la surface qui les entoure, si elle est la même des deux côtés.
+
+Limites : la forme de ces marches reste (0,5 mm au plus), seule leur ombre disparaît ; une ligne fine se devine encore en très gros plan. Les seuils (22°, 0,35 et 0,5 mm, 10°) sont réglés sur
+les trois FANUC, pas tirés d'un article.
+
+Régénérer : `faire_atelier_glb.py --qualite site --seuls r6,scara,r3`, puis `faire_atelier_glb.py` (autonome).

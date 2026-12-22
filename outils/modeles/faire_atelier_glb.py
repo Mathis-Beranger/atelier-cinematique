@@ -55,7 +55,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from glbio import charger, accesseur, Ecrivain, compacter, emballer, est_compact
 from visserie import poser_vis, tete_chc
 from cuisson import cuire
-from carters import (contour_plan, coque, composantes, couper, extruder, faces_dans_forme, fermer, fleches, garder, nervure, normale_milieu, normales_ponderees, orienter, percer,
+from carters import (contour_plan, coque, composantes, couper, effacer_marches, extruder, faces_dans_forme, fermer, fleches, garder, nervure, normale_milieu, normales_ponderees, orienter, percer,
                      percer_forme, reparer_trous, revolution, souder)
 
 ICI = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))           # racine du projet
@@ -2012,10 +2012,12 @@ CARTERS = ('jaune_fanuc', 'gris_fonte', 'fonte_brute')          # peaux de fonde
 def normales_carters(groupes):
     """Normales des peaux de fonderie d'un robot refaites (carters.normales_ponderees), groupes modifiés en place. Rend un résumé."""
     n = 0
-    for L in groupes.values():
+    for nom, L in groupes.items():
         for i, p in enumerate(L):
             if p[3].get('name') in CARTERS and len(p) == 4:
-                P, N, F = normales_ponderees(p[0], p[1], p[2]); n += len(P)
+                P, N, F = normales_ponderees(p[0], p[1], p[2])
+                if nom == 'tourelle': P, N, F, _ = effacer_marches(P, N, F)          # CAO dont les surfaces ne se rejoignent pas
+                n += len(P)
                 L[i] = (P, N, F.ravel(), p[3])
     return f'normales des carters : {n} sommets'
 
