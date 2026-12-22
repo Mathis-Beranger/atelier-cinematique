@@ -354,6 +354,7 @@ function selfTestEcran(out) {
     });
     selectRobot('r6'); PD.frame = 'util'; const R = cur, s = [0, 90, 180].map(a => { R.uframe = { o: [300, 0, 300], ax: mVersAx(abcToR(0, 0, a)) }; return sensZ(R).t.split('+Z ')[1]; });
     add('Le mien basculé : +Z monte, part de côté, descend', s.join() === 'monte,part de côté,descend', s.join(', '));
+    TESTS_ECRAN.forEach(f => { try { f(add); } catch (e) { add('Test d’écran sans exception', false, e.message); } });
   } finally {
     REP.fo = null; ROBOTS.forEach((R, i) => { R.uframe = S.uf[i]; }); PD.frame = S.frame; PD.teach = S.teach; PD.tp = S.tp; UI.agi = S.agi; ecorche = S.ec; schema = S.sk; ufSave(); padSave(); ecranSet(S.ecran); remettre();
   }

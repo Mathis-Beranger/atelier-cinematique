@@ -5,6 +5,9 @@
 // gardé par ufSave). Ce fichier lit la pose de l'outil dans ce repère (poseDans), la règle (placerDans : la cible repasse en base, puis MGI), et règle
 // « Le mien » (mienSet). Orientation : convention de l'atelier, Rz puis Ry puis Rx (abcToR / rToABC).
 // Repère outil : figé au début du geste (REP.fo) ; les valeurs sont le déplacement depuis ce départ, puis elles reviennent à zéro.
+// Accroches des écrans (un fichier par écran, 13_vue_3d.js, 13_ecran_*.js) : ECRANS[nom] = { entrer(R), sortir(R), sync(R) }, toutes facultatives.
+// entrer / sortir : changement d'onglet (ecranSet) ; sync : à chaque refresh() quand l'écran est affiché. TESTS_ECRAN : fonctions (add) => …, add(nom, ok, détail), jouées par selfTestEcran.
+const ECRANS = {}, TESTS_ECRAN = [];
 const REP = { fo: null };
 const REP_K = ['X', 'Y', 'Z', 'Rx', 'Ry', 'Rz'];
 const repNom = R => PD.frame === 'outil' ? 'outil' : PD.frame === 'util' && R.uframe && PD.teach == null ? 'util' : 'base';

@@ -250,6 +250,8 @@ function ecranSet(e) {
   $('side').hidden = e !== 'programme'; document.body.classList.toggle('wkon', e === 'programme'); if (av === 'programme') prgSet(false);
   if (e === 'courbes') { curvesOpen = true; const d = $('cvbox'); if (d) d.open = true; setPane('ana', true); panel.hidden = window.innerWidth < 1200; }      // fenêtre étroite : le pupitre s'ouvre depuis Plus
   else if (av === 'courbes') panel.hidden = true;
+  if (ECRANS[av] && ECRANS[av].sortir) ECRANS[av].sortir(cur);
+  if (ECRANS[e] && ECRANS[e].entrer) ECRANS[e].entrer(cur);
   if (window.layoutSync) layoutSync(); refresh();
 }
 function sideShow(on) { ecranSet(on ? 'programme' : 'piloter'); }
@@ -427,6 +429,7 @@ function bandSync(R) {
   $('trbtn').setAttribute('aria-pressed', UI.trace); $('lblchip').setAttribute('aria-pressed', LBL !== 'aucune'); if ($('robotsel').value !== R.id) $('robotsel').value = R.id; aspectSync();
   if (drawer.hidden === prgShow) drawer.hidden = !prgShow;
   guideSync();
+  const X = ECRANS[UI.ecran]; if (X && X.sync) X.sync(R);
 }
 // ---------- Écouteurs ----------
 {
