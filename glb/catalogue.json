@@ -393,14 +393,14 @@
   "fichier": "interieurs/proceduraux/actionneur_harmonic_fha11c_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "actionneur_harmonic_fha11c_entier",
-  "mo": 1.44,
-  "triangles": 45748,
+  "mo": 3.39,
+  "triangles": 102850,
   "dims_m": [
-   0.072,
+   0.084,
    0.056,
    0.075
   ],
-  "noeuds": 61,
+  "noeuds": 83,
   "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive LLC, FHA-11C-50-US200 : fiche outils/modeles/specs/actionneur_harmonic_fha11c.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "actionneur_harmonic_fha11c.json"
@@ -409,14 +409,14 @@
   "fichier": "interieurs/proceduraux/actionneur_harmonic_fha8c_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "actionneur_harmonic_fha8c_entier",
-  "mo": 1.37,
-  "triangles": 42758,
+  "mo": 3.14,
+  "triangles": 95086,
   "dims_m": [
-   0.067,
+   0.079,
    0.049,
    0.065
   ],
-  "noeuds": 61,
+  "noeuds": 83,
   "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive LLC, FHA-8C-50-US200 : fiche outils/modeles/specs/actionneur_harmonic_fha8c.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "actionneur_harmonic_fha8c.json"
@@ -457,14 +457,14 @@
   "fichier": "interieurs/proceduraux/bloc_moteur_reducteur_abb_irb360_axes13_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "bloc_moteur_reducteur_abb_irb360_axes13_entier",
-  "mo": 1.93,
-  "triangles": 66276,
+  "mo": 4.6,
+  "triangles": 153174,
   "dims_m": [
-   0.302,
+   0.304,
    0.368,
    0.222
   ],
-  "noeuds": 57,
+  "noeuds": 70,
   "source": "modélisé ici dans Blender d'après la documentation ABB, Motor and Gear unit ax 1-3, 3HAC028017-001 (IRB 360, 3HAC030005-001 rév. AD) : fiche outils/modeles/specs/bloc_moteur_reducteur_abb_irb360_axes13.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "bloc_moteur_reducteur_abb_irb360_axes13.json"
@@ -473,14 +473,14 @@
   "fichier": "interieurs/proceduraux/boitier_piles_4c_fanuc_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "boitier_piles_4c_fanuc_entier",
-  "mo": 0.44,
-  "triangles": 17362,
+  "mo": 1.17,
+  "triangles": 42478,
   "dims_m": [
    0.09,
-   0.072,
+   0.088,
    0.077
   ],
-  "noeuds": 11,
+  "noeuds": 20,
   "source": "modélisé ici dans Blender d'après la documentation FANUC, A98L-0031-0027 (4 × LR14) ; boîtier B-84024EN fig. 7.3.1 (a) : fiche outils/modeles/specs/boitier_piles_4c_fanuc.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "boitier_piles_4c_fanuc.json"
@@ -521,14 +521,14 @@
   "fichier": "interieurs/proceduraux/frein_j3_sr3ia_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "frein_j3_sr3ia_entier",
-  "mo": 0.41,
-  "triangles": 13434,
+  "mo": 0.82,
+  "triangles": 26802,
   "dims_m": [
    0.044,
    0.037,
-   0.044
+   0.045
   ],
-  "noeuds": 9,
+  "noeuds": 13,
   "source": "modélisé ici dans Blender d'après la documentation Kendrion, Servo Line 04, type 101, moyeu 1.0 : fiche outils/modeles/specs/frein_j3_sr3ia.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "frein_j3_sr3ia.json"
@@ -569,14 +569,14 @@
   "fichier": "interieurs/proceduraux/micromoteur_faulhaber_2232_bx4_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "micromoteur_faulhaber_2232_bx4_entier",
-  "mo": 0.42,
-  "triangles": 15008,
+  "mo": 1.27,
+  "triangles": 37416,
   "dims_m": [
    0.022,
-   0.072,
+   0.074,
    0.022
   ],
-  "noeuds": 31,
+  "noeuds": 45,
   "source": "modélisé ici dans Blender d'après la documentation FAULHABER, 2232 S 024 BX4 IE3-1024 : fiche outils/modeles/specs/micromoteur_faulhaber_2232_bx4.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "micromoteur_faulhaber_2232_bx4.json"
@@ -585,8 +585,8 @@
   "fichier": "interieurs/proceduraux/plaque_moteur_j3_sr3ia_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "plaque_moteur_j3_sr3ia_entier",
-  "mo": 0.15,
-  "triangles": 5016,
+  "mo": 0.13,
+  "triangles": 4668,
   "dims_m": [
    0.106,
    0.025,
@@ -601,8 +601,8 @@
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf11_50_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf11_50_entier",
-  "mo": 1.36,
-  "triangles": 42412,
+  "mo": 1.64,
+  "triangles": 52908,
   "dims_m": [
    0.04,
    0.026,
@@ -617,8 +617,8 @@
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf14_50_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf14_50_entier",
-  "mo": 1.39,
-  "triangles": 43630,
+  "mo": 1.67,
+  "triangles": 53870,
   "dims_m": [
    0.05,
    0.029,
@@ -633,8 +633,8 @@
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf20_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf20_entier",
-  "mo": 2.8,
-  "triangles": 101108,
+  "mo": 2.94,
+  "triangles": 106900,
   "dims_m": [
    0.093,
    0.046,
@@ -649,8 +649,8 @@
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf5_30_2xh_f_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf5_30_2xh_f_entier",
-  "mo": 1.65,
-  "triangles": 60090,
+  "mo": 1.78,
+  "triangles": 66136,
   "dims_m": [
    0.022,
    0.021,
@@ -665,8 +665,8 @@
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf8_50_2xh_f_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf8_50_2xh_f_entier",
-  "mo": 2.31,
-  "triangles": 83372,
+  "mo": 2.51,
+  "triangles": 92490,
   "dims_m": [
    0.032,
    0.031,
@@ -681,8 +681,8 @@
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf8_50_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf8_50_entier",
-  "mo": 1.27,
-  "triangles": 38672,
+  "mo": 1.55,
+  "triangles": 49392,
   "dims_m": [
    0.03,
    0.022,
@@ -729,8 +729,8 @@
   "fichier": "interieurs/proceduraux/scara_vis_a_billes_cannelee_bns2020_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "scara_vis_a_billes_cannelee_bns2020_entier",
-  "mo": 5.11,
-  "triangles": 165732,
+  "mo": 5.18,
+  "triangles": 168752,
   "dims_m": [
    0.156,
    0.454,
@@ -809,14 +809,14 @@
   "fichier": "interieurs/proceduraux/servomoteur_fanuc_b02is_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "servomoteur_fanuc_b02is_entier",
-  "mo": 1.1,
-  "triangles": 30908,
+  "mo": 2.64,
+  "triangles": 76522,
   "dims_m": [
-   0.04,
+   0.068,
    0.085,
-   0.071
+   0.076
   ],
-  "noeuds": 57,
+  "noeuds": 80,
   "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.2/5000iS (A06B-0111-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b02is.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "servomoteur_fanuc_b02is.json"
@@ -825,14 +825,14 @@
   "fichier": "interieurs/proceduraux/servomoteur_fanuc_b03is_frein_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "servomoteur_fanuc_b03is_frein_entier",
-  "mo": 1.33,
-  "triangles": 37018,
+  "mo": 3.0,
+  "triangles": 87252,
   "dims_m": [
-   0.04,
+   0.068,
    0.134,
-   0.059
+   0.076
   ],
-  "noeuds": 69,
+  "noeuds": 92,
   "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.3/5000iS avec frein (A06B-0112-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b03is_frein.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "servomoteur_fanuc_b03is_frein.json"
@@ -841,14 +841,14 @@
   "fichier": "interieurs/proceduraux/servomoteur_fanuc_b04is_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "servomoteur_fanuc_b04is_entier",
-  "mo": 1.39,
-  "triangles": 39282,
+  "mo": 3.72,
+  "triangles": 106474,
   "dims_m": [
-   0.06,
+   0.078,
    0.1,
-   0.111
+   0.135
   ],
-  "noeuds": 61,
+  "noeuds": 88,
   "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.4/5000iS (A06B-0114-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b04is.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "servomoteur_fanuc_b04is.json"
@@ -857,14 +857,14 @@
   "fichier": "interieurs/proceduraux/servomoteur_fanuc_b04is_frein_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "servomoteur_fanuc_b04is_frein_entier",
-  "mo": 1.67,
-  "triangles": 47532,
+  "mo": 4.25,
+  "triangles": 123288,
   "dims_m": [
-   0.06,
+   0.078,
    0.127,
-   0.111
+   0.135
   ],
-  "noeuds": 76,
+  "noeuds": 104,
   "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.4/5000iS avec frein (A06B-0114-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b04is_frein.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "servomoteur_fanuc_b04is_frein.json"
@@ -873,30 +873,62 @@
   "fichier": "interieurs/proceduraux/servomoteur_fanuc_b05is_frein_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "servomoteur_fanuc_b05is_frein_entier",
-  "mo": 1.67,
-  "triangles": 47548,
+  "mo": 4.27,
+  "triangles": 123844,
   "dims_m": [
-   0.06,
+   0.078,
    0.141,
-   0.111
+   0.135
   ],
-  "noeuds": 76,
+  "noeuds": 104,
   "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.5/5000iS avec frein (A06B-0115-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b05is_frein.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "servomoteur_fanuc_b05is_frein.json"
  },
  {
+  "fichier": "interieurs/proceduraux_site/actionneur_harmonic_fha11c_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "actionneur_harmonic_fha11c_entier",
+  "mo": 7.24,
+  "triangles": 260280,
+  "dims_m": [
+   0.084,
+   0.056,
+   0.075
+  ],
+  "noeuds": 83,
+  "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive LLC, FHA-11C-50-US200 : fiche outils/modeles/specs/actionneur_harmonic_fha11c.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "actionneur_harmonic_fha11c.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux_site/actionneur_harmonic_fha8c_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "actionneur_harmonic_fha8c_entier",
+  "mo": 6.56,
+  "triangles": 236038,
+  "dims_m": [
+   0.079,
+   0.049,
+   0.065
+  ],
+  "noeuds": 83,
+  "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive LLC, FHA-8C-50-US200 : fiche outils/modeles/specs/actionneur_harmonic_fha8c.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "actionneur_harmonic_fha8c.json"
+ },
+ {
   "fichier": "interieurs/proceduraux_site/micromoteur_faulhaber_2232_bx4_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "micromoteur_faulhaber_2232_bx4_entier",
-  "mo": 0.9,
-  "triangles": 37288,
+  "mo": 1.95,
+  "triangles": 68072,
   "dims_m": [
    0.022,
-   0.072,
+   0.074,
    0.022
   ],
-  "noeuds": 31,
+  "noeuds": 45,
   "source": "modélisé ici dans Blender d'après la documentation FAULHABER, 2232 S 024 BX4 IE3-1024 : fiche outils/modeles/specs/micromoteur_faulhaber_2232_bx4.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "micromoteur_faulhaber_2232_bx4.json"
@@ -905,8 +937,8 @@
   "fichier": "interieurs/proceduraux_site/plaque_moteur_j3_sr3ia_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "plaque_moteur_j3_sr3ia_entier",
-  "mo": 0.29,
-  "triangles": 9436,
+  "mo": 1.08,
+  "triangles": 36112,
   "dims_m": [
    0.106,
    0.025,
@@ -921,8 +953,8 @@
   "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf11_50_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "reducteur_harmonique_csf11_50_entier",
-  "mo": 2.58,
-  "triangles": 98196,
+  "mo": 2.78,
+  "triangles": 106356,
   "dims_m": [
    0.04,
    0.026,
@@ -937,8 +969,8 @@
   "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf14_50_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "reducteur_harmonique_csf14_50_entier",
-  "mo": 2.41,
-  "triangles": 91386,
+  "mo": 2.62,
+  "triangles": 100058,
   "dims_m": [
    0.05,
    0.029,
@@ -953,8 +985,8 @@
   "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf20_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "reducteur_harmonique_csf20_entier",
-  "mo": 5.34,
-  "triangles": 207070,
+  "mo": 5.35,
+  "triangles": 207086,
   "dims_m": [
    0.093,
    0.046,
@@ -969,8 +1001,8 @@
   "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf8_50_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "reducteur_harmonique_csf8_50_entier",
-  "mo": 2.37,
-  "triangles": 89688,
+  "mo": 2.58,
+  "triangles": 98648,
   "dims_m": [
    0.03,
    0.022,
@@ -985,8 +1017,8 @@
   "fichier": "interieurs/proceduraux_site/scara_vis_a_billes_cannelee_bns2020_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "scara_vis_a_billes_cannelee_bns2020_entier",
-  "mo": 10.81,
-  "triangles": 407676,
+  "mo": 12.08,
+  "triangles": 450976,
   "dims_m": [
    0.156,
    0.454,
@@ -1001,14 +1033,14 @@
   "fichier": "interieurs/proceduraux_site/servomoteur_fanuc_b02is_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "servomoteur_fanuc_b02is_entier",
-  "mo": 1.66,
-  "triangles": 54894,
+  "mo": 4.41,
+  "triangles": 150278,
   "dims_m": [
-   0.04,
+   0.068,
    0.085,
-   0.071
+   0.076
   ],
-  "noeuds": 57,
+  "noeuds": 80,
   "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.2/5000iS (A06B-0111-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b02is.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "servomoteur_fanuc_b02is.json"
@@ -1017,14 +1049,14 @@
   "fichier": "interieurs/proceduraux_site/servomoteur_fanuc_b03is_frein_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "servomoteur_fanuc_b03is_frein_entier",
-  "mo": 2.08,
-  "triangles": 68676,
+  "mo": 5.03,
+  "triangles": 170240,
   "dims_m": [
-   0.04,
+   0.068,
    0.134,
-   0.059
+   0.076
   ],
-  "noeuds": 69,
+  "noeuds": 92,
   "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.3/5000iS avec frein (A06B-0112-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b03is_frein.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "servomoteur_fanuc_b03is_frein.json"
@@ -1033,14 +1065,14 @@
   "fichier": "interieurs/proceduraux_site/servomoteur_fanuc_b04is_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "servomoteur_fanuc_b04is_entier",
-  "mo": 2.01,
-  "triangles": 65078,
+  "mo": 6.12,
+  "triangles": 202398,
   "dims_m": [
-   0.06,
+   0.078,
    0.1,
-   0.111
+   0.135
   ],
-  "noeuds": 61,
+  "noeuds": 88,
   "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.4/5000iS (A06B-0114-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b04is.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "servomoteur_fanuc_b04is.json"
@@ -1049,14 +1081,14 @@
   "fichier": "interieurs/proceduraux_site/servomoteur_fanuc_b04is_frein_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "servomoteur_fanuc_b04is_frein_entier",
-  "mo": 2.49,
-  "triangles": 81556,
+  "mo": 7.05,
+  "triangles": 234740,
   "dims_m": [
-   0.06,
+   0.078,
    0.127,
-   0.111
+   0.135
   ],
-  "noeuds": 76,
+  "noeuds": 104,
   "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.4/5000iS avec frein (A06B-0114-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b04is_frein.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "servomoteur_fanuc_b04is_frein.json"
@@ -1065,14 +1097,14 @@
   "fichier": "interieurs/proceduraux_site/servomoteur_fanuc_b05is_frein_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "servomoteur_fanuc_b05is_frein_entier",
-  "mo": 2.49,
-  "triangles": 81572,
+  "mo": 7.07,
+  "triangles": 235296,
   "dims_m": [
-   0.06,
+   0.078,
    0.141,
-   0.111
+   0.135
   ],
-  "noeuds": 76,
+  "noeuds": 104,
   "source": "modélisé ici dans Blender d'après la documentation FANUC, β0.5/5000iS avec frein (A06B-0115-B□0□) : fiche outils/modeles/specs/servomoteur_fanuc_b05is_frein.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "servomoteur_fanuc_b05is_frein.json"

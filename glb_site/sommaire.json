@@ -427,6 +427,7 @@
    "genre": "glb",
    "groupes": [
     "servo22/fixe",
+    "servo22/detail",
     "servo22/tourne"
    ]
   },
@@ -471,6 +472,7 @@
    "niveau": "interieur",
    "genre": "glb",
    "groupes": [
+    "frein_j3/detail",
     "frein_j3/fixe",
     "frein_j3/tourne"
    ]

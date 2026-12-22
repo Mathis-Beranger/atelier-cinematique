@@ -172,8 +172,8 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 | `glb/robots_articules` | 18 | 0 | 65 k | 0 | 0 | 0 | 18 |
 | `glb/robots_urdf` | 8 | 0 | 27 k | 0 | 0 | 0 | 8 |
 | `glb/sketchfab` | 84 | 0 | 30 k | 58 | 39 | 37 | 0 |
-| `glb_atelier` | 1 | 0 | 850 k | 0 | 1 | 0 | 0 |
-| `glb_realiste` | 47 | 0 | 94 k | 0 | 0 | 0 | 0 |
+| `glb_atelier` | 1 | 0 | 837 k | 0 | 1 | 0 | 0 |
+| `glb_realiste` | 47 | 0 | 95 k | 0 | 0 | 0 | 0 |
 
 ### Fichiers en défaut
 
@@ -214,8 +214,8 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 | `complet/actionneur_cycloidal_geez0x1.glb` | 13.4 | 1253 k | 626 k | 673 | 11 | aucune | aucune | — | 0.35 / 0.5 | 0.123 × 0.068 × 0.123 | 4237 k | 9 | 100 | MIT |
 | `complet/bras_alto_harmonic_drive.glb` | 3.08 | 905 k | 452 k | 131 | 7 | aucune | aucune | — | 0.35 / 0.5 | 0.18 × 0.471 × 0.485 | 1193 k | 15.4 | 100 | MIT |
 | `harmonic_drive_hd17_robrotics.glb` | 0.83 | 46 k | 23 k | 8 | 3 | aucune | aucune | — | 0.35 / 0.5 | 0.054 × 0.029 × 0.054 | 1347 k | 19.9 | 100 | CC-BY-SA-4.0 |
-| `proceduraux/actionneur_harmonic_fha11c_entier.glb` | 3.37 | 102 k | 114 k | 83 | 28 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.084 × 0.056 × 0.075 | 846 k | 22.4 | 0.2 | libre (fait pour toi) |
-| `proceduraux/actionneur_harmonic_fha8c_entier.glb` | 3.11 | 94 k | 105 k | 83 | 28 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.079 × 0.049 × 0.065 | 1068 k | 22.5 | 0.2 | libre (fait pour toi) |
+| `proceduraux/actionneur_harmonic_fha11c_entier.glb` | 3.39 | 103 k | 114 k | 83 | 28 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.084 × 0.056 × 0.075 | 849 k | 22.2 | 0.2 | libre (fait pour toi) |
+| `proceduraux/actionneur_harmonic_fha8c_entier.glb` | 3.14 | 95 k | 106 k | 83 | 28 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.079 × 0.049 × 0.065 | 1071 k | 22.4 | 0.2 | libre (fait pour toi) |
 | `proceduraux/articulation_cobot_ecorche.glb` | 1.08 | 67 k | 34 k | 60 | 18 | aucune | aucune | — | 0-1 / 0.05-0.92 | 0.092 × 0.174 × 0.092 | 245 k | 23.1 | 100 | libre (fait pour toi) |
 | `proceduraux/articulation_cobot_entier.glb` | 1.14 | 74 k | 37 k | 60 | 18 | aucune | aucune | — | 0-1 / 0.05-0.92 | 0.092 × 0.174 × 0.092 | 224 k | 23.6 | 100 | libre (fait pour toi) |
 | `proceduraux/bloc_moteur_reducteur_abb_irb360_axes13_entier.glb` | 4.6 | 153 k | 154 k | 70 | 19 | toutes | aucune | — | 0-1 / 0.16-0.92 | 0.304 × 0.368 × 0.222 | 159 k | 21.2 | 0 | libre (fait pour toi) |
@@ -242,11 +242,11 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 | `proceduraux/servomoteur_ac_entier.glb` | 1.73 | 121 k | 62 k | 66 | 21 | aucune | aucune | — | 0-1 / 0.05-0.92 | 0.084 × 0.179 × 0.109 | 300 k | 27.3 | 100 | libre (fait pour toi) |
 | `proceduraux/servomoteur_fanuc_b02is_entier.glb` | 2.64 | 77 k | 89 k | 80 | 30 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.068 × 0.085 × 0.076 | 1011 k | 25.6 | 0 | libre (fait pour toi) |
 | `proceduraux/servomoteur_fanuc_b03is_frein_entier.glb` | 3.0 | 87 k | 101 k | 92 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.068 × 0.134 × 0.076 | 745 k | 25.2 | 0.2 | libre (fait pour toi) |
-| `proceduraux/servomoteur_fanuc_b04is_entier.glb` | 3.64 | 104 k | 123 k | 87 | 30 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.078 × 0.1 × 0.135 | 688 k | 25.7 | 0 | libre (fait pour toi) |
-| `proceduraux/servomoteur_fanuc_b04is_frein_entier.glb` | 4.16 | 121 k | 141 k | 103 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.078 × 0.127 × 0.135 | 609 k | 24.9 | 0.1 | libre (fait pour toi) |
-| `proceduraux/servomoteur_fanuc_b05is_frein_entier.glb` | 4.17 | 122 k | 141 k | 103 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.078 × 0.141 × 0.135 | 530 k | 25 | 0.1 | libre (fait pour toi) |
-| `proceduraux_site/actionneur_harmonic_fha11c_entier.glb` | 7.21 | 258 k | 238 k | 83 | 28 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.084 × 0.056 × 0.075 | 2112 k | 15.8 | 0 | libre (fait pour toi, d'après la documentation Harmonic Drive LLC, fiche outils/modeles/specs/actionneur_harmonic_fha11c.json) |
-| `proceduraux_site/actionneur_harmonic_fha8c_entier.glb` | 6.53 | 234 k | 215 k | 83 | 28 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.079 × 0.049 × 0.065 | 2617 k | 16 | 0 | libre (fait pour toi, d'après la documentation Harmonic Drive LLC, fiche outils/modeles/specs/actionneur_harmonic_fha8c.json) |
+| `proceduraux/servomoteur_fanuc_b04is_entier.glb` | 3.72 | 106 k | 126 k | 88 | 30 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.078 × 0.1 × 0.135 | 694 k | 25.8 | 0 | libre (fait pour toi) |
+| `proceduraux/servomoteur_fanuc_b04is_frein_entier.glb` | 4.25 | 123 k | 144 k | 104 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.078 × 0.127 × 0.135 | 612 k | 25.1 | 0.1 | libre (fait pour toi) |
+| `proceduraux/servomoteur_fanuc_b05is_frein_entier.glb` | 4.27 | 124 k | 144 k | 104 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.078 × 0.141 × 0.135 | 533 k | 25.2 | 0.1 | libre (fait pour toi) |
+| `proceduraux_site/actionneur_harmonic_fha11c_entier.glb` | 7.24 | 260 k | 239 k | 83 | 28 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.084 × 0.056 × 0.075 | 2125 k | 15.7 | 0 | libre (fait pour toi) |
+| `proceduraux_site/actionneur_harmonic_fha8c_entier.glb` | 6.56 | 236 k | 217 k | 83 | 28 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.079 × 0.049 × 0.065 | 2634 k | 15.9 | 0 | libre (fait pour toi) |
 | `proceduraux_site/micromoteur_faulhaber_2232_bx4_entier.glb` | 1.95 | 68 k | 64 k | 45 | 17 | toutes | aucune | — | 0-1 / 0.16-0.6 | 0.022 × 0.074 × 0.022 | 2840 k | 18.3 | 0 | libre (fait pour toi) |
 | `proceduraux_site/plaque_moteur_j3_sr3ia_entier.glb` | 1.08 | 36 k | 36 k | 3 | 2 | toutes | aucune | — | 0.65-0.75 / 0.4-0.45 | 0.106 × 0.025 × 0.048 | 2305 k | 12.5 | 0 | libre (fait pour toi) |
 | `proceduraux_site/reducteur_harmonique_csf11_50_entier.glb` | 2.78 | 106 k | 89 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.04 × 0.026 × 0.04 | 7279 k | 10.7 | 0.3 | libre (fait pour toi) |
@@ -256,9 +256,9 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 | `proceduraux_site/scara_vis_a_billes_cannelee_bns2020_entier.glb` | 12.08 | 451 k | 356 k | 32 | 8 | toutes | aucune | — | 0-1 / 0.16-0.8 | 0.156 × 0.454 × 0.08 | 1752 k | 14 | 0 | libre (fait pour toi) |
 | `proceduraux_site/servomoteur_fanuc_b02is_entier.glb` | 4.41 | 150 k | 145 k | 80 | 30 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.068 × 0.085 × 0.076 | 1959 k | 19.8 | 0 | libre (fait pour toi) |
 | `proceduraux_site/servomoteur_fanuc_b03is_frein_entier.glb` | 5.03 | 170 k | 165 k | 92 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.068 × 0.134 × 0.076 | 1436 k | 19.1 | 0 | libre (fait pour toi) |
-| `proceduraux_site/servomoteur_fanuc_b04is_entier.glb` | 6.04 | 200 k | 200 k | 87 | 30 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.078 × 0.1 × 0.135 | 1299 k | 20.3 | 0 | libre (fait pour toi) |
-| `proceduraux_site/servomoteur_fanuc_b04is_frein_entier.glb` | 6.96 | 232 k | 230 k | 103 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.078 × 0.127 × 0.135 | 1154 k | 19.6 | 0 | libre (fait pour toi) |
-| `proceduraux_site/servomoteur_fanuc_b05is_frein_entier.glb` | 6.97 | 233 k | 231 k | 103 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.078 × 0.141 × 0.135 | 1001 k | 19.6 | 0 | libre (fait pour toi) |
+| `proceduraux_site/servomoteur_fanuc_b04is_entier.glb` | 6.12 | 202 k | 203 k | 88 | 30 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.078 × 0.1 × 0.135 | 1301 k | 20.4 | 0 | libre (fait pour toi) |
+| `proceduraux_site/servomoteur_fanuc_b04is_frein_entier.glb` | 7.05 | 235 k | 234 k | 104 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.078 × 0.127 × 0.135 | 1152 k | 19.7 | 0 | libre (fait pour toi) |
+| `proceduraux_site/servomoteur_fanuc_b05is_frein_entier.glb` | 7.07 | 235 k | 234 k | 104 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.078 × 0.141 × 0.135 | 1001 k | 19.8 | 0 | libre (fait pour toi) |
 
 ### `glb/outils`
 
@@ -468,7 +468,7 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 
 | Fichier | Mo | Tri. | Som. | Nœuds | Mat. | Normales | UV | Textures | Métal / rugosité | Dimensions (m) | Tri./m² | Vives % | Non liss. % | Licence |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `atelier_modeles.glb` | 9.42 | 850 k | 790 k | 35 | 115 | toutes | partielles | N83 O83 ≤2048 | 0-1 / 0.05-0.92 +vernis | repères locaux | 222 k | 14.5 | 5.4 | Apache-2.0 (LR Mate) + CC0-1.0 (SR-3iA) + organes du projet : voir CREDITS.md |
+| `atelier_modeles.glb` | 9.74 | 837 k | 788 k | 35 | 117 | toutes | partielles | N85 O85 ≤2048 | 0-1 / 0.05-0.92 +vernis | repères locaux | 219 k | 15 | 3.6 | Apache-2.0 (LR Mate) + CC0-1.0 (SR-3iA) + organes du projet : voir CREDITS.md |
 
 Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 
@@ -476,11 +476,11 @@ Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 |---|---|---|---|---|---|
 | `bloc_abb` | 172 k | 161 k | 179 k | 18.7 | 0 |
 | `hd` | 109 k | 110 k | 1212 k | 10.3 | 4.4 |
-| `r3` | 58 k | 35 k | 127 k | 1.2 | 3.2 |
-| `r6` | 97 k | 91 k | 101 k | 7.3 | 7 |
-| `scara` | 67 k | 44 k | 77 k | 1.6 | 4.2 |
-| `servo60` | 105 k | 115 k | 690 k | 25.6 | 0 |
-| `servo60f` | 123 k | 132 k | 534 k | 24.8 | 0 |
+| `r3` | 48 k | 30 k | 105 k | 1.5 | 0.4 |
+| `r6` | 97 k | 92 k | 102 k | 7.4 | 0.6 |
+| `scara` | 60 k | 40 k | 69 k | 1.8 | 1.8 |
+| `servo60` | 107 k | 117 k | 696 k | 25.8 | 0 |
+| `servo60f` | 125 k | 134 k | 537 k | 25 | 0 |
 | `vis` | 119 k | 104 k | 1072 k | 11.6 | 25.2 |
 
 ### `glb_realiste`
@@ -490,8 +490,8 @@ Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 | `_controle/fanuc_lrmate200id.glb` | 2.44 | 82 k | 60 k | 7 | 15 | toutes | aucune | — | 0 / 0.6 | 0.61 × 0.759 × 0.235 | 86 k | 7.5 | 7.1 | Apache-2.0 |
 | `_controle/fanuc_sr-3ia.glb` | 0.86 | 31 k | 20 k | 5 | 13 | toutes | aucune | — | 0 / 0.6 | 0.612 × 0.558 × 0.14 | 35 k | 6 | 2.9 | CC0-1.0 |
 | `_controle/kuka_kr6-r900-2.glb` | 1.37 | 39 k | 37 k | 7 | 7 | toutes | aucune | — | 0 / 0.6 | 1.373 × 0.49 × 0.269 | 26 k | 16.6 | 12.3 | Apache-2.0 |
-| `interieurs/proceduraux/actionneur_harmonic_fha11c_entier.glb` | 3.78 | 102 k | 104 k | 83 | 28 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.084 × 0.056 × 0.075 | 846 k | 22.4 | 0 | libre (fait pour toi) |
-| `interieurs/proceduraux/actionneur_harmonic_fha8c_entier.glb` | 3.5 | 94 k | 96 k | 83 | 28 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.079 × 0.049 × 0.065 | 1068 k | 22.5 | 0 | libre (fait pour toi) |
+| `interieurs/proceduraux/actionneur_harmonic_fha11c_entier.glb` | 3.79 | 103 k | 104 k | 83 | 28 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.084 × 0.056 × 0.075 | 849 k | 22.2 | 0 | libre (fait pour toi) |
+| `interieurs/proceduraux/actionneur_harmonic_fha8c_entier.glb` | 3.52 | 95 k | 96 k | 83 | 28 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.079 × 0.049 × 0.065 | 1071 k | 22.4 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux/bloc_moteur_reducteur_abb_irb360_axes13_entier.glb` | 5.39 | 153 k | 146 k | 70 | 19 | toutes | aucune | — | 0-1 / 0.16-0.92 | 0.304 × 0.368 × 0.222 | 159 k | 21.2 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux/boitier_piles_4c_fanuc_entier.glb` | 1.41 | 42 k | 37 k | 20 | 11 | toutes | aucune | — | 0-0.95 / 0.25-0.7 | 0.09 × 0.088 × 0.077 | 316 k | 14.4 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux/frein_j3_sr3ia_entier.glb` | 0.98 | 27 k | 27 k | 13 | 11 | toutes | aucune | — | 0-1 / 0.16-0.92 | 0.044 × 0.037 × 0.045 | 1080 k | 21.4 | 0 | libre (fait pour toi) |
@@ -510,11 +510,11 @@ Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 | `interieurs/proceduraux/servomoteur_ac_entier.glb` | 4.59 | 121 k | 129 k | 66 | 21 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.084 × 0.179 × 0.109 | 300 k | 27.3 | 0.9 | libre (fait pour toi) |
 | `interieurs/proceduraux/servomoteur_fanuc_b02is_entier.glb` | 2.92 | 77 k | 81 k | 80 | 30 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.068 × 0.085 × 0.076 | 1011 k | 25.6 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux/servomoteur_fanuc_b03is_frein_entier.glb` | 3.31 | 87 k | 91 k | 92 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.068 × 0.134 × 0.076 | 745 k | 25.2 | 0 | libre (fait pour toi) |
-| `interieurs/proceduraux/servomoteur_fanuc_b04is_entier.glb` | 4.0 | 104 k | 112 k | 87 | 30 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.078 × 0.1 × 0.135 | 688 k | 25.7 | 0 | libre (fait pour toi) |
-| `interieurs/proceduraux/servomoteur_fanuc_b04is_frein_entier.glb` | 4.59 | 121 k | 128 k | 103 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.078 × 0.127 × 0.135 | 609 k | 24.9 | 0 | libre (fait pour toi) |
-| `interieurs/proceduraux/servomoteur_fanuc_b05is_frein_entier.glb` | 4.61 | 122 k | 128 k | 103 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.078 × 0.141 × 0.135 | 530 k | 25 | 0 | libre (fait pour toi) |
-| `interieurs/proceduraux_site/actionneur_harmonic_fha11c_entier.glb` | 8.65 | 258 k | 229 k | 83 | 28 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.084 × 0.056 × 0.075 | 2112 k | 15.8 | 0 | libre (fait pour toi, d'après la documentation Harmonic Drive LLC, fiche outils/modeles/specs/actionneur_harmonic_fha11c.json) |
-| `interieurs/proceduraux_site/actionneur_harmonic_fha8c_entier.glb` | 7.87 | 234 k | 208 k | 83 | 28 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.079 × 0.049 × 0.065 | 2617 k | 16 | 0 | libre (fait pour toi, d'après la documentation Harmonic Drive LLC, fiche outils/modeles/specs/actionneur_harmonic_fha8c.json) |
+| `interieurs/proceduraux/servomoteur_fanuc_b04is_entier.glb` | 4.07 | 106 k | 114 k | 88 | 30 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.078 × 0.1 × 0.135 | 694 k | 25.8 | 0 | libre (fait pour toi) |
+| `interieurs/proceduraux/servomoteur_fanuc_b04is_frein_entier.glb` | 4.67 | 123 k | 130 k | 104 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.078 × 0.127 × 0.135 | 612 k | 25.1 | 0 | libre (fait pour toi) |
+| `interieurs/proceduraux/servomoteur_fanuc_b05is_frein_entier.glb` | 4.69 | 124 k | 130 k | 104 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.078 × 0.141 × 0.135 | 533 k | 25.2 | 0 | libre (fait pour toi) |
+| `interieurs/proceduraux_site/actionneur_harmonic_fha11c_entier.glb` | 8.7 | 260 k | 230 k | 83 | 28 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.084 × 0.056 × 0.075 | 2125 k | 15.7 | 0 | libre (fait pour toi) |
+| `interieurs/proceduraux_site/actionneur_harmonic_fha8c_entier.glb` | 7.92 | 236 k | 209 k | 83 | 28 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.079 × 0.049 × 0.065 | 2634 k | 15.9 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux_site/micromoteur_faulhaber_2232_bx4_entier.glb` | 2.3 | 68 k | 60 k | 45 | 17 | toutes | aucune | — | 0-1 / 0.16-0.6 | 0.022 × 0.074 × 0.022 | 2840 k | 18.3 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux_site/plaque_moteur_j3_sr3ia_entier.glb` | 1.27 | 36 k | 35 k | 3 | 2 | toutes | aucune | — | 0.65-0.75 / 0.4-0.45 | 0.106 × 0.025 × 0.048 | 2305 k | 12.5 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux_site/reducteur_harmonique_csf11_50_entier.glb` | 3.5 | 106 k | 92 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.04 × 0.026 × 0.04 | 7279 k | 10.7 | 6 | libre (fait pour toi) |
@@ -524,9 +524,9 @@ Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 | `interieurs/proceduraux_site/scara_vis_a_billes_cannelee_bns2020_entier.glb` | 14.01 | 451 k | 357 k | 32 | 8 | toutes | aucune | — | 0-1 / 0.16-0.8 | 0.156 × 0.454 × 0.08 | 1752 k | 14 | 0.6 | libre (fait pour toi) |
 | `interieurs/proceduraux_site/servomoteur_fanuc_b02is_entier.glb` | 5.18 | 150 k | 138 k | 80 | 30 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.068 × 0.085 × 0.076 | 1959 k | 19.8 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux_site/servomoteur_fanuc_b03is_frein_entier.glb` | 5.89 | 170 k | 158 k | 92 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.068 × 0.134 × 0.076 | 1436 k | 19.1 | 0 | libre (fait pour toi) |
-| `interieurs/proceduraux_site/servomoteur_fanuc_b04is_entier.glb` | 7.02 | 200 k | 190 k | 87 | 30 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.078 × 0.1 × 0.135 | 1299 k | 20.3 | 0 | libre (fait pour toi) |
-| `interieurs/proceduraux_site/servomoteur_fanuc_b04is_frein_entier.glb` | 8.13 | 232 k | 219 k | 103 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.078 × 0.127 × 0.135 | 1154 k | 19.6 | 0 | libre (fait pour toi) |
-| `interieurs/proceduraux_site/servomoteur_fanuc_b05is_frein_entier.glb` | 8.15 | 233 k | 220 k | 103 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.078 × 0.141 × 0.135 | 1001 k | 19.6 | 0 | libre (fait pour toi) |
+| `interieurs/proceduraux_site/servomoteur_fanuc_b04is_entier.glb` | 7.11 | 202 k | 192 k | 88 | 30 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.078 × 0.1 × 0.135 | 1301 k | 20.4 | 0 | libre (fait pour toi) |
+| `interieurs/proceduraux_site/servomoteur_fanuc_b04is_frein_entier.glb` | 8.23 | 235 k | 222 k | 104 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.078 × 0.127 × 0.135 | 1152 k | 19.7 | 0 | libre (fait pour toi) |
+| `interieurs/proceduraux_site/servomoteur_fanuc_b05is_frein_entier.glb` | 8.24 | 235 k | 223 k | 104 | 32 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.078 × 0.141 × 0.135 | 1001 k | 19.8 | 0 | libre (fait pour toi) |
 | `robots_articules/6axes/fanuc_lrmate200id.glb` | 2.43 | 82 k | 60 k | 7 | 3 | toutes | aucune | — | 0-0.85 / 0.22-0.48 +vernis | 0.61 × 0.759 × 0.235 | 86 k | 7.5 | 7.1 | Apache-2.0 |
 | `robots_articules/6axes/kuka_kr6-r900-2.glb` | 1.36 | 39 k | 37 k | 7 | 4 | toutes | aucune | — | 0-0.85 / 0.22-0.5 +vernis | 1.373 × 0.49 × 0.269 | 26 k | 16.6 | 12.3 | Apache-2.0 |
 | `robots_articules/6axes/universal_robots_ur5e.glb` | 4.12 | 122 k | 110 k | 7 | 4 | toutes | aucune | — | 0-0.55 / 0.33-0.6 +vernis | 0.932 × 0.234 × 0.308 | 187 k | 6.4 | 13.3 | BSD-3-Clause |
