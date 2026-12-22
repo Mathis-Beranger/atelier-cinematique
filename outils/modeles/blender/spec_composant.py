@@ -728,7 +728,7 @@ class Fiche:
         k = cles[0]
         meth = getattr(self, '_f_' + k, None)
         if meth is None:
-            raise ErreurFiche(f'{ou} : forme « {k} » inconnue (revolution, prisme, cylindre, boite, hexagone, sphere, tore, helice, '
+            raise ErreurFiche(f'{ou} : forme « {k} » inconnue (revolution, prisme, galbe, abattu, cylindre, boite, hexagone, sphere, tore, helice, '
                               f'trou, taraudage, lamage, motif, transformer, fusion, graisse_denture, graisse_anneau, tube, texte, vis, filetage, circuit, bobine)')
         return meth(f[k], f'{ou}.{k}')
 
@@ -985,6 +985,37 @@ class Fiche:
         z0, z1 = sorted(self.v(z, ou + '.z') for z in d['z'])
         c = self._contour({'rectangle': {'x': d['x'], 'y': d['y']}}, ou)
         return {'type': 'prisme', 'contours': [c], 'couches': [{'z': z0, 'chanfrein': None}, {'z': z1, 'chanfrein': None}], 'M': None}
+
+    def _f_galbe(self, d, ou):
+        """Corps de fonderie : enveloppe de cercles [[x, y, r]…] (comme « entoure »), décalée de dr à chaque hauteur ; couches [[z, dr]…] de bas en haut :
+        dépouille, congé au pied, bourrelet du joint de moule, arêtes rondes."""
+        self._cles(d, {'cercles', 'couches', 'n'}, ou, ('cercles', 'couches'))
+        C = [[self.v(x, ou + '.cercles') for x in c] for c in d['cercles']]
+        L = [[self.v(x, ou + '.couches') for x in c] for c in d['couches']]
+        if len(L) < 2 or any(b[0] < a[0] - 1e-9 for a, b in zip(L, L[1:])) or min(c[2] for c in C) + min(q[1] for q in L) <= 0:
+            raise ErreurFiche(f'{ou} : au moins deux couches, z croissants, rayons décalés > 0')
+        P = entourer(C, self._n(d['n']) if 'n' in d else None, self.corde)
+        c = [min(C, key=lambda k: abs(math.dist(k[:2], p) - k[2])) for p in P]                      # le cercle qui porte ce point : la normale est son rayon
+        N = np.array([(p - np.array(k[:2])) / k[2] for p, k in zip(P, c)])
+        R, m = [np.c_[P + dr * N, np.full(len(P), z)] for z, dr in L], P.mean(0)
+        V, F = peau(R, [*m, L[0][0]], [*m, L[-1][0]])
+        return {'type': 'maillage', 'V': V.tolist(), 'F': F, 'M': None}
+
+    def _f_abattu(self, d, ou):
+        """Bloc aux arêtes abattues : contour étoilé autour de l'origine, reculé de « retrait » à chaque hauteur ; couches [[z, retrait]…] de bas en haut.
+        Chaque côté recule parallèlement à lui-même : les chanfreins sont plans."""
+        self._cles(d, {'contour', 'couches'}, ou, ('contour', 'couches'))
+        P = np.array(self._contour(d['contour'], ou + '.contour')['points'], float)
+        P = P if aire(P.tolist()) > 0 else P[::-1]
+        L = [[self.v(x, ou + '.couches') for x in c] for c in d['couches']]
+        if len(L) < 2 or any(b[0] <= a[0] for a, b in zip(L, L[1:])):
+            raise ErreurFiche(f'{ou} : au moins deux couches, z croissants')
+        t = np.roll(P, -1, 0) - P
+        n1 = np.c_[t[:, 1], -t[:, 0]] / np.hypot(*t.T)[:, None]                 # normale sortante du côté qui part de chaque point
+        n0 = np.roll(n1, 1, 0)                                                 # celle du côté qui y arrive
+        m = (n0 + n1) / (1 + (n0 * n1).sum(1))[:, None]                        # où se coupent les deux côtés reculés d'une unité
+        V, F = peau([np.c_[P - r * m, np.full(len(P), z)] for z, r in L], [0, 0, L[0][0]], [0, 0, L[-1][0]])
+        return {'type': 'maillage', 'V': V.tolist(), 'F': F, 'M': None}
 
     def _f_hexagone(self, d, ou):
         self._cles(d, {'s', 'z', 'centre', 'angle'}, ou, ('s', 'z'))
