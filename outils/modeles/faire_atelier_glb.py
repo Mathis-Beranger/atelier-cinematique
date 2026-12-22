@@ -341,6 +341,31 @@ def tige_scara(acier, fine):
     return (P.astype(np.float32), N.astype(np.float32), F.ravel(), acier)
 
 
+def bouts_ronds(segs, L, s=1.0, z=0.0, n_a=48, n_c=5):
+    """Bouts du bras 1 du SR-3iA (segment 1, axes J1 en x = 0 et J2 en x = L, échelle s, dessous à la hauteur z). La CAO amincit ses congés jusqu'à un point à l'azimut 180° (axe 1)
+    et 0° (axe 2) : une arête vive, vue de profil comme une encoche. Les deux demi-bouts sont refaits de révolution, congés constants de 8 et 3 mm (ceux de la CAO en x = 0)."""
+    k = next(i for i, q in enumerate(segs[1]) if q[3].get('name') == 'jaune_fanuc')
+    P, N, F, mat = segs[1][k]
+    M = [(np.asarray(P, float), np.asarray(N, float), np.asarray(F).reshape(-1, 3))]
+    t = np.radians(np.linspace(0, 90, n_c + 1))
+    for cx, sens, R, h in ((0.0, -1, 64.0 * s, 54.0 * s), (L, 1, 58.0 * s, 30.0 * s)):
+        M[0] = garder(*M[0], lambda c: sens * (c[:, 0] - cx) < 0)
+        rb, rh = 3.0 * s, 8.0 * s
+        q = np.r_[np.c_[R - rb + rb * np.sin(t), rb - rb * np.cos(t), np.sin(t), -np.cos(t)],
+                  np.c_[R - rh + rh * np.cos(t), h - rh + rh * np.sin(t), np.cos(t), np.sin(t)]]      # profil (r, z) et ses normales, du plat du dessous au plat du dessus
+        a = np.radians(np.linspace(-90, 90, n_a + 1)) + (np.pi if sens < 0 else 0.0)
+        ca, sa = np.cos(a), np.sin(a)
+        Pn = np.concatenate([np.c_[cx + r * ca, r * sa, np.full(n_a + 1, z + h1)] for r, h1, _, _ in q])
+        Nn = np.concatenate([np.c_[nr * ca, nr * sa, np.full(n_a + 1, nz)] for _, _, nr, nz in q])
+        i = np.arange(n_a); j = i[1:]; m = n_a + 1; o = (len(q) - 1) * m      # les deux plats en éventail depuis un bout du diamètre : ils se raccordent à la CAO par une seule arête
+        Fn = [np.c_[0 * j, j + 1, j], np.c_[o + 0 * j, o + j, o + j + 1]]
+        for b in range(0, o, m):
+            Fn += [np.c_[b + i, b + i + 1, b + m + i + 1], np.c_[b + i, b + m + i + 1, b + m + i]]
+        M.append((Pn, Nn, np.concatenate(Fn)))
+    P, N, F = _assembler(M)
+    segs[1][k] = (P, N, F.ravel(), mat)
+
+
 def sr3ia_scara():
     # Rehausse de 216 mm : la bride (tool0, à 150 mm sur le SR-3iA) tombe à Z0 + 66 = 366 mm, au-dessus de la pince de l'atelier.
     # Groupes de l'atelier : j1 (0,0,392) ; j2 (250,0,422) ; j3 = j4 au point piloté (450,0,300) à q = 0.
@@ -352,6 +377,7 @@ def sr3ia_scara():
         'J3_link': (4, (400, 0, 150 - 66), None),                                               # tige cannelée : tourne avec q4, coulisse avec d3
     }                                                                   # J4_link (bout et butée d'un bloc noir) : remplacé, voir tige_scara
     segs = robot(SR, plan)
+    bouts_ronds(segs, 250.0)
     sans_habillage(segs, 1.0, 700.0, 170.0)
     segs[4] = [tige_scara(next(q[3] for q in segs[4] if q[3].get('name') == 'acier'), fine=False)]
     Pv, Nv, Fv = _assembler([tete_chc(c, (0, -1, 0), 2.75, 3.0) for c in TIGE_VIS])
@@ -557,7 +583,7 @@ def capot_sr3ia(g, p=CAPOT_SR3IA):
 #                 scène) ferme ; il prend la place du couvercle carré noir de la CAO, retiré. 3R : plaque pleine et couvercle noir de la CAO ;
 #   - bras1       : coque du bras 1, ouverte sous l'axe J1 (r 28 : passage des câbles), sous et sur l'axe J2 (r 48), quatre bossages pour les
 #                 vis du capot de l'axe 1 et le joint torique de ce capot (déduit : le capot est un capot d'étanchéité) ;
-#   - capot_j1    : capot de l'axe 1 (CAO), lamé et percé pour ses quatre vis, posées par la scène (M4 × 14 déduites) ;
+#   - capot_j1    : capot de l'axe 1 (disque de la CAO, retourné à 144 pans, chanfreiné), percé pour ses quatre vis, posées par la scène (M4 × 14 déduites) ;
 #   - couvercle_j2: couvercle du réducteur J2 sous le bras 1 (CAO « gris_fonte » du bras 1), creusé en godet.
 # Chaîne de l'axe 1 (audit d'assemblage du 2026-12-11, docs/AUDIT_ASSEMBLAGE_SR3IA.md ; SR-3iA seul, DÉDUITE : FANUC ne dessine pas l'intérieur du socle) :
 #   - portée du fût (SOCLE_PORTEE) : collerette de fonderie r 43,5 à la paroi, z 322,77 à 329,27 (la face de la bride du moteur, reculé de 5 mm), sous le bord de la bride d'adaptation du moteur (φ 109,
@@ -996,7 +1022,12 @@ def socle_bras1_sr3ia(g, p=SOCLE_SR3IA):
     bras1 = [(extb[0], extb[1], extb[2].ravel(), mat('seg1', 'jaune_fanuc')), (Pi, Ni, Fi.ravel(), FONTE), (*joint[:2], joint[2].ravel(), CAOUTCHOUC)]
     # capot de l'axe 1 : disque noir de la CAO ; les têtes de la CAO (φ 8, sans empreinte) sont remplacées par les vis de la scène (vis_capot_j1)
     toit = np.array([-np.inf, -np.inf, float(extb[0][:, 2].max())])          # la CAO enfonce le disque de 2 mm dans le toit du bras : il se pose dessus
-    capot = [(np.maximum(q[0], toit), q[1], np.asarray(q[2]).ravel(), q[3]) for q in prim('seg1', 'noir_mat')]
+    # Il est tourné au rayon et à la hauteur de la CAO (144 pans au lieu de 64), son arête du dessus chanfreinée de 0,5 mm (× l'échelle)
+    capot = []
+    for q in prim('seg1', 'noir_mat'):
+        lo, hi = np.maximum(q[0], toit).min(0), np.asarray(q[0]).max(0); r, ch = (hi - lo)[0] / 2, (hi - lo)[0] / 168
+        disque = revolution(((lo + hi)[0] / 2, (lo + hi)[1] / 2), [(0, lo[2]), (r, lo[2]), (r, hi[2] - ch), (r - ch, hi[2]), (0, hi[2])], 144)
+        capot.append((disque[0], disque[1], disque[2].ravel(), q[3]))
     # couvercle du réducteur J2 : godet ouvert vers le bras (plan zj2), de la CAO (disque, un peu plus bas que le plan)
     zj2 = p['zj2']
     Pq, Nq, Fq = mesh(prim('seg1', 'gris_fonte')[0])
@@ -1896,6 +1927,7 @@ def sr3ia_3r():
         'J3_link': (3, (300, 0, 150 * s - zf), None),
     }                                                                   # la tige du SR-3iA (J3_link) ne donne que sa matière ; J4_link (bout et butée) n'est pas repris
     segs = robot(SR, plan, s)
+    bouts_ronds(segs, 170.0, s, 132.0)
     sans_habillage(segs, s, s * 484.0, 250.0)                           # au 3R, l'acier du capot compte aussi la bague de la tige (z 259 à 268)
     P, N, F = _percer_trous(revolution((0.0, 0.0), ARBRE_3R, 64, ferme=False),
                             [(x, y, 2.2, 78.0, 70.0, False) for x, y in _cercle(14.0, 45.0, 4)])      # quatre passages M4 de la bride (scène : r3_vis_bride)

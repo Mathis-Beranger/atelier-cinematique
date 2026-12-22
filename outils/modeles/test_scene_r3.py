@@ -59,13 +59,14 @@ CONTROLES = {
     'vis': """(() => {
         const R = ROBOTS.find(r => r.id === 'r3'), root = R.body.root, out = { ex: [] }; R.body.set([0, 0, 0]); root.updateMatrixWorld(true);
         const trouve = fi => { let r = null; root.traverse(o => { if (o.userData.fi === fi) r = o; }); return r; };
-        const boite = g => { const b = new THREE.Box3().setFromObject(g); return [b.min.z, b.max.z]; };
+        const tetes = g => g.children.filter((c, k) => k % 2 === 0);      // une vis : sa tête, puis sa tige (visTige), qui entre dans la pièce
+        const boite = g => { const b = new THREE.Box3(); tetes(g).forEach(c => b.expandByObject(c)); return [b.min.z, b.max.z]; };
         // face plane du dessous : la hauteur la plus fréquente à moins de 0,3 mm du point le plus bas (les triangles courbes d'une machine forte débordent de 0,1 mm au bord des congés)
         const zmin = (grp, mat) => { const z = []; glbGroupe('r3', grp).filter(e => e.m.name.replace(/#[0-9]+$/, '') === mat).forEach(e => { const P = e.g.attributes.position; for (let i = 0; i < P.count; i++) z.push(P.getZ(i)); });
           const b = z.reduce((a, x) => Math.min(a, x), Infinity), n = new Map(); z.forEach(x => { if (x < b + 0.3) { const k = Math.round(x * 100); n.set(k, (n.get(k) || 0) + 1); } }); return [...n].sort((a, c) => c[1] - a[1])[0][0] / 100; };
         const vc = trouve('r3_vis_capot'), v2 = trouve('r3_vis_couvercle_j2');
-        out.capot = { places: vc.children.map(c => [c.position.x, c.position.y]), z: boite(vc), plancher: zmin('bras2', 'jaune_fanuc') };
-        out.couvercle = { places: v2.children.map(c => [c.position.x, c.position.y]), z: boite(v2), dessous: zmin('couvercle_j2', 'gris_fonte') };
+        out.capot = { tiges: vc.children.length - tetes(vc).length, places: tetes(vc).map(c => [c.position.x, c.position.y]), z: boite(vc), plancher: zmin('bras2', 'jaune_fanuc') };
+        out.couvercle = { places: tetes(v2).map(c => [c.position.x, c.position.y]), z: boite(v2), dessous: zmin('couvercle_j2', 'gris_fonte') };
         root.traverse(o => { const x = o.userData.ex; if (x) out.ex.push([x[0][0], x[0][1], x[0][2], x[1]]); });
         return out; })()""",
 }
@@ -122,7 +123,7 @@ class SceneR3(ScenePage, unittest.TestCase):
         # vis du capot du bras 2 : mêmes places que les bossages du capot (capot_3r), têtes sous le plancher plat du bras (z 168), enfoncées de 0,2 mm dedans
         attendu = sorted(F.capot_3r()['vis'])                    # 32,925 (43,9 × 0,75) : la scène arrondit à 32,9
         places = sorted(v['capot']['places'])
-        self.assertEqual(len(places), 4)
+        self.assertEqual((len(places), v['capot']['tiges']), (4, 4))
         for (x, y), (xa, ya) in zip(places, attendu):
             self.assertAlmostEqual(x, xa, delta=0.05)
             self.assertAlmostEqual(y, ya, delta=0.05)
