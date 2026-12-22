@@ -5846,22 +5846,22 @@
               }
              ],
              [
-              "L_et / 2 - m_et / 2",
+              "L_et / 2 - (m_et / 2)",
               "m_et / 2 - l_et / 2",
               {
                "conge": "e_jx / 2"
               }
              ],
              [
-              "L_et / 2 - m_et / 2",
-              "l_et / 2 - m_et / 2",
+              "L_et / 2 - (m_et / 2)",
+              "l_et / 2 - (m_et / 2)",
               {
                "conge": "e_jx / 2"
               }
              ],
              [
               "m_et / 2 - L_et / 2",
-              "l_et / 2 - m_et / 2",
+              "l_et / 2 - (m_et / 2)",
               {
                "conge": "e_jx / 2"
               }
@@ -5878,22 +5878,22 @@
               }
              ],
              [
-              "L_et / 2 - m_et / 2 + ep_fl",
+              "L_et / 2 - (m_et / 2 + ep_fl)",
               "m_et / 2 + ep_fl - l_et / 2",
               {
                "conge": "e_jx / 2"
               }
              ],
              [
-              "L_et / 2 - m_et / 2 + ep_fl",
-              "l_et / 2 - m_et / 2 + ep_fl",
+              "L_et / 2 - (m_et / 2 + ep_fl)",
+              "l_et / 2 - (m_et / 2 + ep_fl)",
               {
                "conge": "e_jx / 2"
               }
              ],
              [
               "m_et / 2 + ep_fl - L_et / 2",
-              "l_et / 2 - m_et / 2 + ep_fl",
+              "l_et / 2 - (m_et / 2 + ep_fl)",
               {
                "conge": "e_jx / 2"
               }
@@ -10444,6 +10444,226 @@
    ]
   },
   {
+   "nom": "roulement_avant_flasque_avant",
+   "groupe": "servo",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "roulement graissé à vie, à deux flasques (ZZ) en tôle emboutie"
+   },
+   "role": "roulement : flasque avant, qui garde la graisse",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "detail": true,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "(d_ra + D_ra) / 2 / 2 - k_ep * Dw_ra + ch_r / 2",
+        "(e_sh) + (ch_r / 2)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra - ch_r",
+        "(e_sh) + (ch_r / 2)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra - ch_r / 2",
+        "(e_sh) + (ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra",
+        "(e_sh) + (ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra",
+        "(e_sh) + (2 * ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra - ch_r",
+        "(e_sh) + (2 * ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra - (1 + 1 / 2) * ch_r",
+        "(e_sh) + ((1 + 1 / 2) * ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 - k_ep * Dw_ra + ch_r / 2",
+        "(e_sh) + ((1 + 1 / 2) * ch_r)"
+       ]
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    -1.38
+   ]
+  },
+  {
+   "nom": "roulement_avant_flasque_arriere",
+   "groupe": "servo",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "roulement graissé à vie, à deux flasques (ZZ) en tôle emboutie"
+   },
+   "role": "roulement : flasque arrière, qui garde la graisse",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "detail": true,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "(d_ra + D_ra) / 2 / 2 - k_ep * Dw_ra + ch_r / 2",
+        "(e_sh) + B_ra - ((1 + 1 / 2) * ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra - (1 + 1 / 2) * ch_r",
+        "(e_sh) + B_ra - ((1 + 1 / 2) * ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra - ch_r",
+        "(e_sh) + B_ra - (2 * ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra",
+        "(e_sh) + B_ra - (2 * ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra",
+        "(e_sh) + B_ra - (ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra - ch_r / 2",
+        "(e_sh) + B_ra - (ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra - ch_r",
+        "(e_sh) + B_ra - (ch_r / 2)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 - k_ep * Dw_ra + ch_r / 2",
+        "(e_sh) + B_ra - (ch_r / 2)"
+       ]
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    -1.02
+   ]
+  },
+  {
+   "nom": "roulement_arriere_flasque_avant",
+   "groupe": "servo",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "roulement graissé à vie, à deux flasques (ZZ) en tôle emboutie"
+   },
+   "role": "roulement : flasque avant, qui garde la graisse",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "detail": true,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "(d_rr + D_rr) / 2 / 2 - k_ep * Dw_rr + ch_r / 2",
+        "(z_rr0) + (ch_r / 2)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr - ch_r",
+        "(z_rr0) + (ch_r / 2)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr - ch_r / 2",
+        "(z_rr0) + (ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr",
+        "(z_rr0) + (ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr",
+        "(z_rr0) + (2 * ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr - ch_r",
+        "(z_rr0) + (2 * ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr - (1 + 1 / 2) * ch_r",
+        "(z_rr0) + ((1 + 1 / 2) * ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 - k_ep * Dw_rr + ch_r / 2",
+        "(z_rr0) + ((1 + 1 / 2) * ch_r)"
+       ]
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    2.02
+   ]
+  },
+  {
+   "nom": "roulement_arriere_flasque_arriere",
+   "groupe": "servo",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "roulement graissé à vie, à deux flasques (ZZ) en tôle emboutie"
+   },
+   "role": "roulement : flasque arrière, qui garde la graisse",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "detail": true,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "(d_rr + D_rr) / 2 / 2 - k_ep * Dw_rr + ch_r / 2",
+        "(z_rr0) + B_rr - ((1 + 1 / 2) * ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr - (1 + 1 / 2) * ch_r",
+        "(z_rr0) + B_rr - ((1 + 1 / 2) * ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr - ch_r",
+        "(z_rr0) + B_rr - (2 * ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr",
+        "(z_rr0) + B_rr - (2 * ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr",
+        "(z_rr0) + B_rr - (ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr - ch_r / 2",
+        "(z_rr0) + B_rr - (ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr - ch_r",
+        "(z_rr0) + B_rr - (ch_r / 2)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 - k_ep * Dw_rr + ch_r / 2",
+        "(z_rr0) + B_rr - (ch_r / 2)"
+       ]
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    2.3800000000000003
+   ]
+  },
+  {
    "nom": "stator",
    "groupe": "servo",
    "matiere": "toles",
@@ -11080,7 +11300,7 @@
           "z_fil + r_fil + r_lig"
          ],
          [
-          "e_fi",
+          "-2 * e_fi",
           "y_fr",
           "z_fil + r_fil + r_lig"
          ]
@@ -11096,32 +11316,32 @@
         "chemin": [
          [
           0,
-          "y_fr + 2 * r_lig",
+          "y_fr + 2 * r_lig + e_fi",
           "z_fil + r_fil + r_lig"
          ],
          [
           "p_fil + r_fil + r_lig",
-          "y_fr + 2 * r_lig",
+          "y_fr + 2 * r_lig + e_fi",
           "z_fil + r_fil + r_lig"
          ],
          [
           "p_fil + r_fil + r_lig",
-          "y_fr + 2 * r_lig",
+          "y_fr + 2 * r_lig + e_fi",
           "z_fil - (r_fil + r_lig)"
          ],
          [
           "-(p_fil + r_fil + r_lig)",
-          "y_fr + 2 * r_lig",
+          "y_fr + 2 * r_lig + e_fi",
           "z_fil - (r_fil + r_lig)"
          ],
          [
           "-(p_fil + r_fil + r_lig)",
-          "y_fr + 2 * r_lig",
+          "y_fr + 2 * r_lig + e_fi",
           "z_fil + r_fil + r_lig"
          ],
          [
-          "e_fi",
-          "y_fr + 2 * r_lig",
+          "-2 * e_fi",
+          "y_fr + 2 * r_lig + e_fi",
           "z_fil + r_fil + r_lig"
          ]
         ],
@@ -13412,7 +13632,11 @@
     "roulement_arriere_bague_ext",
     "roulement_arriere_bague_int",
     "roulement_arriere_billes",
-    "roulement_arriere_cage"
+    "roulement_arriere_cage",
+    "roulement_avant_flasque_avant",
+    "roulement_avant_flasque_arriere",
+    "roulement_arriere_flasque_avant",
+    "roulement_arriere_flasque_arriere"
    ],
    "r": "Roulement avant 6902 (référence FANUC), roulement arrière 606 (déduit)."
   },
@@ -13739,16 +13963,72 @@
    [
     "frein_cosse",
     "connecteur_frein"
+   ],
+   [
+    "bobinage_depart",
+    "bobinage"
+   ],
+   [
+    "bobinage_depart",
+    "connexion_*"
+   ],
+   [
+    "fil_phase*",
+    "connexion_soudures"
+   ],
+   [
+    "fil_cosse",
+    "fil_phase*"
+   ],
+   [
+    "frein_cosse",
+    "frein_fil*"
+   ],
+   [
+    "fil_frette",
+    "fil_phase*"
+   ],
+   [
+    "isolants*",
+    "isolants_encoche"
+   ],
+   [
+    "bobinage",
+    "isolants_encoche"
+   ],
+   [
+    "cable_ame*",
+    "cable_gaine"
+   ],
+   [
+    "cable_ame*",
+    "cable_cuivre"
+   ],
+   [
+    "cable_gaine",
+    "fiche_*"
+   ],
+   [
+    "vis_fiche",
+    "fiche_*"
+   ],
+   [
+    "codeur_vis",
+    "codeur_*"
+   ],
+   [
+    "codeur_fils*",
+    "codeur_prise"
    ]
   ]
  },
  "budget": {
   "corde": 0.025,
-  "triangles": 60000,
-  "piece": 12000,
+  "triangles": 125000,
+  "piece": 16000,
   "site": {
    "corde": 0.012,
-   "triangles": 120000,
+   "triangles": 240000,
    "piece": 24000
   }
  }
