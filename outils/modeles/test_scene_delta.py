@@ -7,24 +7,26 @@ Ce qu'on vérifie :
   - le nombre de pièces de chaque fiche, au rayon de base par défaut (200) et aux deux bouts du curseur (120 et 300) : le modèle se reconstruit sans erreur ;
   - la pose des blocs : leur axe de sortie est l'axe du bras, la face de leur bride contre le moyeu (t = 20), leur moteur au-dessus du bras ; échelle min(1, Rb / 200) ;
   - les places : les douze vis du capot sont à 8 mm de sa paroi, à égale distance les unes des autres et à trois fois la même place quand on tourne de 120° ;
+    six vis par bras, sur le cercle des taraudages de la bride de sortie ;
     les vis M12 sont dans la patte, à travers les platines ;
   - les connecteurs R3.MPi / R3.FBi : chaque prise est posée sur la platine de son embase, au dos du bloc ; le câble de puissance part du manchon de sa prise et finit
     dans le boîtier de jonction, celui du codeur le rejoint ;
   - les bras sont en tissu de carbone (matière « carbonTissu », texture dessinée à l'exécution, sans couture : sa période de quatre mèches divise la tuile) ;
   - le balayage, au pas de 5° sur tout l'intervalle des articulations (θ de −40° à 95°, postures que DELTA.poseErr accepte) : les surfaces des pièces fixes (bloc, capot,
-    plancher et sièges, visserie, connecteurs, câbles) sont échantillonnées tous les 4 mm, et chaque point des tiges, rotules, bras et barres reste à 10 mm au moins de
-    chacune (5 mm à la bride de sortie du bloc, qui tourne avec le bras : jeu de construction) ;
+    plancher et sièges, visserie, connecteurs, câbles) sont échantillonnées tous les 4 mm, et chaque point des tiges, rotules, ressorts, bras et barres reste à 10 mm au moins
+    de chacune (5 mm à la bride de sortie du bloc, qui tourne avec le bras : jeu de construction) ;
   - le portique (DELTA_SITE.boxes) reste à 10 mm au moins du capot, des blocs, des connecteurs et des câbles des moteurs ;
   - sous le capot, les blocs, les prises, les câbles et le boîtier de jonction ne touchent pas sa paroi ; dans l'épaisseur du plancher, les blocs passent dans ses trous.
 """
-import json, os, sys, unittest
+import json, math, os, sys, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))          # outils/ : pilote_chromium
 from pilote_chromium import ScenePage  # noqa: E402
 
 DELTA_MARGE_CARTER = -2
 FICHES = ['delta_vis_capot', 'delta_joint_vis_capot', 'delta_joint_creux', 'delta_vis_bras', 'delta_cache_vk', 'delta_platine_cadre', 'delta_vis_m12',
-          'delta_prise_puissance', 'delta_prise_codeur']
+          'delta_prise_puissance', 'delta_prise_codeur', 'delta_trappe', 'delta_anneau', 'delta_panneau', 'delta_moyeu', 'delta_bras', 'delta_coude',
+          'tige_carbone', 'delta_chape', 'delta_bague', 'rotule', 'ressort_traction']
 
 # Outils communs : nuage de points des surfaces fixes (repère du robot), rangé dans une grille de cases de 32 mm
 OUTILS = """
@@ -32,7 +34,7 @@ OUTILS = """
   root.updateMatrixWorld(true);
   const D = deltaBati(DELTA.Rb, DELTA.joints[0].min);
   const ancetre = (o, f) => { for (let a = o; a; a = a.parent) if (f(a)) return a; return null; };
-  const mobile = o => !!ancetre(o, a => body.swings.includes(a) || a === body.plat) || body.rods.includes(o) || ['tige_carbone', 'coupelle', 'ressort_traction', 'rotule', 'ventouse'].includes(o.userData.fi);
+  const mobile = o => !!ancetre(o, a => body.swings.includes(a) || a === body.plat) || !!ancetre(o, a => body.rods.includes(a) || ['tige_carbone', 'ressort_traction', 'rotule', 'ventouse', 'delta_tuyau_vide'].includes(a.userData.fi));
   const visible = o => { for (let a = o; a && a !== root; a = a.parent) if (!a.visible && !a.userData.blocDelta) return !!ancetre(o, b => b.userData.blocDelta); return true; };
   // aides de lecture (rapporteur, axes et segments du mode Schéma, voiles) : matière de base (non éclairée) ; pas des pièces de la machine
   const aide = o => o.material.type === 'MeshBasicMaterial';
@@ -40,16 +42,15 @@ OUTILS = """
     if (ancetre(o, a => a.userData.blocDelta)) return 'bloc';
     if (o.material === T.M.cable) return o.geometry.parameters && o.geometry.parameters.radius === 9 ? 'cable_baie' : 'cables';
     const f = (ancetre(o, a => a.userData.fi) || { userData: {} }).userData.fi;
-    if (f === 'delta_capot') return 'capot';
+    if (/^delta_(capot|trappe|anneau|panneau)$/.test(f)) return 'capot';
     if (f === 'delta_carter') return 'plancher';
     if (/^delta_(vis_capot|joint_vis_capot|joint_creux)$/.test(f)) return 'visserie_capot';
     if (/^delta_prise/.test(f)) return 'connecteurs';
     if (/^delta_(platine_cadre|vis_m12)$/.test(f)) return 'fixation';
-    if (f === 'boitier_jonction' || f === 'carte_mesure') return 'interieur';
-    if (f === 'presse_etoupe') return 'presse_etoupe';             // monté dans la paroi du capot
+    if (f === 'boitier_jonction' || f === 'carte_mesure' || f === 'presse_etoupe') return 'interieur';      // presse-étoupe : ceux du boîtier, sous le capot
     return 'autre';
   };
-  const FAMS = ['bloc', 'bride', 'cables', 'cable_baie', 'capot', 'plancher', 'oreilles', 'visserie_capot', 'connecteurs', 'fixation', 'interieur', 'presse_etoupe', 'autre'];
+  const FAMS = ['bloc', 'bride', 'cables', 'cable_baie', 'capot', 'plancher', 'oreilles', 'visserie_capot', 'connecteurs', 'fixation', 'interieur', 'autre'];
   const ep = deltaEars(DELTA.Rb), epf = ep.flatMap(e => [e[0], e[1]]), er = ep[0][2];
   // famille d'un point : la bride de sortie d'un bloc (à moins de 45 mm de l'axe du bras, t < 20 + 30 k) tourne avec le bras ; la plaque d'origine (oreilles, DELTA_SITE.carter)
   // garde la marge de DELTA.paramErrors (margeCarter = −2 mm), le reste du plancher est nouveau
@@ -99,7 +100,7 @@ OUTILS = """
 """
 
 CONTROLES = {
-    # [nombre de groupes, nombre d'enfants, nombre de maillages] de chaque fiche, au rayon de base 200 puis 120 et 300 (modèle reconstruit), puis retour à 200 ; blocs posés
+    # [nombre de groupes, nombre d'enfants, nombre de maillages] de chaque fiche, au rayon de base 200 puis 120 et 300 (modèle reconstruit), puis retour à 200 (200b) ; blocs posés
     'comptes': """(() => { selectRobot('delta');
         const R = ROBOTS.find(r => r.id === 'delta'), FI = %s, out = {}, rb0 = DELTA.Rb;
         const lire = () => { const c = {}; FI.forEach(f => c[f] = [0, 0, 0]);
@@ -119,15 +120,20 @@ CONTROLES = {
     'places': """(() => { selectRobot('delta');""" + OUTILS + """
         const S = DELTA_SITE, Cp = D.C.flatMap(p => p);
         const grp = f => { const L = []; root.traverse(o => { if (o.userData.fi === f && !o.isMesh) L.push(o); }); return L; };
-        const vc = grp('delta_vis_capot')[0].children.map(c => c.position.toArray());
+        // Vis d'un lot fondu en un maillage : ses sommets, regroupés à moins de r les uns des autres dans le plan ; [x, y, z] au milieu de chacune (bras : [x, z, y] dans le repère du bras)
+        const lots = (g, r, bras) => { const A = []; g.children[0].updateMatrixWorld(true); const X = g.children[0].geometry.attributes.position.array, m = bras ? g.children[0].matrix : g.children[0].matrixWorld, p = V(0, 0, 0);
+          for (let i = 0; i < X.length; i += 3) { p.fromArray(X, i).applyMatrix4(m); if (bras) p.set(p.x, p.z, p.y); let a = A.find(b => Math.hypot(b[0] - p.x, b[1] - p.y) < r); if (!a) A.push(a = [p.x, p.y, 1e9, -1e9, 1e9, -1e9, 1e9, -1e9]);
+            [p.x, p.y, p.z].forEach((c, e) => { a[2 + 2 * e] = Math.min(a[2 + 2 * e], c); a[3 + 2 * e] = Math.max(a[3 + 2 * e], c); }); }
+          return A.map(a => [(a[2] + a[3]) / 2, (a[4] + a[5]) / 2, (a[6] + a[7]) / 2]); };
+        const vc = lots(grp('delta_vis_capot')[0], 16);
         const d8 = vc.map(p => polyDist(p[0], p[1], Cp));
         const rot = vc.map(p => { const c = Math.cos(2 * Math.PI / 3), s = Math.sin(2 * Math.PI / 3), x = c * p[0] - s * p[1], y = s * p[0] + c * p[1];
           return Math.min(...vc.map(q => Math.hypot(q[0] - x, q[1] - y))); });
         const ppv = vc.map(p => Math.min(...vc.filter(q => q !== p).map(q => Math.hypot(q[0] - p[0], q[1] - p[1]))));
-        const m12 = grp('delta_vis_m12')[0].children.map(c => c.position.toArray());
+        const m12 = lots(grp('delta_vis_m12')[0], 28), vb = grp('delta_vis_bras').map(g => lots(g, 10, true));
         const plat = []; root.traverse(o => { if (o.userData.fi === 'delta_platine_cadre' && o.isMesh) plat.push(new THREE.Box3().setFromObject(o)); });
         const tab = S.carter.tab, pat = [Math.min(...tab.map(c => c[0] - c[2])), Math.max(...tab.map(c => c[0] + c[2])), Math.min(...tab.map(c => c[1] - c[2])), Math.max(...tab.map(c => c[1] + c[2]))];
-        return { vc, d8, rot, ppv, tron: D.tron.length, za: D.za, m12, plat: plat.map(b => [b.min.toArray(), b.max.toArray()]), pat, poutre: S.boxes[3], carter: [S.carter.z0, S.carter.z1] };
+        return { vc, vb, d8, rot, ppv, tron: D.tron.length, za: D.za, m12, plat: plat.map(b => [b.min.toArray(), b.max.toArray()]), pat, poutre: S.boxes[3], carter: [S.carter.z0, S.carter.z1] };
     })()""",
     # connecteurs : prises dans le repère du pivot de leur bloc ; sommets du bloc sous chaque prise ; bouts des câbles ; matière des bras et tuile du tissu
     'connecteurs': """(() => { selectRobot('delta');""" + OUTILS + """
@@ -138,7 +144,7 @@ CONTROLES = {
           return [bx.min.toArray(), bx.max.toArray()]; };
         const out = { prise_p: [], prise_c: [], sous: [], cables: [], boitier: null, bras: [], tissu: null, k: D.k };
         root.traverse(g => { const k = { delta_prise_puissance: 'prise_p', delta_prise_codeur: 'prise_c' }[g.userData.fi]; if (!k || g.isMesh) return;
-          const i = proche(new THREE.Box3().setFromObject(g).getCenter(V(0, 0, 0))); out[k][i] = boite(g, i); });
+          const i = proche(new THREE.Box3().setFromObject(g).getCenter(V(0, 0, 0))); out[k][i] = boite(g.children[0], i); });                       // la prise elle-même, sans son levier ni son manchon
         // sommets des blocs, dans le repère de leur pivot, sous l'emprise de chaque prise : la cote la plus haute et celle de la platine
         const P = nuage(0, f => f === 'bloc'), w = V(0, 0, 0);
         for (let i = 0; i < 3; i++) out.sous[i] = { p: [], c: [] };
@@ -148,7 +154,7 @@ CONTROLES = {
         root.children.forEach(o => { if (o.isMesh && o.material === T.M.cable && o.geometry.parameters.radius !== 9) { const pa = o.geometry.parameters.path, a = o.localToWorld(pa.getPoint(0)), b = o.localToWorld(pa.getPoint(1)), i = proche(a);
           out.cables.push({ r: o.geometry.parameters.radius, i, debut: loc(a, i), fin: b.toArray() }); } });
         root.traverse(o => { if (o.userData.fi === 'boitier_jonction') { const b = new THREE.Box3().setFromObject(o); out.boitier = [b.min.toArray(), b.max.toArray()]; } });
-        body.swings.forEach(sw => sw.traverse(m => { if (m.isMesh && m.userData && m.parent === sw && m.geometry.type === 'ExtrudeGeometry') out.bras.push(m.material === T.M.carbonTissu); }));
+        body.swings.forEach(sw => sw.traverse(m => { if (m.isMesh && m.userData && m.parent === sw && m.userData.fi === 'delta_bras') out.bras.push(m.material === T.M.carbonTissu); }));
         const t = T.M.carbonTissu.map; out.tissu = { repeat: t.repeat.toArray(), w: t.image.width, h: t.image.height, wrap: [t.wrapS, t.wrapT], coat: T.M.carbonTissu.clearcoat };
         return out; })()""",
     # pièces fixes entre elles : portique, paroi du capot, épaisseur du plancher
@@ -199,13 +205,16 @@ CONTROLES = {
         for (let y = -S.bar.len / 2; y <= S.bar.len / 2; y += 8) pb.push([L, y, 0, S.bar.r]);
         body.swings.forEach((sw, i) => { const r0 = sw.rotation.y; for (const th of gr) { sw.rotation.y = th * DEG; sw.updateMatrixWorld(false);
           pb.forEach(([x, y, z, r]) => note(w.set(x, y, z).applyMatrix4(sw.matrixWorld), r, ['bras', i + 1, th])); } sw.rotation.y = r0; });
-        // 2. les tiges et leurs rotules : toute la posture (θ1, θ2, θ3) au pas de 5°, celles que DELTA.poseErr accepte. Rotules (bille + coupelle) : r 13 ; colliers des ressorts près des bouts : r 8,1
+        // 2. les tiges et leurs rotules : toute la posture (θ1, θ2, θ3) au pas de 5°, celles que DELTA.poseErr accepte. Rotules (bille + chape) : r 13 ; fûts des chapes près des bouts : r 8,1 ;
+        //    les ressorts sous soufflet entre les deux barres, à 36 mm de chaque bout : un cylindre de r 10,6 d'un axe à l'autre
         let n = 0;
         for (const q1 of gr) for (const q2 of gr) for (const q3 of gr) {
           const q = [q1, q2, q3]; if (DELTA.poseErr(q)) continue; n++;
           body.set(q);
           body.rods.forEach(r => { r.updateMatrixWorld(false); r.localToWorld(a.set(0, -0.5, 0)); r.localToWorld(b.set(0, 0.5, 0)); const Lr = a.distanceTo(b), k = Math.ceil(Lr / 10);
             for (let i = 0; i <= k; i++) { const s = Lr * i / k; note(w.copy(a).lerp(b, i / k), i === 0 || i === k ? S.ballR + 2 : Math.min(s, Lr - s) < 45 ? S.rodR + 2.6 : S.rodR, ['tige', q]); } });
+          for (let k = 0; k < 6; k += 2) for (const e of [-1, 1]) { [a, b].forEach((p, m) => { const r = body.rods[k + m]; r.localToWorld(p.set(0, e * (0.5 - 36 / DELTA.Lb), 0)); });
+            for (let i = 0; i <= 6; i++) note(w.copy(a).lerp(b, i / 6), 10.6, ['ressort', q]); }
           body.plat.updateMatrixWorld(false); note(body.plat.getWorldPosition(w), 80, ['plateforme', q]);
         }
         body.set(q0); root.updateMatrixWorld(true);
@@ -220,18 +229,22 @@ class SceneDelta(ScenePage, unittest.TestCase):
     def test_nombre_de_pieces_a_tous_les_rayons_de_base(self):
         c = self.val('comptes')
         # fiche : [groupes, enfants, maillages] à Rb = 200 (complet)
+        # Les vis d'un lot sont fondues : un maillage pour l'acier, un pour les empreintes à six pans (places : elles y sont comptées une à une)
         attendu = {
-            'delta_vis_capot': [1, 12, None], 'delta_joint_vis_capot': [1, 24, None], 'delta_joint_creux': [3, 3, 3], 'delta_vis_bras': [3, 36, None], 'delta_cache_vk': [3, 3, 3],
-            'delta_platine_cadre': [2, 2, 2], 'delta_vis_m12': [1, 2, None], 'delta_prise_puissance': [3, 9, None], 'delta_prise_codeur': [3, None, None]}
-        for f, (g, e, m) in attendu.items():
-            self.assertEqual(c['200'][f][0], g, f)
-            if e is not None:
-                self.assertEqual(c['200'][f][1], e, f)
-            self.assertEqual(c['200b'][f], c['200'][f], f'{f} : le modèle reconstruit n\'est pas identique')
-            if m is not None:
-                self.assertEqual(c['200'][f][2], m, f)
-            for rb in ('120', '300'):                                        # aux bouts du curseur : tout est là
-                self.assertEqual(c[rb][f][:2], c['200'][f][:2], f'{f} à Rb = {rb}')
+            'delta_vis_capot': [1, 1, 1], 'delta_joint_vis_capot': [1, 2, 2], 'delta_joint_creux': [3, 3, 3], 'delta_vis_bras': [3, 9, 9], 'delta_cache_vk': [3, 3, 3],
+            'delta_platine_cadre': [2, 2, 2], 'delta_vis_m12': [1, 2, 2], 'delta_prise_puissance': [3, 9, 9], 'delta_prise_codeur': [3, 9, 9],
+            'delta_trappe': [1, 4, 4], 'delta_anneau': [1, 3, 3], 'delta_panneau': [1, 5, 5], 'delta_moyeu': [3, 3, 3], 'delta_bras': [3, 3, 3], 'delta_coude': [3, 3, 3],
+            'tige_carbone': [6, 6, 18], 'delta_chape': [6, 6, 6], 'delta_bague': [6, 6, 6], 'rotule': [12, 12, 12], 'ressort_traction': [6, 18, 18]}
+        for f, attendus in attendu.items():
+            for rb in ('200', '200b', '120', '300'):                         # 200b : modèle reconstruit ; 120 et 300 : bouts du curseur
+                self.assertEqual(c[rb][f], attendus, f'{f} à Rb = {rb}')
+
+    def test_six_vis_par_bras_sur_leur_cercle(self):
+        p = self.val('places')
+        self.assertEqual([len(v) for v in p['vb']], [6, 6, 6])
+        for v in p['vb']:
+            for x, z, _ in v:
+                self.assertAlmostEqual(math.hypot(x, z), 24, delta=0.1)      # Ø 48 : les taraudages de la bride de sortie du bloc
 
     def test_blocs_poses_sur_l_axe_des_bras(self):
         c = self.val('comptes')

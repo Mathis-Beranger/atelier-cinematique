@@ -49,12 +49,12 @@ CONTROLES = {
         const segs = i => { const l = []; INSP.root.traverse(o => { if (o.userData.seg === i + 1 && !o.isMesh) l.push(o); }); return l; };
         INSP.meca.filter(O => O.key === 'hd' || O.key === 'rv' || O.key === 'bloc').forEach(O => {
           const flasque = I.piece(O, { hd: 'bride_sortie', rv: 'plateau_sortie', bloc: 'arbre_sortie' }[O.key])[0], objs = [O.g, flasque, ...segs(O.i)];
-          I.pose(INSP.q0); const av = objs.map(o => o.getWorldQuaternion(new THREE.Quaternion()));
+          I.pose(INSP.q0); const av = objs.map(o => o.getWorldQuaternion(new THREE.Quaternion())), entree = O.key === 'hd' ? O.rot : I.piece(O, O.key === 'bloc' ? 'arbre_moteur' : 'arbre_entree')[0], e0 = I.vec(entree);      // bloc : au repos, ses arbres sont à l'angle vrai de l'axe
           const q = INSP.q0.slice(); q[O.i] += 1; I.pose(q);
           const d = objs.map((o, k) => { const r = o.getWorldQuaternion(new THREE.Quaternion()).multiply(av[k].invert()); if (r.w < 0) r.set(-r.x, -r.y, -r.z, -r.w); return [r.x, r.y, r.z].map(v => 2 * v / DEG); });
-          const entree = O.key === 'hd' ? O.rot : I.piece(O, O.key === 'bloc' ? 'arbre_moteur' : 'arbre_entree')[0], enfant = d.slice(2).sort((a, b) => Math.hypot(...b) - Math.hypot(...a))[0];
+          const enfant = d.slice(2).sort((a, b) => Math.hypot(...b) - Math.hypot(...a))[0];
           const S = INSP.meca.find(S => S.key === 'servo' && S.pair === O);
-          out.push({ id, axe: O.i, cle: O.key, renvoi: O.renvoi, monture: d[0], flasque: d[1], enfant, entree: I.vec(entree), moteur: S && S.rot ? I.vec(S.rot) : null, train: !!(S && S.oi.train) });
+          out.push({ id, axe: O.i, cle: O.key, renvoi: O.renvoi, monture: d[0], flasque: d[1], enfant, entree: I.vec(entree).map((c, k) => c - e0[k]), moteur: S && S.rot ? I.vec(S.rot) : null, train: !!(S && S.oi.train) });
         }); } return out; })()""",
     'roulements': """(() => { const out = []; for (const id of ['r6', 'scara', 'delta']) { I.ouvre(id); const q = INSP.q0.map(v => v + 3); I.pose(q);
         INSP.meca.filter(O => O.key === 'servo').forEach(O => out.push({ id, axe: O.i, rotor: O.rot.rotation.z, billes: I.piece(O, 'roulement_avant_billes')[0].rotation.z, bague: I.piece(O, 'roulement_avant_bague_int')[0].rotation.z }));

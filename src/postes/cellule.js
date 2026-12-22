@@ -92,16 +92,25 @@ POSTES.palette = function (c, g) {
   c.tag(630, -150, 320, 'palette filmée'); this.spots.forEach(s => c.mark(s[0], s[1], 140, 35, 35));
 };
 
-// Socle du bras plan 2R : semelle et platine usinées (coins arrondis, chanfreins), colonnettes épaulées à méplats, plaque constructeur (matières du robot : fantôme et écorché suivent)
+// Socle du bras plan 2R (déduit : le 2R n'a pas de fabricant ; pratique des bancs de laboratoire) : semelle et platine anodisées noires, deux flasques usinés dans l'épaisseur (cadre de 12,
+// voile de 8 autour d'une grande fenêtre par où l'on voit le moteur), vis ISO 4762 noyées dans leurs lamages. Les vis des flasques dans la semelle sont par-dessous : invisibles.
 // La platine est alésée φ 26 au centre : le centrage du carter du CSF-8-50-2XH-F (φ 26 × 1,5, mesuré sur le modèle hd8xh) s'y emboîte, le moyeu d'entrée et l'accouplement
 // la traversent. Chanfrein de 1 mm : le joint torique de la bride (φ 28,2 à 30,2) porte sur la face, au-delà du chanfrein.
-function pxSocle2R(root, M, Hp, corners) {
-  root.add(fi(at(pxExt(pxRR(200, 200, 14), 12, M.dark, { b: 1.6 }), 0, 0, 6), 'semelle'),
-    fi(at(pxExt(pxRR(170, 170, 12), 10, M.dark, { b: 1, seg: 48, holes: [[0, 62, 4], [0, -62, 4], [62, 0, 4], [-62, 0, 5.2], [0, 0, 13]] }), 0, 0, Hp + 5), 'platine'));
-  corners.forEach(([x, y]) => root.add(fi(at(pxRev([[10, 12], [10, 24, 1], [7, 26], [7, Hp - 14], [10, Hp - 12], [10, Hp - 0.2]], M.alu, { f: 0.5, seg: 24 }), x, y, 0), 'colonnette')));
+const R2_YF = 74, R2_BUTEE = { rho: 79, ang: 165, r: 3 };                    // flasques : plan milieu ; goupille de butée de l'axe 1 : rayon, angle dans le repère de la platine, rayon de la goupille
+function pxSocle2R(root, M, Hp) {
+  const alu = (o, k, ex) => { o.userData.coupe = 'alu'; if (ex) o.userData.ex = ex; root.add(fi(o, k)); return o; }, coins = [[-88, -88], [88, -88], [-88, 88], [88, 88]], vf = [-64, 0, 64].flatMap(x => [[x, -R2_YF], [x, R2_YF]]), b = R2_BUTEE;
+  alu(usine('2r-semelle', M.anod, u => u.plaque(pxRR(200, 200, 12, 7), 12, { c: 1.2, trous: coins.map(([x, y]) => ({ x, y, r: 3.3, R: 5.5, h: 6.8 })) })), 'semelle', [[0, 0, -1], 40, 0]);
+  alu(at(usine('2r-platine', M.anod, u => u.plaque(pxRR(170, 170, 12, 7), 10, { c: 1, trous: [{ x: 0, y: 0, r: 13, c: 1, n: 48 }, { x: -62, y: 0, r: 5.2, c: 0.5, n: 24 }, ...vf.map(([x, y]) => ({ x, y, r: 2.75, R: 5, h: 5.7 })),
+    ...polaire(18.75, [45, 225]).map(([x, y]) => ({ x, y, r: 1.7 })), ...polaire(18.75, [135, 315]).map(([x, y]) => ({ x, y, r: 1.6, prof: 6 })), ...polaire(25, [0, 90, 180, 270]).map(([x, y]) => ({ x, y, r: 2.05, prof: 8, bas: true })), ...polaire(b.rho, [b.ang]).map(([x, y]) => ({ x, y, r: b.r + 0.05, prof: 6.2, n: 20 }))] })), 0, 0, Hp), 'platine');
+  // Flasque : contour en I (pieds et semelle haute larges, taille cintrée), poche de 4 sur la face extérieure, fenêtre
+  const H = Hp - 12, I = coinsRonds([[-78, 0], [78, 0], [78, 15], [66, 36], [66, H - 36], [78, H - 15], [78, H], [-78, H], [-78, H - 15], [-66, H - 36], [-66, 36], [-78, 15]], [3, 3, 8, 18, 18, 8, 3, 3, 8, 18, 18, 8]);
+  const V = coinsRonds([[-71, 7], [71, 7], [71, 13], [59, 34], [59, H - 38], [66, H - 22], [66, H - 14], [-66, H - 14], [-66, H - 22], [-59, H - 38], [-59, 34], [-71, 13]], [3, 3, 6, 18, 18, 6, 3, 3, 6, 18, 18, 6]);   // poche : la semelle haute reste pleine, les vis de la platine s'y vissent
+  [-1, 1].forEach(s => alu(r2Rep(usine('2r-flasque', M.usin, u => u.plaque(I, 12, { c: 0.8, chant: { n: [0, 1], trous: [-64, 0, 64].map(x => ({ x, r: 2.55, prof: 12 })) }, poches: [{ P: V, h: 4, dans: [coinsRonds([[-49, 34], [49, 34], [49, H - 24], [-49, H - 24]], 16)] }] })), [0, s * (R2_YF - 6), 12], [0, s, 0], [0, 0, 1]), 'flasque', [[0, s, 0], 45, 0]));
   if (M.dark.opacity === 1 && !M.dark.transparent) {
-    const pl = pxTexMat('lab-2r', 256, 96, (c, w, h) => { c.fillStyle = '#C9CED4'; c.fillRect(0, 0, w, h); c.fillStyle = '#1E2126'; c.font = 'bold 26px sans-serif'; c.fillText('AC-2R/350', 10, 34); c.font = '16px sans-serif'; c.fillText('bras plan 2 axes · 1 kg', 10, 60); c.fillText('n° 24-0107', 10, 82); }, { roughness: 0.4, metalness: 0.5 });
-    root.add(fi(at(pxPlan(64, 24, pl, 0, 0, 0), 62, -62, 12.15), 'semelle'));
+    const pl = pxTexMat('lab-2r', 256, 80, (c, w, h) => { c.fillStyle = '#C9CED4'; c.fillRect(0, 0, w, h); c.fillStyle = '#1E2126'; c.font = 'bold 26px sans-serif'; c.fillText('AC-2R/350', 10, 30); c.font = '16px sans-serif'; c.fillText('bras plan 2 axes · 1 kg', 10, 52); c.fillText('n° 24-0107', 10, 71); }, { roughness: 0.4, metalness: 0.5 });
+    groupePose(root, 'marquage', [[0, -1, 0], 45, 0]).add(r2Rep(pxPlan(52, 16, pl, 0, 0, 0), [0, -R2_YF - 2.2, 12 + 20.5], [0, -1, 0], [0, 0, 1]));      // plaque constructeur, au fond de la poche du flasque avant
+    groupePose(root, 'vis_fixation', [[0, 0, 1], 30, 0]).add(...lotVis(M, 6, 12, coins.map(p => [...p, 12 - 6.8])));
+    groupePose(root, 'r2_vis_flasque', [[0, 0, 1], 60, 0]).add(...lotVis(M, 5, 14, vf.map(p => [...p, Hp + 10 - 5.7])));
   }
 }
 
@@ -117,87 +126,122 @@ function r2Rep(o, p, d, u) {
 // Fiche (côté moteur) et prise (côté câble) d'une liaison de moteur βiS. Repère : origine au bout du câble de la fiche, z vers la prise, y vers le détrompeur.
 // Fiches relevées sur la fig. 3 (a) de B-65302EN/01 (± 1 mm) : puissance AMP D-3200M 3-179554-3 (corps 22 × 20 × 25, collerette 26 × 22 × 4,3, nez 21 × 19 × 4,7) ;
 // codeur AMP D-2100D 1-1318115-6 (18 × 12,6 × 30,6). Prises : boîtiers 3-178129-6 (K240) et 1-1318118-6 (K241) ; leurs cotes (19 × 17 × 14 et 16 × 11 × 14), le
-// manchon de 10 mm sur le câble et le nez de la prise (6 mm de plus) sont déduits. Rend le groupe et la longueur utile (bout de la prise).
+// manchon de 10 mm sur le câble et le nez de la prise (6 mm de plus) sont déduits. Rend le groupe et la longueur utile (bout de la prise). Deux mailles : la fiche, la prise.
 function r2Prise(M, puiss) {
-  const g = new THREE.Group(), N = M.gaine || M.cable, G = M.gaineG || N, b = (lx, ly, lz, mat, y, z) => g.add(pxBox(lx, ly, lz, mat, 0, y, z, 0.8));
-  g.add(at(cyl('z', 4, 10, N, { f: 1.2 }), 0, 0, -10));                                       // manchon thermorétractable : le câble φ 6,4 entre dans la fiche
+  const g = new THREE.Group(), N = M.gaine || M.cable, G = M.gaineG || N, bloc = (u, lx, ly, z0, z1, y = 0, c = 0.6) => { u.repere([0, y, 0]).plaque(pxRR(lx, ly, 0.9, 2), z1 - z0, { z: z0, c }); u.repere(); };
+  const manchon = (u, r) => u.tour([[0, -10], [r, -10, 1], [r, 0], [0, 0]], { n: 18 }), nez = (u, a, b, z) => u.tour([[0, z], [a, z], [b, z + 4, 0.6], [0, z + 4]], { n: 18 });
   if (puiss) {
-    b(22, 20, 25, N, 0, 12.5); b(26, 22, 4.3, N, 0, 27.15); b(21, 19, 4.7, N, 0, 31.65); b(8, 2, 14, N, 10.6, 12);        // corps, collerette, nez, verrou
-    b(19, 17, 14, G, 0, 40); b(7, 1.6, 8, G, 8.9, 40);                                          // prise du câble, son verrou
-    g.add(at(pxRev([[4.2, 0], [2.9, 4]], G, { seg: 16 }), 0, 0, 47));
+    g.add(usine('2r-fiche-p', N, u => { manchon(u, 4); bloc(u, 22, 20, 0, 25); bloc(u, 26, 22, 25, 29.3); bloc(u, 21, 19, 29.3, 34); bloc(u, 8, 2, 5, 19, 10.8, 0.4); }),      // corps, collerette, nez, verrou
+      usine('2r-prise-p', G, u => { bloc(u, 19, 17, 34, 47); bloc(u, 7, 1.6, 36, 44, 9.1, 0.3); nez(u, 4.2, 2.9, 47); }));                                                    // prise du câble, son verrou
     return { g, L: 51, h: 20, w: 22 };
   }
-  b(18, 12.6, 24, N, 0, 12); b(16.4, 11.4, 6.6, N, 0, 27.3); b(6, 2.2, 12, N, 7.2, 14);          // corps, nez, verrou
-  b(16, 11, 14, G, 0, 36.6); b(6, 1.6, 8, G, 6.2, 36.6);
-  g.add(at(pxRev([[3.8, 0], [2.6, 4]], G, { seg: 16 }), 0, 0, 43.6));
+  g.add(usine('2r-fiche-c', N, u => { manchon(u, 4); bloc(u, 18, 12.6, 0, 24); bloc(u, 16.4, 11.4, 24, 30.6); bloc(u, 6, 2.2, 8, 20, 7.2, 0.4); }),                              // corps, nez, verrou
+    usine('2r-prise-c', G, u => { bloc(u, 16, 11, 30.6, 43.6); bloc(u, 6, 1.6, 32.6, 40.6, 6.2, 0.3); nez(u, 3.8, 2.6, 43.6); }));
   return { g, L: 47.6, h: 12.6, w: 18 };
+}
+// Presse-étoupe métallique creux (laiton nickelé) pour un câble de rayon rc, filetage M12 ou M16 × 1,5, vissé dans une paroi en z = 0, câble vers +z. Cotes [LAPP], SKINTOP MS-M : M12, clé 16,
+// longueur 26,5 dont 6,5 de filet, câbles φ 3,5 à 7 ; M16, clé 20, 33 dont 7, φ 4,5 à 10. Partage entre corps, écrou et dôme : déduit de la photo.
+function presseEtoupe2R(M, m, rc) {
+  const [cle, H] = m === 12 ? [16, 20] : [20, 26], rb = rc + 0.25, hexa = cercle(0, 0, cle / Math.sqrt(3) - 0.3, 6), e = cle / 2;
+  return usine('2r-pe|' + m + '|' + rc, M.metal, u => u.plaque(hexa, 0.24 * H, { c: 0.5, trous: [{ x: 0, y: 0, r: rb, n: 20 }] })
+    .tour([[rb, 0.24 * H], [e - 1.2, 0.24 * H], [e - 1.2, 0.3 * H], [rb, 0.3 * H]], { n: 20 }).plaque(hexa, 0.34 * H, { z: 0.3 * H, c: 0.5, trous: [{ x: 0, y: 0, r: rb, n: 20 }] })
+    .tour([[rb, 0.64 * H], [e - 0.9, 0.64 * H], [e - 0.9, 0.78 * H, 2.5], [rb + 1.6, H, 1.2], [rc + 0.07, H], [rc + 0.07, H - 1.5], [rb, H - 1.5]], { n: 20 }));      // au bout, la garniture serre le câble
+}
+// Boîtier de raccordement en aluminium moulé, posé en p (lx × ly × lz) : corps, couvercle à quatre vis M3 noyées. Déduit. Entier dans l'écorché, comme les câbles qu'il réunit.
+function r2Boitier(M, p, lx, ly, lz) {
+  const v = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [a * (lx / 2 - 4), b * (ly / 2 - 4)]), hc = 3.6;
+  const b = fi(at(new THREE.Group(), ...p), 'r2_boitier');
+  b.add(usine('2r-boitier', M.accent, u => u.plaque(pxRR(lx, ly, 3), lz - hc - 0.4, { c: 0.6 }).plaque(pxRR(lx, ly, 3), hc, { z: lz - hc, c: 0.7, trous: v.map(([x, y]) => ({ x, y, r: 1.7, R: 3, h: 2.7 })) })));
+  b.add(...lotVis(M, 3, 0, v.map(q => [...q, lz - 2.7]))); return b;
+}
+// Renvoi d'angle de la gaine φ 9 (bloc moulé en polyamide, déduit), sur son appui en p, vers le haut (s = 1) ou pendu dessous (s = −1) : la gaine y entre par +y, dans un vrai trou ; seul : une
+// seule patte (du côté −x), l'autre bout de la gaine sort par la face +x
+function r2Renvoi(M, parent, p, s, seul) {
+  const h = s > 0 ? 6 : 5.4, r = s > 0 ? 5.3 : 4.9, H = h + 5.8, P = coinsRonds(seul ? [[-14.5, 0], [9, 0], [9, H], [-9, H], [-9, 3], [-14.5, 3]] : [[-14.5, 0], [14.5, 0], [14.5, 3], [9, 3], [9, H], [-9, H], [-9, 3], [-14.5, 3]], seul ? [0, 0, 2.5, 2.5, 1, 1] : [0, 0, 1, 1, 2.5, 2.5, 1, 1], 4);
+  const o = r2Rep(usine('2r-renvoi|' + s + '|' + (seul ? 1 : 0), M.gaine || M.cable, u => u.plaque(P, 15.5, { c: 0.3, trous: [{ x: 0, y: h, r, prof: 13, c: 0.1, n: 20 }] })), [p[0], p[1] - 7, p[2]], [0, 1, 0], [0, 0, s]);
+  const g = fi(new THREE.Group(), 'r2_collier_cable'); parent.add(g); g.add(o, ...lotVis(M, 3, 0, (seul ? [-11.8] : [-11.8, 11.8]).map(x => [p[0] + x, p[1] + 0.8, p[2] + s * 3]), [0, 0, s]));
+}
+// Équerre des fiches du moteur 2 (tôle d'aluminium de 3, déduite), vissée sous le plat 1 : une aile verticale (face en y = yq) porte les deux fiches, tenues par des colliers de serrage en polyamide
+// passés dans ses lumières. xs : place des colliers ; zs : hauteurs des deux fiches ; dims : [épaisseur, largeur] de chacune.
+function r2Equerre(M, j1, z1, yq, xs, zs, dims) {
+  const bas = zs[1] - dims[1][1] / 2 - 5, H = z1 - 3 - bas, g = fi(new THREE.Group(), 'r2_equerre'); g.userData.coupe = 'alu'; j1.add(g);
+  const lum = zs.flatMap((z, k) => [-1, 1].map(s => { const y = z - bas + s * (dims[k][1] / 2 + 0.65); return { P: [[-2.4, y - 1.1], [2.4, y - 1.1], [2.4, y + 1.1], [-2.4, y + 1.1]], c: 0.2 }; }));
+  g.add(r2Rep(usine('2r-equerre', M.usin, u => { u.plaque(coinsRonds([[-15, 0], [15, 0], [15, H], [-15, H]], [5, 5, 0, 0]), 3, { c: 0.35, poches: lum }); }), [xs, yq - 3, bas], [0, 1, 0], [0, 0, 1]),
+    at(usine('2r-equerre-aile', M.usin, u => u.plaque(coinsRonds([[-15, 14], [15, 14], [15, yq], [-15, yq]], [4, 4, 0, 0]), 3, { c: 0.35 })), xs, 0, z1 - 3));
+  groupePose(j1, 'r2_equerre').add(...lotVis(M, 3, 0, [[xs - 8, 22, z1 - 3], [xs + 8, 22, z1 - 3]], [0, 0, -1]));
+  zs.forEach((z, k) => { const [h, w] = dims[k], y0 = yq - 3.03, y1 = yq + h + 0.03, ly = y1 - y0, lz = w + 0.06;
+    j1.add(fi(r2Rep(usine('2r-sangle|' + w, M.gaine || M.cable, u => { u.plaque(pxRR(lz + 2.4, ly + 2.4, 1.6, 3), 3.4, { c: 0.25, poches: [{ P: pxRR(lz, ly, 0.6, 1), c: 0.1 }] }); u.repere([0, ly / 2 + 2.5, 1.7], [0, 1, 0]).plaque(pxRR(5, 4.4, 0.8, 2), 2.6, { z: -1.3, c: 0.4 }); }),
+      [xs - 1.7, (y0 + y1) / 2, z], [1, 0, 0], [0, 1, 0]), 'r2_collier_cable')); });
 }
 // Collier à agrafe (« P-clip ») pour un câble de rayon rc : bande d'acier autour du câble, patte à plat sur l'appui, une vis M3 (tête φ 5,5).
 // Repère : z le long du câble, y vers l'appui (qui touche la bande en y = ro), x le long de la patte.
 function r2Agrafe(M, rc) {
-  const g = new THREE.Group(), ri = rc + 0.1, ro = ri + 0.8;
-  g.add(pxRev([[ri, -3], [ro, -3], [ro, 3], [ri, 3]], M.metal, { open: true, f: 0.05, seg: 28 }), pxBox(ro + 9.6, 1.2, 6, M.metal, (ro + 9.6) / 2, ro - 0.6, 0, 0.3), pxVis(2.75, [ro + 5, ro - 1.2, 0], [0, -1, 0], M.metal));
+  const g = new THREE.Group(), ri = rc + 0.3, ro = rc + 0.9; g.userData.coupe = 'pose';
+  g.add(usine('2r-agrafe|' + rc, M.metal, u => { u.tour([[ri, -3], [ro, -3], [ro, 3], [ri, 3]], { n: 24 }); u.repere([(ro + 9.6) / 2, ro, 0], [0, -1, 0]).plaque(pxRR(ro + 9.6, 6, 2, 3), 1.2, { c: 0.25 }); }), ...lotVis(M, 3, 0, [[ro + 5, ro - 1.2, 0]], [0, -1, 0]));
   return g;
 }
 // Bride en oméga (bande pliée, deux pieds, deux vis M3) autour d'un corps de largeur w et de hauteur h posé sur l'appui. Repère : origine sur l'appui, y s'en éloigne, z le long du corps.
-function r2Bride(M, w, h, l = 8) {
-  const g = new THREE.Group(), t = 1.2, m = M.metal, pied = 8;
-  g.add(pxBox(w + 2 * t, t, l, m, 0, h + t / 2 + 0.2, 0, 0.3));
-  [-1, 1].forEach(s => g.add(pxBox(t, h + t + 0.2, l, m, s * (w / 2 + t / 2), (h + t + 0.2) / 2, 0, 0.3), pxBox(pied, t, l, m, s * (w / 2 + t + pied / 2), t / 2, 0, 0.3), pxVis(2.75, [s * (w / 2 + t + pied / 2 + 0.3), t, 0], [0, 1, 0], m)));
+function r2Bride(M, w, h, l = 6) {
+  const g = new THREE.Group(), t = 1.2, a = w / 2 + 0.2, b = a + t, f = b + 8, H = h + 0.25; g.userData.coupe = 'pose';
+  g.add(usine('2r-bride|' + [w, h, l], M.metal, u => u.plaque(coinsRonds([[-f, 0], [-a, 0], [-a, H], [a, H], [a, 0], [f, 0], [f, t], [b, t], [b, H + t], [-b, H + t], [-b, t], [-f, t]], [0, 0, 0.4, 0.4, 0, 0, 0, 0.6, 1.5, 1.5, 0.6, 0], 3), l, { z: -l / 2, c: 0.2 })),
+    ...lotVis(M, 3, 0, [[-b - 4.4, t, 0], [b + 4.4, t, 0]], [0, 1, 0]));
   return g;
 }
 // Lanterne du servomoteur d'un axe du 2R, sous le plat porteur (axe vertical en x, bride du moteur en fl, plat en fl + hL). Le moteur tient par les trous de sa bride, comme sur la machine
 // de FANUC (B-65302EN/01, fig. 3 (a)) : β0.2iS, 2 trous φ 4,5 sur φ 46, à 45° dans le repère du moteur (le moteur est retourné : 135° et 315° dans la scène). Deux vis M4 à six pans creux
-// traversent le moteur de part en part (site : M4 × 45, têtes dans les poches du flasque arrière) et se vissent dans une plaque ronde φ 58 × 8 (aluminium ; alésage φ 30 : le centrage du moteur). Quatre colonnes φ 7 (acier, goujons M4 vissés dans le plat) la relient
-// au plat, sur les axes x et y (ρ = 24,5), loin des vis du moteur (135° et 315°) et des taraudages a-b de la bride du réducteur (45° et 225°, vis M3 par-dessous). Vis des colonnes : par-dessous,
-// hors de l'emprise □ 40 du moteur. Tout est déduit (le 2R n'a pas de fabricant) sauf les trous de la bride du moteur. Fichier autonome : le moteur de remplacement (β0.4iS × 2/3, `Mo.s`)
+// traversent le moteur de part en part (site : M4 × 45, têtes dans les poches du flasque arrière) et se vissent dans le fond de la lanterne (alésage φ 30 : le centrage du moteur). La lanterne est
+// une seule pièce tournée puis fraisée (aluminium, φ 60 × 32) : fond de 8, quatre piliers sur les axes x et y, loin des vis du moteur (135° et 315°) et des taraudages a-b de la bride du
+// réducteur (45° et 225°, vis M3 par-dessous), couronne de 4 contre le plat ; par ses fenêtres on voit et on serre l'accouplement. Quatre vis M4 × 35, lamées par-dessous hors de l'emprise □ 40 du
+// moteur, la traversent jusque dans le plat. Tout est déduit (le 2R n'a pas de fabricant) sauf les trous de la bride du moteur. Fichier autonome : le moteur de remplacement (β0.4iS × 2/3, Mo.s)
 // a quatre trous φ 3,7 sur φ 46,7 (bride de 4, centrage φ 33,3) : quatre vis M3, alésage φ 33,3. Les vis ne se dessinent qu'en modèle vivant (live).
 function r2Lanterne(M, live, parent, x, fl, hL, Mo, mo) {
-  const sc = Mo.s || 1, m = M.metal, ep = 8, rc = 24.5, col = [0, 90, 180, 270].map(a => [x + rc * Math.cos(a * DEG), rc * Math.sin(a * DEG)]);
-  const mot = sc === 1 ? { ang: [135, 315], rt: 23, r: 3.5, eb: 7.4, dc: 30 } : { ang: [45, 135, 225, 315], rt: 35 * sc, r: 2.75, eb: 6 * sc, dc: 50 * sc };     // r : rayon de la tête de vis (M4 : φ 7 ; M3 : φ 5,5)
-  // site : la plaque est taraudée M4 sous les deux trous du moteur (vis longues, visBrideB02)
-  const tar = sc === 1 ? mot.ang.map(a => [mot.rt * Math.cos(a * DEG), mot.rt * Math.sin(a * DEG), 2]) : [];
-  parent.add(fi(at(pxExt(pxDisc(29, 96), ep, M.alu, { b: 0.8, holes: [[0, 0, mot.dc / 2], ...tar] }), x, 0, fl + ep / 2), 'r2_plaque_moteur'));
-  col.forEach(c => parent.add(fi(at(cyl('z', 3.5, hL - ep, m, { f: 0.4 }), c[0], c[1], fl + ep), 'r2_colonne_lanterne')));
+  const sc = Mo.s || 1, ep = 8, ro = 30, ri = 22, rc = 25, axes = [0, 90, 180, 270], pol = (r, a) => [r * Math.cos(a * DEG), r * Math.sin(a * DEG)];
+  const mot = sc === 1 ? { ang: [135, 315], rt: 23, dc: 30 } : { ang: [45, 135, 225, 315], rt: 35 * sc, eb: 6 * sc, dc: 50 * sc };
+  const lant = fi(at(usine('2r-lanterne|' + sc, M.usin, u => {
+    const tar = sc === 1 ? mot.ang.map(a => { const [px, py] = pol(mot.rt, a); return { x: px, y: py, r: 2 }; }) : [], vis = axes.map(a => { const [px, py] = pol(rc, a); return { x: px, y: py, r: 2.2, R: 3.7, h: 4.4 }; });
+    u.plaque(cercle(0, 0, ro, 64), ep, { c: 0.8, trous: [{ x: 0, y: 0, r: mot.dc / 2, n: 48 }, ...tar, ...vis.map(({ x: px, y: py, r, R, h }) => ({ x: px, y: py, r, c: 0, R2: R, h2: h }))] });
+    axes.forEach(a => u.secteur(ri, ro, a - 20, a + 20, ep, hL - 4));
+    vis.forEach(v => { const T = cercle(v.x, v.y, v.r, 12); u.bande(T, ep, T, hL - 4, contourN(T), 0, -1); });
+    u.plaque(cercle(0, 0, ro, 64), 4, { z: hL - 4, c: 0.5, trous: [{ x: 0, y: 0, r: ri, n: 48 }, ...vis.map(({ x: px, y: py, r }) => ({ x: px, y: py, r, c: 0 }))] });
+  }), x, 0, fl), 'r2_lanterne'); lant.userData.coupe = 'alu'; lant.userData.ex = [[0, 0, -1], 18, 1]; parent.add(lant);
   if (!live) return;
-  const vm = fi(new THREE.Group(), 'r2_vis_moteur'), vc = fi(new THREE.Group(), 'r2_vis_colonne');
-  // site : deux M4 × 45 passées par l'arrière du β0.2iS, têtes dans les poches du flasque arrière, 5,3 mm dans la plaque (visBrideB02, comme sur le SR-3iA) ;
+  // site : deux M4 × 45 passées par l'arrière du β0.2iS, têtes dans les poches du flasque arrière, 5,3 mm dans la lanterne (visBrideB02, comme sur le SR-3iA) ;
   // fichier autonome : têtes sur la face arrière de la bride du moteur de remplacement
   if (sc === 1 && mo) visBrideB02(M, mo, 'r2_vis_moteur');
-  else mot.ang.forEach(a => vm.add(pxVis(mot.r, [x + mot.rt * Math.cos(a * DEG), mot.rt * Math.sin(a * DEG), fl - mot.eb], [0, 0, -1], m)));
-  col.forEach(c => vc.add(pxVis(3.5, [c[0], c[1], fl], [0, 0, -1], m)));                                                                       // têtes sous la plaque, à côté de la bride
-  parent.add(vc); if (vm.children.length) parent.add(vm);
+  else groupePose(parent, 'r2_vis_moteur').add(...lotVis(M, 3, 10, mot.ang.map(a => { const [px, py] = pol(mot.rt, a); return [x + px, py, fl - mot.eb]; }), [0, 0, -1]));
+  groupePose(parent, 'r2_vis_lanterne', [[0, 0, -1], 62, 1]).add(...lotVis(M, 4, 35, axes.map(a => { const [px, py] = pol(rc, a); return [x + px, py, fl + 4.4]; }), [0, 0, -1]));
 }
 // Butées, visserie des deux Harmonic Drive CSF-8-50-2XH-F et repères de zéro du 2R. Platine : dessus en Hp + 10 ; plat 1 : de z1 à z1 + 12 ; plat 2 : de z2 à z2 + 10 ; L1 : entraxe.
 function r2Pieces(M, root, j1, j2, Hp, z1, z2, L1) {
-  const J = R2.joints, m = M.metal, vis = (g, pts, z) => pts.forEach(p => g.add(pxVis(2.75, [p[0], p[1], z], [0, 0, 1], m)));
-  const grp = (parent, k) => { const g = fi(new THREE.Group(), k); parent.add(g); return g; };
-  // Butées : une goupille d'acier fixe et un plot d'acier tournant, à l'opposé du zéro. Le plot touche la goupille à 3° au-delà de la limite logicielle (déduit : la
-  // marge garde la limite de l'atelier, ± 170° et ± 150°, hors de portée du choc). Face plane contre goupille ronde : la demi-largeur du plot est rho·sin(180° − contact) − rayon.
-  const a1 = 180 - (J[0].max + 3), a2 = 180 - (J[1].max + 3), rho1 = 42, rp1 = 2, w1 = rho1 * Math.sin(a1 * DEG) - rp1, rho2 = 32, rp2 = 4, w2 = rho2 * Math.sin(a2 * DEG) - rp2;
-  grp(root, 'r2_goupille_butee').add(at(cyl('z', rp1, 22, m, { f: 0.4 }), -rho1, 0, Hp + 10));                          // φ 4 × 28, enfoncée de 6 dans la platine
-  grp(j1, 'r2_plot_butee').add(pxBox(10, 2 * w1, 12, m, rho1, 0, z1 - 6, 0.5));                                           // sous le plat 1, radialement de 37 à 47
-  vis(grp(j1, 'r2_vis_plot_butee'), [[rho1 - 3.3, 0], [rho1 + 3.3, 0]], z1 + 12);
-  const hp2 = z2 - 4.5 - (z1 + 12);
-  grp(j1, 'r2_goupille_butee').add(at(cyl('z', rp2, hp2, m, { f: 0.6 }), L1 - rho2, 0, z1 + 12));                        // φ 8, enfoncée de 6 dans le plat 1
-  grp(j2, 'r2_plot_butee').add(pxBox(11, 2 * w2, 14, m, rho2, 0, z2 - 7, 0.8));
-  vis(grp(j2, 'r2_vis_plot_butee'), [[rho2, -6], [rho2, 6]], z2 + 10);
-  // Visserie des deux CSF-8 [HD-MINI] : bride de sortie, 4 × M3 sur φ 15,5 (tab. 193-1, 2,0 N·m), têtes sur le dessus du plat mené, qui traversent le plat (et la cale de l'axe 1)
+  const J = R2.joints, m = M.metal, vis = (parent, k, d, L, pts, z, s = 1) => groupePose(parent, k).add(...lotVis(M, d, L, pts.map(p => [p[0], p[1], z]), [0, 0, s]));
+  // Butées : une goupille d'acier fixe et un plot tournant, à l'opposé du zéro. Le plot porte deux vis sans tête opposées, freinées par un contre-écrou (ISO 4035) : on règle au dixième
+  // l'angle où elles touchent la goupille, ici 3° au-delà de la limite logicielle (déduit : la marge garde la limite de l'atelier, ± 170° et ± 150°, hors de portée du choc). Bout plat contre
+  // goupille ronde : du bout de la vis au plan médian du plot, rho·sin(180° − contact) − rayon. Axe 1 : à 79 de l'axe, sous les câbles (la goupille s'arrête 1,5 mm sous la gaine du plat).
+  const contact = (i, rho, r) => rho * Math.sin((180 - (J[i].max + 3)) * DEG) - r, B = R2_BUTEE, a = B.ang * DEG, rho2 = 32, r2 = 4;
+  const plot = (parent, rho, ang, z, t, w, o) => {
+    const pose = g => { g.position.set(rho * Math.cos(ang), rho * Math.sin(ang), z); g.rotation.z = ang; return g; };
+    pose(groupePose(parent, 'r2_plot_butee')).add(usine('2r-plot|' + w, m, u => {
+      u.plaque(pxRR(o.lr, 2 * o.c, 1.5, 3), t, { c: 0.6, trous: [-1, 1].map(s => ({ x: s * o.xv, y: 0, r: 1.7, R2: 3, h2: 3.2 })) });
+      [-1, 1].forEach(s => u.repere([0, s * o.c, o.h], [0, s, 0]).plaque(cercle(0, 0, o.cle / Math.sqrt(3), 6), o.m, { c: 0.4 }).tour([[0, o.m], [o.d / 2, o.m], [o.d / 2, w - o.c - 0.4], [o.d / 2 - 0.4, w - o.c], [0, w - o.c]], { n: 16 }));
+    }));
+    pose(groupePose(parent, 'r2_vis_plot_butee')).add(...lotVis(M, 3, o.L, [[-o.xv, 0, 3.2], [o.xv, 0, 3.2]], [0, 0, -1]));
+  };
+  groupePose(root, 'r2_goupille_butee').add(at(cyl('z', B.r, 21.5, m, { f: 0.6 }), B.rho * Math.cos(a), B.rho * Math.sin(a), Hp + 4));                              // φ 6 × 21,5, enfoncée de 6 dans la platine
+  plot(j1, B.rho, a - Math.PI, z1 - 20, 20, contact(0, B.rho, B.r), { lr: 14, c: 3.4, xv: 4, h: 4.6, d: 4, cle: 7, m: 2.2, L: 20 });                              // M4 × 0,7 ; contre-écrou bas, clé 7
+  groupePose(j1, 'r2_goupille_butee').add(at(cyl('z', r2, z2 - 4.5 - (z1 + 6), m, { f: 0.6 }), L1 - rho2, 0, z1 + 6));                                         // φ 8, enfoncée de 6 dans le plat 1
+  plot(j2, rho2, 0, z2 - 14, 14, contact(1, rho2, r2), { lr: 16, c: 5.5, xv: 4.6, h: 7, d: 5, cle: 8, m: 2.7, L: 14 });                                         // M5 × 0,8 ; clé 8
+  // Visserie des deux CSF-8 [HD-MINI] : bride de sortie, 4 × M3 sur φ 15,5 (tab. 193-1, 2,0 N·m), têtes noyées dans le dessus du plat mené, qui traversent le plat (et la cale de l'axe 1)
   // jusque dans les taraudages de la sortie ; bride carrée, 2 × M3 sur φ 37,5 (tab. 192-1, 0,85 N·m) dans les taraudages a-b (45° et 225°), par-dessous : c'est le montage du catalogue
   // (« Part A », fig. 193-1), les vis traversent le plat porteur depuis la lanterne, tête sur son dessous. Deux vis de plus (déduit) dans les trous lisses c-d (135° et 315°), par-dessus.
-  // Face supérieure de la bride : face côté moteur + 5,5 (tab. 184-1, F) ; l'axe 2 y est lamé de 1,32. Dessous des plats porteurs : Hp (platine) et z1 (plat 1).
-  const sortie = [0, 90, 180, 270].map(a => [7.75 * Math.cos(a * DEG), 7.75 * Math.sin(a * DEG)]), bride = (x, an) => an.map(a => [x + 18.75 * Math.cos(a * DEG), 18.75 * Math.sin(a * DEG)]);
-  const zb2 = z1 + 12 - Math.max(0, 24.5 - (z2 - (z1 + 12))), dessous = (g, pts, z) => pts.forEach(p => g.add(pxVis(2.75, [p[0], p[1], z], [0, 0, -1], m)));
-  vis(grp(j1, 'r2_vis_sortie_hd'), sortie, z1 + 12);
-  vis(grp(j2, 'r2_vis_sortie_hd'), sortie, z2 + 10);
-  dessous(grp(root, 'r2_vis_bride_hd'), bride(0, [45, 225]), Hp);
-  dessous(grp(j1, 'r2_vis_bride_hd'), bride(L1, [45, 225]), z1);
-  vis(grp(root, 'r2_vis_bride_hd_cd'), bride(0, [135, 315]), Hp + 10 + 5.5);
-  vis(grp(j1, 'r2_vis_bride_hd_cd'), bride(L1, [135, 315]), zb2 + 5.5);
+  // Face supérieure de la bride : face côté moteur + 5,5 (tab. 184-1, F). Dessous des plats porteurs : Hp (platine) et z1 (plat 1).
+  const bride = (x, an) => polaire(18.75, an).map(([px, py]) => [x + px, py]), sortie = polaire(7.75, [0, 90, 180, 270]), zb2 = z1 + 12 - Math.max(0, 24.5 - (z2 - (z1 + 12)));
+  vis(j1, 'r2_vis_sortie_hd', 3, 11.4, sortie, z1 + 12 - 3.4); vis(j2, 'r2_vis_sortie_hd', 3, 6.5, sortie, z2 + 10 - 3.4);
+  vis(root, 'r2_vis_bride_hd', 3, 9.9, bride(0, [45, 225]), Hp, -1); vis(j1, 'r2_vis_bride_hd', 3, 11.9, bride(L1, [45, 225]), z1, -1);      // tiges arrêtées à la face du réducteur : le modèle de l'organe n'a pas de taraudage
+  vis(root, 'r2_vis_bride_hd_cd', 3, 10, bride(0, [135, 315]), Hp + 10 + 5.5); vis(j1, 'r2_vis_bride_hd_cd', 3, 10, bride(L1, [135, 315]), zb2 + 5.5);
   // Repères de zéro : un trait de chaque côté de l'articulation, sur +y ; alignés, l'angle est nul (pratique FANUC B-83494EN § 8.3, « scribe marks » ; place et longueur déduites)
-  const trait = (g, l, x, y, z, mat) => g.add(box(0.9, l, 0.3, mat, x, y, z + 0.15));
-  trait(grp(root, 'r2_repere_zero'), 9, 0, 36.5, Hp + 10, m);                                                             // platine sombre : trait clair
-  const zj1 = grp(j1, 'r2_repere_zero');                                                                                  // plats clairs : trait sombre, sur la partie plane du dessus
-  trait(zj1, 7, 0, 24.5, z1 + 12, M.gaine); trait(zj1, 5, L1, 25.5, z1 + 12, M.gaine);
-  trait(grp(j2, 'r2_repere_zero'), 5, 0, 19.5, z2 + 10, M.gaine);
+  const trait = (parent, l, x, y, z, mat) => groupePose(parent, 'r2_repere_zero').add(box(0.9, l, 0.3, mat, x, y, z + 0.15));
+  trait(root, 9, 0, 39.5, Hp + 10, m);                                                                                     // platine noire : trait clair
+  trait(j1, 7, 0, 28.5, z1 + 12, M.gaine); trait(j1, 5, L1, 25.5, z1 + 12, M.gaine); trait(j2, 5, 0, 21.5, z2 + 10, M.gaine);   // plats clairs : trait sombre, sur la partie plane du dessus
 }
+// Points d'un cercle de perçage de rayon r, aux angles donnés (degrés)
+const polaire = (r, angles) => angles.map(a => [r * Math.cos(a * DEG), r * Math.sin(a * DEG)]);

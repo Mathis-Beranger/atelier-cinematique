@@ -206,9 +206,9 @@ function pxVentouseDelta(live, M, len) {
   return g;
 }
 // Outils des bras plans : vanne de dépose de colle, seringue de pâte à braser, pistolet automatique de peinture, ventouse au bout de la tige du vérin
-function pxOutilsPlans(live, M, zh) {
+function pxOutilsPlans(live, M, zh, yh = 10) {
   const mat = pxLive(live, M), mk = () => new THREE.Group();
-  const hose = (g, y, z, m) => { if (live) g.add(pxTuyau([[0, y, z], [0, y + 6, z + 3], [0, y + 9, z + 22], [0, 12, zh - 40], [0, 10, zh + 2]], 1.6, mat(m))); };
+  const hose = (g, y, z, m) => { if (live) g.add(pxTuyau([[0, y, z], [0, y + 6, z + 3], [0, y + 9, z + 22], [0, yh + 2, zh - 40], [0, yh, zh + 2]], 1.6, mat(m))); };
   const glue = mk();     // vanne à pointeau : aiguille inox, embase Luer, corps en aluminium, arrivée de colle
   glue.add(pxRev([[0.5, 0], [0.9, 0.6], [0.9, 9]], mat('steel'), { f: 0.05, seg: 10 }), pxRev([[2, 9], [3.3, 10.5], [3.3, 13.5], [2.6, 15]], mat('amber'), { f: 0.3, seg: 16 }),
     pxRev([[4.6, 15], [8, 17.5], [8, 31], [7, 32]], mat('alu'), { f: 0.5, seg: 32 }), pxRev([[8.3, 20], [8.3, 22]], mat('aluB'), { f: 0.2, seg: 32 }));
