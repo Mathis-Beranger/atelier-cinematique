@@ -135,7 +135,7 @@ float parcours(vec3 O, vec3 D, float best, uint g, bool oeil) {
 const PH_TRACE = PH_COMMUN + PH_PARCOURS + String.raw`
 uniform sampler2D uA, uB; uniform vec4 uSol, uSolR; layout(location = 0) out uvec4 oH;
 // Plan de travail et fond d'un seul tenant (cyclorama de studio) : table z = uSol.x, qui remonte par un quart de cylindre jusqu'à un mur, derrière le sujet. Région convexe : le rayon en sort une seule fois.
-// uSol : hauteur, 1 s'il y en a un, rayon du congé ; uSolR : centre du sujet (x, y), direction du fond (cosinus, sinus) ; uSol.w : distance du mur
+// uSol : hauteur, sens (1 : posé dessus ; -1 : retourné, pour un composant vu par-dessous ; 0 : pas de table), rayon du congé ; uSolR : centre du sujet (x, y), direction du fond (cosinus, sinus) ; uSol.w : distance du mur
 float cyclo(vec3 o, vec3 d) {
   float z = o.z - uSol.x, s = dot(o.xy - uSolR.xy, uSolR.zw), ds = dot(d.xy, uSolR.zw); if (z <= 0.0 || s >= uSol.w) return 1e30;
   float t = min(d.z < 0.0 ? -z / d.z : 1e30, ds > 0.0 ? (uSol.w - s) / ds : 1e30); if (t > 1e29) return t; float r = uSol.z, S = uSol.w - r; vec2 q = vec2(s + ds * t - S, z + d.z * t - r);
@@ -144,7 +144,7 @@ float cyclo(vec3 o, vec3 d) {
 }
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy); vec4 a = texelFetch(uA, px, 0); if (a.w == 0.0) { oH = uvec4(0u); return; }
-  vec3 d = texelFetch(uB, px, 0).xyz; float t0 = uSol.y > 0.0 ? cyclo(a.xyz, d) : 1e30;
+  vec3 d = texelFetch(uB, px, 0).xyz; float t0 = uSol.y != 0.0 ? cyclo(vec3(a.xy, uSol.x + (a.z - uSol.x) * uSol.y), vec3(d.xy, d.z * uSol.y)) : 1e30;
   bool oeil = texelFetch(uB, px, 0).w < 0.0; float t = parcours(a.xyz, d, t0, pcg(uint(px.x) + pcg(uint(px.y) + pcg(oeil ? 5u : uint(uGraine)))), oeil);
   uint f = pInst; if (pDos) f |= 1u << 20u;
   if (pInst != SOL && pDos && pTa > 0.0) {                                 // le rayon a traversé le plan de coupe à l'intérieur d'un solide : c'est la section qu'on voit
@@ -271,8 +271,8 @@ void main() {
   }
   vec3 P = O + D * t, V = -D, Ng, dec = vec3(0.0); Surf S; S.emis = vec3(0.0); S.F82 = vec3(1.0); float cone = c.w + t * (camera ? uPix : 0.02), portee = 1.0; bool mince = false;
   if (sol) {                                                               // ----- plan de travail -----
-    float s = dot(P.xy - uSolR.xy, uSolR.zw) - uSol.w + uSol.z, z = P.z - uSol.x - uSol.z; vec2 nn = s > 0.0 ? (z < 0.0 ? -normalize(vec2(s, z)) : vec2(-1, 0)) : vec2(0, 1); Ng = vec3(uSolR.zw * nn.x, nn.y);
-    vec3 p = vec3(P.xy - uSolR.xy, 0.0) + vec3(uSolR.zw, 0.0) * max(P.z - uSol.x, 0.0); float net = 1.0 - smoothstep(0.2, 0.7, cone / 0.5), g1 = grN(p / 0.55) - 0.5, g2 = grN(p / 3.1 + 5.7) - 0.5, g3 = grN(p / 90.0 + 2.3) - 0.5;
+    float s = dot(P.xy - uSolR.xy, uSolR.zw) - uSol.w + uSol.z, h = (P.z - uSol.x) * uSol.y, z = h - uSol.z; vec2 nn = s > 0.0 ? (z < 0.0 ? -normalize(vec2(s, z)) : vec2(-1, 0)) : vec2(0, 1); Ng = vec3(uSolR.zw * nn.x, nn.y * uSol.y);
+    vec3 p = vec3(P.xy - uSolR.xy, 0.0) + vec3(uSolR.zw, 0.0) * max(h, 0.0); float net = 1.0 - smoothstep(0.2, 0.7, cone / 0.5), g1 = grN(p / 0.55) - 0.5, g2 = grN(p / 3.1 + 5.7) - 0.5, g3 = grN(p / 90.0 + 2.3) - 0.5;
     S.diff = uSolC.rgb * (1.0 + 0.05 * net * g1 + 0.03 * g2 + 0.02 * g3); float r = clamp(uSolC.w + 0.08 * g2 + 0.02 * g3, 0.08, 1.0);
     vec3 G = vec3(grN((p + vec3(0.12, 0, 0)) / 0.55) - grN((p - vec3(0.12, 0, 0)) / 0.55), grN((p + vec3(0, 0.12, 0)) / 0.55) - grN((p - vec3(0, 0.12, 0)) / 0.55), 0.0);
     S.N = normalize(Ng - (G - Ng * dot(G, Ng)) * 0.06 * net); S.Nv = Ng; S.T = vec3(1, 0, 0); S.F0 = vec3(0.04); S.ax = S.ay = max(r * r, 1e-3); S.vernis = 0.0; S.av = 0.01;

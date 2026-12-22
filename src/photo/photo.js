@@ -11,14 +11,14 @@ const PHOTO_F = 24;                                                         // h
 // d : direction, k : distance, t : demi-côtés, L : luminance, c : teinte
 const PHOTO_PLATEAU = {
   sources: [
-    { nom: 'boite', d: [-0.62, -0.28, 0.74], k: 3.0, t: [1.15, 0.8], L: 8.5, c: [1, 0.975, 0.945] },         // grande boîte à lumière : devant, à gauche, en haut
-    { nom: 'plafond', d: [0.12, 0.45, 0.9], k: 3.1, t: [1.3, 0.55], L: 3.4, c: [0.97, 0.985, 1] },           // rampe au-dessus, un peu en arrière : dessine les dessus
+    { nom: 'boite', d: [-0.62, -0.28, 0.74], k: 3.0, t: [1.15, 0.8], L: 11, c: [1, 0.975, 0.945] },         // grande boîte à lumière : devant, à gauche, en haut
+    { nom: 'plafond', d: [0.12, 0.45, 0.9], k: 3.1, t: [1.3, 0.55], L: 2.6, c: [0.97, 0.985, 1] },           // rampe au-dessus, un peu en arrière : dessine les dessus
     { nom: 'contre', d: [0.5, 0.78, 0.36], k: 3.2, t: [0.22, 1.0], L: 12, c: [0.95, 0.975, 1] },            // bande verticale derrière, à droite : liseré des arêtes
     { nom: 'fond', d: [0, 0.80, 0.62], k: 3.9, t: [2.2, 0.35], L: 12, c: [1, 0.985, 0.96], vise: [0, 7.2, 1.2] },      // rampe tournée vers le fond : le détache du sujet
-    { nom: 'debouchage', d: [0.93, -0.3, 0.32], k: 3.6, t: [0.8, 1.0], L: 0.8, c: [0.95, 0.975, 1] },        // panneau blanc à droite : relève les ombres
+    { nom: 'debouchage', d: [0.93, -0.3, 0.32], k: 3.6, t: [0.8, 1.0], L: 0.45, c: [0.95, 0.975, 1] },        // panneau blanc à droite : relève les ombres
   ],
-  ciel: [[-1, 0.05], [-0.2, 0.06], [0, 0.07], [0.25, 0.13], [0.7, 0.22], [1, 0.26]], cielC: [0.975, 0.99, 1.0],   // [sin(hauteur), luminance] : murs clairs du studio, dans la pénombre
-  clair: { table: [0.74, 0.72, 0.69], r: 0.5, fond: [0.80, 0.765, 0.715], expo: 1.35 }, sombre: { table: [0.055, 0.058, 0.063], r: 0.36, fond: [0.030, 0.032, 0.036], expo: 1.0 },
+  ciel: [[-1, 0.03], [-0.2, 0.037], [0, 0.043], [0.25, 0.08], [0.7, 0.136], [1, 0.16]], cielC: [0.975, 0.99, 1.0],   // [sin(hauteur), luminance] : murs clairs du studio, dans la pénombre
+  clair: { table: [0.60, 0.585, 0.56], r: 0.5, fond: [0.80, 0.765, 0.715], expo: 1.36 }, sombre: { table: [0.07, 0.073, 0.079], r: 0.48, fond: [0.036, 0.038, 0.043], expo: 1.35 },
   ouverture: 14, vign: 0.3,
 };
 
@@ -34,15 +34,17 @@ function photoVeut() {
 
 // ----- Appelée à chaque image par la boucle de l'atelier et de l'inspecteur : vrai si l'image temps réel n'est pas à redessiner -----
 // rendre : dessine l'image temps réel (elle sert de départ au fondu)
-const _phF = new Float32Array(16), _phI = new Int32Array(_phF.buffer);
+const _phF = new Float32Array(16), _phI = new Int32Array(_phF.buffer), _phV = new THREE.Vector2();
+// Définition de la photo : celle de l'écran, quel que soit le palier du régulateur de qualité ; sur un petit écran, jusqu'à deux pixels calculés par pixel (8,3 millions en tout)
+function photoRatio() { T.renderer.getSize(_phV); const d = window.devicePixelRatio || 1; return Math.min(Math.max(d, Math.min(2, Math.sqrt(8.3e6 / Math.max(1, _phV.x * _phV.y)))), T.caps.maxTex / Math.max(_phV.x, _phV.y)); }
 function photoTient(lieu, now, rendre) {
   if (!photoVeut()) return false;
   const P = PHOTO, cam = lieu === 'insp' ? INSP.camera : T.camera, occupe = lieu === 'insp' ? !!(PHYS.on || INSP.anim || INSP.an || INSP.exTo || INSP.peelTo || INSP.cam) : !!(playing || T.busy || (T.cam && T.cam.on) || T.op || schema || T.fovTo !== undefined && Math.abs(cam.fov - T.fovTo) > 0.02);
   let bouge = occupe || P.lieu !== lieu || !P.cam;
   if (!bouge) { const c = P.cam, p = cam.position, q = cam.quaternion, e = c.eps; bouge = Math.abs(p.x - c.p.x) + Math.abs(p.y - c.p.y) + Math.abs(p.z - c.p.z) > e || Math.abs(q.x - c.q.x) + Math.abs(q.y - c.q.y) + Math.abs(q.z - c.q.z) + Math.abs(q.w - c.q.w) > 3e-5 || Math.abs(cam.fov - c.f) > 1e-3; }
   if (!occupe) { const s = photoSigne(lieu); if (s !== P.signe) { P.signe = s; bouge = true; } }
-  if (bouge) { P.lieu = lieu; const c = lieu === 'insp' ? INSP.controls.target : T.controls.target; P.cam = { p: cam.position.clone(), q: cam.quaternion.clone(), f: cam.fov, eps: 2e-5 * cam.position.distanceTo(c) }; P.t0 = now; photoArret(); return false; }
-  if (now - P.t0 < P.attente || document.hidden || T.perdu) return false;
+  if (bouge) { const doux = P.lieu === lieu && !PHYS.on; P.lieu = lieu; const c = lieu === 'insp' ? INSP.controls.target : T.controls.target; P.cam = { p: cam.position.clone(), q: cam.quaternion.clone(), f: cam.fov, eps: 2e-5 * cam.position.distanceTo(c) }; P.t0 = now; photoArret(doux); if (P.sortie) photoSortie(); return false; }
+  if (P.sortie) photoSortie(); if (now - P.t0 < P.attente || document.hidden || T.perdu) return false;
   if (!P.marche && now - P.t0 < 15000 && (window.atelierCalme === false || typeof PHM !== 'undefined' && PHM.veut && PHM.veut() && !PHM.pret)) return false;      // modèles ou états de surface encore en chemin : la photo les attend
   if (T.reg) T.reg.ign = Math.max(T.reg.ign, 4);                            // le calcul occupe la carte graphique : le régulateur de qualité ne juge pas ces images
   if (!P.marche) { P.marche = true; P.rendre = rendre; P.fige = false; P.bilan = { debut: now }; try { P.gen = photoSeance(lieu, cam); } catch (e) { photoEchec(e); return false; } requestAnimationFrame(photoTic); }
@@ -52,7 +54,7 @@ function photoTient(lieu, now, rendre) {
 }
 // Empreinte de la scène : places, visibilité, opacité, coupe, taille de l'image, thème. Tout changement relance la photo.
 function photoSigne(lieu) {
-  let h = 17; const mel = x => { _phF[0] = x; h = Math.imul(h ^ _phI[0], 16777619); }, cv = T.renderer.domElement; mel(cv.width); mel(cv.height); mel(theme === 'dark' ? 1 : 2);
+  let h = 17; const mel = x => { _phF[0] = x; h = Math.imul(h ^ _phI[0], 16777619); }, pm = (lieu === 'insp' ? INSP.camera : T.camera).projectionMatrix.elements; T.renderer.getSize(_phV); mel(_phV.x); mel(_phV.y); mel(window.devicePixelRatio); for (const i of [0, 5, 8, 9]) mel(pm[i]); mel(theme === 'dark' ? 1 : 2);
   const mat = o => { const e = o.matrixWorld.elements; for (let i = 0; i < 15; i++) _phF[i] = e[i]; for (let i = 0; i < 15; i++) h = Math.imul(h ^ _phI[i], 16777619); };
   (lieu === 'insp' ? INSP.scene : T.scene).updateMatrixWorld();             // l'image temps réel étant suspendue, three.js ne le fait plus
   if (lieu === 'insp') {
@@ -63,7 +65,18 @@ function photoSigne(lieu) {
   const lots = typeof LOTS !== 'undefined' ? LOTS.g : null, v = o => { if (!o.visible || o === lots) return; if (o.isMesh && o.material && !Array.isArray(o.material) && photoPhysique(o.material, o)) { mel(o.id); mel(o.material.opacity); mat(o); } const L = o.children; for (let i = 0; i < L.length; i++) v(L[i]); };
   v(T.scene); return h;
 }
-function photoArret() { const P = PHOTO; if (P.marche || P.vue) { P.marche = false; P.gen = null; P.vue = false; P.fige = false; P.f = null; P.enFondu = false; P.tt = 0; } if (window.photoPret) window.photoPret = false; }
+// Retour au temps réel : l'image temps réel est redessinée tout de suite ; la photo s'efface par-dessus en un dixième de seconde (doux), pour que le décor ne saute pas
+function photoSortie() {
+  REPOS.tr = 0; queueMicrotask(() => {                                      // juste après le dessin de l'image temps réel, avant l'affichage
+    const P = PHOTO, S = P.sortie, Z = P.tailles, gl = PHG.gl, k = S ? 0.72 * (1 - (performance.now() - S.t0) / 130) : 0; if (!S || P.marche) return;
+    if (k <= 0 || !Z || T.perdu || document.hidden || gl.drawingBufferWidth !== Z.W || gl.drawingBufferHeight !== Z.H) { const r = T.renderer.getPixelRatio(); photoArret(); if (T.renderer.getPixelRatio() !== r) P.rendre(); return; }      // changer de définition efface l'image : elle est refaite
+    phEtat(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, Z.R.t); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, Z.W, Z.H);
+    phPasse('VUE', { ...P.uv, uFondu: k }, null, [0, 0, Z.W, Z.H]); phRendre();
+  });
+}
+function photoArret(doux) { const P = PHOTO; if (doux && P.vue && P.uv && P.tailles && !CALM.matches) P.sortie = { t0: performance.now() }; else if (!doux) P.sortie = null;
+  if (P.ratio && !P.sortie) { P.ratio = 0; if (T.renderer.getPixelRatio() !== pxRatio()) T.renderer.setPixelRatio(pxRatio()); REPOS.tr = 0; }      // l'image temps réel revient à sa définition, et se redessine tout de suite
+  if (P.marche || P.vue) { P.marche = false; P.gen = null; P.vue = false; P.fige = false; P.f = null; P.enFondu = false; P.tt = 0; } if (window.photoPret) window.photoPret = false; }
 function photoEchec(e) { console.warn('Image photographique abandonnée :', e && e.message || e); PHOTO.erreur = String(e && e.message || e); PHOTO.q = null; photoArret(); try { phRendre(); photoLiberer(); } catch (x) {} }
 // Mémoire rendue : à la fermeture, au changement de qualité, ou quand la photo n'a plus servi depuis une minute
 function photoOublier() { const P = PHOTO; P.arbres.clear(); P.bandes = P.cartes = P.mats = P.tailles = P.tuile = P.matsT = P.cielT = null; }
@@ -147,7 +160,7 @@ function* photoSeance(lieu, cam) {
   if (S.ciel !== P.cielSrc) { phLiberer(P.cielT); P.cielT = phTexture('f32', S.ciel.w, S.ciel.h); phEnvoi(); phEcrire(P.cielT, 0, 0, S.ciel.w, S.ciel.h, S.ciel.D); P.cielSrc = S.ciel; }
   etape('scene'); yield -1;
   // --- textures de l'image et de la tuile
-  const cv = T.renderer.domElement, W = cv.width, H = cv.height, tw = Math.min(P.tw, W), th = Math.min(P.th, H);
+  const def = photoRatio(), W = Math.floor(_phV.x * def), H = Math.floor(_phV.y * def), tw = Math.min(P.tw, W), th = Math.min(P.th, H);
   if (!P.tailles || P.tailles.W !== W || P.tailles.H !== H) {
     if (P.tailles) Object.values(P.tailles).forEach(x => x && x.t && phLiberer(x)); PHC.forEach(f => gl.deleteFramebuffer(f)); PHC.clear(); const Z = P.tailles = { W, H };
     ['S', 'Sb', 'G', 'N'].forEach(k => { Z[k] = phTexture('f32', W, H); }); ['M', 'M2', 'V1', 'V2'].forEach(k => { Z[k] = phTexture('f16', W, H); }); Z.R = phTexture('u8', W, H); yield 0;
@@ -207,24 +220,26 @@ const photoHache = x => { x = Math.imul(x ^ x >>> 15, 0x2c1b3c6d); x = Math.imul
 // Fondu de l'image à l'écran (temps réel la première fois, tour précédent ensuite) vers la nouvelle : un pas par image de l'écran (photoTic), pendant que le calcul continue
 function* photoFondu(cle, S, duree) {
   const P = PHOTO, gl = PHG.gl, Z = P.tailles, plein = [0, 0, Z.W, Z.H];
-  if (!P.vue) { phRendre(); P.rendre(); } else { phEtat(); phPasse('VUE', P.uv, null, plein); }
+  if (!P.vue) { phRendre(); const d = photoRatio(); if (T.renderer.getPixelRatio() !== d) T.renderer.setPixelRatio(d); P.ratio = d; P.rendre(); }      // l'écran passe à la définition de la photo dans la même image else { phEtat(); phPasse('VUE', P.uv, null, plein); }
   P.enFondu = true; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, Z.R.t); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, Z.W, Z.H);
   P.vue = true; P.avant = cle; P.uv = { uM: Z[cle], uAv: Z.R, uTaille: [Z.W, Z.H], uExpo: S.expo, uFondu: 0, uVign: S.vign, uN: Z.N, uInvP: P.cam3.projectionMatrixInverse.elements, uProj: P.cam3.projectionMatrix.elements }; P.f = { t0: performance.now(), duree }; photoFonduPas(); yield 0.5;
 }
 function photoFonduPas() { const P = PHOTO, Z = P.tailles, k = CALM.matches ? 1 : Math.min(1, (performance.now() - P.f.t0) / P.f.duree); phEtat(); P.uv.uFondu = k * k * (3 - 2 * k); phPasse('VUE', P.uv, null, [0, 0, Z.W, Z.H]); photoReperes(); P.enFondu = k < 1; if (k >= 1) P.f = null; }
 
-function photoStudio() {      // ciel du plateau : dégradé vertical
-  const D = PHOTO_PLATEAU; if (!PHOTO.cielStudio) { const w = 64, h = 64, r = new Float32Array(3 * w * h), S = D.ciel; for (let y = 0; y < h; y++) { const s = Math.cos(Math.PI * (y + 0.5) / h), k = Math.max(1, S.findIndex(e => e[0] >= s)), [a, la] = S[k - 1], [b, lb] = S[k], l = la + (lb - la) * (s - a) / (b - a); for (let x = 0; x < w; x++) for (let q = 0; q < 3; q++) r[3 * (y * w + x) + q] = l * D.cielC[q]; } PHOTO.cielStudio = photoCiel(w, h, r); }
-  return PHOTO.cielStudio;
+function photoStudio(sg = 1) {      // ciel du plateau : dégradé vertical (sg = -1 : retourné avec les sources)
+  const D = PHOTO_PLATEAU, k0 = sg < 0 ? 'cielStudioR' : 'cielStudio'; if (!PHOTO[k0]) { const w = 64, h = 64, r = new Float32Array(3 * w * h), S = D.ciel; for (let y = 0; y < h; y++) { const s = sg * Math.cos(Math.PI * (y + 0.5) / h), k = Math.max(1, S.findIndex(e => e[0] >= s)), [a, la] = S[k - 1], [b, lb] = S[k], l = la + (lb - la) * (s - a) / (b - a); for (let x = 0; x < w; x++) for (let q = 0; q < 3; q++) r[3 * (y * w + x) + q] = l * D.cielC[q]; } PHOTO[k0] = photoCiel(w, h, r); }
+  return PHOTO[k0];
 }
-// ----- Le plateau de l'inspecteur : sources, ciel, plan de travail, optique -----
+// ----- Le plateau de l'inspecteur : sources, ciel, plan de travail, optique. Composant vu par-dessous : tout le plateau est retourné, comme si on avait posé la pièce sur son autre face.
+// Robot entier vu par-dessous : les sources aussi, mais sans table -----
 function photoPlateau(cam, boite) {
-  const D = PHOTO_PLATEAU, th = theme === 'dark' ? D.sombre : D.clair, c = boite.getCenter(V3()), R = Math.max(12, boite.getSize(V3()).length() / 2), v = cam.position.clone().sub(c), az = Math.atan2(v.y, v.x) + Math.PI / 2, ca = Math.cos(az), sa = Math.sin(az);
-  const sources = D.sources.map(s => { const d = V3(...s.d).normalize(), w = V3(d.x * ca - d.y * sa, d.x * sa + d.y * ca, d.z), p = c.clone().addScaledVector(w, s.k * R), n = s.vise ? c.clone().add(V3(s.vise[0] * ca - s.vise[1] * sa, s.vise[0] * sa + s.vise[1] * ca, s.vise[2]).multiplyScalar(R)).sub(p).normalize() : w.clone().negate(), u = V3(0, 0, 1).cross(n).normalize(), q = n.clone().cross(u);
+  const D = PHOTO_PLATEAU, th = theme === 'dark' ? D.sombre : D.clair, c = boite.getCenter(V3()), R = Math.max(12, boite.getSize(V3()).length() / 2), v = cam.position.clone().sub(c), az = Math.atan2(v.y, v.x) + Math.PI / 2, ca = Math.cos(az), sa = Math.sin(az), sg = cam.position.z < boite.min.z ? -1 : 1;
+  const sources = D.sources.map(s => { const d = V3(...s.d).normalize(), w = V3(d.x * ca - d.y * sa, d.x * sa + d.y * ca, d.z * sg), p = c.clone().addScaledVector(w, s.k * R), n = s.vise ? c.clone().add(V3(s.vise[0] * ca - s.vise[1] * sa, s.vise[0] * sa + s.vise[1] * ca, s.vise[2] * sg).multiplyScalar(R)).sub(p).normalize() : w.clone().negate(), u = V3(0, 0, 1).cross(n).normalize(), q = n.clone().cross(u);
     u.multiplyScalar(s.t[0] * R); q.multiplyScalar(s.t[1] * R); if (u.clone().cross(q).dot(n) < 0) u.negate(); const L = s.c.map(x => x * s.L), P = (0.2126 * L[0] + 0.7152 * L[1] + 0.0722 * L[2]) * s.t[0] * s.t[1] * 4 / (s.k * s.k); return { c: p.toArray(), u: u.toArray(), v: q.toArray(), L, P }; });
-  const ciel = photoStudio(), pt = sources.reduce((a, s) => a + s.P, 0), cp = 0.3; sources.forEach(s => { s.p = (1 - cp) * s.P / pt; });
+  const zt = !INSP.foc && !(INSP.ex > 0) && boite.min.z < 0 && boite.min.z > -40 ? -0.02 : boite.min.z - 0.02;      // robot entier : l'embase (z = 0) sur la table, ses vis de fixation dedans
+  const ciel = photoStudio(sg), pt = sources.reduce((a, s) => a + s.P, 0), cp = 0.3; sources.forEach(s => { s.p = (1 - cp) * s.P / pt; });
   const f = PHOTO_F / 2 / Math.tan(cam.fov * Math.PI / 360), dist = cam.position.distanceTo(c), mp = Math.max(dist * 0.4, dist - 0.45 * R);      // mise au point sur l'avant du sujet
-  return { sources, ciel, cielP: cp, sol: [boite.min.z - 0.02, cam.position.z > boite.min.z ? 1 : 0, 2.6 * R, 7.2 * R],      // vu par-dessous : plus de table, le sujet est suspendu
+  return { sources, ciel, cielP: cp, sg, sol: [sg < 0 ? boite.max.z + 0.02 : zt, sg > 0 ? 1 : INSP.foc ? -1 : 0, 2.6 * R, 7.2 * R],
     solC: [...th.table, th.r], solR: [c.x, c.y, -v.x / (Math.hypot(v.x, v.y) || 1), -v.y / (Math.hypot(v.x, v.y) || 1)], fond: th.fond, expo: th.expo, vign: D.vign, lent: PHOTO.nu ? [0, mp] : [f / D.ouverture / 2, mp], pix: 2 * Math.tan(cam.fov * Math.PI / 360), plafond: 14 };
 }
 // ----- L'atelier : la lumière de l'entrepôt (carte HDR du décor), une verrière large à la place du soleil ponctuel du temps réel, la photo au fond -----
@@ -249,7 +264,7 @@ function photoAtelier(cam, boite) {
   if (reel) { const C = photoCielDecor(); S.attente = C; S.pret = () => { S.ciel = C.ciel || photoStudio(); }; const u = DECOR.uC.value; S.photo = DECOR.fondTex; S.dome = [u.x, u.y, u.z, DECOR.fond.rayon]; S.photoK = [DECOR.fond.lacet, DECOR.uK.value, D.expo, 0]; } else S.ciel = photoStudio();
   return S;
 }
-const PHOTO_ATELIER = { dist: 3600, taille: [620, 420], cle: 2.6, ciel: 0.7, expo: 0.56, ouverture: 11 };      // source principale : verrière de 1,24 × 0,84 m à 3,6 m, dans la direction du soleil du temps réel (ombres de 20° : douces au loin, nettes au contact)
+const PHOTO_ATELIER = { dist: 3600, taille: [620, 420], cle: 3.4, ciel: 0.62, expo: 0.56, ouverture: 11 };      // source principale : verrière de 1,24 × 0,84 m à 3,6 m, dans la direction du soleil du temps réel (ombres de 20° : douces au loin, nettes au contact)
 
 // ----- Repères par-dessus la photo : traits, flèches, pastilles, trajectoires, pièce survolée ou choisie, dessinés par three.js avec la profondeur de la photo -----
 const PHREP = { sc: null, sur: null, choix: null };
