@@ -22,7 +22,7 @@ mémoire prise. Il faut WebGL 2, les textures flottantes en rendu et en mélange
 | Fichier | Rôle |
 |---|---|
 | `arbre.js` | arbres d'accélération à deux étages, construits dans des fils à part |
-| `nuanceurs.js` | programmes de la carte graphique : objectif, première surface, matière, ombre, cumul, lissage, développement |
+| `nuanceurs.js` | programmes de la carte graphique : objectif, paroi transparente, première surface, plateau, matière, ombre, cumul, lissage, développement |
 | `sujet.js` | de la scène three.js aux tables : pièces, matières, métaux |
 | `cartes.js` | textures, programmes, passes, ciel échantillonné |
 | `photo.js` | la prise de vue : quand commencer, quand s'arrêter, budget de temps, plateau de studio, atelier, repères par-dessus |
@@ -36,28 +36,64 @@ mémoire prise. Il faut WebGL 2, les textures flottantes en rendu et en mélange
 - Microfacettes GGX anisotropes [4], tirage des facettes visibles [5], énergie des réflexions multiples rendue [6], teinte rasante des métaux [7].
 - Sources rectangulaires et ciel HDR tirés par importance, combinés au tirage de la matière [8]. Suite de Sobol brouillée [9].
 - Bord de l'ombre propre des surfaces à facettes [10], rugosité minimale après un rebond flou [11].
-- Une tuile s'arrête quand son erreur, estimée par la différence entre deux moitiés des échantillons, passe sous `PHOTO.seuil`. Lissage final guidé par
-  la normale, la profondeur et cette même erreur [12, 13] : une zone déjà nette n'est pas touchée.
+- Une tuile s'arrête quand son erreur, estimée par la différence entre deux moitiés des échantillons, passe sous `PHOTO.seuil`.
+- Lissage final : voir « Le grain des matières ».
 - Un programme, une texture de sortie. Sous Windows, le navigateur passe par Direct3D (ANGLE) : à l'édition de liens, il compile en tâche de fond la version à une
   seule cible ; un programme à plusieurs cibles est recompilé au premier dessin, page figée. La passe des matières, à huit cibles, gelait ainsi l'écran 3,8 s à la
-  première photo. Elle est maintenant un même texte compilé en quatre programmes (lumière reçue, rayon suivant, son débit, source visée), et l'état d'un chemin
+  première photo. Elle est maintenant un même texte compilé en cinq programmes (lumière reçue, rayon suivant, son débit, source visée, guides du lissage), et l'état d'un chemin
   tient dans deux textures d'entiers : direction sur un octaèdre [18], débit en demi-flottants. Même temps de calcul, plus de gel.
-- Carters fantômes de l'inspecteur : une paroi laisse passer le regard avec la probabilité de son voile, reflète comme un plastique clair (F0 = 4 %), et le
-  tirage est stratifié par paroi et par pixel : l'intérieur reste net dès les premiers échantillons.
+- Carters transparents de l'inspecteur : une paroi laisse passer le regard, sauf la part qu'elle reflète (plastique d'indice 1,5 : F0 = 4 %) et celle qu'elle absorbe, qui suit la
+  longueur du trajet dans la matière : presque rien de face, une tranche teintée en biais (`voileVu`). La première paroi a une épaisseur (`PHOTO_PLATEAU.paroi`, 3,5 mm, DÉDUIT) : le
+  rayon en ressort parallèle à lui-même, décalé de e · sin θ · (1 − cos θ / √(n² − sin² θ)) (lame à faces parallèles [19]), et les pièces vues à travers un bord s'y brisent (passe
+  `VERRE`, jouée seulement s'il y a des parois transparentes). Les parois suivantes ne dévient pas le rayon. Tirage stratifié par paroi et par pixel.
+- Graisse : film translucide, traversé de face par la moitié des rayons, presque opaque en biais (`photoGras`, DÉDUIT).
+- Section de coupe : trace d'une fraise à surfacer, arcs de rayon 32 mm au pas de 0,45 mm, passes de 24 mm (DÉDUIT) ; plus fine que le pixel, elle étire le reflet.
 - Décalques et grilles à canal alpha : le trou est lu dans la texture pendant la traversée de l'arbre.
 
 Biais assumés : points aberrants plafonnés (`plafond`), rugosité minimale [11], six rebonds (53 dB contre sept), carters voilés sans ombre franche (ils laissent
 voir et éclairer le mécanisme).
 
+## Le grain des matières
+
+Le lissage ne doit effacer que le hasard du calcul de la lumière. Autour de chaque point, l'image est ajustée par moindres carrés sur ce que l'on connaît sans bruit : normale (relief
+du grain compris), réflectance, rugosité, place dans l'image ; la valeur gardée est celle de l'ajustement au point même (régression du premier ordre [20, 21]). Trois passes de plus en plus
+espacées [12], pondérées par l'écart de lumière rapporté au bruit restant [13]. La réflectance et la rugosité du premier rebond sont calculées un échantillon sur trois (programme `GUIDE`).
+
+Écart-type du détail fin (luminance 0 à 255 moins son flou gaussien de rayon 4), servomoteur β0.4iS ouvert, même cadrage, 3840 × 2160, 22 décembre 2026 :
+
+| | connecteur (plastique moulé) | paquet de tôles |
+|---|---|---|
+| temps réel | 4,37 | 7,42 |
+| photo, avant | 1,96 | 3,59 |
+| avant, sans lissage (bruit de calcul compris) | 3,15 | 7,90 |
+| avant, sans profondeur de champ | 1,97 | 5,35 |
+| lissage par régression, ancienne lumière | 2,12 | 4,18 |
+| même lumière, sans lissage, 900 échantillons (reste un peu de bruit) | 2,59 | 5,08 |
+| photo, maintenant (lissage, f/22, lumière dirigée) | 3,81 | 7,28 |
+
+Le reste de la perte venait de la lumière trop enveloppante, qui éteint le relief, et, hors du plan de netteté, de l'ouverture f/14. Un rayon lit les cartes sur la moitié du pixel
+(`PHOTO.fin`) : effet faible (2,01 → 2,12). L'image finie reçoit un grain de capteur régulier de 0,8 niveau d'écart-type.
+
 ## La lumière
 
-Inspecteur : un plateau de prise de vue (`PHOTO_PLATEAU`), à l'échelle du sujet et tourné avec l'appareil. Boîte à lumière devant à gauche, rampe au-dessus, bande
-verticale derrière à droite pour le liseré des arêtes, panneau de débouchage. Table et fond d'un seul tenant (cyclorama). Ouverture f/14, capteur 24 × 36,
-mise au point sur l'avant du sujet. Un robot entier est posé par son embase (z = 0), ses vis de fixation dans la table ; un ensemble ouvert est posé sur son point
-le plus bas. Composant vu par-dessous : tout le plateau est retourné, table comprise ; robot entier vu par-dessous : les sources seules, sans table.
-Disposition et puissances : DÉDUIT (réglées à l'œil).
+Inspecteur : un plateau de prise de vue (`PHOTO_PLATEAU`), à l'échelle du sujet et tourné avec l'appareil. Boîte à lumière devant à gauche (27° vue du sujet : l'ombre a un bord, le reflet
+un contour), rampe au-dessus, bande verticale derrière à droite pour le liseré des arêtes, rampe tournée vers le fond, panneau de débouchage, carton blanc derrière l'appareil pour les faces
+de métal qui lui font face. Ouverture f/22, capteur 24 × 36, mise au point sur l'avant du sujet. Disposition et puissances : DÉDUIT (réglées à l'œil).
+
+**La table** est une plaque de granit de contrôle, calculée et non maillée (`dalle`) : la plus petite de `PHOTO_PLATEAU.dalles` qui dépasse assez du sujet (300 × 200 × 65 mm à
+2400 × 1200 × 200 mm), arêtes chanfreinées, dessus rodé satiné, grains de 0,3 à 1 mm. Teinte (plus claire dans le thème
+clair, pour que les pièces noires s'en détachent), grains, chanfrein et rugosité : DÉDUIT. Elle est posée devant un fond de papier gris (sol, congé, mur), plus sombre que les pièces blanches.
+Formats arrondis au voisinage de ceux du catalogue [22] : 8 × 12 pouces (203 × 305 mm, épaisseur 51 ou 76), 12 × 18 (305 × 457, 76 ou 102), 24 × 30 (610 × 762, 102 à 127), 36 × 60 (914 × 1524,
+203 à 305), 48 × 96 (1219 × 2438, 254 à 356). Nos épaisseurs sont DÉDUIT ; celles des deux grandes plaques sont plus faibles que celles du catalogue.
+
+- Robot entier : l'embase (z = 0) sur la table, ses vis de fixation dedans. Ensemble ouvert : posé sur son sommet le plus bas (`photoAppui`, au sommet près : pas de boîte englobante).
+- Composant vu par-dessous : la table n'est jamais un plafond. Il est couché sur le côté opposé à l'appareil, un réducteur sur sa tranche et face à l'appareil ; vu d'aplomb, il est retourné.
+  Tout le plateau tourne avec lui (`rep`).
+- Robot entier vu par-dessous : les sources seules, sans table (elle le cacherait).
+- Delta : pendu à son portique (les barres de `DELTA_SITE.boxes`, celles de l'atelier), sa table de travail sous la nacelle, à sa vraie hauteur.
+
 Atelier : la carte HDR de l'entrepôt (la même que le temps réel) et une verrière de 1,24 × 0,84 m dans la direction du soleil du temps réel (DÉDUIT) ; la photo
-de l'entrepôt au fond. Ouverture f/11.
+de l'entrepôt au fond. Ouverture f/11. Le béton du sol et de la dalle reçoit un grain de sable de 1,5 à 30 mm, que la photo du sol ne montre pas (DÉDUIT).
 
 ## Les matières
 
@@ -78,7 +114,7 @@ Fraction du métal poli (`k`), rugosités et vernis de `PH_MATIERES` : DÉDUIT. 
 
 ## Vérifier
 
-- `./check.sh photo` ou `py -3.12 outils/test_photo_scene.py` : surfaces comparées à `THREE.Raycaster`, four blanc, retour en une image, arrêt, mémoire rendue.
+- `./check.sh photo` ou `py -3.12 outils/test_photo_scene.py` : surfaces comparées à `THREE.Raycaster`, four blanc, objet posé sur la table au sommet près (droit, couché, retourné ; Delta suspendu), retour en une image, arrêt, mémoire rendue.
 - `py -3.12 outils/captures/capphoto.py <dossier> site r6:robot "r6:servo=inspFocus(…)" atelier:r6:scene` : captures 3840 × 2160 et bilan.
 - `py -3.12 outils/captures/reference_cycles.py <dossier> site r6:robot …` : le même cadrage dans Blender Cycles, et l'écart chiffré.
 
@@ -93,6 +129,16 @@ luminance avant la courbe de réponse ; détail fin coupé des deux côtés. 22 
 | réducteur harmonique CSF, vu par-dessous | 0,995 | 0,925 et 1,022 | 0,9 / 255 |
 | LR Mate 200iD entier | 1,001 | 0,970 et 1,018 | 0,7 / 255 |
 | SR-3iA entier | 1,001 | 0,963 et 1,018 | 0,8 / 255 |
+
+Refait le même jour avec la plaque de granit et la nouvelle lumière (médiane des pavés : 1,000 dans les deux cas) :
+
+| Sujet | luminance moyenne, page / Cycles | 90 % des pavés de 8 px entre | écart moyen à l'écran |
+|---|---|---|---|
+| servomoteur β0.4iS, carter opaque | 0,992 | 0,936 et 1,008 | 0,6 / 255 |
+| plan 2R entier | 0,976 | 0,864 et 1,008 | 1,6 / 255 |
+
+Le plan 2R est plus sombre que Cycles, jusqu'à 14 %, sur l'aluminium et dans le reflet de la table. Cause non cherchée. Les carters transparents n'ont pas été recomparés : la référence
+suit la nouvelle loi d'absorption, mais pas la réfraction de la première paroi (coupée des deux côtés par `PHOTO.nu`).
 
 Ce qui reste, lisible sur `<nom>_ecart.png` (bleu : page plus sombre, rouge : plus claire) :
 
@@ -145,5 +191,9 @@ l'inspecteur prennent 8 à 24 s pour 64 échantillons et 15 à 52 s jusqu'à la 
 16. P. B. Johnson, R. W. Christy, « Optical constants of the noble metals », Phys. Rev. B 6, 4370, 1972.
 17. M. R. Querry, « Optical constants », Contractor Report CRDC-CR-85034, 1985.
 18. Z. Cigolle et al., « A survey of efficient representations for independent unit vectors », JCGT 3(2), 2014.
+19. M. Born, E. Wolf, « Principles of Optics », Cambridge University Press (lame à faces parallèles).
+20. P. Bauszat, M. Eisemann, M. Magnor, « Guided image filtering for interactive high-quality global illumination », Computer Graphics Forum 30(4), 2011.
+21. B. Bitterli et al., « Nonlinearly weighted first-order regression for denoising Monte Carlo renderings », Computer Graphics Forum 35(4), 2016.
+22. Mitutoyo, « Black Granite Surface Plate, Series 517 », catalogue américain, p. E-45 et E-46 (cotes en pouces).
 
 Indices 14 à 17 relevés dans la base refractiveindex.info (domaine public, CC0).

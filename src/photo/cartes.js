@@ -55,7 +55,7 @@ function phPasse(nom, U, cibles, rect, add) {
     switch (x.t) {
       case gl.FLOAT: x.n > 1 ? gl.uniform1fv(x.l, v) : gl.uniform1f(x.l, v); break; case gl.INT: gl.uniform1i(x.l, v); break;
       case gl.FLOAT_VEC2: gl.uniform2fv(x.l, v); break; case gl.FLOAT_VEC3: gl.uniform3fv(x.l, v); break; case gl.FLOAT_VEC4: gl.uniform4fv(x.l, v); break;
-      case gl.INT_VEC2: gl.uniform2iv(x.l, v); break; case gl.FLOAT_MAT4: gl.uniformMatrix4fv(x.l, false, v); break; default: gl.uniform1i(x.l, v);
+      case gl.INT_VEC2: gl.uniform2iv(x.l, v); break; case gl.FLOAT_MAT3: gl.uniformMatrix3fv(x.l, false, v); break; case gl.FLOAT_MAT4: gl.uniformMatrix4fv(x.l, false, v); break; default: gl.uniform1i(x.l, v);
     }
   }
   if (cibles) gl.bindFramebuffer(gl.FRAMEBUFFER, phCibles(cibles)); else { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true); }      // à l'écran : la profondeur aussi
