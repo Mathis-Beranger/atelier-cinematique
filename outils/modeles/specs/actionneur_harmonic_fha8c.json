@@ -283,6 +283,11 @@
    "unite": "mm",
    "deduite": "diamètre des câbles (non coté ; le connecteur HR25 du codeur fait φ12 avec son corps)"
   },
+  "j_sr": {
+   "valeur": 0.06,
+   "unite": "mm",
+   "deduite": "jeu dessiné entre un alésage et la pièce qui y est serrée : deux surfaces confondues scintilleraient en coupe et à travers un carter vitré"
+  },
   "l_cab": {
    "valeur": 25,
    "unite": "mm",
@@ -1199,7 +1204,7 @@
    "deduite": "fils de phase en faisceau de trois : cercle de leurs axes"
   },
   "x_fb": {
-   "expr": "w_bx / 2 - 3 * l_gl",
+   "expr": "w_bx / 2 - 3 * l_gl - 1",
    "unite": "mm",
    "deduite": "là où les fils de phase se rejoignent, devant le câble"
   },
@@ -1207,6 +1212,151 @@
    "expr": "2.4 * r_fc",
    "unite": "mm",
    "deduite": "fils du codeur dans la gaine : entraxe"
+  },
+  "l_en": {
+   "valeur": 2.5,
+   "unite": "mm",
+   "deduite": "câbles : longueur de gaine qui entre dans la boîte"
+  },
+  "r_mch": {
+   "expr": "1.6 * r_fil",
+   "unite": "mm",
+   "deduite": "manchons des raccords : rayon"
+  },
+  "pli_f": {
+   "valeur": 2.4,
+   "unite": "mm",
+   "deduite": "fils dans la boîte : rayon de courbure"
+  },
+  "w_cl": {
+   "valeur": 1.2,
+   "unite": "mm",
+   "deduite": "colliers : largeur"
+  },
+  "e_clr": {
+   "valeur": 0.7,
+   "unite": "mm",
+   "deduite": "colliers : épaisseur"
+  },
+  "h_clr": {
+   "valeur": 2.4,
+   "unite": "mm",
+   "deduite": "colliers : tête"
+  },
+  "x_ct": {
+   "valeur": 8.6,
+   "unite": "mm",
+   "deduite": "cosse de terre : distance à l'axe"
+  },
+  "l_ct": {
+   "valeur": 5,
+   "unite": "mm",
+   "deduite": "cosse de terre : cote depuis l'avant de la boîte"
+  },
+  "r_ct": {
+   "valeur": 1.9,
+   "unite": "mm",
+   "deduite": "cosse de terre : rayon de l'œillet"
+  },
+  "e_ct": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "cosse de terre : épaisseur"
+  },
+  "M_ct": {
+   "valeur": 1.6,
+   "unite": "mm",
+   "deduite": "vis de terre"
+  },
+  "z_tb": {
+   "expr": "z_o",
+   "unite": "mm",
+   "deduite": "table sous l'actionneur ouvert seul : la face sur laquelle il est posé dans l'inspecteur"
+  },
+  "sg_t": {
+   "valeur": -1,
+   "unite": "-",
+   "deduite": "sens de la hauteur au-dessus de cette table"
+  },
+  "x_l1": {
+   "valeur": 62,
+   "unite": "mm",
+   "deduite": "câble du moteur : boucle, distance à l'axe"
+  },
+  "x_l2": {
+   "valeur": 80,
+   "unite": "mm",
+   "deduite": "câble du codeur : boucle, distance à l'axe"
+  },
+  "r_lc": {
+   "valeur": 16,
+   "unite": "mm",
+   "deduite": "boucle des câbles : rayon, quatre fois leur diamètre"
+  },
+  "y_l1": {
+   "valeur": 2,
+   "unite": "mm",
+   "deduite": "câble du moteur : fin de la gaine"
+  },
+  "y_l2": {
+   "valeur": -6,
+   "unite": "mm",
+   "deduite": "câble du codeur : entrée dans la prise"
+  },
+  "s_am": {
+   "valeur": 14,
+   "unite": "mm",
+   "deduite": "prise du câble du moteur (AMP, quatre voies en carré, d'après sa famille) : côté"
+  },
+  "l_am": {
+   "valeur": 20,
+   "unite": "mm",
+   "deduite": "prise AMP : longueur"
+  },
+  "p_am": {
+   "valeur": 6.35,
+   "unite": "mm",
+   "deduite": "prise AMP : pas des voies (un quart de pouce)"
+  },
+  "c_am": {
+   "valeur": 4.4,
+   "unite": "mm",
+   "deduite": "prise AMP : côté des alvéoles"
+  },
+  "h_am": {
+   "valeur": 9,
+   "unite": "mm",
+   "deduite": "fils dégainés devant la prise AMP"
+  },
+  "r_am": {
+   "valeur": 1,
+   "unite": "mm",
+   "deduite": "prise AMP : arrondi des arêtes"
+  },
+  "D_hr": {
+   "valeur": 11,
+   "unite": "mm",
+   "deduite": "prise Hirose HR25 du codeur : diamètre du corps"
+  },
+  "l_hr": {
+   "valeur": 22,
+   "unite": "mm",
+   "deduite": "prise HR25 : longueur"
+  },
+  "n_hr": {
+   "valeur": 8,
+   "unite": "-",
+   "deduite": "prise HR25 : contacts"
+  },
+  "r_hr": {
+   "valeur": 2.9,
+   "unite": "mm",
+   "deduite": "prise HR25 : cercle des contacts"
+  },
+  "r_hc": {
+   "valeur": 0.4,
+   "unite": "mm",
+   "deduite": "prise HR25 : rayon d'un contact"
   },
   "r_cd1": {
    "valeur": 0.55,
@@ -1448,103 +1598,119 @@
    "carter": true,
    "construction": [
     {
-     "prisme": {
-      "contours": [
-       {
-        "polygone": [
-         {
-          "arc": {
-           "centre": [
-            0,
-            0
-           ],
-           "rayon": "Dc / 2",
-           "de": "a_c",
-           "a": "90 - a_c"
-          }
-         },
-         {
-          "arc": {
-           "centre": [
-            0,
-            0
-           ],
-           "rayon": "Dc / 2",
-           "de": "90 + a_c",
-           "a": "180 - a_c"
-          }
-         },
-         {
-          "arc": {
-           "centre": [
-            0,
-            0
-           ],
-           "rayon": "Dc / 2",
-           "de": "180 + a_c",
-           "a": "180 + 90 - a_c"
-          }
-         },
-         {
-          "arc": {
-           "centre": [
-            0,
-            0
-           ],
-           "rayon": "Dc / 2",
-           "de": "-90 + a_c",
-           "a": "-a_c"
-          }
+     "abattu": {
+      "contour": {
+       "polygone": [
+        {
+         "arc": {
+          "centre": [
+           0,
+           0
+          ],
+          "rayon": "Dc / 2",
+          "de": "a_c",
+          "a": "90 - a_c"
          }
-        ]
-       }
-      ],
+        },
+        {
+         "arc": {
+          "centre": [
+           0,
+           0
+          ],
+          "rayon": "Dc / 2",
+          "de": "90 + a_c",
+          "a": "180 - a_c"
+         }
+        },
+        {
+         "arc": {
+          "centre": [
+           0,
+           0
+          ],
+          "rayon": "Dc / 2",
+          "de": "180 + a_c",
+          "a": "180 + 90 - a_c"
+         }
+        },
+        {
+         "arc": {
+          "centre": [
+           0,
+           0
+          ],
+          "rayon": "Dc / 2",
+          "de": "-90 + a_c",
+          "a": "-a_c"
+         }
+        }
+       ]
+      },
       "couches": [
-       {
-        "z": "-e_f"
-       },
-       {
-        "z": 0
-       }
+       [
+        "-e_f",
+        "ch"
+       ],
+       [
+        "-e_f + ch",
+        0
+       ],
+       [
+        "0 - ch",
+        0
+       ],
+       [
+        0,
+        "ch"
+       ]
       ]
      }
     },
     {
      "unir": [
       {
-       "prisme": {
-        "contours": [
-         {
-          "repete": {
-           "motif": [
-            [
-             "h",
-             "n0"
-            ],
-            [
-             "n0",
-             "n0",
-             {
-              "conge": "r_en",
-              "pas": 6
-             }
-            ],
-            [
-             "n0",
-             "h"
-            ]
+       "abattu": {
+        "contour": {
+         "repete": {
+          "motif": [
+           [
+            "h",
+            "n0"
            ],
-           "nombre": "n_f"
-          }
+           [
+            "n0",
+            "n0",
+            {
+             "conge": "r_en",
+             "pas": 6
+            }
+           ],
+           [
+            "n0",
+            "h"
+           ]
+          ],
+          "nombre": "n_f"
          }
-        ],
+        },
         "couches": [
-         {
-          "z": "z_cv"
-         },
-         {
-          "z": "-e_f / 2"
-         }
+         [
+          "z_cv",
+          "j_ax"
+         ],
+         [
+          "z_cv + j_ax",
+          0
+         ],
+         [
+          "-e_f / 2 - j_ax",
+          0
+         ],
+         [
+          "-e_f / 2",
+          "j_ax"
+         ]
         ]
        }
       }
@@ -1560,24 +1726,24 @@
           1
          ],
          [
-          "r_e",
+          "r_e + j_sr",
           1
          ],
          [
-          "r_e",
-          "z_c1"
+          "r_e + j_sr",
+          "z_c1 - j_sr"
          ],
          [
-          "A / 2",
-          "z_c1"
+          "A / 2 + j_sr",
+          "z_c1 - j_sr"
          ],
          [
-          "A / 2",
-          "z_c0"
+          "A / 2 + j_sr",
+          "z_c0 - j_sr"
          ],
          [
           "r_pc",
-          "z_c0"
+          "z_c0 - j_sr"
          ],
          [
           "r_pc",
@@ -1592,11 +1758,11 @@
           "z_ra + B_r"
          ],
          [
-          "D_r / 2",
+          "D_r / 2 + j_sr",
           "z_ra + B_r"
          ],
          [
-          "D_r / 2",
+          "D_r / 2 + j_sr",
           "z_ra"
          ],
          [
@@ -1608,11 +1774,11 @@
           "z_cl"
          ],
          [
-          "R_al",
+          "R_al + j_sr",
           "z_cl"
          ],
          [
-          "R_al",
+          "R_al + j_sr",
           "z_cv - 1"
          ],
          [
@@ -1756,12 +1922,12 @@
      "revolution": {
       "profil": [
        [
-        "r_e",
-        0
+        "r_e + j_sr",
+        "j_sr"
        ],
        [
         "D_n / 2",
-        0
+        "j_sr"
        ],
        [
         "D_n / 2",
@@ -1771,7 +1937,7 @@
         }
        ],
        [
-        "r_e",
+        "r_e + j_sr",
         "L_n",
         {
          "chanfrein": "j_ax"
@@ -1820,11 +1986,11 @@
         "z_rr + B_r"
        ],
        [
-        "D_r / 2",
+        "D_r / 2 + j_sr",
         "z_rr + B_r"
        ],
        [
-        "D_r / 2",
+        "D_r / 2 + j_sr",
         "z_rr"
        ],
        [
@@ -1854,39 +2020,47 @@
    "carter": true,
    "construction": [
     {
-     "prisme": {
-      "contours": [
-       {
-        "repete": {
-         "motif": [
-          [
-           "h",
-           "n0"
-          ],
-          [
-           "n0",
-           "n0",
-           {
-            "conge": "r_en",
-            "pas": 6
-           }
-          ],
-          [
-           "n0",
-           "h"
-          ]
+     "abattu": {
+      "contour": {
+       "repete": {
+        "motif": [
+         [
+          "h",
+          "n0"
          ],
-         "nombre": "n_f"
-        }
+         [
+          "n0",
+          "n0",
+          {
+           "conge": "r_en",
+           "pas": 6
+          }
+         ],
+         [
+          "n0",
+          "h"
+         ]
+        ],
+        "nombre": "n_f"
        }
-      ],
+      },
       "couches": [
-       {
-        "z": "-L_b"
-       },
-       {
-        "z": "z_cv"
-       }
+       [
+        "-L_b",
+        "ch"
+       ],
+       [
+        "-L_b + ch",
+        0
+       ],
+       [
+        "z_cv - j_sr - j_ax",
+        0
+       ],
+       [
+        "z_cv - j_sr",
+        "j_ax"
+       ]
       ]
      }
     },
@@ -2067,7 +2241,7 @@
    "eclate": [
     -4.6
    ],
-   "fiche": "fha_carter",
+   "fiche": "fha_vis",
    "construction": [
     {
      "fusion": [
@@ -2378,7 +2552,7 @@
       "profil": [
        [
         "r_ta + j_v",
-        "z_fd"
+        "z_fd + j_sr"
        ],
        [
         "r_ta + j_v",
@@ -2429,7 +2603,7 @@
        ],
        [
         "r_cv",
-        "z_fd"
+        "z_fd + j_sr"
        ]
       ]
      }
@@ -3940,18 +4114,210 @@
    "carter": false
   },
   {
+   "nom": "isolants_stator",
+   "groupe": "fha",
+   "matiere": "polyamide",
+   "matiere_source": {
+    "deduite": "flasques isolants moulés, forme courante des bobinages concentrés (non publiés)"
+   },
+   "role": "isolants entre les têtes de bobines et les tôles, aux deux bouts du stator",
+   "animation": "fixe",
+   "eclate": [
+    -1.3
+   ],
+   "fiche": "stator",
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "prisme": {
+        "contours": [
+         {
+          "cercle": {
+           "r": "r_fo + 2 * e_iso"
+          }
+         },
+         {
+          "repete": {
+           "motif": [
+            {
+             "arc": {
+              "centre": [
+               0,
+               0
+              ],
+              "rayon": "r_si",
+              "de": "-2 * tau_e + degrees(asin(b_o / 2 / r_si))",
+              "a": "-(degrees(asin(b_o / 2 / r_si)))",
+              "pas": 4
+             }
+            },
+            [
+             "r_be",
+             "-b_o / 2"
+            ],
+            [
+             "(r_be + h_ch) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+             "-((r_be + h_ch) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+            ],
+            [
+             "(t_f) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+             "-((t_f) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+            ],
+            {
+             "arc": {
+              "centre": [
+               0,
+               0
+              ],
+              "rayon": "r_fo",
+              "de": "-th_f",
+              "a": "th_f",
+              "pas": 4
+             }
+            },
+            [
+             "(t_f) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+             "((t_f) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+            ],
+            [
+             "(r_be + h_ch) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+             "((r_be + h_ch) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+            ],
+            [
+             "r_be",
+             "b_o / 2"
+            ]
+           ],
+           "nombre": "Z_en"
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "z_s0 - e_iso + e_fi"
+         },
+         {
+          "z": "z_s0 - e_fi"
+         }
+        ]
+       }
+      },
+      {
+       "prisme": {
+        "contours": [
+         {
+          "cercle": {
+           "r": "r_fo + 2 * e_iso"
+          }
+         },
+         {
+          "repete": {
+           "motif": [
+            {
+             "arc": {
+              "centre": [
+               0,
+               0
+              ],
+              "rayon": "r_si",
+              "de": "-2 * tau_e + degrees(asin(b_o / 2 / r_si))",
+              "a": "-(degrees(asin(b_o / 2 / r_si)))",
+              "pas": 4
+             }
+            },
+            [
+             "r_be",
+             "-b_o / 2"
+            ],
+            [
+             "(r_be + h_ch) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+             "-((r_be + h_ch) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+            ],
+            [
+             "(t_f) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+             "-((t_f) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+            ],
+            {
+             "arc": {
+              "centre": [
+               0,
+               0
+              ],
+              "rayon": "r_fo",
+              "de": "-th_f",
+              "a": "th_f",
+              "pas": 4
+             }
+            },
+            [
+             "(t_f) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+             "((t_f) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+            ],
+            [
+             "(r_be + h_ch) * cos(radians(tau_e)) + w_d / 2 * sin(radians(tau_e))",
+             "((r_be + h_ch) * sin(radians(tau_e)) - w_d / 2 * cos(radians(tau_e)))"
+            ],
+            [
+             "r_be",
+             "b_o / 2"
+            ]
+           ],
+           "nombre": "Z_en"
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "z_s1 + e_fi"
+         },
+         {
+          "z": "z_s1 + e_iso - e_fi"
+         }
+        ]
+       }
+      },
+      {
+       "revolution": {
+        "profil": [
+         [
+          "r_fo + e_iso",
+          "z_s1 + e_iso"
+         ],
+         [
+          "r_fo + 2 * e_iso",
+          "z_s1 + e_iso"
+         ],
+         [
+          "r_fo + 2 * e_iso",
+          "z_s1 + h_tb - e_iso / 2"
+         ],
+         [
+          "r_fo + e_iso",
+          "z_s1 + h_tb - e_iso / 2"
+         ]
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "carter": false
+  },
+  {
    "nom": "fil_phase",
    "groupe": "fha",
    "matiere": "gaine_rouge",
    "matiere_source": {
     "deduite": "fils isolés ; couleurs déduites (HDN, p. 2 : fils rouges, noirs, verts et jaunes à la sortie du câble)"
    },
-   "role": "fils des phases U, V, W : des bobines au câble du moteur",
+   "role": "fils des phases U, V, W : des bobines au câble du moteur, par la boîte",
    "animation": "fixe",
    "eclate": [
     -1.0
    ],
-   "fiche": "bobinage",
+   "fiche": "fha_fils",
    "construction": [
     {
      "tube": {
@@ -3963,24 +4329,24 @@
        ],
        [
         "-p_fil",
-        "y_gl + -r_ff / 2",
+        "y_gl + -(r_fil + e_fi)",
         "z_fn"
        ],
        [
         "x_fb",
-        "y_gl + -r_ff / 2",
-        "-z_bx - f_gl1 * l_bx + r_fil"
+        "y_gl + -(r_fil + e_fi)",
+        "-z_bx - f_gl1 * l_bx + (r_fil + e_fi)"
        ],
        [
         "w_bx / 2 - l_gl + e_jc",
-        "y_gl + -r_ff / 2",
-        "-z_bx - f_gl1 * l_bx + r_fil"
+        "y_gl + -(r_fil + e_fi)",
+        "-z_bx - f_gl1 * l_bx + (r_fil + e_fi)"
        ]
       ],
       "r": "r_fil",
-      "pli": "2 * r_fil",
+      "pli": "pli_f",
       "segments_section": 10,
-      "pas": 5
+      "pas": 6
      }
     }
    ],
@@ -3993,12 +4359,12 @@
    "matiere_source": {
     "deduite": "fils isolés ; couleurs déduites (HDN, p. 2 : fils rouges, noirs, verts et jaunes à la sortie du câble)"
    },
-   "role": "fils des phases U, V, W : des bobines au câble du moteur",
+   "role": "fils des phases U, V, W : des bobines au câble du moteur, par la boîte",
    "animation": "fixe",
    "eclate": [
     -1.0
    ],
-   "fiche": "bobinage",
+   "fiche": "fha_fils",
    "construction": [
     {
      "tube": {
@@ -4010,24 +4376,24 @@
        ],
        [
         "0",
-        "y_gl + r_ff",
+        "y_gl + (r_fil + e_fi)",
         "z_fn"
        ],
        [
         "x_fb",
-        "y_gl + r_ff",
-        "-z_bx - f_gl1 * l_bx + 0"
+        "y_gl + (r_fil + e_fi)",
+        "-z_bx - f_gl1 * l_bx + -(r_fil + e_fi)"
        ],
        [
         "w_bx / 2 - l_gl + e_jc",
-        "y_gl + r_ff",
-        "-z_bx - f_gl1 * l_bx + 0"
+        "y_gl + (r_fil + e_fi)",
+        "-z_bx - f_gl1 * l_bx + -(r_fil + e_fi)"
        ]
       ],
       "r": "r_fil",
-      "pli": "2 * r_fil",
+      "pli": "pli_f",
       "segments_section": 10,
-      "pas": 5
+      "pas": 6
      }
     }
    ],
@@ -4040,12 +4406,12 @@
    "matiere_source": {
     "deduite": "fils isolés ; couleurs déduites (HDN, p. 2 : fils rouges, noirs, verts et jaunes à la sortie du câble)"
    },
-   "role": "fils des phases U, V, W : des bobines au câble du moteur",
+   "role": "fils des phases U, V, W : des bobines au câble du moteur, par la boîte",
    "animation": "fixe",
    "eclate": [
     -1.0
    ],
-   "fiche": "bobinage",
+   "fiche": "fha_fils",
    "construction": [
     {
      "tube": {
@@ -4057,25 +4423,269 @@
        ],
        [
         "p_fil",
-        "y_gl + -r_ff / 2",
+        "y_gl + -(r_fil + e_fi)",
         "z_fn"
        ],
        [
         "x_fb",
-        "y_gl + -r_ff / 2",
-        "-z_bx - f_gl1 * l_bx + -r_fil"
+        "y_gl + -(r_fil + e_fi)",
+        "-z_bx - f_gl1 * l_bx + -(r_fil + e_fi)"
        ],
        [
         "w_bx / 2 - l_gl + e_jc",
-        "y_gl + -r_ff / 2",
-        "-z_bx - f_gl1 * l_bx + -r_fil"
+        "y_gl + -(r_fil + e_fi)",
+        "-z_bx - f_gl1 * l_bx + -(r_fil + e_fi)"
        ]
       ],
       "r": "r_fil",
-      "pli": "2 * r_fil",
+      "pli": "pli_f",
       "segments_section": 10,
-      "pas": 5
+      "pas": 6
      }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "fil_terre",
+   "groupe": "fha",
+   "matiere": "gaine_verte",
+   "matiere_source": {
+    "deduite": "fil isolé vert (HDN, p. 2 : un fil vert à la sortie du câble)"
+   },
+   "role": "fil de terre : de la vis de terre du boîtier au câble du moteur",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "fha_fils",
+   "detail": true,
+   "construction": [
+    {
+     "tube": {
+      "chemin": [
+       [
+        "-x_ct + r_ct + 1",
+        "h + e_ct + r_fil",
+        "-z_bx - e_cc - l_ct"
+       ],
+       [
+        "-p_fil",
+        "h + e_ct + r_fil",
+        "-z_bx - e_cc - l_ct"
+       ],
+       [
+        "x_fb",
+        "y_gl + r_fil + e_fi",
+        "-z_bx - f_gl1 * l_bx + r_fil + e_fi"
+       ],
+       [
+        "w_bx / 2 - l_gl + e_jc",
+        "y_gl + r_fil + e_fi",
+        "-z_bx - f_gl1 * l_bx + r_fil + e_fi"
+       ]
+      ],
+      "r": "r_fil",
+      "pli": "pli_f",
+      "segments_section": 10,
+      "pas": 6
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "cosse_terre",
+   "groupe": "fha",
+   "matiere": "etain",
+   "matiere_source": {
+    "deduite": "cosse à œillet en cuivre étamé (non publiée)"
+   },
+   "role": "cosse du fil de terre, sertie et vissée sur le boîtier",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "fha_fils",
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "cercle": {
+             "r": "r_ct"
+            }
+           },
+           {
+            "cercle": {
+             "r": "M_ct / 2 + j_v"
+            }
+           }
+          ],
+          "couches": [
+           {
+            "z": "e_fi"
+           },
+           {
+            "z": "e_ct"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": -90
+         }
+        ],
+        "translation": [
+         "-x_ct",
+         "h",
+         "-z_bx - e_cc - l_ct"
+        ]
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "-x_ct + r_ct + e_fi",
+          "h + e_ct + r_fil",
+          "-z_bx - e_cc - l_ct"
+         ],
+         [
+          "-x_ct + r_ct + 2 * p_fil / 2 + e_col",
+          "h + e_ct + r_fil",
+          "-z_bx - e_cc - l_ct"
+         ]
+        ],
+        "r": "r_fil + j_ax",
+        "segments_section": 10
+       }
+      }
+     ]
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "vis_terre",
+   "groupe": "fha",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "vis à tête bombée ISO 7045"
+   },
+   "role": "vis de terre du boîtier",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "fha_fils",
+   "detail": true,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "vis": {
+        "norme": "vis_iso7045",
+        "d": "M_ct",
+        "L": "(2 * 2 + 0)",
+        "k": "M_ct / 2"
+       }
+      },
+      "rotation": [
+       {
+        "axe": "x",
+        "angle": 90
+       }
+      ],
+      "translation": [
+       "-x_ct",
+       "h + e_ct + e_fi",
+       "-z_bx - e_cc - l_ct"
+      ]
+     }
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "manchons_fils",
+   "groupe": "fha",
+   "matiere": "polyamide",
+   "matiere_source": {
+    "deduite": "manchons à sertir isolés (non publiés)"
+   },
+   "role": "manchons qui raccordent les fils du bobinage aux conducteurs du câble",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "fha_fils",
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "tube": {
+        "chemin": [
+         [
+          "-p_fil",
+          "h + j_t",
+          "z_fn"
+         ],
+         [
+          "-p_fil",
+          "y_gl - pli_f - r_fil",
+          "z_fn"
+         ]
+        ],
+        "r": "r_mch",
+        "segments_section": 12
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "0",
+          "h + j_t",
+          "z_fn"
+         ],
+         [
+          "0",
+          "y_gl - pli_f - r_fil",
+          "z_fn"
+         ]
+        ],
+        "r": "r_mch",
+        "segments_section": 12
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "p_fil",
+          "h + j_t",
+          "z_fn"
+         ],
+         [
+          "p_fil",
+          "y_gl - pli_f - r_fil",
+          "z_fn"
+         ]
+        ],
+        "r": "r_mch",
+        "segments_section": 12
+       }
+      }
+     ]
     }
    ],
    "carter": false
@@ -5115,9 +5725,9 @@
        ]
       ],
       "r": "r_fc",
-      "pli": "2 * r_fc",
+      "pli": "pli_f",
       "segments_section": 8,
-      "pas": 3
+      "pas": 5
      }
     }
    ],
@@ -5163,9 +5773,9 @@
        ]
       ],
       "r": "r_fc",
-      "pli": "2 * r_fc",
+      "pli": "pli_f",
       "segments_section": 8,
-      "pas": 3
+      "pas": 5
      }
     }
    ],
@@ -5211,9 +5821,9 @@
        ]
       ],
       "r": "r_fc",
-      "pli": "2 * r_fc",
+      "pli": "pli_f",
       "segments_section": 8,
-      "pas": 3
+      "pas": 5
      }
     }
    ],
@@ -5259,9 +5869,9 @@
        ]
       ],
       "r": "r_fc",
-      "pli": "2 * r_fc",
+      "pli": "pli_f",
       "segments_section": 8,
-      "pas": 3
+      "pas": 5
      }
     }
    ],
@@ -5585,8 +6195,7 @@
    "eclate": [
     -1.0
    ],
-   "fiche": "fha_carter",
-   "carter": true,
+   "fiche": "fha_joint",
    "construction": [
     {
      "prisme": {
@@ -5667,7 +6276,8 @@
       ]
      }
     }
-   ]
+   ],
+   "carter": false
   },
   {
    "nom": "vis_boite",
@@ -5682,8 +6292,7 @@
    "eclate": [
     -1.0
    ],
-   "fiche": "fha_carter",
-   "carter": true,
+   "fiche": "fha_vis",
    "construction": [
     {
      "fusion": [
@@ -5801,7 +6410,8 @@
       }
      ]
     }
-   ]
+   ],
+   "carter": false
   },
   {
    "nom": "presse_etoupe",
@@ -5945,11 +6555,11 @@
           "profil": [
            [
             "r_cc",
-            "-l_gl"
+            "-l_gl - l_en"
            ],
            [
             "d_cab / 2",
-            "-l_gl"
+            "-l_gl - l_en"
            ],
            [
             "d_cab / 2",
@@ -6007,11 +6617,11 @@
           "profil": [
            [
             "r_cc",
-            "-l_gl"
+            "-l_gl - l_en"
            ],
            [
             "d_cab / 2",
-            "-l_gl"
+            "-l_gl - l_en"
            ],
            [
             "d_cab / 2",
@@ -6068,18 +6678,820 @@
    "carter": false
   },
   {
-   "nom": "cables_ame_rouge",
+   "nom": "colliers",
+   "groupe": "fha",
+   "matiere": "plastique",
+   "matiere_source": {
+    "deduite": "colliers de câblage en polyamide naturel (non publiés)"
+   },
+   "role": "colliers qui arrêtent la gaine des câbles dans la boîte",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "fha_fils",
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "d_cab / 2 + e_fi",
+            "-l_gl - l_en + ch"
+           ],
+           [
+            "d_cab / 2 + e_clr",
+            "-l_gl - l_en + ch"
+           ],
+           [
+            "d_cab / 2 + e_clr",
+            "-l_gl - l_en + ch + w_cl"
+           ],
+           [
+            "d_cab / 2 + e_fi",
+            "-l_gl - l_en + ch + w_cl"
+           ]
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "w_bx / 2",
+         "y_gl",
+         "-z_bx - f_gl1 * l_bx"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "w_bx / 2 - l_gl - l_en + ch - j_ax",
+         "w_bx / 2 - l_gl - l_en + ch + w_cl + j_ax"
+        ],
+        "y": [
+         "y_gl - d_cab / 2 - e_clr - e_fi - h_clr / 2",
+         "y_gl - d_cab / 2 - e_clr - e_fi"
+        ],
+        "z": [
+         "-z_bx - f_gl1 * l_bx - h_clr / 2",
+         "-z_bx - f_gl1 * l_bx + h_clr / 2"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "d_cab / 2 + e_fi",
+            "-l_gl - l_en + ch"
+           ],
+           [
+            "d_cab / 2 + e_clr",
+            "-l_gl - l_en + ch"
+           ],
+           [
+            "d_cab / 2 + e_clr",
+            "-l_gl - l_en + ch + w_cl"
+           ],
+           [
+            "d_cab / 2 + e_fi",
+            "-l_gl - l_en + ch + w_cl"
+           ]
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "w_bx / 2",
+         "y_gl",
+         "-z_bx - f_gl2 * l_bx"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "w_bx / 2 - l_gl - l_en + ch - j_ax",
+         "w_bx / 2 - l_gl - l_en + ch + w_cl + j_ax"
+        ],
+        "y": [
+         "y_gl - d_cab / 2 - e_clr - e_fi - h_clr / 2",
+         "y_gl - d_cab / 2 - e_clr - e_fi"
+        ],
+        "z": [
+         "-z_bx - f_gl2 * l_bx - h_clr / 2",
+         "-z_bx - f_gl2 * l_bx + h_clr / 2"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "cable_gaine",
+   "groupe": "fha",
+   "matiere": "caoutchouc",
+   "matiere_source": {
+    "source": "HDN",
+    "ou": "p. 2 : câbles noirs, manchon thermorétractable à la sortie"
+   },
+   "role": "câbles du moteur et du codeur, jusqu’à leurs prises (300 et 260 mm au catalogue, raccourcis)",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "fha_prises",
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "tube": {
+        "chemin": [
+         [
+          "w_bx / 2 + l_gl + l_gt - e_fi",
+          "y_gl",
+          "-z_bx - f_gl1 * l_bx"
+         ],
+         [
+          "x_l1",
+          "y_gl",
+          "-z_bx - f_gl1 * l_bx"
+         ],
+         [
+          "x_l1",
+          "y_l1 + r_lc / 2",
+          "z_tb + sg_t * (s_am / 2)"
+         ],
+         [
+          "x_l1",
+          "y_l1",
+          "z_tb + sg_t * (s_am / 2)"
+         ]
+        ],
+        "r": "d_cab / 2 + e_fi",
+        "pli": "r_lc",
+        "segments_section": 14,
+        "pas": 6
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "w_bx / 2 + l_gl + l_gt - e_fi",
+          "y_gl",
+          "-z_bx - f_gl2 * l_bx"
+         ],
+         [
+          "x_l2",
+          "y_gl",
+          "-z_bx - f_gl2 * l_bx"
+         ],
+         [
+          "x_l2",
+          "y_l2 + r_lc / 2",
+          "z_tb + sg_t * (D_hr / 2)"
+         ],
+         [
+          "x_l2",
+          "y_l2",
+          "z_tb + sg_t * (D_hr / 2)"
+         ]
+        ],
+        "r": "d_cab / 2 + e_fi",
+        "pli": "r_lc",
+        "segments_section": 14,
+        "pas": 6
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "d_cab / 2 + 2 * e_fi",
+            "-(1 + 1 / 2) * l_gl"
+           ],
+           [
+            "d_cab / 2 + e_gt",
+            "-(1 + 1 / 2) * l_gl",
+            {
+             "chanfrein": "j_ax"
+            }
+           ],
+           [
+            "r_hr + 2 * e_gt",
+            "2 * j_ax"
+           ],
+           [
+            "d_cab / 2 + 2 * e_fi",
+            "2 * j_ax"
+           ]
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "x_l2",
+         "y_l2",
+         "z_tb + sg_t * (D_hr / 2)"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "cable_gaine_amp",
+   "groupe": "fha",
+   "matiere": "plastique",
+   "matiere_source": {
+    "source": "HDF",
+    "ou": "p. 9 : câble du moteur terminé par un connecteur AMP ; forme déduite de sa famille (boîtier en polyamide, quatre voies en carré)"
+   },
+   "role": "prise AMP du câble du moteur : trois phases et la terre",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "fha_prises",
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "polygone": [
+             [
+              "-s_am / 2",
+              "-s_am / 2",
+              {
+               "conge": "r_am"
+              }
+             ],
+             [
+              "s_am / 2",
+              "-s_am / 2",
+              {
+               "conge": "r_am"
+              }
+             ],
+             [
+              "s_am / 2",
+              "s_am / 2",
+              {
+               "conge": "r_am"
+              }
+             ],
+             [
+              "-s_am / 2",
+              "s_am / 2",
+              {
+               "conge": "r_am"
+              }
+             ]
+            ]
+           },
+           {
+            "polygone": [
+             [
+              "p_am / 2 - c_am / 2",
+              "p_am / 2 - c_am / 2"
+             ],
+             [
+              "p_am / 2 + c_am / 2",
+              "p_am / 2 - c_am / 2"
+             ],
+             [
+              "p_am / 2 + c_am / 2",
+              "p_am / 2 + c_am / 2"
+             ],
+             [
+              "p_am / 2 - c_am / 2",
+              "p_am / 2 + c_am / 2"
+             ]
+            ]
+           },
+           {
+            "polygone": [
+             [
+              "-p_am / 2 - c_am / 2",
+              "p_am / 2 - c_am / 2"
+             ],
+             [
+              "-p_am / 2 + c_am / 2",
+              "p_am / 2 - c_am / 2"
+             ],
+             [
+              "-p_am / 2 + c_am / 2",
+              "p_am / 2 + c_am / 2"
+             ],
+             [
+              "-p_am / 2 - c_am / 2",
+              "p_am / 2 + c_am / 2"
+             ]
+            ]
+           },
+           {
+            "polygone": [
+             [
+              "-p_am / 2 - c_am / 2",
+              "-p_am / 2 - c_am / 2"
+             ],
+             [
+              "-p_am / 2 + c_am / 2",
+              "-p_am / 2 - c_am / 2"
+             ],
+             [
+              "-p_am / 2 + c_am / 2",
+              "-p_am / 2 + c_am / 2"
+             ],
+             [
+              "-p_am / 2 - c_am / 2",
+              "-p_am / 2 + c_am / 2"
+             ]
+            ]
+           },
+           {
+            "polygone": [
+             [
+              "p_am / 2 - c_am / 2",
+              "-p_am / 2 - c_am / 2"
+             ],
+             [
+              "p_am / 2 + c_am / 2",
+              "-p_am / 2 - c_am / 2"
+             ],
+             [
+              "p_am / 2 + c_am / 2",
+              "-p_am / 2 + c_am / 2"
+             ],
+             [
+              "p_am / 2 - c_am / 2",
+              "-p_am / 2 + c_am / 2"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "e_fi"
+           },
+           {
+            "z": "l_am"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "x_l1",
+         "y_l1 - h_am",
+         "z_tb + sg_t * (s_am / 2)"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "polygone": [
+             [
+              "s_am / 2 + e_fi",
+              "-c_am / 2"
+             ],
+             [
+              "s_am / 2 + r_am",
+              "-c_am / 2"
+             ],
+             [
+              "s_am / 2 + r_am",
+              "c_am / 2"
+             ],
+             [
+              "s_am / 2 + e_fi",
+              "c_am / 2"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "l_am / 2"
+           },
+           {
+            "z": "l_am - 2 * r_am"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "x_l1",
+         "y_l1 - h_am",
+         "z_tb + sg_t * (s_am / 2)"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "cable_cuivre_contacts",
+   "groupe": "fha",
+   "matiere": "laiton",
+   "matiere_source": {
+    "deduite": "contacts en alliage de cuivre étamé"
+   },
+   "role": "contacts des prises des câbles",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "fha_prises",
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_cd1 + e_gt",
+          "z": [
+           "l_am / 2",
+           "l_am - 2 * r_am"
+          ],
+          "centre": [
+           "p_am / 2",
+           "p_am / 2"
+          ],
+          "segments": 10
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "x_l1",
+         "y_l1 - h_am",
+         "z_tb + sg_t * (s_am / 2)"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_cd1 + e_gt",
+          "z": [
+           "l_am / 2",
+           "l_am - 2 * r_am"
+          ],
+          "centre": [
+           "-p_am / 2",
+           "p_am / 2"
+          ],
+          "segments": 10
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "x_l1",
+         "y_l1 - h_am",
+         "z_tb + sg_t * (s_am / 2)"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_cd1 + e_gt",
+          "z": [
+           "l_am / 2",
+           "l_am - 2 * r_am"
+          ],
+          "centre": [
+           "-p_am / 2",
+           "-p_am / 2"
+          ],
+          "segments": 10
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "x_l1",
+         "y_l1 - h_am",
+         "z_tb + sg_t * (s_am / 2)"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_cd1 + e_gt",
+          "z": [
+           "l_am / 2",
+           "l_am - 2 * r_am"
+          ],
+          "centre": [
+           "p_am / 2",
+           "-p_am / 2"
+          ],
+          "segments": 10
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "x_l1",
+         "y_l1 - h_am",
+         "z_tb + sg_t * (s_am / 2)"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "motif": {
+          "forme": {
+           "cylindre": {
+            "r": "r_hc",
+            "z": [
+             "l_hr - 2 * l_gl",
+             "l_hr - r_am"
+            ],
+            "segments": 8
+           }
+          },
+          "nombre": "n_hr",
+          "rayon": "r_hr"
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "x_l2",
+         "y_l2",
+         "z_tb + sg_t * (D_hr / 2)"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "cable_gaine_hr25",
+   "groupe": "fha",
+   "matiere": "acier",
+   "matiere_source": {
+    "source": "HDF",
+    "ou": "p. 9 : câble du codeur terminé par un connecteur Hirose HR25 ; forme déduite de sa famille (corps métallique tourné, bague de verrouillage moletée)"
+   },
+   "role": "prise Hirose HR25 du câble du codeur",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "fha_prises",
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "r_hr + 2 * e_gt + e_fi",
+            0
+           ],
+           [
+            "D_hr / 2 - (1 + 1 / 2 / 2) * r_am",
+            0,
+            {
+             "chanfrein": "j_ax"
+            }
+           ],
+           [
+            "D_hr / 2 - (1 + 1 / 2 / 2) * r_am",
+            "l_hr / 2 / 2 - ch"
+           ],
+           [
+            "D_hr / 2 - r_am / 2",
+            "l_hr / 2 / 2 - ch",
+            {
+             "chanfrein": "j_ax"
+            }
+           ],
+           [
+            "D_hr / 2 - r_am / 2",
+            "l_hr / 2 / 2 + ch",
+            {
+             "chanfrein": "j_ax"
+            }
+           ],
+           [
+            "D_hr / 2 - r_am",
+            "l_hr / 2 / 2 + ch"
+           ],
+           [
+            "D_hr / 2 - r_am",
+            "l_hr / 2"
+           ],
+           [
+            "D_hr / 2",
+            "l_hr / 2",
+            {
+             "chanfrein": "j_ax"
+            }
+           ],
+           [
+            "D_hr / 2",
+            "l_hr - 2 * l_gl",
+            {
+             "chanfrein": "j_ax"
+            }
+           ],
+           [
+            "D_hr / 2 - r_am",
+            "l_hr - 2 * l_gl"
+           ],
+           [
+            "D_hr / 2 - r_am",
+            "l_hr",
+            {
+             "chanfrein": "j_ax"
+            }
+           ],
+           [
+            "r_hr + 2 * e_gt + e_fi",
+            "l_hr"
+           ]
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "x_l2",
+         "y_l2",
+         "z_tb + sg_t * (D_hr / 2)"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "cable_gaine_isolant",
+   "groupe": "fha",
+   "matiere": "puce",
+   "matiere_source": {
+    "deduite": "isolant moulé noir (non publié)"
+   },
+   "role": "isolant de la prise HR25",
+   "animation": "fixe",
+   "eclate": [
+    -1.0
+   ],
+   "fiche": "fha_prises",
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "2 * j_ax + e_fi"
+           ],
+           [
+            "r_hr + 2 * e_gt",
+            "2 * j_ax + e_fi"
+           ],
+           [
+            "r_hr + 2 * e_gt",
+            "l_hr - 2 * l_gl"
+           ],
+           [
+            0,
+            "l_hr - 2 * l_gl"
+           ]
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "x_l2",
+         "y_l2",
+         "z_tb + sg_t * (D_hr / 2)"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "carter": false
+  },
+  {
+   "nom": "cable_ame_rouge",
    "groupe": "fha",
    "matiere": "gaine_rouge",
    "matiere_source": {
     "deduite": "conducteur isolé ; couleurs déduites (HDN, p. 2 : fils rouges, noirs, verts et jaunes)"
    },
-   "role": "conducteurs des câbles (rouge)",
+   "role": "conducteur du câble du moteur (rouge)",
    "animation": "fixe",
    "eclate": [
     -1.0
    ],
-   "fiche": "cable",
+   "fiche": "fha_prises",
    "detail": true,
    "construction": [
     {
@@ -6090,77 +7502,42 @@
          "tube": {
           "chemin": [
            [
-            "(r_cd1 * sqrt(2)) * cos(radians(0 * 360 / (2 * 2 + 0) + a_t))",
-            "(r_cd1 * sqrt(2)) * sin(radians(0 * 360 / (2 * 2 + 0) + a_t))",
+            "r_cd1 * k_ed",
+            "r_cd1 * k_ed",
             "-e_jc"
            ],
            [
-            "(r_cd1 * sqrt(2)) * cos(radians(0 * 360 / (2 * 2 + 0) + a_t))",
-            "(r_cd1 * sqrt(2)) * sin(radians(0 * 360 / (2 * 2 + 0) + a_t))",
-            "L_am / 2 / 2"
+            "r_cd1 * k_ed",
+            "r_cd1 * k_ed",
+            "h_am / 2 / 2"
            ],
            [
-            "(r_cd1 * sqrt(2)) * cos(radians(0 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "(r_cd1 * sqrt(2)) * sin(radians(0 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "L_am"
+            "p_am / 2",
+            "p_am / 2",
+            "h_am - h_am / 2 / 2"
+           ],
+           [
+            "p_am / 2",
+            "p_am / 2",
+            "h_am + l_am / 2"
            ]
           ],
           "r": "r_cd1",
-          "pli": "pli_cb / 2",
-          "segments_section": 8,
-          "pas": 3
+          "pli": "pli_f / 2",
+          "segments_section": 10,
+          "pas": 5
          }
         },
         "rotation": [
          {
-          "axe": "y",
+          "axe": "x",
           "angle": 90
          }
         ],
         "translation": [
-         "w_bx / 2 + l_gl + l_cab",
-         "y_gl",
-         "-z_bx - f_gl1 * l_bx"
-        ]
-       }
-      },
-      {
-       "transformer": {
-        "forme": {
-         "tube": {
-          "chemin": [
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(0 * 360 / (2 * 2 + 0) + a_t))",
-            "(r_cd1 * sqrt(2)) * sin(radians(0 * 360 / (2 * 2 + 0) + a_t))",
-            "-e_jc"
-           ],
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(0 * 360 / (2 * 2 + 0) + a_t))",
-            "(r_cd1 * sqrt(2)) * sin(radians(0 * 360 / (2 * 2 + 0) + a_t))",
-            "L_am / 2 / 2"
-           ],
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(0 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "(r_cd1 * sqrt(2)) * sin(radians(0 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "L_am"
-           ]
-          ],
-          "r": "r_cd1",
-          "pli": "pli_cb / 2",
-          "segments_section": 8,
-          "pas": 3
-         }
-        },
-        "rotation": [
-         {
-          "axe": "y",
-          "angle": 90
-         }
-        ],
-        "translation": [
-         "w_bx / 2 + l_gl + l_cab",
-         "y_gl",
-         "-z_bx - f_gl2 * l_bx"
+         "x_l1",
+         "y_l1",
+         "z_tb + sg_t * (s_am / 2)"
         ]
        }
       }
@@ -6170,18 +7547,18 @@
    "carter": false
   },
   {
-   "nom": "cables_ame_blanc",
+   "nom": "cable_ame_blanc",
    "groupe": "fha",
    "matiere": "gaine_blanche",
    "matiere_source": {
     "deduite": "conducteur isolé ; couleurs déduites (HDN, p. 2 : fils rouges, noirs, verts et jaunes)"
    },
-   "role": "conducteurs des câbles (blanc)",
+   "role": "conducteur du câble du moteur (blanc)",
    "animation": "fixe",
    "eclate": [
     -1.0
    ],
-   "fiche": "cable",
+   "fiche": "fha_prises",
    "detail": true,
    "construction": [
     {
@@ -6192,37 +7569,42 @@
          "tube": {
           "chemin": [
            [
-            "(r_cd1 * sqrt(2)) * cos(radians(1 * 360 / (2 * 2 + 0) + a_t))",
-            "(r_cd1 * sqrt(2)) * sin(radians(1 * 360 / (2 * 2 + 0) + a_t))",
+            "-r_cd1 * k_ed",
+            "r_cd1 * k_ed",
             "-e_jc"
            ],
            [
-            "(r_cd1 * sqrt(2)) * cos(radians(1 * 360 / (2 * 2 + 0) + a_t))",
-            "(r_cd1 * sqrt(2)) * sin(radians(1 * 360 / (2 * 2 + 0) + a_t))",
-            "L_am / 2 / 2"
+            "-r_cd1 * k_ed",
+            "r_cd1 * k_ed",
+            "h_am / 2 / 2"
            ],
            [
-            "(r_cd1 * sqrt(2)) * cos(radians(1 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "(r_cd1 * sqrt(2)) * sin(radians(1 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "L_am"
+            "-p_am / 2",
+            "p_am / 2",
+            "h_am - h_am / 2 / 2"
+           ],
+           [
+            "-p_am / 2",
+            "p_am / 2",
+            "h_am + l_am / 2"
            ]
           ],
           "r": "r_cd1",
-          "pli": "pli_cb / 2",
-          "segments_section": 8,
-          "pas": 3
+          "pli": "pli_f / 2",
+          "segments_section": 10,
+          "pas": 5
          }
         },
         "rotation": [
          {
-          "axe": "y",
+          "axe": "x",
           "angle": 90
          }
         ],
         "translation": [
-         "w_bx / 2 + l_gl + l_cab",
-         "y_gl",
-         "-z_bx - f_gl1 * l_bx"
+         "x_l1",
+         "y_l1",
+         "z_tb + sg_t * (s_am / 2)"
         ]
        }
       }
@@ -6232,18 +7614,18 @@
    "carter": false
   },
   {
-   "nom": "cables_ame_noir",
+   "nom": "cable_ame_noir",
    "groupe": "fha",
    "matiere": "caoutchouc",
    "matiere_source": {
     "deduite": "conducteur isolé ; couleurs déduites (HDN, p. 2 : fils rouges, noirs, verts et jaunes)"
    },
-   "role": "conducteurs des câbles (noir)",
+   "role": "conducteur du câble du moteur (noir)",
    "animation": "fixe",
    "eclate": [
     -1.0
    ],
-   "fiche": "cable",
+   "fiche": "fha_prises",
    "detail": true,
    "construction": [
     {
@@ -6254,77 +7636,42 @@
          "tube": {
           "chemin": [
            [
-            "(r_cd1 * sqrt(2)) * cos(radians(2 * 360 / (2 * 2 + 0) + a_t))",
-            "(r_cd1 * sqrt(2)) * sin(radians(2 * 360 / (2 * 2 + 0) + a_t))",
+            "-r_cd1 * k_ed",
+            "-r_cd1 * k_ed",
             "-e_jc"
            ],
            [
-            "(r_cd1 * sqrt(2)) * cos(radians(2 * 360 / (2 * 2 + 0) + a_t))",
-            "(r_cd1 * sqrt(2)) * sin(radians(2 * 360 / (2 * 2 + 0) + a_t))",
-            "L_am / 2 / 2"
+            "-r_cd1 * k_ed",
+            "-r_cd1 * k_ed",
+            "h_am / 2 / 2"
            ],
            [
-            "(r_cd1 * sqrt(2)) * cos(radians(2 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "(r_cd1 * sqrt(2)) * sin(radians(2 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "L_am"
+            "-p_am / 2",
+            "-p_am / 2",
+            "h_am - h_am / 2 / 2"
+           ],
+           [
+            "-p_am / 2",
+            "-p_am / 2",
+            "h_am + l_am / 2"
            ]
           ],
           "r": "r_cd1",
-          "pli": "pli_cb / 2",
-          "segments_section": 8,
-          "pas": 3
+          "pli": "pli_f / 2",
+          "segments_section": 10,
+          "pas": 5
          }
         },
         "rotation": [
          {
-          "axe": "y",
+          "axe": "x",
           "angle": 90
          }
         ],
         "translation": [
-         "w_bx / 2 + l_gl + l_cab",
-         "y_gl",
-         "-z_bx - f_gl1 * l_bx"
-        ]
-       }
-      },
-      {
-       "transformer": {
-        "forme": {
-         "tube": {
-          "chemin": [
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(1 * 360 / (2 * 2 + 0) + a_t))",
-            "(r_cd1 * sqrt(2)) * sin(radians(1 * 360 / (2 * 2 + 0) + a_t))",
-            "-e_jc"
-           ],
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(1 * 360 / (2 * 2 + 0) + a_t))",
-            "(r_cd1 * sqrt(2)) * sin(radians(1 * 360 / (2 * 2 + 0) + a_t))",
-            "L_am / 2 / 2"
-           ],
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(1 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "(r_cd1 * sqrt(2)) * sin(radians(1 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "L_am"
-           ]
-          ],
-          "r": "r_cd1",
-          "pli": "pli_cb / 2",
-          "segments_section": 8,
-          "pas": 3
-         }
-        },
-        "rotation": [
-         {
-          "axe": "y",
-          "angle": 90
-         }
-        ],
-        "translation": [
-         "w_bx / 2 + l_gl + l_cab",
-         "y_gl",
-         "-z_bx - f_gl2 * l_bx"
+         "x_l1",
+         "y_l1",
+         "z_tb + sg_t * (s_am / 2)"
         ]
        }
       }
@@ -6334,18 +7681,18 @@
    "carter": false
   },
   {
-   "nom": "cables_ame_vert",
+   "nom": "cable_ame_vert",
    "groupe": "fha",
    "matiere": "gaine_verte",
    "matiere_source": {
     "deduite": "conducteur isolé ; couleurs déduites (HDN, p. 2 : fils rouges, noirs, verts et jaunes)"
    },
-   "role": "conducteurs des câbles (vert)",
+   "role": "conducteur du câble du moteur (vert)",
    "animation": "fixe",
    "eclate": [
     -1.0
    ],
-   "fiche": "cable",
+   "fiche": "fha_prises",
    "detail": true,
    "construction": [
     {
@@ -6356,425 +7703,42 @@
          "tube": {
           "chemin": [
            [
-            "(r_cd1 * sqrt(2)) * cos(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t))",
-            "(r_cd1 * sqrt(2)) * sin(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t))",
+            "r_cd1 * k_ed",
+            "-r_cd1 * k_ed",
             "-e_jc"
            ],
            [
-            "(r_cd1 * sqrt(2)) * cos(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t))",
-            "(r_cd1 * sqrt(2)) * sin(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t))",
-            "L_am / 2 / 2"
+            "r_cd1 * k_ed",
+            "-r_cd1 * k_ed",
+            "h_am / 2 / 2"
            ],
            [
-            "(r_cd1 * sqrt(2)) * cos(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "(r_cd1 * sqrt(2)) * sin(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "L_am"
+            "p_am / 2",
+            "-p_am / 2",
+            "h_am - h_am / 2 / 2"
+           ],
+           [
+            "p_am / 2",
+            "-p_am / 2",
+            "h_am + l_am / 2"
            ]
           ],
           "r": "r_cd1",
-          "pli": "pli_cb / 2",
-          "segments_section": 8,
-          "pas": 3
+          "pli": "pli_f / 2",
+          "segments_section": 10,
+          "pas": 5
          }
         },
         "rotation": [
          {
-          "axe": "y",
+          "axe": "x",
           "angle": 90
          }
         ],
         "translation": [
-         "w_bx / 2 + l_gl + l_cab",
-         "y_gl",
-         "-z_bx - f_gl1 * l_bx"
-        ]
-       }
-      },
-      {
-       "transformer": {
-        "forme": {
-         "tube": {
-          "chemin": [
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(2 * 360 / (2 * 2 + 0) + a_t))",
-            "(r_cd1 * sqrt(2)) * sin(radians(2 * 360 / (2 * 2 + 0) + a_t))",
-            "-e_jc"
-           ],
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(2 * 360 / (2 * 2 + 0) + a_t))",
-            "(r_cd1 * sqrt(2)) * sin(radians(2 * 360 / (2 * 2 + 0) + a_t))",
-            "L_am / 2 / 2"
-           ],
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(2 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "(r_cd1 * sqrt(2)) * sin(radians(2 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "L_am"
-           ]
-          ],
-          "r": "r_cd1",
-          "pli": "pli_cb / 2",
-          "segments_section": 8,
-          "pas": 3
-         }
-        },
-        "rotation": [
-         {
-          "axe": "y",
-          "angle": 90
-         }
-        ],
-        "translation": [
-         "w_bx / 2 + l_gl + l_cab",
-         "y_gl",
-         "-z_bx - f_gl2 * l_bx"
-        ]
-       }
-      }
-     ]
-    }
-   ],
-   "carter": false
-  },
-  {
-   "nom": "cables_ame_bleu",
-   "groupe": "fha",
-   "matiere": "gaine_bleue",
-   "matiere_source": {
-    "deduite": "conducteur isolé ; couleurs déduites (HDN, p. 2 : fils rouges, noirs, verts et jaunes)"
-   },
-   "role": "conducteurs des câbles (bleu)",
-   "animation": "fixe",
-   "eclate": [
-    -1.0
-   ],
-   "fiche": "cable",
-   "detail": true,
-   "construction": [
-    {
-     "fusion": [
-      {
-       "transformer": {
-        "forme": {
-         "tube": {
-          "chemin": [
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t))",
-            "(r_cd1 * sqrt(2)) * sin(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t))",
-            "-e_jc"
-           ],
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t))",
-            "(r_cd1 * sqrt(2)) * sin(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t))",
-            "L_am / 2 / 2"
-           ],
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "(r_cd1 * sqrt(2)) * sin(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "L_am"
-           ]
-          ],
-          "r": "r_cd1",
-          "pli": "pli_cb / 2",
-          "segments_section": 8,
-          "pas": 3
-         }
-        },
-        "rotation": [
-         {
-          "axe": "y",
-          "angle": 90
-         }
-        ],
-        "translation": [
-         "w_bx / 2 + l_gl + l_cab",
-         "y_gl",
-         "-z_bx - f_gl2 * l_bx"
-        ]
-       }
-      }
-     ]
-    }
-   ],
-   "carter": false
-  },
-  {
-   "nom": "cables_cuivre",
-   "groupe": "fha",
-   "matiere": "cuivre",
-   "matiere_source": {
-    "deduite": "brins de cuivre dénudés"
-   },
-   "role": "conducteurs dénudés au bout des câbles",
-   "animation": "fixe",
-   "eclate": [
-    -1.0
-   ],
-   "fiche": "cable",
-   "detail": true,
-   "construction": [
-    {
-     "fusion": [
-      {
-       "transformer": {
-        "forme": {
-         "tube": {
-          "chemin": [
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(0 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "(r_cd1 * sqrt(2)) * sin(radians(0 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "L_am"
-           ],
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(0 * 360 / (2 * 2 + 0) + a_t)) * (k_ev + (k_ev - 1) / 2)",
-            "(r_cd1 * sqrt(2)) * sin(radians(0 * 360 / (2 * 2 + 0) + a_t)) * (k_ev + (k_ev - 1) / 2)",
-            "L_am + L_cu"
-           ]
-          ],
-          "r": "r_cd1 * k_cu",
-          "segments_section": 8
-         }
-        },
-        "rotation": [
-         {
-          "axe": "y",
-          "angle": 90
-         }
-        ],
-        "translation": [
-         "w_bx / 2 + l_gl + l_cab",
-         "y_gl",
-         "-z_bx - f_gl1 * l_bx"
-        ]
-       }
-      },
-      {
-       "transformer": {
-        "forme": {
-         "tube": {
-          "chemin": [
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(1 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "(r_cd1 * sqrt(2)) * sin(radians(1 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "L_am"
-           ],
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(1 * 360 / (2 * 2 + 0) + a_t)) * (k_ev + (k_ev - 1) / 2)",
-            "(r_cd1 * sqrt(2)) * sin(radians(1 * 360 / (2 * 2 + 0) + a_t)) * (k_ev + (k_ev - 1) / 2)",
-            "L_am + L_cu"
-           ]
-          ],
-          "r": "r_cd1 * k_cu",
-          "segments_section": 8
-         }
-        },
-        "rotation": [
-         {
-          "axe": "y",
-          "angle": 90
-         }
-        ],
-        "translation": [
-         "w_bx / 2 + l_gl + l_cab",
-         "y_gl",
-         "-z_bx - f_gl1 * l_bx"
-        ]
-       }
-      },
-      {
-       "transformer": {
-        "forme": {
-         "tube": {
-          "chemin": [
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(2 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "(r_cd1 * sqrt(2)) * sin(radians(2 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "L_am"
-           ],
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(2 * 360 / (2 * 2 + 0) + a_t)) * (k_ev + (k_ev - 1) / 2)",
-            "(r_cd1 * sqrt(2)) * sin(radians(2 * 360 / (2 * 2 + 0) + a_t)) * (k_ev + (k_ev - 1) / 2)",
-            "L_am + L_cu"
-           ]
-          ],
-          "r": "r_cd1 * k_cu",
-          "segments_section": 8
-         }
-        },
-        "rotation": [
-         {
-          "axe": "y",
-          "angle": 90
-         }
-        ],
-        "translation": [
-         "w_bx / 2 + l_gl + l_cab",
-         "y_gl",
-         "-z_bx - f_gl1 * l_bx"
-        ]
-       }
-      },
-      {
-       "transformer": {
-        "forme": {
-         "tube": {
-          "chemin": [
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "(r_cd1 * sqrt(2)) * sin(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "L_am"
-           ],
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t)) * (k_ev + (k_ev - 1) / 2)",
-            "(r_cd1 * sqrt(2)) * sin(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t)) * (k_ev + (k_ev - 1) / 2)",
-            "L_am + L_cu"
-           ]
-          ],
-          "r": "r_cd1 * k_cu",
-          "segments_section": 8
-         }
-        },
-        "rotation": [
-         {
-          "axe": "y",
-          "angle": 90
-         }
-        ],
-        "translation": [
-         "w_bx / 2 + l_gl + l_cab",
-         "y_gl",
-         "-z_bx - f_gl1 * l_bx"
-        ]
-       }
-      },
-      {
-       "transformer": {
-        "forme": {
-         "tube": {
-          "chemin": [
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(0 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "(r_cd1 * sqrt(2)) * sin(radians(0 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "L_am"
-           ],
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(0 * 360 / (2 * 2 + 0) + a_t)) * (k_ev + (k_ev - 1) / 2)",
-            "(r_cd1 * sqrt(2)) * sin(radians(0 * 360 / (2 * 2 + 0) + a_t)) * (k_ev + (k_ev - 1) / 2)",
-            "L_am + L_cu"
-           ]
-          ],
-          "r": "r_cd1 * k_cu",
-          "segments_section": 8
-         }
-        },
-        "rotation": [
-         {
-          "axe": "y",
-          "angle": 90
-         }
-        ],
-        "translation": [
-         "w_bx / 2 + l_gl + l_cab",
-         "y_gl",
-         "-z_bx - f_gl2 * l_bx"
-        ]
-       }
-      },
-      {
-       "transformer": {
-        "forme": {
-         "tube": {
-          "chemin": [
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(1 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "(r_cd1 * sqrt(2)) * sin(radians(1 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "L_am"
-           ],
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(1 * 360 / (2 * 2 + 0) + a_t)) * (k_ev + (k_ev - 1) / 2)",
-            "(r_cd1 * sqrt(2)) * sin(radians(1 * 360 / (2 * 2 + 0) + a_t)) * (k_ev + (k_ev - 1) / 2)",
-            "L_am + L_cu"
-           ]
-          ],
-          "r": "r_cd1 * k_cu",
-          "segments_section": 8
-         }
-        },
-        "rotation": [
-         {
-          "axe": "y",
-          "angle": 90
-         }
-        ],
-        "translation": [
-         "w_bx / 2 + l_gl + l_cab",
-         "y_gl",
-         "-z_bx - f_gl2 * l_bx"
-        ]
-       }
-      },
-      {
-       "transformer": {
-        "forme": {
-         "tube": {
-          "chemin": [
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(2 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "(r_cd1 * sqrt(2)) * sin(radians(2 * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "L_am"
-           ],
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians(2 * 360 / (2 * 2 + 0) + a_t)) * (k_ev + (k_ev - 1) / 2)",
-            "(r_cd1 * sqrt(2)) * sin(radians(2 * 360 / (2 * 2 + 0) + a_t)) * (k_ev + (k_ev - 1) / 2)",
-            "L_am + L_cu"
-           ]
-          ],
-          "r": "r_cd1 * k_cu",
-          "segments_section": 8
-         }
-        },
-        "rotation": [
-         {
-          "axe": "y",
-          "angle": 90
-         }
-        ],
-        "translation": [
-         "w_bx / 2 + l_gl + l_cab",
-         "y_gl",
-         "-z_bx - f_gl2 * l_bx"
-        ]
-       }
-      },
-      {
-       "transformer": {
-        "forme": {
-         "tube": {
-          "chemin": [
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "(r_cd1 * sqrt(2)) * sin(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t)) * k_ev",
-            "L_am"
-           ],
-           [
-            "(r_cd1 * sqrt(2)) * cos(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t)) * (k_ev + (k_ev - 1) / 2)",
-            "(r_cd1 * sqrt(2)) * sin(radians((2 * 1 + 1) * 360 / (2 * 2 + 0) + a_t)) * (k_ev + (k_ev - 1) / 2)",
-            "L_am + L_cu"
-           ]
-          ],
-          "r": "r_cd1 * k_cu",
-          "segments_section": 8
-         }
-        },
-        "rotation": [
-         {
-          "axe": "y",
-          "angle": 90
-         }
-        ],
-        "translation": [
-         "w_bx / 2 + l_gl + l_cab",
-         "y_gl",
-         "-z_bx - f_gl2 * l_bx"
+         "x_l1",
+         "y_l1",
+         "z_tb + sg_t * (s_am / 2)"
         ]
        }
       }
@@ -6786,12 +7750,12 @@
   {
    "nom": "plaque",
    "groupe": "fha",
-   "matiere": "alu_brut",
+   "matiere": "plastique",
    "matiere_source": {
     "source": "HDN",
     "ou": "p. 2, photographie : étiquette grise à texte noir sur le flanc, entre la bride et le capot"
    },
-   "role": "étiquette signalétique (place : photographies ; format et texte réduits)",
+   "role": "étiquette signalétique imprimée (place : photographies ; format et texte réduits)",
    "animation": "fixe",
    "eclate": [
     -1.0
@@ -7235,7 +8199,32 @@
   },
   "appui": 0
  },
- "fiches": {},
+ "fiches": {
+  "fha_vis": {
+   "t": "Vis du boîtier",
+   "cat": "struct",
+   "s": "Acier noirci (tailles déduites)",
+   "r": "Quatre vis tiennent le capot du codeur, quatre autres le couvercle de la boîte des câbles."
+  },
+  "fha_joint": {
+   "t": "Joint de la boîte des câbles",
+   "cat": "struct",
+   "s": "Élastomère noir",
+   "r": "Écrasé entre la boîte et le boîtier, il garde la poussière et les projections hors du câblage."
+  },
+  "fha_fils": {
+   "t": "Raccordement dans la boîte des câbles",
+   "cat": "act",
+   "s": "Trois phases et la terre (parcours déduit)",
+   "r": "Les trois fils du bobinage sortent par une fenêtre du boîtier ; un manchon serti raccorde chacun au conducteur du câble. Le fil vert relie le boîtier à la terre. Les fils du codeur prennent le même chemin jusqu'au second câble."
+  },
+  "fha_prises": {
+   "t": "Câbles et leurs prises",
+   "cat": "act",
+   "s": "AMP (moteur), Hirose HR25 (codeur)",
+   "r": "Le câble du moteur porte les trois phases et la terre ; celui du codeur, l'alimentation et les signaux. Le catalogue donne 300 et 260 mm et le nom des connecteurs ; leur forme est déduite."
+  }
+ },
  "sous_ensembles": [
   {
    "id": "fha_sortie",
@@ -7274,6 +8263,7 @@
    "cat": "act",
    "pieces": [
     "stator",
+    "isolants_stator",
     "bobinage",
     "fil_phase",
     "fil_phase_v",
@@ -7338,12 +8328,20 @@
     "vis_boite",
     "presse_etoupe",
     "cables",
-    "cables_ame_rouge",
-    "cables_ame_blanc",
-    "cables_ame_noir",
-    "cables_ame_vert",
-    "cables_ame_bleu",
-    "cables_cuivre",
+    "colliers",
+    "cable_gaine",
+    "cable_gaine_amp",
+    "cable_cuivre_contacts",
+    "cable_gaine_hr25",
+    "cable_gaine_isolant",
+    "cable_ame_rouge",
+    "cable_ame_blanc",
+    "cable_ame_noir",
+    "cable_ame_vert",
+    "fil_terre",
+    "cosse_terre",
+    "vis_terre",
+    "manchons_fils",
     "plaque",
     "plaque_texte"
    ],
@@ -7415,11 +8413,63 @@
   "contacts_serres": [
    [
     "cables",
-    "cables_ame*"
+    "cable_gaine"
    ],
    [
-    "cables_ame*",
-    "cables_cuivre"
+    "cable_ame*",
+    "cable_gaine*"
+   ],
+   [
+    "cable_ame*",
+    "cable_cuivre_contacts"
+   ],
+   [
+    "cable_gaine_isolant",
+    "cable_cuivre_contacts"
+   ],
+   [
+    "cables",
+    "fil_*"
+   ],
+   [
+    "cables",
+    "codeur_fils*"
+   ],
+   [
+    "isolants_stator",
+    "bobinage"
+   ],
+   [
+    "isolants_stator",
+    "stator"
+   ],
+   [
+    "fil_phase*",
+    "fil_terre"
+   ],
+   [
+    "manchons_fils",
+    "fil_phase*"
+   ],
+   [
+    "fil_terre",
+    "cosse_terre"
+   ],
+   [
+    "cosse_terre",
+    "vis_terre"
+   ],
+   [
+    "vis_terre",
+    "carter"
+   ],
+   [
+    "cable_gaine_hr25",
+    "cable_gaine_isolant"
+   ],
+   [
+    "cable_gaine_hr25",
+    "cable_gaine"
    ],
    [
     "vis_boite",
