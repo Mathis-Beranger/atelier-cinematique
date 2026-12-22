@@ -1188,7 +1188,7 @@ function hexGeo(r, h) {
 }
 // ISO 4762 : rayon de la tête (dk / 2) et clé (s), par diamètre nominal
 const VIS_4762 = { 3: [2.75, 2.5], 4: [3.5, 3], 5: [4.25, 4], 6: [5, 5], 8: [6.5, 6], 12: [9, 10] };
-const PAS_ISO = { 3: 0.5, 4: 0.7, 5: 0.8, 6: 1, 8: 1.25, 10: 1.5, 12: 1.75 };                // pas gros (ISO 261)
+const PAS_ISO = { 2: 0.4, 3: 0.5, 4: 0.7, 5: 0.8, 6: 1, 8: 1.25, 10: 1.5, 12: 1.75 };                // pas gros (ISO 261)
 const usineGeo = u => geoTri(u.p, u.n, u.t);
 // Pièce usinée : cle, son nom dans le cache des géométries ; f(u) la dessine
 const usine = (cle, mat, f) => new THREE.Mesh(geo('us|' + cle, () => { const u = new Usinage(); f(u); return usineGeo(u); }), mat);
@@ -1199,7 +1199,6 @@ function lotVis(M, d, L, pts, dir = [0, 0, 1], mat = M.metal) {
 }
 // Tige d'une vis M d × L, le long de −dir depuis p (dessous de la tête). Robot ouvert sur une machine forte : vrai filet en hélice (profil ISO 68-1 : creux de 0,61 pas, crête du huitième et fond du quart du
 // pas ; longueur filetée 2 d + 12, ISO 4762), bout chanfreiné. Ailleurs, un cylindre au diamètre nominal
-const PAS_ISO = { 2: 0.4, 3: 0.5, 4: 0.7, 5: 0.8, 6: 1, 8: 1.25, 10: 1.5, 12: 1.75 };
 function tigeVis(K, d, L, mat, p = [0, 0, 0], dir = [0, 0, 1]) {
   const pose = (m, z) => { pxDir(m, dir); return at(m, p[0] + z * dir[0], p[1] + z * dir[1], p[2] + z * dir[2]); };
   if (!(K.insp && machineForte())) return pose(cyl('z', d / 2, L, mat, { f: 0.08 * d }), -L);
