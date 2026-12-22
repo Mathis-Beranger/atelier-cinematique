@@ -56,15 +56,56 @@ function pxGarde(add, m, x0, x1, y, z0, z1, n, st) {
   [[z1 - 20, 40], [z0 + 23, 30]].forEach(([z, t]) => { add(pxBox(x1 - x0 - 40, 40, t, m.alu, (x0 + x1) / 2, y, z, 2.5)); [-1, 1].forEach(s => add(pxBox(x1 - x0 - 60, 1, 9, sl, (x0 + x1) / 2, y + s * 20.1, z, 0.3), false)); });
   for (let k = 0; k < n; k++) [0, 1].forEach(e => [[z0 + 38, 1], [z1 - 40, -1]].forEach(([z, s]) => add(pxBox(34, 36, 34, pxm('aluS'), x0 + (k + e) * st + (e ? -37 : 37), y, z + s * 17, 3), false)));
 }
-// Portique du Delta : rainures, bouchons, équerres aux quatre nœuds (les boîtes de DELTA_SITE.boxes restent les volumes de référence)
+// Portique du Delta, comme il se monte en profilés d'aluminium filé : montants et poutres à une rainure de 10 par face, équerres de fonderie nervurées et leurs vis M8 dans les rainures, bouchons,
+// pieds. Il porte aussi le câble de la baie : une équerre de tôle tient l'embase où le robot se branche, le câble court sur la poutre haute puis descend le long du montant jusqu'à son boîtier.
+// Section, visserie et câblage DÉDUITS (pratique des châssis en profilés). Les boîtes de DELTA_SITE.boxes restent les volumes de référence : posées avant lui par l'appelant, elles prennent
+// ici la forme du profilé qu'elles contiennent (les poutres s'arrêtent entre les montants).
+const PORTIQUE_PRISE = [-624, 0, 262];                                     // prise du câble de la baie : axe vertical, joint entre l'écrou de la fiche (dessous) et l'embase
+function portiqueSection(w, h) {
+  const P = [], r = [];
+  [[0, -1, h], [1, 0, w], [0, 1, h], [-1, 0, w]].forEach(([nx, ny, D], k) => {
+    const add = (t, d, q) => { P.push([nx * (D / 2 - d) - ny * t, ny * (D / 2 - d) + nx * t]); r.push(q); };
+    [[-5, 0, 0.5], [-5, 4.5, 0.4], [-10, 4.5, 0.6], [-10, 9, 0], [-6, 13, 0.8], [6, 13, 0.8], [10, 9, 0], [10, 4.5, 0.6], [5, 4.5, 0.4], [5, 0, 0.5]].forEach(q => add(...q));
+    add((k % 2 ? h : w) / 2, 0, 2.5);
+  });
+  return coinsRonds(P, r, 4);
+}
 function pxPortique(put, grp, FLOOR) {
-  const B = DELTA_SITE.boxes, sl = pxm('hole'), L = [];
-  [B[0], B[1]].forEach(b => { const y = (b[2] + b[3]) / 2, s = Math.sign(y), za = FLOOR + 330, zb = 235;
-    L.push(pxBox(1, 10, zb - za, sl, -664.6, y, (za + zb) / 2, 0.3), pxBox(10, 1, zb - za, sl, -700, y + s * 35.4, (za + zb) / 2, 0.3), pxBox(72, 72, 4, pxm('abs'), -700, y, 307, 1));
-    [[245, -1], [100, 1], [40, -1]].forEach(([z, d]) => L.push(pxBox(56, 44, 44, pxm('aluS'), -700, y - s * 57, z + d * 22, 4), pxVis(5, [-664, y - s * 57, z + d * 22], [1, 0, 0], pxm('tin')))); });
-  [B[2], B[3]].forEach(b => L.push(pxBox(1, 1180, 10, sl, -664.6, 0, (b[4] + b[5]) / 2, 0.3)));
-  [-640, 640].forEach(y => [[-55, -55], [55, -55], [-55, 55], [55, 55]].forEach(([i, j]) => L.push(pxVis(7, [-700 + i, y + j, FLOOR + 14], [0, 0, 1], pxm('tin')))));
-  pxOmbres(put(grp(...L)));
+  const B = DELTA_SITE.boxes, mil = b => [0, 1, 2].map(k => (b[2 * k] + b[2 * k + 1]) / 2), g = put(new THREE.Group()), freres = g.parent ? g.parent.children : [], seul = freres.length <= B.length + 1;      // seul : photo de l'inspecteur, sans cellule autour ; il est alors boulonné sur la table
+  const pied = seul ? DELTA_SITE.tableZ : FLOOR, L = [], alu = pxm('aluS'), vis = pxm('tin'), noir = pxm('abs');
+  freres.forEach(m => { const b = m.isMesh && B.find(q => mil(q).every((c, k) => Math.abs(c - m.position.getComponent(k)) < 0.01)); if (!b) return;
+    if (b[3] - b[2] > 100) m.geometry = geo('portique-poutre|' + (b[5] - b[4]), () => { const u = new Usinage(); u.repere([0, -605, 0], [0, 1, 0], [1, 0, 0]).plaque(portiqueSection(70, b[5] - b[4]), 1210, { c: 0.3 }); return usineGeo(u); });
+    else { const z0 = pied + (seul ? 12 : 0), H = b[5] - z0; m.geometry = geo('portique-montant|' + H, () => { const u = new Usinage(); u.repere([0, 0, -H / 2]).plaque(portiqueSection(70, 70), H, { c: 0.3 }); return usineGeo(u); }); m.position.z = z0 + H / 2; } });
+  const lots = new Map(), m8 = (p, d) => { const k = d.join(); if (!lots.has(k)) lots.set(k, [d, []]); lots.get(k)[1].push(p); };            // vis M8, fondues par direction
+  // Équerre de fonderie 56 × 44 × 44 : deux ailes de 7, deux joues en triangle ; origine à l'angle des deux faces d'appui, ailes le long de +y et de +z local
+  const equerre = (y, z, sy, sz, x = -700) => { const o = at(usine('portique-equerre|' + sy + sz, alu, u => {
+      const joue = coinsRonds([[0, 0], [44, 0], [44, 9], [9, 44], [0, 44]], [0, 2, 3, 3, 2]).map(([a, b]) => [a * sy, b * sz]);
+      [-28, 22].forEach(x0 => u.repere([x0, 0, 0], [1, 0, 0], [0, 1, 0]).plaque(joue, 6, { arr: 1.2 }));
+      u.repere([0, 0, 0], [0, 0, sz], [1, 0, 0]).plaque([[-22.4, 0], [22.4, 0], [22.4, 43], [-22.4, 43]].map(([a, b]) => [a, b * sy * sz]), 7, { c: 0.6, trous: [{ x: 0, y: 25 * sy * sz, r: 4.5 }] });
+      u.repere([0, 0, 0], [0, sy, 0], [1, 0, 0]).plaque([[-22.4, 0], [22.4, 0], [22.4, 43], [-22.4, 43]].map(([a, b]) => [a, -b * sy * sz]), 7, { c: 0.6, trous: [{ x: 0, y: -25 * sy * sz, r: 4.5 }] });
+    }), x, y, z);
+    L.push(o); m8([x, y + 25 * sy, z + 7 * sz], [0, 0, sz]); m8([x, y + 7 * sy, z + 25 * sz], [0, sy, 0]); };
+  [B[0], B[1]].forEach(b => { const y = (b[2] + b[3]) / 2, s = Math.sign(y), yi = y - s * 35;                                                   // yi : face du montant tournée vers l'intérieur
+    [[245, -1], [100, 1], [40, -1]].forEach(([z, d]) => equerre(yi, z, -s, d));
+    L.push(at(usine('portique-bouchon', noir, u => u.plaque(pxRR(70, 70, 3), 4, { arr: 1.4 })), -700, y, 305));
+    if (seul) L.push(at(usine('portique-platine', alu, u => u.plaque(pxRR(180, 180, 12), 12, { c: 1.2, trous: [[-74, -74], [74, -74], [-74, 74], [74, 74]].map(([i, j]) => ({ x: i, y: j, r: 4.6 })) })), -700, y, pied));
+    if (seul) { [[-74, -74], [74, -74], [-74, 74], [74, 74]].forEach(([i, j]) => m8([-700 + i, y + j, pied + 12], [0, 0, 1])); equerre(yi, pied + 12, -s, 1); equerre(y + s * 35, pied + 12, s, 1); } });
+  if (!seul) [-640, 640].forEach(y => [[-55, -55], [55, -55], [-55, 55], [55, 55]].forEach(([i, j]) => L.push(pxVis(7, [-700 + i, y + j, FLOOR + 14], [0, 0, 1], vis))));
+  // Câble de la baie (φ 18, comme celui du robot) : équerre de tôle vissée à la poutre haute, embase, presse-étoupe, chemin sur la poutre et le montant, colliers, boîtier
+  const [px, py, pz] = PORTIQUE_PRISE, xf = -665, zt = pz + 23, xc = xf + 9.9, xb = xf + 20, yc = -654.9, xh = -714.9, zb = (seul ? pied + 12 : FLOOR + 314) + 104;      // la vis d'un collier est à 14,9 de l'axe du câble : dans la rainure
+  L.push(usine('portique-tole', alu, u => { u.repere([xf, py, zt], [0, 0, 1], [1, 0, 0]).plaque(coinsRonds([[0, -36], [72, -36], [72, 36], [0, 36]], [0, 8, 8, 0]), 4, { c: 0.4, trous: [{ x: px - xf, y: 0, r: 12 }] });
+      u.repere([xf, py, 245], [1, 0, 0], [0, 1, 0]).plaque(coinsRonds([[-36, 2], [36, 2], [36, 44], [-36, 44]], [6, 6, 0, 0]), 4, { c: 0.4, trous: [[-24, 30], [24, 30]].map(([x, y]) => ({ x, y, r: 3.3 })) }); }),
+    ...lotVis(null, 6, 0, [[xf + 4, py - 24, 275], [xf + 4, py + 24, 275]], [1, 0, 0], vis),
+    usine('portique-embase', pxm('aluD'), u => u.repere([px, py, zt], [0, 0, -1]).plaque(pxRR(42, 42, 3), 3.5, { c: 0.4 }).tour([[0, 3.5], [18.5, 3.5], [18.5, 9, 1], [16.6, 9.6], [16.6, 22.9], [0, 22.9]], { n: 40 })),
+    ...lotVis(null, 3, 0, [[-16, -16], [16, -16], [-16, 16], [16, 16]].map(([i, j]) => [px + i, py + j, zt - 3.5]), [0, 0, -1], vis),
+    usine('portique-pe', vis, u => u.repere([px, py, zt + 4]).plaque(cercle(0, 0, 15.6, 6), 5, { c: 0.7 }).tour([[0, 5], [12.6, 5], [12.6, 7], [0, 7]], { n: 32 }).plaque(cercle(0, 0, 15.6, 6), 9, { z: 7, c: 0.7 }).tour([[0, 16], [12.8, 16], [12.8, 20, 3], [10.4, 25, 1.4], [9.1, 25], [0, 25]], { n: 32 })),
+    tube([[px, py, zt + 20], [px, py, zt + 34], [px - 4, py - 14, zt + 56], [px - 26, py - 54, zt + 64], [px - 60, py - 108, zt + 50], [xh + 4, py - 176, 319], [xh, py - 240, 314.9], [xh, -420, 314.9], ...courbeCable([xh, -490, 314.9], [0, -60, 60], [xc, yc, 210], [30, 0, 150], 16), [xc, yc, 100], [xc, yc, -200], [xc, yc, -600], [xc, yc, zb + 170], [xc + 5, yc, zb + 110], [xb, yc, zb + 60], [xb, yc, zb + 36], [xb, yc, zb + 10]], 9, pxm('rubber'), machineForte() ? 260 : 90));
+  [-300, -480].forEach(y => L.push(r2Rep(r2Agrafe({ metal: vis }, 9), [xh, y, 314.9], [0, 1, 0], [0, 0, -1])));
+  for (let k = 0, n = Math.ceil(-zb / 330); k <= n; k++) L.push(r2Rep(r2Agrafe({ metal: vis }, 9), [xc, yc, 190 + (zb - 10) * k / n], [0, 0, 1], [-1, 0, 0]));
+  L.push(usine('portique-boitier', pxm('aluS'), u => { u.repere([xf, -640, zb - 34], [1, 0, 0], [0, 1, 0]).plaque(pxRR(58, 80, 5), 34, { arr: 1.6 }).plaque(pxRR(58, 80, 5), 6, { z: 34.4, arr: 1.6, trous: [[-23, -34], [23, -34], [-23, 34], [23, 34]].map(([x, y]) => ({ x, y, r: 2.2, R: 3.9, h: 4 })) }); }),
+    ...lotVis(null, 4, 0, [[-23, -34], [23, -34], [-23, 34], [23, 34]].map(([y, z]) => [xf + 36.4, -640 + y, zb - 34 + z]), [1, 0, 0], vis),
+    usine('portique-pe2', vis, u => u.repere([xb, yc, zb + 6]).plaque(cercle(0, 0, 14.6, 6), 5, { c: 0.7 }).tour([[0, 5], [11.8, 5], [11.8, 7], [0, 7]], { n: 32 }).plaque(cercle(0, 0, 14.6, 6), 8, { z: 7, c: 0.7 }).tour([[0, 15], [12, 15], [12, 19, 3], [10.2, 23, 1.2], [9.1, 23], [0, 23]], { n: 32 })));
+  lots.forEach(([d, P]) => L.push(...lotVis(null, 8, 0, P, d, vis))); g.add(...L); if (g.parent) g.updateMatrixWorld(true); pxOmbres(g);
 }
 // Palette en bois (dessus à zt) : trois semelles, neuf dés marqués, trois traverses, cinq planches clouées
 function pxPalette(A, x0, x1, y0, y1, zt, z0 = 0) {
