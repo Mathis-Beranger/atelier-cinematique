@@ -3,7 +3,7 @@
 // pièce dans l'autre), affinée jusqu'à être nette ; au premier mouvement, l'image temps réel revient dans la même image. Rien à régler : ni bouton, ni panneau.
 // Réservé aux machines fortes (classe « forte » en mode Auto, ou qualité « ultra ») : ailleurs, aucun programme n'est compilé, aucune mémoire prise, aucun calcul fait.
 // ?photo=0 : jamais ; ?photo=1 : toujours (tests) ; window.photoPret : vrai quand l'image affichée est terminée (captures) ; PHOTO.bilan : temps et mémoire de la dernière.
-const PHOTO = { u: new URLSearchParams(location.search).get('photo'), ok: null, attente: 280, lieu: null, signe: 0, cam: null, t0: 0, marche: false, vue: false, fige: false, gen: null, arbres: new Map(), bandes: null, cartes: null, mats: null, tailles: null, fences: [], fenceT: [], req: [], f: null, ms: 0, bilan: {}, fondu: 0,
+const PHOTO = { u: new URLSearchParams(location.search).get('photo'), ok: null, attente: 280, lieu: null, signe: 0, cam: null, t0: 0, marche: false, muet: 0, vue: false, fige: false, gen: null, arbres: new Map(), bandes: null, cartes: null, mats: null, tailles: null, fences: [], fenceT: [], req: [], f: null, ms: 0, bilan: {}, fondu: 0,
   budget: 15, seuil: 0.05, rebonds: 6, tw: 640, th: 360, tours: [4, 16, 32, 64, 112, 160], detail: 1, nu: false, erreur: null };
 window.photoPret = false;
 const PHOTO_F = 24;                                                         // hauteur du capteur (mm) : plein format 24 × 36
@@ -39,7 +39,7 @@ const _phF = new Float32Array(16), _phI = new Int32Array(_phF.buffer), _phV = ne
 function photoRatio() { T.renderer.getSize(_phV); const d = window.devicePixelRatio || 1; return Math.min(Math.max(d, Math.min(2, Math.sqrt(8.3e6 / Math.max(1, _phV.x * _phV.y)))), T.caps.maxTex / Math.max(_phV.x, _phV.y)); }
 function photoTient(lieu, now, rendre) {
   if (!photoVeut()) return false;
-  PHOTO.vivant = performance.now();
+  PHOTO.muet = 0;
   const P = PHOTO, cam = lieu === 'insp' ? INSP.camera : T.camera, occupe = lieu === 'insp' ? !!(PHYS.on || INSP.anim || INSP.an || INSP.exTo || INSP.peelTo || INSP.cam) : !!(playing || T.busy || (T.cam && T.cam.on) || T.op || schema || T.fovTo !== undefined && Math.abs(cam.fov - T.fovTo) > 0.02);
   let bouge = occupe || P.lieu !== lieu || !P.cam;
   if (!bouge) { const c = P.cam, p = cam.position, q = cam.quaternion, e = c.eps; bouge = Math.abs(p.x - c.p.x) + Math.abs(p.y - c.p.y) + Math.abs(p.z - c.p.z) > e || Math.abs(q.x - c.q.x) + Math.abs(q.y - c.q.y) + Math.abs(q.z - c.q.z) + Math.abs(q.w - c.q.w) > 3e-5 || Math.abs(cam.fov - c.f) > 1e-3; }
@@ -86,7 +86,7 @@ function photoLiberer() { if (!PHG.gl || !PHG.tex.size) { photoOublier(); return
 // ----- Un pas de calcul par image de l'écran : autant de passes que le budget de temps le permet, jamais plus d'un pas en attente sur la carte graphique -----
 function photoTic(now) {
   const P = PHOTO, gl = PHG.gl; if (!P.marche || !P.gen) return; requestAnimationFrame(photoTic);
-  if (performance.now() - P.vivant > 400) { photoArret(); return; }         // plus personne n'affiche la scène (labo ouvert par-dessus, onglet caché) : le calcul s'arrête
+  if (++P.muet > 45) { photoArret(); return; }                              // 45 images sans que la scène soit affichée (labo ouvert par-dessus) : le calcul s'arrête. En images, pas en temps : un accroc de la machine ne le relance pas
   if (document.hidden) return; const dt = now - (P.tt || now); P.tt = now; if (dt > 0) { if (dt < 60) P.ecran = P.ecran ? P.ecran + (dt - P.ecran) * 0.1 : dt; if (P.bilan.image && dt > (P.bilan.pire || 0)) P.bilan.pire = +dt.toFixed(1); P.bilan.image = (P.bilan.image || 0) + 1; if (dt > 30) P.bilan.lentes = (P.bilan.lentes || 0) + 1; }
   // mesures arrivées : coût d'une unité de travail
   while (P.req.length) { const r = P.req[0]; if (!gl.getQueryParameter(r.q, gl.QUERY_RESULT_AVAILABLE)) break; P.req.shift(); if (!gl.getParameter(PHG.chrono.GPU_DISJOINT_EXT)) { const ms = gl.getQueryParameter(r.q, gl.QUERY_RESULT) / 1e6; if (r.u > 0) { P.ms = P.ms ? P.ms + (ms / r.u - P.ms) * (ms / r.u > P.ms ? 0.6 : 0.25) : ms / r.u; } P.bilan.gpu = (P.bilan.gpu || 0) + ms; if (ms > (P.bilan.gpuMax || 0)) P.bilan.gpuMax = ms; } gl.deleteQuery(r.q); }
@@ -112,7 +112,7 @@ const photoProgs = phm => ({ GEN1: PH_GEN(1), GEN2: PH_GEN(2), TRACE: PH_TRACE, 
 function* photoSeance(lieu, cam) {
   const P = PHOTO, gl = PHG.gl; P.cam3 = cam; P.lieuS = lieu; const t0 = performance.now(), etape = k => { P.bilan[k] = Math.round(performance.now() - t0); };
   if (!PHG.vao) { PHG.vao = gl.createVertexArray(); PHG.fbo = gl.createFramebuffer(); }
-  const phm = photoPhm(), neuf = !PHG.prog.GEN1; if (neuf || PHG.phm !== phm) { PHG.phm = phm; const L = photoProgs(phm ? PHM.GLSL : null); for (const k in L) if (neuf || PHOTO_MAT.includes(k)) { phProgramme(k, L[k]); yield -1; } }
+  const phm = photoPhm(), neuf = !PHG.prog.GEN1; if (neuf || PHG.phm !== phm) { const L = photoProgs(phm ? PHM.GLSL : null); for (const k in L) if (neuf || PHOTO_MAT.includes(k)) phProgramme(k, L[k]); PHG.phm = phm; yield -1; }      // d'un bloc (1 ms : le pilote compile à part) : une séance interrompue ici ne laisse pas de programmes dépareillés
   // --- modèle : les géométries qui n'ont pas encore leur arbre partent dans les fils de calcul
   if (!P.bandes) P.bandes = { N: new PhBande('u32', 64, 'N'), T: new PhBande('f32', 128, 'T'), A: new PhBande('u32', 96, 'A'), I: new PhBande('f32', 8, 'I') }, P.bandes.N.n = 3 * 8192;
   if (!P.cartes) P.cartes = new PhCartes();
@@ -248,12 +248,12 @@ function photoPlateau(cam, boite) {
 function photoCielDecor() {
   const P = PHOTO; if (P.cielDecor) return P.cielDecor; const A = P.cielDecor = { fait: false }, J = decorHead(), E = J.env;
   (async () => {
-    const buf = await donnee(DONNEES.decor.fichier), v = J.vues[E.vue], raw = await decorInflate(new Uint8Array(buf, DECOR.base + v[0], v[1])), n = E.w * E.h, w = Math.min(1024, E.w), h = w / 2, r = new Float32Array(3 * w * h);
+    const raw = new Uint8Array(await new Response(new Blob([DECOR.ciel]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()), n = E.w * E.h, w = Math.min(1024, E.w), h = w / 2, r = new Float32Array(3 * w * h);
     const lis = (x, y, q) => { const i = Math.min(E.h - 1, Math.max(0, y)) * E.w + ((x % E.w) + E.w) % E.w; return raw[q * n + i] * Math.pow(2, raw[3 * n + i] - 136); };      // RGBE (G. Ward)
     for (let y = 0; y < h; y++) { const t = Math.PI * (y + 0.5) / h, st = Math.sin(t), dz = Math.cos(t); for (let x = 0; x < w; x++) { const p = 2 * Math.PI * ((x + 0.5) / w - 0.5), dx = st * Math.cos(p), dy = st * Math.sin(p), X = (Math.atan2(dz, dx) / (2 * Math.PI) + 0.5) * E.w - 0.5, Y = (Math.asin(Math.max(-1, Math.min(1, dy))) / Math.PI + 0.5) * E.h - 0.5, i = Math.floor(X), j = Math.floor(Y), f = X - i, g = Y - j;
       for (let q = 0; q < 3; q++) r[3 * (y * w + x) + q] = (lis(i, j, q) * (1 - f) + lis(i + 1, j, q) * f) * (1 - g) + (lis(i, j + 1, q) * (1 - f) + lis(i + 1, j + 1, q) * f) * g; } }
     for (let i = 0; i < r.length; i++) r[i] *= PHOTO_ATELIER.ciel; A.ciel = photoCiel(w, h, r);
-  })().catch(e => { A.erreur = e; }).then(() => { A.fait = true; });
+  })().catch(e => { A.erreur = e; console.warn('Image photographique : ciel de l’entrepôt illisible, ciel de studio à la place', e); }).then(() => { A.fait = true; });
   return A;
 }
 function photoAtelier(cam, boite) {

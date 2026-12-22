@@ -72,6 +72,7 @@ async function decorLoad() {
   J.images.forEach((_, i) => { image(i).catch(() => {}); });
   const gonfle = new Map(); Object.values(J.modeles).forEach(M => M.prims.forEach(p => { const d = decorInflate(view(p.vue)); d.catch(() => {}); gonfle.set(p, d); }));
   const texCache = new Map();
+  DECOR.ciel = view(J.env.vue).slice();                      // carte HDR gardée compressée (0,8 Mo) : l'image photographique en tire sa lumière (src/photo/photo.js), et le pack embarqué n'est lu qu'une fois
   const tex = (i, srgb, o = {}) => {
     if (i === undefined || i === null) return Promise.resolve(null);
     const cl = !!o.clamp, nm = !!o.nomip, an = o.aniso ?? aniso;

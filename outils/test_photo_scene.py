@@ -32,8 +32,14 @@ class Photo(ScenePage, unittest.TestCase):
             const Z = PHOTO.tailles, gl = PHG.gl, f = new Float32Array(4 * Z.W * Z.H), g = new Float32Array(4 * Z.W * Z.H); phEtat(); gl.bindFramebuffer(gl.FRAMEBUFFER, phCibles(Z.cS)); gl.readPixels(0, 0, Z.W, Z.H, gl.RGBA, gl.FLOAT, f); gl.bindFramebuffer(gl.FRAMEBUFFER, phCibles(Z.cM)); gl.readBuffer(gl.COLOR_ATTACHMENT1); gl.readPixels(0, 0, Z.W, Z.H, gl.RGBA, gl.FLOAT, g); gl.readBuffer(gl.COLOR_ATTACHMENT0); phRendre();
             let s = 0, n = 0; for (let i = 0; i < f.length; i += 4) if (g[i + 3] > 0) { s += f[i + 1] / f[i + 3]; n++; } o[nom] = s / n; }
           window.photoPlateau = pl; window.photoLigne = li; PHOTO.rebonds = 7; return o; }""",
+        # Page figée 0,7 s pendant le calcul (machine chargée) : il continue, il ne repart pas de zéro ; plus personne n'affiche la scène : il s'arrête
+        'accroc': "async () => { " + ATTENDRE + """ if (!photoVeut()) return null; PHOTO.nu = false; PHOTO.tours = [4, 16, 32]; const depart = () => { photoArret(); PHOTO.signe = 0; return attendre(() => PHOTO.marche && PHOTO.bilan.calcul && !window.photoPret); }; await depart(); const b = PHOTO.bilan;
+          for (let i = 0; i < 3 && !window.photoPret; i++) { const t = performance.now(); while (performance.now() - t < 700); await new Promise(r => setTimeout(r, 150)); } await attendre(() => window.photoPret); const suite = PHOTO.bilan === b;
+          await depart(); const f = window.photoTient; window.photoTient = () => true; await new Promise(r => setTimeout(r, 2500)); const seul = PHOTO.marche && !window.photoPret && !!PHOTO.gen; window.photoTient = f; return { suite, seul }; }""",
         # Un programme à plusieurs cibles est recompilé au premier dessin (ANGLE, Direct3D), page figée : seuls deux programmes très courts en ont le droit
         'cibles': "() => Object.entries(photoProgs(null)).filter(([k, s]) => s.split('layout(location').length > 2).map(x => x[0])",
+        # L'atelier est éclairé par la carte HDR de l'entrepôt, pas par le ciel de studio de secours (le pack embarqué ne se lit qu'une fois)
+        'ciel': "async () => { " + ATTENDRE + " if (!photoVeut()) return null; await attendre(() => DECOR.fait); const C = photoCielDecor(); await attendre(() => C.fait); return C.ciel ? 'entrepôt' : String(C.erreur); }",
         'libere': "async () => { if (!photoVeut()) return null; inspClose(); PHOTO.u = null; const q = T.quality; T.quality = 'moyenne'; const v = photoVeut(), n = PHG.tex.size; T.quality = q; return { v, n }; }",
         'modeste': "() => { const m = T.machine; PHOTO.u = null; T.machine = Object.assign({}, m, { classe: 'integree' }); PHOTO.q = null; const q = T.quality; T.quality = 'auto'; const v = photoVeut(); T.machine = m; T.quality = q; PHOTO.q = null; return v; }",
     }
@@ -47,7 +53,9 @@ class Photo(ScenePage, unittest.TestCase):
     def test_four_blanc(self):
         for nom, x in self.val('four').items():
             with self.subTest(matiere=nom): self.assertAlmostEqual(x, 1, delta=0.03)
+    def test_accroc_de_la_machine(self): self.assertEqual(self.val('accroc'), {'suite': True, 'seul': False})
     def test_une_cible_par_programme(self): self.assertEqual(self.val('cibles'), ['CUMUL', 'MOYENNE'])
+    def test_ciel_de_l_entrepot(self): self.assertEqual(self.val('ciel'), 'entrepôt')
     def test_libere(self): self.assertEqual(self.val('libere'), {'v': False, 'n': 0})
     def test_modeste(self): self.assertFalse(self.val('modeste'))
 
