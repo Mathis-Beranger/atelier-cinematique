@@ -28,10 +28,10 @@ body.wkon .drawer{left:422px}
 @media (max-width:1180px){ #stage .guide{top:116px;left:16px} body.wkon .drawer{left:16px} }
 @media (max-width:760px){ #hud,.ophint{left:8px} .side{left:8px} .panel{right:8px} .drawer,body.wkon .drawer{left:8px;right:8px} }
 /* Le verre */
-.top h1,.top .robots,.top .ghostbtn,.bcard,.sgauge,.essais,.side,.panel,.drawer,.hud.card,.pad.card:not(.min),.wsleg.card,.ophint,.dbg,#alerts .pill,.plus-pop{
+.top h1,.top .ghostbtn,.bcard,.sgauge,.essais,.side,.panel,.drawer,.hud.card,.pad.card:not(.min),.wsleg.card,.ophint,.dbg,#alerts .pill,.plus-pop{
   -webkit-backdrop-filter:var(--flou);backdrop-filter:var(--flou)}
-.top h1,.top .robots,.top .ghostbtn,.bcard,.sgauge,.essais,.hud.card,.pad.card:not(.min),.wsleg.card,.ophint,.dbg{background:var(--verre)}
-.top h1,.top .robots,.top .ghostbtn,.bcard,.sgauge,.side,.panel,.drawer,.hud.card,.pad.card:not(.min),.wsleg.card,.plus-pop{box-shadow:inset 0 0 0 1px var(--verre-bord),var(--pose)}
+.top h1,.top .ghostbtn,.bcard,.sgauge,.essais,.hud.card,.pad.card:not(.min),.wsleg.card,.ophint,.dbg{background:var(--verre)}
+.top h1,.top .ghostbtn,.bcard,.sgauge,.side,.panel,.drawer,.hud.card,.pad.card:not(.min),.wsleg.card,.plus-pop{box-shadow:inset 0 0 0 1px var(--verre-bord),var(--pose)}
 .essais{box-shadow:var(--pose)}
 /* Ce qui se lit longtemps (fiche d'atelier, pupitre, programme, menu) : un verre plus dense */
 .side,.panel,.drawer,.plus-pop,#alerts .pill{background:var(--verre2)}
@@ -39,15 +39,10 @@ body.wkon .drawer{left:422px}
 .top .ghostbtn[aria-pressed="true"],.top .ghostbtn[aria-expanded="true"]{background:var(--ink);color:var(--on-ink);box-shadow:var(--pose)}
 #recenter:hover{background:var(--verre2)}
 /* Dans les cartes : les aplats deviennent des creux ou des reflets, pour ne pas reboucher le verre */
-.bcard.q .dk{background:color-mix(in srgb,var(--q) 11%,transparent)} .bcard.x .dk{background:color-mix(in srgb,var(--x) 12%,transparent)}
-.bcard .dk .jb{background:var(--verre-in);box-shadow:inset 0 0 0 1px var(--verre-bord)}
-.bcard .dk .vv input:focus{background:var(--verre2)}
 
-.bcard .dk input[type=range]{--rail:rgba(20,23,26,.2)}
-:root[data-theme="dark"] .bcard .dk input[type=range]{--rail:rgba(255,255,255,.22)}
 .bcard .chip{background:var(--verre-in)}
 .essais button:hover{background:var(--creux)}
-.tr-msg,.sg-f,.essais span{color:color-mix(in srgb,var(--ink) 72%,transparent)}
+.sg-f,.essais span{color:color-mix(in srgb,var(--ink) 72%,transparent)}
 /* Sans flou d'arrière-plan (vieux navigateur) : on revient à des panneaux presque opaques */
 @supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){ :root{--verre:rgba(255,255,255,.93);--verre2:rgba(255,255,255,.97)} :root[data-theme="dark"]{--verre:rgba(24,28,34,.93);--verre2:rgba(24,28,34,.97)} }
 /* Rendu allégé (body.leger, posé par applyQuality : paliers bas du mode Auto, qualité « Minimale ») : sans carte graphique, le flou d'arrière-plan est recalculé

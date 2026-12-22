@@ -6,7 +6,7 @@
 .essais button + button::before{content:"";position:absolute;left:9px;right:9px;top:0;height:1px;background:var(--line)}
 .essais button:hover::before,.essais button:hover + button::before,.essais button[aria-pressed="true"]::before,.essais button[aria-pressed="true"] + button::before{background:none}
 .essais button[aria-pressed="true"],.essais button[aria-pressed="true"]:hover{background:var(--ink);color:var(--on-ink)}
-body[data-rows="6"] .essais button{padding:4px 9px}
+
 /* Carte Trajectoire : le même en-tête que ses deux voisines (pastille, titre, sous-titre) */
 
 /* Pupitre complet ouvert : il prend la place de la colonne de droite, qui ne dépasse plus dessous */

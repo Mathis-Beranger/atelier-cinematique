@@ -1,8 +1,4 @@
 /* ===== Établi : parcours à gauche, scène au centre, pupitre à droite, tiroir sous la scène. Rien ne passe devant la scène. ===== */
-.robots button{border:0;background:none;display:flex;color:var(--mute);line-height:1.2;min-width:0}
-.robots b{font-weight:600;white-space:nowrap}
-.robots small{font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
-.robots button:hover{color:var(--ink)}
 
 #wsbtn[aria-pressed="true"]{background:var(--x);color:#fff}
 .settings{position:relative}

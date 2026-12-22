@@ -44,30 +44,11 @@ dialog.find::backdrop{background:rgba(20,23,26,.32);backdrop-filter:blur(2px)}
 .keep-grid article{transition:background .3s,box-shadow .3s;border-radius:0 0 8px 8px}
 .keep-grid article.hit{background:var(--hl);box-shadow:0 0 0 8px var(--hl)}
 /* Robots : une seule pastille, qui glisse d'un onglet à l'autre */
-.top .robots{position:relative}
-.top .robots button{position:relative;z-index:1;transition:color .2s}
 
-.top .robots.glisse button[aria-selected="true"]{background:none}
 /* Un appui se voit : le bouton s'enfonce un peu */
 .ghostbtn,.essais button,.wk-see,.wk-prg,.chip{transition:transform .1s,background .12s,border-color .12s,opacity .12s}
 .ghostbtn:active,.essais button:active,.wk-see:active,.wk-prg:active,.chip:active{transform:scale(.97)}
 /* 6 axes : six lignes entières dans chaque carte ; s'il en reste sous le bord (écran étroit), la dernière s'estompe */
-body[data-rows="6"]{--bandh:336px}
-body[data-rows="6"] .bcard{gap:7px;padding-top:12px;padding-bottom:12px}
-
-body[data-rows="6"] .bcard.dense .dk{padding:2px 10px}
-body[data-rows="6"] .bcard.dense .dk .jb{width:32px;height:31px;font-size:17px}
-body[data-rows="6"] .bcard.dense .dk input[type=range]{height:22px}
-body[data-rows="6"] .bcard.dense .dk .vv input{font-size:18px}
-
-@media (max-width:1500px){
-  
-  
-  
-  
-  body[data-rows="6"] .bcard.x.dense .dk .jb{height:29px}
-  body[data-rows="6"] .bcard.x.dense .dk input[type=range]{height:20px}
-}
 
 /* Trajectoire : après un mouvement, les deux façons d'aller de A à B côte à côte (durée en barre, chemin en mm) */
 
