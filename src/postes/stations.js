@@ -13,12 +13,56 @@ function pxUV(m, sx, sy) {
   for (let i = 0; i < uv.length / 2; i++) { uv[2 * i] = p[3 * i] / sx + 0.5; uv[2 * i + 1] = p[3 * i + 1] / sy + 0.5; }
   g.attributes.uv.needsUpdate = true; g.userData.uvm = key; m.geometry = g; return m;
 }
-// Profilé d'aluminium à rainures entre deux points alignés sur un axe
-function pxProfil(A, p, q, s = 30) {
-  const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], ax = Math.abs(d[0]) > 1 ? 0 : Math.abs(d[1]) > 1 ? 1 : 2, L = Math.abs(d[ax]), dim = [s, s, s]; dim[ax] = L;
-  const c = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2];
-  A(pxBox(dim[0], dim[1], dim[2], pxm('alu'), c[0], c[1], c[2], 1.5));
-  [0, 1, 2].filter(a => a !== ax).forEach(a => [-1, 1].forEach(k => { const e = [s * 0.27, s * 0.27, s * 0.27]; e[ax] = L - 2; e[a] = 1; const o = c.slice(); o[a] += k * (s / 2 - 0.3); A(pxBox(e[0], e[1], e[2], pxm('hole'), o[0], o[1], o[2], 0.2), false); }));
+// Section d'un profilé d'aluminium à quatre rainures en T, de côté s, sens trigonométrique. Proportions d'un profilé de 30 à rainure de 8 : lèvre 2,2, chambre de 16,5 sur 9 (DÉDUIT aux autres tailles)
+function pxSection(s) {
+  const h = s / 2, o = 0.135 * s, l = 0.075 * s, c = 0.275 * s, k = 0.14 * s, d = 0.3 * s, r = 0.05 * s, P = [];
+  for (let q = 0; q < 4; q++) { const C = Math.round(Math.cos(q * Math.PI / 2)), S = Math.round(Math.sin(q * Math.PI / 2)), L = [];
+    for (let i = 0; i <= 3; i++) { const a = (i / 3 - 1) * Math.PI / 2; L.push([h - r + r * Math.cos(a), r - h + r * Math.sin(a)]); }
+    L.push([h, -o], [h - l, -o], [h - l, -c], [h - l - 0.06 * s, -c], [h - d, -k], [h - d, k], [h - l - 0.06 * s, c], [h - l, c], [h - l, o], [h, o]);
+    L.forEach(([x, y]) => P.push([+(C * x - S * y).toFixed(3), +(S * x + C * y).toFixed(3)])); }
+  return P;
+}
+// Profilé d'aluminium à rainures entre deux points alignés sur un axe ; bouts : bouchons noirs aux bouts nommés (0 : p, 1 : q)
+function pxProfil(A, p, q, s = 30, bouts = []) {
+  const ax = Math.abs(q[0] - p[0]) > 1 ? 0 : Math.abs(q[1] - p[1]) > 1 ? 1 : 2, L = Math.abs(q[ax] - p[ax]), m = pxExt(pxSection(s), L, pxm('alu'), { plane: ['yz', 'xz', 'xy'][ax], b: 0, holes: [[0, 0, 0.1 * s]] });
+  A(at(m, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2));
+  bouts.forEach(k => { const e = k ? q : p, f = k ? p : q, c = e.slice(), d = [s + 0.4, s + 0.4, s + 0.4]; d[ax] = 3; c[ax] += Math.sign(e[ax] - f[ax]) * 1.5; A(pxBox(...d, pxm('abs'), ...c, 1)); });
+}
+// Équerre de fonderie dans un angle rentrant : sommet p, ailes le long de u et de v (axes du repère), longueur a, largeur w ; deux vis à tête cylindrique dans les rainures
+function pxEquerre(A, p, u, v, a = 26, w = 22) {
+  const m = usine(`px-equerre|${a}|${w}`, pxm('aluS'), U => { const t = 3.4, j = 2.6, V = [[0, 0], [a, 0], [a, t], [t + 0.4 * a, 0.36 * a], [0.36 * a, t + 0.4 * a], [t, a], [0, a]];
+    [-w / 2, w / 2 - j].forEach(z => U.plaque(V, j, { z, c: 0.5 })); U.plaque([[0, 0], [a, 0], [a, t], [0, t]], w - 0.6, { z: 0.3 - w / 2, c: 0.4 }); U.plaque([[0, 0], [t, 0], [t, a], [0, a]], w - 0.6, { z: 0.3 - w / 2, c: 0.4 }); });
+  const X = V3(...u), Y = V3(...v); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, X.clone().cross(Y))); m.position.set(...p); A(m);
+  [[u, v], [v, u]].forEach(([i, n]) => A(pxVis(Math.min(4.6, 0.2 * w), p.map((c, k) => c + i[k] * 0.66 * a + n[k] * 3.4), n, pxm('tin'))));
+}
+// Platine de pied d'un montant de côté s en (x, y), posée en z : tôle percée, quatre goujons, écrous et rondelles
+function pxPlatine(A, x, y, z, s, mat = pxm('alu')) {
+  const e = s / 2 + 26, d = e - 11, C = [[-d, -d], [d, -d], [-d, d], [d, d]];
+  A(at(pxExt(pxRR(2 * e, 2 * e, 5), 8, mat, { b: 1 }), x, y, z + 4));
+  C.forEach(([i, j]) => { A(at(pxRev([[8, 0], [8, 1.4, 0.3]], pxm('tin'), { f: 0.2, seg: 24 }), x + i, y + j, z + 8)); const n = at(new THREE.Mesh(geo('pxnutG', () => hexGeo(6.6, 6)), pxm('tin')), x + i, y + j, z + 12.4); n.rotation.z = angleVis(x + i, y + j, z); A(n); A(at(pxRev([[3.4, 0], [3.4, 11, 0.8]], pxm('tin'), { f: 0.4, seg: 14 }), x + i, y + j, z + 8)); });
+}
+// Passe-câble de caoutchouc : là où un câble ou un tuyau quitte la table ou le sol. Rayon du câble rc, axe z
+function pxPasse(A, x, y, z, rc) {
+  A(at(pxRev([[rc, 0], [rc + 5.5, 0], [rc + 5.5, 1.6, 0.8], [rc + 2.4, 3.6, 1], [rc, 3.6, 0.6], [rc, 0]], pxm('rubber'), { f: 0.4, open: true, seg: 28 }), x, y, z)); A(at(new THREE.Mesh(pxCirc(rc + 1, 20), pxm('hole')), x, y, z + 0.5), false);
+}
+// Presse-étoupe en p, sortant le long de d : écrou de laiton nickelé, corps, chapeau ; o.r : rayon du câble
+function pxPresseEtoupe(A, p, d, r = 3) {
+  const g = new THREE.Group(); g.add(pxRev([[2.5 * r, 0], [2.5 * r, 1.3 * r]], pxm('tin'), { f: 0.3, seg: 6 }), pxRev([[2.05 * r, 1.3 * r], [2.05 * r, 2.5 * r, 0.6], [1.15 * r, 3.5 * r, 0.5]], pxm('tin'), { f: 0.3, seg: 24 }), pxRev([[1.12 * r, 3.3 * r], [1.12 * r, 3.9 * r]], pxm('rubber'), { f: 0.2, seg: 16 })); A(at(pxDir(g, d), ...p));
+}
+// Circuit imprimé : dessin déterministe d'une face (vernis, plan de masse, pistes à 45°, trous métallisés, sérigraphie), rejoué trois fois plus grand sur une machine forte (phmNettes).
+// Carré de côté L dont le coin est en (x0, y0), en mm. boites : composants [x, y, largeur, hauteur, repère] ; pistes : lignes brisées [largeur, [x, y]…] ; titre : nom de la carte
+function pxCarteMat(cle, x0, y0, L, { boites, pistes, titre }) {
+  return pxTexMat('pcb-' + cle, 768, 768, (x, w) => {
+    const k = w / L, X = a => (a - x0) * k, Y = b => w - (b - y0) * k, r = seeded(7), trait = (P, l, c) => { x.strokeStyle = c; x.lineWidth = l * k; x.lineCap = x.lineJoin = 'round'; x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(X(a), Y(b)) : x.moveTo(X(a), Y(b))); x.stroke(); };
+    const rond = (a, b, d, c) => { x.fillStyle = c; x.beginPath(); x.arc(X(a), Y(b), d / 2 * k, 0, 7); x.fill(); }, via = (a, b) => { rond(a, b, 1.5, '#0F4A31'); rond(a, b, 1.15, '#B9975A'); rond(a, b, 0.5, '#0B1712'); };
+    x.fillStyle = '#0F4A31'; x.fillRect(0, 0, w, w); x.fillStyle = '#165C3D'; x.fillRect(1.4 * k, 1.4 * k, w - 2.8 * k, w - 2.8 * k);                                   // vernis sur l'époxy nu, puis sur le plan de masse
+    pistes.forEach(([l, ...P]) => trait(P, l + 0.9, '#0F4A31')); pistes.forEach(([l, ...P]) => trait(P, l, '#1B6B48')); pistes.forEach(([, ...P]) => [P[0], P[P.length - 1]].forEach(p => via(...p)));   // piste : isolement gravé, puis cuivre sous vernis
+    for (let q = 3; q < L - 2; q += 7.25) [[q, 2.6], [q, L - 2.6], [2.6, q], [L - 2.6, q]].forEach(([a, b]) => via(x0 + a, y0 + b));
+    for (let i = 0; i < 46; i++) { const a = x0 + 8 + r() * (L - 16), b = y0 + 8 + r() * (L - 16); if (!boites.some(q => Math.abs(q[0] - a) < q[2] / 2 + 2 && Math.abs(q[1] - b) < q[3] / 2 + 2)) via(a, b); }
+    x.strokeStyle = x.fillStyle = '#E4E9E4'; x.lineWidth = 0.22 * k; boites.forEach(([a, b, lx, ly, nom]) => { x.strokeRect(X(a - lx / 2), Y(b + ly / 2), lx * k, ly * k); x.beginPath(); x.arc(X(a - lx / 2 - 1), Y(b + ly / 2 + 0.4), 0.45 * k, 0, 7); x.fill(); x.font = `${2.3 * k}px monospace`; x.fillText(nom, X(a - lx / 2 + 0.6), Y(b + ly / 2 + 0.8)); });
+    x.font = `bold ${3.4 * k}px sans-serif`; x.fillText(titre, X(x0 + 12), Y(y0 + 8)); x.font = `${2.1 * k}px monospace`; x.fillText('ind. B   2624   94V-0', X(x0 + 12), Y(y0 + 5));
+    [[x0 + 16, y0 + L - 9], [x0 + L - 16, y0 + 9], [x0 + L - 16, y0 + L - 9]].forEach(([a, b]) => { rond(a, b, 3.4, '#0F4A31'); rond(a, b, 1.2, '#C9B48A'); });                              // mires de vision
+  }, { roughness: 0.36, metalness: 0 });
 }
 // Pied réglable (patin, tige filetée, écrou)
 function pxPied(A, x, y, z0, h = 26) { A(at(pxRev([[22, 0], [23, 1.5], [23, 6], [9, 9]], pxm('rubber'), { f: 0.8 }), x, y, z0)); A(at(pxRev([[6, 8], [6, h]], pxm('steelS'), { f: 0.2, seg: 16 }), x, y, z0)); A(at(new THREE.Mesh(geo('pxnutP', () => hexGeo(11, 6)), pxm('tin')), x, y, z0 + h - 5)); }
@@ -76,11 +120,22 @@ function pxFace(w, h, mat, x, y, z, vers = 'y') { const p = pxPlan(w, h, mat, x,
 // ---------- Bras plan 2R ----------
 POSTES.colle = function (c, g) {
   const A = pxAdd(g);
-  // Coque arrière en ABS dans son posage (plaque, quatre pions de centrage), plan de joint au niveau de la feuille
-  A(pxPl([132, 318, -78, 98, 0, 1.2], pxm('aluD'), { r: 8, b: 0.3 }));
-  A(pxPl([140, 310, -70, 90, 1.2, 1.9], pxm('abs'), { r: 12, b: 0.3 })); A(pxPl([160, 290, -50, 70, 1.9, 2.2], pxm('absG'), { r: 8, b: 0.1, holes: [[178, -32, 5], [272, -32, 5], [178, 52, 5], [272, 52, 5], [225, 10, 16]] }), false);
-  [[136, -74], [314, -74], [136, 94], [314, 94]].forEach(([x, y]) => A(at(pxRev([[3.6, 1.2], [3.6, 5.2, 1], [2.4, 6.4]], pxm('steel'), { f: 0.3, seg: 16 }), x, y, 0)));
-  pxDoseur(A, -130, -340); c.tag(-130, -300, 140, 'cartouche de colle');
+  // Coque arrière en ABS dans son posage, plan de joint au niveau de la feuille : fond, portée de collage et sa gorge, nervures, bossages à inserts de laiton, ouïes. Relief bas (1,4 mm) : la buse passe à z = 3.
+  // Mise en position : trois pions fixes, deux poussoirs à ressort en face (principe isostatique 3-2-1)
+  A(pxPl([124, 326, -86, 106, 0, 1.2], pxm('aluD'), { r: 6, b: 0.3, holes: [[132, -78, 2.6], [318, -78, 2.6], [132, 98, 2.6], [318, 98, 2.6]] })); [[132, -78], [318, -78], [132, 98], [318, 98]].forEach(([x, y]) => A(pxVis(2.3, [x, y, 0.9], [0, 0, 1])));
+  const bos = [[164, -46], [286, -46], [164, 66], [286, 66], [225, 66], [225, -46]];
+  A(at(usine('px-coque', pxm('absG'), u => {
+    u.plaque(pxRR(170, 160, 12, 8), 1.4, { c: 0.35, poches: [{ P: pxRR(137, 127, 6, 6), h: 0.95, dans: [] }] });
+    [-41, -14, 14, 41].forEach(x => u.plaque([[x - 0.7, -62], [x + 0.7, -62], [x + 0.7, 62], [x - 0.7, 62]], 0.75, { z: 0.4, c: 0.12 })); [-34, 0, 34].forEach(y => u.plaque([[-67, y - 0.7], [67, y - 0.7], [67, y + 0.7], [-67, y + 0.7]], 0.7, { z: 0.4, c: 0.12 }));
+    bos.forEach(([x, y]) => u.plaque(cercle(x - 225, y - 10, 5.2, 28), 1, { z: 0.4, c: 0.25, trous: [{ x: x - 225, y: y - 10, r: 2.4, n: 20, prof: 0.9 }] }));
+    [-1, 1].forEach(s => { for (let k = -2; k <= 2; k++) u.plaque(coinsRonds([[s * 78 - 1.4, k * 26 - 6], [s * 78 + 1.4, k * 26 - 6], [s * 78 + 1.4, k * 26 + 6], [s * 78 - 1.4, k * 26 + 6]], 1.2), 0.5, { z: 1.4, c: 0.15 }); });      // crochets de fermeture, hors du cordon
+  }), 225, 10, 1.2));
+  bos.forEach(([x, y]) => A(at(pxRev([[1.5, 1.6], [2.4, 1.6], [2.4, 2.72], [1.5, 2.72], [1.5, 1.6]], pxm(machineForte() ? 'brass' : 'tin'), { f: 0.12, open: true, seg: 20 }), x, y, 0), false));
+  for (let k = 0; k < 7; k++) A(pxBox(18, 1.5, 0.3, pxm('hole'), 252, 19 + k * 3.2, 1.75, 0.1), false);                              // ouïes du haut-parleur
+  A(pxPlan(34, 13, pxTexMat('lab-coque', 272, 104, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = 'rgba(40,44,50,0.62)'; x.font = 'bold 30px sans-serif'; x.fillText('>ABS<', 12, 42); x.font = '22px sans-serif'; x.fillText('CQ-15 AR  ind. C', 12, 80); }, { roughness: 0.6, transparent: true }), 184, 27.5, 1.68), false);      // marquage matière moulé
+  [[136.4, -30], [136.4, 52], [186, -73.6]].forEach(([x, y]) => A(at(pxRev([[3.6, 1.2], [3.6, 5.2, 1], [2.4, 6.4]], pxm('steel'), { f: 0.3, seg: 24 }), x, y, 0)));
+  [[318, 10, 0], [225, 98, 1]].forEach(([x, y, k]) => { const d = k ? [0, -1, 0] : [-1, 0, 0]; A(pxBox(k ? 16 : 9, k ? 9 : 16, 5, pxm('oxide'), x + (k ? 0 : 1), y + (k ? 1 : 0), 3.7, 0.8)); A(at(pxDir(pxRev([[1.8, 0], [1.8, 4], [0.9, 4.9]], pxm('steel'), { f: 0.2, seg: 16 }), d), x - (k ? 0 : 3.2), y - (k ? 3.2 : 0), 2.9)); [-5, 5].forEach(e => A(pxVis(1.6, [x + (k ? e : 1), y + (k ? 1 : e), 6.2], [0, 0, 1]))); });
+  pxDoseur(A, -98, -338); c.tag(-98, -298, 140, 'cartouche de colle');
   c.outline(GLUE_C, 0.8); GLUE_C.forEach((p, k) => c.tag(p[0] + (k === 1 || k === 2 ? 18 : -18), p[1] + (k >= 2 ? 16 : -16), 2, `coin ${k + 1}`));
 };
 POSTES.presse = function (c, g) {
@@ -97,7 +152,10 @@ POSTES.presse = function (c, g) {
     A(pxFace(70, 17, pl, 239.6, 55, 391, 'x'), false); }
   A(at(pxRev([[40, 410], [40, 414, 1], [34, 416], [34, 462, 2], [26, 468], [26, 474]], pxm('paintD'), { f: 1, seg: 40 }), 330, 52, 0));
   A(pxRaccord([330, 86, 430], [0, 1, 0], pxm, { r: 3.4, ring: 'tin' })); A(pxRaccord([330, 86, 452], [0, 1, 0], pxm, { r: 3.4, ring: 'tin' }));
-  A(pxTuyau([[330, 97, 430], [334, 112, 426], [350, 150, 410], [392, 178, 380], [398, 186, 200], [398, 190, 20]], 3.4, pxm('rubber'))); A(pxTuyau([[330, 97, 452], [326, 116, 452], [316, 160, 430], [272, 180, 390], [266, 186, 200], [266, 190, 20]], 3.4, pxm('rubber')));
+  A(pxTuyau([[330, 97, 430], [334, 112, 426], [350, 150, 410], [392, 178, 380], [398, 186, 200], [398, 190, 34]], 3.4, pxm('rubber'))); A(pxTuyau([[330, 97, 452], [326, 116, 452], [316, 160, 430], [272, 180, 390], [266, 186, 200], [266, 190, 34]], 3.4, pxm('rubber')));
+  // Bloc foré du groupe hydraulique, vissé sur la table : il reçoit les deux flexibles (l'alimentation vient par-dessous)
+  A(pxPl([248, 416, 177, 203, 0, 24], pxm('steelS'), { r: 2, b: 1 })); [266, 398].forEach(x => A(pxRaccord([x, 190, 24], [0, 0, 1], pxm, { r: 3.4, ring: 'tin' }))); [[256, 183], [332, 183], [408, 183], [332, 197]].forEach(([x, y]) => A(pxVis(3, [x, y, 23.6], [0, 0, 1])));
+  A(at(pxRev([[8, 24], [8, 26], [6.4, 28, 1]], pxm('tin'), { f: 0.4, seg: 6 }), 300, 190, 0)); A(at(pxRev([[9, 0], [9, 5], [16, 6, 1], [16, 13, 1.5], [14, 14]], pxm('tin'), { f: 0.4, seg: 32 }).rotateX(Math.PI / 2), 366, 177, 12));
   // Coulisseau (mobile) : plateau, poinçon ; tige du vérin
   const ram = new THREE.Group(); g.add(ram);
   ram.add(pxBox(164, 128, 26, pxm('cast'), 330, 52.5, 259, 3), pxBox(72, 92, 14, pxm('steel'), 290, 40, 239, 2));
@@ -106,6 +164,7 @@ POSTES.presse = function (c, g) {
   const rod = at(cyl('z', 13, 1, pxm('chrome'), { f: 0.3 }), 330, 52, 272); rod.scale.z = 138; rod.castShadow = true; g.add(rod);
   g.userData.press = { ram, rod, top: 272, travel: 218, u: 0, ph: 0, t: 0, key: null };
   g.userData.rideau = pxBarriere(A, [231, -73], [231, 183], 200); c.seg([231, -68, 150], [231, 178, 150]);
+  [[-83, -1], [193, 1]].forEach(([y, s]) => { A(at(pxDir(pxRev([[4.6, 0], [4.6, 3], [4, 3.4], [4, 13], [3, 15]], pxm('abs'), { f: 0.3, seg: 20 }), [0, s, 0]), 231, y - s * 1, 6)); A(pxTuyau([[231, y + s * 12, 6], [231, y + s * 20, 5.6], [230, y + s * 27, 3], [229, y + s * 30, -1]], 2, pxm('puN'))); pxPasse(A, 229, y + s * 30, 0, 2.2); });      // connecteurs M12 et câbles
   // Magasin de flans : semelle, quatre guides ; bac de sortie
   A(pxPl([80, 160, 230, 290, 0, 20], pxm('aluD'), { r: 4, b: 1 })); [[84, 234], [156, 234], [84, 286], [156, 286]].forEach(([x, y]) => A(at(pxRev([[2.4, 20], [2.4, 40, 1]], pxm('chrome'), { f: 0.3, seg: 12 }), x, y, 0)));
   c.tag(120, 302, 22, 'flans'); pxBac(A, 0, 120, -310, -190, 14, 3, 'paintG'); c.tag(60, -322, 16, 'sortie'); c.tag(330, 178, 424, 'presse');
@@ -113,14 +172,18 @@ POSTES.presse = function (c, g) {
 POSTES.pate = function (c, g) {
   const A = pxAdd(g);
   // Carte : époxy percé aux quatre coins, plots dorés, composants déjà en place hors des trajets, sur deux rails de posage
-  A(pxUV(pxPl([140, 320, -90, 90, 0, 1.6], wkMat('#FFFFFF', { map: wkTex('pcb'), r: 0.5 }), { r: 4, b: 0.15, holes: [[150, -80, 3.2], [310, -80, 3.2], [150, 80, 3.2], [310, 80, 3.2]] }), 180, 180));
-  PADS.forEach(p => A(pxBox(14, 14, 0.7, pxm('gold'), p[0], p[1], 1.85, 0.3), false));
+  A(pxUV(pxPl([140, 320, -90, 90, 0, 1.6], pxCarteMat('puissance', 140, -90, 180, { titre: 'AC-24P  ÉTAGE DE PUISSANCE',
+    boites: [...PADS.map((p, k) => [p[0], p[1], 18, 18, 'Q' + (k + 1)]), [305, 0, 23, 23, 'U1'], [150, -30, 9, 6, 'R1'], [150, 30, 9, 6, 'R2'], [305, -40, 6, 9, 'C1'], [305, 40, 6, 9, 'C2'], [230, 82, 74, 11, 'J1']],
+    pistes: [...Array.from({ length: 12 }, (_, k) => [0.5, [199 + k * 5.6, 76], [199 + k * 5.6, 71 - Math.abs(k - 5.5) * 0.4], [262 + k * 1.5, 62 - k * 1.5 - (k > 7 ? 0 : 1)], [284 + (k % 4), 8 - k * 1.45], [292, 8 - k * 1.45]]),
+      ...[[170, -50], [230, -50], [290, -50]].map(([a, b], k) => [3.2, [a, b + 8], [a, b + 18 + 4 * k], [a + 8, b + 26 + 4 * k], [a + 8, 12], [a, 20 + 2 * k], [a, 42]]), [2.4, [152, -30], [160, -38], [162, -50]], [2.4, [152, 30], [160, 38], [162, 50]],
+      ...[0, 1, 2, 3].map(k => [0.5, [305 - 4 + k * 2.4, -10], [305 - 4 + k * 2.4, -22 - k], [298 + k * 3, -34]]), [1.2, [178, -62], [178, -70], [290, -70], [290, -58]], [1.2, [178, 62], [184, 68], [284, 68], [290, 60]]] }), { r: 4, b: 0.15, holes: [[150, -80, 3.2], [310, -80, 3.2], [150, 80, 3.2], [310, 80, 3.2]] }), 180, 180));
+  PADS.forEach(p => A(pxBox(14, 14, 0.7, pxm('hasl'), p[0], p[1], 1.85, 0.3), false));
   [[150, -80], [310, -80], [150, 80], [310, 80]].forEach(([x, y]) => A(at(pxRev([[5.2, 1.6], [5.2, 1.75], [3.2, 1.75], [3.2, 1.6]], pxm('tin'), { f: 0, open: true, seg: 20 }), x, y, 0), false));
   A(pxBox(16, 16, 2.2, pxm('epoxy'), 305, 0, 2.7, 0.5)); for (let k = 0; k < 6; k++) [-1, 1].forEach(s => { A(pxBox(1, 2.4, 0.6, pxm('tin'), 299 + k * 2.4, s * 9, 1.9, 0.1), false); A(pxBox(2.4, 1, 0.6, pxm('tin'), 305 + s * 9, -6 + k * 2.4, 1.9, 0.1), false); });
   [[150, -30], [150, 30], [305, -40], [305, 40]].forEach(([x, y], k) => A(pxBox(k < 2 ? 5 : 3, k < 2 ? 3 : 5, 2, pxm(k % 2 ? 'tin' : 'bronze'), x, y, 2.6, 0.5)));
   A(pxBox(70, 8, 5, pxm('absW'), 230, 82, 4.1, 0.8)); for (let k = 0; k < 12; k++) A(pxBox(1.2, 1.2, 4, pxm('gold'), 199 + k * 5.6, 82, 6, 0.2), false);
   [-96, 96].forEach(y => { A(pxBox(196, 8, 5, pxm('alu'), 230, y, 2.5, 1)); [150, 310].forEach(x => A(pxVis(2.2, [x, y, 5], [0, 0, 1]))); });
-  pxDoseur(A, -130, -340, { r: 14, h: 96, body: 'amber' }); c.tag(-130, -300, 130, 'seringue de pâte'); c.tag(230, 0, 3, 'circuit imprimé');
+  pxDoseur(A, -98, -338, { r: 14, h: 96, body: 'amber' }); c.tag(-98, -298, 130, 'seringue de pâte'); c.tag(230, 0, 3, 'circuit imprimé');
 };
 
 // ---------- Bras plan 3R ----------
@@ -170,18 +233,24 @@ POSTES.vissage = function (c, g) {
   for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + 0.5; A(pxVis(2.2, [300 + 27 * Math.cos(a), -200 + 27 * Math.sin(a), 52.6], [0, 0, 1])); }
   [[222, -272], [378, -272], [222, -128], [378, -128]].forEach(([x, y]) => A(at(pxRev([[6, 20], [6, 31, 1], [4.4, 34]], pxm('steel'), { f: 0.4, seg: 20 }), x, y, 0)));
   SCREWS.forEach((p, k) => c.tag(p[0] + (k === 1 || k === 2 ? 24 : -24), p[1] + (k < 2 ? 20 : -20), 46, String(k + 1)));
-  // Distributeur de vis : carter, rail vibrant et ses vis, voyant, étiquette
-  A(pxPl([420, 480, -60, 20, 0, 84], pxm('paintB'), { r: 5, b: 1.5 })); A(pxPl([424, 476, -56, 16, 84, 90], pxm('abs'), { r: 4, b: 1 }));
+  // Distributeur de vis : carter en tôle, trémie vitrée et ses vis en vrac, rail vibrant et ses vis rangées, voyant, étiquette, câble
+  A(pxPl([420, 480, -60, 20, 5, 9], pxm('aluD'), { r: 4, b: 0.6 })); [[428, -52], [472, -52], [428, 12], [472, 12]].forEach(([x, y]) => A(at(pxRev([[5, 0], [6, 1], [6, 5]], pxm('rubber'), { f: 0.4, seg: 20 }), x, y, 0)));
+  A(pxPl([422, 478, -57, 18, 9, 44], pxm('paint'), { r: 4, b: 1 })); [[422, 424.5, -57, 18], [475.5, 478, -57, 18], [424.5, 475.5, 15.5, 18]].forEach(([a, b, d, e]) => A(pxBox(b - a, e - d, 40, pxm('paint'), (a + b) / 2, (d + e) / 2, 64, 0.8)));
+  A(pxBox(51, 71, 1.5, pxm('steelS'), 450, -21, 45, 0.3), false); { const v = pxBox(51, 2.4, 38, pxm('pcF'), 450, -55.6, 64, 0.8); v.renderOrder = 2; A(v, false); [[426, 47], [474, 47], [426, 81], [474, 81]].forEach(([x, z]) => A(pxVis(1.6, [x, -56.8, z], [0, -1, 0], pxm('tin')))); }
+  { const r = seeded(17), v = pxRev([[2.6, -9], [2.6, 0], [5, 0], [5, 5, 0.7]], pxm('oxide'), { f: 0.15, seg: 12 }); for (let k = 0; k < 46; k++) { const n = k / 46, m = new THREE.Mesh(v.geometry, v.material); m.rotation.set(1.2 + r() * 0.9, r() * 0.8 - 0.4, r() * 6.3); m.position.set(434 + r() * 32, -44 + 8 * n + r() * 40 * (1 - 0.5 * n), 51 + 22 * n * n + r() * 3); A(m); } }
+  A(pxPl([420, 480, -60, 20, 84, 90], pxm('abs'), { r: 4, b: 1 })); [[426, -54], [474, -54], [426, 14], [474, 14]].forEach(([x, y]) => A(pxVis(1.8, [x, y, 90], [0, 0, 1], pxm('tin'))));
   A(pxPl([430, 470, -50, 10, 90, 96], pxm('steelS'), { r: 2, b: 0.5, cuts: [pxRect(450, -20, 3, 26, 0, 1)] })); A(pxBox(5, 50, 1, pxm('hole'), 450, -20, 92, 0.2), false);
-  for (let k = 0; k < 6; k++) A(at(pxRev([[2.8, 0], [2.8, 2.4, 0.5]], pxm('oxide'), { f: 0.3, seg: 12 }), 450, -42 + k * 8.5, 95.4));
-  A(at(pxDir(pxRev([[4, 0], [4, 1.6]], pxLed('#3BE37A', 1.1), { f: 0.4, seg: 16 }), [-1, 0, 0]), 419.8, -40, 66)); A(pxBox(1, 26, 12, pxm('absW'), 419.6, -8, 62, 0.4), false);
+  for (let k = 0; k < 6; k++) A(at(pxRev([[2.8, 0], [2.8, 2.4, 0.5]], pxm('oxide'), { f: 0.3, seg: 16 }), 450, -42 + k * 8.5, 95.4));
+  A(at(pxDir(pxRev([[4, 0], [4, 1.6]], pxLed('#3BE37A', 1.1), { f: 0.4, seg: 16 }), [0, -1, 0]), 432, -57, 27)); A(at(pxDir(pxRev([[5.4, 0], [5.4, 1.4], [4.4, 1.6], [4.4, 4, 0.8]], pxm('absG'), { f: 0.3, seg: 24 }), [0, -1, 0]), 445, -57, 27));
+  A(pxFace(22, 15, pxTexMat('lab-dv', 176, 120, (x, w, h) => { x.fillStyle = '#E4E7EA'; x.fillRect(0, 0, w, h); x.fillStyle = '#2468A8'; x.fillRect(0, 0, w, 34); x.fillStyle = '#fff'; x.font = 'bold 24px sans-serif'; x.fillText('DV-6', 10, 25); x.fillStyle = '#1E2126'; x.font = '17px sans-serif'; x.fillText('M6 × 16', 10, 62); x.fillText('24 V  0,8 A', 10, 88); }, { roughness: 0.45 }), 464, -57.3, 27), false);
+  pxPresseEtoupe(A, [478, 6, 24], [1, 0, 0], 2.2); A(pxTuyau([[486, 6, 24], [496, 7, 22], [503, 9, 12], [505, 10, -1]], 2.2, pxm('puN'))); pxPasse(A, 505, 10, 0, 2.2);
   c.tag(450, -20, 104, 'distributeur de vis');
 };
 POSTES.etui = function (c, g) {
   const A = pxAdd(g);
   c.belt(-60, 420, -345, -255, 60);
   // Plateau thermoformé (trois alvéoles : vraies poches) sur un petit châssis en profilés
-  [[288, 103], [412, 103], [288, 157], [412, 157]].forEach(([x, y]) => pxProfil(A, [x, y, 0], [x, y, 37], 14));
+  [[288, 103], [412, 103], [288, 157], [412, 157]].forEach(([x, y]) => { pxProfil(A, [x, y, 5], [x, y, 37], 14); A(at(pxRev([[8, 0], [9, 1], [9, 4], [7.4, 5]], pxm('rubber'), { f: 0.5, seg: 24 }), x, y, 0)); });
   A(pxPl([280, 420, 95, 165, 37, 43], pxm('alu'), { r: 3, b: 0.8 }));
   A(pxPl([280, 420, 95, 165, 43, 45], pxm('absW'), { r: 5, b: 0.3 }));
   A(pxPl([280, 420, 95, 165, 45, 49], pxm('absW'), { r: 5, b: 0.9, cuts: this.cells.map(x => pxRect(x, 130, 24, 14, 90, 3)) }));
@@ -231,7 +300,13 @@ POSTES.tour = function (c, g) {
   A(pxBox(4, 22, 4, pxm('gold'), 62, 426, 250, 0.4));
   A(pxTuyau([[60, 560, 470], [50, 520, 462], [36, 490, 420], [24, 476, 372]], 3, pxm('pp')));
   // Pupitre : boîtier, écran, clavier, arrêt d'urgence, départ cycle (s'allume pendant l'usinage), manivelle
-  A(pxBox(72, 34, 232, F, 196, 313, 365, 5));
+  A(pxBox(72, 34, 232, F, 196, 313, 365, 5)); [278, 452].forEach(z => { A(pxBox(14, 18, 26, F, 155, 336, z, 2)); A(at(pxRev([[6, -17], [6, 17]], pxm('tin'), { f: 0.6, seg: 20 }), 155, 324, z)); });      // charnières du pupitre sur le flanc
+  A(pxTuyau([[196, 326, 248], [196, 334, 236], [186, 346, 226], [160, 352, 222], [149, 352, 222]], 7, pxm('rubber'))); pxPresseEtoupe(A, [150, 352, 222], [1, 0, 0], 6.4);
+  // Tôlerie : vis des panneaux, ouïes et trappe du socle, interrupteur général, pictogramme de danger
+  [[-142, 170], [-142, 350], [-98, 170], [142, 170], [142, 350], [98, 170], [-98, 480], [98, 480]].forEach(([x, z]) => A(pxVis(3, [x, 330, z], [0, -1, 0], pxm('tin'))));
+  for (let k = 0; k < 7; k++) A(pxBox(1.2, 90, 4, pxm('hole'), 170.1, 420, 50 + k * 10, 0.4), false); A(pxBox(2, 96, 104, F, 170.6, 560, 82, 1)); [[518, 36], [602, 36], [518, 128], [602, 128]].forEach(([y, z]) => A(pxVis(2.6, [171.6, y, z], [1, 0, 0], pxm('tin'))));
+  A(pxBox(2.4, 34, 34, pxm('paintY'), 151.2, 584, 480, 1.5)); A(at(pxDir(pxRev([[12, 0], [12, 6, 1.4], [6, 7], [6, 14, 2]], pxm('paintR'), { f: 0.6, seg: 28 }), [1, 0, 0]), 152.4, 584, 480)); A(pxBox(6, 6, 28, pxm('paintR'), 166, 584, 480, 2));
+  A(pxFace(30, 27, pxTexMat('lab-main', 160, 144, (x, w, h) => { x.fillStyle = '#F2C200'; x.strokeStyle = '#111'; x.lineWidth = 9; x.lineJoin = 'round'; x.clearRect(0, 0, w, h); x.beginPath(); x.moveTo(80, 10); x.lineTo(152, 134); x.lineTo(8, 134); x.closePath(); x.fill(); x.stroke(); x.fillStyle = '#111'; x.fillRect(42, 112, 76, 9); x.fillRect(60, 60, 40, 9); [0, 1, 2, 3].forEach(k => x.fillRect(62 + k * 10, 78, 7, 26)); x.fillRect(60, 72, 40, 10); }, { roughness: 0.45, transparent: true }), 120, 329.6, 400), false);
   { const e = pxEcran('lab-cn', 256, 192, (x, w, h) => { x.fillStyle = '#0B1E2C'; x.fillRect(0, 0, w, h); x.fillStyle = '#1F6FB5'; x.fillRect(0, 0, w, 24); x.fillStyle = '#fff'; x.font = 'bold 15px monospace'; x.fillText('AUTO   O0118  N0240', 8, 17);
       x.fillStyle = '#9FE2FF'; x.font = 'bold 26px monospace'; x.fillText('X   42.000', 12, 62); x.fillText('Z -118.350', 12, 94); x.font = '15px monospace'; x.fillStyle = '#D5E9F5'; ['G01 X42. Z-118.35 F0.2', 'G00 X80. Z5.', 'M05 M09', 'M30'].forEach((t, k) => x.fillText(t, 12, 122 + k * 18)); x.fillStyle = '#3BE37A'; x.fillText('S1800', 190, 60); });
     A(pxBox(64, 1.6, 50, pxm('abs'), 196, 296.6, 432, 1), false); A(pxFace(58, 44, e, 196, 295.7, 432), false);
@@ -244,6 +319,14 @@ POSTES.tour = function (c, g) {
   A(at(pxDir(pxRev([[12, 0], [12, 4, 1], [4, 5], [4, 9]], pxm('abs'), { f: 0.6, seg: 28 }), [0, -1, 0]), 196, 296, 276));
   g.userData.lathe = { door, spin, lamp, s: 0, t: 0, done: false, w: 0 }; c.tag(0, 330, 560, 'tour');
 };
+// Faisceau de la torche redessiné pour la posture q : courbe d'Hermite de la sortie de la torche (pxTorche) au dévidoir ; la force des tangentes est cherchée pour que sa longueur reste L
+function pxFaisceau(R, F, q) {
+  if (F.q && q.every((v, i) => v === F.q[i])) return; F.q = q.slice();
+  const j6 = R.body.tcp.parent, u = F.u || (F.u = { M: new THREE.Matrix4(), I: new THREE.Matrix4(), p: V3(), t: V3() }), P = F.P, n = P.length - 1; j6.updateWorldMatrix(true, false); u.M.multiplyMatrices(u.I.copy(R.g3.matrixWorld).invert(), j6.matrixWorld);
+  u.p.set(R.D6 - (R.D6 - 53 + 44), 0, 76).applyMatrix4(u.M); u.t.set(-26, 0, 8).normalize().transformDirection(u.M);      // bout de la partie rigide de pxTorche, dans le repère de la bride
+  const pose = k => { let L = 0; for (let i = 0; i <= n; i++) { const s = i / n, a = s * s, b = a * s; P[i].set(0, 0, 0).addScaledVector(u.p, 2 * b - 3 * a + 1).addScaledVector(u.t, (b - 2 * a + s) * k).addScaledVector(F.but, 3 * a - 2 * b).addScaledVector(F.vers, (a - b) * k); if (i) L += P[i].distanceTo(P[i - 1]); } return L; };
+  let a = 100, b = 3200; for (let i = 0; i < 14; i++) { const k = (a + b) / 2; if (pose(k) < F.L) a = k; else b = k; } F.m.userData.maj(P);
+}
 POSTES.soudure = function (c, g) {
   const A = pxAdd(g);
   // Table de soudage perforée (trame de 25 mm) sur piètement en tube, assemblage pointé, quatre brides à visser
@@ -251,7 +334,7 @@ POSTES.soudure = function (c, g) {
   A(pxPl([300, 560, -150, 150, 176, 200], pxm('oxide'), { r: 3, b: 1.2, holes }));
   [[318, -132], [542, -132], [318, 132], [542, 132]].forEach(([x, y]) => { A(pxBox(30, 30, 152, pxm('paintD'), x, y, 100, 3)); pxPied(A, x, y, 0, 26); });
   [-132, 132].forEach(y => A(pxBox(196, 24, 24, pxm('paintD'), 430, y, 60, 3))); [318, 542].forEach(x => A(pxBox(24, 236, 24, pxm('paintD'), x, 0, 60, 3)));
-  A(pxPl([340, 520, -90, 90, 200, 208], pxm('steelS'), { r: 1.5, b: 0.6 })); A(pxBox(140, 8, 80, pxm('steelS'), 430, 0, 248, 0.8));
+  A(pxPl([340, 520, -90, 90, 200, 208], pxm('steel'), { r: 1.5, b: 0.6 })); A(pxBox(140, 8, 80, pxm('steel'), 430, 0, 248, 0.8));      // tôles meulées, prêtes à souder
   [[365, -5.2], [495, -5.2], [365, 5.2], [495, 5.2]].forEach(([x, y]) => A(pxBox(7, 3.4, 3.4, pxm('cast'), x, y, 209.6, 1.4), false));     // points de pointage
   [[350, -82], [350, 62], [490, -82], [490, 62]].forEach(([x, y]) => {
     A(pxBox(20, 20, 6, pxm('oxide'), x + 10, y + 10, 211, 1.5)); A(at(pxRev([[4.5, 214], [4.5, 246]], pxm('steelS'), { f: 0.3, seg: 14 }), x + 10, y + 10, 0));
@@ -262,11 +345,22 @@ POSTES.soudure = function (c, g) {
     A(at(pxRev([[95.4, 880], [95.4, 900, 40], [40.4, 1010, 30], [34.4, 1040]], pxc('paint', '#2F6B45'), { f: 2, open: true, seg: 48 }), x, y, 0), false);
     A(at(pxRev([[16, 1052], [16, 1090, 3], [10, 1096], [10, 1110]], pxm('brass'), { f: 1.5, seg: 20 }), x, y, 0)); A(at(pxDir(pxRev([[10, 0], [10, 40, 2], [14, 44], [14, 70, 3]], pxm('brass'), { f: 1.5, seg: 20 }), [0, -1, 0]), x, y - 12, 1082));
     [-1, 1].forEach(s => A(at(pxDir(pxRev([[22, 0], [22, 12, 2], [18, 14]], pxm('tin'), { f: 1, seg: 28 }), [0, -1, 0]), x + s * 26, y - 70, 1100 + s * 6)));
-    A(pxTuyau([[x, y - 84, 1082], [x + 10, y - 110, 1060], [x + 60, y - 120, 700], [x + 110, y - 60, 300], [x + 150, y, 120]], 5, pxm('rubber')));
-    A(pxBox(30, 30, 1100, pxm('paintD'), x, y + 112, 550, 4)); A(pxBox(240, 30, 30, pxm('paintD'), x, y + 112, 500, 4)); A(pxBox(240, 30, 30, pxm('paintD'), x, y + 112, 1000, 4)); A(pxBox(240, 4, 16, pxm('tin'), x, y - 96, 760, 2)); }
+    A(pxTuyau([[x, y - 84, 1082], [x + 10, y - 110, 1062], [x + 70, y - 110, 960], [x + 126, y - 60, 800], [x + 142, y + 10, 712], [x + 160, y + 56, 686], [x + 186, y + 60, 684]], 5, pxm('rubber'))); pxPresseEtoupe(A, [x + 201, y + 60, 684], [-1, 0, 0], 5);      // jusqu'au flanc du dévidoir
+    pxPlatine(A, x, y + 113, 0, 30, pxm('paintD')); A(pxBox(30, 30, 1092, pxm('paintD'), x, y + 113, 554, 4)); [420, 840].forEach(z => A(pxBox(240, 30, 30, pxm('paintD'), x, y + 113, z, 4)));
+    const mail = geo('px-maillon', () => { const k = new THREE.TorusGeometry(4.6, 1.5, 6, 14); k.scale(1.45, 1, 1); return k; }), ch = [], rc = 97.6, zc = 840;      // chaîne d'arrimage : du râtelier au râtelier, plaquée sur la moitié avant de la bouteille
+    for (let k = 0; k <= 8; k++) ch.push([rc + 6 * (1 - k / 8), 94 * (1 - k / 8)]); for (let k = 1; k < 36; k++) ch.push([rc * Math.cos(k / 36 * Math.PI), -rc * Math.sin(k / 36 * Math.PI)]); for (let k = 0; k <= 8; k++) ch.push([-rc - 6 * k / 8, 94 * k / 8]);
+    ch.slice(0, -1).forEach(([a, b], k) => { const [e, f] = ch[k + 1], m = at(new THREE.Mesh(mail, pxm('tin')), x + (a + e) / 2, y + (b + f) / 2, zc); m.rotation.set(k % 2 ? 0 : Math.PI / 2, 0, 0); m.rotation.order = 'ZYX'; m.rotation.z = Math.atan2(f - b, e - a); A(m); });
+    [-1, 1].forEach(s => A(at(pxDir(pxRev([[4, 0], [7, 0], [7, 5], [3, 5], [3, 9]], pxm('tin'), { f: 0.4, seg: 6 }), [0, -1, 0]), x + s * 104, y + 98, zc))); }
   // Source de courant et dévidoir de fil : modèles réels (DAIHEN Welbee P352L, CM-7403) ; en attendant le pack, un volume simple
   { const at0 = new THREE.Group(); at0.add(pxBox(180, 240, 520, pxm('paintB'), 0, 0, 260, 10), pxBox(140, 2, 170, pxm('abs'), 0, -121, 385, 2)); pxOmbres(at0); at0.position.set(-250, 500, 0); g.add(at0);
-    pxModele(g, 'soudage_source', { x: -250, y: 610, z: 0, attente: at0 }); pxModele(g, 'soudage_devidoir', { x: -250, y: 610, z: 646 }); c.tag(-250, 240, 700, 'source de soudage'); }
+    pxModele(g, 'soudage_source', { x: -250, y: 610, z: 0, attente: at0 }); pxModele(g, 'soudage_devidoir', { x: -250, y: 610, z: 646, rz: 180 });      // prise de la torche (φ 38 en x = 52, z = 115 du modèle) vers le robot, bobine derrière
+    c.tag(-250, 240, 700, 'source de soudage'); }
+  // Câble de masse : de la source à la pince serrée sur la table
+  A(pxTuyau([[-130, 256, 190], [-130, 222, 176], [-128, 205, 90], [-112, 208, 12], [0, 236, 7], [170, 222, 7], [300, 196, 9], [346, 186, 60], [350, 184, 150], [350, 178, 186]], 5.5, pxm('rubber'))); A(at(pxDir(pxRev([[9, 0], [9, 18, 2], [6.5, 26]], pxm('abs'), { f: 0.6, seg: 24 }), [0, -1, 0]), -130, 257, 190));
+  A(pxBox(22, 34, 5, pxm('brass'), 350, 148, 202.5, 1)); A(pxBox(22, 34, 5, pxm('brass'), 350, 148, 173.5, 1)); A(pxBox(22, 6, 34, pxm('brass'), 350, 166, 188, 1)); A(at(pxRev([[4, -14], [4, 0], [8, 0.4], [8, 5, 0.8]], pxm('tin'), { f: 0.4, seg: 6 }).rotateX(Math.PI), 350, 146, 171)); A(at(pxDir(pxRev([[7.5, 0], [7.5, 16, 2]], pxm('tin'), { f: 0.6, seg: 24 }), [0, 0.35, -1]), 350, 172, 194));
+  // Faisceau de la torche (gaz, fil, courant, commande) : souple, de longueur constante, il suit le robot (wkAnim, pxFaisceau) jusqu'à la prise du dévidoir
+  { const m = pxTuyauVif(48, 8, pxm('rubber'), pans(12)); m.castShadow = m.receiveShadow = true; g.add(m); g.userData.torche = { m, but: V3(-302, 300, 762), vers: V3(0, -1, 0.25).normalize(), L: 1150, q: null, P: Array.from({ length: 49 }, () => V3()) };
+    A(at(pxDir(pxRev([[15, 0], [15, 12, 1.5], [12, 14], [12, 40, 3], [9, 52, 2]], pxm('abs'), { f: 0.8, seg: 32 }), [0, -1, 0.25]), -302, 306, 760)); }
 };
 
 // ---------- Delta ----------
@@ -277,16 +371,16 @@ function pxSellette(A, b, zTop, z0 = -1000) {
   A(pxBox(x1 - x0 - 26, 6, 6, pxm('inox'), (x0 + x1) / 2, y0 + 10, z0 + 40, 2)); A(pxBox(x1 - x0 - 26, 6, 6, pxm('inox'), (x0 + x1) / 2, y1 - 10, z0 + 40, 2));
 }
 POSTES.chocolats = function (c, g) {
-  const A = pxAdd(g), cells = this.cells;
+  const A = pxAdd(g), cells = this.cells, OR = pxTexMat('dore', 8, 8, x => { x.fillStyle = '#C99B45'; x.fillRect(0, 0, 8, 8); }, { roughness: 0.38, metalness: 1 }), RG = pxc('carton', '#A81D25');      // carton doré à chaud, carton pelliculé
   c.belt(-260, -140, -300, 300, -840, false, -1000);
   pxSellette(A, [96, 284, -104, 116], -862);
   // Boîte : fond en carton rouge, calage doré à quatre alvéoles (vrais trous), caissettes, couvercle debout derrière avec son ruban
-  A(pxPl([120, 260, -80, 80, -862, -852], pxm('paintR'), { r: 6, b: 1 }));
-  A(pxPl([120, 260, -80, 80, -852, -838], pxm('paintR'), { r: 6, b: 0.8, cuts: [pxRR(132, 152, 3, 2).map(p => [p[0] + 190, p[1]])] }));
-  A(pxPl([124, 256, -76, 76, -852, -840.2], pxm('gold'), { r: 3, b: 0.4, holes: cells.map(p => [p[0], p[1], 17]) }));
+  A(pxPl([120, 260, -80, 80, -862, -852], RG, { r: 6, b: 1 }));
+  A(pxPl([120, 260, -80, 80, -852, -838], RG, { r: 6, b: 0.8, cuts: [pxRR(132, 152, 3, 2).map(p => [p[0] + 190, p[1]])] }));
+  A(pxPl([124, 256, -76, 76, -852, -840.2], OR, { r: 3, b: 0.4, holes: cells.map(p => [p[0], p[1], 17]) }));
   cells.forEach(p => { A(at(pxRev([[14.5, -851.9], [16.8, -841.5], [17.6, -840]], pxc('carton', '#5A3A24'), { f: 0, open: true, seg: 22 }), p[0], p[1], 0), false); A(at(new THREE.Mesh(pxCirc(16.9, 28), pxc('carton', '#4A2C1A')), p[0], p[1], -851.95), false); });
-  { const lid = new THREE.Group(); lid.add(pxBox(140, 5, 146, pxm('paintR'), 0, 0, 73, 2), pxBox(141, 5.6, 12, pxm('gold'), 0, 0, 78, 0.5), pxBox(12, 5.6, 147, pxm('gold'), -30, 0, 73, 0.5));
-    const tx = pxTexMat('lab-choc', 256, 128, (x, w, h) => { x.fillStyle = '#B8262C'; x.fillRect(0, 0, w, h); x.fillStyle = '#E8C56A'; x.font = 'italic bold 40px serif'; x.textAlign = 'center'; x.fillText('Chocolats', w / 2, 62); x.font = '18px serif'; x.fillText('assortiment · 4 pièces', w / 2, 96); }, { roughness: 0.5 });
+  { const lid = new THREE.Group(); lid.add(pxBox(140, 5, 146, RG, 0, 0, 73, 2), pxBox(141, 5.6, 12, OR, 0, 0, 78, 0.5), pxBox(12, 5.6, 147, OR, -30, 0, 73, 0.5));
+    const tx = pxTexMat('lab-choc', 256, 128, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#E8C56A'; x.font = 'italic bold 40px serif'; x.textAlign = 'center'; x.fillText('Chocolats', w / 2, 62); x.font = '18px serif'; x.fillText('assortiment · 4 pièces', w / 2, 96); }, { roughness: 0.4, transparent: true });
     lid.add(pxFace(80, 40, tx, 22, -2.9, 112)); lid.position.set(190, 87, -862); lid.rotation.x = -7 * DEG; pxOmbres(lid); g.add(lid); }
   c.tag(190, 0, -836, 'boîte');
 };
@@ -303,7 +397,8 @@ POSTES.qualite = function (c, g) {
   c.belt(-260, -140, -300, 300, -840, false, -1000);
   pxBac(A, 130, 250, -230, -110, -880, -960, 'paintR', -1000);
   // Potence de vision en profilés, caméra et son éclairage annulaire au-dessus du convoyeur
-  pxProfil(A, [-320, 260, -1000], [-320, 260, -640], 22); pxProfil(A, [-331, 260, -629], [-176, 260, -629], 22); A(pxPl([-345, -295, 235, 285, -1000, -994], pxm('aluD'), { r: 3, b: 1 }));
+  pxPlatine(A, -320, 260, -1000, 22); pxProfil(A, [-320, 260, -992], [-320, 260, -640], 22); pxProfil(A, [-331, 260, -629], [-176, 260, -629], 22, [0, 1]); pxEquerre(A, [-309, 260, -640], [1, 0, 0], [0, 0, -1], 22, 16);
+  A(pxTuyau([[-303, 260, -616], [-318, 262, -615], [-333.5, 262, -622], [-335, 261, -650], [-335, 260, -960], [-336, 262, -980], [-352, 270, -992], [-362, 276, -1000]], 2.4, pxm('puN'))); pxPasse(A, -362, 276, -1000, 2.4); [-700, -800, -900].forEach(z => A(pxBox(4, 7, 3, pxm('abs'), -334.5, 260, z, 0.8)));      // câble le long du montant, colliers
   A(pxBox(50, 30, 6, pxm('aluD'), -200, 260, -643, 1.5)); pxCamera(A, -200, 260, -716);
   c.tag(-200, 300, -650, 'caméra de vision'); c.tag(190, -170, -876, 'rebut');
 };
@@ -311,7 +406,10 @@ POSTES.cms = function (c, g) {
   const A = pxAdd(g);
   // Carte dans son posage, empreintes étamées ; plateau alvéolé antistatique (type JEDEC) pour les composants
   pxSellette(A, [110, 290, -90, 90], -852); A(pxPl([112, 288, -88, 88, -852, -850], pxm('aluD'), { r: 3, b: 0.4 }));
-  A(pxUV(pxPl([120, 280, -80, 80, -850, -846], wkMat('#FFFFFF', { map: wkTex('pcb'), r: 0.5 }), { r: 3, b: 0.3, holes: [[128, -72, 2.6], [272, -72, 2.6], [128, 72, 2.6], [272, 72, 2.6]] }), 160, 160));
+  A(pxUV(pxPl([120, 280, -80, 80, -850, -846], pxCarteMat('commande', 120, -80, 160, { titre: 'AC-08C  COMMANDE',
+    boites: [...SMD.map((p, k) => [p[0], p[1], 32, 20, 'L' + (k + 1)]), [190, -70, 15, 8, 'D1'], [190, 70, 15, 8, 'D2'], [262, 0, 12, 16, 'U1'], [136, 0, 11, 15, 'C1']],
+    pistes: [...SMD.flatMap((p, k) => [[1.6, [p[0] + 10.4, p[1]], [p[0] + 18, p[1] - Math.sign(p[1]) * 8], [p[0] + 18, Math.sign(p[1]) * 12], [p[0] + 26, Math.sign(p[1]) * 4], [Math.max(p[0] + 30, 252), Math.sign(p[1]) * (2 + k % 2 * 3)]], [1.6, [p[0] - 10.4, p[1]], [p[0] - 18, p[1] - Math.sign(p[1]) * 8], [p[0] - 18, Math.sign(p[1]) * 10], [142, Math.sign(p[1]) * 5]]]),
+      ...[0, 1, 2, 3, 4, 5].map(k => [0.5, [262 + 5, -6 + k * 2.4], [272, -6 + k * 2.4], [274, -4 + k * 2.4], [274, 22 + k * 2], [262 - k * 2, 58]]), [0.8, [190, 66], [190, 60], [240, 60], [252, 48], [252, 8]], [0.8, [190, -66], [190, -60], [240, -60], [252, -48], [252, -8]]] }), { r: 3, b: 0.3, holes: [[128, -72, 2.6], [272, -72, 2.6], [128, 72, 2.6], [272, 72, 2.6]] }), 160, 160));
   SMD.forEach(p => { [-1, 1].forEach(k => A(pxBox(5.2, 15, 0.5, pxm('tin'), p[0] + k * 10.4, p[1], -845.8, 0.2), false)); c.mark(p[0], p[1], -848, 15, 10); });
   [[190, -70], [190, 70], [262, 0], [136, 0]].forEach(([x, y], k) => A(pxBox(k < 2 ? 12 : 8, k < 2 ? 5 : 12, 3, pxm(k === 2 ? 'epoxy' : 'bronze'), x, y, -844.5, 0.6)));
   pxSellette(A, [-250, -150, -130, 130], -856);

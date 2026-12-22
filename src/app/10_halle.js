@@ -187,16 +187,17 @@ function dessinPlaque(x, id) {
     x.font = `600 15px ${F}`; x.fillStyle = '#2C3137'; x.fillText(k, X, Y); x.font = `700 21px ${F}`; x.fillStyle = '#16191D'; x.fillText(v, X, Y + 21);
   });
 }
+// Bande de convoyeur en PVC noir mat : empreinte de toile, traces d'usage dans le sens de marche (u) ; un carreau fait 160 mm. dessin : rejoué plus grand sur une machine forte (phmNettes)
 function beltTex() {
-  const [c, x] = mkCanvas(128, 128), r = seeded(31);
-  x.fillStyle = '#26292D'; x.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 1800; i++) { x.fillStyle = r() < 0.5 ? `rgba(0,0,0,${r() * 0.25})` : `rgba(122,128,136,${r() * 0.12})`; x.fillRect(r() * 128, r() * 128, 1 + r() * 2, 1); }
-  x.fillStyle = 'rgba(96,102,110,0.55)'; x.fillRect(0, 0, 4, 128); x.fillStyle = 'rgba(0,0,0,0.4)'; x.fillRect(4, 0, 2, 128);
-  return canvasTex(c);
+  const [c, x] = mkCanvas(256, 256), dessin = x => {
+    const r = seeded(31); x.fillStyle = '#26282B'; x.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 128; i++) for (let j = 0; j < 128; j++) { const v = (i + j) % 2; x.fillStyle = v ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.025)'; x.fillRect(i * 2, j * 2, 2, 2); }
+    for (let i = 0; i < 90; i++) { x.fillStyle = r() < 0.6 ? `rgba(150,152,155,${0.015 + r() * 0.035})` : `rgba(0,0,0,${r() * 0.12})`; const l = 30 + r() * 180; x.fillRect(r() * 256 - 40, r() * 256, l, 0.4 + r() * 1.6); }
+    for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(176,172,164,${r() * 0.14})`; const d = 0.4 + r() * 0.9; x.fillRect(r() * 256, r() * 256, d, d); }
+  };
+  dessin(x); return Object.assign(canvasTex(c), { dessin: [256, 256, dessin] });
 }
 function rollTex() { const [c, x] = mkCanvas(64, 8); x.fillStyle = '#C9CFD6'; x.fillRect(0, 0, 64, 8); x.fillStyle = '#8D959E'; x.fillRect(0, 0, 6, 8); x.fillRect(32, 0, 6, 8); return canvasTex(c); }
-// Bande d'un convoyeur : texture propre (son décalage avance avec la bande), u dans le sens de marche
-function beltTexFor(along, lx, ly) { const t = (T.beltTex || (T.beltTex = beltTex())).clone(); t.needsUpdate = true; t.repeat.set((along ? lx : ly) / 160, (along ? ly : lx) / 160); if (!along) { t.center.set(0.5, 0.5); t.rotation = Math.PI / 2; } return t; }
 function keysTex() {
   const [c, x] = mkCanvas(256, 96); x.fillStyle = '#1C1F23'; x.fillRect(0, 0, 256, 96); x.fillStyle = '#3B4047';
   for (let row = 0; row < 5; row++) for (let k = 0; k < 14; k++) { if (row === 4 && k > 3 && k < 10) continue; x.fillRect(5 + k * 17.6 + (row % 2) * 4, 5 + row * 18, 15, 15); }
@@ -308,7 +309,7 @@ function stationMats() {
     line: s('#E8B500', 0.6, 0, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), robot: new THREE.MeshStandardMaterial({ map: signTex('robot'), roughness: 0.5 }), stripe: decorStripe() };
 }
 function buildGuard([x0, x1, y, z0, z1]) {
-  const m = stationMats(), g = new THREE.Group(), n = Math.max(1, Math.ceil((x1 - x0) / 1000)), st = (x1 - x0) / n, add = o => { o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+  const m = stationMats(), g = new THREE.Group(), n = Math.max(1, Math.ceil((x1 - x0) / 1000)), st = (x1 - x0) / n, add = pxAdd(g);
   pxGarde(add, m, x0, x1, y, z0, z1, n, st);
   for (let k = 0; k < n; k++) { const p = at(new THREE.Mesh(new THREE.PlaneGeometry(st - 40, z1 - z0 - 70).rotateX(Math.PI / 2), m.poly), x0 + (k + 0.5) * st, y, (z0 + z1) / 2 - 5); p.renderOrder = 2; g.add(p); }
   g.add(at(new THREE.Mesh(planeY(240, 120), m.robot), x0 + 260, y + 21, z0 + (z1 - z0) * 0.6));   // près d'un montant, hors de la ligne de vue
@@ -414,8 +415,9 @@ function opStep(now) {
 // Tour : porte fermée et broche en rotation quand la pièce brute est serrée et le bras sorti ; la porte se rouvre à la fin de l'usinage ou si le bras revient.
 // Arrêt d'urgence : tout se fige (la broche finit de tourner). Mouvement réduit : pas de défilement ni de course, les états changent d'un coup.
 function wkAnim(R, W, q) {
-  const A = W.g && W.g.userData; if (!A || !(A.belts || A.press || A.lathe)) return null;
+  const A = W.g && W.g.userData; if (!A || !(A.belts || A.press || A.lathe || A.torche)) return null;
   const dt = Math.min(0.1, T.dt / 1000) || 0, calme = CALM.matches, arret = !!R.estop, dtm = arret ? 0 : dt, run = !!(playing && playing.R === R && playing.prog); let gl = null;
+  if (A.torche) pxFaisceau(R, A.torche, q);
   if (A.belts) {
     if (A.arrivee !== W.objs) { A.arrivee = W.objs; A.glide = calme ? null : { t: 0, dur: 0.9 }; A.belts.forEach(B => { B.ge = 0; }); }      // pièces neuves : elles arrivent
     const p = A.glide ? Math.min(1, A.glide.t / A.glide.dur) : 1;
