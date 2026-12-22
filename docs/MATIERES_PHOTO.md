@@ -79,7 +79,7 @@ refractiveindex.info [7]. Isolants : 0,04 à 0,05 (indice 1,5 à 1,57), DÉDUIT 
 | laiton, bronze, cuivre | connecteurs, bagues | tournage | laiton 70/30 0,872 / 0,767 / 0,483 (Querry 1985) ; cuivre 0,883 / 0,628 / 0,545 (Johnson et Christy 1972) |
 | zingue, etain, codeur_piste | visserie des bâtis, bornes, piste du codeur | zingage, étamage, chrome ou nickel sur verre | zinc 0,75 / 0,77 / 0,77 (Querry 1985) ; nickel 0,687 / 0,639 / 0,578 (Johnson et Christy 1974) |
 | fonte, gris_fonte, peinture_fonte | corps moulés bruts ou peints | sable ou coquille, grenaillé | DÉDUIT |
-| jaune_fanuc, peinture, peinture_blanche, noir_marquage, peinture_noire | carters peints, marquages | peinture liquide ou poudre, peau d'orange | isolant 0,042 ; teintes de l'atelier, blanc de réflectance 0,54 DÉDUIT |
+| jaune_fanuc, peinture, peinture_blanche, noir_marquage, peinture_noire | carters peints, marquages | peinture liquide ou poudre, peau d'orange | isolant 0,042 ; teintes de l'atelier, blanc de réflectance 0,54 DÉDUIT ; film brillant (rugosité alpha 0,045 à 0,06) dont la peau d'orange ondule le reflet sans le flouter, DÉDUIT |
 | cuivre_emaille | bobinages | fil émaillé verni, imprégné | cuivre vu à travers un vernis ambré, DÉDUIT |
 | toles | stators, rotors | tôles magnétiques découpées, empilées | fer, DÉDUIT |
 | pcb, puce, puce_circuit | cartes, composants | verre-époxy, vernis épargne, boîtiers moulés | isolant 0,042 à 0,047 ; verts DÉDUIT |
@@ -91,6 +91,9 @@ refractiveindex.info [7]. Isolants : 0,04 à 0,05 (indice 1,5 à 1,57), DÉDUIT 
 | imprime, plaque_alu | étiquettes, plaques signalétiques | film imprimé ; aluminium anodisé imprimé | isolant 0,045 à 0,05 |
 
 Le nom de matière (GLB, `T.M`, `PXM`, inspecteur) mène à la fiche par `PHM_NOMS` ; une pièce peut avoir la sienne (`PHM_PIECES` : piste du codeur, billes, cages, puces).
+**Noirs** (DÉDUIT, réglés à l'œil pour se départager dans l'écorché ; réflectance diffuse, rugosité alpha) : moteur 1,1 % légèrement bleuté et satiné (0,12) ; aluminium anodisé 1,9 % à
+reflet plus fort (0,11) ; plastique moulé 2,2 % mat (0,42) ; courroie 2,3 % mate (0,34) ; caoutchouc 2,7 % légèrement chaud (0,30).
+**Matières arrivées avec la réunion des chantiers** : gaine rouge → `gaine_pvc` ; étiquettes et encre des moteurs → `imprime` ; graisse SK-2 → `graisse` ; aluminium usiné du SCARA → `anodise`, son pied → `peinture_fonte`.
 **Ajouter une matière** : une ligne dans `PHM_FICHES`, son nom dans `PHM_NOMS` s'il diffère, puis le banc.
 
 ## 5. Banc d'essai
