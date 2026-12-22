@@ -104,6 +104,7 @@ def emballer(j, binaire):
 # ----- GLB compacts -----
 COMPACT = 'ATELIER_compact'
 GRILLE = 2000                         # positions arrondies à 1/2000 mm : écart ≤ 0,25 µm (à 1/128 mm, les fichiers ne pèsent que 8 % de moins)
+NORMALES = 1023                       # normales : octaèdre déplié sur 2 × 11 bits (écart ≤ 0,12°, 0,04° en moyenne) ; sur 3 × 8 bits, le pas de 0,45° faisait des bandes dans les reflets des carters
 UV_BITS = 14                          # coordonnées de l'atlas cuit : 1/16384, un quart de pixel d'un atlas de 4096 (écart ≤ 1/8 de pixel)
 FLUX = 'ix sommet pos nor ao uv brut'.split()       # ordre des flux dans le bloc comprimé (les octets de même nature se suivent)
 
@@ -128,6 +129,19 @@ def _zigzag(d, bits):
 def _rangs(x):
     """Chaque numéro par rapport au premier numéro jamais vu : 0 = un nouveau (les numéros sont dans l'ordre de première apparition)."""
     return np.maximum.accumulate(np.r_[-1, x])[:-1] + 1 - x
+
+
+def _octaedre(N):
+    """Normales → deux entiers de −NORMALES à NORMALES : projection sur l'octaèdre |x| + |y| + |z| = 1, moitié basse repliée (Meyer et al., « On Floating-Point Normal Vectors », 2010)."""
+    n = N / (np.abs(N).sum(1, keepdims=True) + 1e-12); p = n[:, :2]; s = np.where(p < 0, -1.0, 1.0)
+    return np.round(np.where(n[:, 2:] < 0, (1 - np.abs(p[:, ::-1])) * s, p) * NORMALES).astype(np.int64)
+
+
+def _deplier(q):
+    """Inverse de _octaedre : normales unitaires en int16 normalisés. Même calcul que decMailles (09_decodage.js), à l'entier près."""
+    u, v = q[:, 0] / NORMALES, q[:, 1] / NORMALES; z = 1 - np.abs(u) - np.abs(v); t = np.maximum(-z, 0)
+    n = np.c_[u - np.where(u < 0, -t, t), v - np.where(v < 0, -t, t), z]
+    return np.floor(n / np.sqrt((n * n).sum(1))[:, None] * 32767 + 0.5).astype(np.int64)
 
 
 def _apparition(x, n):
@@ -171,10 +185,11 @@ def _coder_maille(P, NA, uv, I, bornes, grille):
     assert np.abs(q).max(initial=0) < 1 << 23, f'GLB compact : sommet à plus de {(1 << 23) / grille:.0f} mm de l\'origine'
     fin = uv is not None and uv.dtype == np.uint16
     if fin: uv = (uv.astype(np.int64) * ((1 << UV_BITS) - 1) + 32767) // 65535
+    NA = np.c_[_octaedre(NA[:, :3].astype(float)), np.round(NA[:, 3] * (127 / 32767)).astype(np.int64)]
     # sommets confondus sur la grille : un seul
-    cles = [q, NA.astype(np.int64)] + ([uv] if fin else [np.ascontiguousarray(uv).view(np.int32).astype(np.int64)] if uv is not None else [])
+    cles = [q, NA] + ([uv] if fin else [np.ascontiguousarray(uv).view(np.int32).astype(np.int64)] if uv is not None else [])
     _, prem, inv = np.unique(np.concatenate(cles, 1), axis=0, return_index=True, return_inverse=True)
-    q, NA = q[prem], NA[prem].astype(np.int64); uv = None if uv is None else uv[prem]
+    q, NA = q[prem], NA[prem]; uv = None if uv is None else uv[prem]
     F0 = inv.reshape(-1)[I].reshape(-1, 3)
     _, place = np.unique(q, axis=0, return_inverse=True)
     mieux = None
@@ -188,17 +203,13 @@ def _coder_maille(P, NA, uv, I, bornes, grille):
         d = _zigzag(np.diff(U, axis=0, prepend=0), 24); go = 3 if d.max(initial=0) > 65535 else 2
         f['pos'] = b''.join(_plans(d[:, a], go) for a in range(3))
         dn = np.diff(M, axis=0, prepend=0)
-        # troisième composante de la normale : écart à √(127² − x² − y²) et signe, ou écart au sommet précédent ; le plus court
-        e = np.abs(M[:, 2]) - np.floor(np.sqrt(np.maximum(0, 16129 - M[:, 0] ** 2 - M[:, 1] ** 2)) + 0.5).astype(np.int64)
-        nz = [_plans(dn[:, 2] & 255, 1), _plans((_zigzag(e, 7) * 2 + (M[:, 2] < 0)) & 255, 1)]
-        kz = int(np.abs(e).max(initial=0) < 64 and len(zlib.compress(nz[1], 6)) < len(zlib.compress(nz[0], 6)))
-        f['nor'] = _plans(dn[:, 0] & 255, 1) + _plans(dn[:, 1] & 255, 1) + nz[kz]
-        f['ao'] = _plans(dn[:, 3] & 255, 1)
+        f['nor'] = b''.join(_plans(_zigzag(dn[:, a], 12), 2) for a in range(2))
+        f['ao'] = _plans(dn[:, 2] & 255, 1)
         if fin: f['uv'] = b''.join(_plans(_zigzag(np.diff(uv[vus][:, a], prepend=0), 16), 2) for a in range(2))
         elif uv is not None: f['uv'] = uv[vus].astype('<f4').tobytes()
         n = sum(len(zlib.compress(b, 6)) for b in f.values())
         if mieux is None or n < mieux[0]:
-            mieux = n, f, [len(Q), len(U), gi, gp, go, kz], x, vus, q, NA, uv
+            mieux = n, f, [len(Q), len(U), gi, gp, go, 2], x, vus, q, NA, uv
     return mieux[1:]
 
 
@@ -210,15 +221,17 @@ def compacter(j, binaire, grille=GRILLE):
     ([[vue, position, longueur]] : images laissées telles quelles après le bloc). Bloc déplié : longueur du JSON intérieur (uint32), ce JSON (le
     glTF ordinaire, avec ses vues et ses accessors comme si rien n'était codé, et une clé « mailles »), puis les flux dans l'ordre de FLUX,
     ceux de toutes les primitives à la suite pour chaque nom. mailles : par primitive [accessor des positions, des normales, des coordonnées
-    (−1 : aucune), des indices, grille, sommets, positions distinctes, octets par indice, par numéro de position, par position, variante de z].
+    (−1 : aucune), des indices, grille, sommets, positions distinctes, octets par indice, par numéro de position, par position, codage des normales].
       ix      : 3 × triangles, chaque indice compté depuis le premier sommet jamais vu (0 : le suivant) ; plans d'octets séparés ;
       sommet  : par sommet, le numéro de sa position, compté de même (un tiers des sommets partagent la position d'un autre) ;
       pos     : positions distinctes sur la grille, écart à la précédente, par axe, en zigzag, par plans d'octets ;
-      nor, ao : octets des normales et de l'occlusion, écart au sommet précédent (z : aussi √(127² − x² − y²) et signe, si c'est plus court) ;
+      nor     : normales dépliées sur l'octaèdre (NORMALES), écarts au sommet précédent en zigzag, par plans d'octets (codage 2). Codages 0 et 1, d'avant le 2026-12-22 : trois
+                octets, écarts au sommet précédent (1 : z tiré de √(127² − x² − y²), écart et signe) ; ils se lisent toujours ;
+      ao      : octets de l'occlusion (0 à 127), écart au sommet précédent ;
       uv      : coordonnées de l'atlas sur UV_BITS bits, écarts en zigzag ; décalques : flottants tels quels ;
       brut    : les autres vues (hors images).
-    Écrit sans perte : indices (l'ordre des triangles peut changer dans une pièce, pas les bornes des pièces), normales, occlusion. Arrondis : positions
-    (une demi-division), coordonnées de l'atlas (1/8 de pixel au plus)."""
+    Écrit sans perte : indices (l'ordre des triangles peut changer dans une pièce, pas les bornes des pièces), occlusion. Arrondis : positions
+    (une demi-division), normales (0,12° au plus), coordonnées de l'atlas (1/8 de pixel au plus)."""
     j = json.loads(json.dumps(j)); vues, acc = j['bufferViews'], j['accessors']
     lire = lambda v, dt: np.frombuffer(binaire, dt, vues[v]['byteLength'] // np.dtype(dt).itemsize, vues[v].get('byteOffset', 0))
     flux, mailles, codees, taille = {k: [] for k in FLUX}, [], {}, {}
@@ -226,17 +239,17 @@ def compacter(j, binaire, grille=GRILLE):
         for p in m['primitives']:
             a = p['attributes']; ip, in_, ia, iu, ii = a['POSITION'], a['NORMAL'], a['_AO'], a.get('TEXCOORD_0', -1), p['indices']
             n = acc[ip]['count']; vp, vn, vi = (acc[k]['bufferView'] for k in (ip, in_, ii)); vu = acc[iu]['bufferView'] if iu >= 0 else -1
-            assert acc[ia]['bufferView'] == vn and acc[ia]['byteOffset'] == 3 and not {vp, vn, vi, vu} & set(codees), 'primitive inattendue'
+            assert acc[ia]['bufferView'] == vn and acc[ia]['byteOffset'] == 6 and not {vp, vn, vi, vu} & set(codees), 'primitive inattendue'
             uv = None if iu < 0 else lire(vu, {5123: np.uint16, 5126: np.float32}[acc[iu]['componentType']]).reshape(n, 2)
             I = lire(vi, _DT[acc[ii]['componentType']]).astype(np.int64)
             bornes = [(d // 3, k // 3) for _, d, k in p.get('extras', {}).get('pieces', ())] or [(0, len(I) // 3)]
-            f, e, *_ = _coder_maille(lire(vp, np.float32).reshape(n, 3), lire(vn, np.int8).reshape(n, 4), uv, I, bornes, grille)
+            f, e, *_ = _coder_maille(lire(vp, np.float32).reshape(n, 3), lire(vn, np.int16).reshape(n, 4), uv, I, bornes, grille)
             for k, b in f.items(): flux[k].append(b)
             mailles.append([ip, in_, iu, ii, grille] + e)
             # le glTF ordinaire que rendra le décodage : ses comptes, et les longueurs de ses vues
             for k in (ip, in_, ia) + ((iu,) if iu >= 0 else ()): acc[k]['count'] = e[0]
             acc[ii]['componentType'] = 5123 if e[0] < 65536 else 5125
-            taille.update({vp: 12 * e[0], vn: 4 * e[0], vi: len(I) * (2 if e[0] < 65536 else 4)}); codees.update({vp: 1, vn: 1, vi: 1})
+            taille.update({vp: 12 * e[0], vn: 8 * e[0], vi: len(I) * (2 if e[0] < 65536 else 4)}); codees.update({vp: 1, vn: 1, vi: 1})
             if iu >= 0: taille[vu] = e[0] * (4 if uv.dtype == np.uint16 else 8); codees[vu] = 1
     images, apres, o = [], [], 0
     vues_images = {im['bufferView'] for im in j.get('images', ()) if 'bufferView' in im}
@@ -287,7 +300,7 @@ def decompacter(dehors, binaire):
     T = [acc[m[3]]['count'] for m in mailles]
     flottant = lambda m: m[2] >= 0 and acc[m[2]]['componentType'] == 5126
     L = {'ix': [t * m[7] for t, m in zip(T, mailles)], 'sommet': [m[5] * m[8] for m in mailles], 'pos': [3 * m[6] * m[9] for m in mailles],
-         'nor': [3 * m[5] for m in mailles], 'ao': [m[5] for m in mailles], 'uv': [0 if m[2] < 0 else m[5] * (8 if flottant(m) else 4) for m in mailles]}
+         'nor': [(4 if m[10] == 2 else 3) * m[5] for m in mailles], 'ao': [m[5] for m in mailles], 'uv': [0 if m[2] < 0 else m[5] * (8 if flottant(m) else 4) for m in mailles]}
     o, ou = 4 + nj, {}
     for k in FLUX: ou[k] = o; o += sum(L.get(k, ()))
     codees = set()
@@ -301,13 +314,19 @@ def decompacter(dehors, binaire):
         P = (U[pi] / grille).astype(np.float32); poser(acc[ip]['bufferView'], P.tobytes())
         acc[ip]['min'], acc[ip]['max'] = [float(x) for x in P.min(0)], [float(x) for x in P.max(0)]
         M = np.empty((n, 4), np.int64)
-        for a in range(3): M[:, a], ou['nor'] = _lire_plans(b, ou['nor'], n, 1)
         M[:, 3], ou['ao'] = _lire_plans(b, ou['ao'], n, 1)
-        s = M[:, 2].copy(); M = ((np.cumsum(M, 0) + 128) & 255) - 128
-        if kz:
-            c = np.floor(np.sqrt(np.maximum(0, 16129 - M[:, 0] ** 2 - M[:, 1] ** 2)) + 0.5).astype(np.int64)
-            c += _dezigzag(s >> 1); M[:, 2] = np.where(s & 1, -c, c)
-        poser(acc[in_]['bufferView'], M.astype(np.int8).tobytes())
+        if kz == 2:
+            q = np.empty((n, 2), np.int64)
+            for a in range(2): r, ou['nor'] = _lire_plans(b, ou['nor'], n, 2); q[:, a] = np.cumsum(_dezigzag(r))
+            M[:, :3] = _deplier(((q + 2048) & 4095) - 2048); M[:, 3] = np.floor((np.cumsum(M[:, 3]) & 255) / 127 * 32767 + 0.5)
+            poser(acc[in_]['bufferView'], M.astype(np.int16).tobytes())
+        else:
+            for a in range(3): M[:, a], ou['nor'] = _lire_plans(b, ou['nor'], n, 1)
+            s = M[:, 2].copy(); M = ((np.cumsum(M, 0) + 128) & 255) - 128
+            if kz:
+                c = np.floor(np.sqrt(np.maximum(0, 16129 - M[:, 0] ** 2 - M[:, 1] ** 2)) + 0.5).astype(np.int64)
+                c += _dezigzag(s >> 1); M[:, 2] = np.where(s & 1, -c, c)
+            poser(acc[in_]['bufferView'], M.astype(np.int8).tobytes())
         if iu < 0: continue
         if acc[iu]['componentType'] == 5126:
             poser(acc[iu]['bufferView'], b[ou['uv']:ou['uv'] + 8 * n]); ou['uv'] += 8 * n; continue

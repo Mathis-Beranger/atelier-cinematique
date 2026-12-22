@@ -27,6 +27,8 @@
 // l'est toujours ; un outil ou un test qui lit ceux d'un autre robot attend d'abord robotPret(id) ou atelierCalme.
 const DONNEES = window.DONNEES || { livraison: 'autonome', fichiers: {}, decor: null };
 const DON = { niv: {}, pret: {}, tampons: [], images: new Map(), recu: {}, suivi: null, att: null, F: {}, file: [], pompe: false, cours: null, vites: 0, travaux: 0, batis: 0, urls: null, de: null, rates: new Set(), tout: false, fond: false };
+// Classe de la machine connue (qualityRenderer, tout au début du démarrage) : elle décide de la finesse des modèles (decGlb) ; sans WebGL, on n'attend pas plus de deux secondes
+DON.classe = new Promise(ok => { DON.classer = ok; setTimeout(ok, 2000); });
 // La page arrive par morceaux, et l'atelier démarre dès le premier script. SUITE.lue : l'inspecteur (second script, dont la construction des robots se
 // sert aussi) est là ; pageLue : toute la page est lue. Les labos de physique, eux, sont un bloc inerte (<script type="text/plain" id="labos">), pour que
 // leur code ne soit pas analysé avant la première image : labosLire l'exécute juste après (chauffeVue), ou à l'ouverture de l'inspecteur si elle vient
@@ -110,7 +112,7 @@ function donLancer(k, E, fond) {
     const f = DONNEES.fichiers[k];
     if (f.genre === 'image') DON.images.set(f.url ? donUrl(k) : k, b);
     if (c && DON.cours === c) DON.cours = null;                        // arrivé : plus rien à interrompre pendant qu'il est déplié
-    return f.genre === 'glb' ? decoder('decGlb', b).then(d => { DON.tampons.push({ d, f, nom: k }); }) : null;
+    return f.genre === 'glb' ? DON.classe.then(() => decoder('decGlb', b, !!T.machine && T.machine.classe === 'forte')).then(d => { DON.tampons.push({ d, f, nom: k }); }) : null;
   }).then(() => { E.etat = 2; DON.att = null; E.ok(); }, e => {
     if (c && c.ctl && c.ctl.signal.aborted) { E.etat = 0; DON.recu[k] = 0; if (c.garde) donLancer(k, E); else DON.file.unshift(k); }      // interrompue : la promesse du fichier reste en attente
     else { delete DON.F[k]; E.ko(e); }                                  // échec : oublié, la prochaine demande réessaiera

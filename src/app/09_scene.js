@@ -598,13 +598,14 @@ function glbSuivi(faire) {
 // résoudre les images à part.
 function glbLire({ J, bin }, nom, base) {
   const S = { J, bin, nom, base };
-  // Normales et occlusion partagent une vue entrelacée de 4 octets (nx, ny, nz, ao) : un seul tampon WebGL pour les deux attributs
+  // Normales et occlusion partagent une vue entrelacée de quatre nombres (nx, ny, nz, ao ; int16 sur une machine forte, int8 ailleurs) : un seul tampon WebGL pour les deux attributs
   const ib = new Map(), NC = { SCALAR: 1, VEC2: 2, VEC3: 3 };
   const acc = i => {
     const a = J.accessors[i], v = J.bufferViews[a.bufferView], n = NC[a.type];
-    if (a.componentType === 5120) {
-      if (!ib.has(a.bufferView)) ib.set(a.bufferView, new THREE.InterleavedBuffer(new Int8Array(bin, v.byteOffset || 0, a.count * 4), 4));
-      return new THREE.InterleavedBufferAttribute(ib.get(a.bufferView), n, a.byteOffset || 0, true);
+    if (a.componentType === 5120 || a.componentType === 5122) {
+      const C = a.componentType === 5120 ? Int8Array : Int16Array;
+      if (!ib.has(a.bufferView)) ib.set(a.bufferView, new THREE.InterleavedBuffer(new C(bin, v.byteOffset || 0, a.count * 4), 4));
+      return new THREE.InterleavedBufferAttribute(ib.get(a.bufferView), n, (a.byteOffset || 0) / C.BYTES_PER_ELEMENT, true);
     }
     const o = (v.byteOffset || 0) + (a.byteOffset || 0), A = { 5126: Float32Array, 5123: Uint16Array, 5125: Uint32Array }[a.componentType];
     return new THREE.BufferAttribute(new A(bin, o, a.count * n), n, !!a.normalized);       // coordonnées de l'atlas : uint16 normalisés
@@ -3688,7 +3689,7 @@ function qualityRenderer() {
   // le premier moteur est rendu après la première image (chauffeVue) : le libérer ici ferait attendre le pilote, page figée
   if (M.classe === 'logiciel') { try { const r2 = mk(false), r1 = r; CHAUFFE.rendre = () => { r1.dispose(); r1.forceContextLoss(); }; r = r2; } catch (e) {} }
   const aniso = r.capabilities.getMaxAnisotropy(), st = $('stage'), c = (U.get('charge') || '').split(',').map(Number);
-  T.machine = M; T.caps = { maxTex: r.capabilities.maxTextureSize, maxAniso: M.classe === 'logiciel' ? Math.min(aniso, 2) : aniso };
+  T.machine = M; DON.classer(); T.caps = { maxTex: r.capabilities.maxTextureSize, maxAniso: M.classe === 'logiciel' ? Math.min(aniso, 2) : aniso };
   const G = T.reg = { saut: 0, ne: 0, ecr: new Float32Array(9), tri: new Float32Array(9), E: qualityRegInit(qualityDepart(M, st.clientWidth || window.innerWidth, st.clientHeight || window.innerHeight)), t: 0, c0: 0, cpu: 0, ema: 0, ign: 0, np: 0, nc: 0, cf: null, tc: 0, props: false,
     charge: c[0] > 0 || c[1] > 0 ? [c[0] || 0, c[1] || 0] : null, v2: new THREE.Vector2(), fin: () => { G.cpu = performance.now() - G.c0; } };
   qualityContexte(r);

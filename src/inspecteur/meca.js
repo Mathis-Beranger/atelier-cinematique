@@ -157,7 +157,7 @@ function mecaCopie(m, nrm) {
     if (k === 'position') g.setAttribute('position', copyAttr(P, true, 1));
     else if (k === 'normal' && nrm) {
       const D = N.isInterleavedBufferAttribute ? N.data : null, src = D ? D.array : N.array;
-      g.setAttribute('normal', copyAttr(N, true, src instanceof Int8Array ? 127 : 1));
+      g.setAttribute('normal', copyAttr(N, true, src instanceof Int8Array ? 127 : src instanceof Int16Array ? 32767 : 1));
     } else g.setAttribute(k, copyAttr(s.attributes[k], false, 1));
   }
   g.setDrawRange(0, count);
