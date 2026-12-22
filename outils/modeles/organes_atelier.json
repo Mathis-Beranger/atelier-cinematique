@@ -3634,8 +3634,6 @@
     "centrage",
     "capot_codeur",
     "boite_cables",
-    "joint_boite",
-    "vis_boite",
     "plaque",
     "plaque_texte"
    ],
@@ -3644,6 +3642,11 @@
     "^roulement_avant_flasque_arriere",
     "^roulement_arriere_flasque_avant",
     "^roulement_arriere_flasque_arriere",
+    "^isolants_stator",
+    "^fil_terre",
+    "^cosse_terre",
+    "^vis_terre",
+    "^manchons_fils",
     "^codeur_pistes",
     "^codeur_pattes",
     "^codeur_condensateurs",
@@ -3654,12 +3657,16 @@
     "^codeur_fils_noir",
     "^codeur_fils_vert",
     "^codeur_fils_blanc",
-    "^cables_ame_rouge",
-    "^cables_ame_blanc",
-    "^cables_ame_noir",
-    "^cables_ame_vert",
-    "^cables_ame_bleu",
-    "^cables_cuivre",
+    "^colliers",
+    "^cable_gaine",
+    "^cable_gaine_amp",
+    "^cable_cuivre_contacts",
+    "^cable_gaine_hr25",
+    "^cable_gaine_isolant",
+    "^cable_ame_rouge",
+    "^cable_ame_blanc",
+    "^cable_ame_noir",
+    "^cable_ame_vert",
     "^plaque_texte",
     "^cables"
    ],
@@ -3692,8 +3699,6 @@
     "codeur_vis",
     "codeur_fils",
     "codeur_del",
-    "cables_ame",
-    "cables_cuivre",
     "roulement_avant_billes",
     "roulement_arriere_billes",
     "roulement_souple_billes",
@@ -3701,7 +3706,13 @@
     "roulement_arriere_flasque",
     "vis_",
     "codeur_carte",
-    "codeur_epargne"
+    "codeur_epargne",
+    "cable_",
+    "fil_terre",
+    "cosse_terre",
+    "colliers",
+    "manchons_fils",
+    "isolants_stator"
    ],
    "normales_faces": true,
    "retires_plus": [
@@ -3713,7 +3724,7 @@
      -42.5,
      13.5
     ],
-    "r": 66.57,
+    "r": 88.96,
     "eu": 8.0,
     "L": 44.8,
     "meca": {
@@ -3727,7 +3738,7 @@
      "centrage": "fha_carter",
      "flasque_arriere": "servo_flasque",
      "capot_codeur": "fha_carter",
-     "vis_capot": "fha_carter",
+     "vis_capot": "fha_vis",
      "roulement_bague_ext": "roulement_rouleaux_croises",
      "roulement_rouleaux": "roulement_rouleaux_croises",
      "joint_sortie": "joint_levre",
@@ -3757,9 +3768,14 @@
      "roulement_arriere_flasque_arriere": "roulement_billes",
      "stator": "stator",
      "bobinage": "bobinage",
-     "fil_phase": "bobinage",
-     "fil_phase_v": "bobinage",
-     "fil_phase_w": "bobinage",
+     "isolants_stator": "stator",
+     "fil_phase": "fha_fils",
+     "fil_phase_v": "fha_fils",
+     "fil_phase_w": "fha_fils",
+     "fil_terre": "fha_fils",
+     "cosse_terre": "fha_fils",
+     "vis_terre": "fha_fils",
+     "manchons_fils": "fha_fils",
      "arbre": "arbre_moteur",
      "culasse_rotor": "culasse_rotor",
      "aimant": "aimant",
@@ -3783,16 +3799,20 @@
      "codeur_fils_vert": "servo_fils",
      "codeur_fils_blanc": "servo_fils",
      "boite_cables": "fha_carter",
-     "joint_boite": "fha_carter",
-     "vis_boite": "fha_carter",
+     "joint_boite": "fha_joint",
+     "vis_boite": "fha_vis",
      "presse_etoupe": "cable",
      "cables": "cable",
-     "cables_ame_rouge": "cable",
-     "cables_ame_blanc": "cable",
-     "cables_ame_noir": "cable",
-     "cables_ame_vert": "cable",
-     "cables_ame_bleu": "cable",
-     "cables_cuivre": "cable",
+     "colliers": "fha_fils",
+     "cable_gaine": "fha_prises",
+     "cable_gaine_amp": "fha_prises",
+     "cable_cuivre_contacts": "fha_prises",
+     "cable_gaine_hr25": "fha_prises",
+     "cable_gaine_isolant": "fha_prises",
+     "cable_ame_rouge": "fha_prises",
+     "cable_ame_blanc": "fha_prises",
+     "cable_ame_noir": "fha_prises",
+     "cable_ame_vert": "fha_prises",
      "plaque": "servo_plaque",
      "plaque_texte": "servo_plaque"
     },
@@ -3899,6 +3919,9 @@
      "bobinage": [
       -1.3
      ],
+     "isolants_stator": [
+      -1.3
+     ],
      "fil_phase": [
       -1.0
      ],
@@ -3906,6 +3929,18 @@
       -1.0
      ],
      "fil_phase_w": [
+      -1.0
+     ],
+     "fil_terre": [
+      -1.0
+     ],
+     "cosse_terre": [
+      -1.0
+     ],
+     "vis_terre": [
+      -1.0
+     ],
+     "manchons_fils": [
       -1.0
      ],
      "arbre": [
@@ -3989,22 +4024,34 @@
      "cables": [
       -1.0
      ],
-     "cables_ame_rouge": [
+     "colliers": [
       -1.0
      ],
-     "cables_ame_blanc": [
+     "cable_gaine": [
       -1.0
      ],
-     "cables_ame_noir": [
+     "cable_gaine_amp": [
       -1.0
      ],
-     "cables_ame_vert": [
+     "cable_cuivre_contacts": [
       -1.0
      ],
-     "cables_ame_bleu": [
+     "cable_gaine_hr25": [
       -1.0
      ],
-     "cables_cuivre": [
+     "cable_gaine_isolant": [
+      -1.0
+     ],
+     "cable_ame_rouge": [
+      -1.0
+     ],
+     "cable_ame_blanc": [
+      -1.0
+     ],
+     "cable_ame_noir": [
+      -1.0
+     ],
+     "cable_ame_vert": [
       -1.0
      ],
      "plaque": [
@@ -4013,6 +4060,32 @@
      "plaque_texte": [
       -1.0
      ]
+    },
+    "fiches": {
+     "fha_vis": {
+      "t": "Vis du boîtier",
+      "cat": "struct",
+      "s": "Acier noirci (tailles déduites)",
+      "r": "Quatre vis tiennent le capot du codeur, quatre autres le couvercle de la boîte des câbles."
+     },
+     "fha_joint": {
+      "t": "Joint de la boîte des câbles",
+      "cat": "struct",
+      "s": "Élastomère noir",
+      "r": "Écrasé entre la boîte et le boîtier, il garde la poussière et les projections hors du câblage."
+     },
+     "fha_fils": {
+      "t": "Raccordement dans la boîte des câbles",
+      "cat": "act",
+      "s": "Trois phases et la terre (parcours déduit)",
+      "r": "Les trois fils du bobinage sortent par une fenêtre du boîtier ; un manchon serti raccorde chacun au conducteur du câble. Le fil vert relie le boîtier à la terre. Les fils du codeur prennent le même chemin jusqu'au second câble."
+     },
+     "fha_prises": {
+      "t": "Câbles et leurs prises",
+      "cat": "act",
+      "s": "AMP (moteur), Hirose HR25 (codeur)",
+      "r": "Le câble du moteur porte les trois phases et la terre ; celui du codeur, l'alimentation et les signaux. Le catalogue donne 300 et 260 mm et le nom des connecteurs ; leur forme est déduite."
+     }
     },
     "subs": [
      {
@@ -4034,7 +4107,7 @@
       "t": "Moteur plat",
       "cat": "act",
       "r": "Moteur synchrone à aimants, court et large : son arbre creux porte directement la came du réducteur.",
-      "re": "^(stator|bobinage|fil_phase|fil_phase_v|fil_phase_w|arbre|culasse_rotor|aimant|roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_avant_flasque_avant|roulement_avant_flasque_arriere|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|roulement_arriere_flasque_avant|roulement_arriere_flasque_arriere|flasque_arriere)$"
+      "re": "^(stator|isolants_stator|bobinage|fil_phase|fil_phase_v|fil_phase_w|arbre|culasse_rotor|aimant|roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_avant_flasque_avant|roulement_avant_flasque_arriere|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|roulement_arriere_flasque_avant|roulement_arriere_flasque_arriere|flasque_arriere)$"
      },
      {
       "id": "fha_codeur",
@@ -4048,7 +4121,7 @@
       "t": "Boîtier et câbles",
       "cat": "act",
       "r": "Boîtier en aluminium : la bride carrée se visse au bras, le centrage φ59 l’aligne. Les câbles du moteur et du codeur sortent par la boîte du dessus.",
-      "re": "^(carter|centrage|capot_codeur|vis_capot|boite_cables|joint_boite|vis_boite|presse_etoupe|cables|cables_ame_rouge|cables_ame_blanc|cables_ame_noir|cables_ame_vert|cables_ame_bleu|cables_cuivre|plaque|plaque_texte)$"
+      "re": "^(carter|centrage|capot_codeur|vis_capot|boite_cables|joint_boite|vis_boite|presse_etoupe|cables|colliers|cable_gaine|cable_gaine_amp|cable_cuivre_contacts|cable_gaine_hr25|cable_gaine_isolant|cable_ame_rouge|cable_ame_blanc|cable_ame_noir|cable_ame_vert|fil_terre|cosse_terre|vis_terre|manchons_fils|plaque|plaque_texte)$"
      }
     ],
     "l1": [
@@ -4075,8 +4148,6 @@
     "centrage",
     "capot_codeur",
     "boite_cables",
-    "joint_boite",
-    "vis_boite",
     "plaque",
     "plaque_texte"
    ],
@@ -4085,6 +4156,11 @@
     "^roulement_avant_flasque_arriere",
     "^roulement_arriere_flasque_avant",
     "^roulement_arriere_flasque_arriere",
+    "^isolants_stator",
+    "^fil_terre",
+    "^cosse_terre",
+    "^vis_terre",
+    "^manchons_fils",
     "^codeur_pistes",
     "^codeur_pattes",
     "^codeur_condensateurs",
@@ -4095,12 +4171,16 @@
     "^codeur_fils_noir",
     "^codeur_fils_vert",
     "^codeur_fils_blanc",
-    "^cables_ame_rouge",
-    "^cables_ame_blanc",
-    "^cables_ame_noir",
-    "^cables_ame_vert",
-    "^cables_ame_bleu",
-    "^cables_cuivre",
+    "^colliers",
+    "^cable_gaine",
+    "^cable_gaine_amp",
+    "^cable_cuivre_contacts",
+    "^cable_gaine_hr25",
+    "^cable_gaine_isolant",
+    "^cable_ame_rouge",
+    "^cable_ame_blanc",
+    "^cable_ame_noir",
+    "^cable_ame_vert",
     "^plaque_texte",
     "^cables"
    ],
@@ -4133,8 +4213,6 @@
     "codeur_vis",
     "codeur_fils",
     "codeur_del",
-    "cables_ame",
-    "cables_cuivre",
     "roulement_avant_billes",
     "roulement_arriere_billes",
     "roulement_souple_billes",
@@ -4142,7 +4220,13 @@
     "roulement_arriere_flasque",
     "vis_",
     "codeur_carte",
-    "codeur_epargne"
+    "codeur_epargne",
+    "cable_",
+    "fil_terre",
+    "cosse_terre",
+    "colliers",
+    "manchons_fils",
+    "isolants_stator"
    ],
    "normales_faces": true,
    "retires_plus": [
@@ -4154,7 +4238,7 @@
      -35.5,
      13.0
     ],
-    "r": 63.78,
+    "r": 88.96,
     "eu": 8.0,
     "L": 38.8,
     "meca": {
@@ -4168,7 +4252,7 @@
      "centrage": "fha_carter",
      "flasque_arriere": "servo_flasque",
      "capot_codeur": "fha_carter",
-     "vis_capot": "fha_carter",
+     "vis_capot": "fha_vis",
      "roulement_bague_ext": "roulement_rouleaux_croises",
      "roulement_rouleaux": "roulement_rouleaux_croises",
      "joint_sortie": "joint_levre",
@@ -4198,9 +4282,14 @@
      "roulement_arriere_flasque_arriere": "roulement_billes",
      "stator": "stator",
      "bobinage": "bobinage",
-     "fil_phase": "bobinage",
-     "fil_phase_v": "bobinage",
-     "fil_phase_w": "bobinage",
+     "isolants_stator": "stator",
+     "fil_phase": "fha_fils",
+     "fil_phase_v": "fha_fils",
+     "fil_phase_w": "fha_fils",
+     "fil_terre": "fha_fils",
+     "cosse_terre": "fha_fils",
+     "vis_terre": "fha_fils",
+     "manchons_fils": "fha_fils",
      "arbre": "arbre_moteur",
      "culasse_rotor": "culasse_rotor",
      "aimant": "aimant",
@@ -4224,16 +4313,20 @@
      "codeur_fils_vert": "servo_fils",
      "codeur_fils_blanc": "servo_fils",
      "boite_cables": "fha_carter",
-     "joint_boite": "fha_carter",
-     "vis_boite": "fha_carter",
+     "joint_boite": "fha_joint",
+     "vis_boite": "fha_vis",
      "presse_etoupe": "cable",
      "cables": "cable",
-     "cables_ame_rouge": "cable",
-     "cables_ame_blanc": "cable",
-     "cables_ame_noir": "cable",
-     "cables_ame_vert": "cable",
-     "cables_ame_bleu": "cable",
-     "cables_cuivre": "cable",
+     "colliers": "fha_fils",
+     "cable_gaine": "fha_prises",
+     "cable_gaine_amp": "fha_prises",
+     "cable_cuivre_contacts": "fha_prises",
+     "cable_gaine_hr25": "fha_prises",
+     "cable_gaine_isolant": "fha_prises",
+     "cable_ame_rouge": "fha_prises",
+     "cable_ame_blanc": "fha_prises",
+     "cable_ame_noir": "fha_prises",
+     "cable_ame_vert": "fha_prises",
      "plaque": "servo_plaque",
      "plaque_texte": "servo_plaque"
     },
@@ -4340,6 +4433,9 @@
      "bobinage": [
       -1.3
      ],
+     "isolants_stator": [
+      -1.3
+     ],
      "fil_phase": [
       -1.0
      ],
@@ -4347,6 +4443,18 @@
       -1.0
      ],
      "fil_phase_w": [
+      -1.0
+     ],
+     "fil_terre": [
+      -1.0
+     ],
+     "cosse_terre": [
+      -1.0
+     ],
+     "vis_terre": [
+      -1.0
+     ],
+     "manchons_fils": [
       -1.0
      ],
      "arbre": [
@@ -4430,22 +4538,34 @@
      "cables": [
       -1.0
      ],
-     "cables_ame_rouge": [
+     "colliers": [
       -1.0
      ],
-     "cables_ame_blanc": [
+     "cable_gaine": [
       -1.0
      ],
-     "cables_ame_noir": [
+     "cable_gaine_amp": [
       -1.0
      ],
-     "cables_ame_vert": [
+     "cable_cuivre_contacts": [
       -1.0
      ],
-     "cables_ame_bleu": [
+     "cable_gaine_hr25": [
       -1.0
      ],
-     "cables_cuivre": [
+     "cable_gaine_isolant": [
+      -1.0
+     ],
+     "cable_ame_rouge": [
+      -1.0
+     ],
+     "cable_ame_blanc": [
+      -1.0
+     ],
+     "cable_ame_noir": [
+      -1.0
+     ],
+     "cable_ame_vert": [
       -1.0
      ],
      "plaque": [
@@ -4454,6 +4574,32 @@
      "plaque_texte": [
       -1.0
      ]
+    },
+    "fiches": {
+     "fha_vis": {
+      "t": "Vis du boîtier",
+      "cat": "struct",
+      "s": "Acier noirci (tailles déduites)",
+      "r": "Quatre vis tiennent le capot du codeur, quatre autres le couvercle de la boîte des câbles."
+     },
+     "fha_joint": {
+      "t": "Joint de la boîte des câbles",
+      "cat": "struct",
+      "s": "Élastomère noir",
+      "r": "Écrasé entre la boîte et le boîtier, il garde la poussière et les projections hors du câblage."
+     },
+     "fha_fils": {
+      "t": "Raccordement dans la boîte des câbles",
+      "cat": "act",
+      "s": "Trois phases et la terre (parcours déduit)",
+      "r": "Les trois fils du bobinage sortent par une fenêtre du boîtier ; un manchon serti raccorde chacun au conducteur du câble. Le fil vert relie le boîtier à la terre. Les fils du codeur prennent le même chemin jusqu'au second câble."
+     },
+     "fha_prises": {
+      "t": "Câbles et leurs prises",
+      "cat": "act",
+      "s": "AMP (moteur), Hirose HR25 (codeur)",
+      "r": "Le câble du moteur porte les trois phases et la terre ; celui du codeur, l'alimentation et les signaux. Le catalogue donne 300 et 260 mm et le nom des connecteurs ; leur forme est déduite."
+     }
     },
     "subs": [
      {
@@ -4475,7 +4621,7 @@
       "t": "Moteur plat",
       "cat": "act",
       "r": "Moteur synchrone à aimants, court et large : son arbre creux porte directement la came du réducteur.",
-      "re": "^(stator|bobinage|fil_phase|fil_phase_v|fil_phase_w|arbre|culasse_rotor|aimant|roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_avant_flasque_avant|roulement_avant_flasque_arriere|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|roulement_arriere_flasque_avant|roulement_arriere_flasque_arriere|flasque_arriere)$"
+      "re": "^(stator|isolants_stator|bobinage|fil_phase|fil_phase_v|fil_phase_w|arbre|culasse_rotor|aimant|roulement_avant_bague_ext|roulement_avant_bague_int|roulement_avant_billes|roulement_avant_cage|roulement_avant_flasque_avant|roulement_avant_flasque_arriere|roulement_arriere_bague_ext|roulement_arriere_bague_int|roulement_arriere_billes|roulement_arriere_cage|roulement_arriere_flasque_avant|roulement_arriere_flasque_arriere|flasque_arriere)$"
      },
      {
       "id": "fha_codeur",
@@ -4489,7 +4635,7 @@
       "t": "Boîtier et câbles",
       "cat": "act",
       "r": "Boîtier en aluminium : la bride carrée se visse au bras, le centrage φ49 l’aligne. Les câbles du moteur et du codeur sortent par la boîte du dessus.",
-      "re": "^(carter|centrage|capot_codeur|vis_capot|boite_cables|joint_boite|vis_boite|presse_etoupe|cables|cables_ame_rouge|cables_ame_blanc|cables_ame_noir|cables_ame_vert|cables_ame_bleu|cables_cuivre|plaque|plaque_texte)$"
+      "re": "^(carter|centrage|capot_codeur|vis_capot|boite_cables|joint_boite|vis_boite|presse_etoupe|cables|colliers|cable_gaine|cable_gaine_amp|cable_cuivre_contacts|cable_gaine_hr25|cable_gaine_isolant|cable_ame_rouge|cable_ame_blanc|cable_ame_noir|cable_ame_vert|fil_terre|cosse_terre|vis_terre|manchons_fils|plaque|plaque_texte)$"
      }
     ],
     "l1": [
@@ -5863,6 +6009,7 @@
    "mobiles": {},
    "carters": [
     "carter",
+    "carter_marquage",
     "couvercle",
     "moteur_corps",
     "moteur_arriere",
@@ -5872,9 +6019,11 @@
     "moteur_plaque_texte"
    ],
    "retires": [
+    "^carter_marquage",
     "^vis_couvercle_filets",
     "^vis_fixation_filets",
     "^vis_moteur_filets",
+    "^bouchons_filets",
     "^moteur_connecteurs_isolant",
     "^moteur_connecteurs_vis",
     "^moteur_reperes",
@@ -5884,11 +6033,20 @@
     "^moteur_broches",
     "^moteur_stator",
     "^moteur_bobinage",
+    "^moteur_isolants",
+    "^moteur_liaisons",
+    "^moteur_fils_noir",
+    "^moteur_fils_vert",
+    "^capteur_fils_rouge",
+    "^capteur_fils_blanc",
+    "^capteur_fils_bleu",
+    "^capteur_fils_noir",
     "^arbre_moteur",
     "^moteur_culasse",
     "^moteur_aimants",
     "^moteur_aimants_s",
     "^moteur_joint",
+    "^moteur_joint_ressort",
     "^frein_disque",
     "^frein_moyeu",
     "^frein_armature",
@@ -5905,13 +6063,18 @@
     "^moteur_roulement_flasque_arriere",
     "^roue_z2",
     "^roue_z4",
+    "^clavette_z2",
+    "^clavette_z4",
     "^arbre_intermediaire",
     "^roulement_sortie_bague_ext",
     "^roulement_sortie_bague_int",
     "^roulement_sortie_billes",
+    "^roulement_sortie_cage",
     "^roulement_inter_bague_ext",
     "^roulement_inter_bague_int",
-    "^roulement_inter_billes"
+    "^roulement_inter_billes",
+    "^roulement_inter_cage",
+    "^joint_a_levre_ressort"
    ],
    "apart": {},
    "ao": {
@@ -5932,13 +6095,26 @@
     "moteur_broches",
     "moteur_vis_capot",
     "moteur_roulement_",
-    "roulement_sortie_billes",
-    "roulement_inter_billes",
     "vis_",
     "bouchons",
     "moteur_connecteurs_",
     "moteur_reperes",
-    "moteur_plaque_texte"
+    "moteur_plaque_texte",
+    "moteur_fils",
+    "capteur_fils",
+    "moteur_liaisons",
+    "moteur_isolants",
+    "moteur_bobinage",
+    "capteur_bobinage",
+    "frein_bobine",
+    "carter_marquage",
+    "bouchon_inter",
+    "clavette_",
+    "roue_",
+    "roulement_",
+    "rondelles",
+    "joint_",
+    "moteur_joint"
    ],
    "normales_faces": true,
    "js": {
@@ -5947,7 +6123,7 @@
      -20.0,
      347.5
     ],
-    "r": 215.15,
+    "r": 215.16,
     "eu": 20.0,
     "L": 294.0,
     "meca": {
@@ -5964,15 +6140,20 @@
      "moteur_roulement_bague_int": "in",
      "roue_z2": "inter",
      "roue_z4": "out",
+     "clavette_z2": "inter",
+     "clavette_z4": "out",
      "arbre_intermediaire": "inter",
      "arbre_sortie": "out",
      "roulement_sortie_bague_int": "out",
      "roulement_sortie_billes": "half",
+     "roulement_sortie_cage": "half",
      "roulement_inter_bague_int": "inter",
-     "roulement_inter_billes": "interhalf"
+     "roulement_inter_billes": "interhalf",
+     "roulement_inter_cage": "interhalf"
     },
     "fi": {
      "carter": "abb_carter",
+     "carter_marquage": "abb_carter",
      "couvercle": "abb_couvercle",
      "vis_couvercle": "abb_vis",
      "vis_couvercle_filets": "abb_vis",
@@ -5984,26 +6165,38 @@
      "rondelles_moteur": "abb_vis",
      "joint_torique": "abb_joint",
      "bouchons": "abb_bouchons",
+     "bouchons_joints": "abb_bouchons",
+     "bouchons_filets": "abb_bouchons",
+     "bouchon_inter": "abb_bouchons",
      "moteur_bride": "abb_moteur_carcasse",
      "moteur_corps": "abb_moteur_carcasse",
      "moteur_arriere": "abb_moteur_arriere",
      "moteur_capot": "abb_moteur_arriere",
-     "moteur_connecteurs": "abb_moteur_arriere",
-     "moteur_connecteurs_isolant": "abb_moteur_arriere",
+     "moteur_connecteurs": "abb_connecteur",
+     "moteur_connecteurs_isolant": "abb_connecteur",
      "moteur_connecteurs_vis": "abb_vis",
      "moteur_reperes": "abb_moteur_arriere",
      "moteur_plaque": "abb_moteur_carcasse",
      "moteur_plaque_texte": "abb_moteur_carcasse",
      "moteur_vis_capot": "abb_vis",
      "moteur_vis_capot_filets": "abb_vis",
-     "moteur_broches": "abb_moteur_arriere",
+     "moteur_broches": "abb_connecteur",
      "moteur_stator": "abb_moteur_actif",
      "moteur_bobinage": "abb_moteur_actif",
+     "moteur_isolants": "abb_moteur_actif",
+     "moteur_liaisons": "abb_moteur_actif",
+     "moteur_fils_noir": "abb_fils",
+     "moteur_fils_vert": "abb_fils",
+     "capteur_fils_rouge": "abb_fils",
+     "capteur_fils_blanc": "abb_fils",
+     "capteur_fils_bleu": "abb_fils",
+     "capteur_fils_noir": "abb_fils",
      "arbre_moteur": "abb_arbre_moteur",
      "moteur_culasse": "abb_moteur_actif",
      "moteur_aimants": "abb_moteur_actif",
      "moteur_aimants_s": "abb_moteur_actif",
      "moteur_joint": "abb_joint",
+     "moteur_joint_ressort": "abb_joint",
      "frein_disque": "abb_frein",
      "frein_moyeu": "abb_frein",
      "frein_armature": "abb_frein",
@@ -6020,19 +6213,27 @@
      "moteur_roulement_flasque_arriere": "abb_roulement",
      "roue_z2": "abb_roue",
      "roue_z4": "abb_roue",
+     "clavette_z2": "abb_roue",
+     "clavette_z4": "abb_roue",
      "arbre_intermediaire": "abb_arbre_inter",
      "arbre_sortie": "abb_arbre_sortie",
      "roulement_sortie_bague_ext": "abb_roulement",
      "roulement_sortie_bague_int": "abb_roulement",
      "roulement_sortie_billes": "abb_roulement",
+     "roulement_sortie_cage": "abb_roulement",
      "roulement_inter_bague_ext": "abb_roulement",
      "roulement_inter_bague_int": "abb_roulement",
      "roulement_inter_billes": "abb_roulement",
+     "roulement_inter_cage": "abb_roulement",
      "entretoise_sortie": "abb_roulement",
-     "joint_a_levre": "abb_joint"
+     "joint_a_levre": "abb_joint",
+     "joint_a_levre_ressort": "abb_joint"
     },
     "ex": {
      "carter": [
+      1.4
+     ],
+     "carter_marquage": [
       1.4
      ],
      "couvercle": [
@@ -6067,6 +6268,15 @@
      ],
      "bouchons": [
       2.5
+     ],
+     "bouchons_joints": [
+      2.2
+     ],
+     "bouchons_filets": [
+      2.5
+     ],
+     "bouchon_inter": [
+      2.0
      ],
      "moteur_bride": [
       4.0
@@ -6113,6 +6323,30 @@
      "moteur_bobinage": [
       5.0
      ],
+     "moteur_isolants": [
+      5.0
+     ],
+     "moteur_liaisons": [
+      5.0
+     ],
+     "moteur_fils_noir": [
+      9.0
+     ],
+     "moteur_fils_vert": [
+      9.0
+     ],
+     "capteur_fils_rouge": [
+      11.8
+     ],
+     "capteur_fils_blanc": [
+      11.8
+     ],
+     "capteur_fils_bleu": [
+      11.8
+     ],
+     "capteur_fils_noir": [
+      11.8
+     ],
      "arbre_moteur": [
       -3.0
      ],
@@ -6126,6 +6360,9 @@
       -1.0
      ],
      "moteur_joint": [
+      3.6
+     ],
+     "moteur_joint_ressort": [
       3.6
      ],
      "frein_disque": [
@@ -6176,6 +6413,12 @@
      "roue_z4": [
       2.0
      ],
+     "clavette_z2": [
+      0.5
+     ],
+     "clavette_z4": [
+      2.0
+     ],
      "arbre_intermediaire": [
       -1.5
      ],
@@ -6191,6 +6434,9 @@
      "roulement_sortie_billes": [
       -0.5
      ],
+     "roulement_sortie_cage": [
+      -0.5
+     ],
      "roulement_inter_bague_ext": [
       -0.5
      ],
@@ -6200,10 +6446,16 @@
      "roulement_inter_billes": [
       -0.5
      ],
+     "roulement_inter_cage": [
+      -0.5
+     ],
      "entretoise_sortie": [
       4.5
      ],
      "joint_a_levre": [
+      6.0
+     ],
+     "joint_a_levre_ressort": [
       6.0
      ]
     },
@@ -6221,7 +6473,7 @@
       "cat": "struct",
       "s": "Fonte, paroi de 8 mm (déduit)",
       "r": "Il contient les deux étages d'engrenages dans un bain d'huile et porte le moteur sur sa plage supérieure.",
-      "c": "ABB indique des carters de réducteur en fonte (p. 254). Les contours viennent de la fig. xx0700000616 : un cercle de rayon voisin de 80 mm autour de l'axe de sortie, qui se prolonge jusqu'à la bride du moteur."
+      "c": "ABB indique des carters de réducteur en fonte (p. 254). Les contours viennent de la fig. xx0700000616 : un cercle de rayon voisin de 80 mm autour de l'axe de sortie, qui se prolonge jusqu'à la bride du moteur. Dépouille, congés, joint de moule, creux des vis et nervures : formes de fonderie déduites de la fig. xx0700000541."
      },
      "abb_couvercle": {
       "t": "Couvercle et pied",
@@ -6244,7 +6496,7 @@
      "abb_bouchons": {
       "t": "Bouchons magnétiques",
       "cat": "struct",
-      "s": "M12 (déduit)",
+      "s": "M12 à six pans creux (déduit)",
       "r": "Remplissage, niveau et vidange du bain d'huile ; l'aimant retient les particules d'usure.",
       "e": "À serrer entre 10 et 12 N·m."
      },
@@ -6252,13 +6504,25 @@
       "t": "Carter du moteur",
       "cat": "struct",
       "s": "Aluminium, peinture noire (bride brute)",
-      "r": "Bride carrée de 98,4 mm à quatre trous, centrage de φ 62 qui entre dans le carter, corps de 65 × 88 mm."
+      "r": "Bride carrée de 98,4 mm à quatre trous, centrage de φ 62 qui entre dans le carter, corps de 88 × 88 mm aux angles dégagés : la clé y passe pour atteindre les vis."
      },
      "abb_moteur_arriere": {
       "t": "Bloc arrière du moteur",
       "cat": "struct",
       "s": "Aluminium (forme déduite)",
-      "r": "Le frein, le codeur et les embases des connecteurs sont derrière le corps ; il déborde de 22 mm du côté des câbles."
+      "r": "Le frein, le codeur et les embases des connecteurs sont derrière le corps ; il déborde du côté des câbles (10 mm ici, 22 mm sur la figure d'ABB : le capot du Delta en laisse moins)."
+     },
+     "abb_connecteur": {
+      "t": "Embases des connecteurs",
+      "cat": "act",
+      "s": "R3.MP (puissance) et R3.FB (recopie)",
+      "r": "Quatre contacts de puissance (trois phases et la terre) et dix petits contacts pour le capteur et le frein. Le manuel nomme les connecteurs (p. 225) ; leur forme est déduite."
+     },
+     "abb_fils": {
+      "t": "Fils du moteur, du frein et du capteur",
+      "cat": "act",
+      "s": "Fils isolés (parcours et couleurs déduits)",
+      "r": "Les trois phases sortent des têtes de bobines, passent à côté du frein et rejoignent R3.MP ; les fils du capteur et du frein vont à R3.FB."
      },
      "abb_moteur_actif": {
       "t": "Partie active du moteur",
@@ -6277,7 +6541,7 @@
       "cat": "act",
       "s": "Recopie R3.FB (forme déduite)",
       "r": "Au bout de l'arbre, il donne l'angle du moteur à la commande, par le connecteur R3.FB du manuel.",
-      "k": "ABB ne donne pas son type dans ce manuel : un stator et un rotor bobinés sont dessinés."
+      "k": "ABB ne donne pas son type dans ce manuel : un résolveur à réluctance variable est dessiné, avec un stator à douze dents bobinées et un rotor à deux lobes, sans fil."
      },
      "abb_arbre_moteur": {
       "t": "Arbre et pignon du moteur",
@@ -6316,35 +6580,35 @@
       "t": "Moteur",
       "cat": "act",
       "r": "Moteur synchrone à aimants au néodyme dans un carter en aluminium, pignon Z1 de 16 dents taillé dans l'arbre.",
-      "re": "^(moteur_bride|moteur_corps|moteur_arriere|moteur_capot|moteur_vis_capot|moteur_vis_capot_filets|moteur_connecteurs|moteur_connecteurs_isolant|moteur_connecteurs_vis|moteur_reperes|moteur_plaque|moteur_plaque_texte|moteur_broches|moteur_stator|moteur_bobinage|moteur_culasse|moteur_aimants|moteur_aimants_s|arbre_moteur|moteur_roulement_bague_ext|moteur_roulement_bague_int|moteur_roulement_billes|moteur_roulement_cage|moteur_roulement_flasque_avant|moteur_roulement_flasque_arriere|moteur_joint|vis_moteur|vis_moteur_filets|rondelles_moteur)$"
+      "re": "^(moteur_bride|moteur_corps|moteur_arriere|moteur_capot|moteur_vis_capot|moteur_vis_capot_filets|moteur_connecteurs|moteur_connecteurs_isolant|moteur_connecteurs_vis|moteur_reperes|moteur_plaque|moteur_plaque_texte|moteur_broches|moteur_stator|moteur_bobinage|moteur_culasse|moteur_aimants|moteur_aimants_s|arbre_moteur|moteur_roulement_bague_ext|moteur_roulement_bague_int|moteur_roulement_billes|moteur_roulement_cage|moteur_roulement_flasque_avant|moteur_roulement_flasque_arriere|moteur_joint|moteur_joint_ressort|moteur_isolants|moteur_liaisons|moteur_fils_noir|moteur_fils_vert|vis_moteur|vis_moteur_filets|rondelles_moteur)$"
      },
      {
       "id": "abb_frein",
       "t": "Frein et capteur de position",
       "cat": "act",
       "r": "Dans le bloc arrière : sans courant, le frein serre l'arbre ; le capteur mesure son angle.",
-      "re": "^(frein_disque|frein_moyeu|frein_armature|frein_electroaimant|frein_bobine|capteur_stator|capteur_bobinage|capteur_rotor)$"
+      "re": "^(frein_disque|frein_moyeu|frein_armature|frein_electroaimant|frein_bobine|capteur_stator|capteur_bobinage|capteur_rotor|capteur_fils_rouge|capteur_fils_blanc|capteur_fils_bleu|capteur_fils_noir)$"
      },
      {
       "id": "abb_train",
       "t": "Train d'engrenages",
       "cat": "struct",
       "r": "Deux étages d'engrenages droits : 16 → 90 dents, puis 13 → 66 dents ; rapport total 28,558.",
-      "re": "^(roue_z2|arbre_intermediaire|roue_z4|roulement_inter_bague_ext|roulement_inter_bague_int|roulement_inter_billes)$"
+      "re": "^(roue_z2|clavette_z2|arbre_intermediaire|roue_z4|clavette_z4|roulement_inter_bague_ext|roulement_inter_bague_int|roulement_inter_billes|roulement_inter_cage)$"
      },
      {
       "id": "abb_sortie",
       "t": "Sortie du bras",
       "cat": "struct",
       "r": "Arbre sur deux roulements, joint à lèvre, bride de φ 70 qui reçoit le moyeu du bras.",
-      "re": "^(arbre_sortie|entretoise_sortie|joint_a_levre|roulement_sortie_bague_ext|roulement_sortie_bague_int|roulement_sortie_billes)$"
+      "re": "^(arbre_sortie|entretoise_sortie|joint_a_levre|joint_a_levre_ressort|roulement_sortie_bague_ext|roulement_sortie_bague_int|roulement_sortie_billes|roulement_sortie_cage)$"
      },
      {
       "id": "abb_carter",
       "t": "Carter et fixations",
       "cat": "struct",
       "r": "Fonte, bain d'huile, bouchons magnétiques ; quatre vis M10 le tiennent sur la base.",
-      "re": "^(carter|couvercle|vis_couvercle|vis_couvercle_filets|vis_fixation|vis_fixation_filets|rondelles_fixation|joint_torique|bouchons)$"
+      "re": "^(carter|carter_marquage|couvercle|vis_couvercle|vis_couvercle_filets|vis_fixation|vis_fixation_filets|rondelles_fixation|joint_torique|bouchons|bouchons_joints|bouchons_filets|bouchon_inter)$"
      }
     ],
     "l1": [
