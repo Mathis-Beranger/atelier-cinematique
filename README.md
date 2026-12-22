@@ -57,7 +57,7 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
 
 ## Réalisation
 
-- **Un fichier autonome de 33 Mo.** Le code (13 400 lignes de JavaScript, 900 de CSS, sans framework), three.js, les polices,
+- **Un fichier autonome de 31 Mo.** Le code (13 400 lignes de JavaScript, 900 de CSS, sans framework), three.js, les polices,
   les modèles des robots et l'usine photographiée sont embarqués. Le fichier fonctionne hors ligne, sur un poste de salle de
   classe.
 - **Des sources lisibles, un fichier construit.** Le code vit dans `src/`, découpé par sujet. Un script Python de 75 lignes,
@@ -88,9 +88,9 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
   [`docs/MODELISER_UN_COMPOSANT.md`](docs/MODELISER_UN_COMPOSANT.md).
 - **Un rendu soigné et sobre.** Éclairage par image d'un vrai entrepôt, matières PBR photographiées, traque des surfaces
   confondues par un détecteur automatique, 1 à 4 ms par image, 30 images/s au repos pour épargner le portable.
-- **Un chargement court, sur toutes les machines.** Première image 1,5 s après le double-clic, sans que la page se fige :
-  les programmes d'ombrage sont compilés en parallèle sous l'écran de chargement. En ligne, seuls les modèles du robot affiché
-  sont téléchargés d'abord (2 à 7 Mo au lieu de 39), les autres suivent en tâche de fond. La machine est classée avant la
+- **Un chargement court, sur toutes les machines.** Première image 1,4 s après le double-clic, sans que la page se fige :
+  les programmes d'ombrage sont compilés en parallèle sous l'écran de chargement, les modèles dépliés dans un worker. En ligne, seuls
+  les modèles du robot affiché sont téléchargés d'abord (2 à 5 Mo), les autres suivent en tâche de fond. La machine est classée avant la
   première image et un régulateur ajuste ensuite résolution et ombres sur neuf paliers, jusqu'à un rendu allégé qui reste
   utilisable sans carte graphique ([détails](docs/ARCHITECTURE.md#performances)).
 - **Une interface pensée pour la classe.** Scène 3D en plein écran sous des panneaux en verre translucide, thème clair et sombre, mode projection pour le vidéoprojecteur, vue opérateur

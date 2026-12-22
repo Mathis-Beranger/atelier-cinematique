@@ -503,13 +503,19 @@ py -3.12 outils/verifier.py                                                     
 - `cuisson.py` : famille `organe_site` (texel 0,06 mm, atlas jusqu'à 4096 px, au lieu de 0,12 mm et 2048 px). Registre :
   `"atlas_site": <px>` plafonne l'atlas d'un petit organe (frein de l'axe J3 du SR-3iA : 2048 px, 0,55 Mo de normales au lieu de 1,1).
 - `faire_organes_blender.py` + `blender/reducteur_harmonique.py` : finesse (`--finesse`, `--site`), voir `docs/INTERIEURS.md`.
-- Budget du site, gardé par `test_atelier_glb.py` (`SiteGlb`) : aucun fichier au-delà de 25 Mo, modèles en tout sous 110 Mo, niveau
-  « atelier » et décor sous 50 Mo (relevés au fil des organes réels : l'historique est dans le test) ; le test vérifie aussi que chaque groupe du fichier autonome est dans un seul fichier du site, au
+- Budget du site, gardé par `test_atelier_glb.py` (`SiteGlb`) : aucun fichier au-delà de 25 Mo, modèles en tout sous 60 Mo, niveau
+  « atelier » et décor sous 35 Mo (110 et 50 Mo avant les GLB compacts : l'historique est dans le test) ; le test vérifie aussi que chaque groupe du fichier autonome est dans un seul fichier du site, au
   bon niveau, et que le réducteur harmonique y est plus fin. `construire.py --site` refuse un fichier de plus de 50 Mo.
 - Poids (2026-12-09) : `glb_site/` 33,0 Mo en 24 fichiers (le plus gros : `organes/hd.glb`, 4,8 Mo), dont 22,3 Mo au niveau
   « atelier » et 10,6 Mo au niveau « interieur » ; `dist/` 46,5 Mo (`index.html` 2,95 Mo, décor 10,6 Mo). Le site lit 36 Mo avant la
   première image, le fichier autonome en pèse 49,5. Réducteur harmonique : 6,5 Mo de géométrie au lieu de 2,75 ; robots identiques
   au fichier autonome (mêmes maillages, mêmes cartes cuites).
+- GLB compacts (2026-12-21) : `faire_atelier_glb.py` écrit par `Ecrivain.ecrire(chemin, compact=True)` de `glbio.py`, qui code les maillages (extension
+  `ATELIER_compact`, format décrit dans `compacter`). `glb_site/` 106,0 → 43,4 Mo, `atelier_modeles.glb` 23,4 → 10,5 Mo,
+  `atelier_autonome.html` 48,6 → 31,5 Mo. Triangles, normales, occlusion et bornes des pièces exacts, positions arrondies à 1/2000 mm
+  (à 1/128 mm, trois tests au millième de millimètre des coques du SCARA ne passaient plus). Ces fichiers ne s'ouvrent pas dans une visionneuse glTF ordinaire : les relire avec `glbio.charger`
+  (réécrits par `Ecrivain.ecrire` sans `compact`, ils redeviennent ordinaires). `glb/` et `glb_realiste/` ne changent pas. Repasser en compact
+  des fichiers déjà là, sans refaire les modèles : `faire_atelier_glb.py --recoder` (environ 1 min).
 - Versionnement : `glb_site/` est versionné comme `glb_atelier/` (l'intégration continue ne lance pas Blender) ; un modèle refait ne
   réécrit que ses fichiers. `dist/` est construit, pas versionné.
 - Intégration continue : `verifier.py --logiciel` vérifie les deux livraisons, `dist/` part sur GitHub Pages, le fichier autonome
