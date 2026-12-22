@@ -37,7 +37,7 @@ class PhBande {
 // ----- Programmes : compilés à la première photo, en parallèle, sans jamais attendre le pilote -----
 function phProgramme(nom, frag) {
   const gl = PHG.gl, p = gl.createProgram(), s = [[gl.VERTEX_SHADER, PH_SOMMET], [gl.FRAGMENT_SHADER, frag]].map(([t, x]) => { const h = gl.createShader(t); gl.shaderSource(h, x); gl.compileShader(h); gl.attachShader(p, h); return h; });
-  gl.linkProgram(p); PHG.prog[nom] = { p, s, u: null, pret: false }; return PHG.prog[nom];
+  gl.linkProgram(p); if (PHG.prog[nom]) gl.deleteProgram(PHG.prog[nom].p); PHG.prog[nom] = { p, s, u: null, pret: false }; return PHG.prog[nom];
 }
 function phPret(P) {
   const gl = PHG.gl; if (P.pret) return true; if (PHG.para && !gl.getProgramParameter(P.p, PHG.para.COMPLETION_STATUS_KHR)) return false;
