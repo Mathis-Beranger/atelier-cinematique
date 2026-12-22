@@ -26,7 +26,7 @@ const PHOTO_PLATEAU = {
 function photoVeut() {
   const q = T.quality; if (PHOTO.q === q) return PHOTO.ok; PHOTO.q = q; if (PHOTO.u === '0' || PHOTO.erreur || !T.ok || !T.machine) return PHOTO.ok = false;
   if (PHOTO.u !== '1' && !(q === 'ultra' || q === 'auto' && T.machine.classe === 'forte')) { photoLiberer(); return PHOTO.ok = false; }
-  const gl = T.renderer.getContext(); if (!(typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) || !gl.getExtension('EXT_color_buffer_float') || !gl.getExtension('EXT_float_blend') || gl.getParameter(gl.MAX_DRAW_BUFFERS) < 8 || gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) < 16 || typeof Worker === 'undefined' || typeof T.renderer.resetState !== 'function') return PHOTO.ok = false;
+  const gl = T.renderer.getContext(); if (!(typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) || !gl.getExtension('EXT_color_buffer_float') || !gl.getExtension('EXT_float_blend') || gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) < 16 || typeof Worker === 'undefined' || typeof T.renderer.resetState !== 'function') return PHOTO.ok = false;
   gl.getExtension('OES_texture_float_linear'); PHG.gl = gl; PHG.para = gl.getExtension('KHR_parallel_shader_compile'); PHG.chrono = gl.getExtension('EXT_disjoint_timer_query_webgl2');
   if (!PHOTO.ecoute) { PHOTO.ecoute = true; T.renderer.domElement.addEventListener('webglcontextlost', () => { PHG.tex.clear(); PHC.clear(); PHG.prog = {}; PHG.vao = PHG.fbo = null; PHOTO.gen = null; photoOublier(); PHOTO.erreur = 'contexte perdu'; PHOTO.q = null; photoArret(); }); }
   return PHOTO.ok = true;
@@ -105,13 +105,14 @@ function photoTic(now) {
     if (tire) { P.fences.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); P.fenceT.push(performance.now()); } phRendre(); gl.flush();
   } catch (e) { if (q) { try { gl.endQuery(PHG.chrono.TIME_ELAPSED_EXT); } catch (x) {} } photoEchec(e); }
 }
-const photoProgs = phm => ({ GEN: PH_GEN, TRACE: PH_TRACE, MATIERE: PH_MATIERE(phm), OMBRE: PH_OMBRE, CUMUL: PH_CUMUL, MOYENNE: PH_MOYENNE, BILAN: PH_BILAN, LISSAGE: PH_LISSAGE, VUE: PH_VUE, COPIE: PH_COPIE });
+const PHOTO_MAT = ['ECLAT', 'SUITE', 'POIDS', 'SOURCE'];      // la passe MATIERE, en quatre programmes (src/photo/nuanceurs.js)
+const photoProgs = phm => ({ GEN1: PH_GEN(1), GEN2: PH_GEN(2), TRACE: PH_TRACE, ...Object.fromEntries(PHOTO_MAT.map((k, i) => [k, PH_MATIERE(i, phm)])), OMBRE: PH_OMBRE, CUMUL: PH_CUMUL, MOYENNE: PH_MOYENNE, BILAN: PH_BILAN, LISSAGE: PH_LISSAGE, VUE: PH_VUE, COPIE: PH_COPIE });
 
 // ----- La séance : préparation (étalée sur plusieurs images), puis calcul par tuiles. Chaque yield rend la main ; sa valeur est le travail demandé à la carte graphique -----
 function* photoSeance(lieu, cam) {
   const P = PHOTO, gl = PHG.gl; P.cam3 = cam; P.lieuS = lieu; const t0 = performance.now(), etape = k => { P.bilan[k] = Math.round(performance.now() - t0); };
   if (!PHG.vao) { PHG.vao = gl.createVertexArray(); PHG.fbo = gl.createFramebuffer(); }
-  const phm = photoPhm(), neuf = !PHG.prog.GEN; if (neuf || PHG.phm !== phm) { PHG.phm = phm; const L = photoProgs(phm ? PHM.GLSL : null); for (const k in L) if (neuf || k === 'MATIERE') { phProgramme(k, L[k]); yield -1; } }
+  const phm = photoPhm(), neuf = !PHG.prog.GEN1; if (neuf || PHG.phm !== phm) { PHG.phm = phm; const L = photoProgs(phm ? PHM.GLSL : null); for (const k in L) if (neuf || PHOTO_MAT.includes(k)) { phProgramme(k, L[k]); yield -1; } }
   // --- modèle : les géométries qui n'ont pas encore leur arbre partent dans les fils de calcul
   if (!P.bandes) P.bandes = { N: new PhBande('u32', 64, 'N'), T: new PhBande('f32', 128, 'T'), A: new PhBande('u32', 96, 'A'), I: new PhBande('f32', 8, 'I') }, P.bandes.N.n = 3 * 8192;
   if (!P.cartes) P.cartes = new PhCartes();
@@ -166,10 +167,9 @@ function* photoSeance(lieu, cam) {
   if (!P.tailles || P.tailles.W !== W || P.tailles.H !== H) {
     if (P.tailles) Object.values(P.tailles).forEach(x => x && x.t && phLiberer(x)); PHC.forEach(f => gl.deleteFramebuffer(f)); PHC.clear(); const Z = P.tailles = { W, H };
     ['S', 'Sb', 'G', 'N'].forEach(k => { Z[k] = phTexture('f32', W, H); }); ['M', 'M2', 'V1', 'V2'].forEach(k => { Z[k] = phTexture('f16', W, H); }); Z.R = phTexture('u8', W, H); yield 0;
-    Z.cS = [Z.S, Z.G]; Z.cSb = [Z.Sb]; Z.cM = [Z.M, Z.N]; Z.cM2 = [Z.M2]; Z.cMs = [Z.M]; Z.cV1 = [Z.V1]; Z.cV2 = [Z.V2]; P.tuile = null;
+    Z.cS = [Z.S, Z.G]; Z.cSb = [Z.Sb]; Z.cM = [Z.M, Z.N]; Z.cM2 = [Z.M2]; Z.cMs = [Z.M]; Z.cV1 = [Z.V1]; Z.cV2 = [Z.V2];
   }
-  if (!P.tuile) { const Z = P.tuile = {}; ['A0', 'B0', 'C0', 'A1', 'B1', 'C1', 'SA', 'SB', 'SC', 'E', 'G', 'G2', 'L'].forEach(k => { Z[k] = P['tu' + k] || (P['tu' + k] = phTexture('f32', P.tw, P.th)); }); Z.H = P.tuH || (P.tuH = phTexture('u32', P.tw, P.th));
-    Z.c0 = [Z.A0, Z.B0, Z.C0]; Z.cH = [Z.H]; Z.cL = [Z.L]; [0, 1].forEach(i => { Z['s' + i] = [Z['A' + i], Z['B' + i], Z['C' + i], Z.SA, Z.SB, Z.SC, Z.E, Z.G2]; Z['g' + i] = [Z['A' + i], Z['B' + i], Z['C' + i], Z.SA, Z.SB, Z.SC, Z.E, Z.G]; }); }
+  if (!P.tuile) { const Z = P.tuile = {}; ['P0', 'P1', 'Q0', 'Q1', 'H', 'S', 'E', 'G', 'O', 'L'].forEach(k => { Z[k] = phTexture(k === 'L' ? 'f32' : 'u32', P.tw, P.th); Z['c' + k] = [Z[k]]; }); }      // P, Q : chemins (avant, après) ; H : surface touchée ; S : source visée ; E, G : lumière reçue (G : premier rebond, avec les guides du lissage) ; O : toujours vide ; L : somme
   const Z = P.tailles, Q = P.tuile; phEtat(); gl.clearColor(0, 0, 0, 0); [Z.cS, Z.cSb].forEach(c => { gl.bindFramebuffer(gl.FRAMEBUFFER, phCibles(c)); gl.clear(gl.COLOR_BUFFER_BIT); });
   // --- uniformes communs
   cam.updateMatrixWorld(); const plans = new Float32Array(40); (L.plans || [INSP.plane]).forEach((p, i) => plans.set([p.normal.x, p.normal.y, p.normal.z, p.constant], 4 * i));
@@ -187,12 +187,12 @@ function* photoSeance(lieu, cam) {
     const but = P.tours[tour], pas = tour === 0 ? 1 : 2; let actives = tuiles.filter(t => !t.net); if (!actives.length) break;
     while ((actives = actives.filter(t => t.n < but)).length) for (const t of actives) for (let i = 0; i < pas; i++) {
       const e = t.n, r = [0, 0, t.w, t.h], px = t.w * t.h / 518400, dec = [t.x, t.y]; phEtat();
-      phPasse('GEN', { uInvP: inv, uCam: mc, uTaille: [W, H], uDec: dec, uEch: e, uLent: S.lent, uCone: 0 }, Q.c0, r); gl.bindFramebuffer(gl.FRAMEBUFFER, phCibles(Q.cL)); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      const ug = { uInvP: inv, uCam: mc, uTaille: [W, H], uDec: dec, uEch: e, uLent: S.lent, uCone: 0 }; phPasse('GEN1', ug, Q.cP0, r); phPasse('GEN2', ug, Q.cQ0, r); gl.bindFramebuffer(gl.FRAMEBUFFER, phCibles(Q.cL)); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       for (let b = 0; b < R; b++) {
         const k = b & 1; com.uGraine = e * 32 + b; com.uEch = e; com.uRebond = b; com.uRebonds = R; com.uDec = dec;
-        phPasse('TRACE', Object.assign(com, { uA: Q['A' + k], uB: Q['B' + k] }), Q.cH, r); yield px * (b === 0 ? 1 : b < 3 ? 1.2 : 0.6); phEtat();
-        phPasse('MATIERE', Object.assign(com, { uA: Q['A' + k], uB: Q['B' + k], uC: Q['C' + k], uH: Q.H }), Q[(b === 0 ? 'g' : 's') + (1 - k)], r); yield px * 0.4; phEtat();
-        phPasse('OMBRE', Object.assign(com, { uSA: Q.SA, uSB: Q.SB, uSC: Q.SC, uE: Q.E }), Q.cL, r, true); yield px * (b < 2 ? 0.8 : 0.4); phEtat();
+        const E = b === 0 ? 'G' : 'E', fin = b + 1 === R; com.uP = Q['P' + k]; com.uQ = Q['Q' + k]; com.uH = null; phPasse('TRACE', com, Q.cH, r); yield px * (b === 0 ? 1 : b < 3 ? 1.2 : 0.6); phEtat();
+        com.uH = Q.H; phPasse('ECLAT', com, Q['c' + E], r); if (!fin) { phPasse('SUITE', com, Q['cP' + (1 - k)], r); yield px * 0.35; phEtat(); phPasse('POIDS', com, Q['cQ' + (1 - k)], r); phPasse('SOURCE', com, Q.cS, r); yield px * 0.35; phEtat(); }
+        com.uP = Q['P' + (1 - k)]; com.uQ = com.uH = null; com.uS = fin ? Q.O : Q.S; com.uE = Q[E]; phPasse('OMBRE', com, Q.cL, r, true); com.uS = com.uE = null; yield px * (b < 2 ? 0.8 : fin ? 0.1 : 0.4); phEtat();
       }
       const R2 = [t.x, t.y, t.w, t.h], pl = S.plafond * (e < 16 ? 1 : 2); phPasse('CUMUL', { uL: Q.L, uG: Q.G, uDec: dec, uPlafond: pl }, Z.cS, R2, true); if (e & 1) phPasse('CUMUL', { uL: Q.L, uG: Q.G, uDec: dec, uPlafond: pl }, Z.cSb, R2, true);
       t.n++; faits += px; yield px * 0.1;

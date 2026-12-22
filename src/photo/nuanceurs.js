@@ -2,7 +2,10 @@
 // Lancer de rayons par passes (« wavefront » : S. Laine, T. Karras, T. Aila, « Megakernels considered harmful », High Performance Graphics, 2013). Une tuile de l'image
 // avance d'un rebond à la fois : GEN (rayon de l'objectif), puis TRACE (première surface), MATIERE (réflexion, éclairage direct, rayon suivant), OMBRE (la source
 // est-elle visible ?), et ainsi de suite. Chaque passe est un dessin court : la page garde la main entre deux, et chaque programme reste assez petit pour compiler vite.
-// État d'un chemin, dans des textures de la taille d'une tuile : A = origine et drapeaux, B = direction et densité de probabilité, C = débit et largeur du cône.
+// Chaque programme n'écrit que dans une seule texture : sous Windows, un navigateur compile à l'avance, en tâche de fond, la version à une cible ; un programme à plusieurs cibles
+// est recompilé au premier dessin, et fige la page (mesuré : 3,8 s pour MATIERE à huit cibles). MATIERE est donc un même texte en quatre programmes : ECLAT, SUITE, POIDS, SOURCE.
+// État d'un chemin, dans deux textures d'entiers de la taille d'une tuile. uP = origine (x, y, z) et direction (octaèdre, 1re coordonnée) ; uQ = direction (2de coordonnée),
+// débit (trois demi-flottants), largeur du cône, rugosité du chemin, racine de la densité de probabilité, normale de départ, bit 28 : chemin vivant.
 // Unités : millimètres, radiances relatives (l'exposition est posée au développement, passe VUE).
 const PH_COMMUN = String.raw`#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp usampler2D; precision highp sampler2DArray;
@@ -23,13 +26,20 @@ vec2 sobol(uint i, uint g) {
 }
 vec3 ortho(vec3 n) { return normalize(abs(n.z) < 0.9 ? cross(vec3(0, 0, 1), n) : cross(vec3(1, 0, 0), n)); }
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+// Direction sur un octaèdre déplié (Z. Cigolle et al., « A survey of efficient representations for independent unit vectors », JCGT 3(2), 2014)
+vec2 octe(vec3 n) { n /= abs(n.x) + abs(n.y) + abs(n.z); return n.z < 0.0 ? (1.0 - abs(n.yx)) * vec2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0) : n.xy; }
+vec3 deocte(vec2 e) { vec3 n = vec3(e, 1.0 - abs(e.x) - abs(e.y)); if (n.z < 0.0) n.xy = (1.0 - abs(n.yx)) * vec2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0); return normalize(n); }
+#define VIVANT (1u << 28)
+uvec4 suite(vec3 o, vec3 d) { return uvec4(floatBitsToUint(o), floatBitsToUint(octe(d).x)); }
+uvec4 poids(vec3 d, vec3 W, float cone, float am, float p, int cn) {      // cône : treize pas par octave ; densité : sa racine, en demi-flottant
+  return uvec4(floatBitsToUint(octe(d).y), packHalf2x16(W.rg), packHalf2x16(vec2(W.b, 0.0)) | uint(clamp(13.0 * log2(1.0 + 64.0 * cone) + 0.5, 0.0, 255.0)) << 16 | uint(am * 255.0 + 0.5) << 24, packHalf2x16(vec2(min(sqrt(p), 6e4), 0.0)) | uint(cn) << 16 | VIVANT); }
 `;
 const PH_SOMMET = '#version 300 es\nvoid main() { gl_Position = vec4(vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0), 0.0, 1.0); }';
 
 // ----- GEN : un rayon par pixel, à travers une lentille mince (profondeur de champ), filtre gaussien d'un demi-pixel -----
-const PH_GEN = PH_COMMUN + String.raw`
+const PH_GEN = sortie => PH_COMMUN + '#define SORTIE ' + sortie + String.raw`
 uniform mat4 uInvP, uCam; uniform vec2 uTaille; uniform ivec2 uDec; uniform int uEch; uniform vec2 uLent; uniform float uCone;      // uLent : rayon de la pupille, distance de mise au point (mm)
-layout(location = 0) out vec4 oA; layout(location = 1) out vec4 oB; layout(location = 2) out vec4 oC;
+layout(location = 0) out uvec4 oX;
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy) + uDec; uint g = pcg(uint(px.x) + pcg(uint(px.y)));
   vec2 j = sobol(uint(uEch), g), l = sobol(uint(uEch), pcg(g + 1u));
@@ -37,7 +47,12 @@ void main() {
   vec2 p = (vec2(px) + 0.5 + r * vec2(cos(6.2831853 * j.y), sin(6.2831853 * j.y))) / uTaille * 2.0 - 1.0;
   vec4 v = uInvP * vec4(p, 0.0, 1.0); vec3 d = v.xyz / v.w; d /= -d.z;
   float a = sqrt(l.x) * uLent.x, t = 6.2831853 * l.y; vec3 o = vec3(a * cos(t), a * sin(t), 0.0); d = normalize(d * uLent.y - o);
-  oA = vec4((uCam * vec4(o, 1.0)).xyz, 1.0); oB = vec4(normalize(mat3(uCam) * d), -1.0); oC = vec4(1.0, 1.0, 1.0, uCone);
+  d = normalize(mat3(uCam) * d);
+  #if SORTIE == 1
+  oX = suite((uCam * vec4(o, 1.0)).xyz, d);
+  #else
+  oX = poids(d, vec3(1.0), uCone, 0.0, 0.0, 0);
+  #endif
 }`;
 
 // Paroi translucide, vue sous l'angle c (cosinus) : x = part du rayon arrêtée (reflet d'une face d'un plastique d'indice 1,5 : 4 % de face, plus en rasant ; plus la teinte, d'autant plus forte que le trajet
@@ -133,7 +148,7 @@ float parcours(vec3 O, vec3 D, float best, uint g, bool oeil) {
 
 // ----- TRACE : première surface le long du rayon ; H = [distance (bits), barycentriques, triangle, pièce et drapeaux : 1 << 20 vue de dos, 1 << 21 section de coupe] -----
 const PH_TRACE = PH_COMMUN + PH_PARCOURS + String.raw`
-uniform sampler2D uA, uB; uniform vec4 uSol, uSolR; layout(location = 0) out uvec4 oH;
+uniform usampler2D uP, uQ; uniform int uRebond; uniform vec4 uSol, uSolR; layout(location = 0) out uvec4 oH;
 // Plan de travail et fond d'un seul tenant (cyclorama de studio) : table z = uSol.x, qui remonte par un quart de cylindre jusqu'à un mur, derrière le sujet. Région convexe : le rayon en sort une seule fois.
 // uSol : hauteur, sens (1 : posé dessus ; -1 : retourné, pour un composant vu par-dessous ; 0 : pas de table), rayon du congé ; uSolR : centre du sujet (x, y), direction du fond (cosinus, sinus) ; uSol.w : distance du mur
 float cyclo(vec3 o, vec3 d) {
@@ -143,36 +158,37 @@ float cyclo(vec3 o, vec3 d) {
   return t;
 }
 void main() {
-  ivec2 px = ivec2(gl_FragCoord.xy); vec4 a = texelFetch(uA, px, 0); if (a.w == 0.0) { oH = uvec4(0u); return; }
-  vec3 d = texelFetch(uB, px, 0).xyz; float t0 = uSol.y != 0.0 ? cyclo(vec3(a.xy, uSol.x + (a.z - uSol.x) * uSol.y), vec3(d.xy, d.z * uSol.y)) : 1e30;
-  bool oeil = texelFetch(uB, px, 0).w < 0.0; float t = parcours(a.xyz, d, t0, pcg(uint(px.x) + pcg(uint(px.y) + pcg(oeil ? 5u : uint(uGraine)))), oeil);
+  ivec2 px = ivec2(gl_FragCoord.xy); uvec4 q = texelFetch(uQ, px, 0); if ((q.w & VIVANT) == 0u) { oH = uvec4(0u); return; }
+  uvec4 q0 = texelFetch(uP, px, 0); vec3 a = uintBitsToFloat(q0.xyz), d = deocte(uintBitsToFloat(uvec2(q0.w, q.x))); float t0 = uSol.y != 0.0 ? cyclo(vec3(a.xy, uSol.x + (a.z - uSol.x) * uSol.y), vec3(d.xy, d.z * uSol.y)) : 1e30;
+  bool oeil = uRebond == 0; float t = parcours(a, d, t0, pcg(uint(px.x) + pcg(uint(px.y) + pcg(oeil ? 5u : uint(uGraine)))), oeil);
   uint f = pInst; if (pDos) f |= 1u << 20u;
   if (pInst != SOL && pDos && pTa > 0.0) {                                 // le rayon a traversé le plan de coupe à l'intérieur d'un solide : c'est la section qu'on voit
-    float s = dot(pPlan.xyz, a.xyz + d * t) + pPlan.w; if (pCreux == 0.0 || s < pCreux) { t = pTa; f |= 1u << 21u; } }
+    float s = dot(pPlan.xyz, a + d * t) + pPlan.w; if (pCreux == 0.0 || s < pCreux) { t = pTa; f |= 1u << 21u; } }
   oH = uvec4(floatBitsToUint(t), packUnorm2x16(pUV), pTri, f);
 }`;
 
 // ----- OMBRE : visibilité de la source visée par MATIERE ; ajoute aussi la lumière reçue directement (E) -----
 const PH_OMBRE = PH_COMMUN + '#define PH_OMBRE\n' + PH_PARCOURS + String.raw`
-uniform sampler2D uSA, uSB, uSC, uE; layout(location = 0) out vec4 oL;
+uniform usampler2D uP, uS, uE; layout(location = 0) out vec4 oL;
 void main() {
-  ivec2 px = ivec2(gl_FragCoord.xy); vec4 c = texelFetch(uSC, px, 0), a = texelFetch(uSA, px, 0); vec3 L = texelFetch(uE, px, 0).rgb;
-  if (c.w > 0.0) { vec3 d = texelFetch(uSB, px, 0).xyz; if (!parcours(a.xyz, d, a.w, pcg(uint(px.x) + pcg(uint(px.y) + pcg(uint(uGraine) + 77u))), false)) L += c.rgb; }
+  ivec2 px = ivec2(gl_FragCoord.xy); uvec4 s = texelFetch(uS, px, 0), e = texelFetch(uE, px, 0); vec3 L = vec3(unpackHalf2x16(e.x), unpackHalf2x16(e.y).x);
+  if (s.w != 0u && !parcours(uintBitsToFloat(texelFetch(uP, px, 0).xyz), deocte(unpackSnorm2x16(s.x)), uintBitsToFloat(s.y), pcg(uint(px.x) + pcg(uint(px.y) + pcg(uint(uGraine) + 77u))), false)) L += vec3(unpackHalf2x16(s.z), unpackHalf2x16(s.w).x);
   oL = vec4(L, 0.0);
 }`;
 
-// ----- MATIERE : que renvoie la surface touchée ? -----
+// ----- MATIERE : que renvoie la surface touchée ? Quatre programmes : 0 ECLAT (lumière reçue de l'œil du chemin, normale et profondeur), 1 SUITE (rayon suivant),
+// 2 POIDS (son débit), 3 SOURCE (source visée par OMBRE : direction, distance, apport). Mêmes tirages dans les quatre : chacun ne garde que ce qui sert à sa sortie -----
 // Réflexion : microfacettes GGX anisotropes, masquage de Smith corrélé (E. Heitz, « Understanding the masking-shadowing function », JCGT 3(2), 2014), directions tirées parmi les
 // facettes visibles (J. Dupuy, A. Benyoub, « Sampling visible GGX normals with spherical caps », HPG, 2023), énergie des réflexions multiples rendue par mise à l'échelle
 // (E. Turquin, « Practical multiple scattering compensation for microfacet models », 2019), Fresnel de Schlick à teinte rasante (C. Kutz et al., « Novel aspects of the Adobe
 // Standard Material », 2021). Couches : vernis, puis métal ou plastique, chacune prend sa part de l'énergie (albédo directionnel) et laisse le reste à la suivante.
 // Éclairage direct : une source tirée au sort par rebond, combinée au tirage de la matière par l'heuristique de puissance (E. Veach, L. Guibas, SIGGRAPH, 1995).
-const PH_MATIERE = (phm) => PH_COMMUN + PH_VOILE + String.raw`
-uniform sampler2D uA, uB, uC, uTris, uInst, uMats, uCiel; uniform usampler2D uH, uAttrs; uniform sampler2DArray uCartes, uTeintes;
+const PH_MATIERE = (sortie, phm) => PH_COMMUN + '#define SORTIE ' + sortie + '\n' + PH_VOILE + String.raw`
+uniform sampler2D uTris, uInst, uMats, uCiel; uniform usampler2D uP, uQ, uH, uAttrs; uniform sampler2DArray uCartes, uTeintes;
 uniform vec4 uPlans[10]; uniform vec4 uSol, uSolC, uSolR; uniform vec3 uFond; uniform int uEch, uRebond, uRebonds, uNbL; uniform ivec2 uDec; uniform vec2 uCielT; uniform float uCielP, uDetail, uRegul, uFondMode;
 uniform vec4 uLc[8]; uniform vec3 uLu[8], uLv[8], uLe[8]; uniform float uPix, uCartesT, uTeintesT;
 uniform vec4 uDome; uniform sampler2D uPhoto; uniform vec4 uPhotoK;
-layout(location = 0) out vec4 oA; layout(location = 1) out vec4 oB; layout(location = 2) out vec4 oC; layout(location = 3) out vec4 oSA; layout(location = 4) out vec4 oSB; layout(location = 5) out vec4 oSC; layout(location = 6) out vec4 oE; layout(location = 7) out vec4 oG;
+layout(location = 0) out uvec4 oX;
 ` + (phm || '') + String.raw`
 struct Surf { vec3 N, Nv, T; vec3 diff, F0, F82; float ax, ay, vernis, av; vec3 emis; };
 vec4 mat(int m, int k) { return texelFetch(uMats, ivec2(k, 32 + m), 0); }
@@ -245,31 +261,31 @@ vec3 photo(vec3 w) {
 }
 vec3 dome(vec3 o, vec3 d) { vec3 c = o - uDome.xyz; float b = dot(c, d), t = -b + sqrt(max(b * b - dot(c, c) + uDome.w * uDome.w, 0.0)); float s = d.z < 0.0 ? (uSol.x - o.z) / d.z : 1e30; return photo(o + d * min(t, s > 0.0 ? s : t)); }
 // Chance de viser chaque source depuis O, de normale N : puissance reçue, à peu près (la même formule sert au tirage et à la rencontre : MIS exact)
-vec2 octe(vec3 n) { n /= abs(n.x) + abs(n.y) + abs(n.z); return n.z < 0.0 ? (1.0 - abs(n.yx)) * vec2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0) : n.xy; }
 int normaleCode(vec3 n) { ivec2 q = ivec2(round(octe(n) * 31.0)) + 31; return q.x | q.y << 6; }
-vec3 normaleLue(int c) { vec2 e = vec2(c & 63, c >> 6 & 63) / 31.0 - 1.0; vec3 n = vec3(e, 1.0 - abs(e.x) - abs(e.y)); if (n.z < 0.0) n.xy = (1.0 - abs(n.yx)) * vec2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0); return normalize(n); }
+vec3 normaleLue(int c) { return deocte(vec2(c & 63, c >> 6 & 63) / 31.0 - 1.0); }
 void chances(vec3 O, vec3 N, out float c[8]) {
   float s = 1e-9; for (int k = 0; k < 8; k++) c[k] = 0.0;
   for (int k = 0; k < uNbL; k++) { vec3 n = cross(uLu[k], uLv[k]), q = uLc[k].xyz - O; float d2 = dot(q, q), l = sqrt(d2); c[k] = lum(uLe[k]) * max(-dot(n, q) / l, 0.02 * length(n)) / (d2 + length(n)) * clamp(dot(N, q) / l + 0.45, 0.03, 1.0); s += c[k]; }
   for (int k = 0; k < uNbL; k++) c[k] *= (1.0 - uCielP) / s;
 }
 float mis(float a, float b) { a *= a; b *= b; return a / (a + b + 1e-20); }
-void main() {
-  ivec2 px = ivec2(gl_FragCoord.xy); vec4 a = texelFetch(uA, px, 0); oA = oB = oC = oSA = oSB = oSC = oE = oG = vec4(0.0); if (a.w == 0.0) return;
-  vec4 b = texelFetch(uB, px, 0), c = texelFetch(uC, px, 0); uvec4 H = texelFetch(uH, px, 0); vec3 O = a.xyz, D = b.xyz, W = c.rgb, E = vec3(0.0); float t = uintBitsToFloat(H.x), pb = b.w; int etat = int(a.w);
-  bool camera = pb < 0.0; uint graine = pcg(uint(px.x + uDec.x) + pcg(uint(px.y + uDec.y))) + uint(uRebond) * 0x9E3779B9u;
+vec3 rE, rN; float rT;      // ECLAT : radiance, normale vue, inverse de la distance (0 : rien)
+void matiere() {
+  ivec2 px = ivec2(gl_FragCoord.xy); uvec4 A1 = texelFetch(uQ, px, 0); oX = uvec4(0u); rE = rN = vec3(0.0); rT = 0.0; if ((A1.w & VIVANT) == 0u) return;
+  uvec4 A0 = texelFetch(uP, px, 0), H = texelFetch(uH, px, 0); vec3 O = uintBitsToFloat(A0.xyz), D = deocte(uintBitsToFloat(uvec2(A0.w, A1.x))), W = vec3(unpackHalf2x16(A1.y), unpackHalf2x16(A1.z).x), E = vec3(0.0);
+  float t = uintBitsToFloat(H.x), pb = unpackHalf2x16(A1.w).x, coneO = (exp2(float(A1.z >> 16 & 255u) / 13.0) - 1.0) / 64.0, amO = float(A1.z >> 24) / 255.0; pb *= pb; int cnO = int(A1.w >> 16 & 4095u);
+  bool camera = uRebond == 0; uint graine = pcg(uint(px.x + uDec.x) + pcg(uint(px.y + uDec.y))) + uint(uRebond) * 0x9E3779B9u;
   // sources rencontrées par le rayon (invisibles de l'objectif : hors cadre, comme sur un plateau)
-  float ch[8]; if (!camera) chances(O, normaleLue(etat >> 12), ch);
+  float ch[8]; if (!camera) chances(O, normaleLue(cnO), ch);
   if (!camera) for (int k = 0; k < uNbL; k++) { vec3 n = cross(uLu[k], uLv[k]); float s = dot(n, D); if (s >= 0.0) continue; float tl = dot(n, uLc[k].xyz - O) / s; if (tl <= 0.0 || tl > t) continue;
     vec3 q = O + D * tl - uLc[k].xyz; if (abs(dot(q, uLu[k])) > dot(uLu[k], uLu[k]) || abs(dot(q, uLv[k])) > dot(uLv[k], uLv[k])) continue;
     float A = length(n), pl = ch[k] * tl * tl / (4.0 * A * (-s / A)); E += W * uLe[k] * mis(pb, pl); }
   uint inst = H.w & 0xFFFFFu; bool sol = inst == SOL && t < 1e29;
   if (inst == SOL && !sol) {                                               // rien : le ciel du studio ou de l'entrepôt
-    if (camera) { E += W * (uFondMode > 0.5 ? dome(O, D) : uFond); oG = vec4(0.0, 0.0, 0.0, 0.0); }
-    else E += W * ciel(D) * mis(pb, uCielP * cielPdf(D));
-    oE = vec4(E, 0.0); return;
+    if (camera) E += W * (uFondMode > 0.5 ? dome(O, D) : uFond); else E += W * ciel(D) * mis(pb, uCielP * cielPdf(D));
+    rE = E; return;
   }
-  vec3 P = O + D * t, V = -D, Ng, dec = vec3(0.0); Surf S; S.emis = vec3(0.0); S.F82 = vec3(1.0); float cone = c.w + t * (camera ? uPix : 0.02), portee = 1.0; bool mince = false;
+  vec3 P = O + D * t, V = -D, Ng, dec = vec3(0.0); Surf S; S.emis = vec3(0.0); S.F82 = vec3(1.0); float cone = coneO + t * (camera ? uPix : 0.02), portee = 1.0; bool mince = false;
   if (sol) {                                                               // ----- plan de travail -----
     float s = dot(P.xy - uSolR.xy, uSolR.zw) - uSol.w + uSol.z, h = (P.z - uSol.x) * uSol.y, z = h - uSol.z; vec2 nn = s > 0.0 ? (z < 0.0 ? -normalize(vec2(s, z)) : vec2(-1, 0)) : vec2(0, 1); Ng = vec3(uSolR.zw * nn.x, nn.y * uSol.y);
     vec3 p = vec3(P.xy - uSolR.xy, 0.0) + vec3(uSolR.zw, 0.0) * max(h, 0.0); float net = 1.0 - smoothstep(0.2, 0.7, cone / 0.5), g1 = grN(p / 0.55) - 0.5, g2 = grN(p / 3.1 + 5.7) - 0.5, g3 = grN(p / 90.0 + 2.3) - 0.5;
@@ -319,42 +335,55 @@ void main() {
       vec3 Nf = normalize(nl + F.N / max(dot(F.N, no), 0.2) - no), Nc = normalize(nl + F.Nv / max(dot(F.Nv, no), 0.2) - no); S.N = VERS_MONDE(Nf) * sgn; S.Nv = VERS_MONDE(Nc) * sgn; S.T = VERS_MONDE(F.T); S.diff = F.diffus; S.F0 = F.F0; S.F82 = vec3(1.0); S.ax = F.ax; S.ay = F.ay; S.vernis = F.vernis; S.av = F.vernisA;
     }` : '') + String.raw`
     if (iv.x < 0.999 && !coupe && (int(ib.w) & 64) == 0) { vec2 q = voileVu(iv.x, abs(dot(Ng, V))); S.F0 = S.F82 = vec3(q.y); S.diff = mix(base, vec3(0.62, 0.64, 0.66), 0.55) * (1.0 - q.y); S.vernis = 0.0; S.ax = S.ay = 0.012; }      // coque transparente : reflet net, teinte claire
-    if (MB.w > 0.0) { float f = smoothstep(uSolR.z, uSolR.w, length(P.xy - uSolR.xy)); E += W * f * photo(P); W *= 1.0 - f; if (f > 0.999) { oE = vec4(E, 0.0); oG = vec4(S.N, 1.0 / max(t, 1e-3)); return; } }      // sol de l'atelier : se fond dans celui de la photo
-    if (M9.a > 1.5) { E += W * base * M9.rgb; oE = vec4(E, 0.0); oG = vec4(S.N, 1.0 / max(t, 1e-3)); return; }      // écran, voyant : source pure
+    if (MB.w > 0.0) { float f = smoothstep(uSolR.z, uSolR.w, length(P.xy - uSolR.xy)); E += W * f * photo(P); W *= 1.0 - f; if (f > 0.999) { rE = E; rN = S.N; rT = 1.0 / max(t, 1e-3); return; } }      // sol de l'atelier : se fond dans celui de la photo
+    if (M9.a > 1.5) { E += W * base * M9.rgb; rE = E; rN = S.N; rT = 1.0 / max(t, 1e-3); return; }      // écran, voyant : source pure
     E += W * S.emis;
   }
   // normales : du côté de l'œil
   if (dot(S.N, V) < 0.02) S.N = normalize(S.N + V * (0.02 - dot(S.N, V))); if (dot(S.Nv, V) < 0.02) S.Nv = normalize(S.Nv + V * (0.02 - dot(S.Nv, V)));
   // au-delà du premier rebond flou, les reflets trop fins ne font que des points brillants : rugosité au moins celle du chemin (A. Kaplanyan, C. Dachsbacher, « Path space regularization », Eurographics, 2013)
-  float am = float((etat >> 4) & 255) / 255.0 * uRegul; S.ax = max(S.ax, max(am, 1.2e-3)); S.ay = max(S.ay, max(am, 1.2e-3)); S.av = max(S.av, max(am, 1.2e-3));
-  oG = vec4(S.N, 1.0 / max(t, 1e-3));
+  float am = amO * uRegul; S.ax = max(S.ax, max(am, 1.2e-3)); S.ay = max(S.ay, max(am, 1.2e-3)); S.av = max(S.av, max(am, 1.2e-3));
+  rE = E; rN = S.N; rT = 1.0 / max(t, 1e-3);
+  #if SORTIE > 0
   vec3 T = normalize(S.T - S.N * dot(S.T, S.N)), B = cross(S.N, T), Tv = ortho(S.Nv), Bv = cross(S.Nv, Tv), v = vec3(dot(V, T), dot(V, B), dot(V, S.N)), vv = vec3(dot(V, Tv), dot(V, Bv), dot(V, S.Nv)); Lobes L = lobes(S, clamp(vv.z, 0.0, 1.0), clamp(v.z, 0.0, 1.0));
   vec3 P0 = P + dec + Ng * (1.5e-3 + 1.2e-6 * (abs(P.x) + abs(P.y) + abs(P.z)));
-  if (uRebond + 1 < uRebonds) {
-    int cn = normaleCode(Ng); chances(P0, normaleLue(cn), ch);
+  int cn = normaleCode(Ng);
+    #if SORTIE == 3
+    chances(P0, normaleLue(cn), ch);
     // ----- éclairage direct : une source au hasard -----
     vec2 x1 = sobol(uint(uEch), pcg(graine + 1u)), x2 = sobol(uint(uEch), pcg(graine + 2u)); vec3 w = vec3(0.0), Le = vec3(0.0); float pl = 0.0, tl = 1e30, x = x1.x;
     if (x < uCielP) { ivec2 n = textureSize(uCiel, 0); int i = min(int(x / uCielP * 65536.0), 65535), W0 = int(uCielT.x); vec4 q = texelFetch(uCiel, ivec2(i % W0, int(uCielT.y) + i / W0), 0);
       vec2 u = (q.xy + x2) / uCielT; float th = u.y * PI, ph = (u.x - 0.5) * 2.0 * PI, st = sin(th); w = vec3(st * cos(ph), st * sin(ph), cos(th)); Le = ciel(w); pl = uCielP * cielPdf(w); }
     else { float s = uCielP; for (int k = 0; k < uNbL; k++) { s += ch[k]; if (x < s || k == uNbL - 1) { vec3 q = uLc[k].xyz + uLu[k] * (2.0 * x2.x - 1.0) + uLv[k] * (2.0 * x2.y - 1.0) - P0, n = cross(uLu[k], uLv[k]); float d2 = dot(q, q), A = length(n); tl = sqrt(d2); w = q / tl; float cl = -dot(n, w) / A; if (cl > 1e-4) { Le = uLe[k]; pl = ch[k] * d2 / (4.0 * A * cl); } tl *= 0.9999; break; } } }
-    if (pl > 0.0 && dot(w, Ng) > 0.0) { float p; vec3 f = bsdf(S, L, v, vec3(dot(w, T), dot(w, B), dot(w, S.N)), vv, vec3(dot(w, Tv), dot(w, Bv), dot(w, S.Nv)), p); vec3 q = W * f * Le * (mis(pl, p) / pl); if (max(q.r, max(q.g, q.b)) > 1e-6) { oSA = vec4(P0, tl); oSB = vec4(w, 0.0); oSC = vec4(q, 1.0); } }
+    if (pl > 0.0 && dot(w, Ng) > 0.0) { float p; vec3 f = bsdf(S, L, v, vec3(dot(w, T), dot(w, B), dot(w, S.N)), vv, vec3(dot(w, Tv), dot(w, Bv), dot(w, S.Nv)), p); vec3 q = W * f * Le * (mis(pl, p) / pl); q = min(q, 6e4); if (max(q.r, max(q.g, q.b)) > 1e-6) oX = uvec4(packSnorm2x16(octe(w)), floatBitsToUint(tl), packHalf2x16(q.rg), packHalf2x16(vec2(q.b, 1.0))); }
+    #else
     // ----- direction suivante : tirée selon la matière -----
     vec2 y1 = sobol(uint(uEch), pcg(graine + 3u)), y2 = sobol(uint(uEch), pcg(graine + 4u)); vec3 wi; float am2;
     if (y2.x < L.pv) { vec3 h = gVis(vv, S.av, S.av, y1), l = reflect(-vv, h); wi = Tv * l.x + Bv * l.y + S.Nv * l.z; am2 = S.av; }
     else if (y2.x < L.pv + L.ps) { vec3 h = gVis(v, S.ax, S.ay, y1), l = reflect(-v, h); wi = T * l.x + B * l.y + S.N * l.z; am2 = max(S.ax, S.ay); }
     else { float ph = 6.2831853 * y1.x, s = sqrt(y1.y); wi = T * (s * cos(ph)) + B * (s * sin(ph)) + S.N * sqrt(1.0 - y1.y); am2 = 1.0; }
+    #if SORTIE == 1
+    oX = suite(P0, wi);
+    #else
     float p = 0.0; vec3 f = dot(wi, Ng) > 0.0 ? bsdf(S, L, v, vec3(dot(wi, T), dot(wi, B), dot(wi, S.N)), vv, vec3(dot(wi, Tv), dot(wi, Bv), dot(wi, S.Nv)), p) : vec3(0.0);
     if (p > 1e-7) { W *= f / p; float q = uRebond >= 2 ? clamp(max(W.r, max(W.g, W.b)) * 1.1, 0.05, 1.0) : 1.0;
-      if (y2.y < q && max(W.r, max(W.g, W.b)) > 1e-4) { W /= q; float na = max(float((etat >> 4) & 255) / 255.0, min(am2, 1.0)); oA = vec4(P0, float(1 | int(na * 255.0 + 0.5) << 4 | cn << 12)); oB = vec4(wi, p); oC = vec4(W, cone + t * am2 * 0.05); } }
-  }
-  oE = vec4(E, 0.0);
+      if (y2.y < q && max(W.r, max(W.g, W.b)) > 1e-4) oX = poids(wi, W / q, cone + t * am2 * 0.05, max(amO, min(am2, 1.0)), p, cn); }
+    #endif
+    #endif
+  #endif
+}
+void main() {
+  matiere();
+  #if SORTIE == 0
+  rE = min(rE, 6e4); oX = uvec4(packHalf2x16(rE.rg), packHalf2x16(vec2(rE.b, 0.0)), packSnorm2x16(octe(rT > 0.0 ? rN : vec3(0, 0, 1))), floatBitsToUint(rT));
+  #endif
 }`;
 
 // ----- CUMUL : la tuile finie s'ajoute à l'image ; un point aberrant est plafonné (le plafond se relâche quand les échantillons s'accumulent) -----
 const PH_CUMUL = PH_COMMUN + String.raw`
-uniform sampler2D uL, uG; uniform ivec2 uDec; uniform float uPlafond; layout(location = 0) out vec4 oS; layout(location = 1) out vec4 oGm;
+uniform sampler2D uL; uniform usampler2D uG; uniform ivec2 uDec; uniform float uPlafond; layout(location = 0) out vec4 oS; layout(location = 1) out vec4 oGm;
 void main() { ivec2 p = ivec2(gl_FragCoord.xy) - uDec; vec3 c = texelFetch(uL, p, 0).rgb; if (!(c.r >= 0.0 && c.g >= 0.0 && c.b >= 0.0) || isinf(c.r + c.g + c.b)) c = vec3(0.0);
-  float m = max(c.r, max(c.g, c.b)); if (m > uPlafond) c *= uPlafond / m; oS = vec4(c, 1.0); oGm = texelFetch(uG, p, 0); }`;
+  float m = max(c.r, max(c.g, c.b)); if (m > uPlafond) c *= uPlafond / m; oS = vec4(c, 1.0); uvec4 g = texelFetch(uG, p, 0); float w = uintBitsToFloat(g.w); oGm = w > 0.0 ? vec4(deocte(unpackSnorm2x16(g.z)), w) : vec4(0.0); }`;
 
 // ----- MOYENNE : image courante et variance de la moyenne, tirée de l'écart entre la moitié des échantillons et le tout -----
 const PH_MOYENNE = PH_COMMUN + String.raw`

@@ -1,5 +1,5 @@
 """Image photographique (src/photo/) dans la page, sur le fichier autonome : premières surfaces comparées au lancer de rayons de three.js, four blanc (conservation
-de l'énergie), retour au temps réel en une image, arrêt une fois l'image terminée, mémoire rendue, rien sur une machine modeste.
+de l'énergie), retour au temps réel en une image, arrêt une fois l'image terminée, mémoire rendue, programmes à une seule cible, rien sur une machine modeste.
 Une carte graphique est nécessaire (WebGL 2, textures flottantes) : sinon les tests sont sautés."""
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -32,6 +32,8 @@ class Photo(ScenePage, unittest.TestCase):
             const Z = PHOTO.tailles, gl = PHG.gl, f = new Float32Array(4 * Z.W * Z.H), g = new Float32Array(4 * Z.W * Z.H); phEtat(); gl.bindFramebuffer(gl.FRAMEBUFFER, phCibles(Z.cS)); gl.readPixels(0, 0, Z.W, Z.H, gl.RGBA, gl.FLOAT, f); gl.bindFramebuffer(gl.FRAMEBUFFER, phCibles(Z.cM)); gl.readBuffer(gl.COLOR_ATTACHMENT1); gl.readPixels(0, 0, Z.W, Z.H, gl.RGBA, gl.FLOAT, g); gl.readBuffer(gl.COLOR_ATTACHMENT0); phRendre();
             let s = 0, n = 0; for (let i = 0; i < f.length; i += 4) if (g[i + 3] > 0) { s += f[i + 1] / f[i + 3]; n++; } o[nom] = s / n; }
           window.photoPlateau = pl; window.photoLigne = li; PHOTO.rebonds = 7; return o; }""",
+        # Un programme à plusieurs cibles est recompilé au premier dessin (ANGLE, Direct3D), page figée : seuls deux programmes très courts en ont le droit
+        'cibles': "() => Object.entries(photoProgs(null)).filter(([k, s]) => s.split('layout(location').length > 2).map(x => x[0])",
         'libere': "async () => { if (!photoVeut()) return null; inspClose(); PHOTO.u = null; const q = T.quality; T.quality = 'moyenne'; const v = photoVeut(), n = PHG.tex.size; T.quality = q; return { v, n }; }",
         'modeste': "() => { const m = T.machine; PHOTO.u = null; T.machine = Object.assign({}, m, { classe: 'integree' }); PHOTO.q = null; const q = T.quality; T.quality = 'auto'; const v = photoVeut(); T.machine = m; T.quality = q; PHOTO.q = null; return v; }",
     }
@@ -45,6 +47,7 @@ class Photo(ScenePage, unittest.TestCase):
     def test_four_blanc(self):
         for nom, x in self.val('four').items():
             with self.subTest(matiere=nom): self.assertAlmostEqual(x, 1, delta=0.03)
+    def test_une_cible_par_programme(self): self.assertEqual(self.val('cibles'), ['CUMUL', 'MOYENNE'])
     def test_libere(self): self.assertEqual(self.val('libere'), {'v': False, 'n': 0})
     def test_modeste(self): self.assertFalse(self.val('modeste'))
 
