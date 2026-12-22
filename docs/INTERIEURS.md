@@ -450,6 +450,13 @@ couvercle de l'axe 2 descend de 82,5 (ses vis, de 127,5), plaque arrière recule
 | 2232 BX4 : cartes | couronne de trois capteurs de Hall (SOT-23) et carte du codeur à deux faces, nappes à conducteurs ronds | nappes : fiche du fabricant ; cartes **déduites** |
 | Frein de l'axe 3 | KENDRION, 24 V DC, 8,5 W, 1,7 N·m marqués sur la culasse ; deux fils | valeurs de la fiche du frein ; place du marquage **déduite** |
 | Boîtier à piles | borniers à barrières, vis M3, cosses à œillet, fils rouge et noir ; film imprimé des piles sans marque | **déduit** |
+| Tige THK BNS 2020 | gorge ogivale (deux arcs de 0,52 φ bille, contact à 45°) centrée sur le cercle des billes φ 20,75 : fond à φ 17,54 ; arêtes de gorge rompues à 0,25 mm | diamètre de fond dc = 17,5, billes φ 3,175, pas 20 : THK, p. A15-306 et A15-307 ; conformité 0,52 et arrondi **déduits** |
+| Vis BNS 2020 : roulements des écrous | une cage par rangée de billes (0,32 φ bille d'épaisseur, 1,44 φ de large) ; « THK BNS 2020 » au laser sur les deux brides | cages, place et taille du marquage **déduites** |
+| Réducteurs CSF | désignation du catalogue au laser : tranche de la couronne (jeux de composants), côtés de la bride carrée (2XH-F), tranche de la collerette (2UH) | désignations : catalogues Harmonic Drive ; place, taille et teinte **déduites** |
+| Courroies GT3 | dos imprimé « PowerGrip GT3 », désignation 355-5MGT-09, 71 dents (ouverture de l'ensemble) | désignation Gates ; mise en page **déduite** |
+| Piles | « LR14 », C, 1,5 V, alcaline, + et −, sans marque | désignation : CEI 60086 et spécification FANUC A98L-0031-0027 ; mise en page **déduite** |
+| Frein de l'axe 3 : entretoise | une seule pièce : anneau et bride ovale, enveloppe du φ 41 et des deux oreilles | **déduit** |
+| Pièces emboîtées vues en coupe | jeu de dessin de 0,01 à 0,02 mm entre deux surfaces confondues (écrou et bague, bague et came, disque et garnitures) : sans lui, la coupe se raye | choix de dessin, sans effet sur les cotes |
 | Bloc ABB | oreilles reliées au couvercle, profilé rainuré ; embases repérées R3.MP et R3.FB ; plaque : 3HAC023938-001, axes 1 à 3 | repères et référence : [ABB-MAN] p. 204 et 225 ; rainures, embases et mise en page **déduites** |
 
 Filets, marquages, soudures, flasques et conducteurs sont des pièces de détail (« detail ») : la scène de l'atelier ne les charge pas, l'inspecteur les lit à l'ouverture (niveau « interieur » du site ;

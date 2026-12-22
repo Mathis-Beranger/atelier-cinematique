@@ -2501,7 +2501,9 @@
    "carters": [
     "couronne_dentee"
    ],
-   "retires": [],
+   "retires": [
+    "^couronne_marquage"
+   ],
    "apart": {},
    "ao": {
     "autonome": [
@@ -2529,7 +2531,7 @@
      -11.0,
      17.5
     ],
-    "r": 25.0,
+    "r": 25.03,
     "eu": 8.4,
     "L": 32.8,
     "meca": {
@@ -2566,6 +2568,7 @@
     },
     "fi": {
      "couronne_dentee": "hd_couronne",
+     "couronne_marquage": "hd_couronne",
      "graisse_couronne": "hd_graisse",
      "flexspline_dents": "hd_flexspline",
      "flexspline_graisse": "hd_graisse",
@@ -2583,6 +2586,9 @@
     },
     "ex": {
      "couronne_dentee": [
+      0.0
+     ],
+     "couronne_marquage": [
       0.0
      ],
      "graisse_couronne": [
@@ -2699,7 +2705,7 @@
       "t": "Couronne (fixe)",
       "cat": "act",
       "r": "Bague rigide de 102 dents intérieures, vissée au bras par 6 vis.",
-      "re": "^(couronne_dentee|graisse_couronne)$"
+      "re": "^(couronne_dentee|couronne_marquage|graisse_couronne)$"
      }
     ],
     "l1": [
@@ -2721,7 +2727,9 @@
    "carters": [
     "couronne_dentee"
    ],
-   "retires": [],
+   "retires": [
+    "^couronne_marquage"
+   ],
    "apart": {},
    "ao": {
     "autonome": [
@@ -2749,7 +2757,7 @@
      -11.3,
      14.5
     ],
-    "r": 20.0,
+    "r": 20.03,
     "eu": 6.6,
     "L": 29.7,
     "meca": {
@@ -2786,6 +2794,7 @@
     },
     "fi": {
      "couronne_dentee": "hd_couronne",
+     "couronne_marquage": "hd_couronne",
      "graisse_couronne": "hd_graisse",
      "flexspline_dents": "hd_flexspline",
      "flexspline_graisse": "hd_graisse",
@@ -2803,6 +2812,9 @@
     },
     "ex": {
      "couronne_dentee": [
+      0.0
+     ],
+     "couronne_marquage": [
       0.0
      ],
      "graisse_couronne": [
@@ -2919,7 +2931,7 @@
       "t": "Couronne (fixe)",
       "cat": "act",
       "r": "Bague rigide de 102 dents intérieures, vissée au bras par 8 vis.",
-      "re": "^(couronne_dentee|graisse_couronne)$"
+      "re": "^(couronne_dentee|couronne_marquage|graisse_couronne)$"
      }
     ],
     "l1": [
@@ -2941,7 +2953,9 @@
    "carters": [
     "couronne_dentee"
    ],
-   "retires": [],
+   "retires": [
+    "^couronne_marquage"
+   ],
    "apart": {},
    "ao": {
     "autonome": [
@@ -2969,7 +2983,7 @@
      -9.6,
      12.5
     ],
-    "r": 15.0,
+    "r": 15.03,
     "eu": 4.8,
     "L": 25.4,
     "meca": {
@@ -3006,6 +3020,7 @@
     },
     "fi": {
      "couronne_dentee": "hd_couronne",
+     "couronne_marquage": "hd_couronne",
      "graisse_couronne": "hd_graisse",
      "flexspline_dents": "hd_flexspline",
      "flexspline_graisse": "hd_graisse",
@@ -3023,6 +3038,9 @@
     },
     "ex": {
      "couronne_dentee": [
+      0.0
+     ],
+     "couronne_marquage": [
       0.0
      ],
      "graisse_couronne": [
@@ -3139,7 +3157,7 @@
       "t": "Couronne (fixe)",
       "cat": "act",
       "r": "Bague rigide de 102 dents intérieures, vissée au bras par 8 vis.",
-      "re": "^(couronne_dentee|graisse_couronne)$"
+      "re": "^(couronne_dentee|couronne_marquage|graisse_couronne)$"
      }
     ],
     "l1": [
@@ -3271,6 +3289,9 @@
      "roulement_ecrou_vis_bague_ext": [
       -0.95
      ],
+     "roulement_ecrou_vis_marquage": [
+      -0.95
+     ],
      "roulement_ecrou_vis_bague_int": [
       -1.05
      ],
@@ -3278,6 +3299,9 @@
       -1.0
      ],
      "roulement_ecrou_cannelure_bague_ext": [
+      0.95
+     ],
+     "roulement_ecrou_cannelure_marquage": [
       0.95
      ],
      "roulement_ecrou_cannelure_bague_int": [
@@ -3388,7 +3412,7 @@
       "cat": "act",
       "phys": true,
       "r": "Un écrou à billes que la courroie fait tourner : la tige, qui ne peut pas tourner seule, monte ou descend d’un pas (20 mm) par tour.",
-      "re": "^(ecrou_vis|billes_vis|ecrou_vis_recirculation|ecrou_vis_joint|poulie_vis|poulie_vis_visserie|roulement_ecrou_vis_bague_ext|roulement_ecrou_vis_bague_int|roulement_ecrou_vis_billes|roulement_ecrou_vis_cage)$"
+      "re": "^(ecrou_vis|billes_vis|ecrou_vis_recirculation|ecrou_vis_joint|poulie_vis|poulie_vis_visserie|roulement_ecrou_vis_bague_ext|roulement_ecrou_vis_marquage|roulement_ecrou_vis_bague_int|roulement_ecrou_vis_billes|roulement_ecrou_vis_cage)$"
      },
      {
       "id": "cannelure",
@@ -3396,7 +3420,7 @@
       "cat": "act",
       "phys": true,
       "r": "Un écrou cannelé fait tourner la tige sans l’empêcher de coulisser : c’est l’axe 4, la rotation de l’outil.",
-      "re": "^(ecrou_cannelure|ecrou_cannelure_billes|ecrou_cannelure_joint|poulie_cannelure|poulie_cannelure_visserie|roulement_ecrou_cannelure_bague_ext|roulement_ecrou_cannelure_bague_int|roulement_ecrou_cannelure_billes|roulement_ecrou_cannelure_cage)$"
+      "re": "^(ecrou_cannelure|ecrou_cannelure_billes|ecrou_cannelure_joint|poulie_cannelure|poulie_cannelure_visserie|roulement_ecrou_cannelure_bague_ext|roulement_ecrou_cannelure_marquage|roulement_ecrou_cannelure_bague_int|roulement_ecrou_cannelure_billes|roulement_ecrou_cannelure_cage)$"
      },
      {
       "id": "moteurs",
@@ -4396,6 +4420,7 @@
      "rondelle_frottement": "hd_rondelle",
      "circlip": "hd_circlip",
      "carter": "hd_carter",
+     "carter_marquage": "hd_carter",
      "sortie": "hd_bride_sortie",
      "vis_sortie": "hdm_vis_sortie",
      "joint_levre": "joint_levre",
@@ -4450,6 +4475,9 @@
       -3.3
      ],
      "carter": [
+      5.0
+     ],
+     "carter_marquage": [
       5.0
      ],
      "sortie": [
@@ -4652,6 +4680,7 @@
      "rondelle_frottement": "hd_rondelle",
      "circlip": "hd_circlip",
      "carter": "hd_carter",
+     "carter_marquage": "hd_carter",
      "sortie": "hd_bride_sortie",
      "vis_sortie": "hdm_vis_sortie",
      "joint_levre": "joint_levre",
@@ -4706,6 +4735,9 @@
       -3.3
      ],
      "carter": [
+      5.0
+     ],
+     "carter_marquage": [
       5.0
      ],
      "sortie": [
@@ -5256,6 +5288,7 @@
     "^bornier_fils_noir",
     "^piles_etiquette",
     "^piles_bande",
+    "^piles_texte",
     "^vis_capuchon_filet"
    ],
    "apart": {},
@@ -5294,24 +5327,25 @@
     "fi": {
      "boitier": "boite_piles",
      "capuchon": "boite_piles",
-     "vis_capuchon": "boite_piles",
-     "vis_fixation": "boite_piles",
-     "vis_fixation_filets": "boite_piles",
-     "vis_oreilles": "boite_piles",
-     "vis_oreilles_filets": "boite_piles",
+     "vis_capuchon": "piles_vis",
+     "vis_fixation": "piles_vis",
+     "vis_fixation_filets": "piles_vis",
+     "vis_oreilles": "piles_vis",
+     "vis_oreilles_filets": "piles_vis",
      "couvercle_boitier": "boite_piles",
      "tige_extraction": "boite_piles",
      "plateau_extraction": "boite_piles",
      "piles": "pile_c",
-     "bornier": "boite_piles",
-     "vis_bornier": "boite_piles",
-     "bornier_plages": "boite_piles",
+     "bornier": "piles_bornier",
+     "vis_bornier": "piles_bornier",
+     "bornier_plages": "piles_bornier",
      "bornier_cosses": "cable",
      "bornier_fils_rouge": "cable",
      "bornier_fils_noir": "cable",
      "piles_etiquette": "pile_c",
      "piles_bande": "pile_c",
-     "vis_capuchon_filet": "boite_piles"
+     "piles_texte": "pile_c",
+     "vis_capuchon_filet": "piles_vis"
     },
     "ex": {
      "boitier": [
@@ -5371,9 +5405,24 @@
      "piles_bande": [
       5.5
      ],
+     "piles_texte": [
+      5.5
+     ],
      "vis_capuchon_filet": [
       9.5
      ]
+    },
+    "fiches": {
+     "piles_bornier": {
+      "t": "Borniers des piles",
+      "cat": "energie",
+      "r": "Au dos du boîtier : le câble des piles s’y visse, + et −, vers la mémoire des codeurs."
+     },
+     "piles_vis": {
+      "t": "Vis du boîtier à piles",
+      "cat": "struct",
+      "r": "Tiennent la bride sur le panneau du socle, et le capuchon sur la bride."
+     }
     },
     "subs": [
      {
@@ -5381,7 +5430,7 @@
       "t": "Boîtier à piles",
       "cat": "energie",
       "r": "Quatre piles C de 1,5 V en série gardent la position des codeurs quand le robot est hors tension. On les change tous les ans, robot sous tension : capuchon, couvercle, puis on tire la tige.",
-      "re": "^(boitier|capuchon|vis_capuchon|vis_fixation|vis_fixation_filets|vis_oreilles|vis_oreilles_filets|couvercle_boitier|tige_extraction|plateau_extraction|piles|bornier|vis_bornier|bornier_plages|bornier_cosses|bornier_fils_rouge|bornier_fils_noir|piles_etiquette|piles_bande|vis_capuchon_filet)$"
+      "re": "^(boitier|capuchon|vis_capuchon|vis_fixation|vis_fixation_filets|vis_oreilles|vis_oreilles_filets|couvercle_boitier|tige_extraction|plateau_extraction|piles|bornier|vis_bornier|bornier_plages|bornier_cosses|bornier_fils_rouge|bornier_fils_noir|piles_etiquette|piles_bande|piles_texte|vis_capuchon_filet)$"
      }
     ],
     "l1": [
