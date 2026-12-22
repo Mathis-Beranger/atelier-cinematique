@@ -24,15 +24,15 @@ const PHM = { etat: 0, on: false, table: new WeakMap(), ids: new Map(), faits: n
 // mode : 1 circuit imprimé, 2 bobine, 3 tôles empilées, 4 carbone tissé, 5 piste de codeur
 const PHM_FER = [0.525, 0.514, 0.5], PHM_ALU = [0.8, 0.803, 0.81], PHM_ZINC = [0.63, 0.65, 0.68], PHM_NICKEL = [0.68, 0.64, 0.58];
 const PHM_FICHES = {
-  acier: { F: PHM_FER, a: 0.05, rv: ['tour', 1], pl: ['fraise', 0.8], au: ['fraise', 0.6], ra: 0.7, do: 0.3, po: 0.22, hu: 0.3, va: 0.5, cr: [0.35, 0.02, 0.018, 0.016] },
+  acier: { F: PHM_FER, a: 0.05, rv: ['tour', 1], pl: ['fraise', 0.8], au: ['fraise', 0.6], ra: 0.7, do: 0.3, po: 0.22, hu: 0.3, va: 0.5, ar: [0.3, 0.03], cr: [0.35, 0.02, 0.018, 0.016] },
   acier_rectifie: { F: [0.55, 0.54, 0.53], a: 0.022, rv: ['rectif', 0.45], pl: ['rectif', 0.45], au: ['rectif', 0.25], ra: 0.35, do: 0.25, po: 0.16, hu: 0.35, va: 0.35, cr: [0.3, 0.02, 0.018, 0.016] },
   acier_sombre: { F: [0.27, 0.262, 0.258], a: 0.1, rv: ['tour', 0.9], pl: ['conversion', 0.7], au: ['conversion', 0.7], ra: 0.5, do: 0.2, po: 0.3, hu: 0.2, va: 0.5, b: 0.12, cr: [0.35, 0.02, 0.018, 0.016] },
   acier_brunit: { F: [0.095, 0.095, 0.1], a: 0.11, rv: ['tour', 0.6], pl: ['conversion', 0.8], au: ['conversion', 0.8], ra: 0.5, do: 0.1, po: 0.45, hu: 0.45, va: 0.5, b: 0.15, ar: [-0.55, 0.12], cr: [0.3, 0.05, 0.045, 0.04] },
   acier_phosphate: { f: 0.05, d: [0.062, 0.064, 0.067], a: 0.3, pl: ['conversion', 1.8], au: ['conversion', 1.8], ra: 0.7, po: 0.3, hu: 0.3, va: 0.4, b: 0.12, ar: [-0.4, 0.2] },
-  alu: { F: PHM_ALU, a: 0.055, rv: ['tour', 1.15], pl: ['fraise', 1.15], au: ['bille', 0.55], ra: 0.9, do: 0.4, po: 0.25, hu: 0.15, va: 0.5, cr: [0.35, 0.03, 0.028, 0.026] },
-  alu_brut: { F: [0.62, 0.625, 0.635], a: 0.14, pl: ['fonderie', 0.7], au: ['fonderie', 0.7], ra: 0.5, do: 0.2, po: 0.35, va: 0.5, b: 0.2, cr: [0.4, 0.05, 0.047, 0.043] },
+  alu: { F: PHM_ALU, a: 0.055, rv: ['tour', 1.15], pl: ['fraise', 1.15], au: ['bille', 0.55], ra: 0.9, do: 0.4, po: 0.25, hu: 0.15, va: 0.5, ar: [0.3, 0.035], cr: [0.35, 0.03, 0.028, 0.026] },
+  alu_brut: { F: [0.62, 0.625, 0.635], a: 0.14, pl: ['fonderie', 0.7], au: ['fonderie', 0.7], ra: 0.5, do: 0.2, po: 0.35, va: 0.5, b: 0.2, ar: [0.3, 0.07], cr: [0.4, 0.05, 0.047, 0.043] },
   alu_noir: { f: 0.075, d: [0.0195, 0.019, 0.0215], a: 0.11, rv: ['tour', 0.8], pl: ['bille', 0.5], au: ['bille', 0.5], ra: 0.6, do: 0.45, po: 0.5, va: 0.4, ar: [-0.35, 0.08] },
-  fonte: { F: [0.3, 0.3, 0.305], a: 0.26, pl: ['fonderie', 1], au: ['fonderie', 1], ra: 0.3, po: 0.5, hu: 0.3, va: 0.5, b: 0.35, cr: [0.45, 0.03, 0.027, 0.024] },
+  fonte: { F: [0.3, 0.3, 0.305], a: 0.26, pl: ['fonderie', 1], au: ['fonderie', 1], ra: 0.3, po: 0.5, hu: 0.3, va: 0.5, b: 0.35, ar: [0.3, 0.13], cr: [0.45, 0.03, 0.027, 0.024] },
   fonte_brute: { F: [0.5, 0.505, 0.51], a: 0.26, pl: ['fonderie', 1.1], au: ['fonderie', 1.1], po: 0.35, va: 0.5, b: 0.3 },
   gris_fonte: { f: 0.04, a: 0.2, pl: ['fonderie', 0.42], au: ['fonderie', 0.42], ra: 0.5, do: 0.15, po: 0.45, va: 0.4, ar: [0.5, 0.05], cr: [0.3, 0.12, 0.11, 0.1] },
   peinture_noire: { f: 0.04, d: [0.017, 0.018, 0.0195], a: 0.17, pl: ['poudre', 0.5], au: ['poudre', 0.5], ra: 0.4, do: 0.2, po: 0.55, va: 0.4, ar: [0.35, 0.05], cr: [0.25, 0.12, 0.11, 0.1] },

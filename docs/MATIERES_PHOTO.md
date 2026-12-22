@@ -94,6 +94,8 @@ Le nom de matière (GLB, `T.M`, `PXM`, inspecteur) mène à la fiche par `PHM_NO
 **Noirs** (DÉDUIT, réglés à l'œil pour se départager dans l'écorché ; réflectance diffuse, rugosité alpha) : moteur 1,1 % légèrement bleuté et satiné (0,12) ; aluminium anodisé 1,9 % à
 reflet plus fort (0,11) ; plastique moulé 2,2 % mat (0,42) ; courroie 2,3 % mate (0,34) ; caoutchouc 2,7 % légèrement chaud (0,30).
 **Matières arrivées avec la réunion des chantiers** : gaine rouge → `gaine_pvc` ; étiquettes et encre des moteurs → `imprime` ; graisse SK-2 → `graisse` ; aluminium usiné du SCARA → `anodise`, son pied → `peinture_fonte`.
+**Traces d'usage** : poussière (surtout dans les creux), doigts sur les métaux polis et les anodisations, film d'huile, rayures (`po`, `do`, `hu`, `ra`), arêtes (`ar`) : éclaircies sur une peinture, usées
+sur une couche d'oxyde, polies par le contact sur l'acier, l'aluminium et la fonte nus (rugosité alpha 0,03 à 0,13). Doses DÉDUIT, à peine visibles à la distance normale.
 **Ajouter une matière** : une ligne dans `PHM_FICHES`, son nom dans `PHM_NOMS` s'il diffère, puis le banc.
 
 ## 5. Banc d'essai
