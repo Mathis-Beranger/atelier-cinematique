@@ -274,24 +274,39 @@
    "deduite": "déduite : bouchon magnétique : filetage M12 déduit (la pièce 2522122-1 d'ABB n'est pas cotée dans le manuel)"
   },
   "s_pl": {
-   "valeur": 14,
-   "unite": "mm",
-   "deduite": "déduite : tête de bouchon : six pans de 14 mm sur plats, associée au M12"
-  },
-  "h_pl": {
    "valeur": 6,
    "unite": "mm",
-   "deduite": "déduite : hauteur de la tête du bouchon"
+   "deduite": "déduite : bouchon à six pans creux (fig. 541, repères F, G et H) : 6 mm sur plats, associé au M12"
+  },
+  "h_pl": {
+   "valeur": 3.5,
+   "unite": "mm",
+   "deduite": "déduite : profondeur des six pans creux"
   },
   "D_cpl": {
-   "valeur": 18,
+   "valeur": 19,
    "unite": "mm",
-   "deduite": "déduite : bouchon : collerette d'appui du joint (forme courante des bouchons à tête hexagonale et collerette)"
+   "deduite": "déduite : bouchon : tête ronde à collerette (fig. 541, 20 ± 2 mm)"
   },
   "h_cpl": {
-   "valeur": 2,
+   "valeur": 4.5,
    "unite": "mm",
-   "deduite": "déduite : bouchon : épaisseur de la collerette"
+   "deduite": "déduite : bouchon : épaisseur de la tête"
+  },
+  "e_jpl": {
+   "valeur": 1.5,
+   "unite": "mm",
+   "deduite": "déduite : bague d'étanchéité sous la tête du bouchon (en rouge sur la fig. 616)"
+  },
+  "d_apl": {
+   "valeur": 5,
+   "unite": "mm",
+   "deduite": "déduite : aimant au bout du bouchon (fig. 541) : diamètre"
+  },
+  "l_apl": {
+   "valeur": 4,
+   "unite": "mm",
+   "deduite": "déduite : aimant au bout du bouchon : saillie"
   },
   "l_pl": {
    "valeur": 10,
@@ -304,14 +319,14 @@
    "deduite": "déduite : bouchon de remplissage sur la paroi haute, du côté opposé au moteur"
   },
   "a_pl_niv": {
-   "valeur": 210,
+   "valeur": 225,
    "unite": "deg",
-   "deduite": "déduite : bouchon de niveau sur la paroi cylindrique, côté -y"
+   "deduite": "déduite : bouchon de niveau sur la paroi cylindrique, côté -y, entre deux vis du couvercle"
   },
   "a_pl_vid": {
    "valeur": 165,
    "unite": "deg",
-   "deduite": "déduite : bouchon de vidange sur la paroi cylindrique, côté +y, au plus bas"
+   "deduite": "déduite : bouchon de vidange sur la paroi cylindrique, côté +y, au plus bas, entre deux vis du couvercle"
   },
   "z_pl_niv": {
    "valeur": 45,
@@ -319,14 +334,129 @@
    "deduite": "déduite : niveau d'huile : à mi-hauteur des engrenages du second étage"
   },
   "z_pl_vid": {
-   "valeur": 14,
+   "valeur": 33,
    "unite": "mm",
-   "deduite": "déduite : vidange à l'étage de la bride basse du carter"
+   "deduite": "déduite : vidange juste au-dessus de la bride basse du carter"
   },
   "r_pl_remp": {
    "valeur": 63.5,
    "unite": "mm",
    "deduite": "déduite : rayon du bouchon de remplissage depuis l'axe de sortie (sous la paroi haute, hors des roues)"
+  },
+  "j_sr": {
+   "valeur": 0.06,
+   "unite": "mm",
+   "deduite": "déduite : jeu dessiné entre un alésage et la pièce qui y est serrée : deux surfaces confondues scintilleraient en coupe et à travers un carter vitré"
+  },
+  "a_q": {
+   "valeur": 15,
+   "unite": "deg",
+   "deduite": "déduite : pas des facettes des arrondis de fonderie"
+  },
+  "r_ar": {
+   "valeur": 5,
+   "unite": "mm",
+   "deduite": "déduite : arrondi de l'arête du dessus du carter"
+  },
+  "r_cg": {
+   "valeur": 5,
+   "unite": "mm",
+   "deduite": "déduite : congés du carter : au-dessus de la bride basse et au pied du bossage de sortie"
+  },
+  "dp_f": {
+   "valeur": 0.7,
+   "unite": "mm",
+   "deduite": "déduite : dépouille de la paroi, du joint de moule à ses deux bouts"
+  },
+  "z_jm": {
+   "valeur": 48,
+   "unite": "mm",
+   "deduite": "déduite : plan de joint du moule"
+  },
+  "h_jm": {
+   "valeur": 0.25,
+   "unite": "mm",
+   "deduite": "déduite : bavure ébarbée du joint de moule : saillie"
+  },
+  "l_jm": {
+   "valeur": 0.8,
+   "unite": "mm",
+   "deduite": "déduite : bavure ébarbée : demi-largeur"
+  },
+  "r_cv1": {
+   "valeur": 1,
+   "unite": "mm",
+   "deduite": "déduite : arrondi de l'arête de la bride basse et du couvercle"
+  },
+  "r_crx": {
+   "valeur": 6.2,
+   "unite": "mm",
+   "deduite": "déduite : creux de la paroi où descendent les vis du couvercle : la tête de φ 10 et sa clé"
+  },
+  "r_bvc": {
+   "valeur": 5,
+   "unite": "mm",
+   "deduite": "déduite : surépaisseur intérieure de la paroi derrière chaque creux : rayon"
+  },
+  "r_bp": {
+   "valeur": 12,
+   "unite": "mm",
+   "deduite": "déduite : bossages usinés sous les bouchons radiaux"
+  },
+  "t_nv": {
+   "valeur": 5,
+   "unite": "mm",
+   "deduite": "déduite : nervures du bossage de sortie : épaisseur"
+  },
+  "r_nv": {
+   "valeur": 60,
+   "unite": "mm",
+   "deduite": "déduite : nervures : pied, distance à l'axe"
+  },
+  "h_nv": {
+   "valeur": 14,
+   "unite": "mm",
+   "deduite": "déduite : nervures : hauteur contre le bossage"
+  },
+  "a_nv": {
+   "valeur": 68,
+   "unite": "deg",
+   "deduite": "déduite : nervures : pas angulaire, de part et d'autre de celle opposée au moteur"
+  },
+  "r_bi2": {
+   "valeur": 16,
+   "unite": "mm",
+   "deduite": "déduite : bouchon noir au-dessus de l'arbre intermédiaire (fig. 616 : disque de 37 ± 4 mm ; 32 retenus, entre le bossage et la bride du moteur)"
+  },
+  "e_bi2": {
+   "valeur": 2.5,
+   "unite": "mm",
+   "deduite": "déduite : ce bouchon : épaisseur"
+  },
+  "p_bi2": {
+   "valeur": 1.5,
+   "unite": "mm",
+   "deduite": "déduite : ce bouchon : profondeur de son logement"
+  },
+  "h_mrq": {
+   "valeur": 6.5,
+   "unite": "mm",
+   "deduite": "déduite : marquage venu de fonderie : hauteur des caractères"
+  },
+  "L_mrq": {
+   "valeur": 74,
+   "unite": "mm",
+   "deduite": "déduite : marquage : longueur"
+  },
+  "l_fl": {
+   "valeur": 50,
+   "unite": "mm",
+   "deduite": "déduite : marquage : milieu, le long du flanc plat du carter"
+  },
+  "e_mrq": {
+   "valeur": 0.6,
+   "unite": "mm",
+   "deduite": "déduite : marquage : relief"
   },
   "M_fix": {
    "valeur": 10,
@@ -452,10 +582,20 @@
    "ou": "RELEVÉE : fig. xx0700000541 (p. 202, axonométrie à 30° d'élévation, 1,033 pt/mm étalonné sur le joint torique 67,5 × 3,0 et les rondelles 6,4 × 12 × 1,6, ±1 %) ; centrage du moteur, φ 62 (±1 mm)"
   },
   "s_mx": {
-   "valeur": 64,
+   "valeur": 88,
    "unite": "mm",
    "source": "ABB",
-   "ou": "RELEVÉE : fig. xx0700000541 (p. 202, axonométrie à 30° d'élévation, 1,033 pt/mm étalonné sur le joint torique 67,5 × 3,0 et les rondelles 6,4 × 12 × 1,6, ±1 %) ; corps du moteur, largeur dans le sens des axes : 65 mm mesurés (±1,5 mm) ; 64 retenus : les rondelles des vis de la bride (φ 12 à 38 mm de l'axe) laissent 32 mm de demi-largeur"
+   "ou": "RELEVÉE : fig. xx0700000616 (p. 204, raster 567 × 706 px, étalonné sur la bride du moteur de 98,4 mm) ; corps du moteur, largeur dans le sens des axes : ses deux faces visibles ont la même largeur (57 et 55 mm, ±3) entre les dégagements des vis de la bride ; le corps est donc carré, aux quatre angles rentrants (reprise du 2026-12-22 : les 65 mm lus avant étaient ceux d'une face entre ses dégagements)"
+  },
+  "n_cm": {
+   "valeur": 15,
+   "unite": "mm",
+   "deduite": "déduite : dégagement des angles du corps, où passent les vis de la bride et leur clé (fig. 541 et 616 : 16 ± 2 mm ; la rondelle de φ 12 à 38 mm de l'axe en demande 12)"
+  },
+  "r_ncm": {
+   "valeur": 6,
+   "unite": "mm",
+   "deduite": "déduite : arrondi du fond des dégagements (fig. 616)"
   },
   "s_my": {
    "valeur": 88,
@@ -474,9 +614,14 @@
    "deduite": "déduite : longueur du bloc arrière du moteur (frein et codeur) : 230 px à 2,79 px/mm = 82 mm (±8 mm), fig. 616"
   },
   "dx_cr": {
-   "valeur": 22,
+   "valeur": 10,
    "unite": "mm",
-   "deduite": "déduite : saillie du bloc arrière vers +x : 22 mm (±5 mm), fig. 616 : le haut du moteur est étagé"
+   "deduite": "déduite : saillie du bloc arrière vers +x : 22 mm (±5 mm) sur la fig. 616 ; 10 retenus, pour que les prises gardent leur place sous le capot du Delta de l'atelier"
+  },
+  "c_cr": {
+   "valeur": 10,
+   "unite": "mm",
+   "deduite": "déduite : pans coupés du bloc arrière, côté des connecteurs (fig. 541 et 616 : 10 ± 2 mm)"
   },
   "t_m": {
    "valeur": 4.5,
@@ -484,7 +629,7 @@
    "deduite": "déduite : paroi du carter du moteur en aluminium : 4,5 mm"
   },
   "r_cm": {
-   "valeur": 6,
+   "valeur": 3,
    "unite": "mm",
    "deduite": "déduite : arrondi vertical des arêtes du corps du moteur (fig. 541)"
   },
@@ -509,9 +654,9 @@
    "deduite": "déduite : base du paquet de tôles du stator"
   },
   "r_st_e": {
-   "valeur": 27.5,
+   "valeur": 35,
    "unite": "mm",
-   "deduite": "déduite : rayon extérieur du paquet de tôles : le petit côté du corps (64) moins deux parois"
+   "deduite": "déduite : rayon extérieur du paquet de tôles : le corps (88) moins ses parois, 6 mm au moins au fond des dégagements des angles"
   },
   "Z_em": {
    "valeur": 12,
@@ -524,7 +669,7 @@
    "deduite": "déduite : paires de pôles du rotor : 8 pôles (avec 12 encoches)"
   },
   "r_ai": {
-   "valeur": 15.5,
+   "valeur": 20.5,
    "unite": "mm",
    "deduite": "déduite : rayon extérieur du rotor à aimants au néodyme (p. 254 : moteurs à aimants au néodyme)"
   },
@@ -534,7 +679,7 @@
    "deduite": "déduite : entrefer du moteur"
   },
   "e_am": {
-   "valeur": 3,
+   "valeur": 3.5,
    "unite": "mm",
    "deduite": "déduite : épaisseur des aimants"
   },
@@ -554,29 +699,44 @@
    "deduite": "déduite : demi-pas d'encoche"
   },
   "w_dm": {
-   "valeur": 4.4,
+   "valeur": 5.8,
    "unite": "mm",
    "deduite": "déduite : largeur des dents du stator"
   },
   "b_om": {
-   "valeur": 1.6,
+   "valeur": 2,
    "unite": "mm",
    "deduite": "déduite : ouverture d'encoche"
   },
   "h_bm": {
-   "valeur": 1,
+   "valeur": 1.2,
    "unite": "mm",
    "deduite": "déduite : épaisseur des becs de dent"
   },
   "h_cm": {
-   "valeur": 0.8,
+   "valeur": 1,
    "unite": "mm",
    "deduite": "déduite : pente du bec vers la dent"
   },
   "e_cm": {
-   "valeur": 3.2,
+   "valeur": 4,
    "unite": "mm",
    "deduite": "déduite : culasse du stator, derrière les encoches"
+  },
+  "r_alg": {
+   "valeur": 2.2,
+   "unite": "mm",
+   "deduite": "déduite : trous d'allègement du noyau du rotor"
+  },
+  "n_alg": {
+   "valeur": 8,
+   "unite": "-",
+   "deduite": "déduite : trous d'allègement du noyau du rotor : un par pôle"
+  },
+  "r_lb": {
+   "valeur": 0.9,
+   "unite": "mm",
+   "deduite": "déduite : liaisons des bobines (point neutre et phases), en fil gainé couché sur les têtes : rayon"
   },
   "r_bm": {
    "expr": "r_st_i + h_bm",
@@ -828,15 +988,35 @@
    "unite": "mm",
    "deduite": "déduite : vis du capot arrière : longueur"
   },
-  "p_ca": {
-   "valeur": 6.5,
+  "x_ca0": {
+   "valeur": 36,
    "unite": "mm",
-   "deduite": "déduite : vis du capot arrière : distance aux deux flancs"
+   "deduite": "déduite : vis du capot arrière, côté opposé aux connecteurs : distance à l'axe le long des axes du bloc"
+  },
+  "y_ca0": {
+   "valeur": 21,
+   "unite": "mm",
+   "deduite": "déduite : mêmes vis : distance à l'axe, en travers"
+  },
+  "x_ca1": {
+   "valeur": 44,
+   "unite": "mm",
+   "deduite": "déduite : vis du capot arrière, côté des connecteurs : distance à l'axe"
+  },
+  "y_ca1": {
+   "valeur": 35,
+   "unite": "mm",
+   "deduite": "déduite : mêmes vis : distance à l'axe, en travers"
+  },
+  "r_bca": {
+   "valeur": 4.5,
+   "unite": "mm",
+   "deduite": "déduite : bossages intérieurs qui reçoivent ces vis"
   },
   "r_cri": {
-   "valeur": 14,
+   "valeur": 3,
    "unite": "mm",
-   "deduite": "déduite : arrondi intérieur des angles du bloc arrière : la matière qui reçoit les vis du capot"
+   "deduite": "déduite : arrondi intérieur des angles du bloc arrière"
   },
   "h_lca": {
    "valeur": 3.2,
@@ -938,20 +1118,10 @@
    "unite": "mm",
    "deduite": "déduite : épaisseur dessinée de l'encre"
   },
-  "w_rn": {
-   "valeur": 3,
-   "unite": "mm",
-   "deduite": "déduite : rainures de refroidissement du profilé du moteur : largeur (forme déduite)"
-  },
-  "h_rn": {
-   "valeur": 1.4,
-   "unite": "mm",
-   "deduite": "déduite : rainures : profondeur (3,1 mm de paroi au plus mince)"
-  },
   "p_rn": {
    "valeur": 9,
    "unite": "mm",
-   "deduite": "déduite : rainures : pas"
+   "deduite": "déduite : plaque signalétique : deux fois sa marge, et son retrait sous le bloc arrière"
   },
   "L_pm": {
    "valeur": 66,
@@ -1009,7 +1179,7 @@
    "deduite": "déduite : fond des creux entre les spires"
   },
   "d_fbm": {
-   "valeur": 0.7,
+   "valeur": 0.85,
    "unite": "mm",
    "deduite": "déduite : fil émaillé des bobines du moteur (non publié)"
   },
@@ -1199,6 +1369,226 @@
    "unite": "mm",
    "deduite": "déduite : bas de la portée de la roue Z4 sur l'arbre de sortie"
   },
+  "c_d1": {
+   "valeur": 0.35,
+   "unite": "mm",
+   "deduite": "déduite : chanfrein des bouts de dents du premier étage"
+  },
+  "c_d2": {
+   "valeur": 0.6,
+   "unite": "mm",
+   "deduite": "déduite : chanfrein des bouts de dents du second étage"
+  },
+  "c_mo": {
+   "valeur": 0.8,
+   "unite": "mm",
+   "deduite": "déduite : chanfrein des moyeux et des arbres"
+  },
+  "n_ajr": {
+   "valeur": 6,
+   "unite": "-",
+   "deduite": "déduite : trous d'allègement des voiles (forme déduite)"
+  },
+  "r_aj2": {
+   "valeur": 8,
+   "unite": "mm",
+   "deduite": "déduite : trous du voile de Z2 : rayon"
+  },
+  "r_aj4": {
+   "valeur": 7.5,
+   "unite": "mm",
+   "deduite": "déduite : trous du voile de Z4 : rayon"
+  },
+  "b_c2": {
+   "valeur": 8,
+   "unite": "mm",
+   "deduite": "déduite : clavette de Z2 : largeur (DIN 6885 : 8 × 7 pour φ 28)"
+  },
+  "h_c2": {
+   "valeur": 3.3,
+   "unite": "mm",
+   "deduite": "déduite : clavette de Z2 : saillie au-dessus de l'arbre"
+  },
+  "b_c4": {
+   "valeur": 14,
+   "unite": "mm",
+   "deduite": "déduite : clavette de Z4 : largeur (DIN 6885 : 14 × 9 pour φ 46)"
+  },
+  "h_c4": {
+   "valeur": 3.8,
+   "unite": "mm",
+   "deduite": "déduite : clavette de Z4 : saillie au-dessus de l'arbre"
+  },
+  "e_cl0": {
+   "valeur": 1,
+   "unite": "mm",
+   "deduite": "déduite : clavettes : retrait sous le bout du moyeu"
+  },
+  "k_l1": {
+   "valeur": 0.1,
+   "unite": "-",
+   "deduite": "déduite : joints à lèvre : parois minces, en parts de la section"
+  },
+  "k_l2": {
+   "valeur": 0.3,
+   "unite": "-",
+   "deduite": "déduite : joints à lèvre : largeur de la lèvre, en parts de la section"
+  },
+  "k_l3": {
+   "valeur": 0.45,
+   "unite": "-",
+   "deduite": "déduite : joints à lèvre : cote du contact, en parts de la largeur"
+  },
+  "k_rs": {
+   "valeur": 0.09,
+   "unite": "-",
+   "deduite": "déduite : joints à lèvre : rayon du ressort torique, en parts de la section"
+  },
+  "r_fph": {
+   "valeur": 1,
+   "unite": "mm",
+   "deduite": "déduite : fils de phase isolés : rayon"
+  },
+  "r_fco": {
+   "valeur": 0.45,
+   "unite": "mm",
+   "deduite": "déduite : fils du frein et du capteur : rayon"
+  },
+  "x_fph": {
+   "valeur": 30.5,
+   "unite": "mm",
+   "deduite": "déduite : passage des fils de phase, à côté du frein : distance à l'axe"
+  },
+  "y_fph": {
+   "valeur": 13,
+   "unite": "mm",
+   "deduite": "déduite : passage des fils de phase : milieu, en travers"
+  },
+  "p_fph": {
+   "valeur": 2.3,
+   "unite": "mm",
+   "deduite": "déduite : fils de phase : entraxe dans le passage"
+  },
+  "r_dph": {
+   "valeur": 28,
+   "unite": "mm",
+   "deduite": "déduite : fils de phase : départ, sur les têtes de bobines"
+  },
+  "h_dph": {
+   "valeur": 8,
+   "unite": "mm",
+   "deduite": "déduite : fils de phase : hauteur de leur premier coude au-dessus des têtes"
+  },
+  "pli_f": {
+   "valeur": 3,
+   "unite": "mm",
+   "deduite": "déduite : rayon de courbure des fils"
+  },
+  "x_poc": {
+   "valeur": 27,
+   "unite": "mm",
+   "deduite": "déduite : logement des fils derrière les embases : début, distance à l'axe"
+  },
+  "h_poc": {
+   "valeur": 12,
+   "unite": "mm",
+   "deduite": "déduite : logement des fils : demi-hauteur"
+  },
+  "w_poc": {
+   "valeur": 7,
+   "unite": "mm",
+   "deduite": "déduite : logement des fils de puissance : demi-largeur"
+  },
+  "w_poc2": {
+   "valeur": 4,
+   "unite": "mm",
+   "deduite": "déduite : logement des fils du capteur : demi-largeur (l'embase en fait 12)"
+  },
+  "l_que": {
+   "valeur": 3.5,
+   "unite": "mm",
+   "deduite": "déduite : queue à souder des broches, derrière les embases"
+  },
+  "z_nf": {
+   "valeur": 327,
+   "unite": "mm",
+   "deduite": "déduite : fils du capteur : hauteur de la nappe au-dessus du frein"
+  },
+  "x_nf": {
+   "valeur": 38,
+   "unite": "mm",
+   "deduite": "déduite : fils du capteur : où la nappe descend vers l'embase R3.FB, distance à l'axe"
+  },
+  "p_nf": {
+   "valeur": 1.1,
+   "unite": "mm",
+   "deduite": "déduite : fils du capteur : décalage d'un fil au suivant dans la nappe"
+  },
+  "r_dcp": {
+   "valeur": 15,
+   "unite": "mm",
+   "deduite": "déduite : fils du capteur : départ, sur ses bobines"
+  },
+  "a_dcp": {
+   "valeur": 9,
+   "unite": "deg",
+   "deduite": "déduite : fils du capteur : écart angulaire des départs"
+  },
+  "a_dcp0": {
+   "valeur": 48,
+   "unite": "deg",
+   "deduite": "déduite : fils du capteur : milieu des départs, côté R3.FB"
+  },
+  "r_dfr": {
+   "valeur": 23.5,
+   "unite": "mm",
+   "deduite": "déduite : fils du frein : départ, sur la culasse de l'électroaimant"
+  },
+  "e_isv": {
+   "valeur": 0.3,
+   "unite": "mm",
+   "deduite": "déduite : isolants des tôles : retrait des encoches"
+  },
+  "Z_cp": {
+   "valeur": 12,
+   "unite": "-",
+   "deduite": "déduite : capteur de position : dents de la partie fixe (un résolveur à réluctance variable ; type non publié)"
+  },
+  "w_dcp": {
+   "valeur": 2,
+   "unite": "mm",
+   "deduite": "déduite : capteur : largeur des dents"
+  },
+  "e_ccp": {
+   "valeur": 1.6,
+   "unite": "mm",
+   "deduite": "déduite : capteur : culasse"
+  },
+  "h_ccp": {
+   "valeur": 0.7,
+   "unite": "mm",
+   "deduite": "déduite : capteur : becs des dents"
+  },
+  "b_ocp": {
+   "valeur": 1.6,
+   "unite": "mm",
+   "deduite": "déduite : capteur : ouverture des encoches"
+  },
+  "e_bcp": {
+   "valeur": 0.75,
+   "unite": "mm",
+   "deduite": "déduite : capteur : épaisseur des bobines, de chaque côté des dents"
+  },
+  "d_fcp": {
+   "valeur": 0.25,
+   "unite": "mm",
+   "deduite": "déduite : capteur : fil émaillé"
+  },
+  "o_cpr": {
+   "valeur": 0.35,
+   "unite": "mm",
+   "deduite": "déduite : capteur : saillie des deux lobes du rotor"
+  },
   "r_ri2": {
    "valeur": 49,
    "unite": "mm",
@@ -1245,24 +1635,19 @@
    "deduite": "déduite : longueur du moyeu de Z4"
   },
   "Dw_r": {
-   "valeur": 5,
+   "valeur": 6.35,
    "unite": "mm",
-   "deduite": "déduite : billes des roulements : φ 5"
+   "deduite": "déduite : billes du roulement de sortie : un quart de pouce (6,35), 0,58 fois la section de 11 mm"
   },
   "nb_ro": {
-   "valeur": 14,
+   "valeur": 15,
    "unite": "-",
-   "deduite": "déduite : nombre de billes du roulement de sortie"
+   "deduite": "déduite : nombre de billes du roulement de sortie : elles remplissent 60 % du cercle, comme un roulement à gorge profonde"
   },
   "nb_ri": {
-   "valeur": 10,
+   "valeur": 9,
    "unite": "-",
    "deduite": "déduite : nombre de billes du roulement intermédiaire"
-  },
-  "tr_r": {
-   "valeur": 2.9,
-   "unite": "mm",
-   "deduite": "déduite : épaisseur des bagues des roulements"
   },
   "d_ri": {
    "valeur": 20,
@@ -1285,14 +1670,9 @@
    "deduite": "déduite : extérieur du roulement de sortie"
   },
   "Dw_i": {
-   "valeur": 4,
+   "valeur": 6.35,
    "unite": "mm",
-   "deduite": "déduite : billes du roulement intermédiaire : φ 4"
-  },
-  "tr_i": {
-   "valeur": 3.4,
-   "unite": "mm",
-   "deduite": "déduite : bagues du roulement intermédiaire"
+   "deduite": "déduite : billes du roulement intermédiaire : un quart de pouce (6,35), la bille courante du 6004"
   },
   "z_ro2": {
    "valeur": 68,
@@ -1395,6 +1775,11 @@
    "unite": "g/cm³",
    "deduite": "déduite : masse volumique des connecteurs (aluminium)"
   },
+  "a_fl": {
+   "valeur": 7.67,
+   "unite": "deg",
+   "deduite": "déduite : inclinaison du flanc plat du carter, tangent à ses deux arrondis (calculée)"
+  },
   "y_lug1": {
    "valeur": 97,
    "unite": "mm",
@@ -1494,6 +1879,96 @@
    "valeur": -49.9,
    "unite": "mm",
    "deduite": "déduite : position d'une vis du couvercle, sur le milieu de la bande de la bride basse (calculée sur le contour)"
+  },
+  "x_bv0": {
+   "valeur": -37.25,
+   "unite": "mm",
+   "deduite": "déduite : surépaisseur derrière le creux d'une vis du couvercle : 4,5 mm vers l'intérieur (calculée)"
+  },
+  "y_bv0": {
+   "valeur": 64.52,
+   "unite": "mm",
+   "deduite": "déduite : surépaisseur derrière le creux d'une vis du couvercle : 4,5 mm vers l'intérieur (calculée)"
+  },
+  "x_bv1": {
+   "valeur": -64.52,
+   "unite": "mm",
+   "deduite": "déduite : surépaisseur derrière le creux d'une vis du couvercle : 4,5 mm vers l'intérieur (calculée)"
+  },
+  "y_bv1": {
+   "valeur": 37.25,
+   "unite": "mm",
+   "deduite": "déduite : surépaisseur derrière le creux d'une vis du couvercle : 4,5 mm vers l'intérieur (calculée)"
+  },
+  "x_bv2": {
+   "valeur": -74.5,
+   "unite": "mm",
+   "deduite": "déduite : surépaisseur derrière le creux d'une vis du couvercle : 4,5 mm vers l'intérieur (calculée)"
+  },
+  "y_bv2": {
+   "valeur": -0.0,
+   "unite": "mm",
+   "deduite": "déduite : surépaisseur derrière le creux d'une vis du couvercle : 4,5 mm vers l'intérieur (calculée)"
+  },
+  "x_bv3": {
+   "valeur": -64.52,
+   "unite": "mm",
+   "deduite": "déduite : surépaisseur derrière le creux d'une vis du couvercle : 4,5 mm vers l'intérieur (calculée)"
+  },
+  "y_bv3": {
+   "valeur": -37.25,
+   "unite": "mm",
+   "deduite": "déduite : surépaisseur derrière le creux d'une vis du couvercle : 4,5 mm vers l'intérieur (calculée)"
+  },
+  "x_bv4": {
+   "valeur": -37.25,
+   "unite": "mm",
+   "deduite": "déduite : surépaisseur derrière le creux d'une vis du couvercle : 4,5 mm vers l'intérieur (calculée)"
+  },
+  "y_bv4": {
+   "valeur": -64.52,
+   "unite": "mm",
+   "deduite": "déduite : surépaisseur derrière le creux d'une vis du couvercle : 4,5 mm vers l'intérieur (calculée)"
+  },
+  "x_bv5": {
+   "valeur": 109.4,
+   "unite": "mm",
+   "deduite": "déduite : surépaisseur derrière le creux d'une vis du couvercle : 4,5 mm vers l'intérieur (calculée)"
+  },
+  "y_bv5": {
+   "valeur": 60.44,
+   "unite": "mm",
+   "deduite": "déduite : surépaisseur derrière le creux d'une vis du couvercle : 4,5 mm vers l'intérieur (calculée)"
+  },
+  "x_bv6": {
+   "valeur": 109.4,
+   "unite": "mm",
+   "deduite": "déduite : surépaisseur derrière le creux d'une vis du couvercle : 4,5 mm vers l'intérieur (calculée)"
+  },
+  "y_bv6": {
+   "valeur": -60.44,
+   "unite": "mm",
+   "deduite": "déduite : surépaisseur derrière le creux d'une vis du couvercle : 4,5 mm vers l'intérieur (calculée)"
+  },
+  "x_bv7": {
+   "valeur": 196.72,
+   "unite": "mm",
+   "deduite": "déduite : surépaisseur derrière le creux d'une vis du couvercle : 4,5 mm vers l'intérieur (calculée)"
+  },
+  "y_bv7": {
+   "valeur": 46.72,
+   "unite": "mm",
+   "deduite": "déduite : surépaisseur derrière le creux d'une vis du couvercle : 4,5 mm vers l'intérieur (calculée)"
+  },
+  "x_bv8": {
+   "valeur": 196.72,
+   "unite": "mm",
+   "deduite": "déduite : surépaisseur derrière le creux d'une vis du couvercle : 4,5 mm vers l'intérieur (calculée)"
+  },
+  "y_bv8": {
+   "valeur": -46.72,
+   "unite": "mm",
+   "deduite": "déduite : surépaisseur derrière le creux d'une vis du couvercle : 4,5 mm vers l'intérieur (calculée)"
   }
  },
  "coherence": [
@@ -1578,87 +2053,362 @@
    "carter": true,
    "construction": [
     {
-     "prisme": {
-      "contours": [
-       {
-        "entoure": {
-         "cercles": [
-          [
-           0,
-           0,
-           "R_o + e_f"
-          ],
-          [
-           "x_c",
-           "y_c",
-           "r_c + e_f"
-          ],
-          [
-           "x_c",
-           "-y_c",
-           "r_c + e_f"
-          ]
-         ]
-        }
-       }
+     "galbe": {
+      "cercles": [
+       [
+        0,
+        0,
+        "R_o"
+       ],
+       [
+        "x_c",
+        "y_c",
+        "r_c"
+       ],
+       [
+        "x_c",
+        "-y_c",
+        "r_c"
+       ]
       ],
       "couches": [
-       {
-        "z": "e_cv"
-       },
-       {
-        "z": "z_fb"
-       }
+       [
+        "e_cv + j_sr",
+        "e_f"
+       ],
+       [
+        "z_fb - r_cv1 + r_cv1 * sin(radians(0 * a_q))",
+        "e_f - r_cv1 + r_cv1 * cos(radians(0 * a_q))"
+       ],
+       [
+        "z_fb - r_cv1 + r_cv1 * sin(radians(2 * a_q))",
+        "e_f - r_cv1 + r_cv1 * cos(radians(2 * a_q))"
+       ],
+       [
+        "z_fb - r_cv1 + r_cv1 * sin(radians((2 * 2 + 0) * a_q))",
+        "e_f - r_cv1 + r_cv1 * cos(radians((2 * 2 + 0) * a_q))"
+       ],
+       [
+        "z_fb - r_cv1 + r_cv1 * sin(radians((2 * (2 * 1 + 1) + 0) * a_q))",
+        "e_f - r_cv1 + r_cv1 * cos(radians((2 * (2 * 1 + 1) + 0) * a_q))"
+       ],
+       [
+        "z_fb + r_cg - r_cg * cos(radians(0 * a_q))",
+        "-dp_f + r_cg - r_cg * sin(radians(0 * a_q))"
+       ],
+       [
+        "z_fb + r_cg - r_cg * cos(radians(1 * a_q))",
+        "-dp_f + r_cg - r_cg * sin(radians(1 * a_q))"
+       ],
+       [
+        "z_fb + r_cg - r_cg * cos(radians(2 * a_q))",
+        "-dp_f + r_cg - r_cg * sin(radians(2 * a_q))"
+       ],
+       [
+        "z_fb + r_cg - r_cg * cos(radians((2 * 1 + 1) * a_q))",
+        "-dp_f + r_cg - r_cg * sin(radians((2 * 1 + 1) * a_q))"
+       ],
+       [
+        "z_fb + r_cg - r_cg * cos(radians((2 * 2 + 0) * a_q))",
+        "-dp_f + r_cg - r_cg * sin(radians((2 * 2 + 0) * a_q))"
+       ],
+       [
+        "z_fb + r_cg - r_cg * cos(radians((2 * 2 + 1) * a_q))",
+        "-dp_f + r_cg - r_cg * sin(radians((2 * 2 + 1) * a_q))"
+       ],
+       [
+        "z_fb + r_cg - r_cg * cos(radians((2 * (2 * 1 + 1) + 0) * a_q))",
+        "-dp_f + r_cg - r_cg * sin(radians((2 * (2 * 1 + 1) + 0) * a_q))"
+       ],
+       [
+        "z_jm - l_jm",
+        "0"
+       ],
+       [
+        "z_jm",
+        "h_jm"
+       ],
+       [
+        "z_jm + l_jm",
+        "0"
+       ],
+       [
+        "z_p - r_ar + r_ar * sin(radians(0 * a_q))",
+        "-dp_f - r_ar + r_ar * cos(radians(0 * a_q))"
+       ],
+       [
+        "z_p - r_ar + r_ar * sin(radians(1 * a_q))",
+        "-dp_f - r_ar + r_ar * cos(radians(1 * a_q))"
+       ],
+       [
+        "z_p - r_ar + r_ar * sin(radians(2 * a_q))",
+        "-dp_f - r_ar + r_ar * cos(radians(2 * a_q))"
+       ],
+       [
+        "z_p - r_ar + r_ar * sin(radians((2 * 1 + 1) * a_q))",
+        "-dp_f - r_ar + r_ar * cos(radians((2 * 1 + 1) * a_q))"
+       ],
+       [
+        "z_p - r_ar + r_ar * sin(radians((2 * 2 + 0) * a_q))",
+        "-dp_f - r_ar + r_ar * cos(radians((2 * 2 + 0) * a_q))"
+       ],
+       [
+        "z_p - r_ar + r_ar * sin(radians((2 * 2 + 1) * a_q))",
+        "-dp_f - r_ar + r_ar * cos(radians((2 * 2 + 1) * a_q))"
+       ],
+       [
+        "z_p - r_ar + r_ar * sin(radians((2 * (2 * 1 + 1) + 0) * a_q))",
+        "-dp_f - r_ar + r_ar * cos(radians((2 * (2 * 1 + 1) + 0) * a_q))"
+       ]
       ]
      }
     },
     {
      "unir": [
       {
-       "prisme": {
-        "contours": [
-         {
-          "entoure": {
-           "cercles": [
-            [
-             0,
-             0,
-             "R_o + 0"
-            ],
-            [
-             "x_c",
-             "y_c",
-             "r_c + 0"
-            ],
-            [
-             "x_c",
-             "-y_c",
-             "r_c + 0"
-            ]
-           ]
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "z_p - 1"
+         ],
+         [
+          "R_bo + r_cg + 1",
+          "z_p - 1"
+         ],
+         [
+          "R_bo + r_cg + 1",
+          "z_p"
+         ],
+         [
+          "R_bo",
+          "z_p",
+          {
+           "conge": "r_cg"
           }
+         ],
+         [
+          "R_bo",
+          "z_bo",
+          {
+           "conge": "r_cv1"
+          }
+         ],
+         [
+          0,
+          "z_bo"
+         ]
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "R_bo - 2",
+              "z_p - 1"
+             ],
+             [
+              "r_nv",
+              "z_p - 1"
+             ],
+             [
+              "r_nv",
+              "z_p + 1"
+             ],
+             [
+              "R_bo + 1",
+              "z_p + h_nv"
+             ],
+             [
+              "R_bo - 2",
+              "z_p + h_nv"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-t_nv / 2"
+           },
+           {
+            "z": "t_nv / 2"
+           }
+          ]
          }
-        ],
-        "couches": [
+        },
+        "rotation": [
          {
-          "z": "z_fb - 1"
-         },
-         {
-          "z": "z_p"
+          "axe": "z",
+          "angle": "180 - a_nv"
          }
         ]
        }
       },
       {
-       "cylindre": {
-        "r": "R_bo",
-        "z": [
-         "z_p - 1",
-         "z_bo"
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "R_bo - 2",
+              "z_p - 1"
+             ],
+             [
+              "r_nv",
+              "z_p - 1"
+             ],
+             [
+              "r_nv",
+              "z_p + 1"
+             ],
+             [
+              "R_bo + 1",
+              "z_p + h_nv"
+             ],
+             [
+              "R_bo - 2",
+              "z_p + h_nv"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-t_nv / 2"
+           },
+           {
+            "z": "t_nv / 2"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "axe": "y",
+          "contours": [
+           {
+            "polygone": [
+             [
+              "R_bo - 2",
+              "z_p - 1"
+             ],
+             [
+              "r_nv",
+              "z_p - 1"
+             ],
+             [
+              "r_nv",
+              "z_p + 1"
+             ],
+             [
+              "R_bo + 1",
+              "z_p + h_nv"
+             ],
+             [
+              "R_bo - 2",
+              "z_p + h_nv"
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "-t_nv / 2"
+           },
+           {
+            "z": "t_nv / 2"
+           }
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": "180 + a_nv"
+         }
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_bp",
+          "z": [
+           "R_o - t_w / 2",
+           "R_o + r_cv1"
+          ],
+          "centre": [
+           0,
+           0
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": "a_pl_niv"
+         }
         ],
-        "centre": [
+        "translation": [
          0,
-         0
+         0,
+         "z_pl_niv"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_bp",
+          "z": [
+           "R_o - t_w / 2",
+           "R_o + r_cv1"
+          ],
+          "centre": [
+           0,
+           0
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": "a_pl_vid"
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "z_pl_vid"
         ]
        }
       }
@@ -1717,6 +2467,123 @@
          0
         ]
        }
+      },
+      {
+       "cylindre": {
+        "r": "r_bvc",
+        "z": [
+         "e_cv + j_sr",
+         "z_ti + 1"
+        ],
+        "centre": [
+         "x_bv0",
+         "y_bv0"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_bvc",
+        "z": [
+         "e_cv + j_sr",
+         "z_ti + 1"
+        ],
+        "centre": [
+         "x_bv1",
+         "y_bv1"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_bvc",
+        "z": [
+         "e_cv + j_sr",
+         "z_ti + 1"
+        ],
+        "centre": [
+         "x_bv2",
+         "y_bv2"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_bvc",
+        "z": [
+         "e_cv + j_sr",
+         "z_ti + 1"
+        ],
+        "centre": [
+         "x_bv3",
+         "y_bv3"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_bvc",
+        "z": [
+         "e_cv + j_sr",
+         "z_ti + 1"
+        ],
+        "centre": [
+         "x_bv4",
+         "y_bv4"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_bvc",
+        "z": [
+         "e_cv + j_sr",
+         "z_ti + 1"
+        ],
+        "centre": [
+         "x_bv5",
+         "y_bv5"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_bvc",
+        "z": [
+         "e_cv + j_sr",
+         "z_ti + 1"
+        ],
+        "centre": [
+         "x_bv6",
+         "y_bv6"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_bvc",
+        "z": [
+         "e_cv + j_sr",
+         "z_ti + 1"
+        ],
+        "centre": [
+         "x_bv7",
+         "y_bv7"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_bvc",
+        "z": [
+         "e_cv + j_sr",
+         "z_ti + 1"
+        ],
+        "centre": [
+         "x_bv8",
+         "y_bv8"
+        ]
+       }
       }
      ]
     },
@@ -1724,7 +2591,7 @@
      "percer": [
       {
        "cylindre": {
-        "r": "R_bor",
+        "r": "R_bor + j_sr",
         "z": [
          "z_ti - 1",
          "z_bo + 1"
@@ -1737,10 +2604,23 @@
       },
       {
        "cylindre": {
-        "r": "R_bir",
+        "r": "R_bir + j_sr",
         "z": [
          "z_hb - 1",
-         "z_p - e_bi"
+         "z_p - e_bi + j_sr"
+        ],
+        "centre": [
+         "xI",
+         0
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_bi2 + j_sr",
+        "z": [
+         "z_p - p_bi2",
+         "z_p + 1"
         ],
         "centre": [
          "xI",
@@ -1968,7 +2848,7 @@
           "M": "M_pl",
           "z": [
            "R_o - t_w - 1",
-           "R_o + e_f + 1"
+           "R_o + r_cv1"
           ]
          }
         },
@@ -1996,7 +2876,7 @@
           "M": "M_pl",
           "z": [
            "R_o - t_w - 1",
-           "R_o + e_f + 1"
+           "R_o + r_cv1"
           ]
          }
         },
@@ -2016,8 +2896,178 @@
          "z_pl_vid"
         ]
        }
+      },
+      {
+       "cylindre": {
+        "r": "r_crx",
+        "z": [
+         "z_fb",
+         "z_p + 1"
+        ],
+        "centre": [
+         "x_vc0",
+         "y_vc0"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_crx",
+        "z": [
+         "z_fb",
+         "z_p + 1"
+        ],
+        "centre": [
+         "x_vc1",
+         "y_vc1"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_crx",
+        "z": [
+         "z_fb",
+         "z_p + 1"
+        ],
+        "centre": [
+         "x_vc2",
+         "y_vc2"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_crx",
+        "z": [
+         "z_fb",
+         "z_p + 1"
+        ],
+        "centre": [
+         "x_vc3",
+         "y_vc3"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_crx",
+        "z": [
+         "z_fb",
+         "z_p + 1"
+        ],
+        "centre": [
+         "x_vc4",
+         "y_vc4"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_crx",
+        "z": [
+         "z_fb",
+         "z_p + 1"
+        ],
+        "centre": [
+         "x_vc5",
+         "y_vc5"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_crx",
+        "z": [
+         "z_fb",
+         "z_p + 1"
+        ],
+        "centre": [
+         "x_vc6",
+         "y_vc6"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_crx",
+        "z": [
+         "z_fb",
+         "z_p + 1"
+        ],
+        "centre": [
+         "x_vc7",
+         "y_vc7"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_crx",
+        "z": [
+         "z_fb",
+         "z_p + 1"
+        ],
+        "centre": [
+         "x_vc8",
+         "y_vc8"
+        ]
+       }
       }
      ]
+    }
+   ]
+  },
+  {
+   "nom": "carter_marquage",
+   "groupe": "bloc",
+   "matiere": "fonte",
+   "matiere_source": {
+    "source": "ABB",
+    "ou": "p. 254 : carters de réducteur en fonte (fonte ou fonte GS ; la teinte brute est déduite : bloc non peint sur la fig. 616)"
+   },
+   "role": "marquage venu de fonderie sur le flanc du carter : ABB et la référence du bloc, 3HAC028017-001 (place et caractères déduits)",
+   "animation": "fixe",
+   "eclate": [
+    1.4
+   ],
+   "fiche": "abb_carter",
+   "carter": true,
+   "detail": true,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "texte": {
+        "t": "ABB  3HAC028017-001",
+        "h": "h_mrq",
+        "z": [
+         "-2 * dp_f",
+         "e_mrq - dp_f / 2"
+        ],
+        "centre": [
+         0,
+         0
+        ],
+        "largeur": "L_mrq"
+       }
+      },
+      "rotation": [
+       {
+        "axe": "x",
+        "angle": 90
+       },
+       {
+        "axe": "z",
+        "angle": "a_fl"
+       }
+      ],
+      "translation": [
+       "R_o * sin(radians(a_fl)) + l_fl * cos(radians(a_fl))",
+       "-R_o * cos(radians(a_fl)) + l_fl * sin(radians(a_fl))",
+       "z_jm + (z_p - z_jm) / 2 - r_cv1"
+      ]
+     }
     }
    ]
   },
@@ -2038,37 +3088,45 @@
    "carter": true,
    "construction": [
     {
-     "prisme": {
-      "contours": [
-       {
-        "entoure": {
-         "cercles": [
-          [
-           0,
-           0,
-           "R_o + e_f"
-          ],
-          [
-           "x_c",
-           "y_c",
-           "r_c + e_f"
-          ],
-          [
-           "x_c",
-           "-y_c",
-           "r_c + e_f"
-          ]
-         ]
-        }
-       }
+     "galbe": {
+      "cercles": [
+       [
+        0,
+        0,
+        "R_o"
+       ],
+       [
+        "x_c",
+        "y_c",
+        "r_c"
+       ],
+       [
+        "x_c",
+        "-y_c",
+        "r_c"
+       ]
       ],
       "couches": [
-       {
-        "z": 0
-       },
-       {
-        "z": "e_cv"
-       }
+       [
+        "0 + r_cv1 - r_cv1 * cos(radians(0 * a_q))",
+        "e_f - r_cv1 + r_cv1 * sin(radians(0 * a_q))"
+       ],
+       [
+        "0 + r_cv1 - r_cv1 * cos(radians(2 * a_q))",
+        "e_f - r_cv1 + r_cv1 * sin(radians(2 * a_q))"
+       ],
+       [
+        "0 + r_cv1 - r_cv1 * cos(radians((2 * 2 + 0) * a_q))",
+        "e_f - r_cv1 + r_cv1 * sin(radians((2 * 2 + 0) * a_q))"
+       ],
+       [
+        "0 + r_cv1 - r_cv1 * cos(radians((2 * (2 * 1 + 1) + 0) * a_q))",
+        "e_f - r_cv1 + r_cv1 * sin(radians((2 * (2 * 1 + 1) + 0) * a_q))"
+       ],
+       [
+        "e_cv",
+        "e_f"
+       ]
       ]
      }
     },
@@ -2226,9 +3284,9 @@
      "percer": [
       {
        "cylindre": {
-        "r": "R_bor",
+        "r": "R_bor + j_sr",
         "z": [
-         "z_pk0",
+         "z_pk0 - j_sr",
          "z_bos + 1"
         ],
         "centre": [
@@ -2239,9 +3297,9 @@
       },
       {
        "cylindre": {
-        "r": "R_bir",
+        "r": "R_bir + j_sr",
         "z": [
-         "z_pk0",
+         "z_pk0 - j_sr",
          "z_bos + 1"
         ],
         "centre": [
@@ -2444,7 +3502,7 @@
       "L": "L_vc",
       "z_appui": "z_fb",
       "sens": -1,
-      "segments": 12,
+      "segments": 9,
       "classe": "12.9",
       "centres": [
        [
@@ -2510,7 +3568,7 @@
       "L": "L_vc",
       "z_appui": "z_fb",
       "sens": -1,
-      "segments": 12,
+      "segments": 9,
       "classe": "12.9",
       "centres": [
        [
@@ -2578,7 +3636,7 @@
       "L": "L_fix",
       "z_appui": "e_cv + e_wf",
       "sens": -1,
-      "segments": 16,
+      "segments": 8,
       "classe": "8.8",
       "centres": [
        [
@@ -2625,7 +3683,7 @@
       "L": "L_fix",
       "z_appui": "e_cv + e_wf",
       "sens": -1,
-      "segments": 16,
+      "segments": 8,
       "classe": "8.8",
       "centres": [
        [
@@ -2835,7 +3893,7 @@
       "L": "L_vm",
       "z_appui": "z_p + e_b + e_wm",
       "sens": -1,
-      "segments": 12,
+      "segments": 9,
       "classe": "8.8",
       "centres": [
        [
@@ -2878,7 +3936,7 @@
       "L": "L_vm",
       "z_appui": "z_p + e_b + e_wm",
       "sens": -1,
-      "segments": 12,
+      "segments": 9,
       "classe": "8.8",
       "centres": [
        [
@@ -3069,7 +4127,7 @@
     "source": "ABB0",
     "ou": "p. 204 : bouchon magnétique 2522122-1 (9 pour 3 blocs) ; acier : déduit"
    },
-   "role": "trois bouchons magnétiques M{M_pl} : remplissage, niveau et vidange du bain d'huile (couple de 10 à 12 N·m)",
+   "role": "trois bouchons magnétiques M{M_pl} à six pans creux (fig. 541, repères F, G et H) : remplissage, niveau et vidange du bain d'huile (couple de 10 à 12 N·m)",
    "animation": "fixe",
    "eclate": [
     2.5
@@ -3082,82 +4140,44 @@
       {
        "transformer": {
         "forme": {
-         "fusion": [
-          {
-           "cylindre": {
-            "r": "M_pl / 2",
-            "z": [
-             "-l_pl",
-             0
-            ],
-            "centre": [
-             0,
-             0
-            ]
-           }
-          },
-          {
-           "revolution": {
-            "profil": [
-             [
-              0,
-              0
-             ],
-             [
-              "D_cpl / 2",
-              0
-             ],
-             [
-              "D_cpl / 2",
-              "h_cpl / 2"
-             ],
-             [
-              "D_cpl / 2 - h_cpl / 2",
-              "h_cpl"
-             ],
-             [
-              0,
-              "h_cpl"
-             ]
-            ]
-           }
-          },
-          {
-           "hexagone": {
-            "s": "s_pl",
-            "z": [
-             "h_cpl + e_vi",
-             "h_pl + h_cpl"
-            ]
-           }
-          },
-          {
-           "revolution": {
-            "profil": [
-             [
-              0,
-              "h_pl + h_cpl + e_vi"
-             ],
-             [
-              "s_pl / 2 - e_vi",
-              "h_pl + h_cpl + e_vi"
-             ],
-             [
-              "s_pl / 2 - h_cpl / 2",
-              "h_pl + h_cpl + h_cpl / 2 / 2"
-             ],
-             [
-              0,
-              "h_pl + h_cpl + h_cpl / 2 / 2"
-             ]
-            ]
-           }
-          }
-         ]
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "-l_pl / 2"
+           ],
+           [
+            "M_pl / 2 - r_cv1",
+            "-l_pl / 2"
+           ],
+           [
+            "M_pl / 2 - r_cv1",
+            "e_jpl"
+           ],
+           [
+            "D_cpl / 2",
+            "e_jpl",
+            {
+             "chanfrein": "c_mo / 2"
+            }
+           ],
+           [
+            "D_cpl / 2",
+            "e_jpl + h_cpl",
+            {
+             "chanfrein": "c_mo"
+            }
+           ],
+           [
+            0,
+            "e_jpl + h_cpl"
+           ]
+          ]
+         }
         },
         "translation": [
-         "r_pl_remp * cos(radians(a_pl_remp))",
-         "r_pl_remp * sin(radians(a_pl_remp))",
+         "(r_pl_remp) * cos(radians(a_pl_remp))",
+         "(r_pl_remp) * sin(radians(a_pl_remp))",
          "z_p"
         ]
        }
@@ -3165,78 +4185,40 @@
       {
        "transformer": {
         "forme": {
-         "fusion": [
-          {
-           "cylindre": {
-            "r": "M_pl / 2",
-            "z": [
-             "-l_pl",
-             0
-            ],
-            "centre": [
-             0,
-             0
-            ]
-           }
-          },
-          {
-           "revolution": {
-            "profil": [
-             [
-              0,
-              0
-             ],
-             [
-              "D_cpl / 2",
-              0
-             ],
-             [
-              "D_cpl / 2",
-              "h_cpl / 2"
-             ],
-             [
-              "D_cpl / 2 - h_cpl / 2",
-              "h_cpl"
-             ],
-             [
-              0,
-              "h_cpl"
-             ]
-            ]
-           }
-          },
-          {
-           "hexagone": {
-            "s": "s_pl",
-            "z": [
-             "h_cpl + e_vi",
-             "h_pl + h_cpl"
-            ]
-           }
-          },
-          {
-           "revolution": {
-            "profil": [
-             [
-              0,
-              "h_pl + h_cpl + e_vi"
-             ],
-             [
-              "s_pl / 2 - e_vi",
-              "h_pl + h_cpl + e_vi"
-             ],
-             [
-              "s_pl / 2 - h_cpl / 2",
-              "h_pl + h_cpl + h_cpl / 2 / 2"
-             ],
-             [
-              0,
-              "h_pl + h_cpl + h_cpl / 2 / 2"
-             ]
-            ]
-           }
-          }
-         ]
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "-l_pl / 2"
+           ],
+           [
+            "M_pl / 2 - r_cv1",
+            "-l_pl / 2"
+           ],
+           [
+            "M_pl / 2 - r_cv1",
+            "e_jpl"
+           ],
+           [
+            "D_cpl / 2",
+            "e_jpl",
+            {
+             "chanfrein": "c_mo / 2"
+            }
+           ],
+           [
+            "D_cpl / 2",
+            "e_jpl + h_cpl",
+            {
+             "chanfrein": "c_mo"
+            }
+           ],
+           [
+            0,
+            "e_jpl + h_cpl"
+           ]
+          ]
+         }
         },
         "rotation": [
          {
@@ -3249,8 +4231,8 @@
          }
         ],
         "translation": [
-         "(R_o) * cos(radians(a_pl_niv))",
-         "(R_o) * sin(radians(a_pl_niv))",
+         "(R_o + r_cv1) * cos(radians(a_pl_niv))",
+         "(R_o + r_cv1) * sin(radians(a_pl_niv))",
          "z_pl_niv"
         ]
        }
@@ -3258,78 +4240,40 @@
       {
        "transformer": {
         "forme": {
-         "fusion": [
-          {
-           "cylindre": {
-            "r": "M_pl / 2",
-            "z": [
-             "-l_pl",
-             0
-            ],
-            "centre": [
-             0,
-             0
-            ]
-           }
-          },
-          {
-           "revolution": {
-            "profil": [
-             [
-              0,
-              0
-             ],
-             [
-              "D_cpl / 2",
-              0
-             ],
-             [
-              "D_cpl / 2",
-              "h_cpl / 2"
-             ],
-             [
-              "D_cpl / 2 - h_cpl / 2",
-              "h_cpl"
-             ],
-             [
-              0,
-              "h_cpl"
-             ]
-            ]
-           }
-          },
-          {
-           "hexagone": {
-            "s": "s_pl",
-            "z": [
-             "h_cpl + e_vi",
-             "h_pl + h_cpl"
-            ]
-           }
-          },
-          {
-           "revolution": {
-            "profil": [
-             [
-              0,
-              "h_pl + h_cpl + e_vi"
-             ],
-             [
-              "s_pl / 2 - e_vi",
-              "h_pl + h_cpl + e_vi"
-             ],
-             [
-              "s_pl / 2 - h_cpl / 2",
-              "h_pl + h_cpl + h_cpl / 2 / 2"
-             ],
-             [
-              0,
-              "h_pl + h_cpl + h_cpl / 2 / 2"
-             ]
-            ]
-           }
-          }
-         ]
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "-l_pl / 2"
+           ],
+           [
+            "M_pl / 2 - r_cv1",
+            "-l_pl / 2"
+           ],
+           [
+            "M_pl / 2 - r_cv1",
+            "e_jpl"
+           ],
+           [
+            "D_cpl / 2",
+            "e_jpl",
+            {
+             "chanfrein": "c_mo / 2"
+            }
+           ],
+           [
+            "D_cpl / 2",
+            "e_jpl + h_cpl",
+            {
+             "chanfrein": "c_mo"
+            }
+           ],
+           [
+            0,
+            "e_jpl + h_cpl"
+           ]
+          ]
+         }
         },
         "rotation": [
          {
@@ -3342,13 +4286,529 @@
          }
         ],
         "translation": [
-         "(R_o + e_f) * cos(radians(a_pl_vid))",
-         "(R_o + e_f) * sin(radians(a_pl_vid))",
+         "(R_o + r_cv1) * cos(radians(a_pl_vid))",
+         "(R_o + r_cv1) * sin(radians(a_pl_vid))",
          "z_pl_vid"
         ]
        }
       }
      ]
+    },
+    {
+     "percer": [
+      {
+       "transformer": {
+        "forme": {
+         "hexagone": {
+          "s": "s_pl",
+          "z": [
+           "e_jpl + h_cpl - h_pl",
+           "e_jpl + h_cpl + 1"
+          ]
+         }
+        },
+        "translation": [
+         "(r_pl_remp) * cos(radians(a_pl_remp))",
+         "(r_pl_remp) * sin(radians(a_pl_remp))",
+         "z_p"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "hexagone": {
+          "s": "s_pl",
+          "z": [
+           "e_jpl + h_cpl - h_pl",
+           "e_jpl + h_cpl + 1"
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": "a_pl_niv"
+         }
+        ],
+        "translation": [
+         "(R_o + r_cv1) * cos(radians(a_pl_niv))",
+         "(R_o + r_cv1) * sin(radians(a_pl_niv))",
+         "z_pl_niv"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "hexagone": {
+          "s": "s_pl",
+          "z": [
+           "e_jpl + h_cpl - h_pl",
+           "e_jpl + h_cpl + 1"
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": "a_pl_vid"
+         }
+        ],
+        "translation": [
+         "(R_o + r_cv1) * cos(radians(a_pl_vid))",
+         "(R_o + r_cv1) * sin(radians(a_pl_vid))",
+         "z_pl_vid"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "bouchons_joints",
+   "groupe": "bloc",
+   "matiere": "cuivre",
+   "matiere_source": {
+    "source": "ABB",
+    "ou": "fig. 616 : bague sous la tête du bouchon, en rouge ; cuivre : déduit"
+   },
+   "role": "bagues d'étanchéité écrasées sous la tête des bouchons",
+   "animation": "fixe",
+   "eclate": [
+    2.2
+   ],
+   "fiche": "abb_bouchons",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "M_pl / 2 + j_sr",
+            0
+           ],
+           [
+            "D_cpl / 2 - c_mo",
+            0,
+            {
+             "chanfrein": "e_jpl / 2 / 2"
+            }
+           ],
+           [
+            "D_cpl / 2 - c_mo",
+            "e_jpl - j_sr",
+            {
+             "chanfrein": "e_jpl / 2 / 2"
+            }
+           ],
+           [
+            "M_pl / 2 + j_sr",
+            "e_jpl - j_sr"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "(r_pl_remp) * cos(radians(a_pl_remp))",
+         "(r_pl_remp) * sin(radians(a_pl_remp))",
+         "z_p"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "M_pl / 2 + j_sr",
+            0
+           ],
+           [
+            "D_cpl / 2 - c_mo",
+            0,
+            {
+             "chanfrein": "e_jpl / 2 / 2"
+            }
+           ],
+           [
+            "D_cpl / 2 - c_mo",
+            "e_jpl - j_sr",
+            {
+             "chanfrein": "e_jpl / 2 / 2"
+            }
+           ],
+           [
+            "M_pl / 2 + j_sr",
+            "e_jpl - j_sr"
+           ]
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": "a_pl_niv"
+         }
+        ],
+        "translation": [
+         "(R_o + r_cv1) * cos(radians(a_pl_niv))",
+         "(R_o + r_cv1) * sin(radians(a_pl_niv))",
+         "z_pl_niv"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            "M_pl / 2 + j_sr",
+            0
+           ],
+           [
+            "D_cpl / 2 - c_mo",
+            0,
+            {
+             "chanfrein": "e_jpl / 2 / 2"
+            }
+           ],
+           [
+            "D_cpl / 2 - c_mo",
+            "e_jpl - j_sr",
+            {
+             "chanfrein": "e_jpl / 2 / 2"
+            }
+           ],
+           [
+            "M_pl / 2 + j_sr",
+            "e_jpl - j_sr"
+           ]
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": "a_pl_vid"
+         }
+        ],
+        "translation": [
+         "(R_o + r_cv1) * cos(radians(a_pl_vid))",
+         "(R_o + r_cv1) * sin(radians(a_pl_vid))",
+         "z_pl_vid"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "bouchons_filets",
+   "groupe": "bloc",
+   "matiere": "acier",
+   "matiere_source": {
+    "source": "ABB0",
+    "ou": "p. 204 : bouchon magnétique 2522122-1 (9 pour 3 blocs) ; acier : déduit"
+   },
+   "role": "filet des bouchons et aimant à leur bout, qui retient la limaille",
+   "animation": "fixe",
+   "eclate": [
+    2.5
+   ],
+   "fiche": "abb_bouchons",
+   "carter": false,
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "filetage": {
+          "d": "M_pl",
+          "z": [
+           "-l_pl",
+           "-c_mo"
+          ],
+          "segments": 12,
+          "filet": true
+         }
+        },
+        "translation": [
+         "(r_pl_remp) * cos(radians(a_pl_remp))",
+         "(r_pl_remp) * sin(radians(a_pl_remp))",
+         "z_p"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "-l_pl - l_apl"
+           ],
+           [
+            "d_apl / 2",
+            "-l_pl - l_apl",
+            {
+             "chanfrein": "c_mo / 2"
+            }
+           ],
+           [
+            "d_apl / 2",
+            "-l_pl - e_vi"
+           ],
+           [
+            0,
+            "-l_pl - e_vi"
+           ]
+          ]
+         }
+        },
+        "translation": [
+         "(r_pl_remp) * cos(radians(a_pl_remp))",
+         "(r_pl_remp) * sin(radians(a_pl_remp))",
+         "z_p"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "filetage": {
+          "d": "M_pl",
+          "z": [
+           "-l_pl",
+           "-c_mo"
+          ],
+          "segments": 12,
+          "filet": true
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": "a_pl_niv"
+         }
+        ],
+        "translation": [
+         "(R_o + r_cv1) * cos(radians(a_pl_niv))",
+         "(R_o + r_cv1) * sin(radians(a_pl_niv))",
+         "z_pl_niv"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "-l_pl - l_apl"
+           ],
+           [
+            "d_apl / 2",
+            "-l_pl - l_apl",
+            {
+             "chanfrein": "c_mo / 2"
+            }
+           ],
+           [
+            "d_apl / 2",
+            "-l_pl - e_vi"
+           ],
+           [
+            0,
+            "-l_pl - e_vi"
+           ]
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": "a_pl_niv"
+         }
+        ],
+        "translation": [
+         "(R_o + r_cv1) * cos(radians(a_pl_niv))",
+         "(R_o + r_cv1) * sin(radians(a_pl_niv))",
+         "z_pl_niv"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "filetage": {
+          "d": "M_pl",
+          "z": [
+           "-l_pl",
+           "-c_mo"
+          ],
+          "segments": 12,
+          "filet": true
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": "a_pl_vid"
+         }
+        ],
+        "translation": [
+         "(R_o + r_cv1) * cos(radians(a_pl_vid))",
+         "(R_o + r_cv1) * sin(radians(a_pl_vid))",
+         "z_pl_vid"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "revolution": {
+          "profil": [
+           [
+            0,
+            "-l_pl - l_apl"
+           ],
+           [
+            "d_apl / 2",
+            "-l_pl - l_apl",
+            {
+             "chanfrein": "c_mo / 2"
+            }
+           ],
+           [
+            "d_apl / 2",
+            "-l_pl - e_vi"
+           ],
+           [
+            0,
+            "-l_pl - e_vi"
+           ]
+          ]
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         },
+         {
+          "axe": "z",
+          "angle": "a_pl_vid"
+         }
+        ],
+        "translation": [
+         "(R_o + r_cv1) * cos(radians(a_pl_vid))",
+         "(R_o + r_cv1) * sin(radians(a_pl_vid))",
+         "z_pl_vid"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "bouchon_inter",
+   "groupe": "bloc",
+   "matiere": "caoutchouc",
+   "matiere_source": {
+    "source": "ABB",
+    "ou": "fig. 616 : disque noir au-dessus de l'arbre intermédiaire ; matière déduite"
+   },
+   "role": "bouchon noir qui ferme le logement de l'arbre intermédiaire, sur le dessus du carter",
+   "animation": "fixe",
+   "eclate": [
+    2.0
+   ],
+   "fiche": "abb_bouchons",
+   "carter": false,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "z_p - p_bi2 + j_sr"
+         ],
+         [
+          "r_bi2",
+          "z_p - p_bi2 + j_sr"
+         ],
+         [
+          "r_bi2",
+          "z_p - p_bi2 + e_bi2",
+          {
+           "conge": "c_mo"
+          }
+         ],
+         [
+          "r_bi2 - 2 * r_cv1 - c_mo",
+          "z_p - p_bi2 + e_bi2"
+         ],
+         [
+          "r_bi2 - 2 * r_cv1 - 2 * c_mo",
+          "z_p - p_bi2 + e_bi2 - c_mo"
+         ],
+         [
+          0,
+          "z_p - p_bi2 + e_bi2 - c_mo"
+         ]
+        ]
+       }
+      },
+      "translation": [
+       "xI",
+       0,
+       0
+      ]
+     }
     }
    ]
   },
@@ -3409,7 +4869,7 @@
       ],
       "couches": [
        {
-        "z": "z_p"
+        "z": "z_p + j_sr"
        },
        {
         "z": "z_p + e_b"
@@ -3451,10 +4911,10 @@
       },
       {
        "cylindre": {
-        "r": "r_jm",
+        "r": "r_jm + j_sr",
         "z": [
          "z_sp - 1",
-         "z_jm0 + w_jm"
+         "z_jm0 + w_jm + j_sr"
         ],
         "centre": [
          "xM",
@@ -3464,9 +4924,9 @@
       },
       {
        "cylindre": {
-        "r": "D_rm / 2",
+        "r": "D_rm / 2 + j_sr",
         "z": [
-         "z_rm0",
+         "z_rm0 - j_sr",
          "z_p + e_b + 1"
         ],
         "centre": [
@@ -3547,48 +5007,53 @@
    "carter": true,
    "construction": [
     {
-     "prisme": {
-      "contours": [
-       {
-        "polygone": [
-         [
-          "xM - (s_mx / 2)",
-          "-(s_my / 2)",
-          {
-           "conge": "r_cm"
+     "transformer": {
+      "forme": {
+       "prisme": {
+        "contours": [
+         {
+          "repete": {
+           "motif": [
+            [
+             "s_my / 2",
+             "s_my / 2 - n_cm",
+             {
+              "conge": "r_cm"
+             }
+            ],
+            [
+             "s_my / 2 - n_cm",
+             "s_my / 2 - n_cm",
+             {
+              "conge": "r_ncm"
+             }
+            ],
+            [
+             "s_my / 2 - n_cm",
+             "s_my / 2",
+             {
+              "conge": "r_cm"
+             }
+            ]
+           ],
+           "nombre": "2 * 2"
           }
-         ],
-         [
-          "xM + (s_mx / 2)",
-          "-(s_my / 2)",
-          {
-           "conge": "r_cm"
-          }
-         ],
-         [
-          "xM + (s_mx / 2)",
-          "(s_my / 2)",
-          {
-           "conge": "r_cm"
-          }
-         ],
-         [
-          "xM - (s_mx / 2)",
-          "(s_my / 2)",
-          {
-           "conge": "r_cm"
-          }
-         ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "z_p + e_b + j_sr"
+         },
+         {
+          "z": "z_p + e_b + L_cm - j_sr"
+         }
         ]
        }
-      ],
-      "couches": [
-       {
-        "z": "z_p + e_b"
-       },
-       {
-        "z": "z_p + e_b + L_cm"
-       }
+      },
+      "translation": [
+       "xM",
+       0,
+       0
       ]
      }
     },
@@ -3596,7 +5061,7 @@
      "percer": [
       {
        "cylindre": {
-        "r": "r_st_e",
+        "r": "r_st_e + j_sr",
         "z": [
          "z_p + e_b - 1",
          "z_p + e_b + L_cm + 1"
@@ -3604,282 +5069,6 @@
         "centre": [
          "xM",
          0
-        ]
-       }
-      }
-     ]
-    },
-    {
-     "percer": [
-      {
-       "boite": {
-        "x": [
-         "xM + -2 * p_rn - w_rn / 2",
-         "xM + -2 * p_rn + w_rn / 2"
-        ],
-        "y": [
-         "-1 * s_my / 2 - h_rn",
-         "-1 * s_my / 2 + h_rn"
-        ],
-        "z": [
-         "z_p + e_b + 2 * p_rn / 2",
-         "z_p + e_b + L_cm - p_rn"
-        ]
-       }
-      },
-      {
-       "boite": {
-        "x": [
-         "xM + -2 * p_rn - w_rn / 2",
-         "xM + -2 * p_rn + w_rn / 2"
-        ],
-        "y": [
-         "1 * s_my / 2 - h_rn",
-         "1 * s_my / 2 + h_rn"
-        ],
-        "z": [
-         "z_p + e_b + 2 * p_rn / 2",
-         "z_p + e_b + L_cm - L_pm - 2 * p_rn"
-        ]
-       }
-      },
-      {
-       "boite": {
-        "x": [
-         "xM + -1 * p_rn - w_rn / 2",
-         "xM + -1 * p_rn + w_rn / 2"
-        ],
-        "y": [
-         "-1 * s_my / 2 - h_rn",
-         "-1 * s_my / 2 + h_rn"
-        ],
-        "z": [
-         "z_p + e_b + 2 * p_rn / 2",
-         "z_p + e_b + L_cm - p_rn"
-        ]
-       }
-      },
-      {
-       "boite": {
-        "x": [
-         "xM + -1 * p_rn - w_rn / 2",
-         "xM + -1 * p_rn + w_rn / 2"
-        ],
-        "y": [
-         "1 * s_my / 2 - h_rn",
-         "1 * s_my / 2 + h_rn"
-        ],
-        "z": [
-         "z_p + e_b + 2 * p_rn / 2",
-         "z_p + e_b + L_cm - L_pm - 2 * p_rn"
-        ]
-       }
-      },
-      {
-       "boite": {
-        "x": [
-         "xM + 0 * p_rn - w_rn / 2",
-         "xM + 0 * p_rn + w_rn / 2"
-        ],
-        "y": [
-         "-1 * s_my / 2 - h_rn",
-         "-1 * s_my / 2 + h_rn"
-        ],
-        "z": [
-         "z_p + e_b + 2 * p_rn / 2",
-         "z_p + e_b + L_cm - p_rn"
-        ]
-       }
-      },
-      {
-       "boite": {
-        "x": [
-         "xM + 0 * p_rn - w_rn / 2",
-         "xM + 0 * p_rn + w_rn / 2"
-        ],
-        "y": [
-         "1 * s_my / 2 - h_rn",
-         "1 * s_my / 2 + h_rn"
-        ],
-        "z": [
-         "z_p + e_b + 2 * p_rn / 2",
-         "z_p + e_b + L_cm - L_pm - 2 * p_rn"
-        ]
-       }
-      },
-      {
-       "boite": {
-        "x": [
-         "xM + 1 * p_rn - w_rn / 2",
-         "xM + 1 * p_rn + w_rn / 2"
-        ],
-        "y": [
-         "-1 * s_my / 2 - h_rn",
-         "-1 * s_my / 2 + h_rn"
-        ],
-        "z": [
-         "z_p + e_b + 2 * p_rn / 2",
-         "z_p + e_b + L_cm - p_rn"
-        ]
-       }
-      },
-      {
-       "boite": {
-        "x": [
-         "xM + 1 * p_rn - w_rn / 2",
-         "xM + 1 * p_rn + w_rn / 2"
-        ],
-        "y": [
-         "1 * s_my / 2 - h_rn",
-         "1 * s_my / 2 + h_rn"
-        ],
-        "z": [
-         "z_p + e_b + 2 * p_rn / 2",
-         "z_p + e_b + L_cm - L_pm - 2 * p_rn"
-        ]
-       }
-      },
-      {
-       "boite": {
-        "x": [
-         "xM + 2 * p_rn - w_rn / 2",
-         "xM + 2 * p_rn + w_rn / 2"
-        ],
-        "y": [
-         "-1 * s_my / 2 - h_rn",
-         "-1 * s_my / 2 + h_rn"
-        ],
-        "z": [
-         "z_p + e_b + 2 * p_rn / 2",
-         "z_p + e_b + L_cm - p_rn"
-        ]
-       }
-      },
-      {
-       "boite": {
-        "x": [
-         "xM + 2 * p_rn - w_rn / 2",
-         "xM + 2 * p_rn + w_rn / 2"
-        ],
-        "y": [
-         "1 * s_my / 2 - h_rn",
-         "1 * s_my / 2 + h_rn"
-        ],
-        "z": [
-         "z_p + e_b + 2 * p_rn / 2",
-         "z_p + e_b + L_cm - L_pm - 2 * p_rn"
-        ]
-       }
-      },
-      {
-       "boite": {
-        "x": [
-         "xM - s_mx / 2 - h_rn",
-         "xM - s_mx / 2 + h_rn"
-        ],
-        "y": [
-         "-((2 * 1 + 1)) * p_rn - w_rn / 2",
-         "-((2 * 1 + 1)) * p_rn + w_rn / 2"
-        ],
-        "z": [
-         "z_p + e_b + p_rn",
-         "z_p + e_b + L_cm - p_rn"
-        ]
-       }
-      },
-      {
-       "boite": {
-        "x": [
-         "xM - s_mx / 2 - h_rn",
-         "xM - s_mx / 2 + h_rn"
-        ],
-        "y": [
-         "-(2) * p_rn - w_rn / 2",
-         "-(2) * p_rn + w_rn / 2"
-        ],
-        "z": [
-         "z_p + e_b + p_rn",
-         "z_p + e_b + L_cm - p_rn"
-        ]
-       }
-      },
-      {
-       "boite": {
-        "x": [
-         "xM - s_mx / 2 - h_rn",
-         "xM - s_mx / 2 + h_rn"
-        ],
-        "y": [
-         "-(1) * p_rn - w_rn / 2",
-         "-(1) * p_rn + w_rn / 2"
-        ],
-        "z": [
-         "z_p + e_b + p_rn",
-         "z_p + e_b + L_cm - p_rn"
-        ]
-       }
-      },
-      {
-       "boite": {
-        "x": [
-         "xM - s_mx / 2 - h_rn",
-         "xM - s_mx / 2 + h_rn"
-        ],
-        "y": [
-         "0 * p_rn - w_rn / 2",
-         "0 * p_rn + w_rn / 2"
-        ],
-        "z": [
-         "z_p + e_b + p_rn",
-         "z_p + e_b + L_cm - p_rn"
-        ]
-       }
-      },
-      {
-       "boite": {
-        "x": [
-         "xM - s_mx / 2 - h_rn",
-         "xM - s_mx / 2 + h_rn"
-        ],
-        "y": [
-         "1 * p_rn - w_rn / 2",
-         "1 * p_rn + w_rn / 2"
-        ],
-        "z": [
-         "z_p + e_b + p_rn",
-         "z_p + e_b + L_cm - p_rn"
-        ]
-       }
-      },
-      {
-       "boite": {
-        "x": [
-         "xM - s_mx / 2 - h_rn",
-         "xM - s_mx / 2 + h_rn"
-        ],
-        "y": [
-         "2 * p_rn - w_rn / 2",
-         "2 * p_rn + w_rn / 2"
-        ],
-        "z": [
-         "z_p + e_b + p_rn",
-         "z_p + e_b + L_cm - p_rn"
-        ]
-       }
-      },
-      {
-       "boite": {
-        "x": [
-         "xM - s_mx / 2 - h_rn",
-         "xM - s_mx / 2 + h_rn"
-        ],
-        "y": [
-         "(2 * 1 + 1) * p_rn - w_rn / 2",
-         "(2 * 1 + 1) * p_rn + w_rn / 2"
-        ],
-        "z": [
-         "z_p + e_b + p_rn",
-         "z_p + e_b + L_cm - p_rn"
         ]
        }
       }
@@ -3903,84 +5092,80 @@
    "carter": true,
    "construction": [
     {
-     "prisme": {
-      "contours": [
-       {
-        "polygone": [
-         [
-          "xM + dx_cr / 2 - (s_mx / 2 + dx_cr / 2)",
-          "-(s_my / 2)",
-          {
-           "conge": "r_cm"
-          }
-         ],
-         [
-          "xM + dx_cr / 2 + (s_mx / 2 + dx_cr / 2)",
-          "-(s_my / 2)",
-          {
-           "conge": "r_cm"
-          }
-         ],
-         [
-          "xM + dx_cr / 2 + (s_mx / 2 + dx_cr / 2)",
-          "(s_my / 2)",
-          {
-           "conge": "r_cm"
-          }
-         ],
-         [
-          "xM + dx_cr / 2 - (s_mx / 2 + dx_cr / 2)",
-          "(s_my / 2)",
-          {
-           "conge": "r_cm"
-          }
-         ]
-        ]
-       }
-      ],
-      "couches": [
-       {
-        "z": "z_p + e_b + L_cm"
-       },
-       {
-        "z": "z_p + e_b + L_cm + L_cr - t_m"
-       }
-      ]
-     }
-    },
-    {
-     "percer": [
-      {
+     "transformer": {
+      "forme": {
        "prisme": {
         "contours": [
          {
           "polygone": [
            [
-            "xM + dx_cr / 2 - (s_mx / 2 + dx_cr / 2 - t_m)",
-            "-(s_my / 2 - t_m)",
+            "s_mx / 2 + dx_cr - 0",
+            "-(s_my / 2 - 0) + c_cr + 0 * (sqrt(2) - 2)",
             {
-             "conge": "r_cri"
+             "conge": "r_cm"
             }
            ],
            [
-            "xM + dx_cr / 2 + (s_mx / 2 + dx_cr / 2 - t_m)",
-            "-(s_my / 2 - t_m)",
+            "s_mx / 2 + dx_cr - 0",
+            "s_my / 2 - 0 - (c_cr + 0 * (sqrt(2) - 2))",
             {
-             "conge": "r_cri"
+             "conge": "r_cm"
             }
            ],
            [
-            "xM + dx_cr / 2 + (s_mx / 2 + dx_cr / 2 - t_m)",
-            "(s_my / 2 - t_m)",
+            "s_mx / 2 + dx_cr - 0 - (c_cr + 0 * (sqrt(2) - 2))",
+            "s_my / 2 - 0",
             {
-             "conge": "r_cri"
+             "conge": "r_cm"
             }
            ],
            [
-            "xM + dx_cr / 2 - (s_mx / 2 + dx_cr / 2 - t_m)",
-            "(s_my / 2 - t_m)",
+            "-(s_my / 2 - n_cm - 0)",
+            "s_my / 2 - 0",
             {
-             "conge": "r_cri"
+             "conge": "r_cm"
+            }
+           ],
+           [
+            "-(s_my / 2 - n_cm - 0)",
+            "s_my / 2 - n_cm - 0",
+            {
+             "conge": "r_cm"
+            }
+           ],
+           [
+            "-(s_my / 2 - 0)",
+            "s_my / 2 - n_cm - 0",
+            {
+             "conge": "r_cm"
+            }
+           ],
+           [
+            "-(s_my / 2 - 0)",
+            "-(s_my / 2 - n_cm - 0)",
+            {
+             "conge": "r_cm"
+            }
+           ],
+           [
+            "-(s_my / 2 - n_cm - 0)",
+            "-(s_my / 2 - n_cm - 0)",
+            {
+             "conge": "r_cm"
+            }
+           ],
+           [
+            "-(s_my / 2 - n_cm - 0)",
+            "-(s_my / 2 - 0)",
+            {
+             "conge": "r_cm"
+            }
+           ],
+           [
+            "s_mx / 2 + dx_cr - 0 - (c_cr + 0 * (sqrt(2) - 2))",
+            "-(s_my / 2 - 0)",
+            {
+             "conge": "r_cm"
             }
            ]
           ]
@@ -3988,11 +5173,173 @@
         ],
         "couches": [
          {
-          "z": "z_fr0 + e_fd + e_fa + j_fr + L_fe"
+          "z": "z_p + e_b + L_cm"
          },
          {
-          "z": "z_p + e_b + L_cm + L_cr + 1"
+          "z": "z_p + e_b + L_cm + L_cr - t_m"
          }
+        ]
+       }
+      },
+      "translation": [
+       "xM",
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "polygone": [
+             [
+              "s_mx / 2 + dx_cr - t_m",
+              "-(s_my / 2 - t_m) + c_cr + t_m * (sqrt(2) - 2)",
+              {
+               "conge": "r_cri"
+              }
+             ],
+             [
+              "s_mx / 2 + dx_cr - t_m",
+              "s_my / 2 - t_m - (c_cr + t_m * (sqrt(2) - 2))",
+              {
+               "conge": "r_cri"
+              }
+             ],
+             [
+              "s_mx / 2 + dx_cr - t_m - (c_cr + t_m * (sqrt(2) - 2))",
+              "s_my / 2 - t_m",
+              {
+               "conge": "r_cri"
+              }
+             ],
+             [
+              "-(s_my / 2 - n_cm - t_m)",
+              "s_my / 2 - t_m",
+              {
+               "conge": "r_cri"
+              }
+             ],
+             [
+              "-(s_my / 2 - n_cm - t_m)",
+              "s_my / 2 - n_cm - t_m",
+              {
+               "conge": "r_cri"
+              }
+             ],
+             [
+              "-(s_my / 2 - t_m)",
+              "s_my / 2 - n_cm - t_m",
+              {
+               "conge": "r_cri"
+              }
+             ],
+             [
+              "-(s_my / 2 - t_m)",
+              "-(s_my / 2 - n_cm - t_m)",
+              {
+               "conge": "r_cri"
+              }
+             ],
+             [
+              "-(s_my / 2 - n_cm - t_m)",
+              "-(s_my / 2 - n_cm - t_m)",
+              {
+               "conge": "r_cri"
+              }
+             ],
+             [
+              "-(s_my / 2 - n_cm - t_m)",
+              "-(s_my / 2 - t_m)",
+              {
+               "conge": "r_cri"
+              }
+             ],
+             [
+              "s_mx / 2 + dx_cr - t_m - (c_cr + t_m * (sqrt(2) - 2))",
+              "-(s_my / 2 - t_m)",
+              {
+               "conge": "r_cri"
+              }
+             ]
+            ]
+           }
+          ],
+          "couches": [
+           {
+            "z": "z_fr0 + e_fd + e_fa + j_fr + L_fe"
+           },
+           {
+            "z": "z_p + e_b + L_cm + L_cr + 1"
+           }
+          ]
+         }
+        },
+        "translation": [
+         "xM",
+         0,
+         0
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "unir": [
+      {
+       "cylindre": {
+        "r": "r_bca",
+        "z": [
+         "z_fr0 + e_fd + e_fa + j_fr + L_fe - 1",
+         "z_p + e_b + L_cm + L_cr - t_m"
+        ],
+        "centre": [
+         "xM + x_ca1",
+         "y_ca1"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_bca",
+        "z": [
+         "z_fr0 + e_fd + e_fa + j_fr + L_fe - 1",
+         "z_p + e_b + L_cm + L_cr - t_m"
+        ],
+        "centre": [
+         "xM + x_ca1",
+         "-y_ca1"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_bca",
+        "z": [
+         "z_fr0 + e_fd + e_fa + j_fr + L_fe - 1",
+         "z_p + e_b + L_cm + L_cr - t_m"
+        ],
+        "centre": [
+         "xM + -x_ca0",
+         "y_ca0"
+        ]
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_bca",
+        "z": [
+         "z_fr0 + e_fd + e_fa + j_fr + L_fe - 1",
+         "z_p + e_b + L_cm + L_cr - t_m"
+        ],
+        "centre": [
+         "xM + -x_ca0",
+         "-y_ca0"
         ]
        }
       }
@@ -4010,6 +5357,58 @@
         "centre": [
          "xM",
          0
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "boite": {
+        "x": [
+         "xM + x_fph - 2 * r_fph",
+         "xM + x_fph + 2 * r_fph"
+        ],
+        "y": [
+         "y_fph - 2 * p_fph",
+         "y_fph + 2 * p_fph"
+        ],
+        "z": [
+         "z_p + e_b + L_cm - 1",
+         "z_cn + h_poc"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "xM + x_poc",
+         "xM + s_mx / 2 + dx_cr + 1"
+        ],
+        "y": [
+         "y_mp - w_poc",
+         "y_mp + w_poc"
+        ],
+        "z": [
+         "z_cn - h_poc",
+         "z_cn + h_poc"
+        ]
+       }
+      },
+      {
+       "boite": {
+        "x": [
+         "xM + x_poc",
+         "xM + s_mx / 2 + dx_cr + 1"
+        ],
+        "y": [
+         "y_fb - w_poc2",
+         "y_fb + w_poc2"
+        ],
+        "z": [
+         "z_cn - h_poc / 2 - 1",
+         "z_cn + h_poc"
         ]
        }
       }
@@ -4049,10 +5448,10 @@
       },
       {
        "cylindre": {
-        "r": "D_rm / 2",
+        "r": "D_rm / 2 + j_sr",
         "z": [
          "z_p + e_b + L_cm - 1",
-         "z_p + e_b + L_cm + w_rm"
+         "z_p + e_b + L_cm + w_rm + j_sr"
         ],
         "centre": [
          "xM",
@@ -4068,8 +5467,8 @@
          "z_p + e_b + L_cm + L_cr - t_m + 1"
         ],
         "centre": [
-         "xM + s_mx / 2 + dx_cr - p_ca",
-         "s_my / 2 - p_ca"
+         "xM + x_ca1",
+         "y_ca1"
         ],
         "segments": 12
        }
@@ -4082,8 +5481,8 @@
          "z_p + e_b + L_cm + L_cr - t_m + 1"
         ],
         "centre": [
-         "xM + s_mx / 2 + dx_cr - p_ca",
-         "p_ca - s_my / 2"
+         "xM + x_ca1",
+         "-y_ca1"
         ],
         "segments": 12
        }
@@ -4096,8 +5495,8 @@
          "z_p + e_b + L_cm + L_cr - t_m + 1"
         ],
         "centre": [
-         "xM + p_ca - s_mx / 2",
-         "s_my / 2 - p_ca"
+         "xM + -x_ca0",
+         "y_ca0"
         ],
         "segments": 12
        }
@@ -4110,8 +5509,8 @@
          "z_p + e_b + L_cm + L_cr - t_m + 1"
         ],
         "centre": [
-         "xM + p_ca - s_mx / 2",
-         "p_ca - s_my / 2"
+         "xM + -x_ca0",
+         "-y_ca0"
         ],
         "segments": 12
        }
@@ -4136,48 +5535,99 @@
    "carter": true,
    "construction": [
     {
-     "prisme": {
-      "contours": [
-       {
-        "polygone": [
-         [
-          "xM + dx_cr / 2 - (s_mx / 2 + dx_cr / 2)",
-          "-(s_my / 2)",
-          {
-           "conge": "r_cm"
-          }
-         ],
-         [
-          "xM + dx_cr / 2 + (s_mx / 2 + dx_cr / 2)",
-          "-(s_my / 2)",
-          {
-           "conge": "r_cm"
-          }
-         ],
-         [
-          "xM + dx_cr / 2 + (s_mx / 2 + dx_cr / 2)",
-          "(s_my / 2)",
-          {
-           "conge": "r_cm"
-          }
-         ],
-         [
-          "xM + dx_cr / 2 - (s_mx / 2 + dx_cr / 2)",
-          "(s_my / 2)",
-          {
-           "conge": "r_cm"
-          }
-         ]
+     "transformer": {
+      "forme": {
+       "prisme": {
+        "contours": [
+         {
+          "polygone": [
+           [
+            "s_mx / 2 + dx_cr - 0",
+            "-(s_my / 2 - 0) + c_cr + 0 * (sqrt(2) - 2)",
+            {
+             "conge": "r_cm"
+            }
+           ],
+           [
+            "s_mx / 2 + dx_cr - 0",
+            "s_my / 2 - 0 - (c_cr + 0 * (sqrt(2) - 2))",
+            {
+             "conge": "r_cm"
+            }
+           ],
+           [
+            "s_mx / 2 + dx_cr - 0 - (c_cr + 0 * (sqrt(2) - 2))",
+            "s_my / 2 - 0",
+            {
+             "conge": "r_cm"
+            }
+           ],
+           [
+            "-(s_my / 2 - n_cm - 0)",
+            "s_my / 2 - 0",
+            {
+             "conge": "r_cm"
+            }
+           ],
+           [
+            "-(s_my / 2 - n_cm - 0)",
+            "s_my / 2 - n_cm - 0",
+            {
+             "conge": "r_cm"
+            }
+           ],
+           [
+            "-(s_my / 2 - 0)",
+            "s_my / 2 - n_cm - 0",
+            {
+             "conge": "r_cm"
+            }
+           ],
+           [
+            "-(s_my / 2 - 0)",
+            "-(s_my / 2 - n_cm - 0)",
+            {
+             "conge": "r_cm"
+            }
+           ],
+           [
+            "-(s_my / 2 - n_cm - 0)",
+            "-(s_my / 2 - n_cm - 0)",
+            {
+             "conge": "r_cm"
+            }
+           ],
+           [
+            "-(s_my / 2 - n_cm - 0)",
+            "-(s_my / 2 - 0)",
+            {
+             "conge": "r_cm"
+            }
+           ],
+           [
+            "s_mx / 2 + dx_cr - 0 - (c_cr + 0 * (sqrt(2) - 2))",
+            "-(s_my / 2 - 0)",
+            {
+             "conge": "r_cm"
+            }
+           ]
+          ]
+         }
+        ],
+        "couches": [
+         {
+          "z": "z_p + e_b + L_cm + L_cr - t_m + j_sr"
+         },
+         {
+          "z": "z_p + e_b + L_cm + L_cr"
+         }
         ]
        }
-      ],
-      "couches": [
-       {
-        "z": "z_p + e_b + L_cm + L_cr - t_m"
-       },
-       {
-        "z": "z_p + e_b + L_cm + L_cr"
-       }
+      },
+      "translation": [
+       "xM",
+       0,
+       0
       ]
      }
     },
@@ -4191,8 +5641,8 @@
          "z_p + e_b + L_cm + L_cr"
         ],
         "centre": [
-         "xM + s_mx / 2 + dx_cr - p_ca",
-         "s_my / 2 - p_ca"
+         "xM + x_ca1",
+         "y_ca1"
         ],
         "segments": 12
        }
@@ -4205,8 +5655,8 @@
          "z_p + e_b + L_cm + L_cr"
         ],
         "centre": [
-         "xM + s_mx / 2 + dx_cr - p_ca",
-         "p_ca - s_my / 2"
+         "xM + x_ca1",
+         "-y_ca1"
         ],
         "segments": 12
        }
@@ -4219,8 +5669,8 @@
          "z_p + e_b + L_cm + L_cr"
         ],
         "centre": [
-         "xM + p_ca - s_mx / 2",
-         "s_my / 2 - p_ca"
+         "xM + -x_ca0",
+         "y_ca0"
         ],
         "segments": 12
        }
@@ -4233,8 +5683,8 @@
          "z_p + e_b + L_cm + L_cr"
         ],
         "centre": [
-         "xM + p_ca - s_mx / 2",
-         "p_ca - s_my / 2"
+         "xM + -x_ca0",
+         "-y_ca0"
         ],
         "segments": 12
        }
@@ -4247,8 +5697,8 @@
          "z_p + e_b + L_cm + L_cr + 1"
         ],
         "centre": [
-         "xM + s_mx / 2 + dx_cr - p_ca",
-         "s_my / 2 - p_ca"
+         "xM + x_ca1",
+         "y_ca1"
         ],
         "segments": 20
        }
@@ -4261,8 +5711,8 @@
          "z_p + e_b + L_cm + L_cr + 1"
         ],
         "centre": [
-         "xM + s_mx / 2 + dx_cr - p_ca",
-         "p_ca - s_my / 2"
+         "xM + x_ca1",
+         "-y_ca1"
         ],
         "segments": 20
        }
@@ -4275,8 +5725,8 @@
          "z_p + e_b + L_cm + L_cr + 1"
         ],
         "centre": [
-         "xM + p_ca - s_mx / 2",
-         "s_my / 2 - p_ca"
+         "xM + -x_ca0",
+         "y_ca0"
         ],
         "segments": 20
        }
@@ -4289,8 +5739,8 @@
          "z_p + e_b + L_cm + L_cr + 1"
         ],
         "centre": [
-         "xM + p_ca - s_mx / 2",
-         "p_ca - s_my / 2"
+         "xM + -x_ca0",
+         "-y_ca0"
         ],
         "segments": 20
        }
@@ -4311,7 +5761,7 @@
    "eclate": [
     10.0
    ],
-   "fiche": "abb_moteur_arriere",
+   "fiche": "abb_connecteur",
    "carter": false,
    "construction": [
     {
@@ -4842,7 +6292,7 @@
    "eclate": [
     10.0
    ],
-   "fiche": "abb_moteur_arriere",
+   "fiche": "abb_connecteur",
    "carter": false,
    "detail": true,
    "construction": [
@@ -5090,8 +6540,8 @@
              "vis": {
               "d": "M_vmp",
               "L": "L_vcn",
-              "filet": true,
-              "segments": 12
+              "filet": false,
+              "segments": 10
              }
             },
             "rotation": [
@@ -5117,8 +6567,8 @@
              "vis": {
               "d": "M_vmp",
               "L": "L_vcn",
-              "filet": true,
-              "segments": 12
+              "filet": false,
+              "segments": 10
              }
             },
             "rotation": [
@@ -5144,8 +6594,8 @@
              "vis": {
               "d": "M_vmp",
               "L": "L_vcn",
-              "filet": true,
-              "segments": 12
+              "filet": false,
+              "segments": 10
              }
             },
             "rotation": [
@@ -5171,8 +6621,8 @@
              "vis": {
               "d": "M_vmp",
               "L": "L_vcn",
-              "filet": true,
-              "segments": 12
+              "filet": false,
+              "segments": 10
              }
             },
             "rotation": [
@@ -5217,8 +6667,8 @@
              "vis": {
               "d": "M_vfb",
               "L": "L_vcn",
-              "filet": true,
-              "segments": 12
+              "filet": false,
+              "segments": 10
              }
             },
             "rotation": [
@@ -5244,8 +6694,8 @@
              "vis": {
               "d": "M_vfb",
               "L": "L_vcn",
-              "filet": true,
-              "segments": 12
+              "filet": false,
+              "segments": 10
              }
             },
             "rotation": [
@@ -5376,12 +6826,12 @@
   {
    "nom": "moteur_plaque",
    "groupe": "bloc",
-   "matiere": "alu_brut",
+   "matiere": "plastique",
    "matiere_source": {
     "source": "ABB",
     "ou": "p. 204 : « Motor with pinion ax1-3 » 3HAC023938-001 ; mise en page déduite"
    },
-   "role": "plaque signalétique du moteur",
+   "role": "plaque signalétique du moteur : étiquette imprimée, collée",
    "animation": "fixe",
    "eclate": [
     5.5
@@ -5536,21 +6986,6 @@
          }
         },
         {
-         "texte": {
-          "t": "POWER R3.MP   FEEDBACK R3.FB",
-          "h": "h_p2",
-          "z": [
-           "e_pm",
-           "e_pm + e_tx"
-          ],
-          "place": [
-           "p_rn / 2 - L_pm / 2",
-           "-(2 + 1) * h_p2 - 2 * 2"
-          ],
-          "largeur": "L_pm - p_rn"
-         }
-        },
-        {
          "boite": {
           "x": [
            "p_rn / 2 - L_pm / 2",
@@ -5575,22 +7010,6 @@
           "y": [
            "-2 * h_p2 + 1 / 2",
            "-2 * h_p2 + 1 / 2 + w_fl"
-          ],
-          "z": [
-           "e_pm",
-           "e_pm + e_tx"
-          ]
-         }
-        },
-        {
-         "boite": {
-          "x": [
-           "p_rn / 2 - L_pm / 2",
-           "L_pm / 2 - p_rn / 2"
-          ],
-          "y": [
-           "-(2 + 1) * h_p2 - 2 + 1 / 2",
-           "-(2 + 1) * h_p2 - 2 + 1 / 2 + w_fl"
           ],
           "z": [
            "e_pm",
@@ -5640,23 +7059,23 @@
       "L": "L_ca",
       "z_appui": "z_p + e_b + L_cm + L_cr - h_lca",
       "sens": -1,
-      "segments": 12,
+      "segments": 8,
       "centres": [
        [
-        "xM + s_mx / 2 + dx_cr - p_ca",
-        "s_my / 2 - p_ca"
+        "xM + x_ca1",
+        "y_ca1"
        ],
        [
-        "xM + s_mx / 2 + dx_cr - p_ca",
-        "p_ca - s_my / 2"
+        "xM + x_ca1",
+        "-y_ca1"
        ],
        [
-        "xM + p_ca - s_mx / 2",
-        "s_my / 2 - p_ca"
+        "xM + -x_ca0",
+        "y_ca0"
        ],
        [
-        "xM + p_ca - s_mx / 2",
-        "p_ca - s_my / 2"
+        "xM + -x_ca0",
+        "-y_ca0"
        ]
       ],
       "partie": "corps"
@@ -5685,23 +7104,23 @@
       "L": "L_ca",
       "z_appui": "z_p + e_b + L_cm + L_cr - h_lca",
       "sens": -1,
-      "segments": 12,
+      "segments": 8,
       "centres": [
        [
-        "xM + s_mx / 2 + dx_cr - p_ca",
-        "s_my / 2 - p_ca"
+        "xM + x_ca1",
+        "y_ca1"
        ],
        [
-        "xM + s_mx / 2 + dx_cr - p_ca",
-        "p_ca - s_my / 2"
+        "xM + x_ca1",
+        "-y_ca1"
        ],
        [
-        "xM + p_ca - s_mx / 2",
-        "s_my / 2 - p_ca"
+        "xM + -x_ca0",
+        "y_ca0"
        ],
        [
-        "xM + p_ca - s_mx / 2",
-        "p_ca - s_my / 2"
+        "xM + -x_ca0",
+        "-y_ca0"
        ]
       ],
       "partie": "filets"
@@ -5722,7 +7141,7 @@
    "eclate": [
     10.0
    ],
-   "fiche": "abb_moteur_arriere",
+   "fiche": "abb_connecteur",
    "carter": false,
    "construction": [
     {
@@ -6076,6 +7495,356 @@
          "z_cn + ((2 * 2 + 0)) / 2 * p_brc"
         ]
        }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_br + 2 * j_fb",
+          "z": [
+           "-l_que",
+           "-e_vi"
+          ],
+          "segments": 8
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "xM + s_mx / 2 + dx_cr",
+         "y_mp",
+         "z_cn + -((2 * 1 + 1)) / 2 * p_br"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_br + 2 * j_fb",
+          "z": [
+           "-l_que",
+           "-e_vi"
+          ],
+          "segments": 8
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "xM + s_mx / 2 + dx_cr",
+         "y_mp",
+         "z_cn + -(1) / 2 * p_br"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_br + 2 * j_fb",
+          "z": [
+           "-l_que",
+           "-e_vi"
+          ],
+          "segments": 8
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "xM + s_mx / 2 + dx_cr",
+         "y_mp",
+         "z_cn + (1) / 2 * p_br"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_br + 2 * j_fb",
+          "z": [
+           "-l_que",
+           "-e_vi"
+          ],
+          "segments": 8
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "xM + s_mx / 2 + dx_cr",
+         "y_mp",
+         "z_cn + ((2 * 1 + 1)) / 2 * p_br"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_brc + j_fb",
+          "z": [
+           "-l_que",
+           "-e_vi"
+          ],
+          "segments": 8
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "xM + s_mx / 2 + dx_cr",
+         "y_fb + -(1) / 2 * p_brc",
+         "z_cn + -((2 * 2 + 0)) / 2 * p_brc"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_brc + j_fb",
+          "z": [
+           "-l_que",
+           "-e_vi"
+          ],
+          "segments": 8
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "xM + s_mx / 2 + dx_cr",
+         "y_fb + (1) / 2 * p_brc",
+         "z_cn + -((2 * 2 + 0)) / 2 * p_brc"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_brc + j_fb",
+          "z": [
+           "-l_que",
+           "-e_vi"
+          ],
+          "segments": 8
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "xM + s_mx / 2 + dx_cr",
+         "y_fb + -(1) / 2 * p_brc",
+         "z_cn + -(2) / 2 * p_brc"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_brc + j_fb",
+          "z": [
+           "-l_que",
+           "-e_vi"
+          ],
+          "segments": 8
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "xM + s_mx / 2 + dx_cr",
+         "y_fb + (1) / 2 * p_brc",
+         "z_cn + -(2) / 2 * p_brc"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_brc + j_fb",
+          "z": [
+           "-l_que",
+           "-e_vi"
+          ],
+          "segments": 8
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "xM + s_mx / 2 + dx_cr",
+         "y_fb + -(1) / 2 * p_brc",
+         "z_cn + 0"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_brc + j_fb",
+          "z": [
+           "-l_que",
+           "-e_vi"
+          ],
+          "segments": 8
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "xM + s_mx / 2 + dx_cr",
+         "y_fb + (1) / 2 * p_brc",
+         "z_cn + 0"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_brc + j_fb",
+          "z": [
+           "-l_que",
+           "-e_vi"
+          ],
+          "segments": 8
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "xM + s_mx / 2 + dx_cr",
+         "y_fb + -(1) / 2 * p_brc",
+         "z_cn + (2) / 2 * p_brc"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_brc + j_fb",
+          "z": [
+           "-l_que",
+           "-e_vi"
+          ],
+          "segments": 8
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "xM + s_mx / 2 + dx_cr",
+         "y_fb + (1) / 2 * p_brc",
+         "z_cn + (2) / 2 * p_brc"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_brc + j_fb",
+          "z": [
+           "-l_que",
+           "-e_vi"
+          ],
+          "segments": 8
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "xM + s_mx / 2 + dx_cr",
+         "y_fb + -(1) / 2 * p_brc",
+         "z_cn + ((2 * 2 + 0)) / 2 * p_brc"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "cylindre": {
+          "r": "r_brc + j_fb",
+          "z": [
+           "-l_que",
+           "-e_vi"
+          ],
+          "segments": 8
+         }
+        },
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 90
+         }
+        ],
+        "translation": [
+         "xM + s_mx / 2 + dx_cr",
+         "y_fb + (1) / 2 * p_brc",
+         "z_cn + ((2 * 2 + 0)) / 2 * p_brc"
+        ]
+       }
       }
      ]
     }
@@ -6127,12 +7896,12 @@
              "-b_om / 2"
             ],
             [
-             "(r_bm + h_cm) * cos(radians(tau_em)) + w_dm / 2 * sin(radians(tau_em))",
-             "-((r_bm + h_cm) * sin(radians(tau_em)) - w_dm / 2 * cos(radians(tau_em)))"
+             "(r_bm + h_cm) * cos(radians(tau_em)) + (w_dm / 2 - 0) * sin(radians(tau_em))",
+             "-((r_bm + h_cm) * sin(radians(tau_em)) - (w_dm / 2 - 0) * cos(radians(tau_em)))"
             ],
             [
-             "(t_fm) * cos(radians(tau_em)) + w_dm / 2 * sin(radians(tau_em))",
-             "-((t_fm) * sin(radians(tau_em)) - w_dm / 2 * cos(radians(tau_em)))"
+             "(t_fm) * cos(radians(tau_em)) + (w_dm / 2 - 0) * sin(radians(tau_em))",
+             "-((t_fm) * sin(radians(tau_em)) - (w_dm / 2 - 0) * cos(radians(tau_em)))"
             ],
             {
              "arc": {
@@ -6147,12 +7916,12 @@
              }
             },
             [
-             "(t_fm) * cos(radians(tau_em)) + w_dm / 2 * sin(radians(tau_em))",
-             "((t_fm) * sin(radians(tau_em)) - w_dm / 2 * cos(radians(tau_em)))"
+             "(t_fm) * cos(radians(tau_em)) + (w_dm / 2 - 0) * sin(radians(tau_em))",
+             "((t_fm) * sin(radians(tau_em)) - (w_dm / 2 - 0) * cos(radians(tau_em)))"
             ],
             [
-             "(r_bm + h_cm) * cos(radians(tau_em)) + w_dm / 2 * sin(radians(tau_em))",
-             "((r_bm + h_cm) * sin(radians(tau_em)) - w_dm / 2 * cos(radians(tau_em)))"
+             "(r_bm + h_cm) * cos(radians(tau_em)) + (w_dm / 2 - 0) * sin(radians(tau_em))",
+             "((r_bm + h_cm) * sin(radians(tau_em)) - (w_dm / 2 - 0) * cos(radians(tau_em)))"
             ],
             [
              "r_bm",
@@ -6244,6 +8013,839 @@
    "detail": true
   },
   {
+   "nom": "moteur_isolants",
+   "groupe": "bloc",
+   "matiere": "polyamide",
+   "matiere_source": {
+    "deduite": "flasques isolants moulés, forme courante des bobinages concentrés (non publiés)"
+   },
+   "role": "isolants entre les têtes de bobines et les tôles, aux deux bouts du stator",
+   "animation": "fixe",
+   "eclate": [
+    5.0
+   ],
+   "fiche": "abb_moteur_actif",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "cercle": {
+             "r": "r_fm + e_im"
+            }
+           },
+           {
+            "repete": {
+             "motif": [
+              {
+               "arc": {
+                "centre": [
+                 0,
+                 0
+                ],
+                "rayon": "r_st_i",
+                "de": "-2 * tau_em + degrees(asin(b_om / 2 / r_st_i))",
+                "a": "-(degrees(asin(b_om / 2 / r_st_i)))",
+                "pas": 5
+               }
+              },
+              [
+               "r_bm",
+               "-b_om / 2"
+              ],
+              [
+               "(r_bm + h_cm) * cos(radians(tau_em)) + (w_dm / 2 - e_isv) * sin(radians(tau_em))",
+               "-((r_bm + h_cm) * sin(radians(tau_em)) - (w_dm / 2 - e_isv) * cos(radians(tau_em)))"
+              ],
+              [
+               "(t_fm) * cos(radians(tau_em)) + (w_dm / 2 - e_isv) * sin(radians(tau_em))",
+               "-((t_fm) * sin(radians(tau_em)) - (w_dm / 2 - e_isv) * cos(radians(tau_em)))"
+              ],
+              {
+               "arc": {
+                "centre": [
+                 0,
+                 0
+                ],
+                "rayon": "r_fm",
+                "de": "-th_fm",
+                "a": "th_fm",
+                "pas": 5
+               }
+              },
+              [
+               "(t_fm) * cos(radians(tau_em)) + (w_dm / 2 - e_isv) * sin(radians(tau_em))",
+               "((t_fm) * sin(radians(tau_em)) - (w_dm / 2 - e_isv) * cos(radians(tau_em)))"
+              ],
+              [
+               "(r_bm + h_cm) * cos(radians(tau_em)) + (w_dm / 2 - e_isv) * sin(radians(tau_em))",
+               "((r_bm + h_cm) * sin(radians(tau_em)) - (w_dm / 2 - e_isv) * cos(radians(tau_em)))"
+              ],
+              [
+               "r_bm",
+               "b_om / 2"
+              ]
+             ],
+             "nombre": "Z_em"
+            }
+           }
+          ],
+          "couches": [
+           {
+            "z": "z_st0 - e_im + e_vi"
+           },
+           {
+            "z": "z_st0 - e_vi"
+           }
+          ]
+         }
+        },
+        "translation": [
+         "xM",
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "prisme": {
+          "contours": [
+           {
+            "cercle": {
+             "r": "r_fm + e_im"
+            }
+           },
+           {
+            "repete": {
+             "motif": [
+              {
+               "arc": {
+                "centre": [
+                 0,
+                 0
+                ],
+                "rayon": "r_st_i",
+                "de": "-2 * tau_em + degrees(asin(b_om / 2 / r_st_i))",
+                "a": "-(degrees(asin(b_om / 2 / r_st_i)))",
+                "pas": 5
+               }
+              },
+              [
+               "r_bm",
+               "-b_om / 2"
+              ],
+              [
+               "(r_bm + h_cm) * cos(radians(tau_em)) + (w_dm / 2 - e_isv) * sin(radians(tau_em))",
+               "-((r_bm + h_cm) * sin(radians(tau_em)) - (w_dm / 2 - e_isv) * cos(radians(tau_em)))"
+              ],
+              [
+               "(t_fm) * cos(radians(tau_em)) + (w_dm / 2 - e_isv) * sin(radians(tau_em))",
+               "-((t_fm) * sin(radians(tau_em)) - (w_dm / 2 - e_isv) * cos(radians(tau_em)))"
+              ],
+              {
+               "arc": {
+                "centre": [
+                 0,
+                 0
+                ],
+                "rayon": "r_fm",
+                "de": "-th_fm",
+                "a": "th_fm",
+                "pas": 5
+               }
+              },
+              [
+               "(t_fm) * cos(radians(tau_em)) + (w_dm / 2 - e_isv) * sin(radians(tau_em))",
+               "((t_fm) * sin(radians(tau_em)) - (w_dm / 2 - e_isv) * cos(radians(tau_em)))"
+              ],
+              [
+               "(r_bm + h_cm) * cos(radians(tau_em)) + (w_dm / 2 - e_isv) * sin(radians(tau_em))",
+               "((r_bm + h_cm) * sin(radians(tau_em)) - (w_dm / 2 - e_isv) * cos(radians(tau_em)))"
+              ],
+              [
+               "r_bm",
+               "b_om / 2"
+              ]
+             ],
+             "nombre": "Z_em"
+            }
+           }
+          ],
+          "couches": [
+           {
+            "z": "z_st0 + L_st + e_vi"
+           },
+           {
+            "z": "z_st0 + L_st + e_im - e_vi"
+           }
+          ]
+         }
+        },
+        "translation": [
+         "xM",
+         0,
+         0
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "moteur_liaisons",
+   "groupe": "bloc",
+   "matiere": "gaine_blanche",
+   "matiere_source": {
+    "deduite": "fils gainés (non publiés)"
+   },
+   "role": "liaisons des bobines entre elles : trois phases et point neutre, couchées sur les têtes",
+   "animation": "fixe",
+   "eclate": [
+    5.0
+   ],
+   "fiche": "abb_moteur_actif",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "tore": {
+          "R": "r_dph - 2 * r_lb - j_bm",
+          "r": "r_lb",
+          "z": "z_st0 + L_st + d_bt + r_lb",
+          "segments_section": 8
+         }
+        },
+        "translation": [
+         "xM",
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "tore": {
+          "R": "r_dph",
+          "r": "r_lb",
+          "z": "z_st0 + L_st + d_bt + r_lb",
+          "segments_section": 8
+         }
+        },
+        "translation": [
+         "xM",
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "tore": {
+          "R": "r_dph + 2 * r_lb + j_bm",
+          "r": "r_lb",
+          "z": "z_st0 + L_st + d_bt + r_lb",
+          "segments_section": 8
+         }
+        },
+        "translation": [
+         "xM",
+         0,
+         0
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "moteur_fils_noir",
+   "groupe": "bloc",
+   "matiere": "caoutchouc",
+   "matiere_source": {
+    "deduite": "fils isolés (couleurs non publiées)"
+   },
+   "role": "fils des trois phases, du bobinage à l'embase R3.MP, par le passage à côté du frein",
+   "animation": "fixe",
+   "eclate": [
+    9.0
+   ],
+   "fiche": "abb_fils",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "tube": {
+        "chemin": [
+         [
+          "xM + sqrt((r_dph) ** 2 - (y_fph + -(1) / 2 * p_fph) ** 2)",
+          "y_fph + -(1) / 2 * p_fph",
+          "z_st0 + L_st + d_bt + r_lb"
+         ],
+         [
+          "xM + sqrt((r_dph) ** 2 - (y_fph + -(1) / 2 * p_fph) ** 2)",
+          "y_fph + -(1) / 2 * p_fph",
+          "z_st0 + L_st + d_bt + h_dph"
+         ],
+         [
+          "xM + x_fph",
+          "y_fph + -(1) / 2 * p_fph",
+          "z_st0 + L_st + d_bt + 2 * h_dph"
+         ],
+         [
+          "xM + x_fph",
+          "y_fph + -(1) / 2 * p_fph",
+          "z_cn + -(1) / 2 * p_br"
+         ],
+         [
+          "xM + x_fph + h_dph + r_fph",
+          "y_mp",
+          "z_cn + -(1) / 2 * p_br"
+         ],
+         [
+          "xM + s_mx / 2 + dx_cr - l_que",
+          "y_mp",
+          "z_cn + -(1) / 2 * p_br"
+         ]
+        ],
+        "r": "r_fph",
+        "pli": "pli_f",
+        "segments_section": 8,
+        "pas": 4
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "xM + sqrt((r_dph) ** 2 - (y_fph + (1) / 2 * p_fph) ** 2)",
+          "y_fph + (1) / 2 * p_fph",
+          "z_st0 + L_st + d_bt + r_lb"
+         ],
+         [
+          "xM + sqrt((r_dph) ** 2 - (y_fph + (1) / 2 * p_fph) ** 2)",
+          "y_fph + (1) / 2 * p_fph",
+          "z_st0 + L_st + d_bt + h_dph"
+         ],
+         [
+          "xM + x_fph",
+          "y_fph + (1) / 2 * p_fph",
+          "z_st0 + L_st + d_bt + 2 * h_dph"
+         ],
+         [
+          "xM + x_fph",
+          "y_fph + (1) / 2 * p_fph",
+          "z_cn + (1) / 2 * p_br"
+         ],
+         [
+          "xM + x_fph + h_dph + r_fph",
+          "y_mp",
+          "z_cn + (1) / 2 * p_br"
+         ],
+         [
+          "xM + s_mx / 2 + dx_cr - l_que",
+          "y_mp",
+          "z_cn + (1) / 2 * p_br"
+         ]
+        ],
+        "r": "r_fph",
+        "pli": "pli_f",
+        "segments_section": 8,
+        "pas": 4
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "xM + sqrt((r_dph) ** 2 - (y_fph + ((2 * 1 + 1)) / 2 * p_fph) ** 2)",
+          "y_fph + ((2 * 1 + 1)) / 2 * p_fph",
+          "z_st0 + L_st + d_bt + r_lb"
+         ],
+         [
+          "xM + sqrt((r_dph) ** 2 - (y_fph + ((2 * 1 + 1)) / 2 * p_fph) ** 2)",
+          "y_fph + ((2 * 1 + 1)) / 2 * p_fph",
+          "z_st0 + L_st + d_bt + h_dph"
+         ],
+         [
+          "xM + x_fph",
+          "y_fph + ((2 * 1 + 1)) / 2 * p_fph",
+          "z_st0 + L_st + d_bt + 2 * h_dph"
+         ],
+         [
+          "xM + x_fph",
+          "y_fph + ((2 * 1 + 1)) / 2 * p_fph",
+          "z_cn + ((2 * 1 + 1)) / 2 * p_br"
+         ],
+         [
+          "xM + x_fph + h_dph + r_fph",
+          "y_mp",
+          "z_cn + ((2 * 1 + 1)) / 2 * p_br"
+         ],
+         [
+          "xM + s_mx / 2 + dx_cr - l_que",
+          "y_mp",
+          "z_cn + ((2 * 1 + 1)) / 2 * p_br"
+         ]
+        ],
+        "r": "r_fph",
+        "pli": "pli_f",
+        "segments_section": 8,
+        "pas": 4
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "moteur_fils_vert",
+   "groupe": "bloc",
+   "matiere": "gaine_verte",
+   "matiere_source": {
+    "deduite": "fils isolés (couleurs non publiées)"
+   },
+   "role": "fil de terre du moteur, vers l'embase R3.MP",
+   "animation": "fixe",
+   "eclate": [
+    9.0
+   ],
+   "fiche": "abb_fils",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "tube": {
+        "chemin": [
+         [
+          "xM + sqrt((r_fm + e_im) ** 2 - (y_fph + -((2 * 1 + 1)) / 2 * p_fph) ** 2)",
+          "y_fph + -((2 * 1 + 1)) / 2 * p_fph",
+          "z_st0 + L_st + e_vi"
+         ],
+         [
+          "xM + sqrt((r_fm + e_im) ** 2 - (y_fph + -((2 * 1 + 1)) / 2 * p_fph) ** 2)",
+          "y_fph + -((2 * 1 + 1)) / 2 * p_fph",
+          "z_st0 + L_st + d_bt + h_dph"
+         ],
+         [
+          "xM + x_fph",
+          "y_fph + -((2 * 1 + 1)) / 2 * p_fph",
+          "z_st0 + L_st + d_bt + 2 * h_dph"
+         ],
+         [
+          "xM + x_fph",
+          "y_fph + -((2 * 1 + 1)) / 2 * p_fph",
+          "z_cn + -((2 * 1 + 1)) / 2 * p_br"
+         ],
+         [
+          "xM + x_fph + h_dph + r_fph",
+          "y_mp",
+          "z_cn + -((2 * 1 + 1)) / 2 * p_br"
+         ],
+         [
+          "xM + s_mx / 2 + dx_cr - l_que",
+          "y_mp",
+          "z_cn + -((2 * 1 + 1)) / 2 * p_br"
+         ]
+        ],
+        "r": "r_fph",
+        "pli": "pli_f",
+        "segments_section": 8,
+        "pas": 4
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "capteur_fils_rouge",
+   "groupe": "bloc",
+   "matiere": "gaine_rouge",
+   "matiere_source": {
+    "deduite": "fils isolés (couleurs non publiées)"
+   },
+   "role": "fils du capteur de position et du frein, vers l'embase R3.FB (rouge)",
+   "animation": "fixe",
+   "eclate": [
+    11.8
+   ],
+   "fiche": "abb_fils",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "tube": {
+        "chemin": [
+         [
+          "xM + r_dcp * cos(radians(a_dcp0 + -((2 * (2 * 1 + 1) + 1)) / 2 * a_dcp))",
+          "-r_dcp * sin(radians(a_dcp0 + -((2 * (2 * 1 + 1) + 1)) / 2 * a_dcp))",
+          "z_cp0 + L_cp + h_ccp"
+         ],
+         [
+          "xM + r_dcp * cos(radians(a_dcp0 + -((2 * (2 * 1 + 1) + 1)) / 2 * a_dcp))",
+          "-r_dcp * sin(radians(a_dcp0 + -((2 * (2 * 1 + 1) + 1)) / 2 * a_dcp))",
+          "z_nf + 0 * p_nf"
+         ],
+         [
+          "xM + x_nf + (0 - 2) * p_nf * 2",
+          "y_fb + -(1) / 2 * p_brc",
+          "z_nf + 0 * p_nf"
+         ],
+         [
+          "xM + x_nf + (0 - 2) * p_nf * 2",
+          "y_fb + -(1) / 2 * p_brc",
+          "z_cn + -((2 * 2 + 0)) / 2 * p_brc"
+         ],
+         [
+          "xM + s_mx / 2 + dx_cr - l_que",
+          "y_fb + -(1) / 2 * p_brc",
+          "z_cn + -((2 * 2 + 0)) / 2 * p_brc"
+         ]
+        ],
+        "r": "r_fco",
+        "pli": "pli_f",
+        "segments_section": 8,
+        "pas": 4
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "xM + r_dfr * cos(radians(a_dcp0 + ((2 * 2 + 1)) / 2 * a_dcp))",
+          "-r_dfr * sin(radians(a_dcp0 + ((2 * 2 + 1)) / 2 * a_dcp))",
+          "z_fr0 + e_fd + e_fa + j_fr + L_fe - r_fco"
+         ],
+         [
+          "xM + r_dfr * cos(radians(a_dcp0 + ((2 * 2 + 1)) / 2 * a_dcp))",
+          "-r_dfr * sin(radians(a_dcp0 + ((2 * 2 + 1)) / 2 * a_dcp))",
+          "z_nf + (2 * 1 + 1) * p_nf"
+         ],
+         [
+          "xM + x_nf + ((2 * 1 + 1) - 2) * p_nf * 2",
+          "y_fb + -(1) / 2 * p_brc",
+          "z_nf + (2 * 1 + 1) * p_nf"
+         ],
+         [
+          "xM + x_nf + ((2 * 1 + 1) - 2) * p_nf * 2",
+          "y_fb + -(1) / 2 * p_brc",
+          "z_cn + (2) / 2 * p_brc"
+         ],
+         [
+          "xM + s_mx / 2 + dx_cr - l_que",
+          "y_fb + -(1) / 2 * p_brc",
+          "z_cn + (2) / 2 * p_brc"
+         ]
+        ],
+        "r": "r_fco",
+        "pli": "pli_f",
+        "segments_section": 8,
+        "pas": 4
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "capteur_fils_blanc",
+   "groupe": "bloc",
+   "matiere": "gaine_blanche",
+   "matiere_source": {
+    "deduite": "fils isolés (couleurs non publiées)"
+   },
+   "role": "fils du capteur de position, vers l'embase R3.FB (blanc)",
+   "animation": "fixe",
+   "eclate": [
+    11.8
+   ],
+   "fiche": "abb_fils",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "tube": {
+        "chemin": [
+         [
+          "xM + r_dcp * cos(radians(a_dcp0 + -((2 * 2 + 1)) / 2 * a_dcp))",
+          "-r_dcp * sin(radians(a_dcp0 + -((2 * 2 + 1)) / 2 * a_dcp))",
+          "z_cp0 + L_cp + h_ccp"
+         ],
+         [
+          "xM + r_dcp * cos(radians(a_dcp0 + -((2 * 2 + 1)) / 2 * a_dcp))",
+          "-r_dcp * sin(radians(a_dcp0 + -((2 * 2 + 1)) / 2 * a_dcp))",
+          "z_nf + 0 * p_nf"
+         ],
+         [
+          "xM + x_nf + (0 - 2) * p_nf * 2",
+          "y_fb + (1) / 2 * p_brc",
+          "z_nf + 0 * p_nf"
+         ],
+         [
+          "xM + x_nf + (0 - 2) * p_nf * 2",
+          "y_fb + (1) / 2 * p_brc",
+          "z_cn + -((2 * 2 + 0)) / 2 * p_brc"
+         ],
+         [
+          "xM + s_mx / 2 + dx_cr - l_que",
+          "y_fb + (1) / 2 * p_brc",
+          "z_cn + -((2 * 2 + 0)) / 2 * p_brc"
+         ]
+        ],
+        "r": "r_fco",
+        "pli": "pli_f",
+        "segments_section": 8,
+        "pas": 4
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "xM + r_dcp * cos(radians(a_dcp0 + (1) / 2 * a_dcp))",
+          "-r_dcp * sin(radians(a_dcp0 + (1) / 2 * a_dcp))",
+          "z_cp0 + L_cp + h_ccp"
+         ],
+         [
+          "xM + r_dcp * cos(radians(a_dcp0 + (1) / 2 * a_dcp))",
+          "-r_dcp * sin(radians(a_dcp0 + (1) / 2 * a_dcp))",
+          "z_nf + 2 * p_nf"
+         ],
+         [
+          "xM + x_nf + (2 - 2) * p_nf * 2",
+          "y_fb + -(1) / 2 * p_brc",
+          "z_nf + 2 * p_nf"
+         ],
+         [
+          "xM + x_nf + (2 - 2) * p_nf * 2",
+          "y_fb + -(1) / 2 * p_brc",
+          "z_cn + 0"
+         ],
+         [
+          "xM + s_mx / 2 + dx_cr - l_que",
+          "y_fb + -(1) / 2 * p_brc",
+          "z_cn + 0"
+         ]
+        ],
+        "r": "r_fco",
+        "pli": "pli_f",
+        "segments_section": 8,
+        "pas": 4
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "capteur_fils_bleu",
+   "groupe": "bloc",
+   "matiere": "gaine_bleue",
+   "matiere_source": {
+    "deduite": "fils isolés (couleurs non publiées)"
+   },
+   "role": "fils du capteur de position, vers l'embase R3.FB (bleu)",
+   "animation": "fixe",
+   "eclate": [
+    11.8
+   ],
+   "fiche": "abb_fils",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "tube": {
+        "chemin": [
+         [
+          "xM + r_dcp * cos(radians(a_dcp0 + -((2 * 1 + 1)) / 2 * a_dcp))",
+          "-r_dcp * sin(radians(a_dcp0 + -((2 * 1 + 1)) / 2 * a_dcp))",
+          "z_cp0 + L_cp + h_ccp"
+         ],
+         [
+          "xM + r_dcp * cos(radians(a_dcp0 + -((2 * 1 + 1)) / 2 * a_dcp))",
+          "-r_dcp * sin(radians(a_dcp0 + -((2 * 1 + 1)) / 2 * a_dcp))",
+          "z_nf + 1 * p_nf"
+         ],
+         [
+          "xM + x_nf + (1 - 2) * p_nf * 2",
+          "y_fb + -(1) / 2 * p_brc",
+          "z_nf + 1 * p_nf"
+         ],
+         [
+          "xM + x_nf + (1 - 2) * p_nf * 2",
+          "y_fb + -(1) / 2 * p_brc",
+          "z_cn + -(2) / 2 * p_brc"
+         ],
+         [
+          "xM + s_mx / 2 + dx_cr - l_que",
+          "y_fb + -(1) / 2 * p_brc",
+          "z_cn + -(2) / 2 * p_brc"
+         ]
+        ],
+        "r": "r_fco",
+        "pli": "pli_f",
+        "segments_section": 8,
+        "pas": 4
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "xM + r_dcp * cos(radians(a_dcp0 + ((2 * 1 + 1)) / 2 * a_dcp))",
+          "-r_dcp * sin(radians(a_dcp0 + ((2 * 1 + 1)) / 2 * a_dcp))",
+          "z_cp0 + L_cp + h_ccp"
+         ],
+         [
+          "xM + r_dcp * cos(radians(a_dcp0 + ((2 * 1 + 1)) / 2 * a_dcp))",
+          "-r_dcp * sin(radians(a_dcp0 + ((2 * 1 + 1)) / 2 * a_dcp))",
+          "z_nf + 2 * p_nf"
+         ],
+         [
+          "xM + x_nf + (2 - 2) * p_nf * 2",
+          "y_fb + (1) / 2 * p_brc",
+          "z_nf + 2 * p_nf"
+         ],
+         [
+          "xM + x_nf + (2 - 2) * p_nf * 2",
+          "y_fb + (1) / 2 * p_brc",
+          "z_cn + 0"
+         ],
+         [
+          "xM + s_mx / 2 + dx_cr - l_que",
+          "y_fb + (1) / 2 * p_brc",
+          "z_cn + 0"
+         ]
+        ],
+        "r": "r_fco",
+        "pli": "pli_f",
+        "segments_section": 8,
+        "pas": 4
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "capteur_fils_noir",
+   "groupe": "bloc",
+   "matiere": "caoutchouc",
+   "matiere_source": {
+    "deduite": "fils isolés (couleurs non publiées)"
+   },
+   "role": "fils du capteur de position et du frein, vers l'embase R3.FB (noir)",
+   "animation": "fixe",
+   "eclate": [
+    11.8
+   ],
+   "fiche": "abb_fils",
+   "carter": false,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "tube": {
+        "chemin": [
+         [
+          "xM + r_dcp * cos(radians(a_dcp0 + -(1) / 2 * a_dcp))",
+          "-r_dcp * sin(radians(a_dcp0 + -(1) / 2 * a_dcp))",
+          "z_cp0 + L_cp + h_ccp"
+         ],
+         [
+          "xM + r_dcp * cos(radians(a_dcp0 + -(1) / 2 * a_dcp))",
+          "-r_dcp * sin(radians(a_dcp0 + -(1) / 2 * a_dcp))",
+          "z_nf + 1 * p_nf"
+         ],
+         [
+          "xM + x_nf + (1 - 2) * p_nf * 2",
+          "y_fb + (1) / 2 * p_brc",
+          "z_nf + 1 * p_nf"
+         ],
+         [
+          "xM + x_nf + (1 - 2) * p_nf * 2",
+          "y_fb + (1) / 2 * p_brc",
+          "z_cn + -(2) / 2 * p_brc"
+         ],
+         [
+          "xM + s_mx / 2 + dx_cr - l_que",
+          "y_fb + (1) / 2 * p_brc",
+          "z_cn + -(2) / 2 * p_brc"
+         ]
+        ],
+        "r": "r_fco",
+        "pli": "pli_f",
+        "segments_section": 8,
+        "pas": 4
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "xM + r_dfr * cos(radians(a_dcp0 + ((2 * (2 * 1 + 1) + 1)) / 2 * a_dcp))",
+          "-r_dfr * sin(radians(a_dcp0 + ((2 * (2 * 1 + 1) + 1)) / 2 * a_dcp))",
+          "z_fr0 + e_fd + e_fa + j_fr + L_fe - r_fco"
+         ],
+         [
+          "xM + r_dfr * cos(radians(a_dcp0 + ((2 * (2 * 1 + 1) + 1)) / 2 * a_dcp))",
+          "-r_dfr * sin(radians(a_dcp0 + ((2 * (2 * 1 + 1) + 1)) / 2 * a_dcp))",
+          "z_nf + (2 * 1 + 1) * p_nf"
+         ],
+         [
+          "xM + x_nf + ((2 * 1 + 1) - 2) * p_nf * 2",
+          "y_fb + (1) / 2 * p_brc",
+          "z_nf + (2 * 1 + 1) * p_nf"
+         ],
+         [
+          "xM + x_nf + ((2 * 1 + 1) - 2) * p_nf * 2",
+          "y_fb + (1) / 2 * p_brc",
+          "z_cn + (2) / 2 * p_brc"
+         ],
+         [
+          "xM + s_mx / 2 + dx_cr - l_que",
+          "y_fb + (1) / 2 * p_brc",
+          "z_cn + (2) / 2 * p_brc"
+         ]
+        ],
+        "r": "r_fco",
+        "pli": "pli_f",
+        "segments_section": 8,
+        "pas": 4
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
    "nom": "arbre_moteur",
    "groupe": "bloc_moteur_arbre",
    "matiere": "acier_rectifie",
@@ -6277,10 +8879,26 @@
         ],
         "couches": [
          {
-          "z": "zZ1_0"
+          "z": "zZ1_0",
+          "chanfrein_radial": {
+           "c": "c_d1",
+           "rin": "m1 * (Z1 / 2 - 1 - 1 / 2 / 2)",
+           "rout": "m1 * (Z1 / 2 + 1)"
+          }
          },
          {
-          "z": "zZ1_0 + b1"
+          "z": "zZ1_0 + c_d1"
+         },
+         {
+          "z": "zZ1_0 + b1 - c_d1"
+         },
+         {
+          "z": "zZ1_0 + b1",
+          "chanfrein_radial": {
+           "c": "c_d1",
+           "rin": "m1 * (Z1 / 2 - 1 - 1 / 2 / 2)",
+           "rout": "m1 * (Z1 / 2 + 1)"
+          }
          }
         ]
        }
@@ -6304,12 +8922,15 @@
             "zZ1_0 + 1"
            ],
            [
-            "r_pm",
+            "r_pm - j_sr",
             "zZ1_0 + 1"
            ],
            [
-            "r_pm",
-            "z_ar"
+            "r_pm - j_sr",
+            "z_ar",
+            {
+             "chanfrein": "c_mo"
+            }
            ],
            [
             0,
@@ -6356,11 +8977,17 @@
          ],
          [
           "r_ai - e_am",
-          "z_st0"
+          "z_st0",
+          {
+           "chanfrein": "c_mo / 2"
+          }
          ],
          [
           "r_ai - e_am",
-          "z_st0 + L_st"
+          "z_st0 + L_st",
+          {
+           "chanfrein": "c_mo / 2"
+          }
          ],
          [
           "r_pm",
@@ -6375,6 +9002,36 @@
        0
       ]
      }
+    },
+    {
+     "percer": [
+      {
+       "transformer": {
+        "forme": {
+         "motif": {
+          "forme": {
+           "trou": {
+            "d": "2 * r_alg",
+            "z": [
+             "z_st0",
+             "z_st0 + L_st"
+            ],
+            "segments": 16
+           }
+          },
+          "nombre": "n_alg",
+          "rayon": "(r_pm + r_ai - e_am) / 2",
+          "tourner": false
+         }
+        },
+        "translation": [
+         "xM",
+         0,
+         0
+        ]
+       }
+      }
+     ]
     }
    ],
    "detail": true
@@ -6541,12 +9198,12 @@
   },
   {
    "nom": "moteur_joint",
-   "groupe": "bloc",
    "matiere": "caoutchouc",
    "matiere_source": {
-    "deduite": "joint à lèvre en nitrile 15 × 30 × 7 (ISO 6194, non publié)"
+    "deduite": "joint à lèvre en nitrile, armature noyée (proportions de la forme courante, ISO 6194)"
    },
-   "role": "joint à lèvre de l'arbre du moteur : il garde l'huile dans le réducteur",
+   "role": "joint à lèvre de l'arbre du moteur (15 × 30 × 7) : il garde l'huile dans le réducteur",
+   "groupe": "bloc",
    "animation": "fixe",
    "eclate": [
     3.6
@@ -6560,20 +9217,58 @@
        "revolution": {
         "profil": [
          [
-          "r_pm",
+          "r_pm + (1 - 2 * k_l1) * (r_jm - r_pm)",
           "z_jm0"
          ],
          [
           "r_jm",
-          "z_jm0"
+          "z_jm0",
+          {
+           "chanfrein": "k_l1 / 2 * (r_jm - r_pm)"
+          }
          ],
          [
           "r_jm",
+          "z_jm0 + w_jm",
+          {
+           "chanfrein": "k_l1 / 2 * (r_jm - r_pm)"
+          }
+         ],
+         [
+          "r_pm + (k_l1) * (r_jm - r_pm)",
           "z_jm0 + w_jm"
          ],
          [
           "r_pm",
-          "z_jm0 + w_jm"
+          "z_jm0 + (1 - k_l1) * (z_jm0 + w_jm - z_jm0)"
+         ],
+         [
+          "r_pm + (k_l1) * (r_jm - r_pm)",
+          "z_jm0 + (1 - 2 * k_l1) * (z_jm0 + w_jm - z_jm0)"
+         ],
+         [
+          "r_pm",
+          "z_jm0 + (k_l3) * (z_jm0 + w_jm - z_jm0)"
+         ],
+         [
+          "r_pm + (k_l1) * (r_jm - r_pm)",
+          "z_jm0 + (k_l1) * (z_jm0 + w_jm - z_jm0)"
+         ],
+         [
+          "r_pm + (k_l2) * (r_jm - r_pm)",
+          "z_jm0 + (k_l1) * (z_jm0 + w_jm - z_jm0)"
+         ],
+         [
+          "r_pm + (k_l2 - k_rs / 2) * (r_jm - r_pm)",
+          "z_jm0 + (k_l3) * (z_jm0 + w_jm - z_jm0)"
+         ],
+         [
+          "r_pm + (k_l2) * (r_jm - r_pm)",
+          "z_jm0 + (1 - 2 * k_l1) * (z_jm0 + w_jm - z_jm0)"
+         ],
+         [
+          "r_pm + (1 - 2 * k_l1) * (r_jm - r_pm)",
+          "z_jm0 + (1 - 2 * k_l1) * (z_jm0 + w_jm - z_jm0)"
          ]
         ]
        }
@@ -6587,6 +9282,41 @@
     }
    ],
    "detail": true
+  },
+  {
+   "nom": "moteur_joint_ressort",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "ressort torique en acier, forme courante des joints à lèvre"
+   },
+   "role": "ressort torique du joint à lèvre : il serre la lèvre sur l'arbre",
+   "groupe": "bloc",
+   "animation": "fixe",
+   "eclate": [
+    3.6
+   ],
+   "fiche": "abb_joint",
+   "carter": false,
+   "detail": true,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "tore": {
+        "R": "r_pm + (k_l2 + k_rs / 2) * (r_jm - r_pm)",
+        "r": "k_rs * (r_jm - r_pm)",
+        "z": "z_jm0 + (k_l3) * (z_jm0 + w_jm - z_jm0)",
+        "segments_section": 8
+       }
+      },
+      "translation": [
+       "xM",
+       0,
+       0
+      ]
+     }
+    }
+   ]
   },
   {
    "nom": "frein_disque",
@@ -6708,11 +9438,11 @@
         "profil": [
          [
           "r_mfr + 1",
-          "z_fr0 + e_fd"
+          "z_fr0 + e_fd + j_sr"
          ],
          [
           "r_fa",
-          "z_fr0 + e_fd"
+          "z_fr0 + e_fd + j_sr"
          ],
          [
           "r_fa",
@@ -6838,11 +9568,11 @@
         "profil": [
          [
           "r_fb1 - j_fb",
-          "z_fr0 + e_fd + e_fa + j_fr + h_fb"
+          "z_fr0 + e_fd + e_fa + j_fr + h_fb - j_fb"
          ],
          [
           "r_fb0 + j_fb",
-          "z_fr0 + e_fd + e_fa + j_fr + h_fb"
+          "z_fr0 + e_fd + e_fa + j_fr + h_fb - j_fb"
          ],
          [
           "r_fb0 + j_fb + (0 + k_s1) * (r_fb1 - r_fb0 - 2 * j_fb) / n_sfb",
@@ -7084,24 +9814,68 @@
     {
      "transformer": {
       "forme": {
-       "revolution": {
-        "profil": [
-         [
-          "r_cp0",
-          "z_cp0"
-         ],
-         [
-          "r_cp1",
-          "z_cp0"
-         ],
-         [
-          "r_cp1",
-          "z_cp0 + L_cp"
-         ],
-         [
-          "r_cp0",
-          "z_cp0 + L_cp"
-         ]
+       "prisme": {
+        "contours": [
+         {
+          "cercle": {
+           "r": "r_cp1"
+          }
+         },
+         {
+          "repete": {
+           "motif": [
+            {
+             "arc": {
+              "centre": [
+               0,
+               0
+              ],
+              "rayon": "r_cp0",
+              "de": "-(180 / Z_cp) + degrees(asin(b_ocp / 2 / r_cp0))",
+              "a": "180 / Z_cp - degrees(asin(b_ocp / 2 / r_cp0))",
+              "pas": 2
+             }
+            },
+            [
+             "(r_cp0 + h_ccp) * cos(radians(180 / Z_cp - degrees(asin(b_ocp / 2 / (r_cp0 + h_ccp)))))",
+             "(r_cp0 + h_ccp) * sin(radians(180 / Z_cp - degrees(asin(b_ocp / 2 / (r_cp0 + h_ccp)))))"
+            ],
+            [
+             "(r_cp0 + h_ccp) * cos(radians(degrees(asin(w_dcp / 2 / (r_cp0 + h_ccp)))))",
+             "(r_cp0 + h_ccp) * sin(radians(degrees(asin(w_dcp / 2 / (r_cp0 + h_ccp)))))"
+            ],
+            {
+             "arc": {
+              "centre": [
+               0,
+               0
+              ],
+              "rayon": "r_cp1 - e_ccp",
+              "de": "degrees(asin(w_dcp / 2 / (r_cp1 - e_ccp)))",
+              "a": "2 * 180 / Z_cp - degrees(asin(w_dcp / 2 / (r_cp1 - e_ccp)))",
+              "pas": 2
+             }
+            },
+            [
+             "(r_cp0 + h_ccp) * cos(radians(2 * 180 / Z_cp - degrees(asin(w_dcp / 2 / (r_cp0 + h_ccp)))))",
+             "(r_cp0 + h_ccp) * sin(radians(2 * 180 / Z_cp - degrees(asin(w_dcp / 2 / (r_cp0 + h_ccp)))))"
+            ],
+            [
+             "(r_cp0 + h_ccp) * cos(radians(180 / Z_cp + degrees(asin(b_ocp / 2 / (r_cp0 + h_ccp)))))",
+             "(r_cp0 + h_ccp) * sin(radians(180 / Z_cp + degrees(asin(b_ocp / 2 / (r_cp0 + h_ccp)))))"
+            ]
+           ],
+           "nombre": "Z_cp"
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "z_cp0"
+         },
+         {
+          "z": "z_cp0 + L_cp"
+         }
         ]
        }
       },
@@ -7132,70 +9906,44 @@
    "carter": false,
    "construction": [
     {
-     "fusion": [
-      {
-       "transformer": {
+     "transformer": {
+      "forme": {
+       "motif": {
         "forme": {
-         "revolution": {
-          "profil": [
+         "bobine": {
+          "x": [
+           "r_cp0 + h_ccp + j_bm",
+           "r_cp1 - e_ccp - 2 * j_bm"
+          ],
+          "y": "w_dcp / 2 + j_fb",
+          "z": [
+           "z_cp0 - j_bm",
+           "z_cp0 + L_cp + j_bm"
+          ],
+          "r": "2 * j_bm",
+          "epaisseur": [
            [
-            "r_cp0 + 1",
-            "z_cp0 - h_cpb"
+            "r_cp0 + h_ccp + j_bm",
+            "e_bcp"
            ],
            [
-            "r_cp1 - 1",
-            "z_cp0 - h_cpb"
-           ],
-           [
-            "r_cp1 - 1",
-            "z_cp0 - e_vi"
-           ],
-           [
-            "r_cp0 + 1",
-            "z_cp0 - e_vi"
+            "r_cp1 - e_ccp - 2 * j_bm",
+            "e_bcp"
            ]
-          ]
+          ],
+          "d_fil": "d_fcp",
+          "tete": 2
          }
         },
-        "translation": [
-         "xM",
-         0,
-         0
-        ]
+        "nombre": "Z_cp"
        }
       },
-      {
-       "transformer": {
-        "forme": {
-         "revolution": {
-          "profil": [
-           [
-            "r_cp0 + 1",
-            "z_cp0 + L_cp + e_vi"
-           ],
-           [
-            "r_cp1 - 1",
-            "z_cp0 + L_cp + e_vi"
-           ],
-           [
-            "r_cp1 - 1",
-            "z_cp0 + L_cp + h_cpb"
-           ],
-           [
-            "r_cp0 + 1",
-            "z_cp0 + L_cp + h_cpb"
-           ]
-          ]
-         }
-        },
-        "translation": [
-         "xM",
-         0,
-         0
-        ]
-       }
-      }
-     ]
+      "translation": [
+       "xM",
+       0,
+       0
+      ]
+     }
     }
    ],
    "detail": true
@@ -7219,24 +9967,27 @@
     {
      "transformer": {
       "forme": {
-       "revolution": {
-        "profil": [
-         [
-          "r_pm",
-          "z_cp0"
-         ],
-         [
-          "r_cpr",
-          "z_cp0"
-         ],
-         [
-          "r_cpr",
-          "z_cp0 + L_cp"
-         ],
-         [
-          "r_pm",
-          "z_cp0 + L_cp"
-         ]
+       "prisme": {
+        "contours": [
+         {
+          "cercle": {
+           "r": "r_cpr - o_cpr",
+           "ovale": "o_cpr"
+          }
+         },
+         {
+          "cercle": {
+           "r": "r_pm"
+          }
+         }
+        ],
+        "couches": [
+         {
+          "z": "z_cp0"
+         },
+         {
+          "z": "z_cp0 + L_cp"
+         }
         ]
        }
       },
@@ -7743,10 +10494,26 @@
         ],
         "couches": [
          {
-          "z": "zZ2_0"
+          "z": "zZ2_0",
+          "chanfrein_radial": {
+           "c": "c_d1",
+           "rin": "m1 * (Z2 / 2 - 1 - 1 / 2 / 2)",
+           "rout": "m1 * (Z2 / 2 + 1)"
+          }
          },
          {
-          "z": "zZ2_0 + b2"
+          "z": "zZ2_0 + c_d1"
+         },
+         {
+          "z": "zZ2_0 + b2 - c_d1"
+         },
+         {
+          "z": "zZ2_0 + b2",
+          "chanfrein_radial": {
+           "c": "c_d1",
+           "rin": "m1 * (Z2 / 2 - 1 - 1 / 2 / 2)",
+           "rout": "m1 * (Z2 / 2 + 1)"
+          }
          }
         ]
        }
@@ -7767,19 +10534,31 @@
           "profil": [
            [
             "r_ai2",
-            "zZ2_0 - (h_mo2 - b2) / 2"
+            "zZ2_0 - (h_mo2 - b2) / 2",
+            {
+             "chanfrein": "c_mo"
+            }
            ],
            [
             "r_mo2",
-            "zZ2_0 - (h_mo2 - b2) / 2"
+            "zZ2_0 - (h_mo2 - b2) / 2",
+            {
+             "chanfrein": "c_mo"
+            }
            ],
            [
             "r_mo2",
-            "zZ2_0 + b2 + (h_mo2 - b2) / 2"
+            "zZ2_0 + b2 + (h_mo2 - b2) / 2",
+            {
+             "chanfrein": "c_mo"
+            }
            ],
            [
             "r_ai2",
-            "zZ2_0 + b2 + (h_mo2 - b2) / 2"
+            "zZ2_0 + b2 + (h_mo2 - b2) / 2",
+            {
+             "chanfrein": "c_mo"
+            }
            ]
           ]
          }
@@ -7812,6 +10591,62 @@
             "r_mo2 - 1",
             "zZ2_0 + (b2 + e_vo) / 2"
            ]
+          ]
+         }
+        },
+        "translation": [
+         "xI",
+         0,
+         0
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "transformer": {
+        "forme": {
+         "motif": {
+          "forme": {
+           "trou": {
+            "d": "2 * r_aj2",
+            "z": [
+             "zZ2_0 - 1",
+             "zZ2_0 + b2 + 1"
+            ],
+            "segments": 28
+           }
+          },
+          "nombre": "n_ajr",
+          "rayon": "(r_mo2 + r_ri2) / 2",
+          "depart": "180 / n_ajr",
+          "tourner": false
+         }
+        },
+        "translation": [
+         "xI",
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "boite": {
+          "x": [
+           0,
+           "r_ai2 + h_c2 + j_sr"
+          ],
+          "y": [
+           "-b_c2 / 2 - j_sr",
+           "b_c2 / 2 + j_sr"
+          ],
+          "z": [
+           "zZ2_0 - (h_mo2 - b2) / 2 - 1",
+           "zZ2_0 + b2 + (h_mo2 - b2) / 2 + 1"
           ]
          }
         },
@@ -7865,10 +10700,26 @@
         ],
         "couches": [
          {
-          "z": "zZ4_0"
+          "z": "zZ4_0",
+          "chanfrein_radial": {
+           "c": "c_d2",
+           "rin": "m2 * (Z4 / 2 - 1 - 1 / 2 / 2)",
+           "rout": "m2 * (Z4 / 2 + 1)"
+          }
          },
          {
-          "z": "zZ4_0 + b4"
+          "z": "zZ4_0 + c_d2"
+         },
+         {
+          "z": "zZ4_0 + b4 - c_d2"
+         },
+         {
+          "z": "zZ4_0 + b4",
+          "chanfrein_radial": {
+           "c": "c_d2",
+           "rin": "m2 * (Z4 / 2 - 1 - 1 / 2 / 2)",
+           "rout": "m2 * (Z4 / 2 + 1)"
+          }
          }
         ]
        }
@@ -7887,19 +10738,31 @@
         "profil": [
          [
           "r_arb_s",
-          "zZ4_0 - (h_mo4 - b4) / 2"
+          "zZ4_0 - (h_mo4 - b4) / 2",
+          {
+           "chanfrein": "c_mo"
+          }
          ],
          [
           "r_mo4",
-          "zZ4_0 - (h_mo4 - b4) / 2"
+          "zZ4_0 - (h_mo4 - b4) / 2",
+          {
+           "chanfrein": "c_mo"
+          }
          ],
          [
           "r_mo4",
-          "zZ4_0 + b4 + (h_mo4 - b4) / 2"
+          "zZ4_0 + b4 + (h_mo4 - b4) / 2",
+          {
+           "chanfrein": "c_mo"
+          }
          ],
          [
           "r_arb_s",
-          "zZ4_0 + b4 + (h_mo4 - b4) / 2"
+          "zZ4_0 + b4 + (h_mo4 - b4) / 2",
+          {
+           "chanfrein": "c_mo"
+          }
          ]
         ]
        }
@@ -7927,6 +10790,148 @@
        }
       }
      ]
+    },
+    {
+     "percer": [
+      {
+       "transformer": {
+        "forme": {
+         "motif": {
+          "forme": {
+           "trou": {
+            "d": "2 * r_aj4",
+            "z": [
+             "zZ4_0 - 1",
+             "zZ4_0 + b4 + 1"
+            ],
+            "segments": 28
+           }
+          },
+          "nombre": "n_ajr",
+          "rayon": "(r_mo4 + r_ri4) / 2",
+          "depart": "180 / n_ajr",
+          "tourner": false
+         }
+        },
+        "translation": [
+         0,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "boite": {
+          "x": [
+           0,
+           "r_arb_s + h_c4 + j_sr"
+          ],
+          "y": [
+           "-b_c4 / 2 - j_sr",
+           "b_c4 / 2 + j_sr"
+          ],
+          "z": [
+           "zZ4_0 - (h_mo4 - b4) / 2 - 1",
+           "zZ4_0 + b4 + (h_mo4 - b4) / 2 + 1"
+          ]
+         }
+        },
+        "translation": [
+         0,
+         0,
+         0
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "clavette_z2",
+   "groupe": "bloc_inter",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "acier étiré pour clavettes (DIN 6885, non publié)"
+   },
+   "role": "clavette parallèle de la roue Z2, {b_c2} mm de large",
+   "animation": "inter",
+   "eclate": [
+    0.5
+   ],
+   "fiche": "abb_roue",
+   "carter": false,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "boite": {
+        "x": [
+         "r_ai2 - h_c2",
+         "r_ai2 + h_c2"
+        ],
+        "y": [
+         "-b_c2 / 2",
+         "b_c2 / 2"
+        ],
+        "z": [
+         "zZ2_0 - (h_mo2 - b2) / 2 + e_cl0",
+         "zZ2_0 + b2 + (h_mo2 - b2) / 2 - e_cl0"
+        ]
+       }
+      },
+      "translation": [
+       "xI",
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "clavette_z4",
+   "groupe": "bloc_sortie",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "acier étiré pour clavettes (DIN 6885, non publié)"
+   },
+   "role": "clavette parallèle de la roue Z4, {b_c4} mm de large",
+   "animation": "out",
+   "eclate": [
+    2.0
+   ],
+   "fiche": "abb_roue",
+   "carter": false,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "boite": {
+        "x": [
+         "r_arb_s - h_c4",
+         "r_arb_s + h_c4"
+        ],
+        "y": [
+         "-b_c4 / 2",
+         "b_c4 / 2"
+        ],
+        "z": [
+         "zZ4_0 - (h_mo4 - b4) / 2 + e_cl0",
+         "zZ4_0 + b4 + (h_mo4 - b4) / 2 - e_cl0"
+        ]
+       }
+      },
+      "translation": [
+       0,
+       0,
+       0
+      ]
+     }
     }
    ],
    "detail": true
@@ -7964,10 +10969,26 @@
         ],
         "couches": [
          {
-          "z": "zZ3_0"
+          "z": "zZ3_0",
+          "chanfrein_radial": {
+           "c": "c_d2",
+           "rin": "m2 * (Z3 / 2 - 1 - 1 / 2 / 2)",
+           "rout": "m2 * (Z3 / 2 + 1)"
+          }
          },
          {
-          "z": "zZ3_0 + b3"
+          "z": "zZ3_0 + c_d2"
+         },
+         {
+          "z": "zZ3_0 + b3 - c_d2"
+         },
+         {
+          "z": "zZ3_0 + b3",
+          "chanfrein_radial": {
+           "c": "c_d2",
+           "rin": "m2 * (Z3 / 2 - 1 - 1 / 2 / 2)",
+           "rout": "m2 * (Z3 / 2 + 1)"
+          }
          }
         ]
        }
@@ -7991,19 +11012,25 @@
             "z_pk0"
            ],
            [
-            "r_ai1",
-            "z_pk0"
+            "r_ai1 - j_sr",
+            "z_pk0",
+            {
+             "chanfrein": "c_mo"
+            }
            ],
            [
-            "r_ai1",
+            "r_ai1 - j_sr",
             "z_bos"
            ],
            [
-            "r_ai2",
-            "z_bos"
+            "r_ai2 - j_sr",
+            "z_bos",
+            {
+             "chanfrein": "c_mo / 2"
+            }
            ],
            [
-            "r_ai2",
+            "r_ai2 - j_sr",
             "zZ2_0 + b2 + (h_mo2 - b2) / 2"
            ],
            [
@@ -8023,17 +11050,49 @@
             "zZ3_0 + b3 + 2"
            ],
            [
-            "r_ai1",
+            "r_ai1 - j_sr",
             "zZ3_0 + b3 + 2"
            ],
            [
-            "r_ai1",
-            "z_ai_top"
+            "r_ai1 - j_sr",
+            "z_ai_top",
+            {
+             "chanfrein": "c_mo"
+            }
            ],
            [
             0,
             "z_ai_top"
            ]
+          ]
+         }
+        },
+        "translation": [
+         "xI",
+         0,
+         0
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "percer": [
+      {
+       "transformer": {
+        "forme": {
+         "boite": {
+          "x": [
+           "r_ai2 - h_c2 - j_sr",
+           "r_ai2 + 1"
+          ],
+          "y": [
+           "-b_c2 / 2 - j_sr",
+           "b_c2 / 2 + j_sr"
+          ],
+          "z": [
+           "zZ2_0 - (h_mo2 - b2) / 2 + e_cl0 - j_sr",
+           "zZ2_0 + b2 + (h_mo2 - b2) / 2 - e_cl0 + j_sr"
           ]
          }
         },
@@ -8072,28 +11131,40 @@
         "z_pk0"
        ],
        [
-        "r_arb_i",
-        "z_pk0"
+        "r_arb_i - j_sr",
+        "z_pk0",
+        {
+         "chanfrein": "c_mo"
+        }
        ],
        [
-        "r_arb_i",
+        "r_arb_i - j_sr",
         "z_sh_c0"
        ],
        [
-        "r_arb_s",
-        "z_sh_c0"
+        "r_arb_s - j_sr",
+        "z_sh_c0",
+        {
+         "chanfrein": "c_mo"
+        }
        ],
        [
-        "r_arb_s",
+        "r_arb_s - j_sr",
+        "z_sh_cl",
+        {
+         "chanfrein": "c_mo"
+        }
+       ],
+       [
+        "r_arb_i - j_sr",
         "z_sh_cl"
        ],
        [
-        "r_arb_i",
-        "z_sh_cl"
-       ],
-       [
-        "r_arb_i",
-        "z_fl0 - 2"
+        "r_arb_i - j_sr",
+        "z_fl0 - 2",
+        {
+         "conge": "c_mo"
+        }
        ],
        [
         "r_co",
@@ -8105,13 +11176,17 @@
        ],
        [
         "r_fl",
-        "z_fl1"
+        "z_fl1",
+        {
+         "chanfrein": "c_mo"
+        }
        ],
        [
         0,
         "z_fl1"
        ]
-      ]
+      ],
+      "segments": 120
      }
     },
     {
@@ -8126,6 +11201,53 @@
         "centre": [
          0,
          0
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "boite": {
+          "x": [
+           "r_arb_s - h_c4 - j_sr",
+           "r_arb_s + 1"
+          ],
+          "y": [
+           "-b_c4 / 2 - j_sr",
+           "b_c4 / 2 + j_sr"
+          ],
+          "z": [
+           "zZ4_0 - (h_mo4 - b4) / 2 + e_cl0 - j_sr",
+           "zZ4_0 + b4 + (h_mo4 - b4) / 2 - e_cl0 + j_sr"
+          ]
+         }
+        },
+        "translation": [
+         0,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "revolution": {
+        "profil": [
+         [
+          0,
+          "z_fl1 - c_mo"
+         ],
+         [
+          "r_al",
+          "z_fl1 - c_mo"
+         ],
+         [
+          "r_al + 2 * c_mo",
+          "z_fl1 + c_mo"
+         ],
+         [
+          0,
+          "z_fl1 + c_mo"
+         ]
         ]
        }
       },
@@ -8155,39 +11277,65 @@
    "groupe": "bloc",
    "matiere": "acier_rectifie",
    "matiere_source": {
-    "deduite": "roulement à billes à gorge profonde, acier à roulement (série ISO 15)"
+    "deduite": "acier à roulement, pistes rectifiées (roulement rigide à billes du commerce)"
    },
-   "role": "bague extérieure du roulement d_ro × D_ro × w_r (2 exemplaires)",
+   "role": "roulement {D_ro} × {w_r} : bague extérieure (2 exemplaires)",
    "animation": "fixe",
-   "eclate": [
-    -0.5
-   ],
    "fiche": "abb_roulement",
-   "carter": false,
    "construction": [
     {
      "revolution": {
       "profil": [
        [
-        "D_ro / 2 - tr_r",
-        "z_pk0"
+        "(d_ro + D_ro) / 2 / 2 + k_ep * Dw_r",
+        "z_pk0",
+        {
+         "chanfrein": "ch_r"
+        }
        ],
        [
         "D_ro / 2",
-        "z_pk0"
+        "z_pk0",
+        {
+         "conge": "ch_r",
+         "pas": 1
+        }
        ],
        [
         "D_ro / 2",
-        "z_pk0 + w_r"
+        "z_pk0 + w_r",
+        {
+         "conge": "ch_r",
+         "pas": 1
+        }
        ],
        [
-        "D_ro / 2 - tr_r",
-        "z_pk0 + w_r"
-       ]
+        "(d_ro + D_ro) / 2 / 2 + k_ep * Dw_r",
+        "z_pk0 + w_r",
+        {
+         "chanfrein": "ch_r"
+        }
+       ],
+       {
+        "arc": {
+         "centre": [
+          "(d_ro + D_ro) / 2 / 2",
+          "(z_pk0) + w_r / 2"
+         ],
+         "rayon": "k_g * Dw_r",
+         "de": "degrees(acos(k_ep / k_g))",
+         "a": "-degrees(acos(k_ep / k_g))",
+         "pas": 4
+        }
+       }
       ]
      }
     }
    ],
+   "eclate": [
+    -0.5
+   ],
+   "carter": false,
    "exemplaires": [
     {
      "groupe": "bloc",
@@ -8205,39 +11353,65 @@
    "groupe": "bloc_sortie",
    "matiere": "acier_rectifie",
    "matiere_source": {
-    "deduite": "roulement à billes à gorge profonde, acier à roulement (série ISO 15)"
+    "deduite": "acier à roulement, pistes rectifiées"
    },
-   "role": "bague intérieure du roulement d_ro × D_ro × w_r (2 exemplaires)",
+   "role": "roulement : bague intérieure (alésage {d_ro}) (2 exemplaires)",
    "animation": "out",
-   "eclate": [
-    -0.5
-   ],
    "fiche": "abb_roulement",
-   "carter": false,
    "construction": [
     {
      "revolution": {
       "profil": [
        [
         "d_ro / 2",
-        "z_pk0"
+        "z_pk0",
+        {
+         "conge": "ch_r",
+         "pas": 1
+        }
        ],
        [
-        "d_ro / 2 + tr_r",
-        "z_pk0"
+        "(d_ro + D_ro) / 2 / 2 - k_ep * Dw_r",
+        "z_pk0",
+        {
+         "chanfrein": "ch_r"
+        }
        ],
+       {
+        "arc": {
+         "centre": [
+          "(d_ro + D_ro) / 2 / 2",
+          "(z_pk0) + w_r / 2"
+         ],
+         "rayon": "k_g * Dw_r",
+         "de": "180 + degrees(acos(k_ep / k_g))",
+         "a": "180 - degrees(acos(k_ep / k_g))",
+         "pas": 4
+        }
+       },
        [
-        "d_ro / 2 + tr_r",
-        "z_pk0 + w_r"
+        "(d_ro + D_ro) / 2 / 2 - k_ep * Dw_r",
+        "z_pk0 + w_r",
+        {
+         "chanfrein": "ch_r"
+        }
        ],
        [
         "d_ro / 2",
-        "z_pk0 + w_r"
+        "z_pk0 + w_r",
+        {
+         "conge": "ch_r",
+         "pas": 1
+        }
        ]
       ]
      }
     }
    ],
+   "eclate": [
+    -0.5
+   ],
+   "carter": false,
    "exemplaires": [
     {
      "groupe": "bloc_sortie",
@@ -8257,33 +11431,95 @@
    "matiere_source": {
     "deduite": "billes en acier à roulement"
    },
-   "role": "billes du roulement d_ro × D_ro × w_r",
+   "role": "roulement : {nb_ro} billes de φ{Dw_r} (2 exemplaires)",
    "animation": "half",
-   "eclate": [
-    -0.5
-   ],
    "fiche": "abb_roulement",
-   "carter": false,
    "construction": [
     {
      "motif": {
       "forme": {
        "sphere": {
         "r": "Dw_r / 2",
-        "centre": [
-         0,
-         0,
-         0
-        ]
+        "segments": 14
        }
       },
       "nombre": "nb_ro",
       "rayon": "(d_ro + D_ro) / 2 / 2",
-      "z": "z_pk0 + w_r / 2",
-      "tourner": false
+      "z": "(z_pk0) + w_r / 2"
      }
     }
    ],
+   "eclate": [
+    -0.5
+   ],
+   "carter": false,
+   "exemplaires": [
+    {
+     "groupe": "bloc_sortie",
+     "translation": [
+      0,
+      0,
+      "z_ro2 - z_pk0"
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "roulement_sortie_cage",
+   "groupe": "bloc_sortie",
+   "matiere": "polyamide",
+   "matiere_source": {
+    "deduite": "cage à encliqueter en polyamide renforcé, une des deux cages de série des roulements rigides de cette taille"
+   },
+   "role": "roulement : cage à encliqueter (tient l'écart entre les billes) (2 exemplaires)",
+   "animation": "half",
+   "fiche": "abb_roulement",
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "(d_ro + D_ro) / 2 / 2 - e_cg * Dw_r / 2",
+        "(z_pk0) + w_r / 2 - k_cb * Dw_r"
+       ],
+       [
+        "(d_ro + D_ro) / 2 / 2 + e_cg * Dw_r / 2",
+        "(z_pk0) + w_r / 2 - k_cb * Dw_r"
+       ],
+       [
+        "(d_ro + D_ro) / 2 / 2 + e_cg * Dw_r / 2",
+        "(z_pk0) + w_r / 2 + k_ch * Dw_r"
+       ],
+       [
+        "(d_ro + D_ro) / 2 / 2 - e_cg * Dw_r / 2",
+        "(z_pk0) + w_r / 2 + k_ch * Dw_r"
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "motif": {
+        "forme": {
+         "sphere": {
+          "r": "Dw_r / 2 + j_cg",
+          "segments": 10
+         }
+        },
+        "nombre": "nb_ro",
+        "rayon": "(d_ro + D_ro) / 2 / 2",
+        "z": "(z_pk0) + w_r / 2"
+       }
+      }
+     ]
+    }
+   ],
+   "eclate": [
+    -0.5
+   ],
+   "carter": false,
    "exemplaires": [
     {
      "groupe": "bloc_sortie",
@@ -8301,15 +11537,11 @@
    "groupe": "bloc",
    "matiere": "acier_rectifie",
    "matiere_source": {
-    "deduite": "roulement à billes à gorge profonde, acier à roulement (série ISO 15)"
+    "deduite": "acier à roulement, pistes rectifiées (roulement rigide à billes du commerce)"
    },
-   "role": "bague extérieure du roulement d_ri × D_ri × w_r (2 exemplaires)",
+   "role": "roulement {D_ri} × {w_r} : bague extérieure (2 exemplaires)",
    "animation": "fixe",
-   "eclate": [
-    -0.5
-   ],
    "fiche": "abb_roulement",
-   "carter": false,
    "construction": [
     {
      "transformer": {
@@ -8317,21 +11549,47 @@
        "revolution": {
         "profil": [
          [
-          "D_ri / 2 - tr_i",
-          "z_pk0"
+          "(d_ri + D_ri) / 2 / 2 + k_ep * Dw_i",
+          "z_pk0",
+          {
+           "chanfrein": "ch_r"
+          }
          ],
          [
           "D_ri / 2",
-          "z_pk0"
+          "z_pk0",
+          {
+           "conge": "ch_r",
+           "pas": 1
+          }
          ],
          [
           "D_ri / 2",
-          "z_pk0 + w_r"
+          "z_pk0 + w_r",
+          {
+           "conge": "ch_r",
+           "pas": 1
+          }
          ],
          [
-          "D_ri / 2 - tr_i",
-          "z_pk0 + w_r"
-         ]
+          "(d_ri + D_ri) / 2 / 2 + k_ep * Dw_i",
+          "z_pk0 + w_r",
+          {
+           "chanfrein": "ch_r"
+          }
+         ],
+         {
+          "arc": {
+           "centre": [
+            "(d_ri + D_ri) / 2 / 2",
+            "(z_pk0) + w_r / 2"
+           ],
+           "rayon": "k_g * Dw_i",
+           "de": "degrees(acos(k_ep / k_g))",
+           "a": "-degrees(acos(k_ep / k_g))",
+           "pas": 4
+          }
+         }
         ]
        }
       },
@@ -8343,6 +11601,10 @@
      }
     }
    ],
+   "eclate": [
+    -0.5
+   ],
+   "carter": false,
    "exemplaires": [
     {
      "groupe": "bloc",
@@ -8360,15 +11622,11 @@
    "groupe": "bloc_inter",
    "matiere": "acier_rectifie",
    "matiere_source": {
-    "deduite": "roulement à billes à gorge profonde, acier à roulement (série ISO 15)"
+    "deduite": "acier à roulement, pistes rectifiées"
    },
-   "role": "bague intérieure du roulement d_ri × D_ri × w_r (2 exemplaires)",
+   "role": "roulement : bague intérieure (alésage {d_ri}) (2 exemplaires)",
    "animation": "inter",
-   "eclate": [
-    -0.5
-   ],
    "fiche": "abb_roulement",
-   "carter": false,
    "construction": [
     {
      "transformer": {
@@ -8377,19 +11635,45 @@
         "profil": [
          [
           "d_ri / 2",
-          "z_pk0"
+          "z_pk0",
+          {
+           "conge": "ch_r",
+           "pas": 1
+          }
          ],
          [
-          "d_ri / 2 + tr_i",
-          "z_pk0"
+          "(d_ri + D_ri) / 2 / 2 - k_ep * Dw_i",
+          "z_pk0",
+          {
+           "chanfrein": "ch_r"
+          }
          ],
+         {
+          "arc": {
+           "centre": [
+            "(d_ri + D_ri) / 2 / 2",
+            "(z_pk0) + w_r / 2"
+           ],
+           "rayon": "k_g * Dw_i",
+           "de": "180 + degrees(acos(k_ep / k_g))",
+           "a": "180 - degrees(acos(k_ep / k_g))",
+           "pas": 4
+          }
+         },
          [
-          "d_ri / 2 + tr_i",
-          "z_pk0 + w_r"
+          "(d_ri + D_ri) / 2 / 2 - k_ep * Dw_i",
+          "z_pk0 + w_r",
+          {
+           "chanfrein": "ch_r"
+          }
          ],
          [
           "d_ri / 2",
-          "z_pk0 + w_r"
+          "z_pk0 + w_r",
+          {
+           "conge": "ch_r",
+           "pas": 1
+          }
          ]
         ]
        }
@@ -8402,6 +11686,10 @@
      }
     }
    ],
+   "eclate": [
+    -0.5
+   ],
+   "carter": false,
    "exemplaires": [
     {
      "groupe": "bloc_inter",
@@ -8421,13 +11709,9 @@
    "matiere_source": {
     "deduite": "billes en acier à roulement"
    },
-   "role": "billes du roulement d_ri × D_ri × w_r",
+   "role": "roulement : {nb_ri} billes de φ{Dw_i} (2 exemplaires)",
    "animation": "interhalf",
-   "eclate": [
-    -0.5
-   ],
    "fiche": "abb_roulement",
-   "carter": false,
    "construction": [
     {
      "transformer": {
@@ -8436,17 +11720,12 @@
         "forme": {
          "sphere": {
           "r": "Dw_i / 2",
-          "centre": [
-           0,
-           0,
-           0
-          ]
+          "segments": 14
          }
         },
         "nombre": "nb_ri",
         "rayon": "(d_ri + D_ri) / 2 / 2",
-        "z": "z_pk0 + w_r / 2",
-        "tourner": false
+        "z": "(z_pk0) + w_r / 2"
        }
       },
       "translation": [
@@ -8457,6 +11736,95 @@
      }
     }
    ],
+   "eclate": [
+    -0.5
+   ],
+   "carter": false,
+   "exemplaires": [
+    {
+     "groupe": "bloc_inter",
+     "translation": [
+      0,
+      0,
+      "z_ri2 - z_pk0"
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "roulement_inter_cage",
+   "groupe": "bloc_inter",
+   "matiere": "polyamide",
+   "matiere_source": {
+    "deduite": "cage à encliqueter en polyamide renforcé, une des deux cages de série des roulements rigides de cette taille"
+   },
+   "role": "roulement : cage à encliqueter (tient l'écart entre les billes) (2 exemplaires)",
+   "animation": "interhalf",
+   "fiche": "abb_roulement",
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "revolution": {
+        "profil": [
+         [
+          "(d_ri + D_ri) / 2 / 2 - e_cg * Dw_i / 2",
+          "(z_pk0) + w_r / 2 - k_cb * Dw_i"
+         ],
+         [
+          "(d_ri + D_ri) / 2 / 2 + e_cg * Dw_i / 2",
+          "(z_pk0) + w_r / 2 - k_cb * Dw_i"
+         ],
+         [
+          "(d_ri + D_ri) / 2 / 2 + e_cg * Dw_i / 2",
+          "(z_pk0) + w_r / 2 + k_ch * Dw_i"
+         ],
+         [
+          "(d_ri + D_ri) / 2 / 2 - e_cg * Dw_i / 2",
+          "(z_pk0) + w_r / 2 + k_ch * Dw_i"
+         ]
+        ]
+       }
+      },
+      "translation": [
+       "xI",
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "transformer": {
+        "forme": {
+         "motif": {
+          "forme": {
+           "sphere": {
+            "r": "Dw_i / 2 + j_cg",
+            "segments": 10
+           }
+          },
+          "nombre": "nb_ri",
+          "rayon": "(d_ri + D_ri) / 2 / 2",
+          "z": "(z_pk0) + w_r / 2"
+         }
+        },
+        "translation": [
+         "xI",
+         0,
+         0
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "eclate": [
+    -0.5
+   ],
+   "carter": false,
    "exemplaires": [
     {
      "groupe": "bloc_inter",
@@ -8489,19 +11857,31 @@
       "profil": [
        [
         "r_en_i",
-        "z_en0"
+        "z_en0",
+        {
+         "chanfrein": "c_mo / 2"
+        }
        ],
        [
         "R_bor",
-        "z_en0"
+        "z_en0",
+        {
+         "chanfrein": "c_mo / 2"
+        }
        ],
        [
         "R_bor",
-        "z_en1"
+        "z_en1 - j_sr",
+        {
+         "chanfrein": "c_mo / 2"
+        }
        ],
        [
         "r_en_i",
-        "z_en1"
+        "z_en1 - j_sr",
+        {
+         "chanfrein": "c_mo / 2"
+        }
        ]
       ]
      }
@@ -8510,13 +11890,13 @@
   },
   {
    "nom": "joint_a_levre",
-   "groupe": "bloc",
    "matiere": "caoutchouc",
    "matiere_source": {
     "source": "ABB",
-    "ou": "fig. 616 : joint à lèvre de la sortie (anneau magenta) ; caoutchouc nitrile : déduit"
+    "ou": "fig. 616 : joint à lèvre de la sortie (anneau magenta) ; section et caoutchouc nitrile : déduits (ISO 6194)"
    },
    "role": "joint à lèvre de la bride de sortie : retient l'huile du carter",
+   "groupe": "bloc",
    "animation": "fixe",
    "eclate": [
     6.0
@@ -8528,21 +11908,94 @@
      "revolution": {
       "profil": [
        [
-        "r_arb_i",
+        "r_arb_i + (1 - 2 * k_l1) * (R_bor - r_arb_i)",
         "z_jl0"
        ],
        [
         "R_bor",
-        "z_jl0"
+        "z_jl0",
+        {
+         "chanfrein": "k_l1 / 2 * (R_bor - r_arb_i)"
+        }
        ],
        [
         "R_bor",
+        "z_jl1",
+        {
+         "chanfrein": "k_l1 / 2 * (R_bor - r_arb_i)"
+        }
+       ],
+       [
+        "r_arb_i + (k_l1) * (R_bor - r_arb_i)",
         "z_jl1"
        ],
        [
         "r_arb_i",
-        "z_jl1"
+        "z_jl0 + (1 - k_l1) * (z_jl1 - z_jl0)"
+       ],
+       [
+        "r_arb_i + (k_l1) * (R_bor - r_arb_i)",
+        "z_jl0 + (1 - 2 * k_l1) * (z_jl1 - z_jl0)"
+       ],
+       [
+        "r_arb_i",
+        "z_jl0 + (k_l3) * (z_jl1 - z_jl0)"
+       ],
+       [
+        "r_arb_i + (k_l1) * (R_bor - r_arb_i)",
+        "z_jl0 + (k_l1) * (z_jl1 - z_jl0)"
+       ],
+       [
+        "r_arb_i + (k_l2) * (R_bor - r_arb_i)",
+        "z_jl0 + (k_l1) * (z_jl1 - z_jl0)"
+       ],
+       [
+        "r_arb_i + (k_l2 - k_rs / 2) * (R_bor - r_arb_i)",
+        "z_jl0 + (k_l3) * (z_jl1 - z_jl0)"
+       ],
+       [
+        "r_arb_i + (k_l2) * (R_bor - r_arb_i)",
+        "z_jl0 + (1 - 2 * k_l1) * (z_jl1 - z_jl0)"
+       ],
+       [
+        "r_arb_i + (1 - 2 * k_l1) * (R_bor - r_arb_i)",
+        "z_jl0 + (1 - 2 * k_l1) * (z_jl1 - z_jl0)"
        ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "joint_a_levre_ressort",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "ressort torique en acier, forme courante des joints à lèvre"
+   },
+   "role": "ressort torique du joint à lèvre : il serre la lèvre sur l'arbre",
+   "groupe": "bloc",
+   "animation": "fixe",
+   "eclate": [
+    6.0
+   ],
+   "fiche": "abb_joint",
+   "carter": false,
+   "detail": true,
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "tore": {
+        "R": "r_arb_i + (k_l2 + k_rs / 2) * (R_bor - r_arb_i)",
+        "r": "k_rs * (R_bor - r_arb_i)",
+        "z": "z_jl0 + (k_l3) * (z_jl1 - z_jl0)",
+        "segments_section": 8
+       }
+      },
+      "translation": [
+       0,
+       0,
+       0
       ]
      }
     }
@@ -8580,7 +12033,7 @@
    "cat": "struct",
    "s": "Fonte, paroi de 8 mm (déduit)",
    "r": "Il contient les deux étages d'engrenages dans un bain d'huile et porte le moteur sur sa plage supérieure.",
-   "c": "ABB indique des carters de réducteur en fonte (p. 254). Les contours viennent de la fig. xx0700000616 : un cercle de rayon voisin de 80 mm autour de l'axe de sortie, qui se prolonge jusqu'à la bride du moteur."
+   "c": "ABB indique des carters de réducteur en fonte (p. 254). Les contours viennent de la fig. xx0700000616 : un cercle de rayon voisin de 80 mm autour de l'axe de sortie, qui se prolonge jusqu'à la bride du moteur. Dépouille, congés, joint de moule, creux des vis et nervures : formes de fonderie déduites de la fig. xx0700000541."
   },
   "abb_couvercle": {
    "t": "Couvercle et pied",
@@ -8603,7 +12056,7 @@
   "abb_bouchons": {
    "t": "Bouchons magnétiques",
    "cat": "struct",
-   "s": "M12 (déduit)",
+   "s": "M12 à six pans creux (déduit)",
    "r": "Remplissage, niveau et vidange du bain d'huile ; l'aimant retient les particules d'usure.",
    "e": "À serrer entre 10 et 12 N·m."
   },
@@ -8611,13 +12064,25 @@
    "t": "Carter du moteur",
    "cat": "struct",
    "s": "Aluminium, peinture noire (bride brute)",
-   "r": "Bride carrée de 98,4 mm à quatre trous, centrage de φ 62 qui entre dans le carter, corps de 65 × 88 mm."
+   "r": "Bride carrée de 98,4 mm à quatre trous, centrage de φ 62 qui entre dans le carter, corps de 88 × 88 mm aux angles dégagés : la clé y passe pour atteindre les vis."
   },
   "abb_moteur_arriere": {
    "t": "Bloc arrière du moteur",
    "cat": "struct",
    "s": "Aluminium (forme déduite)",
-   "r": "Le frein, le codeur et les embases des connecteurs sont derrière le corps ; il déborde de 22 mm du côté des câbles."
+   "r": "Le frein, le codeur et les embases des connecteurs sont derrière le corps ; il déborde du côté des câbles (10 mm ici, 22 mm sur la figure d'ABB : le capot du Delta en laisse moins)."
+  },
+  "abb_connecteur": {
+   "t": "Embases des connecteurs",
+   "cat": "act",
+   "s": "R3.MP (puissance) et R3.FB (recopie)",
+   "r": "Quatre contacts de puissance (trois phases et la terre) et dix petits contacts pour le capteur et le frein. Le manuel nomme les connecteurs (p. 225) ; leur forme est déduite."
+  },
+  "abb_fils": {
+   "t": "Fils du moteur, du frein et du capteur",
+   "cat": "act",
+   "s": "Fils isolés (parcours et couleurs déduits)",
+   "r": "Les trois phases sortent des têtes de bobines, passent à côté du frein et rejoignent R3.MP ; les fils du capteur et du frein vont à R3.FB."
   },
   "abb_moteur_actif": {
    "t": "Partie active du moteur",
@@ -8636,7 +12101,7 @@
    "cat": "act",
    "s": "Recopie R3.FB (forme déduite)",
    "r": "Au bout de l'arbre, il donne l'angle du moteur à la commande, par le connecteur R3.FB du manuel.",
-   "k": "ABB ne donne pas son type dans ce manuel : un stator et un rotor bobinés sont dessinés."
+   "k": "ABB ne donne pas son type dans ce manuel : un résolveur à réluctance variable est dessiné, avec un stator à douze dents bobinées et un rotor à deux lobes, sans fil."
   },
   "abb_arbre_moteur": {
    "t": "Arbre et pignon du moteur",
@@ -8701,6 +12166,11 @@
     "moteur_roulement_flasque_avant",
     "moteur_roulement_flasque_arriere",
     "moteur_joint",
+    "moteur_joint_ressort",
+    "moteur_isolants",
+    "moteur_liaisons",
+    "moteur_fils_noir",
+    "moteur_fils_vert",
     "vis_moteur",
     "vis_moteur_filets",
     "rondelles_moteur"
@@ -8719,7 +12189,11 @@
     "frein_bobine",
     "capteur_stator",
     "capteur_bobinage",
-    "capteur_rotor"
+    "capteur_rotor",
+    "capteur_fils_rouge",
+    "capteur_fils_blanc",
+    "capteur_fils_bleu",
+    "capteur_fils_noir"
    ],
    "r": "Dans le bloc arrière : sans courant, le frein serre l'arbre ; le capteur mesure son angle."
   },
@@ -8729,11 +12203,14 @@
    "cat": "struct",
    "pieces": [
     "roue_z2",
+    "clavette_z2",
     "arbre_intermediaire",
     "roue_z4",
+    "clavette_z4",
     "roulement_inter_bague_ext",
     "roulement_inter_bague_int",
-    "roulement_inter_billes"
+    "roulement_inter_billes",
+    "roulement_inter_cage"
    ],
    "r": "Deux étages d'engrenages droits : {Z1} → {Z2} dents, puis {Z3} → {Z4} dents ; rapport total {i_tot}."
   },
@@ -8745,9 +12222,11 @@
     "arbre_sortie",
     "entretoise_sortie",
     "joint_a_levre",
+    "joint_a_levre_ressort",
     "roulement_sortie_bague_ext",
     "roulement_sortie_bague_int",
-    "roulement_sortie_billes"
+    "roulement_sortie_billes",
+    "roulement_sortie_cage"
    ],
    "r": "Arbre sur deux roulements, joint à lèvre, bride de φ {2 * r_fl} qui reçoit le moyeu du bras."
   },
@@ -8757,6 +12236,7 @@
    "cat": "struct",
    "pieces": [
     "carter",
+    "carter_marquage",
     "couvercle",
     "vis_couvercle",
     "vis_couvercle_filets",
@@ -8764,7 +12244,10 @@
     "vis_fixation_filets",
     "rondelles_fixation",
     "joint_torique",
-    "bouchons"
+    "bouchons",
+    "bouchons_joints",
+    "bouchons_filets",
+    "bouchon_inter"
    ],
    "r": "Fonte, bain d'huile, bouchons magnétiques ; quatre vis M{M_fix} le tiennent sur la base."
   }
@@ -8895,7 +12378,7 @@
    },
    {
     "piece": "bouchons",
-    "composantes": 9
+    "composantes": 3
    }
   ],
   "masse": {
@@ -8916,6 +12399,14 @@
     "aimant_n": "rho_aim",
     "aimant_s": "rho_aim",
     "laiton": "rho_lai",
+    "cuivre": "rho_cu",
+    "polyamide": "rho_cao",
+    "plastique": "rho_cao",
+    "puce": "rho_cao",
+    "gaine_rouge": "rho_cao",
+    "gaine_blanche": "rho_cao",
+    "gaine_bleue": "rho_cao",
+    "gaine_verte": "rho_cao",
     "caoutchouc": "rho_cao",
     "friction": "rho_frot"
    },
@@ -8928,8 +12419,1352 @@
   },
   "contacts_serres": [
    [
+    "arbre_intermediaire",
+    "capteur_fils_blanc"
+   ],
+   [
+    "arbre_intermediaire",
+    "capteur_fils_bleu"
+   ],
+   [
+    "arbre_intermediaire",
+    "capteur_fils_noir"
+   ],
+   [
+    "arbre_intermediaire",
+    "capteur_fils_rouge"
+   ],
+   [
+    "arbre_intermediaire",
+    "clavette_z2"
+   ],
+   [
+    "arbre_intermediaire",
+    "moteur_fils_noir"
+   ],
+   [
+    "arbre_intermediaire",
+    "moteur_fils_vert"
+   ],
+   [
+    "arbre_intermediaire",
+    "roue_z2"
+   ],
+   [
+    "arbre_intermediaire",
+    "roulement_inter_bague_int"
+   ],
+   [
+    "arbre_intermediaire",
+    "roulement_inter_bague_int_2"
+   ],
+   [
+    "arbre_moteur",
+    "capteur_fils_blanc"
+   ],
+   [
+    "arbre_moteur",
+    "capteur_fils_bleu"
+   ],
+   [
+    "arbre_moteur",
+    "capteur_fils_noir"
+   ],
+   [
+    "arbre_moteur",
+    "capteur_fils_rouge"
+   ],
+   [
+    "arbre_moteur",
+    "capteur_rotor"
+   ],
+   [
+    "arbre_moteur",
+    "frein_moyeu"
+   ],
+   [
+    "arbre_moteur",
+    "moteur_culasse"
+   ],
+   [
+    "arbre_moteur",
+    "moteur_fils_noir"
+   ],
+   [
+    "arbre_moteur",
+    "moteur_fils_vert"
+   ],
+   [
+    "arbre_moteur",
+    "moteur_joint"
+   ],
+   [
+    "arbre_sortie",
+    "capteur_fils_blanc"
+   ],
+   [
+    "arbre_sortie",
+    "capteur_fils_bleu"
+   ],
+   [
+    "arbre_sortie",
+    "capteur_fils_noir"
+   ],
+   [
+    "arbre_sortie",
+    "capteur_fils_rouge"
+   ],
+   [
+    "arbre_sortie",
+    "clavette_z4"
+   ],
+   [
+    "arbre_sortie",
+    "joint_a_levre"
+   ],
+   [
+    "arbre_sortie",
+    "moteur_fils_noir"
+   ],
+   [
+    "arbre_sortie",
+    "moteur_fils_vert"
+   ],
+   [
+    "arbre_sortie",
+    "roue_z4"
+   ],
+   [
+    "arbre_sortie",
+    "roulement_sortie_bague_int"
+   ],
+   [
+    "arbre_sortie",
+    "roulement_sortie_bague_int_2"
+   ],
+   [
+    "bouchon_inter",
+    "capteur_fils_blanc"
+   ],
+   [
+    "bouchon_inter",
+    "capteur_fils_bleu"
+   ],
+   [
+    "bouchon_inter",
+    "capteur_fils_noir"
+   ],
+   [
+    "bouchon_inter",
+    "capteur_fils_rouge"
+   ],
+   [
+    "bouchon_inter",
+    "carter"
+   ],
+   [
+    "bouchon_inter",
+    "moteur_fils_noir"
+   ],
+   [
+    "bouchon_inter",
+    "moteur_fils_vert"
+   ],
+   [
+    "bouchons",
+    "bouchons_filets"
+   ],
+   [
+    "bouchons",
+    "bouchons_joints"
+   ],
+   [
+    "bouchons",
+    "capteur_fils_blanc"
+   ],
+   [
+    "bouchons",
+    "capteur_fils_bleu"
+   ],
+   [
+    "bouchons",
+    "capteur_fils_noir"
+   ],
+   [
+    "bouchons",
+    "capteur_fils_rouge"
+   ],
+   [
+    "bouchons",
+    "carter"
+   ],
+   [
+    "bouchons",
+    "moteur_fils_noir"
+   ],
+   [
+    "bouchons",
+    "moteur_fils_vert"
+   ],
+   [
+    "bouchons_filets",
+    "capteur_fils_blanc"
+   ],
+   [
+    "bouchons_filets",
+    "capteur_fils_bleu"
+   ],
+   [
+    "bouchons_filets",
+    "capteur_fils_noir"
+   ],
+   [
+    "bouchons_filets",
+    "capteur_fils_rouge"
+   ],
+   [
+    "bouchons_filets",
+    "carter"
+   ],
+   [
+    "bouchons_filets",
+    "moteur_fils_noir"
+   ],
+   [
+    "bouchons_filets",
+    "moteur_fils_vert"
+   ],
+   [
+    "bouchons_joints",
+    "capteur_fils_blanc"
+   ],
+   [
+    "bouchons_joints",
+    "capteur_fils_bleu"
+   ],
+   [
+    "bouchons_joints",
+    "capteur_fils_noir"
+   ],
+   [
+    "bouchons_joints",
+    "capteur_fils_rouge"
+   ],
+   [
+    "bouchons_joints",
+    "carter"
+   ],
+   [
+    "bouchons_joints",
+    "moteur_fils_noir"
+   ],
+   [
+    "bouchons_joints",
+    "moteur_fils_vert"
+   ],
+   [
+    "capteur_bobinage",
+    "capteur_fils_blanc"
+   ],
+   [
+    "capteur_bobinage",
+    "capteur_fils_bleu"
+   ],
+   [
+    "capteur_bobinage",
+    "capteur_fils_noir"
+   ],
+   [
+    "capteur_bobinage",
+    "capteur_fils_rouge"
+   ],
+   [
+    "capteur_bobinage",
+    "capteur_stator"
+   ],
+   [
+    "capteur_bobinage",
+    "frein_electroaimant"
+   ],
+   [
+    "capteur_bobinage",
+    "moteur_fils_noir"
+   ],
+   [
+    "capteur_bobinage",
+    "moteur_fils_vert"
+   ],
+   [
+    "capteur_fils_blanc",
+    "capteur_fils_bleu"
+   ],
+   [
+    "capteur_fils_blanc",
+    "capteur_fils_noir"
+   ],
+   [
+    "capteur_fils_blanc",
+    "capteur_fils_rouge"
+   ],
+   [
+    "capteur_fils_blanc",
+    "capteur_rotor"
+   ],
+   [
+    "capteur_fils_blanc",
+    "capteur_stator"
+   ],
+   [
+    "capteur_fils_blanc",
+    "carter"
+   ],
+   [
+    "capteur_fils_blanc",
+    "carter_marquage"
+   ],
+   [
+    "capteur_fils_blanc",
+    "clavette_z2"
+   ],
+   [
+    "capteur_fils_blanc",
+    "clavette_z4"
+   ],
+   [
+    "capteur_fils_blanc",
+    "couvercle"
+   ],
+   [
+    "capteur_fils_blanc",
+    "entretoise_sortie"
+   ],
+   [
+    "capteur_fils_blanc",
+    "frein_armature"
+   ],
+   [
+    "capteur_fils_blanc",
+    "frein_bobine"
+   ],
+   [
+    "capteur_fils_blanc",
+    "frein_disque"
+   ],
+   [
+    "capteur_fils_blanc",
+    "frein_electroaimant"
+   ],
+   [
+    "capteur_fils_blanc",
+    "frein_moyeu"
+   ],
+   [
+    "capteur_fils_blanc",
+    "joint_a_levre"
+   ],
+   [
+    "capteur_fils_blanc",
+    "joint_a_levre_ressort"
+   ],
+   [
+    "capteur_fils_blanc",
+    "joint_torique"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_aimants"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_aimants_s"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_arriere"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_bobinage"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_bride"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_broches"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_capot"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_connecteurs"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_connecteurs_isolant"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_connecteurs_vis"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_corps"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_culasse"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_fils_noir"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_fils_vert"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_isolants"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_joint"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_joint_ressort"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_liaisons"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_plaque"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_plaque_texte"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_reperes"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_roulement_bague_ext"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_roulement_bague_int"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_roulement_billes"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_roulement_cage"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_roulement_flasque_arriere"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_roulement_flasque_avant"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_stator"
+   ],
+   [
+    "capteur_fils_blanc",
+    "moteur_vis_capot"
+   ],
+   [
+    "capteur_fils_blanc",
+    "rondelles_fixation"
+   ],
+   [
+    "capteur_fils_blanc",
+    "rondelles_moteur"
+   ],
+   [
+    "capteur_fils_blanc",
+    "roue_z2"
+   ],
+   [
+    "capteur_fils_blanc",
+    "roue_z4"
+   ],
+   [
+    "capteur_fils_blanc",
+    "roulement_inter_bague_ext"
+   ],
+   [
+    "capteur_fils_blanc",
+    "roulement_inter_bague_int"
+   ],
+   [
+    "capteur_fils_blanc",
+    "roulement_inter_billes"
+   ],
+   [
+    "capteur_fils_blanc",
+    "roulement_inter_cage"
+   ],
+   [
+    "capteur_fils_blanc",
+    "roulement_sortie_bague_ext"
+   ],
+   [
+    "capteur_fils_blanc",
+    "roulement_sortie_bague_int"
+   ],
+   [
+    "capteur_fils_blanc",
+    "roulement_sortie_billes"
+   ],
+   [
+    "capteur_fils_blanc",
+    "roulement_sortie_cage"
+   ],
+   [
+    "capteur_fils_blanc",
+    "vis_couvercle"
+   ],
+   [
+    "capteur_fils_blanc",
+    "vis_fixation"
+   ],
+   [
+    "capteur_fils_blanc",
+    "vis_moteur"
+   ],
+   [
+    "capteur_fils_bleu",
+    "capteur_fils_noir"
+   ],
+   [
+    "capteur_fils_bleu",
+    "capteur_fils_rouge"
+   ],
+   [
+    "capteur_fils_bleu",
+    "capteur_rotor"
+   ],
+   [
+    "capteur_fils_bleu",
+    "capteur_stator"
+   ],
+   [
+    "capteur_fils_bleu",
+    "carter"
+   ],
+   [
+    "capteur_fils_bleu",
+    "carter_marquage"
+   ],
+   [
+    "capteur_fils_bleu",
+    "clavette_z2"
+   ],
+   [
+    "capteur_fils_bleu",
+    "clavette_z4"
+   ],
+   [
+    "capteur_fils_bleu",
+    "couvercle"
+   ],
+   [
+    "capteur_fils_bleu",
+    "entretoise_sortie"
+   ],
+   [
+    "capteur_fils_bleu",
+    "frein_armature"
+   ],
+   [
+    "capteur_fils_bleu",
+    "frein_bobine"
+   ],
+   [
+    "capteur_fils_bleu",
+    "frein_disque"
+   ],
+   [
+    "capteur_fils_bleu",
+    "frein_electroaimant"
+   ],
+   [
+    "capteur_fils_bleu",
+    "frein_moyeu"
+   ],
+   [
+    "capteur_fils_bleu",
+    "joint_a_levre"
+   ],
+   [
+    "capteur_fils_bleu",
+    "joint_a_levre_ressort"
+   ],
+   [
+    "capteur_fils_bleu",
+    "joint_torique"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_aimants"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_aimants_s"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_arriere"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_bobinage"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_bride"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_broches"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_capot"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_connecteurs"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_connecteurs_isolant"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_connecteurs_vis"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_corps"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_culasse"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_fils_noir"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_fils_vert"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_isolants"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_joint"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_joint_ressort"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_liaisons"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_plaque"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_plaque_texte"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_reperes"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_roulement_bague_ext"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_roulement_bague_int"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_roulement_billes"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_roulement_cage"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_roulement_flasque_arriere"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_roulement_flasque_avant"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_stator"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_vis_capot"
+   ],
+   [
+    "capteur_fils_bleu",
+    "rondelles_fixation"
+   ],
+   [
+    "capteur_fils_bleu",
+    "rondelles_moteur"
+   ],
+   [
+    "capteur_fils_bleu",
+    "roue_z2"
+   ],
+   [
+    "capteur_fils_bleu",
+    "roue_z4"
+   ],
+   [
+    "capteur_fils_bleu",
+    "roulement_inter_bague_ext"
+   ],
+   [
+    "capteur_fils_bleu",
+    "roulement_inter_bague_int"
+   ],
+   [
+    "capteur_fils_bleu",
+    "roulement_inter_billes"
+   ],
+   [
+    "capteur_fils_bleu",
+    "roulement_inter_cage"
+   ],
+   [
+    "capteur_fils_bleu",
+    "roulement_sortie_bague_ext"
+   ],
+   [
+    "capteur_fils_bleu",
+    "roulement_sortie_bague_int"
+   ],
+   [
+    "capteur_fils_bleu",
+    "roulement_sortie_billes"
+   ],
+   [
+    "capteur_fils_bleu",
+    "roulement_sortie_cage"
+   ],
+   [
+    "capteur_fils_bleu",
+    "vis_couvercle"
+   ],
+   [
+    "capteur_fils_bleu",
+    "vis_fixation"
+   ],
+   [
+    "capteur_fils_bleu",
+    "vis_moteur"
+   ],
+   [
+    "capteur_fils_noir",
+    "capteur_fils_rouge"
+   ],
+   [
+    "capteur_fils_noir",
+    "capteur_rotor"
+   ],
+   [
+    "capteur_fils_noir",
+    "capteur_stator"
+   ],
+   [
+    "capteur_fils_noir",
+    "carter"
+   ],
+   [
+    "capteur_fils_noir",
+    "carter_marquage"
+   ],
+   [
+    "capteur_fils_noir",
+    "clavette_z2"
+   ],
+   [
+    "capteur_fils_noir",
+    "clavette_z4"
+   ],
+   [
+    "capteur_fils_noir",
+    "couvercle"
+   ],
+   [
+    "capteur_fils_noir",
+    "entretoise_sortie"
+   ],
+   [
+    "capteur_fils_noir",
+    "frein_armature"
+   ],
+   [
+    "capteur_fils_noir",
+    "frein_bobine"
+   ],
+   [
+    "capteur_fils_noir",
+    "frein_disque"
+   ],
+   [
+    "capteur_fils_noir",
+    "frein_electroaimant"
+   ],
+   [
+    "capteur_fils_noir",
+    "frein_moyeu"
+   ],
+   [
+    "capteur_fils_noir",
+    "joint_a_levre"
+   ],
+   [
+    "capteur_fils_noir",
+    "joint_a_levre_ressort"
+   ],
+   [
+    "capteur_fils_noir",
+    "joint_torique"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_aimants"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_aimants_s"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_arriere"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_bobinage"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_bride"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_broches"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_capot"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_connecteurs"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_connecteurs_isolant"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_connecteurs_vis"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_corps"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_culasse"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_fils_noir"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_fils_vert"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_isolants"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_joint"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_joint_ressort"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_liaisons"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_plaque"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_plaque_texte"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_reperes"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_roulement_bague_ext"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_roulement_bague_int"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_roulement_billes"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_roulement_cage"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_roulement_flasque_arriere"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_roulement_flasque_avant"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_stator"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_vis_capot"
+   ],
+   [
+    "capteur_fils_noir",
+    "rondelles_fixation"
+   ],
+   [
+    "capteur_fils_noir",
+    "rondelles_moteur"
+   ],
+   [
+    "capteur_fils_noir",
+    "roue_z2"
+   ],
+   [
+    "capteur_fils_noir",
+    "roue_z4"
+   ],
+   [
+    "capteur_fils_noir",
+    "roulement_inter_bague_ext"
+   ],
+   [
+    "capteur_fils_noir",
+    "roulement_inter_bague_int"
+   ],
+   [
+    "capteur_fils_noir",
+    "roulement_inter_billes"
+   ],
+   [
+    "capteur_fils_noir",
+    "roulement_inter_cage"
+   ],
+   [
+    "capteur_fils_noir",
+    "roulement_sortie_bague_ext"
+   ],
+   [
+    "capteur_fils_noir",
+    "roulement_sortie_bague_int"
+   ],
+   [
+    "capteur_fils_noir",
+    "roulement_sortie_billes"
+   ],
+   [
+    "capteur_fils_noir",
+    "roulement_sortie_cage"
+   ],
+   [
+    "capteur_fils_noir",
+    "vis_couvercle"
+   ],
+   [
+    "capteur_fils_noir",
+    "vis_fixation"
+   ],
+   [
+    "capteur_fils_noir",
+    "vis_moteur"
+   ],
+   [
+    "capteur_fils_rouge",
+    "capteur_rotor"
+   ],
+   [
+    "capteur_fils_rouge",
+    "capteur_stator"
+   ],
+   [
+    "capteur_fils_rouge",
+    "carter"
+   ],
+   [
+    "capteur_fils_rouge",
+    "carter_marquage"
+   ],
+   [
+    "capteur_fils_rouge",
+    "clavette_z2"
+   ],
+   [
+    "capteur_fils_rouge",
+    "clavette_z4"
+   ],
+   [
+    "capteur_fils_rouge",
+    "couvercle"
+   ],
+   [
+    "capteur_fils_rouge",
+    "entretoise_sortie"
+   ],
+   [
+    "capteur_fils_rouge",
+    "frein_armature"
+   ],
+   [
+    "capteur_fils_rouge",
+    "frein_bobine"
+   ],
+   [
+    "capteur_fils_rouge",
+    "frein_disque"
+   ],
+   [
+    "capteur_fils_rouge",
+    "frein_electroaimant"
+   ],
+   [
+    "capteur_fils_rouge",
+    "frein_moyeu"
+   ],
+   [
+    "capteur_fils_rouge",
+    "joint_a_levre"
+   ],
+   [
+    "capteur_fils_rouge",
+    "joint_a_levre_ressort"
+   ],
+   [
+    "capteur_fils_rouge",
+    "joint_torique"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_aimants"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_aimants_s"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_arriere"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_bobinage"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_bride"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_broches"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_capot"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_connecteurs"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_connecteurs_isolant"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_connecteurs_vis"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_corps"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_culasse"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_fils_noir"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_fils_vert"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_isolants"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_joint"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_joint_ressort"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_liaisons"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_plaque"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_plaque_texte"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_reperes"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_roulement_bague_ext"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_roulement_bague_int"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_roulement_billes"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_roulement_cage"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_roulement_flasque_arriere"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_roulement_flasque_avant"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_stator"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_vis_capot"
+   ],
+   [
+    "capteur_fils_rouge",
+    "rondelles_fixation"
+   ],
+   [
+    "capteur_fils_rouge",
+    "rondelles_moteur"
+   ],
+   [
+    "capteur_fils_rouge",
+    "roue_z2"
+   ],
+   [
+    "capteur_fils_rouge",
+    "roue_z4"
+   ],
+   [
+    "capteur_fils_rouge",
+    "roulement_inter_bague_ext"
+   ],
+   [
+    "capteur_fils_rouge",
+    "roulement_inter_bague_int"
+   ],
+   [
+    "capteur_fils_rouge",
+    "roulement_inter_billes"
+   ],
+   [
+    "capteur_fils_rouge",
+    "roulement_inter_cage"
+   ],
+   [
+    "capteur_fils_rouge",
+    "roulement_sortie_bague_ext"
+   ],
+   [
+    "capteur_fils_rouge",
+    "roulement_sortie_bague_int"
+   ],
+   [
+    "capteur_fils_rouge",
+    "roulement_sortie_billes"
+   ],
+   [
+    "capteur_fils_rouge",
+    "roulement_sortie_cage"
+   ],
+   [
+    "capteur_fils_rouge",
+    "vis_couvercle"
+   ],
+   [
+    "capteur_fils_rouge",
+    "vis_fixation"
+   ],
+   [
+    "capteur_fils_rouge",
+    "vis_moteur"
+   ],
+   [
+    "capteur_rotor",
+    "moteur_fils_noir"
+   ],
+   [
+    "capteur_rotor",
+    "moteur_fils_vert"
+   ],
+   [
+    "capteur_stator",
+    "frein_electroaimant"
+   ],
+   [
+    "capteur_stator",
+    "moteur_fils_noir"
+   ],
+   [
+    "capteur_stator",
+    "moteur_fils_vert"
+   ],
+   [
+    "carter",
+    "carter_marquage"
+   ],
+   [
+    "carter",
+    "joint_a_levre"
+   ],
+   [
+    "carter",
+    "joint_torique"
+   ],
+   [
+    "carter",
+    "moteur_fils_noir"
+   ],
+   [
+    "carter",
+    "moteur_fils_vert"
+   ],
+   [
     "carter",
     "vis_couvercle"
+   ],
+   [
+    "carter",
+    "vis_moteur"
+   ],
+   [
+    "carter_marquage",
+    "moteur_fils_noir"
+   ],
+   [
+    "carter_marquage",
+    "moteur_fils_vert"
+   ],
+   [
+    "clavette_z2",
+    "moteur_fils_noir"
+   ],
+   [
+    "clavette_z2",
+    "moteur_fils_vert"
+   ],
+   [
+    "clavette_z2",
+    "roue_z2"
+   ],
+   [
+    "clavette_z4",
+    "moteur_fils_noir"
+   ],
+   [
+    "clavette_z4",
+    "moteur_fils_vert"
+   ],
+   [
+    "clavette_z4",
+    "roue_z4"
+   ],
+   [
+    "couvercle",
+    "moteur_fils_noir"
+   ],
+   [
+    "couvercle",
+    "moteur_fils_vert"
    ],
    [
     "couvercle",
@@ -8940,72 +13775,128 @@
     "vis_fixation"
    ],
    [
-    "carter",
-    "vis_moteur"
+    "entretoise_sortie",
+    "moteur_fils_noir"
    ],
    [
-    "moteur_bride",
-    "vis_moteur"
+    "entretoise_sortie",
+    "moteur_fils_vert"
    ],
    [
-    "arbre_intermediaire",
-    "roue_z2"
+    "frein_armature",
+    "moteur_arriere"
    ],
    [
-    "arbre_sortie",
-    "roue_z4"
+    "frein_armature",
+    "moteur_fils_noir"
    ],
    [
-    "carter",
-    "joint_torique"
+    "frein_armature",
+    "moteur_fils_vert"
    ],
    [
-    "moteur_bride",
-    "joint_torique"
+    "frein_bobine",
+    "moteur_fils_noir"
    ],
    [
-    "frein_moyeu",
-    "frein_disque"
+    "frein_bobine",
+    "moteur_fils_vert"
    ],
    [
-    "moteur_corps",
-    "moteur_stator"
-   ],
-   [
-    "arbre_moteur",
-    "moteur_culasse"
-   ],
-   [
-    "moteur_culasse",
-    "moteur_aimants"
-   ],
-   [
-    "moteur_culasse",
-    "moteur_aimants_s"
-   ],
-   [
-    "arbre_moteur",
-    "moteur_joint"
-   ],
-   [
-    "moteur_bride",
-    "moteur_joint"
-   ],
-   [
-    "arbre_moteur",
+    "frein_disque",
     "frein_moyeu"
    ],
    [
-    "arbre_moteur",
-    "capteur_rotor"
+    "frein_disque",
+    "moteur_fils_noir"
    ],
    [
-    "moteur_arriere",
-    "moteur_vis_capot"
+    "frein_disque",
+    "moteur_fils_vert"
    ],
    [
     "frein_electroaimant",
-    "capteur_stator"
+    "moteur_arriere"
+   ],
+   [
+    "frein_electroaimant",
+    "moteur_fils_noir"
+   ],
+   [
+    "frein_electroaimant",
+    "moteur_fils_vert"
+   ],
+   [
+    "frein_moyeu",
+    "moteur_fils_noir"
+   ],
+   [
+    "frein_moyeu",
+    "moteur_fils_vert"
+   ],
+   [
+    "joint_a_levre",
+    "joint_a_levre_ressort"
+   ],
+   [
+    "joint_a_levre",
+    "moteur_fils_noir"
+   ],
+   [
+    "joint_a_levre",
+    "moteur_fils_vert"
+   ],
+   [
+    "joint_a_levre_ressort",
+    "moteur_fils_noir"
+   ],
+   [
+    "joint_a_levre_ressort",
+    "moteur_fils_vert"
+   ],
+   [
+    "joint_torique",
+    "moteur_bride"
+   ],
+   [
+    "joint_torique",
+    "moteur_fils_noir"
+   ],
+   [
+    "joint_torique",
+    "moteur_fils_vert"
+   ],
+   [
+    "moteur_aimants",
+    "moteur_culasse"
+   ],
+   [
+    "moteur_aimants",
+    "moteur_fils_noir"
+   ],
+   [
+    "moteur_aimants",
+    "moteur_fils_vert"
+   ],
+   [
+    "moteur_aimants_s",
+    "moteur_culasse"
+   ],
+   [
+    "moteur_aimants_s",
+    "moteur_fils_noir"
+   ],
+   [
+    "moteur_aimants_s",
+    "moteur_fils_vert"
+   ],
+   [
+    "moteur_arriere",
+    "moteur_connecteurs"
+   ],
+   [
+    "moteur_arriere",
+    "moteur_connecteurs_vis"
    ],
    [
     "moteur_arriere",
@@ -9013,47 +13904,391 @@
    ],
    [
     "moteur_arriere",
-    "frein_electroaimant"
+    "moteur_fils_noir"
    ],
    [
     "moteur_arriere",
-    "frein_armature"
+    "moteur_fils_vert"
    ],
    [
     "moteur_arriere",
-    "moteur_connecteurs"
+    "moteur_vis_capot"
    ],
    [
-    "moteur_connecteurs",
-    "moteur_connecteurs_vis"
+    "moteur_bobinage",
+    "moteur_fils_noir"
    ],
    [
-    "moteur_arriere",
-    "moteur_connecteurs_vis"
+    "moteur_bobinage",
+    "moteur_fils_vert"
+   ],
+   [
+    "moteur_bobinage",
+    "moteur_isolants"
+   ],
+   [
+    "moteur_bobinage",
+    "moteur_liaisons"
+   ],
+   [
+    "moteur_bride",
+    "moteur_fils_noir"
+   ],
+   [
+    "moteur_bride",
+    "moteur_fils_vert"
+   ],
+   [
+    "moteur_bride",
+    "moteur_joint"
+   ],
+   [
+    "moteur_bride",
+    "vis_moteur"
    ],
    [
     "moteur_broches",
     "moteur_connecteurs_isolant"
    ],
    [
-    "bouchons",
-    "carter"
+    "moteur_broches",
+    "moteur_fils_noir"
    ],
    [
-    "arbre_sortie",
-    "roulement_sortie_bague_int"
+    "moteur_broches",
+    "moteur_fils_vert"
    ],
    [
-    "arbre_intermediaire",
+    "moteur_capot",
+    "moteur_fils_noir"
+   ],
+   [
+    "moteur_capot",
+    "moteur_fils_vert"
+   ],
+   [
+    "moteur_connecteurs",
+    "moteur_connecteurs_vis"
+   ],
+   [
+    "moteur_connecteurs",
+    "moteur_fils_noir"
+   ],
+   [
+    "moteur_connecteurs",
+    "moteur_fils_vert"
+   ],
+   [
+    "moteur_connecteurs_isolant",
+    "moteur_fils_noir"
+   ],
+   [
+    "moteur_connecteurs_isolant",
+    "moteur_fils_vert"
+   ],
+   [
+    "moteur_connecteurs_vis",
+    "moteur_fils_noir"
+   ],
+   [
+    "moteur_connecteurs_vis",
+    "moteur_fils_vert"
+   ],
+   [
+    "moteur_corps",
+    "moteur_fils_noir"
+   ],
+   [
+    "moteur_corps",
+    "moteur_fils_vert"
+   ],
+   [
+    "moteur_corps",
+    "moteur_plaque"
+   ],
+   [
+    "moteur_corps",
+    "moteur_stator"
+   ],
+   [
+    "moteur_culasse",
+    "moteur_fils_noir"
+   ],
+   [
+    "moteur_culasse",
+    "moteur_fils_vert"
+   ],
+   [
+    "moteur_fils_noir",
+    "moteur_fils_vert"
+   ],
+   [
+    "moteur_fils_noir",
+    "moteur_isolants"
+   ],
+   [
+    "moteur_fils_noir",
+    "moteur_joint"
+   ],
+   [
+    "moteur_fils_noir",
+    "moteur_joint_ressort"
+   ],
+   [
+    "moteur_fils_noir",
+    "moteur_liaisons"
+   ],
+   [
+    "moteur_fils_noir",
+    "moteur_plaque"
+   ],
+   [
+    "moteur_fils_noir",
+    "moteur_plaque_texte"
+   ],
+   [
+    "moteur_fils_noir",
+    "moteur_reperes"
+   ],
+   [
+    "moteur_fils_noir",
+    "moteur_roulement_bague_ext"
+   ],
+   [
+    "moteur_fils_noir",
+    "moteur_roulement_bague_int"
+   ],
+   [
+    "moteur_fils_noir",
+    "moteur_roulement_billes"
+   ],
+   [
+    "moteur_fils_noir",
+    "moteur_roulement_cage"
+   ],
+   [
+    "moteur_fils_noir",
+    "moteur_roulement_flasque_arriere"
+   ],
+   [
+    "moteur_fils_noir",
+    "moteur_roulement_flasque_avant"
+   ],
+   [
+    "moteur_fils_noir",
+    "moteur_stator"
+   ],
+   [
+    "moteur_fils_noir",
+    "moteur_vis_capot"
+   ],
+   [
+    "moteur_fils_noir",
+    "rondelles_fixation"
+   ],
+   [
+    "moteur_fils_noir",
+    "rondelles_moteur"
+   ],
+   [
+    "moteur_fils_noir",
+    "roue_z2"
+   ],
+   [
+    "moteur_fils_noir",
+    "roue_z4"
+   ],
+   [
+    "moteur_fils_noir",
+    "roulement_inter_bague_ext"
+   ],
+   [
+    "moteur_fils_noir",
     "roulement_inter_bague_int"
    ],
    [
-    "arbre_sortie",
-    "roulement_sortie_bague_int_2"
+    "moteur_fils_noir",
+    "roulement_inter_billes"
    ],
    [
-    "arbre_intermediaire",
-    "roulement_inter_bague_int_2"
+    "moteur_fils_noir",
+    "roulement_inter_cage"
+   ],
+   [
+    "moteur_fils_noir",
+    "roulement_sortie_bague_ext"
+   ],
+   [
+    "moteur_fils_noir",
+    "roulement_sortie_bague_int"
+   ],
+   [
+    "moteur_fils_noir",
+    "roulement_sortie_billes"
+   ],
+   [
+    "moteur_fils_noir",
+    "roulement_sortie_cage"
+   ],
+   [
+    "moteur_fils_noir",
+    "vis_couvercle"
+   ],
+   [
+    "moteur_fils_noir",
+    "vis_fixation"
+   ],
+   [
+    "moteur_fils_noir",
+    "vis_moteur"
+   ],
+   [
+    "moteur_fils_vert",
+    "moteur_isolants"
+   ],
+   [
+    "moteur_fils_vert",
+    "moteur_joint"
+   ],
+   [
+    "moteur_fils_vert",
+    "moteur_joint_ressort"
+   ],
+   [
+    "moteur_fils_vert",
+    "moteur_liaisons"
+   ],
+   [
+    "moteur_fils_vert",
+    "moteur_plaque"
+   ],
+   [
+    "moteur_fils_vert",
+    "moteur_plaque_texte"
+   ],
+   [
+    "moteur_fils_vert",
+    "moteur_reperes"
+   ],
+   [
+    "moteur_fils_vert",
+    "moteur_roulement_bague_ext"
+   ],
+   [
+    "moteur_fils_vert",
+    "moteur_roulement_bague_int"
+   ],
+   [
+    "moteur_fils_vert",
+    "moteur_roulement_billes"
+   ],
+   [
+    "moteur_fils_vert",
+    "moteur_roulement_cage"
+   ],
+   [
+    "moteur_fils_vert",
+    "moteur_roulement_flasque_arriere"
+   ],
+   [
+    "moteur_fils_vert",
+    "moteur_roulement_flasque_avant"
+   ],
+   [
+    "moteur_fils_vert",
+    "moteur_stator"
+   ],
+   [
+    "moteur_fils_vert",
+    "moteur_vis_capot"
+   ],
+   [
+    "moteur_fils_vert",
+    "rondelles_fixation"
+   ],
+   [
+    "moteur_fils_vert",
+    "rondelles_moteur"
+   ],
+   [
+    "moteur_fils_vert",
+    "roue_z2"
+   ],
+   [
+    "moteur_fils_vert",
+    "roue_z4"
+   ],
+   [
+    "moteur_fils_vert",
+    "roulement_inter_bague_ext"
+   ],
+   [
+    "moteur_fils_vert",
+    "roulement_inter_bague_int"
+   ],
+   [
+    "moteur_fils_vert",
+    "roulement_inter_billes"
+   ],
+   [
+    "moteur_fils_vert",
+    "roulement_inter_cage"
+   ],
+   [
+    "moteur_fils_vert",
+    "roulement_sortie_bague_ext"
+   ],
+   [
+    "moteur_fils_vert",
+    "roulement_sortie_bague_int"
+   ],
+   [
+    "moteur_fils_vert",
+    "roulement_sortie_billes"
+   ],
+   [
+    "moteur_fils_vert",
+    "roulement_sortie_cage"
+   ],
+   [
+    "moteur_fils_vert",
+    "vis_couvercle"
+   ],
+   [
+    "moteur_fils_vert",
+    "vis_fixation"
+   ],
+   [
+    "moteur_fils_vert",
+    "vis_moteur"
+   ],
+   [
+    "moteur_isolants",
+    "moteur_stator"
+   ],
+   [
+    "moteur_joint",
+    "moteur_joint_ressort"
+   ],
+   [
+    "moteur_plaque",
+    "moteur_plaque_texte"
+   ],
+   [
+    "capteur_fils_blanc",
+    "vis_couvercle_filets"
+   ],
+   [
+    "capteur_fils_bleu",
+    "vis_couvercle_filets"
+   ],
+   [
+    "capteur_fils_noir",
+    "vis_couvercle_filets"
+   ],
+   [
+    "capteur_fils_rouge",
+    "vis_couvercle_filets"
    ],
    [
     "carter",
@@ -9064,16 +14299,64 @@
     "vis_couvercle_filets"
    ],
    [
+    "moteur_fils_noir",
+    "vis_couvercle_filets"
+   ],
+   [
+    "moteur_fils_vert",
+    "vis_couvercle_filets"
+   ],
+   [
     "vis_couvercle",
     "vis_couvercle_filets"
+   ],
+   [
+    "capteur_fils_blanc",
+    "vis_fixation_filets"
+   ],
+   [
+    "capteur_fils_bleu",
+    "vis_fixation_filets"
+   ],
+   [
+    "capteur_fils_noir",
+    "vis_fixation_filets"
+   ],
+   [
+    "capteur_fils_rouge",
+    "vis_fixation_filets"
    ],
    [
     "couvercle",
     "vis_fixation_filets"
    ],
    [
+    "moteur_fils_noir",
+    "vis_fixation_filets"
+   ],
+   [
+    "moteur_fils_vert",
+    "vis_fixation_filets"
+   ],
+   [
     "vis_fixation",
     "vis_fixation_filets"
+   ],
+   [
+    "capteur_fils_blanc",
+    "vis_moteur_filets"
+   ],
+   [
+    "capteur_fils_bleu",
+    "vis_moteur_filets"
+   ],
+   [
+    "capteur_fils_noir",
+    "vis_moteur_filets"
+   ],
+   [
+    "capteur_fils_rouge",
+    "vis_moteur_filets"
    ],
    [
     "carter",
@@ -9084,11 +14367,43 @@
     "vis_moteur_filets"
    ],
    [
+    "moteur_fils_noir",
+    "vis_moteur_filets"
+   ],
+   [
+    "moteur_fils_vert",
+    "vis_moteur_filets"
+   ],
+   [
     "vis_moteur",
     "vis_moteur_filets"
    ],
    [
+    "capteur_fils_blanc",
+    "moteur_vis_capot_filets"
+   ],
+   [
+    "capteur_fils_bleu",
+    "moteur_vis_capot_filets"
+   ],
+   [
+    "capteur_fils_noir",
+    "moteur_vis_capot_filets"
+   ],
+   [
+    "capteur_fils_rouge",
+    "moteur_vis_capot_filets"
+   ],
+   [
     "moteur_arriere",
+    "moteur_vis_capot_filets"
+   ],
+   [
+    "moteur_fils_noir",
+    "moteur_vis_capot_filets"
+   ],
+   [
+    "moteur_fils_vert",
     "moteur_vis_capot_filets"
    ],
    [
