@@ -11,7 +11,7 @@ Mêmes contrôles que le fichier autonome, plus le chargement à la demande, rob
 sont lus (un tiers au plus du niveau « atelier », pour chacun des 5 robots) et lui seul est construit ; les autres suivent en tâche de
 fond ; un robot choisi avant l'arrivée de ses fichiers passe devant, reste voilé sous la pastille de chargement, puis apparaît complet ;
 la table DON_VISIBLES (src/app/09_donnees.js), qui dit quels modèles lire pour quel robot, est comparée à ce que chaque robot demande
-vraiment quand on le construit. Organes internes (niveau « interieur », 67 Mo) : la tâche de fond lit ceux du robot affiché avant les
+vraiment quand on le construit. Organes internes (niveau « interieur », 26 Mo) : la tâche de fond lit ceux du robot affiché avant les
 autres robots ; l'écorché d'un robot ne lit que ses organes à lui, devant la tâche de fond, sous une pastille qui annonce le bon total,
 et lui seul est reconstruit ; un autre robot ouvert ensuite lit les siens ; les organes des robots jamais affichés ne sont pas lus.
 Les fichiers attendus sont recalculés ici, à partir du sommaire et de ce que chaque robot a demandé à sa construction (R.dem), sans les
