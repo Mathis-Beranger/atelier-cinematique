@@ -41,7 +41,10 @@ const INSP_ORG = { servo: 'servomoteur', hd: 'réducteur harmonique', rv: 'rédu
 const INSP_SKIP = new Set(['vis|tige', 'vis|gorge_helicoidale', 'vis|cannelure']);       // la tige du SCARA est déjà celle du modèle du robot
 // Couche de la pelure : 0 carénage du robot, 1 carters des actionneurs, 2 mécanismes
 const INSP_L1 = new Set(['servo_carter', 'servo_bride', 'servo_flasque', 'servo_capot', 'servo_plaque', 'bornier', 'connecteur', 'rv_boitier', 'hd_couronne']);
-const INSP_NUES = new Set(['equerre', 'r2_equerre', 'equerre_moteur', 'r3_vis_bride']);       // équerres et platines nues : elles ne cachent rien, la pelure ne les efface pas
+const INSP_NUES = new Set(['equerre', 'r2_equerre', 'equerre_moteur', 'r3_vis_bride',        // équerres et platines nues : elles ne cachent rien, la pelure ne les efface pas
+  'rehausse', 'rehausse_vis', 'scara_vis_semelle', 'scara_rondelle_semelle', 'r3_vis_semelle', 'r3_rondelle_semelle',      // ni le pied du SCARA, vide, ni les vis d'embase : le robot ouvert reste posé et vissé
+  'vis_moyeu_j1', 'scara_vis_bride_j1', 'scara_vis_portee_j1', 'scara_vis_moteur_j2', 'scara_vis_moteur_j3', 'scara_vis_moteur_j4', 'scara_vis_vannes',      // ni les vis du dedans, qui tiennent les mécanismes
+  'r3_vis_platine', 'r3_vis_actionneur_j1', 'r3_vis_sortie_j1', 'r3_vis_actionneur_j2', 'r3_vis_sortie_j2']);
 Object.values(ORG).forEach(o => { (o.l1 || []).forEach(k => INSP_L1.add(k)); Object.assign(FICHES, o.fiches); });   // composants réels : carters, fiches de leur fiche
 // Sous-ensembles d'un organe : ceux de sa fiche de composant s'il en a, sinon ceux de sa famille
 const INSP_SUBS_MOD = new Map();
@@ -210,7 +213,7 @@ function inspBuild(R) {
     K.motors.forEach(m => { m.grp.visible = true; });
     // Organes ajoutés (faisceau, piles, panneau, poignet…) : dans le repère de chaque segment
     body.root.traverse(o => { const k = o.userData.seg; if (k !== undefined && !SG[k]) SG[k] = o; });
-    INSP.lier = R.id !== 'r6' ? null : inspExtras6R(K, T.M, { root: SG[0], j1: SG[1], j2: SG[2], j3: SG[3], j4: SG[4], j5: SG[5], a: 0.45 * R.A3, b: 0.55 * R.A3, D1: R.D1, A2: R.A2 });
+    INSP.lier = R.id !== 'r6' ? K.lier || null : inspExtras6R(K, T.M, { root: SG[0], j1: SG[1], j2: SG[2], j3: SG[3], j4: SG[4], j5: SG[5], a: 0.45 * R.A3, b: 0.55 * R.A3, D1: R.D1, A2: R.A2 });
   }));
   const rings = []; body.root.traverse(o => { if (o.isMesh && o.material === INSP_RING) rings.push(o); }); rings.forEach(o => o.parent.remove(o));
   if (body.tool) body.tool(R.id === 'delta' ? 'cup' : undefined);
@@ -397,7 +400,7 @@ function inspPose(x, q) {
   if (q) { INSP.body.set(q); INSP.exE.forEach(e => e.base.copy(e.obj.position)); }
   INSP.exE.forEach(e => e.obj.position.addScaledVector(e.dir, e.dist * inspExW(e, w)));
   mecaApply(INSP.qm || INSP.q0);
-  if (INSP.lier) INSP.lier();                                               // faisceau : suit les axes et l'éclaté
+  if (INSP.lier) INSP.lier();                                               // faisceau du 6 axes, gaine du SCARA et du 3R : suivent les axes et l'éclaté
   INSP.root.updateMatrixWorld(true); INSP.exNow = null; INSP.ombre0 = true;
 }
 // Boîtes de référence (coupe, vues) : le robot, ou l'ensemble ouvert
