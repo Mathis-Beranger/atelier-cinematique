@@ -41,6 +41,7 @@ lue au chargement.
 | `src/postes/` | postes de travail, outils et pièces des ateliers, modélisés en code (`POSTES[id]`, `posteObj`) |
 | `src/decor/` | l'usine réelle : lecture du pack `DCR1`, éclairage par image, matières photographiées (`DECOR_LUM`) |
 | `src/inspecteur/` | « Ouvrir le robot » : vue éclatée, pelure, coupes, fiches de 462 pièces (`fiches.js`), mécanismes animés (`meca.js`), labo du servomoteur (`phys.js`, `phys3d.js`) et 18 autres labos de physique : 8 d'organes, puis courroie, rouleaux croisés, capteur de couple, pince, renvoi conique, répétabilité, dynamique du 2R, ellipses, frottement, dérive de la pseudo-inverse (`labos.js` + un `labo_N_nom.js` et son modèle 3D `labo_N_nom_3d.js` chacun ; gabarit commun : le modèle 3D et le schéma en vedette, leurs commandes et les essais en un clic dessous, trois courbes, les valeurs et le texte à droite) |
+| `src/photo/` | image photographique : dès que la caméra et le robot s'arrêtent, lancer de chemins WebGL 2 dans la même page (inspecteur, atelier, écorché), sur machine forte seulement ; `arbre` (arbres d'accélération, fils de calcul), `nuanceurs` (GLSL), `sujet` (scène → tables, métaux mesurés), `cartes` (textures, passes), `photo` (prise de vue, budget de temps, plateau de studio) : [`RENDU_PHOTO.md`](RENDU_PHOTO.md) |
 | `src/vendor/` | three.js r128, OrbitControls, polices en base64 : tiers, jamais modifiés |
 
 ## Données et livraisons
@@ -238,6 +239,7 @@ thème sombre, inspecteur, labos.
 | `?qualite=mini` | qualité imposée pour la session (`mini`, `basse`, `moyenne`, `haute`, `ultra`) : le mode Auto ne règle plus rien |
 | `?machine=integree` | mise au point : simule une classe de machine (`logiciel`, `faible`, `integree`, `forte`) |
 | `?charge=5` | mise au point : charge artificielle par image (ms par mégapixel, puis ms fixes après une virgule), pour voir le mode Auto descendre et remonter |
+| `?photo=0`, `?photo=1` | image photographique : jamais, ou même sur une machine modeste (tests, captures ; `window.photoPret` vrai quand elle est terminée) |
 | `#r6` | robot affiché au démarrage |
 
 ## Performances
