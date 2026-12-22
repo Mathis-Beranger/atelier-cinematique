@@ -105,6 +105,7 @@ def construire(site=False):
     for n, ligne in enumerate(gabarit.split('\n')[:-1], 1):
         m = DIRECTIVE.match(ligne)
         if not m:
+            if '"@ligne"' in ligne: ligne = ligne.replace('@ligne', str(sum(s.count('\n') for s in sortie) + 1))      # son numéro dans la page (labosLire)
             sortie.append(ligne + '\n'); continue
         genre, arg = m.groups()
         if genre == 'inclure':

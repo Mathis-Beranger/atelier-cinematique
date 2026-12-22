@@ -10,8 +10,31 @@ let geoScope = null, labelSink = null;                                    // lab
 const geo = (key, make) => {
   let g = GEO.get(key); if (g) return g;
   if (geoScope) { g = geoScope.get(key); if (!g) geoScope.set(key, g = make()); return g; }
+  if (GEO_PAUSE.ms) { const t = performance.now(); if (!GEO_PAUSE.t) GEO_PAUSE.t = t + GEO_PAUSE.ms; else if (t > GEO_PAUSE.t) throw GEO_PAUSE; }
   GEO.set(key, g = make()); return g;
 };
+const GEO_PAUSE = { ms: 0, t: 0 };                                        // ms : temps au-delà duquel geo() s'interrompt au lieu de calculer une forme de plus, compté depuis la première (robotAvance)
+// Normales d'une forme dessinée en code (LatheGeometry, pièces de l'atelier) : le calcul de three.js r128, sur les tableaux au lieu d'objets
+// intermédiaires. Mêmes octets, trois fois plus vite ; la construction d'un robot en appelle des centaines.
+if (window.THREE) {
+  const origine = THREE.BufferGeometry.prototype.computeVertexNormals;
+  THREE.BufferGeometry.prototype.computeVertexNormals = function () {
+    const pos = this.attributes.position, ix = this.index && this.index.array, simple = a => a && a.array instanceof Float32Array && a.itemSize === 3 && !a.isInterleavedBufferAttribute;
+    if (!simple(pos) || (this.attributes.normal && !simple(this.attributes.normal))) return origine.call(this);
+    if (!this.attributes.normal) this.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3));
+    const P = pos.array, N = this.attributes.normal.array, n = ix ? this.index.count : pos.count; N.fill(0);
+    for (let i = 0; i < n; i += 3) {
+      const a = 3 * (ix ? ix[i] : i), b = 3 * (ix ? ix[i + 1] : i + 1), c = 3 * (ix ? ix[i + 2] : i + 2);
+      const ux = P[c] - P[b], uy = P[c + 1] - P[b + 1], uz = P[c + 2] - P[b + 2], vx = P[a] - P[b], vy = P[a + 1] - P[b + 1], vz = P[a + 2] - P[b + 2];
+      const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+      if (!ix) { N[a] = N[b] = N[c] = x; N[a + 1] = N[b + 1] = N[c + 1] = y; N[a + 2] = N[b + 2] = N[c + 2] = z; continue; }
+      const ax = N[a] + x, ay = N[a + 1] + y, az = N[a + 2] + z, bx = N[b] + x, by = N[b + 1] + y, bz = N[b + 2] + z, cx = N[c] + x, cy = N[c + 1] + y, cz = N[c + 2] + z;
+      N[a] = ax; N[a + 1] = ay; N[a + 2] = az; N[b] = bx; N[b + 1] = by; N[b + 2] = bz; N[c] = cx; N[c + 1] = cy; N[c + 2] = cz;
+    }
+    for (let i = 0; i < N.length; i += 3) { const x = N[i], y = N[i + 1], z = N[i + 2], k = 1 / (Math.sqrt(x * x + y * y + z * z) || 1); N[i] = x * k; N[i + 1] = y * k; N[i + 2] = z * k; }
+    this.attributes.normal.needsUpdate = true;
+  };
+}
 const col = c => new THREE.Color(c).convertSRGBToLinear();
 const at = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); return o; };
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -320,11 +343,19 @@ function glbAO(m) {
 // L'image est dans le GLB (bufferView : fichier autonome) ou à côté (uri : site, partagée par les fichiers d'un même modèle ; ses octets
 // viennent de la couche de données, donImage : après le modèle, qui s'affiche d'abord avec le pixel neutre). Clé : l'URL de l'image, ou le
 // fichier et l'indice de la texture.
-const GLB_TEX = new Map();
+const GLB_TEX = new Map(), GLB_REDUITES = new Set();      // GLB_REDUITES : relecture en pleine taille des cartes réduites pour une machine sans marge (texCote)
 function glbTexCle(S, i) {
   const tx = S.J.textures[i], src = tx.extensions && tx.extensions.EXT_texture_webp ? tx.extensions.EXT_texture_webp.source : tx.source, im = S.J.images[src];
   return { im, cle: im.uri ? new URL(im.uri, S.base).href : S.nom + '#' + i };
 }
+// Côté maximal des cartes sur une machine sans marge (rendu logiciel, petite carte graphique) : une carte de 4096 y prend 90 Mo de mémoire graphique
+// et des dizaines de millisecondes d'envoi, pour des pixels que sa résolution de rendu ne montre pas. 0 : pleine taille. Un niveau « haute » ou
+// « ultra » choisi à la main la rend toujours (glbTexPleines, appelée par setQuality).
+function texCote() {
+  const c = T.machine && T.machine.classe;
+  return T.quality === 'haute' || T.quality === 'ultra' ? 0 : c === 'logiciel' ? 1024 : c === 'faible' ? 2048 : 0;
+}
+function glbTexPleines() { if (texCote()) return; GLB_REDUITES.forEach(f => f()); GLB_REDUITES.clear(); }
 function glbTex(S, i, neutre) {
   const { im, cle } = glbTexCle(S, i);
   if (GLB_TEX.has(cle)) return GLB_TEX.get(cle);
@@ -332,10 +363,13 @@ function glbTex(S, i, neutre) {
   const t = new THREE.Texture(c); Object.assign(t, { flipY: false, encoding: THREE.LinearEncoding, anisotropy: (T.caps && T.caps.maxAniso) || 1, needsUpdate: true });
   if (typeof createImageBitmap !== 'undefined') {
     const v = im.bufferView !== undefined ? S.J.bufferViews[im.bufferView] : null;
-    const octets = v ? Promise.resolve(new Uint8Array(S.bin, S.b0 + (v.byteOffset || 0), v.byteLength)) : donImage(cle);
-    donTravail(1);
-    octets.then(o => createImageBitmap(new Blob([o], { type: im.mimeType || 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
-      .then(b => { t.image = b; t.needsUpdate = true; }, e => console.warn('Carte de détail illisible :', e)).finally(() => donTravail(-1));
+    const octets = () => v ? Promise.resolve(new Uint8Array(S.bin, v.byteOffset || 0, v.byteLength).slice()) : donImage(cle);
+    const lire = () => {
+      const cote = texCote(); donTravail(1); if (cote) GLB_REDUITES.add(lire);
+      octets().then(o => decoder('decImage', o, im.mimeType || 'image/webp', cote))
+        .then(b => { t.image = b; t.needsUpdate = true; }, e => console.warn('Carte de détail illisible :', e)).finally(() => donTravail(-1));
+    };
+    lire();
   }
   GLB_TEX.set(cle, t); return t;
 }
@@ -465,7 +499,7 @@ function glbDecal(mat, name) {
   if (text[0] === '@') {
     const m = 3;                                       // marge transparente : les grandes faces de CAO débordent du rectangle et répètent le bord
     if (text === '@danger') x.drawImage(signTex('warn').image, m, m, W - 2 * m, H - 2 * m);
-    else { const i = PLATE_I[text.split(':')[1]] || 0; x.drawImage(plateTex().image, (i % 2) * 512, Math.floor(i / 2) * 256, 512, 256, m, m, W - 2 * m, H - 2 * m); }
+    else { const i = PLATE_I[text.split(':')[1]] || 0; x.drawImage(plateTex(text.split(':')[1]).image, (i % 2) * 512, Math.floor(i / 2) * 256, 512, 256, m, m, W - 2 * m, H - 2 * m); }
     glbDecalMat(mat, c, hex);
     if (text !== '@danger') Object.assign(mat, { metalness: 0.45, roughness: 0.34 });
     return;
@@ -498,7 +532,7 @@ function glbFinish(mat) {
 // n : nombre de fichiers à lire au plus (donDecoder en lit un à la fois, la main rendue entre deux).
 function glbInit(n = Infinity) {
   if (!GLB.nodes) GLB.nodes = {};
-  while (DON.tampons.length && n-- > 0) { const t = DON.tampons.shift(); glbLire(t.b, t.nom, t.f.url ? donUrl(t.nom) : location.href); }
+  while (DON.tampons.length && n-- > 0) { const t = DON.tampons.shift(); glbLire(t.d, t.nom, t.f.url ? donUrl(t.nom) : location.href); }
   return GLB.nodes;
 }
 // Groupe d'un modèle (« hd », « detail ») ; s'il manque mais qu'un fichier pas encore lu le promet, la construction en cours le note.
@@ -516,24 +550,28 @@ function glbGroupe(mod, grp, parent) {
 // Exécute « faire » (la construction d'un robot, dans l'atelier ou dans l'inspecteur) en notant ce qu'elle demande : rend { dem : les groupes
 // demandés, tard : les fichiers pas encore lus qui en promettent un }. C'est de là que la couche de données sait quels organes lire pour quel
 // robot (09_donnees.js : donEcorche, donInspecteur), sans table à tenir.
+// Des organes internes de ce robot ne sont pas encore lus (site) : il sera reconstruit avec eux avant que son écorché s'ouvre (robotComplet). Ce que
+// l'écorché est seul à montrer (faisceau, brides) attend cette construction-là : la première image n'a pas à le calculer.
+const ecorcheTard = () => !!GLB.tard && [...GLB.tard].some(k => DONNEES.fichiers[k].niveau === 'interieur');
 function glbSuivi(faire) {
   const d0 = GLB.dem, t0 = GLB.tard, d = GLB.dem = new Set(), t = GLB.tard = new Set();
   try { faire(); } finally { GLB.dem = d0; GLB.tard = t0; }
   return { dem: [...d], tard: [...t] };
 }
 // Un GLB : matières (une seule par contenu, d'un fichier à l'autre : le site coupe un organe en deux fichiers qui partagent son atlas),
-// géométries dans le cache GEO, nœuds rangés par modèle et par groupe. base : URL d'où résoudre les images à part.
-function glbLire(bin, nom, base) {
-  const jl = new DataView(bin).getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 20, jl))), b0 = 20 + jl + 8, S = { J, bin, b0, nom, base };
+// géométries dans le cache GEO, nœuds rangés par modèle et par groupe. { J, bin } : le GLB déplié par decGlb (09_decodage.js) ; base : URL d'où
+// résoudre les images à part.
+function glbLire({ J, bin }, nom, base) {
+  const S = { J, bin, nom, base };
   // Normales et occlusion partagent une vue entrelacée de 4 octets (nx, ny, nz, ao) : un seul tampon WebGL pour les deux attributs
   const ib = new Map(), NC = { SCALAR: 1, VEC2: 2, VEC3: 3 };
   const acc = i => {
     const a = J.accessors[i], v = J.bufferViews[a.bufferView], n = NC[a.type];
     if (a.componentType === 5120) {
-      if (!ib.has(a.bufferView)) ib.set(a.bufferView, new THREE.InterleavedBuffer(new Int8Array(bin, b0 + (v.byteOffset || 0), a.count * 4), 4));
+      if (!ib.has(a.bufferView)) ib.set(a.bufferView, new THREE.InterleavedBuffer(new Int8Array(bin, v.byteOffset || 0, a.count * 4), 4));
       return new THREE.InterleavedBufferAttribute(ib.get(a.bufferView), n, a.byteOffset || 0, true);
     }
-    const o = b0 + (v.byteOffset || 0) + (a.byteOffset || 0), A = { 5126: Float32Array, 5123: Uint16Array, 5125: Uint32Array }[a.componentType];
+    const o = (v.byteOffset || 0) + (a.byteOffset || 0), A = { 5126: Float32Array, 5123: Uint16Array, 5125: Uint32Array }[a.componentType];
     return new THREE.BufferAttribute(new A(bin, o, a.count * n), n, !!a.normalized);       // coordonnées de l'atlas : uint16 normalisés
   };
   const mats = J.materials.map(m => {
@@ -569,7 +607,7 @@ function glbLire(bin, nom, base) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', acc(p.attributes.POSITION)); g.setAttribute('normal', acc(p.attributes.NORMAL)); g.setIndex(acc(p.indices));
       g.setAttribute('ao', p.attributes._AO !== undefined ? acc(p.attributes._AO) : new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1), 1));
       if (p.attributes.TEXCOORD_0 !== undefined) g.setAttribute('uv', acc(p.attributes.TEXCOORD_0));
-      g.computeBoundingSphere(); GEO.set(`glb|${N.name}|${n.name}|${p.material}|${k}`, g);      // dans le cache : jamais libérées par releaseBody (k : une matière peut avoir plusieurs primitives)
+      g.boundingSphere = new THREE.Sphere(V3(...p.sphere.slice(0, 3)), p.sphere[3]); GEO.set(`glb|${N.name}|${n.name}|${p.material}|${k}`, g);      // dans le cache : jamais libérées par releaseBody (k : une matière peut avoir plusieurs primitives)
       return { g, m: mats[p.material], pieces: p.extras && p.extras.pieces };
     }); });
   });
@@ -798,6 +836,7 @@ const ORG_CADRE = { hd: { r: 34 / 46.5, z: 44 / 45.5, dz: -6 + 15 * 44 / 45.5 } 
 // (z : de la bride vers l'arrière) ; vue éclatée : la bride part avec le réducteur, les vis en arrière. Rend le groupe (repère du moteur).
 function brideMoteur60(M, mj, o) {
   const br = new THREE.Group(); br.position.copy(mj.g.position); br.quaternion.copy(mj.g.quaternion); mj.g.parent.add(br);
+  if (ecorcheTard()) return br;
   const bride = fi(new THREE.Group(), o.fiche), vm = fi(new THREE.Group(), o.ficheVis), a = 35 / Math.SQRT2, R = o.R, eb = o.eb;
   bride.userData.ex = [[0, 0, -1], ORG.hd20.L, 1]; vm.userData.ex = [[0, 0, 1], (ORG[mj.mod] || ORG.servo60).L + 40, 1]; br.add(bride, vm);
   const trous = [[a, a], [-a, a], [a, -a], [-a, -a]].map(([x, y]) => [x, y, 2.52]);
@@ -1632,6 +1671,7 @@ function brancherJ2(K, m, g, A, grp, cx, c) {
 }
 // Écorché du 6 axes de l'atelier : tout est dans des groupes ecorcheSeul, en matières opaques, pour rester lisible derrière les carters en verre. Rend la gaine en hélice.
 function ecorche6R(K, M, P) {
+  if (ecorcheTard()) return null;
   const m = { panneau: M.gaine, boite: M.gaineG, noir: M.gaine, gris: M.gaineG, air: M.tuyau, laiton: M.laiton, pile: M.pile };
   const F = faisceau6R(M, P, m, (i, p) => ecorcheSeul(K, i, p), true);
   poignet6R(K, M, P.b, F.J4, ecorcheSeul(K, 5, P.j5), M.gaine);
@@ -1956,6 +1996,12 @@ function deltaBati(Rb, qMin) {
   const trous = mot ? [] : [0, 1, 2].map(rect);
   return { k, C, N, zb, za, tron, plancher: P, trous, W, loc };
 }
+// Tracé long (≈ 30 ms), qui ne dépend que de ces deux cotes et que personne ne modifie : gardé d'une construction du Delta à l'autre
+const DELTA_BATIS = new Map();
+function deltaBatiVu(Rb, qMin) {
+  const c = Rb + '|' + qMin; if (!DELTA_BATIS.has(c)) DELTA_BATIS.set(c, deltaBati(Rb, qMin));
+  return DELTA_BATIS.get(c);
+}
 // Plancher du bâti : le contour extrudé de z = 40 à 80, arêtes adoucies de 8 mm comme l'ancien bâti (bevelOffset ramène le contour, à mi-épaisseur, sur le tracé)
 function deltaPlancher(D, mat) {
   return new THREE.Mesh(geo(`dplancher|${D.plancher.length}|${D.plancher[0]}|${D.trous.length ? D.trous[0][0] : 0}`, () => {
@@ -2115,7 +2161,7 @@ function buildDelta(M, K) {
   const up = V3(0, 0, 1), yAx = V3(0, 1, 0), bas = new THREE.Matrix4();
   const ball = geo('delta-ball', () => new THREE.SphereGeometry(ballR, 20, 14)), rodG = geo('delta-rod', () => new THREE.CylinderGeometry(S.rodR, S.rodR, 1, 14));
   const ears = deltaEars(R.Rb), earsP = [], pivs = [], swings = [], elbows = [], ballsE = [], ballsP = [], rods = [];      // oreilles du carter : mêmes cercles que ceux que DELTA.paramErrors vérifie
-  const D = deltaBati(R.Rb, R.joints[0].min), kB = D.k;                                                         // bâti, capot et échelle des blocs (DELTA_BLOC)
+  const D = deltaBatiVu(R.Rb, R.joints[0].min), kB = D.k;                                                         // bâti, capot et échelle des blocs (DELTA_BLOC)
   const plat = new THREE.Group(); plat.userData.seg = 0; root.add(plat);        // plateforme : jamais tournée, seulement placée en P
   for (let i = 0; i < 3; i++) {
     const ux = DELTA_U[i][0], uy = DELTA_U[i][1], tx = -uy, ty = ux, bx = R.Rb * ux, by = R.Rb * uy;
@@ -2804,7 +2850,8 @@ function qualityRenderer() {
   const M = machineClass({ gpu, coeurs: nav.hardwareConcurrency, memoire: nav.deviceMemory, maxTex: r.capabilities.maxTextureSize, mobile: /Android|iPhone|iPad|Mobile/i.test(nav.userAgent) });
   if (MACHINE_CLASSES.includes(sim)) Object.assign(M, { classe: sim, budget: MACHINE_BUDGET[sim], pourquoi: 'classe simulée par ?machine=' + sim });
   M.gpu = gpu;
-  if (M.classe === 'logiciel') { try { const r2 = mk(false); r.dispose(); r.forceContextLoss(); r = r2; } catch (e) {} }
+  // le premier moteur est rendu après la première image (chauffeVue) : le libérer ici ferait attendre le pilote, page figée
+  if (M.classe === 'logiciel') { try { const r2 = mk(false), r1 = r; CHAUFFE.rendre = () => { r1.dispose(); r1.forceContextLoss(); }; r = r2; } catch (e) {} }
   const aniso = r.capabilities.getMaxAnisotropy(), st = $('stage'), c = (U.get('charge') || '').split(',').map(Number);
   T.machine = M; T.caps = { maxTex: r.capabilities.maxTextureSize, maxAniso: M.classe === 'logiciel' ? Math.min(aniso, 2) : aniso };
   const G = T.reg = { fige: false, ng: 0, saut: 0, ne: 0, ecr: new Float32Array(9), tri: new Float32Array(9), E: qualityRegInit(qualityDepart(M, st.clientWidth || window.innerWidth, st.clientHeight || window.innerHeight)), t: 0, c0: 0, cpu: 0, ema: 0, ign: 0, np: 0, nc: 0, cf: null, tc: 0, props: false,
@@ -2860,7 +2907,7 @@ function setQuality(level) {
   T.quality = level; T.qForced = false;
   try { localStorage.setItem('atelier2-quality', level); } catch (e) {}
   if (level === 'auto' && T.reg) { const E = T.reg.E; E.cal = true; E.t0 = -1; E.tGel = 0; T.qDone = false; }      // retour en Auto : le régulateur repart de son palier et se recale vite
-  applyQuality();
+  applyQuality(); glbTexPleines();
 }
 // Régulateur, côté atelier : appelé par frame au début de chaque image rendue (atelier, inspecteur, labos), il juge l'image précédente. Ne lui sont pas données
 // les images qui ne disent rien de la machine : onglet caché, repos (cadence réduite exprès), programmes d'ombrage en cours de compilation, changement de palier.
@@ -2912,7 +2959,7 @@ function assembleBody(R, scoped) {
       if (m1) { let p = o; while (p && p.userData.seg === undefined) p = p.parent; R.parts.push({ o, m0: o.material, m1, seg: p ? p.userData.seg : 0 }); }
       if (!o.material.isMeshBasicMaterial && k !== 'glass') { o.castShadow = !o.userData.decal; o.receiveShadow = true; }
     });
-    R.ghost = BUILD[R.id](G, kit(R, false)); R.ghost.root.visible = false; R.g3.add(R.ghost.root);
+    R.ghost = null;                                          // construit à la première autre posture à montrer (robotFantome)
   } finally { R.own = { labels: labelSink, geos: geoScope }; labelSink = geoScope = null; R.vus = [...GLB.vus]; R.manque = [...GLB.attendus]; R.caches = [...GLB.caches].filter(k => !GLB.attendus.has(k));
     R.dem = [...GLB.dem]; R.organes = [...GLB.tard].filter(k => !GLB.attendus.has(k)); GLB.vus = GLB.attendus = GLB.caches = GLB.dem = GLB.tard = null; }
   if (R.manque.length) robotVoile(R, true);                // site : modèles pas encore lus, le robot reste caché jusqu'à leur arrivée (robotPret, 09_donnees.js)
@@ -2928,7 +2975,7 @@ function sharedMaterials() {
 function releaseBody(R, old) {
   R.frmTool = null; R.hitMats = null;
   if (typeof FB !== 'undefined' && FB.body === old.body) { FB.body = null; FB.skin = []; }
-  R.g3.remove(old.body.root, old.ghost.root, old.frameBase);
+  const racines = [old.body.root, old.frameBase].concat(old.ghost ? old.ghost.root : []); R.g3.remove(...racines);
   const jet = [];                                                                        // matières à libérer : pas avant la fin de leur compilation (chauffeJeter, 09_chauffe.js)
   old.kit.badges.forEach(b => { R.g3.remove(b.sp); jet.push(b.sp.material); });          // pastilles de numéro d'axe : sprites posés hors du modèle
   for (const L of old.own.labels) {
@@ -2942,7 +2989,7 @@ function releaseBody(R, old) {
     free(o.geometry, g => !cache.has(g));
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) free(m, m => !shared.has(m));
   };
-  [old.body.root, old.ghost.root, old.frameBase].forEach(r => r.traverse(freeObj));
+  racines.forEach(r => r.traverse(freeObj));
   old.kit.rings.forEach(m => free(m, m => !shared.has(m)));
   if (old.kit.coupe) old.kit.coupe.mats.forEach(m => free(m, () => true));                     // matières coupées de l'écorché (09_coupe.js)
   if (old.own.geos) old.own.geos.forEach(g => free(g, () => true));
@@ -2950,6 +2997,16 @@ function releaseBody(R, old) {
 }
 // Reconstruit le modèle 3D du robot avec ses dimensions actuelles (R.Rb…) : appelé quand l'étudiant change un paramètre (applyParams).
 // Le nouveau modèle est construit AVANT de libérer l'ancien : si la construction échouait, la scène ne serait pas laissée vide.
+// Fantôme d'un robot (l'autre posture qui atteint la même cible) : un second corps d'une seule matière, construit quand il doit se montrer. Mêmes
+// géométries que le corps (cache GEO, ou celles de cette construction : R.own.geos).
+function robotFantome(R) {
+  if (R.ghost) return R.ghost;
+  const g0 = geoScope; geoScope = R.own.geos;
+  try { R.ghost = BUILD[R.id](T.G, kit(R, false)); } finally { geoScope = g0; }
+  if (R.ghost.tool && R.body.toolK !== undefined) R.ghost.tool(R.body.toolK);
+  if (R.ghost.grip) R.ghost.grip(R.gripV);
+  R.g3.add(R.ghost.root); return R.ghost;
+}
 function rebuildBody(R) {
   if (!T.ok) return;
   const old = { body: R.body, ghost: R.ghost, kit: R.kit, frameBase: R.frameBase, own: R.own };
@@ -2990,20 +3047,35 @@ function themeKit(R) { R.kit.arcs.forEach(a => { a.mat.color.copy(T.colQ); a.lm.
 const ROBOT_TARD = ['body', 'ghost', 'own', 'frameBase', 'frameTool', 'env', 'decor', 'station'];
 function robotAttente(R) {
   Object.assign(R, { construit: false, incomplet: true, manque: [], caches: [], organes: [], dem: [], vus: [], parts: [], kit: kit(R, true), gridMat: new THREE.MeshBasicMaterial() });
-  ROBOT_TARD.forEach(k => Object.defineProperty(R, k, { configurable: true, enumerable: true, get() { robotConstruire(R); return R[k]; },
+  ROBOT_TARD.forEach(k => Object.defineProperty(R, k, { configurable: true, enumerable: true, get() { robotConstruire(R); return R.construit ? R[k] : undefined; },
     set(v) { Object.defineProperty(R, k, { configurable: true, enumerable: true, writable: true, value: v }); } }));
 }
 // Corps, décor de cellule et poste opérateur d'un robot, s'il ne les a pas encore. Dans init3D, avant les postes (T.postes), la halle, le
 // poste et le thème viennent après, dans l'ordre d'avant ; plus tard, tout est fait ici, comme init3D et applyTheme l'ont fait pour les autres.
-function robotConstruire(R) {
+function robotConstruire(R) { for (const _ of robotEtapes(R)); }
+// Les formes d'un robot, calculées d'avance par tranches de « ms » : une construction à blanc (kit sans étiquettes ni repères), jetée, qui s'interrompt
+// quand le temps est écoulé (GEO_PAUSE) ; reprise du début après avoir rendu la main, elle retrouve ses formes dans le cache GEO. La vraie
+// construction n'a plus alors qu'à assembler : la page n'est pas figée. Six reprises au plus : chacune refait aussi ce qui n'est pas en cache.
+async function robotAvance(R, ms = 80) {
+  for (let n = 0; n < 6; n++) {
+    const tard = GLB.tard; Object.assign(GEO_PAUSE, { ms, t: 0 }); GLB.tard = new Set();
+    try { BUILD[R.id](T.M, Object.assign(kit(R, false), { live: true })); return; } catch (e) { if (e !== GEO_PAUSE) return; }       // une vraie erreur : la construction la redira
+    finally { GEO_PAUSE.ms = 0; GLB.tard = tard; }
+    await souffle(0);
+  }
+}
+// Robot de départ, sous l'écran de chargement : ses étapes, la main rendue entre deux
+async function robotDoux(R) { for (const _ of robotEtapes(R)) await souffle(); }
+function* robotEtapes(R) {
   if (R.construit || !T.ok) return;
   R.construit = true; ROBOT_TARD.forEach(k => { delete R[k]; });
   const nl = T.labels.length, ns = (T.surf || []).length, g0 = R.gridMat;
-  assembleBody(R, false);
+  assembleBody(R, false); yield;
   const env = buildEnv(R); R.g3.add(env.group); R.decor = env.items; R.env = env.group;
   R.gridMat.map = g0.map; g0.dispose();                     // le quadrillage déjà dessiné passe à la vraie matière
   { const e = robotContractErrors(R, true); if (e.length) throw new Error(e.join('\n')); }      // le décor a fixé floorZ : contrat complet
   if (!T.postes) return;
+  yield;
   R.station = buildStation(R);
   if (T.colQ) { T.surf.slice(ns).forEach(s => s.m.color.copy(theme === 'dark' ? s.night : s.day)); themeKit(R); } T.look = -1;
   if (T.toolLab) T.labels.slice(nl).forEach(L => { if (!L.frm) T.toolLab.el.parentNode.insertBefore(L.el, T.toolLab.el); });      // ses étiquettes avant celles de la scène, comme au départ
@@ -3028,7 +3100,7 @@ async function init3D(pret) {
   jalon('contexte'); await souffle(0);
   // Reflets : une halle simplifiée (murs gris, sol plus sombre, rampes lumineuses au plafond, bandeaux vitrés), rendue une fois en carte d'environnement (Z vers le haut)
   // Ses programmes d'ombrage partent d'abord en compilation parallèle (chauffeReflets, 09_chauffe.js : à froid, 0,4 s avec le démarrage du processus
-  // graphique, pendant lesquelles la page continue à lire ses données) ; la carte est rendue plus bas, avant les reflets des robots (await envPret).
+  // graphique, pendant lesquelles la page continue à lire ses données) ; la carte est rendue dès qu'ils sont prêts, puis les reflets des robots (« reflets », plus bas).
   // Sans compilation parallèle : rendue ici, comme avant.
   let envPret = null;
   try {
@@ -3040,7 +3112,7 @@ async function init3D(pret) {
       const pm = chauffeGenerateur(renderer); scene.environment = pm.fromScene(es, 0.04).texture; pm.dispose();
       es.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); });
     };
-    try { if (chauffeOk(renderer)) { envPret = chauffeReflets(pm => pm.fromScene(es, 0.04), renderer).then(rendre).catch(() => {}).then(chauffeRefletsFin); } }
+    try { if (chauffeOk(renderer)) { await souffle(); envPret = chauffeReflets(pm => pm.fromScene(es, 0.04), renderer).then(rendre).catch(() => {}).then(chauffeRefletsFin); } }
     catch (e) { envPret = null; }
     if (!envPret) rendre();
   } catch (e) {}
@@ -3105,26 +3177,26 @@ async function init3D(pret) {
   T.ellMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
   T.ell = new THREE.Mesh(new THREE.CircleGeometry(1, 64), T.ellMat); T.ell.visible = false; scene.add(T.ell); T.skAxis = new THREE.LineDashedMaterial({ dashSize: 10, gapSize: 8, depthTest: false, transparent: true, toneMapped: false });
   const gm = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.2, depthWrite: false, roughness: 0.6, metalness: 0 }), G = Object.fromEntries(Object.keys(M).map(k => [k, gm]));   // fantôme : exactement les clés de M
-  jalon('matières'); await pret; jalon('données'); decorAvance(); await souffle();      // modèles lus (site : téléchargés) ; le décor réel est lu pendant la construction des robots
-  Object.assign(T, { renderer, scene, camera, controls, M, MD, G, ghostMat: gm, ok: true }); _cam = new THREE.Vector3();
-  try { glbInit(); } catch (e) { console.error('Modèles réalistes illisibles', e); }
-  jalon('modèles'); await souffle(); await envPret; await souffle(0); jalon('reflets');      // la carte d'environnement vient d'être rendue : une tâche à elle
-  robotEnv();
-  const depart = robotDepart();                             // seul ce robot est construit ici (tous pour les tests : DON.tout), les autres après la première image
+  jalon('matières'); await souffle();
+  // Tout ce qui ne dépend d'aucun modèle est construit pendant leur lecture (site : téléchargement ; fichier autonome : dépliage dans le worker). Le
+  // robot de départ vient en dernier (« modèles », plus bas).
+  Object.assign(T, { renderer, scene, camera, controls, M, MD, G, ghostMat: gm }); _cam = new THREE.Vector3();
+  const depart = robotDepart();                             // seul ce robot est construit avant la première image (tous pour les tests : DON.tout)
   ROBOTS.forEach(R => {
     R.g3 = new THREE.Group(); R.g3.visible = false; scene.add(R.g3);
-    robotAttente(R); if (DON.tout || R === depart) robotConstruire(R);
+    robotAttente(R);
     R.trGroup = new THREE.Group(); R.g3.add(R.trGroup);
     R.mks = []; poseMark(R, 0); poseMark(R, 1);
   });
+  for (const f of HALLE_TEX) { halleTex(f); await souffle(); }      // textures dessinées de la halle, une à une, pendant que les programmes des reflets compilent
+  // Dès que la carte d'environnement est rendue (sans carte graphique : une seconde ou deux de compilation), dans une tâche à eux : les reflets du robot, puis
+  // les programmes de la halle, qui les lisent. La construction continue pendant ce temps. Une matière lue plus tard prend ces reflets à son arrivée (glbLire).
+  let halleFaite = null; const halle = new Promise(f => { halleFaite = f; });
+  const reflets = Promise.resolve(envPret).then(() => souffle(0)).then(() => { jalon('reflets'); robotEnv(); return halle; }).then(() => souffle(0)).then(chauffeHalle);
   // Halle commune (posée sous le robot affiché), poste opérateur de chaque robot : pupitre, écran, arrêt d'urgence, barrière
-  jalon('robots'); chauffeTot(); await souffle();
   T.hallG = buildHall(); T.hall = T.hallG.g; scene.add(T.hall); hmiInit();
   { const gm = new THREE.MeshStandardMaterial({ color: col('#E6DCC9'), roughness: 1, metalness: 0 }), gd = at(new THREE.Mesh(new THREE.CircleGeometry(40000, 72), gm), 0, 0, -3); gd.receiveShadow = true; T.hall.add(gd); T.horizon = gd; (T.surf = T.surf || []).push({ m: gm, day: gm.color.clone(), night: col('#2B2F35') }); }   // sol prolongé jusqu'à l'horizon
-  jalon('halle'); await souffle();
-  scene.fog = new THREE.Fog(0xefe9df, 7000, 26000);
-  ROBOTS.forEach(R => { if (R.construit) R.station = buildStation(R); }); T.postes = true;
-  donneesFond();
+  jalon('halle'); halleFaite(); await souffle();
   // Pièce à saisir du SCARA : posée dans le bac, elle suit la pince quand celle-ci se referme dessus
   {
     const m = new THREE.Group(), body = cyl('z', 11, PIECE_H, new THREE.MeshStandardMaterial({ color: col('#EEF0F3'), roughness: 0.4, metalness: 0.3 }), { f: 2 }), tag = at(new THREE.Object3D(), 0, 0, PIECE_H + 6);
@@ -3132,7 +3204,6 @@ async function init3D(pret) {
     m.add(body, at(cyl('z', 11.7, 8, T.pieceBand, { c: 1, f: 1 }), 0, 0, 14), tag); SCARA.g3.add(m);
     T.piece = { mesh: m, x: TRAY[0], y: TRAY[1], z: 40, held: false, prev: 0 }; label('goal', 'pièce', tag, 'scara').dy = 16;
   }
-  jalon('postes'); await souffle();
   // Poignée de l'outil (orange), cible des leçons (violette), trait d'encre du 2R, lien vers une cible hors de portée
   T.hMat = new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, toneMapped: false });
   T.handle = new THREE.Group(); const hs = new THREE.Mesh(new THREE.SphereGeometry(11, 20, 14), T.hMat); hs.renderOrder = 21; T.hRing = ringSprite(); T.hRing.scale.set(70, 70, 1); T.handle.add(hs, T.hRing); scene.add(T.handle);
@@ -3161,6 +3232,20 @@ async function init3D(pret) {
   T.prgMat = new THREE.MeshBasicMaterial({ toneMapped: false }); T.prgLine = new THREE.LineDashedMaterial({ dashSize: 10, gapSize: 7, transparent: true, opacity: 0.8, toneMapped: false });
   T.wkLine = new THREE.LineBasicMaterial({ toneMapped: false }); T.wkLineD = new THREE.LineDashedMaterial({ dashSize: 9, gapSize: 6, toneMapped: false });
   T.beadMax = 5000; T.bead = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 6), new THREE.MeshStandardMaterial({ color: col('#E8A93A'), roughness: 0.3, metalness: 0 }), T.beadMax); T.bead.count = 0; T.bead.frustumCulled = false; T.bead.visible = false; scene.add(T.bead);
+  jalon('scène commune'); await souffle(); await Promise.race([SUITE.lue, pageLue()]);
+  await robotAvance(depart); jalon('formes');      // ses formes dessinées en code ne dépendent d'aucun fichier
+  await reflets; await pret; jalon('données'); decorAvance(); await souffle();      // modèles lus et dépliés ; le décor réel est lu pendant la construction du robot (machine lente : après la première image, decorTard)
+  T.ok = true; T.postes = true;
+  try { while (DON.tampons.length) { glbInit(1); await souffle(); } } catch (e) { console.error('Modèles réalistes illisibles', e); }
+  jalon('modèles'); await souffle();
+  for (const R of DON.tout ? ROBOTS : [depart]) {
+    const n = T.labels.length, frm = T.frm.length; if (R === depart) await robotDoux(R); else robotConstruire(R);
+    if (R === depart) { T.labels.unshift(...T.labels.splice(n)); T.frm.unshift(...T.frm.splice(frm)); }      // étiquettes : celles du robot de départ gardent la priorité de placement
+    await souffle();
+  }
+  jalon('robots'); chauffeTot(); await souffle();
+  donneesFond();
+  scene.fog = new THREE.Fog(0xefe9df, 7000, 26000);
   applyTheme(); new ResizeObserver(resize3D).observe(host); resize3D();
   decorStart();                                             // usine réelle : lumière HDRI, fond photo, matières photo (asynchrone)
 }
@@ -4037,7 +4122,7 @@ function hitFx(R, H, dt) {
 }
 function syncWk(R, F) {
   const W = R.wk, tk = toolOf(R);
-  if (R.body.tool && R.body.toolK !== tk) { R.body.tool(tk); if (R.ghost.tool) R.ghost.tool(tk); R.body.toolK = tk; }
+  if (R.body.tool && R.body.toolK !== tk) { R.body.tool(tk); if (R.ghost && R.ghost.tool) R.ghost.tool(tk); R.body.toolK = tk; }
   const dt = Math.min(0.1, T.dt / 1000) || 0;                  // horloge des animations (s)
   R.cmdT += dt;
   hitFx(R, W ? R.hitStop || R.hit : null, dt);
@@ -4139,7 +4224,7 @@ function syncScene() {
   K.badges.forEach(b => { b.anchor.getWorldPosition(b.sp.position); _cam.copy(T.camera.position).sub(b.sp.position).normalize(); b.sp.position.addScaledVector(_cam, b.rad); });
   if (R.body.grip) {                                           // pendant un programme, la course de la pince suit l'horloge du cycle (prgTick) ; sinon elle avance ici
     if (!(playing && playing.prog && playing.R === R)) { if (pinceSuivre(R, dt, CALM.matches)) T.busy = true; gripFin(R); }
-    R.body.grip(R.gripV); R.ghost.grip(R.gripV);
+    R.body.grip(R.gripV); if (R.ghost) R.ghost.grip(R.gripV);
   }
   // Décor placé entre la caméra et le robot : il passe en transparence
   const C = T.camera.position, zc = R.view.target[2];
@@ -4152,7 +4237,7 @@ function syncScene() {
   hallVis(); hmiSync(R); T.arc.intensity = 0;
   if (R.station && R.station.guard) R.station.guard.visible = !(R.wk && STATION[R.id].wkHide);
   if (R.station) R.station.estop.position.z = R.estop ? 31 : 38;          // champignon enfoncé tant que l'arrêt d'urgence est enclenché
-  R.ghost.root.visible = !!R.ghostQ; if (R.ghostQ) R.ghost.set(R.ghostQ);
+  if (R.ghost) R.ghost.root.visible = !!R.ghostQ; if (R.ghostQ) robotFantome(R).set(R.ghostQ);
   syncWS(R, F);
   // Bras plans : chaque terme L·cos, L·sin de l'équation est un trait de couleur sur les axes du sol (quand « Le calcul » est ouvert)
   const planar = !!R.planar, terms = planar && calcOpen && !op && level !== 'decouverte';

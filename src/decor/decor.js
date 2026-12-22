@@ -62,15 +62,17 @@ function uvWorld(g, tile, grain, off = 0) {
 }
 
 // ---------- Lecture du pack ----------
-const decorInflate = async u8 => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
 async function decorLoad() {
-  const J = decorHead(); if (!J || !T.renderer || typeof DecompressionStream === 'undefined' || typeof createImageBitmap === 'undefined') return;
+  const J = decorHead(); if (!J || !T.renderer || typeof createImageBitmap === 'undefined') return;
+  if (decorTard()) { await chauffeApresVue(); await donLibre(); }
   const buf = await donnee(DONNEES.decor.fichier);
   const view = i => new Uint8Array(buf, DECOR.base + J.vues[i][0], J.vues[i][1]), aniso = Math.min(8, (T.caps && T.caps.maxAniso) || 1);
-  const bmp = {}, image = i => bmp[i] || (bmp[i] = createImageBitmap(new Blob([view(J.images[i].vue)], { type: J.images[i].mime }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
-  // Tout ce qui se décode hors du fil principal part d'un coup (128 images, 54 maillages) : les étapes ci-dessous ne s'attendent plus l'une l'autre
-  J.images.forEach((_, i) => { image(i).catch(() => {}); });
-  const gonfle = new Map(); Object.values(J.modeles).forEach(M => M.prims.forEach(p => { const d = decorInflate(view(p.vue)); d.catch(() => {}); gonfle.set(p, d); }));
+  const cote = i => i === J.fond.image ? 0 : texCote();      // machine sans marge : matières réduites, le fond photo jamais (il couvre l'écran)
+  const bmp = {}, image = i => bmp[i] || (bmp[i] = decoder('decImage', view(J.images[i].vue).slice(), J.images[i].mime, cote(i)));
+  // Tout se décode hors du fil principal, dans le worker de 09_decodage.js, et part d'un coup (128 images, 54 maillages, la lumière) : les étapes
+  // ci-dessous ne s'attendent pas l'une l'autre.
+  const P = Object.values(J.modeles).flatMap(M => M.prims), gros = decoder('decDecor', buf, DECOR.base, J.vues, J.env, P); gros.catch(() => {});
+  for (let i = 0; i < J.images.length; i++) { image(i).catch(() => {}); if (i % 16 === 15) await souffle(8); }
   const texCache = new Map();
   const tex = (i, srgb, o = {}) => {
     if (i === undefined || i === null) return Promise.resolve(null);
@@ -86,8 +88,7 @@ async function decorLoad() {
     texCache.set(key, p); return p;
   };
   // Lumière : HDRI déjà tournée pour Z en haut (plans R, G, B, E) → PMREM
-  { const E = J.env, raw = await decorInflate(view(E.vue)), n = E.w * E.h, d = new Uint8Array(n * 4);
-    for (let i = 0; i < n; i++) { d[4 * i] = raw[i]; d[4 * i + 1] = raw[n + i]; d[4 * i + 2] = raw[2 * n + i]; d[4 * i + 3] = raw[3 * n + i]; }
+  { const E = J.env, d = (await gros).env;
     const t = new THREE.DataTexture(d, E.w, E.h, THREE.RGBAFormat, THREE.UnsignedByteType); Object.assign(t, { encoding: THREE.RGBEEncoding, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, generateMipmaps: false, flipY: false }); t.needsUpdate = true;
     // programmes de la conversion compilés en parallèle d'abord (chauffeReflets, 09_chauffe.js), puis la carte est rendue
     const para = typeof chauffeReflets === 'function' && chauffeOk(); if (para) await chauffeReflets(pm => pm.fromEquirectangular(t));
@@ -109,22 +110,18 @@ async function decorLoad() {
       return m;
     }));
     const parts = await Promise.all(M.prims.map(async p => {
-      const d = await gonfle.get(p), b = d.buffer, nv = p.nv, pad = x => (x + 3) & ~3; let o = 0;
-      const qp = new Int16Array(b, o, nv * 3); o += pad(nv * 6); const qn = new Int8Array(b, o, nv * 3); o += pad(nv * 3);
-      const qu = new Uint16Array(b, o, nv * 2); o += nv * 4; const qi = p.i32 ? new Uint32Array(b, o, p.ni) : new Uint16Array(b, o, p.ni);
-      const pos = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
-      for (let i = 0; i < nv * 3; i++) { const a = i % 3; pos[i] = p.c[a] + qp[i] / 32767 * p.h[a]; }
-      for (let i = 0; i < nv * 2; i++) { const a = i & 1; uv[i] = p.u0[a] + qu[i] / 65535 * p.su[a]; }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(qn, 3, true));
-      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('uv2', g.attributes.uv); g.setIndex(new THREE.BufferAttribute(qi, 1)); g.computeBoundingSphere();
+      const d = (await gros).prims[P.indexOf(p)], g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(d.nor, 3, true));
+      g.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2)); g.setAttribute('uv2', g.attributes.uv); g.setIndex(new THREE.BufferAttribute(d.ix, 1));
+      g.boundingSphere = new THREE.Sphere(V3(...d.sphere.slice(0, 3)), d.sphere[3]);
       return { g, m: mats[p.mat] };
     }));
     DECOR.models[nom] = { parts, dim: M.dim };
   }));
   await DECOR.scene;                                        // la halle est construite (decorStart, à la fin d'init3D)
-  // Sous l'écran de chargement (première image pas encore décidée), la main est rendue entre les étapes : rien n'est affiché, rien ne fige.
-  // Ensuite, tout est posé d'un bloc : aucune image ne doit montrer un décor à moitié appliqué.
-  const pause = () => typeof souffle === 'function' && CHAUFFE.depart ? souffle(8) : null;
+  // La main est rendue entre les étapes tant que rien ne se voit (tout est construit caché). Puis tout est posé d'un bloc : aucune image ne doit
+  // montrer un décor à moitié appliqué.
+  const pause = () => typeof souffle === 'function' ? souffle(8) : null;
   await pause(); decorFond(false); await pause(); decorProps(false); await pause();
   // Première image déjà décidée : les programmes du décor sont compilés en tâche de fond avant qu'il s'affiche. Sinon il est posé tout de suite, et
   // la première image est préparée avec lui (chauffeDepart).
@@ -139,13 +136,16 @@ async function decorLoad() {
         DECOR.wait.forEach(m => { if (!waitClone.has(m)) plus.push([cloneWait(m), defO]); });
         return chauffeMats(T.scene, plus);
       }, DECOR.env);
+      // ses textures partent une à une vers la carte graphique, au lieu d'arriver toutes dans l'image qui le montre
+      const L = Object.values(DECOR.mats).flatMap(m => [m.map, m.normal, m.arm]).concat(DECOR.fondTex, T.qs.leger ? [] : Object.values(DECOR.models).flatMap(M => M.parts.flatMap(({ m }) => [m.map, m.normalMap, m.roughnessMap, m.aoMap])));
+      await chauffeTextures([...new Set(L.filter(Boolean))].map(t => ({ t })));
     }
   }
   DECOR.ok = true;
   DECOR.wait.forEach(photoApply); DECOR.wait = [];
   decorEnv(); decorUpgrade(); decorMode();
   if (DECOR.propsG) DECOR.propsG.visible = true;
-  await pause();
+  if (CHAUFFE.depart) await pause();
   if (typeof postesReady === 'function') postesReady();      // modèles réels attendus par les postes (src/postes/stations.js)
 }
 
@@ -262,6 +262,9 @@ function decorVis() {
   DECOR.props.forEach(p => { p.g.visible = !(p.box.containsPoint(_dc) || segBox(_dc, _dt.x, _dt.y, _dt.z, p.box)); });
 }
 // Lecture du pack lancée par init3D dès que les modèles sont lus, pendant la construction des robots (sans la scène : decorLoad l'attend pour poser le décor)
+// Machine lente (rendu logiciel, petite carte graphique) : le décor réel (10 Mo, 128 images) n'est lu, décodé et posé qu'après la première image. La
+// halle dessinée en code est là en attendant, comme sur un réseau lent.
+const decorTard = () => !!T.machine && (T.machine.classe === 'logiciel' || T.machine.classe === 'faible');
 function decorAvance() {
   if (DECOR.fini || !decorHead()) return;
   DECOR.scene = new Promise(f => { DECOR.pose = f; });
@@ -270,6 +273,7 @@ function decorAvance() {
 // Le décor est-il lu, ou sur le point de l'être ? Fichier autonome : il est dans la page. Site : quand tous ses octets sont arrivés (sur un réseau
 // lent, la première image ne l'attend pas).
 function decorProche() {
+  if (decorTard()) return false;
   const d = DONNEES.decor, f = d && DONNEES.fichiers[d.fichier];
   return !!(DECOR.fini && !DECOR.fait && f && (f.b64 !== undefined || (DON.recu[d.fichier] || 0) >= f.octets));
 }

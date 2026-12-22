@@ -3,8 +3,8 @@
 //  - fichier autonome (atelier_autonome.html, s'ouvre en double-clic) : les octets sont embarqués en base64 dans des blocs inertes à la fin de
 //    la page (<script type="application/octet-stream" id="don-…">, directive @octets de construire.py), décodés une fois la page lue ;
 //  - site (dist/index.html, GitHub Pages ou python -m http.server) : fichiers à côté de la page (modeles/…, decor/…), en pleine
-//    qualité, lus par fetch et gardés par le cache du navigateur. GitHub Pages comprime les GLB en transit (gzip : à peu près moitié
-//    moins d'octets sur le réseau que les tailles du sommaire, qui sont celles des fichiers) ; un serveur local ne le fait pas.
+//    qualité, lus par fetch et gardés par le cache du navigateur. Les GLB sont « compacts » (outils/modeles/glbio.py, quatre à cinq fois plus
+//    légers, déjà comprimés : la compression du serveur n'y gagne plus rien) ; un worker les déplie, eux et les images (09_decodage.js).
 // Sommaire window.DONNEES (écrit par construire.py) :
 //   { livraison: 'autonome' | 'site',
 //     fichiers: { nom: { niveau, genre: 'glb' | 'image' | 'decor', octets, url? (site), b64? (autonome),
@@ -19,7 +19,7 @@
 //  - un robot choisi avant son tour passe devant (robotMontrer, robotPret) : il apparaît dès que ses fichiers sont lus ; la tâche de fond
 //    lit alors ses organes internes à lui ;
 //  - l'écorché et l'inspecteur ne lisent que les organes du robot ouvert (donneesInterieur), devant la tâche de fond, et lui seul est
-//    reconstruit (rebuildBody) ; les organes des robots qu'on n'a jamais affichés ne sont jamais lus (le niveau « interieur » pèse 67 Mo).
+//    reconstruit (rebuildBody) ; les organes des robots qu'on n'a jamais affichés ne sont jamais lus (le niveau « interieur » pèse 26 Mo).
 // Signaux pour les outils (outils/captures/ouvrir.py) : window.atelierPret (le robot de départ est affiché), robotPret(id) (promesse :
 // ce robot est construit et complet ; robotPret(id, 1) : son écorché aussi) et window.atelierCalme (plus rien n'est en cours de lecture ni
 // de construction, et ce qui a été construit est dessiné).
@@ -27,6 +27,20 @@
 // l'est toujours ; un outil ou un test qui lit ceux d'un autre robot attend d'abord robotPret(id) ou atelierCalme.
 const DONNEES = window.DONNEES || { livraison: 'autonome', fichiers: {}, decor: null };
 const DON = { niv: {}, pret: {}, tampons: [], images: new Map(), recu: {}, suivi: null, att: null, F: {}, file: [], pompe: false, cours: null, vites: 0, travaux: 0, batis: 0, urls: null, de: null, rates: new Set(), tout: false, fond: false };
+// La page arrive par morceaux, et l'atelier démarre dès le premier script. SUITE.lue : l'inspecteur (second script, dont la construction des robots se
+// sert aussi) est là ; pageLue : toute la page est lue. Les labos de physique, eux, sont un bloc inerte (<script type="text/plain" id="labos">), pour que
+// leur code ne soit pas analysé avant la première image : labosLire l'exécute juste après (chauffeVue), ou à l'ouverture de l'inspecteur si elle vient
+// avant. Les lignes vides mises devant gardent les numéros de ligne de la page dans les messages d'erreur. Rend faux si la page n'est pas encore lue.
+const SUITE = {}; SUITE.lue = new Promise(ok => { SUITE.ok = ok; });
+const pageLue = () => document.readyState === 'loading' ? new Promise(ok => document.addEventListener('DOMContentLoaded', () => ok(), { once: true })) : Promise.resolve();
+function labosLire() {
+  if (document.readyState === 'loading') return false;
+  const el = document.getElementById('labos'); if (!el) return true;
+  const s = document.createElement('script'); s.textContent = '\n'.repeat(el.dataset.ligne - 1) + el.textContent;
+  el.remove(); document.head.appendChild(s); s.remove(); return true;
+}
+// Lue avant qu'ils soient là (recherche ouverte sous l'écran de chargement), la table des labos les fait exécuter ; leur « const PHYS_LABS » prend ensuite la place
+Object.defineProperty(window, 'PHYS_LABS', { configurable: true, get() { delete window.PHYS_LABS; return labosLire() ? PHYS_LABS : {}; } });
 const donUrl = nom => new URL(DONNEES.fichiers[nom].url, location.href).href;
 // Octets d'un fichier du sommaire (ArrayBuffer). Autonome : la chaîne base64 est libérée une fois décodée (elle n'est lue qu'une fois).
 function donnee(nom, signal) {
@@ -36,9 +50,8 @@ function donnee(nom, signal) {
   if (f.b64 !== undefined) {
     // Bloc inerte <script type="application/octet-stream" id="don-…"> à la fin de la page (construire.py, directive @octets) : le navigateur ne
     // l'analyse pas, et le script démarre avant qu'il soit lu. On attend donc la fin de la page. Décodage direct (Uint8Array.fromBase64 : quelques
-    // millisecondes pour 35 Mo) ou, sur un navigateur plus ancien, par une URL data:. Le bloc est retiré une fois lu.
-    const page = document.readyState === 'loading' ? new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true })) : Promise.resolve();
-    return page.then(() => {
+    // millisecondes pour 28 Mo) ou, sur un navigateur plus ancien, par une URL data:. Le bloc est retiré une fois lu.
+    return pageLue().then(() => {
       const el = document.getElementById('don-' + f.b64), s = el ? el.textContent : B[f.b64];
       if (s === undefined) throw new Error('données embarquées absentes : ' + nom);
       if (el) el.remove(); else delete B[f.b64];
@@ -86,9 +99,10 @@ function donLancer(k, E, fond) {
   E.etat = 1; donTravail(1); if (!fond) DON.vites++;
   return donnee(k, c && c.ctl ? c.ctl.signal : undefined).then(b => {
     const f = DONNEES.fichiers[k];
-    if (f.genre === 'glb') DON.tampons.push({ b, f, nom: k }); else if (f.genre === 'image') DON.images.set(f.url ? donUrl(k) : k, b);
-    E.etat = 2; DON.att = null; E.ok();
-  }, e => {
+    if (f.genre === 'image') DON.images.set(f.url ? donUrl(k) : k, b);
+    if (c && DON.cours === c) DON.cours = null;                        // arrivé : plus rien à interrompre pendant qu'il est déplié
+    return f.genre === 'glb' ? decoder('decGlb', b).then(d => { DON.tampons.push({ d, f, nom: k }); }) : null;
+  }).then(() => { E.etat = 2; DON.att = null; E.ok(); }, e => {
     if (c && c.ctl && c.ctl.signal.aborted) { E.etat = 0; DON.recu[k] = 0; if (c.garde) donLancer(k, E); else DON.file.unshift(k); }      // interrompue : la promesse du fichier reste en attente
     else { delete DON.F[k]; E.ko(e); }                                  // échec : oublié, la prochaine demande réessaiera
   }).finally(() => { if (fond) { if (DON.cours === c) DON.cours = null; } else DON.vites--; donTravail(-1); });
@@ -122,7 +136,7 @@ function donImage(url) {
   if (!DON.urls) { DON.urls = new Map(); Object.keys(DONNEES.fichiers).forEach(k => { if (DONNEES.fichiers[k].url) DON.urls.set(donUrl(k), k); }); }
   const k = DON.urls.get(url);
   if (!k) return fetch(url).then(r => { if (!r.ok) throw new Error(url + ' : HTTP ' + r.status); return r.arrayBuffer(); });
-  return donFichier(k, 'devant').then(() => { const b = DON.images.get(url); DON.images.delete(url); return b; });
+  return donFichier(k, 'devant').then(() => { const b = DON.images.get(url); DON.images.delete(url); return b || donLire(url, () => {}); });      // déjà prise (carte redemandée en pleine taille, glbTexPleines) : relue dans le cache du navigateur
 }
 
 // ---------- Robot par robot ----------
@@ -174,6 +188,7 @@ async function robotPret(id, organes = 0) {
     if (noms.length) await Promise.all(noms.map(k => donFichier(k)));
     if (!T.ok) return R;
     await donDecoder();
+    if (!R.construit || attend().length) await robotAvance(R);
     if (!R.construit) { robotConstruire(R); DON.batis++; } else if (attend().length) { rebuildBody(R); DON.batis++; }
     if (!attend().length && plus().every(donLu)) return R;
     if (R.manque.length) console.warn(`DON_VISIBLES.${id} (09_donnees.js) est périmée : le robot montre aussi ${R.manque.join(', ')}`);
@@ -221,7 +236,7 @@ function donChauffe(maintenant) {
 //  3. ce qui reste du niveau « atelier » ;
 //  4. les fichiers de détail que seul l'inspecteur du robot affiché demande.
 // Relu après chaque fichier : si le robot affiché change, c'est le nouveau qui est servi, et les organes des autres ne sont pas lus pour rien
-// (le niveau « interieur » pèse 67 Mo : on ne lit que celui des robots qu'on regarde). Un fichier illisible (DON.rates) est laissé, et le
+// (le niveau « interieur » pèse 26 Mo : on ne lit que celui des robots qu'on regarde). Un fichier illisible (DON.rates) est laissé, et le
 // robot qui l'attend avec : ils seront redemandés si on choisit ce robot ou si on ouvre son écorché.
 function donFondSuite() {
   const i = ROBOTS.indexOf(cur), reste = k => !donLu(k) && !DON.rates.has(k);
@@ -247,7 +262,7 @@ async function donneesFond() {
     for (let S; (S = donFondSuite());) {
       try {
         if (S.k) { await donFichier(S.k, 'fond'); continue; }
-        await donDecoder(true); await donLibre();
+        await donDecoder(true); await donLibre(); await robotAvance(S.R, 40); await donLibre();
         const R = S.R, S2 = donFondSuite(); if (!S2 || S2.R !== R) continue;      // entre-temps : robot choisi et servi (robotPret), ou un autre robot affiché
         if (!R.construit) robotConstruire(R); else rebuildBody(R);
         DON.batis++; donChauffe();
@@ -297,7 +312,7 @@ function donneesDemarrer() {
   const p = new URLSearchParams(location.search), tests = p.has('test'); DON.tout = tests || p.has('debug');
   const niv = ['atelier'].concat(tests ? ['interieur'] : []), noms = DON.tout ? niv.flatMap(donNoms) : donDepart(robotDepart().id);
   if (noms.some(k => DONNEES.fichiers[k].url)) donMontrer('Chargement des modèles 3D', true, noms);
-  donTravail(1);
+  donTravail(1); decOuvrier();                              // le worker démarre pendant que les premiers octets arrivent
   return (DON.tout ? Promise.all(niv.map(donneesNiveau)) : Promise.all(noms.map(k => donFichier(k)))).finally(() => { donCacher(); donTravail(-1); });
 }
 // Organes internes d'un robot, à la demande : son écorché, ou son inspecteur (tous les fichiers de ses organes, détail compris). Ce qu'il lui

@@ -80,11 +80,13 @@ async function demarrer(pret) {
   const p = new URLSearchParams(location.search);
   // Polices des textures dessinées (plaques constructeur, pastilles d'axe, écran du pupitre) : lues avant de dessiner, pas « quand la page les aura affichées »
   try { if (document.fonts) await Promise.race([Promise.all(['600', '700', '800'].map(w => document.fonts.load(w + ' 16px Inter', 'Aéœθ'))), new Promise(f => setTimeout(f, 1500))]); } catch (e) {}
-  await init3D(pret); jalon('scène'); await souffle();
+  await init3D(pret); jalon('scène');
+  await souffle(0);
   if (T.ok) applyQuality(); else $("quality").disabled = true;   // sans WebGL le choix est sans effet . Synchronise le <select> (et le libellé « Auto (allégé) »)
+  bandBuild(robotDepart()); await souffle(0); void $('band').offsetWidth; await souffle(0);      // première mise en page de l'interface (cartes du bandeau comprises) : une tâche à elle
   selectRobot(robotDepart().id);                           // l'ancre de l'URL, sinon le dernier affiché, sinon le 2R (09_donnees.js)
   if (p.has('debug')) debugTCP();
-  if (p.has('test')) selfTest();
+  if (p.has('test')) { await pageLue(); labosLire(); selfTest(); }
   // ?inspecter=r6 : ouvre l'inspecteur ; &ensemble=servo : sur le premier ensemble de cette famille ; &ferme : carters opaques ;
   // &miroir : la caméra de l'inspecteur est envoyée à la page qui contient celle-ci (postMessage) et suit celle qu'elle reçoit :
   // deux ateliers côte à côte dans une page de comparaison tournent ensemble.
@@ -102,6 +104,7 @@ async function demarrer(pret) {
   { const b = $('inspbtn'); if (b) b.addEventListener('click', () => inspOpen(cur)); }
   // Guide en quatre étapes à la première ouverture (13_ecran.js) ; « Passer » ou la dernière étape le ferme pour de bon (mémorisé dans le navigateur)
   { let seen = false; try { seen = !!localStorage.getItem('atelier2-guide') || !!localStorage.getItem('atelier2-tour'); } catch (e) {} if (!seen) guideStart(); }
+  await souffle(0);
   // Mode Projection (gardé au rechargement) et mise en page : hauteur du bandeau (--bandm), largeur de la colonne de droite (la caméra se décale d'autant),
   // rectangles des pastilles posées sur la scène (T.covers : les étiquettes 3D dont l'ancre est dessous ne s'affichent pas)
   (() => {

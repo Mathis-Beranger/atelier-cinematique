@@ -6,17 +6,19 @@
 // rien n'est dessiné, et aux programmes nés pendant la passe on répond « ni uniforme, ni attribut » au lieu d'interroger le pilote. Les compilations
 // partent toutes, en tâche de fond. Le programme de three.js relit ensuite ses vrais uniformes et attributs à sa première utilisation réelle :
 // tout de suite s'il est prêt, en attendant le pilote sinon (le comportement d'avant). Aucun programme n'est détruit ni recréé.
-// Sans l'extension, ou si three.js n'a pas la forme attendue, rien n'est fait.
+// Sans l'extension (rendu logiciel) : les programmes compilent l'un après l'autre dans le processus graphique, mais la page n'attend pas davantage ; un
+// jalon (fenceSync, WebGL2) posé derrière eux dit quand il les a passés (chauffeFini). Sans l'un ni l'autre, ou si three.js n'a pas la forme
+// attendue, rien n'est fait.
 // Première image (chauffeDepart) : la même passe, sous l'écran de chargement, pour ce qui est affiché ; le reste suit en tâche de fond (chauffeAtelier).
 // CHAUFFE.depart : vrai jusqu'à ce que la première image soit décidée (le décor réel qui arrive avant est posé sans attendre) ; CHAUFFE.vue : elle est dessinée.
-const CHAUFFE = { ok: undefined, ext: null, WU: null, geo: null, file: Promise.resolve(), vus: new WeakMap(), faits: new WeakMap(), aspects: new WeakMap(), vol: new Set(), volP: new Set(), blanc: false, reflets: new Set(), refl: 0, depart: true, vue: false, apres: false, robots: 0, bilan: [], NOP: ['clear', 'drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'] };
+const CHAUFFE = { ok: undefined, ext: null, WU: null, geo: null, file: Promise.resolve(), vus: new WeakMap(), faits: new WeakMap(), aspects: new WeakMap(), vol: new Set(), volP: new Set(), blanc: false, jalons: new WeakMap(), rendre: null, reflets: new Set(), refl: 0, depart: true, vue: false, vues: [], apres: false, robots: 0, bilan: [], NOP: ['clear', 'drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'] };
 // La forme de three.js se lit sur un programme : un programme existant ou, avant tout rendu, un programme témoin minuscule lancé sans attendre le
 // pilote (on lui répond « ni uniforme, ni attribut » : il ne sert jamais à dessiner). Aucun rendu n'est nécessaire : la première image, et même
 // la carte d'environnement d'init3D, peuvent donc être préparées en parallèle.
 function chauffeOk(R = T.renderer) {
   if (CHAUFFE.ok !== undefined) return CHAUFFE.ok;
   if (!R || !R.info.programs) return false;
-  const gl = R.getContext(), ext = gl.getExtension('KHR_parallel_shader_compile'); if (!ext) return CHAUFFE.ok = false;
+  const gl = R.getContext(), ext = gl.getExtension('KHR_parallel_shader_compile'); if (!ext && !gl.fenceSync) return CHAUFFE.ok = false;
   if (!R.info.programs[0]) {
     const err = R.debug.checkShaderErrors, own = Object.prototype.hasOwnProperty.call(gl, 'getProgramParameter'), vrai = gl.getProgramParameter;
     try {
@@ -30,12 +32,17 @@ function chauffeOk(R = T.renderer) {
   }
   const p = R.info.programs[0]; if (!p) return CHAUFFE.ok = false;
   const U = p.getUniforms(), A = p.getAttributes(), WU = U && U.constructor;
-  CHAUFFE.ok = !!(ext && WU && typeof WU.seqWithValue === 'function' && Array.isArray(U.seq) && Object.values(A).every(v => typeof v === 'number') && Object.prototype.hasOwnProperty.call(p, 'getUniforms'));
+  CHAUFFE.ok = !!(WU && typeof WU.seqWithValue === 'function' && Array.isArray(U.seq) && Object.values(A).every(v => typeof v === 'number') && Object.prototype.hasOwnProperty.call(p, 'getUniforms'));
   if (CHAUFFE.ok) {
     const geo = k => { const g = new THREE.BufferGeometry(); [['position', 3], ['normal', 3], ['uv', 2]].concat(k ? [['color', 4]] : []).forEach(([n, d]) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * d), d))); return g; };
     Object.assign(CHAUFFE, { ext, WU, geo: [geo(0), geo(1)] });
   }
   return CHAUFFE.ok;
+}
+// Ce programme est-il compilé ? Jamais d'attente du pilote. Sans l'extension : le jalon de sa passe (chauffeBlanc) est-il franchi ?
+function chauffeFini(gl, p) {
+  if (CHAUFFE.ext) return gl.getProgramParameter(p, CHAUFFE.ext.COMPLETION_STATUS_KHR);
+  const s = CHAUFFE.jalons.get(p); return !s || gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED;
 }
 // Matières à préparer : celles des objets sous « racine », cachés ou non, et les couples [matière, objet] de « plus » (matières posées à la demande).
 // Une entrée par matière et par ce qui, dans l'objet, change le programme : instances, ombres, couleurs de sommets à quatre composantes.
@@ -78,6 +85,10 @@ function chauffeBlanc(faire, R = T.renderer) {
     Object.keys(vrai).forEach(k => { if (own[k]) gl[k] = vrai[k]; else delete gl[k]; });
     if (R.resetState) R.resetState(); else R.state.reset();
   }
+  if (!CHAUFFE.ext && neufs.size) {
+    neufs.forEach(p => gl.validateProgram(p));                // fait finir l'édition de liens dans le processus graphique, sans réponse attendue
+    const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); neufs.forEach(p => CHAUFFE.jalons.set(p, s));
+  }
   return neufs;
 }
 // Promesse tenue quand ces programmes sont compilés, ou au bout de « delai » ms. Attente hors des images (un onglet caché n'en dessine pas) :
@@ -87,7 +98,7 @@ function chauffeFin(neufs, delai = 6000, R = T.renderer) {
     const gl = R.getContext(), t0 = performance.now();
     const voir = () => {
       const vifs = new Set(R.info.programs.map(q => q.program));      // un programme libéré entre-temps (three.js l'a remplacé) n'est plus attendu, ni interrogé
-      if (performance.now() - t0 > delai || [...neufs].every(p => !vifs.has(p) || gl.getProgramParameter(p, CHAUFFE.ext.COMPLETION_STATUS_KHR))) fin(neufs.size); else setTimeout(voir, 8);
+      if (performance.now() - t0 > delai || [...neufs].every(p => !vifs.has(p) || chauffeFini(gl, p))) fin(neufs.size); else setTimeout(voir, 8);
     };
     voir();
   });
@@ -172,6 +183,8 @@ function souffle(ms = 20) {
   if (performance.now() - SOUFFLE.t < ms) return null;
   return new Promise(f => { if (SOUFFLE.c) { SOUFFLE.f.push(f); SOUFFLE.c.port2.postMessage(0); } else setTimeout(() => { SOUFFLE.t = performance.now(); f(); }); });
 }
+// Promesse tenue quand la première image est dessinée
+const chauffeApresVue = () => CHAUFFE.vue ? Promise.resolve() : new Promise(f => CHAUFFE.vues.push(f));
 const jalon = nom => { try { performance.mark('atelier : ' + nom); } catch (e) {} };      // relevé du démarrage : performance.getEntriesByType('mark') (outils de mesure, onglet Performances)
 // Textures des matières « mats » pas encore envoyées à la carte graphique : une par une, en rendant la main (quelques millisecondes chacune,
 // des dizaines d'un coup sinon, au premier rendu). Les cartes cuites des modèles (glbTex) sont décodées en tâche de fond : on les attend, « delai » ms au plus.
@@ -190,6 +203,12 @@ async function chauffeTextures(mats, delai = 1200) {
 function chauffeTot() {
   const R = robotDepart(); if (!R || !R.g3 || !R.body || !chauffeOk() || !(typeof decorHead === 'function' && decorHead() && DECOR.photo)) return;
   chauffer(T.scene, T.camera, () => { const v = R.g3.visible; R.g3.visible = true; try { return chauffeMats(R.g3, [], true); } finally { R.g3.visible = v; } });
+}
+// La halle et le poste, construits pendant la lecture des modèles : leurs programmes compilent pendant ce temps. Sans les matières qui attendent leurs
+// cartes photo, si le décor réel doit être posé dès la première image.
+function chauffeHalle() {
+  if (!chauffeOk() || !(typeof decorHead === 'function' && decorHead() && DECOR.photo)) return;
+  chauffer(T.scene, T.camera, () => { const sauf = new Set(decorTard() ? [] : DECOR.wait); return chauffeMats(T.hall, [], true).filter(e => !sauf.has(e.m)); });
 }
 // Première image de l'atelier, sous l'écran de chargement. Le décor réel est posé d'abord s'il est lu ou près de l'être (decorProche : toujours dans le
 // fichier autonome) : une seule compilation, et pas de décor qui change sous les yeux. Puis les programmes de ce qui est affiché sont compilés en parallèle,
@@ -214,7 +233,9 @@ async function chauffeDepart() {
 }
 // Après la première image : ce qui attendait (chauffeAtelier appelé trop tôt) part en tâche de fond
 function chauffeVue() {
-  CHAUFFE.depart = false; CHAUFFE.vue = true; chauffeRefletsFin(false);
+  CHAUFFE.depart = false; CHAUFFE.vue = true; chauffeRefletsFin(false); CHAUFFE.vues.splice(0).forEach(f => f());
+  donTravail(1); pageLue().then(() => setTimeout(() => { labosLire(); donTravail(-1); }, 0));      // le code des labos de physique, dans une tâche à lui
+  if (CHAUFFE.rendre) { setTimeout(CHAUFFE.rendre, 3000); CHAUFFE.rendre = null; }      // premier moteur d'essai (qualityRenderer, rendu logiciel)
   if (cur && cur.construit) { cur.chaud = cur.own; CHAUFFE.aspects.set(cur.own, new Set([T.look])); }      // le robot de la première image vient d'être dessiné : rien à attendre pour lui (chauffeRobot)
   if (CHAUFFE.apres) { CHAUFFE.apres = false; setTimeout(chauffeAtelier, 300); }      // une fois l'écran de chargement fondu : pas dans la tâche de la première image
 }
@@ -224,7 +245,7 @@ function chauffeVue() {
 // 0,2 s après et le robot est reconstruit (releaseBody, 09_scene.js).
 function chauffeJeter(mats) {
   const R = T.renderer, gl = R && chauffeOk() ? R.getContext() : null;
-  const cours = m => { const q = R.properties.get(m), p = q.program || q.currentProgram; return !!(p && p.program && !gl.getProgramParameter(p.program, CHAUFFE.ext.COMPLETION_STATUS_KHR)); };
+  const cours = m => { const q = R.properties.get(m), p = q.program || q.currentProgram; return !!(p && p.program && !chauffeFini(gl, p.program)); };
   const tard = gl ? mats.filter(cours) : [], t0 = performance.now();
   mats.forEach(m => { if (!tard.includes(m)) m.dispose(); });
   const voir = () => { if (performance.now() - t0 > 6000 || !tard.some(cours)) tard.forEach(m => m.dispose()); else setTimeout(voir, 50); };
@@ -272,5 +293,5 @@ function chauffeAtelier() {
     if (R.kit.coupe) R.kit.coupe.extra.forEach(e => plus.push([e.c0, e.o]));
     return chauffeMats(R.g3, plus);
   }, undefined, true));
-  chauffer(T.scene, T.camera, () => chauffeMats(T.scene), undefined, true);
+  chauffer(T.scene, T.camera, () => chauffeMats(T.scene, [[T.ghostMat, {}]]), undefined, true);      // et celle du fantôme, qui n'est construit qu'à son premier affichage (robotFantome)
 }
