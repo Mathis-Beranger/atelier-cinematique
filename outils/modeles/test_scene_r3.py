@@ -39,11 +39,11 @@ CONTROLES = {
         const out = {}, V = (P, k, n, c) => { let s = [0, 0, 0]; for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) s[a] += P[3 * (k * c + i) + a] / n; return s; };
         for (const [id, rg, z0, qs] of [['scara', 10, 386, [[0, 0], [142, 145], [-142, -145], [142, -145], [-142, 145], [90, 60], [-70, 120]]], ['r3', 7.5, 127.5, [[0, 0], [170, 150], [-170, -150], [170, -150], [-170, 150], [90, 60], [-70, 120]]]]) {
           const R = ROBOTS.find(r => r.id === id); let T = null; R.body.root.traverse(o => { if (o.name === 'gaine_souple') T = o; });
-          const P = T.geometry.attributes.position.array, m = 60, c = P.length / 3 / (m + 1), L = [], ray = [], bas = [];
+          const P = T.geometry.attributes.position.array, c = T.userData.m, m = P.length / 3 / c - 1, L = [], ray = [], bas = [];      // c points par anneau (plus sur une machine forte)
           for (const q of qs) { const v = R.q.slice(); v[0] = q[0]; v[1] = q[1]; R.body.set(v);
-            const C = Array.from({ length: m + 1 }, (_, k) => V(P, k, 16, c)); let l = 0, r = 1e9, b = 1e9;
+            const C = Array.from({ length: m + 1 }, (_, k) => V(P, k, c, c)); let l = 0, r = 1e9, b = 1e9;
             for (let k = 0; k <= m; k++) { b = Math.min(b, C[k][2] - z0); if (k) l += Math.hypot(...C[k].map((x, a) => x - C[k - 1][a]));
-              if (k > 2 && k < m - 2) { const A = C[k - 3], B = C[k], D = C[k + 3], u = B.map((x, a) => x - A[a]), w = D.map((x, a) => x - B[a]), h = Math.hypot(...u), i = Math.hypot(...w), co = (u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) / h / i, an = Math.acos(Math.min(1, co)); if (an > 1e-4) r = Math.min(r, (h + i) / 2 / an); } }
+              const e = Math.round(m / 20); if (k >= e && k <= m - e) { const A = C[k - e], B = C[k], D = C[k + e], u = B.map((x, a) => x - A[a]), w = D.map((x, a) => x - B[a]), h = Math.hypot(...u), i = Math.hypot(...w), co = (u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) / h / i, an = Math.acos(Math.min(1, co)); if (an > 1e-4) r = Math.min(r, (h + i) / 2 / an); } }
             L.push(l); ray.push(r / rg); bas.push(b); }
           R.body.set(R.q); out[id] = { L, ray, bas }; }
         return out; })()""",
@@ -60,7 +60,9 @@ CONTROLES = {
         const R = ROBOTS.find(r => r.id === 'r3'), root = R.body.root, out = { ex: [] }; R.body.set([0, 0, 0]); root.updateMatrixWorld(true);
         const trouve = fi => { let r = null; root.traverse(o => { if (o.userData.fi === fi) r = o; }); return r; };
         const boite = g => { const b = new THREE.Box3().setFromObject(g); return [b.min.z, b.max.z]; };
-        const zmin = (grp, mat) => Math.min(...glbGroupe('r3', grp).filter(e => e.m.name.replace(/#[0-9]+$/, '') === mat).map(e => { e.g.computeBoundingBox(); return e.g.boundingBox.min.z; }));
+        // face plane du dessous : la hauteur la plus fréquente à moins de 0,3 mm du point le plus bas (les triangles courbes d'une machine forte débordent de 0,1 mm au bord des congés)
+        const zmin = (grp, mat) => { const z = []; glbGroupe('r3', grp).filter(e => e.m.name.replace(/#[0-9]+$/, '') === mat).forEach(e => { const P = e.g.attributes.position; for (let i = 0; i < P.count; i++) z.push(P.getZ(i)); });
+          const b = z.reduce((a, x) => Math.min(a, x), Infinity), n = new Map(); z.forEach(x => { if (x < b + 0.3) { const k = Math.round(x * 100); n.set(k, (n.get(k) || 0) + 1); } }); return [...n].sort((a, c) => c[1] - a[1])[0][0] / 100; };
         const vc = trouve('r3_vis_capot'), v2 = trouve('r3_vis_couvercle_j2');
         out.capot = { places: vc.children.map(c => [c.position.x, c.position.y]), z: boite(vc), plancher: zmin('bras2', 'jaune_fanuc') };
         out.couvercle = { places: v2.children.map(c => [c.position.x, c.position.y]), z: boite(v2), dessous: zmin('couvercle_j2', 'gris_fonte') };

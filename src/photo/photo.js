@@ -160,8 +160,8 @@ function* photoSeance(lieu, cam) {
   yield -1;
   // --- lumière, plan de travail, optique
   const S = lieu === 'insp' ? photoPlateau(cam, sujet) : photoAtelier(cam, sujet); if (S.attente) { while (!S.attente.fait) yield 0; S.pret(); }
-  photoViser(cam, L, S, lieu === 'insp' ? sujet : new THREE.Box3().setFromObject(cur.body && cur.body.root || T.scene));
   if (S.ciel !== P.cielSrc) { phLiberer(P.cielT); P.cielT = phTexture('f32', S.ciel.w, S.ciel.h); phEnvoi(); phEcrire(P.cielT, 0, 0, S.ciel.w, S.ciel.h, S.ciel.D); P.cielSrc = S.ciel; }
+  photoViser(cam, L, S, lieu === 'insp' ? sujet : new THREE.Box3().setFromObject(cur.body && cur.body.root || T.scene));
   etape('scene'); yield -1;
   // --- textures de l'image et de la tuile
   const def = photoRatio(), W = Math.floor(_phV.x * def), H = Math.floor(_phV.y * def), tw = Math.min(P.tw, W), th = Math.min(P.th, H);

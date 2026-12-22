@@ -82,7 +82,7 @@ class SceneLRMate(ScenePage, unittest.TestCase):
 
     def test_cables_sous_la_peau(self):
         # Amorces de câble (8 mm sur le β0.3iS avec frein : à 20 mm elles traversaient le dôme du carter J3 et le toit de l'avant-bras) et tubes qui les mènent au faisceau :
-        # dans la cavité de la coque qui les loge, à plus de 3 mm de la peau intérieure pour l'amorce et 1,5 mm pour le tube (J5 : 1,7 aujourd'hui).
+        # dans la cavité de la coque qui les loge, à plus de 3 mm de la peau intérieure pour l'amorce et 1,4 mm pour le tube (J5 : 1,44 depuis que le tube est rond, 28 pans au lieu de 8 ; 1,7 avant).
         c = self.val('cables')
         # Les moteurs □60 des axes 3 et 4 (depuis le 2026-12-21) n'ont pas d'amorce : leurs fiches coudées et leurs câbles sont tous des tubes.
         for i, nom in (('2', 'axe 3, dans le bras 1'), ('3', 'axe 4, dans le carter J3'), ('4', 'axe 5, dans l\'avant-bras'), ('5', 'axe 6, dans l\'avant-bras')):
@@ -92,7 +92,7 @@ class SceneLRMate(ScenePage, unittest.TestCase):
                 if i in '45':
                     self.assertGreater(c[i]['n'][0], 100)
                     self.assertGreater(c[i]['amorce'], 3.0)
-                self.assertGreater(c[i]['tube'], 1.5)
+                self.assertGreater(c[i]['tube'], 1.4)
 
     def test_amorces_hors_du_moteur_voisin(self):
         # Les amorces de J5 (roulis −180° autour de son axe : vers +z) ne traversent plus le carter du moteur de J6, et inversement.

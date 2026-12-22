@@ -84,7 +84,9 @@ CONTROLES = {
           rep.tetes_avant = aciers.reduce((s, e) => s + tetes(e.g, d), 0);
           root.traverse(o => { if (o.isMesh && o.parent.parent === root && o.material.name && o.material.name.replace(/#[0-9]+$/, '') === 'acier') rep.tetes_cao += tetes(o.geometry, d); });
           rep.retires = aciers.reduce((s, e) => s + (e.g.index.count - (e.g.userData.sansTetes ? e.g.userData.sansTetes.g : e.g).index.count) / 3, 0);     // triangles ôtés par visSemelle
-          const boite = o => { const b = new THREE.Box3().setFromObject(o).applyMatrix4(inv); return [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, b.min.z, b.max.z, b.max.x - b.min.x]; };
+          // sommet par sommet : chaque vis a son angle, la boîte d'une pièce tournée est plus grande qu'elle. Centre, z, diamètre (deux fois le plus grand rayon)
+          const boite = o => { const b = new THREE.Box3(), P = []; o.traverse(q => { if (q.isMesh) { const p = q.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(q.matrixWorld).applyMatrix4(inv); b.expandByPoint(v); P.push(v); } } });
+            const x = (b.min.x + b.max.x) / 2, y = (b.min.y + b.max.y) / 2; return [x, y, b.min.z, b.max.z, 2 * P.reduce((a, v) => Math.max(a, Math.hypot(v.x - x, v.y - y)), 0)]; };
           const vis = root.children.find(o => o.userData.fi === d.fi + 'vis_semelle'), ron = root.children.find(o => o.userData.fi === d.fi + 'rondelle_semelle');
           vis.children.forEach(o => { if (o.isMesh) rep.vis.push(boite(o)); else rep.tetes_vis.push(boite(o)); });
           ron.children.forEach(o => { if (o.isMesh) rep.rondelles.push(boite(o)); });
@@ -135,7 +137,8 @@ CONTROLES = {
     'vannes': """(() => {
         const R = ROBOTS.find(r => r.id === 'scara'), root = R.body.root, out = {};
         root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert();
-        root.traverse(o => { const k = o.userData.fi; if (k && /^scara_(bloc|raccords|connecteurs|vis)_vannes$/.test(k)) { const b = new THREE.Box3().setFromObject(o).applyMatrix4(inv); out[k] = [b.min.x, b.max.x, b.min.y, b.max.y, b.min.z, b.max.z]; } });
+        root.traverse(o => { const k = o.userData.fi; if (k && /^scara_(bloc|raccords|connecteurs|vis)_vannes$/.test(k)) { const b = new THREE.Box3(), v = new THREE.Vector3();
+          o.traverse(q => { if (q.isMesh) { const p = q.geometry.attributes.position; for (let i = 0; i < p.count; i++) b.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(q.matrixWorld).applyMatrix4(inv)); } }); out[k] = [b.min.x, b.max.x, b.min.y, b.max.y, b.min.z, b.max.z]; } });
         return out; })()""",
 }
 
