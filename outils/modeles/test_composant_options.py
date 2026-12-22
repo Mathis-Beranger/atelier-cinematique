@@ -164,6 +164,28 @@ class Formes(unittest.TestCase):
         with self.assertRaises(sc.ErreurFiche):
             self.f.forme({'texte': {'t': chr(0x4e2d), 'h': 2, 'z': [0, 1]}}, 't')
 
+    def test_texte_en_arc_et_sur_cylindre(self):
+        pts = lambda h: np.concatenate([np.c_[np.asarray(g['contours'][0]['points']), np.zeros(len(g['contours'][0]['points'])), np.ones(len(g['contours'][0]['points']))]
+                                        @ (np.eye(4) if g['M'] is None else np.asarray(g['M'])).T for g in h['formes']])
+        aire = lambda g: sum(sc.aire(np.asarray(c['points'])) for c in g['contours'][:1])
+        plat = self.f.forme({'texte': {'t': 'HI', 'h': 2, 'z': [0, 1], 'centre': [0, 0]}}, 't')
+        arc = self.f.forme({'texte': {'t': 'HI', 'h': 2, 'z': [0, 1], 'centre': [0, 0], 'arc': 'D'}}, 't')
+        P, D = pts(arc), self.f.cotes['D']
+        r = np.hypot(P[:, 0], P[:, 1])
+        self.assertAlmostEqual(r.min(), D - 1, delta=1e-9)
+        self.assertAlmostEqual(r.max(), D + 1, delta=1e-9)
+        for a, b in zip(plat['formes'], arc['formes']):                          # même sens de contour : les faces ne se retournent pas
+            self.assertGreater(aire(a) * aire(b), 0)
+        cyl = self.f.forme({'texte': {'t': 'HI', 'h': 2, 'z': [0, 1], 'centre': [0, 5], 'cylindre': 'D'}}, 't')
+        P = pts(cyl)
+        self.assertAlmostEqual(P[:, 2].min(), 4, delta=1e-9)                     # haut des lettres vers +z
+        self.assertAlmostEqual(P[:, 2].max(), 6, delta=1e-9)
+        self.assertAlmostEqual(P[:, 1].max(), -P[:, 1].min(), delta=0.05)
+        r = np.hypot(P[:, 0], P[:, 1])
+        self.assertTrue((r >= D - 1e-9).all() and (r < D + 0.1).all())           # chaque lettre est tangente au cylindre
+        for g in cyl['formes']:
+            self.assertAlmostEqual(np.linalg.det(np.asarray(g['M'])[:3, :3]), 1, delta=1e-9)
+
     def test_police(self):
         for c, carac in sc.LETTRES.items():
             self.assertGreater(carac['l'], 0, c)                                  # chasse

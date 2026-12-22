@@ -1036,8 +1036,10 @@ class Fiche:
 
     def _f_texte(self, d, ou):
         """Texte en relief (police_trait.json, un prisme par caractère) : t, h (hauteur des capitales), z [a, b], centre [x, y] (milieu du
-        texte) ou place [x, y] (début de la ligne de base), largeur (facultative : le texte est resserré ou élargi à cette largeur)."""
-        self._cles(d, {'t', 'h', 'z', 'centre', 'place', 'largeur'}, ou, ('t', 'h', 'z'))
+        texte) ou place [x, y] (début de la ligne de base), largeur (facultative : le texte est resserré ou élargi à cette largeur).
+        arc: R : le texte suit un cercle de rayon R d'une face plane, haut des lettres vers l'extérieur, son milieu en +y. cylindre: R : il fait le tour d'un
+        cylindre d'axe z, haut des lettres vers +z, son milieu en +x ; z [a, b] est alors compté depuis R, vers l'extérieur."""
+        self._cles(d, {'t', 'h', 'z', 'centre', 'place', 'largeur', 'arc', 'cylindre'}, ou, ('t', 'h', 'z'))
         z0, z1 = sorted(self.v(z, ou + '.z') for z in d['z'])
         try:
             L, larg = texte_contours(self.texte(d['t'], ou + '.t'))
@@ -1047,9 +1049,19 @@ class Fiche:
         ex = self.v(d['largeur'], ou + '.largeur') / larg if 'largeur' in d else e
         c = [self.v(x, ou) for x in d.get('place', d.get('centre', [0, 0]))]
         dx, dy = (c[0], c[1]) if 'place' in d else (c[0] - ex * larg / 2, c[1] - e * H_LETTRE / 2)
+        L, M = [[[[dx + ex * x, dy + e * y] for x, y in q] for q in lettre] for lettre in L], [None] * len(L)
+        if 'arc' in d:
+            R = self.v(d['arc'], ou + '.arc')
+            L = [[[[(R + y) * math.sin(x / R), (R + y) * math.cos(x / R)] for x, y in q] for q in lettre] for lettre in L]
+        elif 'cylindre' in d:                       # chaque lettre est plate, tangente au cylindre en son milieu
+            R = self.v(d['cylindre'], ou + '.cylindre')
+            for i, lettre in enumerate(L):
+                xm = (min(x for x, _ in lettre[0]) + max(x for x, _ in lettre[0])) / 2
+                s, k = math.sin(xm / R), math.cos(xm / R)
+                L[i], M[i] = [[[x - xm, y] for x, y in q] for q in lettre], [[-s, 0, k, R * k], [k, 0, s, R * s], [0, 1, 0, 0], [0, 0, 0, 1]]
         return {'type': 'fusion', 'M': None, 'formes': [
-            {'type': 'prisme', 'contours': [{'type': 'points', 'points': [[dx + ex * x, dy + e * y] for x, y in q]} for q in lettre],
-             'couches': [{'z': z0, 'chanfrein': None}, {'z': z1, 'chanfrein': None}], 'M': None} for lettre in L]}
+            {'type': 'prisme', 'contours': [{'type': 'points', 'points': q} for q in lettre],
+             'couches': [{'z': z0, 'chanfrein': None}, {'z': z1, 'chanfrein': None}], 'M': m} for lettre, m in zip(L, M)]}
 
     def _f_circuit(self, d, ou):
         """Une matière (« partie ») d'une carte électronique décrite dans « circuits » de la fiche (circuit.py) : {"nom", "partie"}."""
