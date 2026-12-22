@@ -863,6 +863,21 @@
    "unite": "mm",
    "deduite": "étiquette des piles : bande claire côté pôle positif"
   },
+  "h_pl1": {
+   "valeur": 8,
+   "unite": "mm",
+   "deduite": "étiquette des piles : hauteur de la désignation LR14 (CEI 60086), imprimé sans marque"
+  },
+  "h_pl2": {
+   "valeur": 2.8,
+   "unite": "mm",
+   "deduite": "étiquette des piles : hauteur des autres lignes"
+  },
+  "h_pl3": {
+   "valeur": 6,
+   "unite": "mm",
+   "deduite": "étiquette des piles : hauteur des signes + et −"
+  },
   "z_ct": {
    "expr": "e_b - e_c - jeu_c",
    "unite": "mm",
@@ -1859,7 +1874,7 @@
    "eclate": [
     9.5
    ],
-   "fiche": "boite_piles",
+   "fiche": "piles_vis",
    "carter": false,
    "detail": false,
    "construction": [
@@ -2035,7 +2050,7 @@
    "eclate": [
     1.5
    ],
-   "fiche": "boite_piles",
+   "fiche": "piles_vis",
    "carter": false,
    "detail": false,
    "construction": [
@@ -2072,7 +2087,7 @@
    "eclate": [
     1.5
    ],
-   "fiche": "boite_piles",
+   "fiche": "piles_vis",
    "carter": false,
    "detail": true,
    "construction": [
@@ -2109,7 +2124,7 @@
    "eclate": [
     11.5
    ],
-   "fiche": "boite_piles",
+   "fiche": "piles_vis",
    "carter": false,
    "detail": false,
    "construction": [
@@ -2146,7 +2161,7 @@
    "eclate": [
     11.5
    ],
-   "fiche": "boite_piles",
+   "fiche": "piles_vis",
    "carter": false,
    "detail": true,
    "construction": [
@@ -2738,7 +2753,7 @@
    "eclate": [
     -1.5
    ],
-   "fiche": "boite_piles",
+   "fiche": "piles_bornier",
    "carter": false,
    "detail": true,
    "construction": [
@@ -2920,7 +2935,7 @@
    "eclate": [
     -1.9
    ],
-   "fiche": "boite_piles",
+   "fiche": "piles_bornier",
    "carter": false,
    "detail": true,
    "construction": [
@@ -3272,7 +3287,7 @@
    "eclate": [
     -1.6
    ],
-   "fiche": "boite_piles",
+   "fiche": "piles_bornier",
    "carter": false,
    "detail": true,
    "construction": [
@@ -4205,6 +4220,1092 @@
    ]
   },
   {
+   "nom": "piles_texte",
+   "groupe": "piles4c_piles",
+   "matiere": "serigraphie",
+   "matiere_source": {
+    "deduite": "encre blanche (texte réduit à la désignation normalisée, sans marque)"
+   },
+   "role": "désignation LR14, tension et polarités",
+   "animation": "fixe",
+   "eclate": [
+    5.5
+   ],
+   "fiche": "pile_c",
+   "carter": false,
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "fusion": [
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "LR14",
+              "h": "h_pl1",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "C   1,5 V",
+              "h": "h_pl2",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2 + h_pl1"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "ALCALINE",
+              "h": "h_pl2",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2 - h_pl1"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "+",
+              "h": "h_pl3",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "A14 - G14 - h_bnd - h_pl3"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "−",
+              "h": "h_pl3",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "h_pl3"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "LR14",
+              "h": "h_pl1",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "C   1,5 V",
+              "h": "h_pl2",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2 + h_pl1"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "ALCALINE",
+              "h": "h_pl2",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2 - h_pl1"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "+",
+              "h": "h_pl3",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "A14 - G14 - h_bnd - h_pl3"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "−",
+              "h": "h_pl3",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "h_pl3"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          }
+         ]
+        },
+        "translation": [
+         "-p_c / 2",
+         "p_c / 2",
+         "z_pl"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "fusion": [
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "LR14",
+              "h": "h_pl1",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "C   1,5 V",
+              "h": "h_pl2",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2 + h_pl1"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "ALCALINE",
+              "h": "h_pl2",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2 - h_pl1"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "+",
+              "h": "h_pl3",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "A14 - G14 - h_bnd - h_pl3"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "−",
+              "h": "h_pl3",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "h_pl3"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "LR14",
+              "h": "h_pl1",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "C   1,5 V",
+              "h": "h_pl2",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2 + h_pl1"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "ALCALINE",
+              "h": "h_pl2",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2 - h_pl1"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "+",
+              "h": "h_pl3",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "A14 - G14 - h_bnd - h_pl3"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "−",
+              "h": "h_pl3",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "h_pl3"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          }
+         ]
+        },
+        "translation": [
+         "p_c / 2",
+         "-p_c / 2",
+         "z_pl"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "fusion": [
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "LR14",
+              "h": "h_pl1",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "C   1,5 V",
+              "h": "h_pl2",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2 + h_pl1"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "ALCALINE",
+              "h": "h_pl2",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2 - h_pl1"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "+",
+              "h": "h_pl3",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "A14 - G14 - h_bnd - h_pl3"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "−",
+              "h": "h_pl3",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "h_pl3"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "LR14",
+              "h": "h_pl1",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "C   1,5 V",
+              "h": "h_pl2",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2 + h_pl1"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "ALCALINE",
+              "h": "h_pl2",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2 - h_pl1"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "+",
+              "h": "h_pl3",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "A14 - G14 - h_bnd - h_pl3"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "−",
+              "h": "h_pl3",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "h_pl3"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          }
+         ]
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "p_c / 2",
+         "p_c / 2",
+         "z_ct"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "fusion": [
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "LR14",
+              "h": "h_pl1",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "C   1,5 V",
+              "h": "h_pl2",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2 + h_pl1"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "ALCALINE",
+              "h": "h_pl2",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2 - h_pl1"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "+",
+              "h": "h_pl3",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "A14 - G14 - h_bnd - h_pl3"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "−",
+              "h": "h_pl3",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "h_pl3"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "LR14",
+              "h": "h_pl1",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "C   1,5 V",
+              "h": "h_pl2",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2 + h_pl1"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "ALCALINE",
+              "h": "h_pl2",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "(A14 - G14 - h_bnd) / 2 - h_pl1"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "+",
+              "h": "h_pl3",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "A14 - G14 - h_bnd - h_pl3"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          },
+          {
+           "transformer": {
+            "forme": {
+             "texte": {
+              "t": "−",
+              "h": "h_pl3",
+              "z": [
+               "-e_joint",
+               "2 * e_joint"
+              ],
+              "centre": [
+               0,
+               "h_pl3"
+              ],
+              "cylindre": "OD / 2 + e_joint"
+             }
+            },
+            "rotation": [
+             {
+              "axe": "z",
+              "angle": "a_vb + 180"
+             }
+            ]
+           }
+          }
+         ]
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         "-p_c / 2",
+         "-p_c / 2",
+         "z_ct"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
    "nom": "vis_capuchon_filet",
    "groupe": "piles4c",
    "matiere": "acier",
@@ -4216,7 +5317,7 @@
    "eclate": [
     9.5
    ],
-   "fiche": "boite_piles",
+   "fiche": "piles_vis",
    "carter": false,
    "detail": true,
    "construction": [
@@ -4262,7 +5363,18 @@
   "lmin": 40,
   "appui": 0
  },
- "fiches": {},
+ "fiches": {
+  "piles_bornier": {
+   "t": "Borniers des piles",
+   "cat": "energie",
+   "r": "Au dos du boîtier : le câble des piles s’y visse, + et −, vers la mémoire des codeurs."
+  },
+  "piles_vis": {
+   "t": "Vis du boîtier à piles",
+   "cat": "struct",
+   "r": "Tiennent la bride sur le panneau du socle, et le capuchon sur la bride."
+  }
+ },
  "sous_ensembles": [
   {
    "id": "piles4c",
@@ -4288,6 +5400,7 @@
     "bornier_fils_noir",
     "piles_etiquette",
     "piles_bande",
+    "piles_texte",
     "vis_capuchon_filet"
    ],
    "r": "Quatre piles C de 1,5 V en série gardent la position des codeurs quand le robot est hors tension. On les change tous les ans, robot sous tension : capuchon, couvercle, puis on tire la tige."
@@ -4349,6 +5462,10 @@
  "controle": {
   "tolerance": 0.05,
   "contacts_serres": [
+   [
+    "piles_texte",
+    "piles_etiquette"
+   ],
    [
     "vis_capuchon",
     "boitier"
@@ -4437,6 +5554,7 @@
     "bornier_fils_noir",
     "piles_etiquette",
     "piles_bande",
+    "piles_texte",
     "vis_capuchon_filet",
     "vis_fixation_filets",
     "vis_oreilles_filets"
