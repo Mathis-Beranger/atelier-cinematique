@@ -244,7 +244,8 @@ function inspBuild(R) {
     if (!FICHES[key]) key = 'piece';
     let u = U.get(uid);
     if (!u) {
-      const F = FICHES[key], layer = org ? (INSP_L1.has(key) ? 1 : 2) : F.cat === 'struct' || l0 ? 0 : 2;     // le capot pèle avec ce qu'il emporte
+      // vitré : les carters de cet organe-ci (le frein d'un moteur reste opaque ; l'électroaimant de l'axe 3, vitré, laisse voir sa bobine)
+      const F = FICHES[key], l1 = org && (ORG[org.mod] || {}).l1, layer = org ? ((l1 ? l1.includes(key) : INSP_L1.has(key)) && base !== 'frein_bobine' ? 1 : 2) : F.cat === 'struct' || l0 ? 0 : 2;     // le capot pèle avec ce qu'il emporte
       u = { id: U.size, key, base, piece: ip.piece || null, seg, org, cat: F.cat, layer, meshes: [], seul: !!org && (/^cable_(gaine|ame|cuivre)/.test(base) || !!o.userData.seul), box: new THREE.Box3(), hollow: layer === 0 && !!ip.mod && /^seg/.test(ip.grp || '') }; U.set(uid, u);
     }
     if (org && org.i === undefined && seg) org.i = seg - 1;                 // Delta : le réducteur RV n'a pas de numéro d'axe, son bras le donne
