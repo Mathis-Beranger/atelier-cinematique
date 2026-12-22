@@ -99,8 +99,8 @@ POSTES.palette = function (c, g) {
 const R2_YF = 74, R2_BUTEE = { rho: 79, ang: 165, r: 3 };                    // flasques : plan milieu ; goupille de butée de l'axe 1 : rayon, angle dans le repère de la platine, rayon de la goupille
 function pxSocle2R(root, M, Hp) {
   const alu = (o, k, ex) => { o.userData.coupe = 'alu'; if (ex) o.userData.ex = ex; root.add(fi(o, k)); return o; }, coins = [[-88, -88], [88, -88], [-88, 88], [88, 88]], vf = [-64, 0, 64].flatMap(x => [[x, -R2_YF], [x, R2_YF]]), b = R2_BUTEE;
-  alu(usine('2r-semelle', M.anod, u => u.plaque(pxRR(200, 200, 12, 7), 12, { c: 1.2, trous: coins.map(([x, y]) => ({ x, y, r: 3.3, R: 5.5, h: 6.8 })) })), 'semelle', [[0, 0, -1], 40, 0]);
-  alu(at(usine('2r-platine', M.anod, u => u.plaque(pxRR(170, 170, 12, 7), 10, { c: 1, trous: [{ x: 0, y: 0, r: 13, c: 1, n: 48 }, { x: -62, y: 0, r: 5.2, c: 0.5, n: 24 }, ...vf.map(([x, y]) => ({ x, y, r: 2.75, R: 5, h: 5.7 })),
+  alu(usine('2r-semelle', M.anod, u => u.plaque(pxRR(200, 200, 12, machineForte() ? 24 : 7), 12, { c: 1.2, trous: coins.map(([x, y]) => ({ x, y, r: 3.3, R: 5.5, h: 6.8 })) })), 'semelle', [[0, 0, -1], 40, 0]);
+  alu(at(usine('2r-platine', M.anod, u => u.plaque(pxRR(170, 170, 12, machineForte() ? 24 : 7), 10, { c: 1, trous: [{ x: 0, y: 0, r: 13, c: 1, n: 48 }, { x: -62, y: 0, r: 5.2, c: 0.5, n: 24 }, ...vf.map(([x, y]) => ({ x, y, r: 2.75, R: 5, h: 5.7 })),
     ...polaire(18.75, [45, 225]).map(([x, y]) => ({ x, y, r: 1.7 })), ...polaire(18.75, [135, 315]).map(([x, y]) => ({ x, y, r: 1.6, prof: 6 })), ...polaire(25, [0, 90, 180, 270]).map(([x, y]) => ({ x, y, r: 2.05, prof: 8, bas: true })), ...polaire(b.rho, [b.ang]).map(([x, y]) => ({ x, y, r: b.r + 0.05, prof: 6.2, n: 20 }))] })), 0, 0, Hp), 'platine');
   // Flasque : contour en I (pieds et semelle haute larges, taille cintrée), poche de 4 sur la face extérieure, fenêtre
   const H = Hp - 12, I = coinsRonds([[-78, 0], [78, 0], [78, 15], [66, 36], [66, H - 36], [78, H - 15], [78, H], [-78, H], [-78, H - 15], [-66, H - 36], [-66, 36], [-78, 15]], [3, 3, 8, 18, 18, 8, 3, 3, 8, 18, 18, 8]);
