@@ -1,7 +1,7 @@
 # Interface v3 : où va chaque chose
 
 Habillage repris de la maquette `design_v3/` (non versionnée, dossier d'origine) ; le moteur (scène, MGD, MGI, ateliers, inspecteur, labos) ne change pas.
-Coché : en place et essayé. Non coché : prévu à l'étape indiquée. Branche `interface-v3`.
+Coché : en place et essayé. Branche `interface-v3`.
 
 ## Ce qui était cliquable, et sa nouvelle place
 
@@ -9,8 +9,8 @@ Coché : en place et essayé. Non coché : prévu à l'étape indiquée. Branche
 |---|---|---|---|
 | Onglets 2R, 3R, SCARA, 6 axes, Delta | liste « Robot », en haut à droite | 1 | [x] |
 | Rechercher (Ctrl + K, ou /) | loupe, en haut à droite ; mêmes raccourcis | 1 | [x] |
-| Ateliers | onglet Programme | 1 (coque), 5 | coque [x] |
-| Ouvrir le robot | onglet Intérieur (ouvre l'inspecteur) | 1 (coque), 6 | coque [x] |
+| Ateliers | onglet Programme | 5 | [x] |
+| Ouvrir le robot | onglet Intérieur (ouvre l'inspecteur) | 6 | [x] |
 | Plus › Espace de travail, Ellipse de vitesse | panneau Montrer, et Plus | 1 | [x] |
 | Plus › Schéma, Écorché | barre du bas : Robot, Écorché, Schéma (un seul à la fois) | 1 | [x] |
 | Plus › Étiquettes (3 états) | Plus ; Montrer › Angles pour afficher ou cacher | 1 | [x] |
@@ -31,14 +31,25 @@ Coché : en place et essayé. Non coché : prévu à l'étape indiquée. Branche
 | Repère utilisateur appris en 3 points | Le mien : le poser, le régler, ou l'apprendre en 3 points (télécommande) ; mêmes données | 1 | [x] |
 | Jauge de singularité | carte Singularité | 1 | [x] |
 | Essais en un clic | onglet Leçons | 1 | [x] |
-| Carte « Trajectoire A → B », comparatif, cycle 25-305-25 | onglet Courbes | 1 (coque), 4 | coque [x] |
+| Carte « Trajectoire A → B », comparatif, cycle 25-305-25 | onglet Courbes | 4 | [x] |
 | Effacer la trace | Plus ; Montrer › Tracé la cache | 1 | [x] |
 | Glisser l'outil, A et B dans la scène | inchangé | 1 | [x] |
-| Fiches d'atelier, « Voir l'idée », programme du poste | onglet Programme | 1 (coque), 5 | coque [x] |
-| Leçons (`MISSIONS`, plus affichées depuis l'établi) | onglet Leçons | 3 | [ ] |
-| Cotes X, Y, Z, éventail d'angle, repères, matrice | panneau Montrer | 2 | [ ] |
+| Fiches d'atelier, « Voir l'idée », programme du poste | onglet Programme | 5 | [x] |
+| Leçons (`MISSIONS`, plus affichées depuis l'établi) | onglet Leçons | 3 | [x] |
+| Cotes X, Y, Z, éventail d'angle, repères, matrice | panneau Montrer | 2 | [x] |
 
-Tous les boutons « coque » marchent, mais leurs panneaux gardent l'ancien dessin jusqu'à leur étape.
+## Où est le code
+
+| Écran | Code | Style |
+|---|---|---|
+| Base commune, Piloter | `src/app/13_ecran.js` (`UI`, `ecranSet`, panneaux), `13_reperes.js` (repères, `ECRANS`, `TESTS_ECRAN`) | `17_interface.css` |
+| Montrer, cotes, éventail, repères, matrice | `13_vue_3d.js` | `18_vue_3d.css` |
+| Courbes | `13_ecran_courbes.js` | `19_courbes.css` |
+| Leçons | `13_ecran_lecons.js`, textes dans `07_lecons.js` (`pan` : panneaux dont la leçon a besoin) | `20_lecons.css` |
+| Programme | `13_ecran_programme.js`, `08_pupitre.js` | `21_programme.css` |
+| Intérieur | `src/inspecteur/insp.js` | `src/inspecteur/interieur.css` |
+
+Un écran s'accroche par `ECRANS.<nom> = { entrer(R), sortir(R), sync(R) }` et ajoute ses tests à `TESTS_ECRAN`.
 
 ## Différences entre la maquette et l'atelier
 
@@ -46,10 +57,14 @@ Tous les boutons « coque » marchent, mais leurs panneaux gardent l'ancien dess
 - Flèche « Retour au wiki » de la maquette : rien de tel dans l'atelier ; la loupe et le menu Plus prennent la place.
 - Police : la maquette utilise Geist ; l'atelier garde Inter, déjà embarquée (aucun fichier nouveau).
 - Orientation : convention de l'atelier (Rz, puis Ry, puis Rx). Le SCARA et le 3R ne tournent l'outil qu'autour de z ; le 2R et le Delta pas du tout.
-- Montrer : Position, Numéros et Repères attendent l'étape 2 ; aucun bouton sans effet en attendant.
+- Montrer : « Balayage », « Écart » et le mini-plan de la maquette ne sont pas repris ; la matrice va du repère 1 à l'outil (le repère 0 est l'identité).
+- Cotes X Y Z et éventail d'angle : dans Piloter seulement. Leçons et Programme gardent les secteurs et étiquettes de la scène, que les leçons citent.
+- Leçons : la maquette fait essayer d'abord ; l'atelier garde Prédis, Essaie, Retiens.
+- Programme : le poste ouvert reste en place dans Piloter et Courbes, pour régler le robot puis revenir ajouter un point.
+- Intérieur : fond de studio de l'inspecteur au lieu de l'atelier flou de la maquette. Sur le SCARA, les moteurs 3 et 4 s'ouvrent ensemble (vis à billes cannelée).
 - Guide en quatre étapes : il ne s'ouvre plus tout seul (une seule étiquette « Commence ici »).
 - Unités : le SCARA descend en mm ; le 2R n'a ni Z ni bascule ; la vue de départ est rapprochée hors atelier (`VIEW_PRES`).
-- Mots : « portée » est remplacé par « espace de travail » dans l'atelier ; l'inspecteur dit encore « Portée 717 mm » (donnée du fabricant), à trancher à l'étape 6.
+- Mots : « portée » est remplacé par « espace de travail » dans l'atelier ; « Rayon d'action » dans les fiches de l'inspecteur (717 mm, donnée du fabricant).
 
 ## Vérifier l'interface
 
