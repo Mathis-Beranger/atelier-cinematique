@@ -57,18 +57,19 @@ ECRANS.programme = {
   sortir() { PHRASES.programme = PG_PHRASE.slice(); if (PG.ici) PG.ici.hidden = true; },
   sync(R) {
     const p = pgPhrase(R), h = `<b>${p[0]}</b><span>${p[1]}</span>`;      // même forme que phraseSync (13_ecran.js), qui la réécrit telle quelle
-    if (PG.ph !== h) { PG.ph = h; PHRASES.programme = p; }
+    if (PG.ph !== h) { PG.ph = h; PHRASES.programme = p; PG.mes = true; }
     if (UI.ph !== h) { UI.ph = h; $('phrase').innerHTML = h; }
+    if (PG.mes) { PG.mes = false; if (window.layoutSync) layoutSync(); }      // la phrase peut tenir sur deux lignes : la place libre est remesurée
     if (PG.ici && !PG.ici.hidden && (R.wk || prgShow)) { PG.agi = true; PG.ici.hidden = true; }
     // poste ouvert, ou place libre changée : on recadre une fois la mise en page faite (deux images plus tard)
-    const vue = R.wk ? R.id + '|' + R.wk.def.id : '', mp = vue + '|' + prgShow + document.body.classList.contains('padon');
+    const vue = R.wk ? R.id + '|' + R.wk.def.id : '', mp = playing ? PG.mp : vue + '|' + prgShow + document.body.classList.contains('padon') + (T.inT | 0);      // pas de recadrage pendant l'exécution
     if (PG.mp !== mp) { const neuf = PG.vue !== vue; PG.vue = vue; PG.mp = mp; if (vue) requestAnimationFrame(() => requestAnimationFrame(() => pgCadrer(neuf))); }
   },
 };
 {
-  $('pg-prog').addEventListener('click', e => { if (e.target.closest('#pg-pad')) padShow(!document.body.classList.contains('padon')); });
+  $('pg-prog').addEventListener('click', e => { if (e.target.closest('#pg-pad')) padShow(!document.body.classList.contains('padon')); else { const b = $('prgtog'); if (b && !b.firstElementChild) prgPli(); } });      // après le repli fait par 03_panneau.js : l'icône et le nom du bouton
   // « Programmer sans poste » : le programme s'ouvre déplié, prêt à recevoir un point
-  $('side').addEventListener('click', e => { if (!e.target.closest('#wk-prg')) return; prgOpen = true; drawer.classList.add('open'); const b = $('prgtog'); if (b) { b.setAttribute('aria-expanded', 'true'); b.textContent = '▼'; } });
+  $('side').addEventListener('click', e => { if (!e.target.closest('#wk-prg')) return; prgOpen = true; drawer.classList.add('open'); prgPli(); });
   window.addEventListener('resize', () => { if (UI.ecran === 'programme') { pgIci(); requestAnimationFrame(() => requestAnimationFrame(() => pgCadrer(false))); } });
 }
 // ---------- Tests des écrans Leçons et Programme (?test) : par les boutons de l'écran, comme un élève ----------

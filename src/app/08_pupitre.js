@@ -28,9 +28,18 @@ function prgCoords(R, p) {
 }
 // Le programme (panneau de droite de l'écran Programme) : exécuter, chronogramme, lignes, ajout d'une ligne. Mise en forme : 21_programme.css.
 const PG_X = '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l10 10M16 6L6 16"/></svg>';
+const PG_PLI = '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 8.5l5.5 5.5 5.5-5.5"/></svg>';
+// Bouton de repli des lignes : un chevron fin, qui se retourne (21_programme.css), et un nom qui dit ce que fera le clic
+function prgPli() { const b = $('prgtog'); if (!b) return; const t = prgOpen ? 'Replier les lignes du programme' : 'Déplier les lignes du programme'; b.innerHTML = PG_PLI; b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-expanded', prgOpen); }
+// Orientation de l'outil du 6 axes : affichée Rx, Ry, Rz comme dans Placer l'outil (A = Rz, B = Ry, C = Rx ; mêmes valeurs, seul le texte change)
+function pgRxyz(R, h) {
+  if (R.id !== 'r6' || !h) return h;
+  return h.replace(/\bA = ([^,°]*°), B = ([^,°]*°), C = ([^,°]*°)/g, 'Rx = $3, Ry = $2, Rz = $1').replace(/\bB = ([^,°]*°), C = ([^,°]*°)/g, 'Rx = $2, Ry = $1')
+    .replace(/\bA = (?=[^°]*°)/g, 'Rz = ').replace(/\bB = (?=[^°]*°)/g, 'Ry = ').replace(/\bC = (?=[^°]*°)/g, 'Rx = ');
+}
 const drawerHTML = R => {
   const t = actsOf(R);
-  return `<div class="tete"><div><h2>Programme</h2><p>${R.wk ? 'du poste' : 'sans poste'}</p></div><button type="button" class="ico petit" id="prgtog" aria-controls="prgbox" aria-expanded="${prgOpen}" aria-label="Déplier ou replier les lignes du programme" title="Déplier ou replier les lignes du programme">${prgOpen ? '▼' : '▲'}</button><button type="button" class="ico petit" id="prgx" aria-label="Fermer le programme" title="Fermer le programme">${PG_X}</button></div>
+  return `<div class="tete"><div><h2>Programme</h2><p>${R.wk ? 'du poste' : 'sans poste'}</p></div><button type="button" class="ico petit" id="prgtog" aria-controls="prgbox" aria-expanded="${prgOpen}" aria-label="${prgOpen ? 'Replier' : 'Déplier'} les lignes du programme" title="${prgOpen ? 'Replier' : 'Déplier'} les lignes du programme">${PG_PLI}</button><button type="button" class="ico petit" id="prgx" aria-label="Fermer le programme" title="Fermer le programme">${PG_X}</button></div>
   <button type="button" class="pg-lire" id="prgrun"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M3 1.6v10.8L12 7z" fill="currentColor"/></svg>Exécuter</button>
   <p class="pg-sum" id="prgsum"></p>
   <p class="pg-msg" id="prgmsg" aria-live="polite"></p>
@@ -46,7 +55,7 @@ const drawerHTML = R => {
 const chronoOf = R => R.prgChrono && R.prgChrono.key === pkey(R) + ':' + R.prgVer && R.prgChrono.T > 0 ? R.prgChrono : null;
 function chronoHTML(R) {
   const C = chronoOf(R), P = progOf(R);
-  if (!C) return `<p class="pg-vide">${P.length ? 'Lance Exécuter : le chronogramme du cycle s’affiche ici.' : 'Ajoute des lignes, puis lance Exécuter : le chronogramme du cycle s’affiche ici.'}</p>`;
+  if (!C) return P.length ? '<p class="pg-vide">Lance Exécuter : le chronogramme du cycle s’affiche ici.</p>' : '';      // programme vide : une seule phrase, dans la liste
   const cells = C.d.map((d, i) => {
     if (!(d > 0) && i !== C.bad) return '';
     const L = P[i], k = !L ? 'a' : L.k === 'J' ? 'q' : L.k === 'L' ? 'x' : 'a';
@@ -63,7 +72,7 @@ function syncPrgUI(R) {
     $('prglist').innerHTML = P.length ? P.map((L, i) => {
       const mv = !!L.p, kc = L.k === 'J' ? 'q' : L.k === 'L' ? 'x' : 'a', nm = mv ? (L.k === 'J' ? 'MoveJ' : 'MoveL') : lineText(R, L);
       return `<li class="${kc}${i === R.prgCur ? ' cur' : ''}${i === R.prgBad ? ' bad' : ''}"${i === R.prgCur ? ' aria-current="step"' : ''}><span class="n">${i + 1}</span><span class="c"><b>${nm}</b>${mv ? ` ${L.p.name}<small>${prgCoords(R, L.p)}</small>` : ''}</span><span class="pw">${mv ? `<button type="button" data-pgo="${i}" title="Placer le robot sur ${L.p.name} (sans trajectoire)" aria-label="Aller à ${L.p.name}" ${busy ? 'disabled' : ''}>⤳</button><button type="button" data-pmod="${i}" title="Remplacer ${L.p.name} par la pose actuelle" aria-label="Remplacer ${L.p.name}" ${busy ? 'disabled' : ''}>↻</button>` : ''}<button type="button" data-pdel="${i}" title="Supprimer la ligne ${i + 1}" aria-label="Supprimer la ligne ${i + 1}" ${busy ? 'disabled' : ''}>×</button></span></li>`;
-    }).join('') : '<li class="vide">Aucune ligne. Place le robot, puis ajoute un point : MoveJ.</li>';
+    }).join('') : '<li class="vide">Programme vide. Place le robot, puis ajoute un point : MoveJ ou MoveL.</li>';
     // la ligne en cours reste visible : la liste défile toute seule pendant l'exécution
     const ol = $('prglist'), c = ol.querySelector('li.cur'); if (c && busy && ol.clientHeight) { const y = c.offsetTop - ol.offsetTop; if (y < ol.scrollTop || y + c.offsetHeight > ol.scrollTop + ol.clientHeight) ol.scrollTop = y - (ol.clientHeight - c.offsetHeight) / 2; }
     $('chrono').innerHTML = chronoHTML(R);
@@ -71,7 +80,7 @@ function syncPrgUI(R) {
   qa('[data-add]').forEach(b => { b.disabled = busy; });
   $('prgrun').disabled = busy || !P.length; $('prgclr').disabled = busy || !P.length;
   const pd = $('pg-pad'); if (pd) pd.setAttribute('aria-pressed', document.body.classList.contains('padon'));
-  const C = chronoOf(R), sum = P.length ? `${P.length} ligne${P.length > 1 ? 's' : ''}${C ? C.bad >= 0 ? ` · dernier essai arrêté ligne <b>${C.bad + 1}</b>` : ` · dernier cycle <b>${fr(C.T, 1)} s</b> en ${PROFILES[C.prof]}` : ''}` : 'vide';
+  const C = chronoOf(R), sum = P.length ? `${P.length} ligne${P.length > 1 ? 's' : ''}${C ? C.bad >= 0 ? ` · dernier essai arrêté ligne <b>${C.bad + 1}</b>` : ` · dernier cycle <b>${fr(C.T, 1)} s</b> en ${PROFILES[C.prof]}` : ''}` : '';
   if ($('prgsum').innerHTML !== sum) $('prgsum').innerHTML = sum;
   const m = R.prgMsg, h = m ? m.text : '';
   if ($('prgmsg').innerHTML !== h) $('prgmsg').innerHTML = h; $('prgmsg').classList.toggle('bad', !!(m && m.bad));
@@ -229,7 +238,7 @@ function wkHTML(R, goals) {
     <div class="pg-obj" id="wk-goals">${W.goalsH}</div>
     <p class="pg-live" id="ms-live" aria-live="off"></p>`;
   if (W.done) h += `<div class="lc-appris"><strong>À retenir</strong>${d.learn}</div>`;
-  else if (W.help) h += `<p class="lc-indice"><b>Indice</b> ${d.hint}</p>`;
+  else if (W.help) h += `<p class="lc-indice"><b>Indice</b> ${pgRxyz(R, d.hint)}</p>`;
   return h + `<div class="pg-actions"><button type="button" class="pg-b fort" id="wk-demo" title="Remet les pièces en place et charge un programme qui réussit le poste">Programme exemple</button><button type="button" class="pg-b" id="wk-reset" title="Remet les pièces et le robot à leur place de départ">Remettre à zéro</button>${W.help || W.done ? '' : '<button type="button" class="pg-b" id="wk-help">Indice</button>'}<button type="button" class="pg-b" id="wk-prgtog" aria-pressed="${prgShow}" title="Afficher ou cacher le programme du poste, à droite">Programme</button></div>`;
 }
 // Objectifs du poste : compteur, barre, liste, puis le dernier temps de cycle mesuré (programme exécuté)
@@ -248,9 +257,9 @@ function updateWorkshop(R) {
     memoriser('atelier2-wk', JSON.stringify(WK_DONE));
   }
   const key = ['wk', R.id, W ? W.def.id : '-', W && W.done, W && W.help, wkCount(R)].join('|');
-  if (key !== msKey) { msKey = key; $('mission').innerHTML = wkHTML(R, goals); }
+  if (key !== msKey) { msKey = key; if (W) W.liveH = null; $('mission').innerHTML = wkHTML(R, goals); }
   else if (W) { const g = wkGoalsHTML(W, goals); if (W.goalsH !== g) { W.goalsH = g; $('wk-goals').innerHTML = g; } }
-  const live = $('ms-live'); if (live && W) { const h = W.def.live(R, W); if (live.innerHTML !== h) live.innerHTML = h; }
+  const live = $('ms-live'); if (live && W) { const h = pgRxyz(R, W.def.live(R, W)); if (W.liveH !== h) { W.liveH = h; live.innerHTML = h; } }
   progUI();
 }
 $('mission').addEventListener('click', e => {
