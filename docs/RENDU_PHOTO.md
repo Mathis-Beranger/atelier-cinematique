@@ -180,6 +180,10 @@ machine libre n'a été faite.
 (processeur au-dessus de 90 %) : 64 échantillons en 8,3 à 30 s, fin en 28 à 57 s, dont 14 à 21 s de carte graphique. Dans le même état, les sujets de
 l'inspecteur prennent 8 à 24 s pour 64 échantillons et 15 à 52 s jusqu'à la fin.
 
+Coût de la lumière, de la table et du plexiglas refaits le 22 décembre, avant et après, séances entrelacées, meilleur de six essais jusqu'à 64 échantillons (temps de carte graphique ; machine
+partagée, la mesure machine libre n'a pas pu être prise) : plan 2R fermé 4,6 → 4,7 s, 6 axes transparent 12,0 → 9,8 s, servomoteur 6,7 → 5,6 s, 6 axes fermé 5,8 → 5,6 s. Un échantillon coûte
+jusqu'à 15 % de plus (plan 2R), mais les tuiles de la table sont nettes et s'arrêtent plus tôt.
+
 - Propre dès 32 échantillons à la distance normale, à 64 dans le détail (100 %). La suite ne fait que finir de lisser les reflets et les carters fantômes.
 - Pire image de la page pendant l'affinage : 16,8 ms dans l'inspecteur et dans l'atelier (écran à 60 Hz) ; 50 ms une fois, juste après l'ouverture de la page.
   Sur la machine saturée, la page prend des accrocs de 0,1 à 1,5 s : le calcul continue là où il en était (il s'arrêtait et repartait de zéro auparavant).
