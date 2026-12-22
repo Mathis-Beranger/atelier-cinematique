@@ -27,6 +27,7 @@ import hd_csf_composants as H
 ICI = os.path.dirname(os.path.abspath(__file__))
 SPECS = os.path.dirname(ICI)
 HM = 'HM'
+FIG = 'proportion relevée sur la fig. 184-1 (coupe à l’échelle, φP = 51 : taille 14)'
 SOURCE_HM = {'id': HM, 'titre': 'Gear Unit CSF mini : p. 170 (tableaux 170-1, 170-2), p. 171 (« Structure », fig. 171-1), p. 173 '
                                 '(tableaux 173-1, 173-2), p. 184 (« Flange output: outline dimensions 2XH-F », fig. 184-1, tableau 184-1)',
              'editeur': 'Harmonic Drive LLC', 'nature': 'fabricant', 'pages': 'catalogue CSF Mini Gear Units',
@@ -34,20 +35,20 @@ SOURCE_HM = {'id': HM, 'titre': 'Gear Unit CSF mini : p. 170 (tableaux 170-1, 17
 
 # tableau 184-1 (p. 184), 173-1 (p. 173), 170-2 (p. 170)
 U = {
-    8: dict(A=43.5, B=31, C=24.5, D=6.5, E=19, F=5.5, G=1.5, I=0.5, J=2, K=2, ML=2, Lp=3, M=2.2, O=7.3, P=31, Q=20, R=9, S=26, T=3,
+    8: dict(A=43.5, B=31, C=24.5, D=6.5, E=19, F=5.5, G=1.5, H=3, I=0.5, J=2, K=2, ML=2, Lp=3, M=2.2, O=7.3, P=31, Q=20, R=9, S=26, T=3,
             U=32, V=15.5, W=37.5, X=4, MY=3, Yp=4, a=2, Mb=3, c=2, dd=3.4, g_d=28.2, g_w=1.0, masse=100,
-            dp=20.5, Rb=7.3, Cb=2160, C0b=1900, Mc=3.46, Nr=50, Dw=2.381, Dw_t='3/32 in',
+            dp=20.5, Rb=7.3, Cb=2160, C0b=1900, Mc=3.46, Nr=50, Dw=2.381, Dw_t='3/32 in', Mvs=1.6, Dvs=3.2,
             Tr=1.8, Trp=3.3, Tav=2.3, Tmp=6.6, Nmax=8500, Nmoy=3500, I_in=3.0e-7,
             cle='hd8xh', plan=18, cible='2R, axes 1 et 2 (docs/NOMENCLATURES.md)'),
-    5: dict(A=29, B=20.5, C=15.7, D=4.8, E=12.7, F=3, G=1.3, I=0.5, J=2, K=2, ML=2, Lp=3, M=1.7, O=4.85, P=20.5, Q=13, R=5, S=17, T=3,
+    5: dict(A=29, B=20.5, C=15.7, D=4.8, E=12.7, F=3, G=1.3, H=2, I=0.5, J=2, K=2, ML=2, Lp=3, M=1.7, O=4.85, P=20.5, Q=13, R=5, S=17, T=3,
             U=22, V=9.8, W=25, X=3, MY=2, Yp=3, a=2, Mb=2, c=2, dd=2.3, g_d=18.9, g_w=0.7, masse=25,
-            dp=13.5, Rb=4.85, Cb=914, C0b=763, Mc=0.89, Nr=30, Dw=1.5875, Dw_t='1/16 in',
+            dp=13.5, Rb=4.85, Cb=914, C0b=763, Mc=0.89, Nr=30, Dw=1.5875, Dw_t='1/16 in', Mvs=1.6, Dvs=3.2,
             Tr=0.25, Trp=0.5, Tav=0.38, Tmp=0.9, Nmax=10000, Nmoy=6500, I_in=2.5e-8,
             cle='hd5xh', plan=19, cible='3R, axe 3 (docs/NOMENCLATURES.md)'),
 }
 NOTES = {'A': 'φA, cercle des coins de la bride carrée', 'B': 'B*, longueur hors tout', 'C': 'C, de la face de sortie à la face '
          'côté moteur de la bride carrée', 'D': 'D*, saillie du générateur d’onde au-delà de la bride carrée', 'E': 'E, de la face '
-         'de sortie à la bride carrée', 'F': 'F, épaisseur de la bride carrée', 'G': 'G, saillie du centrage φS', 'I': 'I, saillie '
+         'de sortie à la bride carrée', 'F': 'F, épaisseur de la bride carrée', 'G': 'G, saillie du centrage φS', 'H': 'H, longueur du centrage φP h7 au-dessus de la bride carrée', 'I': 'I, saillie '
          'de la bride de sortie au-delà du carter', 'J': 'J, position des vis de pression du générateur d’onde', 'M': 'M, profondeur '
          'du centrage φR', 'O': 'O, de la face de sortie au plan des billes', 'P': 'φP h7, corps', 'Q': 'φQ, bride de sortie',
          'R': 'φR H7, centrage de la bride de sortie', 'S': 'φS h6, centrage côté moteur', 'T': 'φT H7, alésage du générateur d’onde '
@@ -134,7 +135,28 @@ def cotes(n, u, Cj):
         'g_zsp': d('g_zq0 - uG', 'mm', 'bout du centrage φS'),
         'g_zout': d('g_zq1 + uE', 'mm', 'face de sortie (E au-delà de la bride carrée)'),
         'g_zb': d('g_zout - uO', 'mm', 'plan des billes : O sous la face de sortie'),
-        'g_zlv': d('g_zb + g_Dw / 2 + 0.6', 'mm', 'dessous de la lèvre du carter devant le roulement (non publié)'),
+        'g_zlv': d('g_zb + g_Dw / 2 + 0.6', 'mm', 'bas de la portée φQ de la bride de sortie, devant les billes (non publié)'),
+        # corps, roulement et joint à lèvre : proportions relevées sur la fig. 184-1 (dessinée à l'échelle, φP = 51 pour la taille 14)
+        'g_rco': d('0.492 * uP', 'mm', f'{FIG} : au-dessus du centrage φP h7 (longueur H), le corps est à peine plus petit'),
+        'g_znz': d('g_zout - uI', 'mm', 'face avant du carter (I sous la face de sortie)'),
+        'g_rnz': d('0.47 * uP', 'mm', f'{FIG} : nez du carter, en retrait du corps'),
+        'g_lnz': d('0.06 * uP', 'mm', f'{FIG} : longueur du nez'),
+        'g_rsj': d('0.442 * uP', 'mm', f'{FIG} : logement du joint de sortie, entre le nez du carter et la bride φQ'),
+        'g_rbo': d('0.432 * uP', 'mm', f'{FIG} : diamètre extérieur de la bague extérieure du roulement'),
+        'g_hb': d('0.88 * g_Dw', 'mm', f'{FIG} : demi-largeur de la bague extérieure du roulement'),
+        'g_zr0': d('g_zb - g_hb', 'mm', 'bague extérieure du roulement : en appui sur l’épaulement du carter'),
+        'g_zr1': d('g_zb + g_hb', 'mm', 'bague extérieure du roulement : face contre le joint'),
+        'g_zj1': d('g_znz - 0.2', 'mm', 'face du joint, en léger retrait du nez'),
+        'g_zjm': d('(g_zj1 + g_zr1) / 2', 'mm', 'dos de la lèvre du joint'),
+        'g_ej': d('(g_rsj - uQ / 2) / 4', 'mm', 'épaisseur de l’armature du joint et recul de la lèvre'),
+        'g_rjl': d('uQ / 2 + 0.02', 'mm', 'bout de la lèvre, au contact de la bride φQ (construction : 0,02 pour ne pas couper l’acier)'),
+        'g_Mvs': d(u['Mvs'], 'mm', 'vis de la bride de sortie : diamètre non publié, le plus gros dont la tête tient entre deux taraudages Y'),
+        'g_Dvs': d(u['Dvs'], 'mm', 'lamage de la tête (ISO 4762 : dk + 0,2)'),
+        'g_pvs': d('g_Mvs + 0.2', 'mm', 'profondeur du lamage : la tête (k = d, ISO 4762) est noyée de 0,2'),
+        'g_rvs': d('min(uV / 2, uQ / 2 - g_Dvs / 2 - 1.5 * g_ch)', 'mm', 'fig. 184-1, vue de face : la vis est à peu près sur le cercle φV ; '
+                   'ramenée vers l’axe pour la taille 5, où sa tête toucherait le bord φQ'),
+        'g_Lvs': d('1.5 * g_Mvs', 'mm', 'longueur visible de la tige (non publiée)'),
+        'g_avs': d('90 + 180 / uX', 'deg', 'fig. 184-1, vue de face : la vis est entre deux taraudages X-Y'),
         'g_zsk': d('z_fd + g_j', 'mm', 'jupe de la bride de sortie : juste devant le fond de la flexspline'),
         'g_rrec': d('r_hc + g_j', 'mm', 'logement du moyeu de la flexspline dans la bride de sortie'),
         'g_rbi': d('u_dp / 2 - g_Dw / 4', 'mm', 'bague intérieure (bride de sortie) : un quart de bille sous le cercle primitif'),
@@ -162,12 +184,12 @@ def pieces_carter():
     carter = [
         bride_carree(),
         {'unir': [{'revolution': {'profil': [['g_rin', 'g_zsp'], ['uS / 2', 'g_zsp', {'chanfrein': 'g_ch'}], ['uS / 2', 'g_zq1 - 0.5'],
-                                             ['uP / 2', 'g_zq1 - 0.5'], ['uP / 2', 'g_zout - uI', {'chanfrein': 'g_ch'}],
-                                             ['g_rin', 'g_zout - uI']]}}]},
+                                             ['uP / 2', 'g_zq1 - 0.5'], ['uP / 2', 'g_zq1 + uH'], ['g_rco', 'g_zq1 + uH + uP / 2 - g_rco'],
+                                             ['g_rco', 'g_znz - g_lnz'], ['g_rnz', 'g_znz - g_lnz'], ['g_rnz', 'g_znz', {'chanfrein': 'g_ch'}],
+                                             ['g_rin', 'g_znz']]}}]},
         {'percer': [{'revolution': {'profil': [[0, 'g_zsp - 1'], ['g_rin', 'g_zsp - 1'], ['g_rin', '-F'], ['A / 2', '-F'], ['A / 2', 'E'],
-                                               ['g_rbe', 'E'], ['g_rbe', 'g_zlv'], ['uQ / 2 + g_j', 'g_zlv'], ['uQ / 2 + g_j', 'g_zout + 1'],
-                                               [0, 'g_zout + 1']]}},
-                    {'tore': {'R': 'u_dp / 2', 'r': 'g_Dw / 2 + g_jb', 'z': 'g_zb'}},
+                                               ['g_rbe', 'E'], ['g_rbe', 'g_zr0'], ['g_rbo', 'g_zr0'], ['g_rbo', 'g_zr1'], ['g_rsj', 'g_zr1'],
+                                               ['g_rsj', 'g_zout + 1'], [0, 'g_zout + 1']]}},
                     {'revolution': {'profil': [['ug_d / 2 - g_j', 'g_zq0 - 1'], ['ug_d / 2 + g_lor', 'g_zq0 - 1'],
                                                ['ug_d / 2 + g_lor', 'g_zq0 + g_por'], ['ug_d / 2 - g_j', 'g_zq0 + g_por']]}}] + trous},
     ]
@@ -177,9 +199,18 @@ def pieces_carter():
                                    ['uR / 2', 'g_zout', {'chanfrein': 'g_ch'}], ['uR / 2', 'g_zout - uM'], [0, 'g_zout - uM']]}},
         {'percer': [{'tore': {'R': 'u_dp / 2', 'r': 'g_Dw / 2 + g_jb', 'z': 'g_zb'}},
                     {'motif': {'forme': {'taraudage': {'M': 'uMY', 'z': ['g_zout - uYp', 'g_zout'], 'fond': 'conique_bas'}},
-                               'nombre': 'uX', 'rayon': 'uV / 2', 'depart': 90, 'tourner': False}}]},
+                               'nombre': 'uX', 'rayon': 'uV / 2', 'depart': 90, 'tourner': False}},
+                    {'motif': {'forme': {'lamage': {'d': 'g_Mvs', 'D': 'g_Dvs', 'profondeur': 'g_pvs', 'z': ['g_zout - g_pvs - g_Lvs', 'g_zout']}},
+                               'nombre': 1, 'rayon': 'g_rvs', 'depart': 'g_avs', 'tourner': False}}]},
     ]
-    billes = [{'motif': {'forme': {'sphere': {'r': 'g_Dw / 2'}}, 'nombre': 'g_Zb', 'rayon': 'u_dp / 2', 'z': 'g_zb'}}]
+    vis = [{'vis_iso4762': {'d': 'g_Mvs', 'L': 'g_Lvs', 'z_appui': 'g_zout - g_pvs', 'sens': -1,
+                            'cercle': {'nombre': 1, 'rayon': 'g_rvs', 'depart': 'g_avs'}}}]
+    bague = [{'revolution': {'profil': [['g_rbe', 'g_zr0', {'chanfrein': 'g_ch'}], ['g_rbo', 'g_zr0', {'chanfrein': 'g_ch'}],
+                                        ['g_rbo', 'g_zr1', {'chanfrein': 'g_ch'}], ['g_rbe', 'g_zr1', {'chanfrein': 'g_ch'}]]}},
+             {'percer': [{'tore': {'R': 'u_dp / 2', 'r': 'g_Dw / 2 + g_jb', 'z': 'g_zb'}}]}]
+    levre = [{'revolution': {'profil': [['g_rsj', 'g_zj1'], ['g_rsj', 'g_zr1'], ['g_rsj - g_ej', 'g_zr1'], ['g_rsj - g_ej', 'g_zjm'],
+                                        ['uQ / 2 + g_ej', 'g_zjm'], ['g_rjl', '(g_zj1 + g_zjm) / 2'], ['uQ / 2 + g_ej', 'g_zj1']]}}]
+    billes = [{'motif': {'forme': {'sphere': {'r': 'g_Dw / 2', 'segments': 16}}, 'nombre': 'g_Zb', 'rayon': 'u_dp / 2', 'z': 'g_zb'}}]
     joint = [{'tore': {'R': 'ug_d / 2 + ug_w / 2', 'r': 'ug_w / 2', 'z': 'g_zq0 + g_por - ug_w / 2'}}]
 
     def P(nom, grp, mat, msrc, role, anim, ecl, fiche, cons, carter=False):
@@ -189,16 +220,40 @@ def pieces_carter():
     return [
         P('carter', 'hd_couronne', 'alu', {'deduite': 'carter en aluminium (matière non publiée)'},
           'carter : bride carrée □{uU} (trous sur φ{uW}), centrage φ{uS} h6 et joint torique côté moteur, corps φ{uP} h7 ; '
-          'bague extérieure du roulement de sortie ; la couronne y est emmanchée', 'fixe', [5.0], 'hd_carter', carter, True),
+          'logement du roulement et du joint de sortie ; la couronne y est emmanchée', 'fixe', [5.0], 'hd_carter', carter, True),
         P('sortie', 'hd_flexspline', 'acier', {'deduite': 'bride de sortie en acier (bague intérieure du roulement ; matière non publiée)'},
           'bride de sortie φ{uQ} : {uX} taraudages M{uMY} sur φ{uV}, centrage φ{uR} H7 ; vissée au moyeu de la flexspline, '
           'elle tourne à 1/{N} du générateur d’onde, en sens inverse', 'out', [8.0], 'hd_bride_sortie', sortie),
+        P('vis_sortie', 'hd_flexspline', 'acier_brunit', {'deduite': 'vis ISO 4762 à l’oxyde noir (matière non publiée)'},
+          'vis M{g_Mvs} noyée dans la bride de sortie (fig. 184-1) : elle la serre sur la bague intérieure du roulement', 'out', [10.4],
+          'hdm_vis_sortie', vis),
+        P('joint_levre', 'hd_couronne', 'caoutchouc', {'deduite': 'joint de sortie en caoutchouc nitrile (matière non publiée)'},
+          'joint de sortie, entre le nez du carter et la bride φ{uQ} (fig. 171-1 et 184-1) : il garde la graisse', 'fixe', [9.2],
+          'joint_levre', levre),
+        P('roulement_bague_ext', 'hd_couronne', 'acier_rectifie', {'deduite': 'acier à roulement'},
+          'bague extérieure du roulement à quatre points de contact, logée dans le carter (fig. 171-1)', 'fixe', [5.9], 'roulement', bague),
         P('roulement_billes', 'hd_couronne', 'acier_rectifie', {'deduite': 'billes d’acier à roulement'},
           '{g_Zb} billes du roulement à quatre points de contact (cercle φ{u_dp}, C0 {u_C0b} N, moment admissible {u_Mc} N·m) : '
           'il porte la charge de sortie', 'fixe', [6.8, 0.6], 'roulement', billes),
         P('joint_torique', 'hd_couronne', 'caoutchouc', {'deduite': 'joint torique en caoutchouc nitrile (matière non publiée)'},
           'joint torique {ug_d} × {ug_w} fourni : étanchéité contre la bride du moteur', 'fixe', [-1.0], 'joint_levre', joint),
     ]
+
+
+def affiner(o):
+    """Ce réducteur garde la finesse 1 sur le site (registre : « finesse_site »: 1), que les jeux de composants ne prennent que pour leurs
+    contrôles : dents à 5 points par flanc (au lieu de 3) et billes à 16 segments (au lieu de 12)."""
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k in ('denture_s', 'graisse_denture'):
+                v['k'] = 5
+            elif k == 'sphere':
+                v['segments'] = 16
+            else:
+                affiner(v)
+    elif isinstance(o, list):
+        for v in o:
+            affiner(v)
 
 
 def fiche(n):
@@ -208,6 +263,7 @@ def fiche(n):
     _, J = H.fiche(n)
     ref = f'CSF-{n}-{u["Nr"]}-2XH-F'
     nom = f'reducteur_harmonique_csf{n}_{u["Nr"]}_2xh_f'
+    affiner(J['pieces'])
     for p in J['pieces']:
         # couronne réduite : les sommets des outils de chanfrein (révolutions) tombaient sur les arêtes du prisme denté au même
         # angle (0°, 90°…), booléen dégénéré à la finesse 2 ; on les décale d'une fraction de segment
@@ -216,6 +272,9 @@ def fiche(n):
                 for f in op.get('percer', []):
                     if 'revolution' in f:
                         f['revolution']['depart'] = 'g_dep'
+                    # la couronne est cachée par le carter et son bord est réduit : pas de fraisure sur les trous φM (elle mordrait d1)
+                    for bout in ('chanfrein_bas', 'chanfrein_haut'):
+                        f.get('motif', {}).get('forme', {}).get('trou', {}).pop(bout, None)
     lp = J['pieces'] + pieces_carter()
     coh = [c for c in J['coherence'] if c['a'] != 'C1 + C2'] + [
         {'titre': 'C = E + F (tableau 184-1)', 'a': 'uE + uF', 'b': 'uC', 'tol': 0.001},
@@ -226,7 +285,9 @@ def fiche(n):
         {'titre': 'La couronne tient dans la largeur de la bride carrée', 'a': 'F', 'b': 'uF', 'tol': 0, 'comparaison': 'inferieur'},
         {'titre': 'Le dégagement φa du catalogue des jeux est respecté autour de la flexspline', 'a': 'D_a / 2', 'b': 'g_rbe', 'tol': 0,
          'comparaison': 'inferieur'},
-        {'titre': 'Les billes tiennent dans le corps φP', 'a': 'u_dp / 2 + g_Dw / 2', 'b': 'uP / 2 - 1', 'tol': 0, 'comparaison': 'inferieur'},
+        {'titre': 'Les billes tiennent dans la bague extérieure', 'a': 'u_dp / 2 + g_Dw / 2', 'b': 'g_rbo', 'tol': 0, 'comparaison': 'inferieur'},
+        {'titre': 'Le lamage de la vis de sortie passe entre le centrage φR et le bord φQ', 'a': 'uR / 2 + g_ch', 'b': 'g_rvs - g_Dvs / 2',
+         'tol': 0, 'comparaison': 'inferieur'},
         {'titre': 'Le joint torique entoure la couronne et le centrage φS', 'a': 'max(A, uS) / 2', 'b': 'ug_d / 2 - g_j', 'tol': 0,
          'comparaison': 'inferieur'},
         {'titre': 'Les trous de la bride carrée restent dans le carré', 'a': 'uW / 2 / sqrt(2) + udd / 2', 'b': 'uU / 2', 'tol': 0,
@@ -240,7 +301,7 @@ def fiche(n):
     ]
     meca = J['integration']['meca']
     ss = J['sous_ensembles'] + [{'id': 'carter', 't': 'Carter et roulement de sortie', 'cat': 'act',
-                                 'pieces': ['carter', 'roulement_billes', 'joint_torique', 'sortie'],
+                                 'pieces': ['carter', 'roulement_bague_ext', 'roulement_billes', 'joint_levre', 'joint_torique', 'sortie', 'vis_sortie'],
                                  'r': 'Carter à bride carrée, roulement à quatre points de contact et bride de sortie vissée au moyeu de la '
                                       'flexspline.'}]
     k = n / 20
@@ -259,7 +320,7 @@ def fiche(n):
         'pieces': lp,
         'rapports': J['rapports'],
         'integration': {'titre': 'réducteur harmonique', 'titre_de': 'le réducteur harmonique', 'u': J['integration']['u'], 'ao': 12,
-                        'lmin': 3, 'tourne': ['hd_generateur_onde', 'hd_flexspline'],
+                        'lmin': 16, 'tourne': ['hd_generateur_onde', 'hd_flexspline'],
                         'enveloppe': {'r': 'uA / 2', 'z': ['-C2', 'g_zout']}, 'appui': 'g_zq1', 'meca': meca},
         'fiches': {'org_' + u['cle']: {
             't': f'Réducteur harmonique {ref}', 'cat': 'act', 's': f'Harmonic Drive · CSF mini taille {n}, bride carrée, sortie à bride',
@@ -269,7 +330,10 @@ def fiche(n):
                   ['Pic momentané', '{T_mp} N·m'], ['Vitesse d’entrée maximale', '{N_max} tr/min'],
                   ['Moment admissible (roulement)', '{u_Mc} N·m'], ['Masse', '{u_masse} kg']],
             'k': 'Couronne, flexspline et générateur d’onde : ceux du jeu de composants CSF' + ('-8' if n == 8 else '-8 à l’échelle 5/8 (pas de '
-                 'jeu de composants CSF-5)') + ', couronne réduite pour la bride carrée.'}},
+                 'jeu de composants CSF-5)') + ', couronne réduite pour la bride carrée.'},
+            'hdm_vis_sortie': {'t': 'Vis de la bride de sortie', 'cat': 'struct', 's': 'M{g_Mvs}, tête noyée',
+                               'r': 'Serre la bride de sortie sur la bague intérieure du roulement : le constructeur la pose, on n’y touche pas.',
+                               'm': 'Acier, oxyde noir (déduit).'}},
         'sous_ensembles': ss,
         'apercu': {
             'facteur_eclate': 1.0, 'dist': round(0.2 * n / 8, 3),
@@ -294,9 +358,10 @@ def fiche(n):
                       'note': 'réducteur livré graissé (tableau 173-2) : graisse comprise. Carter en aluminium supposé ; intérieur '
                               'd’après les jeux de composants',
                       'masses_volumiques': dict(J['controle']['masse']['masses_volumiques'], alu='g_rho_alu', caoutchouc='g_rho_cc')},
-            'contacts_serres': J['controle']['contacts_serres'] + [['couronne_dentee', 'carter'], ['joint_torique', 'carter']],
+            'contacts_serres': J['controle']['contacts_serres'] + [['couronne_dentee', 'carter'], ['joint_torique', 'carter'], ['roulement_bague_ext', 'carter'],
+                                                                ['joint_levre', 'carter'], ['joint_levre', 'roulement_bague_ext']],
         },
-        'budget': J['budget'],
+        'budget': dict(J['budget'], corde=0.012),
     }
     return nom, F
 

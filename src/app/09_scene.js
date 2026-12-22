@@ -815,7 +815,8 @@ function courroieVive(K, parent, c1, r1, c2, r2, o, avance) {
   const { L, point } = courroieChemin(c1, r1, c2, r2);
   // repères du dos (o.repere) : assez espacés pour avancer d'au plus un quart d'espacement par image à vitesse maximale (avance est linéaire en q)
   const V = DYN[K.id].vmax, nul = avance(V.map(() => 0)), pire = V.reduce((t, v, i) => t + Math.abs(avance(V.map((x, j) => i === j ? v / ECO.img : 0)) - nul), 0), n = o.repere ? Math.max(1, Math.floor(L / (4 * pire))) : o.n;
-  const marques = new THREE.InstancedMesh(geo('eco-marque', () => new THREE.BoxGeometry(1, 1, 1)), o.mat, n), m4 = new THREE.Matrix4(), X = V3(), Y = V3(), Z = V3(...o.axe).multiplyScalar(o.large);
+  const ep = o.repere ? Math.min(o.ep, 0.3) : o.ep, e = o.e - (o.ep - ep) / 2;                         // repère : un trait de peinture sur le dos, pas un bloc
+  const marques = new THREE.InstancedMesh(o.repere ? geo('eco-marque', () => new THREE.BoxGeometry(1, 1, 1)) : cranG(), o.mat, n), m4 = new THREE.Matrix4(), X = V3(), Y = V3(), Z = V3(...o.axe).multiplyScalar(-o.large);      // (tangente, normale, −axe) : repère direct, faces dehors
   marques.frustumCulled = false; parent.add(fi(marques, 'courroie'));
   let vu = NaN;
   const maj = q => {
@@ -824,12 +825,12 @@ function courroieVive(K, parent, c1, r1, c2, r2, o, avance) {
     vu = d;
     for (let k = 0; k < n; k++) {
       const [u, v, t] = point(((d + k * L / n) % L + L) % L), nu = Math.cos(t), nv = Math.sin(t);
-      X.copy(o.plan(-nv, nu)).multiplyScalar(o.lg); Y.copy(o.plan(nu, nv)).multiplyScalar(o.ep);
-      m4.makeBasis(X, Y, Z).setPosition(o.plan(u + o.e * nu, v + o.e * nv).add(o.origine)); marques.setMatrixAt(k, m4);
+      X.copy(o.plan(-nv, nu)).multiplyScalar(o.lg); Y.copy(o.plan(nu, nv)).multiplyScalar(ep);
+      m4.makeBasis(X, Y, Z).setPosition(o.plan(u + e * nu, v + e * nv).add(o.origine)); marques.setMatrixAt(k, m4);
     }
     marques.instanceMatrix.needsUpdate = true;
   };
-  maj([0, 0, 0, 0, 0, 0]); K.courroies.push({ marques, avance, L, repere: !!o.repere, rayon: (r1 + o.e) / r1 }); K.spin.push({ maj });
+  maj([0, 0, 0, 0, 0, 0]); K.courroies.push({ marques, avance, L, repere: !!o.repere, rayon: (r1 + e) / r1 }); K.spin.push({ maj });
 }
 // Écorché vivant : tout ce qui tourne suit la posture affichée (appelé par syncScene seulement quand l'écorché est actif)
 // budget (ms, donné par syncScene) : la première déformation d'une pièce souple (s.lourd : flexspline, bague du roulement souple) crée sa géométrie
@@ -1753,21 +1754,21 @@ function poignet6R(K, M, b, J4, J5, courroie) {
   const m5 = q => k5 * q[4] * DEG, a5 = q => -k5 * q[4] * DEG;           // axe 5 : rotor et pignon autour de +x ; roue, arbres et poulies autour de +y, comme le générateur d'onde
   const t6 = courroie6(K, M, J4, courroie), moteur6 = q => t6(q).moteur * DEG, arbre6 = q => t6(q).arbre * DEG, roue6 = q => t6(q).roue * DEG;
   // renvois coniques des moteurs : pignon d'axe +x (couché), roue d'axe y ; la roue de l'axe 6 est du côté +y du sommet (même sens que le pignon), celle de l'axe 5 du côté −y (sens contraire)
-  const cone = (nom, ra, rb, x, y, couche, f) => { const c = new THREE.Mesh(coneAlese(ra, rb, W.rc - 4.28, 16, 0.9, couche ? 4 : 3), M.metal);     // alésés à l'arbre φ 8 du moteur, φ 6 du renvoi
+  const cone = (nom, ra, rb, x, y, couche, f) => { const c = new THREE.Mesh(coneAlese(ra, rb, W.rc - 4.28, 16, 0.9, couche ? 4 : 3, couche ? {} : { ph: 0.5, dos: 1, moyeu: [5, 2.5] }), M.metal);     // alésés à l'arbre φ 8 du moteur, φ 6 du renvoi
     if (couche) { c.rotation.order = 'ZYX'; c.rotation.z = -Math.PI / 2; } c.position.set(x, y, 0); J4.add(fi(c, 'lr_renvoi_moteur')); K.spin.push({ nom, o: c, axe: 'y', f }); };
   cone('conique6.pignon', W.rc, 4.28, W.xa - W.rc, 22, true, moteur6); cone('conique6.roue', 4.28, W.rc, W.xa, 22 + 4.28, false, arbre6);
   cone('conique5.pignon', W.rc, 4.28, W.xa - W.rc, -22, true, m5); cone('conique5.roue', W.rc, 4.28, W.xa, -22 - W.rc, false, a5);
-  const arbre = (nom, fiche, r, x, y0, y1, f) => { const m = at(cyl('y', r, y1 - y0, M.metal, { f: 0.3 }), x, y0, 0); J4.add(fi(m, fiche)); K.spin.push({ nom, o: m, axe: 'y', f }); };
+  const arbre = (nom, fiche, r, x, y0, y1, f, clips = []) => { const m = at(new THREE.Mesh(arbreG(r, y1 - y0, clips.map(y => y - y0)), M.metal), x, y0, 0); J4.add(fi(m, fiche)); K.spin.push({ nom, o: m, axe: 'y', f }); };
   arbre('arbre6.renvoi', 'lr_arbre_renvoi', 3, W.xa, 26.5, W.y6 + 4.5, arbre6); arbre('arbre5.renvoi', 'lr_arbre_renvoi', 3, W.xa, W.y5 - 4.5, -26.5, a5);
-  arbre('arbre6.axe5', 'arbre_j6', 3, b, 7.7 * W.cp, W.y6 + 4.5, roue6); arbre('arbre5.axe5', 'lr_arbre_j5', 2.5, b, W.y5 - 4.5, -32.8, a5);
+  arbre('arbre6.axe5', 'arbre_j6', 3, b, 7.7 * W.cp, W.y6 + 4.5, roue6, [W.y6 + 3.55]); arbre('arbre5.axe5', 'lr_arbre_j5', 2.5, b, W.y5 - 4.5, -32.8, a5);
   courroieJoue(K, M, J4, courroie, 'courroie5', W.y5, [W.xa, W.z16, 3, a5], [b, W.z16, 2.5, a5], false);
   // roulement du moyeu +y du poignet (61803 : 17 × 26 × 5), bague extérieure dans la paroi de la joue : il ne tourne qu'avec l'axe 5
-  const [ri, re, y0, y1] = W.palier, pal = new THREE.Mesh(geo('lr-61803', () => { const s = new THREE.Shape(); s.absarc(0, 0, re, 0, 2 * Math.PI); const t = new THREE.Path(); t.absarc(0, 0, ri, 0, 2 * Math.PI, true); s.holes.push(t);
-    return new THREE.ExtrudeGeometry(s, { depth: y1 - y0, bevelEnabled: false, curveSegments: 32 }).rotateX(-Math.PI / 2); }), M.metal);
+  const [ri, re, y0, y1] = W.palier, pal = new THREE.Mesh(roulementG(ri, re, y1 - y0), M.metal);
   pal.position.set(b, y0, 0); J4.add(fi(pal, 'lr_roulement_poignet'));
   // couple conique du poignet : roue de 28 dents sur l'arbre de l'axe 6 (repère de l'avant-bras), pignon de sortie de 13 dents (repère du poignet), sur le moyeu
   // d'entrée du CSF-8 de l'axe 6 ; sommets au centre W. Taille 0,8 de l'ancien renvoi (pignon de x 13 à 19,4) : le pignon finit devant le moyeu (x 19,9)
-  const conePoignet = (nom, ra, rb, h, n, rr, x, y, g, couche) => { const c = new THREE.Mesh(coneAlese(ra, rb, h, n, 1.1, rr), M.metal); if (couche) { c.rotation.order = 'ZYX'; c.rotation.z = -Math.PI / 2; } c.position.set(x, y, 0); g.add(fi(c, 'renvoi_conique'));
+  // déphasages : un creux du pignon en face d'une dent de la roue ; dans l'inspecteur, les angles du train sont comptés depuis la pose de repos (courroie6)
+  const conePoignet = (nom, ra, rb, h, n, rr, x, y, g, couche) => { const c = new THREE.Mesh(coneAlese(ra, rb, h, n, 1.1, rr, couche ? { ph: 0.25, dos: 0.2, bout: [1.49, 7] } : { ph: K.insp ? R6.q0[4] * ECO.zr / 360 : 0, dos: 1.5, moyeu: [6, 4], clip: true }), M.metal); if (couche) { c.rotation.order = 'ZYX'; c.rotation.z = -Math.PI / 2; } c.position.set(x, y, 0); g.add(fi(c, 'renvoi_conique'));
     K.spin.push({ nom: 'conique.' + nom, o: c, axe: 'y', f: q => t6(q)[nom] * DEG }); };       // chacun tourne sur son propre axe (y local)
   const s = W.cp;
   conePoignet('roue', 16.2 * s, 24.3 * s, 3.9 * s, ECO.zr, 3, b, 7.7 * s, J4, false); conePoignet('sortie', 7.7 * s, 11.6 * s, 8.1 * s, ECO.zc, 2, 16.2 * s, 0, J5, true);
@@ -1776,25 +1777,26 @@ function poignet6R(K, M, b, J4, J5, courroie) {
 // Courroie crantée GT2 dans le plan x-z d'une joue de la chape du LR Mate (y = y0) : poulies d'axe y en p1 = [x, dents, rayon d'alésage, angle(q)] et p2 (même sens de rotation),
 // courroie lisse (courroieG) et crans qui défilent ; reperes : aussi les repères du dos. Noms des poulies : nom.motrice (p1) et nom.menee (p2).
 function courroieJoue(K, M, J4, mat, nom, y0, p1, p2, reperes) {
-  const W = LR_POIGNET, r = n => n * W.pas / (2 * Math.PI), [x1, n1] = p1, [x2, n2] = p2, C = x2 - x1;
-  [[p1, 'motrice'], [p2, 'menee']].forEach(([[x, n, rb, f], s]) => {
-    const m = new THREE.Mesh(poulieAlesee(r(n), W.larg + 1, n, 0.75, rb), M.alu); m.position.set(x, y0, 0); J4.add(fi(m, 'poulie_crantee')); K.spin.push({ nom: nom + '.' + s, o: m, axe: 'y', f });
+  const W = LR_POIGNET, r = n => n * W.pas / (2 * Math.PI), [x1, n1] = p1, [x2, n2] = p2, C = x2 - x1, L = 2 * C + Math.PI * (r(n1) + r(n2)), dents = Math.round(L / W.pas), G = GT[W.pas];
+  const ph = courroiePhases([0, x1], r(n1), [0, x2], r(n2), dents);
+  [[p1, 'motrice'], [p2, 'menee']].forEach(([[x, n, rb, f], s], i) => {
+    const m = new THREE.Mesh(poulieAlesee(r(n), W.larg + 1, n, 0.75, rb, ph[i]), M.alu); m.position.set(x, y0, 0); J4.add(fi(m, 'poulie_crantee')); K.spin.push({ nom: nom + '.' + s, o: m, axe: 'y', f });
   });
-  const lisse = new THREE.Mesh(geo(`lr-courroie|${n1}|${n2}|${C}`, () => courroieG(r(n1), r(n2), C, W.larg)), mat || M.dark); lisse.rotation.y = Math.PI / 2; lisse.position.set(x1, y0, 0); J4.add(fi(lisse, 'courroie'));
+  const lisse = new THREE.Mesh(geo(`lr-courroie|${n1}|${n2}|${C}`, () => courroieG(r(n1), r(n2), C, W.larg, W.pas)), mat || M.dark); lisse.rotation.y = Math.PI / 2; lisse.position.set(x1, y0, 0); J4.add(fi(lisse, 'courroie'));
   // plan (u, v) = (z, x) : le sens direct va de z vers x, autour de +y, comme les poulies ; la courroie avance du rayon primitif × l'angle de la poulie p1
-  const o = { axe: [0, 1, 0], origine: V3(0, y0, 0), plan: (u, v) => V3(v, 0, u) }, avance = q => r(n1) * p1[3](q), L = 2 * C + Math.PI * (r(n1) + r(n2));
-  courroieVive(K, J4, [0, x1], r(n1), [0, x2], r(n2), { ...o, n: Math.round(L / W.pas), e: -0.3, lg: 1, ep: 0.75, large: W.larg, mat: mat || M.dark }, avance);
-  if (reperes) courroieVive(K, J4, [0, x1], r(n1), [0, x2], r(n2), { ...o, repere: true, e: 1.1, lg: 2, ep: 0.6, large: W.larg + 0.6, mat: M.alu }, avance);
+  const o = { axe: [0, 1, 0], origine: V3(0, y0, 0), plan: (u, v) => V3(v, 0, u) }, avance = q => r(n1) * p1[3](q);
+  courroieVive(K, J4, [0, x1], r(n1), [0, x2], r(n2), { ...o, n: dents, ...cranGT(W.pas), large: W.larg - 0.04, mat: mat || M.dark }, avance);
+  if (reperes) courroieVive(K, J4, [0, x1], r(n1), [0, x2], r(n2), { ...o, repere: true, e: G.hs - G.ht - G.pld + 0.03, lg: 1.2, ep: 0.1, large: W.larg - 0.6, mat: M.alu }, avance);
 }
 // Axe 3 du LR Mate : le moteur est dans le bras J2, couché le long de y ([FANUC-LR] fig. 3.1 (a), à l'échelle : cadre de 60 × 60, tourné de 15°, à 174 mm sous l'axe 3 et 14 mm en
 // arrière ; ici 172 mm, pour que l'angle bas de sa bride passe dans le creux du bras), et entraîne l'entrée du réducteur par une courroie crantée. FANUC ne publie ni la courroie ni le montage du réducteur ; DÉDUIT :
-// - moteur βiS 0.4 avec frein (□60 × 101,5), bride contre la cloison du bras (face à y = −75,5) ; poulies de 20 dents au pas de 3 mm (rapport 1), larges de 7,5 (courroie de 6), à
-//   y = −98,4, dans la joue creuse −y du bras (y −110 à −67) ;
+// - moteur βiS 0.4 avec frein (□60 × 101,5), bride contre la cloison du bras (face à y = −75,5) ; poulies de 20 dents au pas de 3 mm (rapport 1), à flasques, denture large de 6,6 (courroie de 6), à
+//   y = −99, dans la joue creuse −y du bras (y −110 à −67) ;
 // - le CSF-14-50 est dans l'articulation, entre la joue et le bossage du carter J3 : sa couronne est vissée dans le logement de la joue (faire_atelier_glb.py, LR_S2_LOGEMENT), sa
 //   flexspline au moyeu du carter J3 (LR_J3_MOYEU, face à y = −66), et un roulement à rouleaux croisés (φ 70 × 86 × 8) entre les deux porte le carter ;
 // - la poulie menée est sur un arbre φ 6 qui entre de 10 mm dans l'alésage standard du générateur d'onde ([HD-CSF-C] tab. 041-1 : φV = 6), dont le moyeu finit à y −94,5.
 // (Jusqu'au 2026-12-21, le réducteur et la poulie étaient dans le carter J3, et la courroie en sortait par une fente : le réducteur ne tenait que par son moyeu.)
-const LR_J3 = { xm: -14, zm: 128, yf: -75.5, yb: -98.4, ys: -66, roulis: -15, palier: [35.15, 42.9, -80, 8] };
+const LR_J3 = { xm: -14, zm: 128, yf: -75.5, yb: -99, ys: -66, roulis: -15, palier: [35.15, 42.9, -80, 8] };
 // Bague de roulement vue de l'extérieur : deux bagues et le jour entre elles. Axe y, de y0 à y0 + b
 function roulementBagues(M, ri, re, y0, b) {
   const g = new THREE.Group(), e = (re - ri) * 0.36, an = (a, c, y, h, mat) => pxDir(pxRev([[a, 0], [c, 0], [c, h], [a, h], [a, 0]], mat, { f: 0.05, seg: 40, open: 1 }), [0, 1, 0]).translateZ(y);
@@ -1805,25 +1807,130 @@ function visMoteur60(M, mj, L) {
   const g = fi(new THREE.Group(), 'lr_vis_bride_moteur'), a = 35 / Math.SQRT2; g.position.copy(mj.position); g.quaternion.copy(mj.quaternion); g.userData.ex = [[0, 0, 1], 120, 1]; mj.parent.add(g);
   [[a, a], [-a, a], [a, -a], [-a, -a]].forEach(([x, y]) => { const t = pxVis(4.25, [x, y, 6], [0, 0, 1], M.metal); t.scale.z = 5 / (1.1 * 4.25); g.add(t, at(cyl('z', 2.45, L + 6, M.metal, { f: 0.2 }), x, y, -L)); });
 }
-function poulieAlesee(r, h, n, depth, rb) {
-  // poulie crantée d'axe y, centrée en y = 0 : 2n sommets sur le contour (un sur deux rentré de depth, comme inspGearG), alésage débouchant de rayon rb
-  return geo(`poulie|${r}|${h}|${n}|${depth}|${rb}`, () => {
-    const sh = new THREE.Shape(), N = 2 * n;
-    for (let i = 0; i <= N; i++) { const t = i * Math.PI / n, rr = i % 2 ? r - depth : r; i ? sh.lineTo(rr * Math.cos(t), rr * Math.sin(t)) : sh.moveTo(rr, 0); }
-    const tr = new THREE.Path(); tr.absarc(0, 0, rb, 0, 2 * Math.PI, true); sh.holes.push(tr);
-    return new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: 24 }).rotateX(-Math.PI / 2).translate(0, -h / 2, 0);
+// Solides tournés et dentés des transmissions, d'axe y : faces écrites couche par couche dans S = { p, n } (positions, normales, sans index).
+// peau : flancs entre les couches L (même nombre de points [x, y, z], contour fermé, sens direct vu de +y : de z vers x). Le long du contour, deux facettes voisines à moins
+// de pli degrés partagent leur normale (flanc de dent, cercle) ; d'une couche à l'autre l'arête reste vive (chanfreins).
+function peau(S, L, pli = 38) {
+  const cos = Math.cos(pli * DEG), s3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], un = v => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  for (let c = 0; c + 1 < L.length; c++) {
+    const A = L[c], B = L[c + 1], n = A.length, F = [];
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n, t = s3(B[j], A[i]), u = s3(B[i], A[j]); F.push(un([t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]])); }      // diagonales : juste aussi quand un côté est réduit à un point
+    const N = (i, f) => { const a = F[f], b = F[f === i ? (i + n - 1) % n : i % n]; return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] > cos ? un([a[0] + b[0], a[1] + b[1], a[2] + b[2]]) : a; };
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n, ni = N(i, i), nj = N(j, i); S.p.push(...A[i], ...A[j], ...B[j], ...A[i], ...B[j], ...B[i]); S.n.push(...ni, ...nj, ...nj, ...ni, ...nj, ...ni); }
+  }
+  return S;
+}
+// Pièce de révolution de profil P = [[r, y], …] (le dehors est à droite du trajet : flanc extérieur en montant), n côtés ; angles : un angle par point du contour (raccord à une denture)
+const tourne = (S, P, n, angles) => { const A = angles || Array.from({ length: n }, (_, i) => i * 2 * Math.PI / n); return peau(S, P.map(([r, y]) => A.map(a => [r * Math.sin(a), y, r * Math.cos(a)]))); };
+const solide = S => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(S.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(S.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(S.p.length / 3 * 2), 2)); return g; };
+// Anneau élastique pour arbre de rayon r (DIN 471 : d1 → [épaisseur s, fond de gorge d2, largeur b du dos]), posé de y à y + s, oreilles vers +x ; une fente de 24° entre les oreilles
+const DIN471 = { 5: [0.6, 4.8, 1.1], 6: [0.7, 5.7, 1.3], 8: [0.8, 7.6, 1.5] };
+function circlipG(S, r, y) {
+  const [s, d2, b] = DIN471[2 * r], ri = d2 / 2, ex = 0.35 * b, f = 12 * DEG, n = 30, C = [];              // dos d'épaisseur b au milieu, amincie vers les oreilles
+  for (let i = 0; i <= n; i++) { const t = f + (2 * Math.PI - 2 * f) * i / n, o = i <= 2 || i >= n - 2 ? 1.05 * b + 0.5 : b - ex * (1 + Math.cos(t)) / 2; C.push([ri * Math.sin(t + Math.PI / 2), ri * Math.cos(t + Math.PI / 2), (ri + o) * Math.sin(t + Math.PI / 2), (ri + o) * Math.cos(t + Math.PI / 2)]); }
+  const bas = y, haut = y + s;
+  for (let i = 0; i < n; i++) {
+    const [a, b2, c, d] = C[i], [e, g, h, k] = C[i + 1], quad = (P, N) => { [0, 1, 2, 0, 2, 3].forEach(q => { S.p.push(...P[q]); S.n.push(...N); }); };
+    quad([[a, haut, b2], [c, haut, d], [h, haut, k], [e, haut, g]], [0, 1, 0]); quad([[a, bas, b2], [e, bas, g], [h, bas, k], [c, bas, d]], [0, -1, 0]);
+    const l = Math.hypot(c + h, d + k); quad([[c, bas, d], [h, bas, k], [h, haut, k], [c, haut, d]], [(c + h) / l, 0, (d + k) / l]);
+  }
+  [[C[0], -1], [C[n], 1]].forEach(([[a, b2, c, d], v]) => { const l = Math.hypot(c - a, d - b2), N = [v * (d - b2) / l, 0, -v * (c - a) / l], P = [[a, bas, b2], [c, bas, d], [c, haut, d], [a, haut, b2]]; (v < 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]).forEach(q => { S.p.push(...P[q]); S.n.push(...N); }); });
+}
+// Arbre d'axe y, de y = 0 à L, chanfreiné, avec ses gorges et ses anneaux élastiques aux hauteurs clips (bas de l'anneau)
+function arbreG(r, L, clips = []) {
+  return geo(`arbre|${r}|${L}|${clips}`, () => {
+    const S = { p: [], n: [] }, c = 0.3, P = [[0, 0], [r - c, 0], [r, c]];
+    [...clips].sort((a, b) => a - b).forEach(y => { const [s, d2] = DIN471[2 * r]; P.push([r, y - 0.05], [d2 / 2, y - 0.05], [d2 / 2, y + s + 0.05], [r, y + s + 0.05]); circlipG(S, r, y); });
+    P.push([r, L - c], [r - c, L], [0, L]); return solide(tourne(S, P, 32));
   });
 }
-function coneAlese(ra, rb, h, n, depth, rr) {
-  // roue dentée conique (ou droite) d'axe y, de y = 0 (rayon ra) à y = h (rayon rb), comme inspGearG, mais alésée de part en part au rayon rr : 2n côtés, un sommet
-  // de la denture sur deux rentré de depth
-  return geo(`cone|${ra}|${rb}|${h}|${n}|${depth}|${rr}`, () => {
-    const v = (a, b) => new THREE.Vector2(a, b), g = new THREE.LatheGeometry([v(rr, 0), v(ra, 0), v(rb, h), v(rr, h), v(rr, 0)], n * 2), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < rr + 1e-3) continue;
-      const k = Math.round(Math.atan2(z, x) / (Math.PI / n)), f = ((k % 2) + 2) % 2 ? 1 - depth / r : 1; p.setX(i, x * f); p.setZ(i, z * f);
+// Roulement à billes à flasques, d'axe y, de y = 0 à B : bague extérieure, bague intérieure (épaisseur eb), flasques en retrait des faces
+function roulementG(ri, re, B) {
+  return geo(`roulement|${ri}|${re}|${B}`, () => {
+    const S = { p: [], n: [] }, eb = 0.27 * (re - ri), c = 0.3, t = 0.35, a = ri + eb, b = re - eb;
+    tourne(S, [[ri + c, 0], [a, 0], [a, t], [a + 0.12, t], [a + 0.12, t + 0.25], [b - 0.12, t + 0.25], [b - 0.12, t], [b, t], [b, 0], [re - c, 0], [re, c], [re, B - c], [re - c, B], [b, B], [b, B - t], [b - 0.12, B - t], [b - 0.12, B - t - 0.25],
+      [a + 0.12, B - t - 0.25], [a + 0.12, B - t], [a, B - t], [a, B], [ri + c, B], [ri, B - c], [ri, c], [ri + c, 0]], 64);
+    return solide(S);
+  });
+}
+// Courroies Gates PowerGrip GT ([GATES-L] p. 14 imprimée, cotes de référence ; pld : demi-écart entre diamètres primitif et extérieur des pignons, p. 29 et 31) : pas → hauteur
+// totale hs, hauteur de dent ht, ligne primitive au-dessus du fond plat pld, hauteur mini des flasques hf au-dessus du diamètre extérieur (tableau 22, p. 78). Forme de la dent
+// (non cotée) : demi-largeurs 0,39 p à la base et 0,296 p au sommet, arrondis 0,12 p et 0,06 p, mesurées sur la figure de la 5MGT (generateurs/courroie_gt3_5m.py).
+const GT = { 2: { hs: 1.52, ht: 0.76, pld: 0.254, hf: 1.1 }, 3: { hs: 2.41, ht: 1.14, pld: 0.381, hf: 1.7 } };
+// Demi-profil d'une dent de courroie de pas 1 (u : du bord vers le milieu, v : 0 fond plat → 1 sommet)
+const GT_DENT = [[-0.45, 0], [-0.4, 0.05], [-0.37, 0.2], [-0.335, 0.58], [-0.3, 0.83], [-0.235, 0.97], [-0.17, 1]];
+function poulieAlesee(r, h, n, depth, rb, ph = 0, joues = n <= 20) {
+  // Poulie crantée GT d'axe y, denture de y = −h/2 à h/2, rayon primitif r, n creux (un creux à l'angle ph, de z vers x), alésage débouchant de rayon rb. Le pas est celui de r ; depth n'est
+  // plus que l'ancienne profondeur (repli hors du pas de 2 et 3 mm). joues : flasques inclinés de 16° dehors de la denture (tableau 22 ; Gates, p. 62 : deux flasques sur une des deux poulies suffisent) ;
+  // sinon voile évidé et moyeu (forme déduite).
+  return geo(`poulie|${r}|${h}|${n}|${depth}|${rb}|${ph}|${joues}`, () => {
+    const pas = 2 * Math.PI * r / n, G = GT[Math.round(pas)] || { ht: depth, pld: 0, hf: 1 }, re = r - G.pld, j = 0.05, S = { p: [], n: [] }, C = [], H = h / 2, c = 0.25;
+    for (let k = 0; k < n; k++) {
+      const a0 = ph + k * 2 * Math.PI / n, D = GT_DENT.map(([u, v]) => [(u * pas - j) / re, re - v * (G.ht + j)]);
+      D.forEach(([a, q]) => C.push([a0 + a, q])); [...D].reverse().forEach(([a, q]) => C.push([a0 - a, q]));
     }
-    const ng = g.toNonIndexed(); ng.computeVertexNormals(); return ng;
+    const A = C.map(x => x[0]), anneau = (y, f) => C.map(([a, q]) => { const v = f(q); return [v * Math.sin(a), y, v * Math.cos(a)]; }), rf = re - G.ht - j - 0.15;
+    if (joues) {
+      peau(S, [anneau(-H, q => q), anneau(H, q => q)]);
+      const e = 0.5, rj = re + G.hf, d = (rj - re) * Math.tan(16 * DEG) / 2;                                // flasque de 0,5 mm (déduit) serti contre la denture, évasé de 16° (moitié de la pente dans l'épaisseur)
+      for (const s of [-1, 1]) { const P = [[rf - 0.4, H - 0.01], [re, H], [rj, H + d], [rj, H + d + e * 0.7], [re, H + e], [rf - 0.4, H + e], [rf - 0.4, H - 0.01]].map(([q, y]) => [q, s * y]); tourne(S, s > 0 ? P : P.reverse(), 48); }
+      tourne(S, [[rf - 0.3, -H], [rb + c, -H], [rb, c - H], [rb, H - c], [rb + c, H], [rf - 0.3, H]].reverse(), 48);
+    } else {
+      peau(S, [anneau(-H, q => Math.min(q, re - c)), anneau(c - H, q => q), anneau(H - c, q => q), anneau(H, q => Math.min(q, re - c))]);
+      const rm = rb + 2.6, rv = rf - 1.2, v = 0.28 * h, face = [[rf + 0.1, H], [rv, H], [rv - 0.4, H - v], [rm + 0.4, H - v], [rm, H], [rb + c, H], [rb, H - c]];
+      for (const s of [-1, 1]) { const T = [anneau(s * H, q => Math.min(q, re - c)), anneau(s * H, () => rf)]; peau(S, s > 0 ? T : T.reverse()); }
+      tourne(S, [...face, ...face.map(([q, y]) => [q, -y]).reverse()], 48);
+    }
+    return solide(S);
+  });
+}
+// Roue conique droite d'axe y, de y = 0 (rayon primitif ra) à y = h (rayon primitif rb), alésée de part en part au rayon rr : denture Gleason droite à 20° (KHK, Gear Technical Reference,
+// tableau 4.16 : ha1 = 2 m − ha2, ha2 = 0,54 m + 0,46 m / (z2 cos δ1 / z1 cos δ2), hf = 2,188 m − ha ; épaisseur : tableau 5.5, K négligé), arbres à 90°. Le flanc est la développante de la roue droite
+// équivalente (cône complémentaire, tableau 5.6), chaque point ramené vers le sommet des cônes. Longueur de dent : au plus le quart de la génératrice (KHK : au plus le tiers), moins si l'alésage
+// l'impose (0,5 mm de matière sous le pied, déduit). depth : ancienne profondeur, gardée dans la signature ; o.ph : déphasage en pas (dent à l'angle 0, de z vers x : à régler pour qu'un creux soit en face d'une dent), o.dos : matière derrière le
+// gros bout (mm), o.moyeu : [rayon, longueur] du moyeu derrière le dos, goupillé sur l'arbre (goupille élastique φ 1,5, ISO 8752), o.clip : anneau élastique devant le petit bout, o.bout : [rayon, longueur]
+// du bout d'arbre qui sort derrière le dos ; le pignon est alors tenu devant par une rondelle et une vis M2 (ISO 7089 et 4762).
+function coneAlese(ra, rb, h, n, depth, rr, o = {}) {
+  const { ph = 0, dos = 0.4, moyeu = null, clip = false, bout: fin = null } = o;
+  return geo(`cone|${ra}|${rb}|${h}|${n}|${depth}|${rr}|${ph}|${dos}|${moyeu}|${clip}|${fin}`, () => {
+    const R = Math.max(ra, rb), d = Math.atan2(Math.abs(ra - rb), h), co = Math.cos(d), si = Math.sin(d), m = 2 * R / n, zp = R / Math.tan(d), Rv = R / co, al = 20 * DEG, Rb = Rv * Math.cos(al);
+    const k = Math.tan(Math.min(d, Math.PI / 2 - d)) ** 2, petit = (0.54 + 0.46 * k) * m, ha = d > Math.PI / 4 + 1e-9 ? petit : 2 * m - petit, hf = 2.188 * m - ha;
+    const ep = Math.PI * m / 2 + 2 * (ha - m) * Math.tan(al) - 0.06 * m, inv = x => Math.tan(x) - x, psi = q => ep / (2 * Rv) + inv(al) - inv(Math.acos(Math.min(1, Rb / q)));       // demi-épaisseur angulaire (roue équivalente) ; jeu 0,06 m, déduit
+    const ta = Rv + ha, tf = Rv - hf, t0 = Math.max(Rb, tf + 0.3 * m), D = [[tf, psi(t0) + 0.22 * m / Rv]], C = [];
+    for (let i = 0; i <= 4; i++) { const q = t0 + (ta - t0) * i / 4; D.push([q, psi(q)]); }
+    for (let i = 0; i < n; i++) { const a0 = (i + ph) * 2 * Math.PI / n; D.forEach(([q, a]) => C.push([a0 - a / co, q])); [...D].reverse().forEach(([q, a]) => C.push([a0 + a / co, q])); }
+    // point de rayon q de la roue équivalente, ramené au rapport l vers le sommet : [rayon, distance axiale au sommet]
+    const bout = (q, l) => [l * (R + (q - Rv) * co), l * (zp - (q - Rv) * si)], zd = zp + dos, haut = rb > ra, y = z => haut ? h - zp + z : zp - z;
+    const pied = bout(tf, 1)[0], lt = Math.max(Math.min(ra, rb) / R, 0.75, (rr + 0.5) / pied), lg = q => Math.min(1, zd / bout(q, 1)[1]), c = 0.12 * m, tc = ta - c;
+    const S = { p: [], n: [] }, sol = (T, k) => { const U = T.map(([x, z]) => [x, y(z)]); tourne(S, haut ? U.reverse() : U, k); };      // solide de révolution, tracé [rayon, distance au sommet] : l'axe parcouru en s'éloignant du sommet
+    const anneau = (f, l) => C.map(([a, q]) => { const Q = f(q), [x, z] = bout(Q, l(Q)); return [x * Math.sin(a), y(z), x * Math.cos(a)]; }), A = C.map(x => x[0]);
+    // du gros bout au petit bout : dos (chanfrein de tête), dents, face avant ; puis l'alésage et le dos jusqu'à la première couche
+    const [xg, zg] = bout(tf, lg(tf)), [xp, zp1] = bout(tf, lt), tq = q => Math.min(q, tc), l1 = q => lg(q) - c / Rv;
+    const L = [anneau(() => tf, lg), anneau(tq, lg), anneau(q => q, l1), anneau(q => q, () => lt + c / Rv), anneau(tq, () => lt), anneau(() => tf, () => lt)];
+    peau(S, haut ? L.reverse() : L);
+    const av = rr + 2 < xp - 0.4 ? 0.7 : 0, P = [[xp + 0.05, zp1]], ch = 0.25;                                                       // face avant, lamée autour de l'alésage pour l'anneau élastique
+    if (av) P.push([rr + 2, zp1], [rr + 2, zp1 + av]);
+    P.push([rr + ch, zp1 + av], [rr, zp1 + av + ch]);
+    const zm = moyeu ? zd + moyeu[1] : Math.max(zd, zg); P.push([rr, zm - ch], [rr + ch, zm]);
+    if (moyeu) {
+      P.push([moyeu[0] - ch, zm], [moyeu[0], zm - ch]);
+      if (xg - moyeu[0] > 5) P.push([moyeu[0], zd - 0.8], [xg - 2.2, zd - 0.8], [xg - 1.8, zd]); else P.push([moyeu[0], zd]);             // voile aminci entre la jante et le moyeu
+    }
+    if (zd > zg + 0.01) P.push([xg - 0.3, zd], [xg, zd - 0.3]);
+    P.push([xg, zg - 0.05]);
+    sol(P, R > 8 ? 96 : 48);
+    if (moyeu) {
+      const G = { p: [], n: [] }, l = moyeu[0] + 0.08, yg = y(zd + moyeu[1] / 2);
+      tourne(G, [[0.4, 0.3 - l], [0.4, -l], [0.65, -l], [0.75, 0.1 - l], [0.75, l - 0.1], [0.65, l], [0.4, l], [0.4, l - 0.3], [0, l - 0.3], [0, 0.3 - l], [0.4, 0.3 - l]], 12);
+      for (let i = 0; i < G.p.length; i += 3) { S.p.push(G.p[i + 1], yg - G.p[i], G.p[i + 2]); S.n.push(G.n[i + 1], -G.n[i], G.n[i + 2]); }
+    }
+    if (fin) {
+      const zt = zp1 + av - 0.3, tour = (r, z) => Array.from({ length: 48 }, (_, i) => { const a = i * Math.PI / 24, q = typeof r === 'function' ? r(a) : r; return [q * Math.sin(a), y(z), q * Math.cos(a)]; });
+      const pans = a => 0.75 / Math.cos((a % (Math.PI / 3)) - Math.PI / 6), V = [tour(1.9, zt), tour(1.9, zt - 1.85), tour(1.75, zt - 2), tour(pans, zt - 2), tour(pans, zt - 1), tour(0.01, zt - 1)];      // vis M2 : tête φ 3,8 × 2, six pans de 1,5
+      sol([[rr - 0.01, zt + 0.3], [0, zt + 0.3], [0, zd + fin[1]], [fin[0] - 0.2, zd + fin[1]], [fin[0], zd + fin[1] - 0.2], [fin[0], zd], [rr - 0.01, zd]], 32); sol([[2.4, zt], [1, zt], [1, zt + 0.3], [2.5, zt + 0.3], [2.5, zt + 0.1], [2.4, zt]], 32); peau(S, haut ? V.reverse() : V, 25);
+    }
+    if (clip) { const s = DIN471[2 * rr][0]; circlipG(S, rr, haut ? y(zp1 + av) - s : y(zp1 + av)); }
+    return solide(S);
   });
 }
 function courroieJ3(K, M, j2, A2) {
@@ -1832,16 +1939,16 @@ function courroieJ3(K, M, j2, A2) {
   h.add(at(fi(roulementBagues(M, J.palier[0], J.palier[1], J.palier[2], J.palier[3]), 'lr_roulement_j3'), 0, 0, A2));
   const k = K.insp ? 8 : ecoRapport(DYN.r6.vmax[2]), angle = q => -k * q[2] * DEG;            // poulies et courroie au rythme de l'entrée
   // plan de la courroie : repère p, origine sur l'arbre du moteur, z vers l'axe 3
-  const dx = -J.xm, dz = A2 - J.zm, C = Math.hypot(dx, dz), p = at(new THREE.Group(), J.xm, J.yb, J.zm), mat = M.gaine || M.dark; p.rotation.y = Math.atan2(dx, dz); h.add(p);
+  const dx = -J.xm, dz = A2 - J.zm, C = Math.hypot(dx, dz), p = at(new THREE.Group(), J.xm, J.yb, J.zm), mat = M.gaine || M.dark, dents = Math.round(2 * C / 3 + 2 * Math.PI * r / 3), ph = courroiePhases([0, 0], r, [C, 0], r, dents); p.rotation.y = Math.atan2(dx, dz); h.add(p);
   [[0, 4.5], [C, 3]].forEach(([z, rb], j) => {
-    const m = new THREE.Mesh(poulieAlesee(r, 7.5, n, 1.2, rb), M.alu);
+    const m = new THREE.Mesh(poulieAlesee(r, 6.6, n, 1.2, rb, ph[j]), M.alu);
     m.position.set(0, 0, z); p.add(fi(m, 'lr_poulie_j3')); K.spin.push({ nom: 'courroie3.' + j, o: m, axe: 'y', f: angle });
   });
-  const ap = at(cyl('y', 3, 17.65, M.metal, { f: 0.3 }), 0, -3.75, C);       // arbre de la poulie menée : de la face −y de la poulie (y −102,15) à 10 mm dans le moyeu (y −84,5)
+  const ap = at(new THREE.Mesh(arbreG(3, 18.25), M.metal), 0, -3.75, C);       // arbre de la poulie menée : de la face −y de la poulie (y −102,75) à 10 mm dans le moyeu (y −84,5)
   p.add(fi(ap, 'lr_arbre_poulie_j3')); K.spin.push({ nom: 'courroie3.arbre', o: ap, axe: 'y', f: angle });
   p.add(fi(new THREE.Mesh(geo('j3-courroie', () => courroieG(r, r, C, 6)), mat), 'courroie'));
   const o = { axe: [0, 1, 0], origine: V3(0, 0, 0), plan: (u, v) => V3(v, 0, u) };
-  courroieVive(K, p, [0, 0], r, [C, 0], r, { ...o, n: Math.round(2 * C / 3 + 2 * Math.PI * r / 3), e: -0.3, lg: 1.2, ep: 1, large: 6, mat }, q => r * angle(q));
+  courroieVive(K, p, [0, 0], r, [C, 0], r, { ...o, n: dents, ...cranGT(3), large: 5.96, mat }, q => r * angle(q));
 }
 // Axe 4 du LR Mate. Moteur : βiS 0.4 SANS frein (□60 × 75) : c'est le cadre de la fig. 3.1 (a) de [FANUC-LR], qui est à l'échelle (60 × 75 mm, les cadres des autres axes font bien 60 × 60) ;
 // avec un moteur à frein (109 mm), il manquait 14 mm entre le couvercle arrière et la paroi avant. Moteur et CSF-11 sont sur l'axe 4 de la CAO (z = 35), de part et d'autre d'une cloison du
@@ -1879,17 +1986,27 @@ function arbreTourne(M, mj, r, L) {
   });
   rot.add(fi(at(cyl('z', r, L + z0, M.metal, { f: 0.3 }), 0, 0, -L), 'servo_arbre'));
 }
-// Courroie crantée lisse entre deux poulies (r1 en 0, r2 en C sur l'axe u), dans le plan (u = z local, v = x local), large de w le long de y, centrée
-function courroieG(r1, r2, C, w) {
-  const g = Math.acos((r1 - r2) / C), a1 = r1 * (2 * Math.PI - 2 * g), brin = C * Math.sin(g), a2 = r2 * 2 * g, L = a1 + a2 + 2 * brin, N = Math.ceil(L / 1.5);
-  const arc = (cu, rr, t) => [cu + rr * Math.cos(t), rr * Math.sin(t), Math.cos(t), Math.sin(t)];
-  const droit = (cA, rA, cB, rB, t, f) => [cA + rA * Math.cos(t) + f * (cB + rB * Math.cos(t) - cA - rA * Math.cos(t)), (rA + f * (rB - rA)) * Math.sin(t), Math.cos(t), Math.sin(t)];
-  const point = s => s < a1 ? arc(0, r1, g + s / r1) : s < a1 + brin ? droit(0, r1, C, r2, -g, (s - a1) / brin)
-    : s < a1 + brin + a2 ? arc(C, r2, -g + (s - a1 - brin) / r2) : droit(C, r2, 0, r1, g, (s - a1 - brin - a2) / brin);
-  const dos = [], crans = [];
-  for (let i = 0; i < N; i++) { const [u, v, nu, nv] = point(i * L / N); dos.push(new THREE.Vector2(u + 1.6 * nu, v + 1.6 * nv)); crans.push(new THREE.Vector2(u + 0.2 * nu, v + 0.2 * nv)); }
-  const forme = new THREE.Shape(dos); forme.holes.push(new THREE.Path(crans));
-  return new THREE.ExtrudeGeometry(forme, { depth: w, bevelEnabled: false }).applyMatrix4(new THREE.Matrix4().makeBasis(V3(0, 0, 1), V3(1, 0, 0), V3(0, 1, 0))).translate(0, -w / 2, 0);
+// Courroie crantée sans ses dents (posées par courroieVive) entre deux poulies (r1 en 0, r2 en C sur l'axe u), dans le plan (u = z local, v = x local), large de w le long de y,
+// centrée. Bande du fond plat (pld sous la ligne primitive) au dos (cotes GT du pas p) ; un point tous les 6° sur les arcs, deux par brin.
+function courroieG(r1, r2, C, w, p = 3) {
+  const { hs, ht, pld } = GT[p], { L, point } = courroieChemin([0, 0], r1, [C, 0], r2), g = Math.acos((r1 - r2) / C), a1 = r1 * (2 * Math.PI - 2 * g), brin = C * Math.sin(g), a2 = r2 * 2 * g, s = [], S = { p: [], n: [] };
+  for (const [d, a, r] of [[0, a1, r1], [a1 + brin, a2, r2]]) { const n = Math.ceil(a / r / (6 * DEG)); for (let i = 0; i <= n; i++) s.push(Math.min(d + a * i / n, L - 1e-6)); }
+  const Q = s.map(point), couche = (y, e) => Q.map(([u, v, t]) => [v + e * Math.sin(t), y, u + e * Math.cos(t)]), dos = hs - ht - pld, c = 0.15;
+  return solide(peau(S, [couche(-w / 2, -pld), couche(-w / 2, dos - c), couche(c - w / 2, dos), couche(w / 2 - c, dos), couche(w / 2, dos - c), couche(w / 2, -pld), couche(-w / 2, -pld)]));
+}
+// Dent de courroie GT, à l'échelle 1 (posée par courroieVive : x le long de la courroie, y vers le dos, z en travers), et ses cotes au pas p : prolongée de 0,1 ht dans la bande
+const cranG = () => geo('eco-cran', () => {
+  const C = GT_DENT.map(([u, v]) => [u / 0.9, 0.5 - (v + 0.1) / 1.1]), Q = [[-0.5, 0.5], ...C, ...[...C].reverse().map(([x, y]) => [-x, y]), [0.5, 0.5]], S = { p: [], n: [] };      // dent vers −y, sens direct vu de +z
+  const T = { p: [], n: [] }, cou = z => Q.map(([x, y]) => [x, y, z]), axe = z => Q.map(([x]) => [x, 0.5, z]);
+  peau(T, [axe(-0.5), cou(-0.5), cou(0.5), axe(0.5)].map(L => L.map(([x, y, z]) => [y, z, x])));       // peau : contour vu de +y
+  for (let i = 0; i < T.p.length; i += 3) { S.p.push(T.p[i + 2], T.p[i], T.p[i + 1]); S.n.push(T.n[i + 2], T.n[i], T.n[i + 1]); }
+  return solide(S);
+});
+const cranGT = p => ({ e: -GT[p].pld - 0.45 * GT[p].ht, lg: 0.9 * p, ep: 1.1 * GT[p].ht });
+// Angle d'un creux de chacune des deux poulies (de l'axe u vers v) pour que les n dents posées par courroieVive tombent dedans : celui de la dent la plus proche du milieu de l'arc
+function courroiePhases(c1, r1, c2, r2, n) {
+  const { L, point } = courroieChemin(c1, r1, c2, r2), C = Math.hypot(c2[0] - c1[0], c2[1] - c1[1]), g = Math.acos((r1 - r2) / C), a1 = r1 * (2 * Math.PI - 2 * g), brin = C * Math.sin(g);
+  return [a1 / 2, a1 + brin + r2 * g].map(s => point(Math.round(s * n / L) * L / n)[2]);
 }
 // Câbles des moteurs du 6 axes : de chaque point de branchement du moteur (ORG[mod].cx : bout des amorces des βiS □40, embases des □60, repère
 // de l'organe : embases des □60, presse-étoupes des □40 ; dans l'inspecteur, bout de la fiche engagée ou de l'amorce) jusqu'au tronçon du faisceau qui longe le même segment (CIBLE, repère du segment). Les connecteurs sont du côté +y du moteur : le
@@ -2764,15 +2881,17 @@ const C3R = { zs: 182, rp: 11.94, n: 25, w: 6, ep: 6 };
 function courroie3R(K, M, j2, L2) {
   const h = ecorcheSeul(K, 2, j2), x0 = L2 - 52, C = 52, { zs, rp, n, w, ep } = C3R, zp = zs - 1 - w;
   const angle = q => q[2] * DEG;                                       // sortie du réducteur, poulie de la tige : au rythme de l'axe 3
-  const poulie = x => { const m = new THREE.Mesh(geo('r3-poulie', () => inspGearG(rp, rp, w, n, 0.9).rotateX(Math.PI / 2)), M.alu); m.position.set(x, 0, zp); h.add(fi(m, 'poulie_crantee')); return m; };
-  [x0, L2].forEach((x, j) => K.spin.push({ nom: 'courroie3R.' + j, o: poulie(x), f: angle }));
+  // poulie de sortie du réducteur (φR 5 : son centrage, catalogue tab. 184-1) ; poulie de la tige à flasques (Gates : les deux flasques sur une des deux poulies suffisent)
+  const dents = Math.round(2 * C / 3 + 2 * Math.PI * rp / 3), ph = courroiePhases([x0, 0], rp, [L2, 0], rp, dents), rb = [2.5, 7.5];
+  const poulie = (x, j) => { const m = new THREE.Mesh(geo('r3-poulie|' + j, () => poulieAlesee(rp, w + 0.4 * j, n, 0.9, rb[j], ph[j] + Math.PI / 2, j === 1).clone().rotateX(Math.PI / 2)), M.alu); m.position.set(x, 0, zp + w / 2); h.add(fi(m, 'poulie_crantee')); return m; };
+  [x0, L2].forEach((x, j) => K.spin.push({ nom: 'courroie3R.' + j, o: poulie(x, j), f: angle }));
   // Équerre : plaque sous laquelle la bride carrée est vissée (□22, coins φ29, φS 17 : catalogue tab. 184-1) et sur laquelle le moteur l'est (centrage φ10,
   // 6 × M2 sur φ17 : FAULHABER) ; deux pattes vers le fond du bras, de part et d'autre de la courroie
   const zb = zs + 15.7;                                                // face côté moteur de la bride carrée (C = 15,7)
   addFi(h, 'equerre_moteur', box(34, 39, ep, M.alu, x0, 0, zb + ep / 2), box(34, 3, zb - 170, M.alu, x0, -18, (zb + 170) / 2), box(34, 3, zb - 170, M.alu, x0, 18, (zb + 170) / 2));
   const mat = M.gaine || M.dark, band = new THREE.Mesh(geo('r3-courroie', () => courroieG(rp, rp, C, w)), mat);
   band.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(0, 1, 0), V3(0, 0, 1), V3(1, 0, 0))); band.position.set(x0, 0, zp + w / 2); h.add(fi(band, 'courroie'));
-  if (!K.insp) courroieVive(K, h, [x0, 0], rp, [L2, 0], rp, { n: Math.round(2 * C / 3 + 2 * Math.PI * rp / 3), e: -0.3, lg: 1.2, ep: 1, large: w, mat, axe: [0, 0, 1], origine: V3(0, 0, zp + w / 2), plan: (u, v) => V3(u, v, 0) }, q => rp * angle(q));
+  courroieVive(K, h, [x0, 0], rp, [L2, 0], rp, { n: dents, ...cranGT(3), large: w - 0.04, mat, axe: [0, 0, 1], origine: V3(0, 0, zp + w / 2), plan: (u, v) => V3(u, v, 0) }, q => rp * angle(q));
 }
 // Câbles du 3R (construction proposée, docs/NOMENCLATURES.md § 5.3) : par l'arbre creux des actionneurs FHA (φ8 au FHA-11C, φ6,2 au FHA-8C,
 // [HD-FHA]). Du panneau arrière du socle, sous le FHA-11C, dans son arbre, le long du bras 1, dans l'arbre du FHA-8C, jusqu'aux nappes du micromoteur de

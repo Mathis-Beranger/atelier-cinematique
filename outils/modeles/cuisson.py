@@ -90,7 +90,11 @@ def encoder(d, R):
     """Images de Blender → WebP de l'atelier (voir l'en-tête). Cache les WebP encodés à côté des PNG."""
     fn_src, fo_src = os.path.join(d, 'normales.png'), os.path.join(d, 'occlusion.png')
     fn_w, fo_w = os.path.join(d, 'normales.webp'), os.path.join(d, f"occlusion_q{R['qualite_occlusion']}.webp")
-    if os.path.exists(fn_w) and os.path.getmtime(fn_w) >= os.path.getmtime(fn_src):
+    if not R['rayon_normales']:                                    # arêtes déjà modélisées : pente nulle partout, inutile d'y mettre un atlas
+        from PIL import Image
+        b = io.BytesIO(); Image.new('RGB', (8, 8), (128, 128, 255)).save(b, 'WEBP', lossless=True, method=6, quality=100)
+        bn = b.getvalue()
+    elif os.path.exists(fn_w) and os.path.getmtime(fn_w) >= os.path.getmtime(fn_src):
         with open(fn_w, 'rb') as fh:
             bn = fh.read()
     else:
@@ -121,7 +125,8 @@ def cuire(nom, groupes, famille, places=None, sol=None, pied='seg0', res_max=Non
     sert de visibilité pour l'atlas, extras['plancher_ao'] (facultatif, par sommet) relève l'occlusion cuite. L'occlusion fine ne voit
     que l'unité rigide de chaque surface : le groupe (segment d'un robot) ou, pour un organe que l'inspecteur éclate, la pièce. Le sol
     fait de l'ombre au groupe « pied ». res_max : plafond de l'atlas propre à ce modèle (registre : « atlas_site »), sous celui de la famille.
-    rayon : rayon des arêtes arrondies propre à ce modèle (mm ; registre : « rayon_aretes »), à la place de celui de la famille.
+    rayon : rayon des arêtes arrondies propre à ce modèle (mm ; registre : « rayon_aretes »), à la place de celui de la famille ; 0 : pas
+    d'arêtes cuites (petit organe dont les chanfreins sont modélisés), sa carte de normales est une image neutre de 8 px.
     Rend (groupes réindexés, {'normales', 'occlusion'} en WebP), ou (groupes, None) sans Blender."""
     exe = blender()
     if not exe:
@@ -130,7 +135,7 @@ def cuire(nom, groupes, famille, places=None, sol=None, pied='seg0', res_max=Non
     R = dict(REGLAGES[famille])
     if res_max:
         R['res_max'] = min(R['res_max'], int(res_max))
-    if rayon:
+    if rayon is not None:
         R['rayon_normales'] = float(rayon)
     places = {g: np.asarray(v, np.float32) for g, v in (places or {}).items()}
     morceaux, Ps, Ns, Fs, As, Us, Bs, unites, v0 = [], [], [], [], [], [], [], {}, 0

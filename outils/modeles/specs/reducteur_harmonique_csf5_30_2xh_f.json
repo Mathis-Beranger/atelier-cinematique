@@ -313,6 +313,11 @@
    "unite": "mm",
    "deduite": "petits chanfreins des pièces du générateur d'onde ; non publié : 0,5 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
   },
+  "ch_t": {
+   "expr": "0.5 * k_e",
+   "unite": "mm",
+   "deduite": "fraisure à 45° à l'entrée des perçages : les trous φM et φS du catalogue sont ébavurés (fig. 040-1), cote non donnée ; non publié : 0,5 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+  },
   "a_nc": {
    "valeur": 67.5,
    "unite": "deg",
@@ -563,30 +568,30 @@
    "unite": "mm",
    "deduite": "bout des doigts, au niveau du bas des billes"
   },
-  "z_ga": {
-   "expr": "ZB - 2.6 * k_e",
-   "unite": "mm",
-   "deduite": "amas de graisse entre les billes, sous le bout des doigts"
-  },
   "r_ga": {
-   "expr": "1 * k_e",
+   "expr": "1.46 * k_e",
    "unite": "mm",
-   "deduite": "amas de graisse entre deux billes (fig. 048-2 : « pack with grease ») ; non publié : 1 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
+   "deduite": "demi-largeur du bourrelet de graisse : il remplit l'intervalle entre les deux bagues (± 1,5) ; non publié : 1,46 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
   },
-  "ga_r": {
-   "valeur": 1.05,
-   "unite": "-",
-   "deduite": "amas aplati : rayon relatif radial"
+  "z_ga": {
+   "expr": "ZB - k_e",
+   "unite": "mm",
+   "deduite": "surface de la graisse au cercle des billes : les billes en sortent d'un quart de leur diamètre (« pack with grease », fig. 048-2 ; épaisseur non publiée)"
   },
-  "ga_t": {
-   "valeur": 0.8,
-   "unite": "-",
-   "deduite": "amas aplati : rayon relatif tangentiel"
+  "h_ga": {
+   "expr": "0.7 * k_e",
+   "unite": "mm",
+   "deduite": "creux du ménisque : la graisse remonte le long des deux bagues ; non publié : 0,7 mm au modèle CSF-20 de l'atelier (blender/reducteur_harmonique.py), × k"
   },
-  "ga_z": {
-   "valeur": 0.55,
-   "unite": "-",
-   "deduite": "amas aplati : rayon relatif axial"
+  "R_ga": {
+   "expr": "(r_ga ** 2 + h_ga ** 2) / (2 * h_ga)",
+   "unite": "mm",
+   "deduite": "rayon du ménisque"
+  },
+  "a_ga": {
+   "expr": "degrees(asin(r_ga / R_ga))",
+   "unite": "deg",
+   "deduite": "demi-angle du ménisque"
   },
   "r_pl_i": {
    "expr": "U1 / 2 + 0.5 * k_e",
@@ -922,6 +927,12 @@
    "source": "HM",
    "ou": "p. 184, tableau 184-1, colonne 5, G, saillie du centrage φS"
   },
+  "uH": {
+   "valeur": 2,
+   "unite": "mm",
+   "source": "HM",
+   "ou": "p. 184, tableau 184-1, colonne 5, H, longueur du centrage φP h7 au-dessus de la bride carrée"
+  },
   "uI": {
    "valeur": 0.5,
    "unite": "mm",
@@ -1155,7 +1166,102 @@
   "g_zlv": {
    "expr": "g_zb + g_Dw / 2 + 0.6",
    "unite": "mm",
-   "deduite": "dessous de la lèvre du carter devant le roulement (non publié)"
+   "deduite": "bas de la portée φQ de la bride de sortie, devant les billes (non publié)"
+  },
+  "g_rco": {
+   "expr": "0.492 * uP",
+   "unite": "mm",
+   "deduite": "proportion relevée sur la fig. 184-1 (coupe à l’échelle, φP = 51 : taille 14) : au-dessus du centrage φP h7 (longueur H), le corps est à peine plus petit"
+  },
+  "g_znz": {
+   "expr": "g_zout - uI",
+   "unite": "mm",
+   "deduite": "face avant du carter (I sous la face de sortie)"
+  },
+  "g_rnz": {
+   "expr": "0.47 * uP",
+   "unite": "mm",
+   "deduite": "proportion relevée sur la fig. 184-1 (coupe à l’échelle, φP = 51 : taille 14) : nez du carter, en retrait du corps"
+  },
+  "g_lnz": {
+   "expr": "0.06 * uP",
+   "unite": "mm",
+   "deduite": "proportion relevée sur la fig. 184-1 (coupe à l’échelle, φP = 51 : taille 14) : longueur du nez"
+  },
+  "g_rsj": {
+   "expr": "0.442 * uP",
+   "unite": "mm",
+   "deduite": "proportion relevée sur la fig. 184-1 (coupe à l’échelle, φP = 51 : taille 14) : logement du joint de sortie, entre le nez du carter et la bride φQ"
+  },
+  "g_rbo": {
+   "expr": "0.432 * uP",
+   "unite": "mm",
+   "deduite": "proportion relevée sur la fig. 184-1 (coupe à l’échelle, φP = 51 : taille 14) : diamètre extérieur de la bague extérieure du roulement"
+  },
+  "g_hb": {
+   "expr": "0.88 * g_Dw",
+   "unite": "mm",
+   "deduite": "proportion relevée sur la fig. 184-1 (coupe à l’échelle, φP = 51 : taille 14) : demi-largeur de la bague extérieure du roulement"
+  },
+  "g_zr0": {
+   "expr": "g_zb - g_hb",
+   "unite": "mm",
+   "deduite": "bague extérieure du roulement : en appui sur l’épaulement du carter"
+  },
+  "g_zr1": {
+   "expr": "g_zb + g_hb",
+   "unite": "mm",
+   "deduite": "bague extérieure du roulement : face contre le joint"
+  },
+  "g_zj1": {
+   "expr": "g_znz - 0.2",
+   "unite": "mm",
+   "deduite": "face du joint, en léger retrait du nez"
+  },
+  "g_zjm": {
+   "expr": "(g_zj1 + g_zr1) / 2",
+   "unite": "mm",
+   "deduite": "dos de la lèvre du joint"
+  },
+  "g_ej": {
+   "expr": "(g_rsj - uQ / 2) / 4",
+   "unite": "mm",
+   "deduite": "épaisseur de l’armature du joint et recul de la lèvre"
+  },
+  "g_rjl": {
+   "expr": "uQ / 2 + 0.02",
+   "unite": "mm",
+   "deduite": "bout de la lèvre, au contact de la bride φQ (construction : 0,02 pour ne pas couper l’acier)"
+  },
+  "g_Mvs": {
+   "valeur": 1.6,
+   "unite": "mm",
+   "deduite": "vis de la bride de sortie : diamètre non publié, le plus gros dont la tête tient entre deux taraudages Y"
+  },
+  "g_Dvs": {
+   "valeur": 3.2,
+   "unite": "mm",
+   "deduite": "lamage de la tête (ISO 4762 : dk + 0,2)"
+  },
+  "g_pvs": {
+   "expr": "g_Mvs + 0.2",
+   "unite": "mm",
+   "deduite": "profondeur du lamage : la tête (k = d, ISO 4762) est noyée de 0,2"
+  },
+  "g_rvs": {
+   "expr": "min(uV / 2, uQ / 2 - g_Dvs / 2 - 1.5 * g_ch)",
+   "unite": "mm",
+   "deduite": "fig. 184-1, vue de face : la vis est à peu près sur le cercle φV ; ramenée vers l’axe pour la taille 5, où sa tête toucherait le bord φQ"
+  },
+  "g_Lvs": {
+   "expr": "1.5 * g_Mvs",
+   "unite": "mm",
+   "deduite": "longueur visible de la tige (non publiée)"
+  },
+  "g_avs": {
+   "expr": "90 + 180 / uX",
+   "unite": "deg",
+   "deduite": "fig. 184-1, vue de face : la vis est entre deux taraudages X-Y"
   },
   "g_zsk": {
    "expr": "z_fd + g_j",
@@ -1327,9 +1433,16 @@
    "comparaison": "inferieur"
   },
   {
-   "titre": "Les billes tiennent dans le corps φP",
+   "titre": "Les billes tiennent dans la bague extérieure",
    "a": "u_dp / 2 + g_Dw / 2",
-   "b": "uP / 2 - 1",
+   "b": "g_rbo",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Le lamage de la vis de sortie passe entre le centrage φR et le bord φQ",
+   "a": "uR / 2 + g_ch",
+   "b": "g_rvs - g_Dvs / 2",
    "tol": 0,
    "comparaison": "inferieur"
   },
@@ -1422,7 +1535,8 @@
          "cote": "int",
          "jeu": "jeu_d",
          "fond": "fond",
-         "relief": "relief"
+         "relief": "relief",
+         "k": 5
         }
        }
       ],
@@ -1551,7 +1665,7 @@
   {
    "nom": "graisse_couronne",
    "groupe": "hd_couronne",
-   "matiere": "graisse",
+   "matiere": "graisse_sk2",
    "matiere_source": {
     "source": "HDC",
     "ou": "fig. 048-2, p. 48 : « Fill toothbed with grease » ; Harmonic Grease SK-2, graisse standard (tableau 016-6 (rapports 50 et plus)), « Green » (tableau 016-4)"
@@ -1574,7 +1688,8 @@
        "E - ch_s"
       ],
       "jeu": "jeu_d",
-      "fond": "fond"
+      "fond": "fond",
+      "k": 5
      }
     }
    ]
@@ -1603,7 +1718,8 @@
          "cote": "ext",
          "jeu": "jeu_d",
          "fond": "fond",
-         "relief": "relief"
+         "relief": "relief",
+         "k": 5
         }
        },
        {
@@ -1651,7 +1767,7 @@
   {
    "nom": "flexspline_graisse",
    "groupe": "hd_flexspline",
-   "matiere": "graisse",
+   "matiere": "graisse_sk2",
    "matiere_source": {
     "source": "HDC",
     "ou": "fig. 048-2, p. 48 : « Fill toothbed with grease » ; Harmonic Grease SK-2, graisse standard (tableau 016-6 (rapports 50 et plus)), « Green » (tableau 016-4)"
@@ -1674,7 +1790,8 @@
        "E - ch_s"
       ],
       "jeu": "jeu_d",
-      "fond": "fond"
+      "fond": "fond",
+      "k": 5
      }
     },
     {
@@ -1972,7 +2089,8 @@
      "motif": {
       "forme": {
        "sphere": {
-        "r": "Dw / 2"
+        "r": "Dw / 2",
+        "segments": 16
        }
       },
       "nombre": "nb",
@@ -2059,7 +2177,7 @@
   {
    "nom": "roulement_souple_cage_graisse",
    "groupe": "hd_generateur_onde",
-   "matiere": "graisse",
+   "matiere": "graisse_sk2",
    "matiere_source": {
     "source": "HDC",
     "ou": "fig. 048-2, p. 48 : « Pack with grease while slowly rotating bearing » (SK-2)"
@@ -2072,25 +2190,28 @@
    "fiche": "hd_graisse",
    "construction": [
     {
-     "motif": {
-      "forme": {
-       "transformer": {
-        "forme": {
-         "sphere": {
-          "r": "r_ga"
-         }
-        },
-        "echelle": [
-         "ga_r",
-         "ga_t",
-         "ga_z"
-        ]
-       }
-      },
-      "nombre": "nb",
-      "rayon": "RB",
-      "z": "z_ga",
-      "depart": "180 / nb"
+     "revolution": {
+      "profil": [
+       [
+        "RB - r_ga",
+        "ZB"
+       ],
+       {
+        "arc": {
+         "centre": [
+          "RB",
+          "z_ga - R_ga"
+         ],
+         "rayon": "R_ga",
+         "de": "90 + a_ga",
+         "a": "90 - a_ga"
+        }
+       },
+       [
+        "RB + r_ga",
+        "ZB"
+       ]
+      ]
      }
     },
     {
@@ -2642,7 +2763,7 @@
    "matiere_source": {
     "deduite": "carter en aluminium (matière non publiée)"
    },
-   "role": "carter : bride carrée □{uU} (trous sur φ{uW}), centrage φ{uS} h6 et joint torique côté moteur, corps φ{uP} h7 ; bague extérieure du roulement de sortie ; la couronne y est emmanchée",
+   "role": "carter : bride carrée □{uU} (trous sur φ{uW}), centrage φ{uS} h6 et joint torique côté moteur, corps φ{uP} h7 ; logement du roulement et du joint de sortie ; la couronne y est emmanchée",
    "animation": "fixe",
    "eclate": [
     5.0
@@ -2738,14 +2859,30 @@
          ],
          [
           "uP / 2",
-          "g_zout - uI",
+          "g_zq1 + uH"
+         ],
+         [
+          "g_rco",
+          "g_zq1 + uH + uP / 2 - g_rco"
+         ],
+         [
+          "g_rco",
+          "g_znz - g_lnz"
+         ],
+         [
+          "g_rnz",
+          "g_znz - g_lnz"
+         ],
+         [
+          "g_rnz",
+          "g_znz",
           {
            "chanfrein": "g_ch"
           }
          ],
          [
           "g_rin",
-          "g_zout - uI"
+          "g_znz"
          ]
         ]
        }
@@ -2783,14 +2920,22 @@
          ],
          [
           "g_rbe",
-          "g_zlv"
+          "g_zr0"
          ],
          [
-          "uQ / 2 + g_j",
-          "g_zlv"
+          "g_rbo",
+          "g_zr0"
          ],
          [
-          "uQ / 2 + g_j",
+          "g_rbo",
+          "g_zr1"
+         ],
+         [
+          "g_rsj",
+          "g_zr1"
+         ],
+         [
+          "g_rsj",
           "g_zout + 1"
          ],
          [
@@ -2798,13 +2943,6 @@
           "g_zout + 1"
          ]
         ]
-       }
-      },
-      {
-       "tore": {
-        "R": "u_dp / 2",
-        "r": "g_Dw / 2 + g_jb",
-        "z": "g_zb"
        }
       },
       {
@@ -2965,6 +3103,168 @@
         "depart": 90,
         "tourner": false
        }
+      },
+      {
+       "motif": {
+        "forme": {
+         "lamage": {
+          "d": "g_Mvs",
+          "D": "g_Dvs",
+          "profondeur": "g_pvs",
+          "z": [
+           "g_zout - g_pvs - g_Lvs",
+           "g_zout"
+          ]
+         }
+        },
+        "nombre": 1,
+        "rayon": "g_rvs",
+        "depart": "g_avs",
+        "tourner": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "vis_sortie",
+   "groupe": "hd_flexspline",
+   "matiere": "acier_brunit",
+   "matiere_source": {
+    "deduite": "vis ISO 4762 à l’oxyde noir (matière non publiée)"
+   },
+   "role": "vis M{g_Mvs} noyée dans la bride de sortie (fig. 184-1) : elle la serre sur la bague intérieure du roulement",
+   "animation": "out",
+   "eclate": [
+    10.4
+   ],
+   "fiche": "hdm_vis_sortie",
+   "carter": false,
+   "construction": [
+    {
+     "vis_iso4762": {
+      "d": "g_Mvs",
+      "L": "g_Lvs",
+      "z_appui": "g_zout - g_pvs",
+      "sens": -1,
+      "cercle": {
+       "nombre": 1,
+       "rayon": "g_rvs",
+       "depart": "g_avs"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "nom": "joint_levre",
+   "groupe": "hd_couronne",
+   "matiere": "caoutchouc",
+   "matiere_source": {
+    "deduite": "joint de sortie en caoutchouc nitrile (matière non publiée)"
+   },
+   "role": "joint de sortie, entre le nez du carter et la bride φ{uQ} (fig. 171-1 et 184-1) : il garde la graisse",
+   "animation": "fixe",
+   "eclate": [
+    9.2
+   ],
+   "fiche": "joint_levre",
+   "carter": false,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "g_rsj",
+        "g_zj1"
+       ],
+       [
+        "g_rsj",
+        "g_zr1"
+       ],
+       [
+        "g_rsj - g_ej",
+        "g_zr1"
+       ],
+       [
+        "g_rsj - g_ej",
+        "g_zjm"
+       ],
+       [
+        "uQ / 2 + g_ej",
+        "g_zjm"
+       ],
+       [
+        "g_rjl",
+        "(g_zj1 + g_zjm) / 2"
+       ],
+       [
+        "uQ / 2 + g_ej",
+        "g_zj1"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "roulement_bague_ext",
+   "groupe": "hd_couronne",
+   "matiere": "acier_rectifie",
+   "matiere_source": {
+    "deduite": "acier à roulement"
+   },
+   "role": "bague extérieure du roulement à quatre points de contact, logée dans le carter (fig. 171-1)",
+   "animation": "fixe",
+   "eclate": [
+    5.9
+   ],
+   "fiche": "roulement",
+   "carter": false,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "g_rbe",
+        "g_zr0",
+        {
+         "chanfrein": "g_ch"
+        }
+       ],
+       [
+        "g_rbo",
+        "g_zr0",
+        {
+         "chanfrein": "g_ch"
+        }
+       ],
+       [
+        "g_rbo",
+        "g_zr1",
+        {
+         "chanfrein": "g_ch"
+        }
+       ],
+       [
+        "g_rbe",
+        "g_zr1",
+        {
+         "chanfrein": "g_ch"
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "percer": [
+      {
+       "tore": {
+        "R": "u_dp / 2",
+        "r": "g_Dw / 2 + g_jb",
+        "z": "g_zb"
+       }
       }
      ]
     }
@@ -2990,7 +3290,8 @@
      "motif": {
       "forme": {
        "sphere": {
-        "r": "g_Dw / 2"
+        "r": "g_Dw / 2",
+        "segments": 16
        }
       },
       "nombre": "g_Zb",
@@ -3039,7 +3340,7 @@
   "titre_de": "le réducteur harmonique",
   "u": 3.0,
   "ao": 12,
-  "lmin": 3,
+  "lmin": 16,
   "tourne": [
    "hd_generateur_onde",
    "hd_flexspline"
@@ -3104,6 +3405,13 @@
     ]
    ],
    "k": "Couronne, flexspline et générateur d’onde : ceux du jeu de composants CSF-8 à l’échelle 5/8 (pas de jeu de composants CSF-5), couronne réduite pour la bride carrée."
+  },
+  "hdm_vis_sortie": {
+   "t": "Vis de la bride de sortie",
+   "cat": "struct",
+   "s": "M{g_Mvs}, tête noyée",
+   "r": "Serre la bride de sortie sur la bague intérieure du roulement : le constructeur la pose, on n’y touche pas.",
+   "m": "Acier, oxyde noir (déduit)."
   }
  },
  "sous_ensembles": [
@@ -3152,9 +3460,12 @@
    "cat": "act",
    "pieces": [
     "carter",
+    "roulement_bague_ext",
     "roulement_billes",
+    "joint_levre",
     "joint_torique",
-    "sortie"
+    "sortie",
+    "vis_sortie"
    ],
    "r": "Carter à bride carrée, roulement à quatre points de contact et bride de sortie vissée au moyeu de la flexspline."
   }
@@ -3292,6 +3603,7 @@
     "acier_brunit": "rho_acier",
     "polyamide": "rho_pa",
     "graisse": "rho_gr",
+    "graisse_sk2": "rho_gr",
     "alu": "g_rho_alu",
     "caoutchouc": "g_rho_cc"
    }
@@ -3322,22 +3634,43 @@
     "flexspline_dents"
    ],
    [
+    "roulement_souple_cage_graisse",
+    "roulement_souple_billes"
+   ],
+   [
+    "roulement_souple_cage_graisse",
+    "roulement_souple_cage"
+   ],
+   [
     "couronne_dentee",
     "carter"
    ],
    [
     "joint_torique",
     "carter"
+   ],
+   [
+    "roulement_bague_ext",
+    "carter"
+   ],
+   [
+    "joint_levre",
+    "carter"
+   ],
+   [
+    "joint_levre",
+    "roulement_bague_ext"
    ]
   ]
  },
  "budget": {
-  "corde": 0.02,
+  "corde": 0.012,
   "triangles": 200000,
   "piece": 50000,
   "site": {
-   "triangles": 800000,
-   "piece": 200000
+   "corde": 0.005,
+   "triangles": 200000,
+   "piece": 60000
   }
  }
 }

@@ -20,7 +20,8 @@ Sans argument de fiche (--js) : réécrit seulement src/app/09_organes.js depuis
 garde (« finesse_site »: 1) et la copie de la finesse 2 est retirée de la chaîne (glb/interieurs/proceduraux_site/, glb_realiste/…).
 « atlas_site »: <px> (posé à la main dans le registre, gardé) : plafond de l'atlas cuit du site (cuisson.py) pour un petit organe.
 « rayon_aretes »: <mm> (posé à la main dans le registre, gardé) : rayon des arêtes arrondies cuites (cuisson.py) d'un organe à carter
-moulé et peint, à la place de celui de la famille (0,3 mm, arêtes usinées).
+moulé et peint, à la place de celui de la famille (0,3 mm, arêtes usinées) ; 0 : pas de carte de normales (petit organe dont les
+chanfreins sont modélisés : un biseau cuit de 0,3 mm y déborde sur les bords des trous et des bagues).
 Les champs posés à la main dans le registre (js : appui, roll, L, eu, note ; retires_plus : pièces laissées à l'inspecteur) sont gardés d'une
 intégration à l'autre.
 

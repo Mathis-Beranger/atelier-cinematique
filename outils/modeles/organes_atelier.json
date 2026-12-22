@@ -32,7 +32,9 @@
     ]
    },
    "niveau": "atelier",
-   "js": {}
+   "js": {},
+   "rayon_aretes": 0,
+   "atlas_site": 2048
   },
   "vis": {
    "fichier": "scara_vis_a_billes_cannelee_entier.glb",
@@ -1533,11 +1535,11 @@
    "ao": {
     "autonome": [
      12.0,
-     3.0
+     16.0
     ],
     "site": [
      12.0,
-     2.0
+     8.0
     ]
    },
    "niveau": "interieur",
@@ -1548,6 +1550,8 @@
     "n": "hd20",
     "s": 0.55
    },
+   "atlas_site": 2048,
+   "rayon_aretes": 0,
    "js": {
     "ref": "CSF-14-50-2A-GR",
     "z": [
@@ -1751,11 +1755,11 @@
    "ao": {
     "autonome": [
      12.0,
-     3.0
+     16.0
     ],
     "site": [
      12.0,
-     2.0
+     8.0
     ]
    },
    "niveau": "interieur",
@@ -1766,6 +1770,8 @@
     "n": "hd20",
     "s": 0.43
    },
+   "atlas_site": 2048,
+   "rayon_aretes": 0,
    "js": {
     "ref": "CSF-11-50-2A-GR",
     "z": [
@@ -1969,11 +1975,11 @@
    "ao": {
     "autonome": [
      12.0,
-     3.0
+     16.0
     ],
     "site": [
      12.0,
-     2.0
+     8.0
     ]
    },
    "niveau": "interieur",
@@ -1984,6 +1990,8 @@
     "n": "hd20",
     "s": 0.32
    },
+   "atlas_site": 2048,
+   "rayon_aretes": 0,
    "js": {
     "ref": "CSF-8-50-2A-GR",
     "z": [
@@ -2206,11 +2214,11 @@
    "ao": {
     "autonome": [
      12.0,
-     4.0
+     16.0
     ],
     "site": [
      12.0,
-     2.0
+     8.0
     ]
    },
    "niveau": "interieur",
@@ -2228,6 +2236,8 @@
     "n": "vis",
     "s": 1.0
    },
+   "atlas_site": 2048,
+   "rayon_aretes": 0,
    "pivots": {
     "mot3": [
      102.568,
@@ -2256,8 +2266,10 @@
      "ecrou_vis": "vis_ecrou",
      "billes_vis": "vis_billes",
      "poulie_vis": "poulie_crantee",
+     "poulie_vis_visserie": "vis_poulie",
      "ecrou_cannelure": "cannelure_ecrou",
      "poulie_cannelure": "poulie_crantee",
+     "poulie_cannelure_visserie": "vis_poulie",
      "poulie_moteur": "poulie_crantee",
      "poulie_moteur_flasques": "poulie_crantee",
      "courroie_crantee": "courroie"
@@ -2273,11 +2285,17 @@
      "poulie_vis": [
       -0.35
      ],
+     "poulie_vis_visserie": [
+      -0.12
+     ],
      "ecrou_cannelure": [
       1.7
      ],
      "poulie_cannelure": [
       0.35
+     ],
+     "poulie_cannelure_visserie": [
+      0.12
      ],
      "roulement_ecrou_vis_bague_ext": [
       -0.95
@@ -2382,6 +2400,14 @@
         "φ72, 6 trous φ4,5 sur φ64"
        ]
       ]
+     },
+     "vis_poulie": {
+      "t": "Vis des poulies",
+      "cat": "struct",
+      "s": "M5 × 20 (4) et M5 × 16 (6), longueurs déduites",
+      "r": "Serrent chaque poulie crantée sur la face de son écrou : tout le couple du moteur passe par elles.",
+      "c": "THK perce ces taraudages dans la face des écrous (4 × M5 sur φ31, 6 × M5 sur φ36) pour y visser une poulie. Les têtes sont noyées : les deux poulies, à 10 mm l’une de l’autre, ne tournent pas à la même vitesse.",
+      "m": "Acier, oxyde noir (déduit)."
      }
     },
     "subs": [
@@ -2391,7 +2417,7 @@
       "cat": "act",
       "phys": true,
       "r": "Un écrou à billes que la courroie fait tourner : la tige, qui ne peut pas tourner seule, monte ou descend d’un pas (20 mm) par tour.",
-      "re": "^(ecrou_vis|billes_vis|ecrou_vis_recirculation|ecrou_vis_joint|poulie_vis|roulement_ecrou_vis_bague_ext|roulement_ecrou_vis_bague_int|roulement_ecrou_vis_billes|roulement_ecrou_vis_cage)$"
+      "re": "^(ecrou_vis|billes_vis|ecrou_vis_recirculation|ecrou_vis_joint|poulie_vis|poulie_vis_visserie|roulement_ecrou_vis_bague_ext|roulement_ecrou_vis_bague_int|roulement_ecrou_vis_billes|roulement_ecrou_vis_cage)$"
      },
      {
       "id": "cannelure",
@@ -2399,7 +2425,7 @@
       "cat": "act",
       "phys": true,
       "r": "Un écrou cannelé fait tourner la tige sans l’empêcher de coulisser : c’est l’axe 4, la rotation de l’outil.",
-      "re": "^(ecrou_cannelure|ecrou_cannelure_billes|ecrou_cannelure_joint|poulie_cannelure|roulement_ecrou_cannelure_bague_ext|roulement_ecrou_cannelure_bague_int|roulement_ecrou_cannelure_billes|roulement_ecrou_cannelure_cage)$"
+      "re": "^(ecrou_cannelure|ecrou_cannelure_billes|ecrou_cannelure_joint|poulie_cannelure|poulie_cannelure_visserie|roulement_ecrou_cannelure_bague_ext|roulement_ecrou_cannelure_bague_int|roulement_ecrou_cannelure_billes|roulement_ecrou_cannelure_cage)$"
      },
      {
       "id": "moteurs",
@@ -2623,11 +2649,11 @@
    "ao": {
     "autonome": [
      12.0,
-     3.0
+     16.0
     ],
     "site": [
      12.0,
-     2.0
+     8.0
     ]
    },
    "niveau": "atelier",
@@ -2639,6 +2665,8 @@
     "s": 0.55
    },
    "finesse_site": 1,
+   "atlas_site": 2048,
+   "rayon_aretes": 0,
    "js": {
     "ref": "CSF-8-50-2XH-F",
     "z": [
@@ -2679,7 +2707,8 @@
      "roulement_souple_billes": "balls",
      "roulement_souple_cage": "cage",
      "roulement_souple_cage_graisse": "cage",
-     "sortie": "out"
+     "sortie": "out",
+     "vis_sortie": "out"
     },
     "fi": {
      "couronne_dentee": "hd_couronne",
@@ -2699,6 +2728,9 @@
      "circlip": "hd_circlip",
      "carter": "hd_carter",
      "sortie": "hd_bride_sortie",
+     "vis_sortie": "hdm_vis_sortie",
+     "joint_levre": "joint_levre",
+     "roulement_bague_ext": "roulement",
      "roulement_billes": "roulement",
      "joint_torique": "joint_levre"
     },
@@ -2753,6 +2785,15 @@
      ],
      "sortie": [
       8.0
+     ],
+     "vis_sortie": [
+      10.4
+     ],
+     "joint_levre": [
+      9.2
+     ],
+     "roulement_bague_ext": [
+      5.9
      ],
      "roulement_billes": [
       6.8,
@@ -2799,6 +2840,13 @@
         "0,1 kg"
        ]
       ]
+     },
+     "hdm_vis_sortie": {
+      "t": "Vis de la bride de sortie",
+      "cat": "struct",
+      "s": "M1,6, tête noyée",
+      "r": "Serre la bride de sortie sur la bague intérieure du roulement : le constructeur la pose, on n’y touche pas.",
+      "m": "Acier, oxyde noir (déduit)."
      }
     },
     "subs": [
@@ -2828,7 +2876,7 @@
       "t": "Carter et roulement de sortie",
       "cat": "act",
       "r": "Carter à bride carrée, roulement à quatre points de contact et bride de sortie vissée au moyeu de la flexspline.",
-      "re": "^(carter|roulement_billes|joint_torique|sortie)$"
+      "re": "^(carter|roulement_bague_ext|roulement_billes|joint_levre|joint_torique|sortie|vis_sortie)$"
      }
     ],
     "l1": [
@@ -2857,11 +2905,11 @@
    "ao": {
     "autonome": [
      12.0,
-     3.0
+     16.0
     ],
     "site": [
      12.0,
-     2.0
+     8.0
     ]
    },
    "niveau": "interieur",
@@ -2873,6 +2921,8 @@
     "s": 0.4
    },
    "finesse_site": 1,
+   "atlas_site": 2048,
+   "rayon_aretes": 0,
    "js": {
     "ref": "CSF-5-30-2XH-F",
     "z": [
@@ -2913,7 +2963,8 @@
      "roulement_souple_billes": "balls",
      "roulement_souple_cage": "cage",
      "roulement_souple_cage_graisse": "cage",
-     "sortie": "out"
+     "sortie": "out",
+     "vis_sortie": "out"
     },
     "fi": {
      "couronne_dentee": "hd_couronne",
@@ -2933,6 +2984,9 @@
      "circlip": "hd_circlip",
      "carter": "hd_carter",
      "sortie": "hd_bride_sortie",
+     "vis_sortie": "hdm_vis_sortie",
+     "joint_levre": "joint_levre",
+     "roulement_bague_ext": "roulement",
      "roulement_billes": "roulement",
      "joint_torique": "joint_levre"
     },
@@ -2988,6 +3042,15 @@
      "sortie": [
       8.0
      ],
+     "vis_sortie": [
+      10.4
+     ],
+     "joint_levre": [
+      9.2
+     ],
+     "roulement_bague_ext": [
+      5.9
+     ],
      "roulement_billes": [
       6.8,
       0.6
@@ -3033,6 +3096,13 @@
         "0,025 kg"
        ]
       ]
+     },
+     "hdm_vis_sortie": {
+      "t": "Vis de la bride de sortie",
+      "cat": "struct",
+      "s": "M1,6, tête noyée",
+      "r": "Serre la bride de sortie sur la bague intérieure du roulement : le constructeur la pose, on n’y touche pas.",
+      "m": "Acier, oxyde noir (déduit)."
      }
     },
     "subs": [
@@ -3062,7 +3132,7 @@
       "t": "Carter et roulement de sortie",
       "cat": "act",
       "r": "Carter à bride carrée, roulement à quatre points de contact et bride de sortie vissée au moyeu de la flexspline.",
-      "re": "^(carter|roulement_billes|joint_torique|sortie)$"
+      "re": "^(carter|roulement_bague_ext|roulement_billes|joint_levre|joint_torique|sortie|vis_sortie)$"
      }
     ],
     "l1": [

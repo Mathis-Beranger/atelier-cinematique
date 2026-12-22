@@ -5,6 +5,7 @@ La réindexation se teste sans Blender ; la partie GLB est à relancer après ou
 import io
 import os
 import sys
+import tempfile
 import unittest
 
 import numpy as np
@@ -12,7 +13,7 @@ import numpy as np
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(os.path.dirname(ICI))
 sys.path.insert(0, ICI)
-from cuisson import reindexer  # noqa: E402
+from cuisson import encoder, reindexer  # noqa: E402
 from glbio import charger, accesseur  # noqa: E402
 
 GLB = os.path.join(RACINE, 'glb_atelier', 'atelier_modeles.glb')
@@ -49,6 +50,20 @@ class Reindexer(unittest.TestCase):
         P, _, I, _, ex = reindexer(prim, np.array([True, False]), self.uv[:1], 'essai')
         self.assertEqual(len(I), 6)
         np.testing.assert_allclose(P[I], self.pos[ix])
+
+
+class RayonNul(unittest.TestCase):
+    """« rayon_aretes »: 0 au registre : la carte de normales n'est plus un atlas, mais une petite image neutre (pente nulle)."""
+
+    def test_carte_de_normales_neutre(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d:
+            Image.new('L', (64, 64), 200).save(os.path.join(d, 'occlusion.png'))
+            c = encoder(d, {'rayon_normales': 0, 'qualite_occlusion': 88})
+        im = Image.open(io.BytesIO(c['normales'])).convert('RGB')
+        self.assertLessEqual(max(im.size), 8)
+        self.assertEqual(set(im.getdata()), {(128, 128, 255)})
+        self.assertEqual(Image.open(io.BytesIO(c['occlusion'])).size, (32, 32))
 
 
 @unittest.skipUnless(os.path.exists(GLB), 'GLB absent')

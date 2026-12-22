@@ -130,7 +130,7 @@ Entre pièces en prise, les rapports des dents sont exacts :
   16/35), puis, pour l’axe 6, couple conique 28/13. La roue de 28 dents est sur un arbre qui suit l’axe 5 : quand l’axe 5 tourne
   seul, le moteur 6 tourne aussi pour que la bride reste posée (compensation du couplage 5-6).
 - Courroies (axe 6, SCARA) : repères sur le dos, d’autant plus espacés que la courroie va vite (au plus un quart d’espacement
-  par image). Les crans des axes 5 et 6 (GT2, pas 2 mm) défilent avec les poulies.
+  par image). Les crans des axes 3, 5 et 6 (GT, pas 3 et 2 mm) défilent avec les poulies, et tombent dans leurs creux (`courroiePhases`).
 
 Limites : le critère porte sur la rotation. Les dentures fines et les crans de courroie (période de quelques degrés ou
 millimètres) peuvent encore scintiller près de la vitesse maximale. Au-dessous de 30 images/s, ou si le curseur du Delta (non
@@ -272,6 +272,16 @@ Ce sont des **organes du site seul** (registre : `"qualites": ["site"]`) : chacu
   +y, sur l'arbre qui suit l'axe 5 jusqu'au couple conique 28 / 13 du poignet. Le poignet tient côté +y par un roulement 61803
   (17 × 26 × 5) logé dans la paroi intérieure de la joue. Avant, la courroie de l'axe 6 traversait le fond de la chape (il était percé)
   et les poulies sur les arbres φ 8 des moteurs n'avaient pas la place d'un GT2 de 16 dents.
+- **Dentures, courroies et arbres dessinés d'après les catalogues** (2026-12-21, `coneAlese`, `poulieAlesee`, `courroieG`, `cranG`, `arbreG`, `roulementG` ; test :
+  `outils/test_transmissions_scene.py`). Rayons, nombres de dents et places inchangés.
+  - Roues coniques : denture **Gleason droite à 20°** ([KHK] tableau 4.16) : saillie de la roue 0,540 m + 0,460 m / i², de l'autre 2 m − ha, creux 2,188 m − ha ;
+    épaisseur de dent de l'éq. 5.5 ; flancs en développante du cylindre complémentaire (Tredgold), réduits vers le sommet du cône. Modules : 0,8 (16 / 16) et
+    ≈ 1,4 (28 / 13), déduits des rayons déjà en place. Le couple du poignet garde ses rayons : 1,389 côté roue, 1,428 côté pignon (2,8 % d'écart, absorbés par le jeu).
+    Mesuré : moins de 0,1 mm de pénétration sur un pas entier, aux trois couples ; avant, une dent tombait sur une dent.
+  - Courroies et poulies : profil **Gates PowerGrip GT** ([GATES-L] p. 14 : 2MGT haute de 1,52, dents de 0,76 ; 3MGT 2,41 et 1,14) ; ligne primitive à 0,254 et 0,381 du
+    fond (p. 29 et 32) ; flasques à 16° (tableau 22, p. 78), aux deux bords d'une seule des deux poulies (p. 62), ici celle de 20 dents ou moins.
+  - Anneaux élastiques **DIN 471** (arbre φ 6 : 0,7 d'épaisseur, gorge φ 5,7) ; goupille élastique φ 1,5 dans les moyeux, vis M2 à six pans creux et rondelle au bout du pignon
+    du poignet, roulement à flasques en retrait : **déduits** (le poignet réel n'est pas publié).
 - **Compromis gardé** : le moteur J4 et son réducteur sont sur l'axe 4 de la CAO, 35 au-dessus de l'axe 4 de l'atelier (l'arrière du
   carter J3 n'a pas été abaissé avec l'avant-bras) ; la sortie du CSF-11 n'est donc pas coaxiale à l'avant-bras de l'atelier.
 - **Faisceau branché** (`brancher6R`, `src/app/09_scene.js`) : chaque moteur du 6 axes reçoit ses câbles, des embases (βiS □60) ou des
@@ -292,6 +302,12 @@ Ce sont des **organes du site seul** (registre : `"qualites": ["site"]`) : chacu
   z_br = b_p + 6 + 38).
 - L'arbre du β0.2iS (φ8) dépasse l'alésage maxi du pignon P16 de catalogue (7,95) : la poulie motrice réelle est propre à FANUC
   (dit dans la fiche « Poulies crantées » de l'inspecteur).
+
+- **Visserie des poulies, chanfreins, poids** (2026-12-21, `finitions`, `specs/generateurs/vis_bns2020.py`). THK perce la face de l'écrou de vis de 4 × M5 × 16 sur φ 31
+  et celle de l'écrou de cannelure de 6 × M5 × 8 sur φ 36 (p. A15-306), pour y visser une poulie : les deux poulies ont maintenant leurs vis ISO 4762
+  (`poulie_vis_visserie`, `poulie_cannelure_visserie`). **Déduits** : têtes noyées dans des lamages φ 9 × 5,2, sur les faces en regard (les poulies sont à 10 mm l'une
+  de l'autre et ne tournent pas ensemble), longueurs M5 × 20 (9 mm en prise) et M5 × 16 (7 mm en prise pour 8 taraudés), alésage des poulies ramené de φ 25,4 à φ 21,2
+  pour que les têtes portent, chanfreins (0,3 à 1 mm). Les trous φ 4,5 des deux brides restent sans vis : leurs taraudages seraient dans le bras 2, qui n'est pas modélisé là.
 
 ### 3R : actionneurs creux FHA-C mini (2026-12-09)
 
@@ -380,6 +396,20 @@ couvercle de l'axe 2 descend de 82,5 (ses vis, de 127,5), plaque arrière recule
   (plafond 50). Triangles : voir `test_atelier_glb.py` (`test_coques_de_fonderie_du_r3`).
 - **Pas fait** : les butées de l'axe 3 (sans objet, voir plus haut) ; la butée de l'axe 1 (le bras 1 repose sur le socle sans jour, voir plus haut) ; l'ouverture de la plaque pour un boîtier à piles
   (le 3R n'en a pas : codeurs incrémentaux, sa plaque garde le couvercle noir de la CAO ; celle du SR-3iA est ouverte, voir « SR-3iA : boîtier à piles et plaque arrière »).
+
+### Réducteurs harmoniques : ce qui est commun aux cinq tailles (2026-12-21)
+
+Générateurs `hd_csf_composants.py` (jeux CSF-14, 11, 8), `hd_csf_mini_2xh_f.py` (CSF-8 et CSF-5 en carter) et `blender/reducteur_harmonique.py` (CSF-20-30-2UH).
+
+- **Graisse** : un bourrelet continu à ménisque entre les deux bagues du roulement souple, au lieu de 24 gouttes ovales. Couleur du catalogue *Component Sets*, tableau 016-4 :
+  SK-1A **jaune** (taille 20), SK-2 **verte** (tailles 8, 11, 14 : tableaux 016-5 et 016-6). Teintes exactes, brillant et forme du ménisque **déduits**.
+- **Trous** : entrées des φM, φS et φ 5,5 chanfreinées (0,5 mm en taille 20, à l'échelle ; **déduit**, non coté), plus de tranche vive. CSF-20 : les douze vis M3 de la bague extérieure ont
+  toutes leur lamage (la moitié n'était pas percée : têtes noyées dans l'acier).
+- **CSF-8 et CSF-5-2XH-F** : carter à épaulement, nez, joint à lèvre noir et vis de sortie noyée au dos de la bride, d'après la coupe de la fig. 171-1 et le dessin de la fig. 184-1
+  (*CSF mini Gear Units*). Le catalogue ne cote que les faces de montage ; diamètres du corps (0,492 φP), du nez (0,47) et du joint (0,442) mesurés sur la figure, vis M1,6 : **déduits**.
+- **Poids** : la carte de normales ne portait que le filet des arêtes, et ses texels se voyaient en halos dentelés autour des trous et des dents. Les arêtes étant maintenant
+  modélisées, elle n'est plus cuite (`"rayon_aretes": 0` du registre). Billes en 24 segments, dentures en 6 segments par flanc, occlusion des sommets à 16 (`lmin`), écart de corde du
+  site 0,008 mm (0,005 en tailles 8 et 11).
 
 ### 2R : CSF-8-50-2XH-F et β0.2iS (2026-12-09)
 
@@ -1128,6 +1158,10 @@ Documentation et brevets consultés :
 - SCARA : [entraînement de SCARA](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/9399288), [vis à billes cannelée](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11660743), [mécanisme linéaire de SCARA](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12479086).
 - Delta : [ABB IRB 360](https://www.abb.com/global/en/areas/robotics/products/robots/delta-robots/irb-360), [manuel Clemson, robots Delta](https://opentextbooks.clemson.edu/me8930/chapter/delta-robots-and-their-applications-to-manufacturing/), [engineering.com](https://www.engineering.com/story/the-what-why-and-how-of-delta-robots), [Wikipédia](https://en.wikipedia.org/wiki/Delta_robot).
 - Servomoteurs et codeurs : [Oriental Motor, référence technique](https://www.orientalmotor.com/products/pdfs/2018-2019/technical-reference/Technical_Reference_Servo_Motors.pdf), [codeur absolu à pile (brevet)](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11342818).
+
+[KHK] Kohara Gear Industry, *Gear Technical Reference* (engrenages coniques droits : tableaux 4.16 et 4.17, éq. 5.5), https://khkgears.net
+
+[GATES-L] Gates, *Light Power and Precision Drive Design Manual* (courroies PowerGrip GT 2, 3 et 5 mm : p. 14, 29, 32, 62 et 78)
 
 ### Passe-câbles du faisceau du 6 axes (2026-12-12)
 
