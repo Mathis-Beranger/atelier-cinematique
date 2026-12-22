@@ -56,7 +56,7 @@ from glbio import charger, accesseur, Ecrivain, compacter, emballer, est_compact
 from visserie import poser_vis, tete_chc
 from cuisson import cuire
 from carters import (contour_plan, coque, composantes, couper, effacer_marches, extruder, faces_dans_forme, fermer, fleches, garder, nervure, normale_milieu, normales_ponderees, orienter, percer,
-                     percer_forme, reparer_trous, revolution, souder)
+                     percer_forme, reparer_trous, revolution, sans_eclats, souder)
 
 ICI = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))           # racine du projet
 SRC = os.path.join(ICI, 'glb_realiste')
@@ -213,7 +213,13 @@ def lrmate():
         'J5_link': (5, (385, 0, 695), champ(fx=lambda x, y, z: cw(x))),
         'J6_link': (6, (385, 0, 695), champ(fx=lambda x, y, z: cw(x))),
     }
-    return robot(os.path.join(SRC, 'robots_articules/6axes/fanuc_lrmate200id.glb'), plan)
+    segs = robot(os.path.join(SRC, 'robots_articules/6axes/fanuc_lrmate200id.glb'), plan)
+    # tourelle : CAO trouée et cousue par des éclats de quelques centièmes (961 triangles de moins de 0,2 mm de haut sur 5 507), que la courbure des carters ouvrait en traits noirs
+    P, N, F, m = segs[1][0]
+    P, N, F = reparer_trous(P, N, orienter(P, F)[0])
+    P, N, F, _ = sans_eclats(P, N, F)
+    segs[1][0] = (*_peau_nette(P, N, F), m)
+    return segs
 
 
 SR = os.path.join(SRC, 'robots_articules/scara/fanuc_sr-3ia.glb')
