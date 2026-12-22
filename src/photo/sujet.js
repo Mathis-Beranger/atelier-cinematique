@@ -24,6 +24,9 @@ function photoMatiere(nom, def) { PHOTO_HD.set(nom, def); PHOTO.signe = 0; }
 // Matières haute définition (états de surface calculés, 09_matieres_photo.js : objet PHM), quand elles sont dans la page et prêtes : elles remplacent PH_MATIERES et le grain
 const photoPhm = () => typeof PHM !== 'undefined' && !!PHM.pret && !!PHM.GLSL;
 
+// Graisse : un film translucide de un à deux millimètres. De face, la moitié des rayons la traversent et montrent la pièce graissée ; en biais, presque aucun (DÉDUIT)
+const photoGras = m => /^graisse/.test(m.name || '') ? 0.985 : 1;
+
 // ----- Pièces affichées : une entrée par maille (et par exemplaire d'une maille instanciée) -----
 // { o maille, g géométrie, m matière d'origine, M matrice monde, voile : opacité, unite : numéro pour le contour, plan : rang du plan de coupe ou −1, creux : épaisseur de paroi }
 function photoPieces(lieu) {
@@ -35,8 +38,9 @@ function photoPieces(lieu) {
       // pièce choisie ou survolée : photographiée dans sa vraie matière, son contour est dessiné par-dessus (passe VUE)
       const op = d.kind === 'S' || d.kind === 'H' ? (d.o0 ?? 1) * inspLayerOp(u.layer) : m.opacity;
       if (op < 0.02) return;
-      L.push({ o, m: base, voile: base.name === 'verre' || op < 0.999 ? op : 1, unite: u.id, plan: cut ? 0 : -1, creux: /h$/.test(d.kind || '') || u.hollow ? 3.2 : 0, plans: null });
+      L.push({ o, m: base, voile: base.name === 'verre' || op < 0.999 ? op : photoGras(base), unite: u.id, plan: cut ? 0 : -1, creux: /h$/.test(d.kind || '') || u.hollow ? 3.2 : 0, plans: null });
     }));
+    if (INSP.R && INSP.R.id === 'delta' && !INSP.foc && !(INSP.ex > 0)) photoPortique().traverse(o => { if (o.isMesh && o.visible && photoPhysique(o.material, o)) L.push({ o, m: o.material, voile: 1, unite: 0, plan: -1, creux: 0, plans: null, decor: true }); });      // robot pendu : ce qui le porte
     return L;
   }
   const lots = typeof LOTS !== 'undefined' ? LOTS.g : null, plans = [];
@@ -44,7 +48,7 @@ function photoPieces(lieu) {
     if (!o.visible || o === lots) return;
     if (o.isMesh && o.geometry && !Array.isArray(o.material) && photoPhysique(o.material, o)) {
       const m = o.material, c = m.clippingPlanes && m.clippingPlanes[0]; let k = -1; if (c) { k = plans.indexOf(c); if (k < 0 && plans.length < 10) { k = plans.length; plans.push(c); } }
-      if (!(m.transparent && m.opacity < 0.03)) L.push({ o, m, voile: m.transparent && m.opacity < 0.999 ? m.opacity : 1, unite: 0, plan: k, creux: k >= 0 && /creux/.test((m.customProgramCacheKey && m.customProgramCacheKey()) || '') ? COUPE[cur.id].paroi : 0 });
+      if (!(m.transparent && m.opacity < 0.03)) L.push({ o, m, voile: m.transparent && m.opacity < 0.999 ? m.opacity : photoGras(m), unite: 0, plan: k, creux: k >= 0 && /creux/.test((m.customProgramCacheKey && m.customProgramCacheKey()) || '') ? COUPE[cur.id].paroi : 0 });
     }
     o.children.forEach(visite);
   };
@@ -80,5 +84,5 @@ function photoLigne(m, R, o, cartes) {
     m.normalScale ? m.normalScale.x : 1, m.normalScale ? m.normalScale.y : 1, (m.map ? m.map.repeat.x : 1) * (m.map && m.map.wrapS === THREE.ClampToEdgeWrapping ? -1 : 1), m.map ? m.map.repeat.y : 1,
     ...(us ? [us.a.x, us.a.y, us.a.z, us.a.w, us.b.x, us.b.y, us.b.z, us.b.w] : [0, 0, 0, 0, 0, 0, 0, 0]),
     ...(gt ? [gt.c, gt.r, gt.h, gt.p, gt.e[0], gt.e[1], gt.e[2], gt.tour ? 2 : gt.raie ? 3 : 1] : [0, 0, 0, 1, 1, 1, 1, 0]), ...(gt && gt.raie ? [] : []),
-    em ? em.r : 0, em ? em.g : 0, em ? em.b : 0, 0, ...(S ? [...S.f.map(x => x * 0.8), 1] : [...c.map(x => Math.min(1, x * 1.15 + 0.01)), me > 0.5 ? 1 : 0]), photoPhm() ? PHM.id(m) : 0, 0, 0, typeof DECOR !== 'undefined' && DECOR.sol && DECOR.sol.material === m ? 1 : 0], o);
+    em ? em.r : 0, em ? em.g : 0, em ? em.b : 0, 0, ...(S ? [...S.f.map(x => x * 0.8), 1] : [...c.map(x => Math.min(1, x * 1.15 + 0.01)), me > 0.5 ? 1 : 0]), photoPhm() ? PHM.id(m) : 0, 0, 0, typeof DECOR !== 'undefined' && DECOR.sol && DECOR.sol.material === m ? 1 : m.userData && m.userData.photo === 'beton' ? 0.5 : 0], o);
 }
