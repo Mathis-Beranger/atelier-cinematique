@@ -192,8 +192,7 @@ trous = [trou(2.75, Z_ENTREE, 2.5, 41 * math.cos(a), 41 * math.sin(a), 0.4) for 
 trous += [taraudage(1.25, -1.0, 7.5, 32.5 * math.cos(a), 32.5 * math.sin(a), n=14) for a in np.arange(12) * TAU / 12 + TAU / 24]
 trous += [rev([(33.8, Z_ENTREE - 0.1), (35.8, Z_ENTREE - 0.1), (35.8, Z_ENTREE + 1.3), (33.8, Z_ENTREE + 1.3)], 96)]
 mb.percer(couronne, *trous)
-piece('graisse_couronne', mb.fusion(*[mb.prisme([mb.oriente(P, ccw=True)], [(Z_DENTS[0] + 0.25, None), (Z_DENTS[1] - 0.25, None)])
-                                       for P in ds.graisse(Zc, m, 'int', GRAISSE, jeu=JEU, fond=FOND, k=K_DENT)]), 'graisse', cs,
+piece('graisse_couronne', ds.graisse_film(Zc, m, 'int', GRAISSE, Z_DENTS[0] + 0.25, Z_DENTS[1] - 0.25, graine=1, jeu=JEU, fond=FOND, k=K_DENT), 'graisse', cs,
       'graisse SK-1A au fond des creux de la couronne (« remplir la denture », fig. 048-2)')
 piece('joint_torique_entree', rev(arc(34.8, Z_ENTREE + 0.95, 0.95, 0, TAU, 10)[:-1], 96), 'caoutchouc', cs,
       'joint torique côté moteur (i : S67) : étanchéité du carter')
@@ -206,8 +205,7 @@ fsd = piece('flexspline_dents', mb.prisme([dents_fs, mb.oriente(mb.cercle(R_INT_
                                           [(Z_FS[0], ch), (Z_FS[0] + 0.3, None), (Z_FS[1] - 0.3, None), (Z_FS[1], ch)]),
             'acier', fs, f'flexspline : {Zf} dents, en prise aux deux bouts du grand axe de l’ellipse')
 mb.deformer(fsd, d, rn=RN['flexspline_dents'])
-fsg = piece('flexspline_graisse', mb.fusion(*[mb.prisme([mb.oriente(P, ccw=True)], [(Z_FS[0] + 0.25, None), (Z_FS[1] - 0.25, None)])
-                                              for P in ds.graisse(Zf, m, 'ext', GRAISSE, jeu=JEU, fond=FOND, k=K_DENT)]), 'graisse', fs,
+fsg = piece('flexspline_graisse', ds.graisse_film(Zf, m, 'ext', GRAISSE, Z_FS[0] + 0.25, Z_FS[1] - 0.25, graine=2, jeu=JEU, fond=FOND, k=K_DENT), 'graisse', fs,
             'graisse SK-1A au fond des creux de la flexspline (« remplir la denture », fig. 048-2)')
 mb.deformer(fsg, d, rn=RN['flexspline_graisse'])
 zs = [3.6, 16.0]                          # conicité linéaire en z : une paroi droite reste droite, inutile de la recouper
@@ -301,12 +299,9 @@ mb.percer(came, boite(11.6, 15.6, -2.1, 2.1, -1.3, 1.0), boite(-15.6, -11.6, -2.
 # l'entrée, simplement ovales
 # graisse bourrée dans le roulement (fig. 048-2 : « pack with grease ») : un bourrelet continu entre les deux bagues, côté entrée (le
 # peigne est côté sortie) ; les billes en sortent d'un quart de leur diamètre, la graisse remonte le long des bagues (ménisque : creux de
-# 0,7 mm sur ± 1,46 mm) ; il suit le peigne. Épaisseur non publiée, déduite
+# 0,7 mm sur ± 1,46 mm), sa surface est inégale (étalée à la main) ; il suit le peigne. Épaisseur non publiée, déduite
 L_GR, H_GR, Z_GR = 1.46, 0.7, ZB - 1.0
-R_GR = (L_GR ** 2 + H_GR ** 2) / (2 * H_GR)
-A_GR = math.asin(L_GR / R_GR)
-cg = piece('roulement_souple_cage_graisse', rev([(RB - L_GR, ZB)] + arc(RB, Z_GR - R_GR, R_GR, math.pi / 2 + A_GR, math.pi / 2 - A_GR, 6)
-                                                + [(RB + L_GR, ZB)], 120), 'graisse', go,
+cg = piece('roulement_souple_cage_graisse', ds.graisse_bourrelet(RB, L_GR, ZB, Z_GR, H_GR, graine=3), 'graisse', go,
            'graisse SK-1A bourrée entre les billes du roulement souple (fig. 048-2)')
 mb.deformer(be, d, rn=RN['roulement_souple_bague_ext'])
 mb.deformer(cage, d, rn=RN['roulement_souple_cage'])
