@@ -663,25 +663,15 @@
    "unite": "mm",
    "deduite": "alésage de la couronne des capteurs (autour de l'arbre)"
   },
-  "w_h": {
-   "valeur": 1.3,
-   "unite": "mm",
-   "deduite": "capteur de Hall : largeur radiale (boîtier miniature à souder)"
-  },
-  "l_h": {
-   "valeur": 1.5,
-   "unite": "mm",
-   "deduite": "capteur de Hall : largeur tangentielle"
-  },
   "t_h": {
-   "valeur": 0.8,
+   "valeur": 1.05,
    "unite": "mm",
-   "deduite": "capteur de Hall : épaisseur"
+   "deduite": "capteur de Hall : épaisseur, soudure comprise (boîtier SOT-23, JEDEC TO-236)"
   },
   "r_h": {
-   "expr": "r_rot - w_h / 2 - e_sh",
+   "expr": "r_rot - 1.24",
    "unite": "mm",
-   "deduite": "cercle des capteurs : face à la couronne de l'aimant (champ de fuite de son extrémité)"
+   "deduite": "cercle des capteurs : pattes comprises, ils tiennent dans le bobinage, face à la couronne de l'aimant (champ de fuite de son extrémité)"
   },
   "a_h": {
    "expr": "360 / (n_pp * n_ph)",
@@ -728,15 +718,10 @@
    "unite": "mm",
    "deduite": "distance entre l'aimant et le capteur angulaire"
   },
-  "l_ic": {
-   "valeur": 4,
-   "unite": "mm",
-   "deduite": "côté du boîtier du capteur angulaire (circuit intégré à souder)"
-  },
   "t_ic": {
-   "valeur": 0.9,
+   "valeur": 1.06,
    "unite": "mm",
-   "deduite": "épaisseur du boîtier du capteur"
+   "deduite": "épaisseur du capteur angulaire, soudure comprise (boîtier TSSOP16, JEDEC MO-153)"
   },
   "z_ic0": {
    "expr": "z_mh1 + g_cd",
@@ -808,6 +793,46 @@
    "unite": "mm",
    "deduite": "largeur de la nappe du codeur (6 conducteurs au pas de 1,27)"
   },
+  "e_web": {
+   "valeur": 0.17,
+   "unite": "mm",
+   "deduite": "nappes : demi-épaisseur du voile entre deux conducteurs"
+  },
+  "r_am1": {
+   "valeur": 0.24,
+   "unite": "mm",
+   "deduite": "conducteur AWG 26 : rayon du toron de 0,14 mm²"
+  },
+  "r_am2": {
+   "valeur": 0.19,
+   "unite": "mm",
+   "deduite": "conducteur AWG 28 : rayon du toron de 0,09 mm²"
+  },
+  "L_dn": {
+   "valeur": 2.5,
+   "unite": "mm",
+   "deduite": "conducteurs dénudés et étamés au bout de l'amorce"
+  },
+  "r_gt": {
+   "valeur": 0.48,
+   "unite": "mm",
+   "deduite": "soudures des nappes : rayon"
+  },
+  "h_gt": {
+   "valeur": 0.5,
+   "unite": "mm",
+   "deduite": "soudures des nappes : hauteur"
+  },
+  "y_g2": {
+   "expr": "y_fl - r_gt - e_sh",
+   "unite": "mm",
+   "deduite": "soudures de la nappe du codeur, au bord du méplat de la carte"
+  },
+  "a_mp": {
+   "expr": "degrees(asin(y_fl / r_pcb))",
+   "unite": "deg",
+   "deduite": "méplat de la carte du codeur : angle de ses coins"
+  },
   "L_cab": {
    "valeur": 10,
    "unite": "mm",
@@ -857,6 +882,11 @@
    "valeur": 0.25,
    "unite": "mm",
    "deduite": "épaisseur de la cage en tôle"
+  },
+  "ch_r": {
+   "valeur": 0.15,
+   "unite": "mm",
+   "deduite": "flasques des roulements : tôle et retrait"
   },
   "ch_a": {
    "valeur": 0.2,
@@ -1291,7 +1321,7 @@
   {
    "nom": "codeur_hall_carte",
    "groupe": "servo",
-   "matiere": "pcb",
+   "matiere": "fr4",
    "matiere_source": {
     "deduite": "couronne de circuit imprimé au dos du bobinage (F4 repère 11 : collerette d'où partent les fils)"
    },
@@ -1303,24 +1333,60 @@
    "fiche": "fh_hall",
    "construction": [
     {
-     "revolution": {
-      "profil": [
-       [
-        "r_hc0",
-        "z_b1"
-       ],
-       [
-        "r_ci - e_sh",
-        "z_b1"
-       ],
-       [
-        "r_ci - e_sh",
-        "z_hc1"
-       ],
-       [
-        "r_hc0",
-        "z_hc1"
-       ]
+     "transformer": {
+      "forme": {
+       "circuit": {
+        "nom": "hall",
+        "partie": "ame"
+       }
+      },
+      "rotation": [
+       {
+        "axe": "x",
+        "angle": 180
+       }
+      ],
+      "translation": [
+       0,
+       0,
+       "z_b1"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "codeur_hall_epargne",
+   "groupe": "servo",
+   "matiere": "epargne",
+   "matiere_source": {
+    "deduite": "vernis épargne vert"
+   },
+   "role": "couronne des capteurs de Hall : vernis épargne",
+   "animation": "fixe",
+   "eclate": [
+    0.6
+   ],
+   "fiche": "fh_hall",
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "circuit": {
+        "nom": "hall",
+        "partie": "epargne"
+       }
+      },
+      "rotation": [
+       {
+        "axe": "x",
+        "angle": 180
+       }
+      ],
+      "translation": [
+       0,
+       0,
+       "z_b1"
       ]
      }
     }
@@ -1331,40 +1397,132 @@
    "groupe": "servo",
    "matiere": "puce",
    "matiere_source": {
-    "deduite": "capteurs de Hall numériques en boîtier plastique (F1 p. 1 : « Hall sensors digital »)"
+    "deduite": "capteurs de Hall numériques en boîtier SOT-23 (F1 p. 1 : « Hall sensors digital » ; boîtier non publié)"
    },
    "role": "{n_h} capteurs de Hall à 60° : ils lisent les pôles de l'aimant pour la commutation des phases",
    "animation": "fixe",
    "eclate": [
-    0.5
+    0.6
    ],
    "fiche": "fh_hall",
    "construction": [
     {
-     "motif": {
+     "transformer": {
       "forme": {
-       "boite": {
-        "x": [
-         "-w_h / 2",
-         "w_h / 2"
+       "circuit": {
+        "nom": "hall",
+        "partie": "noir"
+       }
+      },
+      "rotation": [
+       {
+        "axe": "x",
+        "angle": 180
+       }
+      ],
+      "translation": [
+       0,
+       0,
+       "z_b1"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "codeur_hall_soudures",
+   "groupe": "servo",
+   "matiere": "etain",
+   "matiere_source": {
+    "deduite": "soudures à l'étain"
+   },
+   "role": "couronne des capteurs de Hall : pattes des capteurs, soudures des conducteurs de la nappe",
+   "animation": "fixe",
+   "eclate": [
+    0.6
+   ],
+   "fiche": "fh_hall",
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "circuit": {
+          "nom": "hall",
+          "partie": "etain"
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 180
+         }
         ],
-        "y": [
-         "-l_h / 2",
-         "l_h / 2"
-        ],
-        "z": [
-         "z_b1 - t_h",
+        "translation": [
+         0,
+         0,
          "z_b1"
         ]
        }
       },
-      "nombre": "n_h",
-      "rayon": "r_h",
-      "depart": "90 - a_h",
-      "pas": "a_h"
+      {
+       "transformer": {
+        "forme": {
+         "circuit": {
+          "nom": "hall_dos",
+          "partie": "etain"
+         }
+        },
+        "translation": [
+         0,
+         0,
+         "z_hc1"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "codeur_hall_repere",
+   "groupe": "servo",
+   "matiere": "serigraphie",
+   "matiere_source": {
+    "deduite": "encre blanche"
+   },
+   "role": "couronne des capteurs de Hall : repères",
+   "animation": "fixe",
+   "eclate": [
+    0.6
+   ],
+   "fiche": "fh_hall",
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "circuit": {
+        "nom": "hall",
+        "partie": "serigraphie"
+       }
+      },
+      "rotation": [
+       {
+        "axe": "x",
+        "angle": 180
+       }
+      ],
+      "translation": [
+       0,
+       0,
+       "z_b1"
+      ]
      }
     }
-   ]
+   ],
+   "detail": true
   },
   {
    "nom": "flasque_arriere",
@@ -1826,6 +1984,226 @@
    ]
   },
   {
+   "nom": "roulement_avant_flasque_avant",
+   "groupe": "servo",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "roulement graissé à vie, à deux flasques (ZZ) en tôle emboutie"
+   },
+   "role": "roulement : flasque avant, qui garde la graisse",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "detail": true,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "(d_ra + D_ra) / 2 / 2 - k_ep * Dw_ra + ch_r / 2",
+        "(0) + (ch_r / 2)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra - ch_r",
+        "(0) + (ch_r / 2)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra - ch_r / 2",
+        "(0) + (ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra",
+        "(0) + (ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra",
+        "(0) + (2 * ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra - ch_r",
+        "(0) + (2 * ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra - (1 + 1 / 2) * ch_r",
+        "(0) + ((1 + 1 / 2) * ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 - k_ep * Dw_ra + ch_r / 2",
+        "(0) + ((1 + 1 / 2) * ch_r)"
+       ]
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    -1.7000000000000002
+   ]
+  },
+  {
+   "nom": "roulement_avant_flasque_arriere",
+   "groupe": "servo",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "roulement graissé à vie, à deux flasques (ZZ) en tôle emboutie"
+   },
+   "role": "roulement : flasque arrière, qui garde la graisse",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "detail": true,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "(d_ra + D_ra) / 2 / 2 - k_ep * Dw_ra + ch_r / 2",
+        "(0) + B_ra - ((1 + 1 / 2) * ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra - (1 + 1 / 2) * ch_r",
+        "(0) + B_ra - ((1 + 1 / 2) * ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra - ch_r",
+        "(0) + B_ra - (2 * ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra",
+        "(0) + B_ra - (2 * ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra",
+        "(0) + B_ra - (ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra - ch_r / 2",
+        "(0) + B_ra - (ch_r)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 + k_ep * Dw_ra - ch_r",
+        "(0) + B_ra - (ch_r / 2)"
+       ],
+       [
+        "(d_ra + D_ra) / 2 / 2 - k_ep * Dw_ra + ch_r / 2",
+        "(0) + B_ra - (ch_r / 2)"
+       ]
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    -1.5
+   ]
+  },
+  {
+   "nom": "roulement_arriere_flasque_avant",
+   "groupe": "servo",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "roulement graissé à vie, à deux flasques (ZZ) en tôle emboutie"
+   },
+   "role": "roulement : flasque avant, qui garde la graisse",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "detail": true,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "(d_rr + D_rr) / 2 / 2 - k_ep * Dw_rr + ch_r / 2",
+        "(z_rr0) + (ch_r / 2)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr - ch_r",
+        "(z_rr0) + (ch_r / 2)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr - ch_r / 2",
+        "(z_rr0) + (ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr",
+        "(z_rr0) + (ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr",
+        "(z_rr0) + (2 * ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr - ch_r",
+        "(z_rr0) + (2 * ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr - (1 + 1 / 2) * ch_r",
+        "(z_rr0) + ((1 + 1 / 2) * ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 - k_ep * Dw_rr + ch_r / 2",
+        "(z_rr0) + ((1 + 1 / 2) * ch_r)"
+       ]
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    0.9
+   ]
+  },
+  {
+   "nom": "roulement_arriere_flasque_arriere",
+   "groupe": "servo",
+   "matiere": "acier",
+   "matiere_source": {
+    "deduite": "roulement graissé à vie, à deux flasques (ZZ) en tôle emboutie"
+   },
+   "role": "roulement : flasque arrière, qui garde la graisse",
+   "animation": "fixe",
+   "fiche": "roulement_billes",
+   "detail": true,
+   "construction": [
+    {
+     "revolution": {
+      "profil": [
+       [
+        "(d_rr + D_rr) / 2 / 2 - k_ep * Dw_rr + ch_r / 2",
+        "(z_rr0) + B_rr - ((1 + 1 / 2) * ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr - (1 + 1 / 2) * ch_r",
+        "(z_rr0) + B_rr - ((1 + 1 / 2) * ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr - ch_r",
+        "(z_rr0) + B_rr - (2 * ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr",
+        "(z_rr0) + B_rr - (2 * ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr",
+        "(z_rr0) + B_rr - (ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr - ch_r / 2",
+        "(z_rr0) + B_rr - (ch_r)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 + k_ep * Dw_rr - ch_r",
+        "(z_rr0) + B_rr - (ch_r / 2)"
+       ],
+       [
+        "(d_rr + D_rr) / 2 / 2 - k_ep * Dw_rr + ch_r / 2",
+        "(z_rr0) + B_rr - (ch_r / 2)"
+       ]
+      ]
+     }
+    }
+   ],
+   "eclate": [
+    1.1
+   ]
+  },
+  {
    "nom": "roulement_arriere_ressort",
    "groupe": "servo",
    "matiere": "ressort",
@@ -2170,28 +2548,32 @@
    "groupe": "servo",
    "matiere": "puce",
    "matiere_source": {
-    "source": "F3",
-    "ou": "p. 1 : « captured using an angular sensor » (capteur angulaire en circuit intégré, déduit)"
+    "deduite": "capteur angulaire en circuit intégré (F3 p. 1 : « captured using an angular sensor » ; boîtier non publié)"
    },
    "role": "codeur : capteur angulaire face à l'aimant ({n_traits} traits par tour, voies A, B et index)",
    "animation": "fixe",
    "eclate": [
-    3.0
+    3.1
    ],
    "fiche": "fh_codeur",
    "construction": [
     {
-     "boite": {
-      "x": [
-       "-l_ic / 2",
-       "l_ic / 2"
+     "transformer": {
+      "forme": {
+       "circuit": {
+        "nom": "codeur_avant",
+        "partie": "noir"
+       }
+      },
+      "rotation": [
+       {
+        "axe": "x",
+        "angle": 180
+       }
       ],
-      "y": [
-       "-l_ic / 2",
-       "l_ic / 2"
-      ],
-      "z": [
-       "z_ic0",
+      "translation": [
+       0,
+       0,
        "z_pcb"
       ]
      }
@@ -2201,7 +2583,7 @@
   {
    "nom": "codeur_carte",
    "groupe": "servo",
-   "matiere": "pcb",
+   "matiere": "fr4",
    "matiere_source": {
     "deduite": "circuit imprimé verre-époxy (F4 repère 5 : « Encoder board »)"
    },
@@ -2213,35 +2595,311 @@
    "fiche": "fh_codeur",
    "construction": [
     {
-     "cylindre": {
-      "r": "r_pcb",
-      "z": [
-       "z_pcb",
+     "transformer": {
+      "forme": {
+       "circuit": {
+        "nom": "codeur",
+        "partie": "ame"
+       }
+      },
+      "translation": [
+       0,
+       0,
        "z_pcb + e_pcb"
       ]
      }
-    },
+    }
+   ]
+  },
+  {
+   "nom": "codeur_epargne",
+   "groupe": "servo",
+   "matiere": "epargne",
+   "matiere_source": {
+    "deduite": "vernis épargne vert"
+   },
+   "role": "codeur : vernis épargne de la carte",
+   "animation": "fixe",
+   "eclate": [
+    3.1
+   ],
+   "fiche": "fh_codeur",
+   "construction": [
     {
-     "percer": [
+     "transformer": {
+      "forme": {
+       "circuit": {
+        "nom": "codeur",
+        "partie": "epargne"
+       }
+      },
+      "translation": [
+       0,
+       0,
+       "z_pcb + e_pcb"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nom": "codeur_pistes",
+   "groupe": "servo",
+   "matiere": "epargne_cuivre",
+   "matiere_source": {
+    "deduite": "cuivre de 35 µm sous le vernis"
+   },
+   "role": "codeur : pistes et vias (tracé non publié)",
+   "animation": "fixe",
+   "eclate": [
+    3.1
+   ],
+   "fiche": "fh_codeur",
+   "construction": [
+    {
+     "fusion": [
       {
-       "boite": {
-        "x": [
-         "-(r_pcb + eps_o)",
-         "r_pcb + eps_o"
+       "transformer": {
+        "forme": {
+         "circuit": {
+          "nom": "codeur",
+          "partie": "pistes"
+         }
+        },
+        "translation": [
+         0,
+         0,
+         "z_pcb + e_pcb"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "circuit": {
+          "nom": "codeur_avant",
+          "partie": "pistes"
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 180
+         }
         ],
-        "y": [
-         "y_fl",
-         "r_pcb + eps_o"
-        ],
-        "z": [
-         "z_pcb - eps_o",
-         "z_pcb + e_pcb + eps_o"
+        "translation": [
+         0,
+         0,
+         "z_pcb"
         ]
        }
       }
      ]
     }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "codeur_puce",
+   "groupe": "servo",
+   "matiere": "puce",
+   "matiere_source": {
+    "deduite": "boîtiers en résine noire"
+   },
+   "role": "codeur : circuits de la carte (interpolation, émetteur de ligne)",
+   "animation": "fixe",
+   "eclate": [
+    3.1
+   ],
+   "fiche": "fh_codeur",
+   "construction": [
+    {
+     "transformer": {
+      "forme": {
+       "circuit": {
+        "nom": "codeur",
+        "partie": "noir"
+       }
+      },
+      "translation": [
+       0,
+       0,
+       "z_pcb + e_pcb"
+      ]
+     }
+    }
    ]
+  },
+  {
+   "nom": "codeur_pattes",
+   "groupe": "servo",
+   "matiere": "etain",
+   "matiere_source": {
+    "deduite": "pattes et soudures étamées"
+   },
+   "role": "codeur : pattes, pastilles et soudures",
+   "animation": "fixe",
+   "eclate": [
+    3.1
+   ],
+   "fiche": "fh_codeur",
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "circuit": {
+          "nom": "codeur",
+          "partie": "etain"
+         }
+        },
+        "translation": [
+         0,
+         0,
+         "z_pcb + e_pcb"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "circuit": {
+          "nom": "codeur_avant",
+          "partie": "etain"
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "z_pcb"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "codeur_condensateurs",
+   "groupe": "servo",
+   "matiere": "ceramique",
+   "matiere_source": {
+    "deduite": "condensateurs céramiques"
+   },
+   "role": "codeur : condensateurs céramiques",
+   "animation": "fixe",
+   "eclate": [
+    3.1
+   ],
+   "fiche": "fh_codeur",
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "circuit": {
+          "nom": "codeur",
+          "partie": "ceramique"
+         }
+        },
+        "translation": [
+         0,
+         0,
+         "z_pcb + e_pcb"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "circuit": {
+          "nom": "codeur_avant",
+          "partie": "ceramique"
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "z_pcb"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
+  },
+  {
+   "nom": "codeur_repere",
+   "groupe": "servo",
+   "matiere": "serigraphie",
+   "matiere_source": {
+    "deduite": "encre blanche"
+   },
+   "role": "codeur : sérigraphie de la carte et marquage des boîtiers",
+   "animation": "fixe",
+   "eclate": [
+    3.1
+   ],
+   "fiche": "fh_codeur",
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "circuit": {
+          "nom": "codeur",
+          "partie": "serigraphie"
+         }
+        },
+        "translation": [
+         0,
+         0,
+         "z_pcb + e_pcb"
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "circuit": {
+          "nom": "codeur_avant",
+          "partie": "serigraphie"
+         }
+        },
+        "rotation": [
+         {
+          "axe": "x",
+          "angle": 180
+         }
+        ],
+        "translation": [
+         0,
+         0,
+         "z_pcb"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "detail": true
   },
   {
    "nom": "capot_codeur",
@@ -2365,18 +3023,212 @@
    "fiche": "fh_nappe",
    "construction": [
     {
-     "boite": {
-      "x": [
-       "-w_r1 / 2",
-       "w_r1 / 2"
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         {
+          "arc": {
+           "centre": [
+            "(0 - (n_c1 - 1) / 2) * w_pas",
+            "y_r1 + t_r1 / 2"
+           ],
+           "rayon": "t_r1 / 2",
+           "de": "180",
+           "a": "360 - degrees(asin(e_web / (t_r1 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "(1 - (n_c1 - 1) / 2) * w_pas",
+            "y_r1 + t_r1 / 2"
+           ],
+           "rayon": "t_r1 / 2",
+           "de": "180 + degrees(asin(e_web / (t_r1 / 2)))",
+           "a": "360 - degrees(asin(e_web / (t_r1 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "(2 - (n_c1 - 1) / 2) * w_pas",
+            "y_r1 + t_r1 / 2"
+           ],
+           "rayon": "t_r1 / 2",
+           "de": "180 + degrees(asin(e_web / (t_r1 / 2)))",
+           "a": "360 - degrees(asin(e_web / (t_r1 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "((2 * 1 + 1) - (n_c1 - 1) / 2) * w_pas",
+            "y_r1 + t_r1 / 2"
+           ],
+           "rayon": "t_r1 / 2",
+           "de": "180 + degrees(asin(e_web / (t_r1 / 2)))",
+           "a": "360 - degrees(asin(e_web / (t_r1 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "((2 * 2 + 0) - (n_c1 - 1) / 2) * w_pas",
+            "y_r1 + t_r1 / 2"
+           ],
+           "rayon": "t_r1 / 2",
+           "de": "180 + degrees(asin(e_web / (t_r1 / 2)))",
+           "a": "360 - degrees(asin(e_web / (t_r1 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "((2 * 2 + 1) - (n_c1 - 1) / 2) * w_pas",
+            "y_r1 + t_r1 / 2"
+           ],
+           "rayon": "t_r1 / 2",
+           "de": "180 + degrees(asin(e_web / (t_r1 / 2)))",
+           "a": "360 - degrees(asin(e_web / (t_r1 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "((2 * (2 * 1 + 1) + 0) - (n_c1 - 1) / 2) * w_pas",
+            "y_r1 + t_r1 / 2"
+           ],
+           "rayon": "t_r1 / 2",
+           "de": "180 + degrees(asin(e_web / (t_r1 / 2)))",
+           "a": "360 - degrees(asin(e_web / (t_r1 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "((2 * (2 * 1 + 1) + 1) - (n_c1 - 1) / 2) * w_pas",
+            "y_r1 + t_r1 / 2"
+           ],
+           "rayon": "t_r1 / 2",
+           "de": "180 + degrees(asin(e_web / (t_r1 / 2)))",
+           "a": "360",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "((2 * (2 * 1 + 1) + 1) - (n_c1 - 1) / 2) * w_pas",
+            "y_r1 + t_r1 / 2"
+           ],
+           "rayon": "t_r1 / 2",
+           "de": "degrees(asin(e_web / (t_r1 / 2)))",
+           "a": "180 - degrees(asin(e_web / (t_r1 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "((2 * (2 * 1 + 1) + 0) - (n_c1 - 1) / 2) * w_pas",
+            "y_r1 + t_r1 / 2"
+           ],
+           "rayon": "t_r1 / 2",
+           "de": "degrees(asin(e_web / (t_r1 / 2)))",
+           "a": "180 - degrees(asin(e_web / (t_r1 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "((2 * 2 + 1) - (n_c1 - 1) / 2) * w_pas",
+            "y_r1 + t_r1 / 2"
+           ],
+           "rayon": "t_r1 / 2",
+           "de": "degrees(asin(e_web / (t_r1 / 2)))",
+           "a": "180 - degrees(asin(e_web / (t_r1 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "((2 * 2 + 0) - (n_c1 - 1) / 2) * w_pas",
+            "y_r1 + t_r1 / 2"
+           ],
+           "rayon": "t_r1 / 2",
+           "de": "degrees(asin(e_web / (t_r1 / 2)))",
+           "a": "180 - degrees(asin(e_web / (t_r1 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "((2 * 1 + 1) - (n_c1 - 1) / 2) * w_pas",
+            "y_r1 + t_r1 / 2"
+           ],
+           "rayon": "t_r1 / 2",
+           "de": "degrees(asin(e_web / (t_r1 / 2)))",
+           "a": "180 - degrees(asin(e_web / (t_r1 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "(2 - (n_c1 - 1) / 2) * w_pas",
+            "y_r1 + t_r1 / 2"
+           ],
+           "rayon": "t_r1 / 2",
+           "de": "degrees(asin(e_web / (t_r1 / 2)))",
+           "a": "180 - degrees(asin(e_web / (t_r1 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "(1 - (n_c1 - 1) / 2) * w_pas",
+            "y_r1 + t_r1 / 2"
+           ],
+           "rayon": "t_r1 / 2",
+           "de": "degrees(asin(e_web / (t_r1 / 2)))",
+           "a": "180 - degrees(asin(e_web / (t_r1 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "(0 - (n_c1 - 1) / 2) * w_pas",
+            "y_r1 + t_r1 / 2"
+           ],
+           "rayon": "t_r1 / 2",
+           "de": "degrees(asin(e_web / (t_r1 / 2)))",
+           "a": "180 - degrees(asin(e_web / (t_r1 / 2)))",
+           "pas": 8
+          }
+         }
+        ]
+       }
       ],
-      "y": [
-       "y_r1",
-       "y_r1 + t_r1"
-      ],
-      "z": [
-       "z_hc1",
-       "L1 + L_cab"
+      "couches": [
+       {
+        "z": "z_hc1 + 2 * h_gt"
+       },
+       {
+        "z": "L1 + L_cab"
+       }
       ]
      }
     }
@@ -2398,24 +3250,1065 @@
    "fiche": "fh_nappe",
    "construction": [
     {
-     "boite": {
-      "x": [
-       "-w_r2 / 2",
-       "w_r2 / 2"
+     "prisme": {
+      "contours": [
+       {
+        "polygone": [
+         {
+          "arc": {
+           "centre": [
+            "(0 - (n_c2 - 1) / 2) * w_pas",
+            "y_r2 + t_r2 / 2"
+           ],
+           "rayon": "t_r2 / 2",
+           "de": "180",
+           "a": "360 - degrees(asin(e_web / (t_r2 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "(1 - (n_c2 - 1) / 2) * w_pas",
+            "y_r2 + t_r2 / 2"
+           ],
+           "rayon": "t_r2 / 2",
+           "de": "180 + degrees(asin(e_web / (t_r2 / 2)))",
+           "a": "360 - degrees(asin(e_web / (t_r2 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "(2 - (n_c2 - 1) / 2) * w_pas",
+            "y_r2 + t_r2 / 2"
+           ],
+           "rayon": "t_r2 / 2",
+           "de": "180 + degrees(asin(e_web / (t_r2 / 2)))",
+           "a": "360 - degrees(asin(e_web / (t_r2 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "((2 * 1 + 1) - (n_c2 - 1) / 2) * w_pas",
+            "y_r2 + t_r2 / 2"
+           ],
+           "rayon": "t_r2 / 2",
+           "de": "180 + degrees(asin(e_web / (t_r2 / 2)))",
+           "a": "360 - degrees(asin(e_web / (t_r2 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "((2 * 2 + 0) - (n_c2 - 1) / 2) * w_pas",
+            "y_r2 + t_r2 / 2"
+           ],
+           "rayon": "t_r2 / 2",
+           "de": "180 + degrees(asin(e_web / (t_r2 / 2)))",
+           "a": "360 - degrees(asin(e_web / (t_r2 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "((2 * 2 + 1) - (n_c2 - 1) / 2) * w_pas",
+            "y_r2 + t_r2 / 2"
+           ],
+           "rayon": "t_r2 / 2",
+           "de": "180 + degrees(asin(e_web / (t_r2 / 2)))",
+           "a": "360",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "((2 * 2 + 1) - (n_c2 - 1) / 2) * w_pas",
+            "y_r2 + t_r2 / 2"
+           ],
+           "rayon": "t_r2 / 2",
+           "de": "degrees(asin(e_web / (t_r2 / 2)))",
+           "a": "180 - degrees(asin(e_web / (t_r2 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "((2 * 2 + 0) - (n_c2 - 1) / 2) * w_pas",
+            "y_r2 + t_r2 / 2"
+           ],
+           "rayon": "t_r2 / 2",
+           "de": "degrees(asin(e_web / (t_r2 / 2)))",
+           "a": "180 - degrees(asin(e_web / (t_r2 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "((2 * 1 + 1) - (n_c2 - 1) / 2) * w_pas",
+            "y_r2 + t_r2 / 2"
+           ],
+           "rayon": "t_r2 / 2",
+           "de": "degrees(asin(e_web / (t_r2 / 2)))",
+           "a": "180 - degrees(asin(e_web / (t_r2 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "(2 - (n_c2 - 1) / 2) * w_pas",
+            "y_r2 + t_r2 / 2"
+           ],
+           "rayon": "t_r2 / 2",
+           "de": "degrees(asin(e_web / (t_r2 / 2)))",
+           "a": "180 - degrees(asin(e_web / (t_r2 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "(1 - (n_c2 - 1) / 2) * w_pas",
+            "y_r2 + t_r2 / 2"
+           ],
+           "rayon": "t_r2 / 2",
+           "de": "degrees(asin(e_web / (t_r2 / 2)))",
+           "a": "180 - degrees(asin(e_web / (t_r2 / 2)))",
+           "pas": 8
+          }
+         },
+         {
+          "arc": {
+           "centre": [
+            "(0 - (n_c2 - 1) / 2) * w_pas",
+            "y_r2 + t_r2 / 2"
+           ],
+           "rayon": "t_r2 / 2",
+           "de": "degrees(asin(e_web / (t_r2 / 2)))",
+           "a": "180 - degrees(asin(e_web / (t_r2 / 2)))",
+           "pas": 8
+          }
+         }
+        ]
+       }
       ],
-      "y": [
-       "y_r2",
-       "y_r2 + t_r2"
-      ],
-      "z": [
-       "z_pcb + e_pcb",
-       "L1 + L_cab"
+      "couches": [
+       {
+        "z": "z_pcb + e_pcb + (2 + 1) * h_gt"
+       },
+       {
+        "z": "L1 + L_cab"
+       }
       ]
      }
     }
    ]
+  },
+  {
+   "nom": "cable_ames",
+   "groupe": "servo",
+   "matiere": "etain",
+   "matiere_source": {
+    "deduite": "torons de cuivre étamés"
+   },
+   "role": "conducteurs des deux nappes, dénudés à leurs bouts",
+   "animation": "fixe",
+   "eclate": [
+    3.4
+   ],
+   "fiche": "fh_nappe",
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "tube": {
+        "chemin": [
+         [
+          "(0 - (n_c1 - 1) / 2) * w_pas",
+          "y_r1 + t_r1 / 2",
+          "z_hc1 + h_gt / 2"
+         ],
+         [
+          "(0 - (n_c1 - 1) / 2) * w_pas",
+          "y_r1 + t_r1 / 2",
+          "z_hc1 + 2 * h_gt + e_sh"
+         ]
+        ],
+        "r": "r_am1",
+        "segments_section": 8
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "(1 - (n_c1 - 1) / 2) * w_pas",
+          "y_r1 + t_r1 / 2",
+          "z_hc1 + h_gt / 2"
+         ],
+         [
+          "(1 - (n_c1 - 1) / 2) * w_pas",
+          "y_r1 + t_r1 / 2",
+          "z_hc1 + 2 * h_gt + e_sh"
+         ]
+        ],
+        "r": "r_am1",
+        "segments_section": 8
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "(2 - (n_c1 - 1) / 2) * w_pas",
+          "y_r1 + t_r1 / 2",
+          "z_hc1 + h_gt / 2"
+         ],
+         [
+          "(2 - (n_c1 - 1) / 2) * w_pas",
+          "y_r1 + t_r1 / 2",
+          "z_hc1 + 2 * h_gt + e_sh"
+         ]
+        ],
+        "r": "r_am1",
+        "segments_section": 8
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "((2 * 1 + 1) - (n_c1 - 1) / 2) * w_pas",
+          "y_r1 + t_r1 / 2",
+          "z_hc1 + h_gt / 2"
+         ],
+         [
+          "((2 * 1 + 1) - (n_c1 - 1) / 2) * w_pas",
+          "y_r1 + t_r1 / 2",
+          "z_hc1 + 2 * h_gt + e_sh"
+         ]
+        ],
+        "r": "r_am1",
+        "segments_section": 8
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "((2 * 2 + 0) - (n_c1 - 1) / 2) * w_pas",
+          "y_r1 + t_r1 / 2",
+          "z_hc1 + h_gt / 2"
+         ],
+         [
+          "((2 * 2 + 0) - (n_c1 - 1) / 2) * w_pas",
+          "y_r1 + t_r1 / 2",
+          "z_hc1 + 2 * h_gt + e_sh"
+         ]
+        ],
+        "r": "r_am1",
+        "segments_section": 8
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "((2 * 2 + 1) - (n_c1 - 1) / 2) * w_pas",
+          "y_r1 + t_r1 / 2",
+          "z_hc1 + h_gt / 2"
+         ],
+         [
+          "((2 * 2 + 1) - (n_c1 - 1) / 2) * w_pas",
+          "y_r1 + t_r1 / 2",
+          "z_hc1 + 2 * h_gt + e_sh"
+         ]
+        ],
+        "r": "r_am1",
+        "segments_section": 8
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "((2 * (2 * 1 + 1) + 0) - (n_c1 - 1) / 2) * w_pas",
+          "y_r1 + t_r1 / 2",
+          "z_hc1 + h_gt / 2"
+         ],
+         [
+          "((2 * (2 * 1 + 1) + 0) - (n_c1 - 1) / 2) * w_pas",
+          "y_r1 + t_r1 / 2",
+          "z_hc1 + 2 * h_gt + e_sh"
+         ]
+        ],
+        "r": "r_am1",
+        "segments_section": 8
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "((2 * (2 * 1 + 1) + 1) - (n_c1 - 1) / 2) * w_pas",
+          "y_r1 + t_r1 / 2",
+          "z_hc1 + h_gt / 2"
+         ],
+         [
+          "((2 * (2 * 1 + 1) + 1) - (n_c1 - 1) / 2) * w_pas",
+          "y_r1 + t_r1 / 2",
+          "z_hc1 + 2 * h_gt + e_sh"
+         ]
+        ],
+        "r": "r_am1",
+        "segments_section": 8
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_am1",
+        "z": [
+         "L1 + L_cab - e_sh",
+         "L1 + L_cab + L_dn"
+        ],
+        "centre": [
+         "(0 - (n_c1 - 1) / 2) * w_pas",
+         "y_r1 + t_r1 / 2"
+        ],
+        "segments": 10
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_am1",
+        "z": [
+         "L1 + L_cab - e_sh",
+         "L1 + L_cab + L_dn"
+        ],
+        "centre": [
+         "(1 - (n_c1 - 1) / 2) * w_pas",
+         "y_r1 + t_r1 / 2"
+        ],
+        "segments": 10
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_am1",
+        "z": [
+         "L1 + L_cab - e_sh",
+         "L1 + L_cab + L_dn"
+        ],
+        "centre": [
+         "(2 - (n_c1 - 1) / 2) * w_pas",
+         "y_r1 + t_r1 / 2"
+        ],
+        "segments": 10
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_am1",
+        "z": [
+         "L1 + L_cab - e_sh",
+         "L1 + L_cab + L_dn"
+        ],
+        "centre": [
+         "((2 * 1 + 1) - (n_c1 - 1) / 2) * w_pas",
+         "y_r1 + t_r1 / 2"
+        ],
+        "segments": 10
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_am1",
+        "z": [
+         "L1 + L_cab - e_sh",
+         "L1 + L_cab + L_dn"
+        ],
+        "centre": [
+         "((2 * 2 + 0) - (n_c1 - 1) / 2) * w_pas",
+         "y_r1 + t_r1 / 2"
+        ],
+        "segments": 10
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_am1",
+        "z": [
+         "L1 + L_cab - e_sh",
+         "L1 + L_cab + L_dn"
+        ],
+        "centre": [
+         "((2 * 2 + 1) - (n_c1 - 1) / 2) * w_pas",
+         "y_r1 + t_r1 / 2"
+        ],
+        "segments": 10
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_am1",
+        "z": [
+         "L1 + L_cab - e_sh",
+         "L1 + L_cab + L_dn"
+        ],
+        "centre": [
+         "((2 * (2 * 1 + 1) + 0) - (n_c1 - 1) / 2) * w_pas",
+         "y_r1 + t_r1 / 2"
+        ],
+        "segments": 10
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_am1",
+        "z": [
+         "L1 + L_cab - e_sh",
+         "L1 + L_cab + L_dn"
+        ],
+        "centre": [
+         "((2 * (2 * 1 + 1) + 1) - (n_c1 - 1) / 2) * w_pas",
+         "y_r1 + t_r1 / 2"
+        ],
+        "segments": 10
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "(0 - (n_c2 - 1) / 2) * w_pas",
+          "y_g2",
+          "z_pcb + e_pcb + h_gt / 2"
+         ],
+         [
+          "(0 - (n_c2 - 1) / 2) * w_pas",
+          "y_r2 + t_r2 / 2",
+          "z_pcb + e_pcb + (2 + 1) * h_gt + e_sh"
+         ]
+        ],
+        "r": "r_am2",
+        "segments_section": 8
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "(1 - (n_c2 - 1) / 2) * w_pas",
+          "y_g2",
+          "z_pcb + e_pcb + h_gt / 2"
+         ],
+         [
+          "(1 - (n_c2 - 1) / 2) * w_pas",
+          "y_r2 + t_r2 / 2",
+          "z_pcb + e_pcb + (2 + 1) * h_gt + e_sh"
+         ]
+        ],
+        "r": "r_am2",
+        "segments_section": 8
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "(2 - (n_c2 - 1) / 2) * w_pas",
+          "y_g2",
+          "z_pcb + e_pcb + h_gt / 2"
+         ],
+         [
+          "(2 - (n_c2 - 1) / 2) * w_pas",
+          "y_r2 + t_r2 / 2",
+          "z_pcb + e_pcb + (2 + 1) * h_gt + e_sh"
+         ]
+        ],
+        "r": "r_am2",
+        "segments_section": 8
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "((2 * 1 + 1) - (n_c2 - 1) / 2) * w_pas",
+          "y_g2",
+          "z_pcb + e_pcb + h_gt / 2"
+         ],
+         [
+          "((2 * 1 + 1) - (n_c2 - 1) / 2) * w_pas",
+          "y_r2 + t_r2 / 2",
+          "z_pcb + e_pcb + (2 + 1) * h_gt + e_sh"
+         ]
+        ],
+        "r": "r_am2",
+        "segments_section": 8
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "((2 * 2 + 0) - (n_c2 - 1) / 2) * w_pas",
+          "y_g2",
+          "z_pcb + e_pcb + h_gt / 2"
+         ],
+         [
+          "((2 * 2 + 0) - (n_c2 - 1) / 2) * w_pas",
+          "y_r2 + t_r2 / 2",
+          "z_pcb + e_pcb + (2 + 1) * h_gt + e_sh"
+         ]
+        ],
+        "r": "r_am2",
+        "segments_section": 8
+       }
+      },
+      {
+       "tube": {
+        "chemin": [
+         [
+          "((2 * 2 + 1) - (n_c2 - 1) / 2) * w_pas",
+          "y_g2",
+          "z_pcb + e_pcb + h_gt / 2"
+         ],
+         [
+          "((2 * 2 + 1) - (n_c2 - 1) / 2) * w_pas",
+          "y_r2 + t_r2 / 2",
+          "z_pcb + e_pcb + (2 + 1) * h_gt + e_sh"
+         ]
+        ],
+        "r": "r_am2",
+        "segments_section": 8
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_am2",
+        "z": [
+         "L1 + L_cab - e_sh",
+         "L1 + L_cab + L_dn"
+        ],
+        "centre": [
+         "(0 - (n_c2 - 1) / 2) * w_pas",
+         "y_r2 + t_r2 / 2"
+        ],
+        "segments": 10
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_am2",
+        "z": [
+         "L1 + L_cab - e_sh",
+         "L1 + L_cab + L_dn"
+        ],
+        "centre": [
+         "(1 - (n_c2 - 1) / 2) * w_pas",
+         "y_r2 + t_r2 / 2"
+        ],
+        "segments": 10
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_am2",
+        "z": [
+         "L1 + L_cab - e_sh",
+         "L1 + L_cab + L_dn"
+        ],
+        "centre": [
+         "(2 - (n_c2 - 1) / 2) * w_pas",
+         "y_r2 + t_r2 / 2"
+        ],
+        "segments": 10
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_am2",
+        "z": [
+         "L1 + L_cab - e_sh",
+         "L1 + L_cab + L_dn"
+        ],
+        "centre": [
+         "((2 * 1 + 1) - (n_c2 - 1) / 2) * w_pas",
+         "y_r2 + t_r2 / 2"
+        ],
+        "segments": 10
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_am2",
+        "z": [
+         "L1 + L_cab - e_sh",
+         "L1 + L_cab + L_dn"
+        ],
+        "centre": [
+         "((2 * 2 + 0) - (n_c2 - 1) / 2) * w_pas",
+         "y_r2 + t_r2 / 2"
+        ],
+        "segments": 10
+       }
+      },
+      {
+       "cylindre": {
+        "r": "r_am2",
+        "z": [
+         "L1 + L_cab - e_sh",
+         "L1 + L_cab + L_dn"
+        ],
+        "centre": [
+         "((2 * 2 + 1) - (n_c2 - 1) / 2) * w_pas",
+         "y_r2 + t_r2 / 2"
+        ],
+        "segments": 10
+       }
+      }
+     ]
+    }
+   ]
   }
  ],
+ "circuits": {
+  "codeur": {
+   "deduite": "implantation non publiée : boîtiers normalisés, une soudure par conducteur de la nappe",
+   "z": 0,
+   "e": "e_pcb",
+   "contours": [
+    {
+     "polygone": [
+      {
+       "arc": {
+        "centre": [
+         0,
+         0
+        ],
+        "rayon": "r_pcb",
+        "de": "180 - a_mp",
+        "a": "180 + 90"
+       }
+      },
+      [
+       0,
+       "-r_pcb"
+      ],
+      {
+       "arc": {
+        "centre": [
+         0,
+         0
+        ],
+        "rayon": "r_pcb",
+        "de": "-90",
+        "a": "a_mp"
+       }
+      }
+     ]
+    }
+   ],
+   "composants": [
+    [
+     "TSSOP16",
+     -4.2,
+     -1.4,
+     0,
+     "U1",
+     {
+      "marque": [
+       "IE3",
+       "1024"
+      ]
+     }
+    ],
+    [
+     "TSSOP8",
+     4.6,
+     -0.6,
+     0,
+     "U2",
+     {
+      "marque": [
+       "C31"
+      ]
+     }
+    ],
+    [
+     "C0603",
+     -3.6,
+     -6.2,
+     0,
+     "C1"
+    ],
+    [
+     "C0603",
+     4.4,
+     3.2,
+     0,
+     "C2"
+    ],
+    [
+     "R0402",
+     -0.2,
+     -6.2,
+     0,
+     "R1"
+    ],
+    [
+     "R0402",
+     2.4,
+     -4.2,
+     0,
+     "R2"
+    ],
+    [
+     "R0402",
+     5.4,
+     -4.2,
+     0,
+     "R3"
+    ],
+    [
+     "SOT23",
+     3.2,
+     -7.4,
+     0,
+     "Q1"
+    ],
+    [
+     "C0402",
+     -5.4,
+     3.2,
+     0,
+     "C3"
+    ],
+    [
+     "GOUTTE",
+     "(0 - (n_c2 - 1) / 2) * w_pas",
+     "y_g2",
+     0,
+     "",
+     {
+      "r": "r_gt",
+      "h": "h_gt",
+      "fil": "r_am2"
+     }
+    ],
+    [
+     "GOUTTE",
+     "(1 - (n_c2 - 1) / 2) * w_pas",
+     "y_g2",
+     0,
+     "",
+     {
+      "r": "r_gt",
+      "h": "h_gt",
+      "fil": "r_am2"
+     }
+    ],
+    [
+     "GOUTTE",
+     "(2 - (n_c2 - 1) / 2) * w_pas",
+     "y_g2",
+     0,
+     "",
+     {
+      "r": "r_gt",
+      "h": "h_gt",
+      "fil": "r_am2"
+     }
+    ],
+    [
+     "GOUTTE",
+     "(3 - (n_c2 - 1) / 2) * w_pas",
+     "y_g2",
+     0,
+     "",
+     {
+      "r": "r_gt",
+      "h": "h_gt",
+      "fil": "r_am2"
+     }
+    ],
+    [
+     "GOUTTE",
+     "(4 - (n_c2 - 1) / 2) * w_pas",
+     "y_g2",
+     0,
+     "",
+     {
+      "r": "r_gt",
+      "h": "h_gt",
+      "fil": "r_am2"
+     }
+    ],
+    [
+     "GOUTTE",
+     "(5 - (n_c2 - 1) / 2) * w_pas",
+     "y_g2",
+     0,
+     "",
+     {
+      "r": "r_gt",
+      "h": "h_gt",
+      "fil": "r_am2"
+     }
+    ]
+   ],
+   "textes": [
+    {
+     "t": "IE3",
+     "h": 0.9,
+     "centre": [
+      -0.6,
+      3.2
+     ]
+    }
+   ],
+   "h_repere": 0.75
+  },
+  "codeur_avant": {
+   "deduite": "implantation non publiée : boîtiers normalisés, une soudure par conducteur de la nappe",
+   "z": 0,
+   "e": "e_pcb",
+   "contours": [
+    {
+     "polygone": [
+      {
+       "arc": {
+        "centre": [
+         0,
+         0
+        ],
+        "rayon": "r_pcb",
+        "de": "180 - a_mp",
+        "a": "180 + 90"
+       }
+      },
+      [
+       0,
+       "-r_pcb"
+      ],
+      {
+       "arc": {
+        "centre": [
+         0,
+         0
+        ],
+        "rayon": "r_pcb",
+        "de": "-90",
+        "a": "a_mp"
+       }
+      }
+     ]
+    }
+   ],
+   "composants": [
+    [
+     "TSSOP16",
+     0,
+     0,
+     0,
+     "U3",
+     {
+      "marque": [
+       "AS50",
+       "1801"
+      ]
+     }
+    ],
+    [
+     "C0402",
+     5.4,
+     1.6,
+     90,
+     "C4"
+    ],
+    [
+     "C0402",
+     -5.4,
+     -1.6,
+     90,
+     "C5"
+    ]
+   ],
+   "textes": [],
+   "h_repere": 0.75
+  },
+  "hall": {
+   "deduite": "implantation non publiée : boîtiers normalisés, une soudure par conducteur de la nappe",
+   "z": 0,
+   "e": "e_hc",
+   "contours": [
+    {
+     "cercle": {
+      "r": "r_ci - e_sh"
+     }
+    },
+    {
+     "cercle": {
+      "r": "r_hc0"
+     }
+    }
+   ],
+   "composants": [
+    [
+     "SOT23",
+     "r_h * cos(radians(90 + (-1) * a_h))",
+     "-r_h * sin(radians(90 + (-1) * a_h))",
+     "-(-1) * a_h",
+     "H1"
+    ],
+    [
+     "SOT23",
+     "r_h * cos(radians(90 + (0) * a_h))",
+     "-r_h * sin(radians(90 + (0) * a_h))",
+     "-(0) * a_h",
+     "H2"
+    ],
+    [
+     "SOT23",
+     "r_h * cos(radians(90 + (1) * a_h))",
+     "-r_h * sin(radians(90 + (1) * a_h))",
+     "-(1) * a_h",
+     "H3"
+    ]
+   ],
+   "textes": [],
+   "h_repere": 0.75,
+   "routage": false
+  },
+  "hall_dos": {
+   "deduite": "implantation non publiée : boîtiers normalisés, une soudure par conducteur de la nappe",
+   "z": 0,
+   "e": "e_hc",
+   "contours": [
+    {
+     "cercle": {
+      "r": "r_ci - e_sh"
+     }
+    },
+    {
+     "cercle": {
+      "r": "r_hc0"
+     }
+    }
+   ],
+   "routage": false,
+   "textes": [],
+   "composants": [
+    [
+     "GOUTTE",
+     "(0 - (n_c1 - 1) / 2) * w_pas",
+     "y_r1 + t_r1 / 2",
+     0,
+     "",
+     {
+      "r": "r_gt",
+      "h": "h_gt",
+      "fil": "r_am1"
+     }
+    ],
+    [
+     "GOUTTE",
+     "(1 - (n_c1 - 1) / 2) * w_pas",
+     "y_r1 + t_r1 / 2",
+     0,
+     "",
+     {
+      "r": "r_gt",
+      "h": "h_gt",
+      "fil": "r_am1"
+     }
+    ],
+    [
+     "GOUTTE",
+     "(2 - (n_c1 - 1) / 2) * w_pas",
+     "y_r1 + t_r1 / 2",
+     0,
+     "",
+     {
+      "r": "r_gt",
+      "h": "h_gt",
+      "fil": "r_am1"
+     }
+    ],
+    [
+     "GOUTTE",
+     "(3 - (n_c1 - 1) / 2) * w_pas",
+     "y_r1 + t_r1 / 2",
+     0,
+     "",
+     {
+      "r": "r_gt",
+      "h": "h_gt",
+      "fil": "r_am1"
+     }
+    ],
+    [
+     "GOUTTE",
+     "(4 - (n_c1 - 1) / 2) * w_pas",
+     "y_r1 + t_r1 / 2",
+     0,
+     "",
+     {
+      "r": "r_gt",
+      "h": "h_gt",
+      "fil": "r_am1"
+     }
+    ],
+    [
+     "GOUTTE",
+     "(5 - (n_c1 - 1) / 2) * w_pas",
+     "y_r1 + t_r1 / 2",
+     0,
+     "",
+     {
+      "r": "r_gt",
+      "h": "h_gt",
+      "fil": "r_am1"
+     }
+    ],
+    [
+     "GOUTTE",
+     "(6 - (n_c1 - 1) / 2) * w_pas",
+     "y_r1 + t_r1 / 2",
+     0,
+     "",
+     {
+      "r": "r_gt",
+      "h": "h_gt",
+      "fil": "r_am1"
+     }
+    ],
+    [
+     "GOUTTE",
+     "(7 - (n_c1 - 1) / 2) * w_pas",
+     "y_r1 + t_r1 / 2",
+     0,
+     "",
+     {
+      "r": "r_gt",
+      "h": "h_gt",
+      "fil": "r_am1"
+     }
+    ]
+   ]
+  }
+ },
  "integration": {
   "titre": "micromoteur",
   "titre_de": "le micromoteur",
@@ -2599,6 +4492,10 @@
     "roulement_arriere_bague_int",
     "roulement_arriere_billes",
     "roulement_arriere_cage",
+    "roulement_avant_flasque_avant",
+    "roulement_avant_flasque_arriere",
+    "roulement_arriere_flasque_avant",
+    "roulement_arriere_flasque_arriere",
     "roulement_arriere_ressort"
    ],
    "r": "Roulements 693 ZZ à l’avant, 683 AZZ à l’arrière, préchargés par une rondelle ondulée."
@@ -2609,11 +4506,20 @@
    "cat": "capteur",
    "pieces": [
     "codeur_hall_carte",
+    "codeur_hall_epargne",
     "codeur_hall",
+    "codeur_hall_soudures",
+    "codeur_hall_repere",
     "codeur_moyeu",
     "codeur_aimant",
     "codeur_tete",
-    "codeur_carte"
+    "codeur_carte",
+    "codeur_epargne",
+    "codeur_pistes",
+    "codeur_puce",
+    "codeur_pattes",
+    "codeur_condensateurs",
+    "codeur_repere"
    ],
    "r": "Codeur magnétique IE3-1024 à l’arrière ; trois capteurs de Hall au dos du bobinage pour la commutation."
   },
@@ -2628,7 +4534,8 @@
     "capot_codeur",
     "capot_codeur_dessus",
     "cable_puissance",
-    "cable_codeur"
+    "cable_codeur",
+    "cable_ames"
    ],
    "r": "Bride, carter inox, flasque arrière, boîtier du codeur ; deux nappes."
   }
@@ -2747,7 +4654,7 @@
    "y_min": "-R_c",
    "y_max": "R_c",
    "z_min": "-L_a",
-   "z_max": "L1 + L_cab"
+   "z_max": "L1 + L_cab + L_dn"
   },
   "mesures": [
    {
@@ -2811,7 +4718,8 @@
    "tol": 0.3,
    "exclure": [
     "cable_puissance",
-    "cable_codeur"
+    "cable_codeur",
+    "cable_ames"
    ],
    "note": "masse publiée du moteur (65 g) et du codeur (13,5 g, « typ. ») ; nappes exclues (amorces) ; intérieur non publié (épaisseurs, matières des flasques et du boîtier du codeur déduites)",
    "masses_volumiques": {
@@ -2824,7 +4732,12 @@
     "aimant_s": "rho_aim",
     "alu": "rho_alu",
     "laiton": "rho_laiton",
-    "pcb": "rho_pcb",
+    "fr4": "rho_pcb",
+    "epargne": "rho_pcb",
+    "epargne_cuivre": "rho_pcb",
+    "etain": "rho_pcb",
+    "ceramique": "rho_pcb",
+    "serigraphie": "rho_pcb",
     "puce": "rho_pbt",
     "plastique": "rho_pvc"
    }
@@ -2841,6 +4754,22 @@
    [
     "aimant",
     "arbre"
+   ],
+   [
+    "cable_ames",
+    "cable_puissance"
+   ],
+   [
+    "cable_ames",
+    "cable_codeur"
+   ],
+   [
+    "cable_ames",
+    "codeur_hall_soudures"
+   ],
+   [
+    "cable_ames",
+    "codeur_pattes"
    ]
   ]
  },

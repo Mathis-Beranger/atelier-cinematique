@@ -17,6 +17,8 @@ vers +z ; sortie des nappes du côté +y (le côté des connecteurs des servomot
 import json
 import os
 
+from servo_fanuc_bis import ent, flasques
+
 ICI = os.path.dirname(os.path.abspath(__file__))
 SPECS = os.path.dirname(ICI)
 CONSULTE = '2026-12-09'
@@ -200,10 +202,8 @@ def cotes():
         'z_fer0': d('(z_b0 + z_b1 - L_fer) / 2', 'mm', 'aimant et culasse centrés dans le bobinage'),
         'z_fer1': d('z_fer0 + L_fer', 'mm', 'fin de l\'aimant et de la culasse'),
         'r_hc0': d('D_rr / 2', 'mm', 'alésage de la couronne des capteurs (autour de l\'arbre)'),
-        'w_h': d(1.3, 'mm', 'capteur de Hall : largeur radiale (boîtier miniature à souder)'),
-        'l_h': d(1.5, 'mm', 'capteur de Hall : largeur tangentielle'),
-        't_h': d(0.8, 'mm', 'capteur de Hall : épaisseur'),
-        'r_h': d('r_rot - w_h / 2 - e_sh', 'mm', 'cercle des capteurs : face à la couronne de l\'aimant (champ de fuite de son extrémité)'),
+        't_h': d(1.05, 'mm', 'capteur de Hall : épaisseur, soudure comprise (boîtier SOT-23, JEDEC TO-236)'),
+        'r_h': d('r_rot - 1.24', 'mm', 'cercle des capteurs : pattes comprises, ils tiennent dans le bobinage, face à la couronne de l\'aimant (champ de fuite de son extrémité)'),
         'a_h': d('360 / (n_pp * n_ph)', 'deg', 'pas des capteurs : 120° électriques, soit 60° mécaniques avec 2 paires de pôles'),
         # ----- déduites : codeur magnétique (F3 p. 1, F4 p. 10 : aimant sur l'arbre et capteur angulaire) -----
         'z_ae': d('z_cod + L_a2', 'mm', 'bout arrière de l\'arbre : le second bout du moteur seul (F1 : 3 au-delà de la face arrière), '
@@ -216,8 +216,7 @@ def cotes():
         'z_mh0': d('z_cod + j_ax', 'mm', 'avant du porte-aimant, derrière le flasque'),
         'z_mh1': d('z_ae + e_mf + t_sm', 'mm', 'arrière du porte-aimant et de l\'aimant'),
         'g_cd': d(1.0, 'mm', 'distance entre l\'aimant et le capteur angulaire'),
-        'l_ic': d(4, 'mm', 'côté du boîtier du capteur angulaire (circuit intégré à souder)'),
-        't_ic': d(0.9, 'mm', 'épaisseur du boîtier du capteur'),
+        't_ic': d(1.06, 'mm', 'épaisseur du capteur angulaire, soudure comprise (boîtier TSSOP16, JEDEC MO-153)'),
         'z_ic0': d('z_mh1 + g_cd', 'mm', 'face avant du capteur'),
         'z_pcb': d('z_ic0 + t_ic', 'mm', 'face avant de la carte du codeur (F4 repère 5 ; le capteur est soudé dessous, face à l\'aimant)'),
         'e_pcb': d(1.0, 'mm', 'épaisseur de la carte'),
@@ -233,6 +232,12 @@ def cotes():
         'y_r1': d('y_r2 + t_r2', 'mm', 'seconde nappe, au dos de la première (F3 p. 4)'),
         'w_r1': d('n_c1 * w_pas', 'mm', 'largeur de la nappe du moteur (8 conducteurs au pas de 1,27)'),
         'w_r2': d('n_c2 * w_pas', 'mm', 'largeur de la nappe du codeur (6 conducteurs au pas de 1,27)'),
+        'e_web': d(0.17, 'mm', 'nappes : demi-épaisseur du voile entre deux conducteurs'),
+        'r_am1': d(0.24, 'mm', 'conducteur AWG 26 : rayon du toron de 0,14 mm²'), 'r_am2': d(0.19, 'mm', 'conducteur AWG 28 : rayon du toron de 0,09 mm²'),
+        'L_dn': d(2.5, 'mm', 'conducteurs dénudés et étamés au bout de l\'amorce'),
+        'r_gt': d(0.48, 'mm', 'soudures des nappes : rayon'), 'h_gt': d(0.5, 'mm', 'soudures des nappes : hauteur'),
+        'y_g2': d('y_fl - r_gt - e_sh', 'mm', 'soudures de la nappe du codeur, au bord du méplat de la carte'),
+        'a_mp': d('degrees(asin(y_fl / r_pcb))', 'deg', 'méplat de la carte du codeur : angle de ses coins'),
         'L_cab': d(10, 'mm', 'amorce des nappes montrée (les nappes réelles font 162 et 175 mm, F3 et F1)'),
         # ----- déduites : roulements (NSK ne publie ni le nombre ni le diamètre des billes) -----
         'Dw_ra': d(1.5875, 'mm', 'bille de 1/16 in dans le 693 (≈ 0,32 (D − d), proportion des roulements rigides miniatures)'),
@@ -244,6 +249,7 @@ def cotes():
         'k_cg': d(0.7, '-', 'largeur de la cage : 0,7 Dw'),
         'j_cg': d(0.05, 'mm', 'jeu des alvéoles de la cage autour des billes'),
         't_cg': d(0.25, 'mm', 'épaisseur de la cage en tôle'),
+        'ch_r': d(0.15, 'mm', 'flasques des roulements : tôle et retrait'),
         'ch_a': d(0.2, 'mm', 'chanfreins de l\'arbre'),
         # ----- déduites : axe 3 du Plan 3R -----
         'v3': d(240, 'deg', 'vitesse maximale de l\'axe 3 du Plan 3R : imposée par l\'atelier (PROFILES.r3.vmax, src/app/01_cinematique.js), '
@@ -297,11 +303,53 @@ def bague(pref, grp, d_, D_, B_, Z_, Dw_, z0, ch, eclate):
     ]
 
 
-def nappe(nom, w, y0, t, z0, role, eclate):
+def nappe(nom, n, y0, t, z0, role, eclate):
+    """Nappe en PVC : conducteurs ronds reliés par un voile mince."""
+    beta = f'degrees(asin(e_web / ({t} / 2)))'
+    x = lambda i: f'({ent(i)} - ({n} - 1) / 2) * w_pas'
+    N = {'n_c1': 8, 'n_c2': 6}[n]
+    arc = lambda i, de, a: {'arc': {'centre': [x(i), f'{y0} + {t} / 2'], 'rayon': f'{t} / 2', 'de': de, 'a': a, 'pas': 8}}
+    contour = [arc(i, '180' if i == 0 else f'180 + {beta}', '360' if i == N - 1 else f'360 - {beta}') for i in range(N)]
+    contour += [arc(i, beta, f'180 - {beta}') for i in reversed(range(N))]
     return {'nom': nom, 'groupe': 'servo', 'matiere': 'plastique', 'matiere_source': {'source': F1, 'ou': 'p. 2 : « Insulation: PVC » '
             '(couleur non publiée : gris clair des nappes courantes, déduit)'},
             'role': role, 'animation': 'fixe', 'eclate': [eclate], 'fiche': 'fh_nappe',
-            'construction': [{'boite': {'x': [f'-{w} / 2', f'{w} / 2'], 'y': [y0, f'{y0} + {t}'], 'z': [z0, 'L1 + L_cab']}}]}
+            'construction': [{'prisme': {'contours': [{'polygone': contour}], 'couches': [{'z': z0}, {'z': 'L1 + L_cab'}]}}]}
+
+
+def ames(n, y, r, z0, y1, z1):
+    """Âmes étamées d'une nappe : de la soudure (y1, z1) à la nappe, et dénudées au bout de l'amorce."""
+    x = lambda i: f'({ent(i)} - ({n} - 1) / 2) * w_pas'
+    N = {'n_c1': 8, 'n_c2': 6}[n]
+    return ([{'tube': {'chemin': [[x(i), y1, z1], [x(i), y, f'{z0} + e_sh']], 'r': r, 'segments_section': 8}} for i in range(N)]
+            + [{'cylindre': {'r': r, 'z': ['L1 + L_cab - e_sh', 'L1 + L_cab + L_dn'], 'centre': [x(i), y], 'segments': 10}} for i in range(N)])
+
+
+def circuits():
+    """Cartes : codeur (dos : composants et nappe ; face avant : capteur angulaire) et commutation (face avant : capteurs de Hall ; dos : nappe du moteur)."""
+    x = lambda i, n: f'({i} - ({n} - 1) / 2) * w_pas'
+    contour = [{'polygone': [{'arc': {'centre': [0, 0], 'rayon': 'r_pcb', 'de': '180 - a_mp', 'a': '180 + 90'}}, [0, '-r_pcb'], {'arc': {'centre': [0, 0], 'rayon': 'r_pcb', 'de': '-90', 'a': 'a_mp'}}]}]
+    anneau = [{'cercle': {'r': 'r_ci - e_sh'}}, {'cercle': {'r': 'r_hc0'}}]
+    hall = [['SOT23', f'r_h * cos(radians(90 + ({j}) * a_h))', f'-r_h * sin(radians(90 + ({j}) * a_h))', f'-({j}) * a_h', f'H{k + 1}'] for k, j in enumerate((-1, 0, 1))]
+    nue = 'implantation non publiée : boîtiers normalisés, une soudure par conducteur de la nappe'
+    return {
+        'codeur': {'deduite': nue, 'z': 0, 'e': 'e_pcb', 'contours': contour,
+                   'composants': [['TSSOP16', -4.2, -1.4, 0, 'U1', {'marque': ['IE3', '1024']}], ['TSSOP8', 4.6, -0.6, 0, 'U2', {'marque': ['C31']}], ['C0603', -3.6, -6.2, 0, 'C1'], ['C0603', 4.4, 3.2, 0, 'C2'],
+                                  ['R0402', -0.2, -6.2, 0, 'R1'], ['R0402', 2.4, -4.2, 0, 'R2'], ['R0402', 5.4, -4.2, 0, 'R3'], ['SOT23', 3.2, -7.4, 0, 'Q1'], ['C0402', -5.4, 3.2, 0, 'C3']]
+                   + [['GOUTTE', x(i, 'n_c2'), 'y_g2', 0, '', {'r': 'r_gt', 'h': 'h_gt', 'fil': 'r_am2'}] for i in range(6)], 'textes': [{'t': 'IE3', 'h': 0.9, 'centre': [-0.6, 3.2]}], 'h_repere': 0.75},
+        'codeur_avant': {'deduite': nue, 'z': 0, 'e': 'e_pcb', 'contours': contour,
+                         'composants': [['TSSOP16', 0, 0, 0, 'U3', {'marque': ['AS50', '1801']}], ['C0402', 5.4, 1.6, 90, 'C4'], ['C0402', -5.4, -1.6, 90, 'C5']], 'textes': [], 'h_repere': 0.75},
+        'hall': {'deduite': nue, 'z': 0, 'e': 'e_hc', 'contours': anneau, 'composants': hall, 'textes': [], 'h_repere': 0.75, 'routage': False},
+        'hall_dos': {'deduite': nue, 'z': 0, 'e': 'e_hc', 'contours': anneau, 'routage': False, 'textes': [],
+                     'composants': [['GOUTTE', x(i, 'n_c1'), 'y_r1 + t_r1 / 2', 0, '', {'r': 'r_gt', 'h': 'h_gt', 'fil': 'r_am1'}] for i in range(8)]}}
+
+
+def carte(nom, matiere, source, role, eclate, fiche, *faces, **k):
+    """Une matière d'une ou deux faces de carte : (circuit, partie, z du dessus, retournée)."""
+    forme = lambda c, p, z, dos: {'transformer': {'forme': {'circuit': {'nom': c, 'partie': p}}, **({'rotation': [{'axe': 'x', 'angle': 180}]} if dos else {}), 'translation': [0, 0, z]}}
+    F = [forme(*f) for f in faces]
+    return {'nom': nom, 'groupe': 'servo', 'matiere': matiere, 'matiere_source': {'deduite': source}, 'role': role, 'animation': 'fixe', 'eclate': [eclate], 'fiche': fiche,
+            'construction': F if len(F) == 1 else [{'fusion': F}], **k}
 
 
 def passage(z0, z1, y0):
@@ -337,19 +385,15 @@ def pieces():
               'role': 'bobinage triphasé autoportant (sans fer) : cylindre de fil de cuivre collé, dans l\'entrefer entre aimant et culasse',
               'animation': 'fixe', 'eclate': [0, 0.4], 'fiche': 'fh_bobinage',
               'construction': [{'revolution': {'profil': [['r_bi', 'z_b0'], ['r_be', 'z_b0'], ['r_be', 'z_b1'], ['r_bi', 'z_b1']]}}]})
-    P.append({'nom': 'codeur_hall_carte', 'groupe': 'servo', 'matiere': 'pcb',
-              'matiere_source': {'deduite': 'couronne de circuit imprimé au dos du bobinage (F4 repère 11 : collerette d\'où partent les fils)'},
-              'role': 'couronne des capteurs de Hall : relie les trois phases et les capteurs à la nappe du moteur',
-              'animation': 'fixe', 'eclate': [0.6], 'fiche': 'fh_hall',
-              'construction': [{'revolution': {'profil': [['r_hc0', 'z_b1'], ['r_ci - e_sh', 'z_b1'], ['r_ci - e_sh', 'z_hc1'],
-                                                         ['r_hc0', 'z_hc1']]}}]})
-    P.append({'nom': 'codeur_hall', 'groupe': 'servo', 'matiere': 'puce',
-              'matiere_source': {'deduite': 'capteurs de Hall numériques en boîtier plastique (F1 p. 1 : « Hall sensors digital »)'},
-              'role': '{n_h} capteurs de Hall à 60° : ils lisent les pôles de l\'aimant pour la commutation des phases',
-              'animation': 'fixe', 'eclate': [0.5], 'fiche': 'fh_hall',
-              'construction': [{'motif': {'forme': {'boite': {'x': ['-w_h / 2', 'w_h / 2'], 'y': ['-l_h / 2', 'l_h / 2'],
-                                                              'z': ['z_b1 - t_h', 'z_b1']}},
-                                          'nombre': 'n_h', 'rayon': 'r_h', 'depart': '90 - a_h', 'pas': 'a_h'}}]})
+    av, ar = 'z_b1', 'z_hc1'
+    P += [carte('codeur_hall_carte', 'fr4', 'couronne de circuit imprimé au dos du bobinage (F4 repère 11 : collerette d\'où partent les fils)',
+                'couronne des capteurs de Hall : relie les trois phases et les capteurs à la nappe du moteur', 0.6, 'fh_hall', ('hall', 'ame', av, True)),
+          carte('codeur_hall_epargne', 'epargne', 'vernis épargne vert', 'couronne des capteurs de Hall : vernis épargne', 0.6, 'fh_hall', ('hall', 'epargne', av, True)),
+          carte('codeur_hall', 'puce', 'capteurs de Hall numériques en boîtier SOT-23 (F1 p. 1 : « Hall sensors digital » ; boîtier non publié)',
+                '{n_h} capteurs de Hall à 60° : ils lisent les pôles de l\'aimant pour la commutation des phases', 0.6, 'fh_hall', ('hall', 'noir', av, True)),
+          carte('codeur_hall_soudures', 'etain', 'soudures à l\'étain', 'couronne des capteurs de Hall : pattes des capteurs, soudures des conducteurs de la nappe', 0.6, 'fh_hall',
+                ('hall', 'etain', av, True), ('hall_dos', 'etain', ar, False), detail=True),
+          carte('codeur_hall_repere', 'serigraphie', 'encre blanche', 'couronne des capteurs de Hall : repères', 0.6, 'fh_hall', ('hall', 'serigraphie', av, True), detail=True)]
     # ----- flasque arrière (F4 repère 8) : logement du 683, ressort, lumière de la nappe du moteur -----
     P.append({'nom': 'flasque_arriere', 'groupe': 'servo', 'matiere': 'alu',
               'matiere_source': {'deduite': 'flasque en aluminium (matière non publiée ; F4 repère 8 : pièce massive à lumière latérale)'},
@@ -361,6 +405,9 @@ def pieces():
                   {'percer': [passage('z_fl0 - eps_o', 'z_cod + eps_o', 'y_r1')]}]})
     P += bague('roulement_avant', 'servo', 'd_ra', 'D_ra', 'B_ra', 'Z_ra', 'Dw_ra', 0, 'ch_ra', -1.6)
     P += bague('roulement_arriere', 'servo', 'd_rr', 'D_rr', 'B_rr', 'Z_rr', 'Dw_rr', 'z_rr0', 'ch_rr', 1.0)
+    for z, F in ((-1.6, flasques('roulement_avant', 'servo', 'd_ra', 'D_ra', 'B_ra', 'Dw_ra', 0)), (1.0, flasques('roulement_arriere', 'servo', 'd_rr', 'D_rr', 'B_rr', 'Dw_rr', 'z_rr0'))):
+        F[0]['eclate'], F[1]['eclate'] = [z - 0.1], [z + 0.1]
+        P += F
     P.append({'nom': 'roulement_arriere_ressort', 'groupe': 'servo', 'matiere': 'ressort',
               'matiere_source': {'deduite': 'rondelle ondulée en acier à ressort (F4 repère 10, « Spring »)'},
               'role': 'ressort de précharge : pousse la bague extérieure du roulement arrière (roulements préchargés, F1 p. 1)',
@@ -410,19 +457,20 @@ def pieces():
               'fiche': 'fh_codeur',
               'construction': [{'prisme': {'contours': [{'polygone': demi}], 'couches': [{'z': 'z_mh1 - t_sm'}, {'z': 'z_mh1'}]}}],
               'exemplaires': [dict(rot(180), matiere='aimant_s')]})
-    P.append({'nom': 'codeur_tete', 'groupe': 'servo', 'matiere': 'puce',
-              'matiere_source': {'source': F3, 'ou': 'p. 1 : « captured using an angular sensor » (capteur angulaire en circuit intégré, '
-                                                    'déduit)'},
-              'role': 'codeur : capteur angulaire face à l\'aimant ({n_traits} traits par tour, voies A, B et index)', 'animation': 'fixe',
-              'eclate': [3.0], 'fiche': 'fh_codeur',
-              'construction': [{'boite': {'x': ['-l_ic / 2', 'l_ic / 2'], 'y': ['-l_ic / 2', 'l_ic / 2'], 'z': ['z_ic0', 'z_pcb']}}]})
-    P.append({'nom': 'codeur_carte', 'groupe': 'servo', 'matiere': 'pcb',
-              'matiere_source': {'deduite': 'circuit imprimé verre-époxy (F4 repère 5 : « Encoder board »)'},
-              'role': 'codeur : carte (F4 repère 5), méplat pour la nappe du moteur', 'animation': 'fixe', 'eclate': [3.1],
-              'fiche': 'fh_codeur',
-              'construction': [{'cylindre': {'r': 'r_pcb', 'z': ['z_pcb', 'z_pcb + e_pcb']}},
-                               {'percer': [{'boite': {'x': ['-(r_pcb + eps_o)', 'r_pcb + eps_o'], 'y': ['y_fl', 'r_pcb + eps_o'],
-                                                      'z': ['z_pcb - eps_o', 'z_pcb + e_pcb + eps_o']}}]}]})
+    av, ar = 'z_pcb', 'z_pcb + e_pcb'
+    P += [carte('codeur_tete', 'puce', 'capteur angulaire en circuit intégré (F3 p. 1 : « captured using an angular sensor » ; boîtier non publié)',
+                'codeur : capteur angulaire face à l\'aimant ({n_traits} traits par tour, voies A, B et index)', 3.1, 'fh_codeur', ('codeur_avant', 'noir', av, True)),
+          carte('codeur_carte', 'fr4', 'circuit imprimé verre-époxy (F4 repère 5 : « Encoder board »)', 'codeur : carte (F4 repère 5), méplat pour la nappe du moteur', 3.1, 'fh_codeur',
+                ('codeur', 'ame', ar, False)),
+          carte('codeur_epargne', 'epargne', 'vernis épargne vert', 'codeur : vernis épargne de la carte', 3.1, 'fh_codeur', ('codeur', 'epargne', ar, False)),
+          carte('codeur_pistes', 'epargne_cuivre', 'cuivre de 35 µm sous le vernis', 'codeur : pistes et vias (tracé non publié)', 3.1, 'fh_codeur', ('codeur', 'pistes', ar, False), ('codeur_avant', 'pistes', av, True),
+                detail=True),
+          carte('codeur_puce', 'puce', 'boîtiers en résine noire', 'codeur : circuits de la carte (interpolation, émetteur de ligne)', 3.1, 'fh_codeur', ('codeur', 'noir', ar, False)),
+          carte('codeur_pattes', 'etain', 'pattes et soudures étamées', 'codeur : pattes, pastilles et soudures', 3.1, 'fh_codeur', ('codeur', 'etain', ar, False), ('codeur_avant', 'etain', av, True), detail=True),
+          carte('codeur_condensateurs', 'ceramique', 'condensateurs céramiques', 'codeur : condensateurs céramiques', 3.1, 'fh_codeur', ('codeur', 'ceramique', ar, False), ('codeur_avant', 'ceramique', av, True),
+                detail=True),
+          carte('codeur_repere', 'serigraphie', 'encre blanche', 'codeur : sérigraphie de la carte et marquage des boîtiers', 3.1, 'fh_codeur', ('codeur', 'serigraphie', ar, False),
+                ('codeur_avant', 'serigraphie', av, True), detail=True)]
     P.append({'nom': 'capot_codeur', 'groupe': 'servo', 'matiere': 'acier',
               'matiere_source': {'deduite': 'tôle d\'acier inoxydable emboutie (F4 repère 2 : pattes repliées, encoches ; matière non '
                                             'publiée)'},
@@ -437,11 +485,15 @@ def pieces():
                   {'revolution': {'profil': [[0, 'L1 - e_cvf'], ['r_cv - e_cvs', 'L1 - e_cvf'], ['r_cv - e_cvs', 'L1 - h_cv'],
                                              ['r_cv', 'L1 - h_cv'], ['r_cv', 'L1'], [0, 'L1']]}},
                   {'percer': [passage('L1 - e_cvf - eps_o', 'L1 + eps_o', 'y_r2')]}]})
-    P.append(nappe('cable_puissance', 'w_r1', 'y_r1', 't_r1', 'z_hc1',
+    P.append(nappe('cable_puissance', 'n_c1', 'y_r1', 't_r1', 'z_hc1 + 2 * h_gt',
                    'nappe du moteur : {n_c1} conducteurs AWG 26 (phases, alimentation et capteurs de Hall), amorce ({L_rub1} mm en réalité)',
                    3.4))
-    P.append(nappe('cable_codeur', 'w_r2', 'y_r2', 't_r2', 'z_pcb + e_pcb',
+    P.append(nappe('cable_codeur', 'n_c2', 'y_r2', 't_r2', 'z_pcb + e_pcb + (2 + 1) * h_gt',
                    'nappe du codeur : {n_c2} conducteurs AWG 28 (voies A, B, index, alimentation), amorce ({L_rub2} mm en réalité)', 3.4))
+    P.append({'nom': 'cable_ames', 'groupe': 'servo', 'matiere': 'etain', 'matiere_source': {'deduite': 'torons de cuivre étamés'}, 'role': 'conducteurs des deux nappes, dénudés à leurs bouts',
+              'animation': 'fixe', 'eclate': [3.4], 'fiche': 'fh_nappe', 'detail': True,
+              'construction': [{'fusion': ames('n_c1', 'y_r1 + t_r1 / 2', 'r_am1', 'z_hc1 + 2 * h_gt', 'y_r1 + t_r1 / 2', 'z_hc1 + h_gt / 2')
+                                + ames('n_c2', 'y_r2 + t_r2 / 2', 'r_am2', 'z_pcb + e_pcb + (2 + 1) * h_gt', 'y_g2', 'z_pcb + e_pcb + h_gt / 2')}]})
     return P
 
 
@@ -554,6 +606,7 @@ def fiche():
         'groupes': [{'nom': 'servo', 'parent': None, 'role': titre + ' (fixe)'},
                     {'nom': 'servo_rotor', 'parent': 'servo', 'role': 'rotor : tourne à la vitesse du moteur (rapport du réducteur)'}],
         'pieces': lp,
+        'circuits': circuits(),
         'integration': {'titre': 'micromoteur', 'titre_de': 'le micromoteur', 'u': 5, 'ao': 8, 'lmin': 40, 'tourne': ['servo_rotor'],
                         'enveloppe': {'r': 'R_c', 'z': ['-L_a', 'L1 + L_cab']}, 'appui': 0},
         'fiches': fiches,
@@ -567,7 +620,7 @@ def fiche():
             {'id': 'codeur', 't': 'Codeur et capteurs de Hall', 'cat': 'capteur', 'pieces': [n for n in noms if n.startswith('codeur_')],
              'r': 'Codeur magnétique IE3-1024 à l’arrière ; trois capteurs de Hall au dos du bobinage pour la commutation.'},
             {'id': 'carter', 't': 'Carter et nappes', 'cat': 'struct',
-             'pieces': ['bride', 'carter', 'flasque_arriere', 'capot_codeur', 'capot_codeur_dessus', 'cable_puissance', 'cable_codeur'],
+             'pieces': ['bride', 'carter', 'flasque_arriere', 'capot_codeur', 'capot_codeur_dessus', 'cable_puissance', 'cable_codeur', 'cable_ames'],
              'r': 'Bride, carter inox, flasque arrière, boîtier du codeur ; deux nappes.'},
         ],
         'apercu': {
@@ -588,7 +641,7 @@ def fiche():
         },
         'controle': {
             'tolerance': 0.05,
-            'boite': {'x_min': '-R_c', 'x_max': 'R_c', 'y_min': '-R_c', 'y_max': 'R_c', 'z_min': '-L_a', 'z_max': 'L1 + L_cab'},
+            'boite': {'x_min': '-R_c', 'x_max': 'R_c', 'y_min': '-R_c', 'y_max': 'R_c', 'z_min': '-L_a', 'z_max': 'L1 + L_cab + L_dn'},
             'mesures': [
                 {'piece': 'bride', 'rayon_max': 'R_c', 'z_min': '-h_p', 'z_max': 'e_bf'},
                 {'piece': 'carter', 'rayon_max': 'R_c', 'z_min': 'e_rim', 'z_max': 'z_ct'},
@@ -602,13 +655,14 @@ def fiche():
                 {'piece': 'roulement_arriere_billes', 'composantes': 'Z_rr'},
                 {'piece': 'rotor_bague', 'composantes': 1},
             ],
-            'masse': {'attendu': 'masse + m_enc', 'tol': 0.3, 'exclure': ['cable_puissance', 'cable_codeur'],
+            'masse': {'attendu': 'masse + m_enc', 'tol': 0.3, 'exclure': ['cable_puissance', 'cable_codeur', 'cable_ames'],
                       'note': 'masse publiée du moteur (65 g) et du codeur (13,5 g, « typ. ») ; nappes exclues (amorces) ; intérieur non '
                               'publié (épaisseurs, matières des flasques et du boîtier du codeur déduites)',
                       'masses_volumiques': {'acier': 'rho_inox', 'acier_rectifie': 'rho_acier', 'ressort': 'rho_acier', 'toles': 'rho_toles',
                                             'cuivre_emaille': 'rho_bob', 'aimant_n': 'rho_aim', 'aimant_s': 'rho_aim', 'alu': 'rho_alu',
-                                            'laiton': 'rho_laiton', 'pcb': 'rho_pcb', 'puce': 'rho_pbt', 'plastique': 'rho_pvc'}},
-            'contacts_serres': [['stator', 'carter'], ['bobinage', 'stator'], ['aimant', 'arbre']],
+                                            'laiton': 'rho_laiton', 'fr4': 'rho_pcb', 'epargne': 'rho_pcb', 'epargne_cuivre': 'rho_pcb', 'etain': 'rho_pcb', 'ceramique': 'rho_pcb', 'serigraphie': 'rho_pcb', 'puce': 'rho_pbt', 'plastique': 'rho_pvc'}},
+            'contacts_serres': [['stator', 'carter'], ['bobinage', 'stator'], ['aimant', 'arbre'], ['cable_ames', 'cable_puissance'], ['cable_ames', 'cable_codeur'],
+                                ['cable_ames', 'codeur_hall_soudures'], ['cable_ames', 'codeur_pattes']],
         },
         'budget': {'corde': 0.02, 'triangles': 120000, 'piece': 30000, 'site': {'triangles': 450000, 'piece': 110000}},
     }
