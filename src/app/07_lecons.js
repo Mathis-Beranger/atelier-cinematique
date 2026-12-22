@@ -277,14 +277,6 @@ const MS = {}, MSF = {}; let msKey = '';
     MSF[R.id] = new Set((Array.isArray(fait[R.id]) ? fait[R.id] : [...Array(i).keys()]).filter(k => Number.isInteger(k) && k >= 0 && k < n));
   }); }
 const msCount = R => MS[R.id].i + (MS[R.id].done ? 1 : 0);
-let _progKey = '';
-function progUI() {
-  let n = 0, t = 0, k = '';
-  const cs = ROBOTS.map(o => { const c = wkCount(o), l = WORKS[o.id].length; n += c; t += l; k += c + ','; return [o.id, c, l]; });
-  if (_progKey === k) return; _progKey = k;
-  cs.forEach(([id, c, l]) => { const el = $('prog-' + id); if (el) el.textContent = `${c}/${l}`; });
-  const a = $('prog-all'); if (a) a.textContent = `${n}/${t}`;
-}
 // Les temps d'une leçon, un seul à l'écran : pronostic (predis, puis verdict), ou calcul à la main ; essai sur le robot ; idée à retenir.
 function msStepNow(m, st) {
   if (m.ask && st.pick === null) return 'predis'; if (m.ask && !st.vu) return 'verdict';
@@ -319,5 +311,5 @@ function msAvance(R) {
 // Écran Programme et établi : la fiche du poste (08_pupitre.js). Écran Leçons : la leçon avance, 13_ecran_lecons.js l'affiche.
 function updateMission() {
   const R = cur;
-  if (R.tab === 'wk') updateWorkshop(R); else { msAvance(R); progUI(); }
+  if (R.tab === 'wk') updateWorkshop(R); else msAvance(R);
 }

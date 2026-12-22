@@ -269,7 +269,7 @@ function ideaRun(R) {
 const GUIDE_T = ['Glisse le point orange : le robot calcule ses angles', 'Règle un moteur : glisse sur sa ligne, à gauche', 'Ouvre Leçons et clique un essai', 'Ouvre Courbes et rejoue la trajectoire de A à B'];
 const GUIDE = { on: false, ok: [false, false, false, false] };
 function guideStart() { GUIDE.on = true; GUIDE.ok = [false, false, false, false]; BD.dragSeen = !!T.dragged; guideSync(); }
-function guideClose() { GUIDE.on = false; memoriser('atelier2-guide', '1'); guideSync(); }
+function guideClose() { GUIDE.on = false; guideSync(); }
 function guideMark(k) { const i = ['drag', 'jog', 'essai', 'traj'].indexOf(k); if (i < 0 || !GUIDE.on || GUIDE.ok[i]) return; GUIDE.ok[i] = true; guideSync(); }
 function guideSync() {
   const el = $('guide'); el.hidden = !GUIDE.on; if (!GUIDE.on) return;

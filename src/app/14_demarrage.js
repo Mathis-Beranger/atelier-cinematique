@@ -102,7 +102,6 @@ async function demarrer(pret) {
         mene = false; INSP.cam = null; cam.position.fromArray(c); ctl.target.fromArray(c, 3); ctl.update(); });
     });
   // #inspbtn (onglet Intérieur) est branché dans src/inspecteur/insp.js, avec le reste de la barre du haut (inspEntrer)
-  // Guide en quatre étapes à la première ouverture (13_ecran.js) ; « Passer » ou la dernière étape le ferme pour de bon (mémorisé dans le navigateur)
   await souffle(0);
   // Mode Projection (gardé au rechargement) et mise en page : hauteur du bandeau (--bandm), largeur de la colonne de droite (la caméra se décale d'autant),
   // rectangles des pastilles posées sur la scène (T.covers : les étiquettes 3D dont l'ancre est dessous ne s'affichent pas)
