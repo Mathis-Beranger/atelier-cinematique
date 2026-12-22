@@ -25,7 +25,7 @@ const PHOTO_PLATEAU = {
 // Photo permise ? Une seule fois par réglage de qualité (le cas général, « non », ne coûte qu'une comparaison)
 function photoVeut() {
   const q = T.quality; if (PHOTO.q === q) return PHOTO.ok; PHOTO.q = q; if (PHOTO.u === '0' || PHOTO.erreur || !T.ok || !T.machine) return PHOTO.ok = false;
-  if (PHOTO.u !== '1' && !(q === 'ultra' || q === 'auto' && T.machine.classe === 'forte')) { photoLiberer(); return PHOTO.ok = false; }
+  if (PHOTO.u !== '1' && !(q === 'ultra' || q === 'auto' && T.machine.classe === 'forte')) { photoArret(); photoLiberer(); return PHOTO.ok = false; }      // une séance en cours lirait des textures déjà rendues
   const gl = T.renderer.getContext(); if (!(typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) || !gl.getExtension('EXT_color_buffer_float') || !gl.getExtension('EXT_float_blend') || gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) < 16 || typeof Worker === 'undefined' || typeof T.renderer.resetState !== 'function') return PHOTO.ok = false;
   gl.getExtension('OES_texture_float_linear'); PHG.gl = gl; PHG.para = gl.getExtension('KHR_parallel_shader_compile'); PHG.chrono = gl.getExtension('EXT_disjoint_timer_query_webgl2');
   if (!PHOTO.ecoute) { PHOTO.ecoute = true; T.renderer.domElement.addEventListener('webglcontextlost', () => { PHG.tex.clear(); PHC.clear(); PHG.prog = {}; PHG.vao = PHG.fbo = null; PHOTO.gen = null; photoOublier(); PHOTO.erreur = 'contexte perdu'; PHOTO.q = null; photoArret(); }); }
