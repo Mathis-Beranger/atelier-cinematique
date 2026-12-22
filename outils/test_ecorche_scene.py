@@ -48,8 +48,9 @@ CONTROLES = {
         const bouge = async () => { const q = R.q.slice(); q[0] += 7; R.q = q; await new Promise(r => setTimeout(r, 700)); };
         ecorche = false; await new Promise(r => setTimeout(r, 200)); const a = lire(); await bouge(); const b = lire();
         ecorche = true; await bouge(); const c = lire(); ecorche = false; out[id] = [a === b, b !== c]; } return out; })()""",
-    # la géométrie n'est pas recréée d'une image à l'autre
-    'geometries': """(async () => { selectRobot('r6'); ecorche = true; await new Promise(r => setTimeout(r, 800)); const n = T.renderer.info.memory.geometries;
+    # la géométrie n'est pas recréée d'une image à l'autre (compté une fois les pièces fondues en place : 09_lots.js les calcule une seule fois, en tâche de fond)
+    'geometries': """(async () => { selectRobot('r6'); ecorche = true; await new Promise(r => setTimeout(r, 800)); for (let k = 0; k < 400 && !lotsCalme(); k++) await new Promise(r => setTimeout(r, 50));
+        await new Promise(r => setTimeout(r, 400)); const n = T.renderer.info.memory.geometries;
         for (let i = 0; i < 6; i++) { const q = byId.r6.q.slice(); q[5] += 9; q[4] += 3; byId.r6.q = q; await new Promise(r => setTimeout(r, 120)); }
         const m = T.renderer.info.memory.geometries; ecorche = false; return [n, m]; })()""",
 }
