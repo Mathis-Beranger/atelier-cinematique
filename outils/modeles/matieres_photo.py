@@ -335,7 +335,8 @@ def pcb():
         mur[z] = True; tp = g.random() < 0.06; rond(cu, i * P, j * P, 0.6 if tp else 0.30); rond(nu if tp else tr, i * P, j * P, 0.5 if tp else 0.13)
     A = {q: np.asarray(i.resize((c.n, c.n), Image.BOX), np.float32) / 255 for q, i in (('cu', cu), ('nu', nu), ('se', se), ('tr', tr))}
     piste = A['cu']; loin = c.flou(lisse(0.02, 0.2, c.flou(piste, 0.10)), 0.02); plan = (1 - lisse(0.25, 0.45, loin)) * lisse(-0.35, -0.25, c.bande(9, 48, 1.2)); cuv = np.clip(np.maximum(piste, plan), 0, 1)
-    h = 0.020 * c.flou(cuv, 0.06) - 0.010 * c.flou(A['nu'], 0.03) + 0.014 * c.flou(A['se'], 0.022) - 0.05 * c.flou(A['tr'], 0.03) + 0.0006 * c.bande(0.3, 3, 0.4)
+    # plages : l'étamage à chaud y laisse un ménisque bombé, d'une vingtaine de micromètres (DÉDUIT)
+    h = 0.020 * c.flou(cuv, 0.06) - 0.010 * c.flou(A['nu'], 0.03) + 0.050 * np.clip(c.flou(A['nu'], 0.16) - 0.5, 0, 1) + 0.014 * c.flou(A['se'], 0.022) - 0.05 * c.flou(A['tr'], 0.03) + 0.0006 * c.bande(0.3, 3, 0.4)
     tis = 0.0010 * (np.sin(2 * np.pi * c.X * 96 / 48) * np.sin(2 * np.pi * c.Y * 72 / 48))                 # trame du tissu de verre, à peine sensible sous le vernis
     sx, sy = c.pentes(h + tis * (1 - cuv)); b = np.clip(0.5 * cuv + 0.5 * A['nu'], 0, 1) * (1 - 0.9 * A['tr'])
     return c, sx, sy, b, np.clip(A['se'], 0, 1)

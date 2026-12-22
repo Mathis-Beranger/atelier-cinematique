@@ -12,7 +12,7 @@
 // La variance de pente qu'une texture perd en se réduisant est rendue à la rugosité, avec son sens (reflet étiré d'un métal tourné) : LEAN mapping (Olano et Baker,
 // I3D 2010) pour une surface stationnaire. Les cartes portent cette perte, niveau par niveau.
 // PHM.K : 1 = matières photo, 0 = rendu de référence (« haute » et en dessous choisis à la main) ; un uniforme, donc aucun programme recompilé.
-const PHM = { etat: 0, on: false, table: new WeakMap(), ids: new Map(), faits: new WeakMap(), doubles: [], bilan: [], fil: undefined, geos: new WeakMap(), attente: new Map(), travail: 0, n: 0, lu: new Map(), tScan: 0, larg: 1024, haut: 256,
+const PHM = { etat: 0, on: false, table: new WeakMap(), ids: new Map(), faits: new WeakMap(), doubles: [], bilan: [], nettes: new WeakSet(), fil: undefined, geos: new WeakMap(), attente: new Map(), travail: 0, n: 0, lu: new Map(), tScan: 0, larg: 1024, haut: 256,
   U: { phCartes: { value: null }, phTab: { value: null }, phK: { value: 0 } } };
 
 // ----- Fiches -----
@@ -82,11 +82,11 @@ const PHM_FICHES = {
 const PHM_NOMS = {
   'M.shell': 'peinture_blanche', 'M.dark': 'noir_moteur', 'M.metal': 'zingue', 'M.tool': 'plastique_c', 'M.accent': 'peinture_fonte', 'M.rubber': 'caoutchouc', 'M.alu': 'alu', 'M.screw': 'acier_rectifie', 'M.carbon': 'carbone_tige', 'M.carbonTissu': 'carbone_tissu',
   'M.stripe': 'imprime', 'M.warn': 'imprime', 'M.plate': 'plaque_alu', 'M.cable': 'gaine_pvc', 'M.gaine': 'gaine_pvc', 'M.gaineG': 'gaine_pvc', 'M.tuyau': 'tuyau_pu', 'M.pile': 'imprime', 'M.laiton': 'laiton', 'M.jaune': 'jaune_fanuc',
-  'X.pile': 'imprime', 'X.tuyau': 'tuyau_pu', 'X.laiton': 'laiton', 'X.gaine': 'gaine_pvc', verre: 'verre_poli', decal: 'imprime',
+  'X.pile': 'imprime', 'X.bleu': 'tuyau_pu', 'X.laiton': 'laiton', 'X.gris': 'gaine_pvc', 'X.plast': 'plastique_c', verre: 'verre_poli', decal: 'imprime',
   'PX.alu': 'anodise', 'PX.aluS': 'anodise', 'PX.aluD': 'alu_noir', 'PX.aluB': 'anodise', 'PX.aluY': 'anodise', 'PX.aluG': 'anodise', 'PX.aluR': 'anodise', 'PX.steel': 'acier_rectifie', 'PX.steelS': 'acier', 'PX.oxide': 'acier_brunit', 'PX.chrome': 'chrome',
   'PX.inox': 'inox', 'PX.brass': 'laiton', 'PX.copper': 'cuivre', 'PX.bronze': 'bronze', 'PX.tin': 'etain', 'PX.rubber': 'caoutchouc', 'PX.nbr': 'caoutchouc', 'PX.sil': 'silicone', 'PX.silR': 'silicone', 'PX.pom': 'plastique_c', 'PX.pp': 'plastique_c',
   'PX.abs': 'plastique_c', 'PX.absG': 'plastique_c', 'PX.absW': 'plastique_c', 'PX.paint': 'peinture', 'PX.paintD': 'peinture', 'PX.paintB': 'peinture', 'PX.paintO': 'peinture', 'PX.paintY': 'peinture', 'PX.paintR': 'peinture', 'PX.paintG': 'peinture',
-  'PX.cast': 'fonte', 'PX.puN': 'tuyau_pu', 'PX.pu': 'tuyau_pu', 'PX.epoxy': 'plastique_c', 'PX.gold': 'laiton', 'PX.tm': 'imprime', 'PX.carton': 'imprime',
+  'PX.cast': 'fonte', 'PX.puN': 'tuyau_pu', 'PX.pu': 'tuyau_pu', 'PX.epoxy': 'plastique_c', 'PX.gold': 'laiton', 'PX.tm': 'imprime', 'PX.carton': 'imprime', 'PX.hole': 'noir_mat',
 };
 // Pièces dont la matière du modèle ne dit pas tout : [nœud de pièce, fiche]. La surcharge est portée par le repère de la pièce.
 const PHM_PIECES = [[/^codeur_piste/, 'codeur_piste'], [/billes$|^bille/, 'bille_acier'], [/_cage$|_cage_/, 'cage_tole'], [/^codeur_(puce|photodiodes)/, 'puce_circuit']];
@@ -189,11 +189,12 @@ const PHM_GLSL = PHM_TAB + `
       F0 = mix(vec3(0.05), F0, t); D = vec3(0.02) * (1.0 - t); a0 += 0.05 * smoothstep(0.02, 0.4, w); A.c += vec3(0.0, 0.0, 0.002) * smoothstep(0.05, 0.6, w); }
     float voile = m10.y * B; D += voile * vec3(0.9, 0.92, 0.95); D *= mix(1.0, 0.35 + 1.3 * B, m10.z);
     // arêtes : peinture amincie (plus claire) ou couche usée jusqu'au métal ; creux : crasse
-    if (m8.x > 0.0) D = mix(D, D * 1.35 + 0.02, arete * m8.x); else { float nu = arete * -m8.x * (0.4 + 0.6 * dep.w); F0 = mix(F0, vec3(0.5, 0.49, 0.48), nu); D *= 1.0 - nu; } a0 = mix(a0, max(m8.y, 0.05), arete * step(1e-3, abs(m8.x)));
+    if (m8.x > 0.0) D = mix(D, D * 1.35 + 0.02, arete * m8.x); else { float nu = arete * -m8.x * (0.12 + 0.88 * smoothstep(0.42, 0.78, dep.w));      // par endroits, là où l'on a frotté
+      F0 = mix(F0, vec3(0.5, 0.49, 0.48), nu); D *= 1.0 - nu; } a0 = mix(a0, max(m8.y, 0.05), arete * step(1e-3, abs(m8.x)));
     float cr = clamp(m8.z * creux * (0.6 + 0.8 * dep.w), 0.0, 0.9); D = mix(D, m9.rgb, cr); if (metal) F0 = mix(F0, vec3(0.05), cr); a0 = mix(a0, 0.45, cr);
     a0 = sqrt(a0 * a0 + gras * gras * 0.045); if (metal) F0 *= 1.0 - 0.18 * gras; else D += 0.004 * gras;
     a0 = mix(a0, max(0.07, a0 * 0.5), huile); D *= 1.0 - 0.35 * huile; A.g *= 1.0 - 0.45 * huile;
-    float pou = clamp(m6.z * (dep.y * 0.2 + 0.02 * dep.w * dep.w + 0.2 * creux * creux * dep.w), 0.0, 0.92); D = mix(D, vec3(0.36, 0.335, 0.295), pou); F0 = mix(F0, vec3(0.035), pou); a0 = mix(a0, 0.75, pou); vern *= 1.0 - pou;
+    float pou = clamp(m6.z * (dep.y * 0.1 + 0.02 * dep.w * dep.w + 0.2 * creux * creux * dep.w), 0.0, 0.92); D = mix(D, vec3(0.36, 0.335, 0.295), pou); F0 = mix(F0, vec3(0.035), pou); a0 = mix(a0, 0.75, pou); vern *= 1.0 - pou;
     // orientation : la plus grande variance donne la direction étirée du reflet
     vec3 C = A.c * 2.0 + vec3(a0 * a0, 0.0, a0 * a0); if (mode == 4) { bool ch = B > 0.5; C = vec3(ch ? 0.16 : 0.012, 0.0, ch ? 0.012 : 0.16); }
     float dm = 0.5 * (C.x - C.z), s = sqrt(dm * dm + C.y * C.y), me2 = 0.5 * (C.x + C.z), an = 0.5 * atan(C.y, dm + 1e-9); vec3 T = cos(an) * A.t0 + sin(an) * A.b0;
@@ -230,7 +231,13 @@ const PHM_VERT1 = `
     mat4 phV = modelViewMatrix * phO; phBx = normalize(phV[0].xyz); phBy = normalize(phV[1].xyz); phBz = normalize(phV[2].xyz); }`;
 const PHM_FRAG0 = `
   uniform float phK; uniform float phVitre; varying highp vec3 phP; varying vec3 phNo; flat varying highp vec4 phFC; flat varying vec4 phFQ; flat varying highp vec4 phFE; flat varying highp int phFi; flat varying vec3 phBx; flat varying vec3 phBy; flat varying vec3 phBz;
-  vec3 phVT; float phAx = 0.0, phAy = 0.0, phOcc = 1.0;`;
+  vec3 phVT; float phAx = 0.0, phAy = 0.0, phOcc = 1.0;
+  // Carte de normales cuite, agrandie : filtre B-spline (quatre lectures, un niveau plus haut). Un chanfrein large de deux texels, en biais dans l'atlas, montrerait sinon l'escalier de ses texels
+  vec4 phNormale(sampler2D t, vec2 uv) {
+    vec4 brut = texture2D(t, uv); vec2 n = vec2(textureSize(t, 0)), e = fwidth(uv) * n; float k = phK * (1.0 - smoothstep(0.6, 1.3, max(e.x, e.y))); if (k < 0.01) return brut;
+    n = vec2(textureSize(t, 1)); vec2 x = uv * n - 0.5, f = fract(x), g = 1.0 - f; x -= f;
+    vec2 w0 = g * g * g / 6.0, w1 = 2.0 / 3.0 - 0.5 * f * f * (2.0 - f), w2 = 2.0 / 3.0 - 0.5 * g * g * (2.0 - g), a = w0 + w1, b = 1.0 - a, u = (x - 0.5 + w1 / a) / n, v = (x + 1.5 + (b - w2) / b) / n;
+    return mix(brut, a.y * (a.x * textureLod(t, vec2(u.x, u.y), 1.0) + b.x * textureLod(t, vec2(v.x, u.y), 1.0)) + b.y * (a.x * textureLod(t, vec2(u.x, v.y), 1.0) + b.x * textureLod(t, vec2(v.x, v.y), 1.0)), k); }`;
 const PHM_FRAG1 = `
   vec3 phDx = dFdx(phP), phDy = dFdy(phP), phNx = dFdx(phNo), phNy = dFdy(phNo);
   bool phOn = phK > 0.5 && opacity > phVitre;      // une pièce que la pelure ou l'écorché rend translucide garde le rendu simple : son grain ne se verrait pas
@@ -289,11 +296,12 @@ const PHM_REFLETS = `
   #endif
   #endif`;
 function phmInjecter(sh, id, vitre) {
-  const G = sh.uniforms; Object.assign(G, PHM.U); G.phId = id; G.phVitre = vitre;
+  const G = sh.uniforms; Object.assign(G, PHM.U); G.phId = id; G.phVitre = vitre; if (sh.fragmentShader.includes('PhSurf')) return;      // écorché en coupe : la chaîne de la matière d'origine l'a déjà posée
   let f = sh.fragmentShader; const ao = f.includes('varying float vAO'), us = f.includes('usAr');
   sh.vertexShader = sh.vertexShader.replace('#include <common>', () => (ao ? '#define PH_AO\n' : '') + '#include <common>\n' + PHM_VERT0).replace('#include <project_vertex>', () => PHM_VERT1 + '\n#include <project_vertex>');
   f = f.replace('#include <common>', () => (ao ? '#define PH_AO\n' : '') + (us ? '#define PH_US\n' : '') + '#include <common>\n' + PHM_FRAG0 + PHM_GLSL)
     .replace('#include <map_fragment>', '#include <map_fragment>\nvec3 phTeinte = diffuseColor.rgb;')
+    .replace('#include <normal_fragment_maps>', () => THREE.ShaderChunk.normal_fragment_maps.replace(/texture2D\(\s*normalMap,/g, 'phNormale(normalMap,'))
     .replace('#include <lights_physical_pars_fragment>', () => '#include <lights_physical_pars_fragment>\n' + PHM_LAMPE)
     .replace('#include <lights_physical_fragment>', () => '#include <lights_physical_fragment>\n' + PHM_FRAG1)
     .replace('#include <lights_fragment_maps>', () => THREE.ShaderChunk.lights_fragment_maps.replace(/#if defined\( USE_ENVMAP \) && defined\( RE_IndirectSpecular \)[\s\S]*$/, () => PHM_REFLETS));
@@ -374,8 +382,19 @@ function phmAxes(J) {
   // Occlusion par sommet : un long triangle étale sur toute sa longueur l'ombre d'un seul sommet (rais sombres autour des trous des carters) ; le bout d'une longue
   // arête prend l'occlusion de l'autre bout quand elle est plus claire. L'ombre fine du contact, elle, est dans la carte cuite.
   let ao = null;
-  if (J.ao) { const O = J.ao; ao = Float32Array.from(O); for (let t = 0; t < 3 * nt; t += 3) for (let k = 0; k < 3; k++) { const a = I[t + k], b = I[t + (k + 1) % 3], d = O[a] - O[b]; if (Math.abs(d) < 0.02) continue;
-    const l = Math.hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]), s = Math.min(1, Math.max(0, (l - 3) / 11)); if (!s) continue; const f = s * s * (3 - 2 * s), i = d < 0 ? a : b; ao[i] = Math.max(ao[i], O[i] + Math.abs(d) * f); } }
+  if (J.ao) { const O = J.ao, F = new Float64Array(4 * N); ao = Float32Array.from(O);
+    for (let t = 0; t < 3 * nt; t += 3) { const [a, b, c] = [3 * I[t], 3 * I[t + 1], 3 * I[t + 2]], n = [0, 1, 2].map(i => { const j = (i + 1) % 3, k = (i + 2) % 3; return (P[b + j] - P[a + j]) * (P[c + k] - P[a + k]) - (P[b + k] - P[a + k]) * (P[c + j] - P[a + j]); }), l = Math.hypot(...n); for (const v of [a, b, c]) { const o = 4 * v / 3; for (let i = 0; i < 3; i++) F[o + i] += n[i]; F[o + 3] += l; } }
+    const plan = i => Math.hypot(F[4 * i], F[4 * i + 1], F[4 * i + 2]) > 0.9995 * F[4 * i + 3], G = new Map(), HG = [], gt = new Int32Array(nt).fill(-1), lt = new Float32Array(nt);
+    const long = (a, b) => Math.hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]);
+    // Face plane (triangles d'un même plan) : son occlusion est celle de sa partie claire, là où ses triangles sont longs
+    for (let t = 0; t < nt; t++) { const a = I[3 * t], b = I[3 * t + 1], c = I[3 * t + 2]; lt[t] = Math.max(long(a, b), long(b, c), long(c, a)); if (!plan(a) || !plan(b) || !plan(c) || !(F[4 * a + 3] > 0)) continue;
+      const u = [0, 1, 2].map(i => F[4 * a + i] / F[4 * a + 3]), d = u[0] * (P[3 * a] - lo[0]) + u[1] * (P[3 * a + 1] - lo[1]) + u[2] * (P[3 * a + 2] - lo[2]), cle = (((r[a] * 401 + Math.round(u[0] * 200) + 200) * 401 + Math.round(u[1] * 200) + 200) * 401 + Math.round(u[2] * 200) + 200) * 10007 + (Math.round(d * 5) % 5000 + 5000);
+      let g = G.get(cle); if (g === undefined) { G.set(cle, g = G.size); for (let i = 0; i < 17; i++) HG.push(0); } gt[t] = g; const p = (P[3 * b] - P[3 * a]), h = [p, P[3 * b + 1] - P[3 * a + 1], P[3 * b + 2] - P[3 * a + 2]], w = [P[3 * c] - P[3 * a], P[3 * c + 1] - P[3 * a + 1], P[3 * c + 2] - P[3 * a + 2]], s = Math.hypot(h[1] * w[2] - h[2] * w[1], h[2] * w[0] - h[0] * w[2], h[0] * w[1] - h[1] * w[0]);
+      HG[17 * g + Math.min(15, Math.max(0, Math.floor(Math.max(O[a], O[b], O[c]) * 16)))] += s; HG[17 * g + 16] += s; }
+    const clair = Array.from({ length: G.size }, (_, g) => { let s = 0; for (let k = 15; k >= 0; k--) { s += HG[17 * g + k]; if (s > 0.3 * HG[17 * g + 16]) return (k + 0.5) / 16; } return 0; });
+    for (let t = 0; t < nt; t++) { if (gt[t] < 0) continue; const c = clair[gt[t]], s = Math.min(1, Math.max(0, (lt[t] - 1.5) / 3.5)), f = s * s * (3 - 2 * s); for (let k = 0; k < 3; k++) { const i = I[3 * t + k]; if (O[i] < c) ao[i] = Math.max(ao[i], O[i] + (c - O[i]) * f); } }
+    for (let t = 0; t < 3 * nt; t += 3) { if (gt[t / 3] >= 0) continue; for (let k = 0; k < 3; k++) { const a = I[t + k], b = I[t + (k + 1) % 3], d = O[a] - O[b]; if (Math.abs(d) < 0.02) continue;
+      const s = Math.min(1, Math.max(0, (long(a, b) - 3) / 11)); if (!s) continue; const f = s * s * (3 - 2 * s), i = d < 0 ? a : b; ao[i] = Math.max(ao[i], O[i] + Math.abs(d) * f); } } }
   const C = new Float32Array(12 * nc), croix = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sc = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], nrm = a => { const l = Math.sqrt(sc(a, a)) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
   // Valeurs et vecteurs propres d'une matrice symétrique 3 × 3 (Jacobi), du plus petit au plus grand
   const propre = A => { const V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; A = A.map(l => l.slice());
@@ -475,7 +494,7 @@ function phmReperes(g, o) {
 function phmPoser(m, nom = phmNom(m)) {
   if (!m || !m.isMeshStandardMaterial || PHM.faits.has(m)) return false;
   const id = nom && phmId(nom); if (!id) return false;
-  const f = phmFiche(nom), avant = m.onBeforeCompile, cle = m.customProgramCacheKey() + '|phm', U = { value: id }, V = { value: 0.6 * (m.userData.o0 ?? 1) };
+  const f = phmFiche(nom), avant = m.onBeforeCompile, k0 = m.customProgramCacheKey(), cle = k0.includes('|phm') ? k0 : k0 + '|phm', U = { value: id }, V = { value: 0.6 * (m.userData.o0 ?? 1) };
   if (f.v && m.isMeshPhysicalMaterial && !(m.clearcoat > 0)) m.clearcoat = 1e-4;      // le programme doit calculer un vernis ; invisible au rendu de référence
   m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r); phmInjecter(sh, U, V); };
   m.customProgramCacheKey = () => cle; m.userData.cle = cle; m.userData.phm = nom; PHM.faits.set(m, U); return true;
@@ -485,8 +504,30 @@ const phmVeut = () => !!T.ok && T.renderer.capabilities.isWebGL2 && !!DONNEES.ma
 function phmMaille(o) {
   const g = o.geometry; if (!g || g.attributes.phR || PHM.attente.has(g)) return;
   let org = false; for (let p = o; p && !org; p = p.parent) org = !!p.userData.orgInst;
-  const m = Array.isArray(o.material) ? o.material[0] : o.material, e = PHM.pieces.get(g.attributes.position); phmReperes(g, { org, bob: /cuivre_emaille/.test((m.userData.ibase || m).name || ''), pieces: e });
+  const m = Array.isArray(o.material) ? o.material[0] : o.material, e = PHM.pieces.get(g.attributes.position); phmReperes(g, { org, bob: !o.userData.lot && /cuivre_emaille/.test((m.userData.ibase || m).name || ''), pieces: e });
 }
+// ----- Étiquettes, plaques et marquages : redessinés plus grands -----
+// Ils sont dessinés par le code (texte vectoriel) dans des images de 160 à 256 points de haut, floues de près en 4K. Même dessin, rejoué dans une image k fois plus
+// grande, puis échangé dans la même texture. Pendant ce dessin, tout canevas demandé est agrandi et son repère mis à l'échelle.
+function phmGrand(k, dessiner) {
+  const cree = document.createElement; document.createElement = function (n, ...a) {
+    const c = cree.call(document, n, ...a); if (n !== 'canvas') return c;
+    let x = null; c.getContext = function (t, o) { if (t !== '2d') return HTMLCanvasElement.prototype.getContext.call(c, t, o); if (x) return x;
+      const l = c.width, h = c.height; c.width = l * k; c.height = h * k; c.phK = k; x = HTMLCanvasElement.prototype.getContext.call(c, '2d', o); x.scale(k, k);
+      x.drawImage = (im, ...b) => { const q = im.phK || 1; if (b.length === 8) for (let i = 0; i < 4; i++) b[i] *= q; else if (b.length === 2 && q > 1) b.push(im.width / q, im.height / q); CanvasRenderingContext2D.prototype.drawImage.call(x, im, ...b); }; return x; }; return c; };
+  try { return dessiner(); } finally { delete document.createElement; if (document.createElement !== cree) document.createElement = cree; }
+}
+async function phmNettes(L) {
+  const faire = async (t, k, dessiner) => { if (!t || !t.image || PHM.nettes.has(t)) return; PHM.nettes.add(t); await phmCalme();
+    try { const n = phmGrand(k, dessiner); if (n && n !== t && n.image) { t.image = n.image; t.needsUpdate = true; n.dispose(); REPOS.t = performance.now(); } } catch (e) { console.warn('Étiquette :', e); } };
+  for (const m of L) { const b = (m.userData && m.userData.ibase) || m, t = b.map; if (!t || PHM.nettes.has(t)) continue;
+    if (t === T.plateTex || (b.name || '').includes('@plaque')) await faire(T.plateTex, 3, () => { const v = T.plateTex; T.plateTex = null; try { let n = null; (v && v.faites ? [...v.faites] : [undefined]).forEach(id => { n = plateTex(id); }); if (n && n.faites) v.faites = n.faites; return n; } finally { T.plateTex = v; } });
+    if ((b.name || '').startsWith('decal|')) { if (b.name.includes('@danger')) await faire(SIGN_TEX.warn, 3, () => phmSigne('warn'));
+      await faire(t, 4, () => { const f = { color: new THREE.Color(), userData: {} }; glbDecal(f, b.name); return f.map; }); }
+    else if (t === (SIGN_TEX.warn || 0)) await faire(t, 3, () => phmSigne('warn')); else if (T.M.stripe && t === T.M.stripe.map) await faire(t, 4, stripeTex);
+    else if (t.dessin) await faire(t, 3, () => { const [l, h, d] = t.dessin, c = document.createElement('canvas'); c.width = l; c.height = h; d(c.getContext('2d'), l, h); return new THREE.CanvasTexture(c); }); }
+}
+function phmSigne(k) { const v = SIGN_TEX[k]; delete SIGN_TEX[k]; try { return signTex(k); } finally { SIGN_TEX[k] = v; } }
 // Démarrage, au calme après la première image : cartes et table, puis un double équipé de chaque matière, compilé en tâche de fond ; quand tout est prêt, les vraies
 // matières prennent le même programme (déjà compilé) d'un coup.
 async function phmDemarrer() {
@@ -500,8 +541,9 @@ async function phmDemarrer() {
 }
 function phmPieces() { Object.values(GLB.nodes || {}).forEach(M => Object.values(M).forEach(L => Array.isArray(L) && L.forEach(e => { if (e.pieces) PHM.pieces.set(e.g.attributes.position, e.pieces); }))); }
 function phmNeuves(racine) { const V = new Map(); racine.traverse(o => { if (o.isMesh && o.material && !o.isSprite) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.isMeshStandardMaterial && !PHM.faits.has(m) && !V.has(m) && phmNom(m)) V.set(m, o); }); }); return V; }
+function phmCompl() { if (INSP.xm) Object.keys(INSP.xm).forEach(k => { const m = INSP.xm[k]; if (m && m.isMaterial && !PHM.table.has(m)) PHM.table.set(m, 'X.' + k); }); }      // faisceau du 6 axes (extras.js)
 async function phmEquiper() {
-  if (INSP.xm) Object.keys(INSP.xm).forEach(k => { const m = INSP.xm[k]; if (m && m.isMaterial) PHM.table.set(m, 'X.' + k); });
+  phmCompl();
   const V = new Map(), I = new Map(); if (INSP.root) { phmNeuves(INSP.root).forEach((o, m) => I.set(m, o)); INSP.vars.forEach(L => Object.values(L).forEach(m => { if (!I.has(m) && !PHM.faits.has(m) && m.isMeshStandardMaterial && phmNom(m)) I.set(m, PHM_TEMOIN); })); }
   ROBOTS.forEach(R => { if (R.construit === false || !R.g3) return; phmNeuves(R.g3).forEach((o, m) => V.set(m, o)); (R.parts || []).forEach(p => [p.m1, p.c0].forEach(m => { if (m && m.isMeshStandardMaterial && !PHM.faits.has(m) && phmNom(m)) V.set(m, p.o); })); if (R.kit && R.kit.coupe) R.kit.coupe.extra.forEach(e => { if (!PHM.faits.has(e.c0) && phmNom(e.c0)) V.set(e.c0, e.o); }); });
   if (!V.size && !I.size) return;
@@ -511,6 +553,7 @@ async function phmEquiper() {
   const t0 = performance.now(); await passer(T.scene, T.camera, DV); if (DI.length) await passer(INSP.scene, INSP.camera, DI); if (chauffeOk()) await chauffeFin(new Set(CHAUFFE.volP), 60000);      // de longs nuanceurs : tant qu'ils compilent, l'ancien rendu reste
   PHM.bilan.push({ mats: D.length, ms: Math.round(performance.now() - t0) });
   D.forEach(([m, d]) => { PHM.doubles.push(d); if (phmPoser(m, d.userData.phm)) m.needsUpdate = true; });
+  await phmNettes(D.map(d => d[0]));
 }
 const PHM_TEMOIN = { geometry: null, castShadow: false, receiveShadow: false };
 // À chaque image (frame, 14_demarrage.js) : mise en route quand la page est au calme, matières et pièces nouvelles, réglage de la qualité
@@ -521,8 +564,9 @@ function phmTic(now) {
   if (DON.batis !== PHM.nb) { PHM.nb = DON.batis; phmPieces(); }
   const rac = INSP.on ? INSP.root : cur.g3; if (!rac) return;
   if (INSP.on) phmPieces();
-  if (!PHM.equipe) { const V = phmNeuves(rac); if (V.size) { PHM.equipe = true; phmEquiper().catch(e => console.warn('Matières photo :', e)).finally(() => { PHM.equipe = false; }); } }
-  rac.traverse(o => { if (o.isMesh && o.material && !o.isSprite && PHM.faits.has(Array.isArray(o.material) ? o.material[0] : o.material)) phmMaille(o); });
+  if (!PHM.equipe) { phmCompl(); const V = phmNeuves(rac); if (V.size) { PHM.equipe = true; phmEquiper().catch(e => console.warn('Matières photo :', e)).finally(() => { PHM.equipe = false; }); } }
+  const voir = o => { if (o.isMesh && o.material && !o.isSprite && PHM.faits.has(Array.isArray(o.material) ? o.material[0] : o.material)) phmMaille(o); }; rac.traverse(voir);
+  if (typeof LOTS !== 'undefined') { LOT_ATT.add('phR'); LOTS.ens.forEach(E => { if (E.g.visible) E.g.children.forEach(voir); }); }      // pièces fondues en lots (09_lots.js) : le lot est rangé à part et a ses propres repères
 }
 // Interface du moteur de lumière photo (src/photo/) : fiches, cartes, repères et nuanceur, hors de three.js
 Object.assign(PHM, { veut: phmVeut, GLSL: PHM_GLSL, uniforms: { phCartes: PHM.U.phCartes, phTab: PHM.U.phTab },
