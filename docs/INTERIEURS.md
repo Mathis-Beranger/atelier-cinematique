@@ -1350,6 +1350,9 @@ Aucun document ne montre ces détails ; formes courantes du commerce, cotes choi
 - **Capot du 3R** (`allonge_3r`) : le bras est raccourci par une fonction lisse ; l'étirement par morceaux laissait une encoche en travers du dessus.
 - **Bouts du bras 1** (`bouts_ronds`) : les deux demi-ronds sont retracés avec un congé constant (8 mm dessus, 3 mm dessous). Celui de la CAO s'amincissait jusqu'à un point, d'où une encoche à côté du capot
   de l'axe 1. Ce capot est un disque tourné, chanfreiné ; ses vis portent sur sa face (z 58 ; 3R : 175,5). Rayons relevés sur la CAO là où son congé est entier.
+- **Fil de terre** : deux bandes vertes opposées, larges de 21 % du tour chacune ; une seule bande disparaissait selon l'angle de vue, le fil paraissait jaune. Bicolore vert et jaune (IEC 60445 : chaque couleur
+  couvre 30 à 70 % de la surface) ; la disposition en deux bandes est **déduite**.
+- **Semelle de la rehausse** : son dessus est maillé en 25 cases ; les triangles de 400 mm se voyaient en traits sombres sur l'image photographique.
 
 ### Pince du 6 axes : pince parallèle extra-plate (2026-12-21)
 

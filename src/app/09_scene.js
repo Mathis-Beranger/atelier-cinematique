@@ -1655,9 +1655,21 @@ function prisesCapotSR(K, M, porte, dz) {
 // (120 × 120 mm, [FANUC-SR] fig. 1.2 (a)) : les M8 × 30 y prennent 16,4 mm de filet.
 function rehausseScara(K, M, root, Hr, sem, visEmb) {
   const m = K.live ? M.pied || M.dark : M.dark, g = fi(new THREE.Group(), 'rehausse'), xt = -30, h = Hr - 40, c = pxRR(150, 150, 12, machineForte() ? 24 : 6); root.add(g);
-  // jour : fenêtre découpée sous le tube, cachée par lui (elle évite aussi les triangles de 400 mm de long, qu'on voyait en trait fin sur la semelle)
-  const tole = (cle, ronds, z, trous, r, jour = []) => usine(cle, m, u => u.plaque(enveloppe(ronds, pans(40)), 20, { z, arr: 1.6, trous: trous.map(([x, y]) => ({ x, y, r })), poches: jour }));
-  g.add(tole('rehausse-semelle', sem.map(p => [...p, 16]), 0, sem, 7, [{ P: pxRR(110, 110, 12, 4).map(([x, y]) => [x + xt, y]), c: 0.2 }]), tole('rehausse-platine', [[-150, -62, 18], [-150, 62, 18], [55, -62, 18], [55, 62, 18]], Hr - 20, visEmb, 4),
+  const tole = (cle, ronds, z, trous, r, f = null) => usine(cle, m, u => f ? f(u) : u.plaque(enveloppe(ronds, pans(40)), 20, { z, arr: 1.6, trous: trous.map(([x, y]) => ({ x, y, r })) }));
+  // Dessus de la semelle en 25 cases, un trou par case de coin : d'une seule pièce, il se découpait en triangles de 400 mm de long, qui se voyaient en traits sombres sur l'image photographique
+  const semelle = u => {
+    const G = [[-180, -85, 25, 90], [-105, -55, 55, 105]], H = enveloppe(sem.map(p => [...p, 16]), pans(40)), lim = [90, 105].map(v => v - 1e-6);
+    const P = H.flatMap((a, i) => { const b = H[(i + 1) % H.length], d = [b[0] - a[0], b[1] - a[1]], k = Math.abs(d[0]) > Math.abs(d[1]) ? 0 : 1; return [a, ...G[k].map(c => (c - a[k]) / d[k]).filter(t => t > 0 && t < 1).sort((p, q) => p - q).map(t => [a[0] + t * d[0], a[1] + t * d[1]])]; });
+    if (aireContour(P) < 0) P.reverse(); const Q = contourDecale(P, -1.6), n = Q.length, [X, Y] = [0, 1].map(k => [Math.min(...Q.map(q => q[k])), ...G[k], Math.max(...Q.map(q => q[k]))]);
+    u.plaque(P, 20, { arr: 1.6, trous: sem.map(([x, y]) => ({ x, y, r: 7 })), dessus: false });
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
+      if (i % 4 || j % 4) { u.face([[X[i], Y[j]], [X[i + 1], Y[j]], [X[i + 1], Y[j + 1]], [X[i], Y[j + 1]]], [], 20, 1); continue; }
+      const dans = q => (i ? q[0] > lim[0] : q[0] < -180 + 1e-6) && (j ? q[1] > lim[1] : q[1] < -lim[1]), C = [[X[i ? 4 : 1], Y[j ? 4 : 1]]], c = sem.find(dans);
+      for (let k = Q.findIndex((q, l) => dans(q) && !dans(Q[(l + n - 1) % n])); dans(Q[k % n]); k++) C.push(Q[k % n]);
+      u.face(C, [cercle(c[0], c[1], 7.3, pans(40))], 20, 1);
+    }
+  };
+  g.add(tole('rehausse-semelle', sem.map(p => [...p, 16]), 0, sem, 7, semelle), tole('rehausse-platine', [[-150, -62, 18], [-150, 62, 18], [55, -62, 18], [55, 62, 18]], Hr - 20, visEmb, 4),
     at(usine('rehausse-tube', m, u => u.plaque(c, h, { c: 0, poches: [{ P: pxRR(134, 134, 4, 4), c: 0.1 }] })), xt, 0, 20));
   if (!K.live) return;
   const bord = c.map((p, i) => { const a = c[(i + c.length - 1) % c.length], b = c[(i + 1) % c.length], x = b[1] - a[1], y = a[0] - b[0], l = Math.hypot(x, y); return [p[0], p[1], x / l, y / l]; });
@@ -4081,7 +4093,7 @@ async function init3D(pret) {
   Object.assign(M, { gaine: phys('#2B2F35', 0.6, 0, 0.15), gaineG: phys('#6A727C', 0.55, 0, 0.1), tuyau: phys('#2E6FD6', 0.32, 0, 0.6), pile: phys('#24324D', 0.42, 0.1, 0.5), laiton: phys('#C9A452', 0.32, 1, 0),
     jaune: phys('#F2B400', 0.4, 0, 0.45) });                      // jaune FANUC des pièces codées posées sur les carters (plaque ronde de l'axe 2 du LR Mate)
   // Habillage des SR-3iA : acier peint du pied (rehausseScara), fil de terre vert et jaune, étiquettes des prises (reperesSRTex)
-  Object.assign(M, { pied: phys('#3D444B', 0.5, 0.15, 0.3), terre: new THREE.MeshStandardMaterial({ map: pxTex('fil-terre', 8, 64, (x, w, h) => { x.fillStyle = '#E8C21A'; x.fillRect(0, 0, w, h); x.fillStyle = '#1E8A3C'; x.fillRect(0, 0, w, h * 0.42); }), roughness: 0.5 }),
+  Object.assign(M, { pied: phys('#3D444B', 0.5, 0.15, 0.3), terre: new THREE.MeshStandardMaterial({ map: pxTex('fil-terre', 8, 64, (x, w, h) => { x.fillStyle = '#E8C21A'; x.fillRect(0, 0, w, h); x.fillStyle = '#1E8A3C'; [0.05, 0.55].forEach(v => x.fillRect(0, v * h, w, h * 0.21)); }), roughness: 0.5 }),
     reperes: new THREE.MeshStandardMaterial(Object.assign({ map: reperesSRTex(), roughness: 0.5, alphaTest: 0.35 }, po)) });
   // Doubles atténués (projecteur des leçons) : mêmes clés que M
   const MD = Object.fromEntries(Object.keys(M).map(k => [k, M[k].clone()])); Object.keys(M).forEach(k => { MD[k].userData.o0 = M[k].userData.o0; });
