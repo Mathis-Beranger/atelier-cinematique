@@ -316,7 +316,11 @@ Ce sont des **organes du site seul** (registre : `"qualites": ["site"]`) : chacu
 - Axe 1 : FHA-11C-50 (`fha11`, □60 × 56), axe 2 : FHA-8C-50 (`fha8`, □50 × 48,5), face de sortie au plan de joint (`axe(…, { fha })`).
   Places mesurées (`places_libres.json`) : rayon libre 49,4 au socle, ≥ 41,5 au bras 1 : coins (42,4 et 35,4) et boîte des câbles logent.
 - Organes du site seul **sans repli** (`--site-seul aucun`, table `ORG` : `site: 1`) : le fichier autonome n'a pas de bloc de cette
-  famille ; il retire l'organe et l'axe garde son organe type. Axe 3 : organe type (le CSF-5 n'est pas livré).
+  famille ; il retire l'organe et l'axe garde son organe type. Axe 3 : CSF-5-30-2XH-F et micromoteur (section « 3R, axe 3 »).
+- **Montage** (2026-12-21, site) : le FHA-11C est vissé sous une portée de fonderie du fût (z 114 à 122) par quatre M4 × 20 posées par-dessous, sur φ 70 à 75° des axes ; sa bride de sortie
+  porte le moyeu du bras 1 (six M4 × 12 sur φ 33). Le FHA-8C est **porté par le bras 2** (quatre M3 × 16 sur φ 58 dans le fond de son moyeu) et sa bride de sortie, tournée vers le bas,
+  est vissée au toit du bras 1 (six M3 × 10 sur φ 25,5). Les cercles de perçage sont ceux du catalogue ([HD-FHA] p. 9) ; tailles, longueurs, portée et moyeu sont **déduits**. Avant,
+  l'actionneur de l'axe 1 ne touchait rien et celui de l'axe 2 était noyé dans un bras plein (17 427 mm² de recouvrement mesurés).
 
 ### Moteurs repris : βiS, FHA-C mini, moteur du bloc ABB (2026-12-21)
 
@@ -363,15 +367,15 @@ groupes sont « posés » (`userData.coupe = 'pose'` : l'écorché en coupe les 
 | Vis du capot du bras 2 (`r3_vis_capot`, 4) | (32,9 ; ±39) et (103 ; ±35,85), têtes sous le dessus plat du bras (z 168), qui descendent de 40 | SR-3iA : (43,9 ; ±52) et (164 ; ±47,8) × 0,75 ; x 123 → 103 car le modèle raccourcit le bras 2 de 20 mm au-delà de x = 102 (`J2_link`) |
 | Vis du couvercle de l'axe 2 (`r3_vis_couvercle_j2`, 4) | r 30 autour de l'axe 2, à −19°, 70°, 161° et −109°, sous le disque de fonderie (z 122,25), qui descendent de 60 | SR-3iA : r 40 × 0,75, mêmes angles |
 | Vis de la plaque arrière (`r3_vis_plaque_ar`, 4) | face arrière plane du coffret (x −99) : y ±37,7 ; z 15,75 et 117, qui reculent de 60 | SR-3iA : y ±50,3, z 237 et 372 (repère du SCARA, rehausse de 216 comprise) × 0,75, **déduites** |
-| Repères de calage (`r3_repere_calage`, 6 traits de 0,7 mm) | J1 et J2 côté +y. J1 : socle (r 49,5 ; z 127,5 à 131,6) et bras 1 (r 48 ; z 134,6 à 138,4). J2 : bras 1 (r 43,5 autour de x 170 ; z 145,1 à 148,9) et moyeu du bras 2 (r 46,1 ; z 155,3 à 159). J3 côté +x : nez conique du bras 2 (r 12 à 13,9 le long de la génératrice, z 144 à 148,5) et collier noir de la tige (r 15 ; z 93 à 98, trait clair) | SR-3iA : [FANUC-SR] § 8.3, fig. 8.3 (a) (axes 1, 2 et 4) ; rayons et hauteurs × 0,75 |
+| Repères de calage (`r3_repere_calage`, 6 traits de 0,7 mm) | J1 et J2 côté +y. J1 : socle (r 49,5 ; z 127,5 à 131,6) et bras 1 (r 48 ; z 134,6 à 138,4). J2 : bras 1 (r 43,5 autour de x 170 ; z 145,1 à 148,9) et moyeu du bras 2 (r 46,1 ; z 155,3 à 159). J3 côté +y : boîtier de broche du bras 2 (r 18 ; z 145,4 à 150,4 ; fichier autonome : nez conique de la CAO, r 12 à 13,9) et arbre (r 9 ; z 137,6 à 142,6) | SR-3iA : [FANUC-SR] § 8.3, fig. 8.3 (a) (axes 1, 2 et 4) ; rayons et hauteurs × 0,75 |
 
 - **Taille des vis** : M3, à six pans creux (ISO 4762 : tête φ 5,5 × 3), la taille normalisée la plus proche de la M4 du SR-3iA × 0,75 (tête φ 5,25 × 3) : **déduite**,
   comme la longueur M3 × 10 de la plaque (M4 × 12 × 0,75) et le couple de serrage (FANUC donne 2,0 N·m aux vis M4 du capot ; rien pour le 3R).
 - **Places vérifiées sur `r3.glb`** par sondes de surface : les rayons des repères sont ceux du SR-3iA × 0,75 à 0,01 mm près (49,50 ; 48,00 ; 43,50 ; 46,12) ; le dessous
   du bras 2 est plat à z 168,0 aux places des vis et celui du disque du bras 1 à z 122,25 ; la face arrière du coffret est plane à x −99,0 pour |y| ≤ 39 et 10 ≤ z ≤ 122.
-- **Axe 3** : c'est une rotation (celle de l'axe 4 du SCARA), non la vis à billes : pas de repère de butée de la tige. Dans le modèle `r3`, la tige garde le bloc noir de
-  la CAO, dont la tête de vis de serrage (r 2,75, z 93,5 à 98,1) occupe le côté +y : les repères de l'axe 3 sont donc du côté +x (azimut 0°), sur le nez du bras 2 et sur le collier
-  (cylindre lisse de r 15 de z 91,3 à 99,5 à cet azimut), clair car le collier est noir. Alignés à θ3 = 0, comme ceux des axes 1 et 2 (côté +y, comme le SR-3iA).
+- **Axe 3** : c'est une rotation (celle de l'axe 4 du SCARA), non la vis à billes : pas de repère de butée de la tige. Depuis le 2026-12-21, la tige cannelée et le collier noir de la CAO
+  du SR-3iA, sans objet sur un axe qui ne monte pas, sont remplacés par un arbre à bride (`ARBRE_3R`, section « 3R, axe 3 ») : les repères sont sur le boîtier de broche et sur l'arbre,
+  côté +y comme ceux des axes 1 et 2, alignés à θ3 = 0.
 - **Aucun bouchon de graissage** (le SR-3iA en a deux, le LR Mate six), parce qu'il n'y a rien à graisser de l'extérieur dans le 3R :
   - axes 1 et 2 : les FHA-C mini sont des blocs fermés. Harmonic Drive (*FHA-C mini series AC servo actuator*, consulté le 2026-12-10) ne donne que la protection IP44, « tous les
     éléments sauf les parties tournantes glissantes (bague d'étanchéité) et les connecteurs » (p. 7, note 6 ; p. 37, § 3-3-1) ; les mots *grease* et *lubrication* n'apparaissent
@@ -380,8 +384,7 @@ groupes sont « posés » (`userData.coupe = 'pose'` : l'écorché en coupe les 
   Les actionneurs du 3R ont le codeur **incrémental** (fiches `actionneur_harmonic_fha11c.json` et `..._fha8c.json` ; p. 14 du catalogue : 2000 impulsions) : pas de pile à changer
   (le catalogue propose aussi un codeur absolu à pile, p. 11 et 23, mais ce n'est pas la référence retenue). Le couvercle noir du dos du socle (couvercle des piles du SR-3iA,
   dans la CAO) reste donc une simple trappe pour le 3R ; il n'a pas de boîtier derrière lui.
-- **Pas de raccords d'air** sur la plaque arrière (le SR-3iA en a trois) : l'arbre creux du FHA-8C (φ 6,2) ne passe que les deux câbles de φ 2,8 (`cables3R`) ; aucun tuyau n'a de chemin
-  jusqu'à l'outil.
+- **Pas de raccords d'air** sur la plaque arrière (le SR-3iA en a trois) : aucun outil du 3R n'est pneumatique.
 - **Collisions** : essai sur la plage de l'atelier (θ1 ±170°, θ2 ±150° par pas de 10°, θ3 à −150°, 0° et 150°), tête de chaque vis échantillonnée dans le volume des autres segments de la
   CAO : aucune vis ne touche autre chose qu'aux postures où la CAO se touche déjà (|θ1| ≥ 110° et |θ2| ≥ 140° de même signe : bras replié derrière le socle, contre le coffret et la gaine).
 - **Pas fait** :
@@ -404,21 +407,22 @@ identique avant et après), `socle_3r()` et `capot_3r()` pour le 3R. Le modèle 
 | Groupe | Contenu | Cotes du 3R (repère du segment, mm) : **toutes déduites** (SR-3iA × 0,75) |
 |---|---|---|
 | `socle` (seg 0) | fût en coque, fond fermé, ouvert sur le dessus et par la fenêtre vers le coffret | contour de la CAO (cercle r 49,5, bossage arrière x −60 à −10,5, |y| ≤ 39, congé 6), z 9 à 132 ; ouvertures : dessus r 36 (48 × 0,75), fenêtre y ±28,5, z 34,5 à 123,75 |
-| `coffret` | coffret arrière, ouvert vers le socle et vers l'arrière, quatre bossages | plan de joint x −94,22 (−125,63 × 0,75) jusqu'à x −57 ; toit percé au presse-étoupe (x −78,4, r 9) ; bossages r 3,4 × 10,5 aux places des vis (y ±37,7 ; z 15,75 et 117) |
-| `plaque_ar` | plaque de la CAO, trappe noire, presse-étoupe d'entrée, quatre vis | x −99 à −94,22 ; **vis M3 × 10 dans la plaque** (tête φ 5,5 × 3, tige φ 3 × 10) : elles partent avec elle ; pas de raccords d'air |
+| `coffret` | coffret arrière, ouvert vers le socle et vers l'arrière, quatre bossages | plan de joint x −94,22 (−125,63 × 0,75) jusqu'à la face arrière du fût, x −60 (la CAO l'enfonçait de 3 mm ; corrigé le 2026-12-21) ; toit percé au presse-étoupe (x −78,4, r 9) ; bossages r 3,4 × 10,5 aux places des vis (y ±37,7 ; z 15,75 et 117) |
+| `plaque_ar` | plaque de la CAO, trappe noire, quatre vis (l'entrée de câble est à la scène : `dosSocleSR`) | x −99 à −94,22 ; **vis M3 × 10 dans la plaque** (tête φ 5,5 × 3, tige φ 3 × 10) : elles partent avec elle ; pas de raccords d'air |
 | `bras1` (seg 1) | coque percée dessus et dessous, bossages des vis du capot, joint torique | ouvertures r 21 (axe 1 ; 28 × 0,75) et r 36 (axe 2, x 170) ; bossages r 3,4 × 6,75 ; joint R 23,6 × φ 1,8 à z 172,95 |
 | `capot_j1` | disque noir de la CAO, quatre vis | tête de la CAO, tige φ 3,75 × 10,9 (la M5 × 14 × 0,75) |
 | `couvercle_j2` | godet de fonderie de la CAO, ouvert vers le bras | disque r 41,25, plan de joint z 132 (0,75 × 176) ; paroi 2,4 |
+| `bras2` (seg 2, 2026-12-21) | cuve de fonderie : moyeu de l'axe 2, fond, boîtier de broche, bossages | `BRAS2_3R` : paroi 2,4 ; moyeu r 46,1, siège du FHA-8C à z 161,5, alésage r 24,6 ; boîtier r 18, alésé à φ 28 de z 147,5 à 173 ; quatre bossages r 5,5 jusqu'à z 173, en (59 et 97 ; ±22) |
 | `capot2` (seg 2) | coque de résine, bossages, trois nervures | bas à z 190,1 (0,75 × (206 + 47,5)) ; trous : tige (x 130, r 8,6), gaine (x 0, r 6,75) ; bossages r 3,4 aux vis (32,9 ; ±39) et (103 ; ±35,85) |
-| `capot2_dessus` | presse-étoupe, prises et bague de la tige de la CAO, panneau, quatre vis | panneau φ 48 × 1,2 centré sur les prises (x 50,5) : le SR-3iA × 0,75 donnerait φ 54, plus large que le dessus plat du bras 2 raccourci (x 20 à 80) ; vis à 0,825 r |
+| `capot2_dessus` | panneau, quatre vis (la prise ronde et le presse-étoupe de la gaine sont à la scène : `build3R`, `gaineSR`) | panneau φ 48 × 1,2 centré sur les prises (x 50,5) : le SR-3iA × 0,75 donnerait φ 54, plus large que le dessus plat du bras 2 raccourci (x 20 à 80) ; vis à 0,825 r |
 
 Vue éclatée (distances du SCARA × 0,75, vis plus loin que ce qu'elles tiennent) : capot du bras 2 monte de 172,5 (ses vis descendent de 40), capot de l'axe 1 monte de 97,5,
 couvercle de l'axe 2 descend de 82,5 (ses vis, de 127,5), plaque arrière recule de 127,5 avec ses vis.
 
-- **Actionneur de l'axe 1 tourné de 110° sur son axe** (`roll: 110` de `axe`, `build3R`) : la boîte des câbles du FHA-11C-50 dépasse du carré de 60 jusqu'à r 57,7, et traversait la
-  paroi du socle de 10,6 mm (contrôle par les sommets du GLB de l'organe contre le contour intérieur de la coque). Tournée de 110°, elle loge dans le bossage arrière, à 6,1 mm
-  de la paroi (aucune interférence de 100° à 120°). Le FHA-8C de l'axe 2 passe sans rotation : sous le toit du bras 1, ses coins (r 35,4) logent dans l'ouverture de r 36 ; sa boîte
-  de câbles (z 165 à 181) est dans le moyeu du bras 2, qui n'est pas creusé. Test : `test_scene_r3.py` (`test_actionneurs_dans_leur_carter`).
+- **Actionneur de l'axe 1 tourné de 120° sur son axe** (110° jusqu'au 2026-12-21 : à 120°, ses vis tombent sur la portée pleine du fût ; `roll: 120` de `axe`, `build3R`) : la boîte des câbles du FHA-11C-50 dépasse du carré de 60 jusqu'à r 57,7, et traversait la
+  paroi du socle de 10,6 mm (contrôle par les sommets du GLB de l'organe contre le contour intérieur de la coque). Ainsi tournée, elle loge dans le bossage arrière, à 6,1 mm
+  de la paroi (aucune interférence de 100° à 120°). Le FHA-8C de l'axe 2 est porté par le bras 2 depuis le 2026-12-21, dans le moyeu
+  creux de sa cuve ; il n'y a plus rien de lui sous le toit du bras 1. Test : `test_scene_r3.py` (`test_actionneurs_dans_leur_carter`).
 - **Vis de la plaque arrière** : sur le site, la plaque porte ses vis (têtes et tiges faites avec elle, comme au SR-3iA) : le groupe `r3_vis_plaque_ar` de `pieces3R` n'est plus
   posé que dans le fichier autonome. **Vis du capot du bras 2 et du couvercle de l'axe 2** : toujours posées par `pieces3R`, sur leurs faces (têtes enfoncées de 0,2 mm dans le plancher du
   bras 2, z 168, et sous le disque du couvercle, z 122,25) ; leurs places sont celles des bossages. Distances d'éclatement : couvercle de l'axe 2 : 60 → 127,5 sur le site (les vis
@@ -472,17 +476,23 @@ Générateurs `hd_csf_composants.py` (jeux CSF-14, 11, 8), `hd_csf_mini_2xh_f.py
 
 ### 3R, axe 3 : CSF-5-30-2XH-F et micromoteur FAULHABER 2232 S 024 BX4 (2026-12-09)
 
-- **Place** : l'actionneur de l'axe 3 est à 52 mm de la tige, à la place du moteur J4 du SR-3iA (`axe()` en `[L2 − 52, 0, 175]`, axe vertical). Mesuré
-  (`places_libres.json`) : libre sur r 43,5 de z 169 (fond du bras 2) à 271.
-- **Réducteur** : CSF-5-30-2XH-F (φ26,5 × 20,5, [HD-MINI] tab. 183-1, 184-1), sortie vers le bas, face de sortie en z 182 (`C3R.zs`) ; bride carrée
-  vissée **sous** une équerre d'aluminium de 6 mm (déduite) qui sert de plaque d'adaptation : □22 et centrage φS 17 h6 côté réducteur (tab. 184-1),
-  centrage φ10 et 6 × M2 sur φ17 côté moteur (fiche FAULHABER). Le générateur d'onde, en saillie de 4,8, traverse la plaque ; l'arbre φ3 × 12,2 du
-  moteur y entre de 11 dans l'alésage φ3 H7 du générateur d'onde : pas d'accouplement (même diamètre). Deux pattes de 3 mm, de part et d'autre de la
-  courroie, tiennent l'équerre au fond du bras.
-- **Moteur** : FAULHABER 2232 S 024 BX4 + codeur IE3-1024 (φ22 × 59,6 avec codeur, sans frein : FAULHABER n'en propose pas pour cette série), bride
-  posée sur l'équerre en z 203,7, arrière en z 263,3 (< 271).
-- **Transmission** : poulie crantée sur la bride de sortie, courroie 1:1 jusqu'à la poulie de la tige (25 dents au pas de 3 mm, r 11,94, largeur 6,
-  **déduits**), plan de la courroie juste au-dessus du fond du bras 2.
+Refait le 2026-12-21 : jusque-là, un bloc gris sur une équerre faite de boîtes, une courroie posée sur la tige du SCARA, aucun roulement. FANUC ne fait pas de Plan 3R : le montage est **déduit**, les
+composants et leurs cotes de montage sont ceux des catalogues. Code : `courroie3R` (`09_scene.js`, cotes `C3R`), `BRAS2_3R` et `ARBRE_3R` (`faire_atelier_glb.py`) ; tests : `test_chaine_de_l_axe_3`
+(`test_scene_r3.py`), `test_cuve_du_bras2_et_arbre_du_r3` (`test_atelier_glb.py`). Hauteurs dans le repère du bras 2.
+
+- **Chaîne** : micromoteur → générateur d'onde du CSF-5 → bride de sortie → poulie → courroie crantée → poulie de l'arbre → arbre sur deux roulements → bride → porte-outil.
+- **Place** : le motoréducteur est à 52 mm de l'arbre, à la place du moteur J4 du SR-3iA ; libre sur r 43,5 de z 169 à 271 (`places_libres.json`), l'arrière du codeur arrive à z 268,3.
+- **Réducteur** : CSF-5-30-2XH-F ([HD-MINI] tab. 183-1, 184-1), sortie vers le bas, face de sortie à z 187. Bride carrée □22 contre le dessous de la platine, centrage φS 17 h6 (saillie G 1,3) dans son lamage,
+  deux vis M2 dans les trous lisses de φW 25. Le générateur d'onde traverse la platine et reçoit l'arbre φ 3 du moteur : pas d'accouplement.
+- **Platine** (**déduite**) : aluminium 58 × 54 × 6, de z 202,7 à 208,7, sur quatre colonnettes à six pans de 8 sur plats et 29,7 mm de haut, posées sur les bossages du bras 2 (z 173) ; quatre vis M4 × 14 sur rondelles dans des
+  lumières de 4,4 mm qui laissent tendre la courroie.
+- **Moteur** : FAULHABER 2232 S 024 BX4 + codeur IE3-1024 (φ 22 × 59,6), centrage φ 10 dans la platine. Ses six vis M2 sur φ 17 ne sont pas dessinées : leur cercle tombe sur le bord du centrage φ 17 du réducteur, de l'autre côté
+  de la platine ; un vrai montage demanderait deux plaques.
+- **Transmission** : deux poulies de 25 dents au pas de 3 mm, rapport 1:1, largeur 6, à flasques (**déduites**). Celle du réducteur est tenue par trois M2 sur φV 9,8 (tab. 184-1), celle de l'arbre est serrée par l'écrou.
+- **Broche** : arbre `ARBRE_3R`, φ 18 au nu, portées φ 15, bride φ 38 × 8 percée de quatre passages de M4 (**déduits**) ; deux roulements 61902-2RS (15 × 28 × 7, ISO 15) écartés de 11 mm par deux entretoises dans le boîtier alésé
+  à φ 28 ; flasque φ 40 tenu par quatre M3 ; joint à lèvre en bas ; écrou à encoches KM2 (M15 × 1, φ 25 × 5, quatre encoches de 4 × 2 : ISO 2982-2). La hauteur de l'arbre et celle du point piloté ne changent pas.
+- **Porte-outil** (**déduit**, `porteOutil3R`) : équerre d'aluminium de 8 mm sous la bride (quatre M4 × 14), ajourée, fendue et serrée par une M4 sur la queue φ 16 du porte-stylo ; stylo à pointe rentrante sur ressort. Le corps du stylo
+  dépasse de l'équerre par le haut, avec son bouton. La pointe est sur le point piloté.
 - **Fichier autonome** : replis CSF-20-30-2UH × 0,4 et β0.4iS × 0,37 (organes du site seul) ; site : le CSF-5 en finesse 1 (`--finesse-site 1`).
 
 ### SR-3iA : boîtier à piles, plaque du moteur J3, vis BNS 2020 (2026-12-09)
@@ -507,14 +517,14 @@ Générateurs `hd_csf_composants.py` (jeux CSF-14, 11, 8), `hd_csf_mini_2xh_f.py
 
 ### Câbles internes du SR-3iA et du 3R (2026-12-09)
 
-- **SR-3iA** (`cablesScara`, écorché et inspecteur) : [FANUC-SR] fig. 3.1 (a) ne montre que la gaine annelée extérieure, du dessus du coffret arrière
+- **SR-3iA** (`cablesScara`, écorché et inspecteur) : [FANUC-SR] fig. 3.1 (a) ne montre que la gaine extérieure, du dessus du coffret arrière
   du socle (x −105) au capot du bras 2, où elle entre sur l'axe J2 (CAO : x 250, z 620 à 631). Tracé intérieur **déduit** : dans le socle, du pied de
   la gaine au moteur J1 (ses points de branchement `ORG.cx`) et au bornier du boîtier à piles ; dans le bras 1, du moteur J2 à l'axe J2 ; le long de
   l'axe J2, jusqu'au bout de la gaine ; dans le bras 2, jusqu'aux moteurs J3 et J4 (connecteurs sur leur face tournée vers l'axe J2, près de
   l'arrière : le modèle de la vis n'a pas les leurs). Puissance en noir, codeur en gris. Sur l'axe J2 les deux tronçons restent bout à bout à tout angle.
-- **3R** (`cables3R`) : par l'arbre creux des FHA (φ8 au FHA-11C, φ6,2 au FHA-8C, [HD-FHA]) : deux câbles de φ2,8 côte à côte (5,6 mm) passent dans
-  φ6,2. Du panneau arrière du socle, sous le FHA-11C, dans son arbre, le long du bras 1, dans l'arbre du FHA-8C, jusqu'aux nappes du micromoteur (elles
-  longent le corps côté +y et sortent à l'arrière). Les FHA gardent leurs propres câbles.
+- **3R** (`cables3R`, refait le 2026-12-21) : les deux câbles de l'axe 3 (φ 2,8) passent par l'arbre creux des FHA (φ 8 au FHA-11C, φ 6,2 au FHA-8C, [HD-FHA]) : du serre-câble de la plaque arrière, sous le FHA-11C, dans son
+  arbre, le long du bras 1, dans l'arbre du FHA-8C, jusqu'aux nappes du micromoteur. Les deux câbles propres du FHA-11C (φ 4) rejoignent le même serre-câble dans le socle ; ceux du FHA-8C, qui tourne avec le bras 2, montent au
+  presse-étoupe du capot, passent dans la **gaine extérieure** et redescendent du toit du coffret au serre-câble. Tracé **déduit**. Avant, les câbles des actionneurs s'arrêtaient à 25 mm de leur boîte.
 
 ### SR-3iA : capot creux et démontable, butées de l'axe 3, bouchons, repères (étape 7, 2026-12-10)
 
@@ -572,7 +582,7 @@ l'axe 1), § 7.3.1 (boîtier à piles), fig. 7.3.2 (a) / tab. 7.3.2 (c) (bouchon
 |---|---|---|
 | `socle` | `jaune_fanuc` du segment 0 : le cylindre r 66 et le bossage arrière, deux solides que la CAO emboîte | coque de 3,2 mm de z 228 à 392, ouverte sous la semelle, sur le logement du réducteur J1 (r 48) et sur l'arrière (fenêtre de 76 × 119 vers le coffret) |
 | `coffret` | `gris_fonte` du segment 0 (CAO : x −132 à −76, y ±58, z 220 à 386) | coque fermée sauf à l'arrière (plan de joint x −125,63), fenêtre vers le socle, toit percé pour le presse-étoupe (r 12), quatre bossages φ 9 pour les vis de la plaque |
-| `plaque_ar` | les 6 mm arrière du coffret + le couvercle noir et l'entrée de câble de la CAO | plaque pleine, ses trois raccords d'air (AIR1 φ 6, AIR2 et AIR3 φ 4), quatre vis M4 × 12 ; part de 170 mm vers l'arrière dans la vue éclatée |
+| `plaque_ar` | les 6 mm arrière du coffret | plaque ouverte pour le boîtier à piles, quatre vis M4 × 12 ; part de 170 mm vers l'arrière dans la vue éclatée. Raccords d'air, entrée de câble et borne de terre : posés par la scène depuis le 2026-12-21 (`dosSocleSR`) |
 | `bras1` | `jaune_fanuc` du segment 1 | coque de 3,2 mm, percée sous J1 (r 28), sous et sur J2 (r 48), quatre bossages pour les vis du capot de J1, joint torique du capot |
 | `capot_j1` | `noir_mat` et `acier` du segment 1 | disque noir de la CAO, ses quatre vis et leur tige (M5 × 14) ; monte de 130 mm avec le bouchon de graissage du réducteur J1 |
 | `couvercle_j2` | `gris_fonte` du segment 1 (disque r 55, z −13 à 2) | godet de 3,2 mm ouvert vers le bras ; descend de 110 mm avec le bouchon de graissage J2, après ses quatre vis (170 mm) |
@@ -660,7 +670,7 @@ Tout est fait en code (`buildScara`, `build3R`, `visSemelle` dans `src/app/09_sc
   A05B-1116-H202 / H204 / H205 / H206 « avec électrovannes » portent deux électrovannes doubles (« Double solenoids × 2 »), A97L-0218-0147#D2 ou A97L-0218-0153#D2, fabriquées par SMC, quatre sorties RO1 à RO4 φ 4,
   section utile 1,95 mm² (Cv 0,11), air de 0,49 à 0,69 MPa, et il faut changer le bloc entier en cas de remplacement. Fig. 5.2 (b) (p. 57, PDF p. 69) : sur la plaque arrière, entrée d'air 1 φ 6 (air de l'utilisateur)
   et entrée d'air 2 φ 4 « air for solenoid valve » ; les sorties RO1 à RO4 sont sur le dessus du bras 2. Le manuel ne dit pas où est le bloc. **Place déduite** : dans le coffret, derrière la plaque arrière, contre son retour
-  (x −125,6), face à l'entrée AIR2 qui l'alimente par la plaque (y −22, z 335, `PLAQUE_AIR` de `faire_atelier_glb.py`), au-dessus du boîtier à piles (qui monte au plus à z 324 ; bloc de z 327 à 356, y −51 à 9) et en dessous
+  (x −125,6), face à l'entrée AIR2 qui l'alimente par la plaque (y −22, z 335, `dosSocleSR` de `09_scene.js`), au-dessus du boîtier à piles (qui monte au plus à z 324 ; bloc de z 327 à 356, y −51 à 9) et en dessous
   du toit du coffret : seul endroit libre, dans la base qui ne bouge pas, donc sans collision possible sur la plage de l'atelier, et sans ouverture à faire dans la CAO. Il ne touche ni le coffret ni la plaque (hors
   les tiges des deux vis dans la plaque) ni le capot creux du bras 2 (`capot2`), qui est loin. Cotes toutes **déduites** (aucune n'est publiée) : pied d'aluminium 60 × 29 × 3, embase 46 × 29 × 11, deux corps noirs de
   34 × 10,6 × 17 au pas de 12,2, bobines de 8,5 × 10,6 × 15 à chaque bout avec leur connecteur de 4 × 6 × 8, commandes manuelles, quatre raccords instantanés φ 4 (R 2,4) sur le dessus de l'embase, deux vis M3 × 8 ISO 4762
@@ -1160,6 +1170,27 @@ et les contacts n'ont pas changé. Code (`src/app/09_scene.js`) : `deltaFonte`, 
   kit de vide sont contrôlés avec les pièces fixes. Jeux les plus faibles sur 18 163 postures : 13,2 mm au capot, 15,0 aux blocs, 20,6 au plancher, 5,0 à la bride de sortie (qui tourne avec le bras), 14,5 au kit
   de vide, 0,6 aux oreilles d'origine (marge admise : −2).
 - **Pas fait** : l'arbre télescopique de l'axe 4 et la carte SMB (le Delta de l'atelier n'a que trois axes) ; la rondelle de montage et le joint EPDM des vis M12 (p. 64), toujours sans place entre la platine et la patte.
+
+### SR-3iA et 3R : gaine extérieure, dos du socle, rehausse, prises du capot (2026-12-21)
+
+Fait par la scène (`src/app/09_scene.js`), sur les deux livraisons ; la chaîne retire de la CAO ce qui est refait (`sans_habillage`). Au 3R, les cotes sont celles du SR-3iA × 0,75 : **déduites**.
+
+- **Gaine extérieure** (`gaineSR`, `presseEtoupeSR`). [FANUC-SR] fig. 1.2 (a) et 3.3 (a) : une gaine **lisse** (φ 20 : lu sur la CAO), avec une spirale de protection contre le pliage à chaque bout, et un presse-étoupe à
+  six pans au toit du coffret et au dos du capot. La CAO du SR-3iA dessinait des anneaux sur toute la longueur, coupés en deux au sommet. **Déduits** : le presse-étoupe de 34 sur plats (joint, embase, écrou-chapeau ; la spirale est moulée
+  avec l'écrou, comme aux presse-étoupes à spirale du commerce), les 11 tours au pas de 9,5 mm, l'inclinaison de 30° vers l'arrière au capot. Mouvement : fil de longueur constante (20 tronçons), raide, tangent aux deux presse-étoupes,
+  relâché à chaque pose. Longueur à 2 % près et rayon de courbure d'au moins trois rayons de gaine sur toute la course : `test_gaine_exterieure_de_longueur_constante` (`test_scene_r3.py`). La gaine n'est jamais coupée en écorché.
+- **Dos du socle** (`dosSocleSR`). [FANUC-SR] fig. 5.2 (b), vue A, fig. 2 (a) et § 7.2.3 : une seule entrée de câble par presse-étoupe (le câble de la baie), une borne de terre M4, les entrées d'air AIR1 (φ 6), AIR2 et AIR3 (φ 4). Le
+  SR-3iA n'a **pas** de connecteur circulaire à cet endroit : la nomenclature en annonçait, à tort. Tube bleu sur AIR1, bouchons sur AIR2 et AIR3 (options). **Déduits** : le tracé du câble (rayon de cintrage 60), les colliers, le
+  passe-câble dans l'établi, le fil de terre vert et jaune (couleur : IEC 60445), le texte des repères.
+- **Prises du dessus du capot** (`prisesCapotSR`). [FANUC-SR] fig. 5.2 (b) et tab. 5.2 (a) : prise d'outil ronde à douze contacts, quatre sorties d'air φ 4, une φ 6, bouton de desserrage du frein J3 (fig. 3 (a)). Places lues sur la figure
+  et ramenées sur le panneau de la CAO, dont le dessus est bombé : **déduites**. Le 3R n'a que la prise ronde.
+- **Rehausse du SR-3iA** (`rehausseScara`). Ce n'est pas une pièce FANUC (l'atelier demande Z0 = 300) : piètement mécanosoudé **déduit**, comme les embases d'intégrateurs : semelle de 20, tube carré 150 × 150 × 8 (EN 10210-2, rayon
+  extérieur 1,5 t), platine de 20, quatre goussets de 8 grugés au passage des cordons, cordons d'angle de 5 mm (3,5 aux goussets), quatre vis H M12 (ISO 4017) sur rondelles (ISO 7089), plaque constructeur et triangle d'avertissement.
+- **Tige du SCARA dans le fichier autonome** : gorge hélicoïdale et cannelures creusées dans la maille (`tige_cannelee`), à la place de la CAO dont la gorge se lisait comme un filet peint.
+- **Appuis** : le coffret s'arrête à la face arrière du fût (la CAO l'enfonçait de 4 mm) et le capot de l'axe 1 se pose sur le toit du bras 1.
+- **Occlusion cuite** (`plancher_ao`, `adoucir_ao`) : l'occlusion est calculée dans une seule posture. Elle noircissait la tige sous le nez du bras 2 et laissait des traînées sur les carters ; elle est bornée à 0,82 sur la tige et à 0,72
+  sur les peintures (**choix de rendu**, non une mesure).
+- **Pas fait** : les tubes d'air entre la gaine et les raccords du capot ; la bague d'arrêt et les colliers dans la gaine ; l'enroulement réel du câble dans le coffret, que FANUC ne publie pas.
 
 ## 7. Écorché en coupe (2026-12-10)
 

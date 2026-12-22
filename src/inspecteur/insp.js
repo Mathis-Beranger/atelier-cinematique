@@ -18,21 +18,22 @@ const INSP_PIECE = {
 const inspPieceKey = (b, mod) => (ORG[mod] && ORG[mod].fi && ORG[mod].fi[b]) || INSP_PIECE[b] || (/^roulement_principal/.test(b) ? 'rv_roulement_principal' : /^roulement_ecrou/.test(b) ? 'roulement_ecrou' : /^rouleaux_croises/.test(b) ? 'rouleaux_croises' : /^roulement_/.test(b) ? 'roulement_billes' : 'piece');
 const INSP_SEG = {
   r6: ['r6_embase', 'r6_tourelle', 'r6_bras', { _: 'r6_coude', caoutchouc: 'lr_joint_couvercle_j3' }, { _: 'r6_avant_bras', acier: 'r6_prises' }, { _: 'r6_poignet', acier: 'r6_bride' }, 'r6_bride'],
-  scara: [{ _: 'scara_embase', caoutchouc: 'gaine_cables', acier: 'scara_socle', noir_mat: 'scara_panneau', gris_fonte: 'scara_panneau' },
-          { _: 'scara_bras1', caoutchouc: 'gaine_cables', acier: 'scara_capot_j1', noir_mat: 'scara_capot_j1', gris_fonte: 'scara_carter_j2' },
+  scara: [{ _: 'scara_embase', acier: 'scara_socle', noir_mat: 'scara_panneau', gris_fonte: 'scara_panneau' },
+          { _: 'scara_bras1', acier: 'scara_capot_j1', noir_mat: 'scara_capot_j1', gris_fonte: 'scara_carter_j2' },
           { _: 'scara_bras2', noir_mat: 'joint_capot' }, null, { _: 'scara_tige', noir_moteur: 'scara_bride_outil', vis_acier: 'vis_butee' }],
 };
-INSP_SEG.r3 = [INSP_SEG.scara[0], INSP_SEG.scara[1], INSP_SEG.scara[2], INSP_SEG.scara[4]];
+INSP_SEG.r3 = [{ _: 'scara_embase', acier: 'scara_socle', noir_mat: 'r3_trappe_ar', gris_fonte: 'r3_coffret' }, { _: 'r3_bras1', acier: 'r3_vis_capot_j1', noir_mat: 'r3_capot_j1', gris_fonte: 'r3_carter_j2' },
+               { _: 'r3_bras2', noir_mat: 'joint_capot' }, 'r3_broche'];
 // Groupes d'un robot autres que ses segments (site : les coques et les capots démontables du SCARA, et ce qu'ils emportent) : fiche par matière, comme INSP_SEG
 const INSP_GRP = { scara: { capot2: { _: 'scara_capot_bras2' }, capot2_dessus: { _: 'scara_connectique', noir_mat: 'scara_panneau_bras2', vis_acier: 'vis_panneau' },
   socle: { _: 'scara_fut' }, coffret: { _: 'scara_coffret' },
-  plaque_ar: { _: 'scara_plaque_ar', noir_mat: 'scara_panneau', acier: 'scara_raccords_air', vis_acier: 'vis_plaque' },
+  plaque_ar: { _: 'scara_plaque_ar', vis_acier: 'vis_plaque' },
   bras1: { _: 'scara_bras1', caoutchouc: 'joint_capot_j1' }, capot_j1: { _: 'scara_capot_j1', acier: 'vis_capot_j1', vis_acier: 'vis_capot_j1' }, couvercle_j2: { _: 'scara_carter_j2' }, bras2: { _: 'scara_bras2', noir_mat: 'joint_capot' } },
   // Plan 3R (site) : le carénage du SR-3iA × 0,75, mêmes groupes ; fiches propres (parois, ouvertures et vis de taille 3R)
   r3: { capot2: { _: 'r3_capot_bras2' }, capot2_dessus: { _: 'r3_connectique', noir_mat: 'r3_panneau_bras2', vis_acier: 'r3_vis_panneau' },
         socle: { _: 'r3_fut' }, coffret: { _: 'r3_coffret' },
-        plaque_ar: { _: 'r3_plaque_ar', noir_mat: 'r3_trappe_ar', acier: 'r3_entree_cable', vis_acier: 'r3_vis_plaque_ar' },
-        bras1: { _: 'r3_bras1', caoutchouc: 'joint_capot_j1' }, capot_j1: { _: 'r3_capot_j1', acier: 'r3_vis_capot_j1', vis_acier: 'r3_vis_capot_j1' }, couvercle_j2: { _: 'r3_carter_j2' } },
+        plaque_ar: { _: 'r3_plaque_ar', noir_mat: 'r3_trappe_ar', vis_acier: 'r3_vis_plaque_ar' },
+        bras1: { _: 'r3_bras1', caoutchouc: 'joint_capot_j1' }, capot_j1: { _: 'r3_capot_j1', acier: 'r3_vis_capot_j1', vis_acier: 'r3_vis_capot_j1' }, couvercle_j2: { _: 'r3_carter_j2' }, bras2: { _: 'r3_bras2', noir_mat: 'joint_capot' } },
   // LR Mate (site) : coques de fonderie et pièces que FANUC démonte
   r6: { embase: { _: 'r6_embase' }, tourelle: { _: 'lr_tourelle' }, bras1: { _: 'lr_bras1' }, couv_piles: { _: 'lr_couvercle_piles' }, panneau_conn: { _: 'lr_panneau_connecteurs', acier: 'lr_connecteur_embase', vis_acier: 'lr_vis_connecteur' },
          carter_j3: { _: 'lr_carter_j3' }, couvercle_j3: { _: 'lr_couvercle_j3' }, avant_bras: { _: 'r6_avant_bras' }, poignet: { _: 'r6_poignet' } } };
@@ -83,7 +84,7 @@ const INSP_SEGX = {
 const INSP_NAME = { r2: 'Bras plan 2R de labo', r3: 'Plan 3R', scara: 'FANUC SR-3iA', r6: 'FANUC LR Mate 200iD', delta: 'Delta de labo' };
 const INSP_SEGNAME = {
   r6: ['embase', 'tourelle (axe 1)', 'bras (axe 2)', 'coude (axe 3)', 'avant-bras (axe 4)', 'poignet (axe 5)', 'bride (axe 6)'],
-  scara: ['socle et colonne', 'bras 1 (axe 1)', 'bras 2 (axe 2)', 'tige (axe 3)', 'tige (axe 4)'], r3: ['socle', 'bras 1', 'bras 2', 'tige et équerre'], r2: ['bâti', 'segment 1', 'segment 2'],
+  scara: ['socle et colonne', 'bras 1 (axe 1)', 'bras 2 (axe 2)', 'tige (axe 3)', 'tige (axe 4)'], r3: ['socle', 'bras 1', 'bras 2', 'arbre et équerre'], r2: ['bâti', 'segment 1', 'segment 2'],
   delta: ['bâti et plateforme', 'bras 1', 'bras 2', 'bras 3'],
 };
 const INSP_RING = new THREE.MeshBasicMaterial({ visible: false });
