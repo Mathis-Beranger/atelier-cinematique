@@ -1105,7 +1105,7 @@ des parois de 3 à 8 mm, dans la place que laissent les pièces voisines. Consta
   15°, à 174 mm sous l'axe 3 et 14 mm en arrière : un □60, pas le □40 posé en 2026-12-09. Modèle : β0.4iS avec frein, à 172 mm (l'angle bas de sa bride passe ainsi dans le creux du bras).
 - **Axe 4, moteur (source)** : même figure, cadre de 60 × 75 mm, soit la longueur du β0.4iS **sans frein** (75 ; 101,5 avec, [FANUC-BIS] fig. 3). Les 14 mm qui manquaient à l'axe 4 venaient du
   β0.3iS avec frein (109). Réserve : le § 7.1 parle de freins à chaque axe ; la figure et le texte ne s'accordent pas.
-- **Axe 4, étage 22 / 48 (DÉDUIT)** : le moteur est sur l'axe 4 de la CAO, 35 mm au-dessus de celui de l'atelier (l'épaule et le coude n'ont pas de décalage dans les leçons) ; il faut
+- **Axe 4, étage 22 / 48 (DÉDUIT ; denture droite au module 1, flancs en développante à 20°, saillie 1 et creux 1,25 : profil de référence ISO 53)** : le moteur est sur l'axe 4 de la CAO, 35 mm au-dessus de celui de l'atelier (l'épaule et le coude n'ont pas de décalage dans les leçons) ; il faut
   donc un renvoi d'entraxe 35. L'arbre mené est creux et laisse passer le faisceau. Rapport total 50 × 48 / 22 = 109 : au-delà des 55 que permettent 550 °/s et 5 000 tr/min. C'est le prix du
   décalage pédagogique, pas une donnée du robot réel.
 - **Écart connu, axes 5 et 6** : la figure montre les deux moteurs du poignet l'un derrière l'autre, en travers de l'avant-bras ; l'atelier les garde côte à côte, le long.

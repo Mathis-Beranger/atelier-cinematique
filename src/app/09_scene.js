@@ -1627,8 +1627,19 @@ function courroieJ3(K, M, j2, A2) {
 // couple d'engrenages droits au module 1 (22 et 48 dents, entraxe 35) mène l'arbre creux (φ 26 intérieur) vissé à l'avant-bras, porté par un roulement 6807 (35 × 47 × 7) de la paroi avant.
 // roue : [dents, x milieu, largeur] ; arbre : profil [r, x] ; x dans le repère du carter J3.
 const LR_J4 = { x0: 36, xs: 65.8, z: 35, roulis: 10, z1: 22, z2: 48, xr: 70, larg: 8, palier: [17.5, 23.4, 78.3, 6.7], arbre: [[13, 65], [17.4, 65], [17.4, 89.7], [24, 89.7], [24, 93], [13, 93], [13, 65]] };
+// Roue droite au module 1, d'axe y, centrée en y = 0, alésée au rayon rb : flancs en développante à 20°, saillie 1, creux 1,25 (ISO 53), jeu de 0,05 au primitif, arêtes cassées de 0,2. Une dent est
+// centrée sur l'angle 0 : à 22 et 48 dents, montées l'une au-dessus de l'autre, un creux du pignon reçoit une dent de la roue.
+function roueDroite(z, b, rb) {
+  return geo(`roueDroite|${z}|${b}|${rb}`, () => {
+    const r = z / 2, al = 20 * DEG, r0 = r * Math.cos(al), inv = x => Math.tan(x) - x, psi = q => Math.PI / (2 * z) - 0.0125 / r + inv(al) - inv(Math.acos(Math.min(1, r0 / q))), rf = r - 1.25, q0 = Math.max(r0, rf + 0.3);
+    const D = [[rf, psi(q0) + 0.2 / r], ...[0, 1, 2, 3].map(i => { const q = q0 + (r + 1 - q0) * i / 3; return [q, psi(q)]; })], sh = new THREE.Shape();
+    for (let k = 0; k < z; k++) [...D.map(([q, a]) => [q, -a]), ...D.map(([q, a]) => [q, a]).reverse()].forEach(([q, a], i) => { const t = 2 * Math.PI * k / z + a; k || i ? sh.lineTo(q * Math.cos(t), q * Math.sin(t)) : sh.moveTo(q * Math.cos(t), q * Math.sin(t)); });
+    const tr = new THREE.Path(); tr.absarc(0, 0, rb, 0, 2 * Math.PI, true); sh.holes.push(tr);
+    return new THREE.ExtrudeGeometry(sh, { depth: b - 0.4, bevelThickness: 0.2, bevelSize: 0.2, bevelOffset: -0.2, bevelSegments: 1, curveSegments: 20 }).rotateX(-Math.PI / 2).translate(0, 0.2 - b / 2, 0);
+  });
+}
 function arbreJ4(K, M, j3, j4, a) {
-  const J = LR_J4, h3 = ecorcheSeul(K, 3, j3), h4 = ecorcheSeul(K, 3, j4), roue = (n, rb) => { const m = new THREE.Mesh(poulieAlesee(n / 2 + 0.9, J.larg, n, 2.1, rb), M.metal); m.rotation.order = 'ZYX'; m.rotation.z = -Math.PI / 2; return m; };
+  const J = LR_J4, h3 = ecorcheSeul(K, 3, j3), h4 = ecorcheSeul(K, 3, j4), roue = (n, rb) => { const m = new THREE.Mesh(roueDroite(n, J.larg, rb), M.metal); m.rotation.order = 'ZYX'; m.rotation.z = -Math.PI / 2; return m; };
   const pg = at(roue(J.z1, 3), J.xr, 0, J.z); h3.add(fi(pg, 'lr_engrenage_j4')); K.spin.push({ nom: 'engrenage4.pignon', o: pg, axe: 'y', f: q => -J.z2 / J.z1 * q[3] * DEG });
   h4.add(fi(at(roue(J.z2, 17.4), J.xr - a, 0, 0), 'lr_engrenage_j4'), fi(at(pxDir(pxRev(J.arbre, M.metal, { f: 0.3, seg: 40, open: 1 }), [1, 0, 0]), -a, 0, 0), 'lr_arbre_j4'));
   const r = fi(roulementBagues(M, ...J.palier), 'lr_roulement_j4'); r.rotation.z = -Math.PI / 2; h3.add(r);
