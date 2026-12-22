@@ -193,6 +193,26 @@ def tete_chc(centre, normale, r, h, n=18):
     return np.asarray(P) + np.asarray(centre, float), np.asarray(N, float), np.asarray(I, np.int64)
 
 
+def tete_hex(centre, plats, h, n=12):
+    """Tête hexagonale d'axe z posée en centre : plats (cote sur plats), hauteur h, chanfrein conique à 30° (ISO 4017) qui dessine un arc en haut de chaque pan ; n pas par pan,
+    une pointe vers +y. Sans dessous. Rend (positions, normales, indices)."""
+    a, b = plats / 2.0, 0.475 * plats                              # apothème, rayon du dessus plat
+    P, N, I = [], [], []
+    for s in range(6):
+        t = np.radians(np.linspace(60.0 * s, 60.0 * s + 60.0, n + 1)); m = np.radians(60.0 * s + 30.0)
+        d = np.c_[np.sin(t), np.cos(t)]; r = a / np.cos(t - m); zc = h - (r - b) * np.tan(np.radians(30.0))
+        o = len(P); plat = [[np.sin(m), np.cos(m), 0.0]] * (n + 1); cone = np.c_[0.5 * d, np.full(n + 1, np.sqrt(0.75))]
+        for A, z, nor in ((d * r[:, None], np.zeros(n + 1), plat), (d * r[:, None], zc, plat), (d * r[:, None], zc, cone), (d * b, np.full(n + 1, h), cone), (d * b, np.full(n + 1, h), [[0, 0, 1.0]] * (n + 1))):
+            P += np.c_[A, z].tolist(); N += np.asarray(nor).tolist()
+        P.append([0.0, 0.0, h]); N.append([0, 0, 1.0]); c = len(P) - 1
+        for k in range(n):
+            for u in (0, 2):
+                i, j = o + u * (n + 1) + k, o + (u + 1) * (n + 1) + k
+                I += [i, j, j + 1, i, j + 1, i + 1]
+            I += [o + 4 * (n + 1) + k, c, o + 4 * (n + 1) + k + 1]
+    return np.asarray(P) + np.asarray(centre, float), np.asarray(N, float), np.asarray(I, np.int64)
+
+
 def poser_vis(groupes, peinture, axe_encoches=None, encoche=None, **kw):
     """Ajoute à chaque groupe une primitive « vis_acier » : une tête dans chacun de ses lamages, et dans chacune de ses
     encoches perpendiculaires à l'axe axe_encoches s'il est donné (encoche : réglages passés à encoches()). Rend le nombre de vis."""

@@ -61,7 +61,7 @@ CONTROLES = {
         for (const i of [2, 3, 4, 5]) {
           const amorce = [], tube = [], propres = new Set(), autre = [];
           meshes.forEach(m => { const o = orgDe(m, i);
-            if (o) { propres.add(m); if (/^cable_/.test(piece(m))) { const w = W(m); for (let k = 0; k < w.length; k += 27) amorce.push([w[k], w[k + 1], w[k + 2]]); } }
+            if (o) { propres.add(m); if (/^cable_/.test(piece(m))) { const w = W(m), I = m.geometry.index, d = m.geometry.drawRange; for (let q = d.start, n = Math.min(I ? I.count : w.length / 3, d.start + d.count); q < n; q += 9) { const k = 3 * (I ? I.getX(q) : q); amorce.push([w[k], w[k + 1], w[k + 2]]); } } }      // par l'index et sa plage : les pièces d'une même matière partagent leurs sommets, le câble coupé (masqué) compris
             else if (m.userData.moteur === i) { propres.add(m); const w = W(m); for (let k = 0; k < w.length; k += 9) tube.push([w[k], w[k + 1], w[k + 2]]); } });
           const seg = i === 2 ? 2 : i === 3 ? 3 : 4, peau = peaux.filter(m => segDe(m) === seg);
           const voisin = i === 4 ? 5 : i === 5 ? 4 : null, mv = voisin === null ? [] : meshes.filter(m => orgDe(m, voisin) && !/^cable_/.test(piece(m)));

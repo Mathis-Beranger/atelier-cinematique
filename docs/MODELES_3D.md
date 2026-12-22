@@ -655,6 +655,9 @@ sur 8 bits, soit 0,45° par pas). Quatre corrections, toutes dans la chaîne :
 - **Marches parasites** (`carters.effacer_marches`, tourelle du LR Mate seule) : les surfaces de cette CAO ne se rejoignent pas tout à fait ; les bandes de 0,1 à 0,7 mm qui les relient (ou
   que `reparer_trous` ajoute) dessinaient des traits noirs. Leurs coins prennent la normale de la surface qui les entoure, si elle est la même des deux côtés. Les fentes plus larges (jusqu'à 1,3 mm) sont fermées par la surface d'aire minimale tendue
   sur leur contour (Barequet et Sharir, 1995) et non plus par un éventail depuis leur barycentre, qui les creusait.
+- **Éclats de couture** (`carters.sans_eclats`, tourelle du LR Mate seule, appelée par `lrmate()`) : les surfaces de cette CAO sont cousues par des triangles de quelques centièmes de haut (961 sur 5 740 à moins
+  de 0,2 mm). En photo, leurs arêtes courbées à l'affichage s'ouvraient en lentilles noires. La diagonale d'un éclat à plat avec son voisin est retournée, les arêtes de moins de 0,35 mm sont réduites à un point : il en reste
+  31, le volume change de 0,005 %, la peau reste fermée.
 
 Limites : la forme de ces marches reste (0,5 mm au plus), seule leur ombre disparaît ; une ligne fine se devine encore en très gros plan. Les seuils (22°, 0,35 et 0,5 mm, 10°) sont réglés sur
 les trois FANUC, pas tirés d'un article.

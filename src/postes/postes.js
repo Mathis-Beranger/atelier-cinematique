@@ -201,7 +201,7 @@ function pxPincePlate(live, M, P) {
   }
   g.add(fi(pxFondre(corps), 'pince_corps'));
   const T = mir([[0, zb + 0.35], [9.8, zb + 0.35], [9.8, zb + 2.4], [12.3, zb + 2.4], [12.3, zb + 7.1], [0, zb + 7.1]]);                                     // mors en T, dans sa glissière
-  const lame = mir([[0, 0], [9.5, 0], [11.4, 0.8], [12, 2.6], [12, zb - 4.2], [9.4, zb - 1.2], [9.4, zb + 5.6], [0, zb + 5.6]]);                         // doigt : lame de 4 mm, tenon dans le mors
+  const lame = mir([[0, 0], ...Array.from({ length: 7 }, (_, k) => [9 + 3 * Math.sin(k * Math.PI / 12), 3 - 3 * Math.cos(k * Math.PI / 12)]), [12, zb - 4.2], [9.4, zb - 1.2], [9.4, zb + 5.6], [0, zb + 5.6]]);                         // doigt : lame de 4 mm, tenon dans le mors
   const fingers = [1, -1].map(s => {
     const f = new THREE.Group(), d = new THREE.Group(), dent = [[-2, 20], [-2, 2]];
     d.add(sec(T, s * 8.8, 13.6, 'steelS', 0.25), sec(lame, 0, 4, 'steelS', 0.45));

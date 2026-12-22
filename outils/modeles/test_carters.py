@@ -401,6 +401,14 @@ class Normales(unittest.TestCase):
         P, N, F, n = lisse([[0, 0], [30, 0], [30.4, 0.4], [30.4, 30]]); self.assertEqual(n, 0)                                                             # vrai chanfrein de 0,4 : intact
         P, N, F, n = lisse([[0, 0], [30, 0], [30, 2.0], [60, 2.0]]); self.assertEqual(n, 0)                                                                # vraie marche de 2 mm : intacte
 
+    def test_eclats_d_une_couture_efface(self):
+        P, _, F = bande([[0, 0], [30, 0], [30.02, 0.0], [60, 0]], 40.0, 10)                                                 # deux plans cousus par une bande de 0,02 mm
+        P, F = P[F].reshape(-1, 3), np.arange(3 * len(F)).reshape(-1, 3); N = np.repeat(C.normales_faces(P, F)[0], 3, 0)
+        aire = lambda p, f: np.linalg.norm(np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]), axis=1).sum() / 2
+        Q, M, G, _ = C.sans_eclats(P, N, F); G = np.asarray(G).reshape(-1, 3); self.assertLess(len(G), len(F)); self.assertAlmostEqual(aire(Q, G), aire(P, F), delta=2.0)
+        haut = lambda p, f: np.linalg.norm(np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]), axis=1) / np.linalg.norm(p[np.roll(f, -1, 1)] - p[f], axis=2).max(1)
+        self.assertEqual((haut(P, F) < 0.2).sum(), 20); self.assertLessEqual((haut(Q, G) < 0.2).sum(), 4)                   # il ne reste que les deux bouts, sur le bord libre
+
     def test_fleche_d_un_cylindre(self):
         R = 60.0; a = np.radians(np.arange(0, 61, 6)); P, _, F = bande(np.c_[R * np.cos(a), R * np.sin(a)], 5.0, 3); N = np.c_[P[:, :2] / R, np.zeros(len(P))]
         W = C.souder(P); Pw = np.zeros((W.max() + 1, 3)); Pw[W] = P; D = C.fleches(Pw, W[F], N[F]); s = np.linalg.norm(D, axis=2)

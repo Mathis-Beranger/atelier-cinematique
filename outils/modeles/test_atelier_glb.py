@@ -394,7 +394,7 @@ class SiteGlb(unittest.TestCase):
 
 
     def test_carter_j3_en_coque_du_lrmate(self):
-        # Carter de l'axe 3 (carter_j3_lrmate) : corps et couvercle en coque, de part et d'autre du plan de joint incliné de 10° (x' = x cos 10° − z sin 10° = −41,67) ;
+        # Carter de l'axe 3 (carter_j3_lrmate) : corps et couvercle en coque, à 0,35 mm de part et d'autre du plan de joint incliné de 10° (x' = x cos 10° − z sin 10° = −41,67 ; LR_J3_FENTE) ;
         # le segment ne garde que le joint torique, posé dans ce plan ; les trois ouvertures (flanc +y, face avant, fond) ne laissent aucun sommet de la peau sur leur passage.
         js, b = self.glb['robots/r6.glb']
         g = modele(js, b, 'r6')
@@ -403,12 +403,13 @@ class SiteGlb(unittest.TestCase):
         self.assertEqual(sorted({m for m, _ in g['seg3']}), ['caoutchouc'])
         c, s = np.cos(np.radians(10.0)), np.sin(np.radians(10.0))
         xp = lambda P: c * P[:, 0] - s * P[:, 2]
-        joint = 41.67
+        joint, demi = 41.67, 0.35
         corps, couv = (np.concatenate([P for m, P in g[n]]) for n in ('carter_j3', 'couvercle_j3'))         # (moyeu de l'axe 3 compris : r 41,5, il ne touche pas le couvercle)
         self.assertTrue((xp(corps) > -joint - 0.01).all())                       # le corps est en avant du plan de joint, le couvercle derrière
         self.assertTrue((xp(couv) < -joint + 0.01).all())
-        self.assertAlmostEqual(xp(corps).min(), -joint, delta=0.01)             # et chacun y a son chant
-        self.assertAlmostEqual(xp(couv).max(), -joint, delta=0.01)
+        levre = corps[(corps[:, 1] > -60.0) | (np.hypot(corps[:, 0], corps[:, 2]) > 42.5)]                    # sans le moyeu mené
+        self.assertAlmostEqual(xp(levre).min(), demi - joint, delta=0.01)       # et chacun a son chant au bord de la fente
+        self.assertAlmostEqual(xp(couv).max(), -demi - joint, delta=0.01)
         jo = np.concatenate([P for m, P in g['seg3']])
         self.assertTrue((np.abs(xp(jo) + joint) < 1.3).all())                    # joint torique de φ 2,4 centré dans le plan de joint
         for n in ('carter_j3', 'couvercle_j3'):
@@ -425,11 +426,12 @@ class SiteGlb(unittest.TestCase):
 
 
     def test_avant_bras_en_coque_du_lrmate(self):
-        # Avant-bras (avant_bras_lrmate) : coque de 3,2 mm coupée à x = −41,95, percée de trois passages (pas de fente au toit : les amorces des moteurs J5 et J6 restent dessous) ; le segment ne garde que l'acier (connecteur EE, bouchons des prises d'air) et la visserie.
+        # Avant-bras (avant_bras_lrmate) : coque de 3,2 mm coupée à x = −41,95, percée de trois passages (pas de fente au toit : les amorces des moteurs J5 et J6 restent dessous) ; elle porte la prise EE et les bouchons (acier) avec leurs joints (caoutchouc) ; le segment ne garde que la visserie.
         js, b = self.glb['robots/r6.glb']
         g = modele(js, b, 'r6')
         self.assertIn('avant_bras', g)
-        self.assertEqual(sorted({m for m, _ in g['seg4']}), ['acier', 'vis_acier'])          # platine et bouchons du dessus ; vis des douze encoches
+        self.assertEqual(sorted({m for m, _ in g['seg4']}), ['vis_acier'])                   # vis des douze encoches
+        self.assertLessEqual({'acier', 'caoutchouc'}, {m for m, _ in g['avant_bras']})       # prise EE, bouchons, leurs joints
         ext = np.concatenate([P for m, P in g['avant_bras'] if m == 'jaune_fanuc'])
         dedans = np.concatenate([P for m, P in g['avant_bras'] if m.startswith('fonte_brute')])
         self.assertTrue((dedans.min(0) >= ext.min(0) - 0.5).all() and (dedans.max(0) <= ext.max(0) + 0.5).all())

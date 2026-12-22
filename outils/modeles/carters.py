@@ -674,6 +674,84 @@ def reparer_trous(P, N, F, tol=1e-3):
     return (np.vstack([P] + [np.array(nP).reshape(-1, 3)]), np.vstack([N] + [np.array(nN).reshape(-1, 3)]), np.vstack([F, np.array(nF, np.int64).reshape(-1, 3)]))
 
 
+def sans_eclats(P, N, F, h=0.5, court=0.35, tours=30, dplan=0.94):
+    """Éclats d'une CAO tessellée surface par surface : le long d'une couture, un sommet d'un côté tombe au milieu d'une arête de l'autre, et la couture se ferme par des triangles de quelques
+    centièmes de millimètre. Leur arête longue et leurs deux arêtes courtes ne se courbent pas pareil (decCourber) : la fente s'ouvrait en trait noir. Un éclat plat (sommet sur l'arête opposée)
+    disparaît en basculant cette arête, une aiguille (arête plus courte que 'court') en réunissant ses deux bouts, si les faces voisines ne tournent pas de plus de 20° (dplan : cosinus).
+    Maillage fermé attendu (orienter, reparer_trous). Rend (P, N, F, nombre d'éclats retirés)."""
+    P = np.asarray(P, float); F = np.asarray(F, np.int64).reshape(-1, 3); W = souder(P); X = np.zeros((W.max() + 1, 3)); X[W] = P
+    T = [tuple(int(k) for k in t) for t in W[F]]; NC = [N[f].astype(float) for f in F]; vif = [len(set(t)) == 3 for t in T]; nb = 0
+    de = {}                                                                          # arête orientée -> triangles
+    for i, t in enumerate(T):
+        if vif[i]:
+            for k in range(3): de.setdefault((t[k], t[(k + 1) % 3]), []).append(i)
+    au = {}                                                                          # sommet -> triangles
+    for i, t in enumerate(T):
+        if vif[i]:
+            for k in t: au.setdefault(k, set()).add(i)
+    def geo(t):
+        a, b, c = X[t[0]], X[t[1]], X[t[2]]; n = np.cross(b - a, c - a); A = np.linalg.norm(n); L = max(np.linalg.norm(b - a), np.linalg.norm(c - b), np.linalg.norm(a - c))
+        return n / (A + 1e-30), A / (L + 1e-30)
+    G = [geo(t) if vif[i] else (np.zeros(3), 0.0) for i, t in enumerate(T)]
+    def oter(i):
+        t = T[i]; vif[i] = False
+        for k in range(3): de[(t[k], t[(k + 1) % 3])].remove(i)
+        for k in t: au[k].discard(i)
+    def norm_en(v, n, sauf=()):                                                       # normale de coin déjà donnée en v à une face large, la plus proche de n
+        m, q = -1, None
+        for j in au.get(v, ()):
+            if j in sauf: continue
+            r = NC[j][T[j].index(v)]; s = float(r @ n) + (0.0 if G[j][1] > h else -0.3)
+            if s > m: m, q = s, r
+        return q if q is not None and q @ n > 0.9 else n
+    def poser(t, g, nc):
+        i = len(T); T.append(t); vif.append(True); G.append(g); NC.append(nc)
+        for k in range(3): de.setdefault((t[k], t[(k + 1) % 3]), []).append(i); au.setdefault(t[k], set()).add(i)
+        return i
+    for _ in range(tours):
+        fait = 0
+        for i in sorted((i for i in range(len(T)) if vif[i] and G[i][1] < h), key=lambda i: G[i][1]):
+            if not vif[i]: continue
+            t = T[i]; l = [np.linalg.norm(X[t[(k + 1) % 3]] - X[t[k]]) for k in range(3)]; k = int(np.argmin(l)); hh = G[i][1]
+            if l[k] < court:                                                          # aiguille : ses deux bouts réunis
+                a, b = t[k], t[(k + 1) % 3]
+                va = {v for j in au[a] for v in T[j]} - {a, b}; vb = {v for j in au[b] for v in T[j]} - {a, b}
+                if len(va & vb) == 2 and len(de.get((a, b), ())) == 1 and len(de.get((b, a), ())) == 1:
+                    ok = None
+                    for garde, part, x in ((a, b, X[a]), (b, a, X[b]), (a, b, (X[a] + X[b]) / 2)):
+                        xa, xb = X[a].copy(), X[b].copy(); X[a] = X[b] = x; pire = 1.0
+                        for j in (au[a] | au[b]) - (au[a] & au[b]):
+                            n2, h2 = geo(T[j])
+                            if G[j][1] > h: pire = min(pire, float(n2 @ G[j][0]) if h2 > 0.05 else -1)
+                        X[a], X[b] = xa, xb
+                        if pire > dplan and (ok is None or pire > ok[0]): ok = (pire, garde, part, x)
+                    if ok:
+                        _, garde, part, x = ok; morts = au[a] & au[b]
+                        for j in list(morts): oter(j)
+                        X[garde] = x
+                        for j in list(au[part]):
+                            nc = NC[j]; tt = tuple(garde if v == part else v for v in T[j]); oter(j); poser(tt, None, nc)
+                        for j in au[garde]: G[j] = geo(T[j])
+                        fait += 1; continue
+            k = int(np.argmax(l)); a, b, c = t[k], t[(k + 1) % 3], t[(k + 2) % 3]        # éclat plat : c sur l'arête ab
+            v = de.get((b, a), [])
+            if len(v) != 1 or len(de[(a, b)]) != 1: continue
+            j = v[0]; u = T[j]; x = [s for s in u if s not in (a, b)][0]
+            if x == c or de.get((c, x)) or de.get((x, c)): continue
+            t1, t2 = (a, x, c), (x, b, c); g1, g2 = geo(t1), geo(t2); nj, hj = G[j]
+            if min(g1[1], g2[1]) <= min(hh, hj) * 1.02: continue
+            if hj > h and min(g1[0] @ nj, g2[0] @ nj) < dplan: continue                    # la face voisine tournerait : vraie arête
+            if hj <= h and g1[0] @ g2[0] < 0.5: continue
+            sauf = {i, j}; q = lambda t_, n: np.array([NC[j][u.index(s)] if s in u and NC[j][u.index(s)] @ n > 0.9 and hj > h else norm_en(s, n, sauf) for s in t_])
+            n1, n2 = q(t1, g1[0]), q(t2, g2[0]); oter(i); oter(j); poser(t1, g1, n1); poser(t2, g2, n2); fait += 1
+        nb += fait
+        if not fait: break
+    K = [i for i in range(len(T)) if vif[i]]
+    Q = np.array([X[list(T[i])] for i in K]).reshape(-1, 3); R = np.array([NC[i] for i in K]).reshape(-1, 3)
+    _, prem, inv = np.unique(np.c_[np.round(Q * 1e4), np.round(R * 5e3)].astype(np.int64), axis=0, return_index=True, return_inverse=True)
+    return Q[prem], R[prem], inv.reshape(-1, 3), nb
+
+
 def orienter(P, F, tol=1e-3):
     """Rend cohérent le sens des triangles d'une CAO (certains sont à l'envers) : parcours en largeur sur les arêtes que seules deux faces partagent, puis, par
     composante connexe, retournement vers l'extérieur (volume signé positif). Rend (F, nombre de triangles retournés)."""

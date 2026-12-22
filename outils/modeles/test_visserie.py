@@ -150,6 +150,14 @@ class Tete(unittest.TestCase):
         self.assertLess((q @ self.n)[radial < 1e-6].max(), 2.0)        # le centre est au fond du six pans
 
 
+class TeteHexagonale(unittest.TestCase):
+    def test_cotes_et_orientation(self):
+        P, N, I = V.tete_hex((1.0, 2, 3), 7.0, 2.8); T = I.reshape(-1, 3); q = P - [1.0, 2, 3]; f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+        self.assertAlmostEqual(np.ptp(q[:, 0]), 7.0, places=6); self.assertAlmostEqual(np.ptp(q[:, 1]), 14 / np.sqrt(3), places=6)      # sur plats, sur angles
+        self.assertAlmostEqual(q[:, 2].min(), 0.0); self.assertAlmostEqual(q[:, 2].max(), 2.8)
+        self.assertTrue((np.einsum('ij,ij->i', f, N[T].mean(1)) > 0).all()); np.testing.assert_allclose(np.linalg.norm(N, axis=1), 1, atol=1e-3)
+
+
 class Poser(unittest.TestCase):
     def groupes(self):
         P, F = lamage()

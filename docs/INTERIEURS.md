@@ -1359,3 +1359,14 @@ Aucun document ne montre ces détails ; formes courantes du commerce, cotes choi
 Architecture de la série MHF2 de SMC ([SMC-MHF2]) : corps d'aluminium plat, deux vérins opposés dans l'épaisseur, table en T sur guidage linéaire, doigts rapportés, deux orifices sur le
 petit côté. **DÉDUIT** (aucune taille du catalogue ne couvre l'ouverture de l'atelier) : corps 120 × 50 × 11,3, pistons φ 8 à ±19,5, course 2 × 22 ; la MHF2-12D2 fait 104 × 40 × 25 pour 48 de course.
 L'épaisseur vient des ateliers : les pièces saisies montent à 30 mm au-dessus du point piloté et la bride est à 41,5 ; l'ancienne pince, plus haute, entrait de 5 mm dans la pièce.
+
+### LR Mate 200iD : prise de l'outil, joint du carter J3, dos du connecteur (2026-12-22)
+
+- **Prise de l'outil (EE)** (`finitions_lrmate`) : la CAO en fait un cylindre plein. Elle devient une embase ronde à visser, à la même place et au même encombrement (écrou de 24 sur plats, φ 20, 14 mm de haut).
+  Douze contacts : la fiche citée par FANUC est une Hirose RM15WTPZ-12P ([FANUC-LR], voir `NOMENCLATURES.md`). **DÉDUIT** : filetage M20 × 1 en anneaux, joint, cercles de contacts (3 et 9).
+  Vis H de 7 sur plats : chanfrein conique à 30° (ISO 4017, `visserie.tete_hex`). Bouchons d'air : arêtes cassées de 0,3 et joint, **DÉDUITS**.
+- **Couvercle du carter J3** : les deux lèvres sont écartées de 0,7 mm (`LR_J3_FENTE`) et portent sur le joint torique, qui se voit au fond de la fente. **DÉDUIT**.
+- **Moteur de l'axe 3** : roulis de +2° au lieu de −15°, et vis M5 en prise sur 5 mm au lieu de 7,5 (DÉDUIT) : le bout de l'une des deux vis du bas sortait de la joue du bras, où elle
+  s'amincit vers le corps du bras. Il reste 1,5 mm de fonte devant chacune. Les trous de la cloison (`LR_S2_CLOISON`) suivent.
+- **Socle ouvert** : dos du connecteur (boîtier, isolant, 55 fûts et leurs fils), câble des piles, câbles du moteur de l'axe 1 réunis au toron de puissance sous un manchon. **DÉDUIT** : FANUC ne montre pas l'intérieur du socle.
+- **Plaque signalétique** : le numéro de série et la date sont **FICTIFS** ; tout le reste vient du manuel.
