@@ -177,7 +177,8 @@ void main() {
 }`;
 
 // ----- MATIERE : que renvoie la surface touchée ? Quatre programmes : 0 ECLAT (lumière reçue de l'œil du chemin, normale et profondeur), 1 SUITE (rayon suivant),
-// 2 POIDS (son débit), 3 SOURCE (source visée par OMBRE : direction, distance, apport). Mêmes tirages dans les quatre : chacun ne garde que ce qui sert à sa sortie -----
+// 2 POIDS (son débit), 3 SOURCE (source visée par OMBRE : direction, distance, apport), et 4 GUIDE (premier rebond : part de lumière que la surface renvoie, rugosité ; le lissage
+// s'en sert pour garder le grain). Mêmes tirages dans tous : chacun ne garde que ce qui sert à sa sortie -----
 // Réflexion : microfacettes GGX anisotropes, masquage de Smith corrélé (E. Heitz, « Understanding the masking-shadowing function », JCGT 3(2), 2014), directions tirées parmi les
 // facettes visibles (J. Dupuy, A. Benyoub, « Sampling visible GGX normals with spherical caps », HPG, 2023), énergie des réflexions multiples rendue par mise à l'échelle
 // (E. Turquin, « Practical multiple scattering compensation for microfacet models », 2019), Fresnel de Schlick à teinte rasante (C. Kutz et al., « Novel aspects of the Adobe
@@ -185,7 +186,8 @@ void main() {
 // Éclairage direct : une source tirée au sort par rebond, combinée au tirage de la matière par l'heuristique de puissance (E. Veach, L. Guibas, SIGGRAPH, 1995).
 const PH_MATIERE = (sortie, phm) => PH_COMMUN + '#define SORTIE ' + sortie + '\n' + PH_VOILE + String.raw`
 uniform sampler2D uTris, uInst, uMats, uCiel; uniform usampler2D uP, uQ, uH, uAttrs; uniform sampler2DArray uCartes, uTeintes;
-uniform vec4 uPlans[10]; uniform vec4 uSol, uSolC, uSolR; uniform vec3 uFond; uniform int uEch, uRebond, uRebonds, uNbL; uniform ivec2 uDec; uniform vec2 uCielT; uniform float uCielP, uDetail, uRegul, uFondMode;
+uniform vec4 uPlans[10]; uniform vec4 uSol, uSolC, uSolR; uniform vec3 uFond; uniform int uEch, uRebond, uRebonds, uNbL; uniform ivec2 uDec; uniform vec2 uCielT; uniform float uCielP, uDetail, uRegul, uFondMode, uFin;      // uFin : part du pixel que lit un rayon dans les cartes (les rayons d'un pixel s'y répartissent : le filtre est leur moyenne)
+
 uniform vec4 uLc[8]; uniform vec3 uLu[8], uLv[8], uLe[8]; uniform float uPix, uCartesT, uTeintesT;
 uniform vec4 uDome; uniform sampler2D uPhoto; uniform vec4 uPhotoK;
 layout(location = 0) out uvec4 oX;
@@ -274,7 +276,7 @@ void chances(vec3 O, vec3 N, out float c[8]) {
   for (int k = 0; k < uNbL; k++) c[k] *= (1.0 - uCielP) / s;
 }
 float mis(float a, float b) { a *= a; b *= b; return a / (a + b + 1e-20); }
-vec3 rE, rN; float rT;      // ECLAT : radiance, normale vue, inverse de la distance (0 : rien)
+vec3 rE, rN; float rT; vec4 rA = vec4(0.0);      // ECLAT : radiance, normale vue, inverse de la distance (0 : rien) ; GUIDE : réflectance, rugosité
 void matiere() {
   ivec2 px = ivec2(gl_FragCoord.xy); uvec4 A1 = texelFetch(uQ, px, 0); oX = uvec4(0u); rE = rN = vec3(0.0); rT = 0.0; if ((A1.w & VIVANT) == 0u) return;
   uvec4 A0 = texelFetch(uP, px, 0), H = texelFetch(uH, px, 0); vec3 O = uintBitsToFloat(A0.xyz), D = deocte(uintBitsToFloat(uvec2(A0.w, A1.x))), W = vec3(unpackHalf2x16(A1.y), unpackHalf2x16(A1.z).x), E = vec3(0.0);
@@ -314,7 +316,7 @@ void matiere() {
       { vec3 q = e1 * w.x + e2 * w.y; float d0 = min(0.0, sgn * dot(q, n0)), d1 = min(0.0, sgn * dot(q - e1, n1)), d2 = min(0.0, sgn * dot(q - e2, n2)); vec3 x = -sgn * (bc.x * d0 * n0 + bc.y * d1 * n1 + bc.z * d2 * n2); dec = (m0.xyz * x.x + m1.xyz * x.y + m2.xyz * x.z) * s2; }
       no = normalize(n0 * bc.x + n1 * bc.y + n2 * bc.z); n = no; T = ortho(n); Ng = VERS_MONDE(g) * sgn;
       vec2 u0 = unpackUnorm2x16(a1.x), u1 = unpackUnorm2x16(a1.y), u2 = unpackUnorm2x16(a1.z), d1 = (u1 - u0) * iu.zw, d2 = (u2 - u0) * iu.zw, uv = iu.xy + (u0 * bc.x + u1 * bc.y + u2 * bc.z) * iu.zw;
-      float du = abs(d1.x * d2.y - d1.y * d2.x), da = length(cross(e1, e2)), ech = du > 0.0 && da > 0.0 ? sqrt(du / da) : 0.0, cosv = max(abs(dot(Ng, V)), 0.15), empr = cone * ech / sqrt(cosv);      // empreinte du pixel dans la carte
+      float du = abs(d1.x * d2.y - d1.y * d2.x), da = length(cross(e1, e2)), ech = du > 0.0 && da > 0.0 ? sqrt(du / da) : 0.0, cosv = max(abs(dot(Ng, V)), 0.15), empr = cone * uFin * ech / sqrt(cosv);      // empreinte du rayon dans la carte
       float ao = dot(vec3(a0.w & 255u, (a0.w >> 8u) & 255u, (a0.w >> 16u) & 255u), bc) / 255.0;
       vec2 uvc = uv * abs(M4.zw); if (M4.z < 0.0) uvc = clamp(uvc, 0.002, 0.998);      // image à bord franc (décalque) ou répétée
       if (M3.z >= 0.0) { vec4 x = textureLod(uTeintes, vec3(uvc, M3.z), max(0.0, log2(empr * uTeintesT))); base *= x.rgb; } teinte = base;
@@ -336,7 +338,7 @@ void matiere() {
     ` + (phm ? String.raw`if (MB.x > 0.0 && !coupe && uDetail > 0.0 && !(dos && iv.w > 0.0)) {      // état de surface calculé (09_matieres_photo.js) : fiche, repère de la pièce, empreinte du cône de rayon sur la surface
       float sc = sqrt(s2), kv = cone / max(abs(dot(Ng, V)), 0.12); vec3 vo = vec3(dot(m0.xyz, V), dot(m1.xyz, V), dot(m2.xyz, V)) * sc, e = vo - no * dot(vo, no); e = dot(e, e) > 1e-6 ? normalize(e) : T; int f = int(MB.x), i = int(texelFetch(uAttrs, lig(int(H.z) * 2 + 1), 0).w);
       vec4 C = vec4(0.0), Q = vec4(0.0, 0.0, 0.0, 1.0), X = vec4(1.0, 1.0, 1.0, 7.0); if (i > 0) { C = PH_R(i, 0); C.xyz *= sc; Q = PH_R(i, 1); X = PH_R(i, 2); X.xyz *= sc; int k3 = int(PH_R(i, 3).x + 0.5); if (k3 > 0) f = k3; } X.w += float(int(inst) % 97);
-      vec3 nl = vec3(dot(m0.xyz, S.Nv), dot(m1.xyz, S.Nv), dot(m2.xyz, S.Nv)) * sc * sgn; PhSurf F = phSurface(f, p * sc, no, e * kv, cross(no, e) * cone, C, Q, X, creuxM, areteM, teinte);
+      vec3 nl = vec3(dot(m0.xyz, S.Nv), dot(m1.xyz, S.Nv), dot(m2.xyz, S.Nv)) * sc * sgn; PhSurf F = phSurface(f, p * sc, no, e * (kv * uFin), cross(no, e) * (cone * uFin), C, Q, X, creuxM, areteM, teinte);
       vec3 Nf = normalize(nl + F.N / max(dot(F.N, no), 0.2) - no), Nc = normalize(nl + F.Nv / max(dot(F.Nv, no), 0.2) - no); S.N = VERS_MONDE(Nf) * sgn; S.Nv = VERS_MONDE(Nc) * sgn; S.T = VERS_MONDE(F.T); S.diff = F.diffus; S.F0 = F.F0; S.F82 = vec3(1.0); S.ax = F.ax; S.ay = F.ay; S.vernis = F.vernis; S.av = F.vernisA;
     }` : '') + String.raw`
     if (iv.x < 0.999 && !coupe && (int(ib.w) & 64) == 0) { vec2 q = voileVu(iv.x, abs(dot(Ng, V))); S.F0 = S.F82 = vec3(q.y); S.diff = mix(base, vec3(0.62, 0.64, 0.66), 0.55) * (1.0 - q.y); S.vernis = 0.0; S.ax = S.ay = 0.012; }      // coque transparente : reflet net, teinte claire
@@ -351,6 +353,9 @@ void matiere() {
   rE = E; rN = S.N; rT = 1.0 / max(t, 1e-3);
   #if SORTIE > 0
   vec3 T = normalize(S.T - S.N * dot(S.T, S.N)), B = cross(S.N, T), Tv = ortho(S.Nv), Bv = cross(S.Nv, Tv), v = vec3(dot(V, T), dot(V, B), dot(V, S.N)), vv = vec3(dot(V, Tv), dot(V, Bv), dot(V, S.Nv)); Lobes L = lobes(S, clamp(vv.z, 0.0, 1.0), clamp(v.z, 0.0, 1.0));
+  #if SORTIE == 4
+  rA = vec4((S.diff * (1.0 - L.Eb) + L.Eb) * (1.0 - L.Ev) + L.Ev, sqrt(sqrt(S.ax * S.ay)));
+  #else
   vec3 P0 = P + dec + Ng * (1.5e-3 + 1.2e-6 * (abs(P.x) + abs(P.y) + abs(P.z)));
   int cn = normaleCode(Ng);
     #if SORTIE == 3
@@ -376,40 +381,57 @@ void matiere() {
     #endif
     #endif
   #endif
+  #endif
 }
 void main() {
   matiere();
   #if SORTIE == 0
   rE = min(rE, 6e4); oX = uvec4(packHalf2x16(rE.rg), packHalf2x16(vec2(rE.b, 0.0)), packSnorm2x16(octe(rT > 0.0 ? rN : vec3(0, 0, 1))), floatBitsToUint(rT));
+  #elif SORTIE == 4
+  rA.rgb = min(rA.rgb + rE, 1e3); oX = uvec4(packHalf2x16(rA.rg), packHalf2x16(rA.ba), 0u, 0u);
   #endif
 }`;
 
 // ----- CUMUL : la tuile finie s'ajoute à l'image ; un point aberrant est plafonné (le plafond se relâche quand les échantillons s'accumulent) -----
 const PH_CUMUL = PH_COMMUN + String.raw`
-uniform sampler2D uL; uniform usampler2D uG; uniform ivec2 uDec; uniform float uPlafond; layout(location = 0) out vec4 oS; layout(location = 1) out vec4 oGm;
+uniform sampler2D uL; uniform usampler2D uG, uA; uniform ivec2 uDec; uniform float uPlafond; layout(location = 0) out vec4 oS; layout(location = 1) out vec4 oGm; layout(location = 2) out vec4 oAm;
 void main() { ivec2 p = ivec2(gl_FragCoord.xy) - uDec; vec3 c = texelFetch(uL, p, 0).rgb; if (!(c.r >= 0.0 && c.g >= 0.0 && c.b >= 0.0) || isinf(c.r + c.g + c.b)) c = vec3(0.0);
-  float m = max(c.r, max(c.g, c.b)); if (m > uPlafond) c *= uPlafond / m; oS = vec4(c, 1.0); uvec4 g = texelFetch(uG, p, 0); float w = uintBitsToFloat(g.w); oGm = w > 0.0 ? vec4(deocte(unpackSnorm2x16(g.z)), w) : vec4(0.0); }`;
+  float m = max(c.r, max(c.g, c.b)); if (m > uPlafond) c *= uPlafond / m; oS = vec4(c, 1.0); uvec4 g = texelFetch(uG, p, 0); float w = uintBitsToFloat(g.w); oGm = w > 0.0 ? vec4(deocte(unpackSnorm2x16(g.z)), w) : vec4(0.0);
+  uvec4 a = texelFetch(uA, p, 0); oAm = vec4(unpackHalf2x16(a.x), unpackHalf2x16(a.y)); }`;
 
 // ----- MOYENNE : image courante et variance de la moyenne, tirée de l'écart entre la moitié des échantillons et le tout -----
 const PH_MOYENNE = PH_COMMUN + String.raw`
-uniform sampler2D uS, uSb, uGm; layout(location = 0) out vec4 oM; layout(location = 1) out vec4 oN;
+uniform sampler2D uS, uSb, uGm, uAm; layout(location = 0) out vec4 oM; layout(location = 1) out vec4 oN; layout(location = 2) out vec4 oA;
 void main() { ivec2 p = ivec2(gl_FragCoord.xy); vec4 s = texelFetch(uS, p, 0), b = texelFetch(uSb, p, 0); float n = max(s.a, 1.0); vec3 m = s.rgb / n; float v = 1.0;
   if (b.a > 0.0 && s.a > b.a) { vec3 A = b.rgb / b.a, B = (s.rgb - b.rgb) / (s.a - b.a); v = lum((A - B) * (A - B)) * 0.25; }
-  oM = vec4(m, v); vec4 g = texelFetch(uGm, p, 0) / n; oN = g; }`;
+  oM = vec4(m, v); oN = texelFetch(uGm, p, 0) / n; oA = texelFetch(uAm, p, 0) / n; }`;
 
-// ----- LISSAGE : ondelettes à trous guidées par la normale, la profondeur et la variance (H. Dammertz et al., « Edge-avoiding à-trous wavelet transform », HPG, 2010 ;
-// C. Schied et al., « Spatiotemporal variance-guided filtering », HPG, 2017). Là où l'image est déjà nette (variance faible), il ne touche à rien. -----
+// ----- LISSAGE : il ne lisse que la lumière. Autour de chaque point, l'image est ajustée par moindres carrés sur ce que l'on sait sans bruit de la matière : sa normale (relief
+// du grain compris), sa réflectance, sa rugosité, et la place dans l'image ; la valeur gardée est celle de cet ajustement au point même. Ce que le relief et la teinte
+// expliquent reste donc au pixel près ; le hasard du calcul, qu'ils n'expliquent pas, disparaît (P. Bauszat et al., « Guided image filtering for interactive high-quality global
+// illumination », Computer Graphics Forum 30(4), 2011 ; B. Bitterli et al., « Nonlinearly weighted first-order regression for denoising Monte Carlo renderings », Computer
+// Graphics Forum 35(4), 2016). Trois passes de plus en plus espacées (H. Dammertz et al., « Edge-avoiding à-trous wavelet transform », HPG, 2010), pondérées par l'écart de
+// lumière rapporté au bruit restant (C. Schied et al., « Spatiotemporal variance-guided filtering », HPG, 2017) : là où l'image est déjà nette, elles ne touchent à rien. -----
 const PH_LISSAGE = PH_COMMUN + String.raw`
-uniform sampler2D uM, uN; uniform int uPas; uniform float uForce, uFlou; layout(location = 0) out vec4 oM;      // uFlou : bruit admis sur les guides (décroît avec le nombre d'échantillons)
+uniform sampler2D uM, uN, uA; uniform int uPas, uRayon; uniform float uForce, uFlou; layout(location = 0) out vec4 oM;      // uFlou : bruit admis sur les guides (décroît avec le nombre d'échantillons)
 void main() {
-  ivec2 p = ivec2(gl_FragCoord.xy), T = textureSize(uM, 0) - 1; vec4 c = texelFetch(uM, p, 0), g = texelFetch(uN, p, 0); float v = 0.0, sv = 0.0;
-  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { float w = (x == 0 ? 2.0 : 1.0) * (y == 0 ? 2.0 : 1.0); v += w * texelFetch(uM, clamp(p + ivec2(x, y), ivec2(0), T), 0).a; sv += w; } v /= sv;
-  float lc = lum(c.rgb), ec = uForce * sqrt(max(v, 0.0)) + 1e-4 + 0.002 * lc; vec4 s = vec4(c.rgb, c.a); float sw = 1.0; const float K[3] = float[3](0.375, 0.25, 0.0625); s *= K[0] * K[0]; sw = K[0] * K[0];
-  float tz = max(g.w, 1e-6);
-  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { if (x == 0 && y == 0) continue; ivec2 q = p + ivec2(x, y) * uPas; if (any(lessThan(q, ivec2(0))) || any(greaterThan(q, T))) continue;
-    vec4 a = texelFetch(uM, q, 0), h = texelFetch(uN, q, 0); float w = K[abs(x)] * K[abs(y)];
-    vec3 dn = h.xyz - g.xyz; w *= exp(-max(0.0, dot(dn, dn) - uFlou) * 60.0 - max(0.0, abs(h.w - g.w) / tz - uFlou) * 50.0 - abs(lum(a.rgb) - lc) / ec); s += vec4(a.rgb * w, a.a * w * w); sw += w; }
-  oM = vec4(s.rgb / sw, s.a / (sw * sw));
+  ivec2 p = ivec2(gl_FragCoord.xy), T = textureSize(uM, 0) - 1; vec4 c = texelFetch(uM, p, 0), g = texelFetch(uN, p, 0), a = texelFetch(uA, p, 0); if (g.w <= 0.0) { oM = c; return; }
+  float v = 0.0, lc = 0.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec4 q = texelFetch(uM, clamp(p + ivec2(x, y), ivec2(0), T), 0); float w = (x == 0 ? 0.5 : 0.25) * (y == 0 ? 0.5 : 0.25); v += w * q.a; lc += w * lum(q.rgb); }
+  if (uPas > 1) lc = lum(c.rgb); float ec = 1.0 / (uForce * uForce * max(v, 0.0) + 1e-9 + 4e-6 * lc * lc), al = lum(a.rgb), ka = 5.0 / (al + 0.02), kA = 1.5 / (0.02 + 0.5 * dot(a.rgb, a.rgb)), r = float(uRayon), ks = 1.6 / (r * r);
+  vec3 n0 = normalize(g.xyz + vec3(0, 0, 1e-9)), t = ortho(n0), b = cross(n0, t);
+  float s = 0.0, vs = 0.0; vec3 C = vec3(0.0), C2 = vec3(0.0), Um = vec3(0.0), Vm = vec3(0.0); mat3 A = mat3(0.0), B = mat3(0.0), D = mat3(0.0), P = mat3(0.0), Q = mat3(0.0);
+  for (int y = -uRayon; y <= uRayon; y++) for (int x = -uRayon; x <= uRayon; x++) {
+    ivec2 q = p + ivec2(x, y) * uPas; if (any(lessThan(q, ivec2(0))) || any(greaterThan(q, T))) continue; vec4 h = texelFetch(uN, q, 0); float dz = max(0.0, abs(h.w - g.w) / g.w - uFlou) * 50.0; if (dz > 8.0) continue;
+    vec4 m = texelFetch(uM, q, 0), e = texelFetch(uA, q, 0); vec3 dn = h.xyz - g.xyz, da = e.rgb - a.rgb; float dl = lum(m.rgb) - lc;
+    float w = exp(-dz - max(0.0, dot(dn, dn) - uFlou) * 6.0 - dot(da, da) * kA - float(x * x + y * y) * ks) / (1.0 + dl * dl * ec);
+    vec3 U = vec3(float(x) / r, float(y) / r, lum(da) * ka), V = vec3(dot(dn, t) * 10.0, dot(dn, b) * 10.0, (e.a - a.a) * 8.0), wU = w * U, wV = w * V;
+    s += w; vs += w * w * m.a; C += w * m.rgb; C2 += w * m.rgb * m.rgb; Um += wU; Vm += wV; A += outerProduct(wU, U); B += outerProduct(wU, V); D += outerProduct(wV, V); P += outerProduct(wU, m.rgb); Q += outerProduct(wV, m.rgb);
+  }
+  float i = 1.0 / s; C *= i; Um *= i; Vm *= i; A = A * i - outerProduct(Um, Um); B = B * i - outerProduct(Um, Vm); D = D * i - outerProduct(Vm, Vm); P = P * i - outerProduct(Um, C); Q = Q * i - outerProduct(Vm, C);
+  A[0][0] += 2e-3; A[1][1] += 2e-3; A[2][2] += 3e-4; D[0][0] += 3e-4; D[1][1] += 3e-4; D[2][2] += 5e-4;      // une grandeur qui ne varie pas ici n'explique rien
+  mat3 Ai = inverse(A), Bt = transpose(B) * Ai, Si = inverse(D - Bt * B), bv = Si * (Q - Bt * P), bu = Ai * (P - B * bv); vec3 xv = Si * (Vm - Bt * Um), xu = Ai * (Um - B * xv);
+  vec3 et = 2.5 * sqrt(max(C2 * i - C * C, 0.0)), o = clamp(C - Um * bu - Vm * bv, C - et, C + et);
+  oM = vec4(max(o, 0.0), vs * i * i * (1.0 + clamp(dot(Um, xu) + dot(Vm, xv), 0.0, 20.0)));
 }`;
 
 // ----- BILAN : erreur restante par pavé (écart type de la moyenne, ramené à l'écran), quatre pavés sur quatre par tuile ; une tuile nette n'est plus calculée -----

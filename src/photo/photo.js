@@ -4,7 +4,7 @@
 // Réservé aux machines fortes (classe « forte » en mode Auto, ou qualité « ultra ») : ailleurs, aucun programme n'est compilé, aucune mémoire prise, aucun calcul fait.
 // ?photo=0 : jamais ; ?photo=1 : toujours (tests) ; window.photoPret : vrai quand l'image affichée est terminée (captures) ; PHOTO.bilan : temps et mémoire de la dernière.
 const PHOTO = { u: new URLSearchParams(location.search).get('photo'), ok: null, attente: 280, lieu: null, signe: 0, cam: null, t0: 0, marche: false, muet: 0, vue: false, fige: false, gen: null, arbres: new Map(), bandes: null, cartes: null, mats: null, tailles: null, fences: [], fenceT: [], req: [], f: null, ms: 0, bilan: {}, fondu: 0,
-  budget: 15, seuil: 0.05, rebonds: 6, tw: 640, th: 360, tours: [4, 16, 32, 64, 112, 160], detail: 1, nu: false, erreur: null };
+  budget: 15, seuil: 0.05, rebonds: 6, tw: 640, th: 360, tours: [4, 16, 32, 64, 112, 160], detail: 1, force: 2.5, fin: 0.5, nu: false, erreur: null };
 window.photoPret = false;
 const PHOTO_F = 24;                                                         // hauteur du capteur (mm) : plein format 24 × 36
 // Plateau : sources rectangulaires, placées par rapport au sujet (rayon 1) et à l'appareil (azimut 0 : derrière lui), comme un photographe tourne autour d'un plateau tournant.
@@ -105,7 +105,7 @@ function photoTic(now) {
     if (tire) { P.fences.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); P.fenceT.push(performance.now()); } phRendre(); gl.flush();
   } catch (e) { if (q) { try { gl.endQuery(PHG.chrono.TIME_ELAPSED_EXT); } catch (x) {} } photoEchec(e); }
 }
-const PHOTO_MAT = ['ECLAT', 'SUITE', 'POIDS', 'SOURCE'];      // la passe MATIERE, en quatre programmes (src/photo/nuanceurs.js)
+const PHOTO_MAT = ['ECLAT', 'SUITE', 'POIDS', 'SOURCE', 'GUIDE'];      // la passe MATIERE, en cinq programmes (src/photo/nuanceurs.js)
 const photoProgs = phm => ({ GEN1: PH_GEN(1), GEN2: PH_GEN(2), TRACE: PH_TRACE, ...Object.fromEntries(PHOTO_MAT.map((k, i) => [k, PH_MATIERE(i, phm)])), OMBRE: PH_OMBRE, CUMUL: PH_CUMUL, MOYENNE: PH_MOYENNE, BILAN: PH_BILAN, LISSAGE: PH_LISSAGE, VUE: PH_VUE, COPIE: PH_COPIE });
 
 // ----- La séance : préparation (étalée sur plusieurs images), puis calcul par tuiles. Chaque yield rend la main ; sa valeur est le travail demandé à la carte graphique -----
@@ -166,17 +166,17 @@ function* photoSeance(lieu, cam) {
   const def = photoRatio(), W = Math.floor(_phV.x * def), H = Math.floor(_phV.y * def), tw = Math.min(P.tw, W), th = Math.min(P.th, H);
   if (!P.tailles || P.tailles.W !== W || P.tailles.H !== H) {
     if (P.tailles) Object.values(P.tailles).forEach(x => x && x.t && phLiberer(x)); PHC.forEach(f => gl.deleteFramebuffer(f)); PHC.clear(); const Z = P.tailles = { W, H };
-    ['S', 'Sb', 'G', 'N'].forEach(k => { Z[k] = phTexture('f32', W, H); }); ['M', 'M2', 'V1', 'V2'].forEach(k => { Z[k] = phTexture('f16', W, H); }); Z.R = phTexture('u8', W, H); yield 0;
-    Z.cS = [Z.S, Z.G]; Z.cSb = [Z.Sb]; Z.cM = [Z.M, Z.N]; Z.cM2 = [Z.M2]; Z.cMs = [Z.M]; Z.cV1 = [Z.V1]; Z.cV2 = [Z.V2];
+    ['S', 'Sb', 'G', 'N'].forEach(k => { Z[k] = phTexture('f32', W, H); }); ['A', 'A2', 'M', 'M2', 'V1', 'V2'].forEach(k => { Z[k] = phTexture('f16', W, H); }); Z.R = phTexture('u8', W, H); yield 0;
+    Z.cS = [Z.S, Z.G, Z.A]; Z.cSb = [Z.Sb]; Z.cM = [Z.M, Z.N, Z.A2]; Z.cM2 = [Z.M2]; Z.cMs = [Z.M]; Z.cV1 = [Z.V1]; Z.cV2 = [Z.V2];
   }
-  if (!P.tuile) { const Z = P.tuile = {}; ['P0', 'P1', 'Q0', 'Q1', 'H', 'S', 'E', 'G', 'O', 'L'].forEach(k => { Z[k] = phTexture(k === 'L' ? 'f32' : 'u32', P.tw, P.th); Z['c' + k] = [Z[k]]; }); }      // P, Q : chemins (avant, après) ; H : surface touchée ; S : source visée ; E, G : lumière reçue (G : premier rebond, avec les guides du lissage) ; O : toujours vide ; L : somme
+  if (!P.tuile) { const Z = P.tuile = {}; ['P0', 'P1', 'Q0', 'Q1', 'H', 'S', 'E', 'G', 'A', 'O', 'L'].forEach(k => { Z[k] = phTexture(k === 'L' ? 'f32' : 'u32', P.tw, P.th); Z['c' + k] = [Z[k]]; }); }      // P, Q : chemins (avant, après) ; H : surface touchée ; S : source visée ; E, G : lumière reçue (G : premier rebond, avec les guides du lissage), A : guides de la matière ; O : toujours vide ; L : somme
   const Z = P.tailles, Q = P.tuile; phEtat(); gl.clearColor(0, 0, 0, 0); [Z.cS, Z.cSb].forEach(c => { gl.bindFramebuffer(gl.FRAMEBUFFER, phCibles(c)); gl.clear(gl.COLOR_BUFFER_BIT); });
   // --- uniformes communs
   cam.updateMatrixWorld(); const plans = new Float32Array(40); (L.plans || [INSP.plane]).forEach((p, i) => plans.set([p.normal.x, p.normal.y, p.normal.z, p.constant], 4 * i));
   const nL = S.sources.length, Lc = new Float32Array(32), Lu = new Float32Array(24), Lv = new Float32Array(24), Le = new Float32Array(24);
   S.sources.forEach((s, i) => { Lc.set([...s.c, s.p], 4 * i); Lu.set(s.u, 3 * i); Lv.set(s.v, 3 * i); Le.set(s.L, 3 * i); });
   const com = { uNoeuds: B.N.T, uTris: B.T.T, uAttrs: B.A.T, uInst: B.I.T, uMats: P.matsT, uCiel: P.cielT, uCartes: C.T, uTeintes: C.Tt, uCartesT: C.T.w, uTeintesT: C.Tt.w, uPlans: plans, uSol: S.sol, uSolC: S.solC || [0, 0, 0, 1], uSolR: S.solR, uFond: S.fond, uFondMode: S.photo ? 1 : 0, uDome: S.dome || [0, 0, 0, 1], uPhoto: S.photo ? photoTexture(S.photo) : P.matsT, uPhotoK: S.photoK || [0, 1, 0, 0],
-    uCielT: [S.ciel.w, S.ciel.hc], uCielP: S.cielP, uNbL: nL, uLc: Lc, uLu: Lu, uLv: Lv, uLe: Le, uPix: S.pix / H, uDetail: P.nu ? 0 : P.detail, uRegul: P.nu ? 0 : 0.35 };
+    uCielT: [S.ciel.w, S.ciel.hc], uCielP: S.cielP, uNbL: nL, uLc: Lc, uLu: Lu, uLv: Lv, uLe: Le, uPix: S.pix / H, uDetail: P.nu ? 0 : P.detail, uFin: P.fin, uRegul: P.nu ? 0 : 0.35 };
   if (phm) for (const k of ['phCartes', 'phTab']) { const x = PHM.uniforms[k].value; if (k === 'phTab') T.renderer.initTexture(x); com[k] = { t: T.renderer.properties.get(x).__webglTexture, cible: k === 'phTab' ? gl.TEXTURE_2D : gl.TEXTURE_2D_ARRAY }; }
   const inv = cam.projectionMatrixInverse.elements, mc = cam.matrixWorld.elements, tuiles = []; for (let y = 0; y < H; y += P.th) for (let x = 0; x < W; x += P.tw) tuiles.push({ x, y, w: Math.min(P.tw, W - x), h: Math.min(P.th, H - y), n: 0 });
   { const cx = W / 2, cy = H / 2, d = t => Math.hypot(t.x + t.w / 2 - cx, t.y + t.h / 2 - cy); tuiles.sort((a, b) => d(a) - d(b)); }      // le centre d'abord
@@ -191,17 +191,17 @@ function* photoSeance(lieu, cam) {
       for (let b = 0; b < R; b++) {
         const k = b & 1; com.uGraine = e * 32 + b; com.uEch = e; com.uRebond = b; com.uRebonds = R; com.uDec = dec;
         const E = b === 0 ? 'G' : 'E', fin = b + 1 === R; com.uP = Q['P' + k]; com.uQ = Q['Q' + k]; com.uH = null; phPasse('TRACE', com, Q.cH, r); yield px * (b === 0 ? 1 : b < 3 ? 1.2 : 0.6); phEtat();
-        com.uH = Q.H; phPasse('ECLAT', com, Q['c' + E], r); if (!fin) { phPasse('SUITE', com, Q['cP' + (1 - k)], r); yield px * 0.35; phEtat(); phPasse('POIDS', com, Q['cQ' + (1 - k)], r); phPasse('SOURCE', com, Q.cS, r); yield px * 0.35; phEtat(); }
+        com.uH = Q.H; phPasse('ECLAT', com, Q['c' + E], r); if (!b) phPasse('GUIDE', com, Q.cA, r); if (!fin) { phPasse('SUITE', com, Q['cP' + (1 - k)], r); yield px * 0.35; phEtat(); phPasse('POIDS', com, Q['cQ' + (1 - k)], r); phPasse('SOURCE', com, Q.cS, r); yield px * 0.35; phEtat(); }
         com.uP = Q['P' + (1 - k)]; com.uQ = com.uH = null; com.uS = fin ? Q.O : Q.S; com.uE = Q[E]; phPasse('OMBRE', com, Q.cL, r, true); com.uS = com.uE = null; yield px * (b < 2 ? 0.8 : fin ? 0.1 : 0.4); phEtat();
       }
-      const R2 = [t.x, t.y, t.w, t.h], pl = S.plafond * (e < 16 ? 1 : 2); phPasse('CUMUL', { uL: Q.L, uG: Q.G, uDec: dec, uPlafond: pl }, Z.cS, R2, true); if (e & 1) phPasse('CUMUL', { uL: Q.L, uG: Q.G, uDec: dec, uPlafond: pl }, Z.cSb, R2, true);
+      const R2 = [t.x, t.y, t.w, t.h], pl = S.plafond * (e < 16 ? 1 : 2); const uc = { uL: Q.L, uG: Q.G, uA: Q.A, uDec: dec, uPlafond: pl }; phPasse('CUMUL', uc, Z.cS, R2, true); if (e & 1) phPasse('CUMUL', uc, Z.cSb, R2, true);
       t.n++; faits += px; yield px * 0.1;
     }
     P.bilan.echant = but; const fait = but;
     // image de ce tour : moyenne et variance, lissage de moins en moins fort, puis fondu
     while (P.f) yield 0;                                                    // fondu précédent encore en cours : il lit les images qu'on va remplacer
     const cible = P.vue && P.avant === 'V1' ? 'V2' : 'V1', bandes = []; for (let y = 0; y < H; y += 540) bandes.push([0, y, W, Math.min(540, H - y)]);
-    for (const b of bandes) { phEtat(); phPasse('MOYENNE', { uS: Z.S, uSb: Z.Sb, uGm: Z.G }, Z.cM, b); yield 0.6; }
+    for (const b of bandes) { phEtat(); phPasse('MOYENNE', { uS: Z.S, uSb: Z.Sb, uGm: Z.G, uAm: Z.A }, Z.cM, b); yield 0.6; }
     if (tour > 0 && !P.nu) {      // tuiles déjà nettes : lecture différée, sans attendre la carte graphique
       const nx = Math.ceil(W / P.tw) * 4, ny = Math.ceil(H / P.th) * 4; if (!Z.B) { Z.B = phTexture('f32', nx, ny); Z.cB = [Z.B]; } phEtat(); phPasse('BILAN', { uM: Z.M, uTuile: [P.tw, P.th], uExpo: S.expo }, Z.cB, [0, 0, nx, ny]);
       const tampon = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, tampon); gl.bufferData(gl.PIXEL_PACK_BUFFER, 16 * nx * ny, gl.STREAM_READ); gl.readPixels(0, 0, nx, ny, gl.RGBA, gl.FLOAT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -209,7 +209,7 @@ function* photoSeance(lieu, cam) {
       let mx = 0; tuiles.forEach(t => { let m = 0; const i = t.x / P.tw * 4, j = t.y / P.th * 4; for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) m = Math.max(m, d[4 * ((j + y) * nx + i + x)]); t.err = m; t.net = m < P.seuil; mx = Math.max(mx, m); });
       (P.bilan.tours = P.bilan.tours || []).push([fait, Math.round(performance.now() - t0), tuiles.filter(t => t.net).length, +mx.toFixed(4)]);
     }
-    let A = 'M', D = 'M2'; const force = P.nu ? 0 : 2.2; if (force) for (const s of [1, 2, 4, 8].slice(0, fait < 32 ? 4 : 3)) { for (const b of bandes) { phEtat(); phPasse('LISSAGE', { uM: Z[A], uN: Z.N, uPas: s, uForce: force, uFlou: 1 / fait }, D === 'M' ? Z.cMs : Z.cM2, b); yield 1.2; } [A, D] = [D, A]; }
+    let A = 'M', D = 'M2'; if (!P.nu && P.force) for (const [s, n] of [[1, 4], [3, 3], [8, 3]]) { for (const b of bandes) { phEtat(); phPasse('LISSAGE', { uM: Z[A], uN: Z.N, uA: Z.A2, uPas: s, uRayon: n, uForce: P.force, uFlou: 1 / fait }, D === 'M' ? Z.cMs : Z.cM2, b); yield 2.5; } [A, D] = [D, A]; }      // pas entre deux lectures, rayon en lectures
     for (const b of bandes) { phEtat(); phPasse('COPIE', { uT: Z[A], uT2: Z[A], uK: [1 / W, 1 / H, 0, 0] }, Z['c' + cible], b); yield 0.3; }
     yield* photoFondu(cible, S, tour === 0 ? 420 : 260); if (tour === 0) etape('premiere');      // le tour suivant commence pendant le fondu
   }
