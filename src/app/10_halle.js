@@ -214,8 +214,8 @@ function decal(w, h, mat, uv, rz = 0) { const g = new THREE.PlaneGeometry(w, h);
 function decalV(w, h, mat, uv, nx, ny) { const g = new THREE.PlaneGeometry(w, h); if (uv) uvMap(g, ...uv); g.rotateX(Math.PI / 2).rotateZ(Math.atan2(ny, nx) + Math.PI / 2); const m = new THREE.Mesh(g, mat); m.userData.decal = true; return m; }
 
 // ---------- Halle : sol en béton lissé, murs (soubassement en parpaings peints, bardage), fenêtres hautes, poteaux, plafond en bac acier, rampes LED ----------
-// Taches d'huile sur le béton : brillantes, posées hors des cellules (passage des chariots, devant la porte)
-function oilTex() { const [c, x] = mkCanvas(256, 256), r = seeded(41); for (let i = 0; i < 9; i++) { const cx = 70 + r() * 116, cy = 70 + r() * 116, rad = 20 + r() * 60, g = x.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, `rgba(28,24,20,${0.35 + r() * 0.25})`); g.addColorStop(0.7, `rgba(34,30,26,${0.15 + r() * 0.1})`); g.addColorStop(1, 'rgba(34,30,26,0)'); x.fillStyle = g; x.beginPath(); x.ellipse(cx, cy, rad, rad * (0.6 + r() * 0.4), r() * 3, 0, 7); x.fill(); } return canvasTex(c, { wrap: false }); }
+// Taches d'huile sur le béton : brillantes, au bord net et avec leurs gouttes (floues, elles passaient pour l'ombre d'un objet en l'air), hors des cellules et loin des objets posés
+function oilTex() { const [c, x] = mkCanvas(256, 256), r = seeded(41); for (let i = 0; i < 9; i++) { const cx = 70 + r() * 116, cy = 70 + r() * 116, rad = 20 + r() * 60, g = x.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, `rgba(28,24,20,${0.35 + r() * 0.25})`); g.addColorStop(0.9, `rgba(34,30,26,${0.15 + r() * 0.1})`); g.addColorStop(1, 'rgba(34,30,26,0)'); x.fillStyle = g; x.beginPath(); x.ellipse(cx, cy, rad, rad * (0.6 + r() * 0.4), r() * 3, 0, 7); x.fill(); } x.fillStyle = 'rgba(30,26,22,0.4)'; for (let i = 0; i < 26; i++) { const a = r() * 6.3, d = 60 + r() * 62; x.beginPath(); x.arc(128 + d * Math.cos(a), 128 + d * Math.sin(a), 0.8 + r() * r() * 4, 0, 7); x.fill(); } return canvasTex(c, { wrap: false }); }
 // Arrêt d'urgence du pupitre (cliquable) : le robot s'arrête sur place, la colonne lumineuse et l'écran passent au rouge ; un second clic le réarme
 function estopToggle(R) {
   R.estop = !R.estop;
@@ -274,7 +274,7 @@ function buildHall() {
   LX.forEach(x => LY.forEach(y => { mx.makeTranslation(x, y, zl); hous.setMatrixAt(k, mx); mx.makeTranslation(x, y, zl - 41); diff.setMatrixAt(k++, mx); [-560, 560].forEach(d => { mx.makeTranslation(x + d, y, zl + 560); wire.setMatrixAt(kw++, mx); }); }));
   [hous, diff, wire].forEach(o => { o.frustumCulled = false; ceil.add(o); });
   const om = new THREE.MeshStandardMaterial({ map: oilTex(), transparent: true, depthWrite: false, roughness: 0.18, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-  [[-2300, 2600, 1.4, 0.4], [-1200, 3050, 0.8, 2.1], [3100, -3200, 1.1, 1.2], [-2800, -1400, 0.9, 2.8], [2900, 2300, 0.7, 0.9], [-600, -3300, 1, 1.7]].forEach(([x, y, s, a]) => { const o = at(new THREE.Mesh(new THREE.PlaneGeometry(900 * s, 900 * s), om), x, y, 0.8); o.rotation.z = a; o.receiveShadow = true; g.add(o); });
+  [[-2100, 2300, 1, 0.4], [-1200, 3050, 0.8, 2.1], [3100, -3200, 1.1, 1.2], [-2800, -1400, 0.9, 2.8], [3500, 1350, 0.6, 0.9], [-600, -3300, 1, 1.7]].forEach(([x, y, s, a]) => { const o = at(new THREE.Mesh(new THREE.PlaneGeometry(900 * s, 900 * s), om), x, y, 0.8); o.rotation.z = a; o.receiveShadow = true; g.add(o); });
   return { g, walls, ceil, floor };
 }
 // Pose la halle sous le robot affiché, et la lumière de plafond sur sa cellule (la caméra d'ombre suit : ±1,7 m autour de la cellule)
