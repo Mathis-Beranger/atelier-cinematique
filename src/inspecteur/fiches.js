@@ -421,7 +421,7 @@ const INSP_SUBS = {
     { id: 'flex', t: 'Flexspline (sortie)', cat: 'act', phys: true, re: /^flexspline/,
       r: 'Un gobelet d’acier mince et souple, denté à l’extérieur : 60 dents. Il se déforme sans cesse et porte la sortie.',
       c: 'Il a 2 dents de moins que la couronne : à chaque tour de la came, il recule de 2 dents par rapport à elle, soit 1/30 de tour, en sens inverse.' },
-    { id: 'couronne', t: 'Couronne (fixe)', cat: 'act', phys: true, re: /^(couronne_dentee|joint_torique_entree|graisse_couronne)$/,
+    { id: 'couronne', t: 'Couronne (fixe)', cat: 'act', phys: true, re: /^(couronne_dentee|couronne_marquage|joint_torique_entree|graisse_couronne)$/,
       r: 'Une bague rigide dentée à l’intérieur, 62 dents, taillée dans le carter fixé au bras : elle ne tourne pas.' },
     { id: 'rouleaux', t: 'Roulement de sortie', cat: 'struct', phys: 'croise', re: /^(rouleaux_croises|vis_bague_ext)/,
       r: 'Roulement à rouleaux croisés : un seul roulement encaisse les efforts axiaux, radiaux et le basculement du bras.' },

@@ -43,6 +43,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import denture_s as ds  # noqa: E402
 import meca_blender as mb  # noqa: E402
+import spec_composant as sc  # noqa: E402
 
 argv = sys.argv[sys.argv.index('--') + 1:]
 MATIERES, SORTIE, ROLES = argv[:3]
@@ -189,12 +190,24 @@ corps = rev([(26.2, -8.5), (27.6, -8.5), (28.0, -8.1), (28.0, Z_ENTREE), (46.0, 
 couronne = piece('couronne_dentee', corps, 'acier', cs, f'couronne rigide : {Zc} dents intérieures, carter à collerette φ93 (fixe)')
 mb.unir(couronne, anneau)
 trous = [trou(2.75, Z_ENTREE, 2.5, 41 * math.cos(a), 41 * math.sin(a), 0.4) for a in np.arange(6) * TAU / 6 + TAU / 12]
-trous += [taraudage(1.25, -1.0, 7.5, 32.5 * math.cos(a), 32.5 * math.sin(a), n=14) for a in np.arange(12) * TAU / 12 + TAU / 24]
+# taraudages au nominal de leur vis (filets en prise non dessinés) : au diamètre de perçage, la vis mordait dans l'acier et y laissait un rectangle noir en coupe
+trous += [taraudage(1.55, -1.0, 7.5, 32.5 * math.cos(a), 32.5 * math.sin(a), n=14) for a in np.arange(12) * TAU / 12 + TAU / 24]
 trous += [rev([(33.8, Z_ENTREE - 0.1), (35.8, Z_ENTREE - 0.1), (35.8, Z_ENTREE + 1.3), (33.8, Z_ENTREE + 1.3)], 96)]
 mb.percer(couronne, *trous)
+lettres = []                              # désignation gravée au laser sur la tranche de la collerette, de deux côtés [déduit : place et taille non publiées]
+contours, larg = sc.texte_contours('CSF-20-30-2UH')
+for a0 in (0, math.pi):
+    for L in contours:
+        P = [np.asarray(q) * 3 / sc.H_LETTRE for q in L]
+        xm = (P[0][:, 0].min() + P[0][:, 0].max()) / 2
+        V, F = mb.prisme([mb.oriente(q - [xm, 1.5], ccw=k == 0) for k, q in enumerate(P)], [(46.48, None), (46.52, None)])
+        t = a0 + (xm - larg * 1.5 / sc.H_LETTRE) / 46.5
+        s, c = math.sin(t), math.cos(t)
+        lettres.append((V @ np.array([[-s, c, 0], [0, 0, 1], [c, s, 0]]) + [0, 0, -2.5], F))
+piece('couronne_marquage', mb.fusion(*lettres), 'encre', cs, 'désignation gravée au laser sur la tranche de la collerette')
 piece('graisse_couronne', ds.graisse_film(Zc, m, 'int', GRAISSE, Z_DENTS[0] + 0.25, Z_DENTS[1] - 0.25, graine=1, jeu=JEU, fond=FOND, k=K_DENT), 'graisse', cs,
       'graisse SK-1A au fond des creux de la couronne (« remplir la denture », fig. 048-2)')
-piece('joint_torique_entree', rev(arc(34.8, Z_ENTREE + 0.95, 0.95, 0, TAU, 10)[:-1], 96), 'caoutchouc', cs,
+piece('joint_torique_entree', rev(arc(34.8, Z_ENTREE + 0.36, 0.95, 0, TAU, 10)[:-1], 96), 'caoutchouc', cs,       # posé au fond de sa gorge (1,3), il dépasse de 0,6 : la bride du moteur l'écrase
       'joint torique côté moteur (i : S67) : étanchéité du carter')
 
 # 2) Flexspline (sortie) : couronne de 60 dents ovalisée, jupe mince, fond et moyeu [C]
@@ -228,16 +241,16 @@ bride = piece('bride_sortie', rev([(7.0, Z_MOYEU), (7.0, Z_SORTIE - 0.6), (7.6, 
                                    (17.0, 19.6), (17.0, Z_MOYEU)], 112), 'acier', fs,
               'bride de sortie : on y visse le segment mené (8 × M6 sur φ32, centrage φ45, alésage φ14)')
 outils = [taraudage(2.5, Z_MOYEU - 0.1, Z_SORTIE, 16 * math.cos(a), 16 * math.sin(a)) for a in np.arange(8) * TAU / 8 + TAU / 16]
-outils += [taraudage(2.1, 29.0, Z_MOYEU, 12 * math.cos(a), 12 * math.sin(a), sens=-1) for a in np.arange(8) * TAU / 8]
+outils += [taraudage(2.53, 29.0, Z_MOYEU, 12 * math.cos(a), 12 * math.sin(a), sens=-1) for a in np.arange(8) * TAU / 8]
 outils += [rev([(20.3, Z_SORTIE - 0.9), (21.6, Z_SORTIE - 0.9), (21.6, Z_SORTIE + 0.1), (20.3, Z_SORTIE + 0.1)], 112)]
 mb.percer(bride, *outils)
 piece('joint_torique_sortie', rev(arc(20.95, Z_SORTIE - 0.33, 0.57, 0, TAU, 10)[:-1], 80), 'caoutchouc', fs,
       'joint torique de la face de sortie (h : 40,64 × 1,14)')
 g = RROUL * math.sqrt(2)                   # creux des gorges en V à 90° : le rouleau touche les deux flancs
-piece('rouleaux_croises_bague_int', rev([(23.4, 19.4), (25.6, 19.4), (26.0, 19.8), (26.0, ZRC - (26.0 - (RC - g))), (RC - g, ZRC),
-                                          (26.0, ZRC + (26.0 - (RC - g))), (26.0, 23.6), (25.6, 24.0), (23.4, 24.0)], 112),
+piece('rouleaux_croises_bague_int', rev([(23.42, 19.4), (25.6, 19.4), (26.0, 19.8), (26.0, ZRC - (26.0 - (RC - g))), (RC - g, ZRC),
+                                          (26.0, ZRC + (26.0 - (RC - g))), (26.0, 23.6), (25.6, 24.0), (23.42, 24.0)], 112),     # 23,42 : deux surfaces emboîtées au même rayon se rayent en coupe
       'acier_rectifie', fs, 'roulement à rouleaux croisés : bague intérieure (tourne avec la sortie)')
-bext = piece('rouleaux_croises_bague_ext', rev([(27.4, 7.5), (35.6, 7.5), (36.0, 7.9), (36.0, 28.9), (35.5, 29.4 - 0.0),
+bext = piece('rouleaux_croises_bague_ext', rev([(27.4, 7.52), (35.6, 7.52), (36.0, 7.9), (36.0, 28.9), (35.5, 29.4 - 0.0),
                                                 (29.5, 29.4), (29.0, 28.9), (29.0, 26.6), (28.4, 26.0),
                                                 (28.4, ZRC + (RC + g - 28.4)), (RC + g, ZRC), (28.4, ZRC - (RC + g - 28.4)),
                                                 (28.4, 19.9), (27.0, 18.5), (27.0, 7.9)], 120), 'acier_rectifie', cs,
@@ -254,8 +267,8 @@ for k in range(NROUL):
     rl.append(tourne((W, F), t))
 piece('rouleaux_croises_rouleaux', mb.fusion(*rl), 'acier_rectifie', fs,
       f'roulement à rouleaux croisés : {NROUL} rouleaux φ3,6, axes croisés à 90° (efforts radiaux, axiaux et moment)')
-piece('joint_levre', rev([(29.0, 26.6), (29.0, 29.2), (26.4, 29.2), (26.4, 28.6), (24.35, 27.9), (24.35, 27.3), (26.9, 28.0),
-                          (27.2, 26.6)], 112), 'caoutchouc', cs, 'joint à lèvre : garde la graisse, arrête la poussière')
+piece('joint_levre', rev([(28.98, 26.62), (28.98, 29.2), (26.4, 29.2), (26.4, 28.6), (24.35, 27.9), (24.35, 27.3), (26.9, 28.0),
+                          (27.2, 26.62)], 112), 'caoutchouc', cs, 'joint à lèvre : garde la graisse, arrête la poussière')
 vis_chc('vis_bride', 5, 15.3, 13.5, 1, [(12 * math.cos(a), 12 * math.sin(a)) for a in np.arange(8) * TAU / 8], fs,
         'vis du fond de la flexspline sur la bride de sortie (8 × M5 ISO 4762)')
 vis_chc('vis_bague_ext', 3, 25.7, 26.2, -1, [(32.5 * math.cos(a), 32.5 * math.sin(a)) for a in np.arange(12) * TAU / 12 + TAU / 24],
@@ -264,7 +277,7 @@ vis_chc('vis_bague_ext', 3, 25.7, 26.2, -1, [(32.5 * math.cos(a), 32.5 * math.si
 # 4) Générateur d'onde (entrée) [C] fig. 040-3 : roulement souple, came, croisillon d'Oldham, rondelle, circlip, moyeu
 z0, z1 = -6.8, 0.8
 h = math.sqrt((RBILLE + 0.08) ** 2 - 1.5 ** 2)
-be = piece('roulement_souple_bague_ext', rev([(21.64, z0), (22.14, z0), (R_INT_FS, z0 + 0.3), (R_INT_FS, z1 - 0.3), (22.14, z1),
+be = piece('roulement_souple_bague_ext', rev([(21.64, z0), (22.14, z0), (R_INT_FS - 0.02, z0 + 0.3), (R_INT_FS - 0.02, z1 - 0.3), (22.14, z1),
                                               (21.64, z1), (21.34, z1 - 0.3), (21.34, ZB + h)]
                                              + arc(RB, ZB, RBILLE + 0.08, math.asin(h / (RBILLE + 0.08)), -math.asin(h / (RBILLE + 0.08)), 9)[1:-1]
                                              + [(21.34, ZB - h), (21.34, z0 + 0.3)], 120), 'acier_rectifie', go,
@@ -291,7 +304,7 @@ doigts = [tourne(boite(18.7, 21.0, -0.5, 0.5, -5.0, 0.2), (k + 0.5) * pas) for k
 cage = piece('roulement_souple_cage', rev([(18.6, 0.0), (21.1, 0.0), (21.1, 0.7), (18.6, 0.7)], 120), 'polyamide', go,
              'séparateur de billes en peigne (côté sortie des billes)')
 mb.unir(cage, *doigts)
-came = piece('came_elliptique', rev([(11.3, z0), (16.94, z0), (17.24, z0 + 0.3), (17.24, z1 - 0.3), (16.94, z1), (11.3, z1),
+came = piece('came_elliptique', rev([(11.3, z0), (16.94, z0), (17.22, z0 + 0.3), (17.22, z1 - 0.3), (16.94, z1), (11.3, z1),
                                      (11.0, z1 - 0.3), (11.0, z0 + 0.3)], 144), 'acier', go,
              'came elliptique (plug) : ovalise le roulement souple ; deux rainures pour le croisillon d’Oldham')
 mb.percer(came, boite(11.6, 15.6, -2.1, 2.1, -1.3, 1.0), boite(-15.6, -11.6, -2.1, 2.1, -1.3, 1.0))

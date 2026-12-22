@@ -274,6 +274,8 @@ def cotes():
         'r_fb': d(0.9, 'mm', 'fils du câble des piles : rayon'), 'pli_fb': d(5, 'mm', 'fils : rayon de courbure'), 'l_fb': d(20, 'mm', 'fils : bout dessiné'),
         'e_joint': d(0.04, 'mm', 'jeu entre deux pièces posées l’une sur l’autre'), 'a_vb': d(35, 'deg', 'vis des bornes : serrées chacune où le filet s’arrête'),
         'h_bnd': d(6, 'mm', 'étiquette des piles : bande claire côté pôle positif'),
+        'h_pl1': d(8, 'mm', 'étiquette des piles : hauteur de la désignation LR14 (CEI 60086), imprimé sans marque'), 'h_pl2': d(2.8, 'mm', 'étiquette des piles : hauteur des autres lignes'),
+        'h_pl3': d(6, 'mm', 'étiquette des piles : hauteur des signes + et −'),
         # empilement en z
         'z_ct': d('e_b - e_c - jeu_c', 'mm', 'dessus des piles : sous le couvercle, lui-même affleurant la bride'),
         'z_pl': d('z_ct - A14', 'mm', 'dessous des piles = dessus du plateau'),
@@ -415,6 +417,16 @@ def pieces():
         return [{'fusion': [{'transformer': {'forme': f, 'translation': [x, y, 'z_pl']}} for x, y in (('-p_c / 2', 'p_c / 2'), ('p_c / 2', '-p_c / 2'))]
                  + [{'transformer': {'forme': f, 'rotation': [{'axe': 'x', 'angle': 180}], 'translation': [x, y, 'z_ct']}} for x, y in (('p_c / 2', 'p_c / 2'), ('-p_c / 2', '-p_c / 2'))]}]
 
+    def imprime():
+        """Impression du film, deux fois autour de chaque pile : désignation, tension, polarités."""
+        t = lambda x, h, z, a: {'transformer': {'forme': {'texte': {'t': x, 'h': h, 'z': ['-e_joint', '2 * e_joint'], 'centre': [0, z], 'cylindre': 'OD / 2 + e_joint'}}, 'rotation': [{'axe': 'z', 'angle': a}]}}
+        zm = '(A14 - G14 - h_bnd) / 2'
+        f = [t(x, h, z, a) for a in ('a_vb', 'a_vb + 180') for x, h, z in (
+            ('LR14', 'h_pl1', zm), ('C   1,5 V', 'h_pl2', f'{zm} + h_pl1'), ('ALCALINE', 'h_pl2', f'{zm} - h_pl1'), ('+', 'h_pl3', 'A14 - G14 - h_bnd - h_pl3'), ('−', 'h_pl3', 'h_pl3'))]
+        f = {'fusion': f}
+        return [{'fusion': [{'transformer': {'forme': f, 'translation': [x, y, 'z_pl']}} for x, y in (('-p_c / 2', 'p_c / 2'), ('p_c / 2', '-p_c / 2'))]
+                 + [{'transformer': {'forme': f, 'rotation': [{'axe': 'x', 'angle': 180}], 'translation': [x, y, 'z_ct']}} for x, y in (('p_c / 2', 'p_c / 2'), ('-p_c / 2', '-p_c / 2'))]}]
+
     # vis fendues du capuchon (tête coupée par le bord, comme sur la figure)
     vis_c = {'revolution': {'profil': [[0, 'e_b + t_e'], ['d_vc / 2', 'e_b + t_e'], ['d_vc / 2', 'e_b + t_e + k_vc', {'chanfrein': 0.5}],
                                        [0, 'e_b + t_e + k_vc']]}}
@@ -481,13 +493,13 @@ def pieces():
           'capuchon (« Case cap ») : on le retire pour changer les piles (fig. 7.3.1 (a)) ; un coup de maillet en plastique sur '
           'le côté s’il colle', 8.5, 'boite_piles', capuchon, carter=True),
         P('vis_capuchon', 'piles4c', 'acier', 'vis en acier (finition non publiée)',
-          'deux vis à tête fendue M{M_vc} qui tiennent le capuchon, dans les échancrures des côtés', 9.5, 'boite_piles', vis_capuchon),
+          'deux vis à tête fendue M{M_vc} qui tiennent le capuchon, dans les échancrures des côtés', 9.5, 'piles_vis', vis_capuchon),
         P('vis_fixation', 'piles4c', 'acier_phosphate', 'vis CHC en acier noirci (ISO 4762, finition non publiée)',
           'deux des quatre vis CHC M{M_f} d’angle (la vue A de la fig. 5.2 (b) en montre quatre) : fixent la bride sur la plaque '
-          'arrière, dans les puits du capuchon', 1.5, 'boite_piles', vis_fixation),
+          'arrière, dans les puits du capuchon', 1.5, 'piles_vis', vis_fixation),
         P('vis_oreilles', 'piles4c', 'acier_phosphate', 'vis CHC en acier noirci (ISO 4762, finition non publiée)',
           'les deux autres vis CHC M{M_f} d’angle : elles traversent les oreilles du capuchon et le tiennent sur la bride, sur la '
-          'plaque arrière (fig. 5.2 (b), vue A)', 11.5, 'boite_piles', vis_oreilles),
+          'plaque arrière (fig. 5.2 (b), vue A)', 11.5, 'piles_vis', vis_oreilles),
         P('couvercle_boitier', 'piles4c_piles', 'plastique', PL,
           'couvercle du logement (« lid of battery box ») : on desserre sa vis et on le soulève (p. 75)', 6.5, 'boite_piles',
           couvercle, detail=True),
@@ -502,11 +514,11 @@ def pieces():
           'robot SOUS TENSION', 5.5, 'pile_c', piles, detail=True),
         P('bornier', 'piles4c', 'puce', 'matière non publiée : borniers isolants noirs à cloisons',
           'deux borniers au dos du boîtier, où se branche le câble des piles (par analogie avec le boîtier externe, fig. 7.3.1 (d))',
-          -1.5, 'boite_piles', bornier, detail=True),
+          -1.5, 'piles_bornier', bornier, detail=True),
         P('vis_bornier', 'piles4c', 'acier', 'vis M3 à rondelle (finition non publiée)',
           '{n_bo} vis M3 à tête cylindrique et rondelle des bornes (fig. 7.3.1 (d) : « pan head screw with washer, M3, 6 pcs »)',
-          -1.9, 'boite_piles', vis_bornier, detail=True),
-        P('bornier_plages', 'piles4c', 'etain', 'plages de contact étamées (non publiées)', 'plages de contact du bornier, sous les vis', -1.6, 'boite_piles', plages, detail=True),
+          -1.9, 'piles_bornier', vis_bornier, detail=True),
+        P('bornier_plages', 'piles4c', 'etain', 'plages de contact étamées (non publiées)', 'plages de contact du bornier, sous les vis', -1.6, 'piles_bornier', plages, detail=True),
         P('bornier_cosses', 'piles4c', 'etain', 'cosses à œillet étamées (non publiées)', 'cosses à œillet du câble des piles', -1.75, 'cable', [{'fusion': [f for L in fils.values() for x in L for f in cosse(x)]}],
           detail=True),
         P('bornier_fils_rouge', 'piles4c', 'gaine_rouge', 'fils isolés (couleurs non publiées)', 'câble des piles : fils + (6 V vers les codeurs), coupés ici', -1.75, 'cable', [{'fusion': [fil_b(x) for x in fils[1]]}],
@@ -515,7 +527,8 @@ def pieces():
         P('piles_etiquette', 'piles4c_piles', 'gaine_bleue', 'film imprimé (teinte non publiée)', 'film imprimé des piles', 5.5, 'pile_c', etiquettes('ch_pile + e_clo', 'A14 - G14 - ch_pile - e_clo', 'e_joint'),
           detail=True),
         P('piles_bande', 'piles4c_piles', 'serigraphie', 'encre blanche', 'bande imprimée côté pôle positif', 5.5, 'pile_c', etiquettes('A14 - G14 - h_bnd - ch_pile', 'A14 - G14 - h_bnd', '2 * e_joint', 'OD / 2 + e_joint'), detail=True),
-        P('vis_capuchon_filet', 'piles4c', 'acier', 'vis en acier (finition non publiée)', 'tige filetée des deux vis du capuchon', 9.5, 'boite_piles',
+        P('piles_texte', 'piles4c_piles', 'serigraphie', 'encre blanche (texte réduit à la désignation normalisée, sans marque)', 'désignation LR14, tension et polarités', 5.5, 'pile_c', imprime(), detail=True),
+        P('vis_capuchon_filet', 'piles4c', 'acier', 'vis en acier (finition non publiée)', 'tige filetée des deux vis du capuchon', 9.5, 'piles_vis',
           [{'fusion': [{'filetage': {'d': 'M_vc', 'z': [1, 'e_b + t_e - e_joint'], 'centre': [x, 0]}} for x in ('-x_o', 'x_o')]}], detail=True),
     ]
 
@@ -574,7 +587,9 @@ def fiche():
         'pieces': pcs,
         'rapports': {},
         'integration': {'titre': 'boîtier à piles', 'titre_de': 'le boîtier à piles', 'u': 10, 'ao': 6, 'lmin': 40, 'appui': 0},
-        'fiches': {},
+        'fiches': {
+            'piles_bornier': {'t': 'Borniers des piles', 'cat': 'energie', 'r': 'Au dos du boîtier : le câble des piles s’y visse, + et −, vers la mémoire des codeurs.'},
+            'piles_vis': {'t': 'Vis du boîtier à piles', 'cat': 'struct', 'r': 'Tiennent la bride sur le panneau du socle, et le capuchon sur la bride.'}},
         'sous_ensembles': [{'id': 'piles4c', 't': 'Boîtier à piles', 'cat': 'energie',
                             'pieces': [p['nom'] for p in pcs],
                             'r': 'Quatre piles C de 1,5 V en série gardent la position des codeurs quand le robot est hors tension. '
@@ -586,7 +601,7 @@ def fiche():
                               {'boite': [-400, -400, 400, 'p_c / 2', -400, 400],
                                'vues': [{'nom': 'coupe_piles', 'cible': [0, 'p_c / 2', -15], 'azimut': -60, 'elevation': 20,
                                          'distance': 0.2, 'focale': 50}]}]},
-        'controle': {'tolerance': 0.05, 'contacts_serres': [['vis_capuchon', 'boitier'], ['vis_capuchon_filet', 'boitier'], ['vis_bornier', 'bornier'], ['vis_bornier', 'bornier_plages'], ['vis_fixation', 'boitier'],
+        'controle': {'tolerance': 0.05, 'contacts_serres': [['piles_texte', 'piles_etiquette'], ['vis_capuchon', 'boitier'], ['vis_capuchon_filet', 'boitier'], ['vis_bornier', 'bornier'], ['vis_bornier', 'bornier_plages'], ['vis_fixation', 'boitier'],
                                                              ['bornier_cosses', 'bornier_fils_rouge'], ['bornier_cosses', 'bornier_fils_noir']],
                      'boite': {'x_min': '-W_b / 2', 'x_max': 'W_b / 2', 'y_max': 'H_b / 2', 'z_max': 'z_top'},
                      'mesures': [{'piece': 'piles', 'composantes': 'n_piles', 'z_min': 'z_pl', 'z_max': 'z_ct'},

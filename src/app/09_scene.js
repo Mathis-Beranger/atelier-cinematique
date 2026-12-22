@@ -820,6 +820,32 @@ function courroieDefile(K, maille, c1, r1, c2, r2, o, avance) {
   K.spin.push({ maj });
   return S.length / 6;
 }
+// Désignation imprimée sur le dos d'une courroie (inspecteur) : un ruban collé au dos (e : écart à la ligne primitive ; z : milieu ; h : hauteur), porté par la maille de la courroie
+// (il la suit dans l'éclaté). Le dessin se répète un nombre entier de fois sur la boucle, et avance avec elle. Texte : la désignation du catalogue, à l'encre claire (DÉDUIT).
+function courroieMarque(K, maille, c1, r1, c2, r2, o, avance) {
+  const { L, point } = courroieChemin(c1, r1, c2, r2), n = Math.ceil(L / 1.5), rep = Math.max(1, Math.round(L / 89)), P = [], N = [], U = [], I = [];
+  for (let i = 0; i <= n; i++) {
+    const s = i === n ? 0 : i * L / n, [u, v, t] = point(s), c = Math.cos(t), d = Math.sin(t);
+    [-0.5, 0.5].forEach(k => { P.push(u + o.e * c, v + o.e * d, o.z + k * o.h); N.push(c, d, 0); U.push(rep * i / n, k + 0.5); });
+    if (i < n) I.push(2 * i, 2 * i + 2, 2 * i + 3, 2 * i, 2 * i + 3, 2 * i + 1);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeBoundingBox();
+  const mat = pxTexMat('courroie-marque', 2048, 64, (x, w, h) => {
+    x.clearRect(0, 0, w, h); x.fillStyle = '#C6C8C2'; x.textBaseline = 'middle'; x.font = '600 40px Inter, Arial, sans-serif';
+    x.fillText('PowerGrip® GT®3', 60, h / 2); x.font = '500 36px Inter, Arial, sans-serif'; x.fillText('355-5MGT-09', 480, h / 2); x.fillText('71 T', 800, h / 2);
+    const r = seeded(17); x.globalCompositeOperation = 'destination-out';                                                                       // encre usée : petits manques
+    for (let i = 0; i < 1500; i++) { x.globalAlpha = 0.25 + 0.6 * r(); x.beginPath(); x.arc(r() * w, r() * h, 0.4 + 1.3 * r() * r(), 0, 7); x.fill(); }
+    x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  }, { transparent: true, roughness: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, name: 'courroie-marque' });
+  mat.map.wrapS = THREE.RepeatWrapping;
+  const m = new THREE.Mesh(g, mat), ip = maille.userData.ip; m.userData.decal = true; if (ip) m.userData.ip = { mod: ip.mod, grp: ip.grp, piece: 'courroie_marquage' }; maille.add(m);
+  let vu = 0;
+  K.spin.push({ maj: q => {
+    const d = avance(q) / L % 1; if (Math.abs(d - vu) < 1e-6) return; vu = d;
+    const A = g.attributes.uv.array; for (let i = 0; i <= n; i++) A[4 * i] = A[4 * i + 2] = rep * (i / n - d);
+    g.attributes.uv.needsUpdate = g.attributes.position.needsUpdate = true;                                                                     // position : version relue par l'image photographique
+  } });
+}
 function courroieVive(K, parent, c1, r1, c2, r2, o, avance) {
   const { L, point } = courroieChemin(c1, r1, c2, r2);
   // repères du dos (o.repere) : assez espacés pour avancer d'au plus un quart d'espacement par image à vitesse maximale (avance est linéaire en q)
@@ -1859,7 +1885,9 @@ function buildScara(M, K) {
       glbPiece(K, M, VIS, nom, h).traverse(m => { if (m.isMesh) K.spin.push({ nom: 'vis.' + nom, o: m, f: q => ECO.vis * f(q) }); });
       // repères imprimés sur le dos de la courroie (à 2 mm du primitif), entraînés par la poulie de 40 dents
       // la courroie Gates 5MGT (pas de 5 mm, dents à 2,6 mm sous la ligne primitive, dos à 1,4 mm dessus) défile avec ses poulies
-      if (K.live) fixeVis.traverse(m => { if (m.isMesh) courroieDefile(K, m, [0, 0], rp, [xm, y], rm, { z0: z, z1: z + bp, dedans: 2.6, dehors: 1.4, pas: 5 }, q => dentsP * 5 * f(q) / (2 * Math.PI)); });
+      const av = q => dentsP * 5 * f(q) / (2 * Math.PI), dos = [];
+      if (K.live) fixeVis.traverse(m => { if (m.isMesh && courroieDefile(K, m, [0, 0], rp, [xm, y], rm, { z0: z, z1: z + bp, dedans: 2.6, dehors: 1.4, pas: 5 }, av) && K.insp) dos.push(m); });
+      dos.forEach(m => courroieMarque(K, m, [0, 0], rp, [xm, y], rm, { e: 1.35, z: z + bp / 2, h: 2.77 }, av));
       if (!K.insp) courroieVive(K, vis, [0, 0], rp, [xm, y], rm, { repere: true, e: 2, lg: 6, ep: 1.6, large: 9, mat: M.alu, axe: [0, 0, 1], origine: V3(0, 0, z + bp / 2), plan: (u, v) => V3(u, v, 0) }, q => rp * f(q));
     });
     // Plaque du moteur J3 (« J3 unit », [FANUC-SR] fig. 3 (b)), site seul : sous la bride du moteur J3 (face d'appui en z = 0 de son repère), que la
@@ -1876,15 +1904,19 @@ function buildScara(M, K) {
       // lanterne : anneau (r 10,2 à 16,5) entre le moyeu et les têtes des colonnettes du frein, coiffé d'une plaque φ 41 de 5 mm à deux oreilles (r 5, sous les deux trous
       // de la bride du moteur, à r 23) où se vissent ses deux M4 ; plus large, elle toucherait le moteur J4, à 52 mm d'axe en axe ;
       // lamage φ 30,1 de 2,7 pour son centrage, le collet φ 20 du moteur (7 mm) descend dans l'anneau jusqu'à 0,4 mm du moyeu du frein
-      const pr = [[10.2, 0], [16.5, 0], [16.5, he - 5], [20.5, he - 5], [20.5, he], [15.05, he], [15.05, he - 2.7], [10.2, he - 2.7], [10.2, 0]];
-      const anneau = pr.flatMap((p, k) => k && k < pr.length - 1 ? [p, p] : [p]);      // coins doublés : arêtes vives
-      fr.add(fi(at(new THREE.Mesh(geo('frein-entretoise|' + he, () => new THREE.LatheGeometry(anneau.map(([r, z]) => new THREE.Vector2(r, z)), 48)
-        .rotateX(Math.PI / 2)), M.alu), 0, 0, L2), 'frein_entretoise'));
-      // oreilles : bagues taraudées M4 (trou au diamètre nominal de la vis)
-      { const d = 23 / Math.SQRT2, og = geo('frein-oreille', () => new THREE.LatheGeometry([[2, 0], [5, 0], [5, 0], [5, 5], [5, 5], [2, 5], [2, 5], [2, 0]].map(([r, z]) => new THREE.Vector2(r, z)), 24).rotateX(Math.PI / 2));
-        [[d, -d], [-d, d]].forEach(([x, y]) => fr.add(fi(at(new THREE.Mesh(og, M.alu), x, y, L2 + he - 5), 'frein_entretoise'))); }
-      // rallonge d'arbre : de la poulie (z 64 de la vis) au bout de l'arbre du moteur (25 mm sous sa bride, à travers le moyeu du frein)
-      fr.add(fi(at(cyl('z', 4, hf + ORG.servo40.z[0] + zf - 64, M.metal, { f: 0.3 }), 0, 0, 64 - zf), 'frein_arbre'));
+      // une seule pièce : la plaque est l'enveloppe du φ 41 et de ses deux oreilles, comme une bride à deux trous
+      fr.add(fi(at(usine('frein-entretoise|' + he, M.alu, u => {
+        const d = 23 / Math.SQRT2, k = Math.SQRT1_2, z0 = he - 5, O = [[d, -d], [-d, d]], C = r => cercle(0, 0, r, 64), Nc = contourN(C(1)); let P = enveloppe([[0, 0, 20.5], ...O.map(([x, y]) => [x, y, 5])]); if (aireContour(P) < 0) P = P.reverse();
+        const N = contourN(P), Q = contourDecale(P, -0.4), T = O.map(([x, y]) => r => cercle(x, y, r, 24)), No = contourN(T[0](1)), bas = T.map(t => t(2.3));      // taraudages M4 au diamètre nominal de la vis
+        u.bande(P, z0 + 0.4, P, he - 0.4, N).bande(P, he - 0.4, Q, he, N, k).bande(P, z0 + 0.4, Q, z0, N, -k).face(Q, [C(15.45), ...bas], he, 1).face(Q, [C(16.5), ...bas], z0, -1);
+        T.forEach(t => u.bande(t(2.3), he, t(2), he - 0.3, No, k, -1).bande(t(2), z0 + 0.3, t(2), he - 0.3, No, 0, -1).bande(t(2.3), z0, t(2), z0 + 0.3, No, -k, -1));
+        u.bande(C(15.45), he, C(15.05), he - 0.4, Nc, k, -1).bande(C(15.05), he - 2.7, C(15.05), he - 0.4, Nc, 0, -1).face(C(15.05), [C(10.2)], he - 2.7, 1);
+        u.bande(C(10.2), 0.3, C(10.2), he - 2.7, Nc, 0, -1).bande(C(10.5), 0, C(10.2), 0.3, Nc, -k, -1).face(C(16.2), [C(10.5)], 0, -1);
+        u.bande(C(16.2), 0, C(16.5), 0.3, Nc, -k).bande(C(16.5), 0.3, C(16.5), z0, Nc);
+      }), 0, 0, L2), 'frein_entretoise'));
+      // rallonge d'arbre : de la poulie (z 64 de la vis) au collet du moteur, à travers la plaque, le frein et son moyeu. L'arbre du moteur (φ 8, 25 mm sous sa bride)
+      // la recouvre dans le moyeu ; frein ouvert seul, elle le remplace. φ 7,94 : jamais confondue avec l'alésage ni avec cet arbre dans une coupe
+      fr.add(fi(at(cyl('z', 3.97, hf - 1 + zf - 64, M.metal, { f: 0.3 }), 0, 0, 64 - zf), 'frein_arbre'));
     }
     // Moteurs J3 et J4, site : deux vrais β0.2/5000iS (clé servo40, [FANUC-BIS] fig. 3 (a)) à la place des cylindres pleins de la fiche de la vis ; fichier autonome : l'ancien
     // modèle de la vis garde ses moteurs. DÉDUIT (FANUC ne publie pas ces moteurs) : le J3 sur la lanterne de son frein, connecteurs vers l'arrière du bras ; le J4 sur deux

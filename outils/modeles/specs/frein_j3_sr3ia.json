@@ -373,6 +373,11 @@
    "unite": "mm",
    "deduite": "marquage : épaisseur de l’encre"
   },
+  "j_aj": {
+   "valeur": 0.01,
+   "unite": "mm",
+   "deduite": "jeu de dessin entre le disque et ses garnitures (collées en réalité) : deux faces au même plan se mélangent dans une vue en coupe"
+  },
   "h_t1": {
    "valeur": 2.6,
    "unite": "mm",
@@ -999,19 +1004,19 @@
       "profil": [
        [
         "r_hub + j_d",
-        "z_r0 + e_gar"
+        "z_r0 + e_gar + j_aj"
        ],
        [
         "R_r",
-        "z_r0 + e_gar"
+        "z_r0 + e_gar + j_aj"
        ],
        [
         "R_r",
-        "z_r0 + e_r - e_gar"
+        "z_r0 + e_r - e_gar - j_aj"
        ],
        [
         "r_hub + j_d",
-        "z_r0 + e_r - e_gar"
+        "z_r0 + e_r - e_gar - j_aj"
        ]
       ]
      }

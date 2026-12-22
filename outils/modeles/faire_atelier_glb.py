@@ -277,73 +277,84 @@ def sans_habillage(segs, s, z_seg0, z_capot):
     return n
 
 
-# Tige THK BNS 2020 dessinée par la fiche vis_a_billes_cannelee_thk_bns2020.json (d 20, db 14, pas 20 ; gorges : cercle de rayon 0,52 × 3,175 + 0,3 centré sur le diamètre primitif
-# 20,75 ; trois cannelures à 90° + k × 120°) : maillage réglé sur les lignes des gorges (une ligne par bord et par fond, le long de l'hélice et des cannelures), donc des arêtes nettes
-# pour quatre à cinq fois moins de triangles que la soustraction booléenne de Blender.
-TIGE_THK = dict(r=10.0, rb=7.0, pas=20.0, rc=10.375, rs=0.52 * 3.175 + 0.3, cannelures=(270.0, 30.0, 150.0))
+# Tige THK BNS 2020 dessinée par la fiche vis_a_billes_cannelee_thk_bns2020.json (d 20, db 14, pas 20 ; trois cannelures à 90° + k × 120°) : maillage réglé sur les lignes des gorges
+# (une ligne par bord et par fond, le long de l'hélice et des cannelures), donc des arêtes nettes pour quatre à cinq fois moins de triangles que la soustraction booléenne de Blender.
+# Profil d'une gorge : ogive de deux arcs de rayon 0,52 × 3,175 qui portent la bille à 45° (catalogue THK : gorges en ogive ; conformité 0,52 : fiche). Fond à φ 17,54 pour un diamètre
+# de fond de filet dc = 17,5 au catalogue (p. A15-306). Bords cassés d'un arrondi de 0,25 mm (ébavurage après rectification, DÉDUIT).
+TIGE_THK = dict(r=10.0, rb=7.0, pas=20.0, rc=10.375, rs=0.52 * 3.175, bille=3.175 / 2, casse=0.25, z_ref=112.0, cannelures=(270.0, 30.0, 150.0))
 
 
 def tige_cannelee(z0, z1, zg0, zg1, lignes, n_plat, p=TIGE_THK, creuse=False):
-    """Tige à une gorge hélicoïdale et trois cannelures droites entre zg0 et zg1, lisse au-delà. lignes : abscisses des lignes d'une demi-gorge, en fraction de sa demi-largeur (0 à 1) ;
-    n_plat : pans entre deux cannelures. Repère de la tige du SCARA (demi-tour de la fiche déjà fait). Rend (P, N, F)."""
-    r, rc, rs, pas = p['r'], p['rc'], p['rs'], p['pas']
-    w = np.sqrt(rs ** 2 - ((rc ** 2 - r ** 2 + rs ** 2) / (2 * rc)) ** 2)                      # demi-largeur d'une gorge au droit du rayon r
-    demi = np.array(sorted({-f for f in lignes} | set(lignes))) * w
-    creux = lambda d: np.where(np.abs(d) < w, np.minimum(rc - np.sqrt(np.maximum(rs ** 2 - np.minimum(np.abs(d), w) ** 2, 0.0)), r), r)
-    cosl = np.cos(np.arctan(pas / (2 * np.pi * rc)))
+    """Tige à une gorge hélicoïdale et trois cannelures droites entre zg0 et zg1, lisse au-delà. lignes : abscisses des lignes d'une demi-gorge, en fraction de sa demi-largeur (0 à 1,
+    bord cassé non compris) ; n_plat : pans entre deux cannelures. Repère de la tige du SCARA (demi-tour de la fiche déjà fait). Rend (P, N, F) ; normales exactes de chaque surface."""
+    r, rs, pas = p['r'], p['rs'], p['pas']
+    e = (rs - p['bille']) / np.sqrt(2)                                                         # décalage du centre de chaque arc : contact à 45°
+    rc = p['rc'] + e
+    d1 = np.sqrt(rs ** 2 - (rc - r + 0.85 * p['casse']) ** 2) - e                              # bord de l'arc, juste sous le rayon de la tige
+    d2 = d1 + p['casse']
+    arc = lambda u: rc - np.sqrt(np.maximum(rs ** 2 - (np.minimum(u, d1) + e) ** 2, 0.0))
+    creux = lambda u: np.where(u <= d1, arc(u), np.minimum(r, arc(d1) + (u - d1) * (r - arc(d1)) / p['casse']))
+    demi = np.array(sorted({-f for f in lignes} | set(lignes))) * d1
+    demi = np.r_[-d2, demi, d2]
+    cosl = np.cos(np.arctan(pas / (2 * np.pi * p['rc'])))
     # lignes de longitude : cannelures (bords, fonds) et pans entre elles
-    th, axial = [], []
-    for k, a in enumerate(sorted(np.radians(p['cannelures']))):
-        da = demi / r
-        th += list(a + da); axial += [True] * (len(da) - 1) + [False]
-        fin = a + 2 * np.pi / 3 - da[-1] * 1.0
-        th += list(np.linspace(a + da[-1], fin, n_plat + 1)[1:-1]); axial += [False] * (n_plat - 1)
-    th = np.array(th + [th[0] + 2 * np.pi]); ec = np.array(sorted(np.radians(p['cannelures'])))
-    d_ax = lambda t: np.min([np.abs((t - a + np.pi) % (2 * np.pi) - np.pi) for a in ec], axis=0) * r
+    ec = np.array(sorted(np.radians(p['cannelures'])))
+    th = []
+    for a in ec:
+        th += list(a + demi / r) + list(np.linspace(a + d2 / r, a + 2 * np.pi / 3 - d2 / r, n_plat + 1)[1:-1])
+    th = np.array(th + [th[0] + 2 * np.pi])
     # lignes d'hélice : gorge puis plat, répétées de tour en tour
-    v, gorge = [], []
-    axe_h = lambda t: zg0 + pas * (t - TIGE_DEPART) / (2 * np.pi)                               # hauteur de la gorge à l'azimut t
-    for n in range(int(np.floor((zg0 - axe_h(th[-1])) / pas)) - 1, int(np.ceil((zg1 - axe_h(th[0])) / pas)) + 2):
-        v += list(n * pas + demi / cosl); gorge += [True] * (len(demi) - 1) + [False]
-    v, gorge = np.array(v), np.array(gorge[:-1])
+    axe_h = lambda t: p['z_ref'] + pas * (t - TIGE_DEPART) / (2 * np.pi)                       # hauteur de la gorge à l'azimut t
+    v = np.concatenate([n * pas + demi / cosl for n in range(int(np.floor((zg0 - axe_h(th[-1])) / pas)) - 1, int(np.ceil((zg1 - axe_h(th[0])) / pas)) + 2)])
     T, V = np.meshgrid(th, v, indexing='ij')
     Z = np.clip(V + axe_h(T), zg0, zg1)
-    dh = np.abs((Z - axe_h(T) + pas / 2) % pas - pas / 2) * cosl
-    Rh, Ra = creux(dh), creux(d_ax(T))
-    R = np.minimum(Rh, Ra)
+    dh = ((Z - axe_h(T) + pas / 2) % pas - pas / 2) * cosl                                     # écart signé à l'axe de la gorge, à celui de la cannelure
+    da = ((T - ec[0] + np.pi / 3) % (2 * np.pi / 3) - np.pi / 3) * r
+    R = np.minimum(np.minimum(creux(np.abs(dh)), creux(np.abs(da))), r)
     X = np.stack([R * np.cos(T), R * np.sin(T), Z], -1)
-    i, j = np.meshgrid(np.arange(len(th) - 1), np.arange(len(v) - 1), indexing='ij')
-    a, b, c, d = X[i, j], X[i + 1, j], X[i + 1, j + 1], X[i, j + 1]
-    # classe de chaque maille : cannelure, gorge ou plat ; les normales ne sont lissées qu'à l'intérieur d'une classe (arêtes vives au bord des gorges)
-    prof_a, prof_h = Ra[i, j] + Ra[i + 1, j + 1], Rh[i, j] + Rh[i + 1, j + 1]
-    cl = np.where(np.asarray(axial)[i] & (~gorge[j] | (prof_a <= prof_h)), 1, np.where(gorge[j], 2, 0))
-    Q = np.concatenate([np.stack([a, b, c], 2).reshape(-1, 3, 3), np.stack([a, c, d], 2).reshape(-1, 3, 3)])
-    cq = np.r_[cl.ravel(), cl.ravel()]
-    fn = np.cross(Q[:, 1] - Q[:, 0], Q[:, 2] - Q[:, 0])
-    bon = np.linalg.norm(fn, axis=1) > 1e-6
-    Q, cq, fn = Q[bon], cq[bon], fn[bon]
-    cle = np.c_[np.round(Q.reshape(-1, 3) / 1e-3).astype(np.int64), np.repeat(cq, 3)]
+    # deux triangles par maille ; les deux gorges ayant le même profil, leur rencontre suit la diagonale où |dh| = |da| : c'est elle qui coupe la maille
+    i, j = (k.ravel() for k in np.meshgrid(np.arange(len(th) - 1), np.arange(len(v) - 1), indexing='ij'))
+    memes = (da[i, j] + da[i + 1, j]) * (dh[i, j] + dh[i, j + 1]) > 0
+    a, b, c, d = (i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)
+    coins = lambda *q: np.stack([np.stack(x, 1) for x in q], 1)
+    M = np.concatenate([coins(a, b, c)[memes], coins(a, c, d)[memes], coins(a, b, d)[~memes], coins(b, c, d)[~memes]])
+    I, J = M[..., 0], M[..., 1]
+    Q = X[I, J]
+    bon = np.linalg.norm(np.cross(Q[:, 1] - Q[:, 0], Q[:, 2] - Q[:, 0]), axis=1) > 1e-6
+    I, J, Q = I[bon], J[bon], Q[bon]
+    # surface de chaque triangle : gorge ou cannelure (la plus creuse), flanc gauche ou droit de l'ogive ; normale exacte de cette surface à chaque sommet
+    mh, ma = dh[I, J].mean(1), da[I, J].mean(1)
+    can = np.abs(ma) < np.abs(mh)
+    s = np.sign(np.where(can, ma, mh))[:, None]
+    u = np.clip(np.where(can[:, None], da[I, J], dh[I, J]) * s, 0.0, None)
+    pente = np.where(u > d1 + 1e-3, 0.0, (np.minimum(u, d1) + e) / np.sqrt(rs ** 2 - (np.minimum(u, d1) + e) ** 2)) * s      # dR / d(écart) ; bord cassé : fondu de l'arc au cylindre
+    t, rr = T[I, J], R[I, J]
+    gt = np.where(can[:, None], r / rr, -pas * cosl / (2 * np.pi * rr))
+    gz = np.where(can[:, None], 0.0, cosl)
+    n = np.stack([np.cos(t) + pente * gt * np.sin(t), np.sin(t) - pente * gt * np.cos(t), -pente * gz], -1)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    cle = np.c_[np.round(Q.reshape(-1, 3) / 1e-3), np.round(n.reshape(-1, 3) / 2e-3)].astype(np.int64)
     _, un, inv = np.unique(cle, axis=0, return_index=True, return_inverse=True)
     F = inv.ravel().reshape(-1, 3)
     F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
-    P = Q.reshape(-1, 3)[un]
-    N = np.zeros_like(P)
-    np.add.at(N, F.ravel(), np.repeat(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), 3, axis=0))
-    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
-    n = 48
-    rb = p['rb'] if creuse else 0.0
-    corps = [(P, N, F), revolution((0.0, 0.0), [(rb, z0), (r - 0.4, z0), (r, z0 + 0.4), (r, zg0), (rc - rs - 0.1, zg0)], n, ferme=False),
-             revolution((0.0, 0.0), [(rc - rs - 0.1, zg1), (r, zg1), (r, z1 - 0.4), (r - 0.4, z1), (rb, z1)], n, ferme=False)]
+    P, N = Q.reshape(-1, 3)[un], n.reshape(-1, 3)[un]
+    n = 48 if not creuse else 72
+    rb, fond = p['rb'] if creuse else 0.0, arc(0.0) - 0.1
+    corps = [(P, N, F), revolution((0.0, 0.0), [(rb, z0), (r - 0.4, z0), (r, z0 + 0.4), (r, zg0), (fond, zg0)], n, ferme=False),
+             revolution((0.0, 0.0), [(fond, zg1), (r, zg1), (r, z1 - 0.4), (r - 0.4, z1), (rb, z1)], n, ferme=False)]
     if creuse:
-        corps.append(revolution((0.0, 0.0), [(rb, z1), (rb, z0)], 32, ferme=False))
+        corps.append(revolution((0.0, 0.0), [(rb, z1), (rb, z0)], 48, ferme=False))
     return _assembler(corps)
 
 
 def tige_scara(acier, fine):
     """Tige du SCARA (repère de la tige) et ses deux colliers de butée. fine : finesse du site."""
-    collier = lambda z: revolution((0.0, 0.0), [(TIGE_THK['r'], z - 5.0), (18.5, z - 5.0), (19.0, z - 4.5), (19.0, z + 4.5), (18.5, z + 5.0), (TIGE_THK['r'], z + 5.0)], 48, ferme=False)
-    lignes, n_plat = ((0.0, 0.3, 0.6, 0.84, 1.0), 9) if fine else ((0.0, 0.62, 1.0), 6)
-    P, N, F = _assembler([tige_cannelee(66.0, 554.0, 112.0, 552.0, lignes, n_plat, creuse=fine), collier(100.0), collier(549.0)])
+    ra = TIGE_THK['r'] + 0.03                                                # alésage du collier, vu par les gorges qui passent dessous
+    collier = lambda z: revolution((0.0, 0.0), [(ra, z - 4.5), (ra + 0.5, z - 5.0), (18.5, z - 5.0), (19.0, z - 4.5), (19.0, z + 4.5), (18.5, z + 5.0), (ra + 0.5, z + 5.0), (ra, z + 4.5),
+                                                (ra, z - 4.5)], 72 if fine else 48, ferme=False)
+    lignes, n_plat = ((0.0, 0.36, 0.7, 1.0), 18) if fine else ((0.0, 0.6, 1.0), 7)
+    # les gorges finissent sous les colliers (z 100 et 549), qui cachent leur bout
+    P, N, F = _assembler([tige_cannelee(66.0, 554.0, 101.0, 552.0, lignes, n_plat, creuse=fine), collier(100.0), collier(549.0)])
     return (P.astype(np.float32), N.astype(np.float32), F.ravel(), acier)
 
 

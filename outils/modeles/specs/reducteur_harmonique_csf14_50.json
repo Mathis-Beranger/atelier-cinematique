@@ -723,6 +723,21 @@
    "unite": "mm",
    "deduite": "épaisseur de la collerette du moyeu"
   },
+  "j_aj": {
+   "valeur": 0.015,
+   "unite": "mm",
+   "deduite": "jeu de dessin des bagues frettées (bague extérieure dans la flexspline, came dans la bague intérieure) : deux surfaces au même rayon se mélangent dans une vue en coupe"
+  },
+  "h_gv": {
+   "expr": "0.3 * F",
+   "unite": "mm",
+   "deduite": "marquage de la couronne : hauteur des caractères"
+  },
+  "e_gv": {
+   "valeur": 0.02,
+   "unite": "mm",
+   "deduite": "marquage de la couronne : épaisseur de dessin"
+  },
   "r_gc": {
    "expr": "U1 / 2 - 0.4 * k_e",
    "unite": "mm",
@@ -1197,6 +1212,77 @@
    ]
   },
   {
+   "nom": "couronne_marquage",
+   "groupe": "hd_couronne",
+   "matiere": "encre",
+   "matiere_source": {
+    "deduite": "marquage au laser (gris sombre) ; place et taille non publiées"
+   },
+   "role": "désignation gravée au laser sur la tranche de la couronne",
+   "animation": "fixe",
+   "eclate": [
+    0
+   ],
+   "fiche": "hd_couronne",
+   "detail": true,
+   "construction": [
+    {
+     "fusion": [
+      {
+       "transformer": {
+        "forme": {
+         "texte": {
+          "t": "CSF-14-50-2A-GR",
+          "h": "h_gv",
+          "z": [
+           "-e_gv",
+           "e_gv"
+          ],
+          "centre": [
+           0,
+           "-F / 2"
+          ],
+          "cylindre": "A / 2"
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         }
+        ]
+       }
+      },
+      {
+       "transformer": {
+        "forme": {
+         "texte": {
+          "t": "CSF-14-50-2A-GR",
+          "h": "h_gv",
+          "z": [
+           "-e_gv",
+           "e_gv"
+          ],
+          "centre": [
+           0,
+           "-F / 2"
+          ],
+          "cylindre": "A / 2"
+         }
+        },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 180
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
    "nom": "graisse_couronne",
    "groupe": "hd_couronne",
    "matiere": "graisse_sk2",
@@ -1522,14 +1608,14 @@
         }
        ],
        [
-        "r_fsi",
+        "r_fsi - j_aj",
         "z_b0",
         {
          "chanfrein": "ch_s"
         }
        ],
        [
-        "r_fsi",
+        "r_fsi - j_aj",
         "z_b1",
         {
          "chanfrein": "ch_s"
@@ -1795,14 +1881,14 @@
         }
        ],
        [
-        "r_bi_i",
+        "r_bi_i - j_aj",
         "z_b0",
         {
          "chanfrein": "ch_s"
         }
        ],
        [
-        "r_bi_i",
+        "r_bi_i - j_aj",
         "z_b1",
         {
          "chanfrein": "ch_s"
@@ -2434,6 +2520,7 @@
    "cat": "act",
    "pieces": [
     "couronne_dentee",
+    "couronne_marquage",
     "graisse_couronne"
    ],
    "r": "Bague rigide de {Zc} dents intérieures, vissée au bras par {n_M} vis."
@@ -2562,6 +2649,10 @@
    }
   },
   "contacts_serres": [
+   [
+    "couronne_marquage",
+    "couronne_dentee"
+   ],
    [
     "roulement_souple_bague_ext",
     "flexspline_dents"
