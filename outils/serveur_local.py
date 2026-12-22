@@ -21,6 +21,7 @@ class Discret(http.server.SimpleHTTPRequestHandler):
 
 class Serveur(http.server.ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = 128       # 5 par défaut : sous Windows, une connexion de plus est refusée quand la page lit beaucoup de fichiers à la fois
 
     def handle_error(self, request, client_address):
         if not isinstance(sys.exc_info()[1], ConnectionError):      # le navigateur a fermé la connexion (page quittée) : sans gravité
