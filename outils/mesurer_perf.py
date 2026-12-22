@@ -1,4 +1,4 @@
-"""Mesure de fluidité de l'atelier, scène par scène. py -3.12 outils/mesurer_perf.py [site] [--qualite haute] [--machine integree] [--detail] [filtre…]
+"""Mesure de fluidité de l'atelier, scène par scène. py -3.12 outils/mesurer_perf.py [site] [--qualite haute] [--machine integree] [--logiciel] [--detail] [filtre…]
 
 Pour chaque scène : temps d'une image (ms, médiane et 95e centile ; le rendu est attendu jusqu'au bout par gl.finish, donc le temps du
 GPU est compté), part du rendu, appels de dessin, triangles, programmes, textures. Chromium avec GPU, fenêtre 1920 × 1080.
@@ -6,6 +6,7 @@ Le temps mesuré est celui du travail (JS + GPU) d'une image, pas la cadence aff
 Appels et triangles : l'image puis la carte d'ombres (« + n »), quand elle est refaite à cette image.
 
 --html CHEMIN : une copie du fichier autonome (comparer à une ancienne construction) ; --machine : classe de machine simulée (?machine=) ;
+--logiciel : sans carte graphique (SwiftShader, le processeur dessine), comme mesurer_chargement.py ;
 --detail : ce que dessine l'image, par famille d'objets (robot, organes, cellule, pupitre, atelier, accessoires, sol et fond…), et la part
 du JavaScript, fonction par fonction."""
 import json
@@ -27,6 +28,7 @@ def option(nom):
 qualite, machine, html, detail = option('--qualite'), option('--machine'), option('--html'), '--detail' in args
 filtres = [a for a in args if a != 'site' and not a.startswith('--') and a not in (qualite, machine, html)]
 
+LOGICIEL = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
 # nom, paramètres d'URL, js de mise en place
 SCENES = [(f'atelier {r}', '', f"selectRobot('{r}'); guideClose();") for r in ('r2', 'r3', 'scara', 'r6', 'delta')]
 SCENES += [(f'poste {r} {k}', '', f"selectRobot('{r}'); guideClose(); wkOpen(byId['{r}'], {k});") for r, k in (('r2', 0), ('scara', 1), ('r6', 0), ('delta', 0))]
@@ -54,14 +56,14 @@ DETAIL = """() => { const S = window.__perf, W = new Map(), pose = (o, n) => { i
   lire(); S.fam = new Map();
   const nom = o => { if (o.userData.lot) return nom(o.userData.lot.src[0].o); let n = noms.get(o); if (n) return n; for (let p = o; p && !n; p = p.parent) n = W.get(p); noms.set(o, n = n || 'divers'); return n; };
   S.voir = (o, omb, c, t) => { const n = nom(o); let e = S.fam.get(n); if (!e) S.fam.set(n, e = [0, 0, 0, 0]); e[omb ? 2 : 0] += c; e[omb ? 3 : 1] += t; };
-  S.js = {}; ['auRepos', 'qualityTic', 'stepMotion', 'syncScene', 'fbSync', 'syncWk', 'hallVis', 'coupeSync', 'ecorcheAnime', 'placeLabels', 'gizmoSync', 'inspStepMouvement', 'inspLabelsPlace', 'mecaApply'].forEach(k => {
+  S.js = {}; ['auRepos', 'qualityTic', 'stepMotion', 'syncScene', 'lotsSync', 'lotsInsp', 'fbSync', 'syncWk', 'hallVis', 'coupeSync', 'ecorcheAnime', 'placeLabels', 'gizmoSync', 'inspStepMouvement', 'inspLabelsPlace', 'mecaApply'].forEach(k => {
     const f = window[k]; if (typeof f !== 'function') return; S.js[k] = 0; window[k] = function () { const t = performance.now(); try { return f.apply(this, arguments); } finally { S.js[k] += performance.now() - t; } }; });
   S.n0 = S.f.length; }"""
 LIRE_DETAIL = """() => { const S = window.__perf, n = Math.max(1, S.f.length - S.n0); return { fam: [...S.fam].sort((a, b) => b[1][1] + b[1][3] - a[1][1] - a[1][3]), js: Object.entries(S.js).map(([k, v]) => [k, v / n]).filter(e => e[1] > 0.004).sort((a, b) => b[1] - a[1]) }; }"""
 
 res = []
 with sync_playwright() as p:
-    b = p.chromium.launch(headless=True, args=GPU + ['--disable-gpu-vsync', '--disable-frame-rate-limit'])
+    b = p.chromium.launch(headless=True, args=(LOGICIEL if '--logiciel' in args else GPU) + ['--disable-gpu-vsync', '--disable-frame-rate-limit'])
     for nom, url, js in SCENES:
         if filtres and not any(f in nom for f in filtres):
             continue
