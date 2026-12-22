@@ -105,7 +105,7 @@ pour `model/gltf-binary`). Avant les GLB compacts, `glb_site/` pesait 106,0 Mo, 
 
 **Robot par robot.** Au départ, la page ne lit et ne construit que le robot affiché (`robotDepart` : ancre de l'URL, sinon le
 dernier affiché, sinon le 2R). Sur le site, `DON_VISIBLES` dit quels modèles du niveau « atelier » chaque robot montre hors de
-l'écorché : 0,3 à 1,5 Mo de GLB avant la première image. Chaque fichier a son état (`DON.F`, `donFichier`) :
+l'écorché : 0,3 à 1,5 Mo de GLB avant la première image. Une demande refusée ou coupée est refaite deux fois (`donLire`). Chaque fichier a son état (`DON.F`, `donFichier`) :
 lu tout de suite (« vite »), ou à son tour dans une file servie un fichier à la fois (`donPomper`), en tête (« devant » : les
 cartes cuites d'un modèle, demandées par `glbTex` une fois le modèle affiché) ou en queue (« fond »). Une lecture pressée a
 tout le débit : la file attend, et son fichier en cours est interrompu s'il n'en est pas à la moitié.
