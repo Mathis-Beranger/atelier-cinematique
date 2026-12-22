@@ -1357,7 +1357,7 @@ function douilleArbre(M, mo, mod, rs, recul) {
 }
 function cablesScara(K, M, P) {
   const mats = [M.gaine || M.cable, M.gaineG || M.cable], A = new THREE.Matrix4();
-  const fil = (p, pts, k) => p.add(fi(tube(pts.map(v => v.isVector3 ? v.toArray() : v), 2.4, mats[k % 2], 32), 'cable'));
+  const fil = (p, pts, k) => p.add(fi(cableRond(adoucir(pts, 6), 2.4, mats[k % 2], 40), 'cable'));
   const depart = ({ g, mod }, seg) => { seg.updateWorldMatrix(true, false); g.updateWorldMatrix(true, false); A.copy(seg.matrixWorld).invert().multiply(g.matrixWorld);
     return ((ORG[mod] || {}).cx || []).map(c => { const y0 = K.insp && c[3] ? c[3] : c[1]; return [V3(c[0], y0, c[2]).applyMatrix4(A), V3(c[0], y0 + 6, c[2]).applyMatrix4(A)]; }); };
   const mot = i => (K.mot || []).find(m => m.i === i);
@@ -1417,8 +1417,22 @@ function fondre(K, g) {
   });
   g.clear(); out.forEach(m => g.add(m)); return g;
 }
+// Tracé d'un câble souple par des points : la courbe est détendue sur une longueur s (lissage gaussien), sans coude plus serré que ce que la gaine supporte ; les bouts et leur direction sont gardés
+function adoucir(pts, s) {
+  const C = new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : V3(...p)), false, 'centripetal'), L = C.getLength(), n = Math.max(16, Math.round(L / 2)), P = C.getSpacedPoints(n).map(p => p.toArray()), e = L / n;
+  for (let t = Math.round(2 * s * s / (e * e)); t > 0; t--) { let a = P[1]; for (let i = 2; i < n - 1; i++) { const b = P[i], c = P[i + 1]; P[i] = b.map((v, k) => v + 0.25 * (a[k] + c[k] - 2 * v)); a = b; } }
+  return P.map(p => p.map(v => +v.toFixed(3)));
+}
 // Câble rond (section à 12 pans, 28 sur une machine forte) par des points ; cordon de soudure d'angle (côté c) le long d'un tracé [x, y, nx, ny] au sol, n vers le dehors
 const cableRond = (pts, r, mat, seg = 48) => new THREE.Mesh(geo('cable|' + pts + '|' + r + '|' + seg, () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p)), false, 'centripetal'), troncons(seg), r, pans(12), false)), mat);
+// Lien de serrage autour de plusieurs câbles de rayon r (chemins : leurs points), à la fraction u du premier : enveloppe des sections, large de 2,5
+function lienCables(chemins, r, u, mat) {
+  const C = chemins.map(P => new THREE.CatmullRomCurve3(adoucir(P, 4).map(p => V3(...p)), false, 'centripetal')), c = C[0].getPointAt(u), t = C[0].getTangentAt(u), S = C.map(q => q.getSpacedPoints(200).reduce((a, p) => p.distanceTo(c) < a.distanceTo(c) ? p : a));
+  const x = S[S.length - 1].clone().sub(c).addScaledVector(t, -S[S.length - 1].clone().sub(c).dot(t)).normalize(), y = t.clone().cross(x), P = e => hull2(S.flatMap(s => { const v = s.clone().sub(c); return pxDisc(r + e, 28).map(p => [v.dot(x) + p[0], v.dot(y) + p[1]]); }));
+  const g = new THREE.Group(); g.add(pxExt(P(0.9), 2.5, mat, { b: 0.25, cuts: [P(0.02)] }), pxBox(4, 3, 4, mat, S[S.length - 1].distanceTo(c) / 2, r + 2, 0, 0.5));
+  g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, t)); g.position.copy(c); return g;
+}
+// Machine forte : les vagues de solidification du cordon, un croissant tous les 2,1 mm environ (soudage MAG à la main, DÉDUIT), jamais deux pareils
 const cordonSoude = (tr, c, mat, ferme) => new THREE.Mesh(geo('cordon|' + tr + '|' + c + '|' + (ferme ? 1 : 0), () => {
   let S = [[-0.2, 1.05], [0.3, 0.86], [0.62, 0.62], [0.86, 0.3], [1.05, -0.2]], G = null; const p = [], ix = [];
   if (machineForte()) {
@@ -1559,7 +1573,7 @@ function dosSocleSR(K, M, porte, root, o) {
   ter.add(at(pxRev([[rt * 1.3, 0], [rt * 1.3, 1]], M.metal, { f: 0.15, ax: 'x', seg: 24 }), x - 1, yt, zt), at(pxExt(pxDisc(rt * 1.25, 20), 0.9, M.metal, { plane: 'yz', b: 0.15 }), x - 1.45, yt, zt),
     pxVis(rt * 0.85, [x - 1.9, yt, zt], [-1, 0, 0], M.laiton || M.metal), box(0.9, 4.4 * s, 7 * s, M.metal, x - 1.45, yt, zt - 3.5 * s), at(cyl('x', 2.3 * s, 9 * s, M.metal, { f: 0.3 }), x - 1 - 9 * s, yt, zb));
   fondre(K, ter);
-  cab.add(cableRond([[x - 6 * s, yt, zb], [x - 14 * s, yt, zb], [x - 34 * s, yt, zb + 0.5 * s], [x - 50 * s, yt - 0.5 * s, zb - 8 * s], [xf + 22 * s, yT + 5 * s, 0.6 * zb], [xf + 2 * s, yT + 0.8 * s, 0.3 * zb], [xf, yT, 0.14 * zb], [xf, yT, 0]], 1.9 * s, M.terre || gm, 48));
+  cab.add(cableRond(adoucir([[x - 6 * s, yt, zb], [x - 14 * s, yt, zb], [x - 34 * s, yt, zb + 0.5 * s], [x - 50 * s, yt - 0.5 * s, zb - 8 * s], [xf + 22 * s, yT + 5 * s, 0.6 * zb], [xf + 2 * s, yT + 0.8 * s, 0.3 * zb], [xf, yT, 0.14 * zb], [xf, yT, 0]], 16 * s), 1.9 * s, M.terre || gm, 48));
   const bas = [[o.y, rc], [yT, 1.9 * s]];
   if (o.air) {
     const rac = groupePose(porte, 'scara_raccords_air');
@@ -3195,26 +3209,44 @@ function courroie3R(K, M, j2, L2) {
 // restent bout à bout quel que soit l'angle. Axe 1 : les câbles du FHA-11C vont droit au serre-câble. Axe 2 : ceux du FHA-8C (φ 4) montent au presse-étoupe du capot et reviennent au
 // coffret par la gaine extérieure. Tracés DÉDUITS.
 function cables3R(K, M, P) {
-  const mats = [M.gaine || M.cable, M.gaineG || M.cable], A = new THREE.Matrix4(), L1 = R3.L1, d = k => 1.5 * k - 0.75, creux = ORG.fha11 && ORG.fha8;
-  const fil = (p, pts, k, r = 1.4) => p.add(fi(cableRond(pts.map(v => v.isVector3 ? v.toArray() : v), r, mats[k % 2], 56), 'cable'));
+  const mats = [M.gaine || M.cable, M.gaineG || M.cable], noir = M.rubber, A = new THREE.Matrix4(), L1 = R3.L1, d = k => 1.5 * k - 0.75, creux = ORG.fha11 && ORG.fha8, zp = C3R.zs + 15.7 + C3R.ep;      // zp : dessus de la platine du moteur 3
+  const fil = (p, pts, k, r = 1.4, s = 4) => p.add(fi(cableRond(adoucir(pts, s), r, mats[k % 2], 56), 'cable'));
   const m = (K.mot || []).find(o => o.i === 2), b0 = ecorcheSeul(K, 0, P.root), b1 = ecorcheSeul(K, 1, P.j1), b2 = ecorcheSeul(K, 2, P.j2);
-  // bout des nappes du micromoteur : elles longent le corps côté +y et sortent à l'arrière, dans l'axe (fiche FAULHABER, z = fin de ORG.z)
-  let cx = [];
-  if (m) { P.j2.updateWorldMatrix(true, false); m.g.updateWorldMatrix(true, false); A.copy(P.j2.matrixWorld).invert().multiply(m.g.matrixWorld);
-    const z1 = ORG[m.mod].z[1]; cx = [7.6, 6.7].map(y => [V3(0, y, z1).applyMatrix4(A), V3(0, y, z1 + 8).applyMatrix4(A)]); }
-  const sc = [-94.4, 27, 90];                                            // serre-câble de la plaque arrière, face intérieure (dosSocleSR) : les faisceaux y entrent en couronne
+  // bout des nappes du micromoteur : elles longent le corps côté +y et sortent à l'arrière, dans l'axe (fiche FAULHABER, z = fin de ORG.z) ; mx : axe du moteur
+  let cn = null; const mx = R3.L2 - 52;
+  if (m) { P.j2.updateWorldMatrix(true, false); m.g.updateWorldMatrix(true, false); A.copy(P.j2.matrixWorld).invert().multiply(m.g.matrixWorld); cn = V3(0, 7.15, ORG[m.mod].z[1]).applyMatrix4(A); }
+  const sc = [-98.6, 27, 90];                                            // serre-câble de la plaque arrière (dosSocleSR) : les faisceaux y entrent en couronne, le bout dans son embase
   [0, 1].forEach(k => {
-    const y = d(k), s = k ? 1 : -1;
+    const y = d(k), s = k ? 1 : -1, e = 1.5 * s;                          // y : sur les axes 1 et 2 ; e : ailleurs, côte à côte
     fil(b0, [[sc[0], sc[1] - 2.2, sc[2] + 1.6 * s], [-84, 23, 84 + s], [-64, 10 + s, 64], [-34, 3 * y, 47], [-10, y, 45 + s], [y, 0, 58], [y, 0, 80], [y, 0, 128]], k);
-    fil(b1, [[y, 0, 128], [y, 0, 133], [5, y * 0.8, 138.6], [16, y, 140.4], [L1 - 30, y, 138.6], [L1 - 12, y, 138.6], [L1 - 3, y * 0.8, 140], [L1 + y, 0, 144.5], [L1 + y, 0, 150]], k);
-    const c = cx[k] || cx[0];
-    fil(b2, [[y, 0, 150], [y, 0, 172], [y, 0, 200], [y + 1, 0.5, 208], [12, 2 + 2 * k, 226], [38, 5 + 2 * k, 262]].concat(c ? [[c[1].x - 14, c[1].y + s, c[1].z + 9], c[1], c[0]] : []), k);
+    fil(b1, [[y, 0, 128], [y, 0, 133], [5, e * 0.8, 138.6], [16, e, 140.4], [L1 - 30, e, 138.6], [L1 - 12, e, 138.6], [L1 - 3, e * 0.7, 140], [L1 + y, 0, 144.5], [L1 + y, 0, 150]], k);
+    // bras 2 : de l'arbre creux du FHA-8C, droit vers la platine, à plat sous un cavalier vissé, puis le long du micromoteur sous deux liens, et une boucle au-dessus de lui jusqu'au connecteur
+    // des nappes. [centre des deux câbles, direction de l'un à l'autre]
+    const Y = [0, 1, 0], duo3 = [[[0.3, 0, 201], Y], [[2.5, 0, 206.5], Y], [[7, 0, 210.6], Y], [[14, 0, 212], Y], [[30, 0, 211.2], Y], [[mx - 32, 0, zp + 1.7], Y], [[mx - 25, 0, zp + 1.5], Y], [[mx - 20, 0, zp + 2.4], Y], [[mx - 15.5, 0, zp + 6.3], Y],
+      [[mx - 12.9, 0, zp + 12.3], Y], [[mx - 12.5, 0, zp + 19], Y]];
+    if (cn) { duo3.push([[mx - 12.5, 0, cn.z - 17], Y], [[mx - 12.5, 0, cn.z - 5], Y]);
+      for (let i = 0; i <= 6; i++) { const a = i * 30 * DEG, u = (1 - Math.cos(a)) / 2, w = (90 + 15 * i) * DEG; duo3.push([[mx - 12.5 + (cn.x - mx + 12.5) * u, cn.y * u, cn.z + 7 + 8 * Math.sin(a)], [Math.cos(w), Math.sin(w), 0]]); }
+      duo3.push([[cn.x, cn.y, cn.z + 2], [-1, 0, 0]]); }
+    fil(b2, [[y, 0, 150], [y, 0, 170], [e * 0.7, e * 0.7, 184], [0, e, 196], ...duo3.map(([c, o]) => c.map((v, i) => v + e * o[i]))], k, 1.4, 2);
   });
+  if (cn) {
+    const xc = mx - 25, lien = z => { const de = r => hull2([[mx, 0, 11.05], [mx - 12.5, -1.5, 1.42], [mx - 12.5, 1.5, 1.42]].flatMap(([x, y, q]) => pxDisc(q + r, 36).map(p => [x + p[0], y + p[1]]))), t = at(pxBox(3, 4.6, 4, noir, 0, 0, 0, 0.5), mx - 7.4, 10.6, z);
+      t.rotation.z = 125 * DEG; b2.add(fi(at(pxExt(de(0.9), 2.5, noir, { b: 0.25, cuts: [de(0)] }), 0, 0, z), 'cable'), fi(t, 'cable')); };
+    lien(zp + 23); lien(cn.z - 18);
+    b2.add(fi(pxBox(11.4, 4.8, 7.5, noir, cn.x, cn.y, cn.z + 0.4, 0.6), 'cable'));                                // connecteur des nappes
+    const de = r => hull2([-1.5, 1.5].flatMap(y => pxDisc(1.42 + r, 24).map(p => [y + p[0], 1.45 + p[1]]))), cav = groupePose(b2, 'cable');
+    cav.add(at(pxExt(de(1), 6, noir, { plane: 'yz', b: 0.25, cuts: [de(0)] }), xc, 0, zp), pxBox(6, 7.4, 1.3, noir, xc, 6.9, zp + 0.65, 0.4), ...visTige(K, M, 3, 6, [xc, 7.4, zp + 1.3])); fondre(K, cav);
+  }
   if (!creux) return;                                                    // fichier autonome : organes types, sans câbles propres
-  // câbles des actionneurs, depuis leurs presse-étoupes (fiches : x 17 ; y 37,5 au FHA-11C, 32,5 au FHA-8C) ; dans l'inspecteur, au bout des amorces que l'organe y montre (x 42)
-  const dep = p => K.insp ? [] : [p];
-  [[81.9, 1.6], [94.5, -1.6]].forEach(([z, dz], k) => fil(b0, [...dep([-40.98, -4.03, z]), [-53.48, 17.62, z], [-55.2, 20.6, z], [-60, 25.5, z + 0.4 * (90 - z)], [-72, 27.6, 90 + 1.4 * dz], [sc[0], sc[1] + 1.8, sc[2] - dz * 1.3]], k, 2));
-  [[175.7, 0], [186.3, 1]].forEach(([z, k]) => fil(b2, [...dep([17, -32.5, z]), [42, -32.5, z], [45, -32.5, z + 0.5], [51, -31.5, z + 9], [50, -27.5, 214 + 5 * k], [38, -18 + 3 * k, 246], [16, -6 + 3 * k, 272], [4.5, -2.1 + 4.2 * k, 284], [-1.5, -2.1 + 4.2 * k, 291.4]], k, 2));
+  // câbles des actionneurs, depuis leurs presse-étoupes (fiches : x 17 ; y 37,5 au FHA-11C, 32,5 au FHA-8C). L'inspecteur montre les amorces de l'organe (gaine jusqu'à x 42, conducteurs
+  // dénudés jusqu'à 54) : un manchon thermorétractable couvre l'épissure, le câble en sort (x 56)
+  const dep = p => K.insp ? [] : [p], manchon = (p, a, u) => { if (K.insp) { const c = pxRev([[2.05, 0], [2.9, 0], [3.05, 1.5], [3.05, 15.5], [2.9, 17], [2.05, 17]], noir, { f: 0.4, seg: 28 }); pxDir(c, u); p.add(fi(at(c, ...a), 'cable')); } };
+  [[81.9, 1.6], [94.5, -1.6]].forEach(([z, dz], k) => { manchon(b0, [-51.98, 15.02, z], [-0.5, 0.866, 0]);
+    fil(b0, [...dep([-40.98, -4.03, z]), [-57.5, 24.6, z], [-60.3, 29.3, z], [-64, 32, z + 0.2 * (90 - z)], [-74, 31.5, 90 + 1.6 * dz], [sc[0], sc[1] + 1.8, sc[2] - dz * 1.3]], k, 2); });
+  // ceux du FHA-8C montent côte à côte devant la platine (y −27), puis vont droit au presse-étoupe du capot, serrés par deux liens
+  const duo = [[175.7, 1], [186.3, -1]].map(([z, s]) => { manchon(b2, [39, -32.5, z], [1, 0, 0]); return [...dep([17, -32.5, z]), [50, -32.5, z], [56, -32.5, z], ...(s > 0 ? [[62, -32.4, z + 2.5], [66, -32, z + 9]] : [[59, -32.4, z + 1.5], [61.6, -32, z + 6]]),
+    [64 + 2.3 * s, -31.2, 204], [61 + 2.3 * s, -29.6, 219], [54 + 2.1 * s, -26.5 + 0.7 * s, 234], [40 + 1.2 * s, -19 + 1.8 * s, 251], [24 + 0.9 * s, -10.5 + 2 * s, 266.5], [10.5 + 0.4 * s, -3.5 + 2.1 * s, 278], [4.5, 2.1 * s, 284], [-1.5, 2.1 * s, 291.4]]; });
+  duo.forEach((pts, k) => fil(b2, pts, k, 2)); (K.insp ? [0.44, 0.74] : [0.55, 0.79]).forEach(u => b2.add(fi(lienCables(duo, 2, u, noir), 'cable')));
   // de la gaine (toit du coffret) au serre-câble : la suite des câbles du FHA-8C
   [0, 1].forEach(k => fil(b0, [[-78.4, 2.1 - 4.2 * k, 128.5], [-78.4, 2.6 - 4.2 * k, 118], [-81, 10 - 3 * k, 104 - 3 * k], [-86, 22, 96 - 5 * k], [sc[0], sc[1] - 1.5 + 3 * k, sc[2] + 3.4 - 6.8 * k]], k, 2));
 }
@@ -3311,7 +3343,7 @@ function porteOutil3R(K, M, j3, L3, zf) {
   const t0 = Math.asin(e / rb), fente = []; for (let k = 0; k <= 40; k++) { const t = -t0 - k / 40 * (2 * Math.PI - 2 * t0); fente.push([L3 + rb * Math.cos(t), rb * Math.sin(t)]); }
   C.push([L3 + 12, -9], [L3 + 21, -9], [L3 + 22, -8], [L3 + 22, -e], ...fente, [L3 + 22, e], [L3 + 22, 8], [L3 + 21, 9], [L3 + 12, 9]);
   const poche = hull2(pxDisc(7, 28).map(p => [p[0] + 31, p[1]]).concat(pxDisc(5.2, 28).map(p => [p[0] + L3 - 21, p[1]])));
-  eq.add(at(pxExt(C, 8, m('alu'), { b: 0.6, seg: 24, holes: [45, 135, 225, 315].map(a => [14 * Math.cos(a * DEG), 14 * Math.sin(a * DEG), 2]), cuts: [poche] }), 0, 0, zf - 4)); j3.add(eq);
+  eq.add(at(usine('r3-equerre', m('alu'), u => u.plaque(C, 8, { trous: [45, 135, 225, 315].map(a => ({ x: 14 * Math.cos(a * DEG), y: 14 * Math.sin(a * DEG), r: 2 })), poches: [{ P: poche }] })), 0, 0, zf - 8)); j3.add(eq);
   // porte-outil commun aux outils : queue φ 16 serrée dans l'équerre, collerette contre elle ; le nez φ 12 est au stylo (il part avec lui)
   po.add(at(pxRev([[13, zf - 24, 1], [13, zf - 20.5], [12.2, zf - 20], [12.2, zf - 18.6], [13, zf - 18.1], [13, zf - 8, 0.8], [rb - 0.02, zf - 8], [rb - 0.02, zf + 2.4, 0.8]], m('metal'), { f: 0.4, seg: 44 }), L3, 0, 0)); j3.add(po);
   if (K.live) {
