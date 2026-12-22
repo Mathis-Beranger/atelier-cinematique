@@ -3474,7 +3474,7 @@ const ENV = {
     const panel = (x0, y0, x1, y1) => {
       const post = dm('#2C3036', true, 0.6, 0.3), rail = dm('#C9CFD6', true, 0.4, 0.8), mesh = dm('#9AA3AE', true, 0.6, 0.2, 0.3), L = Math.hypot(x1 - x0, y1 - y0);
       const g = grp(at(cyl('z', 14, 460, post, { f: 4 }), -L / 2, 0, 0), at(cyl('z', 14, 460, post, { f: 4 }), L / 2, 0, 0), box(L, 16, 16, rail, 0, 0, 432), box(L, 16, 16, rail, 0, 0, 110), box(L - 28, 3, 306, mesh, 0, 0, 271));
-      g.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); g.rotation.z = Math.atan2(y1 - y0, x1 - x0); put(g, true);
+      g.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); g.rotation.z = Math.atan2(y1 - y0, x1 - x0); put(g, true).userData.prop = true;      // pendant un atelier, le grillage de la cellule la remplace
     };
     for (let k = 0; k < 3; k++) { panel(-950, -550 + k * 500, -950, -50 + k * 500); panel(-950 + k * 500, 950, -450 + k * 500, 950); }
     // Goulotte de sol jaune et noire : les câbles du robot vers l'armoire, le long de la cellule
@@ -4630,20 +4630,12 @@ const rbox = (lx, ly, lz, mat, x = 0, y = 0, z = 0, rmax = 4) => {
   if (mat && mat.userData && mat.userData.tile) g = uvWorld(g.clone(), mat.userData.tile, mat.userData.grain, x + 0.37 * y + 0.61 * z);   // matière photo : texture à sa vraie taille
   return at(new THREE.Mesh(g, mat), x, y, z);
 };
-function wkGearMotor(add, along, x1, y1, zt, mot) {
-  const A = (a, b) => along ? [a, b] : [b, a], ax = along ? 'y' : 'x', fan = wkMat('#2B2F35', { r: 0.6, m: 0.4 }), z = zt - 16, a = along ? x1 : y1, b = along ? y1 : x1;
-  const rb = (la, lb, lz, m, a, b, z) => add(rbox(...(along ? [la, lb] : [lb, la]), lz, m, ...A(a, b), z));
-  rb(52, 34, 60, mot, a, b + 25, z - 4); add(at(cyl(ax, 15, 8, wkMat(COL.steel, { r: 0.3, m: 0.9 }), { f: 1 }), ...A(a, b), z));
-  add(at(cyl(ax, 22, 56, mot, { f: 3 }), ...A(a, b + 42), z)); for (let k = 0; k < 5; k++) add(at(cyl(ax, 24.5, 2.4, mot, { f: 0.6 }), ...A(a, b + 47 + k * 10), z));
-  add(at(cyl(ax, 23, 14, fan, { f: 3 }), ...A(a, b + 98), z)); rb(30, 26, 16, mot, a, b + 70, z + 28);
-}
 function wkCtx(R, g) {
   const add = (m, sh = true) => { m.castShadow = sh; m.receiveShadow = true; g.add(m); return m; };
   const bx = (x0, x1, y0, y1, z0, z1, mat, sh) => add(rbox(x1 - x0, y1 - y0, z1 - z0, mat, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), sh);
   const dark = wkMat('#23262B', { r: 0.95 }), goalL = T.wkLine;
   const loop = (pts, z, dashed) => { const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts.map(p => V3(p[0], p[1], z))), dashed ? T.wkLineD : goalL); l.computeLineDistances(); l.renderOrder = 3; g.add(l); return l; };
   return {
-    slab(x0, x1, y0, y1, z0, z1, hex) { bx(x0, x1, y0, y1, z0, z1, typeof hex === 'string' ? wkMat(hex) : hex); },
     tslab(x0, x1, y0, y1, z0, z1, kind, o = {}) { bx(x0, x1, y0, y1, z0, z1, wkMat(o.tint || '#FFFFFF', { map: wkTex(kind), r: o.r ?? 0.7, m: o.m ?? 0.1 })); },
     pocket(cx, cy, z, hl, hw, yaw) {
       const sh = new THREE.Shape([[-hl - 3, -hw - 3], [hl + 3, -hw - 3], [hl + 3, hw + 3], [-hl - 3, hw + 3]].map(p => new THREE.Vector2(...p))); sh.holes.push(new THREE.Path([[-hl, -hw], [-hl, hw], [hl, hw], [hl, -hw]].map(p => new THREE.Vector2(...p))));
@@ -4652,62 +4644,10 @@ function wkCtx(R, g) {
     mark(x, y, z, hx, hy, dashed) { loop([[x - hx, y - hy], [x + hx, y - hy], [x + hx, y + hy], [x - hx, y + hy]], z + 2.5, dashed); },
     outline(pts, z) { loop(pts, z + 2, true); },
     tag(x, y, z, html) { const o = at(new THREE.Object3D(), x, y, z); g.add(o); label('wk', html, o, R.id).deep = true; },
-    // Table d'atelier : plateau de 22 mm, quatre pieds, deux traverses
-    table(x0, x1, y0, y1, zt, hex = '#9AA2AB', z0 = 0) {
-      const top = wkMat(hex, { r: 0.5, m: 0.35 }), leg = wkMat(COL.frame, { r: 0.6, m: 0.3 }), t = 22, l = 34, zs = z0 + (zt - t - z0) * 0.22;
-      bx(x0, x1, y0, y1, zt - t, zt, top);
-      const zf = zt - t - z0 > 160 ? 26 : 0, foot = wkMat('#1E2126', { r: 0.9 }), rod = wkMat(COL.steel, { r: 0.3, m: 0.9 });
-      [[x0 + 12, y0 + 12], [x1 - 12 - l, y0 + 12], [x0 + 12, y1 - 12 - l], [x1 - 12 - l, y1 - 12 - l]].forEach(([x, y]) => {
-        bx(x, x + l, y, y + l, z0 + zf, zt - t, leg);
-        if (zf) { add(at(cyl('z', 24, 8, foot, { f: 2 }), x + l / 2, y + l / 2, z0)); add(at(cyl('z', 7, zf - 8, rod, { f: 0.5 }), x + l / 2, y + l / 2, z0 + 8)); add(at(cyl('z', 11, 5, rod, { f: 0.8, n: 6 }), x + l / 2, y + l / 2, z0 + zf - 9)); }
-      });
-      bx(x0 + 12, x1 - 12, y0 + 22, y0 + 36, zs, zs + 22, leg); bx(x0 + 12, x1 - 12, y1 - 36, y1 - 22, zs, zs + 22, leg);
-    },
-    disc(x, y, z0, z1, r, hex, metal) { add(at(cyl('z', r, z1 - z0, wkMat(hex, metal ? { r: 0.3, m: 0.85 } : { r: 0.6 }), { f: Math.min(3, (z1 - z0) / 4) }), x, y, z0)); },
-    screen(x0, x1, y0, y1, z0, z1, hex) { const m = bx(x0, x1, y0, y1, z0, z1, wkMat(hex, { r: 0.4, op: 0.3 }), false); m.renderOrder = 2; },
+    // Table et convoyeur : src/postes/cellule.js
+    table(x0, x1, y0, y1, zt) { pxTable(pxAdd(g), x0, x1, y0, y1, zt); },
     seg(a, b) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(...a), V3(...b)]), T.wkLineD); l.computeLineDistances(); l.renderOrder = 3; g.add(l); },
-    // Convoyeur : bande sombre, deux longerons, rouleaux aux extrémités, pieds (z0 : sol ou table sous le convoyeur)
-    belt(x0, x1, y0, y1, zt, rollers, z0 = 0) {
-      const along = x1 - x0 > y1 - y0, steel = wkMat(COL.steel, { r: 0.4, m: 0.8 }), frame = wkMat(COL.frame, { r: 0.6, m: 0.3 }), bt = beltTexFor(along, x1 - x0, y1 - y0), belt = wkMat('#FFFFFF', { map: bt, r: 0.92 });
-      const roll = wkMat('#FFFFFF', { map: T.rollTex || (T.rollTex = rollTex()), r: 0.38, m: 0.8 }), B = { tex: bt, along, x0, x1, y0, y1, zt, rolls: [], v: 0, s: 0, ge: 0 }; (g.userData.belts = g.userData.belts || []).push(B);
-      bx(x0, x1, y0, y1, zt - 8, zt, belt);
-      if (along) { bx(x0, x1, y0 - 8, y0, zt - 40, zt + 6, steel); bx(x0, x1, y1, y1 + 8, zt - 40, zt + 6, steel); } else { bx(x0 - 8, x0, y0, y1, zt - 40, zt + 6, steel); bx(x1, x1 + 8, y0, y1, zt - 40, zt + 6, steel); }
-      const L = along ? x1 - x0 : y1 - y0, hz = zt - 40 - z0, alu = wkMat('#FFFFFF', { map: wkTex('brushed'), r: 0.34, m: 0.75 }), slot = wkMat('#2A2E34', { r: 0.8, m: 0.3 }), foot = wkMat('#1E2126', { r: 0.9 }), rod = wkMat(COL.steel, { r: 0.3, m: 0.9 });
-      const A = (a, b) => along ? [a, b] : [b, a], ax = along ? 'y' : 'x', b0 = along ? y0 : x0, b1 = along ? y1 : x1;
-      const rb = (la, lb, lz, m, a, b, z, sh = true) => add(rbox(...(along ? [la, lb] : [lb, la]), lz, m, ...A(a, b), z), sh);
-      if (hz > 90) {                                                                   // vrai piètement : montants de 30 × 30 de chaque côté, traverse basse, vérins de réglage
-        const n = Math.max(1, Math.round(L / 650));
-        for (let k = 0; k <= n; k++) {
-          const a = lerp((along ? x0 : y0) + 45, (along ? x1 : y1) - 45, k / n);
-          [b0 - 23, b1 + 23].forEach(b => {
-            rb(30, 30, hz - 26, alu, a, b, z0 + 26 + (hz - 26) / 2); rb(31, 4, hz - 60, slot, a, b + (b < b0 ? -14 : 14), z0 + 26 + (hz - 26) / 2, false);
-            add(at(cyl('z', 22, 8, foot, { f: 2 }), ...A(a, b), z0)); add(at(cyl('z', 6, 18, rod, { f: 0.5 }), ...A(a, b), z0 + 8));
-            rb(30, 16, 30, alu, a, b + (b < b0 ? 12 : -12), zt - 55);                    // équerre de fixation sous le longeron
-          });
-          rb(30, b1 - b0 + 46, 30, alu, a, (b0 + b1) / 2, z0 + 26 + hz * 0.22);
-        }
-      } else {                                                                          // convoyeur posé sur une table : semelles basses
-        const n = Math.max(2, Math.round(L / 260));
-        for (let k = 0; k <= n; k++) { const u = lerp(along ? x0 + 30 : y0 + 30, along ? x1 - 30 : y1 - 30, k / n); if (along) bx(u - 12, u + 12, y0 - 8, y1 + 8, z0, zt - 40, frame); else bx(x0 - 8, x1 + 8, u - 12, u + 12, z0, zt - 40, frame); }
-      }
-      // rainure en T sur la face extérieure de chaque longeron
-      if (along) { bx(x0 + 4, x1 - 4, y0 - 9, y0 - 7, zt - 24, zt - 14, slot, false); bx(x0 + 4, x1 - 4, y1 + 7, y1 + 9, zt - 24, zt - 14, slot, false); }
-      else { bx(x0 - 9, x0 - 7, y0 + 4, y1 - 4, zt - 24, zt - 14, slot, false); bx(x1 + 7, x1 + 9, y0 + 4, y1 - 4, zt - 24, zt - 14, slot, false); }
-      { // cellule photoélectrique (sur le longeron côté b0, près du tambour moteur) et son réflecteur en face : elle voit passer chaque pièce
-        const a = (along ? x1 : y1) - 70, cell = wkMat('#E8B500', { r: 0.45 }), lens = wkMat('#14181D', { r: 0.08, m: 0.2 }), refl = wkMat('#C8262C', { r: 0.25, m: 0.1 }), led = wkMat('#3BE37A'); led.emissive = col('#3BE37A'); led.emissiveIntensity = 0.9;
-        rb(26, 18, 36, cell, a, b0 - 17, zt + 24); rb(26, 10, 4, slot, a, b0 - 13, zt + 4);
-        add(at(cyl(ax, 6, 3, lens, { f: 0.6 }), ...A(a, b0 - 8), zt + 30)); rb(5, 5, 2, led, a + 7, b0 - 17, zt + 43, false);
-        rb(30, 3, 30, refl, a, b1 + 4, zt + 25); rb(30, 8, 4, slot, a, b1 + 4, zt + 8);
-      }
-      if (rollers) for (let u = (along ? x0 : y0) + 25; u < (along ? x1 : y1) - 10; u += 50) { const m = along ? at(cyl('y', 9, y1 - y0, roll, { c: 1, f: 1 }), u, (y0 + y1) / 2, zt - 4) : at(cyl('x', 9, x1 - x0, roll, { c: 1, f: 1 }), (x0 + x1) / 2, u, zt - 4); m.userData.r = 9; B.rolls.push(add(m, false)); }
-      // Tambours aux deux bouts (la bande s'y enroule), motoréducteur, guides latéraux
-      const mot = wkMat('#2F5D9A', { r: 0.45, m: 0.4 }), gd = wkMat('#E0E3E7', { r: 0.4, m: 0.5 }), wd = along ? y1 - y0 : x1 - x0;
-      [along ? x0 : y0, along ? x1 : y1].forEach(u => B.rolls.push(add(along ? at(cyl('y', 16, wd, roll, { c: 1, f: 2 }), u, (y0 + y1) / 2, zt - 16) : at(cyl('x', 16, wd, roll, { c: 1, f: 2 }), (x0 + x1) / 2, u, zt - 16), false)));
-      B.rolls.forEach(m => { m.userData.r = m.userData.r || 16; });
-      wkGearMotor(add, along, x1, y1, zt, mot);
-      if (along) { bx(x0, x1, y0 + 2, y0 + 6, zt + 6, zt + 20, gd, false); bx(x0, x1, y1 - 6, y1 - 2, zt + 6, zt + 20, gd, false); }
-      else { bx(x0 + 2, x0 + 6, y0, y1, zt + 6, zt + 20, gd, false); bx(x1 - 6, x1 - 2, y0, y1, zt + 6, zt + 20, gd, false); }
-    },
+    belt(x0, x1, y0, y1, zt, rouleaux, z0 = 0) { pxConvoyeur(g, x0, x1, y0, y1, zt, rouleaux, z0); },
   };
 }
 function wkObjMesh(o) {
@@ -4726,7 +4666,7 @@ function wkObjMesh(o) {
   g.matrixAutoUpdate = false; return g;
 }
 const setPose = (g, P) => { const r = P.R, p = P.p; g.matrix.set(r[0], r[1], r[2], p[0], r[3], r[4], r[5], p[1], r[6], r[7], r[8], p[2], 0, 0, 0, 1); g.matrixWorldNeedsUpdate = true; };
-// Cellule : grillage de protection et armoire de commande derrière le robot, colonne lumineuse (vert : programme en cours ; orange : à l'arrêt ; rouge : collision)
+// Cellule de chaque robot pendant un atelier (pxCellule, src/postes/cellule.js) : emprise, hauteur, sol ; poly : écrans de polycarbonate au lieu du grillage
 const WK_CELL = { scara: { x0: -480, x1: 760, y0: -560, y1: 600, h: 760, z: 0, poly: true }, r6: { x0: -800, x1: 1150, y0: -820, y1: 960, h: 1500, z: 0 }, delta: { x0: -520, x1: 560, y0: -560, y1: 520, h: 1500, z: -1000, poly: true } };
 function fenceTex() {
   if (T.fenceTex) return T.fenceTex;
@@ -4735,35 +4675,6 @@ function fenceTex() {
   for (let u = 0; u < 200; u += 20) x.fillRect(u * k, 0, 3.2 * k, S);
   for (let v = 0; v < 200; v += 100) x.fillRect(0, v * k, S, 4 * k);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return T.fenceTex = t;
-}
-function cellDecor(R, W) {
-  const g = W.g, c = wkCtx(R, g), C = WK_CELL[R.id], sc = C ? 1 : 0.45;
-  const tw = W.tower = ['#E5484D', '#F5A524', '#12A06A'].map(h => new THREE.MeshStandardMaterial({ color: col(h), emissive: col(h), emissiveIntensity: 0.04, roughness: 0.4 }));
-  const tower = (x, y, z) => pxColonne(g, tw, x, y, z, sc);
-  if (!C) {   // bras plans : cadre de table en profilé aluminium, colonne lumineuse dans un coin
-    const al = photoMat('alu', { c: '#D3D7DC', grain: true, m: 1 }), b = [-170, 470, -410, 410], w = 24;
-    c.slab(b[0], b[1], b[2], b[2] + w, 0, 22, al); c.slab(b[0], b[1], b[3] - w, b[3], 0, 22, al); c.slab(b[0], b[0] + w, b[2] + w, b[3] - w, 0, 22, al); c.slab(b[1] - w, b[1], b[2] + w, b[3] - w, 0, 22, al);
-    tower(b[0] + 40, b[3] - 40, 22); return;
-  }
-  const { x0, x1, y0, y1, h, z, poly } = C, post = poly ? photoMat('alu', { c: '#D3D7DC', grain: true, m: 1 }) : '#E8B500', P = poly ? 30 : 40, ph = poly ? h - 60 : h - 180, pz = poly ? 30 : 150;
-  const fence = (ax, a0, a1, w0) => {   // ax 'x' : le long de x, à y = w0 ; 'y' : le long de y, à x = w0
-    const n = Math.max(1, Math.ceil((a1 - a0) / 1200)), st = (a1 - a0) / n;
-    for (let k = 0; k <= n; k++) { const u = a0 + k * st, [px, py] = ax === 'x' ? [u, w0] : [w0, u]; c.slab(px - P / 2 - 22, px + P / 2 + 22, py - P / 2 - 22, py + P / 2 + 22, z, z + 8, post); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([i, j]) => c.disc(px + i * (P / 2 + 11), py + j * (P / 2 + 11), z + 8, z + 13, 5.5, '#8C949E', true)); if (ax === 'x') c.slab(u - P / 2, u + P / 2, w0 - P / 2, w0 + P / 2, z, z + h, post); else c.slab(w0 - P / 2, w0 + P / 2, u - P / 2, u + P / 2, z, z + h, post); }
-    for (let k = 0; k < n; k++) {
-      const u = a0 + (k + 0.5) * st;
-      if (poly) { if (ax === 'x') { c.screen(u - st / 2 + P / 2, u + st / 2 - P / 2, w0 - 3, w0 + 3, z + pz, z + pz + ph, '#C3D3E2'); c.slab(u - st / 2, u + st / 2, w0 - 15, w0 + 15, z + h - 30, z + h, post); } else { c.screen(w0 - 3, w0 + 3, u - st / 2 + P / 2, u + st / 2 - P / 2, z + pz, z + pz + ph, '#C3D3E2'); c.slab(w0 - 15, w0 + 15, u - st / 2, u + st / 2, z + h - 30, z + h, post); } continue; }
-      const t = fenceTex().clone(); t.needsUpdate = true; t.repeat.set((st - P) / 200, ph / 200);
-      const pg = new THREE.PlaneGeometry(st - P, ph).rotateX(Math.PI / 2); if (ax === 'y') pg.rotateZ(Math.PI / 2);
-      const me = new THREE.Mesh(pg, new THREE.MeshStandardMaterial({ color: col('#24272C'), alphaMap: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.42, metalness: 0.6 }));
-      if (ax === 'x') { me.position.set(u, w0, z + pz + ph / 2); c.slab(u - st / 2, u + st / 2, w0 - 12, w0 + 12, z + h - 30, z + h, post); } else { me.position.set(w0, u, z + pz + ph / 2); c.slab(w0 - 12, w0 + 12, u - st / 2, u + st / 2, z + h - 30, z + h, post); }
-      g.add(me);
-    }
-  };
-  fence('y', y0, y1, x0); fence('x', x0, x1, y1);
-  c.slab(x0 + 60, x0 + 110, y0, y1 - 60, z, z + 1.5, '#F2C200'); c.slab(x0 + 60, x1, y1 - 110, y1 - 60, z, z + 1.5, '#F2C200');   // marquage au sol
-  const a0 = x0 - 700, b0 = y1 + 70, ch = Math.min(1250, h * 0.85);   // armoire au-delà du bout de la cellule : elle ne masque pas le robot depuis le pupitre
-  pxArmoire(g, a0, b0, Math.min(z, hallZ(R)), z, ch);
-  tower(a0 + 360, b0 + 150, z + ch);
 }
 // Montre le décor de l'atelier ouvert (et lui seul), masque les accessoires du décor ordinaire
 function wkScene(R) {
@@ -4775,7 +4686,7 @@ function wkScene(R) {
     W.g = new THREE.Group(); R.g3.add(W.g);
     POSTES[W.def.id].call(W.def, wkCtx(R, W.g), W.g, R);
     W.meshes = W.objs.map(o => { const m = posteObj(o) || wkObjMesh(o); W.g.add(m); return m; });
-    cellDecor(R, W);
+    pxCellule(R, W);
     if (W.def.screws) { const sm = wkMat(COL.steel, { r: 0.3, m: 0.85 }), hg = geo('screwHead', () => hexGeo(5.5, 4).translate(0, 0, 2)); W.scrM = W.def.screws.map(p => { const g = new THREE.Group(); g.add(new THREE.Mesh(hg, sm), at(cyl('z', 2.4, 8, sm, { f: 0.5 }), 0, 0, -8)); g.position.set(p[0], p[1], W.def.screwZ - 4); W.g.add(g); return g; }); }
     if (W.def.tool === 'torch') { W.spark = arcLueur(); W.g.add(W.spark); }
   }
