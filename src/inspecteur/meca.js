@@ -169,24 +169,30 @@ function mecaCopie(m, nrm) {
 // sa place au repos (rayon ρ, angle θ) en inversant mecaOnde par itérations, et la part w de la flexion qu'il reçoit (1 ; sur la jupe de la flexspline, de 1
 // au bord denté à 0 au fond : elle se déforme en cône). liste : géométries à libérer au prochain robot inspecté.
 function mecaFlex(m, liste = MECA.geo, k = 'flex', rn = MECA.hd.rn.flexspline_dents, P = MECA.hd) {
-  const { g, pa, na, M } = mecaCopie(m, true), ru = new Float32Array(M), t0 = new Float32Array(M), nr = new Float32Array(M), nt = new Float32Array(M), w = new Float32Array(M), d = P.d;
+  const { g, pa, na, M } = mecaCopie(m, true), ru = new Float32Array(M), c0 = new Float32Array(M), s0 = new Float32Array(M), nx = new Float32Array(M), ny = new Float32Array(M), w = new Float32Array(M), d = P.d;
   const [zt, zd, rf, rp] = P.cone;
   for (let j = 0; j < M; j++) {
     const v = j * 3, x = pa[v], y = pa[v + 1];
     w[j] = k !== 'cone' ? 1 : Math.min(1, Math.max(0, (zd - pa[v + 2]) / (zd - zt))) * Math.min(1, Math.max(0, (Math.hypot(x, y) - rf) / (rp - rf)));
     const [r, t] = mecaRepos(x, y, d * w[j], rn), o = mecaOnde(d * w[j], rn, r, t);
-    t0[j] = t; ru[j] = r; nr[j] = Math.hypot(na[v], na[v + 1]); nt[j] = Math.atan2(na[v + 1], na[v]) - t - o[2];
+    const cb = Math.cos(o[2]), sb = Math.sin(o[2]);
+    ru[j] = r; c0[j] = Math.cos(t); s0[j] = Math.sin(t); nx[j] = na[v] * cb + na[v + 1] * sb; ny[j] = na[v + 1] * cb - na[v] * sb;      // direction du sommet et normale au repos (la section a tourné de β)
   }
-  m.geometry = g; liste.push(g); return { M, ru, t0, nr, nt, w, rn, d, last: null };
+  m.geometry = g; liste.push(g); return { M, ru, c0, s0, nx, ny, w, rn, d, last: null };
 }
-// mat : rotation de la matière de l'anneau ; ell : angle du grand axe (tous deux dans le repère du parent de la pièce)
+// mat : rotation de la matière de l'anneau ; ell : angle du grand axe (tous deux dans le repère du parent de la pièce).
+// Refait à chaque image où le robot bouge, sur tous les sommets des anneaux souples (190 000 dans l'inspecteur du 6 axes) : aucun appel trigonométrique par sommet. Les angles θ + mat et
+// φ = θ + mat − ell viennent des sinus et cosinus au repos par les formules d'addition ; β, quelques centièmes de radian, par développement limité (reste < 1e-11).
 function mecaDeform(F, g, mat, ell) {
   if (F.last && F.last[0] === mat && F.last[1] === ell) return; F.last = [mat, ell];
-  const pa = g.attributes.position.array, na = g.attributes.normal.array, d = F.d, rn = F.rn, M = F.M;
-  for (let j = 0; j < M; j++) {
-    const v = j * 3, t = F.t0[j] + mat, r = F.ru[j], a = d * F.w[j], s2 = Math.sin(2 * (t - ell)), b = 1.5 * a / rn * s2;
-    const R = r + a * Math.cos(2 * (t - ell)), s = -0.5 * a * s2 + (r - rn) * b, c = Math.cos(t), sn = Math.sin(t), tn = t + b + F.nt[j];
-    pa[v] = R * c - s * sn; pa[v + 1] = R * sn + s * c; na[v] = F.nr[j] * Math.cos(tn); na[v + 1] = F.nr[j] * Math.sin(tn);
+  const pa = g.attributes.position.array, na = g.attributes.normal.array, d = F.d, rn = F.rn, M = F.M, { ru, c0, s0, nx, ny, w } = F;
+  const cm = Math.cos(mat), sm = Math.sin(mat), ce = Math.cos(mat - ell), se = Math.sin(mat - ell);
+  for (let j = 0, v = 0; j < M; j++, v += 3) {
+    const x = c0[j], y = s0[j], r = ru[j], a = d * w[j], c = x * cm - y * sm, sn = y * cm + x * sm, cp = x * ce - y * se, sp = y * ce + x * se;
+    const s2 = 2 * sp * cp, b = 1.5 * a / rn * s2, R = r + a * (1 - 2 * sp * sp), s = -0.5 * a * s2 + (r - rn) * b;
+    pa[v] = R * c - s * sn; pa[v + 1] = R * sn + s * c;
+    const b2 = b * b, sb = b * (1 - b2 / 6 * (1 - b2 / 20)), cb = 1 - b2 / 2 * (1 - b2 / 12), ux = nx[j], uy = ny[j], px = ux * cm - uy * sm, py = uy * cm + ux * sm;
+    na[v] = px * cb - py * sb; na[v + 1] = py * cb + px * sb;
   }
   g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
 }

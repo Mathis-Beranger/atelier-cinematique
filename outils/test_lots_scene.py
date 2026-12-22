@@ -61,6 +61,12 @@ CONTROLES = {
       inspDrive(INSP.q0.map((v, i) => v + 12 * (i + 1))); o.anime = await vueInsp(); inspDrive(INSP.q0.slice());
       inspFocus(INSP.units.find(u => u.org && u.org.key === 'hd').org); o.ensemble = await vueInsp(); inspSetEx(0.6); inspDrive(INSP.q0.map(v => v + 7)); o.ensembleOuvert = await vueInsp(); inspFocus(null);
       const n0 = LOTS.ens.length; repartir(); inspClose(); await att(200); inspOpen(byId.scara); await att(3500); o.ens = [n0, LOTS.ens.length, LOTS.ens.filter(E => E.scene === INSP.scene && E.racine !== INSP.root).length]; inspClose(); return o; }""",
+    # anneaux souples des réducteurs harmoniques : mecaDeform (sans trigonométrie par sommet) contre la loi exacte mecaOnde. Écarts max : position (mm), normale
+    'anneaux souples': r"""async () => { const P = MECA.hd, rn = P.rn.flexspline_dents, out = {}; for (const k of ['flex', 'cone']) { const g = new THREE.CylinderGeometry(rn - 1, rn + 1, 30, 180, 12, true).rotateX(Math.PI / 2).toNonIndexed(), n = g.attributes.position.count;
+        g.setIndex([...Array(n).keys()]); g.setDrawRange(0, n); const m = { geometry: g }, F = mecaFlex(m, [], k, rn, P), pa = m.geometry.attributes.position.array, na = m.geometry.attributes.normal.array, p0 = pa.slice(), n0 = na.slice(); let ep = 0, en = 0, mv = 0;
+        for (const [mat, ell] of [[0, 0], [0.3, -1.2], [-2.5, 40], [5, 301.7]]) { mecaDeform(F, m.geometry, mat, ell); for (let j = 0; j < F.M; j++) { const v = 3 * j, a = P.d * F.w[j], [r, t0] = mecaRepos(p0[v], p0[v + 1], a, rn), t = t0 + mat, o = mecaOnde(a, rn, r, t - ell), c = Math.cos(t), s = Math.sin(t), R = r + o[0];
+          const x = R * c - o[1] * s, y = R * s + o[1] * c, u = mat + o[2] - mecaOnde(a, rn, r, t0)[2], nx = n0[v] * Math.cos(u) - n0[v + 1] * Math.sin(u), ny = n0[v] * Math.sin(u) + n0[v + 1] * Math.cos(u);
+          ep = Math.max(ep, Math.hypot(pa[v] - x, pa[v + 1] - y)); en = Math.max(en, Math.hypot(na[v] - nx, na[v + 1] - ny)); mv = Math.max(mv, Math.abs(o[0])); } } out[k] = [ep, en, mv, F.M]; } return out; }""",
     'changement de palier': r"""async () => { await atelier('r6', () => { ecorche = true; }); const q = T.quality, vu = o => !o || o.visible && vu(o.parent), ens = () => LOTS.ens.filter(E => E.g.visible && E.scene === T.scene), passer = async k => { T.quality = k; applyQuality(); figer(); syncScene(); await calmer(syncScene); };
       await passer('mini'); const petits = ens().flatMap(E => E.lots).filter(l => l.petit).length; await passer('haute'); T.renderer.setPixelRatio(1); const d = deux(T.scene, T.camera, ens()), caches = ens().flatMap(E => E.lots).filter(l => l.actif && !l.mesh.visible && vu(l.port)).length; T.quality = q; applyQuality(); return { petits, caches, d }; }""",
     'piece deplacee': r"""async () => { await atelier('r6', () => {}); const E = byId.r6.lots, L = E.lots.find(l => l.actif && l.src.length > 1 && l.nds.length), o = L.src[0].o; o.position.x += 5; syncScene(); const tot = { mort: L.mort, visible: (o.layers.mask & 1) === 1 }; o.position.x -= 5; await calmer(syncScene); tot.apres = E.lots.filter(l => l.actif).length; return tot; }""",
@@ -97,6 +103,13 @@ class Lots(ScenePage):
         self.assertGreater(v['vises'][0], 20)
         self.assertEqual(v['vises'][1], 0, 'la pièce sous le pointeur change avec les lots')
         self.assertEqual(v['ens'][2], 0, 'lots du robot d’avant encore là')
+
+    def test_anneaux_souples(self):
+        for k, (position, normale, amplitude, sommets) in self.val('anneaux souples').items():
+            self.assertGreater(sommets, 1000)
+            self.assertGreater(amplitude, 0.05, 'anneau à peine déformé : le contrôle ne prouve rien')
+            self.assertLess(position, 2e-5, k)      # arrondi des tampons (flottants de 32 bits)
+            self.assertLess(normale, 2e-6, k)
 
     def test_changement_de_palier(self):
         v = self.val('changement de palier')
