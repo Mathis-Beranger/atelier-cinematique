@@ -103,7 +103,8 @@ Ce qui reste, lisible sur `<nom>_ecart.png` (bleu : page plus sombre, rouge : pl
 
 ## Temps et mémoire
 
-RTX 4080 SUPER, 3840 × 2160, machine partagée avec d'autres calculs (donc plutôt pessimiste) ; `outils/captures/capphoto.py` refait la mesure.
+RTX 4080 SUPER, 3840 × 2160, machine partagée avec d'autres calculs, à un moment assez calme ; `outils/captures/capphoto.py` refait la mesure. Aucune mesure
+machine libre n'a été faite.
 
 | Sujet | première image | 32 échantillons | 64 échantillons | image finie |
 |---|---|---|---|---|
@@ -111,10 +112,15 @@ RTX 4080 SUPER, 3840 × 2160, machine partagée avec d'autres calculs (donc plut
 | robots à carters fantômes (cinq) | 0,65 à 1,1 s | 4,5 à 8,4 s | 8,8 à 16,7 s | 21 à 38 s |
 | ensembles ouverts (servomoteur, réducteur, vis, frein, actionneur, bloc ABB) | 0,4 à 0,7 s | 2,3 à 4,8 s | 4,3 à 9,4 s | 10 à 21 s |
 | 6 axes éclaté, servomoteur éclaté, en coupe | 0,5 à 0,7 s | 3,5 à 4,1 s | 6,8 à 7,8 s | 15 à 16 s |
-| atelier (cinq robots), écorché | 0,6 à 1,4 s | 4,3 à 5,4 s | 7,9 à 9,7 s | 17 à 23 s |
+| atelier (cinq robots), écorché * | 0,6 à 1,4 s | 4,3 à 5,4 s | 7,9 à 9,7 s | 17 à 23 s |
+
+\* Mesuré avant une correction du ciel (le studio éclairait la halle à la place de l'entrepôt). Avec le bon ciel, il n'y a de mesures que sur la machine saturée
+(processeur au-dessus de 90 %) : 64 échantillons en 8,3 à 30 s, fin en 28 à 57 s, dont 14 à 21 s de carte graphique. Dans le même état, les sujets de
+l'inspecteur prennent 8 à 24 s pour 64 échantillons et 15 à 52 s jusqu'à la fin.
 
 - Propre dès 32 échantillons à la distance normale, à 64 dans le détail (100 %). La suite ne fait que finir de lisser les reflets et les carters fantômes.
 - Pire image de la page pendant l'affinage : 16,8 ms dans l'inspecteur et dans l'atelier (écran à 60 Hz) ; 50 ms une fois, juste après l'ouverture de la page.
+  Sur la machine saturée, la page prend des accrocs de 0,1 à 1,5 s : le calcul continue là où il en était (il s'arrêtait et repartait de zéro auparavant).
 - Toute première photo d'un navigateur neuf : 2 à 3 s de plus, le temps de compiler, page fluide.
 - Mémoire de la carte graphique : 1,4 à 1,7 Go en 3840 × 2160. Elle est rendue une minute après la dernière photo.
 - Un robot à carters fantômes demande une fois et demie à deux fois plus de calcul : ses rayons traversent les parois de tous les carters.
