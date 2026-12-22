@@ -39,11 +39,12 @@ const _phF = new Float32Array(16), _phI = new Int32Array(_phF.buffer), _phV = ne
 function photoRatio() { T.renderer.getSize(_phV); const d = window.devicePixelRatio || 1; return Math.min(Math.max(d, Math.min(2, Math.sqrt(8.3e6 / Math.max(1, _phV.x * _phV.y)))), T.caps.maxTex / Math.max(_phV.x, _phV.y)); }
 function photoTient(lieu, now, rendre) {
   if (!photoVeut()) return false;
+  PHOTO.vivant = performance.now();
   const P = PHOTO, cam = lieu === 'insp' ? INSP.camera : T.camera, occupe = lieu === 'insp' ? !!(PHYS.on || INSP.anim || INSP.an || INSP.exTo || INSP.peelTo || INSP.cam) : !!(playing || T.busy || (T.cam && T.cam.on) || T.op || schema || T.fovTo !== undefined && Math.abs(cam.fov - T.fovTo) > 0.02);
   let bouge = occupe || P.lieu !== lieu || !P.cam;
   if (!bouge) { const c = P.cam, p = cam.position, q = cam.quaternion, e = c.eps; bouge = Math.abs(p.x - c.p.x) + Math.abs(p.y - c.p.y) + Math.abs(p.z - c.p.z) > e || Math.abs(q.x - c.q.x) + Math.abs(q.y - c.q.y) + Math.abs(q.z - c.q.z) + Math.abs(q.w - c.q.w) > 3e-5 || Math.abs(cam.fov - c.f) > 1e-3; }
   if (!occupe) { const s = photoSigne(lieu); if (s !== P.signe) { P.signe = s; bouge = true; } }
-  if (bouge) { const doux = P.lieu === lieu && !PHYS.on; P.lieu = lieu; const c = lieu === 'insp' ? INSP.controls.target : T.controls.target; P.cam = { p: cam.position.clone(), q: cam.quaternion.clone(), f: cam.fov, eps: 2e-5 * cam.position.distanceTo(c) }; P.t0 = now; photoArret(doux); if (P.sortie) photoSortie(); return false; }
+  if (bouge) { const doux = P.lieu === lieu && !(lieu === 'insp' && PHYS.on); P.lieu = lieu; const c = lieu === 'insp' ? INSP.controls.target : T.controls.target; P.cam = { p: cam.position.clone(), q: cam.quaternion.clone(), f: cam.fov, eps: 2e-5 * cam.position.distanceTo(c) }; P.t0 = now; photoArret(doux); if (P.sortie) photoSortie(); return false; }
   if (P.sortie) photoSortie(); if (now - P.t0 < P.attente || document.hidden || T.perdu) return false;
   if (!P.marche && now - P.t0 < 15000 && (window.atelierCalme === false || typeof PHM !== 'undefined' && PHM.veut && PHM.veut() && !PHM.pret)) return false;      // modèles ou états de surface encore en chemin : la photo les attend
   if (T.reg) T.reg.ign = Math.max(T.reg.ign, 4);                            // le calcul occupe la carte graphique : le régulateur de qualité ne juge pas ces images
@@ -85,6 +86,7 @@ function photoLiberer() { if (!PHG.gl || !PHG.tex.size) { photoOublier(); return
 // ----- Un pas de calcul par image de l'écran : autant de passes que le budget de temps le permet, jamais plus d'un pas en attente sur la carte graphique -----
 function photoTic(now) {
   const P = PHOTO, gl = PHG.gl; if (!P.marche || !P.gen) return; requestAnimationFrame(photoTic);
+  if (performance.now() - P.vivant > 400) { photoArret(); return; }         // plus personne n'affiche la scène (labo ouvert par-dessus, onglet caché) : le calcul s'arrête
   if (document.hidden) return; const dt = now - (P.tt || now); P.tt = now; if (dt > 0) { if (dt < 60) P.ecran = P.ecran ? P.ecran + (dt - P.ecran) * 0.1 : dt; if (P.bilan.image && dt > (P.bilan.pire || 0)) P.bilan.pire = +dt.toFixed(1); P.bilan.image = (P.bilan.image || 0) + 1; if (dt > 30) P.bilan.lentes = (P.bilan.lentes || 0) + 1; }
   // mesures arrivées : coût d'une unité de travail
   while (P.req.length) { const r = P.req[0]; if (!gl.getQueryParameter(r.q, gl.QUERY_RESULT_AVAILABLE)) break; P.req.shift(); if (!gl.getParameter(PHG.chrono.GPU_DISJOINT_EXT)) { const ms = gl.getQueryParameter(r.q, gl.QUERY_RESULT) / 1e6; if (r.u > 0) { P.ms = P.ms ? P.ms + (ms / r.u - P.ms) * (ms / r.u > P.ms ? 0.6 : 0.25) : ms / r.u; } P.bilan.gpu = (P.bilan.gpu || 0) + ms; if (ms > (P.bilan.gpuMax || 0)) P.bilan.gpuMax = ms; } gl.deleteQuery(r.q); }
