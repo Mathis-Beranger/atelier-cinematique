@@ -396,7 +396,7 @@ def finitions(F):
             if 'helice' in f:
                 f['helice'].update(segments=32, segments_section=8)
     # la tige et sa gorge (215 000 triangles à elles deux) ne servent qu'aux contrôles : l'atelier garde la tige du robot
-    F['budget']['site'] = {'corde': 0.008, 'triangles': 450000, 'piece': 150000}
+    F['budget']['site'] = {'corde': 0.008, 'triangles': 480000, 'piece': 150000}
     F['integration']['lmin'] = 16
 
 
