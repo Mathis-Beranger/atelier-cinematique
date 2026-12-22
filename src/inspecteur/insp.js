@@ -46,6 +46,8 @@ const INSP_NUES = new Set(['equerre', 'r2_equerre', 'equerre_moteur', 'r3_vis_br
   'vis_moyeu_j1', 'scara_vis_bride_j1', 'scara_vis_portee_j1', 'scara_vis_moteur_j2', 'scara_vis_moteur_j3', 'scara_vis_moteur_j4', 'scara_vis_vannes',      // ni les vis du dedans, qui tiennent les mécanismes
   'r3_vis_platine', 'r3_vis_actionneur_j1', 'r3_vis_sortie_j1', 'r3_vis_actionneur_j2', 'r3_vis_sortie_j2',
   'lr_vis_semelle', 'lr_rondelle_semelle', 'lr_connecteur_embase', 'lr_prise_ee', 'lr_joint_ee']);      // ni les fixations et prises du 6 axes
+// Robots sans carénage : seules ces pièces en cachent d'autres et se vitrent. Le reste (bâti, bras, barres, vis, plateau) est la structure, pas une enveloppe : il reste opaque
+const INSP_VITREES = { r2: new Set(['r2_lanterne']), delta: new Set(['delta_capot', 'delta_trappe']) };
 Object.values(ORG).forEach(o => { (o.l1 || []).forEach(k => INSP_L1.add(k)); Object.assign(FICHES, o.fiches); });   // composants réels : carters, fiches de leur fiche
 // Sous-ensembles d'un organe : ceux de sa fiche de composant s'il en a, sinon ceux de sa famille
 const INSP_SUBS_MOD = new Map();
@@ -254,7 +256,7 @@ function inspBuild(R) {
       u = { id: U.size, key, base, piece: ip.piece || null, seg, org, cat: F.cat, layer, meshes: [], seul: !!org && (/^cable_(gaine|ame|cuivre)/.test(base) || !!o.userData.seul), box: new THREE.Box3(), hollow: layer === 0 && !!ip.mod && /^seg/.test(ip.grp || '') }; U.set(uid, u);
     }
     if (org && org.i === undefined && seg) org.i = seg - 1;                 // Delta : le réducteur RV n'a pas de numéro d'axe, son bras le donne
-    u.meshes.push(o); o.userData.unit = u; o.userData.m0 = o.material; if (!org && INSP_NUES.has(key)) u.layer = 2;
+    u.meshes.push(o); o.userData.unit = u; o.userData.m0 = o.material; if (!org && (INSP_NUES.has(key) || INSP_VITREES[R.id] && !INSP_VITREES[R.id].has(key))) u.layer = 2;
     o.castShadow = o.receiveShadow = false;
   });
   INSP.units = [...U.values()]; INSP.meshes = INSP.units.flatMap(u => u.meshes);

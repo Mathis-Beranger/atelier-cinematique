@@ -75,15 +75,56 @@ function pxFils(L, H) {
   const nv = Math.round(L / 30), nh = Math.round(H / 50); for (let k = 0; k <= nv; k++) fil((k / nv - 0.5) * L, H, 1.5, true); for (let k = 0; k <= nh; k++) fil((k / nh - 0.5) * H, L, 1.25, false);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I); return g;
 }
-// Portique du Delta : rainures, bouchons, équerres aux quatre nœuds (les boîtes de DELTA_SITE.boxes restent les volumes de référence)
+// Portique du Delta, comme il se monte en profilés d'aluminium filé : montants et poutres à une rainure de 10 par face, équerres de fonderie nervurées et leurs vis M8 dans les rainures, bouchons,
+// pieds. Il porte aussi le câble de la baie : une équerre de tôle tient l'embase où le robot se branche, le câble court sur la poutre haute puis descend le long du montant jusqu'à son boîtier.
+// Section, visserie et câblage DÉDUITS (pratique des châssis en profilés). Les boîtes de DELTA_SITE.boxes restent les volumes de référence : posées avant lui par l'appelant, elles prennent
+// ici la forme du profilé qu'elles contiennent (les poutres s'arrêtent entre les montants).
+const PORTIQUE_PRISE = [-624, 0, 262];                                     // prise du câble de la baie : axe vertical, joint entre l'écrou de la fiche (dessous) et l'embase
+function portiqueSection(w, h) {
+  const P = [], r = [];
+  [[0, -1, h], [1, 0, w], [0, 1, h], [-1, 0, w]].forEach(([nx, ny, D], k) => {
+    const add = (t, d, q) => { P.push([nx * (D / 2 - d) - ny * t, ny * (D / 2 - d) + nx * t]); r.push(q); };
+    [[-5, 0, 0.5], [-5, 4.5, 0.4], [-10, 4.5, 0.6], [-10, 9, 0], [-6, 13, 0.8], [6, 13, 0.8], [10, 9, 0], [10, 4.5, 0.6], [5, 4.5, 0.4], [5, 0, 0.5]].forEach(q => add(...q));
+    add((k % 2 ? h : w) / 2, 0, 2.5);
+  });
+  return coinsRonds(P, r, 4);
+}
 function pxPortique(put, grp, FLOOR) {
-  const B = DELTA_SITE.boxes, sl = pxm('hole'), L = [];
-  [B[0], B[1]].forEach(b => { const y = (b[2] + b[3]) / 2, s = Math.sign(y), za = FLOOR + 330, zb = 235;
-    L.push(pxBox(1, 10, zb - za, sl, -664.6, y, (za + zb) / 2, 0.3), pxBox(10, 1, zb - za, sl, -700, y + s * 35.4, (za + zb) / 2, 0.3), pxBox(72, 72, 4, pxm('abs'), -700, y, 307, 1));
-    [[245, -1], [100, 1], [40, -1]].forEach(([z, d]) => L.push(pxBox(56, 44, 44, pxm('aluS'), -700, y - s * 57, z + d * 22, 4), pxVis(5, [-664, y - s * 57, z + d * 22], [1, 0, 0], pxm('tin')))); });
-  [B[2], B[3]].forEach(b => L.push(pxBox(1, 1180, 10, sl, -664.6, 0, (b[4] + b[5]) / 2, 0.3)));
-  [-640, 640].forEach(y => [[-55, -55], [55, -55], [-55, 55], [55, 55]].forEach(([i, j]) => L.push(pxVis(7, [-700 + i, y + j, FLOOR + 14], [0, 0, 1], pxm('tin')))));
-  pxOmbres(put(grp(...L)));
+  const B = DELTA_SITE.boxes, mil = b => [0, 1, 2].map(k => (b[2 * k] + b[2 * k + 1]) / 2), g = put(new THREE.Group()), freres = g.parent ? g.parent.children : [], seul = freres.length <= B.length + 1;      // seul : photo de l'inspecteur, sans cellule autour ; il est alors boulonné sur la table
+  const pied = seul ? DELTA_SITE.tableZ : FLOOR, L = [], alu = pxm('aluS'), vis = pxm('tin'), noir = pxm('abs');
+  freres.forEach(m => { const b = m.isMesh && B.find(q => mil(q).every((c, k) => Math.abs(c - m.position.getComponent(k)) < 0.01)); if (!b) return;
+    if (b[3] - b[2] > 100) m.geometry = geo('portique-poutre|' + (b[5] - b[4]), () => { const u = new Usinage(); u.repere([0, -605, 0], [0, 1, 0], [1, 0, 0]).plaque(portiqueSection(70, b[5] - b[4]), 1210, { c: 0.3 }); return usineGeo(u); });
+    else { const z0 = pied + (seul ? 12 : 0), H = b[5] - z0; m.geometry = geo('portique-montant|' + H, () => { const u = new Usinage(); u.repere([0, 0, -H / 2]).plaque(portiqueSection(70, 70), H, { c: 0.3 }); return usineGeo(u); }); m.position.z = z0 + H / 2; } });
+  const lots = new Map(), m8 = (p, d) => { const k = d.join(); if (!lots.has(k)) lots.set(k, [d, []]); lots.get(k)[1].push(p); };            // vis M8, fondues par direction
+  // Équerre de fonderie 56 × 44 × 44 : deux ailes de 7, deux joues en triangle ; origine à l'angle des deux faces d'appui, ailes le long de +y et de +z local
+  const equerre = (y, z, sy, sz, x = -700) => { const o = at(usine('portique-equerre|' + sy + sz, alu, u => {
+      const joue = coinsRonds([[0, 0], [44, 0], [44, 9], [9, 44], [0, 44]], [0, 2, 3, 3, 2]).map(([a, b]) => [a * sy, b * sz]);
+      [-28, 22].forEach(x0 => u.repere([x0, 0, 0], [1, 0, 0], [0, 1, 0]).plaque(joue, 6, { arr: 1.2 }));
+      u.repere([0, 0, 0], [0, 0, sz], [1, 0, 0]).plaque([[-22.4, 0], [22.4, 0], [22.4, 43], [-22.4, 43]].map(([a, b]) => [a, b * sy * sz]), 7, { c: 0.6, trous: [{ x: 0, y: 25 * sy * sz, r: 4.5 }] });
+      u.repere([0, 0, 0], [0, sy, 0], [1, 0, 0]).plaque([[-22.4, 0], [22.4, 0], [22.4, 43], [-22.4, 43]].map(([a, b]) => [a, -b * sy * sz]), 7, { c: 0.6, trous: [{ x: 0, y: -25 * sy * sz, r: 4.5 }] });
+    }), x, y, z);
+    L.push(o); m8([x, y + 25 * sy, z + 7 * sz], [0, 0, sz]); m8([x, y + 7 * sy, z + 25 * sz], [0, sy, 0]); };
+  [B[0], B[1]].forEach(b => { const y = (b[2] + b[3]) / 2, s = Math.sign(y), yi = y - s * 35;                                                   // yi : face du montant tournée vers l'intérieur
+    [[245, -1], [100, 1], [40, -1]].forEach(([z, d]) => equerre(yi, z, -s, d));
+    L.push(at(usine('portique-bouchon', noir, u => u.plaque(pxRR(70, 70, 3), 4, { arr: 1.4 })), -700, y, 305));
+    if (seul) L.push(at(usine('portique-platine', alu, u => u.plaque(pxRR(180, 180, 12), 12, { c: 1.2, trous: [[-74, -74], [74, -74], [-74, 74], [74, 74]].map(([i, j]) => ({ x: i, y: j, r: 4.6 })) })), -700, y, pied));
+    if (seul) { [[-74, -74], [74, -74], [-74, 74], [74, 74]].forEach(([i, j]) => m8([-700 + i, y + j, pied + 12], [0, 0, 1])); equerre(yi, pied + 12, -s, 1); equerre(y + s * 35, pied + 12, s, 1); } });
+  if (!seul) [-640, 640].forEach(y => [[-55, -55], [55, -55], [-55, 55], [55, 55]].forEach(([i, j]) => L.push(pxVis(7, [-700 + i, y + j, FLOOR + 14], [0, 0, 1], vis))));
+  // Câble de la baie (φ 18, comme celui du robot) : équerre de tôle vissée à la poutre haute, embase, presse-étoupe, chemin sur la poutre et le montant, colliers, boîtier
+  const [px, py, pz] = PORTIQUE_PRISE, xf = -665, zt = pz + 23, xc = xf + 9.9, xb = xf + 20, yc = -654.9, xh = -714.9, zb = (seul ? pied + 12 : FLOOR + 314) + 104;      // la vis d'un collier est à 14,9 de l'axe du câble : dans la rainure
+  L.push(usine('portique-tole', alu, u => { u.repere([xf, py, zt], [0, 0, 1], [1, 0, 0]).plaque(coinsRonds([[0, -36], [72, -36], [72, 36], [0, 36]], [0, 8, 8, 0]), 4, { c: 0.4, trous: [{ x: px - xf, y: 0, r: 12 }] });
+      u.repere([xf, py, 245], [1, 0, 0], [0, 1, 0]).plaque(coinsRonds([[-36, 2], [36, 2], [36, 44], [-36, 44]], [6, 6, 0, 0]), 4, { c: 0.4, trous: [[-24, 30], [24, 30]].map(([x, y]) => ({ x, y, r: 3.3 })) }); }),
+    ...lotVis(null, 6, 0, [[xf + 4, py - 24, 275], [xf + 4, py + 24, 275]], [1, 0, 0], vis),
+    usine('portique-embase', pxm('aluD'), u => u.repere([px, py, zt], [0, 0, -1]).plaque(pxRR(42, 42, 3), 3.5, { c: 0.4 }).tour([[0, 3.5], [18.5, 3.5], [18.5, 9, 1], [16.6, 9.6], [16.6, 22.9], [0, 22.9]], { n: 40 })),
+    ...lotVis(null, 3, 0, [[-16, -16], [16, -16], [-16, 16], [16, 16]].map(([i, j]) => [px + i, py + j, zt - 3.5]), [0, 0, -1], vis),
+    usine('portique-pe', vis, u => u.repere([px, py, zt + 4]).plaque(cercle(0, 0, 15.6, 6), 5, { c: 0.7 }).tour([[0, 5], [12.6, 5], [12.6, 7], [0, 7]], { n: 32 }).plaque(cercle(0, 0, 15.6, 6), 9, { z: 7, c: 0.7 }).tour([[0, 16], [12.8, 16], [12.8, 20, 3], [10.4, 25, 1.4], [9.1, 25], [0, 25]], { n: 32 })),
+    tube([[px, py, zt + 20], [px, py, zt + 34], [px - 4, py - 14, zt + 56], [px - 26, py - 54, zt + 64], [px - 60, py - 108, zt + 50], [xh + 4, py - 176, 319], [xh, py - 240, 314.9], [xh, -420, 314.9], ...courbeCable([xh, -490, 314.9], [0, -60, 60], [xc, yc, 210], [30, 0, 150], 16), [xc, yc, 100], [xc, yc, -200], [xc, yc, -600], [xc, yc, zb + 170], [xc + 5, yc, zb + 110], [xb, yc, zb + 60], [xb, yc, zb + 36], [xb, yc, zb + 10]], 9, pxm('rubber'), machineForte() ? 260 : 90));
+  [-300, -480].forEach(y => L.push(r2Rep(r2Agrafe({ metal: vis }, 9), [xh, y, 314.9], [0, 1, 0], [0, 0, -1])));
+  for (let k = 0, n = Math.ceil(-zb / 330); k <= n; k++) L.push(r2Rep(r2Agrafe({ metal: vis }, 9), [xc, yc, 190 + (zb - 10) * k / n], [0, 0, 1], [-1, 0, 0]));
+  L.push(usine('portique-boitier', pxm('aluS'), u => { u.repere([xf, -640, zb - 34], [1, 0, 0], [0, 1, 0]).plaque(pxRR(58, 80, 5), 34, { arr: 1.6 }).plaque(pxRR(58, 80, 5), 6, { z: 34.4, arr: 1.6, trous: [[-23, -34], [23, -34], [-23, 34], [23, 34]].map(([x, y]) => ({ x, y, r: 2.2, R: 3.9, h: 4 })) }); }),
+    ...lotVis(null, 4, 0, [[-23, -34], [23, -34], [-23, 34], [23, 34]].map(([y, z]) => [xf + 36.4, -640 + y, zb - 34 + z]), [1, 0, 0], vis),
+    usine('portique-pe2', vis, u => u.repere([xb, yc, zb + 6]).plaque(cercle(0, 0, 14.6, 6), 5, { c: 0.7 }).tour([[0, 5], [11.8, 5], [11.8, 7], [0, 7]], { n: 32 }).plaque(cercle(0, 0, 14.6, 6), 8, { z: 7, c: 0.7 }).tour([[0, 15], [12, 15], [12, 19, 3], [10.2, 23, 1.2], [9.1, 23], [0, 23]], { n: 32 })));
+  lots.forEach(([d, P]) => L.push(...lotVis(null, 8, 0, P, d, vis))); g.add(...L); if (g.parent) g.updateMatrixWorld(true); pxOmbres(g);
 }
 // Cellule d'un atelier. Bras plans : cadre de table en profilé, équerres d'angle, colonne lumineuse sur sa platine. SCARA et Delta : écrans de polycarbonate ; 6 axes : grillage. Puis marquage au sol,
 // armoire de commande derrière le robot, colonne lumineuse (vert : programme en cours ; orange : à l'arrêt ; rouge : collision)
@@ -238,16 +279,17 @@ POSTES.palette = function (c, g) {
 const R2_YF = 74, R2_BUTEE = { rho: 79, ang: 165, r: 3 };                    // flasques : plan milieu ; goupille de butée de l'axe 1 : rayon, angle dans le repère de la platine, rayon de la goupille
 function pxSocle2R(root, M, Hp) {
   const alu = (o, k, ex) => { o.userData.coupe = 'alu'; if (ex) o.userData.ex = ex; root.add(fi(o, k)); return o; }, coins = [[-88, -88], [88, -88], [-88, 88], [88, 88]], vf = [-64, 0, 64].flatMap(x => [[x, -R2_YF], [x, R2_YF]]), b = R2_BUTEE;
-  alu(usine('2r-semelle', M.anod, u => u.plaque(pxRR(200, 200, 12, 7), 12, { c: 1.2, trous: coins.map(([x, y]) => ({ x, y, r: 3.3, R: 5.5, h: 6.8 })) })), 'semelle', [[0, 0, -1], 40, 0]);
-  alu(at(usine('2r-platine', M.anod, u => u.plaque(pxRR(170, 170, 12, 7), 10, { c: 1, trous: [{ x: 0, y: 0, r: 13, c: 1, n: 48 }, { x: -62, y: 0, r: 5.2, c: 0.5, n: 24 }, ...vf.map(([x, y]) => ({ x, y, r: 2.75, R: 5, h: 5.7 })),
+  alu(usine('2r-semelle', M.anod, u => u.plaque(pxRR(200, 200, 12, machineForte() ? 24 : 7), 12, { c: 1.2, trous: coins.map(([x, y]) => ({ x, y, r: 3.3, R: 5.5, h: 6.8 })) })), 'semelle', [[0, 0, -1], 40, 0]);
+  alu(at(usine('2r-platine', M.anod, u => u.plaque(pxRR(170, 170, 12, machineForte() ? 24 : 7), 10, { c: 1, trous: [{ x: 0, y: 0, r: 13, c: 1, n: 48 }, { x: -62, y: 0, r: 5.2, c: 0.5, n: 24 }, ...vf.map(([x, y]) => ({ x, y, r: 2.75, R: 5, h: 5.7 })),
     ...polaire(18.75, [45, 225]).map(([x, y]) => ({ x, y, r: 1.7 })), ...polaire(18.75, [135, 315]).map(([x, y]) => ({ x, y, r: 1.6, prof: 6 })), ...polaire(25, [0, 90, 180, 270]).map(([x, y]) => ({ x, y, r: 2.05, prof: 8, bas: true })), ...polaire(b.rho, [b.ang]).map(([x, y]) => ({ x, y, r: b.r + 0.05, prof: 6.2, n: 20 }))] })), 0, 0, Hp), 'platine');
   // Flasque : contour en I (pieds et semelle haute larges, taille cintrée), poche de 4 sur la face extérieure, fenêtre
   const H = Hp - 12, I = coinsRonds([[-78, 0], [78, 0], [78, 15], [66, 36], [66, H - 36], [78, H - 15], [78, H], [-78, H], [-78, H - 15], [-66, H - 36], [-66, 36], [-78, 15]], [3, 3, 8, 18, 18, 8, 3, 3, 8, 18, 18, 8]);
   const V = coinsRonds([[-71, 7], [71, 7], [71, 13], [59, 34], [59, H - 38], [66, H - 22], [66, H - 14], [-66, H - 14], [-66, H - 22], [-59, H - 38], [-59, 34], [-71, 13]], [3, 3, 6, 18, 18, 6, 3, 3, 6, 18, 18, 6]);   // poche : la semelle haute reste pleine, les vis de la platine s'y vissent
   [-1, 1].forEach(s => alu(r2Rep(usine('2r-flasque', M.usin, u => u.plaque(I, 12, { c: 0.8, chant: { n: [0, 1], trous: [-64, 0, 64].map(x => ({ x, r: 2.55, prof: 12 })) }, poches: [{ P: V, h: 4, dans: [coinsRonds([[-49, 34], [49, 34], [49, H - 24], [-49, H - 24]], 16)] }] })), [0, s * (R2_YF - 6), 12], [0, s, 0], [0, 0, 1]), 'flasque', [[0, s, 0], 45, 0]));
   if (M === T.M) {      // pas sur le fantôme (T.G) ; ne pas lire l’opacité de M.dark : elle change en écorché et en schéma
-    const pl = pxTexMat('lab-2r', 256, 80, (c, w, h) => { c.fillStyle = '#C9CED4'; c.fillRect(0, 0, w, h); c.fillStyle = '#1E2126'; c.font = 'bold 26px sans-serif'; c.fillText('AC-2R/350', 10, 30); c.font = '16px sans-serif'; c.fillText('bras plan 2 axes · 1 kg', 10, 52); c.fillText('n° 24-0107', 10, 71); }, { roughness: 0.4, metalness: 0.5 });
-    groupePose(root, 'marquage', [[0, -1, 0], 45, 0]).add(r2Rep(pxPlan(52, 16, pl, 0, 0, 0), [0, -R2_YF - 2.2, 12 + 20.5], [0, -1, 0], [0, 0, 1]));      // plaque constructeur, au fond de la poche du flasque avant
+    const k = machineForte() ? 5 : 1, pl = pxTexMat('lab-2r', 256 * k, 80 * k, c => { c.scale(k, k); c.fillStyle = '#C9CED4'; c.fillRect(0, 0, 256, 80); c.fillStyle = c.strokeStyle = '#14161A'; c.font = 'bold 25px sans-serif'; c.fillText('AC-2R/350', 22, 29); c.font = '15px sans-serif'; c.fillText('bras plan 2 axes · 1 kg', 22, 50); c.fillText('n° 24-0107', 22, 70); c.lineWidth = 1.2; c.strokeRect(3, 3, 250, 74); }, { roughness: 0.4, metalness: 0.5 });      // machine forte : cinq points par point, le texte reste net en gros plan
+    groupePose(root, 'marquage', [[0, -1, 0], 45, 0]).add(r2Rep(pxPlan(51.4, 15.4, pl, 0, 0, 0), [0, -R2_YF - 2.62, 12 + 20.5], [0, -1, 0], [0, 0, 1]),      // plaque constructeur : tôle de 0,6 au fond de la poche du flasque avant, deux rivets
+      usine('2r-plaque', M.usin, u => { u.repere([0, -R2_YF - 2, 12 + 20.5], [0, -1, 0], [1, 0, 0]).plaque(pxRR(52, 16, 1), 0.6, { c: 0.15 }); [-23.6, 23.6].forEach(x => u.repere([x, -R2_YF - 2.6, 12 + 20.5], [0, -1, 0]).tour([[0, 0], [1.3, 0], [1.3, 0.2, 0.1], [0.9, 0.7, 0.3], [0, 0.8]], { n: 14 })); }));
     groupePose(root, 'vis_fixation', [[0, 0, 1], 30, 0]).add(...lotVis(M, 6, 12, coins.map(p => [...p, 12 - 6.8])));
     groupePose(root, 'r2_vis_flasque', [[0, 0, 1], 60, 0]).add(...lotVis(M, 5, 14, vf.map(p => [...p, Hp + 10 - 5.7])));
   }
@@ -267,15 +309,18 @@ function r2Rep(o, p, d, u) {
 // codeur AMP D-2100D 1-1318115-6 (18 × 12,6 × 30,6). Prises : boîtiers 3-178129-6 (K240) et 1-1318118-6 (K241) ; leurs cotes (19 × 17 × 14 et 16 × 11 × 14), le
 // manchon de 10 mm sur le câble et le nez de la prise (6 mm de plus) sont déduits. Rend le groupe et la longueur utile (bout de la prise). Deux mailles : la fiche, la prise.
 function r2Prise(M, puiss) {
-  const g = new THREE.Group(), N = M.gaine || M.cable, G = M.gaineG || N, bloc = (u, lx, ly, z0, z1, y = 0, c = 0.6) => { u.repere([0, y, 0]).plaque(pxRR(lx, ly, 0.9, 2), z1 - z0, { z: z0, c }); u.repere(); };
-  const manchon = (u, r) => u.tour([[0, -10], [r, -10, 1], [r, 0], [0, 0]], { n: 18 }), nez = (u, a, b, z) => u.tour([[0, z], [a, z], [b, z + 4, 0.6], [0, z + 4]], { n: 18 });
+  const g = new THREE.Group(), N = M.gaine || M.cable, G = M.gaineG || N, fin = machineForte(), bloc = (u, lx, ly, z0, z1, y = 0, c = 0.6, x = 0) => { u.repere([x, y, 0]).plaque(pxRR(lx, ly, Math.min(0.9, lx / 3, ly / 3), fin ? 4 : 2), z1 - z0, { z: z0, c }); u.repere(); };
+  // Machine forte, de près (DÉDUIT, pratique des boîtiers moulés) : nervures des flancs, rainures du verrou où l'on appuie, glissières du verrou de la prise, manchons à gorges
+  const cotes = (u, x, z0, z1, ys) => { if (fin) [-1, 1].forEach(s => ys.forEach(y => bloc(u, 1.2, 1.3, z0, z1, y, 0.3, s * x))); }, stries = (u, l, y, z) => { if (fin) for (let k = 0; k < 4; k++) bloc(u, l, 0.7, z + 1.5 * k, z + 1.5 * k + 0.8, y, 0.2); };
+  const gorges = (r0, z0, r1, z1, n) => fin ? Array.from({ length: n }, (_, k) => { const f = q => (k + q) / n, r = q => r0 + (r1 - r0) * f(q), z = q => z0 + (z1 - z0) * f(q); return [[r(0.1), z(0.1), 0.15], [r(0.55), z(0.55), 0.15], [r(0.6) - 0.45, z(0.6), 0.1], [r(0.95) - 0.45, z(0.95), 0.1]]; }).flat() : [];
+  const manchon = (u, r) => u.tour([[0, -10], [r, -10, 1], ...gorges(r, -8.6, r, -1, 4), [r, 0], [0, 0]], { n: 18 }), nez = (u, a, b, z) => u.tour([[0, z], [a, z], [b, z + 4, 0.6], [0, z + 4]], { n: 18 });
   if (puiss) {
-    g.add(usine('2r-fiche-p', N, u => { manchon(u, 4); bloc(u, 22, 20, 0, 25); bloc(u, 26, 22, 25, 29.3); bloc(u, 21, 19, 29.3, 34); bloc(u, 8, 2, 5, 19, 10.8, 0.4); }),      // corps, collerette, nez, verrou
-      usine('2r-prise-p', G, u => { bloc(u, 19, 17, 34, 47); bloc(u, 7, 1.6, 36, 44, 9.1, 0.3); nez(u, 4.2, 2.9, 47); }));                                                    // prise du câble, son verrou
+    g.add(usine('2r-fiche-p', N, u => { manchon(u, 4); bloc(u, 22, 20, 0, 25); bloc(u, 26, 22, 25, 29.3); bloc(u, 21, 19, 29.3, 34); bloc(u, 8, 2, 5, 19, 10.8, 0.4); cotes(u, 11, 2.5, 17, [-6, -2, 2, 6]); stries(u, 6.4, 11.9, 6); if (fin) bloc(u, 13, 1.4, 20.4, 22.4, 10.2, 0.3); }),      // corps, collerette, nez, verrou
+      usine('2r-prise-p', G, u => { bloc(u, 19, 17, 34, 47); bloc(u, 7, 1.6, 36, 44, 9.1, 0.3); nez(u, 4.2, 2.9, 47); cotes(u, 9.5, 36, 45.4, [-5, 0, 5]); stries(u, 5.6, 10, 37); if (fin) [-1, 1].forEach(s => bloc(u, 1.3, 2.4, 35, 46, 9, 0.3, s * 5.4)); }));                                                    // prise du câble, son verrou
     return { g, L: 51, h: 20, w: 22 };
   }
-  g.add(usine('2r-fiche-c', N, u => { manchon(u, 4); bloc(u, 18, 12.6, 0, 24); bloc(u, 16.4, 11.4, 24, 30.6); bloc(u, 6, 2.2, 8, 20, 7.2, 0.4); }),                              // corps, nez, verrou
-    usine('2r-prise-c', G, u => { bloc(u, 16, 11, 30.6, 43.6); bloc(u, 6, 1.6, 32.6, 40.6, 6.2, 0.3); nez(u, 3.8, 2.6, 43.6); }));
+  g.add(usine('2r-fiche-c', N, u => { manchon(u, 4); bloc(u, 18, 12.6, 0, 24); bloc(u, 16.4, 11.4, 24, 30.6); bloc(u, 6, 2.2, 8, 20, 7.2, 0.4); cotes(u, 9, 8.5, 18.5, [-3.4, 0, 3.4]); stries(u, 4.6, 8.4, 9); }),                              // corps, nez, verrou
+    usine('2r-prise-c', G, u => { bloc(u, 16, 11, 30.6, 43.6); bloc(u, 6, 1.6, 32.6, 40.6, 6.2, 0.3); nez(u, 3.8, 2.6, 43.6); cotes(u, 8, 32.4, 42, [-2.6, 2.6]); stries(u, 4.6, 7.1, 33.4); if (fin) [-1, 1].forEach(s => bloc(u, 1.2, 2.2, 31.6, 42.6, 6, 0.3, s * 4.6)); }));
   return { g, L: 47.6, h: 12.6, w: 18 };
 }
 // Presse-étoupe métallique creux (laiton nickelé) pour un câble de rayon rc, filetage M12 ou M16 × 1,5, vissé dans une paroi en z = 0, câble vers +z. Cotes [LAPP], SKINTOP MS-M : M12, clé 16,
