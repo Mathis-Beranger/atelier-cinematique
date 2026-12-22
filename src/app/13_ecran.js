@@ -40,16 +40,8 @@ function bandBuild(R) {
   Object.assign(UI, { gl: null, cx: '', calc: '', agi: false, xk: 0, qi: Math.min(1, R.joints.length - 1) });
   const ct = $('bc-tr');
   $('bc-q').innerHTML = `<div class="tete"><div><h2>Moteurs</h2><p>Espace articulaire</p></div><span class="role" id="role-q"></span></div><div class="rgs">${R.joints.map((J, i) => bdRow(R, 'q', i)).join('')}</div>`;
-  ct.innerHTML = `<div class="bc-h"><span class="k" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 14.5C6 7.5 11 5.5 15.5 5.5"/><circle cx="4.5" cy="14.5" r="1.9" fill="currentColor" stroke="none"/><circle cx="15.5" cy="5.5" r="1.9" fill="currentColor" stroke="none"/></svg></span><span><b>Trajectoire A → B</b><small>deux points, deux façons d’y aller</small></span>${R.cycle ? '<button type="button" class="link" id="trCy" title="Cycle de référence des robots de prise et dépose : monter de 25 mm, traverser 305 mm, redescendre, puis revenir">Cycle 25-305-25</button>' : ''}</div>
-    <div class="tr-ab">${['A', 'B'].map((nm, k) => `<div class="tr-p"><i>${nm}</i><span><b id="tr-${k}"></b><button type="button" class="link" data-take="${k}" title="Le point ${nm} prend la pose actuelle du robot">prendre la pose actuelle</button></span></div>`).join('')}</div>
-    <div class="tr-go"><button type="button" id="trJ" title="Les moteurs vont tout droit de A à B, chacun à son rythme, et arrivent ensemble">▶ MoveJ</button><button type="button" id="trL" title="L’outil va en ligne droite de A à B">▶ MoveL</button><button type="button" id="trC" title="MoveJ, puis MoveL : les deux traces restent pour comparer">▶ Comparer les deux</button></div>
-    <div class="tr-leg" id="tr-leg"><span class="q"><i></i><b>MoveJ</b> les angles vont tout droit, l’outil fait une courbe</span><span class="x"><i></i><b>MoveL</b> l’outil va tout droit, les angles font des courbes</span></div>
-    <div class="tr-cmp" id="tr-cmp" hidden></div>
-    <div class="tr-run" id="tr-run" hidden><div class="tr-bar"><i id="tr-bi"></i></div><div class="tr-st"><span id="tr-s1"></span><span id="tr-s2"></span></div></div>
-    <p class="tr-msg" id="tr-msg" aria-live="polite"></p>`;
+  courbesBuild(R);                                              // carte des deux mouvements : 13_ecran_courbes.js
   BD.rows = {}; bdRegister('#bc-q');
-  BD.trBtns = [$('trJ'), $('trL'), $('trC'), ...ct.querySelectorAll('[data-take]'), $('trCy')].filter(Boolean);
-  BD.tr0 = $('tr-0'); BD.tr1 = $('tr-1'); BD.trMsg = $('tr-msg');
   outilBuild(R);
   if (window.layoutSync) layoutSync();
 }
@@ -148,15 +140,6 @@ function bdAxis(R, sp, i, v) {
 // Début et fin d'un réglage : un seul « annuler » par geste, repère outil figé pendant qu'on tient la ligne
 function bdPrend(R, sp) { padMark(R); if (sp === 'f' && repNom(R) === 'outil' && !REP.fo) REP.fo = poseBase(R); }
 function bdPose(sp) { REP.fo = null; if (sp === 'u') ufSave(); }
-// ---------- Trajectoire A → B : on rejoint A en douceur, puis MoveJ, MoveL ou les deux ----------
-function trRun(R, kinds) {
-  if (playing) return;
-  bdGeste(); guideMark('traj');
-  if (R.poses.length < 2) abDefaut(R, true);
-  const A = R.poses[0], steps = [];
-  kinds.forEach(k => { steps.push(() => bdGoQ(R, A.q)); steps.push(() => runChain(R, k)); });
-  BD.next = steps; BD.nextT = 0;
-}
 function bdGoQ(R, q) { if (R.mode !== 'joint') setMode(R, 'joint'); tryQ(R, Q => { q.forEach((v, i) => { Q[i] = v; }); }); R.msg = null; }
 // Appelé à chaque image : enchaîne les mouvements de la file quand le précédent est fini (trajectoire jouée, robot arrivé)
 function bdTick(now) {
@@ -248,8 +231,6 @@ function ecranSet(e) {
   const av = UI.ecran; UI.ecran = e; document.body.dataset.ecran = e;
   qsa('#ecrans [data-ecran]').forEach(b => { if (b.dataset.ecran === e) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   $('side').hidden = e !== 'programme'; document.body.classList.toggle('wkon', e === 'programme'); if (av === 'programme') prgSet(false);
-  if (e === 'courbes') { curvesOpen = true; const d = $('cvbox'); if (d) d.open = true; setPane('ana', true); panel.hidden = window.innerWidth < 1200; }      // fenêtre étroite : le pupitre s'ouvre depuis Plus
-  else if (av === 'courbes') panel.hidden = true;
   if (ECRANS[av] && ECRANS[av].sortir) ECRANS[av].sortir(cur);
   if (ECRANS[e] && ECRANS[e].entrer) ECRANS[e].entrer(cur);
   if (window.layoutSync) layoutSync(); refresh();
@@ -298,21 +279,6 @@ function guideSync() {
 }
 function tourShow(i) { if (i < 0) guideClose(); else guideStart(); }     // ancien nom (scripts de capture)
 // ---------- Synchronisation, appelée par refresh() ----------
-function poseTxt(R, p) {
-  if (R.joints.length <= 3) return R.joints.map((J, i) => `${sub(J.label)} ${J.unit === '°' ? fr(p.q[i], 0) + '°' : frInt(p.q[i]) + ' mm'}`).join(' · ');
-  return ['x', 'y', 'z'].map((n, i) => `${n} ${frInt(p.tip[i])}`).join(' · ') + ' mm';
-}
-// Comparatif de la carte Trajectoire : une ligne par mouvement déjà joué (barre = durée, à la même échelle), puis qui gagne sur quoi
-function trCmp(R) {
-  const ts = ['J', 'L'].map(k => R.traces.find(t => t.kind === k)).filter(Boolean); if (!ts.length) return '';
-  const Tm = Math.max(...ts.map(t => t.law.T), 1e-6);
-  let h = ts.map(t => { const f = t.fail, w = (f ? clamp(f.t, 0.04, 1) : 1) * t.law.T / Tm * 100; return `<div class="tr-c ${t.kind === 'J' ? 'q' : 'x'}${f ? ' bad' : ''}" title="${t.kind === 'J' ? 'MoveJ : les angles vont tout droit, l’outil fait une courbe' : 'MoveL : l’outil va tout droit, les angles font des courbes'}"><b>${t.label}</b><span class="bar"><i style="width:${w.toFixed(1)}%"></i></span><span class="v">${f ? `interrompu à ${Math.round(f.t * 100)} %` : `<b>${fr(t.law.T, 2)} s</b> · ${frInt(t.len)} mm`}</span></div>`; }).join('');
-  if (ts.length === 2 && !ts[0].fail && !ts[1].fail) {
-    const dT = ts[0].law.T - ts[1].law.T, dL = ts[0].len - ts[1].len;
-    h += `<p class="tr-v">${Math.abs(dT) < 0.005 ? 'Même durée' : `<b>${dT < 0 ? 'MoveJ' : 'MoveL'}</b> arrive ${fr(Math.abs(dT), 2)} s plus tôt`} · ${Math.abs(dL) < 0.5 ? 'même longueur de chemin' : `<b>${dL < 0 ? 'MoveJ' : 'MoveL'}</b> fait ${frInt(Math.abs(dL))} mm de chemin en moins`}</p>`;
-  }
-  return h;
-}
 const MOT = t => `<button type="button" class="mot" aria-label="Définition : ${t}"><i>?</i><span>${t}</span></button>`;
 function roleSync(id, toi, a, b) { const e = $(id), t = toi ? a : b; if (e.textContent !== t) { e.textContent = t; e.className = 'role ' + (toi ? 'toi' : 'lui'); } }
 // Phrase du haut : quoi faire, puis ce qui vient d'être réglé et ce que le robot a calculé
@@ -404,20 +370,6 @@ function bandSync(R) {
   const es = R.id + '|' + essaiCur + '|' + busy;
   if (BD.es !== es) { BD.es = es; $('essais').innerHTML = ESSAIS[R.id].map((E, i) => `<button type="button" data-es="${i}" aria-pressed="${essaiCur === i}"${busy ? ' disabled' : ''}><b>${E.n}</b><span>${E.s}</span></button>`).join(''); }
   $('wsbtn').setAttribute('aria-pressed', showWS); $('ellbtn').setAttribute('aria-pressed', ellOn);
-  // Carte trajectoire
-  [BD.tr0, BD.tr1].forEach((b, k) => { if (!b) return; const p = R.poses[k], h = p ? poseTxt(R, p) : 'pas encore posé'; if (b._h !== h) { b._h = h; b.innerHTML = h; } b.classList.toggle('no', !p); });
-  const P = playing && playing.R === R ? playing : null, tr = P && P.trace, run = !!tr && !P.prog;
-  const cmp = run ? '' : trCmp(R), ce = $('tr-cmp');
-  if (BD.cmp !== cmp) { BD.cmp = cmp; ce.innerHTML = cmp; ce.classList.toggle('deux', cmp.includes('tr-v')); }
-  ce.hidden = !cmp; $('tr-run').hidden = !run; $('tr-leg').hidden = run || !!cmp;
-  if (run) {
-    const pr = clamp((performance.now() - P.t0) / P.dur, 0, 1), to = R.poses[Math.min(R.poses.length - 1, (R.seg || 0) + 1)], c = tr.kind === 'J' ? 'var(--q)' : 'var(--x)';
-    const bi = $('tr-bi'); bi.style.width = (pr * 100).toFixed(1) + '%'; bi.style.background = c;
-    $('tr-s1').textContent = tr.kind === 'C' ? tr.label : `${tr.label} · en route vers ${to ? to.name : 'B'}`;
-    $('tr-s2').textContent = `${fr(tr.tNow || 0, 1)} s / ${fr(tr.law.T, 1)} s${tr.slow > 1.05 && !CALM.matches ? ` · ralenti ×${fr(tr.slow, 1)}` : ''}`;
-  }
-  for (let k = 0; k < BD.trBtns.length; k++) BD.trBtns[k].disabled = busy;
-  const m = BD.trMsg, mt = !run && R.msg && !R.msg.bad ? R.msg.text : ''; if (m && m._h !== mt) { m._h = mt; m.innerHTML = mt; }
   // Menu Plus, panneaux posés sur la scène
   if (!BD.act) BD.act = { ws: qsa('#settings [data-act="ws"]'), ell: qsa('#settings [data-act="ell"]'), panel: qsa('#settings [data-act="panel"]'), pad: qsa('#settings [data-act="pad"]') };
   BD.act.ws.forEach(b => b.setAttribute('aria-pressed', showWS));
@@ -426,7 +378,7 @@ function bandSync(R) {
   BD.act.pad.forEach(b => b.setAttribute('aria-pressed', document.body.classList.contains('padon')));
   const wp = $('wk-prgtog'); if (wp) wp.setAttribute('aria-pressed', prgShow);
   if (FB.ok) R.gestG.visible = UI.trace;
-  $('trbtn').setAttribute('aria-pressed', UI.trace); $('lblchip').setAttribute('aria-pressed', LBL !== 'aucune'); if ($('robotsel').value !== R.id) $('robotsel').value = R.id; aspectSync();
+  $('trbtn').setAttribute('aria-pressed', UI.trace); if ($('robotsel').value !== R.id) $('robotsel').value = R.id; aspectSync();
   if (drawer.hidden === prgShow) drawer.hidden = !prgShow;
   guideSync();
   const X = ECRANS[UI.ecran]; if (X && X.sync) X.sync(R);
@@ -491,14 +443,6 @@ function bandSync(R) {
     if (b.id === 'cartebtn') { UI.carte = UI.carte === 'post' ? 'calc' : 'post'; refresh(); $('cartebtn').focus({ preventScroll: true }); return; }
     if (b.id === 'calctout') { calcOpen = true; const d = $('calcbox'); if (d) d.open = true; setPane('ana', true); panelShow(true); return; }
     if (b.classList.contains('chip')) { bdGeste(); setMode(R, 'op'); if (R.mode === 'op') { R.cfg = { ...R.cfg, [b.dataset.key]: +b.dataset.v }; solveCurrent(R); } R.msg = null; refresh(); return; }
-    if (b.dataset.take !== undefined) {
-      const k = +b.dataset.take, p = mkPose(R, R.q); if (!p) { R.msg = { bad: true, text: 'Cette posture n’a pas de pose d’outil valable.' }; refresh(); return; }
-      if (R.poses.length < 2) abDefaut(R, true);
-      R.poses[k] = p; posNames(R); R.seg = 0; R.traces = R.traces.filter(t => t.kind === 'P'); rebuildTraces(R); R.msg = null; refresh(); return;
-    }
-    const kinds = { trJ: ['J'], trL: ['L'], trC: ['J', 'L'] }[b.id];
-    if (kinds) { trRun(R, kinds); refresh(); return; }
-    if (b.id === 'trCy') { bdGeste(); runCycle(R); }
   });
   $('essais').addEventListener('click', e => { const b = e.target.closest('[data-es]'); if (b) essaiGo(+b.dataset.es); });
   $('ellbtn').addEventListener('click', () => { ellSet(!ellOn); refresh(); });
@@ -510,7 +454,6 @@ function bandSync(R) {
   $('seulbtn').addEventListener('click', () => { const on = document.body.classList.toggle('seul'); $('seulbtn').setAttribute('aria-pressed', on); if (window.layoutSync) layoutSync(); });
   $('departbtn').addEventListener('click', () => { robotReset(cur); refresh(); });
   $('trbtn').addEventListener('click', () => { UI.trace = !UI.trace; refresh(); });
-  $('lblchip').addEventListener('click', () => { LBL = LBL === 'aucune' ? 'essentielles' : 'aucune'; lblSync(); memoriser('atelier2-labels', LBL); refresh(); });
   $('keep2').addEventListener('click', () => $('keep').showModal()); $('guide2').addEventListener('click', () => guideStart());
   document.body.dataset.volet = 'q';
   $('volets').addEventListener('click', e => { const b = e.target.closest('[data-volet]'); if (!b) return; document.body.dataset.volet = b.dataset.volet; qsa('#volets [data-volet]').forEach(x => x.setAttribute('aria-pressed', x === b)); if (window.layoutSync) layoutSync(); });
