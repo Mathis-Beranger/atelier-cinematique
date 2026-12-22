@@ -1339,3 +1339,23 @@ Aucun document ne montre ces détails ; formes courantes du commerce, cotes choi
 Architecture de la série MHF2 de SMC ([SMC-MHF2]) : corps d'aluminium plat, deux vérins opposés dans l'épaisseur, table en T sur guidage linéaire, doigts rapportés, deux orifices sur le
 petit côté. **DÉDUIT** (aucune taille du catalogue ne couvre l'ouverture de l'atelier) : corps 120 × 50 × 11,3, pistons φ 8 à ±19,5, course 2 × 22 ; la MHF2-12D2 fait 104 × 40 × 25 pour 48 de course.
 L'épaisseur vient des ateliers : les pièces saisies montent à 30 mm au-dessus du point piloté et la bride est à 41,5 ; l'ancienne pince, plus haute, entrait de 5 mm dans la pièce.
+
+### Portique du Delta, vis filetées, prises détaillées, opacité de l'inspecteur (2026-12-22, DÉDUIT sauf mention)
+
+- **Opacité** : quand l'inspecteur ouvre un robot, seuls ses carters se vitrent (`INSP_VITREES`, `src/inspecteur/insp.js`). Au 2R : la lanterne. Au Delta : le capot haut et son regard. Les bras, les barres,
+  le bâti, la nacelle et la visserie portent le mécanisme : ils restent opaques, sinon le bras semblait flotter dans le vide.
+- **Portique** (`pxPortique`, `src/postes/cellule.js`) : le manuel de l'IRB 360 laisse le cadre au client, tout est donc **déduit**. Profilés de 70 × 70 et 70 × 60 à une rainure de 10 par face (extrudés, plus de bandes
+  noires collées), équerres de fonderie nervurées 56 × 44 × 44 à vis M8 aux nœuds, bouchons de bout, platines. Dans l'image photo de l'inspecteur, sans cellule autour, les montants s'arrêtent sur la table
+  (`DELTA_SITE.tableZ`) et y sont boulonnés ; dans l'atelier ils descendent au sol comme avant. Les cotes de `DELTA_SITE.boxes` ne changent pas.
+- **Câble de la baie** : il sort du panneau, monte sous la poutre haute et se branche sur une embase vissée au portique (`PORTIQUE_PRISE`) ; de l'autre côté il suit la poutre puis le montant, tenu par des colliers,
+  jusqu'à un boîtier. Chemin, embase, boîtier et colliers : déduits.
+- **Vis** : filet au profil métrique de l'ISO 68-1 (pas gros de l'ISO 261), longueur filetée 2d + 12 (ISO 4762), pour les vis du 2R et du Delta. Seulement dans l'inspecteur et sur une machine forte
+  (`Usinage.filets`) ; ailleurs la tige reste un cylindre.
+- **Prises AMP des moteurs du 2R et prises des moteurs du Delta** : nervures de prise, rainures du verrou, glissières, gorges des manchons, joint des demi-coques, sur une machine forte seulement. L'encombrement ne change
+  pas ; le relief est déduit de la pratique des boîtiers moulés.
+- **Plaque du 2R** : tôle de 0,6 à deux rivets, texte dessiné à cinq fois la finesse sur une machine forte.
+- **Carte de mesure du Delta** (`deltaCarte`, machine forte) : circuit 72 × 58 × 1,6 sur quatre entretoises, deux microcontrôleurs et cinq circuits à pattes, quartz, condensateurs, composants de surface, deux connecteurs à
+  broches, la pile dans ses colliers. Le manuel ne donne que la fonction de la carte (DSQC 633A) et sa pile ([ABB-MAN] § 3.4.1) : l'implantation et les tracés sont **déduits**, et la carte ne porte pas de marque ABB.
+- **Ressorts de compression** (`ressort`) : bouts rapprochés et meulés (forme de l'EN 15800), à la tige du stylo du 2R et au compensateur de la ventouse ; diamètres et fils inchangés, donc toujours déduits.
+- **Câbles** : rayon de courbure de 17 mm au moins au moteur 1 du 2R (φ 6,4) ; au Delta, 13 mm pour la puissance (φ 10) et 21 mm pour le codeur (φ 4). Le dessous du capot n'en laisse pas plus au câble de puissance : c'est
+  moins qu'un vrai câble souple n'en demanderait.
