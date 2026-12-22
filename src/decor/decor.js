@@ -165,6 +165,60 @@ const DECOR_GLSL = `
 		return texture2D( fMap, vec2( fract( 0.5 - az * 0.15915494 ), 0.5 + el * 0.31830989 ) ).rgb * fK;
 	}`;
 function decorUniforms() { return { fMap: { value: DECOR.fondTex }, fC: DECOR.uC, fK: DECOR.uK, fLacet: { value: DECOR.fond.lacet } }; }
+// Sans carte graphique (classe « logiciel »), le sol remplit l'écran et coûtait à lui seul un tiers de l'image. Il est plat : ciel, reflets diffus et lampes y sont les mêmes
+// partout, calculés une fois par sommet ; il ne reste par pixel que la couleur du béton, l'ombre et la photo (au-delà de 7,5 m, la photo seule). Choisi avant la
+// première image (reflet rasant du béton : 0,026 + 0,18 (1 − cos θ)⁵, ajusté sur la matière complète, écart moyen sous 4/255 dans toutes les vues), et pas si l'on a demandé « haute » ou « ultra » : aucun programme d'ombrage recompilé en changeant de palier.
+const decorLeger = () => !!T.machine && T.machine.classe === 'logiciel' && T.quality !== 'haute' && T.quality !== 'ultra';
+function decorSolSimple() {
+  const c = col('#E9E7E3'), U = THREE.UniformsUtils.merge([THREE.UniformsLib.lights]);
+  Object.assign(U, decorUniforms(), { fR: { value: new THREE.Vector2(3200, 7500) }, sCol: { value: c }, sMap: { value: DECOR.mats.beton.map }, sEnv: { value: DECOR.env } });
+  const m = new THREE.ShaderMaterial({ uniforms: U, lights: true, fog: false,
+    vertexShader: `#define ENVMAP_TYPE_CUBE_UV
+#include <common>
+#include <encodings_pars_fragment>
+#include <bsdfs>
+#include <lights_pars_begin>
+#include <shadowmap_pars_vertex>
+vec4 envMapTexelToLinear( vec4 v ) { return RGBEToLinear( v ); }
+#include <cube_uv_reflection_fragment>
+uniform sampler2D sEnv; varying vec3 vFw, vA, vK; varying vec2 vS;
+void main() {
+	#include <beginnormal_vertex>
+	#include <defaultnormal_vertex>
+	#include <begin_vertex>
+	#include <project_vertex>
+	#include <worldpos_vertex>
+	#include <shadowmap_vertex>
+	vec3 n = normalize( transformedNormal ); vFw = worldPosition.xyz; vS = uv; vK = vec3( 0.0 );
+	vA = textureCubeUV( sEnv, vec3( 0.0, 0.0, 1.0 ), 1.0 ).rgb;
+	#if NUM_HEMI_LIGHTS > 0
+	vA += mix( hemisphereLights[ 0 ].groundColor, hemisphereLights[ 0 ].skyColor, 0.5 + 0.5 * dot( n, hemisphereLights[ 0 ].direction ) );
+	#endif
+	#if NUM_DIR_LIGHTS > 0
+	vK = directionalLights[ 0 ].color * saturate( dot( n, directionalLights[ 0 ].direction ) );
+	#pragma unroll_loop_start
+	for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) { vA += directionalLights[ i ].color * saturate( dot( n, directionalLights[ i ].direction ) ); }
+	#pragma unroll_loop_end
+	vA -= vK;
+	#endif
+}`,
+    fragmentShader: `#include <common>
+#include <packing>
+#include <bsdfs>
+#include <lights_pars_begin>
+#include <shadowmap_pars_fragment>
+#include <shadowmask_pars_fragment>
+uniform sampler2D fMap, sMap; uniform vec3 fC, sCol; uniform float fK, fLacet; uniform vec2 fR; varying vec3 vFw, vA, vK; varying vec2 vS;` + DECOR_GLSL + `
+void main() {
+	float f = smoothstep( fR.x, fR.y, length( vFw.xy - fC.xy ) );
+	vec3 b = sRGBToLinear( texture2D( sMap, vS ) ).rgb * sCol; float r = 1.0 - ( cameraPosition.z - vFw.z ) / distance( cameraPosition, vFw ), r2 = r * r;
+	gl_FragColor = vec4( f < 1.0 ? ( b + 0.026 + 0.18 * r2 * r2 * r ) * ( vA + vK * getShadowMask() ) : vec3( 0.0 ), 1.0 );
+	#include <tonemapping_fragment>
+	#include <encodings_fragment>
+	if ( f > 0.0 ) gl_FragColor.rgb = mix( gl_FragColor.rgb, decorFond( vFw ), f );
+}` });
+  m.color = c; return m;
+}
 function decorFond(vis = true) {
   const F = DECOR.fond, h = F.hauteur, R = F.rayon, g = new THREE.SphereGeometry(R, 128, 64).rotateX(Math.PI / 2), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) if (p.getZ(i) < -h) p.setZ(i, -h - 4);                     // sous l'horizon de l'appareil : le sol de l'entrepôt, à plat
@@ -174,15 +228,15 @@ function decorFond(vis = true) {
     fragmentShader: 'uniform sampler2D fMap; uniform vec3 fC; uniform float fK, fLacet; varying vec3 vW;' + DECOR_GLSL + '\nvoid main() { gl_FragColor = vec4( decorFond( vW ), 1.0 ); }' });
   const dome = at(new THREE.Mesh(g, m), 0, 0, h); dome.frustumCulled = false; dome.renderOrder = -10; dome.visible = vis; T.hall.add(dome); DECOR.dome = dome;
   // Sol en béton photo autour des cellules, qui se fond dans le sol de la photo entre 3,2 et 7,5 m du robot
-  const sm = photoMat('beton', { c: '#E9E7E3' }), sol = new THREE.Mesh(uvWorld(new THREE.CircleGeometry(R * 0.6, 96), photoTile('beton')), sm);
-  if (!DECOR.ok && DECOR.mats.beton) { photoApply(sm); const idx = DECOR.wait.indexOf(sm); if (idx >= 0) DECOR.wait.splice(idx, 1); }
-  sm.onBeforeCompile = sh => {
+  const simple = decorLeger(), sm = simple ? decorSolSimple() : photoMat('beton', { c: '#E9E7E3' }), sol = new THREE.Mesh(uvWorld(new THREE.CircleGeometry(R * 0.6, 96), photoTile('beton')), sm);
+  if (!simple && !DECOR.ok && DECOR.mats.beton) { photoApply(sm); const idx = DECOR.wait.indexOf(sm); if (idx >= 0) DECOR.wait.splice(idx, 1); }
+  if (!simple) sm.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, decorUniforms(), { fR: { value: new THREE.Vector2(3200, 7500) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFw;').replace('#include <project_vertex>', '#include <project_vertex>\n\tvFw = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFw; uniform sampler2D fMap; uniform vec3 fC; uniform float fK, fLacet; uniform vec2 fR;' + DECOR_GLSL)
       .replace('#include <encodings_fragment>', '#include <encodings_fragment>\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, decorFond( vFw ), smoothstep( fR.x, fR.y, length( vFw.xy - fC.xy ) ) );');
   };
-  sm.customProgramCacheKey = () => 'decor-sol';
+  if (!simple) sm.customProgramCacheKey = () => 'decor-sol';
   sol.receiveShadow = true; sol.position.z = -0.6; sol.visible = vis; T.hall.add(sol); DECOR.sol = sol;
   (T.surf = T.surf || []).push({ m: sm, day: sm.color.clone(), night: col('#6A6C70') });
 }

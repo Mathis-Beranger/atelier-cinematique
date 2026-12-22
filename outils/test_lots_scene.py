@@ -18,15 +18,15 @@ from pilote_chromium import ScenePage  # noqa: E402
 
 PREPARE = r"""
   window.att = ms => new Promise(f => setTimeout(f, ms)); window.boucle = window.frame; if (window.guideClose) guideClose();
-  window.figer = () => { window.frame = () => {}; }; window.repartir = () => { window.frame = window.boucle; requestAnimationFrame(window.boucle); };
+  window.figer = () => { window.frame = () => {}; if (QMOUV.on) { QMOUV.on = false; T.renderer.setPixelRatio(pxRatio()); } }; window.repartir = () => { window.frame = window.boucle; requestAnimationFrame(window.boucle); };
   window.lire = () => { const g = T.renderer.getContext(), w = g.drawingBufferWidth, h = g.drawingBufferHeight, b = new Uint8Array(4 * w * h); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, b); return b; };
   // part des pixels (%) qui changent de plus de 8/255 entre deux images
   window.ecart = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) > 8) n++; return 400 * n / a.length; };
   window.plein = b => { let s = 0; for (let i = 0; i < b.length; i += 4) s += b[i] > 12 || b[i + 1] > 12 || b[i + 2] > 12 ? 1 : 0; return 400 * s / b.length; };
-  // même scène dessinée avec les lots puis sans : [écart, lots montrés, appels avec, appels sans, part de l'image non noire]
+  // même scène dessinée avec les lots puis avec toutes les pièces qu'ils remplacent (celles qu'un palier bas ne dessine pas comprises) : [écart, lots montrés, appels avec, appels sans, part de l'image non noire]
   window.deux = (sc, cam, ens) => { const R = T.renderer, dess = () => { R.shadowMap.needsUpdate = true; R.render(sc, cam); return [lire(), R.info.render.calls]; };
-    const L = ens.flatMap(E => E.lots.filter(l => l.actif && l.mesh.visible)), a = dess(); L.forEach(l => lotMontrer(l, false)); const b = dess(); L.forEach(l => { lotMontrer(l, true); l.mesh.visible = true; });
-    return [ecart(a[0], b[0]), L.length, a[1], b[1], plein(b[0])]; };
+    const L = ens.flatMap(E => E.lots.filter(l => l.actif)), vu = L.map(l => l.mesh.visible), a = dess(); L.forEach(l => lotMontrer(l, false)); const b = dess(); L.forEach((l, i) => { lotMontrer(l, true); l.mesh.visible = vu[i]; });
+    return [ecart(a[0], b[0]), vu.filter(Boolean).length, a[1], b[1], plein(b[0])]; };
   window.calmer = async f => { for (let k = 0; k < 400; k++) { f(); await att(15); if (k > 8 && lotsCalme()) break; } f(); };
   window.atelier = async (id, js) => { repartir(); if (INSP.on) inspClose(); schema = false; ecorche = false; selectRobot(id); await robotPret(id, 1); const R = byId[id]; if (R.wk) { R.wk = null; wkScene(R); }
     js(R); await att(900); for (let k = 0; k < 200 && window.atelierCalme === false; k++) await att(50); figer(); await att(60); T.cam.on = false; T.dt = 100; for (let k = 0; k < 40; k++) syncScene(); await calmer(syncScene);
@@ -105,6 +105,30 @@ class Lots(ScenePage):
         v = self.val('ombres')
         self.assertEqual((v['repos'], v['camera']), (0, 0))
         self.assertGreaterEqual(v['bouge'], self.BOUGE)
+
+
+class SolLogiciel(ScenePage, unittest.TestCase):
+    """Sans carte graphique, le sol a un programme plus court (decorSolSimple, src/decor/decor.js) : il doit se dessiner, et avoir la teinte de la matière complète."""
+    PARAMS, PREPARE, CALME, PAUSE = '?machine=logiciel&qualite=mini', PREPARE, True, 1500
+    CONTROLES = {'sol': r"""async () => { selectRobot('r6'); await att(800); figer(); await att(60); const sol = DECOR.sol, m0 = sol.material, plein = photoMat('beton', { c: '#E9E7E3' }), out = { type: m0.type, reflets: /float mipF = 0\.0;/.test(THREE.ShaderChunk.cube_uv_reflection_fragment) };
+      const c = new THREE.PerspectiveCamera(40, 1.5, 10, 40000), vis = []; T.scene.traverse(o => { if (o !== sol && (o.isMesh || o.isSprite || o.isLine)) { vis.push([o, o.visible]); o.visible = false; } }); c.up.set(0, 0, 1);
+      const moy = m => { sol.material = m; T.renderer.shadowMap.needsUpdate = true; T.renderer.render(T.scene, c); const b = lire(), s = [0, 0, 0, 0]; const n = b.length >> 1; for (let i = 0; i < n; i += 4) for (let k = 0; k < 4; k++) s[k] += b[i + k]; return s.map(x => 4 * x / n); };
+      out.vues = [[1500, -1500, 2500], [2600, -2600, 2200], [-2500, 2500, 1700]].map(p => { c.position.set(...p); c.lookAt(0, 0, 0); c.updateMatrixWorld(); return [moy(m0), moy(plein)]; }); sol.material = m0; vis.forEach(([o, v]) => { o.visible = v; }); return out; }""",
+        'mouvement': "() => { const r = () => T.renderer.getPixelRatio(), t = performance.now(), o = [r()]; REPOS.tm = t; qualityMouvement(t); o.push(r()); qualityMouvement(t + 400); o.push(r()); return o; }"}
+
+    def test_resolution_en_mouvement(self):
+        plein, bouge, arret = self.val('mouvement')
+        self.assertAlmostEqual(bouge / plein, 0.8, places=6)
+        self.assertEqual(arret, plein)
+
+    def test_sol(self):
+        v = self.val('sol')
+        self.assertEqual(v['type'], 'ShaderMaterial')
+        self.assertTrue(v['reflets'], 'refletsSimples (src/app/10_halle.js) ne remplace plus rien')
+        for simple, complet in v['vues']:
+            self.assertGreater(simple[3], 250, 'le sol allégé ne se dessine pas')
+            for a, b in zip(simple[:3], complet[:3]):
+                self.assertLess(abs(a - b), 6)
 
 
 class LotsHaute(Lots, unittest.TestCase):

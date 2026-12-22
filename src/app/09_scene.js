@@ -2716,7 +2716,11 @@ function qualityNow() {
   s.screwAniso = l === 'ultra' ? s.aniso : Math.min(s.aniso, 8);   // la vis a toujours eu la moitié de l'anisotropie du quadrillage
   return s;
 }
-const pxRatio = () => T.qs ? T.qs.pixelRatio : 2;
+// Sans carte graphique (decorLeger, decor.js), le temps d'image suit le nombre de pixels : résolution × 0,8 tant que le robot ou la caméra bougent (un quart de temps en
+// moins), pleine un quart de seconde après l'arrêt, et toujours pleine dans les labos (plein). Appelé juste avant un rendu : changer de résolution efface l'image.
+const QMOUV = { on: false, k: 0.8 };
+const pxRatio = () => T.qs ? T.qs.pixelRatio * (QMOUV.on ? QMOUV.k : 1) : 2;
+function qualityMouvement(now, plein) { const m = !plein && T.qs.leger && decorLeger() && now - REPOS.tm < 250; if (m !== QMOUV.on) { QMOUV.on = m; T.renderer.setPixelRatio(pxRatio()); } }
 // ----- Régulateur du mode Auto : fonctions pures sur un état E (ni DOM ni THREE), testées par selfTestRun -----
 // qualityPas reçoit la durée réelle de chaque image mesurée (dt, en ms : aucune n'est écartée parce qu'elle est lente) et le temps que le fil principal y
 // a passé (cpu), et rend le palier à prendre, ou −1. Il juge par fenêtres de 0,7 s d'images (3 au moins, 48 au plus) : moyenne sans le dixième le plus lent
@@ -3018,7 +3022,7 @@ async function init3D(pret) {
   T.qs = qualityNow();
   renderer.setPixelRatio(pxRatio()); renderer.setClearColor(0, 0);
   renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; softShadows(renderer.capabilities.isWebGL2);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; softShadows(renderer.capabilities.isWebGL2); if (decorLeger()) refletsSimples();
   renderer.localClippingEnabled = true;                                    // plans de coupe : écorché en coupe (09_coupe.js), inspecteur
   host.prepend(renderer.domElement);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 20, 40000); camera.up.set(0, 0, 1);

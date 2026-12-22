@@ -981,7 +981,7 @@ function inspClose() {
 function inspFrame(now) {
   if (!INSP.root) return;
   if (PHYS.on !== INSP.physSeen) { INSP.physSeen = PHYS.on; inspSteps(); }  // labo ouvert ou fermé, d'où qu'on l'ait fait
-  if (PHYS.on) { physFrame(now); INSP.tq = now; return; }                 // labo de physique ouvert : il couvre la vue 3D, qui attend
+  if (PHYS.on) { qualityMouvement(now, true); physFrame(now); INSP.tq = now; return; }                 // labo de physique ouvert : il couvre la vue 3D, qui attend
   const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   // Éclaté, pelure et caméra : loi cubique ; mouvement réduit : droit au but, au moment prévu
   const part = a => CALM.matches ? +(now >= a.t0) : clamp((now - a.t0) / a.dur, 0, 1);
@@ -1009,7 +1009,7 @@ function inspFrame(now) {
   } else if ((!INSP.ptr || INSP.drag) && INSP.hov) { INSP.hov = null; INSP._pickK = ''; $('inspTip').hidden = true; $('inspGl').style.cursor = ''; inspMats(); }
   if (!chauffePrete(INSP.scene, INSP.camera, INSP.root.uuid)) return;       // programmes d'ombrage en cours de compilation, en tâche de fond (09_chauffe.js)
   const expo = T.renderer.toneMappingExposure; T.renderer.toneMappingExposure = INSP_LUM.expo;
-  if (aRendre(now)) { lotsInsp(); T.renderer.render(INSP.scene, INSP.camera); }        // pièces fondues et niveaux de détail : 09_lots.js ; rendu allégé : au repos, deux images par seconde (14_demarrage.js)
+  if (aRendre(now)) { qualityMouvement(now); lotsInsp(); T.renderer.render(INSP.scene, INSP.camera); }        // pièces fondues et niveaux de détail : 09_lots.js ; rendu allégé : au repos, deux images par seconde (14_demarrage.js)
   T.renderer.toneMappingExposure = expo;
   inspLabelsPlace();
 }
