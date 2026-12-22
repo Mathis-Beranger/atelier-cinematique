@@ -2,16 +2,17 @@
 // Un robot, son poste et son atelier sont faits de centaines de petites mailles (vis, bagues, pieds, profilés) : autant d'appels de dessin, que le processeur
 // paie un par un, deux fois quand la carte d'ombres est refaite. Un lot est une seule maille qui dessine à leur place toutes les pièces de même matière portées
 // par le même nœud mobile. Le modèle lui-même ne change pas : les pièces restent dans le graphe (leçons, écorché en coupe, choc, voile du bras, mesures),
-// seulement posées sur un calque que la caméra ne voit pas (LOTS.calque). Le lot est rangé à part (LOTS.g), sa matrice est celle de son porteur.
+// seulement posées sur un calque que la caméra ne voit pas (LOTS.calque). Le lot est rangé à part (E.g), sa matrice est celle de son porteur.
 //   1. Porteurs. lotsVifs essaie la pose, la pince et les outils du robot : tout nœud qui bouge est un porteur, et on ne fusionne qu'à l'intérieur d'un porteur.
 //   2. Surveillance (lotsVeille, à chaque image). Une pièce qui se met à bouger défait son lot, qui est refait sans elle ; des pièces dont la matière ou la
 //      visibilité ne sont plus les mêmes, ou deviennent translucides (l'ordre de mélange compterait), le suspendent : elles se dessinent elles-mêmes. L'image est
 //      donc toujours celle des pièces.
 //   3. Calcul. lotCalcul est une fonction pure, exécutée dans un fil à part (Worker) : la page n'est jamais figée ; sans Worker, un lot après l'autre.
 //   4. Niveaux de détail (paliers bas des machines sans carte dédiée : qualityLod). Le même calcul regroupe les sommets par cellules de quelques dixièmes à quelques
-//      millimètres, choisies plus petites qu'un pixel à la distance de la caméra : rien ne saute à l'écran. Au rendu « haute », aucune simplification.
+//      millimètres, choisies plus petites qu'un pixel à la distance de la caméra : rien ne saute à l'écran ;
+//      au plus bas (LOTS.mini), une pièce plus petite qu'un pixel n'est pas dessinée. Au rendu « haute », aucune simplification.
 // ?lots=0 : sans lots (comparaison au pixel).
-const LOTS = { on: new URLSearchParams(location.search).get('lots') !== '0', calque: 30, gros: 20000, niv: [0, 0.6, 1.3, 2.8, 6], lod: 0, g: null, ens: [], w: undefined, id: 0, jobs: new Map(), envoi: 0, fige: new WeakSet(), caches: new WeakMap() };
+const LOTS = { on: new URLSearchParams(location.search).get('lots') !== '0', calque: 30, gros: 20000, niv: [0, 0.6, 1.3, 2.8, 6], lod: 0, mini: 0, ens: [], w: undefined, id: 0, jobs: new Map(), envoi: 0, fige: new WeakSet(), caches: new WeakMap() };
 
 // ----- Calcul d'un lot : fonction pure, sans THREE ni page (elle est aussi envoyée telle quelle au Worker) -----
 // J = { src : [{ n sommets, m : matrice vers le repère du porteur (16 nombres, en colonnes) ou null, idx : indices ou null, i0 : à retrancher aux indices,
@@ -260,10 +261,11 @@ function lotDemander(L, i) {
 const _lo = { c: null, v: null };
 // Niveau voulu : la plus grande cellule qui reste sous « tol » pixel à la distance de la caméra. Une marge évite l'aller-retour à la frontière entre deux niveaux
 function lotNiveau(L, cam, k) {
-  if (!LOTS.lod) return 0;
+  if (!LOTS.lod) { L.petit = false; return 0; }
   const c = _lo.c || (_lo.c = new THREE.Vector3()); c.copy(L.sph.center).applyMatrix4(L.port.matrixWorld);
   if (!L.ech) L.ech = Math.cbrt(Math.abs(L.port.matrixWorld.determinant())) || 1;
-  const mm = Math.max(1, c.distanceTo(cam) - L.sph.radius * L.ech) * k * LOTS.lod, V = LOTS.niv; let i = 0;
+  const d = c.distanceTo(cam), mm = Math.max(1, d - L.sph.radius * L.ech) * k * LOTS.lod, V = LOTS.niv; let i = 0;
+  L.petit = LOTS.mini > 0 && 2 * L.sph.radius * L.ech < LOTS.mini * (L.petit ? 1.25 : 1) * d * k;
   while (i + 1 < V.length && V[i + 1] <= mm * (i + 1 <= L.i ? 1.25 : 1)) i++;
   return i;
 }
@@ -296,7 +298,7 @@ function lotsVeille(E, cam, k) {
     if (!g || (L.simple && !j)) { lotMontrer(L, false); continue; }
     if (L.mesh.geometry !== g) { if (!g.userData.vu) { if (LOTS.envoi > 80000) continue; LOTS.envoi += g.attributes.position.count; g.userData.vu = true; } L.mesh.geometry = g; }      // envoi à la carte graphique : étalé
     if (L.mesh.material !== m) L.mesh.material = m;
-    lotMontrer(L, true); L.mesh.visible = true;
+    lotMontrer(L, true); L.mesh.visible = !L.petit;        // visserie plus petite qu'un pixel calculé : pas dessinée (paliers bas)
   }
 }
 // Reste-t-il des lots à calculer pour ce qui est affiché ? (outils de mesure et de comparaison)

@@ -70,6 +70,9 @@ function refletsSimples() {
   const C = THREE.ShaderChunk, src = C.cube_uv_reflection_fragment || '', neuf = src.replace(/float mipF = fract\( mip \);\s*float mipInt = floor\( mip \);/, 'float mipF = 0.0;\n\t\tfloat mipInt = floor( mip + 0.5 );');
   C.cube_uv_reflection_fragment = neuf; return neuf !== src;
 }
+// Un groupe caché n'est pas parcouru à chaque image : les matrices des quatre robots qu'on ne voit pas (trois quarts des nœuds de la scène) restent en l'état. three.js
+// les recalcule dès que le groupe se montre ; updateMatrixWorld(true) les met à jour même caché (essais du MGD, construction).
+function parcoursVisible(g) { g.updateMatrixWorld = function (force) { if (force || this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, force); }; return g; }
 
 // ---------- Textures dessinées une fois : béton lissé, bardage, parpaings, bac acier, fenêtres, porte sectionnelle, signalisation ----------
 function concreteTex() {

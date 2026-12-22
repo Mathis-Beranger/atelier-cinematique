@@ -61,6 +61,8 @@ CONTROLES = {
       inspDrive(INSP.q0.map((v, i) => v + 12 * (i + 1))); o.anime = await vueInsp(); inspDrive(INSP.q0.slice());
       inspFocus(INSP.units.find(u => u.org && u.org.key === 'hd').org); o.ensemble = await vueInsp(); inspSetEx(0.6); inspDrive(INSP.q0.map(v => v + 7)); o.ensembleOuvert = await vueInsp(); inspFocus(null);
       const n0 = LOTS.ens.length; repartir(); inspClose(); await att(200); inspOpen(byId.scara); await att(3500); o.ens = [n0, LOTS.ens.length, LOTS.ens.filter(E => E.scene === INSP.scene && E.racine !== INSP.root).length]; inspClose(); return o; }""",
+    'changement de palier': r"""async () => { await atelier('r6', () => { ecorche = true; }); const q = T.quality, vu = o => !o || o.visible && vu(o.parent), ens = () => LOTS.ens.filter(E => E.g.visible && E.scene === T.scene), passer = async k => { T.quality = k; applyQuality(); figer(); syncScene(); await calmer(syncScene); };
+      await passer('mini'); const petits = ens().flatMap(E => E.lots).filter(l => l.petit).length; await passer('haute'); T.renderer.setPixelRatio(1); const d = deux(T.scene, T.camera, ens()), caches = ens().flatMap(E => E.lots).filter(l => l.actif && !l.mesh.visible && vu(l.port)).length; T.quality = q; applyQuality(); return { petits, caches, d }; }""",
     'piece deplacee': r"""async () => { await atelier('r6', () => {}); const E = byId.r6.lots, L = E.lots.find(l => l.actif && l.src.length > 1 && l.nds.length), o = L.src[0].o; o.position.x += 5; syncScene(); const tot = { mort: L.mort, visible: (o.layers.mask & 1) === 1 }; o.position.x -= 5; await calmer(syncScene); tot.apres = E.lots.filter(l => l.actif).length; return tot; }""",
 }
 
@@ -95,6 +97,12 @@ class Lots(ScenePage):
         self.assertGreater(v['vises'][0], 20)
         self.assertEqual(v['vises'][1], 0, 'la pièce sous le pointeur change avec les lots')
         self.assertEqual(v['ens'][2], 0, 'lots du robot d’avant encore là')
+
+    def test_changement_de_palier(self):
+        v = self.val('changement de palier')
+        self.assertGreater(v['petits'], 0, 'aucune pièce sous le pixel : le contrôle ne prouve rien')
+        self.assertEqual(v['caches'], 0, 'pièce encore masquée au palier « haute »')
+        self.assertLess(v['d'][0], 0.2)
 
     def test_piece_deplacee(self):
         v = self.val('piece deplacee')

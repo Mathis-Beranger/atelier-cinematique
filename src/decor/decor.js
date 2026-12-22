@@ -262,7 +262,7 @@ function contactTex() {
   const t = new THREE.CanvasTexture(c); return DECOR.ctex = t;
 }
 function decorProps(vis = true) {
-  const G = new THREE.Group(); G.visible = vis; T.hall.add(G); DECOR.propsG = G;
+  const G = parcoursVisible(new THREE.Group()); G.visible = vis; T.hall.add(G); DECOR.propsG = G;
   const cm = new THREE.MeshBasicMaterial({ map: contactTex(), transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const cgeo = new THREE.PlaneGeometry(1, 1);
   DECOR_PLACES.forEach(([nom, x, y, rz, z = 0]) => {
@@ -271,6 +271,7 @@ function decorProps(vis = true) {
     if (!z) { const [a, b] = M.dim, s = at(new THREE.Mesh(cgeo, cm), 0, 0, 0.9); s.scale.set(a * 1.5 + 160, b * 1.5 + 160, 1); s.renderOrder = 1; g.add(s); }   // ombre de contact
     g.position.set(x, y, z); g.rotation.z = rz * DEG; G.add(g); g.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(g); box.translate(V3(0, 0, -T.hall.position.z));   // boîte dans le repère de la halle
+    g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });                          // rien n'y bouge
     DECOR.props.push({ g, box });
   });
 }

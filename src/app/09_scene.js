@@ -2849,7 +2849,7 @@ function applyQuality() {
   qualityOmbre(T.key, Infinity);
   if (!old || old.aniso !== s.aniso) ROBOTS.forEach(R => { if (R.gridMat && R.gridMat.map) { R.gridMat.map.anisotropy = s.aniso; R.gridMat.map.needsUpdate = true; } });
   if (T.screwTex && (!old || old.screwAniso !== s.screwAniso)) { T.screwTex.anisotropy = s.screwAniso; T.screwTex.needsUpdate = true; }
-  LOTS.lod = qualityLod(s); OMBRES.pas = !s.leger ? 1 : T.machine.classe === 'logiciel' ? 3 : 2;      // niveaux de détail, ombres en mouvement (09_lots.js)
+  LOTS.lod = qualityLod(s); LOTS.mini = s.leger ? 1.2 : 0; OMBRES.pas = !s.leger ? 1 : T.machine.classe === 'logiciel' ? 3 : 2;      // niveaux de détail, ombres en mouvement (09_lots.js)
   resize3D();
   // Rendu allégé : panneaux sans flou d'arrière-plan (classe « leger », 15_verre.css), accessoires du décor masqués, image refaite seulement quand quelque chose change (REPOS, aRendre)
   document.body.classList.toggle('leger', s.leger); REPOS.leger = s.leger; REPOS.img = s.leger ? 500 : 0; REPOS.duree = s.leger ? 700 : 2000;
@@ -3116,7 +3116,7 @@ async function init3D(pret) {
   robotEnv();
   const depart = robotDepart();                             // seul ce robot est construit ici (tous pour les tests : DON.tout), les autres après la première image
   ROBOTS.forEach(R => {
-    R.g3 = new THREE.Group(); R.g3.visible = false; scene.add(R.g3);
+    R.g3 = new THREE.Group(); R.g3.visible = false; parcoursVisible(R.g3); scene.add(R.g3);
     robotAttente(R); if (DON.tout || R === depart) robotConstruire(R);
     R.trGroup = new THREE.Group(); R.g3.add(R.trGroup);
     R.mks = []; poseMark(R, 0); poseMark(R, 1);
