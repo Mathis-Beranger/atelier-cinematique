@@ -364,7 +364,7 @@ void matiere() {
       float du = abs(d1.x * d2.y - d1.y * d2.x), da = length(cross(e1, e2)), ech = du > 0.0 && da > 0.0 ? sqrt(du / da) : 0.0, cosv = max(abs(dot(Ng, V)), 0.15), empr = cone * uFin * ech / sqrt(cosv);      // empreinte du rayon dans la carte
       float ao = dot(vec3(a0.w & 255u, (a0.w >> 8u) & 255u, (a0.w >> 16u) & 255u), bc) / 255.0;
       vec2 uvc = uv * abs(M4.zw); if (M4.z < 0.0) uvc = clamp(uvc, 0.002, 0.998);      // image à bord franc (décalque) ou répétée
-      if (M3.z >= 0.0) { vec4 x = textureLod(uTeintes, vec3(uvc, M3.z), max(0.0, log2(empr * uTeintesT))); base *= x.rgb; } teinte = base;
+      if (M3.z >= 0.0) { vec4 x = textureLod(uTeintes, vec3(uvc, M3.z), max(0.0, log2(empr * uTeintesT) - 1.5)); base *= x.rgb; } teinte = base;
       if (M3.x >= 0.0) {
         vec4 x = (M3.y == 1.0 ? carteLisse(vec3(uvc, M3.x), log2(empr * uCartesT)) : textureLod(uCartes, vec3(uvc, M3.x), max(0.0, log2(empr * uCartesT)))); vec2 q = (x.xy * 2.0 - 1.0) * M4.xy; 
         float k2 = sign(d1.x * d2.y - d1.y * d2.x), pente = length(x.xy * 2.0 - 1.0);
@@ -504,4 +504,4 @@ void main() {
   // profondeur de la surface vue : les repères de l'atelier, redessinés par three.js, passent devant ou derrière elle
   float w = texelFetch(uN, p, 0).w; if (w <= 0.0) gl_FragDepth = 1.0; else { vec4 v = uInvP * vec4((vec2(p) + 0.5) / uTaille * 2.0 - 1.0, 0.0, 1.0); vec3 d = normalize(v.xyz / v.w) * (1.0012 / w); vec4 h = uProj * vec4(d, 1.0); gl_FragDepth = clamp(h.z / h.w * 0.5 + 0.5, 0.0, 1.0); }
 }`;
-const PH_COPIE = PH_COMMUN + 'uniform sampler2D uT, uT2; uniform vec4 uK; layout(location = 0) out vec4 o; void main() { vec2 q = gl_FragCoord.xy * uK.xy; vec4 a = textureLod(uT, q, 0.0); if (uK.z == 1.0) { o = vec4(a.xy, textureLod(uT2, q, 0.0).r, 1.0); } else if (uK.z == 2.0) { vec4 b = textureLod(uT2, q, 0.0); o = vec4(a.xy, b.g, b.b); } else o = a; }';
+const PH_COPIE = PH_COMMUN + 'uniform sampler2D uT, uT2; uniform vec4 uK; layout(location = 0) out vec4 o; void main() { vec2 q = gl_FragCoord.xy * uK.xy; vec4 a = uK.w > 0.0 ? texture(uT, q) : textureLod(uT, q, 0.0); if (uK.w > 0.0) a.rgb = mix(a.rgb / 12.92, pow((a.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, a.rgb)); if (uK.z == 1.0) { o = vec4(a.xy, textureLod(uT2, q, 0.0).r, 1.0); } else if (uK.z == 2.0) { vec4 b = textureLod(uT2, q, 0.0); o = vec4(a.xy, b.g, b.b); } else o = a; }';

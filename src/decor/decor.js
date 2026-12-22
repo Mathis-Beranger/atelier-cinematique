@@ -245,17 +245,20 @@ function decorFond(vis = true) {
 
 // ---------- Accessoires d'atelier autour des cellules (repère de la halle : robot à l'origine, sol en z = 0) ----------
 // Les vues par défaut regardent depuis (+x, −y) : le fond est vers (−x, +y). Rien à moins de 2 m de l'origine (cellules, pupitres, armoires).
-// [modèle, x, y, rotation autour de Z (°), z]
+// [modèle, x, y, rotation autour de Z (°), z, options] ; options : k, échelle (un nombre, ou [x, y, z]) ; c, teinte ; plat, couché sur le flanc, l'axe z du modèle vers −y et relevé de tant de
+// degrés du côté du manche (outils à main : modélisés debout). Aucune emprise n'en coupe une autre ; hauteurs mesurées : palette 145, plateau de la desserte 901.
 const DECOR_PLACES = [
-  ['rack_palettes', -3400, 1300, 90], ['palette', -3330, 1300, 90, 158], ['carton', -3450, 900, 0, 303], ['carton', -3420, 1350, 90, 303], ['carton', -3380, 1800, 10, 303],
-  ['etagere', -700, 3500, 180], ['bac', -1250, 3480, 180, 0], ['etagere_etroite', 900, 3500, 180],
-  ['chariot_elevateur', -2500, 2850, -128], ['fut_bleu', -3500, 3300, 0], ['fut_bleu', -3050, 3420, 40], ['fut', -3550, 2800, 0],
-  ['palette', 2300, 3000, 5], ['palette', 2300, 3000, 2, 145], ['carton', 2150, 2850, 0, 290], ['carton', 2520, 2870, 90, 290], ['carton', 2200, 3230, 0, 290], ['carton', 2330, 3050, 180, 632],
-  ['transpalette', 1550, 2600, 20], ['diable', 3100, 2550, -30],
-  ['servante', 2450, 1500, -90], ['chariot_outils', -2700, -500, 90], ['multimetre', -2700, -850, 80, 965], ['cle', -2640, -380, 20, 965], ['tournevis', -2760, -250, 95, 965],
-  ['pince', -2620, -140, -60, 965], ['burette', -2720, 120, 0, 965], ['visseuse', -2650, 0, 75, 965], ['metre', -2780, 300, 30, 965],
-  ['armoire_elec', -1900, 3450, 180], ['coffret', -3460, -1700, 90], ['rack_use', -3350, -2600, 90], ['poste_soudure', -2300, -1850, 50],
-  ['extincteur', -1500, -2300, 30], ['panneau_sol', 3000, 600, -60], ['chariot', 300, -3300, 0],
+  ['rack_palettes', -3400, 1300, 90], ['palette', -3400, 1240, 90], ['carton', -3590, 880, 4, 145, { k: 1.12, c: '#F2E6D6' }], ['carton', -3158, 930, 93, 145, { k: [1, 0.8, 0.78], c: '#D9CBB8' }],
+  ['carton', -3578, 1500, 182, 145, { k: [1.05, 1.1, 0.9] }], ['carton', -3140, 1480, 87, 145, { k: [1.1, 0.82, 1.05], c: '#E6D4BC' }], ['carton', -3550, 940, 97, 526, { k: [0.8, 0.9, 0.7], c: '#EFE3D2' }],
+  ['etagere', 430, 3650, 180], ['bac', -120, 3560, 180, 0], ['etagere_etroite', 1960, 4050, 180],
+  ['chariot_elevateur', -1960, 3560, -163], ['fut_bleu', -3800, 3060, 0], ['fut_bleu', -3170, 3000, 40], ['fut', -3490, 3520, 0],
+  ['palette', 2700, 2950, 5], ['palette', 2700, 2950, 2, 145], ['carton', 2440, 2700, 3, 290, { k: 1.1, c: '#EADBC6' }], ['carton', 2950, 2690, 92, 290, { k: [1.05, 1.02, 0.86], c: '#D8C8B2' }],
+  ['carton', 2450, 3230, 181, 290, { k: [1.02, 0.9, 1] }], ['carton', 2930, 3200, 268, 290, { k: [1.15, 1, 0.94], c: '#F0E4D4' }], ['carton', 2470, 2730, 186, 664, { k: [0.82, 0.86, 0.72], c: '#E0D0BA' }],
+  ['transpalette', 1500, 2560, 20], ['diable', 3650, 2250, -30],
+  ['servante', 2450, 1500, -90], ['chariot_outils', -2700, -790, 90], ['multimetre', -2820, -1120, 72, 901], ['visseuse', -2850, -620, 205, 901], ['burette', -2880, -410, 25, 901], ['metre', -2560, -870, 118, 901],
+  ['cle', -2570, -690, 62, 901, { plat: 0.4 }], ['tournevis', -2490, -540, 101, 901, { plat: 2.9 }], ['pince', -2600, -430, 140, 901, { plat: 0.4 }],
+  ['armoire_elec', 3700, 3750, 215], ['coffret', -3460, -1950, 90], ['rack_use', -3350, -2800, 90], ['poste_soudure', -2300, -2150, 50],
+  ['extincteur', -1500, -2450, 30], ['panneau_sol', 3000, 600, -60], ['chariot', 300, -3300, 0],
 ];
 function contactTex() {
   if (DECOR.ctex) return DECOR.ctex;
@@ -266,15 +269,23 @@ function contactTex() {
 function decorProps(vis = true) {
   const G = parcoursVisible(new THREE.Group()); G.visible = vis; T.hall.add(G); DECOR.propsG = G;
   const cm = new THREE.MeshBasicMaterial({ map: contactTex(), transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const cgeo = new THREE.PlaneGeometry(1, 1);
-  DECOR_PLACES.forEach(([nom, x, y, rz, z = 0]) => {
+  const cgeo = new THREE.PlaneGeometry(1, 1), teintes = new Map(), teinte = (m, c) => { const k = m.uuid + c; if (!teintes.has(k)) { const t = m.clone(); t.color.multiply(col(c)); teintes.set(k, t); } return teintes.get(k); };      // mêmes images, même programme d'ombrage
+  DECOR_PLACES.forEach(([nom, x, y, rz, z = 0, o = {}]) => {
     const M = DECOR.models[nom]; if (!M) return;
-    const g = new THREE.Group(); M.parts.forEach(({ g: geo, m }) => { const me = new THREE.Mesh(geo, m); me.castShadow = me.receiveShadow = true; g.add(me); });
+    const g = new THREE.Group(), corps = new THREE.Group(); g.add(corps); M.parts.forEach(({ g: geo, m }) => { const me = new THREE.Mesh(geo, o.c ? teinte(m, o.c) : m); me.castShadow = me.receiveShadow = true; corps.add(me); });
+    if (o.k) corps.scale.set(...(Array.isArray(o.k) ? o.k : [o.k, o.k, o.k]));
+    if (o.plat) {                                                                                // couché : posé sur son point le plus bas, centré sur sa longueur
+      const a = (90 + o.plat) * DEG, s = Math.sin(a), c = Math.cos(a); let bas = Infinity;
+      M.parts.forEach(({ g: geo }) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) bas = Math.min(bas, p.getY(i) * s + p.getZ(i) * c); });
+      corps.rotation.x = a; corps.position.set(0, M.dim[2] / 2, -bas);
+    }
     if (!z) { const [a, b] = M.dim, s = at(new THREE.Mesh(cgeo, cm), 0, 0, 0.9); s.scale.set(a * 1.5 + 160, b * 1.5 + 160, 1); s.renderOrder = 1; g.add(s); }   // ombre de contact
     g.position.set(x, y, z); g.rotation.z = rz * DEG; G.add(g); g.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(g); box.translate(V3(0, 0, -T.hall.position.z));   // boîte dans le repère de la halle
     g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });                          // rien n'y bouge
-    DECOR.props.push({ g, box });
+    // pile : ce qui est posé sur un autre accessoire (z > 0) disparaît et revient avec lui (decorVis)
+    const bas = z ? DECOR.props.filter(p => x > p.box.min.x && x < p.box.max.x && y > p.box.min.y && y < p.box.max.y && p.box.max.z > z - 40).pop() : null, p = { g, box, pile: bas ? bas.pile : [] };
+    p.pile.push(p); DECOR.props.push(p);
   });
 }
 // Maillages à matière photo construits sans coordonnées « au mètre » (plateaux extrudés, boîtes du décor, pupitres…) : on les leur donne
@@ -316,7 +327,8 @@ function decorVis() {
   _dv.ok = true; _dv.x = cp.x; _dv.y = cp.y; _dv.z = cp.z; _dv.tx = ct.x; _dv.ty = ct.y; _dv.tz = ct.z; _dv.hz = z; _dv.ph = DECOR.photo;
   if (DECOR.uC.value) DECOR.uC.value.set(0, 0, z + DECOR.fond.hauteur);
   _dc.copy(cp); _dc.z -= z; _dt.copy(ct); _dt.z -= z;
-  DECOR.props.forEach(p => { p.g.visible = !(p.box.containsPoint(_dc) || segBox(_dc, _dt.x, _dt.y, _dt.z, p.box)); });
+  const devant = p => p.box.containsPoint(_dc) || segBox(_dc, _dt.x, _dt.y, _dt.z, p.box);
+  DECOR.props.forEach(p => { if (p.pile[0] !== p) return; const v = !p.pile.some(devant); p.pile.forEach(q => { q.g.visible = v; }); });
 }
 // Lecture du pack lancée par init3D dès que les modèles sont lus, pendant la construction des robots (sans la scène : decorLoad l'attend pour poser le décor)
 // Machine lente (rendu logiciel, petite carte graphique) : le décor réel (10 Mo, 128 images) n'est lu, décodé et posé qu'après la première image. La

@@ -22,6 +22,178 @@ def normales_faces(P, F):
     return n / (a[:, None] + 1e-30), a / 2
 
 
+def _lissages(w, N, raccord):
+    """Groupes de lissage des coins : même place w et normales N reliées de proche en proche par moins de `raccord` degrés. Rend un numéro par coin."""
+    q = np.round(N * 2000).astype(np.int64); u, prem, inv = np.unique(np.c_[w, q], axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1)
+    M, g, c = N[prem], np.arange(len(u)), np.cos(np.radians(raccord)); d = np.nonzero(np.r_[True, np.diff(u[:, 0]) > 0, True])[0]
+    for i, k in zip(d[:-1], d[1:]):
+        if k - i < 2: continue
+        V = M[i:k] @ M[i:k].T > c; r = np.arange(k - i)
+        for _ in range(k - i):                                                  # composantes connexes : le plus petit numéro gagne
+            s = np.where(V, r, k).min(1)
+            if (s == r).all(): break
+            r = s
+        g[i:k] = i + r
+    return g[inv]
+
+
+def _plans(P, F, w, g, fn, aire, raccord):
+    """Vraies faces planes : triangles coplanaires accolés, à ne pas confondre avec une bande d'un cylindre (deux triangles coplanaires aussi). Une face est plane si elle est nettement plus
+    large que ses voisines lisses et si l'arc qui la remplacerait, à la courbure du raccord, s'en écarterait de plus de 0,2 mm. Rend un masque par triangle et le numéro de la face."""
+    G = w[F]; a, b = G.ravel(), np.roll(G, -1, 1).ravel(); f = np.repeat(np.arange(len(F)), 3); nv = int(w.max()) + 1
+    cle = np.minimum(a, b) * nv + np.maximum(a, b); o = np.argsort(cle, kind='stable'); _, d, n = np.unique(cle[o], return_index=True, return_counts=True)
+    h, k = o[d[n == 2]], o[d[n == 2] + 1]; c = np.einsum('ij,ij->i', fn[f[h]], fn[f[k]]); l = np.linalg.norm(P[F.ravel()[h]] - P[np.roll(F, -1, 1).ravel()[h]], axis=1)
+    r = np.arange(len(F))
+    def rac(i):
+        while r[i] != i: r[i] = r[r[i]]; i = r[i]
+        return i
+    for i, m in zip(f[h[c > 0.99999]], f[k[c > 0.99999]]): r[rac(i)] = rac(m)
+    r = np.array([rac(i) for i in range(len(F))]); _, r = np.unique(r, return_inverse=True); r = r.reshape(-1); nr = r.max() + 1
+    A = np.bincount(r, aire / 2, nr); X = np.zeros(nr)                                              # largeur : aire / plus grande dimension
+    e = P[F]; bord = np.concatenate([e[:, 0], e[:, 1], e[:, 2]]); q = np.r_[r, r, r]
+    for v in np.eye(3).tolist() + [[.707, .707, 0], [.707, -.707, 0], [.707, 0, .707], [.707, 0, -.707], [0, .707, .707], [0, .707, -.707]]:
+        t = bord @ np.array(v); hi, lo = np.full(nr, -1e9), np.full(nr, 1e9); np.maximum.at(hi, q, t); np.minimum.at(lo, q, t); X = np.maximum(X, hi - lo)
+    L = A / (X + 1e-9); s = (c <= 0.99999) & (c > np.cos(np.radians(2 * raccord))) & (g[h] == g[(k // 3) * 3 + (k + 1) % 3]); lisse, plan = np.zeros(nr), np.zeros(nr)      # voisines lisses : même groupe de normales au bout de l'arête
+    for u, v in ((r[f[h[s]]], r[f[k[s]]]), (r[f[k[s]]], r[f[h[s]]])):
+        ok = (L[u] ** 2 * np.arccos(np.clip(c[s], -1, 1)) / (4 * (L[u] + L[v])) > 0.2) & (L[u] > 2.5 * L[v])
+        np.add.at(lisse, u, l[s]); np.add.at(plan, u, l[s] * ok)
+    return ((lisse > 0) & (plan > 0.9 * lisse))[r], r
+
+
+RAPPEL = 0.05                       # rappel des normales accordées vers la moyenne pondérée de départ
+ECART = 10.0                        # degrés : correction la plus grande qu'un accord peut donner (au-delà, la surface s'infléchit ou finit là : ses normales ne sont pas symétriques)
+FLECHE = 0.35                       # mm : au-delà, l'arc que donnent deux normales n'est pas celui de la surface (écart de corde des tessellations d'origine : 0,1 à 0,3)
+
+
+def _accorder(N0, mu, a, b, e, droite, tours=120):
+    """Normales N0 (une par groupe) corrigées pour que chaque arête lisse soit la corde d'un arc : sur une surface, les normales de deux points voisins sont symétriques par rapport à la
+    corde e, donc (na + nb) · e = 0 ; le long d'une arête droite (génératrice d'un cylindre, bord d'un plan), elles lui sont perpendiculaires toutes les deux. Moindres carrés, avec un rappel mu
+    vers N0 (fort sur les faces planes) ; gradient conjugué."""
+    n = len(N0); m = mu[:, None]
+    def prod(X):
+        ra, rb = np.einsum('ij,ij->i', X[a], e), np.einsum('ij,ij->i', X[b], e); s = np.where(droite, 0.0, 1.0)
+        ra, rb = (ra + s * rb)[:, None] * e, (rb + s * ra)[:, None] * e; Y = m * X
+        for c in range(3): Y[:, c] += np.bincount(a, ra[:, c], n) + np.bincount(b, rb[:, c], n)
+        return Y
+    X = N0.copy(); R = m * N0 - prod(X); D = R.copy(); rr = (R * R).sum(); fin = 1e-10 * rr + 1e-18
+    for _ in range(tours):
+        if rr < fin: break
+        Y = prod(D); t = rr / (D * Y).sum(); X += t * D; R -= t * Y; r2 = (R * R).sum(); D = R + D * (r2 / rr); rr = r2
+    return X / (np.linalg.norm(X, axis=1, keepdims=True) + 1e-12)
+
+
+def normales_ponderees(P, N, F, angle=50.0, raccord=22.0):
+    """Refait les normales d'une peau de carter : celle d'un coin est une moyenne de ses faces, prise sur celles que la CAO lisse ensemble (coins de même place, normales à moins de `raccord` :
+    au raccord de deux surfaces tangentes, la CAO du LR Mate donne deux normales écartées de quelques degrés, qui dessinaient un pli). La tessellation d'origine donne le même poids à toutes
+    les faces : bandes dans les reflets des cylindres, grandes faces planes penchées de 3 à 5° près d'un congé. Ici :
+      1. poids sin α / (|a| |b|), a et b les côtés du coin (N. Max, « Weights for Computing Vertex Normals from Facet Normals », J. Graphics Tools 4(2), 1999), exact sur une sphère,
+         presque sur un cylindre, même quand des bandes étroites et larges s'y suivent ;
+      2. au bord d'une vraie face plane (_plans), la normale de cette face ;
+      3. ailleurs, cette moyenne, ou la normale de la CAO si elle s'accorde nettement mieux avec les voisines : au bord d'une surface (lamage, trou, plan de joint), la moyenne ne voit qu'un côté ;
+      4. les arêtes lisses sont accordées de proche en proche (_accorder) : le congé qui part d'une face plane en prend la tangente.
+    Un coin dont la normale s'écarte de plus de `angle` de sa face (CAO abîmée, peau décalée) reçoit la moyenne des faces voisines à moins de `angle` de la sienne.
+    Places et triangles inchangés ; un sommet est dédoublé si ses coins ne s'accordent plus. Rend (P, N, F)."""
+    P = np.asarray(P, float); F = np.asarray(F, np.int64).reshape(-1, 3)
+    N = np.asarray(N, float); N = N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-12)
+    fn, _ = normales_faces(P, F)
+    T = P[F]; e1, e2 = np.roll(T, -1, 1) - T, np.roll(T, 1, 1) - T
+    l1, l2 = np.linalg.norm(e1, axis=2), np.linalg.norm(e2, axis=2)
+    ang = np.arccos(np.clip(np.einsum('fkj,fkj->fk', e1, e2) / (l1 * l2 + 1e-12), -1, 1))
+    aire = np.linalg.norm(np.cross(e1[:, 0], e2[:, 0]), axis=1)
+    poids = (ang * aire[:, None]).ravel()
+    fin = (aire / np.maximum(l1.max(1), 1e-9) > 0.02)[:, None]                                    # un triangle de moins de 0,02 mm de haut n'a pas de normale fiable
+    courbe = (fin * aire[:, None] / (np.maximum(l1, 0.3) * np.maximum(l2, 0.3)) ** 2).ravel()
+    coin, face, w = F.ravel(), np.repeat(np.arange(len(F)), 3), souder(P)[F].ravel()
+    c = np.cos(np.radians(angle))
+    bon = (np.einsum('ij,ij->i', N[coin], fn[face]) > c) & (aire[face] > 1e-9)
+    g = _lissages(w, N[coin], raccord); _, g = np.unique(g, return_inverse=True); g = g.reshape(-1); ng = g.max() + 1
+    def somme(p, k):
+        S = np.zeros((ng, 3)); np.add.at(S, g[k], fn[face[k]] * p[k, None]); l = np.linalg.norm(S, axis=1); return S / (l[:, None] + 1e-15), l > 1e-12
+    R0 = np.zeros((ng, 3)); np.add.at(R0, g, N[coin]); R0 /= np.linalg.norm(R0, axis=1, keepdims=True) + 1e-12
+    S, mu = R0.copy(), np.full(ng, 1.0)
+    for p in (poids, courbe):
+        X, ok = somme(p, bon); ok &= np.einsum('ij,ij->i', X, R0) > 0.5; S[ok] = X[ok]; mu[ok] = RAPPEL
+    plan, _ = _plans(P, F, souder(P), g, fn, aire, raccord); k = bon & plan[face]
+    if k.any():
+        X, ok = somme(poids, k); q = np.ones(ng); np.minimum.at(q, g[k], np.einsum('ij,ij->i', fn[face[k]], X[g[k]])); ok &= q > 0.9998; S[ok] = X[ok]; mu[ok] = 20.0      # deux plans sur un même coin : pas de tangente commune
+    i = np.arange(len(coin)); j = (i // 3) * 3 + (i + 1) % 3; e = P[coin[j]] - P[coin[i]]; l = np.linalg.norm(e, axis=1); k = bon[i] & bon[j] & (l > 0.3) & (g[i] != g[j])
+    _, u = np.unique(np.minimum(g[i], g[j])[k] * ng + np.maximum(g[i], g[j])[k], return_index=True); k = np.nonzero(k)[0][u]
+    a, b, lk, e = g[i[k]], g[j[k]], l[k], e[k] / l[k, None]; libre = mu < 1.0; M = S.copy()
+    for _ in range(12):                                                        # la normale de la CAO remplace la moyenne pondérée là où elle s'accorde mieux avec les voisines
+        rb, ra = np.einsum('ij,ij->i', S[b], e), np.einsum('ij,ij->i', S[a], e)
+        r = [np.bincount(a, (np.einsum('ij,ij->i', X[a], e) + rb) ** 2, ng) + np.bincount(b, (np.einsum('ij,ij->i', X[b], e) + ra) ** 2, ng) for X in (R0, M)]
+        S2 = np.where((libre & (r[0] < 0.8 * r[1]))[:, None], R0, M)
+        if (S2 == S).all(): break
+        S = S2
+    droite, S2 = np.zeros(len(a), bool), S
+    for _ in range(4):                                                         # arc de plus de FLECHE : la CAO est découpée plus fin, l'arête est droite
+        neuf = np.abs(np.einsum('ij,ij->i', S2[b] - S2[a], e)) * lk / 8 > FLECHE
+        if _ and not (neuf & ~droite).any(): break
+        droite |= neuf; S2 = _accorder(S, mu, a, b, e, droite)
+    d = np.degrees(np.arccos(np.clip(np.einsum('ij,ij->i', S, S2), -1, 1))); S = S + (S2 - S) * np.minimum(1.0, ECART / np.maximum(d, 1e-9))[:, None]; S /= np.linalg.norm(S, axis=1, keepdims=True) + 1e-12
+    R = np.where(bon[:, None], S[g], N[coin])
+    ordre = np.argsort(w, kind='stable'); debut = np.searchsorted(w[ordre], np.arange(w.max() + 2))
+    for i in np.nonzero(~bon & (aire[face] > 1e-9))[0]:
+        v = ordre[debut[w[i]]:debut[w[i] + 1]]; v = v[(fn[face[v]] @ fn[face[i]]) > c]
+        s = (fn[face[v]] * poids[v, None]).sum(0); s = s if np.linalg.norm(s) > 1e-12 else fn[face[i]]
+        R[i] = s / np.linalg.norm(s)
+    _, prem, inv = np.unique(np.c_[coin, np.round(R * 20000).astype(np.int64)], axis=0, return_index=True, return_inverse=True)
+    return P[coin[prem]], R[prem], inv.reshape(-1, 3)
+
+
+def effacer_marches(P, N, F, h=0.7):
+    """Marches parasites d'une CAO dont les surfaces ne se rejoignent pas tout à fait (tourelle du LR Mate : 0,1 à 0,5 mm) : un triangle de moins de h mm de haut, en travers de la surface
+    qui l'entoure alors qu'elle est la même des deux côtés, dessinait un trait noir. Ses coins prennent la normale de cette surface ; places et triangles inchangés. Rend (P, N, F, nombre)."""
+    F = np.asarray(F, np.int64).reshape(-1, 3); fn, aire = normales_faces(P, F); T = P[F]; L = np.linalg.norm(np.roll(T, -1, 1) - T, axis=2).max(1)
+    mince = 2 * aire / (L + 1e-12) < h; w = souder(P)[F].ravel(); n = w.max() + 1; ordre = np.argsort(w, kind='stable'); debut = np.searchsorted(w[ordre], np.arange(n + 1))
+    R = N[F].copy(); fait = 0
+    for f in np.nonzero(mince)[0]:
+        V = []
+        for k in range(3):
+            c = ordre[debut[w[3 * f + k]]:debut[w[3 * f + k] + 1]]; c = c[~mince[c // 3]]
+            if len(c): V.append(N[F.ravel()[c[np.argmax(aire[c // 3])]]])
+        if len(V) < 2: continue
+        V = np.array(V); m = V.sum(0); m /= np.linalg.norm(m) + 1e-12
+        if (V @ m).min() < (0.88 if fn[f] @ m > 0 else 0.5) or fn[f] @ m > 0.77: continue      # ses voisines diffèrent (vrai chanfrein ; replié sous la surface, il n'en est pas un) ou il est dans la surface
+        R[f] = m if len(V) < 3 else V; fait += 1
+    coin = F.ravel(); _, prem, inv = np.unique(np.c_[coin, np.round(R.reshape(-1, 3) * 20000).astype(np.int64)], axis=0, return_index=True, return_inverse=True)
+    return P[coin[prem]], R.reshape(-1, 3)[prem], inv.reshape(-1, 3), fait
+
+
+def fleches(Pw, G, Nc):
+    """Flèche, au milieu de chaque arête, de la surface courbe que des triangles plats remplacent : D (f, 3, 3), à ajouter au milieu de l'arête (k, k + 1) du triangle f. Pw : places soudées ;
+    G (f, 3) : leurs numéros ; Nc (f, 3, 3) : normales des coins. Arête lisse (même normale des deux côtés) : triangle courbe de Vlachos, Peters, Boyd et Mitchell, « Curved PN Triangles »
+    (I3D 2001), pris au milieu de l'arête ; arête vive : cubique d'Hermite dont les tangentes sont celles de l'intersection des deux surfaces (produit vectoriel des deux normales). Les deux
+    triangles d'une arête reçoivent la même flèche : le maillage recoupé reste jointif. Nulle sur un bord, là où les normales ne s'accordent pas avec les faces, au-delà de 0,5 mm (la CAO est
+    découpée plus fin) sous 2,3° de tour le long de l'arête (déjà lisse à l'œil) et, sur une arête lisse, au-delà du quart de la
+    hauteur de ses triangles (longue bande fine d'un congé : l'arc ne serait que l'erreur des normales).
+    decCourber (src/app/09_decodage.js) suit la même règle."""
+    nv, f = len(Pw), len(G)
+    a, b = G.ravel(), np.roll(G, -1, 1).ravel(); na, nb = Nc.reshape(-1, 3), np.roll(Nc, -1, 1).reshape(-1, 3)
+    fn, aire = normales_faces(Pw, G); fn, aire = np.repeat(fn, 3, 0), np.repeat(aire, 3)
+    D = np.zeros((3 * f, 3)); dot = lambda x, y: np.einsum('ij,ij->i', x, y); u = lambda x: x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-12)
+    cle = np.minimum(a, b) * nv + np.maximum(a, b); o = np.lexsort((a > b, cle)); k, d, n = np.unique(cle[o], return_index=True, return_counts=True)
+    h, g = o[d[n == 2]], o[d[n == 2] + 1]; bon = (a[h] == b[g]) & (a[h] != b[h]); h, g = h[bon], g[bon]             # deux faces, parcourues en sens contraires
+    e = Pw[b[h]] - Pw[a[h]]; L = np.linalg.norm(e, axis=1); A1, B1, A2, B2 = na[h], nb[h], nb[g], na[g]
+    sain = np.min([dot(A1, fn[h]), dot(B1, fn[h]), dot(A2, fn[g]), dot(B2, fn[g])], axis=0) > 0.64
+    sa, sb = dot(A1, A2), dot(B1, B2); lisse, vive = (sa > 0.98) & (sb > 0.98), (sa < 0.9) & (sb < 0.9)
+    ma, mb = u(A1 + A2), u(B1 + B2); dl = (dot(e, mb)[:, None] * mb - dot(e, ma)[:, None] * ma) / 8
+    ta, tb = np.cross(A1, A2), np.cross(B1, B2); ta, tb = u(ta * np.sign(dot(ta, e))[:, None]), u(tb * np.sign(dot(tb, e))[:, None])
+    vive &= (dot(ta, e) > 0.76 * L) & (dot(tb, e) > 0.76 * L); dv = (ta - tb) * L[:, None] / 8
+    d = np.where(lisse[:, None], dl, np.where(vive[:, None], dv, 0.0)); s = np.linalg.norm(d, axis=1)
+    d[~sain | (s > np.minimum(0.13 * L, 0.5)) | (s < 0.005 * L) | lisse & (s > 0.5 * np.minimum(aire[h], aire[g]) / (L + 1e-12))] = 0.0
+    D[h] = d; D[g] = d
+    return D.reshape(f, 3, 3)
+
+
+def normale_milieu(na, nb, e):
+    """Normale au milieu d'une arête courbe e = b − a : interpolation quadratique des triangles courbes (Vlachos 2001), qui rend l'inflexion d'une surface en S."""
+    s = na + nb; h = s - e * (2 * np.einsum('ij,ij->i', e, s) / (np.einsum('ij,ij->i', e, e) + 1e-12))[:, None]
+    h /= np.linalg.norm(h, axis=1, keepdims=True) + 1e-12
+    m = s / 4 + h / 2
+    return m / (np.linalg.norm(m, axis=1, keepdims=True) + 1e-12)
+
+
 def composantes(P, F):
     """Faces groupées par solide : composantes connexes du maillage, sommets confondus soudés (souder). Rend une liste de tableaux
     d'indices de faces (une CAO assemble plusieurs solides dans une même matière)."""
@@ -445,7 +617,9 @@ def _boucles(libres, Pw):
 def _combler(cyc, Pw):
     """Triangles (indices de points soudés) qui comblent le cycle de demi-arêtes libres cyc : le comblement parcourt chaque arête à l'envers, donc le polygone est
     le cycle inversé. earcut dans le plan moyen, chaque triangle de l'orientation du polygone. Si earcut ne rend pas n − 2 triangles (boucle pincée ou
-    vrillée) : éventail depuis le barycentre. Rend (triangles, barycentre ou None) ; dans l'éventail le troisième sommet vaut −1."""
+    vrillée : une fente entre deux surfaces) : la surface d'aire minimale tendue sur le contour, sans point nouveau (programmation dynamique de Barequet et Sharir,
+    « Filling gaps in the boundary of a polyhedron », 1995), qui ne creuse pas la fente ; au-delà de 60 points, éventail depuis le barycentre. Rend (triangles,
+    barycentre ou None) ; dans l'éventail le troisième sommet vaut −1."""
     import mapbox_earcut as earcut
     poly = list(cyc[::-1]); X = Pw[poly]; c = X.mean(0)
     xy = (X - c) @ np.linalg.svd(X - c)[2][:2].T
@@ -455,6 +629,19 @@ def _combler(cyc, Pw):
         T = earcut.triangulate_float64(xy.astype(np.float64), np.array([len(xy)], dtype=np.uint32)).reshape(-1, 3)
         if len(T) == len(poly) - 2:
             return [[poly[i], poly[j], poly[k]] if aire(xy[[i, j, k]]) * A > 0 else [poly[i], poly[k], poly[j]] for i, j, k in T], None
+    n = len(poly)
+    if n <= 60:
+        cout = np.zeros((n, n)); par = np.zeros((n, n), int)
+        for e in range(2, n):
+            for i in range(n - e):
+                k = i + e; j = np.arange(i + 1, k)
+                a = cout[i, j] + cout[j, k] + np.linalg.norm(np.cross(X[j] - X[i], X[k] - X[i]), axis=1); m = int(np.argmin(a)); cout[i, k], par[i, k] = a[m], j[m]
+        T, pile = [], [(0, n - 1)]
+        while pile:
+            i, k = pile.pop()
+            if k - i > 1:
+                j = int(par[i, k]); T.append([poly[i], poly[j], poly[k]]); pile += [(i, j), (j, k)]
+        return T, None
     return [[poly[i], poly[(i + 1) % len(poly)], -1] for i in range(len(poly))], c
 
 
@@ -477,6 +664,13 @@ def reparer_trous(P, N, F, tol=1e-3):
         else:
             nP.append(centre); nN.append(np.array([0.0, 0.0, 1.0]))
             nF += [[rep[a], rep[b], len(P) + len(nP) - 1] for a, b, _ in tri]
+    garde = {}                                                               # un contour qui repasse par le même point : ni triangle plat, ni deux triangles dos à dos
+    for t in nF:
+        if len(set(t)) == 3:
+            i = t.index(min(t)); t = (t[i], t[(i + 1) % 3], t[(i + 2) % 3]); dos = (t[0], t[2], t[1])
+            if garde.get(dos): garde[dos] -= 1
+            else: garde[t] = garde.get(t, 0) + 1
+    nF = [t for t, k in garde.items() for _ in range(k)]
     return (np.vstack([P] + [np.array(nP).reshape(-1, 3)]), np.vstack([N] + [np.array(nN).reshape(-1, 3)]), np.vstack([F, np.array(nF, np.int64).reshape(-1, 3)]))
 
 

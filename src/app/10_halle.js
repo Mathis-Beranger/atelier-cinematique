@@ -163,32 +163,29 @@ function signTex(kind) {
   }
   return SIGN_TEX[kind] = canvasTex(c, { wrap: false });
 }
-// Plaques constructeur (marque fictive) : les cinq dans une seule texture, chaque plaque lit sa case, dessinée quand un robot la demande (plateTex(id))
+// Plaques constructeur (marque fictive), dessinées en 512 × 256 par dessinPlaque ; une texture par plaque (plateTex) : en photo, chacune a toute une couche de l'atlas des étiquettes
 const PLATES = {
   r2: ['AC-2R/350', '2R-26-0412', '0,5 kg', '7 kg', '230 V~ 50 Hz'], r3: ['AC-3R/380', '3R-26-0238', '0,5 kg', '9 kg', '230 V~ 50 Hz'],
   scara: ['AC-S4/450', 'S4-26-1187', '3 kg', '29 kg', '230 V~ 50 Hz'], r6: ['AC-6R/690', '6R-26-0761', '5 kg', '54 kg', '400 V 3~ 50 Hz'], delta: ['AC-D3/1100', 'D3-26-0093', '1 kg', '46 kg', '400 V 3~ 50 Hz'],
 };
 const PLATE_I = { r2: 0, r3: 1, scara: 2, r6: 3, delta: 4 };
-const plateUV = id => { plateTex(id); const i = PLATE_I[id] || 0, c = i % 2, r = Math.floor(i / 2); return [c / 2, 1 - (r + 1) / 3, (c + 1) / 2, 1 - r / 3]; };
 function plateTex(id) {
-  const W = 512, H = 256, F = 'Inter, system-ui, sans-serif';
-  if (!T.plateTex) T.plateTex = Object.assign(canvasTex(mkCanvas(W * 2, H * 3)[0], { wrap: false }), { faites: new Set() });
-  if (id && !T.plateTex.faites.has(id)) {
-    const i = PLATE_I[id] || 0, d = Object.values(PLATES)[i], x = T.plateTex.image.getContext('2d'), r = seeded(5); for (let n = 0; n < 1000 * i; n++) r();      // les rayures de sa case dans la suite commune
-    T.plateTex.faites.add(id); T.plateTex.needsUpdate = true;
-    const ox = (i % 2) * W, oy = Math.floor(i / 2) * H, g = x.createLinearGradient(ox, oy, ox + W, oy + H);
-    g.addColorStop(0, '#D5D9DE'); g.addColorStop(0.5, '#BEC4CB'); g.addColorStop(1, '#D0D4D9'); x.fillStyle = g; x.fillRect(ox, oy, W, H);
-    for (let k = 0; k < 500; k++) { x.fillStyle = `rgba(255,255,255,${r() * 0.18})`; x.fillRect(ox, oy + r() * H, W, 1); }
-    x.strokeStyle = '#3A3F46'; x.lineWidth = 6; x.strokeRect(ox + 10, oy + 10, W - 20, H - 20);
-    [[22, 22], [W - 22, 22], [22, H - 22], [W - 22, H - 22]].forEach(([a, b]) => { x.fillStyle = '#8E959D'; x.beginPath(); x.arc(ox + a, oy + b, 7, 0, 7); x.fill(); x.fillStyle = '#E9ECEF'; x.beginPath(); x.arc(ox + a - 2, oy + b - 2, 3, 0, 7); x.fill(); });
-    x.fillStyle = '#1E2126'; x.fillRect(ox + 34, oy + 20, W - 68, 52); x.textBaseline = 'middle'; x.fillStyle = '#F2F3F5';
-    x.font = `800 31px ${F}`; x.fillText('AC ROBOTIQUE', ox + 50, oy + 47); x.textAlign = 'right'; x.font = `700 34px ${F}`; x.fillText('CE', ox + W - 50, oy + 47); x.textAlign = 'left';
-    [['Type', d[0]], ['N° de série', d[1]], ['Année', '2026'], ['Charge max.', d[2]], ['Masse', d[3]], ['Alimentation', d[4]]].forEach(([k, v], j) => {
-      const X = ox + 40 + (j % 2) * 236, Y = oy + 98 + (j >> 1) * 48;
-      x.font = `600 15px ${F}`; x.fillStyle = '#4A5058'; x.fillText(k, X, Y); x.font = `700 21px ${F}`; x.fillStyle = '#16191D'; x.fillText(v, X, Y + 21);
-    });
-  }
-  return T.plateTex;
+  const [c, x] = mkCanvas(512, 256), dessin = y => dessinPlaque(y, id); dessin(x);
+  return Object.assign(canvasTex(c, { wrap: false }), { dessin: [512, 256, dessin] });           // dessin : redessinée plus grande pour la photo (phmNettes)
+}
+function dessinPlaque(x, id) {
+  const W = 512, H = 256, F = 'Inter, system-ui, sans-serif', i = PLATE_I[id] || 0, d = Object.values(PLATES)[i], r = seeded(5); for (let n = 0; n < 1000 * i; n++) r();      // chacune ses rayures
+  const g = x.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#D5D9DE'); g.addColorStop(0.5, '#BEC4CB'); g.addColorStop(1, '#D0D4D9'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  for (let k = 0; k < 500; k++) { x.fillStyle = `rgba(255,255,255,${r() * 0.18})`; x.fillRect(0, r() * H, W, 1); }
+  x.strokeStyle = '#3A3F46'; x.lineWidth = 6; x.strokeRect(10, 10, W - 20, H - 20);
+  [[22, 22], [W - 22, 22], [22, H - 22], [W - 22, H - 22]].forEach(([a, b]) => { x.fillStyle = '#8E959D'; x.beginPath(); x.arc(a, b, 7, 0, 7); x.fill(); x.fillStyle = '#E9ECEF'; x.beginPath(); x.arc(a - 2, b - 2, 3, 0, 7); x.fill(); });
+  x.fillStyle = '#1E2126'; x.fillRect(34, 20, W - 68, 52); x.textBaseline = 'middle'; x.fillStyle = '#F2F3F5';
+  x.font = `800 31px ${F}`; x.fillText('AC ROBOTIQUE', 50, 47); x.textAlign = 'right'; x.font = `700 34px ${F}`; x.fillText('CE', W - 50, 47); x.textAlign = 'left';
+  [['Type', d[0]], ['N° de série', d[1]], ['Année', '2026'], ['Charge max.', d[2]], ['Masse', d[3]], ['Alimentation', d[4]]].forEach(([k, v], j) => {
+    const X = 40 + (j % 2) * 236, Y = 98 + (j >> 1) * 48;
+    x.font = `600 15px ${F}`; x.fillStyle = '#2C3137'; x.fillText(k, X, Y); x.font = `700 21px ${F}`; x.fillStyle = '#16191D'; x.fillText(v, X, Y + 21);
+  });
 }
 function beltTex() {
   const [c, x] = mkCanvas(128, 128), r = seeded(31);
@@ -217,8 +214,8 @@ function decal(w, h, mat, uv, rz = 0) { const g = new THREE.PlaneGeometry(w, h);
 function decalV(w, h, mat, uv, nx, ny) { const g = new THREE.PlaneGeometry(w, h); if (uv) uvMap(g, ...uv); g.rotateX(Math.PI / 2).rotateZ(Math.atan2(ny, nx) + Math.PI / 2); const m = new THREE.Mesh(g, mat); m.userData.decal = true; return m; }
 
 // ---------- Halle : sol en béton lissé, murs (soubassement en parpaings peints, bardage), fenêtres hautes, poteaux, plafond en bac acier, rampes LED ----------
-// Taches d'huile sur le béton : brillantes, posées hors des cellules (passage des chariots, devant la porte)
-function oilTex() { const [c, x] = mkCanvas(256, 256), r = seeded(41); for (let i = 0; i < 9; i++) { const cx = 70 + r() * 116, cy = 70 + r() * 116, rad = 20 + r() * 60, g = x.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, `rgba(28,24,20,${0.35 + r() * 0.25})`); g.addColorStop(0.7, `rgba(34,30,26,${0.15 + r() * 0.1})`); g.addColorStop(1, 'rgba(34,30,26,0)'); x.fillStyle = g; x.beginPath(); x.ellipse(cx, cy, rad, rad * (0.6 + r() * 0.4), r() * 3, 0, 7); x.fill(); } return canvasTex(c, { wrap: false }); }
+// Taches d'huile sur le béton : brillantes, au bord net et avec leurs gouttes (floues, elles passaient pour l'ombre d'un objet en l'air), hors des cellules et loin des objets posés
+function oilTex() { const [c, x] = mkCanvas(256, 256), r = seeded(41); for (let i = 0; i < 9; i++) { const cx = 70 + r() * 116, cy = 70 + r() * 116, rad = 20 + r() * 60, g = x.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, `rgba(28,24,20,${0.35 + r() * 0.25})`); g.addColorStop(0.9, `rgba(34,30,26,${0.15 + r() * 0.1})`); g.addColorStop(1, 'rgba(34,30,26,0)'); x.fillStyle = g; x.beginPath(); x.ellipse(cx, cy, rad, rad * (0.6 + r() * 0.4), r() * 3, 0, 7); x.fill(); } x.fillStyle = 'rgba(30,26,22,0.4)'; for (let i = 0; i < 26; i++) { const a = r() * 6.3, d = 60 + r() * 62; x.beginPath(); x.arc(128 + d * Math.cos(a), 128 + d * Math.sin(a), 0.8 + r() * r() * 4, 0, 7); x.fill(); } return canvasTex(c, { wrap: false }); }
 // Arrêt d'urgence du pupitre (cliquable) : le robot s'arrête sur place, la colonne lumineuse et l'écran passent au rouge ; un second clic le réarme
 function estopToggle(R) {
   R.estop = !R.estop;
@@ -277,7 +274,7 @@ function buildHall() {
   LX.forEach(x => LY.forEach(y => { mx.makeTranslation(x, y, zl); hous.setMatrixAt(k, mx); mx.makeTranslation(x, y, zl - 41); diff.setMatrixAt(k++, mx); [-560, 560].forEach(d => { mx.makeTranslation(x + d, y, zl + 560); wire.setMatrixAt(kw++, mx); }); }));
   [hous, diff, wire].forEach(o => { o.frustumCulled = false; ceil.add(o); });
   const om = new THREE.MeshStandardMaterial({ map: oilTex(), transparent: true, depthWrite: false, roughness: 0.18, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-  [[-2300, 2600, 1.4, 0.4], [-1200, 3050, 0.8, 2.1], [3100, -3200, 1.1, 1.2], [-2800, -1400, 0.9, 2.8], [2900, 2300, 0.7, 0.9], [-600, -3300, 1, 1.7]].forEach(([x, y, s, a]) => { const o = at(new THREE.Mesh(new THREE.PlaneGeometry(900 * s, 900 * s), om), x, y, 0.8); o.rotation.z = a; o.receiveShadow = true; g.add(o); });
+  [[-2100, 2300, 1, 0.4], [-1200, 3050, 0.8, 2.1], [3100, -3200, 1.1, 1.2], [-2800, -1400, 0.9, 2.8], [3500, 1350, 0.6, 0.9], [-600, -3300, 1, 1.7]].forEach(([x, y, s, a]) => { const o = at(new THREE.Mesh(new THREE.PlaneGeometry(900 * s, 900 * s), om), x, y, 0.8); o.rotation.z = a; o.receiveShadow = true; g.add(o); });
   return { g, walls, ceil, floor };
 }
 // Pose la halle sous le robot affiché, et la lumière de plafond sur sa cellule (la caméra d'ombre suit : ±1,7 m autour de la cellule)

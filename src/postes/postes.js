@@ -65,7 +65,7 @@ function pxRev(prof, mat, o = {}) {
     let P = prof.map(p => p.slice());
     if (!o.open) { if (P[0][0] > 1e-6) P.unshift([0, P[0][1]]); if (P[P.length - 1][0] > 1e-6) P.push([0, P[P.length - 1][1]]); }
     P = pxRound(P, o.f ?? 0.6);
-    const g = new THREE.LatheGeometry(P.map(p => new THREE.Vector2(Math.max(p[0], 0), p[1])), o.seg || 40).rotateX(Math.PI / 2);
+    const g = new THREE.LatheGeometry(P.map(p => new THREE.Vector2(Math.max(p[0], 0), p[1])), o.seg < 10 ? o.seg : pans(o.seg || 40)).rotateX(Math.PI / 2);      // moins de 10 pans : un écrou, pas un rond
     if (o.ax === 'x') g.rotateY(Math.PI / 2); else if (o.ax === 'y') g.rotateX(-Math.PI / 2);
     return g;
   }), mat);
@@ -77,26 +77,25 @@ function pxExt(pts, d, mat, o = {}) {
     const b = Math.max(0, Math.min(o.b ?? 0.8, d / 2 - 0.01)), sh = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
     (o.holes || []).forEach(h => { const pa = new THREE.Path(); pa.absarc(h[0], h[1], h[2], 0, Math.PI * 2, true); sh.holes.push(pa); });
     (o.cuts || []).forEach(P => sh.holes.push(new THREE.Path(P.slice().reverse().map(p => new THREE.Vector2(p[0], p[1])))));
-    const g = new THREE.ExtrudeGeometry(sh, { depth: d - 2 * b, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: o.seg || 14 });
+    const g = new THREE.ExtrudeGeometry(sh, { depth: d - 2 * b, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: machineForte() ? 4 : 2, curveSegments: pans(o.seg || 14) });
     g.translate(0, 0, -(d - 2 * b) / 2);
     if (o.plane === 'xz') g.rotateX(Math.PI / 2); else if (o.plane === 'yz') { g.rotateX(Math.PI / 2); g.rotateZ(Math.PI / 2); }
     return g;
   }), mat);
 }
 // Contour d'un rectangle aux coins arrondis (centré), d'un disque
-function pxRR(w, h, r, n = 5) {
+function pxRR(w, h, r, n = machineForte() ? 14 : 5) {
   const P = []; r = Math.min(r, w / 2, h / 2);
   [[w / 2 - r, h / 2 - r, 0], [-w / 2 + r, h / 2 - r, 1], [-w / 2 + r, -h / 2 + r, 2], [w / 2 - r, -h / 2 + r, 3]].forEach(([cx, cy, q]) => { for (let k = 0; k <= n; k++) { const a = (q + k / n) * Math.PI / 2; P.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } });
   return P;
 }
-const pxDisc = (r, n = 48) => { const P = []; for (let k = 0; k < n; k++) P.push([r * Math.cos(k / n * Math.PI * 2), r * Math.sin(k / n * Math.PI * 2)]); return P; };
+const pxDisc = (r, n = pans(48)) => { const P = []; for (let k = 0; k < n; k++) P.push([r * Math.cos(k / n * Math.PI * 2), r * Math.sin(k / n * Math.PI * 2)]); return P; };
 const pxBox = (lx, ly, lz, mat, x = 0, y = 0, z = 0, r = 1.2) => at(new THREE.Mesh(rboxGeo(lx, ly, lz, Math.min(r, 0.3 * Math.min(lx, ly, lz))), mat), x, y, z);
 // Oriente un objet construit le long de +Z vers la direction d
 const pxDir = (o, d) => { o.quaternion.setFromUnitVectors(V3(0, 0, 1), V3(d[0], d[1], d[2]).normalize()); return o; };
 // Vis à tête cylindrique six pans creux (diamètre de tête 2 r), tête posée en p, sortant le long de d
 function pxVis(r, p, d = [0, 0, 1], mat, holeMat) {
-  const g = new THREE.Group(), h = r * 1.1;
-  g.add(pxRev([[r, 0], [r, h, r * 0.18]], mat || pxm('oxide'), { f: 0.05, seg: 16 }), at(new THREE.Mesh(geo(`pxhex|${r}`, () => new THREE.CircleGeometry(r * 0.56, 6)), holeMat || pxm('hole')), 0, 0, h + 0.02));
+  const g = new THREE.Group(); g.add(...mailleVis(r, r * 1.1, mat || pxm('oxide'), holeMat || pxm('hole'), angleVis(...p)));
   return at(pxDir(g, d), p[0], p[1], p[2]);
 }
 // Raccord instantané (laiton nickelé, bague de couleur) en p, sortant le long de d, puis tuyau passant par pts
@@ -290,7 +289,7 @@ function pxTorche(live, M, H) {
 const pxEcrase = (m, z0) => c => { const k = 1 - c / SOUFFLET.h; m.scale.z = k; m.position.z = (z0 + SOUFFLET.h) * (1 - k); };
 const pxSoufflet = (r, z0, mat) => pxRev([[r, z0], [r, z0 + 0.8], [r * 0.7, z0 + 2.6, 0.5], [r * 0.88, z0 + 5.2, 0.9], [r * 0.54, z0 + 7.6, 0.6], [r * 0.74, z0 + 9.8, 0.9], [r * 0.46, z0 + 11.8, 0.5], [r * 0.46, z0 + 13]], mat, { f: 0.3, seg: 36 });
 // Bague et écrou six pans au-dessus du soufflet d'une ventouse (bas du soufflet à z0)
-const pxEcrouVentouse = (r, z0, m) => [pxRev([[r, z0 + 13], [r, z0 + 15]], m, { f: 0.2, seg: 16 }), at(new THREE.Mesh(geo('pxnut6', () => new THREE.CylinderGeometry(5.6, 5.6, 3, 6).rotateX(Math.PI / 2)), m), 0, 0, z0 + 16.5)];
+const pxEcrouVentouse = (r, z0, m) => [pxRev([[r, z0 + 13], [r, z0 + 15]], m, { f: 0.2, seg: 16 }), at(new THREE.Mesh(geo('pxnut6', () => hexGeo(5.6, 3)), m), 0, 0, z0 + 16.5)];
 // Ventouse du Delta : soufflet silicone alimentaire (bleu, détectable), écrou, compensateur de niveau à ressort, bloc sous la plateforme ; lèvre à z = −len
 function pxVentouseDelta(live, M, len) {
   const mat = pxLive(live, M), g = new THREE.Group(), z = -len;

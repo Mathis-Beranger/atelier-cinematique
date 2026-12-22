@@ -81,8 +81,11 @@ fonctions tournent dans la page ; sans `DecompressionStream` (navigateur d'avant
 **GLB compacts** (`outils/modeles/glbio.py`, `compacter`, extension `ATELIER_compact`). Mêmes maillages, quatre à cinq fois moins
 d'octets : sommets confondus fusionnés, triangles rangés de proche en proche et repérés par rapport au dernier sommet nouveau,
 positions sur une grille de 1/2000 mm, écarts entre voisins, octets de même poids côte à côte, le tout
-en un seul bloc zlib. Normales, occlusion et bornes des pièces sont exactes ; un sommet bouge de 0,25 µm au plus, une coordonnée d'atlas
-de 1/8 de pixel. `glbio.charger` rend le glTF ordinaire : tous les outils et les tests lisent ces fichiers sans rien savoir du
+en un seul bloc zlib. Les normales sont repliées sur l'octaèdre et codées sur deux fois 11 bits (Meyer, Süßmuth, Sußner, Stamminger, Greiner,
+« On Floating-Point Normal Vectors », EGSR 2010), soit 0,12° d'écart au plus ; occlusion et bornes des pièces sont exactes ; un sommet bouge de
+0,25 µm au plus, une coordonnée d'atlas de 1/8 de pixel. Une machine forte déplie les normales en int16 et affine les peaux courbes des carters
+(`decCourber`, `docs/MODELES_3D.md`) ; les autres gardent des normales en int8 et les triangles du fichier : ni mémoire ni calcul de plus. Le décodage
+attend donc la classe de la machine (`DON.classer`). `glbio.charger` rend le glTF ordinaire : tous les outils et les tests lisent ces fichiers sans rien savoir du
 codage, et doivent passer par lui. `test_glbio.py` vérifie l'aller et retour, et que la page décode les mêmes octets que Python.
 
 Deux livraisons sortent des mêmes sources : le fichier autonome (`atelier_autonome.html`, modèles allégés embarqués en

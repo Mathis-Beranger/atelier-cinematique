@@ -13,12 +13,12 @@ Les normales suivent la déformation (inverse transposée du jacobien, calculé 
 
 Repère de sortie : celui de l'atelier, Z vers le haut, en mm. Un nœud par robot (r6, scara, r3), un enfant par segment (seg0…seg6) dont les sommets
 sont exprimés dans le repère du groupe correspondant de l'atelier à q = 0. Organes : nœud par organe, enfants « fixe » et « tourne ».
-Normales en int8 normalisés (KHR_mesh_quantization) : 4 octets au lieu de 12.
+Normales en int16 normalisés (KHR_mesh_quantization), codées sur 2 × 11 bits dans le fichier (glbio.compacter) : sur 8 bits, leur pas de 0,45° faisait des bandes dans les reflets.
 
 Réalisme (2026-12-07) :
   - occlusion ambiante précalculée par sommet (lancer de rayons Embree, 160 rayons par sommet, portée limitée) : elle assombrit
-    les creux, les jonctions entre segments, le pied du robot. Rangée dans le 4e octet des normales (qui servait de bourrage)
-    et déclarée comme attribut glTF « _AO » (BYTE normalisé, même vue) : le fichier ne grossit pas ;
+    les creux, les jonctions entre segments, le pied du robot. Rangée dans le 4e nombre des normales (qui servait de bourrage)
+    et déclarée comme attribut glTF « _AO » (SHORT normalisé, même vue) : le fichier ne grossit pas ;
   - marquages (« FANUC », « SR-3iA ») : copies des triangles de la peinture sous un rectangle, décollées de 0,25 mm,
     avec des coordonnées de texture projetées ; matériau « decal|<texte>|<couleur> », dont l'atelier dessine la texture ;
   - visserie (2026-12-08) : une tête à six pans creux noyée dans chaque lamage vide des carters du LR Mate (visserie.py) ;
@@ -55,7 +55,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 from glbio import charger, accesseur, Ecrivain, compacter, emballer, est_compact
 from visserie import poser_vis, tete_chc
 from cuisson import cuire
-from carters import contour_plan, coque, composantes, couper, extruder, faces_dans_forme, fermer, garder, nervure, orienter, percer, percer_forme, reparer_trous, revolution, souder
+from carters import (contour_plan, coque, composantes, couper, effacer_marches, extruder, faces_dans_forme, fermer, fleches, garder, nervure, normale_milieu, normales_ponderees, orienter, percer,
+                     percer_forme, reparer_trous, revolution, souder)
 
 ICI = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))           # racine du projet
 SRC = os.path.join(ICI, 'glb_realiste')
@@ -1364,7 +1365,7 @@ def embase_lrmate(g):
     # La peau intérieure ne descend pas sous la semelle (les sommets voisins du plan de coupe, décalés de la paroi, descendaient jusqu'à 3 mm plus bas : sur les arêtes
     # de la CAO qui y finissent en pente) et ne dépasse pas la boîte de la peau extérieure (un sommet de l'arrondi du cadre du panneau, décalé de 1 mm en dehors).
     lo, hi = ext[0].min(0), ext[0].max(0)
-    inte = (np.clip(inte[0], np.maximum(lo, [-1e9, -1e9, LR_SEMELLE_Z]), hi), inte[1], inte[2])
+    inte = _sous_peau((np.clip(inte[0], np.maximum(lo, [-1e9, -1e9, LR_SEMELLE_Z]), hi), inte[1], inte[2]), (jaune[0], jaune[2]))
     ext = _sous_maillage(*ext, np.ones(len(ext[2]), bool))
     V = LR_S0_VOILE
     z0, z1 = V['z']; rv, tv, av = V['vis']
@@ -1475,6 +1476,7 @@ def carter_j3_lrmate(g):
         Pb, Nb, Fb = percer_forme(Pb, Nb, Fb, forme, axe=axe, sens=sens)
     cp = coque(Pb, Nb, Fb, LR_EP, fond=(0, -1, -d), trous=[(1, f_y), (1, f_bu), (0, f_av), (1, f_c)], cone=0.4, dedans=(corps[0], corps[2]))
     cv = coque(*couv, LR_EP, fond=(0, +1, -d), cone=0.4, dedans=(couv[0], couv[2]))
+    cp, cv = (cp[0], _sous_peau(cp[1], (corps[0], corps[2]))), (cv[0], _sous_peau(cv[1], (couv[0], couv[2])))
     morceaux = {}
     for nom, (e, i) in (('corps', cp), ('couvercle', cv)):
         Pe, Ne = _tourner_y(e[0], e[1], -LR_J3_ANGLE)
@@ -1554,6 +1556,7 @@ def avant_bras_lrmate(g):
         Pb, Nb, Fo = percer_forme(Pb, Nb, Fb[cote], forme, axe=1, sens=sens)
         Fb = np.concatenate([np.asarray(Fo, np.int64).reshape(-1, 3), Fb[~cote]])
     ext, inte = coque(Pb, Nb, Fb, LR_EP, trous=[(0, f_ar), (1, f_jo), (1, f_pa)], cone=0.4, dedans=(plein[0], plein[2]))
+    inte = _sous_peau(inte, (plein[0], plein[2]))
     e = _sous_maillage(ext[0], ext[1], np.asarray(ext[2], np.int64).reshape(-1, 3), np.ones(len(ext[2]), bool))
     g['avant_bras'] = [(e[0], e[1], e[2].ravel(), jaune[3]), (inte[0], inte[1], np.asarray(inte[2], np.int64).ravel(), FONTE)]
     g['seg4'] = [p for p in g['seg4'] if p[3].get('name') != 'jaune_fanuc']
@@ -1649,7 +1652,7 @@ def poignet_lrmate(g):
     k = pres & (r6 > rlim)
     Pi[k, 1:] *= (rlim / r6[k])[:, None]
     rep = np.zeros((int(W0.max()) + 1, 3)); rep[W0] = Pi
-    inte = (rep[W0], inte[1], inte[2])
+    inte = _sous_peau((rep[W0], inte[1], inte[2]), (plein[0], plein[2]))
     dedans = _assembler([inte, _vers(revolution((0.0, 0.0), LR_PG_CUVETTE, 48), (0, 0, 0), (0, 1, 0)), _vers(revolution((0.0, 0.0), LR_PG_MOYEU, 32), (0, 0, 0), (0, 1, 0))])
     g['poignet'] = [(e[0], e[1], e[2].ravel(), jaune[3]), (dedans[0], dedans[1], dedans[2].ravel(), FONTE)]
     g['seg5'] = [p for p in g['seg5'] if p[3].get('name') != 'jaune_fanuc']
@@ -1690,8 +1693,7 @@ def tourelle_lrmate(g):
     nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
     P, N, F = jaune[0], jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
     F = orienter(P, F)[0]
-    P, N, F = reparer_trous(P, N, F)
-    F = orienter(P, F)[0]
+    P, N, F = reparer_trous(P, N, F)                             # comblements déjà dans le bon sens
     Pb, Nb, Fb = P, N, F
     trous = []
     for ((zc, xc), ro), signe in ((LR_TOUR_OREILLE, -1), (LR_TOUR_PASSAGE, +1)):
@@ -2003,11 +2005,30 @@ class Occlusion:
         return ao
 
 
-def raffiner(P, N, F, A, f_ao, Lmin, seuil, tours=6):
+CARTERS = ('jaune_fanuc', 'gris_fonte', 'fonte_brute')          # peaux de fonderie : normales pondérées par les faces, arêtes recoupées sur la surface courbe
+
+
+def normales_carters(groupes):
+    """Normales des peaux de fonderie d'un robot refaites (carters.normales_ponderees), groupes modifiés en place. Rend un résumé."""
+    n = 0
+    for nom, L in groupes.items():
+        for i, p in enumerate(L):
+            if p[3].get('name') in CARTERS and len(p) == 4:
+                P, N, F = normales_ponderees(p[0], p[1], p[2])
+                if nom == 'tourelle': P, N, F, _ = effacer_marches(P, N, F)          # CAO dont les surfaces ne se rejoignent pas
+                n += len(P)
+                L[i] = (P, N, F.ravel(), p[3])
+    return f'normales des carters : {n} sommets'
+
+
+def raffiner(P, N, F, A, f_ao, Lmin, seuil, tours=6, courbe=False):
     """Raffinement adaptatif : une arête plus longue que Lmin est coupée en son milieu si l'occlusion mesurée au milieu s'écarte de plus
     de seuil de la moyenne de ses bouts (sinon l'interpolation entre sommets suffit). Les arêtes coupées sont partagées par leurs deux
-    triangles, qui sont redécoupés selon le nombre d'arêtes coupées (1 → 2, 2 → 3, 3 → 4 triangles) : maillage conforme, forme inchangée."""
+    triangles, qui sont redécoupés selon le nombre d'arêtes coupées (1 → 2, 2 → 3, 3 → 4 triangles) : maillage conforme, forme inchangée.
+    courbe (carters) : le milieu est pris sur la surface courbe que les triangles remplacent (carters.fleches) et non sur la corde ; une arête vive est alors coupée des deux côtés à la fois."""
     F = F.reshape(-1, 3).astype(np.int64)
+    if courbe:
+        W = souder(P); Pw = np.zeros((W.max() + 1, 3)); Pw[W] = P; P = Pw[W]                 # sommets confondus : exactement à la même place
     for _ in range(tours):
         nv = len(P)
         e = np.stack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], 1)
@@ -2018,10 +2039,16 @@ def raffiner(P, N, F, A, f_ao, Lmin, seuil, tours=6):
         if not len(c):
             break
         mid = (P[a[c]] + P[b[c]]) / 2; nm = N[a[c]] + N[b[c]]; nm /= np.linalg.norm(nm, axis=1, keepdims=True) + 1e-12
+        if courbe:
+            W = souder(P); Pw = np.zeros((W.max() + 1, 3)); Pw[W] = P
+            D = np.zeros((len(uk), 3)); D[inv] = fleches(Pw, W[F], N[F]).reshape(-1, 3)
+            mid += D[c]; nm = normale_milieu(N[a[c]], N[b[c]], P[b[c]] - P[a[c]])
         aom = f_ao(mid, nm)
         ok = np.abs(aom - (A[a[c]] + A[b[c]]) / 2) > seuil
         if not ok.any():
             break
+        if courbe:                                                 # une arête vive a deux jeux de sommets : coupée d'un côté, elle l'est de l'autre
+            cw = np.minimum(W[a[c]], W[b[c]]) * nv + np.maximum(W[a[c]], W[b[c]]); ok = np.isin(cw, cw[ok])
         coupe = c[ok]
         nouv = -np.ones(len(uk), np.int64); nouv[coupe] = nv + np.arange(len(coupe))
         P = np.concatenate([P, mid[ok]]); N = np.concatenate([N, nm[ok]]); A = np.concatenate([A, aom[ok]])
@@ -2075,11 +2102,12 @@ def tranches(L, n=65535):
         yield t
 
 
-def avec_occlusion(groupes, portee, places=None, sol=None, Lmin=None, seuil=0.1, reglages=None):
+def avec_occlusion(groupes, portee, places=None, sol=None, Lmin=None, seuil=0.1, reglages=None, courbes=()):
     """groupes : {nom: [prims]} d'un même modèle (calculés ensemble) ; rend la même structure, chaque prim raffinée et avec {'ao': …}.
     places : {nom: (x, y, z)} origine de chaque groupe dans le repère du robot à q = 0 (les segments sont stockés dans le repère
     de leur propre groupe : il faut les remettre à leur place pour que chacun voie ses voisins).
-    reglages : {matière: (Lmin, seuil)} pour raffiner moins une matière (l'intérieur des coques, qu'on ne voit qu'en écorché)."""
+    reglages : {matière: (Lmin, seuil)} pour raffiner moins une matière (l'intérieur des coques, qu'on ne voit qu'en écorché).
+    courbes : matières dont les arêtes coupées suivent la surface courbe (raffiner)."""
     try:
         import trimesh  # noqa: F401
         from trimesh.ray.ray_pyembree import RayMeshIntersector  # noqa: F401
@@ -2100,7 +2128,7 @@ def avec_occlusion(groupes, portee, places=None, sol=None, Lmin=None, seuil=0.1,
         for p in L:
             P, N, F = p[0].astype(float), p[1].astype(float), p[2]
             A = occ(P + off(g), N)
-            P2, N2, F2, A2 = raffiner(P, N, F, A, lambda X, Nn, g=g: occ(X + off(g), Nn), *(reglages or {}).get(p[3].get('name'), (Lmin, seuil)))
+            P2, N2, F2, A2 = raffiner(P, N, F, A, lambda X, Nn, g=g: occ(X + off(g), Nn), *(reglages or {}).get(p[3].get('name'), (Lmin, seuil)), courbe=p[3].get('name') in courbes)
             ex = dict(p[4]) if len(p) > 4 else {}
             ex['ao'] = lisser(A2, F2, 2)
             out[g].append((P2, N2, F2, p[3], ex)); n0 += len(P); n1 += len(P2)
@@ -2278,17 +2306,16 @@ def ecrire(modeles, chemin, cartes=None, externes=None):
                             pieces.append([ex['piece'], oi, len(ix)])
                     oi += len(ix)
                 P = np.concatenate(P).astype(np.float32); N = np.concatenate(N); I = np.concatenate(I); A = np.concatenate(A)
-                Nq = np.clip(np.round(N * 127), -127, 127).astype(np.int8)
-                Aq = np.clip(np.round(A * 127), 0, 127).astype(np.int8)
-                Nq = np.c_[Nq, Aq]                                              # 4e octet : occlusion ambiante (0…127)
+                N = N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-12)
+                Nq = np.round(np.c_[N, np.clip(np.round(A * 127), 0, 127) / 127] * 32767).astype(np.int16)      # 4e nombre : occlusion ambiante (128 pas)
                 I = I.astype(np.uint16 if len(P) < 65536 else np.uint32)
                 ip = E.ajouter(P, 34962, minmax=True)
-                # normales : vue à pas de 4 octets, accesseur VEC3 int8 normalisé ; occlusion : même vue, décalage 3, SCALAR int8 normalisé
+                # normales : vue à pas de 8 octets, accesseur VEC3 int16 normalisé ; occlusion : même vue, décalage 6, SCALAR int16 normalisé
                 in_ = E.ajouter(Nq.reshape(-1).view(np.uint8), 34962)
                 bvn = j['accessors'][in_]['bufferView']
-                j['bufferViews'][bvn]['byteStride'] = 4
-                j['accessors'][in_].update({'componentType': 5120, 'type': 'VEC3', 'count': len(P), 'normalized': True})
-                j['accessors'].append({'bufferView': bvn, 'byteOffset': 3, 'componentType': 5120, 'type': 'SCALAR', 'count': len(P), 'normalized': True})
+                j['bufferViews'][bvn]['byteStride'] = 8
+                j['accessors'][in_].update({'componentType': 5122, 'type': 'VEC3', 'count': len(P), 'normalized': True})
+                j['accessors'].append({'bufferView': bvn, 'byteOffset': 6, 'componentType': 5122, 'type': 'SCALAR', 'count': len(P), 'normalized': True})
                 attrs = {'POSITION': ip, 'NORMAL': in_, '_AO': len(j['accessors']) - 1}
                 if all(u is not None for u in UV):
                     U = np.concatenate(UV).astype(np.float32)
@@ -2308,6 +2335,8 @@ def ecrire(modeles, chemin, cartes=None, externes=None):
             racine['children'].append(len(j['nodes']) - 1)
         if nom_modele in ORGANES:
             racine['extras'] = {'roles': roles_organe(nom_modele)}
+        else:
+            racine['extras'] = {'courbe': {'': 0.04, 'fonte_brute': 0.12}}      # flèche (mm) au-delà de laquelle une machine forte recoupe les arêtes, par matière (decCourber, 09_decodage.js)
     E.ecrire(chemin, compact=True)                           # glbio.compacter
     return stats
 
@@ -2339,7 +2368,8 @@ def principal(qualite='autonome', seuls=None):
             print('  ' + avant_bras_lrmate(brut6))
             print('  ' + poignet_lrmate(brut6))
         print('  ' + finitions_lrmate(brut6))
-        r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0, reglages={'jaune_fanuc': (8.0, 0.15), 'acier': (4.5, 0.3), 'vis_acier': (4.5, 0.3), 'fonte_brute': (45.0, 0.45)})      # l'occlusion fine est dans l'atlas
+        print('  ' + normales_carters(brut6))
+        r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0, courbes=CARTERS, reglages={'jaune_fanuc': (8.0, 0.15), 'acier': (4.5, 0.3), 'vis_acier': (4.5, 0.3), 'fonte_brute': (45.0, 0.45)})      # l'occlusion fine est dans l'atlas
     else:
         r6 = {}
     if veut('scara'):
@@ -2351,7 +2381,8 @@ def principal(qualite='autonome', seuls=None):
             print('  ' + socle_bras1_sr3ia(brut_s))
             print('  SCARA, ' + percer_trous_vis(brut_s, 'scara'))
             print('  SCARA, ' + tige_thk_sr3ia(brut_s))
-        scara = avec_occlusion(brut_s, 90, places=PS, sol=(216.0, -150, 55, -62, 62))
+        print('  SCARA, ' + normales_carters(brut_s))
+        scara = avec_occlusion(brut_s, 90, places=PS, sol=(216.0, -150, 55, -62, 62), courbes=CARTERS)
         plancher_ao(scara, 'seg4', 25.0)           # la tige et ses colliers coulissent : l'ombre du bras à d3 = 0 ne doit pas les suivre
         adoucir_ao(scara)
     else:
@@ -2364,7 +2395,8 @@ def principal(qualite='autonome', seuls=None):
             print('  3R, ' + bras2_3r(brut_3))
             print('  3R, ' + socle_bras1_sr3ia(brut_3, socle_3r()))
             print('  3R, ' + percer_trous_vis(brut_3, 'r3'))
-        r3 = avec_occlusion(brut_3, 70, places=P3, sol=0.0)
+        print('  3R, ' + normales_carters(brut_3))
+        r3 = avec_occlusion(brut_3, 70, places=P3, sol=0.0, courbes=CARTERS)
         plancher_ao(r3, 'seg3', 9.3)               # arbre de l'axe 3 : rayon 9
         adoucir_ao(r3)
     else:

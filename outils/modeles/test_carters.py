@@ -341,6 +341,12 @@ class Reparation(unittest.TestCase):
         self.assertEqual(self.libres_et_doubles(P2, F2), (0, 0))
         self.assertAlmostEqual(self.volume(P2, F2), 1000.0, places=6)
 
+    def test_reparer_trous_ne_creuse_pas_une_fente(self):
+        cyc = [0, 1, 2, 3, 4, 5]; Pw = np.array([[0, 0, 0], [30, 0, 0], [60, 0, 0], [60, 0.4, 1.0], [30, 0.4, 1.0], [0, 0.4, 1.0]], float); Pw[1, 2] = 0.3; Pw[4, 0] = 40        # fente de 1 mm, vrillée
+        T, c = C._combler(cyc, Pw); aire = sum(np.linalg.norm(np.cross(Pw[b] - Pw[a], Pw[d] - Pw[a])) / 2 for a, b, d in T)
+        self.assertIsNone(c); self.assertEqual(len(T), 4); self.assertLess(aire, 60 * 1.1)
+        E = [(t[k], t[(k + 1) % 3]) for t in T for k in range(3)]; self.assertEqual({(b, a) for a, b in zip(cyc, cyc[1:] + cyc[:1])}, {e for e in E if e[::-1] not in E})             # parcourt le bord à l'envers
+
     def test_reparer_trous_laisse_un_maillage_etanche_inchange(self):
         P, F = cube_ferme()
         P2, N2, F2 = C.reparer_trous(P, np.zeros_like(P), F)
@@ -355,3 +361,57 @@ class Reparation(unittest.TestCase):
         (Pe, Ne, Fe), (Pi, Ni, Fi) = C.coque(P, N, F, 3.0, dedans=(P, F))
         self.assertGreater(len(Fi), len(Fe) // 2)
         self.assertGreater(Pi[:, 2].min(), P[:, 2].min() + 2.0)
+
+
+def bande(profil, h=80.0, tranches=1):
+    """Surface réglée : profil [x, y] extrudé de h selon z. Rend (P, N, F), normales des sommets : moyenne brute des deux faces voisines, comme une CAO qui ne pondère pas."""
+    q = np.asarray(profil, float); n = len(q); z = np.linspace(0, h, tranches + 1)
+    d = np.diff(q, axis=0); m = np.c_[d[:, 1], -d[:, 0]] / np.linalg.norm(d, axis=1)[:, None]; b = np.vstack([m[:1], m[:-1] + m[1:], m[-1:]]); b /= np.linalg.norm(b, axis=1)[:, None]
+    P = np.concatenate([np.c_[q, np.full(n, v)] for v in z]); N = np.tile(np.c_[b, np.zeros(n)], (tranches + 1, 1))
+    F = [[k * n + i, k * n + i + 1, k * n + n + i + 1] for k in range(tranches) for i in range(n - 1)] + [[k * n + i, k * n + n + i + 1, k * n + n + i] for k in range(tranches) for i in range(n - 1)]
+    return P, N, np.array(F)
+
+
+class Normales(unittest.TestCase):
+    """Normales refaites des peaux de carter, et flèches des surfaces courbes qu'elles décrivent."""
+    def cylindre(self, R=60.0):
+        a = np.radians(np.cumsum([0] + [5.5, 0.6] * 10)); P, N, F = bande(np.c_[R * np.cos(a), R * np.sin(a)]); return P, N, F, np.c_[P[:, :2] / R, np.zeros(len(P))]
+
+    def test_cylindre_a_bandes_inegales(self):
+        P, N, F, juste = self.cylindre(); P2, N2, F2 = C.normales_ponderees(P, N, F)
+        coin = np.abs(np.degrees(np.arctan2(P2[:, 1], P2[:, 0])) - 30) < 24; juste = np.c_[P2[:, :2] / 60.0, np.zeros(len(P2))]
+        e = lambda n, j: np.degrees(np.arccos(np.clip((n * j).sum(1), -1, 1)))
+        self.assertEqual(len(F2), len(F)); self.assertLess(e(N2, juste)[coin].max(), 0.6)
+
+    def test_grande_face_plane_au_bord_d_un_conge(self):
+        r, a = 4.0, np.radians(np.linspace(0, 90, 4)); conge = np.c_[r * np.sin(a), r * np.cos(a) - r]                     # plan de 40, congé de 4 en trois pans, plan de 40
+        P, N, F = bande(np.r_[[[-40, 0]], conge, [[r, -r - 40]]]); P2, N2, F2 = C.normales_ponderees(P, N, F)
+        self.assertGreater(np.abs(N[P[:, 0] == 0][:, 0]).max(), 0.12)                                                      # avant : le bord du plan penche
+        self.assertLess(np.abs(N2[np.abs(P2[:, 0]) < 1e-9][:, 0]).max(), 0.01); self.assertLess(np.abs(N2[np.abs(P2[:, 0] - r) < 1e-9][:, 1]).max(), 0.01)
+
+    def test_groupes_de_lissage(self):
+        n = lambda d: [np.cos(np.radians(d)), np.sin(np.radians(d)), 0]
+        g = C._lissages(np.array([0, 0, 0, 0, 1]), np.array([n(0), n(15), n(30), n(75), n(0)]), 22.0)
+        self.assertEqual(g[0], g[1]); self.assertEqual(g[1], g[2]); self.assertEqual(len({g[0], g[3], g[4]}), 3)
+
+    def test_marche_parasite_effacee(self):
+        def lisse(p):                                                       # arêtes vives : chaque face a ses sommets, comme dans la CAO
+            P, _, F = bande(p, 40.0, 2); n = C.normales_faces(P, F)[0]; return C.effacer_marches(*C.normales_ponderees(P[F].reshape(-1, 3), np.repeat(n, 3, 0), np.arange(3 * len(F))))
+        P, N, F, n = lisse([[0, 0], [30, 0], [30, 0.3], [60, 0.3]]); self.assertEqual(n, 4); np.testing.assert_allclose(np.abs(N[:, 1]), 1.0, atol=1e-6)      # deux plans décalés de 0,3 mm : un seul ton
+        P, N, F, n = lisse([[0, 0], [30, 0], [30.4, 0.4], [30.4, 30]]); self.assertEqual(n, 0)                                                             # vrai chanfrein de 0,4 : intact
+        P, N, F, n = lisse([[0, 0], [30, 0], [30, 2.0], [60, 2.0]]); self.assertEqual(n, 0)                                                                # vraie marche de 2 mm : intacte
+
+    def test_fleche_d_un_cylindre(self):
+        R = 60.0; a = np.radians(np.arange(0, 61, 6)); P, _, F = bande(np.c_[R * np.cos(a), R * np.sin(a)], 5.0, 3); N = np.c_[P[:, :2] / R, np.zeros(len(P))]
+        W = C.souder(P); Pw = np.zeros((W.max() + 1, 3)); Pw[W] = P; D = C.fleches(Pw, W[F], N[F]); s = np.linalg.norm(D, axis=2)
+        vrai = R * (1 - np.cos(np.radians(3))); courbe = s > 1e-9
+        self.assertTrue(courbe.any()); self.assertLess(np.abs(s[courbe] - vrai).max(), 0.02 * vrai)
+        e = P[np.roll(F, -1, 1)] - P[F]; droites = np.hypot(e[..., 0], e[..., 1]) < 1e-9; self.assertLess(s[droites].max(), 1e-9)      # génératrices : droites
+
+    def test_fleche_trop_grande_refusee(self):
+        a = np.radians(np.arange(0, 121, 40)); P, _, F = bande(np.c_[60 * np.cos(a), 60 * np.sin(a)], 30.0, 2); N = np.c_[P[:, :2] / 60, np.zeros(len(P))]      # cordes de 41 mm : flèche 3,6
+        W = C.souder(P); Pw = np.zeros((W.max() + 1, 3)); Pw[W] = P; self.assertLess(np.abs(C.fleches(Pw, W[F], N[F])).max(), 1e-9)
+
+    def test_normale_du_milieu_d_un_arc(self):
+        a, b = np.radians(20), np.radians(50); u = lambda t: np.array([[np.cos(t), np.sin(t), 0.0]])
+        np.testing.assert_allclose(C.normale_milieu(u(a), u(b), 60 * (u(b) - u(a))), u((a + b) / 2), atol=1e-6)

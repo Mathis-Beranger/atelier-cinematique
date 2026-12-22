@@ -93,10 +93,11 @@ class PhCartes {
   // Recopie les couches qui manquent, une par appel ; rend vrai s'il en reste
   copier() {
     const gl = PHG.gl, R = T.renderer, ver = t => t ? (t.version || 0) : 0, tx = t => { if (!t) return null; R.initTexture(t); return R.properties.get(t).__webglTexture || null; };
+    // couleurs : three.js r128 garde les octets sRGB tels quels, la couche SRGB8 les recode à l'écriture ; COPIE les décode donc (uK.w), et les réduit avec les niveaux de la source
     const une = (L, X, f) => { const i = L.findIndex(e => e.v !== f(e)); if (i < 0) return false; const e = L[i], a = tx(e.nor || (X === this.Tt ? e.a : null)), b = tx(e.a), v = f(e); phEtat();
       if (X === this.T && !a) return this.uni(X, i), e.v = v, true; if (!a && !b) { e.v = v; return true; }
       const F = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, F); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, X.t, 0, i); gl.drawBuffers([gl.COLOR_ATTACHMENT0]); const P = PHG.prog.COPIE; gl.useProgram(P.p); gl.disable(gl.BLEND); gl.viewport(0, 0, X.w, X.h);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a); gl.uniform1i(P.u.uT.l, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b || a); gl.uniform1i(P.u.uT2.l, 1); gl.uniform4f(P.u.uK.l, 1 / X.w, 1 / X.h, X === this.Tt ? 0 : e.mode === 1 ? (b ? 1 : 0) : 2, 0);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a); gl.uniform1i(P.u.uT.l, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b || a); gl.uniform1i(P.u.uT2.l, 1); gl.uniform4f(P.u.uK.l, 1 / X.w, 1 / X.h, X === this.Tt ? 0 : e.mode === 1 ? (b ? 1 : 0) : 2, X === this.Tt ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(F); e.v = v; X.sale = true; return true; };
     if (une(this.L, this.T, e => ver(e.nor) * 1000 + ver(e.a)) || une(this.Lt, this.Tt, e => ver(e.a))) { phRendre(); return true; }
     [this.T, this.Tt].forEach(X => { if (X && X.sale) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, X.t); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); X.sale = false; } });
