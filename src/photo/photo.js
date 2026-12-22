@@ -172,8 +172,8 @@ function* photoSeance(lieu, cam) {
   const def = photoRatio(), W = Math.floor(_phV.x * def), H = Math.floor(_phV.y * def), tw = Math.min(P.tw, W), th = Math.min(P.th, H);
   if (!P.tailles || P.tailles.W !== W || P.tailles.H !== H) {
     if (P.tailles) Object.values(P.tailles).forEach(x => x && x.t && phLiberer(x)); PHC.forEach(f => gl.deleteFramebuffer(f)); PHC.clear(); const Z = P.tailles = { W, H };
-    ['S', 'Sb', 'G', 'N'].forEach(k => { Z[k] = phTexture('f32', W, H); }); ['A', 'A2', 'M', 'M2', 'V1', 'V2'].forEach(k => { Z[k] = phTexture('f16', W, H); }); Z.R = phTexture('u8', W, H); yield 0;
-    Z.cS = [Z.S, Z.G, Z.A]; Z.cSb = [Z.Sb]; Z.cM = [Z.M, Z.N, Z.A2]; Z.cM2 = [Z.M2]; Z.cMs = [Z.M]; Z.cV1 = [Z.V1]; Z.cV2 = [Z.V2];
+    ['S', 'Sb', 'G', 'N'].forEach(k => { Z[k] = phTexture('f32', W, H); }); ['A', 'A2', 'M', 'M2', 'V1', 'V2'].forEach(k => { Z[k] = phTexture('f16', W, H); }); Z.R = phTexture('u8', W, H);
+    Z.cS = [Z.S, Z.G, Z.A]; Z.cSb = [Z.Sb]; Z.cM = [Z.M, Z.N, Z.A2]; Z.cM2 = [Z.M2]; Z.cMs = [Z.M]; Z.cV1 = [Z.V1]; Z.cV2 = [Z.V2]; yield 0;      // rendre la main une fois la liste complète : une séance interrompue ici en laissait une à trous, et la suivante échouait
   }
   if (!P.tuile) { const Z = P.tuile = {}; ['P0', 'P1', 'PV', 'Q0', 'Q1', 'H', 'S', 'E', 'G', 'A', 'O', 'L'].forEach(k => { Z[k] = phTexture(k === 'L' ? 'f32' : 'u32', P.tw, P.th); Z['c' + k] = [Z[k]]; }); }      // P, Q : chemins (avant, après), PV : après la première paroi transparente ; H : surface touchée ; S : source visée ; E, G : lumière reçue (G : premier rebond, avec les guides du lissage), A : guides de la matière ; O : toujours vide ; L : somme
   const Z = P.tailles, Q = P.tuile; phEtat(); gl.clearColor(0, 0, 0, 0); [Z.cS, Z.cSb].forEach(c => { gl.bindFramebuffer(gl.FRAMEBUFFER, phCibles(c)); gl.clear(gl.COLOR_BUFFER_BIT); });
