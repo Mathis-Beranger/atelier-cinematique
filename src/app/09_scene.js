@@ -522,13 +522,14 @@ function glbDecal(mat, name) {
   else x.fillText(text, W / 2, H / 2 + fs * 0.05);
   glbDecalMat(mat, c, hex);
 }
-// Étiquette du LR Mate 200iD ([FANUC-LR] p. p-2 et son tableau 1 : modèle, TYPE, masse), dans le rectangle X, Y, W, H. Numéro et date restent vides : le manuel ne les donne pas.
+// Étiquette du LR Mate 200iD ([FANUC-LR] p. p-2 et son tableau 1 : modèle, TYPE, masse), dans le rectangle X, Y, W, H. Numéro et date frappés : FICTIFS (le manuel ne les donne pas).
 function plaqueLR(x, X, Y, W, H) {
   const u = H / 85, t = (s, a, b, f, al = 'left') => { x.font = f; x.textAlign = al; x.fillText(s, X + a * u, Y + b * u); }, F = 'Arial, Helvetica, sans-serif', L = W / u;
   x.fillStyle = '#DADDE0'; x.fillRect(X, Y, W, H); x.strokeStyle = x.fillStyle = '#121416'; x.lineWidth = 1.4 * u; x.strokeRect(X + 2 * u, Y + 2 * u, W - 4 * u, H - 4 * u); x.textBaseline = 'alphabetic';
   t('FANUC Robot LR Mate 200iD', L / 2, 18, `700 ${14 * u}px ${F}`, 'center');
   const f = `600 ${12 * u}px ${F}`; t('TYPE', 13, 37, f); t('A05B-1142-B201', 62, 37, f); t('NO.', 13, 51, f); t('DATE', 13, 65, f); t('WEIGHT', L - 58, 51, f); t('25 kg', L - 50, 65, f);
   x.lineWidth = 0.5 * u; [[58, 40, 74], [58, 54, 58]].forEach(([a, b, l]) => x.strokeRect(X + a * u, Y + (b + 0.5) * u, l * u, 11.5 * u));
+  const g = `600 ${10 * u}px "Courier New", monospace`; t('R21 604 118', 61, 50, g); t('2021.06', 61, 64, g);
   t('FANUC CORPORATION', 11, 79, `900 ${9.5 * u}px "Arial Black", ${F}`); t('MADE IN JAPAN', L - 12, 78, `700 ${6 * u}px ${F}`, 'right');
 }
 // Désignations des orifices d'air de l'avant-bras ([FANUC-LR] fig. 5.1 (b)) : deux cartouches à coins ronds, « 3A 2A 1A » et « AIR1 3B 2B 1B ». k : points par millimètre ; décalque de 50 × 40 centré en (−2, 15)
@@ -1874,7 +1875,16 @@ function faisceau6R(M, P, m, G, ouvert) {
   // le manuel ne montre que la face extérieure et le profil de la plaque (fig. 8.1 (a)), pas ce qui est derrière ; profondeur de 14 mm et rayons à vue.
   // Site : le panneau de connecteurs (groupe panneau_conn) se démonte avec ce qu'il y a derrière sa plaque : le corps du connecteur et les écrous des raccords le suivent dans la vue éclatée.
   const dosPan = new THREE.Group(); if (glbGroupe('r6', 'panneau_conn').length) dosPan.userData.ex = [[-1, 0, 0], 110, 0]; R0.add(dosPan);
-  dosPan.add(fi(box(14, 46, 92, m.panneau, -91.9, -27, 80), 'connecteur_robot'));      // contre le dos de la plaque (x −99)
+  // Dos du connecteur, contre la plaque (x −99) : boîtier, isolant en retrait, un fût de laiton par contact (les 55 de dosSocleLR), d'où part un fil ; les fils se rassemblent en deux torons
+  // dans un manchon thermorétractable. DÉDUIT
+  const dosC = fi(new THREE.Group(), 'connecteur_robot'), futs = []; for (let i = -2; i <= 2; i++) for (let k = -5; k <= 5; k++) futs.push([-27 + 5 * i, 80 + 5 * k]); dosPan.add(dosC);
+  dosC.add(usine('lr-dos-boitier', m.boite, u => u.repere([-98.9, -27, 80], [1, 0, 0], [0, 1, 0]).plaque(pxRR(46, 92, 4), 8, { arr: 1 })), usine('lr-dos-isolant', m.panneau, u => u.repere([-91, -27, 80], [1, 0, 0], [0, 1, 0]).plaque(pxRR(31, 63, 3), 4.4, { arr: 0.6 })),
+    usine('lr-dos-futs', m.laiton, u => futs.forEach(([y, z]) => u.repere([-87, y, z], [1, 0, 0]).tour([[0, 0], [1.25, 0], [1.25, 2.1, 0.2], [0, 2.1]], { n: 10 }))), ...lotVis(M, 4, 4, [[-19, -41], [19, -41], [-19, 41], [19, 41]].map(([y, z]) => [-90.9, y - 27, z + 80]), [1, 0, 0]));
+  const fils = s => futs.filter((e, i) => (e[0] < -29 || e[0] < -24 && i % 2) === s).map(([y, z], i, L) => {      // s : toron de puissance (sinon codeurs) ; chaque fil garde sa place dans son toron
+    const a = 2.4 * i, r = (s ? 4 : 3) * Math.sqrt((i + 0.5) / L.length), fin = [-63.5, (s ? -37 : -28.5) + r * Math.cos(a), 90 + r * Math.sin(a)];
+    return courbeCable([-85.4, y, z], [8, 0, 0], fin, [-9, 5, -5], 8).map((p, j, C) => { const t = V3(...C[Math.min(j + 1, 8)]).sub(V3(...C[Math.max(j - 1, 0)])).normalize(), n = V3(0, 0, 1).addScaledVector(t, -t.z).normalize(), b = t.clone().cross(n); return Array.from({ length: 6 }, (_, h) => V3(...p).addScaledVector(n, 0.62 * Math.cos(h * Math.PI / 3)).addScaledVector(b, 0.62 * Math.sin(h * Math.PI / 3)).toArray()); });
+  });
+  R0.add(fi(usine('lr-fils-puissance', m.noir, u => fils(true).forEach(A => u.peau(A))), 'faisceau'), fi(usine('lr-fils-codeurs', m.gris, u => fils(false).forEach(A => u.peau(A))), 'faisceau'));
   [56, 86].forEach(z => addFi(dosPan, 'raccord_air', C('x', 4.9, 14, m.laiton, -96.2, 26.6, z, 0.8), C('x', 7.8, 4, m.laiton, -96.9, 26.6, z, 0.4)));      // la tige passe dans la plaque (trous de r 5), l'écrou la serre par derrière
   // Boîtier de piles, derrière le couvercle de la face +y du socle ([FANUC-LR] § 7.3.1, fig. 7.3.1 (a), p. 64). La CAO a le couvercle (face à y = 92, 90 × 118,
   // centre z 78,8). Derrière, dans l'ordre : joint A290-7142-X249 (91 × 117), couvercle du boîtier (2 vis à tête fraisée M4 × 12), quatre piles C A98L-0031-0027
@@ -1882,7 +1892,8 @@ function faisceau6R(M, P, m, G, ouvert) {
   // DÉDUIT : épaisseurs (joint 1, couvercle 4, parois du bac 2), piles IEC LR14 (φ 26,2 × 50, norme), place de la languette (dans le creux entre les quatre piles).
   const zb = 78.8, grp = (k, ex) => { const g = fi(new THREE.Group(), k); if (ex) g.userData.ex = ex; R0.add(g); return g; };
   const bac = grp('boite_piles');
-  bac.add(box(74, 2, 94, m.boite, 0, 32, zb), box(2, 51, 94, m.boite, -36, 57.5, zb), box(2, 51, 94, m.boite, 36, 57.5, zb), box(70, 51, 2, m.boite, 0, 57.5, zb - 46), box(70, 51, 2, m.boite, 0, 57.5, zb + 46));
+  bac.add(usine('lr-bac-piles', m.boite, u => u.repere([0, 31, zb], [0, 1, 0], [1, 0, 0]).plaque(pxRR(74, 94, 5), 52, { arr: 0.8, poches: [{ P: pxRR(70, 90, 3.4), h: 50, c: 0.3 }] })));
+  bac.add(at(pxDir(pxRev([[4.6, 0], [4.6, 3], [3.4, 5], [3.4, 9]], m.panneau, { f: 0.4, seg: 20 }), [-1, 0, 0]), -37, 48, zb + 34), tube([[-45, 48, zb + 34], [-51, 44, zb + 35], [-54, 20, zb + 36], [-54, -16, zb + 36], [-50, -40, zb + 34], [-46, -49, zb + 36]], 2, m.noir, 30));      // câble des piles vers le faisceau (DÉDUIT)
   const pil = grp('pile_c', [[0, 1, 0], 35, 0]);
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([i, j], n) => {
     const x = 13.1 * i, z = zb + 13.1 * j, s = n === 0 || n === 3 ? 1 : -1;                  // s : sens de la borne + (vers le couvercle ou vers le fond)
@@ -1921,12 +1932,13 @@ function faisceau6R(M, P, m, G, ouvert) {
       const t = C[Math.min(i + 1, n)].clone().sub(C[Math.max(i - 1, 0)]).normalize(); U = U.clone().addScaledVector(t, -U.dot(t)).normalize(); const v = V3().crossVectors(t, U);
       L.forEach(([a, b], k) => q[k].push(p.clone().addScaledVector(U, a).addScaledVector(v, b).toArray()));
     });
-    L.forEach(([, , r, mat, k], i) => { if (lead) q[i].unshift(lead[i]); g.add(fi(tube(q[i], r, mat, 2 * n), k)); });
+    L.forEach(([, , r, mat, k], i) => { if (lead && lead[i]) q[i].unshift(...lead[i]); g.add(fi(tube(q[i], r, mat, 2 * n), k)); });
+    return q;
   };
   // Manchon (gaine tubulaire, r 9,9 à 11,4) à chaque articulation, sur son axe : le toron y passe et s'y tord ; il cache le raccord entre deux tronçons. a, b : bouts, de part et d'autre de p le long de d
   const serre = (g, p, d, a = 11, b = 11) => g.add(fi(at(pxDir(pxRev([[9.9, -a], [11.4, -a], [11.4, b], [9.9, b], [9.9, -a]], m.boite, { f: 0.4, seg: 24, open: 1 }), d), ...p), 'faisceau'));
   const H = { rho: 56, f0: 229 * DEG, z0: 150, z1: 198, r: 8.5, n: troncons(28), m: pans(10) }, hA = [H.rho * Math.cos(H.f0), H.rho * Math.sin(H.f0)], S1 = G(0, P.j1), S2 = G(1, P.j2), S3 = G(2, P.j3), J4 = G(4, P.j4);
-  run(R0, [[-66, -32, 88], [-56, -42, 100], [-46, -50, 112], [hA[0], hA[1] - 2, 130], [hA[0], hA[1], H.z0]], LIG, [[-84.9, -33, 80], [-84.9, -21, 80], [-89.2, 26.6, 56], [-89.2, 26.6, 86]]);      // du dos du connecteur (câbles) et des raccords (tuyaux)
+  P.toron = run(R0, [[-66, -32, 88], [-56, -42, 100], [-46, -50, 112], [hA[0], hA[1] - 2, 130], [hA[0], hA[1], H.z0]], LIG, [null, null, [[-89.2, 26.6, 56], [-81, 26.6, 56], [-73, 17, 62], [-68, -8, 77]], [[-89.2, 26.6, 86], [-81, 26.6, 86], [-73, 19, 86.5], [-68, -4, 87]]])[0];      // des fils du connecteur (câbles) et des raccords (tuyaux) ; toron de puissance : les câbles du moteur de l'axe 1 s'y réunissent (brancher6R)
   S1.add(fi(box(16, 12, 12, M.metal, 0, 72, 177), 'lr_ergot_j1'));
   // tourelle : de la gaine de l'axe 1 à l'oreille creuse +y (y 81 à 114), sous le toit (z ≥ 238 pour |y| < 82), puis sur l'axe 2 jusqu'au passe-câble
   run(S1, [[hA[0], hA[1], H.z1], [-39, -36, 209], [-45, -10, 219], [-42, 40, 222], [-36, 78, 226], [-28, 96, 244], [-10, 99, 290], [0, 98, P.D1 - 14], [0, 94, P.D1 - 3], [0, 86, P.D1], [0, 79.5, P.D1]], LIG);
@@ -2253,7 +2265,13 @@ function brancher6R(K, m, P, G) {
     if (i === 2 || i === 3) { brancherCoude(K, m, g, A, grp, cx, c, i); return; }
     cx.forEach((p, k) => {
       const y0 = K.insp && p[3] ? p[3] : p[1], a = V3(p[0], y0, p[2]).applyMatrix4(A), b = V3(p[0], y0 + (K.insp && p[3] ? 2 : 6), p[2]).applyMatrix4(A), t = V3(c[0], c[1] + 4 * k, c[2]), mi = b.clone().lerp(t, 0.45);
-      const c1 = fi(tube([a, b, mi, t].map(v => v.toArray()), 2.4, m.noir, 24), 'cable'); c1.userData.moteur = i; grp.add(c1);      // userData.moteur : le test du dégagement des câbles (test_scene_lrmate.py)
+      const L = [a, b, mi, t];
+      if (i === 0 && P.toron) {                                                  // axe 1, seul câblage à l'air libre du socle : sortie droite, un arc, puis épissure dans le toron de puissance, sous un manchon thermorétractable (DÉDUIT)
+        const d = b.clone().sub(a).normalize(), T = P.toron, n = Math.round(0.42 * (T.length - 1)), J = V3(...T[n]), u = V3(...T[n + 1]).sub(V3(...T[n - 1])).normalize(), w = V3(0, 0, 1).addScaledVector(u, -u.z).normalize().applyAxisAngle(u, 2.1 * (k - 1));
+        b.copy(a).addScaledVector(d, 9); t.copy(J).addScaledVector(u, -13).addScaledVector(w, 6.5); mi.copy(b).lerp(t, 0.5).addScaledVector(d, 7); L.push(J.clone().addScaledVector(u, -4).addScaledVector(w, 2.6), J.clone().addScaledVector(u, 3).addScaledVector(w, 1.5));
+        if (!k) grp.add(fi(at(pxDir(pxRev([[5.1, -7], [7.4, -7], [7.4, 3], [5.5, 12], [5.1, 12], [5.1, -7]], m.noir, { f: 0.5, seg: 24, open: 1 }), u.toArray()), ...J.toArray()), 'faisceau'));
+      }
+      const c1 = fi(tube(L.map(v => v.toArray()), 2.4, m.noir, 24), 'cable'); c1.userData.moteur = i; grp.add(c1);      // userData.moteur : le test du dégagement des câbles (test_scene_lrmate.py)
     });
   });
 }
