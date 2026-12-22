@@ -252,7 +252,7 @@ function chauffeVue() {
   if (cur && cur.construit) { cur.chaud = cur.own; CHAUFFE.aspects.set(cur.own, new Set([T.look])); }      // le robot de la première image vient d'être dessiné : rien à attendre pour lui (chauffeRobot)
   if (CHAUFFE.apres) { CHAUFFE.apres = false; setTimeout(chauffeAtelier, 300); }      // une fois l'écran de chargement fondu : pas dans la tâche de la première image
 }
-// Libère des matières (dispose). Celles dont le programme d'ombrage compile encore (lancé à blanc, pas encore prêt) attendent qu'il ait fini, 6 s au plus :
+// Libère des matières (dispose). Celles dont le programme d'ombrage compile encore (lancé à blanc, pas encore prêt) attendent qu'il ait fini, 30 s au plus (6 s ne suffisaient pas, machine chargée) :
 // le navigateur suit chaque compilation lancée, et un programme détruit en route lui fait écrire un avertissement par programme dans la console
 // (« glGetProgramiv: Program object expected »). Cas réel : l'écorché ouvert, ses matières en coupe partent en compilation, les organes arrivent
 // 0,2 s après et le robot est reconstruit (releaseBody, 09_scene.js).
@@ -261,7 +261,7 @@ function chauffeJeter(mats) {
   const cours = m => { const q = R.properties.get(m), p = q.program || q.currentProgram; return !!(p && p.program && !chauffeFini(gl, p.program)); };
   const tard = gl ? mats.filter(cours) : [], t0 = performance.now();
   mats.forEach(m => { if (!tard.includes(m)) m.dispose(); });
-  const voir = () => { if (performance.now() - t0 > 6000 || !tard.some(cours)) tard.forEach(m => m.dispose()); else setTimeout(voir, 50); };
+  const voir = () => { if (performance.now() - t0 > 30000 || !tard.some(cours)) tard.forEach(m => m.dispose()); else setTimeout(voir, 50); };
   if (tard.length) setTimeout(voir, 50);
 }
 // Robot affiché alors que ses programmes ne sont pas compilés (choisi avant que la tâche de fond l'ait préchauffé, ou reconstruit à l'arrivée de ses

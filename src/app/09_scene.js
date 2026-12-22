@@ -2411,7 +2411,7 @@ function brancher6R(K, m, P, G) {
       if (i === 0 && P.toron) {                                                  // axe 1, seul câblage à l'air libre du socle : sortie droite, un arc, puis épissure dans le toron de puissance, sous un manchon thermorétractable (DÉDUIT)
         const d = b.clone().sub(a).normalize(), T = P.toron, n = Math.round(0.42 * (T.length - 1)), J = V3(...T[n]), u = V3(...T[n + 1]).sub(V3(...T[n - 1])).normalize(), w = V3(0, 0, 1).addScaledVector(u, -u.z).normalize().applyAxisAngle(u, 2.1 * (k - 1));
         b.copy(a).addScaledVector(d, 9); t.copy(J).addScaledVector(u, -13).addScaledVector(w, 6.5); mi.copy(b).lerp(t, 0.5).addScaledVector(d, 7); L.push(J.clone().addScaledVector(u, -4).addScaledVector(w, 2.6), J.clone().addScaledVector(u, 3).addScaledVector(w, 1.5));
-        if (!k) grp.add(fi(at(pxDir(pxRev([[5.1, -7], [7.4, -7], [7.4, 3], [5.5, 12], [5.1, 12], [5.1, -7]], m.noir, { f: 0.5, seg: 24, open: 1 }), u.toArray()), ...J.toArray()), 'faisceau'));
+        if (!k) { const ep = fi(at(pxDir(pxRev([[5.1, -7], [7.4, -7], [7.4, 3], [5.5, 12], [5.1, 12], [5.1, -7]], m.noir, { f: 0.5, seg: 24, open: 1 }), u.toArray()), ...J.toArray()), 'faisceau'); ep.userData.epissure = 1; grp.add(ep); }      // epissure : enfilé au milieu du toron, pas à un bout (test_inspecteur_scene.py)
       }
       const c1 = fi(tube(L.map(v => v.toArray()), 2.4, m.noir, 24), 'cable'); c1.userData.moteur = i; grp.add(c1);      // userData.moteur : le test du dégagement des câbles (test_scene_lrmate.py)
     });

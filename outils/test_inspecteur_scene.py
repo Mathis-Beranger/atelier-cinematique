@@ -15,17 +15,19 @@ window.I = {
   // Faisceau : bouts (monde) de chaque élément, lus dans la géométrie réelle ; deux éléments se touchent si deux bouts sont à moins de tol mm
   composantes(tol = 12) {
     INSP.root.updateMatrixWorld(true);
-    const E = [];
+    const E = [], M = [], axes = [];
     INSP.root.traverse(o => {
       if (!o.isMesh || !['faisceau', 'tuyau_air'].includes(o.userData.fi)) return;
       const P = o.geometry.attributes.position, centre = (a, n) => { const c = V(); for (let k = 0; k < n; k++) c.add(V().fromBufferAttribute(P, a + k)); return c.divideScalar(n).applyMatrix4(o.matrixWorld); };
       if (o.geometry.type === 'SphereGeometry') return E.push([o.getWorldPosition(V())]);
       const p = o.geometry.parameters || {}, m = o.userData.m || p.radialSegments + 1, n = o.userData.m ? m : m - 1;
+      if (o.userData.epissure) return M.push([E.push([o.getWorldPosition(V())]) - 1, o]);      // manchon enfilé au milieu d'un câble : il doit entourer l'axe de ce câble
       if (!m) { o.geometry.computeBoundingBox(); return E.push([o.geometry.boundingBox.getCenter(V()).applyMatrix4(o.matrixWorld)]); }      // manchon d'une articulation (pièce tournée) : son milieu
-      E.push([centre(0, n), centre(P.count - m, n)]);
+      axes.push([E.push([centre(0, n), centre(P.count - m, n)]) - 1, () => Array.from({ length: Math.floor(P.count / m) }, (_, i) => centre(i * m, n))]);
     });
     const père = E.map((e, i) => i), racine = i => père[i] === i ? i : (père[i] = racine(père[i]));
     E.forEach((a, i) => E.forEach((b, j) => { if (j > i && a.some(x => b.some(y => x.distanceTo(y) < tol))) père[racine(i)] = racine(j); }));
+    M.forEach(([i]) => axes.forEach(([j, ax]) => { const A = ax(), c = E[i][0]; if (A.some((p, k) => k && new THREE.Line3(A[k - 1], p).closestPointToPoint(c, true, V()).distanceTo(c) < 2)) père[racine(i)] = racine(j); }));
     return [E.length, new Set(E.map((e, i) => racine(i))).size];
   },
   pose(q, ex = 0) { INSP.ex = ex; INSP.qm = q; inspPose(ex, q); inspSpin(q); },

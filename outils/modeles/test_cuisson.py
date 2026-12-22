@@ -88,6 +88,9 @@ class CartesDansLeGlb(unittest.TestCase):
                 if m['name'].startswith('decal|'):
                     self.assertNotIn('normalTexture', m)
                     continue
+                if m['name'] == 'caoutchouc':                        # joints des carters (CAOUTCHOUC de faire_atelier_glb.py, « sans_atlas ») : occlusion par sommet
+                    self.assertNotIn('occlusionTexture', m)
+                    continue
                 sans = tuple(registre.get('organes', registre).get(modele, {}).get('sans_atlas') or ())
                 if 'normalTexture' not in m and sans:                # pièces dispensées d'atlas (« sans_atlas » du registre)
                     self.assertEqual([n for n, *_ in p['extras']['pieces'] if not n.startswith(sans)], [], (modele, m['name']))
