@@ -145,8 +145,16 @@ Refait le même jour avec la plaque de granit et la nouvelle lumière (médiane 
 | servomoteur β0.4iS, carter opaque | 0,992 | 0,936 et 1,008 | 0,6 / 255 |
 | plan 2R entier | 0,976 | 0,864 et 1,008 | 1,6 / 255 |
 
-Le plan 2R est plus sombre que Cycles, jusqu'à 14 %, sur l'aluminium et dans le reflet de la table. Cause non cherchée. Les carters transparents n'ont pas été recomparés : la référence
-suit la nouvelle loi d'absorption, mais pas la réfraction de la première paroi (coupée des deux côtés par `PHOTO.nu`).
+Le plan 2R était plus sombre que Cycles, jusqu'à 14 %, sur l'aluminium et dans le reflet de la table. Ni le plafond des points aberrants ni le nombre de rebonds n'y étaient pour rien (essais sans
+plafond, à 60, et à douze rebonds : mêmes chiffres). Deux formules étaient en cause : Schlick au lieu de Fresnel pour les isolants (la table), et la couleur diffuse des matières en partie métalliques
+diminuée de tout le reflet du métal (l'aluminium anodisé). Corrigées, nouvelle lumière, 384 échantillons (les grilles et le dégradé des sources sont coupés par `PHOTO.nu`) :
+
+| Sujet | luminance moyenne, page / Cycles | 90 % des pavés de 8 px entre | écart moyen à l'écran |
+|---|---|---|---|
+| plan 2R entier | 1,004 | 0,995 et 1,020 | 0,6 / 255 |
+| 6 axes, carters transparents | 1,007 | 0,991 et 1,024 | 0,9 / 255 |
+
+La réfraction de la première paroi n'est pas dans la référence (coupée des deux côtés par `PHOTO.nu`).
 
 Ce qui reste, lisible sur `<nom>_ecart.png` (bleu : page plus sombre, rouge : plus claire) :
 

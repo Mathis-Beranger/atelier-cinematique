@@ -13,7 +13,7 @@ const PHOTO_PLATEAU = {
   sources: [
     { nom: 'boite', d: [-0.82, -0.24, 0.6], k: 3.0, t: [0.72, 0.52], L: 44, c: [1, 0.98, 0.955], grille: 26 },          // principale : boîte à lumière à gauche, en haut ; de côté, elle modèle les volumes et les flancs tournés vers l'appareil restent colorés. Grille : ni la table au loin ni le fond ne la reçoivent
     { nom: 'plafond', d: [0.12, 0.45, 0.9], k: 3.1, t: [1.3, 0.4], L: 1.9, c: [0.97, 0.985, 1] },            // rampe au-dessus, un peu en arrière : dessine les dessus
-    { nom: 'contre', d: [0.9, 0.5, 0.42], k: 3.2, t: [0.25, 0.9], L: 17, c: [0.95, 0.975, 1], grille: 15 },              // contre-jour : bande verticale à droite, un peu en arrière ; liseré des arêtes. Sa grille en coupe le reflet sur la table
+    { nom: 'contre', d: [0.9, 0.5, 0.42], k: 3.2, t: [0.25, 0.9], L: 11, c: [0.95, 0.975, 1], grille: 15 },              // contre-jour : bande verticale à droite, un peu en arrière ; liseré des arêtes. Sa grille en coupe le reflet sur la table
     { nom: 'fond', d: [0, 0.80, 0.62], k: 3.9, t: [1.6, 0.3], L: 15, c: [1, 0.99, 0.97], vise: [0, 7.2, 0.6] },      // rampe tournée vers le fond : un halo derrière le sujet
     { nom: 'debouchage', d: [0.93, -0.3, 0.32], k: 3.6, t: [0.7, 0.9], L: 0.9, c: [0.95, 0.975, 1] },        // débouchage : panneau blanc à droite : relève les ombres
     { nom: 'reflecteur', d: [0.22, -1, 0.42], k: 3.6, t: [1.5, 0.9], L: 2.0, c: [1, 0.99, 0.975] },          // carton blanc derrière l'appareil : ce que voient les faces de métal tournées vers lui (tôles, sections de coupe)
