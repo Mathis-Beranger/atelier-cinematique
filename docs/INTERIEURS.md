@@ -266,11 +266,44 @@ Ce sont des **organes du site seul** (registre : `"qualites": ["site"]`) : chacu
 ### 3R : actionneurs creux FHA-C mini (2026-12-09)
 
 - Nouvelle famille d'organes `fha` (moteur, réducteur harmonique, codeur et roulement de sortie en un bloc) : groupe fixe et
-  bride de sortie (`tourne`), qui suit l'axe à 1:1 (`ecoOrgane`, `fha.sortie`) ; intérieur non publié, montré plein (fiches).
+  bride de sortie (`tourne`), qui suit l'axe à 1:1 (`ecoOrgane`, `fha.sortie`) ; intérieur montré plein jusqu'au 2026-12-21, déduit depuis (section suivante).
 - Axe 1 : FHA-11C-50 (`fha11`, □60 × 56), axe 2 : FHA-8C-50 (`fha8`, □50 × 48,5), face de sortie au plan de joint (`axe(…, { fha })`).
   Places mesurées (`places_libres.json`) : rayon libre 49,4 au socle, ≥ 41,5 au bras 1 : coins (42,4 et 35,4) et boîte des câbles logent.
 - Organes du site seul **sans repli** (`--site-seul aucun`, table `ORG` : `site: 1`) : le fichier autonome n'a pas de bloc de cette
   famille ; il retire l'organe et l'axe garde son organe type. Axe 3 : organe type (le CSF-5 n'est pas livré).
+
+### Moteurs repris : βiS, FHA-C mini, moteur du bloc ABB (2026-12-21)
+
+**Servomoteurs FANUC βiS** (cinq fiches, un générateur : `servo_fanuc_bis.py`). Clés : [F8] = B-65302EN/08, [F2] = brochure *αi-B series SERVO, βi-B series SERVO*
+(Servo_alphai(E)-21, p. 2 et 5, https://www.fanuc.com/fmm/my/product/catalog/Servo_alphai(E)-21.pdf).
+
+| Élément | Valeur | Origine |
+|---|---|---|
+| Bride et arbre | métal nu ; corps et connecteurs noirs ; plaque jaune près de la bride | [F2], photographies |
+| Coins du corps □60, encoche d'équerre, embases, visserie du capot | ± 0,1 mm | mesurés sur les tracés vectoriels de [F8] p. 192 et 193 (« deduite » dans les fiches) |
+| Fixation des β0.2iS et β0.3iS | deux trous φ 4,5, deux coins dégagés à 5 mm de la face d'appui | [F8] § 1.3.3.1, p. 50 à 55 |
+| Capot du codeur | plastique (PBT + PC) chargé de verre | [FANUC-BIS] I-2.1.3, p. 11 ; [F8] § 3.1.2, p. 162 et 163 |
+| Embases | contacts U, V, W et terre ; frein 1, 2 (bobine) et 4 (terre) ; codeur rond | [F8] § 1.3.4.2, p. 77, § 1.4.1.2, p. 84 |
+| Texte de la plaque | AC SERVO MOTOR, MODEL, TYPE : mentions de l'exemple de plaque ; disposition **déduite** | [F8] § 1.4.2.5, p. 88 |
+| Intérieur | stator à 12 dents, embouts isolants, carte de connexion, couleurs des fils, cages, carte et disque du codeur | **déduit** (FANUC ne le publie pas) |
+| Sortie des câbles du □40 | presse-étoupe et fil coupé court | **déduite** |
+
+**FHA-8C-50 et FHA-11C-50** (`actionneur_fha_c.py`). Extérieur : [HD-FHA], cotes inchangées. Aspect et liste des organes : Harmonic Drive Systems, *New Product News
+Vol. 41, FHA-C mini series*, p. 1 et 2 (https://www.hds.co.jp/Portals/0/files/english/products/news/newproduct/pdf/news_vol41_en.pdf) : boîtier en aluminium nu à
+encoches arrondies, bride de sortie et bague extérieure du roulement noires, collerette claire au passage creux, boîte des câbles à quatre vis, étiquette grise. La page
+nomme le réducteur (série CSF), le roulement à rouleaux croisés, le moteur synchrone plat et le codeur. **Aucune coupe n'est publiée** :
+- réducteur : couronne φ 30 × 4,5 (taille 8) et φ 40 × 5 + 2 (taille 11), 102 et 100 dents, vis sur φ 25,5 et φ 35 : les cotes des jeux CSF-8 et CSF-11
+  (catalogue CSG/CSF, tableau 041-1) ; sa place dans le boîtier est déduite ;
+- moteur plat : 6 paires de pôles (celles du FHA-17C, Harmonic Drive SE, *FHA-C Engineering Data*, p. 12, tableau 12.1), 18 dents ; diamètres et longueurs déduits de la place ;
+- arbre creux sur deux roulements 6700 (taille 8) ou 6701 (taille 11), codeur optique, tube central : **déduits** ;
+- l'arbre (came, rotor, disque du codeur : groupe `rotor`) tourne à la vitesse du moteur, la jupe de la flexspline, son fond, la bride et le tube à celle de la sortie
+  (`fha.rotor` et `fha.sortie`, `ecoOrgane`). Simplification : la couronne ovale de la flexspline tourne avec la came au lieu de se déformer sous elle.
+
+**Moteur du bloc ABB** (`bloc_moteur_reducteur_abb_irb360.py`) : enveloppe, bride, centrage et pignon inchangés (relevés sur les figures d'[ABB-MAN]). Le stator plein et l'anneau de
+cuivre d'avant sont remplacés par 12 dents bobinées et 8 aimants en tuiles, deux roulements 6002, un joint à lèvre 15 × 30 × 7 côté huile, un frein complet (disque et moyeu, armature,
+culasse en U, bobine) et un capteur de position (la recopie R3.FB, dont le manuel ne donne pas le type) : tout est **déduit** ; ABB ne publie que les aimants au néodyme (p. 254).
+
+Poids : `docs/MODELES_3D.md` (`sans_atlas`, `normales_faces`, `lmin`).
 
 ### 3R : visserie, repères de calage et plaque arrière (étape 7, 2026-12-10)
 
