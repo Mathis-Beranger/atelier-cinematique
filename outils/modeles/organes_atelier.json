@@ -3484,7 +3484,9 @@
     "roulement_souple_billes",
     "roulement_avant_flasque",
     "roulement_arriere_flasque",
-    "vis_"
+    "vis_",
+    "codeur_carte",
+    "codeur_epargne"
    ],
    "normales_faces": true,
    "retires_plus": [
@@ -3900,7 +3902,9 @@
     "roulement_souple_billes",
     "roulement_avant_flasque",
     "roulement_arriere_flasque",
-    "vis_"
+    "vis_",
+    "codeur_carte",
+    "codeur_epargne"
    ],
    "normales_faces": true,
    "retires_plus": [

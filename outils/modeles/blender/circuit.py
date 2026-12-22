@@ -284,8 +284,8 @@ class Circuit:
             self.boites.append((x - r, x + r, y - r, y + r))
         elif k == 'goutte':                                                       # soudure d'un fil traversant : cône creux, bout du fil au sommet
             r, h, f = o['r'], o['h'], o['fil']
-            n = 10 if self.fin == 1 else 16
-            self._add('etain', *loft([cercle(0, 0, r, 0, n), cercle(0, 0, 0.97 * r, 0.04, n), cercle(0, 0, f + (r - f) * 0.5, 0.3 * h, n), cercle(0, 0, f * 1.25, 0.72 * h, n),
+            n, creux = (10, ((0.5, 0.3),)) if self.fin == 1 else (22, ((0.72, 0.12), (0.46, 0.28), (0.24, 0.5)))      # ménisque : (part de r − fil, part de la hauteur)
+            self._add('etain', *loft([cercle(0, 0, r, 0, n), cercle(0, 0, 0.97 * r, 0.04, n), *(cercle(0, 0, f + (r - f) * a, b * h, n) for a, b in creux), cercle(0, 0, f * 1.25, 0.72 * h, n),
                                       cercle(0, 0, f, 0.8 * h, n), cercle(0, 0, f * 0.95, h, n)]), M)
             self.boites.append((x - r, x + r, y - r, y + r))
         if repere:

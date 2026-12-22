@@ -375,6 +375,7 @@ function inspExplodeSetup(R, body) {
     const Om = ORG[u.org.mod] || {}; let v = (Om.ex || {})[u.base] ?? X[u.base];
     const m = u.meshes[0], b = m.geometry.boundingBox, c = b.getCenter(V3()), xu = Om.eu || X.u;       // composant réel : son éclaté et son unité (fiche)
     const piv = m.parent.parent && m.parent.parent.userData.pivot; if (piv) c.add(piv);       // maille centrée sur son propre axe (poulies motrices)
+    if (/^cable_/.test(u.base)) c.x = 0;                                       // bouts de câble (sortie du côté y) : ils partent droit avec leur fiche, gaine et conducteurs ensemble
     if (v === 'z') v = [c.z < 17 ? -0.95 : 0.95, 0.12];
     if (!v) return;
     const dir = V3(0, 0, v[0] * xu), rr = Math.hypot(c.x, c.y);

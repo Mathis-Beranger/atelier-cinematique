@@ -505,8 +505,8 @@ def cotes(v):
         'r_cbp': d(4.5, 'mm', 'câble de puissance : rayon de la gaine (quatre conducteurs)'), 'r_amp': d(1.15, 'mm', 'câble de puissance : rayon d\'un conducteur isolé'),
         'r_cbf': d(3.2, 'mm', 'câble du frein : rayon de la gaine (deux conducteurs)'), 'r_amf': d(0.95, 'mm', 'câble du frein : rayon d\'un conducteur isolé'),
         'r_cbc': d(3.3, 'mm', 'câble du codeur : rayon de la gaine'), 'r_amc': d(0.7, 'mm', 'câble du codeur : rayon d\'un conducteur isolé'),
-        'h_cb': d(9, 'mm', 'montée du câble au-dessus de la fiche'), 'l_cb': d(12, 'mm', 'et son virage'), 'L_cb': d(36, 'mm', 'longueur couchée'),
-        'pli_cb': d(11, 'mm', 'rayon de courbure du câble dessiné'), 'L_am': d(8, 'mm', 'conducteurs dégainés'), 'L_cu': d(4, 'mm', 'cuivre dénudé'),
+        'h_cb': d(21, 'mm', 'montée du câble au-dessus de la fiche, virage compris'), 'L_cb': d(36, 'mm', 'longueur couchée'),
+        'pli_cb': d(16, 'mm', 'rayon de courbure du câble dessiné : un seul virage, de 3,5 à 5 rayons de gaine'), 'L_am': d(8, 'mm', 'conducteurs dégainés'), 'L_cu': d(4, 'mm', 'cuivre dénudé'),
         'k_ev': d(1.6, '-', 'évasement des conducteurs au bout du câble'), 'k_ed': d(1.05, '-', 'écart de deux conducteurs jumeaux'), 'k_cu': d(0.62, '-', 'cuivre dans son isolant'),
     })
     C.update(EXT[v['bride']](v))
@@ -739,8 +739,8 @@ def cables(places):
     gaines, ames, cuivre = [], {}, []
     for nom, zc, y0 in places:
         rc, ra, couleurs = CABLES[nom]
-        yh = f'{y0} + h_cb + l_cb'
-        gaines.append({'tube': {'chemin': [[0, f'{y0} - e_jc', zc], [0, f'{y0} + h_cb', zc], ['l_cb', yh, zc], ['L_cb', yh, zc]], 'r': rc, 'pli': 'pli_cb', 'segments_section': 14, 'pas': 6}})
+        yh = f'{y0} + h_cb'
+        gaines.append({'tube': {'chemin': [[0, f'{y0} - e_jc', zc], [0, yh, zc], ['L_cb', yh, zc]], 'r': rc, 'pli': 'pli_cb', 'segments_section': 14, 'pas': 12}})
         conducteurs(ra, couleurs, {'rotation': [{'axe': 'y', 'angle': 90}], 'translation': ['L_cb', yh, zc]}, ames, cuivre)
     commun = {'groupe': 'servo', 'animation': 'fixe', 'eclate': [0, 2.6], 'fiche': 'cable', 'detail': True}
     P = [{'nom': 'cable_gaine', 'matiere': 'caoutchouc', 'matiere_source': {'deduite': 'gaine de câble souple noire'}, **commun,

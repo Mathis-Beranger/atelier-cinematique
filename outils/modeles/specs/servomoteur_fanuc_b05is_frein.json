@@ -1153,14 +1153,9 @@
    "deduite": "câble du codeur : rayon d'un conducteur isolé"
   },
   "h_cb": {
-   "valeur": 9,
+   "valeur": 21,
    "unite": "mm",
-   "deduite": "montée du câble au-dessus de la fiche"
-  },
-  "l_cb": {
-   "valeur": 12,
-   "unite": "mm",
-   "deduite": "et son virage"
+   "deduite": "montée du câble au-dessus de la fiche, virage compris"
   },
   "L_cb": {
    "valeur": 36,
@@ -1168,9 +1163,9 @@
    "deduite": "longueur couchée"
   },
   "pli_cb": {
-   "valeur": 11,
+   "valeur": 16,
    "unite": "mm",
-   "deduite": "rayon de courbure du câble dessiné"
+   "deduite": "rayon de courbure du câble dessiné : un seul virage, de 3,5 à 5 rayons de gaine"
   },
   "L_am": {
    "valeur": 8,
@@ -9079,20 +9074,15 @@
           "C"
          ],
          [
-          "l_cb",
-          "R_fpw + h_cb + l_cb",
-          "C"
-         ],
-         [
           "L_cb",
-          "R_fpw + h_cb + l_cb",
+          "R_fpw + h_cb",
           "C"
          ]
         ],
         "r": "r_cbp",
         "pli": "pli_cb",
         "segments_section": 14,
-        "pas": 6
+        "pas": 12
        }
       },
       {
@@ -9109,20 +9099,15 @@
           "B"
          ],
          [
-          "l_cb",
-          "R_fcod + h_cb + l_cb",
-          "B"
-         ],
-         [
           "L_cb",
-          "R_fcod + h_cb + l_cb",
+          "R_fcod + h_cb",
           "B"
          ]
         ],
         "r": "r_cbc",
         "pli": "pli_cb",
         "segments_section": 14,
-        "pas": 6
+        "pas": 12
        }
       },
       {
@@ -9139,20 +9124,15 @@
           "z_cfr"
          ],
          [
-          "l_cb",
-          "R_ffr + h_cb + l_cb",
-          "z_cfr"
-         ],
-         [
           "L_cb",
-          "R_ffr + h_cb + l_cb",
+          "R_ffr + h_cb",
           "z_cfr"
          ]
         ],
         "r": "r_cbf",
         "pli": "pli_cb",
         "segments_section": 14,
-        "pas": 6
+        "pas": 12
        }
       }
      ]
@@ -9212,7 +9192,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_fpw + h_cb + l_cb",
+         "R_fpw + h_cb",
          "C"
         ]
        }
@@ -9252,7 +9232,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_fcod + h_cb + l_cb",
+         "R_fcod + h_cb",
          "B"
         ]
        }
@@ -9292,7 +9272,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_ffr + h_cb + l_cb",
+         "R_ffr + h_cb",
          "z_cfr"
         ]
        }
@@ -9354,7 +9334,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_fpw + h_cb + l_cb",
+         "R_fpw + h_cb",
          "C"
         ]
        }
@@ -9394,7 +9374,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_fcod + h_cb + l_cb",
+         "R_fcod + h_cb",
          "B"
         ]
        }
@@ -9456,7 +9436,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_fpw + h_cb + l_cb",
+         "R_fpw + h_cb",
          "C"
         ]
        }
@@ -9496,7 +9476,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_fcod + h_cb + l_cb",
+         "R_fcod + h_cb",
          "B"
         ]
        }
@@ -9536,7 +9516,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_ffr + h_cb + l_cb",
+         "R_ffr + h_cb",
          "z_cfr"
         ]
        }
@@ -9598,7 +9578,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_fpw + h_cb + l_cb",
+         "R_fpw + h_cb",
          "C"
         ]
        }
@@ -9660,7 +9640,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_fcod + h_cb + l_cb",
+         "R_fcod + h_cb",
          "B"
         ]
        }
@@ -9715,7 +9695,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_fpw + h_cb + l_cb",
+         "R_fpw + h_cb",
          "C"
         ]
        }
@@ -9748,7 +9728,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_fpw + h_cb + l_cb",
+         "R_fpw + h_cb",
          "C"
         ]
        }
@@ -9781,7 +9761,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_fpw + h_cb + l_cb",
+         "R_fpw + h_cb",
          "C"
         ]
        }
@@ -9814,7 +9794,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_fpw + h_cb + l_cb",
+         "R_fpw + h_cb",
          "C"
         ]
        }
@@ -9847,7 +9827,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_fcod + h_cb + l_cb",
+         "R_fcod + h_cb",
          "B"
         ]
        }
@@ -9880,7 +9860,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_fcod + h_cb + l_cb",
+         "R_fcod + h_cb",
          "B"
         ]
        }
@@ -9913,7 +9893,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_fcod + h_cb + l_cb",
+         "R_fcod + h_cb",
          "B"
         ]
        }
@@ -9946,7 +9926,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_fcod + h_cb + l_cb",
+         "R_fcod + h_cb",
          "B"
         ]
        }
@@ -9979,7 +9959,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_ffr + h_cb + l_cb",
+         "R_ffr + h_cb",
          "z_cfr"
         ]
        }
@@ -10012,7 +9992,7 @@
         ],
         "translation": [
          "L_cb",
-         "R_ffr + h_cb + l_cb",
+         "R_ffr + h_cb",
          "z_cfr"
         ]
        }
