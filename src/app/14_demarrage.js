@@ -101,7 +101,7 @@ async function demarrer(pret) {
       window.addEventListener('message', e => { const c = e.data && e.data.inspCam; if (!Array.isArray(c) || c.length !== 6 || !c.every(Number.isFinite)) return;
         mene = false; INSP.cam = null; cam.position.fromArray(c); ctl.target.fromArray(c, 3); ctl.update(); });
     });
-  { const b = $('inspbtn'); if (b) b.addEventListener('click', () => inspOpen(cur)); }
+  // #inspbtn (onglet Intérieur) est branché dans src/inspecteur/insp.js, avec le reste de la barre du haut (inspEntrer)
   // Guide en quatre étapes à la première ouverture (13_ecran.js) ; « Passer » ou la dernière étape le ferme pour de bon (mémorisé dans le navigateur)
   await souffle(0);
   // Mode Projection (gardé au rechargement) et mise en page : hauteur du bandeau (--bandm), largeur de la colonne de droite (la caméra se décale d'autant),

@@ -20,9 +20,8 @@ const physLab = (key, fiche) => Object.values(PHYS_LABS).find(L => L.keys.includ
 function physDom() {
   if (PHYS.el) return;
   const el = document.createElement('section'); el.className = 'phys'; el.id = 'phys'; el.hidden = true; el.setAttribute('aria-label', 'Comprendre la physique');
-  el.innerHTML = `<header class="phys-h"><div class="phys-ti"><b id="physT"></b><span id="physS"></span></div>
-    <label class="phys-nav">Labo<select id="physSel" title="Passer à un autre labo de physique"></select></label>
-    <button type="button" class="ghostbtn" id="physX" title="Revenir à la vue 3D (Échap)">← Revenir à la 3D</button></header><div class="phys-b" id="physB"></div>`;
+  el.innerHTML = `<header class="phys-h"><button type="button" class="insp-b fort" id="physX" title="Revenir à la vue 3D (Échap)">← Revenir à la 3D</button><div class="verre phys-ti"><b id="physT"></b><span id="physS"></span></div>
+    <label class="verre phys-nav">Labo<select id="physSel" title="Passer à un autre labo de physique"></select></label></header><div class="phys-b" id="physB"></div>`;
   INSP.el.appendChild(el); PHYS.el = el;
   $('physX').addEventListener('click', physClose);
   $('physSel').addEventListener('change', e => physOpen(e.target.value, PHYS.ctx));
