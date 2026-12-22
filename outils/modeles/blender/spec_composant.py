@@ -30,6 +30,7 @@ try:
 except ImportError:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import denture_s as ds
+import circuit as ci                           # cartes électroniques (numpy seul), même dossier
 
 FORMAT = 'fiche-composant/1'
 TAU = 2 * math.pi
@@ -73,6 +74,10 @@ PAS_ISO = {2: 0.4, 2.5: 0.45, 3: 0.5, 4: 0.7, 5: 0.8, 6: 1.0, 8: 1.25, 10: 1.5, 
 # ISO 4762, vis à tête cylindrique à six pans creux : d -> (dk, k, s)
 ISO_4762 = {1.6: (3.0, 1.6, 1.5), 2: (3.8, 2.0, 1.5), 2.5: (4.5, 2.5, 2.0), 3: (5.5, 3.0, 2.5), 4: (7.0, 4.0, 3.0), 5: (8.5, 5.0, 4.0), 6: (10.0, 6.0, 5.0),
             8: (13.0, 8.0, 6.0), 10: (16.0, 10.0, 8.0), 12: (18.0, 12.0, 10.0)}
+# ISO 4762 : profondeur minimale de l'empreinte (t)
+CREUX_4762 = {1.6: 0.7, 2: 1.0, 2.5: 1.1, 3: 1.3, 4: 2.0, 5: 2.5, 6: 3.0, 8: 4.0, 10: 5.0, 12: 6.0}
+# ISO 7045, vis à tête cylindrique bombée large, empreinte cruciforme H : d -> (dk, k, largeur m de l'empreinte en surface)
+ISO_7045 = {1.6: (3.2, 1.3, 1.7), 2: (4.0, 1.6, 1.9), 2.5: (5.0, 2.1, 2.7), 3: (5.6, 2.4, 3.0), 4: (8.0, 3.1, 4.4), 5: (9.5, 3.7, 4.9)}
 
 
 class ErreurFiche(ValueError):
@@ -317,6 +322,7 @@ class Fiche:
         self.rapports, self.fiches, self.sous_ensembles, self.integration = {}, {}, [], {}
         self.apercu = {'facteur_eclate': 2.0, 'eclate_mm': {}, 'gros_plans': [], 'coupes': []}
         self.controle = {'tolerance': 0.05, 'boite': {}, 'mesures': [], 'contacts_serres': []}
+        self._circuits = {}
         self.budget_total, self.budget_piece, self.budget_pieces = 150000, 40000, {}
         self.budget, self.corde = {}, CORDE
         if not isinstance(data, dict):
@@ -602,8 +608,8 @@ class Fiche:
             raise ErreurFiche(f'{ou} : objet attendu')
         cles = [k for k in op if k not in _IGNORES]
         if base:
-            if cles == ['vis_iso4762']:
-                return self._vis(op['vis_iso4762'], ou + '.vis_iso4762')
+            if len(cles) == 1 and cles[0] in ('vis_iso4762', 'vis_iso7045'):
+                return self._vis(cles[0], op[cles[0]], ou + '.' + cles[0])
             return {'op': 'forme', 'forme': self.forme(op, ou)}
         if len(cles) != 1 and not (len(cles) == 2 and 'solveur' in cles):
             raise ErreurFiche(f'{ou} : une opération par élément (percer, unir, deformer, lisser)')
@@ -635,16 +641,57 @@ class Fiche:
             return {'op': 'lisser', 'angle': evaluer(op[k].get('angle', 30), {})}
         raise ErreurFiche(f'{ou} : opération « {k} » inconnue (percer, unir, deformer, lisser)')
 
-    def _vis(self, d, ou):
-        self._cles(d, {'d', 'L', 'z_appui', 'sens', 'cercle', 'centres', 'segments'}, ou, ('d', 'L', 'z_appui'))
-        dn = self.v(d['d'], ou + '.d')
-        if dn not in ISO_4762:
-            raise ErreurFiche(f'{ou} : M{nombre_fr(dn)} absent de la table ISO 4762 ({", ".join(nombre_fr(k) for k in ISO_4762)})')
+    def _vis(self, norme, d, ou):
+        """Vis complètes (tête, empreinte, tige filetée), têtes en appui sur z_appui, tige vers « sens » ; « pose » {rotation, translation} : le tout est
+        ensuite déplacé (vis d'un flanc)."""
+        self._cles(d, {'d', 'L', 'z_appui', 'sens', 'cercle', 'centres', 'segments', 'filet', 'classe', 'dk', 'k', 'pose'}, ou, ('d', 'L', 'z_appui'))
         sens = d.get('sens', 1)
         if sens not in (1, -1):
             raise ErreurFiche(f'{ou} : sens +1 (tige vers +z) ou −1')
-        return {'op': 'vis_iso4762', 'd': dn, 'L': self.v(d['L'], ou + '.L'), 'z_appui': self.v(d['z_appui'], ou + '.z_appui'),
-                'sens': sens, 'centres': self._centres(d, ou), 'segments': self._n(d.get('segments', 12 if dn < 4 else 20))}
+        forme = self._f_vis({'norme': norme, **{a: x for a, x in d.items() if a in ('d', 'L', 'segments', 'filet', 'classe', 'dk', 'k')}}, ou)
+        dn = self.v(d['d'], ou + '.d')
+        z, pose = self.v(d['z_appui'], ou + '.z_appui'), self._transfo(d['pose'], ou + '.pose') if 'pose' in d else np.eye(4)
+        formes = []
+        for i, (x, y) in enumerate(self._centres(d, ou)):         # chaque vis a fini de tourner où elle a pu : angle d'or, d'une vis à la suivante
+            M = _tr(x, y, z) @ (_rot('x', math.pi) if sens < 0 else np.eye(4)) @ _rot('z', math.radians(137.508 * i + 11))
+            formes.append(self._compose(forme, pose @ M))
+        return {'op': norme, 'd': dn, 'L': self.v(d['L'], ou + '.L'), 'z_appui': z, 'sens': sens, 'centres': self._centres(d, ou),
+                'forme': {'type': 'fusion', 'formes': formes, 'M': None}}
+
+    def _f_vis(self, d, ou):
+        """Une vis à l'origine : tête vers −z (dessous de tête en z = 0), tige vers +z. norme : vis_iso4762 (six pans creux) ou vis_iso7045 (bombée, cruciforme) ;
+        filet : vrai par défaut à la finesse 2 (site) seulement ; classe : marquage de la tête (« 12.9 ») ; dk, k : cotes de tête mesurées."""
+        self._cles(d, {'norme', 'd', 'L', 'segments', 'filet', 'classe', 'dk', 'k'}, ou, ('d', 'L'))
+        dn, norme = self.v(d['d'], ou + '.d'), d.get('norme', 'vis_iso4762')
+        table = {'vis_iso4762': ISO_4762, 'vis_iso7045': ISO_7045}.get(norme)
+        if table is None:
+            raise ErreurFiche(f'{ou} : norme vis_iso4762 ou vis_iso7045')
+        if dn not in table:
+            raise ErreurFiche(f'{ou} : M{nombre_fr(dn)} absent de la table {norme[4:7].upper()} {norme[7:]} ({", ".join(nombre_fr(k) for k in table)})')
+        L, filet = self.v(d['L'], ou + '.L'), bool(d.get('filet', self.finesse > 1))
+        dk, k = (self.v(d[a], f'{ou}.{a}') if a in d else table[dn][i] for i, a in enumerate(('dk', 'k')))
+        n = self._n(d['segments']) if 'segments' in d else (12 if dn < 4 else 16) if self.finesse == 1 else (16 if dn < 4 else 24)
+        if L <= PAS_ISO.get(dn, 0.35):
+            raise ErreurFiche(f'{ou} : L trop court')
+        tete = tete_chc(dn, dk, k, filet) if norme == 'vis_iso4762' else tete_croix(dn, dk, k, table[dn][2], filet)
+        corps = [tete, tige_filetee(dn, PAS_ISO.get(dn, 0.35), -0.15 * k, L, n, filet, z_filet=max(3 * PAS_ISO.get(dn, 0.35) if L > 4 * dn else PAS_ISO.get(dn, 0.35), L - 2 * dn - 12))]
+        formes = [{'type': 'maillage', 'V': V.tolist(), 'F': F, 'M': None} for V, F in corps]
+        if d.get('classe') and self.finesse > 1 or d.get('classe') and filet:
+            e = ISO_4762[dn][2] / math.sqrt(3) if norme == 'vis_iso4762' else dk / 4
+            h = min(0.62 * (dk / 2 * 0.86 - e), 1.6)
+            formes.append(self._compose(self._f_texte({'t': str(d['classe']), 'h': h, 'z': [0, 0.05], 'centre': [0, e + 0.52 * (dk / 2 * 0.9 - e)]}, ou + '.classe'),
+                                        _tr(0, 0, -k + 0.012) @ _rot('x', math.pi)))
+        return {'type': 'fusion', 'formes': formes, 'M': None}
+
+    def _f_filetage(self, d, ou):
+        """Tige filetée {d, z [a, b], pas (ISO 261 par défaut), segments, filet} : goujon, axe fileté, embout."""
+        self._cles(d, {'d', 'z', 'pas', 'segments', 'filet', 'centre'}, ou, ('d', 'z'))
+        dn = self.v(d['d'], ou + '.d')
+        z0, z1 = sorted(self.v(z, ou + '.z') for z in d['z'])
+        pas = self.v(d['pas'], ou + '.pas') if 'pas' in d else PAS_ISO.get(dn, 0.35)
+        n = self._n(d['segments']) if 'segments' in d else 16 * self.finesse
+        V, F = tige_filetee(dn, pas, z0, z1, n, bool(d.get('filet', True)), z_filet=z0 + 0.6 * pas, chanfrein_bas=True)
+        return self._place({'type': 'maillage', 'V': V.tolist(), 'F': F, 'M': None}, d, ou)
 
     def _centres(self, d, ou):
         if 'cercle' in d:
@@ -671,7 +718,7 @@ class Fiche:
         meth = getattr(self, '_f_' + k, None)
         if meth is None:
             raise ErreurFiche(f'{ou} : forme « {k} » inconnue (revolution, prisme, cylindre, boite, hexagone, sphere, tore, helice, '
-                              f'trou, taraudage, lamage, motif, transformer, fusion, graisse_denture)')
+                              f'trou, taraudage, lamage, motif, transformer, fusion, graisse_denture, tube, texte, vis, filetage, circuit, bobine)')
         return meth(f[k], f'{ou}.{k}')
 
     def _n(self, n):
@@ -977,7 +1024,7 @@ class Fiche:
         return {'type': 'maillage', 'V': V.tolist(), 'F': F, 'M': None}
 
     def _f_texte(self, d, ou):
-        """Texte en relief (police bâton, un prisme par caractère) : t, h (hauteur des capitales), z [a, b], centre [x, y] (milieu du
+        """Texte en relief (police_trait.json, un prisme par caractère) : t, h (hauteur des capitales), z [a, b], centre [x, y] (milieu du
         texte) ou place [x, y] (début de la ligne de base), largeur (facultative : le texte est resserré ou élargi à cette largeur)."""
         self._cles(d, {'t', 'h', 'z', 'centre', 'place', 'largeur'}, ou, ('t', 'h', 'z'))
         z0, z1 = sorted(self.v(z, ou + '.z') for z in d['z'])
@@ -992,6 +1039,45 @@ class Fiche:
         return {'type': 'fusion', 'M': None, 'formes': [
             {'type': 'prisme', 'contours': [{'type': 'points', 'points': [[dx + ex * x, dy + e * y] for x, y in q]} for q in lettre],
              'couches': [{'z': z0, 'chanfrein': None}, {'z': z1, 'chanfrein': None}], 'M': None} for lettre in L]}
+
+    def _f_circuit(self, d, ou):
+        """Une matière (« partie ») d'une carte électronique décrite dans « circuits » de la fiche (circuit.py) : {"nom", "partie"}."""
+        self._cles(d, {'nom', 'partie'}, ou, ('nom', 'partie'))
+        if d['partie'] not in ci.PARTIES:
+            raise ErreurFiche(f'{ou} : partie {", ".join(ci.PARTIES)}')
+        if d['nom'] not in self._circuits:
+            c, oc = (self.data.get('circuits') or {}).get(d['nom']), f'circuits.{d["nom"]}'
+            if c is None:
+                raise ErreurFiche(f'{ou} : circuit « {d["nom"]} » absent de « circuits »')
+            self._cles(c, {'z', 'e', 'contours', 'composants', 'textes', 'traces', 'vias', 'routage', 'graine', 'portee', 'largeur_piste', 'h_repere', 'deduite'}, oc,
+                       ('z', 'e', 'contours', 'composants', 'deduite'))
+            v = lambda x: self.v(x, oc, geo=False)                                   # implantation : places justifiées ensemble par « deduite »
+            opt = lambda o: {a: (v(x) if not isinstance(x, (list, bool)) else x) for a, x in o.items()}
+            C = {a: v(c[a]) for a in ('z', 'e', 'graine', 'portee', 'largeur_piste', 'h_repere') if a in c}
+            C.update(contours=[self._contour(k, oc)['points'] for k in c['contours']], routage=c.get('routage', True),
+                     composants=[[k[0], v(k[1]), v(k[2]), v(k[3]) if len(k) > 3 else 0, k[4] if len(k) > 4 else '', opt(k[5]) if len(k) > 5 else {}] for k in c['composants']],
+                     textes=[{'t': t['t'], 'h': v(t['h']), 'centre': [v(x) for x in t['centre']], 'angle': v(t.get('angle', 0))} for t in c.get('textes', [])],
+                     traces=[{'points': [[v(x) for x in p] for p in t['points']], 'w': v(t['w'])} for t in c.get('traces', [])], vias=[[v(x) for x in p] for p in c.get('vias', [])])
+            try:
+                self._circuits[d['nom']] = ci.Circuit(C, self.finesse, texte_contours)
+            except ValueError as x:
+                raise ErreurFiche(f'{oc} : {x}')
+        formes = self._circuits[d['nom']].partie(d['partie'])
+        if not formes:
+            raise ErreurFiche(f'{ou} : rien en « {d["partie"]} » sur cette carte')
+        return {'type': 'fusion', 'formes': formes, 'M': None}
+
+    def _f_bobine(self, d, ou):
+        """Bobine d'un stator à bobinage concentré : spires jointives autour d'une dent d'axe x. x [a, b] ; y : demi-largeur intérieure ; z [a, b] : ouverture ;
+        r : rayon intérieur des coins ; epaisseur [[x, e]…] : épaisseur bobinée le long de la dent ; d_fil : diamètre du fil émaillé ; tete : épaisseur des têtes, rapportée
+        à celle des flancs (le fil y foisonne)."""
+        self._cles(d, {'x', 'y', 'z', 'r', 'epaisseur', 'd_fil', 'graine', 'tete'}, ou, ('x', 'y', 'z', 'r', 'epaisseur', 'd_fil'))
+        x0, x1 = (self.v(x, ou + '.x') for x in d['x'])
+        z0, z1 = (self.v(x, ou + '.z') for x in d['z'])
+        ep = [[self.v(x, ou + '.epaisseur') for x in p] for p in d['epaisseur']]
+        V, F = bobine(x0, x1, self.v(d['y'], ou + '.y'), z0, z1, self.v(d['r'], ou + '.r'), ep, self.v(d['d_fil'], ou + '.d_fil'), int(d.get('graine', 1)), self.finesse > 1,
+                      self.v(d.get('tete', 1), ou + '.tete'))
+        return {'type': 'maillage', 'V': V.tolist(), 'F': F, 'M': None}
 
     def _f_graisse_denture(self, d, ou):
         """Graisse au fond des creux d'une denture S (denture_s.graisse) : un prisme par creux, de z[0] à z[1], rempli sur
@@ -1459,6 +1545,142 @@ def helice(r, pas, z0, z1, rs, n, k, a0=0.0):
     return V, F
 
 
+# ----- vis complètes : une seule peau par corps, tournée de proche en proche (pas de booléen) -----
+def peau(R, bas, haut):
+    """(V, F) d'un corps fermé dont les anneaux R (listes de n points [x, y, z], même ordre) vont du point bas au point haut, faces vers l'extérieur.
+    Sommets confondus soudés, faces sans aire retirées."""
+    n = len(R[0])
+    V = np.concatenate([np.asarray(r, float) for r in R] + [np.asarray([bas, haut], float)])
+    a, b = len(V) - 2, len(V) - 1
+    F = [(a, (j + 1) % n, j) for j in range(n)]
+    for i in range(len(R) - 1):
+        for j in range(n):
+            k = (j + 1) % n
+            F += [(i * n + j, i * n + k, (i + 1) * n + k), (i * n + j, (i + 1) * n + k, (i + 1) * n + j)]
+    m = (len(R) - 1) * n
+    F += [(b, m + j, m + (j + 1) % n) for j in range(n)]
+    return souder(V, F)
+
+
+def souder(V, F):
+    _, i0, inv = np.unique(np.round(V, 5) + 0.0, axis=0, return_index=True, return_inverse=True)
+    inv = inv.ravel()
+    F = [tuple(int(inv[v]) for v in q) for q in F]
+    F = [q for q in F if len(set(q)) == 3]
+    V = V[i0]
+    P = V[np.array(F)]
+    if np.einsum('ij,ij->i', P[:, 0], np.cross(P[:, 1], P[:, 2])).sum() < 0:
+        F = [q[::-1] for q in F]
+    return V, F
+
+
+def _anneau(r, z, t):
+    r, z = np.broadcast_to(np.asarray(r, float), t.shape), np.broadcast_to(np.asarray(z, float), t.shape)
+    return np.c_[r * np.cos(t), r * np.sin(t), z]
+
+
+def tete_chc(d, dk, k, fin=True):
+    """Tête ISO 4762 : six pans creux à entrée chanfreinée et fond conique (foret du brochage), arête du dessus arrondie, fût moleté droit."""
+    s, prof, rk = ISO_4762[d][2], CREUX_4762[d], dk / 2
+    n = 12 * max(3, round(TAU * rk / (0.62 if d < 5 else 0.8) / 6)) if fin else 24                # deux points par cran du moletage
+    t = np.arange(n) * TAU / n
+    hexa = s / 2 / np.cos((t + math.pi / 6) % (math.pi / 3) - math.pi / 6)
+    rm, c, zh = s / math.sqrt(3) * 1.04, 0.09 * dk, -k + prof
+    cran = np.where(np.arange(n) % 2, rk, rk - (0.13 if d < 5 else 0.17)) if fin else rk
+    R = [_anneau(s / 2 * 0.96, zh, t), _anneau(hexa, zh, t), _anneau(hexa, -k + (rm - hexa) * 0.6, t), _anneau(rm, -k, t), _anneau(rk - c, -k, t)]
+    R += [_anneau(rk - c + c * math.sin(a), -k + c - c * math.cos(a), t) for a in ((math.pi / 6, math.pi / 3) if fin else (math.pi / 4,))]
+    R += [_anneau(rk, -k + c, t)] + ([_anneau(cran, -k + c + 0.15, t), _anneau(cran, -0.12 * k - 0.12, t), _anneau(rk, -0.12 * k, t)] if fin else [])
+    R += [_anneau(rk, -0.05 * k, t), _anneau(rk - 0.05 * k, 0, t)]
+    return peau(R, (0, 0, zh + 0.27 * s), (0, 0, 0))
+
+
+def tete_croix(d, dk, k, m, fin=True):
+    """Tête ISO 7045 : cylindrique bombée, empreinte cruciforme (quatre ailes qui se resserrent vers le fond)."""
+    rk, w, rm = dk / 2, 0.145 * m, m / 2
+    q = math.atan2(w, math.sqrt(rm * rm - w * w))
+    coins = [0, q * 0.98, q * 1.02, (q + math.pi / 4) / 2, math.pi / 4]
+    t = np.array([sg * a + i * math.pi / 2 for i in range(4) for sg, a in [(-1, coins[3]), (-1, coins[2]), (-1, coins[1]), (1, 0), (1, coins[1]), (1, coins[2]), (1, coins[3]), (1, coins[4])]])
+    if fin:                                # points intermédiaires : un fût rond
+        t = np.sort(np.r_[t, [i * math.pi / 2 + sg * (coins[3] * f + coins[b] * (1 - f)) for i in range(4) for sg in (-1, 1) for f, b in ((0.5, 4), (0.5, 2))]])
+    f = np.abs((t + math.pi / 4) % (math.pi / 2) - math.pi / 4)
+    croix = np.minimum(rm, w / np.maximum(np.sin(f), 1e-6))
+    dome = lambda r: -k + 0.62 * k * (np.asarray(r, float) / rk) ** 2.4                                    # dessus bombé : le bord descend à 0,38 k
+    p = min(0.62 * k, 0.55 * m)
+    fond = np.minimum(croix, 0.42 * rm + 0 * croix)
+    R = [_anneau(0.55 * fond, -k + p, t), _anneau(0.9 * fond, -k + 0.92 * p, t), _anneau(croix * 0.93, -k + 0.32 * p, t), _anneau(croix, dome(croix), t)]
+    R += [_anneau(np.maximum(rm + (rk - rm) * x, croix * 1.001), dome(np.maximum(rm + (rk - rm) * x, croix * 1.001)), t) for x in ((0.12, 0.4, 0.66, 0.86, 0.96) if fin else (0.3, 0.8))]
+    R += [_anneau(rk, dome(rk) + 0.06 * k, t), _anneau(rk, -0.06 * k, t), _anneau(rk - 0.05 * k, 0, t)]
+    return peau(R, (0, 0, -k + 1.08 * p), (0, 0, 0))
+
+
+def tige_filetee(d, p, z0, z1, n, filet=True, z_filet=None, chanfrein_bas=False):
+    """Tige de z0 à z1, filetée au pas p de z_filet à son bout (filet ISO 68-1 : hauteur 0,6134 p, sommets tronqués à p / 8), bout chanfreiné à 45°.
+    Les rangées de points suivent l'hélice : un tour plus loin, la rangée i devient la rangée i + r (r rangées par pas)."""
+    R, h = d / 2, 0.6134 * p
+    t = np.arange(n) * TAU / n
+    zf = z0 if z_filet is None else min(max(z_filet, z0), z1 - 1.5 * p)
+    bas = [_anneau(R - h if chanfrein_bas else R, z0, t)] + ([_anneau(R, z0 + h, t)] if chanfrein_bas and zf > z0 + h + 1e-6 else [])
+    if not filet:
+        return peau(bas + [_anneau(R, z1 - h, t), _anneau(R - h, z1, t)], (0, 0, z0), (0, 0, z1))
+    prof = [(0.0, 0.0), (0.125, 0.0), (0.5625, h)] if d >= 4 else [(0.0, 0.0), (0.5, h)]               # une période : (place / pas, creux)
+    r = len(prof)
+    m = int(math.ceil((z1 - zf) / p)) + 2
+    lignes = [(i // r + prof[i % r][0] - 1, prof[i % r][1]) for i in range(m * r + 1)]                  # (tours, creux)
+    Z = np.array([[min(max(zf + (a + j / n) * p, zf), z1) for j in range(n + 1)] for a, _ in lignes])   # colonne n : la colonne 0 une rangée de filets plus loin
+    C = np.array([[c for _ in range(n + 1)] for _, c in lignes])
+    T = np.arange(n + 1) * TAU / n
+    Q = np.minimum(R - C * np.clip((Z - zf) / (0.8 * p), 0, 1), R - h + (z1 - Z) * 1.0)                 # le filet naît en un tour, le chanfrein coupe les derniers
+    V = np.stack([Q * np.cos(T), Q * np.sin(T), Z], 2).reshape(-1, 3)
+    k = n + 1
+    F = [f for i in range(len(lignes) - 1) for j in range(n) for f in ((i * k + j, i * k + j + 1, (i + 1) * k + j + 1), (i * k + j, (i + 1) * k + j + 1, (i + 1) * k + j))]
+    o = len(V)
+    B = np.concatenate(bas)
+    V = np.r_[V, B, [[0, 0, z0], [0, 0, z1]]]
+    F += [(o + len(B), o + (j + 1) % n, o + j) for j in range(n)]
+    nb = len(bas)
+    for i in range(nb - 1):
+        F += [f for j in range(n) for f in ((o + i * n + j, o + i * n + (j + 1) % n, o + (i + 1) * n + (j + 1) % n), (o + i * n + j, o + (i + 1) * n + (j + 1) % n, o + (i + 1) * n + j))]
+    if zf > z0 + 1e-6:                     # fût lisse, du dernier anneau à la naissance du filet
+        i = nb - 1
+        F += [f for j in range(n) for f in ((o + i * n + j, o + i * n + (j + 1) % n, j + 1), (o + i * n + j, j + 1, j))]
+    fin = (len(lignes) - 1) * k
+    F += [(o + len(B) + 1, fin + j, fin + j + 1) for j in range(n)]
+    return souder(V, F)
+
+
+def bobine(x0, x1, y, z0, z1, r, epaisseur, d, graine=1, spires=True, tete=1.0):
+    """(V, F) d'une bobine : anneau fermé autour d'une dent, dont la peau extérieure montre chaque spire de la dernière couche (posées à la machine : à quelques
+    centièmes près) ; sans « spires », un seul gradin par point d'épaisseur."""
+    E = np.array(sorted(epaisseur), float)
+    e_ = lambda x: float(np.interp(x, E[:, 0], E[:, 1]))
+    alea = np.random.default_rng(graine)
+    rangs = []                                                                       # (x, épaisseur) de la peau extérieure
+    if spires:
+        n = max(2, round((x1 - x0) / d))
+        p = (x1 - x0) / n
+        for i in range(n):
+            x, e = x0 + (i + 0.5) * p, e_(x0 + (i + 0.5) * p) + float(alea.normal(0, 0.05)) * d
+            e = min(e, e_(x))
+            rangs += [(x - 0.47 * p, e - 0.36 * d), (x - 0.25 * p, e - 0.07 * d), (x + 0.25 * p, e - 0.07 * d), (x + 0.47 * p, e - 0.36 * d)]
+    else:
+        rangs = [(x0, E[0, 1])] + [(x, e) for x, e in E if x0 < x < x1] + [(x1, E[-1, 1])]
+    rangs = [(x0, 0.0), (x0, rangs[0][1])] * (not spires) + ([(x0, 0.0)] if spires else []) + rangs[(0 if spires else 1):] + [(x1, 0.0)]
+    k = 5 if spires else 3
+    A = np.concatenate([np.linspace(0, math.pi / 2, k) + c * math.pi / 2 for c in range(4)])
+    sy, sz = np.repeat([1, -1, -1, 1], k), np.repeat([1, 1, -1, -1], k)
+    V = []
+    for x, e in rangs:
+        R = r + e
+        V.append(np.c_[np.full(len(A), x), sy * (y - r) + R * np.cos(A), np.where(sz > 0, z1 - r, z0 + r) + (r + e * tete) * np.sin(A)])
+    m, n = len(V), len(A)
+    F = [f for i in range(m) for j in range(n) for a, b, c_, e in [(i * n + j, i * n + (j + 1) % n, ((i + 1) % m) * n + (j + 1) % n, ((i + 1) % m) * n + j)] for f in ((a, b, c_), (a, c_, e))]
+    V = np.concatenate(V)
+    P = V[np.array(F)]
+    if np.einsum('ij,ij->i', P[:, 0], np.cross(P[:, 1], P[:, 2])).sum() < 0:
+        F = [f[::-1] for f in F]
+    return V, F
+
+
 def tube(P, rs, pli, k, pas=None, corde=CORDE):
     """(V, F) d'un tube plein de rayon rs le long de la ligne brisée P, dont chaque coin est remplacé par un arc de rayon pli ; k points
     sur la section, repère transporté sans torsion, bouts fermés par des éventails ; triangles, faces vers l'extérieur."""
@@ -1506,80 +1728,24 @@ def tube(P, rs, pli, k, pas=None, corde=CORDE):
     return V, F
 
 
-# Police bâton des textes en relief (forme « texte ») : capitales de 7 de haut et 4,4 de large, trait de 1,1, coins coupés. Un caractère est une liste
-# de lettres (corps séparés : le point du i), une lettre un contour extérieur (sens direct) suivi de ses trous.
-H_LETTRE, _INTER, _ESPACE = 7.0, 1.3, 2.6
-_BOITE = lambda x0, y0, x1, y1: [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-_ROND = [(1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 5.9), (3.3, 7), (1.1, 7), (0, 5.9), (0, 1.1)]
-_BAS, _HAUT, _PLEIN = _BOITE(1.1, 1.1, 3.3, 2.95), _BOITE(1.1, 4.05, 3.3, 5.9), _BOITE(1.1, 1.1, 3.3, 5.9)
-LETTRES = {
-    'A': [[[(0, 0), (1.1, 0), (1.1, 2), (3.3, 2), (3.3, 0), (4.4, 0), (4.4, 5.9), (3.3, 7), (1.1, 7), (0, 5.9)], _BOITE(1.1, 3.1, 3.3, 5.9)]],
-    'B': [[[(0, 0), (3.6, 0), (4.4, 0.8), (4.4, 3), (3.9, 3.5), (4.4, 4), (4.4, 6.2), (3.6, 7), (0, 7)], _BAS, _HAUT]],
-    'C': [[[(1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 2.2), (3.3, 2.2), (3.3, 1.1), (1.1, 1.1), (1.1, 5.9), (3.3, 5.9), (3.3, 4.8), (4.4, 4.8),
-            (4.4, 5.9), (3.3, 7), (1.1, 7), (0, 5.9), (0, 1.1)]]],
-    'D': [[[(0, 0), (3.3, 0), (4.4, 1.1), (4.4, 5.9), (3.3, 7), (0, 7)], _PLEIN]],
-    'E': [[[(0, 0), (4.4, 0), (4.4, 1.1), (1.1, 1.1), (1.1, 2.95), (3.8, 2.95), (3.8, 4.05), (1.1, 4.05), (1.1, 5.9), (4.4, 5.9), (4.4, 7), (0, 7)]]],
-    'F': [[[(0, 0), (1.1, 0), (1.1, 2.75), (3.8, 2.75), (3.8, 3.85), (1.1, 3.85), (1.1, 5.9), (4.4, 5.9), (4.4, 7), (0, 7)]]],
-    'G': [[[(1.1, 0), (4.4, 0), (4.4, 3.8), (2.2, 3.8), (2.2, 2.7), (3.3, 2.7), (3.3, 1.1), (1.1, 1.1), (1.1, 5.9), (4.4, 5.9), (4.4, 7), (1.1, 7),
-            (0, 5.9), (0, 1.1)]]],
-    'H': [[[(0, 0), (1.1, 0), (1.1, 2.95), (3.3, 2.95), (3.3, 0), (4.4, 0), (4.4, 7), (3.3, 7), (3.3, 4.05), (1.1, 4.05), (1.1, 7), (0, 7)]]],
-    'I': [[_BOITE(0, 0, 1.1, 7)]],
-    'J': [[[(1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 7), (3.3, 7), (3.3, 1.1), (1.1, 1.1), (1.1, 2), (0, 2), (0, 1.1)]]],
-    'K': [[[(0, 0), (1.1, 0), (1.1, 2.7), (1.6, 3.2), (3.1, 0), (4.4, 0), (2.4, 3.9), (4.4, 7), (3.1, 7), (1.1, 4.4), (1.1, 7), (0, 7)]]],
-    'L': [[[(0, 0), (4.4, 0), (4.4, 1.1), (1.1, 1.1), (1.1, 7), (0, 7)]]],
-    'M': [[[(0, 0), (1.1, 0), (1.1, 4.6), (2.7, 2.2), (4.3, 4.6), (4.3, 0), (5.4, 0), (5.4, 7), (4.2, 7), (2.7, 4.2), (1.2, 7), (0, 7)]]],
-    'N': [[[(0, 0), (1.1, 0), (1.1, 4.4), (3.3, 0), (4.4, 0), (4.4, 7), (3.3, 7), (3.3, 2.6), (1.1, 7), (0, 7)]]],
-    'O': [[_ROND, _PLEIN]],
-    'P': [[[(0, 0), (1.1, 0), (1.1, 2.6), (3.3, 2.6), (4.4, 3.7), (4.4, 5.9), (3.3, 7), (0, 7)], _BOITE(1.1, 3.7, 3.3, 5.9)]],
-    'Q': [[_ROND, _PLEIN], [[(2.6, -1.3), (3.8, -1.3), (3, -0.1), (1.8, -0.1)]]],
-    'R': [[[(0, 0), (1.1, 0), (1.1, 2.6), (1.85, 2.6), (3.1, 0), (4.4, 0), (3.15, 2.65), (4.4, 3.7), (4.4, 5.9), (3.3, 7), (0, 7)],
-           _BOITE(1.1, 3.7, 3.3, 5.9)]],
-    'S': [[[(1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 3.25), (3.6, 4.05), (1.1, 4.05), (1.1, 5.9), (3.3, 5.9), (3.3, 5.3), (4.4, 5.3), (4.4, 5.9), (3.3, 7),
-            (1.1, 7), (0, 5.9), (0, 3.75), (0.8, 2.95), (3.3, 2.95), (3.3, 1.1), (1.1, 1.1), (1.1, 1.7), (0, 1.7), (0, 1.1)]]],
-    'T': [[[(1.65, 0), (2.75, 0), (2.75, 5.9), (4.4, 5.9), (4.4, 7), (0, 7), (0, 5.9), (1.65, 5.9)]]],
-    'U': [[[(1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 7), (3.3, 7), (3.3, 1.1), (1.1, 1.1), (1.1, 7), (0, 7), (0, 1.1)]]],
-    'V': [[[(1.6, 0), (2.8, 0), (4.4, 7), (3.2, 7), (2.2, 1.9), (1.2, 7), (0, 7)]]],
-    'W': [[[(1, 0), (2.1, 0), (3, 3.6), (3.9, 0), (5, 0), (6, 7), (4.85, 7), (4.35, 2.6), (3.5, 6), (2.5, 6), (1.65, 2.6), (1.15, 7), (0, 7)]]],
-    'X': [[[(0, 0), (1.3, 0), (2.2, 2.3), (3.1, 0), (4.4, 0), (2.95, 3.5), (4.4, 7), (3.1, 7), (2.2, 4.7), (1.3, 7), (0, 7), (1.45, 3.5)]]],
-    'Y': [[[(1.65, 0), (2.75, 0), (2.75, 2.9), (4.4, 7), (3.15, 7), (2.2, 4.3), (1.25, 7), (0, 7), (1.65, 2.9)]]],
-    'Z': [[[(0, 0), (4.4, 0), (4.4, 1.1), (1.5, 1.1), (4.4, 5.7), (4.4, 7), (0, 7), (0, 5.9), (2.9, 5.9), (0, 1.3)]]],
-    '0': [[_ROND, _PLEIN]],
-    '1': [[[(1.2, 0), (2.3, 0), (2.3, 7), (1.3, 7), (0, 5.8), (0, 4.6), (1.2, 5.5)]]],
-    '2': [[[(0, 0), (4.4, 0), (4.4, 1.1), (1.6, 1.1), (4.4, 3.9), (4.4, 5.9), (3.3, 7), (1.1, 7), (0, 5.9), (0, 5.1), (1.1, 5.1), (1.1, 5.9), (3.3, 5.9),
-            (3.3, 4.35), (0, 1.3)]]],
-    '3': [[[(1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 3), (3.8, 3.5), (4.4, 4), (4.4, 5.9), (3.3, 7), (1.1, 7), (0, 5.9), (0, 5.3), (1.1, 5.3), (1.1, 5.9),
-            (3.3, 5.9), (3.3, 4.05), (1.5, 4.05), (1.5, 2.95), (3.3, 2.95), (3.3, 1.1), (1.1, 1.1), (1.1, 1.7), (0, 1.7), (0, 1.1)]]],
-    '4': [[[(2.7, 0), (3.8, 0), (3.8, 1.6), (4.5, 1.6), (4.5, 2.7), (3.8, 2.7), (3.8, 7), (2.5, 7), (0, 2.8), (0, 1.6), (2.7, 1.6)],
-           [(1.2, 2.7), (2.7, 2.7), (2.7, 5.25)]]],
-    '5': [[[(1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 3.45), (3.3, 4.55), (1.1, 4.55), (1.1, 5.9), (4.4, 5.9), (4.4, 7), (0, 7), (0, 3.45), (3.3, 3.45),
-            (3.3, 1.1), (1.1, 1.1), (1.1, 1.7), (0, 1.7), (0, 1.1)]]],
-    '6': [[[(1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 3.15), (3.3, 4.25), (1.1, 4.25), (1.1, 5.9), (4.1, 5.9), (4.1, 7), (1.1, 7), (0, 5.9), (0, 1.1)],
-           _BOITE(1.1, 1.1, 3.3, 3.15)]],
-    '7': [[[(0.9, 0), (2.1, 0), (4.4, 5.7), (4.4, 7), (0, 7), (0, 5.9), (3.2, 5.9)]]],
-    '8': [[[(1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 3), (3.9, 3.5), (4.4, 4), (4.4, 5.9), (3.3, 7), (1.1, 7), (0, 5.9), (0, 4), (0.5, 3.5), (0, 3), (0, 1.1)],
-           _BAS, _HAUT]],
-    '9': [[[(0.3, 0), (3.3, 0), (4.4, 1.1), (4.4, 5.9), (3.3, 7), (1.1, 7), (0, 5.9), (0, 3.85), (1.1, 2.75), (3.3, 2.75), (3.3, 1.1), (0.3, 1.1)],
-           _BOITE(1.1, 3.85, 3.3, 5.9)]],
-    'i': [[_BOITE(0, 0, 1.1, 4.8)], [_BOITE(0, 5.8, 1.1, 7)]],
-    'β': [[[(0, -1.6), (1.1, -1.6), (1.1, 0), (3.3, 0), (4.4, 1.1), (4.4, 2.9), (3.8, 3.5), (4.2, 4), (4.2, 5.9), (3.1, 7), (1.1, 7), (0, 5.9)],
-           _BAS, _BOITE(1.1, 4.05, 3.1, 5.9)]],
-    '.': [[_BOITE(0, 0, 1.1, 1.1)]], ':': [[_BOITE(0, 0.8, 1.1, 1.9)], [_BOITE(0, 4, 1.1, 5.1)]], '-': [[_BOITE(0, 3, 2.6, 4.1)]],
-    '/': [[[(0, -0.4), (1.1, -0.4), (3.2, 7.4), (2.1, 7.4)]]],
-}
+# Police des textes en relief (forme « texte ») : contours calculés par outils/modeles/police_trait.py (trait constant, capitales de 7 de haut), {caractère: {"l": largeur,
+# "c": [[contour extérieur, trou…], …]}} : une lettre par corps séparé (le point du i).
+H_LETTRE, _INTER, _ESPACE = 7.0, 1.15, 2.6
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'police_trait.json'), encoding='utf-8') as _h:
+    LETTRES = json.load(_h)
 
 
 def texte_contours(t):
-    """(lettres, largeur) d'un texte de la police bâton, début de la ligne de base en (0, 0) : une lettre = [contour, trous…]."""
+    """(lettres, largeur) d'un texte de la police, début de la ligne de base en (0, 0) : une lettre = [contour, trous…]."""
     out, x = [], 0.0
     for c in t:
         if c == ' ':
             x += _ESPACE
             continue
         if c not in LETTRES:
-            raise ValueError(f'texte : caractère « {c} » absent de la police bâton ({"".join(LETTRES)})')
-        corps = LETTRES[c]
-        out += [[[(x + px, py) for px, py in q] for q in lettre] for lettre in corps]
-        x += max(px for lettre in corps for q in lettre for px, _ in q) + _INTER
+            raise ValueError(f'texte : caractère « {c} » absent de la police ({"".join(LETTRES)})')
+        out += [[[(x + px, py) for px, py in q] for q in lettre] for lettre in LETTRES[c]['c']]
+        x += LETTRES[c]['l'] + _INTER
     if not out:
         raise ValueError('texte vide')
     return out, x - _INTER
