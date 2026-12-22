@@ -295,7 +295,7 @@ function pxVentouseDelta(live, M, len) {
   const mat = pxLive(live, M), g = new THREE.Group(), z = -len;
   const sf = pxSoufflet(12.5, z, mat('sil')); g.add(sf); g.userData.ecrase = pxEcrase(sf, z);
   g.add(...pxEcrouVentouse(3.6, z, mat('tin')));
-  g.add(pxRev([[2.8, z + 18], [2.8, -7]], mat('chrome'), { f: 0.1, seg: 16 }), at(helix(4.3, len - 27, 6, 0.7, mat('steelS')), 0, 0, z + 18.5));
+  g.add(pxRev([[2.8, z + 18], [2.8, -7]], mat('chrome'), { f: 0.1, seg: 16 }), at(ressort(4.3, len - 27, 5, 0.7, mat('steelS')), 0, 0, z + 18));
   g.add(pxRev([[7.5, -9], [8.5, -8], [8.5, -3.2], [6, -2.6]], mat('alu'), { f: 0.4, seg: 28 }));
   return g;
 }

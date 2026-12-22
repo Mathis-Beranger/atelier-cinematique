@@ -86,6 +86,16 @@ function tube(pts, r, mat, seg = 28) { return new THREE.Mesh(geo(`g|${pts}|${r}|
 function helix(r, h, turns, wire, mat) {
   return new THREE.Mesh(geo(`h|${r}|${h}|${turns}|${wire}`, () => { const c = new THREE.Curve(); c.getPoint = t => V3(r * Math.cos(t * turns * 2 * Math.PI), r * Math.sin(t * turns * 2 * Math.PI), h * t); return new THREE.TubeGeometry(c, turns * (machineForte() ? 48 : 14), wire, machineForte() ? 16 : 6, false); }), mat);
 }
+// Ressort de compression à bouts rapprochés et meulés (EN 15800) entre les plans z = 0 et z = h : rayon moyen r, na spires actives, fil de rayon f ; une spire jointive à chaque bout, coupée à plat
+function ressort(r, h, na, f, mat) {
+  return new THREE.Mesh(geo(`rs|${r}|${h}|${na}|${f}`, () => {
+    const n = na + 2, c = new THREE.Curve(), z0 = 0.35 * f, e = 2.04 * f, m = machineForte() ? 16 : 6;
+    c.getPoint = t => { const s = t * n, a = 2 * Math.PI * s, z = s < 1 ? z0 + e * s : s > n - 1 ? h - z0 - e * (n - s) : z0 + e + (h - 2 * (z0 + e)) * (s - 1) / na; return V3(r * Math.cos(a), r * Math.sin(a), z); };
+    const g = new THREE.TubeGeometry(c, Math.round(n * (machineForte() ? 48 : 14)), f, m, false), P = g.attributes.position.array, N = g.attributes.normal.array;
+    for (let i = 2; i < P.length; i += 3) { const s = P[i] < 0 ? -1 : P[i] > h ? 1 : 0; if (s) { P[i] = s < 0 ? 0 : h; N[i - 2] = N[i - 1] = 0; N[i] = s; } }
+    const ix = Array.from(g.index.array), d = P.length / 3 - m - 1; for (let j = 1; j < m - 1; j++) ix.push(0, j + 1, j, d, d + j, d + j + 1); g.setIndex(ix); return g;      // bouts du fil fermés
+  }), mat);
+}
 function box(lx, ly, lz, mat, x = 0, y = 0, z = 0) { return at(new THREE.Mesh(new THREE.BoxGeometry(lx, ly, lz), mat), x, y, z); }
 function hull2(pts) {
   pts = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -1178,6 +1188,9 @@ function courbeCable(a, u, b, v, n = 9) {
   const P = [a, a.map((x, i) => x + u[i]), b.map((x, i) => x + v[i]), b];
   return Array.from({ length: n + 1 }, (_, k) => { const t = k / n, w = 1 - t; return [0, 1, 2].map(i => w * w * w * P[0][i] + 3 * w * w * t * P[1][i] + 3 * w * t * t * P[2][i] + t * t * t * P[3][i]); });
 }
+// Bout d'un câble débranché ou coupé (vue éclatée de l'inspecteur) : bourrage au ras de la gaine de rayon r, et cinq conducteurs (DÉDUIT) ; repère : la face du bout regarde +z
+const boutCable = (M, r) => { const g = new THREE.Group(); g.add(usine('bout-cable|' + r, M.rubber, u => u.tour([[0, -0.6], [r - 0.08, -0.6], [r - 0.08, 0], [0, 0]], { n: 32 })),
+  usine('bout-ames|' + r, M.laiton || M.metal, u => polaire(0.54 * r, [0, 72, 144, 216, 288]).forEach(([a, b]) => u.repere([a, b, 0]).tour([[0, -0.2], [0.17 * r, -0.2], [0.17 * r, 0.25, 0.1], [0, 0.25]], { n: 14 })))); return g; };
 // Câblage du 2R (modèle vivant : atelier et inspecteur). Chaque servomoteur β0.2iS sort deux câbles de ≈ 300 mm, φ 6,4, puissance et codeur, qui finissent par des fiches AMP
 // (FANUC B-65302EN/01, fig. 3 (a)). La prise d'une rallonge (φ 4,4, déduit) s'y enfiche. Moteur 1 : fiches bridées sur la semelle, rallonges dans un boîtier de raccordement.
 // Moteur 2 : fiches sanglées sur une équerre vissée sous le plat 1, rallonges tenues sous le plat par des colliers à agrafe, puis réunies dans une gaine φ 9 qui rejoint l'axe 1.
@@ -1205,11 +1218,11 @@ function cablage2R(K, M, root, j1, Hp, z1, mo1, mo2) {
       usine('2r-fiche-isolant', M.rubber, u => pose(u).tour([[0, 27], [6.9, 27], [6.9, 37, 0.3], [0, 37]], { n: 30 })),
       usine('2r-fiche-contacts', M.laiton || M.metal, u => polaire(4.2, [0, 72, 144, 216, 288]).concat([[0, 0]]).forEach(([a, b]) => { pose(u); u.M.multiply(new THREE.Matrix4().makeTranslation(a, b, 37)); u.tour([[0, -1], [0.7, -1], [0.7, 2.4, 0.3], [0, 2.4]], { n: 10 }); })));
   }
-  // Moteur 1 : de ses sorties (côté +y), les câbles descendent en boucle (le câble ne remonte pas vers le moteur : l'eau s'égoutte) jusqu'aux fiches, à plat sur la semelle
+  // Moteur 1 : de ses sorties (côté +y), les câbles descendent en boucle (rayon de courbure ≥ 17 mm, près de trois diamètres ; le câble ne remonte pas vers le moteur : l'eau s'égoutte) jusqu'aux fiches, à plat sur la semelle
   const s1 = depart(mo1), xo = 14;
   [true, false].forEach((puiss, k) => {
     const a = s1[k], yP = ye[k], zP = sem + (puiss ? 11.05 : 6.35), zg = puiss ? zb : 20.4, pr = paire(root, puiss, [xo, yP, zP], [-1, 0, 0], [0, 0, 1]);
-    cab(root, [...courbeCable([0, a.y + jeu, a.z], [0, Math.min(34, 1.7 * (64 - a.y)), -6], [xo + 14, yP, zP], [puiss ? 48 : 36, 0, 4]), [xo + 10.4, yP, zP]], 3.2, 'r2_cable_moteur');
+    cab(root, [...courbeCable([0, a.y + jeu, a.z], (puiss ? [12, 60, 6] : [12, 72, -6]).map(x => x * Math.min(1, (64 - a.y) / 28)), [xo + 14, yP, zP], [76, puiss ? 0 : 6, 4], 16), [xo + 10.4, yP, zP]], 3.2, 'r2_cable_moteur');
     pe(root, [xb, yP, zg], [1, 0, 0], 12, 2.2);
     cab(root, [...courbeCable([pr.sortie.x - 0.1, yP, zP], [-5, 0, 0], [xb + 25, yP, zg], [4, 0, 0]), [xb + 22, yP, zg], [xb + 14, yP, zg], [xb + 0.1, yP, zg]], 2.2, 'r2_cable_rallonge');
     root.add(fi(r2Rep(r2Bride(M, pr.w, pr.h + (puiss ? 1.05 : 0.05), 5.6), [xo - (puiss ? 22 : 3.6), yP, sem], [-1, 0, 0], [0, 0, 1]), 'r2_collier_cable'));      // bride à côté du verrou de la fiche
@@ -1234,6 +1247,8 @@ function cablage2R(K, M, root, j1, Hp, z1, mo1, mo2) {
   j1.add(fi(r2Rep(r2Agrafe(M, 4.5), [73, 0, zc], [1, 0, 0], [0, 0, 1]), 'r2_collier_cable')); r2Renvoi(M, j1, [55, 0, z1], -1, 1);
   // Boucle : angle de 180° (passage de la platine) à θ1 (renvoi du bras), toujours du même côté ; le mou la gonfle quand l'arc est court. Elle part et arrive à l'équerre des renvois.
   const n = machineForte() ? 120 : 48, m = pans(8), boucle = tuyauVif(n, m, 4.5, N), z0 = Hp + 16, p0 = [0, 0, 0], p1 = [0, 0, 0], p2 = [0, 0, 0];      // z0 : le câble sort du renvoi, à 1,5 mm au-dessus de la platine (dessous du câble : z0 − 4,5)
+  // Bouts de la gaine, cachés dans les renvois et visibles dans la vue éclatée (inspecteur)
+  const bouts = !K.insp ? [] : [0, 1].map(() => { const g = fi(boutCable(M, 4.5), 'cable'); root.add(g); return g; });
   const maj = q => {
     const dRad = q * DEG - Math.PI, court = 1 - Math.abs(dRad) / (2 * Math.PI);
     const pt = (t, out) => {
@@ -1246,6 +1261,7 @@ function cablage2R(K, M, root, j1, Hp, z1, mo1, mo2) {
       tx /= tl; ty /= tl; tz /= tl;
       let ax = -ty, ay = tx, al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al;
       boucle.anneau(i, p0[0], p0[1], p0[2], ax, ay, 0, -tz * ay, tz * ax, tx * ay - ty * ax);
+      if (bouts.length && i % n === 0) r2Rep(bouts[i / n], p0, i ? [tx, ty, tz] : [-tx, -ty, -tz], [ax, ay, 0]);
     }
     boucle.fin();
   };
@@ -1312,7 +1328,7 @@ function build2R(M, K) {
   addFi(ps, 'porte_stylo', at(lmf, 0, 0, zf - 24), joints,
     usine('2r-tige-stylo', M.metal, u => { u.tour([[0, 60], [6, 60], [6, zc + 15, 1], [0, zc + 15]], { n: 28 }); bague(u, zb); bague(u, zc); }),
     usine('2r-mandrin', M.anod, u => { u.tour([[0, 22], [5, 22], [6, 24.5], [6, 43], [7.4, 43], [9, 45], [0, 45]], { n: 24 }); u.plaque(Array.from({ length: 60 }, (_, k) => { const a = k / 30 * Math.PI, r = k % 2 ? 8.6 : 9.1; return [r * Math.cos(a), r * Math.sin(a)]; }), 11, { z: 45, c: 0.4 }); u.tour([[0, 56], [8.4, 56], [6.6, 60], [0, 60]], { n: 24 }); }),
-    at(helix(7.8, zf - 24 - (zb + 12) - 1.9, 10, 1.1, M.metal), 0, 0, zb + 12.95));
+    at(ressort(7.8, zf - 24 - (zb + 12), 9, 1.1, M.metal), 0, 0, zb + 12));
   if (K.live) { groupePose(j2, 'porte_stylo').add(...lotVis(M, 4, 10, polaire(16, [45, 135, 225, 315]).map(([x, y]) => [R.L2 + x, y, zf + 1.6])));
     addFi(ps, 'porte_stylo', usine('2r-bagues-six', pxm('hole'), u => [zb, zc].forEach(z => u.repere([0, -11.03, z + 6], [0, -1, 0]).face(cercle(0, 0, 1.75, 6), [], 0, 1)))); }
   // raccord de l'air ou de la colle des ateliers, vissé sous le plat à côté de la douille : le tuyau des outils y arrive (planarTools)

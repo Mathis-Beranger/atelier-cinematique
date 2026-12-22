@@ -107,8 +107,9 @@ function pxSocle2R(root, M, Hp) {
   const V = coinsRonds([[-71, 7], [71, 7], [71, 13], [59, 34], [59, H - 38], [66, H - 22], [66, H - 14], [-66, H - 14], [-66, H - 22], [-59, H - 38], [-59, 34], [-71, 13]], [3, 3, 6, 18, 18, 6, 3, 3, 6, 18, 18, 6]);   // poche : la semelle haute reste pleine, les vis de la platine s'y vissent
   [-1, 1].forEach(s => alu(r2Rep(usine('2r-flasque', M.usin, u => u.plaque(I, 12, { c: 0.8, chant: { n: [0, 1], trous: [-64, 0, 64].map(x => ({ x, r: 2.55, prof: 12 })) }, poches: [{ P: V, h: 4, dans: [coinsRonds([[-49, 34], [49, 34], [49, H - 24], [-49, H - 24]], 16)] }] })), [0, s * (R2_YF - 6), 12], [0, s, 0], [0, 0, 1]), 'flasque', [[0, s, 0], 45, 0]));
   if (M === T.M) {      // pas sur le fantôme (T.G) ; ne pas lire l’opacité de M.dark : elle change en écorché et en schéma
-    const pl = pxTexMat('lab-2r', 256, 80, (c, w, h) => { c.fillStyle = '#C9CED4'; c.fillRect(0, 0, w, h); c.fillStyle = '#1E2126'; c.font = 'bold 26px sans-serif'; c.fillText('AC-2R/350', 10, 30); c.font = '16px sans-serif'; c.fillText('bras plan 2 axes · 1 kg', 10, 52); c.fillText('n° 24-0107', 10, 71); }, { roughness: 0.4, metalness: 0.5 });
-    groupePose(root, 'marquage', [[0, -1, 0], 45, 0]).add(r2Rep(pxPlan(52, 16, pl, 0, 0, 0), [0, -R2_YF - 2.2, 12 + 20.5], [0, -1, 0], [0, 0, 1]));      // plaque constructeur, au fond de la poche du flasque avant
+    const k = machineForte() ? 5 : 1, pl = pxTexMat('lab-2r', 256 * k, 80 * k, c => { c.scale(k, k); c.fillStyle = '#C9CED4'; c.fillRect(0, 0, 256, 80); c.fillStyle = c.strokeStyle = '#14161A'; c.font = 'bold 25px sans-serif'; c.fillText('AC-2R/350', 22, 29); c.font = '15px sans-serif'; c.fillText('bras plan 2 axes · 1 kg', 22, 50); c.fillText('n° 24-0107', 22, 70); c.lineWidth = 1.2; c.strokeRect(3, 3, 250, 74); }, { roughness: 0.4, metalness: 0.5 });      // machine forte : cinq points par point, le texte reste net en gros plan
+    groupePose(root, 'marquage', [[0, -1, 0], 45, 0]).add(r2Rep(pxPlan(51.4, 15.4, pl, 0, 0, 0), [0, -R2_YF - 2.62, 12 + 20.5], [0, -1, 0], [0, 0, 1]),      // plaque constructeur : tôle de 0,6 au fond de la poche du flasque avant, deux rivets
+      usine('2r-plaque', M.usin, u => { u.repere([0, -R2_YF - 2, 12 + 20.5], [0, -1, 0], [1, 0, 0]).plaque(pxRR(52, 16, 1), 0.6, { c: 0.15 }); [-23.6, 23.6].forEach(x => u.repere([x, -R2_YF - 2.6, 12 + 20.5], [0, -1, 0]).tour([[0, 0], [1.3, 0], [1.3, 0.2, 0.1], [0.9, 0.7, 0.3], [0, 0.8]], { n: 14 })); }));
     groupePose(root, 'vis_fixation', [[0, 0, 1], 30, 0]).add(...lotVis(M, 6, 12, coins.map(p => [...p, 12 - 6.8])));
     groupePose(root, 'r2_vis_flasque', [[0, 0, 1], 60, 0]).add(...lotVis(M, 5, 14, vf.map(p => [...p, Hp + 10 - 5.7])));
   }
@@ -128,15 +129,18 @@ function r2Rep(o, p, d, u) {
 // codeur AMP D-2100D 1-1318115-6 (18 × 12,6 × 30,6). Prises : boîtiers 3-178129-6 (K240) et 1-1318118-6 (K241) ; leurs cotes (19 × 17 × 14 et 16 × 11 × 14), le
 // manchon de 10 mm sur le câble et le nez de la prise (6 mm de plus) sont déduits. Rend le groupe et la longueur utile (bout de la prise). Deux mailles : la fiche, la prise.
 function r2Prise(M, puiss) {
-  const g = new THREE.Group(), N = M.gaine || M.cable, G = M.gaineG || N, bloc = (u, lx, ly, z0, z1, y = 0, c = 0.6) => { u.repere([0, y, 0]).plaque(pxRR(lx, ly, 0.9, 2), z1 - z0, { z: z0, c }); u.repere(); };
-  const manchon = (u, r) => u.tour([[0, -10], [r, -10, 1], [r, 0], [0, 0]], { n: 18 }), nez = (u, a, b, z) => u.tour([[0, z], [a, z], [b, z + 4, 0.6], [0, z + 4]], { n: 18 });
+  const g = new THREE.Group(), N = M.gaine || M.cable, G = M.gaineG || N, fin = machineForte(), bloc = (u, lx, ly, z0, z1, y = 0, c = 0.6, x = 0) => { u.repere([x, y, 0]).plaque(pxRR(lx, ly, Math.min(0.9, lx / 3, ly / 3), fin ? 4 : 2), z1 - z0, { z: z0, c }); u.repere(); };
+  // Machine forte, de près (DÉDUIT, pratique des boîtiers moulés) : nervures des flancs, rainures du verrou où l'on appuie, glissières du verrou de la prise, manchons à gorges
+  const cotes = (u, x, z0, z1, ys) => { if (fin) [-1, 1].forEach(s => ys.forEach(y => bloc(u, 1.2, 1.3, z0, z1, y, 0.3, s * x))); }, stries = (u, l, y, z) => { if (fin) for (let k = 0; k < 4; k++) bloc(u, l, 0.7, z + 1.5 * k, z + 1.5 * k + 0.8, y, 0.2); };
+  const gorges = (r0, z0, r1, z1, n) => fin ? Array.from({ length: n }, (_, k) => { const f = q => (k + q) / n, r = q => r0 + (r1 - r0) * f(q), z = q => z0 + (z1 - z0) * f(q); return [[r(0.1), z(0.1), 0.15], [r(0.55), z(0.55), 0.15], [r(0.6) - 0.45, z(0.6), 0.1], [r(0.95) - 0.45, z(0.95), 0.1]]; }).flat() : [];
+  const manchon = (u, r) => u.tour([[0, -10], [r, -10, 1], ...gorges(r, -8.6, r, -1, 4), [r, 0], [0, 0]], { n: 18 }), nez = (u, a, b, z) => u.tour([[0, z], [a, z], [b, z + 4, 0.6], [0, z + 4]], { n: 18 });
   if (puiss) {
-    g.add(usine('2r-fiche-p', N, u => { manchon(u, 4); bloc(u, 22, 20, 0, 25); bloc(u, 26, 22, 25, 29.3); bloc(u, 21, 19, 29.3, 34); bloc(u, 8, 2, 5, 19, 10.8, 0.4); }),      // corps, collerette, nez, verrou
-      usine('2r-prise-p', G, u => { bloc(u, 19, 17, 34, 47); bloc(u, 7, 1.6, 36, 44, 9.1, 0.3); nez(u, 4.2, 2.9, 47); }));                                                    // prise du câble, son verrou
+    g.add(usine('2r-fiche-p', N, u => { manchon(u, 4); bloc(u, 22, 20, 0, 25); bloc(u, 26, 22, 25, 29.3); bloc(u, 21, 19, 29.3, 34); bloc(u, 8, 2, 5, 19, 10.8, 0.4); cotes(u, 11, 2.5, 17, [-6, -2, 2, 6]); stries(u, 6.4, 11.9, 6); if (fin) bloc(u, 13, 1.4, 20.4, 22.4, 10.2, 0.3); }),      // corps, collerette, nez, verrou
+      usine('2r-prise-p', G, u => { bloc(u, 19, 17, 34, 47); bloc(u, 7, 1.6, 36, 44, 9.1, 0.3); nez(u, 4.2, 2.9, 47); cotes(u, 9.5, 36, 45.4, [-5, 0, 5]); stries(u, 5.6, 10, 37); if (fin) [-1, 1].forEach(s => bloc(u, 1.3, 2.4, 35, 46, 9, 0.3, s * 5.4)); }));                                                    // prise du câble, son verrou
     return { g, L: 51, h: 20, w: 22 };
   }
-  g.add(usine('2r-fiche-c', N, u => { manchon(u, 4); bloc(u, 18, 12.6, 0, 24); bloc(u, 16.4, 11.4, 24, 30.6); bloc(u, 6, 2.2, 8, 20, 7.2, 0.4); }),                              // corps, nez, verrou
-    usine('2r-prise-c', G, u => { bloc(u, 16, 11, 30.6, 43.6); bloc(u, 6, 1.6, 32.6, 40.6, 6.2, 0.3); nez(u, 3.8, 2.6, 43.6); }));
+  g.add(usine('2r-fiche-c', N, u => { manchon(u, 4); bloc(u, 18, 12.6, 0, 24); bloc(u, 16.4, 11.4, 24, 30.6); bloc(u, 6, 2.2, 8, 20, 7.2, 0.4); cotes(u, 9, 8.5, 18.5, [-3.4, 0, 3.4]); stries(u, 4.6, 8.4, 9); }),                              // corps, nez, verrou
+    usine('2r-prise-c', G, u => { bloc(u, 16, 11, 30.6, 43.6); bloc(u, 6, 1.6, 32.6, 40.6, 6.2, 0.3); nez(u, 3.8, 2.6, 43.6); cotes(u, 8, 32.4, 42, [-2.6, 2.6]); stries(u, 4.6, 7.1, 33.4); if (fin) [-1, 1].forEach(s => bloc(u, 1.2, 2.2, 31.6, 42.6, 6, 0.3, s * 4.6)); }));
   return { g, L: 47.6, h: 12.6, w: 18 };
 }
 // Presse-étoupe métallique creux (laiton nickelé) pour un câble de rayon rc, filetage M12 ou M16 × 1,5, vissé dans une paroi en z = 0, câble vers +z. Cotes [LAPP], SKINTOP MS-M : M12, clé 16,
