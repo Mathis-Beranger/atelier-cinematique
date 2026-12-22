@@ -225,16 +225,6 @@
    "unite": "mm",
    "deduite": "hauteur de tête des vis CHC M5 (ISO 4762)"
   },
-  "s_v": {
-   "valeur": 4,
-   "unite": "mm",
-   "deduite": "six pans creux des vis CHC M5 (ISO 4762)"
-  },
-  "t_s": {
-   "valeur": 2.5,
-   "unite": "mm",
-   "deduite": "profondeur du six pans creux (ISO 4762, t min 2,5)"
-  },
   "M_t": {
    "valeur": 4,
    "unite": "mm",
@@ -553,44 +543,24 @@
       {
        "transformer": {
         "forme": {
-         "revolution": {
-          "profil": [
-           [
-            0,
-            "-e_pl - L_v + 2"
-           ],
-           [
-            "M_v / 2",
-            "-e_pl - L_v + 2",
-            {
-             "chanfrein": "ch_v"
-            }
-           ],
-           [
-            "M_v / 2",
-            0
-           ],
-           [
-            "dk / 2",
-            0,
-            {
-             "chanfrein": "ch_v"
-            }
-           ],
-           [
-            "dk / 2",
-            "k_v",
-            {
-             "chanfrein": "ch_v"
-            }
-           ],
-           [
-            0,
-            "k_v"
-           ]
-          ]
+         "vis": {
+          "d": "M_v",
+          "L": "e_pl + L_v - 2",
+          "dk": "dk",
+          "k": "k_v",
+          "classe": "12.9"
          }
         },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": "a_t / 2"
+         },
+         {
+          "axe": "x",
+          "angle": 180
+         }
+        ],
         "translation": [
          "x_A",
          "-y_A",
@@ -601,44 +571,24 @@
       {
        "transformer": {
         "forme": {
-         "revolution": {
-          "profil": [
-           [
-            0,
-            "-e_pl - L_v + 2"
-           ],
-           [
-            "M_v / 2",
-            "-e_pl - L_v + 2",
-            {
-             "chanfrein": "ch_v"
-            }
-           ],
-           [
-            "M_v / 2",
-            0
-           ],
-           [
-            "dk / 2",
-            0,
-            {
-             "chanfrein": "ch_v"
-            }
-           ],
-           [
-            "dk / 2",
-            "k_v",
-            {
-             "chanfrein": "ch_v"
-            }
-           ],
-           [
-            0,
-            "k_v"
-           ]
-          ]
+         "vis": {
+          "d": "M_v",
+          "L": "e_pl + L_v - 2",
+          "dk": "dk",
+          "k": "k_v",
+          "classe": "12.9"
          }
         },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": "a_t"
+         },
+         {
+          "axe": "x",
+          "angle": 180
+         }
+        ],
         "translation": [
          "x_E",
          "-y_E",
@@ -649,102 +599,24 @@
       {
        "transformer": {
         "forme": {
-         "revolution": {
-          "profil": [
-           [
-            0,
-            "-e_pl - L_v + 2"
-           ],
-           [
-            "M_v / 2",
-            "-e_pl - L_v + 2",
-            {
-             "chanfrein": "ch_v"
-            }
-           ],
-           [
-            "M_v / 2",
-            0
-           ],
-           [
-            "dk / 2",
-            0,
-            {
-             "chanfrein": "ch_v"
-            }
-           ],
-           [
-            "dk / 2",
-            "k_v",
-            {
-             "chanfrein": "ch_v"
-            }
-           ],
-           [
-            0,
-            "k_v"
-           ]
-          ]
+         "vis": {
+          "d": "M_v",
+          "L": "e_pl + L_v - 2",
+          "dk": "dk",
+          "k": "k_v",
+          "classe": "12.9"
          }
         },
-        "translation": [
-         "x_E",
-         "-y_F",
-         0
-        ]
-       }
-      }
-     ]
-    },
-    {
-     "percer": [
-      {
-       "transformer": {
-        "forme": {
-         "hexagone": {
-          "s": "s_v",
-          "z": [
-           "k_v - t_s",
-           "k_v + 1"
-          ]
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": 0
+         },
+         {
+          "axe": "x",
+          "angle": 180
          }
-        },
-        "translation": [
-         "x_A",
-         "-y_A",
-         0
-        ]
-       }
-      },
-      {
-       "transformer": {
-        "forme": {
-         "hexagone": {
-          "s": "s_v",
-          "z": [
-           "k_v - t_s",
-           "k_v + 1"
-          ]
-         }
-        },
-        "translation": [
-         "x_E",
-         "-y_E",
-         0
-        ]
-       }
-      },
-      {
-       "transformer": {
-        "forme": {
-         "hexagone": {
-          "s": "s_v",
-          "z": [
-           "k_v - t_s",
-           "k_v + 1"
-          ]
-         }
-        },
+        ],
         "translation": [
          "x_E",
          "-y_F",
@@ -777,44 +649,24 @@
       {
        "transformer": {
         "forme": {
-         "revolution": {
-          "profil": [
-           [
-            0,
-            "-e_pl - L_v + 2"
-           ],
-           [
-            "M_v / 2",
-            "-e_pl - L_v + 2",
-            {
-             "chanfrein": "ch_v"
-            }
-           ],
-           [
-            "M_v / 2",
-            0
-           ],
-           [
-            "dk / 2",
-            0,
-            {
-             "chanfrein": "ch_v"
-            }
-           ],
-           [
-            "dk / 2",
-            "k_v",
-            {
-             "chanfrein": "ch_v"
-            }
-           ],
-           [
-            0,
-            "k_v"
-           ]
-          ]
+         "vis": {
+          "d": "M_v",
+          "L": "e_pl + L_v - 2",
+          "dk": "dk",
+          "k": "k_v",
+          "classe": "12.9"
          }
         },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": "-a_t"
+         },
+         {
+          "axe": "x",
+          "angle": 180
+         }
+        ],
         "translation": [
          "x_B",
          "-y_B",
@@ -825,44 +677,24 @@
       {
        "transformer": {
         "forme": {
-         "revolution": {
-          "profil": [
-           [
-            0,
-            "-e_pl - L_v + 2"
-           ],
-           [
-            "M_v / 2",
-            "-e_pl - L_v + 2",
-            {
-             "chanfrein": "ch_v"
-            }
-           ],
-           [
-            "M_v / 2",
-            0
-           ],
-           [
-            "dk / 2",
-            0,
-            {
-             "chanfrein": "ch_v"
-            }
-           ],
-           [
-            "dk / 2",
-            "k_v",
-            {
-             "chanfrein": "ch_v"
-            }
-           ],
-           [
-            0,
-            "k_v"
-           ]
-          ]
+         "vis": {
+          "d": "M_v",
+          "L": "e_pl + L_v - 2",
+          "dk": "dk",
+          "k": "k_v",
+          "classe": "12.9"
          }
         },
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": "2 * a_t"
+         },
+         {
+          "axe": "x",
+          "angle": 180
+         }
+        ],
         "translation": [
          "x_C",
          "-y_C",
@@ -873,102 +705,24 @@
       {
        "transformer": {
         "forme": {
-         "revolution": {
-          "profil": [
-           [
-            0,
-            "-e_pl - L_v + 2"
-           ],
-           [
-            "M_v / 2",
-            "-e_pl - L_v + 2",
-            {
-             "chanfrein": "ch_v"
-            }
-           ],
-           [
-            "M_v / 2",
-            0
-           ],
-           [
-            "dk / 2",
-            0,
-            {
-             "chanfrein": "ch_v"
-            }
-           ],
-           [
-            "dk / 2",
-            "k_v",
-            {
-             "chanfrein": "ch_v"
-            }
-           ],
-           [
-            0,
-            "k_v"
-           ]
-          ]
+         "vis": {
+          "d": "M_v",
+          "L": "e_pl + L_v - 2",
+          "dk": "dk",
+          "k": "k_v",
+          "classe": "12.9"
          }
         },
-        "translation": [
-         "x_D",
-         "-y_D",
-         0
-        ]
-       }
-      }
-     ]
-    },
-    {
-     "percer": [
-      {
-       "transformer": {
-        "forme": {
-         "hexagone": {
-          "s": "s_v",
-          "z": [
-           "k_v - t_s",
-           "k_v + 1"
-          ]
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": "-a_t / 2"
+         },
+         {
+          "axe": "x",
+          "angle": 180
          }
-        },
-        "translation": [
-         "x_B",
-         "-y_B",
-         0
-        ]
-       }
-      },
-      {
-       "transformer": {
-        "forme": {
-         "hexagone": {
-          "s": "s_v",
-          "z": [
-           "k_v - t_s",
-           "k_v + 1"
-          ]
-         }
-        },
-        "translation": [
-         "x_C",
-         "-y_C",
-         0
-        ]
-       }
-      },
-      {
-       "transformer": {
-        "forme": {
-         "hexagone": {
-          "s": "s_v",
-          "z": [
-           "k_v - t_s",
-           "k_v + 1"
-          ]
-         }
-        },
+        ],
         "translation": [
          "x_D",
          "-y_D",
@@ -1048,11 +802,13 @@
   "mesures": [
    {
     "piece": "vis_reglage",
-    "composantes": "n_desserre"
+    "z_min": "-e_pl - L_v + 2",
+    "z_max": "k_v"
    },
    {
     "piece": "vis_fixes",
-    "composantes": "n_vis - n_desserre"
+    "z_min": "-e_pl - L_v + 2",
+    "z_max": "k_v"
    },
    {
     "piece": "plaque",

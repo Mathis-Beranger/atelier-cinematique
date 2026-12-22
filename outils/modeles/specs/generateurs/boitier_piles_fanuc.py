@@ -27,6 +27,8 @@ Usage : py -3.12 outils/modeles/specs/generateurs/boitier_piles_fanuc.py
 import json
 import os
 
+from servo_fanuc_bis import avec_filets
+
 ICI = os.path.dirname(os.path.abspath(__file__))
 SORTIE = os.path.join(os.path.dirname(ICI), 'boitier_piles_4c_fanuc.json')
 CONSULTE = '2026-12-09'
@@ -263,9 +265,15 @@ def cotes():
         'h_bo': d(6, 'mm', 'saillie des borniers sous le fond (non cotée)'),
         'p_bo': d(7.9, 'mm', FD + 'vue B, trois vis M3 par bornier au pas de 20 px'),
         'n_bo': s(6, '-', FD + '« PAN HEAD SCREW WITH WASHER (M3, 6 pcs) (use for connecting terminals to the electrode) »'),
-        'dk_m3': d(5.6, 'mm', 'tête cylindrique bombée M3 avec rondelle (ISO 7045 : dk 5,6)'),
-        'r_m3': d(0.8, 'mm', 'arrondi du dessus des têtes M3 (tête bombée, ISO 7045)'),
-        'k_m3': d(2.4, 'mm', 'hauteur de tête M3 (ISO 7045 : k 2,4)'),
+        'M_m3': s(3, 'mm', FD + 'vue B : « pan head screw with washer, M3, 6 pcs »'),
+        'L_m3': d(4, 'mm', 'vis M3 des bornes : longueur (non publiée)'),
+        'D_ron': d(6, 'mm', 'rondelle étroite M3 (ISO 7092) et œillet des cosses'), 'e_ron': d(0.5, 'mm', 'épaisseur de la rondelle M3 (ISO 7092)'),
+        'h_sem': d(2.4, 'mm', 'borniers : semelle isolante (forme déduite d’un bornier à barrières du commerce)'),
+        'e_clo': d(1.2, 'mm', 'borniers : épaisseur des cloisons'), 'e_pg': d(0.8, 'mm', 'borniers : plages de contact'),
+        'e_cos': d(0.8, 'mm', 'cosses à œillet : tôle'), 'l_cos': d(8, 'mm', 'cosses à œillet : de l’axe de la vis au fût'),
+        'r_fb': d(0.9, 'mm', 'fils du câble des piles : rayon'), 'pli_fb': d(5, 'mm', 'fils : rayon de courbure'), 'l_fb': d(20, 'mm', 'fils : bout dessiné'),
+        'e_joint': d(0.04, 'mm', 'jeu entre deux pièces posées l’une sur l’autre'), 'a_vb': d(35, 'deg', 'vis des bornes : serrées chacune où le filet s’arrête'),
+        'h_bnd': d(6, 'mm', 'étiquette des piles : bande claire côté pôle positif'),
         # empilement en z
         'z_ct': d('e_b - e_c - jeu_c', 'mm', 'dessus des piles : sous le couvercle, lui-même affleurant la bride'),
         'z_pl': d('z_ct - A14', 'mm', 'dessous des piles = dessus du plateau'),
@@ -402,9 +410,13 @@ def pieces():
     piles = [{'fusion': [pile_en(haut, '-p_c / 2', 'p_c / 2', 'z_pl'), pile_en(haut, 'p_c / 2', '-p_c / 2', 'z_pl'),
                          pile_en(bas, 'p_c / 2', 'p_c / 2', 'z_ct'), pile_en(bas, '-p_c / 2', '-p_c / 2', 'z_ct')]}]
 
+    def etiquettes(z0, z1, e, r='OD / 2'):
+        f = {'revolution': {'profil': [[r, z0], [f'OD / 2 + {e}', z0], [f'OD / 2 + {e}', z1], [r, z1]]}}
+        return [{'fusion': [{'transformer': {'forme': f, 'translation': [x, y, 'z_pl']}} for x, y in (('-p_c / 2', 'p_c / 2'), ('p_c / 2', '-p_c / 2'))]
+                 + [{'transformer': {'forme': f, 'rotation': [{'axe': 'x', 'angle': 180}], 'translation': [x, y, 'z_ct']}} for x, y in (('p_c / 2', 'p_c / 2'), ('-p_c / 2', '-p_c / 2'))]}]
+
     # vis fendues du capuchon (tête coupée par le bord, comme sur la figure)
-    vis_c = {'revolution': {'profil': [[0, 1], ['M_vc / 2', 1, {'chanfrein': 0.5}], ['M_vc / 2', 'e_b + t_e'],
-                                       ['d_vc / 2', 'e_b + t_e'], ['d_vc / 2', 'e_b + t_e + k_vc', {'chanfrein': 0.5}],
+    vis_c = {'revolution': {'profil': [[0, 'e_b + t_e'], ['d_vc / 2', 'e_b + t_e'], ['d_vc / 2', 'e_b + t_e + k_vc', {'chanfrein': 0.5}],
                                        [0, 'e_b + t_e + k_vc']]}}
     fente = {'boite': {'x': ['-f_vc / 2', 'f_vc / 2'], 'y': ['-d_vc / 2 - 1', 'd_vc / 2 + 1'],
                        'z': ['e_b + t_e + k_vc - p_vc', 'e_b + t_e + k_vc + 1']}}
@@ -421,18 +433,37 @@ def pieces():
     vis_oreilles = [{'vis_iso4762': {'d': 'M_f', 'L': 'L_o', 'z_appui': 'e_b + t_e', 'sens': -1,
                                      'centres': [['x_t', 'y_t'], ['-x_t', '-y_t']]}}]
 
+    # bornier à barrières : semelle, quatre cloisons, une plage étamée et une vis M3 à rondelle par borne ; un fil rouge et un fil noir par bornier
     def bloc(sx):
-        return {'boite': {'x': [f'{sx} * x_bo - l_bo / 2', f'{sx} * x_bo + l_bo / 2'], 'y': ['-y_bo - w_bo / 2', '-y_bo + w_bo / 2'],
-                          'z': ['-P_c - h_bo', '-P_c']}}
-    bornier = [{'fusion': [bloc(-1), bloc(1)]}]
+        x = f'{sx} * x_bo'
+        y = ['-y_bo - w_bo / 2', '-y_bo + w_bo / 2']
+        return [{'boite': {'x': [f'{x} - l_bo / 2', f'{x} + l_bo / 2'], 'y': y, 'z': ['-P_c - h_sem', '-P_c']}}] + [
+            {'boite': {'x': [f'{x} + ({t}) * p_bo - e_clo / 2', f'{x} + ({t}) * p_bo + e_clo / 2'], 'y': y, 'z': ['-P_c - h_bo', '-P_c - h_sem - e_joint']}}
+            for t in ('-1 - 1 / 2', '-1 / 2', '1 / 2', '1 + 1 / 2')]
 
-    tete = {'revolution': {'profil': [[0, '-P_c - h_bo - k_m3'], ['dk_m3 / 2', '-P_c - h_bo - k_m3', {'conge': 'r_m3'}],
-                                      ['dk_m3 / 2', '-P_c - h_bo'], [0, '-P_c - h_bo']]}}
-    vis_b = []
-    for sx in (-1, 1):
-        for i in (-1, 0, 1):
-            vis_b.append(place(tete, f'{sx} * x_bo + {i} * p_bo', '-y_bo'))
-    vis_bornier = [{'fusion': vis_b}]
+    bornier = [{'fusion': bloc(-1) + bloc(1)}]
+    bornes = [(f'{sx} * x_bo + {i} * p_bo', i) for sx in (-1, 1) for i in (-1, 0, 1)]
+    z_pg = '-P_c - h_sem - e_joint'
+    plages = [{'fusion': [{'boite': {'x': [f'{x} - p_bo / 2 + e_clo', f'{x} + p_bo / 2 - e_clo'], 'y': ['-y_bo - w_bo / 2 + e_clo / 2', '-y_bo + w_bo / 2 - e_clo / 2'], 'z': [f'{z_pg} - e_pg', z_pg]}}
+                          for x, _ in bornes]}]
+    z_ro = f'{z_pg} - e_pg - e_cos - 2 * e_joint'
+    vis_bornier = [{'fusion': [f for (x, _), a in zip(bornes, (0, 90, 'a_vb', '2 * a_vb', '-a_vb', 180)) for f in (
+        {'transformer': {'forme': {'vis': {'norme': 'vis_iso7045', 'd': 'M_m3', 'L': 'L_m3', 'filet': True}}, 'rotation': [{'axe': 'z', 'angle': a}], 'translation': [x, '-y_bo', f'{z_ro} - e_ron - e_joint']}},
+        {'prisme': {'contours': [{'cercle': {'r': 'D_ron / 2', 'centre': [x, '-y_bo']}}, {'cercle': {'r': 'M_m3 / 2 + e_joint', 'centre': [x, '-y_bo']}}],
+                    'couches': [{'z': f'{z_ro} - e_ron'}, {'z': z_ro}]}})]}]
+    fils = {1: [x for x, i in bornes if i == 1], -1: [x for x, i in bornes if i == -1]}
+
+    def cosse(x):
+        # cosse à œillet : plage percée, fût serti sur le fil
+        z = f'{z_pg} - e_pg - e_joint'
+        return [{'prisme': {'contours': [{'cercle': {'r': 'D_ron / 2', 'centre': [x, '-y_bo']}}, {'cercle': {'r': 'M_m3 / 2 + e_joint', 'centre': [x, '-y_bo']}}], 'couches': [{'z': f'{z} - e_cos'}, {'z': z}]}},
+                {'boite': {'x': [f'{x} - r_fb', f'{x} + r_fb'], 'y': ['-y_bo - l_cos', '-y_bo - D_ron / 2 + e_joint'], 'z': [f'{z} - e_cos', z]}},
+                {'transformer': {'forme': {'revolution': {'profil': [['r_fb', 0], ['r_fb + e_cos', 0], ['r_fb + e_cos', 'l_cos'], ['r_fb', 'l_cos']], 'segments': 16}},
+                                 'rotation': [{'axe': 'x', 'angle': 90}], 'translation': [x, '-y_bo - l_cos + e_joint', f'{z} - r_fb - e_cos']}}]
+
+    def fil_b(x):
+        z = f'{z_pg} - e_pg - e_joint - r_fb - e_cos'
+        return {'tube': {'chemin': [[x, '-y_bo - l_cos', z], [x, '-y_bo - 2 * l_cos - pli_fb', z], [x, '-y_bo - 2 * l_cos - pli_fb', f'{z} - l_fb']], 'r': 'r_fb - e_joint', 'pli': 'pli_fb', 'segments_section': 12, 'pas': 6}}
 
     def P(nom, grp, mat, msrc, role, ecl, fiche, cons, carter=False, detail=False):
         # detail : pièce de l'intérieur, que l'atelier lit à la première ouverture de l'écorché (niveau « interieur » du site) ; la bride, le capuchon
@@ -469,12 +500,23 @@ def pieces():
                                                'précise pas la matière)',
           '{n_piles} piles alcalines C (LR14), 1,5 V, en série : φ{OD} × {A14}, {m_pile} g chacune ; à changer tous les ans, '
           'robot SOUS TENSION', 5.5, 'pile_c', piles, detail=True),
-        P('bornier', 'piles4c', 'polyamide', 'matière non publiée : borniers isolants',
+        P('bornier', 'piles4c', 'puce', 'matière non publiée : borniers isolants noirs à cloisons',
           'deux borniers au dos du boîtier, où se branche le câble des piles (par analogie avec le boîtier externe, fig. 7.3.1 (d))',
           -1.5, 'boite_piles', bornier, detail=True),
         P('vis_bornier', 'piles4c', 'acier', 'vis M3 à rondelle (finition non publiée)',
           '{n_bo} vis M3 à tête cylindrique et rondelle des bornes (fig. 7.3.1 (d) : « pan head screw with washer, M3, 6 pcs »)',
-          -1.5, 'boite_piles', vis_bornier, detail=True),
+          -1.9, 'boite_piles', vis_bornier, detail=True),
+        P('bornier_plages', 'piles4c', 'etain', 'plages de contact étamées (non publiées)', 'plages de contact du bornier, sous les vis', -1.6, 'boite_piles', plages, detail=True),
+        P('bornier_cosses', 'piles4c', 'etain', 'cosses à œillet étamées (non publiées)', 'cosses à œillet du câble des piles', -1.75, 'cable', [{'fusion': [f for L in fils.values() for x in L for f in cosse(x)]}],
+          detail=True),
+        P('bornier_fils_rouge', 'piles4c', 'gaine_rouge', 'fils isolés (couleurs non publiées)', 'câble des piles : fils + (6 V vers les codeurs), coupés ici', -1.75, 'cable', [{'fusion': [fil_b(x) for x in fils[1]]}],
+          detail=True),
+        P('bornier_fils_noir', 'piles4c', 'caoutchouc', 'fils isolés (couleurs non publiées)', 'câble des piles : fils −, coupés ici', -1.75, 'cable', [{'fusion': [fil_b(x) for x in fils[-1]]}], detail=True),
+        P('piles_etiquette', 'piles4c_piles', 'gaine_bleue', 'film imprimé (teinte non publiée)', 'film imprimé des piles', 5.5, 'pile_c', etiquettes('ch_pile + e_clo', 'A14 - G14 - ch_pile - e_clo', 'e_joint'),
+          detail=True),
+        P('piles_bande', 'piles4c_piles', 'serigraphie', 'encre blanche', 'bande imprimée côté pôle positif', 5.5, 'pile_c', etiquettes('A14 - G14 - h_bnd - ch_pile', 'A14 - G14 - h_bnd', '2 * e_joint', 'OD / 2 + e_joint'), detail=True),
+        P('vis_capuchon_filet', 'piles4c', 'acier', 'vis en acier (finition non publiée)', 'tige filetée des deux vis du capuchon', 9.5, 'boite_piles',
+          [{'fusion': [{'filetage': {'d': 'M_vc', 'z': [1, 'e_b + t_e - e_joint'], 'centre': [x, 0]}} for x in ('-x_o', 'x_o')]}], detail=True),
     ]
 
 
@@ -544,23 +586,22 @@ def fiche():
                               {'boite': [-400, -400, 400, 'p_c / 2', -400, 400],
                                'vues': [{'nom': 'coupe_piles', 'cible': [0, 'p_c / 2', -15], 'azimut': -60, 'elevation': 20,
                                          'distance': 0.2, 'focale': 50}]}]},
-        'controle': {'tolerance': 0.05, 'contacts_serres': [['vis_capuchon', 'boitier']],
-                     'boite': {'x_min': '-W_b / 2', 'x_max': 'W_b / 2', 'y_min': '-H_b / 2', 'y_max': 'H_b / 2',
-                               'z_min': '-P_c - h_bo - k_m3', 'z_max': 'z_top'},
+        'controle': {'tolerance': 0.05, 'contacts_serres': [['vis_capuchon', 'boitier'], ['vis_capuchon_filet', 'boitier'], ['vis_bornier', 'bornier'], ['vis_bornier', 'bornier_plages'], ['vis_fixation', 'boitier'],
+                                                             ['bornier_cosses', 'bornier_fils_rouge'], ['bornier_cosses', 'bornier_fils_noir']],
+                     'boite': {'x_min': '-W_b / 2', 'x_max': 'W_b / 2', 'y_max': 'H_b / 2', 'z_max': 'z_top'},
                      'mesures': [{'piece': 'piles', 'composantes': 'n_piles', 'z_min': 'z_pl', 'z_max': 'z_ct'},
-                                 {'piece': 'vis_bornier', 'composantes': 'n_bo'},
-                                 {'piece': 'vis_fixation', 'composantes': 2},
-                                 {'piece': 'vis_oreilles', 'composantes': 2},
+                                 {'piece': 'bornier_plages', 'composantes': 'n_bo'},
                                  {'piece': 'capuchon', 'z_min': 'e_b', 'z_max': 'z_top'},
                                  {'piece': 'tige_extraction', 'z_max': 'e_b + h_t'}],
                      'masse': {'attendu': 'n_piles * m_pile / 1000', 'tol': 0.05, 'exclure': autres,
                                'masses_volumiques': {'acier': 'rho_pile'}}},
-        'budget': {'corde': 0.02, 'triangles': 40000, 'piece': 20000},
+        'budget': {'corde': 0.02, 'triangles': 60000, 'piece': 20000},
     }
 
 
 if __name__ == '__main__':
     F = fiche()
+    avec_filets(F, 'vis_fixation', 'vis_oreilles')
     with open(SORTIE, 'w', encoding='utf-8', newline='\n') as h:
         json.dump(F, h, ensure_ascii=False, indent=1)
         h.write('\n')

@@ -86,8 +86,6 @@ def fiche():
         'L_v': d(16, 'mm', 'longueur des vis M5 : la plaque (6) et 10 de filet dans le bras (non publiée)'),
         'dk': d(8.5, 'mm', 'tête des vis CHC M5 (ISO 4762 : dk 8,5, k 5, s 4)'),
         'k_v': d(5, 'mm', 'hauteur de tête des vis CHC M5 (ISO 4762)'),
-        's_v': d(4, 'mm', 'six pans creux des vis CHC M5 (ISO 4762)'),
-        't_s': d(2.5, 'mm', 'profondeur du six pans creux (ISO 4762, t min 2,5)'),
         'M_t': d(4, 'mm', 'vis du moteur : M4, celles qui passent dans les trous φ4,5 de la bride (fig. 3(a) de B-65302EN), '
                  'taraudées dans la plaque'),
         'ch_v': d(0.5, 'mm', 'chanfreins des vis CHC (ISO 4762 : arêtes cassées, non cotées)'),
@@ -111,16 +109,11 @@ def fiche():
     def trou(x, y):
         return {'trou': {'d': 'd_pass', 'z': ['-e_pl', 0], 'centre': [x, y]}}
 
-    def vis(x, y):
-        # vis CHC M5, tête sur la face haute de la plaque, tige dans la plaque et le bras
-        return {'revolution': {'profil': [[0, '-e_pl - L_v + 2'], ['M_v / 2', '-e_pl - L_v + 2', {'chanfrein': 'ch_v'}],
-                                          ['M_v / 2', 0], ['dk / 2', 0, {'chanfrein': 'ch_v'}],
-                                          ['dk / 2', 'k_v', {'chanfrein': 'ch_v'}], [0, 'k_v']]}}
+    def vis(x, y, angle):
+        # vis CHC M5 filetée et marquée, tête sur la face haute de la plaque, tige dans la plaque et le bras ; serrée où le filet s'arrête (« angle »)
+        return {'transformer': {'forme': {'vis': {'d': 'M_v', 'L': 'e_pl + L_v - 2', 'dk': 'dk', 'k': 'k_v', 'classe': '12.9'}},
+                                'rotation': [{'axe': 'z', 'angle': angle}, {'axe': 'x', 'angle': 180}], 'translation': [x, y, 0]}}
 
-    def place(forme, x, y):
-        return {'transformer': {'forme': forme, 'translation': [x, y, 0]}}
-
-    six_pans = {'hexagone': {'s': 's_v', 'z': ['k_v - t_s', 'k_v + 1']}}
     pieces = [
         {'nom': 'plaque', 'groupe': 'plaque_j3', 'matiere': 'alu',
          'matiere_source': {'deduite': 'plaque en aluminium (matière non publiée ; la fig. 3 (b) la montre nue, comme les pièces '
@@ -138,18 +131,12 @@ def fiche():
          'matiere_source': {'deduite': 'vis CHC en acier noirci (ISO 4762, classe 12.9 : finition non publiée)'},
          'role': '{n_desserre} vis CHC M5 dans des lumières : à desserrer pour libérer ou tendre la courroie (fig. 3 (b))',
          'animation': 'fixe', 'eclate': [0, 1.0], 'fiche': 'plaque_j3_vis_reglage', 'carter': False,
-         'construction': [{'fusion': [place(vis(0, 0), 'x_A', '-y_A'), place(vis(0, 0), 'x_E', '-y_E'),
-                                      place(vis(0, 0), 'x_E', '-y_F')]},
-                          {'percer': [place(six_pans, 'x_A', '-y_A'), place(six_pans, 'x_E', '-y_E'),
-                                      place(six_pans, 'x_E', '-y_F')]}]},
+         'construction': [{'fusion': [vis('x_A', '-y_A', 'a_t / 2'), vis('x_E', '-y_E', 'a_t'), vis('x_E', '-y_F', 0)]}]},
         {'nom': 'vis_fixes', 'groupe': 'plaque_j3', 'matiere': 'acier_phosphate',
          'matiere_source': {'deduite': 'vis CHC en acier noirci (ISO 4762, classe 12.9 : finition non publiée)'},
          'role': 'trois autres vis CHC M5 de la plaque, qu’on ne desserre pas pour la tension (rôle non publié)',
          'animation': 'fixe', 'eclate': [0, 1.0], 'fiche': 'plaque_j3_vis_fixe', 'carter': False,
-         'construction': [{'fusion': [place(vis(0, 0), 'x_B', '-y_B'), place(vis(0, 0), 'x_C', '-y_C'),
-                                      place(vis(0, 0), 'x_D', '-y_D')]},
-                          {'percer': [place(six_pans, 'x_B', '-y_B'), place(six_pans, 'x_C', '-y_C'),
-                                      place(six_pans, 'x_D', '-y_D')]}]},
+         'construction': [{'fusion': [vis('x_B', '-y_B', '-a_t'), vis('x_C', '-y_C', '2 * a_t'), vis('x_D', '-y_D', '-a_t / 2')]}]},
     ]
     F = {
         'format': 'fiche-composant/1',
@@ -199,8 +186,8 @@ def fiche():
         'controle': {'tolerance': 0.05,
                      'boite': {'x_min': 'x_g', 'x_max': 'x_o', 'y_min': '-y_h', 'y_max': '-y_b', 'z_min': '-e_pl - L_v + 2',
                                'z_max': 'k_v'},
-                     'mesures': [{'piece': 'vis_reglage', 'composantes': 'n_desserre'},
-                                 {'piece': 'vis_fixes', 'composantes': 'n_vis - n_desserre'},
+                     'mesures': [{'piece': 'vis_reglage', 'z_min': '-e_pl - L_v + 2', 'z_max': 'k_v'},
+                                 {'piece': 'vis_fixes', 'z_min': '-e_pl - L_v + 2', 'z_max': 'k_v'},
                                  {'piece': 'plaque', 'z_min': '-e_pl', 'z_max': 0}]},
         'budget': {'corde': 0.02, 'triangles': 30000, 'piece': 15000},
     }
