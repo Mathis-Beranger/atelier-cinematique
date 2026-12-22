@@ -244,11 +244,11 @@ function inspBuild(R) {
     if (!FICHES[key]) key = 'piece';
     let u = U.get(uid);
     if (!u) {
-      const F = FICHES[key], layer = org ? (INSP_L1.has(key) ? 1 : 2) : F.cat === 'struct' && !INSP_NUES.has(key) || l0 ? 0 : 2;     // le capot pèle avec ce qu'il emporte
+      const F = FICHES[key], layer = org ? (INSP_L1.has(key) ? 1 : 2) : F.cat === 'struct' || l0 ? 0 : 2;     // le capot pèle avec ce qu'il emporte
       u = { id: U.size, key, base, piece: ip.piece || null, seg, org, cat: F.cat, layer, meshes: [], box: new THREE.Box3(), hollow: layer === 0 && !!ip.mod && /^seg/.test(ip.grp || '') }; U.set(uid, u);
     }
     if (org && org.i === undefined && seg) org.i = seg - 1;                 // Delta : le réducteur RV n'a pas de numéro d'axe, son bras le donne
-    u.meshes.push(o); o.userData.unit = u; o.userData.m0 = o.material;
+    u.meshes.push(o); o.userData.unit = u; o.userData.m0 = o.material; if (!org && INSP_NUES.has(key)) u.layer = 2;
     o.castShadow = o.receiveShadow = false;
   });
   INSP.units = [...U.values()]; INSP.meshes = INSP.units.flatMap(u => u.meshes);
