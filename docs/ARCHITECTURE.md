@@ -171,6 +171,15 @@ du temps pendant un mouvement. En thème sombre, elle est découpée dans un ron
 un état de surface procédural (`grainer`, mode « tour » dans le repère de l'organe ; `ORG_GRAIN`). Le réducteur harmonique est
 animé en anneau inextensible (`mecaOnde`, `mecaFlex`) avec la vitesse de cage du roulement souple (`mecaCage`).
 
+**Matières photo** (`src/app/09_matieres_photo.js`, cartes de `outils/modeles/matieres_photo.py`, `docs/MATIERES_PHOTO.md`). Sur une machine
+forte, ou en qualité « ultra », cet état de surface procédural laisse la place à des cartes calculées d'après les procédés de fabrication
+(tournage, rectification, fonderie, peau d'orange, bobinage, tôles, circuit imprimé…) et à une fiche par matière (réflectance mesurée,
+rugosité, vernis, défauts). Tout passe par la chaîne `onBeforeCompile` (`phmPoser`, après `glbAOInject`, `grainer`, `inspVar`) et par deux
+textures communes : les cartes en couches et une table (fiches, cartes, repère de chaque pièce). `phmTic`, appelé à chaque image, met en route au
+calme (`phmDemarrer` : cartes, doubles des matières compilés en fond, puis échange) et équipe ce qui arrive ensuite ; l'axe de chaque pièce est
+cherché dans un fil à part (`phmAxes`, attribut `phR`) ; étiquettes et marquages sont redessinés plus grands (`phmNettes`). L'uniforme `phK` rend
+le rendu de référence sans recompiler. Ailleurs, rien n'est lu, calculé ni compilé.
+
 Chaîne complète, des modèles libres jusqu'à l'atelier :
 
 ```
@@ -180,6 +189,7 @@ glb/  ──modeles/realiser_glb.py──▶  glb_realiste/  ──modeles/faire
                                                         └─ modeles/carters.py : parois réelles, site seul (coques creuses du SR-3iA, du 3R et du LR Mate)
 modeles/interieurs_proceduraux.py  ──▶  glb/interieurs/proceduraux/   (servomoteur, réducteurs, vis à billes, rotules)
 modeles/faire_organes_blender.py   ──▶  glb/interieurs/proceduraux/   (Blender, cotes des catalogues : réducteur harmonique CSF-20)
+modeles/matieres_photo.py  ──▶  glb_site/matieres/ + glb_atelier/matieres.bin   (cartes des matières photo, calculées, non versionnées)
 modeles/specs/<nom>.json  ──modeles/faire_composant.py──▶  glb/interieurs/composants/   (Blender ; + _controle.md, _integration.md)
 Poly Haven, ambientCG, Gazebo Fuel  ──telechargement/──▶  ressources/  ──modeles/faire_decor.py──▶  glb_decor/decor.bin
 src/ + glb_atelier/ + glb_decor/  ──construire.py──▶  atelier_autonome.html
@@ -271,6 +281,7 @@ thème sombre, inspecteur, labos.
 | `?qualite=mini` | qualité imposée pour la session (`mini`, `basse`, `moyenne`, `haute`, `ultra`) : le mode Auto ne règle plus rien |
 | `?machine=integree` | mise au point : simule une classe de machine (`logiciel`, `faible`, `integree`, `forte`) |
 | `?charge=5` | mise au point : charge artificielle par image (ms par mégapixel, puis ms fixes après une virgule), pour voir le mode Auto descendre et remonter |
+| `?matieres=0` | sans les matières photo (comparaison avant / après, machine forte) |
 | `#r6` | robot affiché au démarrage |
 
 ## Performances

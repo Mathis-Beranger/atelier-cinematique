@@ -106,7 +106,7 @@ function pxSocle2R(root, M, Hp) {
   const H = Hp - 12, I = coinsRonds([[-78, 0], [78, 0], [78, 15], [66, 36], [66, H - 36], [78, H - 15], [78, H], [-78, H], [-78, H - 15], [-66, H - 36], [-66, 36], [-78, 15]], [3, 3, 8, 18, 18, 8, 3, 3, 8, 18, 18, 8]);
   const V = coinsRonds([[-71, 7], [71, 7], [71, 13], [59, 34], [59, H - 38], [66, H - 22], [66, H - 14], [-66, H - 14], [-66, H - 22], [-59, H - 38], [-59, 34], [-71, 13]], [3, 3, 6, 18, 18, 6, 3, 3, 6, 18, 18, 6]);   // poche : la semelle haute reste pleine, les vis de la platine s'y vissent
   [-1, 1].forEach(s => alu(r2Rep(usine('2r-flasque', M.usin, u => u.plaque(I, 12, { c: 0.8, chant: { n: [0, 1], trous: [-64, 0, 64].map(x => ({ x, r: 2.55, prof: 12 })) }, poches: [{ P: V, h: 4, dans: [coinsRonds([[-49, 34], [49, 34], [49, H - 24], [-49, H - 24]], 16)] }] })), [0, s * (R2_YF - 6), 12], [0, s, 0], [0, 0, 1]), 'flasque', [[0, s, 0], 45, 0]));
-  if (M.dark.opacity === 1 && !M.dark.transparent) {
+  if (M === T.M) {      // pas sur le fantôme (T.G) ; ne pas lire l’opacité de M.dark : elle change en écorché et en schéma
     const pl = pxTexMat('lab-2r', 256, 80, (c, w, h) => { c.fillStyle = '#C9CED4'; c.fillRect(0, 0, w, h); c.fillStyle = '#1E2126'; c.font = 'bold 26px sans-serif'; c.fillText('AC-2R/350', 10, 30); c.font = '16px sans-serif'; c.fillText('bras plan 2 axes · 1 kg', 10, 52); c.fillText('n° 24-0107', 10, 71); }, { roughness: 0.4, metalness: 0.5 });
     groupePose(root, 'marquage', [[0, -1, 0], 45, 0]).add(r2Rep(pxPlan(52, 16, pl, 0, 0, 0), [0, -R2_YF - 2.2, 12 + 20.5], [0, -1, 0], [0, 0, 1]));      // plaque constructeur, au fond de la poche du flasque avant
     groupePose(root, 'vis_fixation', [[0, 0, 1], 30, 0]).add(...lotVis(M, 6, 12, coins.map(p => [...p, 12 - 6.8])));

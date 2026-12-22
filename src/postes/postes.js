@@ -112,7 +112,7 @@ function pxOmbres(g) { g.traverse(m => { if (m.isMesh) { m.castShadow = !(m.mate
 function pxTex(key, w, h, draw) {
   if (PX.tex[key]) return PX.tex[key];
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return PX.tex[key] = t;
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; t.dessin = [w, h, draw]; return PX.tex[key] = t;
 }
 function pxTexMat(key, w, h, draw, o = {}) {
   const mk = 'tm|' + key; if (PX.mats[mk]) return PX.mats[mk];

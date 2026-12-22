@@ -40,6 +40,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (now - (T.fcap || 0) < (auRepos(now) ? 29 : 12)) return qualityEcran(now); T.fcap = now;      // rappel sans rendu : il donne la période de l'écran
   qualityTic(now);                                        // mode Auto : régulateur de qualité, sur le temps réel de chaque image (09_scene.js)
+  phmTic(now);                                            // matières photo, machine forte seulement (09_matieres_photo.js)
   if (INSP.on) { inspFrame(now); return; }                // inspecteur ouvert : l'atelier est en pause dessous
   if (playing) stepPlay(now);
   if (now - (T.lastRec || 0) > 33) {
