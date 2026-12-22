@@ -367,7 +367,10 @@ class SiteGlb(unittest.TestCase):
         self.assertEqual(niv['piles4c/detail'], 'interieur')
         e = F.REG['piles4c']
         self.assertEqual(e['niveau'], 'atelier')
-        self.assertEqual(sorted(e['retires']), sorted('^' + n for n in ('couvercle_boitier', 'tige_extraction', 'plateau_extraction', 'piles', 'bornier', 'vis_bornier')))
+        dedans = ['^' + n for n in ('couvercle_boitier', 'tige_extraction', 'plateau_extraction', 'piles', 'bornier', 'vis_bornier')]
+        self.assertLessEqual(set(dedans), set(e['retires']))
+        for n in set(e['retires']) - set(dedans):                                # pièces de détail : ce qui touche aux borniers et aux piles, filets des vis
+            self.assertRegex(n, r'^\^(bornier_|piles_|vis_\w+_filets?$)')
         self.assertEqual(e['qualites'], ['site'])
 
     def test_embase_en_coque_du_lrmate(self):

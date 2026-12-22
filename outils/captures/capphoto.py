@@ -12,7 +12,7 @@ delai = int(A[A.index('--delai') + 1]) if '--delai' in A else 180
 A = [a for i, a in enumerate(A) if not a.startswith('--') and not (i and A[i - 1] == '--delai')]
 sortie, html = A[0], 'atelier_autonome.html' if A[1] == 'html' else A[1]
 os.makedirs(sortie, exist_ok=True)
-CACHE = '#inspGl ~ * { display: none !important; }'
+CACHE = '#inspGl ~ * { opacity: 0 !important; }'      # pas « display: none » : le cadrage mesure la place que laissent les panneaux
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True, args=GPU)
     pg = b.new_page(viewport={'width': 1920, 'height': 1080}, device_scale_factor=2)
