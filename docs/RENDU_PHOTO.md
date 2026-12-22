@@ -42,16 +42,21 @@ mémoire prise. Il faut WebGL 2, les textures flottantes en rendu et en mélange
   seule cible ; un programme à plusieurs cibles est recompilé au premier dessin, page figée. La passe des matières, à huit cibles, gelait ainsi l'écran 3,8 s à la
   première photo. Elle est maintenant un même texte compilé en cinq programmes (lumière reçue, rayon suivant, son débit, source visée, guides du lissage), et l'état d'un chemin
   tient dans deux textures d'entiers : direction sur un octaèdre [18], débit en demi-flottants. Même temps de calcul, plus de gel.
-- Carters transparents de l'inspecteur : une paroi laisse passer le regard, sauf la part qu'elle reflète (plastique d'indice 1,5 : F0 = 4 %) et celle qu'elle absorbe, qui suit la
-  longueur du trajet dans la matière : presque rien de face, une tranche teintée en biais (`voileVu`). La première paroi a une épaisseur (`PHOTO_PLATEAU.paroi`, 3,5 mm, DÉDUIT) : le
+- Carters transparents de l'inspecteur : une paroi a deux faces. Celle où le rayon entre reflète (plastique d'indice 1,5 : 4 % de face, plus en rasant), celle où il sort absorbe
+  selon la longueur du trajet dans la matière : presque rien de face, une tranche grise en biais (`voileVu`). Un reflet par face les empilait par quatre ou huit et brouillait l'intérieur. Le reflet
+  suit la forme lisse, sans le grain de la peinture. La lumière traverse la paroi selon la même loi : l'ombre d'un carter transparent est claire, avec un bord plus sombre. Le reflet de la première paroi
+  est tiré quatre fois plus souvent que sa part et pesé d'autant (`tirage`) : même résultat, moins de grain. Les inscriptions d'un carter transparent ne sont pas dessinées. La première paroi a une épaisseur (`PHOTO_PLATEAU.paroi`, 3 mm, DÉDUIT) : le
   rayon en ressort parallèle à lui-même, décalé de e · sin θ · (1 − cos θ / √(n² − sin² θ)) (lame à faces parallèles [19]), et les pièces vues à travers un bord s'y brisent (passe
   `VERRE`, jouée seulement s'il y a des parois transparentes). Les parois suivantes ne dévient pas le rayon. Tirage stratifié par paroi et par pixel.
 - Graisse : film translucide, traversé de face par la moitié des rayons, presque opaque en biais (`photoGras`, DÉDUIT).
 - Section de coupe : trace d'une fraise à surfacer, arcs de rayon 32 mm au pas de 0,45 mm, passes de 24 mm (DÉDUIT) ; plus fine que le pixel, elle étire le reflet.
 - Décalques et grilles à canal alpha : le trou est lu dans la texture pendant la traversée de l'arbre.
 
-Biais assumés : points aberrants plafonnés (`plafond`), rugosité minimale [11], six rebonds (53 dB contre sept), carters voilés sans ombre franche (ils laissent
-voir et éclairer le mécanisme).
+- Isolants (plastique, peinture, vernis, granit) : formule exacte de Fresnel pour l'indice qui donne leur F0 (`isolant`). L'approximation de Schlick en rend jusqu'à un cinquième de moins entre 50 et 70°.
+- Matière en partie métallique (anodisation, fonte métallisée) : un mélange ; sa couleur diffuse n'est diminuée que du reflet de sa part isolante (`Ed`).
+- Textes fins : les images de plus de 1024 points (plaques, marquages, étiquettes ; 14 au plus) ont aussi une couche de 2048 points (`classer`, `Tg`). Les autres couleurs partagent des couches de 1024 points au plus.
+
+Biais assumés : points aberrants plafonnés (`plafond` pour la lumière vue directement ou d'un reflet, `plafI`, plus bas, pour les rebonds), rugosité minimale [11], six rebonds (53 dB contre sept).
 
 ## Le grain des matières
 
@@ -76,13 +81,15 @@ Le reste de la perte venait de la lumière trop enveloppante, qui éteint le rel
 
 ## La lumière
 
-Inspecteur : un plateau de prise de vue (`PHOTO_PLATEAU`), à l'échelle du sujet et tourné avec l'appareil. Boîte à lumière devant à gauche (27° vue du sujet : l'ombre a un bord, le reflet
-un contour), rampe au-dessus, bande verticale derrière à droite pour le liseré des arêtes, rampe tournée vers le fond, panneau de débouchage, carton blanc derrière l'appareil pour les faces
-de métal qui lui font face. Ouverture f/22, capteur 24 × 36, mise au point sur l'avant du sujet. Disposition et puissances : DÉDUIT (réglées à l'œil).
+Inspecteur : un plateau de prise de vue (`PHOTO_PLATEAU`), à l'échelle du sujet et tourné avec l'appareil. Principale : boîte à lumière à gauche, en haut, presque de côté (27° vue du sujet : l'ombre a un bord) ; contre-jour :
+bande verticale à droite, un peu en arrière, pour le liseré des arêtes ; débouchage : panneau blanc à droite ; rampe au-dessus, rampe tournée vers le fond, carton blanc derrière l'appareil pour les faces
+de métal qui lui font face. Les deux premières portent une grille en nid d'abeille (`grille`, demi-angle en degrés) : elles n'éclairent que le sujet et ses abords, la table s'assombrit au loin et n'en
+montre pas le reflet. Leur toile est plus claire au centre qu'au bord (`emise`). Capteur 24 × 36, mise au point sur l'avant du sujet ; diaphragme de f/5,6 à f/22, choisi pour que le flou au bord du sujet
+reste sous `flou` pixels, f/22 en gros plan sur une pièce. Disposition et puissances : DÉDUIT (réglées à l'œil).
 
 **La table** est une plaque de granit de contrôle, calculée et non maillée (`dalle`) : la plus petite de `PHOTO_PLATEAU.dalles` qui dépasse assez du sujet (300 × 200 × 65 mm à
-2400 × 1200 × 200 mm), arêtes chanfreinées, dessus rodé satiné, grains de 0,3 à 1 mm. Teinte (plus claire dans le thème
-clair, pour que les pièces noires s'en détachent), grains, chanfrein et rugosité : DÉDUIT. Elle est posée devant un fond de papier gris (sol, congé, mur), plus sombre que les pièces blanches.
+2400 × 1200 × 200 mm), arêtes chanfreinées, dessus rodé satiné, mosaïque de cristaux de 0,2 à 0,4 mm (`grC`), qui se fond dès qu'un pixel en couvre plusieurs. Elle est tournée
+avec l'appareil et prolongée hors du champ : on n'en voit que le bord arrière, horizontal (sauf sous le Delta, dont la table est celle de l'atelier). Teinte, cristaux, chanfrein et rugosité : DÉDUIT. Elle est posée devant un fond de papier gris (sol, congé, mur), plus sombre que les pièces blanches.
 Formats arrondis au voisinage de ceux du catalogue [22] : 8 × 12 pouces (203 × 305 mm, épaisseur 51 ou 76), 12 × 18 (305 × 457, 76 ou 102), 24 × 30 (610 × 762, 102 à 127), 36 × 60 (914 × 1524,
 203 à 305), 48 × 96 (1219 × 2438, 254 à 356). Nos épaisseurs sont DÉDUIT ; celles des deux grandes plaques sont plus faibles que celles du catalogue.
 
@@ -93,7 +100,8 @@ Formats arrondis au voisinage de ceux du catalogue [22] : 8 × 12 pouces (203 ×
 - Delta : pendu à son portique (les barres de `DELTA_SITE.boxes`, celles de l'atelier), sa table de travail sous la nacelle, à sa vraie hauteur.
 
 Atelier : la carte HDR de l'entrepôt (la même que le temps réel) et une verrière de 1,24 × 0,84 m dans la direction du soleil du temps réel (DÉDUIT) ; la photo
-de l'entrepôt au fond. Ouverture f/11. Le béton du sol et de la dalle reçoit un grain de sable de 1,5 à 30 mm, que la photo du sol ne montre pas (DÉDUIT).
+de l'entrepôt au fond. Au sol, cette photo est une couleur et non une lumière : divisée par l'éclairement d'un sol dégagé (`solE` et la verrière), elle reçoit les ombres des objets posés dessus. Réglages
+(`PHOTO_ATELIER`) : exposition 0,72, celle qui rend au sol la clarté du temps réel ; verrière 4,3 et ciel 0,52, pour des ombres de contact lisibles. Ouverture f/11. Le béton du sol et de la dalle reçoit un grain de sable de 1,5 à 30 mm, que la photo du sol ne montre pas (DÉDUIT).
 
 ## Les matières
 

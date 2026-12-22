@@ -37,7 +37,7 @@ function photoPieces(lieu) {
       if (!o.visible) return; let m = o.material; if (!m) return; const base = (m.userData && m.userData.ibase) || o.userData.m0 || m, d = m.userData || {};
       // pièce choisie ou survolée : photographiée dans sa vraie matière, son contour est dessiné par-dessus (passe VUE)
       const op = d.kind === 'S' || d.kind === 'H' ? (d.o0 ?? 1) * inspLayerOp(u.layer) : m.opacity;
-      if (op < 0.02) return;
+      if (op < 0.02 || op < 0.5 && (/^decal/.test(base.name || '') || base.map && base.transparent)) return;      // inscriptions d'un carter transparent : à demi effacées, elles salissent la paroi sans se lire
       L.push({ o, m: base, voile: base.name === 'verre' || op < 0.999 ? op : photoGras(base), unite: u.id, plan: cut ? 0 : -1, creux: /h$/.test(d.kind || '') || u.hollow ? 3.2 : 0, plans: null });
     }));
     if (INSP.R && INSP.R.id === 'delta' && !INSP.foc && !(INSP.ex > 0)) photoPortique().traverse(o => { if (o.isMesh && o.visible && photoPhysique(o.material, o)) L.push({ o, m: o.material, voile: 1, unite: 0, plan: -1, creux: 0, plans: null, decor: true }); });      // robot pendu : ce qui le porte

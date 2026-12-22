@@ -30,6 +30,9 @@ float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 vec2 octe(vec3 n) { n /= abs(n.x) + abs(n.y) + abs(n.z); return n.z < 0.0 ? (1.0 - abs(n.yx)) * vec2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0) : n.xy; }
 vec3 deocte(vec2 e) { vec3 n = vec3(e, 1.0 - abs(e.x) - abs(e.y)); if (n.z < 0.0) n.xy = (1.0 - abs(n.yx)) * vec2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0); return normalize(n); }
 #define VIVANT (1u << 28)
+// Première paroi transparente (VERRE) : son reflet ne fait que 4 % de la lumière, mais celui d'une boîte à lumière y est cent fois plus clair que le reste. Il est tiré quatre fois plus souvent, et pesé quatre
+// fois moins (tirage préférentiel) : le même résultat, sans grain. La part t de la paroi voyage dans les cinq derniers bits de y et de z de l'origine (quelques microns)
+float tirage(float t) { return max(t, min(4.0 * t, 0.25)); }
 uvec4 suite(vec3 o, vec3 d) { return uvec4(floatBitsToUint(o), floatBitsToUint(octe(d).x)); }
 uvec4 poids(vec3 d, vec3 W, float cone, float am, float p, int cn) {      // cône : treize pas par octave ; densité : sa racine, en demi-flottant
   return uvec4(floatBitsToUint(octe(d).y), packHalf2x16(W.rg), packHalf2x16(vec2(W.b, 0.0)) | uint(clamp(13.0 * log2(1.0 + 64.0 * cone) + 0.5, 0.0, 255.0)) << 16 | uint(am * 255.0 + 0.5) << 24, packHalf2x16(vec2(min(sqrt(p), 6e4), 0.0)) | uint(cn) << 16 | VIVANT); }
@@ -55,9 +58,10 @@ void main() {
   #endif
 }`;
 
-// Paroi transparente, vue sous l'angle c (cosinus) : x = part du rayon arrêtée (reflet d'une face d'un plastique d'indice 1,5 : 4 % de face, plus en rasant ; plus l'absorption, qui suit la longueur du
-// trajet dans la matière : presque rien de face, forte sur la tranche, comme sur un carter usiné dans du PMMA), y = part de reflet dans cette part ; v → 1 : la pièce redevient opaque
-const PH_VOILE = 'vec2 voileVu(float v, float c) { float m = 1.0 - c, F = 0.04 + 0.96 * m * m * m * m * m, v2 = v * v, a = 1.0 - exp(-(0.075 + 0.2 * v2 / (1.0 - v2 * v2 * v2 * v2 + 1e-4)) * (1.0 / max(c, 0.09) - 0.55)), t = F + (1.0 - F) * a; return vec2(t, F / t); }\n';
+// Paroi transparente, vue sous l'angle c (cosinus) : x = part du rayon arrêtée, y = part de reflet dans cette part ; v → 1 : la pièce redevient opaque. Une paroi a deux faces : celle où le rayon entre
+// le réfléchit (plastique d'indice 1,5 : 4 % de face, plus en rasant), celle où il sort (dos) l'absorbe selon la longueur du trajet dans la matière : presque rien de face, forte sur la tranche,
+// comme sur un carter usiné dans du PMMA. Un reflet sur chaque face les superposait par quatre ou huit, et brouillait ce qu'on voit à travers
+const PH_VOILE = 'vec2 voileVu(float v, float c, bool dos) { float m = 1.0 - c, F = dos ? 0.0 : 0.04 + 0.96 * m * m * m * m * m, v2 = v * v, a = 1.0 - exp(-((dos ? 0.045 : 0.002) + 0.2 * v2 / (1.0 - v2 * v2 * v2 * v2 + 1e-4)) * (1.0 / max(c, 0.09) - 0.55)), t = F + (1.0 - F) * a; return vec2(t, F / t); }\n';
 
 // ----- Le plateau, calculé et non maillé : une plaque de granit aux arêtes chanfreinées, devant un fond de papier d'un seul tenant (sol, congé, mur). uRep : du monde au plateau (la
 // plaque peut être posée contre un autre côté de l'objet, voir photoPlateau) ; uSol : hauteur du sol, 1 : plateau présent (0 : rien), rayon du congé, distance du mur ; uSolR : centre du
@@ -88,13 +92,13 @@ vec4 dalleN(vec3 p) {
 
 // ----- Parcours des arbres à deux étages. PH_OMBRE : une source est-elle cachée ? (tout obstacle suffit) ; sinon, la première surface -----
 const PH_PARCOURS = PH_VOILE + String.raw`
-uniform usampler2D uNoeuds, uAttrs; uniform sampler2D uTris, uInst, uMats; uniform sampler2DArray uTeintes; uniform vec4 uPlans[10]; uniform int uGraine, uEch;
+uniform usampler2D uNoeuds, uAttrs; uniform sampler2D uTris, uInst, uMats; uniform sampler2DArray uTeintes, uTeintesG; uniform vec4 uPlans[10]; uniform int uGraine, uEch;
 // Paroi translucide ou décalque vus de l'objectif : arrête-t-on ce rayon ? Tirage étagé d'un échantillon à l'autre (rangs mélangés et brouillés par paroi et par pixel) : dix fois moins de grain qu'au hasard pur
 float etage(uint s) { return u01(owen(renv(owen(uint(uEch), s)), pcg(s ^ 0x9E3779B9u))); }
 // Décalque, grille, tache : part de matière au point touché, lue dans la transparence de l'image
 float ajour(int inst, int tri, vec2 w) {
   vec4 b = texelFetch(uInst, lig(inst * 8 + 3), 0), u = texelFetch(uInst, lig(inst * 8 + 4), 0); int m = 32 + int(b.z); vec4 M3 = texelFetch(uMats, ivec2(3, m), 0), M4 = texelFetch(uMats, ivec2(4, m), 0); uvec4 a = texelFetch(uAttrs, lig(tri * 2 + 1), 0);
-  vec2 uv = u.xy + (unpackUnorm2x16(a.x) * (1.0 - w.x - w.y) + unpackUnorm2x16(a.y) * w.x + unpackUnorm2x16(a.z) * w.y) * u.zw; uv *= abs(M4.zw); if (M4.z < 0.0) uv = clamp(uv, 0.002, 0.998); float x = textureLod(uTeintes, vec3(uv, M3.z), 0.0).a; return M3.w > 0.0 ? step(M3.w, x) : x;
+  vec2 uv = u.xy + (unpackUnorm2x16(a.x) * (1.0 - w.x - w.y) + unpackUnorm2x16(a.y) * w.x + unpackUnorm2x16(a.z) * w.y) * u.zw; uv *= abs(M4.zw); if (M4.z < 0.0) uv = clamp(uv, 0.002, 0.998); float g = fract(M3.z) * 64.0, x = g > 0.5 ? textureLod(uTeintesG, vec3(uv, g - 1.0), 0.0).a : textureLod(uTeintes, vec3(uv, M3.z), 0.0).a; return M3.w > 0.0 ? step(M3.w, x) : x;
 }
 #define VIDE 0x7FFFFFFF
 bool pDur = false;      // vrai : une paroi transparente arrête le rayon à coup sûr
@@ -157,7 +161,7 @@ float parcours(vec3 O, vec3 D, float best, uint g, bool oeil) {
       if (u < 0.0 || w < 0.0 || u + w > 1.0 || t < ta || t > tz || t - biais >= best || t <= 0.0) continue;
       if ((fl & 64) != 0) { if ((oeil ? etage(pcg(uint(inst) * 9781u + g)) : u01(pcg(uint(j) * 73u + uint(inst) * 9781u + g))) >= ajour(inst, j, vec2(u, w)) * voile) continue; }
       else if (voile < 0.999 && !pDur) {                                   // carter voilé : une coque de plastique transparent. Vu de l'objectif, il renvoie un reflet et sa tranche se teinte ; il laisse passer la lumière qui éclaire le mécanisme
-        vec3 ng = cross(e1, e2); float al = oeil ? voileVu(voile, abs(dot(ng, d)) / (length(ng) * length(d))).x : 0.05 + 0.5 * voile * voile;
+        vec3 ng = cross(e1, e2); float al = voileVu(voile, abs(dot(ng, d)) / (length(ng) * length(d)), (det < 0.0) != ((fl & 1) != 0)).x;      // la même loi pour la lumière : l'ombre d'un plexiglas est claire, avec un bord plus sombre
         if ((oeil ? etage(pcg(uint(j) * 73u + uint(inst) * 9781u + g)) : u01(pcg(uint(j) * 73u + uint(inst) * 9781u + g))) > al) continue;
       }
       #ifdef PH_OMBRE
@@ -192,14 +196,16 @@ void main() {
 // Les pièces vues à travers un bord s'y brisent, comme derrière une vraie paroi ; les parois suivantes ne dévient plus le rayon. Passe jouée seulement s'il y a des parois transparentes -----
 const PH_VERRE = PH_COMMUN + PH_PARCOURS + String.raw`
 uniform usampler2D uP, uQ; uniform float uParoi; layout(location = 0) out uvec4 oX;      // uParoi : épaisseur (mm)
+uvec4 avec(uvec4 x, uint q) { return uvec4(x.x, x.y & ~31u | q & 31u, x.z & ~31u | q >> 5u, x.w); }
 void main() {
-  ivec2 px = ivec2(gl_FragCoord.xy); oX = texelFetch(uP, px, 0); oX.x &= ~1u; uvec4 q = texelFetch(uQ, px, 0); if ((q.w & VIVANT) == 0u) return;
+  ivec2 px = ivec2(gl_FragCoord.xy); oX = avec(texelFetch(uP, px, 0), 0u); oX.x &= ~1u; uvec4 q = texelFetch(uQ, px, 0); if ((q.w & VIVANT) == 0u) return;
   vec3 o = uintBitsToFloat(oX.xyz), d = deocte(uintBitsToFloat(uvec2(oX.w, q.x))); uint g = pcg(uint(px.x) + pcg(uint(px.y) + pcg(5u))); pDur = true; float t = parcours(o, d, 1e30, g, true); if (pInst == SOL) return;
   int k = int(pInst) * 8; vec4 b = texelFetch(uInst, lig(k + 3), 0), v = texelFetch(uInst, lig(k + 5), 0); if (v.x >= 0.999 || (int(b.w) & 64) != 0 || pDos && pTa > 0.0) return;
   uvec4 a = texelFetch(uAttrs, lig(int(pTri) * 2), 0); vec3 n = (deocte(unpackSnorm2x16(a.x)) * (1.0 - pUV.x - pUV.y) + deocte(unpackSnorm2x16(a.y)) * pUV.x + deocte(unpackSnorm2x16(a.z)) * pUV.y);
   n = normalize(texelFetch(uInst, lig(k), 0).xyz * n.x + texelFetch(uInst, lig(k + 1), 0).xyz * n.y + texelFetch(uInst, lig(k + 2), 0).xyz * n.z); float c = dot(n, d); if (c > 0.0) n = -n; c = clamp(abs(c), 0.02, 1.0);
-  if (etage(pcg(pTri * 73u + pInst * 9781u + g)) <= voileVu(v.x, c).x) { oX.x |= 1u; return; }
-  float s2 = 1.0 - c * c; vec3 w = -n - d * c; float l = length(w); o += d * (t + 0.01); if (l > 1e-4) o += w * (uParoi * sqrt(s2) * (1.0 - c / sqrt(2.25 - s2)) / l); oX = uvec4(floatBitsToUint(o), oX.w); oX.x &= ~1u;
+  float tv = voileVu(v.x, c, pDos).x; uint qv = uint(sqrt(clamp(tv, 0.0, 1.0)) * 1023.0 + 0.5); tv = float(qv) / 1023.0; tv *= tv;
+  if (etage(pcg(pInst * 9781u + g)) <= tirage(tv)) { oX.x |= 1u; oX = avec(oX, qv); return; }
+  float s2 = 1.0 - c * c; vec3 w = -n - d * c; float l = length(w); o += d * (t + 0.01); if (l > 1e-4) o += w * (uParoi * sqrt(s2) * (1.0 - c / sqrt(2.25 - s2)) / l); oX = avec(uvec4(floatBitsToUint(o), oX.w), qv); oX.x &= ~1u;
 }`;
 
 // ----- OMBRE : visibilité de la source visée par MATIERE ; ajoute aussi la lumière reçue directement (E) -----
@@ -221,11 +227,11 @@ void main() {
 // Standard Material », 2021). Couches : vernis, puis métal ou plastique, chacune prend sa part de l'énergie (albédo directionnel) et laisse le reste à la suivante.
 // Éclairage direct : une source tirée au sort par rebond, combinée au tirage de la matière par l'heuristique de puissance (E. Veach, L. Guibas, SIGGRAPH, 1995).
 const PH_MATIERE = (sortie, phm) => PH_COMMUN + '#define SORTIE ' + sortie + '\n' + PH_VOILE + PH_PLATEAU + String.raw`
-uniform sampler2D uTris, uInst, uMats, uCiel; uniform usampler2D uP, uQ, uH, uAttrs; uniform sampler2DArray uCartes, uTeintes;
+uniform sampler2D uTris, uInst, uMats, uCiel; uniform usampler2D uP, uQ, uH, uAttrs; uniform sampler2DArray uCartes, uTeintes, uTeintesG;      // uTeintesG : les mêmes images en 2048 points quand elles portent du texte fin
 uniform vec4 uPlans[10]; uniform vec4 uSolC, uMurC; uniform vec3 uFond, uOeil;      // uSolC : granit (couleur moyenne, rugosité) ; uMurC : papier du fond ; uOeil : place de l'objectif
 uniform int uEch, uRebond, uRebonds, uNbL; uniform ivec2 uDec; uniform vec2 uCielT; uniform float uCielP, uDetail, uRegul, uFondMode, uFin;      // uFin : part du pixel que lit un rayon dans les cartes (les rayons d'un pixel s'y répartissent : le filtre est leur moyenne)
 uniform vec4 uLc[8]; uniform vec3 uLu[8], uLv[8], uLe[8]; uniform float uPix, uCartesT, uTeintesT;
-uniform vec4 uDome; uniform sampler2D uPhoto; uniform vec4 uPhotoK;
+uniform vec4 uDome; uniform sampler2D uPhoto; uniform vec4 uPhotoK; uniform float uPlafI, uVerre; uniform vec3 uSolE;      // uPlafI : plafond d'un apport indirect ; uSolE : lumière du ciel que renverrait un sol blanc (atelier)
 layout(location = 0) out uvec4 oX;
 ` + (phm || '') + String.raw`
 struct Surf { vec3 N, Nv, T; vec3 diff, F0, F82; float ax, ay, vernis, av; vec3 emis; };
@@ -243,6 +249,8 @@ vec2 dfg(float c, float r) { vec2 p = clamp(vec2(c, r) * 32.0 - 0.5, 0.0, 31.0);
 float grH(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 float grN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(grH(i), grH(i + vec3(1, 0, 0)), f.x), mix(grH(i + vec3(0, 1, 0)), grH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(grH(i + vec3(0, 0, 1)), grH(i + vec3(1, 0, 1)), f.x), mix(grH(i + vec3(0, 1, 1)), grH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+// Mosaïque de cristaux (cellules de Voronoï) : ton propre au cristal où tombe le point, de 0 à 1
+float grC(vec2 q) { vec2 i = floor(q), f = q - i; float a = 9.0, t = 0.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y); float h = grH(vec3(i + g, 1.5)); vec2 o = g + vec2(h, fract(h * 91.7)) - f; float d = dot(o, o); if (d < a) { a = d; t = fract(h * 517.3); } } return t; }
 void grain(vec4 g, vec4 e, vec3 p, vec3 n, float px, inout vec3 c, inout float r, inout vec3 N, inout vec3 T, inout float ax, inout float ay) {
   if (e.w == 2.0) {                                                        // pièce tournée ou rectifiée autour de l'axe z : anneaux, sillons de l'avance
     float R = max(length(p.xy), 1e-3); vec2 er = p.xy / R, m = normalize(vec2(dot(n.xy, er), n.z) + 1e-6); float u = R * m.y - p.z * m.x;
@@ -272,23 +280,27 @@ void grain(vec4 g, vec4 e, vec3 p, vec3 n, float px, inout vec3 c, inout float r
   }
 }
 vec3 fresnel(vec3 f0, vec3 f82, float c) { float m = clamp(1.0 - c, 0.0, 1.0), m2 = m * m, m5 = m2 * m2 * m; const float k = 1.0 / 7.0; vec3 b = (f0 + (1.0 - f0) * 0.46266) * (1.0 - f82) / (k * 0.39657); return clamp(f0 + (1.0 - f0) * m5 - b * c * m5 * m, 0.0, 1.0); }
+// Isolant (plastique, peinture, vernis, granit) : formule exacte de Fresnel pour l'indice qui donne f0 de face. L'approximation de Schlick en rend jusqu'à un cinquième de moins entre 50 et 70°, l'angle
+// sous lequel on voit une table : c'est l'écart mesuré avec Cycles
+float isolant(float f0, float c) { float s = sqrt(clamp(f0, 0.0, 0.9)), n = (1.0 + s) / (1.0 - s), g = sqrt(max(n * n - 1.0 + c * c, 0.0)), a = (g - c) / (g + c + 1e-6), b = (c * (g + c) - 1.0) / (c * (g - c) + 1.0); return 0.5 * a * a * (1.0 + b * b); }
+vec3 reflet(vec3 f0, vec3 f82, float c) { float l = max(f0.r, max(f0.g, f0.b)), k = smoothstep(0.18, 0.26, l); c = clamp(c, 0.0, 1.0); return k >= 1.0 ? fresnel(f0, f82, c) : mix(f0 / max(l, 1e-4) * isolant(l, c), fresnel(f0, f82, c), k); }
 float gD(vec3 h, float ax, float ay) { vec3 k = vec3(h.x / ax, h.y / ay, h.z); float s = dot(k, k); return 1.0 / (PI * ax * ay * s * s); }
 float gL(vec3 w, float ax, float ay) { return 0.5 * (sqrt(1.0 + (ax * ax * w.x * w.x + ay * ay * w.y * w.y) / max(w.z * w.z, 1e-9)) - 1.0); }
 vec3 gVis(vec3 v, float ax, float ay, vec2 u) { vec3 w = normalize(vec3(v.xy * vec2(ax, ay), v.z)); float f = 6.2831853 * u.x, z = (1.0 - u.y) * (1.0 + w.z) - w.z, s = sqrt(clamp(1.0 - z * z, 0.0, 1.0)); vec3 h = vec3(s * cos(f), s * sin(f), z) + w; return normalize(vec3(h.xy * vec2(ax, ay), max(h.z, 1e-6))); }
-struct Lobes { vec3 Eb; float Ev, pv, ps; vec3 comp; float compV; };
+struct Lobes { vec3 Eb; float Ed, Ev, pv, ps; vec3 comp; float compV; };
 Lobes lobes(Surf S, float cv, float cb) {
-  Lobes L; vec2 e = dfg(cb, sqrt(sqrt(S.ax * S.ay))); L.comp = 1.0 + S.F0 * (1.0 / max(e.x + e.y, 0.05) - 1.0); L.Eb = min((S.F0 * e.x + e.y) * L.comp, 1.0);
+  Lobes L; vec2 e = dfg(cb, sqrt(sqrt(S.ax * S.ay))); L.comp = 1.0 + S.F0 * (1.0 / max(e.x + e.y, 0.05) - 1.0); L.Eb = min((S.F0 * e.x + e.y) * L.comp, 1.0); L.Ed = min(max(S.F0.r, max(S.F0.g, S.F0.b)), 0.05) * e.x + e.y;      // Ed : ce que la part non métallique de la matière renvoie en surface, seule retirée à sa couleur (une anodisation, une fonte métallisée sont des mélanges)
   vec2 v = dfg(cv, sqrt(S.av)); L.compV = 1.0 + 0.04 * (1.0 / max(v.x + v.y, 0.05) - 1.0); L.Ev = S.vernis * min((0.04 * v.x + v.y) * L.compV, 1.0);
-  float a = lum(L.Eb) * (1.0 - L.Ev), b = lum(S.diff * (1.0 - L.Eb)) * (1.0 - L.Ev), s = L.Ev + a + b + 1e-6; L.pv = L.Ev > 0.0 ? max(L.Ev / s, 0.1) : 0.0; L.ps = (1.0 - L.pv) * (b > 0.0 ? clamp(a / (a + b), 0.1, 0.9) : 1.0); return L;
+  float a = lum(L.Eb) * (1.0 - L.Ev), b = lum(S.diff) * (1.0 - L.Ed) * (1.0 - L.Ev), s = L.Ev + a + b + 1e-6; L.pv = L.Ev > 0.0 ? max(L.Ev / s, 0.1) : 0.0; L.ps = (1.0 - L.pv) * (b > 0.0 ? clamp(a / (a + b), 0.1, 0.9) : 1.0); return L;
 }
 // Réflectance × cosinus, et densité de probabilité du tirage, pour une direction w donnée ; v, w : repère de la base ; vv, wv : repère du vernis
 vec3 bsdf(Surf S, Lobes L, vec3 v, vec3 w, vec3 vv, vec3 wv, out float pdf) {
   pdf = 0.0; vec3 f = vec3(0.0); if (w.z <= 0.0 || v.z <= 0.0) { if (S.vernis <= 0.0) return f; } else {
     vec3 h = normalize(v + w); float D = gD(h, S.ax, S.ay), lv = gL(v, S.ax, S.ay), ll = gL(w, S.ax, S.ay);
-    f = (1.0 - L.Ev) * (fresnel(S.F0, S.F82, dot(v, h)) * L.comp * D / ((1.0 + lv + ll) * 4.0 * v.z) + S.diff * (1.0 - L.Eb) * w.z / PI);
+    f = (1.0 - L.Ev) * (reflet(S.F0, S.F82, dot(v, h)) * L.comp * D / ((1.0 + lv + ll) * 4.0 * v.z) + S.diff * (1.0 - L.Ed) * w.z / PI);
     pdf = L.ps * D / ((1.0 + lv) * 4.0 * v.z) + (1.0 - L.pv - L.ps) * w.z / PI; }
-  if (S.vernis > 0.0 && wv.z > 0.0 && vv.z > 0.0) { vec3 h = normalize(vv + wv); float D = gD(h, S.av, S.av), lv = gL(vv, S.av, S.av), ll = gL(wv, S.av, S.av), m = 1.0 - max(dot(vv, h), 0.0);
-    f += S.vernis * (0.04 + 0.96 * m * m * m * m * m) * L.compV * D / ((1.0 + lv + ll) * 4.0 * vv.z); pdf += L.pv * D / ((1.0 + lv) * 4.0 * vv.z); }
+  if (S.vernis > 0.0 && wv.z > 0.0 && vv.z > 0.0) { vec3 h = normalize(vv + wv); float D = gD(h, S.av, S.av), lv = gL(vv, S.av, S.av), ll = gL(wv, S.av, S.av);
+    f += S.vernis * isolant(0.04, max(dot(vv, h), 0.0)) * L.compV * D / ((1.0 + lv + ll) * 4.0 * vv.z); pdf += L.pv * D / ((1.0 + lv) * 4.0 * vv.z); }
   return f;
 }
 // ----- Environnement : carte équirectangulaire (z vers le haut), densité de tirage dans la composante a ; ses dernières lignes tiennent la liste des texels tirés -----
@@ -303,6 +315,9 @@ vec3 photo(vec3 w) {
   y = min(mix(y / 12.92, pow((y + 0.055) / 1.055, vec3(2.4)), step(0.04045, y)), 0.97); vec3 a = 1.20 - 1.13 * y, b = 0.020 - 0.50 * y; return (sqrt(b * b + 0.30 * a * y) - b) / (2.0 * a) / uPhotoK.z;
 }
 vec3 dome(vec3 o, vec3 d) { vec3 c = o - uDome.xyz; float b = dot(c, d), t = -b + sqrt(max(b * b - dot(c, c) + uDome.w * uDome.w, 0.0)); float s = d.z < 0.0 ? (uSol.x - o.z) / d.z : 1e30; return photo(o + d * min(t, s > 0.0 ? s : t)); }
+// Grille en nid d'abeille d'une source (uLc.w : cosinus sous lequel elle éclaire en plein ; 0 : sans grille) : au-delà, elle s'éteint. La table loin du sujet et le fond ne la reçoivent pas, ni ne la reflètent
+// Sa toile est plus claire au centre qu'aux bords (un diaphragme et demi, DÉDUIT ; moyenne inchangée) : le reflet se dégrade au lieu de se découper. u : place sur la source, de -1 à 1
+vec3 emise(int k, float c, vec2 u) { float g = uLc[k].w; return g > 0.0 ? uLe[k] * smoothstep(2.2 * g - 1.2, g, c) * (1.3 - 0.45 * dot(u, u)) : uLe[k]; }
 // Chance de viser chaque source depuis O, de normale N : puissance reçue, à peu près (la même formule sert au tirage et à la rencontre : MIS exact)
 int normaleCode(vec3 n) { ivec2 q = ivec2(round(octe(n) * 31.0)) + 31; return q.x | q.y << 6; }
 vec3 normaleLue(int c) { return deocte(vec2(c & 63, c >> 6 & 63) / 31.0 - 1.0); }
@@ -311,18 +326,20 @@ void chances(vec3 O, vec3 N, out float c[8]) {
   for (int k = 0; k < uNbL; k++) { vec3 n = cross(uLu[k], uLv[k]), q = uLc[k].xyz - O; float d2 = dot(q, q), l = sqrt(d2); c[k] = lum(uLe[k]) * max(-dot(n, q) / l, 0.02 * length(n)) / (d2 + length(n)) * clamp(dot(N, q) / l + 0.45, 0.03, 1.0); s += c[k]; }
   for (int k = 0; k < uNbL; k++) c[k] *= (1.0 - uCielP) / s;
 }
+vec3 plafonne(vec3 q) { float m = max(q.r, max(q.g, q.b)); return m > uPlafI ? q * (uPlafI / m) : q; }      // un point aberrant ne vient que d'un trajet à plusieurs rebonds : la lumière directe et son reflet, eux, gardent toute leur force
 float mis(float a, float b) { a *= a; b *= b; return a / (a + b + 1e-20); }
 vec3 rE, rN; float rT; vec4 rA = vec4(0.0);      // ECLAT : radiance, normale vue, inverse de la distance (0 : rien) ; GUIDE : réflectance, rugosité
 void matiere() {
   ivec2 px = ivec2(gl_FragCoord.xy); uvec4 A1 = texelFetch(uQ, px, 0); oX = uvec4(0u); rE = rN = vec3(0.0); rT = 0.0; if ((A1.w & VIVANT) == 0u) return;
   uvec4 A0 = texelFetch(uP, px, 0), H = texelFetch(uH, px, 0); vec3 O = uintBitsToFloat(A0.xyz), D = deocte(uintBitsToFloat(uvec2(A0.w, A1.x))), W = vec3(unpackHalf2x16(A1.y), unpackHalf2x16(A1.z).x), E = vec3(0.0);
   float t = uintBitsToFloat(H.x), pb = unpackHalf2x16(A1.w).x, coneO = (exp2(float(A1.z >> 16 & 255u) / 13.0) - 1.0) / 64.0, amO = float(A1.z >> 24) / 255.0; pb *= pb; int cnO = int(A1.w >> 16 & 4095u);
-  bool camera = uRebond == 0; uint graine = pcg(uint(px.x + uDec.x) + pcg(uint(px.y + uDec.y))) + uint(uRebond) * 0x9E3779B9u;
+  bool camera = uRebond == 0; if (camera && uVerre > 0.5) { float q = float(A0.y & 31u | (A0.z & 31u) << 5u) / 1023.0; q *= q; float k = tirage(q); if (q > 0.0) W *= (A0.x & 1u) == 1u ? q / k : (1.0 - q) / max(1.0 - k, 1e-3); }      // poids de la première paroi
+  uint graine = pcg(uint(px.x + uDec.x) + pcg(uint(px.y + uDec.y))) + uint(uRebond) * 0x9E3779B9u;
   // sources rencontrées par le rayon (invisibles de l'objectif : hors cadre, comme sur un plateau)
   float ch[8]; if (!camera) chances(O, normaleLue(cnO), ch);
   if (!camera) for (int k = 0; k < uNbL; k++) { vec3 n = cross(uLu[k], uLv[k]); float s = dot(n, D); if (s >= 0.0) continue; float tl = dot(n, uLc[k].xyz - O) / s; if (tl <= 0.0 || tl > t) continue;
     vec3 q = O + D * tl - uLc[k].xyz; if (abs(dot(q, uLu[k])) > dot(uLu[k], uLu[k]) || abs(dot(q, uLv[k])) > dot(uLv[k], uLv[k])) continue;
-    float A = length(n), pl = ch[k] * tl * tl / (4.0 * A * (-s / A)); E += W * uLe[k] * mis(pb, pl); }
+    float A = length(n), pl = ch[k] * tl * tl / (4.0 * A * (-s / A)); E += W * emise(k, -s / A, vec2(dot(q, uLu[k]) / dot(uLu[k], uLu[k]), dot(q, uLv[k]) / dot(uLv[k], uLv[k]))) * mis(pb, pl); }
   uint inst = H.w & 0xFFFFFu; bool sol = inst == SOL && t < 1e29;
   if (inst == SOL && !sol) {                                               // rien : le ciel du studio ou de l'entrepôt
     if (camera) E += W * (uFondMode > 0.5 ? dome(O, D) : uFond); else E += W * ciel(D) * mis(pb, uCielP * cielPdf(D));
@@ -332,11 +349,12 @@ void matiere() {
   if (sol) {
     vec3 p = uRep * P; vec4 g = dalleN(p); S.vernis = 0.0; S.av = 0.01;
     if (g.w < 0.02 + 2e-6 * uDalle.z) {                                    // ----- plan de travail : granit de marbre de contrôle, dressé et rodé (satiné), arêtes et chants compris -----
-      Ng = g.xyz * uRep; p -= vec3(uDalle.xy, uDalleZ.x); float dessus = step(0.9, g.z), dt = step(1e-3, uDetail), net = dt * (1.0 - smoothstep(0.3, 1.6, cone / 0.9)), fin = dt * (1.0 - smoothstep(0.35, 1.5, cone / 0.35)), n3 = grN(p / 37.0 + 2.3) - 0.5;
-      float fe = net > 0.0 ? smoothstep(0.48, 0.72, grN(p / 0.95) * 0.6 + grN(p / 0.4 + 5.0) * 0.4) - 0.24 : 0.0, py = net > 0.0 ? smoothstep(0.50, 0.74, grN(p / 0.75 + 11.0) * 0.6 + grN(p / 0.3 + 3.0) * 0.4) - 0.2 : 0.0;      // feldspaths clairs, pyroxènes et micas noirs : grains de 0,3 à 1 mm ; moins leur moyenne
-      S.diff = uSolC.rgb * (1.0 + net * (0.3 * fe - 0.26 * py) + 0.08 * fin * (grN(p / 0.2) - 0.5) + 0.04 * dt * n3); float r = clamp(uSolC.w * (dessus > 0.5 ? 1.0 : 1.0 + 0.25 * dt) * (1.0 - net * (0.16 * fe - 0.12 * py)) + 0.03 * dt * n3, 0.08, 1.0);
-      vec3 G = fin > 0.0 ? vec3(grN(p / 0.2 + vec3(0.25, 0, 0)) - grN(p / 0.2 - vec3(0.25, 0, 0)), grN(p / 0.2 + vec3(0, 0.25, 0)) - grN(p / 0.2 - vec3(0, 0.25, 0)), grN(p / 0.2 + vec3(0, 0, 0.25)) - grN(p / 0.2 - vec3(0, 0, 0.25))) * uRep : vec3(0.0);
-      S.N = normalize(Ng - (G - Ng * dot(G, Ng)) * (dessus > 0.5 ? 0.03 : 0.12) * fin); S.F0 = vec3(0.046); S.ax = S.ay = max(r * r, 1e-3);
+      // Roche noire à grain fin (gabbro, diabase) : cristaux de 0,15 à 0,5 mm, pyroxène noir, plagioclase gris, rares éclats clairs. Rien n'est filtré ici : les rayons d'un pixel tombent sur plusieurs
+      // cristaux, et leur moyenne est celle que ferait un capteur ; au-delà de quelques cristaux par pixel, la teinte moyenne suffit
+      Ng = g.xyz * uRep; p -= vec3(uDalle.xy, uDalleZ.x); float dessus = step(0.9, g.z), net = step(1e-3, uDetail) * (1.0 - smoothstep(0.5, 1.6, cone)); vec2 q = dessus > 0.5 || abs(g.z) > 0.5 ? p.xy : abs(g.x) > 0.5 ? p.yz : p.xz;
+      float n3 = uDetail > 0.0 ? grN(vec3(q / 61.0, 2.3)) - 0.5 : 0.0, r = uSolC.w * (dessus > 0.5 ? 1.0 : 1.25) + 0.03 * n3; S.diff = uSolC.rgb * (1.0 + 0.05 * n3); S.N = Ng;
+      if (net > 0.0) { float a = grC(q / 0.38), b = grC(q / 0.17 + 31.0), k = 0.55 * a + 0.45 * b, e = smoothstep(0.95, 1.0, a) * (0.3 + 0.7 * b); S.diff *= 1.0 + net * (0.55 * (k - 0.5) + 0.5 * e - 0.01); r *= 1.0 + net * (0.22 * (b - 0.5) - 0.3 * e); S.N = normalize(Ng + (S.T = ortho(Ng)) * ((a - 0.5) * 0.02 * net)); }
+      r = clamp(r, 0.08, 1.0); S.F0 = vec3(0.046); S.ax = S.ay = r * r;
     } else {                                                               // fond de papier : mat, uni
       float s = dot(p.xy - uSolR.xy, uSolR.zw) - uSol.w + uSol.z, z = p.z - uSol.x - uSol.z; vec2 nn = s > 0.0 ? (z < 0.0 ? -normalize(vec2(s, z)) : vec2(-1, 0)) : vec2(0, 1);
       Ng = vec3(uSolR.zw * nn.x, nn.y) * uRep; S.N = Ng; S.diff = uMurC.rgb; S.F0 = vec3(0.03); S.ax = S.ay = uMurC.a * uMurC.a;
@@ -364,7 +382,7 @@ void matiere() {
       float du = abs(d1.x * d2.y - d1.y * d2.x), da = length(cross(e1, e2)), ech = du > 0.0 && da > 0.0 ? sqrt(du / da) : 0.0, cosv = max(abs(dot(Ng, V)), 0.15), empr = cone * uFin * ech / sqrt(cosv);      // empreinte du rayon dans la carte
       float ao = dot(vec3(a0.w & 255u, (a0.w >> 8u) & 255u, (a0.w >> 16u) & 255u), bc) / 255.0;
       vec2 uvc = uv * abs(M4.zw); if (M4.z < 0.0) uvc = clamp(uvc, 0.002, 0.998);      // image à bord franc (décalque) ou répétée
-      if (M3.z >= 0.0) { vec4 x = textureLod(uTeintes, vec3(uvc, M3.z), max(0.0, log2(empr * uTeintesT) - 1.5)); base *= x.rgb; } teinte = base;
+      if (M3.z >= 0.0) { float g = fract(M3.z) * 64.0; vec4 x = g > 0.5 ? textureLod(uTeintesG, vec3(uvc, g - 1.0), max(0.0, log2(empr * 2048.0) - 1.5)) : textureLod(uTeintes, vec3(uvc, M3.z), max(0.0, log2(empr * uTeintesT) - 1.5)); base *= x.rgb; } teinte = base;
       if (M3.x >= 0.0) {
         vec4 x = (M3.y == 1.0 ? carteLisse(vec3(uvc, M3.x), log2(empr * uCartesT)) : textureLod(uCartes, vec3(uvc, M3.x), max(0.0, log2(empr * uCartesT)))); vec2 q = (x.xy * 2.0 - 1.0) * M4.xy; 
         float k2 = sign(d1.x * d2.y - d1.y * d2.x), pente = length(x.xy * 2.0 - 1.0);
@@ -386,11 +404,13 @@ void matiere() {
       vec3 nl = vec3(dot(m0.xyz, S.Nv), dot(m1.xyz, S.Nv), dot(m2.xyz, S.Nv)) * sc * sgn; PhSurf F = phSurface(f, p * sc, no, e * (kv * uFin), cross(no, e) * (cone * uFin), C, Q, X, creuxM, areteM, teinte);
       vec3 Nf = normalize(nl + F.N / max(dot(F.N, no), 0.2) - no), Nc = normalize(nl + F.Nv / max(dot(F.Nv, no), 0.2) - no); S.N = VERS_MONDE(Nf) * sgn; S.Nv = VERS_MONDE(Nc) * sgn; S.T = VERS_MONDE(F.T); S.diff = F.diffus; S.F0 = F.F0; S.F82 = vec3(1.0); S.ax = F.ax; S.ay = F.ay; S.vernis = F.vernis; S.av = F.vernisA;
     }` : '') + String.raw`
-    if (iv.x < 0.9 && !coupe && (int(ib.w) & 64) == 0) { vec2 q = voileVu(iv.x, abs(dot(Ng, V))); S.F0 = S.F82 = vec3(q.y); S.diff = mix(base, vec3(0.34, 0.38, 0.40), 0.65) * (1.0 - q.y); S.vernis = 0.0; S.ax = S.ay = 0.012; }      // coque transparente : reflet net ; la tranche prend la teinte de la matière
+    if (iv.x < 0.9 && !coupe && (int(ib.w) & 64) == 0) { vec2 q = voileVu(iv.x, abs(dot(Ng, V)), dos); S.F0 = S.F82 = vec3(q.y); S.diff = mix(vec3(0.15, 0.175, 0.18), mix(base, vec3(0.34, 0.38, 0.40), 0.65), smoothstep(0.25, 0.75, iv.x)) * (1.0 - q.y); S.vernis = 0.0; S.ax = S.ay = 0.008; S.N = S.Nv = VERS_MONDE(no) * sgn; }      // plexiglas : reflet net sur la forme lisse, sans le grain ni les cartes de la peinture ; la tranche est grise
     if (MB.w > 0.0 && uDetail > 0.0) {      // sol de béton lissé de l'atelier (MB.w = 1) et dalle de la cellule (0,5) : sable et pores que la photo du sol ne montre pas (grain de 1,5 à 30 mm, DÉDUIT)
       vec3 q = vec3(P.xy, 0.5); vec3 n = 1.0 - smoothstep(vec3(0.3), vec3(1.6), vec3(cone) / vec3(1.6, 6.0, 28.0)); float a = grN(q / 1.6) - 0.5, b = grN(q / 6.0 + 3.1) - 0.5, d = grN(q / 28.0 + 9.7) - 0.5, po = smoothstep(0.84, 0.94, grN(q / 2.6 + 17.0)) * n.x;
       S.diff *= (1.0 + 0.20 * n.x * a + 0.13 * n.y * b + 0.05 * n.z * d) * (1.0 - 0.18 * po); S.ax = S.ay = clamp(S.ax * (1.0 + 0.5 * n.y * b + 0.4 * n.z * d + 0.5 * po), 0.02, 1.0); }
-    if (MB.w > 0.75) { float f = smoothstep(uSolR.z, uSolR.w, length(P.xy - uSolR.xy)); E += W * f * photo(P); W *= 1.0 - f; if (f > 0.999) { rE = E; rN = S.N; rT = 1.0 / max(t, 1e-3); return; } }      // sol de l'atelier : se fond dans celui de la photo
+    if (MB.w > 0.75) { float f = smoothstep(uSolR.z, uSolR.w, length(P.xy - uSolR.xy)); if (f > 0.0) {      // sol de l'atelier : se fond dans celui de la photo. La photo n'y est pas une lumière mais une couleur, ramenée à la lumière qu'un sol dégagé reçoit ici : les ombres des objets s'y posent
+      vec3 y = photo(P), l = uLc[0].xyz - P, n = cross(uLu[0], uLv[0]); float d2 = dot(l, l), d = sqrt(d2); vec3 e = uSolE + uLe[0] * (4.0 * max(-dot(n, l) / d, 0.0) * max(l.z / d, 0.0) / (d2 * PI)), c = min(y / max(e, vec3(1e-3)), vec3(0.85));
+      E += W * f * max(y - c * e, 0.0); S.diff = mix(S.diff, c, f); S.F0 *= 1.0 - f; S.ax = S.ay = mix(S.ax, 0.6, f); S.vernis *= 1.0 - f; } }
     if (M9.a > 1.5) { E += W * base * M9.rgb; rE = E; rN = S.N; rT = 1.0 / max(t, 1e-3); return; }      // écran, voyant : source pure
     E += W * S.emis;
   }
@@ -402,7 +422,7 @@ void matiere() {
   #if SORTIE > 0
   vec3 T = normalize(S.T - S.N * dot(S.T, S.N)), B = cross(S.N, T), Tv = ortho(S.Nv), Bv = cross(S.Nv, Tv), v = vec3(dot(V, T), dot(V, B), dot(V, S.N)), vv = vec3(dot(V, Tv), dot(V, Bv), dot(V, S.Nv)); Lobes L = lobes(S, clamp(vv.z, 0.0, 1.0), clamp(v.z, 0.0, 1.0));
   #if SORTIE == 4
-  rA = vec4((S.diff * (1.0 - L.Eb) + L.Eb) * (1.0 - L.Ev) + L.Ev, sqrt(sqrt(S.ax * S.ay)));
+  rA = vec4((S.diff * (1.0 - L.Ed) + L.Eb) * (1.0 - L.Ev) + L.Ev, sqrt(sqrt(S.ax * S.ay)));
   #else
   vec3 P0 = P + dec + Ng * (1.5e-3 + 1.2e-6 * (abs(P.x) + abs(P.y) + abs(P.z)));
   int cn = normaleCode(Ng);
@@ -412,8 +432,8 @@ void matiere() {
     vec2 x1 = sobol(uint(uEch), pcg(graine + 1u)), x2 = sobol(uint(uEch), pcg(graine + 2u)); vec3 w = vec3(0.0), Le = vec3(0.0); float pl = 0.0, tl = 1e30, x = x1.x;
     if (x < uCielP) { ivec2 n = textureSize(uCiel, 0); int i = min(int(x / uCielP * 65536.0), 65535), W0 = int(uCielT.x); vec4 q = texelFetch(uCiel, ivec2(i % W0, int(uCielT.y) + i / W0), 0);
       vec2 u = (q.xy + x2) / uCielT; float th = u.y * PI, ph = (u.x - 0.5) * 2.0 * PI, st = sin(th); w = vec3(st * cos(ph), st * sin(ph), cos(th)) * uRep; Le = ciel(w); pl = uCielP * cielPdf(w); }
-    else { float s = uCielP; for (int k = 0; k < uNbL; k++) { s += ch[k]; if (x < s || k == uNbL - 1) { vec3 q = uLc[k].xyz + uLu[k] * (2.0 * x2.x - 1.0) + uLv[k] * (2.0 * x2.y - 1.0) - P0, n = cross(uLu[k], uLv[k]); float d2 = dot(q, q), A = length(n); tl = sqrt(d2); w = q / tl; float cl = -dot(n, w) / A; if (cl > 1e-4) { Le = uLe[k]; pl = ch[k] * d2 / (4.0 * A * cl); } tl *= 0.9999; break; } } }
-    if (pl > 0.0 && dot(w, Ng) > 0.0) { float p; vec3 f = bsdf(S, L, v, vec3(dot(w, T), dot(w, B), dot(w, S.N)), vv, vec3(dot(w, Tv), dot(w, Bv), dot(w, S.Nv)), p); vec3 q = W * f * Le * (mis(pl, p) / pl); q = min(q, 6e4); if (max(q.r, max(q.g, q.b)) > 1e-6) oX = uvec4(packSnorm2x16(octe(w)), floatBitsToUint(tl), packHalf2x16(q.rg), packHalf2x16(vec2(q.b, 1.0))); }
+    else { float s = uCielP; for (int k = 0; k < uNbL; k++) { s += ch[k]; if (x < s || k == uNbL - 1) { vec3 q = uLc[k].xyz + uLu[k] * (2.0 * x2.x - 1.0) + uLv[k] * (2.0 * x2.y - 1.0) - P0, n = cross(uLu[k], uLv[k]); float d2 = dot(q, q), A = length(n); tl = sqrt(d2); w = q / tl; float cl = -dot(n, w) / A; if (cl > 1e-4) { Le = emise(k, cl, 2.0 * x2 - 1.0); pl = ch[k] * d2 / (4.0 * A * cl); } tl *= 0.9999; break; } } }
+    if (pl > 0.0 && dot(w, Ng) > 0.0) { float p; vec3 f = bsdf(S, L, v, vec3(dot(w, T), dot(w, B), dot(w, S.N)), vv, vec3(dot(w, Tv), dot(w, Bv), dot(w, S.Nv)), p); vec3 q = W * f * Le * (mis(pl, p) / pl); q = min(q, 6e4); if (!camera) q = plafonne(q); if (max(q.r, max(q.g, q.b)) > 1e-6) oX = uvec4(packSnorm2x16(octe(w)), floatBitsToUint(tl), packHalf2x16(q.rg), packHalf2x16(vec2(q.b, 1.0))); }
     #else
     // ----- direction suivante : tirée selon la matière -----
     vec2 y1 = sobol(uint(uEch), pcg(graine + 3u)), y2 = sobol(uint(uEch), pcg(graine + 4u)); vec3 wi; float am2;
@@ -434,7 +454,7 @@ void matiere() {
 void main() {
   matiere();
   #if SORTIE == 0
-  rE = min(rE, 6e4); oX = uvec4(packHalf2x16(rE.rg), packHalf2x16(vec2(rE.b, 0.0)), packSnorm2x16(octe(rT > 0.0 ? rN : vec3(0, 0, 1))), floatBitsToUint(rT));
+  if (uRebond > 1) rE = plafonne(rE); rE = min(rE, 6e4); oX = uvec4(packHalf2x16(rE.rg), packHalf2x16(vec2(rE.b, 0.0)), packSnorm2x16(octe(rT > 0.0 ? rN : vec3(0, 0, 1))), floatBitsToUint(rT));
   #elif SORTIE == 4
   rA.rgb = min(rA.rgb + rE, 1e3); oX = uvec4(packHalf2x16(rA.rg), packHalf2x16(rA.ba), 0u, 0u);
   #endif
