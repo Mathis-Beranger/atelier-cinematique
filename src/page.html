@@ -45,6 +45,7 @@ try { var t = localStorage.getItem('atelier2-theme'); document.documentElement.d
 </head>
 <body>
 <div class="voile" id="voile" role="status" aria-live="polite"><div class="voile-c"><b>Atelier cinématique</b><i class="voile-b" aria-hidden="true"></i><span>Préparation de l’atelier</span></div></div>
+<script>requestAnimationFrame(function () { setTimeout(function () { try { ['600', '700', '800'].forEach(function (w) { document.fonts.load(w + ' 16px Inter', 'Aéœθ'); }); } catch (e) {} }, 0); });</script><!-- polices des textures dessinées (demarrer, 14_demarrage.js) : décodées pendant que le reste de la page arrive -->
 <header class="top">
   <h1>Atelier cinématique</h1>
   <nav class="robots" role="tablist" aria-label="Choix du robot"><span class="rthumb" id="rthumb" aria-hidden="true"></span>
@@ -177,6 +178,7 @@ try { var t = localStorage.getItem('atelier2-theme'); document.documentElement.d
 <!-- @inclure app/07_lecons.js -->
 
 <!-- @inclure app/08_pupitre.js -->
+<!-- @inclure app/09_decodage.js -->
 <!-- @inclure app/09_donnees.js -->
 <!-- @inclure app/09_organes.js -->
 
@@ -199,13 +201,21 @@ try { var t = localStorage.getItem('atelier2-theme'); document.documentElement.d
 // ===== DÉCOR (début) : usine réelle. Source : src/decor/decor.js =====
 <!-- @inclure decor/decor.js -->
 // ===== DÉCOR (fin) =====
-// ===== INSPECTEUR (début) : ouvrir le robot =====
+<!-- @inclure app/14_demarrage.js -->
+</script>
+<script>'use strict';
+// ===== INSPECTEUR (début) : ouvrir le robot. Un second script : l'atelier démarre (demarrer) pendant que celui-ci arrive encore =====
 <!-- @inclure inspecteur/fiches.js -->
 
 <!-- @inclure inspecteur/insp.js -->
 
 <!-- @inclure inspecteur/meca.js -->
 
+<!-- @inclure inspecteur/extras.js -->
+SUITE.ok();      // le démarrage l'attend avant de construire un robot (init3D, 09_scene.js)
+</script>
+<script type="text/plain" id="labos" data-ligne="@ligne">'use strict';
+// ----- Labos de physique : bloc inerte, exécuté après la première image ou à l'ouverture de l'inspecteur (labosLire, 09_donnees.js) -----
 <!-- @inclure inspecteur/phys.js -->
 
 <!-- @inclure inspecteur/phys3d.js -->
@@ -285,10 +295,7 @@ try { var t = localStorage.getItem('atelier2-theme'); document.documentElement.d
 <!-- @inclure inspecteur/labo_18_derive.js -->
 
 <!-- @inclure inspecteur/labo_18_derive_3d.js -->
-
-<!-- @inclure inspecteur/extras.js -->
 // ===== INSPECTEUR (fin) =====
-<!-- @inclure app/14_demarrage.js -->
 </script>
 <!-- @octets -->
 </body>

@@ -42,13 +42,17 @@ Deux qualités (2026-12-09), mêmes modèles, mêmes cotes :
     coffret arrière et sa plaque, le bras 1, son capot de l'axe 1 et le couvercle du réducteur J2 (socle_bras1_sr3ia : fonte d'aluminium
     de 3,2 mm, intérieur en fonte brute).
 
+Les GLB sont écrits compacts (2026-12-21, extension ATELIER_compact : glbio.compacter), quatre à cinq fois plus légers ; glbio.charger les rend
+comme des GLB ordinaires.
+
 Usage : outils/.venv/Scripts/python.exe outils/modeles/faire_atelier_glb.py [--qualite site]     (≈ 1 min ; 5 à 10 min la première fois : cuisson)
+        outils/.venv/Scripts/python.exe outils/modeles/faire_atelier_glb.py --recoder            (repasse en compact les GLB déjà là, ≈ 1 min)
 """
 import json, os, re, sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
-from glbio import charger, accesseur, Ecrivain
+from glbio import charger, accesseur, Ecrivain, compacter, emballer, est_compact
 from visserie import poser_vis, tete_chc
 from cuisson import cuire
 from carters import allonger, contour_plan, coque, composantes, couper, extruder, faces_dans_forme, fermer, garder, nervure, orienter, percer, percer_forme, reparer_trous, revolution, souder
@@ -2045,6 +2049,19 @@ def lettrage(groupes, seg, cote, x0, x1, z0, z1, peinture=('jaune_fanuc',), nom=
 
 
 # ----- écriture -----
+def recoder():
+    """Repasse en GLB compacts les fichiers déjà là (glb_atelier/, glb_site/) sans refaire les modèles."""
+    chemins = [os.path.join(OUT, 'atelier_modeles.glb')] + sorted(os.path.join(r, f) for r, _, fs in os.walk(OUT_SITE) for f in fs if f.endswith('.glb'))
+    for p in chemins:
+        with open(p, 'rb') as fh:
+            avant = fh.read()
+        octets = avant if est_compact(avant) else emballer(*compacter(*charger(p)))
+        if octets != avant:
+            with open(p, 'wb') as fh:
+                fh.write(octets)
+        print(f'  {os.path.relpath(p, ICI):44s} {len(avant) / 1e6:6.2f} → {len(octets) / 1e6:6.2f} Mo')
+
+
 def ecrire(modeles, chemin, cartes=None, externes=None):
     """cartes : {modèle: {'normales': WebP, 'occlusion': WebP}} (cuisson.py) ; les matières des prims cuites (clé « _cuisson ») les
     reçoivent en normalTexture (arêtes arrondies, pente x / z et y / z) et occlusionTexture (occlusion fine, niveaux de gris).
@@ -2133,7 +2150,7 @@ def ecrire(modeles, chemin, cartes=None, externes=None):
             racine['children'].append(len(j['nodes']) - 1)
         if nom_modele in ORGANES:
             racine['extras'] = {'roles': roles_organe(nom_modele)}
-    E.ecrire(chemin)
+    E.ecrire(chemin, compact=True)                           # glbio.compacter
     return stats
 
 
@@ -2329,4 +2346,7 @@ if __name__ == '__main__':
     q = a[a.index('--qualite') + 1] if '--qualite' in a else 'autonome'
     if q not in QUALITES:
         raise SystemExit(f'qualité inconnue : {q} (autonome ou site)')
-    principal(q, set(a[a.index('--seuls') + 1].split(',')) if '--seuls' in a else None)
+    if '--recoder' in a:
+        recoder()
+    else:
+        principal(q, set(a[a.index('--seuls') + 1].split(',')) if '--seuls' in a else None)

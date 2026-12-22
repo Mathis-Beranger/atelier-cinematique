@@ -12,7 +12,8 @@ de suite dans un navigateur neuf : « à froid » (rien en cache : ni programmes
   - classe de la machine, réglage de qualité à la première image puis 6 s après, résolution du tampon, ombres, et cadence des images réellement
     rendues pendant 3 s de mouvement de caméra (pas celle des rappels d'animation : au repos, un rendu allégé ne refait pas l'image).
 Options : --logiciel (sans carte graphique : SwiftShader, comme un PC sans pilote), --cpu N (processeur N fois plus lent),
---reseau MBIT (site : débit descendant simulé, latence 40 ms), --robot <id> (robot ouvert au départ), --taille LxH (fenêtre, 1920x1080 par défaut).
+--reseau MBIT (site : débit descendant simulé, latence 40 ms ; --cpu ralentit aussi, par le calcul, le décodage fait dans le worker de
+09_decodage.js, que Chromium laisse à pleine vitesse : chaque réponse est retenue jusqu'à l'instant où un processeur N fois plus lent l'aurait rendue), --robot <id> (robot ouvert au départ), --taille LxH (fenêtre, 1920x1080 par défaut).
 Qualité adaptative (src/app/09_scene.js, bloc qualité) : --machine <classe> simule une classe de machine (?machine=), --qualite <niveau> force un
 niveau (?qualite=), --charge a[,b] ajoute a ms par mégapixel et b ms fixes à chaque image (?charge=) ; --suivi S suit le régulateur du mode Auto
 pendant S secondes après la dernière ouverture (caméra en mouvement), une ligne par seconde puis la trace des changements de palier ;
@@ -51,10 +52,16 @@ try { new PerformanceObserver(l => l.getEntries().forEach(e => window.__m.longue
     requestAnimationFrame(() => { window.__m.t.image1 = performance.now(); try { window.__m.q1 = { niveau: T.qs.level, ratio: T.renderer.getPixelRatio(), ombres: T.key.shadow.mapSize.x }; } catch (e) {}
       requestAnimationFrame(() => { window.__m.t.image2 = performance.now(); }); }); } }); }
 """
+# Le frein de Chromium (setCPUThrottlingRate) ne touche que le fil principal. Le worker traite ses demandes une à une et joint à chaque réponse
+# son temps de travail (ms) : ralenti N fois, il aurait fini N × ms après son début, ou après la réponse précédente.
+WORKER = """if (typeof Worker !== 'undefined') { const N = %g, ecouter = Worker.prototype.addEventListener; let fin = 0;
+  Worker.prototype.addEventListener = function (quoi, f, o) { return ecouter.call(this, quoi, quoi !== 'message' ? f : e => {
+    const t = performance.now(), ms = e.data && e.data.ms || 0; fin = Math.max(fin, t - ms) + N * ms; if (fin - t > 1) setTimeout(() => f.call(this, e), fin - t); else f.call(this, e); }, o); }; }"""
 BILAN = """() => { const n = performance.getEntriesByType('navigation')[0], p = performance.getEntriesByType('paint').find(e => e.name === 'first-contentful-paint');
   const res = performance.getEntriesByType('resource'), avant = res.filter(e => e.responseEnd <= window.__m.t.image2);
   return { t: window.__m.t, longues: window.__m.longues, reponse: n.responseEnd, dom: n.domInteractive, fcp: p ? p.startTime : -1,
-    fichiers: avant.length, octets: avant.reduce((s, e) => s + (e.encodedBodySize || 0), 0), fichiersFin: res.length, octetsFin: res.reduce((s, e) => s + (e.encodedBodySize || 0), 0) }; }"""
+    fichiers: avant.length, octets: avant.reduce((s, e) => s + (e.encodedBodySize || 0), 0), fichiersFin: res.length, octetsFin: res.reduce((s, e) => s + (e.encodedBodySize || 0), 0),
+    worker: typeof DEC !== 'undefined' ? DEC.ms : 0, jalons: performance.getEntriesByType('mark').filter(e => e.name.startsWith('atelier : ')).map(e => [e.name.slice(10), Math.round(e.startTime)]) }; }"""
 # La caméra tourne lentement autour de sa cible : l'atelier n'est jamais « au repos », chaque image est refaite. On compte les images rendues (info.render.frame).
 TOURNE = """window.__tourne = () => { if (window.__tic) return; const c = T.camera.position, o = T.controls.target, ca = Math.cos(0.004), sa = Math.sin(0.004);
   window.__tic = setInterval(() => { const x = c.x - o.x, y = c.y - o.y; c.x = o.x + x * ca - y * sa; c.y = o.y + x * sa + y * ca; REPOS.t = performance.now(); }, 16); };
@@ -77,6 +84,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(headless=True, args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] if logiciel else GPU)
     ctx = b.new_context(viewport={'width': taille[0], 'height': taille[1]})
     ctx.add_init_script(SONDE)
+    if cpu > 1: ctx.add_init_script(WORKER % cpu)
     url = adresse(html) + ('?' + params if params else '') + ('#' + robot if robot else '')
     print('%s · fenêtre %d × %d%s%s%s' % (url, taille[0], taille[1], ' · sans carte graphique' if logiciel else '', ' · processeur ÷ %g' % cpu if cpu else '', ' · réseau %g Mbit/s' % reseau if reseau else ''))
     for tour in ('à froid', 'à chaud'):
@@ -100,6 +108,8 @@ with sync_playwright() as p:
             max(L or [0]), sum(L), len(L), ' '.join('%d:%d' % (s, d) for s, d in m['longues'] if s < fin and d >= 100)))
         if m['fichiers']:
             print('           téléchargé avant la première image : %d fichiers, %.1f Mo ; 6 s après : %d fichiers, %.1f Mo' % (m['fichiers'], m['octets'] / 1e6, m['fichiersFin'], m['octetsFin'] / 1e6))
+        if m['worker']: print('           décodage hors de la page (worker) : %.0f ms%s' % (m['worker'], ', comptés × %g' % cpu if cpu > 1 else ''))
+        if m['jalons']: print('           étapes du départ (ms) : ' + ' · '.join('%s %d' % (n, t) for n, t in m['jalons']))
         pg.evaluate(TOURNE)
         e = pg.evaluate(ETAT)
         q1 = e['q1']

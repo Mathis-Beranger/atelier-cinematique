@@ -11,7 +11,7 @@ Mêmes contrôles que le fichier autonome, plus le chargement à la demande, rob
 sont lus (un tiers au plus du niveau « atelier », pour chacun des 5 robots) et lui seul est construit ; les autres suivent en tâche de
 fond ; un robot choisi avant l'arrivée de ses fichiers passe devant, reste voilé sous la pastille de chargement, puis apparaît complet ;
 la table DON_VISIBLES (src/app/09_donnees.js), qui dit quels modèles lire pour quel robot, est comparée à ce que chaque robot demande
-vraiment quand on le construit. Organes internes (niveau « interieur », 67 Mo) : la tâche de fond lit ceux du robot affiché avant les
+vraiment quand on le construit. Organes internes (niveau « interieur », 26 Mo) : la tâche de fond lit ceux du robot affiché avant les
 autres robots ; l'écorché d'un robot ne lit que ses organes à lui, devant la tâche de fond, sous une pastille qui annonce le bon total,
 et lui seul est reconstruit ; un autre robot ouvert ensuite lit les siens ; les organes des robots jamais affichés ne sont pas lus.
 Les fichiers attendus sont recalculés ici, à partir du sommaire et de ce que chaque robot a demandé à sa construction (R.dem), sans les
@@ -410,6 +410,9 @@ def a_la_demande(base):
         I = pg.evaluate(DEMANDE_JS['inspecteur'])
         verdict(I['on'] and I['billes'] and not demandes(n0), f'inspecteur du 6 axes : {I["pieces"]} pièces, billes du roulement souple du réducteur harmonique, rien à lire de plus')
         pg.evaluate('() => inspClose()')
+        # l'écorché vient d'être quitté : l'image suivante rend leur opacité aux matières (applyLook). Sans carte graphique elle peut tarder plus de 500 ms,
+        # et la plaque du socle du 2R (pxSocle2R) n'est posée que si la matière sombre est opaque.
+        pg.wait_for_function('() => T.M.dark.opacity === 1 && !T.M.dark.transparent', timeout=delai)
         pg.wait_for_timeout(500)
         E3 = etat('r3')
         att = [k for k in glb_de(E3['dem'], True) if k not in E3['lus']]
@@ -449,6 +452,29 @@ def a_la_demande(base):
             O[rid] = pg.evaluate('() => INSP.units.length')
         faux = [f"{r} : {O[r]} au lieu de {V1[r].split(' | ')[0]}" for r in ROBOTS_INSP if str(O[r]) != V1[r].split(' | ')[0]]
         verdict(not faux, "onglets de l'inspecteur : chaque robot affiché avec toutes ses pièces (" + (' ; '.join(faux) if faux else ', '.join(f'{r} {O[r]}' for r in ROBOTS_INSP)) + ')')
+        pg.close()
+
+        # 9. Connexion fragile : la première demande de chaque fichier de données est refusée ; la page doit la refaire (donLire). Sa console n'est pas
+        # écoutée : le navigateur y inscrit chaque refus.
+        pg, vues = b.new_page(viewport={'width': 1400, 'height': 900}), set()
+
+        def refuser(r):
+            u = nom_url(r.request.url)
+            if u in vues: r.continue_()
+            else:
+                vues.add(u); r.abort('connectionrefused')
+
+        pg.route(re.compile(re.escape(base) + '(modeles|decor)/'), refuser)
+        try:
+            pg.goto(base + 'index.html#r6', timeout=delai)
+            pg.wait_for_function('() => window.atelierPret === true', timeout=delai // 2)
+            pg.evaluate('() => inspOpen(byId.r6)')
+            pg.wait_for_function('() => INSP.on', timeout=delai // 2)
+            n = pg.evaluate('() => INSP.units.length')
+        except Exception:
+            n = 0
+        verdict(len(vues) > 8 and str(n) == V1['r6'].split(' | ')[0],
+                f"connexion fragile : {len(vues)} fichiers refusés à la première demande, inspecteur du 6 axes : {n} pièces")
         b.close()
     errs = filtrer(errs)
     for e in errs[:15]:

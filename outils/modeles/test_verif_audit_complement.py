@@ -161,7 +161,8 @@ class Robustesse(Temp):
 def entete(chemin):
     with open(chemin, 'rb') as f:
         tete = f.read(20)
-        return json.loads(f.read(int.from_bytes(tete[12:16], 'little')))
+        j = json.loads(f.read(int.from_bytes(tete[12:16], 'little')))
+    return glbio.charger(str(chemin))[0] if glbio.COMPACT in j.get('extensionsRequired', ()) else j       # GLB de l'atelier : son glTF est dans le bloc comprimé
 
 
 @unittest.skipIf(SANS_BIBLIO, 'bibliothèque locale non demandée ou absente')

@@ -11,6 +11,7 @@ Mesures :
 Usage : outils/.venv/Scripts/python.exe outils/modeles/auditer_modeles.py [--refaire]     (il ne faut que numpy)"""
 import collections, glob, json, os, re, struct, sys
 import numpy as np
+from glbio import COMPACT, decompacter
 
 ICI = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))           # racine du projet
 DOSSIERS = ('glb', 'glb_realiste', 'glb_atelier')
@@ -223,6 +224,8 @@ def analyser(chemin, par_racine=False, unite=None):
     o = 20 + nj
     bn = struct.unpack('<I', raw[o:o + 4])[0] if o < len(raw) else 0
     b = raw[o + 8:o + 8 + bn]
+    if COMPACT in j.get('extensionsRequired', ()):               # GLB de l'atelier : audité une fois déplié
+        j, b = decompacter(j, b)
     faux = sorted(set(vues))
     cache, tot = {}, collections.defaultdict(lambda: {'triangles': 0, 'sommets': 0, 'surface': 0.0, 'aretes': np.zeros(4, np.int64)})
     lo, hi = np.full(3, np.inf), np.full(3, -np.inf)

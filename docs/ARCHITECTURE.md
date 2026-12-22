@@ -2,7 +2,7 @@
 
 ## Principe
 
-L'atelier est livré comme **un seul fichier HTML autonome** (`atelier_autonome.html`, ~33 Mo) : il s'ouvre en double-clic, sans
+L'atelier est livré comme **un seul fichier HTML autonome** (`atelier_autonome.html`, ~31 Mo) : il s'ouvre en double-clic, sans
 serveur ni connexion, sur n'importe quel ordinateur de salle de classe. Tout y est embarqué : bibliothèque 3D, polices, modèles
 des robots, décor photographié.
 
@@ -27,8 +27,11 @@ Le HTML de la page (en-tête, panneaux, dialogues) et deux directives, chacune s
 | `<!-- @inclure app/09_scene.js -->` | le fichier `src/app/09_scene.js`, tel quel |
 | `<!-- @base64 GLB_ATELIER glb_atelier/atelier_modeles.glb -->` | `window.GLB_ATELIER = '<base64>';` |
 
-Tous les fichiers JS de l'application sont inclus **dans un même `<script>`** : une seule portée globale, en mode strict
-(`'use strict'` en tête de `app/01_cinematique.js`). Une constante ou une fonction déclarée dans un fichier est visible dans
+Tous les fichiers JS de l'application partagent **une seule portée globale**, en mode strict (`'use strict'` en tête de
+`app/01_cinematique.js`). Ils sont dans trois blocs qui se suivent : l'atelier, fini par `14_demarrage.js` qui le démarre ; l'inspecteur,
+lu pendant que l'atelier démarre (`init3D` l'attend, `SUITE.lue`, avant de construire un robot) ; les labos de physique, bloc inerte
+que `labosLire` (`09_donnees.js`) exécute après la première image, ou à l'ouverture de l'inspecteur si elle vient avant. Un bloc ne lit
+donc rien des suivants au chargement. Une constante ou une fonction déclarée dans un fichier est visible dans
 les suivants. L'ordre d'inclusion est celui du gabarit, et il compte : une constante (`const`) doit être déclarée avant d'être
 lue au chargement.
 
@@ -55,8 +58,31 @@ d'environnement : `chauffeReflets` ; robot de départ dès qu'il est construit :
 la construction des robots (`decorAvance`) et posé avant la première image s'il est prêt, les textures sont envoyées une
 à une (`chauffeTextures`). `window.atelierPret` passe à vrai juste avant la première image, qui est dessinée sans gel ;
 le reste (robots cachés, écorché en coupe) est préchauffé ensuite par petits lots (`chauffeAtelier`). Sans l'extension
-`KHR_parallel_shader_compile`, le chemin d'origine est suivi (compilation au premier rendu). La scène existe (`T.ok`) avant
+`KHR_parallel_shader_compile` (rendu logiciel), les programmes compilent l'un après l'autre dans le processus graphique, et un jalon
+`fenceSync` posé derrière eux dit quand ils sont prêts (`chauffeFini`) ; leurs uniformes sont ensuite lus programme par programme
+(`chauffeRelire`) : la page n'attend pas le pilote. La scène existe (`T.ok`) avant
 d'être complète : un outil ou un test attend `window.atelierPret`, jamais `T.ok`.
+
+**Ce que la première image attend, et ce qui passe après** (`init3D`). Rien que le robot affiché : d'abord la halle et la scène
+commune, dont les programmes partent compiler pendant que les modèles arrivent, puis les formes du robot dessinées en code
+(`robotAvance` : une construction à blanc, par tranches, qui remplit le cache `GEO`), puis le robot lui-même quand ses modèles sont
+dépliés. Sur le site, ce que l'écorché est seul à montrer (faisceau, brides des moteurs) n'est pas calculé tant que ses organes ne sont
+pas lus (`ecorcheTard`) : le robot est reconstruit avec eux de toute façon. Après la première image : les autres robots, préparés par tranches de la même façon, le fantôme de chaque robot
+(`robotFantome`, construit à son premier affichage), et, sur une machine lente (classes « logiciel » et « faible », `decorTard`), le
+décor photographié : la halle dessinée en code tient lieu de décor pendant quelques secondes. Sur ces mêmes classes, les cartes cuites
+et les matières photographiées sont réduites à 1024 ou 2048 pixels à la lecture (`texCote`) ; choisir « Haute » ou « Ultra » recharge
+les cartes des robots en pleine taille (`glbTexPleines`).
+
+**Décodage hors de la page** (`09_decodage.js`). Un worker déplie les GLB, décode les images et met en forme les maillages du décor. Son
+code est celui des fonctions `dec*`, recopié dans un `Blob` : il marche aussi en `file://`, sans fichier à part. Sans worker, les mêmes
+fonctions tournent dans la page ; sans `DecompressionStream` (navigateur d'avant 2023), `decInflate` le remplace.
+
+**GLB compacts** (`outils/modeles/glbio.py`, `compacter`, extension `ATELIER_compact`). Mêmes maillages, quatre à cinq fois moins
+d'octets : sommets confondus fusionnés, triangles rangés de proche en proche et repérés par rapport au dernier sommet nouveau,
+positions sur une grille de 1/2000 mm, écarts entre voisins, octets de même poids côte à côte, le tout
+en un seul bloc zlib. Normales, occlusion et bornes des pièces sont exactes ; un sommet bouge de 0,25 µm au plus, une coordonnée d'atlas
+de 1/8 de pixel. `glbio.charger` rend le glTF ordinaire : tous les outils et les tests lisent ces fichiers sans rien savoir du
+codage, et doivent passer par lui. `test_glbio.py` vérifie l'aller et retour, et que la page décode les mêmes octets que Python.
 
 Deux livraisons sortent des mêmes sources : le fichier autonome (`atelier_autonome.html`, modèles allégés embarqués en
 base64, ≤ 50 Mo) et le site (`construire.py --site` → `dist/` : `index.html`, `modeles/`, `decor/`, publié sur GitHub Pages).
@@ -72,13 +98,14 @@ lus à la première ouverture de son écorché ou de son inspecteur, ou d'avance
 (`donneesDemarrer`, puis `demarrer`, puis `window.atelierPret`). Les modèles du site viennent de `faire_atelier_glb.py --qualite
 site` → `glb_site/` (un fichier par modèle et par niveau, `sommaire.json`, budget gardé par `test_atelier_glb.py`, classe
 `SiteGlb`). GitHub Pages comprime les GLB en transit (gzip, vérifié le 2026-12-19 sur un site qu'il sert : `Content-Encoding: gzip`
-pour `model/gltf-binary`) : sur le réseau ils pèsent à peu près la moitié de leur taille (77,7 Mo → environ 40 Mo), sans rien faire
-côté page. Un serveur local (`outils/serveur_local.py`, `verifier.py`, les mesures à débit bridé) ne comprime pas : les temps mesurés
-en local sont donc pessimistes pour les modèles. Les cartes cuites (WebP) et le décor ne se compriment pas.
+pour `model/gltf-binary`). Avant les GLB compacts, `glb_site/` pesait 106,0 Mo, 68,6 Mo une fois passé en gzip ; il pèse maintenant
+43,4 Mo, avec ou sans gzip : le bloc zlib, les cartes cuites (WebP) et le décor ne se compriment plus. Un serveur local
+(`outils/serveur_local.py`, `verifier.py`, les mesures à débit bridé) ne comprime rien : `index.html` y pèse son poids entier (3,0 Mo).
+`construire.py --site` vide les lignes de commentaire du JavaScript, sans changer les numéros de ligne.
 
 **Robot par robot.** Au départ, la page ne lit et ne construit que le robot affiché (`robotDepart` : ancre de l'URL, sinon le
 dernier affiché, sinon le 2R). Sur le site, `DON_VISIBLES` dit quels modèles du niveau « atelier » chaque robot montre hors de
-l'écorché : 1,3 à 5,0 Mo de GLB avant la première image au lieu de 39,2 Mo. Chaque fichier a son état (`DON.F`, `donFichier`) :
+l'écorché : 0,3 à 1,5 Mo de GLB avant la première image. Une demande refusée ou coupée est refaite deux fois (`donLire`). Chaque fichier a son état (`DON.F`, `donFichier`) :
 lu tout de suite (« vite »), ou à son tour dans une file servie un fichier à la fois (`donPomper`), en tête (« devant » : les
 cartes cuites d'un modèle, demandées par `glbTex` une fois le modèle affiché) ou en queue (« fond »). Une lecture pressée a
 tout le débit : la file attend, et son fichier en cours est interrompu s'il n'en est pas à la moitié.
@@ -97,7 +124,7 @@ choisit la suite, dans l'ordre : organes de l'écorché du robot affiché, puis 
 dans un moment libre, `requestIdleCallback`, avec les organes du niveau « atelier » de chacun), puis le reste du niveau
 « atelier », puis les fichiers de détail de l'inspecteur du robot affiché. Changer de robot relance ce choix : le nouveau
 passe devant. Les organes d'un robot qu'on n'a jamais affiché ne sont pas lus d'office : une visite « le 6 axes et son
-écorché » télécharge 59 Mo au lieu de 117 Mo. Les organes arrivent sans figer la page : les matières en coupe et
+écorché » télécharge 44 Mo au lieu de 57 Mo. Les organes arrivent sans figer la page : les matières en coupe et
 les organes compilent en parallèle (`chauffeRobot`, un passage par aspect `T.look` et par construction), les pièces souples
 des réducteurs sont créées par tranches de 10 ms dans l'écorché (`ecorcheAnime`) et une par tâche après l'ouverture de
 l'inspecteur (`mecaSuite`, `meca.js`), et une matière dont le programme compile encore n'est libérée qu'après
@@ -118,7 +145,7 @@ lecture, de construction ni de compilation, organes internes compris, et l'image
 
 | Fichier | Fabriqué par | Contenu |
 |---|---|---|
-| `glb_atelier/atelier_modeles.glb` (24 Mo) | `outils/modeles/faire_atelier_glb.py` + `cuisson.py` (Blender) | FANUC LR Mate 200iD et SR-3iA étirés aux cotes des leçons, organes internes ; normales en int8, occlusion ambiante des sommets dans le 4ᵉ octet ; par modèle, un atlas cuit (carte de normales des arêtes arrondies, occlusion fine) en WebP, coordonnées en uint16 |
+| `glb_atelier/atelier_modeles.glb` (10,5 Mo, compact) | `outils/modeles/faire_atelier_glb.py` + `cuisson.py` (Blender) | FANUC LR Mate 200iD et SR-3iA étirés aux cotes des leçons, organes internes ; normales en int8, occlusion ambiante des sommets dans le 4ᵉ octet ; par modèle, un atlas cuit (carte de normales des arêtes arrondies, occlusion fine) en WebP, coordonnées en uint16 |
 | `glb_decor/decor.bin` (10,6 Mo) | `outils/modeles/faire_decor.py` | pack `DCR1` : HDRI, fond photographié, 7 matières, 32 modèles d'atelier ; sommaire lisible dans `decor.json` |
 
 Les cotes de l'atelier sont fixées par les leçons et la cinématique : **ce sont les modèles qu'on déforme**, jamais les cotes.
@@ -251,11 +278,18 @@ thème sombre, inspecteur, labos.
 Mesurées sur RTX 4080 SUPER, en 1600×900 avec un rendu ×2 : 1 à 4 ms par image. L'affichage passe à 30 images/s au repos
 (rien ne bouge depuis 2 s) au lieu de 60.
 
-**Chargement** (`outils/mesurer_chargement.py`, fenêtre 1920 × 1080). Fichier autonome : première image 1,5 s après le
-double-clic la première fois, 0,9 s ensuite, sans tâche de plus de 150 ms (la page n'est jamais figée : les programmes
-d'ombrage de la première image sont compilés en parallèle sous l'écran de chargement). Site à 20 Mbit/s : première image en
-4 à 6 s selon le robot, pour 2 à 7 Mo téléchargés (seuls les modèles du robot affiché ; les autres robots suivent en tâche
-de fond, un fichier à la fois, et passent devant dès qu'on les choisit).
+**Chargement** (`outils/mesurer_chargement.py`, fenêtre 1920 × 1080, relevé du 2026-12-22, même poste et même instrument avant et après).
+« Tâche » : la plus longue pendant laquelle la page ne répond pas, jusqu'à 6 s après la première image.
+
+| Cas | Première image, à froid | Plus longue tâche | Lu avant la première image |
+|---|---|---|---|
+| petite carte graphique, processeur ÷ 4, 20 Mbit/s, 6 axes (`site --machine faible --cpu 4 --reseau 20 --robot r6`) | 5,1 s → 3,0 s | 385 → 170 à 192 ms | 5,6 → 2,2 Mo |
+| sans carte graphique, processeur ÷ 2, 2R (`site --logiciel --cpu 2`) | 5,2 s → 4,0 s | 2028 → 552 ms (170 ms avant l'image) | 19,6 → 5,1 Mo |
+| fichier autonome, petite carte graphique, processeur ÷ 4, 6 axes | 4,4 s → 3,0 s | 383 → 174 ms | (dans la page) |
+
+Sur le poste de référence : fichier autonome 1,4 s à froid, 0,8 s à chaud ; site à 20 Mbit/s 2,7 s à froid, 0,5 s à chaud. Seuls les
+modèles du robot affiché sont lus d'abord ; les autres robots suivent en tâche de fond, un fichier à la fois, et passent devant dès qu'on
+les choisit.
 
 **Qualité adaptative.** Avant la première image, la machine est classée d'après ce que le navigateur en dit (`machineClass` :
 rendu logiciel, puce intégrée ancienne, puce intégrée ou carte inconnue, carte dédiée) et le mode Auto part d'un palier adapté

@@ -147,17 +147,19 @@ function signTex(kind) {
   }
   return SIGN_TEX[kind] = canvasTex(c, { wrap: false });
 }
-// Plaques constructeur (marque fictive) : les cinq dans une seule texture, chaque plaque lit sa case
+// Plaques constructeur (marque fictive) : les cinq dans une seule texture, chaque plaque lit sa case, dessinée quand un robot la demande (plateTex(id))
 const PLATES = {
   r2: ['AC-2R/350', '2R-26-0412', '0,5 kg', '7 kg', '230 V~ 50 Hz'], r3: ['AC-3R/380', '3R-26-0238', '0,5 kg', '9 kg', '230 V~ 50 Hz'],
   scara: ['AC-S4/450', 'S4-26-1187', '3 kg', '29 kg', '230 V~ 50 Hz'], r6: ['AC-6R/690', '6R-26-0761', '5 kg', '54 kg', '400 V 3~ 50 Hz'], delta: ['AC-D3/1100', 'D3-26-0093', '1 kg', '46 kg', '400 V 3~ 50 Hz'],
 };
 const PLATE_I = { r2: 0, r3: 1, scara: 2, r6: 3, delta: 4 };
-const plateUV = id => { const i = PLATE_I[id] || 0, c = i % 2, r = Math.floor(i / 2); return [c / 2, 1 - (r + 1) / 3, (c + 1) / 2, 1 - r / 3]; };
-function plateTex() {
-  if (T.plateTex) return T.plateTex;
-  const W = 512, H = 256, [c, x] = mkCanvas(W * 2, H * 3), r = seeded(5), F = 'Inter, system-ui, sans-serif';
-  Object.values(PLATES).forEach((d, i) => {
+const plateUV = id => { plateTex(id); const i = PLATE_I[id] || 0, c = i % 2, r = Math.floor(i / 2); return [c / 2, 1 - (r + 1) / 3, (c + 1) / 2, 1 - r / 3]; };
+function plateTex(id) {
+  const W = 512, H = 256, F = 'Inter, system-ui, sans-serif';
+  if (!T.plateTex) T.plateTex = Object.assign(canvasTex(mkCanvas(W * 2, H * 3)[0], { wrap: false }), { faites: new Set() });
+  if (id && !T.plateTex.faites.has(id)) {
+    const i = PLATE_I[id] || 0, d = Object.values(PLATES)[i], x = T.plateTex.image.getContext('2d'), r = seeded(5); for (let n = 0; n < 1000 * i; n++) r();      // les rayures de sa case dans la suite commune
+    T.plateTex.faites.add(id); T.plateTex.needsUpdate = true;
     const ox = (i % 2) * W, oy = Math.floor(i / 2) * H, g = x.createLinearGradient(ox, oy, ox + W, oy + H);
     g.addColorStop(0, '#D5D9DE'); g.addColorStop(0.5, '#BEC4CB'); g.addColorStop(1, '#D0D4D9'); x.fillStyle = g; x.fillRect(ox, oy, W, H);
     for (let k = 0; k < 500; k++) { x.fillStyle = `rgba(255,255,255,${r() * 0.18})`; x.fillRect(ox, oy + r() * H, W, 1); }
@@ -169,8 +171,8 @@ function plateTex() {
       const X = ox + 40 + (j % 2) * 236, Y = oy + 98 + (j >> 1) * 48;
       x.font = `600 15px ${F}`; x.fillStyle = '#4A5058'; x.fillText(k, X, Y); x.font = `700 21px ${F}`; x.fillStyle = '#16191D'; x.fillText(v, X, Y + 21);
     });
-  });
-  return T.plateTex = canvasTex(c, { wrap: false });
+  }
+  return T.plateTex;
 }
 function beltTex() {
   const [c, x] = mkCanvas(128, 128), r = seeded(31);
@@ -208,13 +210,16 @@ function estopToggle(R) {
   else R.prgMsg = { text: 'Arrêt d’urgence réarmé : tu peux relancer le programme.' };
   refresh();
 }
+// Textures dessinées de la halle, faites d'avance par init3D (quelques dizaines de millisecondes chacune)
+const HALLE_TEX = [concreteTex, blockTex, panelTex], HALLE_FAITES = new Map();
+const halleTex = f => { let t = HALLE_FAITES.get(f); if (!t) HALLE_FAITES.set(f, t = f()); return t; };
 function buildHall() {
   const H = HALL, g = new THREE.Group(), Wd = H.x1 - H.x0, Dp = H.y1 - H.y0, cx = (H.x0 + H.x1) / 2, cy = (H.y0 + H.y1) / 2, walls = [], DADO = 1200;
   const reg = (m, night) => { (T.surf = T.surf || []).push({ m, day: m.color.clone(), night: col(night) }); return m; };
   const std = (c, o, night) => reg(new THREE.MeshStandardMaterial(Object.assign({ color: col(c), roughness: 0.85, metalness: 0 }, o)), night);
-  const ft = concreteTex(); ft.repeat.set(Wd / 3000, Dp / 3000);
+  const ft = halleTex(concreteTex); ft.repeat.set(Wd / 3000, Dp / 3000);
   const floor = at(new THREE.Mesh(new THREE.PlaneGeometry(Wd, Dp), std('#F1E9DA', { map: ft, roughness: 0.55, envMapIntensity: 0.5 }, '#5D626A')), cx, cy, 0); floor.receiveShadow = true; g.add(floor);
-  const m = { up: std('#FFFFFF', { map: panelTex() }, '#4A4F57'), lo: std('#FFFFFF', { map: blockTex(), roughness: 0.92 }, '#3E434A'), skirt: std('#596068', { roughness: 0.7 }, '#2A2E33'),
+  const m = { up: std('#FFFFFF', { map: halleTex(panelTex) }, '#4A4F57'), lo: std('#FFFFFF', { map: halleTex(blockTex), roughness: 0.92 }, '#3E434A'), skirt: std('#596068', { roughness: 0.7 }, '#2A2E33'),
     trim: std('#AAB1B9', { roughness: 0.5, metalness: 0.3 }, '#40454C'), steel: std('#7B8490', { roughness: 0.55, metalness: 0.5 }, '#394049'), door: std('#FFFFFF', { map: rollupTex(), roughness: 0.6, metalness: 0.3 }, '#43484F'),
     pdoor: std('#646C76', { roughness: 0.55, metalness: 0.3 }, '#2D3137'), red: std('#C8202A', { roughness: 0.4 }, '#5A1013'), cab: std('#CDD1CE', { roughness: 0.55, metalness: 0.15 }, '#4A4E53'),
     win: reg(new THREE.MeshBasicMaterial({ map: windowTex() }), '#36404C'), lum: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), stripe: decorStripe() };

@@ -1039,6 +1039,7 @@ function inspChanger(R) {
 // apres : rappelé une fois l'inspecteur ouvert (site : les organes internes de ce robot sont lus à sa première ouverture, l'ouverture attend)
 function inspOpen(R = cur, apres) {
   if (!T.ok) return;
+  if (!labosLire()) { pageLue().then(() => inspOpen(R, apres)); return; }      // les labos s'ouvrent d'ici (09_donnees.js)
   INSP.vers = R.id;
   if (!robotComplet(R, 2)) { donneesInterieur(R, () => { if (!INSP.on) inspOpen(R); if (apres && INSP.on) apres(); }, true); return; }
   inspDom();
