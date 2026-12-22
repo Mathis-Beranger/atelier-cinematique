@@ -90,14 +90,15 @@ def scenarios(html):
             for (let i = 0; i < 300; i++) { __pas(16); dep = Math.max(dep, fin - R.qv[0]); recul = Math.max(recul, R.qv[0] - prec); prec = R.qv[0]; }
             return { min, max, saut, glisse: { parcours: depart - fin, retard, dep, recul, ecart: W.ecart(R) } }; }""")
 
-        # Bouton « retour à l'origine » du pavé
+        # Bouton « Remettre le robot au départ » de l'écran Piloter (il a remplacé le retour à l'origine du pavé de la télécommande)
         res['origine'] = pg.evaluate("""() => { const R = V.pose('r6', [60, 20, -20, 40, 30, 90]); V.pas(10); const de = R.qv.slice();
-            W.clic('#pad [data-pact="home"], [data-pact="home"]'); const consigne = Math.max(...R.q.map((x, k) => Math.abs(x - de[k])));
+            W.clic('#departbtn'); const consigne = Math.max(...R.q.map((x, k) => Math.abs(x - de[k])));
             let lisse = !playing; const rel = V.suivre(R, 400, 16);
             return { consigne, lisse, ...V.mesure(R, de, rel), ecart: W.ecart(R), joue: !!playing }; }""")
 
-        # Pavé : maintien d'une touche X+, puis relâchement
-        res['pave'] = pg.evaluate("""() => { const R = V.pose('r6'); R.mode = 'joint'; V.pas(10); const q0 = R.q.slice(), v0 = R.qv.slice();
+        # Pavé : maintien d'une touche X+, puis relâchement. La télécommande s'ouvre maintenant depuis le menu Plus.
+        res['pave'] = pg.evaluate("""() => { if (!document.body.classList.contains('padon')) W.clic('#settings [data-act="pad"]');
+            const R = V.pose('r6'); R.mode = 'joint'; V.pas(10); const q0 = R.q.slice(), v0 = R.qv.slice();
             W.ptr('[data-pj="t0+"]', 'pointerdown'); const rel = V.suivre(R, 60, 16); W.ptr('[data-pj="t0+"]', 'pointerup');
             const suite = V.suivre(R, 300, 16);
             const m = V.mesure(R, v0, rel.concat(suite));
