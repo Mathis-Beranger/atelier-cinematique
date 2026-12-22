@@ -62,7 +62,7 @@ CONTROLES = {
     # réducteur harmonique de l'axe 2 du 6 axes, axe tourné de 1° : billes, peigne et bague extérieure du roulement souple, loi de l'anneau
     'souple': """(() => { I.ouvre('r6'); const O = INSP.meca.find(o => o.key === 'hd' && o.i === 1), it = k => O.items.find(t => t.k === k);
         const centres = () => { const F = it('balls').f, P = it('balls').m.geometry.attributes.position.array, S = Array.from({ length: F.rho.length }, () => [0, 0, 0]);
-          F.ix.forEach((i, j) => { const s = S[F.kb[j]]; s[0] += P[i * 3]; s[1] += P[i * 3 + 1]; s[2]++; }); return S.map(([x, y, c]) => [x / c, y / c]); };
+          F.kb.forEach((k, j) => { const s = S[k]; s[0] += P[j * 3]; s[1] += P[j * 3 + 1]; s[2]++; }); return S.map(([x, y, c]) => [x / c, y / c]); };
         I.pose(INSP.q0); const a = centres(); const q = INSP.q0.slice(); q[1] += 1; I.pose(q); const b = centres();
         const inn = O.tin, out = O.tout, tz = O.rot.rotation.z, ang = (p, r) => Math.atan2(p[1], p[0]) + r;
         const dA = b.map((p, k) => { const d = ang(p, tz) - ang(a[k], 0); return Math.atan2(Math.sin(d), Math.cos(d)); });
