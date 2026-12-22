@@ -33,3 +33,10 @@ emprises, dessus des palettes. Tout le reste est du dessin, construit autour d'e
 - Aucun câble ni tuyau ne s'arrête dans le vide : il finit sur un raccord, un presse-étoupe ou un passe-câble (`pxPasse`).
 - Les matières viennent de `pxm` : elles reçoivent les surfaces photo sur une machine forte, et deux pièces de même matière partagent un appel de dessin.
 - Au plus 300 appels de dessin par atelier au palier « haute ».
+
+## Machines modestes
+
+Hors machine forte (`machineForte()`), le poste est le même mais se dessine à moindre coût : grillage en texture découpée au lieu des fils, matières
+presque pareilles confondues (`PX_SOBRE`, `src/postes/postes.js`), petits arrondis en un seul pas (`pxRound`, `rboxGeo`). Les étiquettes et le ruban des
+cartons ne portent pas d'ombre, sur aucune machine. Règle : une matière nouvelle dans un poste est un appel de dessin de plus ; la confondre avec une
+matière déjà présente, ou l'ajouter à `PX_SOBRE`.

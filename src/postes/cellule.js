@@ -195,6 +195,7 @@ function pxCarton(lx, ly, lz, n = 0) {
   const h = Math.min(0.46 * lz, 34), q = (u0, u1, v0, v1, l, x, s, rz) => { const p = new THREE.Mesh(geo(`px-colis|${[u0, u1, v0, v1, l]}`, () => { const k = new THREE.PlaneGeometry(l, l * (v1 - v0) / (u1 - u0) / 2), U = k.attributes.uv; for (let i = 0; i < 4; i++) U.setXY(i, lerp(u0, u1, U.getX(i)), lerp(v0, v1, U.getY(i))); return k; }), M);
     p.rotation.set(Math.PI / 2, s > 0 ? Math.PI : 0, rz); p.position.set(s > 0 ? -x : x, s * (ly / 2 + 0.25), lz * 0.45); g.add(p); };
   [-1, 1].forEach(s => { q(0, 0.5, 0.3125, 1, h * 1.45, -0.2 * lx, s, (n * 37 % 7 - 3) * 0.008); q(0.52, 0.98, 0.25, 0.88, h * 1.45, 0.24 * lx, s, 0); });
+  g.children.forEach((m, i) => { m.userData.plat = i > 0; });      // refente, ruban, étiquettes : plaqués sur la caisse, sans ombre propre
   return g;
 }
 // Piètement d'une table (établi, table à dessin, table du Delta) : montants en tube carré, ceinture sous le plateau, traverses basses, pieds réglables ; de zh (sous le plateau) à zb (sol). pts : coins [x0 y0, x1 y0, x0 y1, x1 y1]

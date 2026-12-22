@@ -25,9 +25,11 @@ const PXM = {
   pu: ['#2F7FE0', 0.3, 0, { transparent: true, opacity: 0.88 }], puN: ['#18191B', 0.35, 0], amber: ['#B8782A', 0.2, 0, { transparent: true, opacity: 0.72, depthWrite: false }],
   blood: ['#6A0D13', 0.25, 0], serum: ['#D8B45A', 0.2, 0, { transparent: true, opacity: 0.85 }], paste: ['#9BA2AA', 0.5, 0.4], hole: ['#0C0D0E', 0.9, 0],
   choc: ['#4E2E1C', 0.3, 0, { clearcoat: 0.55, clearcoatRoughness: 0.25 }], chocN: ['#2A1710', 0.28, 0, { clearcoat: 0.6, clearcoatRoughness: 0.2 }], chocB: ['#EADFC8', 0.35, 0, { clearcoat: 0.45, clearcoatRoughness: 0.3 }],
-  epoxy: ['#1C1E21', 0.55, 0], carton: ['#F4F2EC', 0.6, 0, { clearcoat: 0.25, clearcoatRoughness: 0.5 }], gold: ['#D4A84A', 0.3, 1],
+  epoxy: ['#1C1E21', 0.55, 0], carton: ['#F4F2EC', 0.6, 0, { clearcoat: 0.25, clearcoatRoughness: 0.5 }], gold: ['#D4A84A', 0.3, 1], hasl: ['#D3D7DB', 0.24, 1],
 };
+const PX_SOBRE = { nbr: 'abs', rubber: 'abs', puN: 'abs', aluS: 'alu', hasl: 'tin' };      // hors machine forte, matières presque pareilles confondues : autant d'appels de dessin en moins
 function pxm(k) {
+  if (PX_SOBRE[k] && !machineForte()) k = PX_SOBRE[k];
   if (PX.mats[k]) return PX.mats[k];
   const d = PXM[k] || PXM.alu, o = Object.assign({}, d[3] || {}), grain = o.grain; delete o.grain;
   const C = o.clearcoat !== undefined ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
@@ -49,13 +51,14 @@ const pxLive = (live, M) => k => live ? pxm(k) : M.shell;
 
 // ---------- Géométrie ----------
 // Profil aux angles cassés : chaque sommet [r, z, (rayon)] est remplacé par un petit arc
-function pxRound(P, f, n = 3) {
+function pxRound(P, f, n = 0) {      // n : pas par arrondi ; 0 : trois, un seul pour les petits arrondis hors machine forte
   const out = [[P[0][0], P[0][1]]];
   for (let i = 1; i < P.length - 1; i++) {
     const a = P[i - 1], b = P[i], c = P[i + 1], la = Math.hypot(b[0] - a[0], b[1] - a[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]), r = Math.min(b[2] ?? f, la * 0.45, lc * 0.45);
     if (!(r > 0.04)) { out.push([b[0], b[1]]); continue; }
     const p = [b[0] + (a[0] - b[0]) * r / la, b[1] + (a[1] - b[1]) * r / la], q = [b[0] + (c[0] - b[0]) * r / lc, b[1] + (c[1] - b[1]) * r / lc];
-    for (let k = 0; k <= n; k++) { const t = k / n, u = 1 - t; out.push([u * u * p[0] + 2 * u * t * b[0] + t * t * q[0], u * u * p[1] + 2 * u * t * b[1] + t * t * q[1]]); }
+    const j = n || (r >= 1 || machineForte() ? 3 : 1);
+    for (let k = 0; k <= j; k++) { const t = k / j, u = 1 - t; out.push([u * u * p[0] + 2 * u * t * b[0] + t * t * q[0], u * u * p[1] + 2 * u * t * b[1] + t * t * q[1]]); }
   }
   out.push([P[P.length - 1][0], P[P.length - 1][1]]); return out;
 }
@@ -106,7 +109,7 @@ function pxRaccord(p, d, mat, o = {}) {
 }
 const pxTuyau = (pts, r, mat) => tube(pts, r, mat, Math.max(16, pts.length * 8));
 // Ombres portées et reçues sur tout un modèle (les matières transparentes n'en portent pas)
-function pxOmbres(g) { g.traverse(m => { if (m.isMesh) { m.castShadow = !(m.material.transparent && m.material.opacity < 0.6); m.receiveShadow = true; } }); return g; }
+function pxOmbres(g) { g.traverse(m => { if (m.isMesh) { m.castShadow = !(m.material.transparent && m.material.opacity < 0.6) && !m.userData.plat && !/^tm\|lab-/.test(m.material.userData.px); m.receiveShadow = true; } }); return g; }
 // Étiquette imprimée (canvas) : dessin fait une fois par clé
 function pxTex(key, w, h, draw) {
   if (PX.tex[key]) return PX.tex[key];

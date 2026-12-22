@@ -4612,7 +4612,7 @@ const wkMat = (hex, o = {}) => o.map && PHOTO_OF[o.map.wkKind] && !o.op ? photoM
 function rboxGeo(lx, ly, lz, r) {
   return geo(`rb|${lx}|${ly}|${lz}|${r}`, () => {
     if (r < 0.4) return new THREE.BoxGeometry(lx, ly, lz);
-    const k = 2, n = 2 * k + 1, g = new THREE.BoxGeometry(lx, ly, lz, n, n, n), p = g.attributes.position, nm = g.attributes.normal, P = p.array, N = nm.array, H = [lx / 2, ly / 2, lz / 2], t = [0, 0, 0], c = [0, 0, 0];
+    const k = machineForte() || r > 3 ? 2 : 1, n = 2 * k + 1, g = new THREE.BoxGeometry(lx, ly, lz, n, n, n), p = g.attributes.position, nm = g.attributes.normal, P = p.array, N = nm.array, H = [lx / 2, ly / 2, lz / 2], t = [0, 0, 0], c = [0, 0, 0];
     for (let i = 0; i < p.count; i++) {
       let L = 0;
       for (let a = 0; a < 3; a++) {

@@ -130,7 +130,7 @@ POSTES.colle = function (c, g) {
     bos.forEach(([x, y]) => u.plaque(cercle(x - 225, y - 10, 5.2, 28), 1, { z: 0.4, c: 0.25, trous: [{ x: x - 225, y: y - 10, r: 2.4, n: 20, prof: 0.9 }] }));
     [-1, 1].forEach(s => { for (let k = -2; k <= 2; k++) u.plaque(coinsRonds([[s * 78 - 1.4, k * 26 - 6], [s * 78 + 1.4, k * 26 - 6], [s * 78 + 1.4, k * 26 + 6], [s * 78 - 1.4, k * 26 + 6]], 1.2), 0.5, { z: 1.4, c: 0.15 }); });      // crochets de fermeture, hors du cordon
   }), 225, 10, 1.2));
-  bos.forEach(([x, y]) => A(at(pxRev([[1.5, 1.6], [2.4, 1.6], [2.4, 2.72], [1.5, 2.72], [1.5, 1.6]], pxm('brass'), { f: 0.12, open: true, seg: 20 }), x, y, 0), false));
+  bos.forEach(([x, y]) => A(at(pxRev([[1.5, 1.6], [2.4, 1.6], [2.4, 2.72], [1.5, 2.72], [1.5, 1.6]], pxm(machineForte() ? 'brass' : 'tin'), { f: 0.12, open: true, seg: 20 }), x, y, 0), false));
   for (let k = 0; k < 7; k++) A(pxBox(18, 1.5, 0.3, pxm('hole'), 252, 19 + k * 3.2, 1.75, 0.1), false);                              // ouïes du haut-parleur
   A(pxPlan(34, 13, pxTexMat('lab-coque', 272, 104, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = 'rgba(40,44,50,0.62)'; x.font = 'bold 30px sans-serif'; x.fillText('>ABS<', 12, 42); x.font = '22px sans-serif'; x.fillText('CQ-15 AR  ind. C', 12, 80); }, { roughness: 0.6, transparent: true }), 184, 27.5, 1.68), false);      // marquage matière moulé
   [[136.4, -30], [136.4, 52], [186, -73.6]].forEach(([x, y]) => A(at(pxRev([[3.6, 1.2], [3.6, 5.2, 1], [2.4, 6.4]], pxm('steel'), { f: 0.3, seg: 24 }), x, y, 0)));
@@ -177,7 +177,7 @@ POSTES.pate = function (c, g) {
     pistes: [...Array.from({ length: 12 }, (_, k) => [0.5, [199 + k * 5.6, 76], [199 + k * 5.6, 71 - Math.abs(k - 5.5) * 0.4], [262 + k * 1.5, 62 - k * 1.5 - (k > 7 ? 0 : 1)], [284 + (k % 4), 8 - k * 1.45], [292, 8 - k * 1.45]]),
       ...[[170, -50], [230, -50], [290, -50]].map(([a, b], k) => [3.2, [a, b + 8], [a, b + 18 + 4 * k], [a + 8, b + 26 + 4 * k], [a + 8, 12], [a, 20 + 2 * k], [a, 42]]), [2.4, [152, -30], [160, -38], [162, -50]], [2.4, [152, 30], [160, 38], [162, 50]],
       ...[0, 1, 2, 3].map(k => [0.5, [305 - 4 + k * 2.4, -10], [305 - 4 + k * 2.4, -22 - k], [298 + k * 3, -34]]), [1.2, [178, -62], [178, -70], [290, -70], [290, -58]], [1.2, [178, 62], [184, 68], [284, 68], [290, 60]]] }), { r: 4, b: 0.15, holes: [[150, -80, 3.2], [310, -80, 3.2], [150, 80, 3.2], [310, 80, 3.2]] }), 180, 180));
-  PADS.forEach(p => A(pxBox(14, 14, 0.7, pxm('tin'), p[0], p[1], 1.85, 0.3), false));
+  PADS.forEach(p => A(pxBox(14, 14, 0.7, pxm('hasl'), p[0], p[1], 1.85, 0.3), false));
   [[150, -80], [310, -80], [150, 80], [310, 80]].forEach(([x, y]) => A(at(pxRev([[5.2, 1.6], [5.2, 1.75], [3.2, 1.75], [3.2, 1.6]], pxm('tin'), { f: 0, open: true, seg: 20 }), x, y, 0), false));
   A(pxBox(16, 16, 2.2, pxm('epoxy'), 305, 0, 2.7, 0.5)); for (let k = 0; k < 6; k++) [-1, 1].forEach(s => { A(pxBox(1, 2.4, 0.6, pxm('tin'), 299 + k * 2.4, s * 9, 1.9, 0.1), false); A(pxBox(2.4, 1, 0.6, pxm('tin'), 305 + s * 9, -6 + k * 2.4, 1.9, 0.1), false); });
   [[150, -30], [150, 30], [305, -40], [305, 40]].forEach(([x, y], k) => A(pxBox(k < 2 ? 5 : 3, k < 2 ? 3 : 5, 2, pxm(k % 2 ? 'tin' : 'bronze'), x, y, 2.6, 0.5)));
