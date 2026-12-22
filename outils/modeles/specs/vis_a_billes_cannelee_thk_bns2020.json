@@ -538,11 +538,6 @@
    "unite": "mm",
    "deduite": "demi-écart des deux rangées du roulement de cannelure : B6 (48) est plus du double de celui de la BNS 2020A (21) et C (16,3 kN) aussi (7,4) : deux rangées écartées, au quart de B6 de part et d’autre du milieu"
   },
-  "e_cg": {
-   "valeur": 0.8,
-   "unite": "mm",
-   "deduite": "épaisseur de la cage"
-  },
   "j_cg": {
    "valeur": 0.15,
    "unite": "mm",
@@ -1055,6 +1050,31 @@
    "expr": "r_p - pld - ht_c - j_g",
    "unite": "mm",
    "deduite": "fond des creux des poulies menées"
+  },
+  "j_aj": {
+   "valeur": 0.02,
+   "unite": "mm",
+   "deduite": "jeu de dessin des pièces emboîtées (écrou dans la bague, joints, tube de retour, centrage de la poulie, flasques) ; ajustements serrés en réalité"
+  },
+  "k_cg": {
+   "valeur": 0.32,
+   "unite": "-",
+   "deduite": "épaisseur des cages, en diamètres de bille : cage moulée en polyamide, entre les épaulements des deux bagues (non publiée)"
+  },
+  "k_lg": {
+   "valeur": 0.72,
+   "unite": "-",
+   "deduite": "demi-largeur des cages, en diamètres de bille : un bord plein de chaque côté des alvéoles"
+  },
+  "e_tx": {
+   "valeur": 0.03,
+   "unite": "mm",
+   "deduite": "épaisseur de dessin du marquage"
+  },
+  "h_gv": {
+   "valeur": 2.2,
+   "unite": "mm",
+   "deduite": "hauteur des caractères du marquage (non publié : place et taille déduites)"
   }
  },
  "coherence": [
@@ -1807,11 +1827,11 @@
           "z_p3 - Te"
          ],
          [
-          "D4 / 2",
+          "D4 / 2 - j_aj",
           "z_p3 - Te"
          ],
          [
-          "D4 / 2",
+          "D4 / 2 - j_aj",
           "z_p3 + 1"
          ],
          [
@@ -1920,11 +1940,11 @@
         "z_ev0"
        ],
        [
-        "r_j",
+        "r_j - j_aj",
         "z_ev0"
        ],
        [
-        "r_j",
+        "r_j - j_aj",
         "z_ev0 + e_j"
        ],
        [
@@ -1966,11 +1986,11 @@
           "z_ev0"
          ],
          [
-          "r_rt",
+          "r_rt - j_aj",
           "z_ev0"
          ],
          [
-          "r_rt",
+          "r_rt - j_aj",
           "z_b0 + tours_v * Ph"
          ],
          [
@@ -2304,11 +2324,11 @@
         "z_ec0"
        ],
        [
-        "r_j",
+        "r_j - j_aj",
         "z_ec0"
        ],
        [
-        "r_j",
+        "r_j - j_aj",
         "z_ec0 + e_j"
        ],
        [
@@ -2468,6 +2488,54 @@
    ]
   },
   {
+   "nom": "roulement_ecrou_vis_marquage",
+   "groupe": "scara_j3j4",
+   "matiere": "encre",
+   "matiere_source": {
+    "deduite": "marquage au laser (gris sombre)"
+   },
+   "animation": "fixe",
+   "eclate": [
+    -0.95
+   ],
+   "carter": false,
+   "role": "marquage de la bride : marque et désignation",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "texte": {
+        "t": "THK  BNS 2020",
+        "h": "h_gv",
+        "z": [
+         0,
+         "e_tx"
+        ],
+        "centre": [
+         0,
+         0
+        ]
+       }
+      },
+      "nombre": 2,
+      "rayon": "P1 / 2",
+      "depart": 90,
+      "z": "z_fv1",
+      "variantes": [
+       {
+        "rotation": [
+         {
+          "axe": "z",
+          "angle": -90
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
    "nom": "roulement_ecrou_vis_bague_int",
    "groupe": "scara_j3j4",
    "matiere": "acier_rectifie",
@@ -2481,7 +2549,7 @@
      "revolution": {
       "profil": [
        [
-        "BE / 2",
+        "BE / 2 + j_aj",
         "z_rv0",
         {
          "chanfrein": "c_b"
@@ -2502,7 +2570,7 @@
         }
        ],
        [
-        "BE / 2",
+        "BE / 2 + j_aj",
         "z_fv1",
         {
          "chanfrein": "c_b"
@@ -2587,26 +2655,52 @@
    "animation": "fixe",
    "construction": [
     {
-     "revolution": {
-      "profil": [
-       [
-        "r_crv - e_cg / 2",
-        "z_rv - dz_rv - Dw_rv"
-       ],
-       [
-        "r_crv + e_cg / 2",
-        "z_rv - dz_rv - Dw_rv"
-       ],
-       [
-        "r_crv + e_cg / 2",
-        "z_rv + dz_rv + Dw_rv"
-       ],
-       [
-        "r_crv - e_cg / 2",
-        "z_rv + dz_rv + Dw_rv"
-       ]
-      ]
-     }
+     "fusion": [
+      {
+       "revolution": {
+        "profil": [
+         [
+          "r_crv - k_cg * Dw_rv / 2",
+          "z_rv - dz_rv - k_lg * Dw_rv"
+         ],
+         [
+          "r_crv + k_cg * Dw_rv / 2",
+          "z_rv - dz_rv - k_lg * Dw_rv"
+         ],
+         [
+          "r_crv + k_cg * Dw_rv / 2",
+          "z_rv - dz_rv + k_lg * Dw_rv"
+         ],
+         [
+          "r_crv - k_cg * Dw_rv / 2",
+          "z_rv - dz_rv + k_lg * Dw_rv"
+         ]
+        ]
+       }
+      },
+      {
+       "revolution": {
+        "profil": [
+         [
+          "r_crv - k_cg * Dw_rv / 2",
+          "z_rv + dz_rv - k_lg * Dw_rv"
+         ],
+         [
+          "r_crv + k_cg * Dw_rv / 2",
+          "z_rv + dz_rv - k_lg * Dw_rv"
+         ],
+         [
+          "r_crv + k_cg * Dw_rv / 2",
+          "z_rv + dz_rv + k_lg * Dw_rv"
+         ],
+         [
+          "r_crv - k_cg * Dw_rv / 2",
+          "z_rv + dz_rv + k_lg * Dw_rv"
+         ]
+        ]
+       }
+      }
+     ]
     },
     {
      "percer": [
@@ -2739,6 +2833,58 @@
    ]
   },
   {
+   "nom": "roulement_ecrou_cannelure_marquage",
+   "groupe": "scara_j3j4",
+   "matiere": "encre",
+   "matiere_source": {
+    "deduite": "marquage au laser (gris sombre)"
+   },
+   "animation": "fixe",
+   "eclate": [
+    0.95
+   ],
+   "carter": false,
+   "role": "marquage de la bride : marque et désignation",
+   "construction": [
+    {
+     "motif": {
+      "forme": {
+       "texte": {
+        "t": "THK  BNS 2020",
+        "h": "h_gv",
+        "z": [
+         0,
+         "e_tx"
+        ],
+        "centre": [
+         0,
+         0
+        ]
+       }
+      },
+      "nombre": 2,
+      "rayon": "P3 / 2",
+      "depart": 90,
+      "z": "z_fc0",
+      "variantes": [
+       {
+        "rotation": [
+         {
+          "axe": "y",
+          "angle": 180
+         },
+         {
+          "axe": "z",
+          "angle": -90
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
    "nom": "roulement_ecrou_cannelure_bague_int",
    "groupe": "scara_j3j4",
    "matiere": "acier_rectifie",
@@ -2752,7 +2898,7 @@
      "revolution": {
       "profil": [
        [
-        "BE1 / 2",
+        "BE1 / 2 + j_aj",
         "z_fc0",
         {
          "chanfrein": "c_b"
@@ -2773,7 +2919,7 @@
         }
        ],
        [
-        "BE1 / 2",
+        "BE1 / 2 + j_aj",
         "z_rc1",
         {
          "chanfrein": "c_b"
@@ -2858,26 +3004,52 @@
    "animation": "fixe",
    "construction": [
     {
-     "revolution": {
-      "profil": [
-       [
-        "r_cr - e_cg / 2",
-        "z_rc - dz_r - Dw_r"
-       ],
-       [
-        "r_cr + e_cg / 2",
-        "z_rc - dz_r - Dw_r"
-       ],
-       [
-        "r_cr + e_cg / 2",
-        "z_rc + dz_r + Dw_r"
-       ],
-       [
-        "r_cr - e_cg / 2",
-        "z_rc + dz_r + Dw_r"
-       ]
-      ]
-     }
+     "fusion": [
+      {
+       "revolution": {
+        "profil": [
+         [
+          "r_cr - k_cg * Dw_r / 2",
+          "z_rc - dz_r - k_lg * Dw_r"
+         ],
+         [
+          "r_cr + k_cg * Dw_r / 2",
+          "z_rc - dz_r - k_lg * Dw_r"
+         ],
+         [
+          "r_cr + k_cg * Dw_r / 2",
+          "z_rc - dz_r + k_lg * Dw_r"
+         ],
+         [
+          "r_cr - k_cg * Dw_r / 2",
+          "z_rc - dz_r + k_lg * Dw_r"
+         ]
+        ]
+       }
+      },
+      {
+       "revolution": {
+        "profil": [
+         [
+          "r_cr - k_cg * Dw_r / 2",
+          "z_rc + dz_r - k_lg * Dw_r"
+         ],
+         [
+          "r_cr + k_cg * Dw_r / 2",
+          "z_rc + dz_r - k_lg * Dw_r"
+         ],
+         [
+          "r_cr + k_cg * Dw_r / 2",
+          "z_rc + dz_r + k_lg * Dw_r"
+         ],
+         [
+          "r_cr - k_cg * Dw_r / 2",
+          "z_rc + dz_r + k_lg * Dw_r"
+         ]
+        ]
+       }
+      }
+     ]
     },
     {
      "percer": [
@@ -3090,7 +3262,7 @@
          },
          {
           "cercle": {
-           "r": "r_fl",
+           "r": "r_fl + j_aj",
            "centre": [
             "x_m",
             "-y_m"
@@ -3122,7 +3294,7 @@
          },
          {
           "cercle": {
-           "r": "r_fl",
+           "r": "r_fl + j_aj",
            "centre": [
             "x_m",
             "-y_m"
@@ -3434,6 +3606,7 @@
     "poulie_vis",
     "poulie_vis_visserie",
     "roulement_ecrou_vis_bague_ext",
+    "roulement_ecrou_vis_marquage",
     "roulement_ecrou_vis_bague_int",
     "roulement_ecrou_vis_billes",
     "roulement_ecrou_vis_cage"
@@ -3452,6 +3625,7 @@
     "poulie_cannelure",
     "poulie_cannelure_visserie",
     "roulement_ecrou_cannelure_bague_ext",
+    "roulement_ecrou_cannelure_marquage",
     "roulement_ecrou_cannelure_bague_int",
     "roulement_ecrou_cannelure_billes",
     "roulement_ecrou_cannelure_cage"

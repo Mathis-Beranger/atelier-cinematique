@@ -381,6 +381,51 @@ def finitions(F):
         {'titre': 'Vis de la poulie de cannelure : prise dans la longueur taraudée t1', 'a': 'L_pc - (b_p - p_lp)', 'b': 't1', 'tol': 0,
          'comparaison': 'inferieur'}]
 
+    # Ajustements : deux cylindres emboîtés au même rayon se mélangent dans une vue en coupe (stries). Un jeu de dessin invisible les sépare.
+    c['j_aj'] = {'valeur': 0.02, 'unite': 'mm', 'deduite': 'jeu de dessin des pièces emboîtées (écrou dans la bague, joints, tube de retour, centrage de la poulie, flasques) ; ajustements serrés en réalité'}
+
+    def ajuster(nom, avant, apres):
+        """Remplace un rayon emboîté dans le profil tourné ou le contour de la pièce."""
+        n = 0
+        for f in formes(P[nom]['construction']):
+            if 'revolution' in f:
+                for q in f['revolution']['profil']:
+                    if q[0] == avant:
+                        q[0], n = apres, n + 1
+            if 'cercle' in f and f['cercle'].get('r') == avant:
+                f['cercle']['r'], n = apres, n + 1
+        assert n, (nom, avant)
+    ajuster('roulement_ecrou_vis_bague_int', 'BE / 2', 'BE / 2 + j_aj')
+    ajuster('roulement_ecrou_cannelure_bague_int', 'BE1 / 2', 'BE1 / 2 + j_aj')
+    ajuster('ecrou_vis_joint', 'r_j', 'r_j - j_aj')
+    ajuster('ecrou_cannelure_joint', 'r_j', 'r_j - j_aj')
+    ajuster('ecrou_vis_recirculation', 'r_rt', 'r_rt - j_aj')
+    ajuster('poulie_vis', 'D4 / 2', 'D4 / 2 - j_aj')
+    ajuster('poulie_moteur_flasques', 'r_fl', 'r_fl + j_aj')
+
+    # Cages : une par rangée de billes, de l'épaisseur d'une cage moulée (elles étaient un seul manchon de 0,8 mm d'un bout à l'autre du roulement)
+    del c['e_cg']
+    c['k_cg'] = {'valeur': 0.32, 'unite': '-', 'deduite': 'épaisseur des cages, en diamètres de bille : cage moulée en polyamide, entre les épaulements des deux bagues (non publiée)'}
+    c['k_lg'] = {'valeur': 0.72, 'unite': '-', 'deduite': 'demi-largeur des cages, en diamètres de bille : un bord plein de chaque côté des alvéoles'}
+    for nom, rc, z, dz, dw in (('roulement_ecrou_vis_cage', 'r_crv', 'z_rv', 'dz_rv', 'Dw_rv'), ('roulement_ecrou_cannelure_cage', 'r_cr', 'z_rc', 'dz_r', 'Dw_r')):
+        P[nom]['construction'][0] = {'fusion': [{'revolution': {'profil': [
+            [f'{rc} - k_cg * {dw} / 2', f'{z} {s} {dz} - k_lg * {dw}'], [f'{rc} + k_cg * {dw} / 2', f'{z} {s} {dz} - k_lg * {dw}'],
+            [f'{rc} + k_cg * {dw} / 2', f'{z} {s} {dz} + k_lg * {dw}'], [f'{rc} - k_cg * {dw} / 2', f'{z} {s} {dz} + k_lg * {dw}']]}} for s in '-+']}
+
+    # Marquage au laser sur la face visible des deux brides (côté poulies) : marque et désignation du catalogue, entre deux trous de fixation
+    c['e_tx'] = {'valeur': 0.03, 'unite': 'mm', 'deduite': 'épaisseur de dessin du marquage'}
+    c['h_gv'] = {'valeur': 2.2, 'unite': 'mm', 'deduite': 'hauteur des caractères du marquage (non publié : place et taille déduites)'}
+    for nom, r, z, bas, ecl, ap in (('roulement_ecrou_vis_marquage', 'P1 / 2', 'z_fv1', False, -0.95, 'roulement_ecrou_vis_bague_ext'),
+                                    ('roulement_ecrou_cannelure_marquage', 'P3 / 2', 'z_fc0', True, 0.95, 'roulement_ecrou_cannelure_bague_ext')):
+        F['pieces'].insert(F['pieces'].index(P[ap]) + 1, {
+            'nom': nom, 'groupe': 'scara_j3j4', 'matiere': 'encre', 'matiere_source': {'deduite': 'marquage au laser (gris sombre)'}, 'animation': 'fixe', 'eclate': [ecl],
+            'carter': False, 'role': 'marquage de la bride : marque et désignation', 'construction': [{'motif': {
+                'forme': {'texte': {'t': 'THK  BNS 2020', 'h': 'h_gv', 'z': [0, 'e_tx'], 'centre': [0, 0]}}, 'nombre': 2, 'rayon': r, 'depart': 90, 'z': z,
+                'variantes': [{'rotation': [{'axe': 'y', 'angle': 180}] * bas + [{'axe': 'z', 'angle': -90}]}]}}]})
+        for e in F['sous_ensembles']:
+            if ap in e['pieces']:
+                e['pieces'].insert(e['pieces'].index(ap) + 1, nom)
+
     # maillage : segments écrits dans la fiche (× 2 sur le site)
     for n, p in P.items():
         if n in ('tige', 'gorge_helicoidale') or n.startswith('cannelure'):
