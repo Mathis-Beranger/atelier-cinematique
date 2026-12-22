@@ -118,7 +118,7 @@ async function demarrer(pret) {
       const top = document.querySelector('header.top'), W = window.innerWidth, H = window.innerHeight, tel = TEL.matches, seul = document.body.classList.contains('seul');
       const rect = e => e.getBoundingClientRect(), pans = seul ? [] : [...blocs, $('side'), panel, $('pad')].filter(vis).map(rect);
       const offL = tel ? 0 : Math.round(Math.max(0, ...pans.filter(b => b.left < W / 4).map(b => b.right))), offR = tel ? 0 : Math.round(Math.max(0, ...pans.filter(b => b.left > W / 2).map(b => W - b.left)));
-      const inT = Math.round(rect(vis($('phrase')) ? $('phrase') : top).bottom) + 6, inB = Math.round(H - Math.min(rect(dock).top, ...(tel ? pans.map(b => b.top) : []), ...(!seul && vis(drawer) ? [rect(drawer).top] : []))) + 8;
+      const inT = Math.round(rect(vis($('phrase')) ? $('phrase') : top).bottom) + 6, inB = Math.round(H - Math.min(rect(dock).top, ...(seul ? [] : [...band.querySelectorAll('.pan-bas')]).filter(vis).map(e => rect(e).top), ...(tel ? pans.map(b => b.top) : []), ...(!seul && vis(drawer) ? [rect(drawer).top] : []))) + 8;
       if (T.offL !== offL || T.offR !== offR || T.inT !== inT || T.inB !== inB) { T.offL = offL; T.offR = offR; T.inT = inT; T.inB = inB; resize3D(); }
       // La barre du bas et la phrase se centrent dans la place libre ; la barre se resserre si elle n'y tient pas
       const st = document.body.style, libre = W - offL - offR; st.setProperty('--cx', offL + libre / 2 + 'px'); st.setProperty('--libre', libre + 'px'); document.body.classList.toggle('serre', !tel && libre < 740);
