@@ -1875,7 +1875,7 @@ function buildScara(M, K) {
   if (K.live) trait(j4, 19, 96, 104);                                      // repère de J4 sur la butée côté plus (modèle de la tige : collier r 19, z 95 à 105)
   j4.add(at(cyl('z', 23, 4, K.ring(3, M), { c: 1, f: 1 }), 0, 0, 64.3), fi(at(cyl('z', 20, 8, M.metal, { f: 2 }), 0, 0, 58), 'scara_bride_outil'));
   // Pince à deux doigts : le point piloté est entre les bouts des doigts
-  const PG = pxGripper(K.live, M, { H: 58, ad: 4, adR: 22, bodyW: 70, bodyD: 30, bodyH: 22, jawH: 6, jawW: 13, ft: 9, fingD: 20, padT: 2, padH: 24, depth: 14 }), fingers = PG.fingers; j4.add(PG.g);
+  const PG = pxGripper(K.live, M, 58), fingers = PG.fingers; j4.add(PG.g);
   const grip = v => { const w = R.gripW > 0 ? R.gripW / 2 + 6.5 : 17.5, x = 26 - (26 - w) * v; fingers[0].position.x = x; fingers[1].position.x = -x; }; grip(0);   // les patins se referment sur la pièce tenue
   const tcp = new THREE.Object3D(); tcp.name = 'tcp'; j4.add(tcp);
   // Visseuse (atelier « Vissage ») : moteur, mandrin, embout ; la pointe de l'embout est le point piloté

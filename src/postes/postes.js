@@ -123,38 +123,41 @@ const pxCirc = (r, seg = 28) => geo(`pxc|${r}|${seg}`, () => new THREE.CircleGeo
 
 // ---------- Outils des robots ----------
 // Repère de construction d'un outil : point piloté à l'origine, +Z vers la bride du robot, les doigts se ferment le long de X.
-// Pince pneumatique parallèle du SCARA (type SMC MHZ2 / Schunk PGN-plus) : plaque d'adaptation, corps en aluminium anodisé avec rainures de capteurs,
-// mors de base en acier, doigts rapportés vissés, patins. Rend { g, fingers } ; les doigts (groupes) se déplacent le long de X.
-function pxGripper(live, M, P) {
-  const mat = pxLive(live, M), g = new THREE.Group(), H = P.H, zb1 = H - (P.ad || 0), zb0 = zb1 - P.bodyH, zj0 = zb0 - P.jawH, W = P.bodyW, D = P.bodyD;
-  const body = new THREE.Group(); g.add(fi(body, 'pince_corps'));
-  if (P.ad) { body.add(at(pxRev([[P.adR, 0], [P.adR, P.ad]], mat('alu'), { f: 0.5 }), 0, 0, zb1)); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; body.add(pxVis(1.9, [0.7 * P.adR * Math.cos(a), 0.7 * P.adR * Math.sin(a), zb1 - 0.2], [0, 0, -1], mat('oxide'), mat('hole'))); } }
-  body.add(pxBox(W, D, P.bodyH, mat('alu'), 0, 0, (zb0 + zb1) / 2, 1.6));
-  body.add(pxBox(W - 6, D * 0.46, 1.6, mat('oxide'), 0, 0, zb0 + 0.3, 0.3));                                             // glissière des mors (rainure en T)
-  [-1, 1].forEach(s => {                                                                                                // rainures des capteurs de position, vis de fermeture
-    [0.3, 0.68].forEach(f => body.add(pxBox(W - 10, 0.8, 2, mat('oxide'), 0, s * (D / 2 + 0.02), zb0 + P.bodyH * f, 0.2)));
-    body.add(pxVis(1.6, [s * (W / 2 - 5), -D / 2 - 0.1, zb0 + P.bodyH * 0.5], [0, -1, 0], mat('oxide'), mat('hole')), pxVis(1.6, [s * (W / 2 - 5), D / 2 + 0.1, zb0 + P.bodyH * 0.5], [0, 1, 0], mat('oxide'), mat('hole')));
+// Pince pneumatique parallèle du SCARA : corps extrudé d'aluminium anodisé, rainures φ 4 des capteurs, mors d'acier sur un rail à billes sous le corps, comme la série MHF2 de SMC ([SMC-MHF2]).
+// DÉDUIT : cotes du corps (70 × 30 × 22), doigts et patins rapportés, passage de l'air et des fils par la bride puis par l'arbre creux du robot.
+// H : face d'appui sur la bride. Rend { g, fingers } ; les doigts (groupes) se déplacent le long de X.
+function pxGripper(live, M, H) {
+  const mat = pxLive(live, M), g = new THREE.Group(), zt = H - 4, zb = zt - 22, D = 15, L = 35, zg = zb + 15.5, corps = new THREE.Group(), vis = (r, p, d) => pxVis(r, p, d, mat('oxide'), mat('hole'));
+  const mir = R => R.concat(R.slice().reverse().filter(p => p[0] > 1e-6).map(p => [-p[0], p[1]])), sec = (pts, x, lx, m = 'alu', b = 0) => at(pxExt(pts, lx, mat(m), { plane: 'yz', b }), x, 0, 0);
+  const flanc = r => { const R = [[0, zb], [D - 1.2, zb], [D - 0.35, zb + 0.35], [D, zb + 1.2]], a0 = Math.asin(0.72); if (r) for (let k = 0; k <= 12; k++) { const a = -a0 - k * (2 * Math.PI - 2 * a0) / 12; R.push([D - 1.4 + 2 * Math.cos(a), zg + 2 * Math.sin(a)]); }
+    return mir(R.concat([[D, zt - 1.2], [D - 0.35, zt - 0.35], [D - 1.2, zt], [0, zt]])); };
+  corps.add(at(pxRev([[22, 0], [22, 4]], mat('alu'), { f: 0.4, seg: 72 }), 0, 0, zt), sec(flanc(true), 0, 2 * L - 4));
+  [[7, 18], [-7, 18], [7, -18], [-7, -18]].forEach(p => corps.add(vis(2.75, [...p, zt], [0, 0, -1])));                         // plaque d'adaptation : quatre vis M3 sous la bride
+  [-1, 1].forEach(s => {                                                                                               // flasques des bouts, bouchons des cylindres tenus par un anneau d'arrêt
+    corps.add(sec(flanc(false), s * (L - 1), 2, 'alu', 0.35), at(pxDir(pxRev([[8.4, 0], [8.4, 0.5], [7.5, 0.5], [7.5, 0.1], [6.9, 0.1], [6.9, 0.35]], mat('steelS'), { f: 0.08, seg: 48 }), [s, 0, 0]), s * L, 0, zb + 11));
+    [[11.6, 4.2], [-11.6, 4.2], [11.6, 17.8], [-11.6, 17.8]].forEach(([y, z]) => corps.add(vis(1.9, [s * L, y, zb + z], [s, 0, 0])));
   });
+  const xr = [[6, zb - 4], [6, zb - 2.9], [5.2, zb - 2.2], [5.2, zb - 1.6], [6, zb - 0.9], [6, zb]]; corps.add(sec(mir([[0, zb - 4], ...xr, [0, zb]]), 0, 2 * L, 'steelS', 0.25));          // rail à billes, ses vis
+  [-28, 0, 28].forEach(x => corps.add(at(pxDir(new THREE.Mesh(pxCirc(2.6, 24), mat('hole')), [0, 0, -1]), x, 0, zb - 4.02)));
   if (live) {
-    const lab = pxTexMat('lab-pince', 128, 48, (x, w, h) => { x.fillStyle = '#1F5FA8'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = 'bold 22px sans-serif'; x.fillText('PINCE ø20', 6, 22); x.font = '13px sans-serif'; x.fillText('0.1~0.7 MPa', 6, 40); }, { roughness: 0.5 });
-    const p = pxPlan(Math.min(22, W * 0.3), Math.min(8, P.bodyH * 0.5), lab, 0, -D / 2 - 0.12, zb0 + P.bodyH * 0.5); p.rotation.x = Math.PI / 2; body.add(p);
-    // deux raccords d'air (ouverture, fermeture) et leurs tuyaux, sur la face arrière ; les tuyaux finissent contre la face de montage (z = H), où la plaque
-    // d'adaptation reprend l'air : avant, ils remontaient 10 mm plus haut, à travers le plateau, la bride et le nez du poignet
-    [-1, 1].forEach((s, k) => { const x = s * Math.min(9, W * 0.12), z = zb0 + P.bodyH * 0.5; body.add(pxRaccord([x, D / 2, z], [0, 1, 0], mat, { r: 2.2, ring: k ? 'pp' : 'absG' }));
-      const zm = Math.min(z + 2, H - 5);
-      body.add(pxTuyau([[x, D / 2 + 6, z], [x, D / 2 + 11, zm], [x * 0.7, D / 2 + 11, H - 3], [x * 0.5, D / 2 + 9, H - 0.6]], 1.5, mat(k ? 'pu' : 'puN'))); });
+    const lab = pxTexMat('lab-pince', 512, 80, (x, w, h) => { x.fillStyle = '#E4E6E8'; x.fillRect(0, 0, w, h); x.fillStyle = '#15171A'; x.textBaseline = 'middle'; x.font = 'bold 38px Arial, sans-serif'; x.fillText('ø16', 18, 42); x.font = '32px Arial, sans-serif'; x.fillText('0,15 – 0,7 MPa', 118, 42); x.fillText('S/N 1187', 368, 42); }, { roughness: 0.45 });
+    const p = pxPlan(32, 5, lab, 0, -D - 0.04, zb + 7); p.rotation.x = Math.PI / 2; corps.add(p);
+    [-1, 1].forEach(s => {
+      const x = 14 * s, m = mat(s > 0 ? 'pu' : 'puN'), c = [[8.6, 0, 0], [5, 0.2, 0], [3, 2.6, 1.2], [2.6, 5.2, 4], [2.5, 5.2, 7], [2.4, 2.6, 9.6], [2.2, 0, 10.6]];
+      corps.add(pxCoude([x, D, zb + 5], [0, 1, 0], [0, 0, 1], mat), pxTuyau([[x, 22.6, zb + 14], [x, 22.6, zb + 18], [0.97 * x, 21.8, zb + 21.6], [0.9 * x, 19.2, zb + 24.6], [0.82 * x, 15, zb + 25.6]], 2, m));      // ouverture et fermeture : coudes M5, tuyau φ 4
+      corps.add(at(pxDir(pxRev([[2, -1], [3.1, -1], [3.1, 0.6], [2.7, 1.1], [2, 1.1]], mat('nbr'), { open: true, f: 0.2, seg: 24 }), [0.55 * s, 0.8, -0.3]), 0.87 * x, 17, zb + 25.2));                        // passe-fil de la bride
+      corps.add(pxBox(22, 3, 2.7, mat('abs'), s * 19.6, D - 1.1, zg, 0.5), at(pxDir(new THREE.Mesh(pxCirc(0.7, 12), mat('steelS')), [0, 1, 0]), s * 28, D + 0.42, zg), pxTuyau(c.map(([u, v, w]) => [u * s, D - 1 + v, zg + w]), 1.3, mat('nbr')));      // capteurs de position (type D-M9) et leurs fils
+    });
   }
+  g.add(fi(pxFondre(corps), 'pince_corps'));
+  const patte = [[-13, zb - 6.5], [13, zb - 6.5], [13, zb - 0.8], [6.4, zb - 0.8], [6.4, zb - 4.4], [-6.4, zb - 4.4], [-6.4, zb - 0.8], [-13, zb - 0.8]];                                                            // chariot du mors, à cheval sur le rail
   const fingers = [1, -1].map(s => {
-    const f = new THREE.Group(), ft = P.ft, fd = P.fingD, top = zj0, jw = P.jawW;
-    f.add(fi(pxBox(jw, D * 0.44, P.jawH + 1.4, mat('steelS'), 0, 0, zj0 + (P.jawH + 1.4) / 2, 0.5), 'doigt'));                                // mors de base
-    // doigt rapporté : équerre en aluminium, bout chanfreiné côté extérieur
-    const o = s * ft / 2, i = -s * ft / 2, ch = Math.min(ft * 0.55, 4);
-    const pts = [[i, 0], [o - s * ch, 0], [o, ch * 1.4], [o, top - 3], [s * (jw / 2), top - 3], [s * (jw / 2), top], [i, top]];
-    f.add(fi(pxExt(s > 0 ? pts : pts.slice().reverse(), fd, mat('aluD'), { plane: 'xz', b: 0.5 }), 'doigt'));
-    f.add(fi(pxBox(P.padT, fd - 2, P.padH, mat('nbr'), i - s * P.padT / 2, 0, P.depth, 0.5), 'patin'));
-    [0.32, 0.72].forEach(k => f.add(pxVis(1.5, [o + s * 0.05, 0, P.depth - P.padH / 2 + P.padH * k], [s, 0, 0], mat('oxide'), mat('hole'))));
-    f.add(pxVis(1.7, [s * 1.5, 0, top + 0.1 - (P.jawH + 3)], [0, 0, -1], mat('oxide'), mat('hole')));
-    g.add(f); return f;
+    const f = new THREE.Group(), d = new THREE.Group(), sens = P => s > 0 ? P : P.map(p => [-p[0], p[1]]).reverse(), dent = [[-4.4, 26], [-4.4, 2]];
+    d.add(sec(patte, s, 15, 'steelS', 0.35), at(pxExt(pxRR(16, 12, 1.5), 4, mat('steelS'), { plane: 'yz', b: 0.35, holes: [] }), s * 2.5, 0, zb - 12));                                                        // patte du mors, à l'extérieur du doigt
+    d.add(at(pxExt(sens([[-4.4, 0], [-2.2, 0], [0.5, 5], [0.5, zb - 7], [-4.4, zb - 7]]), 20, mat('aluD'), { plane: 'xz', b: 0.45 }), 0, 0, 0));                                                                // doigt rapporté
+    [-4.4, 4.4].forEach(y => d.add(vis(2.75, [s * 4.5, y, zb - 12], [s, 0, 0]))); [-6.4, 6.4].forEach(y => d.add(vis(1.7, [s * 0.45, y, 9], [s, 0, 0])));                                                         // deux vis M3 de la patte, deux du patin
+    for (let z = 2; z < 26; z += 3) dent.push([-6.5, z + 0.35], [-6.5, z + 2.3], [-5.9, z + 2.65]);                       // patin rainuré tous les 3 mm
+    f.add(fi(pxFondre(d), 'doigt'), fi(pxExt(sens(dent), 18, mat('nbr'), { plane: 'xz', b: 0 }), 'patin')); g.add(f); return f;
   });
   return { g, fingers };
 }
