@@ -264,7 +264,7 @@ function inspBuild(R) {
   inspMats(); inspTree(); inspFiche(); inspCount(); inspJogUi();
 }
 // « carter_ecorche » (et sa « _tranche » de métal nu) : le même carter, ouvert d'une fenêtre fraisée comme sur un moteur de démonstration. Ce n'est pas une pièce de plus :
-// c'est l'autre géométrie de l'unité « carter », que inspMats met à la place de la première dans l'ensemble ouvert (site seul : le fichier autonome garde ses carters vitrés).
+// c'est l'autre géométrie de l'unité « carter », que inspMats met à la place de la première dans l'ensemble ouvert (un modèle sans ces pièces garde ses carters vitrés).
 function inspOuvrables() {
   const E = INSP.units.filter(u => u.org && /_ecorche/.test(u.base || '')); INSP.units.forEach(u => { u.layer0 = u.layer; }); if (!E.length) return;
   INSP.units = INSP.units.filter(u => !E.includes(u)); INSP.units.forEach((u, i) => { u.id = i; });
@@ -1008,8 +1008,9 @@ const INSP_POSE = (() => {
   const nappe = moteur(1); nappe._ = [[-1, 0, 0], [0, 0, -1], [0.62, -1, 0.55]]; nappe.stator = nappe.codeur = undefined;      // micromoteur : ses nappes sortent au ras de la table
   return { servo: moteur(1), servo40: moteur(-1), servo40f: moteur(-1), servo22: nappe };      // s : côté de la fenêtre des carters, tourné vers l'appareil (βiS □40 : à l'opposé de sa plaque)
 })();
+const inspPoseDe = o => INSP_POSE[orgNoeud(o.mod)] || INSP_POSE[o.key];      // d'après le modèle montré : dans le fichier autonome, un β0.2iS est un □60 à l'échelle
 function inspPoser(id) {
-  const F = INSP.foc, r = INSP.root, O = F && INSP.meca && INSP.meca.find(o => o.oi === F.org), T0 = O && (INSP_POSE[F.org.mod] || INSP_POSE[F.org.key]), D = T0 && (T0[id] || T0._);
+  const F = INSP.foc, r = INSP.root, O = F && INSP.meca && INSP.meca.find(o => o.oi === F.org), T0 = O && inspPoseDe(F.org), D = T0 && (T0[id] || T0._);
   r.position.copy(INSP.root0.p); r.quaternion.copy(INSP.root0.q); r.updateMatrixWorld(true);
   if (D) {
     const z = V3(...D[0]).normalize(), y = V3(...D[1]), x = y.clone().cross(z).normalize(), W = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, z.clone().cross(x), z));
@@ -1026,7 +1027,7 @@ function inspBoites() {
 }
 // Sous-ensemble choisi (ou une de ses pièces) : seul sur la table, dans sa pose à lui ; vrai si la pose change
 function inspPoserSous(G) {
-  const F = INSP.foc, T0 = INSP_POSE[F.org.mod] || INSP_POSE[F.org.key]; if (!T0) return false;
+  const F = INSP.foc, T0 = inspPoseDe(F.org); if (!T0) return false;
   const S = INSP.sel, g = G && T0[G.id] ? G : !G && S && F.sous && S.units.every(u => F.sous.units.includes(u)) ? F.sous : null; if (g === (F.sous || null)) return false;
   F.sous = g; F.seul = g ? new Set(g.units) : null; inspPoser(g ? g.id : '_'); inspBoites(); inspPose(INSP.ex); inspCutSync(); return true;
 }
