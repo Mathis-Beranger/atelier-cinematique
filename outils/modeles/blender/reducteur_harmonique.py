@@ -190,7 +190,8 @@ corps = rev([(26.2, -8.5), (27.6, -8.5), (28.0, -8.1), (28.0, Z_ENTREE), (46.0, 
 couronne = piece('couronne_dentee', corps, 'acier', cs, f'couronne rigide : {Zc} dents intérieures, carter à collerette φ93 (fixe)')
 mb.unir(couronne, anneau)
 trous = [trou(2.75, Z_ENTREE, 2.5, 41 * math.cos(a), 41 * math.sin(a), 0.4) for a in np.arange(6) * TAU / 6 + TAU / 12]
-trous += [taraudage(1.25, -1.0, 7.5, 32.5 * math.cos(a), 32.5 * math.sin(a), n=14) for a in np.arange(12) * TAU / 12 + TAU / 24]
+# taraudages au nominal de leur vis (filets en prise non dessinés) : au diamètre de perçage, la vis mordait dans l'acier et y laissait un rectangle noir en coupe
+trous += [taraudage(1.55, -1.0, 7.5, 32.5 * math.cos(a), 32.5 * math.sin(a), n=14) for a in np.arange(12) * TAU / 12 + TAU / 24]
 trous += [rev([(33.8, Z_ENTREE - 0.1), (35.8, Z_ENTREE - 0.1), (35.8, Z_ENTREE + 1.3), (33.8, Z_ENTREE + 1.3)], 96)]
 mb.percer(couronne, *trous)
 lettres = []                              # désignation gravée au laser sur la tranche de la collerette, de deux côtés [déduit : place et taille non publiées]
@@ -240,7 +241,7 @@ bride = piece('bride_sortie', rev([(7.0, Z_MOYEU), (7.0, Z_SORTIE - 0.6), (7.6, 
                                    (17.0, 19.6), (17.0, Z_MOYEU)], 112), 'acier', fs,
               'bride de sortie : on y visse le segment mené (8 × M6 sur φ32, centrage φ45, alésage φ14)')
 outils = [taraudage(2.5, Z_MOYEU - 0.1, Z_SORTIE, 16 * math.cos(a), 16 * math.sin(a)) for a in np.arange(8) * TAU / 8 + TAU / 16]
-outils += [taraudage(2.1, 29.0, Z_MOYEU, 12 * math.cos(a), 12 * math.sin(a), sens=-1) for a in np.arange(8) * TAU / 8]
+outils += [taraudage(2.53, 29.0, Z_MOYEU, 12 * math.cos(a), 12 * math.sin(a), sens=-1) for a in np.arange(8) * TAU / 8]
 outils += [rev([(20.3, Z_SORTIE - 0.9), (21.6, Z_SORTIE - 0.9), (21.6, Z_SORTIE + 0.1), (20.3, Z_SORTIE + 0.1)], 112)]
 mb.percer(bride, *outils)
 piece('joint_torique_sortie', rev(arc(20.95, Z_SORTIE - 0.33, 0.57, 0, TAU, 10)[:-1], 80), 'caoutchouc', fs,
