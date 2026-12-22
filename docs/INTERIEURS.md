@@ -434,11 +434,33 @@ couvercle de l'axe 2 descend de 82,5 (ses vis, de 127,5), plaque arrière recule
 - **Pas fait** : les butées de l'axe 3 (sans objet, voir plus haut) ; la butée de l'axe 1 (le bras 1 repose sur le socle sans jour, voir plus haut) ; l'ouverture de la plaque pour un boîtier à piles
   (le 3R n'en a pas : codeurs incrémentaux, sa plaque garde le couvercle noir de la CAO ; celle du SR-3iA est ouverte, voir « SR-3iA : boîtier à piles et plaque arrière »).
 
+### Détails de forme des organes, vus à 100 % en 4K (2026-12-22)
+
+| Élément | Règle suivie | Origine |
+|---|---|---|
+| Vis à six pans creux | têtes, six pans et profondeurs ; filet au profil métrique (hauteur 0,6134 P, sommet tronqué à P / 8), pas gros ; classe marquée sur la tête | ISO 4762, ISO 68-1, ISO 261, ISO 898-1 |
+| Vis à tête bombée cruciforme | dk, k, profondeur d'empreinte | ISO 7045 |
+| Rondelles plates | arête du dessus abattue | ISO 7090 |
+| Boîtiers des cartes | SO-8 (MS-012), TSSOP (MO-153), TQFP (MS-026), SOT-23 (TO-236), formats 0402 à 1206 | dessins normalisés JEDEC, cotes nominales |
+| Cartes : composants, tracé des pistes, repères | implantation plausible, sans croisement ; **aucun fabricant ne publie la sienne** | **déduit** |
+| Bobines des stators | spires jointives sur les flancs, foisonnement des têtes, frettage par lacet, départs soudés | **déduit** (fil, nombre de spires et liens non publiés) |
+| Roulements des moteurs | deux flasques d'acier serties (exécution ZZ) | **déduit** : ni FANUC, ni HDS, ni ABB ne donnent l'exécution ; [F8] donne la taille |
+| Fiches des βiS | écrou strié, serre-câble, gaine et conducteurs coupés net au bout | [F8] § 1.4.1.2 pour les contacts ; formes **déduites** |
+| FHA-C : codeur | disque à 240 traits, tête de lecture, carte à trois entretoises, fils vers la boîte par une fenêtre du capot | **déduit** |
+| 2232 BX4 : cartes | couronne de trois capteurs de Hall (SOT-23) et carte du codeur à deux faces, nappes à conducteurs ronds | nappes : fiche du fabricant ; cartes **déduites** |
+| Frein de l'axe 3 | KENDRION, 24 V DC, 8,5 W, 1,7 N·m marqués sur la culasse ; deux fils | valeurs de la fiche du frein ; place du marquage **déduite** |
+| Boîtier à piles | borniers à barrières, vis M3, cosses à œillet, fils rouge et noir ; film imprimé des piles sans marque | **déduit** |
+| Bloc ABB | oreilles reliées au couvercle, profilé rainuré ; embases repérées R3.MP et R3.FB ; plaque : 3HAC023938-001, axes 1 à 3 | repères et référence : [ABB-MAN] p. 204 et 225 ; rainures, embases et mise en page **déduites** |
+
+Filets, marquages, soudures, flasques et conducteurs sont des pièces de détail (« detail ») : le premier affichage et le fichier autonome ne les lisent pas.
+Quand on ouvre l'ensemble de la vis à billes, la tige du robot reste au milieu de ses écrous ; les câbles et les vis des moteurs voisins sont masqués.
+
 ### Réducteurs harmoniques : ce qui est commun aux cinq tailles (2026-12-21)
 
 Générateurs `hd_csf_composants.py` (jeux CSF-14, 11, 8), `hd_csf_mini_2xh_f.py` (CSF-8 et CSF-5 en carter) et `blender/reducteur_harmonique.py` (CSF-20-30-2UH).
 
-- **Graisse** : un bourrelet continu à ménisque entre les deux bagues du roulement souple, au lieu de 24 gouttes ovales. Couleur du catalogue *Component Sets*, tableau 016-4 :
+- **Graisse** : un bourrelet continu à ménisque entre les deux bagues du roulement souple, au lieu de 24 gouttes ovales ; depuis le 2026-12-22, sa surface est bosselée et le film du fond
+  des dents varie d'un creux à l'autre (fig. 048-2 : « Fill toothbed with grease », « Pack with grease while slowly rotating bearing ») : épaisseurs et bosses **déduites**, SK-2 pâlie. Couleur du catalogue *Component Sets*, tableau 016-4 :
   SK-1A **jaune** (taille 20), SK-2 **verte** (tailles 8, 11, 14 : tableaux 016-5 et 016-6). Teintes exactes, brillant et forme du ménisque **déduits**.
 - **Trous** : entrées des φM, φS et φ 5,5 chanfreinées (0,5 mm en taille 20, à l'échelle ; **déduit**, non coté), plus de tranche vive. CSF-20 : les douze vis M3 de la bague extérieure ont
   toutes leur lamage (la moitié n'était pas percée : têtes noyées dans l'acier).

@@ -218,8 +218,13 @@ Formes :
 | `sphere`, `tore` | `r`, `centre` · `R`, `r`, `z` | |
 | `helice` | `r`, `pas` (mm par tour, négatif : à gauche), `z` [a, b], `r_section`, `depart` (°), `segments` (par tour), `segments_section` | tube le long d'une hélice, en triangles : gorge de vis à billes (avec `percer`), ressort |
 | `tube` | `chemin` ([x, y, z]…), `r`, `pli` (rayon de pliage aux points intermédiaires), `segments_section`, `pas` (segments par pli) | fil, câble, durite : tube plein plié, bouts fermés |
-| `texte` | `t` (les `{expressions}` y sont remplacées), `h` (hauteur des capitales), `z` [a, b], `centre` ou `place` (début de la ligne de base), `largeur` (texte resserré ou élargi à cette largeur) | texte en relief, police bâton (capitales, chiffres, `i`, `β`, `. : - /`) : plaque signalétique, marquage moulé |
-| `graisse_denture` | `N`, `m`, `cote`, `niveau` (modules), `z` [a, b], `jeu`, `fond`, `k`, `phase`, `na` | graisse au fond des creux d'une denture S (`denture_s.graisse`), un prisme par creux |
+| `texte` | `t` (les `{expressions}` y sont remplacées), `h` (hauteur des capitales), `z` [a, b], `centre` ou `place` (début de la ligne de base), `largeur` (texte resserré ou élargi à cette largeur) | texte en relief, police à trait des dessins techniques (`police_trait.json` : majuscules, minuscules, chiffres, accents, symboles courants, dans l'esprit d'ISO 3098) : plaque signalétique, marquage |
+| `graisse_denture` | `N`, `m`, `cote`, `niveau` (modules), `z` [a, b], `jeu`, `fond`, `k`, `phase`, `na`, `irregulier`, `graine` | graisse au fond des creux d'une denture S : un prisme par creux (`denture_s.graisse`) ; avec `irregulier` (0 à 1), un film d'épaisseur inégale, à ménisque (`graisse_film`) ; la même `graine` redonne le même étalement |
+| `graisse_anneau` | `R`, `l` (demi-largeur), `z` [base, surface], `creux`, `irregulier`, `graine`, `segments` | graisse bourrée entre deux bagues, surface bosselée (`denture_s.graisse_bourrelet`) |
+| `vis` | `norme` (`vis_iso4762`, `vis_iso7045`), `d`, `L`, `classe`, `filet`, `partie`, `dk`, `k`, `segments` | une vis à l'origine, tête vers −z, dessous de tête en z = 0. Filet ISO 68-1 au pas ISO 261 sans booléen, empreinte à fond conique, moletage, marquage de classe (« 12.9 »). `filet` : à la finesse 2 seulement, sauf demande |
+| `filetage` | `d`, `z` [a, b], `pas`, `centre`, `segments`, `filet` | tige filetée seule : goujon, embout |
+| `bobine` | `x`, `y`, `z`, `r`, `epaisseur` [[x, e]…], `d_fil`, `tete`, `graine`, `fil` | bobine d'un stator à dents bobinées : spires jointives autour d'une dent d'axe x, têtes plus épaisses ; dans un `motif`, une bobine par dent |
+| `circuit` | `nom`, `partie` | une matière d'une carte électronique décrite dans `circuits` (ci-dessous) |
 | `trou` | `d`, `z` [faces traversées], `centre`, `chanfrein_bas`, `chanfrein_haut`, `fond` (`debouchant`, `conique_bas`, `conique_haut`) | outil de perçage : dépasse les faces de 0,05 mm, pointe à 118° |
 | `taraudage` | `M`, `z`, `centre`, `fond` | perçage d − p (pas gros ISO 261), fraisé au diamètre nominal |
 | `lamage` | `d`, `D`, `profondeur`, `z`, `cote` (`haut` ou `bas`), `centre`, `chanfrein` | trou de vis CHC lamé |
@@ -227,8 +232,21 @@ Formes :
 | `transformer` | `forme`, `echelle` [sx, sy, sz], `rotation` [{axe, angle}], `translation` [x, y, z] | échelle d'abord (facteurs > 0 : amas de graisse en ellipsoïde), rotations dans l'ordre, puis la translation |
 | `fusion` | liste de formes | une seule pièce, plusieurs corps |
 
-La première opération peut aussi être `vis_iso4762` : vis CHC d'après la table ISO 4762, avec les clés `d`, `L`, `z_appui`,
-`sens`, `cercle` ou `centres`.
+La première opération peut aussi être `vis_iso4762` ou `vis_iso7045` : un jeu de vis, avec les clés `d`, `L`, `z_appui`, `sens`, `cercle` ou `centres`, et celles de
+`vis`. Chaque vis est tournée d'un angle différent (angle d'or).
+
+**Vis visibles robot fermé** : `servo_fanuc_bis.avec_filets(F, nom…)` laisse dans la pièce la tête et un noyau lisse (`partie` : `corps`), que lisent toutes les machines, et met
+les filets et le marquage dans une pièce de détail `<nom>_filets` (`partie` : `filets`), lue avec les organes internes.
+
+**Cartes électroniques** (`blender/circuit.py`) : la fiche décrit la carte une fois, dans `circuits` : {`<nom>` : {`z`, `e`, `contours`, `composants` [[boîtier, x, y, angle, repère,
+options]…], `textes`, `traces`, `vias`, `routage`, `graine`, `deduite`}}. Chaque matière est ensuite une pièce `{"circuit": {"nom": …, "partie": …}}` : `ame`, `epargne`, `pistes`,
+`etain`, `noir`, `ceramique`, `serigraphie`, `prise`. Boîtiers aux cotes nominales des dessins JEDEC (MS-012, MO-153, MS-026, TO-236) et des formats 0402 à 1206 ; pistes à 45° entre
+pastilles, repères tournés et déplacés pour ne jamais passer sous un boîtier ni dépasser la carte. Les pièces d'une même carte sont en contact et « soudées » d'office : le contrôle ne
+cherche ni interférence entre elles, ni auto-intersection.
+
+**Contacts** : `controle.contacts_serres` accepte un motif : `["codeur_fils*", "codeur_prise"]`.
+
+**Cotes d'une famille** : une cote redéfinie plus loin dans le générateur remplace la première sans avertir. Une forme juste qui se met à « couvrir » ses voisines vient souvent de là.
 
 Points d'un profil ou d'un polygone :
 
