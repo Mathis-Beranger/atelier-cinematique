@@ -55,7 +55,7 @@ function outilBuild(R) {
     <div class="qui" role="group" aria-label="Repère dans lequel on place l’outil">${[['base', 'Base', 'Repère fixe, au pied du robot'], ['outil', 'Outil', 'Repère attaché à l’outil : il tourne avec lui'], ['util', 'Le mien', 'Un repère que tu poses où tu veux']].map(([k, l, t]) => `<button type="button" data-rep="${k}" aria-pressed="${k === n}" title="${t}">${l}</button>`).join('')}</div>
     <p class="sensz"><svg aria-hidden="true" width="13" height="16" viewBox="0 0 13 16" fill="none" stroke="var(--az)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 14.5V2M2 6.3L6.5 1.8 11 6.3"/></svg><span id="sensz"></span></p>
     <div class="rgs">${L.map(([sp, i]) => bdRow(R, sp, i)).join('')}</div>`;
-  const u = $('bc-u'); u.hidden = n !== 'util';
+  const u = $('bc-u'); u.hidden = n !== 'util'; u.parentElement.classList.toggle('mien', n === 'util');
   u.innerHTML = n !== 'util' ? '' : `<div class="tete"><div><h2>Mon repère</h2><p>Sa place dans le repère base</p></div></div>
     <button type="button" class="poser" id="mienici">Le poser sur la pointe de l’outil</button>
     <div class="rgs">${mienLignes(R).map(i => bdRow(R, 'u', i)).join('')}</div><button type="button" class="link" id="mien3">L’apprendre en 3 points</button>`;
@@ -224,7 +224,8 @@ function essaiGo(i) {
 function ellSet(on) { ellOn = !!on; $('ellbtn').setAttribute('aria-pressed', ellOn); }
 function panelShow(on) { panel.hidden = !on; if (window.layoutSync) layoutSync(); refresh(); }
 function padShow(on) { document.body.classList.toggle('padon', !!on); if (on && !PD.open) { PD.open = true; padSave(); } PD.key = ''; if (window.layoutSync) layoutSync(); refresh(); }
-function prgSet(on) { prgShow = !!on; drawer.hidden = !prgShow; if (window.layoutSync) layoutSync(); }
+const drawerSync = () => { drawer.hidden = !prgShow; drawer.parentElement.classList.toggle('replie', !prgShow); };
+function prgSet(on) { prgShow = !!on; drawerSync(); if (window.layoutSync) layoutSync(); }
 // Les cinq écrans. Intérieur ouvre l'inspecteur (bouton #inspbtn, 14_demarrage.js) : l'atelier garde son écran dessous et le retrouve à la fermeture.
 function ecranSet(e) {
   if (e === UI.ecran || e === 'interieur') return;
@@ -272,7 +273,7 @@ function guideStart() { GUIDE.on = true; GUIDE.ok = [false, false, false, false]
 function guideClose() { GUIDE.on = false; guideSync(); }
 function guideMark(k) { const i = ['drag', 'jog', 'essai', 'traj'].indexOf(k); if (i < 0 || !GUIDE.on || GUIDE.ok[i]) return; GUIDE.ok[i] = true; guideSync(); }
 function guideSync() {
-  const el = $('guide'); el.hidden = !GUIDE.on; if (!GUIDE.on) return;
+  const el = $('guide'); if (el.hidden === GUIDE.on) { el.hidden = !GUIDE.on; document.body.classList.toggle('guidon', GUIDE.on); } if (!GUIDE.on) return;
   const i = GUIDE.ok.indexOf(false), done = i < 0;
   const h = `<span class="gd" aria-hidden="true">${GUIDE.ok.map((o, k) => `<i class="${o ? 'ok' : k === i ? 'on' : ''}"></i>`).join('')}</span><span>${done ? 'Tu as fait le tour : ouvre un atelier pour programmer un vrai poste' : `Étape ${i + 1}/4 · ${GUIDE_T[i]}`}</span><button type="button" id="guide-x">${done ? 'Fermer' : 'Passer'}</button>`;
   if (el._h !== h) { el._h = h; el.innerHTML = h; }
@@ -379,11 +380,13 @@ function bandSync(R) {
   const wp = $('wk-prgtog'); if (wp) wp.setAttribute('aria-pressed', prgShow);
   if (FB.ok) R.gestG.visible = UI.trace;
   $('trbtn').setAttribute('aria-pressed', UI.trace); if ($('robotsel').value !== R.id) $('robotsel').value = R.id; aspectSync();
-  if (drawer.hidden === prgShow) drawer.hidden = !prgShow;
+  if (drawer.hidden === prgShow) drawerSync();
   guideSync();
   const X = ECRANS[UI.ecran]; if (X && X.sync) X.sync(R);
 }
 // ---------- Écouteurs ----------
+// Contour de la ligne réglée au clavier (.fv). Une classe et non :has() dans la feuille : ces sélecteurs faisaient recalculer les styles de toute la page à chaque image
+['focusin', 'focusout'].forEach(t => document.addEventListener(t, e => { if (e.target.classList && e.target.classList.contains('regle2')) { const r = e.target.closest('.rg'); if (r) r.classList.toggle('fv', t === 'focusin' && e.target.matches(':focus-visible')); } }));
 {
   const band = $('band');
   const ligne = t => { const r = t.closest && t.closest('.rg'); return r && { row: r, sp: r.dataset.sp, i: +r.dataset.i }; };

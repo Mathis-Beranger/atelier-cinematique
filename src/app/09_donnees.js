@@ -312,10 +312,10 @@ function donSuivi(force) {
 function donMontrer(texte, depart, noms) {
   const tot = noms.reduce((t, k) => t + (DONNEES.fichiers[k].octets || 0), 0), s = DON.suivi = { noms, tot, t: -1e9 };
   const el = document.getElementById('charge'); if (!el) return s;
-  document.getElementById('charge-t').textContent = texte; el.classList.toggle('depart', !!depart); el.hidden = false; donSuivi(true);
+  document.getElementById('charge-t').textContent = texte; el.classList.toggle('depart', !!depart); document.body.classList.toggle('telecharge', !!depart); el.hidden = false; donSuivi(true);
   return s;
 }
-function donCacher(s) { if (s && DON.suivi !== s) return; DON.suivi = null; const el = document.getElementById('charge'); if (el) el.hidden = true; }
+function donCacher(s) { if (s && DON.suivi !== s) return; DON.suivi = null; const el = document.getElementById('charge'); if (el) { el.hidden = true; document.body.classList.remove('telecharge'); } }
 
 // Démarrage : ce qu'il faut au robot de départ. Tests intégrés et ?debug : ils parcourent les 5 robots (et, pour les tests, l'écorché et
 // l'inspecteur), tout est donc lu d'abord, et init3D construit tout (DON.tout).

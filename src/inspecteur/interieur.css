@@ -73,7 +73,7 @@ html.insp-on header.top{z-index:41}
 .insp-plier>svg{flex:none;color:var(--n2)} .insp-plier span{flex:1;min-width:0}
 .insp-plier b{display:block;font-size:14px;font-weight:600;line-height:1.25} .insp-plier small{display:block;font-size:12.5px;line-height:1.25;color:var(--n2)}
 .insp-chev{transition:transform .18s} .insp-plier[aria-expanded="true"] .insp-chev{transform:rotate(180deg)}
-@media (min-width:761px){ .insp .insp-liste:has(.it-mots){flex-shrink:0} }
+@media (min-width:761px){ .insp .insp-liste.mots{flex-shrink:0} }
 .insp-labl{display:flex;flex-direction:column;gap:1px;max-height:min(236px,22vh);margin-top:2px;padding:0 3px 4px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--l) transparent}
 .insp-labl button{flex:none;min-height:30px;padding:4px 9px;border:0;border-radius:9px;background:none;color:var(--n);text-align:left;font:550 13.5px/1.25 Inter,system-ui,sans-serif;cursor:pointer}
 .insp-labl button:hover{background:var(--creux)}
@@ -190,7 +190,7 @@ html.insp-on header.top{z-index:41}
 /* ---- Fenêtres moins larges ---- */
 @media (max-width:1180px){ .insp-d{width:300px} .ist>span{max-width:150px} }
 @media (max-width:1180px){ .insp-g{width:268px} }
-@media (max-width:960px){ .insp-g{width:244px} .insp-d{width:276px} .ist-next:not(.ist-lab){display:none} .insp-steps>svg:has(+.ist-next:not(.ist-lab)){display:none} }
+@media (max-width:960px){ .insp-g{width:244px} .insp-d{width:276px} .ist-next:not(.ist-lab){display:none} .insp-steps>svg.suite{display:none} }
 /* ---- Téléphone : la scène en haut, une feuille en bas (un panneau à la fois), la barre des vues tout en bas ---- */
 @media (max-width:760px){
   .insp-top{top:118px;left:8px;right:8px;transform:none;max-width:none;overflow:auto hidden;scrollbar-width:none}
@@ -198,7 +198,7 @@ html.insp-on header.top{z-index:41}
   .insp-col{display:contents}
   .insp .pan,.insp .insp-liste,.insp .insp-pan{margin:0 8px;flex:0 1 auto;min-height:0;overflow:hidden auto}
   .insp .insp-liste{min-height:120px} .insp .pan.insp-labos{flex:none;overflow:visible}
-  .insp-feuille:has(#inspLabosB[aria-expanded="true"]) .insp-liste{display:none} .insp-labl{max-height:30vh}
+  .insp-feuille.labos .insp-liste{display:none} .insp-labl{max-height:30vh}
   .insp-volets{flex:none;order:-1;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:0 8px;padding:3px;border-radius:14px;background:var(--v1);-webkit-backdrop-filter:var(--flou);backdrop-filter:var(--flou);box-shadow:inset 0 0 0 1px var(--bord);pointer-events:auto}
   .insp-volets button{height:36px;border:0;border-radius:11px;background:none;color:var(--n2);font:600 13px/1 Inter,system-ui,sans-serif} .insp-volets [aria-pressed="true"]{background:var(--plein);color:var(--surplein)}
   .insp:not([data-volet="liste"]) :is(.insp-liste,.insp-labos),.insp:not([data-volet="fiche"]) .insp-pan,.insp:not([data-volet="regl"]) :is(.insp-regl,.insp-jog){display:none!important}

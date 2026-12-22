@@ -120,39 +120,6 @@ function slab(circles, t, mat, bev = 8, xz = false) {
     return g;
   }), mat);
 }
-// Même carter, percé de trous débouchants le long de son épaisseur (taraudages d'une platine) : trous [x, y, r] ([x, z, r] avec xz), r = rayon nominal de la vis. Les flancs sont ceux de slab ; les deux
-// faces sont refaites avec les trous, à n pans circonscrits (la tige y est en contact sans mordre la matière, le filet n'est pas dessiné), et chaque trou reçoit sa paroi.
-function slabPerce(circles, t, mat, bev, trous, n = 24, xz = false) {
-  return new THREE.Mesh(geo(`sp|${circles}|${t}|${bev}|${trous}|${n}|${xz}`, () => {
-    const sh = slabContour(circles, bev), [pos, nor, uv] = flancs(slabExtrude(sh, t, bev));
-    facesPercees(sh, trous, t, n, pos, nor, uv);
-    const g = geoTri(pos, nor, uv);
-    if (xz) g.rotateX(Math.PI / 2);
-    return g;
-  }), mat);
-}
-// Flancs d'une extrusion (géométrie non indexée : groupe 0, les deux faces ; groupe 1, les flancs) : [positions, normales, uv], en tableaux à plat
-function flancs(ex) {
-  const fl = ex.groups.find(g => g.materialIndex === 1), part = (a, k) => Array.from(a.array.subarray(fl.start * k, (fl.start + fl.count) * k));
-  return [part(ex.attributes.position, 3), part(ex.attributes.normal, 3), part(ex.attributes.uv, 2)];
-}
-// Les deux faces planes d'une pièce d'épaisseur t (en z = ±t / 2, contour sh) percées de trous débouchants [x, y, r], et la paroi de chaque trou ; n pans circonscrits au
-// rayon r. Les triangles (non indexés) s'ajoutent à pos, nor, uv.
-function facesPercees(sh, trous, t, n, pos, nor, uv) {
-  const ring = ([x, y, r]) => Array.from({ length: n }, (_, k) => [x + r / Math.cos(Math.PI / n) * Math.cos(k / n * 2 * Math.PI), y + r / Math.cos(Math.PI / n) * Math.sin(k / n * 2 * Math.PI)]);
-  trous.forEach(h => sh.holes.push(new THREE.Path(ring(h).map(p => new THREE.Vector2(p[0], p[1])))));
-  const C = new THREE.ShapeGeometry(sh).toNonIndexed().attributes.position.array;
-  for (const s of [1, -1]) for (let i = 0; i < C.length; i += 9) for (const k of (s > 0 ? [0, 1, 2] : [0, 2, 1])) { pos.push(C[i + 3 * k], C[i + 3 * k + 1], s * t / 2); nor.push(0, 0, s); uv.push(C[i + 3 * k], C[i + 3 * k + 1]); }
-  trous.forEach(h => {
-    const P = ring(h), R = h[2] / Math.cos(Math.PI / n);
-    for (let k = 0; k < n; k++) {
-      const a = P[k], b = P[(k + 1) % n];
-      [[a, 1, k], [b, 1, k + 1], [a, -1, k], [b, 1, k + 1], [b, -1, k + 1], [a, -1, k]].forEach(([p, s, j]) => {
-        pos.push(p[0], p[1], s * t / 2); nor.push((h[0] - p[0]) / R, (h[1] - p[1]) / R, 0); uv.push(j / n * 2 * Math.PI * R, s * t / 2);
-      });
-    }
-  });
-}
 const geoTri = (pos, nor, uv) => {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));

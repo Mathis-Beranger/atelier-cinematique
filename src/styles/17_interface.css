@@ -32,7 +32,7 @@ header.top{left:16px;right:16px;top:14px;height:56px;gap:0;justify-content:space
 /* ---- Phrase, « Commence ici » ---- */
 .phrase{position:fixed;left:var(--cx,50%);max-width:calc(var(--libre,100vw) - 24px);overflow:hidden;top:84px;transform:translateX(-50%);z-index:4;height:40px;margin:0;padding:0 17px;border-radius:15px;display:flex;align-items:center;gap:10px;font-size:14px;white-space:nowrap;color:var(--n);pointer-events:none;font-variant-numeric:tabular-nums}
 .phrase b{font-weight:650;display:flex;gap:9px} .phrase .sens{display:flex;align-items:center;gap:8px;color:var(--n2)} .phrase .cq{color:var(--bt)} .phrase .cx{color:var(--ot)}
-body:has(#guide:not([hidden])) .phrase{visibility:hidden}
+body.guidon .phrase{visibility:hidden}
 .ici{position:fixed;z-index:20;display:flex;align-items:center;gap:8px;height:38px;padding:0 14px 0 12px;border-radius:13px;background:#FFD43B;color:#12161C;font-size:14px;white-space:nowrap;box-shadow:0 12px 26px -8px rgba(96,72,0,.55);pointer-events:none;animation:appel 1.7s ease-in-out infinite}
 .ici b{font-weight:700} .ici::before{content:"";position:absolute;left:-5px;top:13px;width:12px;height:12px;background:inherit;transform:rotate(45deg);border-radius:3px}
 @keyframes appel{50%{transform:translateX(7px)}}
@@ -64,7 +64,7 @@ body:has(#guide:not([hidden])) .phrase{visibility:hidden}
 .rg .champ{right:21px;top:calc(50% - 13px);width:58px;height:26px;border:1px solid transparent;border-radius:8px;padding:0 3px;text-align:right;font:650 14.5px/1 "Chiffres",Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--n);background:none;pointer-events:none}
 .rg.mm .champ{right:32px} .rg u{right:9px;top:calc(50% - 10px);font-size:13px;line-height:20px;color:var(--n2);text-decoration:none;pointer-events:none} .rg.mm u{right:8px}
 .rg .champ:focus{pointer-events:auto;background:var(--card);border-color:var(--c);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}
-.rg:has(.regle2:focus-visible){outline:2.5px solid var(--c);outline-offset:1px}
+.rg.fv{outline:2.5px solid var(--c);outline-offset:1px}
 .rg.lim .champ{color:var(--bad-ink)} #bc-x.err .champ{color:var(--bad-ink)}
 .rg.cible{box-shadow:0 0 0 2.5px #FFD43B,0 10px 24px -10px rgba(120,90,0,.55);background:var(--f2)}
 /* Repères */
@@ -73,7 +73,7 @@ body:has(#guide:not([hidden])) .phrase{visibility:hidden}
 .sensz{display:flex;align-items:center;gap:7px;height:18px;margin:6px 6px -4px;font-size:12.5px;color:var(--n2);white-space:nowrap} .sensz svg{flex:none;transition:transform .3s}
 .poser{width:100%;height:34px;margin-top:9px;border:0;border-radius:11px;background:var(--plein);color:var(--surplein);font:600 13px/1 Inter,system-ui,sans-serif;cursor:pointer}
 #band .pan>.link{display:block;margin:8px 6px 0;color:var(--n2);font-size:12.5px} #band .link:hover{color:var(--n)}
-#band .col.col-d:has(#bc-u:not([hidden])){--rh:31px;gap:8px} #band .col.col-d:has(#bc-u:not([hidden])) .sing .sg-f{display:none}
+#band .col.col-d.mien{--rh:31px;gap:8px} #band .col.col-d.mien .sing .sg-f{display:none}
 /* Montrer, Leçons */
 .puces{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px} .puce.large{grid-column:1/-1}
 .puce{display:flex;align-items:center;gap:8px;height:var(--rh);padding:0 9px;border:0;border-radius:12px;background:var(--f1);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bord) 45%,transparent);font:550 13.5px/1 Inter,system-ui,sans-serif;color:var(--n2);text-align:left;white-space:nowrap;cursor:pointer}
@@ -110,7 +110,7 @@ body.padon .wsleg{top:136px} body.padon #pad{right:16px;top:84px;bottom:auto;max
 .side{top:84px;max-height:calc(100vh - 100px)} .panel{top:84px;max-height:calc(100vh - 100px)} .pbody{max-height:calc(100vh - 100px)} body.wkon .drawer{left:422px;right:16px}
 body:is([data-ecran="courbes"],[data-ecran="programme"]) :is(#hud,.ophint){left:432px} body[data-ecran="programme"] :is(#pad,.wsleg){right:16px}
 /* ---- Écrans moins hauts, moins larges ---- */
-@media (max-height:820px){ :root{--rh:32px} #band .col{gap:8px} #band .sing .sg-f{display:none} #band .col.col-d:has(#bc-u:not([hidden])) .sing{display:none} }
+@media (max-height:820px){ :root{--rh:32px} #band .col{gap:8px} #band .sing .sg-f{display:none} #band .col.col-d.mien .sing{display:none} }
 @media (max-height:700px){ :root{--rh:31px} #band .col{gap:8px} }
 @media (max-width:1330px){ .ecrans small{display:none} }
 body.serre .aspect button span{display:none} body.serre .aspect button{padding:0 9px} body.serre .dock .sep{margin:0 2px} body.serre .phrase>span{overflow:hidden;text-overflow:ellipsis}

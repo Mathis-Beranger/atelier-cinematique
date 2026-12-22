@@ -8,6 +8,16 @@ function tokClear() { for (const k in _tokC) delete _tokC[k]; }
 // Réglage gardé dans le navigateur (rien ne se passe si le stockage est refusé)
 function memoriser(cle, v) { try { localStorage.setItem(cle, v); } catch (e) {} }
 const ROBOTS = [R2, R3, SCARA, R6, DELTA], byId = Object.fromEntries(ROBOTS.map(R => [R.id, R]));
+// Contrôle des contacts du Delta (poseErr, 01_cinematique.js) : bien plus long que le MGD, et un programme redemande souvent les mêmes postures (plan, lois, trace).
+// Le message ne dépend que des quatre cotes et des trois angles : il est gardé par posture exacte. Le calcul lui-même ne change pas.
+{
+  const exact = DELTA.poseErr, vues = new Map();
+  DELTA.poseErr = function (q, F) {
+    const k = [this.Rb, this.Rp, this.La, this.Lb, ...q].join(); let e = vues.get(k);
+    if (e === undefined) { e = exact.call(this, q, F); if (vues.size > 20000) vues.clear(); vues.set(k, e); }
+    return e;
+  };
+}
 ROBOTS.forEach(R => Object.assign(R, DYN[R.id])); DELTA.cycle = true; R2.jog = true;          // vitesses et accélérations maximales des axes (profils de vitesse) ; cycle 25-305-25 du Delta
 ROBOTS.forEach(R => Object.assign(R, { q: R.q0.slice(), mode: 'joint', cfg: R.detectCfg(R.q0), target: (R.fk(R.q0).op || []).slice(), err: null, A: null, B: null, traces: [], msg: null, ghostQ: null, rec: [] }));
 // Loi de vitesse réglable (section « Loi de vitesse » du pupitre). MoveJ : % du maximum de chaque moteur (100 % d'origine).

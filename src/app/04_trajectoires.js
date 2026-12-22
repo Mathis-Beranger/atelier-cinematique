@@ -6,7 +6,7 @@
 function makeTrace(R, qs, kind, label, law, others, fail) {
   const fks = qs.map(q => fkOK(R, q)), pts = fks.map(f => f.tip), xs = fks.map(f => f.op), cum = [0]; let len = 0;
   for (let i = 1; i < pts.length; i++) { len += dist(pts[i], pts[i - 1]); cum.push(len); }
-  law.xs = law.samples.map(s => fkSafe(R, s.q).op);                        // poses de l'outil aux instants de la loi horaire (courbes)
+  law.xs = law.samples.map(s => { const f = R.fk(s.q); return (f.err ? fkSafe(R, s.q) : f).op; });      // poses de l'outil aux instants de la loi horaire (courbes) : les contacts du chemin sont déjà contrôlés (fks)
   return { kind, label, qs, pts, xs, cum, len, fail, progress: 0, law, others, tNow: 0 };
 }
 // Durée du même chemin avec les deux autres profils : loi(p) rend la loi horaire du profil p

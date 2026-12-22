@@ -5,7 +5,7 @@ body[data-ecran="lecons"]:not([data-lc~="sg"]) #sgauge{display:none!important}
 body[data-ecran="lecons"][data-lc~="q"] #bc-q,body[data-ecran="lecons"][data-lc~="x"] :is(#bc-x,#bc-u):not([hidden]),body[data-ecran="lecons"][data-lc~="c"] #bc-c:not([hidden]),body[data-ecran="lecons"][data-lc~="m"] #bc-m{display:block!important}
 body[data-ecran="lecons"][data-lc~="tr"] #bc-tr{display:block!important} body[data-ecran="lecons"] #band .col-g>#bc-es{order:9}
 /* Panneaux partagés avec Piloter et Courbes : ce qui n'agit que là-bas n'est pas montré ici (vitesse de lecture des courbes ; cotes, éventail et repères du calque de Piloter) */
-body[data-ecran="lecons"] :is(#bc-tr .cb-seg,#vu-pos,#vu-ang,#bc-m .vu-fil,#bc-m .tete:has(#vu-tous),#bc-m .puces.trois,#vu-xyz){display:none!important}
+body[data-ecran="lecons"] :is(#bc-tr .cb-seg,#vu-pos,#vu-ang,#bc-m .vu-fil,#bc-m .vu-tete,#bc-m .puces.trois,#vu-xyz){display:none!important}
 body[data-ecran="lecons"] #band .col.col-g{width:284px} body[data-ecran="lecons"] #band .col.col-d{width:300px} body[data-ecran="lecons"][data-lc~="tr"] #band .col.col-g{width:300px}
 #lc-fiche{--c:var(--b);--ct:var(--bt)}
 /* La liste : une leçon par ligne, reliées par un fil */

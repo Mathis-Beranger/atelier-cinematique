@@ -22,12 +22,12 @@
 .voile-b::after{content:"";position:absolute;left:0;top:0;width:36%;height:100%;border-radius:2px;background:var(--ink);opacity:.55;will-change:transform;animation:voile 1.3s cubic-bezier(.4,.1,.6,.9) infinite}
 @keyframes voile{from{transform:translateX(-105%)}to{transform:translateX(285%)}}
 /* Site, pendant le téléchargement des modèles : la carte de #charge devient le texte et la barre de l'écran de chargement (un seul filet à la fois) */
-body:has(.voile:not(.fin)) .charge.depart{top:calc(50% - 6px);transform:translateX(-50%);padding:0;gap:10px;border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:12.5px;font-weight:500;color:var(--mute)}
-body:has(.charge.depart:not([hidden])) .voile-b,body:has(.charge.depart:not([hidden])) .voile-c span{visibility:hidden}
+.voile:not(.fin)~.charge.depart{top:calc(50% - 6px);transform:translateX(-50%);padding:0;gap:10px;border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:12.5px;font-weight:500;color:var(--mute)}
+body.telecharge .voile-b,body.telecharge .voile-c span{visibility:hidden}
 /* Sous l'écran de chargement, l'interface est mise en page mais pas peinte tant qu'elle n'a pas sa forme finale (peinte plus tôt puis déplacée
    par le script, ses textes resteraient légèrement flous : le navigateur garde leur premier tracé). Elle est peinte d'un coup quand elle est en
    place (.pose, posé par demarrer pendant que les programmes d'ombrage compilent) ; les étiquettes de la scène, placées par la première image, avec elle. */
-body:has(.voile:not(.pose):not(.fin))>:not(.voile):not(.charge),body:has(.voile:not(.fin)) #labels{visibility:hidden}
+.voile:not(.pose):not(.fin)~:not(.voile):not(.charge),.voile:not(.fin)~* #labels{visibility:hidden}
 /* Changement de robot : tant que ses programmes d'ombrage compilent (chauffeRobot, 09_chauffe.js), l'image du robot d'avant reste à l'écran ;
    les étiquettes de la scène, déjà celles du nouveau, attendent avec elle. */
 body.rchauffe #labels{visibility:hidden}

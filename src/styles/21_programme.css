@@ -1,6 +1,6 @@
 /* Écran Programme : la fiche du poste à gauche (#side), le programme à droite (#drawer, dans #pg-prog), le robot et la pièce au milieu.
    Formes reprises de la maquette (4_Programme) ; jetons de 17_interface.css. Contenu : 08_pupitre.js. */
-body:not([data-ecran="programme"]) :is(#pg-prog,.pg-ici){display:none!important} #pg-prog:has(#drawer[hidden]){display:none!important}
+body:not([data-ecran="programme"]) :is(#pg-prog,.pg-ici){display:none!important} #pg-prog.replie{display:none!important}
 #drawer:not([hidden]){display:contents} #drawer:not(.open) .dw-body{display:none}
 body[data-ecran="programme"] #band .col{width:316px}
 body[data-ecran="programme"] :is(#hud,.ophint){left:332px} body[data-ecran="programme"] #stage #alerts{left:332px;right:332px}

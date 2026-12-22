@@ -691,7 +691,7 @@ function inspLabos(ouvrir) {
   const L = $('inspLabosL'), B = $('inspLabosB'), cles = Object.keys(PHYS_LABS);
   $('inspLabosN').textContent = cles.length + ' labos de physique';
   if (ouvrir === undefined) return;
-  B.setAttribute('aria-expanded', ouvrir); L.hidden = !ouvrir;
+  B.setAttribute('aria-expanded', ouvrir); L.hidden = !ouvrir; B.closest('.insp-feuille').classList.toggle('labos', ouvrir);
   if (ouvrir && !L.firstChild) L.innerHTML = cles.map(k => `<button type="button" data-do="lab:${k}" title="${PHYS_LABS[k].t}">${PHYS_LABS[k].nav || PHYS_LABS[k].t}</button>`).join('');
 }
 function inspRetour() { if (!$('inspRobots').hidden) inspMenu(false); else if (PHYS.on) physClose(); else if (INSP.sel) inspSelect(null); else if (INSP.foc) inspFocus(null); else inspClose(); }
@@ -752,7 +752,7 @@ function inspSteps() {
   // Fil d'Ariane : robot › ensemble › pièce › physique ; ce qui n'est pas encore atteint reste écrit, en gris (le chemin à suivre)
   const h = steps.map((s, i) => {
     const st = i + 1 === now ? 'cur' : s.done ? 'done' : s.lab ? 'lab' : 'next';
-    return (i ? '<svg aria-hidden="true" width="7" height="11" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5L6 6l-4.5 4.5"/></svg>' : '') +
+    return (i ? `<svg${st === 'next' ? ' class="suite"' : ''} aria-hidden="true" width="7" height="11" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5L6 6l-4.5 4.5"/></svg>` : '') +
       `<button type="button" class="ist ist-${st}" data-step="${i + 1}" title="${i ? s.t : 'Changer de robot'}"${s.go ? '' : ' disabled'}${st === 'cur' ? ' aria-current="step"' : ''}${i ? '' : ' aria-haspopup="true" aria-expanded="' + !$('inspRobots').hidden + '"'}><span>${s.t}</span>${i ? '' : '<svg aria-hidden="true" width="10" height="7" viewBox="0 0 16 10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l6 6 6-6"/></svg>'}</button>`;
   }).join('');
   if (nav._h !== h) { nav._h = h; nav.innerHTML = h; }
@@ -840,7 +840,7 @@ function inspRowUnits(k) {
   if (k.startsWith('u:')) return [INSP.units[+k.slice(2)]];
   return [];
 }
-function inspTree() { inspTreeDom(); inspIci(); }
+function inspTree() { inspTreeDom(); const T = $('inspTree'); T.closest('.insp-liste').classList.toggle('mots', !!T.querySelector('.it-mots')); inspIci(); }
 function inspTreeDom() {
   const compact = !!INSP.foc && inspStep() === 3, search = INSP.foc ? !compact : INSP.nomen;
   const q = search ? fold($('inspQ').value.trim()) : '', sel = INSP.sel ? new Set(INSP.sel.units) : new Set(), H = INSP.hidden, G = INSP.ghost;
