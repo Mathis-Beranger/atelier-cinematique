@@ -222,4 +222,5 @@ function fbSync(R, F) {
   const pulse = !T.dragged && !CALM.matches && !playing && !T.op; FB.pulse.visible = pulse;
   if (pulse) { const u = (now % 1400) / 1400, s = 0.7 + 1.7 * u; FB.pulse.scale.set(46 * s, 46 * s, 1); FB.pulse.material.opacity = 0.9 * (1 - u); }
   fbMarks(R);
+  vueDessin(R, F);                                              // traits de l'écran Piloter : 13_vue_3d.js
 }
