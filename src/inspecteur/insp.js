@@ -500,6 +500,7 @@ function inspDom() {
       </section>
       <section class="verre pan insp-jog" id="inspJog" hidden aria-label="Bouger les axes"></section>
       <section class="verre pan insp-liste" aria-label="Ensembles et pièces"><div id="inspNextH"></div><input type="search" id="inspQ" placeholder="Chercher : aimant, frein, codeur…" aria-label="Chercher une pièce" autocomplete="off"><div class="ip-next" id="inspNext"><div id="inspTree"></div></div><div id="inspLien"></div></section>
+      <section class="verre pan insp-labos" id="inspLabos" aria-label="Labos de physique"><button type="button" class="insp-plier" id="inspLabosB" aria-expanded="false" aria-controls="inspLabosL"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 3v5.5L4 16.4A1.8 1.8 0 0 0 5.6 19h10.8a1.8 1.8 0 0 0 1.6-2.6L13.5 8.5V3M7 3h8M6.4 13h9.2"/></svg><span><b id="inspLabosN"></b><small>courbes, essais, réglages</small></span><svg aria-hidden="true" class="insp-chev" width="12" height="8" viewBox="0 0 16 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l6 6 6-6"/></svg></button><div class="insp-labl" id="inspLabosL" hidden></div></section>
     </div>
     <div class="insp-col insp-d">
       <aside class="verre pan insp-pan" aria-label="Fiche">
@@ -521,7 +522,7 @@ function inspDom() {
     <i class="sep" aria-hidden="true"></i>
     <button type="button" class="ico" id="inspTheme" aria-pressed="false" aria-label="Mode sombre" title="Basculer entre le mode clair et le mode sombre">${ic('#themebtn')}</button>
   </div>
-  <div class="ici insp-ici" id="inspIci" aria-hidden="true" hidden><b>Commence ici</b><span>ouvre un ensemble</span></div>`;
+  <div class="ici insp-ici" id="inspIci" aria-hidden="true" hidden><b>Commence ici</b><span>ouvre un moteur</span></div>`;
   document.body.appendChild(el); INSP.el = el; INSP.meta = el.querySelector('.if-meta');
   $('inspRobots').innerHTML = ROBOTS.map(R => `<button type="button" role="tab" data-r="${R.id}">${INSP_NAME[R.id] || R.name}</button>`).join('');
   $('inspRobots').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (b) inspRobotVa(b.dataset.r); });
@@ -558,6 +559,7 @@ function inspDom() {
   $('inspViews').addEventListener('click', e => { const b = e.target.closest('button'); if (b) inspView(b.dataset.v, true); });
   $('inspLab').addEventListener('click', () => { INSP.labs = $('inspLab').getAttribute('aria-pressed') !== 'true'; inspLabels(); });
   $('inspAnim').addEventListener('click', () => inspAnimSet(!INSP.anim));
+  $('inspLabosB').addEventListener('click', () => inspLabos($('inspLabosL').hidden)); inspLabos();
   $('inspJogB').addEventListener('click', () => { INSP.jog = !INSP.jog; inspJogUi(); if (INSP.jog) inspVolet('regl'); });
   $('inspJog').addEventListener('input', e => { const r = e.target.closest('input[data-i]'); if (!r) return; const v = +r.value; inspJogCurseur(+r.dataset.i, v); inspJogOut(); });
   $('inspJog').addEventListener('click', e => { if (e.target.closest('[data-j="repos"]')) { inspJogCurseur(null); inspJogUi(); } });
@@ -589,6 +591,7 @@ function inspDom() {
     else if (d === 'unfoc') inspFocus(null);
     else if (d.startsWith('foc:')) { const u = INSP.units.find(v => v.org && v.org.uid === d.slice(4)); if (u) inspFocus(u.org); }
     else if (d.startsWith('phys:')) physOpen(d.slice(5), inspPhysCtx(inspFicheOrg()));
+    else if (d.startsWith('lab:')) physOpen(d.slice(4), inspPhysCtx(null));
     else if (d.startsWith('tab:')) { INSP.tab = d.slice(4); inspFiche(); }
     else if (d === 'nomen') { INSP.nomen = !INSP.nomen; $('inspQ').value = ''; inspTree(); inspFiche(); $('inspNext').scrollTop = 0; }
     else if (d === 'iso' && S) { const keep = new Set(S.units); INSP.units.forEach(u => keep.has(u) ? INSP.ghost.delete(u) : INSP.ghost.add(u)); inspMats(); inspTree(); inspFiche(); }
@@ -606,7 +609,7 @@ function inspDom() {
   gl.addEventListener('pointerleave', () => { INSP.ptr = null; });
   gl.addEventListener('dblclick', e => { const u = inspPick(e); if (u) inspFrameTo(inspBox([u]), 2.2); });
   $('inspLabs').addEventListener('click', e => { const l = e.target.closest('[data-u]'); if (!l) return; const u = INSP.units[+l.dataset.u];
-    if (l.dataset.foc) inspFocus(u.org); else inspSelect([u], u, true); });      // repère A, B… : comme sa carte, il ouvre l'ensemble
+    if (l.dataset.foc) inspFocus(u.org); else inspSelect([u], u, true); });      // pastille numérotée : comme sa ligne, elle ouvre le moteur
   // Clavier : l'atelier, dessous, ne le reçoit plus. Exceptions : une fenêtre ouverte par-dessus (recherche, « À retenir ») garde le sien,
   // Ctrl + K ouvre la recherche, et Échap referme d'abord le menu « Plus » de la barre du haut (11_navigation.js).
   window.addEventListener('keydown', e => {
@@ -675,11 +678,22 @@ function inspCutUi() {
 }
 // Ligne de réglage : le remplissage part de zéro (ou du début de la course) et la poignée suit la valeur du curseur caché dessous
 function inspRgSync(r) {
-  const row = r.parentElement, a = +r.min, b = +r.max, pc = (r.value - a) / ((b - a) || 1) * 100, z = a < 0 && b > 0 ? -a / (b - a) * 100 : 0, k = pc.toFixed(1);
+  const row = r.parentElement, a = +r.min, b = +r.max, pc = (r.value - a) / ((b - a) || 1) * 100, z = a < 0 && b > 0 ? -a / (b - a) * 100 : 0, o = row.querySelector('output'), k = pc.toFixed(1) + '|' + (o ? o.textContent : '') + '|' + row.clientWidth;
   if (row._pc === k) return; row._pc = k;
-  const p = row.children[0].style, h = row.children[1].style; p.left = Math.min(z, pc).toFixed(1) + '%'; p.width = Math.abs(pc - z).toFixed(1) + '%'; h.left = k + '%';
+  const p = row.children[0].style, H = row.children[1], h = H.style; p.left = Math.min(z, pc).toFixed(1) + '%'; p.width = Math.abs(pc - z).toFixed(1) + '%'; h.left = pc.toFixed(1) + '%';
+  // comme les lignes de Piloter : la poignée s'efface quand elle passerait sur le nom ou sur la valeur
+  const n = row.querySelector('.nom'), w = row.clientWidth, x = pc / 100 * w;
+  if (w) H.classList.toggle('sous', !!n && x < n.offsetLeft + n.offsetWidth + 5 || !!o && o.offsetWidth > 0 && x > o.offsetLeft - 5);
 }
 // Revenir d'un niveau (flèche du fil d'Ariane, Échap) : menu des robots, labo, pièce choisie, ensemble ouvert, puis l'atelier
+// La ligne « 19 labos de physique » : repliée ; dépliée, elle liste tous les labos, chacun s'ouvre d'un clic
+function inspLabos(ouvrir) {
+  const L = $('inspLabosL'), B = $('inspLabosB'), cles = Object.keys(PHYS_LABS);
+  $('inspLabosN').textContent = cles.length + ' labos de physique';
+  if (ouvrir === undefined) return;
+  B.setAttribute('aria-expanded', ouvrir); L.hidden = !ouvrir;
+  if (ouvrir && !L.firstChild) L.innerHTML = cles.map(k => `<button type="button" data-do="lab:${k}" title="${PHYS_LABS[k].t}">${PHYS_LABS[k].nav || PHYS_LABS[k].t}</button>`).join('');
+}
 function inspRetour() { if (!$('inspRobots').hidden) inspMenu(false); else if (PHYS.on) physClose(); else if (INSP.sel) inspSelect(null); else if (INSP.foc) inspFocus(null); else inspClose(); }
 // S'approcher, s'éloigner : le long du regard, dans les limites de la caméra
 function inspZoom(k) { const c = INSP.controls, v = INSP.camera.position.clone().sub(c.target), d = clamp(v.length() * k, c.minDistance, c.maxDistance); INSP.cam = null; INSP.camera.position.copy(c.target).addScaledVector(v.normalize(), d); c.update(); }
@@ -698,9 +712,9 @@ function inspInerte(on) {
 }
 // « Commence ici » : une seule étiquette jaune, sur la première carte d'ensemble, tant qu'on n'a rien ouvert ni choisi
 function inspIci() {
-  const e = $('inspIci'), c = !INSP.agi && !INSP.foc && !INSP.sel && !INSP.nomen && !PHYS.on && $('inspTree').querySelector('.it-start'), b = c && c.getBoundingClientRect();
+  const e = $('inspIci'), c = !INSP.agi && !INSP.foc && !INSP.sel && !INSP.nomen && !PHYS.on && $('inspTree').querySelector('.it-mot, .it-autre'), b = c && c.getBoundingClientRect();
   const on = !!b && b.width > 0 && b.right + 250 < innerWidth;
-  $('inspTree').querySelectorAll('.it-start.cible').forEach(x => { if (x !== c || !on) x.classList.remove('cible'); });
+  $('inspTree').querySelectorAll('.cible').forEach(x => { if (x !== c || !on) x.classList.remove('cible'); });
   if (e.hidden === on) e.hidden = !on; if (!on) return;
   c.classList.add('cible'); e.style.left = b.right + 18 + 'px'; e.style.top = b.top + b.height / 2 - 19 + 'px';
 }
@@ -752,6 +766,20 @@ function inspStarts() {
   return [...by.entries()].sort((a, b) => (b[0] === 'servo') - (a[0] === 'servo') || (a[1][0].i ?? 99) - (b[1][0].i ?? 99))
     .map(([key, L], n) => ({ key, org: key === 'servo' && L.find(o => o.i === 1) || L[0], l: String.fromCharCode(65 + n) }));
 }
+// Robot entier : un moteur par articulation (le servomoteur de l'axe, l'actionneur creux ou le bloc moteur et réducteur qui en tient lieu),
+// au nom de l'articulation dans l'atelier (NOMS_Q, 13_ecran.js). Un axe sans moteur dans ce modèle n'a pas de ligne.
+const INSP_MOTEUR = ['servo', 'fha', 'bloc'], INSP_REDUC = ['hd', 'rv', 'fha', 'bloc'];
+const INSP_FAIT = { r2: ['tourne le bras', 'plie le bras'], r3: ['tourne le bras', 'plie le bras', 'oriente la pointe'], scara: ['tourne le bras', 'plie le bras', 'monte et descend', 'tourne l’outil'],
+  r6: ['tourne tout', 'penche le bras', 'plie le bras', 'tourne sur lui', 'incline l’outil', 'tourne au bout'], delta: ['lève son bras', 'lève son bras', 'lève son bras'] };
+const inspOrgs = () => [...new Set(INSP.units.map(u => u.org).filter(Boolean))];
+function inspMoteurs() {
+  const R = INSP.R, N = NOMS_Q[R.id] || [], F = INSP_FAIT[R.id] || [], par = new Map();
+  inspOrgs().forEach(o => { const k = INSP_MOTEUR.indexOf(o.key); if (k < 0 || o.i === undefined || !R.joints[o.i]) return; const a = par.get(o.i); if (!a || k < INSP_MOTEUR.indexOf(a.key)) par.set(o.i, o); });
+  // SCARA : les moteurs des axes 3 et 4 sont dans l'ensemble de la vis à billes cannelée (ils entraînent ses deux écrous par courroie)
+  const vis = inspOrgs().find(o => o.key === 'vis' && o.i !== undefined); if (vis) [vis.i, vis.i + 1].forEach(i => { if (R.joints[i] && !par.has(i)) par.set(i, vis); });
+  return [...par.entries()].sort((a, b) => a[0] - b[0]).map(([i, org]) => ({ i, org, t: N[i] || 'Axe ' + (i + 1), r: F[i] || '' }));
+}
+const INSP_NB = ['Aucun', 'Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit'];
 // Ce qui entoure l'arbre : la carte « Ouvrir … », le titre de la suite, la recherche, puis le pied (physique, retour, nomenclature)
 const inspDe = k => INSP_ORG_DE[k].replace(/^le /, 'du ').replace(/^la /, 'de la ').replace(/^l’/, 'de l’'), inspA = k => INSP_ORG_DE[k].replace(/^le /, 'au ').replace(/^la /, 'à la ').replace(/^l’/, 'à l’');
 function inspNext() {
@@ -761,11 +789,12 @@ function inspNext() {
   if (Fo && step === 3) h += head('Autres pièces ' + inspDe(Fo.org.key), Fo.units.length + ' pièces');
   else if (Fo) h += head('Choisis une pièce', Fo.units.length + ' pièces · déplie un bloc');
   else if (INSP.nomen) h += head('Toute la nomenclature', inspVues().length + ' pièces, par famille');
-  else h += head('Ouvre un ensemble', 'ou clique-le sur le robot');
+  else { const n = inspMoteurs().length; h += n ? head((INSP_NB[n] || n) + (n > 1 ? ' moteurs' : ' moteur'), 'Un par articulation · clique pour l’ouvrir') : head('Ouvre un ensemble', 'ou clique-le sur le robot'); }
   if (!Fo && S && org) h += `<button type="button" class="it-start it-open" data-do="foc:${org.uid}"><span><b>Ouvrir ${INSP_ORG_DE[org.key]}</b><small>Le voir seul, le démonter, le faire tourner</small></span><em>→</em></button>`;
   $('inspNextH').innerHTML = h;
   $('inspQ').hidden = !(Fo ? step !== 3 : INSP.nomen);
   $('inspLien').innerHTML = Fo ? '' : `<button type="button" class="ip-link" data-do="nomen">${INSP.nomen ? '‹ Les ensembles' : 'Toute la nomenclature par famille ›'}</button>`;
+  $('inspLabos').hidden = !!Fo || !!S;
   let f = '';
   if (lab) f += `<button type="button" class="ip-phys" data-do="phys:${lab.id}" title="${lab.L.btn}"><span><b>Comprendre sa physique</b><small>${lab.L.btn}</small></span><em>→</em></button>`;
   if (Fo && step === 3) f += `<button type="button" class="ip-back" data-do="close">← Revenir ${inspA(Fo.org.key)}</button>`;
@@ -779,8 +808,8 @@ function inspSetEx(x) {
   inspPose(INSP.ex);
 }
 function inspPeelSync() {
-  $('inspPeel').value = Math.round(INSP.peel * 100); inspRgSync($('inspPeel'));
-  $('inspPeelV').textContent = INSP.peel < 0.12 ? 'complet' : INSP.peel < 0.62 ? 'sans carénage' : 'mécanismes seuls';
+  $('inspPeel').value = Math.round(INSP.peel * 100);
+  $('inspPeelV').textContent = INSP.peel < 0.12 ? 'complet' : INSP.peel < 0.62 ? 'sans carénage' : 'mécanismes seuls'; inspRgSync($('inspPeel'));
   inspMatParams();
   if (INSP.meca) mecaApply(INSP.qm || INSP.q0);
 }
@@ -831,9 +860,10 @@ function inspTreeDom() {
   }
   // Robot entier : une carte par ensemble ouvrable ; la nomenclature par famille à la demande
   if (!INSP.nomen) {
-    const court = s => s.length <= 60 ? s : s.slice(0, s.lastIndexOf(' ', 58)) + '…';
-    $('inspTree').innerHTML = `<div class="it-starts">${inspStarts().map(s => { const F = FICHES['org_' + s.key] || FICHES[inspOrgFi(s.org)] || FICHES.piece;
-      return `<button type="button" class="it-start" data-do="foc:${s.org.uid}" style="--c:${INSP_CAT[F.cat].c}"><i>${s.l}</i><span><b>${F.t}</b><small>${court(F.r)}</small></span><em>→</em></button>`; }).join('')}</div>`;
+    const M = inspMoteurs(), pris = new Set(M.map(m => m.org.key)), A = inspStarts().filter(s => !pris.has(s.key));
+    $('inspTree').innerHTML = (M.length ? `<div class="it-mots">${M.map(m => `<button type="button" class="it-mot" data-do="foc:${m.org.uid}" title="Ouvrir ${INSP_ORG_DE[m.org.key]}${m.org.key === 'vis' ? ', avec le moteur' : ''} de l’axe ${m.i + 1}"><i>${m.i + 1}</i><b>${m.t}</b><small>${m.r}</small></button>`).join('')}</div>` : '')
+      + (A.length ? `${M.length ? '<p class="it-aussi">Aussi dans ce robot</p>' : ''}<div class="it-autres">${A.map(s => { const F = FICHES['org_' + s.key] || FICHES[inspOrgFi(s.org)] || FICHES.piece;
+        return `<button type="button" class="it-autre" data-do="foc:${s.org.uid}" style="--c:${INSP_CAT[F.cat].c}" title="${F.r}"><i></i><span>${F.t}</span><em>→</em></button>`; }).join('')}</div>` : '');
     return;
   }
   Object.entries(INSP_CAT).forEach(([c, C]) => {
@@ -904,7 +934,12 @@ function inspFiche() {
   const chips = (step === 3 ? '<button type="button" class="chip" data-do="zoom">Voir de près</button><button type="button" class="chip" data-do="iso">Isoler</button><button type="button" class="chip" data-do="hide">Masquer</button>' : '')
     + (INSP.ghost.size || INSP.hidden.size ? '<button type="button" class="chip" data-do="all">Tout réafficher</button>' : '');
   $('inspHold').appendChild(INSP.meta);                                      // le compte des pièces survit à la réécriture de la fiche
-  box.innerHTML = `<h3>${F.t}</h3><p class="if-sub">${sub}</p>
+  let cache = '';
+  if (!S && !Fo) {      // robot entier : ce qu'il cache, compté dans le modèle ouvert
+    const O = inspOrgs(), nm = inspMoteurs().length, nr = O.filter(o => INSP_REDUC.includes(o.key)).length, na = R.joints.length, li = (n, t, d, c) => n ? `<li style="--c:${c}"><b>${n} ${t}${n > 1 ? 's' : ''}</b><span>${d}</span></li>` : '';
+    cache = `<ul class="if-cache" aria-label="Ce qu’il cache">${li(nm, 'moteur', 'vite, peu de couple', 'var(--bt)')}${li(nr, 'réducteur', 'lent, beaucoup de couple', 'var(--vt)')}${li(na, 'articulation', 'le bras bouge', 'var(--n)')}</ul>`;
+  }
+  box.innerHTML = `<h3>${F.t}</h3><p class="if-sub">${sub}</p>${cache}
     ${tabs.length ? `<div class="if-tabs${tabs.length > 5 ? ' tight six' : tabs.length > 4 ? ' tight' : ''}" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" data-do="tab:${k}" aria-selected="${k === tab}">${t}</button>`).join('')}</div>` : ''}
     ${body ? `<div class="if-body">${body}</div>` : ''}
     ${tiles.length ? `<div class="if-tiles">${tiles.map(([a, b]) => `<div><span>${a}</span><b${String(b).length > 22 ? ' class="long"' : ''}>${b}</b></div>`).join('')}</div>` : ''}
@@ -964,9 +999,9 @@ function inspLabels() {
   const step1 = !INSP.foc && !INSP.sel, auto = INSP.labs === null, on = auto ? step1 : INSP.labs;
   $('inspLab').setAttribute('aria-pressed', on);
   if (!on) return;
-  const S = INSP.sel, pick = [], starts = step1 ? inspStarts() : [];            // étape 1 : les organes portent la lettre de leur carte
+  const S = INSP.sel, pick = [];            // étape 1 : chaque moteur porte le numéro de sa ligne
   const O = S && S.unit && S.unit.org || !S && INSP.foc && INSP.foc.org;
-  if (auto) starts.forEach(s => pick.push({ org: s.org, units: INSP.units.filter(v => v.org === s.org) }));
+  if (auto) inspMoteurs().forEach(m => { const d = pick.find(p => p.org === m.org); if (d) { d.num += ' · ' + (m.i + 1); d.t += ', ' + m.t; } else pick.push({ org: m.org, units: INSP.units.filter(v => v.org === m.org), num: String(m.i + 1), t: m.t }); });
   else if (O) INSP.units.filter(u => u.org === O).forEach(u => { if (!pick.some(p => p.key === u.key)) pick.push(u); });
   else if (S && S.units.length > 1 && S.units[0].org && S.units.every(u => u.org === S.units[0].org)) S.units.forEach(u => { if (!pick.some(p => p.key === u.key)) pick.push(u); });
   else {
@@ -978,9 +1013,8 @@ function inspLabels() {
     el.className = 'insp-lab'; el.style.visibility = 'hidden'; el.dataset.u = isO ? p.units[0].id : p.id;
     el.textContent = isO ? INSP_ORG[p.org.key] + (p.org.i !== undefined ? ' ' + (p.org.i + 1) : '') : FICHES[p.key].t;
     el.style.setProperty('--c', INSP_CAT[isO ? 'act' : p.cat].c);
-    const s = isO && starts.find(x => x.key === p.org.key);
-    if (s) { el.classList.add('let'); el.dataset.foc = p.org.uid; el.innerHTML = `<i>${s.l}</i>${inspCap(INSP_ORG[p.org.key])}${p.org.i !== undefined ? ' · axe ' + (p.org.i + 1) : ''}`; }
-    box.appendChild(el); INSP.lab.push({ el, units: isO ? p.units : [p], w: 0, pri: !s ? 2 : s.org === p.org ? 0 : 1 });
+    if (p.num) { el.classList.add('num'); el.dataset.foc = p.org.uid; el.textContent = p.num; el.title = (p.num.length > 1 ? 'Moteurs ' : 'Moteur ') + p.num + ' : ' + p.t; }
+    box.appendChild(el); INSP.lab.push({ el, units: isO ? p.units : [p], w: 0, num: !!p.num, pri: p.num ? 0 : 2 });
   });
 }
 const _ilV = new THREE.Vector3(), _ilB = new THREE.Box3();
@@ -995,8 +1029,11 @@ function inspLabelsPlace() {
   INSP.lab.map(L => { inspBox(L.units, b); b.getCenter(v); const d = v.distanceTo(p); v.project(c); return { L, x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h, z: v.z, d }; })
     .sort((a, q) => a.L.pri - q.L.pri || a.d - q.d).forEach(o => {
       const L = o.L, el = L.el;
-      const r = { x0: o.x - L.w / 2, x1: o.x + L.w / 2, y0: o.y - L.h - 10, y1: o.y - 6 };
-      const ok = o.z < 1 && L.units.some(u0 => !INSP.hidden.has(u0)) && !rects.some(q => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0);
+      const r = L.num ? { x0: o.x - L.w / 2, x1: o.x + L.w / 2, y0: o.y - L.h / 2, y1: o.y + L.h / 2 } : { x0: o.x - L.w / 2, x1: o.x + L.w / 2, y0: o.y - L.h - 10, y1: o.y - 6 };
+      const pris = () => rects.some(q => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0);
+      // deux moteurs l'un derrière l'autre : la pastille se range à côté de celle qui est déjà posée
+      if (L.num) for (const dx of [L.w + 3, -2 * (L.w + 3)]) { if (!pris()) break; r.x0 += dx; r.x1 += dx; }
+      const ok = o.z < 1 && L.units.some(u0 => !INSP.hidden.has(u0)) && !pris();
       if (L._disp !== ok) { L._disp = ok; el.style.display = ok ? '' : 'none'; }
       if (!ok) return; rects.push(r);
       const tr = `translate(${Math.round(r.x0)}px,${Math.round(r.y0)}px)`;
@@ -1291,6 +1328,11 @@ TESTS_ECRAN.push(add => {
     saisir('inspCutP', 50); document.querySelector('#inspCut [data-cut=""]').click();
     add('Intérieur : Éclater, Pelure et Coupe agissent', Math.abs(ex - 0.6) < 1e-9 && exT === '60 %' && INSP.ex === 0 && Math.abs(pe - 1) < 1e-9 && peT === 'mécanismes seuls' && INSP.peel === 0 && cu === 'y' && vu && Math.abs(cp - 0.8) < 1e-9 && Math.abs(w2 - w1) > 1 && INSP.cut === '' && $('inspCutRow').hidden,
       'éclaté ' + exT + ', pelure « ' + peT + ' », plan de coupe déplacé de ' + Math.abs(w2 - w1).toFixed(0) + ' mm');
+    const M = inspMoteurs(), lig = [...qsa('#inspTree .it-mot')], pas = [...qsa('#inspLabs .insp-lab.num')]; lig[0].click(); const moteur = !!INSP.foc && INSP.foc.org === M[0].org; inspFocus(null);
+    add('Intérieur : un moteur par articulation, en liste et en pastilles', M.length > 0 && M.length <= INSP.R.joints.length && lig.length === M.length && pas.length === new Set(M.map(m => m.org)).size && pas.map(p => p.textContent).join(' · ') === M.map(m => m.i + 1).join(' · ') && moteur, M.length + ' moteurs pour ' + INSP.R.joints.length + ' articulations');
+    $('inspLabosB').click(); const bl = [...qsa('#inspLabosL [data-do^="lab:"]')], cles = Object.keys(PHYS_LABS); let nl = 0;
+    bl.forEach((b, i) => { b.click(); if (PHYS.on && PHYS.lab === PHYS_LABS[cles[i]]) nl++; physClose(); }); $('inspLabosB').click();
+    add('Intérieur : les labos de physique s’ouvrent tous depuis leur liste', bl.length === cles.length && nl === cles.length && $('inspLabosL').hidden, nl + ' / ' + cles.length + ' labos ouverts');
     const autre = r0 === 'scara' ? 'r6' : 'scara', sel = $('robotsel'); sel.value = autre; sel.dispatchEvent(new Event('change', { bubbles: true }));
     add('Intérieur : la liste des robots change le robot ouvert', INSP.on && INSP.R.id === autre && cur.id === r0 && sel.value === autre && INSP.root && INSP.root.parent === INSP.scene, INSP.R.id + ' ouvert, atelier sur ' + cur.id);
     document.querySelector('#ecrans [data-ecran="courbes"]').click();

@@ -33,6 +33,8 @@ function physOpen(key, ctx = {}) {
   PHYS.ctx = ctx; $('physSel').innerHTML = Object.entries(PHYS_LABS).map(([k, l]) => `<option value="${k}"${l === L ? ' selected' : ''}>${l.nav || l.t}</option>`).join('');
   PHYS.lab = L; PHYS.on = true; PHYS.el.hidden = false; $('physT').textContent = L.t; $('physS').textContent = L.s || '';
   L.build($('physB'), ctx); if (L.resize) L.resize(); PHYS.last = performance.now();
+  // Petit écran : les noms cachent la pièce, ils sont éteints à la première ouverture (le bouton « Noms » les montre)
+  if (INSP_TEL.matches && !L._tel) { L._tel = true; const b = [...$('physB').querySelectorAll('button[aria-pressed="true"]')].find(x => x.textContent.trim() === 'Noms'); if (b) b.click(); }
   $('physX').focus({ preventScroll: true });
 }
 function physClose() { if (!PHYS.on) return; PHYS.on = false; PHYS.el.hidden = true; if (PHYS.lab && PHYS.lab.close) PHYS.lab.close(); const b = INSP.el && INSP.el.querySelector('[data-do^="phys:"]'); if (b) b.focus({ preventScroll: true }); }
