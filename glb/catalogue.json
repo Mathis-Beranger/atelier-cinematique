@@ -601,8 +601,8 @@
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf11_50_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf11_50_entier",
-  "mo": 2.09,
-  "triangles": 77732,
+  "mo": 1.36,
+  "triangles": 42412,
   "dims_m": [
    0.04,
    0.026,
@@ -617,8 +617,8 @@
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf14_50_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf14_50_entier",
-  "mo": 2.14,
-  "triangles": 81146,
+  "mo": 1.39,
+  "triangles": 43630,
   "dims_m": [
    0.05,
    0.029,
@@ -633,8 +633,8 @@
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf20_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf20_entier",
-  "mo": 2.84,
-  "triangles": 102602,
+  "mo": 2.8,
+  "triangles": 101108,
   "dims_m": [
    0.093,
    0.046,
@@ -649,14 +649,14 @@
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf5_30_2xh_f_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf5_30_2xh_f_entier",
-  "mo": 1.61,
-  "triangles": 58922,
+  "mo": 1.65,
+  "triangles": 60090,
   "dims_m": [
    0.022,
    0.021,
    0.022
   ],
-  "noeuds": 19,
+  "noeuds": 22,
   "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive, CSF-5-30-2XH-F : fiche outils/modeles/specs/reducteur_harmonique_csf5_30_2xh_f.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "reducteur_harmonique_csf5_30_2xh_f.json"
@@ -665,14 +665,14 @@
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf8_50_2xh_f_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf8_50_2xh_f_entier",
-  "mo": 2.4,
-  "triangles": 90040,
+  "mo": 2.31,
+  "triangles": 83372,
   "dims_m": [
    0.032,
    0.031,
    0.032
   ],
-  "noeuds": 19,
+  "noeuds": 22,
   "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive, CSF-8-50-2XH-F : fiche outils/modeles/specs/reducteur_harmonique_csf8_50_2xh_f.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "reducteur_harmonique_csf8_50_2xh_f.json"
@@ -681,8 +681,8 @@
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf8_50_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf8_50_entier",
-  "mo": 1.99,
-  "triangles": 72392,
+  "mo": 1.27,
+  "triangles": 38672,
   "dims_m": [
    0.03,
    0.022,
@@ -729,14 +729,14 @@
   "fichier": "interieurs/proceduraux/scara_vis_a_billes_cannelee_bns2020_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "scara_vis_a_billes_cannelee_bns2020_entier",
-  "mo": 5.43,
-  "triangles": 198402,
+  "mo": 5.11,
+  "triangles": 165732,
   "dims_m": [
    0.156,
    0.454,
    0.08
   ],
-  "noeuds": 30,
+  "noeuds": 32,
   "source": "modélisé ici dans Blender d'après la documentation THK, BNS2020 : fiche outils/modeles/specs/vis_a_billes_cannelee_thk_bns2020.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "scara_vis_a_billes_cannelee_bns2020.json"
@@ -921,8 +921,8 @@
   "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf11_50_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "reducteur_harmonique_csf11_50_entier",
-  "mo": 4.37,
-  "triangles": 177804,
+  "mo": 2.58,
+  "triangles": 98196,
   "dims_m": [
    0.04,
    0.026,
@@ -937,8 +937,8 @@
   "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf14_50_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "reducteur_harmonique_csf14_50_entier",
-  "mo": 4.69,
-  "triangles": 193988,
+  "mo": 2.41,
+  "triangles": 91386,
   "dims_m": [
    0.05,
    0.029,
@@ -953,8 +953,8 @@
   "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf20_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "reducteur_harmonique_csf20_entier",
-  "mo": 6.23,
-  "triangles": 251356,
+  "mo": 5.34,
+  "triangles": 207070,
   "dims_m": [
    0.093,
    0.046,
@@ -969,8 +969,8 @@
   "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf8_50_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "reducteur_harmonique_csf8_50_entier",
-  "mo": 4.11,
-  "triangles": 163662,
+  "mo": 2.37,
+  "triangles": 89688,
   "dims_m": [
    0.03,
    0.022,
@@ -985,14 +985,14 @@
   "fichier": "interieurs/proceduraux_site/scara_vis_a_billes_cannelee_bns2020_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "scara_vis_a_billes_cannelee_bns2020_entier",
-  "mo": 13.84,
-  "triangles": 559612,
+  "mo": 10.81,
+  "triangles": 407676,
   "dims_m": [
    0.156,
    0.454,
    0.08
   ],
-  "noeuds": 30,
+  "noeuds": 32,
   "source": "modélisé ici dans Blender d'après la documentation THK, BNS2020 : fiche outils/modeles/specs/vis_a_billes_cannelee_thk_bns2020.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "scara_vis_a_billes_cannelee_bns2020.json"

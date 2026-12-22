@@ -51,8 +51,6 @@
    "genre": "glb",
    "groupes": [
     "scara/seg0",
-    "scara/seg1",
-    "scara/seg2",
     "scara/seg4",
     "scara/capot2",
     "scara/capot2_dessus",
@@ -81,11 +79,10 @@
    "genre": "glb",
    "groupes": [
     "r3/seg0",
-    "r3/seg1",
-    "r3/seg2",
     "r3/seg3",
     "r3/capot2",
     "r3/capot2_dessus",
+    "r3/bras2",
     "r3/socle",
     "r3/coffret",
     "r3/plaque_ar",
@@ -370,6 +367,7 @@
    "groupes": [
     "fha11/fixe",
     "fha11/detail",
+    "fha11/rotor",
     "fha11/tourne"
    ]
   },
@@ -390,6 +388,7 @@
    "groupes": [
     "fha8/fixe",
     "fha8/detail",
+    "fha8/rotor",
     "fha8/tourne"
    ]
   },
@@ -500,6 +499,7 @@
    "genre": "glb",
    "groupes": [
     "servo60f4/fixe",
+    "servo60f4/detail",
     "servo60f4/tourne"
    ]
   }

@@ -51,7 +51,10 @@ ORDRE_VUES = ('sortie', 'entree', 'eclate', 'ecorche', 'coupe')
 
 
 def rel(chemin):
-    return os.path.relpath(chemin, RACINE).replace(os.sep, '/')
+    try:
+        return os.path.relpath(chemin, RACINE).replace(os.sep, '/')
+    except ValueError:                                       # Windows : l'interpréteur et le dépôt sur deux disques
+        return chemin.replace(os.sep, '/')
 
 
 def sha(chemin):

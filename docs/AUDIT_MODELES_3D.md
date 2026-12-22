@@ -165,15 +165,15 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 | Famille | Fichiers | Illisibles | Triangles (médiane) | Avec texture couleur | Avec normal map | Avec rugosité | Sans normales |
 |---|---|---|---|---|---|---|---|
 | `glb/cellule` | 20 | 0 | 4,5 k | 0 | 0 | 0 | 7 |
-| `glb/interieurs` | 49 | 0 | 72 k | 0 | 0 | 0 | 18 |
+| `glb/interieurs` | 49 | 0 | 66 k | 0 | 0 | 0 | 18 |
 | `glb/outils` | 40 | 0 | 5,3 k | 1 | 0 | 1 | 4 |
 | `glb/pieces` | 9 | 0 | 16 k | 9 | 0 | 0 | 0 |
 | `glb/postes` | 15 | 0 | 9,0 k | 0 | 0 | 0 | 1 |
 | `glb/robots_articules` | 18 | 0 | 65 k | 0 | 0 | 0 | 18 |
 | `glb/robots_urdf` | 8 | 0 | 27 k | 0 | 0 | 0 | 8 |
 | `glb/sketchfab` | 84 | 0 | 30 k | 58 | 39 | 37 | 0 |
-| `glb_atelier` | 1 | 0 | 662 k | 0 | 1 | 0 | 0 |
-| `glb_realiste` | 45 | 0 | 65 k | 0 | 0 | 0 | 0 |
+| `glb_atelier` | 1 | 0 | 618 k | 0 | 1 | 0 | 0 |
+| `glb_realiste` | 45 | 0 | 48 k | 0 | 0 | 0 | 0 |
 
 ### Fichiers en défaut
 
@@ -227,15 +227,15 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 | `proceduraux/harmonic_drive_entier.glb` | 0.56 | 33 k | 17 k | 18 | 6 | aucune | aucune | — | 0-0.95 / 0.25-0.7 | 0.068 × 0.044 × 0.068 | 590 k | 30.1 | 100 | libre (fait pour toi) |
 | `proceduraux/micromoteur_faulhaber_2232_bx4_entier.glb` | 0.42 | 15 k | 13 k | 31 | 12 | toutes | aucune | — | 0-1 / 0.16-0.6 | 0.022 × 0.072 × 0.022 | 720 k | 18.2 | 0 | libre (fait pour toi) |
 | `proceduraux/plaque_moteur_j3_sr3ia_entier.glb` | 0.15 | 5,0 k | 5,1 k | 3 | 2 | toutes | aucune | — | 0.65-0.75 / 0.4-0.45 | 0.106 × 0.025 × 0.048 | 345 k | 13.8 | 0 | libre (fait pour toi) |
-| `proceduraux/reducteur_harmonique_csf11_50_entier.glb` | 2.09 | 78 k | 67 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.04 × 0.026 × 0.04 | 5394 k | 13.8 | 0.4 | libre (fait pour toi) |
-| `proceduraux/reducteur_harmonique_csf14_50_entier.glb` | 2.14 | 81 k | 68 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.05 × 0.029 × 0.05 | 3696 k | 13.1 | 0.4 | libre (fait pour toi) |
-| `proceduraux/reducteur_harmonique_csf20_entier.glb` | 2.84 | 103 k | 92 k | 24 | 6 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.093 × 0.046 × 0.093 | 1148 k | 10.7 | 0.3 | libre (fait pour toi) |
-| `proceduraux/reducteur_harmonique_csf5_30_2xh_f_entier.glb` | 1.61 | 59 k | 52 k | 19 | 7 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.022 × 0.021 × 0.022 | 8820 k | 13.8 | 0.4 | libre (fait pour toi) |
-| `proceduraux/reducteur_harmonique_csf8_50_2xh_f_entier.glb` | 2.4 | 90 k | 77 k | 19 | 7 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.032 × 0.031 × 0.032 | 5623 k | 13.8 | 0.4 | libre (fait pour toi) |
-| `proceduraux/reducteur_harmonique_csf8_50_entier.glb` | 1.99 | 72 k | 64 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.03 × 0.022 × 0.03 | 9398 k | 15 | 0.5 | libre (fait pour toi) |
+| `proceduraux/reducteur_harmonique_csf11_50_entier.glb` | 1.36 | 42 k | 46 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.04 × 0.026 × 0.04 | 2944 k | 13 | 6.1 | libre (fait pour toi) |
+| `proceduraux/reducteur_harmonique_csf14_50_entier.glb` | 1.39 | 44 k | 47 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.05 × 0.029 × 0.05 | 1981 k | 12.7 | 5.9 | libre (fait pour toi) |
+| `proceduraux/reducteur_harmonique_csf20_entier.glb` | 2.8 | 101 k | 91 k | 24 | 6 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.093 × 0.046 × 0.093 | 1118 k | 10.1 | 0.2 | libre (fait pour toi) |
+| `proceduraux/reducteur_harmonique_csf5_30_2xh_f_entier.glb` | 1.65 | 60 k | 53 k | 22 | 7 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.022 × 0.021 × 0.022 | 7758 k | 12.9 | 0.9 | libre (fait pour toi) |
+| `proceduraux/reducteur_harmonique_csf8_50_2xh_f_entier.glb` | 2.31 | 83 k | 75 k | 22 | 7 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.032 × 0.031 × 0.032 | 4524 k | 13.2 | 1.8 | libre (fait pour toi) |
+| `proceduraux/reducteur_harmonique_csf8_50_entier.glb` | 1.27 | 39 k | 43 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.03 × 0.022 × 0.03 | 5003 k | 13.9 | 6.8 | libre (fait pour toi) |
 | `proceduraux/reducteur_rv_ecorche.glb` | 1.23 | 95 k | 48 k | 77 | 7 | aucune | aucune | — | 0-1 / 0.16-0.6 | 0.164 × 0.097 × 0.164 | 420 k | 19.2 | 100 | libre (fait pour toi) |
 | `proceduraux/reducteur_rv_entier.glb` | 1.25 | 98 k | 50 k | 77 | 7 | aucune | aucune | — | 0-1 / 0.16-0.6 | 0.164 × 0.097 × 0.164 | 393 k | 19.2 | 100 | libre (fait pour toi) |
-| `proceduraux/scara_vis_a_billes_cannelee_bns2020_entier.glb` | 5.43 | 198 k | 177 k | 30 | 7 | toutes | aucune | — | 0-1 / 0.16-0.8 | 0.156 × 0.454 × 0.08 | 791 k | 18.8 | 0 | libre (fait pour toi) |
+| `proceduraux/scara_vis_a_billes_cannelee_bns2020_entier.glb` | 5.11 | 166 k | 171 k | 32 | 8 | toutes | aucune | — | 0-1 / 0.16-0.8 | 0.156 × 0.454 × 0.08 | 650 k | 19.6 | 0.3 | libre (fait pour toi) |
 | `proceduraux/scara_vis_a_billes_cannelee_ecorche.glb` | 1.41 | 82 k | 41 k | 32 | 8 | aucune | aucune | — | 0-1 / 0.16-0.8 | 0.136 × 0.33 × 0.086 | 568 k | 14 | 100 | libre (fait pour toi) |
 | `proceduraux/scara_vis_a_billes_cannelee_entier.glb` | 1.41 | 84 k | 42 k | 32 | 8 | aucune | aucune | — | 0-1 / 0.16-0.8 | 0.136 × 0.33 × 0.086 | 557 k | 14.1 | 100 | libre (fait pour toi) |
 | `proceduraux/servomoteur_ac_ecorche.glb` | 1.52 | 102 k | 52 k | 64 | 21 | aucune | aucune | — | 0-1 / 0.05-0.92 | 0.084 × 0.179 × 0.109 | 316 k | 27 | 100 | libre (fait pour toi) |
@@ -247,11 +247,11 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 | `proceduraux/servomoteur_fanuc_b05is_frein_entier.glb` | 1.67 | 48 k | 56 k | 76 | 23 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.06 × 0.141 × 0.111 | 241 k | 29.6 | 0.2 | libre (fait pour toi) |
 | `proceduraux_site/micromoteur_faulhaber_2232_bx4_entier.glb` | 0.9 | 37 k | 28 k | 31 | 12 | toutes | aucune | — | 0-1 / 0.16-0.6 | 0.022 × 0.072 × 0.022 | 1787 k | 13.5 | 0 | libre (fait pour toi) |
 | `proceduraux_site/plaque_moteur_j3_sr3ia_entier.glb` | 0.29 | 9,4 k | 9,5 k | 3 | 2 | toutes | aucune | — | 0.65-0.75 / 0.4-0.45 | 0.106 × 0.025 × 0.048 | 648 k | 13.5 | 0 | libre (fait pour toi) |
-| `proceduraux_site/reducteur_harmonique_csf11_50_entier.glb` | 4.37 | 178 k | 137 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.04 × 0.026 × 0.04 | 12312 k | 11.1 | 0.3 | libre (fait pour toi) |
-| `proceduraux_site/reducteur_harmonique_csf14_50_entier.glb` | 4.69 | 194 k | 146 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.05 × 0.029 × 0.05 | 8818 k | 10.2 | 0.3 | libre (fait pour toi) |
-| `proceduraux_site/reducteur_harmonique_csf20_entier.glb` | 6.23 | 251 k | 196 k | 24 | 6 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.093 × 0.046 × 0.093 | 2804 k | 8.2 | 0.2 | libre (fait pour toi) |
-| `proceduraux_site/reducteur_harmonique_csf8_50_entier.glb` | 4.11 | 164 k | 130 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.03 × 0.022 × 0.03 | 21194 k | 12.6 | 0.4 | libre (fait pour toi) |
-| `proceduraux_site/scara_vis_a_billes_cannelee_bns2020_entier.glb` | 13.84 | 560 k | 402 k | 30 | 7 | toutes | aucune | — | 0-1 / 0.16-0.8 | 0.156 × 0.454 × 0.08 | 2228 k | 13 | 0 | libre (fait pour toi) |
+| `proceduraux_site/reducteur_harmonique_csf11_50_entier.glb` | 2.58 | 98 k | 83 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.04 × 0.026 × 0.04 | 6689 k | 10 | 0.3 | libre (fait pour toi) |
+| `proceduraux_site/reducteur_harmonique_csf14_50_entier.glb` | 2.41 | 91 k | 77 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.05 × 0.029 × 0.05 | 4078 k | 10.2 | 0.4 | libre (fait pour toi) |
+| `proceduraux_site/reducteur_harmonique_csf20_entier.glb` | 5.34 | 207 k | 170 k | 24 | 6 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.093 × 0.046 × 0.093 | 2284 k | 8.3 | 0.3 | libre (fait pour toi) |
+| `proceduraux_site/reducteur_harmonique_csf8_50_entier.glb` | 2.37 | 90 k | 76 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.03 × 0.022 × 0.03 | 11410 k | 10.7 | 0.4 | libre (fait pour toi) |
+| `proceduraux_site/scara_vis_a_billes_cannelee_bns2020_entier.glb` | 10.81 | 408 k | 313 k | 32 | 8 | toutes | aucune | — | 0-1 / 0.16-0.8 | 0.156 × 0.454 × 0.08 | 1594 k | 14.4 | 0 | libre (fait pour toi) |
 | `proceduraux_site/servomoteur_fanuc_b02is_entier.glb` | 1.66 | 55 k | 54 k | 57 | 21 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.04 × 0.085 × 0.071 | 854 k | 22.3 | 0 | libre (fait pour toi) |
 | `proceduraux_site/servomoteur_fanuc_b03is_frein_entier.glb` | 2.08 | 69 k | 68 k | 69 | 23 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.04 × 0.134 × 0.059 | 669 k | 21.3 | 0 | libre (fait pour toi) |
 | `proceduraux_site/servomoteur_fanuc_b04is_entier.glb` | 2.01 | 65 k | 66 k | 61 | 21 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.06 × 0.1 × 0.111 | 508 k | 22.6 | 0 | libre (fait pour toi) |
@@ -466,20 +466,20 @@ Dimensions en mètres après correction de l’unité probable (« cm ? », « m
 
 | Fichier | Mo | Tri. | Som. | Nœuds | Mat. | Normales | UV | Textures | Métal / rugosité | Dimensions (m) | Tri./m² | Vives % | Non liss. % | Licence |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `atelier_modeles.glb` | 22.82 | 662 k | 576 k | 35 | 104 | toutes | partielles | N83 O83 ≤2048 | 0-1 / 0.05-0.92 +vernis | repères locaux | 172 k | 11.3 | 7.2 | Apache-2.0 (LR Mate) + CC0-1.0 (SR-3iA) + organes du projet : voir CREDITS.md |
+| `atelier_modeles.glb` | 8.81 | 618 k | 553 k | 35 | 102 | toutes | partielles | N80 O80 ≤2048 | 0-1 / 0.05-0.92 +vernis | repères locaux | 165 k | 12.1 | 7.4 | Apache-2.0 (LR Mate) + CC0-1.0 (SR-3iA) + organes du projet : voir CREDITS.md |
 
 Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 
 | Modèle | Tri. | Som. | Tri./m² | Vives % | Non liss. % |
 |---|---|---|---|---|---|
 | `bloc_abb` | 85 k | 74 k | 92 k | 19 | 0 |
-| `hd` | 106 k | 106 k | 1187 k | 10.3 | 4.9 |
-| `r3` | 77 k | 48 k | 152 k | 2.3 | 2.7 |
-| `r6` | 105 k | 92 k | 110 k | 5.9 | 7 |
-| `scara` | 82 k | 51 k | 87 k | 2.2 | 2.6 |
-| `servo60` | 40 k | 46 k | 310 k | 28.9 | 0 |
+| `hd` | 104 k | 104 k | 1145 k | 10 | 4.7 |
+| `r3` | 58 k | 35 k | 127 k | 1.2 | 3.2 |
+| `r6` | 97 k | 91 k | 101 k | 7.3 | 7 |
+| `scara` | 67 k | 44 k | 77 k | 1.6 | 4.2 |
+| `servo60` | 40 k | 46 k | 310 k | 29 | 0 |
 | `servo60f` | 48 k | 55 k | 245 k | 29 | 0 |
-| `vis` | 119 k | 104 k | 1072 k | 10.1 | 25.3 |
+| `vis` | 119 k | 104 k | 1072 k | 11.6 | 25.2 |
 
 ### `glb_realiste`
 
@@ -496,14 +496,14 @@ Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 | `interieurs/proceduraux/harmonic_drive_entier.glb` | 1.23 | 33 k | 34 k | 18 | 6 | toutes | aucune | — | 0-0.95 / 0.25-0.7 | 0.068 × 0.044 × 0.068 | 590 k | 30.1 | 17.5 | libre (fait pour toi) |
 | `interieurs/proceduraux/micromoteur_faulhaber_2232_bx4_entier.glb` | 0.51 | 15 k | 13 k | 31 | 12 | toutes | aucune | — | 0-1 / 0.16-0.6 | 0.022 × 0.072 × 0.022 | 720 k | 18.2 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux/plaque_moteur_j3_sr3ia_entier.glb` | 0.19 | 5,0 k | 5,1 k | 3 | 2 | toutes | aucune | — | 0.65-0.75 / 0.4-0.45 | 0.106 × 0.025 × 0.048 | 345 k | 13.8 | 0 | libre (fait pour toi) |
-| `interieurs/proceduraux/reducteur_harmonique_csf11_50_entier.glb` | 2.6 | 78 k | 69 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.04 × 0.026 × 0.04 | 5394 k | 13.8 | 5.3 | libre (fait pour toi) |
-| `interieurs/proceduraux/reducteur_harmonique_csf14_50_entier.glb` | 2.72 | 81 k | 72 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.05 × 0.029 × 0.05 | 3696 k | 13.1 | 8.8 | libre (fait pour toi) |
-| `interieurs/proceduraux/reducteur_harmonique_csf20_entier.glb` | 3.48 | 103 k | 93 k | 24 | 6 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.093 × 0.046 × 0.093 | 1148 k | 10.7 | 5 | libre (fait pour toi) |
-| `interieurs/proceduraux/reducteur_harmonique_csf5_30_2xh_f_entier.glb` | 2.07 | 59 k | 56 k | 19 | 7 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.022 × 0.021 × 0.022 | 8820 k | 13.8 | 11.4 | libre (fait pour toi) |
-| `interieurs/proceduraux/reducteur_harmonique_csf8_50_2xh_f_entier.glb` | 2.97 | 90 k | 78 k | 19 | 7 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.032 × 0.031 × 0.032 | 5623 k | 13.8 | 4.7 | libre (fait pour toi) |
-| `interieurs/proceduraux/reducteur_harmonique_csf8_50_entier.glb` | 2.46 | 72 k | 66 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.03 × 0.022 × 0.03 | 9398 k | 15 | 5.9 | libre (fait pour toi) |
+| `interieurs/proceduraux/reducteur_harmonique_csf11_50_entier.glb` | 1.75 | 42 k | 51 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.04 × 0.026 × 0.04 | 2944 k | 13 | 31 | libre (fait pour toi) |
+| `interieurs/proceduraux/reducteur_harmonique_csf14_50_entier.glb` | 1.78 | 44 k | 52 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.05 × 0.029 × 0.05 | 1981 k | 12.7 | 29.6 | libre (fait pour toi) |
+| `interieurs/proceduraux/reducteur_harmonique_csf20_entier.glb` | 3.45 | 101 k | 92 k | 24 | 6 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.093 × 0.046 × 0.093 | 1118 k | 10.1 | 4.8 | libre (fait pour toi) |
+| `interieurs/proceduraux/reducteur_harmonique_csf5_30_2xh_f_entier.glb` | 2.04 | 60 k | 54 k | 22 | 7 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.022 × 0.021 × 0.022 | 7758 k | 12.9 | 7.8 | libre (fait pour toi) |
+| `interieurs/proceduraux/reducteur_harmonique_csf8_50_2xh_f_entier.glb` | 2.87 | 83 k | 77 k | 22 | 7 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.032 × 0.031 × 0.032 | 4524 k | 13.2 | 9.5 | libre (fait pour toi) |
+| `interieurs/proceduraux/reducteur_harmonique_csf8_50_entier.glb` | 1.62 | 39 k | 48 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.03 × 0.022 × 0.03 | 5003 k | 13.9 | 34.6 | libre (fait pour toi) |
 | `interieurs/proceduraux/reducteur_rv_entier.glb` | 3.62 | 98 k | 99 k | 77 | 7 | toutes | aucune | — | 0-1 / 0.16-0.6 | 0.164 × 0.097 × 0.164 | 393 k | 19.2 | 24.6 | libre (fait pour toi) |
-| `interieurs/proceduraux/scara_vis_a_billes_cannelee_bns2020_entier.glb` | 7.24 | 198 k | 201 k | 30 | 7 | toutes | aucune | — | 0-1 / 0.16-0.8 | 0.156 × 0.454 × 0.08 | 791 k | 18.8 | 15.2 | libre (fait pour toi) |
+| `interieurs/proceduraux/scara_vis_a_billes_cannelee_bns2020_entier.glb` | 6.82 | 166 k | 200 k | 32 | 8 | toutes | aucune | — | 0-1 / 0.16-0.8 | 0.156 × 0.454 × 0.08 | 650 k | 19.6 | 34.1 | libre (fait pour toi) |
 | `interieurs/proceduraux/scara_vis_a_billes_cannelee_entier.glb` | 2.89 | 84 k | 77 k | 32 | 8 | toutes | aucune | — | 0-1 / 0.16-0.8 | 0.136 × 0.33 × 0.086 | 557 k | 14.1 | 13.5 | libre (fait pour toi) |
 | `interieurs/proceduraux/servomoteur_ac_entier.glb` | 4.59 | 121 k | 129 k | 66 | 21 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.084 × 0.179 × 0.109 | 300 k | 27.3 | 0.9 | libre (fait pour toi) |
 | `interieurs/proceduraux/servomoteur_fanuc_b02is_entier.glb` | 1.24 | 31 k | 34 k | 57 | 21 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.04 × 0.085 × 0.071 | 483 k | 29.8 | 0 | libre (fait pour toi) |
@@ -513,11 +513,11 @@ Détail de `glb_atelier/atelier_modeles.glb` par modèle embarqué :
 | `interieurs/proceduraux/servomoteur_fanuc_b05is_frein_entier.glb` | 1.87 | 48 k | 52 k | 76 | 23 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.06 × 0.141 × 0.111 | 241 k | 29.6 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux_site/micromoteur_faulhaber_2232_bx4_entier.glb` | 1.13 | 37 k | 28 k | 31 | 12 | toutes | aucune | — | 0-1 / 0.16-0.6 | 0.022 × 0.072 × 0.022 | 1787 k | 13.5 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux_site/plaque_moteur_j3_sr3ia_entier.glb` | 0.34 | 9,4 k | 9,5 k | 3 | 2 | toutes | aucune | — | 0.65-0.75 / 0.4-0.45 | 0.106 × 0.025 × 0.048 | 648 k | 13.5 | 0 | libre (fait pour toi) |
-| `interieurs/proceduraux_site/reducteur_harmonique_csf11_50_entier.glb` | 5.5 | 178 k | 140 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.04 × 0.026 × 0.04 | 12312 k | 11.1 | 3.5 | libre (fait pour toi) |
-| `interieurs/proceduraux_site/reducteur_harmonique_csf14_50_entier.glb` | 5.9 | 194 k | 149 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.05 × 0.029 × 0.05 | 8818 k | 10.2 | 2.8 | libre (fait pour toi) |
-| `interieurs/proceduraux_site/reducteur_harmonique_csf20_entier.glb` | 7.8 | 251 k | 199 k | 24 | 6 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.093 × 0.046 × 0.093 | 2804 k | 8.2 | 2.3 | libre (fait pour toi) |
-| `interieurs/proceduraux_site/reducteur_harmonique_csf8_50_entier.glb` | 5.18 | 164 k | 134 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.03 × 0.022 × 0.03 | 21194 k | 12.6 | 5 | libre (fait pour toi) |
-| `interieurs/proceduraux_site/scara_vis_a_billes_cannelee_bns2020_entier.glb` | 16.4 | 560 k | 402 k | 30 | 7 | toutes | aucune | — | 0-1 / 0.16-0.8 | 0.156 × 0.454 × 0.08 | 2228 k | 13 | 0.1 | libre (fait pour toi) |
+| `interieurs/proceduraux_site/reducteur_harmonique_csf11_50_entier.glb` | 3.25 | 98 k | 86 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.04 × 0.026 × 0.04 | 6689 k | 10 | 6.6 | libre (fait pour toi) |
+| `interieurs/proceduraux_site/reducteur_harmonique_csf14_50_entier.glb` | 3.03 | 91 k | 80 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.05 × 0.029 × 0.05 | 4078 k | 10.2 | 6.9 | libre (fait pour toi) |
+| `interieurs/proceduraux_site/reducteur_harmonique_csf20_entier.glb` | 6.63 | 207 k | 172 k | 24 | 6 | toutes | aucune | — | 0-1 / 0.16-0.7 | 0.093 × 0.046 × 0.093 | 2284 k | 8.3 | 2.5 | libre (fait pour toi) |
+| `interieurs/proceduraux_site/reducteur_harmonique_csf8_50_entier.glb` | 2.98 | 90 k | 79 k | 15 | 5 | toutes | aucune | — | 0-1 / 0.16-0.55 | 0.03 × 0.022 × 0.03 | 11410 k | 10.7 | 7.2 | libre (fait pour toi) |
+| `interieurs/proceduraux_site/scara_vis_a_billes_cannelee_bns2020_entier.glb` | 12.47 | 408 k | 315 k | 32 | 8 | toutes | aucune | — | 0-1 / 0.16-0.8 | 0.156 × 0.454 × 0.08 | 1594 k | 14.4 | 0.4 | libre (fait pour toi) |
 | `interieurs/proceduraux_site/servomoteur_fanuc_b02is_entier.glb` | 1.97 | 55 k | 53 k | 57 | 21 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.04 × 0.085 × 0.071 | 854 k | 22.3 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux_site/servomoteur_fanuc_b03is_frein_entier.glb` | 2.48 | 69 k | 67 k | 69 | 23 | toutes | aucune | — | 0-1 / 0.05-0.92 | 0.04 × 0.134 × 0.059 | 669 k | 21.3 | 0 | libre (fait pour toi) |
 | `interieurs/proceduraux_site/servomoteur_fanuc_b04is_entier.glb` | 2.38 | 65 k | 65 k | 61 | 21 | toutes | aucune | — | 0-1 / 0.05-0.7 | 0.06 × 0.1 × 0.111 | 508 k | 22.6 | 0 | libre (fait pour toi) |
