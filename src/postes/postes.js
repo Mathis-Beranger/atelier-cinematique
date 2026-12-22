@@ -281,7 +281,8 @@ function pxTorche(live, M, H) {
   g.add(pxRev([[4.3, 2.2], [5.5, 2.2], [8.5, 10], [8.5, 12], [7.6, 12], [7.6, 10], [4.3, 2.4]], mat('copper'), { f: 0.12, open: true, seg: 32 }));       // buse de gaz (creuse)
   g.add(pxRev([[1.2, 1.2], [2.1, 2.2], [2.1, 9]], mat('copper'), { f: 0.15, seg: 16 }), pxRev([[0.55, 0], [0.55, 1.4]], mat('steel'), { f: 0.05, seg: 8 }));  // tube contact, fil
   if (live) g.add(pxRev([[6.6, 0], [7.4, 1], [7.4, 9], [6.6, 10]], mat('abs'), { f: 0.3, seg: 20, ax: 'y' }).translateY(-22).translateZ(H - 12),
-    pxTuyau([[0, -20, H - 12], [0, -36, H - 11], [0, -54, H - 2], [0, -68, H + 18], [0, -76, H + 44]], 5.2, mat('rubber')));                             // faisceau (gaz, fil, courant)
+    pxTuyau([[0, -20, H - 12], [0, -36, H - 11], [0, -54, H - 2], [0, -68, H + 18], [0, -76, H + 44]], 5.2, mat('rubber')),                             // faisceau (gaz, fil, courant), raccord tournant ; la suite souple est dans l'atelier (pxFaisceau)
+    at(pxDir(pxRev([[6.4, 0], [9.6, 3, 1], [9.6, 18, 1], [8.6, 20], [8.6, 26, 1]], mat('abs'), { f: 0.4, seg: 28 }), [0, -8, 26]), 0, -72, H + 31));
   return g;
 }
 // Soufflet de ventouse (1,5 pli) : lèvre en z0, hauteur 13 mm, rayon de lèvre r
@@ -409,12 +410,12 @@ function pxEtui(o) {
   g.add(pxBox(o.sx - 3, 0.4, 0.3, pxm('hole'), 0, 0, o.h + 0.05, 0.1));
   return g;
 }
-// Modèle d'une pièce d'atelier, ou null (wkObjMesh garde alors son dessin : cartons)
+// Modèle d'une pièce d'atelier, ou null (wkObjMesh garde alors son dessin)
 function posteObj(o) {
   let g = null;
   if (o.cap) g = pxTubeSang(o); else if (o.dome) g = pxChocolat(o); else if (o.tex === 'biscuit' || o.tex === 'burnt') g = pxBiscuit(o); else if (o.leads) g = pxCMS(o);
   else if (o.label === 'une barrette') g = pxBarrette(o); else if (o.label === 'la pastille') g = pxPastille(o); else if (o.kind === 'fini' || o.kind === 'brut') g = pxPieceTour(o);
-  else if (o.kind === 'part' || o.kind === 'blank') g = pxTole(o); else if (o.label === 'un bloc') g = pxEtui(o);
+  else if (o.kind === 'part' || o.kind === 'blank') g = pxTole(o); else if (o.label === 'un bloc') g = pxEtui(o); else if (o.color === COL.carton) g = pxCarton(o.sx, o.sy, o.h);
   if (!g) return null;
   pxOmbres(g); g.matrixAutoUpdate = false; return g;
 }

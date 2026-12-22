@@ -3516,7 +3516,7 @@ function buildEnv(R) {
   };
   // Grandes surfaces (sol, plateaux) : une teinte de jour et une teinte de nuit, appliquées par applyTheme
   const surf = (m, night) => { (T.surf = T.surf || []).push({ m, day: m.color.clone(), night: col(night) }); return m; };
-  const legs = (pts, s, hgt, z0, mat) => pts.map(([x, y]) => box(s, s, hgt, mat, x, y, z0 - hgt / 2));
+  const legs = (pts, s, hgt, z0, mat) => [pxPiedsTable(pts, s, z0, z0 - hgt, mat)];
   const rect = (x0, y0, x1, y1, r) => [[x0 + r, y0 + r, r], [x1 - r, y0 + r, r], [x0 + r, y1 - r, r], [x1 - r, y1 - r, r]];
   R.gridMat = c.paper ? new THREE.MeshStandardMaterial({ color: col('#CDCDC9'), roughness: 1, metalness: 0, envMapIntensity: 0.4 }) : new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false });
   R.gridZ = c.z || 0;                                         // hauteur du quadrillage dans le repère base (0 pour les robots posés sur leur plan)
@@ -4636,7 +4636,6 @@ function wkCtx(R, g) {
   const dark = wkMat('#23262B', { r: 0.95 }), goalL = T.wkLine;
   const loop = (pts, z, dashed) => { const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts.map(p => V3(p[0], p[1], z))), dashed ? T.wkLineD : goalL); l.computeLineDistances(); l.renderOrder = 3; g.add(l); return l; };
   return {
-    tslab(x0, x1, y0, y1, z0, z1, kind, o = {}) { bx(x0, x1, y0, y1, z0, z1, wkMat(o.tint || '#FFFFFF', { map: wkTex(kind), r: o.r ?? 0.7, m: o.m ?? 0.1 })); },
     pocket(cx, cy, z, hl, hw, yaw) {
       const sh = new THREE.Shape([[-hl - 3, -hw - 3], [hl + 3, -hw - 3], [hl + 3, hw + 3], [-hl - 3, hw + 3]].map(p => new THREE.Vector2(...p))); sh.holes.push(new THREE.Path([[-hl, -hw], [-hl, hw], [hl, hw], [hl, -hw]].map(p => new THREE.Vector2(...p))));
       const m = at(new THREE.Mesh(new THREE.ShapeGeometry(sh), dark), cx, cy, z + 1.2); m.rotation.z = yaw * DEG; m.receiveShadow = true; g.add(m);
@@ -4653,9 +4652,8 @@ function wkCtx(R, g) {
 function wkObjMesh(o) {
   const g = new THREE.Group(), mat = wkMat(o.color, { r: o.metal ? 0.32 : 0.62, m: o.metal ? 0.85 : 0.05 });
   if (o.shape === 'box') {
-    const kr = o.color === COL.carton, top = o.tex ? wkMat('#FFFFFF', { map: wkTex(o.tex), r: 0.8 }) : null;
-    g.add(rbox(o.sx, o.sy, o.h, kr ? wkMat('#FFFFFF', { map: wkTex('kraft'), r: 0.85 }) : top ? [mat, mat, mat, mat, top, mat] : mat, 0, 0, o.h / 2, 2.5));
-    if (kr) { const tp = wkMat('#B4925E', { r: 0.35 }); g.add(box(o.sx + 0.6, 16, 1, tp, 0, 0, o.h + 0.3), box(0.6, 16, o.h * 0.35, tp, o.sx / 2 + 0.3, 0, o.h * 0.825), box(0.6, 16, o.h * 0.35, tp, -o.sx / 2 - 0.3, 0, o.h * 0.825), box(o.sx * 0.55, 0.6, o.h * 0.42, wkMat('#FFFFFF', { map: wkTex('label'), r: 0.6 }), -o.sx * 0.12, -o.sy / 2 - 0.3, o.h * 0.42)); }
+    const top = o.tex ? wkMat('#FFFFFF', { map: wkTex(o.tex), r: 0.8 }) : null;
+    g.add(rbox(o.sx, o.sy, o.h, top ? [mat, mat, mat, mat, top, mat] : mat, 0, 0, o.h / 2, 2.5));
     if (o.band) g.add(box(o.sx + 0.6, o.sy + 0.6, o.h * 0.2, wkMat(o.band, { r: 0.4 }), 0, 0, o.h * 0.62));
   }
   else if (o.dome) { const b = o.h * 0.55; g.add(cyl('z', o.r, b, mat, { f: 1 })); const d = new THREE.Mesh(geo('dome', () => new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2)), mat); d.scale.set(o.r, o.r, o.h - b); d.position.z = b; g.add(d); }

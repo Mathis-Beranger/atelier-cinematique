@@ -124,7 +124,7 @@ POSTES.colle = function (c, g) {
   // Mise en position : trois pions fixes, deux poussoirs à ressort en face (principe isostatique 3-2-1)
   A(pxPl([124, 326, -86, 106, 0, 1.2], pxm('aluD'), { r: 6, b: 0.3, holes: [[132, -78, 2.6], [318, -78, 2.6], [132, 98, 2.6], [318, 98, 2.6]] })); [[132, -78], [318, -78], [132, 98], [318, 98]].forEach(([x, y]) => A(pxVis(2.3, [x, y, 0.9], [0, 0, 1])));
   const bos = [[164, -46], [286, -46], [164, 66], [286, 66], [225, 66], [225, -46]];
-  A(at(usine('px-coque', pxm('abs'), u => {
+  A(at(usine('px-coque', pxm('absG'), u => {
     u.plaque(pxRR(170, 160, 12, 8), 1.4, { c: 0.35, poches: [{ P: pxRR(137, 127, 6, 6), h: 0.95, dans: [] }] });
     [-41, -14, 14, 41].forEach(x => u.plaque([[x - 0.7, -62], [x + 0.7, -62], [x + 0.7, 62], [x - 0.7, 62]], 0.75, { z: 0.4, c: 0.12 })); [-34, 0, 34].forEach(y => u.plaque([[-67, y - 0.7], [67, y - 0.7], [67, y + 0.7], [-67, y + 0.7]], 0.7, { z: 0.4, c: 0.12 }));
     bos.forEach(([x, y]) => u.plaque(cercle(x - 225, y - 10, 5.2, 28), 1, { z: 0.4, c: 0.25, trous: [{ x: x - 225, y: y - 10, r: 2.4, n: 20, prof: 0.9 }] }));
@@ -132,7 +132,7 @@ POSTES.colle = function (c, g) {
   }), 225, 10, 1.2));
   bos.forEach(([x, y]) => A(at(pxRev([[1.5, 1.6], [2.4, 1.6], [2.4, 2.72], [1.5, 2.72], [1.5, 1.6]], pxm('brass'), { f: 0.12, open: true, seg: 20 }), x, y, 0), false));
   for (let k = 0; k < 7; k++) A(pxBox(18, 1.5, 0.3, pxm('hole'), 252, 19 + k * 3.2, 1.75, 0.1), false);                              // ouïes du haut-parleur
-  A(pxPlan(34, 13, pxTexMat('lab-coque', 272, 104, (x, w, h) => { x.fillStyle = '#2A2D31'; x.fillRect(0, 0, w, h); x.fillStyle = '#5B6067'; x.font = 'bold 30px sans-serif'; x.fillText('>ABS<', 12, 42); x.font = '22px sans-serif'; x.fillText('CQ-15 AR  ind. C', 12, 80); }, { roughness: 0.6 }), 184, 27.5, 1.68), false);      // marquage matière moulé
+  A(pxPlan(34, 13, pxTexMat('lab-coque', 272, 104, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = 'rgba(40,44,50,0.62)'; x.font = 'bold 30px sans-serif'; x.fillText('>ABS<', 12, 42); x.font = '22px sans-serif'; x.fillText('CQ-15 AR  ind. C', 12, 80); }, { roughness: 0.6, transparent: true }), 184, 27.5, 1.68), false);      // marquage matière moulé
   [[136.4, -30], [136.4, 52], [186, -73.6]].forEach(([x, y]) => A(at(pxRev([[3.6, 1.2], [3.6, 5.2, 1], [2.4, 6.4]], pxm('steel'), { f: 0.3, seg: 24 }), x, y, 0)));
   [[318, 10, 0], [225, 98, 1]].forEach(([x, y, k]) => { const d = k ? [0, -1, 0] : [-1, 0, 0]; A(pxBox(k ? 16 : 9, k ? 9 : 16, 5, pxm('oxide'), x + (k ? 0 : 1), y + (k ? 1 : 0), 3.7, 0.8)); A(at(pxDir(pxRev([[1.8, 0], [1.8, 4], [0.9, 4.9]], pxm('steel'), { f: 0.2, seg: 16 }), d), x - (k ? 0 : 3.2), y - (k ? 3.2 : 0), 2.9)); [-5, 5].forEach(e => A(pxVis(1.6, [x + (k ? e : 1), y + (k ? 1 : e), 6.2], [0, 0, 1]))); });
   pxDoseur(A, -98, -338); c.tag(-98, -298, 140, 'cartouche de colle');
@@ -177,7 +177,7 @@ POSTES.pate = function (c, g) {
     pistes: [...Array.from({ length: 12 }, (_, k) => [0.5, [199 + k * 5.6, 76], [199 + k * 5.6, 71 - Math.abs(k - 5.5) * 0.4], [262 + k * 1.5, 62 - k * 1.5 - (k > 7 ? 0 : 1)], [284 + (k % 4), 8 - k * 1.45], [292, 8 - k * 1.45]]),
       ...[[170, -50], [230, -50], [290, -50]].map(([a, b], k) => [3.2, [a, b + 8], [a, b + 18 + 4 * k], [a + 8, b + 26 + 4 * k], [a + 8, 12], [a, 20 + 2 * k], [a, 42]]), [2.4, [152, -30], [160, -38], [162, -50]], [2.4, [152, 30], [160, 38], [162, 50]],
       ...[0, 1, 2, 3].map(k => [0.5, [305 - 4 + k * 2.4, -10], [305 - 4 + k * 2.4, -22 - k], [298 + k * 3, -34]]), [1.2, [178, -62], [178, -70], [290, -70], [290, -58]], [1.2, [178, 62], [184, 68], [284, 68], [290, 60]]] }), { r: 4, b: 0.15, holes: [[150, -80, 3.2], [310, -80, 3.2], [150, 80, 3.2], [310, 80, 3.2]] }), 180, 180));
-  PADS.forEach(p => A(pxBox(14, 14, 0.7, pxm('gold'), p[0], p[1], 1.85, 0.3), false));
+  PADS.forEach(p => A(pxBox(14, 14, 0.7, pxm('tin'), p[0], p[1], 1.85, 0.3), false));
   [[150, -80], [310, -80], [150, 80], [310, 80]].forEach(([x, y]) => A(at(pxRev([[5.2, 1.6], [5.2, 1.75], [3.2, 1.75], [3.2, 1.6]], pxm('tin'), { f: 0, open: true, seg: 20 }), x, y, 0), false));
   A(pxBox(16, 16, 2.2, pxm('epoxy'), 305, 0, 2.7, 0.5)); for (let k = 0; k < 6; k++) [-1, 1].forEach(s => { A(pxBox(1, 2.4, 0.6, pxm('tin'), 299 + k * 2.4, s * 9, 1.9, 0.1), false); A(pxBox(2.4, 1, 0.6, pxm('tin'), 305 + s * 9, -6 + k * 2.4, 1.9, 0.1), false); });
   [[150, -30], [150, 30], [305, -40], [305, 40]].forEach(([x, y], k) => A(pxBox(k < 2 ? 5 : 3, k < 2 ? 3 : 5, 2, pxm(k % 2 ? 'tin' : 'bronze'), x, y, 2.6, 0.5)));
@@ -233,18 +233,24 @@ POSTES.vissage = function (c, g) {
   for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + 0.5; A(pxVis(2.2, [300 + 27 * Math.cos(a), -200 + 27 * Math.sin(a), 52.6], [0, 0, 1])); }
   [[222, -272], [378, -272], [222, -128], [378, -128]].forEach(([x, y]) => A(at(pxRev([[6, 20], [6, 31, 1], [4.4, 34]], pxm('steel'), { f: 0.4, seg: 20 }), x, y, 0)));
   SCREWS.forEach((p, k) => c.tag(p[0] + (k === 1 || k === 2 ? 24 : -24), p[1] + (k < 2 ? 20 : -20), 46, String(k + 1)));
-  // Distributeur de vis : carter, rail vibrant et ses vis, voyant, étiquette
-  A(pxPl([420, 480, -60, 20, 0, 84], pxm('paintB'), { r: 5, b: 1.5 })); A(pxPl([424, 476, -56, 16, 84, 90], pxm('abs'), { r: 4, b: 1 }));
+  // Distributeur de vis : carter en tôle, trémie vitrée et ses vis en vrac, rail vibrant et ses vis rangées, voyant, étiquette, câble
+  A(pxPl([420, 480, -60, 20, 5, 9], pxm('aluD'), { r: 4, b: 0.6 })); [[428, -52], [472, -52], [428, 12], [472, 12]].forEach(([x, y]) => A(at(pxRev([[5, 0], [6, 1], [6, 5]], pxm('rubber'), { f: 0.4, seg: 20 }), x, y, 0)));
+  A(pxPl([422, 478, -57, 18, 9, 44], pxm('paint'), { r: 4, b: 1 })); [[422, 424.5, -57, 18], [475.5, 478, -57, 18], [424.5, 475.5, 15.5, 18]].forEach(([a, b, d, e]) => A(pxBox(b - a, e - d, 40, pxm('paint'), (a + b) / 2, (d + e) / 2, 64, 0.8)));
+  A(pxBox(51, 71, 1.5, pxm('steelS'), 450, -21, 45, 0.3), false); { const v = pxBox(51, 2.4, 38, pxm('pcF'), 450, -55.6, 64, 0.8); v.renderOrder = 2; A(v, false); [[426, 47], [474, 47], [426, 81], [474, 81]].forEach(([x, z]) => A(pxVis(1.6, [x, -56.8, z], [0, -1, 0], pxm('tin')))); }
+  { const r = seeded(17), v = pxRev([[2.6, -9], [2.6, 0], [5, 0], [5, 5, 0.7]], pxm('oxide'), { f: 0.15, seg: 12 }); for (let k = 0; k < 46; k++) { const n = k / 46, m = new THREE.Mesh(v.geometry, v.material); m.rotation.set(1.2 + r() * 0.9, r() * 0.8 - 0.4, r() * 6.3); m.position.set(434 + r() * 32, -44 + 8 * n + r() * 40 * (1 - 0.5 * n), 51 + 22 * n * n + r() * 3); A(m); } }
+  A(pxPl([420, 480, -60, 20, 84, 90], pxm('abs'), { r: 4, b: 1 })); [[426, -54], [474, -54], [426, 14], [474, 14]].forEach(([x, y]) => A(pxVis(1.8, [x, y, 90], [0, 0, 1], pxm('tin'))));
   A(pxPl([430, 470, -50, 10, 90, 96], pxm('steelS'), { r: 2, b: 0.5, cuts: [pxRect(450, -20, 3, 26, 0, 1)] })); A(pxBox(5, 50, 1, pxm('hole'), 450, -20, 92, 0.2), false);
-  for (let k = 0; k < 6; k++) A(at(pxRev([[2.8, 0], [2.8, 2.4, 0.5]], pxm('oxide'), { f: 0.3, seg: 12 }), 450, -42 + k * 8.5, 95.4));
-  A(at(pxDir(pxRev([[4, 0], [4, 1.6]], pxLed('#3BE37A', 1.1), { f: 0.4, seg: 16 }), [-1, 0, 0]), 419.8, -40, 66)); A(pxBox(1, 26, 12, pxm('absW'), 419.6, -8, 62, 0.4), false);
+  for (let k = 0; k < 6; k++) A(at(pxRev([[2.8, 0], [2.8, 2.4, 0.5]], pxm('oxide'), { f: 0.3, seg: 16 }), 450, -42 + k * 8.5, 95.4));
+  A(at(pxDir(pxRev([[4, 0], [4, 1.6]], pxLed('#3BE37A', 1.1), { f: 0.4, seg: 16 }), [0, -1, 0]), 432, -57, 27)); A(at(pxDir(pxRev([[5.4, 0], [5.4, 1.4], [4.4, 1.6], [4.4, 4, 0.8]], pxm('absG'), { f: 0.3, seg: 24 }), [0, -1, 0]), 445, -57, 27));
+  A(pxFace(22, 15, pxTexMat('lab-dv', 176, 120, (x, w, h) => { x.fillStyle = '#E4E7EA'; x.fillRect(0, 0, w, h); x.fillStyle = '#2468A8'; x.fillRect(0, 0, w, 34); x.fillStyle = '#fff'; x.font = 'bold 24px sans-serif'; x.fillText('DV-6', 10, 25); x.fillStyle = '#1E2126'; x.font = '17px sans-serif'; x.fillText('M6 × 16', 10, 62); x.fillText('24 V  0,8 A', 10, 88); }, { roughness: 0.45 }), 464, -57.3, 27), false);
+  pxPresseEtoupe(A, [478, 6, 24], [1, 0, 0], 2.2); A(pxTuyau([[486, 6, 24], [496, 7, 22], [503, 9, 12], [505, 10, -1]], 2.2, pxm('puN'))); pxPasse(A, 505, 10, 0, 2.2);
   c.tag(450, -20, 104, 'distributeur de vis');
 };
 POSTES.etui = function (c, g) {
   const A = pxAdd(g);
   c.belt(-60, 420, -345, -255, 60);
   // Plateau thermoformé (trois alvéoles : vraies poches) sur un petit châssis en profilés
-  [[288, 103], [412, 103], [288, 157], [412, 157]].forEach(([x, y]) => pxProfil(A, [x, y, 0], [x, y, 37], 14));
+  [[288, 103], [412, 103], [288, 157], [412, 157]].forEach(([x, y]) => { pxProfil(A, [x, y, 5], [x, y, 37], 14); A(at(pxRev([[8, 0], [9, 1], [9, 4], [7.4, 5]], pxm('rubber'), { f: 0.5, seg: 24 }), x, y, 0)); });
   A(pxPl([280, 420, 95, 165, 37, 43], pxm('alu'), { r: 3, b: 0.8 }));
   A(pxPl([280, 420, 95, 165, 43, 45], pxm('absW'), { r: 5, b: 0.3 }));
   A(pxPl([280, 420, 95, 165, 45, 49], pxm('absW'), { r: 5, b: 0.9, cuts: this.cells.map(x => pxRect(x, 130, 24, 14, 90, 3)) }));
@@ -294,7 +300,13 @@ POSTES.tour = function (c, g) {
   A(pxBox(4, 22, 4, pxm('gold'), 62, 426, 250, 0.4));
   A(pxTuyau([[60, 560, 470], [50, 520, 462], [36, 490, 420], [24, 476, 372]], 3, pxm('pp')));
   // Pupitre : boîtier, écran, clavier, arrêt d'urgence, départ cycle (s'allume pendant l'usinage), manivelle
-  A(pxBox(72, 34, 232, F, 196, 313, 365, 5));
+  A(pxBox(72, 34, 232, F, 196, 313, 365, 5)); [278, 452].forEach(z => { A(pxBox(14, 18, 26, F, 155, 336, z, 2)); A(at(pxRev([[6, -17], [6, 17]], pxm('tin'), { f: 0.6, seg: 20 }), 155, 324, z)); });      // charnières du pupitre sur le flanc
+  A(pxTuyau([[196, 326, 248], [196, 334, 236], [186, 346, 226], [160, 352, 222], [149, 352, 222]], 7, pxm('rubber'))); pxPresseEtoupe(A, [150, 352, 222], [1, 0, 0], 6.4);
+  // Tôlerie : vis des panneaux, ouïes et trappe du socle, interrupteur général, pictogramme de danger
+  [[-142, 170], [-142, 350], [-98, 170], [142, 170], [142, 350], [98, 170], [-98, 480], [98, 480]].forEach(([x, z]) => A(pxVis(3, [x, 330, z], [0, -1, 0], pxm('tin'))));
+  for (let k = 0; k < 7; k++) A(pxBox(1.2, 90, 4, pxm('hole'), 170.1, 420, 50 + k * 10, 0.4), false); A(pxBox(2, 96, 104, F, 170.6, 560, 82, 1)); [[518, 36], [602, 36], [518, 128], [602, 128]].forEach(([y, z]) => A(pxVis(2.6, [171.6, y, z], [1, 0, 0], pxm('tin'))));
+  A(pxBox(2.4, 34, 34, pxm('paintY'), 151.2, 584, 480, 1.5)); A(at(pxDir(pxRev([[12, 0], [12, 6, 1.4], [6, 7], [6, 14, 2]], pxm('paintR'), { f: 0.6, seg: 28 }), [1, 0, 0]), 152.4, 584, 480)); A(pxBox(6, 6, 28, pxm('paintR'), 166, 584, 480, 2));
+  A(pxFace(30, 27, pxTexMat('lab-main', 160, 144, (x, w, h) => { x.fillStyle = '#F2C200'; x.strokeStyle = '#111'; x.lineWidth = 9; x.lineJoin = 'round'; x.clearRect(0, 0, w, h); x.beginPath(); x.moveTo(80, 10); x.lineTo(152, 134); x.lineTo(8, 134); x.closePath(); x.fill(); x.stroke(); x.fillStyle = '#111'; x.fillRect(42, 112, 76, 9); x.fillRect(60, 60, 40, 9); [0, 1, 2, 3].forEach(k => x.fillRect(62 + k * 10, 78, 7, 26)); x.fillRect(60, 72, 40, 10); }, { roughness: 0.45, transparent: true }), 120, 329.6, 400), false);
   { const e = pxEcran('lab-cn', 256, 192, (x, w, h) => { x.fillStyle = '#0B1E2C'; x.fillRect(0, 0, w, h); x.fillStyle = '#1F6FB5'; x.fillRect(0, 0, w, 24); x.fillStyle = '#fff'; x.font = 'bold 15px monospace'; x.fillText('AUTO   O0118  N0240', 8, 17);
       x.fillStyle = '#9FE2FF'; x.font = 'bold 26px monospace'; x.fillText('X   42.000', 12, 62); x.fillText('Z -118.350', 12, 94); x.font = '15px monospace'; x.fillStyle = '#D5E9F5'; ['G01 X42. Z-118.35 F0.2', 'G00 X80. Z5.', 'M05 M09', 'M30'].forEach((t, k) => x.fillText(t, 12, 122 + k * 18)); x.fillStyle = '#3BE37A'; x.fillText('S1800', 190, 60); });
     A(pxBox(64, 1.6, 50, pxm('abs'), 196, 296.6, 432, 1), false); A(pxFace(58, 44, e, 196, 295.7, 432), false);
@@ -307,6 +319,14 @@ POSTES.tour = function (c, g) {
   A(at(pxDir(pxRev([[12, 0], [12, 4, 1], [4, 5], [4, 9]], pxm('abs'), { f: 0.6, seg: 28 }), [0, -1, 0]), 196, 296, 276));
   g.userData.lathe = { door, spin, lamp, s: 0, t: 0, done: false, w: 0 }; c.tag(0, 330, 560, 'tour');
 };
+// Faisceau de la torche redessiné pour la posture q : courbe d'Hermite de la sortie de la torche (pxTorche) au dévidoir ; la force des tangentes est cherchée pour que sa longueur reste L
+function pxFaisceau(R, F, q) {
+  if (F.q && q.every((v, i) => v === F.q[i])) return; F.q = q.slice();
+  const j6 = R.body.tcp.parent, u = F.u || (F.u = { M: new THREE.Matrix4(), I: new THREE.Matrix4(), p: V3(), t: V3() }), P = F.P, n = P.length - 1; j6.updateWorldMatrix(true, false); u.M.multiplyMatrices(u.I.copy(R.g3.matrixWorld).invert(), j6.matrixWorld);
+  u.p.set(R.D6 - (R.D6 - 53 + 44), 0, 76).applyMatrix4(u.M); u.t.set(-26, 0, 8).normalize().transformDirection(u.M);      // bout de la partie rigide de pxTorche, dans le repère de la bride
+  const pose = k => { let L = 0; for (let i = 0; i <= n; i++) { const s = i / n, a = s * s, b = a * s; P[i].set(0, 0, 0).addScaledVector(u.p, 2 * b - 3 * a + 1).addScaledVector(u.t, (b - 2 * a + s) * k).addScaledVector(F.but, 3 * a - 2 * b).addScaledVector(F.vers, (a - b) * k); if (i) L += P[i].distanceTo(P[i - 1]); } return L; };
+  let a = 100, b = 3200; for (let i = 0; i < 14; i++) { const k = (a + b) / 2; if (pose(k) < F.L) a = k; else b = k; } F.m.userData.maj(P);
+}
 POSTES.soudure = function (c, g) {
   const A = pxAdd(g);
   // Table de soudage perforée (trame de 25 mm) sur piètement en tube, assemblage pointé, quatre brides à visser
@@ -314,7 +334,7 @@ POSTES.soudure = function (c, g) {
   A(pxPl([300, 560, -150, 150, 176, 200], pxm('oxide'), { r: 3, b: 1.2, holes }));
   [[318, -132], [542, -132], [318, 132], [542, 132]].forEach(([x, y]) => { A(pxBox(30, 30, 152, pxm('paintD'), x, y, 100, 3)); pxPied(A, x, y, 0, 26); });
   [-132, 132].forEach(y => A(pxBox(196, 24, 24, pxm('paintD'), 430, y, 60, 3))); [318, 542].forEach(x => A(pxBox(24, 236, 24, pxm('paintD'), x, 0, 60, 3)));
-  A(pxPl([340, 520, -90, 90, 200, 208], pxm('steelS'), { r: 1.5, b: 0.6 })); A(pxBox(140, 8, 80, pxm('steelS'), 430, 0, 248, 0.8));
+  A(pxPl([340, 520, -90, 90, 200, 208], pxm('steel'), { r: 1.5, b: 0.6 })); A(pxBox(140, 8, 80, pxm('steel'), 430, 0, 248, 0.8));      // tôles meulées, prêtes à souder
   [[365, -5.2], [495, -5.2], [365, 5.2], [495, 5.2]].forEach(([x, y]) => A(pxBox(7, 3.4, 3.4, pxm('cast'), x, y, 209.6, 1.4), false));     // points de pointage
   [[350, -82], [350, 62], [490, -82], [490, 62]].forEach(([x, y]) => {
     A(pxBox(20, 20, 6, pxm('oxide'), x + 10, y + 10, 211, 1.5)); A(at(pxRev([[4.5, 214], [4.5, 246]], pxm('steelS'), { f: 0.3, seg: 14 }), x + 10, y + 10, 0));
@@ -325,11 +345,22 @@ POSTES.soudure = function (c, g) {
     A(at(pxRev([[95.4, 880], [95.4, 900, 40], [40.4, 1010, 30], [34.4, 1040]], pxc('paint', '#2F6B45'), { f: 2, open: true, seg: 48 }), x, y, 0), false);
     A(at(pxRev([[16, 1052], [16, 1090, 3], [10, 1096], [10, 1110]], pxm('brass'), { f: 1.5, seg: 20 }), x, y, 0)); A(at(pxDir(pxRev([[10, 0], [10, 40, 2], [14, 44], [14, 70, 3]], pxm('brass'), { f: 1.5, seg: 20 }), [0, -1, 0]), x, y - 12, 1082));
     [-1, 1].forEach(s => A(at(pxDir(pxRev([[22, 0], [22, 12, 2], [18, 14]], pxm('tin'), { f: 1, seg: 28 }), [0, -1, 0]), x + s * 26, y - 70, 1100 + s * 6)));
-    A(pxTuyau([[x, y - 84, 1082], [x + 10, y - 110, 1060], [x + 34, y - 124, 700], [x + 44, y - 116, 260], [x + 70, y - 100, 30], [x + 130, y - 40, 8], [x + 190, y + 60, 8], [x + 262, y + 128, 10]], 5, pxm('rubber')));
-    A(pxBox(30, 30, 1100, pxm('paintD'), x, y + 112, 550, 4)); A(pxBox(240, 30, 30, pxm('paintD'), x, y + 112, 500, 4)); A(pxBox(240, 30, 30, pxm('paintD'), x, y + 112, 1000, 4)); A(pxBox(240, 4, 16, pxm('tin'), x, y - 96, 760, 2)); }
+    A(pxTuyau([[x, y - 84, 1082], [x + 10, y - 110, 1062], [x + 70, y - 110, 960], [x + 126, y - 60, 800], [x + 142, y + 10, 712], [x + 160, y + 56, 686], [x + 186, y + 60, 684]], 5, pxm('rubber'))); pxPresseEtoupe(A, [x + 201, y + 60, 684], [-1, 0, 0], 5);      // jusqu'au flanc du dévidoir
+    pxPlatine(A, x, y + 113, 0, 30, pxm('paintD')); A(pxBox(30, 30, 1092, pxm('paintD'), x, y + 113, 554, 4)); [420, 840].forEach(z => A(pxBox(240, 30, 30, pxm('paintD'), x, y + 113, z, 4)));
+    const mail = geo('px-maillon', () => { const k = new THREE.TorusGeometry(4.6, 1.5, 6, 14); k.scale(1.45, 1, 1); return k; }), ch = [], rc = 97.6, zc = 840;      // chaîne d'arrimage : du râtelier au râtelier, plaquée sur la moitié avant de la bouteille
+    for (let k = 0; k <= 8; k++) ch.push([rc + 6 * (1 - k / 8), 94 * (1 - k / 8)]); for (let k = 1; k < 36; k++) ch.push([rc * Math.cos(k / 36 * Math.PI), -rc * Math.sin(k / 36 * Math.PI)]); for (let k = 0; k <= 8; k++) ch.push([-rc - 6 * k / 8, 94 * k / 8]);
+    ch.slice(0, -1).forEach(([a, b], k) => { const [e, f] = ch[k + 1], m = at(new THREE.Mesh(mail, pxm('tin')), x + (a + e) / 2, y + (b + f) / 2, zc); m.rotation.set(k % 2 ? 0 : Math.PI / 2, 0, 0); m.rotation.order = 'ZYX'; m.rotation.z = Math.atan2(f - b, e - a); A(m); });
+    [-1, 1].forEach(s => A(at(pxDir(pxRev([[4, 0], [7, 0], [7, 5], [3, 5], [3, 9]], pxm('tin'), { f: 0.4, seg: 6 }), [0, -1, 0]), x + s * 104, y + 98, zc))); }
   // Source de courant et dévidoir de fil : modèles réels (DAIHEN Welbee P352L, CM-7403) ; en attendant le pack, un volume simple
   { const at0 = new THREE.Group(); at0.add(pxBox(180, 240, 520, pxm('paintB'), 0, 0, 260, 10), pxBox(140, 2, 170, pxm('abs'), 0, -121, 385, 2)); pxOmbres(at0); at0.position.set(-250, 500, 0); g.add(at0);
-    pxModele(g, 'soudage_source', { x: -250, y: 610, z: 0, attente: at0 }); pxModele(g, 'soudage_devidoir', { x: -250, y: 610, z: 646 }); c.tag(-250, 240, 700, 'source de soudage'); }
+    pxModele(g, 'soudage_source', { x: -250, y: 610, z: 0, attente: at0 }); pxModele(g, 'soudage_devidoir', { x: -250, y: 610, z: 646, rz: 180 });      // prise de la torche (φ 38 en x = 52, z = 115 du modèle) vers le robot, bobine derrière
+    c.tag(-250, 240, 700, 'source de soudage'); }
+  // Câble de masse : de la source à la pince serrée sur la table
+  A(pxTuyau([[-130, 256, 190], [-130, 222, 176], [-128, 205, 90], [-112, 208, 12], [0, 236, 7], [170, 222, 7], [300, 196, 9], [346, 186, 60], [350, 184, 150], [350, 178, 186]], 5.5, pxm('rubber'))); A(at(pxDir(pxRev([[9, 0], [9, 18, 2], [6.5, 26]], pxm('abs'), { f: 0.6, seg: 24 }), [0, -1, 0]), -130, 257, 190));
+  A(pxBox(22, 34, 5, pxm('brass'), 350, 148, 202.5, 1)); A(pxBox(22, 34, 5, pxm('brass'), 350, 148, 173.5, 1)); A(pxBox(22, 6, 34, pxm('brass'), 350, 166, 188, 1)); A(at(pxRev([[4, -14], [4, 0], [8, 0.4], [8, 5, 0.8]], pxm('tin'), { f: 0.4, seg: 6 }).rotateX(Math.PI), 350, 146, 171)); A(at(pxDir(pxRev([[7.5, 0], [7.5, 16, 2]], pxm('tin'), { f: 0.6, seg: 24 }), [0, 0.35, -1]), 350, 172, 194));
+  // Faisceau de la torche (gaz, fil, courant, commande) : souple, de longueur constante, il suit le robot (wkAnim, pxFaisceau) jusqu'à la prise du dévidoir
+  { const m = pxTuyauVif(48, 8, pxm('rubber'), pans(12)); m.castShadow = m.receiveShadow = true; g.add(m); g.userData.torche = { m, but: V3(-302, 300, 762), vers: V3(0, -1, 0.25).normalize(), L: 1150, q: null, P: Array.from({ length: 49 }, () => V3()) };
+    A(at(pxDir(pxRev([[15, 0], [15, 12, 1.5], [12, 14], [12, 40, 3], [9, 52, 2]], pxm('abs'), { f: 0.8, seg: 32 }), [0, -1, 0.25]), -302, 306, 760)); }
 };
 
 // ---------- Delta ----------
@@ -340,16 +371,16 @@ function pxSellette(A, b, zTop, z0 = -1000) {
   A(pxBox(x1 - x0 - 26, 6, 6, pxm('inox'), (x0 + x1) / 2, y0 + 10, z0 + 40, 2)); A(pxBox(x1 - x0 - 26, 6, 6, pxm('inox'), (x0 + x1) / 2, y1 - 10, z0 + 40, 2));
 }
 POSTES.chocolats = function (c, g) {
-  const A = pxAdd(g), cells = this.cells;
+  const A = pxAdd(g), cells = this.cells, OR = pxTexMat('dore', 8, 8, x => { x.fillStyle = '#C99B45'; x.fillRect(0, 0, 8, 8); }, { roughness: 0.38, metalness: 1 }), RG = pxc('carton', '#A81D25');      // carton doré à chaud, carton pelliculé
   c.belt(-260, -140, -300, 300, -840, false, -1000);
   pxSellette(A, [96, 284, -104, 116], -862);
   // Boîte : fond en carton rouge, calage doré à quatre alvéoles (vrais trous), caissettes, couvercle debout derrière avec son ruban
-  A(pxPl([120, 260, -80, 80, -862, -852], pxm('paintR'), { r: 6, b: 1 }));
-  A(pxPl([120, 260, -80, 80, -852, -838], pxm('paintR'), { r: 6, b: 0.8, cuts: [pxRR(132, 152, 3, 2).map(p => [p[0] + 190, p[1]])] }));
-  A(pxPl([124, 256, -76, 76, -852, -840.2], pxm('gold'), { r: 3, b: 0.4, holes: cells.map(p => [p[0], p[1], 17]) }));
+  A(pxPl([120, 260, -80, 80, -862, -852], RG, { r: 6, b: 1 }));
+  A(pxPl([120, 260, -80, 80, -852, -838], RG, { r: 6, b: 0.8, cuts: [pxRR(132, 152, 3, 2).map(p => [p[0] + 190, p[1]])] }));
+  A(pxPl([124, 256, -76, 76, -852, -840.2], OR, { r: 3, b: 0.4, holes: cells.map(p => [p[0], p[1], 17]) }));
   cells.forEach(p => { A(at(pxRev([[14.5, -851.9], [16.8, -841.5], [17.6, -840]], pxc('carton', '#5A3A24'), { f: 0, open: true, seg: 22 }), p[0], p[1], 0), false); A(at(new THREE.Mesh(pxCirc(16.9, 28), pxc('carton', '#4A2C1A')), p[0], p[1], -851.95), false); });
-  { const lid = new THREE.Group(); lid.add(pxBox(140, 5, 146, pxm('paintR'), 0, 0, 73, 2), pxBox(141, 5.6, 12, pxm('gold'), 0, 0, 78, 0.5), pxBox(12, 5.6, 147, pxm('gold'), -30, 0, 73, 0.5));
-    const tx = pxTexMat('lab-choc', 256, 128, (x, w, h) => { x.fillStyle = '#B8262C'; x.fillRect(0, 0, w, h); x.fillStyle = '#E8C56A'; x.font = 'italic bold 40px serif'; x.textAlign = 'center'; x.fillText('Chocolats', w / 2, 62); x.font = '18px serif'; x.fillText('assortiment · 4 pièces', w / 2, 96); }, { roughness: 0.5 });
+  { const lid = new THREE.Group(); lid.add(pxBox(140, 5, 146, RG, 0, 0, 73, 2), pxBox(141, 5.6, 12, OR, 0, 0, 78, 0.5), pxBox(12, 5.6, 147, OR, -30, 0, 73, 0.5));
+    const tx = pxTexMat('lab-choc', 256, 128, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#E8C56A'; x.font = 'italic bold 40px serif'; x.textAlign = 'center'; x.fillText('Chocolats', w / 2, 62); x.font = '18px serif'; x.fillText('assortiment · 4 pièces', w / 2, 96); }, { roughness: 0.4, transparent: true });
     lid.add(pxFace(80, 40, tx, 22, -2.9, 112)); lid.position.set(190, 87, -862); lid.rotation.x = -7 * DEG; pxOmbres(lid); g.add(lid); }
   c.tag(190, 0, -836, 'boîte');
 };

@@ -415,8 +415,9 @@ function opStep(now) {
 // Tour : porte fermée et broche en rotation quand la pièce brute est serrée et le bras sorti ; la porte se rouvre à la fin de l'usinage ou si le bras revient.
 // Arrêt d'urgence : tout se fige (la broche finit de tourner). Mouvement réduit : pas de défilement ni de course, les états changent d'un coup.
 function wkAnim(R, W, q) {
-  const A = W.g && W.g.userData; if (!A || !(A.belts || A.press || A.lathe)) return null;
+  const A = W.g && W.g.userData; if (!A || !(A.belts || A.press || A.lathe || A.torche)) return null;
   const dt = Math.min(0.1, T.dt / 1000) || 0, calme = CALM.matches, arret = !!R.estop, dtm = arret ? 0 : dt, run = !!(playing && playing.R === R && playing.prog); let gl = null;
+  if (A.torche) pxFaisceau(R, A.torche, q);
   if (A.belts) {
     if (A.arrivee !== W.objs) { A.arrivee = W.objs; A.glide = calme ? null : { t: 0, dur: 0.9 }; A.belts.forEach(B => { B.ge = 0; }); }      // pièces neuves : elles arrivent
     const p = A.glide ? Math.min(1, A.glide.t / A.glide.dur) : 1;
