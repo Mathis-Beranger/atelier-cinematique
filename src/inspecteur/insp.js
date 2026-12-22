@@ -36,12 +36,12 @@ const INSP_GRP = { scara: { capot2: { _: 'scara_capot_bras2' }, capot2_dessus: {
         bras1: { _: 'r3_bras1', caoutchouc: 'joint_capot_j1' }, capot_j1: { _: 'r3_capot_j1', acier: 'r3_vis_capot_j1', vis_acier: 'r3_vis_capot_j1' }, couvercle_j2: { _: 'r3_carter_j2' }, bras2: { _: 'r3_bras2', noir_mat: 'joint_capot' } },
   // LR Mate (site) : coques de fonderie et pièces que FANUC démonte
   r6: { embase: { _: 'r6_embase' }, tourelle: { _: 'lr_tourelle' }, bras1: { _: 'lr_bras1' }, couv_piles: { _: 'lr_couvercle_piles' }, panneau_conn: { _: 'lr_panneau_connecteurs', acier: 'lr_connecteur_embase', vis_acier: 'lr_vis_connecteur' },
-         carter_j3: { _: 'lr_carter_j3' }, couvercle_j3: { _: 'lr_couvercle_j3' }, avant_bras: { _: 'r6_avant_bras' }, poignet: { _: 'r6_poignet' } } };
+         carter_j3: { _: 'lr_carter_j3' }, couvercle_j3: { _: 'lr_couvercle_j3' }, avant_bras: { _: 'r6_avant_bras', acier: 'lr_prise_ee', caoutchouc: 'lr_joint_ee' }, poignet: { _: 'r6_poignet' } } };
 const INSP_ORG = { servo: 'servomoteur', hd: 'réducteur harmonique', rv: 'réducteur RV', bloc: 'bloc moteur et réducteur', vis: 'vis à billes cannelée', fha: 'actionneur creux', piles: 'boîtier à piles', plaque: 'plaque du moteur', frein: 'frein' };
 const INSP_SKIP = new Set(['vis|tige', 'vis|gorge_helicoidale', 'vis|cannelure']);       // la tige du SCARA est déjà celle du modèle du robot
 // Couche de la pelure : 0 carénage du robot, 1 carters des actionneurs, 2 mécanismes
 const INSP_L1 = new Set(['servo_carter', 'servo_bride', 'servo_flasque', 'servo_capot', 'servo_plaque', 'bornier', 'connecteur', 'rv_boitier', 'hd_couronne']);
-const INSP_NUES = new Set(['equerre', 'r2_equerre', 'equerre_moteur', 'r3_vis_bride']);       // équerres et platines nues : elles ne cachent rien, la pelure ne les efface pas
+const INSP_NUES = new Set(['equerre', 'r2_equerre', 'equerre_moteur', 'r3_vis_bride', 'lr_vis_semelle', 'lr_rondelle_semelle', 'lr_connecteur_embase', 'lr_prise_ee', 'lr_joint_ee']);       // équerres, platines, fixations et prises nues : elles ne cachent rien, la pelure ne les efface pas
 Object.values(ORG).forEach(o => { (o.l1 || []).forEach(k => INSP_L1.add(k)); Object.assign(FICHES, o.fiches); });   // composants réels : carters, fiches de leur fiche
 // Sous-ensembles d'un organe : ceux de sa fiche de composant s'il en a, sinon ceux de sa famille
 const INSP_SUBS_MOD = new Map();

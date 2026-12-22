@@ -53,7 +53,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
 from glbio import charger, accesseur, Ecrivain, compacter, emballer, est_compact
-from visserie import poser_vis, tete_chc
+from visserie import poser_vis, tete_chc, tete_hex
 from cuisson import cuire
 from carters import (contour_plan, coque, composantes, couper, effacer_marches, extruder, faces_dans_forme, fermer, fleches, garder, nervure, normale_milieu, normales_ponderees, orienter, percer,
                      percer_forme, reparer_trous, revolution, sans_eclats, souder)
@@ -1423,6 +1423,7 @@ LR_J3_ALESAGE = 34.8                                 # trou du bossage : la paro
 LR_J4_CLOISON = dict(x=(36.0, 39.5, 46.3), z=35.0, z0=1.0, centrage=25.05, passage=12.0, vis_m=(35.0, 2.5, 35.0), vis_c=(17.5, 1.25, 8, 0.0))       # vis : rayon du cercle, rayon du trou, …, angle du premier (y vers z)
 # Palier de l'arbre creux de l'axe 4 (roulement 6807, φ 35 × 47 × 7) : bossage de la face avant, dedans, sur l'axe 4 de l'atelier (z = 0)
 LR_J4_PALIER = dict(r=(23.5, 27.0), x=(77.5, 86.0), trou=18.2)
+LR_J3_FENTE = 0.7                                    # jour entre les lèvres du carter et du couvercle (joint torique comprimé entre les deux, déduit)
 LR_J3_JOINT = 1.2                                    # rayon de la section du joint torique (φ 2,4, déduit)
 CAOUTCHOUC = {'name': 'caoutchouc', 'pbrMetallicRoughness': {'baseColorFactor': [0.02, 0.02, 0.022, 1], 'metallicFactor': 0.0, 'roughnessFactor': 0.72}, 'sans_atlas': True}
 
@@ -1473,15 +1474,18 @@ def carter_j3_lrmate(g):
     (xb, zb), rb = LR_J3_BUTEE
     f_bu = Point(s10 * xb + c10 * zb, c10 * xb - s10 * zb).buffer(rb, quad_segs=8)                                               # butée, forme en (z', x')
     # ----- coupe du volume plein en deux moitiés fermées
-    Pc, Nc, Fc = couper(P, N, F, -d, axe=0)
-    corps = fermer(*garder(Pc, Nc, Fc, lambda c: c[:, 0] > -d), 0, -d, -1)
-    couv = fermer(*garder(Pc, Nc, Fc, lambda c: c[:, 0] < -d), 0, -d, +1)
+    # (écartées de LR_J3_FENTE : le joint torique, au milieu de la paroi, porte entre les deux lèvres et se voit au fond de la fente)
+    da, db = d - LR_J3_FENTE / 2, d + LR_J3_FENTE / 2
+    Pc, Nc, Fc = couper(P, N, F, -da, axe=0)
+    corps = fermer(*garder(Pc, Nc, Fc, lambda c: c[:, 0] > -da), 0, -da, -1)
+    Pc, Nc, Fc = couper(P, N, F, -db, axe=0)
+    couv = fermer(*garder(Pc, Nc, Fc, lambda c: c[:, 0] < -db), 0, -db, +1)
     # ----- le corps est percé puis creusé, le couvercle creusé ; chaque chant reste dans le plan de joint
     Pb, Nb, Fb = corps
     for forme, axe, sens in ((f_y, 1, +1), (f_bu, 1, +1), (f_av, 0, +1), (f_c, 1, -1)):
         Pb, Nb, Fb = percer_forme(Pb, Nb, Fb, forme, axe=axe, sens=sens)
-    cp = coque(Pb, Nb, Fb, LR_EP, fond=(0, -1, -d), trous=[(1, f_y), (1, f_bu), (0, f_av), (1, f_c)], cone=0.4, dedans=(corps[0], corps[2]))
-    cv = coque(*couv, LR_EP, fond=(0, +1, -d), cone=0.4, dedans=(couv[0], couv[2]))
+    cp = coque(Pb, Nb, Fb, LR_EP, fond=(0, -1, -da), trous=[(1, f_y), (1, f_bu), (0, f_av), (1, f_c)], cone=0.4, dedans=(corps[0], corps[2]))
+    cv = coque(*couv, LR_EP, fond=(0, +1, -db), cone=0.4, dedans=(couv[0], couv[2]))
     cp, cv = (cp[0], _sous_peau(cp[1], (corps[0], corps[2]))), (cv[0], _sous_peau(cv[1], (couv[0], couv[2])))
     morceaux = {}
     for nom, (e, i) in (('corps', cp), ('couvercle', cv)):
@@ -1847,6 +1851,21 @@ def _peau_nette(P, N, F, seuil=0.5, angle=45.0):
     return P, N, F.ravel()
 
 
+def _chanfreine(poly, z0, z1, c):
+    """Prisme droit d'axe z sur un polygone convexe, de z0 à z1, arête du dessus cassée à 45° sur c. Sans dessous. Rend (P, N, F)."""
+    from shapely.geometry.polygon import orient
+    A = np.asarray(orient(poly.simplify(0.01), 1.0).exterior.coords)[:-1]; n = len(A)
+    t = np.roll(A, -1, 0) - A; t /= np.linalg.norm(t, axis=1)[:, None]; m = np.c_[t[:, 1], -t[:, 0]]                       # normales des côtés, vers l'extérieur
+    u, d = np.roll(m, 1, 0), c * np.ones(n); k = d / (1.0 + (u * m).sum(1)); B = A - (u + m) * k[:, None]                    # contour rentré de c
+    P, N, F = [], [], []
+    for i in range(n):
+        j = (i + 1) % n
+        for Q, nor in (([(*A[i], z0), (*A[j], z0), (*A[j], z1 - c), (*A[i], z1 - c)], (*m[i], 0.0)), ([(*A[i], z1 - c), (*A[j], z1 - c), (*B[j], z1), (*B[i], z1)], (*(m[i] / np.sqrt(2)), np.sqrt(0.5)))):
+            o = len(P); P += Q; N += [nor] * 4; F += [(o, o + 1, o + 2), (o, o + 2, o + 3)]
+    o = len(P); P += [(*b, z1) for b in B]; N += [(0.0, 0.0, 1.0)] * n; F += [(o, o + i, o + i + 1) for i in range(1, n - 1)]
+    return np.asarray(P, float), np.asarray(N, float), np.asarray(F, np.int64)
+
+
 def finitions_lrmate(g):
     """Connecteur EE et ses vis, bouchons des orifices d'air, prises du dos de l'embase en acier, normales de la tourelle (groupes g, modifiés en place). Rend un résumé."""
     from shapely.geometry import Point, Polygon, box
@@ -1860,18 +1879,32 @@ def finitions_lrmate(g):
             dans = (T[..., 2] > z - 1.0).all(1) & (np.hypot(T[..., 0] - cx, T[..., 1] - cy) < E['r']).all(1)
             e = _sous_maillage(p[0], p[1], F, ~dans)
             g[bras][i] = (e[0], e[1], e[2].ravel(), p[3])
+    # connecteur EE : le corps de la CAO est un cylindre plein ; embase à visser DÉDUITE à la même place et au même encombrement (écrou de 24 sur plats, φ 20, 14 mm de haut)
+    dehors = lambda c: ~((c[:, 2] > z + 0.25) & (np.hypot(c[:, 0] - cx, c[:, 1] - cy) < E['r']))
+    for s in {bras, 'seg4'}:
+        r = [(p, np.asarray(p[2], np.int64).reshape(-1, 3)) for p in g[s]]
+        r = [(p, F, dehors(p[0][F].mean(1)) if p[3].get('name') == 'acier' else np.ones(len(F), bool)) for p, F in r]
+        g[s] = [p if k.all() else (*(lambda e: (e[0], e[1], e[2].ravel()))(_sous_maillage(p[0], p[1], F, k)), p[3]) for p, F, k in r if k.any()]
+    filet = [q for i in range(7) for q in ((9.45, z + 6.0 + i), (10.0, z + 6.25 + i), (10.0, z + 6.5 + i), (9.45, z + 6.75 + i))]      # M20 × 1, en anneaux
+    L = [tete_hex((cx, cy, z + 0.6), 24.0, 3.6),
+         revolution((cx, cy), [(10.6, z + 4.0), (10.6, z + 5.1), (10.3, z + 5.4), (9.45, z + 5.4)] + filet + [(9.45, z + 13.2), (9.0, z + 13.7), (8.4, z + 13.7), (8.2, z + 13.5), (8.2, z + 11.0)], 64, ferme=False)]
+    contacts = [(cx + r * np.cos(a + 2 * np.pi * k / n), cy + r * np.sin(a + 2 * np.pi * k / n)) for r, n, a in ((2.3, 3, 0.0), (5.6, 9, 0.2)) for k in range(n)]      # 12 contacts femelles : la fiche est une Hirose RM15WTPZ-12P ([FANUC-LR])
+    G = [revolution((cx, cy), [(14.6, z - 0.1), (14.6, z + 0.4), (14.4, z + 0.6), (11.0, z + 0.6)], 48, ferme=False),
+         _voile(Point(cx, cy).buffer(8.21, quad_segs=12), [(c, 0.95) for c in contacts], 2, z + 11.0, z + 12.3)]                   # joint sous l'écrou ; isolant en retrait, percé
+    L += [revolution(c, [(0.95, z + 12.1), (0.6, z + 12.1), (0.6, z + 9.5), (0.0, z + 9.5)], 14, ferme=False) for c in contacts]
     six = lambda x, y, plats: Polygon([(x + plats / np.sqrt(3) * np.sin(np.radians(60 * k)), y + plats / np.sqrt(3) * np.cos(np.radians(60 * k))) for k in range(6)])      # une pointe vers +y
-    L = []
     for sx in (-1, 1):
-        for sy in (-1, 1):
+        for sy in (-1, 1):                                                            # rondelle à arêtes cassées, tête H à chanfrein conique
             x, y = cx + sx * E['vis'][0], cy + sy * E['vis'][1]
-            L += [_voile(Point(x, y).buffer(4.5, quad_segs=5), [], 2, z - 0.1, z + 0.8), _voile(six(x, y, 7.0), [], 2, z + 0.7, z + 3.6)]
-    for dx, y in E['bouchons']:                                                       # base hexagonale, puis deux moitiés de part et d'autre de la fente
+            L += [revolution((x, y), [(4.5, z - 0.1), (4.5, z + 0.65), (4.35, z + 0.8), (3.0, z + 0.8)], 32, ferme=False), tete_hex((x, y, z + 0.8), 7.0, 2.8)]
+    for dx, y in E['bouchons']:                                                       # joint, base hexagonale, puis deux moitiés chanfreinées de part et d'autre de la fente
         x = cx + dx * E['k']; h = six(x, y, 7.0)
-        L.append(_voile(h, [], 2, z - 0.1, z + 1.9))
-        L += [_voile(h.intersection(box(x - 9, y + s * 5.0 - 4.4, x + 9, y + s * 5.0 + 4.4)), [], 2, z + 1.9, z + 3.0) for s in (-1, 1)]
-    P, N, F = _assembler([(p, n, np.asarray(f, np.int64).reshape(-1, 3)) for p, n, f in L])
-    g[bras].append((P, N, F.ravel(), acier))
+        G.append(revolution((x, y), [(4.3, z - 0.1), (4.3, z + 0.35), (4.1, z + 0.5), (3.0, z + 0.5)], 28, ferme=False))
+        L.append(_voile(h, [], 2, z + 0.4, z + 1.9))
+        L += [_chanfreine(h.intersection(box(x - 9, y + s * 5.0 - 4.4, x + 9, y + s * 5.0 + 4.4)), z + 1.9, z + 3.0, 0.3) for s in (-1, 1)]
+    for M, mat in ((L, acier), (G, CAOUTCHOUC)):
+        P, N, F = _assembler([(p, n, np.asarray(f, np.int64).reshape(-1, 3)) for p, n, f in M])
+        g[bras].append((P, N, F.ravel(), mat))
     if 'seg0' in g and 'embase' not in g:                                             # fichier autonome : la CAO pleine a ses prises dans la peinture
         g['seg0'] = _teindre(g['seg0'], lambda c: (c[:, 0] < LR_PAN_FACE - 0.05) & (c[:, 2] > LR_SEMELLE_Z), acier)
     seg = 'tourelle' if 'tourelle' in g else 'seg1'
