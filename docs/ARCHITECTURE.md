@@ -39,7 +39,7 @@ lue au chargement.
 
 | Dossier | Contenu |
 |---|---|
-| `src/app/` | le cœur, dans l'ordre d'exécution : `01_cinematique` (MGD, MGI, jacobiennes des 5 robots, lois horaires), `02_etat`, `03_panneau` (pupitre « tu règles / le robot calcule »), `04_trajectoires` (MoveJ, MoveL), `05_programme` (programmes de points, outils, **les 15 ateliers `WORKS`**), `06_pilotage_vitesse` (q̇ = J⁺·Ẋ, moindres carrés amortis, espace nul du 3R), `07_lecons` (`MISSIONS`), `08_pupitre`, `09_scene` (scène 3D, construction des robots, organes de l'écorché, zone atteignable), `09_coupe` (écorché en coupe : un plan par segment, par son axe, face à la caméra ; paroi et intérieur des carters de fonderie), `09_chauffe` (préchauffage : les programmes d'ombrage des matières pas encore affichées sont compilés à l'avance par le pilote, en parallèle, sans figer la page), `10_halle`, `11_navigation` (vues, thème, **tests intégrés `selfTest`**, contrôle `debugTCP`), `12_telecommande` (pavé, poignées 3D, repères), `13_ecran` (écran principal : bandeau des cartes moteurs / outil / trajectoire A → B, essais en un clic, jauge de singularité, guide en quatre étapes, menu Plus, panneau des ateliers), `13_ecran_3d` (retours 3D : voile du bras près d'une singularité ou en butée, vecteur vitesse Ẋ, ellipse ou ellipsoïde de vitesse, points A et B déplaçables, une trace par geste), `13_recherche` (recherche Ctrl + K : robots, ateliers, labos, essais, notions, commandes ; une commande rejoue le clic du bouton existant), `14_demarrage` (boucle de rendu, mise en page mesurée) |
+| `src/app/` | le cœur, dans l'ordre d'exécution : `01_cinematique` (MGD, MGI, jacobiennes des 5 robots, lois horaires), `02_etat`, `03_panneau` (pupitre « tu règles / le robot calcule »), `04_trajectoires` (MoveJ, MoveL), `05_programme` (programmes de points, outils, **les 15 ateliers `WORKS`**), `06_pilotage_vitesse` (q̇ = J⁺·Ẋ, moindres carrés amortis, espace nul du 3R), `07_lecons` (`MISSIONS`), `08_pupitre`, `09_scene` (scène 3D, construction des robots, organes de l'écorché, zone atteignable), `09_coupe` (écorché en coupe : un plan par segment, par son axe, face à la caméra ; paroi et intérieur des carters de fonderie), `09_chauffe` (préchauffage : les programmes d'ombrage des matières pas encore affichées sont compilés à l'avance par le pilote, en parallèle, sans figer la page), `09_lots` (pièces fondues par matière, niveaux de détail, carte d'ombres refaite seulement si quelque chose change : § Performances), `10_halle`, `11_navigation` (vues, thème, **tests intégrés `selfTest`**, contrôle `debugTCP`), `12_telecommande` (pavé, poignées 3D, repères), `13_ecran` (écran principal : bandeau des cartes moteurs / outil / trajectoire A → B, essais en un clic, jauge de singularité, guide en quatre étapes, menu Plus, panneau des ateliers), `13_ecran_3d` (retours 3D : voile du bras près d'une singularité ou en butée, vecteur vitesse Ẋ, ellipse ou ellipsoïde de vitesse, points A et B déplaçables, une trace par geste), `13_recherche` (recherche Ctrl + K : robots, ateliers, labos, essais, notions, commandes ; une commande rejoue le clic du bouton existant), `14_demarrage` (boucle de rendu, mise en page mesurée) |
 | `src/styles/` | la feuille de style, par chapitres (jetons de couleur, thème sombre, établi, pupitre, télécommande…) |
 | `src/postes/` | postes de travail, outils et pièces des ateliers, modélisés en code (`POSTES[id]`, `posteObj`) |
 | `src/decor/` | l'usine réelle : lecture du pack `DCR1`, éclairage par image, matières photographiées (`DECOR_LUM`) |
@@ -284,6 +284,7 @@ thème sombre, inspecteur, labos.
 | `?charge=5` | mise au point : charge artificielle par image (ms par mégapixel, puis ms fixes après une virgule), pour voir le mode Auto descendre et remonter |
 | `?matieres=0` | sans les matières photo (comparaison avant / après, machine forte) |
 | `?photo=0`, `?photo=1` | image photographique : jamais, ou même sur une machine modeste (tests, captures ; `window.photoPret` vrai quand elle est terminée) |
+| `?lots=0` | mise au point : chaque pièce dessinée seule (ni fusion, ni niveaux de détail), pour comparer |
 | `#r6` | robot affiché au démarrage |
 
 ## Performances
@@ -304,13 +305,34 @@ Sur le poste de référence : fichier autonome 1,4 s à froid, 0,8 s à chaud ; 
 modèles du robot affiché sont lus d'abord ; les autres robots suivent en tâche de fond, un fichier à la fois, et passent devant dès qu'on
 les choisit.
 
+**Dessiner moins** (`src/app/09_lots.js`). Le modèle reste tel quel dans la scène (une maille par pièce : clic, démontage, fiches,
+animations), mais ce qui est dessiné est regroupé :
+
+- *Pièces fondues.* Les pièces de même matière portées par le même segment deviennent une seule maille, un « lot ». Ce qui bouge
+  est trouvé en faisant bouger le robot à blanc (posture, pince, outils), pas dans une liste. Les pièces d'un lot montré passent sur le
+  calque 30, que les caméras ne dessinent pas. À chaque image, chaque lot est comparé à ses pièces (pose, matière, visibilité,
+  géométrie) : au moindre écart il s'efface et les pièces se redessinent. Appels de dessin divisés par 1,4 à 3, à l'image près.
+- *Niveaux de détail*, sous le palier « haute » seulement et jamais sur une carte dédiée. Un sommet par cellule de 0,6 à 6 mm, placé au
+  mieux des plans de ses faces (quadriques) ; la cellule choisie reste plus petite que 0,7 pixel calculé, donc rien ne saute à
+  l'œil. Le calcul se fait dans un Worker, à la demande. Aux trois paliers bas, un lot plus petit que 1,2 pixel n'est pas dessiné.
+- *Ombres.* La carte d'ombres coûtait autant que l'image. Elle n'est refaite que si un objet qui en projette, la lampe ou un plan de
+  coupe a changé (`ombresSuivies`) : ni au repos, ni quand on tourne autour du robot.
+- *Robots cachés* : leurs nœuds ne sont plus parcourus à chaque image (`parcoursVisible`).
+- *Sans carte graphique* : le sol et les reflets ont des programmes plus courts (`decorSolSimple`, `refletsSimples`), choisis avant la
+  première image, et la résolution baisse d'un cinquième tant que le robot ou la caméra bougent (`qualityMouvement`).
+- *Réducteurs harmoniques.* Les anneaux souples sont déformés sommet par sommet à chaque image (`mecaDeform`, `src/inspecteur/meca.js` :
+  190 000 sommets dans l'inspecteur du 6 axes), sans aucun sinus par sommet : 2 ms par image au lieu d'une vingtaine.
+
+`outils/test_lots_scene.py` compare l'image avec et sans lots (postures, outils, écorché, Schéma, ateliers, inspecteur démonté, coupé,
+animé) ; `outils/mesurer_perf.py --detail` donne les appels, les triangles et le JavaScript par famille d'objets.
+
 **Qualité adaptative.** Avant la première image, la machine est classée d'après ce que le navigateur en dit (`machineClass` :
 rendu logiciel, puce intégrée ancienne, puce intégrée ou carte inconnue, carte dédiée) et le mode Auto part d'un palier adapté
 au nombre de pixels à calculer (`qualityDepart`). Ensuite un régulateur (`qualityPas`) suit le temps réel de chaque image sur
 neuf paliers (`QUALITY_PALIERS`) : descente rapide, remontée lente quand rien ne bouge, pas d'aller-retour répété. Le dernier
 palier est le rendu de référence (résolution × 2, ombres douces 4096²) ; les autres ne changent que des uniformes (résolution,
 taille et type d'ombres), donc aucun changement ne recompile de programme. Sans carte graphique (SwiftShader), l'atelier part
-au plancher (960 × 540, ombres simples, panneaux sans flou d'arrière-plan, décor allégé) : une douzaine d'images par seconde
+au plancher (960 × 540, ombres simples, panneaux sans flou d'arrière-plan, décor allégé) : une vingtaine d'images par seconde
 en mouvement, et l'image n'est refaite que lorsque quelque chose change. Un choix explicite dans Réglages coupe le régulateur.
 La perte du contexte WebGL affiche un message et la reprise est automatique.
 Les surfaces confondues (z-fighting) ont été traquées par un détecteur : chaque vue est rendue trois fois avec un plan proche

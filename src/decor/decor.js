@@ -175,6 +175,7 @@ function decorSolSimple() {
   Object.assign(U, decorUniforms(), { fR: { value: new THREE.Vector2(3200, 7500) }, sCol: { value: c }, sMap: { value: DECOR.mats.beton.map }, sEnv: { value: DECOR.env } });
   const m = new THREE.ShaderMaterial({ uniforms: U, lights: true, fog: false,
     vertexShader: `#define ENVMAP_TYPE_CUBE_UV
+#define SOL_SOMMETS
 #include <common>
 #include <encodings_pars_fragment>
 #include <bsdfs>

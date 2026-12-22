@@ -64,10 +64,16 @@ function softShadows(webgl2) {
   return true;
 }
 
-// Sans carte graphique (decorLeger, decor.js) : un reflet est lu dans le niveau de flou le plus proche au lieu d'être interpolé entre deux (quatre lectures de texture au
-// lieu de huit, le poste le plus cher d'une pièce éclairée). Appelé avant toute compilation ; si three.js change, le remplacement ne se fait pas et rien ne casse.
+// Sans carte graphique (decorLeger, decor.js) : un reflet est lu dans un seul niveau de flou au lieu d'être interpolé entre deux (quatre lectures de texture au lieu de huit :
+// 5 à 10 % de l'image, mesuré). Le niveau est tiré au pixel, au prorata (trame de Jimenez 2014) : pris au plus proche, il dessinait des plaques sur les tôles et les plastiques. Un sommet
+// (SOL_SOMMETS, decor.js) n'a pas de pixel : niveau le plus proche. Appelé avant toute compilation ; si three.js change, le remplacement ne se fait pas et rien ne casse.
 function refletsSimples() {
-  const C = THREE.ShaderChunk, src = C.cube_uv_reflection_fragment || '', neuf = src.replace(/float mipF = fract\( mip \);\s*float mipInt = floor\( mip \);/, 'float mipF = 0.0;\n\t\tfloat mipInt = floor( mip + 0.5 );');
+  const C = THREE.ShaderChunk, src = C.cube_uv_reflection_fragment || '', neuf = src.replace(/float mipF = fract\( mip \);\s*float mipInt = floor\( mip \);/, `float mipF = 0.0;
+#ifdef SOL_SOMMETS
+		float mipInt = floor( mip + 0.5 );
+#else
+		float mipInt = floor( mip + fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) );
+#endif`);
   C.cube_uv_reflection_fragment = neuf; return neuf !== src;
 }
 // Un groupe caché n'est pas parcouru à chaque image : les matrices des quatre robots qu'on ne voit pas (trois quarts des nœuds de la scène) restent en l'état. three.js
