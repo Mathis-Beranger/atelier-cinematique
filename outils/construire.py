@@ -94,6 +94,13 @@ def donnees(site):
     return 'window.DONNEES = ' + js(D) + ';\n', ['glb_site/sommaire.json', DECOR], copies
 
 
+def sans_commentaires(texte):
+    """JavaScript du site : les lignes de commentaire (// en tête de ligne) sont vidées, soit un dixième de la page en moins à télécharger. Les
+    lignes restent à leur place : un numéro de ligne de la page se ramène toujours à src/ (carte.py). Le code n'est pas touché (dans un programme
+    d'ombrage écrit en chaîne, une telle ligne est un commentaire aussi)."""
+    return re.sub(r'(?m)^[ \t]*//.*$', '', texte)
+
+
 def construire(site=False):
     """Renvoie (texte du HTML, liste des fichiers lus, fichiers à copier à côté de la page [(source, chemin)] pour le site)."""
     with open(os.path.join(SRC, 'page.html'), encoding='utf-8', newline='') as f:
@@ -116,6 +123,7 @@ def construire(site=False):
             if '\r' in texte: sys.exit(f'src/{arg} contient des fins de ligne CRLF : le repasser en LF')
             if not texte.endswith('\n') or texte.endswith('\n\n'):
                 sys.exit(f'src/{arg} doit finir par exactement un saut de ligne (les lignes vides vont dans src/page.html)')
+            if site and arg.endswith('.js') and not arg.startswith('vendor/'): texte = sans_commentaires(texte)
             sortie.append(texte); lus.append('src/' + arg)
         elif genre == 'donnees':
             l, f, copies = donnees(site)
