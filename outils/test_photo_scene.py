@@ -1,0 +1,52 @@
+"""Image photographique (src/photo/) dans la page, sur le fichier autonome : premières surfaces comparées au lancer de rayons de three.js, four blanc (conservation
+de l'énergie), retour au temps réel en une image, arrêt une fois l'image terminée, mémoire rendue, rien sur une machine modeste.
+Une carte graphique est nécessaire (WebGL 2, textures flottantes) : sinon les tests sont sautés."""
+import os, sys, unittest
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pilote_chromium import ScenePage
+
+ATTENDRE = """const attendre = async (f, ms = 90000) => { const t = performance.now(); while (!f()) { if (PHOTO.erreur) throw new Error(PHOTO.erreur); if (performance.now() - t > ms) throw new Error('délai : ' + f); await new Promise(r => setTimeout(r, 40)); } };"""
+
+class Photo(ScenePage, unittest.TestCase):
+    PARAMS, CALME, DELAI, TRONQUE = '?photo=1', True, 400, 900
+    PREPARE = "window.passes = 0; if (typeof guideClose === 'function') guideClose();"
+    CONTROLES = {
+        'possible': "() => { const g = T.renderer.getContext(); return !!(photoVeut() && T.machine && T.machine.classe !== 'logiciel'); }",
+        # Premières surfaces : distance lue dans l'image contre celle de THREE.Raycaster, loin des bords ; l'objectif est fermé (PHOTO.nu : ni flou, ni grain)
+        'surfaces': "async () => { " + ATTENDRE + """ if (!photoVeut()) return null; PHOTO.nu = true; PHOTO.tours = [6]; await robotPret('r2', 2); selectRobot('r2'); inspOpen(byId.r2); await attendre(() => window.atelierCalme !== false && INSP.units.length); INSP.peelTo = null; INSP.peel = 0; inspPeelSync();
+          const d = PHG.gl.drawArrays.bind(PHG.gl); PHG.gl.drawArrays = (...a) => { window.passes++; d(...a); }; await attendre(() => window.photoPret);
+          const Z = PHOTO.tailles, gl = PHG.gl, f = new Float32Array(4 * Z.W * Z.H); phEtat(); gl.bindFramebuffer(gl.FRAMEBUFFER, phCibles(Z.cM)); gl.readBuffer(gl.COLOR_ATTACHMENT1); gl.readPixels(0, 0, Z.W, Z.H, gl.RGBA, gl.FLOAT, f); gl.readBuffer(gl.COLOR_ATTACHMENT0); phRendre();
+          const L = photoPieces('insp'), opaques = L.filter(e => e.voile === 1).map(e => e.o), voiles = L.filter(e => e.voile < 1).map(e => e.o), R = new THREE.Raycaster(), v = new THREE.Vector2(); let n = 0, faux = 0, pire = 0;
+          const t = (x, y, O) => { v.set((x + 0.5) / Z.W * 2 - 1, (y + 0.5) / Z.H * 2 - 1); R.setFromCamera(v, INSP.camera); const h = R.intersectObjects(O, false); return h.length ? h[0].distance : Infinity; };
+          for (let i = 0; i < 900 && n < 250; i++) { const x = Math.floor(Z.W * (0.2 + 0.5 * ((i * 0.754877666) % 1))), y = Math.floor(Z.H * (0.1 + 0.8 * ((i * 0.569840296) % 1))), a = t(x, y, opaques); if (!isFinite(a) || isFinite(t(x, y, voiles))) continue;
+            const pente = Math.max(...[[3, 0], [-3, 0], [0, 3], [0, -3]].map(([p, q]) => Math.abs(t(x + p, y + q, opaques) - a))); if (!(pente < 5)) continue; /* bord de pièce */ const w = f[4 * (y * Z.W + x) + 3], e = w > 0 ? Math.abs(1 / w - a) : 1e9; n++; pire = Math.max(pire, e); if (e > 0.1 + pente / 3) faux++; /* le rayon tombe au hasard dans le pixel */ }
+          return { n, faux, pire }; }""",
+        # Image finie : plus aucun dessin ; un mouvement de caméra : image temps réel dans la même image de l'écran
+        'repos': "async () => { " + ATTENDRE + " if (!photoVeut()) return null; await attendre(() => window.photoPret); const a = window.passes; await new Promise(r => setTimeout(r, 1200)); return window.passes - a; }",
+        'retour': "async () => { " + ATTENDRE + """ if (!photoVeut()) return null; await attendre(() => window.photoPret); let n = 0; const R = T.renderer, r = R.render.bind(R); R.render = (...a) => { n++; r(...a); }; const c = INSP.controls.target.clone(); INSP.camera.position.x += 5; INSP.camera.lookAt(c);
+          let images = 0; while (!n && images < 10) { await new Promise(f => requestAnimationFrame(f)); images++; } const o = { images, pret: window.photoPret, vue: PHOTO.vue }; delete R.render; R.render = r; return o; }""",
+        # Four blanc : sous un ciel uniforme de luminance 1, un objet qui n'absorbe rien est invisible, quelles que soient sa rugosité et sa matière
+        'four': "async () => { " + ATTENDRE + """ if (!photoVeut()) return null; const pl = window.photoPlateau, li = window.photoLigne, o = {}, w = 16, h = 8, C = photoCiel(w, h, new Float32Array(3 * w * h).fill(1)); PHOTO.rebonds = 24; PHOTO.tours = [24];
+          window.photoPlateau = (cam, b) => ({ ...pl(cam, b), sources: [], ciel: C, cielP: 1, sol: [0, 0, 0, 0], fond: [1, 1, 1], plafond: 1e9, vign: 0 });
+          for (const [nom, r, m, v] of [['mat', 1, 0, 0], ['satine', 0.35, 0, 0], ['verni', 0.6, 0, 1], ['metal_lisse', 0.15, 1, 0], ['metal_mat', 0.8, 1, 0]]) { window.photoLigne = (M, R, i, c) => { li(M, R, i, c); R.set([1, 1, 1, 1, r, m, v, 0.1, 1, 1, 1, 0.04, -1, 0, -1, 0], i); }; photoArret(); PHOTO.signe = 0; await attendre(() => !window.photoPret); await attendre(() => window.photoPret);
+            const Z = PHOTO.tailles, gl = PHG.gl, f = new Float32Array(4 * Z.W * Z.H), g = new Float32Array(4 * Z.W * Z.H); phEtat(); gl.bindFramebuffer(gl.FRAMEBUFFER, phCibles(Z.cS)); gl.readPixels(0, 0, Z.W, Z.H, gl.RGBA, gl.FLOAT, f); gl.bindFramebuffer(gl.FRAMEBUFFER, phCibles(Z.cM)); gl.readBuffer(gl.COLOR_ATTACHMENT1); gl.readPixels(0, 0, Z.W, Z.H, gl.RGBA, gl.FLOAT, g); gl.readBuffer(gl.COLOR_ATTACHMENT0); phRendre();
+            let s = 0, n = 0; for (let i = 0; i < f.length; i += 4) if (g[i + 3] > 0) { s += f[i + 1] / f[i + 3]; n++; } o[nom] = s / n; }
+          window.photoPlateau = pl; window.photoLigne = li; PHOTO.rebonds = 7; return o; }""",
+        'libere': "async () => { if (!photoVeut()) return null; inspClose(); PHOTO.u = null; const q = T.quality; T.quality = 'moyenne'; const v = photoVeut(), n = PHG.tex.size; T.quality = q; return { v, n }; }",
+        'modeste': "() => { const m = T.machine; PHOTO.u = null; T.machine = Object.assign({}, m, { classe: 'integree' }); PHOTO.q = null; const q = T.quality; T.quality = 'auto'; const v = photoVeut(); T.machine = m; T.quality = q; PHOTO.q = null; return v; }",
+    }
+    def setUp(self):
+        if not self.val('possible'): self.skipTest('pas de carte graphique adaptée')
+    def test_surfaces(self):
+        v = self.val('surfaces'); self.assertGreater(v['n'], 60, v); self.assertLessEqual(v['faux'], v['n'] * 0.01, v)
+    def test_repos(self): self.assertEqual(self.val('repos'), 0)
+    def test_retour(self):
+        v = self.val('retour'); self.assertLessEqual(v['images'], 2, v); self.assertFalse(v['pret']); self.assertFalse(v['vue'])
+    def test_four_blanc(self):
+        for nom, x in self.val('four').items():
+            with self.subTest(matiere=nom): self.assertAlmostEqual(x, 1, delta=0.03)
+    def test_libere(self): self.assertEqual(self.val('libere'), {'v': False, 'n': 0})
+    def test_modeste(self): self.assertFalse(self.val('modeste'))
+
+if __name__ == '__main__':
+    unittest.main()
