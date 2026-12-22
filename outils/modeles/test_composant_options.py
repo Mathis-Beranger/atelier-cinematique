@@ -162,11 +162,12 @@ class Formes(unittest.TestCase):
         self.assertAlmostEqual(P[:, 0].max(), -P[:, 0].min(), delta=1e-9)
         self.assertAlmostEqual(P[:, 0].max(), 10, delta=1e-9)
         with self.assertRaises(sc.ErreurFiche):
-            self.f.forme({'texte': {'t': '~', 'h': 2, 'z': [0, 1]}}, 't')
+            self.f.forme({'texte': {'t': chr(0x4e2d), 'h': 2, 'z': [0, 1]}}, 't')
 
     def test_police(self):
-        for c, corps in sc.LETTRES.items():
-            for lettre in corps:
+        for c, carac in sc.LETTRES.items():
+            self.assertGreater(carac['l'], 0, c)                                  # chasse
+            for lettre in carac['c']:
                 with self.subTest(c):
                     self.assertGreater(sc.aire(lettre[0]), 0)                     # contour extérieur dans le sens direct
                     self.assertEqual([x for q in lettre for x in sc.auto_intersections(q)], [])
@@ -174,6 +175,42 @@ class Formes(unittest.TestCase):
                     for q in lettre[1:]:
                         u, v = np.asarray(q).T
                         self.assertTrue(x.min() < u.min() and u.max() < x.max() and y.min() < v.min() and v.max() < y.max())
+
+    def ferme(self, h):
+        """Chaque arête orientée du maillage a sa réciproque, une seule fois ; volume positif."""
+        aretes = {}
+        for f in h['F']:
+            f = list(f)
+            for a, b in zip(f, f[1:] + f[:1]):
+                aretes[(a, b)] = aretes.get((a, b), 0) + 1
+        self.assertTrue(all(n == 1 and aretes.get((b, a)) == 1 for (a, b), n in aretes.items()))
+        V = np.asarray(h['V'])
+        self.assertGreater(sum(np.dot(V[f[0]], np.cross(V[f[i]], V[f[i + 1]])) for f in h['F'] for i in range(1, len(f) - 1)), 0)
+        return V
+
+    def test_vis_filetee(self):
+        V = self.ferme(self.f.forme({'filetage': {'d': 5, 'z': [0, 20], 'segments': 24}}, 'f'))
+        r = np.hypot(V[:, 0], V[:, 1])
+        self.assertAlmostEqual(r.max(), 2.5, delta=0.02)                          # ISO 68-1 : d, puis d3 = d − 1,2269 P au fond du filet (P = 0,8)
+        self.assertAlmostEqual(r[(V[:, 2] > 4) & (V[:, 2] < 16)].min(), 2.5 - 0.6134 * 0.8, delta=0.03)
+        for norme in ('vis_iso4762', 'vis_iso7045'):
+            self.f.forme({'vis': {'norme': norme, 'd': 3, 'L': 10, 'filet': True}}, 'v')
+
+    def test_bobine(self):
+        V = self.ferme(self.f.forme({'bobine': {'x': [10, 20], 'y': 3, 'z': [-15, 15], 'r': 1, 'epaisseur': [[10, 2], [20, 3]], 'd_fil': 0.5, 'fil': True}}, 'b'))
+        self.assertGreaterEqual(V[:, 0].min(), 10 - 0.3)
+        self.assertLessEqual(np.abs(V[:, 1]).max(), 3 + 3 + 0.5)
+
+    def test_graisse_irreguliere(self):
+        base = {'N': 62, 'm': 0.5, 'cote': 'int', 'niveau': 0.5, 'z': [0, 3]}
+        a = self.ferme(self.f.forme({'graisse_denture': {**base, 'irregulier': 0.7}}, 'g'))
+        b = self.ferme(self.f.forme({'graisse_denture': {**base, 'irregulier': 0.7, 'graine': 2}}, 'g'))
+        self.assertEqual(a.shape, b.shape)
+        self.assertGreater(np.abs(a - b).max(), 0.01)                             # une graine, un étalement ; la même graine redonne le même
+        self.assertTrue(np.array_equal(a, np.asarray(self.f.forme({'graisse_denture': {**base, 'irregulier': 0.7}}, 'g')['V'])))
+        V = self.ferme(self.f.forme({'graisse_anneau': {'R': 20, 'l': 1.5, 'z': [0, -1], 'creux': 0.7}}, 'g'))
+        self.assertLessEqual(V[:, 2].max(), 0)
+        self.assertGreater(np.ptp(V[:, 2]), 0.7)
 
     def test_entoure(self):
         c = self.f._contour({'entoure': {'cercles': [[0, 0, 24], [92, -26, 9.6]]}}, 'c')

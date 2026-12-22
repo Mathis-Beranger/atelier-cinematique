@@ -73,7 +73,15 @@ def oriente(V, F):
 
 def piste(P, w, z, e=E_CU):
     """Ruban de cuivre sous le vernis : dessus un peu plus étroit que le pied."""
-    P = np.asarray(P, float)
+    P = [np.asarray(p, float) for p in P]
+    k = 1
+    while k < len(P) - 1:                                                         # coude plus court que la piste, ou qui revient en arrière : le ruban se croiserait
+        a, b = P[k] - P[k - 1], P[k + 1] - P[k]
+        if min(np.hypot(*a), np.hypot(*b)) < 1.2 * w or a @ b < -0.1 * np.hypot(*a) * np.hypot(*b):
+            P.pop(k)
+        else:
+            k += 1
+    P = np.array(P)
     U = np.diff(P, axis=0)
     U /= np.linalg.norm(U, axis=1)[:, None]
     n = lambda u: np.array([-u[1], u[0]])
@@ -245,14 +253,15 @@ class Circuit:
         elif k == 'prise':                                                        # embase couchée : ouverte vers +v, fiche engagée, pattes vers −v
             n, pas, L, l, h = int(o['n']), *(o[q] for q in ('pas', 'L', 'l', 'h'))
             t = 0.14 * h
-            for u0, u1, v0, v1, z0, z1 in ((-L / 2, L / 2, -l / 2, l / 2, 0.05, t), (-L / 2, L / 2, -l / 2, -l / 2 + t * 1.3, t, h), (-L / 2, -L / 2 + t * 1.4, -l / 2 + t * 1.3, l / 2, t, h),
-                                           (L / 2 - t * 1.4, L / 2, -l / 2 + t * 1.3, l / 2, t, h), (-L / 2 + t * 1.4, -0.24 * L, -l / 2 + t * 1.3, l / 2 - 0.6, h - t, h),
-                                           (0.24 * L, L / 2 - t * 1.4, -l / 2 + t * 1.3, l / 2 - 0.6, h - t, h)):
+            f = 0.01                                                                  # filet entre deux corps empilés : ils ne partagent pas leurs arêtes
+            for u0, u1, v0, v1, z0, z1 in ((-L / 2, L / 2, -l / 2, l / 2, 0.05, t), (-L / 2, L / 2, -l / 2, -l / 2 + t * 1.3, t + f, h), (-L / 2, -L / 2 + t * 1.4, -l / 2 + t * 1.3 + f, l / 2, t + f, h),
+                                           (L / 2 - t * 1.4, L / 2, -l / 2 + t * 1.3 + f, l / 2, t + f, h), (-L / 2 + t * 1.4 + f, -0.24 * L, -l / 2 + t * 1.3 + f, l / 2 - 0.6, h - t, h - f),
+                                           (0.24 * L, L / 2 - t * 1.4 - f, -l / 2 + t * 1.3 + f, l / 2 - 0.6, h - t, h - f)):
                 boite(u1 - u0, v1 - v0, z0, z1, 'prise', (u0 + u1) / 2, (v0 + v1) / 2, c=0.12)
             li = L - 2.8 * t - 0.24
             boite(li, l - 1.3 * t - 0.25, t + 0.06, h - t - 0.08, 'prise', 0, 0.65 * t + 0.42, c=0.1)          # fiche, un peu en retrait de l'embase
             for j in range(3):
-                boite(0.34 * L, 0.22, h - t - 0.08, h - 0.45 * t, 'prise', 0, l / 2 - 0.35 - 0.5 * j, c=0.05)       # nervures du verrou
+                boite(0.34 * L, 0.22, h - t - 0.1, h - 0.45 * t, 'prise', 0, l / 2 - 0.35 - 0.5 * j, c=0.05)       # nervures du verrou
             for j in range(n):
                 u = (j - (n - 1) / 2) * pas
                 V, F = bande([(l / 2 - 0.1, 0.45 * h), (l / 2 + 0.25, 0.45 * h), (l / 2 + 0.42, 0.45 * h - 0.17), (l / 2 + 0.5, 0.14), (l / 2 + 0.6, 0.09), (l / 2 + 1.15, 0.09)], 0.15, 0.4)

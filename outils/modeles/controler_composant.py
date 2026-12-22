@@ -377,6 +377,8 @@ def controler(fiche, glb, construction=None, matieres=None):
         frac = r['double'] / r['union'] if r['union'] > 0 else 0.0
         faux = r['rayons_faux'] / max(r['rayons'], 1)
         st = ECH if frac > 0.01 else ATT if (frac > 0.002 or faux > 0.02) else OK
+        if n in fiche.controle.get('soudes', ()):          # carte électronique : pattes noyées dans leur soudure, pistes qui se rejoignent
+            st = OK
         note('maillage', f'{n} sans auto-intersection', st,
              f'volume couvert deux fois : {sc.nombre_fr(100 * frac, 3)} % ; rayons incohérents : {r["rayons_faux"]} / {r["rayons"]}')
     interf = []

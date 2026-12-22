@@ -644,11 +644,11 @@ class Fiche:
     def _vis(self, norme, d, ou):
         """Vis complètes (tête, empreinte, tige filetée), têtes en appui sur z_appui, tige vers « sens » ; « pose » {rotation, translation} : le tout est
         ensuite déplacé (vis d'un flanc)."""
-        self._cles(d, {'d', 'L', 'z_appui', 'sens', 'cercle', 'centres', 'segments', 'filet', 'classe', 'dk', 'k', 'pose'}, ou, ('d', 'L', 'z_appui'))
+        self._cles(d, {'d', 'L', 'z_appui', 'sens', 'cercle', 'centres', 'segments', 'filet', 'classe', 'dk', 'k', 'pose', 'partie'}, ou, ('d', 'L', 'z_appui'))
         sens = d.get('sens', 1)
         if sens not in (1, -1):
             raise ErreurFiche(f'{ou} : sens +1 (tige vers +z) ou −1')
-        forme = self._f_vis({'norme': norme, **{a: x for a, x in d.items() if a in ('d', 'L', 'segments', 'filet', 'classe', 'dk', 'k')}}, ou)
+        forme = self._f_vis({'norme': norme, **{a: x for a, x in d.items() if a in ('d', 'L', 'segments', 'filet', 'classe', 'dk', 'k', 'partie')}}, ou)
         dn = self.v(d['d'], ou + '.d')
         z, pose = self.v(d['z_appui'], ou + '.z_appui'), self._transfo(d['pose'], ou + '.pose') if 'pose' in d else np.eye(4)
         formes = []
@@ -660,8 +660,10 @@ class Fiche:
 
     def _f_vis(self, d, ou):
         """Une vis à l'origine : tête vers −z (dessous de tête en z = 0), tige vers +z. norme : vis_iso4762 (six pans creux) ou vis_iso7045 (bombée, cruciforme) ;
-        filet : vrai par défaut à la finesse 2 (site) seulement ; classe : marquage de la tête (« 12.9 ») ; dk, k : cotes de tête mesurées."""
-        self._cles(d, {'norme', 'd', 'L', 'segments', 'filet', 'classe', 'dk', 'k'}, ou, ('d', 'L'))
+        filet : vrai par défaut à la finesse 2 (site) seulement ; classe : marquage de la tête (« 12.9 ») ; dk, k : cotes de tête mesurées.
+        partie : « corps » (tête et noyau lisse, pour la pièce que lisent toutes les machines) ou « filets » (filet et marquage, pour une pièce de détail
+        qui le recouvre) ; sans elle, la vis entière."""
+        self._cles(d, {'norme', 'd', 'L', 'segments', 'filet', 'classe', 'dk', 'k', 'partie'}, ou, ('d', 'L'))
         dn, norme = self.v(d['d'], ou + '.d'), d.get('norme', 'vis_iso4762')
         table = {'vis_iso4762': ISO_4762, 'vis_iso7045': ISO_7045}.get(norme)
         if table is None:
@@ -674,13 +676,22 @@ class Fiche:
         if L <= PAS_ISO.get(dn, 0.35):
             raise ErreurFiche(f'{ou} : L trop court')
         tete = tete_chc(dn, dk, k, filet) if norme == 'vis_iso4762' else tete_croix(dn, dk, k, table[dn][2], filet)
-        corps = [tete, tige_filetee(dn, PAS_ISO.get(dn, 0.35), -0.15 * k, L, n, filet, z_filet=max(3 * PAS_ISO.get(dn, 0.35) if L > 4 * dn else PAS_ISO.get(dn, 0.35), L - 2 * dn - 12))]
+        p, partie = PAS_ISO.get(dn, 0.35), d.get('partie')
+        if partie not in (None, 'corps', 'filets'):
+            raise ErreurFiche(f'{ou} : partie corps ou filets')
+        zf = max(3 * p if L > 4 * dn else p, L - 2 * dn - 12)
+        if partie == 'corps':                                                     # noyau au diamètre du fond du filet, sous la pièce « filets »
+            corps = [tete, tige_filetee(dn - 1.3 * p, p, -0.01 * k, L - 0.3 * p, n, False)]
+        else:
+            corps = ([tete] if partie is None else []) + [tige_filetee(dn, p, -0.01 * k if partie is None else 0, L, n, filet or partie == 'filets', z_filet=zf)]
         formes = [{'type': 'maillage', 'V': V.tolist(), 'F': F, 'M': None} for V, F in corps]
-        if d.get('classe') and self.finesse > 1 or d.get('classe') and filet:
+        if d.get('classe') and partie != 'corps' and (self.finesse > 1 or filet or partie == 'filets'):
             e = ISO_4762[dn][2] / math.sqrt(3) if norme == 'vis_iso4762' else dk / 4
             h = min(0.62 * (dk / 2 * 0.86 - e), 1.6)
-            formes.append(self._compose(self._f_texte({'t': str(d['classe']), 'h': h, 'z': [0, 0.05], 'centre': [0, e + 0.52 * (dk / 2 * 0.9 - e)]}, ou + '.classe'),
-                                        _tr(0, 0, -k + 0.012) @ _rot('x', math.pi)))
+            lettres, larg = texte_contours(str(d['classe']))
+            M = _tr(0, 0, -k + 0.012) @ _rot('x', math.pi) @ _tr(-larg * h / 14, e + 0.52 * (dk / 2 * 0.9 - e) - h / 2, 0) @ np.diag([h / 7, h / 7, 1, 1])
+            formes += [{'type': 'prisme', 'contours': [{'type': 'points', 'points': [list(p) for p in c]} for c in lettre],
+                        'couches': [{'z': 0, 'chanfrein': None}, {'z': 0.05, 'chanfrein': None}], 'M': M.tolist()} for lettre in lettres]
         return {'type': 'fusion', 'formes': formes, 'M': None}
 
     def _f_filetage(self, d, ou):
@@ -718,7 +729,7 @@ class Fiche:
         meth = getattr(self, '_f_' + k, None)
         if meth is None:
             raise ErreurFiche(f'{ou} : forme « {k} » inconnue (revolution, prisme, cylindre, boite, hexagone, sphere, tore, helice, '
-                              f'trou, taraudage, lamage, motif, transformer, fusion, graisse_denture, tube, texte, vis, filetage, circuit, bobine)')
+                              f'trou, taraudage, lamage, motif, transformer, fusion, graisse_denture, graisse_anneau, tube, texte, vis, filetage, circuit, bobine)')
         return meth(f[k], f'{ou}.{k}')
 
     def _n(self, n):
@@ -1065,34 +1076,47 @@ class Fiche:
         formes = self._circuits[d['nom']].partie(d['partie'])
         if not formes:
             raise ErreurFiche(f'{ou} : rien en « {d["partie"]} » sur cette carte')
-        return {'type': 'fusion', 'formes': formes, 'M': None}
+        return {'type': 'fusion', 'formes': formes, 'M': None, 'circuit': d['nom']}
 
     def _f_bobine(self, d, ou):
         """Bobine d'un stator à bobinage concentré : spires jointives autour d'une dent d'axe x. x [a, b] ; y : demi-largeur intérieure ; z [a, b] : ouverture ;
         r : rayon intérieur des coins ; epaisseur [[x, e]…] : épaisseur bobinée le long de la dent ; d_fil : diamètre du fil émaillé ; tete : épaisseur des têtes, rapportée
-        à celle des flancs (le fil y foisonne)."""
-        self._cles(d, {'x', 'y', 'z', 'r', 'epaisseur', 'd_fil', 'graine', 'tete'}, ou, ('x', 'y', 'z', 'r', 'epaisseur', 'd_fil'))
+        à celle des flancs (le fil y foisonne) ; fil : spires dessinées (par défaut, à la finesse 2 seulement)."""
+        self._cles(d, {'x', 'y', 'z', 'r', 'epaisseur', 'd_fil', 'graine', 'tete', 'fil'}, ou, ('x', 'y', 'z', 'r', 'epaisseur', 'd_fil'))
         x0, x1 = (self.v(x, ou + '.x') for x in d['x'])
         z0, z1 = (self.v(x, ou + '.z') for x in d['z'])
         ep = [[self.v(x, ou + '.epaisseur') for x in p] for p in d['epaisseur']]
-        V, F = bobine(x0, x1, self.v(d['y'], ou + '.y'), z0, z1, self.v(d['r'], ou + '.r'), ep, self.v(d['d_fil'], ou + '.d_fil'), int(d.get('graine', 1)), self.finesse > 1,
+        V, F = bobine(x0, x1, self.v(d['y'], ou + '.y'), z0, z1, self.v(d['r'], ou + '.r'), ep, self.v(d['d_fil'], ou + '.d_fil'), int(d.get('graine', 1)), bool(d.get('fil', self.finesse > 1)),
                       self.v(d.get('tete', 1), ou + '.tete'))
         return {'type': 'maillage', 'V': V.tolist(), 'F': F, 'M': None}
 
     def _f_graisse_denture(self, d, ou):
         """Graisse au fond des creux d'une denture S (denture_s.graisse) : un prisme par creux, de z[0] à z[1], rempli sur
-        « niveau » modules depuis le fond. Matière « graisse » : quantité d'après le document du fabricant (voir _pieces)."""
-        dd = {a: x for a, x in d.items() if a not in ('niveau', 'z', 'na')}
+        « niveau » modules depuis le fond ; irregulier (0 à 1) : film d'épaisseur inégale (denture_s.graisse_film), graine : son tirage.
+        Matière « graisse » : quantité d'après le document du fabricant (voir _pieces)."""
+        dd = {a: x for a, x in d.items() if a not in ('niveau', 'z', 'na', 'irregulier', 'graine')}
         N, m, cote, kw = self._denture_s(dd, ou)
-        self._cles(d, {'N', 'm', 'cote', 'jeu', 'fond', 'k', 'phase', 'niveau', 'z', 'na'}, ou, ('niveau', 'z'))
+        self._cles(d, {'N', 'm', 'cote', 'jeu', 'fond', 'k', 'phase', 'niveau', 'z', 'na', 'irregulier', 'graine'}, ou, ('niveau', 'z'))
         niveau = self.v(d['niveau'], ou + '.niveau')
         z0, z1 = (self.v(x, ou + '.z') for x in d['z'])
         if niveau <= 0 or z1 <= z0:
             raise ErreurFiche(f'{ou} : niveau > 0 (modules), z[0] < z[1]')
+        if 'irregulier' in d:
+            V, F = ds.graisse_film(N, m, cote, niveau, z0, z1, self.v(d['irregulier'], ou + '.irregulier'), int(d.get('graine', 1)), na=int(d.get('na', 4)), **kw)
+            return {'type': 'maillage', 'V': V.tolist(), 'F': F, 'M': None}
         C = ds.graisse(N, m, cote, niveau, na=int(d.get('na', 4)), **kw)
         return {'type': 'fusion', 'M': None, 'formes': [
             {'type': 'prisme', 'contours': [{'type': 'points', 'points': c.tolist()}],
              'couches': [{'z': z0, 'chanfrein': None}, {'z': z1, 'chanfrein': None}], 'M': None} for c in C]}
+
+    def _f_graisse_anneau(self, d, ou):
+        """Graisse bourrée entre deux bagues (denture_s.graisse_bourrelet) : R, l (demi-largeur), z [base, surface], creux du ménisque,
+        irregulier (part du creux), graine, segments."""
+        self._cles(d, {'R', 'l', 'z', 'creux', 'irregulier', 'graine', 'segments'}, ou, ('R', 'l', 'z', 'creux'))
+        z0, z1 = (self.v(x, ou + '.z') for x in d['z'])
+        V, F = ds.graisse_bourrelet(self.v(d['R'], ou + '.R'), self.v(d['l'], ou + '.l'), z0, z1, self.v(d['creux'], ou + '.creux'),
+                                    self.v(d.get('irregulier', 0.4), ou + '.irregulier'), int(d.get('graine', 1)), self._n(d.get('segments', 144)))
+        return {'type': 'maillage', 'V': V.tolist(), 'F': F, 'M': None}
 
     def _f_tore(self, d, ou):
         self._cles(d, {'R', 'r', 'z', 'segments', 'segments_section'}, ou, ('R', 'r'))
@@ -1440,10 +1464,20 @@ class Fiche:
                     c['mesures'].append({'piece': m.get('piece'), 'mesure': k, 'attendu': self._reglage(x, f'{ou}.{k}'), 'expr': x,
                                          'tol': self._reglage(m.get('tol', c['tolerance']), ou + '.tol')})
         for i, p in enumerate(d.get('contacts_serres', []) or []):
-            if not (isinstance(p, list) and len(p) == 2 and all(x in self.noms_objets for x in p)):
+            tri = lambda x: [n for n in self.noms_objets if n == x or n.startswith(x[:-1]) and x.endswith('*')]          # « codeur_fils* » : la pièce et ses exemplaires
+            if not (isinstance(p, list) and len(p) == 2 and all(isinstance(x, str) and tri(x) for x in p)):
                 self._err(f'controle.contacts_serres[{i}]', 'paire de pièces connues attendue')
             else:
-                c['contacts_serres'].append(sorted(p))
+                c['contacts_serres'] += [sorted((a, b)) for a in tri(p[0]) for b in tri(p[1]) if a != b]
+        cartes = {}                                                                  # une carte et ses soudures : un seul objet, ses pièces se touchent
+        def circuits_de(f):
+            return ({f['circuit']} if f.get('circuit') else set()).union(*(circuits_de(g) for g in f.get('formes', ())))
+        for p in self.pieces:
+            for o in p['ops'][:1]:
+                for c_ in circuits_de(o.get('forme') or {}):
+                    cartes.setdefault(c_, []).append(p['nom'])
+        c['contacts_serres'] += [sorted((a, b)) for L in cartes.values() for a in L for b in L if a < b]
+        c['soudes'] = [n for L in cartes.values() for n in L]
         self.controle = c
 
     def _budget(self):
@@ -1582,7 +1616,7 @@ def _anneau(r, z, t):
 def tete_chc(d, dk, k, fin=True):
     """Tête ISO 4762 : six pans creux à entrée chanfreinée et fond conique (foret du brochage), arête du dessus arrondie, fût moleté droit."""
     s, prof, rk = ISO_4762[d][2], CREUX_4762[d], dk / 2
-    n = 12 * max(3, round(TAU * rk / (0.62 if d < 5 else 0.8) / 6)) if fin else 24                # deux points par cran du moletage
+    n = 12 * max(3, round(TAU * rk / (0.7 if d < 5 else 0.85) / 6)) if fin else 24                # deux points par cran du moletage
     t = np.arange(n) * TAU / n
     hexa = s / 2 / np.cos((t + math.pi / 6) % (math.pi / 3) - math.pi / 6)
     rm, c, zh = s / math.sqrt(3) * 1.04, 0.09 * dk, -k + prof
