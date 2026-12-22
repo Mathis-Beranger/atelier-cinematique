@@ -2830,11 +2830,12 @@ function piecesDelta(M, P) {
   const sp = (y, z, d) => [pan.p[0] + d * dehors[0] + y * lat[0], pan.p[1] + d * dehors[1] + y * lat[1], z], zp = pan.z, pb = [-24, zp - 6], ps = [24, zp - 6], pa = [[14, zp + 19], [36, zp + 19]], coins = [-1, 1].flatMap(a => [-1, 1].map(b => [a * 43, zp + b * 25])), pn = grp(G, 'delta_panneau');
   const dans = (u, [y, z], d) => u.repere(sp(y, z, d), dehors, lat);
   pn.add(usine('delta-panneau' + cle, M.usin, u => dans(u, [0, zp], 2).plaque(pxRR(98, 62, 5), 3, { c: 0.5, trous: coins.map(([y, z]) => ({ x: y, y: z - zp, r: 2.7 })) })), ...lotVis(M, 5, 0, coins.map(([y, z]) => sp(y, z, 5)), dehors),
-    usine('delta-connecteurs' + cle, M.anod, u => { dans(u, pb, 5).plaque(pxRR(40, 34, 3), 2.5, { c: 0.4 }).tour([[0, 2.5], [17, 2.5], [17, 6], [18.5, 6], [18.5, 22, 1.2], [15, 24], [14, 34, 2], [10.5, 40, 1], [9.1, 40], [9.1, 34], [0, 34]], { n: 36 }); dans(u, pb, -6).tour([[9.15, -13], [12, -13, 1.2], [12, -1.9], [9.15, -1.9]], { n: 32 }); dans(u, ps, 5).plaque(pxRR(28, 28, 3), 2.5, { c: 0.4 }).tour([[0, 2.5], [12, 2.5], [12, 5], [13, 5], [13, 15, 1.5], [0, 15]], { n: 32 }); }),
+    usine('delta-connecteurs' + cle, M.anod, u => { deltaMol(dans(u, pb, 5).plaque(pxRR(40, 34, 3), 2.5, { c: 0.4 }).tour([[0, 2.5], [17, 2.5], [17, 6], [18.5, 6], [18.5, 22, 1.2], [15, 24], [14, 34, 2], [10.5, 40, 1], [9.1, 40], [9.1, 34], [0, 34]], { n: 36 }), 18.5, 8, 11); dans(u, pb, -6).tour([[9.15, -13], [12, -13, 1.2], [12, -1.9], [9.15, -1.9]], { n: 32 }); deltaMol(dans(u, ps, 5).plaque(pxRR(28, 28, 3), 2.5, { c: 0.4 }).tour([[0, 2.5], [12, 2.5], [12, 5], [13, 5], [13, 15, 1.5], [0, 15]], { n: 32 }), 13, 6, 6.5, 36); }),
     usine('delta-raccords' + cle, M.laiton, u => pa.forEach(c => dans(u, c, 5).plaque(cercle(0, 0, 7.6, 6), 5, { c: 0.5 }).tour([[0, 5], [5.5, 5], [5.5, 13, 0.8], [0, 13]], { n: 20 }))));
   // Câble de la baie : du boîtier au dos du panneau sous le capot (sous le moteur 3, à z ≤ 102), puis de la prise au portique, posé sur la patte
   const a = sp(pb[0], pb[1], -8), X = f => sortie[0] + f * (a[0] - sortie[0]), Y = f => sortie[1] + f * (a[1] - sortie[1]);
   root.add(tube([[sortie[0] - 2, sortie[1], 97], [sortie[0] - 15, sortie[1], 97], [sortie[0] - 30, sortie[1], 97], [X(0.36), -26, 94.5], [X(0.52), -31, 93], sp(pb[0] - 3, pb[1] - 7, -38), sp(pb[0], pb[1], -20), sp(pb[0], pb[1], -13), a], 9, M.cable, 36));
+  if (P.seul) grp(root, 'cable', null, null).add(r2Rep(boutCable(M, 9), a, dehors, lat), r2Rep(boutCable(M, 9), sp(pb[0], pb[1], 39.5), dehors.map(x => -x), lat));      // ses deux bouts au panneau, que le capot découvre dans la vue éclatée
   const b = sp(pb[0], pb[1], 39.5), xm = Math.min(b[0] - 60, -470);
   root.add(tube([b, sp(pb[0], pb[1], 54), [(b[0] + xm) / 2 - 8, b[1] * 0.7, 96], [xm, b[1] * 0.3, 90.5], [-560, 0, 89.4], [-600, 0, 89.4], [-632, 0, 99], [-648, 0, 150], [-652, 0, 246]], 9, M.cable, 44));      // posé sur la patte, puis montant le long de la poutre
   // Sans le portique (inspecteur), il finit par sa fiche : écrou moleté, corps et garniture, contacts en retrait (DÉDUITE, même taille que la prise du panneau)
@@ -2850,18 +2851,60 @@ function piecesDelta(M, P) {
   pivs.forEach((piv, i) => {
     const W = (x, t, z) => [...D.W(i, x * k, 20 + (t - 20) * k), z * k], hf = new THREE.Group(); hf.position.copy(piv.position); hf.quaternion.copy(piv.quaternion); root.add(hf);
     const hs = at(new THREE.Group(), 0, 20 * (1 - k), 0); hs.scale.setScalar(k); hf.add(hs);              // repère du pivot à l'échelle du bloc, autour de la face de sa bride (t = 20)
-    grp(hs, 'delta_prise_puissance', null, null).add(usine('delta-mp', M.gaineG, u => u.repere([xm0, tC, zc]).plaque(pxRR(24, 38, 2.5), 20, { arr: 1.5, poches: [{ P: pxRR(16.8, 28.8, 1.7), h: 6.6, bas: true }] })),
-      usine('delta-mp-levier', M.metal, u => { [-1, 1].forEach(s => u.repere([xm0, tC + s * 19.1, zc + 9], [0, s, 0], [1, 0, 0]).plaque(coinsRonds([[-4, -3.5], [14.5, -3.5], [14.5, 3.5], [-4, 3.5]], 3), 1.4, { c: 0.3 })); u.repere([xm0 + 12.9, tC, zc + 9], [1, 0, 0], [0, 1, 0]).plaque(pxRR(41, 7, 1), 1.6, { c: 0.3 }); }),
-      usine('delta-mp-manchon', M.cable, u => u.repere([xm0, tC, zc + 20]).tour([[0, 0], [9, 0], [8.4, 2, 0.6], [6.2, 11], [5.6, 13, 0.4], [0, 13]], { n: 20 })));
-    grp(hs, 'delta_prise_codeur', null, null).add(usine('delta-fb', M.gaineG, u => u.repere([xf, tC, zc]).plaque(pxRR(16, 30, 1.5), 14, { arr: 1.2, poches: [{ P: pxRR(8.8, 17.8, 1.7), h: 7.4, bas: true }] })),
+    grp(hs, 'delta_prise_puissance', null, null).add(usine('delta-mp', M.gaineG, u => { u.repere([xm0, tC, zc]); if (!machineForte()) return u.plaque(pxRR(24, 38, 2.5), 20, { arr: 1.5, poches: [{ P: pxRR(16.8, 28.8, 1.7), h: 6.6, bas: true }] });
+          // de près : capot en deux demi-coques, joint en creux, nervures de prise aux deux bouts, collerette du manchon (DÉDUIT)
+          u.plaque(pxRR(24, 38, 2.5), 13, { arr: 0.7, poches: [{ P: pxRR(16.8, 28.8, 1.7), h: 6.6, bas: true }] }).plaque(pxRR(23, 37, 2), 1.4, { z: 12.8, c: 0 }).plaque(pxRR(24, 38, 2.5), 6.2, { z: 13.8, arr: 1.5 }).plaque(cercle(0, 0, 10.4, 48), 1.6, { z: 19.6, arr: 0.6 }); [-1, 1].forEach(s => { for (let k = 0; k < 5; k++) u.repere([xm0 - 6.4 + 3.2 * k, tC + s * 18.8, zc + 14.8]).plaque(pxRR(1.3, 1.5, 0.5), 3.8, { arr: 0.4 }); }); }),
+      usine('delta-mp-levier', M.metal, u => { if (machineForte()) [-1, 1].forEach(s => u.repere([xm0, tC + s * 14.6, zc + 19.8]).vis(3)); [-1, 1].forEach(s => u.repere([xm0, tC + s * 19.1, zc + 9], [0, s, 0], [1, 0, 0]).plaque(coinsRonds([[-4, -3.5], [14.5, -3.5], [14.5, 3.5], [-4, 3.5]], 3), 1.4, { c: 0.3 })); u.repere([xm0 + 12.9, tC, zc + 9], [1, 0, 0], [0, 1, 0]).plaque(pxRR(41, 7, 1), 1.6, { c: 0.3 }); }),
+      usine('delta-mp-manchon', M.cable, u => u.repere([xm0, tC, zc + 20]).tour([[0, 0], [9, 0], [8.4, 2, 0.6], ...deltaGorges(8.3, 2.6, 6.2, 11.4, 5), [5.6, 13, 0.4], [0, 13]], { n: 20 })));
+    grp(hs, 'delta_prise_codeur', null, null).add(usine('delta-fb', M.gaineG, u => { u.repere([xf, tC, zc]).plaque(pxRR(16, 30, 1.5), 14, { arr: 1.2, poches: [{ P: pxRR(8.8, 17.8, 1.7), h: 7.4, bas: true }] }); if (machineForte()) [-1, 1].forEach(s => { for (let k = 0; k < 4; k++) u.repere([xf + s * 8, tC, zc + 3 + 2.4 * k], [s, 0, 0], [0, 1, 0]).plaque(pxRR(18, 1.1, 0.5), 0.6, { arr: 0.25 }); }); }),
       usine('delta-fb-vis', M.metal, u => [-1, 1].forEach(s => u.repere([xf, tC + s * 11.4, zc + 14]).tour([[0, 0], [2.6, 0], [2.6, 4.5, 0.5], [0, 4.5]], { n: 14 }))),
-      usine('delta-fb-manchon', M.cable, u => u.repere([xf, tC, zc + 14]).tour([[0, 0], [4.8, 0], [4.4, 1.5, 0.4], [3, 8], [2.6, 10, 0.3], [0, 10]], { n: 16 })));
+      usine('delta-fb-manchon', M.cable, u => u.repere([xf, tC, zc + 14]).tour([[0, 0], [4.8, 0], [4.4, 1.5, 0.4], ...deltaGorges(4.3, 2, 3, 8.6, 5), [2.6, 10, 0.3], [0, 10]], { n: 16 })));
     // câbles : montent au-dessus du moteur (z ≈ 248 à k = 1), passent vers l'intérieur, redescendent droit dans leur presse-étoupe
-    const descend = (p, m, [fx, fy], r, seg) => { const h = r > 3 ? 26 : 20; root.add(tube([...p, m, [(m[0] + fx) / 2, (m[1] + fy) / 2, Math.max(fz + h + 32, 0.5 * (m[2] + fz + 66) - (r > 3 ? 0 : 9))], [fx, fy, fz + h + 14], [fx, fy, fz + h + 4], [fx, fy, fz + h - 8], [fx, fy, fz + 2]], r, M.cable, seg)); };
-    descend([W(xm0, tC, zc + 33), W(xm0, tC, 244)], W(-70, tC + 40, 248), fins[i], 5, 44);
-    descend([W(xf, tC, zc + 24), W(xf, tC, 238), W(-14, tC + 26, 246)], W(-62, tC + 54, 247), finc[i], 2, 40);
+    // (courbes de Bézier : rayon 13 pour la puissance φ 10, 21 pour le codeur φ 4, le plus que laisse le dessous du capot)
+    const descend = (a, [fx, fy], r, l1, l2, k) => { const h = r > 3 ? 26 : 20, b = [fx, fy, fz + h + 2], q = [b[0] - a[0], b[1] - a[1]]; root.add(tube([...courbeCable(a, [q[0] * k, q[1] * k, l1], b, [-q[0] * k, -q[1] * k, l2], 14), [fx, fy, fz + h - 8], [fx, fy, fz + 2]], r, M.cable, machineForte() ? 90 : 44)); };
+    descend(W(xm0, tC, zc + 33), fins[i], 5, 45, 60, 0.05);
+    descend(W(xf, tC, zc + 24), finc[i], 2, 65, 60, 0.05);
   });
 }
+// Carte de mesure des codeurs, de près (machine forte) : circuit 72 × 58 × 1,6 vissé sur quatre entretoises, z = 0 au dos du circuit. Deux microcontrôleurs à pattes, trois circuits de ligne, quartz, condensateurs,
+// composants de surface, deux connecteurs à broches et la pile dans ses colliers. Implantation et tracés DÉDUITS : ABB ne publie que la fonction et la pile de sa carte (DSQC 633A, [ABB-MAN] § 3.4.1).
+function deltaCarte(M, pcb) {
+  const g = new THREE.Group(), zt = 1.6, vis4 = [[-32, -25], [32, -25], [-32, 25], [32, 25]]; let q = 7; const r = () => (q = q * 16807 % 2147483647) / 2147483647;
+  const QFP = [[-14, -10, 10, 16], [4, -14, 7, 12]], SO = [[17, -20, 9.9, 8], [17, -11, 9.9, 8], [17, -2, 9.9, 8], [-28, -19, 4.9, 4], [-28, -8, 4.9, 4]], CO = [[14, 20, 26, 9], [30.5, -8, 8, 24]], AL = [[-1, 4], [7, 4]];      // [x, y, côté, pattes par côté]…
+  const pris = [...QFP.map(([x, y, c]) => [x, y, c + 4.5, c + 4.5]), ...SO.map(([x, y, l]) => [x, y, l + 1.5, 8]), ...CO.map(([x, y, w, h]) => [x, y, w + 2, h + 2]), ...AL.map(([x, y]) => [x, y, 8, 8]), [-14, 3, 13, 6.5], [-20, 18, 29, 15.5], [-2.5, 20, 6.5, 10], ...vis4.map(([x, y]) => [x, y, 8, 8])], CMS = [];
+  for (let k = 0; k < 900 && CMS.length < 46; k++) { const x = Math.round((r() - 0.5) * 66), y = Math.round((r() - 0.5) * 52), a = r() < 0.5 ? 1 : 0; if (pris.some(([X, Y, w, h]) => Math.abs(x - X) < w / 2 + 1.4 && Math.abs(y - Y) < h / 2 + 1.4)) continue; pris.push([x, y, 2.6, 2.6]); CMS.push([x, y, a, r() < 0.55]); }
+  const pav = (u, x, y, z, w, h, t, c = 0) => u.repere([x, y, z]).plaque([[w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2], [-w / 2, -h / 2]], t, { c });
+  const pattes = []; QFP.forEach(([x, y, c, n]) => { for (let i = 0; i < n; i++) { const t = (i - (n - 1) / 2) * 0.55, e = c / 2 + 0.6; pattes.push([x + t, y + e, 0.24, 1.2, 0], [x + t, y - e, 0.24, 1.2, 0], [x + e, y + t, 1.2, 0.24, 1], [x - e, y + t, 1.2, 0.24, 1]); } });
+  SO.forEach(([x, y, l, n]) => { for (let i = 0; i < n; i++) { const t = (i - (n - 1) / 2) * 1.27; [-1, 1].forEach(s => pattes.push([x + t, y + s * 2.55, 0.42, 1.2, 0])); } });
+  const dessin = c => {
+    c.scale(20, 20); c.translate(36, 29); c.scale(1, -1); c.fillStyle = '#0F4A33'; c.fillRect(-36, -29, 72, 58); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#17603F';
+    const via = (x, y, R) => { c.fillStyle = '#B9BDB4'; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill(); c.fillStyle = '#12201A'; c.beginPath(); c.arc(x, y, R * 0.45, 0, 7); c.fill(); };
+    const bouts = []; pattes.forEach(([x, y, w, h], i) => { if (i % 3 === 2) return; const o = w > h ? [Math.sign(x + 14 * (x < -8 ? 1 : 0) - (x >= -8 && x < 12 ? 4 : x >= 12 ? 17 : 0)) || 1, 0] : [0, Math.sign(r() - 0.5) || 1], l = 1.5 + 3 * r(), d = 1 + 6 * r(), s = r() < 0.5 ? 1 : -1; c.lineWidth = w > 0.3 && h > 0.3 ? 0.26 : 0.17; c.beginPath(); c.moveTo(x, y);
+      const X = x + o[0] * l, Y = y + o[1] * l, X2 = X + (o[0] ? o[0] * d : s * d), Y2 = Y + (o[1] ? o[1] * d : s * d); c.lineTo(X, Y); c.lineTo(X2, Y2); c.stroke(); bouts.push([X2, Y2]); });
+    for (let k = 0; k < 26; k++) { const x = -34 + 68 * r(), y = -27 + 54 * r(), l = 5 + 22 * r(), h = r() < 0.5; for (let j = 0; j < 4; j++) { c.lineWidth = 0.2; c.beginPath(); c.moveTo(x + (h ? 0 : j * 0.5), y + (h ? j * 0.5 : 0)); c.lineTo(x + (h ? l : j * 0.5), y + (h ? j * 0.5 : l)); c.stroke(); } }
+    bouts.forEach(([x, y], i) => { if (i % 2) via(x, y, 0.32); }); vis4.forEach(([x, y]) => via(x, y, 3.4));
+    c.fillStyle = '#C6CAC4'; pattes.forEach(([x, y, w, h]) => c.fillRect(x - w / 2 - 0.05, y - h / 2 - 0.12, w + 0.1, h + 0.24)); CMS.forEach(([x, y, a]) => [-1, 1].forEach(s => a ? c.fillRect(x - 0.75, y + s * 1.05 - 0.55, 1.5, 1.1) : c.fillRect(x + s * 1.05 - 0.55, y - 0.75, 1.1, 1.5)));
+    c.strokeStyle = c.fillStyle = '#E3E7E2'; c.lineWidth = 0.14; [...QFP.map(([x, y, w]) => [x, y, w + 3.6, w + 3.6]), ...SO.map(([x, y, l]) => [x, y, l + 0.8, 7]), ...CO, [-20, 18, 28, 15], [-14, 3, 12.6, 5.8]].forEach(([x, y, w, h]) => c.strokeRect(x - w / 2 - 0.3, y - h / 2 - 0.3, w + 0.6, h + 0.6)); AL.forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 3.9, 0, 7); c.stroke(); });
+    const mot = (t, x, y, h) => { c.save(); c.translate(x, y); c.scale(1, -1); c.font = h + 'px sans-serif'; c.fillText(t, 0, 0); c.restore(); };
+    CMS.forEach(([x, y, a, cap], i) => mot((cap ? 'C' : 'R') + (i + 1), x + (a ? 0.95 : -0.9), y + (a ? -0.3 : 0.95), 0.95)); QFP.forEach(([x, y, w], i) => mot('U' + (i + 1), x - w / 2 - 1.6, y + w / 2 + 2.4, 1.3)); SO.forEach(([x, y, l], i) => mot('U' + (i + 3), x - l / 2, y + 4, 1.2)); mot('J1', 2, 26, 1.4); mot('J2', 25, 5.2, 1.4); mot('BT1', -34, 9, 1.4); mot('AC-SMB3  REV C', -10, -26.6, 1.9);
+  };
+  const boite = (u, x, y, w, h, t, z = zt) => pav(u, x, y, z, w, h, t, 0.18);
+  g.add(usine('delta-carte', pcb, u => u.plaque(pxRR(72, 58, 2), zt, { c: 0.08, trous: vis4.map(([x, y]) => ({ x, y, r: 1.6, c: 0.05 })) })), pxPlan(71.7, 57.7, pxTexMat('delta-carte', 1440, 1160, dessin, { roughness: 0.42, metalness: 0 }), 0, 0, zt + 0.03),
+    usine('delta-carte-noir', pxm('abs'), u => { QFP.forEach(([x, y, c]) => boite(u, x, y, c, c, 1.4, zt + 0.12)); SO.forEach(([x, y, l]) => boite(u, x, y, l, 3.9, 1.5, zt + 0.12)); CMS.forEach(([x, y, a, cap]) => { if (!cap) boite(u, x, y, a ? 1.2 : 1.3, a ? 1.3 : 1.2, 0.5); });
+      CO.forEach(([x, y, w, h]) => u.repere([x, y, zt]).plaque(pxRR(w, h, 0.6), 8, { c: 0.3, poches: [{ P: pxRR(w - 2.2, h - 2.2, 0.4), h: 6.6 }] })); AL.forEach(([x, y]) => boite(u, x, y, 6.6, 6.6, 1)); [-29, -11].forEach(x => u.repere([x, 18, zt + 7.3], [1, 0, 0]).tour([[7.05, 0], [7.9, 0, 0.3], [7.9, 2.4, 0.3], [7.05, 2.4]], { n: 40 })); }),
+    usine('delta-carte-etain', pxm('tin'), u => { pattes.forEach(([x, y, w, h, s]) => { const e = 0.5, X = QFP.concat(SO).reduce((b, p) => Math.hypot(p[0] - x, p[1] - y) < Math.hypot(b[0] - x, b[1] - y) ? p : b), sx = s ? Math.sign(x - X[0]) : 0, sy = s ? 0 : Math.sign(y - X[1]); pav(u, x + sx * 0.25, y + sy * 0.25, zt + 0.04, s ? w - e : w, s ? h : h - e, 0.15); pav(u, x - sx * 0.35, y - sy * 0.35, zt + 0.04, s ? 0.2 : w, s ? h : 0.2, 0.85); pav(u, x - sx * 0.55, y - sy * 0.55, zt + 0.75, s ? 0.5 : w, s ? h : 0.5, 0.15); });
+      CMS.forEach(([x, y, a]) => [-1, 1].forEach(s => boite(u, x + (a ? 0 : s * 0.8), y + (a ? s * 0.8 : 0), a ? 1.26 : 0.42, a ? 0.42 : 1.26, 0.58))); u.repere([-14, 3, zt]).plaque(pxRR(11.4, 4.7, 2.3), 3.6, { arr: 0.5 }); AL.forEach(([x, y]) => u.repere([x, y, zt + 1]).tour([[0, 0], [3.15, 0], [3.15, 5.2, 0.5], [0, 5.2]], { n: 32 }));
+      vis4.forEach(([x, y]) => u.repere([x, y, -7]).plaque(cercle(0, 0, 3.1, 6), 7, { c: 0.2 })); }),
+    usine('delta-carte-clair', pxm('pom'), u => { CMS.forEach(([x, y, a, cap]) => { if (cap) boite(u, x, y, a ? 1.2 : 1.3, a ? 1.3 : 1.2, 0.7); }); u.repere([-2.5, 20, zt]).plaque(pxRR(5, 7.4, 0.5), 5.6, { c: 0.3 }); }),
+    usine('delta-carte-broches', M.laiton || M.metal, u => CO.forEach(([x, y, w, h]) => { const n = Math.floor((Math.max(w, h) - 4) / 2.54); for (let i = 0; i < n; i++) [-1, 1].forEach(s => { const t = (i - (n - 1) / 2) * 2.54; pav(u, w > h ? x + t : x + s * 1.27, w > h ? y + s * 1.27 : y + t, zt + 1, 0.64, 0.64, 5.4, 0.12); }); })),
+    usine('delta-carte-pile', M.pile || M.accent, u => u.repere([-33, 18, zt + 7.3], [1, 0, 0]).tour([[0, 0], [5.4, 0], [7, 0.4, 0.9], [7, 25.6, 0.9], [5.4, 26], [0, 26]], { n: 44 })),
+    tube([[-7.2, 19.4, zt + 9], [-5.4, 19.6, zt + 9.4], [-3.6, 19.2, zt + 8], [-3.2, 19, zt + 5]], 0.55, pxm('silR'), 24), tube([[-7.2, 17, zt + 7.4], [-5, 17.6, zt + 8.2], [-3, 20, zt + 8.6], [-2, 21.2, zt + 5]], 0.55, pxm('rubber'), 24), ...lotVis(M, 3, 0, vis4.map(p => [...p, zt])));
+  return g;
+}
+// Moletage d'un écrou de connecteur, de près seulement : n stries sur un anneau de rayon r et de longueur L, à partir de z
+const deltaMol = (u, r, z, L, n = 48) => machineForte() ? u.plaque(Array.from({ length: 2 * n }, (_, k) => { const a = k / n * Math.PI, q = k % 2 ? r + 0.05 : r + 0.5; return [q * Math.cos(a), q * Math.sin(a)]; }), L, { z, c: 0.35 }) : u;
+// Gorges d'un manchon souple, de près seulement : n bourrelets de (r0, z0) à (r1, z1), sur une machine forte ; ailleurs, le cône lisse (r1, z1)
+const deltaGorges = (r0, z0, r1, z1, n) => machineForte() ? Array.from({ length: n }, (_, k) => [[0.08, 0], [0.52, 0], [0.6, 0.55], [0.94, 0.55]].map(([q, e]) => { const f = (k + q) / n; return [r0 + (r1 - r0) * f - e, z0 + (z1 - z0) * f, 0.15]; })).flat() : [[r1, z1]];
 // Tissu de carbone sergé 2×2 des bras supérieurs du Delta ([ABB-MAN] p. 254 : « Upper arms, tube bars : carbon fiber »). Dessiné à l'exécution, sans fichier embarqué : une tuile de 16 × 16
 // mèches (16 px chacune). Une mèche mesure 2,8 mm (tissu 3K courant, DÉDUIT) : la tuile fait 44,8 mm, et le sergé (période de quatre mèches) se raccorde exactement d'une tuile à l'autre,
 // donc sans couture ; les UV d'un longeron extrudé sont en mm, d'où repeat = 1 / 44,8. Contraste faible : la chaîne (le long de u) passe dessus deux mèches sur quatre et brille un peu
@@ -3041,7 +3084,8 @@ function buildDelta(M, K) {
     swings.forEach(sw => [1, -1].forEach(s => sw.add(pose(at(decalV(20, 20, M.warn, null, 0, s), R.La * 0.42, s * 14.5, 0)))));
     // Sous le capot, à côté du boîtier de jonction : carte de mesure des codeurs avec sa pile (visible dans l'écorché, quand le capot est coupé)
     const sous = ecorcheSeul(K, 0, root), pcb = T.pcbM || (T.pcbM = new THREE.MeshStandardMaterial({ color: col('#2E7D4F'), roughness: 0.55, metalness: 0.05 }));
-    addFi(sous, 'carte_mesure', box(72, 58, 2, pcb, 52, 0, 88), box(18, 18, 3, M.dark, 40, -12, 90.5), box(26, 9, 8, M.dark, 66, 20, 93), box(10, 14, 2.4, M.dark, 62, -14, 90.2),
+    if (machineForte()) addFi(sous, 'carte_mesure', at(deltaCarte(M, pcb), 52, 0, 87));
+    else addFi(sous, 'carte_mesure', box(72, 58, 2, pcb, 52, 0, 88), box(18, 18, 3, M.dark, 40, -12, 90.5), box(26, 9, 8, M.dark, 66, 20, 93), box(10, 14, 2.4, M.dark, 62, -14, 90.2),
       at(cyl('x', 7, 26, M.accent, { f: 1.5 }), 28, 18, 96), ...[[20, -25], [84, -25], [20, 25], [84, 25]].map(([x, y]) => at(cyl('z', 2.2, 8, M.metal, { f: 0.5 }), x, y, 80)));
   }
   // Kit de vide ([ABB-MAN] § 4.3.15, p. 215 : le tuyau de vide va de la base au raccord tournant du plateau) : bloc éjecteur vissé sous le bâti (corps, silencieux en bronze fritté, deux
