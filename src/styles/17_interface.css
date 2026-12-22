@@ -102,7 +102,7 @@ body:has(#guide:not([hidden])) .phrase{visibility:hidden}
 .volets{display:none}
 /* ---- Un écran, ses panneaux ---- */
 body:not([data-ecran="piloter"]) :is(#bc-q,#bc-m,#bc-x,#bc-u,#bc-c),body:not([data-ecran="piloter"]):not([data-ecran="lecons"]) #sgauge,body:not([data-ecran="lecons"]) #bc-es,body:not([data-ecran="courbes"]) #bc-tr{display:none!important}
-body[data-ecran="courbes"] #band .col.col-g{width:300px} #bc-tr .tr-ab{grid-template-columns:1fr;gap:6px} #bc-tr .tr-go{grid-template-columns:1fr 1fr} #bc-tr #trC{grid-column:1/-1}
+body[data-ecran="courbes"] #band .col.col-g{width:300px} #bc-tr #trC{grid-column:1/-1}
 body.seul :is(#band,.phrase,.ici,#side,#drawer,#panel,#hud,#pad,.guide){display:none!important}
 /* Ce qui se pose sur la scène, entre les colonnes */
 #stage .guide{top:84px;max-width:calc(100% - 580px)} #stage #alerts{left:284px;right:284px} #hud,#pad:not(.min)~.wsleg{left:284px} #hud{top:136px} #pad,.wsleg{right:284px} .ophint{left:284px} .dbg{left:284px;top:136px}

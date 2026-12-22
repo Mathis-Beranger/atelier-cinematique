@@ -115,28 +115,12 @@ canvas.plot{display:block;width:100%;aspect-ratio:1/1;touch-action:none;cursor:c
 .btn.set{border-color:var(--ink)} .btn.q{color:var(--q);border-color:var(--q)} .btn.x{color:var(--x-ink);border-color:var(--x)}
 
 /* Leçon */
-.lesson{display:flex;flex-direction:column;gap:10px}
-.lesson h2{margin:0;font-size:21px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
-.lesson p{margin:0}
-.ms-task{font-size:14.5px}
+
 .tq,.tx,.tg{font-weight:600;padding:0 4px;border-radius:4px}
 .tq{color:var(--q);background:var(--q-soft)} .tx{color:var(--x-ink);background:var(--x-soft)} .tg{color:var(--goal);background:var(--goal-soft)}
-.ms-ask{display:flex;flex-direction:column;gap:7px;padding:10px 12px;border-radius:12px;background:var(--soft)}
-.ms-ask small{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
-.ms-ask span{font-weight:600;font-size:14.5px}
-.ms-opts{display:flex;gap:6px;flex-wrap:wrap}
-.ms-opt{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:5px 11px;font-weight:600;font-size:13.5px}
-.ms-opt:hover:not(:disabled){border-color:var(--ink)} .ms-opt:disabled{cursor:default}
-.ms-opt.good{border-color:var(--ok);color:var(--ok-ink)} .ms-opt.wrong{border-color:var(--bad);color:var(--bad-ink);text-decoration:line-through}
-.ms-why{font-size:13.5px}
-.ms-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+.ms-opt:hover:not(:disabled){border-color:var(--ink)} 
+
 .ms-live{font-size:13.5px;color:var(--mute);flex:1;min-width:0} .ms-live b{color:var(--ink)} .ms-live.wait{color:var(--ok-ink);font-weight:600}
-.ms-hint{font-size:13.5px;color:var(--mute);padding:8px 12px;border-radius:10px;background:var(--soft)}
-.ms-learn{font-size:14px;padding:10px 12px;border-radius:12px;background:rgba(18,160,106,.09)}
-.ms-learn strong{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ok-ink);margin-bottom:2px}
-.ms-next{border:0;background:var(--ink);color:var(--on-ink);border-radius:99px;padding:8px 14px;font-weight:700;font-size:14px}
-.ms-help{border:1px solid var(--line);background:none;border-radius:99px;padding:5px 10px;font-size:13px;font-weight:600;color:var(--mute)}
-.ms-list{margin:0;padding:0;list-style:none;font-size:13.5px;display:flex;flex-direction:column;gap:3px}
-.ms-list li::before{content:"✓ ";color:var(--ok-ink);font-weight:700}
 
 @media (prefers-reduced-motion:reduce){ *{transition:none!important} }

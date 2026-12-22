@@ -1,13 +1,12 @@
 /* Passe de design : chiffres sans zéro barré, essais en une seule carte, en-tête de la carte Trajectoire, pupitre complet sans chevauchement */
 /* Essais en un clic : une carte et sa liste, au lieu de sept tuiles posées sur la scène */
-.ess-h{flex:none;align-self:stretch;margin:0 0 -8px;padding:11px 14px 5px;border-radius:16px 16px 0 0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+
 .essais{display:flex;flex-direction:column;gap:0;padding:0 5px 5px;border-radius:0 0 16px 16px}
 .essais button{position:relative;flex:none;display:flex;flex-direction:column;align-items:flex-start;padding:6px 9px;border:0;border-radius:11px;background:none;color:var(--ink);text-align:left;line-height:1.25}
 .essais button + button::before{content:"";position:absolute;left:9px;right:9px;top:0;height:1px;background:var(--line)}
 .essais button:hover::before,.essais button:hover + button::before,.essais button[aria-pressed="true"]::before,.essais button[aria-pressed="true"] + button::before{background:none}
 .essais button[aria-pressed="true"],.essais button[aria-pressed="true"]:hover{background:var(--ink);color:var(--on-ink)}
-body[data-rows="6"] .ess-h{margin-bottom:-6px} body[data-rows="6"] .essais button{padding:4px 9px}
+body[data-rows="6"] .essais button{padding:4px 9px}
 /* Carte Trajectoire : le même en-tête que ses deux voisines (pastille, titre, sous-titre) */
-.bcard.tr .bc-h .k{background:var(--ink);color:var(--on-ink);box-shadow:0 8px 14px -8px var(--ink)}
+
 /* Pupitre complet ouvert : il prend la place de la colonne de droite, qui ne dépasse plus dessous */
-body:has(#panel:not([hidden])) .scol{display:none}
