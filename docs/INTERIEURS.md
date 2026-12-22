@@ -1357,5 +1357,5 @@ L'épaisseur vient des ateliers : les pièces saisies montent à 30 mm au-dessus
 - **Carte de mesure du Delta** (`deltaCarte`, machine forte) : circuit 72 × 58 × 1,6 sur quatre entretoises, deux microcontrôleurs et cinq circuits à pattes, quartz, condensateurs, composants de surface, deux connecteurs à
   broches, la pile dans ses colliers. Le manuel ne donne que la fonction de la carte (DSQC 633A) et sa pile ([ABB-MAN] § 3.4.1) : l'implantation et les tracés sont **déduits**, et la carte ne porte pas de marque ABB.
 - **Ressorts de compression** (`ressort`) : bouts rapprochés et meulés (forme de l'EN 15800), à la tige du stylo du 2R et au compensateur de la ventouse ; diamètres et fils inchangés, donc toujours déduits.
-- **Câbles** : rayon de courbure de 17 mm au moins au moteur 1 du 2R (φ 6,4) ; au Delta, 13 mm pour la puissance (φ 10) et 21 mm pour le codeur (φ 4). Le dessous du capot n'en laisse pas plus au câble de puissance : c'est
+- **Câbles** : rayon de courbure de 17 mm au moins au moteur 1 du 2R (φ 6,4) ; au Delta, 12 mm pour la puissance (φ 10) et 16 mm pour le codeur (φ 4). Le dessous du capot n'en laisse pas plus au câble de puissance : c'est
   moins qu'un vrai câble souple n'en demanderait.
