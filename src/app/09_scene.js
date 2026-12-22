@@ -655,7 +655,8 @@ function ecoOrgane(K, key, i, g, inner, rot, inv) {
     // de la sortie (N fois plus vite), l'arbre intermédiaire en sens inverse (Z4 / Z3 fois plus vite). Les pièces retirées (engrenages, rotor, frein) ne se
     // montrent que dans l'écorché, où le carter passe en verre.
     const B = MECA.bloc, A = { out: sortie, half: q => sortie(q) / 2, in: q => sortie(q) * B.N, inter: q => -sortie(q) * B.Z4 / B.Z3, interhalf: q => -sortie(q) * B.Z4 / B.Z3 / 2 };
-    const pieces = ecoPieces(key, 'fixe', inner).concat(ecoPieces(key, 'detail', ecorcheSeul(K, i, inner), b => !!A[KD[b]]));
+    // Le corps du moteur passe en verre aussi : son stator, ses bobines et l'électroaimant du frein, fixes, se montrent avec le rotor.
+    const pieces = ecoPieces(key, 'fixe', inner).concat(ecoPieces(key, 'detail', ecorcheSeul(K, i, inner), b => !!A[KD[b]] || /^(moteur_(stator|bobinage)|frein_(armature|electroaimant)|capteur_stator)$/.test(b)));
     pieces.forEach(({ m, base }) => {
       const c = KD[base], f = A[c]; if (!f) return;
       const [cx, cy] = B.piv[c === 'interhalf' ? 'inter' : c === 'half' ? 'out' : c];
