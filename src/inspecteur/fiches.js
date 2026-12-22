@@ -3,23 +3,23 @@
 // k : lien avec la cinématique et l'atelier · e : entretien et pannes. Les chiffres du LR Mate 200iD viennent du manuel FANUC B-83494EN/06.
 const INSP_CAT = {
   struct: { t: 'Structure et châssis', c: '#7D8794', d: 'Ce qui porte et relie : socles, segments, carénages, vis.' },
-  act: { t: 'Actionnement', c: '#F0641E', d: 'Ce qui produit et transmet le mouvement : moteurs, freins, réducteurs, roulements, courroies.' },
-  energie: { t: 'Énergie et puissance', c: '#D99A00', d: 'Ce qui amène le courant : bornes, connecteurs, câbles, piles.' },
-  intel: { t: 'Électronique et réseau', c: '#1668F5', d: 'Ce qui calcule et communique : cartes des codeurs, boîtiers de jonction.' },
-  capteur: { t: 'Capteurs et effecteur', c: '#0E9F6E', d: 'Ce qui mesure et ce qui agit sur la pièce : codeurs, outils, pinces, ventouses.' },
+  act: { t: 'Actionnement', c: '#1668F5', d: 'Ce qui produit et transmet le mouvement : moteurs, freins, réducteurs, roulements, courroies.' },
+  energie: { t: 'Énergie et puissance', c: '#B7791F', d: 'Ce qui amène le courant : bornes, connecteurs, câbles, piles.' },
+  intel: { t: 'Électronique et réseau', c: '#7A5AF8', d: 'Ce qui calcule et communique : cartes des codeurs, boîtiers de jonction.' },
+  capteur: { t: 'Capteurs et effecteur', c: '#E8590C', d: 'Ce qui mesure et ce qui agit sur la pièce : codeurs, outils, pinces, ventouses.' },
 };
 const FICHES = {
   // ---------- Robots ----------
   robot_r6: { t: 'FANUC LR Mate 200iD', cat: 'struct', s: 'Robot 6 axes · maquette aux cotes de l’atelier',
     r: 'Petit robot industriel à six articulations en série : assemblage, prise et dépose, chargement de machines, laboratoires. Six axes donnent à l’outil n’importe quelle position ET n’importe quelle orientation dans son volume de travail.',
     c: 'Chaque axe a la même chaîne : servomoteur AC → réducteur → segment suivant, avec un frein et un codeur absolu sur le moteur. La baie de commande calcule en continu la consigne de chaque moteur (MGI, interpolation) ; trois boucles imbriquées, position, vitesse et courant, la font suivre.',
-    n: [['Charge au poignet', '7 kg'], ['Portée', '717 mm'], ['Répétabilité (ISO 9283)', '± 0,01 mm'], ['Masse du bras', '25 kg'], ['Vitesse J1 · J6', '450 °/s · 1000 °/s'], ['Protection', 'IP67']],
+    n: [['Charge au poignet', '7 kg'], ['Rayon d’action', '717 mm'], ['Répétabilité (ISO 9283)', '± 0,01 mm'], ['Masse du bras', '25 kg'], ['Vitesse J1 · J6', '450 °/s · 1000 °/s'], ['Protection', 'IP67']],
     k: 'Dans l’atelier, ses cotes sont ramenées à D1 = 330, bras 300, avant-bras 300, D6 = 90 mm, décalages mis sur l’axe : le MGD et le MGI des leçons restent exacts. Les axes 4, 5 et 6 se coupent au centre du poignet W : c’est ce qui découple position et orientation.',
     e: 'Appoint de graisse des six réducteurs harmoniques tous les 4 ans (15 360 h) : 2 à 3 ml par axe. Piles des codeurs à changer chaque année (3 840 h), robot SOUS TENSION : sinon les positions sont perdues et il faut refaire le calibrage (mastering).' },
   robot_scara: { t: 'FANUC SR-3iA', cat: 'struct', s: 'SCARA 4 axes',
     r: 'Robot d’assemblage rapide sur un plan : prise et dépose, insertion, vissage. Raide verticalement, plus souple horizontalement (Selective Compliance Assembly Robot Arm) : idéal pour enfoncer une pièce dans un logement.',
     c: 'Deux articulations à axes verticaux placent le poignet dans le plan, exactement comme un bras plan 2R. Une seule tige fait ensuite la translation verticale (axe 3) ET la rotation de l’outil (axe 4) grâce à une vis à billes cannelée.',
-    n: [['Charge', '3 kg'], ['Portée', '400 mm'], ['Course verticale', '200 mm'], ['Course de l’axe 1', '± 142°'], ['Répétabilité', '± 0,01 mm']],
+    n: [['Charge', '3 kg'], ['Rayon d’action', '400 mm'], ['Course verticale', '200 mm'], ['Course de l’axe 1', '± 142°'], ['Répétabilité', '± 0,01 mm']],
     k: 'Dans l’atelier, le bras 1 passe de 200 à 250 mm. Le MGI est celui du 2R plan, plus z = Z0 − d3 et l’orientation φ = θ1 + θ2 + θ4.',
     e: 'Points d’usure : courroies crantées des axes 3 et 4 (tension), graisse de la vis à billes cannelée, gaine de câbles qui plie à chaque cycle.' },
   robot_r3: { t: 'Plan 3R', cat: 'struct', s: 'Mécanique de SR-3iA à l’échelle 0,75',
