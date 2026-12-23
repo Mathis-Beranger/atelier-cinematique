@@ -2564,6 +2564,8 @@ def ecrire(modeles, chemin, cartes=None, externes=None):
             racine['extras'] = {'roles': roles_organe(nom_modele)}
         else:
             racine['extras'] = {'courbe': {'': 0.04, 'fonte_brute': 0.12}}      # flèche (mm) au-delà de laquelle une machine forte recoupe les arêtes, par matière (decCourber, 09_decodage.js)
+            if nom_modele in ('scara', 'r3'):                      # peaux coulées (fonderie_sr3ia.py) : facettes déjà fines, qu'un recoupage bombait de 0,2 à 0,5 mm au bord des congés
+                racine['extras']['courbe'].update(jaune_fanuc=9.0, gris_fonte=9.0)
     E.ecrire(chemin, compact=True)                           # glbio.compacter
     return stats
 
