@@ -15,7 +15,7 @@ from fonderie import couler, couper_net, rainure, rainure_plane, recoudre, trou
 # Triangles par pièce. Autonome : de quoi rester sous 38 Mo ; site : la flèche des facettes sous 0,05 mm
 TRIANGLES = {
     'autonome': dict(embase=20000, tourelle=26000, bras1=30000, carter_j3=18000, avant_bras=24000, poignet=14000, couv_piles=2500),
-    'site': dict(embase=30000, tourelle=36000, bras1=38000, carter_j3=24000, avant_bras=30000, poignet=18000, couv_piles=4000),
+    'site': dict(embase=22000, tourelle=34000, bras1=34000, carter_j3=22000, avant_bras=26000, poignet=18000, couv_piles=4000),
 }
 JOINT = dict(large=0.6, fond=1.2)
 TOURELLE_FOND = 170.0
@@ -149,7 +149,7 @@ def avant_bras(g, n):
     P, N, F = couper_net(P, N, F, 0, AVANT_BRAS_ARRIERE, +1)
     for y in AVANT_BRAS_JOINTS:
         P, N, F = rainure(P, N, F, 1, y, **JOINT)
-    P, N, F = rainure_plane(P, N, F, 2, +1, AVANT_BRAS_DESSUS, box(x0 + 2, y0 + 2, x1 - 2, y1 - 2).buffer(2.0, quad_segs=8), large=0.4, fond=0.8)
+    P, N, F = rainure_plane(P, N, F, 2, +1, AVANT_BRAS_DESSUS, box(x0 + 2, y0 + 2, x1 - 2, y1 - 2).buffer(2.0, quad_segs=8), **JOINT)
     for x, y, z in AVANT_BRAS_TROUS:
         P, N, F = trou(P, N, F, 1, int(np.sign(y)), y, (z, x), ra, pa, n=20)
     return (*recoudre(P, N, F), r)
@@ -201,7 +201,7 @@ def couvercle_piles(empreinte, vis, y0, y1, n):
     b = b.buffer(-2.0, quad_segs=8).buffer(2.0, quad_segs=8)
     marches = [extruder_axe(b.buffer(-0.45 * k, quad_segs=8), 1, y1 - 1.0, y1 + 0.5 * k) for k in range(1, 5)]
     P, N, F, r = couler('couv_piles', *base, n, plus=[(q[0], q[2]) for q in marches], facettes=0, voxel=0.25, r_vif=0.6, r_creux=0.9, sigma=0.4, retrait=0.6)
-    return (*garder(*couper(P, N, F, y0, axe=1), lambda c: c[:, 1] > y0), r)
+    return (*couper_net(P, N, F, 1, y0, +1), r)
 
 
 # ----- visserie des couvercles

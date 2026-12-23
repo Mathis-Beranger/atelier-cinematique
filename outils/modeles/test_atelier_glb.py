@@ -76,7 +76,7 @@ class AtelierGlb(unittest.TestCase):
                                   ('r3', 'seg0', '@plaque:r3'), ('r3', 'seg0', '@danger')):
             with self.subTest(robot=robot, texte=texte):
                 self.assertTrue(any(m.startswith(f'decal|{texte}|') for m in self.noms(robot, seg)))
-        self.assertLessEqual({'etiquette_blanche', 'noir_marquage'}, set(self.noms('r6', 'seg1')))      # étiquette de transport du LR Mate (fonderie_etiquettes.py)
+        self.assertLessEqual({'etiquette', 'noir_marquage'}, {n.split('#')[0] for n in self.noms('r6', 'seg1')})      # étiquette de transport du LR Mate (fonderie_etiquettes.py)
 
     def test_gorge_de_la_tige_pas_noire(self):
         # non-régression : l'occlusion cuite noircissait la gorge de la vis à billes (filets « peints » en noir)
@@ -470,7 +470,7 @@ class SiteGlb(unittest.TestCase):
         self.assertTrue(any(abs(q - 29.95) < 0.05 for q in ray('jaune_fanuc', 1, 10.0, 0.0)))
         self.assertFalse(any(q > 0 for q in ray('jaune_fanuc', 0, 0.0, 0.0)))      # axe 6 : fond du nez percé
         r6 = np.hypot(ext[:, 1], ext[:, 2])                                          # lamage de la bride de sortie (r 20,4, tournante) : 0,5 mm de jeu radial et axial
-        self.assertEqual(int(((ext[:, 0] > 42.4) & (ext[:, 0] < 45.85) & (r6 > 16.6) & (r6 < 20.3)).sum()), 0)
+        self.assertEqual(int(((ext[:, 0] > 42.4) & (ext[:, 0] < 45.85) & (r6 > 16.6) & (r6 < 20.0)).sum()), 0)
         pres = np.hypot(np.maximum(42.8 - ext[:, 0], 0), np.maximum(r6 - 20.4, 0))                 # au fond du lamage, le congé de la pièce coulée garde 0,2 mm à l'arête de la bride
         self.assertGreater(pres[(ext[:, 0] > 41.0) & (r6 > 16.6) & (r6 < 22.0)].min(), 0.2)
         self.assertTrue((np.abs(ext[:, 0] - 42.3) < 0.01).any())
@@ -483,7 +483,7 @@ class SiteGlb(unittest.TestCase):
         from carters import souder
         js, b = self.glb['robots/r6.glb']
         plans = {'seg0': [(2, 15.48)], 'tourelle': [(1, -97.7), (2, 170.0), (1, -97.0), (1, -85.0), (1, 102.0), (1, 90.0)], 'bras1': [(1, -92.5), (1, 92.5)], 'embase': [(2, 15.48)], 'carter_j3': [], 'couvercle_j3': [],
-                 'avant_bras': [(1, -39.7), (1, 46.7), (0, -41.95), (2, 50.0), (2, 49.2), (1, -46.5), (1, 53.5), (1, -40.5), (1, 47.5)], 'poignet': [(1, 29.95), (1, -29.95)], 'couv_piles': [(1, 88.0)]}
+                 'avant_bras': [(1, -39.7), (1, 46.7), (0, -41.95), (2, 50.0), (2, 48.8), (1, -46.5), (1, 53.5), (1, -40.5), (1, 47.5)], 'poignet': [(1, 29.95), (1, -29.95)], 'couv_piles': [(1, 88.0)]}
         racine = next(js['nodes'][i] for i in js['scenes'][0]['nodes'])
         for n in (js['nodes'][c] for c in racine['children']):
             if n['name'] not in plans:

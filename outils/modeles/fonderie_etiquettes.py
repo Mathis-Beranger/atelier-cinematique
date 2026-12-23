@@ -8,7 +8,7 @@ import os
 
 import numpy as np
 
-BLANC = {'name': 'etiquette_blanche', 'pbrMetallicRoughness': {'baseColorFactor': [0.78, 0.78, 0.76, 1], 'metallicFactor': 0.0, 'roughnessFactor': 0.42}, 'sans_atlas': True}
+BLANC = {'name': 'etiquette', 'pbrMetallicRoughness': {'baseColorFactor': [0.78, 0.78, 0.76, 1], 'metallicFactor': 0.0, 'roughnessFactor': 0.42}, 'sans_atlas': True}
 # Dessin en unités de la figure (y vers le bas), cadre de 0 à 1069 × 0 à 842
 LARGEUR, HAUTEUR = 1069.0, 842.0
 

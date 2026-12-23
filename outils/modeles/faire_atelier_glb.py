@@ -207,7 +207,10 @@ def robot(chemin, plan, echelle=1.0):
 def lrmate():
     # Repères des groupes de l'atelier à q = 0 (build6R) : j1 (0,0,0) ; j2 (0,0,330) ; j3 (0,0,630) ; j4 (135,0,630) ; j5 = j6 (300,0,630)
     # Le LR Mate à q = 0 : J2 en (50,0,330), J3 en (50,0,660), J4 en (50,0,695), J5 en (385,0,695), bride à 80 mm de J5.
-    cw = lambda u: np.where(u < 20, u, 20 + (u - 20) * (48.5 - 20) / (80 - 20))          # nez du poignet : 20…80 → 20…48,5
+    # Nez du poignet : 20…80 → 20…48,5. La pente passe de 1 à 0,475 sans coin, de 10 à 30 (écart de 1,3 mm au plus avec la ligne brisée) : un coin y taillait en polygone le bout de la chape et le corps
+    # du poignet, ronds dans la CAO.
+    pente = (48.5 - 20) / (80 - 20)
+    cw = lambda u: np.where(u < 10, u, np.where(u < 30, u - (1 - pente) * (u - 10) ** 2 / 40, 20 + (u - 20) * pente))
     plan = {
         'base_link': (0, (0, 0, 0), None),
         # tourelle : le haut (moyeu de J2, à x = 50) glisse progressivement de −50 pour que l'axe 2 coupe l'axe 1
@@ -2631,7 +2634,9 @@ def principal(qualite='autonome', seuls=None):
                 if len(p) > 4 and 'ao' in p[4]:
                     p[4]['ao'] = AO_ORGANE + (1 - AO_ORGANE) * p[4]['ao']
     if veut('r6'):                                                 # après la cuisson, où l'occlusion des sommets donne leur place aux faces cachées
-        adoucir_ao(cuits['r6'], matieres=('jaune_fanuc',), plancher=0.35)      # lamages : l'ombre d'un sommet, plus large que celle de l'atlas, noircissait la lèvre
+        for p in (p for L in cuits['r6'].values() for p in L):
+            if p[3].get('name') == 'jaune_fanuc' and len(p) > 4 and 'ao' in p[4]:
+                a = p[4]['ao']; p[4]['ao'] = a + 0.35 * (1 - a) * ss(0.05, 0.25, a)      # lamages : l'ombre d'un sommet, plus large que celle de l'atlas, noircissait la lèvre ; un jour entre deux pièces (près de 0) reste noir
     modeles = [(k, cuits[k]) for k in ROBOTS if veut(k)] + [(k, cuits[k]) for k, _ in organes]
     for k, c in cartes.items():
         print(f'  cartes {k:6s} : normales {len(c["normales"]) / 1e6:.2f} Mo, occlusion {len(c["occlusion"]) / 1e6:.2f} Mo')
