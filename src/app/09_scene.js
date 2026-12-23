@@ -4329,7 +4329,7 @@ function clearInk() { if (T.ok) { T.inkN = 0; T.inkGeo.setDrawRange(0, 0); } }
 const WS_NOTE = {
   r2: 'Trait plein : bras tendu. Pointillé : limite d’un bras replié à fond, que la butée de θ₂ empêche d’atteindre.',
   r3: 'Couleur : part des orientations φ du dernier segment possibles en ce point, butées comprises. Pointillé : zone de dextérité, où le stylo peut arriver sous tous les angles.',
-  scara: 'Le volume est l’espace de travail du plan (q₁, q₂), étirée sur la course de d₃. Trait plein : bras tendu ; pointillé : bras replié sans butée. Le trou central et la part manquante à l’arrière viennent des butées.',
+  scara: 'Le volume est l’espace de travail du plan (q₁, q₂), étiré sur la course de d₃. Trait plein : bras tendu ; pointillé : bras replié sans butée. Le trou central et la part manquante à l’arrière viennent des butées.',
   r6: 'Chaque point est une pose tirée au hasard, les 6 angles dans leurs butées, placée par le MGD. Pointillé : l’espace de travail à hauteur d’épaule. Curseur Z : coupe horizontale.',
   delta: 'Un point tous les 15 mm, testé un par un : MGI des trois bras, butées, puis contacts entre pièces (tous les 30 mm). Le haut est limité par la butée basse et les collisions, le bas s’arrondit quand les avant-bras se tendent.',
 };
@@ -4745,7 +4745,7 @@ const WS_LEGEND = {
   r2: wsLegendPlanar,
   r3: () => `<b>Espace de travail</b><div class="grad kap" role="img" aria-label="Dégradé du pâle à l’orange"></div><div class="gl"><span>une seule orientation</span><span>toutes</span></div><p>${WS_NOTE.r3}</p>`,
   scara: (R, cut) => `<b>Espace de travail</b><div class="sw"><i></i><span><b>Volume</b> : tout ce que la pince peut toucher</span></div><p>${WS_NOTE.scara}</p>${cut}`,
-  r6: (R, cut) => `<b>Espace de travail</b><div class="sw pt"><i></i><span><b>Atteignable</b> : l’outil peut y aller, mais pas dans toutes les orientations</span></div><div class="sw pt dx"><i></i><span><b>Dextérité</b> : toutes les orientations sont possibles</span></div>`
+  r6: (R, cut) => `<b>Espace de travail</b><div class="sw pt"><i></i><span><b>Atteignable</b> : l’outil peut y aller, mais pas dans toutes les orientations</span></div><div class="sw pt dx"><i></i><span><b>Dextérité</b> : le bras permet toutes les orientations ; seules les butées du poignet en interdisent quelques-unes</span></div>`
     + `<p>${WS_NOTE.r6}</p>${cut}`,
   delta: (R, cut) => {
     const U = R.ws && R.ws.userData, simple = level === 'decouverte';

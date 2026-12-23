@@ -45,7 +45,7 @@ function buildPanel(R) {
     <button type="button" id="mode-joint" data-mode="joint" aria-pressed="${!op}"><span class="k q">q</span><span><b>Articulaire</b><small>les moteurs</small></span></button>
     <button type="button" id="mode-op" data-mode="op" aria-pressed="${op}"><span class="k x">X</span><span><b>Opérationnel</b><small>l’outil</small></span></button>
   </div>
-  <p class="say">${op ? 'Tu fixes la pose de l’outil. Le robot cherche les angles qui y mènent : plusieurs réponses possibles, parfois aucune.' : 'Tu fixes les angles des moteurs. La pose de l’outil en découle : une seule réponse possible.'}</p>
+  <p class="say">${op ? 'Tu fixes la pose de l’outil. Le robot cherche les angles qui y mènent : plusieurs réponses possibles, parfois aucune.' : 'Tu fixes les angles des moteurs. La pose de l’outil en découle : le calcul en donne une seule.'}</p>
   <section class="blk ${sp}"><div class="bh"><span class="k">${op ? 'X' : 'q'}</span><div><b>Tu règles</b><small>${op ? 'la pose de l’outil' : 'les angles des moteurs'}</small></div></div>
     ${ordOf(R, set).map(i => [set[i], i]).map(([J, i]) => `<div class="row" data-i="${i}"><label for="${R.id}-${sp}-${i}">${sub(J.label)}</label><input type="range" id="${R.id}-${sp}-${i}" min="${J.min}" max="${J.max}" step="${J.step}"><span class="nb"><input type="number" class="num" id="${R.id}-${sp}-${i}-o" min="${J.min}" max="${J.max}" step="${J.step}" aria-label="${J.label} : saisie au clavier"><u>${J.unit}</u></span></div>`).join('')}
     ${op && R.opNote ? `<p class="foldnote">${R.opNote}</p>` : ''}
@@ -336,8 +336,8 @@ const eqContent = (() => {
       h += planarMGD(R, q[0], q[1], sym, X, Y);
       if (level === 'sup') {
         const t = (q[0] + q[1]) * DEG, c = Math.cos(t), s = Math.sin(t), T0 = (a, b) => `<sup>${a}</sup>${V('T')}<sub>${b}</sub>`;
-        h += row(T0(0, 'outil'), mat([[n(c, 3), n(-s, 3), `<b>${n(f.op[0])}</b>`], [n(s, 3), n(c, 3), `<b>${n(f.op[1])}</b>`], ['0', '0', '1']]))
-          + note(`Matrice homogène${two ? '' : ' du bras, vu de dessus'} : ${T0(0, 'outil')} = ${T0(0, 1)}(${sym(1)}) · ${T0(1, 2)}(${sym(2)}) · Trans(${V('L', 2)}). Le bloc 2×2 est la rotation d’angle ${sym(1)}+${sym(2)}, la dernière colonne est la position (mm). En Denavit-Hartenberg : a₁ = L₁, a₂ = L₂, α = 0, d = 0.`);
+        h += row(T0(0, two ? 'outil' : 'bras'), mat([[n(c, 3), n(-s, 3), `<b>${n(f.op[0])}</b>`], [n(s, 3), n(c, 3), `<b>${n(f.op[1])}</b>`], ['0', '0', '1']]))
+          + note(`Matrice homogène${two ? '' : ' du bras, vu de dessus'} : ${T0(0, two ? 'outil' : 'bras')} = ${T0(0, 1)}(${sym(1)}) · ${T0(1, 2)}(${sym(2)}) · Trans(${V('L', 2)}). Le bloc 2×2 est la rotation d’angle ${sym(1)}+${sym(2)}, la dernière colonne est la position (mm). En Denavit-Hartenberg classique : a₁ = L₁, a₂ = L₂, α = 0, d = 0 ; Trans(L₂) est alors compris dans la deuxième matrice.`);
       }
       if (!two) h += row(V('Z'), `${V('Z', 0)} − ${V('d', 3)} = ${n(R.Z0, 0)} − ${np(q[2])} = <b>${n(f.op[2])} mm</b>`) + row(V('φ'), `${symQ(1)} + ${symQ(2)} + ${symQ(4)} = <b>${n(f.op[3])}°</b>`);
       h += note(`<span class="c1">Vert = premier segment</span>, <span class="c2">rose = second segment</span> : chaque terme est un trait de la même couleur sur les axes X et Y du sol.${two ? '' : ' Z et φ se calculent à part.'}`);
@@ -363,7 +363,7 @@ const eqContent = (() => {
     if (!op) {
       h += row(V('W'), `${V('O')} + ${V('A', 2)}·<i class="v">u⃗</i> + ${V('A', 3)}·<i class="v">f⃗</i>`) + cont(`${vec(F.sh)} + ${vec(u)} + ${vec(fv)} = <b>${vec(F.wr)}</b>`);
       h += row(V('P'), `${V('W')} + ${V('D', 6)}·<i class="v">a⃗</i> = ${vec(F.wr)} + ${vec(av)} = <b>${vec(F.tip)}</b>`) + note('W = centre du poignet. On additionne les vecteurs bras, avant-bras, outil.');
-      if (level === 'sup') { const M = f.R, r3 = i => [n(M[i * 3], 3), n(M[i * 3 + 1], 3), n(M[i * 3 + 2], 3), `<b>${n(f.tip[i])}</b>`]; h += row(`${V('T')}(${V('q')})`, mat([r3(0), r3(1), r3(2), ['0', '0', '0', '1']])) + note('R = Rz(q₁)·Ry(q₂+q₃)·Rx(q₄)·Ry(q₅)·Rx(q₆). Dernière colonne = position (mm).'); }
+      if (level === 'sup') { const M = f.R, r3 = i => [n(M[i * 3], 3), n(M[i * 3 + 1], 3), n(M[i * 3 + 2], 3), `<b>${n(f.tip[i])}</b>`]; h += row(`${V('T')}(${V('q')})`, mat([r3(0), r3(1), r3(2), ['0', '0', '0', '1']])) + note('R = Rz(q₁)·Ry(q₂+q₃)·Rx(q₄)·Ry(q₅)·Rx(q₆)·R<sub>outil</sub>, avec R<sub>outil</sub> = Ry(90°)·Rz(180°), fixe : il met Z dans l’axe de la pince. Dernière colonne = position (mm).'); }
     } else {
       const Rt = abcToR(R.target[3], R.target[4], R.target[5]), a = [Rt[2], Rt[5], Rt[8]], P = R.target.slice(0, 3), W = P.map((v, i) => v - D6 * a[i]);
       h += note('On sépare la position (q₁, q₂, q₃) de l’orientation (q₄, q₅, q₆).');

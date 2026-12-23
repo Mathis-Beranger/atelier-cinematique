@@ -16,6 +16,8 @@ function cbUn(R, k) {
   if (pl.qs.length < 2) { if (!m.fail) m.fail = { t: 0, msg: 'Le point de départ n’est pas atteignable.' }; return m; }
   const law = timeLaw(R, pl.qs, profile, k); m.tr = makeTrace(R, pl.qs, k, CB_NOM[k], law, autresProfils(p => timeLaw(R, pl.qs, p, k)), pl.fail);
   m.law = law; m.T = law.T; m.len = m.tr.len;
+  // MoveL garde la configuration de A (coude, bras, poignet) : si B est appris dans une autre, il atteint le point B dans une autre posture
+  m.autre = k === 'L' && !pl.fail && autrePosture(R, pl.qs[pl.qs.length - 1], B.q);
   const d2 = pdIs2D(R), a = A.tip, ab = B.tip.map((v, i) => v - a[i]), l2 = ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2] || 1;
   m.pts = law.xs.map(x => d2 ? [x[0], x[1], 0] : x.slice(0, 3));
   m.ec = m.pts.map(p => { const d = p.map((v, i) => v - a[i]), u = (d[0] * ab[0] + d[1] * ab[1] + d[2] * ab[2]) / l2, e = Math.hypot(d[0] - u * ab[0], d[1] - u * ab[1], d[2] - u * ab[2]); return e < 0.05 ? 0 : e; });
@@ -131,10 +133,11 @@ function cbIci() {
 // Comparaison : durée, chemin de l'outil, écart à la droite ; et pourquoi un mouvement est impossible
 function cbBars(R) {
   const J = CB.J, L = CB.L; if (!J || !L) return '<p class="cb-bad">Pose deux points A et B.</p>';
-  const u2 = v => fr(v, 2) + ' s', mm = v => frInt(v) + ' mm', fini = m => !!m.law && !m.fail, mieux = (a, b, f, min) => !fini(J) || !fini(L) ? '' : Math.abs(a - b) < min ? '<em>égal</em>' : '<em class="' + (a < b ? 'q' : 'x') + '">− ' + f(Math.abs(a - b)) + '</em>';
+  const u2 = v => fr(v, 2) + ' s', mm = v => frInt(v) + ' mm', fini = m => !!m.law && !m.fail, mieux = (a, b, f, min) => !fini(J) || !fini(L) || L.autre ? '' : Math.abs(a - b) < min ? '<em>égal</em>' : '<em class="' + (a < b ? 'q' : 'x') + '">− ' + f(Math.abs(a - b)) + '</em>';
   const ligne = (m, v, mx, f) => '<div class="cb-b ' + (m.k === 'J' ? 'q' : 'x') + '"><span>' + CB_NOM[m.k] + '</span><i><u style="width:' + (fini(m) ? clamp(v / (mx || 1), 0.02, 1) * 100 : 0).toFixed(1) + '%"></u></i><b' + (fini(m) ? '>' + f(v) : ' class="cb-non">' + (m.law ? 'n’arrive pas à B' : 'impossible')) + '</b></div>';      // un mouvement qui s'arrête en route n'a ni durée ni longueur à comparer
   const bloc = (t, a, b, f, min) => '<div class="cb-bt"><h3>' + t + '</h3>' + mieux(a, b, f, min) + '</div>' + ligne(J, a, Math.max(fini(J) ? a : 0, fini(L) ? b : 0), f) + ligne(L, b, Math.max(fini(J) ? a : 0, fini(L) ? b : 0), f);
   let h = bloc('Durée', J.T, L.T, u2, 0.005) + bloc('Chemin de l’outil', J.len, L.len, mm, 0.5) + bloc('Écart à la droite', J.emax, L.emax, mm, 0.5).replace(/<em class="x">[^<]*<\/em>/, '<em class="x">aucun en MoveL</em>');
+  if (L.autre) h += '<p class="cb-bad"><b>MoveL arrive au point B, mais pas dans la posture B.</b> Il garde le coude ou le poignet de A : les deux durées ne se comparent pas.</p>';
   [J, L].forEach(m => { if (m.fail) h += '<p class="cb-bad"><b>' + CB_NOM[m.k] + (m.law ? ' s’arrête à ' + Math.round(m.fail.t * 100) + ' % du chemin' : ' impossible') + '.</b> ' + m.fail.msg + '</p>'; });
   return h;
 }
@@ -159,7 +162,7 @@ function cbVoir(R) {
   if (c === 'vit') {
     const l = m.law.lim, S = R.law || {}; if (!l) return 'Le mouvement est trop court pour atteindre une limite.';
     if (l.tool) return 'Aucun moteur n’est à sa limite. C’est l’outil, limité à ' + (l.kind === 'vitesse' ? frInt(S.vL) + ' mm/s' : frInt(S.aL) + ' mm/s²') + ', qui fixe la durée.';
-    return NOMS_Q[R.id][l.axe] + ' atteint ' + (l.kind === 'vitesse' ? 'sa vitesse maximale' : 'son accélération maximale') + '. C’est ce moteur qui fixe la durée du mouvement.';
+    return NOMS_Q[R.id][l.axe] + ' atteint ' + (l.kind === 'vitesse' ? 'sa limite de vitesse' : 'sa limite d’accélération') + '. C’est ce moteur qui fixe la durée du mouvement.';
   }
   return k === 'J' ? 'X, Y et Z ne changent pas dans les mêmes proportions : le chemin de l’outil est une courbe.' : 'X, Y et Z changent ensemble, dans les mêmes proportions : le chemin est droit.';
 }

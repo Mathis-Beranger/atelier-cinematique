@@ -95,6 +95,6 @@ function syncMotionUI(R) {
   if ($('jogbars').innerHTML !== bars) $('jogbars').innerHTML = bars;
   const inv = R.redundant ? 'J⁺' : 'J⁻¹', note = !I ? `Maintiens une flèche : l’outil est commandé à ${JOG.v} mm/s dans cette direction, le robot calcule q̇ = ${JOG.meth === 'dls' ? 'J♯' : inv}·Ẋ. Jauges : vitesse demandée à chaque moteur, en % de son maximum.`
     : I.sing ? `<b>J n’est pas inversible</b> (σ₂ = 0) : ${inv} n’existe pas, le robot ne sait plus calculer q̇. Les moindres carrés amortis, eux, répondent toujours.`
-    : `σ₂ / σ₁ = <b>${fr(I.s[1] / I.s[0], 2)}</b> (0 : singularité) · ${I.raw > 1 ? `moteurs à <b>${fr(I.raw * 100, 0)} %</b> de leur maximum : tout est ralenti, ` : ''}l’outil avance à <b>${fr(I.ratio * 100, 0)} %</b> de v${I.dev > 1 ? `, dévié de <b>${fr(I.dev, 0)}°</b>` : ''}.${I.stop >= 0 ? ` ${sub(R.joints[I.stop].label)} est en butée.` : ''}`;
+    : `σ₂ / σ₁ = <b>${fr(I.s[1] / I.s[0], 2)}</b> (0 : singularité) · ${I.raw > 1 ? `moteurs à <b>${fr(I.raw * 100, 0)} %</b> de leur maximum : tout est ralenti, ` : ''}l’outil avance à <b>${fr(I.ratio * 100, 0)} %</b> de v${I.dev > 1 && I.ratio > 0.05 ? `, dévié de <b>${fr(I.dev, 0)}°</b>` : ''}.${I.stop >= 0 ? ` ${sub(R.joints[I.stop].label)} est en butée.` : ''}`;
   if ($('jognote').innerHTML !== note) $('jognote').innerHTML = note;
 }

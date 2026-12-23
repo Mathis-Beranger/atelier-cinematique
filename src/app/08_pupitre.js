@@ -137,7 +137,7 @@ function runProg(R) {
   R.prgChrono = { key: pkey(R) + ':' + R.prgVer, T: law.T, d, bad: c.fail ? c.fail.li : -1, prof: profile };
   c.steps.forEach(s => { if (s.qs) for (let j = 1; j < s.qs.length; j++) qs.push(s.qs[j]); });
   const others = autresProfils(p => progLaw(R, c.steps, p));
-  R.prgBad = -1; R.prgWhy = []; R.prgMsg = null; R.gripMsg = null; R.gripFx = null; R.hitStop = null;
+  R.prgBad = -1; R.prgWhy = []; R.prgAvis = c.avis; R.prgMsg = null; R.gripMsg = null; R.gripFx = null; R.hitStop = null;
   play(R, makeTrace(R, qs, 'P', 'Programme', law, others, c.fail ? { t: 1, msg: c.fail.msg, li: c.fail.li, hit: c.fail.hit, p: c.fail.p } : null));
   Object.assign(playing, { prog: true, ev: 0, si: -1, pince: null });      // si = −1 : une action en première ligne part à t = 0
 }
@@ -179,6 +179,7 @@ function prgDone(R, tr) {
   if (f && f.hit) R.hitStop = { msg: f.msg, p: f.p, q: R.q.slice() };   // arrêt juste avant le choc : le robot reste rouge tant qu'on ne le bouge pas
   if (f) { R.prgBad = f.li; R.prgMsg = { bad: true, text: `<b>Arrêt à la ligne ${f.li + 1}</b> (${lineText(R, P[f.li])}) : ${f.msg}` }; }
   else R.prgMsg = { text: `<b>Programme terminé</b> : ${n} ligne${n > 1 ? 's' : ''}, temps de cycle ${time}.` };
+  if (!f && (R.prgAvis || []).length) R.prgMsg.text += R.prgAvis.map(w => `<br>⚠ ${w}`).join('');
   if (R.prgWhy.length) { R.prgMsg.bad = true; R.prgMsg.text += R.prgWhy.map(w => `<br>⚠ ${w}`).join(''); }
   if (R.wk) R.wkRan = R.wk.ran = { ok: !f && !R.prgWhy.length, T: L.T, prof: L.prof };
   R.prgCur = -1;

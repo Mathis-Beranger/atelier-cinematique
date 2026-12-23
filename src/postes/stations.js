@@ -142,7 +142,7 @@ POSTES.presse = function (c, g) {
   const A = pxAdd(g), col4 = PRESS.c.concat(PRESS.r).map(r => [(r[0] + r[1]) / 2, (r[2] + r[3]) / 2]);
   // Table de presse, matrice et ses pions, quatre colonnes rectifiées, sommier, vérin hydraulique
   A(pxPl([240, 420, -60, 170, 0, 8], pxm('cast'), { r: 6, b: 1 }));
-  A(pxPl([250, 330, -10, 90, 8, 12], pxm('steelS'), { r: 2, b: 0.5 })); A(pxPl([258, 322, 18, 62, 12, 12.2], pxm('steel'), { r: 3, b: 0.05 }), false);
+  A(pxPl([250, 330, -10, 90, 8, 12], pxm('steelS'), { r: 2, b: 0.5 })); A(at(pxRev([[27, 12], [27, 12.2]], pxm('steel'), { f: 0.05, seg: 48 }), 290, 40, 0), false);      // empreinte ronde : un 2R ne choisit pas l'orientation du flan
   [[256, -4], [324, 84]].forEach(([x, y]) => A(at(pxRev([[3, 12], [3, 20, 1]], pxm('chrome'), { f: 0.3, seg: 16 }), x, y, 0)));
   col4.forEach(([x, y]) => { A(at(pxRev([[16, 8], [16, 372]], pxm('chrome'), { f: 0.2, seg: 32 }), x, y, 0));
     A(at(pxRev([[20, 8], [20, 22, 1.5], [17, 24]], pxm('oxide'), { f: 0.6, seg: 6 }), x, y, 0)); A(at(pxRev([[17, 354], [20, 356, 1.5], [20, 372]], pxm('oxide'), { f: 0.6, seg: 6 }), x, y, 0));
@@ -158,7 +158,7 @@ POSTES.presse = function (c, g) {
   A(at(pxRev([[8, 24], [8, 26], [6.4, 28, 1]], pxm('tin'), { f: 0.4, seg: 6 }), 300, 190, 0)); A(at(pxRev([[9, 0], [9, 5], [16, 6, 1], [16, 13, 1.5], [14, 14]], pxm('tin'), { f: 0.4, seg: 32 }).rotateX(Math.PI / 2), 366, 177, 12));
   // Coulisseau (mobile) : plateau, poinçon ; tige du vérin
   const ram = new THREE.Group(); g.add(ram);
-  ram.add(pxBox(164, 128, 26, pxm('cast'), 330, 52.5, 259, 3), pxBox(72, 92, 14, pxm('steel'), 290, 40, 239, 2));
+  ram.add(pxBox(164, 128, 26, pxm('cast'), 330, 52.5, 259, 3), at(pxRev([[30, 232], [30, 246]], pxm('steel'), { f: 1.5, seg: 48 }), 290, 40, 0));
   [[262, 0], [398, 0], [262, 105], [398, 105]].forEach(([x, y]) => ram.add(pxVis(4, [x, y, 272], [0, 0, 1])));
   pxOmbres(ram);
   const rod = at(cyl('z', 13, 1, pxm('chrome'), { f: 0.3 }), 330, 52, 272); rod.scale.z = 138; rod.castShadow = true; g.add(rod);

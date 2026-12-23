@@ -94,9 +94,9 @@ function singInfo(R, q) {
     const F = R.frames(q), w = Math.abs(S(q[4] * D)), e = Math.abs(S(wrap180(-q[2] - 90) * D)), d = Math.hypot(F.wr[0], F.wr[1]), s = Math.min(1, d / 400);
     const m = Math.min(w, e, s); v = m;
     if (m === w) { near = 'poignet aligné'; line = `Poignet : |sin q₅| = <b>${fr(w, 2)}</b>`; }
-    else if (m === e) { near = 'bras tendu'; line = `Coude : |cos q₃| = <b>${fr(e, 2)}</b>`; }
+    else if (m === e) { near = q[2] > 0 ? 'bras replié' : 'bras tendu'; line = `Coude : |cos q₃| = <b>${fr(e, 2)}</b>`; }
     else { near = 'sur l’axe 1'; line = `Épaule : poignet à <b>${frInt(d)} mm</b> de l’axe 1`; }
-    if (w < 0.25) tags[4] = 'aligné'; if (e < 0.25) tags[2] = 'tendu';
+    if (w < 0.25) tags[4] = 'aligné'; if (e < 0.25) tags[2] = q[2] > 0 ? 'replié' : 'tendu';
   } else if (R.id === 'delta') {
     const jc = R.jacobians(q);
     if (jc.err) { v = 0; line = 'posture impossible'; near = 'impossible'; }
@@ -204,7 +204,7 @@ const ESSAIS = {
     { n: 'Butée d’un axe', s: 'q₁ bloqué à 170°', go: R => bdGoQ(R, [170, 15, 5, 0, 55, 0]) },
     { n: 'Hors de l’espace de travail', k: 'hors de portée', s: 'le MGI n’a pas de solution', go: R => esOut(R, [760, 300, 400]) },
     ES_JL,
-    { n: 'Ligne droite impossible', s: 'MoveL par l’axe 1', go: R => { const o = fkSafe(R, R.q0).op; esLine(R, [300, -300, 500, o[3], o[4], o[5]], [-300, 300, 500, o[3], o[4], o[5]], null, '<b>MoveL impossible</b> : la ligne droite passe par l’axe 1, où le poignet devrait tourner d’un demi-tour d’un coup (singularité de l’épaule).'); } },
+    { n: 'Ligne droite impossible', s: 'MoveL par l’axe 1', go: R => { const o = fkSafe(R, R.q0).op; esLine(R, [300, -300, 500, o[3], o[4], o[5]], [-300, 300, 500, o[3], o[4], o[5]], null, '<b>MoveL impossible</b> : la ligne droite amène le poignet sur l’axe 1, où la base (q₁) devrait faire un demi-tour d’un coup (singularité de l’épaule).'); } },
   ],
   delta: [
     { n: 'Position de départ', s: 'θ₁ = θ₂ = θ₃ = 30°', go: R => bdGoQ(R, R.q0) },

@@ -81,7 +81,8 @@ function runChain(R, k) {
   if (P.length === 2) { R.seg = 0; startPlay(R, k === 'J' ? planJ(R, P[0], P[1]) : planL(R, P[0], P[1]), k); return; }
   const legs = [], via = [P[0].name]; let q = P[0].q, fail = null;
   for (let i = 0; i + 1 < P.length; i++) {
-    const pl = k === 'J' ? planJ(R, { ...P[i], q }, P[i + 1]) : planL(R, { ...P[i], q }, P[i + 1]), seg = `${P[i].name} et ${P[i + 1].name}`;
+    const pl = k === 'J' ? planJ(R, { ...P[i], q }, P[i + 1]) : planL(R, { ...P[i], q, cfg: R.detectCfg(q) }, P[i + 1])      // posture réelle à l'arrivée du segment d'avant, pas celle apprise avec le point
+     , seg = `${P[i].name} et ${P[i + 1].name}`;
     if (pl.qs.length < 2) { fail = { t: 0, seg, msg: pl.fail ? pl.fail.msg : '' }; break; }
     legs.push(pl.qs); q = pl.qs[pl.qs.length - 1];
     if (pl.fail) { fail = { t: pl.fail.t, seg, msg: pl.fail.msg }; break; }
@@ -97,5 +98,5 @@ function runChain(R, k) {
 function runCycle(R) {
   const c = planCycle(R);
   if (c.err) { R.msg = { bad: true, text: `<b>Cycle impossible.</b> ${c.err}` }; refresh(); return; }
-  play(R, makeTrace(R, boutABout(c.legs), 'C', 'Cycle 25-305-25', cycleLaw(R, c.legs, profile, 'L', 2), autresProfils(p => cycleLaw(R, c.legs, p, 'L', 2))));
+  play(R, makeTrace(R, boutABout(c.legs), 'C', 'Cycle 25-305-25', cycleLaw(R, c.legs, profile, 'L', 1), autresProfils(p => cycleLaw(R, c.legs, p, 'L', 1))));
 }

@@ -13,7 +13,8 @@ const PZ = {
   at(a, x) { return M3.v(a.R, x).map((v, i) => v + a.p[i]); },                     // point local → repère base
   up(x, y, z, yaw) { return { R: M3.rz(yaw * DEG), p: [x, y, z] }; },               // pièce posée debout, tournée de yaw autour de Z
 };
-// Outils. acts : libellés des deux actions ; st : état affiché (arrêt, marche) ; dwell : durée de l'action (s), pendant laquelle le robot est immobile.
+// Outils. acts : libellés des deux actions ; st : état affiché (arrêt, marche) ; dwell : durée de l'action (s), pendant laquelle le robot est immobile (dwellOff : celle de l'arrêt, si elle diffère) ;
+// vProc : vitesse maximale d'un MoveL pendant que l'outil travaille (mm/s), imposée par le procédé.
 const TOOLS = {
   pen: { name: 'Stylo' },
   glue: { name: 'Buse de colle', on: 'Colle ON', off: 'Colle OFF', st: ['fermée', 'ouverte'], dwell: 0.1 },
@@ -21,8 +22,8 @@ const TOOLS = {
   grip: { name: 'Pince', on: 'Fermer', off: 'Ouvrir', st: ['ouverte', 'fermée'], dwell: 0.3 },
   paste: { name: 'Seringue de pâte', on: 'Pâte ON', off: 'Pâte OFF', st: ['fermée', 'ouverte'], dwell: 0.15 },
   spray: { name: 'Pistolet', on: 'Peinture ON', off: 'Peinture OFF', st: ['fermé', 'ouvert'], dwell: 0.1 },
-  screw: { name: 'Visseuse', on: 'Visser', off: 'Arrêt', st: ['arrêtée', 'en rotation'], dwell: 0.8 },
-  torch: { name: 'Torche MIG', on: 'Soudure ON', off: 'Soudure OFF', st: ['éteinte', 'arc allumé'], dwell: 0.2 },
+  screw: { name: 'Visseuse', on: 'Visser', off: 'Arrêt', st: ['arrêtée', 'en rotation'], dwell: 0.8, dwellOff: 0.1 },
+  torch: { name: 'Torche MIG', on: 'Soudure ON', off: 'Soudure OFF', st: ['éteinte', 'arc allumé'], dwell: 0.2, vProc: 60 },
 };
 // Outils « à trace » : ils ne saisissent rien, ils laissent une trace tant qu'ils sont ouverts (colle, pâte, peinture, cordon de soudure)
 const TRACE = { glue: 1, paste: 1, spray: 1, torch: 1 };
@@ -169,10 +170,12 @@ function lineText(R, L) {
 const qMoved = qs => qs.some(q => q.some((v, k) => Math.abs(v - qs[0][k]) > 1e-6));
 // Simulation complète du programme, depuis la posture actuelle et l'état actuel des pièces. Rend :
 // steps (mouvements et actions, dans l'ordre), events (actions avec leur effet calculé), objs (état final des pièces), fail ({ li, msg } : arrêt avant la fin).
+// Vrai si q et r, au même point, ne sont pas la même posture (un degré ou un millimètre d'écart sur un axe, à un tour près)
+const autrePosture = (R, q, r) => q.some((v, i) => Math.abs(R.joints[i].R ? wrap180(v - r[i]) : v - r[i]) > 1);
 function compileProg(R, lines) {
   const W = R.wk, objs = W ? W.objs.map(o => ({ ...o })) : [], tk = toolOf(R), tool = TOOLS[tk] || {};
   let q = R.q.slice(), held = objs.findIndex(o => o.held), fail = null; const scr = W && W.scr ? W.scr.slice() : [];
-  const steps = [];
+  const steps = [], avis = [];
   for (let li = 0; li < lines.length && !fail; li++) {
     const L = lines[li];
     if (L.k === 'J' || L.k === 'L') {
@@ -181,6 +184,7 @@ function compileProg(R, lines) {
       let qs = plan.qs.length ? plan.qs : [q.slice()];
       if (W) for (let k = 1; k < qs.length; k++) { const m = collideAt(R, W, objs, qs[k], held); if (m) { qs = qs.slice(0, k); fail = { li, msg: m, hit: true, p: HIT_P && HIT_P.slice() }; break; } }
       if (!fail && plan.fail) fail = { li, msg: plan.fail.msg };
+      if (!fail && L.k === 'L' && L.p.q && autrePosture(R, qs[qs.length - 1], L.p.q)) avis.push(`Ligne ${li + 1} : le MoveL arrive au bon point, mais dans une autre posture que celle apprise. Il garde la configuration du départ (coude, poignet).`);
       if (qs.length > 1 && qMoved(qs)) steps.push({ li, qs, k: L.k });
       q = qs[qs.length - 1].slice();
     } else {
@@ -193,23 +197,24 @@ function compileProg(R, lines) {
         else { const g = graspFind(R, W, objs, q); if (g.i >= 0) { held = g.i; Object.assign(objs[held], { held: true, rel: g.rel, holder: null }); e.obj = held; e.rel = g.rel; } else e.why = g.why; }
       } else if (held >= 0) { const rest = restOf(W, objs, held, heldPose(R, objs[held], q)); wkDrop(objs[held], rest); e.obj = held; e.rest = rest; held = -1; }
       e.grip = L.k === 'G' ? 1 : 0;
-      steps.push({ li, act: e, dwell: tool.dwell || 0.2 });
+      steps.push({ li, act: e, dwell: (L.k === 'O' && tool.dwellOff) || tool.dwell || 0.2 });
     }
   }
-  return { steps, objs, fail };
+  return { steps, objs, fail, avis };
 }
 // Loi horaire du programme : chaque mouvement avec son profil et arrêt au point d'arrivée (comme un « fine » réel), chaque action immobile pendant sa durée.
 function progLaw(R, steps, prof) {
+  const vProc = (TOOLS[toolOf(R)] || {}).vProc, Rp = vProc ? Object.create(R, { law: { value: { ...R.law, vL: Math.min((R.law || {}).vL || vProc, vProc) } } }) : R; let marche = !!R.grip;
   const samples = [], events = [], z = R.joints.map(() => 0); let t0 = 0, g0 = 0, q = R.q.slice(), tAct = 0;
   const push = (s, li) => samples.push({ ...s, li });
   for (const st of steps) {
     if (st.qs) {
-      const L = timeLaw(R, st.qs, prof, st.k);
+      const L = timeLaw(marche && st.k === 'L' ? Rp : R, st.qs, prof, st.k);
       L.samples.forEach((s, j) => { if (samples.length && !j) return; push({ ...s, t: s.t + t0, gi: s.gi + g0 }, st.li); });
       t0 += L.T; g0 += st.qs.length - 1; q = st.qs[st.qs.length - 1];
     } else {
       if (!samples.length) push({ t: 0, gi: 0, q: q.slice(), qd: z, qdd: z }, st.li);
-      events.push({ ...st.act, t: t0 }); t0 += st.dwell; tAct += st.dwell;
+      marche = st.act.k === 'G'; events.push({ ...st.act, t: t0 }); t0 += st.dwell; tAct += st.dwell;
       push({ t: t0, gi: g0, q: q.slice(), qd: z, qdd: z }, st.li);
     }
   }
@@ -321,17 +326,17 @@ const WORKS = {
       real: 'Dans une ligne d’emboutissage, des robots chargent et déchargent les presses qui donnent leur forme aux tôles de carrosserie. Pendant que le coulisseau est en haut, le robot entre entre les montants, retire la pièce emboutie, pose un flan neuf bien centré sur la matrice, puis ressort avant que la presse redescende. Un rideau lumineux arrête la presse si quelque chose reste dans la zone.',
       task: 'Mets la pièce emboutie dans le bac de sortie, puis pose le flan neuf sur la matrice, à 3 mm près, sans toucher les montants de la presse.',
       hint: 'Avec le coude « Droit », le segment 2 heurte le montant du bas : choisis le coude « Gauche » (configuration, au pupitre). Sors d’abord la pièce : un flan posé dessus ne serait pas sur la matrice. Pour changer de coude, passe loin de la presse, vers (60, 250) ; puis entre et sors toujours par un point de passage devant la presse, vers (200, 40).',
-      learn: 'Un bras 2R a <b>deux postures</b> pour chaque point : coude droit ou coude gauche. Le MGI donne les deux, c’est l’environnement qui choisit. Le programme fixe la configuration de chaque point, et les <b>points de passage</b> empêchent la trajectoire articulaire de balayer un obstacle entre deux points.',
+      learn: 'Un bras 2R a <b>deux postures</b> pour chaque point : coude droit ou coude gauche. Le MGI donne les deux, c’est l’environnement qui choisit. Le flan est <b>rond</b> : un 2R place la pointe, il ne choisit pas l’orientation. Le programme fixe la configuration de chaque point, et les <b>points de passage</b> empêchent la trajectoire articulaire de balayer un obstacle entre deux points.',
       floorName: 'la table',
       surf: [{ r: [250, 330, -10, 90], z: 12, name: 'la matrice' }, { r: [80, 160, 230, 290], z: 20, name: 'le magasin de flans' }, { r: [10, 110, -300, -200], z: 3, name: 'le fond du bac' }, { r: [0, 120, -310, -190], z: 14, name: 'le bord du bac' }],
       obst: PRESS.c.map(r2 => ({ r2, name: 'le montant de la presse' })),
-      objs: [{ shape: 'box', sx: 60, sy: 40, h: 6, x: 290, y: 40, z: 12, yaw: 0, color: '#6E7781', metal: true, kind: 'part', label: 'la pièce emboutie' }, { shape: 'box', sx: 60, sy: 40, h: 2, x: 120, y: 260, z: 20, yaw: 0, color: COL.steel, metal: true, kind: 'blank', label: 'le flan' }],
+      objs: [{ shape: 'cyl', r: 25, h: 6, x: 290, y: 40, z: 12, yaw: 0, color: '#6E7781', metal: true, kind: 'part', label: 'la pièce emboutie' }, { shape: 'cyl', r: 25, h: 2, x: 120, y: 260, z: 20, yaw: 0, color: COL.steel, metal: true, kind: 'blank', label: 'le flan' }],
       goals(R, W) {
         const p = W.objs.find(o => o.kind === 'part'), b = W.objs.find(o => o.kind === 'blank'), d = Math.hypot(b.x - PRESS.die[0], b.y - PRESS.die[1]), onDie = !b.held && b.z === 12 && d < 30;
         return [{ ok: !p.held && inRect(p, [10, 110, -300, -200]), t: 'Pièce emboutie dans le bac de sortie' }, { ok: onDie && d <= 3, t: onDie ? `Flan sur la matrice, décalé de <b>${fr(d, 1)} mm</b> (3 au plus)` : 'Flan centré sur la matrice' }, { ok: !!(R.wkRan && R.wkRan.ok), t: 'Programme exécuté sans toucher la presse' }];
       },
       live(R, W) { const H = R.hitStop || R.hit, m = H ? H.msg : playing ? null : collideAt(R, W, W.objs, R.q, W.objs.findIndex(o => o.held)); return m ? `<b class="bad">${m}</b>` : `Coude <b>${R.q[1] >= 0 ? 'droit' : 'gauche'}</b> · le bras ne touche pas la presse.`; },
-      demo(R) { const D = demoKit(R), G = { elbow: -1 }; D.J([60, 250], G); D.J([200, 40], G); D.J(PRESS.die, G); D.G(); D.J([200, 40], G); D.J([60, -250], G); D.O(); D.J([200, 40], G); D.J([120, 260], G); D.G(); D.J([200, 40], G); D.J(PRESS.die, G); D.O(); D.J([200, 40], G); D.J([200, 180], G); return D; } },
+      demo(R) { const D = demoKit(R), G = { elbow: -1 }; D.J([60, 250], G); D.J([200, 40], G); D.L(PRESS.die, G); D.G(); D.L([200, 40], G); D.J([60, -250], G); D.O(); D.J([200, 40], G); D.J([120, 260], G); D.G(); D.J([200, 40], G); D.L(PRESS.die, G); D.O(); D.L([200, 40], G); D.J([200, 180], G); return D; } },
     { id: 'pate', ideaK: 'J', idea: 'Tâche point à point : le chemin entre deux plots n’a pas d’importance, le MoveJ suffit.',
       tool: 'paste', title: 'Pâte à braser sur un circuit imprimé', sector: 'Électronique · cartes et composants', view: 'dessus', beadCol: '#A3ABB5', beadSc: [5, 5, 1.6],
       short: 'Une goutte de pâte sur chacun des six plots de cuivre, et nulle part ailleurs.',
@@ -382,7 +387,7 @@ const WORKS = {
       short: 'Des passes parallèles qui se recouvrent, pistolet ouvert seulement au-dessus de la pièce.',
       real: 'En carrosserie, les robots de peinture balaient chaque panneau par <b>passes parallèles</b>, avec un recouvrement d’environ la moitié de la largeur du jet. Le pistolet s’ouvre juste avant le bord et se ferme juste après : la peinture coûte cher et l’excédent salit la cabine. La vitesse doit rester <b>constante</b>, sinon l’épaisseur varie. Beaucoup de robots de peinture ont 7 axes : la redondance leur permet de passer par les ouvertures de la caisse.',
       task: 'Peins tout le capot (le rectangle bleu-gris, en apprêt) en passes parallèles, sans peindre à côté. Le jet fait 30 mm de large.',
-      hint: 'Cinq passes horizontales espacées de 28 mm (y = −56, −28, 0, 28, 56), de x = 180 à x = 360 : MoveJ au début de la première passe, Peinture ON, puis des MoveL en zigzag, Peinture OFF. Garde φ constant (0° par exemple). Choisis le profil « Trapèze » avant d’exécuter : son palier est à vitesse constante.',
+      hint: 'Cinq passes horizontales espacées de 28 mm (y = −56, −28, 0, 28, 56), de x = 180 à x = 360 : MoveJ au début de la première passe, Peinture ON, puis des MoveL en zigzag, Peinture OFF. Ici le jet a un bord net, 2 mm de recouvrement suffisent ; un vrai jet s’amincit vers ses bords, d’où la moitié. Garde φ constant (0° par exemple). Choisis le profil « Trapèze » avant d’exécuter : son palier est à vitesse constante.',
       learn: 'Une trajectoire de peinture est un <b>balayage</b> : passes parallèles, recouvrement, entrée et sortie juste hors de la pièce. Le profil de vitesse compte autant que le chemin : sur le <b>palier</b> du trapèze, la vitesse est constante et chaque point reçoit la même quantité de peinture ; seuls les débuts et fins de passe, plus lents, reçoivent un peu plus. En triangle, la vitesse varie tout le long de la passe.',
       surf: [], objs: [],
       goals(R, W) {
@@ -455,7 +460,7 @@ const WORKS = {
       short: 'Quatre cartons du convoyeur, rangés à plat sur la palette selon un plan de palettisation.',
       real: 'En fin de ligne, un robot empile les colis sur une palette selon un <b>plan de palettisation</b>. Les robots palettiseurs ont souvent 4 axes, la pince restant horizontale ; un 6 axes sert quand il faut aussi incliner ou retourner la charge. Ici, à l’échelle de ce petit robot : des cartons de 70 mm et une palette de 180 mm.',
       task: 'Range les quatre cartons du convoyeur sur la palette, en carré 2 × 2, sur les quatre marques.',
-      hint: 'Outil vertical : B = 0°, C = 180°. Pour chaque carton : MoveJ 100 mm au-dessus, MoveL jusqu’à Z = 330 (le milieu du carton), Fermer, MoveL vers le haut, MoveJ au-dessus de sa marque, MoveL jusqu’à Z = 170, Ouvrir, MoveL vers le haut. Les doigts serrent selon Y : garde A = 0°.',
+      hint: 'Outil vertical : Ry = 0°, Rx = 180°. Pour chaque carton : MoveJ 100 mm au-dessus, MoveL jusqu’à Z = 330 (le milieu du carton), Fermer, MoveL vers le haut, MoveJ au-dessus de sa marque, MoveL jusqu’à Z = 170, Ouvrir, MoveL vers le haut. Les doigts serrent selon Y : garde Rz = 0°.',
       learn: 'Un plan de palettisation se programme avec <b>une seule prise</b> (le convoyeur amène toujours les cartons au même endroit) et des déposes décalées d’un pas régulier. Sur un vrai robot, on écrit la prise une fois et on calcule les déposes par décalage (Offs) dans une boucle.',
       surf: [{ r: [290, 470, 170, 350], z: 140, name: 'la palette' }, { r: [40, 380, -430, -330], z: 300, name: 'le convoyeur' }],
       objs: [100, 180, 260, 340].map(x => ({ shape: 'box', sx: 70, sy: 70, h: 60, x, y: -380, z: 300, yaw: 0, color: COL.carton, label: 'un carton' })),
@@ -472,7 +477,7 @@ const WORKS = {
       short: 'Sortir la pièce usinée, coucher la pièce brute pour l’engager dans le mandrin horizontal.',
       real: 'Le chargement de machines-outils (<i>machine tending</i>) est l’un des premiers emplois des robots : le robot sort la pièce usinée, met une pièce brute dans le mandrin, puis s’écarte pour que la porte se ferme. Sur un tour, la broche est horizontale : la pièce, debout sur la table, doit être <b>couchée</b> pour entrer dans le mandrin. Seul le poignet (axes 4, 5, 6) permet ce changement d’orientation. Beaucoup de cellules ont une pince double, pour décharger et charger sans aller-retour.',
       task: 'Sors la pièce usinée du mandrin et pose-la sur la marque de la table. Puis engage la pièce brute dans le mandrin, et ressors le bras de la machine.',
-      hint: 'Dans la machine, l’outil pointe vers le fond (A = 90°, B = 90°, C = 0°) et entre en MoveL par la porte. Sur la table, il est vertical (B = 0°, C = 180°). La pièce brute se prend par le haut, comme la pièce usinée par son bout : en tournant l’outil de vertical à horizontal, tu couches la pièce.',
+      hint: 'Dans la machine, l’outil pointe vers le fond (Rz = 90°, Ry = 90°, Rx = 0°) et entre en MoveL par la porte. Sur la table, il est vertical (Ry = 0°, Rx = 180°). La pièce brute se prend par le haut, comme la pièce usinée par son bout : en tournant l’outil de vertical à horizontal, tu couches la pièce.',
       learn: 'L’<b>orientation de la pièce</b> est imposée par la machine : ici son axe doit être horizontal, le long de la broche. Un robot à 4 axes (SCARA, palettiseur) ne sait pas coucher une pièce ; le poignet d’un 6 axes, si. On prépare aussi des points d’<b>approche</b> et de <b>dégagement</b> devant la porte : on n’entre et on ne sort qu’en MoveL.',
       surf: [{ r: [130, 470, -380, -220], z: 250, name: 'la table' }, { r: [-130, 130, 350, 570], z: 150, name: 'le bâti du tour' }],
       obst: [{ b: [-150, 150, 570, 600, 0, 540], name: 'le fond du tour' }, { b: [-150, -130, 330, 600, 0, 540], name: 'la paroi du tour' }, { b: [130, 150, 330, 600, 0, 540], name: 'la paroi du tour' },
@@ -485,7 +490,7 @@ const WORKS = {
         const f = W.objs[0], b = W.objs[1], T = toolPose(R, R.q), F = R.frames(R.q), out = T && T.p[1] < 320 && F.wr[1] < 300 && F.el[1] < 300;
         return [{ ok: !f.held && !f.holder && near(f, 240, -300, 15) && f.z === 250, t: 'Pièce usinée sur la marque de sortie' }, { ok: !b.held && b.holder === 'le mandrin', t: 'Pièce brute engagée dans le mandrin' }, { ok: !!out && !W.objs.some(o => o.held), t: 'Bras sorti de la machine (porte fermable)' }];
       },
-      live(R, W) { const op = R.fk(R.q).op, h = W.objs.find(o => o.held); return `Outil : X ${frInt(op[0])}, Y ${frInt(op[1])}, Z ${frInt(op[2])} · A ${frInt(op[3])}°, B ${frInt(op[4])}°, C ${frInt(op[5])}°${h ? ` · en main : ${h.label}` : ''}.`; },
+      live(R, W) { const op = R.fk(R.q).op, h = W.objs.find(o => o.held); return `Outil : X ${frInt(op[0])}, Y ${frInt(op[1])}, Z ${frInt(op[2])} · Rz ${frInt(op[3])}°, Ry ${frInt(op[4])}°, Rx ${frInt(op[5])}°${h ? ` · en main : ${h.label}` : ''}.`; },
       demo(R, W) {
         const D = demoKit(R), H = (x, y, z) => [x, y, z, 90, 90, 0], V = (x, y, z) => [x, y, z, 0, 0, 180];
         D.J(H(0, 250, 330)); D.L(H(0, 490, 330)); D.G(); D.L(H(0, 250, 330)); D.J(V(240, -300, 420)); D.L(V(240, -300, 280)); D.O(); D.L(V(240, -300, 420));
@@ -495,10 +500,10 @@ const WORKS = {
     { id: 'soudure', ideaK: 'L', idea: 'Une soudure se fait en MoveL : la torche garde son angle de 45° et avance droit, à vitesse régulière.',
       tool: 'torch', title: 'Soudure d’angle d’une équerre', sector: 'Automobile · construction métallique', view: { pos: [1550, -1200, 1050], target: [430, 0, 240] }, bead3: true, beadCol: '#7C858F', beadSc: [4.2, 4.2, 4.2],
       short: 'Deux cordons de part et d’autre d’une tôle : torche à 45°, en ligne droite, d’un bout à l’autre.',
-      real: 'La soudure à l’arc (MIG / MAG) est l’un des premiers métiers des robots 6 axes, dans l’automobile et la construction métallique. La torche suit le joint en ligne droite, à vitesse constante, avec un <b>angle de travail</b> imposé : 45° entre les deux tôles pour une soudure d’angle. La position ET l’orientation sont fixées tout le long du chemin : il faut 6 axes. Les cellules réelles ajoutent souvent un positionneur qui tourne la pièce pour souder à plat.',
+      real: 'La soudure à l’arc (MIG / MAG) est l’un des premiers métiers des robots 6 axes, dans l’automobile et la construction métallique. La torche suit le joint en ligne droite, à vitesse constante, avec un <b>angle de travail</b> imposé : 45° entre les deux tôles pour une soudure d’angle. La position de la pointe et l’axe de la torche sont imposés tout le long du chemin : 5 coordonnées. Un 6 axes garde donc une liberté, tourner autour de la torche, utile pour éviter une butée. En vrai, la torche avance souvent à moins de 10 mm/s ; ici elle va à 60 mm/s, pour ne pas attendre. Les cellules réelles ajoutent souvent un positionneur qui tourne la pièce pour souder à plat.',
       task: 'Soude les deux cordons d’angle, de chaque côté de la tôle verticale, sur toute leur longueur, la torche à 45° entre les deux tôles.',
-      hint: 'Côté Y− : la pointe du fil suit Y = −6, Z = 210, de X = 370 à X = 490, avec A = 0°, B = 0°, C = 225°. Côté Y+ : Y = 6 et C = 135°. Approche et dégagement en MoveL dans l’axe de la torche ; Soudure ON au début du joint, un seul MoveL jusqu’au bout, Soudure OFF. Pour changer de côté, passe par un point au-dessus de la tôle.',
-      learn: 'Une tâche de <b>suivi de trajectoire avec orientation</b> : la pointe suit le joint (MoveL) et l’axe de la torche reste à 45°. Les deux cordons ne diffèrent que par C : changer de côté, c’est tourner l’outil autour de X. Un robot à 4 axes ne peut pas tenir cet angle.',
+      hint: 'Côté Y− : la pointe du fil suit Y = −6, Z = 210, de X = 370 à X = 490, avec Rz = 0°, Ry = 0°, Rx = 225°. Côté Y+ : Y = 6 et Rx = 135°. Approche et dégagement en MoveL dans l’axe de la torche ; Soudure ON au début du joint, un seul MoveL jusqu’au bout, Soudure OFF. Pour changer de côté, passe par un point au-dessus de la tôle.',
+      learn: 'Une tâche de <b>suivi de trajectoire avec orientation</b> : la pointe suit le joint (MoveL) et l’axe de la torche reste à 45°. Les deux cordons ne diffèrent que par Rx : changer de côté, c’est tourner l’outil autour de X. Un robot à 4 axes ne peut pas tenir cet angle.',
       surf: [], objs: [],
       obst: [{ b: [300, 560, -150, 150, 0, 200], name: 'la table de soudage' }, { b: [340, 520, -90, 90, 200, 208], name: 'la tôle de base' }, { b: [360, 500, -4, 4, 208, 288], name: 'la tôle verticale' }],
       goals(R, W) {
@@ -583,7 +588,7 @@ const REACH = {
   centri: [['Logements du portoir', TUBES_X.map(x => [x, 200, 62, 0])], ['Godets du rotor', ROTOR.holes.map(h => [h[0], h[1], 74, 0])]],
   palette: [['Convoyeur (prises)', [100, 180, 260, 340].map(x => [x, -380, 330, 0, 0, 180])], ['Marques de la palette', [[342, 222], [418, 222], [342, 298], [418, 298]].map(p => [p[0], p[1], 170, 0, 0, 180])]],
   tour: [['Mandrin (outil couché)', [[0, 490, 330, 90, 90, 0]]], ['Table (outil vertical)', [[240, -300, 280, 0, 0, 180], [360, -300, 280, 0, 0, 180]]]],
-  soudure: [['Joint côté Y− (C = 225°)', [[370, -6, 210, 0, 0, 225], [490, -6, 210, 0, 0, 225]]], ['Joint côté Y+ (C = 135°)', [[370, 6, 210, 0, 0, 135], [490, 6, 210, 0, 0, 135]]]],
+  soudure: [['Joint côté Y− (Rx = 225°)', [[370, -6, 210, 0, 0, 225], [490, -6, 210, 0, 0, 225]]], ['Joint côté Y+ (Rx = 135°)', [[370, 6, 210, 0, 0, 135], [490, 6, 210, 0, 0, 135]]]],
   chocolats: [['Convoyeur (prises)', [-120, -40, 40, 120].map(y => [-200, y, -788])], ['Alvéoles de la boîte', [[160, -30], [220, -30], [160, 30], [220, 30]].map(p => [p[0], p[1], -800])]],
   qualite: [['Biscuits brûlés', [[-175, -110, -790], [-225, 110, -790]]], ['Bac de rebut', [[190, -170, -760]]]],
   cms: [['Plateau (prises)', [-90, -30, 30, 90].map(y => [-200, y, -804])], ['Empreintes (déposes)', SMD.map(p => [p[0], p[1], -798])]],

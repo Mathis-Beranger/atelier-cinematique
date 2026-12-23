@@ -220,6 +220,8 @@ function oilTex() { const [c, x] = mkCanvas(256, 256), r = seeded(41); for (let 
 // Arrêt d'urgence du pupitre (cliquable) : le robot s'arrête sur place, la colonne lumineuse et l'écran passent au rouge ; un second clic le réarme
 function estopToggle(R) {
   R.estop = !R.estop;
+  // Le réarmement permet la remise en marche, il ne la provoque pas : arc, colle, peinture et visseuse sont coupés. Pince et ventouse tiennent leur pièce.
+  if (R.estop && (TRACE[toolOf(R)] || toolOf(R) === 'screw')) R.grip = 0;
   if (R.estop) { if (playing && playing.R === R) { if (playing.prog) prgPince(R, playing, Infinity); playing = null; R.prgCur = -1; if (R.mode === 'op') { cibleSuit(R); R.err = null; } } JOG.dir = null; R.prgMsg = { bad: true, text: '<b>Arrêt d’urgence</b> : le cycle est coupé, le robot reste où il est. Programmes et trajectoires sont bloqués jusqu’au réarmement : clique de nouveau sur le bouton rouge du pupitre.' }; }
   else R.prgMsg = { text: 'Arrêt d’urgence réarmé : tu peux relancer le programme.' };
   refresh();

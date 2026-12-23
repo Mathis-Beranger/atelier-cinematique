@@ -133,11 +133,12 @@ const mulJ = (J, w) => [dotN(J[0], w), dotN(J[1], w)];                          
 // Projection sur l'espace nul : (I − J⁺·J)·w. Ce qu'il reste de w ne bouge pas la pointe (J·(I − J⁺J)·w = 0).
 function nullProj(J, w) { const Jp = dlsInv(J, 0); if (!Jp) return w.map(() => 0); const t = mulJ(J, w), c = mulJs(Jp, t); return w.map((v, i) => v - c[i]); }
 // Distance aux butées. u_i = (q_i − milieu_i) / (demi-course_i) ∈ [−1, 1] ; H = moyenne des u_i² (critère de Liégeois, 1977) : 0 au milieu de toutes les courses, 1 en butée partout.
-// marge = plus petit écart à une butée (°), axe = l'axe concerné. pull = −(demi-course)·u : vitesse (°/s) qui ramène chaque axe vers le milieu de sa course.
+// marge = plus petit écart à une butée (°), axe = l'axe concerné. pull : vitesse (°/s) opposée au gradient de H, dont la composante i vaut u_i / demi-course_i (au facteur près) ;
+// multipliée par la moyenne des demi-courses au carré, elle garde l'ordre de grandeur d'un retour vers le milieu.
 function limitsInfo(R, q) {
-  let H = 0, marge = Infinity, axe = 0; const pull = [];
+  let H = 0, marge = Infinity, axe = 0; const pull = [], h2 = R.joints.reduce((s, J) => s + ((J.max - J.min) / 2) ** 2, 0) / R.joints.length;
   R.joints.forEach((J, i) => {
-    const mid = (J.min + J.max) / 2, half = (J.max - J.min) / 2, u = (q[i] - mid) / half; H += u * u / R.joints.length; pull.push(-half * u);
+    const mid = (J.min + J.max) / 2, half = (J.max - J.min) / 2, u = (q[i] - mid) / half; H += u * u / R.joints.length; pull.push(-u / half * h2);
     const m = Math.min(q[i] - J.min, J.max - q[i]); if (m < marge) { marge = m; axe = i; }
   });
   return { H, marge, axe, pull };
@@ -169,7 +170,7 @@ function timeLaw(R, qs, prof, kind = 'J') {
   const vmax = R.vmax.map(v => v * pv), amax = R.amax.map(v => v * pa);
   if (n < 1) return { T: 0, prof, kind, samples: [{ t: 0, gi: 0, q: qs[0].slice(), qd: qs[0].map(() => 0), qdd: qs[0].map(() => 0) }], lim: null, D: 0 };
   const qp = qs.map((q, i) => q.map((v, k) => (qs[Math.min(n, i + 1)][k] - qs[Math.max(0, i - 1)][k]) * n / (i === 0 || i === n ? 1 : 2)));
-  const qpp = qs.map((q, i) => q.map((v, k) => i === 0 || i === n ? 0 : (qs[i + 1][k] - 2 * v + qs[i - 1][k]) * n * n));
+  const qpp = qs.map((q, i) => q.map((v, k) => { const c = clamp(i, 1, n - 1); return n < 2 ? 0 : (qs[c + 1][k] - 2 * qs[c][k] + qs[c - 1][k]) * n * n; }));      // aux deux bouts : la courbure du point voisin (0 la sous-estimait près du bras tendu)
   let sd = Infinity, sdd = Infinity, limV = null, limA = null;
   qp.forEach(p => p.forEach((v, k) => { const a = Math.abs(v); if (a < 1e-9) return; if (vmax[k] / a < sd) { sd = vmax[k] / a; limV = { axe: k }; } if (amax[k] / a < sdd) { sdd = amax[k] / a; limA = { axe: k }; } }));
   if (!isFinite(sd)) return { T: 0, prof, kind, samples: [{ t: 0, gi: 0, q: qs[0].slice(), qd: qs[0].map(() => 0), qdd: qs[0].map(() => 0) }], lim: null, D: 0 };
@@ -1042,7 +1043,7 @@ function planL(R, A, B) {
     for (let s = 1; s < SUB; s++) { const ts = (i - 1 + s / SUB) / N_PATH, rs = solveIK(R, R.lerpOp(A.op, B.op, ts), A.cfg, prev); if (rs.err) return { qs, fail: { t: ts, msg: rs.err } }; }
     const t = i / N_PATH, res = solveIK(R, R.lerpOp(A.op, B.op, t), A.cfg, prev);
     if (res.err) return { qs, fail: { t, msg: res.err } };
-    if (Math.max(...res.q.map((v, k) => R.joints[k].R ? Math.abs(v - prev[k]) : 0)) > 9) return { qs, fail: { t, msg: 'La ligne droite passe trop près d’une singularité : un axe devrait tourner beaucoup trop vite.' } };
+    if (Math.max(...res.q.map((v, k) => R.joints[k].R ? Math.abs(v - prev[k]) : 0)) > 9) return { qs, fail: { t, msg: R.id === 'r6' && Math.abs(prev[4]) < 10 ? 'Le poignet passe par q₅ = 0 (axes 4 et 6 alignés). MoveL garde la même posture du poignet : q₄ et q₆ devraient faire un demi-tour d’un coup.' : 'La ligne droite passe trop près d’une singularité : un axe devrait tourner beaucoup trop vite.' } };
     qs.push(res.q); prev = res.q;
   }
   return { qs };
