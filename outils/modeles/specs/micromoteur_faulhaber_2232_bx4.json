@@ -1220,7 +1220,7 @@
   {
    "nom": "carter",
    "groupe": "servo",
-   "matiere": "acier",
+   "matiere": "acier_rectifie",
    "matiere_source": {
     "source": "F1",
     "ou": "p. 1 : « Housing material stainless steel »"
@@ -2249,7 +2249,7 @@
   {
    "nom": "arbre",
    "groupe": "servo_rotor",
-   "matiere": "acier",
+   "matiere": "acier_rectifie",
    "matiere_source": {
     "deduite": "arbre en acier inoxydable rectifié"
    },
@@ -2924,7 +2924,7 @@
   {
    "nom": "capot_codeur",
    "groupe": "servo",
-   "matiere": "acier",
+   "matiere": "acier_rectifie",
    "matiere_source": {
     "deduite": "tôle d'acier inoxydable emboutie (F4 repère 2 : pattes repliées, encoches ; matière non publiée)"
    },
@@ -3905,7 +3905,7 @@
   {
    "nom": "carter_ecorche",
    "groupe": "servo",
-   "matiere": "acier",
+   "matiere": "acier_rectifie",
    "matiere_source": {
     "source": "F1",
     "ou": "p. 1 : « Housing material stainless steel »"
@@ -4194,7 +4194,7 @@
   {
    "nom": "capot_codeur_ecorche",
    "groupe": "servo",
-   "matiere": "acier",
+   "matiere": "acier_rectifie",
    "matiere_source": {
     "deduite": "tôle d'acier inoxydable emboutie (F4 repère 2 : pattes repliées, encoches ; matière non publiée)"
    },

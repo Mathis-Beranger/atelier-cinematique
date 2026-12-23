@@ -373,7 +373,7 @@ def pieces():
                                              ['r_ci', 'e_rim'], ['r_ci', 'e_bf'], ['D_ra / 2', 'e_bf'], ['D_ra / 2', 0], ['d_lv / 2', 0]]}},
                   {'percer': [{'motif': {'forme': {'taraudage': {'M': 'M_t', 'z': [0, 'p_t'], 'fond': 'conique_haut'}}, 'nombre': 'n_t',
                                          'rayon': 'P_t / 2', 'depart': 'a_t / 2', 'tourner': False}}]}]})
-    P.append({'nom': 'carter', 'groupe': 'servo', 'matiere': 'acier',
+    P.append({'nom': 'carter', 'groupe': 'servo', 'matiere': 'acier_rectifie',              # tube étiré, lisse : pas les stries d'une pièce tournée
               'matiere_source': {'source': F1, 'ou': 'p. 1 : « Housing material stainless steel »'},
               'role': 'carter : tube d\'acier inoxydable φ{D_c}', 'animation': 'fixe', 'eclate': [0, 1.0], 'fiche': 'fh_carter', 'carter': True,
               'construction': [{'revolution': {'profil': [['r_ci', 'e_rim'], ['R_c', 'e_rim'], ['R_c', 'z_ct'], ['r_ci', 'z_ct']]}}]})
@@ -417,7 +417,7 @@ def pieces():
               'animation': 'fixe', 'eclate': [1.25], 'fiche': 'fh_ressort',
               'construction': [{'tore': {'R': 'R_ws', 'r': 'r_ws', 'z': 'z_rr0 + B_rr + r_ws'}}]})
     # ----- rotor -----
-    P.append({'nom': 'arbre', 'groupe': 'servo_rotor', 'matiere': 'acier',
+    P.append({'nom': 'arbre', 'groupe': 'servo_rotor', 'matiere': 'acier_rectifie',
               'matiere_source': {'deduite': 'arbre en acier inoxydable rectifié'},
               'role': 'arbre φ{d_a} : {L_a} en sortie, second bout dans le porte-aimant du codeur', 'animation': 'fixe',
               'eclate': [-1.0], 'fiche': 'arbre_moteur',
@@ -474,7 +474,7 @@ def pieces():
                 detail=True),
           carte('codeur_repere', 'serigraphie', 'encre blanche', 'codeur : sérigraphie de la carte et marquage des boîtiers', 3.1, 'fh_codeur', ('codeur', 'serigraphie', ar, False),
                 ('codeur_avant', 'serigraphie', av, True), detail=True)]
-    P.append({'nom': 'capot_codeur', 'groupe': 'servo', 'matiere': 'acier',
+    P.append({'nom': 'capot_codeur', 'groupe': 'servo', 'matiere': 'acier_rectifie',
               'matiere_source': {'deduite': 'tôle d\'acier inoxydable emboutie (F4 repère 2 : pattes repliées, encoches ; matière non '
                                             'publiée)'},
               'role': 'codeur : boîtier φ{D_c} (F4 repère 2), clipsé sur le flasque arrière', 'animation': 'fixe', 'eclate': [4.0],
