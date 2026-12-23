@@ -156,10 +156,13 @@ def cotes(t, n):
         'l_eq': d(t['l_eq'], 'mm', 'étiquette grise sur le flanc +x, entre la bride et le capot : largeur (HDN, p. 2)'),
         'L_eq': d(t['L_eq'], 'mm', 'étiquette : longueur (HDN, p. 2)'),
         'e_et': d(0.15, 'mm', 'épaisseur de l’étiquette'),
-        'e_tx': d(0.05, 'mm', 'épaisseur dessinée de l’encre'),
-        'h_t1': d(1.7, 'mm', 'étiquette : hauteur de la première ligne'),
-        'h_t2': d(1.2, 'mm', 'étiquette : hauteur des autres lignes'),
-        'p_tx': d('l_eq / (2 + 2)', 'mm', 'interligne de l’étiquette'),
+        'e_tx': d(0.03, 'mm', 'épaisseur dessinée de l’encre : la plus mince que la profondeur d’image distingue encore à deux mètres'),
+        'm_eq': d(1.2, 'mm', 'étiquette : marge'),
+        'ep_fl': d(0.14, 'mm', 'étiquette : épaisseur du filet'),
+        'h_t1': d(1.5, 'mm', 'étiquette : hauteur de la première ligne'),
+        'h_t2': d('l_eq / 11', 'mm', 'étiquette : hauteur des cinq autres lignes'),
+        'p_tx': d('(l_eq - 2 * m_eq - 5 * h_t2 - h_t1) / 5', 'mm', 'étiquette : intervalle entre deux lignes, qui remplissent la place'),
+        'k_v': d(7, '-', 'étiquette : début des valeurs, en hauteurs de ligne'),
         # réducteur : jeu de composants CSF de la même taille (HDN, p. 2 : « Speed reducer model : HarmonicDrive CSF series »)
         'A': s(t['A'], 'mm', X + 'φA h6, diamètre extérieur de la couronne', HC),
         'F_c': s(t['F_c'], 'mm', X + 'F, de la face A à la face de montage', HC),
@@ -467,7 +470,7 @@ def pieces(n):
            {'percer': [rev([0, 1], ['r_e + j_sr', 1], ['r_e + j_sr', 'z_c1 - j_sr'], ['A / 2 + j_sr', 'z_c1 - j_sr'], ['A / 2 + j_sr', 'z_c0 - j_sr'], ['r_pc', 'z_c0 - j_sr'], ['r_pc', 'z_c0 - e_cl / 2 / 2'],
                            ['D_r / 2 - e_ep', 'z_c0 - e_cl / 2 / 2'], ['D_r / 2 - e_ep', 'z_ra + B_r'], ['D_r / 2 + j_sr', 'z_ra + B_r'], ['D_r / 2 + j_sr', 'z_ra'], ['r_mo', 'z_ra'],
                            ['r_mo', 'z_cl'], ['R_al + j_sr', 'z_cl'], ['R_al + j_sr', 'z_cv - 1'], [0, 'z_cv - 1']),
-                       {'motif': {'forme': {'trou': {'d': 'd_f', 'z': ['-e_f', 0]}}, 'nombre': 'n_f', 'rayon': 'P_f / 2', 'depart': 'a_f', 'tourner': False}},
+                       {'motif': {'forme': {'trou': {'d': 'd_f', 'z': ['-e_f', 0], 'chanfrein_bas': 'j_ax', 'chanfrein_haut': 'j_ax', 'segments': 28}}, 'nombre': 'n_f', 'rayon': 'P_f / 2', 'depart': 'a_f', 'tourner': False}},
                        {'boite': {'x': ['-w_fn / 2', 'w_fn / 2'], 'y': ['R_al - 1', 'h + 1'], 'z': ['z_fl', 'z_fl + h_fn']}},
                        {'motif': {'forme': {'trou': {'d': 'M_c + e_fi', 'z': ['z_cl', 'z_c0'], 'segments': 12}}, 'nombre': 'n_c', 'rayon': 'Q_c / 2', 'tourner': False}}]
                       + [{'trou': {'d': 'M_cv + e_fi', 'z': ['z_cv', '-L_b + p_cv + L_cv + 1'], 'fond': 'conique_haut', 'centre': c, 'segments': 12}} for c in vis_capot]}], carter=True)
@@ -605,7 +608,7 @@ def pieces(n):
     carte = lambda nom, partie, matiere, source, role, **k: piece(nom, 'fha', matiere, source, role, [-3.0], 'codeur_carte', [dos({'circuit': {'nom': 'codeur', 'partie': partie}})], **k)
     carte('codeur_carte', 'ame', 'fr4', 'circuit imprimé verre-époxy', 'codeur : carte électronique')
     carte('codeur_epargne', 'epargne', 'epargne', 'vernis épargne vert', 'codeur : vernis épargne de la carte')
-    carte('codeur_pistes', 'pistes', 'epargne_cuivre', 'cuivre de 35 µm sous le vernis', 'codeur : pistes et vias (tracé non publié)', detail=True)
+    carte('codeur_cuivre', 'pistes', 'epargne_cuivre', 'cuivre de 35 µm sous le vernis', 'codeur : pistes et vias (tracé non publié)', detail=True)
     carte('codeur_puce', 'noir', 'puce', 'boîtiers en résine noire', 'codeur : circuits de la carte (implantation non publiée)')
     carte('codeur_pattes', 'etain', 'etain', 'pattes et soudures étamées', 'codeur : pattes, pastilles et soudures', detail=True)
     carte('codeur_condensateurs', 'ceramique', 'ceramique', 'condensateurs céramiques', 'codeur : condensateurs céramiques', detail=True)
@@ -625,14 +628,16 @@ def pieces(n):
     zb0, zb1, xb = '-z_bx - l_bx', '-z_bx', 'w_bx / 2'
     boite = photo('p. 1 et 2, photographies : boîte moulée à couvercle, quatre vis noires dans les coins, joint noir')
     y0, yc, y1 = 'h + e_jb', 'h + h_bx - e_cvb', 'h + h_bx'
-    croix = {'polygone': [[f'-{xb} + c_vb', zb0], [f'{xb} - c_vb', zb0], [f'{xb} - c_vb', f'{zb0} + c_vb', {'conge': 'ch'}], [xb, f'{zb0} + c_vb'], [xb, f'{zb1} - c_vb'],
-                          [f'{xb} - c_vb', f'{zb1} - c_vb', {'conge': 'ch'}], [f'{xb} - c_vb', zb1], [f'-{xb} + c_vb', zb1], [f'-{xb} + c_vb', f'{zb1} - c_vb', {'conge': 'ch'}], [f'-{xb}', f'{zb1} - c_vb'],
-                          [f'-{xb}', f'{zb0} + c_vb'], [f'-{xb} + c_vb', f'{zb0} + c_vb', {'conge': 'ch'}]]}
+    zl = 'l_bx / 2'                                        # couvercle centré sur l'axe de la boîte : ses arêtes se chanfreinent
+    croix = {'polygone': [[f'-{xb} + c_vb', f'-{zl}'], [f'{xb} - c_vb', f'-{zl}'], [f'{xb} - c_vb', f'-{zl} + c_vb', {'conge': 'ch'}], [xb, f'-{zl} + c_vb'], [xb, f'{zl} - c_vb'],
+                          [f'{xb} - c_vb', f'{zl} - c_vb', {'conge': 'ch'}], [f'{xb} - c_vb', zl], [f'-{xb} + c_vb', zl], [f'-{xb} + c_vb', f'{zl} - c_vb', {'conge': 'ch'}], [f'-{xb}', f'{zl} - c_vb'],
+                          [f'-{xb}', f'-{zl} + c_vb'], [f'-{xb} + c_vb', f'-{zl} + c_vb', {'conge': 'ch'}]]}
     sorties = ('-z_bx - f_gl1 * l_bx', '-z_bx - f_gl2 * l_bx')
     vers_x = lambda f, z: {'transformer': {'forme': f, 'rotation': [{'axe': 'y', 'angle': 90}], 'translation': [xb, 'y_gl', z]}}
     piece('boite_cables', 'fha', 'alu_brut', boite, 'boîte de sortie des câbles du moteur et du codeur ({w_bx} × {l_bx} × {h_bx})', [-1.0], 'fha_carter',
           [{'fusion': [bloc([rect(f'-{xb}', xb, zb0, zb1, 'r_bx'), rect(f'-{xb} + e_cc', f'{xb} - e_cc', f'{zb0} + e_cc', f'{zb1} - e_cc', 'r_bx')], y0, yc, 'y'),
-                       bloc([rect(f'-{xb}', xb, zb0, zb1, 'r_bx')], f'{yc} + e_fi', f'{y1} - p_vb', 'y'), bloc([croix], f'{y1} - p_vb + e_fi', y1, 'y')]},
+                       bloc([rect(f'-{xb}', xb, zb0, zb1, 'r_bx')], f'{yc} + e_fi', f'{y1} - p_vb', 'y'), {'transformer': {'forme': {'abattu': {'contour': croix, 'couches': [[f'{y1} - p_vb + e_fi', 0], [f'{y1} - ch', 0], [y1, 'ch']]}},
+                                        'rotation': [{'axe': 'x', 'angle': -90}], 'translation': [0, 0, '-z_bx - l_bx / 2']}}]},
            {'percer': [vers_x(rev([0, '-e_cc - 1'], ['d_cab / 2 + j_ax', '-e_cc - 1'], ['d_cab / 2 + j_ax', 1], [0, 1]), z) for z in sorties]}], carter=True)
     piece('joint_boite', 'fha', 'caoutchouc', boite, 'joint de la boîte des câbles', [-1.0], 'fha_joint',
           [bloc([rect(f'-{xb} - j_ax', f'{xb} + j_ax', f'{zb0} - j_ax', f'{zb1} + j_ax', 'r_bx'), rect(f'-{xb} + e_cc', f'{xb} - e_cc', f'{zb0} + e_cc', f'{zb1} - e_cc', 'r_bx')], 'h', y0, 'y')])
@@ -686,13 +691,22 @@ def pieces(n):
     # ----- étiquette : le texte se lit le long de y, à l'endroit quand l'actionneur est posé sur la table (sens déduit) -----
     plan = {'rotation': ([{'axe': 'z', 'angle': 180}] if T[n]['sg_t'] > 0 else []) + [{'axe': 'y', 'angle': 90}, {'axe': 'x', 'angle': -90}], 'translation': ['h', 0, '(z_cv - e_f) / 2']}
     pose = lambda f: {'transformer': {'forme': f, **plan}}
-    ligne = lambda t, haut, y, **k: {'texte': {'t': t, 'h': haut, 'z': ['e_et', 'e_et + e_tx'], 'place': ['r_bx - L_eq / 2', y], **k}}
+    g, dr = 'm_eq - L_eq / 2', 'L_eq / 2 - m_eq'
+    y = lambda i: f'm_eq - l_eq / 2 + {i} * (h_t2 + p_tx)'
+    ligne = lambda t, haut, yy, x=g, **k: {'texte': {'t': t, 'h': haut, 'z': ['e_et', 'e_et + e_tx'], 'place': [x, yy], **k}}
+    val = lambda i, nom, t: [ligne(nom, 'h_t2', y(i))] + ([ligne(t, 'h_t2', y(i), f'{g} + k_v * h_t2', gras=True)] if t else [])
+    trait = lambda x0, x1, yy: {'boite': {'x': [x0, x1], 'y': [yy, f'{yy} + ep_fl'], 'z': ['e_et', 'e_et + e_tx']}}
     gris = photo('p. 2, photographie : étiquette grise à texte noir sur le flanc, entre la bride et le capot')
-    piece('plaque', 'fha', 'plastique', gris, 'étiquette signalétique imprimée (place : photographies ; format et texte réduits)', [-1.0], 'servo_plaque',
+    piece('plaque', 'fha', 'plastique', gris, 'étiquette signalétique imprimée (place : photographies ; format déduit)', [-1.0], 'servo_plaque',
           [pose(bloc([rect('-L_eq / 2', 'L_eq / 2', '-l_eq / 2', 'l_eq / 2', 'ch')], 0, 'e_et'))], carter=True)
-    piece('plaque_texte', 'fha', 'encre', gris, 'étiquette : HARMONIC DRIVE SYSTEMS, TYPE FHA-%dC-50 (mentions réduites)' % n, [-1.0], 'servo_plaque',
-          [pose({'fusion': [ligne('HARMONIC DRIVE SYSTEMS', 'h_t1', 'p_tx - ch', largeur='L_eq - 2 * r_bx'), ligne('TYPE FHA-%dC-50' % n, 'h_t2', '-p_tx')]})],
-          carter=True, detail=True)
+    piece('plaque_texte', 'fha', 'encre_mate', {'deduite': 'p. 2 de HN : texte noir, illisible sur la photographie ; désignation du catalogue (HF, p. 9), couple et vitesse maximaux (HF, p. 7) ; rubriques de '
+                                                      'l’IEC 60034-1 (article 10) ; numéro de série laissé vide ; disposition déduite'},
+          'étiquette : AC SERVO ACTUATOR, TYPE FHA-%dC-50-US200, couple et vitesse maximaux' % n, [-1.0], 'servo_plaque',
+          [pose({'fusion': [ligne('AC SERVO ACTUATOR', 'h_t1', 'l_eq / 2 - m_eq - h_t1', gras=True, largeur='L_eq - 2 * m_eq'), trait(g, dr, 'l_eq / 2 - m_eq - h_t1 - p_tx / 2 - ep_fl / 2'),
+                            *val(ent(4), 'TYPE', 'FHA-%dC-50-US200' % n), *val(ent(3), 'TORQUE', '%s Nm MAX.' % T[n]['T_max']), *val(ent(2), 'SPEED', '%d r/min MAX.' % T[n]['n_max']),
+                            *val(ent(1), 'NO.', None), trait(f'{g} + k_v * h_t2', dr, y(ent(1))),
+                            ligne('HARMONIC DRIVE SYSTEMS INC.', 'h_t2', y(ent(0)), largeur='L_eq - 2 * m_eq')]})],
+          carter=True)
     for p in P:
         p.setdefault('carter', False)
     return P
@@ -762,7 +776,7 @@ def fiche(n):
              'pieces': ['stator', 'isolants_stator', 'bobinage', 'fil_phase', 'fil_phase_v', 'fil_phase_w', 'arbre', 'culasse_rotor', 'aimant', *noms('roulement_avant'), *noms('roulement_arriere'), 'flasque_arriere'],
              'r': 'Moteur synchrone à aimants, court et large : son arbre creux porte directement la came du réducteur.'},
             {'id': 'fha_codeur', 't': 'Codeur incrémental', 'cat': 'act',
-             'pieces': ['codeur_moyeu', 'codeur_disque', 'codeur_piste', 'codeur_del', 'codeur_tete', 'codeur_carte', 'codeur_epargne', 'codeur_pistes', 'codeur_puce', 'codeur_pattes', 'codeur_condensateurs', 'codeur_repere', 'codeur_prise',
+             'pieces': ['codeur_moyeu', 'codeur_disque', 'codeur_piste', 'codeur_del', 'codeur_tete', 'codeur_carte', 'codeur_epargne', 'codeur_cuivre', 'codeur_puce', 'codeur_pattes', 'codeur_condensateurs', 'codeur_repere', 'codeur_prise',
                         'codeur_entretoises', 'codeur_vis', *noms('codeur_fils')],
              'r': 'Le disque gradué tourne avec l’arbre du moteur ; la tête de lecture compte ses traits.'},
             {'id': 'fha_boitier', 't': 'Boîtier et câbles', 'cat': 'act',
@@ -785,7 +799,7 @@ def fiche(n):
                                                      'acier_sombre': 'rho_acier', 'toles': 'rho_toles', 'cuivre_emaille': 'rho_cu', 'gaine_rouge': 'rho_cab', 'gaine_blanche': 'rho_cab', 'gaine_verte': 'rho_cab',
                                                      'gaine_bleue': 'rho_cab', 'cuivre': 'rho_cab', 'laiton': 'rho_acier', 'fr4': 'rho_pcb', 'epargne': 'rho_pcb', 'epargne_cuivre': 'rho_pcb', 'etain': 'rho_pcb',
                                                      'ceramique': 'rho_pcb', 'serigraphie': 'rho_pcb', 'aimant_n': 'rho_aim',
-                                                     'aimant_s': 'rho_aim', 'verre': 'rho_verre', 'pcb': 'rho_pcb', 'puce': 'rho_pcb', 'encre': 'rho_cab', 'polyamide': 'rho_pl', 'plastique': 'rho_pl',
+                                                     'aimant_s': 'rho_aim', 'verre': 'rho_verre', 'pcb': 'rho_pcb', 'puce': 'rho_pcb', 'encre_mate': 'rho_cab', 'polyamide': 'rho_pl', 'plastique': 'rho_pl',
                                                      'caoutchouc': 'rho_cab'}}},
         'budget': {'corde': 0.03, 'triangles': 160000, 'piece': 30000},
     }
