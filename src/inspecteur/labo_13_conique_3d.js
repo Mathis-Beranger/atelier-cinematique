@@ -63,7 +63,7 @@ PHYS_LABS.conique.m3 = {
     const moy = () => ry(l3Lathe([[0.1, r2 * BV3.s1 + 0.01], [rp * BV3.s1 - 1.2 * m, r2 * BV3.s1 + 0.01], [rp - 1.7 * m, r2 + 0.04], [0.2, r2 + 0.04], [0.2, r2 + 0.2], [0.1, r2 + 0.2]], 48)); [D1, D3].forEach(D => M(moy(), A.y, D));
     // Roue libre : denture, voile ajouré, moyeu sur roulement
     const W2 = dent(G.wh, S.Z2, r2, rp, -1, G.pg, false), ri = r2 - 2.6 * m; M(ry(l3Lathe([[ri * 0.86, rp + 0.015], [r2 - 1.7 * m, rp + 0.015], [r2 - 1.7 * m, rp + 0.07], [ri * 0.86, rp + 0.07]], 96)), A.y, W2);
-    { const v = l3Disc(ri * 0.9), k = Math.max(5, Math.round(r2 * 5)); l3Holes(v, [[0, 0, 0.27], ...l3Cercle(k, (ri * 0.9 + 0.3) / 2, 0, 0.3).map(q => [q[0], q[1], Math.min((ri * 0.9 - 0.3) * 0.36, Math.PI * (ri * 0.9 + 0.3) / 2 / k * 0.8)])]); M(ry(l3Extr(v, rp - 0.01, rp + 0.05, 48, 1, 0.01)), A.y, W2); }
+    { const v = l3Disc(Math.max(0.33, ri * 0.9)), k = r2 > 0.72 ? Math.max(5, Math.round(r2 * 5)) : 0; l3Holes(v, [[0, 0, 0.27], ...l3Cercle(k, (ri * 0.9 + 0.3) / 2, 0, 0.3).map(q => [q[0], q[1], Math.min((ri * 0.9 - 0.3) * 0.36, Math.PI * (ri * 0.9 + 0.3) / 2 / k * 0.8)])]); M(ry(l3Extr(v, rp - 0.01, rp + 0.05, 48, 1, 0.01)), A.y, W2); }
     M(ry(l3Ring(0.24, 0.32, rp - 0.09, rp + 0.13, 56)), A.y, W2); M(ry(l3Ring(0.115, 0.24, rp - 0.05, rp + 0.09, 48)), A.ry, G.wh); 
     // Semelle de la chape : du pivot au palier
     { const L = r2 + 0.35, s = new THREE.Shape(); s.absarc(0, 0, 0.5, Math.PI / 2, -Math.PI / 2, false); s.lineTo(L + 0.12, -0.6); s.lineTo(L + 0.12, 0.6); s.lineTo(0, 0.5); s.closePath(); l3Holes(s, [[0, 0, 0.24]]); G.sem.geometry.dispose(); G.sem.geometry = ry(l3Extr(s, -0.84, -0.7, 40, 1, 0.02)); }

@@ -5,7 +5,7 @@
 // Commande : boucle de position (gain Kp) autour d'une boucle de vitesse PI (Kv, Ki), avec anticipation de la vitesse, de l'accélération et du
 //   frottement visqueux : sans frottement sec, le cercle serait suivi sans écart. Réglage par la bande passante f de la boucle de vitesse :
 //   ωv = 2π·f ; Kv = J·ωv ; Ki = Kv·ωv / 4 ; Kp = ωv / 4 [choix classique, déduit].
-// Compensation : la baie ajoute τ̂c·sgn(q̇ voulue) au couple (rien, la valeur exacte de τc, ou 150 %).
+// Compensation : la baie ajoute τ̂c·sgn(q̇ voulue) au couple (rien, la valeur exacte de τc, ou le double). Avec τs / τc = 1,45, 150 % tomberait juste sur le décollement : le meilleur réglage, pas un excès.
 // À chaque inversion de sens d'un axe, le frottement sec change de signe : l'axe colle un instant, la pointe quitte le cercle (défaut d'inversion).
 // Constantes. c, R : centre et rayon du cercle (mm), dans le domaine du 2R (longueurs lues dans R2). N : rapport des réducteurs.
 // J (kg·m²) : inertie vue par chaque axe = N²·Jm (100² × 0,486 × 10⁻⁴ = 0,486, rotor du Yaskawa SGM7J-04A [YAS-M] p. 4-4) + bras (≈ 0,1 et 0,01) [déduit].
@@ -34,7 +34,7 @@ function ftRev() {
 const ftFr = (S, w) => { const ts = S.tc * S.rs; return (S.tc + (ts - S.tc) * Math.exp(-Math.pow(Math.abs(w) / FT.vs, FT.al))) * Math.sign(w) + FT.fv * w; };
 // Un pas de calcul : commande puis mécanique de chaque axe
 function ftSim(S, h) {
-  S.t += h; S.ph = (S.ph + 2 * Math.PI * h / S.T) % (2 * Math.PI); const r = ftRef(S.ph, S.T), wv = 2 * Math.PI * S.f, kc = S.comp === 'oui' ? 1 : S.comp === 'trop' ? 1.5 : 0;
+  S.t += h; S.ph = (S.ph + 2 * Math.PI * h / S.T) % (2 * Math.PI); const r = ftRef(S.ph, S.T), wv = 2 * Math.PI * S.f, kc = S.comp === 'oui' ? 1 : S.comp === 'trop' ? 2 : 0;
   for (let i = 0; i < 2; i++) {
     const J = FT.J[i], Kv = J * wv, ev = wv / 4 * (r.q[i] - S.q[i]) + r.w[i] - S.w[i]; S.I[i] = clamp(S.I[i] + Kv * wv / 4 * ev * h, -30, 30);
     const tm = Kv * ev + S.I[i] + J * r.a[i] + FT.fv * r.w[i] + kc * S.tc * Math.sign(r.w[i]), ts = S.tc * S.rs; let tf, w = S.w[i];
@@ -56,7 +56,7 @@ physMake('frottement', {
     { k: 'f', t: 'Raideur de la commande', min: 10, max: 80, step: 5, f: v => v + ' Hz' },
     { k: 'T', t: 'Durée d’un tour', min: 3, max: 20, step: 1, f: v => v + ' s' },
   ],
-  modes: [{ k: 'comp', t: 'Compensation', o: [['non', 'Sans'], ['oui', 'Exacte'], ['trop', '150 %']] }],
+  modes: [{ k: 'comp', t: 'Compensation', o: [['non', 'Sans'], ['oui', 'Exacte'], ['trop', '200 %']] }],
   tog: [['noms', 'Noms'], ['inv', 'Points d’inversion']],
   pre: [['Réducteur harmonique, sans compensation', { tc: 2, rs: 1.45, f: 30, T: 8, comp: 'non' }], ['La baie compense', { tc: 2, rs: 1.45, f: 30, T: 8, comp: 'oui' }], ['Trop compensé', { tc: 2, rs: 1.45, f: 30, T: 8, comp: 'trop' }],
     ['Asservissement mou', { tc: 2, rs: 1.45, f: 10, T: 8, comp: 'non' }], ['Fort décollement : à-coups', { tc: 3, rs: 2.35, f: 15, T: 16, comp: 'non' }], ['Sans frottement sec', { tc: 0, rs: 1, f: 30, T: 8, comp: 'non' }]],
@@ -106,7 +106,7 @@ physMake('frottement', {
   },
   vals: (S, K) => [['Plus grand écart sur le tour', lbMm(K.em), K.em > 0.05], ['Écart en ce moment', lbMm(S.er), Math.abs(S.er) > 0.05], ['Couple de décollement τ<sub>s</sub>', fr(K.ts, 2) + ' N·m'],
     ['Frottement axe 1 · axe 2', fr(S.tf[0], 2) + ' · ' + fr(S.tf[1], 2) + ' N·m'], ['Vitesse axe 1 · axe 2', fr(S.w[0] / DEG, 1) + ' · ' + fr(S.w[1] / DEG, 1) + ' °/s'], ['Dernier arrêt collé', S.tl > 0 ? frInt(S.tl * 1000) + ' ms' : '…', S.tl > 0.1],
-    ['Compensation envoyée', S.comp === 'non' ? 'aucune' : '± ' + fr(S.tc * (S.comp === 'trop' ? 1.5 : 1), 2) + ' N·m'], ['Vitesse de Stribeck (réglage)', fr(FT.vs / DEG, 1) + ' °/s']],
+    ['Compensation envoyée', S.comp === 'non' ? 'aucune' : '± ' + fr(S.tc * (S.comp === 'trop' ? 2 : 1), 2) + ' N·m'], ['Vitesse de Stribeck (réglage)', fr(FT.vs / DEG, 1) + ' °/s']],
   notes: (S, K) => S.tc === 0 ? '<p class="pm-note">Sans frottement sec, l’anticipation suffit : le cercle est suivi presque sans écart.</p>'
     : S.comp === 'trop' ? '<p class="pm-warn">Trop compensé : à chaque inversion, la baie pousse plus fort que le frottement ne retient. La bosse change de côté.</p>'
     : S.comp === 'oui' ? `<p class="pm-note">La baie ajoute ± ${fr(S.tc, 1)} N·m dans le sens du mouvement voulu : la bosse d’inversion fond. Il reste le surcroît de décollement (τ<sub>s</sub> − τ<sub>c</sub> = ${fr(K.ts - S.tc, 2)} N·m), que cette compensation simple ne connaît pas.</p>`
@@ -117,13 +117,13 @@ physMake('frottement', {
       <ul><li>En arrivant à un point d’inversion, l’axe ralentit, s’arrête, et <b>colle</b> (anneau rouge sur l’articulation).</li><li>Le moteur doit faire monter son couple jusqu’au décollement avant qu’il reparte. Pendant ce temps, l’autre axe continue : la pointe quitte le cercle.</li></ul>
       <p>« Raideur de la commande » règle la bande passante de l’asservissement : plus elle est haute, plus vite il rattrape un écart.</p>
       <p>Le graphe du bas montre le frottement en fonction de la vitesse : il saute d’un signe à l’autre en passant par zéro. C’est ce saut que l’asservissement doit rattraper.</p>
-      <p>Essaie « Exacte » : la baie anticipe le saut. Puis « 150 % » : elle en fait trop.</p>`,
+      <p>Essaie « Exacte » : la baie anticipe le saut. Puis « 200 % » : elle en fait trop.</p>`,
     lois: (S, K) => `<h4>Le frottement d’un axe</h4><p>τ<sub>f</sub> = [τ<sub>c</sub> + (τ<sub>s</sub> − τ<sub>c</sub>)·exp(−|q̇ / v<sub>s</sub>|<sup>α</sup>)]·sgn(q̇) + f<sub>v</sub>·q̇</p>
       <ul><li>τ<sub>c</sub> = ${fr(S.tc, 1)} N·m : frottement sec (Coulomb), constant, opposé au mouvement ;</li><li>τ<sub>s</sub> = ${fr(K.ts, 2)} N·m : couple de décollement, plus grand que τ<sub>c</sub> ;</li>
       <li>v<sub>s</sub> : vitesse de Stribeck, en dessous de laquelle le frottement remonte vers τ<sub>s</sub> ;</li><li>f<sub>v</sub> = ${fr(FT.fv, 1)} N·m·s : frottement visqueux, proportionnel à la vitesse.</li></ul>
       <p>À l’arrêt, le frottement prend la valeur qu’il faut pour tenir, jusqu’à τ<sub>s</sub> : l’axe est collé.</p>
       <h4>Pourquoi une bosse</h4><p>À l’inversion, le frottement sec passe de + τ<sub>c</sub> à − τ<sub>c</sub> : un échelon de ${fr(2 * S.tc, 1)} N·m. L’asservissement le rattrape en un temps de l’ordre de 1 / f. Plus il est raide (f grand), plus la bosse est petite et courte.</p>
-      <h4>La compensation</h4><p>La baie connaît le sens voulu. Elle ajoute τ̂<sub>c</sub>·sgn(q̇ voulue) au couple, au bon instant. Si τ̂<sub>c</sub> est juste, il ne reste que l’effet du décollement. S’il est trop grand, l’axe part trop tôt.</p>
+      <h4>La compensation</h4><p>La baie connaît le sens voulu. Elle ajoute τ̂<sub>c</sub>·sgn(q̇ voulue) au couple, au bon instant. Si τ̂<sub>c</sub> est juste, il ne reste que l’effet du décollement. Viser un peu au-dessus de τ<sub>c</sub>, vers τ<sub>s</sub>, efface aussi le décollement. Trop grand, l’axe part trop tôt et la bosse change de côté.</p>
       <p>Le frottement change avec la température, la charge et l’usure : τ̂<sub>c</sub> doit être identifié, et il dérive.</p>
       <p class="pm-note">Modèle : Lynch et Park, § 8.9.4 ; forme identifiée par Bittencourt et Gunnarsson sur un axe d’ABB IRB 6620. Réglage de départ : τ<sub>s</sub> = 2,9 N·m, le couple de démarrage d’un Harmonic Drive CSF-17 de rapport 100 ramené à sa sortie (réversibilité annoncée : ${fr(FT.hd[0], 1)} à ${fr(FT.hd[1], 1)} N·m). Frottement visqueux : fourchette basse d’une identification sur un HFUS de taille 25. Vitesse de Stribeck et exposant : ceux de l’axe d’ABB (réducteur RV), ramenés côté bras ; aucune valeur n’est publiée pour un harmonique, ce sont des réglages.</p>`,
     robot: () => `<h4>Un défaut connu des machines</h4><p>Les machines-outils le mesurent avec un essai de circularité : la machine décrit un cercle, un capteur relève l’écart au rayon, et l’on voit une pointe à chaque changement de quadrant. Sur un robot, il se voit sur un cordon de colle, une soudure ou une découpe au laser.</p>

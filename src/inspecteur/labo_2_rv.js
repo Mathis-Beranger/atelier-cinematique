@@ -97,7 +97,7 @@ physMake('rv', {
       { t: 'Torsion de la sortie selon le couple', u: 'min d’angle', y: 30, x0: -420, x1: 420, xu: 'N·m', noCur: true, s: [{ c: C.mute, n: 'harmonique de même couple', dash: [5, 4], dot: false, f: T => { const a = Math.abs(T); return Math.sign(T) * (a <= 29 ? a / 19.5 : a <= 108 ? 1.49 + (a - 29) / 32 : 3.96 + (a - 108) / 34.9) + 0.5 * Math.tanh(T / 8); } }, { c: LB.out, n: 'RV', lw: 3, dot: false, f: rvTw }], marks: [{ x: S.T, y: K.tw, c: LB.out }] },
     ];
   },
-  vals: (S, K) => [['Rapport', '36,3 · même sens'], ['Vitesse de sortie', fr(S.n / RV.N * 6, 1) + ' °/s'], ['Vilebrequins', frInt(K.nc) + ' tr/min'], ['Broches en charge', K.Fo.n + ' sur 40'],
+  vals: (S, K) => [['Rapport', '36,3 · même sens'], ['Vitesse de sortie', fr(S.n / RV.N * 6, 1) + ' °/s'], ['Vilebrequins, vus de la sortie', frInt(K.nc) + ' tr/min'], ['Broches en charge', K.Fo.n + ' sur 40'],
     ['Force maximale sur une broche', frInt(K.Fo.Fm) + ' N'], ['Torsion', fr(K.tw, 1) + ' min d’angle'], ['Couple du moteur', fr(K.Tm, 2) + ' N·m', K.I > PM.Imax], ['Courant du moteur', fr(K.I, 1) + ' A crête', K.I > PM.Imax]],
   notes: (S, K) => (K.I > PM.Imax ? `<p class="pm-warn">Il faudrait ${fr(K.I, 0)} A : le petit servomoteur du labo voisin plafonne à ${PM.Imax} A. Avec ce rapport de 36, il faut un moteur plus gros ; les RV à arbre plein ont plutôt des rapports de 57 à 161.</p>` : '')
     + (Math.abs(S.T) > RV.Tn * 1.05 ? `<p class="pm-note">Au-dessus du couple nominal (${RV.Tn} N·m) : admis seulement pendant les accélérations et les freinages (jusqu’à ${RV.Ta} N·m), et environ le double en arrêt d’urgence.</p>` : ''),

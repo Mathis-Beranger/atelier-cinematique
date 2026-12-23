@@ -23,7 +23,7 @@ physMake('conique', {
   init: () => ({ A5: 60, Z2: 28, N6: 50, jn: 20, comp: 'non', red: 'ap', mvt: '5', t: 0, b: 0, tp: -1, emax: 0, H: physHist(BV.W) }),
   sliders: [
     { k: 'A5', t: 'Débattement de l’axe 5', min: 0, max: 120, step: 5, f: v => '± ' + v + '°' },
-    { k: 'Z2', t: 'Roue libre <b>Z₂</b>', min: 20, max: 40, step: 1, f: v => v + ' dents' },
+    { k: 'Z2', t: 'Roue libre <b>Z₂</b>', min: 13, max: 40, step: 1, f: v => v + ' dents' },
     { k: 'N6', t: 'Réducteur de l’axe 6 <b>N₆</b>', min: 30, max: 100, step: 5, f: v => '1 : ' + v },
     { k: 'jn', t: 'Jeu entre les dents', min: 0, max: 150, step: 5, f: v => v + ' µm' },
   ],
@@ -32,7 +32,7 @@ physMake('conique', {
   tog: [['noms', 'Noms'], ['cones', 'Cônes primitifs'], ['x10', 'Erreur grossie × 10', false]],
   pre: [['Axe 5 seul : la bride tourne', { A5: 60, Z2: 28, N6: 50, jn: 20, comp: 'non', red: 'ap', mvt: '5' }], ['La baie compense', { A5: 60, Z2: 28, N6: 50, jn: 20, comp: 'oui', red: 'ap', mvt: '5' }],
     ['Réducteur avant : couplage énorme', { A5: 60, Z2: 28, N6: 50, jn: 20, comp: 'non', red: 'av', mvt: '5' }], ['Réducteur avant, compensé : reste le jeu', { A5: 60, Z2: 28, N6: 50, jn: 150, comp: 'oui', red: 'av', mvt: '56' }],
-    ['Le même jeu, réducteur après', { A5: 60, Z2: 28, N6: 50, jn: 150, comp: 'oui', red: 'ap', mvt: '56' }], ['Rapport 1 : 1 (trois roues égales)', { A5: 60, Z2: 20, N6: 50, jn: 20, comp: 'non', red: 'ap', mvt: '5' }]],
+    ['Le même jeu, réducteur après', { A5: 60, Z2: 28, N6: 50, jn: 150, comp: 'oui', red: 'ap', mvt: '56' }], ['Rapport 1 : 1 (trois roues égales)', { A5: 60, Z2: 13, N6: 50, jn: 20, comp: 'non', red: 'ap', mvt: '5' }]],
   leg: [[LB.in, 'arbre et pignon de l’axe 6'], [LB.fix, 'roue libre sur l’axe 5'], [LB.out, 'poignet, pignon de sortie, bride']],
   reset(S) { S.t = 0; S.tp = -1; S.emax = 0; S.b = bvKin(S, 0).b; S.H.clear(); },
   change(S) { S.emax = 0; },
