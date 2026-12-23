@@ -220,7 +220,7 @@ Formes :
 | `sphere`, `tore` | `r`, `centre` · `R`, `r`, `z` | |
 | `helice` | `r`, `pas` (mm par tour, négatif : à gauche), `z` [a, b], `r_section`, `depart` (°), `segments` (par tour), `segments_section` | tube le long d'une hélice, en triangles : gorge de vis à billes (avec `percer`), ressort |
 | `tube` | `chemin` ([x, y, z]…), `r`, `pli` (rayon de pliage aux points intermédiaires), `segments_section`, `pas` (segments par pli) | fil, câble, durite : tube plein plié, bouts fermés |
-| `texte` | `t` (les `{expressions}` y sont remplacées), `h` (hauteur des capitales), `z` [a, b], `centre` ou `place` (début de la ligne de base), `largeur` (texte resserré ou élargi à cette largeur) ; `arc: R` (le texte suit un cercle de rayon R d'une face plane, milieu en +y) ou `cylindre: R` (il fait le tour d'un cylindre d'axe z, haut des lettres vers +z, milieu en +x ; `z` compté depuis R) | texte en relief, police à trait des dessins techniques (`police_trait.json` : majuscules, minuscules, chiffres, accents, symboles courants, dans l'esprit d'ISO 3098) : plaque signalétique, marquage |
+| `texte` | `t` (les `{expressions}` y sont remplacées), `h` (hauteur des capitales), `z` [a, b], `centre` ou `place` (début de la ligne de base), `largeur` (texte resserré ou élargi à cette largeur), `gras` (vrai : trait épaissi, pour un nom ou une désignation) ; `arc: R` (le texte suit un cercle de rayon R d'une face plane, milieu en +y) ou `cylindre: R` (il fait le tour d'un cylindre d'axe z, haut des lettres vers +z, milieu en +x ; `z` compté depuis R) | texte en relief, police à trait des dessins techniques (`police_trait.json` : majuscules, minuscules, chiffres, accents, symboles courants, dans l'esprit d'ISO 3098) : plaque signalétique, marquage |
 | `graisse_denture` | `N`, `m`, `cote`, `niveau` (modules), `z` [a, b], `jeu`, `fond`, `k`, `phase`, `na`, `irregulier`, `graine` | graisse au fond des creux d'une denture S : un prisme par creux (`denture_s.graisse`) ; avec `irregulier` (0 à 1), un film d'épaisseur inégale, à ménisque (`graisse_film`) ; la même `graine` redonne le même étalement |
 | `graisse_anneau` | `R`, `l` (demi-largeur), `z` [base, surface], `creux`, `irregulier`, `graine`, `segments` | graisse bourrée entre deux bagues, surface bosselée (`denture_s.graisse_bourrelet`) |
 | `vis` | `norme` (`vis_iso4762`, `vis_iso7045`), `d`, `L`, `classe`, `filet`, `partie`, `dk`, `k`, `segments` | une vis à l'origine, tête vers −z, dessous de tête en z = 0. Filet ISO 68-1 au pas ISO 261 sans booléen, empreinte à fond conique, moletage, marquage de classe (« 12.9 »). `filet` : à la finesse 2 seulement, sauf demande |
@@ -389,6 +389,11 @@ Surveiller le budget : `glb_atelier/atelier_modeles.glb` doit rester sous 24,5 M
 - **Pièces en plusieurs corps** (rouleaux, cales) : une seule pièce, donc une seule entrée dans l'inspecteur ; `composantes`
   dans `controle.mesures` vérifie le nombre.
 - **Éclaté** : le signe de `eclate` donne le sens. Une pièce logée côté +z (joint supérieur) part vers +z.
+- **Étiquettes imprimées** : encre `encre_mate`, mince (0,03 mm) et hors de l'atlas (`sans_atlas` : `plaque`). Une encre satinée ou plus épaisse blanchit en vue rasante et
+  montre ses tranches : le texte se lit alors comme un contour pointillé. Ne pas la marquer `detail` : l'écorché montrerait
+  une plaque vide. Une cohérence de la fiche garde les lignes à l'écart des filets.
+- **Petits diamètres vus de près** : tenir l'écart de corde ne suffit pas (un arbre de 9 à 0,012 mm près n'a que 43 côtés, visibles sur sa silhouette) ; écrire `segments`
+  (`rondes` dans `servo_fanuc_bis.py`).
 - **Vue de dessous** : sans lumière, la face inférieure polie reflétait le bas sombre du studio. `apercu.rendre(...,
   reflecteur_bas=True)` (par défaut) pose un réflecteur hors champ, dans la direction du reflet, pour la seule vue « entrée ».
 - **Pistes d'une vis à billes** : la tige est creusée par une `helice` de rayon `rg + e` ; la pièce « gorge » est la pellicule

@@ -5,18 +5,21 @@ de l'ISO 3098, type B : hauteur h, trait h / 7,5, bas de casse 5/7 h ; formes si
     outils/.venv/Scripts/python.exe outils/modeles/police_trait.py [apercu.png]
 
 Écrit outils/modeles/blender/police_trait.json, lu par spec_composant.py (dans Blender aussi, où shapely n'existe pas) :
-{caractère: {"l": largeur, "c": [[contour extérieur, trou…], …]}}, capitales de 7 de haut, ligne de base en y = 0."""
+{caractère: {"l": largeur, "c": [[contour extérieur, trou…], …]}}, capitales de 7 de haut, ligne de base en y = 0. La clé « gras » porte la même table à trait
+épaissi (GRAS : noms de marque et désignations des plaques signalétiques ; option « gras » de la forme « texte »)."""
 import json
 import math
 import os
 import sys
 
+from shapely import affinity
 from shapely.geometry import LineString, box
 from shapely.ops import unary_union
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 SORTIE = os.path.join(ICI, 'blender', 'police_trait.json')
 E = 0.94                                   # épaisseur du trait (h = 7)
+GRAS = 0.3                                 # écriture grasse : trait épaissi d'autant de chaque côté, puis ramené à la hauteur 7 (trait de 1,42, h / 5)
 B, T, M = E / 2, 7 - E / 2, 3.6            # lignes moyennes : bas, haut des capitales, milieu
 X = 5 - E / 2                              # haut des minuscules
 L = E / 2
@@ -118,7 +121,7 @@ G = {
 BASSES = set('gjpqyβµ,(/)Qφ')               # descendent sous la ligne de base ou dépassent les capitales : pas recoupées
 
 
-def caractere(c):
+def caractere(c, gras=0.0):
     P = unary_union([LineString(t).buffer(E / 2, cap_style='flat', join_style='round', quad_segs=4) for t in G[c]])
     haut = 5 if c in 'mnrtuvwxzace' and c != 't' else 7
     if c not in BASSES:
@@ -126,6 +129,9 @@ def caractere(c):
     elif c in 'gpqyµ':
         P = P.intersection(box(-2, -2, 12, 5))
     P = P.simplify(0.02)
+    if gras:
+        k = 7 / (7 + 2 * gras)
+        P = affinity.translate(affinity.scale(P.buffer(gras, join_style='mitre', mitre_limit=2.5), k, k, origin=(0, 0)), 0, gras * k).simplify(0.01)
     P = [p for p in (P.geoms if P.geom_type == 'MultiPolygon' else [P]) if p.area > 0.02]
     x0 = min(p.bounds[0] for p in P)
     ring = lambda r: [[round(x - x0, 3), round(y, 3)] for x, y in list(r.coords)[:-1]]
@@ -138,22 +144,23 @@ def caractere(c):
 
 if __name__ == '__main__':
     D = {c: caractere(c) for c in G}
+    D['gras'] = {c: caractere(c, GRAS) for c in G}
     with open(SORTIE, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(D, f, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
         f.write('\n')
-    print(f'{SORTIE} : {len(D)} caractères, {sum(len(r) for d in D.values() for p in d["c"] for r in p)} points, {os.path.getsize(SORTIE) / 1024:.0f} Ko')
+    print(f'{SORTIE} : {len(G)} caractères en deux graisses, {sum(len(r) for T_ in (D, D["gras"]) for c in G for p in T_[c]["c"] for r in p)} points, {os.path.getsize(SORTIE) / 1024:.0f} Ko')
     if len(sys.argv) > 1:
         from PIL import Image, ImageDraw
-        im = Image.new('L', (1500, 520), 255)
+        im = Image.new('L', (1500, 1000), 255)
         d = ImageDraw.Draw(im)
-        for j, t in enumerate(['ABCDEFGHIJKLMNOPQRSTUVWXYZ', '0123456789 abcdefghijklmnopqrstuvwxyz', 'βiS 0.5/5000 φµΩ .,:-−+=/()~°%□·&#', 'TYPE A06B-0115-B  MADE IN JAPAN 0.65 Nm']):
-            x, k = 20, 9
+        for j, t in enumerate(2 * ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', '0123456789 abcdefghijklmnopqrstuvwxyz', 'βiS 0.5/5000 φµΩ .,:-−+=/()~°%□·&#', 'TYPE A06B-0115-B  MADE IN JAPAN 0.65 Nm']):
+            x, k, T_ = 20, 9, D if j < 4 else D['gras']
             for c in t:
                 if c == ' ':
                     x += 2.6 * k
                     continue
-                for p in D[c]['c']:
+                for p in T_[c]['c']:
                     for i, r in enumerate(p):
                         d.polygon([(x + a * k, 100 + 125 * j - b * k) for a, b in r], fill=0 if i == 0 else 255)
-                x += (D[c]['l'] + 1.15) * k
+                x += (T_[c]['l'] + 1.15) * k
         im.save(sys.argv[1])

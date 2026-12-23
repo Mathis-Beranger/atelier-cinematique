@@ -1382,7 +1382,7 @@ const ROLL_J2 = 90, COLLET_B02 = 7.5;
 // est reculé de `recul` derrière lui). DÉDUITE : FANUC ne dessine pas l'accouplement. Elle tourne avec le rotor. mo : le moteur (organ), mod : sa clé.
 function douilleArbre(M, mo, mod, rs, recul) {
   const z0 = ORG[mod].z[0], L = -recul - 0.3 - z0, pr = [[rs, 0], [6, 0], [6, L], [rs, L], [rs, 0]];
-  const m = new THREE.Mesh(geo('douille|' + rs + '|' + L, () => new THREE.LatheGeometry(pr.flatMap((p, k) => k && k < 4 ? [p, p] : [p]).map(([r, z]) => new THREE.Vector2(r, z)), 32).rotateX(Math.PI / 2)), M.metal);
+  const m = new THREE.Mesh(geo('douille|' + rs + '|' + L, () => new THREE.LatheGeometry(pr.flatMap((p, k) => k && k < 4 ? [p, p] : [p]).map(([r, z]) => new THREE.Vector2(r, z)), pans(48)).rotateX(Math.PI / 2)), M.metal);
   mo.userData.rot.add(fi(at(m, 0, 0, z0), 'douille_arbre'));
 }
 function cablesScara(K, M, P) {

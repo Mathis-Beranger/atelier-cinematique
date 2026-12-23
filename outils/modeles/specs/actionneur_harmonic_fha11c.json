@@ -439,24 +439,39 @@
    "deduite": "épaisseur de l’étiquette"
   },
   "e_tx": {
-   "valeur": 0.05,
+   "valeur": 0.03,
    "unite": "mm",
-   "deduite": "épaisseur dessinée de l’encre"
+   "deduite": "épaisseur dessinée de l’encre : la plus mince que la profondeur d’image distingue encore à deux mètres"
+  },
+  "m_eq": {
+   "valeur": 1.2,
+   "unite": "mm",
+   "deduite": "étiquette : marge"
+  },
+  "ep_fl": {
+   "valeur": 0.14,
+   "unite": "mm",
+   "deduite": "étiquette : épaisseur du filet"
   },
   "h_t1": {
-   "valeur": 1.7,
+   "valeur": 1.5,
    "unite": "mm",
    "deduite": "étiquette : hauteur de la première ligne"
   },
   "h_t2": {
-   "valeur": 1.2,
+   "expr": "l_eq / 11",
    "unite": "mm",
-   "deduite": "étiquette : hauteur des autres lignes"
+   "deduite": "étiquette : hauteur des cinq autres lignes"
   },
   "p_tx": {
-   "expr": "l_eq / (2 + 2)",
+   "expr": "(l_eq - 2 * m_eq - 5 * h_t2 - h_t1) / 5",
    "unite": "mm",
-   "deduite": "interligne de l’étiquette"
+   "deduite": "étiquette : intervalle entre deux lignes, qui remplissent la place"
+  },
+  "k_v": {
+   "valeur": 7,
+   "unite": "-",
+   "deduite": "étiquette : début des valeurs, en hauteurs de ligne"
   },
   "A": {
    "valeur": 40,
@@ -1796,7 +1811,10 @@
           "z": [
            "-e_f",
            0
-          ]
+          ],
+          "chanfrein_bas": "j_ax",
+          "chanfrein_haut": "j_ax",
+          "segments": 28
          }
         },
         "nombre": "n_f",
@@ -5269,7 +5287,7 @@
    "carter": false
   },
   {
-   "nom": "codeur_pistes",
+   "nom": "codeur_cuivre",
    "groupe": "fha",
    "matiere": "epargne_cuivre",
    "matiere_source": {
@@ -6022,81 +6040,99 @@
        }
       },
       {
-       "prisme": {
-        "axe": "y",
-        "contours": [
-         {
-          "polygone": [
+       "transformer": {
+        "forme": {
+         "abattu": {
+          "contour": {
+           "polygone": [
+            [
+             "-w_bx / 2 + c_vb",
+             "-l_bx / 2"
+            ],
+            [
+             "w_bx / 2 - c_vb",
+             "-l_bx / 2"
+            ],
+            [
+             "w_bx / 2 - c_vb",
+             "-l_bx / 2 + c_vb",
+             {
+              "conge": "ch"
+             }
+            ],
+            [
+             "w_bx / 2",
+             "-l_bx / 2 + c_vb"
+            ],
+            [
+             "w_bx / 2",
+             "l_bx / 2 - c_vb"
+            ],
+            [
+             "w_bx / 2 - c_vb",
+             "l_bx / 2 - c_vb",
+             {
+              "conge": "ch"
+             }
+            ],
+            [
+             "w_bx / 2 - c_vb",
+             "l_bx / 2"
+            ],
+            [
+             "-w_bx / 2 + c_vb",
+             "l_bx / 2"
+            ],
+            [
+             "-w_bx / 2 + c_vb",
+             "l_bx / 2 - c_vb",
+             {
+              "conge": "ch"
+             }
+            ],
+            [
+             "-w_bx / 2",
+             "l_bx / 2 - c_vb"
+            ],
+            [
+             "-w_bx / 2",
+             "-l_bx / 2 + c_vb"
+            ],
+            [
+             "-w_bx / 2 + c_vb",
+             "-l_bx / 2 + c_vb",
+             {
+              "conge": "ch"
+             }
+            ]
+           ]
+          },
+          "couches": [
            [
-            "-w_bx / 2 + c_vb",
-            "-z_bx - l_bx"
+            "h + h_bx - p_vb + e_fi",
+            0
            ],
            [
-            "w_bx / 2 - c_vb",
-            "-z_bx - l_bx"
+            "h + h_bx - ch",
+            0
            ],
            [
-            "w_bx / 2 - c_vb",
-            "-z_bx - l_bx + c_vb",
-            {
-             "conge": "ch"
-            }
-           ],
-           [
-            "w_bx / 2",
-            "-z_bx - l_bx + c_vb"
-           ],
-           [
-            "w_bx / 2",
-            "-z_bx - c_vb"
-           ],
-           [
-            "w_bx / 2 - c_vb",
-            "-z_bx - c_vb",
-            {
-             "conge": "ch"
-            }
-           ],
-           [
-            "w_bx / 2 - c_vb",
-            "-z_bx"
-           ],
-           [
-            "-w_bx / 2 + c_vb",
-            "-z_bx"
-           ],
-           [
-            "-w_bx / 2 + c_vb",
-            "-z_bx - c_vb",
-            {
-             "conge": "ch"
-            }
-           ],
-           [
-            "-w_bx / 2",
-            "-z_bx - c_vb"
-           ],
-           [
-            "-w_bx / 2",
-            "-z_bx - l_bx + c_vb"
-           ],
-           [
-            "-w_bx / 2 + c_vb",
-            "-z_bx - l_bx + c_vb",
-            {
-             "conge": "ch"
-            }
+            "h + h_bx",
+            "ch"
            ]
           ]
          }
-        ],
-        "couches": [
+        },
+        "rotation": [
          {
-          "z": "-(h + h_bx)"
-         },
-         {
-          "z": "-(h + h_bx - p_vb + e_fi)"
+          "axe": "x",
+          "angle": -90
          }
+        ],
+        "translation": [
+         0,
+         0,
+         "-z_bx - l_bx / 2"
         ]
        }
       }
@@ -7755,7 +7791,7 @@
     "source": "HDN",
     "ou": "p. 2, photographie : étiquette grise à texte noir sur le flanc, entre la bride et le capot"
    },
-   "role": "étiquette signalétique imprimée (place : photographies ; format et texte réduits)",
+   "role": "étiquette signalétique imprimée (place : photographies ; format déduit)",
    "animation": "fixe",
    "eclate": [
     -1.0
@@ -7837,19 +7873,17 @@
   {
    "nom": "plaque_texte",
    "groupe": "fha",
-   "matiere": "encre",
+   "matiere": "encre_mate",
    "matiere_source": {
-    "source": "HDN",
-    "ou": "p. 2, photographie : étiquette grise à texte noir sur le flanc, entre la bride et le capot"
+    "deduite": "p. 2 de HN : texte noir, illisible sur la photographie ; désignation du catalogue (HF, p. 9), couple et vitesse maximaux (HF, p. 7) ; rubriques de l’IEC 60034-1 (article 10) ; numéro de série laissé vide ; disposition déduite"
    },
-   "role": "étiquette : HARMONIC DRIVE SYSTEMS, TYPE FHA-11C-50 (mentions réduites)",
+   "role": "étiquette : AC SERVO ACTUATOR, TYPE FHA-11C-50-US200, couple et vitesse maximaux",
    "animation": "fixe",
    "eclate": [
     -1.0
    ],
    "fiche": "servo_plaque",
    "carter": true,
-   "detail": true,
    "construction": [
     {
      "transformer": {
@@ -7857,31 +7891,166 @@
        "fusion": [
         {
          "texte": {
-          "t": "HARMONIC DRIVE SYSTEMS",
+          "t": "AC SERVO ACTUATOR",
           "h": "h_t1",
           "z": [
            "e_et",
            "e_et + e_tx"
           ],
           "place": [
-           "r_bx - L_eq / 2",
-           "p_tx - ch"
+           "m_eq - L_eq / 2",
+           "l_eq / 2 - m_eq - h_t1"
           ],
-          "largeur": "L_eq - 2 * r_bx"
+          "gras": true,
+          "largeur": "L_eq - 2 * m_eq"
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "m_eq - L_eq / 2",
+           "L_eq / 2 - m_eq"
+          ],
+          "y": [
+           "l_eq / 2 - m_eq - h_t1 - p_tx / 2 - ep_fl / 2",
+           "l_eq / 2 - m_eq - h_t1 - p_tx / 2 - ep_fl / 2 + ep_fl"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
          }
         },
         {
          "texte": {
-          "t": "TYPE FHA-11C-50",
+          "t": "TYPE",
           "h": "h_t2",
           "z": [
            "e_et",
            "e_et + e_tx"
           ],
           "place": [
-           "r_bx - L_eq / 2",
-           "-p_tx"
+           "m_eq - L_eq / 2",
+           "m_eq - l_eq / 2 + (2 * 2 + 0) * (h_t2 + p_tx)"
           ]
+         }
+        },
+        {
+         "texte": {
+          "t": "FHA-11C-50-US200",
+          "h": "h_t2",
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ],
+          "place": [
+           "m_eq - L_eq / 2 + k_v * h_t2",
+           "m_eq - l_eq / 2 + (2 * 2 + 0) * (h_t2 + p_tx)"
+          ],
+          "gras": true
+         }
+        },
+        {
+         "texte": {
+          "t": "TORQUE",
+          "h": "h_t2",
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ],
+          "place": [
+           "m_eq - L_eq / 2",
+           "m_eq - l_eq / 2 + (2 * 1 + 1) * (h_t2 + p_tx)"
+          ]
+         }
+        },
+        {
+         "texte": {
+          "t": "8.3 Nm MAX.",
+          "h": "h_t2",
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ],
+          "place": [
+           "m_eq - L_eq / 2 + k_v * h_t2",
+           "m_eq - l_eq / 2 + (2 * 1 + 1) * (h_t2 + p_tx)"
+          ],
+          "gras": true
+         }
+        },
+        {
+         "texte": {
+          "t": "SPEED",
+          "h": "h_t2",
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ],
+          "place": [
+           "m_eq - L_eq / 2",
+           "m_eq - l_eq / 2 + 2 * (h_t2 + p_tx)"
+          ]
+         }
+        },
+        {
+         "texte": {
+          "t": "120 r/min MAX.",
+          "h": "h_t2",
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ],
+          "place": [
+           "m_eq - L_eq / 2 + k_v * h_t2",
+           "m_eq - l_eq / 2 + 2 * (h_t2 + p_tx)"
+          ],
+          "gras": true
+         }
+        },
+        {
+         "texte": {
+          "t": "NO.",
+          "h": "h_t2",
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ],
+          "place": [
+           "m_eq - L_eq / 2",
+           "m_eq - l_eq / 2 + 1 * (h_t2 + p_tx)"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "m_eq - L_eq / 2 + k_v * h_t2",
+           "L_eq / 2 - m_eq"
+          ],
+          "y": [
+           "m_eq - l_eq / 2 + 1 * (h_t2 + p_tx)",
+           "m_eq - l_eq / 2 + 1 * (h_t2 + p_tx) + ep_fl"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "texte": {
+          "t": "HARMONIC DRIVE SYSTEMS INC.",
+          "h": "h_t2",
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ],
+          "place": [
+           "m_eq - L_eq / 2",
+           "m_eq - l_eq / 2 + 0 * (h_t2 + p_tx)"
+          ],
+          "largeur": "L_eq - 2 * m_eq"
          }
         }
        ]
@@ -8319,7 +8488,7 @@
     "codeur_tete",
     "codeur_carte",
     "codeur_epargne",
-    "codeur_pistes",
+    "codeur_cuivre",
     "codeur_puce",
     "codeur_pattes",
     "codeur_condensateurs",
@@ -8549,7 +8718,7 @@
     "verre": "rho_verre",
     "pcb": "rho_pcb",
     "puce": "rho_pcb",
-    "encre": "rho_cab",
+    "encre_mate": "rho_cab",
     "polyamide": "rho_pl",
     "plastique": "rho_pl",
     "caoutchouc": "rho_cab"
