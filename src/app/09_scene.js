@@ -92,38 +92,43 @@ const SERRE = 1;
 // Un câble ne se plie pas à angle vif : on détend le tracé comme une lame élastique (flexion, rappel vers les points de passage ; bouts et directions des bouts gardés), de plus en plus raide, jusqu'à
 // un rayon de courbure de quatre diamètres (règle courante d'une pose fixe), sans l'écarter de plus de ecart de ses points de passage (un diamètre et demi). Rend les points du tracé détendu.
 function souple(pts, r, ecart = 3 * r) {
-  const c = new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : V3(...p)), false, 'centripetal'), L = c.getLength(), n = clamp(Math.round(L / clamp(0.5 * r, 0.8, 2.5)), 12, 260), e = L / n; c.arcLengthDivisions = 4 * n; c.updateArcLengths();
-  const O = c.getSpacedPoints(n).map(p => p.toArray()), serre = P => { let k = 0; for (let i = 1; i < n; i++) k = Math.max(k, Math.hypot(...[0, 1, 2].map(m => P[i - 1][m] + P[i + 1][m] - 2 * P[i][m])) / (e * e)); return k; };
-  let bon = O, kb = serre(O);
-  for (let l = 1.5; l < n && kb > 1 / (8 * r); l *= 1.35) {      // l : longueur de raideur, en pas ; (λ + D₂ᵀD₂) P = λ O, système à cinq diagonales, factorisé en L D Lᵀ
-    const w = 1 / l ** 4, m = n - 3, d = [], f = [], g = [], X = O.map(p => p.slice());
+  const c = new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : V3(...p)), false, 'centripetal'), L = c.getLength(), n = clamp(Math.round(L / clamp(0.6 * r, 1, 3)), 12, 200), e = L / n, N = 3 * (n + 1), O = new Float64Array(N); c.arcLengthDivisions = 2 * n; c.updateArcLengths();
+  const p = V3(); for (let i = 0; i <= n; i++) { c.getPointAt(i / n, p); O[3 * i] = p.x; O[3 * i + 1] = p.y; O[3 * i + 2] = p.z; }
+  const serre = P => { let k = 0; for (let i = 3; i < 3 * n; i += 3) { const x = P[i - 3] + P[i + 3] - 2 * P[i], y = P[i - 2] + P[i + 4] - 2 * P[i + 1], z = P[i - 1] + P[i + 5] - 2 * P[i + 2]; k = Math.max(k, x * x + y * y + z * z); } return Math.sqrt(k) / (e * e); };
+  let bon = O, kb = serre(O); const m = n - 3, d = new Float64Array(m), f = new Float64Array(m), g = new Float64Array(m), b = new Float64Array(m);
+  for (let l = 1.5; l < n && ecart > 0 && kb > 1 / (8 * r); l *= 1.5) {      // l : longueur de raideur, en pas ; (λ + D₂ᵀD₂) P = λ O, système à cinq diagonales, factorisé en L D Lᵀ
+    const w = 1 / l ** 4, X = O.slice();
     for (let i = 0; i < m; i++) { const f1 = i ? f[i - 1] : 0, g2 = i > 1 ? g[i - 2] : 0; d[i] = 6 + w - (i ? f1 * f1 * d[i - 1] : 0) - (i > 1 ? g2 * g2 * d[i - 2] : 0); f[i] = (-4 - (i ? f1 * d[i - 1] * g[i - 1] : 0)) / d[i]; g[i] = 1 / d[i]; }
     for (let q = 0; q < 3; q++) {
-      const b = Array.from({ length: m }, (_, i) => w * O[i + 2][q]); b[0] -= O[0][q] - 4 * O[1][q]; if (m > 1) b[1] -= O[1][q]; b[m - 1] -= O[n][q] - 4 * O[n - 1][q]; if (m > 1) b[m - 2] -= O[n - 1][q];
+      const o = i => O[3 * i + q]; for (let i = 0; i < m; i++) b[i] = w * o(i + 2);
+      b[0] -= o(0) - 4 * o(1); b[1] -= o(1); b[m - 1] -= o(n) - 4 * o(n - 1); b[m - 2] -= o(n - 1);
       for (let i = 0; i < m; i++) b[i] -= (i ? f[i - 1] * b[i - 1] : 0) + (i > 1 ? g[i - 2] * b[i - 2] : 0);
-      for (let i = m - 1; i >= 0; i--) { b[i] = b[i] / d[i] - (i + 1 < m ? f[i] * b[i + 1] : 0) - (i + 2 < m ? g[i] * b[i + 2] : 0); X[i + 2][q] = b[i]; }
+      for (let i = m - 1; i >= 0; i--) { b[i] = b[i] / d[i] - (i + 1 < m ? f[i] * b[i + 1] : 0) - (i + 2 < m ? g[i] * b[i + 2] : 0); X[3 * (i + 2) + q] = b[i]; }
     }
-    let loin = 0; for (let i = 2; i < n - 1; i += 2) { let u = 1e9; for (let j = Math.max(0, i - 24); j <= Math.min(n, i + 24); j++) u = Math.min(u, Math.hypot(X[i][0] - O[j][0], X[i][1] - O[j][1], X[i][2] - O[j][2])); loin = Math.max(loin, u); }
-    if (loin > ecart) break; const k = serre(X); if (k < kb) { kb = k; bon = X; }
+    let loin = 0; for (let i = 2; i < n - 1; i += 3) { let u = 1e9; for (let j = Math.max(0, i - 12); j <= Math.min(n, i + 12); j++) { const x = X[3 * i] - O[3 * j], y = X[3 * i + 1] - O[3 * j + 1], z = X[3 * i + 2] - O[3 * j + 2]; u = Math.min(u, x * x + y * y + z * z); } loin = Math.max(loin, u); }
+    if (loin > ecart * ecart) break; const k = serre(X); if (k < kb) { kb = k; bon = X; }
   }
   return bon;
 }
-// Tube le long d'une courbe lisse passant par pts. Machine forte : les anneaux sont serrés dans les coudes et écartés dans les parties droites, pour que la fibre extérieure ne s'écarte pas de l'arc
-// de plus de ECART ; autant ou moins de facettes qu'une répartition égale, où les coudes se voyaient. Ailleurs : seg tronçons égaux, m pans.
-function tubeCable(pts, r, seg, m) {
-  const c = new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : V3(...p)), false, 'centripetal'); if (!machineForte()) return new THREE.TubeGeometry(c, seg, r, m, false);
-  c.arcLengthDivisions = clamp(40 * pts.length, 400, 800); const n = c.arcLengthDivisions, L = c.getLengths(), P = c.getPoints(n), Tg = P.map((_, i) => c.getTangent(i / n)), K = [], D = [0]; m = pansR(r, m);
-  for (let i = 0; i <= n; i++) { const a = Math.max(0, i - 2), b = Math.min(n, i + 2); K.push(Tg[a].angleTo(Tg[b]) / (L[b] - L[a] || 1)); }                                        // courbure
-  const pas = i => { const k = Math.max(K[i], K[Math.max(0, i - 3)], K[Math.min(n, i + 3)]); return Math.min(24, Math.sqrt(8 * ECART / Math.max(1e-6, k * (1 + k * r)))); };
-  for (let i = 0; i < n; i++) D.push(D[i] + (L[i + 1] - L[i]) / pas(i)); const N = Math.max(4, Math.ceil(D[n])), pos = [], nor = [], uv = [], ix = [], t = V3(), u = V3(), v = V3(), p = V3();
-  t.copy(Tg[0]); u.set(0, 0, 1); if (Math.abs(t.z) > 0.9) u.set(1, 0, 0);
-  for (let k = 0, i = 0; k <= N; k++) {
-    const d = D[n] * k / N; while (i < n - 1 && D[i + 1] < d) i++; const f = (d - D[i]) / (D[i + 1] - D[i] || 1); p.lerpVectors(P[i], P[i + 1], f); t.lerpVectors(Tg[i], Tg[i + 1], f).normalize();
-    u.addScaledVector(t, -u.dot(t)).normalize(); v.crossVectors(t, u);                                                                                                          // repère transporté : le tube ne vrille pas
-    for (let j = 0; j <= m; j++) { const a = j / m * 2 * Math.PI, q = Math.cos(a), w = Math.sin(a), x = q * u.x + w * v.x, y = q * u.y + w * v.y, z = q * u.z + w * v.z; nor.push(x, y, z); pos.push(p.x + r * x, p.y + r * y, p.z + r * z); uv.push(k / N, j / m); }
+// Tube de rayon r le long d'un tracé détendu (souple). Machine forte : les anneaux sont serrés dans les coudes et écartés dans les parties droites, pour que la fibre extérieure ne s'écarte pas de
+// l'arc de plus de ECART ; moins de facettes qu'une répartition égale, où les coudes se voyaient. Ailleurs : seg tronçons égaux, m pans.
+function tubeCable(P, r, seg, m) {
+  const n = P.length / 3 - 1, path = new THREE.CatmullRomCurve3(Array.from({ length: n + 1 }, (_, i) => V3(P[3 * i], P[3 * i + 1], P[3 * i + 2])), false, 'centripetal'); if (!machineForte()) return new THREE.TubeGeometry(path, seg, r, m, false);
+  const Tg = new Float64Array(3 * (n + 1)), S = new Float64Array(n + 1), K = new Float64Array(n + 1), D = new Float64Array(n + 1), dist = (A, i, j) => Math.hypot(A[3 * j] - A[3 * i], A[3 * j + 1] - A[3 * i + 1], A[3 * j + 2] - A[3 * i + 2]); m = pansR(r, m);
+  for (let i = 0; i <= n; i++) { const a = Math.max(0, i - 1), b = Math.min(n, i + 1), l = dist(P, a, b); for (let q = 0; q < 3; q++) Tg[3 * i + q] = (P[3 * b + q] - P[3 * a + q]) / l; if (i) S[i] = dist(P, i - 1, i); }
+  for (let i = 0; i <= n; i++) { const a = Math.max(0, i - 1), b = Math.min(n, i + 1); let l = 0; for (let j = a + 1; j <= b; j++) l += S[j]; K[i] = dist(Tg, a, b) / l; }                                                              // courbure
+  for (let i = 1; i <= n; i++) { let k = 1e-6; for (let j = Math.max(0, i - 2); j <= Math.min(n, i + 1); j++) k = Math.max(k, K[j]); D[i] = D[i - 1] + S[i] / Math.min(24, Math.sqrt(8 * ECART / (k * (1 + k * r)))); }
+  const N = Math.max(4, Math.ceil(D[n])), pos = new Float32Array(3 * (N + 1) * (m + 1)), nor = new Float32Array(pos.length), uv = new Float32Array(2 * (N + 1) * (m + 1)), ix = [], cs = Array.from({ length: m + 1 }, (_, j) => [Math.cos(j / m * 2 * Math.PI), Math.sin(j / m * 2 * Math.PI)]);
+  let ux = 0, uy = 0, uz = 1; if (Math.abs(Tg[2]) > 0.9) { ux = 1; uz = 0; }
+  for (let k = 0, i = 0, w = 0, h = 0; k <= N; k++) {
+    const d = D[n] * k / N; while (i < n - 1 && D[i + 1] < d) i++; const f = (d - D[i]) / (D[i + 1] - D[i] || 1), a = 3 * i, l = S[i + 1], f2 = f * f, f3 = f2 * f, h0 = 1 - 3 * f2 + 2 * f3, h1 = (f - 2 * f2 + f3) * l, h2 = 3 * f2 - 2 * f3, h3 = (f3 - f2) * l;      // cubique d'Hermite entre deux points
+    const c = q => h0 * P[a + q] + h1 * Tg[a + q] + h2 * P[a + 3 + q] + h3 * Tg[a + 3 + q], g = q => Tg[a + q] + f * (Tg[a + 3 + q] - Tg[a + q]), x = c(0), y = c(1), z = c(2); let tx = g(0), ty = g(1), tz = g(2), v = 1 / Math.hypot(tx, ty, tz); tx *= v; ty *= v; tz *= v;
+    v = ux * tx + uy * ty + uz * tz; ux -= v * tx; uy -= v * ty; uz -= v * tz; v = 1 / Math.hypot(ux, uy, uz); ux *= v; uy *= v; uz *= v; const vx = ty * uz - tz * uy, vy = tz * ux - tx * uz, vz = tx * uy - ty * ux;                 // repère transporté : le tube ne vrille pas
+    for (let j = 0; j <= m; j++, w += 3) { const [q, e] = cs[j], X = q * ux + e * vx, Y = q * uy + e * vy, Z = q * uz + e * vz; nor[w] = X; nor[w + 1] = Y; nor[w + 2] = Z; pos[w] = x + r * X; pos[w + 1] = y + r * Y; pos[w + 2] = z + r * Z; uv[h++] = k / N; uv[h++] = j / m; }
     if (k) for (let j = 0; j < m; j++) { const b = k * (m + 1) + j, a = b - m - 1; ix.push(a, a + 1, b, a + 1, b + 1, b); }
   }
-  const g = geoTri(pos, nor, uv); g.setIndex(ix); g.parameters = { path: c, tubularSegments: N, radius: r, radialSegments: m, closed: false }; return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(ix);
+  g.parameters = { path, tubularSegments: N, radius: r, radialSegments: m, closed: false }; return g;
 }
 function helix(r, h, turns, wire, mat) {
   return new THREE.Mesh(geo(`h|${r}|${h}|${turns}|${wire}`, () => { const c = new THREE.Curve(); c.getPoint = t => V3(r * Math.cos(t * turns * 2 * Math.PI), r * Math.sin(t * turns * 2 * Math.PI), h * t); return new THREE.TubeGeometry(c, turns * (machineForte() ? 48 : 14), wire, machineForte() ? 16 : 6, false); }), mat);
@@ -1052,11 +1057,14 @@ class Usinage {
   tri(a, b, c, na, nb, nc) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
     if (x * x + y * y + z * z < 1e-12) return;                                                  // triangle réduit à un segment
-    const L = x * (na[0] + nb[0] + nc[0]) + y * (na[1] + nb[1] + nc[1]) + z * (na[2] + nb[2] + nc[2]) < 0 ? [[a, na], [c, nc], [b, nb]] : [[a, na], [b, nb], [c, nc]];
-    L.forEach(([p, n]) => {
-      const P = V3(...p), N = V3(...n); if (this.M) { P.applyMatrix4(this.M); N.transformDirection(this.M); }
-      this.p.push(P.x, P.y, P.z); this.n.push(N.x, N.y, N.z); this.t.push(p[3] ?? p[0], p[4] ?? p[1]);
-    });
+    this.sommet(a, na); if (x * (na[0] + nb[0] + nc[0]) + y * (na[1] + nb[1] + nc[1]) + z * (na[2] + nb[2] + nc[2]) < 0) { this.sommet(c, nc); this.sommet(b, nb); } else { this.sommet(b, nb); this.sommet(c, nc); }
+  }
+  // Un sommet et sa normale, passés dans le repère de pose (sans objet intermédiaire : une pièce en compte des dizaines de milliers)
+  sommet(p, n) {
+    let x = p[0], y = p[1], z = p[2], u = n[0], v = n[1], w = n[2];
+    if (this.M) { const e = this.M.elements, X = x, Y = y, Z = z, U = u, V = v, W = w; x = e[0] * X + e[4] * Y + e[8] * Z + e[12]; y = e[1] * X + e[5] * Y + e[9] * Z + e[13]; z = e[2] * X + e[6] * Y + e[10] * Z + e[14];
+      u = e[0] * U + e[4] * V + e[8] * W; v = e[1] * U + e[5] * V + e[9] * W; w = e[2] * U + e[6] * V + e[10] * W; const l = 1 / (Math.sqrt(u * u + v * v + w * w) || 1); u *= l; v *= l; w *= l; }
+    this.p.push(x, y, z); this.n.push(u, v, w); this.t.push(p[3] ?? p[0], p[4] ?? p[1]);
   }
   // Bande entre le contour P à la cote z0 et Q à z1 ; normales N (contourN), inclinées de nz (nz1 du côté de Q), retournées si s = −1 (paroi d'un creux)
   bande(P, z0, Q, z1, N, nz = 0, s = 1, saut = -1, nz1 = nz) {
@@ -1150,8 +1158,8 @@ class Usinage {
   }
   // Maillage déjà fait (avec ses normales), ajouté à la pièce
   ajoute(g) {
-    const P = g.attributes.position.array, N = g.attributes.normal.array, e = (L, i) => [L[3 * i], L[3 * i + 1], L[3 * i + 2]], I = g.index ? g.index.array : Array.from({ length: P.length / 3 }, (_, i) => i);
-    for (let t = 0; t < I.length; t += 3) this.tri(...[0, 1, 2].map(m => e(P, I[t + m])), ...[0, 1, 2].map(m => e(N, I[t + m]))); return this;
+    const P = g.attributes.position.array, N = g.attributes.normal.array, I = g.index ? g.index.array : null, n = I ? I.length : P.length / 3, S = Array.from({ length: 6 }, () => [0, 0, 0]);
+    for (let t = 0; t < n; t += 3) { for (let m = 0; m < 3; m++) { const i = 3 * (I ? I[t + m] : t + m), a = S[m], b = S[m + 3]; a[0] = P[i]; a[1] = P[i + 1]; a[2] = P[i + 2]; b[0] = N[i]; b[1] = N[i + 1]; b[2] = N[i + 2]; } this.tri(...S); } return this;
   }
   // Tête de vis ou écrou à six pans, s sur plats, de z à z + h : arêtes chanfreinées à 30° sur une machine forte (hexGeo)
   six(s, h, z = 0) { return machineForte() ? this.ajoute(hexGeo(s / Math.sqrt(3), h).translate(0, 0, z + h / 2)) : this.plaque(cercle(0, 0, s / Math.sqrt(3), 6), h, { z, c: 0.5 }); }
@@ -2958,7 +2966,7 @@ function deltaRive(D) {
 function deltaCapot(D, oeils, pan, mat) {
   const B = DELTA_BLOC, e = B.paroi, R = B.conge, zH = B.zHaut, [z0, z1] = B.lip, V = B.rive;
   return usine('delta-capot|' + D.cle, mat, u => {
-    const { L, a, plat } = deltaRive(D), nl = L.length, mix = (x, y, k) => x + (y - x) * k, arcs = (r, n) => pasArc(r, Math.PI / 2, n), nh = arcs(R, 6), ni = arcs(R - e, 6), nb = arcs(2.4, 2), nc = arcs(2.6, 3), pos = [], nor = [], ix = [], H = rond(0, 0, 40, 48);
+    const { L, a, plat } = deltaRive(D), nl = L.length, mix = (x, y, k) => x + (y - x) * k, arcs = (r, n) => pasArc(r, Math.PI / 2, n), nh = arcs(R, 6), ni = 6, nb = arcs(2.4, 2), nc = arcs(2.6, 3), pos = [], nor = [], ix = [], H = rond(0, 0, 40, 48);
     // une colonne par station, du dessus intérieur au dessus extérieur en passant par la rive ; i0 et i1 : rangées du dessous et du dessus plats de la collerette
     let m = 0, i0 = 0, i1 = 0;
     L.forEach(E => { const col = [], mur = (d, z, nr, nz) => col.push([E.p[0] + d * E.n[0], E.p[1] + d * E.n[1], z, nr * E.n[0], nr * E.n[1], nz]), lev = mix(V.b, B.lev, E.k), r1 = mix(2.4, 1.2, E.k), r2 = 1.8, rf = mix(1.1, 1.95, E.k), ep = z1 - z0;
