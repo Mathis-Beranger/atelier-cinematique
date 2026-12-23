@@ -86,5 +86,25 @@ class Aplanir(unittest.TestCase):
         np.testing.assert_allclose(R[haut, 2], 5.0); np.testing.assert_allclose(R[~haut], Q[~haut])
 
 
+class Etiquettes(unittest.TestCase):
+    def test_a_plat_dans_leur_cadre_et_tournees_vers_l_exterieur(self):
+        for nom, E in fs.ETIQUETTES.items():
+            n = np.cross(E['droite'], (0, 0, 1)).astype(float); W, H = fs.dessin(nom)[:2]
+            fond, encre = fs.etiquette(nom)
+            self.assertNotEqual(fond[3]['name'], encre[3]['name'])
+            for P, N, f, m in (fond, encre):
+                d = P - np.asarray(E['centre'])
+                self.assertLess(np.abs(d @ np.asarray(E['droite'], float)).max(), E['largeur'] / 2 + 1e-6)
+                self.assertLess(np.abs(d[:, 2]).max(), E['largeur'] * H / W / 2 + 1e-6)
+                self.assertLess(np.ptp(d @ n), 1e-9); self.assertGreater((d @ n).min(), 0.1)
+                t = P[f.reshape(-1, 3)]
+                self.assertGreater((np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) @ n).min(), -1e-9)
+                self.assertTrue(m['sans_atlas'])
+
+    def test_bouchon_ferme_au_dessus_de_l_embase(self):
+        P, N, f, _ = fs.bouchon()
+        self.assertEqual(etanche(P, f), 0); self.assertGreater(volume(P, f), 0)
+
+
 if __name__ == '__main__':
     unittest.main()

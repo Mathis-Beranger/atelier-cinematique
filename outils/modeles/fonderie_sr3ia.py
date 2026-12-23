@@ -250,3 +250,141 @@ def poser_pleins(g, c, joint):
     q = extruder(cordon_joint(contour_plan(Pj, Fj, 2, np.ones(len(Fj), bool)), large), za, zb)
     g['seg2'][i] = (q[0], q[1], np.asarray(q[2]).ravel(), g['seg2'][i][3])
     return f'pièces coulées pleines : {n} triangles'
+
+
+# ----- étiquettes et bouchon (SR-3iA seul : le Plan 3R n'est pas un robot du commerce)
+# [FANUC-SR] (B-84024EN/08) § 5, p. s-5 et s-6 : transport (fig. 5 (a)), espace de travail et charge (fig. 5 (b)), « ne pas essuyer la graisse » (fig. 5 (c)). Redessinées d'après les
+# figures, en formes pleines (nettes à toute distance, sans texture), traits simplifiés ; les lignes japonaises et chinoises de la troisième, illisibles à cette taille, sont omises sauf
+# 注意. Le manuel ne donne ni taille ni place : DÉDUITES. Les deux premières vont sur le flanc −y du coffret, la troisième près de la vis à billes, sur le nez du capot.
+_ETIQ = lambda nom, rgb, rug=0.42: {'name': nom, 'pbrMetallicRoughness': {'baseColorFactor': [*rgb, 1], 'metallicFactor': 0.0, 'roughnessFactor': rug}, 'sans_atlas': True}
+BLANC, ENCRE, JAUNE = _ETIQ('etiquette_blanche', (0.78, 0.78, 0.76)), _ETIQ('noir_marquage', (0.012, 0.012, 0.013), 0.4), _ETIQ('etiquette_jaune', (0.90, 0.72, 0.012))
+ETIQUETTES = dict(charge=dict(centre=(-102.0, -58.0, 270.0), droite=(1, 0, 0), largeur=30.0), transport=dict(centre=(-102.0, -58.0, 338.0), droite=(1, 0, 0), largeur=34.0),
+                  graisse=dict(centre=(252.0, 0.0, 72.0), droite=(0, 1, 0), largeur=26.0))
+
+
+def _trait(pts, e=6.0):
+    from shapely.geometry import LineString
+    return LineString(pts).buffer(e / 2, cap_style=1, join_style=1, quad_segs=4)
+
+
+def _texte(s, x, y, h, gras=0.0, milieu=False, serre=1.0):
+    """Texte dans la police au trait du projet (police_trait.json) : bord gauche (ou milieu) x, ligne de base y, capitales de hauteur h, y vers le bas ; gras : épaisseur ajoutée."""
+    import json
+    import os
+    from shapely import affinity
+    from shapely.geometry import LineString, Polygon
+    from shapely.ops import unary_union
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'blender', 'police_trait.json'), encoding='utf-8') as f:
+        G = json.load(f)
+    v = lambda *L: unary_union([LineString(q).buffer(0.47, cap_style=2) for q in L])
+    G['>'], G['×'] = {'l': 5.0, 'g': v([(0.5, 5.6), (4.5, 3.5), (0.5, 1.4)])}, {'l': 4.6, 'g': v([(0.6, 1.8), (4.0, 5.2)], [(0.6, 5.2), (4.0, 1.8)])}
+    k, out, X = h / 7.0, [], 0.0
+    for c in s:
+        if c == ' ':
+            X += 3.0 * k; continue
+        e = G[c]; q = e.get('g') or unary_union([Polygon(r[0], r[1:]).buffer(0) for r in e['c']])
+        out.append(affinity.translate(affinity.scale(q, k * serre, -k, origin=(0, 0)), X, 0)); X += (e['l'] + 0.9) * k * serre
+    t = affinity.translate(unary_union(out), x - (X / 2 if milieu else 0.0), y)
+    return t.buffer(gras, quad_segs=3) if gras else t
+
+
+def _cadre(L, H, e, r):
+    """Fond à coins ronds et son cadre d'épaisseur e."""
+    from shapely.geometry import box
+    fond = box(r, r, L - r, H - r).buffer(r, quad_segs=12)
+    return fond, fond.difference(fond.buffer(-e, quad_segs=12))
+
+
+def _danger(x, y, c, e):
+    """Triangle d'avertissement de côté c, sommet en (x, y)."""
+    from shapely.geometry import Point, Polygon
+    h = c * 0.866; t = Polygon([(x, y), (x + c / 2, y + h), (x - c / 2, y + h)])
+    return [t.exterior.buffer(e / 2, quad_segs=6), Polygon([(x - 0.075 * c, y + 0.34 * h), (x + 0.075 * c, y + 0.34 * h), (x + 0.035 * c, y + 0.72 * h), (x - 0.035 * c, y + 0.72 * h)]).buffer(0.02 * c), Point(x, y + 0.85 * h).buffer(0.055 * c)]
+
+
+def _arc(cx, cy, r, a0, a1, n=14):
+    a = np.radians(np.linspace(a0, a1, n)); return [(cx + r * np.cos(t), cy + r * np.sin(t)) for t in a]
+
+
+def dessin(nom):
+    """(largeur, hauteur, matière du fond, fond, encre) ; formes shapely en unités de la figure agrandie, y vers le bas."""
+    from shapely.geometry import LineString, Point, box
+    from shapely.ops import unary_union
+    if nom == 'transport':                                                    # fig. 5 (a) : 350 × 346
+        W, H = 350.0, 346.0; fond, c = _cadre(W, H, 16, 32)
+        L = [c, *_danger(51, 24, 54, 6)]
+        L += [Point(106, 47).buffer(15).exterior.buffer(2.4), Point(104, 49).buffer(7).exterior.buffer(2), Point(104, 33).buffer(6).exterior.buffer(2)]              # crochet
+        L += [_trait([(102, 60), (38, 232)], 2.6), _trait([(106, 60), (154, 228)], 2.6)]                                                                      # élingues
+        L += [_trait(_arc(66, 124, 24, 175, 290) + _arc(92, 172, 62, 275, 358) + [(155, 226)], 2.6), _trait([(42, 128), (54, 166)], 2.6), _trait(_arc(74, 128, 20, 180, 290) + _arc(92, 176, 54, 280, 356) + [(147, 226)], 2.2), _trait([(54, 130), (64, 164)], 2.2)]      # gaine
+        L += [_trait([(44, 214), (44, 184), (56, 166), (102, 166), (114, 190), (114, 214), (44, 214)], 2.6), box(90, 140, 101, 182).exterior.buffer(1.2), box(87, 139, 104, 145)]          # capot, tige
+        L += [box(42, 214, 126, 222).exterior.buffer(1.2), _trait([(126, 214), (132, 212), (138, 230)], 2.2), box(92, 222, 98, 258).exterior.buffer(1.2), box(88, 246, 102, 251), box(56, 230, 76, 234), Point(38, 233).buffer(4)]
+        L += [box(96, 230, 158, 284).exterior.buffer(1.4), box(52, 284, 144, 328).exterior.buffer(1.4), box(148, 222, 158, 230)]                                 # socle, caisse
+        L += [Point(219, 214).buffer(9).exterior.buffer(2.6), box(216, 224, 222, 232), _trait([(204, 214), (188, 214), (162, 222)], 2.4), _trait([(176, 212), (162, 222), (180, 226)], 2.4)]              # anneau de levage
+        for x0, x1, y in ((122, 160, 56), (128, 160, 120)):
+            L += [_trait([(x0, y), (x1, y)], 2.4), _trait([(x0 + 16, y - 7), (x0, y), (x0 + 16, y + 7)], 2.4)]
+        L += [_texte('>100kg', 162, 70, 27, 1.2, serre=0.8), _texte('>100kg×3', 162, 135, 27, 1.2, serre=0.8), _texte('>50kg×3', 162, 199, 27, 1.2, serre=0.8)]
+        return W, H, BLANC, fond, unary_union(L).intersection(fond)
+    if nom == 'charge':                                                       # fig. 5 (b) : 268 × 470
+        W, H = 268.0, 470.0; fond, c = _cadre(W, H, 11, 26); e = 1.5
+        L = [c, _trait([(30, 43), (232, 43)], e), _trait([(30, 38), (30, 130)], e), _trait([(125, 38), (125, 192)], e), _trait([(232, 38), (232, 160)], e)]
+        L += [LineString([(x, 43), (x + s * 8, 40), (x + s * 8, 46), (x, 43)]).buffer(0.8) for x, s in ((30, 1), (125, -1), (125, 1), (232, -1))]
+        L += [_texte('358', 77, 38, 14, milieu=True), _texte('400', 179, 38, 14, milieu=True)]
+        L += [_trait(_arc(125, 160, 108, -90, 8, 24), e), _trait([(125 + 95 * np.cos(np.radians(a)), 130 + 78 * np.sin(np.radians(a))) for a in np.linspace(-90, -180, 20)] + [(31, 145), (40, 160), (32, 175), (30, 194)], e)]        # zone atteinte
+        L += [_trait([(30, 160), (242, 160)], e), Point(125, 160).buffer(31).exterior.buffer(0.8), Point(125, 160).buffer(17).exterior.buffer(0.8), box(90, 142, 106, 178).exterior.buffer(0.8), Point(178, 160).buffer(10).exterior.buffer(0.8)]
+        L += [box(174, 145, 246, 175).buffer(-6).buffer(6).exterior.buffer(0.8), Point(232, 160).buffer(4), _trait([(228, 166), (178, 200)], e)]
+        L += [_texte('J4-AXIS', 112, 206, 9.5), _texte('ROTATION CENTER', 112, 219, 9.5)]
+        L += [_trait([(97, 332)] + _arc(134, 278, 38, 180, 300) + [(178, 282)], e), _trait([(106, 332)] + _arc(134, 280, 29, 180, 296) + [(170, 288)], e)]                               # gaine
+        L += [_trait([(164, 326), (164, 294), (180, 277), (226, 277), (246, 300), (246, 326), (164, 326)], e), _trait([(228, 232), (228, 276)], e), _trait([(236, 232), (236, 280)], e), _trait([(224, 232), (240, 232)], e)]      # capot, tige
+        L += [_trait([(108, 332), (108, 318), (160, 318), (166, 326)], e), _trait([(108, 332), (196, 332), (196, 326)], e), _trait([(224, 326), (228, 342), (236, 342), (240, 326)], e)]
+        L += [_trait([(90, 332), (90, 380), (144, 380), (138, 332), (90, 332)], e), box(158, 342, 252, 396).exterior.buffer(0.8), _trait([(232, 382), (254, 382)], e)]
+        L += [_texte('150', 236, 366, 11, milieu=True), _texte('50', 243, 418, 11, milieu=True), _texte('UNIT:mm', 25, 415, 10), _texte('MAX. PAYLOAD : 3kg', 24, 446, 17, 0.5, serre=0.86)]
+        return W, H, BLANC, fond, unary_union(L).intersection(fond)
+    W, H = 876.0, 594.0; fond, c = _cadre(W, H, 44, 76)                       # fig. 5 (c)
+    L = [c, *_danger(178, 86, 168, 22), _texte('CAUTION', 545, 240, 78, 7, milieu=True, serre=0.8)]
+    k = [[(12, 14), (22, 22)], [(6, 38), (16, 46)], [(6, 88), (22, 62)], [(56, 6), (64, 16)], [(32, 26), (90, 26)], [(36, 54), (86, 54)], [(61, 26), (61, 88)], [(28, 88), (94, 88)],                       # 注
+         [(150, 2), (150, 12)], [(116, 13), (184, 13)], [(134, 18), (138, 28)], [(166, 18), (162, 28)], [(106, 31), (194, 31)], [(126, 38), (174, 38), (174, 62), (126, 62), (126, 38)], [(126, 50), (174, 50)],   # 意
+         [(114, 72), (108, 86)], [(132, 70), (134, 88), (164, 88), (166, 80)], [(148, 66), (154, 76)], [(178, 70), (188, 84)]]
+    L += [_trait([(448 + x, 52 + 0.9 * y) for x, y in q], 8.5) for q in k]
+    L += [_texte('Do not wipe out the grease', 62, 356, 38, 1.0, serre=0.95), _texte('applied to the ball screw', 62, 424, 38, 1.0, serre=0.95), _texte('spline.', 62, 492, 38, 1.0, serre=0.95)]
+    return W, H, JAUNE, fond, unary_union(L).intersection(fond)
+
+
+def etiquette(nom, decol=(0.12, 0.22)):
+    """Deux prims (fond, encre) posées à plat : centre, axe « droite » de la lecture, z vers le haut."""
+    from fonderie import _trianguler
+    E = ETIQUETTES[nom]; W, H, mat, *formes = dessin(nom); k = E['largeur'] / W
+    u, v = np.asarray(E['droite'], float), np.array([0.0, 0.0, 1.0]); n = np.cross(u, v); out = []
+    for g, d, m in zip(formes, decol, (mat, ENCRE)):
+        M = []
+        for q in getattr(g, 'geoms', [g]):
+            q = q.simplify(0.0009 * W)
+            if q.geom_type != 'Polygon' or q.area < 1e-6 * W * W:
+                continue
+            C = [np.asarray(c.coords)[:-1] for c in [q.exterior] + list(q.interiors)]
+            xy = np.concatenate(C); T = _trianguler(xy, np.cumsum([len(c) for c in C]))
+            X = np.asarray(E['centre'], float) + d * n + k * (xy[:, :1] - W / 2) * u + k * (H / 2 - xy[:, 1:]) * v
+            s = np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]) @ n < 0
+            T[s] = T[s][:, ::-1]
+            M.append((X, np.tile(n, (len(X), 1)), T))
+        P, N, F = _reunir(M); out.append((P, N, F.ravel(), m))
+    return out
+
+
+def bouchon():
+    """Bouchon de la prise d'outil EE ([FANUC-SR] tab. 5.2 (c), p. 63 : « Cap (EE) » A97L-0118-0757#21, bouchon de plastique simple posé en usine), sur la prise que dessine la scène (prisesCapotSR :
+    embase φ 14,4 en x 52, y 22). Forme et teinte DÉDUITES. Rend une prim."""
+    from carters import revolution
+    from faire_atelier_glb import CAOUTCHOUC
+    z = 194.57 + 1.6 - 0.15
+    P, N, F = revolution((52.0, 22.0), [(6.62, z + 3.75), (7.5, z + 3.75), (7.7, z + 3.95), (7.7, z + 5.0), (7.35, z + 5.3), (7.35, z + 9.4), (7.0, z + 9.95), (6.4, z + 10.2), (5.4, z + 10.2), (5.1, z + 9.9), (0.0, z + 9.9), (0.0, z + 8.4), (6.62, z + 8.4)], 48)
+    return P, N, np.asarray(F).ravel(), CAOUTCHOUC
+
+
+def etiqueter(g):
+    """Pose les trois étiquettes du § 5. Rend un résumé."""
+    n = 0
+    for nom, seg in (('charge', 'coffret' if 'coffret' in g else 'seg0'), ('transport', 'coffret' if 'coffret' in g else 'seg0'), ('graisse', 'capot2' if 'capot2' in g else 'seg2')):
+        L = etiquette(nom); g[seg] += L; n += sum(len(q[2]) // 3 for q in L)
+    if 'capot2_dessus' in g:                                                  # site : la prise y est sur le panneau rapporté
+        g['capot2_dessus'].append(bouchon())
+    return f'étiquettes du § 5 : {n} triangles'

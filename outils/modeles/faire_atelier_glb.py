@@ -2524,6 +2524,7 @@ def principal(qualite='autonome', seuls=None):
             print('  ' + socle_bras1_sr3ia(brut_s, coulees=coulees))
             print('  SCARA, ' + percer_trous_vis(brut_s, 'scara'))
             print('  SCARA, ' + tige_thk_sr3ia(brut_s))
+        print('  SCARA, ' + fs.etiqueter(brut_s))
         print('  SCARA, ' + normales_carters(brut_s))
         scara = avec_occlusion(brut_s, 90, places=PS, sol=(216.0, -150, 55, -62, 62), courbes=CARTERS)
         plancher_ao(scara, 'seg4', 25.0)           # la tige et ses colliers coulissent : l'ombre du bras à d3 = 0 ne doit pas les suivre
