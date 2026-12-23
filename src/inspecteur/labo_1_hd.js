@@ -22,7 +22,7 @@ physMake('hd', {
   ],
   modes: [{ k: 'alt', t: 'Charge', o: [['non', 'Constante'], ['oui', 'Alternée (± T)']] }],
   tog: [['dent', 'Dent suivie'], ['zone', 'Zones d’engrènement'], ['noms', 'Noms']],
-  pre: [['À vide', { n: 600, T: 0, alt: 'non' }], ['Charge nominale', { n: 2000, T: 9, alt: 'non' }], ['Trace la boucle d’hystérésis', { n: 600, T: 14, alt: 'oui' }],
+  pre: [['À vide', { n: 600, T: 0, alt: 'non' }], ['Charge nominale', { n: 2000, T: 8.5, alt: 'non' }], ['Trace la boucle d’hystérésis', { n: 600, T: 14, alt: 'oui' }],
     ['Petits couples : le ressort mou', { n: 300, T: 3, alt: 'oui' }], ['À l’arrêt, il tient la charge', { n: 0, T: 9, alt: 'non' }], ['Surcharge', { n: 600, T: 24, alt: 'non' }]],
   leg: [['var(--x)', 'came · entrée rapide'], ['var(--q)', 'flexspline · sortie lente'], [HD_SCH.dent, 'couronne · fixe'], [HD_SCH.suivie, 'dent suivie']],
   pills: S => [['var(--x)', frInt(S.n) + ' tr/min'], ['var(--q)', fr(-S.n / HD.N, 1) + ' tr/min']],
@@ -79,11 +79,11 @@ physMake('hd', {
         { c: C.ink, n: 'total', lw: 3, f: tau => K.tw + hdEk(S.th + w * tau / 1000) }] },
     ];
   },
-  vals: (S, K) => [['Rapport', '30 · sens inversé'], ['Vitesse de sortie', fr(K.wo * 6, 1) + ' °/s', 'q'], ['Couple en sortie', fr(S.Tc, 1) + ' N·m', Math.abs(S.Tc) > HD.Tr ? 'bad' : Math.abs(S.Tc) > HD.Tn ? 'x' : ''], ['Couple du moteur', fr(K.Tm, 2) + ' N·m'],
+  vals: (S, K) => [['Rapport', '30 · sens inversé'], ['Vitesse de sortie', fr(K.wo * 6, 1) + ' °/s', 'q'], ['Couple de la charge', fr(S.Tc, 1) + ' N·m', Math.abs(S.Tc) > HD.Tr ? 'bad' : Math.abs(S.Tc) > HD.Tn ? 'x' : ''], ['Couple du moteur', fr(K.Tm, 2) + ' N·m'],
     ['Rendement', K.eta === null ? '—' : frInt(K.eta * 100) + ' %'], ['Flexions de la flexspline', frInt(K.fw) + ' Hz'], ['Torsion', fr(K.tw, 1) + ' min d’angle'], ['Soit, à 300 mm de l’axe', frInt(Math.abs(K.tw) * AMIN * 300000) + ' µm']],
   notes: (S, K) => (Math.abs(S.Tc) <= HD.Tn ? `<p class="pm-note">Sous le couple nominal du CSF-17 (${fr(HD.Tn, 1)} N·m).</p>` : Math.abs(S.Tc) <= HD.Tr ? `<p class="pm-xnote">Entre le nominal (${fr(HD.Tn, 1)} N·m) et la crête répétée (${HD.Tr} N·m) : admis pendant les accélérations, pas en continu.</p>` : '')
     + (Math.abs(S.Tc) > HD.Tr ? `<p class="pm-warn">Au-delà du couple de crête répété (${HD.Tr} N·m) : la flexspline fatigue vite. ${HD.Tm} N·m est la limite tolérée en collision ou en arrêt d’urgence, un nombre limité de fois. Vers ${HD.Trat} N·m, les dents sautent (« cliquet ») : le réducteur est à changer.</p>` : '')
-    + (!K.drive && S.n && Math.abs(S.Tc) > 0.5 ? '<p class="pm-note">Couple et vitesse de sortie de signes opposés : c’est la charge qui entraîne, le moteur retient. Le réducteur est réversible.</p>' : ''),
+    + (!K.drive && S.n && Math.abs(S.Tc) > 0.5 ? '<p class="pm-note">Couple de la charge et vitesse de sortie de même signe : c’est la charge qui entraîne, le moteur retient. Le réducteur est réversible.</p>' : ''),
   text: {
     voir: () => `<p>Vue de face, comme si on regardait dans le réducteur depuis le moteur. Trois pièces seulement.</p>
       <ul><li><b>Orange</b> : le générateur d’onde, une came <b>elliptique</b> calée sur l’arbre du moteur. Le trait pointillé est son grand axe.</li>

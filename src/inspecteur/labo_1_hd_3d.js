@@ -8,8 +8,8 @@ PHYS_LABS.hd.m3 = {
     const sc = G.sc, w0 = 0.022, r0 = 0.752, ht = 0.024, zt = 0.26, zb = -0.62, steel = { metalness: 0.75, roughness: 0.34 };
     const gear = (n, r1, r2, a0) => { const P = [], p = 2 * Math.PI / n; for (let i = 0; i < n; i++) [[0, r1], [0.18, r2], [0.5, r2], [0.68, r1]].forEach(([f, r]) => P.push(new THREE.Vector2(r * Math.cos(a0 + (i + f) * p), r * Math.sin(a0 + (i + f) * p)))); return P; };
     const circ = (r, n = 120) => { const P = []; for (let i = 0; i < n; i++) P.push(new THREE.Vector2(r * Math.cos(i / n * 2 * Math.PI), r * Math.sin(i / n * 2 * Math.PI))); return P; };
-    // Couronne fixe : 62 dents intérieures, 8 trous de fixation, un repère
-    const cs = l3Disc(1); cs.holes.push(new THREE.Path(gear(HD.Zc, 0.803, 0.777, Math.PI / 2 - 0.34 * 2 * Math.PI / HD.Zc)));
+    // Couronne fixe : 62 dents intérieures (même départ que la flexspline : aux deux bouts du grand axe, dent de l'une dans le creux de l'autre), 8 trous de fixation, un repère
+    const cs = l3Disc(1); cs.holes.push(new THREE.Path(gear(HD.Zc, 0.803, 0.777, Math.PI / 2)));
     for (let k = 0; k < 8; k++) l3Holes(cs, [[0.91 * Math.cos(k * Math.PI / 4 + 0.39), 0.91 * Math.sin(k * Math.PI / 4 + 0.39), 0.024]]);
     l3Mesh(l3Extr(cs, 0, zt, 48), l3Mat('#B4BBC4', steel), sc);
     l3Mesh(new THREE.BoxGeometry(0.03, 0.13, 0.012), l3Plain('#14171A'), sc, 0, 0.9, zt + 0.006);
@@ -22,8 +22,9 @@ PHYS_LABS.hd.m3 = {
       for (let i = 0; i < n; i++) { const x = p[3 * i], y = p[3 * i + 1], z = p[3 * i + 2]; B[3 * i] = Math.hypot(x, y); B[3 * i + 1] = Math.atan2(y, x); B[3 * i + 2] = clamp((z - zb) / -zb, 0, 1); }
       G.def.push({ g, B }); l3Mesh(g, mf, fx);
     });
-    l3Mesh(l3Lathe([[0.2, zb - 0.045], [r0, zb - 0.045], [r0, zb], [0.36, zb], [0.36, zb + 0.07], [0.2, zb + 0.07]], 96), mf, fx);
-    l3Mesh(new THREE.BoxGeometry(0.035, 0.2, 0.014), l3Plain('#FFFFFF'), fx, 0, 0.56, zb - 0.052);          // repère de la sortie, au dos
+    const fo = G.fond = new THREE.Group(); fx.add(fo);      // fond et bride de sortie : seuls à prendre toute la torsion (grossie 40 fois) ; la denture, elle, reste en prise
+    l3Mesh(l3Lathe([[0.2, zb - 0.045], [r0, zb - 0.045], [r0, zb], [0.36, zb], [0.36, zb + 0.07], [0.2, zb + 0.07]], 96), mf, fo);
+    l3Mesh(new THREE.BoxGeometry(0.035, 0.2, 0.014), l3Plain('#FFFFFF'), fo, 0, 0.56, zb - 0.052);          // repère de la sortie, au dos
     G.dent = l3Mesh(new THREE.BoxGeometry(0.05, 0.036, zt + 0.012), l3Glow(LB.f, 0.5), sc, 0, 0, zt / 2);  // dent suivie
     // Générateur d'onde : came elliptique, 22 billes, moyeu et arbre d'entrée
     const wg = G.wg = new THREE.Group(); sc.add(wg);
@@ -42,16 +43,16 @@ PHYS_LABS.hd.m3 = {
     G.aOut = pm3Curl(l3Glow(LB.out, 0.3), 1.09, 0.02); G.aOut.position.z = zt; G.aOut.rotation.z = 2.2; G.aOut.userData.set(0.32); sc.add(G.aOut);
   },
   update(G, S, K) {
-    const w0 = 0.022, r0 = 0.752, thw = S.th, thf = -S.th / HD.N + (K.tw + K.ek) * AMIN * 40, be = thw - thf;
-    G.wg.rotation.z = thw; G.flex.rotation.z = thf;
+    const w0 = 0.022, r0 = 0.752, thw = S.th, thf = -S.th / HD.N, tor = (K.tw + K.ek) * AMIN * 40, be = thw - thf;
+    G.wg.rotation.z = thw; G.flex.rotation.z = thf; G.fond.rotation.z = tor;
     // anneau inextensible (fibre neutre de rayon r0) : même loi que l'inspecteur (meca.js, mecaOnde), dents inclinées de β
-    if (G._be !== be) {
-      G._be = be;
+    if (G._be !== be || G._tor !== tor) {
+      G._be = be; G._tor = tor;
       for (let d = 0; d < G.def.length; d++) {
         const { g, B } = G.def[d], p = g.attributes.position.array;
         for (let i = 0, n = B.length; i < n; i += 3) {
           const ri = B[i], ai = B[i + 1], a = w0 * B[i + 2], ph = ai - be, s2 = Math.sin(2 * ph);
-          const b = 1.5 * a / r0 * s2, w = a * Math.cos(2 * ph), s = -0.5 * a * s2 + (ri - r0) * b, r = ri + w, ang = ai + s / r;
+          const b = 1.5 * a / r0 * s2, w = a * Math.cos(2 * ph), s = -0.5 * a * s2 + (ri - r0) * b, r = ri + w, ang = ai + s / r + tor * (1 - B[i + 2]);
           p[i] = r * Math.cos(ang); p[i + 1] = r * Math.sin(ang);
         }
         g.attributes.position.needsUpdate = true;
@@ -77,6 +78,6 @@ PHYS_LABS.hd.m3 = {
     const q = S.cut === 'quart';
     return [['Couronne fixe · 62 dents', V3(-0.93, 0.25, 0.26)], ['Flexspline · 60 dents', V3(q ? 0.01 : -0.6, q ? 0.765 : -0.46, q ? 0.13 : 0.26)], ['Paroi mince de la cloche', V3(q ? 0.74 : -0.74, 0, -0.33)],
       ['Came elliptique (entrée)', V3(-0.3, -0.42, 0.23)], ['Billes du roulement souple', V3(0.682 * Math.cos(4.1), 0.682 * Math.sin(4.1), 0.16)], ['Arbre d’entrée (moteur)', V3(0, -0.17, 0.5)],
-      ['Fond de la cloche : sortie ÷ 30', V3(q ? 0.45 : -0.4, q ? 0.0 : -0.62, -0.64)]];
+      ['Sortie ÷ 30 (torsion grossie 40 fois)', V3(q ? 0.45 : -0.4, q ? 0.0 : -0.62, -0.64)]];
   },
 };
