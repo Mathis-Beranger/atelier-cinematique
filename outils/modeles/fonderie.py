@@ -162,20 +162,34 @@ def couper_net(P, N, F, axe, valeur, sens):
     return fermer(P, N, F, axe, valeur, -sens)
 
 
-def _sans_jonction(xy, T, tol=1e-6):
-    """Coupe en deux tout triangle dont une arête passe par un autre sommet (points alignés : earcut saute celui du milieu, et la peau s'ouvre)."""
+def _sans_jonction(xy, T, bouts, tol=1e-6):
+    """earcut saute parfois un point aligné du contour : l'arête qui passe par-dessus n'a pas de jumelle et la peau s'ouvre. Le triangle de cette arête est coupé en éventail à ces points."""
     T = [tuple(int(i) for i in t) for t in T]
-    i = 0
-    while i < len(T):
-        a, b, c = T[i]; coupe = False
-        for p, q, r in ((a, b, c), (b, c, a), (c, a, b)):
-            d = xy[q] - xy[p]; L2 = d @ d; u = xy - xy[p]
-            t = (u @ d) / (L2 + 1e-30)
-            k = np.flatnonzero((t > 1e-9) & (t < 1 - 1e-9) & (np.abs(u[:, 0] * d[1] - u[:, 1] * d[0]) < tol * np.sqrt(L2)))
-            if len(k):
-                m = int(k[0]); T[i] = (p, m, r); T.append((m, q, r)); coupe = True
-                break
-        i += 0 if coupe else 1
+    debuts = np.r_[0, bouts[:-1]]
+    contour = {(i, i + 1 if i + 1 < b else a) for a, b in zip(debuts, bouts) for i in range(a, b)}
+    contour |= {(j, i) for i, j in contour}
+    for _ in range(3):
+        arcs = {}
+        for t in T:
+            for k in range(3):
+                arcs[(t[k], t[(k + 1) % 3])] = arcs.get((t[k], t[(k + 1) % 3]), 0) + 1
+        fait, out = 0, []
+        for t in T:
+            for k in range(3):
+                p, q, r = t[k], t[(k + 1) % 3], t[(k + 2) % 3]
+                if (p, q) in contour or arcs.get((q, p)):
+                    continue
+                d = xy[q] - xy[p]; L2 = d @ d + 1e-30; u = xy - xy[p]; s = (u @ d) / L2
+                m = np.flatnonzero((s > 0) & (s < 1) & (np.abs(u[:, 0] * d[1] - u[:, 1] * d[0]) < tol * np.sqrt(L2)))
+                m = [int(i) for i in m[np.argsort(s[m])] if i not in (p, q, r)]
+                if m:
+                    c = [p, *m, q]; out += [(c[i], c[i + 1], r) for i in range(len(c) - 1)]; fait += 1
+                    break
+            else:
+                out.append(t)
+        T = out
+        if not fait:
+            break
     return np.asarray(T, np.int64).reshape(-1, 3)
 
 
@@ -189,7 +203,7 @@ def _trianguler(xy, bouts):
         T = np.asarray(earcut.triangulate_float64(xy @ np.array([[c, s], [-s, c]]), np.asarray(bouts, np.uint32)), np.int64).reshape(-1, 3)
         u, v = xy[T[:, 1]] - xy[T[:, 0]], xy[T[:, 2]] - xy[T[:, 0]]
         if abs(np.abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]).sum() / 2 - vise) < 1e-4 * max(vise, 1.0):
-            return _sans_jonction(xy, T)
+            return _sans_jonction(xy, T, np.asarray(bouts))
     raise Refus('face plane : triangulation fausse')
 
 
@@ -300,7 +314,7 @@ def _creuser(P, N, F, axe, sens, valeur, dehors, dedans, fond, ecart=0.03):
     face = next((k[s] for s in composantes(P, F[k]) if any(contient(f) for f in F[k[s]])), None) if len(k) else None
     if face is None:
         raise Refus(f'creux {axe}={valeur} {np.round(c, 1)} : pas de face plane à cet endroit')
-    P[np.unique(F[face]), axe] = valeur
+    W = souder(P, 1e-6); P[np.isin(W, W[np.unique(F[face])]), axe] = valeur                    # avec leurs copies : une paroi voisine garde le même bord
     Fk = F[face]; W, L = _aretes_libres(P, Fk, 1e-6)
     un = np.zeros(W.max() + 1, np.int64); un[W[Fk]] = Fk                                  # à chaque place, le sommet que porte cette face (celui d'une paroi voisine n'a pas la même normale)
     boucles = [un[r] for r in _boucles(L, P[un])]

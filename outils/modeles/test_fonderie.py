@@ -94,6 +94,12 @@ class Joints(unittest.TestCase):
         p = fo.rainure_plane(*self.p, 2, +1, 20.0, box(-10, -8, 10, 8), large=0.5, fond=0.8)
         self.verifier(p, 0.8 * (21 * 17 - 20 * 16), delta=0.3)
 
+    def test_face_a_peine_gauche(self):
+        P, N, F = self.p; P = P.copy(); P[(P[:, 2] > 0) & (P[:, 0] > 0), 2] += 0.02      # la coulée laisse quelques centièmes : la face est redressée, ses voisines suivent
+        P, N, F = fo.trou(P, N, F, 2, +1, 20.0, (0.0, 0.0), 3.0, 5.0)
+        self.assertEqual(fo.etanche(P, F), 0)
+        self.assertAlmostEqual(P[:, 2].max(), 20.0, places=9)
+
     def test_creux_qui_deborde_refuse(self):
         with self.assertRaisesRegex(fo.Refus, 'déborde'):
             fo.trou(*self.p, 2, +1, 20.0, (18.0, 0.0), 4.0, 5.0)
