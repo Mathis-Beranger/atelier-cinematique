@@ -86,12 +86,31 @@ function tuyauVif(n, m, r, mat) {
       if (g.boundingBox) g.computeBoundingBox(); if (g.boundingSphere) g.computeBoundingSphere(); } };      // inspecteur : coupe, pointage, cadrage
 }
 // Gaine de câbles (fixe) passant par des points, ressort hélicoïdal
-function tube(pts, r, mat, seg = 28) { return new THREE.Mesh(geo(`g|${pts}|${r}|${seg}`, () => tubeCable(pts, r, seg, 8)), mat); }
+function tube(pts, r, mat, seg = 28) { return new THREE.Mesh(geo(`g|${pts}|${r}|${seg}`, () => tubeCable(souple(pts, r), r, seg, 8)), mat); }
+// Un câble ne se plie pas à angle vif : on détend le tracé comme une lame élastique (flexion, rappel vers les points de passage ; bouts et directions des bouts gardés), de plus en plus raide, jusqu'à
+// un rayon de courbure de quatre diamètres (règle courante d'une pose fixe), sans l'écarter de plus de ecart de ses points de passage (un diamètre et demi). Rend les points du tracé détendu.
+function souple(pts, r, ecart = 3 * r) {
+  const c = new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : V3(...p)), false, 'centripetal'), L = c.getLength(), n = clamp(Math.round(L / clamp(0.5 * r, 0.8, 2.5)), 12, 260), e = L / n; c.arcLengthDivisions = 4 * n; c.updateArcLengths();
+  const O = c.getSpacedPoints(n).map(p => p.toArray()), serre = P => { let k = 0; for (let i = 1; i < n; i++) k = Math.max(k, Math.hypot(...[0, 1, 2].map(m => P[i - 1][m] + P[i + 1][m] - 2 * P[i][m])) / (e * e)); return k; };
+  let bon = O, kb = serre(O);
+  for (let l = 1.5; l < n && kb > 1 / (8 * r); l *= 1.35) {      // l : longueur de raideur, en pas ; (λ + D₂ᵀD₂) P = λ O, système à cinq diagonales, factorisé en L D Lᵀ
+    const w = 1 / l ** 4, m = n - 3, d = [], f = [], g = [], X = O.map(p => p.slice());
+    for (let i = 0; i < m; i++) { const f1 = i ? f[i - 1] : 0, g2 = i > 1 ? g[i - 2] : 0; d[i] = 6 + w - (i ? f1 * f1 * d[i - 1] : 0) - (i > 1 ? g2 * g2 * d[i - 2] : 0); f[i] = (-4 - (i ? f1 * d[i - 1] * g[i - 1] : 0)) / d[i]; g[i] = 1 / d[i]; }
+    for (let q = 0; q < 3; q++) {
+      const b = Array.from({ length: m }, (_, i) => w * O[i + 2][q]); b[0] -= O[0][q] - 4 * O[1][q]; if (m > 1) b[1] -= O[1][q]; b[m - 1] -= O[n][q] - 4 * O[n - 1][q]; if (m > 1) b[m - 2] -= O[n - 1][q];
+      for (let i = 0; i < m; i++) b[i] -= (i ? f[i - 1] * b[i - 1] : 0) + (i > 1 ? g[i - 2] * b[i - 2] : 0);
+      for (let i = m - 1; i >= 0; i--) { b[i] = b[i] / d[i] - (i + 1 < m ? f[i] * b[i + 1] : 0) - (i + 2 < m ? g[i] * b[i + 2] : 0); X[i + 2][q] = b[i]; }
+    }
+    let loin = 0; for (let i = 2; i < n - 1; i += 2) { let u = 1e9; for (let j = Math.max(0, i - 24); j <= Math.min(n, i + 24); j++) u = Math.min(u, Math.hypot(X[i][0] - O[j][0], X[i][1] - O[j][1], X[i][2] - O[j][2])); loin = Math.max(loin, u); }
+    if (loin > ecart) break; const k = serre(X); if (k < kb) { kb = k; bon = X; }
+  }
+  return bon;
+}
 // Tube le long d'une courbe lisse passant par pts. Machine forte : les anneaux sont serrés dans les coudes et écartés dans les parties droites, pour que la fibre extérieure ne s'écarte pas de l'arc
 // de plus de ECART ; autant ou moins de facettes qu'une répartition égale, où les coudes se voyaient. Ailleurs : seg tronçons égaux, m pans.
 function tubeCable(pts, r, seg, m) {
   const c = new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : V3(...p)), false, 'centripetal'); if (!machineForte()) return new THREE.TubeGeometry(c, seg, r, m, false);
-  c.arcLengthDivisions = Math.max(400, 40 * pts.length); const n = c.arcLengthDivisions, L = c.getLengths(), P = c.getPoints(n), Tg = P.map((_, i) => c.getTangent(i / n)), K = [], D = [0]; m = pansR(r, m);
+  c.arcLengthDivisions = clamp(40 * pts.length, 400, 800); const n = c.arcLengthDivisions, L = c.getLengths(), P = c.getPoints(n), Tg = P.map((_, i) => c.getTangent(i / n)), K = [], D = [0]; m = pansR(r, m);
   for (let i = 0; i <= n; i++) { const a = Math.max(0, i - 2), b = Math.min(n, i + 2); K.push(Tg[a].angleTo(Tg[b]) / (L[b] - L[a] || 1)); }                                        // courbure
   const pas = i => { const k = Math.max(K[i], K[Math.max(0, i - 3)], K[Math.min(n, i + 3)]); return Math.min(24, Math.sqrt(8 * ECART / Math.max(1e-6, k * (1 + k * r)))); };
   for (let i = 0; i < n; i++) D.push(D[i] + (L[i + 1] - L[i]) / pas(i)); const N = Math.max(4, Math.ceil(D[n])), pos = [], nor = [], uv = [], ix = [], t = V3(), u = V3(), v = V3(), p = V3();
@@ -984,7 +1003,7 @@ function axe(K, M, i, parent, o) {
 const moteurNote = (K, i, mod, g) => { (K.mot || (K.mot = [])).push({ i, mod, g }); return g; };
 // Anneau lumineux d'un axe (il s'allume quand on survole l'axe) : cylindre mince centré, d'axe 'x', 'y' ou 'z'
 const ringAt = (K, M, i, parent, axis, r, pos, h = 4) => {                 // bande ouverte (sans fonds) : rien ne se voit à travers les carters en verre de l'écorché
-  const m = at(new THREE.Mesh(geo(`ring|${axis}|${r}|${h}`, () => orient(new THREE.CylinderGeometry(r, r, h, 64, 1, true), axis, h, true)), K.ring(i, M)), ...pos); parent.add(m); return m;
+  const m = at(new THREE.Mesh(geo(`ring|${axis}|${r}|${h}`, () => orient(new THREE.CylinderGeometry(r, r, h, pansR(r, 32), 1, true), axis, h, true)), K.ring(i, M)), ...pos); parent.add(m); return m;
 };
 // ---------- Pièces usinées dessinées en code (bras 2R, Delta) ----------
 // Une pièce = une seule maille : plaque (chanfreins, alésages, lamages, poches), pièce tournée même creuse (tour), secteur d'anneau, vis à tête cylindrique (vis). Les normales
@@ -993,11 +1012,13 @@ const rond = (x, y, r, n) => cercle(x, y, r, pansR(r, n) );                    /
 const cercle = (x, y, r, n, a = 0) => Array.from({ length: n }, (_, k) => [x + r * Math.cos(a + k / n * 2 * Math.PI), y + r * Math.sin(a + k / n * 2 * Math.PI)]);
 const aireContour = P => P.reduce((s, a, i) => { const b = P[(i + 1) % P.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2;
 const enveloppe = (cercles, n = 64) => hull2(cercles.flatMap(([x, y, r]) => cercle(x, y, r, n)));
-// Normales sortantes aux deux bouts de chaque segment d'un contour (sens trigonométrique) : communes à deux segments voisins s'ils tournent de moins de 35°
+// Normales sortantes aux deux bouts de chaque segment d'un contour (sens trigonométrique) : communes à deux segments voisins s'ils tournent de moins de 35°. Machine forte : seulement si ce sont
+// deux cordes d'un même arc (flèche de moins de 0,05 mm) ; entre deux côtés longs, l'arête d'un cône ou d'un chanfrein reste franche
 function contourN(P) {
   const n = P.length, S = P.map((a, i) => { const b = P[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; });
-  const doux = (u, v) => { const x = u[0] + v[0], y = u[1] + v[1], l = Math.hypot(x, y) || 1; return u[0] * v[0] + u[1] * v[1] > 0.82 ? [x / l, y / l] : null; };
-  return S.map((s, i) => [doux(S[(i + n - 1) % n], s) || s, doux(s, S[(i + 1) % n]) || s]);
+  const fort = machineForte(), lg = fort ? P.map((a, i) => { const b = P[(i + 1) % n]; return Math.hypot(b[0] - a[0], b[1] - a[1]); }) : null;
+  const doux = (i, j) => { const u = S[i], v = S[j], x = u[0] + v[0], y = u[1] + v[1], l = Math.hypot(x, y) || 1, c = u[0] * v[0] + u[1] * v[1]; return c > 0.82 && !(fort && Math.min(lg[i], lg[j]) * Math.sqrt(Math.max(0, 2 - 2 * c)) > 0.4) ? [x / l, y / l] : null; };
+  return S.map((s, i) => [doux((i + n - 1) % n, i) || s, doux(i, (i + 1) % n) || s]);
 }
 // Contour décalé de d vers l'extérieur (d < 0 : vers l'intérieur), en onglet
 function contourDecale(P, d) {
@@ -1015,6 +1036,9 @@ function coinsRonds(P, r, nc) {
     return Array.from({ length: n + 1 }, (_, j) => [o[0] + q * Math.cos(a0 + da * j / n), o[1] + q * Math.sin(a0 + da * j / n)]);
   });
 }
+// Contour moleté : n côtes de rayon r1, à sommet plat, séparées par des gorges de rayon r0 (hors machine forte : n dents de scie)
+const contourMolete = (r0, r1, n) => { const D = machineForte() ? [[0, r0], [0.2, r0], [0.34, r1], [0.86, r1]] : [[0, r1], [0.5, r0]];
+  return Array.from({ length: n }, (_, k) => D.map(([f, q]) => { const a = (k + f) / n * 2 * Math.PI; return [q * Math.cos(a), q * Math.sin(a)]; })).flat(); };
 class Usinage {
   constructor() { this.p = []; this.n = []; this.t = []; this.M = null; }
   // Repère de pose des formes qui suivent : origine p, axe z, axe x (facultatif) ; sans argument : le repère de la pièce
@@ -1036,7 +1060,7 @@ class Usinage {
   bande(P, z0, Q, z1, N, nz = 0, s = 1, saut = -1, nz1 = nz) {
     const n = P.length, v = (u, q) => { const h = Math.sqrt(1 - q * q) * s; return [u[0] * h, u[1] * h, q]; };
     for (let i = 0; i < n; i++) {
-      if (i === saut) continue;
+      if (i === saut || saut.has && saut.has(i)) continue;
       const j = (i + 1) % n, a = [P[i][0], P[i][1], z0], b = [P[j][0], P[j][1], z0], c = [Q[j][0], Q[j][1], z1], d = [Q[i][0], Q[i][1], z1], na = v(N[i][0], nz), nc = v(N[i][1], nz1);
       this.tri(a, b, c, na, v(N[i][1], nz), nc); this.tri(a, c, d, na, nc, v(N[i][0], nz1));
     }
@@ -1048,7 +1072,7 @@ class Usinage {
     THREE.ShapeUtils.triangulateShape(v(C), trous.map(v)).forEach(f => this.tri([...T[f[0]], z], [...T[f[1]], z], [...T[f[2]], z], nz, nz, nz)); return this;
   }
   // Plaque de contour P, de z = 0 à z = t, arêtes chanfreinées de o.c (ou arrondies au rayon o.arr). o.trous : { x, y, r } débouchants ; R, h : lamage du dessus ; R2, h2 : du dessous ; prof : trou borgne depuis le
-  // dessus (depuis le dessous avec bas). o.poches : { P, h } fraisées depuis le dessus (bas : depuis le dessous), fenêtre débouchante sans h ; dans : fenêtres au fond de la poche.
+  // dessus (depuis le dessous avec bas). o.poches : { P, h } fraisées depuis le dessus (bas : depuis le dessous), fenêtre débouchante sans h ; f : au pied des parois, un chanfrein (arr : un congé, comme en laisse une fraise torique) ; dans : fenêtres au fond de la poche.
   plaque(P, t, o = {}) {
     const k = Math.SQRT1_2, c = o.arr || (o.c ?? 0.6), dz = o.z || 0, haut = [], dessous = []; if (aireContour(P) < 0) P = P.slice().reverse();
     const N = contourN(P), Pi = contourDecale(P, -c), Z0 = dz, Z1 = dz + t;
@@ -1074,7 +1098,9 @@ class Usinage {
       L.push(contourDecale(A, cc)); this.bande(contourDecale(A, cc), Z, A, Z - s * cc, Na, s * k, -1);
       if (!q.h) { this.bande(A, Z - s * cc, A, Zf + s * cc, Na, 0, -1); this.bande(A, Zf + s * cc, contourDecale(A, cc), Zf, Na, -s * k, -1); Lf.push(contourDecale(A, cc)); return; }
       const f = Math.min(q.f ?? 0.8, q.h / 2), F = contourDecale(A, -f), zf = Z - s * q.h, D = (q.dans || []).map(B => aireContour(B) < 0 ? B.slice().reverse() : B);
-      this.bande(A, Z - s * cc, A, zf + s * f, Na, 0, -1); this.bande(A, zf + s * f, F, zf, Na, s * k, -1); this.face(F, D, zf, s);
+      this.bande(A, Z - s * cc, A, zf + s * f, Na, 0, -1); if (q.arr && machineForte()) for (let i = 0, m = pasArc(f, Math.PI / 2, 3); i < m; i++) { const [a, b] = [i, i + 1].map(j => j / m * Math.PI / 2), G = c => contourDecale(A, f * (Math.cos(c) - 1)), z = c => zf + s * f * (1 - Math.sin(c)); this.bande(G(a), z(a), G(b), z(b), Na, s * Math.sin(a), -1, -1, s * Math.sin(b)); }
+      else this.bande(A, zf + s * f, F, zf, Na, s * k, -1);
+      this.face(F, D, zf, s);
       D.forEach(B => { const Nb = contourN(B); this.bande(B, zf, B, Zf + s * cc, Nb, 0, -1); this.bande(B, Zf + s * cc, contourDecale(B, cc), Zf, Nb, -s * k, -1); Lf.push(contourDecale(B, cc)); });
     });
     if (o.dessus !== false) this.face(Pi, haut, Z1, 1); if (o.dessous !== false) this.face(Pi, dessous, Z0, -1); return this;
@@ -1128,10 +1154,16 @@ class Usinage {
   // Tête de vis ou écrou à six pans, s sur plats, de z à z + h : arêtes chanfreinées à 30° sur une machine forte (hexGeo)
   six(s, h, z = 0) { return machineForte() ? this.ajoute(hexGeo(s / Math.sqrt(3), h).translate(0, 0, z + h / 2)) : this.plaque(cercle(0, 0, s / Math.sqrt(3), 6), h, { z, c: 0.5 }); }
   // Congé creux de rayon r le long d'un contour P (sens trigonométrique), entre une paroi verticale qui suit P et une face plane en z, du côté s (1 : au-dessus de la face)
-  conge(P, z, r, s = 1) {
-    if (aireContour(P) < 0) P = P.slice().reverse(); const N = contourN(P), m = pasArc(r, Math.PI / 2, 3);
-    for (let i = 0; i < m; i++) { const [a, b] = [i, i + 1].map(j => j / m * Math.PI / 2), A = contourDecale(P, r - r * Math.sin(a)), B = contourDecale(P, r - r * Math.sin(b)); this.bande(A, z + s * (r - r * Math.cos(a)), B, z + s * (r - r * Math.cos(b)), N, s * Math.cos(a), 1, -1, s * Math.cos(b)); }
+  // (garde(p, q) : seulement les côtés du contour qu'elle accepte)
+  conge(P, z, r, s = 1, garde = null) {
+    if (aireContour(P) < 0) P = P.slice().reverse(); const N = contourN(P), m = pasArc(r, Math.PI / 2, 3), sauf = garde && new Set(P.map((p, i) => garde(p, P[(i + 1) % P.length]) ? -1 : i));
+    for (let i = 0; i < m; i++) { const [a, b] = [i, i + 1].map(j => j / m * Math.PI / 2), A = contourDecale(P, r - r * Math.sin(a)), B = contourDecale(P, r - r * Math.sin(b)); this.bande(A, z + s * (r - r * Math.cos(a)), B, z + s * (r - r * Math.cos(b)), N, s * Math.cos(a), 1, sauf || -1, s * Math.cos(b)); }
     return this;
+  }
+  // Congé creux dans l'angle rentrant de deux faces de normales n1 et n2, le long des points L ([x, y, z, rayon])
+  congeAngle(L, n1, n2) {
+    const m = pasArc(Math.max(...L.map(p => p[3])), Math.PI / 2, 3), no = k => { const a = k / m * Math.PI / 2; return n1.map((v, i) => v * Math.cos(a) + n2[i] * Math.sin(a)); }, pt = (p, k) => { const n = no(k); return [0, 1, 2].map(i => p[i] + p[3] * (n1[i] + n2[i] - n[i])); };
+    for (let i = 0; i + 1 < L.length; i++) for (let k = 0; k < m; k++) { const a = pt(L[i], k), b = pt(L[i], k + 1), c = pt(L[i + 1], k + 1), d = pt(L[i + 1], k), u = no(k), v = no(k + 1); this.tri(a, b, c, u, v, v); this.tri(a, c, d, u, v, u); } return this;
   }
   // Filet extérieur M d, de z0 (bout, chanfreiné) à z1 : hélice au profil ISO 68-1 (pas gros ISO 261, profondeur 0,613 du pas, sommet plat de P / 8)
   filet(d, z0, z1) {
@@ -1222,7 +1254,7 @@ function brasUsine(cle, L, r1, r2, t, mat, { x0, x1, n, h, trous }) {
       if (i === 0) poches.push([pt(0, -1), pt(1, 1), pt(0, 1)]); else if (i === n) poches.push([pt(n - 1, -s), pt(n, -s), pt(n, s)]); 
       if (i > 0 && i < n) poches.push([pt(i - 1, -s), pt(i + 1, -s), pt(i, s)]);
     }
-    u.plaque(P, t, { c: 0.8, trous, poches: poches.map(T => ({ P: coinsRonds(contourDecale(aireContour(T) < 0 ? T.reverse() : T, -2.5), 4), h })) });
+    u.plaque(P, t, { c: 0.8, trous, poches: poches.map(T => ({ P: coinsRonds(contourDecale(aireContour(T) < 0 ? T.reverse() : T, -2.5), 4), h, f: 1.5, arr: true })) });
   });
 }
 // Tracé d'un câble souple entre deux embouts : part de a dans la direction u, arrive en b depuis b + v (courbe de Bézier ; longueurs de u et v : la raideur du câble)
@@ -1256,7 +1288,7 @@ function cablage2R(K, M, root, j1, Hp, z1, mo1, mo2) {
   pe(root, [-93, 20, zb], [-1, 0, 0], 16, 5); cab(root, [[-93.1, 20, zb], [-121, 20, zb], ...courbeCable([-124, 20, zb], [-22, 0, 0], [-170, 36, 5.1], [22, -9, 0]), [-222, 51.6, 5.4], [-240, 57, 8.4], [-250, 60, 9.6]], 5, 'cable');
   { // sa fiche M16 vers la baie, débranchée, posée sur la table (DÉDUITE) : manchon, corps, écrou moleté, isolant et contacts en retrait
     const d = [-0.9578, 0.2873, 0], o = [-246, 58.8, 9.6], pose = u => u.repere(o, d, [0, 0, 1]), g = fi(new THREE.Group(), 'cable'); root.add(g);
-    g.add(usine('2r-fiche-baie', M.anod, u => { pose(u).tour([[5.05, 0], [6.4, 0], [7.4, 3, 0.8], [8, 12], [8, 26], [5.05, 26]], { n: 36 }).plaque(Array.from({ length: 72 }, (_, k) => { const a = k / 36 * Math.PI, r = k % 2 ? 9 : 9.45; return [r * Math.cos(a), r * Math.sin(a)]; }), 14, { z: 27, c: 0.5, trous: [{ x: 0, y: 0, r: 7.6, n: 36, c: 0.4 }] }); pose(u).tour([[5.05, 26], [8.2, 26], [8.2, 27.2], [5.05, 27.2]], { n: 36 }); }),
+    g.add(usine('2r-fiche-baie', M.anod, u => { pose(u).tour([[5.05, 0], [6.4, 0], [7.4, 3, 0.8], [8, 12], [8, 26], [5.05, 26]], { n: 36 }).plaque(contourMolete(9, 9.45, 36), 14, { z: 27, c: 0.5, trous: [{ x: 0, y: 0, r: 7.6, n: 36, c: 0.4 }] }); pose(u).tour([[5.05, 26], [8.2, 26], [8.2, 27.2], [5.05, 27.2]], { n: 36 }); }),
       usine('2r-fiche-isolant', M.rubber, u => pose(u).tour([[0, 27], [6.9, 27], [6.9, 37, 0.3], [0, 37]], { n: 30 })),
       usine('2r-fiche-contacts', M.laiton || M.metal, u => polaire(4.2, [0, 72, 144, 216, 288]).concat([[0, 0]]).forEach(([a, b]) => { pose(u); u.M.multiply(new THREE.Matrix4().makeTranslation(a, b, 37)); u.tour([[0, -1], [0.7, -1], [0.7, 2.4, 0.3], [0, 2.4]], { n: 10 }); })));
   }
@@ -1278,7 +1310,7 @@ function cablage2R(K, M, root, j1, Hp, z1, mo1, mo2) {
   r2Equerre(M, j1, z1, yq, xp - 22.1, zq, [[21.1, 22], [12.7, 18]]);
   [true, false].forEach((puiss, k) => {
     const a = s2[k], z = zq[k], y = yq + (puiss ? 11.05 : 6.35), pr = paire(j1, puiss, [xp, y, z], [-1, 0, 0], [0, 1, 0]), xs = pr.sortie.x;
-    cab(j1, [...courbeCable([L1, a.y + jeu, a.z], [0, 14, 0], [xp + 13, y, z], [10, 0, 0]), [xp + 10.4, y, z]], 3.2, 'r2_cable_moteur');
+    cab(j1, [...courbeCable([L1, a.y + jeu, a.z], [0, 9, 0], [xp + 13, y, z], [8, 0, 0]), [xp + 10.4, y, z]], 3.2, 'r2_cable_moteur');
     cab(j1, puiss ? [[xs - 0.1, y, z], [xs - 4, y, z + 0.8], [xs - 8, y, z + 8], [xs - 9, y - 0.5, 170], [xs - 8, y - 1, 184], [117, 36, 198], [116, 23, 203.4], [113.8, 14.8, c2], [112.4, 13.8, c2], [105.6, 13.8, c2], [101, 8, 203.2], [97, 2.4, 202.2], [92.1, 2.4, zc]]
       : [[xs - 0.1, y, z], [xs - 4, y - 0.4, z + 1], [xs - 7.5, y - 1.5, z + 9], [xs - 7.5, y - 3, 150], [xs - 6, y - 4, 175], [119, 29, 190], [118.5, 15, 199.5], [116, 5.4, c2], [113.6, 4, c2], [106.4, 4, c2], [101, -0.5, 203.2], [97, -2.4, 202.2], [92.1, -2.4, zc]], 2.2, 'r2_cable_rallonge');
     j1.add(fi(r2Rep(r2Agrafe(M, 2.2), [puiss ? 109 : 110, puiss ? 13.8 : 4, c2], [puiss ? 1 : -1, 0, 0], [0, 0, 1]), 'r2_collier_cable'));   // tenue sous le plat 1 : patte vers +y (puissance) ou −y (codeur)
@@ -1327,7 +1359,8 @@ function axe2R(K, M, i, porteur, mene, x, P0, e, Pup) {
   r2Lanterne(M, K.live, porteur, x, fl, hL, Mo, mo);
   // Accouplement à soufflet (deux moyeux à serrage, soufflet d'acier), du bout de l'arbre moteur (9 mm engagés) à 1 mm du générateur d'onde ; tourne avec l'arbre
   const a0 = fl - Mo.z[0] - 9, a1 = onde - 1, L = a1 - a0, soufflet = [[7.5, 0], [7.5, 6]];
-  for (let s = 0; s < 6; s++) soufflet.push([6.2, 6 + (s + 0.5) * (L - 12) / 6], [7.4, 6 + (s + 1) * (L - 12) / 6]);
+  if (machineForte()) for (let s = 1; s <= 72; s++) soufflet.push([6.8 + 0.6 * Math.cos(s / 6 * Math.PI), 6 + s * (L - 12) / 72]);      // six plis arrondis
+  else for (let s = 0; s < 6; s++) soufflet.push([6.2, 6 + (s + 0.5) * (L - 12) / 6], [7.4, 6 + (s + 1) * (L - 12) / 6]);
   soufflet.push([7.5, L - 6], [7.5, L]);
   // creux : alésage φ 8 du moyeu bas pour l'arbre du moteur, φ 3 du moyeu haut pour la queue du générateur d'onde, soufflet vide entre les deux
   const creux = [[4, 0], ...soufflet, [1.5, L], [1.5, L - 6], [5.2, L - 6], [5.2, 6], [4, 6], [4, 0]];
@@ -1369,7 +1402,7 @@ function build2R(M, K) {
   lmf.userData.coupe = joints.userData.coupe = 'pose';
   addFi(ps, 'porte_stylo', at(lmf, 0, 0, zf - 24), joints,
     usine('2r-tige-stylo', M.metal, u => { u.tour([[0, 60], [6, 60], [6, zc + 15, 1], [0, zc + 15]], { n: 28 }); bague(u, zb); bague(u, zc); }),
-    usine('2r-mandrin', M.anod, u => { u.tour([[0, 22], [5, 22], [6, 24.5], [6, 43], [7.4, 43], [9, 45], [0, 45]], { n: 24 }); u.plaque(Array.from({ length: 60 }, (_, k) => { const a = k / 30 * Math.PI, r = k % 2 ? 8.6 : 9.1; return [r * Math.cos(a), r * Math.sin(a)]; }), 11, { z: 45, c: 0.4 }); u.tour([[0, 56], [8.4, 56], [6.6, 60], [0, 60]], { n: 24 }); }),
+    usine('2r-mandrin', M.anod, u => { u.tour([[0, 22], [5, 22], [6, 24.5], [6, 43], [7.4, 43], [9, 45], [0, 45]], { n: 24 }); u.plaque(contourMolete(8.6, 9.1, 30), 11, { z: 45, c: 0.4 }); u.tour([[0, 56], [8.4, 56], [6.6, 60], [0, 60]], { n: 24 }); }),
     at(ressort(7.8, zf - 24 - (zb + 12), 9, 1.1, M.metal), 0, 0, zb + 12));
   if (K.live) { groupePose(j2, 'porte_stylo').add(...lotVis(M, 4, 10, polaire(16, [45, 135, 225, 315]).map(([x, y]) => [R.L2 + x, y, zf + 1.6])));
     addFi(ps, 'porte_stylo', usine('2r-bagues-six', pxm('hole'), u => [zb, zc].forEach(z => u.repere([0, -11.03, z + 6], [0, -1, 0]).face(cercle(0, 0, 1.75, 6), [], 0, 1)))); }
@@ -1484,7 +1517,7 @@ function adoucir(pts, s) {
   return P.map(p => p.map(v => +v.toFixed(3)));
 }
 // Câble rond (section à 12 pans, 28 sur une machine forte) par des points ; cordon de soudure d'angle (côté c) le long d'un tracé [x, y, nx, ny] au sol, n vers le dehors
-const cableRond = (pts, r, mat, seg = 48) => new THREE.Mesh(geo('cable|' + pts + '|' + r + '|' + seg, () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p)), false, 'centripetal'), troncons(seg), r, pans(12), false)), mat);
+const cableRond = (pts, r, mat, seg = 48) => new THREE.Mesh(geo('cable|' + pts + '|' + r + '|' + seg, () => tubeCable(souple(pts, r), r, seg, 12)), mat);
 // Lien de serrage autour de plusieurs câbles de rayon r (chemins : leurs points), à la fraction u du premier : enveloppe des sections, large de 2,5
 function lienCables(chemins, r, u, mat) {
   const C = chemins.map(P => new THREE.CatmullRomCurve3(adoucir(P, 4).map(p => V3(...p)), false, 'centripetal')), c = C[0].getPointAt(u), t = C[0].getTangentAt(u), S = C.map(q => q.getSpacedPoints(200).reduce((a, p) => p.distanceTo(c) < a.distanceTo(c) ? p : a));
@@ -1649,7 +1682,7 @@ function dosSocleSR(K, M, porte, root, o) {
   if (M.reperes) { rep.add(at(decalV(7 * s + 3, 2.4 * s + 0.6, M.reperes, [370 / 512, 1 - 176 / 512, 490 / 512, 1 - 140 / 512], -1, 0), x - 0.15, o.y, o.z + 19.5 * s));
     rep.add(at(decalV(5, 1.8, M.reperes, [390 / 512, 1 - 218 / 512, 470 / 512, 1 - 186 / 512], -1, 0), x - 0.15, yt, zt + rt * 1.3 + 2.4)); }
   // colliers du toron et passe-câble de l'établi : enveloppe des câbles
-  const tour = r => hull2(bas.flatMap(([y, q]) => pxDisc(q + r, 28).map(p => [xf + p[0], y + p[1]])));
+  const tour = r => hull2(bas.flatMap(([y, q]) => pxDisc(q + r, pansR(q + r, 28)).map(p => [xf + p[0], y + p[1]])));
   (o.h ? [0.42 * o.h, 0.9 * o.h] : []).forEach(z => cab.add(at(pxExt(tour(1.1), 4.5, M.rubber, { b: 0.5 }), 0, 0, z)));
   const pass = groupePose(root, 'passe_cable');
   pass.add(at(pxExt(tour(8 * s), 2.4 * s, M.metal, { b: 0.6 * s, cuts: [tour(3.6 * s)] }), 0, 0, 1.2 * s), at(pxExt(tour(4.2 * s), 5.5 * s, M.rubber, { b: s, cuts: [tour(0.03)] }), 0, 0, 2.75 * s)); fondre(K, pass);
@@ -1678,7 +1711,7 @@ function dosSocleLR(K, M, root) {
   fondre(K, ra);
   const tu = groupePose(root, 'lr_tube_air', sortie);
   tu.add(cableRond([[xa - 9, ...air], [xa - 26, ...air], [-172, 26, 84.5], [-215, 19, 74], [xf + 26, 2, 49], [xf + 4, ya + 2, 24], [xf, ya, 8], [xf, ya, 0]], 4, M.tuyau || N, 60));
-  const bas = [[yc, rc], [ya, 4]], tour = r => hull2(bas.flatMap(([y, q]) => pxDisc(q + r, 28).map(p => [xf + p[0], y + p[1]]))), pass = groupePose(root, 'passe_cable');
+  const bas = [[yc, rc], [ya, 4]], tour = r => hull2(bas.flatMap(([y, q]) => pxDisc(q + r, pansR(q + r, 28)).map(p => [xf + p[0], y + p[1]]))), pass = groupePose(root, 'passe_cable');
   pass.add(at(pxExt(tour(8), 2.4, M.metal, { b: 0.6, cuts: [tour(3.6)] }), 0, 0, 1.2), at(pxExt(tour(4.2), 5.5, M.rubber, { b: 1, cuts: [tour(0.03)] }), 0, 0, 2.75)); fondre(K, pass);
 }
 // Raccord instantané droit pour tube de rayon rt (laiton nickelé, bague de déverrouillage bleue), en p, sortant le long de d : six pans, gorge, bague flottante, entrée du tube creuse. Longueur 11. Cotes DÉDUITES
@@ -2020,9 +2053,9 @@ function faisceau6R(M, P, m, G, ouvert) {
   const dosC = fi(new THREE.Group(), 'connecteur_robot'), futs = []; for (let i = -2; i <= 2; i++) for (let k = -5; k <= 5; k++) futs.push([-27 + 5 * i, 80 + 5 * k]); dosPan.add(dosC);
   dosC.add(usine('lr-dos-boitier', m.boite, u => u.repere([-98.9, -27, 80], [1, 0, 0], [0, 1, 0]).plaque(pxRR(46, 92, 4), 8, { arr: 1 })), usine('lr-dos-isolant', m.panneau, u => u.repere([-91, -27, 80], [1, 0, 0], [0, 1, 0]).plaque(pxRR(31, 63, 3), 4.4, { arr: 0.6 })),
     usine('lr-dos-futs', m.laiton, u => futs.forEach(([y, z]) => u.repere([-87, y, z], [1, 0, 0]).tour([[0, 0], [1.25, 0], [1.25, 2.1, 0.2], [0, 2.1]], { n: 10 }))), ...lotVis(M, 4, 4, [[-19, -41], [19, -41], [-19, 41], [19, 41]].map(([y, z]) => [-90.9, y - 27, z + 80]), [1, 0, 0]));
-  const fils = s => futs.filter((e, i) => (e[0] < -29 || e[0] < -24 && i % 2) === s).map(([y, z], i, L) => {      // s : toron de puissance (sinon codeurs) ; chaque fil garde sa place dans son toron
+  const nl = machineForte() ? 18 : 8, ml = machineForte() ? 9 : 6, fils = s => futs.filter((e, i) => (e[0] < -29 || e[0] < -24 && i % 2) === s).map(([y, z], i, L) => {      // s : toron de puissance (sinon codeurs) ; chaque fil garde sa place dans son toron
     const a = 2.4 * i, r = (s ? 4 : 3) * Math.sqrt((i + 0.5) / L.length), fin = [-63.5, (s ? -37 : -28.5) + r * Math.cos(a), 90 + r * Math.sin(a)];
-    return courbeCable([-85.4, y, z], [8, 0, 0], fin, [-9, 5, -5], 8).map((p, j, C) => { const t = V3(...C[Math.min(j + 1, 8)]).sub(V3(...C[Math.max(j - 1, 0)])).normalize(), n = V3(0, 0, 1).addScaledVector(t, -t.z).normalize(), b = t.clone().cross(n); return Array.from({ length: 6 }, (_, h) => V3(...p).addScaledVector(n, 0.62 * Math.cos(h * Math.PI / 3)).addScaledVector(b, 0.62 * Math.sin(h * Math.PI / 3)).toArray()); });
+    return courbeCable([-85.4, y, z], [8, 0, 0], fin, [-9, 5, -5], nl).map((p, j, C) => { const t = V3(...C[Math.min(j + 1, nl)]).sub(V3(...C[Math.max(j - 1, 0)])).normalize(), n = V3(0, 0, 1).addScaledVector(t, -t.z).normalize(), b = t.clone().cross(n); return Array.from({ length: ml }, (_, h) => V3(...p).addScaledVector(n, 0.62 * Math.cos(h / ml * 2 * Math.PI)).addScaledVector(b, 0.62 * Math.sin(h / ml * 2 * Math.PI)).toArray()); });
   });
   R0.add(fi(usine('lr-fils-puissance', m.noir, u => fils(true).forEach(A => u.peau(A))), 'faisceau'), fi(usine('lr-fils-codeurs', m.gris, u => fils(false).forEach(A => u.peau(A))), 'faisceau'));
   [56, 86].forEach(z => addFi(dosPan, 'raccord_air', C('x', 4.9, 14, m.laiton, -96.2, 26.6, z, 0.8), C('x', 7.8, 4, m.laiton, -96.9, 26.6, z, 0.4)));      // la tige passe dans la plaque (trous de r 5), l'écrou la serre par derrière
@@ -2390,7 +2423,7 @@ function courroiePhases(c1, r1, c2, r2, n) {
 // couloir : x du câble sous le toit et à son arrivée au faisceau (repère du segment), 7 mm d'écart pour des câbles de φ 4,8 ; ya : y où les trois câbles se rangent
 const LR_J2_FICHES = { corps: [8.9, 46.5], sortie: [5.5, 43.5, 10.5], z: [92.8, 0, 102], x: [-7, 0, 15], y: 100, couloir: [7, 0, -7], ya: -80 };
 function cylAB(a, b, r, mat) {
-  const d = b.clone().sub(a), L = d.length(), c = new THREE.Mesh(geo(`cylAB|${r}|${L.toFixed(2)}`, () => new THREE.CylinderGeometry(r, r, L, 24)), mat);
+  const d = b.clone().sub(a), L = d.length(), c = new THREE.Mesh(geo(`cylAB|${r}|${L.toFixed(2)}`, () => new THREE.CylinderGeometry(r, r, L, machineForte() ? pansR(r, 24) : 24)), mat);
   c.position.copy(a).add(b).multiplyScalar(0.5); c.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); return c;
 }
 function brancher6R(K, m, P, G) {
@@ -2736,7 +2769,7 @@ function balayage(C, N, ids, chaines, ferme) {
 // Maillage indexé (positions à plat, triangles) avec ses normales
 function geoMaille(pos, ix) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; }
 const distSeg = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
-// Contour C (normales N, pied de la paroi zb, libre : hors des arcades) réduit aux points utiles : écart au tracé d'origine ≤ 0,05 mm (Douglas-Peucker ; 0,012 sur une machine forte). bord(p, i) change de signe au bord
+// Contour C (normales N, pied de la paroi zb, libre : hors des arcades) réduit aux points utiles : écart au tracé d'origine ≤ 0,05 mm (Douglas-Peucker ; 0,022 sur une machine forte). bord(p, i) change de signe au bord
 // de l'arcade i, où l'on pose deux points confondus, au pied du plancher et à la cote zc(i) du jambage.
 function deltaAllege(C, N, zb, libre, bord, zc) {
   const L = [], n = C.length;
@@ -2746,7 +2779,7 @@ function deltaAllege(C, N, zb, libre, bord, zc) {
       (a > 0 ? z : z.reverse()).forEach(y => L.push({ p: q, n: [v[0] / l, v[1] / l], z: y, l: false, vif: true })); });
   });
   const garde = new Set(L.map((e, i) => e.vif ? i : -1).filter(i => i >= 0)), coupe = (a, b) => {
-    let m = -1, w = machineForte() ? 0.012 : 0.05; const A = L[a % L.length], B = L[b % L.length];
+    let m = -1, w = machineForte() ? 0.022 : 0.05; const A = L[a % L.length], B = L[b % L.length];
     for (let i = a + 1; i < b; i++) { const e = L[i], d = Math.max(distSeg(e.p, A.p, B.p), 0.5 * Math.abs(e.z - A.z - (B.z - A.z) * (i - a) / (b - a))); if (d > w) { w = d; m = i; } }
     if (m > 0) { garde.add(m); coupe(a, m); coupe(m, b); }
   };
@@ -2792,7 +2825,7 @@ function deltaBati(Rb, qMin) {
   const a = Math.min(45, Math.max(0, -qMin)) * DEG, zBras = x => x * Math.tan(a) + S.arm.r0 / Math.cos(a), A = B.arc;
   const za = [0, 1, 2].map(i => { let xm = -1e9; fin.forEach(p => { const [x, t] = loc(i, p); if (x > 0 && Math.abs(t) <= A.w) xm = Math.max(xm, x); }); return zBras(xm) + A.jeu; });
   // contour enrichi des points où l'arrondi des coins et du pied d'une arcade tourne d'un pas égal
-  const pas = pasArc(A.r, Math.PI / 2, 3), tau = Array.from({ length: pas }, (_, i) => i / pas * Math.PI / 2).flatMap(a => [A.w - A.r + A.r * Math.sin(a), A.w + A.pied - A.pied * Math.sin(a)]), C0 = [], N0 = [], Nf = polyNormales(fin);
+  const pas = machineForte() ? 10 : 3, tau = Array.from({ length: pas }, (_, i) => i / pas * Math.PI / 2).flatMap(a => [A.w - A.r + A.r * Math.sin(a), A.w + A.pied - A.pied * Math.sin(a)]), C0 = [], N0 = [], Nf = polyNormales(fin);
   fin.forEach((p, j) => { const h = (j + 1) % fin.length, q = fin[h], u = Nf[j], w = Nf[h], f = []; C0.push(p); N0.push(u);
     for (let i = 0; i < 3; i++) { if (za[i] <= 86) continue; const [x, a] = loc(i, p), b = loc(i, q)[1]; if (x > 0) tau.forEach(v => [v, -v].forEach(y => { if ((a - y) * (b - y) < 0) f.push((y - a) / (b - a)); })); }
     f.sort((a, b) => a - b).forEach(v => { const x = u[0] + v * (w[0] - u[0]), y = u[1] + v * (w[1] - u[1]), l = Math.hypot(x, y); C0.push([p[0] + v * (q[0] - p[0]), p[1] + v * (q[1] - p[1])]); N0.push([x / l, y / l]); }); });
@@ -2842,7 +2875,9 @@ function deltaBati(Rb, qMin) {
   // fonderie : arêtes vives des fentes et de la patte arrondies ; lobes allégés entre la paroi et le siège de chaque bloc (à k = 1, s'il y a la place), une nervure de 10 au milieu
   const vif = L => (p, i) => { const a = L[(i + L.length - 1) % L.length], b = L[(i + 1) % L.length], s = Math.atan2(p[1] - a[1], p[0] - a[0]) - Math.atan2(b[1] - p[1], b[0] - p[0]); return Math.abs(Math.atan2(Math.sin(s), Math.cos(s))) > 0.35; };
   for (let n = 0; n < 3; n++) { const V = P.map(vif(P)); P = P.filter((p, i) => V[i] || ![P.length - 1, 1].some(d => { const j = (i + d) % P.length; return V[j] && Math.hypot(p[0] - P[j][0], p[1] - P[j][1]) < 8; })); }      // l'arrondi a la place de ses tangentes
-  P = coinsRonds(P, P.map(vif(P)).map(v => v ? 7 : 0), machineForte() ? 10 : 4);
+  // les angles vifs au rayon 7 ; les faibles (où la fente quitte le tour) au rayon 40, pour que la tranche du plancher tourne sans arête
+  const mou = P.map((p, i) => { const a = P[(i + P.length - 1) % P.length], b = P[(i + 1) % P.length], s = Math.atan2(p[1] - a[1], p[0] - a[0]) - Math.atan2(b[1] - p[1], b[0] - p[0]); return Math.abs(Math.atan2(Math.sin(s), Math.cos(s))) > 0.16; });
+  P = coinsRonds(P, P.map(vif(P)).map((v, i) => v ? 7 : mou[i] ? 40 : 0), machineForte() ? 10 : 4);
   // La collerette s'arrête là où le plancher la porte encore : retrait à chaque bout d'un tronçon, au bord de la fente du bras
   const porte = p => { let c = false, d = 1e9; P.forEach((a, i) => { const b = P[(i + 1) % P.length]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; d = Math.min(d, distSeg(p, a, b)); }); return c && d > 1.8; };
   const D = { cle: Rb + '|' + qMin, k, C, N, zb, za, tron, plancher: P, trous, W, loc, retrait: 0, lobes: [] }, bouts = tron.length === 3 ? tron.map(ids => deltaAbscisse(D, ids)) : [];
@@ -2891,8 +2926,13 @@ function deltaFonte(D, m12, mat) {
     const demi = (z, s) => env.flatMap((p, i) => { const q = env[(i + 1) % env.length], a = s * (p[1] - z), b = s * (q[1] - z), c = a * b < 0 ? [[p[0] + (q[0] - p[0]) * a / (a - b), z]] : []; return a >= 0 ? [p, ...c] : c; });      // part du voile au-dessus (s = 1) ou au-dessous de z
     for (let i = 0; i < 3; i++) { const [ux, uy] = DELTA_U[i];
       [[76, 1], [44, -1]].forEach(([z, s]) => { const P = demi(z, s); if (P.length < 3 || Math.max(...P.map(p => s * (p[1] - z))) < 6) return;
-        u.repere([...D.W(i, 0, t1), 0], [uy, -ux, 0], [ux, uy, 0]).plaque(P, t1 - t0, { arr: 3 * k, trous: O.filter(o => s * (o[1] - z) > 5 * k + 5).map(([x, y]) => ({ x, y, r: 5 * k, c: 0.6 })) }); });
-      [-1, 1].forEach(s => u.repere([...D.W(i, s * 58 * k - 5, t1 - 1), 0], [ux, uy, 0], [-uy, ux, 0]).plaque(coinsRonds([[0, -8 * k], [6, -8 * k], [27, 42], [0, 42]], [0, 3, 0, 0]), 10, { arr: 2.5 })); }
+        u.repere([...D.W(i, 0, t1), 0], [uy, -ux, 0], [ux, uy, 0]).plaque(P, t1 - t0, { arr: 3 * k, trous: O.filter(o => s * (o[1] - z) > 5 * k + 5).map(([x, y]) => ({ x, y, r: 5 * k, c: 0.6 })) });
+        // congé de fonderie au pied du voile et de ses nervures (rayon 4, DÉDUIT), sauf du côté du bloc, où le plancher est ouvert
+        const zf = s > 0 ? 80 : 40, X = env.flatMap((p, j) => { const q = env[(j + 1) % env.length], a = p[1] - zf, b = q[1] - zf; return a * b <= 0 && a !== b ? [p[0] + (q[0] - p[0]) * a / (a - b)] : []; }), xw = Math.max(0, ...X), xn = 58 * k, tn = t1 + 5 + 21 * (40 + 8 * k) / (42 + 8 * k); if (xw < xn + 12) return;
+        const Pc = coinsRonds(s > 0 ? [[-xw, t0], [xw, t0], [xw, t1], [-xw, t1]] : [[-xw, t0], [xw, t0], [xw, t1], [xn + 5, t1], [xn + 5, tn], [xn - 5, tn], [xn - 5, t1], [-xn + 5, t1], [-xn + 5, tn], [-xn - 5, tn], [-xn - 5, t1], [-xw, t1]], s > 0 ? [0, 0, 3, 3] : [0, 0, 3, 0, 2.5, 2.5, 0, 0, 2.5, 2.5, 0, 3]);
+        u.repere([...D.W(i, 0, 0), 0], [0, 0, 1], [ux, uy, 0]).conge(Pc, zf, 4, s, (p, q) => Math.max(p[1], q[1]) > t0 + 0.5); });
+      [-1, 1].forEach(s => { u.repere([...D.W(i, s * 58 * k - 5, t1 - 1), 0], [ux, uy, 0], [-uy, ux, 0]).plaque(coinsRonds([[0, -8 * k], [6, -8 * k], [27, 42], [0, 42]], [0, 3, 0, 0]), 10, { arr: 2.5 });
+        if (machineForte()) { u.repere([...D.W(i, 0, 0), 0], [0, 0, 1], [ux, uy, 0]); [-1, 1].forEach(c => { const x = s * 58 * k + 5 * c, zb = -8 * k + 2.5; u.congeAngle([[x, t1, zb, 0.05], [x, t1, zb + 3, 1.6], [x, t1, zb + 9, 3], [x, t1, 40, 3]], [0, 1, 0], [c, 0, 0]); }); } }); }
     u.repere();
   });
 }
@@ -2916,12 +2956,12 @@ function deltaRive(D) {
 function deltaCapot(D, oeils, pan, mat) {
   const B = DELTA_BLOC, e = B.paroi, R = B.conge, zH = B.zHaut, [z0, z1] = B.lip, V = B.rive;
   return usine('delta-capot|' + D.cle, mat, u => {
-    const { L, a, plat } = deltaRive(D), nl = L.length, mix = (x, y, k) => x + (y - x) * k, arcs = (r, n) => pasArc(r, Math.PI / 2, n), nh = arcs(R, 6), nb = arcs(2.4, 2), nc = arcs(2, 3), pos = [], nor = [], ix = [], H = rond(0, 0, 40, 48);
+    const { L, a, plat } = deltaRive(D), nl = L.length, mix = (x, y, k) => x + (y - x) * k, arcs = (r, n) => pasArc(r, Math.PI / 2, n), nh = arcs(R, 6), ni = arcs(R - e, 6), nb = arcs(2.4, 2), nc = arcs(2.6, 3), pos = [], nor = [], ix = [], H = rond(0, 0, 40, 48);
     // une colonne par station, du dessus intérieur au dessus extérieur en passant par la rive ; i0 et i1 : rangées du dessous et du dessus plats de la collerette
     let m = 0, i0 = 0, i1 = 0;
     L.forEach(E => { const col = [], mur = (d, z, nr, nz) => col.push([E.p[0] + d * E.n[0], E.p[1] + d * E.n[1], z, nr * E.n[0], nr * E.n[1], nz]), lev = mix(V.b, B.lev, E.k), r1 = mix(2.4, 1.2, E.k), r2 = mix(1.8, 1.8, E.k), rf = mix(1.1, 1.95, E.k), ep = z1 - z0;
       const rive = (h, d) => { const o = a(E.s + h * E.m[0], d); col.push([...o.p, E.z + h * E.m[1]]); };
-      for (let q = nh; q >= 0; q--) { const f = (1 - q / nh) * Math.PI / 2; mur(-R + (R - e) * Math.sin(f), zH - R + (R - e) * Math.cos(f), -Math.sin(f), -Math.cos(f)); }
+      for (let q = ni; q >= 0; q--) { const f = (1 - q / ni) * Math.PI / 2; mur(-R + (R - e) * Math.sin(f), zH - R + (R - e) * Math.cos(f), -Math.sin(f), -Math.cos(f)); }
       mur(-e, E.z + V.a * E.m[1], -1, 0);
       for (let q = 0; q <= 3; q++) { const f = q * Math.PI / 6; rive(1.2 - 1.2 * Math.sin(f), -e + 1.2 - 1.2 * Math.cos(f)); } i0 = col.length - 1;
       for (let q = 0; q <= nb; q++) { const f = q / nb * Math.PI / 2; rive(r1 - r1 * Math.cos(f), lev - r1 + r1 * Math.sin(f)); }
@@ -2966,13 +3006,14 @@ function piecesDelta(M, P) {
   grp(G, 'delta_joint_vis_capot').add(aux('delta-jv1', M.rubber, u => bague(u, 3.3, 6, 0, 1.2)), aux('delta-jv2', pxm('pom'), u => bague(u, 3.2, 6, 1.2, 2.4)));
   D.tron.forEach((ids, n) => root.add(pose(usine('delta-cordon|' + n + cle, M.rubber, u => {
     const A = deltaAbscisse(D.joint, ids), [, gp] = B.gorge, no = machineForte() ? 20 : 12, ovale = (s, f) => Array.from({ length: no }, (_, i) => { const a = i / no * 2 * Math.PI; return [...A.at(s, B.cordon + 3.3 * f * Math.cos(a)), z1 - 6 - gp / 2 + gp / 2 * f * Math.sin(a)]; });
-    u.boudin([ovale(0.5, 0.05), ovale(1, 0.6), ovale(2.6, 0.95), ...A.S.filter(s => s > 4 && s < A.T - 4).map(s => ovale(s, 1)), ovale(A.T - 2.6, 0.95), ovale(A.T - 1, 0.6), ovale(A.T - 0.5, 0.05)]);
+    const ne = machineForte() ? 8 : 3, bout = Array.from({ length: ne }, (_, i) => { const a = (i + 0.3) / ne * Math.PI / 2; return [0.5 + 3 * (1 - Math.cos(a)), Math.sin(a)]; });
+    u.boudin([...bout.map(([s, f]) => ovale(s, f)), ...A.S.filter(s => s > 4 && s < A.T - 4).map(s => ovale(s, 1)), ...bout.reverse().map(([s, f]) => ovale(A.T - s, f))]);
   }), 'delta_joint_creux')));
   // Regard du capot (DÉDUIT) : couvercle rond, joint plat, six vis M4 noyées. Trois anneaux de levage DIN 580 M10 (Ø 45 dehors, 25 dedans, 45 de haut, embase Ø 25) sur leurs bossages.
   const vt = polaire(47, [30, 90, 150, 210, 270, 330]);
-  grp(G, 'delta_trappe').add(at(usine('delta-trappe', M.usin, u => u.plaque(cercle(0, 0, 54, 64), 6, { c: 1.2, trous: vt.map(([x, y]) => ({ x, y, r: 2.2, R: 3.9, h: 4.4 })) })), 0, 0, zH + 1.2),
-    at(usine('delta-trappe-joint', M.rubber, u => u.plaque(cercle(0, 0, 53, 64), 1.2, { c: 0.2, trous: [{ x: 0, y: 0, r: 41, c: 0 }, ...vt.map(([x, y]) => ({ x, y, r: 2.4, c: 0 }))] })), 0, 0, zH), ...lotVis(M, 4, 0, vt.map(p => [...p, zH + 2.8])));
-  grp(G, 'delta_anneau').add(...P.oeils.map(([x, y]) => at(usine('delta-anneau', M.metal, u => { u.tour([[0, 0], [12.5, 0], [12.5, 3, 1], [7.5, 7, 2], [6, 9], [0, 9]], { n: 28 }); u.ajoute(new THREE.TorusGeometry(17.5, 5, 12, 36).rotateX(Math.PI / 2).translate(0, 0, 22.5)); }), x, y, zH + 4)));
+  grp(G, 'delta_trappe').add(at(usine('delta-trappe', M.usin, u => u.plaque(rond(0, 0, 54, 64), 6, { c: 1.2, trous: vt.map(([x, y]) => ({ x, y, r: 2.2, R: 3.9, h: 4.4 })) })), 0, 0, zH + 1.2),
+    at(usine('delta-trappe-joint', M.rubber, u => u.plaque(rond(0, 0, 53, 64), 1.2, { c: 0.2, trous: [{ x: 0, y: 0, r: 41, c: 0 }, ...vt.map(([x, y]) => ({ x, y, r: 2.4, c: 0 }))] })), 0, 0, zH), ...lotVis(M, 4, 0, vt.map(p => [...p, zH + 2.8])));
+  grp(G, 'delta_anneau').add(...P.oeils.map(([x, y]) => at(usine('delta-anneau', M.metal, u => { u.tour([[0, 0], [12.5, 0], [12.5, 3, 1], [7.5, 7, 2], [6, 9], [0, 9]], { n: 28 }); u.ajoute(new THREE.TorusGeometry(17.5, 5, machineForte() ? 32 : 12, machineForte() ? 84 : 36).rotateX(Math.PI / 2).translate(0, 0, 22.5)); }), x, y, zH + 4)));
   // ----- 2. Fixation du robot [ABB-MAN] § 2.4.5, p. 62-65, fig. p. 64 : vis M12, rondelle d'étanchéité caoutchouc / métal, 70 N·m, à travers une platine de 20 mm -----
   // Le robot réel pend à trois vis M12 (cercle de R 370), qui traversent la platine du cadre du client (« 20 +5/0 ») et se vissent dans trois bossages de sa base. L'atelier le tient par une
   // seule patte, appuyée contre la poutre basse du portique, dont le dessus est 20 mm au-dessus de la patte : on y pose deux platines (DÉDUIT : 20 mm, comme la cote du manuel ; 100 × 43), soudées à la
@@ -3065,8 +3106,8 @@ function deltaCarte(M, pcb) {
     tube([[-7.2, 19.4, zt + 9], [-5.4, 19.6, zt + 9.4], [-3.6, 19.2, zt + 8], [-3.2, 19, zt + 5]], 0.55, pxm('silR'), 24), tube([[-7.2, 17, zt + 7.4], [-5, 17.6, zt + 8.2], [-3, 20, zt + 8.6], [-2, 21.2, zt + 5]], 0.55, pxm('rubber'), 24), ...lotVis(M, 3, 0, vis4.map(p => [...p, zt])));
   return g;
 }
-// Moletage d'un écrou de connecteur, de près seulement : n stries sur un anneau de rayon r et de longueur L, à partir de z
-const deltaMol = (u, r, z, L, n = 48) => machineForte() ? u.plaque(Array.from({ length: 2 * n }, (_, k) => { const a = k / n * Math.PI, q = k % 2 ? r + 0.05 : r + 0.5; return [q * Math.cos(a), q * Math.sin(a)]; }), L, { z, c: 0.35 }) : u;
+// Moletage droit d'un écrou de connecteur, de près seulement : n côtes à sommet plat sur un anneau de rayon r et de longueur L, à partir de z
+const deltaMol = (u, r, z, L, n = 48) => machineForte() ? u.plaque(contourMolete(r + 0.05, r + 0.5, n), L, { z, c: 0.35 }) : u;
 // Gorges d'un manchon souple, de près seulement : n bourrelets de (r0, z0) à (r1, z1), sur une machine forte ; ailleurs, le cône lisse (r1, z1)
 const deltaGorges = (r0, z0, r1, z1, n) => machineForte() ? Array.from({ length: n }, (_, k) => [[0.08, 0], [0.52, 0], [0.6, 0.55], [0.94, 0.55]].map(([q, e]) => { const f = (k + q) / n; return [r0 + (r1 - r0) * f - e, z0 + (z1 - z0) * f, 0.15]; })).flat() : [[r1, z1]];
 // Tissu de carbone sergé 2×2 des bras supérieurs du Delta ([ABB-MAN] p. 254 : « Upper arms, tube bars : carbon fiber »). Dessiné à l'exécution, sans fichier embarqué : une tuile de 16 × 16
@@ -3103,8 +3144,8 @@ function deltaBras(M, L) {
   const sec = (x, dh, w, r) => deltaOvale(x, H(x) - dh, w, r), tenon = (u, x, s, col) => { const o = X => sec(X, 3.45, 11.55, 9.3), i = X => sec(X, 7.5, 7.5, 5.2), a = col ? x : x + s * 0.02; (col ? u.couronne(col, o(x), [s, 0, 0]) : u.disque(o(a), [-s, 0, 0])).peau([o(a), o(x + s * lt)]).couronne(o(x + s * lt), i(x + s * lt), [s, 0, 0]).peau([i(x + s * lt), i(x + s * 0.3)], { dedans: true }).disque(i(x + s * 0.3), [s, 0, 0]); };
   // moyeu : Ø 64 × 40, six vis M6 sur Ø 48 au fond d'un lamage fermé par le cache, puis la patte qui reçoit le tube
   const moyeu = fi(usine(n + 'm', M.usin, u => {
-    u.repere([0, 20, 0], [0, -1, 0], [1, 0, 0]).plaque(cercle(0, 0, S.hub.r, 72), S.hub.h, { arr: 1.2, poches: [{ P: cercle(0, 0, 30, 72), h: 11, f: 0.8, c: 0.3, dans: [cercle(0, 0, 11, 32), ...vis.map(([x, y]) => cercle(x, y, 3.3, 16))] }] }).repere();
-    const fin = A => A.flatMap((p, i) => { const q = A[(i + 1) % A.length], n = Math.abs(q[2] - p[2]) > 12 ? 8 : 1; return Array.from({ length: n }, (_, j) => p.map((c, k) => c + (q[k] - c) * j / n)); });      // côtés droits redivisés : le dos suit le rond du moyeu
+    u.repere([0, 20, 0], [0, -1, 0], [1, 0, 0]).plaque(rond(0, 0, S.hub.r, 72), S.hub.h, { arr: 1.2, poches: [{ P: rond(0, 0, 30, 72), h: 11, f: 0.8, c: 0.3, dans: [rond(0, 0, 11, 32), ...vis.map(([x, y]) => rond(x, y, 3.3, 16))] }] }).repere();
+    const fin = A => A.flatMap((p, i) => { const q = A[(i + 1) % A.length], n = Math.abs(q[2] - p[2]) > 12 ? machineForte() ? 16 : 8 : 1; return Array.from({ length: n }, (_, j) => p.map((c, k) => c + (q[k] - c) * j / n)); });      // côtés droits redivisés : le dos suit le rond du moyeu
     const b0 = sec(x0 - 0.8, 0, 15, 11), b = fin(b0), a = fin(sec(24, 0.2, 15, 11)).map(p => [Math.sqrt(32.02 ** 2 - p[2] * p[2]), p[1], p[2]]); const e = sec(x0, 0.8, 14.2, 10.2), m = a.length;
     for (let k = 0; k < m / 2 - 1; k++) { const L = [a[k], a[k + 1], a[m - 2 - k], a[m - 1 - k]], v = [-1, 0, 0]; u.tri(L[0], L[1], L[2], v, v, v); u.tri(L[0], L[2], L[3], v, v, v); }      // dos du raccord, contre le moyeu : deux solides posés l'un sur l'autre, sans se recouvrir, et l'écorché les coupe net
     u.peau([a, b]).peau([b0, e]); tenon(u, x0, 1, e);
@@ -3115,7 +3156,7 @@ function deltaBras(M, L) {
     const kv = Math.max(1, Math.round(v[m.length] / 44.8)) * 44.8 / v[m.length]; u.peau(A, { uv: (j, k) => [A[j][0][0], v[k] * kv] }).peau(B, { dedans: true }); [0, 1].forEach(j => u.couronne(A[j], B[j], [j ? 1 : -1, 0, 0]));
   }), 'delta_bras');
   const coude = fi(usine(n + 'c', M.usin, u => {
-    const h = H(x1), P = [[x1, -h], [L - 44.5, -H(L - 44.5)], [L - 44.5, -0.8], ...Array.from({ length: 28 }, (_, k) => { const a = (183 + k * 9.8) * DEG; return [L + S.arm.r1 * Math.cos(a), S.arm.r1 * Math.sin(a)]; }), [x1, h]];
+    const h = H(x1), nt = Math.max(27, pasArc(S.arm.r1, 264.6 * DEG, 27)), P = [[x1, -h], [L - 44.5, -H(L - 44.5)], [L - 44.5, -0.8], ...Array.from({ length: nt + 1 }, (_, k) => { const a = (183 + k / nt * 264.6) * DEG; return [L + S.arm.r1 * Math.cos(a), S.arm.r1 * Math.sin(a)]; }), [x1, h]];
     u.repere([0, 15, 0], [0, -1, 0], [1, 0, 0]).plaque(coinsRonds(P, P.map((_, i) => [3.4, 4, 4][i] || (i === P.length - 1 ? 3.4 : 0))), S.arm.t, { arr: 3.2, trous: [{ x: L, y: 0, r: 8.56, n: 36, c: 0.6 }] }).repere();
     tenon(u, x1, -1);
   }), 'delta_coude');
@@ -3130,24 +3171,27 @@ const deltaAxe = (u, demi) => { const y = DELTA_W / 2 - 7.42, D = [[0, -y], [4.2
 const DELTA_BILLE = 8.5, DELTA_RESSORT = 36;              // rayon des billes ; distance du ressort au centre des billes
 function deltaTige(M, L) {
   const S = DELTA_SITE, g = new THREE.Group(), n = '|' + L, bouts = f => u => [-1, 1].forEach(s => f(u, p => [p[0], s * (L / 2 - p[1]), p[2]], -s)), arcR = (R, a0, a1, m) => Array.from({ length: m + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / m) * DEG; return [R * Math.cos(a), R * Math.sin(a)]; });
-  g.add(new THREE.Mesh(geo('delta-tube' + n, () => new THREE.CylinderGeometry(S.rodR, S.rodR, L - 33, pans(20), 1, true)), M.carbon),
+  g.add(new THREE.Mesh(geo('delta-tube' + n, () => new THREE.CylinderGeometry(S.rodR, S.rodR, L - 43, pans(20), 1, true)), M.carbon),
     fi(usine('delta-chape' + n, M.usin, bouts((u, p, d) => {
-      u.repere(p([-1, 0, 0]), [1, 0, 0], [0, d, 0]).plaque(enveloppe([[0, 0, S.ballR - 0.1], [18, 0, 6.2]], 40), 4.4, { c: 0.5, trous: [{ x: 0, y: 0, r: 9.75, n: 32, c: 0.2 }] })
-        .plaque(coinsRonds([[10.1, -5.4], [17, -6.2], [17, 6.2], [10.1, 5.4]], 1.5, 3), 6.6, { arr: 1.8 });
-      u.repere(p([0, 0, 0]), [1, 0, 0]).tour([...arcR(S.ballR - 0.1, 18, 90, 7), ...arcR(9.7, 90, 20, 5)], { n: 32 });                              // calotte
-      u.repere(p([0, 0, 0]), [0, d, 0]).tour([[0, 12.2], [4.8, 12.2], [6.2, 14.4], [6.2, 45.4, 0.4], [5.8, 46.2], [5.62, 46.2], [5.62, 16.2], [0, 16.2]], { n: 20 });         // fût, percé pour le tube
+      u.repere(p([-1, 0, 0]), [1, 0, 0], [0, d, 0]).plaque(enveloppe([[0, 0, S.ballR - 0.1], [18, 0, 6.2]], pansR(S.ballR, 40)), 4.4, { arr: 0.8, trous: [{ x: 0, y: 0, r: 9.75, n: 32, c: 0.2 }] });
+      u.repere(p([0, 0, 0]), [1, 0, 0]).tour([...arcR(S.ballR - 0.1, 18, 90, pasArc(S.ballR, 1.26, 7)), ...arcR(9.7, 90, 20, pasArc(9.7, 1.23, 5))], { n: 32 });                              // calotte
+      u.repere(p([0, 0, 0]), [0, d, 0]).tour([[0, 20.05], [6.2, 20.05], [6.2, 45.4, 0.4], [5.8, 46.2], [5.62, 46.2], [5.62, 21.2], [0, 21.2]], { n: 20 });         // fût, percé pour le tube
+      const nk = pansR(6.2, 20), nm = machineForte() ? 14 : 4, col = [];
+      for (let m = 0; m <= nm; m++) { const f = m / nm, g = f * f * (3 - 2 * f), y = 10.45 + 9.6 * f, w = 5.4 + 0.8 * g, x0 = -0.95 - 5.25 * g, x1 = 3.3 + 2.9 * g, e = 2 + 6 * (1 - g) ** 1.5;       // section : superellipse, de presque rectangulaire (contre la bague) à ronde (le fût)
+        col.push(Array.from({ length: nk }, (_, k) => { const a = k / nk * 2 * Math.PI, c = Math.cos(a), q = Math.sin(a), h = (Math.abs(c) ** e + Math.abs(q) ** e) ** (-1 / e); return p([(x0 + x1) / 2 + (x1 - x0) / 2 * h * c, y, w * h * q]); })); }
+      u.repere().peau(col).disque(col[0], [0, -d, 0]);
       [-1, 1].forEach(z => u.repere(p([0, DELTA_RESSORT, 0]), [0, 0, z]).tour([[0, 6.05], [3, 6.05], [3, 6.9], [1.9, 6.9], [1.9, 10.6, 0.4], [0, 10.6]], { n: 14 }));                 // ergots
     })), 'delta_chape'),
-    fi(usine('delta-bague' + n, pxm('pom'), bouts((u, p) => u.repere(p([0, 0, 0]), [1, 0, 0]).tour([[8.53, -1.7], [10.3, -1.7, 0.3], [10.3, -1.02], [9.6, -1.02], [9.42, 1.9], [8.5, 4.4], [7.32, 4.4], [7.99, 3], [8.47, 1], [8.53, -0.2]], { n: 32 }))), 'delta_bague'));
+    fi(usine('delta-bague' + n, pxm('pom'), bouts((u, p) => u.repere(p([0, 0, 0]), [1, 0, 0]).tour([[8.53, -1.7], [10.3, -1.7, 0.3], [10.3, -1.02], [9.6, -1.02], [9.42, 1.9], [8.5, 4.4], ...arcR(8.53, 31.06, 0, pasArc(8.53, 0.54, 3))], { n: 32 }))), 'delta_bague'));
   return g;
 }
 // Ressort d'un parallélogramme ([ABB-MAN] § 3.3.9, fig. p. 117 : crochets, ressort, soufflet de caoutchouc) : deux chapes à crochets pris sur les ergots des barres, un ressort de traction sous un
 // soufflet. Il tire les deux barres l'une vers l'autre et tient les bagues sur les billes. Repère : x le long du ressort, z le long des ergots, y vers le milieu des barres. Cotes DÉDUITES.
 function deltaRessort(K, M) {
   const g = new THREE.Group(), w = DELTA_W / 2, a = (r, d0, d1, n) => Array.from({ length: n + 1 }, (_, i) => { const t = (d0 + (d1 - d0) * i / n) * DEG; return [w + r * Math.cos(t), r * Math.sin(t)]; });
-  const crochet = [[23, -3.4], [w - 4, -4.2], [w - 1.95, -4], ...a(1.95, 180, 0, 6), [w + 1.95, -2.8], ...a(4.4, -33, 100, 7), [w - 5, 4.2], [23, 3.4]];
+  const crochet = [[23, -3.4], [w - 4, -4.2], [w - 1.95, -4], ...a(1.95, 180, 0, pasArc(1.95, Math.PI, 6)), [w + 1.95, -2.8], ...a(4.4, -33, 100, pasArc(4.4, 2.32, 7)), [w - 5, 4.2], [23, 3.4]];
   g.add(usine('delta-crochets', M.metal, u => [-1, 1].forEach(s => { [7.15, -9.35].forEach(z => u.repere([0, 0, z]).plaque(crochet.map(([x, y]) => [s * x, y]), 2.2, { c: 0.35 })); u.repere([s * 20, 0, 0], [s, 0, 0], [0, 1, 0]).plaque(pxRR(7, 18.7, 1.4), 4.5, { c: 0.4 }).tour([[0, -3], [3.4, -3], [3.4, 0], [0, 0]], { n: 14 }); })));
-  const f = usine('delta-soufflet', M.rubber, u => u.repere([0, 0, 0], [1, 0, 0]).tour([[0, -17.8], [4.6, -17.8], [5, -17], ...Array.from({ length: 37 }, (_, i) => [5.65 - 0.75 * Math.cos(i / 3 * Math.PI), -16 + i * 32 / 36]), [5, 17], [4.6, 17.8], [0, 17.8]], { n: 18 })); f.userData.coupe = 'verre'; g.add(f);
+  const nf = machineForte() ? 3 : 1, f = usine('delta-soufflet', M.rubber, u => u.repere([0, 0, 0], [1, 0, 0]).tour([[0, -17.8], [4.6, -17.8], [5, -17], ...Array.from({ length: 36 * nf + 1 }, (_, i) => [5.65 - 0.75 * Math.cos(i / nf / 3 * Math.PI), -16 + i * 32 / 36 / nf]), [5, 17], [4.6, 17.8], [0, 17.8]], { n: 18 })); f.userData.coupe = 'verre'; g.add(f);
   const h = helix(3.3, 32, 11, 0.7, M.metal); h.rotation.y = Math.PI / 2; h.position.x = -16; ecorcheSeul(K, 0, g).add(h);
   return g;
 }
@@ -3155,12 +3199,12 @@ function deltaRessort(K, M) {
 // voile de 11 creusé entre les barres (les barres d'avant-bras y passent), trois bossages Ø 15 où passent les axes. Dessous, un centrage Ø 17,6 et trois taraudages M4 reçoivent l'outil.
 const deltaVisPlateau = () => polaire(14, [30, 150, 270]);
 function deltaPlateau(M, Rp) {
-  const S = DELTA_SITE.plate, xb = Rp - 5.6, zt = S.hubZ + S.hubH, tourne = (i, x, y) => { const [c, s] = DELTA_U[i]; return [x * c - y * s, x * s + y * c]; }, m4 = polaire(14, [90, 210, 330]);
+  const S = DELTA_SITE.plate, xb = Rp - 5.6, zt = S.hubZ + S.hubH, tourne = (i, x, y) => { const [c, s] = DELTA_U[i]; return [x * c - y * s, x * s + y * c]; }, m4 = polaire(14, [90, 210, 330]), nv = machineForte() ? 30 : 12;
   return usine('delta-plateau|' + Rp, M.usin, u => {
-    const P = [0, 1, 2].flatMap(i => { const a = tourne(i, xb, 23), b = tourne((i + 1) % 3, xb, -23), l = Math.hypot(a[0] + b[0], a[1] + b[1]), c = [(a[0] + b[0]) / l, (a[1] + b[1]) / l].map(v => v * Math.max(8, 60 - l / 2)); return Array.from({ length: 13 }, (_, k) => { const t = k / 12, q = 1 - t; return [0, 1].map(m => q * q * a[m] + 2 * q * t * c[m] + t * t * b[m]); }); });
-    const jour = i => coinsRonds([[25.5, -5], [xb - 4.5, -14], [xb - 4.5, 14], [25.5, 5]].map(p => tourne(i, ...p)), 3, 4);
+    const P = [0, 1, 2].flatMap(i => { const a = tourne(i, xb, 23), b = tourne((i + 1) % 3, xb, -23), l = Math.hypot(a[0] + b[0], a[1] + b[1]), c = [(a[0] + b[0]) / l, (a[1] + b[1]) / l].map(v => v * Math.max(8, 60 - l / 2)); return Array.from({ length: nv + 1 }, (_, k) => { const t = k / nv, q = 1 - t; return [0, 1].map(m => q * q * a[m] + 2 * q * t * c[m] + t * t * b[m]); }); });
+    const jour = i => coinsRonds([[25.5, -5], [xb - 4.5, -14], [xb - 4.5, 14], [25.5, 5]].map(p => tourne(i, ...p)), 3, machineForte() ? 0 : 4);
     u.plaque(P, 11, { z: -5.5, arr: 1.8, trous: [{ x: 0, y: 0, r: 18, c: 0, n: 48 }], poches: [0, 1, 2].map(i => ({ P: jour(i), c: 1 })) });
-    u.plaque(cercle(0, 0, S.hubR, 64), zt + 5.5, { z: -5.5, arr: 1.6, trous: [{ x: 0, y: 0, r: 8.8, prof: 2.9, bas: true, n: 36, c: 0.4 }, ...m4.map(([x, y]) => ({ x, y, r: 1.7, prof: 8, bas: true, n: 12, c: 0.3 })), ...deltaVisPlateau().map(([x, y]) => ({ x, y, r: 3.9, prof: 4.4, c: 0.3 }))] });
+    u.plaque(rond(0, 0, S.hubR, 64), zt + 5.5, { z: -5.5, arr: 1.6, trous: [{ x: 0, y: 0, r: 8.8, prof: 2.9, bas: true, n: 36, c: 0.4 }, ...m4.map(([x, y]) => ({ x, y, r: 1.7, prof: 8, bas: true, n: 12, c: 0.3 })), ...deltaVisPlateau().map(([x, y]) => ({ x, y, r: 3.9, prof: 4.4, c: 0.3 }))] });
     for (let i = 0; i < 3; i++) u.repere([...tourne(i, Rp, 0), 0], [-DELTA_U[i][1], DELTA_U[i][0], 0]).tour([[5.06, -24], [S.barR, -24, 0.8], [S.barR, 24, 0.8], [5.06, 24]], { n: 36 });
   });
 }
@@ -3172,7 +3216,7 @@ function deltaPlateau(M, Rp) {
 // θ > 0 fait donc descendre le bras, comme dans DELTA.fk. Les longueurs (Rb, Rp, La, Lb) sont lues dans DELTA À LA CONSTRUCTION : quand l'étudiant change un paramètre, le modèle est reconstruit (rebuildBody).
 function buildDelta(M, K) {
   const R = DELTA, S = DELTA_SITE, root = new THREE.Group(), hw = DELTA_W / 2; root.userData.seg = 0; Usinage.filets = !!K.insp && machineForte();
-  const up = V3(0, 0, 1), yAx = V3(0, 1, 0), bas = new THREE.Matrix4();
+  const up = V3(0, 0, 1), yAx = V3(0, 1, 0), bas = new THREE.Matrix4(), acierB = K.live && machineForte() ? pxm('chrome') : M.metal;      // billes polies
   const ball = geo('delta-ball', () => new THREE.SphereGeometry(DELTA_BILLE, pans(24), pans(16))), rodG = geo('delta-rod', () => new THREE.CylinderGeometry(S.rodR, S.rodR, 1, pans(14)));
   const ears = deltaEars(R.Rb), earsP = [], pivs = [], swings = [], elbows = [], ballsE = [], ballsP = [], rods = [];      // oreilles du carter : mêmes cercles que ceux que DELTA.paramErrors vérifie
   const D = deltaBatiVu(R.Rb, R.joints[0].min), kB = D.k;                                                         // bâti, capot et échelle des blocs (DELTA_BLOC)
@@ -3198,11 +3242,11 @@ function buildDelta(M, K) {
       g.add(usine('delta-rondelles', M.metal, u => bras.vis.forEach(([x, z]) => u.repere([x, -9, z], [0, -1, 0]).tour([[3.2, 0], [6, 0], [6, 1.6, 0.2], [3.2, 1.6]], { n: 20 }))), ...lotVis(M, 6, 40, bras.vis.map(([x, z]) => [x, -10.6, z]), [0, -1, 0]));
     }
     const el = at(new THREE.Object3D(), R.La, 0, 0); sw.add(el); elbows.push(el);                // le coude Eᵢ lui-même
-    [-1, 1].forEach(s => { const b = at(new THREE.Mesh(ball, M.metal), R.La, s * hw, 0); sw.add(fi(b, 'rotule')); ballsE.push(b); });
+    [-1, 1].forEach(s => { const b = at(new THREE.Mesh(ball, acierB), R.La, s * hw, 0); sw.add(fi(b, 'rotule')); ballsE.push(b); });
     // Plateforme : barre d'attache selon tᵢ à Rp de l'axe, une rotule à chaque bout (les attaches Pᵢ ± (w/2)·tᵢ)
     const att = new THREE.Group(); att.rotation.z = Math.atan2(uy, ux); plat.add(att);          // son axe y local est tᵢ
     att.add(fi(at(usine('delta-axe-plateau', M.metal, u => deltaAxe(u.repere([0, 0, 0], [0, 1, 0]), DELTA_AXE.plateau)), R.Rp, 0, 0), 'delta_barre'));
-    [-1, 1].forEach(s => { const b = at(new THREE.Mesh(ball, M.metal), R.Rp, s * hw, 0); att.add(fi(b, 'rotule')); ballsP.push(b); earsP.push([R.Rp * ux + s * hw * tx, R.Rp * uy + s * hw * ty, S.platR]); });
+    [-1, 1].forEach(s => { const b = at(new THREE.Mesh(ball, acierB), R.Rp, s * hw, 0); att.add(fi(b, 'rotule')); ballsP.push(b); earsP.push([R.Rp * ux + s * hw * tx, R.Rp * uy + s * hw * ty, S.platR]); });
     // Repères d'articulation : arc de θᵢ, étiquette de valeur, trièdre du bras (niveau « Approfondi »)
     K.joint(i, root, { pos: [bx - 46 * tx, by - 46 * ty, 0], axis: [tx, ty, 0], d0: [ux, uy, 0], r: 150, lab: [bx - 46 * tx + 170 * ux, by - 46 * ty + 170 * uy, 55] });
     K.triad(sw, 70);

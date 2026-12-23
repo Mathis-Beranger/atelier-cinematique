@@ -71,7 +71,8 @@ function pxRev(prof, mat, o = {}) {
     P = pxRound(P, o.f ?? 0.6);
     const g = new THREE.LatheGeometry(P.map(p => new THREE.Vector2(Math.max(p[0], 0), p[1])), o.seg < 10 ? o.seg : pans(o.seg || 40)).rotateX(Math.PI / 2);      // moins de 10 pans : un écrou, pas un rond
     if (o.ax === 'x') g.rotateY(Math.PI / 2); else if (o.ax === 'y') g.rotateX(-Math.PI / 2);
-    return g;
+    if (!(o.seg < 10)) return g;
+    const h = g.toNonIndexed(); h.computeVertexNormals(); return h;                              // facettes planes : sinon un six pans serait éclairé comme un rond
   }), mat);
 }
 // Tôle ou plaque extrudée : contour [[x, y], …] (sens trigonométrique), épaisseur d centrée, biseau o.b, trous ronds o.holes [[x, y, r], …], découpes polygonales o.cuts [[[x, y], …], …].
@@ -269,7 +270,7 @@ function pxVisseuse(live, M, H) {
   g.add(pxRev([[6.2, 9.5], [7, 11], [10, 15], [10.6, 21.2]], mat('steelS'), { f: 0.4 }));
   const rotor = new THREE.Group(); g.add(rotor); g.userData.rotor = rotor;                                   // ce qui tourne : porte-embout et embout
   rotor.add(pxRev([[3.4, 5.5], [4.6, 6.2], [4.6, 9.5]], mat('steel'), { f: 0.2, seg: 24 }), pxBox(1.4, 2.6, 2.8, mat('oxide'), 4.4, 0, 7.8, 0.3));   // plat d'entraînement : la rotation se voit
-  rotor.add(at(new THREE.Mesh(geo('pxbit', () => { const p = [new THREE.Vector2(0, 0), new THREE.Vector2(0.9, 0), new THREE.Vector2(1.9, 1.6), new THREE.Vector2(1.9, 6), new THREE.Vector2(0, 6)]; return new THREE.LatheGeometry(p, 6).rotateX(Math.PI / 2); }), mat('oxide')), 0, 0, 0));
+  rotor.add(at(new THREE.Mesh(geo('pxbit', () => { const p = [new THREE.Vector2(0, 0), new THREE.Vector2(0.9, 0), new THREE.Vector2(1.9, 1.6), new THREE.Vector2(1.9, 6), new THREE.Vector2(0, 6)]; const g = new THREE.LatheGeometry(p, 6).rotateX(Math.PI / 2).toNonIndexed(); g.computeVertexNormals(); return g; }), mat('oxide')), 0, 0, 0));
   for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; g.add(pxVis(1.9, [15.5 * Math.cos(a), 15.5 * Math.sin(a), H - 4.2], [0, 0, -1], mat('oxide'), mat('hole'))); }
   if (live) {   // presse-étoupe et câble moteur, voyant d'état
     g.add(at(pxDir(pxRev([[4.2, 0], [4.2, 4], [3.2, 5], [3.2, 8]], mat('abs'), { f: 0.3, seg: 16 }), [0, 1, 0]), 0, 13.4, 47), pxTuyau([[0, 21, 47], [0, 27, 49], [0, 29, 58], [0, 24, H + 14]], 2.4, mat('puN')));
@@ -310,7 +311,9 @@ function pxVentouseDelta(live, M, len) {
 // Outils des bras plans : vanne de dépose de colle, seringue de pâte à braser, pistolet automatique de peinture, ventouse au bout de la tige du vérin
 function pxOutilsPlans(live, M, zh, yh = 10) {
   const mat = pxLive(live, M), mk = () => new THREE.Group();
-  const hose = (g, y, z, m) => { if (live) g.add(pxTuyau([[0, y, z], [0, y + 6, z + 3], [0, y + 9, z + 22], [0, yh + 2, zh - 40], [0, yh, zh + 2]], 1.6, mat(m))); };
+  // tuyau d'un raccord de côté au dessous du bras ; bras bas (3R) : une boucle en tire-bouchon, qui ne se croise pas (la place manque pour un coude simple au rayon du tuyau)
+  const boucle = (y, z, yb) => courbeCable([0, y, z], [15, Math.sign(y) * 37, 0], [0, yb, zh + 2], [-15, 0, -68], 16);
+  const hose = (g, y, z, m) => { if (live) g.add(pxTuyau(zh < 100 ? boucle(y, z, yh) : [[0, y, z], [0, y + 6, z + 3], [0, y + 9, z + 22], [0, yh + 2, zh - 40], [0, yh, zh + 2]], 1.6, mat(m))); };
   const glue = mk();     // vanne à pointeau : aiguille inox, embase Luer, corps en aluminium, arrivée de colle
   glue.add(pxRev([[0.5, 0], [0.9, 0.6], [0.9, 9]], mat('steel'), { f: 0.05, seg: 10 }), pxRev([[2, 9], [3.3, 10.5], [3.3, 13.5], [2.6, 15]], mat('amber'), { f: 0.3, seg: 16 }),
     pxRev([[4.6, 15], [8, 17.5], [8, 31], [7, 32]], mat('alu'), { f: 0.5, seg: 32 }), pxRev([[8.3, 20], [8.3, 22]], mat('aluB'), { f: 0.2, seg: 32 }));
@@ -324,7 +327,7 @@ function pxOutilsPlans(live, M, zh, yh = 10) {
   spray.add(pxRev([[0.8, 0], [1.6, 1.2], [1.6, 4]], mat('steel'), { f: 0.1, seg: 12 }), pxRev([[4.4, 2.5], [7.4, 4], [7.4, 9.5], [6.6, 10.4]], mat('brass'), { f: 0.3, seg: 32 }),
     pxBox(3, 2.6, 4.6, mat('brass'), 6, 0, 2.8, 0.5), pxBox(3, 2.6, 4.6, mat('brass'), -6, 0, 2.8, 0.5),
     pxRev([[6.2, 10.4], [8.6, 12], [8.6, 30], [7.4, 31.4]], mat('alu'), { f: 0.5, seg: 32 }), pxRev([[8.9, 14], [8.9, 16.4]], mat('aluR'), { f: 0.2, seg: 32 }));
-  if (live) spray.add(pxRaccord([0, 8.6, 20], [0, 1, 0], mat, { r: 2, ring: 'pp' }), pxRaccord([0, -8.6, 24], [0, -1, 0], mat, { r: 2, ring: 'absG' }), pxTuyau([[0, -14.6, 24], [0, -20, 27], [0, -21, 50], [0, -13, zh - 30], [0, -10, zh + 2]], 1.6, mat('puN')));
+  if (live) spray.add(pxRaccord([0, 8.6, 20], [0, 1, 0], mat, { r: 2, ring: 'pp' }), pxRaccord([0, -8.6, 24], [0, -1, 0], mat, { r: 2, ring: 'absG' }), pxTuyau(zh < 100 ? boucle(-14.6, 24, -10) : [[0, -14.6, 24], [0, -20, 27], [0, -21, 50], [0, -13, zh - 30], [0, -10, zh + 2]], 1.6, mat('puN')));
   hose(spray, 14.6, 20, 'pu');
   const cup = mk();      // ventouse à soufflet (nitrile noir) au bout de la tige chromée du vérin
   const sf = pxSoufflet(13, 0, mat('nbr')); cup.userData.ecrase = pxEcrase(sf, 0);
