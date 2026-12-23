@@ -23,7 +23,7 @@ function ct3Mannequin(z) {      // la face touchée est en x = 0, le corps du c�
 PHYS_LABS.couple.m3 = {
   R: 1.86, tgt: [-0.25, 0.6, -0.4], view: '2', dir: { non: [1.35, 0.62, 2.7] },
   build(G) {
-    const sc = G.sc, mm = 60, grp = z => { const g = new THREE.Group(); g.userData.z = z; sc.add(g); return g; }, V = (nom, o) => l3Vrai(nom, Object.assign({ mm }, o)), lis = (r, z, col, par) => l3Mesh(l3Ring(r - 0.012, r + 0.012, z, z + 0.004, 96, 0.001), l3Plain(col, { metalness: 0.1, roughness: 0.45 }), par);
+    const sc = G.sc, mm = 60, grp = z => { const g = new THREE.Group(); g.userData.z = z; sc.add(g); return g; }, V = (nom, o) => l3Vrai(nom, Object.assign({ mm }, o)), lis = l3Lisere;
     const vis = V('acier_brunit'), acier = V('acier'), alu = V('anodise');
     // Carter de l'articulation : fonte d'aluminium peinte, capot arrière, pied
     const car = G.car = grp(0), pe = V('peinture', { c: '#AEB5BC' });
@@ -50,7 +50,7 @@ PHYS_LABS.couple.m3 = {
     // Bras : plat d'aluminium vissé sur la couronne, ouvert sur le capteur, allégé ; tampon au bout
     const ar = G.arm = grp(3), s = new THREE.Shape(), b0 = Math.asin(0.3 / 0.94); s.absarc(0, 0, 0.94, Math.PI / 2 + b0, Math.PI / 2 - b0 + 2 * Math.PI, false); s.lineTo(0.15, 1.35); s.lineTo(0.13, 2.02); s.absarc(0, 2.02, 0.13, 0, Math.PI, false); s.lineTo(-0.15, 1.35); s.closePath();
     s.holes.push(new THREE.Path().absarc(0, 0, 0.73, 0, 2 * Math.PI, true)); { const t = new THREE.Path(); t.moveTo(-0.11, 1.12); t.lineTo(-0.075, 1.75); t.lineTo(0.075, 1.75); t.lineTo(0.11, 1.12); t.closePath(); s.holes.push(t); }
-    l3Mesh(l3Extr(s, -0.08, 0.06, 48, 1, 0.012), alu, ar); l3Semis(l3Vis(0.036), vis, ar, l3Cercle(12, 0.84, 0.058, 0.13)); lis(0.745, 0.058, LB.out, ar);
+    l3Mesh(l3Extr(s, -0.08, 0.06, 80, 1, 0.012), alu, ar); l3Semis(l3Vis(0.036), vis, ar, l3Cercle(12, 0.84, 0.058, 0.13)); lis(0.745, 0.058, LB.out, ar);
     // Partie du corps, mur, forces
     G.peau = V('silicone'); G.body = l3Mesh(new THREE.BufferGeometry(), G.peau, sc); G.corps = {}; G.wall = l3Mesh(l3Bloc(0.12, 1.3, 0.9, 0.015), V('fonte', { c: '#8A919A' }), sc);
     G.fc = pm3Arrow(l3Glow(LB.bad, 0.5), G, 0.03); G.tq = pm3Curl(l3Glow(LB.f, 0.45), 0.4, 0.02); G.tq.rotation.z = Math.PI / 2; sc.add(G.fc, G.tq);

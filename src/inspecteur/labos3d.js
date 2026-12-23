@@ -18,7 +18,7 @@ const l3Glow = (hex, k = 0.45) => l3Plain(hex, { emissive: pmLin(hex), emissiveI
 // la pièce : 'x', 'y' ou 'z'), sec (couleur de la section, si la pièce est coupée par les plans du labo ; plans : d'autres plans que L3.planes), c (couleur, pour une peinture) }
 // La couleur d'un rôle (entrée, sortie…) passe par un liseré, une flèche ou la section ; la pièce, elle, garde sa matière.
 const L3_FINI = {
-  cuivre: { F: [0.89, 0.62, 0.53], r: 0.3, m: 1, env: 1, g: 'brosse' }, laiton: { F: [0.86, 0.78, 0.5], r: 0.3, m: 1, env: 1, g: 'tourne' }, cuivre_emaille: { F: [0.72, 0.3, 0.12], r: 0.3, m: 1, env: 1, g: 'fil' },
+  zingue: { F: [0.63, 0.65, 0.68], r: 0.35, m: 1, env: 1, g: 'tourne' }, cuivre: { F: [0.89, 0.62, 0.53], r: 0.3, m: 1, env: 1, g: 'brosse' }, laiton: { F: [0.86, 0.78, 0.5], r: 0.3, m: 1, env: 1, g: 'tourne' }, cuivre_emaille: { F: [0.72, 0.3, 0.12], r: 0.3, m: 1, env: 1, g: 'fil' },
   toles: { F: [0.4, 0.4, 0.4], r: 0.45, m: 1, env: 1, g: 'toles' }, fonte: { c: '#8A9097', r: 0.62, m: 0.35, env: 1, g: 'fonte' }, anodise: { F: [0.7, 0.705, 0.715], r: 0.42, m: 1, env: 1, g: 'anodise' },
   peinture: { c: '#D9DCDF', r: 0.38, m: 0, env: 1.1, g: 'peinture' }, plastique: { c: '#33373C', r: 0.5, m: 0, env: 1.4, g: 'moule' }, granit: { c: '#8B8F94', r: 0.34, m: 0, env: 0.9, g: 'fonte' },
   silicone: { c: '#C9A78D', r: 0.7, m: 0, env: 0.7, g: 'moule' }, pcb: { c: '#14532E', r: 0.42, m: 0, env: 1.1, g: 'moule' }, papier: { c: '#EFEDE7', r: 0.92, m: 0, env: 0.4 },
@@ -94,6 +94,20 @@ function l3Vis(r) {
 function l3Semis(geo, mat, par, L, tourne) {
   const m = new THREE.InstancedMesh(geo, mat, L.length), M = new THREE.Matrix4(); m.frustumCulled = false;
   L.forEach((q, i) => { M.makeTranslation(q[0], q[1], q[2]); if (tourne) M.multiply(tourne(i)); m.setMatrixAt(i, M); }); par.add(m); return m;
+}
+// Liseré de couleur (rôle d'une pièce : entrée, sortie…) : fine couronne peinte de rayon r, posée sur z
+const l3Lisere = (r, z, col, par, e = 0.012) => l3Mesh(l3Ring(r - e, r + e, z, z + 0.3 * e, 96, 0.001), l3Plain(col, { metalness: 0.1, roughness: 0.45 }), par);
+// Servomoteur (axe z, face de bride en z0, corps vers les z négatifs) : bride carrée d'aluminium, corps peint à ailettes discrètes, capot du codeur, deux embases
+// h : demi-côté ; L : longueur du corps ; mm : millimètres par unité
+function l3Servo(par, z0, h, L, mm) {
+  const V = (n, o) => l3Vrai(n, Object.assign({ mm }, o)), g = new THREE.Group(), carre = (a, r) => pmRR(new THREE.Shape(), -a, -a, 2 * a, 2 * a, r), n = 5, c = []; g.position.z = z0; par.add(g);
+  const bride = carre(h, 0.18 * h); l3Holes(bride, l3Cercle(4, 1.2 * h, 0, Math.PI / 4).map(q => [q[0], q[1], 0.09 * h])); l3Mesh(l3Extr(bride, -0.16 * h, 0, 14, 1, 0.02 * h), V('alu_brut'), g); l3Mesh(l3Ring(0.2 * h, 0.78 * h, 0, 0.07 * h, 64), V('alu'), g);
+  l3Semis(l3Vis(0.085 * h), V('acier_brunit'), g, l3Cercle(4, 1.2 * h, 0, Math.PI / 4));
+  for (let i = 0; i < n; i++) c.push(l3Extr(carre(0.96 * h, 0.24 * h), -0.16 * h - L * 0.72 * (i + 1) / n, -0.16 * h - L * 0.72 * i / n, 10, 1, 0.018 * h)); l3Mesh(l3Fond(c), V('peinture_noire'), g);
+  l3Mesh(l3Extr(carre(0.9 * h, 0.3 * h), -0.16 * h - L * 0.78, -0.16 * h - L * 0.72, 10, 1, 0.01 * h), V('alu_brut'), g);
+  l3Mesh(l3Extr(carre(0.84 * h, 0.34 * h), -0.16 * h - L, -0.16 * h - L * 0.78, 12, 1, 0.05 * h), V('plastique'), g); g.userData.dos = z0 - 0.16 * h - L;
+  [[-0.35, 0.3], [-0.62, 0.22]].forEach(([k, r]) => { const e = new THREE.Group(); e.position.set(0, 0.93 * h, k * L); e.rotation.x = -Math.PI / 2; g.add(e); l3Mesh(l3Bloc(0.62 * h, 0.62 * h, 0.12 * h, 0.03 * h), V('alu_brut'), e, 0, 0, 0.05 * h); l3Mesh(l3Lathe([[0.1 * h, 0.1 * h], [r * h, 0.1 * h], [r * h, 0.42 * h], [0.82 * r * h, 0.42 * h], [0.82 * r * h, 0.2 * h], [0.1 * h, 0.2 * h]], 32), V('zingue'), e); });
+  return g;
 }
 const l3Cercle = (n, r, z, a0 = 0) => [...Array(n)].map((_, k) => [r * Math.cos(a0 + k * 2 * Math.PI / n), r * Math.sin(a0 + k * 2 * Math.PI / n), z]);
 // Contour d'une denture droite : n dents entre les rayons r1 (pied) et r2 (tête) ; trous : [[x, y, r]…]
