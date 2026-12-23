@@ -72,10 +72,11 @@ class AtelierGlb(unittest.TestCase):
             self.assertTrue((vis.min(0) >= peint.min(0) - 0.1).all() and (vis.max(0) <= peint.max(0) + 0.1).all(), seg)
 
     def test_plaques_et_triangles_de_danger(self):
-        for robot, seg, texte in (('r6', 'seg0', '@plaque:r6'), ('r6', 'seg1', '@danger'),
+        for robot, seg, texte in (('r6', 'seg0', '@plaque:r6'),
                                   ('r3', 'seg0', '@plaque:r3'), ('r3', 'seg0', '@danger')):
             with self.subTest(robot=robot, texte=texte):
                 self.assertTrue(any(m.startswith(f'decal|{texte}|') for m in self.noms(robot, seg)))
+        self.assertLessEqual({'etiquette', 'noir_marquage'}, {n.split('#')[0] for n in self.noms('r6', 'seg1')})      # étiquette de transport du LR Mate (fonderie_etiquettes.py)
 
     def test_gorge_de_la_tige_pas_noire(self):
         # non-régression : l'occlusion cuite noircissait la gorge de la vis à billes (filets « peints » en noir)
@@ -387,7 +388,8 @@ class SiteGlb(unittest.TestCase):
         self.assertLess(Z.max(), 15.6)
         self.assertGreater(ext[:, 2].max(), 160.0)                           # le fût monte jusqu'au plan de joint de la tourelle
         cov = np.concatenate([P for m, P in g['couv_piles'] if m == 'jaune_fanuc'])                # (la plaque signalétique est un décalque, 0,4 mm au-dessus)
-        self.assertTrue((cov[:, 1] > 87.9).all() and (cov[:, 1] < 92.1).all())          # prisme de 4 mm sur la face +y (y 88 à 92)
+        self.assertTrue((cov[:, 1] > 87.9).all() and (cov[:, 1] < 94.2).all())          # plaque de 4 mm sur la face +y (y 88 à 92) et son bossage de 2 mm (couvercle_piles)
+        self.assertGreater(cov[:, 1].max(), 93.8)
         pan = np.concatenate([P for m, P in g['panneau_conn']])
         self.assertLess(pan[:, 0].min(), -105.0)                              # le connecteur dépasse la plaque (x −103,2)
         self.assertEqual(sorted({m for m, _ in g['panneau_conn']}), ['acier', 'jaune_fanuc', 'vis_acier'])
@@ -422,7 +424,7 @@ class SiteGlb(unittest.TestCase):
         self.assertEqual(len(av), 0)                                              # face avant : passage du faisceau
         r3, flanc = np.hypot(ext[:, 0], ext[:, 2]), ext[:, 1] > 64.0
         self.assertEqual(int((flanc & (r3 < 12.9)).sum()), 0)                     # flanc +y : passe-câble du faisceau, sur l'axe 3
-        self.assertGreater(int((flanc & (r3 > 14.0) & (r3 < 30.0)).sum()), 0)     # …dans un flanc qui reste (plus de fente en biais)
+        self.assertTrue(any(abs(v - 67.0) < 0.1 for v in traversee(js, b, 'r6', 'carter_j3', 'jaune_fanuc', 1, 20.0, 0.0)))     # …dans un flanc qui reste (plus de fente en biais)
 
 
     def test_avant_bras_en_coque_du_lrmate(self):
@@ -468,11 +470,58 @@ class SiteGlb(unittest.TestCase):
         self.assertTrue(any(abs(q - 29.95) < 0.05 for q in ray('jaune_fanuc', 1, 10.0, 0.0)))
         self.assertFalse(any(q > 0 for q in ray('jaune_fanuc', 0, 0.0, 0.0)))      # axe 6 : fond du nez percé
         r6 = np.hypot(ext[:, 1], ext[:, 2])                                          # lamage de la bride de sortie (r 20,4, tournante) : 0,5 mm de jeu radial et axial
-        self.assertEqual(int(((ext[:, 0] > 42.4) & (ext[:, 0] < 45.85) & (r6 > 16.6) & (r6 < 20.85)).sum()), 0)
+        self.assertEqual(int(((ext[:, 0] > 42.4) & (ext[:, 0] < 45.85) & (r6 > 16.6) & (r6 < 20.0)).sum()), 0)
+        pres = np.hypot(np.maximum(42.8 - ext[:, 0], 0), np.maximum(r6 - 20.4, 0))                 # au fond du lamage, le congé de la pièce coulée garde 0,2 mm à l'arête de la bride
+        self.assertGreater(pres[(ext[:, 0] > 41.0) & (r6 > 16.6) & (r6 < 22.0)].min(), 0.2)
         self.assertTrue((np.abs(ext[:, 0] - 42.3) < 0.01).any())
         fonte = ray('fonte_brute', 1, 0.0, 6.5)
         for q in (-10.7, -9.1, 26.6, 35.6):                                          # fond de la cuvette (y −10,7 à −9,1), moyeu (y 26,6 à 35,6)
             self.assertTrue(any(abs(v - q) < 0.05 for v in fonte), (q, fonte))
+
+    def test_carters_coules_du_lrmate(self):
+        # Peaux extérieures coulées (fonderie_lrmate.py) : hors des joints voulus (plans de joint des couvercles, faces coupées, trous), aucune arête vive de plus de 5 mm sur la peinture.
+        from carters import souder
+        js, b = self.glb['robots/r6.glb']
+        plans = {'seg0': [(2, 15.48)], 'tourelle': [(1, -97.7), (2, 170.0), (1, -97.0), (1, -85.0), (1, 102.0), (1, 90.0)], 'bras1': [(1, -92.5), (1, 92.5)], 'embase': [(2, 15.48)], 'carter_j3': [], 'couvercle_j3': [],
+                 'avant_bras': [(1, -39.7), (1, 46.7), (0, -41.95), (2, 50.0), (2, 48.8), (1, -46.5), (1, 53.5), (1, -40.5), (1, 47.5)], 'poignet': [(1, 29.95), (1, -29.95)], 'couv_piles': [(1, 88.0)]}
+        racine = next(js['nodes'][i] for i in js['scenes'][0]['nodes'])
+        for n in (js['nodes'][c] for c in racine['children']):
+            if n['name'] not in plans:
+                continue
+            for p in js['meshes'][n['mesh']]['primitives']:
+                if js['materials'][p['material']]['name'] != 'jaune_fanuc':
+                    continue
+                P, N = accesseur(js, b, p['attributes']['POSITION']).astype(float), accesseur(js, b, p['attributes']['NORMAL']).astype(float)
+                Fa = accesseur(js, b, p['indices']).astype(np.int64).reshape(-1, 3)
+                c = np.cross(P[Fa[:, 1]] - P[Fa[:, 0]], P[Fa[:, 2]] - P[Fa[:, 0]]); a = np.linalg.norm(c, axis=1); Fa, c = Fa[a > 1e-6], (c / (a[:, None] + 1e-30))[a > 1e-6]
+                W = souder(P, 2e-3); E = np.concatenate([Fa[:, [0, 1]], Fa[:, [1, 2]], Fa[:, [2, 0]]]); t = np.tile(np.arange(len(Fa)), 3); w = np.sort(W[E], axis=1)
+                o = np.lexsort((w[:, 1], w[:, 0])); q = np.flatnonzero((w[o[1:]] == w[o[:-1]]).all(1)); i, k = o[q], o[q + 1]
+                nk = np.where((W[E[k, 0]] == W[E[i, 0]])[:, None], N[E[k, 0]], N[E[k, 1]])
+                vive = ((N[E[i, 0]] * nk).sum(1) < 0.985) & ((c[t[i]] * c[t[k]]).sum(1) < np.cos(np.radians(35.0)))
+                T = P[E[i[vive]]]                                                                 # (arêtes, 2 bouts, 3)
+                voulue = np.zeros(len(T), bool)
+                for axe, v in plans[n['name']]:
+                    voulue |= (np.abs(T[:, :, axe] - v) < 0.35).all(1)
+                L = np.linalg.norm(T[:, 1] - T[:, 0], axis=1)[~voulue]
+                with self.subTest(n['name']):
+                    self.assertLess(L.sum(), 5.0, np.round(T[~voulue][:3], 1))
+
+    def test_atlas_du_lrmate_a_trois_pixels_par_mm(self):
+        from PIL import Image
+        js, b = self.glb['robots/r6.glb']
+        with Image.open(os.path.join(SITE, 'robots', 'r6_normales.webp')) as im:
+            px = im.width
+        D, A = [], []
+        for m in js['meshes']:
+            for p in m['primitives']:
+                if js['materials'][p['material']]['name'] == 'jaune_fanuc':
+                    P, U = accesseur(js, b, p['attributes']['POSITION']).astype(float), accesseur(js, b, p['attributes']['TEXCOORD_0']).astype(float)
+                    U = U / 65535 if U.max() > 1.5 else U
+                    Fa = accesseur(js, b, p['indices']).astype(np.int64).reshape(-1, 3); T, V = P[Fa], U[Fa] * px
+                    a = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1); e, f = V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]; k = a > 1e-6
+                    D.append(np.sqrt(np.abs(e[:, 0] * f[:, 1] - e[:, 1] * f[:, 0])[k] / a[k])); A.append(a[k])
+        D, A = np.concatenate(D), np.concatenate(A); o = np.argsort(D); c = np.cumsum(A[o])
+        self.assertGreaterEqual(round(float(D[o][np.searchsorted(c, c[-1] / 2)]), 2), 3.0)
 
     def test_tourelle_en_coque_du_lrmate(self):
         # Tourelle (tourelle_lrmate) : CAO réparée (orienter, reparer_trous), coque de 3,2 mm ouverte sous le plan de joint z = 170, percée du
@@ -497,6 +546,20 @@ class SiteGlb(unittest.TestCase):
         self.assertFalse(any(abs(v - 78.0) < 0.05 for v in ray(1, 330.0, 0.0)))
         self.assertTrue(any(abs(v - 78.0) < 0.05 for v in ray(1, 330.0, 20.0)))                                                       # …dans une paroi qui reste
         self.assertTrue(any(240.0 < v < 250.0 for v in ray(2, -58.0, -14.0)))                                                         # toit fermé (l'ancienne fente)
+
+    def test_ecrire_site_epargne_les_matieres(self):
+        # glb_site/matieres/ (cartes des matières photo) appartient à matieres_photo.py : une écriture complète du site retire ses propres fichiers périmés, pas ceux-là.
+        import contextlib, io, tempfile
+        prim = (np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0]], float), np.tile([0.0, 0.0, 1.0], (3, 1)), np.array([0, 1, 2]), {'name': 'acier', 'pbrMetallicRoughness': {}})
+        with tempfile.TemporaryDirectory() as d:
+            for f in ('matieres/bille.webp', 'matieres/_autonome/bille.webp', 'robots/perime.glb'):
+                os.makedirs(os.path.dirname(os.path.join(d, f)), exist_ok=True)
+                open(os.path.join(d, f), 'wb').close()
+            with contextlib.redirect_stdout(io.StringIO()):
+                F.ecrire_site([('r6', {'seg0': [prim]})], {}, dossier=d)
+            self.assertTrue(os.path.exists(os.path.join(d, 'matieres', 'bille.webp')) and os.path.exists(os.path.join(d, 'matieres', '_autonome', 'bille.webp')))
+            self.assertFalse(os.path.exists(os.path.join(d, 'robots', 'perime.glb')))
+            self.assertTrue(os.path.exists(os.path.join(d, 'robots', 'r6.glb')))
 
     def test_peau_interieure_sans_face_dehors(self):
         # _sous_peau : dans un pavé de 40 × 40 × 10, une face intérieure posée dedans reste ; une face dont un coin sort de 0,5 mm (languette trop mince) est retirée

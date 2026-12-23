@@ -190,6 +190,7 @@ Chaîne complète, des modèles libres jusqu'à l'atelier :
 Hugging Face (botrail), GitHub (URDF)   ──telechargement/──▶  glb/            (bibliothèque locale, non versionnée)
 glb/  ──modeles/realiser_glb.py──▶  glb_realiste/  ──modeles/faire_atelier_glb.py──▶  glb_atelier/atelier_modeles.glb
                                                         └─ modeles/cuisson.py ──▶ Blender (cuisson_blender.py) : atlas cuits, cache glb_realiste/_cuisson/
+                                                        └─ modeles/fonderie.py + fonderie_lrmate.py ──▶ Blender (fonderie_blender.py) : carters en pièces coulées, cache glb_realiste/_fonderie/
                                                         └─ modeles/carters.py : parois réelles, site seul (coques creuses du SR-3iA, du 3R et du LR Mate)
 modeles/interieurs_proceduraux.py  ──▶  glb/interieurs/proceduraux/   (servomoteur, réducteurs, vis à billes, rotules)
 modeles/faire_organes_blender.py   ──▶  glb/interieurs/proceduraux/   (Blender, cotes des catalogues : réducteur harmonique CSF-20)

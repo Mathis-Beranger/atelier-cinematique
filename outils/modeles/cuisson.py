@@ -34,6 +34,9 @@ SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cuisson_blend
 COMMUN = dict(angle=66, marge_ilots=0.003, marge_px=8, ech_biseau=16, ech_ao=16, ech_normales=128, ech_occlusion=256, qualite_occlusion=88)
 REGLAGES = {
     'robot': dict(COMMUN, texel=0.55, res_max=2048, rayon_normales=1.1, portee_ao=15.0, par_piece=False),
+    # robots du site : la peau peinte seule (« sans » : l'intérieur des coques, vu en écorché, garde son occlusion par sommet) et des îlots serrés, pour au moins
+    # 3 pixels par mm. Avec les marges de COMMUN (12 px par îlot en 4096, des milliers de petits îlots), l'atlas du 6 axes n'était rempli qu'à 14 % : 0,85 px/mm.
+    'robot_site': dict(COMMUN, marge_ilots=0.0007, marge_px=4, texel=0.25, res_max=4096, rayon_normales=1.1, portee_ao=15.0, par_piece=False, sans=['fonte_brute']),
     'organe': dict(COMMUN, texel=0.12, res_max=2048, rayon_normales=0.3, portee_ao=3.0, par_piece=True),
     # qualité « site » (faire_atelier_glb.py --qualite site) : atlas deux fois plus fin, pour les gros plans de l'inspecteur
     'organe_site': dict(COMMUN, texel=0.06, res_max=4096, rayon_normales=0.3, portee_ao=3.0, par_piece=True),
@@ -59,10 +62,10 @@ def coins_sol(P, sol):
     return np.array([[x0, y0, zs], [x1, y0, zs], [x1, y1, zs], [x0, y1, zs]], np.float32)
 
 
-def a_cuire(mat):
-    """Les décalques ont déjà leurs coordonnées (et ne doivent pas faire d'ombre à la peinture qu'ils recouvrent). Une matière
+def a_cuire(mat, sans=()):
+    """sans : matières que la famille laisse hors de l'atlas. Les décalques ont déjà leurs coordonnées (et ne doivent pas faire d'ombre à la peinture qu'ils recouvrent). Une matière
     « sans_atlas » (intérieur d'un capot creux, faire_atelier_glb.py) garde son occlusion par sommet et ne prend pas de place dans l'atlas."""
-    return not mat.get('name', '').startswith('decal|') and not mat.get('sans_atlas')
+    return not mat.get('name', '').startswith('decal|') and not mat.get('sans_atlas') and mat.get('name') not in sans
 
 
 def reindexer(prim, ok, uv, nom):
@@ -141,7 +144,7 @@ def cuire(nom, groupes, famille, places=None, sol=None, pied='seg0', res_max=Non
     morceaux, Ps, Ns, Fs, As, Us, Bs, unites, v0 = [], [], [], [], [], [], [], {}, 0
     for enf, prims in groupes.items():
         for i, p in enumerate(prims):
-            if not a_cuire(p[3]):
+            if not a_cuire(p[3], R.get('sans', ())):
                 continue
             ix = p[2].reshape(-1, 3)
             ok = (ix[:, 0] != ix[:, 1]) & (ix[:, 1] != ix[:, 2]) & (ix[:, 0] != ix[:, 2])       # triangles dégénérés : Blender les refuse
