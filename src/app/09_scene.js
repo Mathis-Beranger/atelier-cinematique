@@ -2966,7 +2966,7 @@ function deltaRive(D) {
 function deltaCapot(D, oeils, pan, mat) {
   const B = DELTA_BLOC, e = B.paroi, R = B.conge, zH = B.zHaut, [z0, z1] = B.lip, V = B.rive;
   return usine('delta-capot|' + D.cle, mat, u => {
-    const { L, a, plat } = deltaRive(D), nl = L.length, mix = (x, y, k) => x + (y - x) * k, arcs = (r, n) => pasArc(r, Math.PI / 2, n), nh = arcs(R, 6), ni = 6, nb = arcs(2.4, 2), nc = arcs(2.6, 3), pos = [], nor = [], ix = [], H = rond(0, 0, 40, 48);
+    const { L, a, plat } = deltaRive(D), nl = L.length, mix = (x, y, k) => x + (y - x) * k, arcs = (r, n) => pasArc(r, Math.PI / 2, n), nh = arcs(R, 6), ni = machineForte() ? 8 : 6, nb = arcs(2.4, 2), nc = arcs(2.6, 3), pos = [], nor = [], ix = [], H = rond(0, 0, 40, 48);
     // une colonne par station, du dessus intérieur au dessus extérieur en passant par la rive ; i0 et i1 : rangées du dessous et du dessus plats de la collerette
     let m = 0, i0 = 0, i1 = 0;
     L.forEach(E => { const col = [], mur = (d, z, nr, nz) => col.push([E.p[0] + d * E.n[0], E.p[1] + d * E.n[1], z, nr * E.n[0], nr * E.n[1], nz]), lev = mix(V.b, B.lev, E.k), r1 = mix(2.4, 1.2, E.k), r2 = 1.8, rf = mix(1.1, 1.95, E.k), ep = z1 - z0;
