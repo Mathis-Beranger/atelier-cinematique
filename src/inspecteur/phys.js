@@ -95,7 +95,7 @@ PHYS_LABS.servo = {
     this.ctx = ctx;
     const tog = [['bob', 'Champ des bobines'], ['aim', 'Aimants'], ['lig', 'Lignes de champ'], ['f', 'Forces'], ['cour', 'Courants ⊙ ⊗']];
     const cur = (id, t, min, max, step) => `<label class="pm-s"><span>${t}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}"><output id="${id}v"></output></label>`;
-    box.innerHTML = `<div class="pm lb">
+    box.innerHTML = `<div class="pm lb pm-moteur">
       <div class="pm-coupe pm-card" data-v="${S.view}">
         <div class="pm-vh"><div class="seg ic-seg" id="pmV"><button type="button" data-v="3d">Modèle 3D</button><button type="button" data-v="2">3D et coupe</button><button type="button" data-v="2d">Coupe 2D</button></div>
           <div class="pm-slow"><span class="pm-l">Ralenti</span><div class="seg ic-seg" id="pmSlow">${[1, 10, 100, 1000].map(k => `<button type="button" data-k="${k}">×${frInt(k)}</button>`).join('')}</div><button type="button" class="chip pm-play" id="pmPlay"></button></div></div>
