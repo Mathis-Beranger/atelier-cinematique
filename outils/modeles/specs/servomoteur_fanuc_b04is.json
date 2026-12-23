@@ -477,6 +477,11 @@
    "unite": "mm",
    "deduite": "chanfreins de l'arbre"
   },
+  "ch_j": {
+   "valeur": 0.3,
+   "unite": "mm",
+   "deduite": "arêtes cassées de la bride, des carters et des trous de fixation : usage courant (ISO 13715), non cotées par FANUC"
+  },
   "e_fi": {
    "valeur": 0.02,
    "unite": "mm",
@@ -498,12 +503,12 @@
    "deduite": "épaisseur de la plaque (feuille collée)"
   },
   "e_tx": {
-   "valeur": 0.02,
+   "valeur": 0.03,
    "unite": "mm",
-   "deduite": "épaisseur dessinée de l'encre"
+   "deduite": "épaisseur dessinée de l'encre : la plus mince que la profondeur d'image distingue encore à deux mètres"
   },
   "ep_fl": {
-   "valeur": 0.16,
+   "valeur": 0.14,
    "unite": "mm",
    "deduite": "épaisseur des filets imprimés"
   },
@@ -518,39 +523,64 @@
    "deduite": "marge gauche des textes"
   },
   "h_t1": {
-   "valeur": 2.4,
+   "valeur": 2.1,
    "unite": "mm",
    "deduite": "hauteur du nom FANUC"
   },
-  "h_t2": {
-   "valeur": 1.25,
+  "w_t1": {
+   "valeur": 10.6,
    "unite": "mm",
-   "deduite": "hauteur des lignes MODEL et TYPE"
+   "deduite": "largeur du nom FANUC"
+  },
+  "h_t2": {
+   "valeur": 1.35,
+   "unite": "mm",
+   "deduite": "hauteur du modèle et de la référence"
   },
   "h_t3": {
    "valeur": 0.95,
    "unite": "mm",
    "deduite": "hauteur des petites lignes"
   },
+  "w_mj": {
+   "valeur": 8.7,
+   "unite": "mm",
+   "deduite": "largeur de MADE IN JAPAN, calé à droite"
+  },
+  "x_t2": {
+   "expr": "x_tx + 5 * h_t3",
+   "unite": "mm",
+   "deduite": "début du modèle, de la référence et du numéro"
+  },
   "j_tx": {
-   "valeur": 0.55,
+   "valeur": 0.42,
    "unite": "mm",
    "deduite": "intervalle entre deux lignes"
   },
-  "y_t7": {
-   "expr": "m_et + ep_fl - l_et / 2",
+  "y_t8": {
+   "expr": "m_et + ep_fl + j_tx / 2 - l_et / 2",
    "unite": "mm",
    "deduite": "ligne de base de la dernière ligne"
+  },
+  "y_f2t": {
+   "expr": "y_t8 + h_t3 + j_tx / 2",
+   "unite": "mm",
+   "deduite": "filet du bas"
+  },
+  "y_t7": {
+   "expr": "y_f2t + ep_fl + j_tx / 2",
+   "unite": "mm",
+   "deduite": "ligne de la classe d'isolation et de l'indice de protection"
   },
   "y_t6": {
    "expr": "y_t7 + h_t3 + j_tx",
    "unite": "mm",
-   "deduite": "ligne du numéro de série"
+   "deduite": "ligne de la puissance, du couple et de la vitesse"
   },
   "y_t5": {
    "expr": "y_t6 + h_t3 + j_tx",
    "unite": "mm",
-   "deduite": "ligne du couple et de la vitesse"
+   "deduite": "ligne du numéro de série"
   },
   "y_t4": {
    "expr": "y_t5 + h_t3 + j_tx",
@@ -562,30 +592,30 @@
    "unite": "mm",
    "deduite": "ligne MODEL (modèle du moteur)"
   },
-  "y_t2": {
-   "expr": "y_t3 + h_t2 + j_tx",
-   "unite": "mm",
-   "deduite": "ligne AC SERVO MOTOR"
-  },
   "y_t1": {
-   "expr": "y_t2 + h_t2 + j_tx",
+   "expr": "l_et / 2 - m_et - ep_fl - j_tx / 2 - h_t1",
    "unite": "mm",
    "deduite": "première ligne"
   },
+  "y_f1t": {
+   "expr": "y_t1 - j_tx / 2 - ep_fl",
+   "unite": "mm",
+   "deduite": "filet du haut"
+  },
   "m_qr": {
-   "valeur": 0.6,
+   "valeur": 0.4,
    "unite": "mm",
    "deduite": "côté d'un module du code 2D"
   },
   "x_qr": {
-   "expr": "L_et / 2 - 2 * m_et - (2 * (2 * 2) + 1) * m_qr",
+   "expr": "-x_tx - (2 * (2 * (2 * 1 + 1) + 1) + 0) * m_qr",
    "unite": "mm",
-   "deduite": "code 2D : bord gauche (9 modules)"
+   "deduite": "code 2D : bord gauche (14 modules)"
   },
   "y_qr": {
-   "expr": "l_et / 2 - 2 * m_et - (2 * (2 * 2) + 1) * m_qr",
+   "expr": "(y_f1t + y_f2t + ep_fl - (2 * (2 * (2 * 1 + 1) + 1) + 0) * m_qr) / 2",
    "unite": "mm",
-   "deduite": "code 2D : bord bas"
+   "deduite": "code 2D : bord bas, à mi-hauteur entre les filets"
   },
   "r_cd": {
    "valeur": 19,
@@ -1531,6 +1561,11 @@
    "unite": "mm",
    "deduite": "arrondi de l'arête arrière du capot ; mesuré sur les tracés vectoriels de B-65302EN/08, p. 193"
   },
+  "a_fr": {
+   "valeur": 3,
+   "unite": "deg",
+   "deduite": "cet arrondi s'arrête à 3° des faces : l'outil n'y est pas tangent (booléens sûrs)"
+  },
   "d_pvt": {
    "valeur": 3.4,
    "unite": "mm",
@@ -1697,9 +1732,9 @@
    "deduite": "cartouche : axe, du côté opposé aux connecteurs ; mesuré sur les tracés vectoriels de B-65302EN/08, p. 193"
   },
   "e_pl": {
-   "valeur": 0.4,
+   "valeur": 0.6,
    "unite": "mm",
-   "deduite": "cartouche en creux de 0,4, lettres en relief au ras de la face (le plan n'en donne que le contour)"
+   "deduite": "cartouche en creux de 0,6, lettres en relief au ras de la face (le plan n'en donne que le contour)"
   },
   "r_pl": {
    "valeur": 2,
@@ -2040,6 +2075,13 @@
    "titre": "La plaque signalétique tient entre la bride et l'embase de puissance",
    "a": "l_et",
    "b": "C - W_em / 2 - z_st0",
+   "tol": 0,
+   "comparaison": "inferieur"
+  },
+  {
+   "titre": "Les lignes de la plaque signalétique ne touchent pas son filet du haut",
+   "a": "y_t3 + h_t2",
+   "b": "y_f1t",
    "tol": 0,
    "comparaison": "inferieur"
   },
@@ -3926,34 +3968,42 @@
    "carter": true,
    "construction": [
     {
-     "prisme": {
-      "contours": [
-       {
-        "repete": {
-         "motif": [
-          {
-           "arc": {
-            "centre": [
-             0,
-             0
-            ],
-            "rayon": "r_coin",
-            "de": "degrees(acos(c_b / 2 / r_coin))",
-            "a": "90 - degrees(acos(c_b / 2 / r_coin))"
-           }
+     "abattu": {
+      "contour": {
+       "repete": {
+        "motif": [
+         {
+          "arc": {
+           "centre": [
+            0,
+            0
+           ],
+           "rayon": "r_coin",
+           "de": "degrees(acos(c_b / 2 / r_coin))",
+           "a": "90 - degrees(acos(c_b / 2 / r_coin))"
           }
-         ],
-         "nombre": "n_t"
-        }
+         }
+        ],
+        "nombre": "n_t"
        }
-      ],
+      },
       "couches": [
-       {
-        "z": 0
-       },
-       {
-        "z": "e_b"
-       }
+       [
+        "0 + ch_j * (1 - cos(0))",
+        "ch_j * (1 - sin(0))"
+       ],
+       [
+        "0 + ch_j",
+        0
+       ],
+       [
+        "e_b - ch_j",
+        0
+       ],
+       [
+        "e_b - ch_j * (1 - cos(0))",
+        "ch_j * (1 - sin(0))"
+       ]
       ]
      }
     },
@@ -4023,7 +4073,10 @@
           "z": [
            0,
            "e_b"
-          ]
+          ],
+          "chanfrein_bas": "ch_j",
+          "chanfrein_haut": "ch_j",
+          "segments": 28
          }
         },
         "nombre": "n_t",
@@ -4057,8 +4110,7 @@
              ],
              "rayon": "r_pv",
              "de": 90,
-             "a": "360 - 90",
-             "pas": 6
+             "a": "360 - 90"
             }
            },
            [
@@ -4103,8 +4155,7 @@
              ],
              "rayon": "r_pv",
              "de": 90,
-             "a": "360 - 90",
-             "pas": 6
+             "a": "360 - 90"
             }
            },
            [
@@ -4149,8 +4200,7 @@
              ],
              "rayon": "r_pv",
              "de": 90,
-             "a": -90,
-             "pas": 6
+             "a": -90
             }
            },
            [
@@ -4195,8 +4245,7 @@
              ],
              "rayon": "r_pv",
              "de": 90,
-             "a": -90,
-             "pas": 6
+             "a": -90
             }
            },
            [
@@ -4226,7 +4275,8 @@
         "centre": [
          "x_vb",
          "y_vb"
-        ]
+        ],
+        "segments": 28
        }
       },
       {
@@ -4239,7 +4289,8 @@
         "centre": [
          "-x_vb",
          "y_vb"
-        ]
+        ],
+        "segments": 28
        }
       },
       {
@@ -4252,7 +4303,8 @@
         "centre": [
          "-x_vb",
          "-y_vb"
-        ]
+        ],
+        "segments": 28
        }
       },
       {
@@ -4265,7 +4317,8 @@
         "centre": [
          "x_vb",
          "-y_vb"
-        ]
+        ],
+        "segments": 28
        }
       }
      ]
@@ -4317,7 +4370,8 @@
         "D_ep / 2",
         0
        ]
-      ]
+      ],
+      "segments": 72
      }
     }
    ]
@@ -4386,7 +4440,8 @@
         "d_a / 2",
         "-(L_c + e_ep) + e_jl / 2"
        ]
-      ]
+      ],
+      "segments": 48
      }
     }
    ]
@@ -4450,47 +4505,68 @@
    "carter": true,
    "construction": [
     {
-     "prisme": {
-      "contours": [
-       {
-        "repete": {
-         "motif": [
-          [
-           "c_b / 2",
-           "y_en",
-           {
-            "conge": "r_ca",
-            "pas": 2
-           }
-          ],
-          [
-           "y_en",
-           "y_en",
-           {
-            "conge": "R_cc",
-            "pas": 4
-           }
-          ],
-          [
-           "y_en",
-           "c_b / 2",
-           {
-            "conge": "r_ca",
-            "pas": 2
-           }
-          ]
+     "abattu": {
+      "contour": {
+       "repete": {
+        "motif": [
+         [
+          "c_b / 2",
+          "y_en",
+          {
+           "conge": "r_ca"
+          }
          ],
-         "nombre": "n_t"
-        }
+         [
+          "y_en",
+          "y_en",
+          {
+           "conge": "R_cc"
+          }
+         ],
+         [
+          "y_en",
+          "c_b / 2",
+          {
+           "conge": "r_ca"
+          }
+         ]
+        ],
+        "nombre": "n_t"
        }
-      ],
+      },
       "couches": [
-       {
-        "z": "z_st0"
-       },
-       {
-        "z": "z_st1"
-       }
+       [
+        "z_st0 + ch_j * (1 - cos(radians(90 * 0 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 0 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_st0 + ch_j * (1 - cos(radians(90 * 1 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 1 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_st0 + ch_j * (1 - cos(radians(90 * 2 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 2 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_st0 + ch_j",
+        0
+       ],
+       [
+        "z_st1 - ch_j",
+        0
+       ],
+       [
+        "z_st1 - ch_j * (1 - cos(radians(90 * 2 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 2 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_st1 - ch_j * (1 - cos(radians(90 * 1 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 1 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_st1 - ch_j * (1 - cos(radians(90 * 0 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 0 / (2 * 1 + 1))))"
+       ]
       ]
      }
     },
@@ -4730,24 +4806,21 @@
            "c_b / 2",
            "y_en",
            {
-            "conge": "r_ca",
-            "pas": 2
+            "conge": "r_ca"
            }
           ],
           [
            "y_en",
            "y_en",
            {
-            "conge": "R_cc",
-            "pas": 4
+            "conge": "R_cc"
            }
           ],
           [
            "y_en",
            "c_b / 2",
            {
-            "conge": "r_ca",
-            "pas": 2
+            "conge": "r_ca"
            }
           ]
          ],
@@ -4766,7 +4839,7 @@
           "x_vc",
           "y_vc"
          ],
-         "n": 10
+         "n": 12
         }
        },
        {
@@ -4776,7 +4849,7 @@
           "-x_vc",
           "y_vc"
          ],
-         "n": 10
+         "n": 12
         }
        },
        {
@@ -4786,7 +4859,7 @@
           "-x_vc",
           "-y_vc"
          ],
-         "n": 10
+         "n": 12
         }
        },
        {
@@ -4796,7 +4869,7 @@
           "x_vc",
           "-y_vc"
          ],
-         "n": 10
+         "n": 12
         }
        }
       ],
@@ -4829,47 +4902,56 @@
    "carter": true,
    "construction": [
     {
-     "prisme": {
-      "contours": [
-       {
-        "repete": {
-         "motif": [
-          [
-           "c_b / 2",
-           "y_en",
-           {
-            "conge": "r_ca",
-            "pas": 2
-           }
-          ],
-          [
-           "y_en",
-           "y_en",
-           {
-            "conge": "R_cc",
-            "pas": 4
-           }
-          ],
-          [
-           "y_en",
-           "c_b / 2",
-           {
-            "conge": "r_ca",
-            "pas": 2
-           }
-          ]
+     "abattu": {
+      "contour": {
+       "repete": {
+        "motif": [
+         [
+          "c_b / 2",
+          "y_en",
+          {
+           "conge": "r_ca"
+          }
          ],
-         "nombre": "n_t"
-        }
+         [
+          "y_en",
+          "y_en",
+          {
+           "conge": "R_cc"
+          }
+         ],
+         [
+          "y_en",
+          "c_b / 2",
+          {
+           "conge": "r_ca"
+          }
+         ]
+        ],
+        "nombre": "n_t"
        }
-      ],
+      },
       "couches": [
-       {
-        "z": "z_cp0"
-       },
-       {
-        "z": "A"
-       }
+       [
+        "z_cp0 + ch_j * (1 - cos(radians(90 * 0 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 0 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_cp0 + ch_j * (1 - cos(radians(90 * 1 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 1 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_cp0 + ch_j * (1 - cos(radians(90 * 2 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 2 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_cp0 + ch_j",
+        0
+       ],
+       [
+        "A",
+        0
+       ]
       ]
      }
     },
@@ -4924,8 +5006,7 @@
             "x_can",
             "y_can",
             {
-             "conge": "r_can",
-             "pas": 4
+             "conge": "r_can"
             }
            ],
            [
@@ -4962,8 +5043,7 @@
             "x_can",
             "-(y_can)",
             {
-             "conge": "r_can",
-             "pas": 4
+             "conge": "r_can"
             }
            ],
            [
@@ -5000,8 +5080,7 @@
             "-(x_can)",
             "y_can",
             {
-             "conge": "r_can",
-             "pas": 4
+             "conge": "r_can"
             }
            ],
            [
@@ -5038,8 +5117,7 @@
             "-(x_can)",
             "-(y_can)",
             {
-             "conge": "r_can",
-             "pas": 4
+             "conge": "r_can"
             }
            ],
            [
@@ -5232,8 +5310,8 @@
                 "A - r_ar"
                ],
                "rayon": "r_ar",
-               "de": 90,
-               "a": 0,
+               "de": "90 - a_fr",
+               "a": "a_fr",
                "pas": 4
               }
              }
@@ -5285,8 +5363,8 @@
                 "A - r_ar"
                ],
                "rayon": "r_ar",
-               "de": 90,
-               "a": 0,
+               "de": "90 - a_fr",
+               "a": "a_fr",
                "pas": 4
               }
              }
@@ -5338,8 +5416,8 @@
                 "A - r_ar"
                ],
                "rayon": "r_ar",
-               "de": 90,
-               "a": 0,
+               "de": "90 - a_fr",
+               "a": "a_fr",
                "pas": 4
               }
              }
@@ -5468,7 +5546,8 @@
        0,
        "y_pl"
       ],
-      "largeur": "L_lg"
+      "largeur": "L_lg",
+      "gras": true
      }
     }
    ]
@@ -5559,7 +5638,7 @@
   },
   {
    "nom": "plaque_texte",
-   "matiere": "encre",
+   "matiere": "encre_mate",
    "groupe": "servo",
    "animation": "fixe",
    "eclate": [
@@ -5568,9 +5647,8 @@
    ],
    "fiche": "servo_plaque",
    "carter": true,
-   "detail": true,
    "matiere_source": {
-    "deduite": "impression noire ; mentions de l'exemple de plaque du manuel (F8, p. 88 : TYPE, NO., FANUC CORPORATION, MADE IN JAPAN), couple et vitesse de la fiche technique, numéro de série laissé vide ; disposition déduite"
+    "deduite": "impression noire ; mentions de l'exemple de plaque du manuel (F8, p. 88 : TYPE, NO., FANUC CORPORATION, MADE IN JAPAN), puissance, couple et vitesse de la fiche technique, classe F et IP65 (II-2.1, p. 110) ; ce sont les rubriques que l'IEC 60034-1 (article 10) demande ; numéro de série laissé vide ; disposition déduite"
    },
    "role": "plaque signalétique : AC SERVO MOTOR, MODEL βiS 0.4/5000, TYPE A06B-0114",
    "construction": [
@@ -5667,27 +5745,45 @@
           "place": [
            "x_tx",
            "y_t1"
-          ]
+          ],
+          "largeur": "w_t1",
+          "gras": true
          }
         },
         {
          "texte": {
           "t": "AC SERVO MOTOR",
-          "h": "h_t2",
+          "h": "h_t3",
           "z": [
            "e_et",
            "e_et + e_tx"
           ],
           "place": [
+           "x_tx + w_t1 + 2 * m_et",
+           "y_t1"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
            "x_tx",
-           "y_t2"
+           "-x_tx"
+          ],
+          "y": [
+           "y_f1t",
+           "y_f1t + ep_fl"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
           ]
          }
         },
         {
          "texte": {
-          "t": "MODEL βiS 0.4/5000",
-          "h": "h_t2",
+          "t": "MODEL",
+          "h": "h_t3",
           "z": [
            "e_et",
            "e_et + e_tx"
@@ -5700,8 +5796,23 @@
         },
         {
          "texte": {
-          "t": "TYPE A06B-0114",
+          "t": "βiS 0.4/5000",
           "h": "h_t2",
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ],
+          "place": [
+           "x_t2",
+           "y_t3"
+          ],
+          "gras": true
+         }
+        },
+        {
+         "texte": {
+          "t": "TYPE",
+          "h": "h_t3",
           "z": [
            "e_et",
            "e_et + e_tx"
@@ -5714,16 +5825,17 @@
         },
         {
          "texte": {
-          "t": "0.4 Nm  5000/min  IP65",
-          "h": "h_t3",
+          "t": "A06B-0114",
+          "h": "h_t2",
           "z": [
            "e_et",
            "e_et + e_tx"
           ],
           "place": [
-           "x_tx",
-           "y_t5"
-          ]
+           "x_t2",
+           "y_t4"
+          ],
+          "gras": true
          }
         },
         {
@@ -5736,19 +5848,19 @@
           ],
           "place": [
            "x_tx",
-           "y_t6"
+           "y_t5"
           ]
          }
         },
         {
          "boite": {
           "x": [
-           "x_tx + 2 * h_t3 + e_sh",
-           "x_qr - e_jx"
+           "x_t2",
+           "x_qr - m_et"
           ],
           "y": [
-           "y_t6 - ep_fl",
-           "y_t6"
+           "y_t5",
+           "y_t5 + ep_fl"
           ],
           "z": [
            "e_et",
@@ -5758,7 +5870,21 @@
         },
         {
          "texte": {
-          "t": "FANUC CORPORATION  MADE IN JAPAN",
+          "t": "0.13 kW  0.4 Nm  5000/min",
+          "h": "h_t3",
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ],
+          "place": [
+           "x_tx",
+           "y_t6"
+          ]
+         }
+        },
+        {
+         "texte": {
+          "t": "INSUL. CLASS F  IP65",
           "h": "h_t3",
           "z": [
            "e_et",
@@ -5773,12 +5899,57 @@
         {
          "boite": {
           "x": [
-           "x_qr + 0 * m_qr + e_fi",
-           "x_qr + 2 * m_qr - e_fi"
+           "x_tx",
+           "-x_tx"
           ],
           "y": [
-           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr + e_fi",
-           "y_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+           "y_f2t",
+           "y_f2t + ep_fl"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "texte": {
+          "t": "FANUC CORPORATION",
+          "h": "h_t3",
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ],
+          "place": [
+           "x_tx",
+           "y_t8"
+          ]
+         }
+        },
+        {
+         "texte": {
+          "t": "MADE IN JAPAN",
+          "h": "h_t3",
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ],
+          "place": [
+           "-x_tx - w_mj",
+           "y_t8"
+          ],
+          "largeur": "w_mj"
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 0 * m_qr",
+           "x_qr + 1 * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 1) + 0) * m_qr"
           ],
           "z": [
            "e_et",
@@ -5789,12 +5960,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + (2 * 1 + 1) * m_qr + e_fi",
-           "x_qr + (2 * 2 + 0) * m_qr - e_fi"
+           "x_qr + 2 * m_qr",
+           "x_qr + (2 * 1 + 1) * m_qr"
           ],
           "y": [
-           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr + e_fi",
-           "y_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 1) + 0) * m_qr"
           ],
           "z": [
            "e_et",
@@ -5805,12 +5976,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + (2 * 2 + 1) * m_qr + e_fi",
-           "x_qr + (2 * (2 * 1 + 1) + 0) * m_qr - e_fi"
+           "x_qr + (2 * 2 + 0) * m_qr",
+           "x_qr + (2 * 2 + 1) * m_qr"
           ],
           "y": [
-           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr + e_fi",
-           "y_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 1) + 0) * m_qr"
           ],
           "z": [
            "e_et",
@@ -5821,12 +5992,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi",
-           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+           "x_qr + (2 * (2 * 1 + 1) + 0) * m_qr",
+           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr"
           ],
           "y": [
-           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr + e_fi",
-           "y_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 1) + 0) * m_qr"
           ],
           "z": [
            "e_et",
@@ -5837,12 +6008,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + 0 * m_qr + e_fi",
-           "x_qr + 1 * m_qr - e_fi"
+           "x_qr + (2 * (2 * 2 + 0) + 0) * m_qr",
+           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr"
           ],
           "y": [
-           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi",
-           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr - e_fi"
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 1) + 0) * m_qr"
           ],
           "z": [
            "e_et",
@@ -5853,12 +6024,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + (2 * 1 + 1) * m_qr + e_fi",
-           "x_qr + (2 * 2 + 1) * m_qr - e_fi"
+           "x_qr + (2 * (2 * 2 + 1) + 0) * m_qr",
+           "x_qr + (2 * (2 * 2 + 1) + 1) * m_qr"
           ],
           "y": [
-           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi",
-           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr - e_fi"
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 1) + 0) * m_qr"
           ],
           "z": [
            "e_et",
@@ -5869,12 +6040,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + (2 * (2 * 1 + 1) + 0) * m_qr + e_fi",
-           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr - e_fi"
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 0) + 0) * m_qr",
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr"
           ],
           "y": [
-           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi",
-           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr - e_fi"
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 1) + 0) * m_qr"
           ],
           "z": [
            "e_et",
@@ -5885,12 +6056,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + (2 * (2 * 2 + 0) + 0) * m_qr + e_fi",
-           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+           "x_qr + 0 * m_qr",
+           "x_qr + (2 * 2 + 0) * m_qr"
           ],
           "y": [
-           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi",
-           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr - e_fi"
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr"
           ],
           "z": [
            "e_et",
@@ -5901,12 +6072,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + 0 * m_qr + e_fi",
-           "x_qr + 1 * m_qr - e_fi"
+           "x_qr + (2 * 2 + 1) * m_qr",
+           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr"
           ],
           "y": [
-           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr + e_fi",
-           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr - e_fi"
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr"
           ],
           "z": [
            "e_et",
@@ -5917,12 +6088,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + 2 * m_qr + e_fi",
-           "x_qr + (2 * 2 + 0) * m_qr - e_fi"
+           "x_qr + (2 * (2 * 2 + 0) + 0) * m_qr",
+           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr"
           ],
           "y": [
-           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr + e_fi",
-           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr - e_fi"
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr"
           ],
           "z": [
            "e_et",
@@ -5933,12 +6104,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + (2 * 2 + 1) * m_qr + e_fi",
-           "x_qr + (2 * (2 * 1 + 1) + 0) * m_qr - e_fi"
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 0) + 0) * m_qr",
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 1) + 0) * m_qr"
           ],
           "y": [
-           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr + e_fi",
-           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr - e_fi"
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr"
           ],
           "z": [
            "e_et",
@@ -5949,12 +6120,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi",
-           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+           "x_qr + 0 * m_qr",
+           "x_qr + 2 * m_qr"
           ],
           "y": [
-           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr + e_fi",
-           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr - e_fi"
+           "y_qr + (2 * (2 * 2 + 1) + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 0) * m_qr"
           ],
           "z": [
            "e_et",
@@ -5965,12 +6136,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + 0 * m_qr + e_fi",
-           "x_qr + 1 * m_qr - e_fi"
+           "x_qr + (2 * 1 + 1) * m_qr",
+           "x_qr + (2 * 2 + 0) * m_qr"
           ],
           "y": [
-           "y_qr + (2 * 2 + 1) * m_qr + e_fi",
-           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr - e_fi"
+           "y_qr + (2 * (2 * 2 + 1) + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 0) * m_qr"
           ],
           "z": [
            "e_et",
@@ -5981,12 +6152,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + (2 * 2 + 0) * m_qr + e_fi",
-           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr - e_fi"
+           "x_qr + (2 * (2 * 1 + 1) + 0) * m_qr",
+           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr"
           ],
           "y": [
-           "y_qr + (2 * 2 + 1) * m_qr + e_fi",
-           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr - e_fi"
+           "y_qr + (2 * (2 * 2 + 1) + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 0) * m_qr"
           ],
           "z": [
            "e_et",
@@ -5997,12 +6168,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + 0 * m_qr + e_fi",
-           "x_qr + 2 * m_qr - e_fi"
+           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr",
+           "x_qr + (2 * (2 * 2 + 1) + 0) * m_qr"
           ],
           "y": [
-           "y_qr + (2 * 2 + 0) * m_qr + e_fi",
-           "y_qr + (2 * 2 + 1) * m_qr - e_fi"
+           "y_qr + (2 * (2 * 2 + 1) + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 0) * m_qr"
           ],
           "z": [
            "e_et",
@@ -6013,12 +6184,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + (2 * 1 + 1) * m_qr + e_fi",
-           "x_qr + (2 * 2 + 1) * m_qr - e_fi"
+           "x_qr + (2 * (2 * 2 + 1) + 1) * m_qr",
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 0) + 0) * m_qr"
           ],
           "y": [
-           "y_qr + (2 * 2 + 0) * m_qr + e_fi",
-           "y_qr + (2 * 2 + 1) * m_qr - e_fi"
+           "y_qr + (2 * (2 * 2 + 1) + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * (2 * 1 + 1) + 0) + 0) * m_qr"
           ],
           "z": [
            "e_et",
@@ -6029,12 +6200,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi",
-           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+           "x_qr + 0 * m_qr",
+           "x_qr + 1 * m_qr"
           ],
           "y": [
-           "y_qr + (2 * 2 + 0) * m_qr + e_fi",
-           "y_qr + (2 * 2 + 1) * m_qr - e_fi"
+           "y_qr + (2 * (2 * 2 + 1) + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 2 + 1) + 1) * m_qr"
           ],
           "z": [
            "e_et",
@@ -6045,12 +6216,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + 0 * m_qr + e_fi",
-           "x_qr + 1 * m_qr - e_fi"
+           "x_qr + 2 * m_qr",
+           "x_qr + (2 * (2 * 1 + 1) + 0) * m_qr"
           ],
           "y": [
-           "y_qr + (2 * 1 + 1) * m_qr + e_fi",
-           "y_qr + (2 * 2 + 0) * m_qr - e_fi"
+           "y_qr + (2 * (2 * 2 + 1) + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 2 + 1) + 1) * m_qr"
           ],
           "z": [
            "e_et",
@@ -6061,12 +6232,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + 2 * m_qr + e_fi",
-           "x_qr + (2 * 1 + 1) * m_qr - e_fi"
+           "x_qr + (2 * (2 * 2 + 1) + 1) * m_qr",
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 0) + 0) * m_qr"
           ],
           "y": [
-           "y_qr + (2 * 1 + 1) * m_qr + e_fi",
-           "y_qr + (2 * 2 + 0) * m_qr - e_fi"
+           "y_qr + (2 * (2 * 2 + 1) + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 2 + 1) + 1) * m_qr"
           ],
           "z": [
            "e_et",
@@ -6077,12 +6248,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + (2 * 2 + 1) * m_qr + e_fi",
-           "x_qr + (2 * (2 * 2 + 0) + 0) * m_qr - e_fi"
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr",
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 1) + 0) * m_qr"
           ],
           "y": [
-           "y_qr + (2 * 1 + 1) * m_qr + e_fi",
-           "y_qr + (2 * 2 + 0) * m_qr - e_fi"
+           "y_qr + (2 * (2 * 2 + 1) + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 2 + 1) + 1) * m_qr"
           ],
           "z": [
            "e_et",
@@ -6093,12 +6264,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + 0 * m_qr + e_fi",
-           "x_qr + (2 * 1 + 1) * m_qr - e_fi"
+           "x_qr + 0 * m_qr",
+           "x_qr + 2 * m_qr"
           ],
           "y": [
-           "y_qr + 2 * m_qr + e_fi",
-           "y_qr + (2 * 1 + 1) * m_qr - e_fi"
+           "y_qr + (2 * (2 * 2 + 0) + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 2 + 1) + 0) * m_qr"
           ],
           "z": [
            "e_et",
@@ -6109,12 +6280,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + (2 * 2 + 0) * m_qr + e_fi",
-           "x_qr + (2 * 2 + 1) * m_qr - e_fi"
+           "x_qr + (2 * 2 + 0) * m_qr",
+           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr"
           ],
           "y": [
-           "y_qr + 2 * m_qr + e_fi",
-           "y_qr + (2 * 1 + 1) * m_qr - e_fi"
+           "y_qr + (2 * (2 * 2 + 0) + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 2 + 1) + 0) * m_qr"
           ],
           "z": [
            "e_et",
@@ -6125,12 +6296,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + (2 * (2 * 1 + 1) + 0) * m_qr + e_fi",
-           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr - e_fi"
+           "x_qr + (2 * (2 * 2 + 0) + 0) * m_qr",
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr"
           ],
           "y": [
-           "y_qr + 2 * m_qr + e_fi",
-           "y_qr + (2 * 1 + 1) * m_qr - e_fi"
+           "y_qr + (2 * (2 * 2 + 0) + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 2 + 1) + 0) * m_qr"
           ],
           "z": [
            "e_et",
@@ -6141,12 +6312,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + (2 * (2 * 2 + 0) + 0) * m_qr + e_fi",
-           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+           "x_qr + 0 * m_qr",
+           "x_qr + 2 * m_qr"
           ],
           "y": [
-           "y_qr + 2 * m_qr + e_fi",
-           "y_qr + (2 * 1 + 1) * m_qr - e_fi"
+           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 2 + 0) + 1) * m_qr"
           ],
           "z": [
            "e_et",
@@ -6157,12 +6328,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + 0 * m_qr + e_fi",
-           "x_qr + 1 * m_qr - e_fi"
+           "x_qr + (2 * 2 + 0) * m_qr",
+           "x_qr + (2 * 2 + 1) * m_qr"
           ],
           "y": [
-           "y_qr + 1 * m_qr + e_fi",
-           "y_qr + 2 * m_qr - e_fi"
+           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 2 + 0) + 1) * m_qr"
           ],
           "z": [
            "e_et",
@@ -6173,12 +6344,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + (2 * 1 + 1) * m_qr + e_fi",
-           "x_qr + (2 * 2 + 1) * m_qr - e_fi"
+           "x_qr + (2 * (2 * 1 + 1) + 0) * m_qr",
+           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr"
           ],
           "y": [
-           "y_qr + 1 * m_qr + e_fi",
-           "y_qr + 2 * m_qr - e_fi"
+           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 2 + 0) + 1) * m_qr"
           ],
           "z": [
            "e_et",
@@ -6189,12 +6360,12 @@
         {
          "boite": {
           "x": [
-           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi",
-           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+           "x_qr + (2 * (2 * 2 + 0) + 0) * m_qr",
+           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr"
           ],
           "y": [
-           "y_qr + 1 * m_qr + e_fi",
-           "y_qr + 2 * m_qr - e_fi"
+           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 2 + 0) + 1) * m_qr"
           ],
           "z": [
            "e_et",
@@ -6205,12 +6376,524 @@
         {
          "boite": {
           "x": [
-           "x_qr + 0 * m_qr + e_fi",
-           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr - e_fi"
+           "x_qr + (2 * (2 * 2 + 1) + 0) * m_qr",
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 0) + 0) * m_qr"
           ],
           "y": [
-           "y_qr + 0 * m_qr + e_fi",
-           "y_qr + 1 * m_qr - e_fi"
+           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 2 + 0) + 1) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr",
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 1) + 0) * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 2 + 0) + 1) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 0 * m_qr",
+           "x_qr + 1 * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * 1 + 1) * m_qr",
+           "x_qr + (2 * (2 * 1 + 1) + 0) * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 2 + 0) + 0) * m_qr",
+           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 2 + 1) + 1) * m_qr",
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 2 + 0) + 0) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 0 * m_qr",
+           "x_qr + 1 * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 2 * m_qr",
+           "x_qr + (2 * (2 * 2 + 0) + 0) * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr",
+           "x_qr + (2 * (2 * 2 + 1) + 0) * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 2 + 1) + 1) * m_qr",
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 1) + 0) * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 1 + 1) + 1) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 0 * m_qr",
+           "x_qr + 1 * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * 2 + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 2 * m_qr",
+           "x_qr + (2 * 1 + 1) * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * 2 + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * 2 + 0) * m_qr",
+           "x_qr + (2 * (2 * 1 + 1) + 0) * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * 2 + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr",
+           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * 2 + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 2 + 1) + 0) * m_qr",
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * 2 + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * (2 * 1 + 1) + 0) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 0 * m_qr",
+           "x_qr + 1 * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * 2 + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * 2 + 1) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 2 * m_qr",
+           "x_qr + (2 * 1 + 1) * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * 2 + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * 2 + 1) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * 2 + 1) * m_qr",
+           "x_qr + (2 * (2 * 1 + 1) + 0) * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * 2 + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * 2 + 1) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr",
+           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * 2 + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * 2 + 1) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 2 + 1) + 0) * m_qr",
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 0) + 0) * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * 2 + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * 2 + 1) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr",
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 1) + 0) * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * 2 + 0) * m_qr + e_fi / 2",
+           "y_qr + (2 * 2 + 1) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 0 * m_qr",
+           "x_qr + 1 * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * 1 + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * 2 + 0) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * 1 + 1) * m_qr",
+           "x_qr + (2 * (2 * 1 + 1) + 0) * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * 1 + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * 2 + 0) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 1 + 1) + 1) * m_qr",
+           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * 1 + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * 2 + 0) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 2 + 1) + 1) * m_qr",
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr"
+          ],
+          "y": [
+           "y_qr + (2 * 1 + 1) * m_qr + e_fi / 2",
+           "y_qr + (2 * 2 + 0) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 0 * m_qr",
+           "x_qr + 1 * m_qr"
+          ],
+          "y": [
+           "y_qr + 2 * m_qr + e_fi / 2",
+           "y_qr + (2 * 1 + 1) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 2 + 1) + 0) * m_qr",
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 0) + 0) * m_qr"
+          ],
+          "y": [
+           "y_qr + 2 * m_qr + e_fi / 2",
+           "y_qr + (2 * 1 + 1) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr",
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 1) + 0) * m_qr"
+          ],
+          "y": [
+           "y_qr + 2 * m_qr + e_fi / 2",
+           "y_qr + (2 * 1 + 1) * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 0 * m_qr",
+           "x_qr + 1 * m_qr"
+          ],
+          "y": [
+           "y_qr + 1 * m_qr + e_fi / 2",
+           "y_qr + 2 * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 2 * m_qr",
+           "x_qr + (2 * 2 + 1) * m_qr"
+          ],
+          "y": [
+           "y_qr + 1 * m_qr + e_fi / 2",
+           "y_qr + 2 * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 1 + 1) + 0) * m_qr",
+           "x_qr + (2 * (2 * 2 + 0) + 1) * m_qr"
+          ],
+          "y": [
+           "y_qr + 1 * m_qr + e_fi / 2",
+           "y_qr + 2 * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + (2 * (2 * 2 + 1) + 1) * m_qr",
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 0) + 1) * m_qr"
+          ],
+          "y": [
+           "y_qr + 1 * m_qr + e_fi / 2",
+           "y_qr + 2 * m_qr"
+          ],
+          "z": [
+           "e_et",
+           "e_et + e_tx"
+          ]
+         }
+        },
+        {
+         "boite": {
+          "x": [
+           "x_qr + 0 * m_qr",
+           "x_qr + (2 * (2 * (2 * 1 + 1) + 1) + 0) * m_qr"
+          ],
+          "y": [
+           "y_qr + 0 * m_qr + e_fi / 2",
+           "y_qr + 1 * m_qr"
           ],
           "z": [
            "e_et",
@@ -6300,49 +6983,75 @@
     {
      "fusion": [
       {
-       "prisme": {
-        "axe": "y",
-        "contours": [
-         {
-          "polygone": [
+       "transformer": {
+        "forme": {
+         "abattu": {
+          "contour": {
+           "polygone": [
+            [
+             "-(L_em) / 2",
+             "-(W_em) / 2",
+             {
+              "conge": "r_em"
+             }
+            ],
+            [
+             "(L_em) / 2",
+             "-(W_em) / 2",
+             {
+              "conge": "r_em"
+             }
+            ],
+            [
+             "(L_em) / 2",
+             "(W_em) / 2",
+             {
+              "conge": "r_em"
+             }
+            ],
+            [
+             "-(L_em) / 2",
+             "(W_em) / 2",
+             {
+              "conge": "r_em"
+             }
+            ]
+           ]
+          },
+          "couches": [
            [
-            "-L_em / 2",
-            "C - W_em / 2",
-            {
-             "conge": "r_em"
-            }
+            "c_b / 2",
+            0
            ],
            [
-            "L_em / 2",
-            "C - W_em / 2",
-            {
-             "conge": "r_em"
-            }
+            "c_b / 2 + e_em - e_sh",
+            0
            ],
            [
-            "L_em / 2",
-            "C + W_em / 2",
-            {
-             "conge": "r_em"
-            }
+            "c_b / 2 + e_em - e_sh * (1 - cos(radians(90 * 2 / (2 * 1 + 1))))",
+            "e_sh * (1 - sin(radians(90 * 2 / (2 * 1 + 1))))"
            ],
            [
-            "-L_em / 2",
-            "C + W_em / 2",
-            {
-             "conge": "r_em"
-            }
+            "c_b / 2 + e_em - e_sh * (1 - cos(radians(90 * 1 / (2 * 1 + 1))))",
+            "e_sh * (1 - sin(radians(90 * 1 / (2 * 1 + 1))))"
+           ],
+           [
+            "c_b / 2 + e_em - e_sh * (1 - cos(radians(90 * 0 / (2 * 1 + 1))))",
+            "e_sh * (1 - sin(radians(90 * 0 / (2 * 1 + 1))))"
            ]
           ]
          }
-        ],
-        "couches": [
+        },
+        "rotation": [
          {
-          "z": "-(c_b / 2 + e_em)"
-         },
-         {
-          "z": "-(c_b / 2)"
+          "axe": "x",
+          "angle": -90
          }
+        ],
+        "translation": [
+         0,
+         0,
+         "C"
         ]
        }
       },
@@ -6483,8 +7192,7 @@
             "-L_cx / 2",
             "C - W_pw / 2",
             {
-             "conge": "r_pw",
-             "pas": 3
+             "conge": "r_pw"
             }
            ],
            [
@@ -6499,8 +7207,7 @@
             "-L_cx / 2",
             "C + W_pw / 2",
             {
-             "conge": "r_pw",
-             "pas": 3
+             "conge": "r_pw"
             }
            ]
           ]
@@ -6550,16 +7257,14 @@
             "L_cx / 2",
             "C - W_pw / 2",
             {
-             "conge": "r_pw",
-             "pas": 3
+             "conge": "r_pw"
             }
            ],
            [
             "L_cx / 2",
             "C + W_pw / 2",
             {
-             "conge": "r_pw",
-             "pas": 3
+             "conge": "r_pw"
             }
            ],
            [
@@ -6876,11 +7581,11 @@
           "profil": [
            [
             0,
-            "c_b / 2 + e_pt / 2"
+            "c_b / 2 + e_pt / 2 + e_fi"
            ],
            [
             "D_cod / 2",
-            "c_b / 2 + e_pt / 2"
+            "c_b / 2 + e_pt / 2 + e_fi"
            ],
            [
             "D_cod / 2",
@@ -6901,7 +7606,8 @@
             0,
             "R_cod - p_cc"
            ]
-          ]
+          ],
+          "segments": 48
          }
         },
         "rotation": [
@@ -7431,96 +8137,148 @@
        }
       },
       {
-       "prisme": {
-        "axe": "y",
-        "contours": [
-         {
-          "polygone": [
+       "transformer": {
+        "forme": {
+         "abattu": {
+          "contour": {
+           "polygone": [
+            [
+             "-(L_cx) / 2",
+             "-(W_pw) / 2",
+             {
+              "conge": "r_pw"
+             }
+            ],
+            [
+             "(L_cx) / 2",
+             "-(W_pw) / 2",
+             {
+              "conge": "r_pw"
+             }
+            ],
+            [
+             "(L_cx) / 2",
+             "(W_pw) / 2",
+             {
+              "conge": "r_pw"
+             }
+            ],
+            [
+             "-(L_cx) / 2",
+             "(W_pw) / 2",
+             {
+              "conge": "r_pw"
+             }
+            ]
+           ]
+          },
+          "couches": [
            [
-            "e_sh - L_cx / 2",
-            "C - W_pw / 2 + e_sh",
-            {
-             "conge": "r_pw"
-            }
+            "y_f1 + (R_pw - R_pw) - e_jc + e_fi",
+            0
            ],
            [
-            "L_cx / 2 - e_sh",
-            "C - W_pw / 2 + e_sh",
-            {
-             "conge": "r_pw"
-            }
+            "y_f1 + (R_pw - R_pw) - e_sh",
+            0
            ],
            [
-            "L_cx / 2 - e_sh",
-            "C + W_pw / 2 - e_sh",
-            {
-             "conge": "r_pw"
-            }
+            "y_f1 + (R_pw - R_pw) - e_sh * (1 - cos(radians(90 * 2 / (2 * 1 + 1))))",
+            "e_sh * (1 - sin(radians(90 * 2 / (2 * 1 + 1))))"
            ],
            [
-            "e_sh - L_cx / 2",
-            "C + W_pw / 2 - e_sh",
-            {
-             "conge": "r_pw"
-            }
+            "y_f1 + (R_pw - R_pw) - e_sh * (1 - cos(radians(90 * 1 / (2 * 1 + 1))))",
+            "e_sh * (1 - sin(radians(90 * 1 / (2 * 1 + 1))))"
+           ],
+           [
+            "y_f1 + (R_pw - R_pw) - e_sh * (1 - cos(radians(90 * 0 / (2 * 1 + 1))))",
+            "e_sh * (1 - sin(radians(90 * 0 / (2 * 1 + 1))))"
            ]
           ]
          }
-        ],
-        "couches": [
+        },
+        "rotation": [
          {
-          "z": "-(y_f1 + (R_pw - R_pw))"
-         },
-         {
-          "z": "-(y_f1 + (R_pw - R_pw) - e_jc + e_fi)"
+          "axe": "x",
+          "angle": -90
          }
+        ],
+        "translation": [
+         0,
+         0,
+         "C"
         ]
        }
       },
       {
-       "prisme": {
-        "axe": "y",
-        "contours": [
-         {
-          "polygone": [
+       "transformer": {
+        "forme": {
+         "abattu": {
+          "contour": {
+           "polygone": [
+            [
+             "-(c_f2) / 2",
+             "-(c_f2) / 2",
+             {
+              "conge": "r_pw"
+             }
+            ],
+            [
+             "(c_f2) / 2",
+             "-(c_f2) / 2",
+             {
+              "conge": "r_pw"
+             }
+            ],
+            [
+             "(c_f2) / 2",
+             "(c_f2) / 2",
+             {
+              "conge": "r_pw"
+             }
+            ],
+            [
+             "-(c_f2) / 2",
+             "(c_f2) / 2",
+             {
+              "conge": "r_pw"
+             }
+            ]
+           ]
+          },
+          "couches": [
            [
-            "-c_f2 / 2",
-            "C - c_f2 / 2",
-            {
-             "conge": "r_pw"
-            }
+            "y_f1 + (R_pw - R_pw) + e_fi",
+            0
            ],
            [
-            "c_f2 / 2",
-            "C - c_f2 / 2",
-            {
-             "conge": "r_pw"
-            }
+            "y_f2 + (R_pw - R_pw) - e_sh",
+            0
            ],
            [
-            "c_f2 / 2",
-            "C + c_f2 / 2",
-            {
-             "conge": "r_pw"
-            }
+            "y_f2 + (R_pw - R_pw) - e_sh * (1 - cos(radians(90 * 2 / (2 * 1 + 1))))",
+            "e_sh * (1 - sin(radians(90 * 2 / (2 * 1 + 1))))"
            ],
            [
-            "-c_f2 / 2",
-            "C + c_f2 / 2",
-            {
-             "conge": "r_pw"
-            }
+            "y_f2 + (R_pw - R_pw) - e_sh * (1 - cos(radians(90 * 1 / (2 * 1 + 1))))",
+            "e_sh * (1 - sin(radians(90 * 1 / (2 * 1 + 1))))"
+           ],
+           [
+            "y_f2 + (R_pw - R_pw) - e_sh * (1 - cos(radians(90 * 0 / (2 * 1 + 1))))",
+            "e_sh * (1 - sin(radians(90 * 0 / (2 * 1 + 1))))"
            ]
           ]
          }
-        ],
-        "couches": [
+        },
+        "rotation": [
          {
-          "z": "-(y_f2 + (R_pw - R_pw))"
-         },
-         {
-          "z": "-(y_f1 + (R_pw - R_pw) + e_fi)"
+          "axe": "x",
+          "angle": -90
          }
+        ],
+        "translation": [
+         0,
+         0,
+         "C"
         ]
        }
       },
@@ -7709,7 +8467,8 @@
             "r_vm - p_st - e_jc",
             "R_cod + e_jc"
            ]
-          ]
+          ],
+          "segments": 48
          }
         },
         "rotation": [
@@ -7819,7 +8578,7 @@
               "-p_px",
               "p_py"
              ],
-             "n": 10
+             "n": 12
             }
            },
            {
@@ -7829,7 +8588,7 @@
               "0",
               "p_py"
              ],
-             "n": 10
+             "n": 12
             }
            },
            {
@@ -7839,7 +8598,7 @@
               "p_px",
               "p_py"
              ],
-             "n": 10
+             "n": 12
             }
            },
            {
@@ -7849,7 +8608,7 @@
               "-p_px - p_px / 2",
               "0"
              ],
-             "n": 10
+             "n": 12
             }
            },
            {
@@ -7859,7 +8618,7 @@
               "-p_px / 2",
               "0"
              ],
-             "n": 10
+             "n": 12
             }
            },
            {
@@ -7869,7 +8628,7 @@
               "p_px / 2",
               "0"
              ],
-             "n": 10
+             "n": 12
             }
            },
            {
@@ -7879,7 +8638,7 @@
               "p_px + p_px / 2",
               "0"
              ],
-             "n": 10
+             "n": 12
             }
            },
            {
@@ -7889,7 +8648,7 @@
               "-p_px",
               "-p_py"
              ],
-             "n": 10
+             "n": 12
             }
            },
            {
@@ -7899,7 +8658,7 @@
               "0",
               "-p_py"
              ],
-             "n": 10
+             "n": 12
             }
            },
            {
@@ -7909,7 +8668,7 @@
               "p_px",
               "-p_py"
              ],
-             "n": 10
+             "n": 12
             }
            }
           ],
@@ -7998,7 +8757,8 @@
             0,
             "y_ec"
            ]
-          ]
+          ],
+          "segments": 48
          }
         },
         "rotation": [
@@ -8105,7 +8865,8 @@
             0,
             "R_fcod"
            ]
-          ]
+          ],
+          "segments": 48
          }
         },
         "rotation": [
@@ -8375,7 +9136,7 @@
               "-p_px",
               "p_py"
              ],
-             "n": 10
+             "n": 12
             }
            },
            {
@@ -8385,7 +9146,7 @@
               "-p_px",
               "p_py"
              ],
-             "n": 10
+             "n": 12
             }
            }
           ],
@@ -8424,7 +9185,7 @@
               "0",
               "p_py"
              ],
-             "n": 10
+             "n": 12
             }
            },
            {
@@ -8434,7 +9195,7 @@
               "0",
               "p_py"
              ],
-             "n": 10
+             "n": 12
             }
            }
           ],
@@ -8473,7 +9234,7 @@
               "p_px",
               "p_py"
              ],
-             "n": 10
+             "n": 12
             }
            },
            {
@@ -8483,7 +9244,7 @@
               "p_px",
               "p_py"
              ],
-             "n": 10
+             "n": 12
             }
            }
           ],
@@ -8522,7 +9283,7 @@
               "-p_px - p_px / 2",
               "0"
              ],
-             "n": 10
+             "n": 12
             }
            },
            {
@@ -8532,7 +9293,7 @@
               "-p_px - p_px / 2",
               "0"
              ],
-             "n": 10
+             "n": 12
             }
            }
           ],
@@ -8571,7 +9332,7 @@
               "-p_px / 2",
               "0"
              ],
-             "n": 10
+             "n": 12
             }
            },
            {
@@ -8581,7 +9342,7 @@
               "-p_px / 2",
               "0"
              ],
-             "n": 10
+             "n": 12
             }
            }
           ],
@@ -8620,7 +9381,7 @@
               "p_px / 2",
               "0"
              ],
-             "n": 10
+             "n": 12
             }
            },
            {
@@ -8630,7 +9391,7 @@
               "p_px / 2",
               "0"
              ],
-             "n": 10
+             "n": 12
             }
            }
           ],
@@ -8669,7 +9430,7 @@
               "p_px + p_px / 2",
               "0"
              ],
-             "n": 10
+             "n": 12
             }
            },
            {
@@ -8679,7 +9440,7 @@
               "p_px + p_px / 2",
               "0"
              ],
-             "n": 10
+             "n": 12
             }
            }
           ],
@@ -8718,7 +9479,7 @@
               "-p_px",
               "-p_py"
              ],
-             "n": 10
+             "n": 12
             }
            },
            {
@@ -8728,7 +9489,7 @@
               "-p_px",
               "-p_py"
              ],
-             "n": 10
+             "n": 12
             }
            }
           ],
@@ -8767,7 +9528,7 @@
               "0",
               "-p_py"
              ],
-             "n": 10
+             "n": 12
             }
            },
            {
@@ -8777,7 +9538,7 @@
               "0",
               "-p_py"
              ],
-             "n": 10
+             "n": 12
             }
            }
           ],
@@ -8816,7 +9577,7 @@
               "p_px",
               "-p_py"
              ],
-             "n": 10
+             "n": 12
             }
            },
            {
@@ -8826,7 +9587,7 @@
               "p_px",
               "-p_py"
              ],
-             "n": 10
+             "n": 12
             }
            }
           ],
@@ -10070,47 +10831,68 @@
    "carter": true,
    "construction": [
     {
-     "prisme": {
-      "contours": [
-       {
-        "repete": {
-         "motif": [
-          [
-           "c_b / 2",
-           "y_en",
-           {
-            "conge": "r_ca",
-            "pas": 2
-           }
-          ],
-          [
-           "y_en",
-           "y_en",
-           {
-            "conge": "R_cc",
-            "pas": 4
-           }
-          ],
-          [
-           "y_en",
-           "c_b / 2",
-           {
-            "conge": "r_ca",
-            "pas": 2
-           }
-          ]
+     "abattu": {
+      "contour": {
+       "repete": {
+        "motif": [
+         [
+          "c_b / 2",
+          "y_en",
+          {
+           "conge": "r_ca"
+          }
          ],
-         "nombre": "n_t"
-        }
+         [
+          "y_en",
+          "y_en",
+          {
+           "conge": "R_cc"
+          }
+         ],
+         [
+          "y_en",
+          "c_b / 2",
+          {
+           "conge": "r_ca"
+          }
+         ]
+        ],
+        "nombre": "n_t"
        }
-      ],
+      },
       "couches": [
-       {
-        "z": "z_st0"
-       },
-       {
-        "z": "z_st1"
-       }
+       [
+        "z_st0 + ch_j * (1 - cos(radians(90 * 0 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 0 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_st0 + ch_j * (1 - cos(radians(90 * 1 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 1 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_st0 + ch_j * (1 - cos(radians(90 * 2 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 2 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_st0 + ch_j",
+        0
+       ],
+       [
+        "z_st1 - ch_j",
+        0
+       ],
+       [
+        "z_st1 - ch_j * (1 - cos(radians(90 * 2 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 2 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_st1 - ch_j * (1 - cos(radians(90 * 1 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 1 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_st1 - ch_j * (1 - cos(radians(90 * 0 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 0 / (2 * 1 + 1))))"
+       ]
       ]
      }
     },
@@ -10407,47 +11189,68 @@
    "carter": true,
    "construction": [
     {
-     "prisme": {
-      "contours": [
-       {
-        "repete": {
-         "motif": [
-          [
-           "c_b / 2",
-           "y_en",
-           {
-            "conge": "r_ca",
-            "pas": 2
-           }
-          ],
-          [
-           "y_en",
-           "y_en",
-           {
-            "conge": "R_cc",
-            "pas": 4
-           }
-          ],
-          [
-           "y_en",
-           "c_b / 2",
-           {
-            "conge": "r_ca",
-            "pas": 2
-           }
-          ]
+     "abattu": {
+      "contour": {
+       "repete": {
+        "motif": [
+         [
+          "c_b / 2",
+          "y_en",
+          {
+           "conge": "r_ca"
+          }
          ],
-         "nombre": "n_t"
-        }
+         [
+          "y_en",
+          "y_en",
+          {
+           "conge": "R_cc"
+          }
+         ],
+         [
+          "y_en",
+          "c_b / 2",
+          {
+           "conge": "r_ca"
+          }
+         ]
+        ],
+        "nombre": "n_t"
        }
-      ],
+      },
       "couches": [
-       {
-        "z": "z_st0"
-       },
-       {
-        "z": "z_st1"
-       }
+       [
+        "z_st0 + ch_j * (1 - cos(radians(90 * 0 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 0 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_st0 + ch_j * (1 - cos(radians(90 * 1 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 1 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_st0 + ch_j * (1 - cos(radians(90 * 2 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 2 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_st0 + ch_j",
+        0
+       ],
+       [
+        "z_st1 - ch_j",
+        0
+       ],
+       [
+        "z_st1 - ch_j * (1 - cos(radians(90 * 2 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 2 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_st1 - ch_j * (1 - cos(radians(90 * 1 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 1 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_st1 - ch_j * (1 - cos(radians(90 * 0 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 0 / (2 * 1 + 1))))"
+       ]
       ]
      }
     },
@@ -10926,24 +11729,21 @@
            "c_b / 2",
            "y_en",
            {
-            "conge": "r_ca",
-            "pas": 2
+            "conge": "r_ca"
            }
           ],
           [
            "y_en",
            "y_en",
            {
-            "conge": "R_cc",
-            "pas": 4
+            "conge": "R_cc"
            }
           ],
           [
            "y_en",
            "c_b / 2",
            {
-            "conge": "r_ca",
-            "pas": 2
+            "conge": "r_ca"
            }
           ]
          ],
@@ -10962,7 +11762,7 @@
           "x_vc",
           "y_vc"
          ],
-         "n": 10
+         "n": 12
         }
        },
        {
@@ -10972,7 +11772,7 @@
           "-x_vc",
           "y_vc"
          ],
-         "n": 10
+         "n": 12
         }
        },
        {
@@ -10982,7 +11782,7 @@
           "-x_vc",
           "-y_vc"
          ],
-         "n": 10
+         "n": 12
         }
        },
        {
@@ -10992,7 +11792,7 @@
           "x_vc",
           "-y_vc"
          ],
-         "n": 10
+         "n": 12
         }
        }
       ],
@@ -11145,47 +11945,56 @@
    "carter": true,
    "construction": [
     {
-     "prisme": {
-      "contours": [
-       {
-        "repete": {
-         "motif": [
-          [
-           "c_b / 2",
-           "y_en",
-           {
-            "conge": "r_ca",
-            "pas": 2
-           }
-          ],
-          [
-           "y_en",
-           "y_en",
-           {
-            "conge": "R_cc",
-            "pas": 4
-           }
-          ],
-          [
-           "y_en",
-           "c_b / 2",
-           {
-            "conge": "r_ca",
-            "pas": 2
-           }
-          ]
+     "abattu": {
+      "contour": {
+       "repete": {
+        "motif": [
+         [
+          "c_b / 2",
+          "y_en",
+          {
+           "conge": "r_ca"
+          }
          ],
-         "nombre": "n_t"
-        }
+         [
+          "y_en",
+          "y_en",
+          {
+           "conge": "R_cc"
+          }
+         ],
+         [
+          "y_en",
+          "c_b / 2",
+          {
+           "conge": "r_ca"
+          }
+         ]
+        ],
+        "nombre": "n_t"
        }
-      ],
+      },
       "couches": [
-       {
-        "z": "z_cp0"
-       },
-       {
-        "z": "A"
-       }
+       [
+        "z_cp0 + ch_j * (1 - cos(radians(90 * 0 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 0 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_cp0 + ch_j * (1 - cos(radians(90 * 1 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 1 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_cp0 + ch_j * (1 - cos(radians(90 * 2 / (2 * 1 + 1))))",
+        "ch_j * (1 - sin(radians(90 * 2 / (2 * 1 + 1))))"
+       ],
+       [
+        "z_cp0 + ch_j",
+        0
+       ],
+       [
+        "A",
+        0
+       ]
       ]
      }
     },
@@ -11240,8 +12049,7 @@
             "x_can",
             "y_can",
             {
-             "conge": "r_can",
-             "pas": 4
+             "conge": "r_can"
             }
            ],
            [
@@ -11278,8 +12086,7 @@
             "x_can",
             "-(y_can)",
             {
-             "conge": "r_can",
-             "pas": 4
+             "conge": "r_can"
             }
            ],
            [
@@ -11316,8 +12123,7 @@
             "-(x_can)",
             "y_can",
             {
-             "conge": "r_can",
-             "pas": 4
+             "conge": "r_can"
             }
            ],
            [
@@ -11354,8 +12160,7 @@
             "-(x_can)",
             "-(y_can)",
             {
-             "conge": "r_can",
-             "pas": 4
+             "conge": "r_can"
             }
            ],
            [
@@ -11548,8 +12353,8 @@
                 "A - r_ar"
                ],
                "rayon": "r_ar",
-               "de": 90,
-               "a": 0,
+               "de": "90 - a_fr",
+               "a": "a_fr",
                "pas": 4
               }
              }
@@ -11601,8 +12406,8 @@
                 "A - r_ar"
                ],
                "rayon": "r_ar",
-               "de": 90,
-               "a": 0,
+               "de": "90 - a_fr",
+               "a": "a_fr",
                "pas": 4
               }
              }
@@ -11654,8 +12459,8 @@
                 "A - r_ar"
                ],
                "rayon": "r_ar",
-               "de": 90,
-               "a": 0,
+               "de": "90 - a_fr",
+               "a": "a_fr",
                "pas": 4
               }
              }
@@ -13496,7 +14301,8 @@
         0,
         "z_ae - t_ctr - d_ctr / 2 / sqrt(b_cb)"
        ]
-      ]
+      ],
+      "segments": 48
      }
     }
    ]
@@ -14931,6 +15737,7 @@
     "friction": "rho_frot",
     "caoutchouc": "rho_cao",
     "encre": "rho_cao",
+    "encre_mate": "rho_cao",
     "polyamide": "rho_pa",
     "laiton": "rho_lai",
     "etiquette": "rho_pbt",
@@ -15034,11 +15841,11 @@
  },
  "budget": {
   "corde": 0.025,
-  "triangles": 140000,
+  "triangles": 152000,
   "piece": 16000,
   "site": {
    "corde": 0.012,
-   "triangles": 262000,
+   "triangles": 285000,
    "piece": 24000
   }
  }

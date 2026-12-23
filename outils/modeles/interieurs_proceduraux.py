@@ -28,6 +28,7 @@ MAT = {
     'del': ('#E9D3B0', 0.0, 0.25, 1),'polyamide': ('#C8BE9C', 0.0, 0.55, 1),      # lentille de la DEL du codeur ; cage et croisillon d'Oldham en polymère
     'acier_brunit': ('#34373B', 0.85, 0.38, 1),                                      # vis ISO 4762 à l'oxyde noir (brunissage)
     'etiquette': ('#E9BE1E', 0.0, 0.42, 1), 'encre': ('#1A1B1D', 0.0, 0.5, 1),       # plaque signalétique jaune (brochure FANUC αi-B / βi-B, p. 2 et 5) et son impression
+    'encre_mate': ('#111214', 0.0, 0.95, 1),       # impression d'une étiquette à lire de près : sans reflet, le noir reste noir en vue rasante (hors des fiches de matières photo, dont « encre » est satinée)
     'gaine_rouge': ('#9E2F28', 0.0, 0.55, 1), 'gaine_blanche': ('#D9D7CE', 0.0, 0.55, 1), 'gaine_verte': ('#3E7F3B', 0.0, 0.55, 1), 'gaine_bleue': ('#2D5D9A', 0.0, 0.55, 1),      # fils isolés
     # cartes électroniques (blender/circuit.py) : stratifié verre-époxy, vernis épargne nu et sur cuivre, étain des soudures, condensateur céramique, encre de sérigraphie
     'fr4': ('#A39A63', 0.0, 0.6, 1), 'epargne': ('#0D4A2B', 0.0, 0.32, 1), 'epargne_cuivre': ('#1E6B3D', 0.0, 0.32, 1), 'etain': ('#C4C8CC', 0.95, 0.3, 1),

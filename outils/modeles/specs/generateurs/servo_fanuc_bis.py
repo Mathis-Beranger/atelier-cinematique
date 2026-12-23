@@ -156,6 +156,7 @@ def ext_60(v):
         'z_vc': d('A - L_can', 'mm', 'siège des têtes des vis du capot'),
         'e_jc': m60(1, 'joint du capot du codeur : deux traits à 86,3 et 87,3 pour A = 116'),
         'r_ar': m60(2, 'arrondi de l\'arête arrière du capot'),
+        'a_fr': d(3, 'deg', 'cet arrondi s\'arrête à 3° des faces : l\'outil n\'y est pas tangent (booléens sûrs)'),
         'd_pvt': d(3.4, 'mm', 'passage des vis M3 (ISO 273, série moyenne)'),
         # ----- déduites : connecteurs -----
         'L_em': m60(34.3, 'longueur transversale de la semelle des embases de puissance et de frein'),
@@ -190,7 +191,7 @@ def ext_60(v):
         'L_pl': m60(45.6, 'cartouche FANUC de la vue arrière : longueur'),
         'l_pl': m60(10.5, 'cartouche : largeur'),
         'y_pl': m60(-8.3, 'cartouche : axe, du côté opposé aux connecteurs'),
-        'e_pl': d(0.4, 'mm', 'cartouche en creux de 0,4, lettres en relief au ras de la face (le plan n\'en donne que le contour)'),
+        'e_pl': d(0.6, 'mm', 'cartouche en creux de 0,6, lettres en relief au ras de la face (le plan n\'en donne que le contour)'),
         'r_pl': d(2, 'mm', 'arrondi du cartouche'),
         'h_lg': m60(6.6, 'hauteur des lettres du cartouche'),
         'L_lg': m60(40, 'longueur du mot'),
@@ -361,29 +362,35 @@ def cotes(v):
         'pli_f': d(1.4, 'mm', 'rayon de pliage des fils'),
         'h_ff': d(3.2, 'mm', 'hauteur de la fenêtre des fils de phase'),
         'ch_a': d(0.5, 'mm', 'chanfreins de l\'arbre'),
+        'ch_j': d(0.3, 'mm', 'arêtes cassées de la bride, des carters et des trous de fixation : usage courant (ISO 13715), non cotées par FANUC'),
         'e_fi': d(0.02, 'mm', 'filet entre deux corps empilés d\'une même pièce : ils ne partagent pas leurs arêtes (maillage fermé)'),
         'e_jl': d(0.9, 'mm', 'joint à lèvre : épaisseur de l\'armature et des lèvres'),
         'e_jx': d(0.8, 'mm', 'largeur d\'une empreinte cruciforme ; arrondi des coins de la plaque'),
         # ----- plaque signalétique (texte : exemple de plaque du manuel, F8 p. 88 ; format déduit) -----
         'e_et': d(0.2, 'mm', 'épaisseur de la plaque (feuille collée)'),
-        'e_tx': d(0.02, 'mm', 'épaisseur dessinée de l\'encre'),
-        'ep_fl': d(0.16, 'mm', 'épaisseur des filets imprimés'),
+        'e_tx': d(0.03, 'mm', 'épaisseur dessinée de l\'encre : la plus mince que la profondeur d\'image distingue encore à deux mètres'),
+        'ep_fl': d(0.14, 'mm', 'épaisseur des filets imprimés'),
         'm_et': d(0.8, 'mm', 'marge de la plaque'),
         'x_tx': d('2 * m_et - L_et / 2', 'mm', 'marge gauche des textes'),
-        'h_t1': d(2.4, 'mm', 'hauteur du nom FANUC'),
-        'h_t2': d(1.25, 'mm', 'hauteur des lignes MODEL et TYPE'),
+        'h_t1': d(2.1, 'mm', 'hauteur du nom FANUC'),
+        'w_t1': d(10.6, 'mm', 'largeur du nom FANUC'),
+        'h_t2': d(1.35, 'mm', 'hauteur du modèle et de la référence'),
         'h_t3': d(0.95, 'mm', 'hauteur des petites lignes'),
-        'j_tx': d(0.55, 'mm', 'intervalle entre deux lignes'),
-        'y_t7': d('m_et + ep_fl - l_et / 2', 'mm', 'ligne de base de la dernière ligne'),
-        'y_t6': d('y_t7 + h_t3 + j_tx', 'mm', 'ligne du numéro de série'),
-        'y_t5': d('y_t6 + h_t3 + j_tx', 'mm', 'ligne du couple et de la vitesse'),
+        'w_mj': d(8.7, 'mm', 'largeur de MADE IN JAPAN, calé à droite'),
+        'x_t2': d('x_tx + 5 * h_t3', 'mm', 'début du modèle, de la référence et du numéro'),
+        'j_tx': d(0.42, 'mm', 'intervalle entre deux lignes'),
+        'y_t8': d('m_et + ep_fl + j_tx / 2 - l_et / 2', 'mm', 'ligne de base de la dernière ligne'),
+        'y_f2t': d('y_t8 + h_t3 + j_tx / 2', 'mm', 'filet du bas'),
+        'y_t7': d('y_f2t + ep_fl + j_tx / 2', 'mm', 'ligne de la classe d\'isolation et de l\'indice de protection'),
+        'y_t6': d('y_t7 + h_t3 + j_tx', 'mm', 'ligne de la puissance, du couple et de la vitesse'),
+        'y_t5': d('y_t6 + h_t3 + j_tx', 'mm', 'ligne du numéro de série'),
         'y_t4': d('y_t5 + h_t3 + j_tx', 'mm', 'ligne TYPE (référence du moteur)'),
         'y_t3': d('y_t4 + h_t2 + j_tx', 'mm', 'ligne MODEL (modèle du moteur)'),
-        'y_t2': d('y_t3 + h_t2 + j_tx', 'mm', 'ligne AC SERVO MOTOR'),
-        'y_t1': d('y_t2 + h_t2 + j_tx', 'mm', 'première ligne'),
-        'm_qr': d(0.6, 'mm', 'côté d\'un module du code 2D'),
-        'x_qr': d('L_et / 2 - 2 * m_et - (2 * (2 * 2) + 1) * m_qr', 'mm', 'code 2D : bord gauche (9 modules)'),
-        'y_qr': d('l_et / 2 - 2 * m_et - (2 * (2 * 2) + 1) * m_qr', 'mm', 'code 2D : bord bas'),
+        'y_t1': d('l_et / 2 - m_et - ep_fl - j_tx / 2 - h_t1', 'mm', 'première ligne'),
+        'y_f1t': d('y_t1 - j_tx / 2 - ep_fl', 'mm', 'filet du haut'),
+        'm_qr': d(0.4, 'mm', 'côté d\'un module du code 2D'),
+        'x_qr': d(f'-x_tx - {ent(14)} * m_qr', 'mm', 'code 2D : bord gauche (14 modules)'),
+        'y_qr': d(f'(y_f1t + y_f2t + ep_fl - {ent(14)} * m_qr) / 2', 'mm', 'code 2D : bord bas, à mi-hauteur entre les filets'),
         # ----- déduites : codeur (« Pulsecoder », non décrit) -----
         'r_cd': d(19, 'mm', 'rayon du disque du codeur'),
         'n_gr': d(72, '-', 'traits de la piste incrémentale : dessinés gros pour se voir ; un vrai codeur en a des milliers'),
@@ -561,6 +568,41 @@ def bloc(contours, z0, z1, axe=None):
     return {'prisme': {**({'axe': axe} if axe else {}), 'contours': contours, 'couches': [{'z': z0}, {'z': z1}]}}
 
 
+def casse(contour, z0, z1, c0='ch_j', c1='ch_j', rond=True):
+    """Prisme droit de z0 à z1 aux arêtes cassées : retraits c0 en bas et c1 en haut (None : arête vive). rond : quart de rond (carter moulé ou peint : sans pli, la
+    lumière y glisse), sinon chanfrein à 45° (bride usinée). Entre deux carters, les deux arêtes dessinent le trait de joint."""
+    pas = [f'radians(90 * {k} / {ent(3)})' for k in ('0', '1', '2')] if rond else ['0']
+    haut = lambda c, t: f'{c} * (1 - cos({t}))'
+    larg = lambda c, t: f'{c} * (1 - sin({t}))'
+    bas = [[z0, 0]] if not c0 else [[f'{z0} + {haut(c0, t)}', larg(c0, t)] for t in pas] + [[f'{z0} + {c0}', 0]]
+    fin = [[z1, 0]] if not c1 else [[f'{z1} - {c1}', 0]] + [[f'{z1} - {haut(c1, t)}', larg(c1, t)] for t in pas[::-1]]
+    return {'abattu': {'contour': contour, 'couches': bas + fin}}
+
+
+def casse_y(lx, lz, conge, y0, y1, zc, c):
+    """Bloc lx × lz dressé le long de +y, de y0 à y1, à la cote zc : coins arrondis, arête du dessus en quart de rond."""
+    return {'transformer': {'forme': casse(rect(f'-({lx}) / 2', f'({lx}) / 2', f'-({lz}) / 2', f'({lz}) / 2', conge), y0, y1, None, c),
+                            'rotation': [{'axe': 'x', 'angle': -90}], 'translation': [0, 0, zc]}}
+
+
+def rondes(P):
+    """Surfaces de révolution vues de près : au moins ce nombre de côtés (doublé sur le site), sans quoi la silhouette d'un petit diamètre montre ses facettes
+    alors que l'écart de corde est tenu (un arbre de 9 à 0,012 mm près n'a que 43 côtés)."""
+    rev = ('revolution',)
+    N = {'arbre': (48, rev), 'centrage': (72, rev), 'bride_epaulement': (60, rev), 'joint_arbre': (48, rev), 'bride': (28, ('trou',)), 'connecteur_codeur': (48, rev),
+         'fiche_codeur': (48, rev), 'cable_manchon': (32, rev)}
+
+    def pose(o, n, formes):
+        for k, x in o.items() if isinstance(o, dict) else enumerate(o) if isinstance(o, list) else ():
+            if k in formes and isinstance(x, dict):
+                x.setdefault('segments', n)
+            pose(x, n, formes)
+    for p in P:
+        if p['nom'] in N:
+            pose(p['construction'], *N[p['nom']])
+    return P
+
+
 def debout(profil, zc):
     """Révolution [r, y] dressée le long de +y, à la cote zc (connecteurs, fiches, câbles)."""
     return {'transformer': {'forme': {'revolution': {'profil': profil}}, 'rotation': [{'axe': 'x', 'angle': -90}], 'translation': [0, 0, zc]}}
@@ -648,8 +690,8 @@ def bride60():
 
 def corps60():
     """Corps □60 derrière la bride : une encoche d'équerre à chaque coin (la place des têtes des vis de fixation)."""
-    return {'repete': {'motif': [['c_b / 2', 'y_en', {'conge': 'r_ca', 'pas': 2}], ['y_en', 'y_en', {'conge': 'R_cc', 'pas': 4}],
-                                 ['y_en', 'c_b / 2', {'conge': 'r_ca', 'pas': 2}]], 'nombre': 'n_t'}}
+    return {'repete': {'motif': [['c_b / 2', 'y_en', {'conge': 'r_ca'}], ['y_en', 'y_en', {'conge': 'R_cc'}],
+                                 ['y_en', 'c_b / 2', {'conge': 'r_ca'}]], 'nombre': 'n_t'}}
 
 
 def passage(zc, h, y0):
@@ -663,14 +705,14 @@ def embase(nom, zc, R, W, role):
     alv = [rect(f'{sx}p_ct / 2 - c_ct / 2', f'{sx}p_ct / 2 + c_ct / 2', f'{zc} {sz} p_ct / 2 - c_ct / 2', f'{zc} {sz} p_ct / 2 + c_ct / 2')
            for sx in ('', '-') for sz in '+-']
     oreille = lambda a, b, dehors: {'polygone': [
-        [a, f'{zc} - W_pw / 2', *([{'conge': 'r_pw', 'pas': 3}] if dehors < 0 else [])], [b, f'{zc} - W_pw / 2', *([{'conge': 'r_pw', 'pas': 3}] if dehors > 0 else [])],
-        [b, f'{zc} + W_pw / 2', *([{'conge': 'r_pw', 'pas': 3}] if dehors > 0 else [])], [a, f'{zc} + W_pw / 2', *([{'conge': 'r_pw', 'pas': 3}] if dehors < 0 else [])]]}
+        [a, f'{zc} - W_pw / 2', *([{'conge': 'r_pw'}] if dehors < 0 else [])], [b, f'{zc} - W_pw / 2', *([{'conge': 'r_pw'}] if dehors > 0 else [])],
+        [b, f'{zc} + W_pw / 2', *([{'conge': 'r_pw'}] if dehors > 0 else [])], [a, f'{zc} + W_pw / 2', *([{'conge': 'r_pw'}] if dehors < 0 else [])]]}
     trous = lambda x: [{'cercle': {'r': 'd_gl / 2', 'centre': [x, f'{zc} {s} e_gl / 2'], 'n': 12}} for s in '+-']
     return {'nom': nom, 'groupe': 'servo', 'matiere': 'puce',
             'matiere_source': {'deduite': 'boîtier de connecteur en thermoplastique noir (F2, p. 2 : connecteurs noirs ; Molex 55619-0401, F8 p. 77)'},
             'role': role, 'animation': 'fixe', 'eclate': [0, 1.7], 'fiche': 'connecteur', 'carter': True,
             'construction': [{'fusion': [
-                bloc([rect('-L_em / 2', 'L_em / 2', f'{zc} - {W} / 2', f'{zc} + {W} / 2', 'r_em')], 'c_b / 2', y('e_em'), 'y'),
+                casse_y('L_em', W, 'r_em', 'c_b / 2', y('e_em'), zc, 'e_sh'),
                 bloc([rect('-L_cx / 2', 'L_cx / 2', f'{zc} - W_pw / 2', f'{zc} + W_pw / 2', 'r_pw')] + alv, y('e_em'), y('h_pl - e_fi'), 'y'),
                 bloc([oreille('-L_cx / 2', '-L_cx / 2 + l_lob', -1)] + trous('-(L_cx - l_lob) / 2'), y('h_pl'), R, 'y'),
                 bloc([oreille('L_cx / 2 - l_lob', 'L_cx / 2', 1)] + trous('(L_cx - l_lob) / 2'), y('h_pl'), R, 'y'),
@@ -702,7 +744,7 @@ def contacts_fiches(droites):
     """Contacts femelles au fond des logements des fiches : douilles carrées des fiches droites, douilles rondes de la fiche du codeur (déduits des broches des embases)."""
     f = [bloc([carre4(sx, sz, zc, '(a_br + 2 * e_dc)'), carre4(sx, sz, zc, 'a_br')], f'{R0} + 2 * e_jc', f'y_f1 + ({R0} - R_pw) - e_jc - e_fi', 'y')
          for zc, R0 in droites for sx in ('', '-') for sz in '+-']
-    f += [{'transformer': {'forme': bloc([{'cercle': {'r': 'd_px / 2 + e_dc - e_fi', 'centre': [x, y], 'n': 10}}, {'cercle': {'r': 'd_px / 2', 'centre': [x, y], 'n': 10}}],
+    f += [{'transformer': {'forme': bloc([{'cercle': {'r': 'd_px / 2 + e_dc - e_fi', 'centre': [x, y], 'n': 12}}, {'cercle': {'r': 'd_px / 2', 'centre': [x, y], 'n': 12}}],
                                          'R_cod + e_jc + e_sh', 'y_ml - e_sh - e_fi'), 'rotation': [{'axe': 'x', 'angle': -90}], 'translation': [0, 0, 'B']}} for x, y in contacts_codeur()]
     return {'nom': 'fiche_contacts', 'groupe': 'servo', 'matiere': 'laiton', 'matiere_source': {'deduite': 'contacts en alliage de cuivre'},
             'role': 'contacts femelles des fiches de câble (au fond de leurs logements)', 'animation': 'fixe', 'eclate': [0, 2.6], 'fiche': 'servo_fiche', 'detail': True,
@@ -726,8 +768,8 @@ def fiche_droite(nom, zc, R0, R1, role, r_c):
                       rect('-(c_mi + e_sh) / 2', '(c_mi + e_sh) / 2', f'{zc} - (c_mi + e_sh) / 2', f'{zc} + (c_mi + e_sh) / 2')], R0, f'y_f1 + {dy} - e_jc', 'y'),
                 bloc([rect('e_jc - c_mi / 2', 'c_mi / 2 - e_jc', f'{zc} - c_mi / 2 + e_jc', f'{zc} + c_mi / 2 - e_jc')]
                      + [carre4(sx, sz, zc, 'c_ct') for sx in ('', '-') for sz in '+-'], f'{R0} + e_jc', f'y_f1 + {dy} - e_jc', 'y'),
-                bloc([rect('e_sh - L_cx / 2', 'L_cx / 2 - e_sh', f'{zc} - W_pw / 2 + e_sh', f'{zc} + W_pw / 2 - e_sh', 'r_pw')], f'y_f1 + {dy} - e_jc + e_fi', f'y_f1 + {dy}', 'y'),
-                bloc([rect('-c_f2 / 2', 'c_f2 / 2', f'{zc} - c_f2 / 2', f'{zc} + c_f2 / 2', 'r_pw')], f'y_f1 + {dy} + e_fi', f'y_f2 + {dy}', 'y'),
+                casse_y('L_cx', 'W_pw', 'r_pw', f'y_f1 + {dy} - e_jc + e_fi', f'y_f1 + {dy}', zc, 'e_sh'),
+                casse_y('c_f2', 'c_f2', 'r_pw', f'y_f1 + {dy} + e_fi', f'y_f2 + {dy}', zc, 'e_sh'),
                 debout([[0, f'y_f2 + {dy} + e_fi'], ['r_f3 - 2 * e_jc', f'y_f2 + {dy} + e_fi'], ['r_f3 - 2 * e_jc', f'y_f2 + {dy} + e_jc'], [0, f'y_f2 + {dy} + e_jc']], zc),
                 moletee('r_f3', 'n_st', f'y_f2 + {dy} + e_jc + e_fi', f'{R1} - 2 * e_jc', zc),
                 debout([[0, f'{R1} - 2 * e_jc + e_fi'], ['r_f3 - p_st', f'{R1} - 2 * e_jc + e_fi'], ['r_f3 - p_st', f'{R1} - e_jc', {'conge': 'e_sh'}], [f'{r_c} + e_jc', f'{R1} - e_jc'],
@@ -755,7 +797,7 @@ def fiche_codeur():
                 # noyau isolant en retrait dans l'écrou : dix logements et la rainure du détrompeur
                 {'transformer': {'forme': bloc([{'polygone': [{'arc': {'centre': [0, 0], 'rayon': 'r_noy', 'de': '90 + a_dt', 'a': '360 + 90 - a_dt', 'pas': 10}},
                                                               ['r_noy * sin(radians(a_dt))', 'r_noy - e_jc'], ['-r_noy * sin(radians(a_dt))', 'r_noy - e_jc']]}]
-                                               + [{'cercle': {'r': 'd_px / 2 + e_dc', 'centre': [x, y], 'n': 10}} for x, y in contacts_codeur()], 'R_cod + e_jc', 'y_ml - e_sh'),
+                                               + [{'cercle': {'r': 'd_px / 2 + e_dc', 'centre': [x, y], 'n': 12}} for x, y in contacts_codeur()], 'R_cod + e_jc', 'y_ml - e_sh'),
                                  'rotation': [{'axe': 'x', 'angle': -90}], 'translation': [0, 0, 'B']}},
                 debout([[0, 'y_ml - e_sh + e_fi'], ['r_vm - p_st', 'y_ml - e_sh + e_fi'], ['r_vm - p_st', 'y_ml'], ['D_cod / 2', 'y_ml'], ['D_cod / 2', 'y_ml + e_sh'],
                         ['D_fcod / 2', 'y_ml + e_sh', {'chanfrein': 'e_sh'}], ['D_fcod / 2', 'y_bg', {'chanfrein': 'e_sh'}],
@@ -814,37 +856,54 @@ def cables(places):
                  'construction': [{'fusion': cuivre}]}]
 
 
+def code_2d(texte, n=14):
+    """Motif d'un code 2D de n × n modules : bord plein à gauche et en bas, pointillé en haut et à droite (repères d'un Data Matrix, ISO/IEC 16022) ; l'intérieur est un
+    tirage tiré du texte, sans contenu lisible : FANUC ne publie pas ce que porte le code de ses plaques."""
+    import hashlib
+    b = ''.join(f'{x:08b}' for x in hashlib.sha256(texte.encode()).digest())
+    return [''.join('1' if i == 0 or j == n - 1 or j == 0 and i % 2 == 0 or i == n - 1 and j % 2 else '0' if j == 0 or i == n - 1 else b[(j - 1) * (n - 2) + i - 1]
+                    for i in range(n)) for j in range(n)]
+
+
 def etiquette(plan, z_face, v):
-    """Plaque signalétique : feuille jaune collée, filet, textes et code 2D en noir. plan : rotation puis translation du plan du texte
-    (x à droite, y en haut, z sortant) à sa place sur le moteur."""
+    """Plaque signalétique : feuille jaune collée, filets, textes et code 2D en noir. plan : rotation puis translation du plan du texte
+    (x à droite, y en haut, z sortant) à sa place sur le moteur. L'encre est mate et mince : ses tranches ne se voient pas. Ce n'est pas une pièce de détail : sans
+    elle, la plaque serait un carré jaune vide dans l'écorché."""
     place = lambda f: {'transformer': {'forme': f, **plan}}
-    ligne = lambda t, h, y: {'texte': {'t': t, 'h': h, 'z': ['e_et', 'e_et + e_tx'], 'place': ['x_tx', y]}}
-    code = ['110101011', '100110101', '101101011', '100011100', '110110011', '101001110', '111010101', '100110011', '111111111']
+    ligne = lambda t, h, y, x='x_tx', **k: {'texte': {'t': t, 'h': h, 'z': ['e_et', 'e_et + e_tx'], 'place': [x, y], **k}}
+    code = code_2d(v['spec'][:9])
     mod = []
     for j, l in enumerate(code):
         i = 0
         while i < len(l):
             n = len(l[i:]) - len(l[i:].lstrip('1'))
             if n:
-                mod.append({'boite': {'x': [f'x_qr + {ent(i)} * m_qr + e_fi', f'x_qr + {ent(i + n)} * m_qr - e_fi'],
-                                      'y': [f'y_qr + {ent(len(code) - 1 - j)} * m_qr + e_fi', f'y_qr + {ent(len(code) - j)} * m_qr - e_fi'], 'z': ['e_et', 'e_et + e_tx']}})
+                mod.append({'boite': {'x': [f'x_qr + {ent(i)} * m_qr', f'x_qr + {ent(i + n)} * m_qr'],
+                                      'y': [f'y_qr + {ent(len(code) - 1 - j)} * m_qr + e_fi / 2', f'y_qr + {ent(len(code) - j)} * m_qr'], 'z': ['e_et', 'e_et + e_tx']}})
             i += n or 1
+    trait = lambda x0, x1, y: {'boite': {'x': [x0, x1], 'y': [y, f'{y} + ep_fl'], 'z': ['e_et', 'e_et + e_tx']}}
     cadre = lambda m: rect(f'{m} - L_et / 2', f'L_et / 2 - ({m})', f'{m} - l_et / 2', f'l_et / 2 - ({m})', 'e_jx / 2')
     commun = {'groupe': 'servo', 'animation': 'fixe', 'eclate': [0, 1.4], 'fiche': 'servo_plaque', 'carter': True}
+    puiss = f'{v["Pr"]} kW  ' if 'Pr' in v else ''
     return [
         {'nom': 'plaque', 'matiere': 'etiquette', **commun,
          'matiere_source': {'source': F2, 'ou': 'p. 2 et 5 : plaque jaune, près de la bride, du côté des connecteurs'},
          'role': 'plaque signalétique (place et couleur : brochure FANUC ; format déduit)',
          'construction': [place(bloc([rect('-L_et / 2', 'L_et / 2', '-l_et / 2', 'l_et / 2', 'e_jx')], 0, 'e_et'))]},
-        {'nom': 'plaque_texte', 'matiere': 'encre', **commun, 'detail': True,
-         'matiere_source': {'deduite': 'impression noire ; mentions de l\'exemple de plaque du manuel (F8, p. 88 : TYPE, NO., FANUC CORPORATION, MADE IN JAPAN), couple et vitesse '
-                                       'de la fiche technique, numéro de série laissé vide ; disposition déduite'},
+        {'nom': 'plaque_texte', 'matiere': 'encre_mate', **commun,
+         'matiere_source': {'deduite': 'impression noire ; mentions de l\'exemple de plaque du manuel (F8, p. 88 : TYPE, NO., FANUC CORPORATION, MADE IN JAPAN), puissance, couple et vitesse '
+                                       'de la fiche technique, classe F et IP65 (II-2.1, p. 110) ; ce sont les rubriques que l\'IEC 60034-1 (article 10) demande ; numéro de série laissé vide ; '
+                                       'disposition déduite'},
          'role': 'plaque signalétique : AC SERVO MOTOR, MODEL {t_mod}, TYPE {t_ref}'.replace('{t_mod}', nom_modele(v)).replace('{t_ref}', v['spec'][:9]),
-         'construction': [place({'fusion': [bloc([cadre('m_et / 2'), cadre('m_et / 2 + ep_fl')], 'e_et', 'e_et + e_tx'), ligne('FANUC', 'h_t1', 'y_t1'),
-                                            ligne('AC SERVO MOTOR', 'h_t2', 'y_t2'), ligne('MODEL ' + nom_modele(v), 'h_t2', 'y_t3'), ligne('TYPE ' + v['spec'][:9], 'h_t2', 'y_t4'),
-                                            ligne(f'{v["Ts"]} Nm  5000/min  IP65', 'h_t3', 'y_t5'), ligne('NO.', 'h_t3', 'y_t6'),
-                                            {'boite': {'x': ['x_tx + 2 * h_t3 + e_sh', 'x_qr - e_jx'], 'y': ['y_t6 - ep_fl', 'y_t6'], 'z': ['e_et', 'e_et + e_tx']}},
-                                            ligne('FANUC CORPORATION  MADE IN JAPAN', 'h_t3', 'y_t7')] + mod})]},
+         'construction': [place({'fusion': [bloc([cadre('m_et / 2'), cadre('m_et / 2 + ep_fl')], 'e_et', 'e_et + e_tx'),
+                                            ligne('FANUC', 'h_t1', 'y_t1', largeur='w_t1', gras=True), ligne('AC SERVO MOTOR', 'h_t3', 'y_t1', 'x_tx + w_t1 + 2 * m_et'),
+                                            trait('x_tx', '-x_tx', 'y_f1t'),
+                                            ligne('MODEL', 'h_t3', 'y_t3'), ligne(nom_modele(v), 'h_t2', 'y_t3', 'x_t2', gras=True),
+                                            ligne('TYPE', 'h_t3', 'y_t4'), ligne(v['spec'][:9], 'h_t2', 'y_t4', 'x_t2', gras=True),
+                                            ligne('NO.', 'h_t3', 'y_t5'), trait('x_t2', 'x_qr - m_et', 'y_t5'),
+                                            ligne(f'{puiss}{v["Ts"]} Nm  5000/min', 'h_t3', 'y_t6'), ligne('INSUL. CLASS F  IP65', 'h_t3', 'y_t7'),
+                                            trait('x_tx', '-x_tx', 'y_f2t'),
+                                            ligne('FANUC CORPORATION', 'h_t3', 'y_t8'), ligne('MADE IN JAPAN', 'h_t3', 'y_t8', '-x_tx - w_mj', largeur='w_mj')] + mod})]},
     ]
 
 
@@ -864,16 +923,16 @@ def exterieur_60(v):
               'role': 'bride carrée □{c_b} : {n_t} trous φ{d_t} sur φ{P_t}, coins abattus sur φ{D_coin} ; porte le roulement avant 6902',
               'animation': 'fixe', 'eclate': [-1.6], 'fiche': 'servo_bride', 'carter': True,
               'construction': [
-                  bloc([bride60()], 0, 'e_b'),
+                  casse(bride60(), 0, 'e_b', rond=False),
                   {'unir': [{'revolution': {'profil': [['D_ra / 2', 'e_b / 2'], ['D_ra / 2 + e_moy', 'e_b / 2'], ['D_ra / 2 + e_moy', 'z_bav'],
                                                        ['D_ra / 2', 'z_bav']]}}]},
                   {'percer': [{'revolution': {'profil': [[0, '-eps_o'], ['r_sh', '-eps_o'], ['r_sh', 'e_sh'], ['D_ra / 2', 'e_sh'],
                                                          ['D_ra / 2', 'z_bav + eps_o'], [0, 'z_bav + eps_o']]}},
-                              {'motif': {'forme': {'trou': {'d': 'd_t', 'z': [0, 'e_b']}}, 'nombre': 'n_t', 'rayon': 'P_t / 2', 'depart': 'a_t',
+                              {'motif': {'forme': {'trou': {'d': 'd_t', 'z': [0, 'e_b'], 'chanfrein_bas': 'ch_j', 'chanfrein_haut': 'ch_j'}}, 'nombre': 'n_t', 'rayon': 'P_t / 2', 'depart': 'a_t',
                                          'tourner': False}}]
                              + [bloc([{'polygone': [pt(sx, 1, 'c_b / 2 + eps_o', f'{sy}y_vb - r_pv'), pt(sx, 1, 'c_b / 2 + eps_o', f'{sy}y_vb + r_pv'),
                                                     pt(sx, 1, 'x_vb', f'{sy}y_vb + r_pv'),
-                                                    {'arc': {'centre': pt(sx, 1, 'x_vb', f'{sy}y_vb'), 'rayon': 'r_pv', 'de': 90, 'a': '360 - 90' if sx > 0 else -90, 'pas': 6}},
+                                                    {'arc': {'centre': pt(sx, 1, 'x_vb', f'{sy}y_vb'), 'rayon': 'r_pv', 'de': 90, 'a': '360 - 90' if sx > 0 else -90}},
                                                     pt(sx, 1, 'x_vb', f'{sy}y_vb - r_pv')]}], '-eps_o', 'p_vb') for sx in (1, -1) for sy in ('', '-')]
                              + [{'trou': {'d': 'd_pvt', 'z': ['p_vb', 'e_b'], 'centre': [x, y]}} for x, y in quatre('x_vb', 'y_vb')]}]})
     P.append({'nom': 'centrage', 'groupe': 'servo', 'matiere': 'alu',
@@ -892,7 +951,7 @@ def exterieur_60(v):
     P.append({'nom': 'carter', 'groupe': 'servo', 'matiere': 'peinture_noire', 'matiere_source': {'deduite': peint},
               'role': 'carter du stator □{c_b} : le stator y est emmanché, la chaleur part par les parois',
               'animation': 'fixe', 'eclate': [0, 1.0], 'fiche': 'servo_carter', 'carter': True,
-              'construction': [bloc([corps60()], 'z_st0', 'z_st1'),
+              'construction': [casse(corps60(), 'z_st0', 'z_st1'),
                                {'percer': [{'revolution': {'profil': [[0, 'z_st0 - eps_o'], ['r_epc', 'z_st0 - eps_o'], ['r_epc', 'z_fer0'],
                                                                       ['R_al', 'z_fer0'], ['R_al', 'z_st1 + eps_o'], [0, 'z_st1 + eps_o']]}},
                                            passage('z_fil', 'h_ff', 'r_epc')] + tar('z_vc - L_vc - e_sh', 'z_st1', 'x_vc', 'y_vc')
@@ -901,7 +960,7 @@ def exterieur_60(v):
         P.append({'nom': 'frein_carter', 'groupe': 'servo', 'matiere': 'peinture_noire', 'matiere_source': {'deduite': peint},
                   'role': 'carter du frein (tranche de {L_frein} derrière la bride, fig. 3(e)) : sa lèvre est la contre-face des garnitures',
                   'animation': 'fixe', 'eclate': [-0.5, 1.0], 'fiche': 'servo_carter', 'carter': True,
-                  'construction': [bloc([corps60()], 'z_fr0', 'z_fr1'),
+                  'construction': [casse(corps60(), 'z_fr0', 'z_fr1'),
                                    {'percer': [{'revolution': {'profil': [[0, 'z_fr0 - eps_o'], ['r_lip', 'z_fr0 - eps_o'], ['r_lip', 'k_lip'], ['R_al', 'k_lip'],
                                                                           ['R_al', 'z_fr1 + eps_o'], [0, 'z_fr1 + eps_o']]}},
                                                passage('z_ff', 'h_fen', 'r_epc')] + tar('e_b', 'p_vb + L_vb + e_sh', 'x_vb', 'y_vb')}]})
@@ -914,19 +973,19 @@ def exterieur_60(v):
                                                           ['D_rr / 2', 'z_rr0'], ['r_shr', 'z_rr0']]}}]})
     P.append({'nom': 'joint_capot', 'groupe': 'servo', 'matiere': 'caoutchouc', 'matiere_source': {'deduite': 'joint plat en élastomère (étanchéité IP65)'},
               'role': 'joint plat du capot du codeur (F8, p. 193 : les deux traits du capot)', 'animation': 'fixe', 'eclate': [3.0], 'fiche': 'servo_joint_capot', 'carter': True,
-              'construction': [bloc([corps60(), {'cercle': {'r': 'R_al'}}] + [{'cercle': {'r': 'd_pvt / 2', 'centre': list(c), 'n': 10}} for c in quatre('x_vc', 'y_vc')],
+              'construction': [bloc([corps60(), {'cercle': {'r': 'R_al'}}] + [{'cercle': {'r': 'd_pvt / 2', 'centre': list(c), 'n': 12}} for c in quatre('x_vc', 'y_vc')],
                                     'z_st1', 'z_cp0')]})
     cartouche = rect('-L_pl / 2', 'L_pl / 2', 'y_pl - l_pl / 2', 'y_pl + l_pl / 2', 'r_pl')
     cavite = {'repete': {'motif': [['y_ci', '-l_ci'], ['y_ci', 'l_ci'], {'arc': {'centre': [0, 0], 'rayon': 'R_ci', 'de': 'a_ci', 'a': '90 - a_ci'}}], 'nombre': ent(4)}}
     arete = {'polygone': [['c_b / 2 + eps_o', 'A - r_ar'], ['c_b / 2 + eps_o', 'A + eps_o'], ['c_b / 2 - r_ar', 'A + eps_o'],
-                          {'arc': {'centre': ['c_b / 2 - r_ar', 'A - r_ar'], 'rayon': 'r_ar', 'de': 90, 'a': 0, 'pas': 4}}]}
-    canal = lambda sx, sy: bloc([{'polygone': [pt(sx, sy, 'x_can', 'y_can', {'conge': 'r_can', 'pas': 4}), pt(sx, sy, 'c_b / 2 + eps_o', 'y_can'),
+                          {'arc': {'centre': ['c_b / 2 - r_ar', 'A - r_ar'], 'rayon': 'r_ar', 'de': '90 - a_fr', 'a': 'a_fr', 'pas': 4}}]}
+    canal = lambda sx, sy: bloc([{'polygone': [pt(sx, sy, 'x_can', 'y_can', {'conge': 'r_can'}), pt(sx, sy, 'c_b / 2 + eps_o', 'y_can'),
                                                pt(sx, sy, 'c_b / 2 + eps_o', 'y_en + R_cc'), pt(sx, sy, 'x_can', 'y_en + R_cc')]}], 'z_vc', 'A + eps_o')
     P.append({'nom': 'capot_codeur', 'groupe': 'servo', 'matiere': 'puce',
               'matiere_source': {'source': F1, 'ou': 'I-2.1.3, p. 11 : « Pulsecoder cover », plastique (PBT+PC)-GF(30)FR(17) ; noir : F2, p. 5'},
               'role': 'capot du codeur (plastique PBT+PC chargé de verre), tenu par 4 vis M3 au fond de ses canaux', 'animation': 'fixe', 'eclate': [3.2],
               'fiche': 'servo_capot', 'carter': True,
-              'construction': [bloc([corps60()], 'z_cp0', 'A'),
+              'construction': [casse(corps60(), 'z_cp0', 'A', 'ch_j', None),
                                {'percer': [bloc([cavite], 'z_cp0 - eps_o', 'A - e_cap')] + [canal(sx, sy) for sx in (1, -1) for sy in (1, -1)]
                                 + [{'trou': {'d': 'd_pvt', 'z': ['z_cp0', 'z_vc'], 'centre': [x, y]}} for x, y in quatre('x_vc', 'y_vc')]
                                 + [{'boite': {'x': ['-c_b / 2', 'c_b / 2'], 'y': ['c_b / 2 - e_pt / 2', 'c_b / 2 + eps_o'], 'z': ['A - l_pt', 'A + eps_o']}},
@@ -938,7 +997,7 @@ def exterieur_60(v):
               'matiere_source': {'source': F1, 'ou': 'I-2.1.3, p. 11 : moulé avec le capot ; dessin des lettres simplifié'},
               'role': 'cartouche FANUC moulé au dos du capot (vue arrière des plans)', 'animation': 'fixe', 'eclate': [3.2], 'fiche': 'servo_capot', 'carter': True,
               'detail': True,
-              'construction': [{'texte': {'t': 'FANUC', 'h': 'h_lg', 'z': ['A - e_pl', 'A'], 'centre': [0, 'y_pl'], 'largeur': 'L_lg'}}]})
+              'construction': [{'texte': {'t': 'FANUC', 'h': 'h_lg', 'z': ['A - e_pl', 'A'], 'centre': [0, 'y_pl'], 'largeur': 'L_lg', 'gras': True}}]})
     P += etiquette({'rotation': [{'axe': 'x', 'angle': 90}, {'axe': 'z', 'angle': 180}], 'translation': [0, 'c_b / 2', 'z_et']}, 'c_b / 2', v)
     P.append({'nom': 'vis_capot', 'groupe': 'servo', 'matiere': 'acier_brunit',
               'matiere_source': {'deduite': 'vis à six pans creux ISO 4762, acier à l\'oxyde noir'},
@@ -953,7 +1012,7 @@ def exterieur_60(v):
               'fiche': 'connecteur', 'carter': True,
               'construction': [{'fusion': [
                   bloc([rect('-L_pt / 2', 'L_pt / 2', 'A - l_pt', 'A', 'e_jc')], 'c_b / 2 - e_pt / 2', 'c_b / 2 + e_pt / 2', 'y'),
-                  debout([[0, 'c_b / 2 + e_pt / 2'], ['D_cod / 2', 'c_b / 2 + e_pt / 2'], ['D_cod / 2', 'R_cod', {'chanfrein': 'ch_r'}], ['D_cod / 2 - e_cc', 'R_cod'],
+                  debout([[0, 'c_b / 2 + e_pt / 2 + e_fi'], ['D_cod / 2', 'c_b / 2 + e_pt / 2 + e_fi'], ['D_cod / 2', 'R_cod', {'chanfrein': 'ch_r'}], ['D_cod / 2 - e_cc', 'R_cod'],
                           ['D_cod / 2 - e_cc', 'R_cod - p_cc'], [0, 'R_cod - p_cc']], 'B')]}]})
     P.append({'nom': 'broches_codeur', 'groupe': 'servo', 'matiere': 'laiton', 'matiere_source': {'deduite': 'contacts en alliage de cuivre'},
               'role': 'les 10 contacts du codeur (3 + 4 + 3, F8 p. 84)', 'animation': 'fixe', 'eclate': [3.2, 1.7], 'fiche': 'connecteur', 'detail': True,
@@ -1465,10 +1524,14 @@ def ext_40(v):
         'd_fco': d(7, 'mm', 'largeur de la fenêtre des fils du codeur'),
         'L_et': d(20, 'mm', 'plaque signalétique : largeur'),
         'l_et': d(13, 'mm', 'plaque signalétique : hauteur'),
+        'm_et': d(0.6, 'mm', 'marge de la plaque'),
         'h_t1': d(1.9, 'mm', 'hauteur du nom FANUC'),
-        'h_t2': d(1.0, 'mm', 'hauteur des lignes MODEL et TYPE'),
-        'h_t3': d(0.76, 'mm', 'hauteur des petites lignes'),
-        'm_qr': d(0.42, 'mm', 'côté d\'un module du code 2D'),
+        'w_t1': d(7.8, 'mm', 'largeur du nom FANUC'),
+        'h_t2': d(1.15, 'mm', 'hauteur du modèle et de la référence'),
+        'h_t3': d(0.78, 'mm', 'hauteur des petites lignes'),
+        'w_mj': d(6.8, 'mm', 'largeur de MADE IN JAPAN, calé à droite'),
+        'j_tx': d(0.52, 'mm', 'intervalle entre deux lignes'),
+        'm_qr': d(0.27, 'mm', 'côté d\'un module du code 2D'),
         'j_ff': d(0.4, 'mm', 'jeu autour des fils dans leurs passages'),
         'z_et': d('(e_b + z_st1) / 2', 'mm', 'plaque signalétique : au milieu du carter, sur le flanc (F2 : près de la bride ; le côté des câbles est pris)'),
         'w_pst': d(4.8, 'mm', 'largeur radiale des pistes et de la tête'),
@@ -1523,8 +1586,8 @@ def ext_40(v):
 
 def corps40(tous=False):
     """Corps carré à arêtes arrondies, avec les encoches d'équerre des deux trous de fixation (45° et 225°), ou des quatre coins."""
-    enc = [['c_b / 2', 'y_en', {'conge': 'r_ca', 'pas': 2}], ['y_en', 'y_en', {'conge': 'R_cc', 'pas': 4}], ['y_en', 'c_b / 2', {'conge': 'r_ca', 'pas': 2}]]
-    return {'repete': {'motif': enc if tous else enc + [['-c_b / 2', 'c_b / 2', {'conge': 'r_cr', 'pas': 3}]], 'nombre': '2 * n_t' if tous else 'n_t'}}
+    enc = [['c_b / 2', 'y_en', {'conge': 'r_ca'}], ['y_en', 'y_en', {'conge': 'R_cc'}], ['y_en', 'c_b / 2', {'conge': 'r_ca'}]]
+    return {'repete': {'motif': enc if tous else enc + [['-c_b / 2', 'c_b / 2', {'conge': 'r_cr'}]], 'nombre': '2 * n_t' if tous else 'n_t'}}
 
 
 def coins40(forme_m, forme_t):
@@ -1536,7 +1599,7 @@ def coins40(forme_m, forme_t):
 def encoches40(depart, z0, z1):
     """Outil des encoches d'équerre de deux coins opposés, à partir du coin « depart » (0 : fixation, 90 : vis d'assemblage), de z0 à z1."""
     c = 'c_b / 2 + eps_o'
-    return {'motif': {'forme': bloc([{'polygone': [['y_en', 'y_en', {'conge': 'R_cc', 'pas': 4}], [c, 'y_en'], [c, c], ['y_en', c]]}], z0, z1), 'nombre': 2, 'depart': depart}}
+    return {'motif': {'forme': bloc([{'polygone': [['y_en', 'y_en', {'conge': 'R_cc'}], [c, 'y_en'], [c, c], ['y_en', c]]}], z0, z1), 'nombre': 2, 'depart': depart}}
 
 
 def presse_etoupe(nom, z0, z1, y0, role):
@@ -1546,7 +1609,7 @@ def presse_etoupe(nom, z0, z1, y0, role):
             'matiere_source': {'deduite': 'presse-étoupe en thermoplastique noir (F8, p. 50 et 51 : câbles sortant du moteur)'},
             'role': role, 'animation': 'fixe', 'eclate': [0, 1.7], 'fiche': 'connecteur', 'carter': True,
             'construction': [
-                bloc([{'polygone': [['W_pe / 2', y0], ['W_pe / 2', 'c_b / 2 + h_pn'], ['W_pn / 2', haut, {'conge': 'r_pn', 'pas': 3}], ['-W_pn / 2', haut, {'conge': 'r_pn', 'pas': 3}],
+                bloc([{'polygone': [['W_pe / 2', y0], ['W_pe / 2', 'c_b / 2 + h_pn'], ['W_pn / 2', haut, {'conge': 'r_pn'}], ['-W_pn / 2', haut, {'conge': 'r_pn'}],
                                     ['-W_pe / 2', 'c_b / 2 + h_pn'], ['-W_pe / 2', y0]]}], z0, z1),
                 {'percer': [{'prisme': {'axe': 'x', 'contours': [{'polygone': [[f'{haut} - ch_pe', z1], [f'{haut} + eps_o', f'{z1} - ch_pe - eps_o'], [f'{haut} + eps_o', f'{z1} + eps_o'],
                                                                               [f'{haut} - ch_pe', f'{z1} + eps_o']]}],
@@ -1567,14 +1630,14 @@ def exterieur_40(v):
     """Bride, corps carré, carter du frein (à l'arrière), capot rond du codeur, presse-étoupes et câbles de la bride □40."""
     fr = v['frein']
     peint = {'deduite': 'aluminium peint en noir (F2, p. 2 et 5) ; encoches des coins : F8, p. 50 et 51'}
-    trous = lambda dm, dt, z0, z1: coins40({'trou': {'d': dm, 'z': [z0, z1]}}, dt)
+    trous = lambda dm, dt, z0, z1: coins40({'trou': {'d': dm, 'z': [z0, z1], 'chanfrein_bas': 'ch_j', 'chanfrein_haut': 'ch_j'}}, dt)
     pvt = lambda z0, z1: coins40(None, {'trou': {'d': 'd_pvt', 'z': [z0, z1]}})[1]
     fente = lambda z0, z1: {'boite': {'x': ['-w_en', 'w_en'], 'y': ['y_ent', 'y_ff + r_ff + j_ff'], 'z': [f'{z0} - eps_o', f'{z1} + eps_o']}}
     P = [
         {'nom': 'bride', 'groupe': 'servo', 'matiere': 'alu', 'matiere_source': {'source': F2, 'ou': 'p. 2, photographies : bride en métal nu, corps noir'},
          'role': 'bride carrée □{c_b} : {n_t} trous φ{d_t} sur φ{P_t}, {z_en} mm sous la tête des vis ; porte le roulement avant 699', 'animation': 'fixe',
          'eclate': [-1.6], 'fiche': 'servo_bride', 'carter': True,
-         'construction': [bloc([{'repete': {'motif': [['c_b / 2', 'c_b / 2', {'conge': 'r_cr', 'pas': 3}]], 'nombre': ent(4)}}], 0, 'e_b'),
+         'construction': [casse({'repete': {'motif': [['c_b / 2', 'c_b / 2', {'conge': 'r_cr'}]], 'nombre': ent(4)}}, 0, 'e_b', rond=False),
                           {'percer': [encoches40(0, 'z_en', 'e_b + eps_o'),
                                       {'revolution': {'profil': [[0, '-eps_o'], ['r_sh', '-eps_o'], ['r_sh', 'e_sh'], ['D_ra / 2', 'e_sh'],
                                                                  ['D_ra / 2', 'e_b + eps_o'], [0, 'e_b + eps_o']]}}]
@@ -1593,13 +1656,13 @@ def exterieur_40(v):
         {'nom': 'carter', 'groupe': 'servo', 'matiere': 'peinture_noire', 'matiere_source': peint,
          'role': 'carter carré du stator □{c_b} : le stator y est emmanché', 'animation': 'fixe', 'eclate': [0, 1.0], 'fiche': 'servo_carter',
          'carter': True,
-         'construction': [bloc([corps40()], 'e_b', 'z_st1'),
+         'construction': [casse(corps40(), 'e_b', 'z_st1'),
                           {'percer': [{'revolution': {'profil': [[0, 'e_b - eps_o'], ['r_epc', 'e_b - eps_o'], ['r_epc', 'z_fer0'],
                                                                  ['R_al', 'z_fer0'], ['R_al', 'z_st1 + eps_o'], [0, 'z_st1 + eps_o']]}}, pvt('e_b', 'z_st1')]}]},
         {'nom': 'flasque_arriere', 'groupe': 'servo', 'matiere': 'peinture_noire', 'matiere_source': peint,
          'role': 'flasque arrière carré : ferme le moteur, porte le roulement 695 ; têtes des vis d\'assemblage dans ses encoches', 'animation': 'fixe',
          'eclate': [1.9], 'fiche': 'servo_flasque', 'carter': True,
-         'construction': [bloc([corps40()], 'z_st1', 'z_fl'),
+         'construction': [casse(corps40(), 'z_st1', 'z_fl'),
                           {'unir': [{'revolution': {'profil': [['D_rr / 2', 'z_fl - e_sh'], ['D_rr / 2 + e_moy', 'z_fl - e_sh'],
                                                                ['D_rr / 2 + e_moy', 'z_fl + h_bfl'], ['D_rr / 2', 'z_fl + h_bfl']]}}]},
                           {'percer': [{'revolution': {'profil': [[0, 'z_st1 - eps_o'], ['R_al', 'z_st1 - eps_o'], ['R_al', 'z_fl - e_fl'],
@@ -1618,7 +1681,7 @@ def exterieur_40(v):
         P.append({'nom': 'frein_carter', 'groupe': 'servo', 'matiere': 'peinture_noire', 'matiere_source': peint,
                   'role': 'carter carré du frein (tranche de {L_frein} derrière le moteur, fig. 3(b)) : les quatre coins dégagés pour les vis',
                   'animation': 'fixe', 'eclate': [1.0, 1.0], 'fiche': 'servo_carter', 'carter': True,
-                  'construction': [bloc([corps40(True)], 'z_fr0', 'z_fr1'),
+                  'construction': [casse(corps40(True), 'z_fr0', 'z_fr1'),
                                    {'percer': [{'revolution': {'profil': [[0, 'z_fr0 - eps_o'], ['r_lip', 'z_fr0 - eps_o'], ['r_lip', 'k_lip'],
                                                                           ['R_al', 'k_lip'], ['R_al', 'z_fr1 + eps_o'], [0, 'z_fr1 + eps_o']]}},
                                                fente('z_fr0', 'k_lip')]}]})
@@ -1628,7 +1691,7 @@ def exterieur_40(v):
          'role': 'capot rond du codeur φ{2 * R_cap}, sur une semelle carrée tenue par 4 vis M{M_vc}', 'animation': 'fixe', 'eclate': [3.2],
          'fiche': 'servo_capot', 'carter': True,
          'construction': [bloc([corps40(True), {'cercle': {'r': 'R_ci'}}], 'z_cap', 'z_cap + e_sml'),
-                          {'unir': [{'revolution': {'profil': [['R_ci', 'z_cap + e_sml / 2'], ['R_cap', 'z_cap + e_sml / 2'], ['R_cap', 'A', {'conge': 'r_ar', 'pas': 4}], [0, 'A'],
+                          {'unir': [{'revolution': {'profil': [['R_ci', 'z_cap + e_sml / 2'], ['R_cap', 'z_cap + e_sml / 2'], ['R_cap', 'A', {'conge': 'r_ar'}], [0, 'A'],
                                                                [0, 'A - e_cap'], ['R_ci', 'A - e_cap']]}}]},
                           {'percer': [{'cylindre': {'r': 'dk_vc / 2 + ch_r', 'z': ['z_cap + e_sml', 'A + eps_o'], 'centre': [x, y], 'segments': 16}} for x, y in quatre('x_vc', 'y_vc')]
                            + [{'trou': {'d': 'M_vc + ch_r', 'z': ['z_cap', 'z_cap + e_sml'], 'centre': [x, y]}} for x, y in quatre('x_vc', 'y_vc')]
@@ -1663,6 +1726,7 @@ def famille_60(v):
             {'titre': 'Les canaux des vis du capot gardent de la paroi autour du codeur', 'a': 'sqrt(x_can ** 2 + y_can ** 2) - 1', 'b': 'R_ci', 'tol': 0,
              'comparaison': 'superieur'},
             {'titre': 'La plaque signalétique tient entre la bride et l\'embase de puissance', 'a': 'l_et', 'b': 'C - W_em / 2 - z_st0', 'tol': 0, 'comparaison': 'inferieur'},
+            {'titre': 'Les lignes de la plaque signalétique ne touchent pas son filet du haut', 'a': 'y_t3 + h_t2', 'b': 'y_f1t', 'tol': 0, 'comparaison': 'inferieur'},
             {'titre': 'Le connecteur de puissance est sur le carter du stator', 'a': 'C + W_em / 2', 'b': 'z_st1', 'tol': 0, 'comparaison': 'inferieur'},
             {'titre': 'Le connecteur du codeur est sur le capot du codeur', 'a': 'A - l_pt', 'b': 'z_cp0', 'tol': 0, 'comparaison': 'superieur'},
             {'titre': 'Connecteur du codeur à la même distance de l\'arrière que sur le β0.5iS (capot du codeur commun, fig. 3(d))',
@@ -1695,6 +1759,7 @@ def famille_60(v):
 def famille_40(v):
     return {
         'coherence': [
+            {'titre': 'Les lignes de la plaque signalétique ne touchent pas son filet du haut', 'a': 'y_t3 + h_t2', 'b': 'y_f1t', 'tol': 0, 'comparaison': 'inferieur'},
             {'titre': 'Les encoches des coins gardent de la paroi autour de l\'alésage', 'a': 'R_al + e_sh', 'b': 'P_t / 2 - R_cc', 'tol': 0,
              'comparaison': 'inferieur'},
             {'titre': 'Les têtes des vis du capot tiennent sur la semelle carrée', 'a': 'x_vc + dk_vc / 2', 'b': 'c_b / 2', 'tol': 0,
@@ -1770,7 +1835,7 @@ def ouvrir_carters(P, v):
 
 
 def pieces(v):
-    return ouvrir_carters(EXTERIEUR[v['bride']](v), v) + interieur(v)
+    return ouvrir_carters(rondes(EXTERIEUR[v['bride']](v)), v) + rondes(interieur(v))
 
 
 def fiche(nom, v):
@@ -1891,7 +1956,7 @@ def fiche(nom, v):
                                             'aimant_s': 'rho_aim', 'puce': 'rho_pbt', 'plastique': 'rho_pbt', 'fr4': 'rho_pcb', 'epargne': 'rho_pcb', 'epargne_cuivre': 'rho_cu', 'etain': 'rho_acier',
                                             'ceramique': 'rho_pcb', 'serigraphie': 'rho_cao', 'gaine_blanche': 'rho_cao', 'gaine_bleue': 'rho_cao', 'gaine_verte': 'rho_cao',
                                             'cuivre': 'rho_cu', 'verre': 'rho_verre',
-                                            'del': 'rho_pbt', 'friction': 'rho_frot', 'caoutchouc': 'rho_cao', 'encre': 'rho_cao', 'polyamide': 'rho_pa', 'laiton': 'rho_lai',
+                                            'del': 'rho_pbt', 'friction': 'rho_frot', 'caoutchouc': 'rho_cao', 'encre': 'rho_cao', 'encre_mate': 'rho_cao', 'polyamide': 'rho_pa', 'laiton': 'rho_lai',
                                             'etiquette': 'rho_pbt', 'gaine_rouge': 'rho_cao'}},
             'contacts_serres': [[n + '_ecorche*', '*'] for n in noms if n + '_ecorche' in noms] + [['stator', 'carter']] + F['serres'] + [[a, b] for a, b in (                # pièces emboîtées, soudées ou serties
                 ('bobinage_depart', 'bobinage'), ('aimant*', 'culasse_rotor'), ('bobinage_depart', 'connexion_*'), ('fil_phase*', 'connexion_soudures'), ('fil_cosse', 'fil_phase*'), ('frein_cosse', 'frein_fil*'),
@@ -1899,7 +1964,7 @@ def fiche(nom, v):
                 ('cable_manchon', 'connecteur*'), ('vis_fiche', 'fiche_*'), ('codeur_vis', 'codeur_*'), ('codeur_fils*', 'codeur_prise'))
                 if all(any(n == x or x.endswith('*') and n.startswith(x[:-1]) for n in noms) for x in (a, b))],
         },
-        'budget': {'corde': 0.025, 'triangles': 140000, 'piece': 16000, 'site': {'corde': 0.012, 'triangles': 262000, 'piece': 24000}},
+        'budget': {'corde': 0.025, 'triangles': 152000, 'piece': 16000, 'site': {'corde': 0.012, 'triangles': 285000, 'piece': 24000}},
     }
     return fiche
 
