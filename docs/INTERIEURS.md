@@ -1434,3 +1434,20 @@ L'épaisseur vient des ateliers : les pièces saisies montent à 30 mm au-dessus
 - **Ressorts de compression** (`ressort`) : bouts rapprochés et meulés (forme de l'EN 15800), à la tige du stylo du 2R et au compensateur de la ventouse ; diamètres et fils inchangés, donc toujours déduits.
 - **Câbles** : rayon de courbure de 17 mm au moins au moteur 1 du 2R (φ 6,4) ; au Delta, 12 mm pour la puissance (φ 10) et 16 mm pour le codeur (φ 4). Le dessous du capot n'en laisse pas plus au câble de puissance : c'est
   moins qu'un vrai câble souple n'en demanderait.
+
+### Formes du Delta, du 2R et des câbles : bords, congés, courbures (2026-12-23, DÉDUIT sauf mention)
+
+Les cotes de l'atelier et les volumes contrôlés (`DELTA_SITE`) ne changent pas ; seules les formes dessinées en code gagnent des arrondis et des facettes mieux réparties.
+
+- **Flèche** (`ECART`, `pansR`, `pasArc`, `src/app/09_scene.js`) : sur une machine forte, une facette ne s'écarte pas de l'arc de plus de 0,025 mm (0,05 après cumul des deux courbures). Les autres machines gardent leurs
+  nombres de pans. `contourN` ne lisse plus l'angle entre deux longs côtés : l'arête d'un cône ou d'un chanfrein reste franche.
+- **Capot du Delta** (`deltaRive`, `deltaCapot`) : le bord est d'un seul tenant sur tout le tour. La collerette (22) s'efface sur 30 mm en un bourrelet de 3, qui suit chaque arcade par un pied de rayon 9. Le contour est
+  lissé (écart-type de 7 mm) et repris tous les 2 mm : plus de marche au bout des collerettes, ni d'arête vive aux arcades. Le joint torique creux s'arrête sous la partie pleine de la collerette.
+- **Bâti du Delta** : congés de fonderie de 4 au pied des voiles et de leurs nervures, de 3 dans les angles des nervures. Un guide de fonderie sous pression du zinc donne 1,6 mm comme minimum courant dans un angle rentrant
+  (https://diecasting-es.zinc.org/?p=263) : ordre de grandeur, pas une cote ABB.
+- **Barres d'avant-bras** : la joue de la chape passe au fût rond par une section qui change peu à peu (superellipse), au lieu d'un bloc posé dessus. Soufflets à profil sinusoïdal, billes polies.
+- **2R** : pied des poches en congé de 1,5 (fraise torique) sur les deux plats et les flasques ; soufflets des accouplements à plis arrondis.
+- **Câbles** (`souple`, `tubeCable`) : le tracé est détendu comme une lame élastique, bouts et directions gardés, jusqu'à un rayon de quatre diamètres, sans s'écarter de plus d'un diamètre et demi de ses points de passage.
+  Quatre diamètres : pose fixe d'un câble LAPP ÖLFLEX SERVO FD 796 CP (fiche produit) ; d'autres câbles de la même famille en demandent six. Plusieurs câbles serrés dans un carter restent en dessous (deux diamètres environ
+  pour la puissance du Delta). Les anneaux du tube sont serrés dans les coudes et écartés dans les parties droites : moins de facettes qu'avant, et des coudes ronds.
+- **Presse-étoupes** : cotes de [LAPP] relues (M16 : clé 20, longueur 33, filet 7 ; une fiche plus ancienne donne 32).

@@ -312,7 +312,7 @@ function pxVentouseDelta(live, M, len) {
 function pxOutilsPlans(live, M, zh, yh = 10) {
   const mat = pxLive(live, M), mk = () => new THREE.Group();
   // tuyau d'un raccord de côté au dessous du bras ; bras bas (3R) : une boucle en tire-bouchon, qui ne se croise pas (la place manque pour un coude simple au rayon du tuyau)
-  const boucle = (y, z, yb) => courbeCable([0, y, z], [15, Math.sign(y) * 37, 0], [0, yb, zh + 2], [-15, 0, -68], 16);
+  const boucle = (y, z, yb) => { const [a, b, c, d] = y === 7 ? [25, 65, 30, 70] : [5, 55, 35, 74]; return courbeCable([0, y, z], [a, Math.sign(y) * b, 0], [0, yb, zh + 2], [c, 0, -d], 20); };
   const hose = (g, y, z, m) => { if (live) g.add(pxTuyau(zh < 100 ? boucle(y, z, yh) : [[0, y, z], [0, y + 6, z + 3], [0, y + 9, z + 22], [0, yh + 2, zh - 40], [0, yh, zh + 2]], 1.6, mat(m))); };
   const glue = mk();     // vanne à pointeau : aiguille inox, embase Luer, corps en aluminium, arrivée de colle
   glue.add(pxRev([[0.5, 0], [0.9, 0.6], [0.9, 9]], mat('steel'), { f: 0.05, seg: 10 }), pxRev([[2, 9], [3.3, 10.5], [3.3, 13.5], [2.6, 15]], mat('amber'), { f: 0.3, seg: 16 }),
@@ -329,6 +329,7 @@ function pxOutilsPlans(live, M, zh, yh = 10) {
     pxRev([[6.2, 10.4], [8.6, 12], [8.6, 30], [7.4, 31.4]], mat('alu'), { f: 0.5, seg: 32 }), pxRev([[8.9, 14], [8.9, 16.4]], mat('aluR'), { f: 0.2, seg: 32 }));
   if (live) spray.add(pxRaccord([0, 8.6, 20], [0, 1, 0], mat, { r: 2, ring: 'pp' }), pxRaccord([0, -8.6, 24], [0, -1, 0], mat, { r: 2, ring: 'absG' }), pxTuyau(zh < 100 ? boucle(-14.6, 24, -10) : [[0, -14.6, 24], [0, -20, 27], [0, -21, 50], [0, -13, zh - 30], [0, -10, zh + 2]], 1.6, mat('puN')));
   hose(spray, 14.6, 20, 'pu');
+  if (zh < 100) [[glue, 31.8], [paste, 39.8], [spray, 31.2]].forEach(([g, z]) => g.add(pxRev([[4, z], [4, zh + 2]], mat('steelS'), { f: 0.2, seg: 24 })));      // 3R : queue φ 8 serrée dans le porte-outil (DÉDUIT), sans quoi l'outil flottait sous le bras
   const cup = mk();      // ventouse à soufflet (nitrile noir) au bout de la tige chromée du vérin
   const sf = pxSoufflet(13, 0, mat('nbr')); cup.userData.ecrase = pxEcrase(sf, 0);
   cup.add(sf, ...pxEcrouVentouse(3.8, 0, mat('tin')),

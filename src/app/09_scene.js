@@ -86,7 +86,7 @@ function tuyauVif(n, m, r, mat) {
       if (g.boundingBox) g.computeBoundingBox(); if (g.boundingSphere) g.computeBoundingSphere(); } };      // inspecteur : coupe, pointage, cadrage
 }
 // Gaine de câbles (fixe) passant par des points, ressort hélicoïdal
-function tube(pts, r, mat, seg = 28) { return new THREE.Mesh(geo(`g|${pts}|${r}|${seg}`, () => tubeCable(souple(pts, r), r, seg, 8)), mat); }
+function tube(pts, r, mat, seg = 28, ecart = 3 * r) { return new THREE.Mesh(geo(`g|${pts}|${r}|${seg}|${ecart}`, () => tubeCable(souple(pts, r, ecart), r, seg, 8)), mat); }
 // Un câble ne se plie pas à angle vif : on détend le tracé comme une lame élastique (flexion, rappel vers les points de passage ; bouts et directions des bouts gardés), de plus en plus raide, jusqu'à
 // un rayon de courbure de quatre diamètres (règle courante d'une pose fixe), sans l'écarter de plus de ecart de ses points de passage (un diamètre et demi). Rend les points du tracé détendu.
 function souple(pts, r, ecart = 3 * r) {
@@ -1008,7 +1008,7 @@ const ringAt = (K, M, i, parent, axis, r, pos, h = 4) => {                 // ba
 // ---------- Pièces usinées dessinées en code (bras 2R, Delta) ----------
 // Une pièce = une seule maille : plaque (chanfreins, alésages, lamages, poches), pièce tournée même creuse (tour), secteur d'anneau, vis à tête cylindrique (vis). Les normales
 // sont calculées usinage par usinage : l'arête reste vive entre deux passes, la lumière glisse le long d'un congé. Contours [[x, y], …] fermés, dans un sens ou dans l'autre.
-const rond = (x, y, r, n) => cercle(x, y, r, pansR(r, n) );                    // cercle sans facette visible : au moins n pans
+const rond = (x, y, r, n) => cercle(x, y, r, pansR(r, n));                    // cercle sans facette visible : au moins n pans
 const cercle = (x, y, r, n, a = 0) => Array.from({ length: n }, (_, k) => [x + r * Math.cos(a + k / n * 2 * Math.PI), y + r * Math.sin(a + k / n * 2 * Math.PI)]);
 const aireContour = P => P.reduce((s, a, i) => { const b = P[(i + 1) % P.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2;
 const enveloppe = (cercles, n = 64) => hull2(cercles.flatMap(([x, y, r]) => cercle(x, y, r, n)));
@@ -1593,11 +1593,11 @@ function gaineSR(K, M, P, o) {
       ax -= f * tx; ay -= f * ty; az -= f * tz; l = 1 / Math.hypot(ax, ay, az); ax *= l; ay *= l; az *= l;
       N1[3 * i] = ax; N1[3 * i + 1] = ay; N1[3 * i + 2] = az; N2[3 * i] = ty * az - tz * ay; N2[3 * i + 1] = tz * ax - tx * az; N2[3 * i + 2] = tx * ay - ty * ax;
     } };
-  const tuyau = tuyauVif(m, pans(16), R, mat); tuyau.mesh.name = 'gaine_souple'; root.add(fi(tuyau.mesh, 'gaine_cables'));
+  const tuyau = tuyauVif(m, pansR(R, 16), R, mat); tuyau.mesh.name = 'gaine_souple'; root.add(fi(tuyau.mesh, 'gaine_cables'));
   // Spirales : un ruban moulé (section aplatie, mp points) enroulé sur la gaine, du dôme du presse-étoupe vers le milieu ; le fantôme n'a que le tuyau
   let spirales = null;
   if (K.live) {
-    const { tours, pas } = SPIRALE_SR, k2 = machineForte() ? 3 : 1, seg = k2 * SPIRALE_SR.seg, mp = k2 > 1 ? 16 : SPIRALE_SR.m, ns = tours * seg, g = new THREE.BufferGeometry(), p = new Float32Array(2 * (ns + 1) * mp * 3), nn = new Float32Array(p.length), ix = [], pre = [];
+    const { tours, pas } = SPIRALE_SR, k2 = machineForte() ? 3 : 1, seg = k2 * SPIRALE_SR.seg, mp = k2 > 1 ? 20 : SPIRALE_SR.m, ns = tours * seg, g = new THREE.BufferGeometry(), p = new Float32Array(2 * (ns + 1) * mp * 3), nn = new Float32Array(p.length), ix = [], pre = [];
     for (let i = 0; i <= ns; i++) { const rw = s * (2.5 - 1.2 * i / ns) * Math.min(1, 0.3 + (ns - i) / 9 / k2), a = 2 * Math.PI * i / seg; pre.push([(2 * s + s * pas * i / seg) / e0 * sub, Math.cos(a), Math.sin(a), rw, R + 0.9 * rw]); }
     const sec = Array.from({ length: mp }, (_, j) => { const b = 2 * Math.PI * j / mp, c = Math.cos(b), z = -Math.sin(b), l = Math.hypot(c, z / 1.5); return [c, 1.5 * z, c / l, z / 1.5 / l]; });
     for (let b = 0; b < 2; b++) for (let i = 0; i < ns; i++) for (let j = 0; j < mp; j++) { const o0 = b * (ns + 1) * mp, a = o0 + i * mp + j, c = o0 + i * mp + (j + 1) % mp; ix.push(a, c, a + mp, c, c + mp, a + mp); }
@@ -2110,7 +2110,7 @@ function faisceau6R(M, P, m, G, ouvert) {
   };
   // Manchon (gaine tubulaire, r 9,9 à 11,4) à chaque articulation, sur son axe : le toron y passe et s'y tord ; il cache le raccord entre deux tronçons. a, b : bouts, de part et d'autre de p le long de d
   const serre = (g, p, d, a = 11, b = 11) => g.add(fi(at(pxDir(pxRev([[9.9, -a], [11.4, -a], [11.4, b], [9.9, b], [9.9, -a]], m.boite, { f: 0.4, seg: 24, open: 1 }), d), ...p), 'faisceau'));
-  const H = { rho: 56, f0: 229 * DEG, z0: 150, z1: 198, r: 8.5, n: troncons(28), m: pans(10) }, hA = [H.rho * Math.cos(H.f0), H.rho * Math.sin(H.f0)], S1 = G(0, P.j1), S2 = G(1, P.j2), S3 = G(2, P.j3), J4 = G(4, P.j4);
+  const H = { rho: 56, f0: 229 * DEG, z0: 150, z1: 198, r: 8.5, n: troncons(28), m: pansR(8.5, 10) }, hA = [H.rho * Math.cos(H.f0), H.rho * Math.sin(H.f0)], S1 = G(0, P.j1), S2 = G(1, P.j2), S3 = G(2, P.j3), J4 = G(4, P.j4);
   P.toron = run(R0, [[-66, -32, 88], [-56, -42, 100], [-46, -50, 112], [hA[0], hA[1] - 2, 130], [hA[0], hA[1], H.z0]], LIG, [null, null, [[-89.2, 26.6, 56], [-81, 26.6, 56], [-73, 17, 62], [-68, -8, 77]], [[-89.2, 26.6, 86], [-81, 26.6, 86], [-73, 19, 86.5], [-68, -4, 87]]])[0];      // des fils du connecteur (câbles) et des raccords (tuyaux) ; toron de puissance : les câbles du moteur de l'axe 1 s'y réunissent (brancher6R)
   S1.add(fi(box(16, 12, 12, M.metal, 0, 72, 177), 'lr_ergot_j1'));
   // tourelle : de la gaine de l'axe 1 à l'oreille creuse +y (y 81 à 114), sous le toit (z ≥ 238 pour |y| < 82), puis sur l'axe 2 jusqu'au passe-câble
@@ -2444,7 +2444,7 @@ function brancher6R(K, m, P, G) {
         b.copy(a).addScaledVector(d, 9); t.copy(J).addScaledVector(u, -13).addScaledVector(w, 6.5); mi.copy(b).lerp(t, 0.5).addScaledVector(d, 7); L.push(J.clone().addScaledVector(u, -4).addScaledVector(w, 2.6), J.clone().addScaledVector(u, 3).addScaledVector(w, 1.5));
         if (!k) { const ep = fi(at(pxDir(pxRev([[5.1, -7], [7.4, -7], [7.4, 3], [5.5, 12], [5.1, 12], [5.1, -7]], m.noir, { f: 0.5, seg: 24, open: 1 }), u.toArray()), ...J.toArray()), 'faisceau'); ep.userData.epissure = 1; grp.add(ep); }      // epissure : enfilé au milieu du toron, pas à un bout (test_inspecteur_scene.py)
       }
-      const c1 = fi(tube(L.map(v => v.toArray()), 2.4, m.noir, 24), 'cable'); c1.userData.moteur = i; grp.add(c1);      // userData.moteur : le test du dégagement des câbles (test_scene_lrmate.py)
+      const c1 = fi(tube(L.map(v => v.toArray()), 2.4, m.noir, 24, i > 3 ? 0 : 7.2), 'cable'); c1.userData.moteur = i; grp.add(c1);      // userData.moteur : le test du dégagement des câbles (test_scene_lrmate.py) ; avant-bras (axes 5 et 6) : 1,4 mm de jeu, pas de place pour détendre
     });
   });
 }
@@ -2959,7 +2959,7 @@ function deltaCapot(D, oeils, pan, mat) {
     const { L, a, plat } = deltaRive(D), nl = L.length, mix = (x, y, k) => x + (y - x) * k, arcs = (r, n) => pasArc(r, Math.PI / 2, n), nh = arcs(R, 6), ni = arcs(R - e, 6), nb = arcs(2.4, 2), nc = arcs(2.6, 3), pos = [], nor = [], ix = [], H = rond(0, 0, 40, 48);
     // une colonne par station, du dessus intérieur au dessus extérieur en passant par la rive ; i0 et i1 : rangées du dessous et du dessus plats de la collerette
     let m = 0, i0 = 0, i1 = 0;
-    L.forEach(E => { const col = [], mur = (d, z, nr, nz) => col.push([E.p[0] + d * E.n[0], E.p[1] + d * E.n[1], z, nr * E.n[0], nr * E.n[1], nz]), lev = mix(V.b, B.lev, E.k), r1 = mix(2.4, 1.2, E.k), r2 = mix(1.8, 1.8, E.k), rf = mix(1.1, 1.95, E.k), ep = z1 - z0;
+    L.forEach(E => { const col = [], mur = (d, z, nr, nz) => col.push([E.p[0] + d * E.n[0], E.p[1] + d * E.n[1], z, nr * E.n[0], nr * E.n[1], nz]), lev = mix(V.b, B.lev, E.k), r1 = mix(2.4, 1.2, E.k), r2 = 1.8, rf = mix(1.1, 1.95, E.k), ep = z1 - z0;
       const rive = (h, d) => { const o = a(E.s + h * E.m[0], d); col.push([...o.p, E.z + h * E.m[1]]); };
       for (let q = ni; q >= 0; q--) { const f = (1 - q / ni) * Math.PI / 2; mur(-R + (R - e) * Math.sin(f), zH - R + (R - e) * Math.cos(f), -Math.sin(f), -Math.cos(f)); }
       mur(-e, E.z + V.a * E.m[1], -1, 0);
@@ -3065,8 +3065,8 @@ function piecesDelta(M, P) {
       usine('delta-fb-vis', M.metal, u => [-1, 1].forEach(s => u.repere([xf, tC + s * 11.4, zc + 14]).tour([[0, 0], [2.6, 0], [2.6, 4.5, 0.5], [0, 4.5]], { n: 14 }))),
       usine('delta-fb-manchon', M.cable, u => u.repere([xf, tC, zc + 14]).tour([[0, 0], [4.8, 0], [4.4, 1.5, 0.4], ...deltaGorges(4.3, 2, 3, 8.6, 5), [2.6, 10.6, 0.3], [0, 10.6]], { n: 16 })));
     // câbles : montent au-dessus du moteur (z ≈ 248 à k = 1), passent vers l'intérieur, redescendent droit dans leur presse-étoupe
-    // (courbes de Bézier : rayon 12 pour la puissance φ 10, 16 pour le codeur φ 4, à peu près ce que laisse le dessous du capot)
-    const descend = (a, [fx, fy], r, l1, l2) => { const h = r > 3 ? 26 : 20, b = [fx, fy, fz + h + 2], q = [b[0] - a[0], b[1] - a[1]]; root.add(tube([a, ...courbeCable([a[0], a[1], a[2] + 2], [0, 0, l1 - 2], b, [-q[0] * 0.05, -q[1] * 0.05, l2], 14), [fx, fy, fz + h - 8], [fx, fy, fz + 2]], r, M.cable, machineForte() ? 90 : 44)); };
+    // (courbes de Bézier : rayon 16 pour la puissance φ 10 et pour le codeur φ 4, en sortant de la prise penchées de 9° ; à peu près ce que laisse le dessous du capot)
+    const descend = (a, [fx, fy], r, l1, l2) => { const h = r > 3 ? 26 : 20, b = [fx, fy, fz + h + 2], q = [b[0] - a[0], b[1] - a[1]], o = 0.15 / Math.hypot(...q); root.add(tube([...courbeCable(a, [q[0] * o * l1, q[1] * o * l1, l1], b, [-q[0] * o * l2, -q[1] * o * l2, l2], 14), [fx, fy, fz + h - 8], [fx, fy, fz + 2]], r, M.cable, machineForte() ? 90 : 44, 1)); };      // 1 : sous le capot, la place est comptée
     descend(W(xm0, tC, zc + 33), fins[i], 5, 55, 60);
     descend(W(xf, tC, zc + 24), finc[i], 2, 65, 60);
   });
