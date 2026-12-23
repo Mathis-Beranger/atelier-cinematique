@@ -87,6 +87,8 @@ function tuyauVif(n, m, r, mat) {
 }
 // Gaine de câbles (fixe) passant par des points, ressort hélicoïdal
 function tube(pts, r, mat, seg = 28, ecart = 3 * r) { return new THREE.Mesh(geo(`g|${pts}|${r}|${seg}|${ecart}`, () => tubeCable(souple(pts, r, ecart), r, seg, 8)), mat); }
+// Écart permis (mm) à un câble qui court dans un carter fermé : son tracé y est compté au plus juste, entre les moteurs, la paroi et les autres câbles
+const SERRE = 1;
 // Un câble ne se plie pas à angle vif : on détend le tracé comme une lame élastique (flexion, rappel vers les points de passage ; bouts et directions des bouts gardés), de plus en plus raide, jusqu'à
 // un rayon de courbure de quatre diamètres (règle courante d'une pose fixe), sans l'écarter de plus de ecart de ses points de passage (un diamètre et demi). Rend les points du tracé détendu.
 function souple(pts, r, ecart = 3 * r) {
@@ -1450,7 +1452,7 @@ function douilleArbre(M, mo, mod, rs, recul) {
 }
 function cablesScara(K, M, P) {
   const mats = [M.gaine || M.cable, M.gaineG || M.cable], A = new THREE.Matrix4();
-  const fil = (p, pts, k) => p.add(fi(cableRond(adoucir(pts, 6), 2.4, mats[k % 2], 40), 'cable'));
+  const fil = (p, pts, k) => p.add(fi(cableRond(adoucir(pts, 6), 2.4, mats[k % 2], 40, SERRE), 'cable'));
   const depart = ({ g, mod }, seg) => { seg.updateWorldMatrix(true, false); g.updateWorldMatrix(true, false); A.copy(seg.matrixWorld).invert().multiply(g.matrixWorld);
     return ((ORG[mod] || {}).cx || []).map(c => { const y0 = K.insp && c[3] ? c[3] : c[1]; return [V3(c[0], y0, c[2]).applyMatrix4(A), V3(c[0], y0 + 6, c[2]).applyMatrix4(A)]; }); };
   const mot = i => (K.mot || []).find(m => m.i === i);
@@ -1517,7 +1519,7 @@ function adoucir(pts, s) {
   return P.map(p => p.map(v => +v.toFixed(3)));
 }
 // Câble rond (section à 12 pans, 28 sur une machine forte) par des points ; cordon de soudure d'angle (côté c) le long d'un tracé [x, y, nx, ny] au sol, n vers le dehors
-const cableRond = (pts, r, mat, seg = 48) => new THREE.Mesh(geo('cable|' + pts + '|' + r + '|' + seg, () => tubeCable(souple(pts, r), r, seg, 12)), mat);
+const cableRond = (pts, r, mat, seg = 48, ecart = 3 * r) => new THREE.Mesh(geo('cable|' + pts + '|' + r + '|' + seg + '|' + ecart, () => tubeCable(souple(pts, r, ecart), r, seg, 12)), mat);
 // Lien de serrage autour de plusieurs câbles de rayon r (chemins : leurs points), à la fraction u du premier : enveloppe des sections, large de 2,5
 function lienCables(chemins, r, u, mat) {
   const C = chemins.map(P => new THREE.CatmullRomCurve3(adoucir(P, 4).map(p => V3(...p)), false, 'centripetal')), c = C[0].getPointAt(u), t = C[0].getTangentAt(u), S = C.map(q => q.getSpacedPoints(200).reduce((a, p) => p.distanceTo(c) < a.distanceTo(c) ? p : a));
@@ -2105,7 +2107,7 @@ function faisceau6R(M, P, m, G, ouvert) {
       const t = C[Math.min(i + 1, n)].clone().sub(C[Math.max(i - 1, 0)]).normalize(); U = U.clone().addScaledVector(t, -U.dot(t)).normalize(); const v = V3().crossVectors(t, U);
       L.forEach(([a, b], k) => q[k].push(p.clone().addScaledVector(U, a).addScaledVector(v, b).toArray()));
     });
-    L.forEach(([, , r, mat, k], i) => { if (lead && lead[i]) q[i].unshift(...lead[i]); g.add(fi(tube(q[i], r, mat, 2 * n), k)); });
+    L.forEach(([, , r, mat, k], i) => { if (lead && lead[i]) q[i].unshift(...lead[i]); g.add(fi(tube(q[i], r, mat, 2 * n, SERRE), k)); });
     return q;
   };
   // Manchon (gaine tubulaire, r 9,9 à 11,4) à chaque articulation, sur son axe : le toron y passe et s'y tord ; il cache le raccord entre deux tronçons. a, b : bouts, de part et d'autre de p le long de d
@@ -2444,7 +2446,7 @@ function brancher6R(K, m, P, G) {
         b.copy(a).addScaledVector(d, 9); t.copy(J).addScaledVector(u, -13).addScaledVector(w, 6.5); mi.copy(b).lerp(t, 0.5).addScaledVector(d, 7); L.push(J.clone().addScaledVector(u, -4).addScaledVector(w, 2.6), J.clone().addScaledVector(u, 3).addScaledVector(w, 1.5));
         if (!k) { const ep = fi(at(pxDir(pxRev([[5.1, -7], [7.4, -7], [7.4, 3], [5.5, 12], [5.1, 12], [5.1, -7]], m.noir, { f: 0.5, seg: 24, open: 1 }), u.toArray()), ...J.toArray()), 'faisceau'); ep.userData.epissure = 1; grp.add(ep); }      // epissure : enfilé au milieu du toron, pas à un bout (test_inspecteur_scene.py)
       }
-      const c1 = fi(tube(L.map(v => v.toArray()), 2.4, m.noir, 24, i > 3 ? 0 : 7.2), 'cable'); c1.userData.moteur = i; grp.add(c1);      // userData.moteur : le test du dégagement des câbles (test_scene_lrmate.py) ; avant-bras (axes 5 et 6) : 1,4 mm de jeu, pas de place pour détendre
+      const c1 = fi(tube(L.map(v => v.toArray()), 2.4, m.noir, 24, i > 3 ? 0 : SERRE), 'cable'); c1.userData.moteur = i; grp.add(c1);      // userData.moteur : le test du dégagement des câbles (test_scene_lrmate.py) ; avant-bras (axes 5 et 6) : 1,4 mm de jeu, pas de place pour détendre
     });
   });
 }
@@ -2463,7 +2465,7 @@ function brancherCoude(K, m, g, A, grp, cx, c, i) {
   cx.forEach((p, k) => {
     const z1 = ficheCoudee(grp, m, o, p[1], p[2], s), a = o(0, h, z1), b = o(0, h, z1 + s * 7), t = V3(c[0], c[1] + 4 * k, c[2]), q = b.clone().lerp(t, 0.55), d = o(0, 1, 0).sub(o(0, 0, 0));
     q.addScaledVector(d, i === 2 ? 3 : 6 + 5 * k);
-    const c1 = fi(tube([a, b, q, t].map(v => v.toArray()), 2.4, m.noir, 24), 'cable'); c1.userData.moteur = i; grp.add(c1);
+    const c1 = fi(tube([a, b, q, t].map(v => v.toArray()), 2.4, m.noir, 24, SERRE), 'cable'); c1.userData.moteur = i; grp.add(c1);
   });
 }
 // Moteur J2 (voir LR_J2_FICHES) ; cx : [puissance, codeur, frein] de l'organe ; c : point du faisceau (repère du segment)
@@ -2481,7 +2483,7 @@ function brancherJ2(K, m, g, A, grp, cx, c) {
         : [o(0, h, z1), o(x / 2, h, z1 + 10), o(x, h - 0.5, z1 + 25), o(x, h - 0.5, z - 6), o(x, h - 0.5, z), o(x, 70, z), o(x, F.y, z)];
     }
     const bas = q[q.length - 1], v = V3(L, F.ya, bas.z - 2);                       // sous le toit : rangés à y = ya, chacun dans son couloir, jusqu'au faisceau
-    const c1 = fi(tube([...q, v, v.clone().lerp(t, 0.5), t].map(e => e.toArray()), 2.4, m.noir, 32), 'cable'); c1.userData.moteur = 1; grp.add(c1);
+    const c1 = fi(tube([...q, v, v.clone().lerp(t, 0.5), t].map(e => e.toArray()), 2.4, m.noir, 32, SERRE), 'cable'); c1.userData.moteur = 1; grp.add(c1);
   });
 }
 // Écorché du 6 axes de l'atelier : tout est dans des groupes ecorcheSeul, en matières opaques, pour rester lisible derrière les carters en verre. Rend la gaine en hélice.
@@ -3066,7 +3068,7 @@ function piecesDelta(M, P) {
       usine('delta-fb-manchon', M.cable, u => u.repere([xf, tC, zc + 14]).tour([[0, 0], [4.8, 0], [4.4, 1.5, 0.4], ...deltaGorges(4.3, 2, 3, 8.6, 5), [2.6, 10.6, 0.3], [0, 10.6]], { n: 16 })));
     // câbles : montent au-dessus du moteur (z ≈ 248 à k = 1), passent vers l'intérieur, redescendent droit dans leur presse-étoupe
     // (courbes de Bézier : rayon 16 pour la puissance φ 10 et pour le codeur φ 4, en sortant de la prise penchées de 9° ; à peu près ce que laisse le dessous du capot)
-    const descend = (a, [fx, fy], r, l1, l2) => { const h = r > 3 ? 26 : 20, b = [fx, fy, fz + h + 2], q = [b[0] - a[0], b[1] - a[1]], o = 0.15 / Math.hypot(...q); root.add(tube([...courbeCable(a, [q[0] * o * l1, q[1] * o * l1, l1], b, [-q[0] * o * l2, -q[1] * o * l2, l2], 14), [fx, fy, fz + h - 8], [fx, fy, fz + 2]], r, M.cable, machineForte() ? 90 : 44, 1)); };      // 1 : sous le capot, la place est comptée
+    const descend = (a, [fx, fy], r, l1, l2) => { const h = r > 3 ? 26 : 20, b = [fx, fy, fz + h + 2], q = [b[0] - a[0], b[1] - a[1]], o = 0.15 / Math.hypot(...q); root.add(tube([...courbeCable(a, [q[0] * o * l1, q[1] * o * l1, l1], b, [-q[0] * o * l2, -q[1] * o * l2, l2], 14), [fx, fy, fz + h - 8], [fx, fy, fz + 2]], r, M.cable, machineForte() ? 90 : 44, SERRE)); };
     descend(W(xm0, tC, zc + 33), fins[i], 5, 55, 60);
     descend(W(xf, tC, zc + 24), finc[i], 2, 65, 60);
   });
@@ -3437,7 +3439,7 @@ function courroie3R(K, M, j2, L2) {
 // coffret par la gaine extérieure. Tracés DÉDUITS.
 function cables3R(K, M, P) {
   const mats = [M.gaine || M.cable, M.gaineG || M.cable], noir = M.rubber, A = new THREE.Matrix4(), L1 = R3.L1, d = k => 1.5 * k - 0.75, creux = ORG.fha11 && ORG.fha8, zp = C3R.zs + 15.7 + C3R.ep;      // zp : dessus de la platine du moteur 3
-  const fil = (p, pts, k, r = 1.4, s = 4) => p.add(fi(cableRond(adoucir(pts, s), r, mats[k % 2], 56), 'cable'));
+  const fil = (p, pts, k, r = 1.4, s = 4) => p.add(fi(cableRond(adoucir(pts, s), r, mats[k % 2], 56, SERRE), 'cable'));
   const m = (K.mot || []).find(o => o.i === 2), b0 = ecorcheSeul(K, 0, P.root), b1 = ecorcheSeul(K, 1, P.j1), b2 = ecorcheSeul(K, 2, P.j2);
   // bout des nappes du micromoteur : elles longent le corps côté +y et sortent à l'arrière, dans l'axe (fiche FAULHABER, z = fin de ORG.z) ; mx : axe du moteur
   let cn = null; const mx = R3.L2 - 52;
