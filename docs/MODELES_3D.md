@@ -474,7 +474,7 @@ rendant la main entre les étapes ; `window.atelierPret` dit que la première im
 une matière par contenu, même d'un fichier à l'autre ; cartes embarquées ou désignées par leur `uri`).
 
 **Niveaux du site** (`niveau_site` dans `faire_atelier_glb.py`) : « atelier » = les trois robots et les groupes `fixe`, `tourne`,
-`bornier` du servomoteur et du réducteur harmonique, et le bloc moteur + réducteur du Delta (`bloc_abb` : son carter se voit sous le bâti ; finesse 1, atlas de 2048 px) ; « interieur » = la vis à
+`bornier` du servomoteur et du réducteur harmonique, et le bloc moteur + réducteur du Delta (`bloc_abb` : son carter se voit sous le bâti ; finesse 2, atlas de 2048 px) ; « interieur » = la vis à
 billes du SCARA (l'écorché seul la montre) et les groupes `detail*` (billes, cages, visserie… : inspecteur, et l'écorché du Delta pour
 le train d'engrenages de ses blocs). Les organes internes d'un robot sont lus à la première ouverture de son écorché (`syncScene`) ou de son inspecteur (`inspOpen`, `inspChanger`, qui attendent ;
 `inspOpen(R, apres)` rappelle `apres` une fois ouvert). Pendant la construction, `glbGroupe` note qu'un groupe promis par un fichier pas
@@ -600,7 +600,7 @@ py -3.12 outils/verifier.py                                                     
     M3 × 10 dans la plaque ; `PLACES['r3']` donne l'origine du capot (x 170). Le SCARA est identique à l'octet près (empreinte des groupes avant et après) ;
   - `fenetre_traversante` et `subdiviser` (site seul, SR-3iA) : la plaque arrière du SCARA est percée de part en part d'une fenêtre à la taille du corps du boîtier à piles (`PLAQUE_PILES`,
     `piles=None` au 3R, qui n'en a pas), chant habillé, puis sa face arrière recoupée en arêtes d'au plus 10 mm pour que l'occlusion par sommet suive les raccords ; le couvercle noir de la CAO (`noir_mat`)
-    quitte la plaque, le capuchon de l'organe `piles4c` (`organes_atelier.json` : site seul, niveau « atelier », `retires` = l'intérieur, `atlas_site` 1024, finesse 1) prend sa place. Le groupe `detail` du boîtier
+    quitte la plaque, le capuchon de l'organe `piles4c` (`organes_atelier.json` : site seul, niveau « atelier », `retires` = l'intérieur, `atlas_site` 1024) prend sa place. Le groupe `detail` du boîtier
     (corps ouvert, piles, tige, bornier) est lu avec le niveau « interieur » ; `organ(…, { detail: true })` le monte aussi hors inspecteur (`src/app/09_scene.js`) ;
   - `sans_tetes_semelle` (site seul) retire de la CAO les quatre têtes de vis de la semelle du SCARA et du 3R avant l'occlusion : sinon la cuisson grave leurs disques sombres dans l'atlas ;
   - `sr3ia_scara` (deux livraisons) remplace le bas de la tige de la CAO et l'allonge (`TIGE_*`).

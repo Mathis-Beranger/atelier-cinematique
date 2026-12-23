@@ -3822,7 +3822,8 @@
   "piece": 60000,
   "site": {
    "corde": 0.008,
-   "triangles": 480000,
+   "mini": 32,
+   "triangles": 640000,
    "piece": 150000
   }
  }

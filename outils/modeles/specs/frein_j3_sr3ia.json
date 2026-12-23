@@ -912,7 +912,7 @@
          "z_a0 - d_spire / 2"
         ],
         "r_section": "d_spire / 2",
-        "segments": 12,
+        "segments": 16,
         "segments_section": 6
        }
       },
@@ -1596,6 +1596,9 @@
  "budget": {
   "corde": 0.02,
   "triangles": 60000,
-  "piece": 30000
+  "piece": 30000,
+  "site": {
+   "mini": 32
+  }
  }
 }

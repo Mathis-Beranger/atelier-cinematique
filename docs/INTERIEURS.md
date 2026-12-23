@@ -535,8 +535,8 @@ Générateurs `hd_csf_composants.py` (jeux CSF-14, 11, 8), `hd_csf_mini_2xh_f.py
   ou le long du plat 1 jusqu'à la boucle de l'axe 1 (moteur 2) (`cablage2R`).
 - `hd8xh` est un organe du site seul : le fichier autonome pose le CSF-20-30-2UH × 0,55 (même longueur hors plat, 25,2 mm), et le
   β0.4iS × 2/3 à la place du β0.2iS, aux mêmes faces de montage. Le 2R n'a pas de carter : ses organes se voient hors de l'écorché,
-  ils sont donc du niveau « atelier » du site (lus au départ, `hd8xh` et `servo40`) ; le site prend la finesse 1 du CSF-8-2XH-F
-  (`integrer_composant.py --finesse-site 1` : 90 000 triangles au lieu de 213 000 pour une pièce de φ40).
+  ils sont donc du niveau « atelier » du site (lus au départ, `hd8xh` et `servo40`) ; depuis le 2026-12-23, le site en prend la finesse 2
+  (188 000 triangles ; GLB compacts), comme `hd5xh`, `piles4c`, `frein_j3` et `bloc_abb` : aucun cercle de moins de 32 côtés.
 - Correction : les jeux de composants CSF et les CSF mini rangent la flexspline et la bride de sortie dans le groupe mobile de
   l'inspecteur ; l'écorché vivant les en tire (déformées, menées par la sortie) au lieu de les faire tourner avec le générateur d'onde
   (`ecoOrgane`). Cela vaut aussi pour les CSF-14, 11 et 8 du 6 axes sur le site.
@@ -560,7 +560,7 @@ composants et leurs cotes de montage sont ceux des catalogues. Code : `courroie3
   à φ 28 ; flasque φ 40 tenu par quatre M3 ; joint à lèvre en bas ; écrou à encoches KM2 (M15 × 1, φ 25 × 5, quatre encoches de 4 × 2 : ISO 2982-2). La hauteur de l'arbre et celle du point piloté ne changent pas.
 - **Porte-outil** (**déduit**, `porteOutil3R`) : équerre d'aluminium de 8 mm sous la bride (quatre M4 × 14), ajourée, fendue et serrée par une M4 sur la queue φ 16 du porte-stylo ; stylo à pointe rentrante sur ressort. Le corps du stylo
   dépasse de l'équerre par le haut, avec son bouton. La pointe est sur le point piloté.
-- **Fichier autonome** : replis CSF-20-30-2UH × 0,4 et β0.4iS × 0,37 (organes du site seul) ; site : le CSF-5 en finesse 1 (`--finesse-site 1`).
+- **Fichier autonome** : replis CSF-20-30-2UH × 0,4 et β0.4iS × 0,37 (organes du site seul) ; site : le CSF-5 en finesse 2 (depuis le 2026-12-23).
 
 ### SR-3iA : boîtier à piles, plaque du moteur J3, vis BNS 2020 (2026-12-09)
 
@@ -774,7 +774,7 @@ remplace le couvercle noir de la CAO. Site seul : le fichier autonome garde la p
 - **Montage** (`src/app/09_scene.js`, `buildScara`) : `organ(K, M, 'piles4c', plaqueAr || root, { pos: [-132, 0, 262], dir: [-1, 0, 0], roll: 90, detail: true })`, porté par la plaque
   arrière (il part avec elle dans la vue éclatée, 170 mm vers −x), visible dans tous les modes. `roll 90` : bornier en haut (z 274,3 à 283, dans la fenêtre du socle, z ≥ 262). L'option `detail` de `organ()` monte
   aussi hors inspecteur le groupe `detail` (corps ouvert, piles, tige, bornier), qui n'est lu qu'à la première ouverture de l'écorché ; sans elle, `organ()` n'est pas modifiée pour les autres robots.
-- **Niveaux du site** : au départ, seuls la bride, le capuchon et les vis (finesse 1, atlas de 1024 px) ; le reste (`detail`, niveau « interieur ») à la première ouverture de l'écorché ou de l'inspecteur.
+- **Niveaux du site** : au départ, seuls la bride, le capuchon et les vis (finesse 2, atlas de 1024 px) ; le reste (`detail`, niveau « interieur ») à la première ouverture de l'écorché ou de l'inspecteur.
   Vis du capuchon, vis d'angle (`vis_fixation`, 2 dans la bride) et `vis_oreilles` (2 à travers les oreilles du capuchon) sont dans la vue éclatée de l'inspecteur : capuchon sorti après ses quatre vis.
 - **Câble du bornier** (`cablesScara`) : il part de la tête de la première vis du bornier, (−73,5 ; −25,3 ; 278,6), et reste dans le socle (écorché) ; plaque ôtée, son extrémité se débranche.
 
@@ -1188,8 +1188,8 @@ train (`ecoOrgane`, famille `bloc`). Rien ne change dans `DELTA` ni `DELTA_SITE`
   Z3 = 13), la roue Z4 = 66 et l'arbre de sortie tournent chacun sur son axe, **aux rapports vrais** (28,56 entre le moteur et le bras) : avec des rapports ralentis, comme ceux
   des autres organes, les dentures ne resteraient pas en prise. Contrôlé par le test intégré « Bloc ABB du Delta : les deux étages d'engrenages droits en prise ».
 - **Poids des fichiers** : le modèle du RV sort du registre (il n'est plus posé dans aucun robot ; le labo du RV est procédural, il reste) ; le bloc entre dans le fichier autonome
-  en finesse 1 (22,88 Mo de modèles, plafond 24,5). Sur le site, le bloc est lu au départ (le carter se voit sous le bâti) : en finesse 2 il portait le départ à 50,71 Mo ; il y est en
-  finesse 1, atlas de 2048 px (`finesse_site`, `atlas_site`, comme le frein J3 du SR-3iA).
+  en finesse 1 (22,88 Mo de modèles, plafond 24,5). Sur le site, le bloc est lu au départ (le carter se voit sous le bâti) : en finesse 2 il portait le départ à 50,71 Mo ; il y était en
+  finesse 1. Depuis les GLB compacts (2026-12-21) et la finesse 2 à 0,01 mm de corde (2026-12-23), le départ reste sous 35 Mo ; atlas de 2048 px (`atlas_site`).
 - **Contrôles** (`outils/modeles/test_scene_delta.py`, 9 tests dans Chromium) : pièces de chaque fiche à Rb = 120, 200 et 300, pose des blocs sur l'axe des bras ;
   douze vis du capot à 8 ± 0,3 mm de la paroi, trois tronçons, arcades entre z 100 et 210 ; prises sur les embases, câbles jusqu'au boîtier ; pièces fixes à trois rayons
   de base (portique à 184 mm au moins de tout, rien d'un bloc dans la paroi du capot ni dans l'épaisseur du plancher, hors les tiges des vis M10 qui entrent dans le siège).

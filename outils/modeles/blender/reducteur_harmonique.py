@@ -260,7 +260,7 @@ mb.percer(bext, *[lamage(1.7, 2.8, 7.0, 26.2, 29.4, 32.5 * math.cos(a), 32.5 * m
 rl = []
 for k in range(NROUL):
     t = k * TAU / NROUL
-    V, F = mb.revolution([(0, -1.7), (RROUL - 0.25, -1.7), (RROUL, -1.45), (RROUL, 1.45), (RROUL - 0.25, 1.7), (0, 1.7)], n_(12))
+    V, F = mb.revolution([(0, -1.7), (RROUL - 0.25, -1.7), (RROUL, -1.45), (RROUL, 1.45), (RROUL - 0.25, 1.7), (0, 1.7)], n_(16))
     a = math.radians(45 if k % 2 else -45)        # axes alternés à ±45° dans le plan (rayon, z) : les rouleaux se croisent
     x, z = V[:, 0] * math.cos(a) + V[:, 2] * math.sin(a), -V[:, 0] * math.sin(a) + V[:, 2] * math.cos(a)
     W = np.c_[x + RC, V[:, 1], z + ZRC]
@@ -333,12 +333,12 @@ mb.unir(moyeu, boite(-2.0, 2.0, 10.2, 13.4, 1.4, Z_GO[1]), boite(-2.0, 2.0, -13.
 mb.percer(moyeu, boite(5.0, 7.8, -2.0, 2.0, Z_GO[0] - 1, Z_GO[1] + 1))
 piece('rondelle_frottement', rev([(10.6, -7.4), (13.8, -7.4), (13.8, -6.85), (10.6, -6.85)], 96), 'acier', go,
       'rondelle de frottement : tient la came en place sans la freiner')
-ext = [(12.4 * math.cos(a), 12.4 * math.sin(a)) for a in np.linspace(math.radians(18), math.radians(342), n_(60))]
-inn = [(10.15 * math.cos(a), 10.15 * math.sin(a)) for a in np.linspace(math.radians(342), math.radians(18), n_(60))]
+ext = [(12.4 * math.cos(a), 12.4 * math.sin(a)) for a in np.linspace(math.radians(18), math.radians(342), n_(120))]
+inn = [(10.15 * math.cos(a), 10.15 * math.sin(a)) for a in np.linspace(math.radians(342), math.radians(18), n_(120))]
 clip = piece('circlip', mb.prisme([np.array(ext + inn)], [(-8.1, None), (-7.45, None)]), 'acier_brunit', go,
              'circlip (anneau élastique pour arbre) : arrête la rondelle et la came sur le moyeu')
-mb.unir(clip, *[mb.cylindre(1.25, -8.1, -7.45, n_(20), 12.75 * math.cos(a), 12.75 * math.sin(a)) for a in (math.radians(22), -math.radians(22))])
-mb.percer(clip, *[mb.cylindre(0.55, -8.3, -7.2, n_(12), 12.75 * math.cos(a), 12.75 * math.sin(a)) for a in (math.radians(22), -math.radians(22))])
+mb.unir(clip, *[mb.cylindre(1.25, -8.1, -7.45, n_(32), 12.75 * math.cos(a), 12.75 * math.sin(a)) for a in (math.radians(22), -math.radians(22))])
+mb.percer(clip, *[mb.cylindre(0.55, -8.3, -7.2, n_(20), 12.75 * math.cos(a), 12.75 * math.sin(a)) for a in (math.radians(22), -math.radians(22))])
 
 # ----- export -----
 mb.exporter(SORTIE, racine)

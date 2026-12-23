@@ -610,7 +610,7 @@ def fiche():
                                  {'piece': 'tige_extraction', 'z_max': 'e_b + h_t'}],
                      'masse': {'attendu': 'n_piles * m_pile / 1000', 'tol': 0.05, 'exclure': autres,
                                'masses_volumiques': {'acier': 'rho_pile'}}},
-        'budget': {'corde': 0.02, 'triangles': 60000, 'piece': 20000},
+        'budget': {'corde': 0.02, 'triangles': 60000, 'piece': 20000, 'site': {'mini': 32}},
     }
 
 

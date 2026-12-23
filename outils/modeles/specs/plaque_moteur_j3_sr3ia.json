@@ -230,6 +230,11 @@
    "unite": "mm",
    "deduite": "vis du moteur : M4, celles qui passent dans les trous φ4,5 de la bride (fig. 3(a) de B-65302EN), taraudées dans la plaque"
   },
+  "ch_ar": {
+   "valeur": 0.3,
+   "unite": "mm",
+   "deduite": "arêtes du chant fraisé cassées (non cotées) : 0,2 à 0,5 d’usage après fraisage"
+  },
   "ch_v": {
    "valeur": 0.5,
    "unite": "mm",
@@ -299,64 +304,72 @@
    "carter": false,
    "construction": [
     {
-     "prisme": {
-      "contours": [
-       {
-        "polygone": [
-         [
-          "x_g",
-          "-(y_b + ch_pl)"
-         ],
-         [
-          "x_g",
-          "-(y_h)"
-         ],
-         [
-          "x_d",
-          "-(y_h)"
-         ],
-         [
-          "x_d",
-          "-(y_oh)"
-         ],
-         [
-          "x_o - ch_pl",
-          "-(y_oh)"
-         ],
-         [
-          "x_o",
-          "-(y_oh - ch_pl)"
-         ],
-         [
-          "x_o",
-          "-(y_ob + ch_pl)"
-         ],
-         [
-          "x_o - ch_pl",
-          "-(y_ob)"
-         ],
-         [
-          "x_d",
-          "-(y_ob)"
-         ],
-         [
-          "x_d",
-          "-(y_b)"
-         ],
-         [
-          "x_g + ch_pl",
-          "-(y_b)"
-         ]
+     "abattu": {
+      "contour": {
+       "polygone": [
+        [
+         "x_g",
+         "-(y_b + ch_pl)"
+        ],
+        [
+         "x_g",
+         "-(y_h)"
+        ],
+        [
+         "x_d",
+         "-(y_h)"
+        ],
+        [
+         "x_d",
+         "-(y_oh)"
+        ],
+        [
+         "x_o - ch_pl",
+         "-(y_oh)"
+        ],
+        [
+         "x_o",
+         "-(y_oh - ch_pl)"
+        ],
+        [
+         "x_o",
+         "-(y_ob + ch_pl)"
+        ],
+        [
+         "x_o - ch_pl",
+         "-(y_ob)"
+        ],
+        [
+         "x_d",
+         "-(y_ob)"
+        ],
+        [
+         "x_d",
+         "-(y_b)"
+        ],
+        [
+         "x_g + ch_pl",
+         "-(y_b)"
         ]
-       }
-      ],
+       ]
+      },
       "couches": [
-       {
-        "z": "-e_pl"
-       },
-       {
-        "z": 0
-       }
+       [
+        "-e_pl",
+        "ch_ar"
+       ],
+       [
+        "-e_pl + ch_ar",
+        0
+       ],
+       [
+        "-ch_ar",
+        0
+       ],
+       [
+        0,
+        "ch_ar"
+       ]
       ]
      }
     },
@@ -820,6 +833,9 @@
  "budget": {
   "corde": 0.02,
   "triangles": 30000,
-  "piece": 15000
+  "piece": 15000,
+  "site": {
+   "mini": 32
+  }
  }
 }
