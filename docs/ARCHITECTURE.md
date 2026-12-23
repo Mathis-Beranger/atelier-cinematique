@@ -260,7 +260,7 @@ La consigne `R.q` (calculs, courbes, tests) est distincte de la posture dessiné
 - **`?debug`** : 500 postures aléatoires par robot. Le point piloté calculé par le MGD est comparé à la position du nœud outil
   dans la scène 3D. Écart attendu : ~1e-13 mm, l'erreur d'arrondi des flottants. Pour le Delta, on contrôle aussi chaque
   contrainte mécanique (longueur et parallélisme des tiges, rotules, plateforme horizontale), à moins de 1e-12 mm.
-- **`?test`** : 223 tests intégrés (`selfTest`, puis `selfTestEcran` : un groupe par écran, inscrit par `TESTS_ECRAN`). Pour chaque robot : MGD puis MGI sur 2 000 postures aléatoires (même pose de
+- **`?test`** : 226 tests intégrés (`selfTest`, puis `selfTestEcran` : un groupe par écran, inscrit par `TESTS_ECRAN`). Pour chaque robot : MGD puis MGI sur 2 000 postures aléatoires (même pose de
   l'outil, et même posture si on garde la configuration d'origine), refus hors de portée, repère outil orthonormé, MoveJ sous
   les vitesses et accélérations maximales. Aussi : déterminant de la jacobienne du 2R, conversions d'orientation (Rz-Ry-Rx,
   quaternions), lois de mouvement (trapèze, triangle), et l'exécution complète des 15 programmes exemples des ateliers. Enfin, les animations (`selfTestAnim`), image par image sur

@@ -39,12 +39,15 @@ function slerp(a, b, t) {
   const th = Math.acos(d), s = Math.sin(th), ka = Math.sin((1-t)*th)/s, kb = Math.sin(t*th)/s;
   return a.map((v, i) => v*ka + b[i]*kb);
 }
+// Bras exactement tendu (ou replié) : le cosinus de l'angle du coude vaut ±1, mais l'arrondi peut donner 1,0000000000000002. On accepte 1e-9 de trop
+// (moins de 0,000 001 mm sur la portée), puis on borne : la pose que le MGD vient de donner reste atteignable, un point vraiment trop loin est refusé.
+const COS_TOL = 1e-9, acosB = c => Math.acos(Math.max(-1, Math.min(1, c)));
 // Bras plan à deux segments : commun au 2R et au SCARA
 function planarIK(L1, L2, x, y, sign) {
   const c2 = (x*x + y*y - L1*L1 - L2*L2) / (2*L1*L2);
-  if (c2 > 1) return { err: `Trop loin : au-delà de la distance maximale (${L1 + L2} mm).` };
-  if (c2 < -1) return { err: 'Trop près de la base : le bras ne peut pas se replier autant.' };
-  const q2 = sign * Math.acos(c2), q1 = Math.atan2(y, x) - Math.atan2(L2*Math.sin(q2), L1 + L2*Math.cos(q2));
+  if (c2 > 1 + COS_TOL) return { err: `Trop loin : au-delà de la distance maximale (${L1 + L2} mm).` };
+  if (c2 < -1 - COS_TOL) return { err: 'Trop près de la base : le bras ne peut pas se replier autant.' };
+  const q2 = sign * acosB(c2) + 0, q1 = Math.atan2(y, x) - Math.atan2(L2*Math.sin(q2), L1 + L2*Math.cos(q2));
   return { q1: q1/DEG, q2: q2/DEG };
 }
 // Repère outil des bras plans (2R, SCARA), en ISO 9787 : +Z sort de l'outil, donc pointe vers le bas (stylo, pince) ;
@@ -95,7 +98,7 @@ const R3 = {
   },
   ikRaw(op, cfg) {
     const { L1, L2, L3 } = this, x = op[0], y = op[1], phi = op[2] === undefined ? Math.atan2(y, x) / DEG : op[2], d = Math.hypot(x, y);
-    if (d > L1 + L2 + L3) return { err: `Trop loin : au-delà de la distance maximale (L₁ + L₂ + L₃ = ${L1 + L2 + L3} mm).` };
+    if (d > L1 + L2 + L3 + 1e-9) return { err: `Trop loin : au-delà de la distance maximale (L₁ + L₂ + L₃ = ${L1 + L2 + L3} mm).` };
     for (let k = 0; k <= (cfg.strict ? 0 : 180); k++) for (const s of k ? [1, -1] : [1]) {            // φ demandé, puis de plus en plus loin de chaque côté
       const q = this.ikPhi(x, y, phi + s * k, cfg.elbow); if (q) return { q };
     }
@@ -260,9 +263,9 @@ const R6 = {
     const q1 = Math.hypot(w[0], w[1]) < 1e-6 ? prev[0]*DEG : Math.atan2(w[1], w[0]) + (cfg.shoulder < 0 ? Math.PI : 0);
     const r = Math.cos(q1)*w[0] + Math.sin(q1)*w[1], s = w[2] - D1;
     const D = (r*r + s*s - A2*A2 - A3*A3) / (2*A2*A3);
-    if (D > 1) return { err: 'Trop loin : le poignet est hors de l’espace de travail (600 mm depuis l’épaule).' };
-    if (D < -1) return { err: 'Trop près : le poignet est trop proche de l’épaule.' };
-    const phi2 = -cfg.shoulder * cfg.elbow * Math.acos(D);
+    if (D > 1 + COS_TOL) return { err: 'Trop loin : le poignet est hors de l’espace de travail (600 mm depuis l’épaule).' };
+    if (D < -1 - COS_TOL) return { err: 'Trop près : le poignet est trop proche de l’épaule.' };
+    const phi2 = -cfg.shoulder * cfg.elbow * acosB(D);
     const phi1 = Math.atan2(s, r) - Math.atan2(A3*Math.sin(phi2), A2 + A3*Math.cos(phi2));
     const q2 = Math.PI/2 - phi1, q3 = -phi2 - Math.PI/2;
     const M = M3.mul(M3.tr(M3.mul(M3.rz(q1), M3.ry(q2 + q3))), R), sb = Math.hypot(M[3], M[6]);
@@ -1037,13 +1040,62 @@ function planJ(R, A, B) {
   }
   return { qs };
 }
+// MoveL d'un bras redondant (3R) : la pointe suit la droite, l'orientation φ du dernier segment reste libre. On essaie d'abord φ en ligne droite de A à B.
+// Si une butée ou la portée l'interdit, φ s'en écarte juste ce qu'il faut, sans jamais sauter (planLPhi).
 function planL(R, A, B) {
-  const qs = [A.q.slice()], SUB = R.poseErr ? SUB_CONTROLE : 1; let prev = A.q;
+  if (!R.redundant) return planLDroit(R, A, B);
+  const p = planLDroit(R, A, B, true); return p.fail ? planLPhi(R, A, B) : p;
+}
+// Le couloir : à chaque pas de la droite, l'intervalle des φ permis (butées, portée) d'un seul tenant avec celui du pas d'avant. Suivi depuis A ; s'il se ferme ou
+// n'arrive pas à la posture de B, suivi depuis B. φ est ensuite tendu comme un fil dans ce couloir (moyenne des voisins, ramenée dans l'intervalle).
+function planLPhi(R, A, B) {
+  const N = N_PATH, el = A.cfg.elbow, P = i => [lerp(A.op[0], B.op[0], i / N), lerp(A.op[1], B.op[1], i / N)], ok = (i, f) => phiPermis(R, A.op[0] + (B.op[0] - A.op[0]) * i / N, A.op[1] + (B.op[1] - A.op[1]) * i / N, f, el);
+  const bord = (i, f, s) => { let k = 0; while (k < 360 && ok(i, f + s * (k + 1))) k++; let a = k, b = k + 1; if (k < 360) for (let n = 0; n < 24; n++) { const m = (a + b) / 2; ok(i, f + s * m) ? a = m : b = m; } return f + s * a; };
+  // Suit le couloir depuis l'indice i0 (posture φ0) dans le sens s ; but(i) : le φ souhaité. Rend les intervalles, les φ suivis et l'indice où il se ferme
+  const suivre = (i0, f0, s, but) => {
+    const I = [], F = []; let f = f0;
+    for (let i = i0; i >= 0 && i <= N; i += s) {
+      if (!ok(i, f)) { let g = null; for (let k = 1; k <= 80 && g === null; k++) for (const d of [k / 8, -k / 8]) if (ok(i, f + d)) { g = f + d; break; } if (g === null) return { I, F, stop: i }; f = g; }      // 10° au plus d'un pas au suivant
+      I[i] = [bord(i, f, -1), bord(i, f, 1)]; f = F[i] = clamp(but(i), I[i][0], I[i][1]);
+    }
+    return { I, F, stop: -1 };
+  };
+  const a = A.op[2], b = lerpAng(a, B.op[2], 1), but = i => lerp(a, b, i / N), dans = (f, J) => { for (const k of [0, 360, -360]) if (f + k >= J[0] - 1e-6 && f + k <= J[1] + 1e-6) return f + k; return null; };
+  let T = suivre(0, a, 1, but), fin = T.stop < 0 ? dans(b, T.I[N]) : null, dec = 0;
+  if (fin === null && ok(N, b)) { const U = suivre(N, b, -1, but), dep = U.stop < 0 ? dans(a, U.I[0]) : null; if (dep !== null) { T = U; dec = a - dep; fin = b + dec; T.I = T.I.map(J => [J[0] + dec, J[1] + dec]); T.F = T.F.map(f => f + dec); } }
+  const n = T.stop < 0 ? N : T.stop - 1, F = T.F; if (n < 1) return { qs: [A.q.slice()], fail: { t: 1 / N, msg: phiBloque(R, P(1), a, el) } };
+  F[0] = a; if (fin !== null) F[N] = fin;
+  const G = F.map((f, i) => { const J = T.I[i], m = Math.min(2, (J[1] - J[0]) / 4, i / 4, (n - i) / 4); return [J[0] + m, J[1] - m]; });      // 2° de garde aux bords du couloir, rien aux deux bouts
+  for (let k = 0; k < 1500; k++) for (let j = 1; j < (fin !== null ? n : n + 1); j++) { const i = k & 1 ? n - j + (fin !== null ? 0 : 1) : j; F[i] = clamp(i < n ? (F[i - 1] + F[i + 1]) / 2 : F[i - 1], G[i][0], G[i][1]); }
+  const qs = [A.q.slice()];
+  for (let i = 1; i <= n; i++) {
+    const r = solveIK(R, [...P(i), F[i]], { ...A.cfg, strict: true }, qs[i - 1]); if (r.err) return { qs, fail: { t: i / N, msg: r.err } };
+    if (Math.max(...r.q.map((v, k) => Math.abs(v - qs[i - 1][k]))) > 9) return { qs, fail: { t: i / N, msg: R.sing(qs[i - 1]).length ? MSG_VITE : 'À cet endroit, un axe devrait tourner beaucoup trop vite pour garder la pointe sur la droite.' } };
+    qs.push(r.q);
+  }
+  return T.stop < 0 ? { qs } : { qs, fail: { t: T.stop / N, msg: phiBloque(R, P(T.stop), F[n], el) } };
+}
+// Même réponse que R3.ikPhi (posture possible ou non), sans rien allouer : le couloir la demande des dizaines de milliers de fois
+function phiPermis(R, x, y, phi, el) {
+  const wx = x - R.L3 * Math.cos(phi * DEG), wy = y - R.L3 * Math.sin(phi * DEG), c = (wx * wx + wy * wy - R.L1 * R.L1 - R.L2 * R.L2) / (2 * R.L1 * R.L2), J = R.joints; if (c > 1 + COS_TOL || c < -1 - COS_TOL) return false;
+  const q2 = el * acosB(c) / DEG; if (q2 > J[1].max + 1e-9 || q2 < J[1].min - 1e-9) return false;
+  const q1 = wrap180((Math.atan2(wy, wx) - Math.atan2(R.L2 * Math.sin(q2 * DEG), R.L1 + R.L2 * Math.cos(q2 * DEG))) / DEG); if (q1 > J[0].max + 1e-9 || q1 < J[0].min - 1e-9) return false;
+  const q3 = wrap180(phi - q1 - q2); return q3 <= J[2].max + 1e-9 && q3 >= J[2].min - 1e-9;
+}
+// Ce qui arrête un MoveL du 3R quand plus aucun φ ne convient : la butée d'un axe, ou la portée
+function phiBloque(R, p, phi, el) {
+  const r = planarIK(R.L1, R.L2, p[0] - R.L3 * Math.cos(phi * DEG), p[1] - R.L3 * Math.sin(phi * DEG), el), q = r.err ? null : [wrap180(r.q1), wrap180(r.q2), wrap180(phi - r.q1 - r.q2)];
+  const k = q ? q.findIndex((v, i) => v < R.joints[i].min || v > R.joints[i].max) : -1;
+  return (k < 0 ? 'Le bras arrive au bout de sa portée' : `θ${'₁₂₃'[k]} arrive en butée (${q[k] < 0 ? '−' : ''}${R.joints[k].max}°)`) + ' : même en tournant le dernier segment, la pointe ne peut pas continuer tout droit avec ce coude.';
+}
+const MSG_VITE = 'La ligne droite passe trop près d’une singularité : un axe devrait tourner beaucoup trop vite.';
+function planLDroit(R, A, B, strict) {
+  const qs = [A.q.slice()], SUB = R.poseErr ? SUB_CONTROLE : 1, cfg = strict ? { ...A.cfg, strict } : A.cfg; let prev = A.q;
   for (let i = 1; i <= N_PATH; i++) {
-    for (let s = 1; s < SUB; s++) { const ts = (i - 1 + s / SUB) / N_PATH, rs = solveIK(R, R.lerpOp(A.op, B.op, ts), A.cfg, prev); if (rs.err) return { qs, fail: { t: ts, msg: rs.err } }; }
-    const t = i / N_PATH, res = solveIK(R, R.lerpOp(A.op, B.op, t), A.cfg, prev);
+    for (let s = 1; s < SUB; s++) { const ts = (i - 1 + s / SUB) / N_PATH, rs = solveIK(R, R.lerpOp(A.op, B.op, ts), cfg, prev); if (rs.err) return { qs, fail: { t: ts, msg: rs.err } }; }
+    const t = i / N_PATH, res = solveIK(R, R.lerpOp(A.op, B.op, t), cfg, prev);
     if (res.err) return { qs, fail: { t, msg: res.err } };
-    if (Math.max(...res.q.map((v, k) => R.joints[k].R ? Math.abs(v - prev[k]) : 0)) > 9) return { qs, fail: { t, msg: R.id === 'r6' && Math.abs(prev[4]) < 10 ? 'Le poignet passe par q₅ = 0 (axes 4 et 6 alignés). MoveL garde la même posture du poignet : q₄ et q₆ devraient faire un demi-tour d’un coup.' : 'La ligne droite passe trop près d’une singularité : un axe devrait tourner beaucoup trop vite.' } };
+    if (Math.max(...res.q.map((v, k) => R.joints[k].R ? Math.abs(v - prev[k]) : 0)) > 9) return { qs, fail: { t, msg: R.id === 'r6' && Math.abs(prev[4]) < 10 ? 'Le poignet passe par q₅ = 0 (axes 4 et 6 alignés). MoveL garde la même posture du poignet : q₄ et q₆ devraient faire un demi-tour d’un coup.' : MSG_VITE } };
     qs.push(res.q); prev = res.q;
   }
   return { qs };
