@@ -2514,7 +2514,7 @@ function pieces6R(M, P) {
 // la longueur dessinée varie un peu avec q6, alors qu'un vrai tuyau prendrait du mou. Repère de j4 ; b : abscisse du poignet ; ports : bouches des coudes, repère de la pince ; D6 : du poignet au
 // point piloté. Rend { g, maj(q5, q6) } (radians).
 function tuyauxPince6R(j4, b, ports, D6) {
-  const g = new THREE.Group(), mat = pxm, N = 60, th = [NaN, NaN]; j4.add(g);
+  const g = new THREE.Group(), mat = pxm, N = machineForte() ? 224 : 112, NF = 160, NP = 60, NE = 160, th = [NaN, NaN]; j4.add(g);      // N : anneaux du tuyau ; NF, NP, NE : points du tracé fin (partie fixe, pli, enroulement), resserrés dans les coudes par pxResserre
   const bouches = [[46.3 - 44 * 145 / 180, 19], [46.3 - 36 * 145 / 180, 9]];                                          // 1A, 1B (LR_EE, faire_atelier_glb.py)
   const fixe = new THREE.Group();
   bouches.forEach(([x, y]) => fixe.add(at(pxRev([[4.7, 0], [4.7, 4.6], [3.9, 5]], mat('tin'), { f: 0.2, seg: 6 }), x, y, 50), at(pxRev([[4, 0], [4, 6.4], [3.2, 7], [3.2, 8.4], [2.5, 9]], mat('abs'), { f: 0.25, seg: 20 }), x, y, 55)));
@@ -2524,24 +2524,24 @@ function tuyauxPince6R(j4, b, ports, D6) {
     const s = k ? -1 : 1, [x, y] = bouches[k], m = pxTuyauVif(N, 2, mat(k ? 'puN' : 'pu')); m.castShadow = true; g.add(m);
     // partie fixe : de l'orifice au point d'où le tuyau plonge vers l'axe 5
     const C = new THREE.CatmullRomCurve3([V3(x, y, 62), V3(x + 2, y + 3, 74), V3(x + 12, 44, 72 + 2 * s), V3(38, 54.5, 48 + 2.4 * s), V3(62, 54, 31 + 2.4 * s), V3(90, 54, 30 + 2.4 * s), V3(112, 54, 29 + 2.4 * s), V3(131, 55, 23 + 2.4 * s)], false, 'centripetal');
-    return { m, s, p, A: C.getSpacedPoints(26), r0: Math.hypot(p[0], p[1]), f0: Math.atan2(-p[1], p[0]), x1: D6 - p[2] };
+    return { m, s, p, A: C.getSpacedPoints(NF), r0: Math.hypot(p[0], p[1]), f0: Math.atan2(-p[1], p[0]), x1: D6 - p[2] };
   });
-  const P = Array.from({ length: N + 1 }, () => V3()), a = V3(), c = V3();
+  const P = Array.from({ length: N + 1 }, () => V3()), F = Array.from({ length: NF + NP + NE + 1 }, () => V3()), a = V3();
   // du poignet (repère de j5, angle q5) au repère de j4
   const pose = (o, x, y, z, q) => o.set(b + x * Math.cos(q) + z * Math.sin(q), y, z * Math.cos(q) - x * Math.sin(q));
   const maj = (q5, q6) => {
     if (q5 === th[0] && q6 === th[1]) return; th[0] = q5; th[1] = q6;
     tuyaux.forEach(({ m, s, A, r0, f0, x1 }) => {
-      A.forEach((p, i) => P[i].copy(p));
+      A.forEach((p, i) => F[i].copy(p));
       // pli sur l'axe 5 : courbe de Bézier entre le bout de la partie fixe et le départ, 20 mm après l'axe, dans le repère du poignet
-      const e = A[26], t = a.subVectors(e, A[25]).normalize().multiplyScalar(22).add(e).clone(), y0 = 61, z0 = 2.4 * s, u = pose(V3(), 4, y0, z0, q5), v = pose(V3(), 20, y0, z0, q5);
-      for (let i = 1; i <= 14; i++) { const w = i / 14, n = 1 - w; P[26 + i].set(0, 0, 0).addScaledVector(e, n * n * n).addScaledVector(t, 3 * n * n * w).addScaledVector(u, 3 * n * w * w).addScaledVector(v, w * w * w); }
+      const e = A[NF], t = a.subVectors(e, A[NF - 1]).normalize().multiplyScalar(22).add(e).clone(), y0 = 61, z0 = 2.4 * s, u = pose(V3(), 4, y0, z0, q5), v = pose(V3(), 20, y0, z0, q5);
+      for (let i = 1; i <= NP; i++) { const w = i / NP, n = 1 - w; F[NF + i].set(0, 0, 0).addScaledVector(e, n * n * n).addScaledVector(t, 3 * n * n * w).addScaledVector(u, 3 * n * w * w).addScaledVector(v, w * w * w); }
       const r1 = Math.hypot(y0, z0), f1 = Math.atan2(z0, y0);
-      for (let i = 1; i <= 20; i++) {                                                                                  // enroulement autour de l'axe 6, départ et arrivée le long de l'axe
-        const w = i / 20, h = w * w * (3 - 2 * w), r = r1 + (r0 - r1) * h, f = f1 + (f0 + q6 - f1) * h;
-        pose(P[40 + i], 20 + (x1 - 20) * w, r * Math.cos(f), r * Math.sin(f), q5);
+      for (let i = 1; i <= NE; i++) {                                                                                  // enroulement autour de l'axe 6, départ et arrivée le long de l'axe
+        const w = i / NE, h = w * w * (3 - 2 * w), r = r1 + (r0 - r1) * h, f = f1 + (f0 + q6 - f1) * h;
+        pose(F[NF + NP + i], 20 + (x1 - 20) * w, r * Math.cos(f), r * Math.sin(f), q5);
       }
-      m.userData.maj(P);
+      m.userData.maj(pxResserre(F, P));
     });
   };
   maj(0, 0); return { g, maj };

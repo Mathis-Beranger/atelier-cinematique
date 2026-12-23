@@ -239,25 +239,39 @@ function pxFondre(g) {
   });
   return r;
 }
-// Tuyau souple qu'on redessine quand le robot bouge : maj(points) replace ses n + 1 anneaux de s côtés le long des points donnés (n + 1 points)
-function pxTuyauVif(n, r, mat, s = 8) {
-  const N = (n + 1) * (s + 1), pos = new Float32Array(3 * N), nor = new Float32Array(3 * N), ix = [], o = new THREE.BufferGeometry();
+// Tuyau souple qu'on redessine quand le robot bouge : maj(points) replace ses n + 1 anneaux de s côtés le long des points donnés (n + 1 points, à intervalles égaux ou non)
+function pxTuyauVif(n, r, mat, s = pans(16)) {
+  const N = (n + 1) * (s + 1), pos = new Float32Array(3 * N), nor = new Float32Array(3 * N), ix = [], o = new THREE.BufferGeometry(), C = Array.from({ length: s + 1 }, (_, k) => [Math.cos(k / s * 2 * Math.PI), Math.sin(k / s * 2 * Math.PI)]);
   for (let i = 0; i < n; i++) for (let k = 0; k < s; k++) { const a = i * (s + 1) + k, b = a + s + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); }
   o.setAttribute('position', new THREE.BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); o.setIndex(ix);
-  const m = new THREE.Mesh(o, mat), t = V3(), u = V3(1, 0, 0), v = V3(); m.frustumCulled = false;
+  const m = new THREE.Mesh(o, mat), t = V3(), d = V3(), u = V3(1, 0, 0), v = V3(); m.frustumCulled = false;
   m.userData.maj = P => {
     for (let i = 0, j = 0; i <= n; i++) {
-      t.subVectors(P[Math.min(i + 1, n)], P[Math.max(i - 1, 0)]).normalize();
+      // tangente au cercle qui passe par trois points voisins : juste aussi quand les points sont plus serrés d'un côté que de l'autre
+      const a = P[Math.max(i - 1, 0)], b = P[Math.min(i + 1, n)], la = P[i].distanceTo(a), lb = P[i].distanceTo(b); t.set(0, 0, 0);
+      if (la > 1e-6) t.addScaledVector(d.subVectors(P[i], a), 1 / (la * la)); if (lb > 1e-6) t.addScaledVector(d.subVectors(b, P[i]), 1 / (lb * lb)); t.normalize();
       if (!i && Math.abs(t.x) > 0.8) u.set(0, 1, 0); else if (!i) u.set(1, 0, 0);
       u.addScaledVector(t, -u.dot(t)).normalize(); v.crossVectors(t, u);                                                 // repère transporté le long du tuyau : il ne vrille pas
       for (let k = 0; k <= s; k++, j += 3) {
-        const c = Math.cos(k / s * 2 * Math.PI), q = Math.sin(k / s * 2 * Math.PI), x = c * u.x + q * v.x, y = c * u.y + q * v.y, z = c * u.z + q * v.z;
+        const c = C[k][0], q = C[k][1], x = c * u.x + q * v.x, y = c * u.y + q * v.y, z = c * u.z + q * v.z;
         nor[j] = x; nor[j + 1] = y; nor[j + 2] = z; pos[j] = P[i].x + r * x; pos[j + 1] = P[i].y + r * y; pos[j + 2] = P[i].z + r * z;
       }
     }
     o.attributes.position.needsUpdate = o.attributes.normal.needsUpdate = true;
   };
   return m;
+}
+// Points d'un tracé (polyligne fine L) serrés dans les coudes et larges sur les droites, rangés dans P (déjà alloués) : l'écart entre deux points suit 1 / √courbure, ce qui
+// donne partout la même flèche entre la corde et la courbe
+function pxResserre(L, P) {
+  const m = L.length - 1, S = pxResserre.S || (pxResserre.S = new Float64Array(4096)), K = pxResserre.K || (pxResserre.K = new Float64Array(4096)), n = P.length - 1;
+  for (let i = 0; i <= m; i++) {                                                                                         // courbure au point i : angle entre deux segments, par millimètre
+    const a = L[Math.max(i - 1, 0)], b = L[i], c = L[Math.min(i + 1, m)], la = b.distanceTo(a), lb = c.distanceTo(b); if (la < 1e-6 || lb < 1e-6) { K[i] = 0; continue; }
+    const cs = ((b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y) + (b.z - a.z) * (c.z - b.z)) / (la * lb); K[i] = 2 * Math.acos(clamp(cs, -1, 1)) / (la + lb);
+  }
+  S[0] = 0; for (let i = 1; i <= m; i++) S[i] = S[i - 1] + L[i].distanceTo(L[i - 1]) * (0.03 + Math.sqrt(Math.max(K[i], K[i - 1])));
+  for (let k = 0, i = 0; k <= n; k++) { const s = S[m] * k / n; while (i < m - 1 && S[i + 1] < s) i++; const w = S[i + 1] > S[i] ? clamp((s - S[i]) / (S[i + 1] - S[i]), 0, 1) : 0; P[k].lerpVectors(L[i], L[i + 1], w); }
+  return P;
 }
 // Visseuse électrique en ligne (type Atlas Copco / Desoutter) : platine, moteur à ailettes, bague de couple, nez, porte-embout à ressort, embout six pans
 function pxVisseuse(live, M, H) {
