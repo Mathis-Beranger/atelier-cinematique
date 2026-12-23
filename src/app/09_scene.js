@@ -2965,8 +2965,8 @@ function deltaRive(D) {
 // à la paroi par un congé de 2, bourrelet des arcades), regard rond de r 40 au centre, bossages des anneaux (oeils) et du panneau de connecteurs (pan : point de la paroi, normale, cote).
 function deltaCapot(D, oeils, pan, mat) {
   const B = DELTA_BLOC, e = B.paroi, R = B.conge, zH = B.zHaut, [z0, z1] = B.lip, V = B.rive;
-  return usine('delta-capot|' + D.cle, mat, u => {
-    const { L, a, plat } = deltaRive(D), nl = L.length, mix = (x, y, k) => x + (y - x) * k, arcs = (r, n) => pasArc(r, Math.PI / 2, n), nh = arcs(R, 6), ni = machineForte() ? 8 : 6, nb = arcs(2.4, 2), nc = arcs(2.6, 3), pos = [], nor = [], ix = [], H = rond(0, 0, 40, 48);
+  return new THREE.Mesh(geo('us|delta-capot|' + D.cle, () => {
+    const u = new Usinage(), { L, a, plat } = deltaRive(D), nl = L.length, mix = (x, y, k) => x + (y - x) * k, fort = machineForte(), nh = fort ? 11 : 6, ni = fort ? 8 : 6, nb = fort ? 4 : 2, nc = fort ? 5 : 3, pos = [], nor = [], ix = [], H = rond(0, 0, 40, 48);
     // une colonne par station, du dessus intérieur au dessus extérieur en passant par la rive ; i0 et i1 : rangées du dessous et du dessus plats de la collerette
     let m = 0, i0 = 0, i1 = 0;
     L.forEach(E => { const col = [], mur = (d, z, nr, nz) => col.push([E.p[0] + d * E.n[0], E.p[1] + d * E.n[1], z, nr * E.n[0], nr * E.n[1], nz]), lev = mix(V.b, B.lev, E.k), r1 = mix(2.4, 1.2, E.k), r2 = 1.8, rf = mix(1.1, 1.95, E.k), ep = z1 - z0;
@@ -2981,7 +2981,7 @@ function deltaCapot(D, oeils, pan, mat) {
       for (let q = 0; q <= nh; q++) { const f = q / nh * Math.PI / 2; mur(-R + R * Math.cos(f), zH - R + R * Math.sin(f), Math.cos(f), Math.sin(f)); }
       m = col.length; col.forEach(p => { pos.push(p[0], p[1], p[2]); nor.push(p.length > 3 ? p.slice(3) : null); }); });
     const T = [], tout = L.every(plat), creux = i => !tout && plat(L[i]) && plat(L[(i + 1) % nl]); for (let i = 0; i < nl; i++) { const j = (i + 1) % nl; for (let q = 0; q < m - 1; q++) { const A = i * m + q, C = j * m + q; T.push(A, C, C + 1, A, C + 1, A + 1); if (!(creux(i) && (q === i0 || q === i1))) ix.push(A, C, C + 1, A, C + 1, A + 1); } }
-    const g = geoMaille(pos, T), N = g.attributes.normal.array; nor.forEach((v, i) => { if (v) { N[3 * i] = v[0]; N[3 * i + 1] = v[1]; N[3 * i + 2] = v[2]; } }); g.setIndex(ix); u.ajoute(g);
+    const g = geoMaille(pos, T), N = g.attributes.normal.array; nor.forEach((v, i) => { if (v) { N[3 * i] = v[0]; N[3 * i + 1] = v[1]; N[3 * i + 2] = v[2]; } });
     // dessus et dessous plats de la collerette, percés
     const pt = q => i => [pos[3 * (i * m + q)], pos[3 * (i * m + q) + 1]], vis = D.vis.flat();
     L.forEach((_, i) => { if (!creux(i) || creux((i + nl - 1) % nl)) return; const I = [i]; for (let j = i; creux(j % nl); j++) I.push((j + 1) % nl);
@@ -2992,7 +2992,11 @@ function deltaCapot(D, oeils, pan, mat) {
     u.face(dedans, [H], zH, 1).face(dedans, [H], zH - e, -1).bande(H, zH - e, H, zH, contourN(H), 0, -1);
     oeils.forEach(([x, y]) => u.repere([x, y, zH - 1]).plaque(rond(0, 0, 17, 32), 5, { arr: 2.5 }).conge(rond(0, 0, 17, 32), 1, 1.4)); u.repere();
     u.repere([pan.p[0] - 4.5 * pan.n[0], pan.p[1] - 4.5 * pan.n[1], pan.z], [...pan.n, 0], [-pan.n[1], pan.n[0], 0]).plaque(pxRR(104, 68, 8), 6.5, { arr: 2 });
-  });
+    // la peau garde ses sommets partagés (cinq fois moins lourde), le reste suit ; triangles réduits à un segment (jambages) ôtés
+    const n0 = pos.length / 3, d = (i, j) => Math.abs(pos[3 * i] - pos[3 * j]) + Math.abs(pos[3 * i + 1] - pos[3 * j + 1]) + Math.abs(pos[3 * i + 2] - pos[3 * j + 2]), I = []; for (let t = 0; t < ix.length; t += 3) if (d(ix[t], ix[t + 1]) > 1e-6 && d(ix[t + 1], ix[t + 2]) > 1e-6 && d(ix[t], ix[t + 2]) > 1e-6) I.push(ix[t], ix[t + 1], ix[t + 2]);
+    for (let i = 0; i < u.p.length / 3; i++) I.push(n0 + i);
+    const uv = []; for (let i = 0; i < n0; i++) uv.push(pos[3 * i], pos[3 * i + 1]); const c = geoTri(pos.concat(u.p), Array.from(N).concat(u.n), uv.concat(u.t)); c.setIndex(I); return c;
+  }), mat);
 }
 // Petites pièces du Delta (étape 7) : visserie, joints et connecteurs, d'après le manuel du produit ABB IRB 360 [ABB-MAN] (3HAC030005-001 rév. AD). Le robot
 // de l'atelier garde ses cotes (DELTA, DELTA_SITE) : on reprend la construction et la visserie réelles, pas les dimensions de l'IRB 360. Les vis gardent leurs
