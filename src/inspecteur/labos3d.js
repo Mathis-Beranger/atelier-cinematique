@@ -19,7 +19,7 @@ const l3Glow = (hex, k = 0.45) => l3Plain(hex, { emissive: pmLin(hex), emissiveI
 // La couleur d'un rôle (entrée, sortie…) passe par un liseré, une flèche ou la section ; la pièce, elle, garde sa matière.
 const L3_FINI = {
   zingue: { F: [0.63, 0.65, 0.68], r: 0.35, m: 1, env: 1, g: 'tourne' }, cuivre: { F: [0.89, 0.62, 0.53], r: 0.3, m: 1, env: 1, g: 'brosse' }, laiton: { F: [0.86, 0.78, 0.5], r: 0.3, m: 1, env: 1, g: 'tourne' }, cuivre_emaille: { F: [0.72, 0.3, 0.12], r: 0.3, m: 1, env: 1, g: 'fil' },
-  toles: { F: [0.4, 0.4, 0.4], r: 0.45, m: 1, env: 1, g: 'toles' }, fonte: { c: '#8A9097', r: 0.62, m: 0.35, env: 1, g: 'fonte' }, anodise: { F: [0.7, 0.705, 0.715], r: 0.42, m: 1, env: 1, g: 'anodise' },
+  etain: { F: [0.66, 0.63, 0.58], r: 0.36, m: 1, env: 1, g: 'anodise' }, toles: { F: [0.4, 0.4, 0.4], r: 0.45, m: 1, env: 1, g: 'toles' }, fonte: { c: '#8A9097', r: 0.62, m: 0.35, env: 1, g: 'fonte' }, anodise: { F: [0.54, 0.545, 0.555], r: 0.42, m: 1, env: 1, g: 'anodise' },
   peinture: { c: '#D9DCDF', r: 0.38, m: 0, env: 1.1, g: 'peinture' }, plastique: { c: '#33373C', r: 0.5, m: 0, env: 1.4, g: 'moule' }, granit: { c: '#8B8F94', r: 0.34, m: 0, env: 0.9, g: 'fonte' },
   silicone: { c: '#C9A78D', r: 0.7, m: 0, env: 0.7, g: 'moule' }, pcb: { c: '#14532E', r: 0.42, m: 0, env: 1.1, g: 'moule' }, papier: { c: '#EFEDE7', r: 0.92, m: 0, env: 0.4 },
 };
@@ -135,19 +135,25 @@ function l3Tag(txt, col, s) {
 // L : longueurs des segments ; o = { pen (false : pas de stylo), ghost (silhouette translucide d'une posture de référence) }.
 // Rend { g : groupe à poser dans la scène, j : groupes des articulations, tip : groupe de la pointe, zt : cote de la table (pointe du stylo), set(q) : angles en radians }.
 function l3Arm(L, o = {}) {
-  const w = 0.2, th = 0.07, n = L.length, g = new THREE.Group(), steel = { metalness: 0.75, roughness: 0.34 }, zt = -0.62;
-  const gm = o.ghost ? new THREE.MeshBasicMaterial({ color: 0x14171a, transparent: true, opacity: 0.3, depthWrite: false }) : null, mat = (hex, p) => gm || l3Plain(hex, p);
-  const alu = mat('#C9CED4', { metalness: 0.65, roughness: 0.38 }), alu2 = mat('#AEB6BF', { metalness: 0.65, roughness: 0.38 }), noir = mat('#3A414A', steel), or = mat(LB.in, { metalness: 0.4, roughness: 0.45 });
-  if (!o.ghost) { l3Mesh(l3Cyl(w * 1.7, zt, zt + 0.12, 40), mat('#7D8794', steel), g); l3Mesh(l3Cyl(w * 1.25, zt + 0.12, -0.02, 40), noir, g); }
+  const w = 0.2, th = 0.07, n = L.length, g = new THREE.Group(), zt = -0.62;
+  const gm = o.ghost ? new THREE.MeshBasicMaterial({ color: 0x14171a, transparent: true, opacity: 0.3, depthWrite: false }) : null, or = l3Plain(LB.in, { metalness: 0.15, roughness: 0.42 });
+  const mm = 100, V = (n, p) => gm || l3Vrai(n, Object.assign({ mm }, p)), alu = V('anodise'), noir = V('alu_noir'), acier = V('acier'), vis = V('acier_brunit'), tete = o.ghost ? null : l3Vis(0.017);
+  if (!o.ghost) {      // socle : bride vissée, colonne du moteur 1, collet d'aluminium
+    l3Mesh(l3Ring(0.1, w * 1.9, zt, zt + 0.07, 72, 0.01), alu, g); l3Semis(l3Vis(0.026), vis, g, l3Cercle(6, w * 1.65, zt + 0.07, 0.5)); l3Mesh(l3Lathe([[0, zt + 0.07], [w * 1.35, zt + 0.07], [w * 1.35, zt + 0.15], [w * 1.22, zt + 0.17], [w * 1.22, -0.1], [w * 1.3, -0.09], [w * 1.3, -0.045], [0, -0.045]], 72, 0.008), V('peinture_noire'), g); l3Mesh(l3Cyl(w * 0.95, -0.05, 0.002, 64, 0.004), acier, g);
+  }
   const j = []; let par = g;
   L.forEach((len, i) => {
-    const a = new THREE.Group(), ww = w * (1 - 0.14 * i); a.position.set(i ? L[i - 1] : 0, 0, i ? th + 0.02 : 0); par.add(a); j.push(a); par = a;
-    l3Mesh(l3Extr(pmRR(new THREE.Shape(), -ww, -ww, len + 2 * ww, 2 * ww, ww * 0.98), 0, th, 10), i % 2 ? alu2 : alu, a);          // plat d'aluminium
-    if (!o.ghost) { l3Mesh(l3Cyl(ww * 0.66, th, th + 0.11, 28), or, a); l3Mesh(l3Cyl(ww * 0.3, th + 0.11, th + 0.14, 6), noir, a); }            // capot du moteur
+    const a = new THREE.Group(), ww = w * (1 - 0.14 * i), sh = pmRR(new THREE.Shape(), -ww, -ww, len + 2 * ww, 2 * ww, ww * 0.98); a.position.set(i ? L[i - 1] : 0, 0, i ? th + 0.02 : 0); par.add(a); j.push(a); par = a;
+    if (o.ghost) { l3Mesh(l3Extr(sh, 0, th, 10), gm, a); return; }
+    if (len > 5 * ww) { const e = 1.35 * ww, p = pmRR(new THREE.Path(), e, -0.42 * ww, len - 2 * e, 0.84 * ww, 0.4 * ww); sh.holes.push(p); l3Mesh(l3Bloc(len - 2 * e + 0.02, 0.9 * ww, 0.028, 0.002), alu, a, len / 2, 0, 0.028); }      // plat fraisé, allégé par une poche
+    l3Mesh(l3Extr(sh, 0, th, 20, 1, 0.008), alu, a);
+    // Articulation : actionneur anodisé noir, liseré orange, couvercle vissé
+    l3Mesh(l3Lathe([[0, th], [ww * 0.76, th], [ww * 0.76, th + 0.03], [ww * 0.66, th + 0.04], [ww * 0.66, th + 0.14], [0, th + 0.14]], 56, 0.006), noir, a); l3Mesh(l3Ring(ww * 0.665, ww * 0.7, th + 0.055, th + 0.08, 56, 0.002), or, a); l3Semis(tete, vis, a, [...l3Cercle(6, ww * 0.5, th + 0.139, 0.3), ...l3Cercle(4, ww * 0.87, th - 0.001, 0.78)]);
   });
   const tip = new THREE.Group(), ztip = zt - (n - 1) * (th + 0.02); tip.position.set(L[n - 1], 0, 0); par.add(tip);
-  if (o.pen !== false && !o.ghost) { l3Mesh(l3Cyl(0.05, ztip + 0.1, th + 0.2, 16), noir, tip); const c = new THREE.ConeGeometry(0.05, 0.1, 16); c.rotateX(-Math.PI / 2); l3Mesh(c, l3Plain('#C9A227', { metalness: 0.8, roughness: 0.3 }), tip, 0, 0, ztip + 0.05);
-    l3Mesh(l3Cyl(0.09, th, th + 0.06, 20), or, tip); }
+  if (o.pen !== false && !o.ghost) {      // porte-stylo : bague vissée, corps noir, pointe de laiton
+    l3Mesh(l3Lathe([[0.05, th], [0.1, th], [0.1, th + 0.07], [0.05, th + 0.07]], 40, 0.006), or, tip); l3Mesh(l3Lathe([[0, ztip + 0.12], [0.032, ztip + 0.12], [0.05, ztip + 0.2], [0.05, th + 0.2], [0.042, th + 0.22], [0, th + 0.22]], 36, 0.004), noir, tip);
+    l3Mesh(l3Lathe([[0, ztip], [0.01, ztip + 0.004], [0.032, ztip + 0.12], [0, ztip + 0.12]], 32, 0), V('laiton'), tip); }
   return { g, j, tip, zt, set(q) { for (let i = 0; i < n; i++) j[i].rotation.z = q[i] || 0; } };
 }
 function l3Cut(M, cut) {

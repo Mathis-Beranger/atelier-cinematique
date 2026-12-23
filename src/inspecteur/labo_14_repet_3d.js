@@ -4,12 +4,12 @@
 // rpRod : tige fine entre deux points, à poser par l3Aim (faisceau du laser, pieds du trépied, traits de la loupe)
 function rpRod(mat, r, par) { const g = new THREE.CylinderGeometry(1, 1, 1, 8); g.rotateZ(-Math.PI / 2); const m = new THREE.Mesh(g, mat); m.userData.set = L => m.scale.set(L, r, r); if (par) par.add(m); return m; }
 PHYS_LABS.repet.m3 = {
-  R: 3.75, tgt: [1.95, -0.45, 0.6], view: '2', dir: { non: [0.22, 1.0, 1.15] },
+  R: 3.35, tgt: [1.95, -0.5, 0.55], view: '2', dir: { non: [0.22, 1.0, 1.15] },
   build(G) {
     const root = G.root = new THREE.Group(); root.rotation.x = -Math.PI / 2; G.sc.add(root);
     const L = [R2.L1 / 100, R2.L2 / 100], A = G.arm = l3Arm(L), zt = A.zt, steel = { metalness: 0.75, roughness: 0.34 }, noir = l3Plain('#3A414A', steel), ink = l3Plain('#14171A', { roughness: 0.6 });
     root.add(A.g); G.gh = [1, -1].map(() => { const a = l3Arm(L, { ghost: true }); root.add(a.g); return a; });
-    l3Mesh(new THREE.BoxGeometry(6.4, 6.3, 0.3), l3Plain('#A3AAB3', { metalness: 0.1, roughness: 0.6 }), root, 2.0, -0.55, zt - 0.15);          // marbre
+    l3Mesh(l3Bloc(6.4, 6.3, 0.3, 0.03), l3Vrai('granit', { mm: 100 }), root, 2.0, -0.55, zt - 0.15);          // marbre
     G.refl = l3Mesh(new THREE.SphereGeometry(0.075, 24, 16), l3Plain('#F1F3F5', { metalness: 0.95, roughness: 0.12 }), A.tip, 0, 0, 0.34);   // réflecteur du laser
     G.tg = l3Mesh(l3Ring(0.1, 0.125, 0, 0.012, 40), ink, root, 0, 0, zt + 0.001);                                                              // pose visée
     // Laser de poursuite : trépied, colonne, fourche, tête qui s'oriente, faisceau
