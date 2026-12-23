@@ -246,8 +246,8 @@ def pieces_carter(ref):
 
 
 def affiner(o):
-    """Ce réducteur garde la finesse 1 sur le site (registre : « finesse_site »: 1), que les jeux de composants ne prennent que pour leurs
-    contrôles : dents à 5 points par flanc (au lieu de 3) et billes à 16 segments (au lieu de 12)."""
+    """Petit réducteur vu de près : dents à 5 points par flanc (au lieu de 3) et billes à 16 segments (au lieu de 12) dès la finesse 1. Le site
+    prend la finesse 2 (hd_csf_composants : aucun cercle de moins de 32 côtés)."""
     if isinstance(o, dict):
         for k, v in o.items():
             if k in ('denture_s', 'graisse_denture'):

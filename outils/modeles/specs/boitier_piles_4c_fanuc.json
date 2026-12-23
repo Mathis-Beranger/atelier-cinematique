@@ -5567,6 +5567,9 @@
  "budget": {
   "corde": 0.02,
   "triangles": 60000,
-  "piece": 20000
+  "piece": 20000,
+  "site": {
+   "mini": 32
+  }
  }
 }

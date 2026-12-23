@@ -165,7 +165,7 @@ def fiche():
          'animation': 'fixe', 'eclate': [-1.0], 'fiche': 'frein_ressort', 'carter': False,
          'construction': [{'motif': {'forme': {'helice': {'r': 'd_res / 2 - d_spire / 2', 'pas': 'p_sp',
                                                           'z': ['z_s - h_res + d_spire', 'z_a0 - d_spire / 2'],
-                                                          'r_section': 'd_spire / 2', 'segments': 12, 'segments_section': 6}},
+                                                          'r_section': 'd_spire / 2', 'segments': 16, 'segments_section': 6}},
                                      'nombre': 'n_res', 'rayon': 'r_res', 'depart': 'a_res', 'tourner': False}}]},
         {'nom': 'frein_armature', 'groupe': 'frein', 'matiere': 'acier_rectifie',
          'matiere_source': {'deduite': 'armature en acier doux rectifié (non publiée)'},
@@ -278,7 +278,7 @@ def fiche():
                                                      'acier_rectifie': 'rho_acier', 'acier_phosphate': 'rho_acier',
                                                      'ressort': 'rho_acier', 'cuivre_emaille': 'rho_cu', 'friction': 'rho_fr', 'gaine_rouge': 'rho_fr', 'caoutchouc': 'rho_fr', 'cuivre': 'rho_cu',
                                                      'serigraphie': 'rho_fr'}}},
-        'budget': {'corde': 0.02, 'triangles': 60000, 'piece': 30000},
+        'budget': {'corde': 0.02, 'triangles': 60000, 'piece': 30000, 'site': {'mini': 32}},
     }
     return F
 

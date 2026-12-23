@@ -336,6 +336,8 @@ class Fiche:
             self.finesse = 1
         self.corde = self._reglage(self.budget.get('corde', CORDE), 'budget.corde')
         site = self.budget.get('site') or {}
+        # site : « mini », le plus petit nombre de côtés d'un cercle (petits trous, billes, vis comprises), de près en 4K les pans s'y voient ; moitié pour la section d'un fil
+        self.mini = int(site.get('mini', 0)) if self.finesse > 1 else 0
         if self.finesse > 1:            # site : corde propre (budget.site.corde) ou corde ÷ finesse² (segments × finesse)
             self.corde = self._reglage(site['corde'], 'budget.site.corde') if 'corde' in site else self.corde / self.finesse ** 2
         for etape in (self._identite, self._sources, self._cotes, self._groupes, self._pieces, self._rapports, self._coherence,
@@ -673,6 +675,7 @@ class Fiche:
         L, filet = self.v(d['L'], ou + '.L'), bool(d.get('filet', self.finesse > 1))
         dk, k = (self.v(d[a], f'{ou}.{a}') if a in d else table[dn][i] for i, a in enumerate(('dk', 'k')))
         n = self._n(d['segments']) if 'segments' in d else (12 if dn < 4 else 16) if self.finesse == 1 else (16 if dn < 4 else 24)
+        n = self._tour(n)
         if L <= PAS_ISO.get(dn, 0.35):
             raise ErreurFiche(f'{ou} : L trop court')
         tete = tete_chc(dn, dk, k, filet) if norme == 'vis_iso4762' else tete_croix(dn, dk, k, table[dn][2], filet)
@@ -700,7 +703,7 @@ class Fiche:
         dn = self.v(d['d'], ou + '.d')
         z0, z1 = sorted(self.v(z, ou + '.z') for z in d['z'])
         pas = self.v(d['pas'], ou + '.pas') if 'pas' in d else PAS_ISO.get(dn, 0.35)
-        n = self._n(d['segments']) if 'segments' in d else 16 * self.finesse
+        n = self._tour(self._n(d['segments']) if 'segments' in d else 16 * self.finesse)
         V, F = tige_filetee(dn, pas, z0, z1, n, bool(d.get('filet', True)), z_filet=z0 + 0.6 * pas, chanfrein_bas=True)
         return self._place({'type': 'maillage', 'V': V.tolist(), 'F': F, 'M': None}, d, ou)
 
@@ -736,11 +739,16 @@ class Fiche:
         """Nombre de segments écrit dans la fiche, à la finesse demandée (inchangé à 1)."""
         return int(n) * self.finesse
 
+    def _tour(self, n, part=1):
+        """Nombre de côtés d'un cercle, au moins budget.site.mini (÷ part) à la finesse 2 ; multiple de 4 : un cercle garde ses points sur les axes."""
+        m = self.mini // part
+        return n if n >= m else 4 * math.ceil(m / 4)
+
     def _segments(self, d, rmax, ou):
         s = d.get('segments', 'auto')
         if s == 'auto':
-            return segments_auto(rmax, self.corde)
-        n = self._n(evaluer(s, {}))
+            return self._tour(segments_auto(rmax, self.corde))
+        n = self._tour(self._n(evaluer(s, {})))
         if n < 3:
             raise ErreurFiche(f'{ou} : au moins 3 segments')
         return n
@@ -821,7 +829,7 @@ class Fiche:
         if k == 'cercle':
             self._cles(d, {'r', 'n', 'ovale', 'centre'}, ou + '.cercle', ('r',))
             r = self.v(d['r'], ou + '.cercle.r')
-            n = (int(d['n']) if int(d['n']) < N_FORME else self._n(d['n'])) if 'n' in d else segments_auto(r, self.corde)
+            n = (int(d['n']) if int(d['n']) < N_FORME else self._tour(self._n(d['n']))) if 'n' in d else self._tour(segments_auto(r, self.corde))
             cx, cy = (self.v(d['centre'][0], ou), self.v(d['centre'][1], ou)) if 'centre' in d else (0.0, 0.0)
             ov = self.v(d.get('ovale', 0), ou + '.cercle.ovale')
             t = np.arange(n) * TAU / n
@@ -1046,8 +1054,8 @@ class Fiche:
         z0, z1 = (self.v(x, ou + '.z') for x in d['z'])
         if not (r > rs > 0) or pas == 0 or z1 <= z0:
             raise ErreurFiche(f'{ou} : r > r_section > 0, pas non nul, z[0] < z[1]')
-        n = self._n(d['segments']) if 'segments' in d else segments_auto(r + rs, self.corde)
-        k = self._n(d['segments_section']) if 'segments_section' in d else max(8, segments_auto(rs, self.corde, 2, 8))
+        n = self._tour(self._n(d['segments']) if 'segments' in d else segments_auto(r + rs, self.corde))
+        k = self._tour(self._n(d['segments_section']) if 'segments_section' in d else max(8, segments_auto(rs, self.corde, 2, 8)), 2)
         V, F = helice(r, pas, z0, z1, rs, n, k, math.radians(self.v(d.get('depart', 0), ou + '.depart')))
         return {'type': 'maillage', 'V': V.tolist(), 'F': F, 'M': None}
 
@@ -1058,7 +1066,7 @@ class Fiche:
         P = [[self.v(x, ou + '.chemin') for x in p] for p in d['chemin']]
         rs = self.v(d['r'], ou + '.r')
         pli = self.v(d['pli'], ou + '.pli') if 'pli' in d else 0.0
-        k = self._n(d['segments_section']) if 'segments_section' in d else max(8, segments_auto(rs, self.corde, 2, 8))
+        k = self._tour(self._n(d['segments_section']) if 'segments_section' in d else max(8, segments_auto(rs, self.corde, 2, 8)), 2)
         try:
             V, F = tube(P, rs, pli, k, self._n(d['pas']) if 'pas' in d else None, self.corde)
         except ValueError as x:
@@ -1167,7 +1175,7 @@ class Fiche:
         z = self.v(d.get('z', 0), ou + '.z')
         if r >= R:
             raise ErreurFiche(f'{ou} : r < R attendu')
-        k = self._n(d['segments_section']) if 'segments_section' in d else max(8, segments_auto(r, self.corde, 2, 8))
+        k = self._tour(self._n(d['segments_section']) if 'segments_section' in d else max(8, segments_auto(r, self.corde, 2, 8)), 2)
         prof = [(R + r * math.cos(a), z + r * math.sin(a)) for a in np.arange(k) * TAU / k]
         return {'type': 'revolution', 'profil': prof, 'segments': self._segments(d, R + r, ou), 'depart': 0.0, 'M': None}
 
@@ -1527,7 +1535,7 @@ class Fiche:
         b = self.budget
         self._cles(b, {'corde', 'triangles', 'piece', 'pieces', 'site'}, 'budget')
         site = b.get('site') or {}
-        self._cles(site, {'corde', 'triangles', 'piece', 'pieces'}, 'budget.site')
+        self._cles(site, {'corde', 'mini', 'triangles', 'piece', 'pieces'}, 'budget.site')
         # finesse 2 (site) : budget.site, sinon le budget du fichier autonome × 4 (segments doublés dans les deux sens)
         f2 = self.finesse ** 2
         self.budget_total = int(b.get('triangles', 150000))

@@ -88,6 +88,7 @@ def fiche():
         'k_v': d(5, 'mm', 'hauteur de tête des vis CHC M5 (ISO 4762)'),
         'M_t': d(4, 'mm', 'vis du moteur : M4, celles qui passent dans les trous φ4,5 de la bride (fig. 3(a) de B-65302EN), '
                  'taraudées dans la plaque'),
+        'ch_ar': d(0.3, 'mm', 'arêtes du chant fraisé cassées (non cotées) : 0,2 à 0,5 d’usage après fraisage'),
         'ch_v': d(0.5, 'mm', 'chanfreins des vis CHC (ISO 4762 : arêtes cassées, non cotées)'),
         'rho_alu': d(2.7, 'g/cm³', 'masse volumique de l’aluminium'),
         'rho_acier': d(7.85, 'g/cm³', 'masse volumique de l’acier'),
@@ -121,7 +122,7 @@ def fiche():
          'role': 'plaque du moteur J3 (« J3 unit ») : porte le moteur □{c_b} et coulisse sur {n_desserre} vis pour tendre la courroie',
          'animation': 'fixe', 'eclate': [-0.6], 'fiche': 'plaque_j3_plaque', 'carter': False,
          'construction': [
-             {'prisme': {'contours': [{'polygone': contour}], 'couches': [{'z': '-e_pl'}, {'z': 0}]}},
+             {'abattu': {'contour': {'polygone': contour}, 'couches': [['-e_pl', 'ch_ar'], ['-e_pl + ch_ar', 0], ['-ch_ar', 0], [0, 'ch_ar']]}},
              {'percer': [{'cylindre': {'r': 'D_c / 2 + jeu_c', 'z': ['-e_pl - 1', 1]}},
                          {'motif': {'forme': {'taraudage': {'M': 'M_t', 'z': ['-e_pl', 0]}}, 'nombre': 2, 'rayon': 'P_t / 2',
                                     'depart': 'a_t', 'pas': 180, 'tourner': False}},
@@ -189,7 +190,7 @@ def fiche():
                      'mesures': [{'piece': 'vis_reglage', 'z_min': '-e_pl - L_v + 2', 'z_max': 'k_v'},
                                  {'piece': 'vis_fixes', 'z_min': '-e_pl - L_v + 2', 'z_max': 'k_v'},
                                  {'piece': 'plaque', 'z_min': '-e_pl', 'z_max': 0}]},
-        'budget': {'corde': 0.02, 'triangles': 30000, 'piece': 15000},
+        'budget': {'corde': 0.02, 'triangles': 30000, 'piece': 15000, 'site': {'mini': 32}},
     }
     return F
 

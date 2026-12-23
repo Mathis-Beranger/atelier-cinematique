@@ -4679,7 +4679,6 @@
     "n": "hd20",
     "s": 0.55
    },
-   "finesse_site": 1,
    "atlas_site": 2048,
    "rayon_aretes": 0,
    "js": {
@@ -4939,7 +4938,6 @@
     "n": "hd20",
     "s": 0.4
    },
-   "finesse_site": 1,
    "atlas_site": 2048,
    "rayon_aretes": 0,
    "js": {
@@ -5658,7 +5656,6 @@
    "qualites": [
     "site"
    ],
-   "finesse_site": 1,
    "atlas_site": 1024,
    "sans_atlas": [
     "vis_",
@@ -5916,7 +5913,6 @@
    "qualites": [
     "site"
    ],
-   "finesse_site": 1,
    "atlas_site": 2048,
    "sans_atlas": [
     "frein_fil",
@@ -6088,7 +6084,6 @@
     ]
    },
    "niveau": "atelier",
-   "finesse_site": 1,
    "atlas_site": 2048,
    "rayon_aretes": 0.6,
    "sans_atlas": [

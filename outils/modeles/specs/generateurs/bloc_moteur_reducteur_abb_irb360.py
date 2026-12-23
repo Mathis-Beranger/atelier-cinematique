@@ -1193,7 +1193,7 @@ def fiche():
                                 ['moteur_fils_*', '*'], ['capteur_fils_*', '*'], ['moteur_liaisons', 'moteur_bobinage'], ['moteur_isolants', 'moteur_bobinage'], ['moteur_isolants', 'moteur_stator'],
                                 ['capteur_bobinage', 'capteur_stator'], ['capteur_bobinage', 'frein_electroaimant'], ['moteur_plaque', 'moteur_corps'], ['moteur_plaque', 'moteur_plaque_texte']],
         },
-        'budget': {'corde': 0.08, 'triangles': 400000, 'piece': 120000, 'site': {'corde': 0.005, 'triangles': 1500000, 'piece': 450000}},
+        'budget': {'corde': 0.08, 'triangles': 400000, 'piece': 120000, 'site': {'corde': 0.01, 'mini': 32, 'triangles': 1500000, 'piece': 450000}},
     }
     # contacts serrés écrits avec un motif (« moteur_fils_* ») : une paire par pièce
     noms = [p['nom'] for p in pieces]

@@ -163,7 +163,7 @@ def orange():
     poussière pris dans le film."""
     c = Champ('orange', 64.0, 64.0)
     h = 0.00035 * c.bande(0.35, 1.2, 0.3) + 0.0022 * c.bande(1.2, 5, 0.4) + 0.0050 * c.bande(5, 14, 0.6)
-    for _ in range(70):
+    for _ in range(9):
         x, y = c.rng.uniform(0, 64, 2); r = c.rng.uniform(0.12, 0.35); p = 0.05 * r; c.poser(h, x, y, r, lambda q: p * (1 - q) ** 2, np.add)
     sx, sy = c.pentes(h)
     return c, sx, sy, etale(h), demi(0.35 * c.bande(1, 12, 0.6) + 0.2 * c.bande(0.1, 0.6))

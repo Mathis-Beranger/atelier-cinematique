@@ -45,6 +45,16 @@ class Finesse(unittest.TestCase):
         self.assertEqual((segments(f1), segments(f2)), (48, 96))
         self.assertEqual(f2.pieces[0]['ops'][1]['formes'][0]['segments'], 24)
 
+    def test_cotes_minimum_du_site(self):
+        """budget.site.mini : au site, aucun cercle n'a moins de côtés ; le fichier autonome et les formes voulues (hexagone) ne changent pas."""
+        def fiche(construction, mini=32):
+            d = fiche_min(); d['budget'] = {'site': {'mini': mini}}; d['pieces'][0]['construction'] = construction; return d
+        rev = [{'revolution': {'profil': [[0, 0], ['R', 0], ['R', 'H'], [0, 'H']], 'segments': 12}}]
+        self.assertEqual([segments(sc.Fiche(fiche(rev), MATS, finesse=f)) for f in (1, 2)], [12, 32])
+        self.assertEqual(segments(sc.Fiche(fiche(rev, 0), MATS, finesse=2)), 24)
+        prisme = lambda n: [{'prisme': {'contours': [{'cercle': {'r': 'R', 'n': n}}], 'couches': [{'z': 0}, {'z': 'H'}]}}]
+        self.assertEqual([len(sc.Fiche(fiche(prisme(n)), MATS, finesse=2).pieces[0]['ops'][0]['forme']['contours'][0]['points']) for n in (6, 12)], [6, 32])
+
     def test_cercle_forme_garde(self):
         """Un cercle de moins de N_FORME côtés (carré, hexagone) est une forme voulue : gardé tel quel à la finesse 2."""
         def prisme(n):

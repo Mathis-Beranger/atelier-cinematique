@@ -79,6 +79,10 @@ class Ultra(ScenePage, unittest.TestCase):
         'ecorche': """new Promise(ok => { inspClose(); selectRobot('r6'); ecorche = true; applyLook(); const gl = T.renderer.getContext(), t0 = performance.now(), v = () => performance.now() - t0 > 4000 && cur.id === 'r6' && window.atelierCalme && !PHM.travail && !PHM.equipe || performance.now() - t0 > 90000 ?
             ok({ coupes: cur.parts.filter(p => p.c0 && PHM.faits.has(p.c0)).length, invalides: T.renderer.info.programs.filter(p => !gl.getProgramParameter(p.program, gl.LINK_STATUS)).length }) : setTimeout(v, 200); v(); })""",
         'gl': "T.renderer.getContext().getError()",
+        # Ce que phmAxes lit dans la forme : [genre, rayon tourné (0 : tout)] ; plaque percée, disque, six pans, bride carrée à centrage
+        'axes': """(() => { const f = d => { const u = new Usinage(); d(u); const r = phmAxes({ pos: Float32Array.from(u.p), idx: null, org: true }); return [r.C[3], +r.C[10].toFixed(1)]; }, R = (a, b) => [[-a, -b], [a, -b], [a, b], [-a, b]];
+            return { plaque: f(u => u.plaque(R(50, 24), 6, { trous: [{ x: 0, y: 0, r: 15, n: 48 }] })), disque: f(u => u.plaque(cercle(0, 0, 20, 64), 6, { c: 0.3 })), pans: f(u => u.plaque(cercle(0, 0, 8, 6), 6, {})),
+              carre: f(u => u.plaque(R(20, 20), 6, { trous: [{ x: 0, y: 0, r: 10, n: 48 }] })) }; })()""",
     }
 
     def test_equipe(self):
@@ -91,6 +95,12 @@ class Ultra(ScenePage, unittest.TestCase):
     def test_ecorche_en_coupe(self):
         """Une matière coupée reprend la chaîne d'une matière déjà équipée : la surface photo n'y est posée qu'une fois (sinon le programme ne se lie pas, et les carters disparaissent)."""
         r = self.val('ecorche'); self.assertGreater(r['coupes'], 5); self.assertEqual(r['invalides'], 0)
+
+    def test_ce_qui_est_tourne(self):
+        """Une seule matière par face : le chant d'une plaque percée est fraisé d'un bout à l'autre, seul son alésage est tourné ; un disque l'est partout, un écrou nulle part."""
+        a = self.val('axes'); self.assertEqual(a['disque'], [1, 0]); self.assertEqual(a['pans'][0], 2)
+        for k, r in (('plaque', 15), ('carre', 10)):
+            self.assertEqual(a[k][0], 1, k); self.assertAlmostEqual(a[k][1], r, delta=0.6, msg=k)      # chanfrein compris
 
     def test_sans_erreur(self):
         self.assertEqual(self.val('gl'), 0); self.assertEqual(self.res['erreurs_console'], [])

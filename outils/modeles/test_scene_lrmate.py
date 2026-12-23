@@ -70,6 +70,27 @@ CONTROLES = {
         return out; })()""",
 }
 
+# Tuyaux d'air de la pince (tuyauxPince6R, pxTuyauVif) : côtés de la section, et flèche entre l'axe du tuyau et la corde de deux anneaux voisins
+TUYAUX = """(() => { const L = []; byId.r6.body.root.traverse(o => { if (o.isMesh && o.userData.maj && !o.frustumCulled) L.push(o); });
+  const mesure = o => { const a = o.geometry.attributes.position, s = o.geometry.index.array[2] - 1, n = a.count / (s + 1) - 1, C = [], v = new THREE.Vector3();
+    for (let i = 0; i <= n; i++) { const c = new THREE.Vector3(); for (let k = 0; k < s; k++) c.add(v.fromBufferAttribute(a, i * (s + 1) + k)); C.push(c.multiplyScalar(1 / s)); }
+    let f = 0; for (let i = 1; i < n; i++) { const u = C[i].clone().sub(C[i - 1]), w = C[i + 1].clone().sub(C[i]), l = Math.max(u.length(), w.length()); f = Math.max(f, 2 * u.angleTo(w) / (u.length() + w.length()) * l * l / 8); }
+    return [s, f]; };
+  const R = [[0, 0], [90, 0], [-90, 0], [-120, 180], [60, -180], [120, 360], [-120, -360]].map(([a, b]) => { byId.r6.body.set([0, 0, 0, 0, a, b]); return L.map(mesure); });
+  return { forte: machineForte(), n: L.length, cotes: Math.min(...R.flat().map(x => x[0])), fleche: Math.max(...R.flat().map(x => x[1])) }; })()"""
+
+
+class TuyauxPince(ScenePage, unittest.TestCase):
+    """De près, un tuyau n'a ni pans ni segments : anneaux resserrés dans les coudes (pxResserre)."""
+    CONTROLES, SITE, PARAMS, CALME = {'tuyaux': TUYAUX}, True, '?machine=forte&matieres=0', True
+    PREPARE = "robotPret('r6').then(() => true)"
+
+    def test_ronds_et_sans_segments(self):
+        r = self.val('tuyaux')
+        self.assertTrue(r['forte']); self.assertEqual(r['n'], 2)
+        self.assertGreaterEqual(r['cotes'], 32)
+        self.assertLessEqual(r['fleche'], 0.05)
+
 
 class SceneLRMate(ScenePage, unittest.TestCase):
     CONTROLES, SITE, PARAMS, PRET, PAUSE, DELAI = CONTROLES, True, '?inspecter=r6', 120000, 4000, 600

@@ -106,7 +106,7 @@ outils/.venv/Scripts/python.exe -B -m unittest discover -s outils/modeles -p "te
   `glb/interieurs/composants/` ; `2` pour le site, segments doublés (≈ 0,005 mm), sortie `glb/interieurs/composants_site/` ;
   `tout` : les deux, l'une après l'autre (aperçus et extraits à la finesse 1). Comme `n_()` de `blender/reducteur_harmonique.py` :
   les nombres de segments écrits dans la fiche (`segments`, `segments_section`, `n` des cercles, `pas` des arcs, `nf`, `k`) sont
-  multipliés par la finesse, sauf un cercle de moins de 12 côtés (carré, hexagone : une forme voulue).
+  multipliés par la finesse, sauf un cercle de moins de 12 côtés (carré, hexagone : une forme voulue) ; `budget.site.mini` donne un plancher.
 - `--apercu` : rendus Cycles dans ce dossier.
 - `--sortie` : dossier du GLB et des rapports. Pour l'intégration : `glb/interieurs/proceduraux`.
 - `--comparer` : pièces de même nom dans un autre GLB (boîtes, triangles, volumes), par exemple un modèle fait à la main.
@@ -324,7 +324,8 @@ fusionnés en un seul maillage, se recouperaient eux-mêmes, ce que le solveur E
     (fiches des câbles engagées) ;
   - `contacts_serres` : paires de pièces qui ont le droit de se recouvrir (frettage).
 - `budget` : `corde` (écart de corde des révolutions, 0,02 mm par défaut), `triangles` (total), `piece` (par pièce), `pieces`
-  (exceptions par pièce) ; `site` : les mêmes clés pour la finesse 2 (par défaut : corde ÷ 4 et budgets × 4).
+  (exceptions par pièce) ; `site` : les mêmes clés pour la finesse 2 (par défaut : corde ÷ 4 et budgets × 4), plus `mini` : le plus petit nombre
+    de côtés d'un cercle (trous, billes et vis comprises ; moitié pour la section d'un fil). Les organes de transmission prennent 32.
 
 ## 5. Les contrôles
 

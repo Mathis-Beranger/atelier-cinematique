@@ -33,6 +33,7 @@ Fichier autonome : les cartes réduites (512 px, 2,2 Mo) n'y entrent que s'il re
    aux quantiles de la loi des pentes. Courbure plus petite que le pixel : Tokuyoshi et Kaplanyan 2019.
 4. **L'axe de chaque pièce est retrouvé sur sa forme** (`phmAxes`, dans un fil à part) : l'axe d'une surface de révolution est la droite que coupent toutes ses normales
    (complexe linéaire : Pottmann et Randrup, *Computing* 1998). Les stries d'une vis tournent autour de cette vis, même au milieu d'une bride.
+   Une surface n'est « tournée » que si ses flancs font au moins 200° de tour à un même rayon ; au-delà de ce rayon (plaque percée, bride carrée), la pièce est fraisée. Une face n'a donc qu'une matière.
 5. **Des défauts discrets** : micro-rayures à deux échelles, traces de doigts, poussière dans les creux, film d'huile près des joints, arêtes usées ou éclaircies.
 6. **Une fiche est une ligne de table** : une seule famille de programmes pour toutes les matières. `PHM_GLSL` (`phSurface`) ne dépend pas de three.js : le moteur
    de lumière photo lit les mêmes cartes et les mêmes fiches.
@@ -45,10 +46,10 @@ Fichier autonome : les cartes réduites (512 px, 2,2 Mo) n'y entrent que s'il re
 |---|---|---|---|
 | tour | 8 × 48 | tournage de finition : avance 0,125 mm, bec r 0,8 mm, crête f² / 8 r = 2,4 µm, usure du bec, arrachements | géométrie de coupe [1] ; usure et arrachements DÉDUIT |
 | rectif | 5 × 40 | traits d'abrasif parallèles | DÉDUIT (Ra visé 0,2 à 0,4 µm) |
-| fraise | 32 × 32 | surfaçage, fraise de Ø 50, 0,16 mm par dent, retour de fraise croisé, raccord entre deux passes | DÉDUIT |
+| fraise | 32 × 32 | surfaçage de finition : une crête par dent, espacée de l'avance par dent [9] ; fraise de Ø 50, 0,16 mm par dent, retour de fraise croisé, raccord entre deux passes ; Ra calculé sur la carte 0,5 µm (tournage : 0,85) | cotes DÉDUIT ; ordre de grandeur courant : fraisage 0,8 à 6,3 µm, tournage 0,2 à 6,3 µm [10], donc une passe fine |
 | bille | 8 | microbillage, empreintes de 50 à 150 µm | DÉDUIT |
 | fonderie | 48 | peau de fonderie : grain de 0,2 à 0,5 mm, piqûres rares | DÉDUIT |
-| orange | 64 | peau d'orange : ondes courtes 0,3 à 1,2 mm, longues 1,2 à 12 mm | bandes de mesure wave-scan [2] ; amplitudes DÉDUIT |
+| orange | 64 | peau d'orange : ondes courtes 0,3 à 1,2 mm, longues 1,2 à 12 mm | bandes de mesure wave-scan [2] ; amplitudes DÉDUIT ; 9 grains de poussière par tuile (70 se répétaient à l'œil), force 1,35 (2,4 : martelé ; 1,0 : presque du plastique) |
 | poudre | 16 | peinture texturée des carters de moteur | DÉDUIT |
 | plastique | 12 | moule étincelé, VDI 3400 réf. 27, Ra 2,24 µm | [3] |
 | elastomere | 24 | élastomère moulé, voile clair | DÉDUIT |
@@ -75,6 +76,7 @@ refractiveindex.info [7]. Isolants : 0,04 à 0,05 (indice 1,5 à 1,57), DÉDUIT 
 | acier_sombre, acier_brunit, vis_acier | culasses, visserie | oxydation noire : magnétite sur acier | magnétite 0,165 / 0,163 / 0,167 (Querry 1985), assombrie par l'huile |
 | acier_phosphate | vis du SCARA | phosphatation au manganèse : cristaux mats | isolant 0,05, gris foncé DÉDUIT |
 | alu, alu_brut, fonte_brute | brides, poulies, carters | aluminium tourné, fraisé, moulé | aluminium 0,908 / 0,916 / 0,921 (Rakić 1995), réduit par l'oxyde et la rugosité (DÉDUIT) |
+| alu_usine, alu_usine_noir | plats, flasques, moyeux et plaques du 2R, pièces taillées du Delta | aluminium taillé dans la masse, anodisé mince : stries de fraise sur les plats et les chants, tournage dans les alésages et sur les moyeux ; rugosité alpha 0,16 DÉDUIT | teintes de l'atelier |
 | alu_noir, anodise, noir_moteur | moteurs, profilés d'outils | alumine poreuse teintée sur aluminium billé | isolant 0,05 à 0,067 ; teintes de l'atelier |
 | laiton, bronze, cuivre | connecteurs, bagues | tournage | laiton 70/30 0,872 / 0,767 / 0,483 (Querry 1985) ; cuivre 0,883 / 0,628 / 0,545 (Johnson et Christy 1972) |
 | zingue, etain, codeur_piste | visserie des bâtis, bornes, piste du codeur | zingage, étamage, chrome ou nickel sur verre | zinc 0,75 / 0,77 / 0,77 (Querry 1985) ; nickel 0,687 / 0,639 / 0,578 (Johnson et Christy 1974) |
@@ -144,3 +146,5 @@ y est la moyenne des stries sous le pixel, là où Cycles garde un léger scinti
 7. refractiveindex.info : P. B. Johnson et R. W. Christy, *Phys. Rev. B* 6 (1972) et 9 (1974) ; A. D. Rakić, *Appl. Opt.* 34 (1995) ; M. R. Querry, *Optical constants* (1985).
 8. M. Olano et D. Baker, *LEAN Mapping*, I3D 2010 ; B. Burley, *Physically Based Shading at Disney*, 2012 ; E. Heitz, *JCGT* 3 (2014) ; Y. Tokuyoshi et
    A. S. Kaplanyan, *Improved Geometric Specular Antialiasing*, I3D 2019 ; H. Pottmann et T. Randrup, *Rotational and helical surface approximation*, *Computing* 60 (1998).
+9. Sandvik Coromant, *Milling surface generation* (sandvik.coromant.com, consulté le 2026-12-23) : chaque dent laisse une crête, large de l'avance par dent ; sa profondeur dépend du diamètre et de l'avance.
+10. Plastiform, *Surface Finish Chart* (plastiform.info, consulté le 2026-12-23) : tournage, Ra de 0,2 à 6,3 µm environ. Fraisage, 0,8 à 6,3 µm : tableaux secondaires concordants, norme ASME B46.1 non consultée.

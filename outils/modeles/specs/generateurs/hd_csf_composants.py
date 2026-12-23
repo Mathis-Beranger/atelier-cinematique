@@ -449,8 +449,8 @@ def pieces(t, taille, marque=''):
               'eclate': [-3], 'fiche': 'hd_rondelle',
               'construction': [anneau('r_rd0', 'r_rd1', 'z_rd0', 'z_rd1', 0, 0)]})
     clip = {'polygone': [['r_cl1 * cos(radians(a_cl))', 'r_cl1 * sin(radians(a_cl))'],
-                         {'arc': {'centre': [0, 0], 'rayon': 'r_cl1', 'de': 'a_cl', 'a': '360 - a_cl'}},
-                         {'arc': {'centre': [0, 0], 'rayon': 'r_cl0', 'de': '360 - a_cl', 'a': 'a_cl'}},
+                         {'arc': {'centre': [0, 0], 'rayon': 'r_cl1', 'de': 'a_cl', 'a': '360 - a_cl', 'pas': 72}},
+                         {'arc': {'centre': [0, 0], 'rayon': 'r_cl0', 'de': '360 - a_cl', 'a': 'a_cl', 'pas': 72}},
                          ['r_cl0 * cos(radians(a_cl))', 'r_cl0 * sin(radians(a_cl))']]}
     oreilles = [{'motif': {'forme': {'cylindre': {'r': r, 'z': z}}, 'nombre': 2, 'rayon': 'r_or', 'depart': '-a_or', 'pas': '2 * a_or',
                            'tourner': False}} for r, z in (('R_or', ['z_cl0', 'z_cl1']), ('R_ot', ['z_cl0 - 1', 'z_cl1 + 1']))]
@@ -563,7 +563,7 @@ def fiche(taille):
                                 ['roulement_souple_cage_graisse', 'roulement_souple_billes'],
                                 ['roulement_souple_cage_graisse', 'roulement_souple_cage']],
         },
-        'budget': {'corde': 0.02, 'triangles': 200000, 'piece': 50000, 'site': {'corde': 0.008 if taille > 11 else 0.005, 'triangles': 200000, 'piece': 60000}},
+        'budget': {'corde': 0.02, 'triangles': 200000, 'piece': 50000, 'site': {'corde': 0.008 if taille > 11 else 0.005, 'mini': 32, 'triangles': 260000, 'piece': 60000}},
     }
     return nom, fiche
 
