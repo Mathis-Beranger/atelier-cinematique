@@ -80,7 +80,7 @@ QUALITES = {
                      cuisson={'robot': 'robot', 'organe': 'organe'}),
     'site': dict(organes=('interieurs/proceduraux_site', 'interieurs/proceduraux'),
                  ao_organes={k: tuple(e['ao']['site']) for k, e in REG.items()},
-                 cuisson={'robot': 'robot', 'organe': 'organe_site'}),
+                 cuisson={'robot': 'robot_site', 'organe': 'organe_site'}),
 }
 QUALITE = QUALITES['autonome']
 ROBOTS = ('r6', 'scara', 'r3')
@@ -2611,7 +2611,9 @@ def ecrire_site(modeles, cartes, dossier=OUT_SITE, partiel=False):
         fichiers = [neufs.get(f['chemin'], f) for f in anciens]
     fichiers.sort(key=lambda f: ('atelier', 'interieur').index(f['niveau']))                    # tri stable : l'ordre des modèles reste
     voulus = {os.path.normcase(os.path.join(dossier, *f['chemin'].split('/'))) for f in fichiers}
-    for r, _, fs in os.walk(dossier):
+    for r, ds, fs in os.walk(dossier):
+        if r == dossier and 'matieres' in ds:
+            ds.remove('matieres')                                        # cartes des matières photo : écrites et tenues par matieres_photo.py
         for f in fs:
             p = os.path.join(r, f)
             if f != 'sommaire.json' and os.path.normcase(p) not in voulus and not partiel:

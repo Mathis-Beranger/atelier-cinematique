@@ -14,7 +14,7 @@ import numpy as np
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(os.path.dirname(ICI))
 sys.path.insert(0, ICI)
-from cuisson import encoder, reindexer  # noqa: E402
+from cuisson import REGLAGES, a_cuire, encoder, reindexer  # noqa: E402
 from glbio import charger, accesseur  # noqa: E402
 
 GLB = os.path.join(RACINE, 'glb_atelier', 'atelier_modeles.glb')
@@ -65,6 +65,22 @@ class RayonNul(unittest.TestCase):
         self.assertLessEqual(max(im.size), 8)
         self.assertEqual(set(im.getdata()), {(128, 128, 255)})
         self.assertEqual(Image.open(io.BytesIO(c['occlusion'])).size, (32, 32))
+
+
+class FamilleRobotSite(unittest.TestCase):
+    """Atlas des robots du site : la peau peinte seule, îlots serrés, 4096 px au plus."""
+
+    def test_interieur_hors_de_l_atlas(self):
+        sans = REGLAGES['robot_site']['sans']
+        self.assertTrue(a_cuire({'name': 'jaune_fanuc'}, sans))
+        self.assertFalse(a_cuire({'name': 'fonte_brute'}, sans))
+        self.assertTrue(a_cuire({'name': 'fonte_brute'}))                  # la famille « robot » du fichier autonome n'écarte rien
+        self.assertFalse(a_cuire({'name': 'decal|FANUC|#111111'}, sans))
+
+    def test_marge_en_pixels(self):
+        R = REGLAGES['robot_site']
+        self.assertEqual(R['res_max'], 4096)
+        self.assertLess(R['marge_ilots'] * R['res_max'], 4.0)               # 3 px par îlot (12 avec les marges communes)
 
 
 @unittest.skipUnless(os.path.exists(GLB), 'GLB absent')
