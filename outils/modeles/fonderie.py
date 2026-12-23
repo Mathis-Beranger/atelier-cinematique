@@ -296,14 +296,14 @@ def trou(P, N, F, axe, sens, valeur, centre, r, prof, n=32):
     return _creuser(P, N, F, axe, sens, valeur, Point(*centre).buffer(r, quad_segs=n // 4), None, prof)
 
 
-def _creuser(P, N, F, axe, sens, valeur, dehors, dedans, fond, ecart=0.03):
+def _creuser(P, N, F, axe, sens, valeur, dehors, dedans, fond, ecart=0.08):
     """Retriangule la face plane qui porte le contour (elle est ramenée exactement dans son plan) en laissant le creux, puis pose ses parois et son fond."""
     from shapely.geometry import Polygon
     from carters import composantes, normales_faces
     a, b = _PERM[axe][:2]
     P = np.array(P, float); N = np.asarray(N, float); F = np.asarray(F, np.int64).reshape(-1, 3)
     fn, _ = normales_faces(P, F)
-    k = np.flatnonzero((sens * fn[:, axe] > 0.999) & (np.abs(P[F][:, :, axe] - valeur) < ecart).all(1))
+    k = np.flatnonzero((sens * fn[:, axe] > 0.995) & (np.abs(P[F][:, :, axe] - valeur) < ecart).all(1))
     c = np.asarray(dehors.representative_point().coords[0])
 
     def contient(f):
@@ -334,7 +334,8 @@ def _creuser(P, N, F, axe, sens, valeur, dehors, dedans, fond, ecart=0.03):
         Y = np.zeros_like(X); Y[:, axe] = sens
         return X, Y, T
     X, Y, T = plan(xy, [len(q) for q in anneaux], valeur)
-    m = len(xy) - len(q0); Y[:m] = N[np.concatenate(boucles)]                              # au bord de la face, la normale du congé voisin
+    bord = np.isin(W, W[np.concatenate(boucles)]) & (sens * N[:, axe] > 0.98)              # le congé voisin part tangent au plat : même normale des deux côtés, sinon elle bave sur toute la face
+    N = N.copy(); N[bord] = 0.0; N[bord, axe] = sens
     v1 = valeur - sens * fond
     M = [(P, N, np.delete(F, face, axis=0)), (X, Y, T), _bande(q0, axe, valeur, v1, -1)]
     if dedans is None:
