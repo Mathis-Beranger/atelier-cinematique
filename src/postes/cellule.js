@@ -285,7 +285,7 @@ function pxSocle2R(root, M, Hp) {
   // Flasque : contour en I (pieds et semelle haute larges, taille cintrée), poche de 4 sur la face extérieure, fenêtre
   const H = Hp - 12, I = coinsRonds([[-78, 0], [78, 0], [78, 15], [66, 36], [66, H - 36], [78, H - 15], [78, H], [-78, H], [-78, H - 15], [-66, H - 36], [-66, 36], [-78, 15]], [3, 3, 8, 18, 18, 8, 3, 3, 8, 18, 18, 8]);
   const V = coinsRonds([[-71, 7], [71, 7], [71, 13], [59, 34], [59, H - 38], [66, H - 22], [66, H - 14], [-66, H - 14], [-66, H - 22], [-59, H - 38], [-59, 34], [-71, 13]], [3, 3, 6, 18, 18, 6, 3, 3, 6, 18, 18, 6]);   // poche : la semelle haute reste pleine, les vis de la platine s'y vissent
-  [-1, 1].forEach(s => alu(r2Rep(usine('2r-flasque', M.usin, u => u.plaque(I, 12, { c: 0.8, chant: { n: [0, 1], trous: [-64, 0, 64].map(x => ({ x, r: 2.55, prof: 12 })) }, poches: [{ P: V, h: 4, dans: [coinsRonds([[-49, 34], [49, 34], [49, H - 24], [-49, H - 24]], 16)] }] })), [0, s * (R2_YF - 6), 12], [0, s, 0], [0, 0, 1]), 'flasque', [[0, s, 0], 45, 0]));
+  [-1, 1].forEach(s => alu(r2Rep(usine('2r-flasque', M.usin, u => u.plaque(I, 12, { c: 0.8, chant: { n: [0, 1], trous: [-64, 0, 64].map(x => ({ x, r: 2.55, prof: 12 })) }, poches: [{ P: V, h: 4, f: 1.5, arr: true, dans: [coinsRonds([[-49, 34], [49, 34], [49, H - 24], [-49, H - 24]], 16)] }] })), [0, s * (R2_YF - 6), 12], [0, s, 0], [0, 0, 1]), 'flasque', [[0, s, 0], 45, 0]));
   if (M === T.M) {      // pas sur le fantôme (T.G) ; ne pas lire l’opacité de M.dark : elle change en écorché et en schéma
     const k = machineForte() ? 5 : 1, pl = pxTexMat('lab-2r', 256 * k, 80 * k, c => { c.scale(k, k); c.fillStyle = '#C9CED4'; c.fillRect(0, 0, 256, 80); c.fillStyle = c.strokeStyle = '#14161A'; c.font = 'bold 25px sans-serif'; c.fillText('AC-2R/350', 22, 29); c.font = '15px sans-serif'; c.fillText('bras plan 2 axes · 1 kg', 22, 50); c.fillText('n° 24-0107', 22, 70); c.lineWidth = 1.2; c.strokeRect(3, 3, 250, 74); }, { roughness: 0.4, metalness: 0.5 });      // machine forte : cinq points par point, le texte reste net en gros plan
     groupePose(root, 'marquage', [[0, -1, 0], 45, 0]).add(r2Rep(pxPlan(51.4, 15.4, pl, 0, 0, 0), [0, -R2_YF - 2.62, 12 + 20.5], [0, -1, 0], [0, 0, 1]),      // plaque constructeur : tôle de 0,6 au fond de la poche du flasque avant, deux rivets
@@ -341,7 +341,7 @@ function r2Boitier(M, p, lx, ly, lz) {
 // Renvoi d'angle de la gaine φ 9 (bloc moulé en polyamide, déduit), sur son appui en p, vers le haut (s = 1) ou pendu dessous (s = −1) : la gaine y entre par +y, dans un vrai trou ; seul : une
 // seule patte (du côté −x), l'autre bout de la gaine sort par la face +x
 function r2Renvoi(M, parent, p, s, seul) {
-  const h = s > 0 ? 6 : 5.4, r = s > 0 ? 5.3 : 4.9, H = h + 5.8, P = coinsRonds(seul ? [[-14.5, 0], [9, 0], [9, H], [-9, H], [-9, 3], [-14.5, 3]] : [[-14.5, 0], [14.5, 0], [14.5, 3], [9, 3], [9, H], [-9, H], [-9, 3], [-14.5, 3]], seul ? [0, 0, 2.5, 2.5, 1, 1] : [0, 0, 1, 1, 2.5, 2.5, 1, 1], 4);
+  const h = s > 0 ? 6 : 5.4, r = s > 0 ? 5.3 : 4.9, H = h + 5.8, P = coinsRonds(seul ? [[-14.5, 0], [9, 0], [9, H], [-9, H], [-9, 3], [-14.5, 3]] : [[-14.5, 0], [14.5, 0], [14.5, 3], [9, 3], [9, H], [-9, H], [-9, 3], [-14.5, 3]], seul ? [0, 0, 2.5, 2.5, 1, 1] : [0, 0, 1, 1, 2.5, 2.5, 1, 1], machineForte() ? 0 : 4);
   const o = r2Rep(usine('2r-renvoi|' + s + '|' + (seul ? 1 : 0), M.gaine || M.cable, u => u.plaque(P, 15.5, { c: 0.3, trous: [{ x: 0, y: h, r, prof: 13, c: 0.1, n: 20 }] })), [p[0], p[1] - 7, p[2]], [0, 1, 0], [0, 0, s]);
   const g = fi(new THREE.Group(), 'r2_collier_cable'); parent.add(g); g.add(o, ...lotVis(M, 3, 0, (seul ? [-11.8] : [-11.8, 11.8]).map(x => [p[0] + x, p[1] + 0.8, p[2] + s * 3]), [0, 0, s]));
 }
@@ -354,20 +354,20 @@ function r2Equerre(M, j1, z1, yq, xs, zs, dims) {
     at(usine('2r-equerre-aile', M.usin, u => u.plaque(coinsRonds([[-15, 14], [15, 14], [15, yq], [-15, yq]], [4, 4, 0, 0]), 3, { c: 0.35 })), xs, 0, z1 - 3));
   groupePose(j1, 'r2_equerre').add(...lotVis(M, 3, 0, [[xs - 8, 22, z1 - 3], [xs + 8, 22, z1 - 3]], [0, 0, -1]));
   zs.forEach((z, k) => { const [h, w] = dims[k], y0 = yq - 3.03, y1 = yq + h + 0.03, ly = y1 - y0, lz = w + 0.06;
-    j1.add(fi(r2Rep(usine('2r-sangle|' + w, M.gaine || M.cable, u => { u.plaque(pxRR(lz + 2.4, ly + 2.4, 1.6, 3), 3.4, { c: 0.25, poches: [{ P: pxRR(lz, ly, 0.6, 1), c: 0.1 }] }); u.repere([0, ly / 2 + 2.5, 1.7], [0, 1, 0]).plaque(pxRR(5, 4.4, 0.8, 2), 2.6, { z: -1.3, c: 0.4 }); }),
+    j1.add(fi(r2Rep(usine('2r-sangle|' + w, M.gaine || M.cable, u => { u.plaque(pxRR(lz + 2.4, ly + 2.4, 1.6, machineForte() ? 8 : 3), 3.4, { c: 0.25, poches: [{ P: pxRR(lz, ly, 0.6, 1), c: 0.1 }] }); u.repere([0, ly / 2 + 2.5, 1.7], [0, 1, 0]).plaque(pxRR(5, 4.4, 0.8, 2), 2.6, { z: -1.3, c: 0.4 }); }),
       [xs - 1.7, (y0 + y1) / 2, z], [1, 0, 0], [0, 1, 0]), 'r2_collier_cable')); });
 }
 // Collier à agrafe (« P-clip ») pour un câble de rayon rc : bande d'acier autour du câble, patte à plat sur l'appui, une vis M3 (tête φ 5,5).
 // Repère : z le long du câble, y vers l'appui (qui touche la bande en y = ro), x le long de la patte.
 function r2Agrafe(M, rc) {
   const g = new THREE.Group(), ri = rc + 0.3, ro = rc + 0.9; g.userData.coupe = 'pose';
-  g.add(usine('2r-agrafe|' + rc, M.metal, u => { u.tour([[ri, -3], [ro, -3], [ro, 3], [ri, 3]], { n: 24 }); u.repere([(ro + 9.6) / 2, ro, 0], [0, -1, 0]).plaque(pxRR(ro + 9.6, 6, 2, 3), 1.2, { c: 0.25 }); }), ...lotVis(M, 3, 0, [[ro + 5, ro - 1.2, 0]], [0, -1, 0]));
+  g.add(usine('2r-agrafe|' + rc, M.metal, u => { u.tour([[ri, -3], [ro, -3], [ro, 3], [ri, 3]], { n: 24 }); u.repere([(ro + 9.6) / 2, ro, 0], [0, -1, 0]).plaque(pxRR(ro + 9.6, 6, 2, machineForte() ? 8 : 3), 1.2, { c: 0.25 }); }), ...lotVis(M, 3, 0, [[ro + 5, ro - 1.2, 0]], [0, -1, 0]));
   return g;
 }
 // Bride en oméga (bande pliée, deux pieds, deux vis M3) autour d'un corps de largeur w et de hauteur h posé sur l'appui. Repère : origine sur l'appui, y s'en éloigne, z le long du corps.
 function r2Bride(M, w, h, l = 6) {
   const g = new THREE.Group(), t = 1.2, a = w / 2 + 0.2, b = a + t, f = b + 8, H = h + 0.25; g.userData.coupe = 'pose';
-  g.add(usine('2r-bride|' + [w, h, l], M.metal, u => u.plaque(coinsRonds([[-f, 0], [-a, 0], [-a, H], [a, H], [a, 0], [f, 0], [f, t], [b, t], [b, H + t], [-b, H + t], [-b, t], [-f, t]], [0, 0, 0.4, 0.4, 0, 0, 0, 0.6, 1.5, 1.5, 0.6, 0], 3), l, { z: -l / 2, c: 0.2 })),
+  g.add(usine('2r-bride|' + [w, h, l], M.metal, u => u.plaque(coinsRonds([[-f, 0], [-a, 0], [-a, H], [a, H], [a, 0], [f, 0], [f, t], [b, t], [b, H + t], [-b, H + t], [-b, t], [-f, t]], [0, 0, 0.4, 0.4, 0, 0, 0, 0.6, 1.5, 1.5, 0.6, 0], machineForte() ? 0 : 3), l, { z: -l / 2, c: 0.2 })),
     ...lotVis(M, 3, 0, [[-b - 4.4, t, 0], [b + 4.4, t, 0]], [0, 1, 0]));
   return g;
 }
@@ -384,7 +384,7 @@ function r2Lanterne(M, live, parent, x, fl, hL, Mo, mo) {
   const lant = fi(at(usine('2r-lanterne|' + sc, M.usin, u => {
     const tar = sc === 1 ? mot.ang.map(a => { const [px, py] = pol(mot.rt, a); return { x: px, y: py, r: 2 }; }) : [], vis = axes.map(a => { const [px, py] = pol(rc, a); return { x: px, y: py, r: 2.2, R: 3.7, h: 4.4 }; });
     u.plaque(cercle(0, 0, ro, 64), ep, { c: 0.8, trous: [{ x: 0, y: 0, r: mot.dc / 2, n: 48 }, ...tar, ...vis.map(({ x: px, y: py, r, R, h }) => ({ x: px, y: py, r, c: 0, R2: R, h2: h }))] });
-    axes.forEach(a => u.secteur(ri, ro, a - 20, a + 20, ep, hL - 4));
+    axes.forEach(a => u.secteur(ri, ro, a - 20, a + 20, ep, hL - 4, pasArc(ro, 40 * DEG, 6)));
     vis.forEach(v => { const T = cercle(v.x, v.y, v.r, 12); u.bande(T, ep, T, hL - 4, contourN(T), 0, -1); });
     u.plaque(cercle(0, 0, ro, 64), 4, { z: hL - 4, c: 0.5, trous: [{ x: 0, y: 0, r: ri, n: 48 }, ...vis.map(({ x: px, y: py, r }) => ({ x: px, y: py, r, c: 0 }))] });
   }), x, 0, fl), 'r2_lanterne'); lant.userData.coupe = 'alu'; lant.userData.ex = [[0, 0, -1], 18, 1]; parent.add(lant);
@@ -405,7 +405,7 @@ function r2Pieces(M, root, j1, j2, Hp, z1, z2, L1) {
   const plot = (parent, rho, ang, z, t, w, o) => {
     const pose = g => { g.position.set(rho * Math.cos(ang), rho * Math.sin(ang), z); g.rotation.z = ang; return g; };
     pose(groupePose(parent, 'r2_plot_butee')).add(usine('2r-plot|' + w, m, u => {
-      u.plaque(pxRR(o.lr, 2 * o.c, 1.5, 3), t, { c: 0.6, trous: [-1, 1].map(s => ({ x: s * o.xv, y: 0, r: 1.7, R2: 3, h2: 3.2 })) });
+      u.plaque(pxRR(o.lr, 2 * o.c, 1.5, machineForte() ? 8 : 3), t, { c: 0.6, trous: [-1, 1].map(s => ({ x: s * o.xv, y: 0, r: 1.7, R2: 3, h2: 3.2 })) });
       [-1, 1].forEach(s => u.repere([0, s * o.c, o.h], [0, s, 0]).plaque(cercle(0, 0, o.cle / Math.sqrt(3), 6), o.m, { c: 0.4 }).tour([[0, o.m], [o.d / 2, o.m], [o.d / 2, w - o.c - 0.4], [o.d / 2 - 0.4, w - o.c], [0, w - o.c]], { n: 16 }));
     }));
     pose(groupePose(parent, 'r2_vis_plot_butee')).add(...lotVis(M, 3, o.L, [[-o.xv, 0, 3.2], [o.xv, 0, 3.2]], [0, 0, -1]));

@@ -57,7 +57,8 @@ function pxRound(P, f, n = 0) {      // n : pas par arrondi ; 0 : trois, un seul
     const a = P[i - 1], b = P[i], c = P[i + 1], la = Math.hypot(b[0] - a[0], b[1] - a[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]), r = Math.min(b[2] ?? f, la * 0.45, lc * 0.45);
     if (!(r > 0.04)) { out.push([b[0], b[1]]); continue; }
     const p = [b[0] + (a[0] - b[0]) * r / la, b[1] + (a[1] - b[1]) * r / la], q = [b[0] + (c[0] - b[0]) * r / lc, b[1] + (c[1] - b[1]) * r / lc];
-    const j = n || (r >= 1 || machineForte() ? 3 : 1);
+    const u0 = (a[0] - b[0]) / la * (c[0] - b[0]) / lc + (a[1] - b[1]) / la * (c[1] - b[1]) / lc, tourne = Math.PI - Math.acos(clamp(u0, -1, 1));                 // de combien le profil tourne
+    const j = n || (machineForte() ? pasArc(0.75 * r / Math.tan(tourne / 2), tourne, 3) : r >= 1 ? 3 : 1);      // machine forte : flèche de ECART au plus
     for (let k = 0; k <= j; k++) { const t = k / j, u = 1 - t; out.push([u * u * p[0] + 2 * u * t * b[0] + t * t * q[0], u * u * p[1] + 2 * u * t * b[1] + t * t * q[1]]); }
   }
   out.push([P[P.length - 1][0], P[P.length - 1][1]]); return out;
@@ -70,7 +71,8 @@ function pxRev(prof, mat, o = {}) {
     P = pxRound(P, o.f ?? 0.6);
     const g = new THREE.LatheGeometry(P.map(p => new THREE.Vector2(Math.max(p[0], 0), p[1])), o.seg < 10 ? o.seg : pans(o.seg || 40)).rotateX(Math.PI / 2);      // moins de 10 pans : un écrou, pas un rond
     if (o.ax === 'x') g.rotateY(Math.PI / 2); else if (o.ax === 'y') g.rotateX(-Math.PI / 2);
-    return g;
+    if (!(o.seg < 10)) return g;
+    const h = g.toNonIndexed(); h.computeVertexNormals(); return h;                              // facettes planes : sinon un six pans serait éclairé comme un rond
   }), mat);
 }
 // Tôle ou plaque extrudée : contour [[x, y], …] (sens trigonométrique), épaisseur d centrée, biseau o.b, trous ronds o.holes [[x, y, r], …], découpes polygonales o.cuts [[[x, y], …], …].
@@ -282,7 +284,7 @@ function pxVisseuse(live, M, H) {
   g.add(pxRev([[6.2, 9.5], [7, 11], [10, 15], [10.6, 21.2]], mat('steelS'), { f: 0.4 }));
   const rotor = new THREE.Group(); g.add(rotor); g.userData.rotor = rotor;                                   // ce qui tourne : porte-embout et embout
   rotor.add(pxRev([[3.4, 5.5], [4.6, 6.2], [4.6, 9.5]], mat('steel'), { f: 0.2, seg: 24 }), pxBox(1.4, 2.6, 2.8, mat('oxide'), 4.4, 0, 7.8, 0.3));   // plat d'entraînement : la rotation se voit
-  rotor.add(at(new THREE.Mesh(geo('pxbit', () => { const p = [new THREE.Vector2(0, 0), new THREE.Vector2(0.9, 0), new THREE.Vector2(1.9, 1.6), new THREE.Vector2(1.9, 6), new THREE.Vector2(0, 6)]; return new THREE.LatheGeometry(p, 6).rotateX(Math.PI / 2); }), mat('oxide')), 0, 0, 0));
+  rotor.add(at(new THREE.Mesh(geo('pxbit', () => { const p = [new THREE.Vector2(0, 0), new THREE.Vector2(0.9, 0), new THREE.Vector2(1.9, 1.6), new THREE.Vector2(1.9, 6), new THREE.Vector2(0, 6)]; const g = new THREE.LatheGeometry(p, 6).rotateX(Math.PI / 2).toNonIndexed(); g.computeVertexNormals(); return g; }), mat('oxide')), 0, 0, 0));
   for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; g.add(pxVis(1.9, [15.5 * Math.cos(a), 15.5 * Math.sin(a), H - 4.2], [0, 0, -1], mat('oxide'), mat('hole'))); }
   if (live) {   // presse-étoupe et câble moteur, voyant d'état
     g.add(at(pxDir(pxRev([[4.2, 0], [4.2, 4], [3.2, 5], [3.2, 8]], mat('abs'), { f: 0.3, seg: 16 }), [0, 1, 0]), 0, 13.4, 47), pxTuyau([[0, 21, 47], [0, 27, 49], [0, 29, 58], [0, 24, H + 14]], 2.4, mat('puN')));
@@ -323,7 +325,9 @@ function pxVentouseDelta(live, M, len) {
 // Outils des bras plans : vanne de dépose de colle, seringue de pâte à braser, pistolet automatique de peinture, ventouse au bout de la tige du vérin
 function pxOutilsPlans(live, M, zh, yh = 10) {
   const mat = pxLive(live, M), mk = () => new THREE.Group();
-  const hose = (g, y, z, m) => { if (live) g.add(pxTuyau([[0, y, z], [0, y + 6, z + 3], [0, y + 9, z + 22], [0, yh + 2, zh - 40], [0, yh, zh + 2]], 1.6, mat(m))); };
+  // tuyau d'un raccord de côté au dessous du bras ; bras bas (3R) : une boucle en tire-bouchon, qui ne se croise pas (la place manque pour un coude simple au rayon du tuyau)
+  const boucle = (y, z, yb) => { const [a, b, c, d] = y === 7 ? [25, 65, 30, 70] : [5, 55, 35, 74]; return courbeCable([0, y, z], [a, Math.sign(y) * b, 0], [0, yb, zh + 2], [c, 0, -d], 20); };
+  const hose = (g, y, z, m) => { if (live) g.add(pxTuyau(zh < 100 ? boucle(y, z, yh) : [[0, y, z], [0, y + 6, z + 3], [0, y + 9, z + 22], [0, yh + 2, zh - 40], [0, yh, zh + 2]], 1.6, mat(m))); };
   const glue = mk();     // vanne à pointeau : aiguille inox, embase Luer, corps en aluminium, arrivée de colle
   glue.add(pxRev([[0.5, 0], [0.9, 0.6], [0.9, 9]], mat('steel'), { f: 0.05, seg: 10 }), pxRev([[2, 9], [3.3, 10.5], [3.3, 13.5], [2.6, 15]], mat('amber'), { f: 0.3, seg: 16 }),
     pxRev([[4.6, 15], [8, 17.5], [8, 31], [7, 32]], mat('alu'), { f: 0.5, seg: 32 }), pxRev([[8.3, 20], [8.3, 22]], mat('aluB'), { f: 0.2, seg: 32 }));
@@ -337,8 +341,9 @@ function pxOutilsPlans(live, M, zh, yh = 10) {
   spray.add(pxRev([[0.8, 0], [1.6, 1.2], [1.6, 4]], mat('steel'), { f: 0.1, seg: 12 }), pxRev([[4.4, 2.5], [7.4, 4], [7.4, 9.5], [6.6, 10.4]], mat('brass'), { f: 0.3, seg: 32 }),
     pxBox(3, 2.6, 4.6, mat('brass'), 6, 0, 2.8, 0.5), pxBox(3, 2.6, 4.6, mat('brass'), -6, 0, 2.8, 0.5),
     pxRev([[6.2, 10.4], [8.6, 12], [8.6, 30], [7.4, 31.4]], mat('alu'), { f: 0.5, seg: 32 }), pxRev([[8.9, 14], [8.9, 16.4]], mat('aluR'), { f: 0.2, seg: 32 }));
-  if (live) spray.add(pxRaccord([0, 8.6, 20], [0, 1, 0], mat, { r: 2, ring: 'pp' }), pxRaccord([0, -8.6, 24], [0, -1, 0], mat, { r: 2, ring: 'absG' }), pxTuyau([[0, -14.6, 24], [0, -20, 27], [0, -21, 50], [0, -13, zh - 30], [0, -10, zh + 2]], 1.6, mat('puN')));
+  if (live) spray.add(pxRaccord([0, 8.6, 20], [0, 1, 0], mat, { r: 2, ring: 'pp' }), pxRaccord([0, -8.6, 24], [0, -1, 0], mat, { r: 2, ring: 'absG' }), pxTuyau(zh < 100 ? boucle(-14.6, 24, -10) : [[0, -14.6, 24], [0, -20, 27], [0, -21, 50], [0, -13, zh - 30], [0, -10, zh + 2]], 1.6, mat('puN')));
   hose(spray, 14.6, 20, 'pu');
+  if (zh < 100) [[glue, 31.8], [paste, 39.8], [spray, 31.2]].forEach(([g, z]) => g.add(pxRev([[4, z], [4, zh + 2]], mat('steelS'), { f: 0.2, seg: 24 })));      // 3R : queue φ 8 serrée dans le porte-outil (DÉDUIT), sans quoi l'outil flottait sous le bras
   const cup = mk();      // ventouse à soufflet (nitrile noir) au bout de la tige chromée du vérin
   const sf = pxSoufflet(13, 0, mat('nbr')); cup.userData.ecrase = pxEcrase(sf, 0);
   cup.add(sf, ...pxEcrouVentouse(3.8, 0, mat('tin')),
