@@ -33,7 +33,7 @@ const PHM_FICHES = {
   alu: { F: PHM_ALU, a: 0.055, rv: ['tour', 1.15], pl: ['fraise', 1.15], au: ['fraise', 1.15], ra: 0.9, do: 0.4, po: 0.25, hu: 0.15, va: 0.5, ar: [0.3, 0.035], cr: [0.35, 0.03, 0.028, 0.026] },
   alu_brut: { F: [0.62, 0.625, 0.635], a: 0.14, pl: ['fonderie', 0.7], au: ['fonderie', 0.7], ra: 0.5, do: 0.2, po: 0.35, va: 0.5, b: 0.2, ar: [0.3, 0.07], cr: [0.4, 0.05, 0.047, 0.043] },
   alu_noir: { f: 0.075, d: [0.0195, 0.019, 0.0215], a: 0.11, rv: ['tour', 0.8], pl: ['bille', 0.5], au: ['bille', 0.5], ra: 0.6, do: 0.45, po: 0.5, va: 0.4, ar: [-0.35, 0.08] },
-  fonte: { F: [0.3, 0.3, 0.305], a: 0.26, pl: ['fonderie', 1], au: ['fonderie', 1], ra: 0.3, po: 0.5, hu: 0.3, va: 0.5, b: 0.35, ar: [0.3, 0.13], cr: [0.45, 0.03, 0.027, 0.024] },
+  fonte: { F: [0.3, 0.3, 0.305], a: 0.28, pl: ['fonderie', 0.75], au: ['fonderie', 0.75], ra: 0.3, po: 0.5, hu: 0.3, va: 0.5, b: 0.35, ar: [0.3, 0.13], cr: [0.45, 0.03, 0.027, 0.024] },
   fonte_brute: { F: [0.5, 0.505, 0.51], a: 0.26, pl: ['fonderie', 1.1], au: ['fonderie', 1.1], po: 0.35, va: 0.5, b: 0.3 },
   gris_fonte: { f: 0.04, a: 0.2, pl: ['fonderie', 0.42], au: ['fonderie', 0.42], ra: 0.5, do: 0.15, po: 0.45, va: 0.4, ar: [0.5, 0.05], cr: [0.3, 0.12, 0.11, 0.1] },
   peinture_noire: { f: 0.04, d: [0.017, 0.018, 0.0195], a: 0.17, pl: ['poudre', 0.5], au: ['poudre', 0.5], ra: 0.4, do: 0.2, po: 0.55, va: 0.4, ar: [0.35, 0.05], cr: [0.25, 0.12, 0.11, 0.1] },
@@ -72,7 +72,7 @@ const PHM_FICHES = {
   peinture_blanche: { f: 0.042, d: [0.54, 0.55, 0.545], a: 0.06, pl: ['orange', 1.35], au: ['orange', 1.35], ra: 0.5, do: 0.25, po: 0.35, va: 0.35, cr: [0.3, 0.2, 0.19, 0.175] },
   peinture_fonte: { f: 0.042, a: 0.13, pl: ['fonderie', 0.2], au: ['fonderie', 0.2], ra: 0.5, do: 0.2, po: 0.45, va: 0.35, ar: [0.3, 0.05], cr: [0.3, 0.12, 0.11, 0.1] },
   // aluminium taillé dans la masse, anodisé naturel mince : la couche garde les traces de l'outil ; fraise sur les plats et les chants, tour dans les alésages et sur les moyeux
-  alu_usine: { F: 0, a: 0.145, rv: ['tour', 1], pl: ['fraise', 1], au: ['fraise', 1], ra: 0.5, do: 0.35, po: 0.25, va: 0.28, ar: [0.3, 0.045] },
+  alu_usine: { F: 0, a: 0.16, rv: ['tour', 1], pl: ['fraise', 1], au: ['fraise', 1], ra: 0.5, do: 0.35, po: 0.25, va: 0.18, ar: [0.3, 0.045] },
   alu_usine_noir: { f: 0.075, d: [0.0195, 0.019, 0.0215], a: 0.1, rv: ['tour', 0.8], pl: ['fraise', 0.9], au: ['fraise', 0.9], ra: 0.6, do: 0.45, po: 0.45, va: 0.4, ar: [-0.35, 0.08] },
   anodise: { F: 0, a: 0.09, rv: ['tour', 0.9], pl: ['bille', 0.5], au: ['bille', 0.5], ra: 0.7, do: 0.4, po: 0.3, va: 0.4, ar: [0.3, 0.05] },
   plastique_c: { f: 0.045, a: 0.13, pl: ['plastique', 0.7], au: ['plastique', 0.7], ra: 0.5, do: 0.25, po: 0.35, va: 0.4 },
@@ -101,7 +101,7 @@ const PHM_NOMS = {
 const PHM_PIECES = [[/^codeur_piste/, 'codeur_piste'], [/billes$|^bille/, 'bille_acier'], [/^circlip/, 'circlip'], [/_cage$|_cage_/, 'cage_tole'], [/^codeur_(puce|photodiodes)/, 'puce_circuit']];
 Object.assign(PHM_FICHES, {
   codeur_piste: { F: PHM_NICKEL, a: 0.03, po: 0.15, do: 0.1, mode: 5 },
-  circlip: { F: [0.095, 0.095, 0.1], a: 0.13, pl: ['conversion', 0.45], au: ['conversion', 0.45], ra: 0.4, po: 0.3, hu: 0.45, va: 0.3, ar: [-0.45, 0.12] },      // anneau élastique découpé dans une bande d'acier à ressort, puis bruni : rien n'y est tourné
+  circlip: { F: [0.095, 0.095, 0.1], a: 0.16, pl: ['conversion', 0.18], au: ['conversion', 0.18], ra: 0.4, po: 0.2, hu: 0.45, va: 0.15, ar: [-0.45, 0.12] },      // anneau élastique découpé dans une bande d'acier à ressort, puis bruni : rien n'y est tourné
   bille_acier: { F: [0.56, 0.55, 0.54], a: 0.012, ra: 0.12, do: 0.15, po: 0.12, hu: 0.5 },
   cage_tole: { a: 0.09, F: PHM_FER, rv: ['rectif', 0.8], pl: ['rectif', 0.8], au: ['bille', 0.3], ra: 0.5, po: 0.15, hu: 0.4, va: 0.5 },
   puce_circuit: { f: 0.047, d: [0.0125, 0.013, 0.0137], a: 0.22, pl: ['plastique', 1.2, 0.5], au: ['plastique', 1.2, 0.5], ra: 0.3, po: 0.5, va: 0.3 },

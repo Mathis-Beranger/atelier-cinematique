@@ -76,7 +76,7 @@ refractiveindex.info [7]. Isolants : 0,04 à 0,05 (indice 1,5 à 1,57), DÉDUIT 
 | acier_sombre, acier_brunit, vis_acier | culasses, visserie | oxydation noire : magnétite sur acier | magnétite 0,165 / 0,163 / 0,167 (Querry 1985), assombrie par l'huile |
 | acier_phosphate | vis du SCARA | phosphatation au manganèse : cristaux mats | isolant 0,05, gris foncé DÉDUIT |
 | alu, alu_brut, fonte_brute | brides, poulies, carters | aluminium tourné, fraisé, moulé | aluminium 0,908 / 0,916 / 0,921 (Rakić 1995), réduit par l'oxyde et la rugosité (DÉDUIT) |
-| alu_usine, alu_usine_noir | plats, flasques, moyeux et plaques du 2R, pièces taillées du Delta | aluminium taillé dans la masse, anodisé mince : stries de fraise sur les plats et les chants, tournage dans les alésages et sur les moyeux ; rugosité alpha 0,145 DÉDUIT | teintes de l'atelier |
+| alu_usine, alu_usine_noir | plats, flasques, moyeux et plaques du 2R, pièces taillées du Delta | aluminium taillé dans la masse, anodisé mince : stries de fraise sur les plats et les chants, tournage dans les alésages et sur les moyeux ; rugosité alpha 0,16 DÉDUIT | teintes de l'atelier |
 | alu_noir, anodise, noir_moteur | moteurs, profilés d'outils | alumine poreuse teintée sur aluminium billé | isolant 0,05 à 0,067 ; teintes de l'atelier |
 | laiton, bronze, cuivre | connecteurs, bagues | tournage | laiton 70/30 0,872 / 0,767 / 0,483 (Querry 1985) ; cuivre 0,883 / 0,628 / 0,545 (Johnson et Christy 1972) |
 | zingue, etain, codeur_piste | visserie des bâtis, bornes, piste du codeur | zingage, étamage, chrome ou nickel sur verre | zinc 0,75 / 0,77 / 0,77 (Querry 1985) ; nickel 0,687 / 0,639 / 0,578 (Johnson et Christy 1974) |
