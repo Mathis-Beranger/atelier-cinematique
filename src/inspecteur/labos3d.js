@@ -13,11 +13,88 @@ const L3_LUM = { hemi: 0.3, cle: 2.4, contre: 0.6, env: 0.45 };
 const l3Mat = (hex, o, X) => pmMat(hex, o, X, L3.planes);
 const l3Plain = (hex, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: pmLin(hex), metalness: 0.2, roughness: 0.5 }, o));
 const l3Glow = (hex, k = 0.45) => l3Plain(hex, { emissive: pmLin(hex), emissiveIntensity: k, roughness: 0.4, side: THREE.DoubleSide });
-// Solides de révolution et extrusions, axe z (l3Lathe : profil fermé [[r, z]…] ; l3Cyl : cylindre plein ; l3Ring : couronne ; l3Extr : forme 2D, de z0 à z1)
-function l3Lathe(P, seg = 64) { const g = new THREE.LatheGeometry(P.concat([P[0]]).map(([r, z]) => new THREE.Vector2(Math.max(r, 1e-4), z)), seg); g.rotateX(Math.PI / 2); return g; }
-function l3Cyl(r, z0, z1, seg = 40) { const g = new THREE.CylinderGeometry(r, r, z1 - z0, seg); g.rotateX(Math.PI / 2); g.translate(0, 0, (z0 + z1) / 2); return g; }
-const l3Ring = (r1, r2, z0, z1, seg = 64) => l3Lathe([[r1, z0], [r2, z0], [r2, z1], [r1, z1]], seg);
-function l3Extr(sh, z0, z1, cs = 24, steps = 1) { const g = new THREE.ExtrudeGeometry(sh, { depth: z1 - z0, bevelEnabled: false, curveSegments: cs, steps }); g.translate(0, 0, z0); return g; }
+// ----- Vraies matières : celles des organes de l'atelier (ORG_FINI : réflectances mesurées ; GRAIN : tournage, rectification, tôles… ; 09_scene.js) -----
+// l3Vrai(nom, o) : nom d'une matière de L3_FINI ou d'ORG_FINI ; o = { mm (millimètres par unité du modèle, pour l'échelle du grain), ax (axe de révolution de
+// la pièce : 'x', 'y' ou 'z'), sec (couleur de la section, si la pièce est coupée par les plans du labo), c (couleur, pour une peinture) }
+// La couleur d'un rôle (entrée, sortie…) passe par un liseré, une flèche ou la section ; la pièce, elle, garde sa matière.
+const L3_FINI = {
+  cuivre: { F: [0.89, 0.62, 0.53], r: 0.3, m: 1, env: 1, g: 'brosse' }, laiton: { F: [0.86, 0.78, 0.5], r: 0.3, m: 1, env: 1, g: 'tourne' }, cuivre_emaille: { F: [0.72, 0.3, 0.12], r: 0.3, m: 1, env: 1, g: 'fil' },
+  toles: { F: [0.4, 0.4, 0.4], r: 0.45, m: 1, env: 1, g: 'toles' }, fonte: { c: '#8A9097', r: 0.62, m: 0.35, env: 1, g: 'fonte' }, anodise: { F: [0.7, 0.705, 0.715], r: 0.42, m: 1, env: 1, g: 'anodise' },
+  peinture: { c: '#D9DCDF', r: 0.38, m: 0, env: 1.1, g: 'peinture' }, plastique: { c: '#33373C', r: 0.5, m: 0, env: 1.4, g: 'moule' }, granit: { c: '#8B8F94', r: 0.34, m: 0, env: 0.9, g: 'fonte' },
+  silicone: { c: '#C9A78D', r: 0.7, m: 0, env: 0.7, g: 'moule' }, pcb: { c: '#14532E', r: 0.42, m: 0, env: 1.1, g: 'moule' }, papier: { c: '#EFEDE7', r: 0.92, m: 0, env: 0.4 },
+};
+function l3Vrai(nom, o = {}) {
+  const f = L3_FINI[nom] || ORG_FINI[nom], g = f.g || ORG_GRAIN[nom], base = { metalness: f.m, roughness: f.r }, m = o.sec ? pmMat(o.sec, base, { k: 'v' }, L3.planes) : l3Plain('#FFFFFF', base);
+  if (o.c || f.c) m.color.copy(pmLin(o.c || f.c)); else m.color.setRGB(...f.F);
+  m.userData.envL = 0.75 * f.env; m.userData.cle = o.sec ? 'pm3v' : 'l3v';
+  if (g && T.renderer.capabilities.isWebGL2) {                                  // le grain est écrit en mm, autour de l'axe z : repère de la pièce ramené à cela
+    const k = o.mm || 50, G3 = new THREE.Matrix3(), u = { value: G3 };
+    if (o.ax === 'x') G3.set(0, k, 0, 0, 0, k, k, 0, 0); else if (o.ax === 'y') G3.set(0, 0, k, k, 0, 0, 0, k, 0); else G3.set(k, 0, 0, 0, k, 0, 0, 0, k);
+    grainer(m, g); const avant = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r); sh.uniforms.l3G = u;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat3 l3G;').replace('vGrain = grainP.w > 0.5 ? position : grainP.xyz;', 'vGrain = l3G * position;').replace('vGrainN = grainP.w > 0.5 ? normal : grainN.xyz;', 'vGrainN = normalize( l3G * normal );'); };
+    const cle = m.userData.cle; m.customProgramCacheKey = () => cle + '|l3';
+  }
+  return m;
+}
+// ----- Formes : arêtes vives cassées partout (un chanfrein étroit, éclairé comme un arrondi), faces planes vraiment planes -----
+// Solide de révolution autour de z, profil fermé [[r, z]…] dans un sens ou dans l'autre ; ch : chanfrein (défaut : 2 % du rayon) ; les angles de moins de 35° sont lissés
+function l3Lathe(P, seg = 64, ch) {
+  P = P.map(([r, z]) => [Math.max(r, 0), z]).filter((q, i, L) => { const p = L[(i + L.length - 1) % L.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]) > 1e-6; });
+  const n = P.length; let A = 0, rm = 0; P.forEach((q, i) => { const p = P[(i + 1) % n]; A += q[0] * p[1] - p[0] * q[1]; rm = Math.max(rm, q[0]); }); if (A < 0) P.reverse();
+  const c0 = ch === undefined ? 0.02 * rm : ch, E = P.map((q, i) => { const p = P[(i + 1) % n], dr = p[0] - q[0], dz = p[1] - q[1], L = Math.hypot(dr, dz); return { dr: dr / L, dz: dz / L, L }; }), Q = [];
+  P.forEach((q, i) => {      // Q : points du profil avec leur normale ; un angle vif donne deux points
+    const e0 = E[(i + n - 1) % n], e1 = E[i], cos = e0.dr * e1.dr + e0.dz * e1.dz, conv = e0.dr * e1.dz - e0.dz * e1.dr > 0;
+    if (cos > 0.82) { const nr = e0.dz + e1.dz, nz = -(e0.dr + e1.dr), L = Math.hypot(nr, nz); Q.push([q[0], q[1], nr / L, nz / L]); return; }
+    const c = conv && q[0] > 1e-5 ? Math.min(c0, 0.28 * e0.L, 0.28 * e1.L) : 0;
+    Q.push([q[0] - c * e0.dr, q[1] - c * e0.dz, e0.dz, -e0.dr], [q[0] + c * e1.dr, q[1] + c * e1.dz, e1.dz, -e1.dr]);
+  });
+  const m = Q.length, pos = new Float32Array(m * (seg + 1) * 3), nor = new Float32Array(pos.length), ix = []; let k = 0;
+  for (let s = 0; s <= seg; s++) { const a = s / seg * 2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a); Q.forEach(([r, z, nr, nz]) => { pos[k] = r * ca; nor[k++] = nr * ca; pos[k] = r * sa; nor[k++] = nr * sa; pos[k] = z; nor[k++] = nz; }); }
+  for (let j = 0; j < m; j++) { const a = Q[j], l = (j + 1) % m, b = Q[l]; if ((a[0] < 1e-6 && b[0] < 1e-6) || Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-7) continue;
+    for (let s = 0; s < seg; s++) { const u = s * m, v = u + m; if (a[0] > 1e-6) ix.push(u + j, v + j, v + l); if (b[0] > 1e-6) ix.push(u + j, v + l, u + l); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(ix); return g;
+}
+// l3Cyl : cylindre plein (8 côtés ou moins : prisme à faces planes) ; l3Ring : couronne ; l3Extr : forme 2D, de z0 à z1, ch : chanfrein des deux faces ; l3Bloc : pavé à arêtes cassées
+function l3Cyl(r, z0, z1, seg = 40, ch) {
+  if (seg > 8) return l3Lathe([[0, z0], [r, z0], [r, z1], [0, z1]], seg, ch);
+  const c = new THREE.CylinderGeometry(r, r, z1 - z0, seg), g = c.toNonIndexed(); c.dispose(); g.computeVertexNormals(); g.rotateX(Math.PI / 2); g.translate(0, 0, (z0 + z1) / 2); return g;
+}
+const l3Ring = (r1, r2, z0, z1, seg = 64, ch) => l3Lathe([[r1, z0], [r2, z0], [r2, z1], [r1, z1]], seg, ch);
+function l3Extr(sh, z0, z1, cs = 24, steps = 1, ch = 0) {
+  const g = new THREE.ExtrudeGeometry(sh, ch ? { depth: z1 - z0 - 2 * ch, bevelEnabled: true, bevelThickness: ch, bevelSize: ch, bevelOffset: -ch, bevelSegments: 1, curveSegments: cs, steps } : { depth: z1 - z0, bevelEnabled: false, curveSegments: cs, steps });
+  g.translate(0, 0, z0 + ch); return l3Lisse(g);
+}
+function l3Bloc(w, h, d, ch = 0.06 * Math.min(w, h, d)) { return l3Extr(pmRR(new THREE.Shape(), -w / 2, -h / 2, w, h, Math.min(1.6 * ch, w / 2.01, h / 2.01)), -d / 2, d / 2, 4, 1, ch); }
+// Normales d'une géométrie sans index : lissées entre deux faces qui font moins de deg degrés, chaque face comptant pour son aire (un chanfrein étroit prend alors
+// les normales de ses deux grandes voisines et s'éclaire comme un arrondi), franches au-delà
+function l3Lisse(g, deg = 50) {
+  if (g.index) g = g.toNonIndexed();
+  const p = g.attributes.position.array, n = p.length / 9, F = new Float64Array(n * 4), N = new Float32Array(p.length), M = new Map(), c = Math.cos(deg * DEG);
+  g.computeBoundingBox(); const b = g.boundingBox, e = 1 / (Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) + 1e-9) * 131000, cle = i => Math.round((p[i] - b.min.x) * e) * 17179869184 + Math.round((p[i + 1] - b.min.y) * e) * 131072 + Math.round((p[i + 2] - b.min.z) * e);
+  for (let f = 0; f < n; f++) { const o = 9 * f, ax = p[o + 3] - p[o], ay = p[o + 4] - p[o + 1], az = p[o + 5] - p[o + 2], bx = p[o + 6] - p[o], by = p[o + 7] - p[o + 1], bz = p[o + 8] - p[o + 2], x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx;
+    F[4 * f] = x; F[4 * f + 1] = y; F[4 * f + 2] = z; F[4 * f + 3] = Math.hypot(x, y, z) || 1e-12; for (let j = 0; j < 3; j++) { const k = cle(o + 3 * j), L = M.get(k); if (L) L.push(f); else M.set(k, [f]); } }
+  for (let f = 0; f < n; f++) for (let j = 0; j < 3; j++) { const o = 9 * f + 3 * j; let x = 0, y = 0, z = 0;
+    M.get(cle(o)).forEach(h => { if (h === f || (F[4 * f] * F[4 * h] + F[4 * f + 1] * F[4 * h + 1] + F[4 * f + 2] * F[4 * h + 2]) > c * F[4 * f + 3] * F[4 * h + 3]) { x += F[4 * h]; y += F[4 * h + 1]; z += F[4 * h + 2]; } });
+    const L = Math.hypot(x, y, z) || 1; N[o] = x / L; N[o + 1] = y / L; N[o + 2] = z / L; }
+  g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); return g;
+}
+// Plusieurs géométries en une seule (positions et normales) : une pièce composée ne coûte qu'un appel de dessin
+function l3Fond(L) {
+  const T3 = L.map(g => g.index ? g.toNonIndexed() : g), n = T3.reduce((a, g) => a + g.attributes.position.count, 0), P = new Float32Array(3 * n), N = new Float32Array(3 * n); let o = 0;
+  T3.forEach(g => { P.set(g.attributes.position.array, o); N.set(g.attributes.normal.array, o); o += g.attributes.position.array.length; });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); return g;
+}
+// Tête de vis à six pans creux (rayon r, axe z, posée sur z = 0) ; l3Semis : la même pièce posée en plusieurs points [x, y, z] (un seul appel de dessin)
+function l3Vis(r) {
+  const s = l3Disc(r), h = new THREE.Path(); for (let k = 0; k <= 6; k++) { const a = -k * Math.PI / 3; k ? h.lineTo(0.56 * r * Math.cos(a), 0.56 * r * Math.sin(a)) : h.moveTo(0.56 * r, 0); } s.holes.push(h);
+  return l3Fond([l3Extr(s, 0.35 * r, 1.15 * r, 10, 1, 0.09 * r), l3Cyl(r * 0.99, 0, 0.4 * r, 28)]);
+}
+function l3Semis(geo, mat, par, L, tourne) {
+  const m = new THREE.InstancedMesh(geo, mat, L.length), M = new THREE.Matrix4(); m.frustumCulled = false;
+  L.forEach((q, i) => { M.makeTranslation(q[0], q[1], q[2]); if (tourne) M.multiply(tourne(i)); m.setMatrixAt(i, M); }); par.add(m); return m;
+}
+const l3Cercle = (n, r, z, a0 = 0) => [...Array(n)].map((_, k) => [r * Math.cos(a0 + k * 2 * Math.PI / n), r * Math.sin(a0 + k * 2 * Math.PI / n), z]);
 // Contour d'une denture droite : n dents entre les rayons r1 (pied) et r2 (tête) ; trous : [[x, y, r]…]
 function l3Gear(n, r1, r2, a0 = 0, holes = []) {
   const s = new THREE.Shape(), p = 2 * Math.PI / n;
@@ -106,7 +183,7 @@ function l3Studio(sc, R, t, dir) {
 // Ombres : les pièces opaques en portent et en reçoivent ; ni les flèches et les repères lumineux, ni les pièces translucides
 function l3Shadows(G) {
   let n = 0; G.sc.traverse(o => { n++; if (!o.isMesh || !o.material || !o.material.isMeshStandardMaterial) return; const m = o.material, ok = !m.transparent && !(m.emissiveIntensity > 0 && m.emissive.getHex());
-    o.castShadow = ok; o.receiveShadow = ok; m.envMapIntensity = L3_LUM.env; });
+    o.castShadow = ok; o.receiveShadow = ok; m.envMapIntensity = m.userData.envL || L3_LUM.env; });
   G.nObj = n;
 }
 function l3Detach() { const G = L3.lab && L3.lab.m3.G; l3Rendre(L3, G && G.sc); L3.lab = null; }
