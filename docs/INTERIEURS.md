@@ -1446,8 +1446,10 @@ Les cotes de l'atelier et les volumes contrôlés (`DELTA_SITE`) ne changent pas
 - **Bâti du Delta** : congés de fonderie de 4 au pied des voiles et de leurs nervures, de 3 dans les angles des nervures. Un guide de fonderie sous pression du zinc donne 1,6 mm comme minimum courant dans un angle rentrant
   (https://diecasting-es.zinc.org/?p=263) : ordre de grandeur, pas une cote ABB.
 - **Barres d'avant-bras** : la joue de la chape passe au fût rond par une section qui change peu à peu (superellipse), au lieu d'un bloc posé dessus. Soufflets à profil sinusoïdal, billes polies.
+- **Outils du 3R** : tuyaux en boucle (ils se croisaient) et queue φ 8 entre l'outil et le porte-outil : sans elle, buses et pistolet flottaient sous le bras.
 - **2R** : pied des poches en congé de 1,5 (fraise torique) sur les deux plats et les flasques ; soufflets des accouplements à plis arrondis.
 - **Câbles** (`souple`, `tubeCable`) : le tracé est détendu comme une lame élastique, bouts et directions gardés, jusqu'à un rayon de quatre diamètres, sans s'écarter de plus d'un diamètre et demi de ses points de passage.
-  Quatre diamètres : pose fixe d'un câble LAPP ÖLFLEX SERVO FD 796 CP (fiche produit) ; d'autres câbles de la même famille en demandent six. Plusieurs câbles serrés dans un carter restent en dessous (deux diamètres environ
-  pour la puissance du Delta). Les anneaux du tube sont serrés dans les coudes et écartés dans les parties droites : moins de facettes qu'avant, et des coudes ronds.
+  Quatre diamètres : pose fixe d'un câble LAPP ÖLFLEX SERVO FD 796 CP (fiche produit) ; d'autres câbles de la même famille en demandent six. Dans un carter fermé (`SERRE`), le tracé
+  ne bouge pas de plus de 1 mm : la place y est comptée. Des câbles du 6 axes et du SCARA y gardent
+  des coudes de moins d'un diamètre, plus serrés qu'un vrai câble ne l'accepte ; à la puissance du Delta, deux diamètres. Les anneaux du tube sont serrés dans les coudes et écartés dans les parties droites : moins de facettes qu'avant, et des coudes ronds.
 - **Presse-étoupes** : cotes de [LAPP] relues (M16 : clé 20, longueur 33, filet 7 ; une fiche plus ancienne donne 32).
