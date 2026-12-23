@@ -63,8 +63,9 @@ physMake('asserv', {
     return { Jl, R, fr: Math.sqrt(K * (1 / AS.Jm + 1 / Jl)) / (2 * Math.PI), fa: Math.sqrt(K / Jl) / (2 * Math.PI), em, tm, z: am[0], fz: am[1], osc: am[0] < 0.15, sat: tm >= AS.Tmax * 0.995, eb: (R.th - S.tl) * AS.L, ec: (R.th - S.tm) * AS.L };
   },
   scene(x, w, h, S, K, C) {
-    const sch = S.show.sch, hh = sch ? h * 0.62 : h, La = Math.min(w * 0.62, hh * 1.05), ox = w * 0.16, oy = hh * 0.62, g = S.show.x20 ? 20 : 1, [st, ed, dk] = lbSteel(C), ink = C.encre, a0 = -AS.A / 2;
+    const sch = S.show.sch, etr = sch && w < 640, seul = etr && h < 230, hh = etr ? h - 130 : sch ? h * 0.62 : h, La = etr ? Math.min(w * 0.55, hh * 0.95) : Math.min(w * 0.62, hh * 1.05), ox = w * 0.16, oy = hh * (etr ? 0.72 : 0.62), g = S.show.x20 ? 20 : 1, [st, ed, dk] = lbSteel(C), ink = C.encre, a0 = -AS.A / 2;
     const ar = K.R.th, am = ar + (S.tm - ar) * g, al = ar + (S.tl - ar) * g, tip = a => [ox + La * Math.cos(a + a0), oy - La * Math.sin(a + a0)];
+    if (!seul) {      // dessin trop bas pour le bras et les boucles (téléphone, à côté de la 3D qui montre déjà le bras) : les boucles seules
     // Secteur balayé, consigne (pointillé), moteur (trait orange), bras (bleu)
     x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); x.arc(ox, oy, La, -(AS.A + a0), -a0); x.stroke();
     [[0, '0°'], [AS.A, '30°']].forEach(([a, t]) => { const q = tip(a); physTxt(x, t, q[0] + 16, q[1], C.mute, C, 11, 'left'); });
@@ -80,10 +81,22 @@ physMake('asserv', {
     physTxt(x, `écart en bout de bras : ${fr(K.eb, 2)} mm`, w - 14, 18, Math.abs(K.eb) > 1 ? LB.bad : ink, C, 13, 'right', 700);
     physTxt(x, `vu par le codeur : ${fr(K.ec, 2)} mm`, w - 14, 36, LB.in, C, 12, 'right', 600);
     if (g > 1) physTxt(x, 'écarts grossis 20 fois', w - 14, 53, C.mute, C, 11, 'right');
+    }
     // Schéma des boucles
-    if (sch) { const y = h * 0.82, bw = w / 8.2, bh = 34, B = (i, t, s, col) => { const bx = w * 0.035 + i * bw * 1.14; x.fillStyle = C.card; x.strokeStyle = col || C.mute; x.lineWidth = 1.6; x.beginPath(); physRRect(x, bx, y - bh / 2, bw, bh, 8); x.fill(); x.stroke();
-        physTxt(x, t, bx + bw / 2, y - 6, col || ink, C, 11.5, 'center', 700); physTxt(x, s, bx + bw / 2, y + 8, C.mute, C, 10); if (i) physArrow(x, bx - bw * 0.14, y, bx - 1, y, C.mute, 1.6, 6); return bx; };
-      B(0, 'consigne', 'MGI, loi en S'); const b1 = B(1, 'position', 'Kp = ' + S.Kp), b2 = B(2, 'vitesse', S.fv + ' Hz'); B(3, 'courant', 'MLI'); const b4 = B(4, 'moteur', 'couple', LB.in); B(5, 'réducteur', 'ressort K'); B(6, 'bras', fr(K.Jl, 2) + ' kg·m²', LB.out);
+    const boite = (bx, y, bw, bh, t, s, col) => { x.fillStyle = C.card; x.strokeStyle = col || C.mute; x.lineWidth = 1.6; x.beginPath(); physRRect(x, bx, y - bh / 2, bw, bh, 8); x.fill(); x.stroke();
+      const pt = bw < 64 ? 10 : 11.5, la = s.length * 6.2 < bw; physTxt(x, t, bx + bw / 2, la ? y - 6 : y, col || ink, C, pt, 'center', 700); if (la) physTxt(x, s, bx + bw / 2, y + 8, C.mute, C, 10); };
+    const BL = [['consigne', 'MGI, loi en S'], ['position', 'Kp = ' + S.Kp], ['vitesse', S.fv + ' Hz'], ['courant', 'MLI'], ['moteur', 'couple', LB.in], ['réducteur', 'ressort K'], ['bras', fr(K.Jl, 2) + ' kg·m²', LB.out]];
+    if (etr) {      // place étroite : deux rangées, la commande en haut, la mécanique dessous (de droite à gauche), le retour du codeur entre les deux
+      const bh = 32, y2 = h - 32, y1 = y2 - 70, yb = y1 + bh / 2 + 15, ec = w < 340 ? 9 : 16, m = 4, pas = (w - 2 * m + ec) / 4, bw = pas - ec, X = c => m + c * pas;
+      for (let i = 0; i < 4; i++) { boite(X(i), y1, bw, bh, ...BL[i]); if (i) physArrow(x, X(i) - ec + 1, y1, X(i) - 1, y1, C.mute, 1.6, 6); }
+      [4, 5, 6].forEach((i, k) => { boite(X(3 - k), y2, bw, bh, ...BL[i]); if (k) physArrow(x, X(4 - k) - 1, y2, X(3 - k) + bw + 1, y2, C.mute, 1.6, 6); });
+      const xm = X(3) + bw * 0.25, xd = X(3) + bw * 0.7; physArrow(x, xd, y1 + bh / 2, xd, y2 - bh / 2 - 1, C.mute, 1.6, 6);
+      x.strokeStyle = LB.in; x.lineWidth = 1.6; x.beginPath(); x.moveTo(xm, y2 - bh / 2); x.lineTo(xm, yb); x.lineTo(X(1) + bw / 2, yb); x.stroke(); [1, 2].forEach(c => physArrow(x, X(c) + bw / 2, yb, X(c) + bw / 2, y1 + bh / 2 + 1, LB.in, 1.6, 6));
+      physTxt(x, 'codeur : angle et vitesse du moteur', xm - 6, yb + 11, LB.in, C, 10.5, 'right');
+      physTxt(x, 'rien ne mesure le bras', X(1), y2 + bh / 2 + 9, C.mute, C, 10.5, 'left');
+    } else if (sch) {
+      const y = h * 0.82, bw = w / 8.2, bh = 34, X = i => w * 0.035 + i * bw * 1.14, b1 = X(1), b2 = X(2), b4 = X(4);
+      BL.forEach((b, i) => { boite(X(i), y, bw, bh, ...b); if (i) physArrow(x, X(i) - bw * 0.14, y, X(i) - 1, y, C.mute, 1.6, 6); });
       const yb = y + bh / 2 + 16; x.strokeStyle = LB.in; x.lineWidth = 1.6; x.beginPath(); x.moveTo(b4 + bw / 2, y + bh / 2); x.lineTo(b4 + bw / 2, yb); x.lineTo(b1 + bw / 2, yb); x.stroke(); physArrow(x, b1 + bw / 2, yb, b1 + bw / 2, y + bh / 2 + 1, LB.in, 1.6, 6); physArrow(x, b2 + bw / 2, yb, b2 + bw / 2, y + bh / 2 + 1, LB.in, 1.6, 6);
       physTxt(x, 'codeur : angle et vitesse du moteur', (b1 + b4 + bw) / 2, yb + 11, LB.in, C, 10.5);
       physTxt(x, 'rien ne mesure le bras', w - 10, yb - 4, C.mute, C, 10.5, 'right'); }
