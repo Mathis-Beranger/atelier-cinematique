@@ -879,7 +879,7 @@ def etiquette(plan, z_face, v):
             n = len(l[i:]) - len(l[i:].lstrip('1'))
             if n:
                 mod.append({'boite': {'x': [f'x_qr + {ent(i)} * m_qr', f'x_qr + {ent(i + n)} * m_qr'],
-                                      'y': [f'y_qr + {ent(len(code) - 1 - j)} * m_qr + e_fi / 2', f'y_qr + {ent(len(code) - j)} * m_qr'], 'z': ['e_et', 'e_et + e_tx']}})
+                                      'y': [f'y_qr + {ent(len(code) - 1 - j)} * m_qr + e_fi / {ent(8)}', f'y_qr + {ent(len(code) - j)} * m_qr'], 'z': ['e_et', 'e_et + e_tx']}})
             i += n or 1
     trait = lambda x0, x1, y: {'boite': {'x': [x0, x1], 'y': [y, f'{y} + ep_fl'], 'z': ['e_et', 'e_et + e_tx']}}
     cadre = lambda m: rect(f'{m} - L_et / 2', f'L_et / 2 - ({m})', f'{m} - l_et / 2', f'l_et / 2 - ({m})', 'e_jx / 2')
