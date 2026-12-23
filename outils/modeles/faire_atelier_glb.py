@@ -2375,13 +2375,16 @@ def plancher_ao(groupes, seg, rmax, matieres=('acier', 'acier_rectifie'), planch
 def adoucir_ao(groupes, matieres=('jaune_fanuc', 'gris_fonte'), plancher=0.72):
     """Carénage peint des SR-3iA : relève l'occlusion des sommets à `plancher` au moins (affine : 1 reste 1). Les flancs extrudés et les faces planes percées n'ont que de longs triangles,
     d'un bord occulté (tête de vis, bras au-dessus, semelle) à un bord libre : l'interpolation y dessinait des traînées. L'ombre de contact reste dans la carte fine cuite dans Blender.
-    La face arrière de la plaque, plane et dégagée, n'a plus d'occlusion de sommets : les raccords qui s'y posent sont dessinés par la scène."""
+    La face arrière de la plaque, plane et dégagée, n'a plus d'occlusion de sommets : les raccords qui s'y posent sont dessinés par la scène.
+    Le flanc du bras 1 non plus : l'ombre que le coffret et son presse-étoupe y portaient à q = 0 tournait avec le bras, et s'y lisait en dents de scie (triangles hauts comme le flanc)."""
     for g, L in groupes.items():
         for p in L:
             if p[3].get('name') in matieres and len(p) > 4 and 'ao' in p[4]:
                 p[4]['ao'] = plancher + (1 - plancher) * p[4]['ao']
                 if g == 'plaque_ar':
                     p[4]['ao'] = np.where(p[1][:, 0] < -0.9, 1.0, p[4]['ao'])
+                if g in ('bras1', 'seg1') and p[3].get('name') == 'jaune_fanuc':
+                    p[4]['ao'] += (1 - p[4]['ao']) * np.clip((0.7 - np.abs(p[1][:, 2])) / 0.35, 0.0, 1.0)
     return groupes
 
 
@@ -2604,7 +2607,7 @@ def principal(qualite='autonome', seuls=None):
     if veut('scara'):
         import fonderie_sr3ia as fs
         brut_s = sg(sr3ia_scara())
-        coulees = fs.couler_sr3ia(brut_s, SOCLE_SR3IA, 1.0, qualite)              # peaux extérieures en pièces coulées ; une pièce refusée garde celle de la CAO
+        coulees = fs.couler_sr3ia(brut_s, SOCLE_SR3IA, 1.0)              # peaux extérieures en pièces coulées ; une pièce refusée garde celle de la CAO
         if not site:
             print('  SCARA, ' + fs.poser_pleins(brut_s, coulees, BRAS2_SR3IA['joint']))
         if site:
@@ -2624,7 +2627,7 @@ def principal(qualite='autonome', seuls=None):
     if veut('r3'):
         import fonderie_sr3ia as fs
         brut_3 = sg(sr3ia_3r())
-        coulees = fs.couler_sr3ia(brut_3, socle_3r(), 0.75, qualite)
+        coulees = fs.couler_sr3ia(brut_3, socle_3r(), 0.75)
         if not site:
             print('  3R, ' + fs.poser_pleins(brut_3, coulees, BRAS2_3R['joint']))
         if site:                                                       # le 3R : le carénage du SR-3iA × 0,75, mêmes fonctions, cotes de socle_3r / capot_3r

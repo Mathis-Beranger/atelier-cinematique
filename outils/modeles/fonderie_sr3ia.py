@@ -14,11 +14,8 @@ import numpy as np
 from carters import _PERM, extruder
 from fonderie import REGLAGES, _boucles_plan, _couronne, _reunir, couler, couper_net, rainure, recoudre
 
-# Triangles par pièce. Site : flèche des facettes sous 0,05 mm ; autonome : de quoi rester sous 2 Mo de plus pour les deux robots
-TRIANGLES = {
-    'autonome': dict(socle=20000, coffret=9000, bras1=20000, couvercle_j2=4000, dalle=14000, capot=22000),
-    'site': dict(socle=32000, coffret=16000, bras1=32000, couvercle_j2=8000, dalle=24000, capot=36000),
-}
+# Triangles par pièce, les mêmes pour le site et le fichier autonome : la flèche des facettes reste dix fois sous le pixel d'un gros plan 4K, et le premier chargement reste léger
+TRIANGLES = dict(socle=20000, coffret=9000, bras1=20000, couvercle_j2=4000, dalle=14000, capot=22000)
 CONGE_FUT, CONGE_PIED = 6.0, 3.0               # mm, SR-3iA
 VIS_SEMELLE, PORTEE = 60.0, (9.7, 3.0)        # |x| et |y| des vis de la semelle (buildScara : visEmb) ; rayon et hauteur dégagés autour de la rondelle φ 16
 RETRAIT_FUT = 0.25                             # le fût tourne à r 65,75 : à r 66 juste, l'anneau bleu de l'axe 1 (ringAt, 09_scene.js, r 66 lui aussi) s'y noyait et se lisait en tirets
@@ -64,7 +61,8 @@ def socle(g, p, s, n):
     # portées franches des quatre vis de la semelle : à l'arrière, la rondelle (r 8) touche le pied du bossage ; le lamage y mord de 1,7 mm sur 3 mm de haut, pour qu'elle pose à plat hors du congé
     v = VIS_SEMELLE * s
     moins = [_prisme(Point(x, y).buffer(PORTEE[0] * s, quad_segs=24), z0, z0 + PORTEE[1] * s) for x in (-v, v) for y in (-v, v)]
-    return couler(f'socle_{_nom(s)}', *extruder(q, z0 - 6.0 * s, z1), n, plus=plus, moins=moins, **reglages(s))
+    P, N, F, r = couler(f'socle_{_nom(s)}', *extruder(q, z0 - 6.0 * s, z1), n, plus=plus, moins=moins, **reglages(s))
+    return (*aplanir((P, N, F), 0, p['fut']['boite'][0], -1), r)                       # face d'appui du coffret
 
 
 def _nom(s):
@@ -81,6 +79,7 @@ def coffret(g, p, s, n):
     P, N, F = _maille(_prim(g, 'seg0', 'gris_fonte'))
     P = P.copy(); P[:, 0] = np.minimum(P[:, 0], p['fut']['boite'][0])
     P, N, F, r = couler(f'coffret_{_nom(s)}', P, N, F, n, **reglages(s))
+    P, N, F = aplanir((P, N, F), 0, p['fut']['boite'][0], +1)
     P, N, F = rainure(P, N, F, 0, p['x_plaque'], large=JOINT['large'] * s, fond=JOINT['fond'] * s)
     return (*recoudre(P, N, F), r)
 
@@ -112,7 +111,7 @@ def capot_regulier(P, N, F, bas, R=14.0, pas=1.5):
     h = np.full(len(x), np.nan); h[i] = loc[:, 2]; h = np.interp(x, x[~np.isnan(h)], h[~np.isnan(h)])
     creux = lambda d: R - np.sqrt(np.maximum(R ** 2 - np.maximum(R - d, 0.0) ** 2, 0.0))             # ce que le congé retire à la distance d du bord
     pente = lambda h: np.minimum(np.sqrt(1 + np.gradient(h, x) ** 2), 1.6)
-    h = h + creux(np.minimum(x - x0, x1 - x)) * pente(h)                                            # dans le plan de symétrie, le congé du bout est déjà dans le profil relevé
+    h = h + creux(x1 - x) * pente(h)                                                                # l'arrondi du nez est déjà dans le profil relevé ; l'arrière, que la CAO coupe à vif dans l'axe, reçoit le congé
     m = 60; g = np.exp(-0.5 * (np.arange(-m, m + 1) * (x[1] - x[0]) / 4.0) ** 2); g /= g.sum()
     ext = np.r_[2 * h[0] - h[m:0:-1], h, 2 * h[-1] - h[-2:-m - 2:-1]]; h = np.convolve(ext, g, 'valid')
     dh, se = np.gradient(h, x), pente(h)
@@ -200,11 +199,11 @@ def semelle(peau, z, mat):
 
 
 # ----- enchaînement
-def couler_sr3ia(g, p, s, qualite):
+def couler_sr3ia(g, p, s):
     """Coule les carters d'un robot (groupes g de faire_atelier_glb.principal, encore pleins). p : cotes du socle (SOCLE_SR3IA ou socle_3r()) ; s : échelle. Rend {pièce : (P, N, F)} ;
     « capot » est une fonction (P, N, F) → peau, appelée par capot_sr3ia après la rehausse du nez. Une pièce refusée par les contrôles est annoncée et manque : la chaîne garde alors la CAO."""
     from fonderie import Refus
-    n, out = TRIANGLES[qualite], {}
+    n, out = TRIANGLES, {}
 
     def essayer(nom, f, *a):
         try:
