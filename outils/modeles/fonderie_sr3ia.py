@@ -14,7 +14,6 @@ import numpy as np
 from carters import _PERM, extruder
 from fonderie import REGLAGES, _boucles_plan, _couronne, _reunir, couler, couper_net, rainure, recoudre
 
-COULEE = {'fonderie': True}                    # extras d'une prim coulée : ses normales sont celles de la surface, elles ne se refont pas (normales_carters)
 # Triangles par pièce. Site : flèche des facettes sous 0,05 mm ; autonome : de quoi rester sous 2 Mo de plus pour les deux robots
 TRIANGLES = {
     'autonome': dict(socle=20000, coffret=9000, bras1=20000, couvercle_j2=4000, dalle=14000, capot=22000),
@@ -186,6 +185,7 @@ def chant(ext, inte, axe, plan, neuf, sens):
 
 
 def prim(peau, mat):
+    from faire_atelier_glb import COULEE
     return peau[0], peau[1], np.asarray(peau[2], np.int64).ravel(), mat, COULEE
 
 
@@ -254,10 +254,8 @@ def poser_pleins(g, c, joint):
 
 # ----- étiquettes et bouchon (SR-3iA seul : le Plan 3R n'est pas un robot du commerce)
 # [FANUC-SR] (B-84024EN/08) § 5, p. s-5 et s-6 : transport (fig. 5 (a)), espace de travail et charge (fig. 5 (b)), « ne pas essuyer la graisse » (fig. 5 (c)). Redessinées d'après les
-# figures, en formes pleines (nettes à toute distance, sans texture), traits simplifiés ; les lignes japonaises et chinoises de la troisième, illisibles à cette taille, sont omises sauf
+# figures en formes pleines, comme celle du LR Mate (fonderie_etiquettes.py), traits simplifiés ; les lignes japonaises et chinoises de la troisième, illisibles à cette taille, sont omises sauf
 # 注意. Le manuel ne donne ni taille ni place : DÉDUITES. Les deux premières vont sur le flanc −y du coffret, la troisième près de la vis à billes, sur le nez du capot.
-_ETIQ = lambda nom, rgb, rug=0.42: {'name': nom, 'pbrMetallicRoughness': {'baseColorFactor': [*rgb, 1], 'metallicFactor': 0.0, 'roughnessFactor': rug}, 'sans_atlas': True}
-BLANC, ENCRE, JAUNE = _ETIQ('etiquette_blanche', (0.78, 0.78, 0.76)), _ETIQ('noir_marquage', (0.012, 0.012, 0.013), 0.4), _ETIQ('etiquette_jaune', (0.90, 0.72, 0.012))
 ETIQUETTES = dict(charge=dict(centre=(-102.0, -58.0, 270.0), droite=(1, 0, 0), largeur=30.0), transport=dict(centre=(-102.0, -58.0, 338.0), droite=(1, 0, 0), largeur=34.0),
                   graisse=dict(centre=(252.0, 0.0, 72.0), droite=(0, 1, 0), largeur=26.0))
 
@@ -268,23 +266,11 @@ def _trait(pts, e=6.0):
 
 
 def _texte(s, x, y, h, gras=0.0, milieu=False, serre=1.0):
-    """Texte dans la police au trait du projet (police_trait.json) : bord gauche (ou milieu) x, ligne de base y, capitales de hauteur h, y vers le bas ; gras : épaisseur ajoutée."""
-    import json
-    import os
+    """fonderie_etiquettes._texte, avec : gras, épaisseur ajoutée ; milieu : x est le milieu du texte ; serre : largeur des lettres."""
+    import fonderie_etiquettes as fe
     from shapely import affinity
-    from shapely.geometry import LineString, Polygon
-    from shapely.ops import unary_union
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'blender', 'police_trait.json'), encoding='utf-8') as f:
-        G = json.load(f)
-    v = lambda *L: unary_union([LineString(q).buffer(0.47, cap_style=2) for q in L])
-    G['>'], G['×'] = {'l': 5.0, 'g': v([(0.5, 5.6), (4.5, 3.5), (0.5, 1.4)])}, {'l': 4.6, 'g': v([(0.6, 1.8), (4.0, 5.2)], [(0.6, 5.2), (4.0, 1.8)])}
-    k, out, X = h / 7.0, [], 0.0
-    for c in s:
-        if c == ' ':
-            X += 3.0 * k; continue
-        e = G[c]; q = e.get('g') or unary_union([Polygon(r[0], r[1:]).buffer(0) for r in e['c']])
-        out.append(affinity.translate(affinity.scale(q, k * serre, -k, origin=(0, 0)), X, 0)); X += (e['l'] + 0.9) * k * serre
-    t = affinity.translate(unary_union(out), x - (X / 2 if milieu else 0.0), y)
+    t = affinity.scale(fe._texte(s, 0.0, 0.0, h), serre, 1.0, origin=(0, 0))
+    t = affinity.translate(t, x - (t.bounds[2] / 2 if milieu else 0.0), y)
     return t.buffer(gras, quad_segs=3) if gras else t
 
 
@@ -308,6 +294,7 @@ def _arc(cx, cy, r, a0, a1, n=14):
 
 def dessin(nom):
     """(largeur, hauteur, matière du fond, fond, encre) ; formes shapely en unités de la figure agrandie, y vers le bas."""
+    from fonderie_etiquettes import BLANC
     from shapely.geometry import LineString, Point, box
     from shapely.ops import unary_union
     if nom == 'transport':                                                    # fig. 5 (a) : 350 × 346
@@ -346,15 +333,17 @@ def dessin(nom):
          [(114, 72), (108, 86)], [(132, 70), (134, 88), (164, 88), (166, 80)], [(148, 66), (154, 76)], [(178, 70), (188, 84)]]
     L += [_trait([(448 + x, 52 + 0.9 * y) for x, y in q], 8.5) for q in k]
     L += [_texte('Do not wipe out the grease', 62, 356, 38, 1.0, serre=0.95), _texte('applied to the ball screw', 62, 424, 38, 1.0, serre=0.95), _texte('spline.', 62, 492, 38, 1.0, serre=0.95)]
-    return W, H, JAUNE, fond, unary_union(L).intersection(fond)
+    jaune = dict(BLANC, pbrMetallicRoughness=dict(BLANC['pbrMetallicRoughness'], baseColorFactor=[0.90, 0.72, 0.012, 1]))
+    return W, H, jaune, fond, unary_union(L).intersection(fond)
 
 
 def etiquette(nom, decol=(0.12, 0.22)):
     """Deux prims (fond, encre) posées à plat : centre, axe « droite » de la lecture, z vers le haut."""
+    from faire_atelier_glb import NOIR_MARQUAGE
     from fonderie import _trianguler
     E = ETIQUETTES[nom]; W, H, mat, *formes = dessin(nom); k = E['largeur'] / W
     u, v = np.asarray(E['droite'], float), np.array([0.0, 0.0, 1.0]); n = np.cross(u, v); out = []
-    for g, d, m in zip(formes, decol, (mat, ENCRE)):
+    for g, d, m in zip(formes, decol, (mat, NOIR_MARQUAGE)):
         M = []
         for q in getattr(g, 'geoms', [g]):
             q = q.simplify(0.0009 * W)

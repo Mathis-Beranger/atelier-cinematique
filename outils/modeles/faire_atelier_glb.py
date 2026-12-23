@@ -207,7 +207,10 @@ def robot(chemin, plan, echelle=1.0):
 def lrmate():
     # Repères des groupes de l'atelier à q = 0 (build6R) : j1 (0,0,0) ; j2 (0,0,330) ; j3 (0,0,630) ; j4 (135,0,630) ; j5 = j6 (300,0,630)
     # Le LR Mate à q = 0 : J2 en (50,0,330), J3 en (50,0,660), J4 en (50,0,695), J5 en (385,0,695), bride à 80 mm de J5.
-    cw = lambda u: np.where(u < 20, u, 20 + (u - 20) * (48.5 - 20) / (80 - 20))          # nez du poignet : 20…80 → 20…48,5
+    # Nez du poignet : 20…80 → 20…48,5. La pente passe de 1 à 0,475 sans coin, de 10 à 30 (écart de 1,3 mm au plus avec la ligne brisée) : un coin y taillait en polygone le bout de la chape et le corps
+    # du poignet, ronds dans la CAO.
+    pente = (48.5 - 20) / (80 - 20)
+    cw = lambda u: np.where(u < 10, u, np.where(u < 30, u - (1 - pente) * (u - 10) ** 2 / 40, 20 + (u - 20) * pente))
     plan = {
         'base_link': (0, (0, 0, 0), None),
         # tourelle : le haut (moyeu de J2, à x = 50) glisse progressivement de −50 pour que l'axe 2 coupe l'axe 1
@@ -1385,6 +1388,37 @@ def _sous_peau(peau, plein):
     return peau[0], peau[1], F[dedans | (L < 1e-6)]
 
 
+def _peau_coulee(coulee, percages=(), fonds=()):
+    """Peau extérieure d'une coque tirée de la pièce coulée (fonderie_lrmate.py), à la place de celle de la CAO : ouverte comme elle. percages : [(forme, axe, sens, nz_min, garde)]
+    (percer_forme ; garde : fonction des centres des faces, ou None) ; fonds : [(axe, plan)], plats que la coque laisse ouverts. Rend la prim (P, N, F à plat, sans matière)."""
+    P, N, F = coulee[0], coulee[1], np.asarray(coulee[2], np.int64).reshape(-1, 3)
+    for axe, plan in fonds:
+        F = F[~(np.abs(P[F][:, :, axe] - plan) < 1e-3).all(1)]
+    for forme, axe, sens, nz, garde in percages:
+        F = np.asarray(F, np.int64).reshape(-1, 3)
+        k = np.ones(len(F), bool) if garde is None else garde(P[F].mean(1))
+        P, N, Fk = percer_forme(P, N, F[k], forme, axe=axe, sens=sens, nz_min=nz)
+        F = np.concatenate([np.asarray(Fk, np.int64).reshape(-1, 3), F[~k]])
+    e = _sous_maillage(P, N, np.asarray(F, np.int64).reshape(-1, 3), np.ones(len(F), bool))
+    return e[0], e[1], e[2].ravel()
+
+
+def _degager_lamages(inte, coulee, vis, appuis):
+    """Peau intérieure (P, N, F) d'une coque sans ce qui sort de la pièce coulée : les lamages refaits au rond (fonderie_lrmate.lamages) mordent de quelques dixièmes sur elle."""
+    from fonderie_lrmate import EVASEMENT, LAMAGE
+    P, N, F = _sous_peau(inte, (coulee[0], coulee[2]))
+    c = np.asarray(P)[np.asarray(F).reshape(-1, 3)]
+    dans = np.zeros(c.shape[:2], bool)
+    for a in appuis:
+        h = np.sign(a) * (c[..., 1] - a)                                        # hauteur au-dessus de l'appui
+        for x, z in vis:
+            dans |= (np.hypot(c[..., 0] - x, c[..., 2] - z) < LAMAGE + 0.6 + EVASEMENT * np.maximum(h, 0.0)) & (h > -1.5)
+    return P, N, np.asarray(F).reshape(-1, 3)[~dans.any(1)]
+
+
+COULEE = {'fonderie': True}                                    # extras d'une prim coulée : ses normales sont celles de la surface, elles ne se refont pas (normales_carters, finitions_lrmate)
+
+
 def _avec(peau, pieces):
     """Peau intérieure (P, N, F) d'une coque réunie à ses voiles et moyeux, sommets de même place et de même normale (à 18° près) réunis. Rend (P, N, F à plat)."""
     from carters import souder
@@ -1429,13 +1463,14 @@ LR_SERRE = 11.5                                      # rayon des serre-câbles �
 LR_S0_VOILE = dict(z=(140.0, 146.0), bord=84.0, alesage=38.6, vis=(41.0, 2.5, 30.0), rotule=150.0)
 
 
-def embase_lrmate(g):
+def embase_lrmate(g, coulee=None, couvercle=None):
     """Remplace le fût plein de l'embase du LR Mate (segment 0 des groupes g = {nom: prims}, modifiés en place) par une coque de fonderie, son couvercle
-    des piles et son panneau de connecteurs : voir le commentaire ci-dessus. Rend un résumé."""
+    des piles et son panneau de connecteurs : voir le commentaire ci-dessus. coulee : embase et semelle coulées (fonderie_lrmate.embase), qui donnent la peau extérieure ;
+    couvercle : fonction (empreinte) → couvercle coulé. Rend un résumé."""
     from shapely.geometry import Point, box
     from carters import contour_plan, extruder_axe, faces_dans_forme, normales_faces
     prim = lambda seg, nom: [p for p in g[seg] if p[3].get('name') == nom]
-    nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
+    nt = lambda L: sum(len(np.asarray(p[2]).ravel()) // 3 for p in L)
     jaune, acier = prim('seg0', 'jaune_fanuc')[0], prim('seg4', 'acier')[0][3]
     vis = prim('seg0', 'vis_acier')[0]
     P, N, F = jaune[0], jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
@@ -1481,14 +1516,25 @@ def embase_lrmate(g):
     tetes = [tete_chc((x, y, z1), (0, 0, 1), 4.25, 5.0) for x, y in vis6]
     dedans = _avec(inte, [voile])
     T = _assembler([(np.asarray(t[0]), np.asarray(t[1]), np.asarray(t[2]).reshape(-1, 3)) for t in tetes])
-    fut = [(ext[0], ext[1], ext[2].ravel(), jaune[3]), (*dedans, FONTE), (T[0], T[1], T[2].ravel(), VIS_ACIER)]
+    peau = (ext[0], ext[1], ext[2].ravel(), jaune[3])
+    if coulee is not None:
+        from fonderie import couper_net, ecarter, recoudre
+        Pk = ecarter(coulee[0], 2, LR_SEMELLE_Z)
+        sem = recoudre(*couper_net(Pk, coulee[1], coulee[2], 2, LR_SEMELLE_Z, -1))
+        haut = garder(*couper(Pk, coulee[1], coulee[2], LR_SEMELLE_Z, axe=2), lambda c: c[:, 2] > LR_SEMELLE_Z)
+        peau = (*_peau_coulee(haut, [(fen_c, 1, +1, 0.3, lambda c: c[:, 1] > 85.0), (fen_p, 0, -1, 0.3, lambda c: c[:, 0] < -98.0), (poche, 2, +1, 0.3, None), (goup, 2, +1, 0.3, None)]), jaune[3], COULEE)
+    fut = [peau, (*dedans, FONTE), (T[0], T[1], T[2].ravel(), VIS_ACIER)]
     # ----- couvercle et panneau : prismes des empreintes
     cp = extruder_axe(cov, 1, LR_COUV_FOND, 92.0)
     yr, zr, rr = LR_RACCORDS
     pp = _voile(pan, [((yr, z), rr) for z in zr], 0, LR_PAN_FACE, LR_PAN_FOND)
     couv = [(cp[0], cp[1], cp[2].ravel(), jaune[3])]
+    if couvercle is not None:
+        q = couvercle(cov, LR_COUV_FOND, 92.0); couv = [(q[0], q[1], np.asarray(q[2]).ravel(), jaune[3], COULEE)]
+        jp = extruder_axe(fen_c.buffer(-0.02, join_style=2).difference(cov.buffer(0.02, join_style=2)), 1, LR_COUV_FOND + 0.5, 91.2)        # tranche du joint A290-7142-X249, dans le jour du couvercle
+        couv.append((jp[0], jp[1], np.asarray(jp[2]).ravel(), CAOUTCHOUC))
     panneau = [(pp[0], pp[1], pp[2].ravel(), jaune[3]), (Pq, Nq, Fq.ravel(), acier), (vis[0], vis[1], np.asarray(vis[2]).ravel(), vis[3])]
-    g['seg0'] = [(sem[0], sem[1], sem[2].ravel(), jaune[3])]
+    g['seg0'] = [(sem[0], sem[1], np.asarray(sem[2]).ravel(), jaune[3], *([COULEE] if coulee is not None else []))]
     g['embase'], g['couv_piles'], g['panneau_conn'] = fut, couv, panneau
     return f'embase {nt(fut)} tri, couvercle {nt(couv)}, panneau {nt(panneau)}, semelle {nt(g["seg0"])}'
 
@@ -1524,6 +1570,7 @@ LR_J4_CLOISON = dict(x=(36.0, 39.5, 46.3), z=35.0, z0=1.0, centrage=25.05, passa
 LR_J4_PALIER = dict(r=(23.5, 27.0), x=(77.5, 86.0), trou=18.2)
 LR_J3_FENTE = 0.7                                    # jour entre les lèvres du carter et du couvercle (joint torique comprimé entre les deux, déduit)
 LR_J3_JOINT = 1.2                                    # rayon de la section du joint torique (φ 2,4, déduit)
+NOIR_MARQUAGE = {'name': 'noir_marquage', 'pbrMetallicRoughness': {'baseColorFactor': [0.012, 0.012, 0.013, 1], 'metallicFactor': 0.0, 'roughnessFactor': 0.4}, 'sans_atlas': True}
 CAOUTCHOUC = {'name': 'caoutchouc', 'pbrMetallicRoughness': {'baseColorFactor': [0.02, 0.02, 0.022, 1], 'metallicFactor': 0.0, 'roughnessFactor': 0.72}, 'sans_atlas': True}
 
 
@@ -1550,7 +1597,7 @@ def _tube_boucle(pts, rayon, n=10):
     return P.reshape(-1, 3), N_.reshape(-1, 3), F
 
 
-def carter_j3_lrmate(g):
+def carter_j3_lrmate(g, coulee=None):
     """Remplace le carter plein de l'axe 3 du LR Mate (segment 3 des groupes g, modifiés en place) par une coque, son couvercle arrière et son joint torique : voir le commentaire
     ci-dessus. On coupe le volume plein au plan de joint (repère tourné de 10° autour de y : le plan devient x' = −d), on ferme chaque moitié par un plat, puis on creuse
     chacune (coque, fond = le plat) : le chant de la paroi reste dans le plan de joint et rejoint exactement les deux peaux. Rend un résumé."""
@@ -1559,7 +1606,7 @@ def carter_j3_lrmate(g):
     from shapely.geometry import LineString, Point, box
     from shapely.ops import polygonize, unary_union
     jaune = [p for p in g['seg3'] if p[3].get('name') == 'jaune_fanuc'][0]
-    nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
+    nt = lambda L: sum(len(np.asarray(p[2]).ravel()) // 3 for p in L)
     c10, s10 = np.cos(np.radians(LR_J3_ANGLE)), np.sin(np.radians(LR_J3_ANGLE))
     d = LR_J3_COUPE
     P, N = _tourner_y(jaune[0], jaune[1], LR_J3_ANGLE)
@@ -1591,7 +1638,16 @@ def carter_j3_lrmate(g):
         Pe, Ne = _tourner_y(e[0], e[1], -LR_J3_ANGLE)
         Pi, Ni = _tourner_y(i[0], i[1], -LR_J3_ANGLE)
         ee = _sous_maillage(Pe, Ne, np.asarray(e[2], np.int64).reshape(-1, 3), np.ones(len(e[2]), bool))
-        morceaux[nom] = [(ee[0], ee[1], ee[2].ravel(), jaune[3]), (Pi, Ni, np.asarray(i[2], np.int64).ravel(), FONTE)]
+        peau = (ee[0], ee[1], ee[2].ravel(), jaune[3])
+        if coulee is not None:                                                  # même découpe sur la pièce coulée : flanc, plan de joint, ouvertures
+            from fonderie import couper_net
+            Pk, Nk = _tourner_y(coulee[0], coulee[1], LR_J3_ANGLE)
+            Pk, Nk, Fk = couper_net(Pk, Nk, coulee[2], 1, LR_J3_FLANC, +1)
+            plan, cote = (-da, +1) if nom == 'corps' else (-db, -1)
+            m = couper_net(Pk, Nk, Fk, 0, plan, cote)
+            trous = [(f_y, 1, +1, 0.3, None), (f_bu, 1, +1, 0.3, None), (f_av, 0, +1, 0.3, None), (f_c, 1, -1, 0.3, None)] if nom == 'corps' else []
+            q = _peau_coulee(m, trous, [(0, plan)]); peau = (*_tourner_y(q[0], q[1], -LR_J3_ANGLE), q[2], jaune[3], COULEE)
+        morceaux[nom] = [peau, (Pi, Ni, np.asarray(i[2], np.int64).ravel(), FONTE)]
     # ----- joint torique : au milieu de la paroi, suivant le contour du plan de joint
     seg = trimesh.intersections.mesh_plane(trimesh.Trimesh(P, F, process=False), np.array([1.0, 0, 0]), np.array([-d, 0, 0]))
     poly = max(polygonize(unary_union([LineString(np.round(s_[:, 1:], 4)) for s_ in seg])), key=lambda q: q.area)       # section du volume plein, repère (y, z')
@@ -1643,11 +1699,11 @@ LR_AB_JOUE = ((0.0, 165.0), 15.0)                                               
 LR_AB_PALIER = ((0.0, 165.0), 13.0)                                                             # ((z, x), rayon) : alésage du roulement 61803, sans jeu
 
 
-def avant_bras_lrmate(g):
+def avant_bras_lrmate(g, coulee=None, lettres=None):
     """Remplace l'avant-bras plein du LR Mate (segment 4 des groupes g, modifiés en place) par une coque percée des trois passages ci-dessus. Rend un résumé."""
     from shapely.geometry import Point
     jaune = [p for p in g['seg4'] if p[3].get('name') == 'jaune_fanuc'][0]
-    nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
+    nt = lambda L: sum(len(np.asarray(p[2]).ravel()) // 3 for p in L)
     P, N, F = jaune[0], jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
     Pc, Nc, Fc = couper(P, N, F, LR_AB_COUPE, axe=0)
     plein = fermer(*garder(Pc, Nc, Fc, lambda c: c[:, 0] > LR_AB_COUPE), 0, LR_AB_COUPE, -1)
@@ -1667,7 +1723,11 @@ def avant_bras_lrmate(g):
     ext, inte = coque(Pb, Nb, Fb, LR_EP, trous=[(0, f_ar), (1, f_jo), (1, f_pa)], cone=0.4, dedans=(plein[0], plein[2]))
     inte = _sous_peau(inte, (plein[0], plein[2]))
     e = _sous_maillage(ext[0], ext[1], np.asarray(ext[2], np.int64).reshape(-1, 3), np.ones(len(ext[2]), bool))
-    g['avant_bras'] = [(e[0], e[1], e[2].ravel(), jaune[3]), (inte[0], inte[1], np.asarray(inte[2], np.int64).ravel(), FONTE)]
+    peau = [(e[0], e[1], e[2].ravel(), jaune[3])]
+    if coulee is not None:
+        peau = [(*_peau_coulee(coulee, [(f_ar, 0, -1, 0.3, None), (f_jo, 1, +1, 0.3, lambda c: c[:, 1] < 0), (f_pa, 1, -1, 0.3, lambda c: c[:, 1] > 0)]), jaune[3], COULEE),
+                (lettres[0], lettres[1], lettres[2].ravel(), NOIR_MARQUAGE)]
+    g['avant_bras'] = [*peau, (inte[0], inte[1], np.asarray(inte[2], np.int64).ravel(), FONTE)]
     g['seg4'] = [p for p in g['seg4'] if p[3].get('name') != 'jaune_fanuc']
     return f'avant-bras {nt(g["avant_bras"])} tri'
 
@@ -1719,11 +1779,11 @@ def _vis_du_nez(seg5):
     return vis
 
 
-def poignet_lrmate(g):
+def poignet_lrmate(g, couler=None):
     """Remplace le poignet plein du LR Mate (segment 5 des groupes g, modifiés en place) par une coque rognée et percée comme ci-dessus. Rend un résumé."""
     from shapely.geometry import Point
     jaune = [p for p in g['seg5'] if p[3].get('name') == 'jaune_fanuc'][0]
-    nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
+    nt = lambda L: sum(len(np.asarray(p[2]).ravel()) // 3 for p in L)
     P, N, F = jaune[0].copy(), jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
     x0, x1, rl, rb = LR_PG_LAMAGE
     r = np.hypot(P[:, 1], P[:, 2])
@@ -1731,6 +1791,7 @@ def poignet_lrmate(g):
     levre = (P[:, 0] > x0 - 0.1) & (P[:, 0] < x1) & (r > rl - 0.1) & (r < rb + 0.1)
     P[levre, 1:] *= ((rb + LR_PG_JEU_BRIDE) / r[levre])[:, None]
     P[fond, 0] = x0 - LR_PG_JEU_BRIDE
+    coulee = couler(P, N, F) if couler else None                                  # avant de rogner : les faces rognées gardent leur arête nette
     for s in (+1, -1):
         Pc, Nc, Fc = couper(P, N, np.asarray(F, np.int64).reshape(-1, 3), s * LR_PG_RAS, axe=1)
         P, N, F = fermer(*garder(Pc, Nc, Fc, lambda c: s * c[:, 1] < LR_PG_RAS), 1, s * LR_PG_RAS, s)
@@ -1747,6 +1808,13 @@ def poignet_lrmate(g):
         Fb = np.concatenate([np.asarray(Fo, np.int64).reshape(-1, 3), Fb[~cote]])
     ext, inte = coque(Pb, Nb, Fb, LR_EP, trous=[(0, f_nez), (1, f_csf), (1, f_ar6)], cone=0.4, dedans=(plein[0], plein[2]))
     e = _sous_maillage(ext[0], ext[1], np.asarray(ext[2], np.int64).reshape(-1, 3), np.ones(len(ext[2]), bool))
+    peau = (e[0], e[1], e[2].ravel(), jaune[3])
+    if coulee is not None:
+        from fonderie import couper_net
+        q = coulee
+        for s in (+1, -1):
+            q = couper_net(*q[:3], 1, s * LR_PG_RAS, -s)
+        peau = (*_peau_coulee(q, [(f_nez, 0, +1, 0.3, None), (f_csf, 1, -1, 0.3, lambda c: c[:, 1] < 0), (f_ar6, 1, +1, 0.3, lambda c: c[:, 1] > 0)]), jaune[3], COULEE)
     (xa, xb), rl = LR_PG_LOGEMENT6
     Pi = np.array(inte[0], float)
     W0 = souder(Pi)                                                              # les sommets soudés bougent ensemble (sinon deux copies voisines changent de case)
@@ -1763,7 +1831,7 @@ def poignet_lrmate(g):
     rep = np.zeros((int(W0.max()) + 1, 3)); rep[W0] = Pi
     inte = _sous_peau((rep[W0], inte[1], inte[2]), (plein[0], plein[2]))
     dedans = _assembler([inte, _vers(revolution((0.0, 0.0), LR_PG_CUVETTE, 48), (0, 0, 0), (0, 1, 0)), _vers(revolution((0.0, 0.0), LR_PG_MOYEU, 32), (0, 0, 0), (0, 1, 0))])
-    g['poignet'] = [(e[0], e[1], e[2].ravel(), jaune[3]), (dedans[0], dedans[1], dedans[2].ravel(), FONTE)]
+    g['poignet'] = [peau, (dedans[0], dedans[1], dedans[2].ravel(), FONTE)]
     g['seg5'] = [p for p in g['seg5'] if p[3].get('name') != 'jaune_fanuc']
     return f'poignet {nt(g["poignet"])} tri'
 
@@ -1794,24 +1862,24 @@ LR_S1_MOYEU = dict(face=168.0, disque=5.5, fut=(40.0, 44.0), voile=(196.0, 200.0
 LR_S1_FOURREAU = dict(r=(40.4, 43.5, 47.0), y=(-111.0, -108.0, -10.0, 2.0), secteurs=((-55.0, 48.0, 0), (48.0, 132.0, 1), (132.0, 235.0, 0)))
 
 
-def tourelle_lrmate(g):
+def tourelle_lrmate(g, coulee=None):
     """Remplace la tourelle pleine du LR Mate (segment 1 des groupes g, modifiés en place) par une coque de 3,2 mm, ouverte sous le plan de joint z = 170 et percée
     des passages LR_TOUR_OREILLE et LR_TOUR_PASSAGE. La CAO est réparée d'abord (orienter, reparer_trous). Groupe `tourelle`. Rend un résumé."""
     from shapely.geometry import Point
     jaune = [p for p in g['seg1'] if p[3].get('name') == 'jaune_fanuc'][0]
-    nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
+    nt = lambda L: sum(len(np.asarray(p[2]).ravel()) // 3 for p in L)
     P, N, F = jaune[0], jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
     F = orienter(P, F)[0]
     P, N, F = reparer_trous(P, N, F)                             # comblements déjà dans le bon sens
     Pb, Nb, Fb = P, N, F
-    trous = []
+    trous, percages = [], []
     for ((zc, xc), ro), signe in ((LR_TOUR_OREILLE, -1), (LR_TOUR_PASSAGE, +1)):
         f = Point(zc, xc).buffer(ro + LR_J3_JEU, quad_segs=16)
         Fb = np.asarray(Fb, np.int64).reshape(-1, 3)
         cote = signe * Pb[Fb].mean(1)[:, 1] > 0                     # une oreille à la fois : sa paroi intérieure regarde vers l'autre (sens −signe)
         Pb, Nb, Fo = percer_forme(Pb, Nb, Fb[cote], f, axe=1, sens=-signe)
         Fb = np.concatenate([np.asarray(Fo, np.int64).reshape(-1, 3), Fb[~cote]])
-        trous.append((1, f))
+        trous.append((1, f)); percages.append((f, 1, -signe, 0.3, lambda c, signe=signe: (signe * c[:, 1] > 0) & (np.abs(c[:, 1]) < 82.0)))      # la paroi intérieure seule, pas le joint du couvercle
     ext, inte = coque(Pb, Nb, Fb, LR_EP, fond=(2, -1, LR_TOUR_FOND), trous=trous, cone=0.4, dedans=(P, F))
     inte = _sous_peau(inte, (P, F))
     e = _sous_maillage(ext[0], ext[1], np.asarray(ext[2], np.int64).reshape(-1, 3), np.ones(len(ext[2]), bool))
@@ -1823,9 +1891,15 @@ def tourelle_lrmate(g):
     vis8 = [(rv * np.cos(np.radians(av + 45 * k)), rv * np.sin(np.radians(av + 45 * k))) for k in range(8)]
     lx, ly, ye, zp = M['ergot']
     rot = np.sqrt(LR_SERRE ** 2 - ((z1 - z0) / 2) ** 2)
+    contour = _section(P, F, 2, z0).intersection(_section(P, F, 2, z1)).buffer(-LR_EP / 2)
+    if coulee is not None:                                                      # le voile s'arrête avant le lamage du bas du couvercle, refait plus large
+        from fonderie_lrmate import TOURELLE_APPUI, TOURELLE_VIS
+        for x, z in TOURELLE_VIS:
+            if abs(z - (z0 + z1) / 2) < 14.0:
+                contour = contour.difference(box(x - 8.5, -130.0, x + 8.5, TOURELLE_APPUI + 3.5))
     pieces = [_voile(Point(0, 0).buffer(r0 + 0.2, quad_segs=16), [((0, 0), 6.5)] + [(c, tv) for c in vis8], 2, zf, zd),
               revolution((0.0, 0.0), [(r0, zf), (r1, zf), (r1, z1), (r0, z1)], 64),
-              _voile(_section(P, F, 2, z0).intersection(_section(P, F, 2, z1)).buffer(-LR_EP / 2), [((0, 0), r1 - 0.2), (LR_GAINE, rot)], 2, z0, z1),
+              _voile(contour, [((0, 0), r1 - 0.2), (LR_GAINE, rot)], 2, z0, z1),
               _voile(box(-lx / 2, ye - ly / 2, lx / 2, ye + ly / 2).buffer(1.5, quad_segs=4), [], 2, zp, z0 + 0.2)]
     (rc, ri, re), (yf, yh, yc, yb) = V['r'], V['y']
     for a0, a1, haut in V['secteurs']:                                          # angles comptés de +x vers +z ; _axe_y retourne le sens de z
@@ -1833,7 +1907,11 @@ def tourelle_lrmate(g):
         pieces.append(_axe_y(_secteur([(ri, fond), (re, fond), (re, yb), (rc, yb), (rc, yc), (ri, yc)], -a1, -a0, max(6, int((a1 - a0) / 6))), 0.0, LR_TOUR_PASSAGE[0][0]))
     tetes = [tete_chc((x, y, zd), (0, 0, 1), 4.25, 5.0) for x, y in vis8]
     T = _assembler([(np.asarray(t[0]), np.asarray(t[1]), np.asarray(t[2]).reshape(-1, 3)) for t in tetes])
-    g['tourelle'] = [(e[0], e[1], e[2].ravel(), jaune[3]), (*_avec(inte, pieces), FONTE), (T[0], T[1], T[2].ravel(), VIS_ACIER)]
+    peau = (e[0], e[1], e[2].ravel(), jaune[3])
+    if coulee is not None:
+        peau = (*_peau_coulee(coulee, percages, [(2, LR_TOUR_FOND)]), jaune[3], COULEE)
+        inte = _degager_lamages(inte, coulee, TOURELLE_VIS, (TOURELLE_APPUI,))
+    g['tourelle'] = [peau, (*_avec(inte, pieces), FONTE), (T[0], T[1], T[2].ravel(), VIS_ACIER)]
     g['seg1'] = [p for p in g['seg1'] if p[3].get('name') != 'jaune_fanuc']
     return f'tourelle {nt(g["tourelle"])} tri'
 
@@ -1864,24 +1942,24 @@ LR_B1_JOUE = ((300.0, 0.0), LR_PASSE_CABLE)                                     
 LR_B1_MOTEUR = ((0.0, 0.0), 48.0)                                                                          # ((z, x), rayon), plan y = −85,4
 
 
-def bras1_lrmate(g):
+def bras1_lrmate(g, coulee=None):
     """Remplace le bras 1 plein du LR Mate (segment 2 des groupes g, modifiés en place) par une coque de 3,2 mm percée des quatre passages ci-dessus. Groupe `bras1`. Rend un résumé."""
     from shapely.geometry import Point
     jaune = [p for p in g['seg2'] if p[3].get('name') == 'jaune_fanuc'][0]
-    nt = lambda L: sum(len(np.asarray(f).ravel()) // 3 for _, _, f, _ in L)
+    nt = lambda L: sum(len(np.asarray(p[2]).ravel()) // 3 for p in L)
     P, N, F = jaune[0], jaune[1], np.asarray(jaune[2], np.int64).reshape(-1, 3)
     # (forme, axe, sens, nz_min, côté) ; côté +1 (−1) : seules les faces de y > 0 (y < 0)
     rond = lambda c: Point(*c[0]).buffer(c[1], quad_segs=16)
     formes = [(rond(LR_B1_PASSAGE), 1, +1, 0.3, 0), (rond(LR_B1_JOUE), 1, -1, 0.3, +1), (rond(LR_B1_MOTEUR), 1, -1, 0.3, -1), (rond(LR_B1_LOGEMENT), 1, +1, 0.3, -1)]
     Pb, Nb, Fb = P, N, F
-    trous = []
+    trous, percages = [], []
     for f, axe, sens, nz, cote in formes:
         f = f.buffer(LR_J3_JEU, quad_segs=8)
         Fb = np.asarray(Fb, np.int64).reshape(-1, 3)
         k = Pb[Fb].mean(1)[:, 1] * cote >= 0
         Pb, Nb, Fk = percer_forme(Pb, Nb, Fb[k], f, axe=axe, sens=sens, nz_min=nz)
         Fb = np.concatenate([np.asarray(Fk, np.int64).reshape(-1, 3), Fb[~k]])
-        trous.append((axe, f))
+        trous.append((axe, f)); percages.append((f, axe, sens, nz, lambda c, cote=cote: (c[:, 1] * cote >= 0) & (np.abs(c[:, 1]) < 90.0)))       # sans les lèvres des joints, à y ±92,5
     ext, inte = coque(Pb, Nb, Fb, LR_EP, trous=trous, cone=0.4, dedans=(P, F))
     inte = _sous_peau(inte, (P, F))
     e = _sous_maillage(ext[0], ext[1], np.asarray(ext[2], np.int64).reshape(-1, 3), np.ones(len(ext[2]), bool))
@@ -1902,7 +1980,12 @@ def bras1_lrmate(g):
     tetes = [tete_chc((22.0 * np.cos(np.radians(60 * k)), -89.5, a2 + 22.0 * np.sin(np.radians(60 * k))), (0, -1, 0), 2.75, 3.0) for k in range(6)]      # M3 : couronne du CSF-14
     tetes += [tete_chc((x, y0 + 0.8, z), (0, 1, 0), 4.25, y1 - y0 - 0.9) for z, x in vis8]
     T = _assembler([(np.asarray(t[0]), np.asarray(t[1]), np.asarray(t[2]).reshape(-1, 3)) for t in tetes])
-    g['bras1'] = [(e[0], e[1], e[2].ravel(), jaune[3]), (*_avec(inte, pieces), FONTE), (T[0], T[1], T[2].ravel(), VIS_ACIER)]
+    peau = (e[0], e[1], e[2].ravel(), jaune[3])
+    if coulee is not None:
+        from fonderie_lrmate import BRAS1_APPUI, BRAS1_VIS
+        peau = (*_peau_coulee(coulee, percages), jaune[3], COULEE)
+        inte = _degager_lamages(inte, coulee, BRAS1_VIS, (-BRAS1_APPUI, BRAS1_APPUI))
+    g['bras1'] = [peau, (*_avec(inte, pieces), FONTE), (T[0], T[1], T[2].ravel(), VIS_ACIER)]
     g['seg2'] = [p for p in g['seg2'] if p[3].get('name') != 'jaune_fanuc']
     return f'bras 1 {nt(g["bras1"])} tri'
 
@@ -1919,6 +2002,8 @@ def _teindre(prims, test, mat):
     """Passe à la matière mat les faces jaunes d'une liste de prims dont le centre vérifie test(centres) ; rend la liste."""
     out = []
     for p in prims:
+        if len(p) > 4 and p[4].get('fonderie'):                                        # peau coulée : la CAO y a déjà perdu ses prises
+            out.append(p); continue
         F = np.asarray(p[2], np.int64).reshape(-1, 3)
         k = test(p[0][F].mean(1)) if p[3].get('name') == 'jaune_fanuc' else np.zeros(len(F), bool)
         for q, m in ((~k, p[3]), (k, mat)):
@@ -2008,10 +2093,10 @@ def finitions_lrmate(g):
         g['seg0'] = _teindre(g['seg0'], lambda c: (c[:, 0] < LR_PAN_FACE - 0.05) & (c[:, 2] > LR_SEMELLE_Z), acier)
     seg = 'tourelle' if 'tourelle' in g else 'seg1'
     for i, p in enumerate(g[seg]):
-        if p[3].get('name') == 'jaune_fanuc':
+        if p[3].get('name') == 'jaune_fanuc' and len(p) == 4:
             F = orienter(p[0], np.asarray(p[2], np.int64).reshape(-1, 3))[0] if seg == 'seg1' else p[2]
             g[seg][i] = (*_peau_nette(p[0], p[1], F), p[3])
-    return f'finitions : {len(F)} faces de tourelle, {sum(len(f) for _, _, f in L)} de visserie et de bouchons'
+    return f'finitions : {sum(len(f) for _, _, f in L)} de visserie et de bouchons'
 
 def sr3ia_3r():
     # Échelle 0,75 ; bras 150 → 170 et 150 → 130 ; la bride (tool0) est figée à 70 mm au-dessus de la feuille.
@@ -2499,16 +2584,21 @@ def principal(qualite='autonome', seuls=None):
     if veut('r6'):
         brut6 = sg(lrmate())
         print(f"  visserie du LR Mate : {poser_vis(brut6, ('jaune_fanuc',), axe_encoches=1, encoche=dict(aire_max=125.0, rmax=9.0, paroi=0.38))} vis")      # avant l'occlusion : les têtes l'ont aussi
+        import fonderie_lrmate as fl
+        coulees = fl.couler_lrmate(brut6, qualite)                          # peaux extérieures en pièces coulées ; une pièce refusée garde celle de la CAO
         if site:
-            print('  ' + embase_lrmate(brut6))
-            print('  ' + tourelle_lrmate(brut6))
-            print('  ' + bras1_lrmate(brut6))
-            print('  ' + carter_j3_lrmate(brut6))
-            print('  ' + avant_bras_lrmate(brut6))
-            print('  ' + poignet_lrmate(brut6))
+            print('  ' + embase_lrmate(brut6, coulees.get('embase'), coulees.get('couv_piles')))
+            print('  ' + tourelle_lrmate(brut6, coulees.get('tourelle')))
+            print('  ' + bras1_lrmate(brut6, coulees.get('bras1')))
+            print('  ' + carter_j3_lrmate(brut6, coulees.get('carter_j3')))
+            print('  ' + avant_bras_lrmate(brut6, coulees.get('avant_bras'), coulees.get('lettres')))
+            print('  ' + poignet_lrmate(brut6, coulees.get('poignet')))
+        else:
+            print('  ' + fl.poser_pleins(brut6, coulees))
+        print('  ' + fl.etiqueter(brut6))
         print('  ' + finitions_lrmate(brut6))
         print('  ' + normales_carters(brut6))
-        r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0, courbes=CARTERS, reglages={'jaune_fanuc': (8.0, 0.15), 'acier': (4.5, 0.3), 'vis_acier': (4.5, 0.3), 'fonte_brute': (45.0, 0.45)})      # l'occlusion fine est dans l'atlas
+        r6 = avec_occlusion(brut6, 90, places=P6, sol=0.0, courbes=CARTERS, reglages={'jaune_fanuc': (5.5, 0.18), 'acier': (4.5, 0.3), 'vis_acier': (4.5, 0.3), 'fonte_brute': (45.0, 0.45)})      # l'occlusion fine est dans l'atlas
     else:
         r6 = {}
     if veut('scara'):
@@ -2560,7 +2650,7 @@ def principal(qualite='autonome', seuls=None):
         assert embree, '--seuls demande trimesh et embreex'
     marq = lambda m, *a, **k: marquage(m, *a, **k) if any(m is x and veut(n) for x, n in ((r6, 'r6'), (scara, 'scara'), (r3, 'r3'))) else None
     for s in (-1, 1):
-        if veut('r6'):
+        if veut('r6') and not any(p[3].get('name') == 'noir_marquage' for p in r6.get('avant_bras', r6['seg4'])):      # avant-bras coulé : lettres déjà posées (fonderie_lrmate.lettres)
             lettrage(r6, 'avant_bras' if 'avant_bras' in r6 else 'seg4', s, 3, 141, -6.5, 6.5)  # « FANUC Robot LR Mate » : relief du modèle CAO, peint
         if not embree:
             continue
@@ -2573,7 +2663,6 @@ def principal(qualite='autonome', seuls=None):
         # étiquette du LR Mate : au bas du flanc −y de l'embase, sur le pan incliné de 26,5° ([FANUC-LR] p. p-2) ; désignations des orifices d'air, sur l'avant-bras (fig. 5.1 (b))
         marq(r6, 'embase' if 'embase' in r6 else 'seg0', (-187.8, -344.5, 40), (0.4462, 0.8949, 0), (0, 0, 1), 60, 24, '@plaque:r6', '#ffffff', decol=0.35)
         marq(r6, 'avant_bras' if 'avant_bras' in r6 else 'seg4', (-2, 15, 400), (0, 0, -1), (0, 1, 0), 50, 40, '@orifices', '#17181A')
-        marq(r6, 'tourelle' if 'tourelle' in r6 else 'seg1', (-14, -400, 280), (0, 1, 0), (0, 0, 1), 34, 30, '@danger', '#ffffff')
         marq(r3, 'socle' if 'socle' in r3 else 'seg0', (-44.7, -400, 52), (0, 1, 0), (0, 0, 1), 19, 9.5, '@plaque:r3', '#ffffff', decol=0.35)
         marq(r3, 'socle' if 'socle' in r3 else 'seg0', (-44.7, -400, 78), (0, 1, 0), (0, 0, 1), 17, 15.3, '@danger', '#ffffff')
     # occlusion des sommets des organes : portée et longueur d'arête au-delà de laquelle on recoupe (QUALITES) ; le réducteur harmonique,
@@ -2600,6 +2689,10 @@ def principal(qualite='autonome', seuls=None):
             for p in prims:
                 if len(p) > 4 and 'ao' in p[4]:
                     p[4]['ao'] = AO_ORGANE + (1 - AO_ORGANE) * p[4]['ao']
+    if veut('r6'):                                                 # après la cuisson, où l'occlusion des sommets donne leur place aux faces cachées
+        for p in (p for L in cuits['r6'].values() for p in L):
+            if p[3].get('name') == 'jaune_fanuc' and len(p) > 4 and 'ao' in p[4]:
+                a = p[4]['ao']; p[4]['ao'] = a + 0.35 * (1 - a) * ss(0.05, 0.25, a)      # lamages : l'ombre d'un sommet, plus large que celle de l'atlas, noircissait la lèvre ; un jour entre deux pièces (près de 0) reste noir
     modeles = [(k, cuits[k]) for k in ROBOTS if veut(k)] + [(k, cuits[k]) for k, _ in organes]
     for k, c in cartes.items():
         print(f'  cartes {k:6s} : normales {len(c["normales"]) / 1e6:.2f} Mo, occlusion {len(c["occlusion"]) / 1e6:.2f} Mo')

@@ -104,7 +104,7 @@ class CartesDansLeGlb(unittest.TestCase):
                 if m['name'].startswith('decal|'):
                     self.assertNotIn('normalTexture', m)
                     continue
-                if m['name'] in ('caoutchouc', 'etiquette_blanche', 'etiquette_jaune') or m['name'].split('#')[0] == 'noir_marquage' and 'normalTexture' not in m:                        # joints des carters (CAOUTCHOUC de faire_atelier_glb.py, « sans_atlas ») : occlusion par sommet
+                if m['name'].split('#')[0] in ('caoutchouc', 'noir_marquage') or modele in ('r6', 'scara') and m['name'].split('#')[0] == 'etiquette':                        # joints des carters (CAOUTCHOUC de faire_atelier_glb.py, « sans_atlas ») : occlusion par sommet ; étiquettes et marquages en géométrie
                     self.assertNotIn('occlusionTexture', m)
                     continue
                 sans = tuple(registre.get('organes', registre).get(modele, {}).get('sans_atlas') or ())

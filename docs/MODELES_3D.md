@@ -663,3 +663,26 @@ Limites : la forme de ces marches reste (0,5 mm au plus), seule leur ombre dispa
 les trois FANUC, pas tirés d'un article.
 
 Régénérer : `faire_atelier_glb.py --qualite site --seuls r6,scara,r3`, puis `faire_atelier_glb.py` (autonome).
+
+## Pièces coulées (2026-12-23) : `fonderie.py`
+
+La CAO publique du LR Mate a des arêtes coupées au rasoir, des lamages en polygones et des surfaces mal cousues. Une carte de normales ne corrige pas une forme : la peau extérieure de
+chaque carter est refaite comme une pièce de fonderie, avant la coque creuse, l'occlusion et l'atlas.
+
+- **`fonderie.couler`** (étape Blender : `fonderie_blender.py`) part d'un volume plein et **fermé**. Il devient un champ de distance signé (OpenVDB, pas de 0,35 mm) ; une ouverture arrondit les
+  arêtes saillantes, une fermeture les angles rentrants ; la peau est retriangulée, allégée, et chaque sommet revient sur la surface. Congés obtenus, mesurés sur une équerre : **1,0 et 1,5 mm** (DÉDUITS :
+  FANUC ne publie pas les siens). La normale d'un sommet est celle de la CAO lissée là où la pièce la suit, celle du champ dans un congé : les facettes d'origine ne se voient plus dans les reflets.
+- **Réparer puis usiner** : `plus` (solides ajoutés), `bouchages` (creux en dents de scie comblés), `lissages` (plis locaux), puis `moins` (solides retirés : un lamage repercé au rond), puis les congés.
+- **Refus** (`fonderie.Refus`) : peau reçue trouée, volume changé de plus de 1,5 %, boîte déplacée de plus de 0,3 mm, arête libre à la sortie. La chaîne l'annonce et garde l'ancienne peau de la pièce.
+- **Joints au trait, après la coulée** : un champ au pas de 0,35 mm ne dessine pas une fente de 0,6 mm. `rainure` (plan de joint d'un couvercle), `rainure_plane` (plaque affleurante), `trou`,
+  `couper_net` : lèvres nettes, peau toujours fermée.
+- Cache : `glb_realiste/_fonderie/<pièce>_<empreinte>.npz`. Tests : `test_fonderie.py`.
+
+**LR Mate** (`fonderie_lrmate.py`) : embase et semelle, tourelle, bras 1, carter J3, avant-bras, poignet, couvercle des piles. Les couvercles rapportés que la CAO fond dans les carters ont retrouvé leur ligne de
+joint, lue dans [FANUC-LR] (B-83494EN/06) fig. 3.1 (a) et 7.3.2 : flanc −y de la tourelle, joues du bras 1, flancs de l'avant-bras. Le lettrage en relief est arasé avant la coulée et reposé net. La peau **intérieure** des
+coques du site vient toujours de la CAO : organes, vis et audits n'ont pas bougé. Étiquette de transport du § 4 : `fonderie_etiquettes.py`, en géométrie.
+
+**Fichier autonome** : mêmes pièces, moins de triangles (`TRIANGLES`). **PC faible** : rien de plus à demander ; il reçoit la peau de base, seule une machine forte la recoupe (`extras.courbe`), et l'atlas de 4096 px du site
+est réduit à la lecture comme avant.
+
+Pour un autre robot : écrire son `fonderie_<robot>.py` sur le modèle de celui-ci, et passer les peaux coulées aux fonctions de coque (`_peau_coulee` de `faire_atelier_glb.py`).
