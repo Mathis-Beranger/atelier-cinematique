@@ -26,7 +26,7 @@ html.insp-on header.top{z-index:41}
 .insp-tip{position:fixed;left:0;top:0;z-index:4;pointer-events:none;max-width:320px;padding:7px 12px;border-radius:12px;background:#12161C;color:#fff;font-size:13px;line-height:1.3;box-shadow:0 14px 30px -12px rgba(18,28,44,.6)}
 .insp-tip b{display:block;font-weight:650} .insp-tip span{display:block;opacity:.78;font-size:12.5px}
 /* Fil d'Ariane : robot, ensemble, pièce, physique */
-.insp-top{position:absolute;left:var(--icx,50%);top:84px;transform:translateX(-50%);z-index:3;max-width:calc(var(--ilibre,100vw) - 16px);height:40px;padding:0 6px 0 5px;border-radius:15px;display:flex;align-items:center;gap:2px;white-space:nowrap;color:var(--n)}
+.insp-top{position:absolute;left:calc(var(--icx,50vw)/var(--ech));top:84px;transform:translateX(-50%);z-index:3;max-width:calc(var(--ilibre,100vw)/var(--ech) - 16px);height:40px;padding:0 6px 0 5px;border-radius:15px;display:flex;align-items:center;gap:2px;white-space:nowrap;color:var(--n)}
 .insp-steps{display:flex;align-items:center;gap:1px;min-width:0}
 .insp-steps>svg{flex:none;color:var(--n2);opacity:.75}
 .ist{display:flex;align-items:center;gap:5px;flex:0 1 auto;min-width:0;height:30px;padding:0 8px;border:0;border-radius:10px;background:none;font:500 14px/1 Inter,system-ui,sans-serif;color:var(--n2);cursor:pointer}
@@ -152,7 +152,7 @@ html.insp-on header.top{z-index:41}
 .ip-phys em{font-style:normal;font-size:18px}
 .ip-back{height:34px;border:0;border-radius:11px;background:var(--creux);color:var(--n);font:600 13px/1 Inter,system-ui,sans-serif;cursor:pointer} .ip-back:hover{background:var(--l)}
 /* Barre du bas : vues, noms, axes, démonter, animer */
-.insp-ctl{position:absolute;left:var(--icx,50%);bottom:16px;transform:translateX(-50%);z-index:3;height:54px;border-radius:19px;display:flex;align-items:center;gap:2px;padding:0 8px 0 6px;color:var(--n);white-space:nowrap}
+.insp-ctl{position:absolute;left:calc(var(--icx,50vw)/var(--ech));bottom:16px;transform:translateX(-50%);z-index:3;height:54px;border-radius:19px;display:flex;align-items:center;gap:2px;padding:0 8px 0 6px;color:var(--n);white-space:nowrap}
 .insp-ctl .sep{flex:none;width:1px;height:24px;margin:0 5px;background:var(--l)}
 .insp-vues{display:flex}
 .insp-b{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;height:38px;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--n2);font:600 13.5px/1 Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer;transition:background .18s}
@@ -222,3 +222,8 @@ html.insp-on header.top{z-index:41}
   .pm-side,.pm.lb .pm-side{overflow:visible;max-height:none} .pm.lb .pm-txt{overflow:visible} .pm.lb .pm-ctl{grid-template-columns:1fr} .pm.lb .pm-vh{flex-wrap:wrap}
 }
 body.leger .insp :is(.it-start,.it-mot,.insp-b,.it-tw,.insp-chev){transition:none}
+/* ---- Grands écrans : même agrandissement que le reste (--ech, 17_interface.css) ; la vue 3D garde sa définition ---- */
+@media (min-width:2200px) and (min-height:1050px){
+  .insp-col,.insp-top,.insp-ctl,.insp-att,.phys{zoom:var(--ech)} .insp-robots,.insp-tip{scale:var(--ech);transform-origin:0 0}
+  .insp-lab{height:34px;border-radius:12px;font-size:15.5px;line-height:34px}  .insp-lab.num{min-width:34px;height:34px;border-radius:17px;font-size:16.5px;line-height:34px} .insp-lab.let{height:36px}
+}

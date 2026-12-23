@@ -4311,7 +4311,7 @@ function resize3D() {
   const iT = T.inT || 0, iB = T.inB || 0, iL = T.offL || 0, iR = T.offR || 0, fw = w - iL - iR, fh = h - iT - iB;
   if ((iT || iB || iL || iR) && fw > 240 && fh > 140) { T.camera.setViewOffset(fw, fh, -iL, -iT, w, h); T.vh = fh; } else { T.camera.clearViewOffset(); T.vh = h; }
   if (T.controls) T.controls.panSpeed = h / T.vh;       // OrbitControls compte en hauteur de canevas : le glisser reste sous le pointeur
-  T.camera.updateProjectionMatrix(); T.w = w; T.h = h;
+  T.camera.updateProjectionMatrix(); T.w = w; T.h = h; BADGE_PX = Math.round(26 * echelle());
 }
 function rebuildTraces(R) {
   if (!T.ok) return;
@@ -5227,7 +5227,8 @@ function syncScene() {
 }
 // Pastilles des moteurs : BADGE_PX pixels à l'écran quel que soit le recul, tournées vers la caméra. Deux moteurs l'un derrière l'autre (axes 3 et 4 du
 // SCARA) : leurs pastilles s'écartent sur la ligne qui les joint, à l'écran, jusqu'à se toucher sans se couvrir.
-const BADGE_PX = 26, _bd = { x: new THREE.Vector3(), y: new THREE.Vector3(), L: [] };
+// Grand écran : elles grandissent avec l'interface (resize3D).
+let BADGE_PX = 26; const _bd = { x: new THREE.Vector3(), y: new THREE.Vector3(), L: [] };
 function badgesPose(K) {
   const n = K.badges.length; if (!n || !K.badges[0].sp.visible) return;
   const C = T.camera, k = 2 * Math.tan(C.fov * DEG / 2) / (T.vh || T.h || 1), L = _bd.L; _bd.x.setFromMatrixColumn(C.matrixWorld, 0); _bd.y.setFromMatrixColumn(C.matrixWorld, 1);
@@ -5298,11 +5299,12 @@ function placeLabels() {
   for (const L of T.labels) if (L.vis && L.mk !== L.html.length) { L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; L.mk = L.html.length; }
   // 3. décalage vertical de l'étiquette de l'outil (et de la cible) pour ne pas recouvrir un angle, puis écriture des transforms
   const box = L => [L.cx - L.w / 2, L.cy - L.h / 2, L.cx + L.w / 2, L.cy + L.h / 2];
+  const num = cur.kit && cur.kit.badges.length && cur.kit.badges[0].sp.visible ? _bd.L.slice(0, cur.kit.badges.length).map(b => [T.w / 2 + b.x - BADGE_PX / 2, T.h / 2 - b.y - BADGE_PX / 2, T.w / 2 + b.x + BADGE_PX / 2, T.h / 2 - b.y + BADGE_PX / 2]) : [];
   [T.toolLab, T.goalLab].forEach(M => {
     if (!M || !M.vis) return;
-    const others = T.labels.filter(L => L !== M && L.vis && !L.frm).map(box), b0 = box(M), y0 = M.cy;
+    const others = T.labels.filter(L => L !== M && L.vis && !L.frm).map(box).concat(num), b0 = box(M), y0 = M.cy;      // et les numéros des moteurs : le 6 du 6 axes est juste derrière l'outil
     const hit = d => others.some(o => b0[0] < o[2] + 4 && b0[2] > o[0] - 4 && b0[1] + d < o[3] + 3 && b0[3] + d > o[1] - 3);
-    const d = [0, -16, -32, -48, 16, 32, 48, -64].find(x => !hit(x)) || 0;
+    const d = [0, -16, -32, -48, 16, 32, 48, -64, 64, 80].find(x => !hit(x)) || 0;
     if (d) M.cy = y0 + d;
   });
   // Valeur d'angle posée sur la pastille d'un moteur : elle se range au-dessus ou au-dessous, le numéro reste lisible

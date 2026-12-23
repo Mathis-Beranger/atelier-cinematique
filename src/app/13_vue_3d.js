@@ -58,6 +58,8 @@ function vueInit() {
   svg.setAttribute('id', 'vu-svg'); svg.setAttribute('aria-hidden', 'true');
   const S = VUE.s = { g: mk('g', 'vu-g') };
   ['b0x', 'b0y', 'fh', 'fx', 'fy', 'fz', 'sx', 'sy', 'sz', 'ch', 'co', 'fan', 'ah', 'bu', 'rf', 'ar'].forEach(k => { S[k] = mk('path', 'vu-' + k, S.g); });
+  // L'éventail s'arrête au bord des numéros des moteurs (dessinés dans la scène, donc dessous) : il ne raye plus le chiffre
+  { const c = mk('clipPath', '', S.g); c.id = 'vu-trous'; S.tr = mk('path', '', c); S.tr.setAttribute('clip-rule', 'evenodd'); ['fan', 'ah', 'rf', 'ar'].forEach(k => S[k].setAttribute('clip-path', 'url(#vu-trous)')); }
   S.let = ['x', 'y', 'z'].map(c => mk('text', 'vu-let ' + c, S.g)); S.cot = [0, 1, 2].map(() => mk('text', 'vu-cot', S.g));
   S.ag = mk('g', 'vu-ag', S.g); S.agr = mk('rect', '', S.ag); S.agt = mk('text', '', S.ag);
   S.cb = mk('g', 'cb-s');                                         // chemins de l'écran Courbes (13_ecran_courbes.js)
@@ -82,7 +84,10 @@ function vuLibre(B, id, x, y, l, h, C) {
     if (a[0] < 2 || a[1] < 2 || a[2] > T.w - 2 || a[3] > T.h - 2) continue;
     if (!B.some(b => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1])) { m[id] = k; B.push(a); return [cx, cy]; }
   }
-  m[id] = 0; const cx = x + C[0][0], cy = y + C[0][1]; B.push([cx - l / 2, cy - h / 2, cx + l / 2, cy + h / 2]); return [cx, cy];
+  // Tout est pris (téléphone) : la place la moins couverte, dans la scène
+  let kb = 0, pire = 1e12; for (let k = 0; k < n; k++) { const x0 = x + C[k][0] - l / 2, y0 = y + C[k][1] - h / 2, x1 = x0 + l, y1 = y0 + h; let s = x0 < 2 || y0 < 2 || x1 > T.w - 2 || y1 > T.h - 2 ? 1e6 : 0;
+    for (const b of B) s += Math.max(0, Math.min(x1, b[2]) - Math.max(x0, b[0])) * Math.max(0, Math.min(y1, b[3]) - Math.max(y0, b[1])); if (s < pire) { pire = s; kb = k; } }
+  m[id] = kb; const cx = x + C[kb][0], cy = y + C[kb][1]; B.push([cx - l / 2, cy - h / 2, cx + l / 2, cy + h / 2]); return [cx, cy];
 }
 const vuNom = J => { const m = /^(\D+)(\d+)$/.exec(J.label); return m ? '<tspan class="vu-m">' + m[1] + '</tspan><tspan class="vu-i" dy="4">' + m[2] + '</tspan><tspan dy="-4"> </tspan>' : J.label + ' '; };
 // Moteur dont on montre l'angle : celui qu'on survole, sinon le dernier réglé
@@ -114,7 +119,9 @@ function vueDessin(R, F) {
   for (const L of T.labels) if (L.vis && !L.frm && L.w) B.push([L.cx - L.w / 2, L.cy - L.h / 2, L.cx + L.w / 2, L.cy + L.h / 2]);      // et les étiquettes de la scène (outil, A, B)
   // Robots plans et SCARA : le modèle géométrique ne dit pas à quelle hauteur est le bras ; les repères de ses moteurs sont dessinés à la hauteur de leur pastille
   if ((pdIs2D(R) || R.id === 'scara') && R.kit.badges.length === n) for (let j = 1; j <= (R.id === 'scara' ? 2 : n); j++) { R.kit.badges[j - 1].anchor.getWorldPosition(_vu.v); Fs[j].o = [Fs[j].o[0], Fs[j].o[1], _vu.v.z]; }
-  if (num) R.kit.badges.forEach(b => { const v = _vu.v.copy(b.sp.position).project(T.camera); if (v.z < 1) { const x = (v.x + 1) / 2 * T.w, y = (1 - v.y) / 2 * T.h; B.push([x - 15, y - 15, x + 15, y + 15]); } });
+  let tr = `M0 0H${T.w}V${T.h}H0Z`; const rb = BADGE_PX / 2 + 1;
+  if (num) R.kit.badges.forEach(b => { const v = _vu.v.copy(b.sp.position).project(T.camera); if (v.z < 1) { const x = (v.x + 1) / 2 * T.w, y = (1 - v.y) / 2 * T.h; B.push([x - rb - 1, y - rb - 1, x + rb + 1, y + rb + 1]); tr += `M${(x - rb).toFixed(1)} ${y.toFixed(1)}a${rb} ${rb} 0 1 0 ${2 * rb} 0a${rb} ${rb} 0 1 0 ${-2 * rb} 0Z`; } });
+  vuSet(S.tr, 'd', tr);
   const plus = (o, d, l) => [o[0] + d[0] * l, o[1] + d[1] * l, o[2] + d[2] * l];
   // Angle du moteur réglé : éventail de la référence (angle nul) à la position actuelle ; butées pendant le réglage ; axe qui glisse : un trait
   let fan = '', ar = '', rf = '', bu = '', al = null, am = null;      // am : point de l'éventail auquel l'étiquette se rattache

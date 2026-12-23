@@ -301,9 +301,11 @@ function phraseSync(R, f, op) {
   const c = BD.rows['q-1']; if (c) c.row.classList.toggle('cible', pre);
 }
 // L'étiquette « Commence ici » : à droite de la ligne du deuxième moteur
+// Agrandissement de l'interface sur grand écran (--ech, 17_interface.css) : 1 ou 1,2
+function echelle() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ech')) || 1; }
 function iciPlace() {
   const e = $('ici'), c = BD.rows['q-1']; if (e.hidden || !c) return;
-  const b = c.row.getBoundingClientRect(); e.style.left = b.right + 18 + 'px'; e.style.top = b.top + b.height / 2 - 19 + 'px'; e.style.visibility = b.width && b.right + 230 < innerWidth ? '' : 'hidden';
+  const b = c.row.getBoundingClientRect(); e.style.left = b.right + 18 + 'px'; e.style.top = b.top + b.height / 2 - 19 + 'px'; e.style.visibility = b.width && b.right + 230 < innerWidth && !document.body.classList.contains('padon') ? '' : 'hidden';      // télécommande ouverte : ses valeurs sont à cette place
 }
 // Carte Calcul (le résultat en cours, avec ses nombres) ou Postures (les autres solutions du MGI)
 const colV = (n, v, c) => `<div class="cv"><span class="m">${n}</span><span class="vec${c || ''}">${v.map(x => `<span>${frInt(x)}</span>`).join('')}</span></div>`;

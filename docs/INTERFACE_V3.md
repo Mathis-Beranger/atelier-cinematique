@@ -64,9 +64,16 @@ Un écran s'accroche par `ECRANS.<nom> = { entrer(R), sortir(R), sync(R) }` et a
 - Programme : le poste ouvert reste en place dans Piloter et Courbes, pour régler le robot puis revenir ajouter un point.
 - Intérieur : fond de studio de l'inspecteur au lieu de l'atelier flou de la maquette. Sur le SCARA, les moteurs 3 et 4 s'ouvrent ensemble (vis à billes cannelée).
 - Guide en quatre étapes : il ne s'ouvre plus tout seul (une seule étiquette « Commence ici »).
+- Numéros des moteurs : 26 px à l'écran quel que soit le recul, dessinés devant le robot, écartés quand deux moteurs s'alignent ; l'éventail d'angle s'arrête à leur bord.
+- Points A et B : montrés dans Courbes, dans les leçons qui en parlent et pendant un mouvement (`abVu`), pas ailleurs.
+- Cotes X, Y, Z : une cote nulle n'est pas dessinée dans la scène (aucun trait à coter) ; le panneau « Placer l'outil » la donne toujours.
+- Décor : chariot, fûts, bacs et étagères adoucis à la lecture (`DECOR_DOUX`, `src/decor/decor.js`).
+- Grand écran (au moins 2200 × 1050) : toute l'interface grandit de 20 % (`--ech`), la scène garde sa définition.
+- Intérieur, première ouverture : « Ouverture du robot… » jusqu'à la première image (`inspAttente`). Un autre onglet annule l'ouverture ; un autre robot la remplace.
+- Télécommande ouverte : l'étiquette « Commence ici » s'efface, le bandeau des valeurs prend sa place.
 - Unités : le SCARA descend en mm ; le 2R n'a ni Z ni bascule ; la vue de départ est rapprochée hors atelier (`VIEW_PRES`).
 - Mots : « portée » est remplacé par « espace de travail » dans l'atelier ; « Rayon d'action » dans les fiches de l'inspecteur (717 mm, donnée du fabricant).
 
 ## Vérifier l'interface
 
-`py -3.12 outils/captures/capecran.py [--sombre] <dossier> <préfixe> 1366x768,1440x900,390x844 r6:r6 "mien:r6:repChoisir(cur,'util');refresh()"` : images de l'écran entier, avec le relevé des panneaux qui débordent, se chevauchent ou coupent un texte. Tests intégrés : groupe « Interface » (`selfTestEcran`, `11_navigation.js`).
+`py -3.12 outils/captures/capecran.py [--sombre] <dossier> <préfixe> 1366x768,1440x900,390x844 r6:r6 "mien:r6:repChoisir(cur,'util');refresh()"` : images de l'écran entier, avec le relevé des panneaux qui débordent, se chevauchent ou coupent un texte. Le relevé couvre aussi Intérieur, la télécommande et le guide. Sur téléphone, il signale à tort les panneaux qui défilent dans la feuille du bas. Tests intégrés : groupe « Interface » (`selfTestEcran`, `11_navigation.js`).

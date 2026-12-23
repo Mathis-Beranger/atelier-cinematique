@@ -18,6 +18,7 @@ body.leger{--v1:rgba(255,255,255,.95);--v2:rgba(247,249,252,.95);--f1:rgba(18,28
 header.top{left:16px;right:16px;top:14px;height:56px;gap:0;justify-content:space-between;color:var(--n);z-index:7}
 .top>*{height:56px;border-radius:19px;display:flex;align-items:center}
 .top h1.marque{gap:10px;padding:0 17px 0 9px;border-radius:19px;font-size:14.5px;font-weight:650;letter-spacing:-.01em;line-height:1.15;white-space:nowrap}
+.top h1.marque,.hud.card,.pad.card:not(.min),.wsleg.card,.ophint{background:linear-gradient(180deg,var(--v1),var(--v2))}
 .marque>i{flex:none;width:38px;height:38px;border-radius:12px;background:#12161C;color:#FFD43B;display:grid;place-items:center} :root[data-theme="dark"] .marque>i{background:#FFD43B;color:#12161C}
 .top .ecrans{position:absolute;left:50%;transform:translateX(-50%);gap:2px;padding:0 5px}
 .ecrans button{display:flex;align-items:center;gap:9px;height:46px;padding:0 13px 0 11px;border:0;border-radius:14.5px;background:none;color:var(--n);text-align:left;white-space:nowrap;cursor:pointer;transition:background .2s}
@@ -120,7 +121,7 @@ body.serre .aspect button span{display:none} body.serre .aspect button{padding:0
 @media (max-width:760px){
   body.padon #pad{top:auto;bottom:64px;max-height:46vh;width:auto} body.padon #band{display:none!important} body[data-ecran] .top h1.marque{display:none}
   header.top{left:8px;right:8px;top:8px;height:auto;flex-wrap:wrap;gap:6px} .top .tools{flex:1} #robotsel{flex:1} .top>*{height:48px;border-radius:16px} .marque span{display:block} .marque>i{width:32px;height:32px}
-  .top .ecrans{position:static;order:3;transform:none;width:100%;padding:0 4px;display:grid;grid-template-columns:repeat(5,1fr);gap:0} .ecrans button{justify-content:center;height:40px;padding:0 2px;border-radius:12px} .ecrans b{font-size:12.5px}
+  .top .ecrans{position:static;order:3;transform:none;width:100%;padding:0 4px;display:grid;grid-template-columns:repeat(5,auto);gap:0} .ecrans button{justify-content:center;height:40px;padding:0 2px;border-radius:12px} .ecrans b{font-size:12.5px}
   #robotsel{height:40px} .top .tools .ico{height:40px}
   .dock{left:8px;right:8px;bottom:8px;transform:none;height:48px;justify-content:space-between;padding:0 4px} .dock .sep,#zmoins,#zplus{display:none} .dock .ico{width:36px;height:40px} .aspect button{height:36px;padding:0 9px} .aspect button span{display:none}
   #band.band{inset:auto 0 62px;display:flex;flex-direction:column;gap:6px;max-height:44vh} #band .col{display:contents!important} #band .pan{margin:0 8px;flex:0 1 auto;min-height:0;overflow:auto}
@@ -137,7 +138,10 @@ body.leger .ici{animation:none}
 /* ---- Grands écrans (2560 × 1440 et plus) : l'interface grandit de 20 %, la scène garde sa définition. --ech divise ce que le JS donne en pixels d'écran ---- */
 @media (min-width:2200px) and (min-height:1050px){
   :root{--ech:1.2}
-  header.top,#band .col,.phrase,.dock,.side,.panel,.drawer,.cb-g{zoom:var(--ech)} .ici{scale:var(--ech);transform-origin:0 50%}
-  .side,.panel,.pbody{max-height:calc(100vh/var(--ech) - 100px)}
+  header.top,#band .col,.phrase,.dock,.side,.panel,.drawer,.cb-g,#hud,#pad,.wsleg,.ophint,#stage .guide,#stage #alerts,#charge,dialog.find,dialog.keep{zoom:var(--ech)}
+  .ici{scale:var(--ech);transform-origin:0 50%} .ici.lc-ga{transform-origin:100% 50%}
+  .side,.panel,.pbody,body.padon #pad,.rm-pop,.plus-pop{max-height:calc(100vh/var(--ech) - 100px)}
+  .drawer{bottom:calc(var(--bandm,var(--bandh))/var(--ech) + 28px);max-height:calc((100vh - var(--bandm,var(--bandh)))/var(--ech) - 132px)}
+  dialog.find{margin-top:calc(11vh/var(--ech));max-height:calc(78vh/var(--ech))}
   .lab{font-size:15px} .lab.frm,.lab.dim{font-size:14px}
 }

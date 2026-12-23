@@ -1058,7 +1058,8 @@ function inspResize() {
   const y1 = Math.min(h, r(q('.insp-ctl')).top, ...(tel ? [...INSP.el.querySelectorAll('.insp-volets, .insp-feuille .pan')].filter(e => e.offsetWidth).map(e => r(e).top) : [])) - 6;
   INSP.free = { w: Math.max(160, x1 - x0), h: Math.max(160, y1 - y0) };
   INSP.camera.setViewOffset(w, h, -((x0 + x1) / 2 - w / 2), -((y0 + y1) / 2 - h / 2), w, h); INSP.camera.updateProjectionMatrix();
-  INSP.el.style.setProperty('--icx', (x0 + x1) / 2 + 'px'); INSP.el.style.setProperty('--ilibre', x1 - x0 + 'px'); INSP.el.classList.toggle('serre', !tel && x1 - x0 < 800);
+  INSP.el.style.setProperty('--icx', (x0 + x1) / 2 + 'px'); INSP.el.style.setProperty('--ilibre', x1 - x0 + 'px'); INSP.el.classList.toggle('serre', !tel && x1 - x0 < 800 * echelle());
+  if (INSP.lab) INSP.lab.forEach(L => { L.w = 0; }); INSP._labK = '';      // étiquettes remesurées : leur taille change sur grand écran
   inspIci();
 }
 // Distance de caméra qui fait tenir une sphère de rayon r dans la zone libre (le plus étroit des deux champs de vision)

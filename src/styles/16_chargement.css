@@ -1,6 +1,8 @@
 /* Chargement des données (site seulement : le fichier autonome a tout dans la page). Au départ, une carte sobre au milieu de la scène ;
    pour les organes internes lus à la demande (écorché, inspecteur), une pastille en haut, au-dessus de l'inspecteur. 09_donnees.js la remplit. */
-.charge{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:12px;padding:8px 16px;border-radius:999px;
+/* La pastille prend la place de la phrase d'aide, cachée pendant ce temps (body.pastille) */
+body.pastille .phrase{visibility:hidden}
+.charge{position:fixed;left:50%;top:84px;box-sizing:border-box;min-height:40px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:12px;padding:8px 16px;border-radius:999px;
   background:var(--verre2);-webkit-backdrop-filter:var(--flou);backdrop-filter:var(--flou);border:1px solid var(--verre-bord);box-shadow:var(--pose);
   font-size:13px;font-weight:600;color:var(--ink);pointer-events:none}
 .charge-b{display:block;width:120px;height:3px;border-radius:2px;background:var(--creux);overflow:hidden}
