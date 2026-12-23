@@ -207,7 +207,7 @@ class MemeDecodageDansLaPage(unittest.TestCase):
 
             if secours == '0':                                              # peaux lissées de la machine forte : plus de triangles, ni fente ni bosse
                 with open(F[-1] + '.lisse.json', encoding='utf-8') as fh: avant, apres = json.load(fh)
-                self.assertGreater(sum(m['tri'] for m in apres), 1.1 * sum(m['tri'] for m in avant))
+                self.assertGreater(sum(m['tri'] for m in apres), 1.02 * sum(m['tri'] for m in avant))      # les peaux coulées (fonderie_sr3ia.py) ont déjà des facettes fines : il en reste peu à affiner
                 for m, n in zip(avant, apres):
                     self.assertEqual(m['libres'], n['libres'], m['nom']); self.assertLess(abs(n['aire'] / m['aire'] - 1), 0.03, m['nom'])      # + 2 % : les cordes d'un cylindre deviennent des arcs
                     self.assertLess(np.abs(np.array(m['B']) - n['B']).max(), 0.6, m['nom'])

@@ -61,9 +61,12 @@ CONTROLES = {
         const trouve = fi => { let r = null; root.traverse(o => { if (o.userData.fi === fi) r = o; }); return r; };
         const tetes = g => g.children.filter((c, k) => k % 2 === 0);      // une vis : sa tête, puis sa tige (visTige), qui entre dans la pièce
         const boite = g => { const b = new THREE.Box3(); tetes(g).forEach(c => b.expandByObject(c)); return [b.min.z, b.max.z]; };
-        // face plane du dessous : la hauteur la plus fréquente à moins de 0,3 mm du point le plus bas (les triangles courbes d'une machine forte débordent de 0,1 mm au bord des congés)
-        const zmin = (grp, mat) => { const z = []; glbGroupe('r3', grp).filter(e => e.m.name.replace(/#[0-9]+$/, '') === mat).forEach(e => { const P = e.g.attributes.position; for (let i = 0; i < P.count; i++) z.push(P.getZ(i)); });
-          const b = z.reduce((a, x) => Math.min(a, x), Infinity), n = new Map(); z.forEach(x => { if (x < b + 0.3) { const k = Math.round(x * 100); n.set(k, (n.get(k) || 0) + 1); } }); return [...n].sort((a, c) => c[1] - a[1])[0][0] / 100; };
+        // face plane du dessous : la hauteur qui porte le plus d'aire à moins de 0,3 mm du point le plus bas (une peau coulée n'a que quelques grands triangles sur ses plats, et beaucoup de sommets dans ses congés)
+        const zmin = (grp, mat) => { const G = glbGroupe('r3', grp).filter(e => e.m.name.replace(/#[0-9]+$/, '') === mat).map(e => [e.g.attributes.position, e.g.index]); let b = Infinity; const n = new Map();
+          G.forEach(([P]) => { for (let i = 0; i < P.count; i++) b = Math.min(b, P.getZ(i)); });
+          G.forEach(([P, I]) => { for (let i = 0; i < I.count; i += 3) { const [a, c, d] = [0, 1, 2].map(k => new THREE.Vector3().fromBufferAttribute(P, I.getX(i + k))), z = (a.z + c.z + d.z) / 3; if (z > b + 0.3) continue;
+            const k = Math.round(z * 100); n.set(k, (n.get(k) || 0) + c.sub(a).cross(d.sub(a)).length()); } });
+          return [...n].sort((a, c) => c[1] - a[1])[0][0] / 100; };
         const vc = trouve('r3_vis_capot'), v2 = trouve('r3_vis_couvercle_j2');
         out.capot = { tiges: vc.children.length - tetes(vc).length, places: tetes(vc).map(c => [c.position.x, c.position.y]), z: boite(vc), plancher: zmin('bras2', 'jaune_fanuc') };
         out.couvercle = { places: tetes(v2).map(c => [c.position.x, c.position.y]), z: boite(v2), dessous: zmin('couvercle_j2', 'gris_fonte') };
@@ -127,12 +130,12 @@ class SceneR3(ScenePage, unittest.TestCase):
         for (x, y), (xa, ya) in zip(places, attendu):
             self.assertAlmostEqual(x, xa, delta=0.05)
             self.assertAlmostEqual(y, ya, delta=0.05)
-        self.assertAlmostEqual(v['capot']['z'][1], v['capot']['plancher'] + 0.2, delta=0.01)
+        self.assertAlmostEqual(v['capot']['z'][1], v['capot']['plancher'] + 0.2, delta=0.02)
         # vis du couvercle de l'axe 2 : sur un cercle de 30 autour de l'axe 2 (x = 170), dans le disque du couvercle (r 41,25), têtes sous sa face basse (z 122,25)
         for x, y in v['couvercle']['places']:
             self.assertAlmostEqual(((x - 170) ** 2 + y ** 2) ** 0.5, 30.0, delta=0.01)
         self.assertEqual(len(v['couvercle']['places']), 4)
-        self.assertAlmostEqual(v['couvercle']['z'][1], v['couvercle']['dessous'] + 0.2, delta=0.01)
+        self.assertAlmostEqual(v['couvercle']['z'][1], v['couvercle']['dessous'] + 0.2, delta=0.02)          # 0,01 mm : la grille de la coulée
         # vue éclatée : capot du bras 2 qui monte (172,5) et ses vis qui descendent ; couvercle de l'axe 2 (82,5) après ses vis (127,5) ; plaque arrière (127,5) avec ses vis (faites avec elle)
         ex = [tuple(e) for e in v['ex']]
         for e in ((0, 0, -1, 127.5), (0, 0, -1, 82.5), (0, 0, 1, 172.5), (0, 0, 1, 97.5), (-1, 0, 0, 127.5)):

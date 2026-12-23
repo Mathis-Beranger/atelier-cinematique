@@ -682,7 +682,12 @@ chaque carter est refaite comme une pièce de fonderie, avant la coque creuse, l
 joint, lue dans [FANUC-LR] (B-83494EN/06) fig. 3.1 (a) et 7.3.2 : flanc −y de la tourelle, joues du bras 1, flancs de l'avant-bras. Le lettrage en relief est arasé avant la coulée et reposé net. La peau **intérieure** des
 coques du site vient toujours de la CAO : organes, vis et audits n'ont pas bougé. Étiquette de transport du § 4 : `fonderie_etiquettes.py`, en géométrie.
 
-**Fichier autonome** : mêmes pièces, moins de triangles (`TRIANGLES`). **PC faible** : rien de plus à demander ; il reçoit la peau de base, seule une machine forte la recoupe (`extras.courbe`), et l'atlas de 4096 px du site
+**SR-3iA et Plan 3R** (`fonderie_sr3ia.py`) : semelle, fût et bossage d'une seule fonte, coffret et sa plaque séparés par une rainure de joint, capot, bras 1, corps du bras 2, couvercle de l'axe 2. Le capot
+rehaussé du site est refait depuis le contour et le profil relevés sur la CAO (congé de 14 mm) : la rehausse écrasait l'ancien congé en un pli près de la vis. Congés du 3R × 0,75. Trois étiquettes du manuel
+B-84024EN/08, § 5, et le bouchon de la prise d'outil (site seul). Manque : la marque moulée du boîtier des piles (fig. 7.3.1 (a)), qui appartient à l'organe `piles4c`.
+
+**Fichier autonome** : mêmes pièces, moins de triangles (`TRIANGLES`). **PC faible** : rien de plus à demander ; il reçoit la même peau (les peaux coulées ne sont plus recoupées à la lecture, même sur une machine
+forte : `extras.courbe` à 9 mm, le recoupage les bombait au bord des congés), et l'atlas de 4096 px du site
 est réduit à la lecture comme avant.
 
 Pour un autre robot : écrire son `fonderie_<robot>.py` sur le modèle de celui-ci, et passer les peaux coulées aux fonctions de coque (`_peau_coulee` de `faire_atelier_glb.py`).

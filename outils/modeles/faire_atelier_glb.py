@@ -522,10 +522,11 @@ def _rehausse(p):
     return zr
 
 
-def capot_sr3ia(g, p=CAPOT_SR3IA):
+def capot_sr3ia(g, p=CAPOT_SR3IA, coulees=None):
     """Coupe le segment 2 du SR-3iA (groupes {nom: prims}, modifiés en place) en « seg2 » (bas du bras, moyeu J2, nez, joint), « capot2 »
     (coque, intérieur, bossages, nervures) et « capot2_dessus » (ce que le capot emporte : presse-étoupe, connecteurs, bague de la tige,
     panneau des connecteurs). p : cotes (CAPOT_SR3IA, ou capot_3r() pour le Plan 3R, dont le carénage est celui du SR-3iA × 0,75).
+    coulees : pièces de fonderie_sr3ia.couler_sr3ia ; « capot » donne alors la peau extérieure.
     Rend un résumé."""
     import trimesh
     reste, capot, dessus = [], [], []
@@ -548,11 +549,22 @@ def capot_sr3ia(g, p=CAPOT_SR3IA):
                 vif = np.einsum('ij,ij->i', Nn / np.maximum(np.linalg.norm(Nn, axis=1, keepdims=True), 1e-9), N) < 0.6          # arêtes vives de la CAO : normale d'origine gardée
                 Nn[vif] = N[vif]
                 N = (Nn / np.maximum(np.linalg.norm(Nn, axis=1, keepdims=True), 1e-9)).astype(np.float32)
+            if coulees and p.get('nez'):
+                import fonderie_sr3ia as fs
+                P, N, Fc = fs.capot_regulier(P, N, Fc, p['bas'])
+            coulee = coulees['capot'](P, N, Fc) if coulees else None
             for (c, r) in p['trous'].values():
                 P, N, Fc = percer(P, N, Fc, c, r)
             ext, inte = coque(P, N, Fc, p['ep'], p['bas'], trous=[c for c, _ in p['trous'].values()])
             ext = _sous_maillage(*ext, np.ones(len(ext[2]), bool))          # sans les sommets du fond retiré
-            capot.append((ext[0], ext[1], ext[2].ravel(), mat))
+            peau = (ext[0], ext[1], ext[2].ravel(), mat)
+            if coulee:
+                import fonderie_sr3ia as fs
+                for (c, r) in p['trous'].values():
+                    coulee = percer(*coulee, c, r)
+                ext = fs.ouvrir(coulee, 2, p['bas'] + fs.LEVRE, +1)
+                inte = fs.chant(ext, inte, 2, p['bas'], p['bas'] + fs.LEVRE, -1); peau = fs.prim(ext, mat)
+            capot.append(peau)
             pieces = [inte] + [revolution(v, p['bossage'], 24) for v in p['vis']]
             ti = trimesh.Trimesh(inte[0], inte[2], process=False)
 
@@ -935,12 +947,14 @@ def fenetre_traversante(P, N, F, forme, x_ar, x_av):
     return np.r_[P, Pn], np.r_[N, np.repeat(n, 3, axis=0)], np.r_[F, np.arange(len(Pn)).reshape(-1, 3) + len(P)]
 
 
-def socle_bras1_sr3ia(g, p=SOCLE_SR3IA):
+def socle_bras1_sr3ia(g, p=SOCLE_SR3IA, coulees=None):
     """Remplace les carters pleins du socle et du bras 1 du SR-3iA par des coques de fonderie et leurs pièces démontables (groupes
     {nom: prims}, modifiés en place : voir le commentaire ci-dessus). p : cotes (SOCLE_SR3IA, ou socle_3r() pour le Plan 3R, dont le carénage
-    est celui du SR-3iA × 0,75). Rend un résumé."""
+    est celui du SR-3iA × 0,75) ; coulees : pièces de fonderie_sr3ia.couler_sr3ia, qui donnent les peaux extérieures. Rend un résumé."""
     import trimesh
     from shapely.geometry import Point, box
+    import fonderie_sr3ia as fs
+    coulees = coulees or {}
     prim = lambda seg, nom: [q for q in g[seg] if q[3].get('name') == nom]
     mat = lambda seg, nom: prim(seg, nom)[0][3]
     nt = lambda L: sum(len(np.asarray(p[2]).ravel()) // 3 for p in L)
@@ -972,7 +986,13 @@ def socle_bras1_sr3ia(g, p=SOCLE_SR3IA):
         aa = np.radians(a0 + 360.0 / nv * np.arange(nv))
         collerette = _percer_trous(revolution((0.0, 0.0), [(r0, za), (r1, za), (r1, zb), (r0, zb)], 64), [(rv * np.cos(a), rv * np.sin(a), rt, zb, za, False) for a in aa])
         inte = _assembler([inte, collerette])
-    socle = [(ext[0], ext[1], ext[2].ravel(), jaune), (inte[0], inte[1], inte[2].ravel(), FONTE)]
+    peau, sem = (ext[0], ext[1], ext[2].ravel(), jaune), [(semelle[0], semelle[1], semelle[2].ravel(), jaune)]
+    if 'socle' in coulees:                                      # semelle et fût d'une seule fonte, séparés dans le congé du pied
+        zc = z_bas + fs.SEMELLE
+        ext = fs.percer_peau(fs.ouvrir(coulees['socle'], 2, zc, +1), [(poche, 2, 1), (fen, 0, -1)])
+        inte = fs.chant(ext, inte, 2, z_bas, zc, -1)
+        peau, sem = fs.prim(ext, jaune), fs.semelle(coulees['socle'], zc, jaune)
+    socle = [peau, (inte[0], inte[1], inte[2].ravel(), FONTE)]
 
     # ----- coffret et plaque arrière -----
     Pg, Ng, Fg = mesh(prim('seg0', 'gris_fonte')[0])
@@ -990,16 +1010,23 @@ def socle_bras1_sr3ia(g, p=SOCLE_SR3IA):
     Pc, Nc, Fc = percer_forme(Pc, Nc, Fc, trou, axe=2, sens=1)
     extc, intc = coque(Pc, Nc, Fc, ep, fond=(0, -1, xp), trous=[(0, fen_c), (2, trou)])
     extc = propre(extc)
+    peau = (extc[0], extc[1], extc[2].ravel(), gris)
+    if 'coffret' in coulees:                                      # coffret et plaque : la même fonte, coupée au milieu de sa rainure
+        extc = fs.percer_peau(fs.ouvrir(coulees['coffret'], 0, xp, +1), [(fen_c, 0, 1), (trou, 2, 1)])
+        intc = fs.chant(extc, intc, 0, xp, xp, -1); peau = fs.prim(extc, gris)
+        Pp, Np, Fp = fs.couper_net(*coulees['coffret'], 0, xp, -1)
+        Pp, Np, Fp = fs.aplanir((Pp, Np, Fp), 0, float(Pg[:, 0].min()), -1)
     bossages = [_goujon((xp, y, z), (1, 0, 0), *p['bossage_coffret']) for y, z in p['plaque_vis']]
     Pb, Nb, Fb = _assembler([intc] + bossages)
-    coffret = [(extc[0], extc[1], extc[2].ravel(), gris), (Pb, Nb, Fb.ravel(), FONTE)]
+    coffret = [peau, (Pb, Nb, Fb.ravel(), FONTE)]
     x_face = float(Pp[:, 0].min())                                # face arrière de la plaque (CAO : −132 au SR-3iA)
     ouv = p.get('piles')
     if ouv:                                                       # boîtier à piles du site : fenêtre à la taille de son corps, fermée par son capuchon (scène)
         hf, rf = ouv['cote'] / 2, ouv['r']
         Pp, Np, Fp = fenetre_traversante(Pp, Np, Fp, box(ouv['y'] - hf, ouv['z'] - hf, ouv['y'] + hf, ouv['z'] + hf).buffer(-rf).buffer(rf, quad_segs=8), x_face, xp)
-        Pp, Np, Fp = subdiviser(Pp, Np, Fp, ouv['maille'], lambda Q: (Q[:, :, 0] < x_face + 0.1).all(1))      # la face arrière seule : la face avant est dans le coffret
-    plaque = [(Pp, Np, Fp.ravel(), gris)] + ([] if ouv else [(q[0], q[1], np.asarray(q[2]).ravel(), noir) for q in prim('seg0', 'noir_mat')])
+        if 'coffret' not in coulees:                                 # plaque coulée : sa face arrière n'a plus d'occlusion de sommets (adoucir_ao), et la couper seule l'ouvrirait de fissures en T
+            Pp, Np, Fp = subdiviser(Pp, Np, Fp, ouv['maille'], lambda Q: (Q[:, :, 0] < x_face + 0.1).all(1))      # la face arrière seule : la face avant est dans le coffret
+    plaque = [fs.prim((Pp, Np, Fp), gris) if 'coffret' in coulees else (Pp, Np, Fp.ravel(), gris)] + ([] if ouv else [(q[0], q[1], np.asarray(q[2]).ravel(), noir) for q in prim('seg0', 'noir_mat')])
     if p['tetes']:
         rt, ht = p['tete_plaque']
         tetes = [tete_chc((x_face, y, z), (-1, 0, 0), rt, ht) for y, z in p['plaque_vis']]
@@ -1039,7 +1066,10 @@ def socle_bras1_sr3ia(g, p=SOCLE_SR3IA):
     Pi, Ni, Fi = _assembler(pieces)
     zj, Rj, tj = p['joint']
     joint = _tore((0.0, 0.0, zj), Rj, tj)
-    bras1 = [(extb[0], extb[1], extb[2].ravel(), mat('seg1', 'jaune_fanuc')), (Pi, Ni, Fi.ravel(), FONTE), (*joint[:2], joint[2].ravel(), CAOUTCHOUC)]
+    peau = (extb[0], extb[1], extb[2].ravel(), mat('seg1', 'jaune_fanuc'))
+    if 'bras1' in coulees:
+        peau = fs.prim(fs.percer_peau(coulees['bras1'], [(formes[0][1], 2, 1), (formes[1][1], 2, 1), (formes[2][1], 2, -1), (formes[3][1], 2, -1)]), peau[3])
+    bras1 = [peau, (Pi, Ni, Fi.ravel(), FONTE), (*joint[:2], joint[2].ravel(), CAOUTCHOUC)]
     # capot de l'axe 1 : disque noir de la CAO ; les têtes de la CAO (φ 8, sans empreinte) sont remplacées par les vis de la scène (vis_capot_j1)
     toit = np.array([-np.inf, -np.inf, float(extb[0][:, 2].max())])          # la CAO enfonce le disque de 2 mm dans le toit du bras : il se pose dessus
     # Il est tourné au rayon et à la hauteur de la CAO (144 pans au lieu de 64), son arête du dessus chanfreinée de 0,5 mm (× l'échelle)
@@ -1055,9 +1085,12 @@ def socle_bras1_sr3ia(g, p=SOCLE_SR3IA):
     Pq, Nq, Fq = garder(Pq, Nq, Fq, lambda c: c[:, 2] < zj2)
     extq, intq = coque(Pq, Nq, Fq, ep, fond=(2, 1, zj2))
     extq = propre(extq)
-    couvercle = [(extq[0], extq[1], extq[2].ravel(), mat('seg1', 'gris_fonte')), (intq[0], intq[1], intq[2].ravel(), FONTE)]
+    peau = (extq[0], extq[1], extq[2].ravel(), mat('seg1', 'gris_fonte'))
+    if 'couvercle_j2' in coulees:
+        extq = fs.ouvrir(coulees['couvercle_j2'], 2, zj2, -1); intq = fs.chant(extq, intq, 2, zj2, zj2, +1); peau = fs.prim(extq, peau[3])
+    couvercle = [peau, (intq[0], intq[1], intq[2].ravel(), FONTE)]
 
-    g['seg0'] = [(q[0], q[1], np.asarray(q[2]).ravel(), q[3]) for q in [(*semelle, jaune)] + prim('seg0', 'acier')]
+    g['seg0'] = sem + [(q[0], q[1], np.asarray(q[2]).ravel(), q[3]) for q in prim('seg0', 'acier')]
     del g['seg1']                                               # tout le segment 1 de la CAO est dans les groupes bras1, capot_j1 et couvercle_j2
     g['socle'], g['coffret'], g['plaque_ar'] = socle, coffret, plaque
     g['bras1'], g['capot_j1'], g['couvercle_j2'] = bras1, capot, couvercle
@@ -1116,7 +1149,15 @@ def cordon_joint(bord, large, retrait=0.4, sigma=3.0, pas=0.5):
     return net.buffer(-retrait, quad_segs=16).difference(net.buffer(-retrait - large, quad_segs=16))
 
 
-def bras2_sr3ia(g, p=BRAS2_SR3IA):
+def _dalle_coulee(coulee, inte, trous, z1, mat):
+    """Peau extérieure du corps du bras 2 tirée de la pièce coulée (fonderie_sr3ia), ouverte sous le capot et percée ; rend la prim et la peau intérieure au chant refait."""
+    import fonderie_sr3ia as fs
+    zc = z1 - fs.LEVRE
+    ext = fs.percer_peau(fs.ouvrir(coulee, 2, zc, -1), [(f, 2, -1) for f in trous])
+    return fs.prim(ext, mat), fs.chant(ext, inte, 2, z1, zc, +1)
+
+
+def bras2_sr3ia(g, p=BRAS2_SR3IA, coulees=None):
     """Remplace le corps plein du bras 2 du SR-3iA (ce que capot_sr3ia laisse dans « seg2 ») par une cuve de fonderie et ses portées (groupe « bras2 », voir le commentaire
     ci-dessus). Rend un résumé."""
     from shapely.geometry import Point
@@ -1139,6 +1180,9 @@ def bras2_sr3ia(g, p=BRAS2_SR3IA):
         P, N, F = percer_forme(P, N, F, f, axe=2, sens=-1)
     ext, inte = coque(P, N, F, ep, fond=(2, 1, z1), trous=[(2, trou_j2), (2, trou_nez)])
     ext = propre(ext)
+    peau = (ext[0], ext[1], ext[2].ravel(), jaune[3])
+    if coulees and 'dalle' in coulees:
+        peau, inte = _dalle_coulee(coulees['dalle'], inte, (trou_j2, trou_nez), z1, jaune[3])
     zf = z0 + ep                                                  # plancher de la cuve
     # ----- moyeu J2 et nez : les deux solides « acier » de la CAO -----
     Pa, Na, Fa = mesh(acier)
@@ -1184,7 +1228,7 @@ def bras2_sr3ia(g, p=BRAS2_SR3IA):
     bord = contour_plan(Pj, Fj, 2, np.ones(len(Fj), bool))
     ja, jb, jl = p['joint']
     cordon = extruder(cordon_joint(bord, jl), ja, jb)
-    bras2 = [(ext[0], ext[1], ext[2].ravel(), jaune[3]), (Pm, Nm, Fm.ravel(), acier[3]), (*sous_j2[:2], sous_j2[2].ravel(), acier[3]), (Pn, Nn, Fn.ravel(), acier[3]),
+    bras2 = [peau, (Pm, Nm, Fm.ravel(), acier[3]), (*sous_j2[:2], sous_j2[2].ravel(), acier[3]), (Pn, Nn, Fn.ravel(), acier[3]),
              (Pi, Ni, Fi.ravel(), FONTE), (cordon[0], cordon[1], cordon[2].ravel(), noir[3])]
     g['seg2'] = [q for q in g['seg2'] if q[3].get('name') not in ('jaune_fanuc', 'acier', 'noir_mat')]
     g['bras2'] = bras2
@@ -1206,7 +1250,7 @@ BRAS2_3R = dict(ep=2.4, z_dalle=(168.0, 187.875), j2=dict(r=46.125, bas=155.1, s
 ARBRE_3R = [(0.0, 70.0), (18.6, 70.0), (19.0, 70.4), (19.0, 77.6), (18.6, 78.0), (10.6, 78.0), (9.0, 79.6), (9.0, 147.0), (8.5, 147.5), (7.5, 147.5), (7.5, 194.4), (6.9, 195.0), (0.0, 195.0)]
 
 
-def bras2_3r(g, p=BRAS2_3R):
+def bras2_3r(g, p=BRAS2_3R, coulees=None):
     """Remplace le corps plein du bras 2 du Plan 3R (ce que capot_sr3ia laisse dans « seg2 ») par une cuve de fonderie (groupe « bras2 »). Rend un résumé."""
     from shapely.geometry import Point
     ep = p['ep']
@@ -1223,6 +1267,9 @@ def bras2_3r(g, p=BRAS2_3R):
         P, N, F = percer_forme(P, N, F, f, axe=2, sens=-1)
     ext, inte = coque(P, N, F, ep, fond=(2, 1, z1), trous=[(2, f) for f in trous])
     ext = _sous_maillage(*ext, np.ones(len(ext[2]), bool))
+    peau = (ext[0], ext[1], ext[2].ravel(), jaune[3])
+    if coulees and 'dalle' in coulees:
+        peau, inte = _dalle_coulee(coulees['dalle'], inte, trous, z1, jaune[3])
     # peau extérieure usinée : moyeu de l'axe 2 et boîtier de broche
     dehors = _assembler([revolution((0.0, 0.0), [(J['alesage'], J['bas']), (J['r'] - 0.6, J['bas']), (J['r'], J['bas'] + 0.6), (J['r'], z0)], 64, ferme=False),
                          revolution(cn, [(Nz['passage'], Nz['z'][0])] + Nz['peau'] + [(Nz['peau'][-1][0], z0)], 64, ferme=False)])
@@ -1239,7 +1286,7 @@ def bras2_3r(g, p=BRAS2_3R):
     bord = contour_plan(Pj, Fj, 2, np.ones(len(Fj), bool))
     ja, jb, jl = p['joint']
     cordon = extruder(cordon_joint(bord, jl), ja, jb)
-    g['bras2'] = [(q[0], q[1], np.asarray(q[2]).ravel(), m) for q, m in ((ext, jaune[3]), (dehors, acier[3]), (dedans, FONTE), (cordon, noir[3]))]
+    g['bras2'] = [peau] + [(q[0], q[1], np.asarray(q[2]).ravel(), m) for q, m in ((dehors, acier[3]), (dedans, FONTE), (cordon, noir[3]))]
     g['seg2'] = [q for q in g['seg2'] if q[3].get('name') not in ('jaune_fanuc', 'acier', 'noir_mat')]
     if not g['seg2']:
         del g['seg2']
@@ -2328,13 +2375,16 @@ def plancher_ao(groupes, seg, rmax, matieres=('acier', 'acier_rectifie'), planch
 def adoucir_ao(groupes, matieres=('jaune_fanuc', 'gris_fonte'), plancher=0.72):
     """Carénage peint des SR-3iA : relève l'occlusion des sommets à `plancher` au moins (affine : 1 reste 1). Les flancs extrudés et les faces planes percées n'ont que de longs triangles,
     d'un bord occulté (tête de vis, bras au-dessus, semelle) à un bord libre : l'interpolation y dessinait des traînées. L'ombre de contact reste dans la carte fine cuite dans Blender.
-    La face arrière de la plaque, plane et dégagée, n'a plus d'occlusion de sommets : les raccords qui s'y posent sont dessinés par la scène."""
+    La face arrière de la plaque, plane et dégagée, n'a plus d'occlusion de sommets : les raccords qui s'y posent sont dessinés par la scène.
+    Le flanc du bras 1 non plus : l'ombre que le coffret et son presse-étoupe y portaient à q = 0 tournait avec le bras, et s'y lisait en dents de scie (triangles hauts comme le flanc)."""
     for g, L in groupes.items():
         for p in L:
             if p[3].get('name') in matieres and len(p) > 4 and 'ao' in p[4]:
                 p[4]['ao'] = plancher + (1 - plancher) * p[4]['ao']
                 if g == 'plaque_ar':
                     p[4]['ao'] = np.where(p[1][:, 0] < -0.9, 1.0, p[4]['ao'])
+                if g in ('bras1', 'seg1') and p[3].get('name') == 'jaune_fanuc':
+                    p[4]['ao'] += (1 - p[4]['ao']) * np.clip((0.7 - np.abs(p[1][:, 2])) / 0.35, 0.0, 1.0)
     return groupes
 
 
@@ -2514,6 +2564,8 @@ def ecrire(modeles, chemin, cartes=None, externes=None):
             racine['extras'] = {'roles': roles_organe(nom_modele)}
         else:
             racine['extras'] = {'courbe': {'': 0.04, 'fonte_brute': 0.12}}      # flèche (mm) au-delà de laquelle une machine forte recoupe les arêtes, par matière (decCourber, 09_decodage.js)
+            if nom_modele in ('r6', 'scara', 'r3'):                # peaux coulées (fonderie_lrmate.py, fonderie_sr3ia.py) : facettes déjà fines, qu'un recoupage bombait de 0,2 à 0,5 mm au bord des congés
+                racine['extras']['courbe'].update(jaune_fanuc=9.0, gris_fonte=9.0)
     E.ecrire(chemin, compact=True)                           # glbio.compacter
     return stats
 
@@ -2555,14 +2607,19 @@ def principal(qualite='autonome', seuls=None):
     else:
         r6 = {}
     if veut('scara'):
+        import fonderie_sr3ia as fs
         brut_s = sg(sr3ia_scara())
+        coulees = fs.couler_sr3ia(brut_s, SOCLE_SR3IA, 1.0)              # peaux extérieures en pièces coulées ; une pièce refusée garde celle de la CAO
+        if not site:
+            print('  SCARA, ' + fs.poser_pleins(brut_s, coulees, BRAS2_SR3IA['joint']))
         if site:
             print('  SCARA, ' + sans_tetes_semelle(brut_s, 228.0, 6.0, 7.0, [(-64, -58), (-64, 58), (60, -58), (60, 58)]))
-            print('  ' + capot_sr3ia(brut_s))
-            print('  ' + bras2_sr3ia(brut_s))
-            print('  ' + socle_bras1_sr3ia(brut_s))
+            print('  ' + capot_sr3ia(brut_s, coulees=coulees))
+            print('  ' + bras2_sr3ia(brut_s, coulees=coulees))
+            print('  ' + socle_bras1_sr3ia(brut_s, coulees=coulees))
             print('  SCARA, ' + percer_trous_vis(brut_s, 'scara'))
             print('  SCARA, ' + tige_thk_sr3ia(brut_s))
+        print('  SCARA, ' + fs.etiqueter(brut_s))
         print('  SCARA, ' + normales_carters(brut_s))
         scara = avec_occlusion(brut_s, 90, places=PS, sol=(216.0, -150, 55, -62, 62), courbes=CARTERS)
         plancher_ao(scara, 'seg4', 25.0)           # la tige et ses colliers coulissent : l'ombre du bras à d3 = 0 ne doit pas les suivre
@@ -2570,12 +2627,16 @@ def principal(qualite='autonome', seuls=None):
     else:
         scara = {}
     if veut('r3'):
+        import fonderie_sr3ia as fs
         brut_3 = sg(sr3ia_3r())
+        coulees = fs.couler_sr3ia(brut_3, socle_3r(), 0.75)
+        if not site:
+            print('  3R, ' + fs.poser_pleins(brut_3, coulees, BRAS2_3R['joint']))
         if site:                                                       # le 3R : le carénage du SR-3iA × 0,75, mêmes fonctions, cotes de socle_3r / capot_3r
             print('  3R, ' + sans_tetes_semelle(brut_3, 9.0, 4.5, 5.25, [(-48, -43.5), (-48, 43.5), (45, -43.5), (45, 43.5)]))
-            print('  3R, ' + capot_sr3ia(brut_3, capot_3r()))
-            print('  3R, ' + bras2_3r(brut_3))
-            print('  3R, ' + socle_bras1_sr3ia(brut_3, socle_3r()))
+            print('  3R, ' + capot_sr3ia(brut_3, capot_3r(), coulees))
+            print('  3R, ' + bras2_3r(brut_3, coulees=coulees))
+            print('  3R, ' + socle_bras1_sr3ia(brut_3, socle_3r(), coulees))
             print('  3R, ' + percer_trous_vis(brut_3, 'r3'))
         print('  3R, ' + normales_carters(brut_3))
         r3 = avec_occlusion(brut_3, 70, places=P3, sol=0.0, courbes=CARTERS)

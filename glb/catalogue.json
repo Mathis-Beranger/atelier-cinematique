@@ -393,8 +393,8 @@
   "fichier": "interieurs/proceduraux/actionneur_harmonic_fha11c_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "actionneur_harmonic_fha11c_entier",
-  "mo": 3.65,
-  "triangles": 111142,
+  "mo": 3.89,
+  "triangles": 118194,
   "dims_m": [
    0.116,
    0.056,
@@ -409,8 +409,8 @@
   "fichier": "interieurs/proceduraux/actionneur_harmonic_fha8c_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "actionneur_harmonic_fha8c_entier",
-  "mo": 3.39,
-  "triangles": 103248,
+  "mo": 3.62,
+  "triangles": 110200,
   "dims_m": [
    0.111,
    0.049,
@@ -521,8 +521,8 @@
   "fichier": "interieurs/proceduraux/frein_j3_sr3ia_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "frein_j3_sr3ia_entier",
-  "mo": 0.82,
-  "triangles": 26802,
+  "mo": 0.88,
+  "triangles": 28746,
   "dims_m": [
    0.044,
    0.037,
@@ -585,8 +585,8 @@
   "fichier": "interieurs/proceduraux/plaque_moteur_j3_sr3ia_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "plaque_moteur_j3_sr3ia_entier",
-  "mo": 0.13,
-  "triangles": 4668,
+  "mo": 0.14,
+  "triangles": 4744,
   "dims_m": [
    0.106,
    0.025,
@@ -602,7 +602,7 @@
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf11_50_entier",
   "mo": 1.75,
-  "triangles": 56028,
+  "triangles": 56336,
   "dims_m": [
    0.04,
    0.026,
@@ -617,8 +617,8 @@
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf14_50_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf14_50_entier",
-  "mo": 1.77,
-  "triangles": 57054,
+  "mo": 1.78,
+  "triangles": 57346,
   "dims_m": [
    0.05,
    0.029,
@@ -633,8 +633,8 @@
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf20_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf20_entier",
-  "mo": 3.05,
-  "triangles": 110476,
+  "mo": 3.11,
+  "triangles": 112700,
   "dims_m": [
    0.093,
    0.046,
@@ -649,8 +649,8 @@
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf5_30_2xh_f_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf5_30_2xh_f_entier",
-  "mo": 1.87,
-  "triangles": 68888,
+  "mo": 1.88,
+  "triangles": 69260,
   "dims_m": [
    0.022,
    0.021,
@@ -665,8 +665,8 @@
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf8_50_2xh_f_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf8_50_2xh_f_entier",
-  "mo": 2.61,
-  "triangles": 95546,
+  "mo": 2.62,
+  "triangles": 95886,
   "dims_m": [
    0.032,
    0.031,
@@ -681,8 +681,8 @@
   "fichier": "interieurs/proceduraux/reducteur_harmonique_csf8_50_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "reducteur_harmonique_csf8_50_entier",
-  "mo": 1.67,
-  "triangles": 53008,
+  "mo": 1.68,
+  "triangles": 53420,
   "dims_m": [
    0.03,
    0.022,
@@ -809,8 +809,8 @@
   "fichier": "interieurs/proceduraux/servomoteur_fanuc_b02is_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "servomoteur_fanuc_b02is_entier",
-  "mo": 2.89,
-  "triangles": 85850,
+  "mo": 3.12,
+  "triangles": 94390,
   "dims_m": [
    0.198,
    0.085,
@@ -825,8 +825,8 @@
   "fichier": "interieurs/proceduraux/servomoteur_fanuc_b03is_frein_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "servomoteur_fanuc_b03is_frein_entier",
-  "mo": 3.28,
-  "triangles": 97426,
+  "mo": 3.57,
+  "triangles": 108814,
   "dims_m": [
    0.198,
    0.134,
@@ -841,8 +841,8 @@
   "fichier": "interieurs/proceduraux/servomoteur_fanuc_b04is_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "servomoteur_fanuc_b04is_entier",
-  "mo": 3.94,
-  "triangles": 114422,
+  "mo": 4.25,
+  "triangles": 126410,
   "dims_m": [
    0.245,
    0.1,
@@ -857,8 +857,8 @@
   "fichier": "interieurs/proceduraux/servomoteur_fanuc_b04is_frein_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "servomoteur_fanuc_b04is_frein_entier",
-  "mo": 4.52,
-  "triangles": 133454,
+  "mo": 4.91,
+  "triangles": 148970,
   "dims_m": [
    0.245,
    0.127,
@@ -873,8 +873,8 @@
   "fichier": "interieurs/proceduraux/servomoteur_fanuc_b05is_frein_entier.glb",
   "categorie": "interieurs/proceduraux",
   "nom": "servomoteur_fanuc_b05is_frein_entier",
-  "mo": 4.54,
-  "triangles": 134010,
+  "mo": 4.92,
+  "triangles": 149266,
   "dims_m": [
    0.245,
    0.141,
@@ -889,8 +889,8 @@
   "fichier": "interieurs/proceduraux_site/actionneur_harmonic_fha11c_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "actionneur_harmonic_fha11c_entier",
-  "mo": 7.73,
-  "triangles": 279868,
+  "mo": 7.99,
+  "triangles": 287518,
   "dims_m": [
    0.116,
    0.056,
@@ -905,8 +905,8 @@
   "fichier": "interieurs/proceduraux_site/actionneur_harmonic_fha8c_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "actionneur_harmonic_fha8c_entier",
-  "mo": 7.05,
-  "triangles": 255414,
+  "mo": 7.3,
+  "triangles": 262996,
   "dims_m": [
    0.111,
    0.049,
@@ -916,6 +916,54 @@
   "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive LLC, FHA-8C-50-US200 : fiche outils/modeles/specs/actionneur_harmonic_fha8c.json, outils/modeles/faire_composant.py",
   "licence": "libre (fait pour toi)",
   "infos": "actionneur_harmonic_fha8c.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux_site/bloc_moteur_reducteur_abb_irb360_axes13_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "bloc_moteur_reducteur_abb_irb360_axes13_entier",
+  "mo": 13.96,
+  "triangles": 544658,
+  "dims_m": [
+   0.297,
+   0.368,
+   0.222
+  ],
+  "noeuds": 90,
+  "source": "modélisé ici dans Blender d'après la documentation ABB, Motor and Gear unit ax 1-3, 3HAC028017-001 (IRB 360, 3HAC030005-001 rév. AD) : fiche outils/modeles/specs/bloc_moteur_reducteur_abb_irb360_axes13.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "bloc_moteur_reducteur_abb_irb360_axes13.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux_site/boitier_piles_4c_fanuc_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "boitier_piles_4c_fanuc_entier",
+  "mo": 2.77,
+  "triangles": 101850,
+  "dims_m": [
+   0.09,
+   0.088,
+   0.077
+  ],
+  "noeuds": 21,
+  "source": "modélisé ici dans Blender d'après la documentation FANUC, A98L-0031-0027 (4 × LR14) ; boîtier B-84024EN fig. 7.3.1 (a) : fiche outils/modeles/specs/boitier_piles_4c_fanuc.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "boitier_piles_4c_fanuc.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux_site/frein_j3_sr3ia_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "frein_j3_sr3ia_entier",
+  "mo": 1.95,
+  "triangles": 81330,
+  "dims_m": [
+   0.044,
+   0.037,
+   0.045
+  ],
+  "noeuds": 13,
+  "source": "modélisé ici dans Blender d'après la documentation Kendrion, Servo Line 04, type 101, moyeu 1.0 : fiche outils/modeles/specs/frein_j3_sr3ia.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "frein_j3_sr3ia.json"
  },
  {
   "fichier": "interieurs/proceduraux_site/micromoteur_faulhaber_2232_bx4_entier.glb",
@@ -937,8 +985,8 @@
   "fichier": "interieurs/proceduraux_site/plaque_moteur_j3_sr3ia_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "plaque_moteur_j3_sr3ia_entier",
-  "mo": 1.08,
-  "triangles": 36112,
+  "mo": 1.3,
+  "triangles": 43376,
   "dims_m": [
    0.106,
    0.025,
@@ -953,8 +1001,8 @@
   "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf11_50_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "reducteur_harmonique_csf11_50_entier",
-  "mo": 2.89,
-  "triangles": 109476,
+  "mo": 3.09,
+  "triangles": 120560,
   "dims_m": [
    0.04,
    0.026,
@@ -969,8 +1017,8 @@
   "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf14_50_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "reducteur_harmonique_csf14_50_entier",
-  "mo": 2.72,
-  "triangles": 103242,
+  "mo": 2.93,
+  "triangles": 114562,
   "dims_m": [
    0.05,
    0.029,
@@ -985,8 +1033,8 @@
   "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf20_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "reducteur_harmonique_csf20_entier",
-  "mo": 5.48,
-  "triangles": 211110,
+  "mo": 5.61,
+  "triangles": 215798,
   "dims_m": [
    0.093,
    0.046,
@@ -998,11 +1046,43 @@
   "infos": "reducteur_harmonique_csf20.json"
  },
  {
+  "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf5_30_2xh_f_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "reducteur_harmonique_csf5_30_2xh_f_entier",
+  "mo": 3.5,
+  "triangles": 144436,
+  "dims_m": [
+   0.022,
+   0.021,
+   0.022
+  ],
+  "noeuds": 23,
+  "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive, CSF-5-30-2XH-F : fiche outils/modeles/specs/reducteur_harmonique_csf5_30_2xh_f.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "reducteur_harmonique_csf5_30_2xh_f.json"
+ },
+ {
+  "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf8_50_2xh_f_entier.glb",
+  "categorie": "interieurs/proceduraux_site",
+  "nom": "reducteur_harmonique_csf8_50_2xh_f_entier",
+  "mo": 4.65,
+  "triangles": 189394,
+  "dims_m": [
+   0.032,
+   0.031,
+   0.032
+  ],
+  "noeuds": 23,
+  "source": "modélisé ici dans Blender d'après la documentation Harmonic Drive, CSF-8-50-2XH-F : fiche outils/modeles/specs/reducteur_harmonique_csf8_50_2xh_f.json, outils/modeles/faire_composant.py",
+  "licence": "libre (fait pour toi)",
+  "infos": "reducteur_harmonique_csf8_50_2xh_f.json"
+ },
+ {
   "fichier": "interieurs/proceduraux_site/reducteur_harmonique_csf8_50_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "reducteur_harmonique_csf8_50_entier",
-  "mo": 2.7,
-  "triangles": 102264,
+  "mo": 2.92,
+  "triangles": 113616,
   "dims_m": [
    0.03,
    0.022,
@@ -1017,8 +1097,8 @@
   "fichier": "interieurs/proceduraux_site/scara_vis_a_billes_cannelee_bns2020_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "scara_vis_a_billes_cannelee_bns2020_entier",
-  "mo": 12.42,
-  "triangles": 464808,
+  "mo": 15.29,
+  "triangles": 612698,
   "dims_m": [
    0.156,
    0.454,
@@ -1033,8 +1113,8 @@
   "fichier": "interieurs/proceduraux_site/servomoteur_fanuc_b02is_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "servomoteur_fanuc_b02is_entier",
-  "mo": 4.86,
-  "triangles": 168646,
+  "mo": 5.26,
+  "triangles": 183622,
   "dims_m": [
    0.198,
    0.085,
@@ -1049,8 +1129,8 @@
   "fichier": "interieurs/proceduraux_site/servomoteur_fanuc_b03is_frein_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "servomoteur_fanuc_b03is_frein_entier",
-  "mo": 5.52,
-  "triangles": 189890,
+  "mo": 5.99,
+  "triangles": 208554,
   "dims_m": [
    0.198,
    0.134,
@@ -1065,8 +1145,8 @@
   "fichier": "interieurs/proceduraux_site/servomoteur_fanuc_b04is_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "servomoteur_fanuc_b04is_entier",
-  "mo": 6.49,
-  "triangles": 217386,
+  "mo": 7.06,
+  "triangles": 239158,
   "dims_m": [
    0.245,
    0.1,
@@ -1081,8 +1161,8 @@
   "fichier": "interieurs/proceduraux_site/servomoteur_fanuc_b04is_frein_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "servomoteur_fanuc_b04is_frein_entier",
-  "mo": 7.53,
-  "triangles": 254870,
+  "mo": 8.2,
+  "triangles": 281222,
   "dims_m": [
    0.245,
    0.127,
@@ -1097,8 +1177,8 @@
   "fichier": "interieurs/proceduraux_site/servomoteur_fanuc_b05is_frein_entier.glb",
   "categorie": "interieurs/proceduraux_site",
   "nom": "servomoteur_fanuc_b05is_frein_entier",
-  "mo": 7.55,
-  "triangles": 255426,
+  "mo": 8.21,
+  "triangles": 281518,
   "dims_m": [
    0.245,
    0.141,

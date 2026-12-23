@@ -102,8 +102,8 @@ lus à la première ouverture de son écorché ou de son inspecteur, ou d'avance
 (`donneesDemarrer`, puis `demarrer`, puis `window.atelierPret`). Les modèles du site viennent de `faire_atelier_glb.py --qualite
 site` → `glb_site/` (un fichier par modèle et par niveau, `sommaire.json`, budget gardé par `test_atelier_glb.py`, classe
 `SiteGlb`). GitHub Pages comprime les GLB en transit (gzip, vérifié le 2026-12-19 sur un site qu'il sert : `Content-Encoding: gzip`
-pour `model/gltf-binary`). Avant les GLB compacts, `glb_site/` pesait 106,0 Mo, 68,6 Mo une fois passé en gzip ; il pèse maintenant
-43,4 Mo, avec ou sans gzip : le bloc zlib, les cartes cuites (WebP) et le décor ne se compriment plus. Un serveur local
+pour `model/gltf-binary`). Avant les GLB compacts, `glb_site/` pesait 106,0 Mo, 68,6 Mo une fois passé en gzip ; il pesait
+43,4 Mo après eux, avec ou sans gzip, et 60 Mo environ depuis les carters coulés, les atlas des robots à 4096 px et les organes en finesse 2 (2026-12-24) : le bloc zlib, les cartes cuites (WebP) et le décor ne se compriment plus. Un serveur local
 (`outils/serveur_local.py`, `verifier.py`, les mesures à débit bridé) ne comprime rien : `index.html` y pèse son poids entier (3,0 Mo).
 `construire.py --site` vide les lignes de commentaire du JavaScript, sans changer les numéros de ligne.
 
@@ -190,7 +190,7 @@ Chaîne complète, des modèles libres jusqu'à l'atelier :
 Hugging Face (botrail), GitHub (URDF)   ──telechargement/──▶  glb/            (bibliothèque locale, non versionnée)
 glb/  ──modeles/realiser_glb.py──▶  glb_realiste/  ──modeles/faire_atelier_glb.py──▶  glb_atelier/atelier_modeles.glb
                                                         └─ modeles/cuisson.py ──▶ Blender (cuisson_blender.py) : atlas cuits, cache glb_realiste/_cuisson/
-                                                        └─ modeles/fonderie.py + fonderie_lrmate.py ──▶ Blender (fonderie_blender.py) : carters en pièces coulées, cache glb_realiste/_fonderie/
+                                                        └─ modeles/fonderie.py + fonderie_lrmate.py, fonderie_sr3ia.py ──▶ Blender (fonderie_blender.py) : carters en pièces coulées, cache glb_realiste/_fonderie/
                                                         └─ modeles/carters.py : parois réelles, site seul (coques creuses du SR-3iA, du 3R et du LR Mate)
 modeles/interieurs_proceduraux.py  ──▶  glb/interieurs/proceduraux/   (servomoteur, réducteurs, vis à billes, rotules)
 modeles/faire_organes_blender.py   ──▶  glb/interieurs/proceduraux/   (Blender, cotes des catalogues : réducteur harmonique CSF-20)

@@ -230,12 +230,12 @@ class SiteGlb(unittest.TestCase):
         # segment 1 vidé ; segment 0 : la semelle seule (z 216 à 228). La gaine, ses raccords et les presse-étoupes de la CAO sont refaits par la scène (gaineSR, dosSocleSR), et les quatre
         # têtes de vis de la semelle sont retirées avant l'occlusion (sans quoi la cuisson grave leurs disques sombres dans l'atlas)
         self.assertNotIn('seg1', g)
-        self.assertEqual({m.split('#')[0] for m, _ in g['seg0']}, {'jaune_fanuc'})
+        self.assertEqual({m.split('#')[0] for m, _ in g['seg0']}, {'jaune_fanuc', 'fonte_brute'})          # fonte brute : le fond du fût, au plan où la semelle se sépare du socle
         self.assertLess(max(float(P[:, 2].max()) for _, P in g['seg0']), 229.0)
-        # appuis : le coffret s'arrête à la face arrière du fût, le capot de l'axe 1 se pose sur le toit du bras 1 (la CAO les enfonce de 4 et de 2 mm)
-        self.assertLessEqual(max(float(P[:, 0].max()) for m, P in g['coffret'] if m.startswith('gris_fonte')), F.SOCLE_SR3IA['fut']['boite'][0] + 1e-3)
+        # appuis (à 0,05 mm : la grille de la coulée) : le coffret s'arrête à la face arrière du fût, le capot de l'axe 1 se pose sur le toit du bras 1 (la CAO les enfonce de 4 et de 2 mm)
+        self.assertLessEqual(max(float(P[:, 0].max()) for m, P in g['coffret'] if m.startswith('gris_fonte')), F.SOCLE_SR3IA['fut']['boite'][0] + 0.05)
         toit = max(float(P[:, 2].max()) for m, P in g['bras1'] if m.startswith('jaune_fanuc'))
-        self.assertAlmostEqual(min(float(P[:, 2].min()) for m, P in g['capot_j1'] if m.startswith('noir_mat')), toit, places=3)
+        self.assertAlmostEqual(min(float(P[:, 2].min()) for m, P in g['capot_j1'] if m.startswith('noir_mat')), toit, delta=0.05)
 
     def test_cuve_du_bras2_du_scara(self):
         # Corps du bras 2 (bras2_sr3ia) : groupe à part, le segment 2 de la CAO est vidé ; siège du moteur J2 et centrage sur la couronne du réducteur aux cotes
@@ -276,7 +276,7 @@ class SiteGlb(unittest.TestCase):
             self.assertTrue((dedans.min(0) >= ext.min(0) - bas).all() and (dedans.max(0) <= ext.max(0) + 0.5).all(), n)
         self.assertNotIn('seg1', g)                                          # segments 1 et 2 vidés ; segment 0 : la semelle seule (z 0 à 9), comme au SR-3iA
         self.assertNotIn('seg2', g)
-        self.assertEqual({m.split('#')[0] for m, _ in g['seg0']}, {'jaune_fanuc'})
+        self.assertEqual({m.split('#')[0] for m, _ in g['seg0']}, {'jaune_fanuc', 'fonte_brute'})
         self.assertLess(max(float(P[:, 2].max()) for _, P in g['seg0']), 9.4)
         Z2 = np.concatenate([P[:, 2] for m, P in g['bras2'] if m == 'jaune_fanuc'])
         self.assertAlmostEqual(float(Z2.max()), 187.9, delta=1.5)           # la cuve du bras 2 ; le capot (coque de 2,25 mm) part de z 190,1 (0,75 × (206 + 47,5))
@@ -284,7 +284,7 @@ class SiteGlb(unittest.TestCase):
         self.assertAlmostEqual(float(Zc.min()), 190.125, delta=0.2)
         # le fût du socle a la forme extérieure de la CAO : rayon 49,5 (66 × 0,75), bossage arrière jusqu'à x −60
         ext = np.concatenate([P for m, P in g['socle'] if m == 'jaune_fanuc'])
-        self.assertAlmostEqual(float(ext[:, 1].max()), 49.5, delta=0.05)
+        self.assertAlmostEqual(float(ext[ext[:, 2] > 15.0, 1].max()), 49.5, delta=0.05)          # au-dessus du congé du pied (fonderie_sr3ia.CONGE_PIED)
         self.assertAlmostEqual(float(ext[:, 0].min()), -60.0, delta=0.05)
         # vis de la plaque arrière : têtes M3 (φ 5,5) sur la face arrière de la plaque (x −99), tiges M3 × 10 vers le coffret
         vis = np.concatenate([P for m, P in g['plaque_ar'] if m.split('#')[0] == 'vis_acier'])

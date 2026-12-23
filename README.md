@@ -66,7 +66,7 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
 
 ## Réalisation
 
-- **Un fichier autonome de 34 Mo.** Le code (23 700 lignes de JavaScript, 1 300 de CSS, sans framework), three.js, les polices,
+- **Un fichier autonome de 37 Mo.** Le code (24 500 lignes de JavaScript, 1 400 de CSS, sans framework), three.js, les polices,
   les modèles des robots et l'usine photographiée sont embarqués. Le fichier fonctionne hors ligne, sur un poste de salle de
   classe.
 - **Des sources lisibles, un fichier construit.** Le code vit dans `src/`, découpé par sujet. Un script Python,
