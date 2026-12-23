@@ -706,7 +706,7 @@ function inspOnglet(on) { const e = on ? 'interieur' : UI.ecran; document.queryS
 // L'atelier, caché dessous, sort du parcours du clavier et des lecteurs d'écran ; la barre du haut, les fenêtres et la pastille de chargement restent
 function inspInerte(on) {
   [...document.body.children].forEach(e => {
-    if (e === INSP.el || e.matches('header.top, dialog, script, style, #charge, #voile')) return;
+    if (e === INSP.el || e.matches('header.top, dialog, script, style, #charge, #voile, #inspAtt')) return;
     if (on) { if (!e.inert) { e.inert = true; e.dataset.inspInerte = '1'; } } else if (e.dataset.inspInerte) { e.inert = false; delete e.dataset.inspInerte; }
   });
 }
@@ -1222,14 +1222,32 @@ function inspJogOut() {
 function inspChanger(R) {
   if (!robotComplet(R, 2)) { donneesInterieur(R, () => { if (INSP.on && INSP.vers === R.id && INSP.R.id !== R.id) inspChanger(R); }, true); return; }
   // le robot suivant part d'un état neuf, et son carénage s'efface comme à l'ouverture
-  const faire = () => { INSP.nomen = false; INSP.gopen.clear(); $('inspQ').value = ''; inspNeuf(); inspBuild(R); inspCutUi(); inspSetEx(0); inspPeelSync(); INSP.peelTo = { from: 0, to: 0.5, t0: performance.now() + 300, dur: 1000 }; inspRobotsSync(); inspCutSync(); inspLabels(); inspJogUi(); inspView('iso', false); };
+  const faire = () => { inspAttente(true); INSP.nomen = false; INSP.gopen.clear(); $('inspQ').value = ''; inspNeuf(); inspBuild(R); inspCutUi(); inspSetEx(0); inspPeelSync(); INSP.peelTo = { from: 0, to: 0.5, t0: performance.now() + 300, dur: 1000 }; inspRobotsSync(); inspCutSync(); inspLabels(); inspJogUi(); inspView('iso', false); };
   faire();
   if (INSP.tard.length) donOublis(R, INSP.tard.splice(0), () => { if (INSP.on && INSP.R && INSP.R.id === R.id) faire(); });
 }
 // Un robot qu'on ouvre part d'un état neuf : rien ne reste du robot d'avant (éclaté, pelure, coupe et son sens, vols de caméra, retours d'ensemble)
 function inspNeuf() { Object.assign(INSP, { ex: 0, peel: 0, exTo: null, peelTo: null, peelBack: undefined, cut: '', cutP: 0.5, cutFlip: false, cam: null, focBack: null, jog: false }); const p = $('inspCutP'); if (p) p.value = 50; }
-// L'onglet Intérieur de la barre du haut : ouvre l'inspecteur du robot affiché
-function inspEntrer() { if (!INSP.on) inspOpen(cur); }
+// « Ouverture du robot » : au milieu de la vue 3D, de l'ouverture (ou du changement de robot) à la première image où le robot est dessiné : construction,
+// puis compilation des programmes d'ombrage, plusieurs secondes parfois la première fois. L'ancienne image de l'atelier est cachée pendant ce temps.
+// Le message n'apparaît qu'au bout de 150 ms (interieur.css : opacité et transformation seules, animées même quand le script travaille).
+const INSP_ATT = document.createElement('div');
+INSP_ATT.id = 'inspAtt'; INSP_ATT.className = 'insp-att'; INSP_ATT.hidden = true; INSP_ATT.setAttribute('role', 'status');
+INSP_ATT.innerHTML = '<span></span><i aria-hidden="true"></i>'; document.body.appendChild(INSP_ATT);
+function inspAttente(on, texte = 'Ouverture du robot…') {
+  if (on) INSP_ATT.firstChild.textContent = texte;
+  if (INSP_ATT.hidden === !on) return;
+  INSP_ATT.hidden = !on; if (INSP.el) INSP.el.classList.toggle('attend', on);
+}
+// Laisse le navigateur peindre le message avant un travail long : f à la deuxième image, ou au bout de 200 ms si la page n'en dessine pas (onglet caché)
+function inspPeindre(f) { let fait = false; const g = () => { if (!fait) { fait = true; f(); } }; inspAttente(true); requestAnimationFrame(() => requestAnimationFrame(g)); setTimeout(g, 200); }
+// L'onglet Intérieur de la barre du haut : ouvre l'inspecteur du robot affiché. Un vrai clic sur un robot pas encore construit ici : le message d'abord,
+// la construction ensuite. Un clic donné par le code (recherche, tests) ouvre tout de suite, comme inspOpen.
+function inspEntrer(e) {
+  if (INSP.on) return; const R = cur;
+  if (!e || !e.isTrusted || !T.ok || (INSP.root && INSP.R.id === R.id) || !robotComplet(R, 2)) { inspOpen(R); return; }
+  INSP.attend = R.id; inspOnglet(true); inspPeindre(() => { if (INSP.attend === R.id && !INSP.on) inspOpen(R); });
+}
 $('inspbtn').addEventListener('click', inspEntrer);
 // apres : rappelé une fois l'inspecteur ouvert (site : les organes internes de ce robot sont lus à sa première ouverture, l'ouverture attend).
 // INSP.attend : le robot dont on attend les modèles ; un autre onglet choisi entre-temps (ou inspClose) annule l'ouverture.
@@ -1238,11 +1256,11 @@ function inspOpen(R = cur, apres) {
   INSP.attend = R.id; inspOnglet(true);
   if (!labosLire()) { pageLue().then(() => { if (INSP.attend === R.id) inspOpen(R, apres); }); return; }      // les labos s'ouvrent d'ici (09_donnees.js)
   INSP.vers = R.id;
-  if (!robotComplet(R, 2)) { donneesInterieur(R, () => { if (INSP.attend !== R.id && !INSP.on) return; if (!INSP.on) inspOpen(R); if (apres && INSP.on) apres(); }, true); return; }
+  if (!robotComplet(R, 2)) { donneesInterieur(R, () => { if (INSP.attend !== R.id && !INSP.on) return; const f = () => { if (INSP.attend !== R.id && !INSP.on) return; if (!INSP.on) inspOpen(R); if (apres && INSP.on) apres(); }; if (INSP.on) f(); else inspPeindre(f); }, true); return; }
   INSP.attend = null;
   inspDom();
   const cv = T.renderer.domElement; if (!INSP.on) { INSP.home = cv.parentNode; INSP.suivre = false; } $('inspGl').appendChild(cv); cv.style.pointerEvents = 'none';
-  INSP.el.hidden = false; INSP.on = true; document.documentElement.classList.add('insp-on'); inspInerte(true); inspResize();
+  INSP.el.hidden = false; INSP.on = true; inspAttente(true); INSP.el.classList.add('attend'); document.documentElement.classList.add('insp-on'); inspInerte(true); inspResize();
   if (!INSP.R || INSP.R.id !== R.id || !INSP.root) { inspNeuf(); inspBuild(R); }
   // Pièces fondues en lots (09_lots.js) : l'atelier cache les lots qui ne sont pas les siens à chaque image ; ceux de l'inspecteur sont remontrés ici,
   // sinon les pièces qu'ils dessinent (rehausse du SCARA, visserie) manquent à la réouverture
@@ -1259,7 +1277,7 @@ function inspOpen(R = cur, apres) {
   if (apres) apres();
 }
 function inspClose() {
-  INSP.attend = null;
+  INSP.attend = null; inspAttente(false);
   if (!INSP.on) { inspOnglet(false); return; }
   if (PHYS.on) physClose();
   // Rien ne reste en route : animation close, curseurs posés, éclaté et pelure à leur but, caméra libre
@@ -1278,6 +1296,9 @@ function inspClose() {
 // Barre du haut pendant que l'inspecteur est ouvert (ou attend ses modèles) : un autre onglet le ferme et ouvre son écran (ecranSet, 13_ecran.js) ;
 // la liste des robots change le robot ouvert ; une commande du menu « Plus » qui agit sur l'atelier le referme d'abord.
 $('ecrans').addEventListener('click', e => { const b = e.target.closest('[data-ecran]'); if (b && b.dataset.ecran !== 'interieur' && (INSP.on || INSP.attend)) inspClose(); });
+// Robot changé pendant l'attente : c'est le nouveau qu'on ouvre (l'atelier l'affiche d'abord, d'où l'appel différé)
+document.addEventListener('change', e => { if (e.target.id === 'robotsel' && INSP.attend && !INSP.on) setTimeout(inspRevise, 0, byId[e.target.value]); }, true);
+function inspRevise(R) { if (R && INSP.attend && INSP.attend !== R.id && !INSP.on) { inspAttente(false); inspOpen(R); } }
 document.addEventListener('change', e => { if (e.target.id !== 'robotsel' || !INSP.on) return; e.stopImmediatePropagation(); inspRobotVa(e.target.value); }, true);
 $('settings').addEventListener('click', e => { const b = INSP.on && e.target.closest('.mi'); if (b && b.id !== 'keepbtn') inspClose(); }, true);
 // L'image temps réel de l'inspecteur, seule (départ du fondu vers la photo)
@@ -1286,7 +1307,7 @@ function inspFrame(now) {
   if (!INSP.root) return;
   { const s = INSP.liste || (INSP.liste = $('robotsel')), id = INSP.vers || INSP.R.id; if (s.value !== id) s.value = id; }      // la liste de la barre du haut dit le robot ouvert (refresh y remet celui de l'atelier)
   if (PHYS.on !== INSP.physSeen) { INSP.physSeen = PHYS.on; inspSteps(); }  // labo ouvert ou fermé, d'où qu'on l'ait fait
-  if (PHYS.on) { qualityMouvement(now, true); physFrame(now); INSP.tq = now; return; }                 // labo de physique ouvert : il couvre la vue 3D, qui attend
+  if (PHYS.on) { inspAttente(false); qualityMouvement(now, true); physFrame(now); INSP.tq = now; return; }                 // labo de physique ouvert : il couvre la vue 3D, qui attend
   const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   // Éclaté, pelure et caméra : loi cubique ; mouvement réduit : droit au but, au moment prévu
   const part = a => CALM.matches ? +(now >= a.t0) : clamp((now - a.t0) / a.dur, 0, 1);
@@ -1315,12 +1336,13 @@ function inspFrame(now) {
   if (!chauffePrete(INSP.scene, INSP.camera, INSP.root.uuid)) return;       // programmes d'ombrage en cours de compilation, en tâche de fond (09_chauffe.js)
   if (INSP.theme !== theme) { INSP.theme = theme; INSP.ombre0 = true; INSP.U.bord.value.set(...INSP_VERRE[theme === 'dark' ? 'sombre' : 'clair']); }
   const expo = T.renderer.toneMappingExposure; T.renderer.toneMappingExposure = INSP_LUM.expo;
+  let peint = true;
   if (!photoTient('insp', now, inspRendu)) {      // image calculée au repos, machines fortes (src/photo/photo.js)
     if (INSP.ombre0 && now - (INSP.ombreT || 0) >= 10 * (INSP.ombreMs || 0)) { INSP.ombreT = now; const t = performance.now(); inspOmbre(); INSP.ombreMs = performance.now() - t; }      // pendant un mouvement : un dixième du temps au plus
-    if (aRendre(now)) { qualityMouvement(now); lotsInsp(); T.renderer.render(INSP.scene, INSP.camera); }        // pièces fondues et niveaux de détail : 09_lots.js ; rendu allégé : au repos, deux images par seconde (14_demarrage.js)
+    if (peint = aRendre(now)) { qualityMouvement(now); lotsInsp(); T.renderer.render(INSP.scene, INSP.camera); }        // pièces fondues et niveaux de détail : 09_lots.js ; rendu allégé : au repos, deux images par seconde (14_demarrage.js)
   }
   T.renderer.toneMappingExposure = expo;
-  inspLabelsPlace();
+  inspLabelsPlace(); if (peint) inspAttente(false);
 }
 
 // Tests de l'écran Intérieur (joués par selfTestEcran, 11_navigation.js) : ouverture par l'onglet, réglages, liste des robots, autre onglet, retour
@@ -1370,5 +1392,25 @@ TESTS_ECRAN.push(add => {
     const echap = () => sous ? inspRetour() : INSP.el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     echap(); const remonte = INSP.on && !INSP.foc; let n = 1; while (INSP.on && n < 4) { echap(); n++; } $('settings').open = plus;       // pièce, ensemble, robot : un niveau par appui
     add('Intérieur : Échap remonte d’un niveau, puis rend l’écran d’avant', ouvert && foc && remonte && n === 2 && !INSP.on && UI.ecran === 'programme' && allume() === 'programme' && ![...document.body.children].some(n => n.inert), 'retour sur ' + UI.ecran + ' en ' + n + ' appuis');
+    // message « Ouverture du robot… » : là dès le clic, parti à la première image dessinée, pas avant ; le rendu et la compilation sont simulés
+    const G = { chauffePrete, photoTient, aRendre, inspPeindre }, rendre = T.renderer.render, la = () => !INSP_ATT.hidden && !!INSP.el && INSP.el.classList.contains('attend'); let n3 = 0, plusTard = null;
+    try {
+      T.renderer.render = () => { n3++; }; window.photoTient = () => false; window.aRendre = () => true; window.chauffePrete = () => false;
+      $('inspbtn').click(); const m0 = la() && INSP.on; inspFrame(performance.now()); const m1 = la() && n3 === 0;
+      window.chauffePrete = () => true; window.aRendre = () => false; inspFrame(performance.now()); const m2 = la() && n3 === 0;
+      window.aRendre = () => true; inspFrame(performance.now()); const m3 = !la() && INSP_ATT.hidden && n3 === 1;
+      add('Intérieur : le message d’ouverture part à la première image du robot', m0 && m1 && m2 && m3, [m0, m1, m2, m3].map(v => v ? 'oui' : 'non').join(', '));
+      // un autre onglet choisi pendant l'attente : le message part et le robot ne s'ouvre pas plus tard, que l'on attende la construction, les fichiers ou la première image
+      const quitter = () => { document.querySelector('#ecrans [data-ecran="courbes"]').click(); const v = INSP_ATT.hidden; if (plusTard) { plusTard(); plusTard = null; } return v && INSP_ATT.hidden && !INSP.on && !INSP.attend && allume() === 'courbes'; };
+      window.chauffePrete = () => false; ecranSet('piloter'); inspOpen(cur); const q1 = la() && quitter();
+      window.inspPeindre = f => { inspAttente(true); plusTard = f; };
+      const R1 = INSP.R; INSP.R = byId[cur.id === 'scara' ? 'r6' : 'scara']; ecranSet('piloter'); inspEntrer({ isTrusted: true }); const q2 = !INSP_ATT.hidden && !INSP.on && quitter(); INSP.R = R1;
+      const di = donneesInterieur, inc = cur.incomplet; let lus = null; window.donneesInterieur = (R, f) => { lus = f; }; cur.incomplet = true; ecranSet('piloter');
+      try { inspOpen(cur); lus(); } finally { window.donneesInterieur = di; cur.incomplet = inc; } const q3 = !INSP_ATT.hidden && !INSP.on && quitter();
+      INSP.attend = cur.id; const v1 = byId[cur.id === 'delta' ? 'r2' : 'delta']; window.donneesInterieur = () => {}; const inc1 = v1.incomplet; v1.incomplet = true;
+      try { inspRevise(v1); } finally { window.donneesInterieur = di; v1.incomplet = inc1; }
+      add('Intérieur : robot changé pendant l’attente, c’est le nouveau qui s’ouvrira', INSP.attend === v1.id && !INSP.on, 'attendu : ' + INSP.attend); inspClose();
+      add('Intérieur : changer d’onglet pendant l’attente retire le message et annule l’ouverture', q1 && q2 && q3, [q1, q2, q3].map(v => v ? 'oui' : 'non').join(', '));
+    } finally { Object.assign(window, G); T.renderer.render = rendre; }
   } finally { if (INSP.on) inspClose(); if (cur.id !== r0) selectRobot(r0); ecranSet(e0); }
 });

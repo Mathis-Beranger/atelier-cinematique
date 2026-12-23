@@ -6,6 +6,14 @@ html.insp-on header.top{z-index:41}
 .insp{position:fixed;inset:0;z-index:40;background:radial-gradient(75% 70% at 50% 46%,var(--bg2),var(--bg) 80%);color:var(--n);font-size:14px}
 .insp-gl{position:absolute;inset:0;touch-action:none}
 .insp-gl canvas{display:block;width:100%;height:100%}
+/* Ouverture du robot, tant que sa première image n'est pas dessinée (inspAttente) : le texte et le filet de l'écran de chargement, au milieu de la vue */
+.insp-att{position:fixed;left:50%;top:46%;z-index:42;display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 26px;border-radius:19px;background:linear-gradient(180deg,var(--v1),var(--v2));-webkit-backdrop-filter:var(--flou);backdrop-filter:var(--flou);box-shadow:inset 0 0 0 1px var(--bord),0 0 0 .5px rgba(18,28,44,.16),0 18px 40px -18px var(--om);color:var(--n);font-size:14.5px;font-weight:600;white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%);opacity:0;animation:attente .2s ease .15s forwards}
+.insp-att[hidden]{display:none}
+.insp-att i{display:block;position:relative;width:200px;height:3px;border-radius:2px;background:var(--l);overflow:hidden}
+.insp-att i::after{content:"";position:absolute;left:0;top:0;width:36%;height:100%;border-radius:2px;background:var(--b);will-change:transform;animation:voile 1.3s cubic-bezier(.4,.1,.6,.9) infinite}
+@keyframes attente{to{opacity:1}}
+.insp.attend .insp-gl canvas,.insp.attend .insp-labs{visibility:hidden}
+@media (prefers-reduced-motion:reduce){ .insp-att{animation-duration:.01s} .insp-att i::after{animation:none;width:100%;opacity:.4} }
 /* Étiquettes posées sur les pièces, nom sous le pointeur */
 .insp-labs{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .insp-lab{position:absolute;left:0;top:0;height:28px;padding:0 11px;border-radius:10px;background:#fff;color:#12161C;font:600 13px/28px Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer;pointer-events:auto;box-shadow:0 0 0 .5px rgba(18,28,44,.14),0 6px 14px -4px rgba(18,28,44,.45)}
@@ -34,7 +42,7 @@ html.insp-on header.top{z-index:41}
 /* Colonnes et panneaux */
 .insp-feuille,.insp-rj{display:contents}
 .insp-volets{display:none}
-.insp-col{position:absolute;top:84px;bottom:0;z-index:2;width:268px;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden auto;scrollbar-width:none;pointer-events:none}
+.insp-col{position:absolute;top:84px;bottom:0;z-index:2;width:268px;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--l) transparent;pointer-events:none}
 .insp-g{left:0;width:284px} .insp-d{right:0;width:332px}
 .insp .pan{position:relative;flex:none;border-radius:20px;padding:12px 10px 10px;font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums;pointer-events:auto}
 .insp .tete p{white-space:normal}
@@ -155,6 +163,7 @@ html.insp-on header.top{z-index:41}
 .insp-ici{position:absolute}
 .insp :is(button,input,select):focus-visible{outline:2.5px solid var(--b);outline-offset:1px}
 @media (max-height:820px){ .insp-col{gap:8px} .ip-fiche h3{font-size:17px} }
+@media (max-height:700px) and (min-width:761px){ .insp{--rh:28px} .insp-col{gap:6px;padding-bottom:10px} .insp .pan:not(.insp-labos){padding:8px 10px} .insp-g .tete p{display:none} .it-mots{gap:3px} .it-aussi{margin:6px 6px 1px} .it-autre{min-height:26px} }
 /* ---- Labos de physique : cadre commun (phys.js, labos.js), sous la barre du haut ---- */
 .phys{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;padding:84px 16px 16px;background:radial-gradient(75% 70% at 50% 46%,var(--bg2),var(--bg) 80%);color:var(--n)}
 .phys-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
@@ -193,6 +202,7 @@ html.insp-on header.top{z-index:41}
 @media (max-width:960px){ .insp-g{width:244px} .insp-d{width:276px} .ist-next:not(.ist-lab){display:none} .insp-steps>svg.suite{display:none} }
 /* ---- Téléphone : la scène en haut, une feuille en bas (un panneau à la fois), la barre des vues tout en bas ---- */
 @media (max-width:760px){
+  .insp-att{top:30vh}
   .insp-top{top:118px;left:8px;right:8px;transform:none;max-width:none;overflow:auto hidden;scrollbar-width:none}
   .insp-feuille{position:absolute;inset:auto 0 62px;z-index:2;display:flex;flex-direction:column;gap:6px;max-height:48vh;pointer-events:none}
   .insp-col{display:contents}
