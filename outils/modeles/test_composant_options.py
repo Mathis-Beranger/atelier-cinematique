@@ -164,6 +164,14 @@ class Formes(unittest.TestCase):
         with self.assertRaises(sc.ErreurFiche):
             self.f.forme({'texte': {'t': chr(0x4e2d), 'h': 2, 'z': [0, 1]}}, 't')
 
+    def test_texte_gras(self):
+        surface = lambda gras: sum(sc.aire(np.asarray(g['contours'][0]['points'])) - sum(sc.aire(np.asarray(c['points'])) for c in g['contours'][1:])
+                                   for g in self.f.forme({'texte': {'t': 'FANUC', 'h': 7, 'z': [0, 1], **gras}}, 't')['formes'])
+        self.assertGreater(surface({'gras': True}), 1.35 * surface({}))                                          # le trait épaissit
+        y = [p[1] for g in self.f.forme({'texte': {'t': 'HI', 'h': 2, 'z': [0, 1], 'place': [0, 0], 'gras': True}}, 't')['formes'] for p in g['contours'][0]['points']]
+        self.assertAlmostEqual(min(y), 0, delta=0.01)                                                            # pas la hauteur
+        self.assertAlmostEqual(max(y), 2, delta=0.01)
+
     def test_texte_en_arc_et_sur_cylindre(self):
         pts = lambda h: np.concatenate([np.c_[np.asarray(g['contours'][0]['points']), np.zeros(len(g['contours'][0]['points'])), np.ones(len(g['contours'][0]['points']))]
                                         @ (np.eye(4) if g['M'] is None else np.asarray(g['M'])).T for g in h['formes']])
@@ -187,7 +195,8 @@ class Formes(unittest.TestCase):
             self.assertAlmostEqual(np.linalg.det(np.asarray(g['M'])[:3, :3]), 1, delta=1e-9)
 
     def test_police(self):
-        for c, carac in sc.LETTRES.items():
+        self.assertEqual(set(sc.LETTRES), set(sc.LETTRES_GRAS))
+        for c, carac in [*sc.LETTRES.items(), *sc.LETTRES_GRAS.items()]:
             self.assertGreater(carac['l'], 0, c)                                  # chasse
             for lettre in carac['c']:
                 with self.subTest(c):

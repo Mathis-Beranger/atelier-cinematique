@@ -1069,11 +1069,11 @@ class Fiche:
         """Texte en relief (police_trait.json, un prisme par caractère) : t, h (hauteur des capitales), z [a, b], centre [x, y] (milieu du
         texte) ou place [x, y] (début de la ligne de base), largeur (facultative : le texte est resserré ou élargi à cette largeur).
         arc: R : le texte suit un cercle de rayon R d'une face plane, haut des lettres vers l'extérieur, son milieu en +y. cylindre: R : il fait le tour d'un
-        cylindre d'axe z, haut des lettres vers +z, son milieu en +x ; z [a, b] est alors compté depuis R, vers l'extérieur."""
-        self._cles(d, {'t', 'h', 'z', 'centre', 'place', 'largeur', 'arc', 'cylindre'}, ou, ('t', 'h', 'z'))
+        cylindre d'axe z, haut des lettres vers +z, son milieu en +x ; z [a, b] est alors compté depuis R, vers l'extérieur. gras : vrai pour un trait épaissi."""
+        self._cles(d, {'t', 'h', 'z', 'centre', 'place', 'largeur', 'arc', 'cylindre', 'gras'}, ou, ('t', 'h', 'z'))
         z0, z1 = sorted(self.v(z, ou + '.z') for z in d['z'])
         try:
-            L, larg = texte_contours(self.texte(d['t'], ou + '.t'))
+            L, larg = texte_contours(self.texte(d['t'], ou + '.t'), bool(d.get('gras')))
         except ValueError as x:
             raise ErreurFiche(f'{ou} : {x}')
         e = self.v(d['h'], ou + '.h') / H_LETTRE
@@ -1810,19 +1810,20 @@ def tube(P, rs, pli, k, pas=None, corde=CORDE):
 H_LETTRE, _INTER, _ESPACE = 7.0, 1.15, 2.6
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'police_trait.json'), encoding='utf-8') as _h:
     LETTRES = json.load(_h)
+LETTRES_GRAS = LETTRES.pop('gras')               # même table à trait épaissi (option « gras » de la forme « texte »)
 
 
-def texte_contours(t):
-    """(lettres, largeur) d'un texte de la police, début de la ligne de base en (0, 0) : une lettre = [contour, trous…]."""
-    out, x = [], 0.0
+def texte_contours(t, gras=False):
+    """(lettres, largeur) d'un texte de la police, début de la ligne de base en (0, 0) : une lettre = [contour, trous…]. gras : écriture à trait épaissi."""
+    out, x, T = [], 0.0, LETTRES_GRAS if gras else LETTRES
     for c in t:
         if c == ' ':
             x += _ESPACE
             continue
-        if c not in LETTRES:
+        if c not in T:
             raise ValueError(f'texte : caractère « {c} » absent de la police ({"".join(LETTRES)})')
-        out += [[[(x + px, py) for px, py in q] for q in lettre] for lettre in LETTRES[c]['c']]
-        x += LETTRES[c]['l'] + _INTER
+        out += [[[(x + px, py) for px, py in q] for q in lettre] for lettre in T[c]['c']]
+        x += T[c]['l'] + _INTER
     if not out:
         raise ValueError('texte vide')
     return out, x - _INTER
