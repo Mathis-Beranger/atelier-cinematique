@@ -1,0 +1,33 @@
+/* Menu de choix du robot : remplace l'affichage de la liste #robotsel (la liste reste la source de vérité). */
+.rm-src { position: absolute !important; width: 1px !important; height: 1px !important; min-width: 0; padding: 0 !important; margin: 0 !important; opacity: 0; pointer-events: none; flex: none !important; }
+/* .tools porte un flou : c'est lui qui sert de repère au panneau, sur ordinateur comme sur téléphone. */
+.top .tools { position: relative; z-index: 2; }
+.rm { flex: none; }
+.rm-btn { display: flex; align-items: center; gap: 9px; height: 44px; margin-right: 4px; padding: 0 10px 0 5px; border: 0; border-radius: 14px; background: var(--creux); color: var(--n); font: 600 15px/1 Chiffres, Inter, system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+.rm-btn img { width: 38px; height: 34px; padding: 2px; border-radius: 10px; }
+.rm-btn svg { flex: none; margin-left: auto; transition: transform .16s; }
+.rm-btn[aria-expanded=true] svg { transform: rotate(180deg); }
+.rm-btn:hover, .rm-btn[aria-expanded=true] { box-shadow: inset 0 0 0 1.5px var(--q); }
+.rm img { display: block; flex: none; box-sizing: border-box; object-fit: contain; background: linear-gradient(#F4F6F8, #D5DAE0); }
+.rm-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; box-sizing: border-box; width: 408px; max-width: calc(100vw - 24px); max-height: calc(100vh - 100px); overflow: auto; padding: 8px; border-radius: 20px; background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line), 0 24px 56px -20px rgba(0,0,0,.6); font-family: Chiffres, Inter, system-ui, sans-serif; animation: rm-in .16s ease-out; }
+.rm-pop[hidden] { display: none; }
+.rm-pop > p { margin: 0; padding: 8px 10px 10px; font-size: 17px; font-weight: 700; line-height: 1.2; }
+.rm-opt { display: grid; grid-template-columns: 92px minmax(0,1fr) 22px; align-items: center; gap: 14px; padding: 7px 10px 7px 7px; border-radius: 14px; cursor: pointer; outline: 0; }
+.rm-opt img { width: 92px; height: 78px; padding: 5px; border-radius: 11px; }
+.rm-opt b { display: flex; align-items: baseline; gap: 9px; font-size: 16.5px; font-weight: 700; line-height: 1.2; }
+.rm-opt b i { font-style: normal; font-size: 13.5px; font-weight: 600; color: var(--q); }
+.rm-opt span { display: block; margin-top: 4px; font-size: 14px; line-height: 1.35; color: var(--mute); }
+.rm-opt svg { color: var(--q); visibility: hidden; }
+.rm-opt:hover, .rm-opt:focus { background: var(--creux); }
+.rm-opt:focus-visible, .rm-btn:focus-visible { outline: 2.5px solid var(--q); outline-offset: -1px; }
+.rm-opt[aria-selected=true] { box-shadow: inset 0 0 0 1.5px var(--q); }
+.rm-opt[aria-selected=true] svg { visibility: visible; }
+@keyframes rm-in { from { opacity: 0; transform: translateY(-6px); } }
+@media (min-width: 761px) and (max-width: 1180px) { .rm-btn { padding-left: 12px; } .rm-btn img { display: none; } }
+@media (max-width: 760px) {
+  .rm { flex: 1 1 0; }
+  .rm-btn { width: calc(100% - 4px); }
+  .rm-pop { left: 0; width: auto; max-width: none; max-height: calc(100dvh - 96px); }
+}
+@media (max-height: 620px) { .rm-opt img { height: 58px; } .rm-opt { padding-block: 4px; } }
+@media (prefers-reduced-motion: reduce) { .rm-pop { animation: none; } .rm-btn svg { transition: none; } }

@@ -7,7 +7,7 @@ Coché : en place et essayé. Branche `interface-v3`.
 
 | Avant | Maintenant | Étape | Fait |
 |---|---|---|---|
-| Onglets 2R, 3R, SCARA, 6 axes, Delta | liste « Robot », en haut à droite | 1 | [x] |
+| Onglets 2R, 3R, SCARA, 6 axes, Delta | menu « Choisis un robot », en haut à droite : vignette, nombre de moteurs, une phrase | 1 | [x] |
 | Rechercher (Ctrl + K, ou /) | loupe, en haut à droite ; mêmes raccourcis | 1 | [x] |
 | Ateliers | onglet Programme | 5 | [x] |
 | Ouvrir le robot | onglet Intérieur (ouvre l'inspecteur) | 6 | [x] |
@@ -43,6 +43,7 @@ Coché : en place et essayé. Branche `interface-v3`.
 | Écran | Code | Style |
 |---|---|---|
 | Base commune, Piloter | `src/app/13_ecran.js` (`UI`, `ecranSet`, panneaux), `13_reperes.js` (repères, `ECRANS`, `TESTS_ECRAN`) | `17_interface.css` |
+| Menu des robots | `13_menu_robot.js` (la liste `#robotsel`, invisible, garde la valeur), `13_menu_robot_vignettes.js` | `22_menu_robot.css` |
 | Montrer, cotes, éventail, repères, matrice | `13_vue_3d.js` | `18_vue_3d.css` |
 | Courbes | `13_ecran_courbes.js` | `19_courbes.css` |
 | Leçons | `13_ecran_lecons.js`, textes dans `07_lecons.js` (`pan` : panneaux dont la leçon a besoin) | `20_lecons.css` |
