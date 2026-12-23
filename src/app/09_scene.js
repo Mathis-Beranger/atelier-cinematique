@@ -230,7 +230,8 @@ function kit(R, live) {
     badge(i, parent, pos, rad, size = 44) {
       if (!live) return;
       const anchor = at(new THREE.Object3D(), ...pos); parent.add(anchor);
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: badgeTex(i + 1), alphaTest: 0.5, toneMapped: false })); sp.scale.set(size, size, 1); sp.renderOrder = 3;
+      // toujours devant le robot (depthTest) : un moteur caché par un carter garde son numéro ; taille et écartement : badgesPose
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: badgeTex(i + 1), transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); sp.scale.set(size, size, 1); sp.renderOrder = 18;
       R.g3.add(sp); K.badges.push({ anchor, sp, rad });
     },
     triad(parent, len = 70, pos = [0, 0, 0]) { if (!live) return; const t = at(triad(len, 2.4, true), ...pos); t.visible = false; parent.add(t); K.triads.push(t); },
@@ -5163,7 +5164,7 @@ function syncScene() {
   const kf = CALM.matches ? 1 : 1 - Math.exp(-T.dt / 110);
   K.arrows.forEach((a, i) => { if (!a) return; a.o += ((i === lit ? 1 : 0) - a.o) * kf; a.g.visible = a.o > 0.02; a.mat.opacity = a.o * 0.95; if (a.rot) a.g.rotation.z = (R.qv[i] + 5) * DEG; });
   if (ecorche) ecorcheAnime(K, R.qv, 10);        // rotors, réducteurs, courroies et renvoi conique : rien n'est calculé hors écorché
-  K.badges.forEach(b => { b.anchor.getWorldPosition(b.sp.position); _cam.copy(T.camera.position).sub(b.sp.position).normalize(); b.sp.position.addScaledVector(_cam, b.rad); });
+  badgesPose(K);
   if (R.body.grip) {                                           // pendant un programme, la course de la pince suit l'horloge du cycle (prgTick) ; sinon elle avance ici
     if (!(playing && playing.prog && playing.R === R)) { if (pinceSuivre(R, dt, CALM.matches)) T.busy = true; gripFin(R); }
     R.body.grip(R.gripV); if (R.ghost) R.ghost.grip(R.gripV);
@@ -5215,7 +5216,7 @@ function syncScene() {
     T.goalBall.position.set(...goal); T.goalBall.visible = T.goalLine.visible = !real; T.goalRing.position.set(goal[0], goal[1], (real ? restZ(goal[0], goal[1]) : 0) + 1.5);
     T.goalLine.position.set(goal[0], goal[1], 0); T.goalLine.scale.z = Math.max(1, goal[2]);
   }
-  for (let i = 0, n = Math.max(R.poses.length, R.mks.length); i < n; i++) { const P = R.poses[i], m = P ? poseMark(R, i) : R.mks[i]; m.visible = !!P; if (P) m.position.set(...P.tip); }
+  for (let i = 0, n = Math.max(R.poses.length, R.mks.length); i < n; i++) { const P = R.poses[i], m = P ? poseMark(R, i) : R.mks[i]; m.visible = !!P && abVu(R); if (P) m.position.set(...P.tip); }
   for (const t of R.traces) { if (t.mesh) { const i = Math.min(t.cum.length - 1, Math.floor(t.progress)); t.mesh.geometry.setDrawRange(0, Math.floor(t.cum[i] / (t.len || 1) * t.segs) * 8 * 6); } if (t.failMesh) t.failMesh.visible = !(playing && playing.trace === t); }
   // Ce qui est propre à un robot (trace du stylo, pièce, repère du poignet) : son crochet SYNC, s'il en a un
   T.ink.visible = false;
@@ -5223,6 +5224,22 @@ function syncScene() {
   syncWk(R, F);                                                // atelier : outil, pièces, cordon de colle, points du programme
   fbSync(R, F);                                                // écran principal : teinte du bras, Ẋ, ellipse de vitesse, traces des gestes (13_ecran_3d.js)
   lotsSync(R);                                                 // en dernier : tout ce qui pouvait bouger ou changer de matière l'a fait
+}
+// Pastilles des moteurs : BADGE_PX pixels à l'écran quel que soit le recul, tournées vers la caméra. Deux moteurs l'un derrière l'autre (axes 3 et 4 du
+// SCARA) : leurs pastilles s'écartent sur la ligne qui les joint, à l'écran, jusqu'à se toucher sans se couvrir.
+const BADGE_PX = 26, _bd = { x: new THREE.Vector3(), y: new THREE.Vector3(), L: [] };
+function badgesPose(K) {
+  const n = K.badges.length; if (!n || !K.badges[0].sp.visible) return;
+  const C = T.camera, k = 2 * Math.tan(C.fov * DEG / 2) / (T.vh || T.h || 1), L = _bd.L; _bd.x.setFromMatrixColumn(C.matrixWorld, 0); _bd.y.setFromMatrixColumn(C.matrixWorld, 1);
+  for (let i = 0; i < n; i++) {
+    const b = K.badges[i], p = b.sp.position, o = L[i] || (L[i] = { x: 0, y: 0, x0: 0, y0: 0, m: 1 }); b.anchor.getWorldPosition(p); o.m = k * Math.max(1, -_cam.copy(p).applyMatrix4(C.matrixWorldInverse).z);
+    _cam.copy(p).project(C); o.x = o.x0 = _cam.x * (T.w || 1) / 2; o.y = o.y0 = _cam.y * (T.h || 1) / 2; b.sp.scale.set(BADGE_PX * o.m, BADGE_PX * o.m, 1);
+  }
+  for (let t = 0; t < 4; t++) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const a = L[i], b = L[j]; let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (d >= BADGE_PX + 2) continue;
+    if (d < 4) { dx = 1; dy = 0; d = d || 1; const s = (BADGE_PX + 2 - d) / 2; a.x -= s; b.x += s; } else { const s = (BADGE_PX + 2 - d) / 2 / d; a.x -= dx * s; a.y -= dy * s; b.x += dx * s; b.y += dy * s; }
+  }
+  for (let i = 0; i < n; i++) { const o = L[i], p = K.badges[i].sp.position; if (o.x !== o.x0 || o.y !== o.y0) p.addScaledVector(_bd.x, (o.x - o.x0) * o.m).addScaledVector(_bd.y, (o.y - o.y0) * o.m); }
 }
 // Aspect du robot : normal, Schéma (tout en transparence, squelette visible) ou Écorché (carters en transparence, moteurs visibles)
 // Matières de T.M qui passent en verre dans l'écorché (avec les carters des modèles réalistes, m.userData.carter)
@@ -5288,6 +5305,11 @@ function placeLabels() {
     const d = [0, -16, -32, -48, 16, 32, 48, -64].find(x => !hit(x)) || 0;
     if (d) M.cy = y0 + d;
   });
+  // Valeur d'angle posée sur la pastille d'un moteur : elle se range au-dessus ou au-dessous, le numéro reste lisible
+  if (cur.kit && cur.kit.badges.length && cur.kit.badges[0].sp.visible) for (const L of T.labels) {
+    if (!L.vis || L.frm || L === T.toolLab || L === T.goalLab) continue; const hw = L.w / 2 + BADGE_PX / 2 + 2, hh = L.h / 2 + BADGE_PX / 2 + 2;
+    for (let i = 0; i < cur.kit.badges.length; i++) { const b = _bd.L[i]; if (!b) break; const dx = L.cx - (T.w / 2 + b.x), dy = L.cy - (T.h / 2 - b.y); if (Math.abs(dx) < hw && Math.abs(dy) < hh) L.cy += dy < 0 ? -hh - dy : hh - dy; }
+  }
   for (const L of T.labels) if (L.vis && !L.frm) _labPos(L, L.cx, L.cy);
   if (T.frm.length) placeFrameLabels();
   labFade();

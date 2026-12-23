@@ -112,7 +112,7 @@ function courbesBuild(R) {
   });
   tps.addEventListener('input', () => { cbVa(cur, +tps.value / 1000); refresh(); });
   // Glisser dans le graphe : le temps sous le pointeur
-  const vers = e => { const G = CB.gx; if (!G || playing) return; const b = svg.getBoundingClientRect(); cbVa(cur, clamp((e.clientX - b.left - G.x0) / (G.x1 - G.x0), 0, 1) * G.Tm); refresh(); };
+  const vers = e => { const G = CB.gx; if (!G || playing) return; const b = svg.getBoundingClientRect(), z = b.width / (svg.clientWidth || b.width) || 1; cbVa(cur, clamp(((e.clientX - b.left) / z - G.x0) / (G.x1 - G.x0), 0, 1) * G.Tm); refresh(); };
   svg.addEventListener('pointerdown', e => { if (e.button > 0 || playing) return; e.preventDefault(); try { svg.setPointerCapture(e.pointerId); } catch (x) {} CB.tire = true; vers(e); });
   svg.addEventListener('pointermove', e => { if (CB.tire) vers(e); });
   ['pointerup', 'pointercancel'].forEach(t => svg.addEventListener(t, () => { CB.tire = false; }));

@@ -1,11 +1,11 @@
 /* Interface v3 (étape 1) : cinq écrans, deux colonnes de panneaux en verre, barre du bas. Jetons et formes repris de la maquette (docs/INTERFACE_V3.md).
    Bleu = moteurs, espace articulaire ; orange = outil, espace opérationnel ; vert = réussi, loin d'une singularité ; jaune = « Commence ici » seulement. */
 :root{--n:#12161C;--n2:#333C46;--b:#1668F5;--o:#E8590C;--bt:#0B47B0;--ot:#9C3500;--vt:#0B6B4A;--ax:#E5484D;--ay:#1FA05A;--az:#3B7BF0;
-  --f1:rgba(255,255,255,.34);--f2:rgba(255,255,255,.94);--l:rgba(18,28,44,.13);--creux:rgba(18,28,44,.075);--v1:rgba(255,255,255,.66);--v2:rgba(244,247,251,.5);--bord:rgba(255,255,255,.72);--om:rgba(18,28,44,.42);
-  --flou:blur(16px) saturate(1.6);--plein:#12161C;--surplein:#fff;--res:cubic-bezier(.34,1.56,.64,1);--rh:38px;--dn:0}
+  --f1:rgba(18,28,44,.045);--f2:#fff;--l:rgba(18,28,44,.13);--creux:rgba(18,28,44,.075);--v1:rgba(255,255,255,.86);--v2:rgba(246,248,251,.78);--bord:rgba(255,255,255,.72);--om:rgba(18,28,44,.42);
+  --flou:blur(18px) saturate(1.1);--plein:#12161C;--surplein:#fff;--res:cubic-bezier(.34,1.56,.64,1);--rh:38px;--dn:0;--ech:1}
 :root[data-theme="dark"]{--n:#F3F6F9;--n2:#C3CCD6;--b:#4C8DFF;--o:#FF7A33;--bt:#9CC0FF;--ot:#FFB48A;--vt:#7FE0B8;
-  --f1:rgba(255,255,255,.06);--f2:rgba(255,255,255,.2);--l:rgba(255,255,255,.17);--creux:rgba(255,255,255,.08);--v1:rgba(34,40,49,.76);--v2:rgba(18,22,29,.72);--bord:rgba(255,255,255,.13);--om:rgba(0,0,0,.75);
-  --flou:blur(16px) saturate(1.5);--plein:#F3F6F9;--surplein:#12161C}
+  --f1:rgba(255,255,255,.06);--f2:rgba(255,255,255,.2);--l:rgba(255,255,255,.17);--creux:rgba(255,255,255,.08);--v1:rgba(32,38,47,.86);--v2:rgba(18,22,29,.84);--bord:rgba(255,255,255,.13);--om:rgba(0,0,0,.75);
+  --flou:blur(18px) saturate(1.1);--plein:#F3F6F9;--surplein:#12161C}
 body.leger{--v1:rgba(255,255,255,.95);--v2:rgba(247,249,252,.95);--f1:rgba(18,28,44,.05)} :root[data-theme="dark"] body.leger{--v1:rgba(30,35,43,.96);--v2:rgba(22,26,33,.96);--f1:rgba(255,255,255,.06)}
 .verre{background:linear-gradient(180deg,var(--v1),var(--v2));-webkit-backdrop-filter:var(--flou);backdrop-filter:var(--flou);box-shadow:inset 0 0 0 1px var(--bord),0 0 0 .5px rgba(18,28,44,.16),0 18px 40px -18px var(--om)}
 @supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){ :root{--v1:rgba(255,255,255,.95);--v2:rgba(247,249,252,.95)} :root[data-theme="dark"]{--v1:rgba(30,35,43,.96);--v2:rgba(22,26,33,.96)} }
@@ -30,7 +30,7 @@ header.top{left:16px;right:16px;top:14px;height:56px;gap:0;justify-content:space
 .settings>summary.ico{display:inline-flex} .settings[open]>summary{background:var(--f2)}
 .plus-pop{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
 /* ---- Phrase, « Commence ici » ---- */
-.phrase{position:fixed;left:var(--cx,50%);max-width:calc(var(--libre,100vw) - 24px);overflow:hidden;top:84px;transform:translateX(-50%);z-index:4;height:40px;margin:0;padding:0 17px;border-radius:15px;display:flex;align-items:center;gap:10px;font-size:14px;white-space:nowrap;color:var(--n);pointer-events:none;font-variant-numeric:tabular-nums}
+.phrase{position:fixed;left:calc(var(--cx,50vw)/var(--ech));max-width:calc(var(--libre,100vw)/var(--ech) - 24px);overflow:hidden;top:84px;transform:translateX(-50%);z-index:4;height:40px;margin:0;padding:0 17px;border-radius:15px;display:flex;align-items:center;gap:10px;font-size:14px;white-space:nowrap;color:var(--n);pointer-events:none;font-variant-numeric:tabular-nums}
 .phrase b{font-weight:650;display:flex;gap:9px} .phrase .sens{display:flex;align-items:center;gap:8px;color:var(--n2)} .phrase .cq{color:var(--bt)} .phrase .cx{color:var(--ot)}
 body.guidon .phrase{visibility:hidden}
 .ici{position:fixed;z-index:20;display:flex;align-items:center;gap:8px;height:38px;padding:0 14px 0 12px;border-radius:13px;background:#FFD43B;color:#12161C;font-size:14px;white-space:nowrap;box-shadow:0 12px 26px -8px rgba(96,72,0,.55);pointer-events:none;animation:appel 1.7s ease-in-out infinite}
@@ -38,7 +38,7 @@ body.guidon .phrase{visibility:hidden}
 @keyframes appel{50%{transform:translateX(7px)}}
 /* ---- Colonnes et panneaux ---- */
 #band.band{position:fixed;inset:0;z-index:4;display:block;height:auto;padding:0;margin:0;max-height:none;border-radius:0;overflow:visible;pointer-events:none;color:var(--n);background:none}
-#band .col{position:absolute;top:84px;bottom:0;width:268px;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--l) transparent;pointer-events:none}
+#band .col{position:absolute;top:84px;bottom:0;width:276px;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--l) transparent;pointer-events:none}
 #band .col.col-g{left:0} #band .col.col-d{right:0}
 #band .pan{position:relative;flex:none;border-radius:20px;padding:12px 10px 10px;font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums;pointer-events:auto}
 .tete{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 4px 0 6px;min-height:28px;white-space:nowrap}
@@ -58,8 +58,8 @@ body.guidon .phrase{visibility:hidden}
 .rg-h{top:25%;width:4px;height:50%;margin-left:-2px;border-radius:2px;background:var(--c);transition:top .2s,height .2s} .rg:hover .rg-h,.rg.tient .rg-h{top:14%;height:72%} .rg-h.sous{opacity:0} .rg:hover .rg-h.sous,.rg.tient .rg-h.sous{opacity:.4}
 .rg .pas{left:7px;top:calc(50% - 10px);min-width:21px;height:20px;padding:0 3px;border-radius:7px;display:grid;place-items:center;font-size:12.5px;font-weight:650;color:var(--ct);background:color-mix(in srgb,var(--c) 17%,transparent)}
 .rg.on .pas{background:var(--c);color:var(--surplein)} #bc-q .rg.on .pas,#bc-x .rg.on .pas{color:#fff} :root[data-theme="dark"] .rg.on .pas{color:#12161C!important}
-.rg .nom{left:36px;top:calc(50% - 10px);font-size:14px;font-weight:550;line-height:20px;white-space:nowrap}
-.rg em{right:80px;top:calc(50% - 8px);font-style:normal;font-size:11.5px;font-weight:650;line-height:16px;color:var(--bad-ink)} .rg.sing em{color:var(--ot)} .rg.mm em{right:92px}
+.rg .nom{left:34px;top:calc(50% - 10px);font-size:13.5px;letter-spacing:-.012em;font-weight:600;line-height:20px;white-space:nowrap;text-shadow:0 0 2px var(--card),0 0 2px var(--card),0 0 4px var(--card)}
+.rg em{right:80px;top:calc(50% - 8px);font-style:normal;font-size:12px;font-weight:650;line-height:16px;color:var(--bad-ink)} .rg.sing em{color:var(--ot)} .rg.mm em{right:92px}
 .rg .prise{inset:0;cursor:ew-resize;touch-action:none} .rg .regle2{inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
 .rg .champ{right:21px;top:calc(50% - 13px);width:58px;height:26px;border:1px solid transparent;border-radius:8px;padding:0 3px;text-align:right;font:650 14.5px/1 "Chiffres",Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--n);background:none;pointer-events:none}
 .rg.mm .champ{right:32px} .rg u{right:9px;top:calc(50% - 10px);font-size:13px;line-height:20px;color:var(--n2);text-decoration:none;pointer-events:none} .rg.mm u{right:8px}
@@ -84,7 +84,7 @@ body.guidon .phrase{visibility:hidden}
 /* Singularité, Calcul, Postures */
 #band .sing{display:flex;align-items:center;gap:10px;width:auto;padding:9px 10px 9px 12px} .sing svg{flex:none} .sing path{fill:none;stroke-width:6;stroke-linecap:round} .sg-r{stroke:var(--l)} .sing text{font-size:17px;font-weight:650;fill:var(--n)}
 .sing .mot{position:absolute;right:12px;top:8px} .sing .mot>span{left:auto;right:-6px;width:216px;bottom:30px} .sing div{flex:1;min-width:0} .sing h2{margin:0;font-size:14px;font-weight:650;line-height:1.25} .sing em{display:block;font-style:normal;font-size:12.5px;font-weight:600;line-height:1.3;color:var(--n2)} .sing em.ok{color:var(--vt)} .sing em.x{color:var(--bad-ink)}
-#band .sing .sg-f{display:block;margin:2px 0 0;font-size:12.5px;line-height:1.3;color:var(--n2)}
+#band .sing .sg-f b{white-space:nowrap} #band .sing .sg-f{display:block;margin:2px 0 0;font-size:12.5px;line-height:1.3;color:var(--n2)}
 .mot{position:static;flex:none;display:grid;place-items:center;width:28px;height:28px;margin:-2px -4px;padding:0;border:0;background:none;cursor:help}
 .mot>i{width:19px;height:19px;border-radius:10px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--n) 55%,transparent);font:650 12.5px/19px Inter,system-ui,sans-serif;text-align:center;color:var(--n2)} .mot:hover>i,.mot:focus>i{background:var(--plein);color:var(--surplein)}
 .mot>span{position:absolute;z-index:40;left:8px;right:8px;bottom:calc(100% - 6px);padding:11px 13px;border-radius:14px;background:#12161C;color:#fff;font:400 13.5px/1.45 Inter,system-ui,sans-serif;text-align:left;white-space:normal;opacity:0;visibility:hidden;pointer-events:none;box-shadow:0 22px 46px -14px rgba(18,28,44,.6)} .mot:hover>span,.mot:focus>span{opacity:1;visibility:visible}
@@ -95,7 +95,7 @@ body.guidon .phrase{visibility:hidden}
 #calc-n{margin-top:6px} .eta{display:flex;align-items:baseline;gap:8px;margin:0;padding:0 4px;font-size:13.5px} .eta+.eta{margin-top:5px} .eta>b{flex:none;width:19px;height:19px;border-radius:6px;background:color-mix(in srgb,var(--o) 18%,transparent);color:var(--ot);font-size:12.5px;line-height:19px;text-align:center} .eta small{display:block;font-size:12.5px;line-height:1.35;color:var(--n2)}
 .posts{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding:0 4px} .posts>span{display:flex;align-items:center;gap:4px;flex-wrap:wrap} .posts i{flex:1 1 100%;font-style:normal;font-size:12.5px;color:var(--n2)} .posts .chip{flex:1;min-height:30px;border:0;border-radius:10px;background:var(--f1);box-shadow:none;color:var(--n);font-size:13.5px} .posts .chip:hover{background:var(--f2)} .posts .chip[aria-pressed="true"]{background:var(--plein);color:var(--surplein)}
 /* ---- Barre du bas ---- */
-.dock{position:fixed;left:var(--cx,50%);bottom:16px;transform:translateX(-50%);z-index:5;height:54px;border-radius:19px;display:flex;align-items:center;gap:2px;padding:0 6px;color:var(--n)}
+.dock{position:fixed;left:calc(var(--cx,50vw)/var(--ech));bottom:16px;transform:translateX(-50%);z-index:5;height:54px;border-radius:19px;display:flex;align-items:center;gap:2px;padding:0 6px;color:var(--n)}
 .aspect{display:flex;gap:2px;padding:2px;border-radius:14px;background:var(--creux)} .aspect button{display:flex;align-items:center;gap:7px;height:38px;padding:0 12px 0 10px;border:0;border-radius:12px;background:none;font:600 13.5px/1 Inter,system-ui,sans-serif;color:var(--n2);cursor:pointer}
 .aspect button:hover{background:var(--f1);color:var(--n)} .aspect [aria-pressed="true"],.aspect [aria-pressed="true"]:hover{background:var(--f2);color:var(--n);box-shadow:0 0 0 .5px rgba(18,28,44,.12),0 5px 12px -5px rgba(18,28,44,.36)} .aspect [aria-pressed="true"] svg{color:var(--b)}
 .dock .sep{width:1px;height:24px;margin:0 5px;background:var(--l)}
@@ -105,7 +105,7 @@ body:not([data-ecran="piloter"]) :is(#bc-q,#bc-m,#bc-x,#bc-u,#bc-c),body:not([da
 body[data-ecran="courbes"] #band .col.col-g{width:300px} #bc-tr #trC{grid-column:1/-1}
 body.seul :is(#band,.phrase,.ici,#side,#drawer,#panel,#hud,#pad,.guide){display:none!important}
 /* Ce qui se pose sur la scène, entre les colonnes */
-#stage .guide{top:84px;max-width:calc(100% - 580px)} #stage #alerts{left:284px;right:284px} #hud,#pad:not(.min)~.wsleg{left:284px} #hud{top:136px} #pad,.wsleg{right:284px} .ophint{left:284px} .dbg{left:284px;top:136px}
+#stage .guide{top:84px;max-width:calc(100% - 580px)} #stage #alerts{left:292px;right:292px} #hud,#pad:not(.min)~.wsleg{left:292px} #hud{top:136px} #pad,.wsleg{right:292px} .ophint{left:292px} .dbg{left:292px;top:136px}
 body.padon .wsleg{top:136px} body.padon #pad{right:16px;top:84px;bottom:auto;max-height:calc(100vh - 100px)} body.padon #band .col.col-d{display:none}
 .side{top:84px;max-height:calc(100vh - 100px)} .panel{top:84px;max-height:calc(100vh - 100px)} .pbody{max-height:calc(100vh - 100px)} body.wkon .drawer{left:422px;right:16px}
 body:is([data-ecran="courbes"],[data-ecran="programme"]) :is(#hud,.ophint){left:432px} body[data-ecran="programme"] :is(#pad,.wsleg){right:16px}
@@ -134,3 +134,10 @@ body.serre .aspect button span{display:none} body.serre .aspect button{padding:0
 }
 @media (prefers-reduced-motion:reduce){ .ici{animation:none} }
 body.leger .ici{animation:none}
+/* ---- Grands écrans (2560 × 1440 et plus) : l'interface grandit de 20 %, la scène garde sa définition. --ech divise ce que le JS donne en pixels d'écran ---- */
+@media (min-width:2200px) and (min-height:1050px){
+  :root{--ech:1.2}
+  header.top,#band .col,.phrase,.dock,.side,.panel,.drawer,.cb-g{zoom:var(--ech)} .ici{scale:var(--ech);transform-origin:0 50%}
+  .side,.panel,.pbody{max-height:calc(100vh/var(--ech) - 100px)}
+  .lab{font-size:15px} .lab.frm,.lab.dim{font-size:14px}
+}

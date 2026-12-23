@@ -114,7 +114,7 @@ function vueDessin(R, F) {
   for (const L of T.labels) if (L.vis && !L.frm && L.w) B.push([L.cx - L.w / 2, L.cy - L.h / 2, L.cx + L.w / 2, L.cy + L.h / 2]);      // et les étiquettes de la scène (outil, A, B)
   // Robots plans et SCARA : le modèle géométrique ne dit pas à quelle hauteur est le bras ; les repères de ses moteurs sont dessinés à la hauteur de leur pastille
   if ((pdIs2D(R) || R.id === 'scara') && R.kit.badges.length === n) for (let j = 1; j <= (R.id === 'scara' ? 2 : n); j++) { R.kit.badges[j - 1].anchor.getWorldPosition(_vu.v); Fs[j].o = [Fs[j].o[0], Fs[j].o[1], _vu.v.z]; }
-  if (num) R.kit.badges.forEach(b => { const v = _vu.v.copy(b.sp.position).project(T.camera); if (v.z < 1) { const x = (v.x + 1) / 2 * T.w, y = (1 - v.y) / 2 * T.h; B.push([x - 14, y - 14, x + 14, y + 14]); } });
+  if (num) R.kit.badges.forEach(b => { const v = _vu.v.copy(b.sp.position).project(T.camera); if (v.z < 1) { const x = (v.x + 1) / 2 * T.w, y = (1 - v.y) / 2 * T.h; B.push([x - 15, y - 15, x + 15, y + 15]); } });
   const plus = (o, d, l) => [o[0] + d[0] * l, o[1] + d[1] * l, o[2] + d[2] * l];
   // Angle du moteur réglé : éventail de la référence (angle nul) à la position actuelle ; butées pendant le réglage ; axe qui glisse : un trait
   let fan = '', ar = '', rf = '', bu = '', al = null, am = null;      // am : point de l'éventail auquel l'étiquette se rattache
@@ -170,7 +170,7 @@ function vueDessin(R, F) {
   vuSet(S.b0x, 'd', b0 ? vuSeg(o0, P([sz.base, 0, 0])) : ''); vuSet(S.b0y, 'd', b0 ? vuSeg(o0, P([0, sz.base, 0])) : '');
   const nb = pdIs2D(R) ? 2 : 3, C = [[0, 0, 0], [tip[0], 0, 0], [tip[0], tip[1], 0], [tip[0], tip[1], tip[2]]].map(P); let co = '';
   for (let i = 0; i < 3; i++) {
-    const a = C[i], b = C[i + 1], L = S.cot[i], vis = VUE.pos && i < nb && !!a && !!b; vuShow(L, vis); if (!vis) continue;
+    const a = C[i], b = C[i + 1], L = S.cot[i], vis = VUE.pos && i < nb && !!a && !!b && Math.abs(tip[i]) >= 0.5; vuShow(L, vis); if (!vis) { vuSet(L, 'data-v', frInt(tip[i])); continue; }      // cote nulle : aucun trait à coter, le panneau dit déjà 0
     co += vuSeg(a, b) + (i < nb - 1 ? vuRond(b, 3) : '');
     const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); let nx = l > 1 ? -dy / l : 0, ny = l > 1 ? dx / l : 1; if (i < 2 ? ny < 0 : nx < 0) { nx = -nx; ny = -ny; }
     const val = frInt(tip[i]), w = 52 + val.length * 10, r = 9 + Math.abs(nx) * w / 2 + Math.abs(ny) * 11;
@@ -226,7 +226,7 @@ TESTS_ECRAN.push(add => {
       [R.q0, R.q0.map((v, i) => clamp(v + [7, -9, 11, 13, -6, 8][i], R.joints[i].min, R.joints[i].max))].forEach((q, np) => {
         poserQ(R, q); setMode(R, 'joint'); R.qv = null; Object.assign(VUE, { pos: true, ang: true, base: true, axes: true, outil: true, rep: 'T' }); UI.qi = np % n; VUE.n++; refresh(); vueDessin(R, null);
         const f = R.fk(q), S = VUE.s, tR = R.toolR(q), Fs = vueReperes(R, q), Ft = Fs[n + 1];
-        for (let i = 0; i < nb; i++) { const v = S.cot[i].getAttribute('data-v'); if (S.cot[i].style.display === 'none' || v !== frInt(f.tip[i]) || !/mm$/.test(S.cot[i].textContent)) eC = false; if (!np) lu.push('XYZ'[i] + ' ' + v); vus++; }
+        for (let i = 0; i < nb; i++) { const v = S.cot[i].getAttribute('data-v'), nulle = Math.abs(f.tip[i]) < 0.5; if ((S.cot[i].style.display === 'none') !== nulle || v !== frInt(f.tip[i]) || !nulle && !/mm$/.test(S.cot[i].textContent)) eC = false; if (!np) lu.push('XYZ'[i] + ' ' + v); vus++; }      // une cote nulle est cachée
         if (nb === 2 && S.cot[2].style.display !== 'none') eC = false;
         const J = R.joints[UI.qi], va = J.unit === '°' ? fr(q[UI.qi], 1) + '°' : frInt(q[UI.qi]) + ' mm'; if (S.agt.getAttribute('data-v') !== va || S.ag.style.display === 'none') eC = false;
         eT = Math.max(eT, ...Ft.M.map((v, i) => Math.abs(v - tR[i])), ...Ft.o.map((v, i) => Math.abs(v - f.tip[i])));
@@ -239,7 +239,7 @@ TESTS_ECRAN.push(add => {
           const A = Fs[i + 1], z = vuCol(A.M, A.ax), e = A.pr ? z.map(v => v * A.pr) : X(z, f.tip.map((v, k) => v - A.o[k])); eA = Math.max(eA, Math.hypot(d[0] - e[0], d[1] - e[1], d[2] - e[2]));
         });
       });
-      add(R.name + ' : cotes et angle affichés égaux au MGD', eC && vus === 2 * nb, lu.join(', ') + ' mm');
+      add(R.name + ' : cotes et angle affichés égaux au MGD, cote nulle cachée', eC && vus === 2 * nb, lu.join(', ') + ' mm');
       add(R.name + ' : repère de l’outil égal à toolR, matrice exacte', eT < 1e-12 && eM && eO < 1e-12, 'écart ' + eT.toExponential(1) + ', orthonormalité ' + eO.toExponential(1));
       add(R.name + ' : repères des moteurs cohérents avec le MGD', eA < 1e-3, 'écart ' + eA.toExponential(1) + (R.id === 'delta' ? ' mm sur la longueur des avant-bras' : ' mm/rad sur la vitesse de la pointe'));
     });
@@ -247,6 +247,20 @@ TESTS_ECRAN.push(add => {
     vueDessin(cur, null); let mem = ''; try { mem = localStorage.getItem('atelier2-montrer') || ''; } catch (e) {}
     const b = VUE.s.cot[0].style.display === 'none' && /"pos":false/.test(mem); $('vu-tous').click(); const c = VUE.base && VUE.axes && VUE.outil && !$('bc-mat').hidden && $('vu-tous').textContent === 'Cacher';
     add('Montrer : un clic cache les cotes, le choix est mémorisé, Tout voir ouvre la matrice', a && b && c, [a, b, c].map(v => v ? 'oui' : 'non').join(', '));
+    // Numéros des moteurs, sous huit directions et trois reculs : tous là, devant le robot, de la même taille à l'écran, jamais l'un sur l'autre
+    const C = T.camera, p0 = C.position.clone(), q0 = C.quaternion.clone(), but = T.controls.target.clone(), pas = [];
+    ROBOTS.forEach(R => {
+      selectRobot(R.id); ecranSet('piloter'); VUE.num = true; refresh(); vueDessin(R, null); const B = R.kit.badges; let nP = 0, eT = 0, serre = 1e9;
+      if (B.length !== R.joints.length || !B.every(b => b.sp.visible && !b.sp.material.depthTest)) pas.push(R.id + ' : ' + B.filter(b => b.sp.visible).length + ' sur ' + R.joints.length);
+      for (let k = 0; k < 24; k++) {
+        const a = (k % 8) * Math.PI / 4 + 0.2, d = [700, 1500, 3200][(k / 8) | 0]; C.position.set(but.x + d * Math.cos(a), but.y + d * Math.sin(a), but.z + d * 0.45); C.lookAt(but); C.updateMatrixWorld(); badgesPose(R.kit);
+        const x = V3().setFromMatrixColumn(C.matrixWorld, 0), E = B.map(b => { const e = b.sp.position.clone().project(C), g = b.sp.position.clone().addScaledVector(x, b.sp.scale.x).project(C); return [e.x * T.w / 2, e.y * T.h / 2, (g.x - e.x) * T.w / 2]; });
+        E.forEach((e, i) => { eT = Math.max(eT, Math.abs(e[2] - BADGE_PX)); for (let j = 0; j < i; j++) { serre = Math.min(serre, Math.hypot(e[0] - E[j][0], e[1] - E[j][1])); } }); nP++;
+      }
+      if (eT > 1.5 || serre < BADGE_PX) pas.push(`${R.id} : taille à ${eT.toFixed(1)} px près, écart mini ${serre.toFixed(1)} px`);
+    });
+    C.position.copy(p0); C.quaternion.copy(q0); C.updateMatrixWorld();
+    add('Numéros des moteurs : tous visibles, ' + BADGE_PX + ' px à l’écran, jamais l’un sur l’autre', !pas.length, pas.join(' ; ') || 'cinq robots, 24 vues chacun');
     // Numéros coupés dans Piloter : une leçon qui parle des moteurs sans montrer le panneau Montrer les affiche quand même
     const E0 = UI.ecran, R2 = byId.r2, i0 = MS.r2.i, vusN = () => { vueDessin(cur, null); return cur.kit.badges.length > 0 && cur.kit.badges.every(x => x.sp.visible); };
     selectRobot('r2'); VUE.num = false; ecranSet('piloter'); refresh(); const n0 = vusN();

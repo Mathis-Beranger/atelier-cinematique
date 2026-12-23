@@ -33,9 +33,9 @@
 .lawdemo label{display:flex;align-items:baseline;gap:4px;color:var(--ink)}
 .lawdemo input{width:62px;padding:1px 0;border:0;border-bottom:1.5px dashed var(--line2);background:none;font:inherit;font-size:14px;font-weight:700;color:inherit;text-align:right}
 .lawdemo input:focus{outline:0;border-bottom:1.5px solid var(--ink)}
-.lawdemo small{flex-basis:100%;font-size:11.5px;font-weight:500}
+.lawdemo small{flex-basis:100%;font-size:12px;font-weight:500}
 .lawT{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;padding:9px 12px 10px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
-.lawT .lt-l{flex-basis:100%;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.lawT .lt-l{flex-basis:100%;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .lawT b{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums}
 .lawT em{font-style:normal;font-size:13px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--card);font-variant-numeric:tabular-nums}
 .lawT em.good{color:var(--ok-ink)} .lawT em.bad{color:var(--bad-ink)}

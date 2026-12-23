@@ -120,7 +120,7 @@ async function demarrer(pret) {
       const inT = Math.round(rect(vis($('phrase')) ? $('phrase') : top).bottom) + 6, inB = Math.round(H - Math.min(rect(dock).top, ...(seul ? [] : [...band.querySelectorAll('.pan-bas')]).filter(vis).map(e => rect(e).top), ...(tel ? pans.map(b => b.top) : []), ...(!seul && vis(drawer) ? [rect(drawer).top] : []))) + 8;
       if (T.offL !== offL || T.offR !== offR || T.inT !== inT || T.inB !== inB) { T.offL = offL; T.offR = offR; T.inT = inT; T.inB = inB; resize3D(); }
       // La barre du bas et la phrase se centrent dans la place libre ; la barre se resserre si elle n'y tient pas
-      const st = document.body.style, libre = W - offL - offR; st.setProperty('--cx', offL + libre / 2 + 'px'); st.setProperty('--libre', libre + 'px'); document.body.classList.toggle('serre', !tel && libre < 740);
+      const st = document.body.style, libre = W - offL - offR; st.setProperty('--cx', offL + libre / 2 + 'px'); st.setProperty('--libre', libre + 'px'); document.body.classList.toggle('serre', !tel && libre < 740 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ech')) || 1));
       st.setProperty('--bandm', Math.round(H - rect(dock).top) - 20 + 'px');
       const sb = rect(stage);
       T.covers = [...poses, ...(seul ? [] : blocs), ...top.children].filter(vis).map(e => { const b = rect(e); return [b.left - sb.left, b.top - sb.top, b.right - sb.left, b.bottom - sb.top]; });

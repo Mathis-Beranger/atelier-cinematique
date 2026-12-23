@@ -18,14 +18,14 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opa
 .row .nb input:focus{outline:0;border-bottom:1.5px solid var(--c,var(--ink))}
 .row .nb u{text-decoration:none;font-size:12px;font-weight:600;color:var(--mute)}
 .row.near .nb{color:var(--bad-ink)}
-.row.near .nb::after{content:"butée";position:absolute;right:0;top:100%;line-height:1;font-size:9.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.row.near .nb::after{content:"butée";position:absolute;right:0;top:100%;line-height:1;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 
 .flow i{display:block;width:2px;height:12px;background:repeating-linear-gradient(to bottom,var(--c) 0 4px,transparent 4px 8px);animation:fl .7s linear infinite}
 @keyframes fl{from{background-position:0 0}to{background-position:0 8px}}
 .fpill{font-size:12px;padding:3px 12px;border-radius:99px;background:var(--track);color:var(--mute)} .fpill b{color:var(--ink);letter-spacing:.04em}
 .ms-live{padding:7px 12px;border-radius:14px;background:var(--soft)} .ms-live:empty{display:none}
 .ms-live::before{content:"i";display:inline-grid;place-items:center;width:15px;height:15px;margin-right:7px;border-radius:50%;border:1.5px solid currentColor;font-size:10px;font-weight:700;vertical-align:1px}
-.lab.pj{font-size:11.5px;padding:1px 7px;color:var(--x-ink);box-shadow:none;background:var(--pj)}
-.lab.frm{font-size:11px;font-weight:700;padding:1px 7px;color:var(--ink);box-shadow:none;opacity:.92}
-.lab.dim{background:var(--ink);color:var(--on-ink);font-size:11.5px;padding:2px 9px}
+.lab.pj{font-size:12px;padding:1px 7px;color:var(--x-ink);box-shadow:none;background:var(--pj)}
+.lab.frm{font-size:12px;font-weight:700;padding:1px 7px;color:var(--ink);box-shadow:none;opacity:.92}
+.lab.dim{background:var(--ink);color:var(--on-ink);font-size:12px;padding:2px 9px}
 @media (prefers-reduced-motion:reduce){ .flow i{animation:none} }

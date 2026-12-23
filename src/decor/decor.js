@@ -78,10 +78,10 @@ async function decorLoad() {
   const tex = (i, srgb, o = {}) => {
     if (i === undefined || i === null) return Promise.resolve(null);
     const cl = !!o.clamp, nm = !!o.nomip, an = o.aniso ?? aniso;
-    const key = `${i}|${srgb ? 1 : 0}|${cl ? 1 : 0}|${nm ? 1 : 0}|${an}`;
+    const key = `${i}|${srgb ? 1 : 0}|${cl ? 1 : 0}|${nm ? 1 : 0}|${an}|${o.doux ? 1 : 0}`;
     if (texCache.has(key)) return texCache.get(key);
     const p = image(i).then(im => {
-      const t = new THREE.Texture(im); t.flipY = false; t.encoding = srgb ? THREE.sRGBEncoding : THREE.LinearEncoding;
+      const t = new THREE.Texture(o.doux ? decorAdoucir(im) : im); t.flipY = false; t.encoding = srgb ? THREE.sRGBEncoding : THREE.LinearEncoding;
       t.wrapS = t.wrapT = cl ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.anisotropy = an;
       if (nm) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
       t.needsUpdate = true; return t;
@@ -103,7 +103,8 @@ async function decorLoad() {
   await Promise.all(Object.entries(J.modeles).map(async ([nom, M]) => {
     const mats = await Promise.all(M.mats.map(async e => {
       const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(e.c[0], e.c[1], e.c[2]), roughness: e.r, metalness: e.m });   // couleurs glTF : déjà linéaires
-      m.map = await tex(e.map, true); m.normalMap = await tex(e.normal);
+      if (DECOR_DOUX.has(nom) && !e.blend) { const g = m.color.r * 0.2126 + m.color.g * 0.7152 + m.color.b * 0.0722; m.color.lerp(new THREE.Color(g, g, g), 1 - DECOR_DOUCEUR); }
+      m.map = await tex(e.map, true, { doux: DECOR_DOUX.has(nom) && !e.alphaTest && !e.blend }); m.normalMap = await tex(e.normal);
       const arm = await tex(e.arm); if (arm && e.mrOk) { m.roughnessMap = arm; m.metalnessMap = arm; }
       if (e.ao !== undefined) m.aoMap = await tex(e.ao); else if (arm && e.aoOk) m.aoMap = arm;
       if (e.alphaTest) m.alphaTest = e.alphaTest; if (e.blend) { m.transparent = true; m.depthWrite = false; } if (e.double) m.side = THREE.DoubleSide;
@@ -260,6 +261,15 @@ const DECOR_PLACES = [
   ['armoire_elec', 3700, 3750, 215], ['coffret', -3460, -1950, 90], ['rack_use', -3350, -2800, 90], ['poste_soudure', -2300, -2150, 50],
   ['extincteur', -1500, -2450, 30], ['panneau_sol', 3000, 600, -60], ['chariot', 300, -3300, 0],
 ];
+// Accessoires aux couleurs vives (chariot orange, fûts rouges, bacs) : ils attiraient l'œil autant que le robot. Leur image est adoucie une fois, à la
+// lecture (saturation DECOR_DOUCEUR) ; elle sert ainsi à la scène et à l'image photographique. Sans filtre de canevas (Safari), l'image reste telle quelle.
+const DECOR_DOUX = new Set(['chariot_elevateur', 'fut', 'fut_bleu', 'bac', 'extincteur', 'etagere', 'etagere_etroite', 'rack_palettes', 'chariot_outils', 'transpalette']), DECOR_DOUCEUR = 0.42;
+function decorAdoucir(im) {
+  try {
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); if (!x || !('filter' in x)) return im;
+    x.filter = 'saturate(' + DECOR_DOUCEUR + ') brightness(0.94)'; x.drawImage(im, 0, 0); return c;
+  } catch (e) { return im; }
+}
 function contactTex() {
   if (DECOR.ctex) return DECOR.ctex;
   const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');

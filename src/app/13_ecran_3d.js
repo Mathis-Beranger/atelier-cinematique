@@ -152,7 +152,7 @@ function fbVelocity(R, tip, dt, now) {
 // ---------- Étiquette de l'outil : « Outil · glisse-moi » jusqu'au premier geste, la position pendant qu'on le tire, « hors de portée » ----------
 // Après le premier geste, elle s'efface : l'étiquette « Outil » du repère outil suffit (elle est masquée tant que la nôtre est là).
 function fbToolLab(R) {
-  const L = T.toolLab, bad = R.mode === 'op' && !!R.err, t = bad ? 'hors de l’espace de travail' : T.drag ? fbDragTxt(R) : T.dragged ? '' : 'Outil · glisse-moi';
+  const L = T.toolLab, bad = R.mode === 'op' && !!R.err, t = bad ? 'hors de l’espace de travail' : T.drag ? fbDragTxt(R) : T.dragged || UI.ecran === 'courbes' ? '' : 'Outil · glisse-moi';
   if (t && L.html !== t) { L.html = t; L.el.textContent = t; }
   L.el.classList.toggle('bad', bad); L.off = !t || (FB.vShow && !bad);
   const F = R.frmTool || (R.frmTool = T.frm.find(f => f.rid === R.id && f.html === 'Outil'));
@@ -182,10 +182,17 @@ function gestStep(R, tip, now) {
   const g = FB.g; if (dist(p, g.pts[g.pts.length - 1]) > 2) { g.pts.push(p); g.dirty = true; }
   if (g.dirty && now - g.bt > 90) { g.bt = now; gestMesh(R, g); }
 }
+// A et B servent à comparer MoveJ et MoveL : montrés dans Courbes, dans les leçons qui en parlent (panneau « tr »), et dès qu'un mouvement les joue.
+// Ailleurs (Piloter, choix d'un poste), deux points sans explication gênaient la lecture.
+function abVu(R) {
+  if (UI.ecran === 'courbes' || playing || FB.ab != null && FB.ab >= 0) return true;
+  if (UI.ecran === 'lecons') { const st = MS[R.id], m = st && MISSIONS[R.id][st.i]; return !!m && (/\btr\b/.test(m.pan || '') || /MoveJ|MoveL|\bA et B\b|de A à B/.test([m.t, m.title, m.task, m.hint, m.ask && m.ask.q].join(' '))); }
+  return R.traces.some(t => t.kind !== 'P');
+}
 // ---------- Points A et B : on les attrape et on les déplace (MGI de chacun, refusé hors de portée) ----------
 function abNear(cv, e) {
   const R = cur, r = cv.getBoundingClientRect(), v = V3(); let best = -1, bd = 22;
-  R.poses.slice(0, 2).forEach((p, k) => { v.set(p.tip[0], p.tip[1], p.tip[2]).project(T.camera); if (v.z > 1) return; const d = Math.hypot((v.x + 1) / 2 * r.width - (e.clientX - r.left), (1 - v.y) / 2 * r.height - (e.clientY - r.top)); if (d < bd) { bd = d; best = k; } });
+  if (abVu(R)) R.poses.slice(0, 2).forEach((p, k) => { v.set(p.tip[0], p.tip[1], p.tip[2]).project(T.camera); if (v.z > 1) return; const d = Math.hypot((v.x + 1) / 2 * r.width - (e.clientX - r.left), (1 - v.y) / 2 * r.height - (e.clientY - r.top)); if (d < bd) { bd = d; best = k; } });
   return { k: best, d: bd };
 }
 function abMove(R, k, hit) {
@@ -197,7 +204,7 @@ function abMove(R, k, hit) {
   R.traces = R.traces.filter(t => t.kind === 'P'); rebuildTraces(R); R.msg = null;
 }
 function fbMarks(R) {
-  const A = R.poses[0], B = R.poses[1], on = !!(A && B) && !T.op && UI.ecran !== 'courbes'; FB.abLine.visible = on;      // écran Courbes : le chemin MoveL est cette droite
+  const A = R.poses[0], B = R.poses[1], on = !!(A && B) && !T.op && UI.ecran !== 'courbes' && abVu(R); FB.abLine.visible = on;      // écran Courbes : le chemin MoveL est cette droite
   if (on) {
     const z = R.floorTool ? 1.5 : 0, ak = `${R.id}|${A.tip[0]}|${A.tip[1]}|${A.tip[2]}|${B.tip[0]}|${B.tip[1]}|${B.tip[2]}|${z}`;
     if (FB.abK !== ak) {

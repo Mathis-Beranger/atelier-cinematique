@@ -414,7 +414,7 @@ function bandSync(R) {
   band.addEventListener('pointerdown', e => {
     if (!e.target.classList.contains('prise') || playing || e.button > 0) return;
     const L = ligne(e.target), R = cur; e.preventDefault(); try { e.target.setPointerCapture(e.pointerId); } catch (x) {}
-    UI.gl = { ...L, R, J: bdJ(R, L.sp, L.i), x: e.clientX, v: 0, w: L.row.offsetWidth, va: false };
+    UI.gl = { ...L, R, J: bdJ(R, L.sp, L.i), x: e.clientX, v: 0, w: L.row.getBoundingClientRect().width || 1, va: false };
   });
   band.addEventListener('pointermove', e => {
     const G = UI.gl; if (!G || playing || G.R !== cur) return; const dx = e.clientX - G.x; if (!G.va && Math.abs(dx) < 4) return;
