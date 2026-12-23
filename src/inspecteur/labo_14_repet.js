@@ -26,7 +26,7 @@ function rpCmd(M, x, y) {
 }
 // Pose réellement atteinte (mm) quand les codeurs lisent q et que les deux axes sont arrivés dans le sens s (± 1) : la sortie du réducteur traîne d'un demi-jeu
 function rpReal(S, q, s, rnd) {
-  const sig = S.br * ASEC, e = i => RP.et * ASEC * Math.sin(2 * RP.Nr * q[i] + 1.3 * i), L1 = R2.L1 + S.dL;
+  const sig = S.br * ASEC, e = i => S.et * ASEC * Math.sin(2 * RP.Nr * q[i] + 1.3 * i), L1 = R2.L1 + S.dL;
   const q1 = q[0] - s * S.jeu * AMIN / 2 + sig * rpGauss(rnd) + e(0), q12 = q1 + q[1] - s * S.jeu * AMIN / 2 + sig * rpGauss(rnd) + e(1) + S.dz * DEG;
   return [L1 * Math.cos(q1) + R2.L2 * Math.cos(q12), L1 * Math.sin(q1) + R2.L2 * Math.sin(q12)];
 }
@@ -66,20 +66,20 @@ physMake('repet', {
   nav: 'Répétabilité et exactitude', t: 'Répétable n’est pas exact', s: 'Bras 2R · 30 arrivées sur la même pose · ISO 9283',
   btn: 'Trente arrivées sur le même point, vues au micromètre : le nuage, son barycentre, l’exactitude AP et la répétabilité RP ; puis l’étalonnage',
   keys: ['r6_bride', 'scara_bride_outil', 'stylo'], slow: 1, slows: [1, 3],
-  init: () => ({ dz: 0.1, dL: -0.2, jeu: 1, br: 5, pose: 'b', app: 'un', etal: 'non', seed: 1, pts: [], run: [], M: [0, 0, 0], ph: 0, hit: false }),
+  init: () => ({ dz: 0.1, dL: -0.2, jeu: 1, br: 5, pose: 'b', app: 'un', etal: 'non', et: RP.et, seed: 1, pts: [], run: [], M: [0, 0, 0], ph: 0, hit: false }),
   sliders: [
     { k: 'dz', t: 'Erreur de zéro, axe 2', min: 0, max: 0.3, step: 0.01, f: v => fr(v, 2) + '°' },
     { k: 'dL', t: 'Erreur sur <b>L₁</b>', min: -0.5, max: 0.5, step: 0.05, f: v => (v > 0 ? '+ ' : '') + fr(v, 2) + ' mm' },
     { k: 'jeu', t: 'Jeu des réducteurs', min: 0, max: 3, step: 0.1, f: v => fr(v, 1) + '′' },
-    { k: 'br', t: 'Bruit sur chaque axe', min: 0, max: 20, step: 1, f: v => '± ' + v + '″' },
+    { k: 'br', t: 'Bruit d’un axe (écart type)', min: 0, max: 20, step: 1, f: v => v + '″' },
   ],
   modes: [{ k: 'pose', t: 'Pose visée', o: [['a', 'Près'], ['b', 'Au milieu'], ['c', 'Bras tendu']] }, { k: 'app', t: 'Arrivée', o: [['un', 'Du même côté'], ['deux', 'Des deux côtés']] },
     { k: 'etal', t: 'Étalonnage', o: [['non', 'Avant'], ['oui', 'Après']] }],
   acts: [['Refaire 30 cycles', S => { S.seed++; rpStart(S); S.play = true; }], ['Finir tout de suite', S => rpFin(S)]],
   tog: [['noms', 'Noms'], ['iso', 'AP et RP']],
-  pre: [['Répétable, mais pas exact', { dz: 0.1, dL: -0.2, jeu: 1, br: 5, pose: 'b', app: 'un', etal: 'non' }], ['Le même, étalonné', { dz: 0.1, dL: -0.2, jeu: 1, br: 5, pose: 'b', app: 'un', etal: 'oui' }],
-    ['Arrivée des deux côtés : deux nuages', { dz: 0, dL: 0, jeu: 1.5, br: 4, pose: 'b', app: 'deux', etal: 'non' }], ['Le bruit seul', { dz: 0, dL: 0, jeu: 0, br: 5, pose: 'b', app: 'un', etal: 'non' }],
-    ['Bras tendu : le nuage s’étire', { dz: 0, dL: 0, jeu: 0, br: 10, pose: 'c', app: 'un', etal: 'non' }], ['Robot fatigué', { dz: 0.2, dL: -0.4, jeu: 3, br: 15, pose: 'b', app: 'deux', etal: 'non' }]],
+  pre: [['Répétable, mais pas exact', { dz: 0.1, dL: -0.2, jeu: 1, br: 5, pose: 'b', app: 'un', etal: 'non', et: RP.et }], ['Le même, étalonné', { dz: 0.1, dL: -0.2, jeu: 1, br: 5, pose: 'b', app: 'un', etal: 'oui', et: RP.et }],
+    ['Arrivée des deux côtés : deux nuages', { dz: 0, dL: 0, jeu: 1.5, br: 4, pose: 'b', app: 'deux', etal: 'non', et: RP.et }], ['Le bruit seul', { dz: 0, dL: 0, jeu: 0, br: 5, pose: 'b', app: 'un', etal: 'non', et: 0 }],
+    ['Bras tendu : le nuage s’étire', { dz: 0, dL: 0, jeu: 0, br: 10, pose: 'c', app: 'un', etal: 'non', et: RP.et }], ['Robot fatigué', { dz: 0.2, dL: -0.4, jeu: 3, br: 15, pose: 'b', app: 'deux', etal: 'non', et: RP.et }]],
   leg: [[LB.out, 'poses atteintes'], [LB.in, 'arrivées par l’autre côté'], [LB.bad, 'barycentre et exactitude AP'], [LB.vio, 'répétabilité RP']],
   reset(S) { S.seed = 1; rpStart(S); },
   change(S, k) { if (k !== 'view' && k !== 'slow' && k !== 'cut') rpStart(S); },
@@ -154,6 +154,7 @@ physMake('repet', {
     : S.app === 'deux' && S.jeu > 0 && K.RP > 0.03 ? `<p class="pm-warn">Deux nuages : selon le côté d’arrivée, le jeu des réducteurs laisse le bras en avance ou en retard. La répétabilité passe à ${lbMm(K.RP)}. Un programme soigné arrive toujours du même côté.</p>`
     : S.etal === 'oui' ? `<p class="pm-note">Étalonné : l’écart au point demandé passe de ${lbMm(S.ap0)} à ${lbMm(K.AP)}. Le nuage, lui, garde sa taille : l’étalonnage ne change pas la répétabilité.${K.AP > 2 * K.RP ? ' Ce qui reste vient de ce que le modèle ne contient pas : ici, l’erreur de transmission des réducteurs.' : ''}</p>`
     : K.AP > 3 * K.RP ? `<p class="pm-warn">Répétable, mais pas exact : le robot revient à ${lbMm(K.RP)} près au même endroit, mais cet endroit est à ${lbMm(K.AP)} du point demandé.</p>`
+    : K.AP > K.RP ? `<p class="pm-note">Mesure finie. Le nuage est un peu décalé : AP = ${lbMm(K.AP)}, plus que RP = ${lbMm(K.RP)}.${S.et ? ' Même sans erreur de zéro ni de longueur, il reste l’erreur de transmission des réducteurs (' + S.et + '″), la même à chaque arrivée.' : ''}</p>`
     : `<p class="pm-note">Mesure finie. Le nuage est centré sur le point demandé : AP = ${lbMm(K.AP)}, plus petit que RP = ${lbMm(K.RP)}.</p>`,
   text: {
     voir: (S, K) => `<p>Le bras 2R de l’atelier vise 30 fois le même point. À gauche, tu le vois de dessus : il recule, revient, s’arrête, et on relève où est sa pointe.</p>
@@ -170,7 +171,7 @@ physMake('repet', {
       <h4>Qui fait quoi</h4><p>Ce qui se répète à l’identique (zéro d’un codeur, longueur d’un segment, erreur de transmission d’un réducteur) déplace tout le nuage : c’est de l’exactitude. Ce qui change d’une fois à l’autre (bruit, frottement, jeu selon le sens d’arrivée) étale le nuage : c’est de la répétabilité.</p>
       <p>Bras tendu, une petite erreur d’angle déplace la pointe surtout en travers du bras : le nuage s’étire. Sa forme est celle de l’ellipse de vitesse du labo « Ellipses ».</p>
       <h4>L’étalonnage</h4><p>On mesure la pointe dans ${RP.cal.length} postures avec un laser de poursuite. Pour de petites erreurs Δπ des paramètres, l’écart mesuré vaut Δx = J<sub>π</sub>·Δπ. On résout aux moindres carrés, et la baie corrige son modèle. Ce labo fait vraiment ce calcul, sur trois paramètres : les deux zéros et L₁.${S.etal === 'oui' ? ` Il trouve ${fr(S.M[1] / DEG, 3)}° pour le zéro de l’axe 2 (vrai : ${fr(S.dz, 2)}°) et ${fr(S.M[2], 2)} mm pour L₁ (vrai : ${fr(S.dL, 2)} mm).` : ''}</p>
-      <p>Ce qui reste après : ce que le modèle ne contient pas. Ici, l’erreur de transmission des réducteurs (${RP.et}″, ordre de grandeur).</p>
+      <p>Ce qui reste après : ce que le modèle ne contient pas. Ici, l’erreur de transmission des réducteurs (${S.et}″, ordre de grandeur).</p>
       <p class="pm-note">Formules : ISO 9283, reprises du rapport NIST IR 4478. Jeu de départ : 1′, le <i>lost motion</i> d’un réducteur Nabtesco RV-25N. Bruit et erreur de transmission : ordres de grandeur, non sourcés pour ce bras.</p>`,
     robot: () => `<h4>Ce que disent les fiches techniques</h4><p>Les constructeurs annoncent la <b>répétabilité</b>, mesurée en arrivant toujours du même côté : ± ${fr(RP.cat.lr, 2)} mm pour un FANUC LR Mate 200iD, ± ${fr(RP.cat.ur, 2)} mm pour un UR5e. L’exactitude, elle, n’est presque jamais écrite.</p>
       <h4>Des mesures réelles</h4><p>Sur un ABB IRB 1600 mesuré au laser de poursuite (mémoire d’A. Nubiola, ÉTS Montréal) :</p>

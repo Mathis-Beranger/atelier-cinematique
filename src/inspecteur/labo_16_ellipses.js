@@ -1,7 +1,8 @@
 // ===== Labo : ellipses de vitesse et de force (bras 2R et plan 3R de l'atelier) =====
 // Jacobienne J (2 × n) de la pointe : ẋ = J(q)·q̇. Les vitesses de pointe atteintes avec ‖q̇‖ ≤ 1 forment l'ellipse vᵀ·(J·Jᵀ)⁻¹·v ≤ 1 : demi-axes
-// σ1 ≥ σ2 (valeurs singulières de J, racines des valeurs propres de A = J·Jᵀ). Les forces tenues avec ‖τ‖ ≤ 1 forment l'ellipse fᵀ·(J·Jᵀ)·f ≤ 1 :
-// mêmes axes, demi-longueurs 1/σ. Manipulabilité w = √det(J·Jᵀ) = σ1·σ2 (2R : L1·L2·|sin q2|). Statique : τ = Jᵀ·F.
+// σ1 ≥ σ2 (valeurs singulières de J, racines des valeurs propres de A = J·Jᵀ). Les forces exercées avec ‖τ‖ ≤ 1 forment l'ellipse fᵀ·(J·Jᵀ)·f ≤ 1 :
+// mêmes axes, demi-longueurs 1/σ. Manipulabilité w = √det(J·Jᵀ) = σ1·σ2 (2R : L1·L2·|sin q2|). Statique : τ = Jᵀ·F, avec F la force que la pointe EXERCE
+// (la poussée du robot) et τ les couples que les moteurs fournissent ; pour résister à une force extérieure F_ext, F = −F_ext, donc τ = −Jᵀ·F_ext ([MR] § 5.2).
 // Sources (docs/PHYSIQUE.md § 9.8, § 5.6, § 5.7) : Lynch & Park [MR] § 5.4 p. 194-198 et éq. (5.26) p. 188 ; Yoshikawa 1984 [YOSHI84] éq. (3) et (4).
 // « Limites par axe » : les vraies limites d'un robot sont axe par axe (|q̇i| ≤ 1, |τi| ≤ 1) : la zone des vitesses est alors un polygone (zonotope
 // des colonnes de J) et celle des forces l'intersection des bandes |Jiᵀ·f| ≤ 1 ; les ellipses en sont l'approximation lisse [déduit].
@@ -50,15 +51,15 @@ physMake('ellipses', {
     { k: 'q1', t: 'Axe 1', min: EL.lim[0][0], max: EL.lim[0][1], step: 1, f: v => frInt(v) + '°' },
     { k: 'q2', t: 'Axe 2 (coude)', min: EL.lim[1][0], max: EL.lim[1][1], step: 1, f: v => frInt(v) + '°' },
     { k: 'q3', t: 'Axe 3', min: EL.lim[2][0], max: EL.lim[2][1], step: 1, f: (v, S) => S.rob === '3' ? frInt(v) + '°' : '—' },
-    { k: 'psi', t: 'Direction de la force', min: 0, max: 360, step: 1, f: v => frInt(v) + '°' },
-    { k: 'F', t: 'Force sur la pointe', min: 0, max: 50, step: 1, f: v => v + ' N' },
+    { k: 'psi', t: 'Direction de la poussée', min: 0, max: 360, step: 1, f: v => frInt(v) + '°' },
+    { k: 'F', t: 'Poussée de la pointe', min: 0, max: 50, step: 1, f: v => v + ' N' },
   ],
-  modes: [{ k: 'rob', t: 'Robot', o: [['2', 'Bras 2R'], ['3', 'Plan 3R']] }, { k: 'mvt', t: 'Ce qui bouge', o: [['non', 'Rien'], ['psi', 'La force'], ['coude', 'Le coude'], ['int', 'Interne']] }],
+  modes: [{ k: 'rob', t: 'Robot', o: [['2', 'Bras 2R'], ['3', 'Plan 3R']] }, { k: 'mvt', t: 'Ce qui bouge', o: [['non', 'Rien'], ['psi', 'La poussée'], ['coude', 'Le coude'], ['int', 'Interne']] }],
   tog: [['noms', 'Noms'], ['vit', 'Vitesses'], ['for', 'Forces'], ['poly', 'Limites par axe', false]],
-  pre: [['Coude à 90° : l’ellipse la plus ronde', { rob: '2', q1: 20, q2: 90, psi: 0, F: 20, mvt: 'psi' }], ['Bras presque tendu : un trait', { rob: '2', q1: 30, q2: 10, psi: 0, F: 20, mvt: 'psi' }],
+  pre: [['Coude à 90° : l’ellipse la plus grande', { rob: '2', q1: 20, q2: 90, psi: 0, F: 20, mvt: 'psi' }], ['Coude à 135° : la plus ronde', { rob: '2', q1: 20, q2: 135, psi: 0, F: 20, mvt: 'psi' }], ['Bras presque tendu : un trait', { rob: '2', q1: 30, q2: 10, psi: 0, F: 20, mvt: 'psi' }],
     ['Pousser dans l’axe du bras tendu', { rob: '2', q1: 30, q2: 0, psi: 210, F: 50, mvt: 'non' }], ['Le coude se plie', { rob: '2', q1: 20, q2: 90, psi: 120, F: 20, mvt: 'coude' }],
     ['Plan 3R : mouvement interne', { rob: '3', q1: 70, q2: -80, q3: -60, psi: 270, F: 20, mvt: 'int' }], ['Limites par axe : les polygones', { rob: '2', q1: 20, q2: 70, psi: 0, F: 20, mvt: 'psi', show: { noms: true, vit: true, for: true, poly: true } }]],
-  leg: [[LB.out, 'vitesses possibles'], [LB.vio, 'forces tenues'], [LB.bad, 'force appliquée'], [LB.in, 'couples des moteurs']],
+  leg: [[LB.out, 'vitesses possibles'], [LB.vio, 'poussées possibles'], [LB.bad, 'poussée du robot'], [LB.in, 'couples des moteurs']],
   reset(S) { S.t = 0; S.td = 0; S.sens = 1; S.nv = null; S.ph = Math.asin(clamp(S.q2 / 150, -1, 1)); S.x0 = elKin(S).T.slice(); S.H.clear(); },
   change(S, k) { if (k === 'view' || k === 'slow' || k === 'cut') return; if (k !== 'psi' && k !== 'F') { S.nv = null; S.ph = Math.asin(clamp(S.q2 / 150, -1, 1)); S.x0 = elKin(S).T.slice(); } },
   step(S, dt, dr) {
@@ -89,10 +90,10 @@ physMake('ellipses', {
     if (S.show.vit) { ell(EL.kv * K.s1, EL.kv * K.s2, LB.out); if (S.show.poly) poly(elZono(K.J, K.n), EL.kv, LB.out); }
     x.restore();
     lbArm(x, A, C, { w: wa });
-    // Couples aux articulations (arcs, à l'échelle du plus grand couple possible pour cette force) et force appliquée
+    // Couples aux articulations (arcs, à l'échelle du plus grand couple possible pour cette force) et poussée du robot
     const tref = Math.max(1e-6, S.F * reach / 1000); let a0 = 0;
     K.tau.forEach((tq, i) => { a0 += K.q[i]; const d = 1.9 * tq / tref, r = wa * (i ? 0.62 : 1.5) + 11, sg = Math.sign(d || 1); if (Math.abs(d) > 0.05) { lbArc(x, A[i][0], A[i][1], r, a0 + 0.3 * sg, a0 + 0.3 * sg + d, LB.in, 3.5, 9); const ae = a0 + 0.52 * sg + d; physTxt(x, 'τ' + '₁₂₃'[i], A[i][0] + (r + 4) * Math.cos(ae), A[i][1] - (r + 4) * Math.sin(ae), LB.in, C, 12.5, 'center', 800); } });
-    if (S.F > 0) { const fx = T[0] + K.Fx * EL.kF * u, fy = T[1] - K.Fy * EL.kF * u; physArrow(x, T[0], T[1], fx, fy, LB.bad, 3.5, 10); physTxt(x, 'F = ' + S.F + ' N', fx + 30 * Math.cos(S.psi * DEG), fy - 15 * Math.sin(S.psi * DEG), LB.bad, C, 12.5, 'center', 800); }
+    if (S.F > 0) { const fx = T[0] + K.Fx * EL.kF * u, fy = T[1] - K.Fy * EL.kF * u; physArrow(x, T[0], T[1], fx, fy, LB.bad, 3.5, 10); physTxt(x, 'le robot pousse : ' + S.F + ' N', fx + 30 * Math.cos(S.psi * DEG), fy - 15 * Math.sin(S.psi * DEG), LB.bad, C, 12.5, 'center', 800); }
     // les deux ellipses sont nommées par la légende
     if (K.sing) physTxt(x, 'Singularité : une direction est perdue', w - 14, 16, LB.bad, C, 12, 'right', 800);
   },
@@ -111,30 +112,30 @@ physMake('ellipses', {
     }
     return [
       { t: 'Manipulabilité w, selon l’angle du coude', u: 'cm²', y0: 0, y1: lbNice(S._wq.wm * 1.05), x0: -150, x1: 150, xu: '°', cur: clamp(S.q2, -150, 150), s: [{ c: C.ink, n: 'w = σ₁ · σ₂', lw: 3, dot: false, pts: S._wq.pts }], marks: [{ x: clamp(S.q2, -150, 150), y: K.w, c: C.ink, r: 4 }] },
-      { t: 'Couples pour tenir la force, selon sa direction', u: 'N·m', y: tm, x0: 0, x1: 360, xu: '°', cur: S.psi, s: K.tau.map((v, i) => ({ c: col[i], n: 'axe ' + (i + 1), lw: 2.5, f: d => (K.J[0][i] * Math.cos(d * DEG) + K.J[1][i] * Math.sin(d * DEG)) * F / 1000 })) },
+      { t: 'Couples pour pousser, selon la direction', u: 'N·m', y: tm, x0: 0, x1: 360, xu: '°', cur: S.psi, s: K.tau.map((v, i) => ({ c: col[i], n: 'axe ' + (i + 1), lw: 2.5, f: d => (K.J[0][i] * Math.cos(d * DEG) + K.J[1][i] * Math.sin(d * DEG)) * F / 1000 })) },
       { t: 'Demi-axes de l’ellipse des vitesses', u: 'mm/s pour 1 rad/s', y0: 0, y1: 500, x0: -EL.W, x1: 0, xf: physTime('s'), s: [{ c: LB.out, n: 'grand σ₁', lw: 3, pts: H.pts(0, S.t) }, { c: LB.out, n: 'petit σ₂', thin: true, pts: H.pts(1, S.t) }] },
     ];
   },
   vals: (S, K) => [['Manipulabilité w', frInt(K.w) + ' cm²', K.sing], ['Demi-axes σ₁ · σ₂', frInt(K.s1) + ' · ' + frInt(K.s2) + ' mm/s'], ['Rapport σ₁ / σ₂', K.s2 > 1 ? fr(K.s1 / K.s2, 1) : '∞', K.sing],
-    ['Direction la plus rapide', frInt(wrap180(K.th / DEG)) + '°'], ['Force tenue pour 1 N·m : au mieux', K.s2 > 1 ? fr(1000 / K.s2, 1) + ' N' : 'sans limite'], ['Force tenue pour 1 N·m : au pire', fr(1000 / K.s1, 1) + ' N'],
-    ['Couples pour tenir ' + S.F + ' N', K.tau.map(v => fr(v, 2)).join(' · ') + ' N·m'], ['Norme des couples', fr(Math.hypot(...K.tau), 2) + ' N·m']],
+    ['Direction la plus rapide', frInt(wrap180(K.th / DEG)) + '°'], ['Poussée pour 1 N·m : au mieux', K.s2 > 1 ? fr(1000 / K.s2, 1) + ' N' : 'sans limite'], ['Poussée pour 1 N·m : au pire', fr(1000 / K.s1, 1) + ' N'],
+    ['Couples pour pousser ' + S.F + ' N', K.tau.map(v => fr(v, 2)).join(' · ') + ' N·m'], ['Norme des couples', fr(Math.hypot(...K.tau), 2) + ' N·m']],
   notes: (S, K) => (K.sing ? '<p class="pm-warn">Singularité : l’ellipse des vitesses est devenue un trait. Dans la direction perdue, la pointe ne peut plus bouger, mais elle tient n’importe quelle force sans aucun couple : c’est la structure qui encaisse.</p>' : '')
     + (S.mvt === 'int' && S.rob === '2' ? '<p class="pm-warn">Le bras 2R n’a pas de mouvement interne : deux axes pour deux coordonnées, une seule posture par point (à coude donné). Passe au plan 3R.</p>' : '')
     + (S.mvt === 'int' && S.rob === '3' ? '<p class="pm-note">La pointe ne bouge pas, la posture change : les ellipses aussi. Avec un axe de plus, on choisit la posture qui va vite ou qui pousse fort dans la direction utile.</p>' : '')
-    + (S.F > 0 && !K.sing && Math.hypot(...K.tau) < 0.04 * S.F * K.L.reduce((s, v) => s + v, 0) / 1000 ? '<p class="pm-note">Cette force passe presque par les axes : les moteurs ne sentent presque rien.</p>' : ''),
+    + (S.F > 0 && !K.sing && Math.hypot(...K.tau) < 0.04 * S.F * K.L.reduce((s, v) => s + v, 0) / 1000 ? '<p class="pm-note">Cette poussée passe presque par les axes : les moteurs ne fournissent presque rien.</p>' : ''),
   text: {
     voir: () => `<p>Le robot vu de dessus, immobile dans une posture. Au bout du bras, deux ellipses.</p>
-      <ul><li>L’<b>ellipse bleue</b> : les vitesses que la pointe peut prendre si les axes tournent à 1 rad/s au total. Elle est longue là où le robot va vite.</li>
-      <li>L’<b>ellipse violette</b> : les forces que la pointe peut tenir avec 1 N·m de couple au total. Elle est longue là où le robot pousse fort.</li></ul>
+      <ul><li>L’<b>ellipse bleue</b> : les vitesses que la pointe peut prendre si les vitesses des axes ont une norme de 1 rad/s. Elle est longue là où le robot va vite.</li>
+      <li>L’<b>ellipse violette</b> : les poussées que la pointe peut exercer si les couples ont une norme de 1 N·m. Elle est longue là où le robot pousse fort.</li></ul>
       <p>Regarde : elles sont <b>croisées</b>. Là où le robot va vite, il pousse peu, et inversement. C’est un levier.</p>
-      <p>La flèche rouge est une force appliquée sur la pointe. Les arcs orange sont les couples que les moteurs doivent fournir pour la tenir. Laisse-la tourner : certains sens ne coûtent presque rien, d’autres coûtent cher.</p>
+      <p>La flèche rouge est la <b>poussée du robot</b> sur ce qu’il touche. Les arcs orange sont les couples que les moteurs fournissent pour pousser ainsi : τ = Jᵀ·F. Si c’est la pièce qui pousse le robot, la flèche s’inverse, et les couples pour résister changent de signe. Laisse-la tourner : certains sens ne coûtent presque rien, d’autres coûtent cher.</p>
       <p>Plie le coude vers 0° : le bras se tend, l’ellipse bleue s’écrase en un trait. C’est une <b>singularité</b>.</p>
       <p>Avec le plan 3R, essaie « Interne » : la pointe reste sur place, la posture glisse, et les ellipses changent.</p>`,
     lois: (S, K) => `<h4>La jacobienne</h4><p>ẋ = J(q)·q̇ relie les vitesses des axes à la vitesse de la pointe. Ici J a 2 lignes et ${K.n} colonnes. Chaque colonne est la vitesse que donne un axe seul : perpendiculaire au rayon qui va de cet axe à la pointe.</p>
       <h4>Ellipse des vitesses</h4><p>Les vitesses atteintes avec ‖q̇‖ ≤ 1 vérifient vᵀ·(J·Jᵀ)⁻¹·v ≤ 1. Ses demi-axes sont les valeurs singulières de J : σ₁ = <b>${frInt(K.s1)}</b> et σ₂ = <b>${frInt(K.s2)}</b> mm/s pour 1 rad/s.</p>
-      <h4>Manipulabilité</h4><p>w = √det(J·Jᵀ) = σ₁·σ₂ = <b>${frInt(K.w)} cm²</b> (Yoshikawa). ${S.rob === '2' ? `Pour le 2R : w = L₁·L₂·|sin q₂| = ${frInt(K.L[0])} × ${frInt(K.L[1])} × ${fr(Math.abs(Math.sin(K.q[1])), 2)} mm². Elle est maximale coude à ± 90°, nulle bras tendu ou replié.` : 'Pour le 3R elle dépend de q₂ et de q₃ : le mouvement interne permet de la choisir sans bouger la pointe.'}</p>
-      <h4>Statique</h4><p>Travaux virtuels : τ = Jᵀ·F. Pour F = ${S.F} N à ${frInt(S.psi)}° : τ = ${K.tau.map(v => fr(v, 2)).join(' · ')} N·m.</p>
-      <h4>Ellipse des forces</h4><p>Les forces tenues avec ‖τ‖ ≤ 1 vérifient fᵀ·(J·Jᵀ)·f ≤ 1 : mêmes axes, demi-longueurs 1/σ. D’où le croisement. En singularité, σ₂ = 0 : une force dans la direction perdue ne demande aucun couple.</p>
+      <h4>Manipulabilité</h4><p>w = √det(J·Jᵀ) = σ₁·σ₂ = <b>${frInt(K.w)} cm²</b> (Yoshikawa). ${S.rob === '2' ? `Pour le 2R : w = L₁·L₂·|sin q₂| = ${frInt(K.L[0])} × ${frInt(K.L[1])} × ${fr(Math.abs(Math.sin(K.q[1])), 2)} mm². Elle est maximale coude à ± 90°, nulle bras tendu ou replié. L’ellipse la plus <b>ronde</b> est ailleurs : cos q₂ = −2·L₁·L₂ / (L₁² + 2·L₂²), soit ${frInt(Math.acos(-2 * K.L[0] * K.L[1] / (K.L[0] ** 2 + 2 * K.L[1] ** 2)) / DEG)}°.` : 'Pour le 3R elle dépend de q₂ et de q₃ : le mouvement interne permet de la choisir sans bouger la pointe.'}</p>
+      <h4>Statique</h4><p>Travaux virtuels : τ = Jᵀ·F, F étant la force que la pointe exerce. Pour résister à une force extérieure : τ = −Jᵀ·F<sub>ext</sub>. Pour F = ${S.F} N à ${frInt(S.psi)}° : τ = ${K.tau.map(v => fr(v, 2)).join(' · ')} N·m.</p>
+      <h4>Ellipse des forces</h4><p>Les forces exercées avec ‖τ‖ ≤ 1 vérifient fᵀ·(J·Jᵀ)·f ≤ 1 : mêmes axes, demi-longueurs 1/σ. D’où le croisement. En singularité, σ₂ = 0 : une force dans la direction perdue ne demande aucun couple.</p>
       <h4>Limites par axe</h4><p>Un vrai moteur a sa propre limite : |q̇ᵢ| ≤ q̇<sub>max</sub>, |τᵢ| ≤ τ<sub>max</sub>. Les zones exactes sont alors des polygones (bouton « Limites par axe »). Les ellipses en sont la version lisse, plus simple à calculer.</p>
       <p class="pm-note">Définitions : Lynch et Park, <i>Modern Robotics</i>, § 5.4 et éq. (5.26) ; Yoshikawa, 1984. Échelles du dessin choisies pour la lisibilité : l’ellipse bleue vaut ${fr(EL.kv, 1)} s de mouvement, les deux ellipses ont la même taille quand σ = ${EL.c} mm.</p>`,
     robot: () => `<h4>Choisir où travailler</h4><p>On place la pièce là où l’ellipse convient à la tâche : ronde pour suivre un contour à vitesse régulière, allongée dans le bon sens pour pousser (vissage, emmanchement) ou pour aller vite (prise et dépose).</p>

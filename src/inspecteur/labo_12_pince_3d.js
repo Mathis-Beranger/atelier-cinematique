@@ -49,7 +49,7 @@ PHYS_LABS.pince.m3 = {
     if (pn) { const yq = 3.1 - 0.55 * S.cl; G.pist.position.y = yq; G.air.visible = S.sig > 0.05; G.air.scale.y = 3.68 - yq - 0.16; G.air.material.opacity = 0.12 + 0.3 * Math.min(1, S.sig); G.spr.visible = !!S.show.res; G.spr.scale.y = 3.68 - yq - 0.16; }
     else { G.scr.rotation.x = S.cl * 14; G.nut.forEach((m, i) => { m.position.x = (i ? -1 : 1) * (xj + 0.75); }); }
     // Forces
-    const on = S.show.f && K.held && S.F > 1, sf = 2.0 / Math.max(K.pk, 5), fr2 = (K.forme ? Math.abs(S.need) : Math.min(S.mu * S.F, Math.abs(S.need))) * Math.sign(S.need), yc = yg - lf, L = 0.5 + 1.9 * clamp(S.F / 470, 0, 1.2);
+    const on = S.show.f && K.held && S.F > 1, sf = 2.0 / Math.max(K.pk, 5), fr2 = K.forme && S.need > 0 ? S.need : Math.min(S.mu * S.F, Math.abs(S.need)) * Math.sign(S.need), yc = yg - lf, L = 0.5 + 1.9 * clamp(S.F / 470, 0, 1.2);
     G.aF.forEach((A, i) => { const sd = i ? -1 : 1; if (on) l3Aim(A, sd * (xj + 0.95 + L), yc, 0, sd * (xj + 0.95), yc, 0); else A.visible = false; });
     G.aM.forEach((A, i) => { const sd = i ? -1 : 1; if (on && Math.abs(fr2) > 0.5) l3Aim(A, sd * 0.7, yp, 1.3, sd * 0.7, yp + fr2 / 2 * sf, 1.3); else A.visible = false; });
     if (on && S.st === 'move') l3Aim(G.aW, 0, yp - 0.1, 1.3, 0, yp - 0.1 - Math.sign(S.need || 1) * Math.max(0.3, Math.abs(S.need) * sf), 1.3); else G.aW.visible = false;

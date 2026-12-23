@@ -284,13 +284,13 @@ PHYS_LABS.servo = {
   // ----- Valeurs du moment et textes -----
   text(full, K0) {
     const S = this.S, K = K0 || pmCalc(S), b = this.box; if (!b) return;
-    const sat = K.U > K.Ulim, gen = K.P < -0.5, eta = K.P > 0.5 ? K.P / (K.P + K.Pj) : null;
+    const sat = K.U > K.Ulim, gen = K.P + K.Pj < -0.5, frein = !gen && K.P < -0.5, eta = K.P > 0.5 ? K.P / (K.P + K.Pj) : null;
     const val = `<div><span>Couple</span><b>${fr(K.T, 2)} N·m</b></div><div><span>Vitesse</span><b>${frInt(S.n)} tr/min</b></div>
       <div><span>Fréquence des courants</span><b>${fr(K.fe, 0)} Hz</b></div><div><span>Courant</span><b>${fr(S.I, 1)} A crête · ${fr(S.I / Math.SQRT2, 1)} A eff.</b></div>
       <div class="${sat ? 'bad' : ''}"><span>Tension d’une phase</span><b>${frInt(K.U)} V crête</b></div><div><span>Puissance mécanique</span><b>${frInt(K.P)} W</b></div>
       <div><span>Pertes dans le cuivre</span><b>${frInt(K.Pj)} W</b></div><div><span>Rendement (cuivre seul)</span><b>${eta === null ? '—' : frInt(eta * 100) + ' %'}</b></div>
       ${sat ? `<p class="pm-warn">Il faudrait ${frInt(K.U)} V : le variateur (bus de ${PM.Udc} V) ne donne que ${frInt(K.Ulim)} V par phase. À cette vitesse, on « déflux » : δ au-delà de 90° pour faire baisser la tension.</p>` : ''}
-      ${gen ? '<p class="pm-note">Couple et vitesse de signes opposés : le moteur freine la charge et renvoie de l’énergie au variateur (génératrice).</p>' : ''}`;
+      ${gen ? '<p class="pm-note">Couple et vitesse de signes opposés : le moteur freine la charge et renvoie de l’énergie au variateur (génératrice).</p>' : ''}${frein ? `<p class="pm-note">Couple et vitesse de signes opposés : le moteur freine. Mais les ${frInt(-K.P)} W pris à la charge sont moins que les ${frInt(K.Pj)} W perdus dans le cuivre : tout part en chaleur, et le variateur fournit encore ${frInt(K.P + K.Pj)} W.</p>` : ''}`;
     if (val !== this.val0) { b.querySelector('#pmVal').innerHTML = val; this.val0 = val; }
     const x = this.ctx || {}, N = x.N || null, red = x.red || 'réducteur', ax = x.axe ? `l’axe ${x.axe}` : 'son axe', rob = x.robot || 'robot';
     const T = {

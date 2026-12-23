@@ -2,28 +2,44 @@
 // Même moteur que le labo 1 (PM : R, L, ψ, p, bus de 310 V), commandé à δ = 90° : courant en phase avec la fcem.
 // Tension voulue par phase (fondamental) : v = e + R·i + L·di/dt. Chaque bras compare sa consigne (rapport à Udc/2) à une porteuse triangulaire :
 // au-dessus, le transistor du haut conduit ; en dessous, celui du bas. Tension d'une phase par rapport au neutre : Udc·(S_k − moyenne des S).
-// Le courant est intégré pas à pas dans R-L contre la fcem : on voit son ondulation, en Udc / (L · f découpage).
-const VA = { M: 2400, k3: 2 * Math.PI / 3, Esw: 2e-4 };
+// Le courant est intégré dans R-L contre la fcem, d'un instant de commutation au suivant : ces instants sont calculés (consigne = porteuse), pas cherchés sur une
+// grille ; l'ondulation est donc juste à toute fréquence de découpage : Δi = Δu·Δt / L, deux fois plus petite quand la fréquence double.
+// zp : périodes de découpage montrées dans les deux premiers graphes quand le tour électrique en compte trop (np > zt) pour qu'on voie les créneaux.
+const VA = { k3: 2 * Math.PI / 3, Esw: 2e-4, zp: 24, zt: 60, ns: 200, pre: 0.012 };
 function vaWave(S) {
   const key = [S.n, S.I, S.fs, S.inj].join(); if (S.W && S.W.key === key) return S.W;
-  const we = PM.p * S.n * Math.PI / 30, Te = S.n ? 2 * Math.PI / Math.abs(we) : 0.02, M = VA.M, dt = Te / M, E = we * PM.psi, th0 = S.n ? 0 : 0.6;
-  const fund = (th, k) => { const a = th - k * VA.k3; return { e: -E * Math.sin(a), i: -S.I * Math.sin(a), v: -(E + PM.R * S.I) * Math.sin(a) - we * PM.L * S.I * Math.cos(a) }; };
-  const W = { key, Te, we, E, t: [], tri: [], d: [[], [], []], g: [[], [], []], u: [], uf: [], i: [[], [], []], ptTri: [], ptD: [[], [], []], ptU: [], ptUf: [], ptI: [[], [], []], Vm: Math.hypot(E + PM.R * S.I, we * PM.L * S.I) };
-  W.m = W.Vm / (PM.Udc / 2); W.mmax = S.inj === 'oui' ? 2 / Math.sqrt(3) : 1;
-  const ic = [0, 1, 2].map(k => fund(th0, k).i); let rip = 0;
-  for (let pass = 0; pass < 2; pass++) for (let j = 0; j < M; j++) {
-    const t = j * dt, th = th0 + (S.n ? Math.sign(we) * 2 * Math.PI * j / M : 0), F = [0, 1, 2].map(k => fund(th, k)), d = F.map(f => f.v / (PM.Udc / 2));
-    if (S.inj === 'oui') { const z = -(Math.max(...d) + Math.min(...d)) / 2; d.forEach((v, k) => d[k] = v + z); }
-    const fr_ = (pass * Te + t) * S.fs * 1000 % 1, tri = 4 * Math.abs(fr_ - 0.5) - 1, g = d.map(v => v > tri ? 1 : 0), gm = (g[0] + g[1] + g[2]) / 3;
-    for (let k = 0; k < 3; k++) ic[k] += (PM.Udc * (g[k] - gm) - F[k].e - PM.R * ic[k]) / PM.L * dt;
-    if (pass) {
-      const tm = t * 1000, u0 = PM.Udc * (g[0] - gm), uf0 = F[0].v;
-      W.t.push(tm); W.tri.push(tri); W.ptTri.push([tm, tri]);
-      for (let k = 0; k < 3; k++) { const dc = clamp(d[k], -1.3, 1.3); W.d[k].push(dc); W.ptD[k].push([tm, dc]); W.g[k].push(g[k]); W.i[k].push(ic[k]); W.ptI[k].push([tm, ic[k]]); }
-      W.u.push(u0); W.ptU.push([tm, u0]); W.uf.push(uf0); W.ptUf.push([tm, uf0]); rip = Math.max(rip, Math.abs(ic[0] - F[0].i));
+  const we = PM.p * S.n * Math.PI / 30, Te = S.n ? 2 * Math.PI / Math.abs(we) : 0.02, E = we * PM.psi, th0 = S.n ? 0 : 0.6, fp = S.fs * 1000, H = PM.Udc / 2, cv = we * PM.L * S.I, ru = E + PM.R * S.I;
+  const uf = (t, k) => { const a = th0 + we * t - k * VA.k3; return -ru * Math.sin(a) - cv * Math.cos(a); }, fi = (t, k) => -S.I * Math.sin(th0 + we * t - k * VA.k3), fe = (t, k) => -E * Math.sin(th0 + we * t - k * VA.k3);
+  // consigne du bras k à l'instant t (s), rapportée à Udc / 2 ; l'harmonique 3 recentre les trois consignes
+  const dem = (t, k) => { const v = uf(t, k) / H; if (S.inj !== 'oui') return v; const a = uf(t, 0) / H, b = uf(t, 1) / H, c = uf(t, 2) / H; return v - (Math.max(a, b, c) + Math.min(a, b, c)) / 2; };
+  const W = { key, Te, we, E, dem, uf, fp, np: Te * fp, t: [], i: [[], [], []], g: [], rip: 0, Vm: Math.hypot(ru, cv) };      // t (s) : instants ; i : courants à ces instants ; g : états des bras (3 bits) de cet instant au suivant
+  W.m = W.Vm / H; W.mmax = S.inj === 'oui' ? 2 / Math.sqrt(3) : 1;
+  const P0 = -Math.ceil(VA.pre * fp), P1 = Math.ceil(W.np - 1e-9), hm = Te / VA.ns, ic = [0, 1, 2].map(k => fi(P0 / fp, k)), ev = [];
+  for (let p = P0; p < P1; p++) {
+    ev.length = 0;      // porteuse : +1 aux bouts de la période, −1 au milieu ; le bras k est en haut entre x1 et x2
+    for (let k = 0; k < 3; k++) [-1, 1].forEach(sg => { let x = 0.5; for (let q = 0; q < 4; q++) x = 0.5 + sg * (clamp(dem((p + x) / fp, k), -1, 1) + 1) / 4; ev.push([x, sg < 0 ? 1 << k : -(1 << k)]); });
+    ev.sort((a, b) => a[0] - b[0]); ev.push([1, 0]); let x0 = 0, g = 0, lo = Infinity, hi = -Infinity;
+    for (const [x1, dg] of ev) {
+      const dt = (x1 - x0) / fp; if (dt > 1e-12) { const n = Math.ceil(dt / hm), h = dt / n, q = Math.exp(-PM.R * h / PM.L), gm = ((g & 1) + (g >> 1 & 1) + (g >> 2 & 1)) / 3;
+        for (let m = 0; m < n; m++) { const t = (p + x0) / fp + m * h; if (t >= -1e-12 && t < Te) { W.t.push(Math.max(t, 0)); W.g.push(g); for (let k = 0; k < 3; k++) W.i[k].push(ic[k]); }
+          for (let k = 0; k < 3; k++) ic[k] = ic[k] * q + (PM.Udc * ((g >> k & 1) - gm) - fe(t + h / 2, k)) / PM.R * (1 - q);
+          const e = ic[0] - fi(t + h, 0); if (e < lo) lo = e; if (e > hi) hi = e; } }
+      g += dg; x0 = x1;
     }
+    if (p >= 0 && hi - lo > W.rip) W.rip = hi - lo;                             // crête à crête sur une période de découpage, la plus grande du tour
   }
-  W.rip = 2 * rip; return S.W = W;
+  // Courbes : consignes et tension moyenne (lisses), courants (au plus deux points par pixel : creux et bosse de chaque tranche)
+  const N = 240, L = f => [...Array(N + 1)].map((_, q) => [q * Te / N * 1000, f(q * Te / N)]); W.ptD = [0, 1, 2].map(k => L(t => clamp(dem(t, k), -1.3, 1.3))); W.ptUf = L(t => uf(t, 0));
+  W.ptI = W.i.map(a => { const n = a.length, b = Math.ceil(n / 700), P = []; if (b < 3) return a.map((v, q) => [W.t[q] * 1000, v]); for (let q = 0; q < n; q += b) { let lo = q, hi = q; for (let r = q; r < Math.min(n, q + b); r++) { if (a[r] < a[lo]) lo = r; if (a[r] > a[hi]) hi = r; } [Math.min(lo, hi), Math.max(lo, hi)].forEach(r => P.push([W.t[r] * 1000, a[r]])); } return P; });
+  return S.W = W;
+}
+const vaU = g => PM.Udc * ((g & 1) - ((g & 1) + (g >> 1 & 1) + (g >> 2 & 1)) / 3);      // tension de la phase U pour l'état g des trois bras
+const vaRang = (t, v) => { let a = 0, b = t.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (t[m] <= v) a = m; else b = m - 1; } return a; };
+// Porteuse et créneaux entre les instants a et b (s)
+function vaVue(W, a, b) {
+  const T = [], U = []; for (let q = Math.floor(2 * a * W.fp); q <= Math.ceil(2 * b * W.fp); q++) T.push([q / (2 * W.fp) * 1000, q % 2 ? -1 : 1]);
+  let r = vaRang(W.t, a), u = vaU(W.g[r]); U.push([a * 1000, u]); for (r++; r < W.t.length && W.t[r] < b; r++) { const v = vaU(W.g[r]); if (v !== u) { U.push([W.t[r] * 1000, u], [W.t[r] * 1000, v]); u = v; } } U.push([b * 1000, u]);
+  return { T, U };
 }
 physMake('variateur', {
   nav: 'Variateur (MLI)', t: 'Comment le variateur fabrique les courants', s: 'Onduleur à six transistors · modulation de largeur d’impulsion',
@@ -42,8 +58,10 @@ physMake('variateur', {
   leg: [[PM_COL.U, 'phase U'], [PM_COL.V, 'phase V'], [PM_COL.W, 'phase W'], [null, 'transistor coloré : il conduit']],
   step(S, dt) { S.tc += dt; },
   calc(S) {
-    const W = vaWave(S), tc = (S.tc % W.Te + W.Te) % W.Te, j = Math.min(VA.M - 1, Math.floor(tc / W.Te * VA.M));
-    return { W, tc: tc * 1000, j, g: [0, 1, 2].map(k => W.g[k][j]), i: [0, 1, 2].map(k => W.i[k][j]), sat: W.m > W.mmax + 0.005, Psw: 3 * S.fs * 1000 * VA.Esw * S.I * 2 / Math.PI, fe: Math.abs(W.we) / (2 * Math.PI) };
+    const W = vaWave(S), tc = (S.tc % W.Te + W.Te) % W.Te, r = vaRang(W.t, tc), t0 = W.t[r], t1 = r + 1 < W.t.length ? W.t[r + 1] : W.Te, f = t1 > t0 ? (tc - t0) / (t1 - t0) : 0, q = r + 1 < W.t.length ? r + 1 : r;
+    // fenêtre des deux premiers graphes : tout le tour électrique, ou zp périodes de découpage autour du curseur
+    const zoom = W.np > VA.zt, wz = zoom ? VA.zp / W.fp : W.Te, a = zoom ? Math.min(Math.floor(tc / wz) * wz, W.Te - wz) : 0;
+    return { W, tc: tc * 1000, u: tc / W.Te, g: [0, 1, 2].map(k => W.g[r] >> k & 1), i: W.i.map(v => v[r] + f * (v[q] - v[r])), d: [0, 1, 2].map(k => clamp(W.dem(tc, k), -1.3, 1.3)), zoom, a, b: a + wz, sat: W.m > W.mmax + 0.005, Psw: 3 * S.fs * 1000 * VA.Esw * S.I * 2 / Math.PI, fe: Math.abs(W.we) / (2 * Math.PI) };
   },
   scene(x, w, h, S, K, C) {
     const u = Math.min(w / 392, h / 330), cx = w / 2 - 30 * u, cy = h / 2 + 6 * u, ink = C.encre, [, ed] = lbSteel(C), off = C.dark ? '#4A5059' : '#C9CED4', ph = [PM_COL.U, PM_COL.V, PM_COL.W];
@@ -62,7 +80,7 @@ physMake('variateur', {
       x.strokeStyle = c; x.lineWidth = 2.5; x.beginPath(); for (let j = 0; j <= 40; j++) { const px = 112 + j * 1.6, py = yo - Math.abs(Math.sin(j / 40 * Math.PI * 5)) * 7; j ? x.lineTo(X(px), Y(py)) : x.moveTo(X(px), Y(py)); } x.stroke(); ln([[176, yo], [196, yo], [196, 0]], c, 2.5);
       physTxt(x, PM_PH[k], X(144), Y(yo + 9), c, C, 11, 'center', 800);
       // Rapport cyclique du bras, sous lui
-      const d = (K.W.d[k][K.j] + 1) / 2; x.fillStyle = off; x.fillRect(X(lx - 13), Y(112), 26 * u, 5 * u); x.fillStyle = c; x.fillRect(X(lx - 13), Y(112), 26 * u * clamp(d, 0, 1), 5 * u); physTxt(x, frInt(clamp(d, 0, 1) * 100) + ' %', X(lx), Y(126), C.mute, C, 10.5);
+      const d = (K.d[k] + 1) / 2; x.fillStyle = off; x.fillRect(X(lx - 13), Y(112), 26 * u, 5 * u); x.fillStyle = c; x.fillRect(X(lx - 13), Y(112), 26 * u * clamp(d, 0, 1), 5 * u); physTxt(x, frInt(clamp(d, 0, 1) * 100) + ' %', X(lx), Y(126), C.mute, C, 10.5);
       if (S.show.cour && Math.abs(K.i[k]) > 0.15) { const L = clamp(Math.abs(K.i[k]) / PM.Imax, 0.12, 1) * 34, s = Math.sign(K.i[k]), mx = 78 + k * 4; physArrow(x, X(mx - s * L / 2), Y(yo - 5), X(mx + s * L / 2), Y(yo - 5), ink, 2.5, 8); }
     });
     physDisc(x, X(196), Y(0), 4 * u, ink);
@@ -72,19 +90,20 @@ physMake('variateur', {
       x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); for (let k = 0; k <= 6; k++) { const q = V(k); k ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); } x.stroke();
       const vx = (2 * K.g[0] - K.g[1] - K.g[2]) / 2, vy = (K.g[1] - K.g[2]) * Math.sqrt(3) / 2;
       if (vx || vy) physArrow(x, ox, oy, ox + R * vx, oy - R * vy, LB.bad, 3, 9); else { physDisc(x, ox, oy, 4, LB.bad); }
-      const D = [0, 1, 2].map(k => K.W.d[k][K.j]); physArrow(x, ox, oy, ox + R * (2 * D[0] - D[1] - D[2]) / 4, oy - R * Math.sqrt(3) / 4 * (D[1] - D[2]), ink, 2, 7);
+      const D = K.d; physArrow(x, ox, oy, ox + R * (2 * D[0] - D[1] - D[2]) / 4, oy - R * Math.sqrt(3) / 4 * (D[1] - D[2]), ink, 2, 7);
       if (S.show.noms) physTxt(x, 'vecteur tension', ox, oy + R + 12 * u, C.mute, C, 10.5); }
   },
   graphs(S, K, C) {
-    const W = K.W, T = W.Te * 1000, xf = Object.assign(v => fr(v, v % 1 ? 1 : 0) + ' ms', { rond: true }), at = a => a[K.j], iy = [1, 2, 5, 10, 15, 20].find(v => v >= S.I * 1.1 + W.rip / 2) || 20;
+    const W = K.W, T = W.Te * 1000, xf = Object.assign(v => fr(v, Math.abs(v * 10 % 1) > 1e-6 ? 2 : v % 1 ? 1 : 0) + ' ms', { rond: true }), iy = [1, 2, 5, 10, 15, 20].find(v => v >= S.I * 1.1 + W.rip / 2) || 20, V = vaVue(W, K.a, K.b), x0 = K.a * 1000, x1 = K.b * 1000, z = K.zoom ? ' (zoom : ' + VA.zp + ' périodes)' : '';
+    const D = K.zoom ? [0, 1, 2].map(k => ({ f: t => clamp(W.dem(t / 1000, k), -1.3, 1.3) })) : W.ptD.map(pts => ({ pts }));
     return [
-      { t: 'Porteuse et consignes des trois bras', y: 1.3, x0: 0, x1: T, xf, cur: K.tc, s: [{ c: C.mute, n: 'porteuse', thin: true, dot: false, pts: W.ptTri }, ...[0, 1, 2].map(k => ({ c: PM_COL[PM_PH[k]], n: PM_PH[k], lw: 2.2, dot: false, pts: W.ptD[k] }))], marks: [0, 1, 2].map(k => ({ x: K.tc, y: at(W.d[k]), c: PM_COL[PM_PH[k]], r: 4 })), lim: [1, -1], limT: 'au-delà : saturation' },
-      { t: 'Tension de la phase U', u: 'V', y: 260, x0: 0, x1: T, xf, cur: K.tc, s: [{ c: PM_COL.U, n: 'créneaux réels', thin: true, dot: false, pts: W.ptU }, { c: C.ink, n: 'ce que « voit » le moteur', lw: 3, dot: false, pts: W.ptUf }], marks: [{ x: K.tc, y: at(W.uf), c: C.ink, r: 4 }] },
-      { t: 'Courants des trois phases', u: 'A', y: iy, x0: 0, x1: T, xf, cur: K.tc, s: [0, 1, 2].map(k => ({ c: PM_COL[PM_PH[k]], n: PM_PH[k], dot: false, pts: W.ptI[k] })), marks: [0, 1, 2].map(k => ({ x: K.tc, y: K.i[k], c: PM_COL[PM_PH[k]], r: 4 })) },
+      { t: 'Porteuse et consignes' + z, y: 1.3, x0, x1, xf, cur: K.tc, s: [{ c: C.mute, n: 'porteuse', thin: true, dot: false, pts: V.T }, ...D.map((d, k) => Object.assign({ c: PM_COL[PM_PH[k]], n: PM_PH[k], lw: 2.2, dot: false }, d))], marks: [0, 1, 2].map(k => ({ x: K.tc, y: K.d[k], c: PM_COL[PM_PH[k]], r: 4 })), lim: [1, -1], limT: 'au-delà : saturation' },
+      { t: 'Tension de la phase U' + z, u: 'V', y: 260, x0, x1, xf, cur: K.tc, s: [{ c: PM_COL.U, n: 'créneaux réels', thin: true, dot: false, pts: V.U }, { c: C.ink, n: 'ce que « voit » le moteur', lw: 3, dot: false, f: t => W.uf(t / 1000, 0) }], marks: [{ x: K.tc, y: W.uf(K.tc / 1000, 0), c: C.ink, r: 4 }] },
+      { t: 'Courants des trois phases', u: 'A', y: iy, x0: 0, x1: T, xf, cur: K.tc, zones: K.zoom ? [[x0, x1, C.dark ? 'rgba(255,255,255,.08)' : 'rgba(20,23,26,.07)']] : [], s: [0, 1, 2].map(k => ({ c: PM_COL[PM_PH[k]], n: PM_PH[k], dot: false, pts: W.ptI[k] })), marks: [0, 1, 2].map(k => ({ x: K.tc, y: K.i[k], c: PM_COL[PM_PH[k]], r: 4 })) },
     ];
   },
   vals: (S, K) => [['Fréquence des courants', fr(K.fe, 0) + ' Hz'], ['Fréquence de découpage', S.fs + ' kHz'], ['Tension demandée (crête)', frInt(K.W.Vm) + ' V', K.sat], ['Taux de modulation', frInt(K.W.m * 100) + ' % (plafond ' + frInt(K.W.mmax * 100) + ' %)', K.sat],
-    ['Ondulation du courant', fr(K.W.rip, 2) + ' A crête à crête'], ['Pertes de commutation', '≈ ' + frInt(K.Psw) + ' W'], ['Bras en ce moment', K.g.map((g, k) => PM_PH[k] + (g ? '+' : '−')).join(' ')], ['Couple du moteur', fr(PM_KT * S.I, 2) + ' N·m']],
+    ['Ondulation du courant', fr(K.W.rip, 2) + ' A crête à crête'], ['Pertes de commutation', '≈ ' + frInt(K.Psw) + ' W'], ['Bras en ce moment', K.g.map((g, k) => PM_PH[k] + (g ? '+' : '−')).join(' ')], ['Couple voulu', fr(PM_KT * S.I, 2) + ' N·m']],
   notes: (S, K) => (K.sat ? '<p class="pm-warn">La consigne dépasse la porteuse : le bras reste bloqué en haut ou en bas, la tension plafonne et le courant se déforme. Il faut ralentir, défluxer, ou gagner 15 % avec l’harmonique 3.</p>' : '')
     + (S.fs <= 2 ? '<p class="pm-note">À ' + S.fs + ' kHz, l’ondulation est forte et le moteur siffle (on l’entend : c’est dans la bande audible). Les variateurs de robots découpent plutôt entre 4 et 16 kHz.</p>' : ''),
   text: {
@@ -94,7 +113,7 @@ physMake('variateur', {
       <li><b>Graphe du haut</b> : la règle du jeu. Une porteuse en triangle (grise) monte et descend des milliers de fois par seconde. Tant que la consigne d’une phase est au-dessus, son transistor du haut conduit. Une consigne haute donne des créneaux larges : c’est la <b>modulation de largeur d’impulsion</b> (MLI).</li>
       <li><b>Graphe du milieu</b> : la tension réelle de la phase U, en créneaux, et sa moyenne glissante : une sinusoïde.</li>
       <li><b>Graphe du bas</b> : le courant. L’inductance du bobinage ne laisse pas le courant suivre les créneaux : il en garde la moyenne, avec une petite ondulation en dents de scie.</li></ul>
-      <p>Le trait vertical est l’instant affiché dans le schéma (très ralenti). Change la fréquence de découpage : l’ondulation du courant change, pas sa forme d’ensemble.</p>`,
+      <p>Le trait vertical est l’instant affiché dans le schéma (très ralenti). Change la fréquence de découpage : l’ondulation du courant change, pas sa forme d’ensemble. Quand les créneaux sont trop serrés, les deux premiers graphes zooment sur la partie grisée du troisième.</p>`,
     lois: (S, K) => `<h4>Tension moyenne d’un bras</h4><p>Si le transistor du haut conduit pendant la fraction α de la période, la tension moyenne du bras vaut α · U<sub>dc</sub>. Avec α = (1 + m · cos θ) / 2, la moyenne est une sinusoïde d’amplitude m · U<sub>dc</sub> / 2.</p>
       <h4>Tension d’une phase</h4><p>Le neutre du moteur flotte à la moyenne des trois bras : u<sub>U</sub> = U<sub>dc</sub> · (S<sub>U</sub> − (S<sub>U</sub> + S<sub>V</sub> + S<sub>W</sub>) / 3). D’où les cinq paliers du graphe : 0, ± U<sub>dc</sub>/3, ± 2U<sub>dc</sub>/3.</p>
       <h4>Ce qu’il faut de tension</h4><p>u = e + R · i + L · di/dt (voir le labo du servomoteur). Ici ${frInt(K.W.Vm)} V crête, soit un taux de modulation de <b>${frInt(K.W.m * 100)} %</b>. Plafond : U<sub>dc</sub>/2 = 155 V en sinus pur ; U<sub>dc</sub>/√3 = 179 V si on ajoute aux trois consignes un même signal de fréquence triple, qui s’annule entre phases.</p>
@@ -104,7 +123,7 @@ physMake('variateur', {
     robot: (S, K, c) => `<p>Dans la baie ${c.robot ? 'de ' + c.robot.replace(/^le /, 'ce ') : 'du robot'}, il y a un onduleur comme celui-ci <b>par axe</b>, tous alimentés par le même bus continu.</p>
       <h4>La boucle de courant</h4><p>À chaque période de découpage (62 à 250 µs), le variateur mesure deux courants de phase, lit le codeur, calcule les trois consignes et recharge ses compteurs. C’est la boucle la plus rapide du robot : quelques kilohertz de bande passante. Elle fait du moteur une <b>source de couple</b> : T = ${fr(PM_KT, 2)} N·m par ampère.</p>
       <h4>Quand le bras freine</h4><p>Le moteur renvoie de l’énergie : le courant remonte vers le bus par les diodes des transistors et la tension du bus grimpe. Une résistance de freinage la dissipe, ou un autre axe qui accélère la consomme.</p>
-      <h4>Arrêt sûr</h4><p>Couper les six commandes de grille suffit à supprimer tout couple (fonction STO, « Safe Torque Off ») : c’est l’arrêt d’urgence électronique, avant même que les freins ne serrent.</p>
+      <h4>Arrêt sûr</h4><p>Couper les six commandes de grille suffit à supprimer tout couple (fonction STO, « Safe Torque Off »). STO ne freine pas : le moteur part en roue libre jusqu’à ce que le frein serre. Pour un arrêt d’urgence plus court, le variateur freine d’abord, puis coupe (fonction SS1).</p>
       <h4>Les câbles</h4><p>Des fronts de 300 V en moins d’une microseconde rayonnent : câbles moteur blindés, séparés des câbles de codeur. C’est aussi ce qui fatigue l’isolant des bobinages.</p>`,
   },
 });

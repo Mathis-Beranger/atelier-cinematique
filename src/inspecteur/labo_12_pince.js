@@ -34,7 +34,7 @@ physMake('pince', {
   tog: [['noms', 'Noms'], ['f', 'Forces'], ['res', 'Ressort de maintien', false]],
   pre: [['Prise normale', { r: 70, m: 1, a: 10, mu: 0.3, l: 40, type: 'p', prise: 'f', en: 'on' }], ['Masse du catalogue : 1,75 kg', { r: 70, m: 1.75, a: 0, mu: 0.1, l: 20, type: 'p', prise: 'f', en: 'on' }],
     ['Robot trop brusque : elle glisse', { r: 70, m: 2, a: 45, mu: 0.3, l: 40, type: 'p', prise: 'f', en: 'on' }], ['Doigts longs, pression basse', { r: 10, m: 2, a: 15, mu: 0.3, l: 120, type: 'p', prise: 'f', en: 'on' }],
-    ['Par forme : le frottement ne compte plus', { r: 70, m: 4, a: 40, mu: 0.05, l: 40, type: 'p', prise: 'o', en: 'on' }], ['Électrique : l’exemple du manuel', { r: 56, m: 3.3, a: 0, mu: 0.3, l: 40, type: 'e', prise: 'f', en: 'on' }],
+    ['Par forme : l’épaulement porte', { r: 70, m: 4, a: 12, mu: 0.05, l: 40, type: 'p', prise: 'o', en: 'on' }], ['Électrique : l’exemple du manuel', { r: 56, m: 3.3, a: 0, mu: 0.3, l: 40, type: 'e', prise: 'f', en: 'on' }],
     ['Coupure d’air en plein vol', { r: 70, m: 1, a: 10, mu: 0.3, l: 40, type: 'p', prise: 'f', en: 'off' }], ['Coupure de courant : elle tient', { r: 70, m: 1, a: 10, mu: 0.3, l: 40, type: 'e', prise: 'f', en: 'off' }]],
   leg: [[LB.ok, 'effort des mors'], [LB.f, 'frottement qui retient'], [LB.bad, 'poids et inertie']],
   reset(S) { pnStart(S); S.t = 0; S.tp = -1; S.H.clear(); },
@@ -52,17 +52,18 @@ physMake('pince', {
       else if (S.st === 'move') {
         S.tq += h; S.ph = S.zg = (1 - Math.cos(w * S.tq)) / 2;
         if (S.en === 'off' && !S.coupe && S.ph > 0.6 && Math.sin(w * S.tq) > 0) S.coupe = true;
-        const ex = S.need - (forme ? (S.F > 3 ? Infinity : 0) : S.mu * S.F);       // ce que le frottement (ou l'épaulement) ne retient pas
-        if (S.vs > 0 || ex > 0) { S.vs = Math.max(0, S.vs + ex / S.m * h); S.s += S.vs * h; }
-        if (S.s > PN.smax) { S.st = 'chute'; S.zf = Math.max(0, S.ph - S.s / PN.Z); S.vf = 0; S.tc = S.t; }
+        // Glissement s, compté vers le bas : le frottement retient dans les deux sens, au plus μ·F ; l'épaulement, dessous, ne fait que pousser vers le haut
+        const lim = S.mu * S.F, epa = forme && S.F > 3; let f = S.vs ? Math.sign(S.vs) * lim : clamp(S.need, -lim, lim); if (epa && S.s >= 0 && S.need > 0) f = S.need;
+        const v1 = S.vs + (S.need - f) / S.m * h; S.vs = S.vs * v1 < 0 ? 0 : v1; S.s += S.vs * h; if (epa && S.s > 0) { S.s = 0; S.vs = 0; }
+        if (Math.abs(S.s) > PN.smax) { S.st = 'chute'; S.zf = Math.max(0, S.ph - S.s / PN.Z); S.vf = 0; S.tc = S.t; }
       } else { S.vf += 9.81 * h; S.zf = Math.max(0, S.zf - S.vf * h / PN.Z); if (S.t - S.tc > 1.3) pnStart(S); }
       S.t += h;
-      if (S.t - S.tp >= 4e-3) { S.tp = S.t; S.H.push(S.t, [S.F, forme ? 0 : Math.abs(S.need) / S.mu, S.sig, S.s * 1000]); }
+      if (S.t - S.tp >= 4e-3) { S.tp = S.t; S.H.push(S.t, [S.F, (forme ? Math.max(0, -S.need) : Math.abs(S.need)) / S.mu, S.sig, S.s * 1000]); }
     }
   },
   calc(S) {
     const F0 = pnF0(S), forme = S.prise === 'o', cap = S.mu * F0, pk = S.m * (9.81 + S.a);
-    return { F0, forme, cap, pk, sec: forme ? Infinity : cap / pk, amax: cap / S.m - 9.81, amaxS: cap / (S.m * PN.S) - 9.81, mrec: cap / (9.81 * PN.S), held: S.st !== 'chute', der: 1 - PN.kl * Math.max(0, S.l - PN.l0) };
+    return { F0, forme, cap, pk, sec: forme ? Infinity : cap / pk, amax: forme ? cap / S.m + 9.81 : cap / S.m - 9.81, amaxS: cap / (S.m * PN.S) - 9.81, mrec: cap / (9.81 * PN.S), held: S.st !== 'chute', der: 1 - PN.kl * Math.max(0, S.l - PN.l0) };
   },
   scene(x, w, h, S, K, C) {
     const u = Math.min(w / 310, h / 455), cx = w / 2, [st, ed, dk] = lbSteel(C), pn = S.type === 'p', yT = h / 2 + 172 * u, lf = (26 + S.l * 0.62) * u, mh = (26 + S.m * 9) * u, pw = 46 * u, HL = 84 * u;
@@ -89,30 +90,30 @@ physMake('pince', {
     // Pièce
     R(cx - pw / 2, py, pw, mh, C.dark ? '#6C7783' : '#9AA5B1'); physTxt(x, fr(S.m, 2).replace(/0$/, '') + ' kg', cx, K.forme ? py + 9 * u : py + mh - 9 * u, '#fff', C, Math.max(9, Math.min(11.5, 9 * u)), 'center', 700);
     // Forces : effort des mors, frottement (ce qu'il fournit), poids et inertie (même échelle que le frottement)
-    if (S.show.f && K.held && S.F > 1) { const sn = clamp(S.F / 470, 0.08, 1.2) * 44 * u, sf = 52 * u / Math.max(K.pk, 5), fr2 = (K.forme ? Math.abs(S.need) : Math.min(S.mu * S.F, Math.abs(S.need))) * Math.sign(S.need), xa = pw / 2 - 6 * u, ya = K.forme ? py + mh : py + mh / 2;
+    if (S.show.f && K.held && S.F > 1) { const sn = clamp(S.F / 470, 0.08, 1.2) * 44 * u, sf = 52 * u / Math.max(K.pk, 5), fr2 = K.forme && S.need > 0 ? S.need : Math.min(S.mu * S.F, Math.abs(S.need)) * Math.sign(S.need), xa = pw / 2 - 6 * u, ya = K.forme ? py + mh : py + mh / 2;
       [1, -1].forEach(sd => { physArrow(x, cx + sd * (xj + 22 * u + sn), yF - 14 * u, cx + sd * (xj + 22 * u), yF - 14 * u, LB.ok, 4, 10); if (Math.abs(fr2) > 0.5) physArrow(x, cx + sd * xa, ya, cx + sd * xa, ya - fr2 / 2 * sf, LB.f, 3.5, 9); });
       if (S.st === 'move') { const yr = S.need >= 0 ? py + mh + 3 : py - 3; physArrow(x, cx, yr, cx, yr + Math.sign(S.need || 1) * Math.max(4, Math.abs(S.need) * sf), LB.bad, 4, 10); } }
-    const glisse = S.s > 5e-4;
-    physTxt(x, S.st === 'chute' ? 'LA PIÈCE EST TOMBÉE' : glisse ? 'la pièce a glissé de ' + fr(S.s * 1000, 1) + ' mm : sa position est perdue' : S.coupe ? (pn ? 'air coupé' + (S.show.res ? ' : le ressort tient encore' : '') : 'courant coupé : la vis reste bloquée') : S.st === 'ferme' ? 'les mors se ferment' : S.st === 'serre' ? 'la force monte' : '',
+    const glisse = Math.abs(S.s) > 5e-4;
+    physTxt(x, S.st === 'chute' ? 'LA PIÈCE EST TOMBÉE' : glisse ? (S.s < 0 ? 'la pièce se soulève de ' + fr(-S.s * 1000, 1) + ' mm' + (K.forme ? ' au-dessus de l’épaulement' : ' dans les mors') : 'la pièce a glissé de ' + fr(S.s * 1000, 1) + ' mm : sa position est perdue') : S.coupe ? (pn ? 'air coupé' + (S.show.res ? ' : le ressort tient encore' : '') : 'courant coupé : la vis reste bloquée') : S.st === 'ferme' ? 'les mors se ferment' : S.st === 'serre' ? 'la force monte' : '',
       cx, yT + 30 * u, S.st === 'chute' || glisse || S.coupe ? LB.bad : C.mute, C, 12.5, 'center', 800);
     physTxt(x, frInt(S.F) + ' N', cx + 82 * u, yb + 26 * u, S.F > 1 ? LB.ok : C.mute, C, 14, 'left', 800); physTxt(x, 'les deux mors', cx + 82 * u, yb + 42 * u, C.mute, C, 10.5, 'left');
     if (S.show.noms) { const T = (s, px, py2, al) => physTxt(x, s, cx + px * u, yb + py2 * u, C.mute, C, 11, al || 'center'); T('bride du robot', 22, -13, 'left'); T(pn ? 'piston et coin' : 'moteur et vis', -82, 36, 'right'); T('mors', -82, 72, 'right'); T('doigt', -xj / u - 24, 96 + (lf / u) * 0.4, 'right');
       if (pn) T('air', -98, 0, 'center'); if (K.forme) physTxt(x, 'épaulement', cx - xj - 22 * u, yF + mh / 2 + 5 * u, C.mute, C, 11, 'right'); physTxt(x, 'posage', cx + 20 * u, yT + 5 * u, C.mute, C, 10.5, 'left'); }
   },
   graphs(S, K, C) {
-    const H = S.H, W = PN.W, fm = Math.max(K.F0 * 1.1, ...H.v.slice(-380).map(a => a[1])), fy = [50, 100, 200, 400, 800, 1600].find(v => v >= fm) || 1600, pn = S.type === 'p', hold = K.forme || S.mu * K.F0 >= K.pk;
+    const H = S.H, W = PN.W, fm = Math.max(K.F0 * 1.1, ...H.v.slice(-380).map(a => a[1])), fy = [50, 100, 200, 400, 800, 1600].find(v => v >= fm) || 1600, pn = S.type === 'p', hold = K.forme ? S.a <= K.amax : S.mu * K.F0 >= K.pk;
     return [
-      { t: 'Effort des deux mors', u: 'N', y0: 0, y1: fy, x0: -W, x1: 0, xf: physTime('s'), s: [{ c: LB.bad, n: K.forme ? 'par forme : aucun effort nécessaire' : 'nécessaire : m·|g + a| / μ', thin: true, pts: H.pts(1, S.t) }, { c: LB.ok, n: 'effort des mors', lw: 3, pts: H.pts(0, S.t) }] },
-      { t: 'Accélération tenable selon la masse', u: 'm/s²', y0: 0, y1: 60, x0: 0.1, x1: 5, xu: 'kg', noCur: true, s: K.forme ? [{ c: C.ink, n: 'par forme : pas de limite de frottement', lw: 2, dot: false, f: () => 60 }]
+      { t: 'Effort des deux mors', u: 'N', y0: 0, y1: fy, x0: -W, x1: 0, xf: physTime('s'), s: [{ c: LB.bad, n: K.forme ? 'nécessaire, quand elle se soulève' : 'nécessaire : m·|g + a| / μ', thin: true, pts: H.pts(1, S.t) }, { c: LB.ok, n: 'effort des mors', lw: 3, pts: H.pts(0, S.t) }] },
+      { t: 'Accélération tenable selon la masse', u: 'm/s²', y0: 0, y1: 60, x0: 0.1, x1: 5, xu: 'kg', noCur: true, s: K.forme ? [{ c: C.ink, n: 'la pièce se soulève au-dessus', lw: 2.5, dot: false, f: m => K.cap / m + 9.81 }]
         : [{ c: C.ink, n: 'la pièce glisse au-dessus', lw: 2.5, dot: false, f: m => K.cap / m - 9.81 }, { c: C.mute, n: 'avec la sécurité de 2', dash: [5, 4], dot: false, f: m => K.cap / (PN.S * m) - 9.81 }], marks: [{ x: S.m, y: Math.min(S.a, 60), c: hold ? LB.ok : LB.bad }] },
       pn ? { t: 'Pression dans le vérin', u: 'bar', y0: 0, y1: 8, x0: -W, x1: 0, xf: physTime('s'), s: [{ c: LB.out, n: 'pression', lw: 3, pts: H.pts(2, S.t).map(q => [q[0], q[1] * pnP(S)]) }] }
         : { t: 'Courant du moteur', u: '% du courant réglé', y0: 0, y1: 120, x0: -W, x1: 0, xf: physTime('s'), s: [{ c: LB.in, n: 'courant', lw: 3, pts: H.pts(2, S.t).map(q => [q[0], q[1] * 100]) }], lim: [90], limT: 'prise détectée' },
     ];
   },
   vals: (S, K) => [['Effort de serrage (les deux mors)', frInt(K.F0) + ' N'], ['Frottement disponible μ·F', frInt(K.cap) + ' N'], ['À retenir : m·(g + a)', frInt(K.pk) + ' N', !K.forme && K.pk > K.cap],
-    ['Sécurité μ·F / m·(g + a)', K.forme ? 'par forme' : fr(K.sec, 2), !K.forme && K.sec < 1], ['Accélération limite (sans sécurité)', K.forme ? '—' : K.amax > 0 ? fr(K.amax, 1) + ' m/s²' : 'ne tient pas', !K.forme && K.amax < S.a],
-    ['Masse admise (arrêt, sécurité 2)', K.forme ? '—' : fr(K.mrec, 2) + ' kg'], ['Glissement dans les mors', fr(S.s * 1000, 1) + ' mm', S.s > 5e-4], [S.type === 'p' ? 'Force selon la longueur des doigts' : 'Prise détectée (courant)', S.type === 'p' ? frInt(K.der * 100) + ' %' : S.det > 0 ? frInt(S.det * 1000) + ' ms après le contact' : '—', S.type === 'p' && S.l > PN.lmax]],
-  notes: (S, K) => (!K.forme && K.sec < 1 ? `<p class="pm-warn">μ·F = ${frInt(K.cap)} N ne suffit pas pour retenir m·(g + a) = ${frInt(K.pk)} N : la pièce glisse au plus fort de l’accélération. Plus de ${S.type === 'p' ? 'pression' : 'force'}, des patins qui accrochent mieux, une prise par forme, ou un robot moins brusque.</p>` : '')
+    ['Sécurité μ·F / m·(g + a)', K.forme ? 'par forme' : fr(K.sec, 2), !K.forme && K.sec < 1], ['Accélération limite (sans sécurité)', K.amax > 0 ? fr(K.amax, 1) + ' m/s²' : 'ne tient pas', K.amax < S.a],
+    ['Masse admise (arrêt, sécurité 2)', K.forme ? '—' : fr(K.mrec, 2) + ' kg'], ['Glissement dans les mors', fr(Math.abs(S.s) * 1000, 1) + ' mm', Math.abs(S.s) > 5e-4], [S.type === 'p' ? 'Force selon la longueur des doigts' : 'Prise détectée (courant)', S.type === 'p' ? frInt(K.der * 100) + ' %' : S.det > 0 ? frInt(S.det * 1000) + ' ms après le contact' : '—', S.type === 'p' && S.l > PN.lmax]],
+  notes: (S, K) => (K.forme && S.a > K.amax ? `<p class="pm-warn">En haut du mouvement, le robot freine à ${frInt(S.a)} m/s² vers le bas : plus que la pesanteur. L’épaulement ne pousse que vers le haut, et le frottement (${frInt(K.cap)} N) ne suffit pas : la pièce se soulève. Limite : g + μ·F / m = ${fr(K.amax, 1)} m/s².</p>` : '') + (!K.forme && K.sec < 1 ? `<p class="pm-warn">μ·F = ${frInt(K.cap)} N ne suffit pas pour retenir m·(g + a) = ${frInt(K.pk)} N : la pièce glisse au plus fort de l’accélération. Plus de ${S.type === 'p' ? 'pression' : 'force'}, des patins qui accrochent mieux, une prise par forme, ou un robot moins brusque.</p>` : '')
     + (!K.forme && K.sec >= 1 && K.sec < PN.S ? `<p class="pm-note">Ça tient, mais la sécurité (${fr(K.sec, 2)}) est sous le coefficient ${PN.S} des catalogues : un peu d’huile sur la pièce suffirait à la faire glisser.</p>` : '')
     + (S.type === 'p' && S.l > PN.lmax ? `<p class="pm-warn">Doigts de ${S.l} mm : le catalogue de cette pince s’arrête à ${PN.lmax} mm. Au-delà, le guidage des mors travaille trop en porte-à-faux.</p>` : '')
     + (S.en === 'off' ? (S.type === 'p' ? (S.show.res ? `<p class="pm-note">Air coupé : le ressort de maintien garde environ ${frInt(PN.kr * 100)} % de la force (ordre de grandeur).</p>` : '<p class="pm-warn">Air coupé, pas de ressort de maintien : la force disparaît et la pièce tombe. Coche « Ressort de maintien ».</p>')
@@ -123,17 +124,17 @@ physMake('pince', {
       <li><b>Flèches jaunes</b> : le <b>frottement</b>. C’est lui qui retient la pièce. Il ne peut pas dépasser μ fois l’effort des mors.</li>
       <li><b>Flèche rouge</b> : ce qu’il faut retenir, le poids plus l’inertie m·a quand le robot accélère vers le haut.</li></ul>
       <p>Si le rouge dépasse ce que le frottement peut donner, la pièce <b>glisse</b> dans les mors. Elle ne tombe pas forcément, mais le robot ne sait plus où elle est. Essaie « Robot trop brusque ».</p>
-      <p><b>Par forme</b> : un épaulement passe sous la pièce. Elle repose dessus, le frottement ne compte plus, et un serrage léger suffit.</p>
+      <p><b>Par forme</b> : un épaulement passe sous la pièce. Elle repose dessus : pour la lever, le frottement ne compte plus. Mais l’épaulement ne pousse que vers le haut. Si le robot freine en haut plus fort que la pesanteur, c’est encore le frottement qui empêche la pièce de se soulever.</p>
       <p><b>Graphes</b> : en haut, l’effort des mors et celui qu’il faudrait ; au milieu, l’accélération tenable selon la masse, avec le point où tu es ; en bas, ${S.type === 'p' ? 'la pression dans le vérin' : 'le courant du moteur : il monte au contact, c’est ainsi que la pince sait qu’elle tient quelque chose'}.</p>`,
-    lois: (S, K) => `<h4>Prise par frottement</h4><p>La pièce tient si μ · F ≥ m · (g + a), F étant la somme des efforts des deux mors. Ici μ · F = ${fr(S.mu, 2)} × ${frInt(K.F0)} = <b>${frInt(K.cap)} N</b> pour ${frInt(K.pk)} N à retenir. Accélération limite : a = μ·F / m − g = <b>${K.amax > 0 ? fr(K.amax, 1) + ' m/s²' : 'négative : elle ne tient même pas à l’arrêt'}</b>.</p>
+    lois: (S, K) => `<h4>Prise par frottement</h4><p>La pièce tient si μ · F ≥ m · (g + a), F étant la somme des efforts des deux mors. Ici μ · F = ${fr(S.mu, 2)} × ${frInt(K.F0)} = <b>${frInt(K.cap)} N</b> pour ${frInt(K.pk)} N à retenir. Accélération limite : a = μ·F / m − g = <b>${K.cap / S.m > 9.81 ? fr(K.cap / S.m - 9.81, 1) + ' m/s²' : 'négative : elle ne tient même pas à l’arrêt'}</b>.</p>
       <h4>Le coefficient de sécurité caché</h4><p>Les catalogues écrivent m · (g + a) · S ≤ μ · F. La pince pneumatique de ce labo annonce ${PN.F6} N et une « masse de pièce recommandée » de ${fr(PN.mrec, 2)} kg : son catalogue précise que cela suppose μ = ${fr(PN.mu0, 1)} (acier sur acier, un peu gras), S = ${PN.S} et la seule pesanteur. Avec des patins en caoutchouc (μ ≈ 0,5 et plus), la même pince tient bien davantage.</p>
       <p>Autre façon de le dire, chez un autre fabricant : prendre une force de serrage de 10 à 20 fois le poids de la pièce.</p>
       <h4>Pneumatique</h4><p>F = pression × surface du piston × rapport du coin × rendement : elle est proportionnelle à la pression (${frInt(PN.F6)} N à ${PN.p0} bar, entre ${fr(PN.pmin, 1)} et ${PN.pmax} bar). Elle baisse quand les doigts s’allongent, car le guidage des mors travaille en porte-à-faux : ici ${frInt(K.der * 100)} % avec des doigts de ${S.l} mm. Fermeture en ${frInt(PN.tf * 1000)} ms.</p>
       <h4>Électrique</h4><p>Un moteur et une vis : la force se règle par le courant (${PN.Fe[0]} à ${PN.Fe[1]} N par doigt), la position des doigts se lit sur le codeur, et la montée du courant au contact signale la prise. Le manuel écrit la même loi : poids tenu = 2 · F · μ / S. Son exemple : μ = ${fr(PN.ex[0], 1)}, S = ${fr(PN.ex[1], 1)}, F = ${PN.ex[2]} N, soit ${fr(2 * PN.ex[2] * PN.ex[0] / PN.ex[1], 1)} N : une pièce de ${fr(2 * PN.ex[2] * PN.ex[0] / PN.ex[1] / 9.81, 1)} kg.</p>
-      <h4>Par forme</h4><p>L’effort passe par un obstacle (épaulement, mors en V) : la limite devient la résistance des doigts, pas le frottement. C’est la prise à préférer dès que la pièce le permet.</p>
+      <h4>Par forme</h4><p>L’effort passe par un obstacle (épaulement, mors en V) : vers le bas, la limite devient la résistance des doigts, pas le frottement. Vers le haut, il ne reste que la pesanteur et le frottement : a ≤ g + μ·F / m${K.forme ? ' = <b>' + fr(K.amax, 1) + ' m/s²</b>' : ''}, sauf si les mors enveloppent la pièce des deux côtés. C’est la prise à préférer dès que la pièce le permet.</p>
       <p class="pm-note">Pneumatique : Schunk PGN-plus-P 64-1 (${PN.F6} N, ${PN.c} mm par mors, doigts de ${PN.lmax} mm au plus). Électrique : Robotiq 2F-85 (course de ${PN.ce} mm, ${PN.ve[0]} à ${PN.ve[1]} mm/s, ${PN.me} kg au plus ; ses vrais doigts sont à biellettes, pas à glissières comme ici). La perte de force avec la longueur des doigts, le ressort de maintien et la chute de la force à la coupure d’air sont des ordres de grandeur, pas la fiche d’une référence précise.</p>`,
     robot: (S, K, c) => `<p>C’est l’outil des ateliers de prise et de dépose${c.robot ? ' de ' + c.robot.replace(/^le /, 'ce ') : ''}. Dans le programme, « fermer la pince » est une sortie de la baie ; le robot attend ensuite le signal « pièce tenue » avant de repartir.</p>
-      <h4>Ce que cela impose à la trajectoire</h4><p>L’accélération du robot fait partie du calcul de la pince. Une pièce de ${fr(S.m, 2).replace(/0$/, '')} kg tenue par frottement avec cette pince supporte ${K.forme ? 'ici tout ce que supportent les doigts' : K.amaxS > 0 ? fr(K.amaxS, 1) + ' m/s² avec la sécurité de 2' : 'moins que son propre poids avec la sécurité de 2'}. Un arrêt d’urgence freine bien plus fort qu’un mouvement normal : c’est lui qui dimensionne.</p>
+      <h4>Ce que cela impose à la trajectoire</h4><p>L’accélération du robot fait partie du calcul de la pince. Une pièce de ${fr(S.m, 2).replace(/0$/, '')} kg tenue par frottement avec cette pince supporte ${K.forme ? 'ici ' + fr(K.amax, 1) + ' m/s² avant de se soulever de l’épaulement' : K.amaxS > 0 ? fr(K.amaxS, 1) + ' m/s² avec la sécurité de 2' : 'moins que son propre poids avec la sécurité de 2'}. Un arrêt d’urgence freine bien plus fort qu’un mouvement normal : c’est lui qui dimensionne.</p>
       <h4>Coupure d’énergie</h4><p>Une pince pneumatique sans ressort lâche la pièce quand l’air manque. Pour une pièce lourde ou dangereuse, on prend une version à ressort de maintien, ou une prise par forme. Une pince électrique à vis reste serrée.</p>
       <h4>Pneumatique ou électrique</h4><p>Pneumatique : simple, rapide, puissante pour sa taille, mais tout ou rien et il faut de l’air. Électrique : force et course réglables, retour de position, mais plus lente, plus lourde et plus chère. Les cobots prennent presque toujours l’électrique.</p>
       <h4>Voir aussi</h4><p>Le labo « Ventouse et Venturi » : même question (quelle accélération avant de lâcher ?), autre physique.</p>`,

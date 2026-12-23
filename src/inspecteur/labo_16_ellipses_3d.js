@@ -1,6 +1,6 @@
 // ----- Ellipses de vitesse et de force : modèle 3D (repère du groupe G.root : x, y dans le plan de la table, z vers le haut ; 1 unité = 100 mm) -----
 // Les deux bras de l'atelier (l3Arm : 2R et plan 3R, un seul visible), posés sur une table. Au-dessus de la pointe, à plat : le disque bleu des
-// vitesses et le disque violet des forces (cercles unité mis à l'échelle et tournés comme dans le schéma), la flèche rouge de la force appliquée,
+// vitesses et le disque violet des forces (cercles unité mis à l'échelle et tournés comme dans le schéma), la flèche rouge de la poussée du robot (τ = Jᵀ·F),
 // et aux articulations les flèches courbes orange des couples.
 PHYS_LABS.ellipses.m3 = {
   R: 3.0, tgt: [0.75, -0.3, -1.25], view: '2', dir: { non: [0.15, 1.0, 0.95] },
@@ -26,7 +26,7 @@ PHYS_LABS.ellipses.m3 = {
   noms(S, K) {
     const W = (x, y, z) => V3(x / 100, z, -y / 100), T = K.T, a = K.th, b = a + Math.PI / 2, fb = Math.min(EL.fmax, EL.kv * EL.c * EL.c / Math.max(K.s2, 1e-6));
     return [['Axe 1', W(0, 0, 0.2)], ['Axe 2 (coude)', W(K.P[1][0], K.P[1][1], 0.3)], ...(K.n > 2 ? [['Axe 3', W(K.P[2][0], K.P[2][1], 0.4)]] : []),
-      ...(S.show.vit ? [['Vitesses possibles', W(T[0] + EL.kv * K.s1 * Math.cos(a), T[1] + EL.kv * K.s1 * Math.sin(a), 0.36)]] : []), ...(S.show.for ? [['Forces tenues', W(T[0] - fb * Math.cos(b), T[1] - fb * Math.sin(b), 0.34)]] : []),
-      ...(S.F > 0 ? [['Force appliquée', W(T[0] + K.Fx * EL.kF, T[1] + K.Fy * EL.kF, 0.38)]] : [])];
+      ...(S.show.vit ? [['Vitesses possibles', W(T[0] + EL.kv * K.s1 * Math.cos(a), T[1] + EL.kv * K.s1 * Math.sin(a), 0.36)]] : []), ...(S.show.for ? [['Poussées possibles', W(T[0] - fb * Math.cos(b), T[1] - fb * Math.sin(b), 0.34)]] : []),
+      ...(S.F > 0 ? [['Poussée du robot', W(T[0] + K.Fx * EL.kF, T[1] + K.Fy * EL.kF, 0.38)]] : [])];
   },
 };
