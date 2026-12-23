@@ -18,7 +18,8 @@ const PHM = { etat: 0, on: false, table: new WeakMap(), ids: new Map(), faits: n
 // ----- Fiches -----
 // F : réflectance d'un métal à incidence normale (linéaire), ou 0 : la couleur de la matière de l'atelier ; f : la même pour un isolant (0,04 : indice 1,5)
 // d : couleur diffuse (linéaire), absente : la couleur de la matière de l'atelier (et son image) ; a : rugosité alpha (GGX) de ce que les cartes ne montrent pas
-// rv, pl, au : [carte, force des pentes, échelle] sur les faces de révolution (cartes qui ont un sens : tour, rectif), les faces planes d'une pièce prismatique, les autres
+// rv, pl, au : [carte, force des pentes, échelle] sur les faces de révolution (cartes qui ont un sens : tour, rectif), les faces planes d'une pièce prismatique, les autres.
+// Une pièce taillée dans la masse prend la même carte en pl et en au : le chant d'une plaque et ses coins arrondis sont une seule passe de fraise
 // ra, do, po, hu : micro-rayures, traces de doigts, poussière, film d'huile ; b : part de la teinte que la carte B assombrit ; va : variation de rugosité
 // v : [force, alpha, peau d'orange] d'un vernis ; ar : [effet, alpha] des arêtes (> 0 : éclaircies, < 0 : métal mis à nu) ; cr : [force, r, g, b] de la crasse des creux
 // mode : 1 circuit imprimé, 2 bobine, 3 tôles empilées, 4 carbone tissé, 5 piste de codeur
@@ -29,21 +30,21 @@ const PHM_FICHES = {
   acier_sombre: { F: [0.27, 0.262, 0.258], a: 0.1, rv: ['tour', 0.9], pl: ['conversion', 0.7], au: ['conversion', 0.7], ra: 0.5, do: 0.2, po: 0.3, hu: 0.2, va: 0.5, b: 0.12, cr: [0.35, 0.02, 0.018, 0.016] },
   acier_brunit: { F: [0.095, 0.095, 0.1], a: 0.11, rv: ['tour', 0.6], pl: ['conversion', 0.8], au: ['conversion', 0.8], ra: 0.5, do: 0.1, po: 0.45, hu: 0.45, va: 0.5, b: 0.15, ar: [-0.55, 0.12], cr: [0.3, 0.05, 0.045, 0.04] },
   acier_phosphate: { f: 0.05, d: [0.062, 0.064, 0.067], a: 0.3, pl: ['conversion', 1.8], au: ['conversion', 1.8], ra: 0.7, po: 0.3, hu: 0.3, va: 0.4, b: 0.12, ar: [-0.4, 0.2] },
-  alu: { F: PHM_ALU, a: 0.055, rv: ['tour', 1.15], pl: ['fraise', 1.15], au: ['bille', 0.55], ra: 0.9, do: 0.4, po: 0.25, hu: 0.15, va: 0.5, ar: [0.3, 0.035], cr: [0.35, 0.03, 0.028, 0.026] },
+  alu: { F: PHM_ALU, a: 0.055, rv: ['tour', 1.15], pl: ['fraise', 1.15], au: ['fraise', 1.15], ra: 0.9, do: 0.4, po: 0.25, hu: 0.15, va: 0.5, ar: [0.3, 0.035], cr: [0.35, 0.03, 0.028, 0.026] },
   alu_brut: { F: [0.62, 0.625, 0.635], a: 0.14, pl: ['fonderie', 0.7], au: ['fonderie', 0.7], ra: 0.5, do: 0.2, po: 0.35, va: 0.5, b: 0.2, ar: [0.3, 0.07], cr: [0.4, 0.05, 0.047, 0.043] },
   alu_noir: { f: 0.075, d: [0.0195, 0.019, 0.0215], a: 0.11, rv: ['tour', 0.8], pl: ['bille', 0.5], au: ['bille', 0.5], ra: 0.6, do: 0.45, po: 0.5, va: 0.4, ar: [-0.35, 0.08] },
   fonte: { F: [0.3, 0.3, 0.305], a: 0.26, pl: ['fonderie', 1], au: ['fonderie', 1], ra: 0.3, po: 0.5, hu: 0.3, va: 0.5, b: 0.35, ar: [0.3, 0.13], cr: [0.45, 0.03, 0.027, 0.024] },
   fonte_brute: { F: [0.5, 0.505, 0.51], a: 0.26, pl: ['fonderie', 1.1], au: ['fonderie', 1.1], po: 0.35, va: 0.5, b: 0.3 },
   gris_fonte: { f: 0.04, a: 0.2, pl: ['fonderie', 0.42], au: ['fonderie', 0.42], ra: 0.5, do: 0.15, po: 0.45, va: 0.4, ar: [0.5, 0.05], cr: [0.3, 0.12, 0.11, 0.1] },
   peinture_noire: { f: 0.04, d: [0.017, 0.018, 0.0195], a: 0.17, pl: ['poudre', 0.5], au: ['poudre', 0.5], ra: 0.4, do: 0.2, po: 0.55, va: 0.4, ar: [0.35, 0.05], cr: [0.25, 0.12, 0.11, 0.1] },
-  jaune_fanuc: { f: 0.042, a: 0.045, pl: ['orange', 2.4], au: ['orange', 2.4], ra: 0.4, do: 0.22, po: 0.4, va: 0.3, ar: [0.3, 0.05], cr: [0.3, 0.12, 0.1, 0.075] },
+  jaune_fanuc: { f: 0.042, a: 0.045, pl: ['orange', 1.35], au: ['orange', 1.35], ra: 0.4, do: 0.22, po: 0.4, va: 0.3, ar: [0.3, 0.05], cr: [0.3, 0.12, 0.1, 0.075] },
   noir_marquage: { f: 0.042, d: [0.014, 0.0145, 0.015], a: 0.09, pl: ['orange', 1.5], au: ['orange', 1.5], ra: 0.6, po: 0.45, va: 0.3 },
   noir_mat: { f: 0.045, d: [0.0215, 0.022, 0.023], a: 0.42, pl: ['plastique', 1.1], au: ['plastique', 1.1], ra: 0.5, do: 0.3, po: 0.3, va: 0.2, cr: [0.2, 0.12, 0.11, 0.1] },
   noir_moteur: { f: 0.05, d: [0.0105, 0.011, 0.0125], a: 0.12, rv: ['tour', 0.8], pl: ['bille', 0.45], au: ['bille', 0.45], ra: 0.6, do: 0.35, po: 0.45, va: 0.4, ar: [-0.3, 0.08] },
   resine_brute: { f: 0.045, a: 0.3, pl: ['plastique', 1.2], au: ['plastique', 1.2], po: 0.4, va: 0.5 },
   vis_acier: { F: [0.13, 0.13, 0.136], a: 0.12, rv: ['tour', 0.6], pl: ['conversion', 0.8], au: ['conversion', 0.8], ra: 0.5, po: 0.45, hu: 0.3, va: 0.5, b: 0.15, ar: [-0.5, 0.12] },
   caoutchouc: { f: 0.042, d: [0.027, 0.0265, 0.026], a: 0.3, pl: ['elastomere', 1], au: ['elastomere', 1], ra: 0.2, do: 0.15, po: 0.5, va: 0.3, voile: 0.012 },
-  courroie: { f: 0.042, d: [0.023, 0.023, 0.0235], a: 0.34, pl: ['elastomere', 1.4], au: ['elastomere', 1.4], po: 0.45, va: 0.25, voile: 0.012 },
+  courroie: { f: 0.042, d: [0.023, 0.023, 0.0235], a: 0.34, pl: ['elastomere', 0.8], au: ['elastomere', 0.8], po: 0.45, va: 0.25, voile: 0.012 },
   polyamide: { f: 0.045, a: 0.17, pl: ['plastique', 0.8], au: ['plastique', 0.8], ra: 0.4, do: 0.15, po: 0.3, hu: 0.35, va: 0.4 },
   plastique: { f: 0.045, a: 0.16, pl: ['plastique', 0.9], au: ['plastique', 0.9], ra: 0.4, do: 0.2, po: 0.35, va: 0.4 },
   puce: { f: 0.047, d: [0.0135, 0.014, 0.0148], a: 0.15, pl: ['plastique', 1], au: ['plastique', 1], ra: 0.5, do: 0.35, po: 0.6, va: 0.45 },
@@ -53,7 +54,7 @@ const PHM_FICHES = {
   aimant_n: { f: 0.045, a: 0.17, pl: ['conversion', 1.1], au: ['conversion', 1.1], ra: 0.6, do: 0.15, po: 0.35, va: 0.5, b: 0.12, ar: [-0.35, 0.1] },
   friction: { f: 0.04, a: 0.5, pl: ['friction', 1], au: ['friction', 1], po: 0.3, va: 0.4, fib: 0.8 },
   graisse: { f: 0.045, a: 0.05, pl: ['elastomere', 0.9, 5], au: ['elastomere', 0.9, 5], po: 0.25, va: 0.2 },
-  ressort: { F: PHM_FER, a: 0.06, au: ['conversion', 0.45], ra: 0.4, po: 0.15, hu: 0.4, va: 0.4 },
+  ressort: { F: PHM_FER, a: 0.075, au: ['conversion', 0.2], ra: 0.4, po: 0.15, hu: 0.4, va: 0.4 },
   laiton: { F: [0.864, 0.78, 0.5], a: 0.05, rv: ['tour', 1], pl: ['fraise', 0.9], au: ['fraise', 0.6], ra: 0.6, do: 0.35, po: 0.2, va: 0.5 },
   cuivre: { F: [0.89, 0.62, 0.53], a: 0.06, rv: ['tour', 1], pl: ['fraise', 0.9], au: ['fraise', 0.6], ra: 0.7, do: 0.5, po: 0.2, va: 0.5 },
   zingue: { F: PHM_ZINC, a: 0.075, rv: ['tour', 0.55], pl: ['conversion', 0.5], au: ['conversion', 0.5], ra: 0.5, do: 0.25, po: 0.25, va: 0.5, b: 0.05, cr: [0.35, 0.03, 0.028, 0.026] },
@@ -67,9 +68,12 @@ const PHM_FICHES = {
   fr4: { f: 0.045, a: 0.3, pl: ['toles', 0.3], au: ['toles', 0.3], po: 0.3 }, ceramique: { f: 0.05, a: 0.22, pl: ['plastique', 0.5], au: ['plastique', 0.5], po: 0.3 },
   resine: { f: 0.045, a: 0.07, pl: ['orange', 1.2], au: ['orange', 1.2], po: 0.35, do: 0.15 },
   // peintures et plastiques de couleur : la couleur reste celle de la matière de l'atelier
-  peinture: { f: 0.042, a: 0.05, pl: ['orange', 2.2], au: ['orange', 2.2], ra: 0.5, do: 0.25, po: 0.4, va: 0.35, ar: [0.3, 0.05], cr: [0.3, 0.12, 0.11, 0.1] },
-  peinture_blanche: { f: 0.042, d: [0.54, 0.55, 0.545], a: 0.06, pl: ['orange', 2.2], au: ['orange', 2.2], ra: 0.5, do: 0.25, po: 0.35, va: 0.35, cr: [0.3, 0.2, 0.19, 0.175] },
+  peinture: { f: 0.042, a: 0.05, pl: ['orange', 1.35], au: ['orange', 1.35], ra: 0.5, do: 0.25, po: 0.4, va: 0.35, ar: [0.3, 0.05], cr: [0.3, 0.12, 0.11, 0.1] },
+  peinture_blanche: { f: 0.042, d: [0.54, 0.55, 0.545], a: 0.06, pl: ['orange', 1.35], au: ['orange', 1.35], ra: 0.5, do: 0.25, po: 0.35, va: 0.35, cr: [0.3, 0.2, 0.19, 0.175] },
   peinture_fonte: { f: 0.042, a: 0.13, pl: ['fonderie', 0.2], au: ['fonderie', 0.2], ra: 0.5, do: 0.2, po: 0.45, va: 0.35, ar: [0.3, 0.05], cr: [0.3, 0.12, 0.11, 0.1] },
+  // aluminium taillé dans la masse, anodisé naturel mince : la couche garde les traces de l'outil ; fraise sur les plats et les chants, tour dans les alésages et sur les moyeux
+  alu_usine: { F: 0, a: 0.145, rv: ['tour', 1], pl: ['fraise', 1], au: ['fraise', 1], ra: 0.5, do: 0.35, po: 0.25, va: 0.28, ar: [0.3, 0.045] },
+  alu_usine_noir: { f: 0.075, d: [0.0195, 0.019, 0.0215], a: 0.1, rv: ['tour', 0.8], pl: ['fraise', 0.9], au: ['fraise', 0.9], ra: 0.6, do: 0.45, po: 0.45, va: 0.4, ar: [-0.35, 0.08] },
   anodise: { F: 0, a: 0.09, rv: ['tour', 0.9], pl: ['bille', 0.5], au: ['bille', 0.5], ra: 0.7, do: 0.4, po: 0.3, va: 0.4, ar: [0.3, 0.05] },
   plastique_c: { f: 0.045, a: 0.13, pl: ['plastique', 0.7], au: ['plastique', 0.7], ra: 0.5, do: 0.25, po: 0.35, va: 0.4 },
   silicone: { f: 0.035, a: 0.2, pl: ['elastomere', 0.6], au: ['elastomere', 0.6], do: 0.2, po: 0.9, va: 0.3 },
@@ -86,7 +90,7 @@ const PHM_FICHES = {
 const PHM_NOMS = {
   'M.plateD': 'plaque_alu', 'M.shell': 'peinture_blanche', 'M.dark': 'noir_moteur', 'M.metal': 'zingue', 'M.tool': 'plastique_c', 'M.accent': 'peinture_fonte', 'M.rubber': 'caoutchouc', 'M.alu': 'alu', 'M.screw': 'acier_rectifie', 'M.carbon': 'carbone_tige', 'M.carbonTissu': 'carbone_tissu',
   'M.stripe': 'imprime', 'M.warn': 'imprime', 'M.plate': 'plaque_alu', 'M.cable': 'gaine_pvc', 'M.gaine': 'gaine_pvc', 'M.gaineG': 'gaine_pvc', 'M.tuyau': 'tuyau_pu', 'M.pile': 'imprime', 'M.laiton': 'laiton', 'M.jaune': 'jaune_fanuc',
-  'M.usin': 'anodise', 'M.anod': 'alu_noir', 'M.pied': 'peinture_fonte', 'M.terre': 'gaine_pvc', 'M.reperes': 'imprime', gaine_rouge: 'gaine_pvc', etiquette: 'imprime', encre: 'imprime', graisse_sk2: 'graisse',
+  'M.usin': 'alu_usine', 'M.anod': 'alu_usine_noir', 'M.pied': 'peinture_fonte', 'M.terre': 'gaine_pvc', 'M.reperes': 'imprime', gaine_rouge: 'gaine_pvc', etiquette: 'imprime', encre: 'imprime', graisse_sk2: 'graisse',
   'X.pile': 'imprime', 'X.bleu': 'tuyau_pu', 'X.laiton': 'laiton', 'X.gris': 'gaine_pvc', 'X.plast': 'plastique_c', verre: 'verre_poli', decal: 'imprime',
   'PX.alu': 'anodise', 'PX.aluS': 'anodise', 'PX.aluD': 'alu_noir', 'PX.aluB': 'anodise', 'PX.aluY': 'anodise', 'PX.aluG': 'anodise', 'PX.aluR': 'anodise', 'PX.steel': 'acier_rectifie', 'PX.steelS': 'acier', 'PX.oxide': 'acier_brunit', 'PX.chrome': 'chrome',
   'PX.inox': 'inox', 'PX.brass': 'laiton', 'PX.copper': 'cuivre', 'PX.bronze': 'bronze', 'PX.tin': 'etain', 'PX.rubber': 'caoutchouc', 'PX.nbr': 'caoutchouc', 'PX.sil': 'silicone', 'PX.silR': 'silicone', 'PX.pom': 'plastique_c', 'PX.pp': 'plastique_c',
@@ -94,9 +98,10 @@ const PHM_NOMS = {
   'PX.cast': 'fonte', 'PX.puN': 'tuyau_pu', 'PX.pu': 'tuyau_pu', 'PX.epoxy': 'plastique_c', 'PX.gold': 'laiton', 'PX.tm': 'imprime', 'PX.carton': 'imprime', 'PX.hole': 'noir_mat',
 };
 // Pièces dont la matière du modèle ne dit pas tout : [nœud de pièce, fiche]. La surcharge est portée par le repère de la pièce.
-const PHM_PIECES = [[/^codeur_piste/, 'codeur_piste'], [/billes$|^bille/, 'bille_acier'], [/_cage$|_cage_/, 'cage_tole'], [/^codeur_(puce|photodiodes)/, 'puce_circuit']];
+const PHM_PIECES = [[/^codeur_piste/, 'codeur_piste'], [/billes$|^bille/, 'bille_acier'], [/^circlip/, 'circlip'], [/_cage$|_cage_/, 'cage_tole'], [/^codeur_(puce|photodiodes)/, 'puce_circuit']];
 Object.assign(PHM_FICHES, {
   codeur_piste: { F: PHM_NICKEL, a: 0.03, po: 0.15, do: 0.1, mode: 5 },
+  circlip: { F: [0.095, 0.095, 0.1], a: 0.13, pl: ['conversion', 0.45], au: ['conversion', 0.45], ra: 0.4, po: 0.3, hu: 0.45, va: 0.3, ar: [-0.45, 0.12] },      // anneau élastique découpé dans une bande d'acier à ressort, puis bruni : rien n'y est tourné
   bille_acier: { F: [0.56, 0.55, 0.54], a: 0.012, ra: 0.12, do: 0.15, po: 0.12, hu: 0.5 },
   cage_tole: { a: 0.09, F: PHM_FER, rv: ['rectif', 0.8], pl: ['rectif', 0.8], au: ['bille', 0.3], ra: 0.5, po: 0.15, hu: 0.4, va: 0.5 },
   puce_circuit: { f: 0.047, d: [0.0125, 0.013, 0.0137], a: 0.22, pl: ['plastique', 1.2, 0.5], au: ['plastique', 1.2, 0.5], ra: 0.3, po: 0.5, va: 0.3 },
@@ -104,7 +109,8 @@ Object.assign(PHM_FICHES, {
 
 // ----- Nuanceur (GLSL ES 3.00), indépendant de three.js -----
 // phTab (RGBA32F, 1024 de large) : lignes 0 à 3, fiches (16 cases chacune, 64 par ligne) ; ligne 4, cartes (16 cases chacune) ; à partir de la ligne 8, repères des
-// pièces (4 cases chacun : centre et genre, quaternion, demi-dimensions et graine, surcharge de fiche).
+// pièces (4 cases chacun : centre et genre, quaternion, demi-dimensions et graine, surcharge de fiche). Pièce de révolution (genre 1) : la troisième demi-dimension est le rayon
+// jusqu'où elle est tournée (0 : partout) ; au-delà, une bride carrée ou une plaque percée est fraisée.
 const PHM_TAB = `
   uniform highp sampler2D phTab;
   #define PH_M(id, k) texelFetch(phTab, ivec2(((id) & 63) * 16 + (k), (id) >> 6), 0)
@@ -158,9 +164,10 @@ const PHM_GLSL = PHM_TAB + `
     vec4 m0 = PH_M(id, 0), m1 = PH_M(id, 1), m2 = PH_M(id, 2), m6 = PH_M(id, 6), m7 = PH_M(id, 7), m8 = PH_M(id, 8), m9 = PH_M(id, 9), m10 = PH_M(id, 10); int mode = int(m2.w + 0.5);
     float g = rE.w, r = max(length(p.xy), 1e-3), genre = rC.w; vec3 dec = vec3(phH(g + 0.13), phH(g + 1.7), phH(g + 3.1)) * 97.0;
     vec2 er = p.xy / r; vec3 eV = vec3(-er.y, er.x, 0.0); float nr = dot(n.xy, er), nt = dot(n, eV);
+    bool mixte = genre > 0.5 && genre < 1.5 && rE.z > 0.0; float tourne = genre > 0.5 && genre < 1.5 && (!mixte || r < rE.z) ? 1.0 : 0.0;      // plaque percée : seul son alésage est tourné
     // pièce de révolution : la normale passe par l'axe. Celle du modèle est codée sur 8 bits et coupée en facettes : son écart, visible dans un reflet net, est retiré
-    if (genre > 0.5 && genre < 1.5) { float k = 1.0 - smoothstep(0.06, 0.16, abs(nt)); n = normalize(n - eV * nt * k); nt *= 1.0 - k; } vec2 me = normalize(vec2(nr, n.z) + 1e-6); vec3 eU = vec3(er * me.y, -me.x);
-    float rev = genre > 0.5 && genre < 1.5 ? 1.0 - smoothstep(0.18, 0.42, abs(nt)) : 0.0;
+    if (tourne > 0.5) { float k = 1.0 - smoothstep(0.06, 0.16, abs(nt)); n = normalize(n - eV * nt * k); nt *= 1.0 - k; } vec2 me = normalize(vec2(nr, n.z) + 1e-6); vec3 eU = vec3(er * me.y, -me.x);
+    float rev = tourne > 0.5 ? 1.0 - smoothstep(0.18, 0.42, abs(nt)) : 0.0;
     PhAcc A; A.g = vec3(0.0); A.c = vec3(0.0); A.b = A.r = A.p = 0.0;
     A.t0 = rev > 0.5 ? normalize(eU - n * dot(n, eU)) : normalize(abs(n.x) < 0.8 ? vec3(1.0, 0.0, 0.0) - n * n.x : vec3(0.0, 1.0, 0.0) - n * n.y); A.b0 = cross(n, A.t0);
     float th = atan(p.y, p.x), u = r * me.y - p.z * me.x, tf = 1.0; vec4 R3 = PH_M(id, 3), R4 = PH_M(id, 4), R5 = PH_M(id, 5);
@@ -173,7 +180,7 @@ const PHM_GLSL = PHM_TAB + `
       vec3 e = mix(z, o, face); float a = mix(p.z, l, face); phCarte(A, int(R5.x), vec2(a + dec.y, dot(p, t) + dec.x) / L, vec2(dot(e, px), dot(t, px)) / L, vec2(dot(e, py), dot(t, py)) / L, e, t, R5.y, 1.0);
     } else {
       if (rev > 0.01 && R3.x >= 0.0) phTour(A, int(R3.x), R3.z, R3.y, u, r, th, eU, eV, px, py, vec2(dec.x, 0.0), rev); else rev = R3.x >= 0.0 ? rev : 0.0;
-      float re = 1.0 - rev, pl = genre > 1.5 && R4.x >= 0.0 ? smoothstep(0.985, 0.998, max(abs(n.x), max(abs(n.y), abs(n.z)))) : 0.0; if (genre < 2.5) {
+      float re = 1.0 - rev, pl = (mixte || genre > 1.5) && R4.x >= 0.0 ? smoothstep(0.985, 0.998, max(abs(n.x), max(abs(n.y), abs(n.z)))) : 0.0; if (genre < 2.5) {
         if (re * pl > 0.01) phTri(A, int(R4.x), R4.z, R4.y, p, n, px, py, dec, re * pl, 32.0);
         if (re * (1.0 - pl) > 0.01 && R5.x >= 0.0) phTri(A, int(R5.x), R5.z, R5.y, p, n, px, py, dec, re * (1.0 - pl), 8.0); }
     }
@@ -413,17 +420,29 @@ function phmAxes(J) {
     else if (m[1][1] > m[2][2]) { s = 2 * Math.sqrt(1 + m[1][1] - m[0][0] - m[2][2]); o = [(m[0][1] + m[1][0]) / s, s / 4, (m[1][2] + m[2][1]) / s, (m[0][2] - m[2][0]) / s]; }
     else { s = 2 * Math.sqrt(1 + m[2][2] - m[0][0] - m[1][1]); o = [(m[0][2] + m[2][0]) / s, (m[1][2] + m[2][1]) / s, s / 4, (m[1][0] - m[0][1]) / s]; } const l = Math.hypot(...o); return o.map(v => v / l); };
   for (let c = 0; c < nc; c++) {
-    const n0 = nb[c], n1 = nb[c + 1], pasT = Math.max(1, Math.floor((n1 - n0) / 6000)), X = [], Nn = [], W = []; let S = 0, g = [0, 0, 0];
+    const n0 = nb[c], n1 = nb[c + 1], pasT = Math.max(1, Math.floor((n1 - n0) / 6000)), X = [], Nn = [], W = [], Q = []; let S = 0, g = [0, 0, 0];
     for (let k = n0; k < n1; k += pasT) { const t = 3 * L[k], a = 3 * I[t], b = 3 * I[t + 1], d = 3 * I[t + 2], u = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], v = [P[d] - P[a], P[d + 1] - P[a + 1], P[d + 2] - P[a + 2]], n = croix(u, v), l = Math.sqrt(sc(n, n)); if (!(l > 1e-9)) continue;
-      const x = [(P[a] + P[b] + P[d]) / 3, (P[a + 1] + P[b + 1] + P[d + 1]) / 3, (P[a + 2] + P[b + 2] + P[d + 2]) / 3]; X.push(x); Nn.push([n[0] / l, n[1] / l, n[2] / l]); W.push(l / 2); S += l / 2; for (let i = 0; i < 3; i++) g[i] += x[i] * l / 2; }
-    let genre = 0, z = [0, 0, 1], cen = [0, 0, 0], x = null; const m = X.length;
+      const x = [(P[a] + P[b] + P[d]) / 3, (P[a + 1] + P[b + 1] + P[d + 1]) / 3, (P[a + 2] + P[b + 2] + P[d + 2]) / 3]; X.push(x); Q.push(t); Nn.push([n[0] / l, n[1] / l, n[2] / l]); W.push(l / 2); S += l / 2; for (let i = 0; i < 3; i++) g[i] += x[i] * l / 2; }
+    let genre = 0, z = [0, 0, 1], cen = [0, 0, 0], x = null, rayon = 0; const m = X.length;
     if (m && S > 0) {
       g = g.map(v => v / S); let taille = 0; for (let i = 0; i < m; i++) taille = Math.max(taille, Math.hypot(X[i][0] - g[0], X[i][1] - g[1], X[i][2] - g[2])); taille = taille || 1;
       // Part de l'aire dont la normale passe par l'axe (z, cen) : 1 pour une pièce de révolution
       const part = (z, cen) => { let s = 0; for (let i = 0; i < m; i++) { const d = [X[i][0] - cen[0], X[i][1] - cen[1], X[i][2] - cen[2]], h = sc(d, z), e = [d[0] - h * z[0], d[1] - h * z[1], d[2] - h * z[2]], l = Math.sqrt(sc(e, e)) || 1e-6, t = croix(z, e); if (Math.abs(sc(Nn[i], t)) / l < 0.12) s += W[i]; } return s / S; };
       const lat = (z) => { let s = 0; for (let i = 0; i < m; i++) if (Math.abs(sc(Nn[i], z)) < 0.95) s += W[i]; return s / S; };      // il faut un flanc : une plaque seule n'a pas d'axe
-      let meilleur = 0;
-      if (J.org) { const s = part([0, 0, 1], [0, 0, 0]); if (s > 0.62 && lat([0, 0, 1]) > 0.02) { meilleur = s; genre = 1; } }
+      // Rayon jusqu'où la pièce est tournée autour de l'axe (z, cen) : le plus grand rayon dont les flancs font au moins 200° de tour. Les flancs d'une plaque, eux, ne passent par
+      // l'axe que près de leur milieu, et un coin arrondi que sur quelques degrés. Rend 0 (rien de tourné), Infinity (tout), ou ce rayon quand d'autres flancs dépassent.
+      const tourne = (z, cen) => {
+        const a = nrm(Math.abs(z[0]) < 0.9 ? [1 - z[0] * z[0], -z[0] * z[1], -z[0] * z[2]] : [-z[1] * z[0], 1 - z[1] * z[1], -z[1] * z[2]]), b = croix(z, a), B = new Map(); let hors = 0;
+        const pol = q => { const d = [P[q] - cen[0], P[q + 1] - cen[1], P[q + 2] - cen[2]], x = sc(d, a), y = sc(d, b); return [Math.hypot(x, y), Math.atan2(y, x)]; };
+        for (let i = 0; i < m; i++) { if (Math.abs(sc(Nn[i], z)) > 0.95) continue; const d = [X[i][0] - cen[0], X[i][1] - cen[1], X[i][2] - cen[2]], x = sc(d, a), y = sc(d, b), l = Math.hypot(x, y) || 1e-6;
+          if (Math.abs(-y * sc(Nn[i], a) + x * sc(Nn[i], b)) / l > 0.2) { hors = Math.max(hors, l); continue; }
+          const S3 = [0, 1, 2].map(k => pol(3 * I[Q[i] + k])), t = Math.atan2(y, x); let u0 = 0, u1 = 0; for (const s of S3) { const u = Math.atan2(Math.sin(s[1] - t), Math.cos(s[1] - t)); u0 = Math.min(u0, u); u1 = Math.max(u1, u); }
+          if (u1 - u0 > 0.8) u0 = u1 = 0;      // une grande face plane (six pans, chant) ne compte que pour son milieu
+          const kr = Math.round(Math.log(l) / 0.02), k0 = Math.floor((t + u0) * 18 / Math.PI + 1e-6), k1 = Math.max(k0, Math.floor((t + u1) * 18 / Math.PI - 1e-6)), rm = u1 > u0 ? Math.max(l, S3[0][0], S3[1][0], S3[2][0]) : l;
+          for (const q of [kr, kr + 1]) { let e = B.get(q); if (!e) B.set(q, e = { v: new Uint8Array(36), n: 0, l: 0 }); e.l = Math.max(e.l, rm); for (let k = k0; k <= k1; k++) { const h = ((k % 36) + 36) % 36; if (!e.v[h]) { e.v[h] = 1; e.n++; } } } }
+        let R = 0, Rx = hors; B.forEach(e => { if (e.n >= 20) R = Math.max(R, e.l); else Rx = Math.max(Rx, e.l); }); return !R ? 0 : Rx > 1.03 * R ? R : Infinity; };
+      let rT = 0;
+      if (J.org) { const s = part([0, 0, 1], [0, 0, 0]); if (s > 0.15 && lat([0, 0, 1]) > 0.02 && (rT = tourne([0, 0, 1], [0, 0, 0]))) genre = 1; }
       // Axe d'une surface de révolution quelconque : complexe linéaire de ses normales (Pottmann et Randrup, Computing 60, 1998), moindres carrés repondérés
       if (!genre) { let w = W.slice(), a = null, o = null;
         for (let it = 0; it < 6; it++) {
@@ -434,7 +453,7 @@ function phmAxes(J) {
           const cb = [0, 1, 2].map(q => -(BI[0][q] * Z[0] + BI[1][q] * Z[1] + BI[2][q] * Z[2])), pt = croix(Z, cb); a = nrm(Z); o = [0, 1, 2].map(i => g[i] + pt[i] * taille);
           for (let i = 0; i < m; i++) { const d = [X[i][0] - o[0], X[i][1] - o[1], X[i][2] - o[2]], h = sc(d, a), e = [d[0] - h * a[0], d[1] - h * a[1], d[2] - h * a[2]], l = Math.sqrt(sc(e, e)) || 1e-6, t = Math.abs(sc(Nn[i], croix(a, e))) / l; w[i] = W[i] / (1 + (t / 0.08) ** 2); }
         }
-        const s = part(a, o); if (s > 0.72 && lat(a) > 0.02) { meilleur = s; genre = 1; z = a; cen = o; }
+        const s = part(a, o); if (s > 0.5 && lat(a) > 0.02 && (rT = tourne(a, o))) { genre = 1; z = a; cen = o; }
         // Sphère : toutes les normales passent par un même point ; polie, sans strie
         if (genre) { let e = 0; const R = []; for (let i = 0; i < m; i++) R.push(Math.hypot(X[i][0] - g[0], X[i][1] - g[1], X[i][2] - g[2])); const rm = R.reduce((a, b) => a + b, 0) / m; for (let i = 0; i < m; i++) e += Math.abs(R[i] - rm); if (e / m < 0.02 * rm && m > 40) genre = 3; }
       }
@@ -445,11 +464,15 @@ function phmAxes(J) {
         vus.sort((a, b) => b.s - a.s); z = vus[0].n; const v2 = vus.find(v => Math.abs(sc(v.n, z)) < 0.05); x = v2 ? v2.n : null;
       }
       if (genre === 3) cen = g;
+      if (genre === 1 && rT < Infinity) {      // plaque percée, bride carrée : x le long de sa plus grande face, pour la passe de fraise
+        const vus = []; for (let i = 0; i < m; i++) { if (Math.abs(sc(Nn[i], z)) > 0.05) continue; let k = vus.find(v => Math.abs(sc(v.n, Nn[i])) > 0.995); if (!k && vus.length < 60) vus.push(k = { n: Nn[i], s: 0 }); if (k) k.s += W[i]; }
+        vus.sort((a, b) => b.s - a.s); if (vus.length) x = croix(z, vus[0].n); rayon = 1.01 * rT; }
     }
     if (!x || Math.abs(sc(x, z)) > 0.99) x = Math.abs(z[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]; const dz = sc(x, z); x = nrm([x[0] - dz * z[0], x[1] - dz * z[1], x[2] - dz * z[2]]); let y = croix(z, x);
     const e = [0, 0, 0]; for (let i = 0; i < m; i++) { const d = [X[i][0] - cen[0], X[i][1] - cen[1], X[i][2] - cen[2]]; e[0] = Math.max(e[0], Math.abs(sc(d, x))); e[1] = Math.max(e[1], Math.abs(sc(d, y))); e[2] = Math.max(e[2], Math.abs(sc(d, z))); }
     if (genre === 2 && !J.bob) {      // le plus grand côté devient x : sens de l'usinage
       const o = [0, 1, 2].sort((a, b) => e[b] - e[a]), v = [x, y, z], w = o.map(i => v[i]), f = o.map(i => e[i]); x = w[0]; y = w[1]; z = croix(x, y); e[0] = f[0]; e[1] = f[1]; e[2] = f[2]; }
+    if (genre === 1) e[2] = rayon;
     C.set([...cen, genre, ...quat(x, y, z), ...e, 0], 12 * c);
   }
   return { r, C, nc, ao };
