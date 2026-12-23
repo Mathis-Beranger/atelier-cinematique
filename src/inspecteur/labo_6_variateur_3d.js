@@ -45,11 +45,11 @@ PHYS_LABS.variateur.m3 = {
     G.fld = pm3Arrow(l3Glow(LB.f, 0.5), G, 0.024); sc.add(G.fld); G.mc = [mx, my]; G.sig = [pmLin('#D92626'), pmLin('#1565C0')];
   },
   update(G, S, K, dt) {
-    const th = S.n ? Math.sign(K.W.we) * 2 * Math.PI * K.j / VA.M : 0.6, { m: M4, q: Q, p: P, d: D, s: Sc, Y } = _pm;
+    const th = S.n ? Math.sign(K.W.we) * 2 * Math.PI * K.u : 0.6, { m: M4, q: Q, p: P, d: D, s: Sc, Y } = _pm;
     G.tr.forEach(([hi, lo], k) => { const g = K.g[k], c = G.sig[g ? 0 : 1]; hi.material.emissiveIntensity = g ? 0.75 : 0; lo.material.emissiveIntensity = g ? 0 : 0.75; G.node[k].color.copy(c); G.node[k].emissive.copy(c); });
     G.cones.visible = !!S.show.cour;
-    if (G.cones.visible && (dt > 0 || !G._cInit || G._cJ !== K.j)) {
-      G._cInit = true; G._cJ = K.j;
+    if (G.cones.visible && (dt > 0 || !G._cInit || G._cJ !== K.u)) {
+      G._cInit = true; G._cJ = K.u;
       G.paths.forEach((pa, k) => {
         const i = K.i[k] / PM.Imax, on = Math.abs(i) > 0.03, C = pa[K.g[k] ? 0 : 1], sc = on ? 0.6 + 0.6 * Math.abs(i) : 0; pa.f = ((pa.f + dt * 0.9 * i / C.getLength()) % 1 + 1) % 1;
         for (let c = 0; c < G.NC; c++) { const u = (c / G.NC + pa.f / G.NC * 1) % 1, e = Math.min(1, u / 0.03, (1 - u) / 0.03); C.getPointAt(u, P); C.getTangentAt(u, D); P.y += 0.06; P.z += 0.065; if (i < 0) D.negate(); Q.setFromUnitVectors(Y, D); Sc.setScalar(sc * e); M4.compose(P, Q, Sc); G.cones.setMatrixAt(k * G.NC + c, M4); }
