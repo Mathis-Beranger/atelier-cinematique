@@ -117,6 +117,14 @@ durée de vie L10 du roulement du générateur d’onde : 7 000 h (CSF), 10 000 
 | « Pas de jeu : les dents restent toujours en contact » (`:92`) | « The gear element has zero backlash » ; l’accouplement d’Oldham du générateur d’onde en ajoute 10 à 33 secondes d’angle [HD tableau 45] | juste | — |
 | « Deux codeurs donnent une estimation du couple » (`:100`) | Principe utilisé sur des cobots à double codeur [nv] ; limite : hystérésis de 1 à 3′, soit ± 1,2 à ± 3 N·m d’incertitude sur un taille 17 [déduit] | acceptable | Donner la limite : « à ± quelques N·m près, à cause de l’hystérésis ». |
 
+**Correction du 2026-12-23 : sens de la boucle d’hystérésis.** Jusque-là, la torsion affichée valait φ(T) + h quand le couple montait et φ(T) − h
+quand il descendait. C’était l’inverse de la réalité : sur un cycle fermé, le travail ∮ T·dφ était négatif, le réducteur aurait fourni de l’énergie.
+Un frottement en dissipe ; la torsion est donc **en retard** sur le couple, et il en reste, de même signe, quand le couple revient à zéro (c’est ce
+reste, mesuré entre les deux sens, que le catalogue appelle perte par hystérésis : 3′ pour ce rapport [HD tableau 44]). Modèle retenu : frottement
+sec en série avec le ressort (opérateur « jeu »), torsion φ(T_e) avec |T − T_e| ≤ T_f et T_f = h·K1 = 1,5 × 0,99 = 1,485 N·m, soit ± 1,5′ à couple nul
+[déduit]. Même correction de sens dans le labo du capteur de couple : l’estimation par double codeur est en retard sur le couple, elle le sous-estime
+quand il monte (`labo_11_couple.js`, `T2`). Contrôlé par un test intégré (« la boucle d’hystérésis dissipe de l’énergie »).
+
 ### 1.3 Labo « Réducteur RV » (`src/inspecteur/labo_2_rv.js`)
 
 Modèle : profil épitrochoïdal exact, contact sans jeu, charge des broches proportionnelle au bras de levier, raideur linéaire
@@ -235,6 +243,21 @@ isotherme d’un volume, F = Δp·A, cas de charge vertical et horizontal. `VT =
 | « Ici le jet est supersonique … surtout par frottement » (`:92`) | Tuyère amorcée dès que le rapport de pressions passe sous 0,528 (air) ; entraînement par mélange turbulent [nv] | juste | — |
 
 ---
+
+### 1.10 Modèles 3D des labos (2026-12-23)
+
+Ce que montrent les modèles refaits, et ce qui y est grossi (toujours écrit à l’écran) :
+
+| Labo | Pièces | Grossi ou simplifié | Source de la forme |
+|---|---|---|---|
+| Capteur de couple | moyeu, quatre rayons taillés dans la masse, couronne, jauges sur les flancs, carte ; flancs colorés selon le moment de flexion d’une poutre encastrée aux deux bouts, M(t) ∝ 1 − 2t | pli des rayons « très grossi » ; bras raccourci ; mannequins à l’échelle de l’œil | § 3.12 |
+| Asservissement | servomoteur, cloche souple à génératrices gravées, tige témoin rigide, index | écarts × 20 ; torsion de la cloche × 400 | § 3.4, § 5.3 |
+| Rouleaux croisés | bague extérieure en deux moitiés vissées, gorge en V, 28 rouleaux et entretoises ; rouleau doré : porte le moment (part ∝ cos de l’angle au bras) | basculement × 300 ; bras raccourci | § 3.8 |
+| Renvoi conique | dentures coniques spirales : toutes les dents vont au sommet W du cône, spirales opposées, engrènement exact | nombres de dents et angle de spirale : principe, pas ceux du robot | § 3.9 |
+| Codeur | lampe d’un côté, disque de verre, cellules A et B écartées d’un pas et quart (même signal qu’un quart de pas) | traits bien plus larges qu’en vrai | § 3.3 |
+| Variateur | radiateur filé, condensateurs, barres de cuivre, six transistors en boîtier plat, stator à trois bobines | moteur ramené à une paire de pôles | § 3.10 |
+
+Matières : celles des organes de l’atelier (`docs/INTERIEURS.md`, « État de surface » et « Réflectance des matières »), par `l3Vrai` (`src/inspecteur/labos3d.js`).
 
 ## 2. Audit des fiches de l’inspecteur et des leçons
 
@@ -702,6 +725,9 @@ mm de largeur [GATES-T] (recoupe le tableau ci-dessus à 5 % près) ; entraînem
 × 1,5 à 2, coefficient de service 1,5 à 2 ; une courroie rodée garde 0,7 à 0,8 fois la tension de pose ; **au moins 6 dents en
 prise**, sinon couple transmissible × 0,8 (5 dents), 0,6 (4), 0,4 (3) ; erreurs de positionnement : allongement de l’âme, jeu
 dent-poulie, flexion des dents [GATES-L] p. 63-66, 104. Continental et Optibelt : non cherchés.
+
+**Signe du retard (labo, corrigé le 2026-12-23).** Quand le moteur tire (C > 0), le brin tendu s’allonge et la poulie menée est en retard : Δθ = T_e / (2·k·r₂) > 0.
+Le labo affichait ce « retard » avec le signe moins ; il écrit maintenant « Retard » ou « Avance » (couple inversé) et une valeur positive.
 
 **Défauts réels.** Souplesse et hystérésis ; jeu entre dents et poulie ; effet de polygone (petites poulies) ; saut de dent si
 la tension est trop faible ou sur un choc ; vieillissement ; bruit à haute vitesse.
@@ -2070,7 +2096,7 @@ connue par un document qui la cite). Une ligne « introuvable » dit ce qui manq
 | Masse effective du robot | m_R = M/2 + m_charge | kg | ISO/TS 15066, annexe A | [KIRSCH] éq. (3) (reprise) |
 | Vitesse admissible | v = F_max / √(μ·k), μ = (1/m_H + 1/m_R)⁻¹ | m/s | ISO/TS 15066, annexe A | [KIRSCH] éq. (1), (2) (reprise) |
 | Niveau exigé des fonctions de sécurité | PL d, catégorie 3 | — | EN ISO 13849-1 | [DGUV] ; [UR5E] |
-| Facteur de jauge (2026-12-08) | 2,1 nominal pour les alliages A (constantan) et K (Karma) ; 3,2 pour l’alliage D (isoélastique), réservé aux mesures dynamiques | — | jauges à trame pelliculaire Micro-Measurements | [MM-TN505] § 2.1, p. 2 et exemple p. 15. Écart avec le code, non corrigé : `src/inspecteur/labo_11_couple.js:18`, `CT.kj` = 2 (« valeur générale ») ; valeur sourcée 2,1 |
+| Facteur de jauge (2026-12-08) | 2,1 nominal pour les alliages A (constantan) et K (Karma) ; 3,2 pour l’alliage D (isoélastique), réservé aux mesures dynamiques | — | jauges à trame pelliculaire Micro-Measurements | [MM-TN505] § 2.1, p. 2 et exemple p. 15. Dans le code depuis le 2026-12-23 (`CT.kj` = 2,1) |
 | Sensibilité du pont d’un capteur de couple de robot | introuvable sur une fiche de robot ; avec un pont complet et k_j = 2,1 : U_s/U_e = k_j·ε, soit 2,1 mV/V pour 1 000 µm/m | mV/V | — | [déduit] (formule générale du pont complet, non relue dans un document) |
 | Exactitude du couple mesuré par axe (2026-12-08) | ± 2 % du couple maximal | — | KUKA LBR iiwa 7 R800 · 14 R820 | [KUKA-IIWA] p. 2 |
 | Capteurs de couple, cadence des signaux (2026-12-08) | 7 capteurs (un par axe, côté bras) ; couple extérieur estimé et indicateurs de contact et de collision fournis à 1 kHz | — | Franka Emika Panda | [FRANKA] p. 1 ; [FRANKA-F] |

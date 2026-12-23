@@ -89,7 +89,8 @@ physMake('codeur', {
   notes: S => (S.mode === 'bin' ? '<p class="pm-warn">En binaire pur, plusieurs pistes changent au même endroit (de 31 à 32 : les six). Les cellules ne basculent jamais exactement ensemble : pendant un instant, le mot lu est faux, parfois d’un demi-tour.</p>' : '')
     + (S.mode === 'inc' && S.d > 0.3 && S.b > 2 ? '<p class="pm-note">L’interpolation suppose un cercle parfait. Avec un signal décalé ou déformé, la mesure ondule à chaque trait : interpoler davantage ajoute des chiffres, pas de la précision.</p>' : ''),
   text: {
-    voir: (S) => `<p>Le disque de verre est collé sur l’arbre du moteur. Une diode l’éclaire par derrière ; devant, des cellules reçoivent la lumière quand un trait de chrome ne la cache pas.</p>
+    voir: (S) => `<p><b>Modèle 3D</b> : la lumière traverse le verre, un trait de chrome l’arrête. Cellule allumée ou éteinte : c’est tout ce que lit le codeur.</p>
+      <p>Le disque de verre est collé sur l’arbre du moteur. Une lampe l’éclaire d’un côté ; de l’autre, des cellules reçoivent la lumière quand un trait de chrome ne la cache pas.</p>
       <ul><li><b>Piste extérieure</b> : ${S.N} traits réguliers. Deux cellules <b>A</b> et <b>B</b>, écartées d’un quart de trait, donnent deux signaux décalés d’un quart de période (graphe du haut). Lequel est en avance ? Cela donne le <b>sens</b>.</li>
       <li><b>Lissajous</b> (graphe du milieu) : B tracé en fonction de A. Le point fait un tour de cercle à chaque trait. Son angle sur le cercle, c’est la position <b>à l’intérieur</b> d’un trait.</li>
       <li><b>Lecture absolue</b> : six pistes de plus, lues ensemble, forment un mot de 6 bits qui désigne un secteur parmi 64, dès la mise sous tension, sans avoir à tourner.</li></ul>

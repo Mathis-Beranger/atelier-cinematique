@@ -42,7 +42,7 @@ physMake('vis', {
     const thv = K.q + 2 * Math.PI * K.z * 1000 / S.p, thc = K.q, P = S.p * k * 1.6;
     // Table, échelle des hauteurs
     x.strokeStyle = C.line; x.lineWidth = 2; physSeg(x, cx - 150 * u, yF, cx + 150 * u, yF);
-    x.fillStyle = C.mute; x.font = `600 10.5px ${C.font}`; x.textAlign = 'left'; x.textBaseline = 'middle';
+    x.fillStyle = C.mute; x.font = `600 12px ${C.font}`; x.textAlign = 'left'; x.textBaseline = 'middle';
     for (let z = 0; z <= 200; z += 50) { const y = yF - 14 * u - z * k; x.fillRect(cx + 128 * u, y, 8 * u, 1); x.fillText(z + ' mm', cx + 139 * u, y); }
     physArrow(x, cx + 122 * u, yT + 0.01, cx + 127 * u, yT, C.ink, 2, 6);
     // Tige : gorge hélicoïdale (traits obliques) et cannelures (traits droits) ; elle monte de z et tourne de q4

@@ -3,11 +3,11 @@
 // vitesses et le disque violet des forces (cercles unité mis à l'échelle et tournés comme dans le schéma), la flèche rouge de la force appliquée,
 // et aux articulations les flèches courbes orange des couples.
 PHYS_LABS.ellipses.m3 = {
-  R: 3.6, tgt: [0.6, -0.3, -1.4], view: '2', dir: { non: [0.15, 1.0, 0.95] },
+  R: 3.0, tgt: [0.75, -0.3, -1.25], view: '2', dir: { non: [0.15, 1.0, 0.95] },
   build(G) {
     const root = G.root = new THREE.Group(); root.rotation.x = -Math.PI / 2; G.sc.add(root);
     G.arms = { 2: l3Arm(EL.L[2].map(v => v / 100)), 3: l3Arm(EL.L[3].map(v => v / 100)) }; root.add(G.arms[2].g, G.arms[3].g); const zt = G.arms[2].zt;
-    l3Mesh(new THREE.BoxGeometry(7.6, 6.2, 0.3), l3Plain('#A3AAB3', { metalness: 0.1, roughness: 0.6 }), root, 0.6, 1.4, zt - 0.15);          // table
+    l3Mesh(l3Bloc(7.6, 6.2, 0.3, 0.03), l3Vrai('granit', { mm: 100 }), root, 0.6, 1.4, zt - 0.15);          // table
     const disc = (hex, z) => { const g = new THREE.Group(), c = new THREE.Mesh(new THREE.CircleGeometry(1, 72), new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
       const P = []; for (let i = 0; i < 96; i++) P.push(new THREE.Vector3(Math.cos(i * Math.PI / 48), Math.sin(i * Math.PI / 48), 0)); g.add(c, new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(P), new THREE.LineBasicMaterial({ color: hex }))); g.position.z = z; root.add(g); return g; };
     G.ev = disc(0x1971C2, 0.36); G.ef = disc(0x7048E8, 0.34);

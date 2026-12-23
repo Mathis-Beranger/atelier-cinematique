@@ -2,7 +2,7 @@
 function physHead(x, w, r, titre, series, C) {
   const S = series.filter(s => s.n);
   x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = C.ink; x.font = `700 12px ${C.font}`; x.fillText(titre, 10, 13); const tt = x.measureText(titre).width;
-  x.font = `600 11px ${C.font}`; x.textAlign = 'right';
+  x.font = `600 12px ${C.font}`; x.textAlign = 'right';
   const deux = w - r - S.reduce((a, s) => a + x.measureText(s.n).width + 24, 0) + 10 < 10 + tt + 8, ly = deux ? 27 : 13;
   let lx = w - r;
   S.reverse().forEach(s => { x.fillStyle = s.c; const tw = x.measureText(s.n).width; x.fillText(s.n, lx, ly); x.fillRect(lx - tw - 14, ly - 1, 10, s.lw ? 3 : 2); lx -= tw + 24; });
@@ -94,52 +94,50 @@ PHYS_LABS.servo = {
     const S = this.S = this.S || { I: 4, d: 90, n: 600, slow: 100, th: 0, play: true, tab: 'voir', view: '3d', cut: 'mid', show: { bob: true, aim: true, lig: true, f: true, cour: true, noms: true }, tv: 0 };
     this.ctx = ctx;
     const tog = [['bob', 'Champ des bobines'], ['aim', 'Aimants'], ['lig', 'Lignes de champ'], ['f', 'Forces'], ['cour', 'Courants ⊙ ⊗']];
-    box.innerHTML = `<div class="pm">
+    const cur = (id, t, min, max, step) => `<label class="pm-s"><span>${t}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}"><output id="${id}v"></output></label>`;
+    box.innerHTML = `<div class="pm lb">
       <div class="pm-coupe pm-card" data-v="${S.view}">
         <div class="pm-vh"><div class="seg ic-seg" id="pmV"><button type="button" data-v="3d">Modèle 3D</button><button type="button" data-v="2">3D et coupe</button><button type="button" data-v="2d">Coupe 2D</button></div>
-          <div class="seg ic-seg pm-o3" id="pmCut" title="Où couper le moteur"><button type="button" data-c="mid">Coupé au milieu</button><button type="button" data-c="quart">Quart enlevé</button><button type="button" data-c="non">Entier</button></div><button type="button" class="chip pm-o3" data-t="noms">Noms</button>
-          <span class="pm-hint pm-o3">glisser : tourner · molette : zoom · double-clic : vue de départ</span></div>
-        <div class="pm-vw"><div class="pm3" id="pm3" aria-label="Modèle 3D du moteur, animé"><canvas class="pm-vec" id="pmVec"></canvas><div class="pm-noms" id="pmNoms"></div></div>
+          <div class="pm-slow"><span class="pm-l">Ralenti</span><div class="seg ic-seg" id="pmSlow">${[1, 10, 100, 1000].map(k => `<button type="button" data-k="${k}">×${frInt(k)}</button>`).join('')}</div><button type="button" class="chip pm-play" id="pmPlay"></button></div></div>
+        <div class="pm-vw"><div class="pm3" id="pm3" aria-label="Modèle 3D du moteur, animé" title="Glisser : tourner · molette : zoom · double-clic : vue de départ"><canvas class="pm-vec" id="pmVec"></canvas><div class="pm-noms" id="pmNoms"></div>
+          <div class="seg ic-seg pm-cut" id="pmCut" title="Où couper le moteur"><button type="button" data-c="mid">Coupé au milieu</button><button type="button" data-c="quart">Quart enlevé</button><button type="button" data-c="non">Entier</button></div></div>
           <canvas id="pmC" aria-label="Coupe du moteur animée"></canvas></div>
-        <div class="pm-leg"><span style="--c:${PM_COL.U}">phase U</span><span style="--c:${PM_COL.V}">phase V</span><span style="--c:${PM_COL.W}">phase W</span>
+        <div class="pm-foot"><div class="pm-leg"><span style="--c:${PM_COL.U}">phase U</span><span style="--c:${PM_COL.V}">phase V</span><span style="--c:${PM_COL.W}">phase W</span>
           <span style="--c:${PM_COL.N}">pôle nord</span><span style="--c:${PM_COL.S}">pôle sud</span><span style="--c:#F2B807">couple</span>
-          <span class="pm-sym pm-o2">⊙ courant qui sort de l’écran · ⊗ qui y entre</span><span class="pm-sym pm-o3">▲ blancs : le courant qui fait le tour des bobines</span></div></div>
+          <span class="pm-sym pm-o2">⊙ courant qui sort de l’écran · ⊗ qui y entre</span></div></div>
+        <div class="pm-ctl">
+          <div class="pm-ctl-l">${cur('pmI', 'Courant <b>I</b> (crête)', 0, PM.Imax, 0.1)}${cur('pmD', 'Angle du courant <b>δ</b>', 0, 180, 1)}${cur('pmN', 'Vitesse <b>n</b>', -PM.nmax, PM.nmax, 50)}
+            <div class="pm-row pm-tog" id="pmTog">${tog.map(([k, t]) => `<button type="button" class="chip" data-t="${k}">${t}</button>`).join('')}<button type="button" class="chip pm-o3" data-t="noms">Noms</button></div></div>
+          <div class="pm-ess"><span class="pm-l">Essais en un clic</span><div class="pm-pre">${PM_PRE.map(([t], i) => `<button type="button" class="chip" data-p="${i}">${t}</button>`).join('')}</div></div>
+        </div></div>
       <div class="pm-gr"><canvas class="pm-card" id="pmG1" aria-label="Courants en fonction du temps"></canvas><canvas class="pm-card" id="pmG2" aria-label="Tensions en fonction du temps"></canvas><canvas class="pm-card" id="pmG3" aria-label="Couple en fonction du temps"></canvas></div>
-      <div class="pm-side">
-      <div class="pm-ctl pm-card">
-        <label class="pm-s"><span>Courant <b>I</b> (crête)</span><input type="range" id="pmI" min="0" max="${PM.Imax}" step="0.1"><output id="pmIv"></output></label>
-        <label class="pm-s"><span>Angle du courant <b>δ</b></span><input type="range" id="pmD" min="0" max="180" step="1"><output id="pmDv"></output></label>
-        <label class="pm-s"><span>Vitesse <b>n</b></span><input type="range" id="pmN" min="${-PM.nmax}" max="${PM.nmax}" step="50"><output id="pmNv"></output></label>
-        <div class="pm-row"><span class="pm-l">Ralenti</span><div class="seg ic-seg" id="pmSlow">${[1, 10, 100, 1000].map(k => `<button type="button" data-k="${k}">× ${k}</button>`).join('')}</div>
-          <button type="button" class="chip" id="pmPlay"></button></div>
-        <div class="pm-row pm-tog" id="pmTog">${tog.map(([k, t]) => `<button type="button" class="chip" data-t="${k}">${t}</button>`).join('')}</div>
-        <div class="pm-row pm-pre"><span class="pm-l">Essaie</span>${PM_PRE.map(([t], i) => `<button type="button" class="chip" data-p="${i}">${t}</button>`).join('')}</div>
-      </div>
-      <div class="pm-txt pm-card"><div class="pm-val" id="pmVal"></div>
-        <div class="seg ic-seg pm-tabs" id="pmTabs"><button type="button" data-tab="voir">Ce que tu vois</button><button type="button" data-tab="lois">Les lois</button><button type="button" data-tab="robot">Dans le robot</button></div>
-        <div class="pm-tx" id="pmTx"></div></div>
-      </div>
+      <div class="pm-side"><div class="pm-card pm-valc"><div class="pm-val" id="pmVal"></div></div>
+        <div class="pm-txt pm-card"><div class="seg ic-seg pm-tabs" id="pmTabs"><button type="button" data-tab="voir">Ce que tu vois</button><button type="button" data-tab="lois">Les lois</button><button type="button" data-tab="robot">Dans le robot</button></div>
+          <div class="pm-tx" id="pmTx"></div></div></div>
     </div>`;
+    { const c = box.querySelector('#pmCut'); ['pointerdown', 'dblclick', 'wheel'].forEach(t => c.addEventListener(t, e => e.stopPropagation())); }      // le choix de coupe ne fait pas tourner le modèle
     const q = s => box.querySelector(s), sync = () => this.sync();
     q('#pmI').value = S.I; q('#pmD').value = S.d; q('#pmN').value = S.n;
-    q('#pmI').addEventListener('input', e => { S.I = +e.target.value; sync(); });
-    q('#pmD').addEventListener('input', e => { S.d = +e.target.value; sync(); });
-    q('#pmN').addEventListener('input', e => { S.n = +e.target.value; sync(); });
+    q('#pmI').addEventListener('input', e => { S.I = +e.target.value; S.pi = null; sync(); });
+    q('#pmD').addEventListener('input', e => { S.d = +e.target.value; S.pi = null; sync(); });
+    q('#pmN').addEventListener('input', e => { S.n = +e.target.value; S.pi = null; sync(); });
     q('#pmSlow').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.slow = +b.dataset.k; sync(); } });
     q('#pmPlay').addEventListener('click', () => { S.play = !S.play; sync(); });
     box.firstElementChild.addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) { S.show[b.dataset.t] = !S.show[b.dataset.t]; sync(); } });
     q('#pmV').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b && b.dataset.v !== S.view) { S.view = b.dataset.v; sync(); this.resize(); } });
     q('#pmCut').addEventListener('click', e => { const b = e.target.closest('button[data-c]'); if (b) { S.cut = b.dataset.c; sync(); } });
     pm3Attach(q('#pm3'), q('#pmNoms'));
-    box.querySelector('.pm-pre').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (!b) return; Object.assign(S, PM_PRE[+b.dataset.p][1]); q('#pmI').value = S.I; q('#pmD').value = S.d; q('#pmN').value = S.n; sync(); });
+    box.querySelector('.pm-pre').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (!b) return; Object.assign(S, PM_PRE[+b.dataset.p][1], { pi: +b.dataset.p, play: true }); q('#pmI').value = S.I; q('#pmD').value = S.d; q('#pmN').value = S.n; sync(); });
     q('#pmTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.tab = b.dataset.tab; this.text(true); sync(); } });
     this.box = box; sync(); this.text(true);
   },
   sync() {
     const S = this.S, b = this.box, q = s => b.querySelector(s);
-    q('#pmIv').textContent = fr(S.I, 1) + ' A'; q('#pmDv').textContent = Math.round(S.d) + '°'; q('#pmNv').textContent = frInt(S.n) + ' tr/min';
+    q('#pmIv').innerHTML = fr(S.I, 1) + '<small>A</small>'; q('#pmDv').textContent = Math.round(S.d) + '°'; q('#pmNv').innerHTML = frInt(S.n) + '<small>tr/min</small>';
     q('#pmSlow').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.k === S.slow));
-    q('#pmPlay').textContent = S.play ? '❚❚ Pause' : '▶ Lecture';
+    { const p = q('#pmPlay'); p.textContent = S.play ? '❚❚' : '▶'; p.title = S.play ? 'Pause' : 'Lecture'; p.setAttribute('aria-label', p.title); }
+    [['#pmI', S.I], ['#pmD', S.d], ['#pmN', S.n]].forEach(([id, v]) => { const i = q(id), pc = u => (u - i.min) / (i.max - i.min) * 100, z = pc(Math.max(0, +i.min)); i.style.setProperty('--lo', Math.min(z, pc(v)) + '%'); i.style.setProperty('--hi', Math.max(z, pc(v)) + '%'); });      // piste noircie depuis zéro
+    b.querySelectorAll('.pm-pre button[data-p]').forEach(x => x.setAttribute('aria-pressed', S.pi === +x.dataset.p));
     b.querySelectorAll('button[data-t]').forEach(x => x.setAttribute('aria-pressed', !!S.show[x.dataset.t]));
     q('#pmV').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === S.view)); q('.pm-coupe').dataset.v = S.view;
     q('#pmCut').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === S.cut));
@@ -251,12 +249,12 @@ PHYS_LABS.servo = {
   vecteurs(x, R, ox, oy, the, C) {
     const S = this.S, cx = ox + R + 4, cy = oy + R + 26, P = (r, a) => [cx + r * R * Math.cos(a), cy - r * R * Math.sin(a)], a0 = Math.PI / 2;
     x.fillStyle = C.card; x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); physRRect(x, ox, oy, 2 * R + 8, 2 * R + 36, 12); x.fill(); x.stroke();
-    x.fillStyle = C.mute; x.font = `600 11px ${C.font}`; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('Vecteurs (angle électrique)', ox + 8, oy + 7);
+    x.fillStyle = C.mute; x.font = `600 12px ${C.font}`; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('Vecteurs i et ψ', ox + 8, oy + 7);
     x.beginPath(); x.arc(cx, cy, R * 0.92, 0, 2 * Math.PI); x.strokeStyle = C.line; x.stroke();
     PM_PH.forEach((n, k) => {
       const a = a0 + k * PM_K, [ex, ey] = P(0.92, a), [fx, fy] = P(-0.92, a); x.strokeStyle = PM_COL[n]; x.globalAlpha = 0.45; x.lineWidth = 1; physSeg(x, fx, fy, ex, ey); x.globalAlpha = 1;
       const v = pmI(S, the, k) / PM.Imax * 0.85, [px, py] = P(v, a); physDisc(x, px, py, 3.6, PM_COL[n]);
-      const [lx, ly] = P(1.04, a); x.font = `700 11px ${C.font}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, lx, ly);
+      const [lx, ly] = P(1.04, a); x.font = `700 12px ${C.font}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, lx, ly);
     });
     const [ax, ay] = P(0.62, a0 + the); physArrow(x, cx, cy, ax, ay, PM_COL.N, 2.4, 8);
     const [lx, ly] = P(0.74, a0 + the); x.fillStyle = PM_COL.N; x.font = `700 12px ${C.font}`; x.fillText('ψ', lx, ly);
@@ -271,22 +269,7 @@ PHYS_LABS.servo = {
     this.plot(this.g[1], { t: 'Tensions des phases', u: 'V', y: Uy, W, s: [...ph((t, k) => pmU(S, K.we, t, k)), { c: PM_COL.U, n: 'fcem e U', dash: [4, 4], f: tau => pmE(K.we, at(tau), 0) }], lim: [Ul, -Ul], limT: 'limite du variateur' });
     this.plot(this.g[2], { t: 'Couple', u: 'N·m', y: 4, W, s: [...ph((t, k) => pmT(S, t, k)).map(s => Object.assign(s, { n: s.n, thin: true })), { c: this.C.ink, n: 'total', lw: 3, f: tau => [0, 1, 2].reduce((a, k) => a + pmT(S, at(tau), k), 0) }] });
   },
-  plot(G, o) {
-    const { x, w, h } = G, C = this.C, l = 46, r = 12, b = 22, pw = w - l - r;
-    x.clearRect(0, 0, w, h); const t = physHead(x, w, r, o.t + ' (' + o.u + ')', o.s, C), phh = h - t - b, y0 = t + phh / 2, Y = v => y0 - clamp(v / o.y, -1.08, 1.08) * phh / 2, X = tau => l + pw * (1 + tau / o.W);
-    x.strokeStyle = C.line; x.lineWidth = 1; x.fillStyle = C.mute; x.textAlign = 'right';
-    [-1, -0.5, 0, 0.5, 1].forEach(f => { const yy = Y(f * o.y); x.globalAlpha = f === 0 ? 1 : 0.55; physSeg(x, l, yy, w - r, yy); x.globalAlpha = 1; x.fillText(frInt(f * o.y), l - 6, yy); });
-    const st = o.W > 30 ? 10 : o.W > 12 ? 5 : o.W > 6 ? 2 : 1; x.textAlign = 'center'; x.textBaseline = 'top';
-    for (let tau = 0; tau >= -o.W; tau -= st) { const xx = X(tau); x.textAlign = tau === 0 ? 'right' : 'center'; x.fillText(tau === 0 ? 'maintenant' : frInt(tau) + ' ms', tau === 0 ? xx + 4 : xx, h - b + 5); }
-    if (o.lim) { x.setLineDash([3, 4]); x.strokeStyle = '#C4262C'; o.lim.forEach(v => { if (Math.abs(v) > o.y * 1.05) return; physSeg(x, l, Y(v), w - r, Y(v)); }); x.setLineDash([]); x.fillStyle = '#C4262C'; x.textAlign = 'left'; x.textBaseline = 'bottom'; if (Math.abs(o.lim[0]) <= o.y * 1.05) x.fillText(o.limT, l + 4, Y(o.lim[0]) - 2); }
-    o.s.forEach(s => {
-      x.strokeStyle = s.c; x.lineWidth = s.lw || (s.thin ? 1.4 : 2); x.setLineDash(s.dash || []); x.globalAlpha = s.thin ? 0.75 : 1; x.beginPath();
-      for (let i = 0; i <= 220; i++) { const tau = -o.W + o.W * i / 220, v = s.f(tau); i ? x.lineTo(X(tau), Y(v)) : x.moveTo(X(tau), Y(v)); }
-      x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
-      const v = s.f(0); physDisc(x, X(0), Y(v), 3.4, s.c);
-    });
-    x.strokeStyle = C.ink; x.globalAlpha = 0.35; physSeg(x, X(0), t, X(0), h - b); x.globalAlpha = 1;
-  },
+  plot(G, o) { physPlot(G, { t: o.t, u: o.u, y: o.y, x0: -o.W, x1: 0, xf: physTime('ms'), s: o.s, lim: o.lim, limT: o.limT }, this.C); },      // même tracé que les autres labos (labos.js)
   // ----- Valeurs du moment et textes -----
   text(full, K0) {
     const S = this.S, K = K0 || pmCalc(S), b = this.box; if (!b) return;

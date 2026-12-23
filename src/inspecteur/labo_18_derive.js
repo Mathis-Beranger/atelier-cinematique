@@ -73,7 +73,7 @@ physMake('derive', {
     if (S.show.noms) { physTxt(x, 'départ', st[0] + 9, st[1] + 12, LB.bad, C, 11, 'left', 700); // noms des axes : du côté extérieur du pli du bras
       [['axe 1', 0, LB.in], ['axe 2', 1, LB.f], ['axe 3', 2, LB.ok]].forEach(([s, i, col]) => { const p = P(K.P[i]), a = i ? P(K.P[i - 1]) : null, b = P(K.P[i + 1]), ub = [b[0] - p[0], b[1] - p[1]], nb = Math.hypot(ub[0], ub[1]) || 1; let dx = -ub[0] / nb, dy = -ub[1] / nb;
         if (a) { const na = Math.hypot(a[0] - p[0], a[1] - p[1]) || 1; dx -= (a[0] - p[0]) / na; dy -= (a[1] - p[1]) / na; } const n = Math.hypot(dx, dy); if (n < 0.2) { dx = ub[1] / nb; dy = -ub[0] / nb; } else { dx /= n; dy /= n; }
-        const r = wa * (i ? 0.62 : 1.5) + 14, tx = p[0] + dx * r * 1.3, ty = p[1] + dy * r; x.font = `700 11px ${C.font}`; const tw = x.measureText(s).width;
+        const r = wa * (i ? 0.62 : 1.5) + 14, tx = p[0] + dx * r * 1.3, ty = p[1] + dy * r; x.font = `700 12px ${C.font}`; const tw = x.measureText(s).width;
         x.fillStyle = C.dark ? 'rgba(20,23,26,.78)' : 'rgba(255,255,255,.82)'; x.fillRect(tx - tw / 2 - 4, ty - 8, tw + 8, 16); physTxt(x, s, tx, ty, col, C, 11, 'center', 700); }); }
     physTxt(x, 'tour ' + (S.lap + 1), 14, 35, ink, C, 12.5, 'left', 800);
     // Espace des axes : θ3 selon θ2 ; une boucle fermée si la posture est répétable, une spirale qui glisse sinon

@@ -2,12 +2,12 @@
 // Le bras 2R (l3Arm) sur sa table, le cercle voulu tracé en noir, et par-dessus la trace rouge de la pointe, écart grossi comme dans le schéma.
 // Un anneau rouge s'allume sur l'articulation dont l'axe est collé ; de petits plots marquent sur le cercle les points d'inversion des deux axes.
 PHYS_LABS.frottement.m3 = {
-  R: 2.75, tgt: [1.5, -0.3, -0.9], view: '2', dir: { non: [0.2, 1.0, 1.0] },
+  R: 2.4, tgt: [1.5, -0.3, -0.9], view: '2', dir: { non: [0.2, 1.0, 1.0] },
   build(G) {
     const root = G.root = new THREE.Group(); root.rotation.x = -Math.PI / 2; G.sc.add(root);
     const A = G.arm = l3Arm([R2.L1 / 100, R2.L2 / 100]), zt = G.zt = A.zt, cx = FT.c[0] / 100, cy = FT.c[1] / 100, R = FT.R / 100; root.add(A.g);
-    l3Mesh(new THREE.BoxGeometry(4.7, 3.6, 0.3), l3Plain('#A3AAB3', { metalness: 0.1, roughness: 0.6 }), root, 1.55, 0.95, zt - 0.15);                  // table
-    l3Mesh(new THREE.BoxGeometry(2.4, 2.4, 0.012), l3Plain('#F6F4F0', { metalness: 0, roughness: 0.9 }), root, cx, cy, zt + 0.006);                 // feuille
+    l3Mesh(l3Bloc(4.7, 3.6, 0.3, 0.03), l3Vrai('granit', { mm: 100 }), root, 1.55, 0.95, zt - 0.15);                  // table
+    l3Mesh(new THREE.BoxGeometry(2.4, 2.4, 0.012), l3Vrai('papier'), root, cx, cy, zt + 0.006);                 // feuille
     l3Mesh(new THREE.TorusGeometry(R, 0.006, 6, 96), l3Plain('#14171A', { roughness: 0.6 }), root, cx, cy, zt + 0.014);                            // cercle voulu
     ftRev().forEach(([ph, i]) => l3Mesh(l3Cyl(0.035, 0, 0.03, 16), l3Plain(i ? LB.out : LB.in, { roughness: 0.5 }), root, cx + R * 1.42 * Math.cos(ph), cy + R * 1.42 * Math.sin(ph), zt + 0.012));
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(361 * 3), 3)); G.tr = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xE03131 })); G.tr.frustumCulled = false; root.add(G.tr);

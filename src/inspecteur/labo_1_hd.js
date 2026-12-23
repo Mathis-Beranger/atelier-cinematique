@@ -1,8 +1,10 @@
 // ===== Labo : réducteur harmonique (onde de déformation) =====
 // Géométrie du modèle 3D : flexspline 60 dents, couronne 62, rapport 30, sortie en sens inverse. Raideur, hystérésis et couples : catalogue Harmonic Drive,
 // CSF-17 de rapport 30 (raideur en trois pentes K1, K2, K3 en N·m par minute d'angle ; perte par hystérésis 3′ ; nominal Tn, crête répétée Tr, crête momentanée Tm,
-// cliquet Trat ; voir docs/PHYSIQUE.md § 1.2). Modèle d'hystérésis de type Dahl ; erreur cinématique à 2 périodes par tour d'entrée, cf. Tuttle & Seering.
-const HD = { Zf: 60, Zc: 62, N: 30, K: [0.99, 1.28, 1.95], T1: 3.9, T2: 12, h: 1.5, Th: 1.5, Tn: 8.8, Tr: 16, Tm: 30, Trat: 100, w0: 0.7, eta: 0.8, T0: 0.03 };
+// cliquet Trat ; voir docs/PHYSIQUE.md § 1.2). Hystérésis : frottement sec entre les dents, en série avec le ressort (opérateur « jeu ») : la partie élastique
+// du couple, Te, suit le couple T avec un retard de ± Tf = h·K1. Torsion = φ(Te) : plus petite quand le couple monte, plus grande quand il descend, h à couple nul.
+// La boucle dissipe donc de l'énergie (∮ T·dφ > 0), comme sur la courbe du catalogue [HD] ; erreur cinématique à 2 périodes par tour d'entrée, cf. Tuttle & Seering.
+const HD = { Zf: 60, Zc: 62, N: 30, K: [0.99, 1.28, 1.95], T1: 3.9, T2: 12, h: 1.5, Tf: 1.485, Tn: 8.8, Tr: 16, Tm: 30, Trat: 100, w0: 0.7, eta: 0.8, T0: 0.03 };
 const hdTw = T => { const a = Math.abs(T), s = Math.sign(T), t1 = HD.T1 / HD.K[0], t2 = t1 + (HD.T2 - HD.T1) / HD.K[1]; return s * (a <= HD.T1 ? a / HD.K[0] : a <= HD.T2 ? t1 + (a - HD.T1) / HD.K[1] : t2 + (a - HD.T2) / HD.K[2]); };
 // Couleurs et proportions du schéma de face (rayon extérieur de la couronne = 1) : flexspline 137 × 121, came 106 × 90 pour une couronne de 160
 const HD_SCH = { ring: '#D5D9DE', dent: '#8B929B', zone: 'rgba(232,180,16,.45)', suivie: '#E8B410', fa: 137 / 160, fb: 121 / 160, ca: 106 / 160, cb: 90 / 160 };
@@ -11,7 +13,7 @@ physMake('hd', {
   org: 'hd', nav: 'Réducteur harmonique', t: 'Comment réduit un réducteur harmonique', s: 'Onde de déformation · 2 dents d’écart · raideur et hystérésis',
   btn: 'La flexspline qui s’ovalise et recule de 2 dents par tour, sa raideur de ressort, son hystérésis, le courant moteur qu’il faut',
   keys: ['org_hd', 'hd_couronne', 'hd_flexspline', 'hd_came', 'hd_roulement_souple', 'hd_moyeu_entree', 'hd_oldham', 'hd_cage'], slow: 10, slows: [1, 10, 100],
-  init: () => ({ n: 600, T: 8, alt: 'non', th: 0, td: 0, z: 0, Tc: 8, tr: [] }),
+  init: () => ({ n: 600, T: 8, alt: 'non', th: 0, td: 0, Te: 6.515, Tc: 8, tr: [] }),
   sliders: [
     { k: 'n', t: 'Vitesse d’entrée <b>n</b>', min: -3000, max: 3000, step: 50, f: v => frInt(v) + ' tr/min' },
     { k: 'T', t: 'Couple de charge <b>T</b>', min: -40, max: 40, step: 0.5, f: v => fr(v, 1) + ' N·m',
@@ -27,12 +29,12 @@ physMake('hd', {
   reset(S) { S.th = 0; S.tr = []; },
   step(S, dt, dr) {
     S.th += S.n * 2 * Math.PI / 60 * dt; S.td += dr;
-    const Tn = S.alt === 'oui' ? S.T * Math.sin(2 * Math.PI * 0.35 * S.td) : S.Tc + (S.T - S.Tc) * Math.min(1, dr * 5), d = Tn - S.Tc;
-    S.z = clamp(S.z + d / HD.Th * (1 - S.z * Math.sign(d)), -1, 1); S.Tc = Tn;
-    S.tr.push([S.Tc, hdTw(S.Tc) + HD.h * S.z]); if (S.tr.length > 260) S.tr.shift();
+    const Tn = S.alt === 'oui' ? S.T * Math.sin(2 * Math.PI * 0.35 * S.td) : S.Tc + (S.T - S.Tc) * Math.min(1, dr * 5);
+    S.Tc = Tn; S.Te = clamp(S.Te, Tn - HD.Tf, Tn + HD.Tf);
+    S.tr.push([S.Tc, hdTw(S.Te)]); if (S.tr.length > 260) S.tr.shift();
   },
   calc(S) {
-    const tw = hdTw(S.Tc) + HD.h * S.z, wo = -S.n / HD.N, drive = S.Tc * S.n > 0, f0 = S.n ? HD.T0 * (0.5 + Math.abs(S.n) / 3000) : 0;
+    const tw = hdTw(S.Te), wo = -S.n / HD.N, drive = S.Tc * S.n > 0, f0 = S.n ? HD.T0 * (0.5 + Math.abs(S.n) / 3000) : 0;
     const Tm = S.n === 0 ? Math.abs(S.Tc) / HD.N : drive ? Math.abs(S.Tc) / HD.N / HD.eta + f0 : Math.abs(Math.abs(S.Tc) * HD.eta / HD.N - f0);
     return { tw, wo, drive, Tm, I: Tm / PM_KT, eta: drive && Math.abs(S.Tc) > 0.2 ? Math.abs(S.Tc) / HD.N / Tm : null, ek: hdEk(S.th), fw: Math.abs(S.n) / 30 };
   },
@@ -71,7 +73,7 @@ physMake('hd', {
     const w = S.n * 2 * Math.PI / 60, W = S.n ? clamp(1.25 * 60000 / Math.abs(S.n), 5, 2000) : 1000, phi = -S.th / HD.N + Math.PI / 2 + 0.35 * 2 * Math.PI / HD.Zf;
     return [
       { t: 'Dent suivie : déplacement radial', u: 'mm', y: 1, x0: -W, x1: 0, xf: physTime('ms'), hr: [frInt(K.fw) + ' flexions par seconde', C.dark ? HD_SCH.suivie : '#A07C00'], s: [{ c: HD_SCH.suivie, lw: 3, f: tau => HD.w0 * Math.cos(2 * (phi - S.th - w * tau / 1000)) }], lim: [HD.w0 * 0.75], limT: 'en prise avec la couronne' },
-      { t: 'Torsion de la sortie selon le couple', u: 'min d’angle', y: 32, x0: -40, x1: 40, xu: 'N·m', noCur: true, zones: [[-40, -HD.Tn, 'rgba(229,72,77,.07)'], [HD.Tn, 40, 'rgba(229,72,77,.07)']], s: [{ c: C.mute, n: 'montée', thin: true, dot: false, f: T => hdTw(T) + HD.h }, { c: C.mute, n: 'descente', thin: true, dash: [4, 3], dot: false, f: T => hdTw(T) - HD.h },
+      { t: 'Torsion de la sortie selon le couple', u: 'min d’angle', y: 32, x0: -40, x1: 40, xu: 'N·m', noCur: true, zones: [[-40, -HD.Tn, 'rgba(229,72,77,.07)'], [HD.Tn, 40, 'rgba(229,72,77,.07)']], s: [{ c: C.mute, n: 'montée', thin: true, dot: false, f: T => hdTw(T - HD.Tf) }, { c: C.mute, n: 'descente', thin: true, dash: [4, 3], dot: false, f: T => hdTw(T + HD.Tf) },
         { c: C.q, n: 'parcours', lw: 3, pts: S.tr, dot: false }], marks: [{ x: S.Tc, y: K.tw, c: C.q, vl: true }] },
       { t: 'Écart d’angle en sortie', u: 'min d’angle', y: [2, 4, 8, 16, 32].find(v => v > Math.abs(K.tw) + 0.7) || 32, x0: -W, x1: 0, xf: physTime('ms'), s: [{ c: LB.vio, n: 'erreur cinématique', thin: true, f: tau => hdEk(S.th + w * tau / 1000) }, { c: LB.out, n: 'torsion', thin: true, f: () => K.tw },
         { c: C.ink, n: 'total', lw: 3, f: tau => K.tw + hdEk(S.th + w * tau / 1000) }] },
@@ -92,7 +94,7 @@ physMake('hd', {
     lois: (S, K) => `<h4>Rapport</h4><p>N = Z<sub>f</sub> / (Z<sub>c</sub> − Z<sub>f</sub>) = 60 / (62 − 60) = <b>30</b>, sortie inversée. Pour un rapport 100, il faudrait 200 et 202 dents : c’est pour cela que les dents réelles sont minuscules.</p>
       <h4>Déformation</h4><p>Un point de la flexspline à l’angle φ se déplace de w = w₀ · cos 2(φ − θ) vers l’extérieur, θ étant l’angle de la came : deux bosses, donc deux cycles de flexion par tour d’entrée, soit <b>${frInt(K.fw)} Hz</b> à ${frInt(Math.abs(S.n))} tr/min. Cette fatigue fixe les couples à ne pas dépasser ; la durée de vie, elle, est celle du roulement souple : environ 7 000 h au couple nominal, et elle varie comme l’inverse du cube du couple moyen.</p>
       <h4>Raideur en trois pentes</h4><p>La torsion n’est pas proportionnelle au couple : le ressort est mou aux petits couples (peu de dents en prise), puis se raidit. Ici K₁ = ${fr(HD.K[0], 2)}, K₂ = ${fr(HD.K[1], 2)}, K₃ = ${fr(HD.K[2], 2)} N·m par minute d’angle, avec des cassures à ${fr(HD.T1, 1)} et ${HD.T2} N·m. À ${fr(S.Tc, 1)} N·m : <b>${fr(K.tw, 1)}′</b>.</p>
-      <h4>Hystérésis</h4><p>Le frottement entre les dents retient une partie de la torsion : à couple nul, la sortie ne revient pas exactement à zéro. La largeur de la boucle (ici ${fr(2 * HD.h, 0)}′) est la « perte par hystérésis » des catalogues. Il n’y a en revanche pas de jeu : les dents restent toujours en contact.</p>
+      <h4>Hystérésis</h4><p>Le frottement entre les dents freine la torsion : elle est en retard quand le couple monte, et il en reste quand il redescend. À couple nul, la sortie ne revient pas à zéro. La largeur de la boucle (ici ${fr(2 * HD.h, 0)}′) est la « perte par hystérésis » des catalogues. Il n’y a en revanche pas de jeu : les dents restent toujours en contact.</p>
       <h4>Erreur cinématique</h4><p>Même à vide, la sortie n’est pas exactement à θ/30 : les défauts de forme donnent une petite ondulation, surtout à 2 périodes par tour d’entrée (courbe violette, environ ± 0,5′).</p>
       <h4>Rendement</h4><p>Couple moteur = T / (N · η) + frottement à vide. Le frottement à vide ne dépend pas de la charge : le rendement, ${K.eta === null ? 'de 70 à 80 % en charge' : '<b>' + frInt(K.eta * 100) + ' %</b> ici'}, s’effondre aux petits couples.</p>
       <p class="pm-note">Valeurs du catalogue Harmonic Drive pour un CSF-17 de rapport 30 : nominal ${fr(HD.Tn, 1)} N·m, crête répétée ${HD.Tr}, crête momentanée ${HD.Tm}, cliquet ${HD.Trat}. Le même en rapport 50 est 2,4 fois plus raide et deux fois plus fort.</p>`,

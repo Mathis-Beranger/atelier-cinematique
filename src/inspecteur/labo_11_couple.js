@@ -2,7 +2,7 @@
 // Un bras de cobot avance vers une partie du corps. Modèle à deux masses et un ressort de l'ISO/TS 15066 (masse du robot ramenée au point de contact
 // m_R = M/2 + charge, masse de la partie du corps m_H, raideur k de la zone), simulé le long de la trajectoire du point de contact.
 // Trois estimations du couple extérieur : courant moteur (faussé par l'erreur du modèle de frottement), double codeur (faussé par l'hystérésis du
-// réducteur, modèle de Dahl), capteur de couple en sortie (propre). Résidu de moment généralisé : ṙ = K_I·(τ̂_ext − r) ; alerte si |r| > seuil.
+// réducteur, modèle de Dahl : la torsion, donc l'estimation, est en retard sur le couple), capteur de couple en sortie (propre). Résidu de moment généralisé : ṙ = K_I·(τ̂_ext − r) ; alerte si |r| > seuil.
 // Vitesse admissible : v = F_max / √(μ·k). Équations et limites : docs/PHYSIQUE.md § 3.12, § 5.4.
 // Constantes (PHYSIQUE.md § 3.12, § 5.4 et § 9.3). Z : zones du corps [nom, force limite quasi statique N, raideur N/mm, masse effective kg, facteur en
 // contact transitoire] : forces, raideurs et facteurs de l'ISO/TS 15066 (reprise par [DGUV] tableau A.2) ; masses effectives de la main (0,6 kg) et du dos
@@ -12,10 +12,10 @@
 // mc : charge. Fmax : effort maximal du moteur ramené au point de contact (Tmax / Lb).
 // ORDRES DE GRANDEUR non sourcés : Lb (bras de levier du contact), eps (déformation des jauges à pleine échelle, 1 000 µm/m), Tf (frottement du réducteur
 // ramené en sortie), Kh et hy (raideur et hystérésis du réducteur vues par le double codeur), fv, tr (retard de réaction de la baie), acc (accélération de
-// la consigne), et le gain K_I du résidu (introuvable dans l'article : c'est un réglage). kj : facteur de jauge ≈ 2, valeur générale des jauges
+// la consigne), et le gain K_I du résidu (introuvable dans l'article : c'est un réglage). kj : facteur de jauge 2,1 (constantan) [MM-TN505] ; jauges
 // métalliques (aucune fiche). D : distance d'approche ; W : fenêtre des graphes (affichage).
 const CT = { Z: { main: ['la main', 140, 75, 0.6, 2], bras: ['l’avant-bras', 160, 40, 2, 2], dos: ['le dos', 210, 35, 40, 2], visage: ['le visage', 65, 75, 4.4, 1] },
-  Lb: 0.5, M: 14, mc: 3, Tfs: 70, Tmax: 100, wq: 1.9, sd: 0.1, eps: 1e-3, kj: 2, Tf: 6, Kh: 1.6e4, hy: 1, Fmax: 200, fv: 30, tr: 0.004, acc: 8, D: 0.2, W: 0.25 };
+  Lb: 0.5, M: 14, mc: 3, Tfs: 70, Tmax: 100, wq: 1.9, sd: 0.1, eps: 1e-3, kj: 2.1, Tf: 6, Kh: 1.6e4, hy: 1, Fmax: 200, fv: 30, tr: 0.004, acc: 8, D: 0.2, W: 0.25 };
 physMake('couple', {
   nav: 'Capteur de couple, collision', t: 'Comment un cobot sent qu’il te touche', s: 'Capteur à jauges · résidu · seuil · force de contact',
   btn: 'Le moyeu à rayons et ses jauges, trois façons d’estimer le couple extérieur, le résidu et son seuil, la force au moment du contact',
@@ -50,7 +50,7 @@ physMake('couple', {
       // Estimations du couple extérieur, résidus
       const Tx = F * L, tJ = (mR * aR + F) * L, d = tJ - S.tJ, n1 = Math.sin(4587 * S.t) + 0.6 * Math.sin(7603 * S.t + 1), n2 = Math.sin(3911 * S.t + 2);
       S.z = clamp(S.z + d / hK * (1 - S.z * Math.sign(d)), -1, 1); S.tJ = tJ; S.F = F;
-      const T1 = Tx + S.ef / 100 * CT.Tf * sg + 0.25 * n1, T2 = Tx + hK * S.z + 0.15 * n2, T3 = Tx + 0.08 * n1;
+      const T1 = Tx + S.ef / 100 * CT.Tf * sg + 0.25 * n1, T2 = Tx - hK * S.z + 0.15 * n2, T3 = Tx + 0.08 * n1;
       S.r1 += S.KI * (T1 - S.r1) * h; S.r2 += S.KI * (T2 - S.r2) * h; S.r3 += S.KI * (T3 - S.r3) * h; S.t += h;
       const rs = S.est === 'c' ? S.r1 : S.est === 'e' ? S.r2 : S.r3;
       // Détection, réaction, enchaînement des phases
@@ -127,15 +127,16 @@ physMake('couple', {
     + (K.R.Fpk > K.lim ? `<p class="pm-warn">La force a dépassé la limite admise pour ${K.Z[0]} (${frInt(K.lim)} N). ${S.v > K.vmax ? 'À cette vitesse, c’est joué avant toute réaction : l’énergie du bras suffit. Vitesse admissible : ' + fr(K.vmax, 2) + ' m/s.' : 'La vitesse est admissible, mais la détection ou l’arrêt sont trop lents : le moteur a continué de pousser.'}</p>` : '')
     + (!K.R.faux && !K.R.nd && K.R.Fpk <= K.lim && S.v > K.vmax ? `<p class="pm-note">Vitesse au-dessus de la valeur admissible (${fr(K.vmax, 2)} m/s) : le modèle de la norme prévoit ${frInt(K.Fth)} N au choc.</p>` : ''),
   text: {
-    voir: () => `<p><b>En haut</b>, un bras de cobot vu de dessus. Il avance vers une partie du corps, la touche, s’en aperçoit (ou pas), puis réagit et repart. La barre de gauche donne la force de contact, à comparer au trait rouge : la limite admise pour cette zone.</p>
-      <p><b>En bas</b>, le capteur de couple vu de face : un moyeu, une couronne, et quatre rayons qui fléchissent quand le couple passe. Des jauges collées sur leurs flancs s’étirent d’un côté, se compriment de l’autre.</p>
+    voir: () => `<p><b>Modèle 3D</b> : le moteur pousse le moyeu (orange), le bras tient à la couronne (vert). Entre les deux, le couple n’a qu’un chemin : quatre rayons, qui plient. Flanc <b>rouge</b> : étiré ; flanc <b>bleu</b> : comprimé. Les jauges ambrées, collées là, mesurent cet allongement (pli très grossi).</p>
+      <p><b>Schéma, en haut</b> : un bras de cobot vu de dessus. Il avance vers une partie du corps, la touche, s’en aperçoit (ou pas), puis réagit et repart. La barre de gauche donne la force de contact, à comparer au trait rouge : la limite admise pour cette zone.</p>
+      <p><b>Schéma, en bas</b> : le capteur de couple vu de face : un moyeu, une couronne, et quatre rayons qui fléchissent quand le couple passe. Des jauges collées sur leurs flancs s’étirent d’un côté, se compriment de l’autre.</p>
       <p>Le robot ne voit pas la force : il l’<b>estime</b>. Trois façons, tracées sur le graphe du haut :</p>
       <ul><li><b>orange</b>, le courant du moteur moins ce que prévoit le modèle : le frottement du réducteur, mal connu, s’y ajoute ;</li>
       <li><b>violet</b>, l’écart entre deux codeurs (le réducteur sert de ressort) : son hystérésis décale la mesure ;</li>
       <li><b>vert</b>, le capteur de couple, placé après le réducteur : il ne voit pas le frottement.</li></ul>
       <p><b>Graphe du milieu</b> : le résidu r, version filtrée de l’estimation. Quand il passe le seuil (pointillé rouge), le robot réagit. <b>Graphe du bas</b> : la force sur la personne.</p>
       <p>Essaie « Courant moteur : fausse alerte », puis relève le seuil : la détection marche, mais plus tard, donc plus fort.</p>`,
-    lois: (S, K) => `<h4>Le capteur</h4><p>Pont complet de quatre jauges : V<sub>s</sub> / V<sub>alim</sub> = k<sub>j</sub> · ε, avec k<sub>j</sub> ≈ 2. À pleine échelle (± ${CT.Tfs} N·m), les rayons se déforment de ${frInt(CT.eps * 1e6)} µm/m : ${fr(CT.kj * CT.eps * 1000, 0)} mV par volt. Le couple s’en déduit après étalonnage.</p>
+    lois: (S, K) => `<h4>Le capteur</h4><p>Pont complet de quatre jauges : V<sub>s</sub> / V<sub>alim</sub> = k<sub>j</sub> · ε, avec k<sub>j</sub> = ${fr(CT.kj, 1)}. À pleine échelle (± ${CT.Tfs} N·m), les rayons se déforment de ${frInt(CT.eps * 1e6)} µm/m : ${fr(CT.kj * CT.eps * 1000, 1)} mV par volt. Le couple s’en déduit après étalonnage.</p>
       <h4>Le résidu</h4><p>Avec p = M(q)·q̇ : r = K<sub>I</sub> · [ p − ∫ (τ + Cᵀ·q̇ − g + r) dt ]. On montre que ṙ = K<sub>I</sub> · (τ<sub>ext</sub> − r) : r suit le couple extérieur avec un retard de 1 / K<sub>I</sub> = <b>${fr(1000 / S.KI, 1)} ms</b>. Il ne demande ni l’accélération ni l’inverse de M.</p>
       <h4>Le seuil</h4><p>Tout ce que le modèle ignore apparaît dans r comme un faux couple extérieur. Ici, hors contact : ± <b>${fr(K.err, 1)} N·m</b> (${S.est === 'c' ? 'erreur de ' + S.ef + ' % sur un frottement de ' + CT.Tf + ' N·m' : S.est === 'e' ? 'hystérésis de ' + CT.hy + '′ sur un réducteur de ' + frInt(CT.Kh / 1000) + ' kN·m/rad' : 'bruit du capteur'}). Le seuil doit rester au-dessus, donc la détection attend que la force atteigne au moins seuil / bras de levier = ${frInt(S.seuil / CT.Lb)} N.</p>
       <p>Sur le DLR LWR III, le seuil vaut ${frInt(CT.sd * 100)} % du couple maximal de l’articulation (ici ${frInt(CT.sd * CT.Tmax)} N·m pour ${CT.Tmax} N·m) ; avec de bons capteurs, 3 à 5 % suffisent. Tu es à <b>${fr(S.seuil / CT.Tmax * 100, 1)} %</b>.</p>

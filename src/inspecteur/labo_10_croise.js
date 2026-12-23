@@ -32,7 +32,7 @@ physMake('croise', {
   tog: [['noms', 'Noms'], ['ct', 'Lignes de contact']],
   pre: [['3 kg à 0,3 m', { ta: '17', mont: 'x', m: 3, L: 0.3 }], ['Bras tendu, charge lourde', { ta: '17', mont: 'x', m: 10, L: 0.6 }], ['Au-delà du moment admissible', { ta: '14', mont: 'x', m: 12, L: 0.5 }],
     ['Plus gros : taille 32', { ta: '32', mont: 'x', m: 10, L: 0.6 }], ['Deux roulements à billes serrés', { ta: '17', mont: 'b', m: 3, L: 0.3, e: 20 }], ['Les mêmes, écartés', { ta: '17', mont: 'b', m: 3, L: 0.3, e: 80 }]],
-  leg: [[LB.out, 'bague intérieure, bride et bras (tournent)'], [LB.fix, 'bague extérieure (fixe)'], [LB.f, 'ligne de contact chargée'], [LB.bad, 'poids']],
+  leg: [[LB.out, 'bague intérieure, bride et bras (tournent)'], [LB.fix, 'bague extérieure (fixe)'], [LB.f, 'rouleau ou contact chargé'], [LB.bad, 'poids']],
   step(S, dt) { S.th += S.n * Math.PI / 30 * dt; },
   calc(S) {
     const [dp, C, C0, Ma, Km] = XR.T[S.ta], M = S.m * 9.81 * S.L, Fa = S.m * 9.81, Fm = 2 * M / (dp / 1000), P = Fa <= 1.5 * Fm ? Fm + 0.45 * Fa : 0.67 * (Fm + Fa), P0 = Fm + 0.44 * Fa;
@@ -104,7 +104,7 @@ physMake('croise', {
       { t: 'Basculement selon le moment', u: 'min d’angle', y0: 0, y1: ty, x0: 0, x1: Mx, xu: 'N·m', cur: Math.min(K.M, Mx), s: [{ c: LB.in, n: 'deux roulements à billes', thin: K.bil ? false : true, lw: K.bil ? 3 : 0, f: M => M / K.Kb / AMIN }, { c: LB.out, n: 'rouleaux croisés', thin: K.bil, lw: K.bil ? 0 : 3, f: M => M / K.Km / AMIN }],
         marks: [{ x: K.Ma, y: K.Ma / K.Km / AMIN, c: LB.bad, r: 4 }] },
       { t: 'Déplacement en bout selon le porte-à-faux', u: 'µm', y0: 0, y1: dy, x0: 0, x1: 0.8, xu: 'm', cur: S.L, s: [{ c: LB.in, n: 'deux roulements à billes', thin: !K.bil, lw: K.bil ? 3 : 0, f: L => S.m * g * L * L / K.Kb * 1e6 }, { c: LB.out, n: 'rouleaux croisés', thin: K.bil, lw: K.bil ? 0 : 3, f: L => S.m * g * L * L / K.Km * 1e6 }] },
-      { t: 'Raideur en basculement selon l’écartement', u: '10⁴ N·m/rad', y0: 0, y1: ky, x0: 0, x1: 100, xu: 'mm', cur: S.e, s: [{ c: LB.in, n: 'deux roulements à billes : k·e² / 2', lw: 3, f: e => XR.kr * (e / 1000) ** 2 / 2e4 }, { c: LB.out, n: 'rouleaux croisés, taille ' + S.ta, lw: 2, dot: false, f: () => K.Km / 1e4 }] },
+      { t: 'Raideur en basculement selon l’écartement', u: '10⁴ N·m/rad', y0: 0, y1: ky, x0: 0, x1: 100, xu: 'mm', cur: S.e, s: [{ c: LB.in, n: 'à billes : k·e² / 2', lw: 3, f: e => XR.kr * (e / 1000) ** 2 / 2e4 }, { c: LB.out, n: 'croisés, taille ' + S.ta, lw: 2, dot: false, f: () => K.Km / 1e4 }] },
     ];
   },
   vals: (S, K) => [['Moment de basculement M = m·g·L', fr(K.M, 1) + ' N·m', !K.bil && K.M > K.Ma], ['Raideur en basculement', fr(K.K / 1e4, 1) + ' × 10⁴ N·m/rad'], ['Basculement θ = M / K', fr(K.th / AMIN, 2) + ' min d’angle'],
@@ -116,7 +116,7 @@ physMake('croise', {
     + (!K.bil && K.fs >= XR.fs && K.fs < XR.fsc && K.M <= K.Ma ? `<p class="pm-note">Sécurité statique de ${fr(K.fs, 1)} : assez en service calme (1 à 2), trop peu s’il y a des chocs (2 à 3 conseillés).</p>` : '')
     + (K.bil ? `<p class="pm-note">Pour égaler le roulement à rouleaux croisés de taille ${S.ta} (${fr(K.Km / 1e4, 1)} × 10⁴ N·m/rad), il faudrait écarter les deux roulements à billes de ${frInt(K.eq)} mm : l’articulation serait bien plus longue.</p>` : ''),
   text: {
-    voir: (S, K) => `<p>Une coupe par l’axe (vertical) d’une articulation. Le bras part à droite, avec sa charge au bout : il fait levier et veut faire <b>basculer</b> la bride.</p>
+    voir: (S, K) => `${K.bil ? '' : '<p><b>Modèle 3D</b> : un quart de la bague extérieure est ouvert. Les rouleaux posés sur la bague intérieure sont croisés un sur deux. Les <b>dorés</b> portent : le bras fait descendre la bague de son côté, un rouleau sur deux la retient ; en face, elle remonte, et ce sont les autres.</p>'}<p><b>Schéma</b> : une coupe par l’axe (vertical) d’une articulation. Le bras part à droite, avec sa charge au bout : il fait levier et veut faire <b>basculer</b> la bride.</p>
       ${K.bil ? `<ul><li>Montage classique : <b>deux roulements à billes</b> sur un arbre, écartés de e. Le moment est repris par deux efforts opposés (flèches vertes) : M / e sur chacun.</li>
       <li>Rapproche-les : les efforts montent et la bride bascule beaucoup plus. La raideur varie comme le <b>carré</b> de l’écartement (graphe du bas).</li></ul>`
       : `<ul><li>Entre les deux bagues, des <b>rouleaux</b> logés dans une gorge en V. Leur axe est penché à 45°, et <b>un rouleau sur deux est croisé</b> : regarde-les défiler dans la coupe quand l’axe tourne.</li>

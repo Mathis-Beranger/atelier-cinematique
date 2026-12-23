@@ -2,12 +2,12 @@
 // Le plan 3R (l3Arm) sur sa table, sa silhouette de départ en ombre, le trajet de la pointe tracé en noir sur une feuille, le point de départ en rouge,
 // et sur la table les traces du coude (axe 2) et du poignet (axe 3) : elles se referment si la posture est répétable, elles glissent si elle dérive.
 PHYS_LABS.derive.m3 = {
-  R: 2.6, tgt: [0.95, -0.3, -0.55], view: '2', dir: { non: [0.15, 1.0, 0.95] },
+  R: 2.35, tgt: [0.95, -0.3, -0.55], view: '2', dir: { non: [0.15, 1.0, 0.95] },
   build(G) {
     const root = G.root = new THREE.Group(); root.rotation.x = -Math.PI / 2; G.sc.add(root);
     const L = DR.L.map(v => v / 100), A = G.arm = l3Arm(L), zt = G.zt = A.zt; G.gh = l3Arm(L, { ghost: true }); root.add(G.gh.g, A.g);
-    l3Mesh(new THREE.BoxGeometry(4.8, 3.8, 0.3), l3Plain('#A3AAB3', { metalness: 0.1, roughness: 0.6 }), root, 0.95, 0.55, zt - 0.15);                // table
-    l3Mesh(new THREE.BoxGeometry(2.0, 2.0, 0.012), l3Plain('#F6F4F0', { metalness: 0, roughness: 0.9 }), root, DR.c[0] / 100, DR.c[1] / 100, zt + 0.006);          // feuille
+    l3Mesh(l3Bloc(4.8, 3.8, 0.3, 0.03), l3Vrai('granit', { mm: 100 }), root, 0.95, 0.55, zt - 0.15);                // table
+    l3Mesh(new THREE.BoxGeometry(2.0, 2.0, 0.012), l3Vrai('papier'), root, DR.c[0] / 100, DR.c[1] / 100, zt + 0.006);          // feuille
     const line = (n, hex, loop) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); const l = new (loop ? THREE.LineLoop : THREE.Line)(g, new THREE.LineBasicMaterial({ color: hex })); l.frustumCulled = false; root.add(l); return l; };
     G.path = line(120, 0x14171A, true); G.t2 = line(2400, LB.f); G.t3 = line(2400, LB.ok); G.key = '';
     G.st = l3Mesh(new THREE.SphereGeometry(0.04, 16, 10), l3Glow(LB.bad, 0.6), root);
