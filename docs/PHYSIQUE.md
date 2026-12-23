@@ -182,7 +182,7 @@ loi de degré 5. `VB = { d: 0.02075, belt: 2.5, Kt: 0.2, m0: 0.4 }`, pas par dé
 
 | Ce que le code affirme | Ce que disent les sources | Verdict | Correction proposée |
 |---|---|---|---|
-| Couplage : écrou de vis = q₄ + 2π·z/p ; z ne dépend que de la différence (`:2`, `:92`) | Principe des vis à billes cannelées à écrous tournants (THK BNS) [THK] | juste | — |
+| Couplage : écrou de vis = q₄ + 2π·z/p ; z ne dépend que de la différence (`:2`, `:92`) | Principe des vis à billes cannelées à écrous tournants (THK BNS) [THK] | juste, angles comptés positifs dans le sens horaire vu de dessus (filet à droite) : § 1.11, n° 12 | — |
 | T = F·(d/2)·tan(λ + ρ), η = tan λ / tan(λ + ρ), η′ = tan(λ − ρ)/tan λ, autoblocage si λ < ρ (`:3-4`, `:93-95`) | Formules classiques de la vis ; d est le diamètre **primitif** (centre à centre des billes) [THK : colonne dp] | juste | Remplacer « d » par « diamètre primitif d_p ». |
 | Tige de 20 mm, pas de 16 mm (`:5-6`, `:93`) | THK BNS : **1616** (Ø 16, pas 16, d_p 16,65 mm, C_a 3,9 kN, 4 200 tr/min), **2020** (Ø 20, pas 20, d_p 20,75 mm, C_a 6,1 kN, 3 370 tr/min), 2525… : le pas vaut le diamètre. Tiges **creuses** (Ø intérieur 11 et 14 mm). Version compacte BNS-V : 5 000 et 4 810 tr/min [THK] | corrigé (2026-12-09) | Pris : **BNS 2020** (tige Ø 20, pas 20, `d: 0.02075`), la vis du modèle (`ECO.pas` 20, `labo_5_vis.js`, fiches). La réduction de l'axe 3 (16 → 40) reste à reprendre (ligne suivante). |
 | Poulies 16 → 40 dents (× 2,5) sur les deux axes (`:2`, `:6`, `:92`) | SR-3iA : J3 à **1 800 mm/s**, J4 à **3 000 °/s** [FANUC-SR]. Avec un pas de 16 mm, 1 800 mm/s demande 6 750 tr/min à l’écrou, et 16 900 tr/min au moteur avec une réduction de 2,5 : impossible [déduit]. | faux (pour un SR-3iA) | Réduction de l’axe 3 proche de 1 (par exemple 24 → 30 dents) et pas d’au moins 20 mm [déduit, hypothèse] ; l’axe 4, lui, est réduit d’environ 12 (500 tr/min à la tige pour 6 000 au moteur) : courroie à deux étages ou petit réducteur [hypothèse]. Voir § 4.2. |
@@ -258,6 +258,33 @@ Ce que montrent les modèles refaits, et ce qui y est grossi (toujours écrit à
 | Variateur | radiateur filé, condensateurs, barres de cuivre, six transistors en boîtier plat, stator à trois bobines | moteur ramené à une paire de pôles | § 3.10 |
 
 Matières : celles des organes de l’atelier (`docs/INTERIEURS.md`, « État de surface » et « Réflectance des matières »), par `l3Vrai` (`src/inspecteur/labos3d.js`).
+
+### 1.11 Audit indépendant du 2026-12-23 : erreurs corrigées
+
+Chaque point a été recalculé avant correction. Un test intégré garde chaque famille d’erreurs (`src/inspecteur/labos.js`).
+
+| N° | Labo | Erreur | Démonstration | Correction |
+|---|---|---|---|---|
+| 1 | Variateur | ondulation du courant fausse, qui montait avec la fréquence de découpage | Δi = Δu·Δt / L : moitié moindre quand la fréquence double. Le tour électrique était coupé en 2 400 pas, soit 6 par période de découpage à 16 kHz | courant intégré d’un instant de commutation au suivant (instants calculés). 600 tr/min, 6 A : 2,15 · 1,08 · 0,54 · 0,27 · 0,14 A de 1 à 16 kHz |
+| 2 | Vis | couple de l’écrou de cannelure de signe faux | équilibre de la tige : l’écrou de vis lui transmet T_r, la cannelure doit rendre −T_r. En rotation pure à vitesse constante, la puissance totale est alors nulle | T_c = −T_r + J·q̈₄ ; moteur 4 : −0,15 A au lieu de +0,15 A |
+| 3 | Ellipses | « couples pour tenir la force appliquée » = Jᵀ·F | travaux virtuels : τ = Jᵀ·F fait exercer F par la pointe ; pour résister à F_ext, τ = −Jᵀ·F_ext [MR, § 5.2] | convention unique, écrite à l’écran : la flèche est la **poussée du robot** |
+| 4 | Capteur de couple | vitesse admissible donnée pour le visage | contact non permis avec le visage, le crâne, le front [ISO15066] | « contact interdit », aucune vitesse |
+| 5 | Frottement | « 150 % : trop compensé » | avec τ_s = 1,45·τ_c, 150 % tombe sur le décollement : 4 µm d’écart contre 26 avec la valeur exacte | l’excès est montré à 200 % : 31 µm, bosses de signe opposé aux quatre inversions |
+| 6 | Pince par forme | l’épaulement retenait dans les deux sens | il ne pousse que vers le haut : tenue si a ≤ g + μ·F / m au freinage en haut | 13,8 m/s² pour l’essai (4 kg, μ = 0,05) ; au-delà, la pièce se soulève |
+| 7, 8 | Codeur | sens de A et B inversé ; cellules et courbes décalées de 45° | lumière en a : cos N·(a − θ) ; A en π/2 − p/8, B en π/2 + p/8 | φ = N·(θ − π/2) + π/4 : A devant B dans le sens + ; cellules et courbes identiques |
+| 9, 10, 11, 20 | Asservissement | alerte jamais montrée ; maximum sur 0,6 s ; « bien réglé » à 30 Hz au-dessus de l’antirésonance ; charge à 400 mm | racines du polynôme caractéristique (degré 6) de la boucle fermée | amortissement calculé et affiché, alerte sous 0,15 ; maximum sur 1,6 s ; départ : 16 Hz, Kp 25, K = 30 kN·m/rad (CSF-25 [HD]), antirésonance 33 Hz ; charge à 500 mm |
+| 12, 13 | Vis | la tige montait à l’envers du filet ; poulies en sens contraire | filet à droite, écrou fixe en hauteur : Δz_tige = −p·Δθ / 2π autour de l’axe montant (même loi que l’atelier : q₄ + 360°·d₃ / p, d₃ vers le bas) ; courroie ouverte : même sens | rotations du schéma et de la 3D inversées ; le filet reste à droite |
+| 14 | Harmonique | dents de la flexspline dans celles de la couronne | décalage constant de −0,16 pas au grand axe | couronne tournée de 0,34 pas : dent dans le creux ; torsion (grossie 40 fois, écrit à l’écran) portée par la paroi et le fond seulement |
+| 15, 25 | Harmonique | « signes opposés » ; charge nominale à 9 N·m | la charge entraîne quand son couple et la vitesse ont le même signe ; nominal 8,8 N·m [HD] | texte ; 8,5 N·m |
+| 16 | Ellipses | « coude à 90° : la plus ronde » | σ₁/σ₂ est minimal à cos q₂ = −2·L₁·L₂ / (L₁² + 2·L₂²), soit 135° (1,09) ; à 90° c’est l’aire qui est maximale | « la plus grande », et un essai à 135° |
+| 17 | Répétabilité | « nuage centré » avec AP > RP | erreur de transmission de 30″ active et non dite | nulle dans « Le bruit seul » ; trois notes selon AP et RP |
+| 18 | Renvoi conique | « trois roues égales » avec 20 dents | Z₁ = Z₃ = 13 | Z₂ = 13, couplage de 1,00° par degré |
+| 19 | Capteur de couple | masses « non sourcées » | tableau A.3 [ISO15066] | source écrite |
+| 21 | Servomoteur | « renvoie de l’énergie » dès que P < 0 | bilan : il n’en renvoie que si P + P_cuivre < 0 | deux cas distingués |
+| 22 à 24, 26 | Vis, frein, asservissement | flèche du poids avec l’inertie ; temps de serrage sans serrage ; distance d’arrêt sans le freinage ; « trapèze » sans palier | — | corrigés |
+
+Point douteux tranché : la perte par hystérésis d’un catalogue est la **largeur totale** de la boucle (§ 1.2). Le labo du capteur de couple l’appliquait des deux
+côtés ; 1′ y vaut maintenant ± 0,5′, soit ± 2,3 N·m.
 
 ## 2. Audit des fiches de l’inspecteur et des leçons
 
@@ -1792,6 +1819,7 @@ extraits renvoyés par le moteur de recherche ont été lus, la page elle-même 
 | [THK] | THK, catalogue général, vis à billes cannelées BNS / NS | https://tech.thk.com/en/products/pdfs/en_a15_306.pdf · https://tech.thk.com/en/products/pdfs/en_a15_280.pdf | PDF | Dimensions, charges, vitesses, principe |
 | [KEN] | Kendrion, frein à ressorts Servo Line KS-10006 | https://www.kendrion.com/en/productfinder/group/product/brakes/ks-10006a00-0001 | Page | Couple, puissance, énergie par arrêt, nombre d’arrêts |
 | [SCH] | Schmalz, *Theoretical holding force of a suction cup* | https://www.schmalz.com/en/vacuum-knowledge/the-vacuum-system-and-its-components/system-design-calculation-example/theoretical-holding-force-of-a-suction-cup | Page | Trois cas de charge, coefficients de sécurité, frottements |
+| [ISO15066] | ISO/TS 15066:2016, *Robots and robotic devices — Collaborative robots* (copie de cours, Sapienza Università di Roma) | https://www.diag.uniroma1.it/~deluca/pHRI_elective/ISO_TS_15066_2016_en.pdf | PDF | Tableaux A.2 et A.3, contact avec la tête non permis (lu le 2026-12-23) |
 | [DGUV] | DGUV, FB HM-080, *Collaborative robot systems* (08/2017) | https://www.dguv.de/medien/fb-holzundmetall/publikationen-dokumente/infoblaetter/infobl_englisch/080_collaborativerobotsystems.pdf | PDF | Quatre modes, tableau A.2 des limites de force et de pression, raideurs des ressorts de mesure |
 | [DLR] | DLR, *Mechatronic design of the LWR III* | https://www.dlr.de/en/rm/research/robotic-systems/arms/lwr-iii/mechatronic-design-of-the-lwr-iii | Page | Constitution d’une articulation à capteur de couple, valeurs |
 | [MR] | Lynch & Park, *Modern Robotics*, Cambridge University Press, 2017 (prépublication libre de la première édition mise à jour, 30 décembre 2019) | https://hades.mech.northwestern.edu/images/2/25/MR-v2.pdf | **PDF relu le 2026-12-07** (page imprimée = page du PDF − 20) | Éq. (4.14) p. 140 ; § 5.2 éq. (5.26) p. 188 ; § 5.3 p. 189 ; § 5.4 p. 194-198 ; § 6.3 éq. (6.7) p. 230-232 ; § 7.3 p. 254 ; § 8.1.1 éq. (8.9), (8.10), (8.17) p. 270-275 ; § 8.9.2 p. 311-313 ; § 8.9.4 fig. 8.15 p. 315 ; § 8.9.5 p. 316 ; § 9.2.2 éq. (9.9) à (9.24), fig. 9.4 et 9.6, p. 330-335 ; annexe C p. 587 |
@@ -2089,7 +2117,8 @@ connue par un document qui la cite). Une ligne « introuvable » dit ce qui manq
 | Capteur d’effort à la bride : étendue · précision · exactitude | ± 50 · ± 3,5 · ± 4,0 | N | Universal Robots UR5e | [UR5E] |
 | idem en couple | ± 10 · ± 0,2 · ± 0,3 | N·m | Universal Robots UR5e | [UR5E] |
 | Limite de force, main et doigts : quasi statique · transitoire | 140 · 280 | N | ISO/TS 15066 | [DGUV] tableau A.2 ; [KIRSCH] (reprises) |
-| Limite de force, visage (quasi statique, pas de transitoire) | 65 | N | ISO/TS 15066 | [DGUV] tableau A.2 (reprise) |
+| Limite de force, visage (quasi statique, pas de transitoire) : pour mémoire, le **contact n’est pas permis** (visage, crâne, front : annexe A et § 5.5.5.3, relus le 2026-12-23) | 65 | N | ISO/TS 15066 | [DGUV] tableau A.2 (reprise) ; [ISO15066] |
+| Raideur · masse effective de l’avant-bras ; du visage (2026-12-23) | 40 · 2 ; 75 · 4,4 | N/mm · kg | ISO/TS 15066, tableau A.3 | [ISO15066] |
 | Limite de force, dos et épaules : quasi statique · transitoire | 210 · 420 | N | ISO/TS 15066 | [DGUV] ; [KIRSCH] (reprises) |
 | Raideur · masse effective de la main | 75 000 · 0,6 | N/m · kg | ISO/TS 15066, annexe A | [KIRSCH] (reprise) |
 | Raideur · masse effective du dos | 35 000 · 40 | N/m · kg | ISO/TS 15066, annexe A | [KIRSCH] (reprise) |
