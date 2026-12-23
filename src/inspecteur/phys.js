@@ -15,27 +15,38 @@ function physHead(x, w, r, titre, series, C) {
 // Premier labo : le servomoteur synchrone à aimants. Les suivants (réducteurs, codeur, frein) se branchent de la même façon.
 const PHYS = { on: false, lab: null, el: null, last: 0 };
 const PHYS_LABS = {};
+// Thèmes du menu des labos, dans l'ordre d'affichage
+const PHYS_THEMES = [
+  ['Faire tourner et commander', ['servo', 'codeur', 'variateur', 'frein', 'asserv']],
+  ['Réduire et transmettre', ['hd', 'rv', 'courroie', 'vis', 'conique', 'croise']],
+  ['Saisir et sentir', ['pince', 'ventouse', 'couple']],
+  ['Le bras entier', ['dyn2r', 'ellipses', 'frottement', 'repet', 'derive']],
+];
 // Le labo auquel mène une fiche : celui dont keys la contient ; un labo lié à un organe (org) ne s'ouvre que depuis cet organe
 const physLab = (key, fiche) => Object.values(PHYS_LABS).find(L => L.keys.includes(fiche) && (!L.org || L.org === key)) || null;
 function physDom() {
   if (PHYS.el) return;
   const el = document.createElement('section'); el.className = 'phys'; el.id = 'phys'; el.hidden = true; el.setAttribute('aria-label', 'Comprendre la physique');
   el.innerHTML = `<header class="phys-h"><button type="button" class="insp-b fort" id="physX" title="Revenir à la vue 3D (Échap)">← Revenir à la 3D</button><div class="verre phys-ti"><b id="physT"></b><span id="physS"></span></div>
-    <label class="verre phys-nav">Labo<select id="physSel" title="Passer à un autre labo de physique"></select></label></header><div class="phys-b" id="physB"></div>`;
+    <div class="verre phys-nav"><select id="physSel" aria-label="Labo"></select></div></header><div class="phys-b" id="physB"></div>`;
   INSP.el.appendChild(el); PHYS.el = el;
   $('physX').addEventListener('click', physClose);
-  $('physSel').addEventListener('change', e => physOpen(e.target.value, PHYS.ctx));
+  // Menu des labos : même habillage que celui des robots (menuChoix, 13_menu_robot.js), rangé par thème
+  const sel = $('physSel'); sel.innerHTML = Object.entries(PHYS_LABS).map(([k, l]) => `<option value="${k}">${l.nav || l.t}</option>`).join('');
+  const range = PHYS_THEMES.flatMap(t => t[1]), reste = Object.keys(PHYS_LABS).filter(k => !range.includes(k));
+  menuChoix(sel, { id: 'labo', titre: 'Choisis un labo', lib: 'Labo', cls: 'rm-lab', fiche: k => ({ img: PHYS_VIGNETTES[k], txt: PHYS_LABS[k].t }), groupes: reste.length ? [...PHYS_THEMES, ['Autres labos', reste]] : PHYS_THEMES });
+  sel.addEventListener('change', e => physOpen(e.target.value, PHYS.ctx));
   window.addEventListener('resize', () => { if (PHYS.on && PHYS.lab.resize) PHYS.lab.resize(); });
 }
 function physOpen(key, ctx = {}) {
   const L = PHYS_LABS[key]; if (!L || !INSP.el) return; physDom();
   if (PHYS.on && PHYS.lab && PHYS.lab !== L && PHYS.lab.close) PHYS.lab.close();          // changement de labo : l'ancien rend ce qu'il tenait
-  PHYS.ctx = ctx; $('physSel').innerHTML = Object.entries(PHYS_LABS).map(([k, l]) => `<option value="${k}"${l === L ? ' selected' : ''}>${l.nav || l.t}</option>`).join('');
+  PHYS.ctx = ctx; $('physSel').value = key;
   PHYS.lab = L; PHYS.on = true; PHYS.el.hidden = false; $('physT').textContent = L.t; $('physS').textContent = L.s || '';
   L.build($('physB'), ctx); if (L.resize) L.resize(); PHYS.last = performance.now();
   // Petit écran : les noms cachent la pièce, ils sont éteints à la première ouverture (le bouton « Noms » les montre)
   if (INSP_TEL.matches && !L._tel) { L._tel = true; const b = [...$('physB').querySelectorAll('button[aria-pressed="true"]')].find(x => x.textContent.trim() === 'Noms'); if (b) b.click(); }
-  $('physX').focus({ preventScroll: true });
+  if (document.activeElement !== $('labobtn')) $('physX').focus({ preventScroll: true });      // labo choisi dans le menu : le clavier y reste
 }
 function physClose() { if (!PHYS.on) return; PHYS.on = false; PHYS.el.hidden = true; if (PHYS.lab && PHYS.lab.close) PHYS.lab.close(); const b = INSP.el && INSP.el.querySelector('[data-do^="phys:"]'); if (b) b.focus({ preventScroll: true }); }
 function physFrame(now) { const dt = Math.min(0.05, (now - PHYS.last) / 1000); PHYS.last = now; if (PHYS.lab) PHYS.lab.frame(dt, now); }

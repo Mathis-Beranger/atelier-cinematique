@@ -169,8 +169,7 @@ html.insp-on header.top{z-index:41}
 .phys-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .phys-ti{display:flex;align-items:baseline;gap:10px;min-width:0;height:40px;padding:0 16px;border-radius:15px;line-height:40px}
 .phys-ti b{font-size:15.5px;font-weight:650;letter-spacing:-.012em;white-space:nowrap} .phys-ti span{color:var(--n2);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.phys-nav{margin-left:auto;display:flex;align-items:center;gap:8px;height:40px;padding:0 4px 0 14px;border-radius:15px;font-size:12.5px;font-weight:600;color:var(--n2);white-space:nowrap}
-.phys-nav select{height:32px;max-width:230px;border:0;border-radius:11px;background:var(--creux);color:var(--n);padding:0 8px;font:600 13.5px/1 Inter,system-ui,sans-serif;cursor:pointer} .phys-nav select option{color:#12161C;background:#fff}
+.phys-nav{margin-left:auto;display:flex;align-items:center;gap:8px;height:40px;padding:0 3px;border-radius:15px}
 .phys-h .insp-b.fort{height:40px;border-radius:15px}
 .pm-card{border-radius:20px;background:linear-gradient(180deg,var(--v1),var(--v2));-webkit-backdrop-filter:var(--flou);backdrop-filter:var(--flou);box-shadow:inset 0 0 0 1px var(--bord),0 0 0 .5px rgba(18,28,44,.16),0 18px 40px -18px var(--om)}
 .pm-leg,.pm-l,.pm-hint,.pm-zl,.pm-val span{color:var(--n2)} .pm-leg,.pm-l{font-size:12.5px} .pm-l{font-weight:600}
@@ -215,7 +214,7 @@ html.insp-on header.top{z-index:41}
   .insp-ctl{left:8px;right:8px;bottom:8px;transform:none;height:48px;padding:0 4px;justify-content:space-between;overflow:auto hidden;scrollbar-width:none}
   .insp-ctl .sep,.insp-z{display:none} .insp-ctl .ico{width:29px;height:40px} .insp-b{height:36px;padding:0 6px;font-size:13px} .insp-b.fort,.insp-b.fort[aria-pressed="true"]{padding:0 9px}
   .insp-ici{display:none}
-  .phys{padding:118px 8px 8px} .phys-h{flex-wrap:wrap;gap:6px;margin-bottom:8px} .phys-ti{order:3;flex:1 1 100%} .phys-ti span{display:none} .phys-nav{flex:1;min-width:0} .phys-nav select{flex:1;min-width:0;max-width:none}
+  .phys{padding:118px 8px 8px} .phys-h{flex-wrap:wrap;gap:6px;margin-bottom:8px} .phys-ti{order:3;flex:1 1 100%} .phys-ti span{display:none} .phys-nav{flex:1;min-width:0}
   .phys-b{overflow:hidden auto;overscroll-behavior:contain;border-radius:20px}
   .pm,.pm.lb{display:flex;flex-direction:column;height:auto} .pm-coupe,.pm.lb .pm-coupe{overflow:visible} .pm .pm-vw,.pm.lb .pm-vw{flex:none;height:440px;min-height:0} .pm-gr{display:flex;flex-direction:column} .pm-gr canvas{height:170px}
   .pm.lb .pm3{overflow:visible;margin-bottom:44px} .pm.lb .pm-cut{left:0;bottom:-40px;transform:none;max-width:100%;overflow:auto hidden}

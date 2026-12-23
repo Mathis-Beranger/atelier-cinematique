@@ -7,7 +7,6 @@
 .phys-h .ghostbtn{margin-left:auto;white-space:nowrap}
 .phys-b{flex:1;min-height:0}
 .phys-nav{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--mute);white-space:nowrap}
-.phys-nav select{font-weight:600;font-size:13px;font-family:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:7px 10px;max-width:230px}
 .pm{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 400px;gap:12px;height:100%}
 .pm-card{background:var(--card);border-radius:18px;box-shadow:var(--lift)}
 .pm-coupe{display:flex;flex-direction:column;min-height:0;padding:8px}

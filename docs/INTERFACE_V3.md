@@ -43,7 +43,7 @@ Coché : en place et essayé. Branche `interface-v3`.
 | Écran | Code | Style |
 |---|---|---|
 | Base commune, Piloter | `src/app/13_ecran.js` (`UI`, `ecranSet`, panneaux), `13_reperes.js` (repères, `ECRANS`, `TESTS_ECRAN`) | `17_interface.css` |
-| Menu des robots | `13_menu_robot.js` (la liste `#robotsel`, invisible, garde la valeur), `13_menu_robot_vignettes.js` | `22_menu_robot.css` |
+| Menus des robots et des labos | `13_menu_robot.js` (`menuChoix` : habille une liste, qui reste invisible et garde la valeur), `13_menu_robot_vignettes.js` ; labos : `PHYS_THEMES` (`src/inspecteur/phys.js`), `phys_vignettes.js` | `22_menu_robot.css` |
 | Montrer, cotes, éventail, repères, matrice | `13_vue_3d.js` | `18_vue_3d.css` |
 | Courbes | `13_ecran_courbes.js` | `19_courbes.css` |
 | Leçons | `13_ecran_lecons.js`, textes dans `07_lecons.js` (`pan` : panneaux dont la leçon a besoin) | `20_lecons.css` |
