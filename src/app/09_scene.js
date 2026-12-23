@@ -3266,7 +3266,7 @@ function buildDelta(M, K) {
   const zH = DELTA_BLOC.zHaut, G = fi(new THREE.Group(), 'delta_capot'); G.userData.ex = [[0, 0, 1], 260, 1]; root.add(G);
   const oeils = ears.map(e => [e[0] * 0.616, e[1] * 0.616]), pan = { p: [-200, 0], n: [-1, 0], z: 122 };                // pan : milieu de la paroi arrière (y = 0), où sont les connecteurs
   D.C.forEach((p, j) => { const q = D.C[(j + 1) % D.C.length]; if (p[0] < 0 && (p[1] <= 0) !== (q[1] <= 0)) { const f = p[1] / (p[1] - q[1]); pan.p = [p[0] + f * (q[0] - p[0]), 0]; } });
-  const capot = deltaCapot(D, oeils, pan, M.shell); capot.userData.coupe = 'alu'; G.add(capot);
+  const capot = deltaCapot(D, oeils, pan, M.shell); capot.userData.coupe = 'alu'; if (machineForte()) capot.userData.sansLot = true; G.add(capot);      // déjà une seule maille : un lot n'y gagne rien, et sa simplification abîmerait le bourrelet
   if (K.live) piecesDelta(M, { root, G, D, pivs, m12, pan, oeils, seul: K.insp });
   // Plateau : rien ne dépasse dessous, le point piloté est le centre P de la plaque
   plat.add(fi(deltaPlateau(M, R.Rp), 'plateforme'));
