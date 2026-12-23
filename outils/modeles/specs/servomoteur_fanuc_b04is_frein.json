@@ -6003,7 +6003,6 @@
    ],
    "fiche": "servo_capot",
    "carter": true,
-   "detail": true,
    "construction": [
     {
      "texte": {

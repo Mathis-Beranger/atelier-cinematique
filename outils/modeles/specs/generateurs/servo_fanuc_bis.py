@@ -996,7 +996,6 @@ def exterieur_60(v):
     P.append({'nom': 'capot_logo', 'groupe': 'servo', 'matiere': 'puce',
               'matiere_source': {'source': F1, 'ou': 'I-2.1.3, p. 11 : moulé avec le capot ; dessin des lettres simplifié'},
               'role': 'cartouche FANUC moulé au dos du capot (vue arrière des plans)', 'animation': 'fixe', 'eclate': [3.2], 'fiche': 'servo_capot', 'carter': True,
-              'detail': True,
               'construction': [{'texte': {'t': 'FANUC', 'h': 'h_lg', 'z': ['A - e_pl', 'A'], 'centre': [0, 'y_pl'], 'largeur': 'L_lg', 'gras': True}}]})
     P += etiquette({'rotation': [{'axe': 'x', 'angle': 90}, {'axe': 'z', 'angle': 180}], 'translation': [0, 'c_b / 2', 'z_et']}, 'c_b / 2', v)
     P.append({'nom': 'vis_capot', 'groupe': 'servo', 'matiere': 'acier_brunit',

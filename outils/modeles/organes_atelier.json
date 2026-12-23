@@ -137,7 +137,6 @@
     "capot_codeur_ecorche"
    ],
    "retires": [
-    "^capot_logo",
     "^broches_puissance",
     "^broches_codeur",
     "^broches_frein",
@@ -848,7 +847,6 @@
     "capot_codeur_ecorche"
    ],
    "retires": [
-    "^capot_logo",
     "^broches_puissance",
     "^broches_codeur",
     "^fiche_contacts",
@@ -6645,7 +6643,6 @@
     "capot_codeur_ecorche"
    ],
    "retires": [
-    "^capot_logo",
     "^broches_puissance",
     "^broches_codeur",
     "^broches_frein",
