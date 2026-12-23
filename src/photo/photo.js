@@ -1,8 +1,8 @@
 // ---------- Image photographique, 5 / 5 : la prise de vue ----------
-// Dès que la caméra et le robot s'arrêtent, l'image temps réel est remplacée en fondu par une image calculée rayon par rayon (sources étendues, ombres douces, reflets d'une
+// COUPÉE depuis le 2026-12-23, dans l'atelier et dans Intérieur : l'image changeait d'aspect à chaque arrêt. Seule l'adresse ?photo=1 la rallume (captures, tests).
+// Alors, dès que la caméra et le robot s'arrêtent, l'image temps réel est remplacée en fondu par une image calculée rayon par rayon (sources étendues, ombres douces, reflets d'une
 // pièce dans l'autre), affinée jusqu'à être nette ; au premier mouvement, l'image temps réel revient dans la même image. Rien à régler : ni bouton, ni panneau.
-// Réservé aux machines fortes (classe « forte » en mode Auto, ou qualité « ultra ») : ailleurs, aucun programme n'est compilé, aucune mémoire prise, aucun calcul fait.
-// ?photo=0 : jamais ; ?photo=1 : toujours (tests) ; window.photoPret : vrai quand l'image affichée est terminée (captures) ; PHOTO.bilan : temps et mémoire de la dernière.
+// Sans ?photo=1, aucun programme n'est compilé, aucune mémoire prise, aucun calcul fait. window.photoPret : vrai quand l'image affichée est terminée (captures) ; PHOTO.bilan : temps et mémoire de la dernière.
 const PHOTO = { u: new URLSearchParams(location.search).get('photo'), ok: null, attente: 280, lieu: null, signe: 0, cam: null, t0: 0, marche: false, muet: 0, vue: false, fige: false, gen: null, arbres: new Map(), bandes: null, cartes: null, mats: null, tailles: null, fences: [], fenceT: [], req: [], f: null, ms: 0, bilan: {}, fondu: 0,
   budget: 15, seuil: 0.05, rebonds: 6, tw: 640, th: 360, tours: [4, 16, 32, 64, 112, 160], detail: 1, force: 2.5, fin: 0.5, nu: false, erreur: null };
 window.photoPret = false;
@@ -28,8 +28,7 @@ const PHOTO_PLATEAU = {
 
 // Photo permise ? Une seule fois par réglage de qualité (le cas général, « non », ne coûte qu'une comparaison)
 function photoVeut() {
-  const q = T.quality; if (PHOTO.q === q) return PHOTO.ok; PHOTO.q = q; if (PHOTO.u === '0' || PHOTO.erreur || !T.ok || !T.machine) return PHOTO.ok = false;
-  if (PHOTO.u !== '1' && !(q === 'ultra' || q === 'auto' && T.machine.classe === 'forte')) { photoArret(); photoLiberer(); return PHOTO.ok = false; }      // une séance en cours lirait des textures déjà rendues
+  const q = T.quality; if (PHOTO.q === q) return PHOTO.ok; PHOTO.q = q; if (PHOTO.u !== '1' || PHOTO.erreur || !T.ok || !T.machine) return PHOTO.ok = false;
   const gl = T.renderer.getContext(); if (!(typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) || !gl.getExtension('EXT_color_buffer_float') || !gl.getExtension('EXT_float_blend') || gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) < 16 || typeof Worker === 'undefined' || typeof T.renderer.resetState !== 'function') return PHOTO.ok = false;
   gl.getExtension('OES_texture_float_linear'); PHG.gl = gl; PHG.para = gl.getExtension('KHR_parallel_shader_compile'); PHG.chrono = gl.getExtension('EXT_disjoint_timer_query_webgl2');
   if (!PHOTO.ecoute) { PHOTO.ecoute = true; T.renderer.domElement.addEventListener('webglcontextlost', () => { PHG.tex.clear(); PHC.clear(); PHG.prog = {}; PHG.vao = PHG.fbo = null; PHOTO.gen = null; photoOublier(); PHOTO.erreur = 'contexte perdu'; PHOTO.q = null; photoArret(); }); }

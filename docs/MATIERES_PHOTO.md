@@ -128,7 +128,7 @@ y est la moyenne des stries sous le pixel, là où Cycles garde un léger scinti
 
 ## 6. Limites connues
 
-- Pas de reflet d'une pièce dans l'autre ni d'ombre de contact en temps réel : c'est le rôle du moteur de lumière photo.
+- Pas de reflet d'une pièce dans l'autre ni d'ombre de contact en temps réel : seul le moteur de lumière photo les calcule (`?photo=1`).
 - Les aimants restent rouges et bleus (choix pédagogique) ; un vrai aimant est nickelé ou recouvert d'époxy grise.
 - Une pièce que la pelure ou l'écorché rend translucide (opacité sous 60 %) garde le rendu simple.
 

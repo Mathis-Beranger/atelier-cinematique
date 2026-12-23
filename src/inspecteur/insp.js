@@ -1338,7 +1338,7 @@ function inspFrame(now) {
   if (INSP.theme !== theme) { INSP.theme = theme; INSP.ombre0 = true; INSP.U.bord.value.set(...INSP_VERRE[theme === 'dark' ? 'sombre' : 'clair']); }
   const expo = T.renderer.toneMappingExposure; T.renderer.toneMappingExposure = INSP_LUM.expo;
   let peint = true;
-  if (!photoTient('insp', now, inspRendu)) {      // image calculée au repos, machines fortes (src/photo/photo.js)
+  if (!photoTient('insp', now, inspRendu)) {      // image calculée au repos, seulement avec ?photo=1 (src/photo/photo.js)
     if (INSP.ombre0 && now - (INSP.ombreT || 0) >= 10 * (INSP.ombreMs || 0)) { INSP.ombreT = now; const t = performance.now(); inspOmbre(); INSP.ombreMs = performance.now() - t; }      // pendant un mouvement : un dixième du temps au plus
     if (peint = aRendre(now)) { qualityMouvement(now); lotsInsp(); T.renderer.render(INSP.scene, INSP.camera); }        // pièces fondues et niveaux de détail : 09_lots.js ; rendu allégé : au repos, deux images par seconde (14_demarrage.js)
   }

@@ -1,5 +1,8 @@
 # Image photographique (`src/photo/`)
 
+**Coupée depuis le 2026-12-23** : l'image changeait d'aspect à chaque arrêt. L'atelier et Intérieur restent en temps réel ; `?photo=1` la rallume pour les captures et les tests.
+La suite décrit son fonctionnement avec cette option.
+
 Dès que la caméra et le robot s'arrêtent, l'image temps réel est remplacée en fondu par une image calculée rayon par rayon : sources étendues, ombres douces,
 reflets d'une pièce dans l'autre, profondeur de champ d'un objectif réel. Au premier mouvement, l'image temps réel est redessinée tout de suite, et la photo
 finit de s'effacer par-dessus en 0,13 s (sauf si le système demande moins d'animations).
@@ -7,13 +10,12 @@ Il n'y a rien à régler et rien à l'écran ne l'annonce.
 
 ## Qui en profite
 
-Machines fortes seulement : classe « forte » en qualité Auto, ou qualité « ultra » choisie (`photoVeut`). Ailleurs, aucun programme n'est compilé, aucune
+Personne par défaut : il faut `?photo=1` (`photoVeut`). Sinon, aucun programme n'est compilé, aucune
 mémoire prise. Il faut WebGL 2, les textures flottantes en rendu et en mélange, 16 textures par programme : sinon, le temps réel reste seul.
 
 | Adresse, variable | Effet |
 |---|---|
-| `?photo=0` | jamais |
-| `?photo=1` | toujours (tests, captures) |
+| `?photo=1` | allumée (tests, captures) |
 | `window.photoPret` | vrai quand l'image à l'écran est terminée |
 | `PHOTO.bilan` | temps de chaque étape (ms), échantillons, mémoire (Mo), pire image |
 

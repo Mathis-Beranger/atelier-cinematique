@@ -7,8 +7,8 @@ Appels et triangles : l'image puis la carte d'ombres (« + n »), quand elle est
 
 --html CHEMIN : une copie du fichier autonome (comparer à une ancienne construction) ; --machine : classe de machine simulée (?machine=) ;
 --logiciel : sans carte graphique (SwiftShader, le processeur dessine), comme mesurer_chargement.py ;
---photo : laisser l'image photographique (src/photo/) prendre la main au repos. Sans cette option elle est coupée : elle fige l'affichage, et la
-mesure ne verrait que 0 triangle au lieu du temps d'une image du robot en mouvement ;
+--photo : avec l'image photographique à l'arrêt (?photo=1). Sans cette option elle est coupée, aussi dans une ancienne copie du fichier
+(?photo=0) : elle fige l'affichage, et la mesure ne verrait que 0 triangle ;
 --detail : ce que dessine l'image, par famille d'objets (robot, organes, cellule, pupitre, atelier, accessoires, sol et fond…), et la part
 du JavaScript, fonction par fonction."""
 import json
@@ -70,7 +70,7 @@ with sync_playwright() as p:
         if filtres and not any(f in nom for f in filtres):
             continue
         pg = b.new_page(viewport={'width': 1920, 'height': 1080})
-        par = '&'.join(x for x in ('' if '--photo' in args else 'photo=0', url, 'qualite=' + qualite if qualite else '', 'machine=' + machine if machine else '') if x)
+        par = '&'.join(x for x in ('photo=1' if '--photo' in args else 'photo=0', url, 'qualite=' + qualite if qualite else '', 'machine=' + machine if machine else '') if x)
         pg.goto(adresse('site' if site else html) + ('?' + par if par else ''))
         attendre(pg)
         pg.wait_for_timeout(3500 if url else 1500)
