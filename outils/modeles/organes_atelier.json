@@ -138,7 +138,6 @@
    ],
    "retires": [
     "^capot_logo",
-    "^plaque_texte",
     "^broches_puissance",
     "^broches_codeur",
     "^broches_frein",
@@ -192,7 +191,7 @@
    "atlas_site": 2048,
    "rayon_aretes": 0.6,
    "sans_atlas": [
-    "plaque_texte",
+    "plaque",
     "isolants",
     "codeur_pattes",
     "codeur_vis",
@@ -210,7 +209,6 @@
     "frein_ressort",
     "frein_colonnette",
     "joint_arbre",
-    "capot_logo",
     "fil_",
     "codeur_condensateurs",
     "codeur_repere",
@@ -851,7 +849,6 @@
    ],
    "retires": [
     "^capot_logo",
-    "^plaque_texte",
     "^broches_puissance",
     "^broches_codeur",
     "^fiche_contacts",
@@ -901,7 +898,7 @@
    "atlas_site": 2048,
    "rayon_aretes": 0.6,
    "sans_atlas": [
-    "plaque_texte",
+    "plaque",
     "isolants",
     "codeur_pattes",
     "codeur_vis",
@@ -919,7 +916,6 @@
     "frein_ressort",
     "frein_colonnette",
     "joint_arbre",
-    "capot_logo",
     "fil_",
     "codeur_condensateurs",
     "codeur_repere",
@@ -1472,7 +1468,6 @@
     "capot_codeur_ecorche"
    ],
    "retires": [
-    "^plaque_texte",
     "^cable_manchon",
     "^cable_gaine",
     "^cable_ame_rouge",
@@ -1526,7 +1521,7 @@
    "atlas_site": 2048,
    "rayon_aretes": 0.6,
    "sans_atlas": [
-    "plaque_texte",
+    "plaque",
     "isolants",
     "codeur_pattes",
     "codeur_vis",
@@ -2051,7 +2046,6 @@
     "capot_codeur_ecorche"
    ],
    "retires": [
-    "^plaque_texte",
     "^cable_manchon",
     "^cable_gaine",
     "^cable_ame_rouge",
@@ -2107,7 +2101,7 @@
    "atlas_site": 2048,
    "rayon_aretes": 0.6,
    "sans_atlas": [
-    "plaque_texte",
+    "plaque",
     "isolants",
     "codeur_pattes",
     "codeur_vis",
@@ -3647,7 +3641,7 @@
     "^cosse_terre",
     "^vis_terre",
     "^manchons_fils",
-    "^codeur_pistes",
+    "^codeur_cuivre",
     "^codeur_pattes",
     "^codeur_condensateurs",
     "^codeur_repere",
@@ -3667,7 +3661,6 @@
     "^cable_ame_blanc",
     "^cable_ame_noir",
     "^cable_ame_vert",
-    "^plaque_texte",
     "^cables"
    ],
    "apart": {},
@@ -3687,7 +3680,7 @@
    ],
    "atlas_site": 2048,
    "sans_atlas": [
-    "plaque_texte",
+    "plaque",
     "fil_phase",
     "codeur_piste",
     "codeur_puce",
@@ -3712,7 +3705,8 @@
     "cosse_terre",
     "colliers",
     "manchons_fils",
-    "isolants_stator"
+    "isolants_stator",
+    "codeur_cuivre"
    ],
    "normales_faces": true,
    "retires_plus": [
@@ -3786,7 +3780,7 @@
      "codeur_tete": "codeur_tete",
      "codeur_carte": "codeur_carte",
      "codeur_epargne": "codeur_carte",
-     "codeur_pistes": "codeur_carte",
+     "codeur_cuivre": "codeur_carte",
      "codeur_puce": "codeur_carte",
      "codeur_pattes": "codeur_carte",
      "codeur_condensateurs": "codeur_carte",
@@ -3973,7 +3967,7 @@
      "codeur_epargne": [
       -3.0
      ],
-     "codeur_pistes": [
+     "codeur_cuivre": [
       -3.0
      ],
      "codeur_puce": [
@@ -4114,7 +4108,7 @@
       "t": "Codeur incrémental",
       "cat": "act",
       "r": "Le disque gradué tourne avec l’arbre du moteur ; la tête de lecture compte ses traits.",
-      "re": "^(codeur_moyeu|codeur_disque|codeur_piste|codeur_del|codeur_tete|codeur_carte|codeur_epargne|codeur_pistes|codeur_puce|codeur_pattes|codeur_condensateurs|codeur_repere|codeur_prise|codeur_entretoises|codeur_vis|codeur_fils|codeur_fils_noir|codeur_fils_vert|codeur_fils_blanc)$"
+      "re": "^(codeur_moyeu|codeur_disque|codeur_piste|codeur_del|codeur_tete|codeur_carte|codeur_epargne|codeur_cuivre|codeur_puce|codeur_pattes|codeur_condensateurs|codeur_repere|codeur_prise|codeur_entretoises|codeur_vis|codeur_fils|codeur_fils_noir|codeur_fils_vert|codeur_fils_blanc)$"
      },
      {
       "id": "fha_boitier",
@@ -4161,7 +4155,7 @@
     "^cosse_terre",
     "^vis_terre",
     "^manchons_fils",
-    "^codeur_pistes",
+    "^codeur_cuivre",
     "^codeur_pattes",
     "^codeur_condensateurs",
     "^codeur_repere",
@@ -4181,7 +4175,6 @@
     "^cable_ame_blanc",
     "^cable_ame_noir",
     "^cable_ame_vert",
-    "^plaque_texte",
     "^cables"
    ],
    "apart": {},
@@ -4201,7 +4194,7 @@
    ],
    "atlas_site": 2048,
    "sans_atlas": [
-    "plaque_texte",
+    "plaque",
     "fil_phase",
     "codeur_piste",
     "codeur_puce",
@@ -4226,7 +4219,8 @@
     "cosse_terre",
     "colliers",
     "manchons_fils",
-    "isolants_stator"
+    "isolants_stator",
+    "codeur_cuivre"
    ],
    "normales_faces": true,
    "retires_plus": [
@@ -4300,7 +4294,7 @@
      "codeur_tete": "codeur_tete",
      "codeur_carte": "codeur_carte",
      "codeur_epargne": "codeur_carte",
-     "codeur_pistes": "codeur_carte",
+     "codeur_cuivre": "codeur_carte",
      "codeur_puce": "codeur_carte",
      "codeur_pattes": "codeur_carte",
      "codeur_condensateurs": "codeur_carte",
@@ -4487,7 +4481,7 @@
      "codeur_epargne": [
       -3.0
      ],
-     "codeur_pistes": [
+     "codeur_cuivre": [
       -3.0
      ],
      "codeur_puce": [
@@ -4628,7 +4622,7 @@
       "t": "Codeur incrémental",
       "cat": "act",
       "r": "Le disque gradué tourne avec l’arbre du moteur ; la tête de lecture compte ses traits.",
-      "re": "^(codeur_moyeu|codeur_disque|codeur_piste|codeur_del|codeur_tete|codeur_carte|codeur_epargne|codeur_pistes|codeur_puce|codeur_pattes|codeur_condensateurs|codeur_repere|codeur_prise|codeur_entretoises|codeur_vis|codeur_fils|codeur_fils_noir|codeur_fils_vert|codeur_fils_blanc)$"
+      "re": "^(codeur_moyeu|codeur_disque|codeur_piste|codeur_del|codeur_tete|codeur_carte|codeur_epargne|codeur_cuivre|codeur_puce|codeur_pattes|codeur_condensateurs|codeur_repere|codeur_prise|codeur_entretoises|codeur_vis|codeur_fils|codeur_fils_noir|codeur_fils_vert|codeur_fils_blanc)$"
      },
      {
       "id": "fha_boitier",
@@ -6652,7 +6646,6 @@
    ],
    "retires": [
     "^capot_logo",
-    "^plaque_texte",
     "^broches_puissance",
     "^broches_codeur",
     "^broches_frein",
@@ -6712,7 +6705,7 @@
    "atlas_site": 2048,
    "rayon_aretes": 0.6,
    "sans_atlas": [
-    "plaque_texte",
+    "plaque",
     "isolants",
     "codeur_pattes",
     "codeur_vis",
@@ -6730,7 +6723,6 @@
     "frein_ressort",
     "frein_colonnette",
     "joint_arbre",
-    "capot_logo",
     "fil_",
     "codeur_condensateurs",
     "codeur_repere",
