@@ -45,12 +45,14 @@ PHYS_LABS.vis.m3 = {
       for (let i = 0; i <= N; i++) { const a = i / N * n * 2 * Math.PI; pts.push(V3(0.1 * Math.cos(a), 0.1 * Math.sin(a), -1.45 + i / N * 2.95)); }
       G.thread.geometry.dispose(); G.thread.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), N, 0.016, 5, false);
     }
-    const zs = (K.z - 0.1) * 10, a3 = K.q + 2 * Math.PI * K.z / (S.p / 1000);
-    G.sh.position.z = zs; G.sh.rotation.z = K.q; G.n3.rotation.z = a3; G.n4.rotation.z = K.q; G.m3.rotation.z = -a3 * 2.5 + 0.2; G.m4.rotation.z = -K.q * 2.5;
+    // sens : filet à droite, angles du labo positifs dans le sens horaire vu de dessus → rotations négatives autour de l'axe montant ; courroies ouvertes : même sens
+    const zs = (K.z - 0.1) * 10, q = -K.q, a3 = q - 2 * Math.PI * K.z / (S.p / 1000);
+    G.sh.position.z = zs; G.sh.rotation.z = q; G.n3.rotation.z = a3; G.n4.rotation.z = q; G.m3.rotation.z = a3 * VB.belt + 0.2; G.m4.rotation.z = q * VB.belt;
     const s = 0.34 + 0.07 * S.m; G.load.scale.set(s * 1.5, s * 1.5, s); G.load.position.z = -1.58 - s / 2; G.load.visible = S.m > 0.05;
-    const f = S.show.f, L = clamp(K.F / 80, 0.12, 1.1), zb = zs - 1.58 - s;
-    if (f) { l3Aim(G.fw, -0.55, 0, zb + s / 2, -0.55, 0, zb + s / 2 - L); l3Aim(G.fv, 0.34, -0.3, zs + 1.0, 0.34, -0.3, zs + 1.0 + L); } else G.fw.visible = G.fv.visible = false;
-    G.c3.visible = Math.abs(K.wv) > 0.5; G.c3.scale.y = K.wv < 0 ? -1 : 1; G.c4.visible = Math.abs(K.wq) > 0.05; G.c4.scale.y = K.wq < 0 ? -1 : 1;
+    const f = S.show.f, P = clamp((S.m + VB.m0) * 9.81 / 80, 0.12, 1.1), L = Math.sign(K.F || 1) * clamp(Math.abs(K.F) / 80, 0.12, 1.1),      // poids : constant ; effort de la vis : inertie comprise, vers le bas quand la tige freine en haut plus fort que g
+      zb = zs - 1.58 - s;
+    if (f) { l3Aim(G.fw, -0.55, 0, zb + s / 2, -0.55, 0, zb + s / 2 - P); l3Aim(G.fv, 0.34, -0.3, zs + 1.0, 0.34, -0.3, zs + 1.0 + L); } else G.fw.visible = G.fv.visible = false;
+    G.c3.visible = Math.abs(K.wv) > 0.5; G.c3.scale.y = K.wv > 0 ? -1 : 1; G.c4.visible = Math.abs(K.wq) > 0.05; G.c4.scale.y = K.wq > 0 ? -1 : 1;
   },
   noms(S, K) {
     const zs = (K.z - 0.1) * 10, W = (x, y, z) => V3(x, z, -y);

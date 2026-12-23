@@ -1,5 +1,7 @@
 // ===== Labo : vis à billes cannelée (axes 3 et 4 du SCARA) =====
 // Cinématique du modèle 3D : angle de l'écrou de vis = q4 + 2π·z / p, angle de l'écrou de cannelure = q4, courroies 16 → 40 dents (× 2,5).
+// Sens : filet à droite ; pour que la tige monte (z > 0), l'écrou tourne dans le sens horaire vu de dessus. Les angles sont donc comptés positifs dans ce sens
+// (autour de l'axe descendant, comme d3 et la formule de l'atelier : 09_scene.js) ; le schéma et la 3D, dessinés dans un repère à axe montant, tournent de −θ.
 // Vis : couple pour monter T = F·(d/2)·tan(λ + ρ), pour retenir T = F·(d/2)·tan(λ − ρ), tan λ = p / (π·d), tan ρ = μ ; rendement direct
 // tan λ / tan(λ + ρ), inverse tan(λ − ρ) / tan λ (irréversible si λ < ρ). La cannelure reprend le couple de réaction de la vis.
 // Mouvement : loi polynomiale de degré 5 (la « loi en S » de l'atelier). Vis THK BNS 2020 : tige Ø 20, pas 20, diamètre primitif d 20,75 mm
@@ -14,7 +16,7 @@ function vbKin(S, t) {
 function vbDyn(S, t) {
   const k = vbKin(S, t), p = S.p / 1000, lam = Math.atan(p / (Math.PI * VB.d)), rho = Math.atan(S.mu), F = (S.m + VB.m0) * (9.81 + k.az), sg = F * k.vz > 1e-9 ? 1 : -1;
   const wv = k.wq + 2 * Math.PI * k.vz / p, av = k.aq + 2 * Math.PI * k.az / p, Tr = F * VB.d / 2 * Math.tan(lam + sg * rho);
-  const Tv = Tr + VB.Jn * av, Tc = Tr + (2e-4 + S.m * 9e-4 + VB.Jn) * k.aq;
+  const Tv = Tr + VB.Jn * av, Tc = -Tr + (2e-4 + S.m * 9e-4 + VB.Jn) * k.aq;      // la cannelure retient la tige : elle rend à la vis son couple de réaction (rotation pure à vitesse constante : les deux puissances s'annulent)
   const Tm3 = Tv / VB.belt / VB.eb + VB.Jm * VB.belt * av, Tm4 = Tc / VB.belt / VB.eb + VB.Jm * VB.belt * k.aq;
   return Object.assign(k, { F, wv, Tv, Tc, Tm3, Tm4, I3: Tm3 / VB.Kt, I4: Tm4 / VB.Kt, lam, rho, P: Tm3 * wv * VB.belt + Tm4 * k.wq * VB.belt });
 }
@@ -39,7 +41,7 @@ physMake('vis', {
   calc(S) { const K = vbDyn(S, S.t), [e1, e2] = vbEta(S.p, S.mu); return Object.assign(K, { e1, e2, rev: e2 > 0 }); },
   scene(x, w, h, S, K, C) {
     const u = Math.min(w / 330, h / 440), cx = w / 2, Y0 = h / 2 - 95 * u, [st, ed, dk] = lbSteel(C), ink = C.encre, k = 0.85 * u, yF = Y0 + 290 * u, yT = yF - 14 * u - K.z * 1000 * k, r = 9 * u;
-    const thv = K.q + 2 * Math.PI * K.z * 1000 / S.p, thc = K.q, P = S.p * k * 1.6;
+    const sg = -1, qd = sg * K.q, thv = qd + sg * 2 * Math.PI * K.z * 1000 / S.p, thc = qd, P = S.p * k * 1.6;
     // Table, échelle des hauteurs
     x.strokeStyle = C.line; x.lineWidth = 2; physSeg(x, cx - 150 * u, yF, cx + 150 * u, yF);
     x.fillStyle = C.mute; x.font = `600 12px ${C.font}`; x.textAlign = 'left'; x.textBaseline = 'middle';
@@ -48,8 +50,8 @@ physMake('vis', {
     // Tige : gorge hélicoïdale (traits obliques) et cannelures (traits droits) ; elle monte de z et tourne de q4
     const top = yT - 300 * u; x.fillStyle = C.dark ? '#AEB5BD' : '#D5D9DE'; x.fillRect(cx - r, top, 2 * r, yT - top); x.strokeStyle = dk; x.lineWidth = 1; x.strokeRect(cx - r, top, 2 * r, yT - top);
     x.save(); x.beginPath(); x.rect(cx - r, top, 2 * r, yT - top); x.clip(); x.strokeStyle = dk; x.lineWidth = 1.6; x.globalAlpha = 0.75;
-    const off = (K.q / (2 * Math.PI) % 1) * P; for (let y = yT + off; y > top - P; y -= P) { physSeg(x, cx - r, y, cx + r, y - P / 2); }
-    x.globalAlpha = 0.5; for (let j = 0; j < 3; j++) { const a = K.q + j * 2 * Math.PI / 3; if (Math.cos(a) > 0) { physSeg(x, cx + r * Math.sin(a), top, cx + r * Math.sin(a), yT); } } x.restore();
+    const off = (qd / (2 * Math.PI) % 1) * P; for (let y = yT + off; y > top - P; y -= P) { physSeg(x, cx - r, y, cx + r, y - P / 2); }
+    x.globalAlpha = 0.5; for (let j = 0; j < 3; j++) { const a = qd + j * 2 * Math.PI / 3; if (Math.cos(a) > 0) { physSeg(x, cx + r * Math.sin(a), top, cx + r * Math.sin(a), yT); } } x.restore();
     // Bras 2 (fixe) : il porte les deux écrous sur roulements et les deux moteurs
     x.fillStyle = C.dark ? 'rgba(255,255,255,.07)' : 'rgba(20,23,26,.06)'; x.strokeStyle = ed; x.lineWidth = 1; x.beginPath(); x.rect(cx - 150 * u, Y0 - 62 * u, 270 * u, 124 * u); x.fill(); x.stroke();
     const drum = (yc, hh, ww, col, th, n) => { x.fillStyle = col; x.fillRect(cx - ww, yc - hh, 2 * ww, 2 * hh); x.save(); x.beginPath(); x.rect(cx - ww, yc - hh, 2 * ww, 2 * hh); x.clip(); x.strokeStyle = '#fff'; x.globalAlpha = 0.55; x.lineWidth = 2;
@@ -84,7 +86,7 @@ physMake('vis', {
   },
   vals: (S, K) => [['Hauteur de l’outil', frInt(K.z * 1000) + ' mm'], ['Angle de l’outil', frInt(K.q / DEG) + '°'], ['Effort dans la vis', frInt(K.F) + ' N'], ['Couple sur l’écrou de vis', fr(K.Tv, 2) + ' N·m'],
     ['Rendement pour monter', frInt(K.e1 * 100) + ' %', K.e1 < 0.5], ['Si on coupe le moteur', K.rev ? 'la tige tombe' : 'la tige reste (autobloquante)'], ['Courant du moteur 3', fr(K.I3, 1) + ' A'], ['Courant du moteur 4', fr(K.I4, 1) + ' A']],
-  notes: (S, K) => (S.mv === 'r' ? '<p class="pm-note">L’outil tourne sans monter, et pourtant le moteur 3 tourne : si l’écrou de vis restait immobile, la tige se visserait dedans et monterait. La commande fait tourner les deux écrous du même angle.</p>' : '')
+  notes: (S, K) => (S.mv === 'r' ? '<p class="pm-note">L’outil tourne sans monter, et pourtant le moteur 3 tourne : si l’écrou de vis restait immobile, la tige se visserait dedans : elle monterait ou descendrait, selon le sens. La commande fait tourner les deux écrous du même angle.</p>' : '')
     + (!K.rev ? '<p class="pm-warn">Angle d’hélice plus petit que l’angle de frottement : la charge ne peut plus faire tourner l’écrou. La tige tient sans frein, mais plus de la moitié de l’énergie part en chaleur à chaque montée.</p>' : K.e1 < 0.8 ? '<p class="pm-note">Avec un tel frottement (vis à filet trapézoïdal, sans billes), le moteur 3 chauffe et la vis s’use : c’est pourquoi les robots utilisent des vis à billes.</p>' : ''),
   text: {
     voir: () => `<p>Vue de côté du bout du bras 2 d’un SCARA. Une seule <b>tige</b> porte l’outil. Elle est taillée de deux façons à la fois : une gorge en hélice (traits obliques) et des rainures droites (traits verticaux).</p>
@@ -92,7 +94,7 @@ physMake('vis', {
       <li><b>Écrou de cannelure</b> (violet) : ses billes roulent dans les rainures droites. Il laisse la tige coulisser librement, mais l’oblige à tourner avec lui. C’est le moteur 4.</li></ul>
       <p>Les rayures blanches montrent ce qui tourne. Essaie « Tourner sans monter » : les <b>deux</b> écrous tournent. Les barres de couleur dans les moteurs montrent leur courant.</p>
       <p><b>Graphes</b> : en haut les vitesses des deux écrous, en bas les courants. Remarque que le moteur 3 consomme même à l’arrêt : il porte le poids. Au milieu, le rendement de la vis selon son pas : glisse « Frottement » de 0,005 (billes) à 0,15 (filet qui frotte).</p>`,
-    lois: (S, K) => `<h4>Couplage des deux axes</h4><p>Angle de l’écrou de cannelure = q₄. Angle de l’écrou de vis = q₄ + 2π · z / p. La montée ne dépend que de la <b>différence</b> des deux écrous : z = p · (θ<sub>vis</sub> − θ<sub>cannelure</sub>) / 2π. Les moteurs tournent 2,5 fois plus vite que les écrous (poulies de 16 et 40 dents).</p>
+    lois: (S, K) => `<h4>Couplage des deux axes</h4><p>Angle de l’écrou de cannelure = q₄. Angle de l’écrou de vis = q₄ + 2π · z / p. La montée ne dépend que de la <b>différence</b> des deux écrous : z = p · (θ<sub>vis</sub> − θ<sub>cannelure</sub>) / 2π. Filet à droite : les angles sont comptés positifs dans le sens horaire vu de dessus, le sens qui fait monter la tige. Les moteurs tournent 2,5 fois plus vite que les écrous (poulies de 16 et 40 dents).</p>
       <h4>La vis est un plan incliné enroulé</h4><p>Angle d’hélice : tan λ = p / (π · d), d étant le diamètre primitif (centre des billes) : ${S.p} / (π × 20,75), soit λ = ${fr(K.lam / DEG, 1)}°. Frottement : tan ρ = μ, soit ρ = ${fr(K.rho / DEG, 2)}°.</p>
       <p>Couple pour monter : T = F · (d/2) · tan(λ + ρ). Sans frottement, T = F · p / 2π : un pas plus grand demande plus de couple, mais donne plus de vitesse.</p>
       <h4>Rendement</h4><p>Pour monter : η = tan λ / tan(λ + ρ) = <b>${frInt(K.e1 * 100)} %</b>. Quand c’est la charge qui entraîne : η′ = tan(λ − ρ) / tan λ = <b>${frInt(K.e2 * 100)} %</b>. Si λ &lt; ρ, η′ tombe à zéro : la vis est autobloquante, et η est alors inférieur à 50 %.</p>
