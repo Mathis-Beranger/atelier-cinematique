@@ -57,7 +57,8 @@ function pxRound(P, f, n = 0) {      // n : pas par arrondi ; 0 : trois, un seul
     const a = P[i - 1], b = P[i], c = P[i + 1], la = Math.hypot(b[0] - a[0], b[1] - a[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]), r = Math.min(b[2] ?? f, la * 0.45, lc * 0.45);
     if (!(r > 0.04)) { out.push([b[0], b[1]]); continue; }
     const p = [b[0] + (a[0] - b[0]) * r / la, b[1] + (a[1] - b[1]) * r / la], q = [b[0] + (c[0] - b[0]) * r / lc, b[1] + (c[1] - b[1]) * r / lc];
-    const j = n || (r >= 1 || machineForte() ? 3 : 1);
+    const u0 = (a[0] - b[0]) / la * (c[0] - b[0]) / lc + (a[1] - b[1]) / la * (c[1] - b[1]) / lc, tourne = Math.PI - Math.acos(clamp(u0, -1, 1));                 // de combien le profil tourne
+    const j = n || (machineForte() ? pasArc(0.75 * r / Math.tan(tourne / 2), tourne, 3) : r >= 1 ? 3 : 1);      // machine forte : flèche de ECART au plus
     for (let k = 0; k <= j; k++) { const t = k / j, u = 1 - t; out.push([u * u * p[0] + 2 * u * t * b[0] + t * t * q[0], u * u * p[1] + 2 * u * t * b[1] + t * t * q[1]]); }
   }
   out.push([P[P.length - 1][0], P[P.length - 1][1]]); return out;
