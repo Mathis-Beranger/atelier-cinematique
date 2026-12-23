@@ -200,6 +200,13 @@ function cbChevrons(m, dt = CB.dt) { const J = [], n = m.law.samples.length - 1;
 const CB_PAS = [0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5];
 // Intervalle de temps des chevrons selon la longueur des chemins à l'écran : le même pour les deux mouvements, assez grand pour qu'ils ne se touchent pas (18 px en moyenne)
 function cbPas(L) { let d = CB.dt; ['J', 'L'].forEach(k => { const m = CB[k]; if (m.law && L[k] > 0) d = Math.max(d, CB_PAS.find(p => m.T / p <= L[k] / 18) || 99); }); return d; }
+// Place de l'étiquette d'écart : au bout du trait, ou un peu plus loin, ou décalée de côté, là où elle ne couvre aucun numéro de moteur
+function cbLibre(R, a, ux, uy, d0, w) {
+  const B = R.kit && R.kit.badges.length && R.kit.badges[0].sp.visible ? _bd.L.slice(0, R.kit.badges.length) : [], m = BADGE_PX / 2 + 4;
+  const pris = (x, y) => B.some(b => Math.abs(T.w / 2 + b.x - x) < w / 2 + m && Math.abs(T.h / 2 - b.y - y) < 13 + m);
+  for (const e of [0, 12, 24, 36, 48]) for (const c of [0, 16, -16, 32, -32]) { const x = a[0] + ux * (d0 + e) - uy * c, y = a[1] + uy * (d0 + e) + ux * c; if (!pris(x, y)) return [x, y]; }
+  return [a[0] + ux * d0, a[1] + uy * d0];
+}
 function cbScene(R) {
   if (!VUE.s || !R.body) return;
   const c = UI.ecran === 'courbes', g = VUE.s.cb, on = c && !T.op && R.body.root.visible !== false && !!CB.J && !!CB.L && CB.key.startsWith(R.id + '|');
@@ -221,7 +228,7 @@ function cbScene(R) {
   const L = CB.L, J = CB.J, fin = L.fail && L.law ? pz(L.pts[L.pts.length - 1]) : null; vuSet(S.bad, 'd', fin ? vuRond(fin, 6) : '');
   const a = CB.courbe === 'eca' && J.law && J.emax > 3 ? pz(J.pts[J.jmax]) : null, b = a ? pz(J.pied) : null, e = vuSeg(a, b); vuSet(S.ec, 'd', e); vuSet(S.eh, 'd', e); vuShow(S.eg, !!e);
   if (e) {
-    const t = frInt(J.emax) + ' mm d’écart', w = 22 + t.length * 7.6, dx = a[0] - b[0], dy = a[1] - b[1], l = Math.hypot(dx, dy) || 1, cx = a[0] + dx / l * (16 + Math.abs(dx / l) * w / 2 + Math.abs(dy / l) * 13), cy = a[1] + dy / l * (16 + Math.abs(dx / l) * w / 2 + Math.abs(dy / l) * 13);
+    const t = frInt(J.emax) + ' mm d’écart', w = 22 + t.length * 7.6, dx = a[0] - b[0], dy = a[1] - b[1], l = Math.hypot(dx, dy) || 1, d0 = 16 + Math.abs(dx / l) * w / 2 + Math.abs(dy / l) * 13, [cx, cy] = cbLibre(R, a, dx / l, dy / l, d0, w);
     vuSet(S.er, 'x', (cx - w / 2).toFixed(1)); vuSet(S.er, 'y', (cy - 13).toFixed(1)); vuSet(S.er, 'width', w.toFixed(0)); vuSet(S.er, 'height', '26'); vuSet(S.er, 'rx', '9'); vuSet(S.et, 'x', cx.toFixed(1)); vuSet(S.et, 'y', (cy + 4.5).toFixed(1)); if (S.et.textContent !== t) S.et.textContent = t;
   }
 }
