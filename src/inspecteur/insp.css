@@ -94,12 +94,12 @@
 .pm.lb .pm-side{gap:12px}
 .pm.lb .pm-txt{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 @media (max-width:1250px){ .pm.lb{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .pm.lb .pm-coupe{grid-row:span 1} }
-.pm .ic-seg button,.pm-slow{white-space:nowrap}
+.pm .ic-seg button,.pm-slow{white-space:nowrap} .pm-ctl-l{grid-template-columns:minmax(0,1fr)} .pm.lb .pm-ctl-l .ic-seg{flex-wrap:wrap}
 .phys :is(sub,sup){font-size:12px;line-height:0}
 /* Fenêtre basse (portable 1366 × 768) : tout se resserre pour que le modèle, ses curseurs et ses essais tiennent sans défiler */
 @media (max-height:920px) and (min-width:761px){
   .pm.lb .pm-vw{min-height:210px} .pm.lb .pm-coupe{padding-top:8px} .pm-foot{padding:4px 2px 6px} .pm.lb .pm-ctl{padding:8px 14px 10px;gap:8px 16px;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}
-  .pm-ctl-l{gap:4px} .pm.lb .pm-s{font-size:13px} .pm.lb .pm-s output{font-size:15px} .pm-ctl-l .pm-row{gap:4px 6px} .pm-l{margin-right:2px}
+  .pm-ctl-l{gap:4px} .pm.lb .pm-s{font-size:13px} .pm.lb .pm-s output{font-size:15px} .pm-ctl-l .pm-row{gap:3px 5px} .phys .pm-ctl-l .ic-seg button{height:24px;padding:0 7px} .pm .pm-ctl-l .chip{height:25px;padding:0 8px} .pm-l{margin-right:2px}
   .pm-ess .pm-pre{gap:5px;margin-top:4px} .pm .pm-ess .pm-pre .chip{padding:4px 9px;min-height:30px;font-size:12px;line-height:1.2}
   .pm-valc{padding:10px 14px} .pm.lb .pm-val{gap:5px 12px} .pm.lb .pm-val b{font-size:15px}
 }

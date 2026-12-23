@@ -87,7 +87,8 @@ physMake('asserv', {
     + (K.sat ? '<p class="pm-warn">Le couple plafonne : le moteur ne peut pas suivre cette accélération. La consigne est trop rapide pour cette charge.</p>' : '')
     + (S.ff === 'non' && !K.osc ? `<p class="pm-note">Sans anticipation, l’axe ne se déplace que s’il a du retard : écart ≈ vitesse / Kp. À 60 °/s et Kp = ${S.Kp}, cela fait ${fr(60 / S.Kp, 1)}° de traînage.</p>` : ''),
   text: {
-    voir: () => `<p>Un axe de robot vu de dessus, qui va et vient entre 0° et 30°. Trois choses sont superposées :</p>
+    voir: () => `<p><b>Modèle 3D</b> : la cloche d’acier est la pièce souple du réducteur. Ses traits se vrillent quand le couple passe. La <b>tige orange</b>, rigide, part du moteur ; l’<b>index bleu</b> est sur le bras. L’écart entre leurs pointes, le codeur ne le voit pas.</p>
+      <p><b>Schéma</b> : un axe de robot vu de dessus, qui va et vient entre 0° et 30°. Trois choses sont superposées :</p>
       <ul><li>en <b>pointillé</b>, la consigne : l’angle que demande le MGI à chaque instant ;</li>
       <li>en <b>orange</b>, le moteur (ramené à l’angle de l’axe) : c’est lui que mesure le codeur, c’est lui que la baie asservit ;</li>
       <li>en <b>bleu</b>, le bras, relié au moteur par le réducteur, qui se comporte comme un <b>ressort</b> (la spirale).</li></ul>

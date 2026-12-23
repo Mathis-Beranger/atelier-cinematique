@@ -4,7 +4,7 @@
 // la barre à laquelle la phase est reliée en ce moment, traversent le transistor et suivent le câble jusqu'au moteur (ou en reviennent). La pastille du point
 // milieu est rouge quand la phase est reliée au +, bleue quand elle l'est au −. Moteur ramené à une paire de pôles : stator en tôles, trois bobines, rotor à aimants.
 PHYS_LABS.variateur.m3 = {
-  R: 2.1, tgt: [0.36, 0.5, 0], view: '2', dir: { non: [0.35, 1.15, 2.4] },
+  R: 2.1, L: 3.5, tgt: [0.36, 0.5, 0], view: '2', dir: { non: [0.35, 1.15, 2.4] },
   build(G) {
     const sc = G.sc, mm = 40, V = (nom, o) => l3Vrai(nom, Object.assign({ mm }, o)), XS = [-0.9, 0, 0.9], cols = PM_PH.map(n => PM_COL[n]), M = l3Mesh, cu = V('cuivre'), alu = V('anodise'), vis = V('acier_brunit'), noir = V('puce'), gaine = hex => l3Plain(hex, { metalness: 0, roughness: 0.48 }), ry = g => g.rotateX(-Math.PI / 2);
     // Radiateur : profil filé, semelle et ailettes d'une seule pièce

@@ -76,7 +76,7 @@ physMake('variateur', {
       if (S.show.noms) physTxt(x, 'vecteur tension', ox, oy + R + 12 * u, C.mute, C, 10.5); }
   },
   graphs(S, K, C) {
-    const W = K.W, T = W.Te * 1000, xf = v => fr(v, T < 12 ? 1 : 0) + ' ms', at = a => a[K.j], iy = [1, 2, 5, 10, 15, 20].find(v => v >= S.I * 1.1 + W.rip / 2) || 20;
+    const W = K.W, T = W.Te * 1000, xf = Object.assign(v => fr(v, v % 1 ? 1 : 0) + ' ms', { rond: true }), at = a => a[K.j], iy = [1, 2, 5, 10, 15, 20].find(v => v >= S.I * 1.1 + W.rip / 2) || 20;
     return [
       { t: 'Porteuse et consignes des trois bras', y: 1.3, x0: 0, x1: T, xf, cur: K.tc, s: [{ c: C.mute, n: 'porteuse', thin: true, dot: false, pts: W.ptTri }, ...[0, 1, 2].map(k => ({ c: PM_COL[PM_PH[k]], n: PM_PH[k], lw: 2.2, dot: false, pts: W.ptD[k] }))], marks: [0, 1, 2].map(k => ({ x: K.tc, y: at(W.d[k]), c: PM_COL[PM_PH[k]], r: 4 })), lim: [1, -1], limT: 'au-delà : saturation' },
       { t: 'Tension de la phase U', u: 'V', y: 260, x0: 0, x1: T, xf, cur: K.tc, s: [{ c: PM_COL.U, n: 'créneaux réels', thin: true, dot: false, pts: W.ptU }, { c: C.ink, n: 'ce que « voit » le moteur', lw: 3, dot: false, pts: W.ptUf }], marks: [{ x: K.tc, y: at(W.uf), c: C.ink, r: 4 }] },
@@ -88,7 +88,8 @@ physMake('variateur', {
   notes: (S, K) => (K.sat ? '<p class="pm-warn">La consigne dépasse la porteuse : le bras reste bloqué en haut ou en bas, la tension plafonne et le courant se déforme. Il faut ralentir, défluxer, ou gagner 15 % avec l’harmonique 3.</p>' : '')
     + (S.fs <= 2 ? '<p class="pm-note">À ' + S.fs + ' kHz, l’ondulation est forte et le moteur siffle (on l’entend : c’est dans la bande audible). Les variateurs de robots découpent plutôt entre 4 et 16 kHz.</p>' : ''),
   text: {
-    voir: () => `<p>Le variateur redresse le secteur en une tension continue (le <b>bus</b>, ici 310 V), puis la découpe avec <b>six transistors</b>, deux par phase.</p>
+    voir: () => `<p><b>Modèle 3D</b> : suis les flèches blanches. Le courant part de la barre à laquelle la phase est reliée, traverse le transistor <b>allumé</b> et va au moteur, ou en revient.</p>
+      <p>Le variateur redresse le secteur en une tension continue (le <b>bus</b>, ici 310 V), puis la découpe avec <b>six transistors</b>, deux par phase.</p>
       <ul><li>Dans chaque bras, un seul transistor conduit à la fois : celui du haut relie la phase au +, celui du bas au −. La phase ne voit donc que <b>tout ou rien</b>.</li>
       <li><b>Graphe du haut</b> : la règle du jeu. Une porteuse en triangle (grise) monte et descend des milliers de fois par seconde. Tant que la consigne d’une phase est au-dessus, son transistor du haut conduit. Une consigne haute donne des créneaux larges : c’est la <b>modulation de largeur d’impulsion</b> (MLI).</li>
       <li><b>Graphe du milieu</b> : la tension réelle de la phase U, en créneaux, et sa moyenne glissante : une sinusoïde.</li>

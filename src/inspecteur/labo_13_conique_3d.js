@@ -17,7 +17,7 @@ function bvRoue(n, r, h, sg, demi) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); return l3Lisse(g, 38);
 }
 PHYS_LABS.conique.m3 = {
-  R: 2.1, tgt: [-0.1, -0.1, 0], view: '2', dir: { non: [0.2, 0.72, 2.2] },
+  R: 2.1, L: 3.1, tgt: [-0.1, -0.1, 0], view: '2', dir: { non: [0.2, 0.72, 2.2] },
   build(G) {
     const sc = G.sc, mm = 26, V = (nom, o) => l3Vrai(nom, Object.assign({ mm }, o)), rx = g => g.rotateY(Math.PI / 2), ry = g => g.rotateX(-Math.PI / 2), M = l3Mesh;       // rx : axe z → x ; ry : axe z → y
     const A = { x: V('acier', { ax: 'x' }), y: V('acier', { ax: 'y' }), rx: V('acier_rectifie', { ax: 'x' }), ry: V('acier_rectifie', { ax: 'y' }), d: V('acier_sombre'), vis: V('acier_brunit'), alu: V('anodise'), f: V('fonte', { c: '#9AA2AA' }) };

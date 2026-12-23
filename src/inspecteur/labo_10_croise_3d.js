@@ -7,7 +7,7 @@
 // Montage de comparaison : un arbre sur deux roulements à billes écartés de e, dans un fourreau.
 const xrY = g => g.rotateX(-Math.PI / 2);                                       // axe z → axe y
 PHYS_LABS.croise.m3 = {
-  R: 1.0, tgt: [0.1, 0.0, 0], view: '3d', cut: 'quart', cuts: [['quart', 'Bague ouverte'], ['mid', 'Coupe complète'], ['non', 'Entier']],
+  R: 1.0, L: 1.3, tgt: [0.1, 0.0, 0], view: '3d', cut: 'quart', cuts: [['quart', 'Bague ouverte'], ['mid', 'Coupe complète'], ['non', 'Entier']],
   planes: { quart: [[1, 0, 0, 0], [0, 0, 1, 0]], mid: [[1, 0, 0, 0], [0, 0, 1, 0]] }, dir: { quart: [1.35, 1.2, 2.3], mid: [1.35, 1.0, 2.3], non: [1.35, 1.2, 2.3] },
   build(G) {
     const sc = G.sc, P = xrProf(), mm = 42.5, lat = (Q, ch) => xrY(l3Lathe(Q, 96, ch)), box = (r0, z0, r1, z1) => [[r0, z0], [r1, z0], [r1, z1], [r0, z1]];

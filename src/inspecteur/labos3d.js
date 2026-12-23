@@ -1,6 +1,6 @@
 // ----- Labos de physique : socle des modèles 3D -----
 // Un labo fabriqué par physMake reçoit son modèle 3D par PHYS_LABS[id].m3 = { … } (fichiers labo_N_nom_3d.js, chargés juste après le labo) :
-//   R        rayon de la sphère qui contient le modèle (cadrage) ; tgt [x, y, z] point visé ; dir { non, quart, mid } direction de la caméra selon la coupe (non : vue de départ, toujours donnée)
+//   R        rayon de la sphère qui contient le modèle (cadrage) ; L : demi-largeur, si le modèle est plus large que haut ; tgt [x, y, z] point visé ; dir { non, quart, mid } direction de la caméra selon la coupe (non : vue de départ, toujours donnée)
 //   view     vue de départ : '3d' (modèle seul), '2' (modèle et schéma), '2d' ; cuts [[clé, libellé]…] coupes proposées (clés non, quart, mid) ; cut : celle de départ
 //   planes   { quart: [[nx, ny, nz, c], [nx, ny, nz, c]], mid: […] } plans de coupe si l'axe du modèle n'est pas z (ce qui est enlevé : n·P > c pour les deux)
 //   build(G) ajoute les pièces à G.sc (matériaux l3Mat : coupés, section peinte à plat ; l3Plain : jamais coupés) et range ce qui bouge dans G
@@ -163,7 +163,7 @@ function l3Cut(M, cut) {
   else { P[0].normal.set(-1, 0, 0); P[1].normal.set(0, -1, 0); P[0].constant = P[1].constant = cut === 'quart' ? 0 : far; }
 }
 function l3Fit() {
-  const lab = L3.lab; if (!lab || !L3.w || !L3.h) return; const M = lab.m3, G = M.G, a = L3.w / Math.max(1, L3.h), d = M.R / Math.tan(15 * DEG) / Math.min(1, a * 0.95);
+  const lab = L3.lab; if (!lab || !L3.w || !L3.h) return; const M = lab.m3, G = M.G, a = L3.w / Math.max(1, L3.h), d = Math.max(M.R, (M.L || M.R) / (a * 0.95)) / Math.tan(15 * DEG);
   const dir = M.dir[lab.S.cut] || M.dir.non, t = M.tgt;
   G.cam.position.set(dir[0], dir[1], dir[2]).normalize().multiplyScalar(d).add(L3.v.set(t[0], t[1], t[2])); G.cam.lookAt(t[0], t[1], t[2]);
   if (L3.ctl) { L3.ctl.target.set(t[0], t[1], t[2]); L3.ctl.minDistance = d * 0.35; L3.ctl.maxDistance = d * 2.2; L3.ctl.update(); } L3.user = false;
@@ -253,6 +253,7 @@ function l3Noms(lab, K, w, h) {
   const [bg, bd] = l3Bords(G, w, L3.vue !== vue); L3.vue = vue;
   const t = M.tgt; v.set(t[0], t[1], t[2]).project(G.cam); const cx = (v.x + 1) / 2 * w, it = [];
   N.forEach(([txt, P], i) => {
+    if (w < 760 && txt.includes(' : ') && !/gross/.test(txt)) txt = txt.slice(0, txt.indexOf(' : '));      // vue étroite : le nom seul, pas son explication (un grossissement reste toujours écrit)
     const e = L3.els[i]; if (e.t !== txt) { e.el.textContent = txt; e.t = txt; e.w = e.el.offsetWidth; }
     v.copy(P).project(G.cam); const vis = v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02;
     e.el.hidden = !vis; e.ln.style.display = e.dot.style.display = vis ? '' : 'none';

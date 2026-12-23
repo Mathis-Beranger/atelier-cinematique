@@ -11,8 +11,8 @@
 // Les fichiers labo_*.js en définissent un chacun ; outils/construire.py les concatène après celui-ci (ordre : src/page.html).
 const PM_KT = 1.5 * PM.p * PM.psi;                                    // constante de couple du servomoteur du labo 1 : 0,318 N·m par ampère crête
 const AMIN = Math.PI / 10800;                                         // une minute d'angle, en radians
-const physTxt = (x, s, px, py, col, C, sz = 12, al = 'center', wt = 600) => { x.fillStyle = col; x.font = `${wt} ${sz}px ${C.font}`; x.textAlign = al; x.textBaseline = 'middle'; x.fillText(s, px, py); };
-const physTime = u => v => Math.abs(v) < 1e-9 ? 'maintenant' : fr(v, Math.abs(v) < 10 && v % 1 ? 1 : 0) + ' ' + u;
+const physTxt = (x, s, px, py, col, C, sz = 12, al = 'center', wt = 600) => { sz = Math.max(12, sz); x.fillStyle = col; x.font = `${wt} ${sz}px ${C.font}`; x.textAlign = al; x.textBaseline = 'middle'; x.fillText(s, px, py); };
+const physTime = u => Object.assign(v => Math.abs(v) < 1e-9 ? 'maintenant' : fr(v, v % 1 ? 1 : 0) + ' ' + u, { rond: true });      // rond : l'axe accepte des graduations rondes
 // Historique glissant pour les grandeurs simulées pas à pas : push(t, [v0, v1…]) ; pts(i, maintenant, k) → [[(t − maintenant)·k, v]…]
 function physHist(W) {
   return { W, t: [], v: [],
@@ -21,6 +21,7 @@ function physHist(W) {
     clear() { this.t.length = 0; this.v.length = 0; } };
 }
 // Graphe : séries f(x) ou pts, axes x0..x1 et y0..y1 (ou ±y), curseur vertical en cur (défaut : bord droit), limites en pointillé rouge
+const physPas = (d, n) => { const p = 10 ** Math.floor(Math.log10(d / n)), s = [1, 2, 2.5, 5, 10].map(k => k * p).find(v => d / v <= n + 1e-6); let q = 0; while (q < 6 && Math.abs(s * 10 ** q - Math.round(s * 10 ** q)) > 1e-6) q++; return [s, q]; };      // pas rond d'au plus n intervalles sur d, et ses décimales
 function physPlot(G, o, C) {
   const { x, w, h } = G, l = 48, r = 12, b = 22, pw = w - l - r;
   x.clearRect(0, 0, w, h); const tit = o.t + (o.u ? ' (' + o.u + ')' : ''); let t = physHead(x, w, r, tit, o.s, C), hy = 13;
@@ -30,13 +31,13 @@ function physPlot(G, o, C) {
   const X = v => l + pw * (v - x0) / (x1 - x0), Y = v => t + ph * (1 - clamp((v - y0) / (y1 - y0), -0.05, 1.05));
   if (o.hr) { x.font = `700 12px ${C.font}`; x.fillStyle = o.hr[1]; x.textAlign = 'right'; x.textBaseline = 'middle'; x.fillText(o.hr[0], w - r, hy); }
   (o.zones || []).forEach(([a, b2, c]) => { const u = X(Math.max(a, x0)), v = X(Math.min(b2, x1)); if (v > u) { x.fillStyle = c; x.fillRect(u, t, v - u, ph); } });
-  const dy = y1 - y0, dd = dy < 0.5 ? 2 : dy < 12 ? 1 : 0;
-  x.strokeStyle = C.line; x.lineWidth = 1; x.fillStyle = C.mute; x.textAlign = 'right';
-  for (let k = 0; k <= 4; k++) { const v = y0 + dy * k / 4, yy = Y(v); x.globalAlpha = Math.abs(v) < dy * 1e-6 ? 1 : 0.55; physSeg(x, l, yy, w - r, yy); x.globalAlpha = 1; x.fillText(fr(v, dd), l - 6, yy); }
-  if (y0 < 0 && y1 > 0 && (-y0 / dy * 4) % 1 > 1e-6) { physSeg(x, l, Y(0), w - r, Y(0)); }
-  const dx = x1 - x0, xd = dx < 0.5 ? 2 : dx < 12 ? 1 : 0; x.textBaseline = 'top';
-  // graduations de l'axe x (trois seulement sur un graphe étroit)
-  for (let k = 0; k <= 4; k += pw < 330 ? 2 : 1) { const v = x0 + dx * k / 4; x.textAlign = k === 0 ? 'left' : k === 4 ? 'right' : 'center'; x.fillText(o.xf ? o.xf(v) : fr(v, xd) + (o.xu ? ' ' + o.xu : ''), X(v) + (k === 4 ? 4 : k === 0 ? -4 : 0), h - b + 5); }
+  // Graduations rondes (1, 2, 2,5 ou 5 × 10ⁿ), écrites avec le nombre de décimales qu'il leur faut : 0,25 n'est jamais arrondi à 0,3
+  const dy = y1 - y0, [sy, ddy] = physPas(dy, ph < 90 ? 3 : 5); x.font = `600 12px ${C.font}`; x.strokeStyle = C.line; x.lineWidth = 1; x.fillStyle = C.mute; x.textAlign = 'right'; x.textBaseline = 'middle';
+  for (let k = Math.ceil(y0 / sy - 1e-6); k * sy <= y1 + sy * 1e-6; k++) { const yy = Y(k * sy); x.globalAlpha = k ? 0.55 : 1; physSeg(x, l, yy, w - r, yy); x.globalAlpha = 1; x.fillText(fr(k * sy, ddy), l - 6, yy); }
+  const dx = x1 - x0, L = [], libre = !o.xf || o.xf.rond; x.textBaseline = 'top';
+  if (libre) { const [sx, ddx] = physPas(dx, pw < 330 ? 4 : 6); for (let k = Math.ceil(x0 / sx - 1e-6); k * sx <= x1 + sx * 1e-6; k++) L.push([k * sx, o.xf ? o.xf(k * sx) : fr(k * sx, ddx) + (o.xu ? ' ' + o.xu : '')]); }
+  else for (let k = 0; k <= 4; k += pw < 330 ? 2 : 1) { const v = x0 + dx * k / 4; L.push([v, o.xf(v)]); }
+  let fin = w; for (let k = L.length - 1; k >= 0; k--) { const tw = x.measureText(L[k][1]).width, X0 = clamp(X(L[k][0]) - tw / 2, l - 6, w - r + 4 - tw); if (X0 + tw > fin - 8) continue; fin = X0; x.textAlign = 'left'; x.fillText(L[k][1], X0, h - b + 5); }      // de droite à gauche, sans chevauchement
   if (o.lim) { x.setLineDash([3, 4]); x.strokeStyle = '#C4262C'; o.lim.forEach(v => { if (v < y0 || v > y1) return; physSeg(x, l, Y(v), w - r, Y(v)); }); x.setLineDash([]);
     if (o.limT && o.lim[0] >= y0 && o.lim[0] <= y1) { x.fillStyle = '#C4262C'; x.textAlign = 'left'; x.textBaseline = 'bottom'; x.fillText(o.limT, l + 4, Y(o.lim[0]) - 2); } }
   x.save(); x.beginPath(); x.rect(l - 1, t - 6, pw + 6, ph + 12); x.clip();
@@ -85,6 +86,8 @@ function physMake(id, D) {
           <div class="pm-txt pm-card"><div class="seg ic-seg pm-tabs"><button type="button" data-tab="voir">Ce que tu vois</button><button type="button" data-tab="lois">Les lois</button><button type="button" data-tab="robot">Dans le robot</button></div>
           <div class="pm-tx"></div></div></div></div>`;
       const root = box.firstElementChild;
+      // Première ouverture : si le modèle et le schéma devaient se serrer côte à côte (fenêtre moyenne) ou sur un téléphone, le modèle 3D seul, en grand
+      if (!S.vu) { S.vu = true; const v = root.querySelector('.pm-vw'); if (S.view === '2' && (INSP_TEL.matches || (v.clientWidth > v.clientHeight * 1.25 && v.clientWidth < 900))) { S.view = '3d'; root.querySelector('.pm-coupe').dataset.v = '3d'; } }
       root.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.k; if (!k) return; S[k] = +e.target.value; S.pi = null; if (D.change) D.change(S, k); this.sync(); });
       root.addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b) return; const d = b.dataset, m = b.parentElement.dataset.m;
@@ -172,3 +175,26 @@ function lbArm(x, P, C, o = {}) {
   if (o.pen !== false) { physDisc(x, P[n][0], P[n][1], w * 0.24, C.encre); }
   x.restore();
 }
+// Tests des labos (joués par selfTestEcran) : graduations justes, sens de l'hystérésis, signe du retard, modèles 3D sains, curseurs bien rangés
+TESTS_ECRAN.push(add => {
+  const t = [[1, 4], [1.6, 4], [0.05, 5], [50, 5], [205, 4], [2.8, 5]].map(([d, n]) => { const [s, q] = physPas(d, n); return d / s <= n + 1e-6 && Math.abs(+s.toFixed(q) - s) < 1e-12 && [1, 2, 2.5, 5, 10].some(k => Math.abs(s / 10 ** Math.floor(Math.log10(s) + 1e-9) - k) < 1e-6); });
+  add('Labos : graduations rondes, écrites sans arrondi', t.every(Boolean), physPas(1, 4).join(' à ') + ' décimales pour 0 à 1');
+  if (!T.ok) return;
+  const on = INSP.on, L0 = PHYS.on ? PHYS.lab.id : null, mem = {};
+  try {
+    if (!on) inspOpen(cur);
+    const ouvre = k => { mem[k] = mem[k] || { S: PHYS_LABS[k].S }; physOpen(k, inspPhysCtx(null)); return PHYS_LABS[k]; };
+    // Boucle d'hystérésis : le travail du couple sur un cycle fermé est perdu (positif), et à couple nul la torsion garde le signe du couple qu'on vient de lâcher
+    { const L = ouvre('hd'), S = L.S; Object.assign(S, { alt: 'oui', T: 14, n: 600, td: 0 }); let E = 0, a = null, r = 0; for (let k = 0; k < 600; k++) { L.frame(1 / 60, k); const c = S.tr[S.tr.length - 1]; if (k > 200) { if (a) { E += (c[0] + a[0]) / 2 * (c[1] - a[1]); if (a[0] > 0 && c[0] <= 0) r = c[1]; } a = c; } }
+      add('Labo harmonique : la boucle d’hystérésis dissipe de l’énergie', E > 0 && r > 1 && r < 2, 'travail ' + E.toFixed(0) + ' N·m·′, torsion résiduelle ' + r.toFixed(2) + '′'); }
+    { const L = ouvre('courroie'), lire = C => { L.S.Cm = C; L.S.T0 = 40; L.sync(); return [...$('physB').querySelectorAll('.pm-val span')].map(e => e.textContent).find(s => /de la poulie menée/.test(s)); }, p = lire(0.3), m = lire(-0.3);
+      add('Labo courroie : la poulie menée est en retard quand le moteur tire', /^Retard/.test(p) && /^Avance/.test(m), p + ' ; couple inversé : ' + m); }
+    // Modèles 3D : aucune cote invalide, un coût borné ; curseurs : la valeur reste dans sa colonne
+    let tri = 0, pire = '', faux = [], range = [];
+    Object.keys(PHYS_LABS).forEach(k => { const L = ouvre(k); for (let i = 0; i < 2; i++) L.frame(0.016, performance.now() + i * 16);
+      const sc = k === 'servo' ? PM3V.G.sc : L.m3.G.sc; let n = 0; sc.traverse(o => { const g = o.isMesh && o.geometry, p = g && g.attributes.position; if (!p) return; if (p.array.some(v => !isFinite(v))) faux.push(k); n += (g.index ? g.index.count : p.count) / 3 * (o.isInstancedMesh ? o.count : 1); }); if (n > tri) { tri = n; pire = k; }
+      const c = $('physB').querySelector('.pm-ctl-l'), d = c.getBoundingClientRect().right; if ([...c.querySelectorAll('output')].some(e => e.getBoundingClientRect().right > d + 1.5)) range.push(k); });
+    add('Labos : modèles 3D sans cote invalide, moins de 120 000 triangles', !faux.length && tri < 120000, faux.length ? faux.join(', ') : 'le plus lourd : ' + pire + ', ' + frInt(tri) + ' triangles');
+    add('Labos : la valeur d’un curseur reste dans sa colonne', !range.length, range.join(', ') || Object.keys(PHYS_LABS).length + ' labos');
+  } finally { Object.keys(mem).forEach(k => { PHYS_LABS[k].S = mem[k].S; }); if (L0 && on) physOpen(L0, inspPhysCtx(null)); else physClose(); if (!on) inspClose(); }
+});

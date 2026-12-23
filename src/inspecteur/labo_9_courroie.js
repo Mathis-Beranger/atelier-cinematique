@@ -116,13 +116,13 @@ physMake('courroie', {
     return [
       { t: 'Tension des deux brins selon le couple', u: 'N', y0: 0, y1: 400, x0: -1.5, x1: 1.5, xu: 'N·m', cur: S.Cm, s: [{ c: C.dark ? LB.f : '#C99700', n: 'brin tendu', lw: 3, f: v => crLoad(g, v, S.T0).Tt }, { c: LB.vio, n: 'brin mou', lw: 3, f: v => crLoad(g, v, S.T0).Tm }],
         lim: [CR.Tadm], limT: 'tension admissible de la courroie' },
-      { t: 'Retard de la poulie menée selon le couple', u: 'min d’angle', y: dy, x0: -1.5, x1: 1.5, xu: 'N·m', cur: S.Cm, s: [{ c: LB.out, n: 'écart d’angle', lw: 3, f: v => crLoad(g, v, S.T0).dth / AMIN }] },
+      { t: 'Retard de la poulie menée selon le couple', u: 'min d’angle', y: dy, x0: -1.5, x1: 1.5, xu: 'N·m', cur: S.Cm, s: [{ c: LB.out, n: 'retard (négatif : avance)', lw: 3, f: v => -crLoad(g, v, S.T0).dth / AMIN }] },
       { t: 'Brin du haut pincé : ' + frInt(K.fh) + ' Hz', u: 'mm', y: 1.6, x0: 0, x1: 40, xu: 'ms', cur: clamp(Math.max(S.tpk, 0) * 1000, 0, 40),
         s: [{ c: C.ink, n: 'déplacement du milieu du brin', lw: 2.5, f: t => 1.5 * Math.exp(-t / 1000 / CR.tau) * Math.sin(2 * Math.PI * K.fh * t / 1000) }] },
     ];
   },
   vals: (S, K) => [['Rapport Z₂ / Z₁', `${S.Z2} / ${CR.Z1} = ${fr(K.i, 2)}`], ['Poulie menée', frInt(S.n / K.i) + ' tr/min · ' + fr(S.Cm * K.i, 2) + ' N·m'], ['Effort utile T<sub>e</sub> = 2·C / d₁', frInt(K.Te) + ' N'],
-    ['Brin tendu · brin mou', frInt(K.Tt) + ' · ' + frInt(K.Tm) + ' N', K.slack || K.Tt > CR.Tadm], ['Retard de la poulie menée', fr(K.dth / AMIN, 1) + ' min d’angle'], ['Effort sur les arbres', frInt(K.Fa) + ' N', K.Fa > CR.Fr],
+    ['Brin tendu · brin mou', frInt(K.Tt) + ' · ' + frInt(K.Tm) + ' N', K.slack || K.Tt > CR.Tadm], [K.dth > 0 ? 'Avance de la poulie menée' : 'Retard de la poulie menée', fr(Math.abs(K.dth) / AMIN, 1) + ' min d’angle'], ['Effort sur les arbres', frInt(K.Fa) + ' N', K.Fa > CR.Fr],
     ['Fréquence du brin au repos', frInt(K.f0) + ' Hz'], ['Dents sautées', S.saut ? Math.abs(S.saut) + ' (' + fr(Math.abs(S.saut) * 360 / S.Z2, 1) + '°)' : 'aucune', !!S.saut]],
   notes: (S, K) => (K.slack ? `<p class="pm-warn">T<sub>e</sub> = ${frInt(Math.abs(K.Te))} N dépasse 2·T₀ = ${2 * S.T0} N : le brin mou n’a plus de tension, les dents montent sur celles de la poulie et sautent. Le rapport reste exact, mais l’axe est décalé pour toujours : il faut le recaler.</p>` : '')
     + (K.Tt > CR.Tadm ? `<p class="pm-warn">Le brin tendu dépasse la tension de travail admissible du catalogue (${CR.Tadm} N) : l’âme fatigue, les dents se cisaillent.</p>` : '')
