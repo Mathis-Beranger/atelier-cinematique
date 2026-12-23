@@ -49,7 +49,7 @@ PHYS_LABS.codeur.m3 = {
     G.rot.rotation.z = S.th; G.sheet.visible = !!S.show.lum;
     G.cells.forEach((o, i) => {
       let r, a, v, on = true, w = clamp(p * 0.36, 0.03, 0.16);
-      if (i < 2) { r = 0.918; a = CD.aA + (i ? -1 : 1) * p / 8; v = (1 + Math.cos(K.ph + (i ? -1 : 1) * S.N * p / 8)) / 2; a -= i ? ex * p : 0; }      // un pas entier de plus : même signal
+      if (i < 2) { r = 0.918; a = CD.aA + (i ? p / 8 : -p / 8 - ex * p); v = (1 + (i ? Math.sin(K.ph) : Math.cos(K.ph))) / 2; }      // un pas entier de plus : même signal
       else { const j = i - 2; on = abs; r = 0.82 - (CD.nb - 1 - j) * 0.085 - 0.035; a = CD.aA + (j - 2.5) * 0.5 * DEG; v = K.ab.w >> j & 1; w = 0.07; }
       o.g.visible = on; if (!on) return;
       const px = r * Math.cos(a), py = r * Math.sin(a), h = i < 2 ? 0.1 : 0.05;
@@ -58,7 +58,7 @@ PHYS_LABS.codeur.m3 = {
   },
   noms(S, K, G) {
     const abs = S.mode !== 'inc', c = G.cells, N = [['Lampe et sa lentille', V3(0.12, abs ? 0.6 : 0.98, 0.5)], ['Disque de verre gravé', V3(-0.72, -0.6, 0.02)], ['Trait de chrome : il cache la lumière', V3(-0.918 * Math.cos(0.5), 0.918 * Math.sin(0.5), 0.02)],
-      ['Cellules A et B', V3(c[1].g.position.x, c[1].g.position.y, -0.5)], ['Carte de lecture', V3(0.3, 0.55, -0.54)], ['Arbre du moteur', V3(0.05, -0.05, 0.2)]];
+      ['Cellules A et B', V3(c[0].g.position.x, c[0].g.position.y, -0.5)], ['Carte de lecture', V3(0.3, 0.55, -0.54)], ['Arbre du moteur', V3(0.05, -0.05, 0.2)]];
     if (abs) N.push(['Six pistes du code : un mot de 6 bits', V3(-0.4, 0.45, 0.02)]);
     return N;
   },

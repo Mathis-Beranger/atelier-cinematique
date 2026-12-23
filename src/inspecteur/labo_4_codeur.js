@@ -1,14 +1,15 @@
 // ===== Labo : codeur optique (incrémental et absolu) =====
-// Piste incrémentale de N traits : deux photodiodes décalées d'un quart de période donnent A = cos φ et B = sin φ, φ = N·θ (quadrature).
+// Piste incrémentale de N traits : deux photodiodes décalées d'un quart de période donnent A = cos φ et B = sin φ, φ = N·(θ − π/2) + π/4 (quadrature).
+// Lumière en a : cos N·(a − θ) ; la cellule A est en π/2 − p/8, la cellule B en π/2 + p/8 (p : pas) : quand le disque tourne dans le sens + (θ croît), A est devant B.
 // Comptage × 4 sur les fronts, puis interpolation : φ = atan2(B, A), découpé en 2^b pas. Défauts de signal (décalage, gain, phase) : la figure
 // de Lissajous n'est plus un cercle centré et l'angle interpolé porte une erreur périodique. Pistes absolues : 6 bits, code Gray ou binaire pur,
 // lues par des cellules légèrement désalignées (0,5° par piste) : le binaire donne de faux codes aux transitions, pas le Gray.
 const CD = { nb: 6, Te: 125e-6, aA: Math.PI / 2 };
 const cdDef = S => ({ oa: 0.16 * S.d, ob: -0.11 * S.d, ga: 0.14 * S.d, pe: 14 * DEG * S.d });
-const cdAB = (S, th) => { const D = cdDef(S), ph = S.N * (CD.aA - th); return { ph, A: D.oa + (1 + D.ga) * Math.cos(ph), B: D.ob + Math.sin(ph + D.pe) }; };
+const cdAB = (S, th) => { const D = cdDef(S), ph = S.N * (th - CD.aA) + Math.PI / 4; return { ph, A: D.oa + (1 + D.ga) * Math.cos(ph), B: D.ob + Math.sin(ph + D.pe) }; };
 const cdWrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 // Angle mesuré par la voie incrémentale : phase interpolée, quantifiée, ramenée en angle mécanique ; renvoie l'erreur en degrés
-function cdErrInc(S, th) { const { ph, A, B } = cdAB(S, th), q = 2 * Math.PI / (4 * 2 ** S.b), pm = ph + cdWrap(Math.atan2(B, A) - ph), pq = (Math.floor(pm / q) + 0.5) * q; return -(pq - ph) / S.N / DEG; }
+function cdErrInc(S, th) { const { ph, A, B } = cdAB(S, th), q = 2 * Math.PI / (4 * 2 ** S.b), pm = ph + cdWrap(Math.atan2(B, A) - ph), pq = (Math.floor(pm / q) + 0.5) * q; return (pq - ph) / S.N / DEG; }
 // Mot lu sur les pistes absolues (cellule j décalée de (j − 2,5) × 0,5°), position décodée et erreur en degrés
 function cdAbs(S, th) {
   const n = 1 << CD.nb, gray = S.mode === 'gray'; let w = 0;
@@ -36,7 +37,7 @@ physMake('codeur', {
   step(S, dt) { S.th += S.n * 2 * Math.PI / 60 * dt; },
   calc(S) {
     const s = cdAB(S, S.th), k = 4 * 2 ** S.b, res = S.mode === 'inc' ? S.N * k : 1 << CD.nb, ab = cdAbs(S, S.th);
-    return Object.assign(s, { k, res, pas: 360 / res, f: S.N * Math.abs(S.n) / 60, ab, err: S.mode === 'inc' ? cdErrInc(S, S.th) : ab.err, cnt: Math.floor(-(s.ph - S.N * CD.aA) / (2 * Math.PI / k)), dn: 60 / (res * CD.Te) });
+    return Object.assign(s, { k, res, pas: 360 / res, f: S.N * Math.abs(S.n) / 60, ab, err: S.mode === 'inc' ? cdErrInc(S, S.th) : ab.err, cnt: Math.floor(s.ph * k / (2 * Math.PI)) - Math.floor((Math.PI / 4 - S.N * CD.aA) * k / (2 * Math.PI)), dn: 60 / (res * CD.Te) });
   },
   scene(x, w, h, S, K, C) {
     const Rd = Math.min(w * 0.44, h * 0.4), cx = w / 2, cy = h * 0.56, [st, ed, dk] = lbSteel(C), abs = S.mode !== 'inc', th = S.th, chrome = C.dark ? '#1D2228' : '#3A414A';
@@ -59,8 +60,8 @@ physMake('codeur', {
       if (S.show.lum && v > 0.02) { const g = x.createRadialGradient(px, py, 0, px, py, rr * 3.2); g.addColorStop(0, `rgba(242,184,7,${0.75 * v})`); g.addColorStop(1, 'rgba(242,184,7,0)'); physDisc(x, px, py, rr * 3.2, g); }
       x.beginPath(); x.arc(px, py, rr, 0, 2 * Math.PI); if (v > 0.5) { x.fillStyle = '#F2B807'; x.fill(); } x.strokeStyle = col; x.lineWidth = 2.5; x.stroke(); return [px, py]; };
     x.strokeStyle = C.ink; x.globalAlpha = 0.5; x.lineWidth = 1; x.strokeRect(cx - Rd * 0.13, cy - Rd * 1.04, Rd * 0.26, Rd * (abs ? 0.78 : 0.24)); x.globalAlpha = 1;
-    const qA = cell(0.918, CD.aA + p / 8, (1 + Math.cos(K.ph + S.N * p / 8)) / 2, PM_COL.U), qB = cell(0.918, CD.aA - p / 8, (1 + Math.cos(K.ph - S.N * p / 8)) / 2, PM_COL.V);
-    if (S.show.noms) { physTxt(x, 'A', qA[0] - 16, qA[1] - 16, PM_COL.U, C, 13, 'center', 800); physTxt(x, 'B', qB[0] + 16, qB[1] - 16, PM_COL.V, C, 13, 'center', 800); }
+    const qA = cell(0.918, CD.aA - p / 8, (1 + Math.cos(K.ph)) / 2, PM_COL.U), qB = cell(0.918, CD.aA + p / 8, (1 + Math.sin(K.ph)) / 2, PM_COL.V);
+    if (S.show.noms) { physTxt(x, 'A', qA[0] + 16, qA[1] - 16, PM_COL.U, C, 13, 'center', 800); physTxt(x, 'B', qB[0] - 16, qB[1] - 16, PM_COL.V, C, 13, 'center', 800); }
     const ink = C.encre;
     if (abs) for (let j = 0; j < CD.nb; j++) cell(0.785 - (CD.nb - 1 - j) * 0.085, CD.aA + (j - 2.5) * 0.5 * DEG, K.ab.w >> j & 1, C.ink);
     // Ce que lit l'électronique
@@ -91,7 +92,7 @@ physMake('codeur', {
   text: {
     voir: (S) => `<p><b>Modèle 3D</b> : la lumière traverse le verre, un trait de chrome l’arrête. Cellule allumée ou éteinte : c’est tout ce que lit le codeur.</p>
       <p>Le disque de verre est collé sur l’arbre du moteur. Une lampe l’éclaire d’un côté ; de l’autre, des cellules reçoivent la lumière quand un trait de chrome ne la cache pas.</p>
-      <ul><li><b>Piste extérieure</b> : ${S.N} traits réguliers. Deux cellules <b>A</b> et <b>B</b>, écartées d’un quart de trait, donnent deux signaux décalés d’un quart de période (graphe du haut). Lequel est en avance ? Cela donne le <b>sens</b>.</li>
+      <ul><li><b>Piste extérieure</b> : ${S.N} traits réguliers. Deux cellules <b>A</b> et <b>B</b>, écartées d’un quart de trait, donnent deux signaux décalés d’un quart de période (graphe du haut). Lequel est en avance ? Cela donne le <b>sens</b> : A devant B dans le sens +, B devant A dans l’autre.</li>
       <li><b>Lissajous</b> (graphe du milieu) : B tracé en fonction de A. Le point fait un tour de cercle à chaque trait. Son angle sur le cercle, c’est la position <b>à l’intérieur</b> d’un trait.</li>
       <li><b>Lecture absolue</b> : six pistes de plus, lues ensemble, forment un mot de 6 bits qui désigne un secteur parmi 64, dès la mise sous tension, sans avoir à tourner.</li></ul>
       <p>Monte « Interpolation » : l’erreur en dents de scie (graphe du bas) rétrécit. Monte « Défauts du signal » : le cercle se décentre et s’écrase, et une ondulation apparaît que l’interpolation ne peut pas enlever.</p>
