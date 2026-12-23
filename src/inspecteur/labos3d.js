@@ -15,7 +15,7 @@ const l3Plain = (hex, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ 
 const l3Glow = (hex, k = 0.45) => l3Plain(hex, { emissive: pmLin(hex), emissiveIntensity: k, roughness: 0.4, side: THREE.DoubleSide });
 // ----- Vraies matières : celles des organes de l'atelier (ORG_FINI : réflectances mesurées ; GRAIN : tournage, rectification, tôles… ; 09_scene.js) -----
 // l3Vrai(nom, o) : nom d'une matière de L3_FINI ou d'ORG_FINI ; o = { mm (millimètres par unité du modèle, pour l'échelle du grain), ax (axe de révolution de
-// la pièce : 'x', 'y' ou 'z'), sec (couleur de la section, si la pièce est coupée par les plans du labo), c (couleur, pour une peinture) }
+// la pièce : 'x', 'y' ou 'z'), sec (couleur de la section, si la pièce est coupée par les plans du labo ; plans : d'autres plans que L3.planes), c (couleur, pour une peinture) }
 // La couleur d'un rôle (entrée, sortie…) passe par un liseré, une flèche ou la section ; la pièce, elle, garde sa matière.
 const L3_FINI = {
   cuivre: { F: [0.89, 0.62, 0.53], r: 0.3, m: 1, env: 1, g: 'brosse' }, laiton: { F: [0.86, 0.78, 0.5], r: 0.3, m: 1, env: 1, g: 'tourne' }, cuivre_emaille: { F: [0.72, 0.3, 0.12], r: 0.3, m: 1, env: 1, g: 'fil' },
@@ -24,14 +24,15 @@ const L3_FINI = {
   silicone: { c: '#C9A78D', r: 0.7, m: 0, env: 0.7, g: 'moule' }, pcb: { c: '#14532E', r: 0.42, m: 0, env: 1.1, g: 'moule' }, papier: { c: '#EFEDE7', r: 0.92, m: 0, env: 0.4 },
 };
 function l3Vrai(nom, o = {}) {
-  const f = L3_FINI[nom] || ORG_FINI[nom], g = f.g || ORG_GRAIN[nom], base = { metalness: f.m, roughness: f.r }, m = o.sec ? pmMat(o.sec, base, { k: 'v' }, L3.planes) : l3Plain('#FFFFFF', base);
+  const f = L3_FINI[nom] || ORG_FINI[nom], g = f.g || ORG_GRAIN[nom], base = { metalness: f.m, roughness: f.r }, m = o.sec ? pmMat(o.sec, base, { k: 'v' }, o.plans || L3.planes) : l3Plain('#FFFFFF', base);
   if (o.c || f.c) m.color.copy(pmLin(o.c || f.c)); else m.color.setRGB(...f.F);
-  m.userData.envL = 0.75 * f.env; m.userData.cle = o.sec ? 'pm3v' : 'l3v';
+  m.userData.envL = 0.8 * f.env; m.userData.cle = o.sec ? 'pm3v' : 'l3v';
   if (g && T.renderer.capabilities.isWebGL2) {                                  // le grain est écrit en mm, autour de l'axe z : repère de la pièce ramené à cela
     const k = o.mm || 50, G3 = new THREE.Matrix3(), u = { value: G3 };
     if (o.ax === 'x') G3.set(0, k, 0, 0, 0, k, k, 0, 0); else if (o.ax === 'y') G3.set(0, 0, k, k, 0, 0, 0, k, 0); else G3.set(k, 0, 0, 0, k, 0, 0, 0, k);
     grainer(m, g); const avant = m.onBeforeCompile;
-    m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r); sh.uniforms.l3G = u;
+    m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r); sh.uniforms.l3G = u; sh.uniforms.grainA.value.z /= k;           // hauteur du relief : dans l'unité du modèle
+     
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat3 l3G;').replace('vGrain = grainP.w > 0.5 ? position : grainP.xyz;', 'vGrain = l3G * position;').replace('vGrainN = grainP.w > 0.5 ? normal : grainN.xyz;', 'vGrainN = normalize( l3G * normal );'); };
     const cle = m.userData.cle; m.customProgramCacheKey = () => cle + '|l3';
   }
@@ -211,7 +212,14 @@ function l3Render(lab, K, dt) {
   R.render(G.sc, G.cam); R.setClearColor(L3.cc, ca);
   l3Noms(lab, K, w, h);
 }
-// Noms : à gauche ou à droite du modèle, sur une colonne, reliés à leur point par un trait
+// Bords gauche et droit de la silhouette du modèle à l'écran (px) : boîtes des pièces opaques visibles ; ils ne se resserrent pas pendant un mouvement (pas de noms qui tremblent)
+function l3Bords(G, w, neuf) {
+  const v = L3.v, b = neuf ? (L3.bord = [w, 0]) : L3.bord, M = _pm.m;
+  G.sc.traverseVisible(o => { if (!o.isMesh || o.isInstancedMesh || !o.castShadow || !o.geometry.attributes.position) return; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const B = g.boundingBox; M.multiplyMatrices(G.cam.matrixWorldInverse, o.matrixWorld).premultiply(G.cam.projectionMatrix);
+    for (let i = 0; i < 8; i++) { v.set(i & 1 ? B.max.x : B.min.x, i & 2 ? B.max.y : B.min.y, i & 4 ? B.max.z : B.min.z).applyMatrix4(M); const x = (v.x + 1) / 2 * w; if (x < b[0]) b[0] = x; if (x > b[1]) b[1] = x; } });
+  return b;
+}
+// Noms : à gauche ou à droite du modèle, sur une colonne posée près de sa silhouette, reliés à leur point par un trait
 function l3Noms(lab, K, w, h) {
   const M = lab.m3, G = M.G, S = lab.S, N = S.show.noms !== false ? M.noms(S, K, G) : [], v = L3.v, box = L3.noms;
   if (N.length !== L3.n) { L3.n = N.length; L3.nomK = ''; box.innerHTML = `<svg>${N.map(() => '<line/><circle r="3.2"/>').join('')}</svg>` + N.map(() => '<span class="pm-nom"></span>').join('');
@@ -219,9 +227,10 @@ function l3Noms(lab, K, w, h) {
     L3.els = [...box.querySelectorAll('.pm-nom')].map((el, i) => ({ el, ln: lns[i], dot: dots[i], t: null, w: 0 })); }
   if (!N.length) return;
   const cp = G.cam.position, cq = G.cam.quaternion;
-  let nk = `${w}|${h}|${cp.x.toFixed(3)},${cp.y.toFixed(3)},${cp.z.toFixed(3)}|${cq.x.toFixed(4)},${cq.y.toFixed(4)},${cq.z.toFixed(4)},${cq.w.toFixed(4)}`;
+  const vue = `${S.cut}|${w}|${h}|${cp.x.toFixed(3)},${cp.y.toFixed(3)},${cp.z.toFixed(3)}|${cq.x.toFixed(4)},${cq.y.toFixed(4)},${cq.z.toFixed(4)},${cq.w.toFixed(4)}`; let nk = vue;
   for (let i = 0; i < N.length; i++) nk += `|${N[i][0]}:${N[i][1].x.toFixed(3)},${N[i][1].y.toFixed(3)},${N[i][1].z.toFixed(3)}`;
   if (L3.nomK === nk) return; L3.nomK = nk;
+  const [bg, bd] = l3Bords(G, w, L3.vue !== vue); L3.vue = vue;
   const t = M.tgt; v.set(t[0], t[1], t[2]).project(G.cam); const cx = (v.x + 1) / 2 * w, it = [];
   N.forEach(([txt, P], i) => {
     const e = L3.els[i]; if (e.t !== txt) { e.el.textContent = txt; e.t = txt; e.w = e.el.offsetWidth; }
@@ -230,11 +239,11 @@ function l3Noms(lab, K, w, h) {
     if (vis) it.push({ e, ax: (v.x + 1) / 2 * w, ay: (1 - v.y) / 2 * h });
   });
   [true, false].forEach(left => {
-    const L = it.filter(o => (o.ax < cx) === left).sort((a, b) => a.ay - b.ay); let y = 6;
+    const L = it.filter(o => (o.ax < cx) === left).sort((a, b) => a.ay - b.ay); let y = 6; const bas = h - (left && M.cuts ? 48 : 6);      // à gauche, le choix de la coupe garde sa place
     L.forEach(o => { o.y = Math.max(y, o.ay - 11); y = o.y + 26; });
-    let over = y - 26 + 22 - (h - 6); for (let i = L.length - 1; i >= 0 && over > 0; i--) { L[i].y -= over; if (i && L[i].y < L[i - 1].y + 26) over = L[i - 1].y + 26 - L[i].y; else over = 0; }
+    let over = y - 26 + 22 - bas; for (let i = L.length - 1; i >= 0 && over > 0; i--) { L[i].y -= over; if (i && L[i].y < L[i - 1].y + 26) over = L[i - 1].y + 26 - L[i].y; else over = 0; }
     L.forEach(o => {
-      const x = left ? 6 : w - o.e.w - 6, ex = left ? x + o.e.w : x, ey = o.y + 10;
+      const x = left ? Math.max(6, bg - 22 - o.e.w) : Math.min(w - o.e.w - 6, bd + 22), ex = left ? x + o.e.w : x, ey = o.y + 10;
       o.e.el.style.transform = `translate(${x.toFixed(1)}px,${o.y.toFixed(1)}px)`;
       o.e.ln.setAttribute('x1', o.ax.toFixed(1)); o.e.ln.setAttribute('y1', o.ay.toFixed(1)); o.e.ln.setAttribute('x2', ex.toFixed(1)); o.e.ln.setAttribute('y2', ey.toFixed(1));
       o.e.dot.setAttribute('cx', o.ax.toFixed(1)); o.e.dot.setAttribute('cy', o.ay.toFixed(1));
