@@ -82,6 +82,11 @@ const MEM_PROGS = {
   }),
 };
 const MEM_REPONSES = { n: 2, net: v => memGarde(v, o => memObjet(o) ? memGarde(o, x => x === 0 || x === 1 || x === 2 ? x : undefined) : undefined), lit: () => MSR, pose: v => msRepLire(v) };
+// Calculs à la main (MSN, 07_lecons.js) : le dernier de chaque leçon, avec ses valeurs, ce que l'élève a écrit, ses essais et l'aide demandée
+const MEM_CALCULS = {
+  n: 2, net: v => memGarde(v, o => memObjet(o) ? memGarde(o, x => memObjet(x) && Array.isArray(x.r) && x.r.every(s => typeof s === 'string') && x.n > 0 ? x : undefined) : undefined), lit: () => MSN,
+  pose: v => ROBOTS.forEach(R => { MSN[R.id] = memCopie(v[R.id] || {}); }),
+};
 // Leçons : o, le nom de la leçon ouverte par robot (chaque onglet garde la sienne : pose n'y touche pas) ; f, les noms des leçons réussies. Enregistrées par numéros, avec l'ordre où ils valent
 // (msRelire, 07_lecons.js) : la fusion se fait par les noms, deux onglets ouverts avant et après une mise à jour du site n'ont pas les mêmes numéros. L'ordre est écrit en premier, les leçons
 // réussies en dernier : c'est leur événement que l'autre onglet attend. Une leçon que cette page ne connaît pas garde sa place, au bout.

@@ -485,7 +485,9 @@ const MS_ORDRE = {
 };
 // MSR : ce que l'élève a répondu à la question de chaque leçon (Prédis, ou le calcul à la main), par le nom de la leçon : 1 juste du premier coup, 0 ratée (à revoir), 2 ratée puis juste.
 // Mémorisé : 'atelier2-ms-rep' ({ r2: { mgd: 1, limite: 0 } }). Une leçon sans question, ou faite avant ce relevé, n'y est pas.
-const MS = {}, MSF = {}, MSR = {}; let msKey = '';
+// MSN : le calcul à la main de chaque leçon, pour le compte rendu : { v: valeurs tirées, r: ce que l'élève a écrit, champ par champ, n: essais sur ces valeurs, a: aide demandée (0 aucune, 1 la démarche,
+// 2 la formule), ok: juste ou non }. Un calcul juste n'est remplacé que par un autre calcul juste. Mémorisé : 'atelier2-ms-calc'.
+const MS = {}, MSF = {}, MSR = {}, MSN = {}; let msKey = '';
 function msRepLire(rep) { ROBOTS.forEach(R => { const o = rep[R.id]; MSR[R.id] = Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([, v]) => v === 0 || v === 1 || v === 2)); }); }
 function msRelire(saved, fait, ordre) {
   ROBOTS.forEach(R => {
@@ -495,7 +497,7 @@ function msRelire(saved, fait, ordre) {
     MS[R.id] = { i, done: false, pick: null, vu: false, help: false, wait: false, ref: null, seen: [], entered: false, tir: null };
   });
 }
-{ const lit = k => memLire(k) || {}; msRelire(lit('atelier2-ms'), lit('atelier2-ms-fait'), lit('atelier2-ms-ordre')); msRepLire(memTravail('atelier2-ms-rep', MEM_REPONSES)); memTravail('atelier2-ms-fait', MEM_LECONS); memCale(MEM_LECONS); }
+{ const lit = k => memLire(k) || {}; msRelire(lit('atelier2-ms'), lit('atelier2-ms-fait'), lit('atelier2-ms-ordre')); msRepLire(memTravail('atelier2-ms-rep', MEM_REPONSES)); memTravail('atelier2-ms-fait', MEM_LECONS); memCale(MEM_LECONS); MEM_CALCULS.pose(memTravail('atelier2-ms-calc', MEM_CALCULS)); memCale(MEM_CALCULS); }
 // Valeurs tirées au hasard de la leçon ouverte (tire) : jamais un des dix derniers tirages (jamais le dernier, si la leçon en a peu) ; et texte ou nombre qui en dépend
 const MS_TIR = {};
 function msTirage(R, m) {
@@ -512,7 +514,7 @@ function msStepNow(m, st) {
   if (st.done) return 'retiens'; return m.num && !st.numOk ? 'calcul' : 'essai';
 }
 function msSave() {
-  memSave('atelier2-ms-fait'); memSave('atelier2-ms-rep');      // les quatre clés, sans effacer ce qu'un autre onglet a enregistré (02_etat.js)
+  memSave('atelier2-ms-fait'); memSave('atelier2-ms-rep'); memSave('atelier2-ms-calc');      // les cinq clés, sans effacer ce qu'un autre onglet a enregistré (02_etat.js)
 }
 function msGoto(R, i) { if (REV && REV.r === R.id) REV = null; Object.assign(MS[R.id], { i, done: false, pick: null, vu: false, help: false, wait: false, ref: null, seen: [], entered: false, grabbed: false, numOk: false, numTry: 0, numBad: null, numVals: null, essai: false, tir: null }); msTir(R); msSave(); }
 const parseNum = s => parseFloat(String(s).replace(/\s/g, '').replace(',', '.').replace(/[−–]/g, '-'));
@@ -524,9 +526,13 @@ function msPredit(R, k) {
 }
 // Réponse au calcul à la main : vals = ce qui a été écrit, champ par champ (msJuge : champs justes à la tolérance près, dans st). Seul le premier essai complet (aucun champ vide) compte pour le bilan ; refaire un calcul réussi ne le fait pas perdre.
 function msJuge(u, st, vals) { st.numVals = vals.map(String); st.numBad = u.f.map((f, k) => !(Math.abs(parseNum(st.numVals[k]) - msV(f.v, st)) <= f.tol)); st.numTry = (st.numTry | 0) + 1; return st.numOk = !st.numBad.some(Boolean); }
+function msNote(R, m, st) {
+  const a = MSN[R.id][m.id]; if (!st.numVals.every(v => v.trim()) || a && a.ok && !st.numOk) return;
+  MSN[R.id][m.id] = { v: memCopie(st.tir || {}), r: st.numVals.slice(), n: st.numTry, a: st.help === true ? 2 : st.help | 0, ok: st.numOk }; memSave('atelier2-ms-calc');
+}
 function msCalcul(R, vals) {
   const st = MS[R.id], m = MISSIONS[R.id][st.i]; if (!m || !m.num || st.numOk || playing) return;
-  const ok = msJuge(m.num, st, vals), N = MSR[R.id], un = !st.essai && st.numVals.every(v => v.trim()); if (un) st.essai = true;
+  const ok = msJuge(m.num, st, vals); msNote(R, m, st); const N = MSR[R.id], un = !st.essai && st.numVals.every(v => v.trim()); if (un) st.essai = true;
   if (un && (N[m.id] === undefined || !N[m.id] && ok)) { N[m.id] = N[m.id] === undefined ? +ok : 2; msSave(); }
   if (ok && m.num.then) m.num.then(R, st.tir);
 }
@@ -546,7 +552,7 @@ function revPose(R) {
 }
 const revJuste = m => m.num ? REV.st.numOk : REV.st.pick === m.ask.ok;
 function revPredit(R, k) { const m = revM(); if (!m || m.num || REV.st.pick !== null) return; REV.st.pick = k; if (revJuste(m)) { MSR[R.id][m.id] = 2; msSave(); } }
-function revCalcul(R, vals) { const m = revM(); if (!m || !m.num || REV.st.numOk) return; if (msJuge(m.num, REV.st, vals)) { MSR[R.id][m.id] = 2; msSave(); if (m.num.then && !m.geste) m.num.then(R, REV.st.tir); } }      // geste : l'essai qui suit le calcul n'existe pas au bilan
+function revCalcul(R, vals) { const m = revM(); if (!m || !m.num || REV.st.numOk) return; const ok = msJuge(m.num, REV.st, vals); msNote(R, m, REV.st); if (ok) { MSR[R.id][m.id] = 2; msSave(); if (m.num.then && !m.geste) m.num.then(R, REV.st.tir); } }      // geste : l'essai qui suit le calcul n'existe pas au bilan
 function revSuite(R) { const m = revM(); if (m) { REV.file.shift(); if (!revJuste(m)) REV.file.push(m.id); } revPose(R); }
 // Chaque leçon s'ouvre sur la même scène, quoi qu'on ait fait avant : robot à sa posture de départ, moteurs aux commandes, sans erreur ni trace, zone et ellipse cachées,
 // A et B à leur place, pièce du SCARA sur son porte-pièces. L'aspect (Robot, Écorché, Schéma) et ce que montre le panneau Montrer restent au choix de l'élève.

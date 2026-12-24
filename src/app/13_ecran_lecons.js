@@ -164,7 +164,7 @@ function lcEssais(on) { const p = $('bc-es'), b = $('es-plie'); p.classList.togg
     else if (b.id === 'lc-valeurs') { const pick = st.pick; msGoto(R, st.i); if (pick !== null) Object.assign(st, { pick, vu: true }); }      // valeurs au hasard : msGoto en tire de nouvelles ; droit au calcul, la question est déjà répondue
     else if (b.id === 'lc-tout') LC.tout = R.id;
     else if (b.id === 'lc-tout-non') LC.tout = '';
-    else if (b.id === 'lc-tout-oui') { LC.tout = ''; MSF[R.id].clear(); MSR[R.id] = {}; msGoto(R, 0); }
+    else if (b.id === 'lc-tout-oui') { LC.tout = ''; MSF[R.id].clear(); MSR[R.id] = {}; MSN[R.id] = {}; msGoto(R, 0); }
     else if (b.id === 'lc-revoir') revOuvre(R);
     else if (b.id === 'lc-rvsuite') revSuite(R);
     else if (b.id === 'lc-rvfin') REV = null;
