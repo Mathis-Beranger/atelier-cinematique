@@ -342,7 +342,7 @@ function glbAOInject(sh, us, base) {
     diffuseColor.rgb = mix( diffuseColor.rgb, usB.rgb, clamp( usA.z * usCr, 0.0, 1.0 ) );`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
     roughnessFactor = clamp( roughnessFactor + usA.y * usAr + usA.w * usCr, 0.04, 1.0 );`);
-  sh.fragmentShader = f.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+  sh.fragmentShader = '#define PENTES\n' + f.replace('#include <aomap_fragment>', `#include <aomap_fragment>
     { float o = mix( 1.0, clamp( vAO, 0.0, 1.0 ), aoK * smoothstep( 0.2, 1.0, opacity ) )${us ? ' * mix( 1.0, usO, usB.w )' : ''}, dNVo = saturate( dot( geometry.normal, geometry.viewDir ) );
       reflectedLight.indirectDiffuse *= o;
       reflectedLight.indirectSpecular *= computeSpecularOcclusion( dNVo, o, material.specularRoughness );
@@ -361,6 +361,28 @@ function glbAO(m) {
 // L'image est dans le GLB (bufferView : fichier autonome) ou à côté (uri : site, partagée par les fichiers d'un même modèle ; ses octets
 // viennent de la couche de données, donImage : après le modèle, qui s'affiche d'abord avec le pixel neutre). Clé : l'URL de l'image, ou le
 // fichier et l'indice de la texture.
+// En mémoire (2026-12-24) : une carte de pentes n'a que deux canaux utiles (x / z et y / z), l'occlusion un seul. En WebGL 2, la carte graphique ne garde
+// qu'eux : deux octets par texel (RG8) et un octet (R8) au lieu de quatre, sans rien perdre. Elle lit alors 0 dans le troisième canal : le programme le refait,
+// 1 pour les pentes (PENTES, posé par glbAOInject : le fichier y a toujours 1), et pour le relief du décor (decor.js), une vraie normale, ce qui manque à sa
+// longueur de 1. Et l'image décodée (64 Mo pour un atlas de 4096) est rendue dès qu'elle est envoyée (texPoser) ; si la carte graphique est perdue, elle est
+// relue (texRelire).
+['normal_fragment_maps', 'clearcoat_normal_fragment_maps'].forEach(k => { THREE.ShaderChunk[k] = THREE.ShaderChunk[k].replace(/vec3 (mapN|clearcoatMapN) = ([^;]+);/, `vec3 $1 = $2;
+	#ifdef PENTES
+		if ( $1.z < - 0.99 ) $1.z = 1.0;
+	#else
+		if ( $1.z < - 0.99 ) $1.z = sqrt( max( 0.0, 1.0 - dot( $1.xy, $1.xy ) ) );
+	#endif`); });
+const TEX_RELIRE = new Set();                            // relectures des images rendues (une fonction par texture)
+function texVide(css) { const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d'); x.fillStyle = css; x.fillRect(0, 0, 1, 1); return c; }
+// Format d'une carte de données : « pentes » (deux canaux), « gris » (un canal), sinon quatre
+const texCanaux = quoi => !(T.renderer && T.renderer.capabilities.isWebGL2) ? {} : quoi === 'pentes' ? { format: THREE.RGFormat, internalFormat: 'RG8' } : quoi === 'gris' ? { format: THREE.RedFormat, internalFormat: 'R8' } : {};
+// Donne l'image b à la texture ; une fois envoyée, elle est rendue (fermer) et la texture garde l'image « vide » d'un pixel : three.js ne la relit que si la carte graphique est perdue.
+// cote : le côté de l'image, qu'on ne peut plus lire ensuite
+function texPoser(t, b, vide, fermer) {
+  t.cote = Math.max(b.width, b.height); t.image = b; t.needsUpdate = true;
+  t.onUpdate = () => { if (t.image !== b) return; t.onUpdate = null; t.image = vide; if (fermer) fermer(b); else if (b.close) b.close(); };
+}
+function texRelire() { TEX_RELIRE.forEach(lire => lire()); }
 const GLB_TEX = new Map(), GLB_REDUITES = new Set();      // GLB_REDUITES : relecture en pleine taille des cartes réduites pour une machine sans marge (texCote)
 function glbTexCle(S, i) {
   const tx = S.J.textures[i], src = tx.extensions && tx.extensions.EXT_texture_webp ? tx.extensions.EXT_texture_webp.source : tx.source, im = S.J.images[src];
@@ -377,17 +399,18 @@ function glbTexPleines() { if (texCote()) return; GLB_REDUITES.forEach(f => f())
 function glbTex(S, i, neutre) {
   const { im, cle } = glbTexCle(S, i);
   if (GLB_TEX.has(cle)) return GLB_TEX.get(cle);
-  const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d'); x.fillStyle = neutre; x.fillRect(0, 0, 1, 1);
-  const t = new THREE.Texture(c); Object.assign(t, { flipY: false, encoding: THREE.LinearEncoding, anisotropy: (T.caps && T.caps.maxAniso) || 1, needsUpdate: true });
+  const vide = texVide(neutre), t = new THREE.Texture(vide);
+  Object.assign(t, { flipY: false, encoding: THREE.LinearEncoding, anisotropy: (T.caps && T.caps.maxAniso) || 1, needsUpdate: true }, texCanaux(neutre === '#8080ff' ? 'pentes' : 'gris'));
   if (typeof createImageBitmap !== 'undefined') {
+    t.attendue = true;                                   // l'image n'est pas encore là : chauffeTextures (09_chauffe.js) l'attend un peu
     const v = im.bufferView !== undefined ? S.J.bufferViews[im.bufferView] : null;
     const octets = () => v ? Promise.resolve(new Uint8Array(S.bin, v.byteOffset || 0, v.byteLength).slice()) : donImage(cle);
     const lire = () => {
       const cote = texCote(); donTravail(1); if (cote) GLB_REDUITES.add(lire);
       octets().then(o => decoder('decImage', o, im.mimeType || 'image/webp', cote))
-        .then(b => { t.image = b; t.needsUpdate = true; }, e => console.warn('Carte de détail illisible :', e)).finally(() => donTravail(-1));
+        .then(b => texPoser(t, b, vide), e => console.warn('Carte de détail illisible :', e)).finally(() => { t.attendue = false; donTravail(-1); });
     };
-    lire();
+    lire(); TEX_RELIRE.add(lire);
   }
   GLB_TEX.set(cle, t); return t;
 }
@@ -4040,6 +4063,7 @@ function qualityContexte(r) {
   };
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); T.perdu = true; dire('L’affichage 3D s’est interrompu', 'Le navigateur a repris la carte graphique (pilote relancé, mise en veille, trop d’onglets 3D ouverts). L’affichage reprend seul dès qu’il la rend ; sinon, recharge la page.', false); });
   cv.addEventListener('webglcontextrestored', () => { T.perdu = false; r.shadowMap.needsUpdate = true; if (T.reg) T.reg.ign = 30;
+    texRelire();
     if (CHAUFFE.ext) CHAUFFE.ext = r.getContext().getExtension('KHR_parallel_shader_compile');      // celle du contexte perdu ne répond plus : sans elle, le premier écorché attendait le pilote (6 s au lieu de 0,2)
     dire('L’affichage 3D a repris', 'Les reflets de la scène ont été perdus avec la carte graphique : recharge la page pour retrouver le rendu complet (ta progression est gardée).', true); });
 }

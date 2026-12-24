@@ -192,7 +192,7 @@ async function chauffeTextures(mats, delai = 1200) {
   const R = T.renderer, P = R.properties, t0 = performance.now(), vues = new Set();
   const voir = t => { if (t && t.isTexture && !t.isCubeTexture && t.image && t.mapping === THREE.UVMapping) vues.add(t); };
   mats.forEach(m => { for (const k in m) voir(m[k]); if (m.uniforms) for (const k in m.uniforms) voir(m.uniforms[k] && m.uniforms[k].value); const u = typeof GLB_US !== 'undefined' && GLB_US.get(m); if (u) voir(u.t); });
-  const cuites = typeof GLB_TEX !== 'undefined' ? new Set(GLB_TEX.values()) : new Set(), attente = t => cuites.has(t) && t.image.width === 1 && typeof createImageBitmap !== 'undefined';
+  const attente = t => t.attendue;
   const envoyer = async () => { for (const t of vues) { const i = t.image; if (attente(t) || t.version === 0 || P.get(t).__version === t.version || i.complete === false || !(i.width || i.data)) continue; R.initTexture(t); await souffle(8); } };
   await envoyer();
   while ([...vues].some(attente) && performance.now() - t0 < delai) await new Promise(f => setTimeout(f, 8));

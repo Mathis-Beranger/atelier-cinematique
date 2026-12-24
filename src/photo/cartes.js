@@ -85,10 +85,10 @@ class PhCartes {
     return r;
   }
   // Images de plus de 1024 points (inscriptions, plaques, étiquettes) : elles ont aussi une couche de 2048 points, les plus grandes d'abord ; son rang + 1, en soixante-quatrièmes, s'ajoute au rang
-  classer() { const cote = e => { const i = e.a.image; return i ? Math.max(i.width || 0, i.height || 0) : 0; }, G = this.Lt.filter(e => cote(e) > 1024).sort((a, b) => cote(b) - cote(a)).slice(0, 14), A = this.Lg.map(e => e.a); if (G.some(e => !A.includes(e.a))) this.Lg = G.map(e => ({ a: e.a, v: -1 })); }
+  classer() { const cote = e => { const i = e.a.image; return e.a.cote ? e.a.cote : i ? Math.max(i.width || 0, i.height || 0) : 0; }, G = this.Lt.filter(e => cote(e) > 1024).sort((a, b) => cote(b) - cote(a)).slice(0, 14), A = this.Lg.map(e => e.a); if (G.some(e => !A.includes(e.a))) this.Lg = G.map(e => ({ a: e.a, v: -1 })); }
   // Taille des couches : la plus grande qui tienne dans le budget (Mo) ; refaites quand leur nombre ou leur taille change
   allouer() {
-    const im = t => { const i = t && t.image; return i ? Math.max(i.width || 0, i.height || 0) : 0; }, taille = (L, f, mx, bud) => { let s = 256; while (s < mx && L.some(e => f(e) > s)) s *= 2; while (s > 256 && s * s * 4 * 1.33 * L.length > bud * 1e6) s /= 2; return s; };
+    const im = t => { const i = t && t.image; return t && t.cote ? t.cote : i ? Math.max(i.width || 0, i.height || 0) : 0; }, taille = (L, f, mx, bud) => { let s = 256; while (s < mx && L.some(e => f(e) > s)) s *= 2; while (s > 256 && s * s * 4 * 1.33 * L.length > bud * 1e6) s /= 2; return s; };
     const faire = (nom, L, s, fmt) => { const T = this[nom]; if (T && T.w === s && T.couches >= L.length) return; phLiberer(T); this[nom] = phTexture(fmt, s, s, { couches: Math.max(1, L.length), mips: true, lineaire: true, repete: true }); L.forEach(e => { e.v = -1; }); };
     faire('T', this.L, taille(this.L, e => Math.max(im(e.nor), im(e.a)), 4096, 420), 'u8'); faire('Tt', this.Lt, taille(this.Lt, e => im(e.a), 1024, 340), 's8'); if (this.Lg.length) faire('Tg', this.Lg, 2048, 's8'); else this.Tg = phLiberer(this.Tg);
   }
