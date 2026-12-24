@@ -10,7 +10,7 @@
 const LCS = { P: null, pk: '', g: null, S: null, k: NaN };
 const LCS_K = 0.45;                                              // longueur des flèches de colonne : mm dans la scène par mm/rad
 const lecOuverte = R => UI.ecran === 'lecons' && R.tab === 'ms' && !R.wk && MISSIONS[R.id][MS[R.id].i] || null;
-function lecPlaque(R) { const m = lecOuverte(R); return m && m.plaque ? m.plaque(msTir(R)) : null; }
+function lecPlaque(R) { const m = lecOuverte(R), r = !m && UI.ecran === 'lecons' && !R.wk && REV && REV.r === R.id && revM(); return m && m.plaque ? m.plaque(msTir(R)) : r && r.plaque ? r.plaque(REV.st.tir) : null; }      // leçon ouverte, ou question reposée au bilan
 function lecNom(R, t) { const L = R.ufG.L; L.html = t; L.el.textContent = t; }      // nom du repère, écrit sur la scène
 // Appelé au tout début de refresh() (msEntre) : pose le repère de la plaque, ou rend le sien à l'élève dès que la leçon n'est plus ouverte
 function lecRepere(R) {

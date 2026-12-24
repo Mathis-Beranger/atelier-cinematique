@@ -11,6 +11,7 @@
 // Une question ratée (Prédis, ou premier essai d'un calcul) est notée par le nom de la leçon (MSR) et reposée au bilan (REV) : ask.q et ask.why doivent se comprendre seuls, réponses dans n'importe quel ordre.
 // labo : clé du labo de physique qui montre la même idée (PHYS_LABS), proposé avec « À retenir ».
 // geste : avec num, le calcul est suivi d'un essai sur le robot. num.then note v.ok = true dans les valeurs tirées : task et hint changent alors de texte ; check attend st.numOk.
+// pose : posture que dit l'énoncé, (R, v) => poserQ(…), prise à l'ouverture de la leçon et quand son calcul revient au bilan.
 // plaque, levier : ce que la leçon pose et dessine sur la scène (une plaque et son repère, un bras de levier, une colonne de J, une charge) : 13_lecons_scene.js.
 const tick = b => b ? '✓' : '–';
 const TGT = '<b class="tg">cible violette</b>';
@@ -127,7 +128,7 @@ const MISSIONS = {
       tire: () => { let v; do v = { ox: msPioche([140, 150, 160, 170, 180]), oy: msPioche([60, 70, 80, 90, 100]), a: msPioche([20, 25, 30, 35, 40]), u: msPioche([50, 60, 70, 80, 90]), v: msPioche([30, 40, 50, 60]) }; while (v.u <= v.v || Math.hypot(...trouBase(v)) > 320); return v; },
       plaque: v => ({ o: [v.ox, v.oy], a: v.a, l: 120, h: 90, t: [v.u, v.v] }), goal: v => [...trouBase(v), 0],
       ask: { q: 'Une plaque percée d’un trou est posée devant le robot. On la fait glisser sur la table. Quelles coordonnées du trou changent ?', opts: ['Celles mesurées depuis la plaque', 'Celles mesurées depuis le robot', 'Les deux'], ok: 1, why: 'Vu de la plaque, le trou reste toujours au même endroit. Vu de la base du robot, il s’est déplacé.' },
-      enter: R => { PD.frame = 'base'; poserQ(R, [-55, 100]); return null; },      // bras à l'écart de la plaque ; de là, écrire X puis Y (ou Y puis X) dans la plaque ne sort jamais de portée
+      enter: () => { PD.frame = 'base'; return null; }, pose: R => poserQ(R, [-55, 100]),      // bras à l'écart de la plaque ; de là, écrire X puis Y (ou Y puis X) dans la plaque ne sort jamais de portée
       task: v => v.ok ? `Juste. Le robot sait aussi faire ce calcul. Dans <b class="tx">Placer l’outil</b>, choisis <b>Le mien</b> : c’est ici le repère de la plaque. Écris <b>X = ${v.u}</b> et <b>Y = ${v.v}</b>.`
         : `Vue de la base, l’origine de la plaque est en <b>x = ${v.ox}</b>, <b>y = ${v.oy}</b>, et la plaque est tournée de <b>${v.a}°</b>. Vu de la plaque, le trou est en <b>X = ${v.u}</b>, <b>Y = ${v.v}</b> (en mm).`,
       num: { q: 'Le trou vu de la base, à 2 mm près', f: [{ l: 'x', u: 'mm', v: v => trouBase(v)[0], tol: 2, d: 1 }, { l: 'y', u: 'mm', v: v => trouBase(v)[1], tol: 2, d: 1 }], then: (R, v) => { v.ok = true; } },
@@ -165,7 +166,7 @@ const MISSIONS = {
     { id: 'jacobienne', t: 'Découvre la jacobienne', view: 'dessus', pan: 'q', geste: true, k: 'Ẋ = J·q̇. Une colonne de J : la vitesse de la pointe quand un seul moteur tourne, à 1 rad/s.',
       tire: () => { let v; do v = { q1: msPioche([10, 20, 30, 40]), q2: msPioche([30, 40, 50, 60, 70, 80]) }; while (v.q1 + v.q2 === 90); return v; },
       ask: { q: 'Le trait bleu va de l’axe 1 à la pointe. Si seul le moteur 1 tourne, dans quelle direction part la pointe ?', opts: ['Le long de l’avant-bras', 'Le long du trait bleu', 'À angle droit du trait bleu'], ok: 2, why: 'La pointe décrit un cercle centré sur l’axe 1. Sa vitesse est à angle droit du rayon, et vaut rayon × vitesse du moteur (en rad/s).' },
-      enter: R => { const v = MS[R.id].tir; poserQ(R, [v.q1, v.q2]); UI.qi = 0; return { q: R.q.slice() }; },
+      pose: (R, v) => poserQ(R, [v.q1, v.q2]), enter: R => { UI.qi = 0; return { q: R.q.slice() }; },
       levier: (R, st) => { const pas = msStepNow(MISSIONS[R.id][st.i], st); return pas === 'calcul' ? [{ i: 1 }] : pas === 'essai' ? [{ i: UI.qi, col: true }] : pas === 'retiens' ? [{ i: 0, col: true }, { i: 1, col: true }] : [{ i: 0 }]; },
       task: v => v.ok ? 'Juste. Vérifie sur le robot : dans <b class="tq">Moteurs</b>, tourne θ₁ seul, puis θ₂ seul, d’au moins 20° chacun. La flèche orange reste à angle droit du trait bleu.'
         : `Le robot est à <b>θ₁ = ${v.q1}°</b>, <b>θ₂ = ${v.q2}°</b>. Seul le moteur 2 tourne, à <b>1 rad/s</b> : la pointe pivote autour du coude, à L₂ = 150 mm.`,
@@ -512,14 +513,14 @@ function revOuvre(R) { REV = { r: R.id, file: msRatees(R).map(m => m.id), ordre:
 function revPose(R) {
   const m = revM(); if (!m) { REV = null; return; }
   const st = REV.st = { pick: null, ordre: null, help: false, numOk: false, numTry: 0, numBad: null, numVals: null, tir: m.tire ? msTirage(R, m) : null };
-  if (m.num) { msScene(R); if (m.view) goView(m.view); return; }      // un calcul part du robot au repos : sa posture ne donne pas la réponse
+  if (m.num) { msScene(R); if (m.pose) m.pose(R, st.tir); if (m.view) goView(m.view); return; }      // un calcul part du robot au repos (ou de la posture que dit l'énoncé, pose) : elle ne donne pas la réponse
   const n = msV(m.ask.opts, st).length, av = REV.ordre[m.id] || [...Array(n).keys()], o = av.slice();
   do { for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } } while (n > 1 && o.indexOf(m.ask.ok) === av.indexOf(m.ask.ok));      // la bonne réponse change toujours de place
   st.ordre = REV.ordre[m.id] = o;
 }
 const revJuste = m => m.num ? REV.st.numOk : REV.st.pick === m.ask.ok;
 function revPredit(R, k) { const m = revM(); if (!m || m.num || REV.st.pick !== null) return; REV.st.pick = k; if (revJuste(m)) { MSR[R.id][m.id] = 2; msSave(); } }
-function revCalcul(R, vals) { const m = revM(); if (!m || !m.num || REV.st.numOk) return; if (msJuge(m.num, REV.st, vals)) { MSR[R.id][m.id] = 2; msSave(); if (m.num.then) m.num.then(R, REV.st.tir); } }
+function revCalcul(R, vals) { const m = revM(); if (!m || !m.num || REV.st.numOk) return; if (msJuge(m.num, REV.st, vals)) { MSR[R.id][m.id] = 2; msSave(); if (m.num.then && !m.geste) m.num.then(R, REV.st.tir); } }      // geste : l'essai qui suit le calcul n'existe pas au bilan
 function revSuite(R) { const m = revM(); if (m) { REV.file.shift(); if (!revJuste(m)) REV.file.push(m.id); } revPose(R); }
 // Chaque leçon s'ouvre sur la même scène, quoi qu'on ait fait avant : robot à sa posture de départ, moteurs aux commandes, sans erreur ni trace, zone et ellipse cachées,
 // A et B à leur place, pièce du SCARA sur son porte-pièces. L'aspect (Robot, Écorché, Schéma) et ce que montre le panneau Montrer restent au choix de l'élève.
@@ -537,6 +538,7 @@ function msEntre(R) {
   lecRepere(R);                                                // la plaque d'une leçon : son repère est « Le mien », celui de l'élève est gardé (13_lecons_scene.js)
   if (R.tab !== 'ms') return; const st = MS[R.id], m = MISSIONS[R.id][st.i]; if (!m || st.entered) return;
   st.entered = true; msTir(R); msScene(R);
+  if (m.pose) m.pose(R, st.tir);
   st.ref = m.enter ? m.enter(R) : null;
   if (m.view) goView(m.view);                                  // chaque leçon propose sa caméra
 }
