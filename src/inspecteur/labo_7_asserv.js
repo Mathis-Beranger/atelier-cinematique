@@ -14,16 +14,22 @@ function asRef(S, t) {
 }
 // Amortissement ζ et fréquence (Hz) de la vibration la moins amortie de la boucle fermée (sans saturation) : racines du polynôme caractéristique, degré 6,
 //   (1 + ti·s)·Ti·s³·[Jm·Jl·s² + (Jm + Jl)·(D·s + K)] + Kv·(s + Kp)·(Ti·s + 1)·(Jl·s² + D·s + K) = 0      [déduit : deux masses, PI de vitesse, retard du courant]
-// par la méthode de Durand-Kerner ; refait seulement quand un réglage change.
-function asAmort(S) {
-  const key = [S.Kp, S.fv, S.Ks, S.m].join(); if (S._am && S._am.k === key) return S._am.v;
-  const K = S.Ks * 1000, Jm = AS.Jm, Jl = AS.Jl0 + S.m * AS.r * AS.r, D = 0.06 * Math.sqrt(K * Jm * Jl / (Jm + Jl)), Kv = 2 * Math.PI * S.fv * AS.Jn, Ti = 4 / (2 * Math.PI * S.fv), u = 100;      // u : s compté en centaines de rad/s
-  const mul = (a, b) => { const c = new Array(a.length + b.length - 1).fill(0); a.forEach((p, i) => b.forEach((q, j) => { c[i + j] += p * q; })); return c; };
-  const a = mul(mul([1, AS.ti], [0, 0, 0, Ti]), [(Jm + Jl) * K, (Jm + Jl) * D, Jm * Jl]), b = mul(mul([Kv * S.Kp, Kv], [1, Ti]), [K, D, Jl]), P = a.map((v, i) => (v + (b[i] || 0)) * u ** i), n = P.length - 1, C = P.map(v => v / P[n]);
+// Ensuite, le même calcul avec un réducteur infiniment raide (moteur et bras ne font qu'un, inertie J = Jm + Jl) : (1 + ti·s)·Ti·s³·J + Kv·(s + Kp)·(Ti·s + 1) = 0. S'il oscille encore,
+//   c'est le rapport entre Kp et la boucle de vitesse qui est en cause, pas le ressort. Renvoie [ζ, f, ζ rigide, f rigide] ; refait seulement quand un réglage change.
+// asMode(P) : mode oscillant le moins amorti [ζ, f] d'un polynôme (coefficients par degré croissant), racines par la méthode de Durand-Kerner ; [1, 0] s'il n'y en a pas
+function asMode(p0) {
+  const u = 100, P = p0.map((v, i) => v * u ** i), n = P.length - 1, C = P.map(v => v / P[n]);      // u : s compté en centaines de rad/s
   const R = [...Array(n)].map((_, i) => [2 * Math.cos(0.4 + 2 * Math.PI * i / n), 2 * Math.sin(0.4 + 2 * Math.PI * i / n)]);
   for (let it = 0; it < 300; it++) { let e = 0; for (let i = 0; i < n; i++) { const [x, y] = R[i]; let p = 1, q = 0, r = 1, t = 0; for (let k = n - 1; k >= 0; k--) [p, q] = [p * x - q * y + C[k], p * y + q * x]; for (let k = 0; k < n; k++) if (k !== i) { const dx = x - R[k][0], dy = y - R[k][1]; [r, t] = [r * dx - t * dy, r * dy + t * dx]; }
     const m = r * r + t * t || 1e-30, dx = (p * r + q * t) / m, dy = (q * r - p * t) / m; R[i] = [x - dx, y - dy]; e += Math.abs(dx) + Math.abs(dy); } if (e < 1e-10) break; }
-  const v = R.filter(q => q[1] > 1e-6).map(([x, y]) => [-x / Math.hypot(x, y), Math.hypot(x, y) * u / (2 * Math.PI)]).sort((p, q) => p[0] - q[0])[0] || [1, 0]; S._am = { k: key, v }; return v;
+  return R.filter(q => q[1] > 1e-6).map(([x, y]) => [-x / Math.hypot(x, y), Math.hypot(x, y) * u / (2 * Math.PI)]).sort((p, q) => p[0] - q[0])[0] || [1, 0];
+}
+function asAmort(S) {
+  const key = [S.Kp, S.fv, S.Ks, S.m].join(); if (S._am && S._am.k === key) return S._am.v;
+  const K = S.Ks * 1000, Jm = AS.Jm, Jl = AS.Jl0 + S.m * AS.r * AS.r, D = 0.06 * Math.sqrt(K * Jm * Jl / (Jm + Jl)), Kv = 2 * Math.PI * S.fv * AS.Jn, Ti = 4 / (2 * Math.PI * S.fv);
+  const mul = (a, b) => { const c = new Array(a.length + b.length - 1).fill(0); a.forEach((p, i) => b.forEach((q, j) => { c[i + j] += p * q; })); return c; };
+  const add = (a, b) => a.map((v, i) => v + (b[i] || 0)), a = mul([1, AS.ti], [0, 0, 0, Ti]), b = mul([Kv * S.Kp, Kv], [1, Ti]);
+  const v = [...asMode(add(mul(a, [(Jm + Jl) * K, (Jm + Jl) * D, Jm * Jl]), mul(b, [K, D, Jl]))), ...asMode(add(mul(a, [Jm + Jl]), b))]; S._am = { k: key, v }; return v;
 }
 physMake('asserv', {
   nav: 'Asservissement de l’axe', t: 'Comment un axe suit sa consigne', s: 'Boucles position, vitesse, courant · résonance du réducteur',
@@ -61,7 +67,7 @@ physMake('asserv', {
   calc(S) {
     const K = S.Ks * 1000, Jl = AS.Jl0 + S.m * AS.r * AS.r, R = asRef(S, S.t || 0), H = S.H.v, n = H.length; let em = 0, tm = 0; const am = asAmort(S);
     for (let i = Math.max(0, n - 800); i < n; i++) { em = Math.max(em, Math.abs(H[i][4])); tm = Math.max(tm, Math.abs(H[i][5])); }
-    return { Jl, R, fr: Math.sqrt(K * (1 / AS.Jm + 1 / Jl)) / (2 * Math.PI), fa: Math.sqrt(K / Jl) / (2 * Math.PI), em, tm, z: am[0], fz: am[1], osc: am[0] < 0.15, sat: tm >= AS.Tmax * 0.995, eb: (R.th - S.tl) * AS.L, ec: (R.th - S.tm) * AS.L };
+    return { Jl, R, fr: Math.sqrt(K * (1 / AS.Jm + 1 / Jl)) / (2 * Math.PI), fa: Math.sqrt(K / Jl) / (2 * Math.PI), em, tm, z: am[0], fz: am[1], osc: am[0] < 0.15, gain: am[2] < 0.3 && am[1] > am[3] / 1.5 && am[1] < am[3] * 1.5, part: Math.abs(1 - am[1] * am[1] * 4 * Math.PI * Math.PI * Jl / K), sat: tm >= AS.Tmax * 0.995, eb: (R.th - S.tl) * AS.L, ec: (R.th - S.tm) * AS.L };
   },
   scene(x, w, h, S, K, C) {
     const sch = S.show.sch, etr = sch && w < 640, seul = etr && h < 230, hh = etr ? h - 130 : sch ? h * 0.62 : h, La = etr ? Math.min(w * 0.55, hh * 0.95) : Math.min(w * 0.62, hh * 1.05), ox = w * 0.16, oy = hh * (etr ? 0.72 : 0.62), g = S.show.x20 ? 20 : 1, [st, ed, dk] = lbSteel(C), ink = C.encre, a0 = -AS.A / 2;
@@ -112,7 +118,7 @@ physMake('asserv', {
   },
   vals: (S, K) => [['Résonance moteur-ressort-bras', fr(K.fr, 0) + ' Hz'], ['Antirésonance (bras seul sur le ressort)', fr(K.fa, 0) + ' Hz'], ['Inertie du bras / inertie du moteur', fr(K.Jl / AS.Jm, 1)], ['Écart maximal du bras (1,6 s)', fr(K.em, 2) + ' mm', K.em > 2],
     ['Amortissement le plus faible', fr(K.z, 2) + ' (à ' + fr(K.fz, 0) + ' Hz)', K.osc], ['Couple maximal (1,6 s)', frInt(K.tm) + ' N·m', K.sat]],
-  notes: (S, K) => (K.osc ? `<p class="pm-warn">${K.z <= 0 ? 'Instable : la vibration grandit toute seule' : 'Vibration mal amortie (amortissement ' + fr(K.z, 2) + ')'}, à ${fr(K.fz, 0)} Hz : le bras sonne sur le ressort du réducteur, et le codeur n’en voit presque rien. Sur un vrai robot, cela s’entend et use le réducteur. Baisse les gains, raidis le réducteur ou allège le bras.</p>` : '')
+  notes: (S, K) => (K.osc ? `<p class="pm-warn">${K.z <= 0 ? 'Instable : la vibration grandit toute seule' : 'Vibration mal amortie (amortissement ' + fr(K.z, 2) + ')'}, à ${fr(K.fz, 0)} Hz : ${K.gain ? `Kp est trop fort pour une boucle de vitesse de ${S.fv} Hz, l’axe oscillerait même avec un réducteur rigide` : 'le bras sonne sur le ressort du réducteur'}. ${K.part < 0.25 ? `Le codeur n’en voit presque rien : environ ${frInt(K.part * 100)} %.` : K.part < 0.9 ? `Le codeur n’en voit qu’une partie : environ ${frInt(K.part * 100)} %.` : 'Le codeur la voit aussi.'} Sur un vrai robot, cela s’entend et use le réducteur. ${K.gain ? 'Baisse Kp.' : 'Baisse les gains, raidis le réducteur ou allège le bras.'}</p>` : '')
     + (K.sat ? '<p class="pm-warn">Le couple plafonne : le moteur ne peut pas suivre cette accélération. La consigne est trop rapide pour cette charge.</p>' : '')
     + (S.ff === 'non' && !K.osc ? `<p class="pm-note">Sans anticipation, l’axe ne se déplace que s’il a du retard : écart ≈ vitesse / Kp. À 60 °/s et Kp = ${S.Kp}, cela fait ${fr(60 / S.Kp, 1)}° de traînage.</p>` : ''),
   text: {
@@ -127,9 +133,9 @@ physMake('asserv', {
     lois: (S, K) => `<h4>Trois boucles l’une dans l’autre</h4><p><b>Position</b> : vitesse voulue = Kp · (consigne − angle) + anticipation. <b>Vitesse</b> : couple voulu = correcteur proportionnel et intégral sur l’écart de vitesse. <b>Courant</b> : le variateur donne ce couple en moins d’une milliseconde. Chaque boucle est 4 à 10 fois plus rapide que celle qui l’entoure.</p>
       <h4>Erreur de traînage</h4><p>Sans anticipation, il faut un écart pour avancer : écart = vitesse / Kp. L’anticipation ajoute directement la vitesse de la consigne (que la baie connaît, puisqu’elle a calculé la trajectoire) : l’écart ne sert plus qu’à corriger les imprévus.</p>
       <h4>Deux masses et un ressort</h4><p>J<sub>m</sub> · N² = ${fr(AS.Jm, 1)} kg·m² (moteur vu de l’axe), J<sub>bras</sub> = ${fr(K.Jl, 2)} kg·m², K = ${S.Ks} 000 N·m/rad.</p>
-      <p>Antirésonance : f<sub>a</sub> = (1/2π) · √(K / J<sub>bras</sub>) = <b>${fr(K.fa, 0)} Hz</b>. À cette fréquence, le bras oscille alors que le moteur ne bouge presque pas : le codeur ne voit rien.</p>
+      <p>Antirésonance : f<sub>a</sub> = (1/2π) · √(K / J<sub>bras</sub>) = <b>${fr(K.fa, 0)} Hz</b>. À cette fréquence, le bras oscille alors que le moteur ne bouge presque pas : le codeur ne voit rien. À une autre fréquence f, il en voit la part |1 − (f / f<sub>a</sub>)²|${K.part < 1 ? ` : ici ${frInt(K.part * 100)} % à ${fr(K.fz, 0)} Hz` : ''}.</p>
       <p>Résonance : f<sub>r</sub> = (1/2π) · √(K · (1/J<sub>m</sub>N² + 1/J<sub>bras</sub>)) = <b>${fr(K.fr, 0)} Hz</b>. </p>
-      <p>Amortissement : une boucle de vitesse trop rapide tient le moteur si raide que le bras vibre seul, à l’antirésonance, sans que rien ne le freine. Avec tes réglages, la vibration la moins amortie a un amortissement de <b>${fr(K.z, 2)}</b> à ${fr(K.fz, 0)} Hz (0 : elle ne s’arrête jamais ; 0,2 à 0,7 : elle s’éteint vite).</p>
+      <p>Amortissement : une boucle de vitesse trop rapide tient le moteur si raide que le bras vibre seul, à l’antirésonance, sans que rien ne le freine. Un Kp trop fort pour la boucle de vitesse fait osciller tout l’axe, même si le réducteur est rigide. Avec tes réglages, la vibration la moins amortie a un amortissement de <b>${fr(K.z, 2)}</b> à ${fr(K.fz, 0)} Hz (0 : elle ne s’arrête jamais ; 0,2 à 0,7 : elle s’éteint vite).</p>
       <h4>La règle de réglage</h4><p>La bande passante de la boucle de vitesse doit rester nettement sous l’antirésonance, vers la moitié (ici ${S.fv} Hz pour ${fr(K.fa, 0)}) ; le gain de position, 4 à 5 fois plus bas encore. Un réducteur plus raide ou un bras plus léger repoussent la limite : c’est la mécanique qui fixe la rapidité du robot.</p>
       <h4>La consigne compte autant que les gains</h4><p>Une loi en S (polynôme de degré 5) a une accélération continue : elle contient peu de hautes fréquences et n’excite pas le ressort. Un triangle ou un trapèze de vitesse fait des sauts d’accélération, donc des sauts de couple : le bras sonne à chaque saut.</p>
       <p class="pm-note">Ordres de grandeur d’un axe de petit robot ; modèle à deux masses, sans gravité ni frottement sec.</p>`,

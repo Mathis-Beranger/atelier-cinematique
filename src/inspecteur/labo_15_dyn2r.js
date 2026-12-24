@@ -12,10 +12,10 @@
 // N : rapports proposés (30 : celui de la fiche du 2R de l'atelier ; 100 : l'exemple du § 9.7). M : postures de départ et d'arrivée (°) de chaque mouvement.
 // Non sourcés (les masses des segments d'un robot ne sont presque jamais publiées, § 9.7) : mb, masses des deux plats, calculées pour de l'aluminium
 //   de 40 × 8 mm (2 700 kg/m³, soit 0,864 kg/m, sur la longueur + 40 mm) ; ma, masse de l'actionneur du coude (moteur et réducteur) : ordre de grandeur.
-// Références réelles citées dans les textes (§ 9.7) : PUMA 560 [ARMSTRONG] tableau 6 (inertie des moteurs vue de l'axe 2 : 4,71 kg·m², inertie propre
-//   du segment : 0,539 kg·m²) ; UR5e [UR-DH] (masses des segments 2 et 3 : 8,058 et 2,846 kg).
+// Références réelles citées dans les textes (§ 9.7) : PUMA 560 [ARMSTRONG], inertie des moteurs vue des axes 1 et 2 (tableau 6 : 1,14 et 4,71 kg·m²) et du bras seul, au
+//   moins et au plus selon la posture (tableau A4, moteurs retranchés : 1,4 à 3,9 et 1,3 à 2,8 kg·m² ; le 0,539 du tableau 6 est pris au centre de gravité du segment) ; UR5e [UR-DH] (masses des segments 2 et 3 : 8,058 et 2,846 kg).
 const DY = { L: [R2.L1 / 1000, R2.L2 / 1000], mb: [0.207, 0.164], ma: 1.5, Jm: 0.486e-4, Tn: 1.27, Tm: 4.46, wn: 3000, wm: 6000, N: [1, 3, 5, 10, 20, 30, 50, 80, 100, 160], g: 9.81, tp: 0.35,
-  M: { 12: [[-10, 30], [80, 110]], 1: [[-10, 60], [80, 60]], 2: [[40, -100], [40, 100]] }, puma: [4.71, 0.539], ur: [8.058, 2.846] };
+  M: { 12: [[-10, 30], [80, 110]], 1: [[-10, 60], [80, 60]], 2: [[40, -100], [40, 100]] }, puma: [[1.14, 1.4, 3.9], [4.71, 1.3, 2.8]], ur: [8.058, 2.846] };
 // Angles, vitesses, accélérations des deux axes à l'instant t du cycle : [[q, q̇, q̈], [q, q̇, q̈]] (rad, s)
 function dyQ(S, t) {
   const [A, B] = DY.M[S.mvt], T = S.T, c = 2 * (T + DY.tp); t = ((t % c) + c) % c;
@@ -62,6 +62,7 @@ physMake('dyn2r', {
     ['Axe 2 seul : l’axe 1 doit résister', { iN: 3, mc: 1, T: 0.4, plan: 'h', mvt: '2' }], ['Charge de 2 kg, à la verticale', { iN: 5, mc: 2, T: 0.5, plan: 'v', mvt: '12' }]],
   leg: [[LB.f, 'rotor'], [LB.in, 'inertie du bras'], [LB.out, 'couplage avec l’autre axe'], [LB.vio, 'vitesses'], [LB.fix, 'poids']],
   reset(S) { S.t = 0; },
+  venu(S, lecon) { if (lecon.id === 'dynamique' && S.plan !== 'h') { S.plan = 'h'; S.pi = null; } },      // cette leçon parle d'un bras posé à plat
   step(S, dt) { S.t += dt; },
   calc(S) {
     const cy = dyCyc(S), tc = ((S.t % cy.c) + cy.c) % cy.c, Q = dyQ(S, tc), D = dyTau(S, Q), N = D.N, rpm = 30 / Math.PI;
@@ -133,7 +134,8 @@ physMake('dyn2r', {
       <p>Côté moteur : couple = τ / N, vitesse = N·q̇. À couple moteur donné, l’accélération du bras est maximale pour N = √(J / J<sub>m</sub>), ici ${frInt(K.Nopt)} : l’adaptation d’inertie.</p>
       <h4>Le poids</h4><p>${S.plan === 'v' ? `g₁ = (S₁·cos q₁ + S₂·cos(q₁ + q₂))·g = ${fr(K.t1.pes, 2)} N·m en ce moment. Il ne dépend pas de la vitesse : le moteur le fournit même à l’arrêt.` : 'Dans un plan horizontal, le poids est repris par les roulements : il ne demande aucun couple aux moteurs.'}</p>
       <p class="pm-note">Équations : Lynch et Park, <i>Modern Robotics</i>, éq. (8.9) et (8.10). Moteur : Yaskawa SGM7J-04A (400 W), rotor de ${fr(DY.Jm * 1e4, 3)} × 10⁻⁴ kg·m², ${fr(DY.Tn, 2)} N·m en continu, ${fr(DY.Tm, 2)} N·m en pointe, ${frInt(DY.wm)} tr/min au plus. Masses du bras : plats d’aluminium de 40 × 8 mm calculés (${frInt(DY.mb[0] * 1000)} et ${frInt(DY.mb[1] * 1000)} g) ; actionneur du coude ${fr(DY.ma, 1)} kg, ordre de grandeur non sourcé. Frottement et rendement des réducteurs négligés.</p>`,
-    robot: () => `<h4>Pourquoi une baie peut régler chaque axe à part</h4><p>Avec des rapports de 50 à 160, l’inertie des rotors écrase celle des bras. Sur un PUMA 560 démonté et mesuré pièce par pièce (Armstrong, 1986), les moteurs pèsent ${fr(DY.puma[0], 2)} kg·m² sur l’axe 2, contre ${fr(DY.puma[1], 3)} kg·m² pour le bras lui-même : presque neuf fois plus. Chaque axe voit donc une inertie à peu près constante, et un asservissement simple par axe marche.</p>
+    robot: () => `<h4>Pourquoi une baie peut régler chaque axe à part</h4><p>Avec des rapports de 50 à 160, l’inertie des rotors peut compter autant que celle des bras, ou plus. Un PUMA 560 a été démonté et mesuré pièce par pièce (Armstrong, 1986). Sur l’axe 2, ses moteurs pèsent ${fr(DY.puma[1][0], 2)} kg·m², le bras ${fr(DY.puma[1][1], 1)} à ${fr(DY.puma[1][2], 1)} selon la posture : environ deux fois moins. Sur l’axe 1, c’est l’inverse : ${fr(DY.puma[0][0], 2)} pour le moteur, ${fr(DY.puma[0][1], 1)} à ${fr(DY.puma[0][2], 1)} pour le bras.</p>
+      <p>Un asservissement simple par axe marche, mais l’inertie qu’il voit change encore avec la posture : sur l’axe 1, elle double presque.</p>
       <h4>Ce que la baie calcule quand même</h4><p>Pour aller vite et suivre la trajectoire de près, la baie calcule ce modèle à chaque milliseconde (algorithme de Newton-Euler récursif) et envoie le couple prévu directement au variateur : l’asservissement n’a plus qu’à corriger les petites erreurs.</p>
       <p>C’est pour cela qu’il faut déclarer la <b>charge</b> de l’outil, sa masse et son centre de gravité : une charge fausse fausse le modèle, le robot vibre ou se met en défaut de collision.</p>
       <h4>Des masses réelles</h4><p>Les constructeurs ne publient presque jamais les masses de leurs segments. Exception : Universal Robots donne ${fr(DY.ur[0], 3)} kg pour le bras et ${fr(DY.ur[1], 3)} kg pour l’avant-bras de l’UR5e.</p>

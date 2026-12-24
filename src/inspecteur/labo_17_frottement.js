@@ -43,14 +43,15 @@ function ftSim(S, h) {
     const col = w === 0; if (col) S.ts[i] += h; else if (S.ts[i] > 0) { S.tl = S.ts[i]; S.ts[i] = 0; }
     S.w[i] = w; S.q[i] += w * h; S.tm[i] = tm; S.tf[i] = tf; S.col[i] = col;
   }
-  const p = ftFK(S.q); S.er = Math.hypot(p[0] - FT.c[0], p[1] - FT.c[1]) - FT.R; S.bins[Math.floor(S.ph / (2 * Math.PI) * 360) % 360] = S.er;
+  const p = ftFK(S.q); S.er = Math.hypot(p[0] - FT.c[0], p[1] - FT.c[1]) - FT.R; const d = Math.floor(S.ph / (2 * Math.PI) * 360) % 360;
+  if (d !== S.bk || !(Math.abs(S.er) <= Math.abs(S.bins[d]))) { S.bk = d; S.bins[d] = S.er; }      // le plus grand écart de chaque degré : la pointe d'une bosse dure moins longtemps
 }
 physMake('frottement', {
   nav: 'Frottement et défaut d’inversion', t: 'Pourquoi le cercle a des bosses', s: 'Bras 2R · cercle lent · frottement sec, Stribeck, collage · compensation',
   but: 'La trace rouge a des bosses là où un axe change de sens. Clique <b>La baie compense</b> : elles deviennent trois fois plus petites.',
   btn: 'Le bras trace un cercle lent : à chaque inversion de sens d’un axe, le frottement sec le colle un instant et la pointe sort du cercle',
   keys: ['joint_levre'], slow: 1, slows: [1, 4, 16],
-  init: () => ({ tc: 2, rs: 1.45, f: 30, T: 8, comp: 'non', t: 0, ph: 0, q: [0, 0], w: [0, 0], I: [0, 0], tm: [0, 0], tf: [0, 0], col: [false, false], ts: [0, 0], tl: 0, er: 0, tp: 0, bins: new Float32Array(360).fill(NaN), H: physHist(FT.W) }),
+  init: () => ({ tc: 2, rs: 1.45, f: 30, T: 8, comp: 'non', t: 0, ph: 0, q: [0, 0], w: [0, 0], I: [0, 0], tm: [0, 0], tf: [0, 0], col: [false, false], ts: [0, 0], tl: 0, er: 0, tp: 0, bk: -1, bins: new Float32Array(360).fill(NaN), H: physHist(FT.W) }),
   sliders: [
     { k: 'tc', t: 'Frottement sec <b>τ<sub>c</sub></b>', min: 0, max: 5, step: 0.1, f: v => fr(v, 1) + ' N·m' },
     { k: 'rs', t: 'Décollement <b>τ<sub>s</sub> / τ<sub>c</sub></b>', min: 1, max: 2.5, step: 0.05, f: v => '× ' + fr(v, 2) },
@@ -62,7 +63,7 @@ physMake('frottement', {
   pre: [['Réducteur harmonique, sans compensation', { tc: 2, rs: 1.45, f: 30, T: 8, comp: 'non' }], ['La baie compense', { tc: 2, rs: 1.45, f: 30, T: 8, comp: 'oui' }], ['Trop compensé', { tc: 2, rs: 1.45, f: 30, T: 8, comp: 'trop' }],
     ['Asservissement mou', { tc: 2, rs: 1.45, f: 10, T: 8, comp: 'non' }], ['Fort décollement : à-coups', { tc: 3, rs: 2.35, f: 15, T: 16, comp: 'non' }], ['Sans frottement sec', { tc: 0, rs: 1, f: 30, T: 8, comp: 'non' }]],
   leg: [[LB.bad, 'écart au cercle, grossi'], [LB.in, 'axe 1'], [LB.out, 'axe 2']],
-  reset(S) { const r = ftRef(0, S.T); Object.assign(S, { t: 0, ph: 0, q: r.q.slice(), w: r.w.slice(), I: [0, 0], ts: [0, 0], tl: 0, er: 0, tp: 0 }); S.bins.fill(NaN); S.H.clear(); },
+  reset(S) { const r = ftRef(0, S.T); Object.assign(S, { t: 0, ph: 0, q: r.q.slice(), w: r.w.slice(), I: [0, 0], ts: [0, 0], tl: 0, er: 0, tp: 0, bk: -1 }); S.bins.fill(NaN); S.H.clear(); },
   change(S, k) { if (k !== 'view' && k !== 'slow' && k !== 'cut') S.bins.fill(NaN); },
   step(S, dt) {
     const n = Math.max(1, Math.ceil(dt / FT.h)), h = dt / n;
