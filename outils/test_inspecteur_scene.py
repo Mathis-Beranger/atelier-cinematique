@@ -143,14 +143,15 @@ class InspecteurScene(ScenePage, unittest.TestCase):
         self.assertEqual(len(v), 2 + 3 + 2 + 6 + 3)
         for r in v:
             nom = (r['id'], r['axe'], r['cle'])
-            n = {'hd': 30, 'rv': 1 + 30 / 34 * 40, 'bloc': 90 / 16 * 66 / 13}[r['cle']]          # bloc ABB du Delta : deux étages droits 16/90 et 13/66
+            etage = -48 / 22 if (r['id'], r['axe']) == ('r6', 3) else 1          # axe 4 du 6 axes : pignon de 22 dents sur la sortie du réducteur, roue de 48 sur l'avant-bras
+            n = abs(etage) * {'hd': 30, 'rv': 1 + 30 / 34 * 40, 'bloc': 90 / 16 * 66 / 13}[r['cle']]          # bloc ABB du Delta : deux étages droits 16/90 et 13/66
             self.assertAlmostEqual(norme(r['entree']), n, 4, nom)
             if r['renvoi']:
                 continue
             # la bride de sortie et la monture : l'une suit le segment mené, l'autre reste immobile
             fixe, mobile = sorted((r['monture'], r['flasque']), key=norme)
             self.assertLess(norme(fixe), 1e-3, nom)
-            self.memes(mobile, r['enfant'], 2e-3, (nom, mobile, r['enfant']))
+            self.memes(mobile, [etage * x for x in r['enfant']], 2e-3, (nom, mobile, r['enfant']))
             # entrée : sens inverse de la sortie (harmonique), même sens (RV, bloc à deux engrènements extérieurs), par rapport à la monture
             sortie = [f - m for f, m in zip(r['flasque'], r['monture'])]
             signe = -1 if r['cle'] == 'hd' else 1
