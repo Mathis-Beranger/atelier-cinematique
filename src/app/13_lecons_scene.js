@@ -29,7 +29,7 @@ function lecLoi(R) {
   const m = lecOuverte(R), S = LCS.loi, vide = () => Object.keys(LAWS).forEach(k => { delete LAWS[k]; }), cle = 'atelier2-law', lit = () => { try { return localStorage.getItem(cle); } catch (e) { return null; } };
   if (m && m.loi) {
     if (!S) LCS.loi = { prof: profile, txt: JSON.stringify(LAWS), mem: lit() };
-    if (!MS[R.id].entered) { vide(); applyLaw(); profile = 'trap'; }
+    if (!S || !MS[R.id].entered) { vide(); applyLaw(); profile = 'trap'; }      // leçon ouverte, recommencée, ou retrouvée en revenant d'un autre écran
     const M = LCS.loi.mem; if (lit() !== M) { if (M === null) try { localStorage.removeItem(cle); } catch (e) {} else memoriser(cle, M); }
   } else if (S) { LCS.loi = null; vide(); Object.assign(LAWS, JSON.parse(S.txt)); applyLaw(); profile = S.prof; }
 }

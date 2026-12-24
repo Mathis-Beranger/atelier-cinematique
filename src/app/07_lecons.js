@@ -159,7 +159,7 @@ const MISSIONS = {
       num: { q: 'Les deux solutions, à 1° près', f: [{ l: 'θ₂ coude droit', u: '°', v: v => solMGI(v, 1)[1], tol: 1 }, { l: 'θ₁ coude droit', u: '°', v: v => solMGI(v, 1)[0], tol: 1 }, { l: 'θ₂ coude gauche', u: '°', v: v => solMGI(v, -1)[1], tol: 1 }, { l: 'θ₁ coude gauche', u: '°', v: v => solMGI(v, -1)[0], tol: 1 }],
         then: (R, v) => { setMode(R, 'op'); R.target = [v.x, v.y]; R.cfg = { elbow: 1 }; solveCurrent(R); } },
       ...byHand,
-      hint: v => `Al-Kashi donne l’angle <b>dans</b> le triangle épaule, coude, pointe. θ₂ part du prolongement du bras : il vaut <b>180° moins cet angle</b>. Donc cos θ₂ = (x² + y² − L₁² − L₂²) / (2·L₁·L₂) = (${v.x}² + ${msP(v.y)}² − 200² − 150²) / 60 000 = ${msD((v.x * v.x + v.y * v.y - 62500) / 60000)}, et θ₂ = +${msD(solMGI(v, 1)[1])}° (coude droit) ou ${msD(solMGI(v, -1)[1])}° (coude gauche). Ensuite θ₁ = atan2(${msD(v.y)}, ${v.x}) − atan2(150·sin θ₂, 200 + 150·cos θ₂). Ici, atan2(b, a) = atan(b / a).`,
+      hint: v => `Al-Kashi donne l’angle du coude <b>dans</b> le triangle épaule, coude, pointe. θ₂ part du prolongement du bras : il vaut <b>180° moins cet angle</b>. Donc cos θ₂ = (x² + y² − L₁² − L₂²) / (2·L₁·L₂) = (${v.x}² + ${msP(v.y)}² − 200² − 150²) / 60 000 = ${msD((v.x * v.x + v.y * v.y - 62500) / 60000)}, et θ₂ = +${msD(solMGI(v, 1)[1])}° (coude droit) ou ${msD(solMGI(v, -1)[1])}° (coude gauche). Ensuite θ₁ = atan2(${msD(v.y)}, ${v.x}) − atan2(150·sin θ₂, 200 + 150·cos θ₂). Ici, atan2(b, a) = atan(b / a).`,
       learn: v => `Le ± de l’arccosinus donne les <b>deux solutions du MGI</b> : (θ₁ ; θ₂) = <b>(${solMGI(v, 1).map(x => msD(x) + '°').join('\u00a0;\u00a0')})</b> et <b>(${solMGI(v, -1).map(x => msD(x) + '°').join('\u00a0;\u00a0')})</b>. Pour vérifier, remets-les dans le MGD : tu retombes sur ${msTriplet([v.x, v.y])}. Le robot est sur la première, le fantôme montre l’autre.` },
     { id: 'limite', t: 'Trouve la limite', view: 'dessus', pan: 'm x', k: 'L’espace de travail s’arrête là où le bras est tendu : c’est une singularité.',
       task: 'Affiche l’<b>Espace de travail</b> (panneau Montrer), puis éloigne l’outil de la base jusqu’à ce que le robot ne suive plus.',
@@ -578,7 +578,7 @@ function msAvance(R) {
   if (st.done || playing) return;
   const ok = m.check(R, st);
   if (ok && m.grab && !st.grabbed) { st.grabbed = true; R.grip = 1; }            // la pince se referme toute seule sur la pièce
-  if (ok && (!m.ask || st.pick !== null)) { st.done = true; MSF[R.id].add(st.i); msSave(); } st.wait = ok && !st.done;
+  if (ok && (!m.ask || st.pick !== null)) { st.done = true; MSF[R.id].add(st.i); msSave(); lcDire(`${m.num && !m.geste ? 'Calcul juste' : 'Réussi'}. À retenir : ${lcTexte(m.k)}`); } st.wait = ok && !st.done;
 }
 // Écran Programme et établi : la fiche du poste (08_pupitre.js). Écran Leçons : la leçon avance, 13_ecran_lecons.js l'affiche.
 function updateMission() {

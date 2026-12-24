@@ -18,6 +18,8 @@ body[data-ecran="lecons"][data-lc~="rep"] #bc-u:not([hidden]){display:none!impor
 /* Leçon sur le cycle du Delta : du panneau « Choisis le mouvement », il ne reste que le cycle */
 body[data-ecran="lecons"][data-lc~="cy"] #bc-tr :is(.cb-carte,.cb-duo,.cb-ab,.cb-n,.tete p){display:none!important}
 body[data-ecran="lecons"][data-lc~="cy"] #bc-tr .cb-cy{display:block;width:100%;height:42px;margin:8px 0 0;border-radius:13px;background:var(--plein);color:var(--surplein);font-size:14px;font-weight:650;text-align:center;text-decoration:none}
+/* Leçons qui comparent des durées (loi) : leur loi de vitesse ne dure que le temps de la leçon, « gardé au rechargement » serait faux */
+body.lc-pup[data-lc~="tr"] .law-top{justify-content:flex-end} body.lc-pup[data-lc~="tr"] .law-top span{display:none}
 /* Titre long : il passe à la ligne, le bouton « Recommencer » reste dans le panneau */
 #lc-fiche .tete{align-items:flex-start;white-space:normal} #lc-fiche .tete>div{min-width:0;padding-top:3px} #lc-fiche .tete>button{flex:none}
 /* La liste : une leçon par ligne, reliées par un fil */
@@ -63,6 +65,11 @@ body[data-ecran="lecons"][data-lc~="cy"] #bc-tr .cb-cy{display:block;width:100%;
 .lc-g{display:flex;align-items:center;gap:6px;margin:12px 6px 0;font-size:13px;font-weight:650;line-height:1.3;color:var(--n)} .lc-g>span{color:var(--n2);font-weight:600} .lc-g:is(.g1,.g2){color:var(--vt)}
 .lc-g.g0{width:max-content;margin-left:0;padding:3px 9px 3px 7px;border-radius:9px;background:color-mix(in srgb,#FFD43B 26%,transparent)}
 .lc-conf{margin-top:6px;padding:9px 10px 10px;border-radius:12px;background:var(--f1);font-size:13.5px;line-height:1.42} .lc-conf>div{display:flex;gap:6px;margin-top:8px} .lc-conf button{flex:1}
+/* Juste ou à reprendre : un signe dans la case, en plus de la couleur ; texte lu mais pas affiché */
+.lc-signe{flex:none;width:13px;margin-right:-21px;transform:translateX(8px);font-style:normal;line-height:0;pointer-events:none;color:var(--vt)} .lc-signe.non{color:var(--bad-ink)} .lc-champs .lc-signe+input{padding-left:24px}
+.lc-vc{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#lc-fiche .lc-tache[tabindex]{padding-bottom:5px;margin-bottom:-5px} .lc-tache:focus-visible,.lc-indice:focus-visible{outline-offset:-1px;border-radius:12px}
+@media (forced-colors:active){ .lc-champs input,.lc-opt,.lc-pm{border:1px solid} .lc-champs input.faux,.lc-opt.faux{border-style:dashed} }
 .lc-note{display:block;margin-top:4px;color:var(--n2)}
 #lc-fiche .lc-rap{margin:8px 6px -6px;font-size:12.5px;font-weight:600;color:var(--n2)}      /* question reposée au bilan : la leçon d'où elle vient */
 :root[data-theme="dark"] :is(.lc-lec>i,.lc-lec[aria-current="true"],.lc-opt,.lc-etapes li.on,.lc-champs input){box-shadow:inset 0 0 0 1px var(--bord)}
