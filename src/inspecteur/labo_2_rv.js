@@ -104,7 +104,7 @@ physMake('rv', {
   text: {
     voir: () => `<p>Vue de face, boîtier ouvert. Le mouvement passe par <b>deux étages</b>.</p>
       <ul><li><b>1er étage</b> (orange, en transparence) : le pignon de l’arbre moteur, 34 dents, entraîne trois roues de 30 dents. Chaque roue est calée sur un <b>vilebrequin</b>.</li>
-      <li><b>2e étage</b> : chaque vilebrequin porte un excentrique (disque orange, décalé de 1,3 mm). Les trois excentriques tournent ensemble et font <b>orbiter</b> le disque bleu sans le laisser tourner librement.</li>
+      <li><b>2e étage</b> : chaque vilebrequin porte un excentrique (repéré en orange, décalé de 1,3 mm). Les trois excentriques tournent ensemble et font <b>orbiter</b> le disque (repéré en bleu) sans le laisser tourner librement.</li>
       <li>Le disque a <b>39 lobes</b> et roule dans <b>40 broches</b> fixes. À chaque orbite, il se retrouve décalé d’un lobe : il a tourné de 1/39 de tour. Il emmène les vilebrequins, donc le porte-satellites : c’est la sortie (trait blanc).</li>
       <li>Le second disque, derrière, orbite à l’opposé : les forces radiales des deux disques s’annulent presque : il reste un petit couple de basculement, repris par les roulements.</li></ul>
       <p><b>Flèches jaunes</b> : la force de chaque broche sur le disque. Elles visent toutes le même point, le <b>point de roulement</b>, qui fait le tour avec l’excentrique. Change le signe du couple : c’est l’autre moitié des broches qui travaille.</p>
