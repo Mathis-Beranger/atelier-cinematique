@@ -27,7 +27,7 @@
 // À savoir : tant qu'un robot n'est pas construit, son R.kit et ses R.parts sont vides (robotAttente, 09_scene.js). Le robot affiché
 // l'est toujours ; un outil ou un test qui lit ceux d'un autre robot attend d'abord robotPret(id) ou atelierCalme.
 const DONNEES = window.DONNEES || { livraison: 'autonome', fichiers: {}, decor: null };
-const DON = { niv: {}, pret: {}, tampons: [], images: new Map(), recu: {}, suivi: null, att: null, F: {}, file: [], pompe: false, cours: null, vites: 0, travaux: 0, batis: 0, urls: null, de: null, rates: new Set(), tout: false, fond: false, panne: null, essais: 0 };
+const DON = { niv: {}, pret: {}, tampons: [], images: new Map(), recu: {}, suivi: null, att: null, F: {}, file: [], pompe: false, cours: null, vites: 0, travaux: 0, batis: 0, urls: null, de: null, rates: new Set(), tout: false, fond: false, panne: null, essais: 0, silence: 20, signes: 0, tu: null };
 // Classe de la machine connue (qualityRenderer, tout au début du démarrage) : elle décide de la finesse des modèles (decGlb) ; sans WebGL, on n'attend pas plus de deux secondes
 DON.classe = new Promise(ok => { DON.classer = ok; setTimeout(ok, 2000); });
 // La page arrive par morceaux, et l'atelier démarre dès le premier script. SUITE.lue : l'inspecteur (second script, dont la construction des robots se
@@ -64,23 +64,35 @@ function donnee(nom, signal) {
   return donLire(donUrl(nom), n => { DON.recu[nom] = n; donSuivi(); }, signal);
 }
 // Une lecture ; connexion refusée ou coupée : deux nouveaux essais, après 0,4 puis 1,2 s (sans eux, une seule demande perdue privait le robot de
-// ses organes et l'inspecteur ne s'ouvrait pas). Une réponse du serveur (404…) ou une lecture interrompue par la page n'est pas retentée.
+// ses organes et l'inspecteur ne s'ouvrait pas) ; serveur qui se tait (donGarde) : un seul. Une réponse du serveur (404…) ou une lecture interrompue par la page n'est pas retentée.
 async function donLire(url, prog, signal) {
   for (let essai = 0; ; essai++) {
     try { return await donLireUne(url, prog, signal); }
-    catch (e) { if (essai > 1 || e.http || (signal && signal.aborted)) throw e; }
+    catch (e) { if (essai > (e.muet ? 0 : 1) || e.http || (signal && signal.aborted)) throw e; }
     await new Promise(f => setTimeout(f, essai ? 1200 : 400));
   }
 }
+// Serveur qui se tait : la connexion reste ouverte et plus rien n'arrive (Wi-Fi saturé) ; fetch attendrait sans fin. Une lecture est abandonnée après DON.silence secondes sans un octet
+// d'aucun fichier (DON.signes : une demande peut attendre son tour derrière les autres). Il n'y a pas de durée totale : une connexion lente n'est jamais coupée tant qu'elle avance. Les secondes
+// sont des battements comptés, pas l'heure : une page endormie, ou figée par un calcul, n'abandonne rien à son réveil. Rend de quoi arrêter la garde.
+function donGarde(taire) {
+  let vu = DON.signes, n = 0; const h = setInterval(() => { if (DON.signes !== vu) { vu = DON.signes; n = 0; } else if (++n >= DON.silence) { clearInterval(h); taire(); } }, 1000);
+  return () => clearInterval(h);
+}
 // fetch avec avancement (octets reçus, après décompression du transport : comparables aux octets du sommaire) ; signal : pour l'interrompre
 async function donLireUne(url, prog, signal) {
-  const r = await fetch(url, signal ? { signal } : undefined);
-  if (!r.ok) throw Object.assign(new Error(`${url} : HTTP ${r.status}`), { http: r.status });
-  if (!r.body || !r.body.getReader) { const b = await r.arrayBuffer(); prog(b.byteLength); return b; }
-  const rd = r.body.getReader(), L = []; let n = 0;
-  for (;;) { const { done, value } = await rd.read(); if (done) break; L.push(value); n += value.length; prog(n); }
-  const u8 = new Uint8Array(n); let o = 0; L.forEach(m => { u8.set(m, o); o += m.length; });
-  return u8.buffer;
+  const ctl = new AbortController(), suivre = () => ctl.abort(); let muet = false; if (signal) { if (signal.aborted) suivre(); signal.addEventListener('abort', suivre); }
+  const fin = donGarde(() => { muet = true; ctl.abort(); });
+  try {
+    const r = await fetch(url, { signal: ctl.signal }); DON.signes++;
+    if (!r.ok) throw Object.assign(new Error(`${url} : HTTP ${r.status}`), { http: r.status });
+    if (!r.body || !r.body.getReader) { fin(); const b = await r.arrayBuffer(); prog(b.byteLength); return b; }
+    const rd = r.body.getReader(), L = []; let n = 0;
+    for (;;) { const { done, value } = await rd.read(); DON.signes++; if (done) break; L.push(value); n += value.length; prog(n); }
+    const u8 = new Uint8Array(n); let o = 0; L.forEach(m => { u8.set(m, o); o += m.length; });
+    return u8.buffer;
+  } catch (e) { throw muet ? Object.assign(new Error(`${url} : plus rien reçu depuis ${DON.silence} s`), { muet: true }) : e; }
+  finally { fin(); if (signal) signal.removeEventListener('abort', suivre); }
 }
 const donNoms = niv => Object.keys(DONNEES.fichiers).filter(k => DONNEES.fichiers[k].niveau === niv);
 // window.atelierCalme : faux tant qu'une lecture, un décodage ou une construction différée est en cours
@@ -215,9 +227,9 @@ function robotMontrer(R) {
   robotConstruire(R);
   donneesFond();
   const noms = [...new Set(donRobot(R.id).concat(R.manque))].filter(k => !donLu(k)); if (!noms.length) return;
-  const s = donMontrer('Chargement du robot ' + R.name, false, noms);
+  const s = donMontrer('Chargement du robot ' + R.name, false, noms), tu = DON.tu; DON.tu = null;
   donTravail(1);
-  robotPret(R.id).then(donChauffe, e => { console.error('Modèles du robot illisibles', e); if (cur === R) donPanne('Le modèle 3D de ce robot n’a pas pu être chargé.', () => { if (cur === R) robotMontrer(R); }); })      // le robot reste voilé : quelques vis et câbles sans carters passeraient pour un défaut du modèle
+  (tu ? Promise.reject(tu) : robotPret(R.id)).then(donChauffe, e => { console.error('Modèles du robot illisibles', e); if (cur === R) donPanne('Le modèle 3D de ce robot n’a pas pu être chargé.', () => { if (cur === R) robotMontrer(R); }); })      // le robot reste voilé : quelques vis et câbles sans carters passeraient pour un défaut du modèle
     .finally(() => { donCacher(s); donPasses().then(() => donTravail(-1)); });
 }
 const donLibre = () => new Promise(r => { if (window.requestIdleCallback) requestIdleCallback(() => r(), { timeout: 1500 }); else setTimeout(r, 80); });
@@ -321,7 +333,7 @@ function donMontrer(texte, depart, noms) {
 }
 function donCacher(s) { if (s && DON.suivi !== s) return; DON.suivi = null; const el = document.getElementById('charge'); if (el) { el.hidden = true; document.body.classList.remove('telecharge', 'pastille'); } }
 
-// Fichier illisible malgré les trois essais de donLire (réseau coupé, serveur muet) : un message et « Réessayer », au lieu d'un robot absent sans explication.
+// Fichier illisible malgré les nouveaux essais de donLire (réseau coupé, serveur muet) : un message et « Réessayer », au lieu d'un robot absent sans explication.
 // Reprise d'elle-même au retour du réseau, et toutes les 20 s tant que le message est affiché (dix fois au plus : un fichier absent du serveur ne reviendra pas).
 function donPanne(texte, refaire) {
   let el = document.getElementById('panne');
@@ -343,7 +355,8 @@ function donneesDemarrer() {
   const niv = ['atelier'].concat(tests ? ['interieur'] : []), noms = DON.tout ? niv.flatMap(donNoms) : donDepart(robotDepart().id);
   if (noms.some(k => DONNEES.fichiers[k].url)) donMontrer('Chargement des modèles 3D', true, noms);
   donTravail(1); decOuvrier();                              // le worker démarre pendant que les premiers octets arrivent
-  return (DON.tout ? Promise.all(niv.map(donneesNiveau)) : Promise.all(noms.map(k => donFichier(k)))).finally(() => { donCacher(); donTravail(-1); });
+  return (DON.tout ? Promise.all(niv.map(donneesNiveau)) : Promise.all(noms.map(k => donFichier(k)))).catch(e => { if (e.muet) DON.tu = e; throw e; })      // le serveur vient de se taire : robotMontrer le dit tout de suite, sans attendre une fois de plus
+    .finally(() => { donCacher(); donTravail(-1); });
 }
 // Organes internes d'un robot, à la demande : son écorché, ou son inspecteur (tous les fichiers de ses organes, détail compris). Ce qu'il lui
 // manque est lu tout de suite, devant la tâche de fond (robotPret), sous la pastille de chargement qui en annonce le total ; puis lui seul
