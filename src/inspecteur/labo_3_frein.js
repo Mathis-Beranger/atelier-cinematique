@@ -1,12 +1,15 @@
 // ===== Labo : frein de maintien à manque de courant =====
 // Modèle : bobine R, inductance L(x) = L0·g0 / (g0 + x) (x : entrefer entre armature et électroaimant, g0 : entrefer équivalent du fer),
 // flux λ = L·i, dλ/dt = u − R·i ; force de l'électroaimant F = ½·i²·|dL/dx| = λ² / (2·L0·g0) ; ressorts précontraints ; armature de masse m entre deux butées ;
-// couple de friction = μ · (F ressorts − F aimant) · r moyen · 2 faces. Valeurs : ordres de grandeur d'un frein 24 V de petit servomoteur (2,4 N·m).
-const FR = { R: 48, L0: 2.4, g0: 1e-4, Fs: 150, k: 4e4, m: 0.04, rm: 0.02, J: 2e-4, Tmot: 3.8, W: 0.16 };
+// couple de friction = μ · (F ressorts − F aimant) · r moyen · 2 faces. Vitesse positive : le bras monte ; la charge tire toujours vers le bas (vitesse négative).
+// wm : vitesse (tr/min) où l'essai s'arrête quand rien ne retient le bras, celle que ce moteur ne dépasse pas (PM.nmax). Valeurs : ordres de grandeur d'un frein 24 V de petit servomoteur (2,4 N·m).
+const FR = { R: 48, L0: 2.4, g0: 1e-4, Fs: 150, k: 4e4, m: 0.04, rm: 0.02, J: 2e-4, Tmot: 3.8, W: 0.16, wm: PM.nmax };
 const frL = x => FR.L0 * FR.g0 / (FR.g0 + x), frFs = (S, x) => FR.Fs + FR.k * (S.g * 1e-3 - x);
 const frIrel = S => Math.sqrt(2 * FR.L0 * FR.g0 * FR.Fs) / frL(S.g * 1e-3);       // courant qui décolle l'armature
-// Nouvelle commande de la bobine : l'instant, et si l'armature est déjà où elle doit aller (alors il n'y a pas de temps de réponse à mesurer)
-const frCmd = S => { S.tsw = S.t; S.tm = null; S.deja = S.sw === 'on' ? S.x <= 0 : S.x >= S.g * 1e-3; };
+// Le bras tombe : moteur coupé, il descend, et le frein ne serre pas (bobine alimentée) ou pas assez. Pendant les quelques millisecondes où il va serrer, ce n'est pas une chute
+const frFall = S => S.om < -0.5 && S.mot === 'non' && S.cap < S.TL && (S.sw === 'on' || S.deja || S.tm !== null);
+// Nouvelle commande de la bobine : l'instant, l'angle et la chaleur de départ, et si l'armature est déjà où elle doit aller (alors il n'y a pas de temps de réponse à mesurer)
+const frCmd = S => { S.tsw = S.t; S.a0 = S.ang || 0; S.E0 = S.E || 0; S.fin = false; S.tm = null; S.deja = S.sw === 'on' ? S.x <= 0 : S.x >= S.g * 1e-3; };
 physMake('frein', {
   nav: 'Frein de maintien', t: 'Comment serre un frein à manque de courant', s: 'Électroaimant contre ressorts · temps de réponse · couple de maintien',
   but: 'Clique <b>Desserrer, puis tourner</b> : le courant attire l’armature, le disque se libère et l’arbre tourne. Sans courant, les ressorts serrent le frein.',
@@ -17,24 +20,26 @@ physMake('frein', {
     { k: 'U', t: 'Tension de la bobine <b>U</b>', min: 0, max: 30, step: 0.5, f: v => fr(v, 1) + ' V' },
     { k: 'g', t: 'Entrefer <b>g</b> (usure)', min: 0.15, max: 0.7, step: 0.01, f: v => fr(v, 2) + ' mm' },
     { k: 'TL', t: 'Couple de la charge', min: 0, max: 3.5, step: 0.1, f: v => fr(v, 1) + ' N·m' },
-    { k: 'n0', t: 'Vitesse voulue', min: 0, max: 3000, step: 100, f: v => frInt(v) + ' tr/min' },
+    { k: 'n0', t: 'Vitesse voulue <small>(− : il descend)</small>', min: -3000, max: 3000, step: 100, f: v => frInt(v) + ' tr/min' },
     { k: 'mu', t: 'Frottement <b>μ</b> de la garniture', min: 0.08, max: 0.5, step: 0.01, f: v => fr(v, 2) },
   ],
   modes: [{ k: 'sw', t: 'Bobine', o: [['off', 'Coupée'], ['on', 'Sous tension']] }, { k: 'mot', t: 'Moteur', o: [['oui', 'Il tient l’axe'], ['non', 'Coupé']] }, { k: 'ext', t: 'À la coupure', o: [['var', 'Varistance (rapide)'], ['diode', 'Diode seule (lent)']] }],
   acts: [['Arrêt d’urgence', S => { S.sw = 'off'; S.mot = 'non'; frCmd(S); }]],
   tog: [['flux', 'Flux magnétique'], ['f', 'Forces'], ['noms', 'Noms']],
   pre: [['Desserrer, puis tourner', { U: 24, g: 0.25, TL: 1, n0: 1500, mu: 0.4, sw: 'on', mot: 'oui', _st: 'clamp' }], ['Couper : il serre', { U: 24, g: 0.25, TL: 1, n0: 0, mu: 0.4, sw: 'off', mot: 'oui', ext: 'var', _st: 'rel' }],
-    ['Arrêt d’urgence à 3 000 tr/min', { U: 24, g: 0.25, TL: 1, n0: 3000, mu: 0.4, sw: 'off', mot: 'non', ext: 'var', _st: 'rel' }], ['Coupure lente (diode)', { U: 24, g: 0.25, TL: 1, n0: 0, mu: 0.4, sw: 'off', mot: 'oui', ext: 'diode', _st: 'rel' }],
-    ['Garniture usée : il ne desserre plus', { U: 24, g: 0.6, TL: 1, n0: 0, mu: 0.4, sw: 'on', mot: 'oui', _st: 'clamp' }], ['Tension trop faible (17 V)', { U: 17, g: 0.25, TL: 1, n0: 0, mu: 0.4, sw: 'on', mot: 'oui', _st: 'clamp' }],
-    ['Garniture grasse : il glisse', { U: 24, g: 0.25, TL: 1.5, n0: 0, mu: 0.12, sw: 'off', mot: 'non', _st: 'clamp' }], ['Desserré, moteur coupé : le bras tombe', { U: 24, g: 0.25, TL: 1, n0: 0, mu: 0.4, sw: 'on', mot: 'non', _st: 'clamp' }]],
+    ['Arrêt d’urgence en montée', { U: 24, g: 0.25, TL: 1, n0: 3000, mu: 0.4, sw: 'off', mot: 'non', ext: 'var', _st: 'rel' }], ['Arrêt d’urgence en descente', { U: 24, g: 0.25, TL: 1, n0: -3000, mu: 0.4, sw: 'off', mot: 'non', ext: 'var', _st: 'rel' }],
+    ['Garniture usée : il ne desserre plus', { U: 24, g: 0.6, TL: 1, n0: 0, mu: 0.4, sw: 'on', mot: 'oui', _st: 'clamp' }], ['Garniture grasse : il glisse', { U: 24, g: 0.25, TL: 1.5, n0: 0, mu: 0.12, sw: 'off', mot: 'non', _st: 'clamp' }],
+    ['Tension trop faible (17 V)', { U: 17, g: 0.25, TL: 1, n0: 0, mu: 0.4, sw: 'on', mot: 'oui', _st: 'clamp' }], ['Desserré, moteur coupé : le bras tombe', { U: 24, g: 0.25, TL: 1, n0: 0, mu: 0.4, sw: 'on', mot: 'non', _st: 'clamp' }],
+    ['Coupure lente (diode)', { U: 24, g: 0.25, TL: 1, n0: 0, mu: 0.4, sw: 'off', mot: 'oui', ext: 'diode', _st: 'rel' }]],
   leg: [[LB.bad, 'force de l’électroaimant'], [LB.ok, 'force des ressorts'], ['#C77B30', 'bobine (cuivre)'], ['#8A5A2B', 'garnitures de friction']],
   reset(S) {
     const rel = S._st === 'rel'; S.x = rel ? 0 : S.g * 1e-3; S.v = 0; S.lam = rel ? FR.L0 * S.U / FR.R : 0; S.om = rel ? S.n0 * Math.PI / 30 : 0;
     S.ang = 0; S.t = 0; S.E = 0; S.tsw = 0; S.tm = null; S.tp = -1; S.Tb = 0; S.H.clear();
     frCmd(S); S.i = S.lam / frL(S.x); S.Fm = S.lam * S.lam / (2 * FR.L0 * FR.g0); S.Fsv = frFs(S, S.x); S.cap = 0; S.Tmv = 0;
   },
-  change(S, k) { if (k === 'sw') frCmd(S); if (k === 'g' && S.x > 0) S.x = S.g * 1e-3; },
+  change(S, k) { if (!['view', 'slow', 'cut'].includes(k)) S.fin = false; if (k === 'sw') frCmd(S); if (k === 'g' && S.x > 0) S.x = S.g * 1e-3; },
   step(S, dt) {
+    if (S.fin) return;
     const h = 2e-5, n = Math.max(1, Math.round(dt / h)), g = S.g * 1e-3;
     for (let k = 0; k < n; k++) {
       const L = frL(S.x), i = S.lam / L, u = S.sw === 'on' ? S.U : i > 1e-4 ? (S.ext === 'var' ? -60 : -0.7) : 0;
@@ -48,9 +53,10 @@ physMake('frein', {
       else { const sg = Math.abs(S.om) < 0.05 ? Math.sign(Td) : Math.sign(S.om), o1 = S.om + (Td - sg * cap) / FR.J * h; S.om = o1 * S.om < 0 ? 0 : o1; S.Tb = cap; S.E += cap * Math.abs(S.om) * h; }
       S.ang += S.om * h; S.t += h; S.cap = cap; S.Fm = Fm; S.Fsv = Fs; S.i = S.lam / frL(S.x); S.Tmv = Tm;
       if (S.t - S.tp >= 4e-4) { S.tp = S.t; S.H.push(S.t, [S.i, Math.min(Fm, 600), Fs, S.om * 30 / Math.PI]); }
+      if (S.om * 30 / Math.PI <= -FR.wm && frFall(S)) { S.fin = true; return; }
     }
   },
-  calc(S) { const g = S.g * 1e-3; return { clamp: S.x >= g, rel: S.x <= 0, slip: S.x >= g && Math.abs(S.om) > 0.5, irel: frIrel(S), cap0: S.mu * FR.Fs * FR.rm * 2, fall: S.om < -0.5, fight: S.x >= g && S.mot === 'oui' && Math.abs(S.Tmv) > 3.5 }; },
+  calc(S) { const g = S.g * 1e-3; return { clamp: S.x >= g, rel: S.x <= 0, slip: S.x >= g && Math.abs(S.om) > 0.5, irel: frIrel(S), cap0: S.mu * FR.Fs * FR.rm * 2, fall: frFall(S), fight: S.x >= g && S.mot === 'oui' && Math.abs(S.Tmv) > 3.5 }; },
   scene(x, w, h, S, K, C) {
     const u = Math.min(w / 310, h / 250), ox = w / 2 + 6 * u, cy = h / 2, [st, ed, dk] = lbSteel(C), v = 40 * S.g, d = S.x / (S.g * 1e-3) * v, xm = -40;
     const R = (xl, xr, r1, r2, col, str) => [1, -1].forEach(sg => { const y = sg > 0 ? cy - r2 * u : cy + r1 * u; x.fillStyle = col; x.fillRect(ox + xl * u, y, (xr - xl) * u, (r2 - r1) * u); if (str) { x.strokeStyle = str; x.lineWidth = 1; x.strokeRect(ox + xl * u, y, (xr - xl) * u, (r2 - r1) * u); } });
@@ -83,7 +89,7 @@ physMake('frein', {
       if (d < v - 0.5) physTxt(x, 'jeu', (ox + (dR + aL) / 2 * u), cy - 90 * u, C.mute, C, 10.5); else physTxt(x, 'entrefer', ox + (aR + xm) / 2 * u, cy - 104 * u, C.mute, C, 10.5); }
   },
   graphs(S, K, C) {
-    const H = S.H, W = FR.W * 1000, nm = Math.max(200, ...H.v.map(a => Math.abs(a[3]))), ny = [200, 500, 1000, 2000, 4000].find(v => v >= nm) || 4000;
+    const H = S.H, W = FR.W * 1000, nm = Math.max(200, ...H.v.map(a => Math.abs(a[3]))), ny = [200, 500, 1000, 2000, 4000, 8000].find(v => v >= nm) || 8000;
     return [
       { t: 'Courant de la bobine', u: 'A', y0: 0, y1: 0.8, x0: -W, x1: 0, xf: physTime('ms'), s: [{ c: '#C77B30', n: 'i', lw: 3, pts: H.pts(0, S.t, 1000) }], lim: [K.irel], limT: 'courant qui décolle l’armature' },
       { t: 'Forces sur l’armature', u: 'N', hr: S.Fm > 600 ? ['électroaimant : ' + frInt(S.Fm) + ' N', LB.bad] : null, y0: 0, y1: 600, x0: -W, x1: 0, xf: physTime('ms'), s: [{ c: LB.ok, n: 'ressorts', pts: H.pts(2, S.t, 1000) }, { c: LB.bad, n: 'électroaimant', lw: 3, pts: H.pts(1, S.t, 1000) }] },
@@ -93,7 +99,8 @@ physMake('frein', {
   vals: (S, K) => [['Courant de la bobine', fr(S.i, 2) + ' A'], ['Puissance dans la bobine', fr(FR.R * S.i * S.i, 1) + ' W'], ['Force de l’électroaimant', frInt(S.Fm) + ' N'], ['Force des ressorts', frInt(S.Fsv) + ' N'],
     ['Couple de maintien possible', fr(S.cap, 2) + ' N·m', K.clamp && S.cap < S.TL && S.mot === 'non'], [S.sw === 'on' ? 'Temps de desserrage' : 'Temps de serrage', S.deja ? '— (déjà ' + (S.sw === 'on' ? 'desserré)' : 'serré)') : S.tm === null ? '…' : frInt(S.tm * 1000) + ' ms'],
     ['Vitesse de l’arbre', frInt(S.om * 30 / Math.PI) + ' tr/min', K.fall], ['Chaleur dans les garnitures', fr(S.E, 1) + ' J']],
-  notes: (S, K) => (K.fall ? '<p class="pm-warn">L’axe part dans le sens de la charge : rien ne le retient. Sur un robot, le bras tombe.</p>' : '')
+  notes: (S, K) => (S.fin ? `<p class="pm-warn">Essai arrêté à ${frInt(FR.wm)} tr/min, la limite d’un moteur de cette taille. Sur un robot, le bras aurait déjà heurté sa butée ou la table.</p>` : K.fall ? '<p class="pm-warn">L’axe part dans le sens de la charge : rien ne le retient. Sur un robot, le bras tombe.</p>' : '')
+    + (S.sw === 'off' && S.mot === 'non' && K.clamp && !S.om && S.E - S.E0 > 0.05 ? `<p class="pm-note">Arrêté : l’arbre a encore fait ${fr(Math.abs(S.ang - S.a0) / (2 * Math.PI), 1)} tour${Math.abs(S.ang - S.a0) >= 4 * Math.PI ? 's' : ''} après la coupure, et les garnitures ont absorbé ${fr(S.E - S.E0, 1)} J.${S.n0 > 0 ? ' Le bras montait : la charge aidait à freiner.' : S.n0 < 0 ? ' Le bras descendait : la charge poussait, et il a pris de la vitesse avant que le frein serre.' : ''}</p>` : '')
     + (S.sw === 'on' && !K.rel && S.t - S.tsw > 0.1 ? `<p class="pm-warn">Le frein ne desserre pas : il faudrait ${fr(K.irel, 2)} A pour décoller l’armature, la bobine n’en reçoit que ${fr(S.U / FR.R, 2)} A. ${S.g > 0.4 ? 'Entrefer trop grand : garnitures usées.' : 'Tension trop faible.'}</p>` : '')
     + (K.fight ? '<p class="pm-warn">Le moteur force contre le frein serré : les garnitures chauffent et s’usent, le variateur finit en défaut de surcharge.</p>' : '')
     + (K.clamp && !K.slip && S.sw === 'off' && S.mot === 'non' ? '<p class="pm-note">Aucune énergie n’est consommée : ce sont les ressorts qui tiennent l’axe. C’est une sécurité « positive ».</p>' : ''),
@@ -104,17 +111,17 @@ physMake('frein', {
       <li>Quand la <b>bobine</b> est alimentée, le flux (pointillés) traverse l’entrefer et attire l’armature (rouge). Dès que cette force dépasse celle des ressorts, l’armature claque contre l’électroaimant : le disque est libre.</li></ul>
       <p><b>Graphe du haut</b> : le courant ne monte pas d’un coup, la bobine est une inductance. Regarde le petit <b>creux</b> au moment où l’armature bouge : en se fermant, l’entrefer augmente l’inductance. Les techniciens lisent ce creux pour vérifier qu’un frein a bien décollé.</p>
       <p><b>Graphe du milieu</b> : une fois l’armature collée, l’entrefer est nul et la force devient énorme : il suffirait de beaucoup moins de courant pour la tenir.</p>
-      <p>Essaie « Arrêt d’urgence », puis « Garniture usée » et « Desserré, moteur coupé ».</p>`,
+      <p>Compare « Arrêt d’urgence en montée » et « en descente ». Essaie ensuite « Garniture usée » et « Desserré, moteur coupé ».</p>`,
     lois: (S, K) => `<h4>La bobine</h4><p>u = R · i + dλ/dt, avec λ = L(x) · i. R = ${FR.R} Ω : à 24 V, le courant final est de 0,5 A (12 W). L’inductance dépend de l’entrefer x : L = L₀ · g₀ / (g₀ + x). Plus l’entrefer est petit, plus elle est grande.</p>
       <h4>Force d’un électroaimant</h4><p>F = ½ · i² · |dL/dx| = λ² / (2 · L₀ · g₀). À courant donné, elle varie comme 1 / (g₀ + x)² : elle s’effondre quand l’entrefer grandit. C’est pourquoi un frein usé ne desserre plus : ici il faut <b>${fr(K.irel, 2)} A</b> pour vaincre les ${FR.Fs} N des ressorts avec ${fr(S.g, 2)} mm d’entrefer, et la bobine donne au mieux ${fr(S.U / FR.R, 2)} A.</p>
       <h4>Temps de desserrage</h4><p>Le courant monte comme 1 − e<sup>−t/τ</sup>, avec τ = L / R ≈ ${frInt(frL(S.g * 1e-3) / FR.R * 1000)} ms armature décollée. Le frein desserre quand i atteint le seuil : quelques dizaines de millisecondes. La baie attend ce délai avant de lancer le mouvement.</p>
       <h4>Temps de serrage</h4><p>À la coupure, le flux doit disparaître avant que les ressorts gagnent. Avec une simple diode de roue libre, le courant met longtemps à s’éteindre (τ = L / R, et L est grande armature collée). Une varistance laisse monter une tension inverse d’environ 60 V : le flux tombe plusieurs fois plus vite.</p>
       <h4>Couple de maintien</h4><p>T = μ · F · r<sub>moyen</sub> · 2 faces = ${fr(S.mu, 2)} × ${FR.Fs} N × ${FR.rm * 1000} mm × 2 = <b>${fr(K.cap0, 2)} N·m</b>. Il doit dépasser le couple de la charge ramené au moteur, avec une marge.</p>
-      <h4>Énergie d’un arrêt d’urgence</h4><p>Les garnitures absorbent ½ · J · ω² (plus le travail de la charge pendant l’arrêt). Un frein de maintien n’en supporte qu’un nombre limité : ce n’est pas un frein de service.</p>
+      <h4>Énergie d’un arrêt d’urgence</h4><p>À 3 000 tr/min, l’arbre emporte ½ · J · ω² = ${fr(0.5 * FR.J * (100 * Math.PI) ** 2, 1)} J. Si le bras monte, la charge aide à freiner : son travail se retranche. S’il descend, elle pousse : son travail s’ajoute, c’est le pire cas. Avec 1 N·m de charge, les garnitures absorbent environ 4 J en montée et 25 J en descente. Un frein de maintien n’en supporte qu’un nombre limité : ce n’est pas un frein de service.</p>
       <p class="pm-note">Valeurs : ordres de grandeur d’un frein 24 V de petit servomoteur, pas la fiche d’une référence précise.</p>`,
     robot: () => `<p>Chaque axe d’un robot qui peut tomber sous son poids a un frein comme celui-ci, à l’arrière de son moteur, entre le rotor et le codeur.</p>
       <h4>La séquence normale</h4><p>Mise en puissance : le variateur prend l’axe en couple, <b>puis</b> le frein est alimenté, <b>puis</b> le mouvement part. À l’arrêt prolongé : le frein retombe, puis le moteur est relâché. Le frein ne freine jamais un mouvement normal : c’est le moteur qui ralentit le bras.</p>
-      <h4>Arrêt d’urgence et coupure de courant</h4><p>Tout est coupé : les ressorts serrent seuls. La norme des robots (ISO 10218) impose que le robot s’arrête et tienne sans énergie. Le ralenti du labo montre la distance parcourue pendant le serrage, puis pendant le freinage : c’est la « distance d’arrêt » que l’on mesure pour placer les barrières.</p>
+      <h4>Arrêt d’urgence et coupure de courant</h4><p>Tout est coupé : les ressorts serrent seuls. La norme des robots (ISO 10218) impose que le robot s’arrête et tienne sans énergie. Le ralenti du labo montre la distance parcourue pendant le serrage, puis pendant le freinage. C’est la « distance d’arrêt » que l’on mesure pour placer les barrières, dans le cas le plus long : ici, 0,9 tour de moteur en montée, 2,5 en descente, à 3 000 tr/min.</p>
       <h4>Desserrer à la main</h4><p>Pour dégager quelqu’un ou sortir d’une butée, on peut alimenter un frein seul (boîtier de déblocage). Le bras tombe alors sous son poids : on le soutient d’abord. C’est l’essai « Desserré, moteur coupé ».</p>
       <h4>Contrôle</h4><p>Les baies récentes testent chaque frein : le moteur pousse contre le frein serré avec un couple connu et vérifie que l’axe ne bouge pas.</p>`,
   },
