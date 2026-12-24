@@ -4193,6 +4193,8 @@ function robotFantome(R) {
   if (R.ghost) return R.ghost;
   const g0 = geoScope; geoScope = R.own.geos;
   try { R.ghost = BUILD[R.id](T.G, kit(R, false)); } finally { geoScope = g0; }
+  // Seules les pièces mobiles : le socle du fantôme, à la même place que le vrai, le teintait en bleu
+  R.ghost.root.traverse(o => { if (!o.isMesh) return; let p = o; while (p && p.userData.seg === undefined) p = p.parent; if (!p || p.userData.seg < 1) o.layers.disableAll(); });
   if (R.ghost.tool && R.body.toolK !== undefined) R.ghost.tool(R.body.toolK);
   if (R.ghost.grip) R.ghost.grip(R.gripV);
   R.g3.add(R.ghost.root); return R.ghost;
