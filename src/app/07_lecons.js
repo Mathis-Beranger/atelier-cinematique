@@ -7,6 +7,8 @@
 // progression suit les noms (MS_ORDRE).
 // tire : valeurs tirées au hasard à l'ouverture de la leçon, tire: () => ({ a: 30, b: 60 }). Tout texte (task, hint, learn, ask.q, ask.why, ask.opts, num.q) et toute valeur attendue (num.f[k].v)
 // peut alors être une fonction de ces valeurs : v => `… ${v.a}° …` (msV). check, live, enter et num.then les lisent dans st.tir.
+// Une leçon qui a « tire » propose « Autres valeurs » à la fin : nouveau tirage, sans perdre la leçon réussie. La réponse attendue (ask.ok) reste un numéro fixe dans ask.opts.
+// Une question ratée (Prédis, ou premier essai d'un calcul) est notée par le nom de la leçon (MSR) et reposée au bilan (REV) : ask.q et ask.why doivent se comprendre seuls, réponses dans n'importe quel ordre.
 // labo : clé du labo de physique qui montre la même idée (PHYS_LABS), proposé avec « À retenir ».
 // geste : avec num, le calcul est suivi d'un essai sur le robot. num.then note v.ok = true dans les valeurs tirées : task et hint changent alors de texte ; check attend st.numOk.
 // plaque, levier : ce que la leçon pose et dessine sur la scène (une plaque et son repère, un bras de levier, une colonne de J, une charge) : 13_lecons_scene.js.
@@ -29,6 +31,38 @@ const tryAxes = (ids, thr) => ({
   check: (R, st) => { ids.forEach(i => { if (Math.abs(R.q[i] - st.ref.q[i]) >= (R.joints[i].R ? thr : 40)) st.seen[i] = true; }); return ids.every(i => st.seen[i]); },
   live: (R, st) => 'Moteurs essayés : ' + ids.map(i => `${sub(R.joints[i].label)} ${tick(st.seen[i])}`).join(' · '),
 });
+// Nombres tirés au hasard, écrits comme au tableau : msP(−150) → « (−150) » (après un signe ou au carré), msS(−60) → « − 60 » (terme suivant d'une somme), msD(250) → « 250 », msD(173,2) → « 173,2 »
+const msPioche = L => L[Math.floor(Math.random() * L.length)];
+const msD = v => fr(v, 1).replace(/,0$/, ''), msP = v => v < 0 ? `(${msD(v)})` : msD(v), msS = v => (v < 0 ? '− ' : '+ ') + msD(Math.abs(v)), msTriplet = a => `(${a.map(msD).join('\u00a0; ')})`;      // \u00a0 : espace insécable, le nombre reste avec son signe ou son unité
+// Tirages possibles des quatre calculs. Chaque liste est réglée pour qu'une faute classique (radians, somme d'angles oubliée, signe, sinus et cosinus échangés) tombe nettement hors de la tolérance,
+// et qu'un élève qui arrondit ses cosinus au centième, ou ses angles au degré, reste dedans.
+// 2R, MGD : θ₁ et θ₂ de 10° en 10°, jamais égaux, pointe à plus de 10 mm des axes et de la droite y = x
+const TIR_MGD = [30, 40, 50, 60, 70].flatMap(a => [30, 40, 50, 60, 70, 80, 90, 100, 110].flatMap(b => [{ a, b }, { a, b: -b }]))
+  .filter(v => { const [x, y] = R2.fk([v.a, v.b]).op; return v.a !== v.b && Math.min(Math.abs(x), Math.abs(y), Math.abs(x - y)) > 10; });
+// 2R, MGI : points aux coordonnées rondes dont le cosinus de θ₂ vaut exactement 0,5, 0 ou −0,5 ; x > 0
+const TIR_MGI = [[300, 50], [50, 300], [270, 140], [140, 270], [150, 200], [240, 70], [70, 240], [170, 60], [60, 170], [150, 100], [100, 150]].flatMap(([x, y]) => [{ x, y }, { x, y: -y }]);
+const solMGI = (v, coude) => R2.ikRaw([v.x, v.y], { elbow: coude }).q;
+// SCARA : pince au-dessus de l'établi (Z ≥ 120), q₄ entre 15° et 150°, φ jamais nul, d₃ et q₄ jamais le même nombre
+function tirSCARA() {
+  for (;;) {
+    const v = { q1: msPioche([-50, -40, -30, -20, -10, 10, 20, 30, 40, 50]), q2: msPioche([30, 40, 50, 60, 70, 80, 90, 100]) * msPioche([-1, 1]), phi: msPioche([-90, -60, -45, -30, 30, 45, 60, 90]), z: msPioche([120, 130, 140, 160, 170, 180, 190, 200, 210, 220, 230, 240, 250]) };
+    const q4 = v.phi - v.q1 - v.q2; if (Math.abs(q4) >= 15 && Math.abs(q4) <= 150 && Math.abs(v.q1 + v.q2) >= 10 && q4 !== 300 - v.z) return v;
+  }
+}
+// 6 axes : direction d'approche a, et l'orientation Rz, Ry, Rx de l'outil qui la donne. 0,6 et 0,8 : le recul de 90 mm tombe juste (54 et 72 mm)
+const DIR_W = [
+  { a: [0, 0, -1], o: [0, 0, 180], t: 'pointée <b>vers le bas</b>' }, { a: [1, 0, 0], o: [0, -90, 180], t: 'pointée <b>vers l’avant</b>' },
+  { a: [0, 1, 0], o: [0, 0, 270], t: 'pointée <b>de côté</b>, vers +Y' }, { a: [0, -1, 0], o: [0, 0, 90], t: 'pointée <b>de côté</b>, vers −Y' },
+  { a: [0.6, 0, -0.8], o: [0, -Math.asin(0.6) / DEG, 180], t: '<b>inclinée</b> vers le bas et l’avant' }, { a: [0.8, 0, -0.6], o: [0, -Math.asin(0.8) / DEG, 180], t: '<b>inclinée</b> vers le bas et l’avant' },
+];
+const poseW = v => ({ op: [...v.p, ...DIR_W[v.d].o], cfg: { shoulder: 1, elbow: 1, wrist: 1 } });
+function tirPoignet() {      // une pose que le robot atteint loin de toute singularité : à la fin, le bras ne se teinte pas d'orange
+  for (;;) {
+    const d = msPioche([0, 1, 2, 3, 4, 5]), v = { d, p: [msPioche([350, 400, 450]), msPioche([100, 150, 200]) * (DIR_W[d].a[1] || msPioche([-1, 1])), msPioche([300, 350, 400, 450])] };
+    const P = poseW(v), r = solveIK(R6, P.op, P.cfg, R6.q0); if (!r.err && singInfo(R6, r.q).cls === 'ok') return v;
+  }
+}
+const centreW = v => v.p.map((x, i) => Math.round(x - R6.D6 * DIR_W[v.d].a[i]));
 // Leçon de calcul à la main : validée quand toutes les valeurs saisies sont justes
 const byHand = { check: (R, st) => !!st.numOk, live: () => 'Calcule sur papier ou à la calculatrice, puis saisis tes résultats.' };
 // Valeurs des leçons à calcul puis essai : tirage, trou de la plaque lu dans la base (mm), chacun des deux moteurs tourné d'au moins 20°
@@ -46,12 +80,13 @@ const MISSIONS = {
       hint: 'θ₁ se mesure depuis l’axe X rouge. θ₂ se mesure depuis le prolongement du premier segment : les secteurs bleus le montrent.',
       learn: 'La pointe est en <b>x = 150, y = 200</b>. C’est le <b>modèle géométrique direct (MGD)</b> : pour des angles donnés, l’outil ne peut être qu’à un seul endroit.' },
     { id: 'mgd', t: 'Calcule le MGD à la main', view: 'dessus', k: 'MGD du 2R : x = L₁·cos θ₁ + L₂·cos(θ₁+θ₂), y = L₁·sin θ₁ + L₂·sin(θ₁+θ₂).',
-      task: 'Sans toucher au robot. Le bras mesure L₁ = 200 mm, l’avant-bras L₂ = 150 mm. Calcule où sera la pointe pour <b>θ₁ = 30°</b> et <b>θ₂ = 60°</b>.',
-      num: { q: 'Position de la pointe, à 2 mm près', f: [{ l: 'x', u: 'mm', v: 173.2, tol: 2, d: 1 }, { l: 'y', u: 'mm', v: 250, tol: 2, d: 1 }],
-        then: R => { setMode(R, 'joint'); R.q = [30, 60]; } },
+      tire: () => msPioche(TIR_MGD),
+      task: v => `Sans toucher au robot. Le bras mesure L₁ = 200 mm, l’avant-bras L₂ = 150 mm. Calcule où sera la pointe pour <b>θ₁\u00a0=\u00a0${msD(v.a)}°</b> et <b>θ₂\u00a0=\u00a0${msD(v.b)}°</b>.`,
+      num: { q: 'Position de la pointe, à 2 mm près', f: [{ l: 'x', u: 'mm', v: v => R2.fk([v.a, v.b]).op[0], tol: 2 }, { l: 'y', u: 'mm', v: v => R2.fk([v.a, v.b]).op[1], tol: 2 }],
+        then: (R, v) => { setMode(R, 'joint'); R.q = [v.a, v.b]; } },
       ...byHand,
-      hint: 'x = 200·cos 30° + 150·cos(30° + 60°) et y = 200·sin 30° + 150·sin(30° + 60°). Le second segment est orienté par la <b>somme</b> θ₁ + θ₂, pas par θ₂ seul.',
-      learn: 'Chaque segment ajoute sa projection sur x et sur y. L’avant-bras est porté par le bras : son orientation est <b>θ₁ + θ₂</b>. La carte « Calcul » de l’écran Piloter refait ces lignes en direct, avec les valeurs du robot.' },
+      hint: v => `Calculatrice en degrés : x = 200·cos ${v.a}° + 150·cos(${v.a}° ${msS(v.b)}°) et y = 200·sin ${v.a}° + 150·sin(${v.a}° ${msS(v.b)}°). Le second segment est orienté par la <b>somme</b> θ₁ + θ₂, pas par θ₂ seul.`,
+      learn: v => `La pointe est en <b>x = ${msD(R2.fk([v.a, v.b]).op[0])}, y = ${msD(R2.fk([v.a, v.b]).op[1])}</b>. Chaque segment ajoute sa projection sur x et sur y. L’avant-bras est porté par le bras : son orientation est <b>θ₁ + θ₂</b>, ici ${msD(v.a + v.b)}°. La carte « Calcul » de l’écran Piloter refait ces lignes en direct, avec les valeurs du robot.` },
     { id: 'cible', t: 'Vise la cible', view: 'dessus', pan: 'q', k: 'Chercher les angles qui mènent à un point, c’est résoudre un MGI.', goal: [-100, 250, 0],
       task: `Amène la pointe sur la ${TGT} en ne réglant que les deux moteurs, θ₁ et θ₂.`,
       check: R => R.mode === 'joint' && dist(tipOf(R), [-100, 250, 0]) < 12,
@@ -84,12 +119,13 @@ const MISSIONS = {
       hint: 'Les boutons Coude sont dans la carte Postures, à droite. Un bouton barré : cette posture n’existe pas ici.',
       open: 'qpbox', learn: 'L’outil n’a pas bougé, les angles ont changé : <b>le MGI a plusieurs solutions</b>. Dans le « Plan des angles » (Plus › Pupitre complet › Analyser), ce sont deux points différents, de part et d’autre de la ligne θ₂ = 0.' },
     { id: 'mgi', t: 'Calcule le MGI à la main', view: 'dessus', k: 'MGI du 2R : cos θ₂ par Al-Kashi, puis θ₁ = atan2(y, x) − atan2(L₂·sin θ₂, L₁ + L₂·cos θ₂).',
-      task: 'Sans toucher au robot. La pointe doit aller en <b>x = 150 mm</b>, <b>y = 200 mm</b>. Calcule les <b>deux</b> postures qui y mènent (L₁ = 200, L₂ = 150).',
-      num: { q: 'Les deux solutions, à 1° près', f: [{ l: 'θ₂ coude droit', u: '°', v: 90, tol: 1 }, { l: 'θ₁ coude droit', u: '°', v: 16.3, tol: 1, d: 1 }, { l: 'θ₂ coude gauche', u: '°', v: -90, tol: 1 }, { l: 'θ₁ coude gauche', u: '°', v: 90, tol: 1 }],
-        then: R => { setMode(R, 'op'); R.target = [150, 200]; R.cfg = { elbow: 1 }; solveCurrent(R); } },
+      tire: () => msPioche(TIR_MGI),
+      task: v => `Sans toucher au robot. La pointe doit aller en <b>x\u00a0=\u00a0${msD(v.x)}\u00a0mm</b>, <b>y\u00a0=\u00a0${msD(v.y)}\u00a0mm</b>. Calcule les <b>deux</b> postures qui y mènent (L₁ = 200, L₂ = 150).`,
+      num: { q: 'Les deux solutions, à 1° près', f: [{ l: 'θ₂ coude droit', u: '°', v: v => solMGI(v, 1)[1], tol: 1 }, { l: 'θ₁ coude droit', u: '°', v: v => solMGI(v, 1)[0], tol: 1 }, { l: 'θ₂ coude gauche', u: '°', v: v => solMGI(v, -1)[1], tol: 1 }, { l: 'θ₁ coude gauche', u: '°', v: v => solMGI(v, -1)[0], tol: 1 }],
+        then: (R, v) => { setMode(R, 'op'); R.target = [v.x, v.y]; R.cfg = { elbow: 1 }; solveCurrent(R); } },
       ...byHand,
-      hint: 'cos θ₂ = (x² + y² − L₁² − L₂²) / (2·L₁·L₂) = (150² + 200² − 200² − 150²) / 60 000 = 0, donc θ₂ = +90° (coude droit) ou −90° (coude gauche). Ensuite θ₁ = atan2(200, 150) − atan2(150·sin θ₂, 200 + 150·cos θ₂).',
-      open: 'qpbox', learn: 'Le ± de l’arccosinus donne les <b>deux solutions du MGI</b> : (16,3° ; 90°) et (90° ; −90°). Tu connais la seconde : c’est la posture de la leçon 1. Le robot est sur la première, le fantôme montre l’autre ; dans le « Plan des angles » (Plus › Pupitre complet › Analyser), ce sont deux points distincts.' },
+      hint: v => `cos θ₂ = (x² + y² − L₁² − L₂²) / (2·L₁·L₂) = (${v.x}² + ${msP(v.y)}² − 200² − 150²) / 60 000 = ${msD((v.x * v.x + v.y * v.y - 62500) / 60000)}, donc θ₂ = +${msD(solMGI(v, 1)[1])}° (coude droit) ou ${msD(solMGI(v, -1)[1])}° (coude gauche). Ensuite θ₁ = atan2(${msD(v.y)}, ${v.x}) − atan2(150·sin θ₂, 200 + 150·cos θ₂). Ici, atan2(b, a) = atan(b / a).`,
+      open: 'qpbox', learn: v => `Le ± de l’arccosinus donne les <b>deux solutions du MGI</b> : (θ₁ ; θ₂) = <b>(${solMGI(v, 1).map(x => msD(x) + '°').join('\u00a0;\u00a0')})</b> et <b>(${solMGI(v, -1).map(x => msD(x) + '°').join('\u00a0;\u00a0')})</b>. Pour vérifier, remets-les dans le MGD : tu retombes sur ${msTriplet([v.x, v.y])}. Le robot est sur la première, le fantôme montre l’autre ; dans le « Plan des angles » (Plus › Pupitre complet › Analyser), ce sont deux points distincts.` },
     { id: 'limite', t: 'Trouve la limite', view: 'dessus', pan: 'm x', k: 'L’espace de travail s’arrête là où le bras est tendu : c’est une singularité.',
       task: 'Affiche l’<b>Espace de travail</b> (panneau Montrer), puis éloigne l’outil de la base jusqu’à ce que le robot ne suive plus.',
       ask: { q: 'Jusqu’où l’outil peut-il aller ?', opts: ['200 mm', '350 mm', '500 mm'], ok: 1, why: 'Bras tendu, les longueurs s’ajoutent : 200 + 150 = 350 mm.' },
@@ -211,12 +247,13 @@ const MISSIONS = {
       hint: 'X = 300, Y = 200, Z = 80. La pièce est au milieu du porte-pièces : elle a une bague violette.',
       learn: 'X et Y donnent q₁ et q₂ <b>comme pour le 2R</b> ; ensuite d₃ = Z₀ − Z et q₄ = φ − q₁ − q₂. La pince tient la pièce : la dernière leçon te la fait transporter.' },
     { id: 'mgi', t: 'Termine le MGI à la main', view: 'iso', k: 'MGI du SCARA : d₃ = Z₀ − Z et q₄ = φ − q₁ − q₂.',
-      task: 'Sans toucher au robot. Le MGI du bras plan a donné <b>q₁ = 10°</b> et <b>q₂ = 50°</b>. La pince doit être à <b>Z = 120 mm</b>, orientée à <b>φ = 0°</b>. Calcule les deux axes restants (Z₀ = 300 mm).',
-      num: { q: 'Les deux derniers axes', f: [{ l: 'd₃', u: 'mm', v: 180, tol: 1 }, { l: 'q₄', u: '°', v: -60, tol: 1 }],
-        then: R => { setMode(R, 'joint'); R.q = [10, 50, 180, -60]; } },
+      tire: tirSCARA,
+      task: v => `Sans toucher au robot. Le MGI du bras plan a donné <b>q₁\u00a0=\u00a0${msD(v.q1)}°</b> et <b>q₂\u00a0=\u00a0${msD(v.q2)}°</b>. La pince doit être à <b>Z\u00a0=\u00a0${v.z}\u00a0mm</b>, orientée à <b>φ\u00a0=\u00a0${msD(v.phi)}°</b>. Calcule les deux axes restants (Z₀ = 300 mm).`,
+      num: { q: 'Les deux derniers axes', f: [{ l: 'd₃', u: 'mm', v: v => 300 - v.z, tol: 1 }, { l: 'q₄', u: '°', v: v => v.phi - v.q1 - v.q2, tol: 1 }],
+        then: (R, v) => { setMode(R, 'joint'); R.q = [v.q1, v.q2, 300 - v.z, v.phi - v.q1 - v.q2]; } },
       ...byHand,
-      hint: 'La tige descend depuis Z₀ : d₃ = Z₀ − Z. La pince est emportée par les deux bras : φ = q₁ + q₂ + q₄, donc q₄ = φ − q₁ − q₂.',
-      learn: 'd₃ = 300 − 120 = <b>180 mm</b> et q₄ = 0 − 10 − 50 = <b>−60°</b>. Hauteur et orientation se calculent à part, par une simple soustraction : c’est le <b>découplage</b> du SCARA.' },
+      hint: v => `La tige descend depuis Z₀ : d₃ = Z₀ − Z = 300 − ${v.z}. La pince est emportée par les deux bras : φ = q₁ + q₂ + q₄, donc q₄ = φ − q₁ − q₂ = ${msD(v.phi)} − ${msP(v.q1)} − ${msP(v.q2)}.`,
+      learn: v => `d₃ = 300 − ${v.z} = <b>${300 - v.z}\u00a0mm</b> et q₄ = ${msD(v.phi)} − ${msP(v.q1)} − ${msP(v.q2)} = <b>${msD(v.phi - v.q1 - v.q2)}°</b>. Hauteur et orientation se calculent à part, par une simple soustraction : c’est le <b>découplage</b> du SCARA.` },
     { id: 'postures', t: 'Bras droit ou bras gauche', view: 'dessus', pan: 'c', k: 'Deux postures : on choisit celle qui évite obstacles et butées.',
       task: 'Le bras <b>fantôme</b> montre l’autre posture. Fais-y passer le robot avec les boutons <b>Bras</b> de la carte <b>Postures</b>.',
       ask: { q: 'La pince peut-elle rester en place avec le coude de l’autre côté ?', opts: ['Oui', 'Non', 'En changeant Z'], ok: 0, why: 'Comme le 2R : deux postures pour un même point.' },
@@ -253,12 +290,13 @@ const MISSIONS = {
       hint: 'Active « Schéma », dans la barre du bas : les axes 4, 5 et 6 (traits bleus) se croisent au centre du poignet.',
       learn: 'Les axes 1 à 3 <b>placent</b> le centre du poignet, les axes 4 à 6 <b>orientent</b> l’outil autour de lui. Ce découplage rend le MGI calculable.' },
     { id: 'centre-poignet', t: 'Trouve le centre du poignet', view: 'cote', k: 'Première ligne du MGI du 6 axes : W = P − D₆·a.',
-      task: 'Sans toucher au robot. L’outil doit être en <b>P = (500 ; 0 ; 400) mm</b>, pince pointée <b>vers le bas</b> : son vecteur d’approche est <b>a</b> = (0 ; 0 ; −1). La pointe est à D₆ = 90 mm du centre du poignet. Où doit se trouver le centre du poignet W ?',
-      num: { q: 'Coordonnées de W', f: [{ l: 'W<sub>x</sub>', u: 'mm', v: 500, tol: 1 }, { l: 'W<sub>y</sub>', u: 'mm', v: 0, tol: 1 }, { l: 'W<sub>z</sub>', u: 'mm', v: 490, tol: 1 }],
-        then: R => { setMode(R, 'op'); R.target = [500, 0, 400, 0, 0, 180]; R.cfg = { shoulder: 1, elbow: 1, wrist: 1 }; solveCurrent(R); } },
+      tire: tirPoignet,
+      task: v => `Sans toucher au robot. L’outil doit être en <b>P = ${msTriplet(v.p)} mm</b>, pince ${DIR_W[v.d].t} : son vecteur d’approche est <b>a = ${msTriplet(DIR_W[v.d].a)}</b>. La pointe est à D₆ = 90 mm du centre du poignet. Où doit se trouver le centre du poignet W ?`,
+      num: { q: 'Coordonnées de W', f: ['x', 'y', 'z'].map((c, i) => ({ l: `W<sub>${c}</sub>`, u: 'mm', v: v => centreW(v)[i], tol: 1 })),
+        then: (R, v) => { setMode(R, 'op'); const P = poseW(v); R.target = P.op; R.cfg = P.cfg; solveCurrent(R); } },
       ...byHand,
-      hint: 'W = P − D₆·<b>a</b> : depuis la pointe, recule de 90 mm à l’opposé de la direction d’approche.',
-      learn: 'W = (500 ; 0 ; 400 + 90) = <b>(500 ; 0 ; 490)</b>. Une fois W connu, q₁, q₂, q₃ se calculent comme pour un bras plan, puis q₄, q₅, q₆ règlent l’orientation : c’est le <b>découplage position / orientation</b>.' },
+      hint: v => { const i = DIR_W[v.d].a.findIndex(x => x); return `W = P − D₆·<b>a</b> : depuis la pointe, recule de 90 mm à l’opposé de la direction d’approche. Une coordonnée à la fois : W<sub>${'xyz'[i]}</sub> = ${msD(v.p[i])} − 90 × ${msP(DIR_W[v.d].a[i])}.`; },
+      learn: v => `W = P − 90·<b>a</b> = <b>${msTriplet(centreW(v))}</b>. Une fois W connu, q₁, q₂, q₃ se calculent comme pour un bras plan, puis q₄, q₅, q₆ règlent l’orientation : c’est le <b>découplage position / orientation</b>.` },
     { id: 'pivot', t: 'Pivote autour de la pointe', view: 'cote', pan: 'x', k: 'Réorienter l’outil sur place fait bouger le bras, pas seulement le poignet.',
       task: 'Dans <b class="tx">Placer l’outil</b>, fais varier l’angle <b>Ry</b> d’au moins 30° sans toucher à X, Y, Z.',
       ask: { q: 'Tu inclines l’outil sans déplacer sa pointe. Quels moteurs bougent ?', opts: ['Un seul', 'Seulement ceux du poignet', 'Ceux du bras et du poignet'], ok: 2, why: 'Le poignet pivote autour de son centre, pas autour de la pointe : le bras doit compenser. Ici q₂, q₃ et q₅ suffisent ; si q₄ n’est pas nul, les six axes bougent.' },
@@ -328,7 +366,10 @@ const MS_ORDRE = {
   r6: 'axes poignet centre-poignet pivot postures singularite movej-movel dexterite',
   delta: 'plateforme cycle',
 };
-const MS = {}, MSF = {}; let msKey = '';
+// MSR : ce que l'élève a répondu à la question de chaque leçon (Prédis, ou le calcul à la main), par le nom de la leçon : 1 juste du premier coup, 0 ratée (à revoir), 2 ratée puis juste.
+// Mémorisé : 'atelier2-ms-rep' ({ r2: { mgd: 1, limite: 0 } }). Une leçon sans question, ou faite avant ce relevé, n'y est pas.
+const MS = {}, MSF = {}, MSR = {}; let msKey = '';
+function msRepLire(rep) { ROBOTS.forEach(R => { const o = rep[R.id]; MSR[R.id] = Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([, v]) => v === 0 || v === 1 || v === 2)); }); }
 function msRelire(saved, fait, ordre) {
   ROBOTS.forEach(R => {
     const L = MISSIONS[R.id], n = L.length, av = (typeof ordre[R.id] === 'string' ? ordre[R.id] : MS_ORDRE[R.id]).split(' '), ici = k => L.findIndex(m => m.id === av[k]), i0 = clamp(saved[R.id] | 0, 0, av.length);
@@ -337,9 +378,15 @@ function msRelire(saved, fait, ordre) {
     MS[R.id] = { i, done: false, pick: null, vu: false, help: false, wait: false, ref: null, seen: [], entered: false, tir: null };
   });
 }
-{ const lit = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }; msRelire(lit('atelier2-ms'), lit('atelier2-ms-fait'), lit('atelier2-ms-ordre')); }
-// Valeurs tirées au hasard de la leçon ouverte (tire), et texte ou nombre qui en dépend
-function msTir(R) { const st = MS[R.id], m = MISSIONS[R.id][st.i]; if (m && m.tire && !st.tir) st.tir = m.tire(); return st.tir; }
+{ const lit = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }; msRelire(lit('atelier2-ms'), lit('atelier2-ms-fait'), lit('atelier2-ms-ordre')); msRepLire(lit('atelier2-ms-rep')); }
+// Valeurs tirées au hasard de la leçon ouverte (tire) : jamais un des dix derniers tirages (jamais le dernier, si la leçon en a peu) ; et texte ou nombre qui en dépend
+const MS_TIR = {};
+function msTirage(R, m) {
+  const k = R.id + '/' + m.id, vus = MS_TIR[k] || (MS_TIR[k] = []); let t, s, n = 0;
+  do { t = m.tire(); s = JSON.stringify(t); } while (vus.slice(n < 40 ? -10 : -1).includes(s) && ++n < 80);
+  vus.push(s); return t;
+}
+function msTir(R) { const st = MS[R.id], m = MISSIONS[R.id][st.i]; if (m && m.tire && !st.tir) st.tir = msTirage(R, m); return st.tir; }
 const msV = (x, st) => typeof x === 'function' ? x(st.tir) : x;
 const msCount = R => MS[R.id].i + (MS[R.id].done ? 1 : 0);
 // Les temps d'une leçon, un seul à l'écran : pronostic (predis, puis verdict), ou calcul à la main ; essai sur le robot ; idée à retenir.
@@ -351,16 +398,42 @@ function msSave() {
   memoriser('atelier2-ms', JSON.stringify(Object.fromEntries(ROBOTS.map(R => [R.id, msCount(R)]))));
   memoriser('atelier2-ms-fait', JSON.stringify(Object.fromEntries(ROBOTS.map(R => [R.id, [...MSF[R.id]].sort((a, b) => a - b)]))));
   memoriser('atelier2-ms-ordre', JSON.stringify(Object.fromEntries(ROBOTS.map(R => [R.id, MISSIONS[R.id].map(m => m.id).join(' ')]))));
+  memoriser('atelier2-ms-rep', JSON.stringify(MSR));
 }
-function msGoto(R, i) { Object.assign(MS[R.id], { i, done: false, pick: null, vu: false, help: false, wait: false, ref: null, seen: [], entered: false, grabbed: false, numOk: false, numTry: 0, numBad: null, numVals: null, tir: null }); msTir(R); msSave(); }
+function msGoto(R, i) { if (REV && REV.r === R.id) REV = null; Object.assign(MS[R.id], { i, done: false, pick: null, vu: false, help: false, wait: false, ref: null, seen: [], entered: false, grabbed: false, numOk: false, numTry: 0, numBad: null, numVals: null, essai: false, tir: null }); msTir(R); msSave(); }
 const parseNum = s => parseFloat(String(s).replace(/\s/g, '').replace(',', '.').replace(/[−–]/g, '-'));
 function msTarget(R) { if (R.tab === 'wk') return null; const st = MS[R.id], m = MISSIONS[R.id][st.i]; return m && m.goal && !st.done ? msV(m.goal, st) : null; }
-// Réponse au calcul à la main : vals = ce qui a été écrit, champ par champ
+// Pronostic (Prédis) : k = numéro de la réponse dans ask.opts. Une réponse fausse n'arrête pas la leçon ; elle est à revoir au bilan.
+function msPredit(R, k) {
+  const st = MS[R.id], m = MISSIONS[R.id][st.i]; if (!m || !m.ask || st.pick !== null) return;
+  st.pick = k; if (!m.num) { MSR[R.id][m.id] = k !== m.ask.ok ? 0 : MSR[R.id][m.id] === undefined ? 1 : MSR[R.id][m.id] || 2; msSave(); }
+}
+// Réponse au calcul à la main : vals = ce qui a été écrit, champ par champ (msJuge : champs justes à la tolérance près, dans st). Seul le premier essai complet (aucun champ vide) compte pour le bilan ; refaire un calcul réussi ne le fait pas perdre.
+function msJuge(u, st, vals) { st.numVals = vals.map(String); st.numBad = u.f.map((f, k) => !(Math.abs(parseNum(st.numVals[k]) - msV(f.v, st)) <= f.tol)); st.numTry = (st.numTry | 0) + 1; return st.numOk = !st.numBad.some(Boolean); }
 function msCalcul(R, vals) {
   const st = MS[R.id], m = MISSIONS[R.id][st.i]; if (!m || !m.num || st.numOk || playing) return;
-  st.numVals = vals.map(String); st.numBad = m.num.f.map((f, k) => !(Math.abs(parseNum(st.numVals[k]) - msV(f.v, st)) <= f.tol)); st.numTry = (st.numTry | 0) + 1;
-  if (!st.numBad.some(Boolean)) { st.numOk = true; if (m.num.then) m.num.then(R, st.tir); }
+  const ok = msJuge(m.num, st, vals), N = MSR[R.id], un = !st.essai && st.numVals.every(v => v.trim()); if (un) st.essai = true;
+  if (un && (N[m.id] === undefined || !N[m.id] && ok)) { N[m.id] = N[m.id] === undefined ? +ok : 2; msSave(); }
+  if (ok && m.num.then) m.num.then(R, st.tir);
 }
+// Au bilan, les questions ratées reviennent une par une, réponses dans un autre ordre (calcul : autres valeurs), jusqu'à ce que chacune soit juste. Ratée encore : elle repasse à la fin de la file.
+// REV : r robot, file (noms des leçons qui attendent, la première est posée), ordre (dernier ordre des réponses, par leçon), st (réponse en cours, mêmes champs que MS). null : bilan affiché.
+let REV = null;
+const msRatees = R => MISSIONS[R.id].filter(m => (m.num || m.ask) && MSR[R.id][m.id] === 0);
+const revM = () => REV && MISSIONS[REV.r].find(m => m.id === REV.file[0]);
+function revOuvre(R) { REV = { r: R.id, file: msRatees(R).map(m => m.id), ordre: {}, st: null }; revPose(R); }
+function revPose(R) {
+  const m = revM(); if (!m) { REV = null; return; }
+  const st = REV.st = { pick: null, ordre: null, help: false, numOk: false, numTry: 0, numBad: null, numVals: null, tir: m.tire ? msTirage(R, m) : null };
+  if (m.num) { msScene(R); if (m.view) goView(m.view); return; }      // un calcul part du robot au repos : sa posture ne donne pas la réponse
+  const n = msV(m.ask.opts, st).length, av = REV.ordre[m.id] || [...Array(n).keys()], o = av.slice();
+  do { for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } } while (n > 1 && o.indexOf(m.ask.ok) === av.indexOf(m.ask.ok));      // la bonne réponse change toujours de place
+  st.ordre = REV.ordre[m.id] = o;
+}
+const revJuste = m => m.num ? REV.st.numOk : REV.st.pick === m.ask.ok;
+function revPredit(R, k) { const m = revM(); if (!m || m.num || REV.st.pick !== null) return; REV.st.pick = k; if (revJuste(m)) { MSR[R.id][m.id] = 2; msSave(); } }
+function revCalcul(R, vals) { const m = revM(); if (!m || !m.num || REV.st.numOk) return; if (msJuge(m.num, REV.st, vals)) { MSR[R.id][m.id] = 2; msSave(); if (m.num.then) m.num.then(R, REV.st.tir); } }
+function revSuite(R) { const m = revM(); if (m) { REV.file.shift(); if (!revJuste(m)) REV.file.push(m.id); } revPose(R); }
 // Chaque leçon s'ouvre sur la même scène, quoi qu'on ait fait avant : robot à sa posture de départ, moteurs aux commandes, sans erreur ni trace, zone et ellipse cachées,
 // A et B à leur place, pièce du SCARA sur son porte-pièces. L'aspect (Robot, Écorché, Schéma) et ce que montre le panneau Montrer restent au choix de l'élève.
 function msScene(R) {
