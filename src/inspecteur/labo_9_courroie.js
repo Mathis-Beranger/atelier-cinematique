@@ -133,7 +133,7 @@ physMake('courroie', {
     voir: () => `<p>Une petite poulie sur l’arbre du moteur (orange), une grande sur l’axe entraîné (bleu), et une courroie dont les dents s’emboîtent dans celles des poulies.</p>
       <ul><li>Les dents empêchent tout glissement : quand la petite poulie avance d’une dent, la grande aussi. Le rapport est <b>exact</b>.</li>
       <li>Le moteur tire sur un brin (jaune, <b>tendu</b>) et relâche l’autre (violet, <b>mou</b>). Inverse le couple : les rôles s’échangent.</li>
-      <li>Le trait blanc de la poulie bleue est en retard sur le pointillé : la courroie s’est allongée. Coche « Écart grossi » pour le voir.</li></ul>
+      <li>Le trait blanc de la poulie bleue (en 3D, l’aiguille sombre) est en retard sur le pointillé : la courroie s’est allongée. Coche « Écart grossi » pour le voir.</li></ul>
       <p><b>Baisse la tension de pose</b> ou monte le couple : dès que le brin mou tombe à zéro, il flotte, et la courroie saute une dent. Le trait blanc se décale d’un cran et ne revient pas.</p>
       <p><b>Pince le brin</b> (de préférence à l’arrêt) : il vibre comme une corde de guitare. Plus il est tendu, plus la note est aiguë : c’est ainsi qu’on règle la tension au montage. Graphe du bas.</p>`,
     lois: (S, K) => `<h4>Rapport</h4><p>Diamètre primitif d = p · Z / π : ${fr(2 * K.g.r1, 1)} mm et ${fr(2 * K.g.r2, 1)} mm au pas de ${CR.p} mm. Rapport Z₂ / Z₁ = <b>${fr(K.i, 2)}</b>, sans glissement. La courroie fait ${K.g.n} dents pour un entraxe de ${fr(K.g.C, 1)} mm.</p>
