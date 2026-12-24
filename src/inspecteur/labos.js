@@ -61,7 +61,7 @@ function physPlot(G, o, C) {
 function physMake(id, D) {
   PHYS_LABS[id] = { id, def: D, org: D.org, nav: D.nav, t: D.t, s: D.s, but: D.but, btn: D.btn, keys: D.keys, S: null,
     build(box, ctx) {
-      const M = this.m3, S = this.S = this.S || Object.assign({ slow: D.slow, play: true, tab: 'voir', show: {}, tv: 0, view: M.view, cut: M.cut || 'non' }, D.init());
+      const M = this.m3, S = this.S = this.S || Object.assign({ slow: D.slow, play: !CALM.matches, tab: 'voir', show: {}, tv: 0, view: M.view, cut: M.cut || 'non' }, D.init());
       D.tog.forEach(([k, , on]) => { if (S.show[k] === undefined) S.show[k] = on !== false; });
       if (D.venu && ctx.lecon) D.venu(S, ctx.lecon);
       this.ctx = ctx; this.box = box; this.val0 = this.tx0 = this.pi0 = null;
@@ -75,11 +75,11 @@ function physMake(id, D) {
         <div class="pm-coupe pm-card" data-v="${S.view}">
           <div class="pm-vh"><div class="seg ic-seg" data-m="view"><button type="button" data-v="2">3D et schéma</button><button type="button" data-v="3d">Modèle 3D</button><button type="button" data-v="2d">Schéma animé</button></div>
             <div class="pm-slow"><span class="pm-l">Ralenti</span><div class="seg ic-seg" data-m="slow">${D.slows.map(k => `<button type="button" data-v="${k}">×${frInt(k)}</button>`).join('')}</div><button type="button" class="chip pm-play" data-play></button></div></div>
-          <div class="pm-vw"><div class="pm3" aria-label="Modèle 3D animé" title="Glisser : tourner · molette : zoom · double-clic : vue de départ">${M.cuts ? `<div class="seg ic-seg pm-cut" data-m="cut" title="Où couper le modèle">${M.cuts.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('')}</div>` : ''}<div class="pm-noms"></div></div><canvas class="lb-c" aria-label="Schéma animé"></canvas></div>
+          <div class="pm-vw"><div class="pm3" role="group" aria-label="Modèle 3D animé" title="Glisser : tourner · molette : zoom · double-clic : vue de départ">${M.cuts ? `<div class="seg ic-seg pm-cut" data-m="cut" title="Où couper le modèle">${M.cuts.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('')}</div>` : ''}<div class="pm-noms"></div></div><canvas class="lb-c" aria-label="Schéma animé"></canvas></div>
           <div class="pm-foot"><div class="pm-leg">${D.leg.map(([c, t]) => c ? `<span style="--c:${c}">${t}</span>` : `<span class="pm-sym">${t}</span>`).join('')}</div><div class="pm-pills"></div></div>
           <div class="pm-ctl">
             <div class="pm-ctl-l">
-              ${D.sliders.map(sl => `<label class="pm-s${sl.zones ? ' pm-z' : ''}"><span>${sl.t}</span><input type="range" data-k="${sl.k}" min="${sl.min}" max="${sl.max}" step="${sl.step}"><output></output>${sl.zones ? `<i class="pm-band" style="background:${band(sl)}"></i><small class="pm-zl">${sl.zleg || ''}<em></em></small>` : ''}</label>`).join('')}
+              ${D.sliders.map(sl => `<label class="pm-s${sl.zones ? ' pm-z' : ''}"><span>${sl.t}</span><input type="range" data-k="${sl.k}" min="${sl.min}" max="${sl.max}" step="${sl.step}"><output aria-live="off"></output>${sl.zones ? `<i class="pm-band" style="background:${band(sl)}"></i><small class="pm-zl">${sl.zleg || ''}<em></em></small>` : ''}</label>`).join('')}
               ${(D.modes || []).map(m => `<div class="pm-row"><span class="pm-l">${m.t}</span><div class="seg ic-seg" data-m="${m.k}">${m.o.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('')}</div></div>`).join('')}
               <div class="pm-row pm-tog">${D.tog.map(([k, t]) => `<button type="button" class="chip" data-t="${k}">${t}</button>`).join('')}${chips(D.acts || [], 'a')}</div>
             </div>
@@ -134,7 +134,7 @@ function physMake(id, D) {
       const K = D.calc(S), C = this.C;
       if (S.view !== '3d') { this.cv.x.clearRect(0, 0, this.cv.w, this.cv.h); this.cv.x.save(); D.scene(this.cv.x, this.cv.w, this.cv.h, S, K, C, now); this.cv.x.restore(); }
       if (S.view !== '2d') l3Render(this, K, S.play ? dt : 0);
-      D.graphs(S, K, C).forEach((o, i) => physPlot(this.g[i], o, C));
+      D.graphs(S, K, C).forEach((o, i) => { physPlot(this.g[i], o, C); physNomme(this.g[i].c, o); });
       S.tv += dt; if (S.tv > 0.15) { S.tv = 0; this.C = physTheme(); this.text(false, K); }
     },
     text(full, K0) {
@@ -268,4 +268,19 @@ TESTS_ECRAN.push(add => {
     add('Intérieur : la liste des labos en images se parcourt aux flèches, un labo fermé y ramène, Échap la referme', vue && img && !coupes && droite === 'lab:codeur' && !!bas && bas !== droite && 'lab:' + lab === bas && /aux labos/.test(dit) && rendu && ferme, [vue, img, coupes + ' coupé', droite, bas, lab, dit, rendu, ferme].join(', '));
     add('Intérieur : tous les labos y sont, rangés par thème', C.map(r => r.dataset.do.slice(4)).join() === cles.join() && cles.join() === PHYS_THEMES.flatMap(t => t[1]).join(), cles.length + ' labos, ' + L.querySelectorAll('.rm-groupe').length + ' thèmes');
   } finally { cles.forEach(k => { PHYS_LABS[k].S = S0[k]; }); if (L0 && on) physOpen(L0, inspPhysCtx(null)); else physClose(); if (!on) inspClose(); $('settings').open = plus; if (charge) v.classList.remove('fin'); }
+});
+// Clavier et lecteur d'écran dans les labos (?test) : rien de caché ne répond, les graphes ont un nom, les compteurs se taisent
+TESTS_ECRAN.push(add => {
+  if (!T.ok) return; const on = INSP.on, S0 = {}, ko = [], v = $('voile'), charge = v && !v.classList.contains('fin'); if (charge) v.classList.add('fin'); Object.keys(PHYS_LABS).forEach(k => { S0[k] = PHYS_LABS[k].S; });
+  try {
+    if (!on) inspOpen(cur);
+    Object.keys(PHYS_LABS).forEach(k => {
+      const L = PHYS_LABS[k]; physOpen(k, inspPhysCtx(null)); L.frame(0.02, performance.now());
+      if ([...INSP.el.children].some(e => e !== PHYS.el && !e.inert)) ko.push(k + ' : écran caché encore au clavier');
+      if ([...PHYS.el.querySelectorAll('.pm-gr canvas')].some(c => c.getAttribute('role') !== 'img' || !c.getAttribute('aria-label'))) ko.push(k + ' : graphe sans nom');
+      if ([...PHYS.el.querySelectorAll('output')].some(o => o.getAttribute('aria-live') !== 'off')) ko.push(k + ' : compteur annoncé');
+    });
+    physClose(); if ([...INSP.el.children].some(e => e.dataset.physInerte || e !== PHYS.el && e.inert)) ko.push('Intérieur reste inerte après le labo');
+    add('Labos au clavier : rien de caché ne répond, graphes nommés, compteurs muets', !ko.length, ko.slice(0, 4).join(' ; ') || Object.keys(S0).length + ' labos');
+  } finally { Object.keys(S0).forEach(k => { PHYS_LABS[k].S = S0[k]; }); if (PHYS.on) physClose(); if (!on) inspClose(); if (charge) v.classList.remove('fin'); }
 });

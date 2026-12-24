@@ -37,7 +37,7 @@ const physLab = (key, fiche) => Object.values(PHYS_LABS).find(L => L.keys.includ
 function physDom() {
   if (PHYS.el) return;
   const el = document.createElement('section'); el.className = 'phys'; el.id = 'phys'; el.hidden = true; el.setAttribute('aria-label', 'Comprendre la physique');
-  el.innerHTML = `<header class="phys-h"><button type="button" class="insp-b fort" id="physX"></button><div class="verre phys-ti"><b id="physT"></b><span id="physS"></span></div>
+  el.innerHTML = `<header class="phys-h"><button type="button" class="insp-b fort" id="physX"></button><div class="verre phys-ti"><b id="physT" role="heading" aria-level="2"></b><span id="physS"></span></div>
     <div class="verre phys-nav"><select id="physSel" aria-label="Labo"></select></div></header>
     <div class="verre phys-but" id="physBut"><h3>Ce qu’il faut voir</h3><p aria-live="polite"></p><div class="phys-lecs"><button type="button" class="phys-lec" id="physLec"></button><div class="rm-pop" id="physLecL" role="group" aria-label="Les leçons qui en parlent" hidden></div></div></div><div class="phys-b" id="physB"></div>`;
   INSP.el.appendChild(el); PHYS.el = el;
@@ -52,11 +52,15 @@ function physDom() {
 }
 // Le bouton du labo ouvert qui porte ce texte
 const physGeste = t => [...$('physB').querySelectorAll('button')].find(b => b.textContent.trim() === t.trim()) || null;
+// L'écran Intérieur, caché sous le labo, sort du parcours du clavier et des lecteurs d'écran (comme l'atelier sous Intérieur : inspInerte, insp.js)
+function physInerte(on) { [...INSP.el.children].forEach(e => { if (e === PHYS.el) return; if (on) { if (!e.inert) { e.inert = true; e.dataset.physInerte = '1'; } } else if (e.dataset.physInerte) { e.inert = false; delete e.dataset.physInerte; } }); }
+// Nom d'un graphe pour un lecteur d'écran : son titre et ses courbes, dessinés dans l'image (posé seulement quand il change)
+function physNomme(c, o) { const n = 'Graphe : ' + o.t + (o.u ? ' (' + o.u + ')' : '') + (o.s && o.s.some(s => s.n) ? '. Courbes : ' + o.s.map(s => s.n).filter(Boolean).join(', ') : ''); if (c._nom === n) return; c._nom = n; c.setAttribute('role', 'img'); c.setAttribute('aria-label', n); }
 function physOpen(key, ctx = {}) {
   const L = PHYS_LABS[key]; if (!L || !INSP.el) return; physDom();
   if (PHYS.on && PHYS.lab && PHYS.lab !== L && PHYS.lab.close) PHYS.lab.close();          // changement de labo : l'ancien rend ce qu'il tenait
   PHYS.ctx = ctx; $('physSel').value = key; MENU_OUVERT = null;      // la liste d'où l'on vient (inspLabos) rend le clavier
-  PHYS.lab = L; PHYS.on = true; PHYS.el.hidden = false; $('physT').textContent = L.t; $('physS').textContent = L.s || '';
+  PHYS.lab = L; PHYS.on = true; PHYS.el.hidden = false; physInerte(true); $('physT').textContent = L.t; $('physS').textContent = L.s || '';
   const ou = ctx.retour ? ctx.retour[0] : 'à la 3D';
   $('physX').textContent = '← Revenir ' + ou; $('physX').title = 'Revenir ' + ou + (ctx.lecon ? ' « ' + lcTexte(ctx.lecon.t) + ' »' : '') + ' (Échap)';
   $('physBut').querySelector('p').innerHTML = (L.but || '').replace(/<b>(.*?)<\/b>/, '<button type="button" class="phys-geste" title="Cliquer ici appuie sur ce bouton du labo">$1</button>');
@@ -68,7 +72,7 @@ function physOpen(key, ctx = {}) {
   inspIci();                                                // l'étiquette « Commence ici » de l'inspecteur ne reste pas par-dessus
 }
 function physClose() {
-  if (!PHYS.on) return; PHYS.on = false; PHYS.el.hidden = true; if (PHYS.lab && PHYS.lab.close) PHYS.lab.close();
+  if (!PHYS.on) return; PHYS.on = false; PHYS.el.hidden = true; physInerte(false); if (PHYS.lab && PHYS.lab.close) PHYS.lab.close();
   const b = INSP.el && INSP.el.querySelector('[data-do^="phys:"]'), r = PHYS.ctx && PHYS.ctx.retour; PHYS.ctx = null;
   if (r) r[1](); else if (b) b.focus({ preventScroll: true });
 }
@@ -126,17 +130,17 @@ PHYS_LABS.servo = {
   btn: 'Le champ tournant en coupe animée, les courants et les tensions en courbes, le couple qui en sort', keys: ['org_servo', 'stator', 'bobinage', 'aimant', 'culasse_rotor', 'arbre_moteur'],
   S: null,
   build(box, ctx) {
-    const S = this.S = this.S || { I: 4, d: 90, n: 600, slow: 100, th: 0, play: true, tab: 'voir', view: '3d', cut: 'mid', show: { bob: true, aim: true, lig: true, f: true, cour: true, noms: true }, tv: 0 };
+    const S = this.S = this.S || { I: 4, d: 90, n: 600, slow: 100, th: 0, play: !CALM.matches, tab: 'voir', view: '3d', cut: 'mid', show: { bob: true, aim: true, lig: true, f: true, cour: true, noms: true }, tv: 0 };
     this.ctx = ctx; this.val0 = this.tx0 = null;      // boîte neuve : ce qui y était écrit est à refaire
     const tog = [['bob', 'Champ des bobines'], ['aim', 'Aimants'], ['lig', 'Lignes de champ'], ['f', 'Forces'], ['cour', 'Courants ⊙ ⊗']];
-    const cur = (id, t, min, max, step) => `<label class="pm-s"><span>${t}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}"><output id="${id}v"></output></label>`;
+    const cur = (id, t, min, max, step) => `<label class="pm-s"><span>${t}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}"><output id="${id}v" aria-live="off"></output></label>`;
     box.innerHTML = `<div class="pm lb pm-moteur">
       <div class="pm-coupe pm-card" data-v="${S.view}">
         <div class="pm-vh"><div class="seg ic-seg" id="pmV"><button type="button" data-v="3d">Modèle 3D</button><button type="button" data-v="2">3D et coupe</button><button type="button" data-v="2d">Coupe 2D</button></div>
           <div class="pm-slow"><span class="pm-l">Ralenti</span><div class="seg ic-seg" id="pmSlow">${[1, 10, 100, 1000].map(k => `<button type="button" data-k="${k}">×${frInt(k)}</button>`).join('')}</div><button type="button" class="chip pm-play" id="pmPlay"></button></div></div>
-        <div class="pm-vw"><div class="pm3" id="pm3" aria-label="Modèle 3D du moteur, animé" title="Glisser : tourner · molette : zoom · double-clic : vue de départ"><canvas class="pm-vec" id="pmVec"></canvas><div class="pm-noms" id="pmNoms"></div>
+        <div class="pm-vw"><div class="pm3" id="pm3" role="group" aria-label="Modèle 3D du moteur, animé" title="Glisser : tourner · molette : zoom · double-clic : vue de départ"><canvas class="pm-vec" id="pmVec"></canvas><div class="pm-noms" id="pmNoms"></div>
           <div class="seg ic-seg pm-cut" id="pmCut" title="Où couper le moteur"><button type="button" data-c="mid">Coupé au milieu</button><button type="button" data-c="quart">Quart enlevé</button><button type="button" data-c="non">Entier</button></div></div>
-          <canvas id="pmC" aria-label="Coupe du moteur animée"></canvas></div>
+          <canvas id="pmC" role="img" aria-label="Coupe du moteur animée"></canvas></div>
         <div class="pm-foot"><div class="pm-leg"><span style="--c:${PM_COL.U}">phase U</span><span style="--c:${PM_COL.V}">phase V</span><span style="--c:${PM_COL.W}">phase W</span>
           <span style="--c:${PM_COL.N}">pôle nord</span><span style="--c:${PM_COL.S}">pôle sud</span><span style="--c:#F2B807">couple</span>
           <span class="pm-sym pm-o2">⊙ courant qui sort de l’écran · ⊗ qui y entre</span></div></div>
@@ -145,7 +149,7 @@ PHYS_LABS.servo = {
             <div class="pm-row pm-tog" id="pmTog">${tog.map(([k, t]) => `<button type="button" class="chip" data-t="${k}">${t}</button>`).join('')}<button type="button" class="chip pm-o3" data-t="noms">Noms</button></div></div>
           <div class="pm-ess"><span class="pm-l">Essais en un clic</span><div class="pm-pre">${PM_PRE.map(([t], i) => `<button type="button" class="chip" data-p="${i}">${t}</button>`).join('')}</div></div>
         </div></div>
-      <div class="pm-gr"><canvas class="pm-card" id="pmG1" aria-label="Courants en fonction du temps"></canvas><canvas class="pm-card" id="pmG2" aria-label="Tensions en fonction du temps"></canvas><canvas class="pm-card" id="pmG3" aria-label="Couple en fonction du temps"></canvas></div>
+      <div class="pm-gr"><canvas class="pm-card" id="pmG1" role="img" aria-label="Courants en fonction du temps"></canvas><canvas class="pm-card" id="pmG2" role="img" aria-label="Tensions en fonction du temps"></canvas><canvas class="pm-card" id="pmG3" role="img" aria-label="Couple en fonction du temps"></canvas></div>
       <div class="pm-side"><div class="pm-card pm-valc"><div class="pm-val" id="pmVal"></div></div>
         <div class="pm-txt pm-card"><div class="seg ic-seg pm-tabs" id="pmTabs"><button type="button" data-tab="voir">Ce que tu vois</button><button type="button" data-tab="lois">Les lois</button><button type="button" data-tab="robot">Dans le robot</button></div>
           <div class="pm-tx" id="pmTx"></div></div></div>
