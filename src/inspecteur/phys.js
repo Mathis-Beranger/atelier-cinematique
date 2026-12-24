@@ -39,11 +39,11 @@ function physDom() {
   const el = document.createElement('section'); el.className = 'phys'; el.id = 'phys'; el.hidden = true; el.setAttribute('aria-label', 'Comprendre la physique');
   el.innerHTML = `<header class="phys-h"><button type="button" class="insp-b fort" id="physX"></button><div class="verre phys-ti"><b id="physT"></b><span id="physS"></span></div>
     <div class="verre phys-nav"><select id="physSel" aria-label="Labo"></select></div></header>
-    <div class="verre phys-but" id="physBut"><h3>Ce qu’il faut voir</h3><p aria-live="polite"></p><button type="button" class="phys-lec" id="physLec">La leçon qui en parle <span aria-hidden="true">→</span></button></div><div class="phys-b" id="physB"></div>`;
+    <div class="verre phys-but" id="physBut"><h3>Ce qu’il faut voir</h3><p aria-live="polite"></p><div class="phys-lecs"><button type="button" class="phys-lec" id="physLec"></button><div class="rm-pop" id="physLecL" role="group" aria-label="Les leçons qui en parlent" hidden></div></div></div><div class="phys-b" id="physB"></div>`;
   INSP.el.appendChild(el); PHYS.el = el;
   $('physX').addEventListener('click', physClose);
   $('physBut').addEventListener('click', e => { const b = e.target.closest('.phys-geste'), v = b && physGeste(b.textContent); if (v) v.click(); });
-  $('physLec').addEventListener('click', () => { const l = laboLecon(PHYS.lab.id); if (l) leconOuvre(l.R, l.i); });
+  liensDom();
   // Menu des labos : même habillage que celui des robots (menuChoix, 13_menu_robot.js), rangé par thème
   const sel = $('physSel'); sel.innerHTML = Object.entries(PHYS_LABS).map(([k, l]) => `<option value="${k}">${l.nav || l.t}</option>`).join('');
   menuChoix(sel, { id: 'labo', titre: 'Choisis un labo', lib: 'Labo', cls: 'rm-lab', fiche: k => ({ img: PHYS_VIGNETTES[k], txt: PHYS_LABS[k].t }), groupes: physThemes() });
@@ -57,10 +57,10 @@ function physOpen(key, ctx = {}) {
   if (PHYS.on && PHYS.lab && PHYS.lab !== L && PHYS.lab.close) PHYS.lab.close();          // changement de labo : l'ancien rend ce qu'il tenait
   PHYS.ctx = ctx; $('physSel').value = key; MENU_OUVERT = null;      // la liste d'où l'on vient (inspLabos) rend le clavier
   PHYS.lab = L; PHYS.on = true; PHYS.el.hidden = false; $('physT').textContent = L.t; $('physS').textContent = L.s || '';
-  const ou = ctx.retour ? ctx.retour[0] : 'à la 3D', lec = laboLecon(key), vient = ctx.lecon;
-  $('physX').textContent = '← Revenir ' + ou; $('physX').title = 'Revenir ' + ou + ' (Échap)';
+  const ou = ctx.retour ? ctx.retour[0] : 'à la 3D';
+  $('physX').textContent = '← Revenir ' + ou; $('physX').title = 'Revenir ' + ou + (ctx.lecon ? ' « ' + lcTexte(ctx.lecon.t) + ' »' : '') + ' (Échap)';
   $('physBut').querySelector('p').innerHTML = (L.but || '').replace(/<b>(.*?)<\/b>/, '<button type="button" class="phys-geste" title="Cliquer ici appuie sur ce bouton du labo">$1</button>');
-  $('physLec').hidden = !lec || !!vient && vient.labo === key; if (lec) $('physLec').title = lec.R.name + ', leçon ' + (lec.i + 1) + ' : ' + lcTexte(lec.m.t);
+  liensLabo(key, ctx.lecon);
   L.build($('physB'), ctx); if (L.resize) L.resize(); PHYS.last = performance.now();
   // Petit écran : les noms cachent la pièce, ils sont éteints à la première ouverture (le bouton « Noms » les montre)
   if (INSP_TEL.matches && !L._tel) { L._tel = true; const b = [...$('physB').querySelectorAll('button[aria-pressed="true"]')].find(x => x.textContent.trim() === 'Noms'); if (b) b.click(); }

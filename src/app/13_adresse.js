@@ -59,7 +59,10 @@ function adrLabo() {
   const b = ADR.but, la = INSP.on && INSP.vers === b.r;
   if (la && INSP.R.id === b.r) {
     ADR.but = null; const k = Object.keys(PHYS_LABS).find(x => x.toLowerCase() === b.n);
-    if (!k) { physClose(); ADR.prov = true; } else if (!PHYS.on || PHYS.lab !== PHYS_LABS[k]) physOpen(k, inspPhysCtx(null));
+    if (!k) { physClose(); ADR.prov = true; } else if (!PHYS.on || PHYS.lab !== PHYS_LABS[k]) {      // ouvert depuis sa leçon (Avancer, rechargement) : il y ramène encore
+      const m = MISSIONS[b.r][MS[b.r].i], de = m && m.labo === k && UI.ecran === 'lecons' && ADR.pile[ADR.pile.length - 1] === `${b.r}/lecons/${m.id}`;
+      physOpen(k, de ? laboCtx(m) : inspPhysCtx(null));
+    }
   } else if (la ? PHYS.on : INSP.attend !== b.r) ADR.but = null;
 }
 // Titre de l'onglet, repris dans l'historique du navigateur : « Leçon 3, Vise la cible · Plan 2R · Atelier cinématique »

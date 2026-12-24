@@ -58,7 +58,7 @@ function lcFicheHTML(R, st, list, m, pas) {
   const pied = `<div class="lc-pied">${st.help ? '' : '<button type="button" class="lc-autre" id="lc-indice">Indice</button>'}<button type="button" class="link" id="lc-passer">Passer cette leçon</button></div>`;
   if (pas === 'predis' || pas === 'verdict') return h + lcChoixHTML(m.ask, st, { id: 'lc-essai', t: st.done ? 'Voir ce qu’il faut retenir' : 'À toi d’essayer', note: rate && MSR[R.id][m.id] === 0 ? 'La question reviendra au bilan.' : '' });
   const autres = m.tire ? '<button type="button" class="lc-autre large" id="lc-valeurs" title="Refaire avec d’autres nombres. La leçon reste réussie.">Autres valeurs</button>' : '';
-  if (pas === 'retiens') return h + `<div class="lc-appris"><strong>À retenir</strong>${V(m.learn)}</div>${lcLabo(m)}<button type="button" class="lc-suite" id="lc-suiv">${st.i + 1 < n ? 'Leçon suivante' : 'Voir le bilan'}</button>` + autres;
+  if (pas === 'retiens') return h + `<div class="lc-appris"><strong>À retenir</strong>${V(m.learn)}</div><button type="button" class="lc-suite" id="lc-suiv">${st.i + 1 < n ? 'Leçon suivante' : 'Voir le bilan'}</button>` + autres + lcLabo(m);
   h += `<p class="lc-tache">${V(m.task)}</p>`;
   if (pas === 'calcul') h += lcNumHTML(m.num, st);
   else h += '<p class="lc-live" id="lc-live" aria-live="off"></p>';

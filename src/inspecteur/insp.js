@@ -536,7 +536,7 @@ function inspDom() {
     else if (n === 4) { const l = inspFicheLab(); if (l) physOpen(l.id, inspPhysCtx(inspFicheOrg())); }
   });
   el.addEventListener('pointerdown', e => { if (!$('inspRobots').hidden && !e.target.closest('#inspRobots,[data-step="1"]')) inspMenu(false); }, true);
-  document.addEventListener('pointerdown', e => { if (!PHYS.on && !$('inspLabosL').hidden && !e.target.closest('#inspLabosL,#inspLabosB')) inspLabos(false); }, true);
+  document.addEventListener('pointerdown', e => { if (!PHYS.on && !$('inspLabosL').hidden && !$('inspLabosL').contains(e.target) && !$('inspLabosB').contains(e.target)) inspLabos(false); }, true);
   $('inspClose').addEventListener('click', () => inspClose());
   $('inspBack').addEventListener('click', inspRetour);
   $('inspVolets').addEventListener('click', e => { const b = e.target.closest('[data-iv]'); if (b) inspVolet(b.dataset.iv); });
