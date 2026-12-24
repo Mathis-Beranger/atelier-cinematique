@@ -1318,12 +1318,13 @@ function cablage2R(K, M, root, j1, Hp, z1, mo1, mo2) {
   // Boîtier de raccordement sur la semelle (22 × 56 × 26, x −93 à −71), son couvercle à quatre vis ; presse-étoupe : rallonges sur la face +x, câble de la baie en −x, gaine de l'axe 2 en −y
   root.add(r2Boitier(M, [-82, 20, sem], 22, 56, 26));
   const xb = -71, zb = 23, ye = [36, 2];
-  pe(root, [-93, 20, zb], [-1, 0, 0], 16, 5); cab(root, [[-93.1, 20, zb], [-121, 20, zb], ...courbeCable([-124, 20, zb], [-22, 0, 0], [-170, 36, 5.1], [22, -9, 0]), [-222, 51.6, 5.4], [-240, 57, 8.4], [-250, 60, 9.6]], 5, 'cable');
-  { // sa fiche M16 vers la baie, débranchée, posée sur la table (DÉDUITE) : manchon, corps, écrou moleté, isolant et contacts en retrait
-    const d = [-0.9578, 0.2873, 0], o = [-246, 58.8, 9.6], pose = u => u.repere(o, d, [0, 0, 1]), g = fi(new THREE.Group(), 'cable'); root.add(g);
-    g.add(usine('2r-fiche-baie', M.anod, u => { pose(u).tour([[5.05, 0], [6.4, 0], [7.4, 3, 0.8], [8, 12], [8, 26], [5.05, 26]], { n: 36 }).plaque(contourMolete(9, 9.45, 36), 14, { z: 27, c: 0.5, trous: [{ x: 0, y: 0, r: 7.6, n: 36, c: 0.4 }] }); pose(u).tour([[5.05, 26], [8.2, 26], [8.2, 27.2], [5.05, 27.2]], { n: 36 }); }),
-      usine('2r-fiche-isolant', M.rubber, u => pose(u).tour([[0, 27], [6.9, 27], [6.9, 37, 0.3], [0, 37]], { n: 30 })),
-      usine('2r-fiche-contacts', M.laiton || M.metal, u => polaire(4.2, [0, 72, 144, 216, 288]).concat([[0, 0]]).forEach(([a, b]) => { pose(u); u.M.multiply(new THREE.Matrix4().makeTranslation(a, b, 37)); u.tour([[0, -1], [0.7, -1], [0.7, 2.4, 0.3], [0, 2.4]], { n: 10 }); })));
+  pe(root, [-93, 20, zb], [-1, 0, 0], 16, 5);
+  { // câble de la baie (φ 10) : il sort à 23 mm de la table, trop bas pour y plonger droit ; il se relève donc, puis descend par un passe-câble, sans jamais plier à moins de 40 mm, quatre fois son diamètre (DÉDUIT)
+    const Rc = 40, a = Math.acos(1 - (Rc + 6 - zb) / (2 * Rc)), xs = -122, xm = xs - Rc * Math.sin(a), xh = xm - Rc * Math.sin(a), xf = xh - Rc, L = [[-93.1, 20, zb], [-106, 20, zb]], n = 8;
+    for (let k = 0; k <= n; k++) { const t = a * k / n; L.push([xs - Rc * Math.sin(t), 20, zb + Rc * (1 - Math.cos(t))]); }
+    for (let k = 1; k <= 2 * n; k++) { const t = lerp(-a, Math.PI / 2, k / (2 * n)); L.push([xh - Rc * Math.sin(t), 20, 6 + Rc * Math.cos(t)]); }
+    cab(root, [...L, [xf, 20, 0]], 5, 'cable');
+    groupePose(root, 'passe_cable').add(at(pxRev([[8.8, 0], [13.5, 0], [13.5, 2.4, 0.7], [8.8, 2.4, 0.3], [8.8, 0]], M.metal, { f: 0.3, open: true, seg: 48 }), xf, 20, 0), at(pxRev([[5.05, 0], [9.4, 0], [9.4, 5.4, 1.2], [5.05, 5.4, 0.8], [5.05, 0]], M.rubber, { f: 0.3, open: true, seg: 48 }), xf, 20, 0));
   }
   // Moteur 1 : de ses sorties (côté +y), les câbles descendent en boucle (rayon de courbure ≥ 17 mm, près de trois diamètres ; le câble ne remonte pas vers le moteur : l'eau s'égoutte) jusqu'aux fiches, à plat sur la semelle
   const s1 = depart(mo1), xo = 14;

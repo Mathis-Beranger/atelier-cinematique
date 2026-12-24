@@ -1376,7 +1376,7 @@ des parois de 3 à 8 mm, dans la place que laissent les pièces voisines. Consta
 ### Bouts de câble, stylo du 2R, nacelle du Delta (2026-12-22, DÉDUIT)
 
 Aucun document ne montre ces détails ; formes courantes du commerce, cotes choisies à l'échelle des pièces voisines.
-- **2R** : le câble de la baie, coupé net avant, est posé sur la table et finit par une fiche ronde M16 à contacts mâles ; le stylo a une pointe à bille en métal, un corps noir et une bague orange.
+- **2R** : le câble de la baie sort du boîtier, se relève et descend par un passe-câble de la table (rayon 40, quatre diamètres, déduit) ; le stylo a une pointe à bille en métal, un corps noir et une bague orange.
 - **Delta** : sans son portique (robot ouvert), le câble de la baie finit par sa fiche ; la plaque de la nacelle a trois vis M4 à tête noyée et le raccord de vide reste visible ; la plaque
   signalétique, tôle mince, suit la courbure du capot.
 
