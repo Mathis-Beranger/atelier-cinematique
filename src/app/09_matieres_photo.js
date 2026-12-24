@@ -72,7 +72,7 @@ const PHM_FICHES = {
   peinture_blanche: { f: 0.042, d: [0.54, 0.55, 0.545], a: 0.06, pl: ['orange', 1.35], au: ['orange', 1.35], ra: 0.5, do: 0.25, po: 0.35, va: 0.35, cr: [0.3, 0.2, 0.19, 0.175] },
   peinture_fonte: { f: 0.042, a: 0.13, pl: ['fonderie', 0.2], au: ['fonderie', 0.2], ra: 0.5, do: 0.2, po: 0.45, va: 0.35, ar: [0.3, 0.05], cr: [0.3, 0.12, 0.11, 0.1] },
   // aluminium taillé dans la masse, anodisé naturel mince : la couche garde les traces de l'outil ; fraise sur les plats et les chants, tour dans les alésages et sur les moyeux
-  alu_usine: { F: 0, a: 0.16, rv: ['tour', 1], pl: ['fraise', 1], au: ['fraise', 1], ra: 0.5, do: 0.35, po: 0.25, va: 0.18, ar: [0.3, 0.045] },
+  alu_usine: { F: 0, a: 0.16, rv: ['tour', 0.55], pl: ['fraise', 1], au: ['fraise', 1], ra: 0.5, do: 0.35, po: 0.25, va: 0.18, ar: [0.3, 0.045] },
   alu_usine_noir: { f: 0.075, d: [0.0195, 0.019, 0.0215], a: 0.1, rv: ['tour', 0.8], pl: ['fraise', 0.9], au: ['fraise', 0.9], ra: 0.6, do: 0.45, po: 0.45, va: 0.4, ar: [-0.35, 0.08] },
   anodise: { F: 0, a: 0.09, rv: ['tour', 0.9], pl: ['bille', 0.5], au: ['bille', 0.5], ra: 0.7, do: 0.4, po: 0.3, va: 0.4, ar: [0.3, 0.05] },
   plastique_c: { f: 0.045, a: 0.13, pl: ['plastique', 0.7], au: ['plastique', 0.7], ra: 0.5, do: 0.25, po: 0.35, va: 0.4 },

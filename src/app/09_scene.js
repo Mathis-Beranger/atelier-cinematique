@@ -432,7 +432,7 @@ const GRAIN = {
   brosse: { c: 0.05, r: 0.2, h: 0.006, p: 1.6, e: [0.04, 1, 1] },
   tourne: { c: 0.06, r: 0.09, h: 0.0035, p: 0.15, e: [0.9, 0.27, 1], tour: true },        // e : périodes des bandes (mm)
   rectifie: { c: 0.03, r: 0.05, h: 0, p: 0.05, e: [0.5, 0.16, 1], tour: true },
-  anodise: { c: 0.022, r: 0.07, h: 0.005, p: 0.7, e: [1, 1, 1] },                          // aluminium usiné, microbillé puis anodisé : satiné, sans raie
+  anodise: { c: 0.008, r: 0.022, h: 0.004, p: 0.7, e: [1, 1, 1] },                         // aluminium usiné, microbillé puis anodisé : satiné, sans raie
   brut: { c: 0.04, r: 0.08, h: 0.012, p: 1.0, e: [1, 1, 1] },                              // alliage moulé sous pression, non usiné
   texture: { c: 0.05, r: 0.12, h: 0.016, p: 0.3, e: [1, 1, 1] },                           // peinture texturée des carters de moteur : grain serré, qui accroche la lumière
   moule: { c: 0.03, r: 0.1, h: 0.008, p: 0.2, e: [1, 1, 1] },                             // plastique moulé (capots, connecteurs) : grain d'érosion du moule, très fin
