@@ -15,7 +15,7 @@ const l3Plain = (hex, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ 
 const l3Glow = (hex, k = 0.45) => l3Plain(hex, { emissive: pmLin(hex), emissiveIntensity: k, roughness: 0.4, side: THREE.DoubleSide });
 // ----- Vraies matières : celles des organes de l'atelier (ORG_FINI : réflectances mesurées ; GRAIN : tournage, rectification, tôles… ; 09_scene.js) -----
 // l3Vrai(nom, o) : nom d'une matière de L3_FINI ou d'ORG_FINI ; o = { mm (millimètres par unité du modèle, pour l'échelle du grain), ax (axe de révolution de
-// la pièce : 'x', 'y' ou 'z'), sec (couleur de la section, si la pièce est coupée par les plans du labo ; plans : d'autres plans que L3.planes), c (couleur, pour une peinture) }
+// la pièce : 'x', 'y' ou 'z'), sec (couleur de la section, si la pièce est coupée par les plans du labo ; plans : d'autres plans que L3.planes ; h : sa hachure, [pas en pixels, sens], [0, 1] : aucune), c (couleur, pour une peinture) }
 // La couleur d'un rôle (entrée, sortie…) passe par un liseré, une flèche ou la section ; la pièce, elle, garde sa matière.
 const L3_FINI = {
   zingue: { F: [0.63, 0.65, 0.68], r: 0.35, m: 1, env: 1, g: 'tourne' }, cuivre: { F: [0.89, 0.62, 0.53], r: 0.3, m: 1, env: 1, g: 'brosse' }, laiton: { F: [0.86, 0.78, 0.5], r: 0.3, m: 1, env: 1, g: 'tourne' }, cuivre_emaille: { F: [0.72, 0.3, 0.12], r: 0.3, m: 1, env: 1, g: 'fil' },
@@ -25,6 +25,7 @@ const L3_FINI = {
 };
 function l3Vrai(nom, o = {}) {
   const f = L3_FINI[nom] || ORG_FINI[nom], g = f.g || ORG_GRAIN[nom], base = { metalness: f.m, roughness: f.r }, m = o.sec ? pmMat(o.sec, base, { k: 'v' }, o.plans || L3.planes) : l3Plain('#FFFFFF', base);
+  if (o.sec && o.h) m.userData.hach.value.set(...o.h);
   if (o.c || f.c) m.color.copy(pmLin(o.c || f.c)); else m.color.setRGB(...f.F);
   m.userData.envL = 0.8 * f.env; m.userData.cle = o.sec ? 'pm3v' : 'l3v';
   if (g && T.renderer.capabilities.isWebGL2) {                                  // le grain est écrit en mm, autour de l'axe z : repère de la pièce ramené à cela

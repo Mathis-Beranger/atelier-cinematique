@@ -146,10 +146,10 @@ function inspKit(R) {
 
 // ----- Matériaux de l'inspecteur : un jeu de variantes par matériau d'origine -----
 // L0, L1, L2 : couches de la pelure (opacité réglée par le curseur) ; S : pièce choisie ; H : pièce survolée ; G : fantôme.
-// Tous coupés par le plan de coupe ; côté intérieur d'une pièce coupée (face arrière), une section hachurée de la couleur de la pièce.
-function inspVar(base, kind) {
+// Tous coupés par le plan de coupe ; côté intérieur d'une pièce coupée (face arrière), une section hachurée de la couleur de la pièce. hach : hachure de la pièce (inspHach), pendant une coupe.
+function inspVar(base, kind, hach = 0) {
   let V = INSP.vars.get(base); if (!V) INSP.vars.set(base, V = {});
-  if (V[kind]) return V[kind];
+  const cv = hach ? kind + '#' + hach : kind; if (V[cv]) return V[cv];
   // Opacité d'origine, pas celle du moment : « Schéma » et « Écorché » (applyLook) rendent translucides les matériaux de l'atelier
   const atelier = !!base.userData.glb || Object.values(T.M).includes(base);
   const m = base.clone(), glb = !!base.userData.glb, o0 = base.userData.o0 ?? (!atelier && base.transparent ? base.opacity : 1), decal = !!(base.map && base.transparent) || /^decal\|/.test(base.name || '');
@@ -164,24 +164,24 @@ function inspVar(base, kind) {
   const c = (base.color || new THREE.Color(1, 1, 1)).clone().convertLinearToSRGB();
   // Reflets du studio pour toute la vie de la variante (la matière d'origine, elle, peut porter ceux de la halle ou de la photo du décor)
   if (m.envMap && inspStudio()) { m.envMap = INSP.env; m.envMapIntensity = (base.userData.envK ?? 1) * INSP_LUM.env; }
-  m.userData.verre = { value: 0 }; m.userData.cap = { value: 0 }; m.userData.capCol = { value: new THREE.Vector3(c.r, c.g, c.b) };
+  m.userData.verre = { value: 0 }; m.userData.cap = { value: 0 }; m.userData.capCol = { value: new THREE.Vector3(c.r, c.g, c.b) }; m.userData.hach = { value: new THREE.Vector2(...INSP_HACH[hach]) };
   const us = glb && GLB_US.get(base);                                        // usure cuite (masques) : la même que dans l'atelier
   m.onBeforeCompile = sh => {
     if (glb) { glbAOInject(sh, us, base); sh.uniforms.apK = GLB.ap0; }          // le studio a ses propres panneaux : pas la lumière d'appoint de l'écorché
     sh.uniforms.verre = m.userData.verre; sh.uniforms.bordC = INSP.U.bord;
-    sh.uniforms.capOn = m.userData.cap; sh.uniforms.capCol = m.userData.capCol; sh.uniforms.cutP = INSP.U.cutP;
+    sh.uniforms.capOn = m.userData.cap; sh.uniforms.capCol = m.userData.capCol; sh.uniforms.cutP = INSP.U.cutP; sh.uniforms.capH = m.userData.hach;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvWP = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-    const fs = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float capOn;\nuniform vec3 capCol;\nuniform vec4 cutP;\nuniform float verre;\nuniform vec4 bordC;\nvarying vec3 vWP;')
+    const fs = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float capOn;\nuniform vec2 capH;\nuniform vec3 capCol;\nuniform vec4 cutP;\nuniform float verre;\nuniform vec4 bordC;\nvarying vec3 vWP;')
       // pièce vitrée entière : ses faces arrière ne sont pas dessinées (une seule épaisseur de verre, pas de voile laiteux) ; coupée, elles restent
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif ( verre > 0.5 && verre < 1.5 && ! gl_FrontFacing ) discard;');
-    // Section : face arrière vue à travers la coupe → aplat clair de la couleur de la pièce, hachures à 45° (comme sur un plan de coupe)
+    // Section : face arrière vue à travers la coupe → aplat clair de la couleur de la pièce, hachures (capH : pas en pixels, 0 sans hachure ; sens +1 ou −1) comme sur un plan de coupe
     sh.fragmentShader = fs.replace('#include <dithering_fragment>', `#include <dithering_fragment>
       #ifdef STANDARD
       if ( verre > 0.5 ) { float vB = pow( 1.0 - abs( dot( normal, normalize( vViewPosition ) ) ), ${INSP_VERRE.p.toFixed(1)} ), vO = gl_FragColor.a;
         gl_FragColor.a = vO * mix( mix( ${INSP_VERRE.face.toFixed(2)}, 1.0, smoothstep( 0.5, 1.0, vO ) ), 1.0, vB ) + ( sqrt( vO ) * ${INSP_VERRE.bord.toFixed(2)} - vO ) * vB * ( 1.0 - vO );
         gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( capCol * bordC.w, bordC.rgb, 0.55 ), mix( ${INSP_VERRE.teinte.toFixed(2)}, 0.75, vB ) * ( 1.0 - vO * vO ) ); }
       #endif
-      if ( capOn > 0.5 && !gl_FrontFacing ) { float h = step( 0.62, fract( ( gl_FragCoord.x + gl_FragCoord.y ) / 7.0 ) );
+      if ( capOn > 0.5 && !gl_FrontFacing ) { float h = capH.x > 0.5 ? step( 1.0 - 2.66 / capH.x, fract( ( gl_FragCoord.x + capH.y * gl_FragCoord.y ) / capH.x ) ) : 0.0;
         vec3 b = mix( capCol, vec3( 1.0 ), 0.18 ), sec = mix( b, b * 0.5, h );
         ${hollow ? `float d = dot( cutP.xyz, vWP ) + cutP.w, g = dot( gl_FragColor.rgb, vec3( 0.3, 0.59, 0.11 ) );
         vec3 inside = mix( vec3( g ) * vec3( 0.97, 0.985, 1.0 ), gl_FragColor.rgb, 0.1 ) * 0.92 + 0.05;
@@ -194,7 +194,74 @@ function inspVar(base, kind) {
   m.userData.cle = cle; m.customProgramCacheKey = () => cle;
   if (base.userData.grain) grainer(m, base.userData.grain);               // grain et peau d'orange, comme dans l'atelier
   if (PHM.on) phmPoser(m);                                                 // état de surface photo, sur une machine forte (09_matieres_photo.js)
-  V[kind] = m; return m;
+  V[cv] = m; return m;
+}
+// ----- Hachures de la coupe : règles du dessin technique -----
+// Deux pièces voisines ont des hachures d'orientation ou d'écartement différents, une même pièce a partout la même (ISO 128:1982, § 4.1, p. 7, extrait public) ; arbres pleins, vis, goupilles,
+// clavettes et billes coupés dans leur longueur ne se hachurent pas, coupés en travers si (travail-industrie.com, « Lecture de plans industriels », module 2, chapitre 4 ; les rouleaux sont traités
+// comme les billes). La couleur de la section reste celle de la pièce. INSP_HACH : [pas en pixels, sens] ; 0 : celle d'avant, 7 : aucune.
+const INSP_HACH = [[7, 1], [7, 1], [7, -1], [11, 1], [11, -1], [4.6, 1], [4.6, -1], [0, 1]], HACH_NUE = 7;
+const HACH_BILLE = /billes|rouleaux$|^aiguilles$/, HACH_VIS = /(^|_)(vis|visserie|goupille|clavette)(_|$)/, HACH_PAS_VIS = /^(ecrou|billes|poulie|roulement)_|^vis_(ecrou|poulie|recirculation)|cache_vk|ecrou_/,
+  HACH_ARBRE = /^(arbre|arbre_moteur|arbre_intermediaire|arbre_sortie|arbre_entree|vilebrequin_arbre|frein_arbre|arbre_j6|lr_arbre_j5|lr_arbre_renvoi|lr_arbre_poulie_j3|r3_broche|scara_tige|frein_colonnette)$/;
+// Pièce pleine qu'on ne hachure pas en long. L'arbre de l'actionneur creux et l'arbre creux de l'axe 4 sont des tubes : hachurés
+function hachPleine(u) {
+  const b = u.base || u.key; if (HACH_BILLE.test(b)) return 'bille'; if (u.org && u.org.key === 'fha' && b === 'arbre') return '';
+  return HACH_ARBRE.test(b) || u.org && u.org.key === 'servo' && b === 'piece' ? 'arbre' : HACH_VIS.test(b) && !HACH_PAS_VIS.test(b) ? 'vis' : '';
+}
+// Axe (monde) d'un arbre ou d'une vis : z de son organe, y des arbres de la courroie et du poignet, sinon la direction où la vue éclatée retire la vis
+function hachAxe(u) {
+  const m = u.meshes[0], q = new THREE.Quaternion(); let o = m;
+  if (/^(arbre_j6|lr_arbre_j5|lr_arbre_renvoi|lr_arbre_poulie_j3)$/.test(u.key)) return V3(0, 1, 0).applyQuaternion(m.getWorldQuaternion(q));
+  while (o && !o.userData.orgInst && !o.userData.ex) o = o.parent;
+  if (!o) return /broche|tige/.test(u.key) ? V3(0, 0, 1).applyQuaternion(m.getWorldQuaternion(q)) : null;
+  return o.userData.orgInst ? V3(0, 0, 1).applyQuaternion(o.getWorldQuaternion(q)) : V3(...o.userData.ex[0]).applyQuaternion(o.parent.getWorldQuaternion(q)).normalize();
+}
+function inspHach(u) {
+  const p = hachPleine(u); if (p === 'bille') return HACH_NUE;
+  if (p) { const a = hachAxe(u); if (!a || Math.abs(a.getComponent({ x: 0, y: 1, z: 2 }[INSP.cut])) < 0.75) return HACH_NUE; }      // plan de coupe qui contient l'axe, ou presque
+  return (INSP.hach || inspHachures()).get(u) || 1;
+}
+// Hachure de chaque pièce, une fois par robot inspecté, à la première coupe. Voisines : pièces qui passent dans une même case de 2,5 mm (points pris sur leurs triangles, robot remonté). Puis, de la
+// pièce qui touche le plus les autres à celle qui les touche le moins, l'hachure la moins portée autour d'elle ; à égalité, celle des pièces du même nom. Le calcul (0,1 à 0,4 s) est fait d'avance, par
+// tranches de quelques millisecondes, après l'ouverture (hachSuite) ; une coupe demandée plus tôt le finit tout de suite.
+function* hachCalcul() {
+  const flex = new Map(), pareil = u => { if (!/^flexspline_(dents|jupe)$/.test(u.base)) return u; if (!flex.has(u.org)) flex.set(u.org, u); return flex.get(u.org); };      // denture et jupe : une seule pièce
+  const ex = INSP.exNow ?? INSP.ex, C = 2.5, U = INSP.units.filter(u => hachPleine(u) !== 'bille' && pareil(u) === u), cases = new Map(), V = U.map(() => new Map()), inv = new THREE.Matrix4(), L0 = [];
+  inspPose(0); inv.copy(INSP.root.matrixWorld).invert(); U.forEach((u, n) => (flex.get(u.org) === u ? INSP.units.filter(e => pareil(e) === u).flatMap(e => e.meshes) : u.plein || u.meshes).forEach(m => L0.push([n, m.geometry, inv.clone().multiply(m.matrixWorld).elements]))); inspPose(ex);
+  let t0 = performance.now();
+  for (const [n, g, e] of L0) {
+    if (performance.now() - t0 > 4) { yield; t0 = performance.now(); }
+    const P = hachPoints(g, C); let av = NaN;
+    for (let k = 0; k < P.length; k += 3) {
+      const x = P[k], y = P[k + 1], z = P[k + 2], c = Math.round((e[0] * x + e[4] * y + e[8] * z + e[12]) / C + 1024) * 4194304 + Math.round((e[1] * x + e[5] * y + e[9] * z + e[13]) / C + 1024) * 2048 + Math.round((e[2] * x + e[6] * y + e[10] * z + e[14]) / C + 1024);
+      if (c === av) continue; av = c; const L = cases.get(c); if (!L) { cases.set(c, [n]); continue; } if (L.includes(n)) continue;
+      L.forEach(j => { V[n].set(j, (V[n].get(j) || 0) + 1); V[j].set(n, (V[j].get(n) || 0) + 1); }); L.push(n);
+    }
+  }
+  yield; const H = new Array(U.length).fill(0), nom = u => (u.org ? u.org.mod + '|' : '') + (u.base || u.key), vus = new Map();
+  U.map((u, n) => [n, [...V[n].values()].reduce((a, b) => a + b, 0)]).sort((a, b) => b[1] - a[1]).forEach(([n]) => {
+    const cout = INSP_HACH.map((h, s) => s && s < HACH_NUE ? s * 1e-3 : Infinity);
+    V[n].forEach((w, j) => { if (!H[j]) return; for (let s = 1; s < HACH_NUE; s++) cout[s] += s === H[j] ? w : INSP_HACH[s][1] === INSP_HACH[H[j]][1] ? 0.15 * w : 0; });
+    const deja = vus.get(nom(U[n])); if (deja && cout[deja] < 1) cout[deja] = -1;
+    H[n] = cout.indexOf(Math.min(...cout)); if (!deja) vus.set(nom(U[n]), H[n]);
+  });
+  INSP.voisins = { U, V, H }; INSP.hach = new Map(U.map((u, n) => [u, H[n]])); INSP.units.forEach(u => { const p = pareil(u); if (p !== u) INSP.hach.set(u, INSP.hach.get(p)); });
+}
+function inspHachures() { const it = INSP.hachCours || (INSP.hachCours = hachCalcul()); while (!INSP.hach) it.next(); return INSP.hach; }
+async function hachSuite() {
+  const root = INSP.root; await souffle(600); if (INSP.root !== root || INSP.hach) return;
+  const it = INSP.hachCours || (INSP.hachCours = hachCalcul()); while (INSP.root === root && !INSP.hach) { it.next(); await souffle(16); }
+}
+// Points répartis sur une géométrie (repère de la pièce), à peu près un par case de c mm : gardés avec elle
+const HACH_PTS = new WeakMap();
+function hachPoints(g, c) {
+  let R = HACH_PTS.get(g); if (R) return R; const P = g.attributes.position, I = g.index, d = g.drawRange, a = d.start, n = Math.min(d.count, (I ? I.count : P.count) - a) / 3 | 0, pas = Math.max(1, Math.floor(n / 900)), L = [], A = V3(), B = V3(), D = V3();
+  for (let t = 0; t < n; t += pas) {
+    const k = a + 3 * t; [A, B, D].forEach((v, j) => v.fromBufferAttribute(P, I ? I.getX(k + j) : k + j));
+    const m = Math.min(40, Math.ceil(Math.max(A.distanceTo(B), B.distanceTo(D), D.distanceTo(A)) / c));
+    for (let i = 0; i <= m; i++) for (let j = 0; j <= m - i; j++) { const x = i / m, y = j / m, z = 1 - x - y; L.push(A.x * x + B.x * y + D.x * z, A.y * x + B.y * y + D.y * z, A.z * x + B.z * y + D.z * z); }
+  }
+  HACH_PTS.set(g, R = new Float32Array(L)); return R;
 }
 
 // ----- Construction du robot inspecté -----
@@ -222,7 +289,7 @@ function inspBuild(R) {
   if (body.tool) body.tool(R.id === 'delta' ? 'cup' : undefined);
   INSP.q0 = (R.q0 || R.joints.map(() => 0)).slice(); body.set(INSP.q0);
   INSP.scene.add(body.root); body.root.updateMatrixWorld(true);
-  Object.assign(INSP, { R, K, body, root: body.root, root0: { p: body.root.position.clone(), q: body.root.quaternion.clone() }, fen: 0, units: [], meshes: [], sel: null, hov: null, hidden: new Set(), ghost: new Set(), exE: [], foc: null, focBack: null, meca: null,
+  Object.assign(INSP, { R, K, body, root: body.root, root0: { p: body.root.position.clone(), q: body.root.quaternion.clone() }, fen: 0, units: [], meshes: [], sel: null, hov: null, hidden: new Set(), ghost: new Set(), exE: [], foc: null, focBack: null, meca: null, hach: null, hachCours: null, hachK: '',
     qc: INSP.q0.slice(), qj: INSP.q0.slice(), qm: INSP.q0.slice(), qd: INSP.q0.map(() => 0), off: INSP.q0.map(() => 0), an: null });
   // u.seul : montrée seulement quand son ensemble est ouvert (bout de câble coupé, fiche droite) ; sur le robot entier, le câblage de la scène prend sa place
   // Une « unité » = ce qu'on choisit d'un clic : une pièce d'organe (un aimant), une pièce étiquetée d'un montage (une pince), ou un matériau d'un segment de robot
@@ -267,7 +334,7 @@ function inspBuild(R) {
   inspSpin(INSP.q0);
   INSP.box0 = inspBox(inspVues()); inspPose(1); INSP.box1 = inspBox(inspVues()); inspPose(INSP.ex);
   inspOmbreSemis(); INSP.sol = inspSol();
-  inspMats(); inspTree(); inspFiche(); inspCount(); inspJogUi();
+  inspMats(); inspTree(); inspFiche(); inspCount(); inspJogUi(); hachSuite();
 }
 // « carter_ecorche » (et sa « _tranche » de métal nu) : le même carter, ouvert d'une fenêtre fraisée comme sur un moteur de démonstration. Ce n'est pas une pièce de plus :
 // c'est l'autre géométrie de l'unité « carter », que inspMats met à la place de la première dans l'ensemble ouvert (un modèle sans ces pièces garde ses carters vitrés).
@@ -428,7 +495,8 @@ function inspMats() {
     if (u.plein) { u.meshes = fen === 1 ? u.ouvert : u.plein; (fen === 1 ? u.plein : u.ouvert).forEach(m => { m.visible = false; }); }
     const L = 'L' + u.layer + (u.hollow ? 'h' : ''), hid = INSP.hidden.has(u) || (F ? !F.set.has(u) || !!F.seul && !F.seul.has(u) : u.seul);
     const kind = sel && sel.has(u) ? (foc ? L : 'S') : INSP.hov === u ? 'H' : INSP.ghost.has(u) || foc || po && (u.org !== po || u.layer === 1) ? 'G' : L;
-    u.meshes.forEach(m => { m.visible = !hid; m.material = inspVar(m.userData.m0, kind); m.renderOrder = 2 - u.layer; });      // verre : l'organe d'abord, puis son carter, puis le carénage
+    const hach = INSP.cut && !hid ? inspHach(u) : 0;
+    u.meshes.forEach(m => { m.visible = !hid; m.material = inspVar(m.userData.m0, kind, hach); m.renderOrder = 2 - u.layer; });      // verre : l'organe d'abord, puis son carter, puis le carénage
   });
   inspMatParams();
   if (INSP.meca) mecaApply(INSP.qm || INSP.q0);
@@ -467,6 +535,7 @@ function inspCutSync() {
     n.setComponent(ax, INSP.cutFlip ? 1 : -1); P.set(n, INSP.cutFlip ? -x : x);
   }
   INSP.U.cutP.value.set(P.normal.x, P.normal.y, P.normal.z, P.constant);
+  if (INSP.hachK !== INSP.cut) { INSP.hachK = INSP.cut; return inspMats(); }      // coupe ouverte, fermée ou d'un autre axe : chaque pièce prend sa hachure (inspHach)
   inspMatParams();
   if (INSP.meca) mecaApply(INSP.qm || INSP.q0);
 }
@@ -1343,7 +1412,7 @@ function inspFrame(now) {
   // Pièce choisie : elle pulse doucement ; survol : nom au bout du pointeur
   if (INSP.sel) {
     const pulse = 0.3 + 0.14 * Math.sin(now / 260);
-    INSP.vars.forEach(V => { if (V.S) V.S.emissiveIntensity = pulse; });
+    INSP.vars.forEach(V => { for (const k in V) if (k[0] === 'S') V[k].emissiveIntensity = pulse; });
   }
   if (INSP.ptr && !INSP.cam && !INSP.drag && now - (INSP.tHov || 0) > 40) {
     const cp = INSP.camera.position, cq = INSP.camera.quaternion;
@@ -1436,4 +1505,19 @@ TESTS_ECRAN.push(add => {
       add('Intérieur : changer d’onglet pendant l’attente retire le message et annule l’ouverture', q1 && q2 && q3, [q1, q2, q3].map(v => v ? 'oui' : 'non').join(', '));
     } finally { Object.assign(window, G); T.renderer.render = rendre; }
   } finally { if (INSP.on) inspClose(); if (cur.id !== r0) selectRobot(r0); ecranSet(e0); }
+});
+// Coupe d'Intérieur et du labo Frein : hachures selon les règles du dessin technique (inspHach), couleurs de section inchangées
+TESTS_ECRAN.push(add => {
+  if (!T.ok) return; const e0 = UI.ecran, r0 = cur.id, S = (v, m = u => u.meshes[0].material) => v.map(u => m(u).userData.hach.value.x);
+  try {
+    if (INSP.on) inspClose(); INSP.R = null; inspOpen(byId.r6); INSP.peelTo = null; const L = f => INSP.units.filter(u => u.org && u.org.i === 0 && f(u)), arbre = L(u => u.org.key === 'servo' && u.base === 'arbre'), billes = L(u => /billes$/.test(u.base || '')), carters = L(u => /^(carter|bride|flasque_arriere|couronne_dentee)$/.test(u.base || ''));
+    const coul = u => u.meshes[0].material.userData.capCol.value.toArray().join(), coupe = a => { INSP.cut = a; inspCutSync(); }, c0 = INSP.units.map(coul);
+    coupe('y'); const long = S(arbre), rond = S(billes), pl = S(carters), c1 = INSP.units.map(coul); coupe('z'); const trav = S(arbre), rond2 = S(billes); coupe(''); const fin = INSP.units.every(u => u.meshes.every(m => m.material === inspVar(m.userData.m0, m.material.userData.kind)));      // axe 1 : arbre vertical
+    add('Coupe : un arbre et une bille coupés en long ne sont pas hachurés, un arbre coupé en travers l’est', arbre.length === 1 && billes.length > 2 && carters.length > 2 && long[0] === 0 && trav[0] > 0 && rond.every(h => h === 0) && rond2.every(h => h === 0) && pl.every(h => h > 0) && fin, `arbre ${long[0]} puis ${trav[0]} px, ${billes.length} jeux de billes, ${carters.length} carters hachurés`);
+    add('Coupe : les couleurs de section ne changent pas', c0.every((c, i) => c === c1[i]), c0.length + ' pièces');
+    const { U, V, H } = INSP.voisins, forts = [], flex = L(u => /^flexspline_(dents|jupe)$/.test(u.base || '')).map(u => INSP.hach.get(u)); let tot = 0, memes = 0; V.forEach((v, n) => v.forEach((w, j) => { if (j < n || hachPleine(U[n]) || hachPleine(U[j])) return; tot += w; if (H[n] === H[j]) memes += w; if (w >= 60) forts.push(H[n] !== H[j]); }));
+    add('Coupe : deux pièces voisines n’ont pas la même hachure', forts.length > 50 && forts.every(Boolean) && memes < 0.02 * tot && flex.length === 2 && flex[0] === flex[1], `${forts.length} paires de voisines, ${fr(100 * memes / Math.max(1, tot), 1)} % des contacts, tous petits, sous la même hachure`);
+    physOpen('frein', inspPhysCtx(null)); for (let k = 0; k < 2; k++) PHYS_LABS.frein.frame(0.016, performance.now()); const G = PHYS_LABS.frein.m3.G, hm = o => o.material.userData.hach.value.toArray().join(' '), nus = G.shaft.children.filter(o => o.isMesh).slice(0, 2).map(hm), pile = [G.arm, G.disc.children[1], G.disc.children[0]].map(hm);
+    add('Labo Frein : arbre et clavette sans hachures, pièces qui se touchent hachurées autrement', nus.length === 2 && nus.every(h => h[0] === '0') && pile.every(h => h[0] !== '0') && pile[0] !== pile[1] && pile[1] !== pile[2], `arbre ${nus[0]} ; armature ${pile[0]}, garnitures ${pile[1]}, disque ${pile[2]}`);
+  } finally { physClose(); if (INSP.on) inspClose(); if (cur.id !== r0) selectRobot(r0); inspOpen(cur); inspClose(); ecranSet(e0); }
 });

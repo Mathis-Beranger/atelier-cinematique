@@ -48,14 +48,14 @@ function pmTex(txt, col, bg) {
 function pmMat(hex, o = {}, X = {}, planes = PM3.planes) {
   const m = new THREE.MeshStandardMaterial(Object.assign({ color: pmLin(hex), metalness: 0.3, roughness: 0.5, side: THREE.DoubleSide }, o));
   m.clippingPlanes = planes; m.clipIntersection = true; m.clipShadows = true;      // la partie coupée ne porte pas d'ombre
-  const cc = new THREE.Color(hex), cap = m.userData.cap = { value: new THREE.Vector3(cc.r, cc.g, cc.b) }, mix = m.userData.mix = { value: 0.15 };
+  const cc = new THREE.Color(hex), cap = m.userData.cap = { value: new THREE.Vector3(cc.r, cc.g, cc.b) }, mix = m.userData.mix = { value: 0.15 }, hach = m.userData.hach = { value: new THREE.Vector2(7, 1) };      // hach : pas de la hachure en pixels (0 : aucune), sens (+1 ou −1)
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { capCol: cap, capMix: mix, uHatch: PM3.uHatch, uBg: PM3.uBg }, X.u || {});
+    Object.assign(sh.uniforms, { capCol: cap, capMix: mix, capH: hach, uHatch: PM3.uHatch, uBg: PM3.uBg }, X.u || {});
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLP;\nuniform vec3 capCol, uBg;\nuniform float capMix, uHatch;\n' + (X.d || ''))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLP;\nuniform vec3 capCol, uBg;\nuniform float capMix, uHatch;\nuniform vec2 capH;\n' + (X.d || ''))
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
       if ( !gl_FrontFacing ) { vec3 b = mix( capCol, uBg, capMix ); ${X.c || ''}
-        float hh = step( 0.6, fract( ( gl_FragCoord.x + gl_FragCoord.y ) / 7.0 ) ); gl_FragColor = vec4( b * ( 1.0 - 0.42 * hh * uHatch ), 1.0 ); }
+        float hh = capH.x > 0.5 ? step( 1.0 - 2.8 / capH.x, fract( ( gl_FragCoord.x + capH.y * gl_FragCoord.y ) / capH.x ) ) : 0.0; gl_FragColor = vec4( b * ( 1.0 - 0.42 * hh * uHatch ), 1.0 ); }
       ${X.f ? 'else { ' + X.f + ' }' : ''}
       #if __VERSION__ >= 300
       gl_FragDepth = gl_FragCoord.z - ( gl_FrontFacing ? 0.0 : 2e-6 );   // la section passe d'un cheveu devant la pièce collée derrière elle (sinon elles clignotent)
