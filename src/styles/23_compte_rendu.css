@@ -1,6 +1,6 @@
-/* Compte rendu de l'élève (13_compte_rendu.js) : la fenêtre (#cr), la feuille à l'écran et imprimée (.cr-f) */
+/* Compte rendu de l'élève (13_compte_rendu.js) : la fenêtre (#cr), la feuille à l'écran et imprimée (.cr-f), et la confirmation de « Nouvel élève » (#neuf) */
 dialog.cr{box-sizing:border-box;width:min(920px,calc(100vw/var(--ech) - 32px));max-width:none;height:min(940px,calc(100vh/var(--ech) - 32px));max-height:none;padding:0;border:0;border-radius:20px;background:var(--card);color:var(--n);overflow:hidden;font-size:14px;line-height:1.42;box-shadow:0 40px 80px -30px rgba(20,23,26,.55)}
-dialog.cr[open]{display:flex;flex-direction:column} dialog.cr::backdrop{background:rgba(20,23,26,.45)}
+dialog.cr[open]{display:flex;flex-direction:column} :is(dialog.cr,dialog.neuf)::backdrop{background:rgba(20,23,26,.45)}
 .cr-h{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:14px 18px 12px;border-bottom:1px solid var(--l)}
 .cr-h h2{grid-column:1/3;margin:0;font-size:18px;font-weight:650;letter-spacing:-.012em} #cr-x{justify-self:end}
 .cr-l{font-weight:600} .cr-l small{display:block;font-size:12.5px;font-weight:450;color:var(--n2)}
@@ -19,10 +19,15 @@ dialog.cr[open]{display:flex;flex-direction:column} dialog.cr::backdrop{backgrou
 .cr-postes{margin-top:14px} .cr-poste{padding:4px 0 5px;border-top:1px solid var(--tr)} .cr-poste>p{display:flex;justify-content:space-between;gap:16px} .cr-poste>p b{font-weight:650} .cr-poste>p span{text-align:right} .cr-poste>p svg{margin-right:5px} .cr-poste.non>p b{font-weight:500;flex:none} .cr-poste>p i{display:inline-block;margin-left:.9em;font-style:normal}
 .cr-prg{columns:3;column-gap:10px;margin-top:3px!important;font-size:.9em;line-height:1.36} .cr-prg li{break-inside:avoid;padding-left:1.9em;text-indent:-1.9em} .cr-prg i{display:inline-block;width:1.9em;font-style:normal;text-indent:0} .cr-prg b{font-weight:600}
 .cr-pied{margin-top:20px;padding-top:8px;border-top:2px solid currentColor;font-size:.9em} .cr-pied p+p{margin-top:4px}
-/* Le menu Plus a une ligne de plus : il tient encore en entier sur un écran de 768 px de haut */
+/* Nouvel élève */
+dialog.neuf{box-sizing:border-box;width:min(420px,calc(100vw/var(--ech) - 24px));padding:20px 22px 18px;border:0;border-radius:20px;background:var(--card);color:var(--n);font-size:14.5px;line-height:1.45;box-shadow:0 40px 80px -30px rgba(20,23,26,.55)}
+.neuf h2{margin:0 0 8px;font-size:18px;font-weight:650;letter-spacing:-.012em} .neuf p{margin:0} .neuf ul{margin:7px 0 0;padding:0 0 0 20px;font-weight:600} .neuf li+li{margin-top:2px} .neuf-n{margin-top:10px!important;font-size:13.5px;color:var(--n2)}
+.neuf .lc-autre{height:40px;font-size:14px} .neuf .lc-autre.large{margin-top:16px} .neuf-b{display:flex;gap:8px;margin-top:8px} .neuf>div:nth-child(2)+.neuf-b{margin-top:16px} .neuf-b button{flex:1;margin:0} #neuf-oui{box-shadow:inset 0 0 0 1.5px var(--bad);color:var(--bad-ink)}
+:root[data-theme="dark"] .neuf{--bad-ink:#FF9093}
+/* Le menu Plus a deux lignes de plus : il tient encore en entier sur un écran de 768 px de haut */
 @media (max-height:920px){ #settings .mi,.mi-cred>summary{padding-block:7px} }
 .proj #settings .mi,.proj .mi-cred>summary{padding-block:5px} @media (max-height:820px){ #settings .mi,.mi-cred>summary{padding-block:5px} .mg-g + .mg-g{padding-top:4px;margin-top:3px} .mi-h{padding-block:2px} }
-@media (min-width:761px){ dialog.cr{zoom:var(--ech)} }
+@media (min-width:761px){ dialog.cr,dialog.neuf{zoom:var(--ech)} }
 /* Téléphone : la fenêtre prend tout l'écran, les tableaux se lisent de haut en bas */
 @media (max-width:760px){
   dialog.cr{width:100vw;height:100%;border-radius:0} .cr-h{grid-template-columns:minmax(0,1fr) auto;padding:10px 14px} .cr-h h2{grid-column:1} .cr-l{grid-column:1/-1} #cr-nom,#cr-imp{grid-column:1/-1;width:100%} .cr-aide{display:none} .cr-corps{padding:0 14px 20px}

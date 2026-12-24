@@ -264,7 +264,7 @@ function wkLeave(R) {
 function wkOpen(R, i) {
   const def = WORKS[R.id][i]; if (!def) return;
   wkLeave(R);
-  let W = R.wkState[def.id]; const fresh = !W; if (fresh) W = R.wkState[def.id] = wkFresh(def);
+  let W = R.wkState[def.id]; const fresh = !W || W.neuf; if (!W) W = R.wkState[def.id] = wkFresh(def); W.neuf = false;      // neuf : remis à zéro pour un nouvel élève (eleveScene, 13_compte_rendu.js)
   R.wk = W; R.grip = W.objs.some(o => o.held) ? 1 : 0; R.gripV = R.grip; R.wkRan = W.ran;
   if (fresh) poserQ(R, def.q0 || R.q0);
   prgOpen = true; prgShow = true; R.prgVer++; wkScene(R); buildPanel(R); if (T.op) opEnter(); else goView(def.view || 'iso');

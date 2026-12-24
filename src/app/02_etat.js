@@ -12,6 +12,7 @@ function tokClear() { for (const k in _tokC) delete _tokC[k]; }
 // remplace que ce que cet onglet a changé (memFusion) ; l'événement « storage » lui apporte ce qu'un autre onglet vient d'écrire (memVient).
 //   K : n, profondeur où l'on compare (1 : par robot ; 2 : par robot, puis par poste ou par leçon) ; net, comme pour memLire ; lit(), ce que cet onglet a ; pose(v), le lui donner ;
 //   lire() et ecrire(v), si ce qui est enregistré n'est pas cet objet tel quel ; base, ce que cet onglet avait à sa dernière lecture ou écriture.
+// Nouvel élève (13_compte_rendu.js) : chaque élève a un numéro (ELEVE.n). Un onglet resté au numéro d'avant oublie son travail au lieu de l'enregistrer (memAutre) : il ne ramène jamais celui du précédent.
 const MEM = { K: {}, avis: '', tc: 0 };
 const memCopie = v => JSON.parse(JSON.stringify(v)), memPareil = (a, b) => JSON.stringify(a) === JSON.stringify(b), memObjet = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const memGarde = (o, f) => Object.fromEntries(Object.entries(o).map(([k, x]) => [k, f(x, k)]).filter(e => e[1] !== undefined));      // f rend undefined : l'entrée est laissée
@@ -30,18 +31,20 @@ function memFusion(base, mien, autre, n) {
 function memTravail(cle, K) { K.lire = K.lire || (() => memLire(cle, K.net)); K.ecrire = K.ecrire || (v => memoriser(cle, JSON.stringify(v))); MEM.K[cle] = K; const v = K.lire() || {}; K.base = memCopie(v); return v; }
 const memCale = K => { K.base = memCopie(K.lit()); };
 function memSave(cle) {
-  const K = MEM.K[cle], mien = memCopie(K.lit()), autre = K.lire(), v = autre ? memFusion(K.base, mien, autre, K.n) : mien;      // plus rien d'enregistré (effacé à la main) : tout ce que cet onglet a
+  if (memAutre()) return; const K = MEM.K[cle], mien = memCopie(K.lit()), autre = K.lire(), v = autre ? memFusion(K.base, mien, autre, K.n) : mien;      // plus rien d'enregistré (effacé à la main) : tout ce que cet onglet a
   if (!K.ecrire(v)) return;                                    // pas écrit : la prochaine fois, tout ce qui manque partira avec
   if (K.pose && !memPareil(v, mien)) K.pose(v); memCale(K);
 }
 function memVient(cle) {
-  clearTimeout(MEM.tc); if (playing) { MEM.tc = setTimeout(memVientTout, 400); return; }      // jamais sous un programme en marche
+  if (memAutre()) return; clearTimeout(MEM.tc); if (playing) { MEM.tc = setTimeout(memVientTout, 400); return; }      // jamais sous un programme en marche
   const K = MEM.K[cle], autre = K.lire(); if (!autre) return;
   if (memPareil(K.base, K.lit())) { K.pose(autre); memCale(K); } else memSave(cle);
   if (window.atelierPret && !qsa('.lc-champs input').some(x => x.value)) refresh();      // un calcul en cours de saisie n'est pas redessiné : il garderait sa place, pas ses chiffres
 }
 function memVientTout() { Object.keys(MEM.K).forEach(memVient); }
-window.addEventListener('storage', e => { if (e.newValue !== null && MEM.K[e.key]) memVient(e.key); });
+window.addEventListener('storage', e => { if (e.newValue !== null && MEM.K[e.key]) memVient(e.key); });      // un nouvel élève (memAutre) : tout de suite, même sous un programme en marche
+// L'élève enregistré n'est plus celui de cet onglet : tout est oublié ici, rien n'est écrit. Relu à chaque enregistrement : un onglet mis en veille par le navigateur n'a pas reçu l'événement.
+function memAutre() { const v = memLire('atelier2-eleve', MEM_ELEVE.net); if (!v || !v.n || v.n === ELEVE.n) return false; MEM_ELEVE.pose(v); memCale(MEM_ELEVE); eleveOublie(true); return true; }
 // Photo de ce qui est gardé et du travail en mémoire ; rend la fonction qui le remet (tests intégrés : ils ne laissent rien dans la progression de l'élève)
 function memPhoto() {
   const cles = () => Object.keys(localStorage).filter(k => k.startsWith('atelier2-')), W = Object.values(MEM.K).map(K => [K, memCopie(K.lit())]); let S = null; try { S = Object.fromEntries(cles().map(k => [k, localStorage.getItem(k)])); } catch (e) {}

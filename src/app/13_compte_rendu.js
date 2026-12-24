@@ -102,6 +102,58 @@ function crOuvre() {
 }
 // Une fenêtre ouverte depuis le menu Plus, refermé entre-temps : le clavier revient au bouton du menu
 const crClavier = () => { const a = document.activeElement; if (!a || a === document.body || !a.getClientRects().length) $('settings').querySelector('summary').focus({ preventScroll: true }); };
+// ---------- Nouvel élève ----------
+// Clés du navigateur. Le travail, et ce que l'élève a choisi pour lui, partent ; les réglages de l'ordinateur restent.
+//  - Travail (memTravail, MEM.K) : leçons (atelier2-ms, -ms-fait, -ms-ordre), réponses (-ms-rep), calculs (-ms-calc), postes (-wk, -wk-comment), programmes (-prog), repère « Le mien » (-uframe), nom (-eleve).
+//  - Choix de l'élève, remis à l'origine : loi de vitesse (-law, elle change les temps de cycle), niveau des formules (-level), panneau Montrer (-montrer), étiquettes (-labels), télécommande (-pad), onglet du pupitre (-ptab), robot affiché (-tab).
+//  - Ordinateur, gardés : qualité (-quality), thème (-theme), décor (-decor), Projection (-cards), raccourcis à une touche (-touches).
+const NEUF_CHOIX = ['law', 'level', 'montrer', 'labels', 'pad', 'ptab', 'tab'].map(k => 'atelier2-' + k), NEUF_GARDE = ['quality', 'theme', 'decor', 'cards', 'touches'].map(k => 'atelier2-' + k);
+// Ce que cet onglet a en mémoire. ailleurs : le nouvel élève a été choisi dans un autre onglet ; la scène attend alors la fin du geste en cours (memAutre est appelé au milieu d'un enregistrement)
+function eleveOublie(ailleurs) {
+  REV = null; msRelire({}, {}, {}); [MEM_REPONSES, MEM_CALCULS, MEM_POSTES, MEM_COMMENT, MEM_REPERES].forEach(K => K.pose({}));
+  [PRG_MEM, MS_TIR, LAWS].forEach(o => Object.keys(o).forEach(k => delete o[k])); applyLaw(); profile = 'trap'; if (LCS.loi) Object.assign(LCS.loi, { prof: 'trap', txt: '{}', mem: null });
+  ROBOTS.forEach(R => { Object.assign(R, { progs: {}, ptN: {}, prgHist: {}, prgMsg: null, prgChrono: null, prgBad: -1, played: {}, optimDone: false }); R.prgVer++; });
+  level = 'lycee'; LBL = 'essentielles'; ptab = 'pilot'; Object.assign(PD, { variant: 'pave', frame: 'base', speed: 0.35, open: true, teach: null, tp: [], key: '' }); if (PD.lecon) PD.lecon.frame = 'base';
+  Object.assign(VUE, { pos: true, ang: true, num: true, base: false, axes: false, outil: false, rep: 'T' }); VUE.n++; UI.trace = true;
+  Object.values(MEM.K).forEach(memCale);
+  if (!ailleurs) eleveScene(); else setTimeout(() => { if (!window.atelierPret) return; eleveScene(); if ($('neuf').open) $('neuf').close(); if ($('cr').open) $('cr').close(); if (!$('neuf-dit')) memPhrase('neuf-dit', '<b>Nouvel élève.</b> Le travail d’avant a été effacé depuis un autre onglet.', [['Compris', () => {}]]); }, 0);
+}
+// Ce qui est à l'écran : tout ce qu'un élève peut avoir laissé ouvert ou réglé, sur les cinq robots
+function eleveScene() {
+  if (INSP.on || INSP.attend) { INSP.suivre = false; inspClose(); } if (playing) { if (playing.prog) prgStop(playing.R); else playing = null; }
+  guideClose(); BD.next = []; essaiCur = null; NULLRUN = null; Object.assign(JOG, { dir: null, v: 100, meth: 'exact', lam: 40, nul: false, info: null, seen: {} });
+  ecranSet('piloter'); refresh();                              // sortir des Leçons rend ce que la leçon avait mis de côté (repère, loi de vitesse), déjà vidé
+  calcOpen = curvesOpen = qpOpen = jogOpen = parOpen = prgOpen = showWS = false; chartMode = 'live'; lawKind = 'L'; ellSet(false); $('wsbtn').setAttribute('aria-pressed', false); aspectSet('robot'); lblSync();
+  document.body.classList.remove('seul'); $('seulbtn').setAttribute('aria-pressed', false); padShow(false); panelShow(false); prgSet(false);
+  ROBOTS.forEach(R => {
+    if (R.wk) wkClose(R); Object.values(R.wkState).forEach(W => Object.assign(W, wkFresh(W.def), { neuf: true, dits: null }));      // le décor des postes déjà dessinés reste, leurs pièces reviennent au départ
+    if (R.params && !R.sameParams(R.getParams(), R.origin)) applyParams(R, { ...R.origin }); if (R.cut !== undefined) R.cut = { r6: 400, delta: -650 }[R.id];
+    Object.assign(R, { pDraft: null, pErr: null, estop: false, err: null, msg: null, redMsg: null, hitStop: null, gripMsg: null, gripFx: null, grip: 0, gripV: 0, wkRan: null, wkGoals: [], poses: [], traces: [], seg: 0, ghostQ: null, mode: 'joint', qv: null });
+    R.rec.length = 0; poserQ(R, R.q0); if (R.trGroup) bdTrClear(R);
+  });
+  resetPiece(); LC.agi = PG.agi = CB.vu = false; LC.plie = null; LC.tout = LC.cle = LC.lst = LC.lec = ''; PG.vue = ''; Object.assign(CB, { sel: 'J', courbe: 'eca', lent: true, key: '' }); Object.assign(UI, { carte: 'calc', wkVu: null }); msKey = ''; T.dragged = false;
+  BD.key = ''; selectRobot('r2'); if (T.op) goView('iso', true);      // BD.key : panneaux refaits, « Commence ici » compris
+}
+// Le bouton « Tout effacer ». Le nouveau numéro d'abord : un autre onglet qui enregistre au même instant oublie son travail au lieu de l'écrire par-dessus.
+// Le travail est remplacé par du vide, pas retiré : une valeur retirée veut dire « effacée à la main », et les onglets la remettraient (memSave).
+function eleveNeuf() {
+  const n = ELEVE.n; MEM_ELEVE.pose({ n: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) }); if (!MEM.K['atelier2-eleve'].ecrire(MEM_ELEVE.lit())) MEM_ELEVE.pose({ n });      // rien ne s'écrit : garder l'ancien numéro, sinon le prochain enregistrement croirait à un autre élève
+  eleveOublie();
+  Object.values(MEM.K).forEach(K => { K.ecrire(memCopie(K.lit())); memCale(K); }); try { NEUF_CHOIX.forEach(k => localStorage.removeItem(k)); } catch (e) {}
+}
+// Ce qui sera perdu, en clair
+function neufPerdu() {
+  const L = crLit(), s = f => L.reduce((n, D) => n + f(D), 0), lec = s(D => D.faites), cal = s(D => D.C.length), po = s(D => D.nf), nr = s(D => D.nq);
+  const pg = Object.values(PRG_MEM).reduce((n, o) => n + Object.keys(o).length, 0), nom = crNom();
+  return [lec && crPl(lec, 'leçon faite', 'leçons faites'), nr && crPl(nr, 'réponse', 'réponses'), cal && crPl(cal, 'calcul à la main', 'calculs à la main'), po && crPl(po, 'poste réussi', 'postes réussis'), pg && crPl(pg, 'programme', 'programmes'),
+    Object.keys(MEM_REPERES.lit()).length && 'le repère « Le mien »', nom && `le nom « ${crTxt(nom)} »`].filter(Boolean);
+}
+function neufOuvre() {
+  if ($('neuf').open) return; qsa('dialog[open]').forEach(d => d.close()); $('settings').open = false; const P = neufPerdu(), d = $('neuf');
+  d.innerHTML = `<h2 id="neuf-t">Nouvel élève ?</h2><div id="neuf-d">${P.length ? `<p>Ce travail sera effacé de ce navigateur, sans retour possible :</p><ul>${P.map(t => `<li>${t}</li>`).join('')}</ul>` : '<p>Aucun travail n’est enregistré ici. Les robots et les panneaux reviendront au départ.</p>'}<p class="neuf-n">Les réglages de l’ordinateur restent : qualité, décor, mode sombre, Projection, raccourcis.</p></div>
+    ${P.length ? '<button type="button" class="lc-autre large" id="neuf-cr">Voir d’abord mon compte rendu</button>' : ''}<div class="neuf-b"><button type="button" class="lc-autre" id="neuf-non">Annuler</button><button type="button" class="lc-autre" id="neuf-oui">${P.length ? 'Tout effacer' : 'Recommencer'}</button></div>`;
+  d.showModal(); $('neuf-non').focus({ preventScroll: true });      // Entrée par réflexe n'efface rien
+}
 {
   const mk = (tag, id, cls, h, lu) => { const e = document.createElement(tag); e.id = id; e.className = cls; e.innerHTML = h; if (lu) e.setAttribute('aria-labelledby', lu); document.body.appendChild(e); return e; };
   const d = mk('dialog', 'cr', 'cr', `<header class="cr-h"><h2 id="cr-t">Mon compte rendu</h2><button type="button" class="ico petit" id="cr-x" aria-label="Fermer" title="Fermer">${CR_FERME}</button>
@@ -109,11 +161,17 @@ const crClavier = () => { const a = document.activeElement; if (!a || a === docu
     <p class="cr-aide">Pour un PDF : dans la fenêtre d’impression, choisis « Enregistrer au format PDF » à la place de l’imprimante. Rien n’est envoyé sur Internet.</p></header>
     <div class="cr-corps" tabindex="0" role="region" aria-label="Aperçu de la feuille"><article class="cr-f" id="cr-f"></article></div>`, 'cr-t');
   mk('div', 'cr-papier', 'cr-f', ''); const pg = document.createElement('style'); pg.id = 'cr-page'; document.head.appendChild(pg);
-  document.addEventListener('click', e => { if (e.target.closest('#crbtn,[data-cr]')) crOuvre(); });
+  const n = mk('dialog', 'neuf', 'neuf', '', 'neuf-t'); n.setAttribute('role', 'alertdialog'); n.setAttribute('aria-describedby', 'neuf-d');
+  document.addEventListener('click', e => { if (e.target.closest('#crbtn,[data-cr]')) crOuvre(); else if (e.target.closest('#neufbtn')) neufOuvre(); });
   const range = () => { document.documentElement.classList.remove('cr-on'); $('cr-papier').innerHTML = ''; crClavier(); };      // fermée (bouton, Échap, adresse) : la page s'imprime de nouveau comme avant
   d.addEventListener('close', range);
   d.addEventListener('click', e => { if (e.target.closest('#cr-x')) { d.close(); range(); } else if (e.target.closest('#cr-imp')) window.print(); });
   $('cr-nom').addEventListener('input', e => { ELEVE.nom = e.target.value; crNomme(); memSave('atelier2-eleve'); });
+  n.addEventListener('close', crClavier);
+  n.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; if (b.id === 'neuf-cr') { n.close(); crOuvre(); return; } if (b.id !== 'neuf-oui') { n.close(); return; }
+    eleveNeuf(); n.innerHTML = '<h2 id="neuf-t">C’est fait</h2><div id="neuf-d"><p>L’atelier est comme au premier jour, prêt pour un nouvel élève.</p></div><div class="neuf-b"><button type="button" class="lc-suite" id="neuf-fin">Commencer</button></div>'; $('neuf-fin').focus({ preventScroll: true });
+  });
   // Le nom du fichier PDF proposé par le navigateur est le titre de la page : le temps de l'impression, « Compte rendu Léa Martin 2026-12-24 »
   let titre = null; const rends = () => { if (titre !== null) { document.title = titre; titre = null; } };
   window.addEventListener('beforeprint', () => { if (!d.open) return; rends(); titre = document.title; document.title = ['Compte rendu', crNom().replace(/[\\/:*?"<>|]/g, ' '), crJour({ year: 'numeric', month: '2-digit', day: '2-digit' }).split('/').reverse().join('-')].filter(Boolean).join(' '); });
@@ -179,6 +237,32 @@ TESTS_ECRAN.push(add => {
       const L = [{ k: 'J', nom: 'P1', x: [1, 2] }, { k: 'G' }]; bon('mémoire abîmée : ce qui est bon reste', memPareil(K.net({ r2: { colle: { e: 1, T: 'x' }, presse: { e: 2 }, pate: { e: 0, T: 4, l: [...L, { k: 'J', nom: '<b>', x: [1] }] }, a: 5 }, r3: 'x', r6: { tour: { e: 0, m: 1, T: 9, l: L } } }), { r2: { colle: { e: 1 }, pate: { e: 0, T: 4 } }, r6: { tour: { e: 0, m: 1, T: 9, l: L } } })); }
     add('Postes : réussi avec l’exemple, puis seul', !ko.length, ko.join(' ; ') || vu.length + ' points');
   } finally { if (couvert) voile.classList.remove('fin'); playing = null; if (R.wk) wkClose(R); R.wkState = W0; rendre(); remettre(); R.prgHist = hist; ecranSet(e0); refresh(); }
+});
+// « Nouvel élève » : la confirmation, ce qui part et ce qui reste ; un onglet resté à l'élève d'avant ne ramène rien. Avec de vrais onglets et une page neuve pour comparer : outils/test_compte_rendu_scene.py
+TESTS_ECRAN.push(add => {
+  const rendre = memPhoto(), remettre = selfTestEtat(), e0 = UI.ecran, S = { ms: JSON.stringify(MS), prof: profile, law: { ...LAWS }, level, LBL, ptab, pd: { variant: PD.variant, frame: PD.frame, speed: PD.speed, open: PD.open }, vue: Object.fromEntries([...VUE_K, 'rep'].map(k => [k, VUE[k]])), trace: UI.trace, agi: [LC.agi, PG.agi, CB.vu, UI.agi], hist: ROBOTS.map(R => R.prgHist), poses: ROBOTS.map(R => R.poses.slice()), traces: ROBOTS.map(R => R.traces) }, ko = [], bon = (nom, x) => { if (!x) ko.push(nom); };
+  const toutes = ['ms', 'ms-fait', 'ms-ordre', 'ms-rep', 'ms-calc', 'wk', 'wk-comment', 'prog', 'uframe', 'eleve'].map(k => 'atelier2-' + k), lit = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, sale = () => { MSF.r2.add(0); MSR.r2.moteurs = 1; MSN.r2.mgd = { v: { a: 30, b: 60 }, r: ['1', '2'], n: 1, a: 0, ok: false }; WK_DONE.r2 = ['colle']; WK_COMMENT.r2 = { colle: { e: 1, T: 5 } }; PRG_MEM.r2 = { libre: { n: 0, l: [{ k: 'G' }] } }; byId.scara.uframe = { o: [1, 2, 3], ax: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }; ELEVE.nom = 'Zoé'; Object.keys(MEM.K).forEach(memSave); };
+  const vide = () => crLit().every(D => D.vide) && !Object.keys(MEM_REPERES.lit()).length && !ELEVE.nom && !neufPerdu().length, voile = $('voile'), couvert = !!voile && !voile.classList.contains('fin');
+  try {
+    if (couvert) voile.classList.add('fin');
+    bon('chaque clé est classée', [...new Set([...toutes, ...NEUF_CHOIX, ...NEUF_GARDE])].length === 22 && Object.keys(MEM.K).every(k => toutes.includes(k)));
+    ROBOTS.forEach(R => { MSF[R.id] = new Set(); }); [MEM_REPONSES, MEM_CALCULS, MEM_POSTES, MEM_COMMENT, MEM_REPERES].forEach(K => K.pose({})); Object.keys(PRG_MEM).forEach(k => delete PRG_MEM[k]); sale(); const garde = {}; try { NEUF_GARDE.forEach((k, i) => { localStorage.setItem(k, k.endsWith('cards') ? '{"proj":false}' : 'essai' + i); garde[k] = lit(k); }); NEUF_CHOIX.forEach(k => localStorage.setItem(k, '{}')); } catch (e) {} LAWS.vJ = 40; applyLaw(); profile = 'tri'; level = 'sup';
+    neufOuvre(); const d = $('neuf'); bon('confirmation dans la page, clavier sur « Annuler »', d.open && document.activeElement === $('neuf-non') && ['1 leçon faite', '1 réponse', '1 calcul à la main', '1 poste réussi', '1 programme', 'le repère « Le mien »', 'le nom « Zoé »'].every(t => d.textContent.includes(t)));
+    $('neuf-non').click(); bon('« Annuler » ne touche à rien', !d.open && MSF.r2.has(0) && WK_DONE.r2.length === 1);
+    neufOuvre(); $('neuf-cr').click(); bon('le compte rendu d’abord', !d.open && $('cr').open && /Zoé/.test($('cr-f').textContent) && $('cr-papier').innerHTML === $('cr-f').innerHTML); $('cr-x').click(); bon('compte rendu fermé : plus rien à imprimer', !$('cr').open && !$('cr-papier').innerHTML);
+    neufOuvre(); const n0 = ELEVE.n; $('neuf-oui').click(); bon('tout est vide en mémoire', vide() && ELEVE.n && ELEVE.n !== n0 && !LAWS.vJ && byId.r2.law.vJ === 100 && profile === 'trap' && level === 'lycee' && UI.ecran === 'piloter' && cur.id === 'r2');
+    if (lit('atelier2-eleve')) {
+      bon('et dans le navigateur', NEUF_CHOIX.filter(k => k !== 'atelier2-tab').every(k => lit(k) === null) && lit('atelier2-wk') === '{}' && lit('atelier2-prog') === '{}' && !/Zoé|colle|"r2":\[0/.test(toutes.map(lit).join())); bon('les réglages de l’ordinateur restent', NEUF_GARDE.every(k => lit(k) === garde[k]));
+      // L'autre onglet : encore à l'élève d'avant, il enregistre ; puis il reçoit la nouvelle
+      const av = JSON.stringify(toutes.map(lit)), n1 = ELEVE.n; sale(); const sali = lit('atelier2-wk') !== '{}'; localStorage.setItem('atelier2-eleve', '{"n":"autre"}'); toutes.filter(k => k !== 'atelier2-eleve').forEach((k, i) => localStorage.setItem(k, JSON.parse(av)[i]));
+      WK_DONE.r6 = ['tour']; memSave('atelier2-wk'); bon('un onglet resté à l’élève d’avant oublie au lieu d’écrire', sali && ELEVE.n === 'autre' && lit('atelier2-wk') === '{}' && vide());
+      ELEVE.n = n1; MSF.r6.add(2); window.dispatchEvent(new StorageEvent('storage', { key: 'atelier2-eleve', newValue: lit('atelier2-eleve') })); bon('prévenu par l’autre onglet : il oublie aussi', vide() && ELEVE.n === 'autre');
+    }
+    d.close(); add('Nouvel élève : confirmé, effacé partout, réglages gardés', !ko.length, ko.join(' ; '));
+  } finally {
+    if (couvert) voile.classList.remove('fin'); ['neuf', 'cr'].forEach(id => { if ($(id).open) $(id).close(); }); profile = S.prof; Object.keys(LAWS).forEach(k => delete LAWS[k]); Object.assign(LAWS, S.law); applyLaw(); level = S.level; LBL = S.LBL; lblSync(); ptab = S.ptab; Object.assign(PD, S.pd); Object.assign(VUE, S.vue); VUE.n++; UI.trace = S.trace;
+    rendre(); Object.entries(JSON.parse(S.ms)).forEach(([k, v]) => Object.assign(MS[k], v)); ROBOTS.forEach((R, i) => { R.prgHist = S.hist[i]; R.poses = S.poses[i]; R.traces = S.traces[i]; }); remettre(); [LC.agi, PG.agi, CB.vu, UI.agi] = S.agi; ecranSet(e0); refresh();
+  }
 });
 // Trace des calculs à la main (MSN, 07_lecons.js) : ce que le compte rendu montre
 TESTS_ECRAN.push(add => {

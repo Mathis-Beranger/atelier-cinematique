@@ -39,6 +39,7 @@ const FIND_ACT = [
   ['À retenir', '#keepbtn', 'définitions glossaire notions'],
   ['Revoir le guide', '#settings [data-act="guide"]', 'aide visite étapes'],
   ['Mon compte rendu', '#crbtn', 'imprimer pdf rendre professeur relevé résultats bilan nom élève tp'],
+  ['Nouvel élève', '#neufbtn', 'effacer tout remettre à zéro progression pc partagé classe suivant recommencer'],
   ['Réinitialiser le robot', '#settings [data-act="reset"]', 'départ remettre à zéro'],
   ['Effacer la trace', '#trclear', 'encre gestes'],
   ['Mode sombre', '#themebtn', 'thème clair nuit'],
