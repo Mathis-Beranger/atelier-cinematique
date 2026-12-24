@@ -36,14 +36,14 @@ PHYS_LABS.vis.m3 = {
     const bg = new THREE.SphereGeometry(VB3.b, 12, 9), alu = c => V('alu', c), joint = V('caoutchouc', '#2B2F34'), nut = (col, z0, z1, zp0, zp1, nv) => {
       const g = new THREE.Group(), bas = zp0 < z0, zm = (zp0 + zp1) / 2, tete = l3Cercle(nv, 0.18, zm, 0.4), dent = t => l3Gear(40, 0.36, 0.39, 0, [[0, 0, 0.14], ...t]); root.add(g);
       l3Mesh(l3Lathe([[0.104, z0], [0.22, z0], [0.22, z1], [0.104, z1]], 72, 0.012), V('acier_rectifie', col), g);
-      l3Mesh(l3Fond([hdExtr(dent(tete.map(q => [q[0], q[1], 0.04])), bas ? zp0 : zm, bas ? zm : zp1, 12, 1, 0.005), hdExtr(dent([]), bas ? zm : zp0, bas ? zp1 : zm, 12, 1, 0)]), alu(col), g);
+      l3Mesh(l3Fond([l3Usine(dent(tete.map(q => [q[0], q[1], 0.04])), bas ? zp0 : zm, bas ? zm : zp1, 12, 1, 0.005), l3Usine(dent([]), bas ? zm : zp0, bas ? zp1 : zm, 12, 1, 0)]), alu(col), g);
       l3Semis(l3Vis(0.034), V('acier_brunit', '#3A414A'), g, tete, bas ? dessous : null); l3Mesh(l3Ring(0.1015, 0.1405, bas ? zp0 + 0.004 : zp1 - 0.03, bas ? zp0 + 0.03 : zp1 - 0.004, 48, 0.004), joint, g);
       const f = bas ? [zp0 - 0.004, zp1] : [zp1], zb = bas ? zp1 + 0.06 : zp0 - 0.06; l3Mesh(l3Fond([...f.map(z => l3Ring(0.29, 0.312, z, z + 0.004, 80, 0.001)), l3Ring(0.2195, 0.2225, zb - 0.011, zb + 0.011, 72, 0.001)]), peint(col, true), g); l3Mesh(l3Bloc(0.2, 0.03, 0.012, 0.002), peint(col), g, 0.27, 0, zp1 + 0.006); return g; };
     G.n3 = nut(LB.in, 0.52, 0.8, 0.8, 0.9, 4); G.n4 = nut(LB.vio, 0.1, 0.38, 0, 0.1, 6);
     G.bv = l3Semis(bg, rect, G.n3, Array(130).fill([0, 0, 0])); l3Semis(bg, rect, G.n4, [0, 1, 2].flatMap(k => [...Array(6)].map((_, i) => { const a = VB3.a0 + k * 2 * Math.PI / 3; return [VB3.c * Math.cos(a), VB3.c * Math.sin(a), 0.15 + 0.034 * i]; })));
     // Platine du bras (fixe), entre les deux écrous ; bride du roulement de chaque écrou, vissée dessus et dessous
     const pl = pmRR(new THREE.Shape(), -1.75, -0.5, 3.5, 1, 0.3); l3Holes(pl, [[0, 0, 0.24], [-dx, 0, 0.1], [dx, 0, 0.1]]);
-    l3Mesh(hdExtr(pl, 0.41, 0.49, 24, 1, 0.01), V('anodise', '#B4BBC4'), root); l3Mesh(l3Fond([l3Ring(0.226, 0.33, 0.49, 0.535, 72, 0.006), l3Ring(0.226, 0.33, 0.365, 0.41, 72, 0.006)]), V('acier_rectifie', gris), root);
+    l3Mesh(l3Usine(pl, 0.41, 0.49, 24, 1, 0.01), V('anodise', '#B4BBC4'), root); l3Mesh(l3Fond([l3Ring(0.226, 0.33, 0.49, 0.535, 72, 0.006), l3Ring(0.226, 0.33, 0.365, 0.41, 72, 0.006)]), V('acier_rectifie', gris), root);
     l3Semis(l3Vis(0.022), V('acier_brunit', '#3A414A'), root, [...l3Cercle(6, 0.288, 0.535, 0.2), ...l3Cercle(6, 0.288, 0.365, 0.2)], i => i > 5 ? dessous() : new THREE.Matrix4());
     // Moteurs bridés sur la platine (3 : dessous, 4 : dessus), palier d'arbre de l'autre côté ; petites poulies de 16 dents entre leurs flasques, courroies
     const acier = V('acier'), aluM = V('alu'), cour = [], h = 0.2, corps = []; for (let i = 0; i < 4; i++) corps.push(l3Extr(carre(0.192, 0.045), -0.29 + 0.064 * i, -0.226 + 0.064 * i, 10, 1, 0.005));
@@ -54,7 +54,7 @@ PHYS_LABS.vis.m3 = {
     [[gb, 'alu_brut'], [gc, 'peinture_noire'], [gd, 'plastique'], [gp, 'anodise']].forEach(([g, nom]) => l3Mesh(deux(g), V(nom), root));
     { const L = l3Cercle(4, 0.165, 0.114, Math.PI / 4).map(q => new THREE.Matrix4().makeTranslation(...q)), M = [false, true].flatMap(h4 => L.map(m => pose(h4).multiply(m))); l3Semis(l3Vis(0.024), vm, root, M.map(() => [0, 0, 0]), i => M[i]); }
     const mot = (col, x, zp0, zp1, haut) => { const g = new THREE.Group(); g.position.x = x; root.add(g); l3Mesh(gl.clone().applyMatrix4(pose(haut)), peint(col), root);
-      l3Mesh(l3Fond([l3Cyl(0.05, haut ? -0.03 : 0.3, haut ? 0.6 : 0.935, 32, 0.006), ...[[zp0 - 0.012, zp0], [zp1, zp1 + 0.012]].map(([a, b]) => l3Ring(0.05, 0.19, a, b, 48, 0.003))]), acier, g); l3Mesh(hdExtr(l3Gear(16, 0.14, 0.165, 0, [[0, 0, 0.05]]), zp0, zp1, 12, 1, 0), aluM, g);
+      l3Mesh(l3Fond([l3Cyl(0.05, haut ? -0.03 : 0.3, haut ? 0.6 : 0.935, 32, 0.006), ...[[zp0 - 0.012, zp0], [zp1, zp1 + 0.012]].map(([a, b]) => l3Ring(0.05, 0.19, a, b, 48, 0.003))]), acier, g); l3Mesh(l3Usine(l3Gear(16, 0.14, 0.165, 0, [[0, 0, 0.05]]), zp0, zp1, 12, 1, 0), aluM, g);
       l3Mesh(l3Fond([l3Ring(0.15, 0.17, zp1 + 0.012, zp1 + 0.015, 48, 0.001), l3Ring(0.15, 0.17, zp0 - 0.015, zp0 - 0.012, 48, 0.001), l3Bloc(0.12, 0.025, 0.012, 0.002).translate(0.09, 0, zp1 + 0.018)]), peint(col), g);
       const d = Math.abs(x), ph = Math.acos((0.395 - 0.17) / d), sg = Math.sign(x);
       const loop = (o, r1, r2) => { for (let i = 0; i <= 32; i++) { const a = ph + (2 * Math.PI - 2 * ph) * i / 32, X = r1 * Math.cos(a) * sg, Y = r1 * Math.sin(a); i ? o.lineTo(X, Y) : o.moveTo(X, Y); }

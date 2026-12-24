@@ -13,23 +13,23 @@ PHYS_LABS.rv.m3 = {
     // Boîtier : une gorge demi-ronde par broche, huit vis noyées dans leur lamage ; broches
     const al = [], c0 = Math.acos(((R + 1.2) ** 2 - R * R - 9.3) / (2 * R * 3.05)); for (let i = 0; i < Np; i++) for (let j = 0; j <= 6; j++) { const u = i * 2 * Math.PI / Np, f = u + lerp(-c0, c0, j / 6); al.push(new THREE.Vector2(R * Math.cos(u) + 3.05 * Math.cos(f), R * Math.sin(u) + 3.05 * Math.sin(f))); }
     const bv = l3Cercle(8, R + 11, 10.5, 0.39), corps = r => plein(tour(0, 0, R + 17, 160), [al, ...bv.map(q => tour(q[0], q[1], r, 24))]);
-    l3Mesh(l3Fond([hdExtr(corps(2.2), -15, 10.5, 1), hdExtr(corps(3.9), 10.5, 15, 1, 1, 0.35)]), V('fonte', '#A3ABB4'), sc); l3Semis(l3Fond([l3Vis(3.4), l3Cyl(2.1, -24, 0, 16, 0.3)]), V('acier_brunit', '#3A414A'), sc, bv);
+    l3Mesh(l3Fond([l3Usine(corps(2.2), -15, 10.5, 1), l3Usine(corps(3.9), 10.5, 15, 1, 1, 0.35)]), V('fonte', '#A3ABB4'), sc); l3Semis(l3Fond([l3Vis(3.4), l3Cyl(2.1, -24, 0, 16, 0.3)]), V('acier_brunit', '#3A414A'), sc, bv);
     const pg = l3Cyl(rp, -13, 13, 24, 0.35), broches = l3Cercle(Np, R, 0); l3Semis(pg, V('acier_rectifie', '#E9EBEE'), sc, broches.filter((_, i) => i !== RV.pin));
     l3Mesh(pg, l3Mat(LB.f, { metalness: 0.3, roughness: 0.4, emissive: pmLin(LB.f), emissiveIntensity: 0.35 }), sc, ...broches[RV.pin]);
     // Disques cycloïdaux ; liseré bleu qui suit les lobes du disque avant
     const P = RV_PROF.filter((_, i) => i % 2 === 0), bord = d => P.map(([x, y]) => { const k = 1 - d / Math.hypot(x, y); return new THREE.Vector2(k * x, k * y); });
-    const dg = hdExtr(plein(bord(0), [tour(0, 0, 13, 48), ...l3Cercle(3, rc, 0).map(q => tour(q[0], q[1], 9.5, 40)), ...l3Cercle(3, 36, 0, Math.PI / 3).map(q => tour(q[0], q[1], 8.5, 40))]), -4.5, 4.5, 1, 1, 0.25);
+    const dg = l3Usine(plein(bord(0), [tour(0, 0, 13, 48), ...l3Cercle(3, rc, 0).map(q => tour(q[0], q[1], 9.5, 40)), ...l3Cercle(3, 36, 0, Math.PI / 3).map(q => tour(q[0], q[1], 8.5, 40))]), -4.5, 4.5, 1, 1, 0.25);
     G.d1 = l3Mesh(dg, V('acier', LB.out, '#A6A9AC'), sc, 0, 0, 5.5); G.d2 = l3Mesh(dg, V('acier', '#8FB0D2', '#A6A9AC'), sc, 0, 0, -5.5); l3Mesh(l3Extr(plein(bord(0.9), [bord(2.5)]), 4.5, 4.58, 1), bleu, G.d1);
     // Porte-satellites (sortie) : flasque arrière et ses trois roulements, trois colonnes taraudées, repère ; il porte les trois vilebrequins
     const car = G.car = new THREE.Group(); sc.add(car); const mc = V('acier', '#98A1AB'), cr = l3Cercle(3, rc, 0), cols = l3Cercle(3, 36, 0, Math.PI / 3);
-    l3Mesh(hdExtr(plein(tour(0, 0, 58, 128), [tour(0, 0, 9, 40), ...cr.map(q => tour(q[0], q[1], 9.5, 40))]), -24, -12.5, 1, 1, 0.5), mc, car); l3Mesh(lis(50, 51.6, -24.08), bleu, car);
+    l3Mesh(l3Usine(plein(tour(0, 0, 58, 128), [tour(0, 0, 9, 40), ...cr.map(q => tour(q[0], q[1], 9.5, 40))]), -24, -12.5, 1, 1, 0.5), mc, car); l3Mesh(lis(50, 51.6, -24.08), bleu, car);
     l3Mesh(l3Cyl(6.3, -12.5, 13, 40, 0.5), mc, car, cols[0][0], cols[0][1], 0); l3Semis(l3Lathe([[0, -12.5], [6.3, -12.5], [6.3, 13], [2.1, 13], [2.1, 5], [0, 3.8]], 40, 0.5), mc, car, cols.slice(1)); l3Semis(lis(4.4, 5.4, 13), bleu, car, cols);
     G.mark = l3Mesh(l3Bloc(2.4, 5, 1, 0.12), l3Plain('#FFFFFF'), car, 36 * Math.cos(Math.PI / 3), 36 * Math.sin(Math.PI / 3), 13.4);
     l3Semis(l3Ring(8.2, 9.5, -23.6, -13, 40, 0.3), rect, car, cr);
     // Vilebrequins : arbre, deux excentriques opposés et leurs aiguilles, rouleaux du roulement arrière, roue du premier étage arrêtée par un anneau élastique
-    const exc = s => { const f = new THREE.Shape(tour(s * e, 0, 8, 40)); f.holes.push(new THREE.Path(tour(0, 0, 4.2, 40))); return hdExtr(f, s > 0 ? 1 : -10, s > 0 ? 10 : -1, 1, 1, 0.3); };
+    const exc = s => { const f = new THREE.Shape(tour(s * e, 0, 8, 40)); f.holes.push(new THREE.Path(tour(0, 0, 4.2, 40))); return l3Usine(f, s > 0 ? 1 : -10, s > 0 ? 10 : -1, 1, 1, 0.3); };
     const ga = l3Lathe([[0, -23.4], [5.8, -23.4], [5.8, -13], [4.2, -12.6], [4.2, 24], [1.3, 24], [0.5, 23], [0, 22.7]], 40, 0.35), ge = l3Fond([exc(1), exc(-1)]), aig = l3Cyl(0.72, -4, 4, 8), rol = l3Cyl(1.15, -23, -13.6, 12, 0.2);
-    const roue = l3Fond([hdExtr(l3Gear(RV.Zp, 13.8, 16, 0, [[0, 0, 4.2]]), 16, 22, 16, 1, 0.22), l3Ring(4.2, 7.4, 22, 23, 40, 0.25)]), mv = V('acier_rectifie', '#59606A'), mx = V('acier_rectifie', LB.in), mr = V('acier', '#F29A60'), mb = V('acier_brunit', '#3A414A');
+    const roue = l3Fond([l3Usine(l3Gear(RV.Zp, 13.8, 16, 0, [[0, 0, 4.2]]), 16, 22, 16, 1, 0.22), l3Ring(4.2, 7.4, 22, 23, 40, 0.25)]), mv = V('acier_rectifie', '#59606A'), mx = V('acier_rectifie', LB.in), mr = V('acier', '#F29A60'), mb = V('acier_brunit', '#3A414A');
     G.cr = []; G.pl = []; G.aig = [];
     cr.forEach(q => {
       const c = new THREE.Group(); c.position.set(q[0], q[1], 0); car.add(c); G.cr.push(c);
@@ -39,7 +39,7 @@ PHYS_LABS.rv.m3 = {
     });
     // Entrée : pignon de 34 dents et son moyeu, sur l'arbre claveté du moteur
     G.pin = new THREE.Group(); sc.add(G.pin);
-    l3Mesh(l3Fond([hdExtr(l3Gear(RV.Zs, 15.8, 18, 0, [[0, 0, 5]]), 16, 22, 20, 1, 0.22), l3Ring(5, 8.6, 22, 25.5, 48, 0.4)]), V('acier', LB.in), G.pin); l3Mesh(lis(11.6, 13.4, 22), or, G.pin);
+    l3Mesh(l3Fond([l3Usine(l3Gear(RV.Zs, 15.8, 18, 0, [[0, 0, 5]]), 16, 22, 20, 1, 0.22), l3Ring(5, 8.6, 22, 25.5, 48, 0.4)]), V('acier', LB.in), G.pin); l3Mesh(lis(11.6, 13.4, 22), or, G.pin);
     l3Mesh(l3Lathe([[0, 12], [5, 12], [5, 44], [1.4, 44], [0.55, 42.8], [0, 42.5]], 48, 0.4), rect, G.pin); l3Mesh(l3Extr(pmRR(new THREE.Shape(), -4.5, -1.2, 9, 2.4, 1.19), 0, 2.9, 8, 1, 0.15).applyMatrix4(new THREE.Matrix4().set(0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1)), V('acier_sombre', '#59606A'), G.pin, 0, 3.6, 37);
     // Forces des broches sur le disque avant, lignes vers le point de roulement
     const fm = l3Glow(LB.f, 0.5); G.fa = []; for (let i = 0; i < Np; i++) { const a = pm3Arrow(fm, G, 0.75); sc.add(a); G.fa.push(a); }

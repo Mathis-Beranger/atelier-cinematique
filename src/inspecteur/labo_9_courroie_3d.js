@@ -13,16 +13,16 @@ PHYS_LABS.courroie.m3 = {
     // Platine : lumière centrale et quatre lumières de vis côté moteur, alésage côté axe entraîné, une vis à chaque coin
     const pl = pmRR(new THREE.Shape(), -7.6, -3.6, 15.4, 7.2, 0.7);
     pl.holes.push(pmRR(new THREE.Path(), -5.9, -1.15, 3.6, 2.3, 1.1)); [[-1.5, 1.5], [1.5, 1.5], [-1.5, -1.5], [1.5, -1.5]].forEach(([a, b]) => pl.holes.push(pmRR(new THREE.Path(), -4.1 + a - 0.75, b - 0.2, 1.5, 0.4, 0.19)));
-    l3Holes(pl, [[4, 0, 1.0]]); l3Mesh(hdExtr(pl, -1.1, -0.8, 16, 1, 0.035), V('anodise', '#868B91'), sc); l3Semis(l3Vis(0.34), vis, sc, [[-6.95, -2.95], [-6.95, 2.95], [7.15, -2.95], [7.15, 2.95]].map(q => [...q, -0.8]));
+    l3Holes(pl, [[4, 0, 1.0]]); l3Mesh(l3Usine(pl, -1.1, -0.8, 16, 1, 0.035), V('anodise', '#868B91'), sc); l3Semis(l3Vis(0.34), vis, sc, [[-6.95, -2.95], [-6.95, 2.95], [7.15, -2.95], [7.15, 2.95]].map(q => [...q, -0.8]));
     // Moteur (derrière la platine) : bride, corps à ailettes, capot du codeur et deux embases ; bossage et son joint, arbre, vis et rondelles dans les lumières
     { const c = []; for (let i = 0; i < 5; i++) c.push(l3Extr(carre(1.86, 0.42), -5.15 + 0.74 * i, -4.41 + 0.74 * i, 10, 1, 0.04)); l3Mesh(l3Fond(c), V('peinture_noire'), P1); }
-    l3Mesh(l3Fond([l3Extr(carre(1.95, 0.32), -1.455, -1.105, 12, 1, 0.04), l3Bloc(1.2, 0.5, 1.2, 0.07).translate(0, 1.95, -2.4), l3Bloc(1.0, 0.5, 0.8, 0.07).translate(0, 1.95, -4)]), V('alu_brut'), P1); l3Mesh(l3Extr(carre(1.9, 0.43), -5.4, -5.15, 12, 1, 0.03), peint(LB.in), P1); l3Mesh(hdExtr(carre(1.7, 0.55), -6.1, -5.4, 12, 1, 0.1), V('plastique'), P1);
+    l3Mesh(l3Fond([l3Extr(carre(1.95, 0.32), -1.455, -1.105, 12, 1, 0.04), l3Bloc(1.2, 0.5, 1.2, 0.07).translate(0, 1.95, -2.4), l3Bloc(1.0, 0.5, 0.8, 0.07).translate(0, 1.95, -4)]), V('alu_brut'), P1); l3Mesh(l3Extr(carre(1.9, 0.43), -5.4, -5.15, 12, 1, 0.03), peint(LB.in), P1); l3Mesh(l3Usine(carre(1.7, 0.55), -6.1, -5.4, 12, 1, 0.1), V('plastique'), P1);
     l3Mesh(l3Lathe([[0.66, -1.1], [1.05, -1.1], [1.05, -0.7], [0.66, -0.7]], 56, 0.03), alu, P1); l3Mesh(l3Ring(0.4, 0.66, -1.1, -0.74, 48, 0.03), noir, P1);
     l3Mesh(l3Lathe([[0, -0.9], [0.4, -0.9], [0.4, 1.3], [0.12, 1.3], [0.05, 1.2], [0, 1.18]], 40, 0.035), rect, P1);
     { const L = [[-1.5, 1.5], [1.5, 1.5], [-1.5, -1.5], [1.5, -1.5]]; l3Semis(l3Ring(0.12, 0.3, -0.8, -0.74, 32, 0.012), zinc, P1, L.map(q => [...q, 0])); l3Semis(l3Vis(0.2), vis, P1, L.map(q => [...q, -0.74])); }
     // Petite poulie : 20 dents entre deux flasques, moyeu et sa vis de pression ; liseré et fond du repère orange
     const r1 = crGeo(40).r1 / 10, g1 = G.g1 = new THREE.Group(); P1.add(g1);
-    l3Mesh(l3Fond([hdExtr(l3Gear(CR.Z1, r1 - 0.155, r1 - 0.03, 0, [[0, 0, 0.4]]), 0, 1.0, 14, 1, 0), l3Ring(0.4, 0.62, 1.08, 1.4, 48, 0.03)]), alu, g1);
+    l3Mesh(l3Fond([l3Usine(l3Gear(CR.Z1, r1 - 0.155, r1 - 0.03, 0, [[0, 0, 0.4]]), 0, 1.0, 14, 1, 0), l3Ring(0.4, 0.62, 1.08, 1.4, 48, 0.03)]), alu, g1);
     { const f = [[0.4, 1], [r1 + 0.02, 1], [r1 + 0.22, 1.057], [r1 + 0.22, 1.125], [r1, 1.08], [0.4, 1.08]]; l3Mesh(l3Fond([l3Lathe(f, 72, 0.012), l3Lathe(f.map(([r, z]) => [r, 1 - z]), 72, 0.012)]), zinc, g1); }
     l3Mesh(l3Cyl(0.11, -0.63, -0.5, 6).rotateY(Math.PI / 2).translate(0, 0, 1.24), vis, g1); l3Mesh(l3Fond([l3Ring(0.8, 0.92, 1.08, 1.09, 64, 0.002), l3Ring(0.46, 0.56, 1.4, 1.408, 48, 0.002), l3Bloc(r1 - 0.32, 0.19, 0.012, 0.002).translate((r1 + 0.42) / 2, 0, 1.084)]), peint(LB.in), g1);
     l3Mesh(new THREE.BoxGeometry(r1 - 0.38, 0.07, 0.02), l3Plain('#FFFFFF'), g1, (r1 + 0.42) / 2, 0, 1.09);
@@ -44,7 +44,7 @@ PHYS_LABS.courroie.m3 = {
     if (G.z2 !== S.Z2) {   // nouvelle grande poulie
       G.z2 = S.Z2; G.g2.children.filter(m => m !== G.wh).forEach(m => { G.g2.remove(m); m.geometry.dispose(); });
       const holes = [[0, 0, 0.62]]; if (r2 > 1.4) for (let k = 0; k < 6; k++) holes.push([r2 * 0.58 * Math.cos(k * Math.PI / 3), r2 * 0.58 * Math.sin(k * Math.PI / 3), r2 * 0.17]);
-      [[hdExtr(l3Gear(S.Z2, r2 - 0.155, r2 - 0.03, 0, holes), 0, 1.0, 14, 1, 0.022), G.alu], [l3Ring(0.62, 0.9, 1.0, 1.35, 56, 0.03), G.alu], [l3Fond([l3Ring(r2 - 0.35, r2 - 0.23, 1, 1.008, 96, 0.002), l3Ring(0.7, 0.8, 1.35, 1.358, 56, 0.002)]), G.m2]]
+      [[l3Usine(l3Gear(S.Z2, r2 - 0.155, r2 - 0.03, 0, holes), 0, 1.0, 14, 1, 0.022), G.alu], [l3Ring(0.62, 0.9, 1.0, 1.35, 56, 0.03), G.alu], [l3Fond([l3Ring(r2 - 0.35, r2 - 0.23, 1, 1.008, 96, 0.002), l3Ring(0.7, 0.8, 1.35, 1.358, 56, 0.002)]), G.m2]]
         .forEach(([geo, mat]) => { const m = l3Mesh(geo, mat, G.g2); m.castShadow = m.receiveShadow = true; });
       G.wh.scale.x = r2 - 1.15; G.wh.position.x = (r2 + 0.75) / 2; G.nd.scale.x = r2 + 0.3;
     }

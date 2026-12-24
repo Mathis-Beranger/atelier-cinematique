@@ -56,15 +56,26 @@ function l3Lathe(P, seg = 64, ch) {
     for (let s = 0; s < seg; s++) { const u = s * m, v = u + m; if (a[0] > 1e-6) ix.push(u + j, v + j, v + l); if (b[0] > 1e-6) ix.push(u + j, v + l, u + l); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(ix); return g;
 }
-// l3Cyl : cylindre plein (8 côtés ou moins : prisme à faces planes) ; l3Ring : couronne ; l3Extr : forme 2D, de z0 à z1, ch : chanfrein des deux faces ; l3Bloc : pavé à arêtes cassées
+// l3Cyl : cylindre plein (8 côtés ou moins : prisme à faces planes) ; l3Ring : couronne ; l3Extr : forme 2D, de z0 à z1, ch : chanfrein des deux faces, deg : lissage (l3Lisse) ;
+// l3Usine : la même, faces dressées et chanfreins francs (denture, grande face plane) ; l3Bloc : pavé à arêtes cassées
 function l3Cyl(r, z0, z1, seg = 40, ch) {
   if (seg > 8) return l3Lathe([[0, z0], [r, z0], [r, z1], [0, z1]], seg, ch);
   const c = new THREE.CylinderGeometry(r, r, z1 - z0, seg), g = c.toNonIndexed(); c.dispose(); g.computeVertexNormals(); g.rotateX(Math.PI / 2); g.translate(0, 0, (z0 + z1) / 2); return g;
 }
 const l3Ring = (r1, r2, z0, z1, seg = 64, ch) => l3Lathe([[r1, z0], [r2, z0], [r2, z1], [r1, z1]], seg, ch);
-function l3Extr(sh, z0, z1, cs = 24, steps = 1, ch = 0) {
+function l3Extr(sh, z0, z1, cs = 24, steps = 1, ch = 0, deg = 50) {
   const g = new THREE.ExtrudeGeometry(sh, ch ? { depth: z1 - z0 - 2 * ch, bevelEnabled: true, bevelThickness: ch, bevelSize: ch, bevelOffset: -ch, bevelSegments: 1, curveSegments: cs, steps } : { depth: z1 - z0, bevelEnabled: false, curveSegments: cs, steps });
-  g.translate(0, 0, z0 + ch); return l3Lisse(g);
+  if (ch) l3Faces(g, sh, cs); g.translate(0, 0, z0 + ch); return l3Lisse(g, deg);
+}
+const l3Usine = (sh, z0, z1, cs, steps, ch) => l3Extr(sh, z0, z1, cs, steps, ch, 30);
+// Les deux grandes faces d'une pièce chanfreinée, retriangulées : THREE les découpe sur le contour d'origine puis les rétrécit du chanfrein, et quelques triangles s'y
+// retournent ou débordent (un fil de la couleur de la section, une encoche au bord d'un trou). Même ordre des points et des triangles que ExtrudeGeometry (r128).
+function l3Faces(g, sh, cs) {
+  const U = THREE.ShapeUtils, { shape: C, holes: H } = sh.extractPoints(cs), p = g.attributes.position.array; if (!U.isClockWise(C)) C.reverse(); H.forEach(h => { if (U.isClockWise(h)) h.reverse(); });
+  const F = U.triangulateShape(C, H), n = F.length, P = []; F.forEach((f, k) => f.forEach((v, j) => { const o = 9 * (n + k) + 3 * j; P[v] = new THREE.Vector2(p[o], p[o + 1]); }));      // points du contour rétréci, lus sur la face du dessus
+  let i = 0; const L = [C, ...H].map(c => c.map(() => P[i++])); if (L.some(c => c.includes(undefined))) return;
+  const N = U.triangulateShape(L[0], L.slice(1)); if (N.length > n) return;
+  for (let k = 0; k < n; k++) for (let j = 0; j < 3; j++) { const f = N[k], a = P[f ? f[2 - j] : 0], b = P[f ? f[j] : 0], o = 9 * k + 3 * j; p[o] = a.x; p[o + 1] = a.y; p[o + 9 * n] = b.x; p[o + 9 * n + 1] = b.y; }
 }
 function l3Bloc(w, h, d, ch = 0.06 * Math.min(w, h, d)) { return l3Extr(pmRR(new THREE.Shape(), -w / 2, -h / 2, w, h, Math.min(1.6 * ch, w / 2.01, h / 2.01)), -d / 2, d / 2, 4, 1, ch); }
 // Normales d'une géométrie sans index : lissées entre deux faces qui font moins de deg degrés, chaque face comptant pour son aire (un chanfrein étroit prend alors
