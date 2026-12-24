@@ -999,7 +999,7 @@ function organ(K, M, key, parent, o) {
   if (!rot.parent) inner.add(rot);
   // inspecteur : toutes les pièces ; key : la famille (fiches, éclaté, sous-ensembles, animation), mod : le modèle (rôles, cotes, rapport)
   if (o.detail && !K.insp) glbPiece(K, M, key, 'detail', inner);
-  if (K.insp) { glbPiece(K, M, key, 'detail', inner); glbPiece(K, M, key, 'detail_tourne', rot); g.userData.orgInst = { key: fam, mod: key, i: o.i }; }
+  if (K.insp) { glbPiece(K, M, key, 'detail', inner); glbPiece(K, M, key, 'detail_tourne', rot); g.userData.orgInst = { key: fam, mod: key, i: o.i, etage: typeof o.inv === 'number' ? o.inv : 1 }; }      // etage : rapport signé de l'étage d'engrenages entre la sortie et l'articulation (axe 4 du LR Mate)
   if (fam === 'fha') { const r = g.userData.rotor = eco ? new THREE.Group() : glbPiece(K, M, key, 'rotor', inner); if (!r.parent) inner.add(r); }
   g.userData.rot = rot;                                                   // groupe tournant de l'organe (rotor d'un moteur) : ce qu'on y ajoute tourne avec lui
   if (o.tourne && K.live) K.spin.push({ nom: fam + '.tourne', o: rot, f: o.tourne });
