@@ -181,8 +181,8 @@ function pxBande(L, w, r, t) {
   });
 }
 // Motoréducteur d'un convoyeur : carter de réducteur, moteur à ailettes, boîte à bornes et son câble jusqu'au sol (cote zs) ; origine sur l'axe du tambour, y vers l'extérieur
-function pxMotoreducteur(A, zs, xm) {
-  const P = pxm('paintB'), n = 30, F = []; for (let k = 0; k < n; k++) { const a = k / n * 2 * Math.PI, e = 0.32 * 2 * Math.PI / n; [[-1, 20.8], [-0.62, 24.6], [0.62, 24.6], [1, 20.8]].forEach(([i, r]) => F.push([+(r * Math.cos(a + i * e)).toFixed(3), +(r * Math.sin(a + i * e)).toFixed(3)])); }
+function pxMotoreducteur(A, zs, xm, teinte = 'paintB') {
+  const P = pxm(teinte), n = 30, F = []; for (let k = 0; k < n; k++) { const a = k / n * 2 * Math.PI, e = 0.32 * 2 * Math.PI / n; [[-1, 20.8], [-0.62, 24.6], [0.62, 24.6], [1, 20.8]].forEach(([i, r]) => F.push([+(r * Math.cos(a + i * e)).toFixed(3), +(r * Math.sin(a + i * e)).toFixed(3)])); }
   A(at(pxExt(pxRR(60, 60, 9), 6, P, { plane: 'xz', b: 1, holes: [[0, 0, 11]] }), 0, 3, 0)); [[-23, -23], [23, -23], [-23, 23], [23, 23]].forEach(([x, z]) => A(pxVis(3.6, [x, 6, z], [0, 1, 0], pxm('tin'))));
   A(pxBox(50, 32, 58, P, 0, 22, 0, 7)); [-1, 1].forEach(s => { A(at(pxDir(pxRev([[20, 0], [20, 2.4, 0.8], [15, 3.2], [15, 4.4, 0.6]], P, { f: 0.5, seg: 40 }), [s, 0, 0]), s * 24.5, 22, 0)); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; A(pxVis(1.7, [s * 27, 22 + 17.4 * Math.cos(a), 17.4 * Math.sin(a)], [s, 0, 0], pxm('tin'))); } });
   A(at(pxRev([[25, 0], [27.5, 1.5], [27.5, 8], [24, 9.5]], P, { f: 0.8, seg: 48, ax: 'y' }), 0, 38, 0)); A(at(pxExt(F, 60, P, { plane: 'xz', b: 0.4 }), 0, 76, 0));
@@ -197,7 +197,8 @@ function pxMotoreducteur(A, zs, xm) {
 }
 // Convoyeur (remplace c.belt) : bande sans fin sur deux tambours, ou rouleaux libres (rouleaux), entre deux longerons ; paliers, tendeurs, guides réglables, motoréducteur, cellule photoélectrique et son câble,
 // piètement en profilés. z0 : sol ou table. Le long de l'axe a ; pour un convoyeur le long de y, tout est construit dans un repère tourné d'un quart de tour (b = −x). B : ce que wkAnim fait bouger.
-function pxConvoyeur(g, x0, x1, y0, y1, zt, rouleaux, z0 = 0) {
+// sobre (établi d'accueil) : sans guides, pour que la pièce se pose sur toute la bande, et sans couleur vive à côté du robot
+function pxConvoyeur(g, x0, x1, y0, y1, zt, rouleaux, z0 = 0, sobre = false) {
   const along = x1 - x0 > y1 - y0, G = new THREE.Group(), A = pxAdd(G), a0 = along ? x0 : y0, a1 = along ? x1 : y1, b0 = along ? y0 : -x1, b1 = along ? y1 : -x0, sm = along ? 1 : -1, L = a1 - a0, w = b1 - b0, bm = (b0 + b1) / 2, hz = zt - 40 - z0;
   if (!along) G.rotation.z = Math.PI / 2; g.add(G);
   const B = { tex: { offset: { x: 0 } }, along, x0, x1, y0, y1, zt, rolls: [], v: 0, s: 0, ge: 0 }; (g.userData.belts = g.userData.belts || []).push(B);
@@ -214,18 +215,18 @@ function pxConvoyeur(g, x0, x1, y0, y1, zt, rouleaux, z0 = 0) {
       const y = b + s * 8; A(at(pxExt([[-17, -12], [17, -12], [22, 0], [17, 12], [-17, 12], [-22, 0]], 7, pxm('cast'), { plane: 'xz', b: 1.2 }), a, y + s * 3.5, zt - 17)); A(at(pxDir(pxRev([[11, 0], [11, 5, 1], [7, 6], [7, 9, 0.6]], pxm('tin'), { f: 0.5, seg: 28 }), [0, s, 0]), a, y + s * 6, zt - 17)); [-16.5, 16.5].forEach(d => A(pxVis(2.6, [a + d, y + s * 7, zt - 17], [0, s, 0], pxm('tin')))); }); });
   }
   // Guides latéraux : lisse en polyéthylène sur plat d'aluminium, portée par des potences à noix de serrage
-  [[b1, 1], [b0, -1]].forEach(([b, s]) => { A(pxBox(L - 8, 3.4, 13, pxm('pom'), (a0 + a1) / 2, b - s * 3.7, zt + 13, 1)); A(pxBox(L - 8, 2, 8, pxm('alu'), (a0 + a1) / 2, b - s * 1, zt + 13, 0.4));
+  if (!sobre) [[b1, 1], [b0, -1]].forEach(([b, s]) => { A(pxBox(L - 8, 3.4, 13, pxm('pom'), (a0 + a1) / 2, b - s * 3.7, zt + 13, 1)); A(pxBox(L - 8, 2, 8, pxm('alu'), (a0 + a1) / 2, b - s * 1, zt + 13, 0.4));
     const n = Math.max(1, Math.round(L / 240)), ye = b + s * (ep + 7); for (let k = 0; k <= n; k++) { const a = a0 + 26 + (L - 100) * k / n; A(at(pxRev([[3, 0], [3, 48, 0.6]], pxm('inox'), { f: 0.3, seg: 16 }), a, ye, zt - 26)); A(at(pxDir(pxRev([[3, 0], [3, ep + 11, 0.5]], pxm('inox'), { f: 0.3, seg: 16 }), [0, -s, 0]), a, ye + s * 4, zt + 13));
       A(pxBox(13, 13, 14, pxm('abs'), a, ye, zt + 13, 2)); A(at(pxDir(pxRev([[2.4, 0], [2.4, 4], [6.5, 4.6, 1.4], [6.5, 9, 1.6]], pxm('abs'), { f: 0.6, seg: 18 }), [1, 0, 0]), a + 6, ye, zt + 13)); A(pxBox(18, 12, 20, pxm('aluS'), a, b + s * (ep + 5.4), zt - 17, 1.6)); A(pxVis(2.6, [a + 0, b + s * (ep + 11.4), zt - 22], [0, s, 0], pxm('tin'))); } });
   // Motoréducteur au bout aval, cellule photoélectrique en face, câble dans la rainure du longeron
-  const M = new THREE.Group(), bM = sm > 0 ? b1 + ep : b0 - ep; M.position.set(a1, bM, zt - 16); if (sm < 0) M.rotation.z = Math.PI; G.add(M); pxMotoreducteur(pxAdd(M), z0 - (zt - 16), hz > 90 ? -112 * sm : 60);
+  const M = new THREE.Group(), bM = sm > 0 ? b1 + ep : b0 - ep; M.position.set(a1, bM, zt - 16); if (sm < 0) M.rotation.z = Math.PI; G.add(M); pxMotoreducteur(pxAdd(M), z0 - (zt - 16), hz > 90 ? -112 * sm : 60, sobre ? 'paintD' : undefined);
   { const a = a1 - 70, b = sm > 0 ? b0 - ep : b1 + ep, s = -sm, y = b + s * 9, o = sm > 0 ? b1 + ep : b0 - ep;
     A(pxBox(24, 3, 58, pxm('steelS'), a, b + s * 1.6, zt + 2, 0.8)); [-6, 6].forEach(d => A(pxVis(2.6, [a + d, b + s * 3.1, zt - 18], [0, s, 0], pxm('tin'))));
-    A(pxBox(20, 12, 34, pxm('paintY'), a, y, zt + 24, 2.4)); A(pxBox(20.4, 12.4, 5, pxm('abs'), a, y, zt + 39, 1.6)); A(at(pxDir(pxRev([[5.5, 0], [5.5, 1.6]], pxm('abs'), { f: 0.4, seg: 24 }), [0, -s, 0]), a, y - s * 6, zt + 29)); A(at(pxDir(new THREE.Mesh(pxCirc(4.4, 24), pxm('glass')), [0, -s, 0]), a, y - s * 7.7, zt + 29), false);
+    A(pxBox(20, 12, 34, pxm(sobre ? 'absG' : 'paintY'), a, y, zt + 24, 2.4)); A(pxBox(20.4, 12.4, 5, pxm('abs'), a, y, zt + 39, 1.6)); A(at(pxDir(pxRev([[5.5, 0], [5.5, 1.6]], pxm('abs'), { f: 0.4, seg: 24 }), [0, -s, 0]), a, y - s * 6, zt + 29)); A(at(pxDir(new THREE.Mesh(pxCirc(4.4, 24), pxm('glass')), [0, -s, 0]), a, y - s * 7.7, zt + 29), false);
     A(at(pxRev([[1.7, 0], [1.7, 0.8]], pxLed('#3BE37A', 0.9), { f: 0.2, seg: 14 }), a + 6, y, zt + 41.4), false);
     A(at(pxRev([[4, 0], [5.6, -2], [5.6, -12], [3, -14]].reverse(), pxm('abs'), { f: 0.4, seg: 20 }), a, y, zt + 7)); const zf = z0 + 1, yb = b + s * (hz > 90 ? 38 : 26);
     A(pxTuyau([[a, y, zt - 6], [a, y + s, zt - 16], [a - 14, b + s * 5, zt - 30], [a - 60, b + s * 3, zt - 34], [a - 90, b + s * 8, Math.max(zf + 8, zt - 46)], [a - 100, yb, zf + Math.min(30, 0.4 * (zt - zf - 40))], [a - 100, yb + s * 2, zf]], 2, pxm('puN'))); pxPasse(A, a - 100, yb + s * 2, z0, 2);
-    A(pxBox(26, 3, 50, pxm('steelS'), a, o - s * 1.6, zt + 6, 0.8)); A(pxBox(24, 4, 24, pxm('silR'), a, o + s * 0.6 - s * 0.6, zt + 28, 1.2)); [-6, 6].forEach(d => A(pxVis(2.6, [a + d, o - s * 3.1, zt - 14], [0, -s, 0], pxm('tin')))); }
+    A(pxBox(26, 3, 50, pxm('steelS'), a, o - s * 1.6, zt + 6, 0.8)); A(pxBox(24, 4, 24, pxm(sobre ? 'absW' : 'silR'), a, o + s * 0.6 - s * 0.6, zt + 28, 1.2)); [-6, 6].forEach(d => A(pxVis(2.6, [a + d, o - s * 3.1, zt - 14], [0, -s, 0], pxm('tin')))); }
   // Piètement : montants contre les longerons, traverses et équerres ; posé bas, simples traverses sur la table
   if (hz > 90) { const n = Math.max(1, Math.round(L / 650)), zb = z0 + 26, zr = zb + hz * 0.22, d = ep + 15; for (let k = 0; k <= n; k++) { const a = lerp(a0 + 45, a1 - 112, k / n);
     [[b0, -1], [b1, 1]].forEach(([b, s]) => { const y = b + s * d; pxProfil(A, [a, y, zb], [a, y, zt - 28], 30, [1]); pxPied(A, a, y, z0, 26); A(pxBox(26, 4, 34, pxm('steelS'), a, b + s * (ep - (rouleaux ? 7 : -0.2)), zt - 46, 1));
@@ -236,22 +237,22 @@ function pxConvoyeur(g, x0, x1, y0, y1, zt, rouleaux, z0 = 0) {
 // ---------- Établi d'accueil du SCARA ----------
 // Pièce à manipuler : axe tourné de Ø 22, chanfreiné, gorge de circlips et centre d'usinage en bout ; la pince le serre sous la gorge
 const pxAxe = h => pxRev([[10, 0], [11, 1], [11, h - 9], [9.6, h - 8.6], [9.6, h - 6.4], [11, h - 6], [11, h - 1], [10, h], [3, h], [0, h - 2.8]], pxm('steelS'), { f: 0.15, seg: 48 });
-// Inscription gravée au laser sur une pièce anodisée : texte clair, fond transparent
-const pxGrave = (cle, w, h, textes) => pxTexMat('lab-' + cle, w * 6, h * 6, (c, W, H) => { c.clearRect(0, 0, W, H); c.fillStyle = '#C9CED4'; c.textBaseline = 'middle'; textes.forEach(([t, x, k, al]) => { c.font = `600 ${k * 6}px sans-serif`; c.textAlign = al || 'center'; c.fillText(t, x * W, H / 2); }); },
+// Inscription gravée au laser sur l'aluminium : texte sombre, fond transparent
+const pxGrave = (cle, w, h, textes) => pxTexMat('lab-' + cle, w * 6, h * 6, (c, W, H) => { c.clearRect(0, 0, W, H); c.fillStyle = '#2A2E33'; c.textBaseline = 'middle'; textes.forEach(([t, x, k, al]) => { c.font = `600 ${k * 6}px sans-serif`; c.textAlign = al || 'center'; c.fillText(t, x * W, H / 2); }); },
   { roughness: 0.55, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
-// Porte-pièces en (x, y), dessus à zt : semelle et platine noire sur quatre entretoises, trois centreurs en polyacétal (jeu de 0,6 au rayon) ; un axe attend dans les deux centreurs des bouts
+// Porte-pièces en (x, y), dessus à zt : semelle et platine d'aluminium sur quatre entretoises, trois centreurs noirs en polyacétal (jeu de 0,6 au rayon) ; un axe attend dans les deux centreurs des bouts
 function pxPortePieces(A, x, y, zt) {
-  A(pxPl([x - 105, x + 105, y - 55, y + 55, 0, 8], pxm('aluS'), { r: 6, b: 1 })); A(pxPl([x - 105, x + 105, y - 55, y + 55, zt - 12, zt], pxm('aluD'), { r: 6, b: 1 }));
+  A(pxPl([x - 105, x + 105, y - 55, y + 55, 0, 8], pxm('aluS'), { r: 6, b: 1 })); A(pxPl([x - 105, x + 105, y - 55, y + 55, zt - 12, zt], pxm('aluS'), { r: 6, b: 1 }));
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([i, j]) => { A(at(pxRev([[8, 8], [8, zt - 12]], pxm('alu'), { f: 0.8, seg: 28 }), x + i * 86, y + j * 34, 0)); A(pxVis(4.2, [x + i * 86, y + j * 34, zt])); A(pxVis(4.2, [x + i * 96, y + j * 46, 8])); });
-  [-58, 0, 58].forEach(d => { A(at(pxRev([[11.6, 0], [18, 0], [18, 6, 0.8], [13.4, 6, 0.3], [11.6, 3.6], [11.6, 0]], pxm('pom'), { f: 0.3, open: true, seg: 48 }), x + d, y, zt)); if (d) A(at(pxAxe(60), x + d, y, zt)); });
+  [-58, 0, 58].forEach(d => { A(at(pxRev([[11.6, 0], [18, 0], [18, 6, 0.8], [13.4, 6, 0.3], [11.6, 3.6], [11.6, 0]], pxm('abs'), { f: 0.3, open: true, seg: 48 }), x + d, y, zt)); if (d) A(at(pxAxe(60), x + d, y, zt)); });
   A(pxPlan(180, 10, pxGrave('porte', 180, 10, [['1', 0.178, 8], ['2', 0.5, 8], ['3', 0.822, 8]]), x, y - 30, zt + 0.1), false); A(pxPlan(90, 7, pxGrave('porte2', 90, 7, [['AXES Ø 22 h9', 0.5, 5]]), x, y + 40, zt + 0.1), false);
 }
 // Plaque de dépose de 120 en (x, y), dessus à zt : aluminium usiné, quatre vis à tête fraisée, cible gravée (cercle de 28 à 34)
 function pxDepose(A, x, y, zt) {
   A(pxPl([x - 60, x + 60, y - 60, y + 60, 0, zt], pxm('aluS'), { r: 6, b: 1.2 }));
   [[-49, -49], [49, -49], [-49, 49], [49, 49]].forEach(([i, j]) => { A(at(new THREE.Mesh(pxCirc(5.4), pxm('oxide')), x + i, y + j, zt + 0.06), false); const h = at(new THREE.Mesh(pxCirc(2.6, 6), pxm('hole')), x + i, y + j, zt + 0.1); h.rotation.z = angleVis(x + i, y + j, zt); A(h, false); });
-  const r = (a, b) => A(at(new THREE.Mesh(geo(`px-cible|${a}|${b}`, () => new THREE.RingGeometry(a, b, 72)), pxm('aluD')), x, y, zt + 0.08), false); r(28, 34); r(11.4, 12);
-  [0, 1, 2, 3].forEach(k => { const a = k * Math.PI / 2, t = at(new THREE.Mesh(geo('px-trait', () => new THREE.PlaneGeometry(12, 0.8)), pxm('aluD')), x + 42 * Math.cos(a), y + 42 * Math.sin(a), zt + 0.08); t.rotation.z = a; A(t, false); });
+  const r = (a, b) => A(at(new THREE.Mesh(geo(`px-cible|${a}|${b}`, () => new THREE.RingGeometry(a, b, 72)), pxm('abs')), x, y, zt + 0.08), false); r(28, 34); r(11.4, 12);
+  [0, 1, 2, 3].forEach(k => { const a = k * Math.PI / 2, t = at(new THREE.Mesh(geo('px-trait', () => new THREE.PlaneGeometry(12, 0.8)), pxm('abs')), x + 42 * Math.cos(a), y + 42 * Math.sin(a), zt + 0.08); t.rotation.z = a; A(t, false); });
 }
 // Table de chargement (remplace c.table) : plateau d'acier percé d'une trame, châssis en tube carré soudé, pieds réglables
 function pxTable(A, x0, x1, y0, y1, zt, z0 = 0) {

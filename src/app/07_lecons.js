@@ -157,10 +157,10 @@ const MISSIONS = {
       hint: 'Si q₁ a pris +40°, enlève 40° à q₄.',
       learn: 'Pour garder une pièce droite pendant que les bras tournent, q₄ tourne en sens inverse. Quand tu places l’outil, le robot le fait tout seul.' },
     { t: 'Attrape la pièce', view: 'iso', k: 'MGI du SCARA : celui du 2R, plus deux soustractions.', goal: [300, 200, 80], grab: true, pan: 'x',
-      task: `Une pièce t’attend dans le bac, sur la ${TGT}. Amène la pince dessus avec <b class="tx">Placer l’outil</b>, ou en glissant le point orange : elle se refermera toute seule.`,
+      task: `Une pièce t’attend sur le porte-pièces, à la ${TGT}. Amène la pince dessus avec <b class="tx">Placer l’outil</b>, ou en glissant le point orange : elle se refermera toute seule.`,
       check: R => R.mode === 'op' && !R.err && dist(tipOf(R), [300, 200, 80]) < 12,
       live: R => R.mode !== 'op' ? 'Glisse le point orange, ou règle X, Y et Z dans Placer l’outil.' : gap(R, [300, 200, 80]),
-      hint: 'X = 300, Y = 200, Z = 80. La pièce est dans le bac, entourée d’un anneau violet.',
+      hint: 'X = 300, Y = 200, Z = 80. La pièce est au milieu du porte-pièces : elle a une bague violette.',
       learn: 'X et Y donnent q₁ et q₂ <b>comme pour le 2R</b> ; ensuite d₃ = Z₀ − Z et q₄ = φ − q₁ − q₂. La pince tient la pièce : la dernière leçon te la fait transporter.' },
     { t: 'Termine le MGI à la main', view: 'iso', k: 'MGI du SCARA : d₃ = Z₀ − Z et q₄ = φ − q₁ − q₂.',
       task: 'Sans toucher au robot. Le MGI du bras plan a donné <b>q₁ = 10°</b> et <b>q₂ = 50°</b>. La pince doit être à <b>Z = 120 mm</b>, orientée à <b>φ = 0°</b>. Calcule les deux axes restants (Z₀ = 300 mm).',
@@ -298,7 +298,7 @@ function msCalcul(R, vals) {
   if (!st.numBad.some(Boolean)) { st.numOk = true; if (m.num.then) m.num.then(R); }
 }
 // Chaque leçon s'ouvre sur la même scène, quoi qu'on ait fait avant : robot à sa posture de départ, moteurs aux commandes, sans erreur ni trace, zone et ellipse cachées,
-// A et B à leur place, pièce du SCARA dans son bac. L'aspect (Robot, Écorché, Schéma) et ce que montre le panneau Montrer restent au choix de l'élève.
+// A et B à leur place, pièce du SCARA sur son porte-pièces. L'aspect (Robot, Écorché, Schéma) et ce que montre le panneau Montrer restent au choix de l'élève.
 function msScene(R) {
   if (playing && playing.R === R) playing = null;
   BD.next = []; essaiCur = null; NULLRUN = null; JOG.dir = null; hot = null; hoverCfg = null;

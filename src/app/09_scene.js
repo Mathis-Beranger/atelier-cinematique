@@ -1810,6 +1810,7 @@ function rehausseScara(K, M, root, Hr, sem, visEmb) {
   gousset(45, 0, 0, 20, 58, 74, 1); gousset(xt, 75, Math.PI / 2, 20, 50, 74, 1); gousset(xt, -75, -Math.PI / 2, 20, 50, 74, 1); gousset(-105, 0, Math.PI, Hr - 20, 52, 52, -1);
   fondre(K, g);
   const v = groupePose(root, 'rehausse_vis', [[0, 0, 1], 80, 0]), ro = groupePose(root, 'rehausse_vis', [[0, 0, 1], 40, 0]);      // vue éclatée : les vis sortent par le haut, l'embase reste posée
+  v.userData.coupe = ro.userData.coupe = undefined;              // l'écorché laisse la rehausse entière : ses vis aussi
   sem.forEach(([x, y], k) => { const t = at(new THREE.Mesh(geo('rehausse-tete', () => hexGeo(18 / Math.sqrt(3), 7.5)), M.metal), x, y, 20 + 2.5 + 3.75), a = t.rotation.z = 0.4 + 1.7 * k;
     v.add(t, tigeVis(K, 12, 45, M.metal, [x, y, 22.5])); if (M.reperes && K.insp) v.add(at(decal(11, 11, M.reperes, REP_SR.tete, a), x, y, 30.04));
     ro.add(at(pxRev([[6.5, 0], [12, 0], [12, 2.5], [6.5, 2.5], [6.5, 0]], M.metal, { open: true, f: 0.25, seg: 36 }), x, y, 20)); });
@@ -3789,7 +3790,7 @@ const ENV = {
     // Porte-pièces, plaque de dépose et convoyeur (src/postes/cellule.js) : dessus aux hauteurs de restZ ; fondus par matière, et bas : ils ne cachent jamais le robot
     const pose = faire => { const g = new THREE.Group(); faire(g, pxAdd(g)); const f = pxOmbres(put(pxFondre(g))); f.userData.prop = true; };
     pose((g, A) => pxPortePieces(A, TRAY[0], TRAY[1], 40)); pose((g, A) => pxDepose(A, PAD[0], PAD[1], 10));
-    pose(g => pxConvoyeur(g, BELT.x0, BELT.x1, BELT.y - BELT.w / 2, BELT.y + BELT.w / 2, BELT.z, false));
+    pose(g => pxConvoyeur(g, BELT.x0, BELT.x1, BELT.y - BELT.w / 2, BELT.y + BELT.w / 2, BELT.z, false, 0, true));
     R.floorZ = -800;
   },
   r6({ R, dm, grp, put, surf, rect }) {
