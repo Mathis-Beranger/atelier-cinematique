@@ -212,6 +212,26 @@ function pxConvoyeur(g, x0, x1, y0, y1, zt, rouleaux, z0 = 0) {
     pxProfil(A, [a, b0 - ep, zr], [a, b1 + ep, zr], 30); } }
   else { const n = Math.max(1, Math.round(L / 240)); for (let k = 0; k <= n; k++) { const a = lerp(a0 + 30, a1 - 30, k / n); pxProfil(A, [a, b0 - 30, z0 + hz / 2], [a, b1 + 30, z0 + hz / 2], hz, [0, 1]); [b0 - 22, b1 + 22].forEach(y => A(pxVis(3, [a, y, z0 + hz - 1.4], [0, 0, 1], pxm('tin')))); } }
 }
+// ---------- Établi d'accueil du SCARA ----------
+// Pièce à manipuler : axe tourné de Ø 22, chanfreiné, gorge de circlips et centre d'usinage en bout ; la pince le serre sous la gorge
+const pxAxe = h => pxRev([[10, 0], [11, 1], [11, h - 9], [9.6, h - 8.6], [9.6, h - 6.4], [11, h - 6], [11, h - 1], [10, h], [3, h], [0, h - 2.8]], pxm('steelS'), { f: 0.15, seg: 48 });
+// Inscription gravée au laser sur une pièce anodisée : texte clair, fond transparent
+const pxGrave = (cle, w, h, textes) => pxTexMat('lab-' + cle, w * 6, h * 6, (c, W, H) => { c.clearRect(0, 0, W, H); c.fillStyle = '#C9CED4'; c.textBaseline = 'middle'; textes.forEach(([t, x, k, al]) => { c.font = `600 ${k * 6}px sans-serif`; c.textAlign = al || 'center'; c.fillText(t, x * W, H / 2); }); },
+  { roughness: 0.55, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
+// Porte-pièces en (x, y), dessus à zt : semelle et platine noire sur quatre entretoises, trois centreurs en polyacétal (jeu de 0,6 au rayon) ; un axe attend dans les deux centreurs des bouts
+function pxPortePieces(A, x, y, zt) {
+  A(pxPl([x - 105, x + 105, y - 55, y + 55, 0, 8], pxm('aluS'), { r: 6, b: 1 })); A(pxPl([x - 105, x + 105, y - 55, y + 55, zt - 12, zt], pxm('aluD'), { r: 6, b: 1 }));
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([i, j]) => { A(at(pxRev([[8, 8], [8, zt - 12]], pxm('alu'), { f: 0.8, seg: 28 }), x + i * 86, y + j * 34, 0)); A(pxVis(4.2, [x + i * 86, y + j * 34, zt])); A(pxVis(4.2, [x + i * 96, y + j * 46, 8])); });
+  [-58, 0, 58].forEach(d => { A(at(pxRev([[11.6, 0], [18, 0], [18, 6, 0.8], [13.4, 6, 0.3], [11.6, 3.6], [11.6, 0]], pxm('pom'), { f: 0.3, open: true, seg: 48 }), x + d, y, zt)); if (d) A(at(pxAxe(60), x + d, y, zt)); });
+  A(pxPlan(180, 10, pxGrave('porte', 180, 10, [['1', 0.178, 8], ['2', 0.5, 8], ['3', 0.822, 8]]), x, y - 30, zt + 0.1), false); A(pxPlan(90, 7, pxGrave('porte2', 90, 7, [['AXES Ø 22 h9', 0.5, 5]]), x, y + 40, zt + 0.1), false);
+}
+// Plaque de dépose de 120 en (x, y), dessus à zt : aluminium usiné, quatre vis à tête fraisée, cible gravée (cercle de 28 à 34)
+function pxDepose(A, x, y, zt) {
+  A(pxPl([x - 60, x + 60, y - 60, y + 60, 0, zt], pxm('aluS'), { r: 6, b: 1.2 }));
+  [[-49, -49], [49, -49], [-49, 49], [49, 49]].forEach(([i, j]) => { A(at(new THREE.Mesh(pxCirc(5.4), pxm('oxide')), x + i, y + j, zt + 0.06), false); const h = at(new THREE.Mesh(pxCirc(2.6, 6), pxm('hole')), x + i, y + j, zt + 0.1); h.rotation.z = angleVis(x + i, y + j, zt); A(h, false); });
+  const r = (a, b) => A(at(new THREE.Mesh(geo(`px-cible|${a}|${b}`, () => new THREE.RingGeometry(a, b, 72)), pxm('aluD')), x, y, zt + 0.08), false); r(28, 34); r(11.4, 12);
+  [0, 1, 2, 3].forEach(k => { const a = k * Math.PI / 2, t = at(new THREE.Mesh(geo('px-trait', () => new THREE.PlaneGeometry(12, 0.8)), pxm('aluD')), x + 42 * Math.cos(a), y + 42 * Math.sin(a), zt + 0.08); t.rotation.z = a; A(t, false); });
+}
 // Table de chargement (remplace c.table) : plateau d'acier percé d'une trame, châssis en tube carré soudé, pieds réglables
 function pxTable(A, x0, x1, y0, y1, zt, z0 = 0) {
   const F = pxm('paintD'), t = 16, H = []; for (let x = x0 + 40; x <= x1 - 39; x += 50) for (let y = y0 + 30; y <= y1 - 29; y += 50) H.push([x, y, 4.2]);

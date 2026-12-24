@@ -3763,7 +3763,7 @@ function blobTexture() {
 }
 // ---------- Cellules : une situation de travail autour de chaque robot ----------
 const TRAY = [300, 200], PAD = [300, -200], BELT = { x0: 60, x1: 700, y: -400, w: 92, z: 60 }, PIECE_H = 60, GRASP = 40;   // GRASP : hauteur de prise au-dessus du pied de la pièce
-// Hauteur de la surface de l'établi du SCARA sous un point : bac, zone de dépose, convoyeur ou plateau
+// Hauteur de la surface de l'établi du SCARA sous un point : porte-pièces, plaque de dépose, convoyeur ou plateau
 function restZ(x, y) {
   if (Math.abs(x - TRAY[0]) < 105 && Math.abs(y - TRAY[1]) < 55) return 40;
   if (Math.abs(x - PAD[0]) < 60 && Math.abs(y - PAD[1]) < 60) return 10;
@@ -3781,18 +3781,13 @@ const ENV = {
     R.floorZ = -736;
   },
   scara({ R, dm, grp, put, surf, legs, rect }) {
-    // Établi : bac de pièces, zone de dépose, petit convoyeur
+    // Établi : porte-pièces, plaque de dépose, petit convoyeur
     const top = photoUp(surf(dm('#AEB4BA', false, 0.62), '#4B515A'), 'usure', { nomap: true }), frame = photoUp(dm('#2C3036', false, 0.6, 0.3), 'usure', { nomap: true });
     put(grp(at(slab(rect(-570, -640, 790, 640, 44), 40, top, 5), 0, 0, -20), ...legs([[-510, -580], [730, -580], [-510, 580], [730, 580]], 60, 760, -40, frame)));
-    const gray = dm('#B6BCC5', true, 0.6, 0.2), rim = dm('#2C3036', true, 0.6, 0.3), part = dm('#EEF0F3', true, 0.4, 0.3);
-    put(grp(box(210, 110, 40, gray, TRAY[0], TRAY[1], 20), box(214, 4, 10, rim, TRAY[0], TRAY[1] - 55, 43), box(214, 4, 10, rim, TRAY[0], TRAY[1] + 55, 43), box(4, 110, 10, rim, TRAY[0] - 105, TRAY[1], 43), box(4, 110, 10, rim, TRAY[0] + 105, TRAY[1], 43),
-      ...[-58, 58].map(d => at(cyl('z', 11, PIECE_H, part, { f: 2 }), TRAY[0] + d, TRAY[1], 40))), true).userData.prop = true;
-    const pad = dm('#C5CAD2', true, 0.6, 0.2), mark = dm('#2C3036', true, 0.7);
-    put(grp(box(120, 120, 10, pad, PAD[0], PAD[1], 5), at(new THREE.Mesh(new THREE.RingGeometry(28, 34, 48), mark), PAD[0], PAD[1], 10.4)), true).userData.prop = true;
-    const belt = dm('#23272C', true, 0.95), steel = dm('#C9CFD6', true, 0.38, 0.85), foot = dm('#2C3036', true, 0.6, 0.3), L = BELT.x1 - BELT.x0, xc = (BELT.x0 + BELT.x1) / 2;
-    put(grp(box(L, BELT.w, 10, belt, xc, BELT.y, BELT.z - 5), box(L, 8, 44, steel, xc, BELT.y - BELT.w / 2 - 4, BELT.z - 20), box(L, 8, 44, steel, xc, BELT.y + BELT.w / 2 + 4, BELT.z - 20),
-      at(cyl('y', 26, BELT.w, steel, { c: 1, f: 2 }), BELT.x0, BELT.y, BELT.z - 27), at(cyl('y', 26, BELT.w, steel, { c: 1, f: 2 }), BELT.x1, BELT.y, BELT.z - 27),
-      box(18, BELT.w + 15, 30, foot, BELT.x0 + 70, BELT.y, 15), box(18, BELT.w + 15, 30, foot, BELT.x1 - 70, BELT.y, 15)), true).userData.prop = true;
+    // Porte-pièces, plaque de dépose et convoyeur (src/postes/cellule.js) : dessus aux hauteurs de restZ ; fondus par matière, et bas : ils ne cachent jamais le robot
+    const pose = faire => { const g = new THREE.Group(); faire(g, pxAdd(g)); const f = pxOmbres(put(pxFondre(g))); f.userData.prop = true; };
+    pose((g, A) => pxPortePieces(A, TRAY[0], TRAY[1], 40)); pose((g, A) => pxDepose(A, PAD[0], PAD[1], 10));
+    pose(g => pxConvoyeur(g, BELT.x0, BELT.x1, BELT.y - BELT.w / 2, BELT.y + BELT.w / 2, BELT.z, false));
     R.floorZ = -800;
   },
   r6({ R, dm, grp, put, surf, rect }) {
@@ -4396,9 +4391,9 @@ async function init3D(pret) {
   T.hallG = buildHall(); T.hall = T.hallG.g; scene.add(T.hall); hmiInit();
   { const gm = new THREE.MeshStandardMaterial({ color: col('#E6DCC9'), roughness: 1, metalness: 0 }), gd = at(new THREE.Mesh(new THREE.CircleGeometry(40000, 72), gm), 0, 0, -3); gd.receiveShadow = true; T.hall.add(gd); T.horizon = gd; (T.surf = T.surf || []).push({ m: gm, day: gm.color.clone(), night: col('#2B2F35') }); }   // sol prolongé jusqu'à l'horizon
   jalon('halle'); halleFaite(); await souffle();
-  // Pièce à saisir du SCARA : posée dans le bac, elle suit la pince quand celle-ci se referme dessus
+  // Pièce à saisir du SCARA : posée dans le centreur du milieu, elle suit la pince quand celle-ci se referme dessus
   {
-    const m = new THREE.Group(), body = cyl('z', 11, PIECE_H, new THREE.MeshStandardMaterial({ color: col('#EEF0F3'), roughness: 0.4, metalness: 0.3 }), { f: 2 }), tag = at(new THREE.Object3D(), 0, 0, PIECE_H + 6);
+    const m = new THREE.Group(), body = pxAxe(PIECE_H), tag = at(new THREE.Object3D(), 0, 0, PIECE_H + 6);
     body.castShadow = true; T.pieceBand = new THREE.MeshBasicMaterial({ toneMapped: false });
     m.add(body, at(cyl('z', 11.7, 8, T.pieceBand, { c: 1, f: 1 }), 0, 0, 14), tag); SCARA.g3.add(m);
     T.piece = { mesh: m, x: TRAY[0], y: TRAY[1], z: 40, held: false, prev: 0 }; label('goal', 'pièce', tag, 'scara').dy = 16;
