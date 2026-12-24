@@ -113,7 +113,10 @@ const PM3_STATOR = {
     return clamp( v * 1.1, - 0.9, 0.9 ) * uTint * mix( 0.3, 1.0, 1.0 - smoothstep( 0.66, 0.84, r ) );
   }`,
   m: `{ float pk = pmPole( vLP.xy ), pa = abs( pk ), u = vLP.z * 40.0 + 0.3; diffuseColor.rgb = mix( diffuseColor.rgb, pk > 0.0 ? vec3( 0.010, 0.13, 0.42 ) : vec3( 0.55, 0.026, 0.026 ), pa ); metalnessFactor = mix( metalnessFactor, 0.25, pa );
-    if ( length( vLP.xy ) > 0.97 ) { float a = fract( sin( floor( u ) * 12.99 ) * 437.5 ), c = fract( sin( floor( u + 1.0 ) * 12.99 ) * 437.5 ); diffuseColor.rgb *= 1.75 + 0.45 * ( mix( a, c, smoothstep( 0.25, 0.75, fract( u ) ) ) - 0.5 ); } }`,      // tranche du paquet : métal nu, chaque tôle a sa teinte
+    if ( length( vLP.xy ) > 0.97 ) { float a = fract( sin( floor( u ) * 12.99 ) * 437.5 ), c = fract( sin( floor( u + 1.0 ) * 12.99 ) * 437.5 ); diffuseColor.rgb *= 1.75 + 0.45 * ( mix( a, c, smoothstep( 0.25, 0.75, fract( u ) ) ) - 0.5 ); } }
+  #ifdef GR_RAIE
+  grNet *= 1.0 - smoothstep( 0.04, 0.1, fwidth( grU ) );
+  #endif`,      // tranche du paquet : métal nu, chaque tôle a sa teinte ; le joint entre deux tôles, plus fin qu'un pixel de loin, n'est creusé que de près (sinon il pointille)
   c: '{ float pk = pmPole( pmHit( uMid ).xy ); b = mix( b, pk > 0.0 ? vec3( 0.098, 0.443, 0.761 ) : vec3( 0.878, 0.192, 0.192 ), 0.7 * abs( pk ) ); }',
 };
 // Bobine : la section montre ses fils (au milieu : dans l'encoche ; quart enlevé : la tête de bobine), sur un fond à la couleur de la phase, plus vif quand le courant est fort
@@ -206,7 +209,7 @@ function pm3Build() {
   const longue = (mat, par, geo, zm = -0.002) => { const m = l3Mesh(geo(g.h), mat, par); G.demi.push([m, geo(zm), m.geometry]); return m; };
   // Stator feuilleté : tôles de 0,5 mm (mm : le grain des tôles a un pas de 0,35), tenues par six cordons de soudure dans les gorges du pourtour
   longue(teinte(pmPlus(V('toles', '#A7AFB8', { mm: 14.2 }), PM3_STATOR), 0.235, 0.245, 0.26), sc, z => l3Extr(pm3Stator(), -g.h, z, 72));
-  longue(teinte(lisse('#7D8794', 1, { metalness: 1, roughness: 0.4 }), 0.42, 0.43, 0.44), sc, z => l3Fond([...Array(6)].map((_, k) => l3Cyl(0.015, -g.h + 0.004, z - 0.004, 12, 0.004).translate(Math.cos(PM3_SOUDE(k)), Math.sin(PM3_SOUDE(k)), 0))));
+  longue(teinte(lisse('#7D8794', 1, { metalness: 1, roughness: 0.4 }), 0.42, 0.43, 0.44), sc, z => l3Fond([...Array(6)].map((_, k) => l3Cyl(0.0145, -g.h + 0.004, z - 0.004, 12, 0.004).scale(0.72, 1, 1).translate(0.9885, 0, 0).rotateZ(PM3_SOUDE(k)))));      // arasés sous le pourtour : le paquet s'emmanche dans la carcasse
   // Bobines : U, V, W, U… autour des 12 dents ; fil émaillé qui s'allume avec le courant, isolant à la couleur de la phase
   // (la bobine est dessinée à 10 du centre de son repère : le grain du fil, des cercles autour de l'axe y, y devient des spires droites empilées le long de la dent)
   G.coilM = PM_PH.map(n => { const m = pmPlus(V('cuivre_emaille', PM_COL[n], { mm: 18, ax: 'y' }), PM3_BOBINE); m.emissive = pmLin(PM_COL[n]); m.emissiveIntensity = 0; return m; });
@@ -227,11 +230,11 @@ function pm3Build() {
   G.cones.instanceMatrix.setUsage(THREE.DynamicDrawUsage); G.cones.frustumCulled = false; sc.add(G.cones);
   // Champ créé par chaque dent : une flèche radiale le long de la dent
   G.white = new THREE.MeshStandardMaterial({ color: pmLin('#FFFFFF'), emissive: pmLin('#FFFFFF'), emissiveIntensity: 0.5, roughness: 0.4 });
-  G.white.clippingPlanes = PM3.planesQ; G.white.clipIntersection = true;   // repères : enlevés avec le quart
+  G.white.clippingPlanes = PM3.planesQ; G.white.clipIntersection = true; G.white.side = THREE.DoubleSide;   // repères : enlevés avec le quart (une flèche coupée en deux montre son intérieur, pas un trou)
   G.bArr = G.basis.map(() => { const A = face(pm3Arrow(G.white, G), 0.03, g.h + 0.16); sc.add(A); return A; });
   // Rotor : culasse, 8 aimants N / S, arbre, clavette ; lettres des aimants, forces, lignes de champ : tout tourne avec lui
   const ro = G.rotor = new THREE.Group(); sc.add(ro);
-  longue(teinte(V('acier_sombre', '#737B85'), 0.12, 0.123, 0.13), ro, z => l3Ring(g.sh, g.mag, -g.h, z, 96, 0.006));
+  longue(teinte(V('acier_sombre', '#737B85'), 0.12, 0.123, 0.13), ro, z => l3Ring(g.sh + 0.001, g.mag, -g.h, z, 96, 0.006));
   const hp = Math.PI / (2 * PM.p) - 0.035, ms = new THREE.Shape(); ms.absarc(0, 0, g.rot, -hp, hp, false); ms.absarc(0, 0, g.mag + 0.002, hp, -hp, true); ms.closePath();
   G.magP = [PM_COL.N, PM_COL.S].map(c => ({ value: pmLin(c).multiplyScalar(PM3_PEINT) }));
   G.magM = [PM_COL.N, PM_COL.S].map((c, i) => { const m = teinte(pm3Aimant(lisse(c, 1, { metalness: 1, roughness: 0.36 }), G.magP[i]), 0.33, 0.325, 0.31); m.userData.mix.value = 0;
@@ -348,7 +351,7 @@ const PM3_DIR = { mid: new THREE.Vector3(1.35, 1.55, 3.6).normalize(), quart: ne
 function pm3Noms(cut) {
   const g = PM_G, zf = cut === 'mid' ? 0 : g.h, P = (r, deg, z) => V3(r * Math.cos(deg * DEG), r * Math.sin(deg * DEG), z), Zn = V3(0, 0, 1);
   const bo = cut === 'mid' ? P(0.76, 210, 0).addScaledVector(V3(-Math.sin(210 * DEG), Math.cos(210 * DEG), 0), g.T0 + g.c / 2) : P(0.76, 210, g.h + 0.085);
-  return [['Culasse du stator (tôles)', P(0.93, 140, zf), Zn], ['Dent', P(0.645, 270, zf), Zn], ['Bobine', bo, Zn], ['Aimants (rotor)', P(0.56, 105, zf), Zn],
+  return [['Culasse du stator (tôles)', P(0.93, 135, zf), Zn], ['Dent', P(0.645, 270, zf), Zn], ['Bobine', bo, Zn], ['Aimants (rotor)', P(0.56, 105, zf), Zn],
     ['Entrefer', P(0.609, 300, zf), Zn], ['Arbre', P(0.162, -30, cut === 'mid' ? 0.3 : g.h + 0.25), V3(0.87, -0.5, 0)], ['Plan de la coupe 2D', P(1.06, 45, 0), V3(0.71, 0.71, 0)]];
 }
 function pm3Fit() {
