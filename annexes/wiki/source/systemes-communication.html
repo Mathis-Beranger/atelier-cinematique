@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bus CAN : qui parle, et combien de temps on attend</title>
+<meta name="description" content="Animation à manipuler : arbitrage bit par bit, paire différentielle et temps de blocage sur un bus CAN.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2312161C'/%3E%3Cpath d='M5 20h22M10 20v-8M22 20v-8' stroke='%23FFD43B' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='10' r='3.4' fill='%23FFD43B'/%3E%3Ccircle cx='22' cy='10' r='3.4' fill='%23FFD43B'/%3E%3C/svg%3E">
+<style>
+/* @polices */
+/* @commun */
+.panneau{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.haut .onglets{align-self:center}
+
+:root{--hl:.3} @media (prefers-color-scheme:dark){ :root{--hl:.2} }
+/* Onglet 1 : les bits, une colonne par bit ; les tensions, dessous, ont les mêmes colonnes */
+#s-arb{grid-template-rows:minmax(0,1.5fr) minmax(0,1fr);--g:112px;--d:92px}
+.bits{position:relative;display:grid;grid-template-columns:var(--g) repeat(10,minmax(0,1fr)) var(--d);row-gap:6px;align-items:center;font-size:14px}
+.bits .no{text-align:center;font-size:12.5px;color:var(--n2);line-height:18px} .bits .no.ici{color:var(--n);font-weight:700}
+.bits .q{font-weight:650;line-height:1.15} .bits .q small{display:block;font-size:12px;font-weight:400;color:var(--n2)}
+.bits .fin{padding-left:10px;font-weight:650;font-size:13.5px;line-height:1.15}
+.case{position:relative;height:40px;margin:0 3px;padding:0;border:2px solid var(--rail);border-radius:10px;background:none;color:var(--n2);font-size:18px;font-weight:650;display:grid;place-items:center;min-width:0}
+.case.b0{background:var(--creux);border-color:transparent}
+.case.vu{color:var(--n);border-color:var(--n)} .case.vu.b0{background:var(--plein);border-color:var(--plein);color:var(--surplein)}
+.case.perd,.case.perd.vu{border-color:var(--r);color:var(--rt);background:color-mix(in srgb,var(--r) 13%,var(--carte))}
+.case.muet{border-style:dashed;border-color:var(--rail);background:none}
+button.case:hover{box-shadow:0 0 0 3px var(--rail)}
+.bande{grid-column:2/12;grid-row:4;align-self:stretch;margin:0 -2px;border-radius:13px;background:var(--creux)} .r4{grid-row:4}
+.bits .bus{height:44px} .bits .bus:not(.vu){background:none;border-color:transparent} .bits .bus.vu.b1{background:var(--carte)}
+.col{position:absolute;top:-2px;bottom:-5px;left:calc(var(--g) + (100% - var(--g) - var(--d)) * var(--k,0) / 10);width:calc((100% - var(--g) - var(--d)) / 10);border-radius:12px;background:var(--j);opacity:var(--hl);pointer-events:none}
+.serre{gap:3px} .serre .large{display:flex;align-items:baseline;gap:10px} .serre .large dt{flex:none;font-size:13.5px} .serre .large dd{flex:1} .serre .calc{order:-1;margin:0 auto 0 0}
+#p-blo .bloc .lig{margin-top:6px} #p-blo .rg{margin-top:5px} @media (min-width:1000px){ #p-blo .cote{gap:8px} #p-blo .bloc{padding:9px 14px 10px} #p-blo .bloc .mot{margin-top:8px;padding:7px 12px} #p-blo .bloc>h3{margin-bottom:6px} }
+.pas{display:grid;grid-template-columns:1fr 1fr;gap:6px} .pas button,.pas2 button{min-height:38px;border:0;border-radius:11px;background:var(--creux);font-weight:600;font-size:13.5px} .pas button:hover{background:var(--rail)}
+.pas .large{grid-column:1/-1;background:var(--plein);color:var(--surplein)} .pas .large:hover{background:var(--n2)}
+.num{letter-spacing:.08em} .vals .large dd .num{font-size:15px} .prio{font-size:13px;color:var(--vt)}
+
+/* Onglet 2 : la frise, puis la trame et les débits */
+#s-blo{grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);grid-template-rows:minmax(0,1.75fr) minmax(0,1fr)} #s-blo .vedette{grid-column:1/-1}
+.stop{position:absolute;left:-5px;top:-6px;width:138px;height:130px;padding:0;border:0;background:none;border-radius:16px;z-index:2;-webkit-tap-highlight-color:transparent}
+.stop i{position:absolute;inset:0;background-size:100% 100%} .stop i:first-child{
+/* @base64 --img annexes/wiki/source/images/systemes-communication/arret_0.webp */
+background-image:var(--img)} .stop i:last-child{
+/* @base64 --img annexes/wiki/source/images/systemes-communication/arret_1.webp */
+background-image:var(--img);visibility:hidden}
+.stop.app i:first-child{visibility:hidden} .stop.app i:last-child{visibility:visible} .stop:hover{filter:brightness(1.06)}
+@media (min-width:1500px) and (min-height:900px){ .case{height:52px;font-size:22px} .bits .bus{height:56px} .bits{font-size:15.5px} .bits .no{font-size:14px} }
+@media (max-width:999px){
+  .panneau{gap:8px} .haut .onglets{order:3;flex:1 0 100%} #s-arb{--g:62px;--d:0px} #p-arb{--hv:294px;--hs:290px} #p-blo{--hv:322px;--hs:200px} #p-blo .fin{height:178px}
+  .bits{row-gap:4px;font-size:13px} .case{height:34px;margin:0 1.5px;border-radius:8px;font-size:16px} .bits .bus{height:36px} .bits .fin,.un{display:none!important} .bits .q{font-size:12.5px}
+  .stop{width:98px;height:92px;left:-5px;top:-4px}
+}
+@media (min-width:700px) and (max-width:999px){ #s-arb{--g:96px;--d:0px} #p-arb{--hv:370px} #p-blo{--hv:360px} }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="haut">
+    <div class="carte titre"><i><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 15h18M6.5 15V9M15.500 15V9"/><circle cx="6.500" cy="6.500" r="2.300" fill="currentColor"/><circle cx="15.500" cy="6.500" r="2.300" fill="currentColor"/></svg></i>
+      <div><h1>Bus CAN</h1><p><span class="grand">Deux fils pour tout le monde</span><span class="petit" id="ralenti2"></span></p></div></div>
+    <div class="carte onglets" id="onglets" role="tablist" aria-label="Sujet"><button type="button" role="tab" id="o-arb" data-v="arbitrage" aria-controls="p-arb" aria-selected="true">Qui parle ?</button><button type="button" role="tab" id="o-blo" data-v="blocage" aria-controls="p-blo" aria-selected="false" tabindex="-1">Le temps de blocage</button></div>
+    <div class="carte temps"><span id="ralenti"></span><button type="button" id="lecture"></button></div>
+  </header>
+
+  <div class="panneau" id="p-arb" role="tabpanel" aria-labelledby="o-arb">
+  <section class="carte but"><h2>Ce qu’il faut voir</h2><p>A et C parlent en même temps. Dans l’exemple, au bit 8, A envoie 1 mais lit 0 : il se tait. C continue, sans retard.</p></section>
+  <main class="corps">
+    <div class="scene" id="s-arb">
+      <section class="carte vue vedette" aria-label="Arbitrage bit par bit">
+        <div class="boite"><canvas id="photo" role="img" aria-label="Deux cartes électroniques, les nœuds A et C, reliées par une paire torsadée : fil CANH orange, fil CANL bleu, 120 ohms à chaque bout. À côté, ce que chaque nœud envoie et lit."></canvas></div>
+        <div class="bits" id="bits"><div class="col" id="col" aria-hidden="true"></div></div>
+      </section>
+      <section class="carte vue suite" aria-label="Tensions sur les deux fils">
+        <h3>Les deux fils du bus <small>leur écart donne le bit : 2 V pour un 0, 0 V pour un 1</small></h3>
+        <div class="boite"><canvas id="tensions" role="img" aria-label="Tensions CANH et CANL, puis leur différence, sur les mêmes colonnes que les bits. Bit 0 : 3,5 volts et 1,5 volt, écart 2 volts. Bit 1 : 2,5 volts sur les deux fils, écart nul."></canvas></div>
+      </section>
+    </div>
+    <div class="cote">
+      <section class="carte bloc" aria-label="Ce qui se passe">
+        <div class="pas"><button type="button" id="avant">‹ Bit précédent</button><button type="button" id="apres">Bit suivant ›</button></div>
+        <p class="mot" id="mot-a" role="status"></p>
+      </section>
+      <section class="carte bloc" aria-label="Identifiants">
+        <h3>Identifiants : le plus petit gagne</h3>
+        <dl class="vals">
+          <div class="large"><dt>Nœud A</dt><dd id="v-a"></dd></div>
+          <div class="large"><dt>Nœud C</dt><dd id="v-c"></dd></div>
+        </dl>
+        <p class="mot">Clique sur un bit de A ou de C pour le changer.</p>
+      </section>
+      <section class="carte bloc" aria-label="Essais">
+        <h3>Essais en un clic</h3>
+        <div class="essais">
+          <button type="button" id="e-article">Exemple de l’article</button><button type="button" id="e-inverse">A plus petit que C</button>
+          <button type="button" id="e-tot">Différents dès le bit 2</button><button type="button" id="e-egaux">Identifiants égaux</button>
+          <button type="button" id="e-par" class="large" aria-pressed="false">Parasite sur les deux fils</button>
+        </div>
+      </section>
+      <details class="carte"><summary>D’où viennent ces valeurs</summary><div>
+        <ul><li>Tensions : Texas Instruments, note SLOA101B, § 5 : environ 2,5 V sur les deux fils au repos ; 3,5 V et 1,5 V pour un 0. Une résistance de 120 Ω à chaque bout.</li>
+        <li>Calcul du bus : 5 V à travers deux fois 45 Ω, sur les deux 120 Ω en parallèle (60 Ω), soit 2 V d’écart. Le câble compte pour 1 nF : ces valeurs sont choisies pour l’animation. Elles donnent les fronts arrondis, à 500 kbit/s.</li>
+        <li>Lecture : un écart de plus de 0,9 V est un 0, de moins de 0,5 V un 1 (transceiver TCAN1042, seuils du catalogue). Chaque nœud lit vers la fin du bit, à 87,5 % (choix de l’animation).</li>
+        <li>Parasite : une oscillation d’environ 0,9 V, la même sur les deux fils (choix de l’animation). La norme demande de tenir de −2 V à 7 V (SLOA101B, § 5.1.3).</li>
+        <li>Simplifications : 10 bits au lieu de 11 ; deux nœuds qui envoient 0 ensemble donnent ici le même écart qu’un seul ; les bits de bourrage ne sont pas montrés. Avant le bit 1, un bit de départ, toujours à 0, a mis les nœuds d’accord.</li>
+        <li>Un identifiant doit être unique sur tout le réseau (CAN in Automation, can-cia.org, « CAN CC »).</li>
+        <li>Images : carte « Raspberry Pi Pico » par abdoubouam et bouton « Emergency Stop Button » par Miljan Bojovic, Sketchfab, CC BY 4.0. Le câble et le reste de la carte sont modélisés pour cette page.</li></ul>
+      </div></details>
+    </div>
+  </main>
+  </div>
+
+  <div class="panneau" id="p-blo" role="tabpanel" aria-labelledby="o-blo" hidden>
+  <section class="carte but"><h2>Ce qu’il faut voir</h2><p>L’arrêt d’urgence attend la fin de la trame déjà partie : rien ne peut l’interrompre. Au pire, à 500 kbit/s : 270 µs.</p></section>
+  <main class="corps">
+    <div class="scene" id="s-blo">
+      <section class="carte vue vedette" aria-label="Frise du blocage">
+        <div class="boite"><canvas id="frise" role="img" aria-label="Frise en microsecondes : trame en cours, appui sur l’arrêt d’urgence, attente, puis trame d’arrêt d’urgence"></canvas>
+          <button type="button" class="stop" id="stop" aria-label="Arrêt d’urgence : appuie pendant que la trame passe"><i></i><i></i></button></div>
+      </section>
+      <section class="carte vue suite" aria-label="Contenu de la trame">
+        <h3 id="t-trame"></h3>
+        <div class="boite"><canvas id="trame" role="img" aria-label="La trame en cours, bit par bit : départ, arbitrage, contrôle, données, CRC, ACK, fin, et les bits de bourrage"></canvas></div>
+      </section>
+      <section class="carte vue fin" aria-label="Attente selon le débit">
+        <h3>La plus longue attente <small>selon le débit (kbit/s)</small></h3>
+        <div class="boite"><canvas id="debits" role="img" aria-label="Durée de la trame en cours à 125, 250, 500 kilobits et 1 mégabit par seconde"></canvas></div>
+      </section>
+    </div>
+    <div class="cote">
+      <section class="carte bloc" aria-label="Réglages">
+        <div class="lig" style="margin-top:0"><span>Débit <small>(kbit/s)</small></span><div class="seg" id="debit" role="group" aria-label="Débit en kilobits par seconde"><button type="button" data-v="125" aria-pressed="false">125</button><button type="button" data-v="250" aria-pressed="false">250</button><button type="button" data-v="500" aria-pressed="true">500</button><button type="button" data-v="1000" aria-pressed="false">1000</button></div></div>
+        <label class="rg"><span>Données de la trame en cours</span><output></output><input type="range" id="octets" min="0" max="8" step="1" value="8"></label>
+        <label class="rg"><span>Instant de l’appui</span><output></output><input type="range" id="appui" min="0" max="100" step="1" value="0"></label>
+        <div class="lig"><span>Bits de bourrage</span><div class="seg" id="bourrage" role="group" aria-label="Bits de bourrage"><button type="button" data-v="0" aria-pressed="false">aucun</button><button type="button" data-v="1" aria-pressed="true">maximal</button></div></div>
+        <div class="lig"><span>Trame d’arrêt</span><div class="seg" id="arret" role="group" aria-label="Données de la trame d’arrêt d’urgence"><button type="button" data-v="0" aria-pressed="false">0 octet</button><button type="button" data-v="8" aria-pressed="true">8 octets</button></div></div>
+      </section>
+      <section class="carte bloc" aria-label="Valeurs">
+        <dl class="vals serre">
+          <div class="large"><dt>Durée d’un bit</dt><dd id="v-bit"></dd></div>
+          <div class="large"><dt>Trame en cours</dt><dd id="v-trame"></dd></div>
+          <div class="large"><dt class="c-r">Attente Δt</dt><dd id="v-att"></dd></div>
+          <div class="large"><dt>De l’appui à la fin</dt><dd id="v-tot"></dd></div>
+        </dl>
+        <p class="mot" id="mot-b" role="status"></p>
+      </section>
+      <section class="carte bloc" aria-label="Essais">
+        <h3>Essais en un clic</h3>
+        <div class="essais">
+          <button type="button" id="e-pire">Pire cas de l’article</button><button type="button" id="e-milieu">Appui au milieu</button>
+          <button type="button" id="e-vide">Trame sans données</button><button type="button" id="e-vite">Débit doublé</button>
+        </div>
+      </section>
+      <details class="carte"><summary>Les mots : trame, SOF, CRC…</summary><div>
+        <ul><li><b>Trame</b> : un message complet.</li>
+        <li><b>SOF</b> : le bit de départ. <b>EOF</b> : la fin de la trame.</li>
+        <li><b>Arbitrage</b> : l’identifiant, qui donne la priorité.</li>
+        <li><b>Contrôle</b> : dit combien d’octets suivent.</li>
+        <li><b>CRC</b> : sert à détecter une erreur. <b>ACK</b> : l’accusé de réception.</li>
+        <li><b>IFS</b> : le silence obligatoire entre deux trames.</li>
+        <li><b>Bourrage</b> : des bits ajoutés pour que les nœuds restent synchronisés.</li></ul>
+      </div></details>
+      <details class="carte"><summary>D’où viennent ces valeurs</summary><div>
+        <ul><li>Trame à identifiant de 11 bits : SOF 1, arbitrage 12, contrôle 6, données 0 à 64, CRC 16, ACK 2, EOF 7, IFS 3, soit 47 bits plus 8 par octet.</li>
+        <li>Bourrage : après 5 bits identiques, l’émetteur ajoute un bit opposé. Au pire ⌊(34 + 8 × octets − 1) / 4⌋ bits. On retrouve 55 + 10 × octets, la durée maximale de Davis, Burns, Bril et Lukkien (université de York). C’est une borne : la plupart des trames ont moins de bourrage. Les 540 µs comptent aussi l’IFS qui suit le message.</li>
+        <li>Les départs viennent d’une petite file d’attente calculée : quand le bus se libère, le message prêt qui a le plus petit identifiant part. Ici l’arrêt d’urgence a le plus petit : il n’attend jamais plus d’une trame.</li>
+        <li>Simplifications : pas d’erreur de transmission, pas de temps de calcul dans les nœuds, et le bus ne porte que ces deux messages. C’est un exemple pour comprendre : sur une vraie machine, l’arrêt d’urgence passe aussi par un relais ou un automate de sécurité (INERIS, DRA-18-172833-07285B, § 3.3).</li>
+        <li>Bouton : « Emergency Stop Button » par Miljan Bojovic, Sketchfab, CC BY 4.0.</li></ul>
+      </div></details>
+    </div>
+  </main>
+  </div>
+</div>
+<script>
+// @commun
+// @base64 BUS annexes/wiki/source/images/systemes-communication/bus.webp
+
+// ==================== Onglet 1 : l'arbitrage ====================
+// ---------- Le bus, comme un circuit : l'émetteur tire CANH vers 5 V et CANL vers 0 V à travers RS ; le câble (CB) se décharge dans les deux 120 Ω ----------
+const VCC = 5, RS = 45, RL = 60, CB = 1e-9, TBIT = 2e-6;                       // ohms, farads, secondes (500 kbit/s)
+const E0 = VCC * RL / (RL + 2 * RS), T0 = CB * RL * 2 * RS / (RL + 2 * RS), T1 = CB * RL;      // écart d'un 0 (2 V), constantes de temps vers 0 et vers 1
+const LECTURE = .875, PAR = 1.2;                                               // instant de lecture dans le bit, amplitude du parasite (V) ; amortie, la bosse dessinée culmine à 0,92 V
+// Écart entre les deux fils au début de chaque bit ; avant le premier, le bit de départ (SOF) est dominant
+function departs(bus) { const V = [E0]; bus.forEach((b, k) => V.push(ecartBit(b, V[k], 1))); return V; }
+const ecartBit = (b, v0, f) => { const c = b ? 0 : E0; return c + (v0 - c) * Math.exp(-f * TBIT / (b ? T1 : T0)); };      // f : fraction du bit écoulée
+const lit = v => v > .9 ? 0 : v < .5 ? 1 : null;                               // seuils du récepteur
+// Tous les nœuds partent ensemble ; chacun lit le bus pendant qu'il émet, et se tait s'il a émis 1 et relit 0
+function arbitre(ids) {
+  const parle = ids.map(() => true), perdu = ids.map(() => null), emis = ids.map(() => []), bus = [], lus = []; let v = E0;
+  for (let k = 0; k < ids[0].length; k++) {
+    const E = ids.map((id, i) => parle[i] ? id[k] : null), b = E.includes(0) ? 0 : 1, l = lit(ecartBit(b, v, LECTURE));      // un seul 0 suffit à tirer les fils
+    v = ecartBit(b, v, 1); bus.push(b); lus.push(l);
+    E.forEach((e, i) => { emis[i].push(e); if (e === 1 && l === 0) { parle[i] = false; perdu[i] = k; } });
+  }
+  return { bus, lus, emis, perdu, restent: ids.map((_, i) => i).filter(i => parle[i]) };
+}
+// Parasite : une oscillation amortie, la même sur les deux fils ; centres en numéro de bit : un 0 et un 1 du bus
+function centres(bus) { const pres = (b, k) => bus.map((v, i) => i).filter(i => bus[i] === b).sort((i, j) => Math.abs(i - k) - Math.abs(j - k))[0]; return [pres(0, 3), pres(1, 6)].filter(k => k !== undefined); }
+const parasite = (u, C) => C.reduce((s, k) => { const d = u - k - .3; return d < 0 || d > .7 ? s : s + PAR * Math.exp(-d / .14) * Math.sin(TAU * d / .16); }, 0);
+// Tensions des deux fils à l'instant u (en bits)
+function fils(R, u, par) { const k = Math.min(Math.floor(u), R.bus.length - 1), e = ecartBit(R.bus[k], R.V[k], u - k), m = VCC / 2 + (par ? parasite(u, R.C) : 0); return [m + e / 2, m - e / 2]; }
+
+const insecable = s => s.replace(/ ([:;?»])/g, '\u00a0$1');
+const enBits = s => [...s].map(Number), valeur = b => parseInt(b.join(''), 2);
+const IDA = enBits('1100101100'), IDC = enBits('1100101000'), N = 10;
+const A = { ids: [IDA.slice(), IDC.slice()], t: 6, par: false, tient: 0, note: 0, R: null };
+// Les essais ; un bouton reste enfoncé tant que les réglages sont les siens
+const CAS_A = { 'e-article': ['1100101100', '1100101000'], 'e-inverse': ['1100101000', '1100101100'], 'e-tot': ['1100101100', '1000000001'], 'e-egaux': ['1100101000', '1100101000'] };
+const CAS_B = { 'e-pire': [500, 8, 0], 'e-milieu': [500, 8, 50], 'e-vide': [500, 0, 0], 'e-vite': [1000, 8, 0] };
+function calculeA() { const R = arbitre(A.ids); R.V = departs(R.bus); R.C = centres(R.bus); A.R = R; for (const id in CAS_A) $(id).setAttribute('aria-pressed', CAS_A[id].join() === A.ids.map(b => b.join('')).join()); }
+const instantPerdu = () => { const p = A.R.perdu.filter(k => k !== null); return p.length ? Math.min(...p) : null; };
+function pasA(dt) { A.note -= dt;                                                          // 1 bit par seconde, un arrêt sur le bit où un nœud se tait, un autre à la fin
+  if (A.tient > 0) { A.tient -= dt; if (A.tient <= 0 && A.t >= N) A.t = 0; return; }
+  const p = instantPerdu(), av = A.t; A.t = Math.min(N, A.t + dt);
+  if (p !== null && av < p + .93 && A.t >= p + .93) { A.t = p + .93; A.tient = 3; } else if (A.t >= N) A.tient = 5;
+}
+// Va au moment intéressant : juste avant si l'animation tourne, juste après si elle est en pause
+function montre(k) { A.tient = A.note = 0; A.t = k === null ? (T.marche ? N - 1 : N) : k + (T.marche ? 0 : .95); }
+
+// ---------- Les cases : 10 bits pour A, pour C, et ce qu'il y a sur le bus ----------
+const NOMS = ['A', 'C'], cases = [[], [], []], entetes = [], fins = [];
+{
+  const g = $('bits'), pose = (t, cl, h, col, l) => { const e = document.createElement(t); e.className = cl; e.innerHTML = h; e.style.gridColumn = col; e.style.gridRow = l; g.appendChild(e); return e; };
+  pose('div', 'q', '<small>bit n°</small>', 1, 1); for (let k = 0; k < N; k++) entetes.push(pose('div', 'no', k + 1, k + 2, 1));
+  NOMS.forEach((n, i) => {
+    pose('div', 'q', n + ' envoie', 1, i + 2);
+    for (let k = 0; k < N; k++) { const b = pose('button', 'case', '', k + 2, i + 2); b.type = 'button'; b.addEventListener('click', () => { A.ids[i][k] ^= 1; calculeA(); montre(instantPerdu()); rafraichir(); }); cases[i].push(b); }
+    fins.push(pose('div', 'fin', '', 12, i + 2));
+  });
+  const bande = pose('div', 'bande', '', '2/12', 4); bande.setAttribute('aria-hidden', 'true');
+  pose('div', 'q', 'Sur le bus<small class="un">un 0 écrase les 1</small>', 1, 4); for (let k = 0; k < N; k++) cases[2].push(pose('div', 'case bus', '', k + 2, 4)); fins.push(pose('div', 'fin', '', 12, 4));
+}
+const classe = (e, c) => { if (e.className !== c) e.className = c; };
+function bitsA() {
+  const { R, t } = A, k = Math.min(N - 1, Math.floor(t)), lu = t >= k + LECTURE; $('col').style.setProperty('--k', k); $('col').hidden = t >= N;
+  entetes.forEach((e, i) => classe(e, 'no' + (i === k && t < N ? ' ici' : '')));
+  A.ids.forEach((id, i) => {
+    const p = R.perdu[i];
+    id.forEach((b, j) => {
+      const e = cases[i][j], vu = j < k || j === k, perd = p === j && (j < k || j === k && lu), muet = p !== null && j > p && (k > p || lu);
+      classe(e, `case b${b}${vu && !muet ? ' vu' : ''}${perd ? ' perd' : ''}${muet ? ' muet' : ''}`); ecris(e, String(b)); const nom = `Nœud ${NOMS[i]}, bit ${j + 1} : ${b}. Changer`; if (e.getAttribute('aria-label') !== nom) e.setAttribute('aria-label', nom);
+    });
+    const tu = p !== null && (k > p || k === p && lu), autre = R.perdu[1 - i], gagne = p === null && autre !== null && (k > autre || k === autre && lu);
+    ecris(fins[i], tu ? '<span class="c-r">se tait</span>' : gagne ? '<span class="c-v">continue</span>' : '');
+  });
+  R.bus.forEach((b, j) => { classe(cases[2][j], `case bus b${b}${j <= k ? ' vu' : ''}`); ecris(cases[2][j], j <= k ? String(b) : ''); });
+}
+
+// ---------- La photo : nœud A, la paire torsadée (une période répétée), nœud C ----------
+const kPhoto = toile('photo'), kTens = toile('tensions'), imgBus = new Image(); imgBus.onload = rafraichir; imgBus.src = 'data:image/webp;base64,' + BUS;
+const MM = 6, COTE = 600, PERIODE = 108, HAUT = 276, CABLE = 118;              // l'image, en pixels : 6 par mm, bouts de 600, une période de torsade de 108, axe du câble à 118 du haut
+function puce(x, b, cx, cy, s, alerte) { boite(x, cx - s / 2, cy - s / 2, s, s, s * .26, b ? C.carte : C.plein, alerte ? C.r : b ? C.n : C.plein, 2); texte(x, String(b), cx, cy + .5, { al: 'center', t: s * .6, g: 700, c: b ? alerte ? C.rt : C.n : C.surplein }); }
+function photo() {
+  const x = kPhoto.vide(), { w, h } = kPhoto; if (w < 50 || h < 40) return;
+  const petit = w < 860, e = Math.min((h - (petit ? 44 : 8)) / HAUT, w * (petit ? .93 : .76) / (2 * COTE)), y0 = (h - HAUT * e) / 2;
+  const q = v => Math.round(v * kPhoto.d) / kPhoto.d, l = q(COTE * e), m = q(w) - 2 * l, n = Math.max(1, Math.round(m / (PERIODE * e))), T = i => q(l + i * m / n);      // raccords sur des pixels entiers, sinon ils se voient
+  if (imgBus.complete && imgBus.naturalWidth) {
+    x.imageSmoothingQuality = 'high'; x.drawImage(imgBus, 0, 0, COTE, HAUT, 0, y0, l, HAUT * e); x.drawImage(imgBus, imgBus.naturalWidth - COTE, 0, COTE, HAUT, l + m, y0, l, HAUT * e);
+    for (let i = 0; i < n; i++) x.drawImage(imgBus, COTE, 0, PERIODE, HAUT, T(i), y0, T(i + 1) - T(i), HAUT * e);
+  }
+  const { R, t } = A, k = Math.min(N - 1, Math.floor(t)), lu = t >= k + LECTURE, yc = y0 + CABLE * e, b = R.bus[k], s = petit ? 24 : w > 1100 ? 36 : 30, tt = w > 1100 ? 17 : 15, hl = s * 1.3;
+  [0, 1].forEach(i => {
+    const em = R.emis[i][k], perd = R.perdu[i] === k && lu, d = i ? -1 : 1, mot = perd ? 'il se tait' : '';
+    if (petit) {                                                               // téléphone : au-dessus et au-dessous de chaque carte
+      const X = i ? w - 4 : 4, al = i ? 'right' : 'left';
+      texte(x, em === null ? `${NOMS[i]} écoute` : `${NOMS[i]} envoie ${em}`, X, y0 - 11, { al, t: 14, g: 650 });
+      texte(x, lu ? `${NOMS[i]} lit ${b}${perd ? ' : il se tait' : ''}` : `${NOMS[i]} lit…`, X, y0 + HAUT * e + 11, { al, t: 14, g: 650, c: perd ? C.rt : C.n });
+    } else {
+      const X = (i ? w : 0) + d * (468 * e + 26), al = i ? 'right' : 'left';
+      const ligne = (mot, b, y) => {                                             // le mot puis la case, dans cet ordre des deux côtés
+        if (i) { if (b !== undefined) puce(x, b, X - s / 2, y, s, perd); texte(x, mot, X - (b !== undefined ? s + 9 : 0), y, { al, t: petit ? 13 : tt, g: 650 }); }
+        else { const L = texte(x, mot, X, y, { t: petit ? 13 : tt, g: 650 }); if (b !== undefined) puce(x, b, X + L + 9 + s / 2, y, s, perd); }
+      };
+      ligne(em === null ? `${NOMS[i]} écoute` : `${NOMS[i]} envoie`, em === null ? undefined : em, yc - hl); ligne(lu ? `${NOMS[i]} lit` : `${NOMS[i]} lit…`, lu ? b : undefined, yc + hl);
+      if (mot) texte(x, mot, X, yc + hl + s * .95, { al, t: petit ? 13 : tt, g: 700, c: C.rt });
+    }
+  });
+  // Au milieu : l'état du bus, le même partout au même moment
+  const cx = w / 2; texte(x, petit ? 'bus' : 'sur le bus', cx, yc - (petit ? 36 : hl) , { al: 'center', t: petit ? 13 : 15, g: 650, halo: true });
+  boite(x, cx - s / 2 - 5, yc - s / 2 - 5, s + 10, s + 10, 12, C.carte); puce(x, b, cx, yc, s + 2); texte(x, b ? '1 : récessif' : '0 : dominant', cx, yc + (petit ? 32 : hl), { al: 'center', t: petit ? 13 : 15, g: 400, c: C.n2, halo: true });
+}
+
+// ---------- Les tensions, sur les mêmes colonnes que les bits ----------
+// Les colonnes de la grille des bits (marges --g et --d de la feuille de style), pour un canevas de largeur w
+function colonnes(w) { const st = getComputedStyle($('s-arb')), v = k => parseFloat(st.getPropertyValue(k)), g = v('--g'), d = v('--d'); return { g, d, lc: (w - g - d) / N, hl: v('--hl') }; }
+function tensions() {
+  const x = kTens.vide(), { w, h } = kTens; if (w < 50 || h < 60) return;
+  const { g, d, lc, hl } = colonnes(w), X = u => g + u * lc, petit = d < 10;
+  const { R, t } = A, k = Math.min(N - 1, Math.floor(t)), u1 = Math.min(t, N - 1e-9);
+  const h1 = Math.round((h - 24) * .62), Y = v => 14 + (h1 - 8) * (1 - (v - .6) / 3.8), b1 = h - 8, h2 = b1 - h1 - 34, Z = v => b1 - 6 - (h2 - 6) * v / 2;      // en haut les deux fils, en bas leur écart
+  if (t < N) { x.globalAlpha = hl; boite(x, X(k), 0, lc, h, 12, C.j); x.globalAlpha = 1; }
+  for (let i = 0; i <= N; i++) trait(x, [[X(i), 4], [X(i), h - 4]], C.l, 1);
+  for (const v of [3.5, 2.5, 1.5]) { trait(x, [[g, Y(v)], [X(N), Y(v)]], C.l, 1, [3, 4]); texte(x, `${fr(v, 1)} V`, g - 8, Y(v), { al: 'right', t: 12, g: 400, c: C.n2 }); }
+  for (const v of [2, 0]) { trait(x, [[g, Z(v)], [X(N), Z(v)]], C.l, 1, [3, 4]); texte(x, `${v} V`, g - 8, Z(v), { al: 'right', t: 12, g: 400, c: C.n2 }); }
+  texte(x, 'CANH', 0, Y(petit ? 4.15 : 3.5), { t: 13, g: 700, c: C.ot }); texte(x, 'CANL', 0, Y(petit ? .85 : 1.5), { t: 13, g: 700, c: C.bt }); texte(x, petit ? 'écart' : 'Écart', 0, (Z(0) + Z(2)) / 2, { t: 13, g: 700, c: C.vt });
+  // Les deux traits sont écartés d'un pixel chacun : au repos, fils à la même tension, on les voit encore tous les deux
+  const H = [], L = [], E = [], n = Math.max(2, Math.ceil(u1 * lc * 1.5)); for (let i = 0; i <= n; i++) { const u = u1 * i / n, [a, b] = fils(R, u, A.par); H.push([X(u), Y(a) - 1.1]); L.push([X(u), Y(b) + 1.1]); E.push([X(u), Z(a - b)]); }
+  x.beginPath(); E.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.lineTo(X(u1), Z(0)); x.lineTo(X(0), Z(0)); x.closePath(); x.globalAlpha = .16; x.fillStyle = C.v; x.fill(); x.globalAlpha = 1;
+  trait(x, L, C.b, 2.4); trait(x, H, C.o, 2.4); trait(x, E, C.v, 2.4);
+  R.bus.forEach((b, i) => { if (t >= i + LECTURE) texte(x, String(b), X(i + .5), b ? Z(0) - 11 : (Z(0) + Z(2)) / 2, { al: 'center', t: 14, g: 700, c: C.vt }); });      // la valeur lue
+  if (t < N) for (const [P, c] of [[H, C.o], [L, C.b], [E, C.v]]) rond(x, ...P[P.length - 1], 4, c, C.carte, 1.5);
+  if (A.par) {
+    const [a, b] = [Math.min(...R.C), Math.max(...R.C)];
+    R.C.forEach(c => { if (t > c + .5) texte(x, 'parasite', borne(X(c + .5), g + 26, X(N) - 26), 7, { al: 'center', t: 12.5, g: 650, c: C.rt, halo: true }); });
+    if (t > b + .9) texte(x, 'l’écart ne bouge pas', (X(a) + X(b + 1)) / 2, Z(2) - 13, { al: 'center', t: 12.5, g: 650, c: C.vt, halo: true });
+  }
+  if (!petit) { const [a, b] = fils(R, u1, A.par), X1 = X(N) + 10; if (a - b < .5) texte(x, `${fr(a, 1)} V`, X1, Y((a + b) / 2), { t: 14, g: 700 }); else { texte(x, `${fr(a, 1)} V`, X1, Y(a), { t: 14, g: 700, c: C.ot }); texte(x, `${fr(b, 1)} V`, X1, Y(b), { t: 14, g: 700, c: C.bt }); }
+    texte(x, `${fr(a - b, 1)} V`, X1, Z(1.55), { t: 14, g: 700, c: C.vt }); const l = lit(a - b); if (l !== null) texte(x, l ? 'c’est un 1' : 'c’est un 0', X1, Z(.45), { t: 13, g: 650, c: C.vt }); }
+}
+function valeursA() {
+  const { R, t, ids } = A, p = instantPerdu(), k = Math.min(N - 1, Math.floor(t)), lu = t >= k + LECTURE, V = ids.map(valeur);
+  ids.forEach((id, i) => ecris(i ? 'v-c' : 'v-a', `${V[i]} ${V[i] < V[1 - i] ? '<b class="prio">prioritaire</b>' : ''}<span class="calc num">${id.join('')}</span>`));
+  const g = R.restent[0], G = NOMS[g], q = 1 - g, Q = NOMS[q]; let m, cl = 'mot';
+  if (p === null) { if (t >= N - 1 + LECTURE) { m = 'Deux identifiants égaux : personne ne se tait. C’est interdit sur un bus : chaque message a le sien.'; cl += ' non'; } else m = 'Bits identiques : A et C lisent ce qu’ils envoient, chacun se croit seul.'; }
+  else if (k < p) m = 'Bits identiques : A et C lisent ce qu’ils envoient, chacun se croit seul.';
+  else if (k === p && !lu) m = `Bit ${p + 1} : ${Q} envoie 1, ${G} envoie 0. Un 0 écrase tous les 1 : le bus passe à 0.`;
+  else if (k === p) { m = `Bit ${p + 1} : ${Q} a envoyé 1 et il lit 0. Un nœud plus prioritaire parle : ${Q} se tait et écoute.`; cl += ' non'; }
+  else if (t < N) m = `${G} continue comme s’il était seul : aucun retard, trame intacte.`;
+  else { m = `${G} a gagné : ${V[g]} est plus petit que ${V[q]}. ${Q} n’a rien perdu : il réémettra dès que le bus sera libre.`; cl += ' oui'; }
+  if (A.par && A.note > 0) { m = 'Le parasite touche les deux fils pareil : ils bougent ensemble, donc leur écart ne bouge pas. Les bits sont lus sans erreur.'; cl = 'mot oui'; }
+  classe($('mot-a'), cl); ecris('mot-a', insecable(m));
+}
+
+// ==================== Onglet 2 : le temps de blocage ====================
+const FIXES = [['SOF', 1], ['arbitrage', 12], ['contrôle', 6], ['données', 0], ['CRC', 16], ['ACK', 2], ['EOF', 7], ['IFS', 3]];      // l'IFS compte dans la durée : le bus n'est libre qu'après
+const champs = n => FIXES.map(([c, b]) => [c, c === 'données' ? 8 * n : b]), sansBourrage = n => champs(n).reduce((s, c) => s + c[1], 0);
+const aBourrer = n => 34 + 8 * n;                                              // du SOF au CRC sans son délimiteur
+const bourrageMax = n => Math.floor((aBourrer(n) - 1) / 4), bitsTrame = (n, max) => sansBourrage(n) + (max ? bourrageMax(n) : 0);
+// Le vrai bourrage : après 5 bits identiques (bits ajoutés compris), un bit opposé. Rend la suite émise, chaque bit ajouté marqué
+function bourre(bits) { const S = []; let v = null, suite = 0; for (const b of bits) { suite = b === v ? suite + 1 : 1; v = b; S.push({ v, plus: false }); if (suite === 5) { v = 1 - v; suite = 1; S.push({ v, plus: true }); } } return S; }
+const pireSuite = L => Array.from({ length: L }, (_, i) => i < 1 ? 0 : Math.floor((i - 1) / 4) % 2);      // 5 bits identiques, puis des paquets de 4 opposés
+// Le bus, une file d'attente : quand il se libère, le message prêt au plus petit identifiant part, et rien ne l'interrompt. Temps en bits
+function file(messages) {
+  const M = messages.map(m => ({ ...m })), attend = new Set(M); let t = 0;
+  while (attend.size) { const prets = [...attend].filter(m => m.pret <= t); if (!prets.length) { t = Math.min(...[...attend].map(m => m.pret)); continue; } const m = prets.reduce((a, b) => b.id < a.id ? b : a); m.debut = t; t = m.fin = t + m.bits; attend.delete(m); }
+  return M;
+}
+const B = { debit: 500, n: 8, max: true, appui: 0, n2: 8, t: 0, tient: 0, axe: 600, R: null };
+function blocage(d, n, max, appui, n2) {                                       // appui : fraction de la trame en cours, arrondie à la µs ; durées en µs
+  const tb = 1000 / d, N1 = bitsTrame(n, max), N2 = bitsTrame(n2, max), a = Math.round(appui * N1 * tb) / tb;
+  const [m, u] = file([{ id: 500, bits: N1, pret: 0 }, { id: 1, bits: N2, pret: Math.max(a, 1e-9) }]);      // 0 : juste après le départ de la trame
+  return { tb, N1, N2, appui: a * tb, d1: m.fin * tb, d2: N2 * tb, attente: (u.debut - a) * tb, fin: u.fin * tb, bits: u.fin, total: (u.fin - a) * tb };
+}
+const VITESSE = 30;                                                            // bits par seconde à l'écran
+const axeVoulu = () => [600, 1200, 2400].find(a => a >= B.R.fin + 1);
+function calculeB() { B.R = blocage(B.debit, B.n, B.max, B.appui, B.n2); for (const id in CAS_B) $(id).setAttribute('aria-pressed', B.max && B.n2 === 8 && CAS_B[id].join() === [B.debit, B.n, Math.round(100 * B.appui)].join()); if (!T.marche) { B.t = B.R.bits; B.axe = axeVoulu(); } B.t = Math.min(B.t, B.R.bits); }
+function pasB(dt) {
+  const v = axeVoulu(); B.axe *= Math.exp((Math.log(v / B.axe)) * Math.min(1, dt * 7)); if (Math.abs(B.axe / v - 1) < .002) B.axe = v;
+  if (B.tient > 0) { B.tient -= dt; if (B.tient <= 0) B.t = 0; return; }
+  B.t = Math.min(B.R.bits, B.t + VITESSE * dt); if (B.t >= B.R.bits) B.tient = 4;
+}
+const us = v => `${fr(v)}\u00a0µs`;                                         // toutes les durées sont des nombres entiers de µs
+const kFrise = toile('frise'), kTrame = toile('trame'), kDeb = toile('debits');
+// Une barre remplie jusqu'à l'instant présent xm ; le texte (deux lignes) à l'intérieur s'il tient, sinon à côté
+function barre(x, x1, x2, y, h, xm, plein, leger, L, cp, cl, dehors) {
+  const lm = x2 - x1, m = borne(xm, x1, x2), dessin = (a, b, [c, op], ct) => { if (b - a < .5) return; x.save(); x.beginPath(); x.rect(a, y - 2, b - a, h + 4); x.clip(); boite(x, x1, y, lm, h, 9, C.carte); x.globalAlpha = op; boite(x, x1, y, lm, h, 9, c); x.globalAlpha = 1; if (dedans) ligne((x1 + x2) / 2, 'center', ct); x.restore(); };
+  x.font = `650 13.5px ${POLICE}`; const larg = Math.max(...L.map(s => x.measureText(s).width)), dedans = larg + 14 < lm;
+  const ligne = (X, al, c) => { texte(x, L[0], X, y + h / 2 - 9, { al, t: 13.5, g: 600, c }); texte(x, L[1], X, y + h / 2 + 9, { al, t: 15, g: 700, c }); };
+  if (lm > .5) { dessin(x1, m, plein, cp); dessin(m, x2, leger, cl); }
+  if (!dedans && dehors) ligne(x2 + 8, 'left', dehors);
+  return dedans;
+}
+function frise() {
+  const x = kFrise.vide(), { w, h } = kFrise, R = B.R; if (w < 50 || h < 80) return;
+  const petit = w < 560, S = $('stop'), x0 = S.offsetLeft + S.offsetWidth / 2, bouton = S.offsetWidth - 12, x1 = w - 14, X = u => x0 + (x1 - x0) * u / B.axe, xm = X(B.t * R.tb), xa = X(R.appui), xf = X(R.d1), xt = X(R.fin);
+  const ya = S.offsetTop + S.offsetHeight - 4, hb = petit ? 40 : borne(h * .12, 44, 62), ec = Math.max(8, (h - ya - 2 * hb - 82) / 3), y1 = ya + ec, y2 = y1 + hb + ec, y3 = y2 + hb + ec * .6 + 8, yx = h - 20;
+  // Axe du temps
+  const pasT = B.axe > 1500 ? 400 : B.axe > 750 ? 200 : 100; trait(x, [[x0, yx], [x1, yx]], C.n2, 1.2);
+  for (let v = 0; v <= B.axe + 1; v += pasT) { trait(x, [[X(v), ya], [X(v), yx]], C.l, 1); trait(x, [[X(v), yx], [X(v), yx + 4]], C.n2, 1.2); if (X(v) < x1 - 24) texte(x, fr(v), X(v), yx + 13, { al: 'center', t: 12, g: 400, c: C.n2 }); }
+  texte(x, 'µs', x1 + 12, yx + 13, { al: 'right', t: 12, g: 400, c: C.n2 });
+  // Appui : du bouton jusqu'à la frise
+  const yb = ya * .52, passe = B.t * R.tb >= R.appui; if (xa > x0 + bouton / 2) { trait(x, [[x0 + bouton / 2 - 4, yb], [xa, yb]], C.r, 2); trait(x, [[xa, yb], [xa, y2 + hb + 4]], C.r, 2); } else trait(x, [[xa, ya - 6], [xa, y2 + hb + 4]], C.r, 2);
+  texte(x, `appui à ${us(R.appui)}`, Math.max(xa, x0 + bouton / 2) + 10, yb + 19, { t: 14, g: 700, c: C.rt, halo: true });
+  if (petit) { texte(x, 'Appuie quand tu veux', w - 2, 12, { al: 'right', t: 13, g: 400, c: C.n2 }); } else texte(x, 'Appuie sur le bouton pendant que la trame grise passe', w - 6, 14, { al: 'right', t: 14, g: 400, c: C.n2 });
+  // Le message d'arrêt attend, puis les deux trames sur le bus
+  if (R.attente > .01) { barre(x, xa, xf, y1, hb, xm, [C.r, .3], [C.r, .12], ['il attend', us(R.attente)], C.rt, C.rt, C.rt); boite(x, xa, y1, xf - xa, hb, 9, null, C.r, 1.5); } else texte(x, 'il n’attend pas', xf + 10, y1 + hb / 2, { t: 14, g: 700, c: C.vt });
+  const ok = barre(x, X(0), xf, y2, hb, xm, [C.acier, 1], [C.acier, .35], ['trame en cours', us(R.d1)], C.n, C.n);
+  barre(x, xf + 1.5, xt, y2, hb, xm, [C.r, 1], [C.r, .2], ['arrêt d’urgence', us(R.d2)], C.surplein, C.rt, C.rt);
+  // Total, de l'appui à la fin du message
+  const c = (xa + xt) / 2, s = petit ? `${us(R.total)} en tout` : `${us(R.total)} entre l’appui et la fin du message`; trait(x, [[xa, y2 + hb + 4], [xa, y3 + 6]], C.n2, 1); trait(x, [[xt, y2 + hb + 4], [xt, y3 + 6]], C.n2, 1);
+  fleche(x, c, y3, xa, y3, C.n, 1.5, 7); fleche(x, c, y3, xt, y3, C.n, 1.5, 7); x.font = `700 15px ${POLICE}`; const ls = x.measureText(s).width / 2; texte(x, s, borne(c, x0 + ls, x1 - ls), y3 + 15, { al: 'center', t: 15, g: 700, halo: true });
+  // Maintenant : un repère entre les barres et sur l'axe, sans barrer les textes
+  if (xm <= xf && R.attente > .01) { rond(x, xm, y1 - 7, 4, C.n); trait(x, [[xm, y1 - 7], [xm, y1]], C.n, 1.6); trait(x, [[xm, y1 + hb], [xm, y2]], C.n, 1.6); } else { rond(x, xm, y2 - 9, 4, C.n); trait(x, [[xm, y2 - 9], [xm, y2]], C.n, 1.6); } x.beginPath(); x.moveTo(xm, yx); x.lineTo(xm - 6, yx - 10); x.lineTo(xm + 6, yx - 10); x.closePath(); x.fillStyle = C.n; x.fill();
+  if (!ok) texte(x, `trame en cours : ${us(R.d1)}`, X(0) + 4, y2 - 9, { t: 12.5, g: 600, halo: true });
+  classe($('stop'), 'stop' + (passe ? ' app' : ''));
+}
+// La trame, bit par bit, avec ses bits de bourrage là où ils tombent dans le pire cas
+function trameVue() {
+  const x = kTrame.vide(), { w, h } = kTrame, L = bitsTrame(8, true), lb = (w - 2) / L, hb = borne(h - 76, 24, 54), y = (h - hb) / 2; if (w < 50 || h < 50) return;
+  const S = B.max ? bourre(pireSuite(aBourrer(B.n))) : Array.from({ length: aBourrer(B.n) }, () => ({ plus: false })); while (S.filter(b => !b.plus).length < sansBourrage(B.n)) S.push({ plus: false });
+  let i = 0; const E = { haut: [], bas: [] };
+  champs(B.n).forEach(([nom, nb], q) => {
+    if (!nb) return; const a = i; for (let r = 0; i < S.length && (r < nb || S[i].plus); i++) r += !S[i].plus;      // un bit ajouté juste après le champ se range avec lui
+    const u = 1 + a * lb, v = 1 + i * lb; boite(x, u + .5, y, v - u - 1, hb, 4, q % 2 ? C.acier : C.acier2);
+    for (let j = a; j < i; j++) if (S[j].plus) { x.fillStyle = C.b; x.fillRect(1 + j * lb, y, Math.max(1.6, lb - .6), hb); }
+    x.font = `600 12.5px ${POLICE}`; E[['SOF', 'contrôle', 'ACK', 'IFS'].includes(nom) ? 'haut' : 'bas'].push({ nom, nb, c: (u + v) / 2, l: x.measureText(nom).width / 2 });
+  });
+  for (const [cote, L] of Object.entries(E)) {                                   // étiquettes : poussées vers la droite, puis ramenées dans le cadre, sans se toucher
+    let d = 0; for (const e of L) { e.c = Math.max(e.c, d + e.l); d = e.c + e.l + 7; } d = w; for (const e of L.slice().reverse()) { e.c = Math.min(e.c, d - e.l); d = e.c - e.l - 7; }
+    const yt = cote === 'haut' ? y - 26 : y + hb + 13; for (const e of L) { texte(x, e.nom, e.c, yt, { al: 'center', t: 12.5, g: 600 }); texte(x, String(e.nb), e.c, yt + 14, { al: 'center', t: 12.5, g: 400, c: C.n2 }); }
+  }
+  const pl = S.filter(b => b.plus).length; ecris('t-trame', `La trame en cours : ${S.length} bits <small>${pl ? `= ${S.length - pl} + <span class="c-b">${pl} de bourrage</span> (un bit ajouté après 5 identiques)` : 'sans bourrage'}</small>`);
+}
+function debits() {
+  const x = kDeb.vide(), { w, h } = kDeb, D = [125, 250, 500, 1000], hl = h / 4, g = 62; if (w < 50 || h < 50) return;
+  D.forEach((d, i) => { const y = hl * (i + .5), v = B.R.N1 * 1000 / d, ici = d === B.debit, l = (w - g - 74) * v / (bitsTrame(8, true) * 8); texte(x, `${fr(d)}`, g - 14, y, { al: 'right', t: 13.5, g: ici ? 700 : 400, c: ici ? C.n : C.n2 }); boite(x, g, y - hl * .3, l, hl * .6, 5, ici ? C.r : C.rp); texte(x, us(v), g + l + 8, y, { t: 13.5, g: ici ? 700 : 400, c: ici ? C.rt : C.n2 }); });
+}
+function valeursB() {
+  const R = B.R; ecris('v-bit', `${fr(R.tb)} <small>µs</small><span class="calc">1 / ${fr(B.debit * 1000)}</span>`);
+  ecris('v-trame', `${fr(R.d1)} <small>µs</small><span class="calc">${R.N1} bits × ${fr(R.tb)} µs</span>`);
+  ecris('v-att', `${fr(R.attente)} <small>µs</small><span class="calc">${fr(R.d1)} − ${fr(R.appui)}</span>`);
+  ecris('v-tot', `${fr(R.total)} <small>µs</small><span class="calc">${fr(R.attente)} + ${fr(R.d2)}</span>`);
+  ecris('mot-b', insecable(B.appui === 0 ? `Pire moment : la trame vient de partir. L’arrêt attend toute la trame, jamais plus de ${us(R.d1)}.` : R.attente < .01 ? 'La trame vient de finir : l’arrêt d’urgence part tout de suite.' : `Il reste ${us(R.attente)} de trame à laisser passer. L’arrêt d’urgence part juste après.`));
+}
+
+// ---------- Réglages ----------
+const V = { onglet: 'arbitrage' };
+const ralenti = () => { const t = V.onglet === 'arbitrage' ? `1 bit par seconde au lieu de ${fr(1 / TBIT)}` : `${VITESSE} bits par seconde au lieu de ${fr(B.debit * 1000)}`; ecris('ralenti', 'Ralenti : ' + t); ecris('ralenti2', t); };
+onglets('onglets', v => { V.onglet = v; if (v === 'blocage') { B.tient = 0; B.t = T.marche ? 0 : B.R.bits; } ralenti(); });
+const saute = d => { if (T.marche) marche(false); A.tient = A.note = 0; const k = Math.floor(Math.min(A.t, N)) + (A.t < N ? d : d > 0 ? -N : -1); A.t = k >= N ? N : Math.max(0, k) + .95; };
+clic('apres', () => saute(1)); clic('avant', () => saute(-1));
+for (const id in CAS_A) clic(id, () => { A.ids = CAS_A[id].map(enBits); calculeA(); montre(instantPerdu()); });
+bascule('e-par', on => { A.par = on; A.note = on ? 7 : 0; if (on) { const u = Math.max(...A.R.C) + 1; if (A.t < u) { A.t = u - .02; A.tient = 0; } } });
+calculeA(); calculeB();
+const relis = () => { calculeB(); regle('appui', Math.round(100 * B.appui)); };      // la durée de la trame a changé : l'instant de l'appui, affiché en µs, aussi
+choix('debit', v => { B.debit = Number(v); relis(); ralenti(); }); choix('bourrage', v => { B.max = v === '1'; relis(); }); choix('arret', v => { B.n2 = Number(v); calculeB(); });
+curseur('octets', v => `${v} <small>octet${v > 1 ? 's' : ''}</small>`, v => { B.n = v; relis(); });
+curseur('appui', v => v ? fr(Math.round(v / 100 * B.R.d1)) + ' <small>µs après le départ</small>' : 'juste après le départ', v => { B.appui = v / 100; calculeB(); });
+const joueB = f => { f(); B.tient = 0; B.t = T.marche ? 0 : B.R.bits; };
+clic('stop', () => { const f = B.t / B.R.N1; if (f < 1) regle('appui', Math.round(100 * f)); else joueB(() => regle('appui', 0)); });
+const cas = (d, n, a) => () => joueB(() => { regle('debit', d); regle('bourrage', 1); regle('arret', 8); regle('octets', n); regle('appui', a); });
+for (const id in CAS_B) clic(id, cas(...CAS_B[id]));
+
+if (!T.marche) { A.t = 7.95; B.t = B.R.bits; }
+if (location.hash === '#blocage') regle('onglets', 'blocage');
+ralenti();
+demarre(dt => (V.onglet === 'arbitrage' ? pasA : pasB)(dt), () => { if (V.onglet === 'arbitrage') { photo(); bitsA(); tensions(); valeursA(); } else { frise(); trameVue(); debits(); valeursB(); } });
+
+// ---------- Tests ----------
+const dBits = (v, n) => Array.from({ length: n }, (_, i) => v >> (n - 1 - i) & 1);
+essai('Arbitrage', 'exemple de l’article : A se tait au bit 8, C gagne', () => { const R = arbitre([IDA, IDC]); return [R.perdu[0] === 7 && R.perdu[1] === null && R.restent.join() === '1' && R.emis[0].slice(8).every(e => e === null), `A se tait au bit ${R.perdu[0] + 1}`]; });
+essai('Arbitrage', 'non destructif : le bus porte exactement l’identifiant du gagnant', () => { const R = arbitre([IDA, IDC]); return [R.bus.join('') === IDC.join('') && R.emis[1].join('') === IDC.join(''), R.bus.join('')]; });
+essai('Arbitrage', 'le plus petit gagne : toutes les paires de 6 bits, et 2000 trios de 10 bits', () => {
+  let n = 0; for (let a = 0; a < 64; a++) for (let c = 0; c < 64; c++) { const R = arbitre([dBits(a, 6), dBits(c, 6)]), m = Math.min(a, c); if (valeur(R.bus) !== m || R.restent.some(i => [a, c][i] !== m) || R.restent.length !== (a === c ? 2 : 1)) return [false, `${a} et ${c}`]; n++; }
+  const h = hasard(7); for (let i = 0; i < 2000; i++) { const I = [0, 1, 2].map(() => Math.floor(h() * 1024)), R = arbitre(I.map(v => dBits(v, 10))); if (valeur(R.bus) !== Math.min(...I)) return [false, I.join()]; n++; } return [true, n + ' cas'];
+});
+essai('Arbitrage', 'identifiants égaux : personne ne se tait', () => { const R = arbitre([IDC, IDC]); return R.restent.length === 2 && R.perdu.every(p => p === null); });
+const dixBits = () => { const R = arbitre([IDA, IDC]); R.V = departs(R.bus); R.C = centres(R.bus); return R; };
+essai('Tensions', '0 : 3,5 et 1,5 V, écart 2 V ; 1 : 2,5 et 2,5 V, écart 0 V', () => { const R = dixBits(), [h0, l0] = fils(R, 3.99), [h1, l1] = fils(R, 1.99); return [presque(h0, 3.5, .005) && presque(l0, 1.5, .005) && presque(h1, 2.5, .005) && presque(l1, 2.5, .005), [h0, l0, h1, l1].map(v => fr(v, 2)).join(' ; ') + ' V']; });
+essai('Tensions', 'fronts : formule comparée à l’intégration du circuit, pas à pas', () => {
+  const R = dixBits(), n = 20000, h = TBIT / n; let v = E0, e = 0; for (let k = 0; k < N; k++) for (let i = 0; i < n; i++) { const c = R.bus[k] ? 0 : (VCC - v) / (2 * RS); v += h * (c - v / RL) / CB; if (i % 50 === 49) { const [a, b] = fils(R, Math.min(k + (i + 1) / n, k + 1 - 1e-12)); e = Math.max(e, Math.abs(a - b - v)); } }
+  return [e < .002, 'écart ' + (1000 * e).toFixed(2).replace('.', ',') + ' mV'];
+});
+essai('Tensions', 'parasite : les fils bougent, la différence non', () => { const R = dixBits(); let f = 0, d = 0; for (let u = 0; u < N; u += .01) { const [a, b] = fils(R, u, true), [c, e] = fils(R, u, false); f = Math.max(f, Math.abs(a - c)); d = Math.max(d, Math.abs(a - b - (c - e))); } return [f > .7 && d < 1e-12, `fils ${fr(f, 2)} V, différence ${fr(d, 2)} V`]; });
+essai('Trame', 'article : 47 et 55 bits sans données, 111 et 135 bits avec 8 octets', () => { const b = [bitsTrame(0, false), bitsTrame(0, true), bitsTrame(8, false), bitsTrame(8, true)]; return [b.join() === '47,55,111,135', b.join(', ')]; });
+essai('Trame', 'maximum = 55 + 10 × octets (Davis et coll.)', () => [...Array(9).keys()].every(n => bitsTrame(n, true) === 55 + 10 * n));
+essai('Bourrage', 'la formule est bien le maximum : toutes les suites de 1 à 14 bits', () => { for (let L = 1; L <= 14; L++) { let m = 0; for (let v = 0; v < 1 << L; v++) m = Math.max(m, bourre(dBits(v, L)).length - L); if (m !== Math.floor((L - 1) / 4)) return [false, `${L} bits : ${m}`]; } return true; });
+essai('Bourrage', 'la suite dessinée atteint ce maximum, et jamais 6 bits identiques de suite', () => { for (let n = 0; n <= 8; n++) { const S = bourre(pireSuite(aBourrer(n))); if (S.length - aBourrer(n) !== bourrageMax(n) || /0{6}|1{6}/.test(S.map(b => b.v).join(''))) return [false, n + ' octets']; } return true; });
+essai('Blocage', 'article : 270 µs au pire, 540 µs de l’appui à la fin', () => { const R = blocage(500, 8, true, 0, 8); return [presque(R.attente, 270, 1e-6) && presque(R.total, 540, 1e-6) && R.tb === 2, `${us(R.attente)}, ${us(R.total)}`]; });
+essai('Blocage', 'la file d’attente donne la durée qui reste, jamais plus d’une trame', () => { let e = 0; for (const d of [125, 250, 500, 1000]) for (let n = 0; n <= 8; n++) for (let a = 0; a <= 1; a += .05) { const R = blocage(d, n, true, a, 8); e = Math.max(e, Math.abs(R.attente - (R.d1 - Math.round(a * (55 + 10 * n) * 1000 / d))), R.attente - R.d1); } return [e < 1e-6, 'écart ' + e.toExponential(0) + ' µs']; });
+essai('Blocage', 'trois trames attendent déjà : l’arrêt d’urgence passe devant elles', () => { const M = file([{ id: 500, bits: 135, pret: 0 }, { id: 300, bits: 135, pret: 5 }, { id: 200, bits: 135, pret: 6 }, { id: 1, bits: 55, pret: 40 }]); return [M[3].debut === 135 && M[2].debut === 190 && M[1].debut === 325, `départ au bit ${M[3].debut}`]; });
+</script>
+</body>
+</html>

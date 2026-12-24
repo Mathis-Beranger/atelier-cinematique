@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OS temps réel : l’arrêt d’urgence attend-il son tour ?</title>
+<meta name="description" content="Animation à manipuler : partage d’un cœur de processeur, priorités et préemption d’un RTOS, inversion et héritage de priorité.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2312161C'/%3E%3Ccircle cx='16' cy='17' r='9' fill='none' stroke='%23FFD43B' stroke-width='3'/%3E%3Cpath d='M16 12v5l3.5 2M13 4.5h6' fill='none' stroke='%23FFD43B' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+/* @polices */
+/* @commun */
+main,.panneau{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.haut .onglets{align-self:auto}
+#p1 .scene{grid-template-rows:minmax(0,1.95fr) minmax(0,1fr)}
+/* Vue principale : bouton et attente à gauche, frise à droite */
+.urg{display:grid;grid-template:auto minmax(0,1fr) auto/196px minmax(0,1fr);gap:4px 16px;padding:12px 14px 8px}
+.coup{grid-row:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+.bau{position:relative;width:176px;aspect-ratio:1/.93;padding:0;border:0;border-radius:26px;background:none;-webkit-tap-highlight-color:transparent}
+.bau img{position:absolute;left:-6%;top:-10%;width:110%;pointer-events:none;-webkit-user-drag:none} .bau .bas,.bau.enfonce .haut-im{visibility:hidden} .bau.enfonce .bas{visibility:visible}
+.att{font-size:13px;line-height:1.3;color:var(--n2)} .att b{display:block;font-weight:600;color:var(--n)}
+.att output{display:block;font-size:44px;font-weight:700;line-height:1.08;letter-spacing:-.02em;color:var(--rt)} .att output small{font-size:19px;letter-spacing:0} .att.ok output{color:var(--vt)}
+.att #v-robot{display:block;min-height:2.6em}
+.tete{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap} .tete .seg button{min-height:36px;padding:0 18px;font-size:14.5px} .tete p{margin:0;font-size:14px;color:var(--n2)}
+#p1 .suite h3{min-height:30px;padding-right:130px;display:flex;align-items:center;flex-wrap:wrap;gap:0 8px} .tir{position:absolute;right:10px;top:8px;z-index:2;min-height:32px;padding:0 12px;border:0;border-radius:10px;background:var(--creux);font-size:13px;font-weight:600} .tir:hover{background:var(--rail)}
+/* Deuxième onglet : deux frises l'une sous l'autre, dans la même carte */
+#p2 .scene{grid-template-rows:minmax(0,1fr)} .duo{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);padding:0}
+.duo>div{display:flex;flex-direction:column;min-height:0;min-width:0;padding:11px 14px 7px} .duo>div+div{border-top:1px solid var(--l)}
+.sys{display:flex;align-items:baseline;gap:2px 10px;flex-wrap:wrap} .sys h3{margin:0;font-size:16px} .sys span{font-size:13px;color:var(--n2)} .sys b{margin-left:auto;font-size:16px;font-weight:650} .sys b output{font-size:21px}
+.recit{display:flex;align-items:center;gap:8px;min-height:30px;margin:2px 0 4px;font-size:14.5px} .recit i{flex:none;width:21px;height:21px;border-radius:50%;background:var(--plein);color:var(--surplein);font-style:normal;font-size:12.5px;font-weight:700;display:grid;place-items:center} .recit i:empty{display:none}
+@media (max-width:999px){
+  .page{--hv:404px;--hs:236px} .haut .onglets{order:3;flex:1 0 100%} main,.panneau{gap:8px;flex:none} .panneau[hidden]{display:none}
+  .urg{grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr);gap:5px;padding:10px 12px 8px} .tete{order:-1} .tete .seg{flex:1} .tete .seg button{flex:1} .tete p{font-size:13px;flex-basis:100%}
+  .coup{grid-row:auto;flex-direction:row;justify-content:flex-start;gap:14px;text-align:left} .bau{width:104px;flex:none} .att output{font-size:34px} .att #v-robot{min-height:0;font-size:12.5px}
+  .leg .ecr,.tete .large{display:none} #p2 .vedette{height:470px} .duo>div{padding:8px 12px 4px} .sys h3,.sys b{font-size:14.5px} .sys b output{font-size:18px} .sys span{display:none} .recit{font-size:13px;line-height:1.25;min-height:34px;margin:0 0 2px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="haut">
+    <div class="carte titre"><i><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="12.4" r="7.6"/><path d="M11 8.2v4.4l3 1.8M8.6 1.8h4.8"/></svg></i>
+      <div><h1>OS temps réel</h1><p><span class="grand">Un seul cœur, plusieurs tâches</span><span class="petit" id="ralenti2"></span></p></div></div>
+    <div class="carte onglets" role="tablist" id="onglets" aria-label="Sujet">
+      <button type="button" role="tab" id="o1" aria-controls="p1" data-v="urgence" aria-selected="true">L’urgence attend-elle ?</button>
+      <button type="button" role="tab" id="o2" aria-controls="p2" data-v="inversion" aria-selected="false" tabindex="-1">Une tâche basse bloque la haute</button>
+    </div>
+    <div class="carte temps"><span id="ralenti"></span><button type="button" id="lecture"></button></div>
+  </header>
+  <main>
+  <div class="panneau" id="p1" role="tabpanel" aria-labelledby="o1">
+    <section class="carte but"><h2>Ce qu’il faut voir</h2><p>Avec un OS normal, l’arrêt d’urgence attend son tour. Passe en RTOS : il prend le cœur tout de suite.</p></section>
+    <div class="corps">
+      <div class="scene">
+        <section class="carte vue vedette urg" aria-label="Partage du cœur entre les tâches">
+          <div class="coup">
+            <button type="button" class="bau" id="bau" aria-label="Bouton d’arrêt d’urgence : appuie"><img class="haut-im" id="im-haut" alt=""><img class="bas" id="im-bas" alt=""></button>
+            <div class="att" id="att"><b>Attente de l’arrêt d’urgence</b><output id="v-att" aria-live="off"></output><span id="v-robot"></span></div>
+          </div>
+          <div class="tete"><div class="seg" id="sys" role="group" aria-label="Système"><button type="button" data-v="tour" aria-pressed="true">OS normal</button><button type="button" data-v="prio" aria-pressed="false">RTOS</button></div><p><span class="large">Un cœur n’exécute qu’une tâche à la fois. </span><span id="regle-sys"></span></p></div>
+          <div class="boite"><canvas id="frise" role="img" aria-label="Frise de temps : quelle tâche a le cœur, lesquelles attendent, et l’attente entre l’appui et l’arrêt d’urgence"></canvas></div>
+          <div class="leg" id="leg"></div>
+        </section>
+        <section class="carte vue suite" aria-label="Quarante appuis au hasard">
+          <h3>40 appuis au hasard <small>un point par attente ; c’est le pire cas qui compte, pas la moyenne</small></h3>
+          <button type="button" class="tir" id="tirage">40 autres appuis</button>
+          <div class="boite"><canvas id="points" role="img" aria-label="Attente de 40 appuis avec l’OS normal et avec le RTOS, moyenne et pire cas"></canvas></div>
+        </section>
+      </div>
+      <div class="cote">
+        <section class="carte bloc" aria-label="Réglages">
+          <label class="rg"><span>Autres programmes ouverts</span><output></output><input type="range" id="n" min="0" max="4" step="1" value="2"></label>
+          <label class="rg"><span>Tranche de temps</span><output></output><input type="range" id="q" min="5" max="30" step="1" value="20"></label>
+        </section>
+        <section class="carte bloc" aria-label="Valeurs">
+          <dl class="vals">
+            <div class="large"><dt>Pire attente possible, OS normal</dt><dd id="v-tour"></dd></div>
+            <div class="large"><dt>Pire attente possible, RTOS</dt><dd id="v-prio"></dd></div>
+          </dl>
+          <p class="mot" id="mot" role="status"></p>
+        </section>
+        <section class="carte bloc" aria-label="Essais">
+          <h3>Essais en un clic</h3>
+          <div class="essais">
+            <button type="button" id="e-pire">Appuyer au pire moment</button><button type="button" id="e-quatre">Ouvrir 4 programmes</button>
+            <button type="button" id="e-zero">Fermer les programmes</button><button type="button" id="e-cinq" aria-pressed="false">5 tâches à fond : quelle part chacune ?</button>
+          </div>
+        </section>
+        <details class="carte"><summary>D’où viennent ces valeurs</summary><div>
+          <ul><li>Un vrai ordonnanceur est simulé : une file de tâches prêtes, des tranches, des priorités. Rien n’est dessiné à la main.</li>
+          <li>Tranche de 20 ms : ordre de grandeur donné par Microsoft pour Windows.</li>
+          <li>RTOS : la tâche prête la plus prioritaire a toujours le cœur (livre du noyau FreeRTOS, 4.5). Une tâche mise de côté garde sa place et le reste de sa tranche, comme avec SCHED_RR sous Linux (sched(7)) ; FreeRTOS, lui, passe à la suivante de même priorité.</li>
+          <li>Valeurs choisies pour l’animation : arrêt d’urgence 2 ms, commande des moteurs 2 ms toutes les 10 ms, robot à 1 m/s. L’affichage ne s’arrête jamais ; chaque programme travaille 30 ms, toutes les 150 à 300 ms. Une commande des moteurs en retard est perdue, pas rattrapée.</li>
+          <li>Non compté : le changement de tâche, quelques microsecondes (223 cycles mesurés par UL pour FreeRTOS sur un STM32F429, soit environ 2 µs si la puce tourne à 100 MHz).</li>
+          <li>Simplification : « chacun son tour » au sens strict. Un vrai Windows ou Linux a aussi des priorités, et une tâche qui se réveille passe souvent devant. Mais le pire cas n’est pas garanti.</li>
+          <li>Sur une vraie machine, l’arrêt d’urgence passe par un circuit de sécurité (relais, module ou automate de sécurité), pas par une simple tâche. Et le bouton reste enfoncé jusqu’à ce qu’on le déverrouille ; ici il se relève seul, pour recommencer (INERIS, DRA-18-172833-07285B).</li></ul>
+          <p>Bouton : « Emergency Stop Button », Miljan Bojovic, CC BY 4.0.</p>
+        </div></details>
+      </div>
+    </div>
+  </div>
+  <div class="panneau" id="p2" role="tabpanel" aria-labelledby="o2" hidden>
+    <section class="carte but"><h2>Ce qu’il faut voir</h2><p>Allonge la tâche de priorité moyenne. Avec un sémaphore, la tâche haute attend de plus en plus. Avec un mutex, rien ne change.</p></section>
+    <div class="corps">
+      <div class="scene">
+        <section class="carte vue vedette duo" aria-label="Le même scénario avec un sémaphore puis avec un mutex">
+          <div><div class="sys"><h3>Sémaphore</h3><span>sans propriétaire : il ne sait pas qui l’a pris</span><b>la haute attend <output class="c-r" id="v-sem" aria-live="off"></output></b></div><p class="recit" id="r-sem"></p>
+            <div class="boite"><canvas id="f-sem" role="img" aria-label="Frise avec un sémaphore : la tâche moyenne passe devant la basse, la haute attend"></canvas></div></div>
+          <div><div class="sys"><h3>Mutex</h3><span>il a un propriétaire, qui peut hériter de la priorité</span><b>la haute attend <output class="c-v" id="v-mut" aria-live="off"></output></b></div><p class="recit" id="r-mut"></p>
+            <div class="boite"><canvas id="f-mut" role="img" aria-label="Frise avec un mutex : la basse hérite de la priorité haute et rend vite la ressource"></canvas></div></div>
+        </section>
+      </div>
+      <div class="cote">
+        <section class="carte bloc" aria-label="Réglage">
+          <label class="rg"><span>Durée de la tâche moyenne</span><output></output><input type="range" id="m" min="0" max="40" step="1" value="20"></label>
+          <p class="mot" id="mot2" role="status"></p>
+        </section>
+        <section class="carte bloc" aria-label="Déroulé">
+          <h3>Pas à pas</h3>
+          <div class="essais"><button type="button" id="e-prec">← Étape d’avant</button><button type="button" id="e-suiv">Étape suivante →</button><button type="button" id="e-debut" class="large">Revoir depuis le début</button></div>
+        </section>
+        <section class="carte bloc" aria-label="Essais">
+          <h3>Essais en un clic</h3>
+          <div class="essais"><button type="button" id="e-sans">Sans tâche moyenne</button><button type="button" id="e-long">Moyenne très longue</button></div>
+        </section>
+        <section class="carte bloc" aria-label="Pourquoi">
+          <h3>Pourquoi</h3>
+          <p class="mot" style="margin:0">Une ressource (par exemple une liaison série) ne sert qu’à une tâche à la fois. Sémaphore et mutex sont deux façons de la verrouiller. Dans un RTOS, le mutex sait qui la tient et lui prête la priorité de celle qui attend : la moyenne ne peut plus passer devant.</p>
+          <div class="leg"><span style="--c:var(--sombre)">bloc : a le cœur</span><span class="trait" style="--c:var(--acier2)">bande fine : prête, attend</span></div>
+        </section>
+        <details class="carte"><summary>D’où viennent ces valeurs</summary><div>
+          <ul><li>Un RTOS, un seul cœur : les deux frises sortent du même ordonnanceur que le premier onglet. Une seule différence, l’héritage.</li>
+          <li>Scénario choisi pour l’animation : la basse part à 0 et prend la ressource à 3 ms, pour 8 ms de travail. La haute arrive à 6 ms et la demande à 8 ms. La moyenne arrive à 9 ms.</li>
+          <li>Attente avec le sémaphore : durée de la moyenne + 5 ms. Avec le mutex : 5 ms, le travail qui restait à la basse avant de rendre la ressource.</li>
+          <li>Le mutex ne supprime pas l’attente, il la borne (livre du noyau FreeRTOS, 8.3.3). La priorité est rendue en même temps que la ressource (Zephyr, « Mutexes »).</li></ul>
+        </div></details>
+      </div>
+    </div>
+  </div>
+  </main>
+</div>
+<script>
+// @commun
+// @base64 IM_HAUT annexes/wiki/source/images/os-temps-reel/bouton_releve.webp
+// @base64 IM_BAS annexes/wiki/source/images/os-temps-reel/bouton_enfonce.webp
+// @base64 IM_MOTEUR annexes/wiki/source/images/os-temps-reel/moteur.webp
+// @base64 IM_ECRAN annexes/wiki/source/images/os-temps-reel/ecran.webp
+// @base64 IM_PUCE annexes/wiki/source/images/os-temps-reel/puce.webp
+
+// ---------- L'ordonnanceur ----------
+// Un seul cœur. Le temps saute d'un événement au suivant (réveil, fin d'un calcul, fin de tranche), sans arrondi. Durées en ms.
+// Tâche : { k, p (priorité), debut, periode, prog }. prog : des durées de calcul et les ordres 'prend' et 'rend' ; Infinity : travaille à fond, sans fin.
+// mode 'tour' (OS normal) : toutes au même rang, une tranche chacune. mode 'prio' (RTOS) : la prête la plus prioritaire, tout de suite ; à égalité, une tranche chacune.
+// verrou : seul le 'mutex' prête à celle qui tient la ressource la priorité de celle qui l'attend.
+const EPS = 1e-9;
+function ordonnanceur({ mode = 'prio', tranche = 20, verrou = 'mutex', taches }) {
+  const O = { t: 0, coeur: null, frise: [], prises: [], log: [] }, file = [], attendent = []; let tient = null;
+  const L = taches.map(d => ({ ...d, base: d.p, etat: 'dort', i: 0, reste: 0, q: tranche, fait: 0, reveil: d.debut === undefined ? Infinity : d.debut, depuis: 0, f0: 0, demandes: [] }));
+  const rang = c => mode === 'tour' ? 0 : c.p, note = (c, quoi) => O.log.push({ t: O.t, k: c.k, quoi });
+  O.T = Object.fromEntries(L.map(c => [c.k, c]));
+  // Changement d'état : ferme l'intervalle en cours (il servira au dessin) et ouvre le suivant
+  const etat = (c, e) => { if (O.t > c.depuis + EPS) O.frise.push({ k: c.k, e: c.etat, a: c.depuis, b: O.t, f0: c.f0, h: c.h }); c.etat = e; c.depuis = O.t; c.f0 = c.fait; c.h = c.p > c.base; };
+  const prete = c => { etat(c, 'prete'); file.push(c); };
+  O.reveille = k => { const c = O.T[k]; if (c.etat !== 'dort') return false; c.i = 0; c.reste = c.prog[0]; c.q = tranche; c.demandes.push({ a: O.t, d: null, f: null }); note(c, 'arrive'); prete(c); return true; };
+  function choisit() {
+    const c = O.coeur, m = file.reduce((m, x) => !m || rang(x) > rang(m) ? x : m, null);
+    if (!m || c && rang(m) <= rang(c)) return;
+    if (c) { etat(c, 'prete'); file.unshift(c); note(c, 'cede'); }      // préemption : elle reste en tête, avec le reste de sa tranche
+    file.splice(file.indexOf(m), 1); O.coeur = m; etat(m, 'execution'); const d = m.demandes[m.demandes.length - 1]; if (d.d === null) d.d = O.t;
+  }
+  function suite(c) {      // la tâche en cours a fini un calcul : ordre suivant de son programme
+    for (;;) {
+      const o = c.prog[++c.i];
+      if (o === undefined) { c.demandes[c.demandes.length - 1].f = O.t; note(c, 'finit'); etat(c, 'dort'); O.coeur = null; return; }
+      if (o === 'prend') {
+        if (tient) {
+          note(c, 'demande'); etat(c, 'attend'); O.coeur = null; attendent.push(c);
+          if (verrou === 'mutex' && c.p > tient.p) { tient.p = c.p; etat(tient, tient.etat); note(tient, 'herite'); }
+          return;
+        }
+        tient = c; O.prises.push({ k: c.k, a: O.t, b: null }); note(c, 'prend');
+      } else if (o === 'rend') {
+        O.prises[O.prises.length - 1].b = O.t; tient = null; note(c, 'rend'); if (c.p !== c.base) { c.p = c.base; etat(c, c.etat); }
+        const s = attendent.sort((a, b) => b.p - a.p).shift();
+        if (s) { tient = s; O.prises.push({ k: s.k, a: O.t, b: null }); note(s, 'prend'); s.reste = s.prog[++s.i]; prete(s); }
+      } else { c.reste = o; return; }
+    }
+  }
+  O.avance = fin => {
+    for (;;) {
+      choisit(); const c = O.coeur; let t = fin, quelque = false;
+      for (const x of L) t = Math.min(t, x.reveil);
+      if (c) t = Math.min(t, O.t + c.reste, O.t + c.q);
+      t = Math.max(t, O.t); if (c) { const d = t - O.t; c.reste -= d; c.q -= d; c.fait += d; } O.t = t;
+      if (c && c.reste <= EPS) { quelque = true; suite(c); }
+      else if (c && c.q <= EPS) { quelque = true; c.q = tranche; if (file.some(x => rang(x) === rang(c))) { O.coeur = null; prete(c); } }
+      for (const x of L) if (x.reveil <= O.t + EPS) { quelque = true; x.reveil = x.periode ? x.reveil + x.periode : Infinity; O.reveille(x.k); }
+      if (!quelque && O.t >= fin - EPS) return O;
+    }
+  };
+  O.oublie = t => { for (const a of ['frise', 'log']) if (O[a].length > 400) O[a] = O[a].filter(e => (e.b === undefined ? e.t : e.b) > t); for (const c of L) if (c.demandes.length > 60) c.demandes.splice(0, 30); };
+  // Intervalles à dessiner, celui en cours compris
+  O.bandes = () => [...O.frise, ...L.filter(c => O.t > c.depuis + EPS).map(c => ({ k: c.k, e: c.etat, a: c.depuis, b: O.t, f0: c.f0, h: c.h }))];
+  return O;
+}
+
+// ---------- Onglet 1 : le scénario ----------
+const D_URG = 2, D_MOT = 2, P_MOT = 10, RALENTI = 100, IMAGE = 40;      // ms ; IMAGE : travail pour redessiner l'écran une fois
+// Les programmes ouverts travaillent par à-coups : 30 ms de travail toutes les 150 à 300 ms. Toutes les 1200 ms, ils se réveillent ensemble.
+const RYTHMES = [150, 200, 240, 300], ENSEMBLE = 1200, TRAVAIL = 30;
+const programmes = n => RYTHMES.slice(0, n).map((periode, i) => ({ k: 'prog' + (i + 1), p: 1, debut: 0, periode, prog: [TRAVAIL] }));
+const aFond = k => ({ k, p: 1, debut: 0, prog: [Infinity] });
+const urgence = { k: 'urgence', p: 3, prog: [D_URG] };
+const scenario = (n, cinq) => cinq ? [urgence, ...[1, 2, 3, 4, 5].map(i => aFond('tache' + i))] : [urgence, { k: 'moteurs', p: 2, debut: 0, periode: P_MOT, prog: [D_MOT] }, aFond('affichage'), ...programmes(n)];
+const systeme = (c, mode) => ordonnanceur({ mode, tranche: c.q, taches: scenario(c.n, c.cinq) });
+// Pire cas de l'OS normal : l'appui tombe juste au début d'une tranche et toutes les autres tâches sont prêtes, donc devant
+const pireCas = c => c.cinq ? 5 * c.q : (c.n + 1) * c.q + D_MOT;
+// Attente d'un appui fait à l'instant t, système tout neuf : de l'appui au début de l'exécution
+function servie(O) { const d = O.T.urgence.demandes[O.T.urgence.demandes.length - 1]; for (let i = 0; d.f === null; i++) { if (i > 5000) throw Error('arrêt d’urgence jamais servi'); O.avance(O.t + 5); } return d; }
+function attente(c, mode, t) { const O = systeme(c, mode).avance(t); O.reveille('urgence'); const d = servie(O); return d.d - d.a; }
+function quarante(c, mode, graine) { const h = hasard(graine); return Array.from({ length: 40 }, () => attente(c, mode, 200 + ENSEMBLE * h())); }
+// Le pire moment : tous les programmes viennent de se réveiller et une tranche commence ; on essaie chaque début de tranche
+function pireMoment(c, mode) {
+  const O = systeme(c, mode).avance(ENSEMBLE + 3 * pireCas(c)); let pire = [ENSEMBLE + 1e-3, -1];
+  for (const s of O.frise) if (s.e === 'execution' && s.a >= ENSEMBLE && s.a < ENSEMBLE + 2 * pireCas(c)) { const w = attente(c, mode, s.a + 1e-3); if (w > pire[1] + EPS) pire = [s.a + 1e-3, w]; }
+  return pire[0];
+}
+
+// ---------- Onglet 1 : l'état ----------
+const S = { mode: 'tour', n: 2, q: 20, cinq: false, O: null, seul: true, graine: 16, tirs: {}, y: null };
+const appui = () => { const D = S.O.T.urgence.demandes; return D.length ? D[D.length - 1] : null; };
+// Un réglage refait la frise : le passé montre tout de suite un appui, son attente et son exécution
+function refait(moment) {
+  const c = S; let O = S.O = systeme(c, S.mode); S.y = null;
+  if (S.cinq && !moment) O.avance(400 + 3 * S.q);
+  else {
+    if (moment === 'pire') O.avance(pireMoment(c, S.mode));
+    else {      // un appui ordinaire : l'affichage a le cœur depuis un quart de tranche, les programmes ouverts sont prêts
+      const k = S.cinq ? 'tache1' : 'affichage', P = S.cinq ? [] : programmes(S.n); O.avance(ENSEMBLE - 1);
+      while (O.t < 2 * ENSEMBLE && !(O.coeur === O.T[k] && O.T[k].q <= .75 * S.q && O.T[k].q > .3 * S.q && P.every(p => O.T[p.k].etat === 'prete'))) O.avance(O.t + .25);
+    }
+    O.reveille('urgence'); O.avance(servie(O).f + 10);
+  }
+  S.tirs = { tour: quarante(c, 'tour', S.graine), prio: quarante(c, 'prio', S.graine) };
+}
+function appuie() {
+  if (!S.O.reveille('urgence')) return;
+  S.seul = false; if (!T.marche) S.O.avance(servie(S.O).f + 10);
+}
+function pas1(dt) {
+  const O = S.O; O.avance(O.t + dt * 1000 / RALENTI); O.oublie(O.t - 400);
+  const d = appui(), W = fenetre(); if (S.seul && !S.cinq && d && d.f !== null && O.t - d.f > .8 * W) O.reveille('urgence');      // tant que personne n'appuie, le bouton s'actionne seul
+}
+
+// ---------- Dessin commun aux deux onglets ----------
+const image64 = s => { const i = new Image(); i.onload = rafraichir; i.src = 'data:image/webp;base64,' + s; return i; };
+const IMG = { urgence: image64(IM_HAUT), moteurs: image64(IM_MOTEUR), affichage: image64(IM_ECRAN), puce: image64(IM_PUCE) };
+$('im-haut').src = IMG.urgence.src; $('im-bas').src = 'data:image/webp;base64,' + IM_BAS;
+const pose = (x, im, cx, cy, t) => { if (im.complete && im.naturalWidth) x.drawImage(im, cx - t / 2, cy - t / 2, t, t); };
+const ton = k => ({ urgence: C.r, moteurs: C.b, affichage: C.sombre }[k] || C.acier2);
+const cours = (x, s, t, g = 600) => { x.font = `${g} ${t}px ${POLICE}`; return x.measureText(s).width; };
+// Étiquette blanche sur le dessin, comme dans l'atelier
+function etiquette(x, s, cx, cy, c = C.n, min = 0, max = 1e4) { const l = cours(x, s, 13) + 18, g = borne(cx - l / 2, min, max - l); x.save(); x.shadowColor = 'rgba(18,28,44,.28)'; x.shadowBlur = 8; x.shadowOffsetY = 2; boite(x, g, cy - 12, l, 24, 9, C.carte); x.restore(); boite(x, g, cy - 12, l, 24, 9, null, C.l, 1); texte(x, s, g + 9, cy + .5, { c }); }
+// Attente : double flèche rouge avec sa durée
+function mesure(x, a, b, y, s) {
+  if (b - a > 5) { fleche(x, a + 1, y, b - 1, y, C.r, 2.5, 9); if (b - a > 24) fleche(x, b - 1, y, a + 1, y, C.r, 2.5, 9); }
+}
+
+// ---------- Onglet 1 : la frise ----------
+// Graduation ronde qui laisse la place d'écrire chaque valeur ; k : pixels par ms
+const graduation = (k, place) => [20, 40, 50, 100].find(p => p * k >= place) || 100;
+const kF = toile('frise'), kP = toile('points');
+const fenetre = () => { const p = pireCas(S), etroit = kF.w < 520; return Math.max(etroit ? 80 : 100, Math.ceil((p + (etroit ? 16 : 36)) / 10) * 10); };
+function couloirs() {
+  if (S.cinq) return [{ k: ['urgence'], nom: 'Arrêt d’urgence', court: 'Urgence' }, ...[1, 2, 3, 4, 5].map(i => ({ k: ['tache' + i], nom: 'Tâche ' + i, court: 'Tâche ' + i }))];
+  const R = [{ k: ['urgence'], nom: 'Arrêt d’urgence', court: 'Urgence', pr: 'haute' }, { k: ['moteurs'], nom: 'Moteurs', court: 'Moteurs', pr: 'moyenne' }, { k: ['affichage'], nom: 'Affichage', court: 'Affichage', pr: 'basse' }];
+  if (S.n) R.push({ k: programmes(S.n).map(a => a.k), nom: S.n > 1 ? `${S.n} programmes` : '1 programme', court: 'Autres', pr: 'basse' });
+  return R;
+}
+function frise(dt) {
+  const x = kF.vide(), { w, h } = kF; if (w < 50) return;
+  const O = S.O, R = couloirs(), petit = w < 520, g = petit ? 82 : S.cinq ? 150 : 158, dr = petit ? S.cinq ? 78 : 34 : 142, d = w - dr, h0 = 24, h1 = 20, H = (h - h0 - h1) / R.length, W = fenetre(), X = t => d - (O.t - t) * (d - g) / W, B = O.bandes(), bh = Math.min(H - 8, Math.max(44, H * .56));
+  const Y = k => { const i = R.findIndex(r => r.k.includes(k)); return h0 + H * (i + .5); }, ap = appui(), t0 = O.t - W;
+  // Couloirs, noms
+  R.forEach((r, i) => {
+    const y = h0 + H * (i + .5), im = IMG[r.k[0]], ti = Math.min(petit ? 24 : 40, H - 4);
+    boite(x, g, y - bh / 2, d - g, bh, 7, C.creux);
+    if (im && !petit) pose(x, im, 22, y, ti * 1.15); const tx = petit ? 0 : im ? 50 : S.cinq ? 2 : 50, deux = r.pr && H > 34;
+    if (r.k.length && !im && !S.cinq && !petit) for (let j = Math.min(3, S.n) - 1; j >= 0; j--) boite(x, 10 + j * 4, y - 9 - j * 4 + 2, 22, 16, 3, C.carte, C.n2, 1.3);      // fenêtres empilées
+    texte(x, petit ? r.court : r.nom, tx, y - (deux ? 8 : 0), { t: petit ? 13 : 14, g: 650, c: r.k[0] === 'urgence' ? C.rt : r.k[0] === 'moteurs' ? C.bt : C.n });
+    if (deux) texte(x, S.mode === 'prio' ? (petit ? r.pr : 'priorité ' + r.pr) : 'même priorité', tx, y + 9, { t: 12, g: 400, c: C.n2 });
+  });
+  const gr = graduation((d - g) / W, petit ? 38 : 60);
+  for (let v = gr; v < W; v += gr) { trait(x, [[X(O.t - v), h0], [X(O.t - v), h - h1 + 3]], C.l, 1); if (X(O.t - v) > g - 4 && X(O.t - v) < d - (petit ? 36 : 62)) texte(x, `−${v}${petit ? '' : ' ms'}`, X(O.t - v), h - 8, { al: 'center', t: 12, g: 400, c: C.n2 }); }
+  texte(x, petit ? '0 ms' : 'maintenant', d, h - 8, { al: 'center', t: 12, c: C.n2 });
+  // Ce que fait chaque tâche : bloc plein, elle a le cœur ; bande pâle, elle est prête et attend
+  x.save(); x.beginPath(); x.rect(g, 0, d - g, h - h1 + 2); x.clip();
+  x.globalAlpha = .24;
+  R.slice(1).forEach(r => {
+    let fin = -1; const y = Y(r.k[0]);
+    for (const s of B.filter(s => s.e === 'prete' && s.b > t0 && r.k.includes(s.k)).sort((p, q) => p.a - q.a)) { const a = Math.max(s.a, fin); if (s.b > a) boite(x, Math.max(X(a), g - 8), y - bh * .16, X(s.b) - Math.max(X(a), g - 8), bh * .32, 0, ton(s.k)); fin = Math.max(fin, s.b); }
+  });
+  x.globalAlpha = 1;
+  for (const s of B) {
+    if (s.b < t0 || s.e !== 'execution') continue;
+    const y = Y(s.k), a = Math.max(X(s.a), g - 8), b = X(s.b), c = ton(s.k);
+    if (s.k === 'affichage' && S.mode === 'prio') avancement(x, s, X, y, bh, a, b, c);      // en RTOS : on voit qu'il reprend là où il en était
+     else boite(x, a, y - bh / 2, Math.max(b - a, 1), bh, 4, c, s.k === 'urgence' || s.k === 'moteurs' ? null : C.carte, 1);
+    const nom = s.k.startsWith('prog') ? 'programme ' + s.k.slice(4) : '', plein = s.b - s.a >= S.q - .01;
+    if (/^prog|^tache/.test(s.k) && b - a > 30) { const lg = nom && b - a > 86 ? nom : nom ? s.k.slice(4) : plein && b - a > 44 ? `${S.q} ms` : ''; if (lg && X(s.a) > g - 8) texte(x, lg, (a + b) / 2, y, { al: 'center', t: 12.5, c: C.n }); }
+  }
+  // L'appui, l'attente, l'exécution
+  const vu = S.O.T.urgence.demandes.filter(p => (p.f === null ? O.t : p.f) > t0 - 5);
+  for (const p of vu) {
+    const a = X(p.a), fin = p.d === null ? O.t : p.d, b = X(fin), y = Y('urgence'), v = fin - p.a;
+    trait(x, [[a, 18], [a, h - h1]], C.r, 2);
+    if (p.d !== null && v < .05) { if (p !== vu[vu.length - 1]) continue; const mot = petit ? '≈ 0 ms' : 'presque pas d’attente', l = cours(x, mot, 13) + 18, bb = X(p.f === null ? O.t : p.f), dro = bb + 10 + l < d; etiquette(x, mot, dro ? bb + 10 + l / 2 : a - 10 - l / 2, y, C.vt); }
+    else if (v >= .05) { mesure(x, Math.max(a, g + 2), b, y + bh * .27); const s = `attente ${fr(v)} ms`, tt = petit ? 13 : 14; if (b - Math.max(a, g) > cours(x, s, tt, 700) + 4) texte(x, s, (Math.max(a, g) + b) / 2, y - bh * .14, { al: 'center', t: tt, g: 700, c: C.rt }); else if (a - g > cours(x, s, tt, 700) + 12) texte(x, s, a - 8, y, { al: 'right', t: tt, g: 700, c: C.rt }); }
+    if (v < .05 && S.mode === 'prio' && !S.cinq) reprise(x, p, B, X, Y, bh, g, d, h - h1);
+  }
+  if (!vu.length) texte(x, petit ? 'appuie sur le bouton' : 'appuie sur le bouton rouge', (g + d) / 2, Y('urgence'), { al: 'center', t: petit ? 13 : 14, c: C.n2 });
+  x.restore();
+  for (const p of vu) if (X(p.a) > g + 8) { const a = X(p.a), dro = a > d - 60; coupDePoing(x, a, 19, 21, p.f === null); texte(x, 'appui', a + (dro ? -14 : 14), 10, { al: dro ? 'right' : 'left', t: 13, c: C.rt }); }
+  // Le cœur : il est dans un seul couloir à la fois
+  trait(x, [[d, h0 - 4], [d, h - h1 + 3]], C.n, 2);
+  const yc = O.coeur ? Y(O.coeur.k) : null, tc = Math.min(petit ? 30 : 44, H - 2); if (yc !== null) { S.y = S.y === null || !T.marche ? yc : S.y + (yc - S.y) * Math.min(1, dt * 22); }
+  if (S.y !== null) pose(x, IMG.puce, d + tc / 2 + 5, S.y, tc);
+  if (petit && S.cinq) R.forEach((r, i) => { if (i) texte(x, `${fr(part(r.k[0]))} %`, w, h0 + H * (i + .5), { al: 'right', t: 13.5, g: 700 }); });
+  if (petit) texte(x, 'cœur', w, 12, { al: 'right', t: 12.5, c: C.n2 });
+  if (!petit) {
+    texte(x, 'le cœur', d + tc / 2 + 5, 10, { al: 'center', t: 13, c: C.n2 });
+    R.forEach((r, i) => {
+      const y = h0 + H * (i + .5), la = O.coeur && r.k.includes(O.coeur.k), dort = r.k.every(k => O.T[k].etat === 'dort');
+      if (S.cinq && i) { texte(x, `${fr(part(r.k[0]))} %`, w - 4, y, { al: 'right', t: 17, g: 700 }); return; }
+      const pl = (dort ? r.k.length : r.k.filter(k => O.T[k].etat === 'prete').length) > 1 ? 's' : ''; texte(x, la ? 'en exécution' : dort ? 'bloquée' + pl : 'prête' + pl, w - 2, y - (H > 40 ? 8 : 0), { al: 'right', t: 13, g: la ? 700 : 600, c: la ? C.n : C.n2 });
+      if (H > 40) texte(x, la ? 'a le cœur' : dort ? (r.k[0] === 'urgence' ? 'attend l’appui' : r.k[0] === 'moteurs' ? 'attend son heure' : 'rien à faire') : pl ? 'attendent' : 'attend', w - 2, y + 8, { al: 'right', t: 12, g: 400, c: C.n2 });
+    });
+  }
+}
+// Part du cœur sur le dernier tour complet
+function part(k) { const L = 5 * S.q, O = S.O; return 100 * O.bandes().filter(s => s.k === k && s.e === 'execution').reduce((s, b) => s + Math.max(0, b.b - Math.max(b.a, O.t - L)), 0) / L; }
+// L'affichage redessine l'écran, IMAGE ms de travail à chaque fois : la partie foncée monte de 0 à 100 %
+function avancement(x, s, X, y, bh, a, b, c) {
+  x.globalAlpha = .45; boite(x, a, y - bh / 2, Math.max(b - a, 1), bh, 4, c); x.globalAlpha = 1;
+  const v = X(1) - X(0), fin = s.f0 + s.b - s.a; x.fillStyle = c; x.save(); x.beginPath(); x.roundRect(a, y - bh / 2, Math.max(b - a, 1), bh, Math.min(4, (b - a) / 2)); x.clip();
+  for (let f = s.f0; f < fin - EPS;) { const deb = Math.floor(f / IMAGE + 1e-9) * IMAGE, f2 = Math.min(fin, deb + IMAGE), xa = X(s.a) + (f - s.f0) * v, xb = X(s.a) + (f2 - s.f0) * v, u = f => y + bh / 2 - bh * (f - deb) / IMAGE; x.beginPath(); x.moveTo(xa, y + bh / 2); x.lineTo(xa, u(f)); x.lineTo(xb, u(f2)); x.lineTo(xb, y + bh / 2); x.closePath(); x.fill(); f = f2; }
+  x.restore();
+}
+// La tâche mise de côté par l'arrêt d'urgence, et l'endroit où elle reprend
+function reprise(x, p, B, X, Y, bh, g, d, bas) {
+  const av = B.find(s => s.e === 'execution' && Math.abs(s.b - p.a) < 1e-6 && s.k !== 'urgence'), ap = av && B.find(s => s.e === 'execution' && s.k === av.k && s.a >= p.a - EPS); if (!ap) return;
+  const y = Y(av.k), a = X(ap.a), yb = Math.min(y + bh / 2 + 15, bas - 11); trait(x, [[X(p.a), y], [a, y]], C.n, 1.5, [2, 3]);
+  if (S.O.t - ap.a > .5) { rond(x, a + 1, y, 4, C.carte, C.n, 2); trait(x, [[a + 1, y + 4], [a + 1, yb - 12]], C.n, 1.5); etiquette(x, d - g < 300 ? 'reprend là où elle en était' : av.k === 'moteurs' ? 'les moteurs reprennent là où ils en étaient' : av.k === 'affichage' ? 'l’affichage reprend là où il en était' : 'le programme reprend là où il en était', a + 60, yb, C.n, g, d - 4); }
+}
+
+// ---------- Onglet 1 : les 40 appuis ----------
+function points() {
+  const x = kP.vide(), { w, h } = kP; if (w < 50) return;
+  const petit = w < 520, g = petit ? 74 : 92, d = w - (petit ? 18 : 30), h1 = 20, H = (h - h1 - 2) / 2, m = Math.max(80, Math.ceil(pireCas(S) * (petit ? 1.05 : 1.18) / 10) * 10), X = v => g + 10 + (d - g - 10) * v / m, ap = appui();
+  const gr = graduation((d - g - 10) / m, petit ? 40 : 60);
+  for (let v = 0; v <= m; v += gr) { trait(x, [[X(v), 2], [X(v), h - h1]], C.l, 1); texte(x, fr(v) + (v + gr > m || !petit ? ' ms' : ''), Math.min(X(v), w - 24), h - 8, { al: 'center', t: 12, g: 400, c: C.n2 }); }
+  [['tour', 'OS normal'], ['prio', 'RTOS']].forEach(([k, nom], r) => {
+    const V = S.tirs[k], y0 = 2 + H * r + 2, y1 = y0 + H - 4, haut = 20, yp = (y0 + haut + y1) / 2 - 1, am = (y1 - y0 - haut) / 2 - 6, hs = hasard(3 + r), moy = V.reduce((a, b) => a + b, 0) / 40, pire = Math.max(...V), ici = S.mode === k && ap && ap.d !== null;
+    boite(x, g, y0, d - g + 10, y1 - y0, 7, C.creux); texte(x, nom, 0, (y0 + y1) / 2 - (ici ? 9 : 0), { t: 14, g: S.mode === k ? 700 : 600, c: S.mode === k ? C.n : C.n2 });
+    if (ici) { rond(x, 5.5, (y0 + y1) / 2 + 10, 4.5, null, C.n, 2); texte(x, 'cet appui', 15, (y0 + y1) / 2 + 10, { t: 12, g: 400, c: C.n2 }); }
+    x.globalAlpha = .6; V.forEach(v => rond(x, X(v), yp + (2 * hs() - 1) * am, petit ? 3.2 : 4, C.r)); x.globalAlpha = 1;
+    if (ici) rond(x, X(Math.min(ap.d - ap.a, m)), yp, 6.5, null, C.n, 2.5);
+    if (pire < .05) { texte(x, petit ? 'pire des 40 : presque 0' : 'pire des 40 : presque pas d’attente', X(0) + 14, (y0 + y1) / 2, { t: 14, g: 700, c: C.vt }); return; }
+    // Deux étiquettes sur la même ligne : le pire à droite de son trait s'il y a la place, la moyenne à gauche du sien, sans se toucher
+    const tient = s => X(pire) + 10 + cours(x, s, 14, 700) < w - 4; let sp = petit ? `pire ${fr(pire)} ms` : `pire des 40 : ${fr(pire)} ms`; if (!tient(sp)) sp = `pire ${fr(pire)} ms`;
+    const dro = tient(sp), xp = dro ? X(pire) + 8 : X(pire) - 8 - cours(x, sp, 14, 700), sm = petit ? `moy. ${fr(moy)}` : `moyenne ${fr(moy)} ms`, lm = cours(x, sm, 13), xm = Math.min(X(moy) - 6, xp - 10) - lm;
+    trait(x, [[X(moy), y0 + (xp < X(moy) ? 20 : 3)], [X(moy), y1 - 3]], C.n2, 1.5, [4, 3]); trait(x, [[X(pire), y0], [X(pire), y1]], C.r, 3); texte(x, sp, xp, y0 + 11, { t: 14, g: 700, c: C.rt });
+    if (xm > g + 2) texte(x, sm, xm, y0 + 11, { t: 13, c: C.n2 }); else if (X(moy) + 6 + lm + 8 < (dro ? X(pire) : xp)) texte(x, sm, X(moy) + 6, y0 + 11, { t: 13, c: C.n2 });
+  });
+}
+
+// ---------- Onglet 1 : les valeurs ----------
+// Qui a eu le cœur pendant l'attente, lu dans la frise
+function devant(d) {
+  const K = [...new Set(S.O.bandes().filter(s => s.e === 'execution' && s.k !== 'urgence' && s.a < d.d - EPS && s.b > d.a + EPS).map(s => s.k))], n = K.filter(k => /^prog/.test(k)).length, m = K.filter(k => /^tache/.test(k)).length, Q = [];
+  if (K.includes('affichage')) Q.push('l’affichage'); if (n) Q.push(n > 1 ? n + ' programmes' : 'un programme'); if (m) Q.push(m > 1 ? m + ' tâches' : 'une tâche'); if (K.includes('moteurs')) Q.push('les moteurs');
+  return (Q.length > 1 ? Q.slice(0, -1).join(', ') + ' et ' : '') + Q[Q.length - 1] + (m > 1 && m === K.length ? ' sont passées' : K.length > 1 || K[0] === 'moteurs' ? ' sont passés' : m ? ' est passée' : ' est passé');
+}
+function valeurs1() {
+  const d = appui(), O = S.O, rt = S.mode === 'prio', att = d ? (d.d === null ? O.t : d.d) - d.a : null, att0 = att !== null && att < .05, enc = d && d.d === null && att >= .05;
+  ecris('v-att', att === null ? '<small>appuie !</small>' : att0 ? '≈ 0 <small>ms</small>' : `${fr(att)} <small>ms</small>`); $('att').classList.toggle('ok', !!att0);
+  ecris('v-robot', att === null ? 'Un appui met la tâche d’urgence dans la file.' : att0 ? 'Presque pas d’attente.' : `À 1 m/s, le robot avance de ${fr(att)} mm avant l’ordre d’arrêt.`);
+  $('bau').classList.toggle('enfonce', !!d && (d.f === null || O.t - d.f < 6));
+  ecris('regle-sys', rt ? 'La tâche la plus prioritaire prend le cœur.' : `Chacun son tour, par tranches de ${S.q} ms.`);
+  const p = pireCas(S), b = S.cinq ? 5 : S.n + 1;
+  ecris('v-tour', `${p} <small>ms</small> <span class="calc">${b} tâche${b > 1 ? 's' : ''} × ${S.q} ms${S.cinq ? '' : ' + moteurs ' + D_MOT + ' ms'}</span>`);
+  ecris('v-prio', 'presque 0 <span class="calc">quels que soient les réglages</span>');
+  ecris('leg', `<span style="--c:var(--sombre)">a le cœur</span><span class="trait" style="--c:var(--acier2)">prête, attend le cœur</span>${S.cinq || S.mode !== 'prio' ? '' : '<span class="sans ecr">partie foncée : part de l’écran déjà redessinée</span>'}`);
+  let t;
+  if (S.cinq && (!d || d.f !== null && O.t - d.f > 5 * S.q)) t = '5 tâches travaillent à fond sur un seul cœur : 100 / 5 = 20 % du temps chacune.';
+  else if (enc) t = 'Appui ! La tâche d’urgence est prête, mais le cœur est pris : elle attend son tour comme les autres.';
+  else if (att0 && !rt) t = 'Coup de chance : l’appui est tombé à la fin d’une tranche, juste quand venait le tour de la tâche d’urgence.';
+  else if (att0) t = 'La tâche d’urgence est la plus prioritaire : elle retire le cœur à la tâche en cours, qui reprend ensuite là où elle en était.';
+  else t = `L’arrêt d’urgence a attendu ${fr(att)} ms : ${devant(d)} avant lui.`;
+  ecris('mot', t);
+}
+
+// ---------- Onglet 2 : inversion et héritage ----------
+const RALENTI2 = 250, FIN2 = 60, PAUSE2 = 4;
+const trois = m => [{ k: 'affichage', p: 1, debut: 0, prog: [3, 'prend', 8, 'rend', 2] }, ...(m ? [{ k: 'moteurs', p: 2, debut: 9, prog: [m] }] : []), { k: 'urgence', p: 3, debut: 6, prog: [2, 'prend', 3, 'rend', 1] }];
+function blocage(verrou, m) {
+  const O = ordonnanceur({ verrou, taches: trois(m) }).avance(200), q = (k, quoi) => { const e = O.log.find(e => e.k === k && e.quoi === quoi); return e && e.t; };
+  const dem = q('urgence', 'demande'), eu = q('urgence', 'prend'), rendu = q('affichage', 'rend'), mf = m && q('moteurs', 'finit'), sem = verrou === 'semaphore', w = eu - dem;
+  // L'histoire : [instant, phrase, couloir où poser le numéro]
+  const E = [[q('affichage', 'prend'), 'La basse prend la ressource.', 'cle'], [q('urgence', 'arrive'), 'La haute arrive et passe devant la basse.', 'urgence'],
+    [dem, sem ? 'La haute demande la ressource : elle est prise, la haute attend.' : 'La haute demande la ressource et attend : la basse hérite de la priorité haute.', 'cle']];
+  if (m) E.push([9, sem ? 'La moyenne arrive et passe devant la basse. La haute attend toujours.' : 'La moyenne arrive, mais la basse a la priorité haute : la moyenne attend.', 'moteurs']);
+  if (m && sem) E.push([mf, 'La moyenne a fini : la basse peut enfin continuer.', 'affichage']);
+  E.push([rendu, sem ? `La basse rend la ressource : la haute repart, après ${fr(w)} ms d’attente.` : `La basse rend la ressource et la priorité : la haute repart, après ${fr(w)} ms.`, 'cle']);
+  return { O, E, dem, eu, attente: w, fin: Math.max(...O.log.map(e => e.t)) };
+}
+const V = { m: 20, t: 0, repos: 0, sem: null, mut: null };
+const fin2 = () => Math.max(V.sem.fin, V.mut.fin);
+function refait2() { V.sem = blocage('semaphore', V.m); V.mut = blocage('mutex', V.m); V.t = fin2(); V.repos = PAUSE2; }
+function pas2(dt) { if (V.t >= fin2()) { V.repos -= dt; if (V.repos <= 0) V.t = 0; } else { V.t = Math.min(fin2(), V.t + dt * 1000 / RALENTI2); if (V.t >= fin2()) V.repos = PAUSE2; } }
+const kS = toile('f-sem'), kM = toile('f-mut');
+function cadenas(x, cx, cy, s, ferme, c) { x.beginPath(); x.lineWidth = s * .13; x.strokeStyle = c; x.arc(cx, cy - s * .12, s * .22, Math.PI, 0); x.lineTo(cx + s * .22, cy + (ferme ? .1 : -.02) * s); x.moveTo(cx - s * .22, cy - s * .12); x.lineTo(cx - s * .22, cy + s * .1); x.stroke(); boite(x, cx - s * .34, cy, s * .68, s * .46, s * .08, c); }
+function frise2(K, F, sem) {
+  const x = K.vide(), { w, h } = K; if (w < 50) return;
+  const petit = w < 520, g = petit ? 74 : 158, d = w - 12, h1 = 20, H = (h - h1 - 2) / 4, X = t => g + (d - g) * t / FIN2, bh = Math.min(H - 6, 36), t = V.t, B = F.O.frise;
+  const R = [['urgence', 'Haute', 'arrêt d’urgence', C.rt], ['moteurs', 'Moyenne', 'moteurs', C.bt], ['affichage', 'Basse', 'affichage', C.n], ['cle', 'Ressource', 'une seule à la fois', C.n]], Y = k => 2 + H * (R.findIndex(r => r[0] === k) + .5);
+  const herite = B.some(s => s.h && s.a <= t && s.b > t), pr = F.O.prises.find(p => p.a <= t && p.b > t);
+  R.forEach(([k, nom, sous, c]) => {
+    const y = Y(k), ti = Math.min(34, H - 2); boite(x, g, y - bh / 2, d - g, bh, 6, C.creux);
+    if (!petit) { if (k === 'cle') cadenas(x, 20, y, 26, !!pr, pr ? C.n : C.n2); else pose(x, IMG[k], 20, y, ti * 1.15); }
+    const deux = !petit && H > 32, h2 = k === 'affichage' && herite; texte(x, nom, petit ? 0 : 46, y - (deux ? 8 : 0), { t: petit ? 13 : 14, g: 650, c });
+    if (deux) texte(x, h2 ? 'priorité haute' : k === 'cle' && pr ? (pr.k === 'urgence' ? 'prise par la haute' : 'prise par la basse') : k === 'cle' ? 'libre' : sous, 46, y + 8, { t: 12, g: h2 ? 700 : 400, c: h2 ? C.rt : C.n2 });
+  });
+  for (let v = 0; v <= FIN2; v += 10) { trait(x, [[X(v), 2], [X(v), h - h1 + 2]], C.l, 1); if (t >= fin2() || Math.abs(X(v) - X(t)) > (petit ? 34 : 46)) texte(x, v + (petit && v < FIN2 ? '' : ' ms'), Math.min(X(v), w - 21), h - 8, { al: 'center', t: 12, g: 400, c: C.n2 }); }
+  // Le futur en pâle, ce qui est déjà arrivé en plein
+  const bloc = (a, b, y, hh, c, al = 1) => { if (t < b) { x.globalAlpha = .2 * al; boite(x, X(Math.max(a, 0)), y - hh / 2, X(b) - X(a), hh, 4, c); } if (t > a) { x.globalAlpha = al; boite(x, X(a), y - hh / 2, X(Math.min(b, t)) - X(a), hh, 4, c); } x.globalAlpha = 1; };
+  for (const s of B) {
+    const y = Y(s.k), c = ton(s.k);
+    if (s.e === 'execution') { bloc(s.a, s.b, y, bh, c); if (s.h && t > s.a) { const xb = X(Math.min(t, s.b)); boite(x, X(s.a) + 1, y - bh / 2 + 1, xb - X(s.a) - 2, bh - 2, 4, null, C.r, 3); } }
+    else if (s.e === 'prete') bloc(s.a, s.b, y, bh * .32, c, .3);
+  }
+  for (const p of F.O.prises) { const y = Y('cle'), l = X(p.b) - X(p.a); bloc(p.a, p.b, y, bh * .62, ton(p.k), .85); if (t > p.a + 1.5 && l > 40) { const c = p.k === 'urgence' ? '#fff' : C.carte; cadenas(x, X(p.a) + 13, y, Math.min(17, bh * .55), true, c); if (l > 150 && t > F.dem + 6) texte(x, 'prise par la basse', X(F.dem) + 12, y, { t: 12.5, c }); } }
+  // Attente de la haute
+  const y = Y('urgence'), a = X(F.dem), fin = Math.min(t, F.eu);
+  if (t > F.dem) {
+    trait(x, [[a, y - bh / 2], [a, h - h1]], C.r, 1.5, [3, 3]); mesure(x, a, X(fin), y + bh * .24);
+    const s = `attend ${fr(fin - F.dem)} ms`, l = X(F.eu) - a; if (l > 80 && X(fin) - a > 92) texte(x, s, (a + X(fin)) / 2, y - bh * .16, { al: 'center', t: 13.5, g: 700, c: C.rt }); else if (t >= F.eu && l <= 80) texte(x, s, X(F.eu + 4) + 8, y, { t: 14, g: 700, c: C.rt, halo: true });
+  }
+  if (t < fin2()) { trait(x, [[X(t), 0], [X(t), h - h1 + 3]], C.n, 2); etiquette(x, `${fr(t)} ms`, X(t), h - 13, C.n, g - 20, w - 2); }
+  if (!sem) { const s = B.find(s => s.h && s.e === 'execution'); if (s && t > s.a + .5) { const yb = Y('affichage'), xb = X(Math.min(t, s.b)) + 6; if (t >= s.b - EPS || X(s.b) + 180 < d) { const s2 = petit ? '↑ priorité haute' : '↑ hérite de la priorité haute'; etiquette(x, s2, xb + 4 + cours(x, s2, 13) / 2 + 9, yb, C.rt); } } }
+  // Numéros des étapes, et l'instant présent
+  const nb = F.E.filter(e => e[0] <= t + EPS).length; F.E.forEach(([te, , k], i) => { if (i >= nb || petit && i < nb - 1) return;      // téléphone : seulement l'étape du moment
+    const cx = X(te), cy = k === 'cle' ? Y('cle') - bh * .5 : Y(k) - bh / 2 + (k === 'urgence' ? 7 : 2); rond(x, cx, cy, 8.5, C.plein, C.carte, 1.5); texte(x, String(i + 1), cx, cy + .5, { al: 'center', t: 12, g: 700, c: C.surplein }); });
+}
+function valeurs2() {
+  ecris('v-sem', `${fr(V.sem.attente)} <small>ms</small>`); ecris('v-mut', `${fr(V.mut.attente)} <small>ms</small>`);
+  for (const [id, F] of [['r-sem', V.sem], ['r-mut', V.mut]]) { let i = -1; F.E.forEach((e, j) => { if (e[0] <= V.t + EPS) i = j; }); ecris(id, i < 0 ? '<i></i><span>La basse travaille seule.</span>' : `<i>${i + 1}</i><span>${F.E[i][1]}</span>`); }
+  ecris('mot2', !V.m ? 'Sans tâche moyenne, les deux se valent : la haute attend 5 ms, le temps que la basse rende la ressource.'
+    : `Sémaphore : ${V.m} ms de tâche moyenne + 5 ms = ${fr(V.sem.attente)} ms d’attente. Mutex : ${fr(V.mut.attente)} ms, quelle que soit la moyenne.`);
+}
+// Pas à pas : les instants où il se passe quelque chose dans l'une ou l'autre frise
+function etape(sens) {
+  const I = [...new Set([...V.sem.E, ...V.mut.E].map(e => e[0]))].sort((a, b) => a - b); if (T.marche) marche(false);
+  if (sens > 0) V.t = V.t >= fin2() ? I[0] : I.find(t => t > V.t + EPS) ?? fin2(); else V.t = [...I].reverse().find(t => t < V.t - EPS) ?? 0;
+}
+
+// ---------- Réglages ----------
+let onglet = 'urgence', dernier = 0;
+const cinq = on => { S.cinq = on; $('n').disabled = on; $('e-cinq').setAttribute('aria-pressed', on); };
+curseur('n', v => String(v), v => { S.n = v; cinq(false); refait(); });
+curseur('q', v => `${v} <small>ms</small>`, v => { S.q = v; refait(); });
+choix('sys', v => { S.mode = v; refait(); });
+clic('bau', appuie);
+clic('tirage', () => { S.graine++; S.tirs = { tour: quarante(S, 'tour', S.graine), prio: quarante(S, 'prio', S.graine) }; });
+clic('e-pire', () => { S.seul = false; refait('pire'); });
+clic('e-quatre', () => regle('n', 4)); clic('e-zero', () => regle('n', 0));
+bascule('e-cinq', on => { cinq(on); if (on) regle('sys', 'tour'); else refait(); });
+curseur('m', v => `${v} <small>ms</small>`, v => { V.m = v; refait2(); });
+clic('e-prec', () => etape(-1)); clic('e-suiv', () => etape(1)); clic('e-debut', () => { V.t = 0; if (!T.marche) marche(true); });
+clic('e-sans', () => regle('m', 0)); clic('e-long', () => regle('m', 40));
+const ralenti = f => { for (const id of ['ralenti', 'ralenti2']) ecris(id, `Temps ralenti ${f} fois`); };
+onglets('onglets', v => { onglet = v; ralenti(v === 'urgence' ? RALENTI : RALENTI2); if (v === 'inversion') { V.t = fin2(); V.repos = PAUSE2; } });
+
+refait(); refait2(); ralenti(RALENTI);
+demarre(dt => onglet === 'urgence' ? pas1(dt) : pas2(dt), () => {
+  const t = performance.now(), dt = Math.min(.05, (t - dernier) / 1000); dernier = t;
+  if (onglet === 'urgence') { frise(dt); points(); valeurs1(); } else { frise2(kS, V.sem, true); frise2(kM, V.mut, false); valeurs2(); }
+});
+
+// ---------- Tests intégrés ----------
+const BASE = { n: 2, q: 20, cinq: false };
+essai('Partage', 'exemple de l’article : 5 tâches à fond, 100 / 5 = 20 % chacune', () => { const O = systeme({ ...BASE, cinq: true }, 'tour').avance(1000), P = [1, 2, 3, 4, 5].map(i => O.T['tache' + i].fait / 10); return [P.every(p => presque(p, 20, 1e-6)), P.map(p => fr(p, 1)).join(' ')]; });
+essai('OS normal', 'pire attente = (programmes + affichage) × tranche + 2 ms, jamais dépassée', () => { const R = []; for (const n of [0, 1, 2, 3, 4]) for (const q of [5, 13, 20, 30]) { const c = { n, q }, w = attente(c, 'tour', pireMoment(c, 'tour')); let m = w; for (let t = 200; t < 420; t += 3.7) m = Math.max(m, attente(c, 'tour', t)); if (m > pireCas(c) + 1e-6 || w < pireCas(c) - D_MOT - .01) R.push(`n ${n}, q ${q} : ${m}`); } const w = attente(BASE, 'tour', pireMoment(BASE, 'tour')); return [!R.length && presque(w, 62, .01), R.join(' ; ') || fr(w, 2) + ' ms pour 62']; });
+essai('RTOS', 'attente nulle, quels que soient les programmes, la tranche et l’instant', () => { let m = 0; for (const n of [0, 2, 4]) for (const q of [5, 20, 30]) m = Math.max(m, ...quarante({ n, q }, 'prio', n + q)); return [m < 1e-6, 'maximum ' + m + ' ms']; });
+essai('RTOS', 'l’affichage mis de côté reprend : aucun travail perdu, moteurs toujours à l’heure', () => { const O = systeme({ n: 0, q: 20 }, 'prio').avance(203.5); O.reveille('urgence'); O.avance(1000); const f = O.T.affichage.fait, u = O.T.urgence.fait, m = O.T.moteurs, tard = m.demandes.filter(d => d.f - d.a > P_MOT).length; return [presque(f, 1000 - 200 - 2, 1e-6) && u === 2 && !tard, `affichage ${fr(f, 1)} ms, moteurs ${fr(m.fait, 1)} ms, urgence ${u} ms`]; });
+essai('RTOS', 'une tâche mise de côté garde sa place et le reste de sa tranche', () => {
+  const O = ordonnanceur({ mode: 'prio', tranche: 20, taches: [scenario(0)[1], aFond('a'), aFond('b'), aFond('c')] }).avance(1500), T = [];
+  for (const s of O.bandes().filter(s => s.e === 'execution' && s.k !== 'moteurs').sort((p, q) => p.a - q.a)) { const d = T[T.length - 1]; if (d && d.k === s.k) d.w += s.b - s.a; else T.push({ k: s.k, w: s.b - s.a }); }
+  T.pop(); return [T.length > 50 && T.every((t, i) => t.k === 'abc'[i % 3] && presque(t.w, 20, 1e-6)), `${T.length} tours, ${fr(T[1].w, 1)} ms de travail chacun`];
+});
+essai('Cœur', 'jamais deux tâches à la fois, jamais inoccupé quand une tâche est prête', () => { let e = 0; for (const mode of ['tour', 'prio']) { const O = systeme(BASE, mode).avance(333); O.reveille('urgence'); O.avance(1000); const B = O.bandes().filter(s => s.e === 'execution').sort((a, b) => a.a - b.a); let t = 0; for (const s of B) { e = Math.max(e, Math.abs(s.a - t)); t = s.b; } e = Math.max(e, Math.abs(t - 1000)); } return [e < 1e-6, 'écart ' + e.toExponential(1) + ' ms']; });
+essai('Inversion', 'sémaphore : attente M + 5 ms ; mutex : 5 ms, pour M de 0 à 40', () => { const R = []; for (let m = 0; m <= 40; m++) { const a = blocage('semaphore', m).attente, b = blocage('mutex', m).attente; if (!presque(a, m + 5, 1e-6) || !presque(b, 5, 1e-6)) R.push(`M ${m} : ${a} et ${b}`); } return [!R.length, R.join(' ; ') || `M = 20 : ${blocage('semaphore', 20).attente} et ${blocage('mutex', 20).attente} ms`]; });
+essai('Inversion', 'même travail dans les deux cas : fin commune, chaque tâche fait sa durée', () => { const s = blocage('semaphore', 20), m = blocage('mutex', 20); return [presque(s.fin, m.fin, 1e-6) && presque(s.fin, 13 + 20 + 6, 1e-6) && m.O.T.affichage.p === 1, `fin à ${s.fin} et ${m.fin} ms, priorité de la basse rendue`]; });
+essai('Tirage', '40 appuis au hasard : le pire dépasse nettement la moyenne, sous la borne', () => { const v = quarante(BASE, 'tour', 7), m = v.reduce((a, b) => a + b) / 40, p = Math.max(...v); return [p > 1.4 * m && p <= 62 + 1e-6, `moyenne ${fr(m, 1)}, pire ${fr(p, 1)} ms`]; });
+</script>
+</body>
+</html>
