@@ -93,7 +93,7 @@ function lcPupitre(m, on) {
 // « Commence ici » : une seule étiquette, à côté de la première chose à faire, jusqu'au premier geste
 function lcIci() {
   if (!LC.ici) { const e = LC.ici = document.createElement('div'); e.className = 'ici lc-ici'; e.setAttribute('aria-hidden', 'true'); e.hidden = true; e.innerHTML = '<b>Commence ici</b><span></span>'; document.body.appendChild(e); }
-  const e = LC.ici, c = UI.ecran === 'lecons' && !LC.agi && !GUIDE.on ? $('lc-fiche').querySelector('.lc-opt, .lc-champs input, .lc-tache') : null;
+  const e = LC.ici, c = UI.ecran === 'lecons' && !LC.agi && !GUIDE.on ? ['.lc-opt', '.lc-champs input', '.lc-tache'].map(s => $('lc-fiche').querySelector(s)).find(Boolean) : null;
   if (!c || !c.offsetWidth) { e.hidden = true; return; }
   const b = c.getBoundingClientRect(), g = LC.gauche, t = c.classList.contains('lc-opt') ? 'réponds d’abord' : c.tagName === 'INPUT' ? 'écris ton résultat' : 'fais ce geste';
   e.hidden = false; e.classList.toggle('lc-ga', !g); if (e.lastChild.textContent !== t) e.lastChild.textContent = t;

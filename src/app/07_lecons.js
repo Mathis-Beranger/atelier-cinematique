@@ -163,7 +163,7 @@ const MISSIONS = {
       learn: v => `Le ± de l’arccosinus donne les <b>deux solutions du MGI</b> : (θ₁ ; θ₂) = <b>(${solMGI(v, 1).map(x => msD(x) + '°').join('\u00a0;\u00a0')})</b> et <b>(${solMGI(v, -1).map(x => msD(x) + '°').join('\u00a0;\u00a0')})</b>. Pour vérifier, remets-les dans le MGD : tu retombes sur ${msTriplet([v.x, v.y])}. Le robot est sur la première, le fantôme montre l’autre.` },
     { id: 'limite', t: 'Trouve la limite', view: 'dessus', pan: 'm x', k: 'L’espace de travail s’arrête là où le bras est tendu : c’est une singularité.',
       task: 'Affiche l’<b>Espace de travail</b> (panneau Montrer), puis éloigne l’outil de la base jusqu’à ce que le robot ne suive plus.',
-      ask: { q: 'Jusqu’où l’outil peut-il aller ?', opts: ['200 mm', '350 mm', '500 mm'], ok: 1, why: 'Bras tendu, les longueurs s’ajoutent : 200 + 150 = 350 mm.' },
+      ask: { q: msDon('Le bras mesure 200 mm, l’avant-bras 150 mm.', 'Jusqu’à quelle distance de la base l’outil peut-il aller ?'), opts: ['200 mm', '350 mm', '500 mm'], ok: 1, why: 'Bras tendu, les longueurs s’ajoutent : 200 + 150 = 350 mm.' },
       check: R => showWS && (Math.abs(R.q[1]) < 3 || (R.mode === 'op' && /Trop loin/.test(R.err || ''))),
       live: R => !showWS ? 'Clique « Espace de travail », dans le panneau Montrer.' : `Distance base – outil : <b>${frInt(Math.hypot(...tipOf(R)))} mm</b>`,
       hint: 'Glisse le point orange bien au-delà de la zone colorée, ou pousse X à fond dans Placer l’outil.',
