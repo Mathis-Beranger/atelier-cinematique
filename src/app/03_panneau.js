@@ -185,7 +185,9 @@ desk.addEventListener('pointerleave', () => { hot = null; if (hoverCfg) { hoverC
 desk.addEventListener('focusin', e => { const r = e.target.closest('.row'); if (r && cur.mode === 'joint' && r.dataset.i !== undefined) hot = +r.dataset.i; });
 desk.addEventListener('focusout', () => { hot = null; });
 desk.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b || playing) return;
+  const b = e.target.closest('button'); if (b && b.id === 'prgrun' && playing && playing.prog) { if (e.detail < 2) prgStop(cur); return; }      // « Arrêter » ; le second clic d'un double-clic sur « Exécuter » n'arrête rien
+  if (b && b.id === 'prgau') { estopToggle(cur); return; }
+  if (!b || playing) return;
   const R = cur;
   if (b.id === 'par-reset') { R.pDraft = { ...R.origin }; flushParams(R); return; }
   if (b.dataset.jd) return;                                           // flèches du pilotage en vitesse : gérées à l'appui (pointerdown), pas au clic
@@ -205,7 +207,7 @@ desk.addEventListener('click', e => {
   if (b.dataset.pdel !== undefined) { prgAvant(R); progOf(R).splice(+b.dataset.pdel, 1); R.prgVer++; prgSave(R); R.prgBad = -1; R.prgMsg = null; refresh(); return; }
   if (b.id === 'prgrun') { runProg(R); return; }
   if (b.dataset.prgundo !== undefined) { prgUndo(R); return; }
-  if (b.id === 'prgclr') { prgAvant(R); R.progs[pkey(R)] = []; R.ptN[pkey(R)] = 0; R.prgVer++; R.prgBad = -1; prgSave(R); R.prgMsg = { text: 'Programme effacé. <button type="button" class="link" data-prgundo="">Annuler</button>' }; R.traces = R.traces.filter(t => t.kind !== 'P'); rebuildTraces(R); refresh(); return; }
+  if (b.id === 'prgclr') { R.prgFoc = 'prgundo'; prgAvant(R); R.progs[pkey(R)] = []; R.ptN[pkey(R)] = 0; R.prgVer++; R.prgBad = -1; prgSave(R); R.prgMsg = { text: 'Programme effacé. <button type="button" class="link" data-prgundo="">Annuler</button>' }; R.traces = R.traces.filter(t => t.kind !== 'P'); rebuildTraces(R); refresh(); return; }
   if (b.classList.contains('chip')) { R.cfg = { ...R.cfg, [b.dataset.key]: +b.dataset.v }; solveCurrent(R); R.msg = null; refresh(); return; }
   if (b.dataset.seg !== undefined) { R.seg = +b.dataset.seg; refresh(); return; }
 });

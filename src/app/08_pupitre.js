@@ -61,16 +61,22 @@ function pgRxyz(R, h) {
   return h.replace(/\bA = ([^,°]*°), B = ([^,°]*°), C = ([^,°]*°)/g, 'Rx = $3, Ry = $2, Rz = $1').replace(/\bB = ([^,°]*°), C = ([^,°]*°)/g, 'Rx = $2, Ry = $1')
     .replace(/\bA = (?=[^°]*°)/g, 'Rz = ').replace(/\bB = (?=[^°]*°)/g, 'Ry = ').replace(/\bC = (?=[^°]*°)/g, 'Rx = ');
 }
+// Bouton principal : « Exécuter », et « Arrêter » pendant le cycle (syncPrgUI)
+const PG_LIRE = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M3 1.6v10.8L12 7z" fill="currentColor"/></svg>Exécuter', PG_STOP = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><rect x="2" y="2" width="10" height="10" rx="1.6" fill="currentColor"/></svg>Arrêter';
+// Arrêt d'urgence, à côté : le même que le bouton rouge de la scène, mais au clavier aussi. Un second appui réarme, comme « Réarmer » dans l'alerte
+const PG_AU = '<button type="button" class="pg-au" id="prgau" aria-pressed="false" aria-label="Arrêt d’urgence" title="Arrêt d’urgence : tout s’arrête, et rien ne bouge plus avant de réarmer"><svg aria-hidden="true" width="26" height="24" viewBox="0 0 26 24"><path d="M3 11.6C3 6.4 7.4 3.4 13 3.4s10 3 10 8.2c0 .9-.6 1.4-1.4 1.4H4.4C3.6 13 3 12.5 3 11.6z" fill="var(--bad)"/><path d="M9.6 14.6h6.8v3H9.6zM4.6 18.6h16.8v2.2H4.6z" fill="currentColor"/></svg></button>';
+// Action de l'outil, lisible seule : « Fermer la pince » (« Fermer » pouvait se lire « fermer le panneau »)
+const pgActe = (t, a) => t === TOOLS.grip ? a + ' la pince' : a;
 const drawerHTML = R => {
   const t = actsOf(R);
   return `<div class="tete"><div><h2>Programme</h2><p>${R.wk ? 'du poste' : 'sans poste'}</p></div><button type="button" class="ico petit" id="prgtog" aria-controls="prgbox" aria-expanded="${prgOpen}" aria-label="${prgOpen ? 'Replier' : 'Déplier'} les lignes du programme" title="${prgOpen ? 'Replier' : 'Déplier'} les lignes du programme">${PG_PLI}</button><button type="button" class="ico petit" id="prgx" aria-label="Fermer le programme" title="Fermer le programme">${PG_X}</button></div>
-  <button type="button" class="pg-lire" id="prgrun"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M3 1.6v10.8L12 7z" fill="currentColor"/></svg>Exécuter</button>
+  <div class="pg-cmd"><button type="button" class="pg-lire" id="prgrun">${PG_LIRE}</button>${PG_AU}</div>
   <p class="pg-sum" id="prgsum"></p>
   <p class="pg-msg" id="prgmsg" aria-live="polite"></p>
   <div class="dw-body" id="prgbox">
     <div class="pg-chrono" id="chrono" aria-label="Chronogramme du dernier cycle"></div>
     <ol class="pg-lignes" id="prglist" aria-label="Lignes du programme"></ol>
-    <div class="pg-plus" role="group" aria-label="Ajouter une ligne à la fin"><span>Ajouter</span><button type="button" class="pg-b q" data-add="J" title="Enregistre la pose actuelle comme un nouveau point, atteint par MoveJ">MoveJ</button><button type="button" class="pg-b x" data-add="L" title="Enregistre la pose actuelle comme un nouveau point, atteint par MoveL">MoveL</button>${t ? `<button type="button" class="pg-b" data-add="G" title="Ajoute l’action de l’outil : ${t.on}">${t.on}</button><button type="button" class="pg-b" data-add="O" title="Ajoute l’action de l’outil : ${t.off}">${t.off}</button>` : ''}</div>
+    <div class="pg-plus${t === TOOLS.grip ? ' deux' : ''}" role="group" aria-label="Ajouter une ligne à la fin"><span>Ajouter</span><button type="button" class="pg-b q" data-add="J" title="Enregistre la pose actuelle comme un nouveau point, atteint par MoveJ">MoveJ</button><button type="button" class="pg-b x" data-add="L" title="Enregistre la pose actuelle comme un nouveau point, atteint par MoveL">MoveL</button>${t ? `<button type="button" class="pg-b" data-add="G" title="Ajoute l’action de l’outil : ${pgActe(t, t.on)}">${pgActe(t, t.on)}</button><button type="button" class="pg-b" data-add="O" title="Ajoute l’action de l’outil : ${pgActe(t, t.off)}">${pgActe(t, t.off)}</button>` : ''}</div>
     <div class="pg-pied"><button type="button" class="pg-b" id="pg-pad" aria-pressed="false" title="La télécommande : pour placer le robot avant d’enregistrer un point">Télécommande</button><button type="button" class="link" id="prgundo" data-prgundo="" title="Revenir au programme d’avant la dernière modification (Ctrl + Z)">Annuler</button><button type="button" class="link" id="prgclr">Tout effacer</button></div>
     <p class="foldnote">Place le robot (glisse le point orange, ou ouvre la télécommande), puis « MoveJ » ou « MoveL » : la pose actuelle devient un nouveau point, ajouté à la fin. Le robot les enchaîne dans l’ordre, en s’arrêtant à chacun. MoveJ pour les grands déplacements dans le vide, MoveL pour approcher et quitter une pièce en ligne droite. ⤳ place le robot sur un point, ↻ le remplace par la pose actuelle. Le profil de vitesse (Trapèze ou Triangle) se règle dans Plus › Pupitre complet › Vitesse, le même que pour la trajectoire A → B. Le chronogramme montre le dernier cycle : une case par ligne, large comme sa durée.</p>
   </div>`;
@@ -93,16 +99,22 @@ function syncPrgUI(R) {
   const P = progOf(R), busy = !!playing, key = [pkey(R), R.prgVer, R.prgCur, R.prgBad, busy].join('|');
   if (R.prgKey !== key || R.prgEl !== $('prglist')) {             // liste neuve (pupitre reconstruit) ou programme modifié
     R.prgKey = key; R.prgEl = $('prglist');
+    // Liste redessinée : le clavier reste sur le même bouton de la même ligne (ligne supprimée : sur la suivante, qui a pris sa place)
+    const fa = document.activeElement, fk = $('prglist').contains(fa) && ['pgo', 'pmod', 'pdel'].find(k => fa.dataset[k] !== undefined), fi = fk ? +fa.dataset[fk] : -1;
     $('prglist').innerHTML = P.length ? P.map((L, i) => {
       const mv = !!L.p, kc = L.k === 'J' ? 'q' : L.k === 'L' ? 'x' : 'a', nm = mv ? (L.k === 'J' ? 'MoveJ' : 'MoveL') : lineText(R, L);
       return `<li class="${kc}${i === R.prgCur ? ' cur' : ''}${i === R.prgBad ? ' bad' : ''}"${i === R.prgCur ? ' aria-current="step"' : ''}><span class="n">${i + 1}</span><span class="c"><b>${nm}</b>${mv ? ` ${L.p.name}<small>${prgCoords(R, L.p)}</small>` : ''}</span><span class="pw">${mv ? `<button type="button" data-pgo="${i}" title="Placer le robot sur ${L.p.name} (sans trajectoire)" aria-label="Aller à ${L.p.name}" ${busy ? 'disabled' : ''}>⤳</button><button type="button" data-pmod="${i}" title="Remplacer ${L.p.name} par la pose actuelle" aria-label="Remplacer ${L.p.name}" ${busy ? 'disabled' : ''}>↻</button>` : ''}<button type="button" data-pdel="${i}" title="Supprimer la ligne ${i + 1}" aria-label="Supprimer la ligne ${i + 1}" ${busy ? 'disabled' : ''}>×</button></span></li>`;
     }).join('') : '<li class="vide">Programme vide. Place le robot, puis ajoute un point : MoveJ ou MoveL.</li>';
+    if (fk) { const l = $('prglist').children[Math.min(fi, P.length - 1)], b = P.length && l ? l.querySelector(`[data-${fk}]`) || l.querySelector('[data-pdel]') : document.querySelector('#drawer [data-add]'); if (b) b.focus({ preventScroll: true }); if (b && l) l.scrollIntoView({ block: 'nearest' }); }
     // la ligne en cours reste visible : la liste défile toute seule pendant l'exécution
     const ol = $('prglist'), c = ol.querySelector('li.cur'); if (c && busy && ol.clientHeight) { const y = c.offsetTop - ol.offsetTop; if (y < ol.scrollTop || y + c.offsetHeight > ol.scrollTop + ol.clientHeight) ol.scrollTop = y - (ol.clientHeight - c.offsetHeight) / 2; }
     $('chrono').innerHTML = chronoHTML(R);
   }
   qa('[data-add]').forEach(b => { b.disabled = busy; });
-  $('prgrun').disabled = busy || !P.length; $('prgclr').disabled = busy || !P.length; $('prgundo').disabled = busy || !(R.prgHist[pkey(R)] || []).length;
+  const run = $('prgrun'), cycle = busy && playing.prog && playing.R === R; if (!!run._arret !== cycle) { run._arret = cycle; run.innerHTML = cycle ? PG_STOP : PG_LIRE; run.title = cycle ? 'Arrête le cycle, le robot reste où il est (Échap)' : ''; }
+  $('prgau').setAttribute('aria-pressed', !!R.estop);
+  run.disabled = busy && !cycle || !P.length; $('prgclr').disabled = busy || !P.length; $('prgundo').disabled = busy || !(R.prgHist[pkey(R)] || []).length;
+  if (R.prgFoc) { $(R.prgFoc).focus({ preventScroll: true }); R.prgFoc = null; }      // « Tout effacer » vient de se griser : le clavier passe à « Annuler »
   const pd = $('pg-pad'); if (pd) pd.setAttribute('aria-pressed', document.body.classList.contains('padon'));
   const C = chronoOf(R), sum = P.length ? `${P.length} ligne${P.length > 1 ? 's' : ''}${C ? C.bad >= 0 ? ` · dernier essai arrêté ligne <b>${C.bad + 1}</b>` : ` · dernier cycle <b>${fr(C.T, 1)} s</b> en ${PROFILES[C.prof]}` : ''}` : '';
   if ($('prgsum').innerHTML !== sum) $('prgsum').innerHTML = sum;
@@ -153,7 +165,7 @@ function gripFin(R) {
 // Pièce lâchée : l'état passe tout de suite à son appui ; l'affichage (syncPieces) la fait rejoindre depuis là où elle était tenue
 function wkDrop(o, rest) { Object.assign(o, rest, { held: false, rel: null }); }
 function runProg(R) {
-  if (R.estop) { R.prgMsg = { bad: true, text: '<b>Arrêt d’urgence enclenché</b> : réarme-le en cliquant sur le bouton rouge du pupitre.' }; refresh(); return; }
+  if (R.estop) { R.prgMsg = { bad: true, text: '<b>Arrêt d’urgence enclenché</b> : choisis « Réarmer » dans l’alerte, ou appuie de nouveau sur le bouton rouge.' }; refresh(); return; }
   const P = progOf(R);
   if (!P.length) { R.prgMsg = { bad: true, text: 'Le programme est vide.' }; refresh(); return; }
   const c = compileProg(R, P), law = progLaw(R, c.steps, profile), qs = [R.q.slice()];
@@ -164,6 +176,16 @@ function runProg(R) {
   R.prgBad = -1; R.prgWhy = []; R.prgAvis = c.avis; R.prgMsg = null; R.gripMsg = null; R.gripFx = null; R.hitStop = null;
   play(R, makeTrace(R, qs, 'P', 'Programme', law, others, c.fail ? { t: 1, msg: c.fail.msg, li: c.fail.li, hit: c.fail.hit, p: c.fail.p } : null));
   Object.assign(playing, { prog: true, ev: 0, si: -1, pince: null });      // si = −1 : une action en première ligne part à t = 0
+  refresh();                                                   // le bouton dit « Arrêter » tout de suite, et garde le clavier
+}
+// « Arrêter » : arrêt simple. Le cycle se termine là où il en est, le robot garde sa posture et la main revient tout de suite : rien à réarmer (l'arrêt d'urgence, lui, bloque tout).
+// Comme lui, il coupe ce qui coule, chauffe ou tourne ; la pince et la ventouse gardent leur pièce.
+function prgStop(R) {
+  if (!playing || playing.R !== R || !playing.prog) return;
+  const i = Math.max(0, R.prgCur); prgPince(R, playing, Infinity); if (TRACE[toolOf(R)] || toolOf(R) === 'screw') R.grip = 0;
+  playing = null; R.prgCur = -1; R.prgChrono = null; R.qv = null; cibleSuit(R); R.err = null;      // pas de chronogramme : ce cycle n'a pas eu lieu en entier
+  R.prgMsg = { text: `<b>Programme arrêté</b> à la ligne ${i + 1}. Le robot reste où il est. Pour recommencer : ${R.wk ? 'Remettre à zéro, puis Exécuter' : 'Exécuter, il repart de la ligne 1'}.` };
+  refresh();
 }
 // Pendant la lecture : actions de l'outil à leur instant, cordon de colle (dense : un point par échantillon de la loi horaire, quelle que soit la cadence d'affichage)
 function prgTick(R, P, upto) {
@@ -243,7 +265,7 @@ function wkDemo(R) {
   if (D.err) { R.prgMsg = { bad: true, text: `Programme exemple incomplet : ${D.err}` }; return; }
   const avant = progOf(R).length; if (avant) prgAvant(R);
   R.progs[pkey(R)] = D.lines; R.ptN[pkey(R)] = D.lines.filter(L => L.p).length; R.prgVer++; prgOpen = true; prgSave(R);
-  R.prgMsg = { text: `<b>Programme exemple chargé</b> : ${D.lines.length} lignes. Lance-le avec Exécuter, puis modifie-le (vitesse, points, ordre) pour gagner du temps de cycle.${avant ? ' <button type="button" class="link" data-prgundo="">Reprendre mon programme</button>' : ''}` };
+  R.prgMsg = { text: `<b>Programme exemple chargé</b> : ${D.lines.length} lignes. Exécuter le lance. Ensuite : ↻ remplace un point, × enlève une ligne, un ajout va à la fin. La vitesse est dans Plus › Pupitre complet.${avant ? ' <button type="button" class="link" data-prgundo="">Reprendre mon programme</button>' : ''}` };
   buildPanel(R);
 }
 // Nombre d'ateliers réussis du robot
@@ -271,19 +293,26 @@ function wkHTML(R, goals) {
 function wkGoalsHTML(W, goals) {
   if (!goals.length) return '';
   const n = goals.filter(g => g.ok).length, r = W.ran;
-  return `<div class="pg-obj-h"><b>Objectifs</b><span>${n} sur ${goals.length}</span></div><div class="pg-barre" aria-hidden="true"><i style="width:${n / goals.length * 100}%"></i></div><ul class="pg-buts">${goals.map(g => `<li class="${g.ok ? 'ok' : ''}"><i aria-hidden="true">${g.ok ? PG_COCHE : ''}</i><span>${g.t}</span></li>`).join('')}</ul>`
+  return `<div class="pg-obj-h"><b>Objectifs</b><span>${n} sur ${goals.length}</span></div><div class="pg-barre" aria-hidden="true"><i style="width:${n / goals.length * 100}%"></i></div><ul class="pg-buts">${goals.map(g => `<li class="${g.ok ? 'ok' : ''}"><i aria-hidden="true">${g.ok ? PG_COCHE : ''}</i><span>${g.t}</span>${g.ok ? '<span class="vh">, atteint</span>' : ''}</li>`).join('')}</ul>`
     + (r && Number.isFinite(r.T) ? `<div class="pg-cycle"><span>Dernier cycle</span><b>${fr(r.T, 1)} s</b><span class="${r.ok ? 'ok' : 'bad'}">${r.ok ? 'sans erreur' : 'avec erreurs : voir le programme'}</span></div>` : '');
 }
 function updateWorkshop(R) {
   const W = R.wk, now = performance.now();
   let goals = R.wkGoals || [];
   if (W && (!playing || now - (R.wkGt || 0) > 250)) { R.wkGt = now; goals = R.wkGoals = W.def.goals(R, W); }
+  if (W && !playing) {      // un objectif de plus : dit aussi à qui ne voit pas la coche (pas à l'ouverture du poste, ni quand les pièces sont remises ; après un cycle, une fois pour toutes)
+    const n = goals.filter(g => g.ok).length, d = W.dits, neufs = d && n > d.filter(Boolean).length ? goals.filter((g, i) => g.ok && !d[i]) : []; W.dits = goals.map(g => g.ok);
+    if (neufs.length) annoncer(n === goals.length ? `Poste réussi : ${n > 1 ? n + ' objectifs sur ' + n : 'objectif atteint'}.` : `Objectif atteint : ${neufs.map(g => g.t).join(' ; ')}. ${n} sur ${goals.length}.`);
+  }
   if (W && !playing && goals.length && goals.every(g => g.ok) && !W.done) {
     W.done = true; const l = WK_DONE[R.id] = WK_DONE[R.id] || []; if (!l.includes(W.def.id)) l.push(W.def.id);
     memoriser('atelier2-wk', JSON.stringify(WK_DONE));
   }
   const key = ['wk', R.id, W ? W.def.id : '-', W && W.done, W && W.help, wkCount(R)].join('|');
-  if (key !== msKey) { msKey = key; if (W) W.liveH = null; $('mission').innerHTML = wkHTML(R, goals); }
+  if (key !== msKey) { msKey = key; if (W) W.liveH = null;
+    // Fiche redessinée : le clavier retrouve le même bouton ; un poste qu'on ouvre : la flèche de retour ; un poste qu'on quitte : sa carte dans la liste
+    const m = $('mission'), a = m.contains(document.activeElement) ? document.activeElement : null, id = a && a.id, i = a && W ? -1 : WORKS[R.id].findIndex(d => d.id === UI.wkVu); m.innerHTML = wkHTML(R, goals); UI.wkVu = W ? W.def.id : null;
+    if (a) { const f = id && $(id) || (W ? id === 'wk-help' && $('wk-prgtog') || $('wk-back') : m.querySelector(`[data-wk="${Math.max(0, i)}"]`)); if (f) f.focus({ preventScroll: true }); } }
   else if (W) { const g = wkGoalsHTML(W, goals); if (W.goalsH !== g) { W.goalsH = g; $('wk-goals').innerHTML = g; } }
   const live = $('ms-live'); if (live && W) { const h = pgRxyz(R, W.def.live(R, W)); if (W.liveH !== h) { W.liveH = h; live.innerHTML = h; } }
 }

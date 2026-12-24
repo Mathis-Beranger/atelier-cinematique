@@ -44,6 +44,8 @@ body.padon[data-ecran="programme"] #band .col.col-d{display:flex} body.padon[dat
 /* Le programme */
 #pg-prog{--c:var(--b);--ct:var(--bt)} #pg-prog .tete .ico+.ico{margin-left:-2px} #pg-prog .tete>div{flex:1}
 .pg-lire{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;height:42px;margin-top:8px;border:0;border-radius:13px;background:var(--plein);color:var(--surplein);font:650 14.5px/1 Inter,system-ui,sans-serif;cursor:pointer;transition:transform .2s,opacity .2s}
+.pg-cmd{display:flex;gap:6px;margin-top:8px} .pg-cmd .pg-lire{flex:1;margin-top:0}
+.pg-au{flex:none;display:grid;place-items:center;width:46px;padding:0;border:0;border-radius:13px;background:var(--creux);color:var(--n);cursor:pointer;transition:background .18s} .pg-au:hover{background:var(--l)} .pg-au[aria-pressed="true"]{background:color-mix(in srgb,var(--bad) 24%,transparent);box-shadow:inset 0 0 0 2px var(--bad)}
 .pg-lire:hover:not(:disabled){opacity:.9} .pg-lire:active:not(:disabled){transform:scale(.98)} .pg-lire:disabled{opacity:.4;cursor:default}
 #prgtog svg{transition:transform .2s} #prgtog[aria-expanded="false"] svg{transform:rotate(180deg)} :is(.pg-sum,.pg-chrono):empty{display:none}
 #pg-prog .pg-sum{padding:7px 6px 0;font-size:12.5px;line-height:1.35;color:var(--n2)} .pg-sum b{color:var(--n);font-weight:650}
@@ -57,9 +59,9 @@ body.padon[data-ecran="programme"] #band .col.col-d{display:flex} body.padon[dat
 .pg-lignes .n{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font:650 12px/1 "Chiffres",Inter,system-ui,sans-serif;color:var(--ct);background:color-mix(in srgb,var(--c) 17%,transparent)}
 .pg-lignes .c{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .pg-lignes .c b{font-weight:600} .pg-lignes small{display:block;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--n2)}
 .pg-lignes li.cur{background:var(--f2);box-shadow:0 0 0 .5px rgba(18,28,44,.12),0 7px 16px -9px rgba(18,28,44,.42)} .pg-lignes li.cur .n{background:var(--c);color:#fff} .pg-lignes li.bad{box-shadow:inset 0 0 0 1.5px var(--bad)}
-.pg-lignes .pw{display:flex;gap:0} .pg-lignes .pw button{width:24px;height:28px;padding:0;border:0;border-radius:8px;background:none;color:var(--n2);font-size:14px;line-height:1;cursor:pointer;opacity:.6} .pg-lignes li:hover .pw button,.pg-lignes .pw button:focus-visible{opacity:1} .pg-lignes .pw button:hover:not(:disabled){background:var(--creux);color:var(--n)} .pg-lignes .pw button:disabled{opacity:.3;cursor:default}
+.pg-lignes .pw{display:flex;gap:0} .pg-lignes .pw button{width:24px;height:28px;padding:0;border:0;border-radius:8px;background:none;color:var(--n2);font-size:14px;line-height:1;cursor:pointer;opacity:.85} .pg-lignes li:hover .pw button,.pg-lignes .pw button:focus-visible{opacity:1} .pg-lignes .pw button:hover:not(:disabled){background:var(--creux);color:var(--n)} .pg-lignes .pw button:disabled{opacity:.3;cursor:default}
 .pg-lignes li.vide{display:block;padding:8px 6px;color:var(--n2);font-size:13px}
-.pg-plus{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:9px} .pg-plus>span{flex:1 1 100%;padding:0 6px;font-size:12.5px;font-weight:600;color:var(--n2)} .pg-plus .pg-b{flex:1 1 auto}
+.pg-plus{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:9px} .pg-plus>span{flex:1 1 100%;padding:0 6px;font-size:12.5px;font-weight:600;color:var(--n2)} .pg-plus .pg-b{flex:1 1 auto} .pg-plus.deux .pg-b{flex-basis:42%}
 .pg-pied{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px} #pg-prog .pg-pied .link{margin:0 4px 0 0;color:var(--n2);font-size:12.5px} #pg-prog .pg-pied .link:disabled{opacity:.45}
 #pg-prog details.why{margin:6px 4px 0;font-size:12.5px;color:var(--n2)} #pg-prog details.why summary{cursor:pointer;font-weight:600} #pg-prog .foldnote{margin-top:4px;font-size:12.5px;line-height:1.45}
 :root[data-theme="dark"] :is(.pg-b[aria-pressed="true"],.pg-poste:hover,.pg-lignes li.cur){box-shadow:inset 0 0 0 1px var(--bord)}
@@ -72,4 +74,4 @@ body.padon[data-ecran="programme"] #band .col.col-d{display:flex} body.padon[dat
   #side.pg-fiche{margin:0 8px;flex:none} .pg-lignes{max-height:none;overflow:visible}
   body.padon[data-ecran="programme"] #band .col.col-d{display:contents}
 }
-body.leger :is(.pg-b,.pg-poste,.pg-lire,.pg-barre i,#prgtog svg){transition:none}
+body.leger :is(.pg-b,.pg-poste,.pg-lire,.pg-au,.pg-barre i,#prgtog svg){transition:none}
