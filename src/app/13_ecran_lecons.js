@@ -50,6 +50,7 @@ function lcBilanHTML(R, list) {
   return `<div class="tete"><div><h2>Parcours terminé</h2><p>${R.name} · ${pl(F.size, 'leçon', 'faite')} sur ${list.length}${Q.length ? `<br>${pl(Q.length - nq, 'question')} sur ${Q.length} juste${Q.length - nq > 1 ? 's' : ''} du premier coup` : ''}</p></div></div>`
     + groupe(0, 'À revoir', LC_REVOIR, 't') + (nr ? `<button type="button" class="lc-suite" id="lc-revoir">${nr > 1 ? `Revoir ces ${nr} questions` : 'Revoir cette question'}</button>` : L[2].length ? '<p class="lc-avis ok"><b>Plus rien à revoir.</b> Les questions ratées sont maintenant justes.</p>' : '')
     + groupe(4, 'Pas encore fait', '', 't') + (NEXT[R.id] ? `<button type="button" class="${nr ? 'lc-autre large' : 'lc-suite'}" data-go="${NEXT[R.id]}">Passer au ${byId[NEXT[R.id]].name}</button>` : '')
+    + '<button type="button" class="lc-autre large" data-cr="">Mon compte rendu</button>'
     + groupe(1, 'Juste du premier coup', LC_COCHE, 'k') + groupe(2, 'Juste après révision', LC_COCHE, 'k') + groupe(3, L[1].length + L[2].length + nr ? 'Fait sur le robot' : 'À retenir', '', 'k')
     + (LC.tout !== R.id ? '<button type="button" class="lc-autre large" id="lc-tout">Recommencer le parcours</button>'
       : `<div class="lc-conf" role="group" aria-labelledby="lc-conf"><p id="lc-conf"><b>Tout effacer ?</b> Les leçons faites et tes réponses sur ce robot seront perdues.</p><div><button type="button" class="lc-autre" id="lc-tout-non">Garder</button><button type="button" class="lc-autre" id="lc-tout-oui">Effacer</button></div></div>`);
