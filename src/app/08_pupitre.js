@@ -4,21 +4,45 @@
 // Un programme par contexte : le travail libre ('libre') et chaque atelier ont le leur. R.prgVer change à chaque modification (liste et repères 3D à refaire).
 let prgOpen = false, prgShow = false;      // prgOpen : lignes du programme dépliées ; prgShow : programme affiché sur la scène
 const PRG_MAX = 80;
-ROBOTS.forEach(R => Object.assign(R, { progs: {}, ptN: {}, tab: 'wk', wk: null, wkState: {}, wkRan: null, gripMsg: null, gripFx: null, prgMsg: null, prgCur: -1, prgBad: -1, prgVer: 0, prgWhy: [], dip: null, dipD: 0.32, cmdT: 9, vide: 0, broche: 0, arc: 0, arcT: 0, hitT: 0, gripW: 0 }));
+ROBOTS.forEach(R => Object.assign(R, { progs: {}, ptN: {}, tab: 'wk', wk: null, wkState: {}, wkRan: null, gripMsg: null, gripFx: null, prgMsg: null, prgCur: -1, prgBad: -1, prgVer: 0, prgHist: {}, prgWhy: [], dip: null, dipD: 0.32, cmdT: 9, vide: 0, broche: 0, arc: 0, arcT: 0, hitT: 0, gripW: 0 }));
 R2.tool0 = R3.tool0 = 'pen'; SCARA.tool0 = R6.tool0 = 'grip'; DELTA.tool0 = null;
 [R2, R3, R6, DELTA].forEach(R => { R.grip = 0; R.gripV = 0; });
 const WK_DONE = (() => { try { return JSON.parse(localStorage.getItem('atelier2-wk')) || {}; } catch (e) { return {}; } })();
 const pkey = R => R.wk ? R.wk.def.id : 'libre';
-const progOf = R => R.progs[pkey(R)] || (R.progs[pkey(R)] = []);
+const progOf = R => { const k = pkey(R); return R.progs[k] || (R.progs[k] = prgLire(R, k)); };
+// Programmes de l'élève, gardés au rechargement ('atelier2-prog') : par robot et par contexte, le nombre de points déjà nommés (n) et les lignes (l : action, posture et nom du point).
+// Un programme est relu quand on ouvre son contexte ; la pose de chaque point est recalculée par le MGD, et une ligne abîmée est laissée de côté.
+const PRG_MEM = (() => { try { const o = JSON.parse(localStorage.getItem('atelier2-prog')); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } })();
+function prgLire(R, k) {
+  const M = PRG_MEM[R.id] && PRG_MEM[R.id][k]; if (!M || !Array.isArray(M.l)) return [];
+  const P = M.l.slice(0, PRG_MAX).map((L, i) => {
+    if (!L || !/^[JLGO]$/.test(L.k)) return null; if (L.k === 'G' || L.k === 'O') return { k: L.k };
+    const q = Array.isArray(L.q) && L.q.length === R.joints.length && L.q.every((v, j) => Number.isFinite(v) && v >= R.joints[j].min - 1e-6 && v <= R.joints[j].max + 1e-6) ? L.q.slice() : null, f = q && R.fk(q);
+    return f && !f.err ? { k: L.k, p: { q, op: f.op.slice(), cfg: R.detectCfg(q), tip: f.tip.slice(), name: /^P\d{1,4}$/.test(L.nom) ? L.nom : 'P' + (i + 1) } } : null;
+  }).filter(Boolean);
+  R.ptN[k] = Math.max(M.n | 0, ...P.map(L => L.p ? +L.p.name.slice(1) : 0)); return P;
+}
+function prgSave(R) {
+  const k = pkey(R), P = progOf(R), M = PRG_MEM[R.id] = PRG_MEM[R.id] || {};
+  if (P.length) M[k] = { n: R.ptN[k] || 0, l: P.map(L => L.p ? { k: L.k, q: L.p.q, nom: L.p.name } : { k: L.k }) }; else delete M[k];
+  memoriser('atelier2-prog', JSON.stringify(PRG_MEM));
+}
+// « Annuler » : les vingt derniers états du programme, contexte par contexte. prgAvant se met juste avant chaque modification, prgSave juste après.
+function prgAvant(R) { const k = pkey(R), H = R.prgHist[k] = R.prgHist[k] || []; H.push({ l: progOf(R).map(L => ({ ...L })), n: R.ptN[k] || 0 }); if (H.length > 20) H.shift(); }
+function prgUndo(R) {
+  const k = pkey(R), H = R.prgHist[k], h = H && H.pop(); if (!h || playing) { if (h) H.push(h); return false; }
+  R.progs[k] = h.l; R.ptN[k] = h.n; R.prgVer++; R.prgBad = -1; R.prgMsg = { text: `Annulé : le programme a de nouveau ${h.l.length} ligne${h.l.length > 1 ? 's' : ''}.` };
+  R.traces = R.traces.filter(t => t.kind !== 'P'); rebuildTraces(R); prgSave(R); refresh(); return true;
+}
 const prgPoint = (R, name) => { const f = fkOK(R, R.q); return f.err ? null : { q: R.q.slice(), op: f.op.slice(), cfg: R.detectCfg(R.q), tip: f.tip.slice(), name }; };
 function prgAdd(R, k) {
   const P = progOf(R), key = pkey(R);
   if (P.length >= PRG_MAX) { R.prgMsg = { bad: true, text: `Programme plein (${PRG_MAX} lignes).` }; return; }
   if (k === 'J' || k === 'L') {
     const p = prgPoint(R, 'P' + ((R.ptN[key] || 0) + 1)); if (!p) { R.prgMsg = { bad: true, text: 'Posture impossible : pas de point enregistré.' }; return; }
-    R.ptN[key] = (R.ptN[key] || 0) + 1; P.push({ k, p });
-  } else P.push({ k });
-  R.prgMsg = null; R.prgBad = -1; R.prgVer++;
+    prgAvant(R); R.ptN[key] = (R.ptN[key] || 0) + 1; P.push({ k, p });
+  } else { prgAvant(R); P.push({ k }); }
+  R.prgMsg = null; R.prgBad = -1; R.prgVer++; prgSave(R);
 }
 // Coordonnées d'un point, telles que le pupitre les affiche
 function prgCoords(R, p) {
@@ -47,7 +71,7 @@ const drawerHTML = R => {
     <div class="pg-chrono" id="chrono" aria-label="Chronogramme du dernier cycle"></div>
     <ol class="pg-lignes" id="prglist" aria-label="Lignes du programme"></ol>
     <div class="pg-plus" role="group" aria-label="Ajouter une ligne à la fin"><span>Ajouter</span><button type="button" class="pg-b q" data-add="J" title="Enregistre la pose actuelle comme un nouveau point, atteint par MoveJ">MoveJ</button><button type="button" class="pg-b x" data-add="L" title="Enregistre la pose actuelle comme un nouveau point, atteint par MoveL">MoveL</button>${t ? `<button type="button" class="pg-b" data-add="G" title="Ajoute l’action de l’outil : ${t.on}">${t.on}</button><button type="button" class="pg-b" data-add="O" title="Ajoute l’action de l’outil : ${t.off}">${t.off}</button>` : ''}</div>
-    <div class="pg-pied"><button type="button" class="pg-b" id="pg-pad" aria-pressed="false" title="La télécommande : pour placer le robot avant d’enregistrer un point">Télécommande</button><button type="button" class="link" id="prgclr">Tout effacer</button></div>
+    <div class="pg-pied"><button type="button" class="pg-b" id="pg-pad" aria-pressed="false" title="La télécommande : pour placer le robot avant d’enregistrer un point">Télécommande</button><button type="button" class="link" id="prgundo" data-prgundo="" title="Revenir au programme d’avant la dernière modification (Ctrl + Z)">Annuler</button><button type="button" class="link" id="prgclr">Tout effacer</button></div>
     <p class="foldnote">Place le robot (glisse le point orange, ou ouvre la télécommande), puis « MoveJ » ou « MoveL » : la pose actuelle devient un nouveau point, ajouté à la fin. Le robot les enchaîne dans l’ordre, en s’arrêtant à chacun. MoveJ pour les grands déplacements dans le vide, MoveL pour approcher et quitter une pièce en ligne droite. ⤳ place le robot sur un point, ↻ le remplace par la pose actuelle. Le profil de vitesse (Trapèze ou Triangle) se règle dans Plus › Pupitre complet › Vitesse, le même que pour la trajectoire A → B. Le chronogramme montre le dernier cycle : une case par ligne, large comme sa durée.</p>
   </div>`;
 };
@@ -78,7 +102,7 @@ function syncPrgUI(R) {
     $('chrono').innerHTML = chronoHTML(R);
   }
   qa('[data-add]').forEach(b => { b.disabled = busy; });
-  $('prgrun').disabled = busy || !P.length; $('prgclr').disabled = busy || !P.length;
+  $('prgrun').disabled = busy || !P.length; $('prgclr').disabled = busy || !P.length; $('prgundo').disabled = busy || !(R.prgHist[pkey(R)] || []).length;
   const pd = $('pg-pad'); if (pd) pd.setAttribute('aria-pressed', document.body.classList.contains('padon'));
   const C = chronoOf(R), sum = P.length ? `${P.length} ligne${P.length > 1 ? 's' : ''}${C ? C.bad >= 0 ? ` · dernier essai arrêté ligne <b>${C.bad + 1}</b>` : ` · dernier cycle <b>${fr(C.T, 1)} s</b> en ${PROFILES[C.prof]}` : ''}` : '';
   if ($('prgsum').innerHTML !== sum) $('prgsum').innerHTML = sum;
@@ -217,8 +241,9 @@ function wkDemo(R) {
   wkReset(R);
   const D = W.def.demo(R, W);
   if (D.err) { R.prgMsg = { bad: true, text: `Programme exemple incomplet : ${D.err}` }; return; }
-  R.progs[pkey(R)] = D.lines; R.ptN[pkey(R)] = D.lines.filter(L => L.p).length; R.prgVer++; prgOpen = true;
-  R.prgMsg = { text: `<b>Programme exemple chargé</b> : ${D.lines.length} lignes. Lance-le avec Exécuter, puis modifie-le (vitesse, points, ordre) pour gagner du temps de cycle.` };
+  const avant = progOf(R).length; if (avant) prgAvant(R);
+  R.progs[pkey(R)] = D.lines; R.ptN[pkey(R)] = D.lines.filter(L => L.p).length; R.prgVer++; prgOpen = true; prgSave(R);
+  R.prgMsg = { text: `<b>Programme exemple chargé</b> : ${D.lines.length} lignes. Lance-le avec Exécuter, puis modifie-le (vitesse, points, ordre) pour gagner du temps de cycle.${avant ? ' <button type="button" class="link" data-prgundo="">Reprendre mon programme</button>' : ''}` };
   buildPanel(R);
 }
 // Nombre d'ateliers réussis du robot

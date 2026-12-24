@@ -199,10 +199,11 @@ desk.addEventListener('click', e => {
   if (b.id === 'gripbtn') { gripCmd(R, !R.grip); refresh(); return; }
   if (b.dataset.add) { prgAdd(R, b.dataset.add); refresh(); return; }
   if (b.dataset.pgo !== undefined) { const L = progOf(R)[+b.dataset.pgo]; if (L && L.p) { poserQ(R, L.p.q); R.msg = null; } refresh(); return; }
-  if (b.dataset.pmod !== undefined) { const L = progOf(R)[+b.dataset.pmod], p = L && L.p && prgPoint(R, L.p.name); if (p) { L.p = p; R.prgVer++; R.prgMsg = { text: `${p.name} remplacé par la pose actuelle.` }; } refresh(); return; }
-  if (b.dataset.pdel !== undefined) { progOf(R).splice(+b.dataset.pdel, 1); R.prgVer++; R.prgBad = -1; R.prgMsg = null; refresh(); return; }
+  if (b.dataset.pmod !== undefined) { const L = progOf(R)[+b.dataset.pmod], p = L && L.p && prgPoint(R, L.p.name); if (p) { prgAvant(R); L.p = p; R.prgVer++; prgSave(R); R.prgMsg = { text: `${p.name} remplacé par la pose actuelle.` }; } refresh(); return; }
+  if (b.dataset.pdel !== undefined) { prgAvant(R); progOf(R).splice(+b.dataset.pdel, 1); R.prgVer++; prgSave(R); R.prgBad = -1; R.prgMsg = null; refresh(); return; }
   if (b.id === 'prgrun') { runProg(R); return; }
-  if (b.id === 'prgclr') { R.progs[pkey(R)] = []; R.ptN[pkey(R)] = 0; R.prgVer++; R.prgBad = -1; R.prgMsg = null; R.traces = R.traces.filter(t => t.kind !== 'P'); rebuildTraces(R); refresh(); return; }
+  if (b.dataset.prgundo !== undefined) { prgUndo(R); return; }
+  if (b.id === 'prgclr') { prgAvant(R); R.progs[pkey(R)] = []; R.ptN[pkey(R)] = 0; R.prgVer++; R.prgBad = -1; prgSave(R); R.prgMsg = { text: 'Programme effacé. <button type="button" class="link" data-prgundo="">Annuler</button>' }; R.traces = R.traces.filter(t => t.kind !== 'P'); rebuildTraces(R); refresh(); return; }
   if (b.classList.contains('chip')) { R.cfg = { ...R.cfg, [b.dataset.key]: +b.dataset.v }; solveCurrent(R); R.msg = null; refresh(); return; }
   if (b.dataset.seg !== undefined) { R.seg = +b.dataset.seg; refresh(); return; }
 });

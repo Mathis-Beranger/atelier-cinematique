@@ -385,7 +385,7 @@ function padInit() {
     if (document.querySelector('dialog[open]')) return;
     const tg = e.target; if (tg && tg.closest && tg.closest('input,select,textarea,[contenteditable="true"],[role="tab"],[role="slider"],[role="tablist"]')) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    if ((e.ctrlKey || e.metaKey) && !e.altKey) { if (k === 'z' && !e.shiftKey) { e.preventDefault(); padUndo(); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); padRedo(); } return; }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey) { if (k === 'z' && !e.shiftKey) { e.preventDefault(); if (UI.ecran !== 'programme' || document.body.classList.contains('padon') || !prgUndo(cur)) padUndo(); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); padRedo(); } return; }
     if (e.altKey || !KEYS.has(k) || playing) return;
     e.preventDefault();
     if (PD.frame === 'axes' && (k === 'ArrowUp' || k === 'z' || k === 'ArrowDown' || k === 's')) { if (!e.repeat) { const n = cur.joints.length; PD.hotJ = (PD.hotJ + (k === 'ArrowUp' || k === 'z' ? n - 1 : 1)) % n; refresh(); } return; }

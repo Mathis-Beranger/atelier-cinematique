@@ -162,12 +162,13 @@ function selfTestQualite(add0) {
 // Sauvegarde l'état de l'élève ; rend la fonction qui le remet en place
 function selfTestEtat() {
   const S = { cur: cur.id, done: JSON.stringify(WK_DONE), prgOpen, R: ROBOTS.map(R => ({ R, q: R.q.slice(), mode: R.mode, target: R.target && R.target.slice(), cfg: R.cfg && { ...R.cfg }, wk: R.wk ? WORKS[R.id].indexOf(R.wk.def) : -1, progs: R.progs, ptN: R.ptN, prgMsg: R.prgMsg, hit: R.hitStop })) };
-  let ls = null; try { ls = localStorage.getItem('atelier2-wk'); } catch (e) {}
+  let ls = null, lp = null; try { ls = localStorage.getItem('atelier2-wk'); lp = localStorage.getItem('atelier2-prog'); } catch (e) {}
+  const pm = JSON.stringify(PRG_MEM);
   return () => {
-    playing = null;
+    playing = null; Object.keys(PRG_MEM).forEach(k => delete PRG_MEM[k]); Object.assign(PRG_MEM, JSON.parse(pm));
     S.R.forEach(s => { const R = s.R; R.progs = s.progs; R.ptN = s.ptN; R.prgMsg = s.prgMsg; R.hitStop = s.hit; if (R.wk) wkClose(R); if (s.wk >= 0) wkOpen(R, s.wk); R.q = s.q; R.mode = s.mode; R.target = s.target; R.cfg = s.cfg; R.err = null; R.prgVer = (R.prgVer || 0) + 1; });
     Object.keys(WK_DONE).forEach(k => delete WK_DONE[k]); Object.assign(WK_DONE, JSON.parse(S.done)); prgOpen = S.prgOpen;
-    try { if (ls === null) localStorage.removeItem('atelier2-wk'); else localStorage.setItem('atelier2-wk', ls); } catch (e) {}
+    try { [['atelier2-wk', ls], ['atelier2-prog', lp]].forEach(([k, v]) => { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }); } catch (e) {}
     selectRobot(S.cur); buildPanel(cur); refresh();
   };
 }
