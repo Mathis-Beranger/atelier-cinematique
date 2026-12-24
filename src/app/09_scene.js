@@ -1324,7 +1324,8 @@ function cablage2R(K, M, root, j1, Hp, z1, mo1, mo2) {
     for (let k = 0; k <= n; k++) { const t = a * k / n; L.push([xs - Rc * Math.sin(t), 20, zb + Rc * (1 - Math.cos(t))]); }
     for (let k = 1; k <= 2 * n; k++) { const t = lerp(-a, Math.PI / 2, k / (2 * n)); L.push([xh - Rc * Math.sin(t), 20, 6 + Rc * Math.cos(t)]); }
     cab(root, [...L, [xf, 20, 0]], 5, 'cable');
-    groupePose(root, 'passe_cable').add(at(pxRev([[8.8, 0], [13.5, 0], [13.5, 2.4, 0.7], [8.8, 2.4, 0.3], [8.8, 0]], M.metal, { f: 0.3, open: true, seg: 48 }), xf, 20, 0), at(pxRev([[5.05, 0], [9.4, 0], [9.4, 5.4, 1.2], [5.05, 5.4, 0.8], [5.05, 0]], M.rubber, { f: 0.3, open: true, seg: 48 }), xf, 20, 0));
+    const pc = fi(new THREE.Group(), 'passe_cable'); root.add(pc);      // entier dans l'écorché, comme le câble qui le traverse (groupePose le couperait)
+    pc.add(at(pxRev([[8.8, 0], [13.5, 0], [13.5, 2.4, 0.7], [8.8, 2.4, 0.3], [8.8, 0]], M.metal, { f: 0.3, open: true, seg: 48 }), xf, 20, 0), at(pxRev([[5.05, 0], [9.4, 0], [9.4, 5.4, 1.2], [5.05, 5.4, 0.8], [5.05, 0]], M.rubber, { f: 0.3, open: true, seg: 48 }), xf, 20, 0));
   }
   // Moteur 1 : de ses sorties (côté +y), les câbles descendent en boucle (rayon de courbure ≥ 17 mm, près de trois diamètres ; le câble ne remonte pas vers le moteur : l'eau s'égoutte) jusqu'aux fiches, à plat sur la semelle
   const s1 = depart(mo1), xo = 14;
@@ -4944,7 +4945,7 @@ function wsLegend(R) {
     : '<b>Espace de travail</b><p class="cutline">Pas d’espace de travail calculé pour ce robot.</p>') + (R.wk ? wkReachHTML(R) : '');
 }
 // ---------- Ateliers industriels : décor, pièces, cordon de colle, points du programme ----------
-// Le décor d'un atelier est construit à sa première ouverture, dans un groupe du robot ; les accessoires du décor ordinaire (bac du SCARA, palette du 6 axes) sont masqués pendant l'atelier.
+// Le décor d'un atelier est construit à sa première ouverture, dans un groupe du robot ; les accessoires du décor ordinaire (table du SCARA, palette du 6 axes) sont masqués pendant l'atelier.
 // Textures des ateliers, dessinées sur un canvas une seule fois : bois, carton kraft, métal brossé, circuit imprimé, biscuits, étiquette de colis
 const WK_TEX = {};
 function wkTex(kind) {
