@@ -78,6 +78,7 @@ function coupePrep(R) {
   R.parts.forEach(p => {
     const [piece, c] = ou(p.o), m = p.m0, nom = (m.name || '').replace(/\|carter$/, '');
     if (piece === 'verre') p.c0 = null;                                       // reste en verre : le soufflet des ressorts du Delta, qui cache son ressort
+    else if (piece === 'entier') p.c0 = (m.userData.glb && m.userData.carter) || verre.has(m) ? coupeOpaque(m) : null;      // posée sur une pièce coupée, mais jamais coupée : la prise du câble de la baie du Delta, au bout de son câble
     else if (piece && c && !(piece === 'cao' && COUPE_ENTIER.has(nom))) {
       const fonte = COUPE_FONTE.has(nom), eclaire = m.isMeshStandardMaterial || m.isMeshPhongMaterial;      // section : il faut la normale (vNormal)
       const mode = !eclaire || /^decal\||^noir_marquage/.test(nom) ? 'surface' : piece === 'cao' && fonte ? 'creux' : 'plein';
@@ -90,7 +91,7 @@ function coupePrep(R) {
   const dans = new Set(R.parts.map(p => p.o));
   R.body.root.traverse(o => {
     if (!o.isMesh || dans.has(o) || Array.isArray(o.material)) return;
-    const [piece, c] = ou(o); if (!piece || !c) return;
+    const [piece, c] = ou(o); if (!piece || piece === 'entier' || !c) return;
     const m = o.material, k = m.uuid + '|' + C.segs.indexOf(c) + '|surface|null';
     if (!faits.has(k)) { const cm = coupeMat(m, c, 'surface', null, D.paroi); faits.set(k, cm); C.mats.push(cm); }
     C.extra.push({ o, m0: m, c0: faits.get(k) });

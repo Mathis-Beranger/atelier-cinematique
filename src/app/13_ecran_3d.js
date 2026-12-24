@@ -270,3 +270,9 @@ essai3D((add, attend) => {
   const bon = op.map(L => L.filter(e => e[0]).length > 5 && L.every(([sien, o]) => sien ? o < 0.2 : o > 0.95));
   add('Delta : les équerres du portique s’effacent avec leur montant', monts.length === 2 && bon.every(Boolean), op.map(L => `${L.filter(e => e[0]).length} pièces, opacité ${fr(Math.max(0, ...L.filter(e => e[0]).map(e => e[1])), 2)} ; en face ${fr(Math.min(1, ...L.filter(e => !e[0]).map(e => e[1])), 2)}`).join(' | '));
 });
+// Écorché du Delta : le câble de la baie arrive dans une prise entière, que le plan de coupe ne touche pas
+essai3D((add, attend) => {
+  attend(DELTA); const R = DELTA, c = V3(); ecorche = true; selfTestImage(16); const prise = []; R.body.root.traverse(o => { if (o.isMesh && o.userData.coupe === 'entier') prise.push(o); }); const B = prise[0] && new THREE.Box3().setFromObject(prise[0]), ab = [];
+  if (B) R.parts.forEach(({ o, m0 }) => { if (m0 !== T.M.cable) return; const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) if (B.containsPoint(c.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld))) { ab.push(o); return; } });
+  add('Delta, écorché : le câble de la baie finit dans sa prise', prise.length === 1 && prise[0].visible && !(prise[0].material.clippingPlanes || []).length && ab.length >= 2, `${prise.length} prise entière, ${ab.length} câbles y entrent`);
+});
