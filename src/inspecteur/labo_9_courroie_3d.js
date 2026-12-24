@@ -46,13 +46,13 @@ PHYS_LABS.courroie.m3 = {
       const holes = [[0, 0, 0.62]]; if (r2 > 1.4) for (let k = 0; k < 6; k++) holes.push([r2 * 0.58 * Math.cos(k * Math.PI / 3), r2 * 0.58 * Math.sin(k * Math.PI / 3), r2 * 0.17]);
       [[l3Usine(l3Gear(S.Z2, r2 - 0.155, r2 - 0.03, 0, holes), 0, 1.0, 14, 1, 0.022), G.alu], [l3Ring(0.62, 0.9, 1.0, 1.35, 56, 0.03), G.alu], [l3Fond([l3Ring(r2 - 0.35, r2 - 0.23, 1, 1.008, 96, 0.002), l3Ring(0.7, 0.8, 1.35, 1.358, 56, 0.002)]), G.m2]]
         .forEach(([geo, mat]) => { const m = l3Mesh(geo, mat, G.g2); m.castShadow = m.receiveShadow = true; });
-      G.wh.scale.x = r2 - 1.15; G.wh.position.x = (r2 + 0.75) / 2; G.nd.scale.x = r2 + 0.3;
+      G.wh.scale.x = r2 - 1.15; G.wh.position.x = (r2 + 0.75) / 2; G.nd.scale.x = r2 - 0.65;
     }
     G.p1.position.x = -c; G.p2.position.x = c;
     G.g1.rotation.z = S.th + Math.PI / 2 + g.al - g.Ls / g.r1 - 0.84 * 2 * Math.PI / CR.Z1;
     G.g2.rotation.z = th2 - Math.PI / 2 - g.al - (2 * g.Ls + g.r1 * (Math.PI - 2 * g.al)) / g.r2 - 0.84 * pz;
     // Repères : aiguille sombre = position idéale ; trait blanc = position réelle (retard grossi 20 fois si demandé)
-    const ai = S.th * CR.Z1 / S.Z2; G.nd.rotation.z = ai; G.nd.position.set((r2 + 0.3) / 2 * Math.cos(ai), (r2 + 0.3) / 2 * Math.sin(ai), 1.2);
+    const ai = S.th * CR.Z1 / S.Z2; G.nd.rotation.z = ai; G.nd.position.set((r2 + 1.25) / 2 * Math.cos(ai), (r2 + 1.25) / 2 * Math.sin(ai), 1.2);      // du moyeu à la courroie
     { const a = th2 + K.dth * (S.show.x20 ? 20 : 1) - G.g2.rotation.z; G.wh.rotation.z = a; G.wh.position.set((r2 + 0.75) / 2 * Math.cos(a), (r2 + 0.75) / 2 * Math.sin(a), 1.02); }
     // Courroie
     const bk = [S.Z2, S.th, S.Cm, S.T0, S.sj, K.slack ? S.tr : 0, S.tpk >= 0 ? S.tpk : -1].join(',');
@@ -70,9 +70,9 @@ PHYS_LABS.courroie.m3 = {
       if (f && T > 0.5) l3Aim(A, x0, y0, 0.5, x0 - L * ca, y0 - sg * L * sa, 0.5); else A.visible = false; });
     G.c1.visible = G.c2.visible = !!S.n; G.c1.scale.y = S.n < 0 ? -1 : 1; G.c2.scale.set(r2 + 0.75, (S.n < 0 ? -1 : 1) * (r2 + 0.75), 1);
   },
-  noms(S, K) {
-    const c = K.g.C / 20, r1 = K.g.r1 / 10, r2 = K.g.r2 / 10, up = K.Te >= 0;
-    return [['Poulie motrice · ' + CR.Z1 + ' dents, deux flasques', V3(-c - r1 * 0.7, r1 * 0.75, 1.1)], ['Poulie menée · ' + S.Z2 + ' dents', V3(c + r2 * 0.5, -r2 * 0.6, 1.0)], [up ? 'Brin tendu' : 'Brin mou', V3(0.5, (r1 + r2) / 2 + 0.1, 0.95)],
-      [up ? 'Brin mou' : 'Brin tendu', V3(-0.5, -(r1 + r2) / 2 - 0.1, 0.95)], ['Moteur : il coulisse sur ses lumières pour tendre', V3(-c + 1.2, -1.6, -2.6)], ['Lumière de réglage', V3(-c - 1.5, 1.5, -0.8)], ['Axe entraîné', V3(c, 0, 1.5)]];
+  noms(S, K, G) {
+    const c = K.g.C / 20, r1 = K.g.r1 / 10, r2 = K.g.r2 / 10, up = K.Te >= 0, dos = G.cam.position.z < -1;
+    return [['Poulie motrice : ' + CR.Z1 + ' dents, deux flasques', V3(-c - r1 * 0.7, r1 * 0.75, 1.1)], ['Poulie menée : ' + S.Z2 + ' dents', V3(c + r2 * 0.5, -r2 * 0.6, 1.0)], [up ? 'Brin tendu' : 'Brin mou', V3(0.5, (r1 + r2) / 2 + 0.1, 0.95)],
+      [up ? 'Brin mou' : 'Brin tendu', V3(-0.5, -(r1 + r2) / 2 + (r2 - r1) / (4 * c) - 0.06, 0.95)], ['Moteur : il coulisse sur ses lumières pour tendre', dos ? V3(-c + 1.2, -1.6, -2.6) : V3(-c + 0.88, 0, -0.7)], ['Lumière de réglage', V3(-c - 1.5, 1.5, -0.8)], ['Axe entraîné', V3(c + 0.45, 0, 1.5)]];
   },
 };
