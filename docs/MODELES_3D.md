@@ -327,7 +327,7 @@ n'ont pas pu être ouverts : aucune valeur n'est donnée comme celle d'une réf�
 [Tuttle & Seering, frottement, raideur et erreur cinématique des réducteurs harmoniques (MIT AITR-1365)](https://dspace.mit.edu/handle/1721.1/6803),
 [raideur non linéaire et hystérésis (IJRR)](https://journals.sagepub.com/doi/full/10.1177/027836499701600207),
 [erreur de transmission des harmoniques (arXiv 2310.15875)](https://arxiv.org/pdf/2310.15875),
-[brochure Harmonic Drive CSF (K1, T1, T2)](https://www.harmonicdrive.net/_hd/content/documents1/CSF-ULW%20Brochure%20HR.pdf),
+[brochure Harmonic Drive CSF (K1, T1, T2)](https://web.archive.org/web/20241111120129/https://www.harmonicdrive.net/_hd/content/documents1/CSF-ULW%20Brochure%20HR.pdf),
 [partage de charge cycloïde-broches (Machines 2022)](https://www.doi.org/10.3390/machines10080672),
 [erreur de transmission des RV (Mech. Sci. 2022)](https://ms.copernicus.org/articles/13/855/2022/ms-13-855-2022.pdf),
 [Nabtesco, principe et série RV](https://www.nabtesco.de/en/products/series/rv),

@@ -331,11 +331,11 @@ Le 3R reprend le SR-3iA à l'échelle 0,75 (bras de 170 et 130). Enveloppes actu
 | [FANUC-SR] | FANUC, *SR-3iA, SR-6iA Mechanical unit Operator's manual* (copie Reshape Automation) ; page du PDF = page imprimée + 12 | B-84024EN/08 (2018) | https://res.cloudinary.com/reshape-prod/image/upload/v1708108293/products/documents/zvbkt3kufeeaujufimth.pdf |
 | [FANUC-SR-CAT] | FANUC, catalogue SCARA | RSCARA(E)-10 | https://www.fanuc.co.jp/en/product/catalog/pdf/robot/RSCARA(E)-10.pdf |
 | [FANUC-BIS] | FANUC, *AC servo motor βiS series Descriptions* (document remis par FANUC à ses clients ; pas de copie chez un distributeur) | B-65302EN/01 | — |
-| [HD-CSF-U] | Harmonic Drive LLC, *CSG/CSF Gear Units* | — | https://www.harmonicdrive.net/_hd/content/documents1/CSG-CSF_GearUnits.pdf |
+| [HD-CSF-U] | Harmonic Drive LLC, *CSG/CSF Gear Units* | — | https://web.archive.org/web/20250215092337/https://www.harmonicdrive.net/_hd/content/documents1/CSG-CSF_GearUnits.pdf |
 | [HD-CSF-C] | Harmonic Drive LLC, *CSG/CSF Component Sets* | — | https://www.harmonicdrive.net/_hd/content/documents/CSG-CSF_Component.pdf |
-| [HD-CSD] | Harmonic Drive LLC, *CSD Gear Units* | — | https://www.harmonicdrive.net/_hd/content/documents1/CSD_GearUnits.pdf |
-| [HD-MINI] | Harmonic Drive LLC, *CSF Mini Gear Units* | — | https://www.harmonicdrive.net/_hd/content/documents/CSF-Mini_GearUnits.pdf |
-| [HD-FHA] | Harmonic Drive LLC, *FHA-C mini series AC servo actuator* | — | https://www.harmonicdrive.net/_hd/content/documents1/FHA_MINI.pdf |
+| [HD-CSD] | Harmonic Drive LLC, *CSD Gear Units* | — | https://web.archive.org/web/20240523223119/https://www.harmonicdrive.net/_hd/content/documents1/CSD_GearUnits.pdf |
+| [HD-MINI] | Harmonic Drive LLC, *CSF Mini Gear Units* | — | https://web.archive.org/web/20261102212914/https://www.harmonicdrive.net/_hd/content/documents/CSF-Mini_GearUnits.pdf |
+| [HD-FHA] | Harmonic Drive LLC, *FHA-C mini series AC servo actuator* | — | https://web.archive.org/web/20260814011438/https://www.harmonicdrive.net/_hd/content/documents1/FHA_MINI.pdf |
 | [SMC-MHF2] | SMC, *Low Profile Air Gripper, MHF2 series* (pince à deux doigts extra-plate), p. 465-484 du catalogue | 6-3-p0465-0496 | https://www.smcworld.com/catalog/en/rotary_airchuck/MHF2-E/6-3-p0465-0496-mhf2_en/data/6-3-p0465-0496-mhf2_en.pdf |
 | [THK-BNS] | THK, catalogue général, « BNS Heavy Load Type » | A15-306 (515-1E) | https://tech.thk.com/en/products/pdfs/en_a15_306.pdf |
 | [ABB-MAN] | ABB, *Product manual IRB 360* (copie Carolina Motion Controls) | 3HAC030005-001 rév. AD | https://carolinamotioncontrols.com/content/abb-robotics/IRB-360/ABB-IRB-360-Manual.pdf |
