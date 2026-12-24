@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Correcteur PID : un axe et un robot suiveur de ligne à régler</title>
+<meta name="description" content="Animation à manipuler : régler les actions P, I et D sur un axe de robot, puis sur un petit robot qui suit une ligne.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2312161C'/%3E%3Cpath d='M6 11h20' stroke='%23fff' stroke-width='2' stroke-dasharray='3 3'/%3E%3Cpath d='M6 25c4 0 5-18 9-18s4 6 11 4' fill='none' stroke='%23FFD43B' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+/* @polices */
+/* @commun */
+.scene{grid-template-columns:minmax(0,1fr) minmax(0,1.34fr);grid-template-rows:minmax(0,1.2fr) minmax(0,1fr)} .bras{grid-row:1/-1}
+.eps{margin:2px 0 0;font-size:14px;color:var(--n2)} .eps b{font-weight:650;color:var(--n)} .eps .c-o{color:var(--ot)}
+.pos canvas,.cmd canvas{cursor:ew-resize} .pos canvas:focus-visible{outline-offset:-2px;border-radius:12px}
+.pos h3{padding-right:96px} .avant{display:inline-block;margin-left:8px;font-weight:400;font-size:12.5px;color:var(--n2)} .avant::before{content:"";display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--avant)} :root{--avant:#A3ACB6} @media (prefers-color-scheme:dark){ :root{--avant:#7C8792} }
+.rejoue{position:absolute;right:10px;top:7px;z-index:2;min-height:30px;padding:0 12px 0 9px;border:0;border-radius:10px;background:var(--creux);font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px} .rejoue:hover{background:var(--rail)}
+.essais{grid-auto-flow:column;grid-template-rows:repeat(3,auto)} .essais button i{font-style:normal;font-weight:400;opacity:.7;margin-right:3px}
+.bloc .mot{min-height:5.6em} .remede{width:100%;margin-top:7px}
+/* Une action : interrupteur et rôle, puis gain et calcul du moment quand elle est en marche */
+.act{--c:var(--o);--ct:var(--ot);padding:3px 0;border-bottom:1px solid var(--l)} .act.i{--c:var(--b);--ct:var(--bt)} .act.d{--c:var(--v);--ct:var(--vt)}
+.bascule{display:flex;align-items:center;gap:9px;width:100%;min-height:36px;padding:0;border:0;background:none;border-radius:10px;text-align:left;font-size:14px}
+.bascule>i{flex:none;position:relative;width:36px;height:21px;border-radius:99px;background:var(--rail)} .bascule>i::after{content:"";position:absolute;left:2.5px;top:2.5px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.bascule[aria-pressed="true"]>i{background:var(--c)} .bascule[aria-pressed="true"]>i::after{left:17.5px}
+.act b.l{width:13px;font-size:19px;line-height:1;color:var(--ct)} .act svg{flex:none;margin-left:auto;color:var(--c)}
+.act .rg{grid-template-columns:20px minmax(0,1fr) 98px;gap:0 9px;margin:0;align-items:center} .act .rg input{grid-column:2;grid-row:1} .act .rg output{text-align:right;font-size:15px;line-height:1.2}
+.act.p .rg input{--c:var(--o)} .act.i .rg input{--c:var(--b)} .act.d .rg input{--c:var(--v)}
+.calc{display:flex;align-items:baseline;gap:6px;margin:-2px 0 4px;padding-left:29px;font-size:13px;line-height:1.3;color:var(--n2)} .calc b{margin-left:auto;font-weight:650;font-size:15px;color:var(--ct);white-space:nowrap}
+.act:not(.marche) .rg,.act:not(.marche) .calc{display:none}
+.masse{margin-top:9px}
+.tab{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.25} .tab th,.tab td{padding:4px 5px 4px 0;text-align:left;vertical-align:top;border-top:1px solid var(--l);font-weight:400} .tab thead th{border:0;font-weight:600} .tab th:first-child{font-weight:650}
+/* Onglets et suiveur de ligne */
+.haut .onglets{align-self:auto;margin-left:4px} .panneau{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+#p-ligne .corps{grid-template-columns:minmax(0,1fr) 440px} #p-ligne .scene{grid-template-columns:minmax(0,1fr) 262px;grid-template-rows:minmax(0,1.62fr) minmax(0,1fr)} .circuit{grid-column:1/-1}
+.tete{display:flex;align-items:center;gap:6px 18px;margin-bottom:6px} .tete h3{margin:0} .chiffres{display:flex;gap:2px 18px;margin:0 0 0 auto} .chiffres div{display:flex;align-items:baseline;gap:6px;white-space:nowrap} .chiffres dt{font-size:12.5px;color:var(--n2)} .chiffres dd{margin:0;font-size:15px;font-weight:650} .chiffres small{font-weight:400;font-size:12.5px;color:var(--n2)}
+.cote-ligne{margin:0 0 4px;font-size:13px;line-height:1.3;color:var(--n2)} .cote-ligne b{font-weight:650;color:var(--ot)} .ec canvas{cursor:ew-resize} .ec canvas:focus-visible{outline-offset:-2px;border-radius:12px} .circuit canvas,.lo canvas{border-radius:12px}
+.essais.trois{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,auto)} .essais.trois button{min-height:34px;padding:5px 8px;font-size:13px} #p-ligne .cote .bloc{padding:10px 14px} #p-ligne .cote .bloc.prog{padding-bottom:5px} #p-ligne .mot{min-height:5.35em;margin-top:8px;padding:7px 11px;font-size:13px;line-height:1.35}
+.prog h3{margin-bottom:4px} .prog h3 small{font-weight:400} #code{overflow-x:auto;scrollbar-width:thin;margin:0 -4px;padding:0 4px} #code code{font:12px/16px Consolas,'Cascadia Mono',ui-monospace,Menlo,monospace;white-space:pre;color:var(--n)}
+.lc{display:flex;align-items:center;min-height:16px;border-left:3px solid transparent;margin-left:-4px;padding-left:4px} .lc output{margin-left:auto;padding-left:8px;font-size:13px;font-weight:650;line-height:16px;white-space:nowrap} .lc output small{font-weight:400;font-size:12px;color:var(--n2)} #code .com,#code .com code{color:var(--n2)}
+.lc.P,.lc.Kp{border-color:var(--o)} .lc.I,.lc.Ki{border-color:var(--b)} .lc.D,.lc.Kd{border-color:var(--v)} .lc.P output{color:var(--ot)} .lc.I output{color:var(--bt)} .lc.D output{color:var(--vt)}
+.lc.g{min-height:24px;gap:4px;--c:var(--n)} .lc.Kp{--c:var(--o)} .lc.Ki{--c:var(--b)} .lc.Kd{--c:var(--v)} .lc.g .com{width:116px;flex:none}
+.lc input[type=text]{flex:none;width:54px;height:22px;padding:0 5px;border:1.5px solid var(--c);border-radius:7px;background:var(--bg2);color:var(--n);font:600 13px Consolas,'Cascadia Mono',ui-monospace,monospace;text-align:right}
+.lc input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:60px;height:24px;margin:0 6px;background:none;cursor:pointer}
+.lc input::-webkit-slider-runnable-track{height:5px;border-radius:9px;background:linear-gradient(to right,var(--c) 0 var(--hi,0%),var(--rail) var(--hi,0%) 100%)} .lc input::-moz-range-track{height:5px;border-radius:9px;background:linear-gradient(to right,var(--c) 0 var(--hi,0%),var(--rail) var(--hi,0%) 100%)}
+.lc input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6.5px;border-radius:50%;background:var(--carte);border:2.5px solid var(--n);box-shadow:0 2px 5px rgba(0,0,0,.2)} .lc input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--carte);border:2.5px solid var(--n)}
+.prog .bascule{margin:-22px 0 0 34px;width:auto;font-size:13px;min-height:30px}
+@media (max-width:1240px){ .chiffres small{display:none} }
+@media (prefers-reduced-motion:no-preference){ .bascule>i,.bascule>i::after{transition:.15s} }
+@media (max-width:999px){
+  .page{--hv:276px;--hs:230px} #p-axe .corps{display:grid;grid-template-columns:minmax(0,.74fr) minmax(0,1fr)} .cote,.suite{grid-column:1/-1} .panneau{gap:8px;flex:none}
+  .haut .onglets{order:3;width:100%;margin:0}
+  .circuit{height:236px} .ec{position:sticky;top:238px;z-index:4;order:0;height:150px} .ec h3 small{display:none} .lo{height:280px} .tete{flex-wrap:wrap;margin-bottom:4px} .tete .avant{display:inline-block;margin-left:8px} .chiffres{margin:0;gap:14px} .chiffres div{gap:4px} .chiffres dd{font-size:13.5px} .chiffres dt{font-size:12px}
+  .lc input[type=text]{font-size:16px;height:30px;width:60px} .lc.g{min-height:34px} .lc.g .com{width:auto} .lc.g{gap:2px} #code .lc:not(.g) code{white-space:pre-wrap;padding-left:4ch;text-indent:-4ch} .lc output small{display:none} .lc output{padding-left:4px} .essais.trois{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto)} .essais.trois button{min-height:38px}
+  .bras,.pos{padding:8px 8px 6px} .bras::after{content:"";position:absolute;left:100%;top:0;width:8px;height:100%;background:var(--bg2)} .eps{font-size:12px;line-height:1.35;white-space:nowrap} .eps .loin{display:none} .pos h3{padding:0} .pos h3 small,.bras h3 small{display:none} .rejoue{display:none} .avant{display:block;margin:0}
+}
+@media (min-width:700px) and (max-width:999px){ .page{--hv:380px} .circuit{height:400px} .ec{top:402px;height:200px} }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="haut">
+    <div class="carte titre"><i><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 7.5h18" stroke-width="1.6" stroke-dasharray="2.4 2.4"/><path d="M2 19c3.6 0 3.8-14.5 7.2-14.5S12.400 9 20 7.500" stroke-width="2.200" stroke-linecap="round"/></svg></i>
+      <div><h1>Correcteur PID</h1><p>Trois actions, une consigne</p></div></div>
+    <div class="carte onglets" id="onglets" role="tablist" aria-label="Deux exemples"><button type="button" role="tab" id="o-axe" data-v="axe" aria-controls="p-axe" aria-selected="true">Un axe de robot</button><button type="button" role="tab" id="o-ligne" data-v="ligne" aria-controls="p-ligne" aria-selected="false" tabindex="-1">Un robot suit une ligne</button></div>
+    <div class="carte temps"><span id="allure">Montré 2 fois plus lentement</span><button type="button" id="lecture"></button></div>
+  </header>
+  <main class="panneau">
+  <div class="panneau" id="p-axe" role="tabpanel" aria-labelledby="o-axe">
+  <section class="carte but"><h2>Ce qu’il faut voir</h2><p>Avec P seul, l’axe s’arrête avant la consigne : la charge le retient. Ajoute I : il arrive, mais il dépasse. Ajoute D : il freine.</p></section>
+  <div class="corps">
+    <div class="scene">
+      <section class="carte vue vedette bras" aria-label="Le bras">
+        <h3>Le bras <small>(vu de côté)</small></h3>
+        <p class="eps" id="eps"></p>
+        <div class="boite"><canvas id="bras" role="img" aria-label="Bras de robot vu de côté sur son axe, avec sa consigne à 60 degrés, l’erreur entre les deux et la charge pendue à la poulie"></canvas></div>
+      </section>
+      <section class="carte vue vedette pos" aria-label="Position de l’axe">
+        <h3>Position <small>de l’axe, selon le temps</small><span class="avant" id="avant" hidden></span></h3>
+        <button type="button" class="rejoue" id="rejoue"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.800 8.300A5 5 0 1 1 11 4"/><path d="M11.500 1.200V4.300H8.400"/></svg>Rejouer</button>
+        <div class="boite"><canvas id="pos" tabindex="0" role="slider" aria-label="Instant regardé sur la courbe de position" aria-valuemin="0"></canvas></div>
+      </section>
+      <section class="carte vue suite cmd" aria-label="Commande du moteur">
+        <h3>Commande <span class="m">u</span> = <span class="c-o">P</span> + <span class="c-b">I</span> + <span class="c-v">D</span> <small>(couple du moteur, en N·m)</small></h3>
+        <div class="boite"><canvas id="cmd" role="img" aria-label="Commande du moteur selon le temps, avec la part de P, de I et de D, et le couple de la charge"></canvas></div>
+      </section>
+    </div>
+    <div class="cote">
+      <section class="carte bloc" aria-label="Essais">
+        <h3>Essais en un clic, dans l’ordre</h3>
+        <div class="essais">
+          <button type="button" id="e-p"><i>1</i> P seul</button><button type="button" id="e-pi"><i>2</i> P + I</button><button type="button" id="e-pid"><i>3</i> P + I + D</button>
+          <button type="button" id="e-bruit"><i>4</i> Capteur bruité</button><button type="button" id="e-bloque"><i>5</i> Axe bloqué</button><button type="button" id="e-charge"><i>6</i> Charge en plus</button>
+        </div>
+        <p class="mot" id="mot" role="status"></p>
+        <div class="remede" id="r-filtre" hidden><button type="button" class="bascule" id="filtre" aria-pressed="false" style="--c:var(--v)"><i></i>Remède : filtrer D (10 ms)</button></div>
+        <div class="remede" id="r-limite" hidden><button type="button" class="bascule" id="limite" aria-pressed="false" style="--c:var(--b)"><i></i>Remède : retenir I (anti-windup)</button></div>
+      </section>
+      <section class="carte bloc" aria-label="Réglages">
+        <div class="act p"><button type="button" class="bascule" id="on-p" aria-pressed="true"><i></i><b class="l">P</b><span>l’erreur maintenant</span><svg width="34" height="22" viewBox="0 0 34 22" aria-hidden="true"><path d="M2 4h30" stroke="var(--n2)" stroke-width="1.300" stroke-dasharray="3 2.500"/><path d="M2 20c7 0 9-9 30-9" fill="none" stroke="var(--n2)" stroke-width="1.300"/><path d="M21 4v8.300" stroke="currentColor" stroke-width="4"/></svg></button>
+          <label class="rg"><span class="m">K<sub>p</sub></span><output></output><input type="range" id="kp" min="10" max="80" step="1" value="30" aria-label="Gain Kp de l’action proportionnelle"></label><p class="calc" id="c-p"></p></div>
+        <div class="act i"><button type="button" class="bascule" id="on-i" aria-pressed="false"><i></i><b class="l">I</b><span>l’erreur accumulée</span><svg width="34" height="22" viewBox="0 0 34 22" aria-hidden="true"><path d="M2 4h30v7C11 11 9 20 2 20z" fill="currentColor" opacity=".45"/><path d="M2 4h30" stroke="var(--n2)" stroke-width="1.300" stroke-dasharray="3 2.500"/><path d="M2 20c7 0 9-9 30-9" fill="none" stroke="var(--n2)" stroke-width="1.300"/></svg></button>
+          <label class="rg"><span class="m">K<sub>i</sub></span><output></output><input type="range" id="ki" min="0" max="120" step="5" value="40" aria-label="Gain Ki de l’action intégrale"></label><p class="calc" id="c-i"></p></div>
+        <div class="act d"><button type="button" class="bascule" id="on-d" aria-pressed="false"><i></i><b class="l">D</b><span>la pente de l’erreur</span><svg width="34" height="22" viewBox="0 0 34 22" aria-hidden="true"><path d="M2 4h30" stroke="var(--n2)" stroke-width="1.300" stroke-dasharray="3 2.500"/><path d="M2 20c7 0 9-9 30-9" fill="none" stroke="var(--n2)" stroke-width="1.300"/><path d="M5.500 20.500 19 9.500" stroke="currentColor" stroke-width="3.200" stroke-linecap="round"/></svg></button>
+          <label class="rg"><span class="m">K<sub>d</sub></span><output></output><input type="range" id="kd" min="0" max="6" step="0.1" value="2.5" aria-label="Gain Kd de l’action dérivée"></label><p class="calc" id="c-d"></p></div>
+        <label class="rg masse"><span>Charge pendue</span><output></output><input type="range" id="masse" min="0" max="4" step="1" value="2"></label>
+      </section>
+      <details class="carte"><summary>Régler les gains : l’essentiel</summary><div>
+        <table class="tab"><thead><tr><th>Plus de…</th><th>Rapidité</th><th>Dépasse</th><th>Erreur finale</th><th>Stabilité</th></tr></thead><tbody>
+          <tr><th class="c-o">Kp</th><td>plus rapide</td><td>plus</td><td>baisse, mais reste</td><td>baisse</td></tr>
+          <tr><th class="c-b">Ki</th><td>un peu plus rapide</td><td>plus</td><td>disparaît</td><td>baisse</td></tr>
+          <tr><th class="c-v">Kd</th><td>presque pareil</td><td>moins</td><td>pas d’effet</td><td>monte, si le signal n’est pas trop bruité</td></tr></tbody></table>
+      </div></details>
+      <details class="carte"><summary>D’où viennent ces valeurs</summary><div>
+        <ul><li>Loi : <span class="m">u</span> = <span class="m">K<sub>p</sub></span>·<span class="m">ε</span> + <span class="m">K<sub>i</sub></span>·∫<span class="m">ε</span> d<span class="m">t</span> + <span class="m">K<sub>d</sub></span>·d<span class="m">ε</span>/d<span class="m">t</span>, calculée toutes les millisecondes comme dans Åström et Murray, <i>Feedback Systems</i>, chap. 10 (p. 293 et 311).</li>
+        <li>Charge : 4,6 kg sur une poulie de 0,1 m de rayon, soit 4,6 × 9,81 × 0,1 = 4,5 N·m à tous les angles. Le contrepoids équilibre le bras.</li>
+        <li>Axe : inertie 0,25 kg·m², frottement 1,9 N·m par rad/s, moteur limité à ± 40 N·m. Valeurs choisies pour l’animation : elles redonnent les courbes de l’article.</li>
+        <li>D regarde la mesure seule : la consigne ne bouge plus après le départ, et son saut ne donne pas d’à-coup.</li>
+        <li>Bruit du capteur : environ 0,1°, valeur choisie. Filtre de D : 10 ms, soit <span class="m">K<sub>d</sub></span>/<span class="m">K<sub>p</sub></span> divisé par 8 (le livre conseille de 2 à 20, p. 308).</li>
+        <li>Anti-windup : quand le moteur est à sa limite, l’intégrale est ramenée en arrière.</li>
+        <li>Simplifications : câble toujours tendu, butées sans rebond (0° et 110°), ni jeu ni élasticité.</li>
+        <li>Bras : FANUC LR Mate 200iD, maillage ROS-Industrial (licence Apache 2.0).</li></ul>
+      </div></details>
+    </div>
+  </div>
+  </div>
+  <div class="panneau" id="p-ligne" role="tabpanel" aria-labelledby="o-ligne" hidden>
+  <section class="carte but"><h2>Ce qu’il faut voir</h2><p>P seul, trop fort : le robot zigzague. Ajoute D : il se calme, mais roule à côté dans les virages. I le ramène dessus.</p></section>
+  <div class="corps">
+    <div class="scene">
+      <section class="carte vue vedette circuit" aria-label="Le circuit">
+        <div class="tete"><h3>Le circuit <small>vu de dessus</small><span class="avant" id="l-avant" hidden></span></h3>
+          <dl class="chiffres"><div><dt>écart moyen</dt><dd id="l-moyen"></dd></div><div><dt>écart maximal</dt><dd id="l-max"></dd></div><div><dt>tour</dt><dd id="l-tour"></dd></div></dl></div>
+        <div class="boite"><canvas id="circuit" role="img" aria-label="Circuit vu de dessus : une ligne noire au sol, le robot à deux roues qui la suit et le chemin de ses capteurs"></canvas></div>
+      </section>
+      <section class="carte vue suite ec" aria-label="Écart à la ligne">
+        <h3>Écart à la ligne <small>en mm, sous les capteurs (+ : ligne à gauche)</small></h3>
+        <div class="boite"><canvas id="ecart" tabindex="0" role="slider" aria-label="Instant regardé sur la courbe d’écart à la ligne" aria-valuemin="0"></canvas></div>
+      </section>
+      <section class="carte vue fin lo" aria-label="Ce que voit le robot">
+        <h3>Ce que voit le robot</h3><p class="cote-ligne" id="l-cote"></p>
+        <div class="boite"><canvas id="loupe" role="img" aria-label="Robot vu de près : les cellules allumées sont celles qui voient la ligne, les flèches donnent la vitesse de chaque roue en mm/s"></canvas></div>
+      </section>
+    </div>
+    <div class="cote">
+      <section class="carte bloc" aria-label="Essais du suiveur de ligne">
+        <h3>Essais en un clic, dans l’ordre</h3>
+        <div class="essais trois">
+          <button type="button" id="l-faible"><i>1</i> P faible</button><button type="button" id="l-fort"><i>2</i> P fort</button><button type="button" id="l-pd"><i>3</i> P + D</button>
+          <button type="button" id="l-pid"><i>4</i> P + I + D</button><button type="button" id="l-roue"><i>5</i> Roue faible</button><button type="button" id="l-vite"><i>6</i> 2 fois plus vite</button>
+        </div>
+        <p class="mot" id="l-mot" role="status"></p>
+      </section>
+      <section class="carte bloc prog" aria-label="Le programme du robot">
+        <h3>Le programme du robot <small>(exécuté tel quel : tape tes gains dedans)</small></h3>
+        <div id="code"></div>
+        <button type="button" class="bascule" id="l-roue75" aria-pressed="false" style="--c:var(--r)"><i></i>Panne : la roue gauche ne donne que 75 %</button>
+      </section>
+      <details class="carte"><summary>D’où viennent ces valeurs</summary><div>
+        <ul><li>Programme : PID à pas fixe d’Åström et Murray, <i>Feedback Systems</i> (p. 311 et 312), avec une somme bornée. Position de la ligne : moyenne pondérée des cellules, comme la bibliothèque QTR de Pololu.</li>
+        <li>Ligne perdue : le robot garde le dernier côté vu. Après 0,5 s sans ligne, il s’arrête.</li>
+        <li>Robot : deux roues motrices, <span class="m">v</span> = (<span class="m">v<sub>d</sub></span> + <span class="m">v<sub>g</sub></span>) / 2 et <span class="m">ω</span> = (<span class="m">v<sub>d</sub></span> − <span class="m">v<sub>g</sub></span>) / <span class="m">L</span> (cours CS W4733, université Columbia, éq. 3).</li>
+        <li>Virage de rayon <span class="m">R</span>, P seul ou P + D : pour tourner il faut une commande <span class="m">V</span>·<span class="m">L</span> / (2·<span class="m">R</span>), donc un écart <span class="m">V</span>·<span class="m">L</span> / (2·<span class="m">R</span>·<span class="m">K<sub>p</sub></span>). Grand virage : 400 × 130 / (2 × 380 × 6) = 11 mm.</li>
+        <li>Valeurs choisies pour l’animation : <span class="m">L</span> = 130 mm entre les roues, barrette de 8 cellules à 70 mm devant l’essieu, moteurs qui répondent en 0,15 s, 1 m/s au plus par roue, ligne de 19 mm. Le vrai Pololu 3pi, du même type, atteint 1 m/s.</li>
+        <li>Simplifications : roues sans glissement, sol plat, bruit de cellule de ± 2 %.</li>
+        <li>Robot dessiné pour cette page. Sol : Concrete034, ambientCG (CC0).</li></ul>
+      </div></details>
+    </div>
+  </div>
+  </div>
+  </main>
+</div>
+<script>
+// @commun
+// @base64 MOBILE_0 annexes/wiki/source/images/correcteur-pid/mobile_0.webp
+// @base64 MOBILE_37 annexes/wiki/source/images/correcteur-pid/mobile_37.webp
+// @base64 MOBILE_74 annexes/wiki/source/images/correcteur-pid/mobile_74.webp
+// @base64 MOBILE_110 annexes/wiki/source/images/correcteur-pid/mobile_110.webp
+// @base64 BATI annexes/wiki/source/images/correcteur-pid/bati.webp
+// @base64 CROCHET annexes/wiki/source/images/correcteur-pid/crochet.webp
+// @base64 DISQUE annexes/wiki/source/images/correcteur-pid/disque.webp
+// @base64 SUIVEUR_IMG annexes/wiki/source/images/correcteur-pid/suiveur.webp
+// @base64 SOL annexes/wiki/source/images/correcteur-pid/sol.webp
+// @base64 CALE annexes/wiki/source/images/correcteur-pid/cale.webp
+
+// ---------- L'axe et son correcteur : calcul pur, sans affichage ----------
+// J·θ'' = u − b·θ' − C, avec C = m·g·r (masse au bout du câble). J et b choisis pour retrouver l'article : PI vers 78°, P seul vers 51-52°.
+const AXE = { J: .25, b: 1.9, r: .1, g: 9.81, disque: 2.3, umax: 40, bas: 0, haut: 110 * RAD };
+const TE = 1e-3, SOUS = 4, CONSIGNE = 60, TF = .01, BRUIT = .1 * RAD, KT = 20;      // KT : retour anti-windup (1/s)
+const T_CALE = 1.5, T_AJOUT = 2, AJOUT = 2, DUREE = { '': 3, bruit: 3, bloque: 5.5, charge: 5 };
+const couple = disques => disques * AXE.disque * AXE.g * AXE.r;                       // couple de la charge, N·m
+
+// Un essai complet. S : actions P, I, D (0 ou 1), gains Kp, Ki, Kd, disques, cas ('', 'bruit', 'bloque', 'charge'), filtre et limite (0 ou 1).
+// Algorithme d'Åström et Murray, p. 311-312 : P sur l'erreur, D sur la mesure (filtrée ou non), puis limite du moteur, puis mise à jour de l'intégrale.
+function simule(S, T = DUREE[S.cas]) {
+  const n = Math.round(T / TE), Kp = S.P * S.Kp, Ki = S.I * S.Ki, Kd = S.D * S.Kd, tf = S.filtre ? TF : 0, c = CONSIGNE * RAD, h = TE / SOUS;
+  const R = { S: { ...S }, T, n, th: new Float64Array(n + 1), w: new Float64Array(n + 1), P: new Float64Array(n + 1), I: new Float64Array(n + 1), D: new Float64Array(n + 1), u: new Float64Array(n + 1), v: new Float64Array(n + 1) };
+  const alea = hasard(7), bruit = () => S.cas === 'bruit' ? BRUIT * Math.sqrt(-2 * Math.log(1 - alea())) * Math.cos(TAU * alea()) : 0;      // bruit gaussien
+  let th = 0, w = 0, I = 0, D = 0, avant = null;
+  for (let k = 0; k <= n; k++) {
+    const t = k * TE, y = th + bruit(), P = Kp * (c - y);
+    D = avant === null ? 0 : (tf * D - Kd * (y - avant)) / (tf + TE); avant = y;
+    const v = P + I + D, u = borne(v, -AXE.umax, AXE.umax);
+    R.th[k] = th / RAD; R.w[k] = w; R.P[k] = P; R.I[k] = I; R.D[k] = D; R.v[k] = v; R.u[k] = u;
+    I += Ki * TE * (c - y) + (S.limite && Ki ? KT * TE * (u - v) : 0);
+    if (S.cas === 'bloque' && t < T_CALE) continue;                                   // la cale tient l'axe : le correcteur, lui, continue de calculer
+    const C = couple(S.disques + (S.cas === 'charge' && t >= T_AJOUT ? AJOUT : 0));
+    for (let i = 0; i < SOUS; i++) {
+      w += (u - AXE.b * w - C) / AXE.J * h; th += w * h;
+      if (th < AXE.bas) { th = AXE.bas; w = Math.max(0, w); } else if (th > AXE.haut) { th = AXE.haut; w = Math.min(0, w); }
+    }
+  }
+  return mesures(R);
+}
+// Ce qu'on lit sur la courbe : pic, dépassement, erreur finale (moyenne des 0,3 dernières secondes), oscillation qui reste, temps pour faire 90 % du chemin
+function mesures(R) {
+  const { th, u, I, n } = R, d = s => Math.max(0, n - Math.round(s / TE)), ext = (A, a) => { let m = Infinity, M = -Infinity; for (let k = a; k <= n; k++) { m = Math.min(m, A[k]); M = Math.max(M, A[k]); } return [m, M]; };
+  let s = 0, k90 = -1; R.kpic = 0; for (let k = 0; k <= n; k++) { if (th[k] > th[R.kpic]) R.kpic = k; if (k90 < 0 && th[k] >= .9 * CONSIGNE) k90 = k; if (k >= d(.3)) s += th[k]; }
+  R.pic = th[R.kpic]; R.fin = s / (n - d(.3) + 1); R.depasse = Math.max(0, R.pic - CONSIGNE); R.erreur = CONSIGNE - R.fin; R.montee = k90 < 0 ? null : k90 * TE;
+  const o = ext(th, d(.6)), U = ext(u, d(1)); R.oscille = o[1] - o[0]; R.tremble = (U[1] - U[0]) / 2; R.imax = ext(I, 0)[1]; R.creux = R.S.cas === 'charge' ? Math.min(...th.slice(Math.round(T_AJOUT / TE))) : 0; 
+  R.vmin = Math.min(ext(R.P, 0)[0], ext(R.I, 0)[0], ext(R.D, 0)[0], ext(u, 0)[0]); R.vmax = Math.max(ext(R.P, 0)[1], R.imax, ext(R.D, 0)[1], ext(u, 0)[1]);
+  return R;
+}
+
+// ---------- État ----------
+const DEPART = { P: 1, I: 0, D: 0, Kp: 30, Ki: 40, Kd: 2.5, disques: 2, cas: '', filtre: 0, limite: 0 };
+const ESSAIS = { 'e-p': {}, 'e-pi': { I: 1 }, 'e-pid': { I: 1, D: 1 }, 'e-bruit': { I: 1, D: 1, cas: 'bruit' }, 'e-bloque': { I: 1, D: 1, cas: 'bloque' }, 'e-charge': { I: 1, D: 1, cas: 'charge' } };
+const cle = S => JSON.stringify(Object.keys(DEPART).map(k => S[k]));
+const RALENTI = 2, POSE = 4;      // POSE : secondes d'arrêt sur la fin de l'essai avant de le rejouer
+const S = { ...DEPART }, E = { R: simule(S), avant: null, t: 0, vu: 0, attente: 0, geste: '', quand: 0, nom: '' };
+E.vu = E.R.T;
+
+function pas(dt) {
+  if (E.t < E.R.T) { E.t = Math.min(E.R.T, E.t + dt / RALENTI); E.vu = Math.max(E.vu, E.t); E.attente = 0; }
+  else if ((E.attente += dt) > POSE) E.t = 0;
+}
+// Un réglage a changé : on refait tout l'essai. geste : nom du réglage ; tant qu'on le tient, la courbe grise reste celle d'avant le geste.
+function refait(geste, mode) {
+  const R = simule(S), t = performance.now();
+  if (cle(R.S) !== cle(E.R.S)) { if (geste !== E.geste || t - E.quand > 1500 || !E.avant) { E.avant = E.R; E.nom = 'essai précédent'; } E.geste = geste; E.quand = t; }
+  if (ESSAIS[geste] && S.cas) { E.avant = simule({ ...S, cas: '' }, R.T); E.nom = { bruit: 'sans bruit', bloque: 'sans la cale', charge: 'sans charge en plus' }[S.cas]; }      // essais 4 à 6 : comparés au même réglage sans l'incident
+  E.R = R; E.attente = 0; if (E.avant && cle(E.avant.S) === cle(R.S)) E.avant = null;
+  if (mode === 'voir' || !T.marche) E.t = E.vu = R.T; else E.t = E.vu = 0;      // voir : curseur tenu ou pause, le résultat complet tout de suite
+  for (const id in ESSAIS) $(id).setAttribute('aria-pressed', cle({ ...DEPART, ...ESSAIS[id] }) === cle(S));
+  $('avant').hidden = !E.avant; ecris('avant', E.nom); $('r-filtre').hidden = S.cas !== 'bruit'; $('r-limite').hidden = S.cas !== 'bloque';
+  $('masse').disabled = S.cas === 'charge'; ecris('mot', typo(phrase(R, E.avant, geste))); E.dit = 0;
+}
+const rejoue = () => { E.t = 0; E.attente = 0; };
+
+// ---------- La phrase : ce qui vient de se passer et pourquoi, avec les nombres calculés ----------
+const typo = s => s.replace(/ ([:;»%])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/(\d) (mm|s|kg|N·m)(?!\w)/g, '$1\u00a0$2');      // une unité ou un deux-points ne passe jamais seul à la ligne
+const deg = x => fr(x, 1) + '°', nm = (x, d = 1) => fr(x, d) + ' N·m';
+function phrase(R, A, geste) {
+  const { S } = R, C = couple(S.disques), nul = Math.abs(R.erreur) < .7;
+  if (['kp', 'ki', 'kd'].includes(geste) && A && A.S.cas === S.cas && !S.cas) return compare(R, A, geste);
+  if (!S.P && !S.I) return S.D ? 'D seule regarde la pente. À l’arrêt la pente est nulle : elle ne pousse pas, l’axe ne part pas.' : 'Aucune action : le moteur ne pousse pas, le bras reste sur sa butée à 0°.';
+  if (!S.P) return 'Sans P, I pousse toujours trop tard : l’axe va et vient sans s’arrêter.';
+  if (R.oscille > 8 && S.cas !== 'bloque') return `L’axe oscille sans s’arrêter : I est trop forte pour ce <span class="m">K<sub>p</sub></span>.${S.D ? '' : ' Ajoute D, ou baisse <span class="m">K<sub>i</sub></span>.'}`;
+  if (S.cas === 'bruit') return !S.D ? `Sans D, le bruit du capteur ne passe presque pas : ± ${nm(R.tremble)} sur la commande.`
+    : S.filtre ? `Le filtre lisse la mesure avant de prendre sa pente : la commande ne tremble plus que de ± ${nm(R.tremble)}.`
+    : `Le capteur se trompe d’environ 0,1° : invisible sur la position. Mais D regarde la pente, et ce bruit devient des à-coups de ± ${nm(R.tremble, 0)}.`;
+  if (S.cas === 'bloque') return !S.I ? 'Une cale tient l’axe 1,5 s. Sans I, rien ne s’accumule : une fois libre, l’axe part comme d’habitude.'
+    : S.limite ? `Moteur à sa limite (${nm(AXE.umax, 0)}) : I cesse de grimper. Une fois libre, l’axe monte à ${deg(R.pic)}, sans taper la butée.`
+    : `Une cale tient l’axe 1,5 s : l’erreur reste, donc I grimpe jusqu’à ${nm(R.imax, 0)} (windup). Une fois libre, l’axe ${R.pic > 109.9 ? 'part jusqu’à sa butée, 110°' : 'monte à ' + deg(R.pic)}.`;
+  if (S.cas === 'charge') {
+    return S.I ? `À 2 s, la charge double : l’axe descend à ${deg(R.creux)}. L’erreur s’accumule, I monte de ${fr(C, 1)} à ${nm(couple(S.disques + AJOUT))} et ramène l’axe.` : `À 2 s, la charge double. Sans I, l’erreur double aussi : il manque ${deg(R.erreur)}.`;
+  }
+  if (!S.I) { const e = R.erreur;
+    if (!S.disques) return 'Sans charge, P seul suffit : plus rien ne retient l’axe, il arrive sur la consigne.';
+    return `L’axe s’arrête à ${deg(R.fin)}. Pour tenir la charge (${nm(C)}), P a besoin d’une erreur : ${deg(e)}, soit ${fr(e * RAD, 2)} rad × ${S.Kp} = ${nm(C)}.${S.D ? ' D freine, mais ne supprime pas l’erreur.' : ''}`; }
+  if (!S.D) return `I ajoute l’erreur à chaque instant : elle finit par tenir la charge à la place de P, et ${nul ? 'l’erreur disparaît' : 'l’erreur s’en va peu à peu'}. Mais l’axe monte d’abord à ${deg(R.pic)}.`;
+  return `D pousse contre le mouvement : l’axe freine en arrivant et ne dépasse plus que de ${deg(R.depasse)}. I annule toujours l’erreur finale.`;
+}
+// Deux essais comparés : seulement ce qui a vraiment changé dans le calcul
+function compare(R, A, geste) {
+  const G = geste === 'kp' ? 'Kp' : geste === 'ki' ? 'Ki' : 'Kd', plus = R.S[G] > A.S[G], nom = `<span class="m">K<sub>${G[1]}</sub></span> plus ${plus ? 'grand' : 'petit'}`, P = [];
+  if (R.oscille > 8) return `${nom} : l’axe oscille sans s’arrêter. ${R.S.D ? 'I est trop forte pour ce réglage.' : 'I est trop forte : ajoute D, ou baisse K<sub>i</sub>.'}`;
+  if (R.montee && A.montee && Math.abs(R.montee / A.montee - 1) > .04) P.push(R.montee < A.montee ? 'plus rapide' : 'plus lent');
+  const d = R.depasse - A.depasse, e = Math.abs(R.erreur) - Math.abs(A.erreur);
+  if (Math.abs(d) > .3) P.push(`dépasse ${d > 0 ? 'plus' : 'moins'} (${deg(A.depasse)} → ${deg(R.depasse)})`);
+  if (Math.abs(e) > .3) P.push(`erreur finale ${e > 0 ? 'en hausse' : 'en baisse'} (${deg(Math.abs(A.erreur))} → ${deg(Math.abs(R.erreur))})${!R.S.I && R.erreur > .7 ? ', mais elle reste' : ''}`);
+  return P.length ? `${nom} : ${P.join(', ')}.` : `${nom} : presque rien ne change.`;
+}
+
+// ---------- Images du banc ----------
+// Cadre de chaque image, en mètres autour de l'axe (images/correcteur-pid/banc.py) ; ANGLES : inclinaisons auxquelles les reflets du bras ont été rendus
+const CADRES = { mobile: [-.28, .435, -.115, .115], bati: [-.33, .33, -.5, -.02], crochet: [-.054, .054, -.177, .012], disque: [-.054, .054, -.002, .0365], cale: [-.26, -.14, -.462, -.046] };
+const ANGLES = [0, 37, 74, 110], H_DISQUE = .0345, CABLE = .25;
+const IMAGES = {}, PRETES = { s: 0 };
+for (const [nom, o] of Object.entries({ mobile0: MOBILE_0, mobile1: MOBILE_37, mobile2: MOBILE_74, mobile3: MOBILE_110, bati: BATI, crochet: CROCHET, disque: DISQUE, cale: CALE })) {
+  const i = new Image(); i.onload = () => { PRETES.s = 0; rafraichir(); }; i.src = 'data:image/webp;base64,' + o; IMAGES[nom] = i;
+}
+// Chaque image réduite une fois à la taille de l'écran : net, et rien à refaire à chaque image
+function prepare(s) {
+  if (PRETES.s === s) return; PRETES.s = s;
+  for (const nom in IMAGES) { const [a, b, c, d] = CADRES[nom.replace(/\d/, '')], k = PRETES[nom] = document.createElement('canvas'); k.width = Math.round((b - a) * s); k.height = Math.round((d - c) * s);
+    const x = k.getContext('2d'); x.imageSmoothingQuality = 'high'; if (IMAGES[nom].complete && IMAGES[nom].naturalWidth) x.drawImage(IMAGES[nom], 0, 0, k.width, k.height); }
+  PRETES.melange = document.createElement('canvas'); PRETES.melange.width = PRETES.mobile0.width; PRETES.melange.height = PRETES.mobile0.height;
+}
+// Bras à l'angle th : les deux rendus les plus proches, fondus, pour que la lumière reste en haut à gauche
+function mobile(th) {
+  let i = 0; while (i < 2 && th > ANGLES[i + 1]) i++; const f = borne((th - ANGLES[i]) / (ANGLES[i + 1] - ANGLES[i]), 0, 1), k = PRETES.melange, x = k.getContext('2d');
+  x.globalAlpha = 1; x.globalCompositeOperation = 'copy'; x.drawImage(PRETES['mobile' + i], 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = f; x.drawImage(PRETES['mobile' + (i + 1)], 0, 0); return k;
+}
+
+const gris = () => getComputedStyle(document.documentElement).getPropertyValue('--avant').trim();      // l'essai précédent
+// ---------- Dessin du bras ----------
+const kBras = toile('bras'), kPos = toile('pos'), kCmd = toile('cmd');
+function etiquette(x, s, px, py, ax, ay, c) {      // pastille reliée par un trait à ce qu'elle nomme, comme dans l'atelier
+  x.font = `600 12px ${POLICE}`; const l = x.measureText(s).width + 16; trait(x, [[borne(ax, px, px + l), py], [ax, ay]], C.n2, 1); rond(x, ax, ay, 2.6, C.n, C.carte, 1.2);
+  x.save(); x.shadowColor = 'rgba(18,28,44,.25)'; x.shadowBlur = 5; x.shadowOffsetY = 1.5; boite(x, px, py - 11, l, 22, 8, C.carte, C.l); x.restore(); texte(x, s, px + 8, py + .5, { t: 12, c: c || C.n }); return l;
+}
+function bras() {
+  const x = kBras.vide(), { w, h, d } = kBras, R = E.R, k = Math.round(E.t / TE), th = R.th[k], a = th * RAD, petit = w < 300;
+  if (w < 40 || h < 40) return;
+  const s = Math.min((w - 6) / (petit ? .87 : .75), (h - 28) / .925), ox = w / 2 - (petit ? .145 : .092) * s, oy = (h - 24 - .925 * s) / 2 + 24 + .425 * s, X = v => ox + v * s, Z = v => oy - v * s;
+  prepare(s * d);
+  const pose = (nom, dx = 0, dz = 0) => { const [x0, x1, z0, z1] = CADRES[nom]; x.drawImage(PRETES[nom], X(x0 + dx), Z(z1 + dz), (x1 - x0) * s, (z1 - z0) * s); };
+  const ombre = f => { x.save(); x.shadowColor = 'rgba(18,28,44,.3)'; x.shadowBlur = 12 * d * f; x.shadowOffsetX = 5 * d * f; x.shadowOffsetY = 8 * d * f; };
+  // Bâti, puis la charge : le câble s'enroule sur la poulie, la masse monte de r·θ
+  pose('bati'); const zc = -CABLE + AXE.r * a;
+  trait(x, [[X(AXE.r), oy], [X(AXE.r), Z(zc + .008)]], C.sombre, Math.max(1.4, .0032 * s)); ombre(.6); pose('crochet', AXE.r, zc);
+  const nb = R.S.disques, plus = R.S.cas === 'charge' ? borne((E.t - T_AJOUT) / .12, 0, 1) : 0;
+  for (let i = 0; i < nb + (plus ? AJOUT : 0); i++) { x.globalAlpha = i < nb ? 1 : plus; pose('disque', AXE.r, zc - .168 + i * H_DISQUE + (i < nb ? 0 : .05 * (1 - plus))); } x.globalAlpha = 1; x.restore();
+  const cale = R.S.cas === 'bloque' ? 1 - borne((E.t - T_CALE) / .18, 0, 1) : 0; if (cale) { x.globalAlpha = cale; pose('cale', -.08 * (1 - cale), 0); x.globalAlpha = 1; }
+  // Rapporteur, erreur (secteur orange), consigne en pointillé
+  const Rp = .425 * s, cs = CONSIGNE * RAD, u = (r, g) => [ox + r * Math.cos(g), oy - r * Math.sin(g)];
+  x.beginPath(); x.arc(ox, oy, Rp, 0, -110 * RAD, true); x.strokeStyle = C.n2; x.lineWidth = 1; x.globalAlpha = .55; x.stroke();
+  for (let g = 0; g <= 110; g += 10) trait(x, [u(Rp, g * RAD), u(Rp + (g % 30 ? 4 : 8), g * RAD)], C.n2, 1); x.globalAlpha = 1;
+  const e = cs - a, vu = Math.abs(e) > 1.2 * RAD;
+  if (vu) { x.beginPath(); x.moveTo(ox, oy); x.arc(ox, oy, Rp, -a, -cs, e > 0); x.closePath(); x.fillStyle = C.o; x.globalAlpha = .16; x.fill(); x.globalAlpha = 1; x.beginPath(); x.arc(ox, oy, Rp, -a, -cs, e > 0); x.strokeStyle = C.o; x.lineWidth = petit ? 3 : 4; x.stroke(); }
+  trait(x, [u(.03 * s, cs), u(Rp + 12, cs)], C.n, 2, [6, 4]);
+  // Le bras, avec son ombre portée
+  x.save(); x.translate(ox, oy); x.rotate(-a); x.shadowColor = 'rgba(18,28,44,.34)'; x.shadowBlur = 14 * d; x.shadowOffsetX = 6 * d; x.shadowOffsetY = 10 * d;
+  const [x0, x1, z0, z1] = CADRES.mobile; x.drawImage(mobile(th), x0 * s, -z1 * s, (x1 - x0) * s, (z1 - z0) * s); x.restore();
+  // Textes
+  for (const g of [0, 30, 90]) if (g !== 30 || !vu || Math.abs((a + cs) / 2 / RAD - 30) > 9) { const p = u(Rp + (g ? 17 : 13), g * RAD); texte(x, g + '°', p[0], p[1], { t: 12, c: C.n2, g: 400, al: g === 90 ? 'center' : 'left', halo: true }); }
+  const pc = u(Rp + 16, cs); texte(x, petit ? '60°' : 'consigne 60°', pc[0], pc[1] - 6, { t: 13, halo: true });
+  if (vu) { const m = (a + cs) / 2, q = u(Rp + 13, e > 0 ? Math.min(m, cs - (petit ? 12 : 8) * RAD) : Math.max(m, cs + 7 * RAD)); texte(x, 'ε', q[0], q[1], { t: petit ? 17 : 20, it: true, g: 700, c: C.ot, halo: true, al: e > 0 ? 'left' : 'center' }); }
+  if (!petit) {
+    const kg = R.S.cas === 'charge' && plus ? nb + AJOUT : nb, pcx = -.2 * Math.cos(a), pcz = -.2 * Math.sin(a);
+    etiquette(x, kg ? `charge : ${fr(kg * AXE.disque, 1)} kg` : 'pas de charge', X(.222), Z(-.36), X(.14), Z(zc - .13));
+    x.globalAlpha = borne((92 - th) / 8, 0, 1);      // le bras passe là : on efface
+    if (th < 92) { etiquette(x, 'contrepoids', X(-.283), Z(.17), X(pcx), Z(pcz + .03)); etiquette(x, 'moteur (derrière)', X(-.283), Z(.26), X(-.03), Z(.09)); }
+    x.globalAlpha = 1;
+    if (cale) etiquette(x, 'cale : axe bloqué', X(-.283), Z(-.478) > h - 12 ? h - 12 : Z(-.478), X(-.2), Z(-.4), C.rt);
+  }
+}
+
+// ---------- Courbes : même échelle de temps, même instant regardé ----------
+const G = 34, AV = .035, droiteDe = K => K.w < 300 ? 12 : 64;      // marges gauche et droite ; AV : un peu de temps avant le départ, en part de la durée
+const abscisse = (K, t, T) => G + (K.w - G - droiteDe(K)) * (t / T + AV) / (1 + AV), instant = (K, px, T) => borne(((px - G) / (K.w - G - droiteDe(K)) * (1 + AV) - AV) * T, 0, T);
+function cadre(K, y0, y1, pas, unite, T = E.R.T, pasT = 1) {
+  const x = K.vide(), { w, h } = K, DR = droiteDe(K), bas = h - 21, haut = 8, X = t => abscisse(K, t, T), Y = v => bas - (bas - haut) * (v - y0) / (y1 - y0);
+  for (let v = Math.ceil(y0 / pas) * pas; v <= y1 + 1e-9; v += pas) { trait(x, [[G, Y(v)], [w - DR, Y(v)]], v ? C.l : C.rail, 1); texte(x, fr(v) + unite, G - 6, Y(v), { al: 'right', c: C.n2, t: 12, g: 400 }); }
+  for (let t = 0; t <= T; t += pasT) { trait(x, [[X(t), bas], [X(t), bas + 4]], C.n2, 1); texte(x, t ? t + ' s' : '0', X(t), bas + 13, { al: 'center', c: C.n2, t: 12, g: 400 }); }
+  return { x, X, Y, bas, haut };
+}
+// Une série entre 0 et t : un point par pixel environ, ou tous les points quand le signal est bruité
+function serie(c, A, t, tout) { const k = Math.round(t / TE), m = tout ? 1 : Math.max(1, Math.round(E.R.n / 700)), P = []; for (let i = 0; i < k; i += m) P.push([c.X(i * TE), c.Y(A[i])]); P.push([c.X(k * TE), c.Y(A[k])]); return P; }
+function curseurTemps(c) { trait(c.x, [[c.X(E.t), c.haut], [c.X(E.t), c.bas]], C.acier3, 1); }
+function position() {
+  const R = E.R, A = E.avant, haut = Math.max(R.pic, A ? A.pic : 0) > 92 ? 118 : 92, c = cadre(kPos, 0, haut, 30, '°'), { x, X, Y } = c, k = Math.round(E.t / TE), y60 = Y(CONSIGNE), w = kPos.w, petit = w < 300, DR = droiteDe(kPos);
+  if (R.S.cas === 'bloque') { x.globalAlpha = .15; boite(x, X(0), c.haut, X(T_CALE) - X(0), 21, 5, C.r); x.globalAlpha = 1; texte(x, petit ? 'bloqué' : 'axe bloqué', X(T_CALE / 2), c.haut + 11, { al: 'center', c: C.rt, t: 12 }); trait(x, [[X(T_CALE), c.haut + 21], [X(T_CALE), c.bas]], C.r, 1.2, [3, 4]); }
+  if (R.S.cas === 'charge' && E.vu >= T_AJOUT) { const m = X(T_AJOUT), f = 'la charge double', d = X(T_AJOUT + .45); fleche(x, m, y60 - 26, m, y60 - 6, C.n2, 1.3, 6); texte(x, f, m, y60 - 35, { al: 'center', t: 13, halo: true }); if (!petit && E.vu > T_AJOUT + .5 && R.S.I) texte(x, `descend à ${deg(R.creux)}`, d, Y(R.creux) + 15, { t: 13, halo: true }); }
+  // Ce que I additionne : l'aire entre la consigne et la courbe
+  if (R.S.I && k > 5) {
+    x.beginPath(); x.moveTo(X(0), y60); for (const p of serie(c, R.th, E.t)) x.lineTo(p[0], p[1]); x.lineTo(X(E.t), y60); x.closePath(); x.fillStyle = C.b; x.globalAlpha = .2; x.fill(); x.globalAlpha = 1;
+    for (let i = 0, a = 0, n = 0; i <= k && n < 3; i++) if (i === k || (R.th[i] > CONSIGNE) !== (R.th[i + 1] > CONSIGNE)) { const m = (a + i) >> 1, g = Y(R.th[m]) - y60; if (X(i * TE) - X(a * TE) > 15 && Math.abs(g) > 17) texte(x, g > 0 ? '+' : '−', X(m * TE) - (n ? 0 : 5), y60 + (n ? g / 2 : g * .3), { al: 'center', c: C.bt, t: 17, g: 700 }); a = i; n++; }
+  }
+  if (A) { const f = Math.min(A.T, R.T), P = serie(c, A.th, f); trait(x, P, gris(), 2.5); }
+  trait(x, [[X(-AV * R.T), Y(0)], [X(0), Y(0)], [X(0), y60], [w - DR, y60]], C.n, 1.6, [6, 4]); if (petit) texte(x, 'consigne', w - DR - 2, y60 - 9, { t: 12, al: 'right', halo: true }); else { texte(x, 'consigne', w - DR + 6, y60 - 7, { t: 12 }); texte(x, '60°', w - DR + 6, y60 + 8, { t: 12 }); }
+  if (haut > 100 && R.pic > 109.9) { trait(x, [[G, Y(110)], [w - DR, Y(110)]], C.r, 1.3, [2, 4]); if (petit) texte(x, 'butée', w - DR - 2, Y(110) + 10, { t: 12, c: C.rt, al: 'right', halo: true }); else texte(x, 'butée', w - DR + 6, Y(110), { t: 12, c: C.rt }); }
+  curseurTemps(c); trait(x, serie(c, R.th, E.vu), C.n, 3);
+  const px = X(E.t), py = Y(R.th[k]);
+  if (R.S.P && Math.abs(py - y60) > 3) trait(x, [[px, py], [px, y60]], C.o, 5);                                                                           // ce que P regarde : l'écart à cet instant
+  if (R.S.D) { const j = Math.min(k, R.n - 12), i = Math.max(0, j - 12), q = Math.min(R.n, i + 24), dx = X(q * TE) - X(i * TE), dy = Y(R.th[q]) - Y(R.th[i]), l = (petit ? 20 : 30) / Math.hypot(dx, dy), f = Math.min(l, (w - DR - px) / dx); trait(x, [[px - dx * l, py - dy * l], [px + dx * f, py + dy * f]], C.v, 4); }      // ce que D regarde : la pente
+  rond(x, px, py, 6, C.n, C.carte, 2);
+  // Lectures sur la courbe, une fois ces instants passés
+  if (R.depasse > 2.5 && E.vu >= R.kpic * TE && R.S.cas !== 'charge' && R.pic < 109.9) { const m = X(R.kpic * TE); fleche(x, m, y60, m, Y(R.pic) + 2, C.n2, 1.3, 6); texte(x, petit ? '+' + deg(R.depasse) : `dépasse de ${deg(R.depasse)}`, m + 8, Math.max(c.haut + 7, Y(R.pic) - 10), { t: 13, halo: true }); }
+  if (E.vu >= R.T && Math.abs(R.erreur) > 1.5 && R.oscille < 8) { const m = w - DR - 14, y = Y(R.fin); fleche(x, m, y60, m, y - 2, C.n2, 1.3, 6); texte(x, `il manque ${deg(R.erreur)}`, m + 6, y + 16, { al: 'right', t: 13, halo: true }); }
+  const v = Math.round(E.t * 100) / 100, cv = $('pos'); if (cv._v !== v) { cv._v = v; cv.setAttribute('aria-valuenow', v); cv.setAttribute('aria-valuemax', R.T); cv.setAttribute('aria-valuetext', `${fr(v, 2)} s : ${deg(R.th[k])}`); }
+}
+function commande() {
+  const R = E.R, lo = -20 * Math.ceil(Math.max(6, -R.vmin) / 20), hi = R.vmax > 42 ? 20 * Math.ceil((R.vmax + 4) / 20) : 40, bruit = R.S.cas === 'bruit', c = cadre(kCmd, lo, hi, hi - lo > 130 ? 40 : 20, ''), { x, X, Y } = c, w = kCmd.w, DR = droiteDe(kCmd), k = Math.round(E.t / TE);
+  // Couple de la charge : à l'arrêt, la commande doit l'égaler
+  const C1 = couple(R.S.disques), C2 = couple(R.S.disques + AJOUT), L = R.S.cas === 'charge' ? [[X(0), Y(C1)], [X(T_AJOUT), Y(C1)], [X(T_AJOUT), Y(C2)], [w - DR, Y(C2)]] : [[X(0), Y(C1)], [w - DR, Y(C1)]], fin = R.S.cas === 'charge' ? C2 : C1;
+  if (R.S.disques) { trait(x, L, C.n, 1.6, [6, 4]); texte(x, 'charge', w - DR + 22, Y(fin) - 7, { t: 12 }); texte(x, fr(fin, 1), w - DR + 22, Y(fin) + 8, { t: 12 }); }
+  if (hi > 40) { trait(x, [[G, Y(AXE.umax)], [w - DR, Y(AXE.umax)]], C.r, 1.3, [2, 4]); texte(x, 'limite', w - DR + 6, Y(AXE.umax) - 7, { t: 12, c: C.rt }); texte(x, 'moteur', w - DR + 6, Y(AXE.umax) + 8, { t: 12, c: C.rt }); }
+  curseurTemps(c);
+  x.globalAlpha = .3; trait(x, serie(c, R.u, E.vu, bruit), C.n, bruit ? 3 : 7); x.globalAlpha = 1;      // u en large et pâle : la somme, sous ses trois parts
+  const N = [['u', R.u[k], C.n]];
+  for (const [n, A, col, ct] of [['D', R.D, C.v, C.vt], ['I', R.I, C.b, C.bt], ['P', R.P, C.o, C.ot]]) if (R.S[n]) { trait(x, serie(c, A, E.vu, bruit), col, bruit && n === 'D' ? 1.2 : 2.4); N.push([n, A[k], ct]); }
+  if (bruit && R.S.D && E.vu >= R.T / 2) texte(x, `à-coups de ± ${nm(R.tremble, R.tremble < 10 ? 1 : 0)}`, w - DR - 6, Y(-31), { al: 'right', t: 13, c: C.vt, halo: true });
+  if (R.S.cas === 'bloque' && R.S.I && !R.S.limite && E.vu >= T_CALE + .15) texte(x, w < 420 ? `${nm(R.imax, 0)}` : `I est montée à ${nm(R.imax, 0)}`, X(T_CALE + .15) + 14, Y(R.imax) - 4, { t: 13, c: C.bt, halo: true });
+  // Noms au bout des courbes, à l'instant regardé, écartés s'ils se touchent
+  if (!R.S.P && !R.S.I && !R.S.D) N.length = 1; N.sort((a, b) => b[1] - a[1]); let y = -99; const px = X(E.t), Q = N.map(([n, v, c]) => { y = Math.max(Y(v), y + 14); return [n, y, c, v]; }), trop = Math.max(0, y - c.bas + 5);
+  for (const [n, yy, col, v] of Q) { rond(x, px, Y(v), 3, col); texte(x, n, px + 8, yy - trop, { t: n === 'u' ? 17 : 14, it: n === 'u', g: 700, c: col, halo: true }); }
+}
+
+// ---------- Valeurs du moment ----------
+function valeurs() {
+  const t = performance.now(); if (T.marche && E.t < E.R.T && t - (E.dit || 0) < 110) return; E.dit = t;      // neuf fois par seconde : lisible
+  const R = E.R, S = R.S, k = Math.round(E.t / TE), e = CONSIGNE - R.th[k], neg = (x, d) => x < 0 && fr(x, d)[0] === '−' ? `(${fr(x, d)})` : fr(x, d);
+  ecris('eps', `<span class="loin">erreur </span><span class="m c-o">ε</span> = <span class="loin">consigne − mesure = </span>60° − ${deg(R.th[k]).replace(',0', '')} = <b class="c-o">${deg(e).replace(',0', '')}</b>`);
+  if (S.P) ecris('c-p', `${S.Kp} × ${neg(R.P[k] / S.Kp, 2)} rad <b>${nm(R.P[k])}</b>`);
+  if (S.I) ecris('c-i', `${S.Ki} × ${neg(S.Ki ? R.I[k] / S.Ki : 0, 3)} rad·s <b>${nm(R.I[k])}</b>`);
+  if (S.D) ecris('c-d', `${fr(S.Kd, 1)} × ${neg(S.Kd ? R.D[k] / S.Kd : 0, 2)} rad/s <b>${nm(R.D[k])}</b>`);
+}
+
+// ---------- Réglages ----------
+const pince = (id, unite, d, cl) => { curseur(id, v => `${fr(v, d)} <small>${unite}</small>`, v => { S[cl] = v; refait(id, 'voir'); }); $(id).addEventListener('change', () => { if (T.marche) rejoue(); rafraichir(); }); };
+pince('kp', 'N·m/rad', 0, 'Kp'); pince('ki', 'N·m/(rad·s)', 0, 'Ki'); pince('kd', 'N·m·s/rad', 1, 'Kd');
+curseur('masse', v => v ? `${fr(v * AXE.disque, 1)} kg <small>→ ${nm(couple(v))}</small>` : 'aucune', v => { S.disques = v; refait('masse', 'voir'); }); $('masse').addEventListener('change', () => { if (T.marche) rejoue(); });
+for (const n of ['P', 'I', 'D']) bascule('on-' + n.toLowerCase(), on => { S[n] = on ? 1 : 0; $('on-' + n.toLowerCase()).parentElement.classList.toggle('marche', on); refait('on-' + n); });
+bascule('filtre', on => { S.filtre = on ? 1 : 0; refait('filtre'); }); bascule('limite', on => { S.limite = on ? 1 : 0; refait('limite'); });
+// Un essai remet tout le banc à ses valeurs de départ, puis le joue (sauf si le système demande peu d'animations)
+function essaie(id) {
+  const avant = E.R, V = { ...DEPART, ...ESSAIS[id] }; Object.assign(S, V);
+  for (const [i, k] of [['kp', 'Kp'], ['ki', 'Ki'], ['kd', 'Kd'], ['masse', 'disques']]) regle(i, V[k]); for (const n of ['P', 'I', 'D']) regle('on-' + n.toLowerCase(), !!V[n]); regle('filtre', false); regle('limite', false);
+  Object.assign(S, V); E.R = avant; E.geste = ''; if (!T.marche && !matchMedia('(prefers-reduced-motion: reduce)').matches) marche(true); refait(id); if (T.marche) rejoue();
+}
+for (const id in ESSAIS) clic(id, () => essaie(id));
+clic('rejoue', () => { if (!T.marche) marche(true); rejoue(); E.vu = 0; });
+// Instant regardé : on le prend sur l'une des deux courbes, à la souris, au doigt ou avec les flèches
+const arrete = t => { if (T.marche) marche(false); E.vu = E.R.T; E.t = borne(t, 0, E.R.T); rafraichir(); };
+for (const K of [kPos, kCmd]) { const va = e => arrete(instant(K, e.clientX - K.c.getBoundingClientRect().left, E.R.T)); K.c.addEventListener('pointerdown', e => { K.c.setPointerCapture(e.pointerId); va(e); }); K.c.addEventListener('pointermove', e => { if (K.c.hasPointerCapture(e.pointerId)) va(e); }); }
+$('pos').addEventListener('keydown', e => { const t = { ArrowRight: E.t + .05, ArrowUp: E.t + .05, ArrowLeft: E.t - .05, ArrowDown: E.t - .05, Home: 0, End: E.R.T }[e.key]; if (t !== undefined) { e.preventDefault(); arrete(t); } });
+
+regle('on-p', true); E.avant = null; refait('e-p', 'voir'); if (T.marche) rejoue();      // la courbe entière est là dès l'ouverture, le bras la parcourt
+// ==================== Onglet 2 : un robot suit une ligne ====================
+// ---------- Le programme du robot : ces deux fonctions ne connaissent que les capteurs ----------
+// Position de la ligne sous la barrette, en mm, + à gauche : moyenne pondérée des cellules (bibliothèque QTR de Pololu : seuils 50 et 200 sur 1000).
+// Aucune cellule sur la ligne : le dernier côté vu, au bord de la barrette.
+const PLACES = [42, 30, 18, 6, -6, -18, -30, -42];
+function positionLigne(capteurs, memoire) {
+  let somme = 0, poids = 0, vue = false;
+  capteurs.forEach((c, i) => { if (c > 50) { somme += c * PLACES[i]; poids += c; } if (c > 200) vue = true; });
+  memoire.perdue = vue ? 0 : memoire.perdue + 0.01;
+  memoire.position = vue ? somme / poids : memoire.position < 0 ? -42 : 42;
+  return memoire.position;
+}
+// Le contrôleur. La page montre ce texte (controleur.toString()), y écrit les gains tapés, puis exécute exactement ce texte : voir programme().
+function controleur(capteurs, memoire) {
+  const Kp = 12;    // mm/s par mm
+  const Ki = 0;     // mm/s par mm·s
+  const Kd = 0;     // mm/s par mm/s
+  const V  = 400;   // vitesse, mm/s
+  const Te = 0.01;  // s : appelé toutes les 10 ms
+  const erreur = positionLigne(capteurs, memoire);
+  if (memoire.perdue > 0.5) return { gauche: 0, droite: 0 };
+  // P : l’erreur maintenant
+  const P = Kp * erreur;
+  // I : l’erreur accumulée, dans une somme bornée
+  memoire.somme = borne(memoire.somme + erreur * Te, -20, 20);
+  const I = Ki * memoire.somme;
+  // D : la vitesse à laquelle l’erreur change
+  const D = Kd * (erreur - memoire.avant) / Te;
+  memoire.avant = erreur;
+  // une roue ralentit, l’autre accélère
+  const commande = P + I + D;
+  const gauche = borne(V - commande, 0, 1000);
+  const droite = borne(V + commande, 0, 1000);
+  return { erreur, P, I, D, commande, gauche, droite };
+}
+const compile = texte => new Function('positionLigne', 'borne', `'use strict'; return ${texte}`)(positionLigne, borne);
+const lisGain = (texte, nom) => Number(texte.match(new RegExp(`const ${nom} *= ([^;]+);`))[1]);
+const metsGain = (texte, nom, v) => texte.replace(new RegExp(`(const ${nom} *= )[^;]+; *`), (_, a) => (a + v + ';').padEnd(17) + ' ');
+
+const SUIVEUR = (() => {
+  // ---------- Le robot et la piste : la physique, que le programme ne voit pas ----------
+  // L voie, d distance de l'essieu à la barrette, tau réponse des moteurs (s), vmax vitesse d'une roue ; flou demi-largeur du passage noir-blanc vu par une cellule. mm, mm/s.
+  const ROBOT = { L: 130, d: 70, tau: .15, vmax: 1000, flou: 6, bruit: 20, ligne: 19 }, TEC = .01, LOIN = 150;
+  // Une piste : des points tous les 2 mm environ, avec la courbure (1/mm, + à gauche). Polygone fermé dont chaque coin [x, y, rayon] est arrondi par un arc.
+  function piste(S) {
+    const n = S.length, A = S.map(([x, y, R], i) => { const p = S[(i + n - 1) % n], q = S[(i + 1) % n], a = Math.atan2(y - p[1], x - p[0]), b = Math.atan2(q[1] - y, q[0] - x); let f = b - a; f -= TAU * Math.round(f / TAU); const t = R * Math.tan(Math.abs(f) / 2); return { R, a, f, e: [x - t * Math.cos(a), y - t * Math.sin(a)], s: [x + t * Math.cos(b), y + t * Math.sin(b)] }; }), P = [];
+    A.forEach((B, i) => {
+      const [x, y] = A[(i + n - 1) % n].s, L = (B.e[0] - x) * Math.cos(B.a) + (B.e[1] - y) * Math.sin(B.a), m = Math.max(0, Math.round(L / 2)); if (L < -1e-6) throw Error('coin trop serré');
+      for (let k = 0; k < m; k++) P.push({ x: x + (B.e[0] - x) * k / m, y: y + (B.e[1] - y) * k / m, c: 0 });
+      const g = Math.sign(B.f), N = Math.round(B.R * Math.abs(B.f) / 2), cx = B.e[0] - g * B.R * Math.sin(B.a), cy = B.e[1] + g * B.R * Math.cos(B.a);
+      for (let k = 0; k < N; k++) { const h = B.a + B.f * k / N; P.push({ x: cx + g * B.R * Math.sin(h), y: cy - g * B.R * Math.cos(h), c: g / B.R }); }
+    });
+    return P;
+  }
+  const GRAND = 380, SERRE = 160, CIRCUIT = piste([[0, 0, 200], [1880, 0, GRAND], [1880, 760, GRAND], [1080, 760, SERRE], [860, 400, SERRE], [480, 400, SERRE], [270, 760, SERRE], [0, 760, 130]]);
+  const droite = L => Array.from({ length: L / 2 }, (_, i) => ({ x: 2 * i, y: 0, c: 0 })), rondPoint = R => piste([[-R, -R, R], [R, -R, R], [R, R, R], [-R, R, R]]);
+  const DEPART = CIRCUIT.findIndex(p => p.x >= 420 && p.y === 0), POSE2 = 15;      // départ : début de la ligne droite du bas, robot posé 15 mm à droite de la ligne
+
+  // Ce que voient les huit cellules, de 0 (sol clair) à 1000 (ligne noire), quand la barrette est en (x, y, th)
+  function lisCapteurs(P, i, x, y, th, alea, bruit) {
+    const n = P.length, ct = Math.cos(th), st = Math.sin(th);
+    return PLACES.map(la => { const cx = x + ROBOT.d * ct - la * st, cy = y + ROBOT.d * st + la * ct; let m = 1e9; for (let j = i - 45; j <= i + 45; j++) { const p = P[(j + n) % n], q = (p.x - cx) ** 2 + (p.y - cy) ** 2; if (q < m) m = q; }
+      return borne(1000 * (ROBOT.ligne / 2 + ROBOT.flou - Math.sqrt(m)) / (2 * ROBOT.flou) + bruit * (2 * alea() - 1), 0, 1000); });
+  }
+  // Un essai complet. prog : le contrôleur compilé. Sans T : jusqu'à la fin du tour ou jusqu'à l'arrêt. roue : part de la vitesse demandée que donne la roue gauche.
+  // Moteurs : premier ordre. Deux roues : v = (vd + vg)/2, ω = (vd − vg)/L, x' = v·cos θ, y' = v·sin θ, θ' = ω (cours CS W4733, éq. 3), en `sous` pas par appel.
+  function roule(prog, { P = CIRCUIT, roue = 1, T = 0, sous = 10, te = TEC, bruit = ROBOT.bruit, decale = 0, i0 = DEPART } = {}) {
+    const n = P.length, alea = hasard(3), memoire = { somme: 0, avant: 0, position: 0, perdue: 0 }, a = P[i0 % n], b = P[(i0 + 3) % n], R = { te, x: [], y: [], th: [], ecart: [], c: [], cel: [], o: [], tour: null, perdu: false };
+    let i = i0, th = Math.atan2(b.y - a.y, b.x - a.x), x = a.x - ROBOT.d * Math.cos(th) + decale * Math.sin(th), y = a.y - ROBOT.d * Math.sin(th) - decale * Math.cos(th), vg = 0, vd = 0, coupe = false;
+    const h = te / sous, f = 1 - Math.exp(-h / ROBOT.tau), fin = (T || 40) / te;
+    for (let k = 0; k <= fin; k++) {
+      // Où la ligne passe-t-elle vraiment sous la barrette ? (pour les mesures, le programme ne le sait pas)
+      const ct = Math.cos(th), st = Math.sin(th); let mieux = 1e9, ec = R.ecart.length ? R.ecart[R.ecart.length - 1] : 0, j0 = i;
+      for (let j = i - 20; j < i + 90; j++) { const p = P[(j + n) % n], q = P[(j + 1 + n) % n], dx = p.x - x, dy = p.y - y, lo = dx * ct + dy * st - ROBOT.d, la = dy * ct - dx * st; if (Math.abs(lo) < mieux && Math.abs(la) < LOIN + 40) { const l2 = (q.x - x) * ct + (q.y - y) * st - ROBOT.d, a2 = (q.y - y) * ct - (q.x - x) * st; mieux = Math.abs(lo); j0 = j; ec = Math.abs(l2 - lo) > .2 ? la + (a2 - la) * borne(-lo / (l2 - lo), -1, 1) : la; } }
+      if (j0 > i) i = j0; if (Math.abs(ec) > LOIN) coupe = true;
+      const cel = lisCapteurs(P, i, x, y, th, alea, bruit), o = coupe ? { gauche: 0, droite: 0 } : prog(cel, memoire), arret = !o.gauche && !o.droite;
+      R.x.push(x); R.y.push(y); R.th.push(th); R.ecart.push(ec); R.c.push(P[i % n].c); R.cel.push(cel); R.o.push({ ...o, vg, vd });
+      if (!T && i - i0 >= n) { R.tour = k * te; break; }
+      if (arret) { R.perdu = true; if (R.quand === undefined) R.quand = k * te; if (vg + vd < 4) break; }
+      for (let s = 0; s < sous; s++) { vg += (roue * o.gauche - vg) * f; vd += (o.droite - vd) * f; const v = (vd + vg) / 2, w = (vd - vg) / ROBOT.L; x += v * Math.cos(th + w * h / 2) * h; y += v * Math.sin(th + w * h / 2) * h; th += w * h; }
+    }
+    return bilan(R);
+  }
+  // Ce qu'on lit sur l'essai : écart moyen et maximal, écart tenu dans le grand virage et en ligne droite (après 0,8 s dedans), nombre de zigzags
+  function bilan(R) {
+    const N = R.ecart.length; R.T = (N - 1) * R.te; let s = 0, cote = 0, dep = 0; const G = [0, 0], D = [0, 0]; R.max = 0; R.zig = 0;
+    for (let k = 0; k < N; k++) {
+      const e = R.ecart[k]; s += Math.abs(e); R.max = Math.max(R.max, Math.abs(e)); if (k && R.c[k] !== R.c[k - 1]) dep = k;
+      if ((k - dep) * R.te > .8) { if (Math.abs(R.c[k] - 1 / GRAND) < 1e-9) { G[0] += e; G[1]++; } else if (!R.c[k]) { D[0] += e; D[1]++; } }
+      if (Math.abs(e) > 4) { if (cote && Math.sign(e) !== cote) R.zig++; cote = Math.sign(e); }
+    }
+    R.moyen = s / N; R.virage = G[1] ? G[0] / G[1] : null; R.droit = D[1] ? D[0] / D[1] : null; return R;
+  }
+
+  // ---------- État : le texte du programme fait foi, les curseurs et les cases le suivent ----------
+  const GAINS = { Kp: { id: 'kp', max: 20, pas: .1, aide: 'Gain Kp' }, Ki: { id: 'ki', max: 60, pas: .5, aide: 'Gain Ki' }, Kd: { id: 'kd', max: 3, pas: .05, aide: 'Gain Kd' }, V: { id: 'v', min: 200, max: 900, pas: 10, aide: 'Vitesse V' } };
+  const ESSAIS2 = { 'l-faible': { Kp: 2 }, 'l-fort': { Kp: 12 }, 'l-pd': { Kp: 6, Kd: 1 }, 'l-pid': { Kp: 6, Ki: 15, Kd: 1 }, 'l-roue': { Kp: 6, Kd: 1, roue: .75 }, 'l-vite': { Kp: 6, Ki: 15, Kd: 1, V: 800 } }, BASE = { Kp: 0, Ki: 0, Kd: 0, V: 400, roue: 1 };
+  const F = { texte: controleur.toString(), roue: 1, R: null, avant: null, nom: '', t: 0, attente: 0, geste: '', quand: 0 };
+  const reglages = () => ({ Kp: lisGain(F.texte, 'Kp'), Ki: lisGain(F.texte, 'Ki'), Kd: lisGain(F.texte, 'Kd'), V: lisGain(F.texte, 'V'), roue: F.roue }), signe = o => JSON.stringify(Object.keys(BASE).map(k => o[k]));
+  const essaieTexte = (texte, roue) => { F.prog = compile(texte); const R = roule(F.prog, { roue, decale: POSE2 }); R.g = reglages(); return R; };
+  function pas(dt) { if (F.t < F.R.T) { F.t = Math.min(F.R.T, F.t + dt); F.attente = 0; } else if ((F.attente += dt) > 2.5) F.t = 0; }
+  function refait(geste, reprend) {
+    const A = F.R, R = essaieTexte(F.texte, F.roue), t = performance.now();
+    if (A && signe(A.g) !== signe(R.g)) { if (geste !== F.geste || t - F.quand > 1500 || !F.avant) { F.avant = A; F.nom = 'essai précédent'; } F.geste = geste; F.quand = t; }
+    if (geste === 'l-roue' || geste === 'l-vite') { const g = { ...R.g, ...(F.roue < 1 ? { roue: 1 } : { V: 400 }) }; F.avant = roule(compile(metsGain(F.texte, 'V', g.V)), { decale: POSE2 }); F.avant.g = g; F.nom = F.roue < 1 ? 'deux roues égales' : 'à 400 mm/s'; }
+    if (F.avant && signe(F.avant.g) === signe(R.g)) F.avant = null;
+    F.R = R; F.attente = 0; if (reprend) F.t = Math.min(F.t, R.T); else F.t = T.marche ? 0 : R.T * .3;
+    for (const id in ESSAIS2) $(id).setAttribute('aria-pressed', signe({ ...BASE, ...ESSAIS2[id] }) === signe(R.g));
+    $('l-avant').hidden = !F.avant; ecris('l-avant', F.nom); chiffres(); dit(phrase(R, F.avant, geste)); F.dit = 0;
+  }
+  const dit = (t, non) => { const e = $('l-mot'), c = 'mot' + (non ? ' non' : ''); if (e.className !== c) e.className = c; ecris(e, typo(t)); };
+
+  // ---------- La phrase ----------
+  const mm = (x, d = 1) => fr(x, d) + ' mm', K = n => `<span class="m">K<sub>${n}</sub></span>`;
+  function phrase(R, A, geste) {
+    const g = R.g, fini = R.perdu ? ` Ligne perdue après ${fr(R.quand, 1)} s : il s’arrête.` : '';
+    if (GAINS[geste] && A) return compare(R, A, geste) + fini;
+    if (!g.Kp && !g.Ki && !g.Kd) return 'Gains à zéro : les deux roues tournent à la même vitesse, il va tout droit et sort au premier virage.';
+    if (g.roue < 1) return g.Ki ? (R.perdu ? 'La roue gauche est faible et ce réglage ne suffit pas.' + fini : `La roue gauche ne donne que 75 % de sa vitesse, mais I compense : en ligne droite, l’écart moyen tombe à ${mm(Math.abs(R.droit))}.`)
+      : `La roue gauche ne donne que 75 % de sa vitesse. Sans I, il roule à ${mm(Math.abs(R.droit), 0)} de la ligne, même tout droit. Monte ${K('i')}.` + fini;
+    if (g.V > 700 && R.perdu) return `Deux fois plus vite, mêmes gains : le temps que les moteurs réagissent, le virage est passé.${fini}`;
+    if (!g.Ki && !g.Kd) {      // P trop faible : l'écart qu'il faudrait dans un virage serré, V·L/(2·R·Kp), dépasse ce que voit la barrette (42 mm)
+      if (R.perdu && g.V * ROBOT.L / (2 * SERRE * g.Kp) > PLACES[0]) return `P trop faible : dans le virage il ne tourne pas assez, la ligne sort de la barrette.${fini}`;
+      return R.zig < 8 && !R.perdu ? `P seul : il suit la ligne, mais à ${mm(Math.abs(R.virage || 0), 0)} d’elle dans le grand virage.` : `P trop fort : il corrige trop, dépasse la ligne, corrige dans l’autre sens. Il zigzague : ${R.zig} passages d’un côté à l’autre.${fini}`;
+    }
+    if (!g.Ki) return `D voit l’erreur changer et retient la correction : le zigzag se calme. Mais dans le grand virage il roule à ${mm(R.virage || 0, 0)} de la ligne : P a besoin d’une erreur pour tourner, comme le bras avec sa charge.` + fini;
+    if (!g.Kd) return 'Sans D, I pousse trop tard : les zigzags grandissent.' + (fini || ` Écart maximal : ${mm(R.max, 0)}.`);
+    return `I additionne l’erreur et finit par tourner à la place de P : dans le grand virage, l’écart moyen tombe ${Math.abs(R.virage || 0) < .15 ? 'presque à 0' : 'à ' + mm(Math.abs(R.virage || 0))}.` + fini;
+  }
+  function compare(R, A, n) {
+    const plus = R.g[n] > A.g[n], nom = n === 'V' ? (plus ? 'Plus vite' : 'Moins vite') : `${K(n[1])} plus ${plus ? 'grand' : 'petit'}`;
+    if (R.perdu) return `${nom} : ${A.perdu ? 'il perd encore la ligne.' : 'il perd la ligne.'}`;
+    if (A.perdu) return `${nom} : cette fois il finit le tour, avec ${mm(R.moyen)} d’écart moyen.`;
+    const P = [], m = R.moyen - A.moyen, z = R.zig - A.zig; if (Math.abs(m) > .3) P.push(`écart moyen ${m > 0 ? 'en hausse' : 'en baisse'} (${fr(A.moyen, 1)} → ${mm(R.moyen)})`);
+    if (Math.abs(z) > 3) P.push(`${z > 0 ? 'plus' : 'moins'} de zigzags (${A.zig} → ${R.zig})`); if (n === 'V') P.push(`tour en ${fr(R.tour, 1)} s au lieu de ${fr(A.tour, 1)} s`);
+    return P.length ? `${nom} : ${P.join(', ')}.` : `${nom} : presque rien ne change.`;
+  }
+  function chiffres() {
+    const R = F.R, A = F.avant, v = (id, x, y) => ecris(id, x + (A ? ` <small>avant ${y}</small>` : ''));
+    v('l-moyen', mm(R.moyen), A && fr(A.moyen, 1)); v('l-max', mm(R.max, 0), A && fr(A.max, 0)); v('l-tour', R.tour ? fr(R.tour, 1) + ' s' : '<span class="c-r">pas fini</span>', A && (A.tour ? fr(A.tour, 1) : 'pas fini'));
+  }
+
+  // ---------- Dessin ----------
+  const kC = toile('circuit'), kE = toile('ecart'), kL = toile('loupe'), IMG = {}, FOND = { cle: '' };
+  for (const [n, o] of [['sol', SOL], ['robot', SUIVEUR_IMG]]) { IMG[n] = new Image(); IMG[n].onload = () => { FOND.cle = ''; rafraichir(); }; IMG[n].src = 'data:image/webp;base64,' + o; }
+  const CADRE = [-112, 88, -86, 86], sombre = () => matchMedia('(prefers-color-scheme: dark)').matches, NOIR = '#1C1F24';
+  const bx = CIRCUIT.map(p => p.x), by = CIRCUIT.map(p => p.y), B = [Math.min(...bx) - 125, Math.max(...bx) + 125, Math.min(...by) - 125, Math.max(...by) + 125];
+  const entre = (R, t) => { const k = Math.min(R.x.length - 1, Math.floor(t / R.te + 1e-6)), j = Math.min(R.x.length - 1, k + 1), f = borne(t / R.te - k, 0, 1), m = A => A[k] + (A[j] - A[k]) * f; return { k, x: m(R.x), y: m(R.y), th: m(R.th) }; };
+  function motif(x, s) { const p = x.createPattern(IMG.sol, 'repeat'); p.setTransform(new DOMMatrix([s * 1.7, 0, 0, s * 1.7, 0, 0])); return p; }      // un carreau de 560 px couvre 95 cm
+  function robot(x, s, px, py, th, ombre, d) {      // l'image, tournée du cap
+    if (!IMG.robot.naturalWidth) return; const k = FOND['r' + s] || (FOND['r' + s] = (() => { const c = document.createElement('canvas'); c.width = Math.round(200 * s * d); c.height = Math.round(172 * s * d); const y = c.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(IMG.robot, 0, 0, c.width, c.height); return c; })());
+    x.save(); x.translate(px, py); x.rotate(-th); x.shadowColor = 'rgba(15,20,28,.45)'; x.shadowBlur = ombre * 1.6 * d; x.shadowOffsetX = ombre * .5 * d; x.shadowOffsetY = ombre * d; x.drawImage(k, CADRE[0] * s, -CADRE[3] * s, 200 * s, 172 * s); x.restore();
+  }
+  function circuit() {
+    const { w, h, d } = kC, R = F.R, A = F.avant; if (w < 40 || h < 40) return; const s = Math.min(w / (B[1] - B[0]), h / (B[3] - B[2])), ox = (w - s * (B[0] + B[1])) / 2, oy = (h + s * (B[2] + B[3])) / 2, X = v => ox + v * s, Y = v => oy - v * s, c = [w, h, d, sombre(), !!IMG.sol.naturalWidth].join();
+    if (FOND.cle !== c) {      // sol, ligne et départ : dessinés une fois
+      for (const k in FOND) delete FOND[k]; FOND.cle = c; const f = FOND.sol = document.createElement('canvas'); f.width = kC.c.width; f.height = kC.c.height; const x = f.getContext('2d'); x.scale(d, d);
+      x.fillStyle = IMG.sol.naturalWidth ? motif(x, s) : '#D8D8D4'; x.fillRect(0, 0, w, h); if (sombre()) { x.fillStyle = 'rgba(10,14,20,.42)'; x.fillRect(0, 0, w, h); }
+      x.beginPath(); CIRCUIT.forEach((p, i) => i ? x.lineTo(X(p.x), Y(p.y)) : x.moveTo(X(p.x), Y(p.y))); x.closePath(); x.strokeStyle = NOIR; x.lineWidth = ROBOT.ligne * s; x.lineJoin = 'round'; x.stroke();
+      const p = CIRCUIT[DEPART]; x.fillStyle = '#fff'; for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#fff' : NOIR; x.fillRect(X(p.x) - 2, Y(p.y + 60 - 15 * i), 4, 15 * s); }
+    }
+    const x = kC.vide(); x.save(); x.beginPath(); x.roundRect(0, 0, w, h, 12); x.clip(); x.drawImage(FOND.sol, 0, 0, w, h);
+    // Chemin du milieu de la barrette : l'essai d'avant en gris, celui-ci en bleu (pâle : ce qui reste à faire)
+    const chemin = (R, a, b) => { const P = []; for (let k = a; k <= b; k += 2) P.push([X(R.x[k] + ROBOT.d * Math.cos(R.th[k])), Y(R.y[k] + ROBOT.d * Math.sin(R.th[k]))]); return P; }, n = R.x.length - 1, e = entre(R, F.t), fin = Math.max(1.6, 5 * s);
+    if (A) { const P = chemin(A, 0, A.x.length - 1); trait(x, P, `rgba(255,255,255,${sombre() ? .3 : .75})`, fin + 1.6); trait(x, P, sombre() ? '#A9B2BC' : '#8D96A0', fin); }
+    const P = chemin(R, 0, n); x.globalAlpha = .45; trait(x, P, '#fff', fin + 2); trait(x, P, '#1668F5', fin); x.globalAlpha = 1;
+    if (e.k > 1) { const Q = chemin(R, 0, e.k); trait(x, Q, '#fff', fin + 2.6); trait(x, Q, '#1668F5', fin + .4); }
+    if (w > 500) { etiquetteSol(x, 'départ', X(CIRCUIT[DEPART].x), Y(CIRCUIT[DEPART].y) - 62 * s - 14, w); etiquetteSol(x, 'grand virage', X(1690), Y(380), w); }
+    robot(x, s, X(e.x), Y(e.y), e.th, Math.max(2, 9 * s), d);
+    if (R.perdu && F.t >= R.quand) etiquetteSol(x, 'ligne perdue : il s’arrête', X(e.x), Y(e.y) - 70 * s - 16, w, C.rt);
+    x.restore();
+  }
+  function etiquetteSol(x, s, px, py, w, c) { x.font = `600 12px ${POLICE}`; const l = x.measureText(s).width + 16, a = borne(px - l / 2, 4, w - l - 4), b = Math.max(4, py - 11); x.save(); x.shadowColor = 'rgba(18,28,44,.3)'; x.shadowBlur = 5; boite(x, a, b, l, 22, 8, C.carte); x.restore(); texte(x, s, a + 8, b + 11.500, { t: 12, c: c || C.n }); }
+  // Vue rapprochée, robot vers le haut : la ligne sous la barrette, les cellules qui la voient, la vitesse de chaque roue
+  function loupe() {
+    const x = kL.vide(), { w, h, d } = kL, R = F.R; if (w < 40 || h < 40) return; const e = entre(R, F.t), o = R.o[e.k], s = Math.min(h / 158, w / 205), cx = w / 2, cy = h - 56 * s, ct = Math.cos(e.th), st = Math.sin(e.th);
+    x.save(); x.beginPath(); x.roundRect(0, 0, w, h, 12); x.clip(); x.fillStyle = '#D8D8D4'; if (IMG.sol.naturalWidth) { x.save(); x.translate(cx, cy); x.rotate(e.th - Math.PI / 2); x.translate(-e.x * s % (952 * s), e.y * s % (952 * s)); x.fillStyle = motif(x, s); x.fillRect(-3000, -3000, 6000, 6000); x.restore(); } else x.fillRect(0, 0, w, h);
+    if (sombre()) { x.fillStyle = 'rgba(10,14,20,.42)'; x.fillRect(0, 0, w, h); }
+    const Z = (a, b) => { const dx = a - e.x, dy = b - e.y; return [cx - (dy * ct - dx * st) * s, cy - (dx * ct + dy * st) * s]; };
+    x.beginPath(); CIRCUIT.forEach((p, i) => { const [a, b] = Z(p.x, p.y); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath(); x.strokeStyle = NOIR; x.lineWidth = ROBOT.ligne * s; x.stroke();
+    robot(x, s, cx, cy, Math.PI / 2, 6, d); const yb = cy - ROBOT.d * s;
+    R.cel[e.k].forEach((v, i) => { const px = cx - PLACES[i] * s; rond(x, px, yb, 3.4 * s, '#0B0D10', '#59636E', 1); if (v > 50) { x.globalAlpha = borne(v / 1000, .2, 1); rond(x, px, yb, 4.6 * s, '#FFD43B', '#fff', 1.2); x.globalAlpha = 1; } });
+    // Erreur : du milieu de la barrette à la ligne mesurée
+    const er = o.erreur, ye = yb - 17 * s; if (er !== undefined) { trait(x, [[cx, yb - 10 * s], [cx, ye - 9 * s]], '#fff', 5); trait(x, [[cx, yb - 10 * s], [cx, ye - 9 * s]], '#12161C', 2); if (Math.abs(er) > 2) { fleche(x, cx, ye, cx - er * s, ye, '#fff', 8, 14); fleche(x, cx, ye, cx - er * s, ye, '#E8590C', 4.5, 10); } }
+    for (const [s1, v, max] of [[-1, o.vg, F.roue], [1, o.vd, 1]]) { const px = cx + s1 * 65 * s, l = v / ROBOT.vmax * 92 * s; if (l > 4) fleche(x, px, cy, px, cy - l, '#fff', 5, 11); if (l > 4) fleche(x, px, cy, px, cy - l, '#12161C', 2.4, 9); etiquetteSol(x, `${fr(v)} mm/s`, px, cy + 44 * s, w, max < 1 ? C.rt : 0); }
+    x.restore();
+  }
+  function ecart() {
+    const R = F.R, A = F.avant, M = 62, c = cadre(kE, -M, M, 20, '', R.T, R.T > 7 ? 2 : 1), { x, X, Y } = c, w = kE.w, dr = droiteDe(kE), n = R.ecart.length - 1, e = entre(R, F.t), val = v => borne(v, -M, M);
+    for (let k = 0, a = -1; k <= n; k++) { const v = R.c[k] !== 0; if (v && a < 0) a = k; if (a >= 0 && (!v || k === n || R.c[k] !== R.c[a])) { x.fillStyle = C.creux; x.fillRect(X(a * TEC), c.haut, X(k * TEC) - X(a * TEC) - 1, c.bas - c.haut); if (Math.abs(R.c[a] - 1 / GRAND) < 1e-9 && X(k * TEC) - X(a * TEC) > 80) texte(x, 'grand virage', (X(a * TEC) + X(k * TEC)) / 2, c.haut + 9, { al: 'center', t: 12, g: 400, c: C.n2 }); a = v ? k : -1; } }
+    x.fillStyle = C.n; x.globalAlpha = .13; x.fillRect(G, Y(9.5), w - dr - G, Y(-9.5) - Y(9.5)); x.globalAlpha = 1;
+    for (const v of [50, -50]) trait(x, [[G, Y(v)], [w - dr, Y(v)]], C.r, 1.3, [2, 4]);
+    if (dr > 40) { texte(x, 'ligne', w - dr + 6, Y(0), { t: 12 }); texte(x, 'perdue', w - dr + 6, Y(50), { t: 12, c: C.rt }); texte(x, 'perdue', w - dr + 6, Y(-50), { t: 12, c: C.rt }); }
+    const L = (R, b) => { const P = []; for (let k = 0; k <= b; k++) P.push([X(k * TEC), Y(val(R.ecart[k]))]); return P; };
+    if (A) trait(x, L(A, Math.min(A.ecart.length - 1, n)), gris(), 2);
+    const P = L(R, n); x.globalAlpha = .4; trait(x, P, C.b, 2.2); x.globalAlpha = 1; trait(x, P.slice(0, e.k + 1), C.b, 2.6);
+    trait(x, [[X(F.t), c.haut], [X(F.t), c.bas]], C.acier3, 1); rond(x, X(F.t), Y(val(R.ecart[e.k])), 5.5, C.b, C.carte, 2);
+    const v = Math.round(F.t * 100) / 100, cv = $('ecart'); if (cv._v !== v) { cv._v = v; cv.setAttribute('aria-valuenow', v); cv.setAttribute('aria-valuemax', R.T); cv.setAttribute('aria-valuetext', `${fr(v, 1)} s : écart ${mm(R.ecart[e.k], 0)}`); }
+  }
+  // Valeurs du moment, à côté de la ligne du programme qui les calcule
+  function valeurs() {
+    const t = performance.now(); if (T.marche && F.t < F.R.T && t - (F.dit || 0) < 110) return; F.dit = t; const o = F.R.o[entre(F.R, F.t).k];
+    for (const [n, u, d] of [['erreur', 'mm', 1], ['P', 'mm/s', 0], ['I', 'mm/s', 0], ['D', 'mm/s', 0], ['commande', 'mm/s', 0], ['gauche', 'mm/s', 0], ['droite', 'mm/s', 0]]) ecris('d-' + n, o[n] === undefined ? 'arrêt' : `${Number(o[n].toFixed(d)) > 0 && n !== 'gauche' && n !== 'droite' ? '+' : ''}${fr(o[n], d)} <small>${u}</small>`);
+    const er = o.erreur, vue = F.R.cel[entre(F.R, F.t).k].some(c => c > 200); ecris('l-cote', er === undefined ? 'ligne perdue : moteurs arrêtés' : !vue ? `ligne sortie à <b>${er > 0 ? 'gauche' : 'droite'}</b> : il la cherche` : Math.abs(er) < 3 ? 'ligne au milieu : tout droit' : `ligne à ${er > 0 ? 'gauche' : 'droite'} de <b>${mm(Math.abs(er), 0)}</b>`);
+  }
+
+  // ---------- Le programme à l'écran : le texte exécuté, ligne par ligne, gains à taper à leur place ----------
+  const proteger = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  function montre() {
+    $('code').innerHTML = F.texte.split('\n').map(l => {
+      const g = l.match(/^(\s*const (Kp|Ki|Kd|V) *= )([^;]+)(; *)(\/\/ )(.*)$/), v = l.match(/^\s*const (erreur|P|I|D|commande|gauche|droite) /), n = g ? g[2] : v ? v[1] : '';
+      if (g) { const G = GAINS[n]; return `<div class="lc g ${n}"><code>${g[1]}</code><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="t-${G.id}" value="${g[3]}" aria-label="${G.aide}, à taper dans le programme"><code>${g[4].trim()}</code><input type="range" id="s-${G.id}" min="${G.min || 0}" max="${G.max}" step="any" aria-label="${G.aide}, curseur"><code class="com">${g[5]}${g[6]}</code></div>`; }
+      return `<div class="lc ${n}${/^\s*\/\//.test(l) ? ' com' : ''}"><code>${proteger(l)}</code>${v ? `<output id="d-${n}"></output>` : ''}</div>`;
+    }).join('');
+    for (const n in GAINS) {
+      const { id, pas, max, min = 0 } = GAINS[n], t = $('t-' + id), s = $('s-' + id);
+      s.addEventListener('input', () => gain(n, Math.round(Number(s.value) / pas) * pas, true));
+      s.addEventListener('keydown', e => { const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key]; if (k) { e.preventDefault(); gain(n, lisGain(F.texte, n) + k * pas, true); } });
+      t.addEventListener('change', () => {      // nombre écrit à la française ou à l'anglaise ; tout le reste est refusé et l'ancienne valeur revient
+        const brut = t.value.trim(), b = brut.replace(',', '.'), v = Number(b), ok = /^\d+(\.\d+)?$/.test(b) && v >= min && v <= max; if (ok) gain(n, v, true); else { suit(); dit(`${n} = « ${proteger(brut.slice(0, 12)) || 'vide'} » refusé : il faut un nombre entre ${min} et ${max}. L’ancienne valeur est remise.`, true); }
+      });
+      t.addEventListener('focus', () => t.select());
+    }
+    suit();
+  }
+  function suit() { for (const n in GAINS) { const { id, max, min = 0 } = GAINS[n], v = lisGain(F.texte, n), s = $('s-' + id); $('t-' + id).value = v; s.value = v; s.style.setProperty('--hi', 100 * (v - min) / (max - min) + '%'); s.setAttribute('aria-valuetext', `${fr(v, v % 1 ? 2 : 0)} ${n === 'V' ? 'mm/s' : ''}`); } }
+  function gain(n, v, joue) { v = Number(borne(v, GAINS[n].min || 0, GAINS[n].max).toFixed(3)); if (v !== lisGain(F.texte, n)) { F.texte = metsGain(F.texte, n, v); if (joue) refait(n, true); } suit(); rafraichir(); }
+  function essaie(id) {
+    const g = { ...BASE, ...ESSAIS2[id] }; for (const n in GAINS) gain(n, g[n]); F.roue = g.roue; $('l-roue75').setAttribute('aria-pressed', g.roue < 1);
+    if (!T.marche && !matchMedia('(prefers-reduced-motion: reduce)').matches) marche(true); F.geste = ''; refait(id);
+  }
+  montre(); for (const id in ESSAIS2) clic(id, () => essaie(id));
+  bascule('l-roue75', on => { F.roue = on ? .75 : 1; if (F.R) refait('roue', true); });
+  const arrete = t => { if (T.marche) marche(false); F.t = borne(t, 0, F.R.T); rafraichir(); }, va = e => arrete(instant(kE, e.clientX - kE.c.getBoundingClientRect().left, F.R.T));
+  kE.c.addEventListener('pointerdown', e => { kE.c.setPointerCapture(e.pointerId); va(e); }); kE.c.addEventListener('pointermove', e => { if (kE.c.hasPointerCapture(e.pointerId)) va(e); });
+  kE.c.addEventListener('keydown', e => { const t = { ArrowRight: F.t + .1, ArrowUp: F.t + .1, ArrowLeft: F.t - .1, ArrowDown: F.t - .1, Home: 0, End: F.R.T }[e.key]; if (t !== undefined) { e.preventDefault(); arrete(t); } });
+  refait('l-fort');
+  return { F, ROBOT, CIRCUIT, DEPART, GRAND, SERRE, piste, droite, rondPoint, roule, lisCapteurs, pas, dessine: () => { circuit(); ecart(); loupe(); valeurs(); }, essaie, gain };
+})();
+
+// ==================== Les deux onglets partagent la pause et l'horloge ====================
+let VOLET = 'axe';
+onglets('onglets', v => { VOLET = v; ecris('allure', v === 'axe' ? 'Montré 2 fois plus lentement' : 'Montré à la vitesse réelle'); });
+if (location.hash === '#ligne') regle('onglets', 'ligne');      // correcteur-pid.html#ligne ouvre le second exemple
+demarre(dt => VOLET === 'axe' ? pas(dt) : SUIVEUR.pas(dt), () => { if (VOLET === 'axe') { bras(); position(); commande(); valeurs(); } else SUIVEUR.dessine(); });
+
+// ---------- Tests ----------
+const joue = o => simule({ ...DEPART, ...o });
+essai('Article', 'P seul : l’axe s’arrête vers 51 à 52° au lieu de 60°', () => { const R = joue({}); return [R.fin > 51 && R.fin < 52 && R.oscille < .5, deg(R.fin)]; });
+essai('Article', 'PI : passe par 78° puis revient vers 60°', () => { const R = joue({ I: 1 }); return [presque(R.pic, 78, 1) && presque(R.fin, 60, .5), `${deg(R.pic)} puis ${deg(R.fin)}`]; });
+essai('Article', 'PID : arrive sans osciller', () => { const R = joue({ I: 1, D: 1 }); let m = 90; for (let k = R.kpic; k <= R.n; k++) m = Math.min(m, R.th[k]); return [m > 59.9 && presque(R.fin, 60, .3), `pic ${deg(R.pic)}, jamais sous ${deg(m)} ensuite`]; });
+essai('Loi', 'P seul : erreur finale = charge / Kp, pour Kp 15, 30, 60 et quatre charges', () => { let m = 0; for (const Kp of [15, 30, 60]) for (const disques of [1, 2, 3, 4]) m = Math.max(m, Math.abs(joue({ Kp, disques }).erreur - couple(disques) / Kp / RAD)); return [m < .1, `écart au plus ${fr(m, 3)}°`]; });
+essai('Loi', 'solution exacte du second ordre, P seul, avant toute limite', () => { const { J, b } = AXE, Kp = 30, s = b / 2 / J, w = Math.sqrt(Kp / J - s * s), f = CONSIGNE * RAD - couple(2) / Kp, R = joue({}); let m = 0; for (let k = 0; k <= R.n; k++) { const t = k * TE, y = f * (1 - Math.exp(-s * t) * (Math.cos(w * t) + s / w * Math.sin(w * t))); m = Math.max(m, Math.abs(R.th[k] - y / RAD)); } return [m < .5, `écart au plus ${fr(m, 2)}°`]; });
+essai('Loi', 'limite de stabilité du PI : Ki = b × Kp / J', () => { const lim = AXE.b * 10 / AXE.J, o = Ki => { const R = joue({ I: 1, Kp: 10, Ki, disques: 0 }); return R.oscille; }; return [o(lim * 1.35) > 40 && o(lim * .45) < 8, `Kp = 10 : limite ${fr(lim)}`]; });
+essai('Commande', 'à l’arrêt, u = charge ; avec I, c’est I qui la tient', () => { const R = joue({ I: 1, D: 1, Ki: 60 }), n = R.n, C = couple(2); return [presque(R.u[n], C, .1) && presque(R.I[n], C, .2) && Math.abs(R.P[n]) < .2, `u ${nm(R.u[n], 2)}, I ${nm(R.I[n], 2)}`]; });
+essai('Commande', 'u ne sort jamais de la limite du moteur et vaut P + I + D', () => { let ok = true; for (const o of [{ Kp: 80 }, { I: 1, D: 1, cas: 'bloque' }, { I: 1, D: 1, Kd: 6, cas: 'bruit' }]) { const R = joue(o); for (let k = 0; k <= R.n; k++) ok = ok && Math.abs(R.u[k]) <= AXE.umax && presque(R.u[k], borne(R.P[k] + R.I[k] + R.D[k], -AXE.umax, AXE.umax), 1e-9); } return ok; });
+essai('Bruit', 'D amplifie le bruit comme prévu (Kd × σ × √2 / Te), le filtre le réduit au moins 8 fois', () => { const D = R => { let s = 0, n = 0; for (let k = R.n - 1000; k <= R.n; k++) { s += R.D[k] ** 2; n++; } return Math.sqrt(s / n); }, a = D(joue({ I: 1, D: 1, cas: 'bruit' })), b = D(joue({ I: 1, D: 1, cas: 'bruit', filtre: 1 })), th = 2.5 * BRUIT * Math.SQRT2 / TE; return [presque(a / th, 1, .1) && a / b > 8, `${fr(a, 1)} N·m (prévu ${fr(th, 1)}), filtré ${fr(b, 2)}`]; });
+essai('Axe bloqué', 'I grimpe de Ki × erreur × temps, puis l’axe tape la butée ; anti-windup : non', () => { const a = joue({ I: 1, D: 1, cas: 'bloque' }), b = joue({ I: 1, D: 1, cas: 'bloque', limite: 1 }), p = 40 * CONSIGNE * RAD * T_CALE; return [presque(a.I[T_CALE / TE], p, .1) && a.pic > 109.9 && b.pic < 90 && presque(b.fin, 60, 1), `I ${nm(a.I[T_CALE / TE])} (prévu ${fr(p, 1)}), pic ${deg(a.pic)} contre ${deg(b.pic)}`]; });
+essai('Gains', 'le tableau de l’article se retrouve en changeant un gain à la fois', () => {
+  const [a, b, c] = [15, 30, 60].map(Kp => joue({ Kp })), [d, e, f] = [20, 40, 60].map(Ki => joue({ I: 1, Ki })), [g, h, i] = [0, 1, 2.5].map(Kd => joue({ I: 1, D: 1, Kd })), cr = (k, ...L) => L.every((R, j) => !j || R[k] > L[j - 1][k]);
+  return [cr('pic', a, b, c) && cr('erreur', c, b, a) && c.erreur > 1 && c.montee < b.montee && cr('pic', d, e, f) && f.montee < d.montee && cr('pic', i, h, g) && Math.abs(g.erreur - i.erreur) < .5, `Kp : ${deg(a.erreur)}, ${deg(b.erreur)}, ${deg(c.erreur)} d’erreur ; Kd : ${deg(g.depasse)}, ${deg(h.depasse)}, ${deg(i.depasse)} de dépassement`]; });
+
+// Suiveur de ligne : le programme, le robot, puis les deux ensemble
+{
+  const { ROBOT, CIRCUIT, GRAND, SERRE, droite, rondPoint, roule, lisCapteurs, F } = SUIVEUR, { L, d, tau } = ROBOT;
+  const avec = (g, te) => { let s = controleur.toString(); for (const n in { Kp: 0, Ki: 0, Kd: 0, V: 0 }) s = metsGain(s, n, g[n] ?? (n === 'V' ? 400 : 0)); return compile(te ? s.replace('Te = 0.01', 'Te = ' + te) : s); }, neuf = () => ({ somme: 0, avant: 0, position: 0, perdue: 0 }), moy = A => A.reduce((a, b) => a + b, 0) / A.length;
+  essai('Programme', 'le texte affiché, une fois compilé, est bien le contrôleur qui pilote le robot', () => { const lu = [...document.querySelectorAll('#code .lc')].map(l => [...l.children].map(e => e.tagName === 'CODE' ? e.textContent : e.type === 'text' ? e.value : '').join('')).join('\n').replace(/ /g, ''); return [F.prog.toString() === F.texte && lu === F.texte.replace(/ /g, ''), `${F.texte.split('\n').length} lignes, identiques`]; });
+  essai('Programme', 'les gains écrits dans le texte changent la commande : P + I + D à la main', () => { const c = [0, 0, 0, 1000, 0, 0, 0, 0], m = neuf(), o = avec({ Kp: 5, Ki: 10, Kd: 2 })(c, m); return [presque(o.P, 30, 1e-9) && presque(o.I, 10 * 6 * .01, 1e-9) && presque(o.D, 2 * 6 / .01, 1e-9) && o.gauche === 0 && o.droite === 1000 && presque(o.commande, 1230.6, 1e-9), `erreur ${o.erreur} mm : P ${o.P}, I ${fr(o.I, 1)}, D ${o.D}`]; });
+  essai('Capteurs', 'moyenne pondérée juste à 1,5 mm près tant que la ligne est sous la barrette ; dernier côté si elle disparaît', () => { const P = droite(2000), z = () => .5; let m = 0; for (let e = -36; e <= 36; e += .5) m = Math.max(m, Math.abs(positionLigne(lisCapteurs(P, 235, 400, -e, 0, z, 0), neuf()) - e)); const g = { ...neuf(), position: -20 }; return [m < 1.5 && positionLigne([0, 0, 0, 0, 0, 0, 0, 0], g) === -42, `écart au plus ${fr(m, 2)} mm`]; });
+  essai('Robot', 'roues à 300 et 500 mm/s : cercle de rayon L/2 · (vg + vd) / (vd − vg)', () => { const R = roule(() => ({ gauche: 300, droite: 500 }), { P: rondPoint(260), T: 6, bruit: 0 }), k = 300, n = 600, a = R.th[n] - R.th[k], c = Math.hypot(R.x[n] - R.x[k], R.y[n] - R.y[k]) / 2 / Math.abs(Math.sin(a / 2)), th = L / 2 * 800 / 200; return [presque(c, th, .05), `${fr(c, 2)} mm (prévu ${fr(th)})`]; });
+  essai('Robot', 'moteurs : 63 % de la vitesse au bout de 0,15 s', () => { const R = roule(() => ({ gauche: 400, droite: 400 }), { P: droite(4000), T: 1, i0: 40, bruit: 0 }), v = R.o[Math.round(tau / .01)].vg; return [presque(v / 400, 1 - Math.exp(-1), 1e-6), fr(100 * v / 400, 1) + ' %']; });
+  essai('Robot', 'gains à zéro : il va tout droit, puis sort au premier virage', () => { const a = roule(avec({}), { P: droite(6000), T: 8, i0: 40 }), b = roule(avec({})); return [Math.max(...a.y.map(Math.abs)) < 1e-9 && b.perdu, `perdue après ${fr(b.quand, 1)} s`]; });
+  // Régime établi dans un virage de rayon R : le milieu des roues décrit un cercle Rc, avec ω = V/Rc = 2·Kp·e/L et e = Rc − √(R² − d²)
+  const etabli = (Kp, V, R) => { let e = 0; for (let i = 0; i < 200; i++) e = .5 * e + .5 * V * L / (2 * Kp * (Math.sqrt(R * R - d * d) + e)); return e; };
+  essai('Virage', 'sans I, écart établi = celui qui donne ω = V/R (trois rayons, deux gains)', () => { let m = 0, s = []; for (const [Kp, R] of [[6, GRAND], [6, 250], [9, GRAND], [9, 250], [9, SERRE]]) { const r = roule(avec({ Kp, Kd: 1 }), { P: rondPoint(R), T: 14 }), e = moy(r.o.slice(700).map(o => o.erreur)), p = etabli(Kp, 400, R); m = Math.max(m, Math.abs(e / p - 1)); s.push(`${fr(e, 1)}/${fr(p, 1)}`); } return [m < .02, `mesuré/prévu en mm : ${s.join(', ')}`]; });
+  essai('Virage', 'avec I, l’écart moyen tend vers 0', () => { const r = roule(avec({ Kp: 6, Ki: 15, Kd: 1 }), { P: rondPoint(GRAND), T: 14 }), e = moy(r.ecart.slice(700)); return [Math.abs(e) < .3, mm2(e)]; });
+  essai('Roue faible', 'sans I, erreur mesurée en ligne droite = V·(1 − 0,75) / (1 + 0,75) / Kp ; avec I, 0', () => { const f = g => moy(roule(avec(g), { P: droite(9000), T: 14, i0: 40, roue: .75 }).o.slice(900).map(o => o.erreur)), a = f({ Kp: 6, Kd: 1 }), b = f({ Kp: 6, Ki: 15, Kd: 1 }), p = -400 * .25 / 1.75 / 6; return [presque(a, p, .1) && Math.abs(b) < .1, `${fr(a, 2)} mm (prévu ${fr(p, 2)}), avec I ${mm2(b)}`]; });
+  // Autour de la ligne : τ·s³ + (1 + a·Kd·d)·s² + a·(Kp·d + Kd·V)·s + a·Kp·V = 0 avec a = 2/L ; Routh : stable si (1 + a·Kd·d)·(Kp·d + Kd·V) > τ·Kp·V. Appel toutes les 1 ms pour coller au calcul continu.
+  const croit = (g, V) => { const r = roule(avec({ ...g, V }, .001), { P: droite(16000), T: 5, te: .001, sous: 2, i0: 40, decale: 8, bruit: 0 }), pic = (a, b) => Math.max(...r.ecart.slice(a * 1000, b * 1000).map(Math.abs)); return pic(3.5, 5) / pic(0, 1.5); };
+  essai('Stabilité', 'P seul : Routh donne V < d/τ, quel que soit Kp ; le robot simulé zigzague de plus en plus au-dessus', () => { const v = d / tau, a = [4, 8].map(Kp => croit({ Kp }, .7 * v)), b = [4, 8].map(Kp => croit({ Kp }, 1.3 * v)); return [a.every(x => x < .6) && b.every(x => x > 1.5), `limite ${fr(v)} mm/s ; à 70 % : × ${a.map(x => fr(x, 2)).join(' et ')} ; à 130 % : × ${b.map(x => fr(x, 1)).join(' et ')}`]; });
+  essai('Stabilité', 'à 700 mm/s, D rétablit le calme au-delà du Kd que donne Routh', () => { const V = 700, Kp = 6, a = 2 / L; let k = 0; while ((1 + a * k * d) * (Kp * d + k * V) <= tau * Kp * V) k += .001; const x = croit({ Kp, Kd: .3 * k }, V), y = croit({ Kp, Kd: 2.5 * k }, V); return [x > 1.3 && y < .6, `Kd limite ${fr(k, 2)} ; × ${fr(x, 1)} en dessous, × ${fr(y, 2)} au-dessus`]; });
+  essai('Essais', 'P faible perd la ligne, P fort zigzague, D calme, I ramène dans le grand virage, deux fois plus vite : perdue', () => { const f = g => roule(avec(g), { decale: 15 }), [a, b, c, e, v] = [{ Kp: 2 }, { Kp: 12 }, { Kp: 6, Kd: 1 }, { Kp: 6, Ki: 15, Kd: 1 }, { Kp: 6, Ki: 15, Kd: 1, V: 800 }].map(f); return [a.perdu && b.tour && b.zig > 2 * c.zig && c.tour && c.virage > 9 && Math.abs(e.virage) < 2 && e.moyen < c.moyen && v.perdu, `zigzags ${b.zig} puis ${c.zig} ; grand virage ${mm2(c.virage)} puis ${mm2(e.virage)}`]; });
+  essai('Calcul', 'pas de 1 ms assez fin : deux fois plus fin, le chemin change de moins de 0,5 mm', () => { const g = avec({ Kp: 6, Ki: 15, Kd: 1 }), a = roule(g), b = roule(g, { sous: 20 }); let m = 0; for (let k = 0; k < Math.min(a.x.length, b.x.length); k++) m = Math.max(m, Math.hypot(a.x[k] - b.x[k], a.y[k] - b.y[k])); return [m < .5 && a.x.length === b.x.length, `écart au plus ${fr(m, 3)} mm sur un tour`]; });
+  function mm2(x) { return fr(x, 1) + ' mm'; }
+}
+</script>
+</body>
+</html>
