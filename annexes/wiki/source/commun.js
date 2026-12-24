@@ -8,8 +8,11 @@ function fr(x, d = 0) {
   const s = Math.abs(x).toFixed(d), [e, f] = s.split('.');
   return (x < 0 && Number(s) ? '−' : '') + (e.length > 4 ? e.replace(/\B(?=(\d{3})+$)/g, '\u202f') : e) + (f ? ',' + f : '');
 }
+// Espaces insécables : devant : ; ? ! », après «, et entre un nombre et son unité, pour ne jamais couper « 270 µs » en fin de ligne
+const insecables = s => s.replace(/ (?=[:;?!»])/g, '\u00a0').replace(/« /g, '«\u00a0').replace(/(\d) (?=(?:ms|µs|mm|cm|V|Hz|kg|N·m|%|°|bits?|octets?|tr\/min|kbit\/s|images?|fois)(?![\wéè]))/g, '$1\u00a0');
+const CODE = 'pre,code,.term';      // un programme ou un terminal garde ses espaces tels quels
 // Écrit seulement ce qui change : une page à 60 images par seconde ne touche pas au texte pour rien
-function ecris(id, html) { const e = typeof id === 'string' ? $(id) : id; if (e._h !== html) { e._h = html; e.innerHTML = html; } }
+function ecris(id, html) { const e = typeof id === 'string' ? $(id) : id; if (e._h !== html) { e._h = html; e.innerHTML = e.closest(CODE) ? html : insecables(html); } }
 
 // ---------- Couleurs : celles de la feuille de style, clair ou sombre selon le système ----------
 const C = {}, POLICE = "Chiffres,'Atkinson Hyperlegible Next',Inter,system-ui,'Segoe UI',sans-serif", SERIF = "'Times New Roman',Times,serif";
@@ -45,6 +48,7 @@ function demarre(pas, dessine) {
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { couleurs(); rafraichir(); });
   if (document.fonts) document.fonts.ready.then(rafraichir);
+  const W = document.createTreeWalker(document.querySelector('.page'), NodeFilter.SHOW_TEXT); while (W.nextNode()) { const n = W.currentNode, t = n.parentElement.closest(CODE) ? n.data : insecables(n.data); if (t !== n.data) n.data = t; }
   marche(T.marche); window.pagePrete = true;
   if (new URLSearchParams(location.search).has('test')) setTimeout(testsJoue);      // après le script : les tests de la page sont tous inscrits
 }

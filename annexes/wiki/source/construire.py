@@ -70,6 +70,8 @@ def construire(nom):
         else:
             out.append(ligne)
     assert not commun, f'{nom} : il manque {list(commun)}'
+    oubli = [l.strip()[:90] for l in out if re.search(r'(/\*|//) @(base64|inclure|commun|polices)\b', l[:4000])]
+    assert not oubli, f'{nom} : directive à mettre seule sur sa ligne : {oubli}'
     return '\n'.join(out)
 
 

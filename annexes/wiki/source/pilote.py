@@ -41,6 +41,7 @@ class PageDuGlossaire:
         """Ouvre la page construite ; erreurs et avertissements de console dans g.erreurs, adresses demandées dans g.requetes."""
         c = self.nav.new_context(**{**TAILLES[taille], 'color_scheme': 'light', **ctx}); self.addCleanup(c.close)
         g = c.new_page(); g.erreurs, g.requetes = [], []
+        lire = g.inner_text; g.inner_text = lambda *a, **k: lire(*a, **k).replace('\u00a0', ' ')      # espaces insécables lues comme des espaces
         g.on('pageerror', lambda e: g.erreurs.append(str(e)))
         g.on('console', lambda m: g.erreurs.append(m.text[:300]) if m.type in ('error', 'warning') else None)
         g.on('request', lambda r: g.requetes.append(r.url) if not r.url.startswith(('data:', 'blob:')) else None)
