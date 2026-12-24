@@ -1,9 +1,13 @@
 // ----- Labo du servomoteur : le même moteur en 3D, avec tout ce que dessine la coupe -----
-// Mêmes cotes que la coupe 2D (rayon extérieur du stator = 1), axe du moteur = z, longueur 1,4. Stator feuilleté (12 dents teintées nord / sud
-// par le courant), 12 bobines concentriques (phases U V W, plus vives quand le courant est fort), flèches qui font le tour de chaque bobine dans le
-// sens du courant, rotor à 8 aimants, arbre et clavette, lignes de champ des aimants, champ des dents, forces sur le rotor, couple sur l'arbre.
-// Trois coupes : « au milieu » (la moitié avant enlevée : la face coupée est la coupe 2D, avec ⊙ / ⊗, lignes de champ et flèches posées dessus),
-// « quart enlevé » (x > 0 et y > 0 : on voit les bobines entourer les dents), « entier ». Les sections sont des faces arrière peintes à plat.
+// Mêmes cotes que la coupe 2D (rayon extérieur du stator = 1, soit 20 mm : un moteur à bride de 40), axe du moteur = z, longueur 1,4. Stator feuilleté
+// (12 dents, le bout teinté nord / sud par le courant), 12 bobines concentriques, flèches qui font le tour de chaque bobine dans le sens du courant,
+// rotor à 8 aimants, arbre et clavette, lignes de champ des aimants, champ des dents, forces sur le rotor, couple sur l'arbre.
+// Chaque pièce garde sa matière, la couleur du rôle est posée dessus. Phase : l'isolant de la bobine (embouts et fourreau d'encoche) est à sa couleur,
+// le fil reste du cuivre émaillé qui s'allume avec le courant. Pôle : l'aimant est nickelé (nickel satiné des petits moteurs : Vacuumschmelze, catalogue
+// VACODYM · VACOMAX PD 002, tableau 5), les deux tiers de son épaisseur, côté entrefer, sont peints, avec une pastille N ou S.
+// Trois coupes : « au milieu » (la moitié avant enlevée : la face est la coupe 2D, avec ⊙ / ⊗, lignes de champ et flèches posées dessus ; tôles, rotor,
+// aimants et arbre y sont de vraies pièces plus courtes, éclairées, et les bobines montrent leurs fils coupés), « quart enlevé » (x > 0 et y > 0 : on voit
+// les bobines entourer les dents ; sections peintes à plat), « entier ».
 // Rendu par le moteur de rendu de l'atelier (T.renderer) : son canevas passe dans le labo tant que la vue 3D y est ouverte, puis revient à l'inspecteur.
 const PM_G = { out: 1, sb: 0.86, tt: 0.665, bore: 0.62, rot: 0.598, mag: 0.52, sh: 0.16, hw: 0.075, shoe: 0.21, h: 0.7, c: 0.075, a0: Math.PI / 2, D30: Math.PI / 6 };
 PM_G.r1 = PM_G.tt + 0.018; PM_G.r2 = PM_G.sb - 0.02; PM_G.T0 = PM_G.hw + 0.014;
@@ -60,28 +64,84 @@ function pmMat(hex, o = {}, X = {}, planes = PM3.planes) {
   m.customProgramCacheKey = () => 'pm3' + (X.k || '');
   return m;
 }
-const pmCap = (m, hex) => { const c = new THREE.Color(hex); m.userData.cap.value.set(c.r, c.g, c.b); };
-// Stator : tôles (fines lignes tous les 1/28 de longueur), dents teintées selon le pôle que le courant y crée (bleu : sud vers le rotor), sur les
-// faces et, en coupe au milieu, sur la section (point de la face coupée retrouvé en prolongeant le rayon de vue jusqu'au plan z = 0)
+// Complément à une matière coupée déjà faite (pmMat, ou l3Vrai avec sec) : k clé, d déclarations, u uniformes, m code posé après le calcul du métal (diffuseColor en linéaire,
+// metalnessFactor, roughnessFactor), c code de la section peinte (b : sa couleur à l'écran). Rend la matière.
+function pmPlus(m, X) {
+  const avant = m.onBeforeCompile, cle = m.customProgramCacheKey() + X.k;
+  m.onBeforeCompile = (sh, r) => {
+    avant.call(m, sh, r); Object.assign(sh.uniforms, X.u || {});
+    sh.fragmentShader = sh.fragmentShader.replace('uniform float capMix, uHatch;', t => t + '\n' + X.d).replace('#include <metalnessmap_fragment>', t => t + '\n' + (X.m || ''))
+      .replace('vec3 b = mix( capCol, uBg, capMix );', t => t + '\n' + (X.c || ''));
+  };
+  m.customProgramCacheKey = () => cle; return m;
+}
+// pmHit : point de la section vu par ce pixel (le rayon de vue prolongé jusqu'au plan de coupe : z = 0 au milieu, x = 0 ou y = 0 dans le quart enlevé).
+// pmFils : section d'un bobinage, fils de cuivre au pas p rangés en quinconce, cernés de leur émail, dans un fond (vernis, isolant).
+const PM3_HIT = `
+  vec3 pmHit( float mid ) {
+    vec3 o = cameraPosition, d = ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz; float t = 1e6;
+    if ( mid > 0.5 ) t = - o.z / d.z; else { if ( d.x < 0.0 ) t = min( t, - o.x / d.x ); if ( d.y < 0.0 ) t = min( t, - o.y / d.y ); }
+    return o + d * t;
+  }
+  vec3 pmFils( vec3 fond, vec3 email, vec2 q, float p ) {
+    q /= p; q.y /= 0.866; float w = 0.05;
+    #if __VERSION__ >= 300
+    w = clamp( fwidth( q.x ) + fwidth( q.y ), 0.02, 0.6 ) * 0.6;
+    #endif
+    vec2 f = vec2( fract( q.x + 0.5 * mod( floor( q.y ), 2.0 ) ) - 0.5, ( fract( q.y ) - 0.5 ) * 0.866 ); float r = length( f );
+    vec3 c = mix( vec3( 0.88, 0.58, 0.40 ), email, smoothstep( 0.33 - w, 0.33 + w, r ) );
+    return mix( c, fond, smoothstep( 0.45 - w, 0.45 + w, r ) );
+  }`;
+// Section rendue telle quelle, sans hachures (les fils coupés suffisent à la dire)
+const PM3_NET = `
+  gl_FragColor = vec4( b, 1.0 );
+  #if __VERSION__ >= 300
+  gl_FragDepth = gl_FragCoord.z - 2e-6;
+  #endif
+  return;`;
+// Dents : bout teinté selon le pôle que le courant y crée (bleu : sud vers le rotor), de moins en moins vers la culasse ; la tôle reste du métal
 const PM3_STATOR = {
-  k: 'st', d: `uniform float uM[12]; uniform float uTint, uMid;
-  vec3 pmTint( vec3 c, vec2 q ) {
-    if ( length( q ) < 0.866 && uTint > 0.0 ) {
-      float jf = mod( floor( ( atan( q.y, q.x ) - 1.5707963 ) / 0.5235988 + 0.5 ), 12.0 ), mm = 0.0;
-      for ( int i = 0; i < 12; i ++ ) { if ( abs( float( i ) - jf ) < 0.5 ) mm = uM[ i ]; }
-      c = mix( c, mm > 0.0 ? vec3( 0.098, 0.443, 0.761 ) : vec3( 0.878, 0.192, 0.192 ), min( 0.72, abs( mm ) * 0.85 ) * uTint );
-    }
-    return c;
+  k: '|st', u: { uM: PM3.uM, uTint: PM3.uTint, uMid: PM3.uMid }, d: PM3_HIT + `
+  uniform float uM[ 12 ]; uniform float uTint, uMid;
+  float pmPole( vec2 q ) {      // force du pôle de la dent en q : positif sud, négatif nord
+    float r = length( q ), v = 0.0; if ( r > 0.866 ) return 0.0; float jf = mod( floor( ( atan( q.y, q.x ) - 1.5707963 ) / 0.5235988 + 0.5 ), 12.0 );
+    #if __VERSION__ >= 300
+    v = uM[ int( jf + 0.5 ) ];
+    #else
+    for ( int i = 0; i < 12; i ++ ) { if ( abs( float( i ) - jf ) < 0.5 ) v = uM[ i ]; }
+    #endif
+    return clamp( v * 1.1, - 0.9, 0.9 ) * uTint * mix( 0.3, 1.0, 1.0 - smoothstep( 0.66, 0.84, r ) );
   }`,
-  f: 'gl_FragColor.rgb = pmTint( gl_FragColor.rgb * ( 1.0 - 0.2 * step( 0.88, fract( vLP.z * 28.0 + 0.5 ) ) ), vLP.xy );',
-  c: 'if ( uMid > 0.5 ) { vec3 rd = vLP - cameraPosition; b = pmTint( b, cameraPosition.xy + rd.xy * ( -cameraPosition.z / rd.z ) ); }',
+  m: `{ float pk = pmPole( vLP.xy ), pa = abs( pk ), u = vLP.z * 40.0 + 0.3; diffuseColor.rgb = mix( diffuseColor.rgb, pk > 0.0 ? vec3( 0.010, 0.13, 0.42 ) : vec3( 0.55, 0.026, 0.026 ), pa ); metalnessFactor = mix( metalnessFactor, 0.25, pa );
+    if ( length( vLP.xy ) > 0.97 ) { float a = fract( sin( floor( u ) * 12.99 ) * 437.5 ), c = fract( sin( floor( u + 1.0 ) * 12.99 ) * 437.5 ); diffuseColor.rgb *= 1.75 + 0.45 * ( mix( a, c, smoothstep( 0.25, 0.75, fract( u ) ) ) - 0.5 ); } }`,      // tranche du paquet : métal nu, chaque tôle a sa teinte
+  c: '{ float pk = pmPole( pmHit( uMid ).xy ); b = mix( b, pk > 0.0 ? vec3( 0.098, 0.443, 0.761 ) : vec3( 0.878, 0.192, 0.192 ), 0.7 * abs( pk ) ); }',
 };
-PM3_STATOR.u = { uM: PM3.uM, uTint: PM3.uTint, uMid: PM3.uMid };
+// Bobine : la section montre ses fils (au milieu : dans l'encoche ; quart enlevé : la tête de bobine), sur un fond à la couleur de la phase, plus vif quand le courant est fort
+const PM3_BOBINE = {
+  k: '|bo', u: { uMid: PM3.uMid }, d: PM3_HIT + '\nuniform float uMid;', m: `
+  #if __VERSION__ >= 300
+  { float u = vLP.z * 40.0, x = fract( u ) * 2.0 - 1.0; diffuseColor.rgb *= 0.8 * mix( 0.85, 0.3 + 0.75 * sqrt( 1.0 - x * x * 0.98 ), 1.0 - smoothstep( 0.25, 0.6, fwidth( u ) ) ); }      // dos rond de chaque fil, creux sombre entre deux
+  #endif`,
+  c: `{ vec3 h = pmHit( uMid ); vec2 q; if ( uMid > 0.5 ) { float a = floor( ( atan( h.y, h.x ) - 1.5707963 ) / 0.5235988 + 0.5 ) * 0.5235988 + 1.5707963; q = vec2( abs( - h.x * sin( a ) + h.y * cos( a ) ) - 0.0895, h.x * cos( a ) + h.y * sin( a ) - 0.684 ); }
+    else q = vec2( abs( h.z ) - 0.7105, max( h.x, h.y ) - 0.684 );
+    vec2 e = min( q, vec2( 0.073, 0.155 ) - q ); b = min( e.x, e.y ) < 0.006 ? capCol : pmFils( b, capCol * 0.45, q, 0.025 ); }` + PM3_NET,
+};
+// Aimant : nickelé, peint côté entrefer à la couleur du pôle qu'il y présente (pol : couleur en linéaire)
+const pm3Aimant = (m, pol) => pmPlus(m, { k: '|ai', u: { uPol: pol, uMid: PM3.uMid }, d: PM3_HIT + '\nuniform vec3 uPol; uniform float uMid;',
+  m: '{ float pa = smoothstep( 0.5475, 0.5505, length( vLP.xy ) ); diffuseColor.rgb = mix( diffuseColor.rgb, uPol, pa ); metalnessFactor *= 1.0 - pa; roughnessFactor = mix( roughnessFactor, 0.45, pa ); }',
+  c: 'b = mix( vec3( 0.66, 0.65, 0.63 ), b, smoothstep( 0.5475, 0.5505, length( pmHit( uMid ).xy ) ) );' });
 // Profil du stator : couronne extérieure, 12 dents à épanouissement polaire, fonds d'encoche (même tracé que la coupe 2D)
+const PM3_PEINT = 0.62;      // une peinture vive rendue à l'écran avec la teinte de la légende : la lampe clé l'éclaircirait
+const PM3_SOUDE = k => (15 + 60 * k) * DEG;
 function pm3Stator() {
   const g = PM_G, s = new THREE.Shape(), V = (x, y) => new THREE.Vector2(x, y);
   const P = (r, a) => V(r * Math.cos(a), r * Math.sin(a)), pt = (rho, a, off) => V(rho * Math.cos(a) - off * Math.sin(a), rho * Math.sin(a) + off * Math.cos(a)), rho = r => Math.sqrt(r * r - g.hw * g.hw);
-  s.absarc(0, 0, g.out, 0, 2 * Math.PI, false);
+  for (let k = 0; k < 6; k++) {      // pourtour : six gorges en demi-rond, où un cordon de soudure tient les tôles ensemble
+    const c = PM3_SOUDE(k), C = P(g.out, c);
+    for (let q = 0; q <= 6; q++) { const u = c - Math.PI / 2 - Math.PI * q / 6, x = C.x + 0.016 * Math.cos(u), y = C.y + 0.016 * Math.sin(u); k || q ? s.lineTo(x, y) : s.moveTo(x, y); }
+    for (let q = 1; q < 20; q++) { const p = P(g.out, c + 0.016 + (Math.PI / 3 - 0.032) * q / 20); s.lineTo(p.x, p.y); }
+  }
+  s.closePath();
   const pts = [];
   for (let j = 0; j < 12; j++) {
     const a = g.a0 + j * g.D30, an = a + g.D30, b1 = a + Math.asin(g.hw / g.sb), b2 = an - Math.asin(g.hw / g.sb);
@@ -98,7 +158,14 @@ const pmRR = (s, x, y, w, h, r) => { s.moveTo(x + r, y); s.lineTo(x + w - r, y);
 function pm3Coil() {
   const g = PM_G, Z0 = g.h + 0.01, o = pmRR(new THREE.Shape(), -(g.T0 + g.c), -(Z0 + g.c), 2 * (g.T0 + g.c), 2 * (Z0 + g.c), g.c * 0.95);
   o.holes.push(pmRR(new THREE.Path(), -g.T0, -Z0, 2 * g.T0, 2 * Z0, 0.012));
-  return new THREE.ExtrudeGeometry(o, { depth: g.r2 - g.r1, bevelEnabled: false, curveSegments: 8 });
+  return l3Extr(o, 0, g.r2 - g.r1, 8, 1, 0.012);
+}
+// Isolant de la bobine (même repère) : fourreau autour de la dent et, à chaque bout du stator, l'embout moulé dont les deux joues tiennent la tête de bobine
+function pm3Isolant() {
+  const g = PM_G, Z0 = g.h + 0.01, o = pmRR(new THREE.Shape(), -g.T0 + 0.001, -Z0 + 0.001, 2 * g.T0 - 0.002, 2 * Z0 - 0.002, 0.01), L = [];
+  o.holes.push(pmRR(new THREE.Path(), -g.hw - 0.001, -g.h - 0.001, 2 * g.hw + 0.002, 2 * g.h + 0.002, 0.002)); L.push(l3Extr(o, -0.01, g.r2 - g.r1 + 0.002, 4));
+  [-1, 1].forEach(s => { L.push(l3Bloc(0.33, 0.1, 0.014, 0.003).translate(0, s * (g.h + 0.052), -0.0085), l3Bloc(0.35, 0.1, 0.016, 0.003).translate(0, s * (g.h + 0.052), g.r2 - g.r1 + 0.0095)); });
+  return l3Fond(L);
 }
 // Flèche 3D le long de +x, centrée ; set(longueur) garde une pointe de taille fixe
 function pm3Arrow(mat, G, rad = 0.016) {
@@ -125,22 +192,28 @@ function pm3Curl(mat, r, tube) {
 }
 const PM3_NC = 16;   // flèches de courant par bobine
 function pm3Build() {
-  const g = PM_G, sc = new THREE.Scene(), G = { sc, F: [0, 0, 0], face: [], cut: null }, Z = V3(0, 0, 1);
+  const g = PM_G, sc = new THREE.Scene(), G = { sc, F: [0, 0, 0], face: [], demi: [], cut: null }, Z = V3(0, 0, 1);
   l3Studio(sc, 1.6, [0, 0, 0], [1.6, 1.4, 3.4]);                             // même studio que les autres labos (labos3d.js)
   G.cam = new THREE.PerspectiveCamera(30, 1, 0.05, 60);
   // face(objet, z si on coupe au milieu, z sinon) : les repères se posent sur la face coupée ou sur la face avant
   const face = (o, zm, zq) => { G.face.push([o, zm, zq]); return o; };
   const lettre = (map, s) => { const mt = new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false, depthWrite: false }); mt.clippingPlanes = PM3.planesQ; mt.clipIntersection = true;
     const m = new THREE.Mesh(G.plane || (G.plane = new THREE.PlaneGeometry(1, 1)), mt); m.scale.setScalar(s); return m; };
-  // Stator feuilleté
-  sc.add(new THREE.Mesh(l3Extr(pm3Stator(), -g.h, g.h, 72), pmMat('#A7AFB8', { metalness: 0.55, roughness: 0.42 }, PM3_STATOR)));
-  // Bobines : U, V, W, U… autour des 12 dents ; cuivre teinté de la couleur de sa phase, qui s'allume avec le courant
-  G.coilM = PM_PH.map(n => pmMat('#' + new THREE.Color('#B87333').lerp(new THREE.Color(PM_COL[n]), 0.6).getHexString(), { metalness: 0.45, roughness: 0.36, emissive: pmLin(PM_COL[n]), emissiveIntensity: 0 }));
-  G.coilM.forEach((m, k) => pmCap(m, PM_COL[PM_PH[k]]));
-  const cg = pm3Coil(); G.basis = []; G.toothL = []; G.sym = [];
+  // Matière d'une pièce coupée (sec : couleur de sa section) ; pièce longue : entière, ou arrêtée au plan de coupe (pm3Cut échange les deux géométries)
+  const V = (nom, sec, o) => l3Vrai(nom, Object.assign({ mm: 20, sec, plans: PM3.planes }, o));
+  const lisse = (sec, env, o) => { const m = pmMat(sec, o, { k: 'v' }); m.userData.envL = 0.8 * env; return m; };      // petite pièce : la même matière sans son grain (invisible à cette taille ; chaque pixel caché coûte, les sections écrivent leur profondeur)
+  const teinte = (m, r, v, b) => { m.color.setRGB(r, v, b); return m; };                  // faces planes tournées vers la lampe : réflectances baissées, pour que flèches et lettres blanches s'y lisent
+  const longue = (mat, par, geo, zm = -0.002) => { const m = l3Mesh(geo(g.h), mat, par); G.demi.push([m, geo(zm), m.geometry]); return m; };
+  // Stator feuilleté : tôles de 0,5 mm (mm : le grain des tôles a un pas de 0,35), tenues par six cordons de soudure dans les gorges du pourtour
+  longue(teinte(pmPlus(V('toles', '#A7AFB8', { mm: 14.2 }), PM3_STATOR), 0.235, 0.245, 0.26), sc, z => l3Extr(pm3Stator(), -g.h, z, 72));
+  longue(teinte(lisse('#7D8794', 1, { metalness: 1, roughness: 0.4 }), 0.42, 0.43, 0.44), sc, z => l3Fond([...Array(6)].map((_, k) => l3Cyl(0.015, -g.h + 0.004, z - 0.004, 12, 0.004).translate(Math.cos(PM3_SOUDE(k)), Math.sin(PM3_SOUDE(k)), 0))));
+  // Bobines : U, V, W, U… autour des 12 dents ; fil émaillé qui s'allume avec le courant, isolant à la couleur de la phase
+  // (la bobine est dessinée à 10 du centre de son repère : le grain du fil, des cercles autour de l'axe y, y devient des spires droites empilées le long de la dent)
+  G.coilM = PM_PH.map(n => { const m = pmPlus(V('cuivre_emaille', PM_COL[n], { mm: 18, ax: 'y' }), PM3_BOBINE); m.emissive = pmLin(PM_COL[n]); m.emissiveIntensity = 0; return m; });
+  const cg = pm3Coil().translate(0, 0, 10), ig = pm3Isolant(), iL = [[], [], []], M4 = new THREE.Matrix4(); G.basis = []; G.toothL = []; G.sym = [];
   for (let j = 0; j < 12; j++) {
     const a = g.a0 + j * g.D30, R = V3(Math.cos(a), Math.sin(a), 0), T = V3(-Math.sin(a), Math.cos(a), 0), n = PM_PH[j % 3];
-    const m = new THREE.Mesh(cg, G.coilM[j % 3]); m.matrixAutoUpdate = false; m.matrix.makeBasis(T, Z, R).setPosition(R.clone().multiplyScalar(g.r1)); sc.add(m);
+    const m = l3Mesh(cg, G.coilM[j % 3], sc); m.matrixAutoUpdate = false; m.matrix.makeBasis(T, Z, R).setPosition(R.clone().multiplyScalar(g.r1 - 10)); iL[j % 3].push(ig.clone().applyMatrix4(M4.makeBasis(T, Z, R).setPosition(R.clone().multiplyScalar(g.r1))));
     G.basis.push({ R, T, a });
     const lp = face(lettre(pmTex(n, PM_COL[n], '#FFFFFF'), 0.1), 0.004, g.h + 0.004); lp.position.set(0.935 * R.x, 0.935 * R.y, 0); sc.add(lp);   // phase, sur la culasse
     const lt = face(lettre(pmTex('N', '#FFFFFF'), 0.065), 0.004, g.h + 0.004); lt.position.set(0.641 * R.x, 0.641 * R.y, 0); sc.add(lt); G.toothL.push(lt);   // pôle de la dent
@@ -148,6 +221,7 @@ function pm3Build() {
       const sy = lettre(pmTex('⊙', '#14171A'), 0.064); sy.position.copy(R).multiplyScalar((g.r1 + g.r2) / 2).addScaledVector(T, sd * (g.T0 + g.c / 2)); sy.position.z = 0.006; sy.userData = { j, sd }; sc.add(sy); G.sym.push(sy);
     });
   }
+  PM_PH.forEach((n, k) => { const iso = lisse(PM_COL[n], 1.4, { metalness: 0, roughness: 0.5 }); iso.color.multiplyScalar(PM3_PEINT); l3Mesh(l3Fond(iL[k]), iso, sc); });      // les quatre isolants d'une phase en une pièce
   // Courant : des flèches qui font le tour de chaque bobine dans le sens du courant (montent d'un côté de la dent, passent devant, redescendent de l'autre)
   G.cones = new THREE.InstancedMesh(new THREE.ConeGeometry(0.019, 0.058, 12), pmMat('#FFFFFF', { emissive: pmLin('#FFFFFF'), emissiveIntensity: 0.4, metalness: 0, roughness: 0.4 }), 12 * PM3_NC);
   G.cones.instanceMatrix.setUsage(THREE.DynamicDrawUsage); G.cones.frustumCulled = false; sc.add(G.cones);
@@ -157,20 +231,21 @@ function pm3Build() {
   G.bArr = G.basis.map(() => { const A = face(pm3Arrow(G.white, G), 0.03, g.h + 0.16); sc.add(A); return A; });
   // Rotor : culasse, 8 aimants N / S, arbre, clavette ; lettres des aimants, forces, lignes de champ : tout tourne avec lui
   const ro = G.rotor = new THREE.Group(); sc.add(ro);
-  ro.add(new THREE.Mesh(l3Extr(l3Disc(g.mag, [[0, 0, g.sh]]), -g.h, g.h, 64), pmMat('#737B85', { metalness: 0.6, roughness: 0.45 })));
-  const hp = Math.PI / (2 * PM.p) - 0.035, ms = new THREE.Shape(); ms.absarc(0, 0, g.rot, -hp, hp, false); ms.absarc(0, 0, g.mag + 0.002, hp, -hp, true);
-  const mgeo = new THREE.ExtrudeGeometry(ms, { depth: 2 * g.h - 0.02, bevelEnabled: false, curveSegments: 16 }); mgeo.translate(0, 0, -g.h + 0.01);
-  G.magM = [pmMat(PM_COL.N, { metalness: 0.25, roughness: 0.38 }), pmMat(PM_COL.S, { metalness: 0.25, roughness: 0.38 })]; G.magM.forEach(m => { m.userData.mix.value = 0; });
+  longue(teinte(V('acier_sombre', '#737B85'), 0.12, 0.123, 0.13), ro, z => l3Ring(g.sh, g.mag, -g.h, z, 96, 0.006));
+  const hp = Math.PI / (2 * PM.p) - 0.035, ms = new THREE.Shape(); ms.absarc(0, 0, g.rot, -hp, hp, false); ms.absarc(0, 0, g.mag + 0.002, hp, -hp, true); ms.closePath();
+  G.magP = [PM_COL.N, PM_COL.S].map(c => ({ value: pmLin(c).multiplyScalar(PM3_PEINT) }));
+  G.magM = [PM_COL.N, PM_COL.S].map((c, i) => { const m = teinte(pm3Aimant(lisse(c, 1, { metalness: 1, roughness: 0.36 }), G.magP[i]), 0.33, 0.325, 0.31); m.userData.mix.value = 0;
+    longue(m, ro, z => l3Fond([...Array(PM.p)].map((_, k) => l3Extr(ms, -g.h + 0.01, Math.min(z, g.h - 0.01), 16, 1, 0.004).rotateZ(g.a0 + (2 * k + i) * Math.PI / PM.p)))); return m; });
   G.magL = []; G.fArr = [];
   for (let k = 0; k < 2 * PM.p; k++) {
-    const a = g.a0 + k * Math.PI / PM.p, mg = new THREE.Mesh(mgeo, G.magM[k % 2]); mg.rotation.z = a; ro.add(mg);
-    const l = face(lettre(pmTex(k % 2 ? 'S' : 'N', '#FFFFFF'), 0.085), 0.004, g.h - 0.006); l.position.set(0.559 * Math.cos(a), 0.559 * Math.sin(a), 0); ro.add(l); G.magL.push(l);
+    const a = g.a0 + k * Math.PI / PM.p, l = face(lettre(pmTex(k % 2 ? 'S' : 'N', '#FFFFFF', k % 2 ? PM_COL.S : PM_COL.N), 0.088), 0.004, g.h - 0.006); l.position.set(0.559 * Math.cos(a), 0.559 * Math.sin(a), 0); ro.add(l); G.magL.push(l);
     const f = face(pm3Arrow(G.white, G, 0.015), 0.03, g.h + 0.05); f.position.set(0.44 * Math.cos(a), 0.44 * Math.sin(a), 0); f.userData.a = a; ro.add(f); G.fArr.push(f);
   }
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(g.sh, g.sh, 2 * g.h + 0.85, 48), pmMat('#C9CED4', { metalness: 0.85, roughness: 0.28 }, {}, PM3.planesS)); shaft.rotation.x = Math.PI / 2; shaft.position.z = 0.025; ro.add(shaft);
-  const keyM = pmMat('#7E8690', { metalness: 0.7, roughness: 0.35 }, {}, PM3.planesS);
-  const kb = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.035, 0.24), keyM); kb.position.set(0, g.sh + 0.012, g.h + 0.28); ro.add(kb);                     // clavette
-  const mk = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.012), keyM); mk.position.set(0, 0.07, g.h + 0.456); ro.add(mk);                           // repère en bout d'arbre
+  const VS = (nom, sec) => V(nom, sec, { plans: PM3.planesS }), bout = z => z < 0.4 ? z : 1.15;                                                          // arbre rectifié, chanfreins et trous de centre
+  longue(teinte(VS('acier_rectifie', '#C9CED4'), 0.4, 0.405, 0.41), ro, z => l3Lathe([[0, -1.07], [0.03, -1.1], [g.sh, -1.1], [g.sh, bout(z)], [0.03, bout(z)], [0, bout(z) - 0.03]], 64, 0.014), 0.349);
+  const kb = l3Extr(pmRR(new THREE.Shape(), -0.025, -0.12, 0.05, 0.24, 0.0245), 0, 0.035, 10, 1, 0.004).rotateX(-Math.PI / 2);
+  l3Mesh(kb, VS('acier', '#7E8690'), ro, 0, g.sh - 0.0055, g.h + 0.28);                                                                                   // clavette à bouts ronds
+  l3Mesh(l3Bloc(0.022, 0.09, 0.006, 0.002), l3Vrai('acier_brunit', { mm: 20, sec: '#3A414A', plans: PM3.planesS }), ro, 0, 0.09, g.h + 0.4515);             // repère en bout d'arbre
   // Lignes de champ des aimants : tubes fins dont les tirets avancent dans le sens du flux, posés sur la face
   G.lines = face(new THREE.Group(), 0.008, g.h + 0.006); ro.add(G.lines); G.lineU = { col: { value: new THREE.Color('#14171A') }, op: { value: 0.6 }, t: { value: 0 } };
   pmLoops().forEach(L => {
@@ -197,11 +272,11 @@ function pm3Build() {
 }
 // Coupe : 'mid' (moitié avant enlevée), 'quart' (x > 0 et y > 0), 'non'
 function pm3Cut(G, cut) {
-  G.cut = cut; const far = 1e6, q = cut === 'quart' ? 0 : far;
+  G.cut = cut; G.demi.forEach(([m, d, e]) => { m.geometry = cut === 'mid' ? d : e; }); const far = 1e6, q = cut === 'quart' ? 0 : far;
   const set = (L, mid, c) => { if (mid) L.forEach(P => { P.normal.set(0, 0, -1); P.constant = c; }); else { L[0].normal.set(-1, 0, 0); L[1].normal.set(0, -1, 0); L[0].constant = L[1].constant = c; } };
   if (cut === 'mid') { set(PM3.planes, true, 0); set(PM3.planesS, true, 0.35); set(PM3.planesQ, false, far); }
   else { set(PM3.planes, false, q); set(PM3.planesS, false, q); set(PM3.planesQ, false, q); }
-  PM3.uMid.value = cut === 'mid' ? 1 : 0; PM3.uQ.value = cut === 'quart' ? 1 : 0; PM3.uHatch.value = cut === 'mid' ? 0.3 : 0.55;
+  PM3.uMid.value = cut === 'mid' ? 1 : 0; PM3.uQ.value = cut === 'quart' ? 1 : 0; PM3.uHatch.value = cut === 'mid' ? 0 : 0.55;
   G.face.forEach(([o, zm, zq]) => { o.position.z = cut === 'mid' ? zm : zq; });
 }
 const _pm = { m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), d: new THREE.Vector3(), s: new THREE.Vector3(), Y: new THREE.Vector3(0, 1, 0), cN: new THREE.Color(PM_COL.N), cS: new THREE.Color(PM_COL.S), cG: new THREE.Color('#9AA0A8'), cT: new THREE.Color() };
@@ -211,7 +286,7 @@ function pm3Update(G, S, K, dt, C) {
   if (G.cut !== S.cut) pm3Cut(G, S.cut);
   PM3.uBg.value.set(...(C && C.dark ? [0.16, 0.18, 0.2] : [1, 1, 1]));
   G.rotor.rotation.z = S.th;
-  G.coilM.forEach((m, k) => { m.emissiveIntensity = 0.04 + 0.7 * Math.abs(ik[k]); m.userData.mix.value = 0.78 * (1 - Math.abs(ik[k])); });
+  G.coilM.forEach((m, k) => { m.emissiveIntensity = 0.02 + 0.4 * Math.abs(ik[k]); m.userData.mix.value = 0.78 * (1 - Math.abs(ik[k])); });
   for (let j = 0; j < 12; j++) PM3.uM.value[j] = ik[j % 3];
   PM3.uTint.value = sh.bob ? 1 : 0;
   // Dents : flèche du champ (vers l'extérieur si le courant est positif : la dent est un pôle sud vue du rotor) et lettre du pôle
@@ -219,7 +294,7 @@ function pm3Update(G, S, K, dt, C) {
     const m = ik[j % 3], A = G.bArr[j], L = G.toothL[j];
     A.visible = sh.bob && Math.abs(m) > 0.06;
     if (A.visible) { A.position.set(0.76 * R.x, 0.76 * R.y, A.position.z); A.rotation.z = m > 0 ? a : a + Math.PI; A.userData.set(0.05 + 0.15 * Math.abs(m)); }
-    L.visible = sh.bob && Math.abs(m) > 0.2; if (L.visible) { L.material.map = pmTex(m > 0 ? 'S' : 'N', '#FFFFFF'); L.material.opacity = Math.min(1, Math.abs(m) * 1.4); }
+    L.visible = sh.bob && Math.abs(m) > 0.2; if (L.visible) { L.material.map = pmTex(m > 0 ? 'S' : 'N', '#FFFFFF', m > 0 ? PM_COL.S : PM_COL.N); L.material.opacity = Math.min(1, Math.abs(m) * 1.4); }
   });
   // ⊙ du côté trigonométrique de la dent quand le courant est positif (comme la coupe 2D), sur la face coupée au milieu
   G.sym.forEach(sy => {
@@ -253,7 +328,8 @@ function pm3Update(G, S, K, dt, C) {
   G.magL.forEach(l => { l.rotation.z = -S.th; });
   if (G._aim !== !!sh.aim) {
     G._aim = !!sh.aim;
-    G.magM.forEach((m, k) => { const c = _pm.cT.copy(k ? _pm.cS : _pm.cN); if (!sh.aim) c.lerp(_pm.cG, 0.65); m.color.copy(c).convertSRGBToLinear(); m.userData.cap.value.set(c.r, c.g, c.b); });
+    G.magM.forEach((m, k) => { const c = _pm.cT.copy(k ? _pm.cS : _pm.cN); if (!sh.aim) c.lerp(_pm.cG, 0.65); G.magP[k].value.copy(c).convertSRGBToLinear().multiplyScalar(PM3_PEINT); m.userData.cap.value.set(c.r, c.g, c.b); });
+    G.magL.forEach((l, k) => { l.material.map = pmTex(k % 2 ? 'S' : 'N', '#FFFFFF', sh.aim ? (k % 2 ? PM_COL.S : PM_COL.N) : k % 2 ? '#6C8BA6' : '#B77F85'); });
   }
   // Forces sur les aimants (tangentes) et couple sur l'arbre
   const fOn = sh.f && Math.abs(Tn) > 0.01;
