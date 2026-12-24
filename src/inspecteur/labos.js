@@ -3,6 +3,7 @@
 // des curseurs, des essais tout prêts, les valeurs du moment et trois onglets de texte (ce que tu vois, les lois, dans le robot).
 // D = { org, nav, t, s, but, btn, keys, slow, slows, init(), sliders [{k, t, min, max, step, f}], modes [{k, t, o [[v, t]]}], tog [[k, t]],
 //       acts [[t, f(S)]], pre [[t, {…}]], reset(S), leg [[couleur, t]], step(S, dt), calc(S), scene(x, w, h, S, K, C), graphs(S, K, C),
+//       venu(S, leçon) : réglage à l'ouverture depuis une leçon (facultatif),
 //       vals(S, K) → [[libellé, valeur, alerte ou classe 'q' | 'x' | 'bad']], notes(S, K), pills(S, K) → [[couleur, texte]], change(S, clé), text { voir, lois, robot }(S, K, ctx) }
 // but : la phrase « Ce qu'il faut voir » (phys.js). Facultatifs : org, modes, acts, reset, change, pills. Chaque labo a aussi son modèle 3D (PHYS_LABS[id].m3, gabarit en tête de labos3d.js).
 // Un curseur peut porter une bande de zones sous sa piste : zones [[|v| max, 'ok' | 'x' | 'bad']…], zleg (légende), zn(S) (mention en bleu).
@@ -25,11 +26,12 @@ const physPas = (d, n) => { const p = 10 ** Math.floor(Math.log10(d / n)), s = [
 function physPlot(G, o, C) {
   const { x, w, h } = G, l = 48, r = 12, b = 22, pw = w - l - r;
   x.clearRect(0, 0, w, h); const tit = o.t + (o.u ? ' (' + o.u + ')' : ''); let t = physHead(x, w, r, tit, o.s, C), hy = 13;
-  if (o.hr) { x.font = `700 12px ${C.font}`; const tw = x.measureText(tit).width, hw = x.measureText(o.hr[0]).width; if (10 + tw + 14 + hw > w - r) { hy = t === 26 ? 27 : t + 1; t = Math.max(t, hy + 13); } }   // texte en haut à droite : sous le titre s'il n'y a pas la place
+  const dans = o.hr && o.s.some(s => s.n);      // légende déjà à droite du titre : ce texte va dans le tracé, en haut à droite, sinon il s'écrirait par-dessus
+  if (o.hr && !dans) { x.font = `700 12px ${C.font}`; const tw = x.measureText(tit).width, hw = x.measureText(o.hr[0]).width; if (10 + tw + 14 + hw > w - r) { hy = t === 26 ? 27 : t + 1; t = Math.max(t, hy + 13); } }   // texte en haut à droite : sous le titre s'il n'y a pas la place
   const ph = h - t - b;
   const y0 = o.y0 !== undefined ? o.y0 : -o.y, y1 = o.y1 !== undefined ? o.y1 : o.y, x0 = o.x0, x1 = o.x1, cur = o.cur !== undefined ? o.cur : x1;
   const X = v => l + pw * (v - x0) / (x1 - x0), Y = v => t + ph * (1 - clamp((v - y0) / (y1 - y0), -0.05, 1.05));
-  if (o.hr) { x.font = `700 12px ${C.font}`; x.fillStyle = o.hr[1]; x.textAlign = 'right'; x.textBaseline = 'middle'; x.fillText(o.hr[0], w - r, hy); }
+  if (o.hr && !dans) { x.font = `700 12px ${C.font}`; x.fillStyle = o.hr[1]; x.textAlign = 'right'; x.textBaseline = 'middle'; x.fillText(o.hr[0], w - r, hy); }
   (o.zones || []).forEach(([a, b2, c]) => { const u = X(Math.max(a, x0)), v = X(Math.min(b2, x1)); if (v > u) { x.fillStyle = c; x.fillRect(u, t, v - u, ph); } });
   // Graduations rondes (1, 2, 2,5 ou 5 × 10ⁿ), écrites avec le nombre de décimales qu'il leur faut : 0,25 n'est jamais arrondi à 0,3
   const dy = y1 - y0, [sy, ddy] = physPas(dy, ph < 90 ? 3 : 5); x.font = `600 12px ${C.font}`; x.strokeStyle = C.line; x.lineWidth = 1; x.fillStyle = C.mute; x.textAlign = 'right'; x.textBaseline = 'middle';
@@ -53,6 +55,7 @@ function physPlot(G, o, C) {
   (o.marks || []).forEach(m => { if (m.vl) { x.setLineDash([3, 3]); x.strokeStyle = m.c || C.ink; x.lineWidth = 1.5; physSeg(x, X(m.x), Y(m.y), X(m.x), t + ph); x.setLineDash([]); }
     x.fillStyle = m.c || C.ink; x.strokeStyle = C.card; x.lineWidth = 2; x.beginPath(); x.arc(X(m.x), Y(m.y), m.r || 5, 0, 2 * Math.PI); x.fill(); x.stroke(); });
   x.restore();
+  if (dans) { x.font = `700 12px ${C.font}`; x.textAlign = 'right'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = C.card; x.strokeText(o.hr[0], w - r - 5, t + 11); x.fillStyle = o.hr[1]; x.fillText(o.hr[0], w - r - 5, t + 11); }
   if (o.cur !== undefined || !o.noCur) { x.strokeStyle = C.ink; x.globalAlpha = 0.35; x.lineWidth = 1; physSeg(x, X(cur), t, X(cur), h - b); x.globalAlpha = 1; }
 }
 function physMake(id, D) {
@@ -60,6 +63,7 @@ function physMake(id, D) {
     build(box, ctx) {
       const M = this.m3, S = this.S = this.S || Object.assign({ slow: D.slow, play: true, tab: 'voir', show: {}, tv: 0, view: M.view, cut: M.cut || 'non' }, D.init());
       D.tog.forEach(([k, , on]) => { if (S.show[k] === undefined) S.show[k] = on !== false; });
+      if (D.venu && ctx.lecon) D.venu(S, ctx.lecon);
       this.ctx = ctx; this.box = box; this.val0 = this.tx0 = this.pi0 = null;
       const chips = (a, at) => a.map(([t], i) => `<button type="button" class="chip" data-${at}="${i}">${t}</button>`).join('');
       const zone = (sl, v) => (sl.zones.find(([m]) => Math.abs(v) <= m) || sl.zones[sl.zones.length - 1])[1];
@@ -213,6 +217,27 @@ TESTS_ECRAN.push(add => {
       add('Labo pince électrique : la pièce tient jusqu’à l’accélération annoncée, glisse au-delà', !a && b, 'à 98 % : ' + (a ? 'glisse' : 'tient') + ' ; à 103 % : ' + (b ? 'glisse' : 'tient')); }
     { ouvre('asserv'); const z = (Kp, fv, Ks, m) => asAmort({ Kp, fv, Ks, m })[0], D = PHYS_LABS.asserv; add('Labo asservissement : l’alerte de vibration suit l’amortissement', z(25, 16, 30, 2) > 0.2 && z(25, 120, 30, 2) < 0.1 && z(200, 150, 60, 10) < 0, 'bien réglé ' + z(25, 16, 30, 2).toFixed(2) + ', trop nerveuse ' + z(25, 120, 30, 2).toFixed(2)); }
     { const L = ouvre('couple'); L.S.zone = 'visage'; L.sync(); const t = $('physB').querySelector('.pm-val').textContent; add('Labo capteur de couple : visage, contact interdit et aucune vitesse admissible', /interdit/.test(t) && !/admissible[^|]{0,20}\d/.test(t.replace(/F \/ √\(μ·k\)/, ''))); }
+    // Contrôle du physicien, 2026-12-24 (docs/PHYSIQUE.md § 1.12)
+    { const S = ouvre('ventouse').S, D = PHYS_LABS.ventouse.def, joue = (o, n = 1500) => { Object.assign(S, { ps: 4.5, d: 30, m: 0.5, a: 0, lk: 0, vac: 'on', mv: 'v' }, o); D.reset(S); for (let i = 0; i < n && S.tg === null && S.st !== 'chute'; i++) D.step(S, 0.001); return S.tg === null ? Infinity : S.tg * 1000; };
+      const t = [0, 0.04, 0.08, 0.1, 0.2, 0.6].map(lk => joue({ lk })), b = joue({ ps: 6 });
+      add('Labo ventouse : plus ça fuit, plus la prise est lente, puis elle n’arrive plus ; 6 bar ne la rendent pas plus rapide', t.every((v, i) => !i || v > t[i - 1] || v === Infinity) && t[3] < Infinity && t[4] === Infinity && t[5] === Infinity && Math.abs(b / t[0] - 1) < 0.05, [...t, b].map(v => v === Infinity ? 'jamais' : v.toFixed(0) + ' ms').join(', '));
+      joue({ m: 3, a: 45 }); for (let i = 0; i < 100 && S.st !== 'chute'; i++) D.step(S, 0.001); const p = Math.max(...S.H.v.map(a => a[2] - a[1])), g = D.graphs(S, D.calc(S), physTheme())[2];
+      add('Labo ventouse : la courbe montre la force nécessaire au-dessus de la tenue quand la pièce lâche', S.st === 'chute' && p > 100 && g.marks.length === 2 && g.marks[0].y > g.marks[1].y && /164 N/.test(g.hr[0]), 'dépassement relevé : ' + p.toFixed(0) + ' N ; ' + g.hr[0]); }
+    { const S = ouvre('frein').S, D = PHYS_LABS.frein.def, joue = (o, n) => { Object.assign(S, D.init(), { slow: 1, play: false, fin: false }, o); D.reset(S); let v = 0; for (let i = 0; i < n; i++) { D.step(S, 0.001); v = Math.min(v, S.om * 30 / Math.PI); } return v; }, e = { sw: 'off', mot: 'non', _st: 'rel' };
+      joue({ ...e, n0: 3000 }, 150); const a = [S.E, Math.abs(S.ang) / (2 * Math.PI), S.om]; const v = joue({ ...e, n0: -3000 }, 150), b = [S.E, Math.abs(S.ang) / (2 * Math.PI), S.om];
+      add('Labo frein : un arrêt d’urgence en descente chauffe six fois plus et va plus loin qu’en montée', !a[2] && !b[2] && b[0] / a[0] > 5.5 && b[0] / a[0] < 6.5 && b[1] / a[1] > 2.4 && v < -3500, [a, b].map(q => q[0].toFixed(1) + ' J, ' + q[1].toFixed(2) + ' tour').join(' ; '));
+      const w = joue({ sw: 'on', mot: 'non', _st: 'clamp' }, 3000), n = D.notes(S, D.calc(S)); add('Labo frein : un bras qui tombe arrête l’essai à la vitesse limite du moteur', S.fin && w < -5900 && w > -6100 && /Essai arrêté/.test(n), w.toFixed(0) + ' tr/min'); }
+    { const S = ouvre('asserv').S, D = PHYS_LABS.asserv.def, r = [[25, 120, 30, 2], [190, 16, 30, 2], [25, 16, 5, 6]].map(([Kp, fv, Ks, m]) => { Object.assign(S, { Kp, fv, Ks, m }); const K = D.calc(S); return [K.part, K.gain, D.notes(S, K)]; });
+      add('Labo asservissement : la note dit la part que voit le codeur, et la bonne cause', [0.12, 0.67, 0.54].every((v, i) => Math.abs(r[i][0] - v) < 0.02) && r.map(q => q[1]).join() === 'false,true,false' && /presque rien/.test(r[0][2]) && !/presque rien/.test(r[1][2] + r[2][2]) && /réducteur rigide/.test(r[1][2]), r.map(q => (q[0] * 100).toFixed(0) + ' %').join(', ')); }
+    { const S = ouvre('variateur').S, D = PHYS_LABS.variateur.def, f = o => { Object.assign(S, { fs: 8, inj: 'non' }, o); const W = vaWave(S); let c = 0, s = 0; W.t.forEach((t, j) => { const q = j + 1 < W.t.length ? W.t[j + 1] : W.Te, u = vaU(W.g[j]); c += u * (Math.sin(W.we * q) - Math.sin(W.we * t)); s -= u * (Math.cos(W.we * q) - Math.cos(W.we * t)); }); const g = D.graphs(S, D.calc(S), physTheme())[1], n = g.s.find(q => /voit/.test(q.n)); let m = 0; for (let k = 0; k <= 400; k++) m = Math.max(m, n.f(W.Te * k / 400 * 1000)); return [Math.hypot(c, s) / Math.PI, W.Vr, W.Vm, m]; }, a = f({ n: 5500, I: 8 }), b = f({ n: 3000, I: 4 });
+      add('Labo variateur : la courbe « ce que voit le moteur » est la moyenne des créneaux, plafond compris', Math.abs(a[0] - a[1]) < 0.7 && a[2] - a[1] > 5 && a[3] < a[2] - 5 && Math.abs(b[1] - b[2]) < 0.1 && Math.abs(b[3] - b[2]) < 0.5, 'au plafond : ' + a[2].toFixed(0) + ' V demandés, ' + a[1].toFixed(0) + ' reçus'); }
+    { const S = ouvre('frottement').S, D = PHYS_LABS.frottement.def; Object.assign(S, { tc: 2, rs: 1.45, f: 30, T: 8, comp: 'trop' }); D.reset(S); let m = 0; for (let i = 0; i < 2000; i++) { D.step(S, 0.008); if (S.t > 8) S.H.v.slice(-3).forEach(a => { m = Math.max(m, Math.abs(a[0])); }); } const em = D.calc(S).em * 1000;
+      add('Labo frottement : le plus grand écart affiché est celui de la courbe', em >= m - 1e-6 && em < m * 1.05 && em > 35, 'affiché ' + em.toFixed(1) + ' µm, courbe ' + m.toFixed(1)); }
+    { ouvre('dyn2r'); const L = PHYS_LABS.dyn2r, m = MISSIONS.r2.find(l => l.id === 'dynamique'), p = []; [null, m].forEach(l => { L.S = null; physOpen('dyn2r', Object.assign(inspPhysCtx(null), l ? { lecon: l } : {})); p.push(L.S.plan); }); add('Labo dynamique : ouvert depuis sa leçon, le bras est à plat comme dans la leçon', p.join() === 'v,h', p.join(' puis ')); }
+    // Un texte en haut à droite d'un graphe ne s'écrit pas par-dessus la légende
+    { const c = document.createElement('canvas'), x = c.getContext('2d'), M = [], f = x.fillText.bind(x); x.fillText = (s, a, b) => { M.push([s, a - (x.textAlign === 'right' ? x.measureText(s).width : 0), b, x.measureText(s).width]); f(s, a, b); };
+      const croise = [320, 420, 560].filter(w => { M.length = 0; physPlot({ x, w, h: 190 }, { t: 'Forces sur l’armature', u: 'N', hr: ['électroaimant : 2 650 N', LB.bad], y0: 0, y1: 600, x0: -1, x1: 0, s: [{ c: LB.ok, n: 'ressorts', f: () => 150 }, { c: LB.bad, n: 'électroaimant', f: () => 600 }] }, physTheme()); const h = M.find(q => /2 650/.test(q[0])); return !h || M.some(q => q !== h && Math.abs(q[2] - h[2]) < 11 && q[1] < h[1] + h[3] && h[1] < q[1] + q[3]); });
+      add('Labos : la valeur écrite en haut d’un graphe ne couvre ni le titre ni la légende', !croise.length, croise.join(', ') || 'à 320, 420 et 560 px'); }
     // Modèles 3D : aucune cote invalide, un coût borné ; curseurs : la valeur reste dans sa colonne
     let tri = 0, pire = '', faux = [], range = [];
     Object.keys(PHYS_LABS).forEach(k => { const L = ouvre(k); for (let i = 0; i < 2; i++) L.frame(0.016, performance.now() + i * 16);
