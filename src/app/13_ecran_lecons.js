@@ -40,7 +40,7 @@ function lcNumHTML(u, st) {
   const V = x => msV(x, st), tried = st.numTry > 0;
   return `<form class="lc-num" id="lc-num" novalidate><p class="lc-quest">${V(u.q)}</p><div class="lc-champs">`
     + u.f.map((f, k) => `<label><span>${f.l} =</span>${f.pos ? '' : `<i class="lc-pm" role="button" tabindex="0" aria-label="Changer le signe de ${lcTexte(f.l)}">±</i>`}${tried ? `<em class="lc-signe ${st.numBad[k] ? 'non' : 'ok'}">${st.numBad[k] ? LC_CROIX : LC_COCHE}</em>` : ''}<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" name="f${k}" aria-label="${lcTexte(f.l)}"${tried && st.numBad[k] ? ' aria-invalid="true"' : ''} class="${tried ? (st.numBad[k] ? 'faux' : 'juste') : ''}" value="${tried ? st.numVals[k].replace(/"/g, '') : ''}"><u>${f.u}</u></label>`).join('')
-    + `</div><button type="submit" class="lc-suite">Vérifier</button>${tried ? `<p class="lc-avis non">${lcReprends(u, st)}${st.numTry >= 2 && !st.help ? ' : l’indice donne la formule' : ''}.</p>` : ''}</form>`;
+    + `</div><button type="submit" class="lc-suite">Vérifier</button>${tried ? `<p class="lc-avis non">${lcVerdict(u, st)}</p>` : ''}</form>`;
 }
 // Bilan : ce qui reste à revoir (sans la règle, qui donnerait la réponse), puis les règles du parcours, rangées selon la réponse de l'élève
 function lcBilanHTML(R, list) {
@@ -58,8 +58,8 @@ function lcBilanHTML(R, list) {
 function lcRevoirHTML(m) {
   const st = REV.st, reste = REV.file.length - (revJuste(m) ? 1 : 0), bon = revJuste(m), suite = { id: 'lc-rvsuite', t: !reste ? 'Retour au bilan' : !bon && reste === 1 ? 'Reposer la question' : 'Question suivante', note: bon ? '' : reste > 1 ? 'Elle reviendra après les autres.' : '' };
   return `<div class="tete"><div><h2>Questions à revoir</h2><p>${!reste ? 'Plus rien à revoir' : reste > 1 ? `Encore ${reste} questions` : 'Encore une question'}</p></div></div><p class="lc-rap">${m.t}</p>`
-    + (!m.num ? lcChoixHTML(m.ask, st, suite) : `<p class="lc-tache">${msV(m.task, st)}</p>` + (bon ? `<p class="lc-avis ok"><b>Exact.</b> <span id="lc-avis">${msV(m.learn, st)}</span></p><button type="button" class="lc-suite" id="lc-rvsuite" aria-describedby="lc-avis">${suite.t}</button>` : lcNumHTML(m.num, st) + (st.help ? `<p class="lc-indice" tabindex="-1"><b>Indice</b> ${msV(m.hint, st)}</p>` : '')))
-    + `<div class="lc-pied">${m.num && !st.help && !bon ? '<button type="button" class="lc-autre" id="lc-indice">Indice</button>' : ''}${reste ? '<button type="button" class="link" id="lc-rvfin">Revenir au bilan</button>' : ''}</div>`;
+    + (!m.num ? lcChoixHTML(m.ask, st, suite) : `<p class="lc-tache">${msV(m.task, st)}</p>` + (bon ? `<p class="lc-avis ok"><b>Exact.</b> <span id="lc-avis">${msV(m.learn, st)}</span></p><button type="button" class="lc-suite" id="lc-rvsuite" aria-describedby="lc-avis">${suite.t}</button>` : lcNumHTML(m.num, st) + aideHTML(m, st, true)))
+    + `<div class="lc-pied">${m.num && !bon ? aideBouton(m, st, true) : ''}${reste ? '<button type="button" class="link" id="lc-rvfin">Revenir au bilan</button>' : ''}</div>`;
 }
 function lcFicheHTML(R, st, list, m, pas) {
   const n = list.length;
@@ -69,15 +69,14 @@ function lcFicheHTML(R, st, list, m, pas) {
   const etape = (e, k) => e === 'predis' && k < ie && rate ? `<li class="non" title="Prédis : à revoir">${LC_REVOIR}À revoir</li>` : `<li class="${k < ie ? 'ok' : k === ie ? 'on' : ''}"${k === ie ? ' aria-current="step"' : ''}>${k < ie ? LC_COCHE : ''}${LC_ETAPES[e]}</li>`;
   let h = `<div class="tete"><div><h2>${m.t}</h2><p>Leçon ${st.i + 1} sur ${n}</p></div><button type="button" class="ico petit" id="lc-refaire" aria-label="Recommencer cette leçon" title="Recommencer cette leçon"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9a7 7 0 1 1-.6 4.5"/><path d="M4 4.5V9h4.5"/></svg></button></div>`
     + `<ol class="lc-etapes" aria-label="Étapes de la leçon">${E.map(etape).join('')}</ol>`;
-  const pied = `<div class="lc-pied">${st.help ? '' : '<button type="button" class="lc-autre" id="lc-indice">Indice</button>'}<button type="button" class="link" id="lc-passer">Passer cette leçon</button></div>`;
+  const calcul = pas === 'calcul', pied = `<div class="lc-pied">${aideBouton(m, st, calcul)}<button type="button" class="link" id="lc-passer">Passer cette leçon</button></div>`;
   if (pas === 'predis' || pas === 'verdict') return h + lcChoixHTML(m.ask, st, { id: 'lc-essai', t: st.done ? 'Voir ce qu’il faut retenir' : 'À toi d’essayer', note: rate && MSR[R.id][m.id] === 0 ? 'La question reviendra au bilan.' : '' });
   const autres = m.tire ? '<button type="button" class="lc-autre large" id="lc-valeurs" title="Refaire avec d’autres nombres. La leçon reste cochée.">Autres valeurs</button>' : '';
   if (pas === 'retiens') return h + `<div class="lc-appris"><strong>À retenir</strong>${V(m.learn)}</div><button type="button" class="lc-suite" id="lc-suiv">${st.i + 1 < n ? 'Leçon suivante' : 'Voir le bilan'}</button>` + autres + lcLabo(m);
   h += `<p class="lc-tache" tabindex="-1">${V(m.task)}</p>`;
-  if (pas === 'calcul') h += lcNumHTML(m.num, st);
+  if (calcul) h += exHTML(R, m, st) + lcNumHTML(m.num, st);
   else h += '<p class="lc-live" id="lc-live" aria-live="off"></p>';
-  if (st.help) h += `<p class="lc-indice" tabindex="-1"><b>Indice</b> ${V(m.hint)}</p>`;
-  return h + pied;
+  return h + aideHTML(m, st, calcul) + pied;
 }
 // Le pupitre complet, pour les leçons qui s'y font : ouvert sur le bon volet, refermé quand la leçon n'en a plus besoin
 // (deux leçons de suite au pupitre : la seconde a peut-être un autre volet), et le réglage demandé amené en haut du pupitre
@@ -93,9 +92,9 @@ function lcPupitre(m, on) {
 // « Commence ici » : une seule étiquette, à côté de la première chose à faire, jusqu'au premier geste
 function lcIci() {
   if (!LC.ici) { const e = LC.ici = document.createElement('div'); e.className = 'ici lc-ici'; e.setAttribute('aria-hidden', 'true'); e.hidden = true; e.innerHTML = '<b>Commence ici</b><span></span>'; document.body.appendChild(e); }
-  const e = LC.ici, c = UI.ecran === 'lecons' && !LC.agi && !GUIDE.on ? ['.lc-opt', '.lc-champs input', '.lc-tache'].map(s => $('lc-fiche').querySelector(s)).find(Boolean) : null;
+  const e = LC.ici, c = UI.ecran === 'lecons' && !LC.agi && !GUIDE.on ? ['.lc-opt', '#lc-ex[aria-expanded="true"]', '.lc-champs input', '.lc-tache'].map(s => $('lc-fiche').querySelector(s)).find(Boolean) : null;
   if (!c || !c.offsetWidth) { e.hidden = true; return; }
-  const b = c.getBoundingClientRect(), g = LC.gauche, t = c.classList.contains('lc-opt') ? 'réponds d’abord' : c.tagName === 'INPUT' ? 'écris ton résultat' : 'fais ce geste';
+  const b = c.getBoundingClientRect(), g = LC.gauche, t = c.classList.contains('lc-opt') ? 'réponds d’abord' : c.id === 'lc-ex' ? 'lis l’exemple' : c.tagName === 'INPUT' ? 'écris ton résultat' : 'fais ce geste';
   e.hidden = false; e.classList.toggle('lc-ga', !g); if (e.lastChild.textContent !== t) e.lastChild.textContent = t;
   e.style.top = Math.round(b.top + Math.min(b.height, 44) / 2 - 19) + 'px'; e.style.left = g ? Math.round(b.right + 22) + 'px' : 'auto'; e.style.right = g ? 'auto' : Math.round(innerWidth - b.left + 22) + 'px';
   e.style.visibility = b.top > 80 && b.bottom < innerHeight && (g ? b.right + 260 < innerWidth : b.left > 560) ? '' : 'hidden';
@@ -156,9 +155,11 @@ function lcEssais(on) { const p = $('bc-es'), b = $('es-plie'); p.classList.togg
   fiche.addEventListener('click', e => {
     const p = e.target.closest('.lc-pm'); if (p) { e.preventDefault(); agi(); signe(p); return; }
     const b = e.target.closest('button'); if (!b) return; LC.xy = e.detail ? [e.clientX, e.clientY] : null; const R = cur, st = MS[R.id], rv = REV && REV.r === R.id && !MISSIONS[R.id][st.i]; agi();
+    if (b.id === 'lc-ex') { exBascule(st, b); return; }
+    const ecrit = b.id === 'lc-indice' ? [...fiche.querySelectorAll('.lc-champs input')].map(i => i.value) : [];      // demander un indice n'efface pas ce qui est déjà écrit
     if (b.dataset.opt !== undefined) (rv ? revPredit : msPredit)(R, +b.dataset.opt);
     else if (b.id === 'lc-essai') st.vu = true;
-    else if (b.id === 'lc-indice') (rv ? REV.st : st).help = true;
+    else if (b.id === 'lc-indice') { const m = rv ? revM() : MISSIONS[R.id][st.i], S = rv ? REV.st : st; aideDemande(m, S, rv || msStepNow(m, S) === 'calcul'); }
     else if (b.id === 'lc-suiv' || b.id === 'lc-passer') msGoto(R, st.i + 1);
     else if (b.id === 'lc-refaire') msGoto(R, st.i);
     else if (b.id === 'lc-valeurs') { const pick = st.pick; msGoto(R, st.i); if (pick !== null) Object.assign(st, { pick, vu: true }); }      // valeurs au hasard : msGoto en tire de nouvelles ; droit au calcul, la question est déjà répondue
@@ -170,18 +171,18 @@ function lcEssais(on) { const p = $('bc-es'), b = $('es-plie'); p.classList.togg
     else if (b.id === 'lc-rvfin') REV = null;
     else if (b.dataset.go) { selectRobot(b.dataset.go); return; }
     else return;
-    refresh();
+    refresh(); if (ecrit.length) fiche.querySelectorAll('.lc-champs input').forEach((i, k) => { i.value = ecrit[k]; });
     if (/^lc-tout(-non)?$/.test(b.id)) { const c = $(LC.tout ? 'lc-tout-non' : 'lc-tout'); c.focus({ preventScroll: true }); (LC.tout ? c.closest('.lc-conf') : c).scrollIntoView({ block: 'nearest' }); return; }      // la confirmation remplace le bouton, sur place
     if (b.dataset.opt !== undefined) { const m = rv ? revM() : MISSIONS[R.id][st.i], S = rv ? REV.st : st, bon = S.pick === m.ask.ok; lcDire(bon ? 'Exact.' : `Pas tout à fait. La bonne réponse : ${lcTexte(msV(m.ask.opts, S)[m.ask.ok])}.`); }
     // Le bouton cliqué a disparu : le clavier va à la première chose utile de l'étape (l'indice demandé ; la suite ; une réponse, une case ; sinon la consigne du geste)
     const f = b.id === 'lc-indice' && fiche.querySelector('.lc-indice') || fiche.querySelector('#lc-essai, #lc-suiv, #lc-rvsuite, #lc-revoir, [data-go]') || fiche.querySelector('.lc-opt:not(:disabled), .lc-champs input') || fiche.querySelector('.lc-tache');
-    if (f) { f.focus({ preventScroll: true }); if (b.dataset.opt !== undefined || b.id === 'lc-indice') f.scrollIntoView({ block: 'nearest' }); }      // verdict : amené à l'écran avec son bouton
+    if (f) { f.focus({ preventScroll: true }); if (b.id === 'lc-indice') fiche.querySelector('.lc-pied').scrollIntoView({ block: 'nearest' }); if (b.dataset.opt !== undefined || b.id === 'lc-indice') f.scrollIntoView({ block: 'nearest' }); }      // verdict, indice : amenés à l'écran avec leur bouton
   });
   fiche.addEventListener('submit', e => {
     e.preventDefault(); agi(); const R = cur, l = MISSIONS[R.id][MS[R.id].i], m = l || (REV && REV.r === R.id ? revM() : null); if (!m || !m.num) return;
     const vals = m.num.f.map((f, k) => e.target.elements['f' + k].value); if (!vals.some(v => v.trim())) { e.target.elements.f0.focus(); return; }      // rien d'écrit : ce n'est pas un essai
     (l ? msCalcul : revCalcul)(R, vals); refresh(); const S = l ? MS[R.id] : REV.st;
-    if (!S.numOk) lcDire(lcTexte(lcReprends(m.num, S)) + '.'); else if (!l) lcDire('Calcul juste.'); else if (m.geste) lcDire('Calcul juste. Passe à l’essai sur le robot.');      // juste et sans geste : msAvance l'annonce avec la règle
+    if (!S.numOk) lcDire(lcVerdictDit(m.num, S)); else if (!l) lcDire('Calcul juste.'); else if (m.geste) lcDire('Calcul juste. Passe à l’essai sur le robot.');      // juste et sans geste : msAvance l'annonce avec la règle
     const f = fiche.querySelector('#lc-suiv, #lc-rvsuite, input.faux') || fiche.querySelector('.lc-tache'), v = fiche.querySelector('.lc-avis.non'); if (f) f.focus({ preventScroll: true }); if (v) v.scrollIntoView({ block: 'nearest' });
   });
   liste.addEventListener('click', e => {

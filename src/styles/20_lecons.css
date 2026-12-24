@@ -61,6 +61,12 @@ body.lc-pup[data-lc~="tr"] .law-top{justify-content:flex-end} body.lc-pup[data-l
 .lc-pm{display:none;flex:none;width:36px;height:36px;place-items:center;border-radius:11px;background:var(--creux);color:var(--n);font:600 17px/1 Inter,system-ui,sans-serif;font-style:normal;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 @media (pointer:coarse){ .lc-pm{display:grid} }      /* au doigt seulement */
 .lc-champs input:focus{outline:none;box-shadow:0 0 0 2px var(--b)} .lc-champs input.faux{box-shadow:0 0 0 2px var(--bad)} .lc-champs input.juste{box-shadow:0 0 0 2px #12906A}
+/* Exemple résolu (13_lecons_aide.js) : comme au tableau, une ligne par étape, les signes = l'un sous l'autre */
+.lc-exo{margin:9px 0 0;border-radius:12px;background:var(--f1)} .lc-exo>button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:36px;padding:4px 11px;border:0;border-radius:12px;background:none;font:600 13.5px/1.2 Inter,system-ui,sans-serif;color:var(--n);text-align:left;cursor:pointer}
+.lc-exo>button:hover{background:var(--creux)} .lc-exo>button:focus-visible{outline-offset:-2px} .lc-exo>button b{font-weight:650} .lc-exo>button span{font-size:13px;color:var(--n2)}
+.lc-exo>div{padding:0 11px 10px;font-size:13px;line-height:1.4} .lc-exo ol{margin:0;padding:0;list-style:none;counter-reset:ex} .lc-exo li{margin-top:6px;padding-top:5px;border-top:1px solid var(--l);counter-increment:ex} #lc-fiche .lc-exo li>p{color:var(--n2)} .lc-exo li>p::before{content:counter(ex) ". ";font-weight:650}
+.lc-eq{display:grid;grid-template-columns:max-content 1fr;column-gap:4px;margin-top:1px;font:550 13.5px/1.5 "Chiffres",Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--n)} .lc-eq .g{text-align:right} .lc-eq b{font-weight:700}
+.lc-faute{display:block;margin-top:5px}
 .lc-bilan{margin:4px 0 0;padding:0 6px 0 22px;font-size:13.5px;line-height:1.42} .lc-bilan li+li{margin-top:5px} .lc-bilan:is(.g0,.g4) li{font-weight:600} .lc-bilan:is(.g0,.g4) li+li{margin-top:2px}
 .lc-g{display:flex;align-items:center;gap:6px;margin:12px 6px 0;font-size:13px;font-weight:650;line-height:1.3;color:var(--n)} .lc-g>span{color:var(--n2);font-weight:600} .lc-g:is(.g1,.g2){color:var(--vt)}
 .lc-g.g0{width:max-content;margin-left:0;padding:3px 9px 3px 7px;border-radius:9px;background:color-mix(in srgb,#FFD43B 26%,transparent)}

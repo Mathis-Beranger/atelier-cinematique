@@ -10,6 +10,12 @@
 // Une leçon qui a « tire » propose « Autres valeurs » à la fin : nouveau tirage, sans perdre la leçon réussie. La réponse attendue (ask.ok) reste un numéro fixe dans ask.opts.
 // Une question ratée (Prédis, ou premier essai d'un calcul) est notée par le nom de la leçon (MSR) et reposée au bilan (REV) : ask.q et ask.why doivent se comprendre seuls, réponses dans n'importe quel ordre.
 // labo : clé du labo de physique qui montre la même idée (PHYS_LABS), proposé avec « À retenir ».
+// Aide d'un calcul (affichée par 13_lecons_aide.js), dans num :
+//   ex : exemple résolu, avec des nombres que « tire » ne donne jamais. v : ses valeurs ; q : son énoncé ; l : ses étapes, [ce qu'on fait, ligne, ligne…] ; r : son résultat, champ par champ.
+//        Une ligne se range autour de son premier signe « = » ; « gauche|droite » choisit une autre coupure.
+//   piste : premier indice, la démarche en une ou deux phrases, sans nombre ni formule. Le second est hint, la formule avec les nombres de l'élève.
+//   fautes : erreurs classiques, reconnues dans ce que l'élève a écrit (msFaute). f(v) : ce que la faute fait trouver, champ par champ, une liste par façon de la faire (null : champ qu'elle laisse juste) ;
+//        aucune liste : la faute n'a pas de sens avec ces valeurs. t : ce qui s'est passé et pourquoi, sans la réponse. partout : elle touche forcément tous les champs (calculatrice en radians).
 // geste : avec num, le calcul est suivi d'un essai sur le robot. num.then note v.ok = true dans les valeurs tirées : task et hint changent alors de texte ; check attend st.numOk.
 // pose : posture que dit l'énoncé, (R, v) => poserQ(…), prise à l'ouverture de la leçon et quand son calcul revient au bilan.
 // plaque, levier, parts, centre : ce que la leçon pose et dessine sur la scène (une plaque et son repère, un bras de levier, une colonne de J, une charge ; les parts de chaque segment sur les axes ;
@@ -78,6 +84,13 @@ const byHand = { check: (R, st) => !!st.numOk, live: () => 'Calcule sur papier o
 // Valeurs des leçons à calcul puis essai : tirage, trou de la plaque lu dans la base (mm), chacun des deux moteurs tourné d'au moins 20°
 const trouBase = v => { const c = Math.cos(v.a * DEG), s = Math.sin(v.a * DEG); return [v.ox + v.u * c - v.v * s, v.oy + v.u * s + v.v * c]; };
 const tourne20 = tryAxes([0, 1], 20);
+// Ce que trouve un élève qui se trompe (champ « fautes » des calculs). k : DEG, ou 1 quand la calculatrice prend les degrés pour des radians
+const FAUTE_RAD = 'Ta calculatrice est en <b>radians</b>. Ici, les angles sont en degrés : change son mode (DEG), puis refais le calcul.';
+const FAUTE_SOMME = 'Tu as orienté l’avant-bras avec θ₂ seul. Il est porté par le bras : son orientation est <b>θ₁ + θ₂</b>.';
+const deuxBras = (a, s, k = DEG) => [200 * Math.cos(a * k) + 150 * Math.cos(s * k), 200 * Math.sin(a * k) + 150 * Math.sin(s * k)];      // bras orienté à a, avant-bras à s
+const tournePt = (x, y, a, k = DEG) => [x * Math.cos(a * k) - y * Math.sin(a * k), x * Math.sin(a * k) + y * Math.cos(a * k)];
+const ligneMGI = v => { const t = solMGI(v, 1)[1], al = Math.atan2(v.y, v.x) / DEG, ec = t => Math.atan2(150 * Math.sin(t * DEG), 200 + 150 * Math.cos(t * DEG)) / DEG; return { t, al, be: ec(t), ti: 180 - t, bi: ec(180 - t) }; };      // al : ligne épaule – pointe ; be : écart du bras ; ti, bi : les mêmes en prenant l'angle du triangle pour θ₂
+const angleTri = (a, b, c) => Math.acos((a * a + b * b - c * c) / (2 * a * b)) / DEG;      // Al-Kashi : angle entre les côtés a et b, en face de c
 const ptTxt = p => `(${frInt(p[0])} ; ${frInt(p[1])})`;
 const NUL_Q = [-25, 110, -70];      // 3R, « Pilote avec l'espace nul » : de là, flèche ←, la pointe s'arrête au bout de 100 mm (θ₂ en butée, à 150°) ; avec l'espace nul, elle continue tout droit sur plus de 300 mm
 // ---------- Delta : ce que ses leçons lisent sur le robot ----------
@@ -118,7 +131,15 @@ const MISSIONS = {
       tire: () => msPioche(TIR_MGD),
       task: v => `Sans toucher au robot. Le bras mesure L₁ = 200 mm, l’avant-bras L₂ = 150 mm. Calcule où sera la pointe pour <b>θ₁\u00a0=\u00a0${msD(v.a)}°</b> et <b>θ₂\u00a0=\u00a0${msD(v.b)}°</b>. En bas, <b>Schéma</b> montre ces grandeurs sur le robot.`,
       num: { q: 'Position de la pointe, à 2 mm près', f: [{ l: 'x', u: 'mm', v: v => R2.fk([v.a, v.b]).op[0], tol: 2 }, { l: 'y', u: 'mm', v: v => R2.fk([v.a, v.b]).op[1], tol: 2 }],
-        then: (R, v) => { setMode(R, 'joint'); R.q = [v.a, v.b]; } },
+        then: (R, v) => { setMode(R, 'joint'); R.q = [v.a, v.b]; },
+        ex: { v: { a: 80, b: -20 }, r: [109.7, 326.9], q: 'Autres angles : θ₁ = 80° et θ₂ = −20°.',
+          l: [['L’avant-bras est porté par le bras', 'θ₁ + θ₂ = 80° − 20° = 60°'], ['Sur x, un cosinus par segment', 'x = 200·cos 80° + 150·cos 60°', '= 34,7 + 75 = <b class="tx">109,7 mm</b>'], ['Sur y, un sinus par segment', 'y = 200·sin 80° + 150·sin 60°', '= 197 + 129,9 = <b class="tx">326,9 mm</b>']] },
+        piste: 'Cherche d’abord l’orientation de l’avant-bras par rapport à l’axe x. Ajoute ensuite la part de chaque segment : cosinus sur x, sinus sur y.',
+        fautes: [{ f: v => [deuxBras(v.a, v.b)], t: FAUTE_SOMME },
+          { f: v => [deuxBras(v.a, v.a + v.b).reverse()], t: 'Tu as échangé sinus et cosinus. Les angles partent de l’axe x : le <b>cosinus</b> donne la part sur x, le <b>sinus</b> la part sur y.' },
+          { f: v => v.b < 0 ? [deuxBras(v.a, v.a - v.b)] : [], t: 'Tu as perdu le signe de θ₂. Il est <b>négatif</b> : l’avant-bras tourne dans l’autre sens, et θ₁ + θ₂ est plus petit que θ₁.' },
+          { f: v => v.a + v.b < 0 ? [deuxBras(v.a, -v.a - v.b)] : [], t: 'Tu as perdu le signe de θ₁ + θ₂. Cette somme est <b>négative</b> : l’avant-bras pointe vers les y négatifs, il fait baisser y.' },
+          { partout: true, f: v => [deuxBras(v.a, v.a + v.b, 1)], t: FAUTE_RAD }] },
       ...byHand,
       hint: v => `Calculatrice en degrés : x = 200·cos ${v.a}° + 150·cos(${v.a}° ${msS(v.b)}°) et y = 200·sin ${v.a}° + 150·sin(${v.a}° ${msS(v.b)}°). Le second segment est orienté par la <b>somme</b> θ₁ + θ₂, pas par θ₂ seul.`,
       learn: v => `La pointe est en <b>x\u00a0=\u00a0${msD(R2.fk([v.a, v.b]).op[0])}, y\u00a0=\u00a0${msD(R2.fk([v.a, v.b]).op[1])}</b>. Chaque segment ajoute sa part sur x et sur y, tracée sur les axes : en <b class="c1">vert</b> le bras, en <b class="c2">rose</b> l’avant-bras. L’avant-bras est porté par le bras : son orientation est <b>θ₁ + θ₂</b>, ici ${msD(v.a + v.b)}°. La carte « Calcul » de l’écran Piloter refait ces lignes en direct, avec les valeurs du robot.` },
@@ -142,7 +163,15 @@ const MISSIONS = {
       enter: () => { PD.frame = 'base'; return null; }, pose: R => poserQ(R, [-55, 100]),      // bras à l'écart de la plaque ; de là, écrire X puis Y (ou Y puis X) dans la plaque ne sort jamais de portée
       task: v => v.ok ? `Juste. Le robot sait aussi faire ce calcul. Dans <b class="tx">Placer l’outil</b>, choisis <b>Le mien</b> : c’est ici le repère de la plaque. Écris <b>X = ${v.u}</b> et <b>Y = ${v.v}</b>.`
         : `Vue de la base, l’origine de la plaque est en <b>x = ${v.ox}</b>, <b>y = ${v.oy}</b>, et la plaque est tournée de <b>${v.a}°</b>. Vu de la plaque, le trou est en <b>X = ${v.u}</b>, <b>Y = ${v.v}</b> (en mm).`,
-      num: { q: 'Le trou vu de la base, à 2 mm près', f: [{ l: 'x', u: 'mm', v: v => trouBase(v)[0], tol: 2, d: 1 }, { l: 'y', u: 'mm', v: v => trouBase(v)[1], tol: 2, d: 1 }], then: (R, v) => { v.ok = true; } },
+      num: { q: 'Le trou vu de la base, à 2 mm près', f: [{ l: 'x', u: 'mm', v: v => trouBase(v)[0], tol: 2, d: 1 }, { l: 'y', u: 'mm', v: v => trouBase(v)[1], tol: 2, d: 1 }], then: (R, v) => { v.ok = true; },
+        ex: { v: { ox: 100, oy: 50, a: 60, u: 40, v: 20 }, r: [102.7, 94.6], q: 'Autre plaque : origine en (100\u00a0; 50), tournée de 60°. Trou en X = 40, Y = 20.',
+          l: [['Tourne : ce que X et Y donnent sur x', '40·cos 60° − 20·sin 60°', '= 20 − 17,3 = 2,7 mm'], ['Et ce qu’ils donnent sur y', '40·sin 60° + 20·cos 60°', '= 34,6 + 10 = 44,6 mm'], ['Décale : ajoute l’origine de la plaque', 'x = 100 + 2,7 = <b class="tx">102,7 mm</b>', 'y = 50 + 44,6 = <b class="tx">94,6 mm</b>']] },
+        piste: 'Tourne d’abord : cherche ce que X et Y de la plaque donnent le long de x, puis de y. Décale ensuite : ajoute la position de son origine.',
+        fautes: [{ f: v => [[v.ox + v.u, v.oy + v.v]], t: 'Tu as ajouté X et Y sans les tourner. La plaque est tournée : avancer le long de son X, c’est avancer un peu sur x <b>et</b> un peu sur y.' },
+          { f: v => { const [x, y] = tournePt(v.u, v.v, -v.a); return [[v.ox + x, v.oy + y], [v.ox + x, null], [null, v.oy + y]]; }, t: 'Un sinus a le mauvais signe. La plaque est tournée de x vers y : avancer le long de son X fait monter sur y, avancer le long de son Y fait <b>reculer</b> sur x.' },
+          { f: v => [tournePt(v.u, v.v, v.a)], t: 'Tu as bien tourné, mais tes valeurs partent de l’origine de la plaque. Le robot mesure depuis <b>sa base</b> : ajoute la position de cette origine.' },
+          { f: v => [tournePt(v.ox + v.u, v.oy + v.v, v.a)], t: 'Tu as ajouté l’origine <b>avant</b> de tourner : elle a tourné avec le trou. Elle est déjà mesurée dans la base : tourne seulement X et Y.' },
+          { partout: true, f: v => { const [x, y] = tournePt(v.u, v.v, v.a, 1); return [[v.ox + x, v.oy + y]]; }, t: FAUTE_RAD }] },
       check: (R, st) => !!st.numOk && R.mode === 'op' && !R.err && repNom(R) === 'util' && dist(tipOf(R), [...trouBase(st.tir), 0]) < 1.5,
       live: (R, st) => { if (repNom(R) !== 'util') return 'Clique « Le mien », dans Placer l’outil.'; const p = poseDans(R), t = tipOf(R); return `Pointe, vue de…<br>la plaque : <b>${ptTxt(p)}</b><br>la base : <b>${ptTxt(t)}</b>`; },
       hint: v => v.ok ? 'Clique une valeur, écris le nombre, puis Entrée. Les flèches rouge et verte posées sur la plaque montrent son X et son Y.' : `Tourne d’abord (${v.u} ; ${v.v}) de ${v.a}°, puis ajoute l’origine : x = ${v.ox} + ${v.u}·cos ${v.a}° − ${v.v}·sin ${v.a}° et y = ${v.oy} + ${v.u}·sin ${v.a}° + ${v.v}·cos ${v.a}°.`,
@@ -157,9 +186,18 @@ const MISSIONS = {
       tire: () => msPioche(TIR_MGI),
       task: v => `Sans toucher au robot. La pointe doit aller en <b>x\u00a0=\u00a0${msD(v.x)}\u00a0mm</b>, <b>y\u00a0=\u00a0${msD(v.y)}\u00a0mm</b>. Calcule les <b>deux</b> postures qui y mènent (L₁ = 200, L₂ = 150). <b>Coude droit</b> : θ₂ positif. <b>Coude gauche</b> : θ₂ négatif.`,
       num: { q: 'Les deux solutions, à 1° près', f: [{ l: 'θ₂ coude droit', u: '°', v: v => solMGI(v, 1)[1], tol: 1 }, { l: 'θ₁ coude droit', u: '°', v: v => solMGI(v, 1)[0], tol: 1 }, { l: 'θ₂ coude gauche', u: '°', v: v => solMGI(v, -1)[1], tol: 1 }, { l: 'θ₁ coude gauche', u: '°', v: v => solMGI(v, -1)[0], tol: 1 }],
-        then: (R, v) => { setMode(R, 'op'); R.target = [v.x, v.y]; R.cfg = { elbow: 1 }; solveCurrent(R); } },
+        then: (R, v) => { setMode(R, 'op'); R.target = [v.x, v.y]; R.cfg = { elbow: 1 }; solveCurrent(R); },
+        ex: { v: { x: 240, y: 230 }, r: [36.9, 28.1, -36.9, 59.5], q: 'Autre point : x = 240 mm, y = 230 mm. r : sa distance à l’épaule ; γ : l’angle du coude.',
+          l: [['Al-Kashi : γ, dans le triangle', 'r² = 240² + 230² = 110 500', 'cos γ = (200² + 150² − r²)', '/ (2·200·150) = −0,8', 'γ = 143,1°'], ['θ₂ part du prolongement du bras', 'droit |180° − 143,1° = <b class="tq">36,9°</b>', 'gauche |<b class="tq">−36,9°</b>'],
+            ['α vise la pointe, β écarte le bras', 'α = atan(230 / 240) = 43,8°', 'β = atan(150·sin 36,9° /', '(200 + 150·cos 36,9°)) = 15,7°'], ['θ₁ : retire β, ou ajoute β', 'droit |43,8° − 15,7° = <b class="tq">28,1°</b>', 'gauche |43,8° + 15,7° = <b class="tq">59,5°</b>']] },
+        piste: 'Dans le triangle épaule, coude, pointe, Al-Kashi donne l’angle du coude ; θ₂, lui, part du prolongement du bras. Pour θ₁, trouve la direction de la pointe, puis l’écart entre le bras et elle.',
+        fautes: [{ f: v => { const m = ligneMGI(v); return [[m.ti, null, -m.ti, null], [m.ti, m.al - m.bi, -m.ti, m.al + m.bi]]; }, t: 'Al-Kashi t’a donné l’angle <b>à l’intérieur</b> du triangle. θ₂ se mesure depuis le prolongement du bras : ces deux angles font 180° à eux deux.' },
+          { f: v => { const m = ligneMGI(v); return [[-m.t, m.al + m.be, m.t, m.al - m.be]]; }, t: 'Tu as échangé les deux postures. Coude droit : θ₂ <b>positif</b>. Coude gauche : θ₂ <b>négatif</b>.' },
+          { f: v => { const m = ligneMGI(v); return [[null, m.al + m.be, null, m.al - m.be]]; }, t: 'Ce θ₁ est celui de l’<b>autre coude</b>. Coude droit, le bras part en retrait de la ligne épaule – pointe : θ₁ est plus petit que l’angle de cette ligne. Coude gauche, il est plus grand.' },
+          { f: v => { const m = ligneMGI(v); return [[null, m.al, null, m.al]]; }, t: 'Tu as donné l’angle de la ligne épaule – pointe. Le coude est plié : le bras n’est pas sur cette ligne, il faut encore l’<b>écart</b> entre les deux.' },
+          { partout: true, f: v => { const m = ligneMGI(v); return [[m.t * DEG, (m.al - m.be) * DEG, -m.t * DEG, (m.al + m.be) * DEG]]; }, t: 'Tes angles sont en <b>radians</b>. Règle ta calculatrice en degrés (DEG), puis refais le calcul.' }] },
       ...byHand,
-      hint: v => `Al-Kashi donne l’angle du coude <b>dans</b> le triangle épaule, coude, pointe. θ₂ part du prolongement du bras : il vaut <b>180° moins cet angle</b>. Donc cos θ₂ = (x² + y² − L₁² − L₂²) / (2·L₁·L₂) = (${v.x}² + ${msP(v.y)}² − 200² − 150²) / 60 000 = ${msD((v.x * v.x + v.y * v.y - 62500) / 60000)}, et θ₂ = +${msD(solMGI(v, 1)[1])}° (coude droit) ou ${msD(solMGI(v, -1)[1])}° (coude gauche). Ensuite θ₁ = atan2(${msD(v.y)}, ${v.x}) − atan2(150·sin θ₂, 200 + 150·cos θ₂). Ici, atan2(b, a) = atan(b / a).`,
+      hint: v => `Al-Kashi, avec θ₂ = 180° moins l’angle du triangle : cos θ₂ = (x² + y² − L₁² − L₂²) / (2·L₁·L₂) = (${v.x}² + ${msP(v.y)}² − 200² − 150²) / 60 000 = ${msD((v.x * v.x + v.y * v.y - 62500) / 60000)}. θ₂ est l’arccosinus de ce nombre : positif coude droit, négatif coude gauche. Ensuite θ₁ = atan2(${msD(v.y)}, ${v.x}) − atan2(150·sin θ₂, 200 + 150·cos θ₂). Ici, atan2(b, a) = atan(b / a).`,
       learn: v => `Le ± de l’arccosinus donne les <b>deux solutions du MGI</b> : (θ₁ ; θ₂) = <b>(${solMGI(v, 1).map(x => msD(x) + '°').join('\u00a0;\u00a0')})</b> et <b>(${solMGI(v, -1).map(x => msD(x) + '°').join('\u00a0;\u00a0')})</b>. Pour vérifier, remets-les dans le MGD : tu retombes sur ${msTriplet([v.x, v.y])}. Le robot est sur la première, le fantôme montre l’autre.` },
     { id: 'limite', t: 'Trouve la limite', view: 'dessus', pan: 'm x', k: 'L’espace de travail s’arrête là où le bras est tendu : c’est une singularité.',
       task: 'Affiche l’<b>Espace de travail</b> (panneau Montrer), puis éloigne l’outil de la base jusqu’à ce que le robot ne suive plus.',
@@ -182,7 +220,15 @@ const MISSIONS = {
       levier: (R, st) => { const pas = msStepNow(MISSIONS[R.id][st.i], st); return pas === 'calcul' ? [{ i: 1 }] : pas === 'essai' ? [{ i: UI.qi, col: true }] : pas === 'retiens' ? [{ i: 0, col: true }, { i: 1, col: true }] : [{ i: 0 }]; },
       task: v => v.ok ? 'Juste. Vérifie sur le robot : dans <b class="tq">Moteurs</b>, tourne θ₁ seul, puis θ₂ seul, d’au moins 20° chacun. La flèche orange reste à angle droit du trait bleu.'
         : `Le robot est à <b>θ₁ = ${v.q1}°</b>, <b>θ₂ = ${v.q2}°</b>. Seul le moteur 2 tourne, à <b>1 rad/s</b> : la pointe pivote autour du coude, à L₂ = 150 mm. Trouve sa vitesse le long de x, notée <b>ẋ</b> (« x point »), et le long de y, <b>ẏ</b>.`,
-      num: { q: 'Sa vitesse, à 2 mm/s près', f: [{ l: 'ẋ', u: 'mm/s', v: v => -150 * Math.sin((v.q1 + v.q2) * DEG), tol: 2, d: 1 }, { l: 'ẏ', u: 'mm/s', v: v => 150 * Math.cos((v.q1 + v.q2) * DEG), tol: 2, d: 1 }], then: (R, v) => { v.ok = true; } },
+      num: { q: 'Sa vitesse, à 2 mm/s près', f: [{ l: 'ẋ', u: 'mm/s', v: v => -150 * Math.sin((v.q1 + v.q2) * DEG), tol: 2, d: 1 }, { l: 'ẏ', u: 'mm/s', v: v => 150 * Math.cos((v.q1 + v.q2) * DEG), tol: 2, d: 1 }], then: (R, v) => { v.ok = true; },
+        ex: { v: { q1: 50, q2: -20 }, r: [-75, 129.9], q: 'Autre posture : θ₁ = 50°, θ₂ = −20°.',
+          l: [['Orientation de l’avant-bras', 'θ₁ + θ₂ = 50° − 20° = 30°'], ['À angle droit, dans le sens positif', '30° + 90° = 120°'], ['Vitesse : rayon × vitesse du moteur', '150 mm × 1 rad/s = 150 mm/s'], ['Ses parts sur x et sur y', 'ẋ = 150·cos 120° = <b class="tx">−75 mm/s</b>', 'ẏ = 150·sin 120° = <b class="tx">129,9 mm/s</b>']] },
+        piste: 'Cherche d’abord l’orientation de l’avant-bras : la vitesse est à angle droit, du côté où le moteur tourne (de x vers y). Sépare ensuite cette flèche en deux parts, sur x et sur y.',
+        fautes: [{ f: v => { const s = (v.q1 + v.q2) * DEG; return [[150 * Math.cos(s), 150 * Math.sin(s)]]; }, t: 'Tu as donné la direction de l’avant-bras. La pointe tourne autour du coude : sa vitesse est <b>à angle droit</b> de l’avant-bras.' },
+          { f: v => { const s = (v.q1 + v.q2) * DEG, x = 150 * Math.sin(s), y = -150 * Math.cos(s); return [[x, null], [null, y], [x, y]]; }, t: 'Un signe est à l’envers. Le moteur tourne de x vers y : imagine la pointe qui pivote autour du coude, et regarde de quel côté elle part sur x, puis sur y.' },
+          { f: v => [[-150 * Math.sin(v.q2 * DEG), 150 * Math.cos(v.q2 * DEG)]], t: FAUTE_SOMME },
+          { f: v => { const [x, y] = deuxBras(v.q1, v.q1 + v.q2); return [[-y, x]]; }, t: 'Tu as pris la distance de l’axe 1 à la pointe. Ici, seul le <b>moteur 2</b> tourne : la pointe pivote autour du coude.' },
+          { partout: true, f: v => [[-150 * Math.sin(v.q1 + v.q2), 150 * Math.cos(v.q1 + v.q2)]], t: FAUTE_RAD }] },
       check: (R, st) => !!st.numOk && tourne20.check(R, st),
       live: (R, st) => `θ₁ seul ${tick(st.seen[0])} · θ₂ seul ${tick(st.seen[1])}<br>Colonne ${UI.qi + 1} de J : <b>${ptTxt(colonneJ(R, R.q, UI.qi))}</b> mm/s`,
       hint: v => v.ok ? 'Le trait bleu va de l’axe qui tourne à la pointe : c’est le bras de levier. Plus il est long, plus la pointe va vite.' : `La vitesse vaut 150 × 1 = 150 mm/s, à angle droit de l’avant-bras. Il est orienté à θ₁ + θ₂ = ${v.q1 + v.q2}°, donc ẋ = −150·sin ${v.q1 + v.q2}° et ẏ = 150·cos ${v.q1 + v.q2}°.`,
@@ -226,7 +272,15 @@ const MISSIONS = {
       task: v => v.ok ? 'Juste. Le coude est à 90° : retrouve ton résultat plus bas. Dans <b class="tq">Moteurs</b>, avec θ₂ seul, <b>tends le bras</b>, puis <b>replie-le</b> à plus de 120°. Regarde le couple.'
         : `Une charge de <b>${fr(v.m, v.m % 1 ? 1 : 0)} kg</b> est au bout du bras (L₁ = 0,20 m, L₂ = 0,15 m). Coude bloqué, l’axe 1 l’accélère à <b>q̈ = ${v.acc} rad/s²</b>. Il lui faut <b>τ = m·r²·q̈</b>, où r est la distance de l’axe 1 à la charge.`,
       num: { q: 'Couple pour la charge, à 0,05 près', f: [{ l: 'bras tendu', u: 'N·m', pos: true, v: v => v.m * 0.35 * 0.35 * v.acc, tol: 0.05, d: 2 }, { l: 'coude à 90°', u: 'N·m', pos: true, v: v => v.m * 0.25 * 0.25 * v.acc, tol: 0.05, d: 2 }],
-        then: (R, v) => { v.ok = true; setMode(R, 'joint'); poserQ(R, [25, 90]); UI.qi = 1; } },
+        then: (R, v) => { v.ok = true; setMode(R, 'joint'); poserQ(R, [25, 90]); UI.qi = 1; },
+        ex: { v: { m: 3, acc: 5, L1: 0.4, L2: 0.3 }, r: [7.35, 3.75], q: 'Autre bras : L₁ = 0,40 m, L₂ = 0,30 m. Charge de 3 kg, q̈ = 5 rad/s².',
+          l: [['Bras tendu : les longueurs s’ajoutent', 'r = 0,40 + 0,30 = 0,70 m', 'τ = 3 × 0,70² × 5 = <b>7,35 N·m</b>'], ['Coude à 90° : r est l’hypoténuse', 'r² = 0,40² + 0,30² = 0,25 m²', 'τ = 3 × 0,25 × 5 = <b>3,75 N·m</b>']] },
+        piste: 'Tout est dans r, la distance en ligne droite de l’axe qui tourne à la charge. Dessine le bras tendu, puis coude à angle droit, et cherche r sur chaque dessin.',
+        fautes: [{ f: v => [[v.m * 0.35 * v.acc, v.m * 0.25 * v.acc]], t: 'Tu as pris r au lieu de <b>r²</b>. Loin de l’axe, la charge va plus vite et elle résiste avec un plus grand bras de levier : r compte deux fois.' },
+          { f: v => [[v.m * 0.7 * v.acc, v.m * 0.5 * v.acc]], t: 'Tu as doublé r. Au carré, c’est <b>r × r</b>, pas le double de r.' },
+          { f: v => [[null, v.m * 0.35 * 0.35 * v.acc]], t: 'Coude plié, la charge est plus près de l’axe : les longueurs ne s’ajoutent plus. Bras et avant-bras font un <b>angle droit</b>, r est le grand côté de ce triangle.' },
+          { f: v => [0.2, 0.15].map(r => [null, v.m * r * r * v.acc]), t: 'Tu n’as compté qu’un segment. r va de l’<b>axe 1</b> jusqu’à la <b>charge</b>, en ligne droite.' },
+          { f: v => [[v.m * 0.35 * 0.35, v.m * 0.25 * 0.25]], t: 'C’est l’inertie m·r². Pour avoir le couple, il reste à la multiplier par l’<b>accélération</b> q̈.' }] },
       check: (R, st) => { if (!st.numOk) return false; const a = Math.abs(R.q[1]); if (a <= 10) st.seen[0] = true; if (a >= 120) st.seen[1] = true; return !!(st.seen[0] && st.seen[1]); },
       live: (R, st) => { const D = coupleAxe1(R.q, st.tir); return `Couple à l’axe 1 : <b>${fr(D.tau, 2)} N·m</b><br>dont pour la charge : <b>${fr(D.charge, 2)} N·m</b><br>Inertie vue par l’axe : <b>${fr(D.M, 3)} kg·m²</b><br>Bras tendu ${tick(st.seen[0])} · replié ${tick(st.seen[1])}`; },
       hint: v => v.ok ? 'Le reste du couple lance le bras lui-même et le rotor du moteur, qui tourne 30 fois plus vite que l’axe.' : 'Bras tendu : r = 0,20 + 0,15 = 0,35 m. Coude à 90° : r² = 0,20² + 0,15² (Pythagore), donc r = 0,25 m.',
@@ -303,7 +357,15 @@ const MISSIONS = {
       tire: tirSCARA,
       task: v => `Sans toucher au robot. Le MGI du bras plan a donné <b>q₁\u00a0=\u00a0${msD(v.q1)}°</b> et <b>q₂\u00a0=\u00a0${msD(v.q2)}°</b>. La pince doit être à <b>Z\u00a0=\u00a0${v.z}\u00a0mm</b>, orientée à <b>φ\u00a0=\u00a0${msD(v.phi)}°</b>. Calcule les deux axes restants (Z₀ = 300 mm).`,
       num: { q: 'Les deux derniers axes', f: [{ l: 'd₃', u: 'mm', pos: true, v: v => 300 - v.z, tol: 1 }, { l: 'q₄', u: '°', v: v => v.phi - v.q1 - v.q2, tol: 1 }],
-        then: (R, v) => { setMode(R, 'joint'); R.q = [v.q1, v.q2, 300 - v.z, v.phi - v.q1 - v.q2]; } },
+        then: (R, v) => { setMode(R, 'joint'); R.q = [v.q1, v.q2, 300 - v.z, v.phi - v.q1 - v.q2]; },
+        ex: { v: { q1: -15, q2: 70, phi: 20, z: 100 }, r: [200, -35], q: 'Autres valeurs : q₁ = −15°, q₂ = 70°, Z = 100 mm, φ = 20°.',
+          l: [['La tige descend depuis Z₀', 'd₃ = 300 − 100 = <b class="tq">200 mm</b>'], ['Les bras ont déjà tourné la pince', 'q₁ + q₂ = −15° + 70° = 55°'], ['L’axe 4 fait le reste', 'q₄ = 20° − 55° = <b class="tq">−35°</b>']] },
+        piste: 'd₃ dit de combien la tige est descendue depuis Z₀. Pour q₄, pars de l’orientation voulue et retire ce que les deux bras ont déjà tourné, avec leur signe.',
+        fautes: [{ f: v => [[v.z, null]], t: 'Tu as donné la hauteur de la pince. d₃ est la <b>descente</b> de la tige depuis Z₀ : le chemin qui sépare les deux hauteurs.' },
+          { f: v => [[null, v.phi]], t: 'Tu as pris q₄ = φ, comme si les bras ne tournaient pas la pince. Ils l’emportent avec eux : <b>retire</b> ce qu’ils ont déjà tourné.' },
+          { f: v => v.q1 < 0 && v.q2 < 0 ? [] : [[null, v.phi + v.q1 + v.q2]], t: 'Tu as ajouté q₁ et q₂. φ est déjà le total des trois rotations : pour trouver la troisième, <b>retire</b> les deux autres.' },
+          { f: v => [[-1, 1], [1, -1], [-1, -1]].filter(([a, b]) => (a > 0 || v.q1 < 0) && (b > 0 || v.q2 < 0)).map(([a, b]) => [null, v.phi - a * v.q1 - b * v.q2]), t: 'Un signe s’est perdu. Retirer un angle négatif, c’est l’<b>ajouter</b>.' },
+          { f: v => [v.q1, v.q2].map(q => [null, v.phi - q]), t: 'Tu n’as retiré qu’un bras. La pince est emportée par les <b>deux</b> : q₁ et q₂.' }] },
       ...byHand,
       hint: v => `La tige descend depuis Z₀ : d₃ = Z₀ − Z = 300 − ${v.z}. La pince est emportée par les deux bras : φ = q₁ + q₂ + q₄, donc q₄ = φ − q₁ − q₂ = ${msD(v.phi)} − ${msP(v.q1)} − ${msP(v.q2)}.`,
       learn: v => `d₃ = 300 − ${v.z} = <b>${300 - v.z}\u00a0mm</b> et q₄ = ${msD(v.phi)} − ${msP(v.q1)} − ${msP(v.q2)} = <b>${msD(v.phi - v.q1 - v.q2)}°</b>. Hauteur et orientation se calculent à part, par une simple soustraction : c’est le <b>découplage</b> du SCARA.` },
@@ -346,7 +408,15 @@ const MISSIONS = {
       tire: tirPoignet,
       task: v => `Sans toucher au robot. L’outil doit être en <b>P = ${msTriplet(v.p)} mm</b>, pince ${DIR_W[v.d].t} : son vecteur d’approche est <b>a = ${msTriplet(DIR_W[v.d].a)}</b>. La pointe est à D₆ = 90 mm du centre du poignet. Où doit se trouver le centre du poignet W ?`,
       num: { q: 'Coordonnées de W', f: ['x', 'y', 'z'].map((c, i) => ({ l: `W<sub>${c}</sub>`, u: 'mm', v: v => centreW(v)[i], tol: 1 })),
-        then: (R, v) => { setMode(R, 'op'); const P = poseW(v); R.target = P.op; R.cfg = P.cfg; solveCurrent(R); } },
+        then: (R, v) => { setMode(R, 'op'); const P = poseW(v); R.target = P.op; R.cfg = P.cfg; solveCurrent(R); },
+        ex: { v: { p: [300, 100, 200], a: [0, 0.6, -0.8] }, r: [300, 46, 272], q: 'Autre pose : P = (300\u00a0; 100\u00a0; 200) mm, a = (0\u00a0; 0,6\u00a0; −0,8).',
+          l: [['De la pointe au poignet, on recule', 'W = P − 90·<b>a</b>'], ['Une coordonnée à la fois', 'W<sub>x</sub> = 300 − 90 × 0 = <b class="tx">300 mm</b>', 'W<sub>y</sub> = 100 − 90 × 0,6 = <b class="tx">46 mm</b>', 'W<sub>z</sub> = 200 − 90 × (−0,8)', '= 200 + 72 = <b class="tx">272 mm</b>']] },
+        piste: 'Pars de la pointe P et recule jusqu’au poignet, à l’opposé de la direction d’approche <b>a</b>. Fais-le une coordonnée à la fois, en gardant les signes.',
+        fautes: [{ f: v => [v.p.map((x, i) => x + 90 * DIR_W[v.d].a[i])], t: 'Tu es parti du mauvais côté. <b>a</b> va du poignet vers la pointe : depuis la pointe, il faut <b>reculer</b>.' },
+          { f: v => v.d > 3 ? [[null, null, v.p[2] + 90 * DIR_W[v.d].a[2]]] : [], t: 'Un signe s’est perdu sur z. La pince descend, donc cette coordonnée de <b>a</b> est négative : retirer un nombre négatif, c’est <b>ajouter</b>.' },
+          { f: v => v.d > 3 ? [90, -90].map(h => [v.p[0] - 90, null, v.p[2] + h]) : [], t: 'Tu as compté 90 mm sur chaque axe. Le recul fait 90 mm <b>en tout</b> : x et z en prennent chacun une part, donnée par <b>a</b>.' },
+          { f: v => v.d ? [90, -90].map(h => [v.p[0], v.p[1], v.p[2] + h]) : [], t: 'Tu as reculé à la verticale. Ici, la pince n’est pas verticale : le recul suit la direction <b>a</b>.' },
+          { partout: true, f: v => [v.p.slice()], t: 'C’est la position de la pointe. Le centre du poignet est <b>en arrière</b>, à D₆ de là.' }] },
       ...byHand,
       hint: v => { const i = DIR_W[v.d].a.findIndex(x => x); return `W = P − D₆·<b>a</b> : depuis la pointe, recule de 90 mm à l’opposé de la direction d’approche. Une coordonnée à la fois : W<sub>${'xyz'[i]}</sub> = ${msD(v.p[i])} − 90 × ${msP(DIR_W[v.d].a[i])}.`; },
       learn: v => `W = P − 90·<b>a</b> = <b>${msTriplet(centreW(v))}</b>. Une fois W connu, q₁, q₂, q₃ se calculent comme pour un bras plan, puis q₄, q₅, q₆ règlent l’orientation : c’est le <b>découplage position / orientation</b>.` },
@@ -432,7 +502,15 @@ const MISSIONS = {
       task: v => `Sans toucher au robot. La plateforme est au centre, à <b>Z = ${frInt(v.z)} mm</b>. Le moteur 1 est à 200 mm de l’axe central, à Z = 0 ; l’attache de son avant-bras est à 50 mm. Bras 300 mm, avant-bras 650 mm : <b>Schéma</b>, en bas, montre ces cotes.`,
       ask: { q: 'Vu de côté, le coude est à 300 mm du moteur et à 650 mm de l’attache sur la plateforme. Combien de places possibles pour lui ?', opts: ['Une seule', 'Deux', 'Une infinité'], ok: 1, why: 'Trace un cercle de 300 mm autour du moteur, un autre de 650 mm autour de l’attache. Ils se coupent en deux points : le coude dehors et le coude dedans.' },
       num: { q: 'Distance D du moteur à l’attache, et les deux θ₁ possibles, depuis l’horizontale vers le bas', f: [{ l: 'D', u: 'mm', pos: true, v: v => dlBras(v.z).D, tol: 2 }, { l: 'θ₁ coude dehors', u: '°', v: v => dlBras(v.z).dehors, tol: 1 }, { l: 'θ₁ coude dedans', u: '°', v: v => dlBras(v.z).dedans, tol: 1 }],
-        then: (R, v) => { setMode(R, 'op'); R.target = [0, 0, v.z]; solveCurrent(R); } },
+        then: (R, v) => { setMode(R, 'op'); R.target = [0, 0, v.z]; solveCurrent(R); },
+        ex: { v: { z: -880 }, r: [892.7, 69.8, 129.6], q: 'Autre hauteur : Z = −880 mm.',
+          l: [['Écart horizontal, puis D (Pythagore)', '|200 − 50 = 150 mm', 'D = √(150² + 880²)', '= <b>892,7 mm</b>'], ['Pente φ de la ligne moteur – attache', 'φ = 180° − atan(880 / 150)', '= 180° − 80,3° = 99,7°'], ['Al-Kashi : β, entre elle et le bras', 'cos β = (300² + D² − 650²)', '/ (2·300·D) = 0,867', 'β = 29,9°'], ['θ₁ : retire β, ou ajoute β', 'dehors |99,7° − 29,9° = <b class="tq">69,8°</b>', 'dedans |99,7° + 29,9° = <b class="tq">129,6°</b>']] },
+        piste: 'Pythagore donne D ; Al-Kashi, dans le triangle moteur, coude, attache, donne l’angle entre cette ligne et le bras. Trouve aussi la pente de la ligne : le bras est d’un côté, ou de l’autre.',
+        fautes: [{ f: v => [200, 250].map(e => { const D = Math.hypot(e, v.z), p = 180 - Math.atan(-v.z / e) / DEG, b = angleTri(300, D, 650); return [D, p - b, p + b]; }), t: 'L’écart horizontal n’est pas le bon. Moteur et attache sont du même côté de l’axe central : leurs distances à cet axe se <b>retranchent</b>.' },
+          { f: v => { const b = dlBras(v.z); return [[null, b.dedans, b.dehors]]; }, t: 'Tu as échangé les deux coudes. θ₁ part de l’horizontale, vers l’extérieur du robot : le coude <b>dehors</b> a le plus petit angle.' },
+          { f: v => { const b = dlBras(v.z), p = 180 - b.phi; return [[null, p - b.beta, p + b.beta]]; }, t: 'L’arctangente donne la pente de la ligne mesurée depuis l’<b>intérieur</b> du robot. θ₁ se mesure depuis l’extérieur : ces deux angles font 180° à eux deux.' },
+          { f: v => { const b = dlBras(v.z); return [angleTri(650, b.D, 300), angleTri(300, 650, b.D)].map(x => [null, b.phi - x, b.phi + x]); }, t: 'Tu as pris un autre angle du triangle. Il faut celui du <b>moteur</b>, en face de l’avant-bras : dans Al-Kashi, c’est la longueur 650 qui porte le signe moins.' },
+          { partout: true, f: v => { const b = dlBras(v.z), p = 180 - (180 - b.phi) * DEG, x = b.beta * DEG; return [[null, b.dehors * DEG, b.dedans * DEG], [null, p - x, p + x]]; }, t: 'Tes angles sont en <b>radians</b>. Règle ta calculatrice en degrés (DEG), puis refais le calcul.' }] },
       enter: dlEntre(),
       ...byHand,
       hint: v => `D = √(150² + ${frInt(-v.z)}²), car 200 − 50 = 150. Cette ligne descend à φ = 180° − arctan(${frInt(-v.z)} / 150). Al-Kashi donne l’angle β entre elle et le bras : cos β = (300² + D² − 650²) / (2 · 300 · D). Enfin θ₁ = φ − β dehors, φ + β dedans.`,
@@ -516,7 +594,7 @@ function msStepNow(m, st) {
 function msSave() {
   memSave('atelier2-ms-fait'); memSave('atelier2-ms-rep'); memSave('atelier2-ms-calc');      // les cinq clés, sans effacer ce qu'un autre onglet a enregistré (02_etat.js)
 }
-function msGoto(R, i) { if (REV && REV.r === R.id) REV = null; Object.assign(MS[R.id], { i, done: false, pick: null, vu: false, help: false, wait: false, ref: null, seen: [], entered: false, grabbed: false, numOk: false, numTry: 0, numBad: null, numVals: null, essai: false, tir: null }); msTir(R); msSave(); }
+function msGoto(R, i) { if (REV && REV.r === R.id) REV = null; Object.assign(MS[R.id], { i, done: false, pick: null, vu: false, help: false, wait: false, ref: null, seen: [], entered: false, grabbed: false, numOk: false, numTry: 0, numBad: null, numVals: null, essai: false, ex: null, tir: null }); msTir(R); msSave(); }
 const parseNum = s => parseFloat(String(s).replace(/\s/g, '').replace(',', '.').replace(/[−–]/g, '-'));
 function msTarget(R) { if (R.tab === 'wk') return null; const st = MS[R.id], m = MISSIONS[R.id][st.i]; return m && m.goal && !st.done ? msV(m.goal, st) : null; }
 // Pronostic (Prédis) : k = numéro de la réponse dans ask.opts. Une réponse fausse n'arrête pas la leçon ; elle est à revoir au bilan.
@@ -534,6 +612,7 @@ function msCalcul(R, vals) {
   const st = MS[R.id], m = MISSIONS[R.id][st.i]; if (!m || !m.num || st.numOk || playing) return;
   const ok = msJuge(m.num, st, vals); msNote(R, m, st); const N = MSR[R.id], un = !st.essai && st.numVals.every(v => v.trim()); if (un) st.essai = true;
   if (un && (N[m.id] === undefined || !N[m.id] && ok)) { N[m.id] = N[m.id] === undefined ? +ok : 2; msSave(); }
+  if (ok && m.geste) st.help = false;      // l'aide du calcul est notée (msNote) ; le geste qui suit a son propre indice
   if (ok && m.num.then) m.num.then(R, st.tir);
 }
 // Au bilan, les questions ratées reviennent une par une, réponses dans un autre ordre (calcul : autres valeurs), jusqu'à ce que chacune soit juste. Ratée encore : elle repasse à la fin de la file.
