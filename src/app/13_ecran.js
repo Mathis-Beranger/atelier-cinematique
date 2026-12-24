@@ -267,16 +267,20 @@ function ideaRun(R) {
   trRun(R, k === 'both' ? ['J', 'L'] : [k]);
 }
 // ---------- Guide en quatre étapes (remplace la visite guidée) ----------
-const GUIDE_T = ['Glisse le point orange : le robot calcule ses angles', 'Règle un moteur : glisse sur sa ligne, à gauche', 'Ouvre Leçons et clique un essai', 'Ouvre Courbes et rejoue la trajectoire de A à B'];
+const GUIDE_T = ['Glisse le point orange, ou règle X : le robot calcule ses angles', 'Règle un moteur : dans Moteurs, glisse sur une ligne', 'Ouvre Leçons et clique un essai', 'Ouvre Courbes et rejoue la trajectoire de A à B'];
 const GUIDE = { on: false, ok: [false, false, false, false] };
-function guideStart() { GUIDE.on = true; GUIDE.ok = [false, false, false, false]; BD.dragSeen = !!T.dragged; guideSync(); }
+// Le guide parle du robot et du panneau Moteurs : il part de Piloter, d'où qu'on le lance (téléphone : l'onglet Moteurs)
+function guideStart() {
+  if (INSP.on) inspClose(); ecranSet('piloter'); const v = document.querySelector('#volets [data-volet="q"]'); if (v) v.click();
+  GUIDE.on = true; GUIDE.ok = [false, false, false, false]; BD.dragSeen = !!T.dragged; guideSync();
+}
 function guideClose() { GUIDE.on = false; guideSync(); }
 function guideMark(k) { const i = ['drag', 'jog', 'essai', 'traj'].indexOf(k); if (i < 0 || !GUIDE.on || GUIDE.ok[i]) return; GUIDE.ok[i] = true; guideSync(); }
 function guideSync() {
   const el = $('guide'); if (el.hidden === GUIDE.on) { el.hidden = !GUIDE.on; document.body.classList.toggle('guidon', GUIDE.on); } if (!GUIDE.on) return;
   const i = GUIDE.ok.indexOf(false), done = i < 0;
-  const h = `<span class="gd" aria-hidden="true">${GUIDE.ok.map((o, k) => `<i class="${o ? 'ok' : k === i ? 'on' : ''}"></i>`).join('')}</span><span>${done ? 'Tu as fait le tour : ouvre un atelier pour programmer un vrai poste' : `Étape ${i + 1}/4 · ${GUIDE_T[i]}`}</span><button type="button" id="guide-x">${done ? 'Fermer' : 'Passer'}</button>`;
-  if (el._h !== h) { el._h = h; el.innerHTML = h; }
+  const h = `<span class="gd" aria-hidden="true">${GUIDE.ok.map((o, k) => `<i class="${o ? 'ok' : k === i ? 'on' : ''}"></i>`).join('')}</span><span>${done ? 'Tu as fait le tour : ouvre Programme et choisis un poste' : `Étape ${i + 1}/4 · ${GUIDE_T[i]}`}</span><button type="button" id="guide-x">${done ? 'Fermer' : 'Passer'}</button>`;
+  if (el._h !== h) { const f = el.contains(document.activeElement); el._h = h; el.innerHTML = h; if (f) $('guide-x').focus({ preventScroll: true }); }
 }
 function tourShow(i) { if (i < 0) guideClose(); else guideStart(); }     // ancien nom (scripts de capture)
 // ---------- Synchronisation, appelée par refresh() ----------
@@ -290,6 +294,8 @@ function roleSync(id, toi, a, b) { const e = $(id), t = toi ? a : b; if (e.textC
 // Phrase du haut : quoi faire, puis ce qui vient d'être réglé et ce que le robot a calculé
 const PHRASES = { piloter: ['Piloter', 'Tourne un moteur ou place l’outil, le robot calcule le reste.'], lecons: ['Leçons', 'Clique un essai et regarde ce que fait le robot.'], courbes: ['Courbes', 'Le robot va de A à B de deux façons. Compare le chemin et le temps.'], programme: ['Programme', 'Choisis un poste : le robot y travaille, ligne par ligne.'] };
 const FLECHE = '<svg aria-hidden="true" width="26" height="12" viewBox="0 0 28 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h22M19 2l5 4-5 4"/></svg>';
+// Le MGI n'a pas de solution : pourquoi, en deux ou trois mots, le début de son message (« Trop loin : … ») ; l'alerte du bas le dit en entier
+const mgiNon = e => { const m = /^([^:]{3,32}): /.exec(e), t = m && !/branche/.test(m[1]) ? m[1].trim() : /posture|branche|φ/i.test(e) ? 'Posture impossible' : 'Hors d’atteinte'; return t[0].toLowerCase() + t.slice(1); };
 function phraseSync(R, f, op) {
   const u = J => J.unit === '°' ? '°' : ' mm', nb = (v, J) => fr(v, J.unit === '°' ? 1 : 0) + u(J); let h;
   if (UI.ecran !== 'piloter' || !UI.agi) { const p = PHRASES[UI.ecran]; h = `<b>${p[0]}</b><span>${p[1]}</span>`; }
@@ -299,10 +305,10 @@ function phraseSync(R, f, op) {
     if (n === 'base') t = `${opNom(J)} base à ${nb(R.target[R.ops[i] ? i : 0], J)}`;
     else if (n === 'outil' && !REP.fo) t = 'Repère outil';
     else t = `${REP_K[i]} ${n === 'util' ? '(le mien) à' : 'outil'} ${nb(poseDans(R)[i], repBornes(R, i))}`;
-    h = `<b class="cx">${t}</b><span class="sens">${FLECHE}MGI <span class="m">q = f⁻¹(X)</span>${FLECHE}</span><b class="cq">${R.joints.map((K, k) => `<span>${fr(R.q[k], 0)}${u(K)}</span>`).join('')}</b>`;
+    h = `<b class="cx">${t}</b><span class="sens">${FLECHE}MGI <span class="m">q = f⁻¹(X)</span>${FLECHE}</span>${R.err ? `<b class="non">aucune solution, ${mgiNon(R.err)}</b>` : `<b class="cq">${R.joints.map((K, k) => `<span>${fr(R.q[k], 0)}${u(K)}</span>`).join('')}</b>`}`;
   }
   if (UI.ph !== h) { UI.ph = h; $('phrase').innerHTML = h; }
-  const pre = UI.ecran === 'piloter' && !UI.agi && !GUIDE.on && !R.wk, ici = $('ici'); if (ici.hidden === pre) { ici.hidden = !pre; iciPlace(); }
+  const pre = UI.ecran === 'piloter' && !UI.agi && !GUIDE.on && !R.wk && !R.estop, ici = $('ici'); if (ici.hidden === pre) { ici.hidden = !pre; iciPlace(); }
   const c = BD.rows['q-1']; if (c) c.row.classList.toggle('cible', pre);
 }
 // L'étiquette « Commence ici » : à droite de la ligne du deuxième moteur
@@ -318,12 +324,13 @@ const eta = (k, a, b) => `<p class="eta"><b>${k}</b><span>${a}<small>${b}</small
 function calcHTML(R, op) {
   const q = R.q, P = fkSafe(R, q).op, m = t => `<span class="m">${t}</span>`, deg = v => fr(v, 1) + '°';
   const som = (a, l) => `<div class="calc">${a}<span class="sg">=</span>${l.join('<span class="sg">+</span>')}</div>`;
+  if (op && R.err) return '<p class="ctx">Aucune solution pour cette pose. Les moteurs gardent leur dernière posture possible.</p>';      // pas d'étapes : elles décriraient une autre pose
   if (R.id === 'r6') {
     const w = R.frames(q).wr, p = P.slice(0, 3);
     return !op ? som(colV('P', p, ' x'), [colV('W', w), colV('D<sub>6</sub> a', p.map((v, i) => v - w[i]))])
       : eta(1, m('W = P − D<sub>6</sub> a'), `(${w.map(frInt).join(' ; ')}) mm`) + eta(2, m('W') + ' donne ' + m('q<sub>1</sub> q<sub>2</sub> q<sub>3</sub>'), q.slice(0, 3).map(deg).join(' · ')) + eta(3, m('R') + ' donne ' + m('q<sub>4</sub> q<sub>5</sub> q<sub>6</sub>'), q.slice(3).map(deg).join(' · '));
   }
-  if (R.id === 'delta') return !op ? `<div class="calc">${colV('P', P, ' x')}<p class="ctx">Trois sphères de rayon ${frInt(R.Lb)} mm, une par avant-bras : P est leur point commun.</p></div>`
+  if (R.id === 'delta') return !op ? `<div class="calc">${colV('P', P, ' x')}<p class="ctx">Trois sphères de rayon ${frInt(R.Lb)} mm, une par avant-bras : P est leur point commun sous la base.</p></div>`
     : [0, 1, 2].map(i => eta(i + 1, `${m('P')} donne ${m(`θ<sub>${i + 1}</sub>`)}`, `${deg(q[i])}, sans regarder les autres bras`)).join('');
   const L = [R.L1, R.L2, R.L3].filter(Boolean), th = []; L.forEach((_, i) => th.push((th[i - 1] || 0) + q[i]));
   const seg = L.map((l, i) => [l * Math.cos(th[i] * DEG), l * Math.sin(th[i] * DEG)]), s3 = R.id === 'scara', nq = s3 ? 'q' : 'θ';
@@ -345,6 +352,9 @@ function calcSync(R) {
   }
   const n = $('calc-n'); if (n) { const h = calcHTML(R, op); if (n._h !== h) { n._h = h; n.innerHTML = h; } }
 }
+// Définition d'une singularité, sous le « ? » : un robot série y perd un mouvement ; la plateforme du Delta peut aussi en gagner un (Chablat et Wenger, définitions 3 et 4 ; docs/PHYSIQUE.md)
+const SG_DEF = R => R.id === 'delta' ? 'Posture où la plateforme perd un mouvement (bras tendu), ou en gagne un que les moteurs ne tiennent pas (avant-bras parallèles). 100 : loin ; 0 : dessus.'
+  : 'Posture où le robot perd une direction de mouvement : bras tendu, ou deux axes alignés. Le calcul inverse s’emballe. 100 : loin ; 0 : dessus.';
 function bandSync(R) {
   bandBuild(R); outilBuild(R); abDefaut(R);
   const wk = R.id + (R.wk ? R.wk.def.id : ''); if (BD.wk !== wk) { BD.wk = wk; essaiCur = null; BD.next = []; BD.es = ''; }      // atelier ouvert ou fermé : plus d'essai en cours
@@ -364,9 +374,10 @@ function bandSync(R) {
   // Jauge de singularité (mise à jour sur place)
   if (!BD.sgDom) {
     const g = $('sgauge'); g.innerHTML = '<svg role="img" width="74" height="46" viewBox="0 0 74 46"><path class="sg-r" d="M7 40a30 30 0 0 1 60 0" pathLength="100"/><path class="sg-v" d="M7 40a30 30 0 0 1 60 0" pathLength="100"/><text x="37" y="41" text-anchor="middle"></text></svg><div><h2>Singularité</h2><em></em><span class="sg-f"></span></div>'
-      + MOT('Posture où le robot perd une direction de mouvement : bras tendu, ou deux axes alignés. Le calcul inverse s’emballe. 100 : loin ; 0 : dessus.');
-    BD.sgDom = { svg: g.querySelector('svg'), em: g.querySelector('em'), bar: g.querySelector('.sg-v'), n: g.querySelector('text'), f: g.querySelector('.sg-f') };
+      + MOT(SG_DEF(R));
+    BD.sgDom = { mot: g.querySelector('.mot'), def: SG_DEF(R), svg: g.querySelector('svg'), em: g.querySelector('em'), bar: g.querySelector('.sg-v'), n: g.querySelector('text'), f: g.querySelector('.sg-f') };
   }
+  if (BD.sgDom.def !== SG_DEF(R)) { const t = BD.sgDom.def = SG_DEF(R), m = BD.sgDom.mot; m.setAttribute('aria-label', 'Définition : ' + t); m.lastElementChild.textContent = t; }
   const sgN = Math.round(si.v * 100), sgK = `${si.cls}|${si.st}|${sgN}|${si.bar}|${si.line}`;
   if (BD.sg !== sgK) {
     BD.sg = sgK; const D = BD.sgDom;

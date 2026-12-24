@@ -5487,10 +5487,12 @@ function placeLabels() {
   const num = cur.kit && cur.kit.badges.length && cur.kit.badges[0].sp.visible ? _bd.L.slice(0, cur.kit.badges.length).map(b => [T.w / 2 + b.x - BADGE_PX / 2, T.h / 2 - b.y - BADGE_PX / 2, T.w / 2 + b.x + BADGE_PX / 2, T.h / 2 - b.y + BADGE_PX / 2]) : [];
   [T.toolLab, T.goalLab].forEach(M => {
     if (!M || !M.vis) return;
-    const others = T.labels.filter(L => L !== M && L.vis && !L.frm).map(box).concat(num), b0 = box(M), y0 = M.cy;      // et les numéros des moteurs : le 6 du 6 axes est juste derrière l'outil
+    const px = M.cx, py = M.cy + 34, others = T.labels.filter(L => L !== M && L.vis && !L.frm).map(box).concat(num, [[px - 14, py - 14, px + 14, py + 14]]), b0 = box(M), y0 = M.cy;      // et les numéros des moteurs (le 6 du 6 axes est juste derrière l'outil), et le point qu'elle désigne
     const hit = d => others.some(o => b0[0] < o[2] + 4 && b0[2] > o[0] - 4 && b0[1] + d < o[3] + 3 && b0[3] + d > o[1] - 3);
-    const d = [0, -16, -32, -48, 16, 32, 48, -64, 64, 80].find(x => !hit(x)) || 0;
-    if (d) M.cy = y0 + d;
+    // Au-dessus, puis juste à côté du point (à droite, à gauche, hors des panneaux), puis plus loin ou dessous
+    const libre = s => { const a = px + s * (M.w / 2 + 20) - M.w / 2, b = [a, py - M.h / 2, a + M.w, py + M.h / 2]; return b[0] > 4 && b[2] < T.w - 4 && !others.concat(T.covers || []).some(o => b[0] < o[2] + 4 && b[2] > o[0] - 4 && b[1] < o[3] + 3 && b[3] > o[1] - 3); };
+    const d = [0, -16, -32, -48].find(x => !hit(x)), s = d === undefined && [1, -1].find(libre);
+    if (d !== undefined) M.cy = y0 + d; else if (s) { M.cx = px + s * (M.w / 2 + 20); M.cy = py; } else M.cy = y0 + ([-64, 64, 80].find(x => !hit(x)) || 0);
   });
   // Valeur d'angle posée sur la pastille d'un moteur : elle se range au-dessus ou au-dessous, le numéro reste lisible
   if (cur.kit && cur.kit.badges.length && cur.kit.badges[0].sp.visible) for (const L of T.labels) {

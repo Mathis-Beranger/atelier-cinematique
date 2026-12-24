@@ -344,8 +344,8 @@ const eqContent = (() => {
       h += planarMGD(R, q[0], q[1], sym, X, Y);
       if (level === 'sup') {
         const t = (q[0] + q[1]) * DEG, c = Math.cos(t), s = Math.sin(t), T0 = (a, b) => `<sup>${a}</sup>${V('T')}<sub>${b}</sub>`;
-        h += row(T0(0, two ? 'outil' : 'bras'), mat([[n(c, 3), n(-s, 3), `<b>${n(f.op[0])}</b>`], [n(s, 3), n(c, 3), `<b>${n(f.op[1])}</b>`], ['0', '0', '1']]))
-          + note(`Matrice homogène${two ? '' : ' du bras, vu de dessus'} : ${T0(0, two ? 'outil' : 'bras')} = ${T0(0, 1)}(${sym(1)}) · ${T0(1, 2)}(${sym(2)}) · Trans(${V('L', 2)}). Le bloc 2×2 est la rotation d’angle ${sym(1)}+${sym(2)}, la dernière colonne est la position (mm). En Denavit-Hartenberg classique : a₁ = L₁, a₂ = L₂, α = 0, d = 0 ; Trans(L₂) est alors compris dans la deuxième matrice.`);
+        h += row(T0(0, two ? 'avant-bras' : 'bras'), mat([[n(c, 3), n(-s, 3), `<b>${n(f.op[0])}</b>`], [n(s, 3), n(c, 3), `<b>${n(f.op[1])}</b>`], ['0', '0', '1']]))
+          + note(`Matrice homogène ${two ? 'de l’avant-bras, dans le plan' : 'du bras, vu de dessus'} : ${T0(0, two ? 'avant-bras' : 'bras')} = ${T0(0, 1)}(${sym(1)}) · ${T0(1, 2)}(${sym(2)}) · Trans(${V('L', 2)}). Le bloc 2×2 est la rotation d’angle ${sym(1)}+${sym(2)}, la dernière colonne est la position (mm). En Denavit-Hartenberg classique : a₁ = L₁, a₂ = L₂, α = 0, d = 0 ; Trans(L₂) est alors compris dans la deuxième matrice.${two ? ` Le repère de l’outil (panneau Montrer) a la même origine et le même x, tourné d’un demi-tour autour de x : son z descend vers la feuille.` : ''}`);
       }
       if (!two) h += row(V('Z'), `${V('Z', 0)} − ${V('d', 3)} = ${n(R.Z0, 0)} − ${np(q[2])} = <b>${n(f.op[2])} mm</b>`) + row(V('φ'), `${symQ(1)} + ${symQ(2)} + ${symQ(4)} = <b>${n(f.op[3])}°</b>`);
       h += note(`<span class="c1">Vert = premier segment</span>, <span class="c2">rose = second segment</span> : chaque terme est un trait de la même couleur sur les axes X et Y du sol.${two ? '' : ' Z et φ se calculent à part.'}`);

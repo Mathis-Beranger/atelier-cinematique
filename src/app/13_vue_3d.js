@@ -211,13 +211,14 @@ function vuePanneau(R) {
   const n = R.joints.length, sel = vueRepK(R), key = R.id + '|' + n;
   if (VUE.mat !== key) {
     VUE.mat = key; VUE.msel = '';
-    c.innerHTML = '<div class="tete"><h2>Matrice <span class="m" id="vu-mt"></span></h2>' + MOT('Où est un repère, vu depuis la base. Colonnes x, y, z : ses trois axes. Colonne O : son origine, en mm. 1 à ' + n + ' : les repères des moteurs. T : celui de l’outil.') + '</div>'
+    c.innerHTML = '<div class="tete"><h2>Matrice <span class="m" id="vu-mt"></span></h2>' + MOT('Où est un repère, vu depuis la base. Colonnes x, y, z : ses trois axes. Colonne O : son origine, en mm. 1 à ' + n + ' : les repères des moteurs. T : celui de l’outil.' + (R.id === 'r6' ? ' Tous les angles à zéro, les repères des moteurs ont la même orientation que la base : l’axe qui tourne n’est donc pas toujours z, comme il l’est dans un tableau de Denavit-Hartenberg.' : '')) + '</div>'
       + '<div class="qui" role="group" aria-label="Repère dont on lit la matrice" style="grid-template-columns:repeat(' + (n + 1) + ',1fr)">' + [...R.joints.map((J, i) => String(i + 1)), 'T'].map(k => '<button type="button" data-vrep="' + k + '" aria-pressed="false" title="' + (k === 'T' ? 'Repère de l’outil' : 'Repère du moteur ' + k + ', ' + NOMS_Q[R.id][k - 1]) + '">' + k + '</button>').join('') + '</div>'
-      + '<div class="vu-mat">' + [['x', 'var(--ax)'], ['y', 'var(--ay)'], ['z', 'var(--az)'], ['O', 'var(--o)']].map(([l, k]) => '<div style="--k:' + k + '"><b class="m">' + l + '</b><span></span><span></span><span></span></div>').join('') + '</div>';
+      + '<div class="vu-mat">' + [['x', 'var(--ax)'], ['y', 'var(--ay)'], ['z', 'var(--az)'], ['O', 'var(--o)']].map(([l, k]) => '<div style="--k:' + k + '"><b class="m">' + l + '</b><span></span><span></span><span></span></div>').join('') + '</div><p class="vu-tour" id="vu-tour"></p>';
     VUE.c = [...c.querySelectorAll('.vu-mat span')]; VUE.q = [...c.querySelectorAll('[data-vrep]')];
   }
   if (VUE.msel !== sel) { VUE.msel = sel; VUE.q.forEach(b => b.setAttribute('aria-pressed', b.dataset.vrep === sel)); $('vu-mt').innerHTML = '<sup>0</sup>T<sub>' + (sel === 'T' ? 'outil' : sel) + '</sub>'; }
-  const Fr = vueReperes(R, R.q).find(f => f.k === sel);
+  const Fr = vueReperes(R, R.q).find(f => f.k === sel), a = '<span class="m">' + 'xyz'[Fr.ax] + '<sub>' + sel + '</sub></span>', tour = sel === 'T' ? '' : 'Ce moteur ' + (Fr.pr ? 'glisse le long de ' : 'tourne autour de ') + a + '.';
+  { const e = $('vu-tour'); if (e._h !== tour) { e._h = tour; e.innerHTML = tour; e.hidden = !tour; } }
   for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) { const t = j < 3 ? fr(Fr.M[3 * i + j], 2) : frInt(Fr.o[i]), e = VUE.c[3 * j + i]; if (e.textContent !== t) e.textContent = t; }
 }
 ECRANS.piloter = { sync: vuePanneau };
@@ -278,4 +279,16 @@ TESTS_ECRAN.push(add => {
     VUE_K.forEach(k => { VUE[k] = S0[k]; }); VUE.rep = S0.rep; PD.hov = S0.hov; UI.qi = S0.qi; VUE.n++;
     try { if (ls === null) localStorage.removeItem('atelier2-montrer'); else localStorage.setItem('atelier2-montrer', ls); } catch (e) {}
   }
+});
+// Deux repères, deux noms : celui du calcul plan du 2R est l'avant-bras ; celui de l'outil a un demi-tour de plus. 6 axes : l'axe annoncé sous la matrice est celui qui tourne
+TESTS_ECRAN.push(add => {
+  const S0 = { r: cur.id, e: UI.ecran, axes: VUE.axes, base: VUE.base, outil: VUE.outil, rep: VUE.rep, niv: level, co: calcOpen, pt: ptab }, ls = (() => { try { return localStorage.getItem('atelier2-montrer'); } catch (e) { return null; } })();
+  try {
+    selectRobot('r2'); const R = cur; if (R.wk) wkClose(R); ecranSet('piloter'); poserQ(R, [25, 70]); setMode(R, 'joint'); level = 'sup'; calcOpen = true; panelShow(true); setPane('ana'); const t = $('calc').textContent, a = 95 * DEG, M = R.toolR(R.q), D = M3.mul(M3.rz(a), M3.rx(Math.PI)), e = Math.max(...M.map((v, i) => Math.abs(v - D[i]))); panelShow(false);
+    add('2R : la matrice du calcul plan est celle de l’avant-bras, l’outil a un demi-tour de plus', /Tavant-bras/.test(t) && !/0Toutil/.test(t) && /demi-tour autour de x/.test(t) && e < 1e-12, 'écart ' + e.toExponential(1));
+    const lu = id => { selectRobot(id); if (cur.wk) wkClose(cur); ecranSet('piloter'); VUE.axes = true; return cur.joints.map((J, i) => { VUE.rep = String(i + 1); refresh(); return $('vu-tour').textContent; }); }, X = lu('r6'), s = lu('scara'); VUE.rep = 'T'; refresh(); const T0 = $('vu-tour').hidden;
+    // Contrôle à part : la colonne annoncée ne change pas quand le moteur tourne, les deux autres si
+    selectRobot('r6'); const q = [20, 30, -20, 40, 50, 60], P = cur, fixe = X.map((x, i) => { const p = q.slice(); p[i] += 10; const A = vueAxes(P, q)[i].M, B = vueAxes(P, p)[i].M; return ['x', 'y', 'z'].filter((c, k) => Math.hypot(...vuCol(A, k).map((v, n) => v - vuCol(B, k)[n])) < 1e-9).join(''); });
+    add('Montrer, Axes : la carte dit autour de quel axe tourne chaque moteur', X.every((x, i) => x === `Ce moteur tourne autour de ${fixe[i]}${i + 1}.`) && fixe.join('') === 'zyyxyx' && /glisse le long de z3/.test(s[2]) && T0, fixe.join(', ') + ' ; SCARA, axe 3 : ' + s[2]);
+  } finally { level = S0.niv; calcOpen = S0.co; Object.assign(VUE, { axes: S0.axes, base: S0.base, outil: S0.outil, rep: S0.rep }); VUE.n++; try { if (ls === null) localStorage.removeItem('atelier2-montrer'); else localStorage.setItem('atelier2-montrer', ls); } catch (e) {} panelShow(false); setPane(S0.pt, true); selectRobot(S0.r); ecranSet(S0.e); refresh(); }
 });
