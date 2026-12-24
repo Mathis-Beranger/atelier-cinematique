@@ -1,11 +1,13 @@
 /* Interface v3 (étape 1) : cinq écrans, deux colonnes de panneaux en verre, barre du bas. Jetons et formes repris de la maquette (docs/INTERFACE_V3.md).
    Bleu = moteurs, espace articulaire ; orange = outil, espace opérationnel ; vert = réussi, loin d'une singularité ; jaune = « Commence ici » seulement. */
-:root{--n:#12161C;--n2:#333C46;--b:#1668F5;--o:#E8590C;--bt:#0B47B0;--ot:#9C3500;--vt:#0B6B4A;--ax:#E5484D;--ay:#1FA05A;--az:#3B7BF0;
+:root{--n:#12161C;--n2:#333C46;--b:#1668F5;--o:#E8590C;--bt:#0B47B0;--ot:#9C3500;--vt:#0B6B4A;--gt:#5130B8;--ax:#E5484D;--ay:#1FA05A;--az:#3B7BF0;
   --f1:rgba(18,28,44,.045);--f2:#fff;--l:rgba(18,28,44,.13);--creux:rgba(18,28,44,.075);--v1:rgba(255,255,255,.86);--v2:rgba(246,248,251,.78);--bord:rgba(255,255,255,.72);--om:rgba(18,28,44,.42);
   --flou:blur(18px) saturate(1.1);--plein:#12161C;--surplein:#fff;--res:cubic-bezier(.34,1.56,.64,1);--rh:38px;--dn:0;--ech:1}
-:root[data-theme="dark"]{--n:#F3F6F9;--n2:#C3CCD6;--b:#4C8DFF;--o:#FF7A33;--bt:#9CC0FF;--ot:#FFB48A;--vt:#7FE0B8;
+:root[data-theme="dark"]{--n:#F3F6F9;--n2:#C3CCD6;--b:#4C8DFF;--o:#FF7A33;--bt:#9CC0FF;--ot:#FFB48A;--vt:#7FE0B8;--gt:#C6B8FF;
   --f1:rgba(255,255,255,.06);--f2:rgba(255,255,255,.2);--l:rgba(255,255,255,.17);--creux:rgba(255,255,255,.08);--v1:rgba(32,38,47,.86);--v2:rgba(18,22,29,.84);--bord:rgba(255,255,255,.13);--om:rgba(0,0,0,.75);
   --flou:blur(18px) saturate(1.1);--plein:#F3F6F9;--surplein:#12161C}
+/* Contraste (4,5 au moins) : le rouge des messages posés sur le verre ; en sombre, encre foncée sur l'orange, le bleu et le violet, qui y sont clairs */
+.verre,.pill{--bad-ink:#B01E24} :root[data-theme="dark"] :is(.verre,.pill){--bad-ink:#FF9093} :root[data-theme="dark"] :is(.lab.ws:not(.ink),.lab.vx,.k,.bn,.pd-teach li.cur>i){color:#12161C}
 body.leger{--v1:rgba(255,255,255,.95);--v2:rgba(247,249,252,.95);--f1:rgba(18,28,44,.05)} :root[data-theme="dark"] body.leger{--v1:rgba(30,35,43,.96);--v2:rgba(22,26,33,.96);--f1:rgba(255,255,255,.06)}
 .verre{background:linear-gradient(180deg,var(--v1),var(--v2));-webkit-backdrop-filter:var(--flou);backdrop-filter:var(--flou);box-shadow:inset 0 0 0 1px var(--bord),0 0 0 .5px rgba(18,28,44,.16),0 18px 40px -18px var(--om)}
 @supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){ :root{--v1:rgba(255,255,255,.95);--v2:rgba(247,249,252,.95)} :root[data-theme="dark"]{--v1:rgba(30,35,43,.96);--v2:rgba(22,26,33,.96)} }
@@ -57,8 +59,8 @@ body.guidon .phrase{visibility:hidden}
 .rg-p{top:0;bottom:0;background:color-mix(in srgb,var(--c) 22%,transparent)} .rg.on .rg-p{background:color-mix(in srgb,var(--c) 30%,transparent)}
 .rg-z{top:0;bottom:0;width:1px;background:color-mix(in srgb,var(--n) 20%,transparent)}
 .rg-h{top:25%;width:4px;height:50%;margin-left:-2px;border-radius:2px;background:var(--c);transition:top .2s,height .2s} .rg:hover .rg-h,.rg.tient .rg-h{top:14%;height:72%} .rg-h.sous{opacity:0} .rg:hover .rg-h.sous,.rg.tient .rg-h.sous{opacity:.4}
-.rg .pas{left:7px;top:calc(50% - 10px);min-width:21px;height:20px;padding:0 3px;border-radius:7px;display:grid;place-items:center;font-size:12.5px;font-weight:650;color:var(--ct);background:color-mix(in srgb,var(--c) 17%,transparent)}
-.rg.on .pas{background:var(--c);color:var(--surplein)} #bc-q .rg.on .pas,#bc-x .rg.on .pas{color:#fff} :root[data-theme="dark"] .rg.on .pas{color:#12161C!important}
+.rg .pas{left:7px;top:calc(50% - 10px);min-width:21px;height:20px;padding:0 3px;border-radius:7px;display:grid;place-items:center;font-size:12.5px;font-weight:650;color:var(--ct);background:color-mix(in srgb,var(--c) 17%,var(--card))}      /* fond plein : le remplissage passe dessous sans éteindre la lettre */
+.rg.on .pas{background:var(--c);color:var(--surplein)} #bc-x .rg.on .pas,#bc-u .rg.on .pas{background:var(--x-ink)} #bc-q .rg.on .pas,#bc-x .rg.on .pas{color:#fff} :root[data-theme="dark"] .rg.on .pas{color:#12161C!important}
 .rg .nom{left:34px;top:calc(50% - 10px);font-size:13.5px;letter-spacing:-.012em;font-weight:600;line-height:20px;white-space:nowrap;text-shadow:0 0 2px var(--card),0 0 2px var(--card),0 0 4px var(--card)}
 .rg em{right:80px;top:calc(50% - 8px);font-style:normal;font-size:12px;font-weight:650;line-height:16px;color:var(--bad-ink)} .rg.sing em{color:var(--ot)} .rg.mm em{right:92px}
 .rg .prise{inset:0;cursor:ew-resize;touch-action:none} .rg .regle2{inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
@@ -66,7 +68,7 @@ body.guidon .phrase{visibility:hidden}
 .rg.mm .champ{right:32px} .rg u{right:9px;top:calc(50% - 10px);font-size:13px;line-height:20px;color:var(--n2);text-decoration:none;pointer-events:none} .rg.mm u{right:8px}
 .rg .champ:focus{pointer-events:auto;background:var(--card);border-color:var(--c);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}
 .rg.fv{outline:2.5px solid var(--c);outline-offset:1px}
-.rg.lim .champ{color:var(--bad-ink)} #bc-x.err .champ{color:var(--bad-ink)}
+.rg.lim .champ{color:var(--bad-ink)} #bc-x.err .champ{color:var(--bad-ink);background:var(--card);box-shadow:0 0 0 1px color-mix(in srgb,var(--bad) 55%,transparent)} #bc-x.err .rg u{color:var(--n)}      /* sur fond uni : le rouge posé sur le remplissage orange ne se lisait pas */
 .rg.cible{box-shadow:0 0 0 2.5px #FFD43B,0 10px 24px -10px rgba(120,90,0,.55);background:var(--f2)}
 /* Repères */
 .qui{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:8px;padding:2px;border-radius:12px;background:var(--creux)}
@@ -88,7 +90,7 @@ body.guidon .phrase{visibility:hidden}
 #band .sing .sg-f b{white-space:nowrap} #band .sing .sg-f{display:block;margin:2px 0 0;font-size:12.5px;line-height:1.3;color:var(--n2)}
 .mot{position:static;flex:none;display:grid;place-items:center;width:28px;height:28px;margin:-2px -4px;padding:0;border:0;background:none;cursor:help}
 .mot>i{width:19px;height:19px;border-radius:10px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--n) 55%,transparent);font:650 12.5px/19px Inter,system-ui,sans-serif;text-align:center;color:var(--n2)} .mot:hover>i,.mot:focus>i{background:var(--plein);color:var(--surplein)}
-.mot>span{position:absolute;z-index:40;left:8px;right:8px;bottom:calc(100% - 6px);padding:11px 13px;border-radius:14px;background:#12161C;color:#fff;font:400 13.5px/1.45 Inter,system-ui,sans-serif;text-align:left;white-space:normal;opacity:0;visibility:hidden;pointer-events:none;box-shadow:0 22px 46px -14px rgba(18,28,44,.6)} .mot:hover>span,.mot:focus>span{opacity:1;visibility:visible}
+.mot>span{position:absolute;z-index:40;left:8px;right:8px;bottom:calc(100% - 6px);padding:11px 13px;border-radius:14px;background:#12161C;color:#fff;font:400 13.5px/1.45 Inter,system-ui,sans-serif;text-align:left;white-space:normal;opacity:0;visibility:hidden;pointer-events:none;box-shadow:0 22px 46px -14px rgba(18,28,44,.6)} .mot:hover>span,.mot:focus>span{opacity:1;visibility:visible} .mot.clos>span{opacity:0;visibility:hidden}
 .tete .tous{margin-left:auto;margin-right:6px;height:26px;padding:0 10px;border:0;border-radius:9px;background:var(--creux);color:var(--n2);font:600 12.5px/1 Inter,system-ui,sans-serif;cursor:pointer} .tous:hover{background:var(--l);color:var(--n)}
 .calc{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 4px;margin-top:4px;font-size:13px} .cv{display:flex;flex-direction:column;align-items:center;gap:3px} .cv>.m{height:19px;font-size:16px} .calc .sg{margin-top:20px;color:var(--n2)}
 .vec{border:1.5px solid color-mix(in srgb,var(--n) 55%,transparent);border-top:0;border-bottom:0;border-radius:8px;padding:1px 5px;display:flex;flex-direction:column;text-align:right;line-height:1.36} .vec.x{color:var(--ot);font-weight:650}
@@ -112,6 +114,7 @@ body.padon .wsleg{top:136px} body.padon #pad{right:16px;top:84px;bottom:auto;max
 body:is([data-ecran="courbes"],[data-ecran="programme"]) :is(#hud,.ophint){left:432px} body[data-ecran="programme"] :is(#pad,.wsleg){right:16px}
 /* ---- Écrans moins hauts, moins larges ---- */
 @media (max-height:820px){ :root{--rh:32px} #band .col{gap:8px} #band .sing .sg-f{display:none} #band .col.col-d.mien .sing{display:none} }
+@media (max-height:820px){ #settings .mi,.mi-cred>summary{padding-block:7px} .plus-pop .set-row{padding-block:3px} }      /* le menu Plus tient en entier */
 @media (max-height:700px){ :root{--rh:31px} #band .col{gap:8px} }
 @media (max-width:1330px){ .ecrans small{display:none} }
 body.serre .aspect button span{display:none} body.serre .aspect button{padding:0 9px} body.serre .dock .sep{margin:0 2px} body.serre .phrase>span{overflow:hidden;text-overflow:ellipsis}

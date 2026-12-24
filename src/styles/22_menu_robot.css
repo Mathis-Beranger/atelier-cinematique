@@ -15,7 +15,7 @@
 .rm-opt { display: grid; grid-template-columns: 92px minmax(0,1fr) 22px; align-items: center; gap: 14px; padding: 7px 10px 7px 7px; border-radius: 14px; cursor: pointer; outline: 0; }
 .rm-opt img { width: 92px; height: 78px; padding: 5px; border-radius: 11px; }
 .rm-opt b { display: flex; align-items: baseline; gap: 9px; font-size: 16.5px; font-weight: 700; line-height: 1.2; }
-.rm-opt b i { font-style: normal; font-size: 13.5px; font-weight: 600; color: var(--q); }
+.rm-opt b i { font-style: normal; font-size: 13.5px; font-weight: 600; color: var(--bt); }
 .rm-opt span { display: block; margin-top: 4px; font-size: 14px; line-height: 1.35; color: var(--mute); }
 .rm-opt svg { color: var(--q); visibility: hidden; }
 .rm-opt:hover, .rm-opt:focus { background: var(--creux); }

@@ -15,7 +15,7 @@ dialog.find::backdrop{background:rgba(20,23,26,.32);backdrop-filter:blur(2px)}
 .fd-top input::placeholder{color:var(--mute);opacity:.75}
 .fd-tabs{display:flex;gap:2px;padding:4px;margin:12px 14px 4px;border-radius:99px;background:var(--soft);align-self:flex-start;max-width:calc(100% - 28px);overflow-x:auto;scrollbar-width:none;flex:none}
 .fd-tabs button{flex:none;border:0;background:none;border-radius:99px;padding:5px 11px;font-size:13px;font-weight:600;color:var(--mute);display:flex;align-items:baseline;gap:6px;white-space:nowrap}
-.fd-tabs button i{font-style:normal;font-weight:500;font-size:12px;opacity:.75;font-variant-numeric:tabular-nums}
+.fd-tabs button i{font-style:normal;font-weight:500;font-size:12px;font-variant-numeric:tabular-nums}
 .fd-tabs button:hover:not(:disabled){color:var(--ink)}
 .fd-tabs button[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(20,23,26,.1),0 4px 10px -6px rgba(20,23,26,.3)}
 .fd-tabs button:disabled{opacity:.4;cursor:default}

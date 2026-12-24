@@ -130,7 +130,7 @@ function bdAxis(R, sp, i, v) {
   UI.agi = true; fbHand(sp === 'q' ? 'q' : 'x');
   if (sp === 'q') { UI.qi = i; if (R.mode !== 'joint') setMode(R, 'joint'); tryQ(R, q => { q[i] = v; }); hot = i; guideMark('jog'); }
   else {
-    UI.xk = i;
+    UI.xk = i; guideMark('drag');
     if (sp === 'p') { NULLRUN = null; if (R.mode !== 'op') setMode(R, 'op'); setPhi(R, v); }
     else if (sp === 'f') placerDans(R, i, v);
     else { if (R.mode !== 'op') setMode(R, 'op'); if (R.mode !== 'op') return; R.target[i] = v; solveBord(R); }
@@ -280,7 +280,12 @@ function guideSync() {
 }
 function tourShow(i) { if (i < 0) guideClose(); else guideStart(); }     // ancien nom (scripts de capture)
 // ---------- Synchronisation, appelée par refresh() ----------
-const MOT = t => `<button type="button" class="mot" aria-label="Définition : ${t}"><i>?</i><span>${t}</span></button>`;
+const MOT = t => `<button type="button" class="mot" aria-label="Définition : ${t.replace(/<br>/g, ' ').replace(/<[^>]+>/g, '')}"><i>?</i><span>${t}</span></button>`;      // le nom lu à voix haute est sans balises
+// Échap ferme la bulle, sans quitter le « ? » ni l'écran ; elle revient au passage suivant
+window.addEventListener('keydown', e => { const m = e.key === 'Escape' && document.querySelector('.mot:is(:hover,:focus):not(.clos)'); if (m) { m.classList.add('clos'); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+['focusout', 'pointerout'].forEach(t => document.addEventListener(t, e => { const m = e.target.closest && e.target.closest('.mot.clos'); if (m && !m.contains(e.relatedTarget)) m.classList.remove('clos'); }));
+// Ce qui vient d'arriver, dit au lecteur d'écran sans toucher au clavier. La zone est vidée d'abord : deux annonces pareilles sont dites deux fois. z : celle de la recherche, dont la fenêtre cache les autres
+function annoncer(t, z = 'dit') { const e = $(z); e._dit = t; e.textContent = ''; clearTimeout(e._t); e._t = setTimeout(() => { e.textContent = String(t).replace(/<[^>]+>/g, ''); }, 150); }
 function roleSync(id, toi, a, b) { const e = $(id), t = toi ? a : b; if (e.textContent !== t) { e.textContent = t; e.className = 'role ' + (toi ? 'toi' : 'lui'); } }
 // Phrase du haut : quoi faire, puis ce qui vient d'être réglé et ce que le robot a calculé
 const PHRASES = { piloter: ['Piloter', 'Tourne un moteur ou place l’outil, le robot calcule le reste.'], lecons: ['Leçons', 'Clique un essai et regarde ce que fait le robot.'], courbes: ['Courbes', 'Le robot va de A à B de deux façons. Compare le chemin et le temps.'], programme: ['Programme', 'Choisis un poste : le robot y travaille, ligne par ligne.'] };
@@ -370,8 +375,10 @@ function bandSync(R) {
     if (D.f._h !== si.line) { D.f._h = si.line; D.f.innerHTML = si.line; }
   }
   // Essais
-  const es = R.id + '|' + essaiCur + '|' + busy;
-  if (BD.es !== es) { BD.es = es; $('essais').innerHTML = ESSAIS[R.id].map((E, i) => `<button type="button" data-es="${i}" aria-pressed="${essaiCur === i}"${busy ? ' disabled' : ''}><b>${E.n}</b><span>${E.s}</span></button>`).join(''); }
+  // Boutons gardés d'un essai à l'autre, et jamais désactivés : le clavier reste sur celui qu'on vient de lancer (essaiGo refuse de lui-même pendant un mouvement)
+  const es = R.id + '|' + essaiCur + '|' + busy, ez = $('essais');
+  if (ez._r !== R.id) { ez._r = R.id; BD.es = ''; ez.innerHTML = ESSAIS[R.id].map((E, i) => `<button type="button" data-es="${i}"><b>${E.n}</b><span>${E.s}</span></button>`).join(''); }
+  if (BD.es !== es) { BD.es = es; [...ez.children].forEach((b, i) => { b.setAttribute('aria-pressed', essaiCur === i); b.setAttribute('aria-disabled', busy); }); }
   $('wsbtn').setAttribute('aria-pressed', showWS); $('ellbtn').setAttribute('aria-pressed', ellOn);
   // Menu Plus, panneaux posés sur la scène
   if (!BD.act) BD.act = { ws: qsa('#settings [data-act="ws"]'), ell: qsa('#settings [data-act="ell"]'), panel: qsa('#settings [data-act="panel"]'), pad: qsa('#settings [data-act="pad"]') };
@@ -452,7 +459,7 @@ function bandSync(R) {
   $('essais').addEventListener('click', e => { const b = e.target.closest('[data-es]'); if (b) essaiGo(+b.dataset.es); });
   $('ellbtn').addEventListener('click', () => { ellSet(!ellOn); refresh(); });
   $('trclear').addEventListener('click', () => { bdTrClear(cur); refresh(); });
-  $('guide').addEventListener('click', e => { if (e.target.closest('#guide-x')) guideClose(); });
+  $('guide').addEventListener('click', e => { if (!e.target.closest('#guide-x')) return; guideClose(); const b = document.querySelector('#ecrans [aria-current]'); if (b) b.focus({ preventScroll: true }); });
   $('ecrans').addEventListener('click', e => { const b = e.target.closest('[data-ecran]'); if (b) ecranSet(b.dataset.ecran); });
   $('rbbtn').addEventListener('click', () => aspectSet('robot'));
   $('zplus').addEventListener('click', () => zoomer(1 / 1.2)); $('zmoins').addEventListener('click', () => zoomer(1.2));

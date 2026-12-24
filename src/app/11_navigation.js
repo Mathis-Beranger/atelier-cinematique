@@ -21,8 +21,15 @@ document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click'
 window.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range') return;
   const k = '12345'.indexOf(e.key); if (k >= 0 && e.key.length === 1) { goView(k === 4 ? 'operateur' : VIEW_KEYS[k]); e.preventDefault(); }
-  if (e.key === 'Escape' && T.op && !$('settings').open) goView('iso');
+  if (e.key !== 'Escape' || $('settings').open) return;
+  if (T.op) goView('iso'); else if (UI.ecran === 'programme' && playing && playing.prog) prgStop(cur);      // Échap : quitter la vue de l'opérateur, sinon arrêter le cycle
 });
+// Raccourcis à une touche (1 à 5, /, lettres de la télécommande) : Plus › Raccourcis à une touche les coupe, pour la commande vocale et les appuis involontaires (WCAG 2.1.4). Ils sont tous écoutés
+// par la fenêtre : la touche est arrêtée juste avant. Les lignes de réglage, où un chiffre sert à écrire la valeur, l'ont déjà reçue ; les flèches, Ctrl + K et Échap restent.
+let TOUCHES = true; try { TOUCHES = localStorage.getItem('atelier2-touches') !== '0'; } catch (e) {}
+const touchesSync = () => $('touchbtn').setAttribute('aria-pressed', TOUCHES);
+$('touchbtn').addEventListener('click', () => { TOUCHES = !TOUCHES; memoriser('atelier2-touches', TOUCHES ? '1' : '0'); touchesSync(); }); touchesSync();
+document.addEventListener('keydown', e => { if (!TOUCHES && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) e.stopPropagation(); });
 function setTheme(t) { theme = t; document.documentElement.dataset.theme = t; tokClear(); $('themebtn').setAttribute('aria-pressed', t === 'dark'); applyTheme(); refresh(); }
 $('themebtn').setAttribute('aria-pressed', theme === 'dark');
 $('themebtn').addEventListener('click', () => { setTheme(theme === 'dark' ? 'light' : 'dark'); memoriser('atelier2-theme', theme); });

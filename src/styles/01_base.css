@@ -7,6 +7,7 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}      /* pour les lecteurs d'écran seulement */
 html,body{height:100%;margin:0}
 /* Chiffres : la famille « Chiffres » (Inter restreinte à 0-9) est créée au démarrage par 13_ecran.js. Absente, la pile retombe sur la police d'interface. */
 body{height:100vh;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.45 "Chiffres",'Atkinson Hyperlegible Next',Inter,system-ui,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
@@ -22,7 +23,7 @@ sub{font-size:.72em}
 .lab{position:absolute;left:0;top:0;white-space:nowrap;font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--card);box-shadow:0 1px 2px rgba(20,23,26,.08),0 6px 14px -8px rgba(20,23,26,.3);will-change:transform}
 .lab i{font-style:normal;color:var(--mute);margin-right:5px}
 .lab.q{color:var(--q)} .lab.q.hot{background:var(--q);color:#fff;border-color:transparent} .lab.q.hot i{color:#fff}
-.lab.x{color:var(--x-ink)} .lab.goal{color:var(--goal)} .lab.bad{color:var(--bad-ink)}
+.lab.x{color:var(--ot)} .lab.goal{color:var(--goal)} .lab.bad{color:var(--bad-ink)}
 .lab.ax{background:none;box-shadow:none;padding:0;font-weight:700;font-size:12px}
 .nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute)}
 
@@ -44,8 +45,8 @@ sub{font-size:.72em}
 .mode button{border:0;background:none;border-radius:12px;padding:8px 9px;display:flex;gap:9px;align-items:center;text-align:left;line-height:1.2}
 .mode b{display:block;font-size:14.5px} .mode small{font-size:12px;color:var(--mute)}
 .k{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;font-weight:700;font-size:16px;color:#fff;opacity:.4}
-.k.q{background:var(--q)} .k.x{background:var(--x)}
-.mode button[aria-pressed="true"] .k{opacity:1}
+.k.q{background:var(--q)} .k.x{background:var(--x-ink)}
+.mode .k{opacity:1} .mode button[aria-pressed="false"] .k{background:var(--card);color:var(--ink)}
 .mode button[aria-pressed="true"]{background:var(--card);box-shadow:0 1px 2px rgba(20,23,26,.08),0 4px 10px -6px rgba(20,23,26,.25)}
 .say{margin:0;font-size:13.5px;color:var(--mute)}
 .blk{border-radius:16px;padding:12px 14px 14px;display:flex;flex-direction:column;gap:7px}
@@ -117,7 +118,7 @@ canvas.plot{display:block;width:100%;aspect-ratio:1/1;touch-action:none;cursor:c
 /* Leçon */
 
 .tq,.tx,.tg{font-weight:600;padding:0 4px;border-radius:4px}
-.tq{color:var(--q);background:var(--q-soft)} .tx{color:var(--x-ink);background:var(--x-soft)} .tg{color:var(--goal);background:var(--goal-soft)}
+.tq{color:var(--bt);background:var(--q-soft)} .tx{color:var(--ot);background:var(--x-soft)} .tg{color:var(--gt);background:var(--goal-soft)}      /* encres foncées (17_interface.css) : au moins 4,5 de contraste sur le verre */
 
 .ms-opt:hover:not(:disabled){border-color:var(--ink)} 
 
