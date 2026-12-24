@@ -271,7 +271,8 @@ const R6 = {
     const q2 = Math.PI/2 - phi1, q3 = -phi2 - Math.PI/2;
     const M = M3.mul(M3.tr(M3.mul(M3.rz(q1), M3.ry(q2 + q3))), R), sb = Math.hypot(M[3], M[6]);
     let q4, q5, q6;
-    if (sb < 1e-5) { q5 = 0; q4 = prev[3]*DEG; q6 = Math.atan2(M[7], M[4]) - q4; }
+    // Outil dans l'axe de l'avant-bras : q4 garde sa valeur. Même sens (M[0] = 1) : q5 = 0. Sens opposé (M[0] = −1) : il faudrait q5 = 180°, hors butée, et solveIK refuse la posture.
+    if (sb < 1e-5) { q4 = prev[3]*DEG; const a = Math.atan2(M[7], M[4]); if (M[0] > 0) { q5 = 0; q6 = a - q4; } else { q5 = Math.PI; q6 = q4 - a; } }
     else if (cfg.wrist > 0) { q5 = Math.atan2(sb, M[0]); q4 = Math.atan2(M[3], -M[6]); q6 = Math.atan2(M[1], M[2]); }
     else { q5 = -Math.atan2(sb, M[0]); q4 = Math.atan2(-M[3], M[6]); q6 = Math.atan2(-M[1], -M[2]); }
     return { q: [q1, q2, q3, q4, q5, q6].map(v => v/DEG) };

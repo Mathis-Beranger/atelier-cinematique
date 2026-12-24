@@ -259,3 +259,14 @@ TESTS_ECRAN.push(add => {
     add('Programme quitté en plein cycle : arrêté, pas réussi', !ko.length, ko.join(', ') || 'autre robot, poste quitté');
   } finally { playing = null; remettre(); ecranSet(e0); refresh(); }
 });
+// MGI du 6 axes, outil dans l'axe de l'avant-bras (?test) : chaque posture rendue ramène à la pose demandée, position et orientation ; s'il faudrait q5 = 180°, elle est refusée (butée ± 125°)
+TESTS_ECRAN.push(add => {
+  const R = byId.r6, ko = [], bras = c => ({ shoulder: 1, elbow: c & 1 ? 1 : -1, wrist: c & 2 ? 1 : -1 }); let n = 0;
+  const ecart = (q, X) => { const f = R.fk(q).op, a = abcToR(...f.slice(3)), b = abcToR(...X.slice(3)); return Math.max(Math.hypot(f[0] - X[0], f[1] - X[1], f[2] - X[2]), ...a.map((v, i) => Math.abs(v - b[i]))); };
+  const juste = (X, nom) => { let vu = 0; for (let c = 0; c < 4; c++) { const s = solveIK(R, X, bras(c), R.q0), r = R.ikRaw(X, bras(c), R.q0); if (r.q && ecart(r.q, X) > 1e-6) ko.push('calcul faux : ' + nom); if (s.q) { n++; vu++; if (ecart(s.q, X) > 1e-6) ko.push('posture fausse : ' + nom); } } return vu; };
+  // sens opposé : coude bas refusé par la butée de l'axe 5, jamais une autre pose rendue sans rien dire
+  [[300, 0, 540, 0, 0, 180], [180, 0, 780, 0, 0, 180], [240, 0, 720, 0, 0, 180]].forEach(X => { const nom = X.slice(0, 3).join(' '); juste(X, nom); const s = solveIK(R, X, bras(2), R.q0); if (s.q || !/axe 5/.test(s.err) || !/180/.test(s.err)) ko.push('pas refusée : ' + nom); });
+  // même sens : q5 = 0, la posture existe et reste rendue
+  [[0, 20, -10, 0, 0, 0], [25, -15, 20, 40, 0, -30], [-60, 40, -35, -20, 0, 75]].forEach(q => { const nom = 'q = ' + q.join(' '); if (!juste(R.fk(q).op, nom)) ko.push('aucune posture : ' + nom); });
+  add('MGI du 6 axes : outil dans l’axe de l’avant-bras, posture juste ou refusée', !ko.length, ko.slice(0, 3).join(' ; ') || n + ' postures justes, 3 refusées (q₅ = 180°)');
+});
