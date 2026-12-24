@@ -14,6 +14,14 @@ tourner.
 [télécharger `atelier_autonome.html`](https://github.com/Mathis-Beranger/atelier-cinematique/releases/latest/download/atelier_autonome.html)
 et l'ouvrir en double-clic : un seul fichier, sans installation ni connexion.
 
+**Cinq pages animées, une notion chacune**, à ouvrir dans le navigateur :
+[moteur asynchrone](https://mathis-beranger.github.io/atelier-cinematique/wiki/moteur-asynchrone.html) ·
+[correcteur PID](https://mathis-beranger.github.io/atelier-cinematique/wiki/correcteur-pid.html), avec son
+[robot suiveur de ligne](https://mathis-beranger.github.io/atelier-cinematique/wiki/correcteur-pid.html#ligne) ·
+[OS temps réel](https://mathis-beranger.github.io/atelier-cinematique/wiki/os-temps-reel.html) ·
+[bus CAN](https://mathis-beranger.github.io/atelier-cinematique/wiki/systemes-communication.html) ·
+[ROS 2](https://mathis-beranger.github.io/atelier-cinematique/wiki/ros2.html)
+
 ![Écran Programme : le robot 6 axes au poste de palettisation, la mission à gauche, les lignes du programme à droite](docs/images/01_atelier_6axes.jpg)
 
 ## Ce qu'on peut y faire
