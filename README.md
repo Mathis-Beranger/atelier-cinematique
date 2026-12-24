@@ -77,7 +77,7 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
   sans dépendance, l'assemble à l'octet près ([architecture](docs/ARCHITECTURE.md)).
 - **Une cinématique vérifiée.** Sur 500 postures aléatoires par robot, le point piloté calculé par le MGD et l'outil du modèle
   3D coïncident à 10⁻¹³ mm près. Pour le Delta, chaque contrainte mécanique est contrôlée (tiges, rotules, plateforme). Les
-  265 tests intégrés incluent l'exécution des 15 programmes d'atelier et le contrôle des animations. Ils tournent à chaque envoi (GitHub Actions), avec les tests Python de la chaîne 3D.
+  350 tests intégrés incluent l'exécution des 15 programmes d'atelier et le contrôle des animations. Ils tournent à chaque envoi (GitHub Actions), avec les tests Python de la chaîne 3D.
 - **Des modèles réels, aux cotes des leçons.** Les FANUC LR Mate 200iD et SR-3iA viennent de modèles CAO libres. Une chaîne
   Python (numpy, trimesh, Embree) les étire pour tomber exactement sur les longueurs des leçons. La déformation est affine par
   morceaux, ce qui garde les moyeux ronds, et les normales sont recalculées. La chaîne précalcule aussi l'occlusion ambiante
@@ -135,7 +135,7 @@ python outils/construire.py --site   # src/ → dist/ (page + modèles en pleine
 python outils/serveur_local.py       # puis http://127.0.0.1:8000/index.html
 
 pip install playwright && python -m playwright install chromium
-python outils/verifier.py            # construit les deux versions, contrôle MGD, 265 tests et console : OK / ÉCHEC
+python outils/verifier.py            # construit les deux versions, contrôle MGD, 350 tests et console : OK / ÉCHEC
 ```
 
 Paramètres utiles : `?inspecter=r6` ouvre directement l'inspecteur, `?debug&test` lance les contrôles dans la console.

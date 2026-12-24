@@ -1,4 +1,4 @@
-# Construit les deux livraisons de l'atelier depuis src/, les vérifie (MGD ↔ modèle 3D, 265 tests intégrés, console ; site : chargement
+# Construit les deux livraisons de l'atelier depuis src/, les vérifie (MGD ↔ modèle 3D, 350 tests intégrés, console ; site : chargement
 # à la demande), publie le site sur GitHub Pages et remplace le fichier autonome de la dernière version (atelier_autonome.html, celui que le
 # README propose au téléchargement). À part : les tests Python de la chaîne 3D qui n'ouvrent pas de navigateur.
 name: Vérifier et publier
