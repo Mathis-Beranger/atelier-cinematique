@@ -149,7 +149,8 @@ src/            sources de l'atelier : page.html (gabarit), app/, styles/, poste
 glb_atelier/    modèles des robots embarqués        glb_decor/   usine réelle embarquée
 outils/         construire.py, verifier.py, carte.py ; captures/ ; modeles/ (chaîne 3D) ; telechargement/
 docs/           architecture, chaîne des modèles 3D, intérieurs des robots, ressources, physique et sources
-annexes/        galerie et bancs de rendu (demandent la bibliothèque locale de modèles, non publiée)
+annexes/        wiki/ : cinq pages animées (moteur asynchrone, PID, OS temps réel, bus CAN, ROS 2), publiées avec le site ;
+                galerie et bancs de rendu (demandent la bibliothèque locale de modèles, non publiée)
 ```
 
 ## Crédits

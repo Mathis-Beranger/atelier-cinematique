@@ -37,6 +37,7 @@ DECOR_NET = 'glb_decor/decor_net.bin'   # site : les images nettes du décor, lu
 AUTONOME = [('modeles', 'glb_atelier/atelier_modeles.glb', 'atelier', 'glb'), ('decor', DECOR, 'decor', 'decor')]
 # Site : glb_site/sommaire.json (écrit par outils/modeles/faire_atelier_glb.py --qualite site) liste ses fichiers
 SITE = os.path.join(RACINE, 'glb_site')
+WIKI = os.path.join(RACINE, 'annexes', 'wiki')   # pages animées du glossaire, chacune en un seul fichier : copiées telles quelles dans wiki/ (leurs noms servent d'adresses, ne pas les changer)
 SITE_MAX = 50e6                       # aucun fichier du site au-delà (GitHub refuse 100 Mo et avertit dès 50 Mo)
 
 
@@ -188,8 +189,19 @@ def ecrire(chemin, octets):
     os.replace(tmp, chemin)
 
 
+def pages_wiki(dossier):
+    """Copie annexes/wiki/*.html dans dossier/wiki/ et retire celles qui n'existent plus. Renvoie [(nom, octets)]."""
+    noms = sorted(f for f in os.listdir(WIKI) if f.endswith('.html')) if os.path.isdir(WIKI) else []
+    for f in noms:
+        with open(os.path.join(WIKI, f), 'rb') as h: ecrire(os.path.join(dossier, 'wiki', f), h.read())
+    d = os.path.join(dossier, 'wiki')
+    for f in os.listdir(d) if os.path.isdir(d) else []:
+        if f.endswith('.html') and f not in noms: os.remove(os.path.join(d, f))
+    return [(f, os.path.getsize(os.path.join(WIKI, f))) for f in noms]
+
+
 def construire_site(dossier):
-    """dossier/index.html, dossier/modeles/… et dossier/decor/decor.bin. Les fichiers de dossier/modeles/ que le sommaire ne liste plus
+    """dossier/index.html, dossier/modeles/…, dossier/decor/decor.bin et dossier/wiki/ (pages du glossaire). Les fichiers de dossier/modeles/ que le sommaire ne liste plus
     sont retirés (un modèle renommé ne traîne pas) ; rien d'autre n'est effacé."""
     html, lus, copies = construire(site=True)
     octets = html.encode('utf-8')
@@ -207,7 +219,8 @@ def construire_site(dossier):
         for f in fs:
             if os.path.normcase(os.path.join(r, f)) not in voulus: os.remove(os.path.join(r, f))
     if gros: sys.exit(f'fichiers du site au-delà de {SITE_MAX / 1e6:.0f} Mo : {", ".join(gros)}')
-    return octets, len(copies), total, lus
+    wiki = pages_wiki(dossier)
+    return octets, len(copies) + len(wiki), total + sum(n for _, n in wiki), lus
 
 
 def main():

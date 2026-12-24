@@ -2,7 +2,7 @@
 
     outils/.venv/Scripts/python.exe -m unittest discover -s outils -p test_construire.py
 """
-import hashlib, json, os, sys, tempfile, unittest
+import hashlib, json, os, re, sys, tempfile, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import construire  # noqa: E402
@@ -34,6 +34,22 @@ class Empreintes(unittest.TestCase):
 
     def test_fichier_autonome_sans_adresse(self):
         D, _ = sommaire(False); self.assertTrue(all('url' not in f and 'b64' in f for f in D['fichiers'].values()))
+
+
+class PagesWiki(unittest.TestCase):
+    PAGES = ['correcteur-pid.html', 'moteur-asynchrone.html', 'os-temps-reel.html', 'ros2.html', 'systemes-communication.html']      # adresses données dans le wiki de la promo : ne changent plus
+
+    def test_copiees_telles_quelles_dans_wiki(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, 'wiki')); open(os.path.join(d, 'wiki', 'ancienne.html'), 'w').close()
+            self.assertEqual([f for f, _ in construire.pages_wiki(d)], self.PAGES); self.assertEqual(sorted(os.listdir(os.path.join(d, 'wiki'))), self.PAGES)
+            for f in self.PAGES:
+                with open(os.path.join(d, 'wiki', f), 'rb') as a, open(os.path.join(construire.WIKI, f), 'rb') as b: self.assertEqual(a.read(), b.read(), f)
+
+    def test_rien_d_autre_a_charger(self):
+        for f in self.PAGES:
+            with open(os.path.join(construire.WIKI, f), encoding='utf-8') as h: t = h.read()
+            self.assertEqual(re.findall(r'<(?:script|img|link|iframe|source)\b[^>]*\b(?:src|href)="(?!data:|#)[^"]*"', t), [], f)
 
 
 if __name__ == '__main__':
