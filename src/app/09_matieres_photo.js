@@ -344,7 +344,7 @@ function phmId(nom) {
 // Une image grise à quatre quadrants → une couche RVBA, recomposée dans le fil à part (OffscreenCanvas) ; en attendant sa carte, une couche est neutre.
 function phmAutonome() { return PHM.bloc || (PHM.bloc = donnee('matieres')); }
 async function phmOctets(nom) {
-  const c = PHM.info.cartes[nom]; if (DONNEES.livraison === 'site') { const r = await fetch(new URL('modeles/matieres/' + nom + '.webp', location.href)); if (!r.ok) throw new Error(nom + ' : HTTP ' + r.status); return r.arrayBuffer(); }
+  const c = PHM.info.cartes[nom]; if (DONNEES.livraison === 'site') return donLire(new URL(c.url, location.href).href, () => {});
   const b = await phmAutonome(); return b.slice(c.debut, c.debut + c.octets);
 }
 function phmLire(nom) {

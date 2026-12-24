@@ -145,10 +145,10 @@ function donAttendu(cle) {
 // Octets d'une carte cuite rangée à côté de son GLB (site) : lue avec son niveau, sinon demandée en tête de la tâche de fond (le modèle
 // s'affiche d'abord, ses arêtes arrondies et son usure arrivent ensuite)
 function donImage(url) {
-  if (!DON.urls) { DON.urls = new Map(); Object.keys(DONNEES.fichiers).forEach(k => { if (DONNEES.fichiers[k].url) DON.urls.set(donUrl(k), k); }); }
+  if (!DON.urls) { DON.urls = new Map(); Object.keys(DONNEES.fichiers).forEach(k => { if (DONNEES.fichiers[k].url) DON.urls.set(donUrl(k).split('?')[0], k); }); }      // le GLB nomme sa carte sans l'empreinte (« ?v= », construire.py)
   const k = DON.urls.get(url);
-  if (!k) return fetch(url).then(r => { if (!r.ok) throw new Error(url + ' : HTTP ' + r.status); return r.arrayBuffer(); });
-  return donFichier(k, 'devant').then(() => { const b = DON.images.get(url); DON.images.delete(url); return b || donLire(url, () => {}); });      // déjà prise (carte redemandée en pleine taille, glbTexPleines) : relue dans le cache du navigateur
+  if (!k) return donLire(url, () => {});
+  return donFichier(k, 'devant').then(() => { const u = donUrl(k), b = DON.images.get(u); DON.images.delete(u); return b || donLire(u, () => {}); });      // déjà prise (carte redemandée en pleine taille, glbTexPleines) : relue dans le cache du navigateur
 }
 
 // ---------- Robot par robot ----------

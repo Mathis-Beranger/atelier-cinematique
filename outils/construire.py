@@ -69,6 +69,13 @@ def cartes_matieres():
         return json.load(f)
 
 
+def empreinte(chemin):
+    """« ?v=… » : début du sha256 du fichier. Ajouté à son adresse dans la page du site : un fichier qui change change d'adresse, et une page neuve ne peut pas lire
+    l'ancien dans le cache du navigateur (GitHub Pages y laisse les fichiers dix minutes). Le fichier, lui, garde son nom."""
+    with open(chemin, 'rb') as f:
+        return '?v=' + hashlib.file_digest(f, 'sha256').hexdigest()[:10]
+
+
 def js(v):
     """JSON compact, sûr dans un <script> (pas de « </ »)."""
     return json.dumps(v, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
@@ -109,20 +116,20 @@ def donnees(site):
         p = os.path.join(SITE, f['chemin'])
         if not os.path.isfile(p): sys.exit(f'{rel(p)} introuvable (listé par glb_site/sommaire.json)')
         url = 'modeles/' + f['chemin']
-        fichiers[url] = {k: v for k, v in f.items() if k != 'chemin'} | {'octets': os.path.getsize(p), 'url': url}
+        fichiers[url] = {k: v for k, v in f.items() if k != 'chemin'} | {'octets': os.path.getsize(p), 'url': url + empreinte(p)}
         copies.append((p, url))
-    fichiers['decor/decor.bin'] = {'niveau': 'decor', 'genre': 'decor', 'octets': os.path.getsize(os.path.join(RACINE, DECOR)), 'url': 'decor/decor.bin'}
+    fichiers['decor/decor.bin'] = {'niveau': 'decor', 'genre': 'decor', 'octets': os.path.getsize(os.path.join(RACINE, DECOR)), 'url': 'decor/decor.bin' + empreinte(os.path.join(RACINE, DECOR))}
     copies.append((os.path.join(RACINE, DECOR), 'decor/decor.bin'))
     D = {'livraison': 'site', 'fichiers': fichiers, 'decor': {'fichier': 'decor/decor.bin', 'entete': entete, 'base': base}}
     p = os.path.join(RACINE, DECOR_NET)
     if os.path.isfile(p):
         N, base = entete_decor(p)
         if any(e['i'] >= len(entete['images']) for e in N['images']): sys.exit(f'{DECOR_NET} ne va pas avec {DECOR} : outils/modeles/faire_decor.py')
-        fichiers['decor/decor_net.bin'] = {'niveau': 'decor-net', 'genre': 'nettes', 'octets': os.path.getsize(p), 'url': 'decor/decor_net.bin'}
+        fichiers['decor/decor_net.bin'] = {'niveau': 'decor-net', 'genre': 'nettes', 'octets': os.path.getsize(p), 'url': 'decor/decor_net.bin' + empreinte(p)}
         copies.append((p, 'decor/decor_net.bin')); D['decor']['net'] = {'fichier': 'decor/decor_net.bin', 'images': N['images'], 'vues': N['vues'], 'base': base}
     M = cartes_matieres()
     if M:                                                   # lues à la demande, une carte à la fois, sur une machine forte seulement (09_matieres_photo.js)
-        D['matieres'] = {'ordre': M['ordre'], 'cartes': M['site']}
+        D['matieres'] = {'ordre': M['ordre'], 'cartes': {n: c | {'url': f'modeles/matieres/{n}.webp' + empreinte(os.path.join(RACINE, MATIERES, n + '.webp'))} for n, c in M['site'].items()}}
         copies += [(os.path.join(RACINE, MATIERES, n + '.webp'), f'modeles/matieres/{n}.webp') for n in M['ordre']]
     return 'window.DONNEES = ' + js(D) + ';\n', ['glb_site/sommaire.json', DECOR], copies
 
