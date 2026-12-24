@@ -37,7 +37,8 @@ button.case:hover{box-shadow:0 0 0 3px var(--rail)}
 /* Onglet 2 : la frise, puis la trame et les débits */
 #s-blo{grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);grid-template-rows:minmax(0,1.75fr) minmax(0,1fr)} #s-blo .vedette{grid-column:1/-1}
 .stop{position:absolute;left:-5px;top:-6px;width:138px;height:130px;padding:0;border:0;background:none;border-radius:16px;z-index:2;-webkit-tap-highlight-color:transparent}
-.stop i{position:absolute;inset:0;background-size:100% 100%} .stop i:first-child{/* @base64 --img annexes/wiki/source/images/systemes-communication/arret_0.webp */
+.stop i{position:absolute;inset:0;background-size:100% 100%} .stop i:first-child{
+/* @base64 --img annexes/wiki/source/images/systemes-communication/arret_0.webp */
 background-image:var(--img)} .stop i:last-child{
 /* @base64 --img annexes/wiki/source/images/systemes-communication/arret_1.webp */
 background-image:var(--img);visibility:hidden}
@@ -55,7 +56,7 @@ background-image:var(--img);visibility:hidden}
 <div class="page">
   <header class="haut">
     <div class="carte titre"><i><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 15h18M6.5 15V9M15.500 15V9"/><circle cx="6.500" cy="6.500" r="2.300" fill="currentColor"/><circle cx="15.500" cy="6.500" r="2.300" fill="currentColor"/></svg></i>
-      <div><h1>Bus CAN</h1><p>Deux fils pour tout le monde</p></div></div>
+      <div><h1>Bus CAN</h1><p><span class="grand">Deux fils pour tout le monde</span><span class="petit" id="ralenti2"></span></p></div></div>
     <div class="carte onglets" id="onglets" role="tablist" aria-label="Sujet"><button type="button" role="tab" id="o-arb" data-v="arbitrage" aria-controls="p-arb" aria-selected="true">Qui parle ?</button><button type="button" role="tab" id="o-blo" data-v="blocage" aria-controls="p-blo" aria-selected="false" tabindex="-1">Le temps de blocage</button></div>
     <div class="carte temps"><span id="ralenti"></span><button type="button" id="lecture"></button></div>
   </header>
@@ -69,7 +70,7 @@ background-image:var(--img);visibility:hidden}
         <div class="bits" id="bits"><div class="col" id="col" aria-hidden="true"></div></div>
       </section>
       <section class="carte vue suite" aria-label="Tensions sur les deux fils">
-        <h3>Les deux fils du bus <small>et leur écart : c’est lui qui donne le bit</small></h3>
+        <h3>Les deux fils du bus <small>leur écart donne le bit : 2 V pour un 0, 0 V pour un 1</small></h3>
         <div class="boite"><canvas id="tensions" role="img" aria-label="Tensions CANH et CANL, puis leur différence, sur les mêmes colonnes que les bits. Bit 0 : 3,5 volts et 1,5 volt, écart 2 volts. Bit 1 : 2,5 volts sur les deux fils, écart nul."></canvas></div>
       </section>
     </div>
@@ -148,8 +149,17 @@ background-image:var(--img);visibility:hidden}
           <button type="button" id="e-vide">Trame sans données</button><button type="button" id="e-vite">Débit doublé</button>
         </div>
       </section>
+      <details class="carte"><summary>Les mots : trame, SOF, CRC…</summary><div>
+        <ul><li><b>Trame</b> : un message complet.</li>
+        <li><b>SOF</b> : le bit de départ. <b>EOF</b> : la fin de la trame.</li>
+        <li><b>Arbitrage</b> : l’identifiant, qui donne la priorité.</li>
+        <li><b>Contrôle</b> : dit combien d’octets suivent.</li>
+        <li><b>CRC</b> : sert à détecter une erreur. <b>ACK</b> : l’accusé de réception.</li>
+        <li><b>IFS</b> : le silence obligatoire entre deux trames.</li>
+        <li><b>Bourrage</b> : des bits ajoutés pour que les nœuds restent synchronisés.</li></ul>
+      </div></details>
       <details class="carte"><summary>D’où viennent ces valeurs</summary><div>
-        <ul><li>Trame à identifiant de 11 bits : SOF 1, arbitrage 12, contrôle 6, données 0 à 64, CRC 16, ACK 2, EOF 7, IFS 3, soit 47 bits plus 8 par octet.</li>
+        <ul><li>Trame à identifiant de 11 bits : SOF 1, arbitrage 12, contrôle 6, données 0 à 64, CRC 16, ACK 2, EOF 7, IFS 3, soit 47 bits plus 8 par octet.</li>
         <li>Bourrage : après 5 bits identiques, l’émetteur ajoute un bit opposé. Au pire ⌊(34 + 8 × octets − 1) / 4⌋ bits. On retrouve 55 + 10 × octets, la durée maximale de Davis, Burns, Bril et Lukkien (université de York). C’est une borne : la plupart des trames ont moins de bourrage. Les 540 µs comptent aussi l’IFS qui suit le message.</li>
         <li>Les départs viennent d’une petite file d’attente calculée : quand le bus se libère, le message prêt qui a le plus petit identifiant part. Ici l’arrêt d’urgence a le plus petit : il n’attend jamais plus d’une trame.</li>
         <li>Simplifications : pas d’erreur de transmission, pas de temps de calcul dans les nœuds, et le bus ne porte que ces deux messages. C’est un exemple pour comprendre : sur une vraie machine, l’arrêt d’urgence passe aussi par un relais ou un automate de sécurité (INERIS, DRA-18-172833-07285B, § 3.3).</li>
@@ -192,7 +202,10 @@ const insecable = s => s.replace(/ ([:;?»])/g, '\u00a0$1');
 const enBits = s => [...s].map(Number), valeur = b => parseInt(b.join(''), 2);
 const IDA = enBits('1100101100'), IDC = enBits('1100101000'), N = 10;
 const A = { ids: [IDA.slice(), IDC.slice()], t: 6, par: false, tient: 0, note: 0, R: null };
-function calculeA() { const R = arbitre(A.ids); R.V = departs(R.bus); R.C = centres(R.bus); A.R = R; }
+// Les essais ; un bouton reste enfoncé tant que les réglages sont les siens
+const CAS_A = { 'e-article': ['1100101100', '1100101000'], 'e-inverse': ['1100101000', '1100101100'], 'e-tot': ['1100101100', '1000000001'], 'e-egaux': ['1100101000', '1100101000'] };
+const CAS_B = { 'e-pire': [500, 8, 0], 'e-milieu': [500, 8, 50], 'e-vide': [500, 0, 0], 'e-vite': [1000, 8, 0] };
+function calculeA() { const R = arbitre(A.ids); R.V = departs(R.bus); R.C = centres(R.bus); A.R = R; for (const id in CAS_A) $(id).setAttribute('aria-pressed', CAS_A[id].join() === A.ids.map(b => b.join('')).join()); }
 const instantPerdu = () => { const p = A.R.perdu.filter(k => k !== null); return p.length ? Math.min(...p) : null; };
 function pasA(dt) { A.note -= dt;                                                          // 1 bit par seconde, un arrêt sur le bit où un nœud se tait, un autre à la fin
   if (A.tient > 0) { A.tient -= dt; if (A.tient <= 0 && A.t >= N) A.t = 0; return; }
@@ -262,7 +275,7 @@ function photo() {
   });
   // Au milieu : l'état du bus, le même partout au même moment
   const cx = w / 2; texte(x, petit ? 'bus' : 'sur le bus', cx, yc - (petit ? 36 : hl) , { al: 'center', t: petit ? 13 : 15, g: 650, halo: true });
-  boite(x, cx - s / 2 - 5, yc - s / 2 - 5, s + 10, s + 10, 12, C.carte); puce(x, b, cx, yc, s + 2); texte(x, b ? 'récessif' : 'dominant', cx, yc + (petit ? 32 : hl), { al: 'center', t: petit ? 13 : 15, g: 400, c: C.n2, halo: true });
+  boite(x, cx - s / 2 - 5, yc - s / 2 - 5, s + 10, s + 10, 12, C.carte); puce(x, b, cx, yc, s + 2); texte(x, b ? '1 : récessif' : '0 : dominant', cx, yc + (petit ? 32 : hl), { al: 'center', t: petit ? 13 : 15, g: 400, c: C.n2, halo: true });
 }
 
 // ---------- Les tensions, sur les mêmes colonnes que les bits ----------
@@ -328,7 +341,7 @@ function blocage(d, n, max, appui, n2) {                                       /
 }
 const VITESSE = 30;                                                            // bits par seconde à l'écran
 const axeVoulu = () => [600, 1200, 2400].find(a => a >= B.R.fin + 1);
-function calculeB() { B.R = blocage(B.debit, B.n, B.max, B.appui, B.n2); if (!T.marche) { B.t = B.R.bits; B.axe = axeVoulu(); } B.t = Math.min(B.t, B.R.bits); }
+function calculeB() { B.R = blocage(B.debit, B.n, B.max, B.appui, B.n2); for (const id in CAS_B) $(id).setAttribute('aria-pressed', B.max && B.n2 === 8 && CAS_B[id].join() === [B.debit, B.n, Math.round(100 * B.appui)].join()); if (!T.marche) { B.t = B.R.bits; B.axe = axeVoulu(); } B.t = Math.min(B.t, B.R.bits); }
 function pasB(dt) {
   const v = axeVoulu(); B.axe *= Math.exp((Math.log(v / B.axe)) * Math.min(1, dt * 7)); if (Math.abs(B.axe / v - 1) < .002) B.axe = v;
   if (B.tient > 0) { B.tient -= dt; if (B.tient <= 0) B.t = 0; return; }
@@ -400,13 +413,11 @@ function valeursB() {
 
 // ---------- Réglages ----------
 const V = { onglet: 'arbitrage' };
-const ralenti = () => ecris('ralenti', V.onglet === 'arbitrage' ? `Ralenti : 1 bit par seconde au lieu de ${fr(1 / TBIT)}` : `Ralenti : ${VITESSE} bits par seconde au lieu de ${fr(B.debit * 1000)}`);
+const ralenti = () => { const t = V.onglet === 'arbitrage' ? `1 bit par seconde au lieu de ${fr(1 / TBIT)}` : `${VITESSE} bits par seconde au lieu de ${fr(B.debit * 1000)}`; ecris('ralenti', 'Ralenti : ' + t); ecris('ralenti2', t); };
 onglets('onglets', v => { V.onglet = v; if (v === 'blocage') { B.tient = 0; B.t = T.marche ? 0 : B.R.bits; } ralenti(); });
 const saute = d => { if (T.marche) marche(false); A.tient = A.note = 0; const k = Math.floor(Math.min(A.t, N)) + (A.t < N ? d : d > 0 ? -N : -1); A.t = k >= N ? N : Math.max(0, k) + .95; };
 clic('apres', () => saute(1)); clic('avant', () => saute(-1));
-const pose = (a, c) => { A.ids = [enBits(a), enBits(c)]; calculeA(); montre(instantPerdu()); };
-clic('e-article', () => pose('1100101100', '1100101000')); clic('e-inverse', () => pose('1100101000', '1100101100'));
-clic('e-tot', () => pose('1100101100', '1000000001')); clic('e-egaux', () => pose('1100101000', '1100101000'));
+for (const id in CAS_A) clic(id, () => { A.ids = CAS_A[id].map(enBits); calculeA(); montre(instantPerdu()); });
 bascule('e-par', on => { A.par = on; A.note = on ? 7 : 0; if (on) { const u = Math.max(...A.R.C) + 1; if (A.t < u) { A.t = u - .02; A.tient = 0; } } });
 calculeA(); calculeB();
 const relis = () => { calculeB(); regle('appui', Math.round(100 * B.appui)); };      // la durée de la trame a changé : l'instant de l'appui, affiché en µs, aussi
@@ -416,7 +427,7 @@ curseur('appui', v => v ? fr(Math.round(v / 100 * B.R.d1)) + ' <small>µs après
 const joueB = f => { f(); B.tient = 0; B.t = T.marche ? 0 : B.R.bits; };
 clic('stop', () => { const f = B.t / B.R.N1; if (f < 1) regle('appui', Math.round(100 * f)); else joueB(() => regle('appui', 0)); });
 const cas = (d, n, a) => () => joueB(() => { regle('debit', d); regle('bourrage', 1); regle('arret', 8); regle('octets', n); regle('appui', a); });
-clic('e-pire', cas(500, 8, 0)); clic('e-milieu', cas(500, 8, 50)); clic('e-vide', cas(500, 0, 0)); clic('e-vite', cas(1000, 8, 0));
+for (const id in CAS_B) clic(id, cas(...CAS_B[id]));
 
 if (!T.marche) { A.t = 7.95; B.t = B.R.bits; }
 if (location.hash === '#blocage') regle('onglets', 'blocage');

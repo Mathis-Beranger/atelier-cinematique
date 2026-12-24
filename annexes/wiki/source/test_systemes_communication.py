@@ -123,6 +123,15 @@ class SystemesCommunication(PageDuGlossaire, unittest.TestCase):
         g = self.ouvre(); self.assertIn('Dans l’exemple, au bit 8', self.lu(g, '#p-arb .but p')); self.assertIn('à 500 kbit/s : 270 µs', g.text_content('#p-blo .but p').replace('\u00a0', ' '))
         m = g.evaluate('(() => { let m = 0; for (let u = 0; u < 1; u += .001) m = Math.max(m, parasite(u, [0])); return m; })()'); self.assertAlmostEqual(m, .92, delta=.02)
 
+    def test_les_deux_images_du_bouton_sont_la(self):
+        """Le bouton d'arrêt se voit avant l'appui (relevé) comme après (enfoncé)."""
+        g = self.blocage(); self.assertEqual(g.evaluate("[...document.querySelectorAll('#stop i')].map(i => getComputedStyle(i).backgroundImage.startsWith('url(\"data:image/webp;base64,'))"), [True, True])
+
+    def test_l_essai_choisi_reste_enfonce(self):
+        g = self.ouvre(); enf = lambda p: g.eval_on_selector_all(p + ' .essais button[aria-pressed=true]', 'B => B.map(b => b.id)')
+        self.assertEqual(enf('#p-arb'), ['e-article']); g.click('#e-tot'); self.assertEqual(enf('#p-arb'), ['e-tot']); g.click('.bits button >> nth=0'); self.assertEqual(enf('#p-arb'), [])
+        g.click('#o-blo'); self.assertEqual(enf('#p-blo'), ['e-pire']); g.click('#e-vite'); self.assertEqual(enf('#p-blo'), ['e-vite']); g.click('#bourrage [data-v="0"]'); self.assertEqual(enf('#p-blo'), [])
+
     def test_essais_du_blocage(self):
         g = self.blocage()
         for bouton, attendu in [('#e-milieu', [2, 270, 135, 405]), ('#e-vide', [2, 110, 110, 380]), ('#e-vite', [1, 135, 135, 270]), ('#e-pire', [2, 270, 270, 540])] * 2:

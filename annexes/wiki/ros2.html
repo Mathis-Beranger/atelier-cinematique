@@ -82,6 +82,8 @@ sub,sup{font-size:.7em;line-height:0} small{font-size:12.5px}
 .mot{margin:0;padding:9px 12px;border-radius:12px;background:var(--creux);font-size:13.5px;line-height:1.4} .mot.non{background:color-mix(in srgb,var(--r) 11%,transparent);color:var(--rt)} .mot.oui{background:color-mix(in srgb,var(--v) 13%,transparent);color:var(--vt)}
 .bloc .mot{margin-top:10px}
 details{font-size:13.5px} summary{padding:11px 14px;font-weight:600;cursor:pointer;border-radius:18px} details>div{padding:0 14px 12px;color:var(--n2)} details p,details ul{margin:0 0 7px} details ul{padding-left:18px} details li{margin:3px 0}
+/* Texte propre au téléphone (.petit) ou au grand écran (.grand) */
+.petit{display:none}
 .c-b{color:var(--bt)} .c-o{color:var(--ot)} .c-v{color:var(--vt)} .c-r{color:var(--rt)}
 
 #tests{font-size:13px} #tests ol{margin:0;padding-left:24px}
@@ -94,6 +96,7 @@ details{font-size:13.5px} summary{padding:11px 14px;font-weight:600;cursor:point
   .vedette{position:sticky;top:6px;z-index:5;height:var(--hv,330px);flex:none} .cote{order:1} .suite{order:2;height:var(--hs,250px)} .fin{order:3}
   .haut{flex-wrap:wrap} .temps>span{display:none} .temps{padding:5px;margin-left:auto} .titre{flex:1;padding-right:12px} .titre h1{font-size:16.5px} .titre p{font-size:12px}
   .but{display:block;padding:9px 14px} .but h2{font-size:12.5px;color:var(--n2)} .but p{font-size:14.5px}
+  .grand{display:none} .petit{display:inline}
   .onglets{align-self:stretch} .onglets button{flex:1;padding:8px 6px;font-size:13.5px}
 }
 @media (max-width:999px) and (max-height:560px){ .vedette{position:relative;top:0} }
@@ -107,8 +110,8 @@ details{font-size:13.5px} summary{padding:11px 14px;font-weight:600;cursor:point
 @media (min-width:1000px) and (min-height:900px){ .scene{grid-template-rows:minmax(0,1fr) 210px} }
 @media (min-width:1000px) and (max-width:1180px){ .corps{grid-template-columns:minmax(0,1fr) 330px} .lig .seg button{padding:0 7px;font-size:12.5px} }
 @media (min-width:1000px) and (max-height:700px){ .scene{grid-template-rows:minmax(0,1fr) 136px} }
-details a{color:var(--bt)} .petit{display:none}
-@media (max-width:999px){ .page{--hv:434px;--hs:190px} .fin{height:190px} .grand{display:none} .petit{display:inline} }
+details a{color:var(--bt)}
+@media (max-width:999px){ .page{--hv:434px;--hs:190px} .fin{height:190px} }
 @media (min-width:600px) and (max-width:999px){ .page{--hv:470px} }
 </style>
 </head>
@@ -117,16 +120,16 @@ details a{color:var(--bt)} .petit{display:none}
   <header class="haut">
     <div class="carte titre"><i><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6.4 11h9.2" stroke-linecap="round"/><circle cx="4" cy="11" r="2.6" fill="currentColor"/><circle cx="18" cy="11" r="2.6" fill="currentColor"/></svg></i>
       <div><h1>ROS 2 : nœuds et topics</h1><p><span class="grand">Une caméra envoie, YOLO analyse</span><span class="petit">Temps ralenti 10 fois</span></p></div></div>
-    <div class="carte temps"><span>Temps montré 10 fois plus lent que le vrai</span><button type="button" id="lecture"></button></div>
+    <div class="carte temps"><span>Temps ralenti 10 fois</span><button type="button" id="lecture"></button></div>
   </header>
-  <section class="carte but"><h2>Ce qu’il faut voir</h2><p>YOLO est plus lent que la caméra : les images attendent et vieillissent. Essaie une file d’une seule image : le retard fond.</p></section>
+  <section class="carte but"><h2>Ce qu’il faut voir</h2><p>YOLO, qui repère les colis, est plus lent que la caméra : les images attendent et vieillissent. Avec une file d’une seule image, le retard fond.</p></section>
   <main class="corps">
     <div class="scene">
       <section class="carte vue vedette" aria-label="Le chemin des images">
         <div class="boite"><canvas id="flux" role="img" aria-label="La caméra filme un convoyeur. Le nœud camera_node publie ses images sur le topic /image_raw. Elles attendent dans la file de yolo_node, qui les analyse une par une. Sur l’image analysée, un cadre montre où le colis se trouve en vrai."></canvas></div>
       </section>
       <section class="carte vue fin" aria-label="Âge de l’image">
-        <h3>Âge de l’image <span>prise à <b id="v-prise"></b>, finie à <b id="v-sortie"></b></span></h3>
+        <h3>Âge de l’image (ms) <span>début d’analyse <b id="v-prise"></b>, fin <b id="v-sortie"></b></span></h3>
         <div class="boite"><canvas id="age" role="img" aria-label="Âge de l’image que YOLO analyse, au fil du temps : il monte pendant l’analyse, puis retombe quand YOLO prend l’image suivante"></canvas></div>
       </section>
       <section class="carte vue suite" aria-label="Terminal de yolo_node">
@@ -152,10 +155,11 @@ details a{color:var(--bt)} .petit{display:none}
         <div class="lig"><span>yolo_node</span><div class="seg" id="sub" role="group" aria-label="Fiabilité demandée par yolo_node"><button type="button" data-v="BEST_EFFORT" aria-pressed="true">BEST_EFFORT</button><button type="button" data-v="RELIABLE" aria-pressed="false">RELIABLE</button></div></div>
         <div class="lig"><span>Réseau</span><div class="seg" id="perte" role="group" aria-label="Pertes du réseau"><button type="button" data-v="0" aria-pressed="true">parfait</button><button type="button" data-v="0.2" aria-pressed="false">perd 1 image sur 5</button></div></div>
       </section>
-      <details class="carte"><summary>Les mots</summary><div>
+      <details class="carte"><summary>Les mots : nœud, topic, QoS…</summary><div>
         <ul><li><b>Nœud</b> : un programme qui fait une seule chose.</li>
         <li><b>Topic</b> : un canal avec un nom, dans lequel on envoie des messages.</li>
         <li><b>Publisher</b> : celui qui envoie. <b>Subscriber</b> : celui qui écoute. Les deux ne se connaissent pas.</li>
+        <li><b>YOLO</b> : un réseau de neurones qui repère les objets dans une image. <b>rqt</b> : l’outil de ROS 2 qui affiche ce qui passe sur un topic.</li>
         <li><b>QoS</b> : les réglages de la communication.</li>
         <li><b>RELIABLE</b> : le message est renvoyé s’il est perdu. Pour un ordre.</li>
         <li><b>BEST_EFFORT</b> : s’il est perdu, tant pis. Pour une image ou un capteur rapide.</li>
@@ -185,8 +189,11 @@ function fr(x, d = 0) {
   const s = Math.abs(x).toFixed(d), [e, f] = s.split('.');
   return (x < 0 && Number(s) ? '−' : '') + (e.length > 4 ? e.replace(/\B(?=(\d{3})+$)/g, '\u202f') : e) + (f ? ',' + f : '');
 }
+// Espaces insécables : devant : ; ? ! », après «, et entre un nombre et son unité, pour ne jamais couper « 270 µs » en fin de ligne
+const insecables = s => s.replace(/ (?=[:;?!»])/g, '\u00a0').replace(/« /g, '«\u00a0').replace(/(\d) (?=(?:ms|µs|mm|cm|V|Hz|kg|N·m|%|°|bits?|octets?|tr\/min|kbit\/s|images?|fois)(?![\wéè]))/g, '$1\u00a0');
+const CODE = 'pre,code,.term';      // un programme ou un terminal garde ses espaces tels quels
 // Écrit seulement ce qui change : une page à 60 images par seconde ne touche pas au texte pour rien
-function ecris(id, html) { const e = typeof id === 'string' ? $(id) : id; if (e._h !== html) { e._h = html; e.innerHTML = html; } }
+function ecris(id, html) { const e = typeof id === 'string' ? $(id) : id; if (e._h !== html) { e._h = html; e.innerHTML = e.closest(CODE) ? html : insecables(html); } }
 
 // ---------- Couleurs : celles de la feuille de style, clair ou sombre selon le système ----------
 const C = {}, POLICE = "Chiffres,'Atkinson Hyperlegible Next',Inter,system-ui,'Segoe UI',sans-serif", SERIF = "'Times New Roman',Times,serif";
@@ -222,6 +229,7 @@ function demarre(pas, dessine) {
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { couleurs(); rafraichir(); });
   if (document.fonts) document.fonts.ready.then(rafraichir);
+  const W = document.createTreeWalker(document.querySelector('.page'), NodeFilter.SHOW_TEXT); while (W.nextNode()) { const n = W.currentNode, t = n.parentElement.closest(CODE) ? n.data : insecables(n.data); if (t !== n.data) n.data = t; }
   marche(T.marche); window.pagePrete = true;
   if (new URLSearchParams(location.search).has('test')) setTimeout(testsJoue);      // après le script : les tests de la page sont tous inscrits
 }
@@ -453,7 +461,7 @@ function flux() {
   // Les tuyaux d'abord : le topic, et sa dérivation vers rqt
   const nonQ = passe ? C.n2 : C.rt;
   noeud(x, o.cam, 'camera_node', gr ? `${o.court ? '' : 'publisher : '}envoie en ${R.pub}` : R.pub, C.b, nonQ, gr && !o.court ? fr(R.cam) + ' images/s' : '');
-  noeud(x, o.yo, 'yolo_node', gr ? `subscriber : demande ${R.sub}` : R.sub, C.o, nonQ, gr ? `file d’attente, depth = ${R.depth}` : `depth = ${R.depth}`, gr ? 0 : 44);
+  noeud(x, o.yo, 'yolo_node', gr ? `subscriber : demande ${R.sub}` : R.sub, C.o, nonQ, gr ? `file d’attente, depth = ${R.depth}` : `file (depth) = ${R.depth}`, gr ? 0 : 44);
   tuyau(x, o.branche, o.ep * (gr ? .82 : .9), R.rqt); tuyau(x, o.chemin, o.ep, true);
   if (R.rqt) noeud(x, o.rq, 'rqt', o.rq[2] < 104 ? 'il écoute' : 'il écoute aussi', C.v, C.n2); else { x.setLineDash([5, 5]); boite(x, o.rq[0] + 1, o.rq[1] + 1, o.rq[2] - 2, o.rq[3] - 2, 14, null, C.rail, 1.5); x.setLineDash([]); texte(x, 'rqt', o.rq[0] + o.rq[2] / 2, o.rq[1] + o.rq[3] / 2 - 9, { al: 'center', t: 14 * k, c: C.n2 }); texte(x, 'pas lancé', o.rq[0] + o.rq[2] / 2, o.rq[1] + o.rq[3] / 2 + 9, { al: 'center', t: 12 * k, g: 400, c: C.n2 }); }
   if (gr) { const xm = (o.chemin[0][0] + o.chemin[1][0]) / 2; texte(x, 'topic', xm, o.yq - o.ep / 2 - 30 * k, { al: 'center', t: 12 * k, g: 400, c: C.n2 }); texte(x, '/image_raw', xm, o.yq - o.ep / 2 - 13 * k, { al: 'center', t: 14.5 * k, g: 700 }); }
@@ -518,11 +526,11 @@ function flux() {
     texte(x, gr && o.place > 160 * k ? 'Cette image a été prise' : 'Image prise', o.tx, l1, { t: 13.5 * k, g: 400, c: C.n2 }); texte(x, 'il y a', o.tx, l1 + (gr ? 30 : 24) * k, { t: 13.5 * k, g: 400, c: C.n2 });
     texte(x, `${fr(age)} ms`, o.tx + 36 * k, l1 + (gr ? 28 : 23) * k, { t: o.gros, g: 700, c: C.ot });
     const X = placeColis(cible, S.t) > CHAMP / 2; if (!gr || yh > 158) texte(x, `Depuis, le colis ${numero(cible)}`, o.tx, l1 + (gr ? 60 : 52) * k, { t: 13.5 * k, g: 400, c: C.n }), texte(x, X ? 'est sorti de l’image.' : `a avancé de ${fr(Math.round(100 * VIT * (S.t - w.m.t)))} cm.`, o.tx, l1 + (gr ? 78 : 69) * k, { t: 13.5 * k, g: 400, c: C.n });
-  } else if (!passe) { texte(x, 'Aucun message', o.tx, l1 + 6 * k, { t: 16 * k, g: 700, c: C.rt }); texte(x, 'ne passe.', o.tx, l1 + 27 * k, { t: 16 * k, g: 700, c: C.rt }); }
+  } else if (!passe) { texte(x, 'yolo_node', o.tx, l1 + 6 * k, { t: 16 * k, g: 700, c: C.rt }); texte(x, 'ne reçoit rien.', o.tx, l1 + 27 * k, { t: 16 * k, g: 700, c: C.rt }); }
   // Le topic résultat
   if (o.res) {
     const [rx, ry, rl] = o.res, e = 30 * k, f = yolo.fait; tuyau(x, [[rx, ry + e / 2], [W, ry + e / 2]], e, true); texte(x, 'topic', rx + 9, ry - 11 * k, { t: 12 * k, g: 400, c: C.n2 }); texte(x, 'résultat', rx + 9 + 34 * k, ry - 11 * k, { t: 13.5 * k, g: 700 });
-    if (f) { const u = borne((S.t - f.fin) / Math.min(60, yolo.duree), 0, 1), tw = 128 * k; x.save(); x.beginPath(); x.rect(rx, ry, rl, e); x.clip(); boite(x, rx + 6 + (1 - (1 - u) ** 3) * (rl - tw - 16), ry + 4 * k, tw, e - 8 * k, 6, C.carte, C.o, 1.2); texte(x, `colis ${f.colis} à ${f.cm} cm`, rx + 6 + (1 - (1 - u) ** 3) * (rl - tw - 16) + tw / 2, ry + e / 2 + .5, { al: 'center', t: 12.5 * k }); x.restore(); }
+    if (f) { const u = borne((S.t - f.fin) / Math.min(60, yolo.duree), 0, 1), tw = 166 * k; x.save(); x.beginPath(); x.rect(rx, ry, rl, e); x.clip(); boite(x, rx + 6 + (1 - (1 - u) ** 3) * (rl - tw - 16), ry + 4 * k, tw, e - 8 * k, 6, C.carte, C.o, 1.2); texte(x, `colis ${f.colis} à ${f.cm} cm du bord`, rx + 6 + (1 - (1 - u) ** 3) * (rl - tw - 16) + tw / 2, ry + e / 2 + .5, { al: 'center', t: 12.5 * k }); x.restore(); }
   }
   // rqt affiche ce qu'il reçoit
   if (R.rqt) { const m = (rqt.travail || rqt.fait || {}).m; if (m) photo(x, ...o.pRq, m.t, 6); else boite(x, o.pRq[0], o.pRq[1], o.pRq[2], o.pRq[2] / 1.5, 6, '#22282F'); }
@@ -555,9 +563,10 @@ function ages() {
 const cadence = v => fr(v, v < 10 && Math.abs(v - Math.round(v)) > .16 ? 1 : 0);
 const heure = t => (1798070400 + t / 1000).toFixed(9);
 function phrase() {
-  if (!compatible(R.pub, R.sub)) return ['RELIABLE demandé, BEST_EFFORT envoyé : rien ne passe, juste un avertissement.', ' non'];
+  if (!compatible(R.pub, R.sub)) return ['yolo_node exige RELIABLE, camera_node ne le garantit pas : yolo_node ne reçoit rien. ROS 2 affiche juste un avertissement dans le terminal<span class="petit">, plus bas</span>.', ' non'];
   if (R.note === 'rqt') return ['rqt écoute le même topic. camera_node et yolo_node n’ont pas changé : même cadence, même file.', ' oui'];
-  if (R.perte) return S.fiable(yolo) ? [yolo.H.jetee.length ? 'Le réseau n’en perd plus aucune : elles sont renvoyées. Mais la file est pleine, et elle jette toujours les plus vieilles.' : 'Une image perdue est renvoyée : il n’en manque aucune, mais les suivantes doivent l’attendre.', ''] : [R.pub === R.sub ? 'Une image est perdue ? Tant pis : elle n’est pas renvoyée, la suivante arrive déjà.' : 'Pas de renvoi : il faut RELIABLE des deux côtés.', ''];
+  const seules = R.cam === 30 && R.yolo === 20 ? ' Ici YOLO est réglé sur 20 ms, pour ne voir que les pertes.' : '';
+  if (R.perte) return S.fiable(yolo) ? [yolo.H.jetee.length ? 'Le réseau n’en perd plus aucune : elles sont renvoyées. Mais la file est pleine, et elle jette toujours les plus vieilles.' : 'Une image perdue est renvoyée : il n’en manque aucune, mais les suivantes doivent l’attendre.' + seules, ''] : [R.pub === R.sub ? 'Une image est perdue ? Tant pis : elle n’est pas renvoyée, la suivante arrive déjà.' + seules : 'Pas de renvoi : il faut RELIABLE des deux côtés.', ''];
   const periode = 1000 / R.cam;
   if (R.yolo <= periode + 1e-6) return !yolo.file.length ? ['YOLO suit la caméra : rien n’attend dans la file, depth ne change rien.', ' oui']      // une file déjà pleine ne se vide que si YOLO est plus rapide
     : [R.yolo < periode - 1e-6 ? 'YOLO va plus vite que la caméra : la file se vide peu à peu.' : 'YOLO va juste aussi vite que la caméra : les images déjà en file gardent leur retard.', ''];
@@ -568,7 +577,7 @@ function valeurs() {
   const w = yolo.travail || yolo.fait, ms = v => `${fr(Math.round(v))} ms`;
   ecris('v-prise', w ? ms(w.debut - w.m.t) : '–'); ecris('v-sortie', w ? ms(w.fin - w.m.t) : '–');
   const perdu = R.perte ? `perdues <b>${fr(yolo.perdues)}</b>, renvoyées <b>${fr(yolo.renvoyees)}</b>${yolo.jetees ? `, jetées <b>${fr(yolo.jetees)}</b>` : ''}` : '';
-  ecris('v-bilan', perdu || `<b>${cadence(rythme(yolo.H.finie))}</b> images/s analysées, <b>${cadence(rejets(yolo))}</b> jetées`);
+  ecris('v-bilan', perdu || `par seconde : <b>${cadence(rythme(yolo.H.finie))}</b> images analysées, <b>${cadence(rejets(yolo))}</b> jetées`);
   const [t, c] = phrase(), e = $('mot'); if (e.className !== 'mot' + c) e.className = 'mot' + c; ecris(e, t);
   const passe = compatible(R.pub, R.sub), q = $('term');
   const h = '<div class="d">$ ros2 run vision yolo_node</div>' + (passe ? JOURNAL.map(f => `<div>[INFO] [${heure(f.fin)}] [yolo_node]: image ${court(f.m.n)}, colis ${f.colis} à ${f.cm} cm</div>`).join('')
@@ -603,8 +612,9 @@ const pose = (cle, v, relancer) => { if (R[cle] === v) return; R[cle] = v; R.not
 curseur('cam', v => `${v} <small>images/s</small>`, v => pose('cam', v)); curseur('yolo', v => `${v} <small>ms</small>`, v => pose('yolo', v));
 curseur('depth', v => `${v} <small>image${v > 1 ? 's' : ''}</small>`, v => pose('depth', v));
 choix('pub', v => pose('pub', v, true)); choix('sub', v => pose('sub', v, true)); choix('perte', v => pose('perte', Number(v), true));
-for (const [id, e] of Object.entries(ESSAIS)) clic(id, () => { const qos = ['pub', 'sub', 'perte'].some(c => R[c] !== e[c]); groupe = true; for (const c in e) regle(c, e[c]); groupe = false; R.note = ''; applique(qos); });
-bascule('e-rqt', on => { R.rqt = on; R.note = on ? 'rqt' : ''; rqt.vide(S.n); S.abonnes = on ? [yolo, rqt] : [yolo]; if (!T.marche) avanceMuet(200); });
+for (const [id, e] of Object.entries(ESSAIS)) clic(id, () => { const qos = ['pub', 'sub', 'perte'].some(c => R[c] !== e[c]); groupe = true; for (const c in e) regle(c, e[c]); groupe = false; if (R.rqt) regle('e-rqt', false); R.note = ''; applique(qos); });      // chaque essai repart du schéma de base, sans rqt
+bascule('e-rqt', on => { if (on && !compatible(R.pub, R.sub)) $('e-10').click();      // rqt s'ajoute à une chaîne qui marche
+  R.rqt = on; R.note = on ? 'rqt' : ''; rqt.vide(S.n); S.abonnes = on ? [yolo, rqt] : [yolo]; if (!T.marche) avanceMuet(200); });
 
 // ---------- Marche : 1 ms simulée dure 10 ms à l'écran ----------
 function pas(dt) { horloge += dt; ecoule += dt; S.avance(S.t + dt * 100); while (FX.length && horloge - FX[0].t0 > 1.2) FX.shift(); }
