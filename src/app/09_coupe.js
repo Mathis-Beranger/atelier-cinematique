@@ -33,7 +33,26 @@ function partsMat(R) {
   const cut = coupeOn(R); if (cut) coupePrep(R);
   R.parts.forEach(p => { p.o.material = R.spot && !R.spot.includes(p.seg) ? p.m1 : cut && p.c0 ? p.c0 : p.m0; });
   const C = R.kit.coupe; if (C) C.extra.forEach(e => { e.o.material = cut ? e.c0 : e.m0; });     // hors de R.parts (six pans des vis)
+  const X = R.kit.schema || (schema ? schemaPrep(R) : null); if (X) X.forEach(e => { if (schema) e.o.material = e.s; else if (e.o.material === e.s) e.o.material = e.m0; });
   if (!R.hitOn) R.hitMats = null;                                           // le choc (hitFx) relira les matières en place
+}
+// Schéma : applyLook rend translucides les matières de l'atelier et des modèles réalistes ; les pièces du robot faites d'une autre matière (postes : pince, tuyaux d'air, creux des vis, plaque
+// imprimée) prennent un double aussi transparent. La matière d'origine, partagée avec les ateliers, ne change pas. Les tracés du schéma (squelette, axes, repères) gardent la leur.
+const SCHEMA_O = 0.16, SCHEMA_MAT = new Map();
+function schemaPrep(R) {
+  const K = R.kit, dans = new Set(R.parts.map(p => p.o)), aides = new Set([...K.sk, ...K.triads, ...K.arcs.map(a => a && a.g), ...K.arrows.map(a => a && a.g), ...K.motors.map(m => m.grp)]), L = K.schema = [];
+  const voir = o => {
+    if (aides.has(o) || o.userData.fbSkin) return;
+    const m = o.material; if (o.isMesh && !dans.has(o) && !Array.isArray(m) && !m.isMeshBasicMaterial && !K.rings.includes(m)) L.push({ o, m0: m, s: schemaMat(m) });
+    o.children.forEach(voir);
+  };
+  voir(R.body.root); return L;
+}
+function schemaMat(m) {
+  let s = SCHEMA_MAT.get(m); if (s) return s;
+  s = m.clone(); s.transparent = true; s.opacity = (m.userData.o0 || (m.transparent ? m.opacity : 1)) * SCHEMA_O; s.depthWrite = false;
+  if (!m.polygonOffset) { s.polygonOffset = true; s.polygonOffsetFactor = 4; s.polygonOffsetUnits = 200; }      // comme applyLook : un cheveu derrière, pour les pièces emboîtées
+  SCHEMA_MAT.set(m, s); return s;
 }
 // Une fois par modèle : plans des segments, matière de chaque pièce dans l'écorché en coupe (p.c0 ; null : la matière d'origine). Les mailles
 // posées sur un carter coupé mais absentes de R.parts (six pans creux des vis pxVis, en matière des postes) sont coupées aussi, sans section (C.extra).

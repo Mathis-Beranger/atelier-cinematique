@@ -4169,7 +4169,7 @@ function assembleBody(R, scoped) {
 function robotVoile(R, v) { R.body.root.visible = R.frameBase.visible = !v; R.kit.badges.forEach(b => { b.sp.visible = !v; }); R.own.labels.forEach(L => { if (!L.frm) L.off = v; }); }
 // Matériaux partagés entre robots (ou avec les contrôles) : une reconstruction n'y touche jamais
 function sharedMaterials() {
-  return new Set([...Object.values(T.M), ...Object.values(T.MD), T.ghostMat, T.skBone, T.skJoint, T.skC1, T.skC2, T.skAxis, T.rangeMat, T.stopMat, T.wMat, T.inner.motor, T.inner.gear, ...(T.triM[0] || []), ...(T.triM[1] || []), ...GLB.mats, ...GLB.dim.values(), ...COUPE_OPAQUE.values(), ...(typeof PX !== 'undefined' ? Object.values(PX.mats) : []), ...(typeof FB !== 'undefined' && FB.tMat ? [FB.tMat] : [])]);
+  return new Set([...Object.values(T.M), ...Object.values(T.MD), T.ghostMat, T.skBone, T.skJoint, T.skC1, T.skC2, T.skAxis, T.rangeMat, T.stopMat, T.wMat, T.inner.motor, T.inner.gear, ...(T.triM[0] || []), ...(T.triM[1] || []), ...GLB.mats, ...GLB.dim.values(), ...COUPE_OPAQUE.values(), ...SCHEMA_MAT.values(), ...(typeof PX !== 'undefined' ? Object.values(PX.mats) : []), ...(typeof FB !== 'undefined' && FB.tMat ? [FB.tMat] : [])]);
 }
 // Libère l'ancien modèle d'un robot : le retire de la scène, retire ses étiquettes (DOM, T.labels, T.frm) et fait dispose() de tout ce qui lui appartient.
 // Ne touche jamais aux géométries du cache GEO (partagées) ni aux matériaux partagés (sharedMaterials).
@@ -5327,8 +5327,8 @@ function syncScene() {
   const look = (schema ? 1 : 0) + (ecorche ? 2 : 0) + (level === 'sup' ? 4 : 0);
   if (T.look !== look) { T.look = look; T.orgVu = null; applyLook(); }
   if (ecorche && R.incomplet && T.orgVu !== R.own) { T.orgVu = R.own; donneesInterieur(R); }      // site : les organes internes de ce robot sont lus à la première ouverture de son écorché (une demande par construction ; rouvrir l'écorché réessaie)
-  const coupe = coupeOn(R), pk = (spot ? spot.join() : '') + (coupe ? '|coupe' : '');
-  if (R.spot !== spot || R.partsK !== pk) { R.spot = spot; R.partsK = pk; partsMat(R); }      // projecteur des leçons, écorché en coupe (09_coupe.js)
+  const coupe = coupeOn(R), pk = (spot ? spot.join() : '') + (coupe ? '|coupe' : '') + (schema ? '|schema' : '');
+  if (R.spot !== spot || R.partsK !== pk) { R.spot = spot; R.partsK = pk; partsMat(R); }      // projecteur des leçons, écorché en coupe, pièces du Schéma (09_coupe.js)
   if (coupe) coupeSync(R);                                                                      // plans de coupe face à la caméra
   T.pj.visible = schema;
   if (schema) {
@@ -5450,8 +5450,8 @@ function applyLook() {
     const p = m.userData.po0 || (m.userData.po0 = [m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits]), v = !p[0] && o < 1;
     m.transparent = o < 1; m.opacity = o; m.depthWrite = dw; m.polygonOffset = p[0] || v; m.polygonOffsetFactor = v ? 4 : p[1]; m.polygonOffsetUnits = v ? 200 : p[2]; m.needsUpdate = true;
   };
-  for (const k in T.M) { const o = (T.M[k].userData.o0 || 1) * (schema ? 0.16 : ecorche && LOOK_VERRE.has(k) ? 0.3 : 1); set(T.M[k], o, o >= 1); set(T.MD[k], Math.min(o, 0.5), !schema && !ecorche); }
-  GLB.mats.forEach(m => { const o = (m.userData.o0 || 1) * (schema ? 0.16 : ecorche && m.userData.carter ? 0.3 : 1); set(m, o, o >= 1); set(GLB.dim.get(m), Math.min(o, 0.5), !schema && !ecorche); });
+  for (const k in T.M) { const o = (T.M[k].userData.o0 || 1) * (schema ? SCHEMA_O : ecorche && LOOK_VERRE.has(k) ? 0.3 : 1); set(T.M[k], o, o >= 1); set(T.MD[k], Math.min(o, 0.5), !schema && !ecorche); }
+  GLB.mats.forEach(m => { const o = (m.userData.o0 || 1) * (schema ? SCHEMA_O : ecorche && m.userData.carter ? 0.3 : 1); set(m, o, o >= 1); set(GLB.dim.get(m), Math.min(o, 0.5), !schema && !ecorche); });
   ROBOTS.forEach(o => {
     o.kit.sk.forEach(n => { n.visible = schema; }); o.kit.rings.forEach(m => set(m, schema ? 0.22 : 1, !schema));
     o.kit.motors.forEach(m => { m.grp.visible = ecorche && !schema; }); o.kit.triads.forEach(t => { t.visible = level === 'sup'; });

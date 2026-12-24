@@ -246,3 +246,15 @@ essai3D((add, attend) => {
   const V = ROBOTS.map(R => { attend(R); selfTestImage(16); const L = fbSkin(R).map(s => s.parent), M = []; R.body.root.traverse(o => { if (o.isMesh && !o.userData.fbSkin && !Array.isArray(o.material) && (o.userData.decal || /^decal\||^noir_marquage|^etiquette/.test(o.material.name || ''))) M.push(o); }); return { id: R.id, n: L.length, m: M.length, faux: M.filter(o => L.includes(o)).length }; });
   add('Voile du bras : ni décalque ni étiquette', V.every(v => v.n > 10 && !v.faux) && V.reduce((t, v) => t + v.m, 0) > 4, V.map(v => `${v.id} ${v.n} pièces, ${v.m} marquages${v.faux ? ', ' + v.faux + ' voilés' : ''}`).join(' ; '));
 });
+// Schéma : toute pièce éclairée du robot est aussi pâle que le reste, tracés du schéma exceptés ; en sortant, chacune retrouve sa matière, celle qu'elle partage avec les ateliers
+essai3D((add, attend) => {
+  const pleines = [], rendues = [];
+  ROBOTS.forEach(R => {
+    attend(R); schema = false; selfTestImage(16); const K = R.kit, aide = new Set([...K.sk, ...K.triads, ...K.arcs.map(a => a && a.g), ...K.arrows.map(a => a && a.g), ...K.motors.map(m => m.grp)]), P = [];
+    const voir = o => { if (!o.visible || aide.has(o) || o.userData.fbSkin) return; if (o.isMesh && !Array.isArray(o.material) && !o.material.isMeshBasicMaterial && !K.rings.includes(o.material)) P.push([o, o.material]); o.children.forEach(voir); }; voir(R.body.root);
+    schema = true; selfTestImage(16); P.forEach(([o]) => { if (!(o.material.transparent && o.material.opacity <= 0.17)) pleines.push(R.id + ' ' + (o.material.userData.px || o.material.name || '?')); });
+    schema = false; selfTestImage(16); P.forEach(([o, m]) => { if (o.material !== m || SCHEMA_MAT.has(m) && m.opacity < 0.5) rendues.push(R.id); });
+  });
+  add('Schéma : aucune pièce du robot ne reste pleine', !pleines.length && SCHEMA_MAT.size > 5, pleines.length ? [...new Set(pleines)].join(', ') : SCHEMA_MAT.size + ' matières des postes doublées');
+  add('Schéma : en sortant, chaque pièce retrouve sa matière', !rendues.length, [...new Set(rendues)].join(', '));
+});
