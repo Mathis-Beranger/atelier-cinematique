@@ -38,9 +38,11 @@ PHYS_LABS.vis.m3 = {
       l3Mesh(l3Lathe([[0.104, z0], [0.22, z0], [0.22, z1], [0.104, z1]], 72, 0.012), V('acier_rectifie', col), g);
       l3Mesh(l3Fond([l3Usine(dent(tete.map(q => [q[0], q[1], 0.04])), bas ? zp0 : zm, bas ? zm : zp1, 12, 1, 0.005), l3Usine(dent([]), bas ? zm : zp0, bas ? zp1 : zm, 12, 1, 0)]), alu(col), g);
       l3Semis(l3Vis(0.034), V('acier_brunit', '#3A414A'), g, tete, bas ? dessous : null); l3Mesh(l3Ring(0.1015, 0.1405, bas ? zp0 + 0.004 : zp1 - 0.03, bas ? zp0 + 0.03 : zp1 - 0.004, 48, 0.004), joint, g);
-      const f = bas ? [zp0 - 0.004, zp1] : [zp1], zb = bas ? zp1 + 0.06 : zp0 - 0.06; l3Mesh(l3Fond([...f.map(z => l3Ring(0.29, 0.312, z, z + 0.004, 80, 0.001)), l3Ring(0.2195, 0.2225, zb - 0.011, zb + 0.011, 72, 0.001)]), peint(col, true), g); l3Mesh(l3Bloc(0.2, 0.03, 0.012, 0.002), peint(col), g, 0.27, 0, zp1 + 0.006); return g; };
+      const f = bas ? [zp0 - 0.004, zp1] : [zp1], zb = bas ? zp1 + 0.06 : zp0 - 0.06; l3Mesh(l3Fond([...f.map(z => l3Ring(0.29, 0.312, z, z + 0.004, 80, 0.001)), l3Ring(0.2203, 0.2228, zb - 0.011, zb + 0.011, 72, 0.001)]), peint(col, true), g); l3Mesh(l3Bloc(0.2, 0.03, 0.012, 0.002), peint(col, true), g, 0.27, 0, zp1 + 0.006); return g; };
     G.n3 = nut(LB.in, 0.52, 0.8, 0.8, 0.9, 4); G.n4 = nut(LB.vio, 0.1, 0.38, 0, 0.1, 6);
-    G.bv = l3Semis(bg, rect, G.n3, Array(130).fill([0, 0, 0])); l3Semis(bg, rect, G.n4, [0, 1, 2].flatMap(k => [...Array(6)].map((_, i) => { const a = VB3.a0 + k * 2 * Math.PI / 3; return [VB3.c * Math.cos(a), VB3.c * Math.sin(a), 0.15 + 0.034 * i]; })));
+    // Billes : dessinées dans le quart enlevé seulement ; celles qui sont derrière la coupe, dans l'acier des écrous, se verraient à travers la section
+    const bille = V('acier_rectifie'); bille.clippingPlanes = [new THREE.Plane(new THREE.Vector3(1, 0, 0), 0), new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)];
+    G.bv = l3Semis(bg, bille, G.n3, Array(130).fill([0, 0, 0])); l3Semis(bg, bille, G.n4, [0, 1, 2].flatMap(k => [...Array(6)].map((_, i) => { const a = VB3.a0 + k * 2 * Math.PI / 3; return [VB3.c * Math.cos(a), VB3.c * Math.sin(a), 0.15 + 0.034 * i]; })));
     // Platine du bras (fixe), entre les deux écrous ; bride du roulement de chaque écrou, vissée dessus et dessous
     const pl = pmRR(new THREE.Shape(), -1.75, -0.5, 3.5, 1, 0.3); l3Holes(pl, [[0, 0, 0.24], [-dx, 0, 0.1], [dx, 0, 0.1]]);
     l3Mesh(l3Usine(pl, 0.41, 0.49, 24, 1, 0.01), V('anodise', '#B4BBC4'), root); l3Mesh(l3Fond([l3Ring(0.226, 0.33, 0.49, 0.535, 72, 0.006), l3Ring(0.226, 0.33, 0.365, 0.41, 72, 0.006)]), V('acier_rectifie', gris), root);
@@ -78,13 +80,14 @@ PHYS_LABS.vis.m3 = {
     G.sh.position.z = zs; G.sh.rotation.z = q; G.n3.rotation.z = a3; G.n4.rotation.z = q; G.m3.rotation.z = a3 * VB.belt + 0.2; G.m4.rotation.z = q * VB.belt;
     const s = 0.34 + 0.07 * S.m; G.load.scale.set(s * 1.5, s * 1.5, s); G.load.position.z = -1.58 - s / 2; G.load.visible = S.m > 0.05;
     const f = S.show.f, P = clamp((S.m + VB.m0) * 9.81 / 80, 0.12, 1.1), L = Math.sign(K.F || 1) * clamp(Math.abs(K.F) / 80, 0.12, 1.1),      // poids : constant ; effort de la vis : inertie comprise, vers le bas quand la tige freine en haut plus fort que g
-      zb = zs - 1.58 - s;
-    if (f) { l3Aim(G.fw, -0.55, 0, zb + s / 2, -0.55, 0, zb + s / 2 - P); l3Aim(G.fv, 0.34, -0.3, zs + 1.0, 0.34, -0.3, zs + 1.0 + L); } else G.fw.visible = G.fv.visible = false;
+      zb = zs - 1.58 - s, xb = -0.75 * s - 0.14, yb = -0.75 * s;      // poids : au coin avant gauche de la charge, qui ne le cache pas
+    if (f) { l3Aim(G.fw, xb, yb, zb + s / 2, xb, yb, zb + s / 2 - P); l3Aim(G.fv, 0.34, -0.3, zs + 1.0, 0.34, -0.3, zs + 1.0 + L); } else G.fw.visible = G.fv.visible = false;
     G.c3.visible = Math.abs(K.wv) > 0.5; G.c3.scale.y = K.wv > 0 ? -1 : 1; G.c4.visible = Math.abs(K.wq) > 0.05; G.c4.scale.y = K.wq > 0 ? -1 : 1;
+    G.c3.rotation.z = -1.05 - 0.65 * G.c3.scale.y; G.c4.rotation.z = -1.05 - 0.65 * G.c4.scale.y;      // l'arc reste devant, dans les deux sens
   },
   noms(S, K) {
     const zs = (K.z - 0.1) * 10, W = (x, y, z) => V3(x, z, -y);
     return [['Écrou de vis (à billes)', W(0.22, 0, 0.66)], ['Écrou de cannelure', W(0.22, 0, 0.24)], ['Moteur 3', W(-1.3, -0.24, 0.35)], ['Moteur 4', W(1.3, -0.24, 0.6)], ['Courroie · 16 → 40 dents', W(-0.7, -0.3, 0.85)],
-      ['Platine du bras 2 (fixe)', W(-1.0, -0.5, 0.45)], ['Tige : filet et cannelures', W(-0.1, 0, zs + 1.3)], ['Bride d’outil et charge', W(0.24, 0, zs - 1.54)]];
+      ['Platine du bras 2 (fixe)', W(-1.0, -0.5, 0.45)], ['Tige : filet et cannelures', W(-0.05, -0.086, zs + 1.3)], ['Bride d’outil et charge', W(0.24, 0, zs - 1.54)]];
   },
 };
