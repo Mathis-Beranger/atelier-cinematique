@@ -1,4 +1,4 @@
-import unittest
+import os, unittest
 from pilote import WIKI, PageDuGlossaire
 
 # Chaque nom visible du modèle 3D : le rayon qui part de l'œil et passe par son point doit d'abord toucher sa pièce.
@@ -15,6 +15,17 @@ NOMS_JUSTES = """() => { const faux = [], vus = [], ar = M.ar; D3.aViser = true;
 
 class MoteurAsynchrone(PageDuGlossaire, unittest.TestCase):
     PAGE = 'moteur-asynchrone'
+    # Tests de la 3D elle-même : sans carte graphique (intégration continue), la page passe d'elle-même à la coupe, ils sont sautés
+    CARTE = {'test_noms_sur_leur_piece', 'test_tourner_a_la_souris_et_au_clavier', 'test_essais_en_un_clic_deux_fois', 'test_chaque_vue_montre_ses_pieces', 'test_en_pause_pas_de_rendu_inutile', 'test_commun_clavier', 'test_le_doigt_fait_defiler_la_page'}
+
+    def setUp(self):
+        if os.environ.get('WIKI_LOGICIEL') and self._testMethodName in self.CARTE:
+            self.skipTest('demande une carte graphique')
+
+    def test_machine_lente_passe_a_la_coupe(self):
+        """Moins de 6 images par seconde : la coupe s'affiche avec un mot d'explication, et « Modèle 3D » reste au choix."""
+        g = self.ouvre(); g.evaluate("() => { D3.lent = false; D3.moy = 400; const f = performance.now.bind(performance); let t = f(); performance.now = () => t += 300; }"); g.wait_for_function("Q.quoi === 'coupe'", timeout=10000)
+        self.assertIn('lente sur cette machine', g.inner_text('#sans3d')); g.click('#quoi [data-v="3d"]'); self.assertEqual(g.evaluate('Q.quoi'), '3d'); self.assertFalse(g.is_visible('#sans3d'))
 
     def test_l_ecart_se_creuse_avec_la_charge(self):
         """À chaque essai les aiguilles repartent ensemble : l'écart lu après le même temps dit la charge, et le secteur de la coupe reste l'angle entre elles."""

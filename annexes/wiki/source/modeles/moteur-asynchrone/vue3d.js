@@ -208,7 +208,7 @@ const _q = { m: null, v: null };
 // Carte graphique lente : la définition baisse par paliers tant que cela rend l'image plus fluide ; si cela n'y change rien (écran à 30 Hz), elle remonte et n'y touche plus
 function regleDefinition() {
   const t = performance.now(), d = t - (D3.tAv || t); D3.tAv = t; if (!T.marche || D3.anime || d <= 0 || d > 1000 || t - (D3.tV || 0) < 60 || D3.fige) return;
-  D3.moy = (D3.moy || 16) * .93 + Math.min(d, 500) * .07; D3.tq = (D3.tq || 0) + d; if (++D3.nq < 90 && (D3.nq < 25 || D3.tq < 3000)) return; D3.nq = D3.tq = 0;
+  D3.moy = (D3.moy || 16) * .93 + Math.min(d, 500) * .07; if (D3.moy > 170 && !D3.lent) return tropLent(); D3.tq = (D3.tq || 0) + d; if (++D3.nq < 90 && (D3.nq < 25 || D3.tq < 3000)) return; D3.nq = D3.tq = 0;
   if (D3.dprAv && D3.moy > .88 * D3.moyAv) { D3.dpr = D3.dprAv; D3.fige = true; taille3D(); return; }
   if (D3.moy > 25 && D3.dpr > .75) { D3.dprAv = D3.dpr; D3.moyAv = D3.moy; D3.dpr = Math.max(.75, D3.dpr * .75); taille3D(); } else D3.dprAv = 0;
 }

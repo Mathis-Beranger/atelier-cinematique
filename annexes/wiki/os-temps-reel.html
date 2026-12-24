@@ -242,7 +242,7 @@ function fr(x, d = 0) {
   return (x < 0 && Number(s) ? '−' : '') + (e.length > 4 ? e.replace(/\B(?=(\d{3})+$)/g, '\u202f') : e) + (f ? ',' + f : '');
 }
 // Espaces insécables : devant : ; ? ! », après «, et entre un nombre et son unité, pour ne jamais couper « 270 µs » en fin de ligne
-const insecables = s => s.replace(/ (?=[:;?!»])/g, '\u00a0').replace(/« /g, '«\u00a0').replace(/(\d) (?=(?:ms|µs|mm|cm|V|Hz|kg|N·m|%|°|bits?|octets?|tr\/min|kbit\/s|images?|fois)(?![\wéè]))/g, '$1\u00a0');
+const insecables = s => s.replace(/ (?=[:;?!»])/g, '\u00a0').replace(/« /g, '«\u00a0').replace(/\bbit (?=\d)/g, 'bit\u00a0').replace(/(\d) (?=(?:ms|µs|mm|cm|V|Hz|kg|N·m|%|°|bits?|octets?|tr\/min|kbit\/s|images?|fois)(?![\wéè]))/g, '$1\u00a0');
 const CODE = 'pre,code,.term';      // un programme ou un terminal garde ses espaces tels quels
 // Écrit seulement ce qui change : une page à 60 images par seconde ne touche pas au texte pour rien
 function ecris(id, html) { const e = typeof id === 'string' ? $(id) : id; if (e._h !== html) { e._h = html; e.innerHTML = e.closest(CODE) ? html : insecables(html); } }

@@ -1,37 +1,54 @@
 """Vérifie les pages du glossaire en une commande, comme outils/verifier.py pour l'atelier : pages à jour, tests dans Chromium, tests intégrés (?test).
 
-    py -3.12 annexes/wiki/source/verifier.py            # toutes les pages, trois à la fois
-    py -3.12 annexes/wiki/source/verifier.py ros2       # une page
+    py -3.12 annexes/wiki/source/verifier.py                # toutes les pages
+    py -3.12 annexes/wiki/source/verifier.py ros2           # une page
+    py -3.12 annexes/wiki/source/verifier.py --logiciel     # sans carte graphique, comme l'intégration continue
+
+Les tests sont répartis en lots, un processus par lot, quatre à la fois : ils ne partagent rien.
 """
-import concurrent.futures, pathlib, subprocess, sys, unittest
+import concurrent.futures, os, pathlib, re, subprocess, sys, unittest
 
 ICI = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))
 import construire
 
-
-def une(nom):
-    suite = unittest.defaultTestLoader.discover(str(ICI), f"test_{nom.replace('-', '_')}.py")
-    r = unittest.TextTestRunner(verbosity=1).run(suite)
-    bon = r.wasSuccessful() and r.testsRun > 0
-    print(f"{nom} : {'TOUT EST VERT' if bon else 'ÉCHEC'}, {r.testsRun} tests, {len(r.skipped)} sautés")
-    return bon
+LOT, LENTS = 7, {'test_noms_sur_leur_piece'}      # tests par lot ; un test lent a son lot à lui
 
 
-def toutes(noms):
-    """Un processus par page : elles ne partagent rien. Trois à la fois, pour que les mesures de temps des pages restent justes."""
-    lance = lambda n: subprocess.run([sys.executable, '-X', 'utf8', __file__, n], capture_output=True, text=True, encoding='utf-8')
-    with concurrent.futures.ThreadPoolExecutor(3) as ex:
-        R = list(ex.map(lance, noms))
-    for nom, r in zip(noms, R):
-        print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else nom + ' : ÉCHEC, rien de lancé')
-        if r.returncode:
-            print(r.stderr[-6000:])
-    return not any(r.returncode for r in R)
+def lots(nom):
+    module = 'test_' + nom.replace('-', '_')
+    T = [t.id() for s in unittest.defaultTestLoader.loadTestsFromName(module) for t in s]
+    seuls = [t for t in T if t.rsplit('.', 1)[1] in LENTS]
+    autres = [t for t in T if t not in seuls]
+    n = -(-len(autres) // LOT)
+    return [[t] for t in seuls] + [autres[i::n] for i in range(n)]
+
+
+def lance(lot):
+    r = subprocess.run([sys.executable, '-X', 'utf8', '-m', 'unittest', *lot], cwd=ICI, capture_output=True, text=True, encoding='utf-8')
+    fait, saute = re.search(r'Ran (\d+) test', r.stderr), re.search(r'skipped=(\d+)', r.stderr)
+    return r.returncode == 0 and bool(fait), int(fait[1]) if fait else 0, int(saute[1]) if saute else 0, r.stderr
+
+
+def main(args):
+    if '--logiciel' in args:
+        os.environ['WIKI_LOGICIEL'] = '1'
+    noms = [a for a in args if not a.startswith('--')] or list(construire.PAGES)
+    tout = True
+    with concurrent.futures.ThreadPoolExecutor(4) as ex:
+        en_cours = {nom: [ex.submit(lance, l) for l in lots(nom)] for nom in noms}
+        for nom, F in en_cours.items():
+            R = [f.result() for f in F]
+            bon = all(r[0] for r in R); tout &= bon
+            print(f"{nom} : {'TOUT EST VERT' if bon else 'ÉCHEC'}, {sum(r[1] for r in R)} tests, {sum(r[2] for r in R)} sautés", flush=True)
+            for r in R:
+                if not r[0]:
+                    print(r[3][-5000:])
+    print('TOUT EST VERT' if tout else 'ÉCHEC')
+    return 0 if tout else 1
 
 
 if __name__ == '__main__':
-    noms = sys.argv[1:]
-    bon = une(noms[0]) if len(noms) == 1 else toutes(noms or list(construire.PAGES))
-    print('TOUT EST VERT' if bon else 'ÉCHEC')
-    sys.exit(0 if bon else 1)
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8')
+    sys.exit(main(sys.argv[1:]))

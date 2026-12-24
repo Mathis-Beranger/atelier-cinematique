@@ -280,7 +280,9 @@ bascule('e-inv', on => { M.sens = on ? -1 : 1; lacher(); M.tc = M.tr = 0; M.ar =
 // @base64 MODELE annexes/wiki/source/modeles/moteur-asynchrone/moteur.bin
 // @inclure annexes/wiki/source/modeles/moteur-asynchrone/vue3d.js
 const Q = { quoi: '3d' };
-function montre(v) { Q.quoi = v; const d = v === '3d'; $('gl').hidden = $('noms').hidden = $('bas3d').hidden = !d; $('coupe').hidden = $('leg2d').hidden = d; if (d) D3.sale = true; }
+function montre(v) { Q.quoi = v; const d = v === '3d'; $('gl').hidden = $('noms').hidden = $('bas3d').hidden = !d; $('coupe').hidden = $('leg2d').hidden = d; if (d) { D3.sale = true; $('sans3d').hidden = true; } }
+// Machine sans carte graphique (moins de 6 images par seconde) : la coupe, fluide partout ; « Modèle 3D » reste au choix
+function tropLent() { D3.lent = true; REGLES.quoi('coupe'); $('sans3d').hidden = false; $('sans3d').textContent = 'La 3D est lente sur cette machine : voici la coupe du même moteur.'; }
 function sans3D(mot) { $('attente').hidden = true; $('quoi').hidden = true; $('sans3d').hidden = false; $('sans3d').textContent = mot; REGLES.quoi('coupe'); }
 choix('quoi', montre); choix('vue', v => { if (v !== 'face' && M.cam === 'champ') { M.cam = 'fixe'; $('e-cam').setAttribute('aria-pressed', false); } if (D3.pret) { D3.main = false; vue3D(v); } else D3.vue = v; });
 bascule('b-noms', on => { D3.noms = on; });

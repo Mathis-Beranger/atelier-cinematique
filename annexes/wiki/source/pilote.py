@@ -9,7 +9,7 @@
 
 Il faut Playwright (py -3.12) ; sans lui, les tests sont sautés.
 """
-import pathlib, re, sys, unittest
+import os, pathlib, re, sys, unittest
 
 ICI = pathlib.Path(__file__).resolve().parent
 WIKI = ICI.parent
@@ -21,7 +21,7 @@ except ImportError:
     sync_playwright = None
 
 TAILLES = {'ordi': {'viewport': {'width': 1366, 'height': 768}}, 'tel': {'viewport': {'width': 390, 'height': 844}, 'has_touch': True, 'is_mobile': True, 'device_scale_factor': 2}}
-GPU = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] if sys.platform == 'win32' else []
+GPU = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] if sys.platform == 'win32' and not os.environ.get('WIKI_LOGICIEL') else []
 
 
 class PageDuGlossaire:
@@ -43,7 +43,7 @@ class PageDuGlossaire:
         g = c.new_page(); g.erreurs, g.requetes = [], []
         lire = g.inner_text; g.inner_text = lambda *a, **k: lire(*a, **k).replace('\u00a0', ' ')      # espaces insécables lues comme des espaces
         g.on('pageerror', lambda e: g.erreurs.append(str(e)))
-        g.on('console', lambda m: g.erreurs.append(m.text[:300]) if m.type in ('error', 'warning') else None)
+        g.on('console', lambda m: g.erreurs.append(m.text[:300]) if m.type in ('error', 'warning') and 'GL Driver Message' not in m.text else None)      # avis de lenteur du rendu logiciel
         g.on('request', lambda r: g.requetes.append(r.url) if not r.url.startswith(('data:', 'blob:')) else None)
         g.goto((WIKI / (self.PAGE + '.html')).as_uri() + params); g.wait_for_function('window.pagePrete === true', timeout=60000)
         return g

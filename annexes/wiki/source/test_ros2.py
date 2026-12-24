@@ -8,12 +8,16 @@ ESSAIS = ['e-10', 'e-1', 'e-qos', 'e-be', 'e-re']
 class Ros2(PageDuGlossaire, unittest.TestCase):
     PAGE = 'ros2'
 
+    def image(self, g):
+        """Attend que la page ait redessiné (deux images), même sur une machine chargée."""
+        g.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+
     def clique(self, g, id, ms=0):
         """Clic réel, puis ms millisecondes simulées jouées d'un coup par la boucle de la page."""
         g.click('#' + id); return self.joue(g, ms)
 
     def joue(self, g, ms):
-        g.evaluate("ms => { for (let i = 0; i < ms / 5; i++) pas(.05); }", ms); g.wait_for_timeout(80); return g.evaluate(ETAT)
+        g.evaluate("ms => { for (let i = 0; i < ms / 5; i++) pas(.05); }", ms); self.image(g); return g.evaluate(ETAT)
 
     def pose(self, g, id, v):
         g.evaluate("([id, v]) => { const i = $(id); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }", [id, v])
@@ -52,8 +56,8 @@ class Ros2(PageDuGlossaire, unittest.TestCase):
         for avec in (False, True):
             g = self.ouvre(); g.click('#lecture'); g.evaluate('S.avance(3000)')
             if avec:
-                g.click('#e-rqt'); g.wait_for_timeout(80); self.assertIn('n’ont pas changé', g.inner_text('#mot'))
-            g.evaluate('S.avance(9000)'); g.wait_for_timeout(80); vu.append(g.evaluate("[S.n, yolo.file.map(f => f.m.n), yolo.recues, yolo.travail.m.n]"))
+                g.click('#e-rqt'); self.image(g); self.assertIn('n’ont pas changé', g.inner_text('#mot'))
+            g.evaluate('S.avance(9000)'); self.image(g); vu.append(g.evaluate("[S.n, yolo.file.map(f => f.m.n), yolo.recues, yolo.travail.m.n]"))
             self.assertEqual(g.evaluate('rqt.recues > 100'), avec)
         self.assertEqual(*vu)
 
