@@ -146,7 +146,7 @@ def scenario(parties, dire=None):
             v = pg.evaluate("""() => { const E = [], f = (n, g) => { try { g(); } catch (e) { E.push(n + ' : ' + e.message); } };
               f('postes', () => { if (document.querySelectorAll('[data-wk]').length !== WORKS.r2.length) throw new Error('absents'); });
               f('ligne', () => { document.getElementById('wk-prg').click(); document.querySelector('[data-add=J]').click(); if (progOf(cur).length !== 1) throw new Error('pas ajoutée'); });
-              f('projection', () => { document.getElementById('projbtn').click(); if (!document.body.classList.contains('proj')) throw new Error('sans effet'); document.getElementById('projbtn').click(); });
+              f('projection', () => { const L = () => document.getElementById('side').getBoundingClientRect().width, l = L(); document.getElementById('projbtn').click(); if (!(L() > l * 1.05)) throw new Error('sans effet'); document.getElementById('projbtn').click(); });
               f('loi', () => { LAWS.vJ = 50; lawSave(); if (JSON.parse(localStorage.getItem('atelier2-law')).vJ !== 50) throw new Error('pas gardée'); });
               return { E, scara: [wkCount(byId.scara), WK_DONE.scara, PRG_MEM.scara && PRG_MEM.scara.libre && PRG_MEM.scara.libre.l.length] }; }""") if pret else {'E': ['démarrage interrompu'], 'scara': None}
             note('mémoire abîmée : l’atelier démarre et tout répond', not v['E'] and not err, (v['E'] + err)[:4])
