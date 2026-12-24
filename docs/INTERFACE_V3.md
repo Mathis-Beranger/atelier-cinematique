@@ -61,6 +61,11 @@ Un écran s'accroche par `ECRANS.<nom> = { entrer(R), sortir(R), sync(R) }` et a
 - Montrer : « Balayage », « Écart » et le mini-plan de la maquette ne sont pas repris ; la matrice va du repère 1 à l'outil (le repère 0 est l'identité).
 - Cotes X Y Z et éventail d'angle : dans Piloter seulement. Leçons et Programme gardent les secteurs et étiquettes de la scène, que les leçons citent.
 - Leçons : la maquette fait essayer d'abord ; l'atelier garde Prédis, Essaie, Retiens.
+- Leçons : chacune s'ouvre sur la même scène (`msEntre`, `msScene`) : posture de départ, ni erreur, ni trace, ni zone affichée, A et B à leur place. Au pupitre, le réglage demandé est amené à l'écran (`lcPupitre`).
+- Durées : un mouvement dure son vrai temps même quand le système réduit les animations ; comparer MoveJ et MoveL en dépend.
+- Vue de dessus : l'espace de travail du 2R, du 3R et du SCARA remplit la place entre les panneaux (`viewPose`).
+- Légende de l'espace de travail : couleurs et noms, explications derrière « Détails » ; elle laisse la place à un message d'erreur.
+- Programme : gardé au rechargement, poste par poste (`atelier2-prog`, `prgSave`, `prgLire`) ; « Annuler » ou Ctrl + Z rend les vingt derniers états (`prgUndo`), y compris après « Programme exemple » et « Tout effacer ».
 - Programme : le poste ouvert reste en place dans Piloter et Courbes, pour régler le robot puis revenir ajouter un point.
 - Intérieur : fond de studio de l'inspecteur au lieu de l'atelier flou de la maquette. Sur le SCARA, les moteurs 3 et 4 s'ouvrent ensemble (vis à billes cannelée).
 - Guide en quatre étapes : il ne s'ouvre plus tout seul (une seule étiquette « Commence ici »).

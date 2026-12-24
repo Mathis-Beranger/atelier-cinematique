@@ -131,7 +131,7 @@ body.serre .aspect button span{display:none} body.serre .aspect button{padding:0
   :root{--rh:38px} .ici{display:none}
   .side,.panel,.drawer,body.wkon .drawer{left:8px;right:8px;width:auto;top:auto;bottom:64px;max-height:46vh} .pbody{max-height:46vh}
   #stage .guide{top:118px;left:8px;right:8px;transform:none;max-width:none;width:auto} #stage #alerts,#hud,#pad,.wsleg,.ophint,.dbg,body:is([data-ecran]) :is(#hud,.ophint,#pad,.wsleg){left:8px;right:8px}
-  #hud,.dbg,body.padon .wsleg{top:118px}
+  #hud,.dbg,body.padon .wsleg{top:118px} body:is([data-ecran]) .wsleg{top:118px;bottom:auto;left:8px!important;right:auto;margin:0}      /* la légende en haut : en bas, la fiche la couvrait */
 }
 @media (prefers-reduced-motion:reduce){ .ici{animation:none} }
 body.leger .ici{animation:none}

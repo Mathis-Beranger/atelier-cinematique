@@ -8,6 +8,11 @@ body[data-ecran="lecons"][data-lc~="tr"] #bc-tr{display:block!important} body[da
 body[data-ecran="lecons"] :is(#bc-tr .cb-seg,#vu-pos,#vu-ang,#bc-m .vu-fil,#bc-m .vu-tete,#bc-m .puces.trois,#vu-xyz){display:none!important}
 body[data-ecran="lecons"] #band .col.col-g{width:284px} body[data-ecran="lecons"] #band .col.col-d{width:300px} body[data-ecran="lecons"][data-lc~="tr"] #band .col.col-g{width:300px}
 #lc-fiche{--c:var(--b);--ct:var(--bt)}
+/* Leçon sur le cycle du Delta : du panneau « Choisis le mouvement », il ne reste que le cycle */
+body[data-ecran="lecons"][data-lc~="cy"] #bc-tr :is(.cb-carte,.cb-duo,.cb-ab,.cb-n,.tete p){display:none!important}
+body[data-ecran="lecons"][data-lc~="cy"] #bc-tr .cb-cy{display:block;width:100%;height:42px;margin:8px 0 0;border-radius:13px;background:var(--plein);color:var(--surplein);font-size:14px;font-weight:650;text-align:center;text-decoration:none}
+/* Titre long : il passe à la ligne, le bouton « Recommencer » reste dans le panneau */
+#lc-fiche .tete{align-items:flex-start;white-space:normal} #lc-fiche .tete>div{min-width:0;padding-top:3px} #lc-fiche .tete>button{flex:none}
 /* La liste : une leçon par ligne, reliées par un fil */
 .lc-nb{margin-left:auto;font-size:13px;font-weight:600;color:var(--n2)} #lc-liste .tous{margin-left:8px;margin-right:0}
 .lc-lecs{display:flex;flex-direction:column;gap:2px;margin-top:8px}

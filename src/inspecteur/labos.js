@@ -184,6 +184,8 @@ TESTS_ECRAN.push(add => {
   try {
     if (!on) inspOpen(cur);
     const ouvre = k => { mem[k] = mem[k] || { S: PHYS_LABS[k].S }; physOpen(k, inspPhysCtx(null)); return PHYS_LABS[k]; };
+    { const lire = () => { ouvre('servo').frame(0.016, 0); return $('pmVal').textContent.trim() + $('pmTx').textContent.trim(); }, un = lire(); ouvre('hd'); const deux = lire();
+      add('Labo Servomoteur : valeurs et textes écrits aussi à la réouverture', un.length > 100 && deux.length > 100, un.length + ' puis ' + deux.length + ' caractères'); }
     // Boucle d'hystérésis : le travail du couple sur un cycle fermé est perdu (positif), et à couple nul la torsion garde le signe du couple qu'on vient de lâcher
     { const L = ouvre('hd'), S = L.S; Object.assign(S, { alt: 'oui', T: 14, n: 600, td: 0 }); let E = 0, a = null, r = 0; for (let k = 0; k < 600; k++) { L.frame(1 / 60, k); const c = S.tr[S.tr.length - 1]; if (k > 200) { if (a) { E += (c[0] + a[0]) / 2 * (c[1] - a[1]); if (a[0] > 0 && c[0] <= 0) r = c[1]; } a = c; } }
       add('Labo harmonique : la boucle d’hystérésis dissipe de l’énergie', E > 0 && r > 1 && r < 2, 'travail ' + E.toFixed(0) + ' N·m·′, torsion résiduelle ' + r.toFixed(2) + '′'); }

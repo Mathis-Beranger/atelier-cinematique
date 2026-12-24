@@ -153,10 +153,52 @@ TESTS_ECRAN.push(add => {
       const vm = Math.max(...on), pal = on.filter(v => v > 0.97 * vm).length / on.length; add('Soudure : 60 mm/s au plus, avec un vrai palier', vm < 61 && vm > 55 && pal > 0.5, fr(vm, 0) + ' mm/s, palier ' + Math.round(pal * 100) + ' %');
       R.grip = 1; R.estop = false; estopToggle(R); const coupe = !R.grip; estopToggle(R); add('Arrêt d’urgence : l’arc reste éteint au réarmement', coupe && !R.grip && !R.estop, 'commande de la torche : ' + R.grip); wkClose(R); }
     { let av = 0; ROBOTS.forEach(R => WORKS[R.id].forEach((w, k) => { selectRobot(R.id); wkOpen(R, k); const D = w.demo(R, R.wk); av += compileProg(R, D.lines).avis.length; wkClose(R); })); add('Programmes exemples : chaque MoveL arrive dans la posture apprise', !av, av + ' écart(s)'); }
-    { const R = byId.r6, i = MISSIONS.r6.findIndex(m => /Huit façons/.test(m.t)); setMode(R, 'joint'); poserQ(R, [0, 40, -10, 0, 30, 0]); MISSIONS.r6[i].enter(R); let n = 0; for (let c = 0; c < 8; c++) if (!solveIK(R, R.target, { shoulder: c & 1 ? 1 : -1, elbow: c & 2 ? 1 : -1, wrist: c & 4 ? 1 : -1 }, R.q).err) n++;
+    { const R = byId.r6, i = MISSIONS.r6.findIndex(m => /Compte les postures/.test(m.t)); setMode(R, 'joint'); poserQ(R, [0, 40, -10, 0, 30, 0]); MISSIONS.r6[i].enter(R); let n = 0; for (let c = 0; c < 8; c++) if (!solveIK(R, R.target, { shoulder: c & 1 ? 1 : -1, elbow: c & 2 ? 1 : -1, wrist: c & 4 ? 1 : -1 }, R.q).err) n++;
       const j = MISSIONS.r6.findIndex(m => /singularité du poignet/.test(m.t)), M = MISSIONS.r6[j]; poserQ(R, [10, 15, 5, 0, 1, 0]); const st = { seen: [], ref: M.enter(R) }, a = M.check(R, st); poserQ(R, [10, 15, 5, 20, 1, 0]); const b = M.check(R, st); poserQ(R, [10, 15, 5, 20, 1, -20]); const d = M.check(R, st);
       add('Leçons du 6 axes : trois postures possibles, et q₄ et q₆ vraiment tournés', n >= 3 && !a && !b && d, n + ' postures ; ' + [a, b, d].join(', ')); }
   } finally { playing = null; NULLRUN = null; S0.forEach(o => { Object.assign(o.R, { q: o.q, mode: o.mode, poses: o.poses, traces: o.traces, grip: o.grip, estop: false, prgMsg: o.msg, err: null, qv: null }); cibleSuit(o.R); Object.assign(MS[o.R.id], o.ms); }); CB.key = ''; selectRobot(r0); ecranSet(e0); refresh(); }
+});
+// Audit du 2026-12-24 : leçon qui s'ouvre sur une scène propre, durées réelles, programme gardé et annulable, fichier manquant annoncé
+TESTS_ECRAN.push(add => {
+  const e0 = UI.ecran, remettre = selfTestEtat(), S = { ms: JSON.stringify(MS), poses: ROBOTS.map(R => R.poses.slice()), traces: ROBOTS.map(R => R.traces), hist: ROBOTS.map(R => R.prgHist), cle: ['atelier2-ms', 'atelier2-ms-fait'].map(k => { try { return localStorage.getItem(k); } catch (e) { return null; } }) };
+  try {
+    // 1. Tout ce qu'une leçon peut laisser derrière elle, puis la suivante, sur les cinq robots
+    ecranSet('lecons'); const sale = [];
+    ROBOTS.forEach(R => {
+      selectRobot(R.id); const n = MISSIONS[R.id].length; msGoto(R, n - 2 < 0 ? 0 : n - 2); refresh();
+      showWS = true; ellSet(true); setMode(R, 'op'); R.target = R.target.map((v, i) => i < 2 ? 5000 : v); solveCurrent(R); R.msg = { bad: true, text: 'x' }; R.poses = []; if (T.piece && R === SCARA) { T.piece.held = true; R.grip = 1; }
+      const avant = !!R.err; msGoto(R, n - 1); refresh();
+      const ok = avant && !R.err && !R.msg && !showWS && !ellOn && R.mode === 'joint' && R.q.every((v, i) => v === R.q0[i]) && R.poses.length === 2 && !R.traces.length && !(R === SCARA && T.piece && (T.piece.held || R.grip));
+      const vu = $('wsleg').hidden && !/inatteignable|Trop/.test($('alerts').textContent) && $('wsbtn').getAttribute('aria-pressed') === 'false';      // ce que l'élève voit, dès la première image de la leçon
+      if (!ok || !vu) sale.push(R.name + (ok ? ' (à l’écran)' : ''));
+    });
+    add('Leçons : chacune s’ouvre sur la scène de départ', !sale.length, sale.length ? 'reste d’avant : ' + sale.join(', ') : 'erreur, zone, ellipse, message et posture remis sur les cinq robots');
+    // 2. Au pupitre, une leçon ouvre le volet qu'elle demande, même après une autre leçon au pupitre
+    { const R = byId.r3; selectRobot('r3'); msGoto(R, 2); Object.assign(MS.r3, { pick: 1, vu: true, done: true }); refresh(); const a = LC.pup; $('jogbox').open = false; msGoto(R, 3); refresh();
+      add('Leçons au pupitre : le bon volet s’ouvre d’une leçon à l’autre', a && LC.pup && $('jogbox').open, 'pilotage en vitesse ' + ($('jogbox').open ? 'ouvert' : 'fermé')); }
+    { const R = byId.delta; selectRobot('delta'); msGoto(R, 1); Object.assign(MS.delta, { pick: 1, vu: true }); refresh(); const vu = id => getComputedStyle($(id)).display !== 'none'; add('Delta : la leçon du cycle ne montre que le cycle', vu('trCy') && !vu('trJ') && !vu('trL') && !vu('trC') && UI.carte !== 'post', ''); }
+    // 3. Vue de dessus : l'espace de travail remplit la place libre sans en sortir
+    { const L = ['r2', 'r3', 'scara'].map(id => { const R = byId[id]; selectRobot(id); const P = viewPose(R, 'dessus'), r = R.L1 + R.L2 + (R.L3 || 0), ty = Math.tan(T.camera.fov * DEG / 2), fw = T.w - (T.offL || 0) - (T.offR || 0), fh = T.h - (T.inT || 0) - (T.inB || 0); return r / ((P.pos[2] - (id === 'scara' ? 300 : 60)) * ty * Math.min(1, fw / fh)); });
+      add('Vue de dessus : l’espace de travail remplit la place libre', L.every(k => k > 0.6 && k < 0.95), L.map(k => Math.round(100 * k) + ' %').join(', ')); }
+    // 4. Durée des mouvements quand le système réduit les animations : la même
+    { const R = byId.r2; selectRobot('r2'); poserQ(R, R.q0); abDefaut(R, true); const d = []; [false, true].forEach(v => { Object.defineProperty(CALM, 'matches', { value: v, configurable: true }); ['J', 'L'].forEach(k => { runChain(R, k); d.push(playing ? Math.round(playing.dur) : 0); playing = null; }); }); delete CALM.matches;
+      add('Animations réduites : MoveJ et MoveL gardent leur durée', d[0] === d[2] && d[1] === d[3] && d[0] > 400 && d[1] > 400, d.join(', ') + ' ms'); }
+    // 5. Programme gardé au rechargement, abîmé sans dégât, et annulable
+    { ecranSet('programme'); const R = byId.r6; selectRobot('r6'); if (R.wk) wkClose(R); R.progs = {}; R.ptN = {}; R.prgHist = {}; delete PRG_MEM.r6; poserQ(R, R.q0); refresh();
+      prgAdd(R, 'J'); poserQ(R, R.q0.map((v, i) => v + 3 * i)); prgAdd(R, 'L'); prgAdd(R, 'G'); const txt = P => JSON.stringify(P.map(L => [L.k, L.p && L.p.name, L.p && L.p.op.map(v => +v.toFixed(6))])), a = txt(progOf(R));
+      const relit = JSON.parse(JSON.stringify(PRG_MEM)); R.progs = {}; R.ptN = {}; const b = txt(progOf(R)), n = R.ptN.libre;
+      PRG_MEM.r6.libre.l.push({ k: 'J', q: [1, 2] }, { k: '<b>' }, null, { k: 'L', q: R.q0.map(() => 1e9) }); R.progs = {}; const c = txt(progOf(R));
+      PRG_MEM.r6 = relit.r6; prgOpen = true; prgSet(true); refresh(); $('prgclr').click(); const vide = !progOf(R).length, bouton = $('prgmsg').querySelector('[data-prgundo]'); if (bouton) bouton.click(); const d = txt(progOf(R));
+      $('prgundo').click(); const e = progOf(R).length;
+      add('Programme : gardé au rechargement, « Annuler » le rend', a.length > 40 && a === b && n === 2 && c === b && vide && !!bouton && d === a && e === 2, `relu ${a === b ? 'à l’identique' : 'différent'}, effacé puis annulé ${d === a ? 'à l’identique' : 'différent'}, encore annulé : ${e} lignes`); }
+    // 6. Fichier illisible : un message, et « Réessayer » relance la lecture
+    { let n = 0; donPanne('Essai', () => { n++; }); const el = $('panne'), vu = !el.hidden && /Essai/.test(el.textContent); el.querySelector('button').click(); add('Modèle illisible : message et « Réessayer »', vu && n === 1 && el.hidden && !DON.panne, n + ' relance'); }
+  } finally {
+    delete CALM.matches; playing = null; showWS = false; ellSet(false); ROBOTS.forEach((R, i) => { R.poses = S.poses[i]; R.traces = S.traces[i]; R.prgHist = S.hist[i]; R.msg = null; });
+    const ms = JSON.parse(S.ms); ROBOTS.forEach(R => Object.assign(MS[R.id], { grabbed: false, numOk: false, numTry: 0, numBad: null, numVals: null }, ms[R.id]));
+    ['atelier2-ms', 'atelier2-ms-fait'].forEach((k, i) => { try { if (S.cle[i] === null) localStorage.removeItem(k); else localStorage.setItem(k, S.cle[i]); } catch (e) {} });
+    prgSet(false); remettre(); ecranSet(e0); refresh();
+  }
 });
 // Dessin des quinze postes : décor, pièces et cellule, tous finis (un poste joué sans être dessiné cache une pièce invisible)
 TESTS_ECRAN.push(add => {

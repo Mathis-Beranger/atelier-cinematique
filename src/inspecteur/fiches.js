@@ -31,7 +31,7 @@ const FICHES = {
   robot_r2: { t: 'Bras plan 2R de labo', cat: 'struct', s: 'Deux axes à entraînement par réducteur harmonique',
     r: 'Le robot le plus simple qui pose déjà toutes les questions : modèle géométrique direct, inverse à deux solutions (coude à droite ou à gauche), singularités bras tendu ou replié.',
     c: 'Deux actionneurs identiques : un servomoteur AC suspendu sous la platine, un réducteur harmonique au-dessus. Chaque plat d’aluminium est vissé sur la sortie de son réducteur.',
-    n: [['L1', '200 mm'], ['L2', '150 mm'], ['Rapport des réducteurs (modèle)', '50 sur le site, 30 dans le fichier autonome']],
+    n: [['L1', '200 mm'], ['L2', '150 mm'], ['Rapport des réducteurs (modèle)', DONNEES.livraison === 'site' ? '50' : '30']],
     k: 'x = L1 cos θ1 + L2 cos(θ1 + θ2) ; y = L1 sin θ1 + L2 sin(θ1 + θ2).',
     e: 'Montage de laboratoire : surveiller le serrage des vis et le jeu du porte-stylo.' },
   robot_delta: { t: 'Delta de labo', cat: 'struct', s: 'Robot parallèle à 3 bras',

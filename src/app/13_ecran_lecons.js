@@ -5,7 +5,7 @@
 // Le geste se fait sur les panneaux existants, montrés seulement quand l'étape en a besoin (m.pan) : body[data-lc] les nomme, 20_lecons.css les affiche.
 // Moteurs passe dans la colonne de droite, sous la leçon, le temps de l'écran. Une leçon qui se fait au pupitre complet (pan « pup ») l'ouvre à droite
 // et se range à gauche. L'atelier vérifie le geste lui-même (msAvance) ; la progression est mémorisée (msSave).
-const LC = { cle: '', lst: '', live: '', pan: null, lec: '', agi: false, plie: null, pup: false, gauche: false, ici: null };
+const LC = { cle: '', lst: '', live: '', pan: null, lec: '', agi: false, plie: null, pup: false, gauche: false, ici: null, pupCle: '' };
 PHRASES.lecons[1] = 'Tu prédis, tu essaies sur le robot, tu retiens la règle.';
 const LC_ETAPES = { predis: 'Prédis', calcul: 'Calcule', essai: 'Essaie', retiens: 'Retiens' };
 const LC_COCHE = '<svg aria-hidden="true" width="13" height="13" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 9.6l3.7 3.7 7.2-8"/></svg>';
@@ -42,9 +42,14 @@ function lcFicheHTML(R, st, list, m, pas) {
   return h + pied;
 }
 // Le pupitre complet, pour les leçons qui s'y font : ouvert sur le bon volet, refermé quand la leçon n'en a plus besoin
+// (deux leçons de suite au pupitre : la seconde a peut-être un autre volet), et le réglage demandé amené en haut du pupitre
 function lcPupitre(m, on) {
+  const cle = on ? LC.lec : ''; if (on === LC.pup && LC.pupCle === cle) return; LC.pupCle = cle;
+  if (on) {
+    const d = m && m.open && $(m.open), pn = d && d.closest('[data-pane]'); if (d && d.tagName === 'DETAILS' && !d.open) d.open = true; if (pn && pn.dataset.pane !== ptab) setPane(pn.dataset.pane, true);
+    if (d) requestAnimationFrame(() => requestAnimationFrame(() => { const p = $('pbody'); if (LC.pup && p && p.contains(d)) p.scrollTop += d.getBoundingClientRect().top - p.getBoundingClientRect().top - 6; }));
+  }
   if (on === LC.pup) return; LC.pup = on;
-  if (on) { const d = m && m.open && $(m.open), pn = d && d.closest('[data-pane]'); if (d && d.tagName === 'DETAILS' && !d.open) d.open = true; if (pn && pn.dataset.pane !== ptab) setPane(pn.dataset.pane, true); }
   panel.hidden = !on; document.body.classList.toggle('lc-pup', on); if (window.layoutSync) layoutSync(); requestAnimationFrame(refresh);
 }
 // « Commence ici » : une seule étiquette, à côté de la première chose à faire, jusqu'au premier geste
@@ -62,18 +67,19 @@ ECRANS.lecons = {
     ROBOTS.forEach(o => { o.tab = 'ms'; }); LC.cle = LC.lst = LC.live = LC.lec = ''; LC.pan = null;
     $('bc-x').before($('bc-q'));                               // Moteurs : sous la leçon, à droite
     if (GUIDE.on) lcEssais(true);
+    ROBOTS.forEach(o => { const st = MS[o.id], m = MISSIONS[o.id][st.i]; if (m && /predis|verdict|calcul/.test(msStepNow(m, st))) st.entered = false; });      // geste pas encore commencé : la leçon retrouve sa scène de départ
   },
   sortir() {
     ROBOTS.forEach(o => { o.tab = 'wk'; });
     $('bc-m').before($('bc-q')); if (LC.gauche) { LC.gauche = false; $('pg-prog').before($('lc-fiche')); }
-    if (LC.pup) { LC.pup = false; document.body.classList.remove('lc-pup'); if (UI.ecran !== 'courbes') panel.hidden = true; }
+    LC.pupCle = ''; if (LC.pup) { LC.pup = false; document.body.classList.remove('lc-pup'); if (UI.ecran !== 'courbes') panel.hidden = true; }
     delete document.body.dataset.lc; LC.pan = null; if (LC.ici) LC.ici.hidden = true;
   },
   sync(R) {
     if (R.wk) { wkClose(R); requestAnimationFrame(refresh); }      // un poste resté ouvert : les leçons se font sur le robot seul
     const st = MS[R.id], list = MISSIONS[R.id], m = list[st.i], pas = m ? msStepNow(m, st) : 'bilan', geste = pas === 'essai' || pas === 'retiens';
     const pan = m && geste ? m.pan || '' : '', pup = !!m && /pup/.test(m.pan || ''), lec = R.id + '|' + st.i;
-    if (LC.lec !== lec) { LC.lec = lec; if (m && /c/.test(m.pan || '')) UI.carte = 'post'; }      // leçon sur les postures : la carte les montre
+    if (LC.lec !== lec) { LC.lec = lec; if (m && /\bc\b/.test(m.pan || '')) UI.carte = 'post'; }      // leçon sur les postures : la carte les montre
     if (LC.gauche !== pup) { LC.gauche = pup; if (pup) $('lc-liste').after($('lc-fiche')); else $('pg-prog').before($('lc-fiche')); }
     if (LC.pan !== pan) { LC.pan = pan; document.body.dataset.lc = pan.replace('pup', '').trim(); if (window.layoutSync) layoutSync(); }
     lcPupitre(m, pup && geste);

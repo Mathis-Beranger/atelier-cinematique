@@ -7,6 +7,8 @@
 .lab.ws{background:var(--x);color:#fff;font-size:12px;padding:2px 9px}
 .wsleg{position:absolute;width:264px;padding:12px 14px 13px;border-radius:16px;font-size:12.5px;line-height:1.4;z-index:2;display:flex;flex-direction:column;gap:6px}
 .wsleg > b{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--x-ink)}
+.wsleg > .link{position:absolute;top:11px;right:14px;font-size:12px} .wsleg:not(.plus) > p:not(.cutline),.wsleg:not(.plus) .d{display:none} .wsleg:not(.plus){width:236px}
+#alerts:not(:empty) ~ .wsleg{margin-bottom:52px}      /* un message d'erreur s'affiche en bas : la légende lui laisse la place */
 .wsleg p{margin:0;color:var(--mute)} .wsleg .cutline{color:var(--ink)}
 .wsleg .grad{height:10px;border-radius:9px;background:linear-gradient(to right,#FBEADF,var(--x));box-shadow:inset 0 0 0 1px var(--line)}
 .wsleg .gl{display:flex;justify-content:space-between;font-weight:600;font-size:12px;margin-top:-3px}

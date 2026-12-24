@@ -1,7 +1,7 @@
 // =====================================================================
 // 5. Leçons : on prédit, on essaie, on retient
 // =====================================================================
-// Chaque leçon dit de quels panneaux son geste a besoin (pan) : q Moteurs, x Placer l'outil, c Postures, m Montrer, tr Choisis le mouvement (MoveJ, MoveL, de A à B), sg Singularité,
+// Chaque leçon dit de quels panneaux son geste a besoin (pan) : q Moteurs, x Placer l'outil, c Postures, m Montrer, tr Choisis le mouvement (MoveJ, MoveL, de A à B ; avec cy : le cycle seul), sg Singularité,
 // pup pupitre complet (ouvert sur le volet « open »). L'écran Leçons (13_ecran_lecons.js) n'affiche que ceux-là, et seulement pendant l'essai.
 const tick = b => b ? '✓' : '–';
 const TGT = '<b class="tg">cible violette</b>';
@@ -28,11 +28,11 @@ const MISSIONS = {
   r2: [
     { t: 'Pilote les moteurs', view: 'iso', pan: 'q', k: 'MGD : des angles donnés fixent une seule position de l’outil.',
       task: 'Dans <b class="tq">Moteurs</b>, règle l’épaule à <b>θ₁ = 90°</b> et le coude à <b>θ₂ = −90°</b>.',
-      ask: { q: 'Avec ces angles, où sera la pointe du stylo ?', opts: ['x = 150, y = 200', 'x = 200, y = 150', 'x = 0, y = 350'], ok: 0, why: 'Le bras (200 mm) part le long de y, puis l’avant-bras (150 mm) tourne à angle droit et part le long de x.' },
+      ask: { q: 'Épaule à θ₁ = 90°, coude à θ₂ = −90° : où sera la pointe du stylo ?', opts: ['x = 150, y = 200', 'x = 200, y = 150', 'x = 0, y = 350'], ok: 0, why: 'Le bras (200 mm) part le long de y, puis l’avant-bras (150 mm) tourne à angle droit et part le long de x.' },
       check: R => Math.abs(R.q[0] - 90) < 3 && Math.abs(R.q[1] + 90) < 3,
       live: R => `θ₁ = <b>${fr(R.q[0], 0)}°</b> (vise 90°) · θ₂ = <b>${fr(R.q[1], 0)}°</b> (vise −90°)`,
       hint: 'θ₁ se mesure depuis l’axe X rouge. θ₂ se mesure depuis le prolongement du premier segment : les secteurs bleus le montrent.',
-      learn: 'C’est le <b>modèle géométrique direct (MGD)</b> : pour des angles donnés, l’outil ne peut être qu’à un seul endroit.' },
+      learn: 'La pointe est en <b>x = 150, y = 200</b>. C’est le <b>modèle géométrique direct (MGD)</b> : pour des angles donnés, l’outil ne peut être qu’à un seul endroit.' },
     { t: 'Calcule le MGD à la main', view: 'dessus', k: 'MGD du 2R : x = L₁·cos θ₁ + L₂·cos(θ₁+θ₂), y = L₁·sin θ₁ + L₂·sin(θ₁+θ₂).',
       task: 'Sans toucher au robot. Le bras mesure L₁ = 200 mm, l’avant-bras L₂ = 150 mm. Calcule où sera la pointe pour <b>θ₁ = 30°</b> et <b>θ₂ = 60°</b>.',
       num: { q: 'Position de la pointe, à 2 mm près', f: [{ l: 'x', u: 'mm', v: 173.2, tol: 2, d: 1 }, { l: 'y', u: 'mm', v: 250, tol: 2, d: 1 }],
@@ -53,7 +53,7 @@ const MISSIONS = {
       live: R => R.mode !== 'op' ? 'Glisse le point orange, ou règle X et Y dans Placer l’outil.' : gap(R, [250, -120, 0]),
       hint: 'Dans Placer l’outil, règle X = 250 et Y = −120 : clique une valeur pour l’écrire.',
       learn: 'Tu penses « outil », le robot traduit en angles : c’est le <b>MGI</b>. La carte « Calcul » de l’écran Piloter le suit ligne par ligne.' },
-    { t: 'Deux postures pour un point', view: 'iso', pan: 'c', k: 'Le MGI du 2R a deux solutions : coude droit ou coude gauche.',
+    { t: 'Change de posture sur place', view: 'iso', pan: 'c', k: 'Le MGI du 2R a deux solutions : coude droit ou coude gauche.',
       task: 'Le bras <b>fantôme</b> montre une autre façon d’atteindre le même point. Fais-y passer le robot avec les boutons <b>Coude</b> de la carte <b>Postures</b>.',
       ask: { q: 'Combien de postures amènent l’outil exactement sur ce point ?', opts: ['Une seule', 'Deux', 'Une infinité'], ok: 1, why: 'Coude d’un côté ou de l’autre : θ₂ positif ou négatif.' },
       ...flip('elbow'),
@@ -104,7 +104,7 @@ const MISSIONS = {
       learn: 'Tous les axes suivent la même loi s(t) : ils partent et arrivent <b>ensemble</b>. Le <b>trapèze</b> est le plus court pour des limites données : accélération, palier à V<sub>max</sub>, freinage. Le <b>triangle</b> n’a pas de palier : sur un long trajet, il accélère moins fort et met plus longtemps.' },
   ],
   r3: [
-    { t: 'Trois moteurs, deux coordonnées', view: 'iso', pan: 'q', k: 'Redondant : plus d’axes (n = 3) que de coordonnées à régler (m = 2).',
+    { t: 'Un moteur de trop', view: 'iso', pan: 'q', k: 'Redondant : plus d’axes (n = 3) que de coordonnées à régler (m = 2).',
       task: 'Dans <b class="tq">Moteurs</b>, bouge un par un θ₁, θ₂ et θ₃ : le moteur que tu règles s’allume sur le robot.',
       ask: { q: 'Combien de nombres faut-il pour dire où est la pointe sur la feuille ?', opts: ['2', '3', '6'], ok: 0, why: 'x et y suffisent. Trois moteurs pour deux nombres : il y en a un de trop.' },
       ...tryAxes([0, 1, 2], 10),
@@ -120,7 +120,7 @@ const MISSIONS = {
       learn: 'Les vitesses de moteur qui ne bougent pas la pointe forment l’<b>espace nul</b> de J : J·q̇ = 0. Ici il est de dimension 1, et φ le parcourt. Dans le pupitre complet, « Le calcul » en mode Approfondi montre le vecteur n qui l’engendre.' },
     { t: 'Éloigne-toi des butées', view: 'dessus', pan: 'pup', open: 'redbox', k: 'Tâche secondaire : q̇ = J⁺·Ẋ + (I − J⁺J)·q̇₀.',
       task: 'Dans le pupitre complet, ouvert à droite : amène un axe près de sa butée (marge sous 20°), puis clique <b>Éloigner des butées</b>.',
-      ask: { q: 'Pendant ce mouvement, la pointe va-t-elle bouger ?', opts: ['Oui, un peu', 'Non', 'Ça dépend de la vitesse'], ok: 1, why: 'Le mouvement est projeté dans l’espace nul : il ne change que la posture.' },
+      ask: { q: 'Le bras s’éloigne de ses butées grâce à son moteur en trop. Pendant ce temps, la pointe va-t-elle bouger ?', opts: ['Oui, un peu', 'Non', 'Ça dépend de la vitesse'], ok: 1, why: 'Le mouvement est projeté dans l’espace nul : il ne change que la posture.' },
       enter: R => { R.optimDone = false; return { low: false }; },
       check: (R, st) => { const L = limitsInfo(R, R.q); if (L.marge < 20) { st.ref.low = true; R.optimDone = false; } return st.ref.low && R.optimDone && L.marge >= 30; },
       live: R => { const L = limitsInfo(R, R.q); return `Marge la plus faible : <b>${fr(L.marge, 0)}°</b> (${sub(R.joints[L.axe].label)}) · H = ${fr(L.H, 2)}`; },
@@ -185,7 +185,6 @@ const MISSIONS = {
     { t: 'Prends et dépose', view: 'iso', pan: 'pup', open: 'pane-pilot', k: 'Prendre, lever, déplacer, poser : le cycle de base d’un SCARA.', goal: [300, -200, 50],
       task: 'Dans le pupitre complet, ouvert à droite : saisis la pièce avec le bouton <b>Pince</b>, lève-la, puis pose-la sur la zone de dépose, marquée par l’anneau <b class="tg">violet</b>.',
       ask: { q: 'Pendant le transport, quels axes déplacent la pièce à l’horizontale ?', opts: ['q₁ et q₂', 'd₃ seul', 'q₄ seul'], ok: 0, why: 'Les deux bras placent la pièce dans le plan. d₃ ne fait que la lever et la poser, q₄ que l’orienter.' },
-      enter: () => { if (T.piece && !T.piece.held) resetPiece(); return null; },
       check: () => !!T.piece && !T.piece.held && Math.hypot(T.piece.x - PAD[0], T.piece.y - PAD[1]) < 40 && Math.abs(T.piece.z - 10) < 1,
       live: () => !T.piece ? '' : T.piece.held ? `Pièce en main · distance à la zone de dépose : <b>${frInt(Math.hypot(T.piece.x - PAD[0], T.piece.y - PAD[1]))} mm</b>. Une fois au-dessus, ouvre la pince.`
         : `La pièce est en X = ${fr(T.piece.x, 0)}, Y = ${fr(T.piece.y, 0)} : amène la pince à Z = <b>${fr(T.piece.z + GRASP, 0)} mm</b> au-dessus, puis ferme-la.`,
@@ -193,7 +192,7 @@ const MISSIONS = {
       learn: 'Un cycle <b>prendre et déposer</b> enchaîne des poses de l’outil : le MGI calcule q₁ et q₂ pour le plan, d₃ pour la hauteur, pendant que la pince serre ou relâche.' },
   ],
   r6: [
-    { t: 'Six axes, six rôles', view: 'iso', pan: 'q', k: 'Un outil libre a 6 degrés de liberté : 3 positions + 3 orientations.',
+    { t: 'Un rôle par axe', view: 'iso', pan: 'q', k: 'Un outil libre a 6 degrés de liberté : 3 positions + 3 orientations.',
       task: 'Dans <b class="tq">Moteurs</b>, bouge un par un les six moteurs : celui que tu règles s’allume sur le robot.',
       ask: { q: 'Combien de moteurs faut-il pour placer et orienter librement un outil ?', opts: ['3', '4', '6'], ok: 2, why: 'Trois pour la position, trois pour l’orientation.' },
       ...tryAxes([0, 1, 2, 3, 4, 5], 10),
@@ -201,7 +200,7 @@ const MISSIONS = {
       learn: 'Avec <b>6 axes</b>, le robot peut donner à son outil n’importe quelle position et n’importe quelle orientation dans son espace de travail.' },
     { t: 'Le bras place, le poignet oriente', view: 'cote', focus: [4, 5, 6], pan: 'q', k: 'Poignet rotulé : les axes 4, 5, 6 se croisent en un point.',
       task: 'Bouge seulement les moteurs 4, 5 et 6 (q₄, q₅, q₆), d’au moins 20° chacun.',
-      ask: { q: 'Quel point reste alors parfaitement immobile ?', opts: ['Le bout de la pince', 'Le centre du poignet', 'Aucun'], ok: 1, why: 'Les trois derniers axes se croisent au centre du poignet : la pince pivote autour, comme ta main.' },
+      ask: { q: 'Tu ne bouges que les moteurs 4, 5 et 6. Quel point reste parfaitement immobile ?', opts: ['Le bout de la pince', 'Le centre du poignet', 'Aucun'], ok: 1, why: 'Les trois derniers axes se croisent au centre du poignet : la pince pivote autour, comme ta main.' },
       ...tryAxes([3, 4, 5], 20),
       hint: 'Active « Schéma », dans la barre du bas : les axes 4, 5 et 6 (traits bleus) se croisent au centre du poignet.',
       learn: 'Les axes 1 à 3 <b>placent</b> le centre du poignet, les axes 4 à 6 <b>orientent</b> l’outil autour de lui. Ce découplage rend le MGI calculable.' },
@@ -214,13 +213,13 @@ const MISSIONS = {
       learn: 'W = (500 ; 0 ; 400 + 90) = <b>(500 ; 0 ; 490)</b>. Une fois W connu, q₁, q₂, q₃ se calculent comme pour un bras plan, puis q₄, q₅, q₆ règlent l’orientation : c’est le <b>découplage position / orientation</b>.' },
     { t: 'Pivote autour de la pointe', view: 'cote', pan: 'x', k: 'Réorienter l’outil sur place fait bouger le bras, pas seulement le poignet.',
       task: 'Dans <b class="tx">Placer l’outil</b>, fais varier l’angle <b>Ry</b> d’au moins 30° sans toucher à X, Y, Z.',
-      ask: { q: 'Quels moteurs bougent pour que la pointe reste fixe ?', opts: ['Un seul', 'Seulement ceux du poignet', 'Ceux du bras et du poignet'], ok: 2, why: 'Le poignet pivote autour de son centre, pas autour de la pointe : le bras doit compenser. Ici q₂, q₃ et q₅ suffisent ; si q₄ n’est pas nul, les six axes bougent.' },
+      ask: { q: 'Tu inclines l’outil sans déplacer sa pointe. Quels moteurs bougent ?', opts: ['Un seul', 'Seulement ceux du poignet', 'Ceux du bras et du poignet'], ok: 2, why: 'Le poignet pivote autour de son centre, pas autour de la pointe : le bras doit compenser. Ici q₂, q₃ et q₅ suffisent ; si q₄ n’est pas nul, les six axes bougent.' },
       enter: R => ({ b: R.fk(R.q).op[4] }),
       check: (R, st) => R.mode === 'op' && !R.err && Math.abs(R.target[4] - st.ref.b) >= 30,
       live: (R, st) => R.mode !== 'op' ? 'Règle la ligne Ry, dans Placer l’outil.' : R.err ? 'Pose inatteignable : reviens un peu en arrière.' : `Ry a varié de <b>${fr(Math.abs(R.target[4] - st.ref.b), 0)}°</b>`,
       hint: 'Regarde les six étiquettes bleues, sur le robot, pendant que tu règles Ry.',
       learn: 'Une simple rotation de l’outil demande un mouvement coordonné du bras et du poignet : c’est le travail du <b>MGI</b>.' },
-    { t: 'Huit façons d’y arriver', view: 'iso', pan: 'c', k: 'MGI du 6 axes : jusqu’à 2 × 2 × 2 = 8 postures.',
+    { t: 'Compte les postures', view: 'iso', pan: 'c', k: 'MGI du 6 axes : jusqu’à 2 × 2 × 2 = 8 postures.',
       task: 'Dans la carte <b>Postures</b>, survole les boutons <b>Épaule</b>, <b>Coude</b>, <b>Poignet</b> pour voir les fantômes, et essaie au moins 3 postures.',
       enter: R => { setMode(R, 'joint'); poserQ(R, R.q0); setMode(R, 'op'); return null; },      // posture de départ : quatre postures possibles (après la leçon précédente, deux seulement)
       ask: { q: 'Combien de solutions au maximum ?', opts: ['2', '6', '8'], ok: 2, why: 'Deux choix pour l’épaule, deux pour le coude, deux pour le poignet.' },
@@ -245,7 +244,7 @@ const MISSIONS = {
       open: 'cvbox', learn: '<b>MoveL</b> peut échouer en route ; <b>MoveJ</b> entre deux poses atteignables aboutit toujours. Compare-les dans l’écran Courbes : les angles sont droits pour MoveJ, la position pour MoveL.' },
     { t: 'Atteindre n’est pas tout', view: 'cote', pan: 'm q', k: 'Espace de travail ≠ zone de dextérité : au bord, l’outil perd des orientations.',
       task: 'Affiche l’<b>Espace de travail</b> (panneau Montrer), puis amène l’outil dans sa partie <b>orange clair</b> : il faut presque tendre le bras.',
-      ask: { q: 'Dans la partie orange clair, que perd le robot ?', opts: ['De la vitesse', 'Des orientations de l’outil', 'De la précision'], ok: 1, why: 'Le bras est presque tendu : pour certains angles de l’outil, le centre du poignet devrait aller trop loin. L’outil atteint le point, mais seulement sous certains angles.' },
+      ask: { q: 'Au bord de l’espace de travail, bras presque tendu, que perd le robot ?', opts: ['De la vitesse', 'Des orientations de l’outil', 'De la précision'], ok: 1, why: 'Le bras est presque tendu : pour certains angles de l’outil, le centre du poignet devrait aller trop loin. L’outil atteint le point, mais seulement sous certains angles.' },
       check: R => showWS && !!R.ws && R.ws.userData.zone(...tipOf(R)) === 1,
       live: R => !showWS || !R.ws ? 'Clique « Espace de travail », dans le panneau Montrer.' : ['L’outil est hors de l’espace de travail.', 'L’outil est dans la partie <b>atteignable seulement</b>.', 'L’outil est dans la zone de <b>dextérité</b> : éloigne-le encore.'][R.ws.userData.zone(...tipOf(R))],
       hint: 'Dans Moteurs, amène q₃ vers −90° (bras tendu), puis incline q₂ : l’outil sort de la zone foncée.',
@@ -259,7 +258,7 @@ const MISSIONS = {
       ...tryAxes([0, 1, 2], 10),
       hint: 'Active « Schéma », dans la barre du bas : les trois bras (en vert), les trois avant-bras (en rose) et les axes des moteurs apparaissent.',
       learn: 'Trois moteurs placent la plateforme en <b>trois coordonnées</b> (X, Y, Z). Elle garde son orientation parce que chaque avant-bras est un <b>parallélogramme</b>.' },
-    { t: 'Le cycle de référence', view: 'face', pan: 'tr pup', open: 'lawbox', k: 'Cycle 25-305-25 : le test de vitesse des robots de prise et dépose.',
+    { t: 'Le cycle de référence', view: 'face', pan: 'tr cy pup', open: 'lawbox', k: 'Cycle 25-305-25 : le test de vitesse des robots de prise et dépose.',
       task: 'Lance <b>Cycle 25-305-25</b>, en bas de <b>Choisis le mouvement</b>, avec le profil <b>Trapèze</b>, puis avec <b>Triangle</b>. Le profil se choisit dans le pupitre complet, ouvert à droite.',
       ask: { q: 'Le triangle est-il aussi rapide que le trapèze sur la traversée de 305 mm ?', opts: ['Oui', 'Non'], ok: 1, why: 'Sur 305 mm, le trapèze atteint V<sub>max</sub> et roule au palier. Sans palier, le triangle doit accélérer moins fort pour ne pas dépasser V<sub>max</sub> : il met plus longtemps. Sur les montées de 25 mm, trop courtes pour atteindre V<sub>max</sub>, les deux sont identiques.' },
       enter: R => ({ old: { ...(R.played || {}) } }),
@@ -298,14 +297,27 @@ function msCalcul(R, vals) {
   st.numVals = vals.map(String); st.numBad = m.num.f.map((f, k) => !(Math.abs(parseNum(st.numVals[k]) - f.v) <= f.tol)); st.numTry = (st.numTry | 0) + 1;
   if (!st.numBad.some(Boolean)) { st.numOk = true; if (m.num.then) m.num.then(R); }
 }
+// Chaque leçon s'ouvre sur la même scène, quoi qu'on ait fait avant : robot à sa posture de départ, moteurs aux commandes, sans erreur ni trace, zone et ellipse cachées,
+// A et B à leur place, pièce du SCARA dans son bac. L'aspect (Robot, Écorché, Schéma) et ce que montre le panneau Montrer restent au choix de l'élève.
+function msScene(R) {
+  if (playing && playing.R === R) playing = null;
+  BD.next = []; essaiCur = null; NULLRUN = null; JOG.dir = null; hot = null; hoverCfg = null;
+  if (R.mode !== 'joint') setMode(R, 'joint');
+  poserQ(R, R.q0); R.msg = R.redMsg = R.hitStop = R.gripMsg = null;
+  abDefaut(R, true); bdTrClear(R);
+  showWS = false; ellSet(false);
+  if (R === SCARA) resetPiece();
+}
+// Première image d'une leçon : sa scène, puis ce qu'elle prépare. Appelé tout au début de refresh(), pour que messages, légende et panneaux soient déjà les siens.
+function msEntre(R) {
+  if (R.tab !== 'ms') return; const st = MS[R.id], m = MISSIONS[R.id][st.i]; if (!m || st.entered) return;
+  st.entered = true; msScene(R);
+  st.ref = m.enter ? m.enter(R) : null;
+  if (m.view) goView(m.view);                                  // chaque leçon propose sa caméra
+}
 // La leçon ouverte avance : l'atelier vérifie lui-même le geste demandé (check). Appelé à chaque refresh(), seulement quand l'écran Leçons est affiché (R.tab === 'ms').
 function msAvance(R) {
   const st = MS[R.id], m = MISSIONS[R.id][st.i]; if (!m) return;
-  if (!st.entered) {
-    st.entered = true; if (m.grab) resetPiece();
-    st.ref = m.enter ? m.enter(R) : null;
-    if (m.view) goView(m.view);                                // chaque leçon propose sa caméra
-  }
   if (st.done || playing) return;
   const ok = m.check(R, st);
   if (ok && m.grab && !st.grabbed) { st.grabbed = true; R.grip = 1; }            // la pince se referme toute seule sur la pièce

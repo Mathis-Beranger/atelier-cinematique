@@ -103,7 +103,7 @@ PHYS_LABS.servo = {
   S: null,
   build(box, ctx) {
     const S = this.S = this.S || { I: 4, d: 90, n: 600, slow: 100, th: 0, play: true, tab: 'voir', view: '3d', cut: 'mid', show: { bob: true, aim: true, lig: true, f: true, cour: true, noms: true }, tv: 0 };
-    this.ctx = ctx;
+    this.ctx = ctx; this.val0 = this.tx0 = null;      // boîte neuve : ce qui y était écrit est à refaire
     const tog = [['bob', 'Champ des bobines'], ['aim', 'Aimants'], ['lig', 'Lignes de champ'], ['f', 'Forces'], ['cour', 'Courants ⊙ ⊗']];
     const cur = (id, t, min, max, step) => `<label class="pm-s"><span>${t}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}"><output id="${id}v"></output></label>`;
     box.innerHTML = `<div class="pm lb pm-moteur">

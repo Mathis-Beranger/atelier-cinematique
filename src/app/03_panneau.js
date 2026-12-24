@@ -237,6 +237,7 @@ function fillRange(el, J, v, joint) {
 }
 const val = (v, u) => u === '°' ? `${fr(v)}°` : `${fr(v, 0)}<u>mm</u>`;
 function refresh() {
+  msEntre(cur);                                                // leçon qu'on vient d'ouvrir : sa scène est posée avant que quoi que ce soit s'affiche (07_lecons.js)
   const R = cur, f = fkSafe(R, R.q), op = R.mode === 'op', busy = !!playing;
   if (!panel.hidden) {
     const sp = op ? 'x' : 'q', setV = op ? R.target : R.q, setJ = op ? R.ops : R.joints, getV = op ? R.q : f.op, getJ = op ? R.joints : R.ops;

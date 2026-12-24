@@ -139,7 +139,7 @@ function stripeTex() {
 const SIGN_TEX = {};
 function signTex(kind) {
   if (SIGN_TEX[kind]) return SIGN_TEX[kind];
-  const wide = kind === 'exit' || kind === 'robot', [c, x] = mkCanvas(256, wide ? 128 : 256);
+  const wide = kind === 'exit' || kind === 'robot', k = kind === 'robot' ? 4 : 1, [c, x] = mkCanvas(256 * k, (wide ? 128 : 256) * k); x.scale(k, k);      // « Zone robot » se lit de près : dessiné quatre fois plus fin
   const tri = (cx, cy, s, fill) => { x.beginPath(); for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + k * 2 * Math.PI / 3; x[k ? 'lineTo' : 'moveTo'](cx + s * Math.cos(a), cy + s * Math.sin(a)); } x.closePath(); x.fillStyle = fill; x.fill(); };
   const warn = (cx, cy, s, glyph) => {
     x.lineJoin = 'round'; x.lineWidth = s * 0.16; x.strokeStyle = '#1B1E22'; tri(cx, cy, s, '#1B1E22'); x.stroke(); tri(cx, cy, s * 0.74, '#F2C200'); x.fillStyle = '#1B1E22';
@@ -166,8 +166,10 @@ function signTex(kind) {
 // Plaques constructeur (marque fictive), dessinées en 512 × 256 par dessinPlaque ; une texture par plaque (plateTex) : en photo, chacune a toute une couche de l'atlas des étiquettes
 const PLATES = {
   r2: ['AC-2R/350', '2R-26-0412', '0,5 kg', '7 kg', '230 V~ 50 Hz'], r3: ['AC-3R/380', '3R-26-0238', '0,5 kg', '9 kg', '230 V~ 50 Hz'],
-  scara: ['AC-S4/450', 'S4-26-1187', '3 kg', '29 kg', '230 V~ 50 Hz'], r6: ['AC-6R/690', '6R-26-0761', '5 kg', '54 kg', '400 V 3~ 50 Hz'], delta: ['AC-D3/1100', 'D3-26-0093', '1 kg', '46 kg', '400 V 3~ 50 Hz'],
+  scara: ['RH-216', 'RH-26-1187', 'FANUC SR-3iA', '216 mm', 'Acier'], r6: ['LR Mate 200iD', '', '', '', ''], delta: ['AC-D3/1100', 'D3-26-0093', '1 kg', '46 kg', '400 V 3~ 50 Hz'],
 };
+// SCARA : la plaque est sur la rehausse, pièce de l'intégrateur ; elle décrit la rehausse et dit quel robot elle porte. 6 axes : son étiquette est celle du manuel (plaqueLR, 09_scene.js)
+const PLATE_TXT = { scara: ['Rehausse', 'N° de série', 'Année', 'Robot porté', 'Hauteur', 'Matière'] };
 const PLATE_I = { r2: 0, r3: 1, scara: 2, r6: 3, delta: 4 };
 function plateTex(id) {
   const [c, x] = mkCanvas(512, 256), dessin = y => dessinPlaque(y, id); dessin(x);
@@ -182,7 +184,8 @@ function dessinPlaque(x, id) {
   [[22, 22], [W - 22, 22], [22, H - 22], [W - 22, H - 22]].forEach(([a, b]) => { x.fillStyle = '#8E959D'; x.beginPath(); x.arc(a, b, 7, 0, 7); x.fill(); x.fillStyle = '#E9ECEF'; x.beginPath(); x.arc(a - 2, b - 2, 3, 0, 7); x.fill(); });
   x.fillStyle = '#1E2126'; x.fillRect(34, 20, W - 68, 52); x.textBaseline = 'middle'; x.fillStyle = '#F2F3F5';
   x.font = `800 31px ${F}`; x.fillText('AC ROBOTIQUE', 50, 47); x.textAlign = 'right'; x.font = `700 34px ${F}`; x.fillText('CE', W - 50, 47); x.textAlign = 'left';
-  [['Type', d[0]], ['N° de série', d[1]], ['Année', '2026'], ['Charge max.', d[2]], ['Masse', d[3]], ['Alimentation', d[4]]].forEach(([k, v], j) => {
+  const T = PLATE_TXT[id] || ['Type', 'N° de série', 'Année', 'Charge max.', 'Masse', 'Alimentation'];
+  [d[0], d[1], '2026', d[2], d[3], d[4]].map((v, j) => [T[j], v]).forEach(([k, v], j) => {
     const X = 40 + (j % 2) * 236, Y = 98 + (j >> 1) * 48;
     x.font = `600 15px ${F}`; x.fillStyle = '#2C3137'; x.fillText(k, X, Y); x.font = `700 21px ${F}`; x.fillStyle = '#16191D'; x.fillText(v, X, Y + 21);
   });
@@ -358,7 +361,7 @@ function hmiSync(R) {
   const x = S.x, w = 640, F = 'Inter, system-ui, sans-serif', fit = (t, mw) => { if (x.measureText(t).width <= mw) return t; while (t.length > 1 && x.measureText(t + '…').width > mw) t = t.slice(0, -1); return t + '…'; };
   x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#0D1115'; x.fillRect(0, 0, w, 400); x.fillStyle = '#1B222A'; x.fillRect(0, 0, w, 48);
   x.fillStyle = '#E9EDF0'; x.font = `700 20px ${F}`; x.fillText('AC ROBOTIQUE · RC-5', 18, 25);
-  x.textAlign = 'right'; x.fillStyle = '#93A0AD'; x.font = `600 17px ${F}`; x.fillText(`${R.name} · ${PLATES[R.id][0]}`, w - 18, 25); x.textAlign = 'left';
+  x.textAlign = 'right'; x.fillStyle = '#93A0AD'; x.font = `600 17px ${F}`; x.fillText(`${R.name} · ${R.id === 'scara' ? PLATES.scara[2] : PLATES[R.id][0]}`, w - 18, 25); x.textAlign = 'left';
   const [lab, bg] = st === 'stop' ? ['ARRÊT D’URGENCE', '#D93B40'] : st === 'run' ? ['EN CYCLE', '#12A06A'] : st === 'bad' ? ['ARRÊT · COLLISION', '#D93B40'] : ['PRÊT', '#C98A1E'];
   x.font = `800 18px ${F}`; const pw = x.measureText(lab).width + 36, r = 18; x.fillStyle = bg; x.beginPath(); x.moveTo(18 + r, 62); x.arc(18 + pw - r, 80, r, -Math.PI / 2, Math.PI / 2); x.arc(18 + r, 80, r, Math.PI / 2, Math.PI * 1.5); x.closePath(); x.fill();
   x.fillStyle = '#fff'; x.fillText(lab, 36, 81); x.font = `700 21px ${F}`; x.fillStyle = '#E9EDF0'; x.fillText(fit(W ? W.def.title : 'Leçons · mode manuel', w - pw - 64), pw + 36, 81);

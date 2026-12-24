@@ -47,7 +47,7 @@ function cbPlay(R, k) {
   cbCalc(R); const m = CB[k]; CB.sel = k;
   if (!m || !m.tr) { R.msg = { bad: true, text: '<b>' + CB_NOM[k] + ' impossible.</b> ' + (m && m.fail ? m.fail.msg : 'Pose d’abord deux points A et B.') }; refresh(); return; }
   CB.vu = true; lawKind = k; R.seg = 0; const tr = CB.tr = { ...m.tr, progress: 0, tNow: 0 }; play(R, tr);
-  if (playing && playing.trace === tr) { const s = CB.lent ? 3 : 1; tr.slow = s; playing.dur = CALM.matches ? 400 : Math.max(1, m.T * s * 1000); }
+  if (playing && playing.trace === tr) { const s = CB.lent ? 3 : 1; tr.slow = s; playing.dur = Math.max(1, m.T * s * 1000); }
 }
 // ---------- Trajectoire A → B : on rejoint A en douceur, puis MoveJ, MoveL ou les deux ----------
 function trRun(R, kinds) {

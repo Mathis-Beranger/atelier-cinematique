@@ -15,6 +15,7 @@ function selectRobot(id) {
 }
 $('robotsel').addEventListener('change', e => { selectRobot(e.target.value); e.target.blur(); });
 $('wsbtn').addEventListener('click', () => { showWS = !showWS; $('wsbtn').setAttribute('aria-pressed', showWS); refresh(); });
+$('wsleg').addEventListener('click', e => { if (!e.target.closest('[data-wsd]')) return; $('wsleg').classList.toggle('plus'); refresh(); const b = $('wsleg').querySelector('[data-wsd]'); if (b) b.focus({ preventScroll: true }); });      // légende de l'espace de travail : explications montrées ou repliées
 $('recenter').addEventListener('click', () => setView(cur));
 document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => goView(b.dataset.view)));
 window.addEventListener('keydown', e => {
@@ -146,11 +147,11 @@ function selfTestQualite(add0) {
     add('Régulateur : géométrie limitante, descendre ne sert à rien, on revient', b.E.i === top && b.bas < 10000 && b.n <= 12, 'paliers ' + b.suite.join(' → ') + ' ; ' + fr(b.bas / 1000, 1) + ' s sous le rendu d’origine en 5 min');
     const mono = c.suite.slice(0, top - c.E.i + 1).every((v, i) => !i || v === c.suite[i - 1] - 1);
     add('Régulateur : coût fixe et coût par pixel, palier trouvé sans détour', mono && 10 + 2.4 * P[c.E.i].ratio * P[c.E.i].ratio * 2.0736 <= 1000 / 60 && 10 + 2.4 * P[Math.min(top, c.E.i + 2)].ratio * P[Math.min(top, c.E.i + 2)].ratio * 2.0736 > 1000 / 60, 'paliers ' + c.suite.slice(0, 9).join(' → ') + (c.n > 8 ? ' …' : '') + ' ; ' + c.n + ' changements en 5 min'); }
-  // Écrans : la cadence visée suit l'écran. 144 Hz : la boucle rend une image toutes les 13,9 ms ; une machine qui n'y arrive jamais ne doit pas rester à 36 images/s.
   // Durées par palier relevées sur une vraie puce intégrée : 25 s de robot fermé, puis l'écorché
   { const A = [16, 18, 23, 36, 44, 60, 80, 110, 150], B = [23, 28, 38, 75, 95, 130, 165, 210, 253], E = qualityRegInit(3); E.aff = 1000 / 60; let t = 0, som = 0, n = 0, vu = false;
     while (t < 90000) { const b = t >= 25000; if (b && !vu) { vu = true; qualityOubli(E); } const dt = (b ? B : A)[Math.min(E.i, 8)]; t += dt; qualityPas(E, dt, t, false, 3); if (t > 35000) { som += dt; n++; } }
     add('Régulateur : les durées d’une scène ne sont pas comparées à celles de la suivante', 1000 * n / som > 38, 'écorché après le robot fermé : ' + fr(1000 * n / som, 0) + ' images/s'); }
+  // Écrans : la cadence visée suit l'écran. 144 Hz : la boucle rend une image toutes les 13,9 ms ; une machine qui n'y arrive jamais ne doit pas rester à 36 images/s.
   // 50 Hz et 30 Hz : une image par rafraîchissement, c'est tout ce que l'écran permet : ne pas en accuser la machine.
   { const f = (t, mp) => 10 + 2.4 * mp, a = jouer(top, 300000, f, { hz: 144, mesure: true }), b = jouer(top, 300000, f, { hz: 144 }), img = E => Math.ceil(f(0, P[E.i].ratio * P[E.i].ratio * 2.0736) * 0.144 - 1e-9) / 0.144;
     add('Régulateur : écran à 144 Hz, la machine est ramenée au-dessus de 50 images/s', img(a.E) <= 20 && img(b.E) <= 21, 'période mesurée : palier ' + a.E.i + ', ' + fr(1000 / img(a.E), 0) + ' images/s ; avant la mesure (premier repos) : palier ' + b.E.i + ', ' + fr(1000 / img(b.E), 0) + ' images/s');

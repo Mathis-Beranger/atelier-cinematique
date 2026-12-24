@@ -3863,6 +3863,11 @@ const VIEW_KEYS = ['face', 'cote', 'dessus', 'iso'], VIEW_DIR = { face: [1, 0, 0
 const VIEW_PRES = { r2: 0.74, r3: 0.74, scara: 0.62, r6: 0.68, delta: 0.88 };      // vue de départ rapprochée hors atelier : le robot remplit la place entre les panneaux
 function viewPose(R, name) {
   const t = R.view.target, d = Math.hypot(...R.view.pos.map((v, i) => v - t[i]));
+  // Vue de dessus : le cercle que l'outil peut atteindre remplit la place libre entre les panneaux (T.offL… ; le champ de la caméra couvre cette zone, resize3D)
+  if (name === 'dessus' && !R.view.dessus && !R.wk && T.camera && T.w) {
+    const r = R.L1 + R.L2 + (R.L3 || 0) || 690, fw = T.w - (T.offL || 0) - (T.offR || 0), fh = T.h - (T.inT || 0) - (T.inB || 0), ty = Math.tan(T.camera.fov * DEG / 2) * 0.9, z = R.id === 'scara' ? 300 : R.id === 'r6' ? 500 : 60;
+    const D = clamp(z + r / (ty * Math.min(1, fw > 240 && fh > 140 ? fw / fh : 1)), 400, d * 1.5); return { pos: [0, -D * 0.002, D], target: [0, 0, 0] };
+  }
   if (name === 'dessus') return R.view.dessus || { pos: [t[0], t[1] - d * 0.002, d * 1.5], target: [t[0], t[1], 0] };      // vue de dessus propre au robot si elle existe (Delta : 1,5 d dépasserait la distance maximale de la caméra)
   const v = VIEW_DIR[name]; if (!v) { const k = R.wk ? 1 : VIEW_PRES[R.id] || 1; return { pos: R.view.pos.map((p, i) => t[i] + (p - t[i]) * k), target: t }; }
   const n = Math.hypot(...v); return { pos: t.map((c, i) => c + v[i] / n * d), target: t };
@@ -3943,14 +3948,14 @@ function qualityRegInit(i, top = QUALITY_PALIERS.length - 1) {
   return { i, top, bas: 0, tBas: 0, gardes: 0, per: 0, aff: 0, d: new Float32Array(48), n: 0, tv: 0, cpu: 0, ema: 0, moy: 0, mauvais: 0, bon: 0, plaf: top, tPlaf: 0, echecs: 0, iMonte: -1, tMonte: -1e9, tChg: 0, tGel: 0,
     cal: true, t0: -1, vu: new Float32Array(top + 1), tVu: new Float64Array(top + 1), note: '', hist: [] };
 }
+// Autre scène (robot, poste, écorché, inspecteur, labo) : les durées mesurées sur la précédente ne disent rien de celle-ci. Sans cet oubli, la garde du plancher
+// comparait l'écorché au robot fermé et remontait la résolution à tort pour deux minutes (26 images/s au lieu de 43 sur une puce intégrée).
+function qualityOubli(E) { E.vu.fill(0); E.bas = 0; E.tBas = 0; E.n = 0; E.tv = 0; }
 function qualityPas(E, dt, t, calme, cpu) {
   const P = QUALITY_PALIERS, K = QREG, px = j => P[j].ratio * P[j].ratio;
   const va = (j, raison) => { E.hist.push({ t: Math.round(t), de: E.i, a: j, ms: Math.round(E.moy * 10) / 10, raison }); if (E.hist.length > 80) E.hist.shift(); E.i = j; E.tChg = t; E.n = 0; E.tv = 0; E.bon = 0; E.mauvais = 0; E.note = ''; return j; };
   // Image trop lente au palier courant (ms) : on descend, à moins que descendre ne serve à rien
   const descendre = (ms, raison) => {
-// Autre scène (robot, poste, écorché, inspecteur, labo) : les durées mesurées sur la précédente ne disent rien de celle-ci. Sans cet oubli, la garde du plancher
-// comparait l'écorché au robot fermé et remontait la résolution à tort pour deux minutes (26 images/s au lieu de 43 sur une puce intégrée).
-function qualityOubli(E) { E.vu.fill(0); E.bas = 0; E.tBas = 0; E.n = 0; E.tv = 0; }
     E.bon = 0;
     if (E.cpu / E.n > K.CPU * ms) { E.mauvais = 0; E.cal = false; E.note = 'processeur limitant : le rendu n’est pas allégé'; return -1; }
     E.vu[E.i] = ms; E.tVu[E.i] = t;
@@ -4035,12 +4040,12 @@ function qualityContexte(r) {
   };
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); T.perdu = true; dire('L’affichage 3D s’est interrompu', 'Le navigateur a repris la carte graphique (pilote relancé, mise en veille, trop d’onglets 3D ouverts). L’affichage reprend seul dès qu’il la rend ; sinon, recharge la page.', false); });
   cv.addEventListener('webglcontextrestored', () => { T.perdu = false; r.shadowMap.needsUpdate = true; if (T.reg) T.reg.ign = 30;
+    if (CHAUFFE.ext) CHAUFFE.ext = r.getContext().getExtension('KHR_parallel_shader_compile');      // celle du contexte perdu ne répond plus : sans elle, le premier écorché attendait le pilote (6 s au lieu de 0,2)
     dire('L’affichage 3D a repris', 'Les reflets de la scène ont été perdus avec la carte graphique : recharge la page pour retrouver le rendu complet (ta progression est gardée).', true); });
 }
 // Carte d'ombres d'une lampe au palier courant : sa taille (plafonnée à max) et son type. shadow.radius = 0 demande les ombres simples (softShadows) : un
 // uniforme, donc aucune recompilation. Sert à la lampe de l'atelier et à celle des labos (labos3d.js).
 function qualityOmbre(l, max) {
-    if (CHAUFFE.ext) CHAUFFE.ext = r.getContext().getExtension('KHR_parallel_shader_compile');      // celle du contexte perdu ne répond plus : sans elle, le premier écorché attendait le pilote (6 s au lieu de 0,2)
   const sh = l.shadow, n = Math.min(max, T.qs.shadowSize), r = T.qs.douces ? SOFT_K : 0;
   if (sh.mapSize.x !== n) { sh.mapSize.set(n, n); if (sh.map) { sh.map.dispose(); sh.map = null; } T.renderer.shadowMap.needsUpdate = true; }   // r128 recrée la carte au prochain rendu
   if (sh.radius !== r) sh.radius = r;
@@ -4094,13 +4099,13 @@ function qualityTic(now) {
   G.ema = G.ema ? G.ema + (Math.min(dt, 400) - G.ema) * 0.12 : dt;
   if (T.quality !== 'auto') return;
   if (T.qDone) E.cal = false;
+  const sc = (typeof PHYS !== 'undefined' && PHYS.on ? 'labo' : typeof INSP !== 'undefined' && INSP.on ? 'insp' : cur.wk ? cur.wk.def.id : '') + '|' + cur.id + '|' + T.look;
+  if (G.sc !== sc) { G.sc = sc; qualityOubli(E); }
   const v = qualityPas(E, dt, now, now - REPOS.tm > 350, cpu);
   if (!E.cal) T.qDone = true;
   if (v >= 0) applyQuality();
 }
 // Assemble le modèle 3D d'un robot (corps, repères base et outil, pièces du projecteur, fantôme) et le range dans R.
-  const sc = (typeof PHYS !== 'undefined' && PHYS.on ? 'labo' : typeof INSP !== 'undefined' && INSP.on ? 'insp' : cur.wk ? cur.wk.def.id : '') + '|' + cur.id + '|' + T.look;
-  if (G.sc !== sc) { G.sc = sc; qualityOubli(E); }
 // scoped = vrai pour une reconstruction (rebuildBody) : les géométries nouvelles (hors cache GEO) et les étiquettes créées pendant la construction sont notées dans R.own,
 // pour être libérées avec ce modèle. Au démarrage, scoped est faux : les géométries entrent dans le cache comme toujours.
 // Site : R.incomplet (des pièces promises par un fichier pas encore lu : le robot sera reconstruit), R.vus (groupes des pièces visibles hors
@@ -4895,8 +4900,10 @@ const WS_LEGEND = {
 };
 function wsLegend(R) {
   const cut = R.cut === undefined ? '' : `<p class="cutline">Coupe horizontale à <b>Z = ${frInt(R.cut)} mm</b>${R.ws && R.ws.userData.inCut && !R.ws.userData.inCut(R.cut) ? ' : aucun point atteignable à cette hauteur' : ''}</p>`;
-  const lg = WS_LEGEND[R.id];
-  return (lg ? lg(R, cut) : '<b>Espace de travail</b><p>Pas d’espace de travail calculé pour ce robot.</p>') + (R.wk ? wkReachHTML(R) : '');
+  const lg = WS_LEGEND[R.id], plus = $('wsleg').classList.contains('plus');
+  // Repliée, la légende ne garde que les couleurs et leur nom ; les explications (.d et paragraphes, 04_ecorche_pince.css) viennent avec « Détails »
+  return (lg ? lg(R, cut).replace('</b>', `</b><button type="button" class="link" data-wsd="" aria-expanded="${plus}">${plus ? 'Réduire' : 'Détails'}</button>`).replace(/(<i><\/i><span><b>[^<]*<\/b>[^<:]*) : ([^<]+)<\/span>/g, '$1<span class="d"> : $2</span></span>')
+    : '<b>Espace de travail</b><p class="cutline">Pas d’espace de travail calculé pour ce robot.</p>') + (R.wk ? wkReachHTML(R) : '');
 }
 // ---------- Ateliers industriels : décor, pièces, cordon de colle, points du programme ----------
 // Le décor d'un atelier est construit à sa première ouverture, dans un groupe du robot ; les accessoires du décor ordinaire (bac du SCARA, palette du 6 axes) sont masqués pendant l'atelier.

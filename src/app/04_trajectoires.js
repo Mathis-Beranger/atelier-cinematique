@@ -21,14 +21,15 @@ function startPlay(R, plan, kind) {
   lawKind = kind;
   play(R, makeTrace(R, qs, kind, kind === 'J' ? 'MoveJ' : 'MoveL', timeLaw(R, qs, profile, kind), others, plan.fail));
 }
-// Lecture en temps réel, au ralenti si le mouvement dure moins de 1,2 s (pour qu'on le voie) ; le ralenti est annoncé
+// Lecture en temps réel, au ralenti si le mouvement dure moins de 1,2 s (pour qu'on le voie) ; le ralenti est annoncé.
+// Même durée quand le système réduit les animations (CALM) : comparer les durées est le sujet des leçons, ce n'est pas une décoration.
 function play(R, trace) {
   if (R.estop) { R.msg = { bad: true, text: '<b>Arrêt d’urgence enclenché</b> : réarme-le avec le bouton rouge du pupitre avant de lancer un mouvement.' }; refresh(); return; }
   if (R.mode === 'joint') R.err = null;
   JOG.dir = null; NULLRUN = null;
   R.traces = R.traces.filter(t => t.kind !== trace.kind); R.traces.push(trace); R.msg = null; rebuildTraces(R); chartMode = 'compare';
   const T = trace.law.T; trace.slow = Math.max(1, 1.2 / Math.max(T, 1e-3));
-  playing = { R, trace, t0: performance.now(), dur: CALM.matches ? 400 : Math.max(1, T * trace.slow * 1000) };
+  playing = { R, trace, t0: performance.now(), dur: Math.max(1, T * trace.slow * 1000) };
   refresh();
 }
 function stepPlay(now) {
@@ -44,7 +45,7 @@ function stepPlay(now) {
     if (R.mode === 'op') { cibleSuit(R); R.err = null; }
     const key = tr.kind + ':' + tr.law.prof; R.played = R.played || {}; R.played[key] = (R.played[key] || 0) + 1;     // pour les leçons
     const L = tr.law, lim = L.lim ? ` (limité par ${L.lim.kind === 'vitesse' ? 'la vitesse' : 'l’accélération'} ${L.lim.tool ? 'de l’outil' : 'de ' + sub(R.joints[L.lim.axe].label)})` : '';
-    const time = `${PROFILES[L.prof]} : <b>${fr(L.T, 2)} s</b>${lim}${tr.others && tr.others.length ? ' · ' + tr.others.map(([pr, T]) => `${PROFILES[pr]} : ${fr(T, 2)} s`).join(' · ') : ''}${tr.slow > 1.05 && !CALM.matches ? ` · vu au ralenti ×${fr(tr.slow, 1)}` : ''}.`;
+    const time = `${PROFILES[L.prof]} : <b>${fr(L.T, 2)} s</b>${lim}${tr.others && tr.others.length ? ' · ' + tr.others.map(([pr, T]) => `${PROFILES[pr]} : ${fr(T, 2)} s`).join(' · ') : ''}${tr.slow > 1.05 ? ` · vu au ralenti ×${fr(tr.slow, 1)}` : ''}.`;
     if (tr.kind === 'P') prgDone(R, tr);
     else if (tr.fail) R.msg = { bad: true, text: `<b>${tr.label} interrompu${tr.fail.seg ? ' entre ' + tr.fail.seg : ''} à ${Math.round(tr.fail.t * 100)} %${tr.fail.seg ? ' du segment' : ''}.</b> ${tr.fail.msg}` };
     else if (tr.kind === 'C') R.msg = { text: `<b>${tr.label}</b>, aller et retour avec arrêt à chaque coin, ${time}` };

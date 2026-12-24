@@ -199,7 +199,7 @@ function prgEffect(R, e) {
 }
 function prgDone(R, tr) {
   const L = tr.law, P = progOf(R), f = tr.fail, n = P.length;
-  const time = `<b>${fr(L.T, 2)} s</b> en ${PROFILES[L.prof]}${L.tAct > 0.01 ? `, dont ${fr(L.tAct, 2)} s d’actions de l’outil` : ''}${tr.others.length ? ' (' + tr.others.map(([p, T]) => `${PROFILES[p]} : ${fr(T, 2)} s`).join(' · ') + ')' : ''}${tr.slow > 1.05 && !CALM.matches ? `, vu au ralenti ×${fr(tr.slow, 1)}` : ''}`;
+  const time = `<b>${fr(L.T, 2)} s</b> en ${PROFILES[L.prof]}${L.tAct > 0.01 ? `, dont ${fr(L.tAct, 2)} s d’actions de l’outil` : ''}${tr.others.length ? ' (' + tr.others.map(([p, T]) => `${PROFILES[p]} : ${fr(T, 2)} s`).join(' · ') + ')' : ''}${tr.slow > 1.05 ? `, vu au ralenti ×${fr(tr.slow, 1)}` : ''}`;
   if (f && f.hit) R.hitStop = { msg: f.msg, p: f.p, q: R.q.slice() };   // arrêt juste avant le choc : le robot reste rouge tant qu'on ne le bouge pas
   if (f) { R.prgBad = f.li; R.prgMsg = { bad: true, text: `<b>Arrêt à la ligne ${f.li + 1}</b> (${lineText(R, P[f.li])}) : ${f.msg}` }; }
   else R.prgMsg = { text: `<b>Programme terminé</b> : ${n} ligne${n > 1 ? 's' : ''}, temps de cycle ${time}.` };
