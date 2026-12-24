@@ -42,9 +42,15 @@ body:not([data-ecran="courbes"]) :is(#cb-q,#cb-g,#cb-ici){display:none!important
 .cb-pJ.sel,.cb-pL.sel{stroke-width:2.6;stroke-opacity:.9} .cb-cJ.sel,.cb-cL.sel{stroke-width:2.2;stroke-opacity:1} .cb-ec{stroke:var(--vu-t);stroke-width:1.5} #vu-svg .cb-bad{fill:var(--bad);stroke:#fff;stroke-width:1.6}
 .cb-eg rect{fill:#12161C;filter:drop-shadow(0 4px 8px rgba(18,28,44,.3))} .cb-eg text{fill:#fff;stroke:none;font-size:13.5px;font-weight:600;text-anchor:middle} body.leger .cb-eg rect{filter:none}
 @media (max-height:820px){ .cb-g{height:164px} .cb-carte{height:52px} }
-@media (max-width:1180px){ .cb-sel{width:44px} .cb-sel span{display:none} .cb-sel button{justify-content:center;padding:0} .cb-lg{width:128px} }
+@media (max-width:1180px){ .cb-sel{width:92px} .cb-sel span{display:none} .cb-sel b{display:block} .cb-sel button{gap:6px;padding:0 5px;font-size:12.5px} .cb-sel svg{width:22px} .cb-lg{width:128px} }      /* un nom court à côté du dessin : deux courbes se ressemblent */
+/* Fenêtre étroite (jusqu'à 960 px) : entre les deux colonnes, il n'y a plus la place d'un graphe ; il entre dans la carte de gauche, comme sur téléphone (CB.place) */
+@media (max-width:960px){
+  .cb-g{position:static;width:auto;height:auto;margin:0 8px 8px;flex:none;flex-wrap:wrap} #bc-tr .cb-g{margin:10px 0 2px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .cb-sel{width:100%;flex-direction:row} .cb-sel button{height:34px;justify-content:center;gap:4px;padding:0;font-size:12px} .cb-sel svg{width:15px} .cb-z{flex:1 1 100%} .cb-lg{width:100%;flex-direction:row;flex-wrap:wrap;gap:2px 12px} .cb-li{grid-template-columns:20px auto auto}
+}
+@media (max-width:374px){ .cb-sel svg,.cb-carte>i{display:none} }
 @media (max-width:760px){
   body[data-ecran="courbes"] #band.band{max-height:54vh;overflow:hidden auto;pointer-events:auto;scrollbar-width:none} body[data-ecran="courbes"] #band .pan{flex:none;overflow:visible}
-  #cb-q,.cb-n,.cb-seg{display:none!important} #bc-tr{display:grid;grid-template-columns:1fr 1fr;column-gap:6px} #bc-tr>.tete,#bc-tr>.cb-duo,#bc-tr>.cb-ab,#bc-tr>.cb-cy,#bc-tr>.cb-msg{grid-column:1/-1} .cb-carte>svg{display:none} .cb-carte{height:48px;padding-left:10px} .cb-duo{height:38px}
-  .cb-g{position:static;width:auto;height:auto;margin:0 8px 8px;flex:none;flex-wrap:wrap} #bc-tr .cb-g{grid-column:1/-1;margin:10px 0 2px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none} .cb-sel{width:100%;flex-direction:row} .cb-sel button{height:34px;justify-content:center;padding:0} .cb-sel span{display:none} .cb-z{flex:1 1 100%} .cb-lg{width:100%;flex-direction:row;flex-wrap:wrap;gap:2px 12px} .cb-li{grid-template-columns:20px auto auto}
+  #cb-q,.cb-n,.cb-seg{display:none!important} #bc-tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:6px} #bc-tr>.tete,#bc-tr>.cb-duo,#bc-tr>.cb-ab,#bc-tr>.cb-cy,#bc-tr>.cb-msg{grid-column:1/-1} .cb-carte>svg{display:none} .cb-carte{height:48px;padding-left:10px} .cb-duo{height:38px}
+  #bc-tr .cb-g{grid-column:1/-1} .cb-sel svg{width:18px} .cb-carte em{overflow:hidden;text-overflow:ellipsis}
 }

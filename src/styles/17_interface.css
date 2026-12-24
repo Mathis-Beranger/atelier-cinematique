@@ -120,6 +120,8 @@ body:is([data-ecran="courbes"],[data-ecran="programme"]) :is(#hud,.ophint){left:
 body.serre .aspect button span{display:none} body.serre .aspect button{padding:0 9px} body.serre .dock .sep{margin:0 2px} body.serre .phrase>span{overflow:hidden;text-overflow:ellipsis}
 @media (max-width:1180px){ .marque span{display:none} .top h1.marque{display:flex;padding:0 9px} body.wkon .drawer{left:16px} }
 @media (max-width:960px){ .ecrans svg{display:none} .ecrans button{padding:0 10px} .phrase{display:none} }
+/* Fenêtre étroite sans être un téléphone (zoom du navigateur, téléphone couché) : les colonnes s'arrêtent au-dessus de la barre du bas, qui les recouvrait ; les onglets, à gauche, laissent la place au robot */
+@media (min-width:761px) and (max-width:960px){ #band .col{bottom:78px} .side,.panel,.pbody{max-height:calc(100vh - 166px)} .top .ecrans{left:66px;transform:none} .ecrans button{padding:0 9px} }
 /* ---- Téléphone : onglets sous la marque, un panneau à la fois en bas ---- */
 @media (max-width:760px){
   body.padon #pad{top:auto;bottom:64px;max-height:46vh;width:auto} body.padon #band{display:none!important} body[data-ecran] .top h1.marque{display:none}
@@ -135,6 +137,13 @@ body.serre .aspect button span{display:none} body.serre .aspect button{padding:0
   .side,.panel,.drawer,body.wkon .drawer{left:8px;right:8px;width:auto;top:auto;bottom:64px;max-height:46vh} .pbody{max-height:46vh}
   #stage .guide{top:118px;left:8px;right:8px;transform:none;max-width:none;width:auto} #stage #alerts,#hud,#pad,.wsleg,.ophint,.dbg,body:is([data-ecran]) :is(#hud,.ophint,#pad,.wsleg){left:8px;right:8px}
   #hud,.dbg,body.padon .wsleg{top:118px} body:is([data-ecran]) .wsleg{top:118px;bottom:auto;left:8px!important;right:auto;margin:0}      /* la légende en haut : en bas, la fiche la couvrait */
+}
+/* Très petit écran, ou page très agrandie (400 % : 320 × 256) : barres resserrées, et le panneau prend toute la hauteur qui reste entre elles */
+@media (max-width:374px){ .dock .ico{width:29px} .aspect button{padding:0 6px} }
+@media (max-width:760px) and (max-height:430px){
+  header.top{top:4px;gap:4px} .top>*{height:36px;border-radius:12px} #robotsel,.rm-btn,.top .tools .ico{height:32px} .rm-btn img{height:26px} .top .ecrans{height:34px} .ecrans button{height:30px}
+  .dock{bottom:4px;height:38px} .dock .ico{height:32px} .aspect button{height:30px}
+  body[data-ecran] #band.band{bottom:46px;max-height:calc(100vh - 128px);gap:4px} body[data-ecran="piloter"] .volets{padding:2px} .volets button{height:28px} #band .pan{padding:8px 8px 6px}
 }
 @media (prefers-reduced-motion:reduce){ .ici{animation:none} }
 body.leger .ici{animation:none}
