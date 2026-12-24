@@ -31,7 +31,7 @@ function lcFicheHTML(R, st, list, m, pas) {
     if (vu) h += `<p class="lc-avis ${st.pick === a.ok ? 'ok' : 'non'}"><b>${st.pick === a.ok ? 'Exact.' : 'Pas tout à fait.'}</b> ${V(a.why)}</p><button type="button" class="lc-suite" id="lc-essai">${st.done ? 'Voir ce qu’il faut retenir' : 'À toi d’essayer'}</button>`;
     return h;
   }
-  if (pas === 'retiens') return h + `<div class="lc-appris"><strong>À retenir</strong>${V(m.learn)}</div><button type="button" class="lc-suite" id="lc-suiv">${st.i + 1 < n ? 'Leçon suivante' : 'Voir le bilan'}</button>`;
+  if (pas === 'retiens') return h + `<div class="lc-appris"><strong>À retenir</strong>${V(m.learn)}</div>${lcLabo(m)}<button type="button" class="lc-suite" id="lc-suiv">${st.i + 1 < n ? 'Leçon suivante' : 'Voir le bilan'}</button>`;
   h += `<p class="lc-tache">${V(m.task)}</p>`;
   if (pas === 'calcul') {
     const u = m.num, tried = st.numTry > 0;
