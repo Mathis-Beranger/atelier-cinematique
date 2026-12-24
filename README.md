@@ -29,8 +29,10 @@ Cinq écrans, un par question : **Piloter** (tourner un moteur ou placer l'outil
 parallèle à 3 bras), l'atelier montre en direct le **modèle géométrique direct** (angles → pose de l'outil) et le **modèle
 géométrique inverse** (pose → angles, avec toutes ses solutions : coude haut ou bas, épaule, poignet retourné). Les 43 leçons
 suivent le même rythme : prédire, essayer, retenir. Elles vont du premier angle à la jacobienne, à la dynamique et aux
-singularités d'un robot parallèle. Les calculs à la main ont des valeurs tirées au hasard, l'atelier les vérifie, et les questions
-ratées reviennent à la fin du parcours. Chaque leçon, poste ou labo a son adresse : un enseignant peut en envoyer le lien.
+singularités d'un robot parallèle. Les calculs à la main ont des valeurs tirées au hasard, un exemple résolu et un indice en deux
+temps ; l'atelier les vérifie, reconnaît les erreurs classiques et les explique. Les questions ratées reviennent à la fin du
+parcours. Chaque leçon, poste ou labo a son adresse : un enseignant peut en envoyer le lien. L'élève rend un compte rendu à
+imprimer ou à enregistrer en PDF (leçons, calculs, postes, programmes) ; rien ne quitte son navigateur.
 
 ![Écran Leçons : la liste des leçons à gauche, la question à droite, le bras plan 2R au centre](docs/images/10_lecons.jpg)
 
@@ -77,7 +79,7 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
   sans dépendance, l'assemble à l'octet près ([architecture](docs/ARCHITECTURE.md)).
 - **Une cinématique vérifiée.** Sur 500 postures aléatoires par robot, le point piloté calculé par le MGD et l'outil du modèle
   3D coïncident à 10⁻¹³ mm près. Pour le Delta, chaque contrainte mécanique est contrôlée (tiges, rotules, plateforme). Les
-  350 tests intégrés incluent l'exécution des 15 programmes d'atelier et le contrôle des animations. Ils tournent à chaque envoi (GitHub Actions), avec les tests Python de la chaîne 3D.
+  362 tests intégrés incluent l'exécution des 15 programmes d'atelier et le contrôle des animations. Ils tournent à chaque envoi (GitHub Actions), avec les tests Python de la chaîne 3D.
 - **Des modèles réels, aux cotes des leçons.** Les FANUC LR Mate 200iD et SR-3iA viennent de modèles CAO libres. Une chaîne
   Python (numpy, trimesh, Embree) les étire pour tomber exactement sur les longueurs des leçons. La déformation est affine par
   morceaux, ce qui garde les moyeux ronds, et les normales sont recalculées. La chaîne précalcule aussi l'occlusion ambiante
@@ -135,7 +137,7 @@ python outils/construire.py --site   # src/ → dist/ (page + modèles en pleine
 python outils/serveur_local.py       # puis http://127.0.0.1:8000/index.html
 
 pip install playwright && python -m playwright install chromium
-python outils/verifier.py            # construit les deux versions, contrôle MGD, 350 tests et console : OK / ÉCHEC
+python outils/verifier.py            # construit les deux versions, contrôle MGD, 362 tests et console : OK / ÉCHEC
 ```
 
 Paramètres utiles : `?inspecter=r6` ouvre directement l'inspecteur, `?debug&test` lance les contrôles dans la console.
