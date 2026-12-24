@@ -1430,7 +1430,7 @@ function build2R(M, K) {
   // Porte-stylo à ressort au bout du plat 2 : une tige rectifiée φ 12 coulisse dans une douille à billes à bride [THK-LMF] LMF12UU (φ 21 × 30, bride φ 42 × 6, quatre lamages 4,5 / 8 × 4,4 sur
   // φ 32) ; un ressort, entre la douille et une bague d'arrêt DIN 705 (φ 12 / 22 × 12), la pousse vers la feuille ; une seconde bague la retient en haut. Un écrou moleté serre le porte-mine.
   // Le stylo à bague orange est l'outil : il écrit sur la feuille. Montage déduit ; seules les cotes de la douille et des bagues sont au catalogue.
-  const ps = at(new THREE.Group(), R.L2, 0, 0), zf = z2 + 10, zc = zf + 6 + 2.5, zb = 118; j2.add(ps);
+  const ps = at(new THREE.Group(), R.L2, 0, 0), zf = z2 + 10, zc = zf + 6 + 2.5, zb = 118; j2.add(ps); ps.userData.outil = true;
   const bague = (u, z) => u.tour([[6.02, z], [11, z, 0.8], [11, z + 12, 0.8], [6.02, z + 12]], { n: 28 });
   const joints = at(usine('lmf12uu-joints', M.rubber, u => { [0.4, 28.4].forEach(z => u.tour([[6.1, z], [8.9, z], [8.9, z + 1.2], [6.1, z + 1.2]], { n: 28 })); }), 0, 0, zf - 24), lmf = usine('lmf12uu', M.metal, u => { u.plaque(cercle(0, 0, 21, 48), 6, { z: 24, c: 0.5, trous: [{ x: 0, y: 0, r: 8.9, n: 28 }, ...polaire(16, [45, 135, 225, 315]).map(([x, y]) => ({ x, y, r: 2.25, R: 4, h: 4.4 }))] }); u.tour([[8.9, 0], [10.5, 0, 0.6], [10.5, 24], [8.9, 24]], { n: 40 }); });
   lmf.userData.coupe = joints.userData.coupe = 'pose';
@@ -4185,20 +4185,35 @@ function releaseBody(R, old) {
   if (old.own.geos) old.own.geos.forEach(g => free(g, () => true));
   chauffeJeter(jet);
 }
-// Reconstruit le modèle 3D du robot avec ses dimensions actuelles (R.Rb…) : appelé quand l'étudiant change un paramètre (applyParams).
-// Le nouveau modèle est construit AVANT de libérer l'ancien : si la construction échouait, la scène ne serait pas laissée vide.
 // Fantôme d'un robot (l'autre posture qui atteint la même cible) : un second corps d'une seule matière, construit quand il doit se montrer. Mêmes
 // géométries que le corps (cache GEO, ou celles de cette construction : R.own.geos).
 function robotFantome(R) {
   if (R.ghost) return R.ghost;
   const g0 = geoScope; geoScope = R.own.geos;
   try { R.ghost = BUILD[R.id](T.G, kit(R, false)); } finally { geoScope = g0; }
-  // Seules les pièces mobiles : le socle du fantôme, à la même place que le vrai, le teintait en bleu
-  R.ghost.root.traverse(o => { if (!o.isMesh) return; let p = o; while (p && p.userData.seg === undefined) p = p.parent; if (!p || p.userData.seg < 1) o.layers.disableAll(); });
+  // Ses pièces par segment, pour ne montrer que ce qui change de place (fantomeSync) ; le stylo du 2R (userData.outil), rond et toujours sur la cible, ne se montre jamais
+  const segs = new Map(); R.ghost.segs = segs;
+  R.ghost.root.traverse(o => {
+    if (!o.isMesh) return; let p = o, outil = false; while (p && p.userData.seg === undefined) { outil = outil || !!p.userData.outil; p = p.parent; }
+    if (outil || !p) o.layers.disableAll(); else if (segs.has(p)) segs.get(p).push(o); else segs.set(p, [o]);
+  });
   if (R.ghost.tool && R.body.toolK !== undefined) R.ghost.tool(R.body.toolK);
   if (R.ghost.grip) R.ghost.grip(R.gripV);
   R.g3.add(R.ghost.root); return R.ghost;
 }
+// À chaque image : le fantôme à sa posture (R.ghostQ). Un segment à la même place dans les deux postures (le socle ; la tige et la pince du SCARA ; le bras du 6 axes quand seul le poignet
+// se retourne) ne se montre pas : exactement sur le vrai, il le teinterait en bleu. Comparé à la posture commandée (R.q), une fois par posture.
+function fantomeSync(R) {
+  if (R.ghost) R.ghost.root.visible = !!R.ghostQ; if (!R.ghostQ) return;
+  const F = robotFantome(R);
+  if (F.vu !== R.ghostQ) {
+    F.vu = R.ghostQ; const places = q => { F.set(q); F.root.updateMatrixWorld(true); return [...F.segs.keys()].map(g => g.matrixWorld.elements.slice()); }, A = places(R.q), B = places(R.ghostQ);
+    [...F.segs.values()].forEach((L, i) => { const pareil = A[i].every((v, k) => Math.abs(v - B[i][k]) < (k < 12 ? 1e-3 : 0.2)); L.forEach(o => { if (pareil) o.layers.disableAll(); else o.layers.set(0); }); });
+  }
+  F.set(R.ghostQ);
+}
+// Reconstruit le modèle 3D du robot avec ses dimensions actuelles (R.Rb…) : appelé quand l'étudiant change un paramètre (applyParams).
+// Le nouveau modèle est construit AVANT de libérer l'ancien : si la construction échouait, la scène ne serait pas laissée vide.
 function rebuildBody(R) {
   if (!T.ok) return;
   const old = { body: R.body, ghost: R.ghost, kit: R.kit, frameBase: R.frameBase, own: R.own };
@@ -5249,7 +5264,7 @@ function syncWk(R, F) {
 }
 // Outils interchangeables des bras plans : stylo (d'origine), buse de colle, ventouse au bout d'un vérin. Rend set(k) et cupZ(z) (hauteur du vérin).
 function planarTools(M, x, pen, parent, live = true, zh = 200, yh = 10) {
-  const g = at(new THREE.Group(), x, 0, 0); parent.add(g);
+  const g = at(new THREE.Group(), x, 0, 0); parent.add(g); g.userData.outil = pen.userData.outil = true;      // sur l'axe de la pointe (robotFantome)
   const PT = pxOutilsPlans(live, M, zh, yh), cup = PT.cup, noz = { glue: PT.glue, paste: PT.paste, spray: PT.spray };
   Object.values(noz).forEach(n => { g.add(fi(n, 'buse_colle')); n.visible = false; }); g.add(fi(cup, 'ventouse')); cup.visible = false;
   return { set(k) { pen.visible = !k || k === 'pen'; Object.keys(noz).forEach(n => { noz[n].visible = n === k; }); cup.visible = k === 'cup'; }, cupZ(z) { cup.position.z = z; }, souffle: cup.userData.ecrase };
@@ -5347,7 +5362,7 @@ function syncScene() {
   hallVis(); hmiSync(R); T.arc.intensity = 0;
   if (R.station && R.station.guard) R.station.guard.visible = !(R.wk && STATION[R.id].wkHide);
   if (R.station) R.station.estop.position.z = R.estop ? 31 : 38;          // champignon enfoncé tant que l'arrêt d'urgence est enclenché
-  if (R.ghost) R.ghost.root.visible = !!R.ghostQ; if (R.ghostQ) robotFantome(R).set(R.ghostQ);
+  fantomeSync(R);
   syncWS(R, F);
   // Bras plans : chaque terme L·cos, L·sin de l'équation est un trait de couleur sur les axes du sol (quand « Le calcul » est ouvert)
   const planar = !!R.planar, terms = planar && calcOpen && !op && level !== 'decouverte';
