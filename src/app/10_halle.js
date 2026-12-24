@@ -220,7 +220,9 @@ function decalV(w, h, mat, uv, nx, ny) { const g = new THREE.PlaneGeometry(w, h)
 // ---------- Halle : sol en béton lissé, murs (soubassement en parpaings peints, bardage), fenêtres hautes, poteaux, plafond en bac acier, rampes LED ----------
 // Taches d'huile sur le béton : brillantes, au bord net et avec leurs gouttes (floues, elles passaient pour l'ombre d'un objet en l'air), hors des cellules et loin des objets posés
 function oilTex() { const [c, x] = mkCanvas(256, 256), r = seeded(41); for (let i = 0; i < 9; i++) { const cx = 70 + r() * 116, cy = 70 + r() * 116, rad = 20 + r() * 60, g = x.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, `rgba(28,24,20,${0.35 + r() * 0.25})`); g.addColorStop(0.9, `rgba(34,30,26,${0.15 + r() * 0.1})`); g.addColorStop(1, 'rgba(34,30,26,0)'); x.fillStyle = g; x.beginPath(); x.ellipse(cx, cy, rad, rad * (0.6 + r() * 0.4), r() * 3, 0, 7); x.fill(); } x.fillStyle = 'rgba(30,26,22,0.4)'; for (let i = 0; i < 26; i++) { const a = r() * 6.3, d = 60 + r() * 62; x.beginPath(); x.arc(128 + d * Math.cos(a), 128 + d * Math.sin(a), 0.8 + r() * r() * 4, 0, 7); x.fill(); } return canvasTex(c, { wrap: false }); }
-// Arrêt d'urgence du pupitre (cliquable) : le robot s'arrête sur place, la colonne lumineuse et l'écran passent au rouge ; un second clic le réarme
+// Arrêt d'urgence du pupitre (cliquable) : le robot s'arrête sur place, la colonne lumineuse et l'écran passent au rouge ; un second clic, ou « Réarmer » dans l'alerte, le réarme.
+// Enclenché, il passe avant tout le reste : R.estop bloque les programmes, les trajectoires, et aussi tous les gestes à la main (télécommande, curseurs, poignée, pilotage en vitesse, outil).
+const AU_TXT = '<b>Arrêt d’urgence enclenché.</b> Le robot ne bouge plus, ni à la main ni par programme.';
 function estopToggle(R) {
   R.estop = !R.estop;
   // Le réarmement permet la remise en marche, il ne la provoque pas : arc, colle, peinture et visseuse sont coupés. Pince et ventouse tiennent leur pièce.

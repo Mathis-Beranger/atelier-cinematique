@@ -38,6 +38,7 @@ function padF(R) {
 }
 // Un pas cartésien : translation dp (base, mm) puis rotation de ang (°) autour de l'axe ax (base), centrée sur l'outil ou sur pivot. Rend null, ou la raison du refus.
 function padMove(R, dp, ax, ang, pivot) {
+  if (R.estop) return AU_TXT;
   fbHand('x');
   if (playing) return 'Programme en cours.';
   if (R.mode !== 'op') { setMode(R, 'op'); if (R.mode !== 'op') return R.err || 'Posture impossible.'; }
@@ -59,6 +60,7 @@ function padMove(R, dp, ax, ang, pivot) {
   R.q = res.q; R.target = tg; R.err = null; R.msg = null; return null;
 }
 function padJoint(R, i, dv) {
+  if (R.estop) return AU_TXT;
   fbHand('q');
   const J = R.joints[i], v0 = R.q[i], v1 = clamp(v0 + dv, J.min, J.max), u = J.unit === '°' ? '°' : ' mm';
   if (Math.abs(v1 - v0) < 1e-9) return `${J.label} en butée (${fr(dv > 0 ? J.max : J.min, 0)}${u}).`;
@@ -66,12 +68,13 @@ function padJoint(R, i, dv) {
   cibleSuit(R);
   R.msg = null; return Math.abs(v1 - (v0 + dv)) > 1e-9 ? `${J.label} en butée (${fr(v1, 0)}${u}).` : null;
 }
+const auRefus = R => !!R.estop && (padSay(AU_TXT, 'bad', true), refresh(), true);      // arrêt d'urgence (10_halle.js)
 function padMark(R) { if (!R.undo) { R.undo = []; R.redo = []; } const top = R.undo[R.undo.length - 1]; if (!top || !pdSame(top, R.q)) { R.undo.push(R.q.slice()); if (R.undo.length > 80) R.undo.shift(); } R.redo.length = 0; }
 const padCanUndo = R => !!(R.undo && R.undo.some(s => !pdSame(s, R.q)));
 function padSetQ(R, q) { tryQ(R, Q => { q.forEach((v, i) => { Q[i] = v; }); }); cibleSuit(R); R.err = null; R.msg = null; }
-function padUndo() { const R = cur; if (playing) return; if (!R.undo) { R.undo = []; R.redo = []; } let s; while ((s = R.undo.pop()) && pdSame(s, R.q)); if (!s) padSay('Rien à annuler.'); else { R.redo.push(R.q.slice()); padSetQ(R, s); padSay('Déplacement annulé.'); } refresh(); }
-function padRedo() { const R = cur; if (playing || !R.redo || !R.redo.length) return; const s = R.redo.pop(); R.undo.push(R.q.slice()); padSetQ(R, s); padSay('Déplacement refait.'); refresh(); }
-function padHome() { const R = cur; if (playing) return; padMark(R); padSetQ(R, R.q0); padSay('Retour à la posture de départ.'); refresh(); }
+function padUndo() { const R = cur; if (playing || auRefus(R)) return; if (!R.undo) { R.undo = []; R.redo = []; } let s; while ((s = R.undo.pop()) && pdSame(s, R.q)); if (!s) padSay('Rien à annuler.'); else { R.redo.push(R.q.slice()); padSetQ(R, s); padSay('Déplacement annulé.'); } refresh(); }
+function padRedo() { const R = cur; if (playing || !R.redo || !R.redo.length || auRefus(R)) return; const s = R.redo.pop(); R.undo.push(R.q.slice()); padSetQ(R, s); padSay('Déplacement refait.'); refresh(); }
+function padHome() { const R = cur; if (playing || auRefus(R)) return; padMark(R); padSetQ(R, R.q0); padSay('Retour à la posture de départ.'); refresh(); }
 function padRec(R) {
   if (playing) return; const P = progOf(R), n = P.length; prgAdd(R, 'J');
   if (P.length > n) padSay(`<b>${P[P.length - 1].p.name}</b> ajouté au programme (MoveJ).`, 'ok'); else padSay(R.prgMsg ? R.prgMsg.text : 'Point non enregistré.', 'bad');
@@ -119,7 +122,7 @@ function padStep(dt) {
   const mask = pdRots(R); vr = vr.map((v, i) => v * mask[i]); if (pdIs2D(R)) vt[2] = 0;
   const any = PD.frame === 'axes' ? Math.abs(jv) > 1e-3 : vt.some(v => Math.abs(v) > 1e-3) || vr.some(v => Math.abs(v) > 1e-3);
   if (!any) { PD.moving = false; return; }
-  if (!PD.moving) { PD.moving = true; padMark(R); }
+  if (!PD.moving) { PD.moving = true; if (!R.estop) padMark(R); }
   let err;
   if (PD.frame === 'axes') {
     const i = h && h.j !== undefined ? h.j : PD.hotJ, J = R.joints[i], vm = Math.min(R.vmax ? R.vmax[i] : 90, J.unit === '°' ? 60 : 150) * PD.speed;
@@ -300,7 +303,7 @@ function gzMeasure(D, h) {
   const w = h.clone().sub(D.p0); return Math.atan2(w.dot(D.v), w.dot(D.u)) / DEG;
 }
 function gzDown(e) {
-  if (!T.ok || playing || e.button !== 0) return;
+  if (!T.ok || playing || cur.estop || e.button !== 0) return;
   const picks = gzPicks(); if (!picks.length) return;
   const ray = gzRay(e), hit = ray.intersectObjects(picks, false)[0]; if (!hit) return;
   e.stopImmediatePropagation(); e.preventDefault();

@@ -31,7 +31,7 @@
 .sg-f{font-size:12px;font-variant-numeric:tabular-nums;line-height:1.35} .sg-f b{color:var(--ink)}
 .essais b{font-size:13.5px} .essais span{font-size:12px;opacity:.75}
 .essais button:disabled{opacity:.5}
-#alerts .pill{max-width:600px;font-size:14px;font-weight:600;padding:9px 18px;box-shadow:var(--lift2)}
+#alerts .pill .link{pointer-events:auto;margin-left:6px;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px} #alerts .pill{max-width:600px;font-size:14px;font-weight:600;padding:9px 18px;box-shadow:var(--lift2)}
 
 /* Cartes du bandeau */
 .bcard{min-width:0;min-height:0;border-radius:22px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;overflow:hidden}

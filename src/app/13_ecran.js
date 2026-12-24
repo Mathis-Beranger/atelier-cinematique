@@ -124,7 +124,7 @@ function solveBord(R) {
 // Un geste manuel : l'essai en cours n'est plus « en cours », la file des mouvements enchaînés est vidée
 function bdGeste() { essaiCur = null; BD.next = []; }
 function bdAxis(R, sp, i, v) {
-  if (playing) return;
+  if (playing || R.estop) return;
   bdGeste();
   if (sp === 'u') { mienSet(R, i, v); return; }
   UI.agi = true; fbHand(sp === 'q' ? 'q' : 'x');
@@ -216,7 +216,7 @@ const ESSAIS = {
   ],
 };
 function essaiGo(i) {
-  const R = cur, E = ESSAIS[R.id][i]; if (!E || playing) return;
+  const R = cur, E = ESSAIS[R.id][i]; if (!E || playing || R.estop) return;
   BD.next = []; NULLRUN = null; JOG.dir = null; R.msg = null; R.err = null;
   E.go(R); essaiCur = i; guideMark('essai'); refresh();
 }
@@ -247,7 +247,7 @@ function zoomer(k) {
 }
 function robotReset(R) {
   if (playing) return;
-  BD.next = []; essaiCur = null; NULLRUN = null; JOG.dir = null;
+  BD.next = []; essaiCur = null; NULLRUN = null; JOG.dir = null; R.estop = false;
   if (R.wk) wkReset(R);
   else { bdGoQ(R, R.q0); abDefaut(R, true); R.traces = []; bdTrClear(R); }
   R.err = null; R.msg = null; R.hitStop = null;
@@ -255,7 +255,7 @@ function robotReset(R) {
 function bdTrClear(R) { R.traces = R.traces.filter(t => t.kind === 'P'); rebuildTraces(R); clearInk(); gestClear(R); }
 // « Voir l'idée sur le robot » : deux points consécutifs du programme exemple de l'atelier, joués en MoveL, en MoveJ ou les deux
 function ideaRun(R) {
-  const W = R.wk; if (!W || playing || !W.def.idea) return;
+  const W = R.wk; if (!W || playing || R.estop || !W.def.idea) return;
   let D; try { D = W.def.demo(R, W); } catch (e) { D = null; }
   if (!D || D.err) return;
   const L = D.lines, k = W.def.ideaK || 'L', pts = L.map((l, i) => l.p ? i : -1).filter(i => i >= 0);
@@ -343,7 +343,7 @@ function calcSync(R) {
 function bandSync(R) {
   bandBuild(R); outilBuild(R); abDefaut(R);
   const wk = R.id + (R.wk ? R.wk.def.id : ''); if (BD.wk !== wk) { BD.wk = wk; essaiCur = null; BD.next = []; BD.es = ''; }      // atelier ouvert ou fermé : plus d'essai en cours
-  const f = fkSafe(R, R.q), op = R.mode === 'op', busy = !!playing, xv = op ? R.target : f.op, si = singInfo(R, R.q);
+  const f = fkSafe(R, R.q), op = R.mode === 'op', busy = !!playing || !!R.estop, xv = op ? R.target : f.op, si = singInfo(R, R.q);
   R.joints.forEach((J, i) => { const p = (R.q[i] - J.min) / (J.max - J.min); bdSet('q', i, J, R.q[i], busy, p < 0.03 || p > 0.97 ? 'butée' : si.tags[i], PD.hov === i || !op && UI.qi === i); });
   const rn = repNom(R), xon = i => op && UI.agi && UI.xk === i;
   if (rn === 'base') { R.ops.forEach((J, i) => bdSet('x', i, J, xv[i], busy, '', xon(i))); if (R.redundant) bdSet('p', 0, PHI_J, wrap180(f.op[2]), busy, '', false); }

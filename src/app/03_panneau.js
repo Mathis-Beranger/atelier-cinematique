@@ -154,10 +154,11 @@ desk.addEventListener('input', e => {
   if (t.dataset.law) { if (t.type === 'range') setLaw(t.dataset.law, +t.value, t); return; }
   if (t.id === 'law-D') { const v = parseFloat(t.value); if (Number.isFinite(v) && v > 0) { LAWS[lawKind === 'J' ? 'dJ' : 'dL'] = v; lawSave(); refresh(); } return; }
   if (t.id === 'cutz') { cur.cut = +t.value; refresh(); return; }
-  if (t.id === 'phi') { if (!playing) { NULLRUN = null; setPhi(cur, +t.value); refresh(); } return; }
+  if (t.id === 'phi') { if (!playing && !cur.estop) { NULLRUN = null; setPhi(cur, +t.value); refresh(); } return; }
   if (t.id === 'jogv') { JOG.v = +t.value; refresh(); return; }
   if (t.id === 'jlam') { JOG.lam = +t.value; refresh(); return; }
   if (t.type !== 'range' || playing) return;
+  if (cur.estop) { refresh(); return; }                    // le curseur revient où est le robot
   const i = +t.closest('.row').dataset.i;
   fbHand(cur.mode === 'joint' ? 'q' : 'x');
   if (cur.mode === 'joint') { tryQ(cur, q => { q[i] = +t.value; }); hot = i; } else { cur.target[i] = +t.value; solveCurrent(cur); }
@@ -192,6 +193,7 @@ desk.addEventListener('click', e => {
   if (b.dataset.prof) { profile = b.dataset.prof; refresh(); return; }
   if (b.dataset.lk) { lawKind = b.dataset.lk; refresh(); return; }
   if (b.id === 'law-reset') { LAWK.forEach(([k]) => { delete LAWS[k]; }); lawSave(); refresh(); return; }
+  if (R.estop && (b.id === 'optbtn' || b.id === 'gripbtn' || b.dataset.pgo !== undefined || b.classList.contains('chip') && b.dataset.key)) { auRefus(R); return; }
   if (b.id === 'optbtn') { const L = limitsInfo(R, R.q); JOG.dir = null; NULLRUN = { R, xy: R.fk(R.q).op.slice(0, 2), t: 0, H0: L.H, m0: L.marge }; R.redMsg = null; R.msg = null; refresh(); return; }
   if (b.dataset.level) { level = b.dataset.level; memoriser('atelier2-level', level); refresh(); return; }
   if (b.id === 'cv-live' || b.id === 'cv-cmp') { chartMode = b.id === 'cv-live' ? 'live' : 'compare'; refresh(); return; }
@@ -212,12 +214,13 @@ function qpApply(e) {
   const R = cur, r = cv.getBoundingClientRect(), m = cMap(r.width, r.height), [a, b] = m.from(e.clientX - r.left, e.clientY - r.top), J = R.joints;
   fbHand('q'); tryQ(R, q => { q[0] = clamp(Math.round(a * 2) / 2, J[0].min, J[0].max); q[1] = clamp(Math.round(b * 2) / 2, J[1].min, J[1].max); }); R.msg = null; refresh();
 }
-desk.addEventListener('pointerdown', e => { if (e.target.id !== 'cvC' || playing || !hasQP(cur)) return; e.preventDefault(); qpDrag = true; setMode(cur, 'joint'); qpApply(e); });
+desk.addEventListener('pointerdown', e => { if (e.target.id !== 'cvC' || playing || cur.estop || !hasQP(cur)) return; e.preventDefault(); qpDrag = true; setMode(cur, 'joint'); qpApply(e); });
 window.addEventListener('pointermove', e => { if (qpDrag) qpApply(e); });
 // Flèches du pilotage en vitesse : l'outil avance tant qu'on appuie (souris, doigt, ou Entrée / Espace au clavier)
 const jogDirOf = b => /,/.test(b.dataset.jd) ? b.dataset.jd.split(',').map(Number) : b.dataset.jd;
 desk.addEventListener('pointerdown', e => { const b = e.target.closest('[data-jd]'); if (!b || b.disabled || playing) return; e.preventDefault(); NULLRUN = null; JOG.dir = jogDirOf(b); JOG.info = null; refresh(); });
 desk.addEventListener('keydown', e => { const b = e.target.closest && e.target.closest('[data-jd]'); if (b && !b.disabled && !playing && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (!e.repeat) { NULLRUN = null; JOG.dir = jogDirOf(b); refresh(); } } });
+$('alerts').addEventListener('click', e => { if (e.target.closest('[data-rearme]') && cur.estop) estopToggle(cur); });
 const jogStop = () => { if (JOG.dir) { JOG.dir = null; refresh(); } };
 ['pointerup', 'pointercancel', 'blur'].forEach(ev => window.addEventListener(ev, jogStop)); desk.addEventListener('keyup', e => { if (e.target.closest && e.target.closest('[data-jd]')) jogStop(); });
 window.addEventListener('pointerup', () => { qpDrag = false; });
@@ -258,6 +261,7 @@ function refresh() {
     syncMotionUI(R); syncParamUI(R); syncLawUI(R);
   }
   const pills = [], W0 = R.wk;
+  if (R.estop) pills.push(`<div class="pill bad">${AU_TXT} <button type="button" class="link" data-rearme>Réarmer</button></div>`);
   if (R.hitStop && R.hitStop.q.some((v, k) => Math.abs(v - R.q[k]) > 1e-6)) R.hitStop = null;
   if (!playing) { R.hit = null; if (W0 && !R.hitStop) { const m = collideAt(R, W0, W0.objs, R.q, W0.objs.findIndex(o => o.held)); if (m) R.hit = { msg: m, p: HIT_P && HIT_P.slice() }; } }
   const HH = W0 ? R.hitStop || R.hit : null;

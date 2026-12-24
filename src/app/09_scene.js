@@ -5562,7 +5562,7 @@ function bindHandle(cv) {
   };
   const planeAt = p => { if (cur.floorTool) plane.set(new THREE.Vector3(0, 0, 1), 0); else plane.setFromNormalAndCoplanarPoint(T.camera.getWorldDirection(tmp).clone(), p); };
   cv.addEventListener('pointerdown', e => {
-    if (!T.ok || playing || e.button !== 0) return;
+    if (!T.ok || playing || cur.estop || e.button !== 0) return;
     const ab = abNear(cv, e), dt = nearD(e);
     if (ab.k >= 0 && ab.d <= dt) {                                // A ou B, s'il est plus près que l'outil
       e.stopImmediatePropagation(); e.preventDefault(); drag = true; FB.ab = ab.k; FB.abBad = false; T.controls.enabled = false; cv.setPointerCapture(e.pointerId);

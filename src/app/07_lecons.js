@@ -526,7 +526,7 @@ function revSuite(R) { const m = revM(); if (m) { REV.file.shift(); if (!revJust
 // A et B à leur place, pièce du SCARA sur son porte-pièces. L'aspect (Robot, Écorché, Schéma) et ce que montre le panneau Montrer restent au choix de l'élève.
 function msScene(R) {
   if (playing && playing.R === R) playing = null;
-  BD.next = []; essaiCur = null; NULLRUN = null; JOG.dir = null; hot = null; hoverCfg = null;
+  BD.next = []; essaiCur = null; NULLRUN = null; JOG.dir = null; hot = null; hoverCfg = null; R.estop = false;
   if (R.mode !== 'joint') setMode(R, 'joint');
   poserQ(R, R.q0); R.msg = R.redMsg = R.hitStop = R.gripMsg = null;
   abDefaut(R, true); bdTrClear(R);

@@ -209,3 +209,21 @@ TESTS_ECRAN.push(add => {
   }
   add('Postes : les quinze se dessinent, chaque pièce a une forme', n === 15 && !faux.length, faux.length ? [...new Set(faux)].slice(0, 4).join(' ; ') : n + ' postes');
 });
+// Arrêt d'urgence enclenché : aucun geste ne bouge le robot ni l'outil ; « Réarmer » rend la main (?test)
+TESTS_ECRAN.push(add => {
+  const e0 = UI.ecran, r0 = cur.id, J0 = [PD.frame, PD.hold], ko = [];
+  try {
+    ROBOTS.forEach(R => {
+      selectRobot(R.id); ecranSet('piloter'); if (R.wk) wkClose(R); playing = null; R.estop = false; poserQ(R, R.q0); setMode(R, 'joint'); refresh();
+      const q0 = R.q.slice(), g0 = R.grip, geste = {
+        'télécommande, axes': () => padJoint(R, 0, 5), 'télécommande, base': () => padMove(R, [5, 0, 0], null, 0), 'bouton tenu': () => { PD.frame = 'axes'; PD.hold = { j: 0, s: 1 }; padStep(0.2); PD.hold = null; }, 'départ': () => padHome(),
+        curseur: () => bdAxis(R, 'q', 0, R.q[0] + 5), 'placer l’outil': () => bdAxis(R, 'x', 0, 10), essai: () => essaiGo(0), 'jog en vitesse': () => { JOG.dir = [1, 0]; stepMotion(0.1); JOG.dir = null; }, pince: () => { const b = $('gripbtn'); if (b) b.click(); },
+      };
+      poserQ(R, R.q0.map((v, i) => i ? v : v + 3)); const q = R.q.slice(); estopToggle(R);
+      Object.entries(geste).forEach(([n, f]) => { f(); playing = null; if (R.q.some((v, i) => Math.abs(v - q[i]) > 1e-9) || R.grip !== g0) { ko.push(R.name + ' : ' + n); poserQ(R, q); R.grip = g0; } });
+      refresh(); const b = $('alerts').querySelector('[data-rearme]'), bloque = qsa('#bc-q .regle2').every(c => c.disabled); if (!b || !bloque) ko.push(R.name + ' : sans alerte, ou curseurs libres'); if (b) b.click();
+      bdAxis(R, 'q', 0, q0[0] + 4); if (R.estop || Math.abs(R.q[0] - q0[0] - 4) > 1e-6) ko.push(R.name + ' : « Réarmer » ne rend pas la main'); poserQ(R, q0);
+    });
+    add('Arrêt d’urgence : aucun geste à la main ne bouge le robot ni l’outil', !ko.length, ko.slice(0, 4).join(' ; ') || '9 gestes sur cinq robots');
+  } finally { playing = null; [PD.frame, PD.hold] = J0; ROBOTS.forEach(R => { R.estop = false; R.prgMsg = null; }); PD.msg = null; selectRobot(r0); ecranSet(e0); refresh(); }
+});

@@ -39,7 +39,7 @@ function cbQ(m, t) {
 const cbRang = (m, t) => clamp(Math.round(t / (m.T || 1) * (m.law.samples.length - 1)), 0, m.law.samples.length - 1);
 // Le curseur de temps : le robot prend la posture de la loi à l'instant t du mouvement choisi
 function cbVa(R, t) {
-  if (playing) return; cbCalc(R); const m = CB[CB.sel]; if (!m || !m.law) return;
+  if (playing || R.estop) return; cbCalc(R); const m = CB[CB.sel]; if (!m || !m.law) return;
   bdGeste(); CB.t = clamp(t, 0, m.T); if (R.mode !== 'joint') setMode(R, 'joint');
   R.q = cbQ(m, CB.t); R.qv = null; R.err = null; R.msg = null;
 }

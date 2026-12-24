@@ -41,7 +41,7 @@ function nullStep(R, dt) {
 // Une image de mouvement commandé (pilotage en vitesse ou mouvement interne) : rend vrai s'il y en a eu un
 function stepMotion(dt) {
   const R = cur, jog = JOG.dir && R.jog, nul = NULLRUN && NULLRUN.R === R;
-  if (playing || !(jog || nul) || !(dt > 0)) return false;
+  if (playing || R.estop || !(jog || nul) || !(dt > 0)) return false;
   if (jog) jogStep(R, dt); else nullStep(R, dt);
   R.err = null; if (R.mode === 'op') { R.target = R.fk(R.q).op.slice(); R.cfg = R.detectCfg(R.q); }
   refresh(); return true;
