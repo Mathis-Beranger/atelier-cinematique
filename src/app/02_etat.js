@@ -67,8 +67,16 @@ function memSecours() {
   if ($('secours')) return; const effacer = () => { try { Object.keys(localStorage).filter(k => k.startsWith('atelier2-')).forEach(k => localStorage.removeItem(k)); } catch (e) {} location.reload(); };
   memPhrase('secours', '<b>L’atelier n’a pas pu démarrer.</b> Recharge la page. Si ça ne suffit pas, efface ce qui est gardé : réglages, programmes et leçons.', [['Recharger', () => location.reload()], ['Tout effacer', effacer]]);
 }
-// Le travail de l'élève, clé par clé. Les tables (WK_DONE, PRG_MEM, MSF, MSR, R.uframe) sont dans les fichiers qui s'en servent ; rien n'est lu ici avant elles.
+// Le travail de l'élève, clé par clé. Les tables (WK_DONE, WK_COMMENT, PRG_MEM, MSF, MSR, MSN, R.uframe) sont dans les fichiers qui s'en servent ; rien n'est lu ici avant elles.
 const MEM_POSTES = { n: 1, net: v => memGarde(v, l => Array.isArray(l) ? l.filter(x => typeof x === 'string') : undefined), lit: () => WK_DONE, pose: v => { Object.keys(WK_DONE).forEach(k => delete WK_DONE[k]); Object.assign(WK_DONE, memCopie(v)); } };
+// Comment chaque poste a été réussi (WK_COMMENT, 08_pupitre.js), à part : la liste des postes réussis garde sa forme. Un poste réussi avant ce relevé n'y est pas : il reste « Réussi »
+const MEM_COMMENT = {
+  n: 2, lit: () => WK_COMMENT, pose: v => { Object.keys(WK_COMMENT).forEach(k => delete WK_COMMENT[k]); Object.assign(WK_COMMENT, memCopie(v)); },
+  net: v => memGarde(v, o => memObjet(o) ? memGarde(o, x => {
+    if (!memObjet(x) || x.e !== 0 && x.e !== 1) return undefined; const l = Array.isArray(x.l) ? x.l.filter(L => memObjet(L) && (/^[GO]$/.test(L.k) || /^[JL]$/.test(L.k) && /^P\d{1,4}$/.test(L.nom) && Array.isArray(L.x) && L.x.every(Number.isFinite))) : null;
+    return { e: x.e, ...(x.m ? { m: 1 } : {}), ...(x.T > 0 && Number.isFinite(x.T) ? { T: x.T } : {}), ...(l && l.length && l.length === x.l.length ? { l } : {}) };      // une ligne illisible : plutôt pas de programme qu'un programme à trous
+  }) : undefined),
+};
 const MEM_PROGS = {
   n: 2, net: v => memGarde(v, P => memObjet(P) ? memGarde(P, M => memObjet(M) && Array.isArray(M.l) ? M : undefined) : undefined), lit: () => PRG_MEM,
   // Programmes changés ailleurs : relus à leur prochain affichage (prgLire) ; « Annuler » revient à ce que cet onglet montrait

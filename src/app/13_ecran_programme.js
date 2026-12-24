@@ -9,7 +9,7 @@ const PG_PHRASE = PHRASES.programme.slice();
 function pgPhrase(R) {
   const W = R.wk, P = playing && playing.R === R && playing.prog ? progOf(R) : null, i = R.prgCur;
   if (P && i >= 0 && P[i]) return ['<span class="' + (P[i].k === 'J' ? 'cq' : P[i].k === 'L' ? 'cx' : '') + '">Ligne ' + (i + 1) + ' sur ' + P.length + '</span>', lineText(R, P[i])];
-  if (W) return [W.def.title, W.done ? 'Poste réussi. Change un point ou la vitesse pour gagner du temps de cycle.' : W.def.short];
+  if (W) return [W.def.title, W.done ? wkEx(R, W.def.id) ? 'Réussi avec l’exemple. Essaie maintenant avec ton propre programme.' : 'Poste réussi. Change un point ou la vitesse pour gagner du temps de cycle.' : W.def.short];
   return prgShow ? ['Programme sans poste', 'Place le robot, puis ajoute un point : MoveJ ou MoveL.'] : PG_PHRASE.slice();
 }
 // « Commence ici » : à côté du premier poste, tant qu'aucun n'a été ouvert

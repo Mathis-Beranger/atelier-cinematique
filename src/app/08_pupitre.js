@@ -8,6 +8,10 @@ ROBOTS.forEach(R => Object.assign(R, { progs: {}, ptN: {}, tab: 'wk', wk: null, 
 R2.tool0 = R3.tool0 = 'pen'; SCARA.tool0 = R6.tool0 = 'grip'; DELTA.tool0 = null;
 [R2, R3, R6, DELTA].forEach(R => { R.grip = 0; R.gripV = 0; });
 const WK_DONE = memTravail('atelier2-wk', MEM_POSTES);
+// Comment chaque poste a été réussi, par robot et par poste ('atelier2-wk-comment') : e, 1 avec le programme exemple joué tel quel, 0 autrement ; T, la durée du meilleur cycle (s) ;
+// l, le programme de l'élève ({ k, nom, x : pose de l'outil }) ; m, 1 si le poste a été fini à la main, sans programme. Sans rien ici, un poste réussi reste « Réussi ».
+const WK_COMMENT = memTravail('atelier2-wk-comment', MEM_COMMENT);
+const wkComment = (R, id) => (WK_COMMENT[R.id] || {})[id] || null, wkFait = (R, id) => (WK_DONE[R.id] || []).includes(id), wkEx = (R, id) => wkFait(R, id) && !!(wkComment(R, id) || {}).e;
 const pkey = R => R.wk ? R.wk.def.id : 'libre';
 const progOf = R => { const k = pkey(R); return R.progs[k] || (R.progs[k] = prgLire(R, k)); };
 // Programmes de l'élève, gardés au rechargement ('atelier2-prog') : par robot et par contexte, le nombre de points déjà nommés (n) et les lignes (l : action, posture et nom du point).
@@ -143,7 +147,7 @@ function screwDo(W, i) { W.scr.push(i); W.scrT[i] = -1; }         // scrT : temp
 function outilCmd(R, duree = 0.32) { R.dip = -1; R.dipD = duree; R.cmdT = 0; }
 function gripCmd(R, on) {
   R.grip = on ? 1 : 0; outilCmd(R); R.gripMsg = null; R.gripFx = null;
-  const W = R.wk, tk = toolOf(R); if (!W || TRACE[tk]) return;
+  const W = R.wk, tk = toolOf(R); if (W) W.par |= 4; if (!W || TRACE[tk]) return;
   if (tk === 'screw') { if (on) { const f = screwFind(R, W, R.q, W.scr); if (f.i >= 0) screwDo(W, f.i); else R.gripMsg = `Rien à visser : ${f.why}`; } return; }
   if (tk !== 'grip') { gripEffect(R, on); return; }
   // Pince : la pièce n'est prise ou lâchée qu'à la fin de la course (gripFin) ; « rien de saisi » se dit tout de suite
@@ -164,10 +168,29 @@ function gripFin(R) {
 }
 // Pièce lâchée : l'état passe tout de suite à son appui ; l'affichage (syncPieces) la fait rejoindre depuis là où elle était tenue
 function wkDrop(o, rest) { Object.assign(o, rest, { held: false, rel: null }); }
+// Le programme P est-il l'exemple du poste ? Mêmes lignes dans le même ordre, et chaque point à moins de PRG_PAREIL de celui de l'exemple : 2 mm pour la pointe, 2° (ou 2 mm) sur chaque axe.
+// Un point repris à l'œil sur celui de l'exemple tombe dans cet écart (un pixel vaut environ 1,5 mm en vue de dessus), et le geste reste le même. Un programme écrit seul n'y tombe pas par hasard :
+// chaque exemple a au moins un point de passage que la mission n'impose pas (dégagement, approche, point de contour du poteau), et il faudrait toutes ses lignes.
+const PRG_PAREIL = 2;
+function prgExemple(R, def, P) {
+  if (!P.length) return false; let D; try { const q = (def.q0 || R.q0).slice(), S = Object.create(R, { q: { value: q, writable: true }, wk: { value: null, writable: true } }); S.wk = wkFresh(def); D = def.demo(S, S.wk); } catch (e) { return false; }      // l'exemple tel que « Programme exemple » le chargerait, sans toucher au robot
+  const pres = (a, b) => dist(a.tip, b.tip) < PRG_PAREIL && a.q.every((v, i) => Math.abs(R.joints[i].R ? wrap180(v - b.q[i]) : v - b.q[i]) < PRG_PAREIL);
+  return !D.err && D.lines.length === P.length && P.every((L, i) => L.k === D.lines[i].k && (!L.p || pres(L.p, D.lines[i].p)));
+}
+// Poste réussi (objectifs tous atteints) : ce qui l'a fait. W.par, depuis que les pièces ont été remises : 1, l'exemple a tourné ; 2, un autre programme ; 4, un geste à la main depuis le dernier programme.
+// Tant que l'exemple a laissé ses pièces ou sa colle, la réussite reste la sienne. Réussi une fois sans lui, le poste ne redevient jamais « avec l'exemple » ; le meilleur temps est gardé.
+function wkNote(R, W) {
+  const id = W.def.id, a = wkComment(R, id), e = W.par & 1; if (e && wkFait(R, id) && !(a && a.e)) return;
+  const n = { e }, main = W.par & 4 || !(W.par & 3); if (main) n.m = 1; else if (W.ran && W.ran.ok) n.T = +W.ran.T.toFixed(2);
+  if (!e && W.par & 2) n.l = progOf(R).map(L => L.p ? { k: L.k, nom: L.p.name, x: L.p.op.map(v => +v.toFixed(1)) } : { k: L.k });
+  if (a && a.e === e && (a.T <= (n.T || Infinity) || memPareil(a, n))) return;
+  (WK_COMMENT[R.id] = WK_COMMENT[R.id] || {})[id] = n; memSave('atelier2-wk-comment');
+}
 function runProg(R) {
   if (R.estop) { R.prgMsg = { bad: true, text: '<b>Arrêt d’urgence enclenché</b> : choisis « Réarmer » dans l’alerte, ou appuie de nouveau sur le bouton rouge.' }; refresh(); return; }
   const P = progOf(R);
   if (!P.length) { R.prgMsg = { bad: true, text: 'Le programme est vide.' }; refresh(); return; }
+  if (R.wk) R.wk.par = R.wk.par & 3 | (prgExemple(R, R.wk.def, P) ? 1 : 2);
   const c = compileProg(R, P), law = progLaw(R, c.steps, profile), qs = [R.q.slice()];
   const d = P.map(() => 0); for (let j = 1; j < law.samples.length; j++) { const sj = law.samples[j]; if (sj.li >= 0 && sj.li < d.length) d[sj.li] += sj.t - law.samples[j - 1].t; }
   R.prgChrono = { key: pkey(R) + ':' + R.prgVer, T: law.T, d, bad: c.fail ? c.fail.li : -1, prof: profile };
@@ -232,7 +255,7 @@ function prgDone(R, tr) {
 }
 
 // ---------- Ateliers : ouvrir, fermer, remettre les pièces, programme exemple ----------
-const wkFresh = def => ({ def, objs: def.objs.map(o => ({ ...o, held: false, rel: null })), bead: [], scr: [], scrT: [], ran: null, done: false, help: false, seenGoals: false });
+const wkFresh = def => ({ def, objs: def.objs.map(o => ({ ...o, held: false, rel: null })), bead: [], scr: [], scrT: [], ran: null, done: false, help: false, seenGoals: false, par: 0, note: null });
 function wkLeave(R) {
   if (playing && playing.R === R) { if (playing.prog) prgStop(R); else { playing.t0 = -1e9; stepPlay(performance.now()); } }      // poste quitté en plein cycle : le programme s'arrête, il ne compte pas comme joué
   JOG.dir = null; NULLRUN = null; R.traces = []; R.A = R.B = null; R.msg = null; R.prgMsg = null; R.gripMsg = null; R.gripFx = null; R.prgCur = -1; R.prgBad = -1;
@@ -254,7 +277,7 @@ function wkClose(R) {
 }
 function wkReset(R) {
   const W = R.wk; if (!W) return; wkLeave(R);
-  W.objs = W.def.objs.map(o => ({ ...o, held: false, rel: null })); W.bead = []; W.scr = []; W.scrT = []; R.hitStop = null; W.ran = null; R.wkRan = null; R.grip = 0; R.gripV = 0;
+  W.objs = W.def.objs.map(o => ({ ...o, held: false, rel: null })); W.bead = []; W.scr = []; W.scrT = []; W.par = 0; R.hitStop = null; W.ran = null; R.wkRan = null; R.grip = 0; R.gripV = 0;
   poserQ(R, W.def.q0 || R.q0);
   beadReload(R);
 }
@@ -268,26 +291,35 @@ function wkDemo(R) {
   R.prgMsg = { text: `<b>Programme exemple chargé</b> : ${D.lines.length} lignes. Exécuter le lance. Ensuite : ↻ remplace un point, × enlève une ligne, un ajout va à la fin. La vitesse est dans Plus › Pupitre complet.${avant ? ' <button type="button" class="link" data-prgundo="">Reprendre mon programme</button>' : ''}` };
   buildPanel(R);
 }
-// Nombre d'ateliers réussis du robot
-const wkCount = R => (WK_DONE[R.id] || []).filter(id => WORKS[R.id].some(d => d.id === id)).length;
+// « Essayer seul », après l'exemple : pièces remises, programme vidé (« Annuler » le rend), et la fiche redevient celle d'un poste à faire, avec son indice
+function wkSeul(R) {
+  const W = R.wk; if (!W || playing) return; const P = progOf(R).length; if (P) prgAvant(R); wkReset(R); W.done = W.help = false;
+  R.progs[pkey(R)] = []; R.ptN[pkey(R)] = 0; R.prgVer++; prgOpen = prgShow = true; prgSave(R);
+  R.prgMsg = { text: `<b>À toi.</b> Place le robot, puis ajoute un point : MoveJ ou MoveL. Bloqué ? L’indice est dans la fiche.${P ? ' <button type="button" class="link" data-prgundo="">Reprendre l’exemple</button>' : ''}` };
+  buildPanel(R);
+}
+// Nombre d'ateliers réussis du robot, et la phrase du compteur
+const wkCount = R => (WK_DONE[R.id] || []).filter(id => WORKS[R.id].some(d => d.id === id)).length, wkCountEx = R => WORKS[R.id].filter(d => wkEx(R, d.id)).length;
+const wkCompte = R => { const n = wkCount(R), x = wkCountEx(R); return `${n} sur ${WORKS[R.id].length} réussis${x ? `, dont ${x} avec l’exemple` : ''}`; };
 // La fiche de gauche de l'écran Programme : les trois postes du robot, ou le poste ouvert (mission, idée clé, objectifs). Mise en forme : 21_programme.css.
 const PG_COCHE = '<svg aria-hidden="true" width="13" height="13" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 9.6l3.7 3.7 7.2-8"/></svg>';
 function wkHTML(R, goals) {
-  const W = R.wk, list = WORKS[R.id], done = WK_DONE[R.id] || [], nd = list.filter(d => done.includes(d.id)).length;
-  if (!W) return `<div class="tete"><div><h2>Postes</h2><p>${R.name} · ${nd} sur ${list.length} réussis</p></div></div>
-    <div class="pg-postes">${list.map((d, i) => { const ok = done.includes(d.id); return `<button type="button" class="pg-poste${ok ? ' ok' : ''}" data-wk="${i}" aria-label="Poste ${i + 1} : ${d.title}${ok ? ', réussi' : ''}"><i aria-hidden="true">${ok ? PG_COCHE : i + 1}</i><span><small>${d.sector}</small><b>${d.title}</b><span>${d.short}</span></span></button>`; }).join('')}</div>
+  const W = R.wk, list = WORKS[R.id];
+  if (!W) return `<div class="tete"><div><h2>Postes</h2><p>${R.name} · ${wkCompte(R)}</p></div></div>
+    <div class="pg-postes">${list.map((d, i) => { const ok = wkFait(R, d.id), ex = wkEx(R, d.id); return `<button type="button" class="pg-poste${ok ? ex ? ' ok ex' : ' ok' : ''}" data-wk="${i}" aria-label="Poste ${i + 1} : ${d.title}${ok ? ex ? ', réussi avec l’exemple' : ', réussi' : ''}"><i aria-hidden="true">${ok ? PG_COCHE : i + 1}</i><span>${ex ? '<em class="pg-reussi ex">Réussi avec l’exemple</em>' : `<small>${d.sector}</small>`}<b>${d.title}</b><span>${d.short}</span></span></button>`; }).join('')}</div>
     <button type="button" class="pg-b pg-libre" id="wk-prg" title="Le programme de points, sans poste : MoveJ, MoveL, actions de l’outil, chronogramme">Programmer sans poste</button>`;
-  const d = W.def;
+  const d = W.def, ex = W.done && wkEx(R, d.id);
   W.goalsH = wkGoalsHTML(W, goals);
-  let h = `<div class="tete"><button type="button" class="ico petit" id="wk-back" aria-label="Tous les postes" title="Tous les postes"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11H4.5M10 5.5L4.5 11l5.5 5.5"/></svg></button><div class="pg-titre"><h2>${d.title}</h2><p>${d.sector}</p></div>${W.done ? '<span class="pg-reussi">Réussi</span>' : ''}</div>
+  let h = `<div class="tete"><button type="button" class="ico petit" id="wk-back" aria-label="Tous les postes" title="Tous les postes"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11H4.5M10 5.5L4.5 11l5.5 5.5"/></svg></button><div class="pg-titre"><h2>${d.title}</h2><p>${d.sector}</p></div>${W.done && !ex ? '<span class="pg-reussi">Réussi</span>' : ''}</div>
+    ${ex ? `<div class="pg-seul"><p><span class="pg-reussi ex">Réussi avec l’exemple</span>${(W.par & 3) === 3 ? 'Ses pièces sont encore en place : remets à zéro, puis exécute ton programme.' : 'Tu as vu la méthode. À toi, avec ton programme.'}</p><button type="button" class="pg-b fort" id="wk-seul" title="Remet les pièces en place et vide le programme. « Annuler » le rend">Essayer seul</button></div>` : ''}
     <div class="pg-bloc"><b>Ta mission</b>${d.task}</div>
     <details class="pg-vrai"><summary>Dans une vraie usine</summary><p>${d.real}</p><p class="pg-secu"><b>Sécurité.</b> Ici, la cellule reste ouverte pour que tu voies le robot. En vrai, elle est fermée : ouvrir la porte arrête le robot.</p></details>
     ${d.idea ? `<div class="pg-bloc pg-idee"><b>L’idée clé</b>${d.idea}<button type="button" class="pg-b" id="wk-see" title="Deux points du programme exemple, joués sur le robot"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 14 14"><path d="M3 1.6v10.8L12 7z" fill="currentColor"/></svg>Voir l’idée sur le robot</button></div>` : ''}
     <div class="pg-obj" id="wk-goals">${W.goalsH}</div>
     <p class="pg-live" id="ms-live" aria-live="off"></p>`;
   if (W.done) h += `<div class="lc-appris"><strong>À retenir</strong>${d.learn}</div>`;
-  else if (W.help) h += `<p class="lc-indice"><b>Indice</b> ${pgRxyz(R, d.hint)}</p>`;
-  return h + `<div class="pg-actions"><button type="button" class="pg-b fort" id="wk-demo" title="Remet les pièces en place et charge un programme qui réussit le poste">Programme exemple</button><button type="button" class="pg-b" id="wk-reset" title="Remet les pièces et le robot à leur place de départ">Remettre à zéro</button>${W.help || W.done ? '' : '<button type="button" class="pg-b" id="wk-help">Indice</button>'}<button type="button" class="pg-b" id="wk-prgtog" aria-pressed="${prgShow}" title="Afficher ou cacher le programme du poste, à droite">Programme</button></div>`;
+  if (W.help && (!W.done || ex)) h += `<p class="lc-indice"><b>Indice</b> ${pgRxyz(R, d.hint)}</p>`;
+  return h + `<div class="pg-actions"><button type="button" class="pg-b${wkEx(R, d.id) ? '' : ' fort'}" id="wk-demo" title="Remet les pièces en place et charge un programme qui réussit le poste">Programme exemple</button><button type="button" class="pg-b" id="wk-reset" title="Remet les pièces et le robot à leur place de départ">Remettre à zéro</button>${W.help || W.done && !ex ? '' : '<button type="button" class="pg-b" id="wk-help">Indice</button>'}<button type="button" class="pg-b" id="wk-prgtog" aria-pressed="${prgShow}" title="Afficher ou cacher le programme du poste, à droite">Programme</button></div>`;
 }
 // Objectifs du poste : compteur, barre, liste, puis le dernier temps de cycle mesuré (programme exécuté)
 function wkGoalsHTML(W, goals) {
@@ -302,17 +334,18 @@ function updateWorkshop(R) {
   if (W && (!playing || now - (R.wkGt || 0) > 250)) { R.wkGt = now; goals = R.wkGoals = W.def.goals(R, W); }
   if (W && !playing) {      // un objectif de plus : dit aussi à qui ne voit pas la coche (pas à l'ouverture du poste, ni quand les pièces sont remises ; après un cycle, une fois pour toutes)
     const n = goals.filter(g => g.ok).length, d = W.dits, neufs = d && n > d.filter(Boolean).length ? goals.filter((g, i) => g.ok && !d[i]) : []; W.dits = goals.map(g => g.ok);
-    if (neufs.length) annoncer(n === goals.length ? `Poste réussi : ${n > 1 ? n + ' objectifs sur ' + n : 'objectif atteint'}.` : `Objectif atteint : ${neufs.map(g => g.t).join(' ; ')}. ${n} sur ${goals.length}.`);
+    if (neufs.length) annoncer(n === goals.length ? `Poste réussi${W.par & 1 ? ' avec l’exemple' : ''} : ${n > 1 ? n + ' objectifs sur ' + n : 'objectif atteint'}.` : `Objectif atteint : ${neufs.map(g => g.t).join(' ; ')}. ${n} sur ${goals.length}.`);
   }
-  if (W && !playing && goals.length && goals.every(g => g.ok) && !W.done) {
+  if (W && !playing && goals.length && goals.every(g => g.ok) && (!W.done || W.note !== W.ran)) {      // une première fois, puis après chaque nouveau cycle réussi : avec son programme, ou plus vite
+    W.note = W.ran; wkNote(R, W);
     W.done = true; const l = WK_DONE[R.id] = WK_DONE[R.id] || []; if (!l.includes(W.def.id)) l.push(W.def.id);
     memSave('atelier2-wk');
   }
-  const key = ['wk', R.id, W ? W.def.id : '-', W && W.done, W && W.help, wkCount(R)].join('|');
+  const key = ['wk', R.id, W ? W.def.id : '-', W && W.done, W && W.help, W && (W.par & 3) === 3, wkCount(R), WORKS[R.id].map(d => +wkEx(R, d.id)).join('')].join('|');
   if (key !== msKey) { msKey = key; if (W) W.liveH = null;
     // Fiche redessinée : le clavier retrouve le même bouton ; un poste qu'on ouvre : la flèche de retour ; un poste qu'on quitte : sa carte dans la liste
     const m = $('mission'), a = m.contains(document.activeElement) ? document.activeElement : null, id = a && a.id, i = a && W ? -1 : WORKS[R.id].findIndex(d => d.id === UI.wkVu); m.innerHTML = wkHTML(R, goals); UI.wkVu = W ? W.def.id : null;
-    if (a) { const f = id && $(id) || (W ? id === 'wk-help' && $('wk-prgtog') || $('wk-back') : m.querySelector(`[data-wk="${Math.max(0, i)}"]`)); if (f) f.focus({ preventScroll: true }); } }
+    if (a) { const f = id && $(id) || (W ? id === 'wk-help' && $('wk-prgtog') || id === 'wk-seul' && $('wk-help') || $('wk-back') : m.querySelector(`[data-wk="${Math.max(0, i)}"]`)); if (f) f.focus({ preventScroll: true }); } }
   else if (W) { const g = wkGoalsHTML(W, goals); if (W.goalsH !== g) { W.goalsH = g; $('wk-goals').innerHTML = g; } }
   const live = $('ms-live'); if (live && W) { const h = pgRxyz(R, W.def.live(R, W)); if (W.liveH !== h) { W.liveH = h; live.innerHTML = h; } }
 }
@@ -324,5 +357,6 @@ $('mission').addEventListener('click', e => {
   if (b.id === 'wk-back') { wkClose(R); refresh(); return; }
   if (b.id === 'wk-help') { R.wk.help = true; refresh(); return; }
   if (b.id === 'wk-reset') { wkReset(R); refresh(); return; }
+  if (b.id === 'wk-seul') { wkSeul(R); refresh(); return; }
   if (b.id === 'wk-demo') { wkDemo(R); prgShow = true; refresh(); }
 });
