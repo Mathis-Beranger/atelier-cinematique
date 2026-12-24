@@ -4099,7 +4099,7 @@ function applyQuality() {
 function setQuality(level) {
   if (!QUALITY_KEYS.includes(level)) return;
   T.quality = level; T.qForced = false;
-  try { localStorage.setItem('atelier2-quality', level); } catch (e) {}
+  memoriser('atelier2-quality', level);
   if (level === 'auto' && T.reg) { const E = T.reg.E; E.cal = true; E.t0 = -1; E.tGel = 0; T.qDone = false; }      // retour en Auto : le régulateur repart de son palier et se recale vite
   applyQuality(); glbTexPleines(); if (decorNet()) donneesFond();
 }

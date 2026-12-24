@@ -7,12 +7,12 @@ const PRG_MAX = 80;
 ROBOTS.forEach(R => Object.assign(R, { progs: {}, ptN: {}, tab: 'wk', wk: null, wkState: {}, wkRan: null, gripMsg: null, gripFx: null, prgMsg: null, prgCur: -1, prgBad: -1, prgVer: 0, prgHist: {}, prgWhy: [], dip: null, dipD: 0.32, cmdT: 9, vide: 0, broche: 0, arc: 0, arcT: 0, hitT: 0, gripW: 0 }));
 R2.tool0 = R3.tool0 = 'pen'; SCARA.tool0 = R6.tool0 = 'grip'; DELTA.tool0 = null;
 [R2, R3, R6, DELTA].forEach(R => { R.grip = 0; R.gripV = 0; });
-const WK_DONE = (() => { try { return JSON.parse(localStorage.getItem('atelier2-wk')) || {}; } catch (e) { return {}; } })();
+const WK_DONE = memTravail('atelier2-wk', MEM_POSTES);
 const pkey = R => R.wk ? R.wk.def.id : 'libre';
 const progOf = R => { const k = pkey(R); return R.progs[k] || (R.progs[k] = prgLire(R, k)); };
 // Programmes de l'élève, gardés au rechargement ('atelier2-prog') : par robot et par contexte, le nombre de points déjà nommés (n) et les lignes (l : action, posture et nom du point).
 // Un programme est relu quand on ouvre son contexte ; la pose de chaque point est recalculée par le MGD, et une ligne abîmée est laissée de côté.
-const PRG_MEM = (() => { try { const o = JSON.parse(localStorage.getItem('atelier2-prog')); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } })();
+const PRG_MEM = memTravail('atelier2-prog', MEM_PROGS);
 function prgLire(R, k) {
   const M = PRG_MEM[R.id] && PRG_MEM[R.id][k]; if (!M || !Array.isArray(M.l)) return [];
   const P = M.l.slice(0, PRG_MAX).map((L, i) => {
@@ -25,7 +25,7 @@ function prgLire(R, k) {
 function prgSave(R) {
   const k = pkey(R), P = progOf(R), M = PRG_MEM[R.id] = PRG_MEM[R.id] || {};
   if (P.length) M[k] = { n: R.ptN[k] || 0, l: P.map(L => L.p ? { k: L.k, q: L.p.q, nom: L.p.name } : { k: L.k }) }; else delete M[k];
-  memoriser('atelier2-prog', JSON.stringify(PRG_MEM));
+  memSave('atelier2-prog');
 }
 // « Annuler » : les vingt derniers états du programme, contexte par contexte. prgAvant se met juste avant chaque modification, prgSave juste après.
 function prgAvant(R) { const k = pkey(R), H = R.prgHist[k] = R.prgHist[k] || []; H.push({ l: progOf(R).map(L => ({ ...L })), n: R.ptN[k] || 0 }); if (H.length > 20) H.shift(); }
@@ -306,7 +306,7 @@ function updateWorkshop(R) {
   }
   if (W && !playing && goals.length && goals.every(g => g.ok) && !W.done) {
     W.done = true; const l = WK_DONE[R.id] = WK_DONE[R.id] || []; if (!l.includes(W.def.id)) l.push(W.def.id);
-    memoriser('atelier2-wk', JSON.stringify(WK_DONE));
+    memSave('atelier2-wk');
   }
   const key = ['wk', R.id, W ? W.def.id : '-', W && W.done, W && W.help, wkCount(R)].join('|');
   if (key !== msKey) { msKey = key; if (W) W.liveH = null;

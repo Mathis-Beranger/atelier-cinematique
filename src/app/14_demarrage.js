@@ -109,7 +109,7 @@ async function demarrer(pret) {
   // Mode Projection (gardé au rechargement) et mise en page : hauteur du bandeau (--bandm), largeur de la colonne de droite (la caméra se décale d'autant),
   // rectangles des pastilles posées sur la scène (T.covers : les étiquettes 3D dont l'ancre est dessous ne s'affichent pas)
   (() => {
-    let C = {}; try { C = JSON.parse(localStorage.getItem('atelier2-cards') || '{}') || {}; } catch (e) {}
+    const C = memLire('atelier2-cards') || {};
     const save = () => memoriser('atelier2-cards', JSON.stringify(C));
     const apply = () => { document.documentElement.classList.toggle('proj', !!C.proj); resize3D(); $('projbtn').setAttribute('aria-pressed', !!C.proj); if (window.layoutSync) layoutSync(); };
     $('projbtn').addEventListener('click', () => { C.proj = !C.proj; apply(); save(); updateLabels(cur); window.dispatchEvent(new Event('resize')); });      // les étiquettes « Commence ici » suivent, comme à un changement de fenêtre
@@ -142,4 +142,4 @@ async function demarrer(pret) {
   window.atelierPret = true;
   requestAnimationFrame(() => { jalon('image'); voileOter(); chauffeVue(); });      // après la première image (frame est servie d'abord)
 }
-demarrer(donneesDemarrer().catch(e => { console.error('Données illisibles', e); })).catch(e => { console.error('Démarrage interrompu', e); voileOter(); });
+demarrer(donneesDemarrer().catch(e => { console.error('Données illisibles', e); })).catch(e => { console.error('Démarrage interrompu', e); voileOter(); memSecours(); });

@@ -495,7 +495,7 @@ function msRelire(saved, fait, ordre) {
     MS[R.id] = { i, done: false, pick: null, vu: false, help: false, wait: false, ref: null, seen: [], entered: false, tir: null };
   });
 }
-{ const lit = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }; msRelire(lit('atelier2-ms'), lit('atelier2-ms-fait'), lit('atelier2-ms-ordre')); msRepLire(lit('atelier2-ms-rep')); }
+{ const lit = k => memLire(k) || {}; msRelire(lit('atelier2-ms'), lit('atelier2-ms-fait'), lit('atelier2-ms-ordre')); msRepLire(memTravail('atelier2-ms-rep', MEM_REPONSES)); memTravail('atelier2-ms-fait', MEM_LECONS); memCale(MEM_LECONS); }
 // Valeurs tirées au hasard de la leçon ouverte (tire) : jamais un des dix derniers tirages (jamais le dernier, si la leçon en a peu) ; et texte ou nombre qui en dépend
 const MS_TIR = {};
 function msTirage(R, m) {
@@ -512,10 +512,7 @@ function msStepNow(m, st) {
   if (st.done) return 'retiens'; return m.num && !st.numOk ? 'calcul' : 'essai';
 }
 function msSave() {
-  memoriser('atelier2-ms', JSON.stringify(Object.fromEntries(ROBOTS.map(R => [R.id, msCount(R)]))));
-  memoriser('atelier2-ms-fait', JSON.stringify(Object.fromEntries(ROBOTS.map(R => [R.id, [...MSF[R.id]].sort((a, b) => a - b)]))));
-  memoriser('atelier2-ms-ordre', JSON.stringify(Object.fromEntries(ROBOTS.map(R => [R.id, MISSIONS[R.id].map(m => m.id).join(' ')]))));
-  memoriser('atelier2-ms-rep', JSON.stringify(MSR));
+  memSave('atelier2-ms-fait'); memSave('atelier2-ms-rep');      // les quatre clés, sans effacer ce qu'un autre onglet a enregistré (02_etat.js)
 }
 function msGoto(R, i) { if (REV && REV.r === R.id) REV = null; Object.assign(MS[R.id], { i, done: false, pick: null, vu: false, help: false, wait: false, ref: null, seen: [], entered: false, grabbed: false, numOk: false, numTry: 0, numBad: null, numVals: null, essai: false, tir: null }); msTir(R); msSave(); }
 const parseNum = s => parseFloat(String(s).replace(/\s/g, '').replace(',', '.').replace(/[−–]/g, '-'));

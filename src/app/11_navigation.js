@@ -373,7 +373,7 @@ function selfTestEcran(out) {
   }
 }
 function selfTest() {
-  let res; const t0 = performance.now(); try { res = selfTestRun(); } catch (e) { res = { out: [{ groupe: 'Tests', nom: 'Exécution des tests', ok: false, detail: e.message }], ms: 0 }; }
+  const rendre = memPhoto(); let res; const t0 = performance.now(); try { res = selfTestRun(); } catch (e) { res = { out: [{ groupe: 'Tests', nom: 'Exécution des tests', ok: false, detail: e.message }], ms: 0 }; }
   try { selfTestWorkshops(res.out); } catch (e) { res.out.push({ groupe: 'Ateliers', nom: 'Exécution des tests d’ateliers', ok: false, detail: e.message }); }
   const rendu = T.ok && { px: T.renderer.getPixelRatio(), ombres: T.renderer.shadowMap.autoUpdate };      // on teste des états, pas des pixels : rendu allégé (utile sans GPU)
   if (rendu) { T.renderer.setPixelRatio(0.25); T.renderer.shadowMap.autoUpdate = false; }
@@ -383,6 +383,7 @@ function selfTest() {
   try { selfTestFind(res.out); } catch (e) { res.out.push({ groupe: 'Recherche', nom: 'Exécution du test de la recherche', ok: false, detail: e.message }); }
   try { selfTestEcran(res.out); } catch (e) { res.out.push({ groupe: 'Interface', nom: 'Exécution des tests de l’interface', ok: false, detail: e.message }); }
   res.ms = performance.now() - t0;
+  rendre(); Promise.resolve().then(rendre);                    // encore une fois après ce que les tests ont remis à plus tard
   const { out, ms } = res, ko = out.filter(o => !o.ok), nb = out.length - ko.length;
   window.__test = { reussis: nb, total: out.length, ms: Math.round(ms), echecs: ko, resultats: out };
   (ko.length ? console.error : console.log)('Tests intégrés : ' + nb + ' / ' + out.length + ' réussis en ' + Math.round(ms) + ' ms' + ko.map(o => '\n✗ ' + o.groupe + ' · ' + o.nom + ' : ' + o.detail).join(''));

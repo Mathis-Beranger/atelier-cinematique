@@ -5,8 +5,107 @@ const $ = id => document.getElementById(id);
 const _tokC = Object.create(null);
 const tok = n => _tokC[n] ?? (_tokC[n] = getComputedStyle(document.documentElement).getPropertyValue(n).trim());
 function tokClear() { for (const k in _tokC) delete _tokC[k]; }
-// Réglage gardé dans le navigateur (rien ne se passe si le stockage est refusé)
-function memoriser(cle, v) { try { localStorage.setItem(cle, v); } catch (e) {} }
+// ---------- Ce que le navigateur garde (localStorage, clés « atelier2-… ») ----------
+// memoriser(clé, texte) : un réglage, le dernier choix gagne. Rend faux si rien n'est écrit (stockage refusé ou plein) : l'atelier marche quand même, et l'élève en est prévenu une fois (memAvis).
+// memLire(clé, net) : un objet enregistré, ou null. net rend ce qu'il a d'utilisable ; abîmé, il est remplacé aussitôt par ce qu'il a de bon : il ne gêne ni ce démarrage, ni les suivants.
+// memTravail(clé, K) : le travail de l'élève (programmes, postes réussis, leçons, réponses, repère), que plusieurs onglets peuvent écrire. memSave(clé) relit ce qui est enregistré et n'y
+// remplace que ce que cet onglet a changé (memFusion) ; l'événement « storage » lui apporte ce qu'un autre onglet vient d'écrire (memVient).
+//   K : n, profondeur où l'on compare (1 : par robot ; 2 : par robot, puis par poste ou par leçon) ; net, comme pour memLire ; lit(), ce que cet onglet a ; pose(v), le lui donner ;
+//   lire() et ecrire(v), si ce qui est enregistré n'est pas cet objet tel quel ; base, ce que cet onglet avait à sa dernière lecture ou écriture.
+const MEM = { K: {}, avis: '', tc: 0 };
+const memCopie = v => JSON.parse(JSON.stringify(v)), memPareil = (a, b) => JSON.stringify(a) === JSON.stringify(b), memObjet = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const memGarde = (o, f) => Object.fromEntries(Object.entries(o).map(([k, x]) => [k, f(x, k)]).filter(e => e[1] !== undefined));      // f rend undefined : l'entrée est laissée
+function memoriser(cle, v) { try { localStorage.setItem(cle, v); return true; } catch (e) { memAvis(e); return false; } }
+function memLire(cle, net = v => v) {
+  let s = null, v = null; try { s = localStorage.getItem(cle); } catch (e) {} if (s === null) return null;
+  try { v = JSON.parse(s); } catch (e) {}
+  const bon = memObjet(v) ? net(v) : {}; if (!memPareil(v, bon)) memoriser(cle, JSON.stringify(bon)); return bon;
+}
+// Fusion à trois : base, ce que cet onglet avait lu ; mien, ce qu'il a ; autre, ce qui est enregistré. Une liste de noms (leçons, postes réussis) se fusionne nom par nom.
+function memFusion(base, mien, autre, n) {
+  if (n > 0) { const [b, m, a] = [base, mien, autre].map(v => memObjet(v) ? v : {}); return memGarde({ ...a, ...m }, (x, k) => memFusion(b[k], m[k], a[k], n - 1)); }
+  if (Array.isArray(mien) || Array.isArray(base)) { const [b, m, a] = [base, mien, autre].map(v => Array.isArray(v) ? v : []); return [...new Set([...a.filter(x => m.includes(x) || !b.includes(x)), ...m.filter(x => !b.includes(x))])]; }
+  return memPareil(base, mien) ? autre : mien;
+}
+function memTravail(cle, K) { K.lire = K.lire || (() => memLire(cle, K.net)); K.ecrire = K.ecrire || (v => memoriser(cle, JSON.stringify(v))); MEM.K[cle] = K; const v = K.lire() || {}; K.base = memCopie(v); return v; }
+const memCale = K => { K.base = memCopie(K.lit()); };
+function memSave(cle) {
+  const K = MEM.K[cle], mien = memCopie(K.lit()), autre = K.lire(), v = autre ? memFusion(K.base, mien, autre, K.n) : mien;      // plus rien d'enregistré (effacé à la main) : tout ce que cet onglet a
+  if (!K.ecrire(v)) return;                                    // pas écrit : la prochaine fois, tout ce qui manque partira avec
+  if (K.pose && !memPareil(v, mien)) K.pose(v); memCale(K);
+}
+function memVient(cle) {
+  clearTimeout(MEM.tc); if (playing) { MEM.tc = setTimeout(memVientTout, 400); return; }      // jamais sous un programme en marche
+  const K = MEM.K[cle], autre = K.lire(); if (!autre) return;
+  if (memPareil(K.base, K.lit())) { K.pose(autre); memCale(K); } else memSave(cle);
+  if (window.atelierPret && !qsa('.lc-champs input').some(x => x.value)) refresh();      // un calcul en cours de saisie n'est pas redessiné : il garderait sa place, pas ses chiffres
+}
+function memVientTout() { Object.keys(MEM.K).forEach(memVient); }
+window.addEventListener('storage', e => { if (e.newValue !== null && MEM.K[e.key]) memVient(e.key); });
+// Photo de ce qui est gardé et du travail en mémoire ; rend la fonction qui le remet (tests intégrés : ils ne laissent rien dans la progression de l'élève)
+function memPhoto() {
+  const cles = () => Object.keys(localStorage).filter(k => k.startsWith('atelier2-')), W = Object.values(MEM.K).map(K => [K, memCopie(K.lit())]); let S = null; try { S = Object.fromEntries(cles().map(k => [k, localStorage.getItem(k)])); } catch (e) {}
+  return () => {
+    W.forEach(([K, v]) => { if (!memPareil(v, K.lit())) K.pose(v); });
+    if (S) try { cles().forEach(k => { if (!(k in S)) localStorage.removeItem(k); }); Object.entries(S).forEach(([k, v]) => localStorage.setItem(k, v)); } catch (e) {}
+    W.forEach(([K]) => memCale(K));
+  };
+}
+// Phrase posée en haut de la scène, avec ses boutons [[nom, geste], …] : la place et le style du message de panne (donPanne, 16_chargement.css)
+function memPhrase(id, texte, boutons) {
+  const el = document.createElement('div'); el.id = id; el.className = 'charge panne'; el.setAttribute('role', 'status'); document.body.appendChild(el); document.body.classList.add('avis');
+  el.innerHTML = `<span>${texte}</span>`; boutons.forEach(([nom, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = nom; b.addEventListener('click', () => { el.remove(); document.body.classList.remove('avis'); f(); }); el.appendChild(b); });
+}
+// Rien ne peut être gardé : l'élève le sait dès que l'atelier est affiché, une seule fois par visite
+function memAvis(e) {
+  if (MEM.avis) return; let n = 0; try { n = localStorage.length; } catch (x) {}
+  MEM.avis = n && e && /quota/i.test(e.name) ? '<b>La mémoire du navigateur est pleine.</b> Ce que tu fais maintenant ne sera pas gardé.' : '<b>Ton navigateur ne garde rien ici.</b> Tes programmes et tes leçons seront perdus à la fermeture de la page.';
+  (function montrer() { if (!MEM.avis) return; if (window.atelierPret && !$('voile')) memPhrase('memoire', MEM.avis, [['Compris', () => {}]]); else setTimeout(montrer, 300); })();
+}
+// Démarrage impossible (14_demarrage.js) : ce qui est gardé peut en être la cause. Rien n'est effacé sans un clic
+function memSecours() {
+  if ($('secours')) return; const effacer = () => { try { Object.keys(localStorage).filter(k => k.startsWith('atelier2-')).forEach(k => localStorage.removeItem(k)); } catch (e) {} location.reload(); };
+  memPhrase('secours', '<b>L’atelier n’a pas pu démarrer.</b> Recharge la page. Si ça ne suffit pas, efface ce qui est gardé : réglages, programmes et leçons.', [['Recharger', () => location.reload()], ['Tout effacer', effacer]]);
+}
+// Le travail de l'élève, clé par clé. Les tables (WK_DONE, PRG_MEM, MSF, MSR, R.uframe) sont dans les fichiers qui s'en servent ; rien n'est lu ici avant elles.
+const MEM_POSTES = { n: 1, net: v => memGarde(v, l => Array.isArray(l) ? l.filter(x => typeof x === 'string') : undefined), lit: () => WK_DONE, pose: v => { Object.keys(WK_DONE).forEach(k => delete WK_DONE[k]); Object.assign(WK_DONE, memCopie(v)); } };
+const MEM_PROGS = {
+  n: 2, net: v => memGarde(v, P => memObjet(P) ? memGarde(P, M => memObjet(M) && Array.isArray(M.l) ? M : undefined) : undefined), lit: () => PRG_MEM,
+  // Programmes changés ailleurs : relus à leur prochain affichage (prgLire) ; « Annuler » revient à ce que cet onglet montrait
+  pose: v => ROBOTS.forEach(R => {
+    const a = PRG_MEM[R.id] || {}, b = memCopie(v[R.id] || {}); if (memPareil(a, b)) return; PRG_MEM[R.id] = b;
+    Object.keys({ ...a, ...b }).forEach(k => {
+      if (memPareil(a[k], b[k]) || !R.progs[k]) return;
+      const H = R.prgHist[k] = R.prgHist[k] || []; H.push({ l: R.progs[k], n: R.ptN[k] || 0 }); if (H.length > 20) H.shift(); delete R.progs[k]; R.prgVer++;
+      if (k === pkey(R)) { R.prgBad = -1; R.prgMsg = { text: 'Programme mis à jour : tu l’as modifié dans un autre onglet.' }; R.traces = R.traces.filter(t => t.kind !== 'P'); rebuildTraces(R); }
+    });
+  }),
+};
+const MEM_REPONSES = { n: 2, net: v => memGarde(v, o => memObjet(o) ? memGarde(o, x => x === 0 || x === 1 || x === 2 ? x : undefined) : undefined), lit: () => MSR, pose: v => msRepLire(v) };
+// Leçons : o, le nom de la leçon ouverte par robot (chaque onglet garde la sienne : pose n'y touche pas) ; f, les noms des leçons réussies. Enregistrées par numéros, avec l'ordre où ils valent
+// (msRelire, 07_lecons.js) : la fusion se fait par les noms, deux onglets ouverts avant et après une mise à jour du site n'ont pas les mêmes numéros. L'ordre est écrit en premier, les leçons
+// réussies en dernier : c'est leur événement que l'autre onglet attend. Une leçon que cette page ne connaît pas garde sa place, au bout.
+const MEM_LECONS = {
+  n: 2,
+  lire() {
+    const [ms, fait, ordre] = ['atelier2-ms', 'atelier2-ms-fait', 'atelier2-ms-ordre'].map(k => memLire(k)), o = {}, f = {}; if (!ms && !fait) return null;
+    ROBOTS.forEach(R => { const id = R.id, av = (ordre && typeof ordre[id] === 'string' ? ordre[id] : MS_ORDRE[id]).split(' '), i = clamp(ms ? ms[id] | 0 : 0, 0, av.length), F = fait && fait[id]; o[id] = av[i] || ''; f[id] = Array.isArray(F) ? av.filter((x, k) => F.includes(k)) : av.slice(0, i); });
+    return { o, f };
+  },
+  ecrire({ o, f }) {
+    const ordre = {}, ms = {}, fait = {};
+    ROBOTS.forEach(({ id }) => { const L = [...new Set([...MISSIONS[id].map(m => m.id), ...f[id], o[id]])].filter(Boolean), i = L.indexOf(o[id]); ordre[id] = L.join(' '); ms[id] = i < 0 ? L.length : i; fait[id] = f[id].map(x => L.indexOf(x)).sort((a, b) => a - b); });
+    return memoriser('atelier2-ms-ordre', JSON.stringify(ordre)) && memoriser('atelier2-ms', JSON.stringify(ms)) && memoriser('atelier2-ms-fait', JSON.stringify(fait));
+  },
+  lit: () => { const nom = R => k => (MISSIONS[R.id][k] || {}).id || ''; return { o: Object.fromEntries(ROBOTS.map(R => [R.id, nom(R)(MS[R.id].i + (MS[R.id].done ? 1 : 0))])), f: Object.fromEntries(ROBOTS.map(R => [R.id, [...MSF[R.id]].sort((a, b) => a - b).map(nom(R)).filter(Boolean)])) }; },
+  pose: v => ROBOTS.forEach(R => { MSF[R.id] = new Set(v.f[R.id].map(x => MISSIONS[R.id].findIndex(m => m.id === x)).filter(k => k >= 0)); }),
+};
+// « Le mien » : pendant une leçon à plaque, celui de l'élève attend dans PD.lecon (lecRepere, 13_lecons_scene.js)
+const MEM_REPERES = {
+  n: 1, net: v => memGarde(v, u => { const t = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite); return u && t(u.o) && Array.isArray(u.ax) && u.ax.length === 3 && u.ax.every(t) ? u : undefined; }),
+  lit: () => Object.fromEntries(ROBOTS.map(R => [R.id, PD.lecon && PD.lecon.R === R ? PD.lecon.uf : R.uframe]).filter(e => e[1])),
+  pose: v => ROBOTS.forEach(R => { const u = v[R.id] ? memCopie(v[R.id]) : null; if (PD.lecon && PD.lecon.R === R) PD.lecon.uf = u; else R.uframe = u; }),
+};
 const ROBOTS = [R2, R3, SCARA, R6, DELTA], byId = Object.fromEntries(ROBOTS.map(R => [R.id, R]));
 // Contrôle des contacts du Delta (poseErr, 01_cinematique.js) : bien plus long que le MGD, et un programme redemande souvent les mêmes postures (plan, lois, trace).
 // Le message ne dépend que des quatre cotes et des trois angles : il est gardé par posture exacte. Le calcul lui-même ne change pas.
@@ -30,7 +129,7 @@ const LAWB = {
 const lawBound = (R, k) => k === 'vJ' || k === 'aJ' ? [5, 100, 5, 100] : LAWB[R.id][k === 'vL' ? 'v' : 'a'];
 // Un seul réglage pour les cinq robots, gardé au rechargement (localStorage). Une valeur jamais touchée reste celle d'origine de chaque robot ;
 // une valeur réglée vaut pour tous, ramenée dans les bornes de chacun (500 mm/s réglés sur le Delta donnent 500 mm/s au 6 axes, 1 000 au 2R au plus).
-const LAWS = (() => { try { const s = JSON.parse(localStorage.getItem('atelier2-law')); return s && typeof s === 'object' ? s : {}; } catch (e) { return {}; } })();
+const LAWS = memLire('atelier2-law') || {};
 function applyLaw() { ROBOTS.forEach(R => { R.law = R.law || {}; ['vJ', 'aJ', 'vL', 'aL'].forEach(k => { const [lo, hi, , d] = lawBound(R, k), v = LAWS[k]; R.law[k] = Number.isFinite(v) ? clamp(Math.round(v), lo, hi) : d; }); }); }
 function lawSave() { applyLaw(); memoriser('atelier2-law', JSON.stringify(LAWS)); }
 applyLaw();

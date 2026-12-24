@@ -5,19 +5,16 @@
 // Le mien : posé et réglé dans le panneau Placer l'outil (13_reperes.js), ou appris en 3 points avec l'outil (origine, un point sur X, un point du plan XY côté Y+), comme sur un vrai robot ; on peut ensuite le tirer dans la scène, le robot suit.
 // Les déplacements cartésiens passent par le MGI (solveIK) avec la configuration courante : un pas refusé (butée, hors de portée) arrête le mouvement, avec la raison.
 var PD = (() => {
-  let s = {}; try { s = JSON.parse(localStorage.getItem('atelier2-pad') || '{}') || {}; } catch (e) {}
+  const s = memLire('atelier2-pad') || {};
   return { variant: s.variant === 'gizmo' ? 'gizmo' : 'pave', frame: ['axes', 'base', 'outil', 'util'].includes(s.frame) ? s.frame : 'base', speed: [0.1, 0.35, 1].includes(s.speed) ? s.speed : 0.35, open: s.open !== false,
     rax: 2, hotJ: 0, hov: null, hudHov: false, hold: null, holdEl: null, keys: new Set(), moving: false, msg: null, teach: null, tp: [], key: '', hudKey: '', hxs: '', rid: null, gp: false, gpPrev: [], whRot: 0, wh: null, init: false };
 })();
 var LBL = (() => { try { const v = localStorage.getItem('atelier2-labels'); if (['essentielles', 'toutes', 'aucune'].includes(v)) return v; } catch (e) {} return 'essentielles'; })();
 var GZ = null, GZD = null;
-(() => {
-  const okF = u => u && Array.isArray(u.o) && u.o.length === 3 && u.o.every(Number.isFinite) && Array.isArray(u.ax) && u.ax.length === 3 && u.ax.every(a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite));
-  try { const u = JSON.parse(localStorage.getItem('atelier2-uframe') || '{}') || {}; ROBOTS.forEach(R => { if (okF(u[R.id])) R.uframe = u[R.id]; }); } catch (e) {}
-})();
+{ const u = memTravail('atelier2-uframe', MEM_REPERES); ROBOTS.forEach(R => { if (u[R.id]) R.uframe = u[R.id]; }); }
 // PD.lecon : une leçon a mis le repère de sa plaque à la place du mien (lecRepere, 13_lecons_scene.js) ; ce sont toujours le repère et le choix de l'élève qui sont mémorisés
 function padSave() { memoriser('atelier2-pad', JSON.stringify({ variant: PD.variant, frame: PD.lecon ? PD.lecon.frame : PD.frame, speed: PD.speed, open: PD.open })); }
-function ufSave() { const o = {}; ROBOTS.forEach(R => { const u = PD.lecon && PD.lecon.R === R ? PD.lecon.uf : R.uframe; if (u) o[R.id] = u; }); memoriser('atelier2-uframe', JSON.stringify(o)); }
+function ufSave() { memSave('atelier2-uframe'); }
 const pdIs2D = R => R.ops.length === 2;
 const pdRots = R => R.id === 'r6' ? [1, 1, 1] : (R.id === 'scara' || R.redundant) ? [0, 0, 1] : [0, 0, 0];
 const pdSub = (a, b) => a.map((v, i) => v - b[i]), pdDot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], pdLen = a => Math.hypot(a[0], a[1], a[2]);
