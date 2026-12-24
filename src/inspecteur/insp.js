@@ -921,7 +921,7 @@ function inspPhysCtx(org) {
   if (!org) return x;
   if (org.i !== undefined) x.axe = org.i + 1;
   const O = INSP.meca && INSP.meca.find(o => o.oi === org), P = O && (O.pair || (O.on ? O : null));
-  if (P) { x.N = P.P.N; x.red = P.key === 'hd' ? 'réducteur harmonique' : 'réducteur RV'; }
+  if (P) { x.N = P.P.N; x.red = P.key === 'hd' || P.key === 'fha' ? 'réducteur harmonique' : 'réducteur RV'; }
   return x;
 }
 const INSP_FOC_PEEL = 0.8;                                                   // ensemble ouvert : son carter devient translucide

@@ -28,10 +28,10 @@ function inspGearG(r1, r2, h, n, depth) {
   const ng = g.toNonIndexed(); g.dispose(); ng.computeVertexNormals(); return ng;
 }
 // Courroie crantée de l'axe 6 du LR Mate (poignet6R, 09_scene.js) : dans la joue +y de la chape (plan y = 43), poulie de 16 dents sur l'arbre du renvoi du moteur,
-// de 35 dents sur l'arbre de l'axe 5. Train du poignet (ecoPoignet), qui compense aussi l'axe 5. Inspecteur : générateur d'onde au rapport du réducteur (30),
+// de 35 dents sur l'arbre de l'axe 5. Train du poignet (ecoPoignet), qui compense aussi l'axe 5. Inspecteur : générateur d'onde au rapport du réducteur (CSF-8 : 50),
 // depuis la pose de repos. Atelier : rapport ralenti pour l'œil.
 function courroie6(K, M, J4, matiere) {
-  const W = LR_POIGNET, km = K.insp ? MECA.hd.N / ecoPoignetR : ecoPoignetK(DYN.r6.vmax[4], DYN.r6.vmax[5]), [r5, r6] = K.insp ? [R6.q0[4], R6.q0[5]] : [0, 0];
+  const W = LR_POIGNET, km = K.insp ? mecaP('hd8').N / ecoPoignetR : ecoPoignetK(DYN.r6.vmax[4], DYN.r6.vmax[5]), [r5, r6] = K.insp ? [R6.q0[4], R6.q0[5]] : [0, 0];
   const train = q => ecoPoignet(q[4] - r5, q[5] - r6, km);
   courroieJoue(K, M, J4, matiere, 'courroie6', W.y6, [W.xa, W.z16, 3, q => train(q).arbre * DEG], [0.55 * R6.A3, W.z35, 3, q => train(q).roue * DEG], true);
   return train;
@@ -56,11 +56,12 @@ function inspExtras6R(K, M, P) {
     });
   };
   lier();
-  // Poignet : le moteur 6 attaque le réducteur par la courroie et le renvoi conique, il n'est pas dans son axe : meca.js ne l'accouple pas directement (train)
-  const { servo, train } = poignet6R(K, M, P.b, P.j4, P.j5, M.rubber);
+  // Poignet : les moteurs 5 et 6 attaquent leur réducteur par un renvoi conique et une courroie, ils ne sont pas dans son axe : meca.js ne les accouple pas directement (train),
+  // chacun suit le pignon monté sur son arbre
+  const { servo, train, m5 } = poignet6R(K, M, P.b, P.j4, P.j5, M.rubber);
   brancher6R(K, m, P, (i, p) => p);
   servo.userData.orgInst.train = true;
-  const rotor = K.spin.find(s => s.i === 5 && servo.getObjectById(s.o.id));
-  rotor.f = q => -train(q).moteur * DEG;                                       // l'axe du moteur pointe vers −x
+  const rotor = i => { const r = K.mot.find(m => m.i === i).g.userData.rot; return K.spin.find(s => s.o === r); };
+  rotor(4).f = q => -m5(q); rotor(5).f = q => -train(q).moteur * DEG;          // l'axe des moteurs pointe vers −x
   return lier;
 }

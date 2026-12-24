@@ -9,9 +9,14 @@
 // Anneaux souples (flexspline, bague extérieure du roulement souple, peigne) : fibre neutre inextensible de rayon rn (mecaOnde), mêmes rayons que
 // RN dans reducteur_harmonique.py. Roulement souple : 24 billes de Dw = 4 mm sur le rayon rb ; leur peigne tourne à la vitesse de cage (mecaCage).
 // Une entrée par famille (le modèle type) ; un modèle de taille réelle (clé de ORG, 09_scene.js) a la sienne s'il diffère : mecaP la choisit.
-const MECA = { fha: { N: 50 }, hd: { N: 30, d: 0.8, zc: 62, zf: 60, cone: [3, 18, 16.5, 19.5], rn: { flexspline_dents: 22.772, flexspline_graisse: 22.772, flexspline_jupe: 22.75, roulement_souple_bague_ext: 21.89, roulement_souple_cage: 19.85, roulement_souple_cage_graisse: 19.85 },
+const MECA = { hd: { N: 30, d: 0.8, zc: 62, zf: 60, cone: [3, 18, 16.5, 19.5], rn: { flexspline_dents: 22.772, flexspline_graisse: 22.772, flexspline_jupe: 22.75, roulement_souple_bague_ext: 21.89, roulement_souple_cage: 19.85, roulement_souple_cage_graisse: 19.85 },
   rb: 19.84, Dw: 4, nb: 24 }, rv: { Np: 40, Zs: 34, Zp: 30, e: 1.3, rc: 32 } };
 MECA.rv.N = 1 + MECA.rv.Zp / MECA.rv.Zs * MECA.rv.Np;
+// Actionneurs creux FHA-C mini du 3R : le réducteur du CSF de même taille (hd11, hd8), rangé autrement : la denture de la flexspline est dans le groupe du rotor, sa jupe dans
+// celui de la bride, alors que c'est une seule pièce. rond : la jupe est modélisée ronde (celle des CSF l'est déjà ovalisée) ; cone et rn de la jupe : mesurés sur le modèle.
+MECA.fha = { N: 50, zc: 102, zf: 100, nb: 24, rond: true };
+MECA.fha11 = { d: 0.264, cone: [-3.897, 5.7, 9.45, 11], rb: 11.11132, Dw: 2.2, rn: { flexspline_jupe: 12.77 } };
+MECA.fha8 = { d: 0.192, cone: [-3.221, 5.9, 6.55, 8], rb: 8.08096, Dw: 1.6, rn: { flexspline_jupe: 9.28 } };
 // Bloc moteur + réducteur ABB des axes 1 à 3 de l'IRB 360 (outils/modeles/specs/bloc_moteur_reducteur_abb_irb360_axes13.json) : deux étages d'engrenages droits,
 // Z1 = 16 → Z2 = 90 (ABB, § 4.3.12), puis Z3 = 13 → Z4 = 66 (DÉDUITS : rapport total 28,558). Trois axes parallèles : moteur, arbre intermédiaire, sortie ; piv : leur place
 // [x, y] dans le repère de l'organe (entraxes a1 = 66,25 et a2 = 79 mm). Chaque engrènement inverse le sens : l'arbre intermédiaire tourne de −Z1/Z2 × l'entrée, la sortie de l'entrée / N.
@@ -21,7 +26,7 @@ MECA.bloc.N = MECA.bloc.Z2 / MECA.bloc.Z1 * MECA.bloc.Z4 / MECA.bloc.Z3;
 const MECA_MOD = new Map();
 const mecaP = k => {
   if (MECA_MOD.has(k)) return MECA_MOD.get(k);
-  const o = ORG[k], F = MECA[orgFam(k)], P = o && o.meca ? Object.assign({}, F, o.meca, { rn: Object.assign({}, F && F.rn, o.meca.rn) }) : MECA[k] || F;
+  const o = ORG[k], F = MECA[orgFam(k)], T = MECA[k] || F, P = o && o.meca ? Object.assign({}, F, T, o.meca, { rn: Object.assign({}, F && F.rn, T && T.rn, o.meca.rn) }) : T;
   MECA_MOD.set(k, P); return P;
 };
 // Rapports réels des réducteurs, par robot et par axe (déduits : docs/NOMENCLATURES.md § 2.2 et 3.2 ; vitesse maxi des βiS / vitesse de l'axe, rapport
@@ -40,6 +45,8 @@ const MECA_KIND = {
   bloc: { arbre_moteur: 'in', moteur_culasse: 'in', moteur_aimants: 'in', moteur_aimants_s: 'in', moteur_roulement_bague_int: 'in', frein_disque: 'in', frein_moyeu: 'in', capteur_rotor: 'in', roue_z2: 'inter', arbre_intermediaire: 'inter', roulement_inter_bague_int: 'inter', roulement_inter_billes: 'interhalf',
     roue_z4: 'out', arbre_sortie: 'out', roulement_sortie_bague_int: 'out', roulement_sortie_billes: 'half' },
 };
+// Actionneur creux : même mécanisme que le réducteur harmonique, sous les noms de pièces de sa fiche
+MECA_KIND.fha = { flexspline_dents: 'flex', flexspline_jupe: 'cone', roulement_souple_bague_ext: 'ring', roulement_souple_billes: 'balls', sortie: 'out', tube_central: 'out', vis_flexspline: 'out', roulement_rouleaux: 'half' };
 const mecaKind = k => (ORG[k] && ORG[k].kind) || MECA_KIND[k] || MECA_KIND[orgFam(k)] || {};
 // Roulements : la bague intérieure suit l'arbre (ou l'écrou), les billes et leur cage tournent à la moitié de sa vitesse
 const mecaRoul = b => !/^roulement_(avant|arriere|ecrou_vis|ecrou_cannelure)_/.test(b) ? 0 : /_bague_int$/.test(b) ? 1 : /_(billes|cage)$/.test(b) ? 0.5 : 0;
@@ -59,11 +66,11 @@ function mecaSetup() {
   root.updateMatrixWorld(true);
   orgs.forEach(g => {
     const oi = g.userData.orgInst, inner = g.children[0];
-    let rot = null; inner.traverse(o => { if (!rot && o.isMesh && o.userData.ip && o.userData.ip.grp === 'tourne') rot = o.parent; });
+    let rot = null; inner.traverse(o => { if (!rot && o.isMesh && o.userData.ip && o.userData.ip.grp === (oi.key === 'fha' ? 'rotor' : 'tourne')) rot = o.parent; });      // actionneur creux : « tourne » est sa bride de sortie
     L.push({ g, key: oi.key, P: mecaP(oi.mod || oi.key), oi, i: oi.i, rot, items: [], s: 0, on: false, tin: 0, z: V3(0, 0, 1).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion())), c: g.getWorldPosition(V3()) });
   });
   // Sens de la sortie : rotation, autour de l'axe de l'organe, du segment qui bouge par rapport à lui quand l'axe tourne de 1°
-  const red = L.filter(O => (O.key === 'hd' || O.key === 'rv' || O.key === 'bloc') && O.i !== undefined && R.joints[O.i] && !mecaPrism(R.joints[O.i]));
+  const red = L.filter(O => (O.key === 'hd' || O.key === 'rv' || O.key === 'bloc' || O.key === 'fha') && O.i !== undefined && R.joints[O.i] && !mecaPrism(R.joints[O.i]));
   if (red.length) {
     const A = red.map(O => SG.map(S => S && rel(O.g, S)));
     red.forEach((O, n) => {
@@ -91,6 +98,7 @@ function mecaSetup() {
       }
       if (P.piv) it.c = P.piv[k === 'inter' || k === 'interhalf' ? 'inter' : k === 'in' ? 'in' : 'out'];            // bloc : chaque arbre tourne sur son axe, hors de celui de l'organe
       if (k === 'disc') it.sd = c.z < 17 ? 1 : -1;                                     // disque 1 décalé de +e, disque 2 de −e
+      if (k === 'cone' && P.rond) it.rond = true;                                      // à ovaliser dès le repos
       if (['flex', 'cone', 'ring', 'cage'].includes(k)) souple(it, liste => mecaFlex(m, liste, k, P.rn[u.base], P));
       if (k === 'balls') souple(it, liste => mecaBilles(m, liste, P));
       // pièce portée par le générateur d'onde (bague extérieure, billes, peigne) : ses angles sont comptés dans son repère, qui tourne déjà de l'entrée
@@ -100,9 +108,9 @@ function mecaSetup() {
   });
   // Roulements des servomoteurs et de la vis : l'arbre qui les entraîne (rotor, ou écrou du même nom)
   const arbre = nom => (INSP.K.spin.find(s => s.nom === nom) || {}).o;
-  L.filter(O => O.key === 'servo' || O.key === 'vis').forEach(O => (byOrg.get(O.oi) || []).forEach(u => {
-    const k = mecaRoul(u.base), a = O.key === 'servo' ? O.rot : arbre(/ecrou_vis/.test(u.base) ? 'vis.ecrou' : 'vis.cannelure');
-    if (k && a) O.items.push({ m: u.meshes[0], k, a });
+  L.filter(O => O.key === 'servo' || O.key === 'vis' || O.key === 'fha').forEach(O => (byOrg.get(O.oi) || []).forEach(u => {
+    const k = mecaRoul(u.base), a = O.key === 'vis' ? arbre(/ecrou_vis/.test(u.base) ? 'vis.ecrou' : 'vis.cannelure') : O.rot, m = u.meshes[0];
+    if (k && a && m.parent !== a) O.items.push({ m, k, a });                       // bague intérieure de l'actionneur creux : déjà dans le groupe de son rotor
   }));
   // Moteur de l'axe 6 du 6 axes : courroie et renvoi conique le relient au réducteur (extras.js l'anime), l'accouplement ne sert qu'à sa fiche
   L.filter(O => O.key === 'servo' && O.oi.train).forEach(O => { O.pair = red.find(P => P.on && P.i === O.i); });
@@ -169,12 +177,13 @@ function mecaCopie(m, nrm) {
 // sa place au repos (rayon ρ, angle θ) en inversant mecaOnde par itérations, et la part w de la flexion qu'il reçoit (1 ; sur la jupe de la flexspline, de 1
 // au bord denté à 0 au fond : elle se déforme en cône). liste : géométries à libérer au prochain robot inspecté.
 function mecaFlex(m, liste = MECA.geo, k = 'flex', rn = MECA.hd.rn.flexspline_dents, P = MECA.hd) {
+  const rond = k === 'cone' && P.rond;      // jupe modélisée ronde : sa place au repos est celle du modèle
   const { g, pa, na, M } = mecaCopie(m, true), ru = new Float32Array(M), c0 = new Float32Array(M), s0 = new Float32Array(M), nx = new Float32Array(M), ny = new Float32Array(M), w = new Float32Array(M), d = P.d;
   const [zt, zd, rf, rp] = P.cone;
   for (let j = 0; j < M; j++) {
     const v = j * 3, x = pa[v], y = pa[v + 1];
     w[j] = k !== 'cone' ? 1 : Math.min(1, Math.max(0, (zd - pa[v + 2]) / (zd - zt))) * Math.min(1, Math.max(0, (Math.hypot(x, y) - rf) / (rp - rf)));
-    const [r, t] = mecaRepos(x, y, d * w[j], rn), o = mecaOnde(d * w[j], rn, r, t);
+    const [r, t] = rond ? [Math.hypot(x, y), Math.atan2(y, x)] : mecaRepos(x, y, d * w[j], rn), o = rond ? [0, 0, 0] : mecaOnde(d * w[j], rn, r, t);
     const cb = Math.cos(o[2]), sb = Math.sin(o[2]);
     ru[j] = r; c0[j] = Math.cos(t); s0[j] = Math.sin(t); nx[j] = na[v] * cb + na[v + 1] * sb; ny[j] = na[v + 1] * cb - na[v] * sb;      // direction du sommet et normale au repos (la section a tourné de β)
   }
@@ -236,16 +245,17 @@ function mecaPivote(it, a) {
 // sortie sont en face des vis du bras)
 function mecaApply(q) {
   if (!INSP.meca) return; const q0 = INSP.q0;
-  const repos = (it, mat, ell) => it.tard && !mat && !ell;      // pièce souple pas encore préparée et mécanisme au repos : la géométrie du modèle est déjà la bonne
+  const repos = (it, mat, ell) => it.tard && !mat && !ell && !it.rond;      // pièce souple pas encore préparée et mécanisme au repos : la géométrie du modèle est déjà la bonne
   INSP.meca.forEach(O => {
     if (!O.on || O.key === 'servo' || O.key === 'vis') return;
-    const RV = O.P, out = O.s * (O.key === 'bloc' ? q[O.i] : q[O.i] - q0[O.i]) * DEG, inn = O.key === 'hd' ? -RV.N * out : RV.N * out, phi = -RV.Np * out, cg = O.key === 'hd' ? mecaCage(inn, out, RV) : 0;
+    const RV = O.P, out = O.s * (O.key === 'bloc' ? q[O.i] : q[O.i] - q0[O.i]) * DEG, inn = O.key === 'hd' || O.key === 'fha' ? -RV.N * out : RV.N * out, phi = -RV.Np * out, cg = RV.rb ? mecaCage(inn, out, RV) : 0;
     O.tin = inn; O.tout = out; if (O.rot) O.rot.rotation.z = inn;
     O.items.forEach(it => {
-      const m = it.m, f = it.wg ? inn : 0;                                            // f : rotation du repère de la pièce (générateur d'onde)
+      if (it.a) return;                                                                // roulement d'arbre : plus bas
+      const m = it.m, f = it.wg ? inn : 0;                                            // f : rotation du repère de la pièce (générateur d'onde), retirée à toute pièce qui tourne à une autre vitesse
       if (O.key === 'bloc' && it.c) mecaPivote(it, { out, half: out / 2, in: inn, inter: -inn * RV.Z1 / RV.Z2, interhalf: -inn * RV.Z1 / RV.Z2 / 2 }[it.k] || 0);
-      else if (it.k === 'out') m.rotation.z = out;
-      else if (it.k === 'half') m.rotation.z = out / 2;
+      else if (it.k === 'out') m.rotation.z = out - f;
+      else if (it.k === 'half') m.rotation.z = out / 2 - f;
       else if (it.k === 'in') m.rotation.z = inn;
       else if (it.k === 'flex' || it.k === 'cone' || it.k === 'ring') { if (m.visible && !repos(it, out - f, inn - f)) mecaDeform(it.f, m.geometry, out - f, inn - f); }    // la bague extérieure suit la flexspline
       else if (it.k === 'cage') { if (m.visible && !repos(it, cg - f, inn - f)) mecaDeform(it.f, m.geometry, cg - f, inn - f); }
@@ -260,13 +270,14 @@ function mecaApply(q) {
     });
   });
   INSP.meca.forEach(O => { if (O.key === 'servo' && O.on && O.rot) O.rot.rotation.z = O.pair.tin * O.dz; });
-  INSP.meca.forEach(O => { if (O.key === 'servo' || O.key === 'vis') O.items.forEach(it => { it.m.rotation.z = it.k * it.a.rotation.z; }); });
+  INSP.meca.forEach(O => O.items.forEach(it => { if (it.a) it.m.rotation.z = it.k * it.a.rotation.z; }));
 }
 // Vitesses lisibles à l'écran pour la fiche d'un organe : rapport du modèle et sens
 function mecaInfo(org) {
   const O = INSP.meca && INSP.meca.find(o => o.oi === org); if (!O) return null;
   const P = O.P, reel = (MECA_RAPPORT[INSP.R.id] || [])[O.i], ecart = N => reel && reel !== Math.round(N) ? ` Rapport réel de cet axe (déduit) : ${reel}.` : '';
   if (O.key === 'hd') return { N: P.N, txt: `Rapport du modèle : ${P.N} (couronne ${P.zc} dents, flexspline ${P.zf}). La sortie tourne en sens inverse du générateur d’onde. Les billes du roulement souple et leur peigne tournent à ${fr(mecaCage(1, -1 / P.N, P), 2)} fois la vitesse de la came, dans son sens ; sa bague extérieure, frettée dans la flexspline, prend l’ellipse mais tourne avec la flexspline.${ecart(P.N)}` };
+  if (O.key === 'fha') return { N: P.N, txt: `Rapport du modèle : ${P.N} (couronne ${P.zc} dents, flexspline ${P.zf}). Le rotor et la came font ${P.N} tours pendant que la bride de sortie en fait un, en sens inverse. À l’écran, la bride paraît donc lente : c’est le vrai rapport.` };
   if (O.key === 'bloc') return { N: P.N, txt: `Rapport du modèle : ${fr(P.N, 2)} (${P.Z2}/${P.Z1} × ${P.Z4}/${P.Z3}, deux étages d’engrenages droits : Z1 = ${P.Z1} et Z2 = ${P.Z2} relevés dans le manuel d’ABB, Z3 et Z4 déduits). L’arbre intermédiaire tourne ${fr(P.Z2 / P.Z1, 2)} fois moins vite que le moteur et en sens inverse ; la sortie tourne dans le sens du moteur.` };
   if (O.key === 'rv') return { N: P.N, txt: `Rapport du modèle : ${fr(P.N, 1)} (1 + ${P.Zp}/${P.Zs} × ${P.Np}). Les vilebrequins tournent ${P.Np} fois plus vite que la sortie, les disques orbitent de ${fr(P.e, 1)} mm.` };
   if (O.key === 'servo' && O.oi.train && O.i === 4) { const N = O.pair ? O.pair.P.N : MECA.hd.N; return { N, txt: `Relié au réducteur harmonique de l’axe 5 par un renvoi conique 1:1 et une courroie crantée 16/16 dans la joue −y de la chape (schéma déduit) : il tourne ${fr(N, 0)} fois plus vite que l’articulation.` }; }
@@ -284,3 +295,75 @@ Object.assign(INSP_EXP.servo, { frein_colonnette: [1.12], frein_moyeu: [1.5], fr
 // Cages des roulements (2026-12-08) : elles suivent leurs billes dans la vue éclatée
 Object.entries(INSP_EXP).forEach(([, X]) => Object.keys(X).forEach(k => { if (/^roulement_.*_billes$/.test(k) && !/souple/.test(k)) X[k.replace(/billes$/, 'cage')] = X[k]; }));
 Object.assign(INSP_EXP.vis, { ecrou_vis_joint: [-1.7], ecrou_vis_recirculation: [-1.7, 0.2], ecrou_cannelure_joint: [1.7], ecrou_cannelure_billes: [1.7, 0.15] });
+// ----- Contrôle des transmissions : ce qui est monté ensemble tourne ensemble, au rapport des dents et dans le bon sens -----
+// Rotation (vecteur en degrés, repère du monde) de chaque pièce du robot inspecté par rapport au segment qui la porte, quand l'axe i tourne de 1° (ou avance de 1 mm) : lue sur les matrices, et sur
+// les sommets des pièces souples, dont la géométrie est refaite. Rien n'est demandé aux lois de mecaApply. segs : rotation de chaque segment dans le monde.
+function mecaTours(i) {
+  const q0 = INSP.q0, q1 = q0.slice(); q1[i] += 1; const SG = []; INSP.root.traverse(o => { if (o.userData.seg !== undefined) SG.push(o); });
+  const M = []; INSP.units.forEach(u => u.meshes.forEach(m => { if (m.isInstancedMesh) return; let s = m; while (s && s.userData.seg === undefined) s = s.parent; M.push({ u, m, s: s || INSP.root }); }));
+  INSP.meca.forEach(O => O.items.forEach(it => { if ('f' in it) void it.f; }));                            // géométries propres prêtes : les mêmes sommets avant et après
+  const Q = o => o.getWorldQuaternion(new THREE.Quaternion()), rel = e => Q(e.s).invert().multiply(Q(e.m)), souples = new Set(INSP.meca.flatMap(O => O.items.filter(it => 'f' in it).map(it => it.m)));
+  const pose = q => { inspPose(0, q); inspSpin(q); INSP.root.updateMatrixWorld(true); }, xy = m => m.geometry.attributes.position.array.slice();
+  const vec = (a, b) => { const d = b.clone().multiply(a.clone().invert()); if (d.w < 0) d.set(-d.x, -d.y, -d.z, -d.w); const s = Math.hypot(d.x, d.y, d.z), k = s > 1e-12 ? 2 * Math.atan2(s, d.w) / s / DEG : 0; return V3(d.x, d.y, d.z).multiplyScalar(k); };
+  pose(q0); const a = M.map(rel), sa = SG.map(Q); M.forEach(e => { if (souples.has(e.m)) e.p = xy(e.m); });
+  pose(q1); const segs = SG.map((o, k) => ({ o, v: vec(sa[k], Q(o)) }));
+  const L = M.map((e, k) => {
+    const v = vec(a[k], rel(e));
+    if (e.p) { let c = 0, s = 0; const p = e.p, r = e.m.geometry.attributes.position.array; for (let j = 0; j < p.length; j += 3) { c += p[j] * r[j] + p[j + 1] * r[j + 1]; s += p[j] * r[j + 1] - p[j + 1] * r[j]; } v.add(V3(0, 0, Math.atan2(s, c) / DEG).applyQuaternion(rel(e))); }
+    return { u: e.u, v: v.applyQuaternion(Q(e.s)) };
+  });
+  pose(q0); return { L, segs };
+}
+// Attendu, écrit ici à part : N = Zf / (Zc − Zf) d'après les dents de la fiche ; sortie = segment mené ; entrée = −N × sortie ; moteurs, poulies, pignons et arbres d'une même chaîne à la même vitesse
+const MECA_ESSAI = {
+  sortie: /^(sortie|vis_sortie|bride_sortie|vis_bride|joint_torique_sortie|rouleaux_croises_bague_int|tube_central|vis_flexspline|flexspline_(dents|jupe|graisse)|roulement_souple_bague_ext|arbre_sortie|roue_z4|clavette_z4|roulement_sortie_bague_int)$/,
+  entree: /^(came_elliptique|moyeu_entree|oldham|rondelle_frottement|circlip|ecrou_came|roulement_souple_bague_int|arbre|arbre_moteur|aimant|culasse_rotor|rotor_bague|moteur_(culasse|aimants|aimants_s|roulement_bague_int)|capteur_rotor|codeur_(disque|moyeu|piste|aimant)|frein_(disque|moyeu|garniture)|roulement_(avant|arriere)_bague_int|douille_arbre|piece)$/,      // piece : l'arbre prolongé du moteur 4
+  demi: /^roulement_(avant|arriere)_(billes|cage)$/, sortieDemi: /^(rouleaux_croises_rouleaux|roulement_rouleaux|roulement_sortie_(billes|cage))$/, inter: /^(arbre_intermediaire|roue_z2|clavette_z2|roulement_inter_bague_int)$/, interDemi: /^roulement_inter_(billes|cage)$/, onde: /^roulement_souple_(billes|cage|cage_graisse)$/ };
+TESTS_ECRAN.push(add => {
+  if (!T.ok) return; const e0 = UI.ecran, r0 = cur.id, E = MECA_ESSAI;
+  try {
+    ROBOTS.forEach(R => {
+      if (INSP.on) inspClose(); INSP.R = null; inspOpen(R); INSP.peelTo = null; let n = 0; const faux = [], fiches = [];
+      if (!INSP.on) return add(`Intérieur, ${R.name} : pièces en prise`, false, 'l’inspecteur ne s’ouvre pas');
+      const voir = (nom, axe, v, k, w, tol = 0.02) => { n++; if (v.distanceTo(w) > tol * Math.max(1, w.length())) faux.push(`axe ${axe + 1}, ${nom} : ${fr(v.dot(k), 2)} au lieu de ${fr(w.dot(k), 2)}`); };
+      R.joints.forEach((J, i) => {
+        const { L, segs } = mecaTours(i), nul = V3(), org = o => L.filter(e => e.u.org === o), de = k => L.filter(e => !e.u.org && e.u.key === k), bon = new Set();
+        const suit = (nom, P, k, w, tol) => { P.forEach(e => { bon.add(e); voir(nom, i, e.v, k, w, tol); }); return P.length; };
+        INSP.meca.filter(O => O.i === i && ['hd', 'fha', 'bloc'].includes(O.key)).forEach(O => {
+          const P = O.P, N = O.key === 'bloc' ? P.Z2 / P.Z1 * P.Z4 / P.Z3 : P.zf / (P.zc - P.zf), z = V3(0, 0, 1).applyQuaternion(O.g.getWorldQuaternion(new THREE.Quaternion()));
+          let porte = O.g; while (porte && porte.userData.seg === undefined) porte = porte.parent; const vp = (segs.find(s => s.o === porte) || { v: nul }).v;
+          const out = segs.map(s => s.v.clone().sub(vp)).reduce((m, v) => Math.abs(v.dot(z)) > Math.abs(m.dot(z)) + 1e-6 ? v : m, nul.clone()), entree = out.clone().multiplyScalar(O.key === 'bloc' ? N : -N);
+          const F = org(O.oi), M = L.filter(e => e.u.org && e.u.org.key === 'servo' && e.u.org.i === i), poignet = R.id === 'r6' && i > 3, role = (re, w, tol) => suit(O.oi.mod, F.filter(e => re.test(e.u.base || e.u.key)), z, w, tol);
+          if (Math.abs(out.length() - 1) > 1e-3) faux.push(`axe ${i + 1} : segment mené introuvable`);
+          role(E.sortie, out, 0.07); role(E.entree, entree); role(E.sortieDemi, out.clone().multiplyScalar(0.5)); role(E.demi, entree.clone().multiplyScalar(0.5));
+          if (O.key === 'bloc') { const m = out.clone().multiplyScalar(-P.Z4 / P.Z3); role(E.inter, m); role(E.interDemi, m.clone().multiplyScalar(0.5)); }
+          else { const c = entree.clone().multiplyScalar((1 - P.Dw / (2 * P.rb)) / 2).addScaledVector(out, (1 + P.Dw / (2 * P.rb)) / 2); role(E.onde, c, 0.03); }
+          if (!poignet) { suit('moteur', M.filter(e => E.entree.test(e.u.base || e.u.key)), z, entree); suit('roulements du moteur', M.filter(e => E.demi.test(e.u.base)), z, entree.clone().multiplyScalar(0.5)); }
+          if (R.id === 'r3' && i === 2) suit('poulie', de('r3_poulie'), z, out);
+          if (R.id === 'r6' && i === 2) suit('poulies et arbre de la courroie', [...de('lr_poulie_j3'), ...de('lr_arbre_poulie_j3')], z, entree);
+          if (poignet) {      // renvois coniques 16 / 16, courroies 16 / 16 et 16 / 35, couple conique 28 / 13 ; axes de rotation : x pour les moteurs, y pour les arbres des joues
+            const X = V3(1, 0, 0).applyQuaternion(porte.getWorldQuaternion(new THREE.Quaternion())), G = segs.find(s => s.o.userData.seg === 4).o, x4 = V3(1, 0, 0).applyQuaternion(G.getWorldQuaternion(new THREE.Quaternion())), y4 = V3(0, 1, 0).applyQuaternion(G.getWorldQuaternion(new THREE.Quaternion()));
+            const w = i === 4 ? N : N * 13 / 28 * 35 / 16, tous = [...de('lr_renvoi_moteur'), ...de('lr_arbre_renvoi'), ...de('poulie_crantee'), ...de('lr_arbre_j5'), ...de('arbre_j6'), ...de('renvoi_conique')], sur = (P, a, v) => P.filter(e => Math.abs(e.v.dot(a) - v) < 0.02 * Math.abs(v));
+            suit('moteur', M.filter(e => E.entree.test(e.u.base || e.u.key)), x4, x4.clone().multiplyScalar(w)); suit('roulements du moteur', M.filter(e => E.demi.test(e.u.base)), x4, x4.clone().multiplyScalar(w / 2));
+            const vu = [sur(de('lr_renvoi_moteur'), x4, w).length, sur(de('lr_renvoi_moteur'), y4, i === 4 ? -w : w).length, sur(de('lr_arbre_renvoi'), y4, i === 4 ? -w : w).length, sur(de('poulie_crantee'), y4, i === 4 ? -w : w).length, i === 4 ? sur(de('lr_arbre_j5'), y4, -w).length : sur(de('arbre_j6'), y4, w * 16 / 35).length, i === 4 ? 1 : sur(de('renvoi_conique'), X, -N).length, i === 4 ? 1 : sur(de('renvoi_conique'), y4, w * 16 / 35).length], but = i === 4 ? [1, 1, 1, 2, 1, 1, 1] : [1, 1, 1, 1, 1, 1, 1];
+            n += vu.length; if (vu.join() !== but.join()) faux.push(`axe ${i + 1}, renvois et poulies : ${vu.join('-')} au lieu de ${but.join('-')}`); tous.forEach(e => bon.add(e));
+          }
+          // la fiche dit le rapport de l'image
+          const S = INSP.meca.find(S => S.key === 'servo' && S.i === i), mi = [mecaInfo(O.oi), S && mecaInfo(S.oi)], att = [N, i === 5 && R.id === 'r6' ? N * 13 / 28 * 35 / 16 : N];
+          mi.forEach((m, k) => { if (S || !k) { n++; if (!m || Math.abs(m.N - att[k]) > 0.01 * att[k] || !m.txt.includes(fr(att[k], O.key === 'bloc' ? 2 : 0))) fiches.push(`axe ${i + 1}, ${k ? 'moteur' : 'réducteur'} : ${m ? fr(m.N, 1) : 'rien'} au lieu de ${fr(att[k], 1)}`); } });
+        });
+        if (R.id === 'scara' && i > 1) {      // vis à billes cannelée : pas de 20 mm, poulies 16 / 40 ; tourner l'outil fait tourner les deux écrous
+          const z = V3(0, 0, 1), w = i === 2 ? 360 / 20 : 1, V = L.filter(e => e.u.org && e.u.org.key === 'vis'), M = k => L.filter(e => e.u.org && e.u.org.key === 'servo' && e.u.org.i === k);
+          suit('écrou de vis', V.filter(e => /^(ecrou_vis|poulie_vis|billes_vis)$/.test(e.u.base)), z, z.clone().multiplyScalar(w)); suit('écrou de cannelure', V.filter(e => /^(ecrou_cannelure|poulie_cannelure)$/.test(e.u.base)), z, z.clone().multiplyScalar(i === 2 ? 0 : 1));
+          suit('moteur de la vis', M(2).filter(e => E.entree.test(e.u.base || e.u.key)), z, z.clone().multiplyScalar(2.5 * w)); suit('moteur de la cannelure', M(3).filter(e => E.entree.test(e.u.base || e.u.key)), z, z.clone().multiplyScalar(i === 2 ? 0 : 2.5));
+          suit('roulements du moteur de la vis', M(2).filter(e => E.demi.test(e.u.base)), z, z.clone().multiplyScalar(1.25 * w)); suit('roulements du moteur de la cannelure', M(3).filter(e => E.demi.test(e.u.base)), z, z.clone().multiplyScalar(i === 2 ? 0 : 1.25));
+          suit('frein', L.filter(e => e.u.org && e.u.org.key === 'frein' && E.entree.test(e.u.base || e.u.key)), z, z.clone().multiplyScalar(2.5 * w));
+        }
+        // aucun organe ne tourne sans être contrôlé (la vis du SCARA : ses écrous seulement)
+        const oublis = L.filter(e => e.u.org && e.u.org.i === i && e.v.length() > 0.05 && !bon.has(e) && e.u.org.key !== 'vis'); if (oublis.length) faux.push(`axe ${i + 1}, sans contrôle : ${[...new Set(oublis.map(e => e.u.base || e.u.key))].join(', ')}`);
+      });
+      add(`Intérieur, ${R.name} : pièces en prise au bon rapport et dans le bon sens`, n > 20 && !faux.length, faux.length ? [...new Set(faux)].slice(0, 4).join(' ; ') + (faux.length > 4 ? ` ; … (${faux.length} écarts)` : '') : n + ' mesures');
+      add(`Intérieur, ${R.name} : les fiches disent le rapport de l’image`, !fiches.length, fiches.join(' ; '));
+    });
+  } finally { if (INSP.on) inspClose(); if (cur.id !== r0) selectRobot(r0); inspOpen(cur); inspClose(); ecranSet(e0); }
+});

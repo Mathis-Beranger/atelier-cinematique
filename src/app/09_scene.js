@@ -717,6 +717,9 @@ function glbPiece(K, M, mod, nom, parent) {
 // @ecorche
 const ECO = { img: 30, tour: 90, k: 8, zs: 34, zp: 30, zc: 13, zr: 28, poulies: 16 / 35, vis: 2.5, pas: 20 };      // pas : THK BNS 2020 ; poulies : courroie de l'axe 6 du LR Mate
 const ecoRapport = vmax => Math.max(1, Math.min(ECO.k, Math.floor(ECO.tour * ECO.img / vmax)));      // moteur / articulation
+// Rapport montré sur l'axe i : celui du réducteur modélisé (red, clé de ORG) dans l'inspecteur, dont les fiches le disent ; plafonné dans l'écorché. Poulies, renvois et moteurs déportés le
+// prennent ici, comme les réducteurs (ecoOrgane, meca.js) : les pièces d'une même chaîne restent en prise.
+const ecoK = (K, i, red) => K.insp ? mecaP(red).N : ecoRapport(DYN[K.id].vmax[i]);
 // RV : entrée et sortie de même sens ; « roue » = roue du 1er étage dans le repère du porte-satellites (soleil 34 dents, roue 30)
 const ecoRV = (q, k) => ({ entree: k * q, sortie: q, roue: -(ECO.zs / ECO.zp) * (k - 1) * q });
 // Poignet du 6 axes (poignet6R) : moteur 6 → renvoi conique 1:1 → arbre transversal → courroie 16/35 → arbre de l'axe 5 et roue conique de 28 dents → pignon de
@@ -757,9 +760,16 @@ function ecoOrgane(K, key, i, g, inner, rot, inv) {
   const fam = orgFam(key), P = mecaP(key), KD = mecaKind(key);
   const V = DYN[K.id].vmax, rv = K.id === 'delta', poignet = K.id === 'r6' && i === 5, k = poignet ? ecoPoignetK(V[4], V[5]) : ecoRapport(V[i] * Math.abs(e));
   const entree = poignet ? q => s * ecoPoignet(q[4], q[5], k)[fam === 'servo' ? 'moteur' : 'sortie'] * DEG : q => s * (rv ? k : -k) * q[i] * DEG, sortie = q => s * q[i] * DEG;
+  // Pièce souple : anneau ovalisé par l'onde, dont la matière suit la sortie ; sa géométrie propre est créée à la première image d'écorché, puis déformée sur place
+  const souple = (m, c, base, nom) => { let F = null; K.spin.push({ nom, o: m, lourd: true, maj: q => { if (!F) F = mecaFlex(m, [], c, P.rn[base], P); mecaDeform(F, m.geometry, sortie(q), entree(q)); } }); };
   if (fam === 'servo') K.spin.push({ nom: 'servo.rotor', o: rot, f: entree });
-  else if (fam === 'fha') K.spin.push({ nom: 'fha.sortie', o: rot, f: sortie }, { nom: 'fha.rotor', o: g.userData.rotor, f: entree });       // actionneur creux : sa bride de sortie suit le segment mené, l'arbre creux (rotor, came, disque du codeur) tourne à la vitesse du moteur
-  else if (fam === 'hd') {
+  else if (fam === 'fha') {
+    // actionneur creux : sa bride de sortie suit le segment mené, l'arbre creux (rotor, came, disque du codeur) tourne à la vitesse du moteur. La flexspline est une seule pièce :
+    // sa denture, rangée avec le rotor, et sa jupe, rangée avec la bride, en sont tirées et suivent la sortie ensemble, comme la bague extérieure du roulement souple
+    const mou = b => ['flex', 'cone', 'ring'].includes(KD[b]), rotor = g.userData.rotor;
+    [['tourne', rot], ['rotor', rotor]].forEach(([grp, o]) => { ecoPieces(key, grp, o, b => !mou(b)); ecoPieces(key, grp, inner, mou).forEach(({ m, base }) => souple(m, KD[base], base, KD[base] === 'ring' ? 'fha.bague_souple' : 'fha.flexspline')); });
+    K.spin.push({ nom: 'fha.sortie', o: rot, f: sortie }, { nom: 'fha.rotor', o: rotor, f: entree });
+  } else if (fam === 'hd') {
     // générateur d'onde : came, bague intérieure et moyeu tournent avec l'entrée ; la bague extérieure du roulement souple, frettée dans la flexspline,
     // prend l'ellipse mais sa matière suit la sortie (anneau souple, meca.js)
     // Les jeux de composants et les CSF mini rangent la flexspline (et la bride de sortie) dans le groupe mobile de l'inspecteur : elles en sont tirées ici,
@@ -767,11 +777,10 @@ function ecoOrgane(K, key, i, g, inner, rot, inv) {
     const mene = b => ['flex', 'cone', 'out'].includes(KD[b]);
     ecoPieces(key, 'tourne', rot, b => KD[b] !== 'ring' && !mene(b));
     K.spin.push({ nom: 'hd.onde', o: rot, f: entree });
-    const souple = (m, c, base, nom) => { let F = null; K.spin.push({ nom, o: m, lourd: true, maj: q => { if (!F) F = mecaFlex(m, [], c, P.rn[base], P); mecaDeform(F, m.geometry, sortie(q), entree(q)); } }); };
     ecoPieces(key, 'tourne', inner, b => KD[b] === 'ring').forEach(({ m, base }) => souple(m, 'ring', base, 'hd.bague_souple'));
     ecoPieces(key, 'fixe', inner).concat(ecoPieces(key, 'tourne', inner, mene)).forEach(({ m, base }) => {
       const c = KD[base]; if (!c) return;
-      if (c === 'flex' || c === 'cone') souple(m, c, base, 'hd.flexspline');      // denture elliptique, jupe conique : géométrie propre créée à la première image d'écorché, puis déformée sur place
+      if (c === 'flex' || c === 'cone') souple(m, c, base, 'hd.flexspline');      // denture elliptique, jupe conique
       else K.spin.push({ nom: c === 'out' ? 'hd.sortie' : 'hd.rouleaux', o: m, f: c === 'out' ? sortie : q => sortie(q) / 2 });
     });
   } else if (fam === 'bloc') {
@@ -986,16 +995,16 @@ function organ(K, M, key, parent, o) {
   const i = o.eco ?? o.i, vif = K.live && !K.insp && i !== undefined && !o.tourne;
   if (!(vif && fam !== 'servo' && fam !== 'fha')) glbPiece(K, M, key, 'fixe', inner);       // en vie, les réducteurs sont découpés pièce par pièce (ecoOrgane)
   if (o.bornier !== false) glbPiece(K, M, key, 'bornier', inner);
-  const rot = vif && fam === 'hd' ? new THREE.Group() : glbPiece(K, M, key, 'tourne', inner);      // en vie, ecoOrgane le remplit pièce par pièce
+  const eco = vif && (fam === 'hd' || fam === 'fha'), rot = eco ? new THREE.Group() : glbPiece(K, M, key, 'tourne', inner);      // en vie, ecoOrgane le remplit pièce par pièce
   if (!rot.parent) inner.add(rot);
   // inspecteur : toutes les pièces ; key : la famille (fiches, éclaté, sous-ensembles, animation), mod : le modèle (rôles, cotes, rapport)
   if (o.detail && !K.insp) glbPiece(K, M, key, 'detail', inner);
   if (K.insp) { glbPiece(K, M, key, 'detail', inner); glbPiece(K, M, key, 'detail_tourne', rot); g.userData.orgInst = { key: fam, mod: key, i: o.i }; }
-  if (fam === 'fha') g.userData.rotor = glbPiece(K, M, key, 'rotor', inner);
+  if (fam === 'fha') { const r = g.userData.rotor = eco ? new THREE.Group() : glbPiece(K, M, key, 'rotor', inner); if (!r.parent) inner.add(r); }
   g.userData.rot = rot;                                                   // groupe tournant de l'organe (rotor d'un moteur) : ce qu'on y ajoute tourne avec lui
   if (o.tourne && K.live) K.spin.push({ nom: fam + '.tourne', o: rot, f: o.tourne });
-  else if (vif || (K.insp && fam === 'fha' && o.i !== undefined)) ecoOrgane(K, key, i, g, inner, rot, o.inv);      // inspecteur : la sortie d'un actionneur creux suit l'axe
-  else if (K.insp && o.i !== undefined) K.spin.push({ i: o.i, o: rot, k: (o.k || 8) * (o.sgn || 1) });
+  else if (vif) ecoOrgane(K, key, i, g, inner, rot, o.inv);
+  else if (K.insp && o.i !== undefined) K.spin.push({ i: o.i, o: g.userData.rotor || rot, k: (o.k || 8) * (o.sgn || 1) });
   return g;
 }
 // Groupe montré seulement dans l'écorché (les carters des FANUC sont opaques ailleurs) : il passe par K.motors, que applyLook allume et éteint
@@ -2187,7 +2196,7 @@ function faisceau6R(M, P, m, G, ouvert) {
 const LR_POIGNET = { xa: 97, rc: 6.4, y5: -38, y6: 43, z16: 16, z35: 35, pas: 2, larg: 6, palier: [8.5, 13, 30.6, 35.6], cp: 0.8 };
 function poignet6R(K, M, b, J4, J5, courroie) {
   const W = LR_POIGNET, servo = moteurNote(K, 5, 'servo40f', organ(K, M, 'servo40f', J4, { pos: [82, 22, 0], dir: [-1, 0, 0], i: 5, roll: -90 }));
-  const k5 = K.insp ? mecaP('hd8').N : ecoRapport(DYN.r6.vmax[4]);        // au rythme du générateur d'onde de l'axe 5
+  const k5 = ecoK(K, 4, 'hd8');        // au rythme du générateur d'onde de l'axe 5
   const m5 = q => k5 * q[4] * DEG, a5 = q => -k5 * q[4] * DEG;           // axe 5 : rotor et pignon autour de +x ; roue, arbres et poulies autour de +y, comme le générateur d'onde
   const t6 = courroie6(K, M, J4, courroie), moteur6 = q => t6(q).moteur * DEG, arbre6 = q => t6(q).arbre * DEG, roue6 = q => t6(q).roue * DEG;
   // renvois coniques des moteurs : pignon d'axe +x (couché), roue d'axe y ; la roue de l'axe 6 est du côté +y du sommet (même sens que le pignon), celle de l'axe 5 du côté −y (sens contraire)
@@ -2209,7 +2218,7 @@ function poignet6R(K, M, b, J4, J5, courroie) {
     K.spin.push({ nom: 'conique.' + nom, o: c, axe: 'y', f: q => t6(q)[nom] * DEG }); };       // chacun tourne sur son propre axe (y local)
   const s = W.cp;
   conePoignet('roue', 16.2 * s, 24.3 * s, 3.9 * s, ECO.zr, 3, b, 7.7 * s, J4, false); conePoignet('sortie', 7.7 * s, 11.6 * s, 8.1 * s, ECO.zc, 2, 16.2 * s, 0, J5, true);
-  return { servo, train: t6 };
+  return { servo, train: t6, m5 };
 }
 // Courroie crantée GT2 dans le plan x-z d'une joue de la chape du LR Mate (y = y0) : poulies d'axe y en p1 = [x, dents, rayon d'alésage, angle(q)] et p2 (même sens de rotation),
 // courroie lisse (courroieG) et crans qui défilent ; reperes : aussi les repères du dos. Noms des poulies : nom.motrice (p1) et nom.menee (p2).
@@ -2374,7 +2383,7 @@ function courroieJ3(K, M, j2, A2) {
   const J = LR_J3, h = ecorcheSeul(K, 2, j2), r = 9.55, n = 20, mod = ORG.servo60f4 ? 'servo60f4' : 'servo60f', Mo = ORG[mod];
   const mo = moteurNote(K, 2, mod, organ(K, M, mod, h, { pos: [J.xm, J.yf - Mo.appui, J.zm], dir: [0, 1, 0], i: 2, k: -8, roll: J.roulis })); visMoteur60(M, mo, 5);       // M5 en prise sur 5 mm : plus longues, les deux vis du bas sortaient de la joue du bras
   h.add(at(fi(roulementBagues(M, J.palier[0], J.palier[1], J.palier[2], J.palier[3]), 'lr_roulement_j3'), 0, 0, A2));
-  const k = K.insp ? 8 : ecoRapport(DYN.r6.vmax[2]), angle = q => -k * q[2] * DEG;            // poulies et courroie au rythme de l'entrée
+  const k = ecoK(K, 2, 'hd14'), angle = q => -k * q[2] * DEG;            // poulies et courroie au rythme de l'entrée du réducteur
   // plan de la courroie : repère p, origine sur l'arbre du moteur, z vers l'axe 3
   const dx = -J.xm, dz = A2 - J.zm, C = Math.hypot(dx, dz), p = at(new THREE.Group(), J.xm, J.yb, J.zm), mat = M.gaine || M.dark, dents = Math.round(2 * C / 3 + 2 * Math.PI * r / 3), ph = courroiePhases([0, 0], r, [C, 0], r, dents); p.rotation.y = Math.atan2(dx, dz); h.add(p);
   [[0, 4.5], [C, 3]].forEach(([z, rb], j) => {
