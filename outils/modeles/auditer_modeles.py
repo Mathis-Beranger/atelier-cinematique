@@ -354,7 +354,7 @@ HORS_AUDIT = ('glb/interieurs/composants/', 'glb/interieurs/composants_site/')  
 
 def lister(racine):
     return sorted(r for r in (os.path.relpath(f, racine).replace('\\', '/')
-                              for d in DOSSIERS for f in glob.glob(os.path.join(racine, d, '**', '*.glb'), recursive=True))
+                              for d in DOSSIERS for f in glob.glob(os.path.join(racine, d, '**', '*.[gG][lL][bB]'), recursive=True))
                   if not r.startswith(HORS_AUDIT))
 
 
