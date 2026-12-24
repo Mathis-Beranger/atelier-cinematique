@@ -13,9 +13,13 @@ body[data-ecran="lecons"][data-lc~="rep"] #bc-u:not([hidden]){display:none!impor
 /* Bras de levier, colonnes de J et charge, sur la scène (13_lecons_scene.js) : la table reste claire en thème sombre, les textes gardent leurs couleurs */
 .lcs-lh,.lcs-fh{stroke:rgba(255,255,255,.62);stroke-width:5.5} .lcs-lv{stroke:var(--b);stroke-width:2.4;stroke-dasharray:7 6} .lcs-an{stroke:#12161C;stroke-width:1.6} .lcs-fl{stroke:var(--vu-co);stroke-width:3.4} #vu-svg .lcs-ft{fill:var(--vu-co)}
 .lcs-tx,.lcs-r{font-size:14.5px;font-weight:650;text-anchor:middle;stroke:rgba(255,255,255,.7);stroke-width:4.6;fill:#9C3500} .lcs-r{fill:#0B47B0}
+/* Centre du poignet du 6 axes : violet, comme la cible */
+.lcs-wh{stroke:rgba(255,255,255,.7);stroke-width:5.5} .lcs-wv{stroke:#6B47F2;stroke-width:2.4} .lcs-wt{font-size:14.5px;font-weight:650;stroke:rgba(255,255,255,.75);stroke-width:4.6;fill:#4C2BC9}
 /* Leçon sur le cycle du Delta : du panneau « Choisis le mouvement », il ne reste que le cycle */
 body[data-ecran="lecons"][data-lc~="cy"] #bc-tr :is(.cb-carte,.cb-duo,.cb-ab,.cb-n,.tete p){display:none!important}
 body[data-ecran="lecons"][data-lc~="cy"] #bc-tr .cb-cy{display:block;width:100%;height:42px;margin:8px 0 0;border-radius:13px;background:var(--plein);color:var(--surplein);font-size:14px;font-weight:650;text-align:center;text-decoration:none}
+/* Leçons qui comparent des durées (loi) : leur loi de vitesse ne dure que le temps de la leçon, « gardé au rechargement » serait faux */
+body.lc-pup[data-lc~="tr"] .law-top{justify-content:flex-end} body.lc-pup[data-lc~="tr"] .law-top span{display:none}
 /* Titre long : il passe à la ligne, le bouton « Recommencer » reste dans le panneau */
 #lc-fiche .tete{align-items:flex-start;white-space:normal} #lc-fiche .tete>div{min-width:0;padding-top:3px} #lc-fiche .tete>button{flex:none}
 /* La liste : une leçon par ligne, reliées par un fil */
@@ -34,9 +38,11 @@ body[data-ecran="lecons"][data-lc~="cy"] #bc-tr .cb-cy{display:block;width:100%;
 .lc-etapes li:first-child:nth-last-child(4),.lc-etapes li:first-child:nth-last-child(4)~li{gap:3px;font-size:12.5px;letter-spacing:-.01em} .lc-etapes li:first-child:nth-last-child(4) svg,.lc-etapes li:first-child:nth-last-child(4)~li svg{width:11px;height:11px}      /* quatre étapes : calcul puis essai */
 #lc-fiche p{margin:0} .lc-tache{padding:10px 6px 0;font-size:14px;line-height:1.45}
 .lc-quest{padding:10px 6px 8px;font-size:14.5px;font-weight:600;line-height:1.38}
+.lc-don{display:block;margin-bottom:7px;font-weight:450;font-size:14px;line-height:1.42} .lc-don b{font-weight:650}      /* données de la question */
+.lc-etroit{display:none} .lc-forme{vertical-align:-3px;margin-right:9px;color:var(--b)}
 .lc-choix{display:flex;flex-direction:column;gap:5px}
 .lc-opt{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:5px 11px 5px 9px;border:0;border-radius:12px;background:var(--f2);box-shadow:0 0 0 .5px rgba(18,28,44,.16),0 4px 12px -7px rgba(18,28,44,.35);font:550 14px/1.25 Inter,system-ui,sans-serif;color:var(--n);text-align:left;cursor:pointer;transition:box-shadow .2s,transform .2s}
-.lc-opt:not(:disabled):hover{box-shadow:0 0 0 1.5px var(--n),0 10px 20px -9px rgba(18,28,44,.4)} .lc-opt:not(:disabled):active{transform:scale(.98)} .lc-opt:disabled{cursor:default}
+:where(#lc-fiche:not(.neuf)) .lc-opt:not(:disabled):hover{box-shadow:0 0 0 1.5px var(--n),0 10px 20px -9px rgba(18,28,44,.4)} .lc-opt:not(:disabled):active{transform:scale(.98)} .lc-opt:disabled{cursor:default}
 .lc-opt>i{flex:none;width:23px;height:23px;border-radius:8px;display:grid;place-items:center;background:var(--creux);font:650 12.5px/1 Inter,system-ui,sans-serif;font-style:normal}
 .lc-opt.juste{box-shadow:0 0 0 2px #12906A;color:var(--vt)} .lc-opt.juste>i{background:#12906A;color:#fff}
 .lc-opt.faux{box-shadow:0 0 0 1.5px var(--bad);color:var(--bad-ink)} .lc-opt.faux>i{background:var(--bad);color:#fff} .lc-opt.pale{opacity:.6}
@@ -52,10 +58,18 @@ body[data-ecran="lecons"][data-lc~="cy"] #bc-tr .cb-cy{display:block;width:100%;
 .lc-labo span{flex:1;min-width:0} .lc-labo b{display:block;font-size:13.5px;font-weight:600;color:var(--bt)} .lc-labo i{font-style:normal;font-size:16px;color:var(--bt)}
 .lc-champs{display:flex;flex-direction:column;gap:5px} .lc-champs label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:550} .lc-champs label>span{flex:1;text-align:right;white-space:nowrap} .lc-champs u{min-width:26px;white-space:nowrap;text-decoration:none;font-size:13px;color:var(--n2)}
 .lc-champs input{flex:none;width:84px;height:36px;box-sizing:border-box;border:0;border-radius:11px;padding:0 8px;background:var(--f2);box-shadow:0 0 0 .5px rgba(18,28,44,.16);text-align:right;font:650 15px/1 "Chiffres",Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--n)}
+.lc-pm{display:none;flex:none;width:36px;height:36px;place-items:center;border-radius:11px;background:var(--creux);color:var(--n);font:600 17px/1 Inter,system-ui,sans-serif;font-style:normal;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+@media (pointer:coarse){ .lc-pm{display:grid} }      /* au doigt seulement */
 .lc-champs input:focus{outline:none;box-shadow:0 0 0 2px var(--b)} .lc-champs input.faux{box-shadow:0 0 0 2px var(--bad)} .lc-champs input.juste{box-shadow:0 0 0 2px #12906A}
 .lc-bilan{margin:4px 0 0;padding:0 6px 0 22px;font-size:13.5px;line-height:1.42} .lc-bilan li+li{margin-top:5px} .lc-bilan:is(.g0,.g4) li{font-weight:600} .lc-bilan:is(.g0,.g4) li+li{margin-top:2px}
 .lc-g{display:flex;align-items:center;gap:6px;margin:12px 6px 0;font-size:13px;font-weight:650;line-height:1.3;color:var(--n)} .lc-g>span{color:var(--n2);font-weight:600} .lc-g:is(.g1,.g2){color:var(--vt)}
 .lc-g.g0{width:max-content;margin-left:0;padding:3px 9px 3px 7px;border-radius:9px;background:color-mix(in srgb,#FFD43B 26%,transparent)}
+.lc-conf{margin-top:6px;padding:9px 10px 10px;border-radius:12px;background:var(--f1);font-size:13.5px;line-height:1.42} .lc-conf>div{display:flex;gap:6px;margin-top:8px} .lc-conf button{flex:1}
+/* Juste ou à reprendre : un signe dans la case, en plus de la couleur ; texte lu mais pas affiché */
+.lc-signe{flex:none;width:13px;margin-right:-21px;transform:translateX(8px);font-style:normal;line-height:0;pointer-events:none;color:var(--vt)} .lc-signe.non{color:var(--bad-ink)} .lc-champs .lc-signe+input{padding-left:24px}
+.lc-vc{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#lc-fiche .lc-tache[tabindex]{padding-bottom:5px;margin-bottom:-5px} .lc-tache:focus-visible,.lc-indice:focus-visible{outline-offset:-1px;border-radius:12px}
+@media (forced-colors:active){ .lc-champs input,.lc-opt,.lc-pm{border:1px solid} .lc-champs input.faux,.lc-opt.faux{border-style:dashed} }
 .lc-note{display:block;margin-top:4px;color:var(--n2)}
 #lc-fiche .lc-rap{margin:8px 6px -6px;font-size:12.5px;font-weight:600;color:var(--n2)}      /* question reposée au bilan : la leçon d'où elle vient */
 :root[data-theme="dark"] :is(.lc-lec>i,.lc-lec[aria-current="true"],.lc-opt,.lc-etapes li.on,.lc-champs input){box-shadow:inset 0 0 0 1px var(--bord)}
@@ -72,6 +86,8 @@ body[data-ecran="lecons"][data-lc~="cy"] #bc-tr .cb-cy{display:block;width:100%;
   body[data-ecran="lecons"] #band.band{max-height:46vh;overflow:hidden auto;pointer-events:auto;scrollbar-width:none} body[data-ecran="lecons"] #band .pan{flex:none;overflow:visible}
   body[data-ecran="lecons"][data-lc~="tr"] #bc-tr{display:grid!important} body[data-ecran="lecons"] #lc-fiche{order:-3} body[data-ecran="lecons"] :is(#bc-q,#bc-x,#bc-u,#bc-c,#bc-m,#bc-tr,#sgauge){order:-2} body[data-ecran="lecons"] #lc-liste{order:-1}
   /* leçon au pupitre complet : la leçon au-dessus, le pupitre en dessous, moins haut */
-  body.lc-pup #band.band{bottom:calc(36vh + 72px);max-height:24vh} body.lc-pup :is(#lc-liste,#bc-es){display:none!important} body.lc-pup .panel{max-height:36vh;overflow:hidden auto} body.lc-pup .pbody{max-height:none}
+  body.lc-pup #band.band{bottom:calc(36vh + 72px);max-height:24vh} body.lc-pup :is(#lc-liste,#bc-es){display:none!important} body.lc-pup :is(.panel,.pbody){max-height:36vh}      /* une seule boîte défile, .pbody : deux l'une dans l'autre, et le doigt ne fait plus rien */
+  .lc-large{display:none} .lc-etroit{display:inline}
+  body.lc-pup .lc-etapes{display:none} body.lc-pup .jograd .jk.wide{height:auto;min-height:36px;padding:4px 8px;line-height:1.15}      /* la ligne qui suit le geste reste à l'écran, au-dessus du pupitre */
 }
 body.leger :is(.lc-lec,.lc-opt){transition:none}

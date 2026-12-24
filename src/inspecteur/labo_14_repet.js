@@ -162,7 +162,7 @@ physMake('repet', {
       <p>À droite, la loupe : le petit carré autour du point visé, grossi des milliers de fois. Un carreau vaut <b>${lbMm(K.H / 4)}</b>.</p>
       <ul><li>Le point noir au centre : la <b>pose commandée</b>.</li><li>Chaque point bleu : une <b>pose atteinte</b>. Elles forment un nuage.</li>
       <li>Le point rouge : le <b>barycentre</b> du nuage. La flèche rouge mesure l’<b>exactitude AP</b>.</li><li>Le cercle violet a pour rayon la <b>répétabilité RP</b> : presque tout le nuage est dedans.</li></ul>
-      <p>Joue avec les curseurs. L’erreur de zéro et l’erreur de longueur <b>déplacent</b> le nuage sans le grossir. Le bruit le <b>grossit</b> sans le déplacer. Le jeu ne se voit que si tu arrives « des deux côtés » : le nuage se dédouble.</p>
+      <p>Joue avec les curseurs. L’erreur de zéro et l’erreur de longueur <b>déplacent</b> le nuage sans le grossir. Le bruit le <b>grossit</b> sans le déplacer. Le jeu <b>déplace</b> tout le nuage si tu arrives toujours du même côté, comme une erreur de zéro. Des deux côtés, il le <b>dédouble</b>.</p>
       <p>Puis passe l’étalonnage sur « Après » : le nuage revient près du centre, mais il garde sa taille.</p>`,
     lois: (S, K) => `<h4>Les deux mesures de l’ISO 9283</h4><p>On commande n = ${RP.n} fois la même pose, et on mesure les n poses atteintes (x<sub>j</sub>, y<sub>j</sub>).</p>
       <p>Barycentre : x̄ = Σ x<sub>j</sub> / n, ȳ = Σ y<sub>j</sub> / n.</p>
@@ -179,7 +179,7 @@ physMake('repet', {
       <ul><li>répétabilité annoncée ${frInt(RP.cat.abb * 1000)} µm, mesurée ${frInt(RP.cat.abbM[0] * 1000)} à ${frInt(RP.cat.abbM[1] * 1000)} µm selon la pose ;</li><li>sans temps de stabilisation et dans un ordre quelconque : ${frInt(RP.cat.abbD[0] * 1000)} à ${frInt(RP.cat.abbD[1] * 1000)} µm ;</li>
       <li>erreur de position avant étalonnage : ${fr(RP.cat.av[0], 2)} mm en moyenne, ${fr(RP.cat.av[1], 2)} mm au pire ;</li><li>après étalonnage (34 paramètres) : ${fr(RP.cat.ap[0], 2)} mm en moyenne, ${fr(RP.cat.ap[1], 2)} mm au pire.</li></ul>
       <p>Ce robot est donc 25 à 50 fois plus répétable qu’exact. En arrivant de n’importe quel côté, la répétabilité peut doubler, ou pire.</p>
-      <h4>Pourquoi c’est important</h4><p>Un point <b>appris</b> au pupitre ne demande que de la répétabilité : le robot retourne où on l’a amené. Un point <b>calculé</b> (programmation hors ligne, caméra) demande de l’exactitude. Sans étalonnage de la cellule, ABB annonce ${RP.cat.cel[0]} à ${RP.cat.cel[1]} mm d’écart entre la simulation et le réel ; avec son option d’étalonnage, environ ${fr(RP.cat.aa, 1)} mm.</p>
+      <h4>Pourquoi c’est important</h4><p>Un point <b>appris</b> au pupitre ne demande que de la répétabilité : le robot retourne où on l’a amené. Un point <b>calculé</b> (programmation hors ligne, caméra) demande de l’exactitude. Sans étalonnage du robot, ABB annonce ${RP.cat.cel[0]} à ${RP.cat.cel[1]} mm d’écart entre le robot simulé et le vrai ; avec son option d’étalonnage, environ ${fr(RP.cat.aa, 1)} mm. Pourquoi 8 à 15 mm ici, et ${fr(RP.cat.av[0], 2)} mm plus haut ? La brochure parle de toute une gamme, dont de grands robots ; le mémoire a mesuré un seul petit robot.</p>
       <h4>Dans l’atelier</h4><p>Les leçons supposent un robot parfait : le MGD donne la pose exacte. Ce labo montre l’écart entre ce modèle et une machine réelle.</p>`,
   },
 });

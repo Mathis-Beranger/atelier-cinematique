@@ -1,13 +1,16 @@
 // =====================================================================
 // 6 quinquies d. Ce que les leçons posent et dessinent sur la scène
 // =====================================================================
-// Deux propriétés d'une leçon (07_lecons.js), lues à chaque image tant que la leçon est ouverte :
+// Propriétés d'une leçon (07_lecons.js), lues à chaque image tant que la leçon est ouverte :
 //   plaque: v => ({ o: [x, y], a, l, h, t: [X, Y] })   une plaque l × h (mm) posée sur la table, son coin en o, tournée de a (°), percée d'un trou en t (dans son repère).
 //     Le temps de la leçon, son repère est « Le mien » dans Placer l'outil. Celui de l'élève attend dans PD.lecon : il est rendu en sortant, et c'est toujours lui qui est mémorisé
 //     (ufSave et padSave, 12_telecommande.js). Le mot « rep » dans pan cache la carte « Mon repère » : une plaque de leçon ne se règle pas.
 //   levier: (R, st) => [{ i, col, r, m }]   pour chaque entrée, un trait bleu de l'axe i à la pointe (le bras de levier) ; col : la colonne i de J, flèche orange à angle droit
 //     (pendant un mouvement, la vraie vitesse Ẋ de 13_ecran_3d.js la remplace) ; r : la longueur du trait, écrite ; m : une charge de m kg au bout.
-const LCS = { P: null, pk: '', g: null, S: null, k: NaN };
+//   parts: true   avec « À retenir », la part de chaque segment sur les axes X et Y (vert : bras, rose : avant-bras) : les traits que montre « Tout le calcul ».
+//   centre: true   le centre du poignet W du 6 axes, montré dès que la question est répondue, et avec « À retenir ».
+//   loi: true   la leçon part de la loi de vitesse d'origine (trapèze, vitesses et accélérations d'origine) ; celle de l'élève attend dans LCS.loi (lecLoi).
+const LCS = { P: null, pk: '', g: null, S: null, k: NaN, loi: null, parts: false, w: null, wk: NaN };
 const LCS_K = 0.45;                                              // longueur des flèches de colonne : mm dans la scène par mm/rad
 const lecOuverte = R => UI.ecran === 'lecons' && R.tab === 'ms' && !R.wk && MISSIONS[R.id][MS[R.id].i] || null;
 function lecPlaque(R) { const m = lecOuverte(R), r = !m && UI.ecran === 'lecons' && !R.wk && REV && REV.r === R.id && revM(); return m && m.plaque ? m.plaque(msTir(R)) : r && r.plaque ? r.plaque(REV.st.tir) : null; }      // leçon ouverte, ou question reposée au bilan
@@ -20,12 +23,41 @@ function lecRepere(R) {
   if (!PD.lecon) { PD.lecon = { R, uf: R.uframe || null, frame: PD.frame }; PD.frame = 'base'; PD.tp = []; }
   PD.teach = null; R.uframe = { o: [P.o[0], P.o[1], 0], ax: mVersAx(M3.rz(P.a * DEG)) };
 }
+// Appelé au tout début de refresh() (msEntre), comme lecRepere : pose la loi de vitesse d'origine à l'ouverture de la leçon, et rend celle de l'élève dès que la leçon n'est plus ouverte.
+// Réglée au pupitre pendant la leçon, elle ne vaut que pour la leçon : c'est toujours celle de l'élève qui est mémorisée.
+function lecLoi(R) {
+  const m = lecOuverte(R), S = LCS.loi, vide = () => Object.keys(LAWS).forEach(k => { delete LAWS[k]; }), cle = 'atelier2-law', lit = () => { try { return localStorage.getItem(cle); } catch (e) { return null; } };
+  if (m && m.loi) {
+    if (!S) LCS.loi = { prof: profile, txt: JSON.stringify(LAWS), mem: lit() };
+    if (!S || !MS[R.id].entered) { vide(); applyLaw(); profile = 'trap'; }      // leçon ouverte, recommencée, ou retrouvée en revenant d'un autre écran
+    const M = LCS.loi.mem; if (lit() !== M) { if (M === null) try { localStorage.removeItem(cle); } catch (e) {} else memoriser(cle, M); }
+  } else if (S) { LCS.loi = null; vide(); Object.assign(LAWS, JSON.parse(S.txt)); applyLaw(); profile = S.prof; }
+}
+// Le centre du poignet se montre : leçon ouverte (ou son calcul reposé au bilan), question répondue
+function lecCentre(R) { const m = lecOuverte(R); return m ? !!m.centre && msStepNow(m, MS[R.id]) !== 'predis' : UI.ecran === 'lecons' && !R.wk && !!REV && REV.r === R.id && !!(revM() || {}).centre; }
+// Traits des parts sur les axes (T.cz, posés par syncScene quand « Tout le calcul » est ouvert) : dans une leçon, on ne les voit qu'avec la phrase qui les explique, par-dessus le socle et le bras
+function lecParts(R, m, t) {
+  const on = !!m && !!m.parts && msStepNow(m, MS[R.id]) === 'retiens';
+  if (LCS.parts !== on) { LCS.parts = on; T.cMat.forEach(c => { c.depthTest = !on; }); T.cz.forEach(b => { b.renderOrder = on ? 16 : 0; }); }
+  if (!on) { if (m && panel.hidden) T.cz.forEach(b => { b.visible = false; }); return; }
+  const a = R.qv[0] * DEG, x = R.L1 * Math.cos(a), y = R.L1 * Math.sin(a); T.toolLab.off = true;
+  [[0, 0, x, 0], [x, 0, t[0], 0], [0, 0, 0, y], [0, y, 0, t[1]]].forEach(([x0, y0, x1, y1], i) => { const b = T.cz[i]; b.visible = true; b.position.set((x0 + x1) / 2, (y0 + y1) / 2, 3 + i % 2); b.scale.set(Math.max(Math.abs(x1 - x0), 9), Math.max(Math.abs(y1 - y0), 9), 2); });
+}
 // Colonne i de la jacobienne de position d'un bras plan (mm/rad) : le bras de levier, de l'axe à la pointe, tourné d'un quart de tour
 function colonneJ(R, q, i) { const o = vueAxes(R, q)[i].o, t = R.fk(q).tip; return [-(t[1] - o[1]), t[0] - o[0]]; }
 // Axe 1 lancé à v.acc (rad/s²), coude bloqué, charge v.m (kg) au bout : couple et inertie du labo « Dynamique du bras 2R », au rapport 30, bras à plat ; charge : sa part m·r²·q̈
 function coupleAxe1(q, v) {
   const D = dyTau({ iN: DY.N.indexOf(30), mc: v.m, plan: 'h' }, [[q[0] * DEG, 0, v.acc], [q[1] * DEG, 0, 0]]), t = R2.fk(q).tip;
   return { tau: D.t1.tot, M: D.Jr + D.Mb, charge: v.m * (t[0] * t[0] + t[1] * t[1]) / 1e6 * v.acc };
+}
+// ---------- Le centre du poignet : un anneau et son nom, autour de la boule de la scène que cache le numéro du moteur 6 ----------
+function lecCentreSync(R) {
+  const on = R.id === 'r6' && !!VUE.s && !T.op && R.body.root.visible !== false && lecCentre(R); if (!on) { if (LCS.w) vuShow(LCS.w, false); LCS.wk = NaN; return; }
+  if (!LCS.w) { LCS.w = VUE.mk('g', 'lcs'); LCS.wh = VUE.mk('path', 'lcs-wh', LCS.w); LCS.wv = VUE.mk('path', 'lcs-wv', LCS.w); LCS.wt = VUE.mk('text', 'lcs-wt', LCS.w); vuTxt(LCS.wt, 'W, centre du poignet'); }
+  const q = R.qv || R.q, k = vuCle(R, q); if (k === LCS.wk) return; LCS.wk = k;
+  const a = vuP(R, R.frames(q).wr); vuShow(LCS.w, !!a); if (!a) return;
+  const g = a[0] + 210 > T.w - (T.offR || 0) ? -1 : 1, d = vuRond(a, 18) + vuSeg([a[0] + g * 13, a[1] - 13], [a[0] + g * 27, a[1] - 27]); vuSet(LCS.wh, 'd', d); vuSet(LCS.wv, 'd', d);
+  vuSet(LCS.wt, 'x', (a[0] + g * 31).toFixed(1)); vuSet(LCS.wt, 'y', (a[1] - 29).toFixed(1)); vuSet(LCS.wt, 'text-anchor', g > 0 ? 'start' : 'end');
 }
 // ---------- La plaque ----------
 function lecPlaqueSync(R) {
@@ -41,8 +73,8 @@ function lecPlaqueSync(R) {
 }
 // ---------- Bras de levier, colonnes de J, charge : traits du calque de la scène (13_vue_3d.js) ----------
 function lecScene(R, F) {
-  lecPlaqueSync(R);
-  const m = lecOuverte(R); if (m && m.plaque && !MS[R.id].numOk) T.toolLab.off = true;      // avant l'essai, l'outil ne sert pas : son étiquette laisse voir la plaque
+  lecPlaqueSync(R); lecCentreSync(R);
+  const m = lecOuverte(R); lecParts(R, R.planar ? m : null, F.tip); if (m && m.plaque && !MS[R.id].numOk) T.toolLab.off = true;      // avant l'essai, l'outil ne sert pas : son étiquette laisse voir la plaque
   const L = m && m.levier && VUE.s && !T.op && R.body.root.visible !== false ? m.levier(R, MS[R.id]) : [];
   if (!L.length) { if (LCS.g) vuShow(LCS.g, false); LCS.k = NaN; return; }
   if (!LCS.g) {
