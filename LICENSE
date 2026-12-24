@@ -19,9 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Cette licence couvre le code écrit pour ce projet (src/ hors src/vendor/, outils/, annexes/).
-Les bibliothèques, polices, modèles 3D, textures et images d'origine tierce gardent leur
-propre licence : voir CREDITS.md.

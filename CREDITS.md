@@ -1,7 +1,7 @@
 # Crédits et licences
 
-Le code écrit pour ce projet est sous licence MIT (voir [`LICENSE`](LICENSE)). Les éléments ci-dessous viennent d'ailleurs et
-gardent leur licence. Tous sont embarqués dans `atelier_autonome.html` ; les mêmes crédits s'affichent dans l'application
+Le code écrit pour ce projet (`src/` hors `src/vendor/`, `outils/`, `annexes/`) est sous licence MIT (voir
+[`LICENSE`](LICENSE)). Les éléments ci-dessous viennent d'ailleurs et gardent leur licence. Tous sont embarqués dans `atelier_autonome.html` ; les mêmes crédits s'affichent dans l'application
 (menu **Réglages**).
 
 ## Bibliothèques et polices (`src/vendor/`)
@@ -17,7 +17,7 @@ gardent leur licence. Tous sont embarqués dans `atelier_autonome.html` ; les m�
 
 | Modèle | Source | Licence |
 |---|---|---|
-| FANUC LR Mate 200iD (robot 6 axes) | maillages [ROS-Industrial `fanuc`](https://github.com/ros-industrial/fanuc), via le catalogue [botrail](https://huggingface.co/datasets/botrail/botrail-catalog) | Apache 2.0 |
+| FANUC LR Mate 200iD (robot 6 axes) | maillages [ROS-Industrial `fanuc`](https://github.com/ros-industrial/fanuc), via le catalogue [botrail](https://huggingface.co/datasets/botrail/botrail-catalog) | [Apache 2.0](src/vendor/Apache-2.0.txt) |
 | FANUC SR-3iA (SCARA, et Plan 3R à l'échelle 0,75) | catalogue [botrail](https://huggingface.co/datasets/botrail/botrail-catalog) | CC0 1.0 |
 
 Modifications : bras étirés pour tomber exactement sur les cotes des leçons, normales recalculées, matières PBR, occlusion

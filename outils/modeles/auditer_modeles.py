@@ -323,7 +323,7 @@ class Licences:
             return self.catalogue[rel]
         m = re.match(r'glb/interieurs/proceduraux(?:_site)?/(.+?)(?:_entier|_ecorche)?\.glb$', rel)
         if m and m.group(1) in self.fiches:                         # construit par faire_composant.py d'après la doc du fabricant
-            return f'libre (fait pour toi, d\'après la documentation {self.fiches[m.group(1)]})'
+            return f'libre (modélisé pour ce projet, d\'après la documentation {self.fiches[m.group(1)]})'
         f = os.path.join(self.racine, dossier, '_licences', nom[:-4] + '.licenses.json')
         if os.path.exists(f):
             spdx = collections.Counter(re.findall(r'"spdx"\s*:\s*"([^"]+)"', texte(f)))

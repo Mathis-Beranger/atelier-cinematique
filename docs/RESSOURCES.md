@@ -1,6 +1,6 @@
 # Ressources 3D pour un atelier ultra réaliste (recherche du 2026-12-07)
 
-> Rangé dans `docs/` le 2026-12-07. Tous les chemins cités ici partent de la racine du dossier (`E:\fichier 3D robot\`).
+> Tous les chemins cités ici partent de la racine du dépôt.
 
 Objet de la recherche : tous les modèles 3D utiles pour améliorer les robots, leur intérieur
 (tout ce qu’il faut pour qu’un robot fonctionne) et l’atelier industriel. **Téléchargés seulement, rien
@@ -151,7 +151,7 @@ commercial » et « pas de modification » sont refusées par le script.
 - `atelier/fraiseuse` et `atelier/plafond_industriel_modulaire` sont enfermés dans une sphère de ciel : la retirer.
 - `interieurs/scara_usine_cao`, `soudure/bras_soudage`, `pneumatique/distributeur_5_2` n’ont pas de matière (tout blanc).
 - **Marques** : les cellules et le pupitre portent le logo ABB et viennent visiblement de la CAO du constructeur (auteur
-  bluoppVR, qui les publie en CC BY). La licence affichée autorise la réutilisation avec crédit, mais pour la vitrine publique
+  bluoppVR, qui les publie en CC BY). La licence affichée autorise la réutilisation avec crédit, mais pour un dépôt public
   il est plus sûr de s’en servir comme **référence de formes et de cotes** et de refaire les pièces sans logo, plutôt que de
   les embarquer telles quelles.
 - Retiré après examen : « AC Inverter » (c’est un climatiseur, pas un variateur).

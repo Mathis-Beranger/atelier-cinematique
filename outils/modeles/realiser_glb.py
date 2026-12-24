@@ -8,7 +8,7 @@ Ce que les GLB d'origine n'avaient pas, et que ce script ajoute :
      - autres : livrée du constructeur (LIVREES ci-dessous), par segment et par composante connexe
        (composantes classées de la plus grande à la plus petite : rang 0 = carter principal).
 
-Usage (depuis « fichier 3D robot ») :
+Usage (depuis la racine du dépôt) :
   py -3.12 outils/modeles/realiser_glb.py                 # tous les robots de LIVREES
   py -3.12 outils/modeles/realiser_glb.py kr6 lrmate      # quelques-uns
   py -3.12 outils/modeles/realiser_glb.py --composantes kr6   # GLB de contrôle : une couleur par composante (glb_realiste/_controle/)

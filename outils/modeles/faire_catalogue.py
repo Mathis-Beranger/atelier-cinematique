@@ -16,7 +16,7 @@ INT = {'bras_alto_harmonic_drive': ('github.com/liaochikon/ALTO-3D-Printed-6-Axi
        'actionneur_planetaire_opentorque': ('github.com/G-Levine/OpenTorque-Actuator', 'CC-BY-SA-4.0'),
        'harmonic_drive_hd17_robrotics': ('github.com/robrotics/hd20', 'CC-BY-SA-4.0'),
        'reducteur_harmonique_csf20_entier': ('modélisé ici dans Blender : outils/modeles/blender/reducteur_harmonique.py '
-                                             '(cotes du catalogue Harmonic Drive CSF-2UH)', 'libre (fait pour toi)')}
+                                             '(cotes du catalogue Harmonic Drive CSF-2UH)', 'libre (modélisé pour ce projet)')}
 # Fiches de composants (outils/modeles/specs/) : un organe construit par faire_composant.py cite son fabricant et sa fiche
 FICHES = {}
 for _f in glob.glob(os.path.join(ICI, 'outils', 'modeles', 'specs', '*.json')):
@@ -42,7 +42,7 @@ def source_fiche(j):
         return None
     fiche = FICHES.get(c.get('nom'), 'outils/modeles/specs/')
     return (f"modélisé ici dans Blender d'après la documentation {c.get('fabricant')}, {c.get('reference')} : fiche {fiche}, "
-            'outils/modeles/faire_composant.py', 'libre (fait pour toi)')
+            'outils/modeles/faire_composant.py', 'libre (modélisé pour ce projet)')
 
 
 out = []
@@ -70,7 +70,7 @@ for f in sorted(glob.glob(os.path.join(GLB, '**', '*.glb'), recursive=True)):
         e['licence'] = licences(open(lic[0], encoding='utf-8').read() if lic else '') or '?'
         e['articulations'] = nom + '.joints.json'
     elif rel.startswith('interieurs/'):
-        e['source'], e['licence'] = INT.get(nom, ('modélisé ici : outils/modeles/interieurs_proceduraux.py', 'libre (fait pour toi)'))
+        e['source'], e['licence'] = INT.get(nom, ('modélisé ici : outils/modeles/interieurs_proceduraux.py', 'libre (modélisé pour ce projet)'))
         j = os.path.join(os.path.dirname(f), re.sub(r'_(entier|ecorche)$', '', nom) + '.json')
         if os.path.exists(j):
             e['infos'] = os.path.basename(j)

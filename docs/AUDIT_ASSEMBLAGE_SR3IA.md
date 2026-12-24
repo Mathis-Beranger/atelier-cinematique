@@ -137,7 +137,7 @@ maintenant porté par le bras 2 ; la bride de sortie du réducteur reste sur le 
 le toit du capot (hauteurs mesurées sur la CAO) et finissent en couronne sous le presse-étoupe. Plus aucune traversée entre
 câbles, ni avec le capot, les moteurs ou la plaque (mesure `q0b/`, posture zéro).
 
-**Nez du capot rehaussé (décision de Mathis, 2026-12-11).** Les hauteurs du capot sont multipliées par 1,8 près de la tige et
+**Nez du capot rehaussé (2026-12-11).** Les hauteurs du capot sont multipliées par 1,8 près de la tige et
 plafonnées à z 160 (`CAPOT_NEZ`) : dessus presque plat, sous le dôme des moteurs. L'écrou de cannelure et son roulement y
 tiennent avec 5,6 mm de marge. Site seul ; le Plan 3R garde la forme de la CAO.
 

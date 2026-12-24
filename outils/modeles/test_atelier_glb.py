@@ -106,11 +106,11 @@ SITE_MODELES_MAX = 60e6          # tous les modèles du site (glb_site/, version
                                  # « interieur », lus à la première ouverture de l'écorché), puis à 85 Mo pour la vis BNS 2020 (9,8 Mo)
                                  # et les FHA du 3R, puis à 95 Mo pour le 2R (CSF-8-50-2XH-F, en finesse 1 : 4,9 Mo), l'axe 3 du 3R
                                  # (CSF-5-30-2XH-F, micromoteur FAULHABER) et le boîtier à piles du SR-3iA, puis à 100 Mo (2026-12-10)
-                                 # pour le frein de l'axe J3 du SR-3iA (1,1 Mo, atlas plafonné à 2048 px par « atlas_site » : 95,17 Mo), puis à 110 Mo (2026-12-10,
-                                 # accord de Mathis) pour les coques creuses du LR Mate et du Plan 3R
+                                 # pour le frein de l'axe J3 du SR-3iA (1,1 Mo, atlas plafonné à 2048 px par « atlas_site » : 95,17 Mo), puis à 110 Mo (2026-12-10)
+                                 # pour les coques creuses du LR Mate et du Plan 3R
 SITE_DEPART_MAX = 35e6           # niveau « atelier » + décor : ce que le site lit avant d'être utilisable. Ramené de 50 à 35 Mo le 2026-12-21
                                  # (GLB compacts : 27,9 Mo). Avant eux, relevé de 40 à 45 Mo (2026-12-09) : le 2R n'a pas de carter, son CSF-8-50-2XH-F et son β0.2iS se voient dès le départ (9 Mo). Relevé de 45 à 50 Mo
-                                 # (2026-12-10, accord de Mathis) : les coques sont dans les fichiers des robots, lus au départ
+                                 # (2026-12-10) : les coques sont dans les fichiers des robots, lus au départ
 
 
 def racines(j):

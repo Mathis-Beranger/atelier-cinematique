@@ -1,6 +1,6 @@
 # Écorché réaliste : analyse, modèles et sources
 
-> Rangé dans `docs/` le 2026-12-07. Tous les chemins cités ici partent de la racine du dossier (`E:\fichier 3D robot\`).
+> Tous les chemins cités ici partent de la racine du dépôt.
 
 État au 2026-12-06. Complète `MODELES_3D.md` (modèles extérieurs). Tout se voit dans `annexes/galerie.html`, onglet « interieurs ».
 
@@ -67,7 +67,7 @@ L’occlusion ambiante des organes est calculée organe monté : leurs pièces i
 | `actionneur_planetaire_opentorque` (89 k) | soleil, 3 satellites, porte-satellites, roulement à rouleaux croisés, aimant de codeur | CC-BY-SA-4.0, [OpenTorque](https://github.com/G-Levine/OpenTorque-Actuator) |
 | `harmonic_drive_hd17_robrotics` (46 k) | les 8 pièces d’un Harmonic Drive (flexspline, couronnes, générateur d’onde, cage) ; **non assemblées** (chacune à sa propre origine) : jeu de pièces de référence | CC-BY-SA-4.0, [robrotics/hd20](https://github.com/robrotics/hd20) |
 
-**Sur Sketchfab, avec ton jeton** (ajoutés à `outils/telechargement/telecharger_sketchfab.py`, dossier `interieurs`) : réducteur cycloïdal, réducteur planétaire 12:1, servomoteur Allen-Bradley MPL (extérieur seulement), moteur sans balais, vis à billes à recirculation, deux cardans dont un animé. Sketchfab a très peu de vrais écorchés de robots libres.
+**Sur Sketchfab, avec un jeton d’API** (ajoutés à `outils/telechargement/telecharger_sketchfab.py`, dossier `interieurs`) : réducteur cycloïdal, réducteur planétaire 12:1, servomoteur Allen-Bradley MPL (extérieur seulement), moteur sans balais, vis à billes à recirculation, deux cardans dont un animé. Sketchfab a très peu de vrais écorchés de robots libres.
 
 Écartés : Dummy-Robot (CAO complète avec Harmonic Drive, mais **aucune licence** : pas de redistribution) ; SCARA de jjrobots (téléchargement désactivé) ; Thor (CC-BY-SA, mais pièces STEP non assemblées, à reprendre plus tard si besoin) ; reBot DevArm (CERN-OHL-W, assemblage de 35 Mo dont les moteurs sont des boîtes fermées).
 
@@ -680,7 +680,7 @@ sont **mesurées** sur la fig. 5.2 (b), vue A (p. 57) : la figure n'est pas cot�
 
 ### SR-3iA : course de J1 à ±142° et butée de l'axe 1 (étape 7, suite, 2026-12-10)
 
-**Décision de Mathis (2026-12-10) : « fais comme le vrai robot ».** La course de q1 du SCARA passe de ±150° à **±142°**, celle du robot
+**Décision du 2026-12-10 : la course du vrai robot.** La course de q1 du SCARA passe de ±150° à **±142°**, celle du robot
 ([FANUC-SR] tab. 3.1 et fig. 3.2 (a)). C'est une exception, pour cette course seulement, à la règle des cotes sacrées : le MGD, le MGI, les longueurs
 (L1 250, L2 200, Z0 300), q2 (±145°), d3 et q4 ne changent pas ; ni le Plan 3R, ni aucun autre robot. Changements : `SCARA.joints[0]` dans
 `src/app/01_cinematique.js` (les curseurs, la jauge de butée, la zone atteignable, la plage des postures du MGI et le plan des angles relisent
@@ -1149,7 +1149,7 @@ construction et la visserie de l'IRB 360, pas ses dimensions.
 Remplace, dans la section précédente, le réducteur RV et le servomoteur séparés, les vis M10 sur les oreilles, les bouchons d'huile, la bride et la bague du bras et
 les embases des connecteurs : tout cela est maintenant dans le **bloc moteur + réducteur** des axes 1 à 3 de l'IRB 360 (organe `bloc_abb`, fiche
 `outils/modeles/specs/bloc_moteur_reducteur_abb_irb360_axes13.json`, générée par `specs/generateurs/bloc_moteur_reducteur_abb_irb360.py` ; références du manuel :
-« Motor and Gear unit ax 1-3 » 3HAC028017-001, moteur 3HAC023938-001). Décision de Mathis (2026-12-10) : un capot haut comme celui de l'IRB 360, qui coiffe les trois
+« Motor and Gear unit ax 1-3 » 3HAC028017-001, moteur 3HAC023938-001). Choix du 2026-12-10 : un capot haut comme celui de l'IRB 360, qui coiffe les trois
 moteurs. Code : `DELTA_BLOC`, `deltaBati`, `deltaPlancher`, `deltaCapotCoque`, `deltaCollerette` (juste avant `piecesDelta`), `buildDelta`, `piecesDelta` ; l'écorché anime le
 train (`ecoOrgane`, famille `bloc`). Rien ne change dans `DELTA` ni `DELTA_SITE` : MGD, MGI et contacts sont ceux d'avant.
 

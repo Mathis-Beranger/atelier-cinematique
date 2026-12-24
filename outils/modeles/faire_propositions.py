@@ -1,6 +1,6 @@
 """Écrit annexes/propositions/donnees.js : les GLB de la planche « propositions.html » encodés en base64,
 leurs fichiers .joints.json et leur fiche du catalogue. La page s'ouvre alors d'un double-clic (file://), sans serveur.
-Usage (depuis le dossier « fichier 3D robot ») : python outils/modeles/faire_propositions.py"""
+Usage (depuis la racine du dépôt) : python outils/modeles/faire_propositions.py"""
 import base64, json, os
 
 ICI = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))           # racine du projet

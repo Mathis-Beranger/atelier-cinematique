@@ -1,23 +1,23 @@
 """Télécharge en GLB les modèles Sketchfab de la liste ci-dessous (tous téléchargeables, licence CC-BY).
 
-Sketchfab exige un compte pour télécharger : il faut ton jeton d'API.
-  1. https://sketchfab.com/settings/password  ->  « API Token » (copie-le)
-  2. Dans PowerShell, depuis E:\\fichier 3D robot :
-        $env:SKETCHFAB_TOKEN = "colle-le-jeton-ici"
-        python outils\\telecharger_sketchfab.py            (tout)
-        python outils\\telecharger_sketchfab.py delta tour  (seulement ces dossiers)
+Sketchfab exige un compte pour télécharger : il faut un jeton d'API.
+  1. https://sketchfab.com/settings/password  ->  « API Token » (à copier)
+  2. Dans PowerShell, depuis la racine du dépôt :
+        $env:SKETCHFAB_TOKEN = "<jeton>"
+        python outils\\telechargement\\telecharger_sketchfab.py            (tout)
+        python outils\\telechargement\\telecharger_sketchfab.py delta tour  (seulement ces dossiers)
 Le jeton n'est jamais écrit sur le disque. Les fichiers vont dans glb\\sketchfab\\<dossier>\\,
-avec un CREDITS.md (auteur + licence) : CC-BY oblige à créditer l'auteur si tu publies.
+avec un CREDITS.md (auteur + licence) : CC-BY oblige à créditer l'auteur dans toute publication.
 """
 import json, os, sys, time, zipfile, io, urllib.request
 
 MODELES = [
     # (dossier, uid, nom de fichier, raison)
-    # --- premiers liens retenus ---
-    ('delta',        '81c35682add540b5ba33ce8c69a7ec74', 'abb_irb390_delta',        'Delta ABB IRB 390 (lien donné ; aussi sur Fab). 504 000 triangles : lourd'),
-    ('6axes',        '0fd88ae6662745c9a73e28afc9991be4', 'robotic_manipulator',     'lien donné'),
-    ('6axes',        '34dad92d89e642048500fac85f4d1ff0', 'basic_robot_arm',         'lien donné'),
-    ('6axes',        'c50671f2a8e74de2a2e687103fdc93ab', 'black_honey_robotic_arm', 'lien donné (skfb.ly/opntO)'),
+    # --- premiers modèles retenus ---
+    ('delta',        '81c35682add540b5ba33ce8c69a7ec74', 'abb_irb390_delta',        'Delta ABB IRB 390 (aussi sur Fab). 504 000 triangles : lourd'),
+    ('6axes',        '0fd88ae6662745c9a73e28afc9991be4', 'robotic_manipulator',     'bras 6 axes'),
+    ('6axes',        '34dad92d89e642048500fac85f4d1ff0', 'basic_robot_arm',         'bras 6 axes'),
+    ('6axes',        'c50671f2a8e74de2a2e687103fdc93ab', 'black_honey_robotic_arm', 'bras 6 axes (skfb.ly/opntO)'),
     # --- recherche : robots ---
     ('6axes',        '312c66b067084dedb2d6542021156466', 'kuka_manipulateur',       'KUKA, 19 000 triangles'),
     ('6axes',        '3676a8e9f9d14b8a859e6fed99ae8701', 'abb_robot_industriel',    'ABB, 25 000 triangles'),

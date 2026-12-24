@@ -1,6 +1,6 @@
 # Physique des robots : audit des labos, fiches de référence et sources
 
-> Recherche documentaire du 2026-12-07. Tous les chemins partent de la racine du dossier (`E:\fichier 3D robot\`).
+> Recherche documentaire du 2026-12-07. Tous les chemins partent de la racine du dépôt.
 > Ce fichier ne modifie rien : il sert de matière première pour corriger les labos (`src/inspecteur/labo_*.js`, `phys.js`),
 > les fiches (`fiches.js`, `extras.js`), les leçons (`src/app/07_lecons.js`) et la chaîne 3D (`outils/modeles/`).
 > Il complète `INTERIEURS.md` et `RESSOURCES.md` (recherches déjà faites : non refaites ici).

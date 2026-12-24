@@ -428,7 +428,7 @@ VIS_ACIER = {'name': 'vis_acier', 'pbrMetallicRoughness': {'baseColorFactor': [0
 # Capot du bras 2, deux jeux de cotes (repère du segment 2). nerv : (hauteur, épaisseur) des nervures ; tol : tolérance sous le fond pour classer les faces du capot ;
 # z_acier : au-dessus, l'acier (presse-étoupe, prises) appartient au capot ; z_rayon : hauteur d'où part le rayon qui cherche le dessous du dessus (dans la cavité), z_defaut : repli.
 # nez : le capot de la CAO est trop bas au-dessus de la tige pour la vraie vis à billes cannelée (THK BNS 2020 : l'écrou de cannelure monte à z 150 du bras 2, son roulement
-# φ 72 à z 147, sous un plafond de 115 à 127). Décision de Mathis (2026-12-11) : rehausser le nez. Les hauteurs du capot au-dessus de son plan de joint sont multipliées par k
+# φ 72 à z 147, sous un plafond de 115 à 127). Choix du 2026-12-11 : rehausser le nez. Les hauteurs du capot au-dessus de son plan de joint sont multipliées par k
 # à moins de r0 de la tige, le facteur revenant à 1 à r1 (raccord lisse), et plafonnées en douceur à z_max (dessus presque plat, sous le dôme des moteurs, z 193) : le dôme des moteurs, le panneau des connecteurs et le presse-étoupe ne bougent pas. Ce que le capot
 # porte près de la tige (bague) monte d'un bloc avec lui. Site seul ; le Plan 3R, sans vis à billes, garde la forme de la CAO.
 CAPOT_NEZ = dict(c=(200.0, 0.0), r0=45.0, r1=115.0, k=1.8, z_max=160.0)

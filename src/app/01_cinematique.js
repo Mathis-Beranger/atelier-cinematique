@@ -520,7 +520,7 @@ function deltaPtSeg(x, y, z, ax, ay, az, bx, by, bz) {
   const px = ax + ux * s - x, py = ay + uy * s - y, pz = az + uz * s - z; return Math.sqrt(px * px + py * py + pz * pz);
 }
 // ---------------------------------------------------------------------
-// CONTRÔLE EXACT D'UNE POSTURE (tâche 2.4b, décision de l'utilisateur) : à q donné, y a-t-il deux pièces du Delta qui se traversent ?
+// CONTRÔLE EXACT D'UNE POSTURE : à q donné, y a-t-il deux pièces du Delta qui se traversent ?
 // C'est un calcul de distances à q donné, pas un échantillonnage de l'espace des angles : capsules contre capsules (formule d'Ericson), longeron (deltaSlabGap) et plaque (deltaPlateGap) en prismes à arêtes adoucies,
 // cylindres des moteurs à arêtes adoucies (deltaVolGap), et, quand une distance n'a pas de formule fermée (tige contre cylindre ou plaque), un échantillonnage de la TIGE tous les 10 mm
 // suivi d'un affinage par recherche ternaire autour du minimum (erreur de l'ordre de 0,01 mm). Marge 0 : une pénétration réelle est refusée, un contact tangent ne l'est pas.

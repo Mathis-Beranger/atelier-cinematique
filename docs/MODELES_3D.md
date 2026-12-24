@@ -39,27 +39,27 @@ Les licences détaillées, pièce par pièce, sont dans chaque `_licences/`.
 
 Retirés après contrôle : la pince YCB « large clamp » (fichier corrompu, NaN), l’IRB 140 (maillages environ 4 fois trop grands), le « SCARA » tzf230201 (petit bras sur un rail de 3,7 m, sans intérêt ici).
 
-## Tes liens : ce qui est fait, ce qui ne peut pas l’être sans toi
+## Sources explorées : ce qui est pris, ce qui demande un compte
 
-| Lien | Résultat |
+| Source | Résultat |
 |---|---|
 | Hugging Face botrail-catalog | ✔ base de presque tout ce qui précède |
 | GitHub urdf_files_dataset (+ article arXiv 2308.00514 qui le décrit) | ✔ 6 robots convertis |
 | github.com/topics/urdf-models | ✔ exploré ; les Delta viennent de cette recherche |
-| Sketchfab IRB 390 Delta, Robotic Manipulator, Basic Robot Arm, Black Honey (skfb.ly/opntO) | ⏳ téléchargeables, CC-BY, mais **Sketchfab exige ton jeton** : voir ci-dessous |
+| Sketchfab IRB 390 Delta, Robotic Manipulator, Basic Robot Arm, Black Honey (skfb.ly/opntO) | ⏳ téléchargeables, CC-BY, mais **Sketchfab exige un jeton d’API** : voir ci-dessous |
 | Fab (7e406cbe…) | c’est le **même** IRB 390 que sur Sketchfab ; Fab demande une connexion |
 | sketchfab.com/jjrobots | ✘ ses deux SCARA ont le téléchargement désactivé par l’auteur |
 | CGTrader (delta-robot, scara-robot, kr-5-scara, denso hs45452, scara con animación, 3-arm robotic arm) | ✘ CGTrader bloque les accès automatiques et exige un compte même pour le gratuit : à télécharger à la main, puis à mettre dans `glb/cgtrader/` |
 
-**Sketchfab, 26 modèles prêts à partir** (tes 4 liens + 22 trouvés par recherche, tous CC-BY et téléchargeables : KUKA, ABB, FANUC, cellule de palettisation, palette, cartons, convoyeurs, deux tours CNC, presse hydraulique, centrifugeuse et tube, table de soudage, pistolet à peinture, pistolet à colle, carte électronique, chocolat, établi) :
+**Sketchfab, 26 modèles prêts à partir** (tous CC-BY et téléchargeables : KUKA, ABB, FANUC, cellule de palettisation, palette, cartons, convoyeurs, deux tours CNC, presse hydraulique, centrifugeuse et tube, table de soudage, pistolet à peinture, pistolet à colle, carte électronique, chocolat, établi) :
 
 ```powershell
-# 1. Copier ton jeton : https://sketchfab.com/settings/password  →  « API Token »
-$env:SKETCHFAB_TOKEN = "ton-jeton"
+# 1. Copier son jeton : https://sketchfab.com/settings/password  →  « API Token »
+$env:SKETCHFAB_TOKEN = "<jeton>"
 python outils\telechargement\telecharger_sketchfab.py          # tout, ou par dossier : ... delta tour
 ```
 
-Le script écrit `glb/sketchfab/<dossier>/` et un `CREDITS.md` par dossier (CC-BY : citer l’auteur si tu publies). Ensuite, lance `outils/modeles/zup_vers_yup.py` sur les fichiers qui arrivent couchés, puis `outils/modeles/faire_catalogue.py`. Les modèles trouvés par recherche ne sont vus que par leur titre et leurs chiffres : à juger dans la galerie avant de les adopter. L’IRB 390 fait 504 000 triangles : trop lourd tel quel pour l’atelier.
+Le script écrit `glb/sketchfab/<dossier>/` et un `CREDITS.md` par dossier (CC-BY : citer l’auteur avant de publier). Ensuite, lancer `outils/modeles/zup_vers_yup.py` sur les fichiers qui arrivent couchés, puis `outils/modeles/faire_catalogue.py`. Les modèles trouvés par recherche ne sont vus que par leur titre et leurs chiffres : à juger dans la galerie avant de les adopter. L’IRB 390 fait 504 000 triangles : trop lourd tel quel pour l’atelier.
 
 ## Correspondance avec les 15 ateliers de `atelier_autonome.html`
 
@@ -87,7 +87,7 @@ Le script écrit `glb/sketchfab/<dossier>/` et un `CREDITS.md` par dossier (CC-B
 - **Cobots 6 axes à poignet décalé** (pas de poignet sphérique : MGI à 8 solutions par une autre méthode) : UR5e, UR20, FANUC CRX-10iA, ABB GoFa CRB 15000. Bon support pour la proposition « 8 solutions MGI ».
 - **7 axes redondants** : Motoman SIA10D, Franka FR3. Ils prolongent en 3D le robot Plan 3R redondant (espace nul, « Éloigner des butées »).
 - **Palettiseur 4 axes à parallélogramme** : FANUC M-410iC. Il garde la bride horizontale ; c’est le robot réel du poste palettisation, plus juste qu’un 6 axes.
-- **Delta** (parallèle, 3 axes + rotation) : deux modèles libres ; l’ABB IRB 390 sur Sketchfab avec ton jeton.
+- **Delta** (parallèle, 3 axes + rotation) : deux modèles libres ; l’ABB IRB 390 sur Sketchfab (jeton d’API).
 - **Double bras** : ABB YuMi. **Robot de soudage par points** : Kawasaki BX250L.
 - Non trouvés en libre : robot **cartésien / portique**, **hexapode**. Ils se modélisent bien en primitives dans le code.
 
@@ -358,7 +358,7 @@ Dans `modeles/` :
 - `urdf2glb.py` : URDF → GLB articulé + `.joints.json` (il faut `trimesh`, `pycollada`, et `xacro` pour les `.xacro`).
 - `zup_vers_yup.py` : redresse un GLB Z-haut, sans perte.
 - `faire_catalogue.py` : régénère `glb/catalogue.json`.
-- `telechargement/telecharger_sketchfab.py` : les modèles Sketchfab de la liste, avec ton jeton.
+- `telechargement/telecharger_sketchfab.py` : les modèles Sketchfab de la liste, avec un jeton d’API.
 - `telechargement/telecharger_objaverse.py` : les mêmes **sans jeton** quand ils sont dans Objaverse 1.0 (32 sur 60), plus 52 trouvés en fouillant ses métadonnées (voir `RESSOURCES.md`, « Deuxième recherche »).
 - `step2glb.py` : STEP (assemblage) → GLB, une pièce par nœud (il faut `cadquery-ocp`).
 - `alleger_glb.py` : décimation pièce par pièce.
@@ -453,7 +453,7 @@ outils/.venv/Scripts/python.exe outils/modeles/faire_atelier_glb.py
 
 ## Deux livraisons : fichier autonome et site (2026-12-09)
 
-Le fichier autonome était à 49,4 Mo pour une limite de 50 : plus de place pour des modèles plus fins. Décision de Mathis : deux
+Le fichier autonome était à 49,4 Mo pour une limite de 50 : plus de place pour des modèles plus fins. D’où deux
 livraisons construites depuis le même `src/`.
 
 | | Fichier autonome | Site |
