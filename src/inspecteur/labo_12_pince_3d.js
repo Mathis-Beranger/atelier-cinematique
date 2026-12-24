@@ -2,41 +2,54 @@
 // Corps en aluminium (coupé par « Coupe » : on voit dedans), bride du robot, deux mors dans leur glissière, doigts rapportés et patins en caoutchouc,
 // épaulements pour la prise par forme. Dedans, selon le type : piston ovale, coin et ressort de maintien (pneumatique), ou moteur, pignons, vis à deux
 // pas et écrous (électrique). Mêmes cotes de principe et mêmes flèches que le schéma : effort des mors, frottement, poids et inertie.
+// Matières : catalogue Schunk PGN-plus-P 64, texte p. 6 (corps en aluminium, mors en acier) et vue en coupe p. 3 (corps et piston ovale à la teinte bronze d'une
+// anodisation dure, joint noir) ; déduit : coin en acier, doigts en aluminium, pince électrique. Le coin et le moteur, qui donnent le mouvement, portent un liseré orange.
 PHYS_LABS.pince.m3 = {
   R: 6.6, tgt: [0, 4.9, 0], view: '2', cut: 'non', cuts: [['non', 'Entière'], ['mid', 'Coupe']], zc: 0.02, dir: { non: [1.5, 0.75, 3], mid: [0.9, 0.5, 3] },
   build(G) {
-    const sc = G.sc, steel = { metalness: 0.75, roughness: 0.34 }, alu = { metalness: 0.6, roughness: 0.4 }, box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cylY = (r, h, n = 40) => new THREE.CylinderGeometry(r, r, h, n);
+    const sc = G.sc, mm = 10, V = (nom, sec, o) => l3Vrai(nom, Object.assign({ mm, sec }, o)), Y = g => g.rotateX(-Math.PI / 2), X = g => g.rotateY(Math.PI / 2), M = l3Mesh;      // Y, X : axe z d'une forme → y, x
+    // Acier rectifié à plat : raies fines selon x (ou y, z : ax) ; aluminium anodisé dur : corps et piston
+    const plat = (F, ax) => { const m = V('cuivre', undefined, { ax }); m.color.setRGB(F, F, F * 0.99); m.roughness = 0.34; return m; }, dur = '#8A8375', acier = plat(0.46), vis = V('acier_brunit'), or = l3Plain(LB.in, { metalness: 0.05, roughness: 0.45 });
     const gr = G.gr = new THREE.Group(); sc.add(gr);
     // Table et cale de posage
-    l3Mesh(box(9.5, 0.3, 6), l3Plain('#D9DDE2', { metalness: 0.1, roughness: 0.8 }), sc, 0, -0.75, 0); l3Mesh(box(0.8, 0.6, 1.6), l3Plain('#7D8794', steel), sc, 0, -0.3, 0);
-    // Corps : tube rectangulaire fermé par deux flasques (celui de devant disparaît à la coupe) ; bride et poignet du robot
+    M(l3Bloc(9.5, 0.3, 6, 0.04), V('granit'), sc, 0, -0.75, 0); M(l3Bloc(0.8, 0.6, 1.6, 0.03), acier, sc, 0, -0.3, 0);
+    // Corps : tube rectangulaire fermé par deux flasques (celui de devant disparaît à la coupe), deux rainures de capteur ; semelle de guidage, bride et poignet du robot
     const sh = pmRR(new THREE.Shape(), -3.3, 0.9, 6.6, 3.1, 0.25); sh.holes.push(pmRR(new THREE.Path(), -2.95, 1.2, 5.9, 2.5, 0.1));
-    const ma = l3Mat('#B4BBC4', alu), md = l3Mat('#4A515A', steel);
-    [1.55, 3.35].forEach(y => l3Mesh(box(5.2, 0.11, 0.05), md, gr, 0, y, 1.7)); [[-2.95, 1.2], [2.95, 1.2], [-2.95, 3.7], [2.95, 3.7]].forEach(([a, b]) => l3Mesh(l3Cyl(0.13, 1.68, 1.75, 6), md, gr, a, b, 0)); l3Mesh(l3Extr(sh, -1.7, 1.7, 8), ma, gr); [[-1.7, -1.5], [1.5, 1.7]].forEach(([a, b]) => l3Mesh(box(5.9, 2.5, b - a), ma, gr, 0, 2.45, (a + b) / 2));
-    l3Mesh(box(6.6, 0.25, 2.5), l3Plain('#98A1AB', steel), gr, 0, 0.78, 0);
-    l3Mesh(cylY(1.7, 0.5), l3Plain('#3A414A', { metalness: 0.5, roughness: 0.5 }), gr, 0, 4.25, 0); l3Mesh(cylY(2.0, 1.4, 48), l3Plain('#E3E6EA', { metalness: 0.4, roughness: 0.45 }), gr, 0, 5.2, 0);
-    // Mors, doigts, patins, épaulements (un groupe par côté, le second en miroir)
-    const mm = l3Plain('#8E97A1', steel), fm = l3Plain('#B9C0C8', steel), pm = l3Plain('#2B3036', { metalness: 0.05, roughness: 0.9 });
+    const ma = V('anodise', '#B4BBC4', { c: dur }), fl = pmRR(new THREE.Shape(), -2.94, 1.21, 5.88, 2.48, 0.09); [1.55, 3.35].forEach(y => fl.holes.push(pmRR(new THREE.Path(), -2.3, y - 0.055, 4.6, 0.11, 0.05)));
+    M(l3Lisse(l3Extr(sh, -1.7, 1.7, 8, 1, 0.04), 14), ma, gr); M(l3Extr(fl, 1.6, 1.695, 8), ma, gr); M(l3Bloc(5.94, 2.54, 0.1, 0.01), ma, gr, 0, 2.45, 1.545); M(l3Extr(pmRR(new THREE.Shape(), -2.94, 1.21, 5.88, 2.48, 0.11), -1.7, -1.5, 8), ma, gr);
+    l3Semis(l3Vis(0.16), V('acier_brunit', '#3A414A'), gr, [[-2.68, 1.5, 1.695], [2.68, 1.5, 1.695], [-2.68, 3.4, 1.695], [2.68, 3.4, 1.695]]);
+    M(l3Bloc(6.6, 0.25, 2.5, 0.03), plat(0.4), gr, 0, 0.77, 0);
+    M(Y(l3Lathe([[0, 4.0], [1.7, 4.0], [1.7, 4.5], [0, 4.5]], 64, 0.04)), V('alu_noir', undefined, { ax: 'y' }), gr); M(Y(l3Lathe([[0, 4.5], [1.92, 4.5], [2, 4.58], [2, 5.9], [0, 5.9]], 80, 0.04)), V('peinture', undefined, { c: '#C4C9CE' }), gr);
+    M(Y(l3Ring(1.9, 2.006, 5.4, 5.45, 80, 0.004)), V('caoutchouc'), gr);                                   // joint à lèvre du poignet
+    // Mors (rainures du guidage sur les flancs), doigts et leur semelle vissée, patins, épaulements (un groupe par côté, le second en miroir)
+    const mors = new THREE.Shape(); { const P = []; [[1, 0], [-1, 1]].forEach(([d]) => { [[1.05, -0.45], [1.05, -0.2], [0.97, -0.16], [0.97, -0.08], [1.05, -0.04], [1.05, 0.1], [0.97, 0.14], [0.97, 0.22], [1.05, 0.26], [1.05, 0.45]].forEach(([x, y]) => P.push([d * x, d * y])); }); P.forEach(([x, y], i) => i ? mors.lineTo(x, y) : mors.moveTo(x, y)); mors.closePath(); }
+    const mg = X(l3Extr(mors, -0.85, 0.85, 4, 1, 0.025)), dm = V('anodise'), pm = V('caoutchouc', undefined, { c: '#30353B' }), fg = Y(l3Extr(pmRR(new THREE.Shape(), -0.31, -0.8, 0.62, 1.6, 0.05), -0.5, 0.5, 5)), vb = l3Vis(0.15).rotateX(Math.PI / 2);
     G.jaw = [1, -1].map(sd => { const j = new THREE.Group(); j.scale.x = sd; gr.add(j);
-      l3Mesh(box(1.7, 0.9, 2.1), mm, j, 0.85, 0.3, 0); const f = l3Mesh(box(0.62, 1, 1.6), fm, j, 0.48, 0, 0), p = l3Mesh(box(0.17, 0.9, 1.4), pm, j, 0.085, 0, 0), e = l3Mesh(box(1.25, 0.25, 1.4), fm, j, 0.165, 0, 0);
-      [0.45, 1.25].forEach(q => l3Mesh(cylY(0.13, 0.08, 6), l3Plain('#3A414A', steel), j, q, -0.16, 0.7)); return { j, f, p, e }; });
-    // Pneumatique : piston ovale, coin à crochet, air sous pression, ressort de maintien, raccords d'air
+      M(mg, acier, j, 0.85, 0.3, 0); const f = M(fg, dm, j, 0.48, 0, 0), p = M(l3Bloc(0.17, 0.9, 1.4, 0.02), pm, j, 0.085, 0, 0), e = M(l3Bloc(1.25, 0.25, 1.4, 0.025), dm, j, 0.165, 0, 0);
+      M(l3Bloc(1.3, 0.26, 1.6, 0.03), dm, j, 0.83, -0.28, 0); l3Semis(vb, vis, j, [[1.14, -0.405, 0.48], [1.14, -0.405, -0.48]]); return { j, f, p, e }; });
+    // Pneumatique : piston ovale à joint, coin à crochet (flancs actifs soulignés), air sous pression, ressort de maintien, raccords d'air
     const pi = G.pi = new THREE.Group(); gr.add(pi); G.pist = new THREE.Group(); pi.add(G.pist);
-    { const g = cylY(1.3, 0.32, 48); g.scale(2.15, 1, 1); l3Mesh(g, l3Plain('#98A1AB', steel), G.pist, 0, 0, 0); const w = new THREE.Shape(); w.moveTo(-1, -0.16); w.lineTo(1, -0.16); w.lineTo(0.3, -1.25); w.lineTo(-0.3, -1.25); w.closePath();
-      l3Mesh(l3Extr(w, -0.5, 0.5, 4), l3Plain(LB.in, { metalness: 0.4, roughness: 0.45 }), G.pist); }
-    { const g = cylY(1.28, 1, 48); g.scale(2.15, 1, 1); g.translate(0, -0.5, 0); G.air = l3Mesh(g, new THREE.MeshBasicMaterial({ color: 0x1971C2, transparent: true, opacity: 0.3, depthWrite: false }), pi, 0, 3.68, 0); }
+    { const ov = (r, y0, y1, ch) => Y(l3Cyl(r, y0, y1, 80, ch)).scale(2.15, 1, 1); M(l3Fond([ov(1.3, -0.16, -0.05, 0.02), ov(1.25, -0.05, 0.05, 0), ov(1.3, 0.05, 0.16, 0.02)]), V('anodise', undefined, { c: dur }), G.pist); M(ov(1.312, -0.045, 0.045, 0.03), pm, G.pist);
+      const w = new THREE.Shape(); w.moveTo(-1, -0.16); w.lineTo(1, -0.16); w.lineTo(0.3, -1.25); w.lineTo(-0.3, -1.25); w.closePath(); M(l3Extr(w, -0.5, 0.5, 4, 1, 0.02), plat(0.42, 'x'), G.pist);
+      const li = d => { const s = new THREE.Shape(); [[0.95, -0.19], [0.86, -0.19], [0.215, -1.2], [0.302, -1.2]].forEach(([x, y], i) => i ? s.lineTo(d * x, y) : s.moveTo(d * x, y)); s.closePath(); return l3Extr(s, 0.5, 0.508, 2); }; M(l3Fond([li(1), li(-1)]), or, G.pist); }
+    { const g = Y(l3Cyl(1.28, -1, 0, 64, 0)).scale(2.15, 1, 1); G.air = M(g, new THREE.MeshBasicMaterial({ color: 0x1971C2, transparent: true, opacity: 0.3, depthWrite: false }), pi, 0, 3.68, 0); }
     { const P = []; for (let k = 0; k <= 120; k++) { const a = k / 120 * 2 * Math.PI * 5; P.push(V3(0.42 * Math.cos(a), -k / 120, 0.42 * Math.sin(a))); }
-      G.spr = l3Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 160, 0.05, 6), l3Plain('#59606A', steel), pi, 2.0, 3.68, 0); }
-    [0.5, -0.5].forEach(z => { const m = l3Mesh(cylY(0.2, 0.55, 16), l3Plain('#C9A227', { metalness: 0.8, roughness: 0.35 }), pi, -3.5, 3.4, z); m.rotation.z = Math.PI / 2; });
+      G.spr = M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 160, 0.05, 8), V('acier_rectifie'), pi, 2.0, 3.68, 0); }
+    const six = r => { const s = new THREE.Shape(); for (let k = 0; k <= 6; k++) { const a = k * Math.PI / 3; k ? s.lineTo(r * Math.cos(a), r * Math.sin(a)) : s.moveTo(r, 0); } return s; };
+    const br = V('laiton', undefined, { ax: 'x' }); br.color.setRGB(0.62, 0.46, 0.19);
+    { const noir = V('plastique'), g1 = X(l3Fond([l3Extr(l3Holes(six(0.23), [[0, 0, 0.11]]), -0.16, 0, 14, 1, 0.015), l3Ring(0.11, 0.2, -0.4, -0.16, 36, 0.015)])), g2 = X(l3Ring(0.085, 0.15, -0.475, -0.36, 32, 0.012));
+      [0.5, -0.5].forEach(z => { M(g1, br, pi, -3.31, 3.4, z); M(g2, noir, pi, -3.31, 3.4, z); }); }
     // Électrique : moteur, pignons, vis à deux pas, écrous ; presse-étoupe du câble
-    const el = G.el = new THREE.Group(), rx = m => { m.rotation.z = Math.PI / 2; return m; }; gr.add(el);
-    rx(l3Mesh(cylY(0.62, 2.3), l3Plain(LB.in, { metalness: 0.35, roughness: 0.45 }), el, -1.45, 3.0, 0)); rx(l3Mesh(cylY(0.36, 0.28, 16), l3Plain('#3A414A', steel), el, -0.1, 3.0, 0));
-    G.scr = new THREE.Group(); G.scr.position.set(0, 1.85, 0); el.add(G.scr); rx(l3Mesh(cylY(0.2, 5.7, 20), l3Plain('#C9CED4', { metalness: 0.9, roughness: 0.25 }), G.scr)); rx(l3Mesh(cylY(0.78, 0.28, 20), l3Plain('#3A414A', steel), G.scr, -0.1, 0, 0));
-    const tg = new THREE.TorusGeometry(0.21, 0.035, 5, 14), tm = l3Plain('#7D8794', steel);
-    for (let k = -13; k <= 13; k++) { if (!k) continue; const m = rx(l3Mesh(tg, tm, G.scr, k * 0.2, 0, 0)); m.rotation.set(0, Math.PI / 2 + (k > 0 ? 0.2 : -0.2), 0); }
-    G.nut = [1, -1].map(() => l3Mesh(box(0.8, 1.3, 1.0), mm, el, 0, 1.7, 0)); l3Mesh(cylY(0.22, 0.6, 16), l3Plain('#23272C', { roughness: 0.8 }), el, 2.4, 4.25, 0);
-    // Pièce
-    G.pc = l3Mesh(box(2, 1, 2.4), l3Plain('#8A95A1', { metalness: 0.55, roughness: 0.42 }), sc);
+    const el = G.el = new THREE.Group(); gr.add(el); const zn = V('zingue', undefined, { ax: 'x' }), tourne = V('acier', undefined, { ax: 'x' });
+    { const mo = new THREE.Group(); mo.position.set(-1.45, 3.0, 0); el.add(mo); M(X(l3Lathe([[0, -0.86], [0.62, -0.86], [0.62, 1.05], [0.3, 1.05], [0.3, 1.15], [0, 1.15]], 56, 0.03)), zn, mo); M(X(l3Lathe([[0, -1.15], [0.52, -1.15], [0.6, -1.07], [0.6, -0.86], [0, -0.86]], 48, 0.03)), V('plastique'), mo); M(X(l3Ring(0.6, 0.632, 0.82, 0.92, 56, 0.008)), or, mo); }
+    M(X(l3Lathe([[0, -0.24], [0.36, -0.24], [0.36, 0.04], [0, 0.04]], 48, 0.03)), br, el, 0, 3.0, 0);
+    // Vis : filet à trois entrées, à droite d'un côté, à gauche de l'autre ; son pas est celui qui déplace les écrous (1,4 pour 14 rad)
+    G.scr = new THREE.Group(); G.scr.position.set(0, 1.85, 0); el.add(G.scr); M(X(l3Cyl(0.2, -2.85, 2.85, 32, 0.03)), tourne, G.scr); M(X(l3Lathe([[0.2, -0.29], [0.36, -0.29], [0.36, -0.24], [0.78, -0.24], [0.78, 0.04], [0.36, 0.04], [0.36, 0.09], [0.2, 0.09]], 64, 0.02)), tourne, G.scr);
+    { const L = [], pas = 1.4 / 14; [1, -1].forEach(d => { for (let e = 0; e < 3; e++) { const P = []; for (let k = 0; k <= 72; k++) { const x = d * (0.22 + 2.55 * k / 72), a = d * x / pas + e * 2 * Math.PI / 3; P.push(V3(x, 0.205 * Math.cos(a), 0.205 * Math.sin(a))); } L.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 144, 0.036, 6)); } }); M(l3Fond(L), tourne, G.scr); }
+    { const eb = l3Bloc(0.8, 1.3, 1.0, 0.04), bg = X(l3Ring(0.24, 0.38, -0.47, 0.47, 40, 0.02)); G.nut = [1, -1].map(() => { const n = new THREE.Group(); n.position.y = 1.7; el.add(n); M(eb, acier, n); M(bg, br, n, 0, 0.15, 0); return n; }); }
+    M(Y(l3Fond([l3Extr(six(0.27), 3.99, 4.14, 2, 1, 0.02), l3Lathe([[0, 4.14], [0.22, 4.14], [0.22, 4.28], [0.13, 4.4], [0, 4.4]], 32, 0.02), l3Cyl(0.1, 4.4, 4.55, 24, 0.01)])), V('plastique'), el, 2.4, 0, 0);
+    // Pièce : bloc d'acier rectifié
+    G.pc = M(Y(l3Extr(pmRR(new THREE.Shape(), -1, -1.2, 2, 2.4, 0.05), -0.5, 0.5, 5)), plat(0.4), sc);
     // Flèches : effort des mors (vert), frottement (jaune), poids et inertie (rouge)
     G.aF = [0, 1].map(() => pm3Arrow(l3Glow(LB.ok, 0.45), G, 0.085)); G.aM = [0, 1].map(() => pm3Arrow(l3Glow(LB.f, 0.45), G, 0.075)); G.aW = pm3Arrow(l3Glow(LB.bad, 0.5), G, 0.085); sc.add(...G.aF, ...G.aM, G.aW);
   },
