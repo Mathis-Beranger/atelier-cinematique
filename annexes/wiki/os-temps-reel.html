@@ -82,6 +82,8 @@ sub,sup{font-size:.7em;line-height:0} small{font-size:12.5px}
 .mot{margin:0;padding:9px 12px;border-radius:12px;background:var(--creux);font-size:13.5px;line-height:1.4} .mot.non{background:color-mix(in srgb,var(--r) 11%,transparent);color:var(--rt)} .mot.oui{background:color-mix(in srgb,var(--v) 13%,transparent);color:var(--vt)}
 .bloc .mot{margin-top:10px}
 details{font-size:13.5px} summary{padding:11px 14px;font-weight:600;cursor:pointer;border-radius:18px} details>div{padding:0 14px 12px;color:var(--n2)} details p,details ul{margin:0 0 7px} details ul{padding-left:18px} details li{margin:3px 0}
+/* Texte propre au téléphone (.petit) ou au grand écran (.grand) */
+.petit{display:none}
 .c-b{color:var(--bt)} .c-o{color:var(--ot)} .c-v{color:var(--vt)} .c-r{color:var(--rt)}
 
 #tests{font-size:13px} #tests ol{margin:0;padding-left:24px}
@@ -94,6 +96,7 @@ details{font-size:13.5px} summary{padding:11px 14px;font-weight:600;cursor:point
   .vedette{position:sticky;top:6px;z-index:5;height:var(--hv,330px);flex:none} .cote{order:1} .suite{order:2;height:var(--hs,250px)} .fin{order:3}
   .haut{flex-wrap:wrap} .temps>span{display:none} .temps{padding:5px;margin-left:auto} .titre{flex:1;padding-right:12px} .titre h1{font-size:16.5px} .titre p{font-size:12px}
   .but{display:block;padding:9px 14px} .but h2{font-size:12.5px;color:var(--n2)} .but p{font-size:14.5px}
+  .grand{display:none} .petit{display:inline}
   .onglets{align-self:stretch} .onglets button{flex:1;padding:8px 6px;font-size:13.5px}
 }
 @media (max-width:999px) and (max-height:560px){ .vedette{position:relative;top:0} }
@@ -128,7 +131,7 @@ main,.panneau{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
 <div class="page">
   <header class="haut">
     <div class="carte titre"><i><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="12.4" r="7.6"/><path d="M11 8.2v4.4l3 1.8M8.6 1.8h4.8"/></svg></i>
-      <div><h1>OS temps réel</h1><p>Un seul cœur, plusieurs tâches</p></div></div>
+      <div><h1>OS temps réel</h1><p><span class="grand">Un seul cœur, plusieurs tâches</span><span class="petit" id="ralenti2"></span></p></div></div>
     <div class="carte onglets" role="tablist" id="onglets" aria-label="Sujet">
       <button type="button" role="tab" id="o1" aria-controls="p1" data-v="urgence" aria-selected="true">L’urgence attend-elle ?</button>
       <button type="button" role="tab" id="o2" aria-controls="p2" data-v="inversion" aria-selected="false" tabindex="-1">Une tâche basse bloque la haute</button>
@@ -188,11 +191,11 @@ main,.panneau{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
     </div>
   </div>
   <div class="panneau" id="p2" role="tabpanel" aria-labelledby="o2" hidden>
-    <section class="carte but"><h2>Ce qu’il faut voir</h2><p>Allonge la tâche moyenne. Avec un sémaphore, la haute attend de plus en plus. Avec un mutex, rien ne change.</p></section>
+    <section class="carte but"><h2>Ce qu’il faut voir</h2><p>Allonge la tâche de priorité moyenne. Avec un sémaphore, la tâche haute attend de plus en plus. Avec un mutex, rien ne change.</p></section>
     <div class="corps">
       <div class="scene">
         <section class="carte vue vedette duo" aria-label="Le même scénario avec un sémaphore puis avec un mutex">
-          <div><div class="sys"><h3>Sémaphore</h3><span>il n’appartient à personne</span><b>la haute attend <output class="c-r" id="v-sem" aria-live="off"></output></b></div><p class="recit" id="r-sem"></p>
+          <div><div class="sys"><h3>Sémaphore</h3><span>sans propriétaire : il ne sait pas qui l’a pris</span><b>la haute attend <output class="c-r" id="v-sem" aria-live="off"></output></b></div><p class="recit" id="r-sem"></p>
             <div class="boite"><canvas id="f-sem" role="img" aria-label="Frise avec un sémaphore : la tâche moyenne passe devant la basse, la haute attend"></canvas></div></div>
           <div><div class="sys"><h3>Mutex</h3><span>il a un propriétaire, qui peut hériter de la priorité</span><b>la haute attend <output class="c-v" id="v-mut" aria-live="off"></output></b></div><p class="recit" id="r-mut"></p>
             <div class="boite"><canvas id="f-mut" role="img" aria-label="Frise avec un mutex : la basse hérite de la priorité haute et rend vite la ressource"></canvas></div></div>
@@ -213,7 +216,8 @@ main,.panneau{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
         </section>
         <section class="carte bloc" aria-label="Pourquoi">
           <h3>Pourquoi</h3>
-          <p class="mot" style="margin:0">Une ressource (par exemple une liaison série) ne sert qu’à une tâche à la fois. Dans un RTOS, le mutex sait qui la tient et lui prête la priorité de celle qui attend : la moyenne ne peut plus passer devant.</p>
+          <p class="mot" style="margin:0">Une ressource (par exemple une liaison série) ne sert qu’à une tâche à la fois. Sémaphore et mutex sont deux façons de la verrouiller. Dans un RTOS, le mutex sait qui la tient et lui prête la priorité de celle qui attend : la moyenne ne peut plus passer devant.</p>
+          <div class="leg"><span style="--c:var(--sombre)">bloc : a le cœur</span><span class="trait" style="--c:var(--acier2)">bande fine : prête, attend</span></div>
         </section>
         <details class="carte"><summary>D’où viennent ces valeurs</summary><div>
           <ul><li>Un RTOS, un seul cœur : les deux frises sortent du même ordonnanceur que le premier onglet. Une seule différence, l’héritage.</li>
@@ -237,8 +241,11 @@ function fr(x, d = 0) {
   const s = Math.abs(x).toFixed(d), [e, f] = s.split('.');
   return (x < 0 && Number(s) ? '−' : '') + (e.length > 4 ? e.replace(/\B(?=(\d{3})+$)/g, '\u202f') : e) + (f ? ',' + f : '');
 }
+// Espaces insécables : devant : ; ? ! », après «, et entre un nombre et son unité, pour ne jamais couper « 270 µs » en fin de ligne
+const insecables = s => s.replace(/ (?=[:;?!»])/g, '\u00a0').replace(/« /g, '«\u00a0').replace(/(\d) (?=(?:ms|µs|mm|cm|V|Hz|kg|N·m|%|°|bits?|octets?|tr\/min|kbit\/s|images?|fois)(?![\wéè]))/g, '$1\u00a0');
+const CODE = 'pre,code,.term';      // un programme ou un terminal garde ses espaces tels quels
 // Écrit seulement ce qui change : une page à 60 images par seconde ne touche pas au texte pour rien
-function ecris(id, html) { const e = typeof id === 'string' ? $(id) : id; if (e._h !== html) { e._h = html; e.innerHTML = html; } }
+function ecris(id, html) { const e = typeof id === 'string' ? $(id) : id; if (e._h !== html) { e._h = html; e.innerHTML = e.closest(CODE) ? html : insecables(html); } }
 
 // ---------- Couleurs : celles de la feuille de style, clair ou sombre selon le système ----------
 const C = {}, POLICE = "Chiffres,'Atkinson Hyperlegible Next',Inter,system-ui,'Segoe UI',sans-serif", SERIF = "'Times New Roman',Times,serif";
@@ -274,6 +281,7 @@ function demarre(pas, dessine) {
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { couleurs(); rafraichir(); });
   if (document.fonts) document.fonts.ready.then(rafraichir);
+  const W = document.createTreeWalker(document.querySelector('.page'), NodeFilter.SHOW_TEXT); while (W.nextNode()) { const n = W.currentNode, t = n.parentElement.closest(CODE) ? n.data : insecables(n.data); if (t !== n.data) n.data = t; }
   marche(T.marche); window.pagePrete = true;
   if (new URLSearchParams(location.search).has('test')) setTimeout(testsJoue);      // après le script : les tests de la page sont tous inscrits
 }
@@ -498,7 +506,7 @@ function frise(dt) {
     if (im && !petit) pose(x, im, 22, y, ti * 1.15); const tx = petit ? 0 : im ? 50 : S.cinq ? 2 : 50, deux = r.pr && H > 34;
     if (r.k.length && !im && !S.cinq && !petit) for (let j = Math.min(3, S.n) - 1; j >= 0; j--) boite(x, 10 + j * 4, y - 9 - j * 4 + 2, 22, 16, 3, C.carte, C.n2, 1.3);      // fenêtres empilées
     texte(x, petit ? r.court : r.nom, tx, y - (deux ? 8 : 0), { t: petit ? 13 : 14, g: 650, c: r.k[0] === 'urgence' ? C.rt : r.k[0] === 'moteurs' ? C.bt : C.n });
-    if (deux) texte(x, S.mode === 'prio' ? (petit ? r.pr : 'priorité ' + r.pr) : 'même rang', tx, y + 9, { t: 12, g: 400, c: C.n2 });
+    if (deux) texte(x, S.mode === 'prio' ? (petit ? r.pr : 'priorité ' + r.pr) : 'même priorité', tx, y + 9, { t: 12, g: 400, c: C.n2 });
   });
   const gr = graduation((d - g) / W, petit ? 38 : 60);
   for (let v = gr; v < W; v += gr) { trait(x, [[X(O.t - v), h0], [X(O.t - v), h - h1 + 3]], C.l, 1); if (X(O.t - v) > g - 4 && X(O.t - v) < d - (petit ? 36 : 62)) texte(x, `−${v}${petit ? '' : ' ms'}`, X(O.t - v), h - 8, { al: 'center', t: 12, g: 400, c: C.n2 }); }
@@ -514,7 +522,8 @@ function frise(dt) {
   for (const s of B) {
     if (s.b < t0 || s.e !== 'execution') continue;
     const y = Y(s.k), a = Math.max(X(s.a), g - 8), b = X(s.b), c = ton(s.k);
-    if (s.k === 'affichage') avancement(x, s, X, y, bh, a, b, c); else boite(x, a, y - bh / 2, Math.max(b - a, 1), bh, 4, c, s.k === 'urgence' || s.k === 'moteurs' ? null : C.carte, 1);
+    if (s.k === 'affichage' && S.mode === 'prio') avancement(x, s, X, y, bh, a, b, c);      // en RTOS : on voit qu'il reprend là où il en était
+     else boite(x, a, y - bh / 2, Math.max(b - a, 1), bh, 4, c, s.k === 'urgence' || s.k === 'moteurs' ? null : C.carte, 1);
     const nom = s.k.startsWith('prog') ? 'programme ' + s.k.slice(4) : '', plein = s.b - s.a >= S.q - .01;
     if (/^prog|^tache/.test(s.k) && b - a > 30) { const lg = nom && b - a > 86 ? nom : nom ? s.k.slice(4) : plein && b - a > 44 ? `${S.q} ms` : ''; if (lg && X(s.a) > g - 8) texte(x, lg, (a + b) / 2, y, { al: 'center', t: 12.5, c: C.n }); }
   }
@@ -523,7 +532,7 @@ function frise(dt) {
   for (const p of vu) {
     const a = X(p.a), fin = p.d === null ? O.t : p.d, b = X(fin), y = Y('urgence'), v = fin - p.a;
     trait(x, [[a, 18], [a, h - h1]], C.r, 2);
-    if (p.d !== null && v < .05) { const l = cours(x, 'presque pas d’attente', 13) + 18, bb = X(p.f === null ? O.t : p.f), dro = bb + 10 + l < d; etiquette(x, 'presque pas d’attente', dro ? bb + 10 + l / 2 : a - 10 - l / 2, y, C.vt); }
+    if (p.d !== null && v < .05) { if (p !== vu[vu.length - 1]) continue; const mot = petit ? '≈ 0 ms' : 'presque pas d’attente', l = cours(x, mot, 13) + 18, bb = X(p.f === null ? O.t : p.f), dro = bb + 10 + l < d; etiquette(x, mot, dro ? bb + 10 + l / 2 : a - 10 - l / 2, y, C.vt); }
     else if (v >= .05) { mesure(x, Math.max(a, g + 2), b, y + bh * .27); const s = `attente ${fr(v)} ms`, tt = petit ? 13 : 14; if (b - Math.max(a, g) > cours(x, s, tt, 700) + 4) texte(x, s, (Math.max(a, g) + b) / 2, y - bh * .14, { al: 'center', t: tt, g: 700, c: C.rt }); else if (a - g > cours(x, s, tt, 700) + 12) texte(x, s, a - 8, y, { al: 'right', t: tt, g: 700, c: C.rt }); }
     if (v < .05 && S.mode === 'prio' && !S.cinq) reprise(x, p, B, X, Y, bh, g, d, h - h1);
   }
@@ -599,9 +608,9 @@ function valeurs1() {
   const p = pireCas(S), b = S.cinq ? 5 : S.n + 1;
   ecris('v-tour', `${p} <small>ms</small> <span class="calc">${b} tâche${b > 1 ? 's' : ''} × ${S.q} ms${S.cinq ? '' : ' + moteurs ' + D_MOT + ' ms'}</span>`);
   ecris('v-prio', 'presque 0 <span class="calc">quels que soient les réglages</span>');
-  ecris('leg', `<span style="--c:var(--sombre)">a le cœur</span><span class="trait" style="--c:var(--acier2)">prête, attend le cœur</span>${S.cinq ? '' : '<span class="sans ecr">l’affichage se remplit à mesure qu’il redessine l’écran</span>'}`);
+  ecris('leg', `<span style="--c:var(--sombre)">a le cœur</span><span class="trait" style="--c:var(--acier2)">prête, attend le cœur</span>${S.cinq || S.mode !== 'prio' ? '' : '<span class="sans ecr">partie foncée : part de l’écran déjà redessinée</span>'}`);
   let t;
-  if (S.cinq && (!d || O.t - d.f > 5 * S.q)) t = '5 tâches travaillent à fond sur un seul cœur : 100 / 5 = 20 % du temps chacune.';
+  if (S.cinq && (!d || d.f !== null && O.t - d.f > 5 * S.q)) t = '5 tâches travaillent à fond sur un seul cœur : 100 / 5 = 20 % du temps chacune.';
   else if (enc) t = 'Appui ! La tâche d’urgence est prête, mais le cœur est pris : elle attend son tour comme les autres.';
   else if (att0 && !rt) t = 'Coup de chance : l’appui est tombé à la fin d’une tranche, juste quand venait le tour de la tâche d’urgence.';
   else if (att0) t = 'La tâche d’urgence est la plus prioritaire : elle retire le cœur à la tâche en cours, qui reprend ensuite là où elle en était.';
@@ -687,9 +696,10 @@ bascule('e-cinq', on => { cinq(on); if (on) regle('sys', 'tour'); else refait();
 curseur('m', v => `${v} <small>ms</small>`, v => { V.m = v; refait2(); });
 clic('e-prec', () => etape(-1)); clic('e-suiv', () => etape(1)); clic('e-debut', () => { V.t = 0; if (!T.marche) marche(true); });
 clic('e-sans', () => regle('m', 0)); clic('e-long', () => regle('m', 40));
-onglets('onglets', v => { onglet = v; ecris('ralenti', `Temps ralenti ${v === 'urgence' ? RALENTI : RALENTI2} fois`); if (v === 'inversion') { V.t = fin2(); V.repos = PAUSE2; } });
+const ralenti = f => { for (const id of ['ralenti', 'ralenti2']) ecris(id, `Temps ralenti ${f} fois`); };
+onglets('onglets', v => { onglet = v; ralenti(v === 'urgence' ? RALENTI : RALENTI2); if (v === 'inversion') { V.t = fin2(); V.repos = PAUSE2; } });
 
-refait(); refait2(); ecris('ralenti', `Temps ralenti ${RALENTI} fois`);
+refait(); refait2(); ralenti(RALENTI);
 demarre(dt => onglet === 'urgence' ? pas1(dt) : pas2(dt), () => {
   const t = performance.now(), dt = Math.min(.05, (t - dernier) / 1000); dernier = t;
   if (onglet === 'urgence') { frise(dt); points(); valeurs1(); } else { frise2(kS, V.sem, true); frise2(kM, V.mut, false); valeurs2(); }

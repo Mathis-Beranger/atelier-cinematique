@@ -82,6 +82,8 @@ sub,sup{font-size:.7em;line-height:0} small{font-size:12.5px}
 .mot{margin:0;padding:9px 12px;border-radius:12px;background:var(--creux);font-size:13.5px;line-height:1.4} .mot.non{background:color-mix(in srgb,var(--r) 11%,transparent);color:var(--rt)} .mot.oui{background:color-mix(in srgb,var(--v) 13%,transparent);color:var(--vt)}
 .bloc .mot{margin-top:10px}
 details{font-size:13.5px} summary{padding:11px 14px;font-weight:600;cursor:pointer;border-radius:18px} details>div{padding:0 14px 12px;color:var(--n2)} details p,details ul{margin:0 0 7px} details ul{padding-left:18px} details li{margin:3px 0}
+/* Texte propre au téléphone (.petit) ou au grand écran (.grand) */
+.petit{display:none}
 .c-b{color:var(--bt)} .c-o{color:var(--ot)} .c-v{color:var(--vt)} .c-r{color:var(--rt)}
 
 #tests{font-size:13px} #tests ol{margin:0;padding-left:24px}
@@ -94,6 +96,7 @@ details{font-size:13.5px} summary{padding:11px 14px;font-weight:600;cursor:point
   .vedette{position:sticky;top:6px;z-index:5;height:var(--hv,330px);flex:none} .cote{order:1} .suite{order:2;height:var(--hs,250px)} .fin{order:3}
   .haut{flex-wrap:wrap} .temps>span{display:none} .temps{padding:5px;margin-left:auto} .titre{flex:1;padding-right:12px} .titre h1{font-size:16.5px} .titre p{font-size:12px}
   .but{display:block;padding:9px 14px} .but h2{font-size:12.5px;color:var(--n2)} .but p{font-size:14.5px}
+  .grand{display:none} .petit{display:inline}
   .onglets{align-self:stretch} .onglets button{flex:1;padding:8px 6px;font-size:13.5px}
 }
 @media (max-width:999px) and (max-height:560px){ .vedette{position:relative;top:0} }
@@ -137,6 +140,7 @@ details{font-size:13.5px} summary{padding:11px 14px;font-weight:600;cursor:point
 @media (max-width:999px){
   .page{--hv:276px;--hs:230px} #p-axe .corps{display:grid;grid-template-columns:minmax(0,.74fr) minmax(0,1fr)} .cote,.suite{grid-column:1/-1} .panneau{gap:8px;flex:none}
   .haut .onglets{order:3;width:100%;margin:0}
+  #p-axe .cote{display:contents} #p-axe .cote>*{grid-column:1/-1;order:3} #p-axe .cote>:first-child{order:1} #p-axe .cmd{order:2}      /* la commande juste sous les essais : l'effet du bruit s'y voit */
   .circuit{height:236px} .ec{position:sticky;top:238px;z-index:4;order:0;height:150px} .ec h3 small{display:none} .lo{height:280px} .tete{flex-wrap:wrap;margin-bottom:4px} .tete .avant{display:inline-block;margin-left:8px} .chiffres{margin:0;gap:14px} .chiffres div{gap:4px} .chiffres dd{font-size:13.5px} .chiffres dt{font-size:12px} .chiffres .loin{display:none}
   .lc input[type=text]{font-size:16px;height:30px;width:60px} .lc.g{min-height:34px} .lc.g .com{width:auto} .lc.g{gap:2px} #code .lc:not(.g) code{white-space:pre-wrap;padding-left:4ch;text-indent:-4ch} .lc output small{display:none} .lc output{padding-left:4px} .essais.trois{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto)} .essais.trois button{min-height:38px}
   .bras,.pos{padding:8px 8px 6px} .bras::after{content:"";position:absolute;left:100%;top:0;width:8px;height:100%;background:var(--bg2)} .eps{font-size:12px;line-height:1.35;white-space:nowrap} .eps .loin{display:none} .pos h3{padding:0} .pos h3 small,.bras h3 small{display:none} .rejoue{display:none} .avant{display:block;margin:0}
@@ -148,13 +152,13 @@ details{font-size:13.5px} summary{padding:11px 14px;font-weight:600;cursor:point
 <div class="page">
   <header class="haut">
     <div class="carte titre"><i><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 7.5h18" stroke-width="1.6" stroke-dasharray="2.4 2.4"/><path d="M2 19c3.6 0 3.8-14.5 7.2-14.5S12.400 9 20 7.500" stroke-width="2.200" stroke-linecap="round"/></svg></i>
-      <div><h1>Correcteur PID</h1><p>Trois actions, une consigne</p></div></div>
+      <div><h1>Correcteur PID</h1><p><span class="grand">Trois actions, une consigne</span><span class="petit" id="allure2">Temps ralenti 2 fois</span></p></div></div>
     <div class="carte onglets" id="onglets" role="tablist" aria-label="Deux exemples"><button type="button" role="tab" id="o-axe" data-v="axe" aria-controls="p-axe" aria-selected="true">Un axe de robot</button><button type="button" role="tab" id="o-ligne" data-v="ligne" aria-controls="p-ligne" aria-selected="false" tabindex="-1">Un robot suit une ligne</button></div>
-    <div class="carte temps"><span id="allure">Montré 2 fois plus lentement</span><button type="button" id="lecture"></button></div>
+    <div class="carte temps"><span id="allure">Temps ralenti 2 fois</span><button type="button" id="lecture"></button></div>
   </header>
   <main class="panneau">
   <div class="panneau" id="p-axe" role="tabpanel" aria-labelledby="o-axe">
-  <section class="carte but"><h2>Ce qu’il faut voir</h2><p>Avec P seul, l’axe s’arrête avant la consigne : la charge le retient. Ajoute I : il arrive, mais il dépasse. Ajoute D : il freine.</p></section>
+  <section class="carte but"><h2>Ce qu’il faut voir</h2><p>Avec P seul, l’axe finit sous la consigne : la charge le retient. Ajoute I : il y arrive, mais dépasse encore plus. Ajoute D : il freine.</p></section>
   <div class="corps">
     <div class="scene">
       <section class="carte vue vedette bras" aria-label="Le bras">
@@ -168,7 +172,7 @@ details{font-size:13.5px} summary{padding:11px 14px;font-weight:600;cursor:point
         <div class="boite"><canvas id="pos" tabindex="0" role="slider" aria-label="Instant regardé sur la courbe de position" aria-valuemin="0"></canvas></div>
       </section>
       <section class="carte vue suite cmd" aria-label="Commande du moteur">
-        <h3>Commande <span class="m">u</span> = <span class="c-o">P</span> + <span class="c-b">I</span> + <span class="c-v">D</span> <small>(couple du moteur, en N·m)</small></h3>
+        <h3>Commande <span class="m">u</span> = <span class="c-o">P</span> + <span class="c-b">I</span> + <span class="c-v">D</span> <small>couple en N·m ; trait large : <span class="m">u</span>, la somme</small></h3>
         <div class="boite"><canvas id="cmd" role="img" aria-label="Commande du moteur selon le temps, avec la part de P, de I et de D, et le couple de la charge"></canvas></div>
       </section>
     </div>
@@ -221,7 +225,7 @@ details{font-size:13.5px} summary{padding:11px 14px;font-weight:600;cursor:point
         <div class="boite"><canvas id="circuit" role="img" aria-label="Circuit vu de dessus : une ligne noire au sol, le robot à deux roues qui la suit et le chemin de ses capteurs"></canvas></div>
       </section>
       <section class="carte vue suite ec" aria-label="Écart à la ligne">
-        <h3>Écart à la ligne <small>en mm, distance au milieu des capteurs (+ : ligne à gauche)</small></h3>
+        <h3>Écart à la ligne <span class="petit">(mm)</span><small>en mm : l’erreur à corriger, consigne 0 (+ : ligne à gauche)</small></h3>
         <div class="boite"><canvas id="ecart" tabindex="0" role="slider" aria-label="Instant regardé sur la courbe d’écart à la ligne" aria-valuemin="0"></canvas></div>
       </section>
       <section class="carte vue fin lo" aria-label="Ce que voit le robot">
@@ -270,8 +274,11 @@ function fr(x, d = 0) {
   const s = Math.abs(x).toFixed(d), [e, f] = s.split('.');
   return (x < 0 && Number(s) ? '−' : '') + (e.length > 4 ? e.replace(/\B(?=(\d{3})+$)/g, '\u202f') : e) + (f ? ',' + f : '');
 }
+// Espaces insécables : devant : ; ? ! », après «, et entre un nombre et son unité, pour ne jamais couper « 270 µs » en fin de ligne
+const insecables = s => s.replace(/ (?=[:;?!»])/g, '\u00a0').replace(/« /g, '«\u00a0').replace(/(\d) (?=(?:ms|µs|mm|cm|V|Hz|kg|N·m|%|°|bits?|octets?|tr\/min|kbit\/s|images?|fois)(?![\wéè]))/g, '$1\u00a0');
+const CODE = 'pre,code,.term';      // un programme ou un terminal garde ses espaces tels quels
 // Écrit seulement ce qui change : une page à 60 images par seconde ne touche pas au texte pour rien
-function ecris(id, html) { const e = typeof id === 'string' ? $(id) : id; if (e._h !== html) { e._h = html; e.innerHTML = html; } }
+function ecris(id, html) { const e = typeof id === 'string' ? $(id) : id; if (e._h !== html) { e._h = html; e.innerHTML = e.closest(CODE) ? html : insecables(html); } }
 
 // ---------- Couleurs : celles de la feuille de style, clair ou sombre selon le système ----------
 const C = {}, POLICE = "Chiffres,'Atkinson Hyperlegible Next',Inter,system-ui,'Segoe UI',sans-serif", SERIF = "'Times New Roman',Times,serif";
@@ -307,6 +314,7 @@ function demarre(pas, dessine) {
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { couleurs(); rafraichir(); });
   if (document.fonts) document.fonts.ready.then(rafraichir);
+  const W = document.createTreeWalker(document.querySelector('.page'), NodeFilter.SHOW_TEXT); while (W.nextNode()) { const n = W.currentNode, t = n.parentElement.closest(CODE) ? n.data : insecables(n.data); if (t !== n.data) n.data = t; }
   marche(T.marche); window.pagePrete = true;
   if (new URLSearchParams(location.search).has('test')) setTimeout(testsJoue);      // après le script : les tests de la page sont tous inscrits
 }
@@ -470,9 +478,9 @@ const kiLimite = S => (AXE.b + (S.D ? S.Kd : 0)) * (S.P ? S.Kp : 0) / inertie(S.
 function phrase(R, A, geste) {
   const S = R.S, I = S.I && S.Ki > 0, D = S.D && S.Kd > 0, C = couple(S.disques), sans = o => simule({ ...S, ...o }, R.T), arrive = Math.abs(R.erreur) < 1 && R.loin < 1.5, reste = R.oscille > 2 ? 'à la fin de l’essai, l’axe bouge encore' : R.erreur > 0 ? `il manque encore ${deg(R.erreur)} à la fin de l’essai` : `l’axe est encore ${deg(-R.erreur)} trop haut à la fin de l’essai`;
   if (['kp', 'ki', 'kd'].includes(geste) && A && A.S.cas === S.cas && !S.cas) return compare(R, A, geste);
-  if (!S.P && !I) return !D ? 'Aucune action : le moteur ne pousse pas, le bras reste sur sa butée à 0°.' : R.pic < 1 ? 'D seule regarde la pente. À l’arrêt la pente est nulle : elle ne pousse pas, l’axe ne part pas.' : `D seule ne sait pas où est la consigne : l’axe ne monte qu’à ${deg(R.pic)}.`;
+  if (!S.P && !I) return !D ? 'Aucune action : le moteur ne pousse pas, le bras reste sur sa butée à 0°.' : R.pic < 1 ? 'D seul regarde la pente. À l’arrêt la pente est nulle : il ne pousse pas, l’axe ne part pas.' : `D seul ne sait pas où est la consigne : l’axe ne monte qu’à ${deg(R.pic)}.`;
   if (!S.P) return `Sans P, I corrige toujours trop tard : l’axe monte à ${deg(R.pic)} et ne peut pas se calmer (réglage instable). Remets P.`;
-  const lim = kiLimite(S); if (I && S.Ki >= lim) return `I est trop forte : l’axe oscille sans se calmer. Avec ces gains, la limite est ${kg('i')} = ${fr(lim)}. Baisse ${kg('i')}, ou monte ${kg('d')}.`;
+  const lim = kiLimite(S); if (I && S.Ki >= lim) return `I est trop fort : l’axe oscille sans se calmer. Avec ces gains, la limite est ${kg('i')} = ${fr(lim)}. Baisse ${kg('i')}, ou monte ${kg('d')}.`;
   if (S.cas === 'bruit') return !D ? `Sans D, le bruit du capteur ne passe presque pas : ± ${nm(R.tremble)} sur la commande.`
     : S.filtre ? `Le filtre lisse la mesure avant de prendre sa pente : la commande ne tremble plus que de ± ${nm(R.tremble)}, contre ± ${nm(sans({ filtre: 0 }).tremble)} sans lui.`
     : `Le capteur se trompe d’environ 0,1° : invisible sur la position. Mais D regarde la pente, et la commande tremble de ± ${nm(R.tremble, R.tremble < 10 ? 1 : 0)}.`;
@@ -490,7 +498,7 @@ function phrase(R, A, geste) {
   if (!I) {
     if (!S.disques) return arrive ? 'Sans charge, P suffit : plus rien ne retient l’axe, il arrive sur la consigne.' : `Sans charge, P suffirait, mais il faut plus de temps : ${reste}.`;
     if (Math.abs(R.erreur * RAD * S.Kp - C) > .03 * C) return `L’axe n’est pas encore arrêté à la fin de l’essai. Pour tenir la charge (${nm(C)}), P aura besoin d’une erreur de ${deg(C / S.Kp / RAD)}.`;
-    return `L’axe s’arrête à ${deg(R.fin)}. Pour tenir la charge (${nm(C)}), P a besoin d’une erreur : ${deg(R.erreur)}, soit ${fr(R.erreur * RAD, 2)} rad × ${S.Kp} = ${nm(C)}.${D ? ' D freine, mais ne supprime pas l’erreur.' : ''}`;
+    return `L’axe s’arrête à ${deg(R.fin)}. Pour tenir la charge (${nm(C)}), P a besoin d’une erreur : ${deg(R.erreur)}, soit ${fr(R.erreur * RAD, 2)} rad × ${kg('p')} (${S.Kp}) = ${nm(C)}.${D ? ' D freine, mais ne supprime pas l’erreur.' : ''}`;
   }
   const fini = !arrive ? `I n’a pas fini son travail : ${reste}.` : !S.disques ? 'L’axe finit sur la consigne.' : Math.abs(R.I[R.n] - C) < .25 * C ? 'I finit par tenir la charge à la place de P : l’erreur disparaît.' : `I prend la charge petit à petit : à la fin, elle en tient ${nm(R.I[R.n])} sur ${nm(C)}.`;
   if (!D) return `${fini} ${R.depasse > 1 ? `Mais l’axe monte d’abord à ${deg(R.pic)}.` : 'Et l’axe ne dépasse presque pas.'}`;
@@ -504,7 +512,8 @@ function compare(R, A, geste) {
   if (R.montee && A.montee && Math.abs(R.montee / A.montee - 1) > .04) P.push(R.montee < A.montee ? 'plus rapide' : 'plus lent');
   const d = R.depasse - A.depasse, e = Math.abs(R.erreur) - Math.abs(A.erreur), I = R.S.I && R.S.Ki > 0;
   if (Math.abs(d) > .3) P.push(`dépasse ${d > 0 ? 'plus' : 'moins'} (${deg(A.depasse)} → ${deg(R.depasse)})`);
-  if (Math.abs(e) > .3) P.push(`erreur finale ${e > 0 ? 'en hausse' : 'en baisse'} (${deg(Math.abs(A.erreur))} → ${deg(Math.abs(R.erreur))})${!I && e < 0 && R.erreur > .7 ? ', mais elle reste' : ''}`);
+  if (I && Math.abs(R.erreur) > .3) P.push(R.oscille > 1 ? 'oscille encore à la fin de l’essai' : `I n’a pas fini : il reste ${deg(Math.abs(R.erreur))} après ${fr(R.T)} s`);      // l'essai s'arrête, I continuerait
+  else if (Math.abs(e) > .3) P.push(`erreur finale ${e > 0 ? 'en hausse' : 'en baisse'} (${deg(Math.abs(A.erreur))} → ${deg(Math.abs(R.erreur))})${!I && e < 0 && R.erreur > .7 ? ', mais elle reste' : ''}`);
   return P.length ? `${nom} : ${P.join(', ')}.` : `${nom} : presque rien ne change.`;
 }
 
@@ -611,7 +620,7 @@ function commande() {
   const R = E.R, lo = -20 * Math.ceil(Math.max(6, -R.vmin) / 20), hi = R.vmax > 42 ? 20 * Math.ceil((R.vmax + 4) / 20) : 40, bruit = R.S.cas === 'bruit', c = cadre(kCmd, lo, hi, hi - lo > 130 ? 40 : 20, ''), { x, X, Y } = c, w = kCmd.w, DR = droiteDe(kCmd), k = Math.round(E.t / TE);
   // Couple de la charge : à l'arrêt, la commande doit l'égaler
   const C1 = couple(R.S.disques), C2 = couple(R.S.disques + AJOUT), L = R.S.cas === 'charge' ? [[X(0), Y(C1)], [X(T_AJOUT), Y(C1)], [X(T_AJOUT), Y(C2)], [w - DR, Y(C2)]] : [[X(0), Y(C1)], [w - DR, Y(C1)]], fin = R.S.cas === 'charge' ? C2 : C1;
-  if (R.S.disques) { trait(x, L, C.n, 1.6, [6, 4]); texte(x, 'charge', w - DR + 22, Y(fin) - 7, { t: 12 }); texte(x, fr(fin, 1), w - DR + 22, Y(fin) + 8, { t: 12 }); }
+  if (R.S.disques) { trait(x, L, C.n, 1.6, [6, 4]); texte(x, 'à tenir', w - DR + 22, Y(fin) - 7, { t: 12 }); texte(x, fr(fin, 1), w - DR + 22, Y(fin) + 8, { t: 12 }); }
   if (hi > 40) { trait(x, [[G, Y(AXE.umax)], [w - DR, Y(AXE.umax)]], C.r, 1.3, [2, 4]); texte(x, 'limite', w - DR + 6, Y(AXE.umax) - 7, { t: 12, c: C.rt }); texte(x, 'moteur', w - DR + 6, Y(AXE.umax) + 8, { t: 12, c: C.rt }); }
   curseurTemps(c);
   x.globalAlpha = .3; trait(x, serie(c, R.u, E.vu, bruit), C.n, bruit ? 3 : 7); x.globalAlpha = 1;      // u en large et pâle : la somme, sous ses trois parts
@@ -628,7 +637,7 @@ function commande() {
 function valeurs() {
   const t = performance.now(); if (T.marche && E.t < E.R.T && t - (E.dit || 0) < 110) return; E.dit = t;      // neuf fois par seconde : lisible
   const R = E.R, S = R.S, k = Math.round(E.t / TE), e = CONSIGNE - R.th[k], neg = (x, d) => x < 0 && fr(x, d)[0] === '−' ? `(${fr(x, d)})` : fr(x, d);
-  ecris('eps', `<span class="loin">erreur </span><span class="m c-o">ε</span> = <span class="loin">consigne − mesure = </span>60° − ${deg(R.th[k]).replace(',0', '')} = <b class="c-o">${deg(e).replace(',0', '')}</b>`);
+  ecris('eps', `erreur <span class="m c-o">ε</span> = <span class="loin">consigne − mesure = 60° − ${deg(R.th[k]).replace(',0', '')} = </span><b class="c-o">${deg(e).replace(',0', '')}</b>`);
   if (S.P) ecris('c-p', `${S.Kp} × ${neg(R.P[k] / S.Kp, 2)} rad <b>${nm(R.P[k])}</b>`);
   if (S.I) ecris('c-i', `${S.Ki} × ${neg(S.Ki ? R.I[k] / S.Ki : 0, 3)} rad·s <b>${nm(R.I[k])}</b>`);
   if (S.D) ecris('c-d', `${fr(S.Kd, 1)} × ${neg(S.Kd ? R.D[k] / S.Kd : 0, 2)} rad/s <b>${nm(R.D[k])}</b>`);
@@ -797,7 +806,7 @@ const SUIVEUR = (() => {
     if (GAINS[geste] && A) return compare(R, A, geste);
     if (!g.Kp && !g.Ki && !g.Kd) return `Gains à zéro : le programme ne corrige rien. ${g.roue < 1 ? 'La roue gauche est plus lente, il part vers la gauche' : 'Les deux roues vont à la même vitesse, il va tout droit'}${R.perdu ? ` et perd la ligne ${endroit(R)}` : ''}.`;
     if (!R.tour) return echec(R);
-    const dv = R.virage === null ? null : Math.abs(R.virage), erreur = 'P a besoin d’une erreur, comme le bras avec sa charge';
+    const dv = R.virage === null ? null : Math.abs(R.virage), erreur = 'P a besoin d’une erreur, comme le bras avec sa charge (premier onglet)';
     if (g.roue < 1 && R.droit !== null) { const d = Math.abs(R.droit);
       if (!g.Ki) return `${faible}. Sans I, il roule à ${mm(d)} de la ligne, même en ligne droite. Monte ${K('i')}.`;
       const s = avec(g, { Ki: 0 }), a = s.tour ? Math.abs(s.droit) : null; return `${faible}. ${a !== null && d < a - .5 ? `I compense${d < 1.5 ? '' : ' en partie'} : en ligne droite, l’écart moyen passe de ${mm(a)} (sans I) à ${mm(d)}.` : `En ligne droite, il reste ${mm(d)} d’écart moyen.`}`; }
@@ -815,10 +824,10 @@ const SUIVEUR = (() => {
     const g = R.g, quoi = R.perdu ? `Il perd la ligne ${endroit(R)}, et le programme l’arrête à ${fr(R.quand, 1)} s.` : R.coupe ? 'Il quitte la ligne puis la reprend ailleurs : il n’a pas suivi tout le circuit.' : 'Il n’a pas fini le tour en 40 s.', bon = o => avec(g, o).tour, fini = 'il finit le tour';
     if (g.roue < 1 && bon({ roue: 1 })) return `La roue gauche ne donne que ${PC} de sa vitesse, et ce réglage ne suffit pas. ${quoi} Avec deux roues égales, ${fini}.`;
     if (g.V > 400 && bon({ V: 400 })) return `${g.V === 800 ? 'Deux fois plus vite, mêmes gains' : 'Trop vite pour ces gains'} : les moteurs gardent leur retard. ${quoi} À 400 mm/s, ${fini}.`;
-    if (g.Kp < 6 && bon({ Kp: 6 })) return `P trop ${g.Kp ? 'faible : il ne tourne pas assez' : 'faible, et même coupée'}. ${quoi} Avec ${K('p')} = 6, ${fini}.`;
-    if (g.Ki && bon({ Ki: 0 })) return `I est trop forte ici. ${quoi} Avec ${K('i')} = 0, ${fini}.`;
+    if (g.Kp < 6 && bon({ Kp: 6 })) return `P trop ${g.Kp ? 'faible : il ne tourne pas assez' : 'faible, et même coupé'}. ${quoi} Avec ${K('p')} = 6, ${fini}.`;
+    if (g.Ki && bon({ Ki: 0 })) return `I est trop fort ici. ${quoi} Avec ${K('i')} = 0, ${fini}.`;
     if (g.Kp > 6 && bon({ Kp: 6 })) return `P trop fort : les corrections arrivent trop tard. ${quoi} Avec ${K('p')} = 6, ${fini}.`;
-    if (g.Kd !== .6 && bon({ Kd: .6 })) return `${g.Kd < .6 ? 'Il manque de D' : 'D est trop forte'}. ${quoi} Avec ${K('d')} = 0,6, ${fini}.`;
+    if (g.Kd !== .6 && bon({ Kd: .6 })) return `${g.Kd < .6 ? 'Il manque de D' : 'D est trop fort'}. ${quoi} Avec ${K('d')} = 0,6, ${fini}.`;
     return `${quoi} Reviens vers ${K('p')} = 10, ${K('i')} = 20, ${K('d')} = 0,6 à 400 mm/s.`;
   }
   function compare(R, A, n) {
@@ -830,8 +839,8 @@ const SUIVEUR = (() => {
     return P.length ? `${nom} : ${P.join(', ')}.` : `${nom} : presque rien ne change.`;
   }
   function chiffres() {
-    const R = F.R, A = F.avant, v = (id, x, y) => ecris(id, x + (A ? ` <small>avant ${y}</small>` : ''));
-    v('l-moyen', mm(R.moyen), A && fr(A.moyen, 1)); v('l-max', mm(R.max, 0), A && fr(A.max, 0)); v('l-tour', R.tour ? fr(R.tour, 1) + ' s' : '<span class="c-r">pas fini</span>', A && (A.tour ? fr(A.tour, 1) : 'pas fini'));
+    const R = F.R, A = F.avant, v = (id, x, y) => ecris(id, x + (A ? ` <small>(avant ${y})</small>` : ''));
+    v('l-moyen', mm(R.moyen) + (R.tour ? '' : ' <small>jusqu’à l’arrêt</small>'), A && fr(A.moyen, 1)); v('l-max', mm(R.max, 0), A && fr(A.max, 0)); v('l-tour', R.tour ? fr(R.tour, 1) + ' s' : '<span class="c-r">pas fini</span>', A && (A.tour ? fr(A.tour, 1) : 'pas fini'));
   }
 
   // ---------- Dessin ----------
@@ -884,7 +893,7 @@ const SUIVEUR = (() => {
     for (let k = 0, a = -1; k <= n; k++) { const v = R.c[k] !== 0; if (v && a < 0) a = k; if (a >= 0 && (!v || k === n || R.c[k] !== R.c[a])) { x.fillStyle = C.creux; x.fillRect(X(a * TEC), c.haut, X(k * TEC) - X(a * TEC) - 1, c.bas - c.haut); if (Math.abs(R.c[a] - 1 / GRAND) < 1e-9 && X(k * TEC) - X(a * TEC) > 80) texte(x, 'grand virage', (X(a * TEC) + X(k * TEC)) / 2, c.haut + 9, { al: 'center', t: 12, g: 400, c: C.n2 }); a = v ? k : -1; } }
     x.fillStyle = C.n; x.globalAlpha = .13; x.fillRect(G, Y(9.5), w - dr - G, Y(-9.5) - Y(9.5)); x.globalAlpha = 1;
     for (const v of [VUE, -VUE]) trait(x, [[G, Y(v)], [w - dr, Y(v)]], C.r, 1.3, [2, 4]);
-    if (dr > 40) { texte(x, 'ligne', w - dr + 6, Y(0), { t: 12 }); texte(x, 'plus vue', w - dr + 6, Y(VUE), { t: 12, c: C.rt }); texte(x, 'plus vue', w - dr + 6, Y(-VUE), { t: 12, c: C.rt }); }
+    if (dr > 40) { texte(x, 'ligne', w - dr + 6, Y(0), { t: 12 }); texte(x, 'perdue', w - dr + 6, Y(VUE), { t: 12, c: C.rt }); texte(x, 'perdue', w - dr + 6, Y(-VUE), { t: 12, c: C.rt }); }
     const L = (R, b) => { const P = []; for (let k = 0; k <= b; k++) P.push([X(k * TEC), Y(val(R.ecart[k]))]); return P; };
     if (A) trait(x, L(A, Math.min(A.ecart.length - 1, n)), gris(), 2);
     const P = L(R, n); x.globalAlpha = .4; trait(x, P, C.b, 2.2); x.globalAlpha = 1; trait(x, P.slice(0, e.k + 1), C.b, 2.6);
@@ -934,7 +943,7 @@ const SUIVEUR = (() => {
 
 // ==================== Les deux onglets partagent la pause et l'horloge ====================
 let VOLET = 'axe';
-onglets('onglets', v => { VOLET = v; ecris('allure', v === 'axe' ? 'Montré 2 fois plus lentement' : 'Montré à la vitesse réelle'); });
+onglets('onglets', v => { VOLET = v; for (const id of ['allure', 'allure2']) ecris(id, v === 'axe' ? 'Temps ralenti 2 fois' : 'Montré à la vitesse réelle'); });
 if (location.hash === '#ligne') regle('onglets', 'ligne');      // correcteur-pid.html#ligne ouvre le second exemple
 demarre(dt => VOLET === 'axe' ? pas(dt) : SUIVEUR.pas(dt), () => { if (VOLET === 'axe') { bras(); position(); commande(); valeurs(); } else SUIVEUR.dessine(); });
 
