@@ -118,6 +118,11 @@ class SystemesCommunication(PageDuGlossaire, unittest.TestCase):
         g = self.blocage(); g.click('#e-milieu'); g.evaluate('marche(false); B.t = 40; rafraichir()'); g.wait_for_timeout(100); self.assertNotIn('app', g.get_attribute('#stop', 'class').split())
         g.evaluate('B.t = 80; rafraichir()'); g.wait_for_timeout(100); self.assertIn('app', g.get_attribute('#stop', 'class').split())
 
+    def test_phrases_vraies_a_tous_les_reglages(self):
+        """Les deux phrases du haut ne changent pas : elles disent pour quel réglage elles valent. Le parasite annoncé est celui qui est dessiné."""
+        g = self.ouvre(); self.assertIn('Dans l’exemple, au bit 8', self.lu(g, '#p-arb .but p')); self.assertIn('à 500 kbit/s : 270 µs', g.text_content('#p-blo .but p').replace('\u00a0', ' '))
+        m = g.evaluate('(() => { let m = 0; for (let u = 0; u < 1; u += .001) m = Math.max(m, parasite(u, [0])); return m; })()'); self.assertAlmostEqual(m, .92, delta=.02)
+
     def test_essais_du_blocage(self):
         g = self.blocage()
         for bouton, attendu in [('#e-milieu', [2, 270, 135, 405]), ('#e-vide', [2, 110, 110, 380]), ('#e-vite', [1, 135, 135, 270]), ('#e-pire', [2, 270, 270, 540])] * 2:

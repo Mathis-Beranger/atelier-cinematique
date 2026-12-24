@@ -64,6 +64,21 @@ class Ros2(PageDuGlossaire, unittest.TestCase):
         n = [int(v) for v in re.findall(r'image (\d+)', e['term'])]; self.assertEqual(n, list(range(n[0], n[0] + len(n))), 'en RELIABLE, il ne manque aucun numéro')
         self.assertEqual(g.evaluate('S.n - yolo.suivant + 1 <= 6'), True)
 
+    def test_phrase_vraie_quand_la_file_reste_pleine(self):
+        """YOLO aussi rapide que la caméra : une file déjà pleine ne se vide pas ; plus rapide, elle se vide peu à peu."""
+        g = self.ouvre(); self.pose(g, 'cam', 10); e = self.joue(g, 5000); self.assertGreater(g.evaluate('yolo.file.length'), 5)
+        self.assertNotIn('rien n’attend', e['mot']); self.assertIn('gardent leur retard', e['mot'])
+        self.pose(g, 'yolo', 90); self.assertIn('se vide peu à peu', self.joue(g, 100)['mot']); e = self.joue(g, 20000); self.assertEqual(g.evaluate('yolo.file.length'), 0); self.assertIn('rien n’attend', e['mot'])
+
+    def test_reliable_n_empeche_pas_la_file_de_jeter(self):
+        g = self.ouvre(); self.clique(g, 'e-re', 3000); self.assertIn('il n’en manque aucune', g.inner_text('#mot')); self.pose(g, 'yolo', 100); e = self.joue(g, 6000)
+        self.assertNotIn('manque aucune', e['mot']); self.assertIn('jette toujours les plus vieilles', e['mot'])
+        p, r, j = map(int, re.findall(r'\d+', e['bilan'])); self.assertEqual(p, r, 'chaque image perdue est renvoyée'); self.assertGreater(j, 60)
+
+    def test_code_python_du_publisher(self):
+        """En RELIABLE, un publisher qui ne garde qu'une image n'a plus rien à renvoyer : le code montré en garde dix."""
+        g = self.ouvre(); self.assertIn('depth=1,', g.text_content('#py').split('# yolo_node')[0]); g.click('#pub [data-v=RELIABLE]'); self.assertIn('depth=10,', g.text_content('#py').split('# yolo_node')[0])
+
     def test_curseurs_au_clavier_et_code_python(self):
         g = self.ouvre(); g.focus('#depth')
         for _ in range(6): g.keyboard.press('ArrowLeft')

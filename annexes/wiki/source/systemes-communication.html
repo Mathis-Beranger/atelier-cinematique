@@ -61,7 +61,7 @@ background-image:var(--img);visibility:hidden}
   </header>
 
   <div class="panneau" id="p-arb" role="tabpanel" aria-labelledby="o-arb">
-  <section class="carte but"><h2>Ce qu’il faut voir</h2><p>A et C parlent en même temps. Au bit 8, A envoie 1 mais lit 0 : il se tait. C continue, sans retard.</p></section>
+  <section class="carte but"><h2>Ce qu’il faut voir</h2><p>A et C parlent en même temps. Dans l’exemple, au bit 8, A envoie 1 mais lit 0 : il se tait. C continue, sans retard.</p></section>
   <main class="corps">
     <div class="scene" id="s-arb">
       <section class="carte vue vedette" aria-label="Arbitrage bit par bit">
@@ -98,7 +98,7 @@ background-image:var(--img);visibility:hidden}
         <ul><li>Tensions : Texas Instruments, note SLOA101B, § 5 : environ 2,5 V sur les deux fils au repos ; 3,5 V et 1,5 V pour un 0. Une résistance de 120 Ω à chaque bout.</li>
         <li>Calcul du bus : 5 V à travers deux fois 45 Ω, sur les deux 120 Ω en parallèle (60 Ω), soit 2 V d’écart. Le câble compte pour 1 nF : ces valeurs sont choisies pour l’animation. Elles donnent les fronts arrondis, à 500 kbit/s.</li>
         <li>Lecture : un écart de plus de 0,9 V est un 0, de moins de 0,5 V un 1 (transceiver TCAN1042, seuils du catalogue). Chaque nœud lit vers la fin du bit, à 87,5 % (choix de l’animation).</li>
-        <li>Parasite : 1,2 V ajouté pareil sur les deux fils (choix de l’animation). La norme demande de tenir de −2 V à 7 V (SLOA101B, § 5.1.3).</li>
+        <li>Parasite : une oscillation d’environ 0,9 V, la même sur les deux fils (choix de l’animation). La norme demande de tenir de −2 V à 7 V (SLOA101B, § 5.1.3).</li>
         <li>Simplifications : 10 bits au lieu de 11 ; deux nœuds qui envoient 0 ensemble donnent ici le même écart qu’un seul ; les bits de bourrage ne sont pas montrés. Avant le bit 1, un bit de départ, toujours à 0, a mis les nœuds d’accord.</li>
         <li>Un identifiant doit être unique sur tout le réseau (CAN in Automation, can-cia.org, « CAN CC »).</li>
         <li>Images : carte « Raspberry Pi Pico » par abdoubouam et bouton « Emergency Stop Button » par Miljan Bojovic, Sketchfab, CC BY 4.0. Le câble et le reste de la carte sont modélisés pour cette page.</li></ul>
@@ -108,7 +108,7 @@ background-image:var(--img);visibility:hidden}
   </div>
 
   <div class="panneau" id="p-blo" role="tabpanel" aria-labelledby="o-blo" hidden>
-  <section class="carte but"><h2>Ce qu’il faut voir</h2><p>L’arrêt d’urgence attend la fin de la trame déjà partie : rien ne peut l’interrompre. Au pire, une trame entière : 270 µs.</p></section>
+  <section class="carte but"><h2>Ce qu’il faut voir</h2><p>L’arrêt d’urgence attend la fin de la trame déjà partie : rien ne peut l’interrompre. Au pire, à 500 kbit/s : 270 µs.</p></section>
   <main class="corps">
     <div class="scene" id="s-blo">
       <section class="carte vue vedette" aria-label="Frise du blocage">
@@ -150,9 +150,9 @@ background-image:var(--img);visibility:hidden}
       </section>
       <details class="carte"><summary>D’où viennent ces valeurs</summary><div>
         <ul><li>Trame à identifiant de 11 bits : SOF 1, arbitrage 12, contrôle 6, données 0 à 64, CRC 16, ACK 2, EOF 7, IFS 3, soit 47 bits plus 8 par octet.</li>
-        <li>Bourrage : après 5 bits identiques, l’émetteur ajoute un bit opposé. Au pire ⌊(34 + 8 × octets − 1) / 4⌋ bits. On retrouve 55 + 10 × octets, la durée maximale de Davis, Burns, Bril et Lukkien (université de York).</li>
+        <li>Bourrage : après 5 bits identiques, l’émetteur ajoute un bit opposé. Au pire ⌊(34 + 8 × octets − 1) / 4⌋ bits. On retrouve 55 + 10 × octets, la durée maximale de Davis, Burns, Bril et Lukkien (université de York). C’est une borne : la plupart des trames ont moins de bourrage. Les 540 µs comptent aussi l’IFS qui suit le message.</li>
         <li>Les départs viennent d’une petite file d’attente calculée : quand le bus se libère, le message prêt qui a le plus petit identifiant part. Ici l’arrêt d’urgence a le plus petit : il n’attend jamais plus d’une trame.</li>
-        <li>Simplifications : pas d’erreur de transmission, pas de temps de calcul dans les nœuds, et le bus ne porte que ces deux messages.</li>
+        <li>Simplifications : pas d’erreur de transmission, pas de temps de calcul dans les nœuds, et le bus ne porte que ces deux messages. C’est un exemple pour comprendre : sur une vraie machine, l’arrêt d’urgence passe aussi par un relais ou un automate de sécurité (INERIS, DRA-18-172833-07285B, § 3.3).</li>
         <li>Bouton : « Emergency Stop Button » par Miljan Bojovic, Sketchfab, CC BY 4.0.</li></ul>
       </div></details>
     </div>
@@ -167,7 +167,7 @@ background-image:var(--img);visibility:hidden}
 // ---------- Le bus, comme un circuit : l'émetteur tire CANH vers 5 V et CANL vers 0 V à travers RS ; le câble (CB) se décharge dans les deux 120 Ω ----------
 const VCC = 5, RS = 45, RL = 60, CB = 1e-9, TBIT = 2e-6;                       // ohms, farads, secondes (500 kbit/s)
 const E0 = VCC * RL / (RL + 2 * RS), T0 = CB * RL * 2 * RS / (RL + 2 * RS), T1 = CB * RL;      // écart d'un 0 (2 V), constantes de temps vers 0 et vers 1
-const LECTURE = .875, PAR = 1.2;                                               // instant de lecture dans le bit, amplitude du parasite (V)
+const LECTURE = .875, PAR = 1.2;                                               // instant de lecture dans le bit, amplitude du parasite (V) ; amortie, la bosse dessinée culmine à 0,92 V
 // Écart entre les deux fils au début de chaque bit ; avant le premier, le bit de départ (SOF) est dominant
 function departs(bus) { const V = [E0]; bus.forEach((b, k) => V.push(ecartBit(b, V[k], 1))); return V; }
 const ecartBit = (b, v0, f) => { const c = b ? 0 : E0; return c + (v0 - c) * Math.exp(-f * TBIT / (b ? T1 : T0)); };      // f : fraction du bit écoulée

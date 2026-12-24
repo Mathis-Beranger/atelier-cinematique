@@ -79,7 +79,7 @@ details a{color:var(--bt)} .petit{display:none}
         <li>Valeurs choisies pour l’animation : YOLO 100 ms, trajet 20 ms, renvoi 40 ms après la perte, convoyeur à 1 m/s. Position du colis comptée depuis le bord gauche de l’image.</li>
         <li>En RELIABLE, une image n’est donnée à yolo_node que si toutes les précédentes sont arrivées (documentation de Fast DDS).</li>
         <li>rqt écoute en BEST_EFFORT, comme rqt_image_view : il s’accorde avec tous les publishers.</li>
-        <li>Simplifications : camera_node garde chaque image jusqu’à ce qu’elle arrive (en vrai, sa propre file limite les renvois). Une QoS se choisit au lancement du nœud : ici, la changer relance les nœuds.</li>
+        <li>Simplifications : camera_node garde chaque image jusqu’à ce qu’elle arrive (en vrai, sa propre file limite les renvois), et une perte est vue tout de suite (en vrai, un peu plus tard). Une QoS se choisit au lancement du nœud : ici, changer la fiabilité relance les nœuds, mais <b>depth</b> s’applique tout de suite.</li>
         <li>Modèles 3D : <a href="https://sketchfab.com/3d-models/0819b51c59c3407cb98f0e2c75029e30">« Simple rubber conveyor »</a> de scailman et <a href="https://sketchfab.com/3d-models/8986ba512f704ac5b253286a0d1ad8bb">« Set of Cardboard Boxes »</a> de NotAnotherApocalypticCo., licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>, rendus en image ; caméra <a href="https://github.com/IntelRealSense/realsense-ros">RealSense D435</a> d’Intel, licence Apache 2.0, teintes ajoutées.</li></ul>
       </div></details>
     </div>
@@ -95,7 +95,7 @@ const compatible = (offre, demande) => !(offre === BE && demande === RE);      /
 class Abonne {
   constructor(nom, depth, fiab, duree) { Object.assign(this, { nom, depth, fiab, duree, tirage: hasard(5) }); this.vide(0); }
   // suivant : numéro attendu, pour rendre les images dans l'ordre en RELIABLE
-  vide(n) { Object.assign(this, { vol: [], retenues: [], file: [], travail: null, fait: null, suivant: n + 1, perdues: 0, renvoyees: 0, recues: 0 }); this.zero(); }
+  vide(n) { Object.assign(this, { vol: [], retenues: [], file: [], travail: null, fait: null, suivant: n + 1, perdues: 0, renvoyees: 0, jetees: 0, recues: 0 }); this.zero(); }
   zero() { this.H = { finie: [], jetee: [] }; }
 }
 class Graphe {
@@ -111,8 +111,7 @@ class Graphe {
   envoie(a, m, essai, part) { a.vol.push({ m, essai, part, arrive: part + TRAJET, perdu: a.tirage() < this.perte }); }
   arrive(a, v) {
     a.vol.splice(a.vol.indexOf(v), 1);
-    if (v.perdu) { a.perdues++; if (this.fiable(a)) this.envoie(a, v.m, v.essai + 1, this.t + TRAJET); return; }      // un trajet pour réclamer l'image, un autre pour la renvoyer
-    if (v.essai) a.renvoyees++;
+    if (v.perdu) { a.perdues++; if (this.fiable(a)) { a.renvoyees++; this.envoie(a, v.m, v.essai + 1, this.t + TRAJET); } return; }      // un trajet pour réclamer l'image, un autre pour la renvoyer
     if (!this.fiable(a)) return this.range(a, v.m);
     a.retenues.push(v.m); a.retenues.sort((p, q) => p.n - q.n);
     while (a.retenues.length && a.retenues[0].n === a.suivant) { a.suivant++; this.range(a, a.retenues.shift()); }
@@ -122,7 +121,7 @@ class Graphe {
     if (a.file.length >= a.depth) this.jette(a);
     a.file.push({ m, recu: this.t }); if (!a.travail) this.prend(a);
   }
-  jette(a) { const f = a.file.shift(); this.note(a.H.jetee); this.quand('jetee', a, f.m); }
+  jette(a) { const f = a.file.shift(); a.jetees++; this.note(a.H.jetee); this.quand('jetee', a, f.m); }
   prend(a) { const f = a.file.shift(); a.travail = f ? { ...f, debut: this.t, fin: this.t + a.duree } : null; if (f) this.quand('prise', a, f.m); }
   finit(a) { a.fait = a.travail; this.note(a.H.finie); this.quand('finie', a, a.fait.m); this.prend(a); }
   // Joue les événements dans l'ordre jusqu'à l'instant voulu ; à égalité : arrivée, fin d'analyse, puis nouvelle image
@@ -346,15 +345,17 @@ const heure = t => (1798070400 + t / 1000).toFixed(9);
 function phrase() {
   if (!compatible(R.pub, R.sub)) return ['RELIABLE demandé, BEST_EFFORT envoyé : rien ne passe, juste un avertissement.', ' non'];
   if (R.note === 'rqt') return ['rqt écoute le même topic. camera_node et yolo_node n’ont pas changé : même cadence, même file.', ' oui'];
-  if (R.perte) return S.fiable(yolo) ? ['Une image perdue est renvoyée : il n’en manque aucune, mais les suivantes doivent l’attendre.', ''] : [R.pub === R.sub ? 'Une image est perdue ? Tant pis : elle n’est pas renvoyée, la suivante arrive déjà.' : 'Pas de renvoi : il faut RELIABLE des deux côtés.', ''];
-  if (R.yolo <= 1000 / R.cam) return ['YOLO suit la caméra : rien n’attend dans la file, depth ne change rien.', ' oui'];
+  if (R.perte) return S.fiable(yolo) ? [yolo.H.jetee.length ? 'Le réseau n’en perd plus aucune : elles sont renvoyées. Mais la file est pleine, et elle jette toujours les plus vieilles.' : 'Une image perdue est renvoyée : il n’en manque aucune, mais les suivantes doivent l’attendre.', ''] : [R.pub === R.sub ? 'Une image est perdue ? Tant pis : elle n’est pas renvoyée, la suivante arrive déjà.' : 'Pas de renvoi : il faut RELIABLE des deux côtés.', ''];
+  const periode = 1000 / R.cam;
+  if (R.yolo <= periode + 1e-6) return !yolo.file.length ? ['YOLO suit la caméra : rien n’attend dans la file, depth ne change rien.', ' oui']      // une file déjà pleine ne se vide que si YOLO est plus rapide
+    : [R.yolo < periode - 1e-6 ? 'YOLO va plus vite que la caméra : la file se vide peu à peu.' : 'YOLO va juste aussi vite que la caméra : les images déjà en file gardent leur retard.', ''];
   if (R.depth === 1) return ['Une seule place : chaque nouvelle image remplace l’ancienne. YOLO prend toujours la plus récente.', ' oui'];
   return yolo.file.length < R.depth - 1 ? ['La file se remplit : la caméra envoie plus vite que YOLO n’analyse.', ''] : [`La file est pleine : YOLO prend toujours la plus vieille des ${R.depth} images.`, ''];
 }
 function valeurs() {
   const w = yolo.travail || yolo.fait, ms = v => `${fr(Math.round(v))} ms`;
   ecris('v-prise', w ? ms(w.debut - w.m.t) : '–'); ecris('v-sortie', w ? ms(w.fin - w.m.t) : '–');
-  const perdu = R.perte ? `perdues <b>${fr(yolo.perdues)}</b>, renvoyées <b>${fr(yolo.renvoyees)}</b>` : '';
+  const perdu = R.perte ? `perdues <b>${fr(yolo.perdues)}</b>, renvoyées <b>${fr(yolo.renvoyees)}</b>${yolo.jetees ? `, jetées <b>${fr(yolo.jetees)}</b>` : ''}` : '';
   ecris('v-bilan', perdu || `<b>${cadence(rythme(yolo.H.finie))}</b> images/s analysées, <b>${cadence(rejets(yolo))}</b> jetées`);
   const [t, c] = phrase(), e = $('mot'); if (e.className !== 'mot' + c) e.className = 'mot' + c; ecris(e, t);
   const passe = compatible(R.pub, R.sub), q = $('term');
@@ -363,7 +364,7 @@ function valeurs() {
   if (q._h !== h) { ecris(q, h); while (q.scrollHeight > q.clientHeight + 1 && q.childElementCount > 1) q.firstChild.remove(); }      // le terminal défile : les vieilles lignes sortent par le haut
 }
 function python() {
-  ecris('py', `<i># camera_node</i>\nqos = QoSProfile(depth=1,\n    reliability=ReliabilityPolicy.<b>${R.pub}</b>)\nself.create_publisher(Image, '/image_raw', qos)\n\n<i># yolo_node</i>\nqos = QoSProfile(depth=<b>${R.depth}</b>,\n    reliability=ReliabilityPolicy.<b>${R.sub}</b>)\nself.create_subscription(Image, '/image_raw',\n    self.analyse, qos)`);
+  ecris('py', `<i># camera_node${R.pub === RE ? ' : une file assez longue\n# pour pouvoir renvoyer une image perdue' : ''}</i>\nqos = QoSProfile(depth=${R.pub === RE ? 10 : 1},\n    reliability=ReliabilityPolicy.<b>${R.pub}</b>)\nself.create_publisher(Image, '/image_raw', qos)\n\n<i># yolo_node</i>\nqos = QoSProfile(depth=<b>${R.depth}</b>,\n    reliability=ReliabilityPolicy.<b>${R.sub}</b>)\nself.create_subscription(Image, '/image_raw',\n    self.analyse, qos)`);
 }
 
 // ---------- Réglages ----------
