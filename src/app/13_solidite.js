@@ -75,3 +75,8 @@ TESTS_ECRAN.push(add => {
   finally { if (D) Object.defineProperty(C, 'filter', D); else delete C.filter; DECOR.ctex = t0; }
   add('Ombre au sol du décor : floue sans le filtre des canevas', L[0] < 12 && L[4] > 150 && L.every((x, i) => !i || x > L[i - 1] + 5), 'opacité du bord au centre : ' + L.join(', '));
 });
+// Toute première image : aucune durée ne s'est encore écoulée (T.dt = 0). Sans cette valeur, les fondus du premier robot affiché devenaient NaN pour toujours : décor jamais effacé, flèches des moteurs absentes
+TESTS_ECRAN.push(add => {
+  if (!T.ok) return; const nan = ROBOTS.filter(R => R.decor.some(it => !(it.o >= 0)) || (R.kit && R.kit.arrows || []).some(a => a && !(a.o >= 0))).map(R => R.id);
+  add('Première image : les fondus du décor et des flèches ont une valeur sur les cinq robots', !nan.length && T.dt >= 0, nan.join(', ') || 'T.dt = ' + fr(T.dt, 1) + ' ms');
+});

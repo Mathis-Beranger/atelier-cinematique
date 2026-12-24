@@ -1,7 +1,7 @@
 // =====================================================================
 // 6. Scène 3D
 // =====================================================================
-const T = { ok: false, labels: [], frm: [], occ: null, triM: [], badgeTex: [] };
+const T = { ok: false, dt: 0, labels: [], frm: [], occ: null, triM: [], badgeTex: [] };
 // Géométries partagées : le robot et son fantôme (et les pièces répétées) réutilisent les mêmes tampons
 // Pendant la reconstruction d'un modèle (rebuildBody), geoScope reçoit les géométries qui n'existent pas déjà dans le cache : elles appartiennent à CE modèle et sont libérées avec lui
 // (changer Rb ou La ferait sinon grossir le cache à chaque pas de curseur). Hors reconstruction, geoScope vaut null et geo() se comporte exactement comme avant.
