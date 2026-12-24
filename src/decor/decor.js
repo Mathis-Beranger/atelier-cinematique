@@ -322,10 +322,14 @@ function decorAdoucir(im) {
     x.filter = 'saturate(' + DECOR_DOUCEUR + ') brightness(0.94)'; x.drawImage(im, 0, 0); return c;
   } catch (e) { return im; }
 }
+// Ombre de contact : un carré flou (écart type 14 points), calculé et non dessiné avec le filtre des canevas, que Safari n'active pas. Le flou d'un carré est le produit de deux dégradés,
+// un par axe : f[i], la part de la gaussienne centrée en i qui tombe dans le carré.
 function contactTex() {
   if (DECOR.ctex) return DECOR.ctex;
-  const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
-  x.filter = 'blur(14px)'; x.fillStyle = 'rgba(16,18,20,0.62)'; x.fillRect(26, 26, S - 52, S - 52);
+  const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), im = x.createImageData(S, S), f = new Float64Array(S);
+  for (let i = 0; i < S; i++) for (let j = 26; j < S - 26; j++) f[i] += Math.exp(-0.5 * ((i - j) / 14) ** 2) / (14 * Math.sqrt(2 * Math.PI));
+  for (let k = 0; k < S * S; k++) im.data.set([16, 18, 20, Math.round(255 * 0.62 * f[k % S] * f[k / S | 0])], 4 * k);
+  x.putImageData(im, 0, 0);
   const t = new THREE.CanvasTexture(c); return DECOR.ctex = t;
 }
 function decorProps(vis = true) {
