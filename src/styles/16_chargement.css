@@ -12,6 +12,11 @@ body.pastille .phrase{visibility:hidden}
 .charge.depart .charge-b{width:240px}
 .charge.depart small{text-align:center}
 @media (prefers-reduced-motion:reduce){.charge-b u{transition:none}}
+/* Un modèle n'a pas pu être lu (donPanne) : même place que la pastille, avec un bouton */
+.charge.panne{max-width:min(620px,calc(100vw - 32px));border-radius:16px;padding:8px 8px 8px 16px;font-weight:500;pointer-events:auto} .charge.panne b{font-weight:650}
+.charge.panne button{flex:none;height:32px;padding:0 14px;border:0;border-radius:11px;background:var(--plein,var(--ink));color:var(--surplein,var(--on-ink));font:600 13px/1 Inter,system-ui,sans-serif;cursor:pointer}
+body.en-panne .phrase{visibility:hidden}
+@media (max-width:760px){ .charge.panne{left:8px;right:8px;top:118px;max-width:none;transform:none;justify-content:space-between} }
 /* Écran de chargement des deux livraisons (#voile, premier élément de la page : peint avant l'analyse des scripts et des données). Fond de l'atelier,
    nom, filet animé par transformation seule (le compositeur l'anime même quand le script travaille), thème mémorisé (script de l'en-tête).
    Retiré en fondu court à la première image 3D (voileOter, 14_demarrage.js). Sous #charge, au-dessus de l'inspecteur. */

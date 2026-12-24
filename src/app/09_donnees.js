@@ -26,7 +26,7 @@
 // À savoir : tant qu'un robot n'est pas construit, son R.kit et ses R.parts sont vides (robotAttente, 09_scene.js). Le robot affiché
 // l'est toujours ; un outil ou un test qui lit ceux d'un autre robot attend d'abord robotPret(id) ou atelierCalme.
 const DONNEES = window.DONNEES || { livraison: 'autonome', fichiers: {}, decor: null };
-const DON = { niv: {}, pret: {}, tampons: [], images: new Map(), recu: {}, suivi: null, att: null, F: {}, file: [], pompe: false, cours: null, vites: 0, travaux: 0, batis: 0, urls: null, de: null, rates: new Set(), tout: false, fond: false };
+const DON = { niv: {}, pret: {}, tampons: [], images: new Map(), recu: {}, suivi: null, att: null, F: {}, file: [], pompe: false, cours: null, vites: 0, travaux: 0, batis: 0, urls: null, de: null, rates: new Set(), tout: false, fond: false, panne: null, essais: 0 };
 // Classe de la machine connue (qualityRenderer, tout au début du démarrage) : elle décide de la finesse des modèles (decGlb) ; sans WebGL, on n'attend pas plus de deux secondes
 DON.classe = new Promise(ok => { DON.classer = ok; setTimeout(ok, 2000); });
 // La page arrive par morceaux, et l'atelier démarre dès le premier script. SUITE.lue : l'inspecteur (second script, dont la construction des robots se
@@ -210,12 +210,13 @@ async function robotPret(id, organes = 0) {
 // La tâche de fond, si elle avait fini, repart pour lui : ses organes internes sont lus d'avance (donneesFond).
 function robotMontrer(R) {
   if (!T.ok) return;
+  donPanneOter();
   robotConstruire(R);
   donneesFond();
   const noms = [...new Set(donRobot(R.id).concat(R.manque))].filter(k => !donLu(k)); if (!noms.length) return;
   const s = donMontrer('Chargement du robot ' + R.name, false, noms);
   donTravail(1);
-  robotPret(R.id).then(donChauffe, e => { console.error('Modèles du robot illisibles', e); if (R.manque.length) robotVoile(R, false); })      // illisibles : montré avec ses formes de repli, comme si le fichier manquait
+  robotPret(R.id).then(donChauffe, e => { console.error('Modèles du robot illisibles', e); if (cur === R) donPanne('Le modèle 3D de ce robot n’a pas pu être chargé.', () => { if (cur === R) robotMontrer(R); }); })      // le robot reste voilé : quelques vis et câbles sans carters passeraient pour un défaut du modèle
     .finally(() => { donCacher(s); donPasses().then(() => donTravail(-1)); });
 }
 const donLibre = () => new Promise(r => { if (window.requestIdleCallback) requestIdleCallback(() => r(), { timeout: 1500 }); else setTimeout(r, 80); });
@@ -317,6 +318,21 @@ function donMontrer(texte, depart, noms) {
 }
 function donCacher(s) { if (s && DON.suivi !== s) return; DON.suivi = null; const el = document.getElementById('charge'); if (el) { el.hidden = true; document.body.classList.remove('telecharge', 'pastille'); } }
 
+// Fichier illisible malgré les trois essais de donLire (réseau coupé, serveur muet) : un message et « Réessayer », au lieu d'un robot absent sans explication.
+// Reprise d'elle-même au retour du réseau, et toutes les 20 s tant que le message est affiché (dix fois au plus : un fichier absent du serveur ne reviendra pas).
+function donPanne(texte, refaire) {
+  let el = document.getElementById('panne');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'panne'; el.className = 'charge panne'; el.setAttribute('role', 'alert');
+    el.innerHTML = '<span></span><button type="button">Réessayer</button>'; el.lastChild.addEventListener('click', donReessayer); document.body.appendChild(el);
+  }
+  if (!DON.panne) DON.panne = { L: [], tc: 0 };
+  DON.panne.L.push(refaire); el.firstChild.innerHTML = `<b>${texte}</b> Vérifie ta connexion.`; el.hidden = false; document.body.classList.add('en-panne');
+  clearTimeout(DON.panne.tc); if (DON.essais < 10) DON.panne.tc = setTimeout(() => { DON.essais++; donReessayer(); }, 20000);
+}
+function donPanneOter() { const p = DON.panne; if (!p) return null; clearTimeout(p.tc); DON.panne = null; document.getElementById('panne').hidden = true; document.body.classList.remove('en-panne'); return p; }
+function donReessayer() { const p = donPanneOter(); DON.rates.clear(); if (p) p.L.forEach(f => f()); donneesFond(); }
+window.addEventListener('online', () => { DON.essais = 0; donReessayer(); });
 // Démarrage : ce qu'il faut au robot de départ. Tests intégrés et ?debug : ils parcourent les 5 robots (et, pour les tests, l'écorché et
 // l'inspecteur), tout est donc lu d'abord, et init3D construit tout (DON.tout).
 function donneesDemarrer() {
@@ -329,7 +345,7 @@ function donneesDemarrer() {
 // Organes internes d'un robot, à la demande : son écorché, ou son inspecteur (tous les fichiers de ses organes, détail compris). Ce qu'il lui
 // manque est lu tout de suite, devant la tâche de fond (robotPret), sous la pastille de chargement qui en annonce le total ; puis lui seul
 // est reconstruit. Les cartes cuites de ces modèles suivent (donImage) : les organes s'affichent d'abord. fait : rappelé quand tout est
-// prêt (tout de suite si c'est déjà le cas ; jamais si la lecture échoue : la console le dit, la prochaine ouverture réessaie).
+// prêt (tout de suite si c'est déjà le cas ; si la lecture échoue : après « Réessayer » ou le retour du réseau, donPanne).
 // Une seule lecture en cours par robot (R.lect) ; l'inspecteur ouvert pendant celle de l'écorché lance la sienne, plus large.
 function donneesInterieur(R, fait, inspecteur) {
   const niv = inspecteur ? 2 : 1;
@@ -343,7 +359,7 @@ function donneesInterieur(R, fait, inspecteur) {
     L.p.then(donChauffe, e => console.error('Organes internes illisibles', e))      // organes lus : leurs programmes d'ombrage partent en compilation parallèle (09_chauffe.js)
       .finally(() => { if (s) donCacher(s); if (R.lect === L) R.lect = null; donPasses().then(() => donTravail(-1)); });
   }
-  if (fait) L.p.then(fait, () => {});
+  L.p.then(fait || (() => {}), () => { if (inspecteur || cur === R) donPanne('Les pièces internes de ce robot n’ont pas pu être chargées.', () => { if (inspecteur || cur === R) donneesInterieur(R, fait, inspecteur); }); });
 }
 // Filet de l'inspecteur : sa construction a demandé des pièces à des fichiers pas encore lus, que donInspecteur n'avait pas prévus. Ils sont
 // lus, puis « refaire » reconstruit l'inspecteur ; la console avertit, et outils/verifier.py échoue.
@@ -351,5 +367,5 @@ function donOublis(R, noms, refaire) {
   console.warn(`donInspecteur (09_donnees.js) n'a pas prévu ${noms.join(', ')} pour l'inspecteur du robot ${R.name}`);
   const s = donMontrer('Chargement des organes internes', false, noms);
   donTravail(1);
-  Promise.all(noms.map(k => donFichier(k))).then(refaire, e => console.error('Organes internes illisibles', e)).finally(() => { donCacher(s); donPasses().then(() => donTravail(-1)); });
+  Promise.all(noms.map(k => donFichier(k))).then(refaire, e => { console.error('Organes internes illisibles', e); donPanne('Les pièces internes de ce robot n’ont pas pu être chargées.', () => donOublis(R, noms, refaire)); }).finally(() => { donCacher(s); donPasses().then(() => donTravail(-1)); });
 }

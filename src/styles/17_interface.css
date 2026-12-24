@@ -138,7 +138,7 @@ body.leger .ici{animation:none}
 /* ---- Grands écrans (2560 × 1440 et plus) : l'interface grandit de 20 %, la scène garde sa définition. --ech divise ce que le JS donne en pixels d'écran ---- */
 @media (min-width:2200px) and (min-height:1050px){
   :root{--ech:1.2}
-  header.top,#band .col,.phrase,.dock,.side,.panel,.drawer,.cb-g,#hud,#pad,.wsleg,.ophint,#stage .guide,#stage #alerts,#charge,dialog.find,dialog.keep{zoom:var(--ech)}
+  header.top,#band .col,.phrase,.dock,.side,.panel,.drawer,.cb-g,#hud,#pad,.wsleg,.ophint,#stage .guide,#stage #alerts,#charge,#panne,dialog.find,dialog.keep{zoom:var(--ech)}
   .ici{scale:var(--ech);transform-origin:0 50%} .ici.lc-ga{transform-origin:100% 50%}
   .side,.panel,.pbody,body.padon #pad,.rm-pop,.plus-pop{max-height:calc(100vh/var(--ech) - 100px)}
   .drawer{bottom:calc(var(--bandm,var(--bandh))/var(--ech) + 28px);max-height:calc((100vh - var(--bandm,var(--bandh)))/var(--ech) - 132px)}

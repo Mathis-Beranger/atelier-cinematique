@@ -72,7 +72,11 @@ pas lus (`ecorcheTard`) : le robot est reconstruit avec eux de toute façon. Apr
 (`robotFantome`, construit à son premier affichage), et, sur une machine lente (classes « logiciel » et « faible », `decorTard`), le
 décor photographié : la halle dessinée en code tient lieu de décor pendant quelques secondes. Sur ces mêmes classes, les cartes cuites
 et les matières photographiées sont réduites à 1024 ou 2048 pixels à la lecture (`texCote`) ; choisir « Haute » ou « Ultra » recharge
-les cartes des robots en pleine taille (`glbTexPleines`).
+les cartes des robots en pleine taille (`glbTexPleines`). Sur le site, la première image n'attend les cartes cuites que 0,2 s : elles se
+posent quand elles arrivent (`chauffeDepart`).
+
+**Un fichier qui n'arrive pas** (site). Trois essais (`donLire`), puis un message avec « Réessayer » (`donPanne`) ; le robot reste caché tant
+que ses modèles manquent. La lecture reprend aussi d'elle-même au retour du réseau, et toutes les 20 s, dix fois au plus.
 
 **Décodage hors de la page** (`09_decodage.js`). Un worker déplie les GLB, décode les images et met en forme les maillages du décor. Son
 code est celui des fonctions `dec*`, recopié dans un `Blob` : il marche aussi en `file://`, sans fichier à part. Sans worker, les mêmes
