@@ -227,3 +227,24 @@ TESTS_ECRAN.push(add => {
     add('Arrêt d’urgence : aucun geste à la main ne bouge le robot ni l’outil', !ko.length, ko.slice(0, 4).join(' ; ') || '9 gestes sur cinq robots');
   } finally { playing = null; [PD.frame, PD.hold] = J0; ROBOTS.forEach(R => { R.estop = false; R.prgMsg = null; }); PD.msg = null; selectRobot(r0); ecranSet(e0); refresh(); }
 });
+// Comme en atelier (?test) : vitesse manuelle bornée, mode affiché au pupitre, presse qui attend le robot sorti, embout qui suit la vis
+TESTS_ECRAN.push(add => {
+  const e0 = UI.ecran, r0 = cur.id, J0 = [PD.frame, PD.speed, PD.hold, PD.moving], q0 = ROBOTS.map(R => R.q.slice()), m0 = ROBOTS.map(R => R.mode);
+  try {
+    // 1. Télécommande, moteur par moteur, à fond : l'outil ne dépasse pas 250 mm/s
+    const V = ROBOTS.map(R => { selectRobot(R.id); let m = 0; Object.assign(PD, { frame: 'axes', speed: 1 }); [0.3, 0.5, 0.7].forEach(k => R.joints.forEach((J, i) => { R.q = R.joints.map(J => J.min + (J.max - J.min) * k); if (fkOK(R, R.q).err) return; const a = tipOf(R).slice(); PD.hold = { j: i, s: 1 }; PD.moving = false; padStep(0.01); m = Math.max(m, Math.hypot(...a.map((x, n) => x - tipOf(R)[n])) / 0.01); })); PD.hold = null; poserQ(R, R.q0); return m; });
+    add('Télécommande : l’outil ne dépasse pas la vitesse du mode manuel', V.every(v => v <= JOG_VMAX * 1.01) && Math.max(...V) > 200, V.map(v => Math.round(v)).join(', ') + ' mm/s');
+    if (!T.ok) return;
+    // 2. Presse : bras entré, puis sorti pendant la même ligne ; le coup part à la ligne suivante, et le rideau coupé l'arrête
+    selectRobot('r2'); const R = cur; ecranSet('programme'); wkOpen(R, WORKS.r2.findIndex(d => d.id === 'presse')); const W = R.wk, P = W.g.userData.press, b = W.objs.find(o => o.kind === 'blank'), dt0 = T.dt, dans = solveIK(R, PRESS.die, { elbow: -1 }, R.q).q, hors = [90, 60];
+    Object.assign(b, { x: PRESS.die[0], y: PRESS.die[1], z: 12, held: false }); T.dt = 16; const pas = q => { wkAnim(R, W, q); return P.ph; }, faux = { R, prog: true };
+    if (!CALM.matches) { playing = faux; R.prgCur = 5; const a = pas(dans), c = pas(hors), d = pas(hors); R.prgCur = 6; const e = pas(hors); for (let i = 0; i < 6; i++) pas(hors); const u = P.u, f = pas(dans); playing = null; R.prgCur = -1; for (let i = 0; i < 90; i++) pas(dans);
+      add('Presse : elle attend le signal « sorti », et le rideau l’arrête', !a && !c && !d && e === 1 && u > 0 && f === 3 && !P.u, [a, c, d, e, u.toFixed(2), f].join(', ')); }
+    T.dt = dt0; wkReset(R); wkClose(R);
+    // 3. Visseuse : l'embout à ressort descend avec la vis, puis rentre quand la visseuse remonte
+    selectRobot('scara'); const S = cur, i = WORKS.scara.findIndex(d => d.id === 'vissage'), v = WORKS.scara[i].screws[0]; wkOpen(S, i); refresh(); const X = S.wk, va = z => { S.q = solveIK(S, [v[0], v[1], z, 0], S.cfg, S.q).q; S.qv = null; syncCellule(S, X, 0.02); return tipOf(S)[2] + S.body.broche.position.z; };
+    if (X.scrM && !CALM.matches) { const z0 = X.def.screwZ, libre = va(z0) - z0; screwDo(X, 0); let e = 0; X.scrT[0] = 0; for (let k = 0; k < 60; k++) { const t = va(z0); e = Math.max(e, Math.abs(t - (X.scrM[0].position.z + 4))); } const bas = X.scrM[0].position.z + 4; const haut = va(z0 + 40) - z0 - 40; wkReset(S);
+      add('Visseuse : l’embout suit la vis et rentre en remontant', Math.abs(libre) < 1e-6 && e < 0.01 && Math.abs(bas - z0 + 8) < 1e-6 && Math.abs(haut) < 1e-6, `écart ${e.toFixed(3)} mm, vis descendue de ${(z0 - bas).toFixed(1)} mm`); }
+    wkClose(S);
+  } finally { playing = null; [PD.frame, PD.speed, PD.hold, PD.moving] = J0; ROBOTS.forEach((R, i) => { if (R.wk) wkClose(R); R.prgCur = -1; R.mode = m0[i]; poserQ(R, q0[i]); }); PD.msg = null; selectRobot(r0); ecranSet(e0); refresh(); }
+});

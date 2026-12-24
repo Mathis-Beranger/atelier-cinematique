@@ -59,6 +59,12 @@ function padMove(R, dp, ax, ang, pivot) {
   if (!res.q) return res.err || 'Pose inatteignable.';
   R.q = res.q; R.target = tg; R.err = null; R.msg = null; return null;
 }
+// Vitesse de l'outil en pilotage manuel : 250 mm/s au plus, comme un vrai robot en mode manuel à vitesse réduite (ABB, IRB 6400R Product Manual, § 5.4 ; INRS, guidage manuel). Pour l'axe i : la vitesse d'axe (°/s ou mm/s) qui la donne.
+const JOG_VMAX = 250;
+function padVaxe(R, i) {
+  const q = R.q.slice(), h = 0.05, a = fkSafe(R, q).tip; q[i] += q[i] + h > R.joints[i].max ? -h : h; const b = fkSafe(R, q).tip, v = a && b ? Math.hypot(...a.map((x, k) => x - b[k])) / h : 0;      // mm d'outil par degré (ou mm) d'axe
+  return v > 1e-6 ? JOG_VMAX / v : Infinity;
+}
 function padJoint(R, i, dv) {
   if (R.estop) return AU_TXT;
   fbHand('q');
@@ -125,7 +131,7 @@ function padStep(dt) {
   if (!PD.moving) { PD.moving = true; if (!R.estop) padMark(R); }
   let err;
   if (PD.frame === 'axes') {
-    const i = h && h.j !== undefined ? h.j : PD.hotJ, J = R.joints[i], vm = Math.min(R.vmax ? R.vmax[i] : 90, J.unit === '°' ? 60 : 150) * PD.speed;
+    const i = h && h.j !== undefined ? h.j : PD.hotJ, J = R.joints[i], vm = Math.min(R.vmax ? R.vmax[i] : 90, J.unit === '°' ? 60 : 150, padVaxe(R, i)) * PD.speed;
     if (R.mode !== 'joint') setMode(R, 'joint');
     err = padJoint(R, i, clamp(jv, -1, 1) * vm * dt);
   } else {

@@ -376,7 +376,7 @@ function hmiSync(R) {
     const y = 130 + (i - s0) * 33, on = i === cur; if (on) { x.fillStyle = '#F5A524'; x.fillRect(18, y - 15, w - 36, 30); }
     x.fillStyle = on ? '#111' : '#7F8C99'; x.fillText(String(i + 1).padStart(2, '0'), 32, y); x.fillStyle = on ? '#111' : '#D5DCE2'; x.fillText(fit(lineText(R, P[i]), w - 130), 76, y);
   }
-  x.font = `600 16px ${F}`; x.fillStyle = '#93A0AD'; x.fillText(fit(`Mode AUTO · MoveJ ${R.law.vJ} % · MoveL ${frInt(R.law.vL)} mm/s${R.wkRan ? ` · cycle ${fr(R.wkRan.T, 2)} s` : ''}`, w - 36), 18, 374);
+  x.font = `600 16px ${F}`; x.fillStyle = '#93A0AD'; x.fillText(fit(st === 'run' ? `Mode AUTO · MoveJ ${R.law.vJ} % · MoveL ${frInt(R.law.vL)} mm/s` : `Mode MANUEL · ${JOG_VMAX} mm/s au plus${R.wkRan ? ` · dernier cycle ${fr(R.wkRan.T, 2)} s` : ''}`, w - 36), 18, 374);
   S.tex.needsUpdate = true;
 }
 
@@ -419,7 +419,7 @@ function opStep(now) {
 
 // ---------- Ateliers : machines qui bougent pendant le cycle ----------
 // Convoyeurs : à l'ouverture de l'atelier (et quand on remet les pièces), la bande amène les produits à leur poste (ils glissent avec elle), puis s'arrête tant
-// qu'un produit attend au poste de prise (cellule photoélectrique) ; vide, elle tourne en continu pendant le programme. Presse : le coulisseau descend sur le flan posé, bras sorti (rideau lumineux).
+// qu'un produit attend au poste de prise (cellule photoélectrique) ; vide, elle tourne en continu pendant le programme. Presse : le coulisseau descend sur le flan posé quand le robot a fini le mouvement qui le fait sortir (son signal « sorti ») ; le rideau lumineux ne lance rien, il arrête la course si quelque chose le coupe.
 // Tour : porte fermée et broche en rotation quand la pièce brute est serrée et le bras sorti ; la porte se rouvre à la fin de l'usinage ou si le bras revient.
 // Arrêt d'urgence : tout se fige (la broche finit de tourner). Mouvement réduit : pas de défilement ni de course, les états changent d'un coup.
 function wkAnim(R, W, q) {
@@ -446,8 +446,10 @@ function wkAnim(R, W, q) {
     const P = A.press, b = W.objs.find(o => o.kind === 'blank'), onDie = !!b && !b.held && b.z === 12 && Math.hypot(b.x - PRESS.die[0], b.y - PRESS.die[1]) < 30;
     const clear = armSegs(R, q).every(s => segRect(s.a[0], s.a[1], s.b[0], s.b[1], [236, 424, -64, 174]) > s.r + 4), key = onDie ? b.x.toFixed(1) + ',' + b.y.toFixed(1) : null;
     if (!onDie) P.key = null;
+    if (!onDie || !clear) P.sort = null; else if (!P.sort) P.sort = { l: R.prgCur };                // ligne pendant laquelle le bras est sorti : le robot signale « sorti » quand elle est finie
+    const sorti = !!P.sort && (!run || R.prgCur !== P.sort.l);
     if (A.rideau) A.rideau.color.copy(A.rideau.emissive.copy(clear ? T.colLibre || (T.colLibre = col('#3BE37A')) : T.colBad));
-    if (!P.ph && onDie && clear && key !== P.key && !arret && !calme) { P.ph = 1; P.t = 0; P.key = key; }
+    if (!P.ph && onDie && sorti && key !== P.key && !arret && !calme) { P.ph = 1; P.t = 0; P.key = key; }
     if (P.ph && !arret) { P.t += dt; if (!clear) { if (P.ph === 1) P.key = null; P.ph = 3; } T.busy = true; }       // interrompue avant d'avoir frappé : elle recommencera
     if (P.ph === 1) { P.u = Math.min(1, (P.t / 0.55) ** 2); if (P.t >= 0.55) { P.ph = 2; P.t = 0; } }
     else if (P.ph === 2) { P.u = 1; if (P.t >= 0.25) P.ph = 3; }

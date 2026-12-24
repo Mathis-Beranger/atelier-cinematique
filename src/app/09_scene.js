@@ -5095,9 +5095,9 @@ function syncOutil(R, W, tip, dt) {
   W.spark.userData.halo.position.copy(oeil.setLength(30)); W.spark.userData.halo.scale.setScalar(40 * k); W.spark.userData.halo.material.opacity = 0.7 * k;
   T.arc.position.set(tip[0], tip[1] - 30, tip[2] + 30); T.arc.intensity = 1.8 * k;
 }
-// Vis serrées (elles descendent en tournant) et colonne lumineuse : vert en cycle, orange en attente, rouge à l'arrêt d'urgence ou sur collision
+// Vis serrées (elles descendent en tournant, et l'embout à ressort de la visseuse les suit) et colonne lumineuse : vert en cycle, orange en attente, rouge à l'arrêt d'urgence ou sur collision
 function syncCellule(R, W, dt) {
-  const calme = CALM.matches;
+  const calme = CALM.matches, br = R.body.broche, bout = br && W.scrM && toolOf(R) === 'screw' ? fkSafe(R, R.qv || R.q).tip : null; let sort = 0;
   if (W.scrM) W.scrM.forEach((g, i) => {
     let u = 0, t = W.scrT[i];
     if (W.scr.includes(i)) {
@@ -5105,7 +5105,9 @@ function syncCellule(R, W, dt) {
       u = calme || t === undefined ? 1 : clamp(t / VIS_S, 0, 1);
     }
     g.position.z = W.def.screwZ - 4 - 8 * u; g.rotation.z = -u * Math.PI * 6;
+    if (bout && u > 0 && Math.hypot(bout[0] - g.position.x, bout[1] - g.position.y) < 3) sort = Math.max(sort, 8 * u - Math.max(0, bout[2] - W.def.screwZ));      // il rentre quand la visseuse remonte
   });
+  if (br && br.position.z !== -sort) br.position.z = -sort;
   if (!W.tower) return;
   const st = R.hitStop || R.hit || R.estop ? 0 : playing && playing.R === R ? 2 : 1;
   if (W.towerSt !== st) { W.towerSt = st; W.towerT = 0; } else W.towerT += dt;
