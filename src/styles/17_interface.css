@@ -7,7 +7,7 @@
   --f1:rgba(255,255,255,.06);--f2:rgba(255,255,255,.2);--l:rgba(255,255,255,.17);--creux:rgba(255,255,255,.08);--v1:rgba(32,38,47,.86);--v2:rgba(18,22,29,.84);--bord:rgba(255,255,255,.13);--om:rgba(0,0,0,.75);
   --flou:blur(18px) saturate(1.1);--plein:#F3F6F9;--surplein:#12161C}
 /* Contraste (4,5 au moins) : le rouge des messages posés sur le verre ; en sombre, encre foncée sur l'orange, le bleu et le violet, qui y sont clairs */
-.verre,.pill{--bad-ink:#B01E24} :root[data-theme="dark"] :is(.verre,.pill){--bad-ink:#FF9093} :root[data-theme="dark"] :is(.lab.ws:not(.ink),.lab.vx,.k,.bn,.pd-teach li.cur>i){color:#12161C}
+.verre,.pill{--bad-ink:#B01E24} :root[data-theme="dark"] :is(.verre,.pill){--bad-ink:#FF9093} :root[data-theme="dark"] :is(.lab.ws:not(.ink),.lab.vx,.bh .k,.mode [aria-pressed="true"] .k,.bn,.pd-teach li.cur>i){color:#12161C}
 body.leger{--v1:rgba(255,255,255,.95);--v2:rgba(247,249,252,.95);--f1:rgba(18,28,44,.05)} :root[data-theme="dark"] body.leger{--v1:rgba(30,35,43,.96);--v2:rgba(22,26,33,.96);--f1:rgba(255,255,255,.06)}
 .verre{background:linear-gradient(180deg,var(--v1),var(--v2));-webkit-backdrop-filter:var(--flou);backdrop-filter:var(--flou);box-shadow:inset 0 0 0 1px var(--bord),0 0 0 .5px rgba(18,28,44,.16),0 18px 40px -18px var(--om)}
 @supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){ :root{--v1:rgba(255,255,255,.95);--v2:rgba(247,249,252,.95)} :root[data-theme="dark"]{--v1:rgba(30,35,43,.96);--v2:rgba(22,26,33,.96)} }
