@@ -5294,10 +5294,12 @@ const SYNC = {
     if (pc.held) { pc.x = tip[0]; pc.y = tip[1]; pc.z = tip[2] - GRASP; }
     else { const rz = restZ(pc.x, pc.y); pc.z = Math.abs(rz - pc.z) < 0.5 ? rz : pc.z + (rz - pc.z) * Math.min(1, kf * 2); }
     pc.mesh.position.set(pc.x, pc.y, pc.z);
+    // Prise, transport et dépose se font ici, pendant l'animation : la leçon ouverte l'apprend (pièce tenue, à combien de mm de la zone de dépose ; lâchée ; posée)
+    const et = pc.held ? 'tenue' + (lecOuverte(R) ? Math.round(Math.hypot(pc.x - PAD[0], pc.y - PAD[1])) : '') : pc.z === restZ(pc.x, pc.y) ? 'posée' : 'lâchée'; if (pc.et !== et) { pc.et = et; requestAnimationFrame(refresh); }
   },
   r6(R) {
-    // Repère W du poignet : visible en Schéma et pendant les leçons qui le citent
-    const K = R.kit, st = MS[R.id]; if (K.wrist) K.wrist.visible = schema || (!st.done && (st.i === 1 || st.i === 4));
+    // Repère W du poignet : visible en Schéma et pendant les leçons qui le demandent (centre, 07_lecons.js)
+    const K = R.kit; if (K.wrist) K.wrist.visible = schema || lecCentre(R);
   },
 };
 function syncScene() {

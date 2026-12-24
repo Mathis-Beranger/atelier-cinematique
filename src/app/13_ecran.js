@@ -23,7 +23,7 @@ function bdRow(R, sp, i) {
   const J = bdJ(R, sp, i), nm = bdNom(R, sp, i), sg = bdSig(R, sp, i), k = `${sp}-${i}`, lu = sp === 'q' ? `Moteur ${i + 1}, ${nm}` : `${sg}, ${nm}`;
   return `<div class="rg${J.unit === '°' ? '' : ' mm'}" data-sp="${sp}" data-i="${i}"><i class="rg-p"></i><i class="rg-z"></i><i class="rg-h"></i><span class="pas" aria-hidden="true">${sg}</span><span class="nom" aria-hidden="true">${nm}</span><em></em>`
     + `<input type="range" class="regle2" id="bd-${k}" min="${J.min}" max="${J.max}" step="${J.step}" aria-label="${lu}">`
-    + `<div class="prise" title="Glisse pour régler (Maj : plus fin), clique pour écrire"></div><input type="text" class="champ" inputmode="decimal" autocomplete="off" spellcheck="false" tabindex="-1" id="bd-${k}-v" aria-label="${lu} : valeur"><u>${J.unit === '°' ? '°' : 'mm'}</u></div>`;
+    + `<div class="prise" title="Glisse pour régler (Maj : plus fin), clique pour écrire"></div><input type="text" class="champ" inputmode="${J.min < 0 ? 'text' : 'decimal'}" autocomplete="off" spellcheck="false" tabindex="-1" id="bd-${k}-v" aria-label="${lu} : valeur"><u>${J.unit === '°' ? '°' : 'mm'}</u></div>`;
 }
 const bdVal = (R, sp, i) => sp === 'q' ? R.q[i] : sp === 'x' ? (R.mode === 'op' ? R.target : fkSafe(R, R.q).op)[i] : sp === 'f' ? poseDans(R)[i] : sp === 'u' ? mienVal(R, i) : wrap180(fkSafe(R, R.q).op[2]);
 const bdJ = (R, sp, i) => sp === 'q' ? R.joints[i] : sp === 'x' ? R.ops[i] : sp === 'f' ? repBornes(R, i) : sp === 'u' ? mienJ(R, i) : PHI_J;
