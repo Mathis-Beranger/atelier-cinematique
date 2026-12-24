@@ -99,8 +99,8 @@ function l3Fond(L) {
 }
 // Tête de vis à six pans creux (rayon r, axe z, posée sur z = 0) ; l3Semis : la même pièce posée en plusieurs points [x, y, z] (un seul appel de dessin)
 function l3Vis(r) {
-  const s = l3Disc(r), h = new THREE.Path(); for (let k = 0; k <= 6; k++) { const a = -k * Math.PI / 3; k ? h.lineTo(0.56 * r * Math.cos(a), 0.56 * r * Math.sin(a)) : h.moveTo(0.56 * r, 0); } s.holes.push(h);
-  return l3Fond([l3Extr(s, 0.35 * r, 1.15 * r, 10, 1, 0.09 * r), l3Cyl(r * 0.99, 0, 0.4 * r, 28)]);
+  const s = l3Disc(r), h = new THREE.Path(); for (let k = 0; k < 6; k++) { const a = -k * Math.PI / 3; k ? h.lineTo(0.56 * r * Math.cos(a), 0.56 * r * Math.sin(a)) : h.moveTo(0.56 * r, 0); } s.holes.push(h);
+  return l3Fond([l3Usine(s, 0.35 * r, 1.15 * r, 10, 1, 0.09 * r), l3Cyl(r * 0.99, 0, 0.4 * r, 28)]);
 }
 function l3Semis(geo, mat, par, L, tourne) {
   const m = new THREE.InstancedMesh(geo, mat, L.length), M = new THREE.Matrix4(); m.frustumCulled = false;
