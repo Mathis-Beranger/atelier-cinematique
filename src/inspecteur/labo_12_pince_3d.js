@@ -35,7 +35,7 @@ PHYS_LABS.pince.m3 = {
     { const g = Y(l3Cyl(1.28, -1, 0, 64, 0)).scale(2.15, 1, 1); G.air = M(g, new THREE.MeshBasicMaterial({ color: 0x1971C2, transparent: true, opacity: 0.3, depthWrite: false }), pi, 0, 3.68, 0); }
     { const P = []; for (let k = 0; k <= 120; k++) { const a = k / 120 * 2 * Math.PI * 5; P.push(V3(0.42 * Math.cos(a), -k / 120, 0.42 * Math.sin(a))); }
       G.spr = M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 160, 0.05, 8), V('acier_rectifie'), pi, 2.0, 3.68, 0); }
-    const six = r => { const s = new THREE.Shape(); for (let k = 0; k <= 6; k++) { const a = k * Math.PI / 3; k ? s.lineTo(r * Math.cos(a), r * Math.sin(a)) : s.moveTo(r, 0); } return s; };
+    const six = r => { const s = new THREE.Shape(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; k ? s.lineTo(r * Math.cos(a), r * Math.sin(a)) : s.moveTo(r, 0); } return s; };
     const br = V('laiton', undefined, { ax: 'x' }); br.color.setRGB(0.62, 0.46, 0.19);
     { const noir = V('plastique'), g1 = X(l3Fond([l3Extr(l3Holes(six(0.23), [[0, 0, 0.11]]), -0.16, 0, 14, 1, 0.015), l3Ring(0.11, 0.2, -0.4, -0.16, 36, 0.015)])), g2 = X(l3Ring(0.085, 0.15, -0.475, -0.36, 32, 0.012));
       [0.5, -0.5].forEach(z => { M(g1, br, pi, -3.31, 3.4, z); M(g2, noir, pi, -3.31, 3.4, z); }); }
@@ -60,18 +60,18 @@ PHYS_LABS.pince.m3 = {
     G.jaw.forEach(o => { o.j.position.x = o.j.scale.x * xj; o.f.scale.y = lf + ext + 0.15; o.f.position.y = 0.15 - (lf + ext + 0.15) / 2; o.p.position.y = -lf; o.e.visible = K.forme; o.e.position.y = -lf - mh / 2 - 0.15; });
     G.pi.visible = pn; G.el.visible = !pn;
     if (pn) { const yq = 3.1 - 0.55 * S.cl; G.pist.position.y = yq; G.air.visible = S.sig > 0.05; G.air.scale.y = 3.68 - yq - 0.16; G.air.material.opacity = 0.12 + 0.3 * Math.min(1, S.sig); G.spr.visible = !!S.show.res; G.spr.scale.y = 3.68 - yq - 0.16; }
-    else { G.scr.rotation.x = S.cl * 14; G.nut.forEach((m, i) => { m.position.x = (i ? -1 : 1) * (xj + 0.75); }); }
-    // Forces
-    const on = S.show.f && K.held && S.F > 1, sf = 2.0 / Math.max(K.pk, 5), fr2 = K.forme && S.need > 0 ? S.need : Math.min(S.mu * S.F, Math.abs(S.need)) * Math.sign(S.need), yc = yg - lf, L = 0.5 + 1.9 * clamp(S.F / 470, 0, 1.2);
+    else { G.scr.rotation.x = S.cl * 14; G.nut.forEach((m, i) => { m.position.x = (i ? -1 : 1) * (xj + 0.05); }); }      // écrou au-dessus du bout du mors : grand ouvert, il reste dans le corps
+    // Forces ; poids et frottement à la même échelle : celle où la flèche du poids s'arrête au-dessus de la table
+    const on = S.show.f && K.held && S.F > 1, sf = Math.min(2, mh / 2 + 0.45) / Math.max(K.pk, 5), fr2 = K.forme && S.need > 0 ? S.need : Math.min(S.mu * S.F, Math.abs(S.need)) * Math.sign(S.need), yc = yg - lf, L = 0.5 + 1.9 * clamp(S.F / 470, 0, 1.2);
     G.aF.forEach((A, i) => { const sd = i ? -1 : 1; if (on) l3Aim(A, sd * (xj + 0.95 + L), yc, 0, sd * (xj + 0.95), yc, 0); else A.visible = false; });
     G.aM.forEach((A, i) => { const sd = i ? -1 : 1; if (on && Math.abs(fr2) > 0.5) l3Aim(A, sd * 0.7, yp, 1.3, sd * 0.7, yp + fr2 / 2 * sf, 1.3); else A.visible = false; });
     if (on && S.st === 'move') l3Aim(G.aW, 0, yp - 0.1, 1.3, 0, yp - 0.1 - Math.sign(S.need || 1) * Math.max(0.3, Math.abs(S.need) * sf), 1.3); else G.aW.visible = false;
   },
   noms(S, K, G) {
     const y = G.gr.position.y, xj = G.jaw[0].j.position.x, lf = 1.1 + 0.027 * S.l, pn = S.type === 'p';
-    return [['Poignet du robot', V3(1.6, y + 5.3, 1.2)], ['Corps de la pince', V3(-3.0, y + 2.6, 1.7)], ['Mors (il coulisse dans le corps)', V3(xj + 1.3, y + 0.3, 1.05)], ['Doigt rapporté', V3(-xj - 0.6, y - lf * 0.5, 0.8)],
-      ['Patin', V3(xj + 0.1, y - lf, 0.7)], ['Pièce', V3(-0.6, G.pc.position.y, 1.2)], pn ? ['Arrivées d’air', V3(-3.7, y + 3.4, 0.5)] : ['Câble : puissance et commande', V3(2.4, y + 4.5, 0)],
-      ...(S.cut === 'mid' ? (pn ? [['Piston ovale', V3(1.8, G.gr.position.y + G.pist.position.y, 0.3)], ['Coin : il tire les mors', V3(0.3, G.gr.position.y + G.pist.position.y - 0.9, 0.5)]] : [['Moteur', V3(-1.6, y + 3.0, 0.6)], ['Vis à deux pas et écrous', V3(0.9, y + 1.85, 0.2)]]) : []),
+    return [['Poignet du robot', V3(1.6, y + 5.3, 1.2)], ['Corps de la pince', S.cut === 'mid' ? V3(-3.12, y + 2.6, 0) : V3(-3.0, y + 2.6, 1.7)], ['Mors (il coulisse dans le corps)', V3(xj + 1.3, y + 0.3, 1.05)], ['Doigt rapporté', V3(-xj - 0.6, y - lf * 0.5, 0.8)],
+      ['Patin', V3(xj + 0.1, y - lf, 0.7)], ['Pièce', V3(-0.6, G.pc.position.y, 1.2)], ...(!pn ? [['Câble : puissance et commande', V3(2.4, y + 4.5, 0)]] : S.cut === 'mid' || G.cam.position.x < -3.7 ? [['Arrivées d’air', V3(-3.7, y + 3.4, 0.5)]] : []),      // entière, vue de droite : le corps cache les raccords
+      ...(S.cut === 'mid' ? (pn ? [['Piston ovale', V3(1.8, G.gr.position.y + G.pist.position.y, 1.0)], ['Coin : il tire les mors', V3(0.3, G.gr.position.y + G.pist.position.y - 0.9, 0.5)]] : [['Moteur', V3(-1.6, y + 3.0, 0.6)], ['Vis à deux pas et écrous', V3(0.9, y + 1.85, 0.2)]]) : []),
       ...(K.forme ? [['Épaulement', V3(xj + 0.5, y - lf - S.m * 0.195 - 0.7, 0.7)]] : [])];
   },
 };
