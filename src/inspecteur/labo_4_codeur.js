@@ -20,6 +20,7 @@ function cdAbs(S, th) {
 }
 physMake('codeur', {
   org: 'servo', nav: 'Codeur', t: 'Comment un codeur mesure l’angle', s: 'Pistes optiques · quadrature · interpolation · code absolu',
+  but: 'Clique <b>Autre sens : B passe devant A</b> : le disque tourne à l’envers et la courbe verte passe avant l’orange. Le codeur lit ainsi le sens.',
   btn: 'Le disque gradué qui défile, les signaux A et B en quadrature, l’interpolation, le code Gray, la résolution et ses limites',
   keys: ['codeur_disque', 'codeur_tete', 'codeur_carte', 'codeur_del', 'codeur_reticule', 'codeur_photodiodes', 'pile_multitour'], slow: 100, slows: [1, 10, 100, 1000],
   init: () => ({ n: 600, N: 32, b: 0, d: 0, mode: 'inc', th: 0 }),

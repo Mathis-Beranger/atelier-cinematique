@@ -27,6 +27,7 @@ function rvPinForce(al, T, pin) {
 const rvTw = T => T / RV.K + RV.lm * Math.tanh(T / 5);                 // torsion en minutes d'angle : raideur + jeu perdu (lost motion)
 physMake('rv', {
   org: 'rv', nav: 'Réducteur RV (cycloïdal)', t: 'Comment réduit un réducteur RV', s: 'Disques cycloïdaux · partage de la charge entre les broches',
+  but: 'Clique Ralenti <b>×10</b> : le pignon du centre tourne vite. Les trois roues font le tour 36 fois moins vite : c’est la sortie.',
   btn: 'Les disques qui roulent dans les broches, le premier étage, les forces de contact, la raideur comparée à celle d’un harmonique',
   keys: ['org_rv', 'rv_boitier', 'rv_broche', 'rv_disque', 'rv_vilebrequin', 'rv_came', 'rv_aiguilles', 'rv_roue', 'rv_pignon', 'rv_porte_satellites'], slow: 100, slows: [1, 10, 100, 1000],
   init: () => ({ n: 600, T: 167, th: 0 }),

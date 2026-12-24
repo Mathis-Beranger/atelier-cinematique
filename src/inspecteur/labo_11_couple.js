@@ -19,6 +19,7 @@ const CT = { Z: { main: ['la main', 140, 75, 0.6, 2], bras: ['l’avant-bras', 1
   Lb: 0.5, M: 14, mc: 3, Tfs: 70, Tmax: 100, wq: 1.9, sd: 0.1, eps: 1e-3, kj: 2.1, Tf: 6, Kh: 1.6e4, hy: 1, Fmax: 200, fv: 30, tr: 0.004, acc: 8, D: 0.2, W: 0.25 };
 physMake('couple', {
   nav: 'Capteur de couple, collision', t: 'Comment un cobot sent qu’il te touche', s: 'Capteur à jauges · résidu · seuil · force de contact',
+  but: 'Clique <b>Courant moteur : fausse alerte</b> : cette mesure se trompe de 3,6 N·m, le seuil est à 3, et le robot s’arrête sans rien toucher.',
   btn: 'Le moyeu à rayons et ses jauges, trois façons d’estimer le couple extérieur, le résidu et son seuil, la force au moment du contact',
   keys: ['hd_sortie'], slow: 10, slows: [1, 5, 10, 50],
   init: () => ({ v: 0.5, seuil: 3, KI: 300, ef: 30, est: 's', zone: 'main', ct: 'l', rea: 'a', H: physHist(CT.W) }),

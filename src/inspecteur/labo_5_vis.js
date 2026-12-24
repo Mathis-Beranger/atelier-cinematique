@@ -23,6 +23,7 @@ function vbDyn(S, t) {
 const vbEta = (p, mu) => { const l = Math.atan(p / 1000 / (Math.PI * VB.d)), r = Math.atan(mu); return [Math.tan(l) / Math.tan(l + r), Math.max(0, Math.tan(l - r) / Math.tan(l))]; };
 physMake('vis', {
   org: 'vis', nav: 'Vis à billes cannelée', t: 'Comment la tige du SCARA monte et tourne', s: 'Vis à billes et cannelure · couplage des axes 3 et 4 · rendement',
+  but: 'L’écrou orange tourne seul : la tige monte et descend. Clique <b>Tourner sans monter : les deux écrous tournent</b> : elle tourne sur place.',
   btn: 'Les deux écrous et leurs courroies, le couplage entre monter et tourner, le rendement de la vis, les courants des deux moteurs',
   keys: ['org_vis', 'vis_ecrou', 'vis_billes', 'cannelure_ecrou', 'roulement_ecrou', 'vis_moteur', 'scara_tige'], slow: 2, slows: [1, 2, 5, 20],
   init: () => ({ m: 2, p: 20, mu: 0.005, Tc: 1.6, mv: 'z', t: 0 }),

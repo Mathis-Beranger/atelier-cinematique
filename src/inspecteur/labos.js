@@ -1,10 +1,10 @@
 // ----- Labos de physique des autres composants : socle commun -----
 // physMake(id, D) fabrique un labo sur le même gabarit que celui du moteur : un schéma animé (canevas 2D), trois graphes,
 // des curseurs, des essais tout prêts, les valeurs du moment et trois onglets de texte (ce que tu vois, les lois, dans le robot).
-// D = { org, nav, t, s, btn, keys, slow, slows, init(), sliders [{k, t, min, max, step, f}], modes [{k, t, o [[v, t]]}], tog [[k, t]],
+// D = { org, nav, t, s, but, btn, keys, slow, slows, init(), sliders [{k, t, min, max, step, f}], modes [{k, t, o [[v, t]]}], tog [[k, t]],
 //       acts [[t, f(S)]], pre [[t, {…}]], reset(S), leg [[couleur, t]], step(S, dt), calc(S), scene(x, w, h, S, K, C), graphs(S, K, C),
 //       vals(S, K) → [[libellé, valeur, alerte ou classe 'q' | 'x' | 'bad']], notes(S, K), pills(S, K) → [[couleur, texte]], change(S, clé), text { voir, lois, robot }(S, K, ctx) }
-// Facultatifs : org, modes, acts, reset, change, pills. Chaque labo a aussi son modèle 3D (PHYS_LABS[id].m3, gabarit en tête de labos3d.js).
+// but : la phrase « Ce qu'il faut voir » (phys.js). Facultatifs : org, modes, acts, reset, change, pills. Chaque labo a aussi son modèle 3D (PHYS_LABS[id].m3, gabarit en tête de labos3d.js).
 // Un curseur peut porter une bande de zones sous sa piste : zones [[|v| max, 'ok' | 'x' | 'bad']…], zleg (légende), zn(S) (mention en bleu).
 // Disposition : le modèle (3D et schéma) en vedette avec ses commandes dessous (curseurs à gauche, essais en un clic à droite),
 // les courbes au milieu, les valeurs et le texte à droite.
@@ -56,7 +56,7 @@ function physPlot(G, o, C) {
   if (o.cur !== undefined || !o.noCur) { x.strokeStyle = C.ink; x.globalAlpha = 0.35; x.lineWidth = 1; physSeg(x, X(cur), t, X(cur), h - b); x.globalAlpha = 1; }
 }
 function physMake(id, D) {
-  PHYS_LABS[id] = { id, def: D, org: D.org, nav: D.nav, t: D.t, s: D.s, btn: D.btn, keys: D.keys, S: null,
+  PHYS_LABS[id] = { id, def: D, org: D.org, nav: D.nav, t: D.t, s: D.s, but: D.but, btn: D.btn, keys: D.keys, S: null,
     build(box, ctx) {
       const M = this.m3, S = this.S = this.S || Object.assign({ slow: D.slow, play: true, tab: 'voir', show: {}, tv: 0, view: M.view, cut: M.cut || 'non' }, D.init());
       D.tog.forEach(([k, , on]) => { if (S.show[k] === undefined) S.show[k] = on !== false; });
@@ -221,4 +221,26 @@ TESTS_ECRAN.push(add => {
     add('Labos : modèles 3D sans cote invalide, moins de 120 000 triangles', !faux.length && tri < 120000, faux.length ? faux.join(', ') : 'le plus lourd : ' + pire + ', ' + frInt(tri) + ' triangles');
     add('Labos : la valeur d’un curseur reste dans sa colonne', !range.length, range.join(', ') || Object.keys(PHYS_LABS).length + ' labos');
   } finally { Object.keys(mem).forEach(k => { PHYS_LABS[k].S = mem[k].S; }); if (L0 && on) physOpen(L0, inspPhysCtx(null)); else physClose(); if (!on) inspClose(); }
+});
+// Tests des phrases « Ce qu'il faut voir » et de la liste des labos en images d'Intérieur (inspLabos, insp.js)
+TESTS_ECRAN.push(add => {
+  const cles = Object.keys(PHYS_LABS), mots = L => (L.but || '').replace(/<[^>]+>/g, '').split(/\s+/).filter(m => /[\p{L}\p{N}]/u.test(m)).length;
+  const hors = cles.filter(k => !mots(PHYS_LABS[k]) || mots(PHYS_LABS[k]) > 25 || (PHYS_LABS[k].but.match(/<b>/g) || []).length !== 1);
+  add('Labos : une phrase « Ce qu’il faut voir » chacun, de 25 mots au plus, avec un bouton à cliquer', !hors.length, hors.join(', ') || cles.length + ' phrases, la plus longue : ' + Math.max(...cles.map(k => mots(PHYS_LABS[k]))) + ' mots');
+  if (!T.ok) return;
+  const on = INSP.on, L0 = PHYS.on ? PHYS.lab.id : null, S0 = {}, v = $('voile'), charge = v && !v.classList.contains('fin'), plus = $('settings').open; cles.forEach(k => { S0[k] = PHYS_LABS[k].S; });
+  $('settings').open = false; if (charge) v.classList.add('fin');      // Échap est d'abord au menu « Plus » ; ?test joue sous l'écran de chargement, qui retient le clavier
+  try {
+    if (!on) inspOpen(cur);
+    // La phrase est à l'écran, sans défiler, et son bouton appuie sur le vrai : un réglage du labo change
+    const rate = [], etat = L => JSON.stringify(Object.entries(L.S).filter(([k, x]) => k !== 'tv' && k !== 'pi' && typeof x !== 'object'));
+    cles.forEach(k => { const L = PHYS_LABS[k]; L.S = null; physOpen(k, inspPhysCtx(null)); const g = $('physBut').querySelector('.phys-geste'), b = g && physGeste(g.textContent), r = $('physBut').getBoundingClientRect(), a = etat(L); if (b) g.click();
+      if (!b || !b.closest('.pm-coupe') || etat(L) === a || r.height < 20 || r.top < 0 || r.bottom > innerHeight) rate.push(k); });
+    add('Labos : la phrase est à l’écran et son bouton appuie sur le vrai bouton du labo', !rate.length, rate.join(', ') || cles.length + ' labos'); physClose();
+    const B = $('inspLabosB'), L = $('inspLabosL'), C = [...L.querySelectorAll('.rm-opt')], ici = () => (document.activeElement.dataset || {}).do, touche = k => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+    B.focus(); B.click(); const vue = !L.hidden && B.getAttribute('aria-expanded') === 'true' && ici() === 'lab:servo', coupes = C.filter(r => [...r.querySelectorAll('b, span')].some(e => e.scrollWidth > e.clientWidth + 1)).length, img = C.every(r => /^data:/.test(r.querySelector('img').getAttribute('src')));
+    touche('ArrowRight'); const droite = ici(); touche('ArrowDown'); const bas = ici(); document.activeElement.click(); const lab = PHYS.on && PHYS.lab.id, dit = $('physX').textContent; touche('Escape'); const rendu = !PHYS.on && !L.hidden && ici() === bas; touche('Escape'); const ferme = L.hidden && INSP.on && document.activeElement === B;
+    add('Intérieur : la liste des labos en images se parcourt aux flèches, un labo fermé y ramène, Échap la referme', vue && img && !coupes && droite === 'lab:codeur' && !!bas && bas !== droite && 'lab:' + lab === bas && /aux labos/.test(dit) && rendu && ferme, [vue, img, coupes + ' coupé', droite, bas, lab, dit, rendu, ferme].join(', '));
+    add('Intérieur : tous les labos y sont, rangés par thème', C.map(r => r.dataset.do.slice(4)).join() === cles.join() && cles.join() === PHYS_THEMES.flatMap(t => t[1]).join(), cles.length + ' labos, ' + L.querySelectorAll('.rm-groupe').length + ' thèmes');
+  } finally { cles.forEach(k => { PHYS_LABS[k].S = S0[k]; }); if (L0 && on) physOpen(L0, inspPhysCtx(null)); else physClose(); if (!on) inspClose(); $('settings').open = plus; if (charge) v.classList.remove('fin'); }
 });

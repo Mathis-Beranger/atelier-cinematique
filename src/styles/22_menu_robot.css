@@ -31,20 +31,26 @@
 }
 @media (max-height: 620px) { .rm-opt img { height: 58px; } .rm-opt { padding-block: 4px; } }
 @media (prefers-reduced-motion: reduce) { .rm-pop { animation: none; } .rm-btn svg { transition: none; } }
-/* Menu des labos : quatre thèmes, trois colonnes, pour voir les 19 labos d'un coup */
-.rm-lab { width: 1010px; white-space: normal; font-weight: 400; max-width: calc(100vw/var(--ech) - 32px); max-height: calc(100vh/var(--ech) - 146px); }
+/* Menu des labos : quatre thèmes, trois colonnes, pour voir les 19 labos d'un coup. .rm-lab : dans un labo ; .rm-labos : dans Intérieur (inspLabos, insp.js) */
+.rm-lab, .rm-labos { width: 1010px; white-space: normal; font-weight: 400; max-width: calc(100vw/var(--ech) - 32px); max-height: calc(100vh/var(--ech) - 146px); }
 .rm-groupe { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 2px 6px; }
 .rm-groupe + .rm-groupe { margin-top: 6px; }
 .rm-groupe h3 { grid-column: 1/-1; margin: 0; padding: 4px 10px 2px; font-size: 13px; font-weight: 650; line-height: 1.3; color: var(--mute); }
-.rm-lab .rm-opt { grid-template-columns: 62px minmax(0,1fr) 18px; gap: 11px; padding: 4px 8px 4px 5px; border-radius: 12px; }
-.rm-lab .rm-opt img { width: 62px; height: 50px; padding: 3px; border-radius: 9px; }
-.rm-lab .rm-opt b { font-size: 14.5px; display: block; } .rm-lab .rm-opt span { margin-top: 2px; font-size: 13px; line-height: 1.25; }
+:is(.rm-lab, .rm-labos) .rm-opt { grid-template-columns: 62px minmax(0,1fr) 18px; gap: 11px; padding: 4px 8px 4px 5px; border-radius: 12px; }
+:is(.rm-lab, .rm-labos) .rm-opt img { width: 62px; height: 50px; padding: 3px; border-radius: 9px; }
+:is(.rm-lab, .rm-labos) .rm-opt b { font-size: 14.5px; display: block; } :is(.rm-lab, .rm-labos) .rm-opt span { margin-top: 2px; font-size: 13px; line-height: 1.25; }
+.rm-labos { left: 276px; right: auto; top: 84px; z-index: 5; max-width: calc(100vw/var(--ech) - 300px); max-height: calc(100vh/var(--ech) - 100px); }
+.rm-labos .rm-opt { width: 100%; border: 0; background: none; color: inherit; text-align: left; font-family: inherit; }
+.rm-labos .rm-opt:hover, .rm-labos .rm-opt:focus { background: var(--creux); }
+/* la fiche du robot, à droite, dépasserait d'un bout */
+@media (min-width: 761px) and (max-width: 1640px) { .insp.labos .insp-d { visibility: hidden; } }
+.rm-labos > .ip-x { position: absolute; right: 10px; top: 10px; }
 .phys-h, .phys-nav { position: relative; z-index: 3; }
 .phys-nav .rm-btn { height: 34px; margin: 0; padding: 0 9px 0 4px; font-size: 14px; border-radius: 12px; }
 .phys-nav .rm-btn img { display: block; width: 32px; height: 26px; border-radius: 8px; }
 .phys-nav .rm-btn span { overflow: hidden; text-overflow: ellipsis; padding-block: 3px; }
-@media (max-width: 1100px) { .rm-lab { width: 690px; } .rm-groupe { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (max-width: 1100px) { .rm-lab, .rm-labos { width: 690px; } .rm-groupe { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (max-width: 760px) {
-  .rm-lab { left: auto; right: 0; width: calc(100vw - 16px); max-height: calc(100dvh - 180px); } .rm-groupe { grid-template-columns: 1fr; }
+  .rm-lab { left: auto; right: 0; width: calc(100vw - 16px); max-height: calc(100dvh - 180px); } .rm-labos { left: 8px; right: 8px; top: 118px; width: auto; max-width: none; max-height: calc(100dvh - 134px); } .rm-groupe { grid-template-columns: 1fr; }
   .phys-nav .rm { min-width: 0; } .phys-nav .rm-btn { width: 100%; }
 }

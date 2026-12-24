@@ -11,7 +11,10 @@ function physHead(x, w, r, titre, series, C) {
 // ----- Comprendre : labos de physique, ouverts depuis l'inspecteur -----
 // Un labo est une page par-dessus la vue 3D : une coupe animée (canevas 2D) ou un modèle 3D (phys3d.js), des courbes en fonction du temps, des curseurs, les lois.
 // close() (facultatif) est appelé à la fermeture : le labo du moteur y rend son canevas 3D à l'inspecteur.
-// PHYS_LABS[clé d'organe] = { t, s, btn, keys (fiches qui y mènent), build(boîte, ctx), frame(dt), resize() }.
+// PHYS_LABS[clé d'organe] = { t, s, but, btn, keys (fiches qui y mènent), build(boîte, ctx), frame(dt), resize() }.
+// but : « Ce qu'il faut voir », une phrase de 25 mots au plus, vraie avec les réglages d'ouverture. Elle nomme entre <b> et </b> un bouton du labo, par son
+// texte exact : ce nom se clique aussi dans la phrase (il appuie sur le vrai bouton).
+// ctx.retour = ['à la leçon', f] (facultatif) : d'où l'on vient ; le bouton du haut le dit, et f() est appelée à la fermeture.
 // Premier labo : le servomoteur synchrone à aimants. Les suivants (réducteurs, codeur, frein) se branchent de la même façon.
 const PHYS = { on: false, lab: null, el: null, last: 0 };
 const PHYS_LABS = {};
@@ -22,33 +25,50 @@ const PHYS_THEMES = [
   ['Saisir et sentir', ['pince', 'ventouse', 'couple']],
   ['Le bras entier', ['dyn2r', 'ellipses', 'frottement', 'repet', 'derive']],
 ];
+// Les thèmes avec leurs labos, plus un dernier groupe pour un labo qui n'en aurait pas ; PHYS_LABS est rangé dans ce même ordre
+function physThemes() {
+  const range = PHYS_THEMES.flatMap(t => t[1]), reste = Object.keys(PHYS_LABS).filter(k => !range.includes(k)), G = reste.length ? [...PHYS_THEMES, ['Autres labos', reste]] : PHYS_THEMES;
+  G.forEach(([, cles]) => cles.forEach(k => { const L = PHYS_LABS[k]; if (L) { delete PHYS_LABS[k]; PHYS_LABS[k] = L; } }));
+  return G;
+}
 // Le labo auquel mène une fiche : celui dont keys la contient ; un labo lié à un organe (org) ne s'ouvre que depuis cet organe
 const physLab = (key, fiche) => Object.values(PHYS_LABS).find(L => L.keys.includes(fiche) && (!L.org || L.org === key)) || null;
 function physDom() {
   if (PHYS.el) return;
   const el = document.createElement('section'); el.className = 'phys'; el.id = 'phys'; el.hidden = true; el.setAttribute('aria-label', 'Comprendre la physique');
-  el.innerHTML = `<header class="phys-h"><button type="button" class="insp-b fort" id="physX" title="Revenir à la vue 3D (Échap)">← Revenir à la 3D</button><div class="verre phys-ti"><b id="physT"></b><span id="physS"></span></div>
-    <div class="verre phys-nav"><select id="physSel" aria-label="Labo"></select></div></header><div class="phys-b" id="physB"></div>`;
+  el.innerHTML = `<header class="phys-h"><button type="button" class="insp-b fort" id="physX"></button><div class="verre phys-ti"><b id="physT"></b><span id="physS"></span></div>
+    <div class="verre phys-nav"><select id="physSel" aria-label="Labo"></select></div></header>
+    <div class="verre phys-but" id="physBut"><h3>Ce qu’il faut voir</h3><p aria-live="polite"></p></div><div class="phys-b" id="physB"></div>`;
   INSP.el.appendChild(el); PHYS.el = el;
   $('physX').addEventListener('click', physClose);
+  $('physBut').addEventListener('click', e => { const b = e.target.closest('.phys-geste'), v = b && physGeste(b.textContent); if (v) v.click(); });
   // Menu des labos : même habillage que celui des robots (menuChoix, 13_menu_robot.js), rangé par thème
   const sel = $('physSel'); sel.innerHTML = Object.entries(PHYS_LABS).map(([k, l]) => `<option value="${k}">${l.nav || l.t}</option>`).join('');
-  const range = PHYS_THEMES.flatMap(t => t[1]), reste = Object.keys(PHYS_LABS).filter(k => !range.includes(k));
-  menuChoix(sel, { id: 'labo', titre: 'Choisis un labo', lib: 'Labo', cls: 'rm-lab', fiche: k => ({ img: PHYS_VIGNETTES[k], txt: PHYS_LABS[k].t }), groupes: reste.length ? [...PHYS_THEMES, ['Autres labos', reste]] : PHYS_THEMES });
+  menuChoix(sel, { id: 'labo', titre: 'Choisis un labo', lib: 'Labo', cls: 'rm-lab', fiche: k => ({ img: PHYS_VIGNETTES[k], txt: PHYS_LABS[k].t }), groupes: physThemes() });
   sel.addEventListener('change', e => physOpen(e.target.value, PHYS.ctx));
   window.addEventListener('resize', () => { if (PHYS.on && PHYS.lab.resize) PHYS.lab.resize(); });
 }
+// Le bouton du labo ouvert qui porte ce texte
+const physGeste = t => [...$('physB').querySelectorAll('button')].find(b => b.textContent.trim() === t.trim()) || null;
 function physOpen(key, ctx = {}) {
   const L = PHYS_LABS[key]; if (!L || !INSP.el) return; physDom();
   if (PHYS.on && PHYS.lab && PHYS.lab !== L && PHYS.lab.close) PHYS.lab.close();          // changement de labo : l'ancien rend ce qu'il tenait
-  PHYS.ctx = ctx; $('physSel').value = key;
+  PHYS.ctx = ctx; $('physSel').value = key; MENU_OUVERT = null;      // la liste d'où l'on vient (inspLabos) rend le clavier
   PHYS.lab = L; PHYS.on = true; PHYS.el.hidden = false; $('physT').textContent = L.t; $('physS').textContent = L.s || '';
+  const ou = ctx.retour ? ctx.retour[0] : 'à la 3D';
+  $('physX').textContent = '← Revenir ' + ou; $('physX').title = 'Revenir ' + ou + ' (Échap)';
+  $('physBut').querySelector('p').innerHTML = (L.but || '').replace(/<b>(.*?)<\/b>/, '<button type="button" class="phys-geste" title="Cliquer ici appuie sur ce bouton du labo">$1</button>');
   L.build($('physB'), ctx); if (L.resize) L.resize(); PHYS.last = performance.now();
   // Petit écran : les noms cachent la pièce, ils sont éteints à la première ouverture (le bouton « Noms » les montre)
   if (INSP_TEL.matches && !L._tel) { L._tel = true; const b = [...$('physB').querySelectorAll('button[aria-pressed="true"]')].find(x => x.textContent.trim() === 'Noms'); if (b) b.click(); }
   if (document.activeElement !== $('labobtn')) $('physX').focus({ preventScroll: true });      // labo choisi dans le menu : le clavier y reste
+  inspIci();                                                // l'étiquette « Commence ici » de l'inspecteur ne reste pas par-dessus
 }
-function physClose() { if (!PHYS.on) return; PHYS.on = false; PHYS.el.hidden = true; if (PHYS.lab && PHYS.lab.close) PHYS.lab.close(); const b = INSP.el && INSP.el.querySelector('[data-do^="phys:"]'); if (b) b.focus({ preventScroll: true }); }
+function physClose() {
+  if (!PHYS.on) return; PHYS.on = false; PHYS.el.hidden = true; if (PHYS.lab && PHYS.lab.close) PHYS.lab.close();
+  const b = INSP.el && INSP.el.querySelector('[data-do^="phys:"]'), r = PHYS.ctx && PHYS.ctx.retour; PHYS.ctx = null;
+  if (r) r[1](); else if (b) b.focus({ preventScroll: true });
+}
 function physFrame(now) { const dt = Math.min(0.05, (now - PHYS.last) / 1000); PHYS.last = now; if (PHYS.lab) PHYS.lab.frame(dt, now); }
 // Canevas net sur les écrans haute densité ; couleurs prises au thème
 function physCanvas(c) {
@@ -99,6 +119,7 @@ const pmT = (S, th, k) => -PM.p * PM.psi * pmI(S, th, k) * Math.sin(th - k * PM_
 
 PHYS_LABS.servo = {
   id: 'servo', org: 'servo', nav: 'Servomoteur', t: 'Comment tourne un servomoteur', s: 'Moteur synchrone à aimants permanents · coupe, courants, tensions, couple',
+  but: 'Clique <b>À l’arrêt, il tient la charge</b> : les courants n’ondulent plus, le rotor ne tourne plus, mais le couple reste le même.',
   btn: 'Le champ tournant en coupe animée, les courants et les tensions en courbes, le couple qui en sort', keys: ['org_servo', 'stator', 'bobinage', 'aimant', 'culasse_rotor', 'arbre_moteur'],
   S: null,
   build(box, ctx) {

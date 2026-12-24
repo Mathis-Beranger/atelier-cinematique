@@ -42,6 +42,7 @@ function crLoad(g, C, T0) {
 }
 physMake('courroie', {
   nav: 'Courroie crantée', t: 'Comment une courroie crantée transmet', s: 'Rapport exact · tension de pose · saut de dent · souplesse',
+  but: 'Clique <b>Trop lâche : elle saute</b> : le brin mou (violet) n’a plus de tension, la courroie saute des dents et la poulie menée se décale.',
   btn: 'Le rapport exact des dents, les deux brins qui se partagent l’effort, la tension de pose qu’on mesure en pinçant, la dent qui saute si elle manque',
   keys: ['courroie', 'poulie_crantee', 'lr_poulie_j3', 'r3_courroie', 'r3_poulie'], slow: 20, slows: [1, 5, 20, 100],
   init: () => ({ n: 600, Cm: 0.3, T0: 40, Z2: 40, th: 0, tr: 0, tpk: -1, saut: 0, sj: 0, tj: 0 }),

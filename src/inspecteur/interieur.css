@@ -74,17 +74,14 @@ html.insp-on header.top{z-index:41}
 .it-autre:hover{background:var(--creux)}
 .it-autre i{flex:none;width:9px;height:9px;border-radius:5px;background:var(--c);margin:0 6px}
 .it-autre span{flex:1;min-width:0} .it-autre em{font-style:normal;color:var(--n2)}
-/* la ligne repliée des labos de physique */
+/* la ligne des labos de physique : elle ouvre leur liste en images (.rm-labos, 22_menu_robot.css) */
 .insp .pan.insp-labos{padding:3px}
 .insp-plier{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 12px 4px 11px;border:0;border-radius:17px;background:none;color:var(--n);text-align:left;font:inherit;cursor:pointer}
 .insp-plier:hover{background:var(--creux)}
 .insp-plier>svg{flex:none;color:var(--n2)} .insp-plier span{flex:1;min-width:0}
 .insp-plier b{display:block;font-size:14px;font-weight:600;line-height:1.25} .insp-plier small{display:block;font-size:12.5px;line-height:1.25;color:var(--n2)}
-.insp-chev{transition:transform .18s} .insp-plier[aria-expanded="true"] .insp-chev{transform:rotate(180deg)}
+.insp-chev{transition:transform .18s} .insp-plier[aria-expanded="true"]{background:var(--creux)} .insp-plier[aria-expanded="true"] .insp-chev{transform:rotate(180deg)}
 @media (min-width:761px){ .insp .insp-liste.mots{flex-shrink:0} }
-.insp-labl{display:flex;flex-direction:column;gap:1px;max-height:min(236px,22vh);margin-top:2px;padding:0 3px 4px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--l) transparent}
-.insp-labl button{flex:none;min-height:30px;padding:4px 9px;border:0;border-radius:9px;background:none;color:var(--n);text-align:left;font:550 13.5px/1.25 Inter,system-ui,sans-serif;cursor:pointer}
-.insp-labl button:hover{background:var(--creux)}
 .it-starts{display:flex;flex-direction:column;gap:4px}
 .it-start{display:flex;align-items:center;gap:9px;width:100%;min-height:46px;padding:5px 9px 5px 8px;border:0;border-radius:12px;background:var(--f1);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bord) 45%,transparent);color:var(--n);text-align:left;line-height:1.25;cursor:pointer;transition:background .2s}
 .it-start:hover{background:color-mix(in srgb,var(--f1) 40%,var(--f2))}
@@ -171,6 +168,14 @@ html.insp-on header.top{z-index:41}
 .phys-ti b{font-size:15.5px;font-weight:650;letter-spacing:-.012em;white-space:nowrap} .phys-ti span{color:var(--n2);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .phys-nav{margin-left:auto;display:flex;align-items:center;gap:8px;height:40px;padding:0 3px;border-radius:15px}
 .phys-h .insp-b.fort{height:40px;border-radius:15px}
+/* « Ce qu'il faut voir » : une phrase sous le titre, sur toute la largeur ; le bouton qu'elle nomme s'y clique aussi */
+.phys-but{display:flex;align-items:center;gap:14px;min-height:40px;margin-bottom:12px;padding:5px 5px 5px 16px;border-radius:15px;font-size:14px;line-height:1.45}
+.phys-but h3{flex:none;margin:0;font-size:14px;font-weight:650;line-height:inherit} .phys-but p{flex:1;min-width:0;margin:0;color:var(--n)}
+.phys-geste{margin:0 1px;padding:1px 9px 2px;border:0;border-radius:9px;background:var(--f2);box-shadow:0 0 0 .5px rgba(18,28,44,.16),0 4px 10px -5px rgba(18,28,44,.4);color:var(--n);font:650 13.5px/1.4 Inter,system-ui,sans-serif;text-align:left;cursor:pointer}
+.phys-geste:hover{box-shadow:0 0 0 1.5px var(--n)} .phys-geste:active{transform:scale(.98)}
+.phys-lec{flex:none;height:30px;padding:0 11px;border:0;border-radius:11px;background:none;color:var(--bt);font:600 13.5px/1 Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer} .phys-lec:hover{background:var(--creux)} .phys-lec[hidden]{display:none}
+:root[data-theme="dark"] .phys-geste{box-shadow:inset 0 0 0 1px var(--bord)}
+@media (max-height:820px) and (min-width:761px){ .phys{padding-bottom:10px} .phys-h{margin-bottom:8px} .phys-but{min-height:36px;margin-bottom:8px;padding-block:3px} .phys :is(.pm,.pm.lb,.pm-gr,.pm-side){gap:10px} }
 .pm-card{border-radius:20px;background:linear-gradient(180deg,var(--v1),var(--v2));-webkit-backdrop-filter:var(--flou);backdrop-filter:var(--flou);box-shadow:inset 0 0 0 1px var(--bord),0 0 0 .5px rgba(18,28,44,.16),0 18px 40px -18px var(--om)}
 .pm-leg,.pm-l,.pm-hint,.pm-zl,.pm-val span{color:var(--n2)} .pm-leg,.pm-l{font-size:12.5px} .pm-l{font-weight:600}
 .phys .ic-seg{display:inline-flex;gap:2px;padding:2px;border-radius:12px;background:var(--creux);box-shadow:none}
@@ -207,7 +212,6 @@ html.insp-on header.top{z-index:41}
   .insp-col{display:contents}
   .insp .pan,.insp .insp-liste,.insp .insp-pan{margin:0 8px;flex:0 1 auto;min-height:0;overflow:hidden auto}
   .insp .insp-liste{min-height:120px} .insp .pan.insp-labos{flex:none;overflow:visible}
-  .insp-feuille.labos .insp-liste{display:none} .insp-labl{max-height:30vh}
   .insp-volets{flex:none;order:-1;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:0 8px;padding:3px;border-radius:14px;background:var(--v1);-webkit-backdrop-filter:var(--flou);backdrop-filter:var(--flou);box-shadow:inset 0 0 0 1px var(--bord);pointer-events:auto}
   .insp-volets button{height:36px;border:0;border-radius:11px;background:none;color:var(--n2);font:600 13px/1 Inter,system-ui,sans-serif} .insp-volets [aria-pressed="true"]{background:var(--plein);color:var(--surplein)}
   .insp:not([data-volet="liste"]) :is(.insp-liste,.insp-labos),.insp:not([data-volet="fiche"]) .insp-pan,.insp:not([data-volet="regl"]) :is(.insp-regl,.insp-jog){display:none!important}
@@ -215,6 +219,7 @@ html.insp-on header.top{z-index:41}
   .insp-ctl .sep,.insp-z{display:none} .insp-ctl .ico{width:29px;height:40px} .insp-b{height:36px;padding:0 6px;font-size:13px} .insp-b.fort,.insp-b.fort[aria-pressed="true"]{padding:0 9px}
   .insp-ici{display:none}
   .phys{padding:118px 8px 8px} .phys-h{flex-wrap:wrap;gap:6px;margin-bottom:8px} .phys-ti{order:3;flex:1 1 100%} .phys-ti span{display:none} .phys-nav{flex:1;min-width:0}
+  .phys-but{display:block;padding:8px 12px 9px;font-size:13.5px;line-height:1.5} .phys-but h3{font-size:13.5px} .phys-geste{padding:0 7px 1px;font-size:13px} .phys-lec{height:28px;margin:3px 0 0 -8px;padding:0 8px;font-size:13px}
   .phys-b{overflow:hidden auto;overscroll-behavior:contain;border-radius:20px}
   .pm,.pm.lb{display:flex;flex-direction:column;height:auto} .pm-coupe,.pm.lb .pm-coupe{overflow:visible} .pm .pm-vw,.pm.lb .pm-vw{flex:none;height:440px;min-height:0} .pm-gr{display:flex;flex-direction:column} .pm-gr canvas{height:170px}
   .pm.lb .pm3{overflow:visible;margin-bottom:44px} .pm.lb .pm-cut{left:0;bottom:-40px;transform:none;max-width:100%;overflow:auto hidden}
@@ -223,6 +228,6 @@ html.insp-on header.top{z-index:41}
 body.leger .insp :is(.it-start,.it-mot,.insp-b,.it-tw,.insp-chev){transition:none}
 /* ---- Grands écrans : même agrandissement que le reste (--ech, 17_interface.css) ; la vue 3D garde sa définition ---- */
 @media (min-width:2200px) and (min-height:1050px){
-  .insp-col,.insp-top,.insp-ctl,.insp-att,.phys{zoom:var(--ech)} .insp-robots,.insp-tip{scale:var(--ech);transform-origin:0 0}
+  .insp-col,.insp-top,.insp-ctl,.insp-att,.phys,.rm-labos{zoom:var(--ech)} .insp-robots,.insp-tip{scale:var(--ech);transform-origin:0 0}
   .insp-lab{height:34px;border-radius:12px;font-size:15.5px;line-height:34px}  .insp-lab.num{min-width:34px;height:34px;border-radius:17px;font-size:16.5px;line-height:34px} .insp-lab.let{height:36px}
 }

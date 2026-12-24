@@ -11,6 +11,7 @@ const HD_SCH = { ring: '#D5D9DE', dent: '#8B929B', zone: 'rgba(232,180,16,.45)',
 const hdEk = th => 0.5 * Math.sin(2 * th) + 0.12 * Math.sin(4 * th + 1);        // erreur cinématique, minutes d'angle
 physMake('hd', {
   org: 'hd', nav: 'Réducteur harmonique', t: 'Comment réduit un réducteur harmonique', s: 'Onde de déformation · 2 dents d’écart · raideur et hystérésis',
+  but: 'Clique <b>Schéma animé</b> : la came orange tourne vite, le point jaune recule lentement. Un tour de came ne le décale que de deux dents.',
   btn: 'La flexspline qui s’ovalise et recule de 2 dents par tour, sa raideur de ressort, son hystérésis, le courant moteur qu’il faut',
   keys: ['org_hd', 'hd_couronne', 'hd_flexspline', 'hd_came', 'hd_roulement_souple', 'hd_moyeu_entree', 'hd_oldham', 'hd_cage'], slow: 10, slows: [1, 10, 100],
   init: () => ({ n: 600, T: 8, alt: 'non', th: 0, td: 0, Te: 6.515, Tc: 8, tr: [] }),

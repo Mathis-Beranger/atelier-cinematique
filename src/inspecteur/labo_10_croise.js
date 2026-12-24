@@ -19,6 +19,7 @@ const xrProf = () => { const hd = XR.s / Math.SQRT2 + 0.004, g = XR.g, t = hd - 
 const XR_PROF = xrProf();
 physMake('croise', {
   nav: 'Roulement à rouleaux croisés', t: 'Comment un seul roulement tient tout un bras', s: 'Rouleaux croisés à 90° · moment de basculement · raideur',
+  but: 'Clique <b>Deux roulements à billes serrés</b> : le bras penche presque 8 fois plus. Un seul roulement à rouleaux croisés tient mieux que ces deux-là.',
   btn: 'Les rouleaux croisés un sur deux, le bras qui bascule sous la charge, le déplacement en bout, la comparaison avec deux roulements à billes',
   keys: ['rouleaux_croises'], slow: 1, slows: [1, 5, 20],
   init: () => ({ ta: '17', mont: 'x', m: 3, L: 0.3, e: 40, n: 10, th: 0 }),

@@ -11,13 +11,25 @@ window.addEventListener('keydown', e => {
   if (MENU_OUVERT) MENU_OUVERT(e);
   else if (/^Arrow(Down|Up)$/.test(e.key) && e.target.classList && e.target.classList.contains('rm-btn')) { e.preventDefault(); e.stopImmediatePropagation(); e.target.click(); }      // flèche sur le bouton : le menu s'ouvre
 }, true);
+const rmTrait = d => `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+// Une carte du menu : F = { img, note, txt }. Sert aussi à la liste des labos d'Intérieur (inspLabos, insp.js)
+const rmCarte = (nom, F) => `<img alt="" src="${F.img || ''}"><div><b>${nom}${F.note ? ' <i>' + F.note + '</i>' : ''}</b><span>${F.txt || ''}</span></div>` + rmTrait('M4 10.5l4 4 8-9');
+// Clavier : la carte où mène la touche depuis la carte ici, ou −1. Flèches haut et bas : la carte la plus proche sur la rangée d'à côté (une ou plusieurs
+// colonnes) ; au bout, on repart de l'autre côté
+function rmVoisine(cartes, ici, touche) {
+  const n = cartes.length, rangee = s => {
+    const a = cartes[ici].getBoundingClientRect(); let k = -1, m = 1e9;
+    cartes.forEach((r, i) => { const b = r.getBoundingClientRect(), d = (b.top - a.top) * s; if (d > 4 && d * 3 + Math.abs(b.left - a.left) < m) { m = d * 3 + Math.abs(b.left - a.left); k = i; } });
+    return k >= 0 ? k : s > 0 ? 0 : n - 1;
+  }, va = { ArrowDown: () => rangee(1), ArrowUp: () => rangee(-1), ArrowRight: () => (ici + 1) % n, ArrowLeft: () => (ici + n - 1) % n, Home: () => 0, End: () => n - 1 }[touche];
+  return va ? va() : -1;
+}
 function menuChoix(sel, o) {
   const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h) e.innerHTML = h; return e; };
-  const trait = d => `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   const box = el('div', 'rm'), btn = el('button', 'rm-btn'), pop = el('div', 'rm-pop' + (o.cls ? ' ' + o.cls : '')), titre = el('p', '', o.titre), liste = el('div', 'rm-liste');
   btn.type = 'button'; btn.id = o.id + 'btn';
   btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', o.id + 'liste');
-  btn.innerHTML = '<img alt=""><span></span>' + trait('M5 8l5 5 5-5');
+  btn.innerHTML = '<img alt=""><span></span>' + rmTrait('M5 8l5 5 5-5');
   titre.id = o.id + 'titre'; liste.id = o.id + 'liste';
   liste.setAttribute('role', 'listbox'); liste.setAttribute('aria-labelledby', titre.id);
   pop.hidden = true;
@@ -26,9 +38,8 @@ function menuChoix(sel, o) {
   const opts = (o.groupes || [['', [...sel.options].map(x => x.value)]]).flatMap(([g, vals]) => {
     const G = g ? el('div', 'rm-groupe') : liste; if (g) { G.setAttribute('role', 'group'); G.setAttribute('aria-label', g); G.append(el('h3', '', g)); liste.append(G); }
     return vals.map(v => {
-      const F = o.fiche(v), r = el('div', 'rm-opt');
+      const r = el('div', 'rm-opt', rmCarte(nom(v), o.fiche(v)));
       r.dataset.id = v; r.tabIndex = -1; r.setAttribute('role', 'option');
-      r.innerHTML = `<img alt="" src="${F.img || ''}"><div><b>${nom(v)}${F.note ? ' <i>' + F.note + '</i>' : ''}</b><span>${F.txt || ''}</span></div>` + trait('M4 10.5l4 4 8-9');
       G.append(r); return r;
     });
   });
@@ -54,21 +65,15 @@ function menuChoix(sel, o) {
     const v = r.dataset.id; fermer(true);
     if (v !== sel.value) { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); }
   };
-  // Flèches haut et bas : la case la plus proche sur la rangée d'à côté (une ou plusieurs colonnes) ; au bout, on repart de l'autre côté
-  const rangee = s => {
-    const a = opts[ici].getBoundingClientRect(); let k = -1, m = 1e9;
-    opts.forEach((r, i) => { const b = r.getBoundingClientRect(), d = (b.top - a.top) * s; if (d > 4 && d * 3 + Math.abs(b.left - a.left) < m) { m = d * 3 + Math.abs(b.left - a.left); k = i; } });
-    return k >= 0 ? k : s > 0 ? 0 : opts.length - 1;
-  };
   btn.addEventListener('click', () => pop.hidden ? ouvrir() : fermer(true));
   liste.addEventListener('click', e => { const r = e.target.closest('.rm-opt'); if (r) choisir(r); });
   liste.addEventListener('pointermove', e => { const r = e.target.closest('.rm-opt'); if (r && opts[ici] !== r) viser(opts.indexOf(r)); });
   function touche(e) {
     if (!btn.isConnected || !btn.offsetParent) { fermer(); return; }      // labo fermé avec son menu ouvert
-    const n = opts.length, va = { ArrowDown: () => rangee(1), ArrowUp: () => rangee(-1), ArrowRight: () => (ici + 1) % n, ArrowLeft: () => (ici + n - 1) % n, Home: () => 0, End: () => n - 1 }[e.key];
     if (e.key === 'Tab' || e.ctrlKey || e.metaKey) { fermer(); return; }
     e.stopImmediatePropagation();
-    if (va) { e.preventDefault(); viser(va(), true); }
+    const va = rmVoisine(opts, ici, e.key);
+    if (va >= 0) { e.preventDefault(); viser(va, true); }
     else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choisir(opts[ici]); }
     else if (e.key === 'Escape') { e.preventDefault(); fermer(true); }
   }

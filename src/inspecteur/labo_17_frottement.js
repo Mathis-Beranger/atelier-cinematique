@@ -47,6 +47,7 @@ function ftSim(S, h) {
 }
 physMake('frottement', {
   nav: 'Frottement et défaut d’inversion', t: 'Pourquoi le cercle a des bosses', s: 'Bras 2R · cercle lent · frottement sec, Stribeck, collage · compensation',
+  but: 'La trace rouge a des bosses là où un axe change de sens. Clique <b>La baie compense</b> : elles deviennent trois fois plus petites.',
   btn: 'Le bras trace un cercle lent : à chaque inversion de sens d’un axe, le frottement sec le colle un instant et la pointe sort du cercle',
   keys: ['joint_levre'], slow: 1, slows: [1, 4, 16],
   init: () => ({ tc: 2, rs: 1.45, f: 30, T: 8, comp: 'non', t: 0, ph: 0, q: [0, 0], w: [0, 0], I: [0, 0], tm: [0, 0], tf: [0, 0], col: [false, false], ts: [0, 0], tl: 0, er: 0, tp: 0, bins: new Float32Array(360).fill(NaN), H: physHist(FT.W) }),

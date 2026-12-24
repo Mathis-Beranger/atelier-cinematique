@@ -43,6 +43,7 @@ function vaVue(W, a, b) {
 }
 physMake('variateur', {
   nav: 'Variateur (MLI)', t: 'Comment le variateur fabrique les courants', s: 'Onduleur à six transistors · modulation de largeur d’impulsion',
+  but: 'Clique <b>Découpage rapide : 16 kHz</b> : les dents de scie des courants disparaissent presque. L’ondulation passe de 1,07 A à 0,14 A.',
   btn: 'Les six transistors qui hachent le bus continu, la porteuse et les consignes, la tension en créneaux, le courant lissé par le bobinage',
   keys: ['bornier', 'connecteur', 'cable', 'servo_plaque'], slow: 1000, slows: [100, 1000, 10000],
   init: () => ({ n: 600, I: 6, fs: 2, inj: 'non', tc: 0 }),

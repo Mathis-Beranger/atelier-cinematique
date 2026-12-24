@@ -44,6 +44,7 @@ function elInt(S, dt) {
 }
 physMake('ellipses', {
   nav: 'Ellipses de vitesse et de force', t: 'Où le robot va vite, où il pousse fort', s: 'Bras 2R et plan 3R · jacobienne · manipulabilité · τ = Jᵀ·F',
+  but: 'Clique <b>Le coude se plie</b> : chaque fois que le bras se tend, l’ellipse bleue des vitesses s’écrase. La pointe perd une direction.',
   btn: 'L’ellipse des vitesses et celle des forces au bout du bras, qui s’aplatissent près d’une singularité ; les couples qu’une force demande aux moteurs',
   keys: ['porte_stylo'], slow: 1, slows: [1, 3],
   init: () => ({ q1: 20, q2: 90, q3: -40, psi: 0, F: 20, rob: '2', mvt: 'psi', ph: 0, sens: 1, nv: null, x0: [0, 0], td: 0, t: 0, H: physHist(EL.W) }),

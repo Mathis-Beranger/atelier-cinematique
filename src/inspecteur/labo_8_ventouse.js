@@ -8,6 +8,7 @@ const vtMax = ps => 90 * (1 - Math.exp(-((ps / 2.2) ** 2))), vtQc = ps => 5 * (p
 const vtA = S => Math.PI * (S.d / 1000) ** 2 / 4, vtNeed = (S, a) => S.mv === 'h' ? S.m * (9.81 + Math.abs(a) / VT.mu) : S.m * Math.max(0, 9.81 + a);
 physMake('ventouse', {
   nav: 'Ventouse et Venturi', t: 'Comment une ventouse tient la pièce', s: 'Éjecteur à effet Venturi · niveau de vide · force de tenue',
+  but: 'Clique <b>Robot trop brusque : elle lâche</b> : la ventouse tient 63 N au mieux, il en faudrait 164. La pièce retombe aussitôt.',
   btn: 'Le jet d’air qui crée le vide, la ventouse qui se vide, la force qui tient la pièce, l’accélération qui la fait lâcher',
   keys: ['ventouse'], slow: 2, slows: [1, 2, 5, 20],
   init: () => ({ ps: 4.5, d: 30, m: 1, a: 10, lk: 0, vac: 'on', mv: 'v', H: physHist(VT.W) }),

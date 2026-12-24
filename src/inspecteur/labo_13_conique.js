@@ -18,6 +18,7 @@ function bvKin(S, t) {
 }
 physMake('conique', {
   nav: 'Renvoi conique du poignet', t: 'Comment le mouvement traverse le poignet', s: 'Schéma de principe · cônes primitifs · couplage des axes 5 et 6 · jeu',
+  but: 'L’axe 5 bouge seul, et la bride tourne un peu. Clique <b>Réducteur avant : couplage énorme</b> : elle tourne 50 fois plus.',
   btn: 'Trois roues coniques pour passer l’axe 5, l’axe 6 qui tourne tout seul quand l’axe 5 bouge, la compensation par la baie, le jeu des dentures',
   keys: ['renvoi_conique', 'arbre_j6'], slow: 1, slows: [1, 4, 16],
   init: () => ({ A5: 60, Z2: 28, N6: 50, jn: 20, comp: 'non', red: 'ap', mvt: '5', t: 0, b: 0, tp: -1, emax: 0, H: physHist(BV.W) }),

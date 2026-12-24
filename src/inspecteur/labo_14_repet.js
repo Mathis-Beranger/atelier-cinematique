@@ -64,6 +64,7 @@ function rpHit(S) {
 function rpFin(S) { while (S.pts.length < RP.n) rpHit(S); S.ph = 0; S.hit = false; }
 physMake('repet', {
   nav: 'Répétabilité et exactitude', t: 'Répétable n’est pas exact', s: 'Bras 2R · 30 arrivées sur la même pose · ISO 9283',
+  but: 'Clique <b>Le même, étalonné</b> : l’exactitude AP devient sept fois meilleure. La répétabilité RP, elle, ne change pas.',
   btn: 'Trente arrivées sur le même point, vues au micromètre : le nuage, son barycentre, l’exactitude AP et la répétabilité RP ; puis l’étalonnage',
   keys: ['r6_bride', 'scara_bride_outil', 'stylo'], slow: 1, slows: [1, 3],
   init: () => ({ dz: 0.1, dL: -0.2, jeu: 1, br: 5, pose: 'b', app: 'un', etal: 'non', et: RP.et, seed: 1, pts: [], run: [], M: [0, 0, 0], ph: 0, hit: false }),

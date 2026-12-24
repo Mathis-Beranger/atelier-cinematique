@@ -46,6 +46,7 @@ function dyCyc(S) {
 }
 physMake('dyn2r', {
   nav: 'Dynamique du bras 2R', t: 'Quel couple pour ce mouvement ?', s: 'Bras 2R · inertie qui change avec la posture · couplage des axes · rapport de réduction',
+  but: 'Clique <b>Axe 2 seul : l’axe 1 doit résister</b> : l’axe 1 ne bouge pas, et pourtant son moteur force plus que celui de l’axe 2.',
   btn: 'Les couples que les deux moteurs doivent fournir, terme par terme : inertie, couplage entre axes, vitesses, poids ; et ce que change le réducteur',
   keys: ['plat_alu'], slow: 2, slows: [1, 2, 5, 20],
   init: () => ({ iN: 5, mc: 0.5, T: 0.5, plan: 'v', mvt: '12', t: 0, cy: null }),

@@ -27,6 +27,7 @@ function asAmort(S) {
 }
 physMake('asserv', {
   nav: 'Asservissement de l’axe', t: 'Comment un axe suit sa consigne', s: 'Boucles position, vitesse, courant · résonance du réducteur',
+  but: 'Clique <b>Réducteur souple, charge lourde</b> : le bras (bleu) oscille après l’arrêt, plus que le moteur (orange). Or le codeur ne voit que le moteur.',
   btn: 'La consigne du MGI, le moteur qui la suit, le bras qui vibre au bout du réducteur, le couple qui sature : régler les gains',
   keys: ['codeur_carte', 'boitier_jonction'], slow: 2, slows: [1, 2, 5, 20],
   init: () => ({ Kp: 25, fv: 16, Ks: 30, m: 2, Tm: 0.5, law: 's5', ff: 'oui', H: physHist(AS.W) }),

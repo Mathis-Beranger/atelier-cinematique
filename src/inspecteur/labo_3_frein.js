@@ -9,6 +9,7 @@ const frIrel = S => Math.sqrt(2 * FR.L0 * FR.g0 * FR.Fs) / frL(S.g * 1e-3);     
 const frCmd = S => { S.tsw = S.t; S.tm = null; S.deja = S.sw === 'on' ? S.x <= 0 : S.x >= S.g * 1e-3; };
 physMake('frein', {
   nav: 'Frein de maintien', t: 'Comment serre un frein à manque de courant', s: 'Électroaimant contre ressorts · temps de réponse · couple de maintien',
+  but: 'Clique <b>Desserrer, puis tourner</b> : le courant attire l’armature, le disque se libère et l’arbre tourne. Sans courant, les ressorts serrent le frein.',
   btn: 'L’électroaimant qui décolle l’armature, les ressorts qui la plaquent, le courant de la bobine, le bras qui tombe si on se trompe',
   keys: ['org_frein', 'frein_electroaimant', 'frein_armature', 'frein_disque', 'frein_ressort', 'frein_colonnette', 'frein_moyeu', 'frein_garniture'], slow: 20, slows: [1, 5, 20, 100],
   init: () => ({ U: 24, g: 0.25, TL: 1, n0: 0, mu: 0.4, sw: 'off', mot: 'oui', ext: 'var', _st: 'clamp', H: physHist(FR.W) }),

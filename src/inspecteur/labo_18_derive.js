@@ -39,6 +39,7 @@ function drStep(S, h) {
 function drRun(S, tours) { const n = Math.round(tours * S.T / DR.h); for (let i = 0; i < n && S.but < 0; i++) drStep(S, DR.h); }
 physMake('derive', {
   nav: 'Dérive de la pseudo-inverse', t: 'Même trajet, posture qui change', s: 'Plan 3R redondant · pseudo-inverse · noyau de la jacobienne · répétabilité de la posture',
+  but: 'Clique <b>+ 5 tours</b> : la pointe refait le même carré, mais le bras s’écarte de sa posture de départ, en gris.',
   btn: 'Le plan 3R refait le même carré : avec la pseudo-inverse sa posture dérive à chaque tour ; un rappel dans le noyau ou un angle d’outil imposé l’en empêche',
   keys: ['equerre'], slow: 1, slows: [1, 4],
   init: () => ({ k: 2, cote: 120, T: 4, meth: 'pinv', traj: 'carre', q: [0, 0, 0], qr: [0, 0, 0], laps: [[0, 0, 0]], tr: [], but: -1, H: physHist(DR.W) }),

@@ -20,6 +20,7 @@ const pnF0 = S => S.type === 'p' ? PN.F6 * pnP(S) / PN.p0 * (1 - PN.kl * Math.ma
 const pnStart = S => Object.assign(S, { st: 'ferme', cl: 0, F: 0, sig: 0, s: 0, vs: 0, ph: 0, zg: 0, tq: 0, acc: 0, zf: 0, vf: 0, tc: 0, det: -1, coupe: false, need: S.m * 9.81 });
 physMake('pince', {
   nav: 'Pince', t: 'Comment une pince tient la pièce', s: 'Frottement ou forme · pneumatique ou électrique · accélération limite',
+  but: 'Clique <b>Robot trop brusque : elle glisse</b> : la courbe rouge (effort nécessaire) dépasse la verte (effort des mors) et la pièce glisse entre les doigts.',
   btn: 'La force des mors, le frottement qui retient la pièce, l’accélération qui la fait glisser, ce qui se passe quand l’air ou le courant est coupé',
   keys: ['pince_corps', 'doigt', 'patin'], slow: 5, slows: [1, 5, 20],
   init: () => ({ r: 70, m: 1, a: 10, mu: 0.3, l: 40, type: 'p', prise: 'f', en: 'on', t: 0, tp: -1, H: physHist(PN.W) }),
