@@ -38,6 +38,7 @@ const FIND_ACT = [
   ['Télécommande avancée', '#settings [data-act="pad"]', 'pavé jog manette repères poignées'],
   ['À retenir', '#keepbtn', 'définitions glossaire notions'],
   ['Revoir le guide', '#settings [data-act="guide"]', 'aide visite étapes'],
+  ['Mon compte rendu', '#crbtn', 'imprimer pdf rendre professeur relevé résultats bilan nom élève tp'],
   ['Réinitialiser le robot', '#settings [data-act="reset"]', 'départ remettre à zéro'],
   ['Effacer la trace', '#trclear', 'encre gestes'],
   ['Mode sombre', '#themebtn', 'thème clair nuit'],

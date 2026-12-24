@@ -1,6 +1,155 @@
 // =====================================================================
 // 13 sexies. Compte rendu de l'élève, postes réussis avec l'exemple, « Nouvel élève »
 // =====================================================================
+// « Mon compte rendu » (menu Plus, recherche, tout bouton [data-cr]) : une feuille que l'élève imprime ou enregistre en PDF pour son professeur. Rien n'est envoyé.
+// crLit() relève le travail gardé dans ce navigateur : leçons (MSF), réponses (MSR), calculs à la main (MSN), postes (WK_DONE, WK_COMMENT) et programmes (PRG_MEM) ;
+// crHTML() en fait la feuille, la même à l'écran (#cr-f, dans la fenêtre #cr) et sur le papier (#cr-papier, montré seulement à l'impression, 23_compte_rendu.css).
+// Tout ce que l'élève a écrit (nom, réponses) passe par crTxt avant d'entrer dans la page.
+const crTxt = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const crPl = (n, un, des) => `${n} ${n > 1 ? des : un}`;
+// L'énoncé de chaque calcul en une ligne, avec ses valeurs tirées (07_lecons.js, tire). Une leçon à calcul de plus : l'ajouter ici (contrôlé par ?test)
+const CR_CALC = {
+  r2: {
+    mgd: v => `Place de la pointe pour θ₁ = ${msD(v.a)}°, θ₂ = ${msD(v.b)}° ?`,
+    reperes: v => `Trou en (${v.u} ; ${v.v}) d’une plaque posée en (${v.ox} ; ${v.oy}) et tournée de ${v.a}° : où est-il, vu de la base ?`,
+    mgi: v => `Les deux postures pour x = ${msD(v.x)}, y = ${msD(v.y)} mm ?`,
+    jacobienne: v => `Vitesse de la pointe à θ₁ = ${v.q1}°, θ₂ = ${v.q2}°, moteur 2 seul à 1 rad/s ?`,
+    dynamique: v => `Couple de l’axe 1 pour une charge de ${msD(v.m)} kg, à ${v.acc} rad/s² ?`,
+  },
+  scara: { mgi: v => `d₃ et q₄ pour q₁ = ${msD(v.q1)}°, q₂ = ${msD(v.q2)}°, Z = ${v.z} mm, φ = ${msD(v.phi)}° ?` },
+  r6: { 'centre-poignet': v => `Centre W du poignet pour P = ${msTriplet(v.p)} mm, a = ${msTriplet(DIR_W[v.d].a)} ?` },
+  delta: { 'mgi-bras': v => `D et les deux θ₁ d’un bras, plateforme au centre à Z = ${frInt(v.z)} mm ?` },
+};
+const CR_AIDE = ['aucune', 'la démarche', 'la formule'];
+// Groupes de leçons, du plus utile au professeur au moins utile : même classement que le bilan d'un parcours (lcBilanHTML, 13_ecran_lecons.js)
+const CR_G = [['À revoir', LC_REVOIR], ['Juste du premier coup', LC_COCHE], ['Juste après révision', LC_COCHE], ['Faites, sans question', LC_COCHE], ['Pas encore faites', '']];
+// Programme en mémoire d'un poste (ou 'libre'), sans rien changer à ce que l'élève a sous les yeux
+function crProg(R, k) { const n = R.ptN[k], P = R.progs[k] || prgLire(R, k); if (n === undefined) delete R.ptN[k]; else R.ptN[k] = n; return P; }
+const crLignes = P => P.map(L => L.p ? { k: L.k, nom: L.p.name, x: L.p.op } : { k: L.k });
+function crLit() {
+  return ROBOTS.map(R => {
+    const L = MISSIONS[R.id], F = MSF[R.id], N = MSR[R.id], G = CR_G.map(() => []);
+    L.forEach((m, i) => G[N[m.id] === 0 ? 0 : !F.has(i) ? 4 : N[m.id] === 1 ? 1 : N[m.id] === 2 ? 2 : 3].push({ i, t: lcTexte(m.t) + (N[m.id] === 0 && (MSN[R.id][m.id] || {}).ok ? ' (juste ensuite)' : '') }));
+    const C = L.map((m, i) => {
+      const x = m.num && MSN[R.id][m.id]; if (!x) return null; let q = ''; const st = { tir: x.v || {} };
+      const f = m.num.f.map((f, k) => { let ok = false; try { ok = Math.abs(parseNum(x.r[k]) - msV(f.v, st)) <= f.tol; } catch (e) {} return { l: f.l, u: f.u, r: String(x.r[k] === undefined ? '' : x.r[k]).slice(0, 24), ok }; });
+      try { q = CR_CALC[R.id][m.id](st.tir).replace(/ (?=[?;:=]|(mm|kg|rad)\b)|(?<==) /g, '\u00a0'); } catch (e) {} if (!q || /undefined|NaN|Infinity/.test(q)) q = lcTexte(m.t);      // valeurs illisibles (mémoire abîmée) : le nom de la leçon
+      return { i, q, f, n: x.n, a: CR_AIDE[x.a] || CR_AIDE[0], ok: !!x.ok };
+    }).filter(Boolean);
+    const P = WORKS[R.id].map(d => {
+      const fait = wkFait(R, d.id), c = fait && wkComment(R, d.id) || null, p = { t: d.title, tool: d.tool, fait, ex: wkEx(R, d.id), c, l: c && c.l || [] };
+      if (!fait) { const Q = crProg(R, d.id); p.exl = prgExemple(R, d, Q); if (!p.exl) p.l = crLignes(Q); } return p;
+    });
+    const libre = crLignes(crProg(R, 'libre')), rep = L.filter(m => (m.ask || m.num) && N[m.id] !== undefined), nf = P.filter(p => p.fait).length;
+    return { R, G, C, P, libre, nl: L.length, faites: L.filter((m, i) => F.has(i)).length, nq: rep.length, un: rep.filter(m => N[m.id] === 1).length, justes: C.filter(c => c.ok).length, seul: C.filter(c => c.ok && c.a === CR_AIDE[0]).length, nf, nx: P.filter(p => p.ex).length,
+      vide: !F.size && !rep.length && !C.length && !nf && !libre.length && !P.some(p => p.l.length || p.exl) };
+  });
+}
+// Le programme, court : un mouvement par ligne, avec l'action de l'outil qui le suit (« 2 MoveL P2 (300 ; 80), colle ON »). Les numéros sont ceux du pupitre, les coordonnées dans son ordre (ordOf) ;
+// les angles ne sont écrits que s'ils changent d'un point au suivant.
+const crPoint = (R, x, av) => { const L = [...ordOf(R, R.ops).map(i => [x[i], R.ops[i].unit, av && av[i]]), ...(R.redundant ? [[x[2], '°', av && av[2]]] : [])].map(([v, u, w]) => [frInt(v || 0) + (u === '°' ? '°' : ''), u, w === undefined || w === null ? '' : frInt(w) + (u === '°' ? '°' : '')]), tourne = L.some(([t, u, w]) => u === '°' && t !== w); return `(${L.filter(p => p[1] !== '°' || tourne).map(p => p[0]).join('\u202f;\u00a0')})`; };
+function crProgHTML(R, tool, l) {
+  const t = TOOLS[tool] || {}, acte = L => { const a = (L.k === 'G' ? t.on : t.off) || (L.k === 'G' ? 'marche' : 'arrêt'); return a[0].toLowerCase() + a.slice(1); }, H = []; let av = null;
+  l.forEach((L, i) => { if (L.x) { H.push([i + 1, `<b>Move${L.k} ${crTxt(L.nom)}</b> ${crPoint(R, L.x, av)}`]); av = L.x; } else if (H.length) { const h = H[H.length - 1], a = acte(L), k = a.lastIndexOf(' ') + 1; h[1] += ', ' + (k && / ON$/.test(h[1]) && h[1].endsWith(', ' + a.slice(0, k) + 'ON') ? a.slice(k) : a); } else H.push([i + 1, acte(L)]); });
+  return H.length ? `<ol class="cr-prg ${R.id}">${H.map(([n, h]) => `<li><i>${n}</i>${h}</li>`).join('')}</ol>` : '';
+}
+const crNom = () => ELEVE.nom.trim();
+const crJour = (o = { day: 'numeric', month: 'long', year: 'numeric' }) => new Date().toLocaleDateString('fr-FR', o);
+function crPosteHTML(R, p, i) {
+  const c = p.c, T = c && c.T ? `, cycle de ${fr(c.T, 1)} s` : '';
+  const dit = p.ex ? `Réussi avec l’exemple${c.m ? ', fini à la main' : T}` : !p.fait ? p.exl ? 'Pas encore réussi. Exemple chargé.' : p.l.length ? `Pas encore réussi. Programme en cours, ${crPl(p.l.length, 'ligne', 'lignes')}.` : 'Pas encore réussi'
+    : !c ? 'Réussi' : c.m ? 'Réussi seul, fini à la main' : `Réussi seul${T}`;
+  return `<div class="cr-poste${p.fait ? '' : ' non'}"><p><b>${i === undefined ? p.t : `Poste ${i + 1}. ${p.t}`}</b> <span>${p.fait ? LC_COCHE : ''}${dit}</span></p>${crProgHTML(R, p.tool, p.l)}</div>`;
+}
+function crRobotHTML(D) {
+  const { R, G, C, P } = D, le = x => `<span>${x.i + 1}.\u00a0${x.t}</span>`, rienP = p => !p.fait && !p.l.length && !p.exl, reste = P.map((p, i) => rienP(p) ? `<i>Poste\u00a0${i + 1}. ${p.t}</i>` : '').filter(Boolean), lecons = D.faites || D.nq;
+  let h = `<section class="cr-rob"><h2>${R.name}</h2>`;
+  if (lecons) h += `<table class="cr-lec" aria-label="Leçons"><tbody>${G.map((g, i) => g.length ? `<tr class="g${i}"><th scope="row">${CR_G[i][1]}${CR_G[i][0]}</th><td>${g.length}</td><td>${g.map(le).join(' ')}</td></tr>` : '').join('')}</tbody></table>`;
+  if (C.length) h += `<table class="cr-calc"><thead><tr><th scope="col">Calculs à la main</th><th scope="col">Réponse écrite</th><th scope="col">Résultat</th><th scope="col">Essais</th><th scope="col">Aide</th></tr></thead><tbody>${C.map(c =>
+    `<tr><td>${c.i + 1}.\u00a0${c.q}</td><td>${c.f.map(f => `<span class="${f.ok ? 'ok' : 'non'}">${f.l} = ${f.r.trim() ? crTxt(f.r) + (f.u === '°' ? '' : '\u00a0') + f.u : '…'}\u00a0${f.ok ? LC_COCHE : LC_CROIX}<i class="vh">${f.ok ? 'juste' : 'faux'}</i></span>`).join(' ')}</td><td><b>${c.ok ? 'Juste' : 'Faux'}</b></td><td data-t="Essais">${c.n}</td><td data-t="Aide">${c.a}</td></tr>`).join('')}</tbody></table>`;
+  if (D.nf || P.some(p => p.l.length || p.exl)) h += `<div class="cr-postes" role="group" aria-label="Postes">${P.map((p, i) => rienP(p) ? '' : crPosteHTML(R, p, i)).join('')}${reste.length ? `<div class="cr-poste non"><p><b>${reste.length > 1 ? 'Pas encore réussis' : 'Pas encore réussi'}</b> <span>${reste.join(' ')}</span></p></div>` : ''}</div>`;
+  if (D.libre.length) h += `<div class="cr-poste"><p><b>Programme sans poste</b> <span>${crPl(D.libre.length, 'ligne', 'lignes')}</span></p>${crProgHTML(R, R.tool0, D.libre)}</div>`;
+  return h + '</section>';
+}
+// La feuille. En tête, ce qu'un professeur cherche d'abord : le total en quatre nombres, puis une ligne par robot commencé ; le détail suit. Un robot sans travail tient dans la dernière phrase.
+function crHTML(L = crLit()) {
+  const V = L.filter(D => !D.vide), s = k => V.reduce((n, D) => n + D[k], 0), nc = V.reduce((n, D) => n + D.C.length, 0), rien = L.filter(D => D.vide).map(D => D.R.name), nom = crNom();
+  const tete = `<header class="cr-tete"><div><h1>Compte rendu</h1><p>Atelier cinématique</p></div><div class="cr-id"><p>Nom : <b class="cr-qui${nom ? '' : ' blanc'}">${crTxt(nom)}</b></p><p>${crJour()}</p></div></header>`;
+  if (!V.length) return tete + '<p class="cr-rien">Rien à montrer pour l’instant. Fais une leçon ou un poste, puis reviens ici.</p>';
+  const corps = V.map(crRobotHTML).join(''), dont = (x, t) => x ? `, dont ${x} ${t}` : '', case4 = (n, t) => `<li><b>${n}</b><span>${t}</span></li>`;
+  return tete + `<ul class="cr-bande">${case4(s('faites'), s('faites') > 1 ? 'leçons faites' : 'leçon faite')}${case4(s('nq') ? `${s('un')} sur ${s('nq')}` : 0, s('un') > 1 || !s('nq') ? 'réponses justes du premier coup' : 'réponse juste du premier coup')}${case4(nc ? `${s('justes')} sur ${nc}` : 0, `${s('justes') > 1 ? 'calculs justes' : 'calcul juste'}${dont(s('seul'), 'sans aide')}`)}${case4(s('nf'), `${s('nf') > 1 ? 'postes réussis' : 'poste réussi'}${dont(s('nx'), 'avec l’exemple')}`)}</ul>
+    <table class="cr-syn"><thead><tr><th scope="col">Robot</th><th scope="col">Leçons faites</th><th scope="col">Justes du premier coup</th><th scope="col">À revoir</th><th scope="col">Calculs justes</th><th scope="col">Postes réussis</th></tr></thead><tbody>${V.map(D =>
+      `<tr><th scope="row">${D.R.name}</th><td data-t="Leçons faites">${D.faites} sur ${D.nl}</td><td data-t="Justes du premier coup">${D.nq ? `${D.un} sur ${D.nq}` : '–'}</td><td data-t="À revoir">${D.nq ? D.G[0].length : '–'}</td><td data-t="Calculs justes">${D.C.length ? `${D.justes} sur ${D.C.length}` : '–'}</td><td data-t="Postes réussis">${D.nf} sur ${D.P.length}${dont(D.nx, 'avec l’exemple')}</td></tr>`).join('')}</tbody></table>
+    ${rien.length ? `<p class="cr-reste">Pas encore commencé : ${lcListe(rien)}.</p>` : ''}${corps}
+    <footer class="cr-pied"><p><b>Relevé fait par l’atelier</b>, dans le navigateur de l’élève. Il peut être effacé ou modifié : ce n’est pas une preuve.</p><p><b>Juste du premier coup</b> : première réponse, ou premier essai du calcul. <b>À revoir</b> : ratée, pas encore refaite au bilan.
+    <b>Réussi avec l’exemple</b> : programme exemple joué tel quel. <b>Réussi seul</b> : avec un autre programme, écrit par l’élève ou tiré de l’exemple.${/cr-prg/.test(corps) ? ' <b>Points des programmes</b> : l’outil en mm (X ; Y, puis Z), puis ses angles, écrits quand ils changent (φ, ou Rx ; Ry ; Rz).' : ''}</p></footer>`;
+}
+// ---------- La fenêtre, l'impression ----------
+const CR_FERME = '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l10 10M16 6L6 16"/></svg>';
+function crRendre() {
+  const L = crLit(), h = crHTML(L); $('cr-f').innerHTML = $('cr-papier').innerHTML = h; $('cr-imp').disabled = L.every(D => D.vide); crNomme();
+}
+// Le nom, dans la feuille et au pied de chaque page imprimée (Chrome et Edge ; ailleurs, le pied de page du navigateur)
+function crNomme() {
+  const n = crNom(), css = n.replace(/[^\p{L}\p{N} .-]/gu, c => `\\${c.codePointAt(0).toString(16)} `);
+  qsa('.cr-qui').forEach(e => { e.textContent = n; e.classList.toggle('blanc', !n); });
+  $('cr-page').textContent = `@page compte{size:A4 portrait;margin:10mm 12mm 13mm;@bottom-left{content:"${css}";font:8pt Inter,system-ui,sans-serif;color:#000}@bottom-right{content:"Page " counter(page) " sur " counter(pages);font:8pt Inter,system-ui,sans-serif;color:#000}}`;
+}
+function crOuvre() {
+  if ($('cr').open) return; qsa('dialog[open]').forEach(d => d.close()); $('settings').open = false;
+  document.documentElement.classList.add('cr-on'); $('cr-nom').value = ELEVE.nom; crRendre(); $('cr').showModal(); $('cr').querySelector('.cr-corps').scrollTop = 0;
+  (crNom() || matchMedia('(pointer:coarse)').matches ? $('cr-imp').disabled ? $('cr-x') : $('cr-imp') : $('cr-nom')).focus({ preventScroll: true });
+}
+// Une fenêtre ouverte depuis le menu Plus, refermé entre-temps : le clavier revient au bouton du menu
+const crClavier = () => { const a = document.activeElement; if (!a || a === document.body || !a.getClientRects().length) $('settings').querySelector('summary').focus({ preventScroll: true }); };
+{
+  const mk = (tag, id, cls, h, lu) => { const e = document.createElement(tag); e.id = id; e.className = cls; e.innerHTML = h; if (lu) e.setAttribute('aria-labelledby', lu); document.body.appendChild(e); return e; };
+  const d = mk('dialog', 'cr', 'cr', `<header class="cr-h"><h2 id="cr-t">Mon compte rendu</h2><button type="button" class="ico petit" id="cr-x" aria-label="Fermer" title="Fermer">${CR_FERME}</button>
+    <label class="cr-l" for="cr-nom">Ton nom <small>Facultatif. Il reste dans ce navigateur.</small></label><input type="text" id="cr-nom" maxlength="60" autocomplete="off" spellcheck="false"><button type="button" class="lc-suite" id="cr-imp">Imprimer ou enregistrer en PDF</button>
+    <p class="cr-aide">Pour un PDF : dans la fenêtre d’impression, choisis « Enregistrer au format PDF » à la place de l’imprimante. Rien n’est envoyé sur Internet.</p></header>
+    <div class="cr-corps" tabindex="0" role="region" aria-label="Aperçu de la feuille"><article class="cr-f" id="cr-f"></article></div>`, 'cr-t');
+  mk('div', 'cr-papier', 'cr-f', ''); const pg = document.createElement('style'); pg.id = 'cr-page'; document.head.appendChild(pg);
+  document.addEventListener('click', e => { if (e.target.closest('#crbtn,[data-cr]')) crOuvre(); });
+  const range = () => { document.documentElement.classList.remove('cr-on'); $('cr-papier').innerHTML = ''; crClavier(); };      // fermée (bouton, Échap, adresse) : la page s'imprime de nouveau comme avant
+  d.addEventListener('close', range);
+  d.addEventListener('click', e => { if (e.target.closest('#cr-x')) { d.close(); range(); } else if (e.target.closest('#cr-imp')) window.print(); });
+  $('cr-nom').addEventListener('input', e => { ELEVE.nom = e.target.value; crNomme(); memSave('atelier2-eleve'); });
+  // Le nom du fichier PDF proposé par le navigateur est le titre de la page : le temps de l'impression, « Compte rendu Léa Martin 2026-12-24 »
+  let titre = null; const rends = () => { if (titre !== null) { document.title = titre; titre = null; } };
+  window.addEventListener('beforeprint', () => { if (!d.open) return; rends(); titre = document.title; document.title = ['Compte rendu', crNom().replace(/[\\/:*?"<>|]/g, ' '), crJour({ year: 'numeric', month: '2-digit', day: '2-digit' }).split('/').reverse().join('-')].filter(Boolean).join(' '); });
+  window.addEventListener('afterprint', rends);
+  window.addEventListener('storage', e => { if (d.open && MEM.K[e.key]) { if (document.activeElement !== $('cr-nom')) $('cr-nom').value = ELEVE.nom; crRendre(); } });      // travail continué dans un autre onglet
+}
+// ---------- Tests (?test) ----------
+// La feuille dit exactement le travail fait : comptes, groupes, énoncé et réponses d'un calcul, poste et programme ; ce qu'écrit l'élève s'affiche tel quel ; sans travail, une phrase
+TESTS_ECRAN.push(add => {
+  const rendre = memPhoto(), remettre = selfTestEtat(), e0 = UI.ecran, MS0 = JSON.stringify(MS), T = h => { const d = document.createElement('div'); d.innerHTML = h; return d; }, txt = e => e.textContent.replace(/\s+/g, ' ').trim(), ko = [], veut = (nom, a, b) => { if (a !== b) ko.push(`${nom} : « ${a} » au lieu de « ${b} »`); };
+  try {
+    ROBOTS.forEach(R => { MSF[R.id] = new Set(); MSR[R.id] = {}; MSN[R.id] = {}; R.progs = {}; R.ptN = {}; }); [WK_DONE, WK_COMMENT, PRG_MEM].forEach(o => Object.keys(o).forEach(k => delete o[k])); ELEVE.nom = '';
+    add('Compte rendu : sans travail, une phrase et rien à imprimer', crLit().every(D => D.vide) && /Rien à montrer/.test(crHTML()) && !/cr-syn|cr-rob/.test(crHTML()), '');
+    // Un élève connu : 2R, quatre leçons sur quatorze, trois réponses, deux calculs ; SCARA, un poste avec l'exemple ; Delta, un programme en cours
+    const k = id => MISSIONS.r2.findIndex(m => m.id === id), n = MISSIONS.r2.length; ['moteurs', 'mgd', 'cible', 'mgi-auto'].forEach(id => MSF.r2.add(k(id))); Object.assign(MSR.r2, { moteurs: 1, mgd: 0, 'mgi-auto': 2, mgi: 0 });
+    MSN.r2 = { mgd: { v: { a: 30, b: 60 }, r: ['173,2', '250'], n: 2, a: 1, ok: true }, mgi: { v: { x: 150, y: 200 }, r: ['90', '<img src=x onerror=alert(1)>', '', '90'], n: 3, a: 2, ok: false } };
+    WK_DONE.r2 = ['colle']; WK_COMMENT.r2 = { colle: { e: 0, T: 8.42, l: [{ k: 'J', nom: 'P1', x: [150, -60] }, { k: 'G' }, { k: 'L', nom: 'P2', x: [300, -60] }, { k: 'O' }] } }; WK_DONE.scara = ['vissage', 'etui']; WK_COMMENT.scara = { vissage: { e: 1, T: 7.3 } };
+    PRG_MEM.delta = { chocolats: { n: 1, l: [{ k: 'J', q: DELTA.q0.slice(), nom: 'P1' }, { k: 'G' }] } }; ELEVE.nom = '<b>Zoé</b> & "Léo"';
+    const h = crHTML(), d = T(h), li = [...d.querySelectorAll('.cr-bande li')].map(txt), tr = s => [...d.querySelectorAll(s + ' tbody tr')].map(r => [...r.children].map(txt).join(' | ')), P = [...d.querySelectorAll('.cr-poste>p')].map(txt);
+    veut('nom', d.querySelector('.cr-qui').textContent, ELEVE.nom); veut('balises de l’élève', d.querySelectorAll('.cr-qui *,img,script').length, 0);
+    veut('bande', li.join(' / '), '4leçons faites / 1 sur 4réponse juste du premier coup / 1 sur 2calcul juste / 3postes réussis, dont 1 avec l’exemple');
+    veut('synthèse', tr('.cr-syn').join(' / '), `Plan 2R | 4 sur ${n} | 1 sur 4 | 2 | 1 sur 2 | 1 sur 3 / SCARA | 0 sur 8 | – | – | – | 2 sur 3, dont 1 avec l’exemple / Delta | 0 sur 9 | – | – | – | 0 sur 3`);
+    veut('robots sans travail', txt(d.querySelector('.cr-reste')), 'Pas encore commencé : Plan 3R et 6 axes.');
+    veut('groupes', tr('.cr-lec').slice(0, 4).join(' / '), `À revoir | 2 | ${k('mgd') + 1}. Calcule le MGD à la main (juste ensuite) ${k('mgi') + 1}. Calcule le MGI à la main / Juste du premier coup | 1 | 1. Pilote les moteurs / Juste après révision | 1 | ${k('mgi-auto') + 1}. Laisse le robot calculer / Faites, sans question | 1 | ${k('cible') + 1}. Vise la cible`);
+    veut('calculs', tr('.cr-calc').join(' / '), `${k('mgd') + 1}. Place de la pointe pour θ₁ = 30°, θ₂ = 60° ? | x = 173,2 mm juste y = 250 mm juste | Juste | 2 | la démarche / ${k('mgi') + 1}. Les deux postures pour x = 150, y = 200 mm ? | θ₂ coude droit = 90° juste θ₁ coude droit = <img src=x onerror=alert° faux θ₂ coude gauche = … faux θ₁ coude gauche = 90° juste | Faux | 3 | la formule`);
+    veut('postes', P.join(' / '), 'Poste 1. Dépose d’un cordon de colle Réussi seul, cycle de 8,4 s / Pas encore réussis Poste 2. Chargement d’une presse Poste 3. Pâte à braser sur un circuit imprimé / Poste 1. Vissage d’un couvercle en croix Réussi avec l’exemple, cycle de 7,3 s / Poste 2. Mise en plateau depuis le convoyeur Réussi / Pas encore réussi Poste 3. Chargement d’une centrifugeuse / Poste 1. Mise en boîte de chocolats Pas encore réussi. Programme en cours, 2 lignes. / Pas encore réussis Poste 2. Tri qualité : retirer les biscuits brûlés Poste 3. Report de composants sur une carte');
+    veut('programme', [...d.querySelector('.cr-prg').children].map(txt).join(' / '), '1MoveJ P1 (150 ; −60), colle ON / 3MoveL P2 (300 ; −60), colle OFF'); veut('ce n’est pas une preuve', /ce n’est pas une preuve/.test(txt(d.querySelector('.cr-pied'))), true);
+    add('Compte rendu : exactement le travail fait, et le texte de l’élève affiché tel quel', !ko.length, ko.slice(0, 3).join(' ; ') || `${li.length} totaux, ${tr('.cr-calc').length} calculs, ${P.length} lignes de postes`);
+    // Un angle n'est écrit que s'il change ; un énoncé pour chaque leçon à calcul, lisible quel que soit le tirage ; des valeurs perdues ne cassent rien
+    const a6 = crProgHTML(R6, 'grip', [[300, 0, 400, 0, 0, 180], [300, 0, 300, 0, 0, 180], [300, 0, 300, 90, 0, 180]].map((x, i) => ({ k: 'L', nom: 'P' + (i + 1), x }))), faux = [], lu = [...T(a6).querySelectorAll('li')].map(txt).join(' / ');
+    if (lu !== '1MoveL P1 (300 ; 0 ; 400 ; 180° ; 0° ; 0°) / 2MoveL P2 (300 ; 0 ; 300) / 3MoveL P3 (300 ; 0 ; 300 ; 180° ; 0° ; 90°)') faux.push('angles : ' + lu);
+    ROBOTS.forEach(R => MISSIONS[R.id].filter(m => m.num).forEach(m => { for (let i = 0; i < 20; i++) { let q = ''; try { q = CR_CALC[R.id][m.id](m.tire()); } catch (e) {} if (!/ \?$/.test(q) || /undefined|NaN|<|>/.test(q)) { faux.push(R.id + ' ' + m.id); break; } } MSN[R.id][m.id] = { v: {}, r: ['1'], n: 1, a: 9, ok: false }; }));
+    let casse = ''; try { casse = crHTML(); } catch (e) { faux.push('valeurs perdues : ' + e.message); } if (/undefined|NaN/.test(casse)) faux.push('valeurs perdues affichées');
+    add('Compte rendu : un énoncé par calcul, des angles écrits quand ils changent', !faux.length, faux.join(' ; ') || ROBOTS.reduce((n, R) => n + MISSIONS[R.id].filter(m => m.num).length, 0) + ' énoncés');
+  } finally { rendre(); Object.entries(JSON.parse(MS0)).forEach(([k, v]) => Object.assign(MS[k], v)); remettre(); ecranSet(e0); refresh(); }
+});
 // Réussi avec l'exemple, puis seul : le même poste, par les boutons de l'écran
 TESTS_ECRAN.push(add => {
   const rendre = memPhoto(), remettre = selfTestEtat(), e0 = UI.ecran, R = byId.r2, hist = R.prgHist, W0 = R.wkState, vu = [], ko = [], bon = (nom, x) => { vu.push(nom); if (!x) ko.push(nom); };

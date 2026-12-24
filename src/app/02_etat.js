@@ -77,6 +77,10 @@ const MEM_COMMENT = {
     return { e: x.e, ...(x.m ? { m: 1 } : {}), ...(x.T > 0 && Number.isFinite(x.T) ? { T: x.T } : {}), ...(l && l.length && l.length === x.l.length ? { l } : {}) };      // une ligne illisible : plutôt pas de programme qu'un programme à trous
   }) : undefined),
 };
+// L'élève : n, son numéro (vide tant que personne n'a choisi « Nouvel élève ») ; nom, ce qu'il a écrit en tête de son compte rendu
+const ELEVE = { n: '', nom: '' };
+const MEM_ELEVE = { n: 1, net: v => memGarde(v, (x, k) => (k === 'n' || k === 'nom') && typeof x === 'string' ? x.slice(0, 60) : undefined), lit: () => ({ ...ELEVE }), pose: v => { ELEVE.n = v.n || ''; ELEVE.nom = v.nom || ''; } };
+MEM_ELEVE.pose(memTravail('atelier2-eleve', MEM_ELEVE)); memCale(MEM_ELEVE);
 const MEM_PROGS = {
   n: 2, net: v => memGarde(v, P => memObjet(P) ? memGarde(P, M => memObjet(M) && Array.isArray(M.l) ? M : undefined) : undefined), lit: () => PRG_MEM,
   // Programmes changés ailleurs : relus à leur prochain affichage (prgLire) ; « Annuler » revient à ce que cet onglet montrait
