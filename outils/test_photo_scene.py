@@ -48,7 +48,7 @@ class Photo(ScenePage, unittest.TestCase):
           await robotPret('r2', 2); selectRobot('r2'); inspOpen(byId.r2); inspFocus(INSP.units.find(u => u.org).org); INSP.cam = null;
           await pose([1, -1.15, 0.75]); let r = lire(); o.pose = [r.ecart, r.oeil > 0, r.h[2]]; await pose([0.6, -0.7, -0.5]); r = lire(); o.dessous = [r.ecart, r.oeil > 0, Math.abs(r.h[2]) < 1e-6]; await pose([0.05, -0.05, -1]); r = lire(); o.aplomb = [r.ecart, r.oeil > 0, r.h[2]];
           inspClose(); await robotPret('delta', 2); selectRobot('delta'); inspOpen(byId.delta); r = lire(); o.delta = [r.ecart > 50, r.S.dalleZ[0] < r.S.sol[0] + 1000 && r.S.dalleZ[0] > r.S.sol[0]]; inspClose(); selectRobot('r2'); inspOpen(byId.r2); return o; }""",
-        'libere': "async () => { if (!photoVeut()) return null; inspClose(); PHOTO.u = null; const q = T.quality; T.quality = 'moyenne'; const v = photoVeut(), n = PHG.tex.size; T.quality = q; return { v, n }; }",
+        'eteinte': "() => { const u = PHOTO.u, L = [null, '0', undefined].map(x => { PHOTO.u = x; PHOTO.q = null; return photoVeut(); }); PHOTO.u = u; PHOTO.q = null; return L; }",
         'modeste': "() => { const m = T.machine; PHOTO.u = null; T.machine = Object.assign({}, m, { classe: 'integree' }); PHOTO.q = null; const q = T.quality; T.quality = 'auto'; const v = photoVeut(); T.machine = m; T.quality = q; PHOTO.q = null; return v; }",
     }
     def setUp(self):
@@ -69,7 +69,7 @@ class Photo(ScenePage, unittest.TestCase):
     def test_accroc_de_la_machine(self): self.assertEqual(self.val('accroc'), {'suite': True, 'seul': False})
     def test_une_cible_par_programme(self): self.assertEqual(self.val('cibles'), ['CUMUL', 'MOYENNE'])
     def test_ciel_de_l_entrepot(self): self.assertEqual(self.val('ciel'), 'entrepôt')
-    def test_libere(self): self.assertEqual(self.val('libere'), {'v': False, 'n': 0})
+    def test_eteinte_sans_demande(self): self.assertEqual(self.val('eteinte'), [False, False, False])
     def test_modeste(self): self.assertFalse(self.val('modeste'))
 
 if __name__ == '__main__':

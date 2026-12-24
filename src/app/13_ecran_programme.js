@@ -135,11 +135,14 @@ TESTS_ECRAN.push(add => {
     { const L = [[R2, a => [a, 0]], [SCARA, a => [a, 0, 100, 0]], [R3, a => [a, 0, 0]], [R6, a => [a, 20, -90, 10, 30, 0]]], ko = []; let e = 0;
       for (const [R, f] of L) for (let a = -140; a <= 140; a += 0.5) { const q = f(a), F = R.fk(q), r = solveIK(R, F.op, R.detectCfg(q), q); if (r.err) ko.push(R.id + ' à ' + a + '°'); else e = Math.max(e, dist(R.fk(r.q).tip, F.tip)); }
       const loin = [solveIK(R2, [350.001, 0], { elbow: 1 }, [0, 0]), solveIK(R3, [380.001, 0, 0], { elbow: 1 }, [0, 0, 0]), solveIK(SCARA, [450.001, 0, 200, 0], { arm: 1 }, [0, 0, 100, 0])].every(r => r.err);
+      let but = 0; for (let a = -140; a <= 140; a += 0.5) for (const s of [-1, 1]) for (const [R, q] of [[R3, [a, 0, 150 * s]], [R6, [a, 0, -90, 20, 125 * s, 0]]]) { const r = solveIK(R, R.fk(q).op, R.detectCfg(q), q); if (r.err || Math.max(...r.q.map((v, i) => Math.abs(v - q[i]))) > 0.01) but++; }
+      add('MGI : bras exactement tendu et un axe en butée, la posture ne saute pas', !but, but + ' écarts sur 2 244 poses');
       add('MGI : bras exactement tendu, la pose du MGD est retrouvée ; un millième de mm plus loin, elle est refusée', !ko.length && e < 1e-9 && loin, (ko.length ? ko.length + ' refus, ' + ko.slice(0, 3).join(', ') : 'écart ' + e.toExponential(1) + ' mm')); }
     { const po = (x, y, f) => { const q = solveIK(R3, [x, y, f], { elbow: 1 }, [0, 0, 0]).q; return P(R3, q); }, A = po(60, 100, 100), B = po(-60, 90, 40), p = planL(R3, A, B); let droite = 0, saut = 0;
       p.qs.forEach((q, i) => { const o = R3.fk(q).op, t = i / N_PATH; droite = Math.max(droite, Math.hypot(o[0] - lerp(60, -60, t), o[1] - lerp(100, 90, t))); if (i > 1) { const s = k => p.qs[k][0] + p.qs[k][1] + p.qs[k][2]; saut = Math.max(saut, Math.abs(s(i) - 2 * s(i - 1) + s(i - 2))); } });
       const fin = Math.max(...p.qs[p.qs.length - 1].map((v, k) => Math.abs(v - B.q[k])));
       add('3R en MoveL : l’orientation contourne la butée de θ₃ sans saut, pointe sur la droite, arrivée à la posture de B', !p.fail && droite < 1e-6 && saut < 0.5 && fin < 1e-3, p.fail ? p.fail.msg : `écart ${droite.toExponential(1)} mm, saut ${saut.toFixed(2)}°, fin à ${fin.toFixed(4)}°`);
+      { const p = planL(R3, P(R3, [35, 90, -55]), P(R3, [-55, 70, -130])), pas = p.qs.reduce((m, q, i) => i ? Math.max(m, ...q.map((v, k) => Math.abs(v - p.qs[i - 1][k]))) : 0, 0); add('3R en MoveL : un chemin loin de la ligne droite des orientations est trouvé', !p.fail && pas < 9, p.fail ? p.fail.msg : `${p.qs.length} postures, ${fr(pas, 1)}° au plus d’une à l’autre`); }
       const A2 = P(R3, [150, 60, 20]), B2 = P(R3, [-150, 60, 20]), f2 = planL(R3, A2, B2).fail;
       add('3R en MoveL arrêté par une butée : le message nomme l’axe, il ne parle pas de singularité', !!f2 && /θ.* arrive en butée/.test(f2.msg) && !/singularité/.test(f2.msg), f2 ? f2.msg : 'pas arrêté'); }
     { const A = P(R2, [-10, 100]), B = P(R2, [80, -50]), C = P(R2, [60, -80]), q1 = planL(R2, A, B).qs.pop(), l = planL(R2, { ...B, q: q1, cfg: R2.detectCfg(q1) }, C); R2.poses = [A, B, C]; playing = null; runChain(R2, 'L'); const ok = !!playing && !playing.trace.fail; playing = null; add('MoveL à trois points : la vraie posture de chaque départ', ok && !l.fail, ok ? 'mouvement complet' : 'arrêté'); }
@@ -154,4 +157,13 @@ TESTS_ECRAN.push(add => {
       const j = MISSIONS.r6.findIndex(m => /singularité du poignet/.test(m.t)), M = MISSIONS.r6[j]; poserQ(R, [10, 15, 5, 0, 1, 0]); const st = { seen: [], ref: M.enter(R) }, a = M.check(R, st); poserQ(R, [10, 15, 5, 20, 1, 0]); const b = M.check(R, st); poserQ(R, [10, 15, 5, 20, 1, -20]); const d = M.check(R, st);
       add('Leçons du 6 axes : trois postures possibles, et q₄ et q₆ vraiment tournés', n >= 3 && !a && !b && d, n + ' postures ; ' + [a, b, d].join(', ')); }
   } finally { playing = null; NULLRUN = null; S0.forEach(o => { Object.assign(o.R, { q: o.q, mode: o.mode, poses: o.poses, traces: o.traces, grip: o.grip, estop: false, prgMsg: o.msg, err: null, qv: null }); cibleSuit(o.R); Object.assign(MS[o.R.id], o.ms); }); CB.key = ''; selectRobot(r0); ecranSet(e0); refresh(); }
+});
+// Dessin des quinze postes : décor, pièces et cellule, tous finis (un poste joué sans être dessiné cache une pièce invisible)
+TESTS_ECRAN.push(add => {
+  const faux = [], fini = (g, nom) => g.traverse(m => { if (!m.isMesh) return; const a = m.geometry.attributes.position.array; for (let i = 0; i < a.length; i++) if (!Number.isFinite(a[i])) { faux.push(nom); return; } if (!a.length) faux.push(nom + ' (vide)'); }); let n = 0;
+  for (const R of ROBOTS) for (const def of WORKS[R.id] || []) {
+    n++; const g = new THREE.Group(), c = wkCtx(R, g); c.tag = () => {};      // sans étiquettes : elles resteraient dans la page
+    try { POSTES[def.id].call(def, c, g, R); fini(g, def.title + ', décor'); def.objs.forEach(o => { const h = new THREE.Group(); h.add(posteObj(o) || wkObjMesh(o)); fini(h, def.title + ', ' + o.label); }); } catch (e) { faux.push(def.title + ' : ' + e.message); }
+  }
+  add('Postes : les quinze se dessinent, chaque pièce a une forme', n === 15 && !faux.length, faux.length ? [...new Set(faux)].slice(0, 4).join(' ; ') : n + ' postes');
 });

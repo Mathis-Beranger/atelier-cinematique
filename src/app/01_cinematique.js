@@ -41,7 +41,8 @@ function slerp(a, b, t) {
 }
 // Bras exactement tendu (ou replié) : le cosinus de l'angle du coude vaut ±1, mais l'arrondi peut donner 1,0000000000000002. On accepte 1e-9 de trop
 // (moins de 0,000 001 mm sur la portée), puis on borne : la pose que le MGD vient de donner reste atteignable, un point vraiment trop loin est refusé.
-const COS_TOL = 1e-9, acosB = c => Math.acos(Math.max(-1, Math.min(1, c)));
+// BUTEE_TOL : au bras tendu, un arrondi de 1e-15 sur le cosinus fait déjà 1e-6 degré sur l'angle ; une butée se compare donc à 1e-5 degré près (0,000 05 mm en bout de bras).
+const COS_TOL = 1e-9, BUTEE_TOL = 1e-5, acosB = c => Math.acos(Math.max(-1, Math.min(1, c)));
 // Bras plan à deux segments : commun au 2R et au SCARA
 function planarIK(L1, L2, x, y, sign) {
   const c2 = (x*x + y*y - L1*L1 - L2*L2) / (2*L1*L2);
@@ -94,7 +95,7 @@ const R3 = {
   ikPhi(x, y, phi, elbow) {
     const { L1, L2, L3 } = this, r = planarIK(L1, L2, x - L3 * Math.cos(phi * DEG), y - L3 * Math.sin(phi * DEG), elbow); if (r.err) return null;
     const q = [wrap180(r.q1), wrap180(r.q2), wrap180(phi - r.q1 - r.q2)];
-    return q.every((v, i) => v >= this.joints[i].min - 1e-9 && v <= this.joints[i].max + 1e-9) ? q : null;
+    return q.every((v, i) => v >= this.joints[i].min - BUTEE_TOL && v <= this.joints[i].max + BUTEE_TOL) ? q : null;
   },
   ikRaw(op, cfg) {
     const { L1, L2, L3 } = this, x = op[0], y = op[1], phi = op[2] === undefined ? Math.atan2(y, x) / DEG : op[2], d = Math.hypot(x, y);
@@ -1013,7 +1014,7 @@ function solveIK(R, op, cfg, prev) {
     const J = R.joints[i];
     if (J.R) {
       let best = null; const v = wrap180(res.q[i]);
-      for (let k = -2; k <= 2; k++) { const c = v + 360*k; if (c >= J.min - 1e-6 && c <= J.max + 1e-6 && (best === null || Math.abs(c - prev[i]) < Math.abs(best - prev[i]))) best = c; }
+      for (let k = -2; k <= 2; k++) { const c = v + 360*k; if (c >= J.min - BUTEE_TOL && c <= J.max + BUTEE_TOL && (best === null || Math.abs(c - prev[i]) < Math.abs(best - prev[i]))) best = c; }
       if (best === null) return { err: `Butée de l’axe ${i + 1} : il faudrait ${v.toFixed(0)}°, hors de [${J.min} ; ${J.max}]°.` };
       q.push(best);
     } else {
@@ -1047,7 +1048,7 @@ function planL(R, A, B) {
   const p = planLDroit(R, A, B, true); return p.fail ? planLPhi(R, A, B) : p;
 }
 // Le couloir : à chaque pas de la droite, l'intervalle des φ permis (butées, portée) d'un seul tenant avec celui du pas d'avant. Suivi depuis A ; s'il se ferme ou
-// n'arrive pas à la posture de B, suivi depuis B. φ est ensuite tendu comme un fil dans ce couloir (moyenne des voisins, ramenée dans l'intervalle).
+// n'arrive pas à la posture de B, suivi depuis B ; en dernier recours, recherche sur toutes les orientations (phiGrille). φ est ensuite tendu comme un fil dans ce couloir (moyenne des voisins, ramenée dans l'intervalle).
 function planLPhi(R, A, B) {
   const N = N_PATH, el = A.cfg.elbow, P = i => [lerp(A.op[0], B.op[0], i / N), lerp(A.op[1], B.op[1], i / N)], ok = (i, f) => phiPermis(R, A.op[0] + (B.op[0] - A.op[0]) * i / N, A.op[1] + (B.op[1] - A.op[1]) * i / N, f, el);
   const bord = (i, f, s) => { let k = 0; while (k < 360 && ok(i, f + s * (k + 1))) k++; let a = k, b = k + 1; if (k < 360) for (let n = 0; n < 24; n++) { const m = (a + b) / 2; ok(i, f + s * m) ? a = m : b = m; } return f + s * a; };
@@ -1063,24 +1064,65 @@ function planLPhi(R, A, B) {
   const a = A.op[2], b = lerpAng(a, B.op[2], 1), but = i => lerp(a, b, i / N), dans = (f, J) => { for (const k of [0, 360, -360]) if (f + k >= J[0] - 1e-6 && f + k <= J[1] + 1e-6) return f + k; return null; };
   let T = suivre(0, a, 1, but), fin = T.stop < 0 ? dans(b, T.I[N]) : null, dec = 0;
   if (fin === null && ok(N, b)) { const U = suivre(N, b, -1, but), dep = U.stop < 0 ? dans(a, U.I[0]) : null; if (dep !== null) { T = U; dec = a - dep; fin = b + dec; T.I = T.I.map(J => [J[0] + dec, J[1] + dec]); T.F = T.F.map(f => f + dec); } }
-  const n = T.stop < 0 ? N : T.stop - 1, F = T.F; if (n < 1) return { qs: [A.q.slice()], fail: { t: 1 / N, msg: phiBloque(R, P(1), a, el) } };
-  F[0] = a; if (fin !== null) F[N] = fin;
-  const G = F.map((f, i) => { const J = T.I[i], m = Math.min(2, (J[1] - J[0]) / 4, i / 4, (n - i) / 4); return [J[0] + m, J[1] - m]; });      // 2° de garde aux bords du couloir, rien aux deux bouts
-  for (let k = 0; k < 1500; k++) for (let j = 1; j < (fin !== null ? n : n + 1); j++) { const i = k & 1 ? n - j + (fin !== null ? 0 : 1) : j; F[i] = clamp(i < n ? (F[i - 1] + F[i + 1]) / 2 : F[i - 1], G[i][0], G[i][1]); }
-  const qs = [A.q.slice()];
-  for (let i = 1; i <= n; i++) {
-    const r = solveIK(R, [...P(i), F[i]], { ...A.cfg, strict: true }, qs[i - 1]); if (r.err) return { qs, fail: { t: i / N, msg: r.err } };
-    if (Math.max(...r.q.map((v, k) => Math.abs(v - qs[i - 1][k]))) > 9) return { qs, fail: { t: i / N, msg: R.sing(qs[i - 1]).length ? MSG_VITE : 'À cet endroit, un axe devrait tourner beaucoup trop vite pour garder la pointe sur la droite.' } };
-    qs.push(r.q);
+  // Autre chemin de φ, cherché sur toutes les orientations ; son couloir est l'intervalle permis autour de lui
+  const large = () => { const S = phiGrille(R, A, B, a, b), m = S.F.length; return { F: S.F, I: S.F.map((f, i) => i && ok(i, f) ? [bord(i, f, -1), bord(i, f, 1)] : [f, f]), stop: m > N ? -1 : m, fin: S.fin }; };
+  // Tend φ (tours : nombre de passes) puis calcule les postures ; rend aussi l'échec éventuel : axe trop rapide, ou couloir fermé
+  const jouer = (T, fin, tours) => {
+    const n = T.stop < 0 ? N : T.stop - 1, F = T.F.slice(); if (n < 1) return { qs: [A.q.slice()], fail: { t: 1 / N, msg: phiBloque(R, P(1), a, el) } };
+    F[0] = a; if (fin !== null) F[N] = fin;
+    const G = F.map((f, i) => { const J = T.I[i], m = Math.min(2, (J[1] - J[0]) / 4, i / 4, (n - i) / 4); return [J[0] + m, J[1] - m]; });      // 2° de garde aux bords du couloir, rien aux deux bouts
+    for (let k = 0; k < tours; k++) for (let j = 1; j < (fin !== null ? n : n + 1); j++) { const i = k & 1 ? n - j + (fin !== null ? 0 : 1) : j; F[i] = clamp(i < n ? (F[i - 1] + F[i + 1]) / 2 : F[i - 1], G[i][0], G[i][1]); }
+    const qs = [A.q.slice()];
+    for (let i = 1; i <= n; i++) {
+      const r = solveIK(R, [...P(i), F[i]], { ...A.cfg, strict: true }, qs[i - 1]); if (r.err) return { qs, vite: true, fail: { t: i / N, msg: r.err } };
+      if (Math.max(...r.q.map((v, k) => Math.abs(v - qs[i - 1][k]))) > 9) return { qs, vite: true, fail: { t: i / N, msg: R.sing(qs[i - 1]).length ? MSG_VITE : 'À cet endroit, un axe devrait tourner beaucoup trop vite pour garder la pointe sur la droite.' } };
+      qs.push(r.q);
+    }
+    return T.stop < 0 ? { qs } : { qs, fail: { t: T.stop / N, msg: phiBloque(R, P(T.stop), F[n], el) } };
+  };
+  let S = null; if (T.stop >= 0) { S = large(); if (S.stop < 0 || S.stop > T.stop) { T = S; fin = S.fin; } }      // le couloir s'est fermé : un autre chemin existe peut-être, plus loin de la ligne droite
+  let p = jouer(T, fin, 1500);
+  if (p.vite) { S = S || large(); if (S.stop < 0) for (const tours of [1500, 200, 30, 4, 0]) { const p2 = jouer(S, S.fin, tours); if (!p2.fail) { p = p2; break; } } }      // φ trop tendu près d'un bout : on le laisse suivre de plus près le chemin trouvé
+  return p.fail ? { qs: p.qs, fail: p.fail } : { qs: p.qs };
+}
+// Recherche complète : à chaque pas de la droite, les orientations d'une grille au demi-degré ; on passe d'un pas au suivant si aucun axe ne tourne de plus de 8°. Parmi tous les chemins,
+// le moins agité (somme des carrés des variations de φ), qui finit si possible à l'orientation de B. Rend les φ jusqu'au dernier pas atteint. a, b : φ de A et de B, sans saut de 360°.
+function phiGrille(R, A, B, a, b) {
+  const N = N_PATH, M = 720, D = 18, el = A.cfg.elbow, J = R.joints.map(j => [j.min - BUTEE_TOL, j.max + BUTEE_TOL]), { L1, L2, L3 } = R, dep = [], jb = Math.round((b - a) * 2);
+  // colonne i : angles (q) et coût (c) de chaque orientation a + j/2 ; j se lit modulo 720
+  const colonne = i => {
+    const x = lerp(A.op[0], B.op[0], i / N), y = lerp(A.op[1], B.op[1], i / N), q = new Float64Array(3 * M), c = new Float64Array(M).fill(Infinity), v = new Uint8Array(M);
+    for (let j = 0; j < M; j++) {
+      const phi = a + j / 2, wx = x - L3 * Math.cos(phi * DEG), wy = y - L3 * Math.sin(phi * DEG), k = (wx * wx + wy * wy - L1 * L1 - L2 * L2) / (2 * L1 * L2); if (k > 1 + COS_TOL || k < -1 - COS_TOL) continue;
+      const r2 = el * acosB(k), q2 = r2 / DEG, q1 = wrap180((Math.atan2(wy, wx) - Math.atan2(L2 * Math.sin(r2), L1 + L2 * Math.cos(r2))) / DEG), q3 = wrap180(phi - q1 - q2);
+      if (q1 < J[0][0] || q1 > J[0][1] || q2 < J[1][0] || q2 > J[1][1] || q3 < J[2][0] || q3 > J[2][1]) continue;
+      v[j] = 1; q[3 * j] = q1; q[3 * j + 1] = q2; q[3 * j + 2] = q3;
+    }
+    return { q, c, v };
+  };
+  let P = { q: new Float64Array(3 * M), c: new Float64Array(M).fill(Infinity), v: new Uint8Array(M) }, haut = 0; P.v[0] = 1; P.c[0] = 0; P.q.set(A.q.slice(0, 3), 0);
+  const mod = j => ((j % M) + M) % M;
+  for (let i = 1; i <= N; i++) {
+    const C = colonne(i), de = new Int16Array(M).fill(-99); let vu = false;
+    for (let j = 0; j < M; j++) if (C.v[j]) for (let d = -D; d <= D; d++) {
+      const k = mod(j - d); if (!(P.c[k] + d * d < C.c[j])) continue;
+      if (Math.abs(C.q[3 * j] - P.q[3 * k]) > 8 || Math.abs(C.q[3 * j + 1] - P.q[3 * k + 1]) > 8 || Math.abs(C.q[3 * j + 2] - P.q[3 * k + 2]) > 8) continue;
+      C.c[j] = P.c[k] + d * d; de[j] = d; vu = true;
+    }
+    if (!vu) break; dep[i] = de; P = C; haut = i;
   }
-  return T.stop < 0 ? { qs } : { qs, fail: { t: T.stop / N, msg: phiBloque(R, P(T.stop), F[n], el) } };
+  let j = 0; if (haut) { const jf = mod(jb); if (haut === N && P.c[jf] < Infinity) j = jf; else for (let k = 1; k < M; k++) if (P.c[k] < P.c[j]) j = k; }
+  const pas = []; let k = j; for (let i = haut; i > 0; i--) { pas[i] = dep[i][k]; k = mod(k - pas[i]); }
+  const F = [a]; for (let i = 1; i <= haut; i++) F[i] = F[i - 1] + pas[i] / 2;
+  const fin = haut === N && j === mod(jb) ? b + 360 * Math.round((F[N] - b) / 360) : null; if (fin !== null) F[N] = fin;      // orientation exacte de B, à un tour près
+  return { F, fin };
 }
 // Même réponse que R3.ikPhi (posture possible ou non), sans rien allouer : le couloir la demande des dizaines de milliers de fois
 function phiPermis(R, x, y, phi, el) {
   const wx = x - R.L3 * Math.cos(phi * DEG), wy = y - R.L3 * Math.sin(phi * DEG), c = (wx * wx + wy * wy - R.L1 * R.L1 - R.L2 * R.L2) / (2 * R.L1 * R.L2), J = R.joints; if (c > 1 + COS_TOL || c < -1 - COS_TOL) return false;
-  const q2 = el * acosB(c) / DEG; if (q2 > J[1].max + 1e-9 || q2 < J[1].min - 1e-9) return false;
-  const q1 = wrap180((Math.atan2(wy, wx) - Math.atan2(R.L2 * Math.sin(q2 * DEG), R.L1 + R.L2 * Math.cos(q2 * DEG))) / DEG); if (q1 > J[0].max + 1e-9 || q1 < J[0].min - 1e-9) return false;
-  const q3 = wrap180(phi - q1 - q2); return q3 <= J[2].max + 1e-9 && q3 >= J[2].min - 1e-9;
+  const q2 = el * acosB(c) / DEG; if (q2 > J[1].max + BUTEE_TOL || q2 < J[1].min - BUTEE_TOL) return false;
+  const q1 = wrap180((Math.atan2(wy, wx) - Math.atan2(R.L2 * Math.sin(q2 * DEG), R.L1 + R.L2 * Math.cos(q2 * DEG))) / DEG); if (q1 > J[0].max + BUTEE_TOL || q1 < J[0].min - BUTEE_TOL) return false;
+  const q3 = wrap180(phi - q1 - q2); return q3 <= J[2].max + BUTEE_TOL && q3 >= J[2].min - BUTEE_TOL;
 }
 // Ce qui arrête un MoveL du 3R quand plus aucun φ ne convient : la butée d'un axe, ou la portée
 function phiBloque(R, p, phi, el) {

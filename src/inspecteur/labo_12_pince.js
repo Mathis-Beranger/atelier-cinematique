@@ -48,7 +48,7 @@ physMake('pince', {
       S.sig = S.st === 'ferme' ? (pn ? 0.3 : 0.15) : S.coupe ? (pn ? S.sig * (1 - h / PN.tc) : 0) : serre ? Math.max(pn ? 0.3 : 0.15, S.F / Math.max(F0, 1)) : S.sig * (1 - h / 0.05);
       S.acc = S.st === 'move' ? S.a * Math.cos(w * S.tq) : 0; S.need = S.m * (9.81 + S.acc);
       if (S.st === 'ferme') { S.cl += h * (pn ? 1 / PN.tf : PN.ve[1] / 14); if (S.cl >= 1) { S.cl = 1; S.st = 'serre'; S.tc = S.t; } }
-      else if (S.st === 'serre') { if (S.F > 0.9 * F0) { if (S.det < 0) S.det = S.t - S.tc; if (S.t - S.tc > 0.12) { S.st = 'move'; S.tq = 0; } } }
+      else if (S.st === 'serre') { if (S.F > 0.9 * F0) { if (S.det < 0) S.det = S.t - S.tc; if (S.t - S.tc > 0.12 && S.F > 0.998 * F0) { S.st = 'move'; S.tq = 0; } } }
       else if (S.st === 'move') {
         S.tq += h; S.ph = S.zg = (1 - Math.cos(w * S.tq)) / 2;
         if (S.en === 'off' && !S.coupe && S.ph > 0.6 && Math.sin(w * S.tq) > 0) S.coupe = true;

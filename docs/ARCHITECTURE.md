@@ -2,7 +2,7 @@
 
 ## Principe
 
-L'atelier est livré comme **un seul fichier HTML autonome** (`atelier_autonome.html`, ~31 Mo) : il s'ouvre en double-clic, sans
+L'atelier est livré comme **un seul fichier HTML autonome** (`atelier_autonome.html`, 37 Mo) : il s'ouvre en double-clic, sans
 serveur ni connexion, sur n'importe quel ordinateur de salle de classe. Tout y est embarqué : bibliothèque 3D, polices, modèles
 des robots, décor photographié.
 
@@ -104,7 +104,7 @@ site` → `glb_site/` (un fichier par modèle et par niveau, `sommaire.json`, bu
 `SiteGlb`). GitHub Pages comprime les GLB en transit (gzip, vérifié le 2026-12-19 sur un site qu'il sert : `Content-Encoding: gzip`
 pour `model/gltf-binary`). Avant les GLB compacts, `glb_site/` pesait 106,0 Mo, 68,6 Mo une fois passé en gzip ; il pesait
 43,4 Mo après eux, avec ou sans gzip, et 60 Mo environ depuis les carters coulés, les atlas des robots à 4096 px et les organes en finesse 2 (2026-12-24) : le bloc zlib, les cartes cuites (WebP) et le décor ne se compriment plus. Un serveur local
-(`outils/serveur_local.py`, `verifier.py`, les mesures à débit bridé) ne comprime rien : `index.html` y pèse son poids entier (3,0 Mo).
+(`outils/serveur_local.py`, `verifier.py`, les mesures à débit bridé) ne comprime rien : `index.html` y pèse son poids entier (4,0 Mo).
 `construire.py --site` vide les lignes de commentaire du JavaScript, sans changer les numéros de ligne.
 
 **Robot par robot.** Au départ, la page ne lit et ne construit que le robot affiché (`robotDepart` : ancre de l'URL, sinon le
@@ -261,7 +261,7 @@ La consigne `R.q` (calculs, courbes, tests) est distincte de la posture dessiné
 - **`?debug`** : 500 postures aléatoires par robot. Le point piloté calculé par le MGD est comparé à la position du nœud outil
   dans la scène 3D. Écart attendu : ~1e-13 mm, l'erreur d'arrondi des flottants. Pour le Delta, on contrôle aussi chaque
   contrainte mécanique (longueur et parallélisme des tiges, rotules, plateforme horizontale), à moins de 1e-12 mm.
-- **`?test`** : 226 tests intégrés (`selfTest`, puis `selfTestEcran` : un groupe par écran, inscrit par `TESTS_ECRAN`). Pour chaque robot : MGD puis MGI sur 2 000 postures aléatoires (même pose de
+- **`?test`** : 230 tests intégrés (`selfTest`, puis `selfTestEcran` : un groupe par écran, inscrit par `TESTS_ECRAN`). Pour chaque robot : MGD puis MGI sur 2 000 postures aléatoires (même pose de
   l'outil, et même posture si on garde la configuration d'origine), refus hors de portée, repère outil orthonormé, MoveJ sous
   les vitesses et accélérations maximales. Aussi : déterminant de la jacobienne du 2R, conversions d'orientation (Rz-Ry-Rx,
   quaternions), lois de mouvement (trapèze, triangle), et l'exécution complète des 15 programmes exemples des ateliers. Enfin, les animations (`selfTestAnim`), image par image sur

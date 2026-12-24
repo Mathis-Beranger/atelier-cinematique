@@ -165,8 +165,8 @@ POSTES.presse = function (c, g) {
   g.userData.press = { ram, rod, top: 272, travel: 218, u: 0, ph: 0, t: 0, key: null };
   g.userData.rideau = pxBarriere(A, [231, -73], [231, 183], 200); c.seg([231, -68, 150], [231, 178, 150]);
   [[-83, -1], [193, 1]].forEach(([y, s]) => { A(at(pxDir(pxRev([[4.6, 0], [4.6, 3], [4, 3.4], [4, 13], [3, 15]], pxm('abs'), { f: 0.3, seg: 20 }), [0, s, 0]), 231, y - s * 1, 6)); A(pxTuyau([[231, y + s * 12, 6], [231, y + s * 20, 5.6], [230, y + s * 27, 3], [229, y + s * 30, -1]], 2, pxm('puN'))); pxPasse(A, 229, y + s * 30, 0, 2.2); });      // connecteurs M12 et câbles
-  // Magasin de flans : semelle, quatre guides ; bac de sortie
-  A(pxPl([80, 160, 230, 290, 0, 20], pxm('aluD'), { r: 4, b: 1 })); [[84, 234], [156, 234], [84, 286], [156, 286]].forEach(([x, y]) => A(at(pxRev([[2.4, 20], [2.4, 40, 1]], pxm('chrome'), { f: 0.3, seg: 12 }), x, y, 0)));
+  // Magasin de flans : semelle, quatre guides autour du disque (r 25 + 0,6 de jeu) ; bac de sortie
+  A(pxPl([80, 160, 230, 290, 0, 20], pxm('aluD'), { r: 4, b: 1 })); [[100.2, 240.2], [139.8, 240.2], [100.2, 279.8], [139.8, 279.8]].forEach(([x, y]) => A(at(pxRev([[2.4, 20], [2.4, 40, 1]], pxm('chrome'), { f: 0.3, seg: 12 }), x, y, 0)));
   c.tag(120, 302, 22, 'flans'); pxBac(A, 0, 120, -310, -190, 14, 3, 'paintG'); c.tag(60, -322, 16, 'sortie'); c.tag(330, 178, 424, 'presse');
 };
 POSTES.pate = function (c, g) {

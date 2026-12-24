@@ -56,7 +56,7 @@ function physPlot(G, o, C) {
   if (o.cur !== undefined || !o.noCur) { x.strokeStyle = C.ink; x.globalAlpha = 0.35; x.lineWidth = 1; physSeg(x, X(cur), t, X(cur), h - b); x.globalAlpha = 1; }
 }
 function physMake(id, D) {
-  PHYS_LABS[id] = { id, org: D.org, nav: D.nav, t: D.t, s: D.s, btn: D.btn, keys: D.keys, S: null,
+  PHYS_LABS[id] = { id, def: D, org: D.org, nav: D.nav, t: D.t, s: D.s, btn: D.btn, keys: D.keys, S: null,
     build(box, ctx) {
       const M = this.m3, S = this.S = this.S || Object.assign({ slow: D.slow, play: true, tab: 'voir', show: {}, tv: 0, view: M.view, cut: M.cut || 'non' }, D.init());
       D.tog.forEach(([k, , on]) => { if (S.show[k] === undefined) S.show[k] = on !== false; });
@@ -207,6 +207,8 @@ TESTS_ECRAN.push(add => {
       add('Labo codeur : A devant B dans le sens +, et cellules éclairées comme les courbes', Math.abs(m[0] - 0.25) < 0.02 && Math.abs(m[1] - 0.75) < 0.02 && !faux, 'retard de B : ' + m.map(v => v.toFixed(2)).join(' puis ') + ' période, ' + faux + ' désaccord'); }
     { const L = ouvre('pince'), S = L.S, joue = a => { Object.assign(S, { r: 70, m: 4, a, mu: 0.05, l: 40, type: 'p', prise: 'o', en: 'on', slow: 1, play: true }); pnStart(S); let b = 0; for (let k = 0; k < 90; k++) { L.frame(0.02, k); b = Math.min(b, S.s); } return b * 1000; }, a = joue(12), b = joue(16);
       add('Labo pince : par forme, la pièce se soulève quand le robot freine trop fort en haut', a > -0.01 && b < -0.5, 'à 12 m/s² : ' + Math.abs(a).toFixed(1) + ' mm ; à 16 : ' + (-b).toFixed(1) + ' mm'); }
+    { const S = ouvre('pince').S, D = PHYS_LABS.pince.def, glisse = k => { Object.assign(S, { r: 70, m: 1, mu: 0.3, l: 40, type: 'e', prise: 'f', en: 'on', play: false }); S.a = 1; S.a = D.calc(S).amax * k; pnStart(S); for (let i = 0; i < 250; i++) { D.step(S, 0.01); if (Math.abs(S.s) > 1e-6) return true; } return false; }, a = glisse(0.98), b = glisse(1.03);
+      add('Labo pince électrique : la pièce tient jusqu’à l’accélération annoncée, glisse au-delà', !a && b, 'à 98 % : ' + (a ? 'glisse' : 'tient') + ' ; à 103 % : ' + (b ? 'glisse' : 'tient')); }
     { ouvre('asserv'); const z = (Kp, fv, Ks, m) => asAmort({ Kp, fv, Ks, m })[0], D = PHYS_LABS.asserv; add('Labo asservissement : l’alerte de vibration suit l’amortissement', z(25, 16, 30, 2) > 0.2 && z(25, 120, 30, 2) < 0.1 && z(200, 150, 60, 10) < 0, 'bien réglé ' + z(25, 16, 30, 2).toFixed(2) + ', trop nerveuse ' + z(25, 120, 30, 2).toFixed(2)); }
     { const L = ouvre('couple'); L.S.zone = 'visage'; L.sync(); const t = $('physB').querySelector('.pm-val').textContent; add('Labo capteur de couple : visage, contact interdit et aucune vitesse admissible', /interdit/.test(t) && !/admissible[^|]{0,20}\d/.test(t.replace(/F \/ √\(μ·k\)/, ''))); }
     // Modèles 3D : aucune cote invalide, un coût borné ; curseurs : la valeur reste dans sa colonne

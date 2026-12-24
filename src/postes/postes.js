@@ -419,11 +419,11 @@ function pxPieceTour(o) {
   } else g.add(pxRev([[r - 0.4, 0], [r, 0.4, 0.1], [r, h - 0.4, 0.1], [r - 0.4, h]], pxm('bronze'), { f: 0.2, seg: 48 }));
   return g;
 }
-// Presse : flan (tôle plane) et pièce emboutie (fond plat, cuvette emboutie arrondie)
+// Presse : flan (tôle plane) et pièce emboutie (collerette plate, cuvette retournée au fond marqué), rondes comme l'empreinte
 function pxTole(o) {
-  const g = new THREE.Group();
-  if (o.kind === 'blank') g.add(at(pxExt(pxRR(o.sx, o.sy, 2), o.h, pxm('steelS'), { b: 0.3 }), 0, 0, o.h / 2));
-  else g.add(at(pxExt(pxRR(o.sx, o.sy, 3), 1.6, pxm('steelS'), { b: 0.3 }), 0, 0, 0.8), pxBox(o.sx - 14, o.sy - 12, o.h, pxm('steelS'), 0, 0, o.h / 2, 2.6), pxBox(o.sx - 22, o.sy - 20, 0.6, pxm('steel'), 0, 0, o.h + 0.05, 0.2));
+  const g = new THREE.Group(), r = o.r, h = o.h;
+  if (o.kind === 'blank') g.add(pxRev([[r, 0], [r, h]], pxm('steelS'), { f: 0.3, seg: 64 }));
+  else g.add(pxRev([[r, 0, 0.3], [r, 1.6, 0.4], [r - 6, 1.6, 1.4], [r - 7, h, 2.2]], pxm('steelS'), { f: 0.3, seg: 64 }), at(pxRev([[r - 12, 0], [r - 12, 0.3]], pxm('steel'), { f: 0.1, seg: 48 }), 0, 0, h - 0.05));
   return g;
 }
 // Étui (cosmétique, pharmacie) : carton couché, bandeau de couleur, étiquette

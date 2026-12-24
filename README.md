@@ -73,7 +73,7 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
   sans dépendance, l'assemble à l'octet près ([architecture](docs/ARCHITECTURE.md)).
 - **Une cinématique vérifiée.** Sur 500 postures aléatoires par robot, le point piloté calculé par le MGD et l'outil du modèle
   3D coïncident à 10⁻¹³ mm près. Pour le Delta, chaque contrainte mécanique est contrôlée (tiges, rotules, plateforme). Les
-  226 tests intégrés incluent l'exécution des 15 programmes d'atelier et le contrôle des animations. Ils tournent à chaque envoi (GitHub Actions).
+  230 tests intégrés incluent l'exécution des 15 programmes d'atelier et le contrôle des animations. Ils tournent à chaque envoi (GitHub Actions).
 - **Des modèles réels, aux cotes des leçons.** Les FANUC LR Mate 200iD et SR-3iA viennent de modèles CAO libres. Une chaîne
   Python (numpy, trimesh, Embree) les étire pour tomber exactement sur les longueurs des leçons. La déformation est affine par
   morceaux, ce qui garde les moyeux ronds, et les normales sont recalculées. La chaîne précalcule aussi l'occlusion ambiante
@@ -92,7 +92,7 @@ dans [`docs/PHYSIQUE.md`](docs/PHYSIQUE.md) ; ce qui n'est pas sourcé est annon
   document du fabricant, ou marque la valeur comme déduite avec sa justification. `outils/modeles/faire_composant.py` en tire
   le modèle Blender, le contrôle (cotes mesurées, pièces fermées, interférences, masse, budget de triangles), rend les aperçus
   Cycles et prépare les extraits d'intégration. `outils/modeles/fabriquer.py` enchaîne le tout, du générateur de la fiche à
-  l'atelier vérifié, et ne refait que ce qui a changé : les 21 fiches se reconstruisent en une minute, et les composants de
+  l'atelier vérifié, et ne refait que ce qui a changé : les 22 fiches se reconstruisent en une minute, et les composants de
   l'atelier redonnent les mêmes fichiers, octet pour octet. Exemple : roulement à rouleaux croisés THK RU66UU. Procédure :
   [`docs/MODELISER_UN_COMPOSANT.md`](docs/MODELISER_UN_COMPOSANT.md).
 - **Des matières calculées comme elles sont fabriquées.** Sur un poste puissant, chaque pièce reçoit l'état de surface de son
@@ -131,7 +131,7 @@ python outils/construire.py --site   # src/ → dist/ (page + modèles en pleine
 python outils/serveur_local.py       # puis http://127.0.0.1:8000/index.html
 
 pip install playwright && python -m playwright install chromium
-python outils/verifier.py            # construit les deux versions, contrôle MGD, 226 tests et console : OK / ÉCHEC
+python outils/verifier.py            # construit les deux versions, contrôle MGD, 230 tests et console : OK / ÉCHEC
 ```
 
 Paramètres utiles : `?inspecter=r6` ouvre directement l'inspecteur, `?debug&test` lance les contrôles dans la console.
